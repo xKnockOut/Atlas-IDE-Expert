@@ -188,6 +188,7 @@ uses
   Rules.Builtin.Migration in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas',
   Rules.Builtin.Migration.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas',
   Rules.Builtin.Migration.Unicode in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas',
+  Rules.Builtin.Migration.CodePageChar in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.CodePageChar.pas',
   Rules.Builtin.Migration.Win64 in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.Win64.pas',
   Rules.Builtin.Naming in 'Source\Features\Rules\Builtin\Rules.Builtin.Naming.pas',
   Rules.Builtin.OpenTools in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas',

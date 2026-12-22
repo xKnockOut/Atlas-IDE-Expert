@@ -17,7 +17,9 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Contract;
+  Atlas.Common.Pascal.SyntaxTree,
+  Rules.Contract,
+  Rules.TypedScope;
 
 type
   /// <summary>Plattformzweige und inaktive Bereiche einer geprüften Datei.</summary>
@@ -68,6 +70,11 @@ type
     class function Win64Available(const ADelphiVersion: string): Boolean; static;
     /// <summary>Ist string für ADelphiVersion UTF-16?</summary>
     class function UnicodeAvailable(const ADelphiVersion: string): Boolean; static;
+    /// <summary>Deklarierter Typ (wie im Quelltext) der Variablen, des Felds oder Parameters ANode, wenn die
+    /// Deklaration sicher mit ANode übersetzt wird; PChar, PAnsiChar … hat die Namensauflösung nicht als Typ.
+    /// </summary>
+    class function DeclaredTypeName(AScope: TTypedScope; const AContext: TRuleContext; ANode: TSyntaxNode;
+      out ATypeName: string): Boolean; static;
   end;
 
 implementation
@@ -78,6 +85,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.LanguageFeatures,
+  Atlas.Common.Semantics.NameResolver,
   Rules.Trees;
 
 { TMigrationScope }
@@ -259,6 +267,22 @@ var
 begin
   mVersion := TLanguageFeatures.ParseVersion(ADelphiVersion);
   Result := (mVersion <= 0) or (mVersion >= TLanguageFeatures.ParseVersion(cUnicodeVersion));
+end;
+
+class function TMigrationTypes.DeclaredTypeName(AScope: TTypedScope; const AContext: TRuleContext;
+  ANode: TSyntaxNode; out ATypeName: string): Boolean;
+var
+  mSymbol, mType: TResolvedSymbol;
+  mTypeFound: Boolean;
+begin
+  ATypeName := '';
+  Result := (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
+    AScope.Resolver.NodeType(AContext.Tree, AScope.FileName, ANode, mSymbol, mType, mTypeFound) and
+    AScope.DeclarationSure(mSymbol, ANode);
+  if Result then
+  begin
+    ATypeName := Trim(mSymbol.TypeName);
+  end;
 end;
 
 end.

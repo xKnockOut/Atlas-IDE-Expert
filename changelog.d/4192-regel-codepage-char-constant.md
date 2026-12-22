@@ -1,0 +1,2 @@
+﻿### Neu
+- Prüfregel `codepage-char-constant` (#4192, Gruppe Migration): Zeichenkonstanten über 127 mit zwei Hexziffern oder dezimal (`#$E4`, `#228`) hängen ohne `{$HIGHCHARUNICODE ON}` von der Codepage des übersetzenden Rechners ab (W1063, doppelte case-Marken E2030); Korrektur auf die vierstellige Form mit dem Zeichen der Codepage 1252 (`#$00E4`, `#$80` → `#$20AC`), sicher, wenn das Ziel sicher string oder Char ist. Still an Bereichsgrenzen, in `Ord(…)` und wo ein AnsiChar gemeint ist (Mengen, `AnsiChar(…)`, Ansi-Typen).
