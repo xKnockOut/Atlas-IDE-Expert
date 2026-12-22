@@ -32,6 +32,12 @@ type
     Remove: TButton;
     Edit: TButton;
     Picker: TCheckBox;
+    /// <summary>Gespeicherte Suchen aus YouTrack (#2439).</summary>
+    SavedQueries: TCheckBox;
+    /// <summary>Trefferzahl hinter jeder Abfrage (#2440).</summary>
+    CountsQueries: TCheckBox;
+    /// <summary>Vorschläge und Fehler beim Tippen (#2438).</summary>
+    QueryAssist: TCheckBox;
     /// <summary>Klappliste „Tracker-Projekt“ (#1927), „Alle“ (#1928) mit Zeilen je Gruppe.</summary>
     ProjectPicker: TCheckBox;
     AllProjects: TCheckBox;
@@ -189,6 +195,12 @@ procedure TAtlasTrackerQueriesPart.BuildSwitches;
 begin
   FView.Picker := FRows.AddCheck('issues.queryPicker',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryPicker));
+  FView.SavedQueries := FRows.AddCheck('issues.savedQueries',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSavedQueries));
+  FView.CountsQueries := FRows.AddCheck('issues.counts.queries',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCountsQueries));
+  FView.QueryAssist := FRows.AddCheck('issues.queryAssist',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryAssist));
   // Tracker-Projekt frei wählen (#1927) und alle zusammen (#1928).
   FView.ProjectPicker := FRows.AddCheck('issues.projectPicker',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectPicker));

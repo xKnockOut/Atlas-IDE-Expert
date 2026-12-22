@@ -28,6 +28,8 @@ type
     CodeLinks: TCheckBox;
     BlameLinks: TCheckBox;
     BlameMaxRevisions: TEdit;
+    /// <summary>issues.counts.editor (#2440).</summary>
+    CountsEditor: TCheckBox;
     /// <summary>issues.mentions (#2139).</summary>
     Mentions: TCheckBox;
     /// <summary>issues.mentions.comments (#2139).</summary>
@@ -166,6 +168,8 @@ end;
 
 procedure TAtlasTrackerGeneralPart.BuildMentions;
 begin
+  // Zahl der Issues, die eine Unit erwähnen, hinter der unit-Zeile (#2440).
+  FView.CountsEditor := Check('issues.counts.editor', TAtlasOptionsTextId.SettingsIssuesCountsEditor);
   // Offene Issues, die eine Unit nennen (#2139): Hauptschalter, Kommentare und Genauigkeit der Marken darunter.
   FView.Mentions := Check('issues.mentions', TAtlasOptionsTextId.SettingsIssuesMentions);
   FView.MentionsComments := Check('issues.mentions.comments', TAtlasOptionsTextId.SettingsIssuesMentionsComments);
