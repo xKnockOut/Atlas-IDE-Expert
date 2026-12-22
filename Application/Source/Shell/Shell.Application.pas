@@ -270,6 +270,9 @@ begin
   try
     mOptions := TCommandLineOptions.FromProcess;
     TShutdownLeaks.SetLogFile(mOptions.LogFile);
+    // Vor jedem Modus: Auch Kommandozeile und MCP schreiben Quelltexte (--fix, --format-write, Werkzeuge) und müssen
+    // Rechte, Schreibschutz und Hardlinks achten. Vor StartHeartbeat, weil dessen Thread schon Dateien schreibt.
+    TServerPlatform.InstallGuards;
     // Sprache der Texte (#1458) für alle Modi: --locale, sonst language aus settings.json, sonst Englisch. Der
     // LSP-Server wählt nach initialize mit der Sprache des Clients neu.
     TCoreBootstrap.UseTextLanguage(mOptions.Locale);
