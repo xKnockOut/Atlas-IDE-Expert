@@ -17,7 +17,7 @@ Erzeugte Dateien tragen in `.gitattributes` die Markierung `linguist-generated`;
 
 Auf `Prepare/**` (derzeit `Prepare/v2.5.0`) ändern Pull Requests erzeugte Dateien nicht, denn parallele Pull Requests kollidierten sonst bei fast jedem Merge (GitHub wendet keine Merge-Treiber aus `.gitattributes` an):
 
-- `Tools/Check-GeneratedUntouched.ps1 -Base <Ziel>` lässt die CI scheitern, wenn ein Pull Request sie ändert (`Tools/Check-GeneratedUntouched.ps1 -ListFiles` nennt sie; in README.md, README_DE.md und den Seiten Code-Analyse zählen nur die Regelzahlen).
+- `Tools/Check-GeneratedUntouched.ps1 -Base <Ziel>` lässt die CI scheitern, wenn ein Pull Request sie ändert (`Tools/Check-GeneratedUntouched.ps1 -ListFiles` nennt sie; in README.md, README_DE.md und den Seiten Code-Analyse zählen nur die Regelzahlen, Abschnitt `mixed` in `Tools/CI/generated-files.json`).
 - Vor Bau und Prüfungen erzeugt die CI sie im Lauf neu (`Tools/Update-Generated.ps1`), die Schritte „aktuell“ gelten also für den Stand mit dem Pull Request.
 - Der Workflow `erzeugte-dateien.yml` schreibt sie nach jedem Push auf `Prepare/**` zurück (Commit „Erzeugte Dateien aktualisiert (automatisch)“), damit der Branch mit Delphi baut.
 - Lokal: nach Quelländerungen `pwsh Tools/Update-Generated.ps1`, bauen und testen, vor dem Commit zurücksetzen: `git checkout origin/Prepare/v2.5.0 -- $(pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)`, in den vier gemischten Dateien nur die Regelzahlen.

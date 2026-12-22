@@ -88,12 +88,21 @@ type
   public const
     cFileName = 'task-trust.json';
     cUnattendedVariable = 'ATLAS_TASK_TRUST';
+  private type
+    /// <summary>Stand der Zustimmung; Open: noch nicht entschieden, Atlas darf fragen.</summary>
+    TDecision = (Allowed, Refused, Open);
   private
     FStore: IAtlasTaskTrustStore;
     FAsk: TAtlasTaskTrustAsk;
     FUnattended: Boolean;
     /// <summary>In dieser Sitzung schon gefragt (Projekt|Fingerabdruck).</summary>
     FAsked: TDictionary<string, Boolean>;
+    /// <summary>Der Stand für ATask, ohne zu fragen; die eine Stelle für Check, Known und WouldAsk (D-03). APrint:
+    /// Fingerabdruck, '' wenn er nicht gebraucht wurde.</summary>
+    function Decide(const AProject: string; const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind;
+      out APrint: string): TDecision;
+    /// <summary>Schlüssel von FAsked: Projekt ohne Groß-/Kleinschreibung und Fingerabdruck APrint.</summary>
+    class function AskedKey(const AProject, APrint: string): string; static;
   public
     /// <summary>AStore: Ablage; AAsk: Frage der Shell (fehlt sie, startet ohne Zustimmung nichts).</summary>
     constructor Create(const AStore: IAtlasTaskTrustStore; const AAsk: TAtlasTaskTrustAsk);
@@ -379,27 +388,48 @@ begin
   Result := LowerCase(mHash.HashAsString);
 end;
 
+function TAtlasTaskTrust.Decide(const AProject: string; const ATask: TAtlasTaskDefinition;
+  AKind: TAtlasTaskTrustKind; out APrint: string): TDecision;
+begin
+  APrint := '';
+  if FUnattended then
+  begin
+    Exit(TDecision.Allowed);
+  end;
+  Result := TDecision.Refused;
+  if (FStore = nil) or FStore.Refused(AProject) then
+  begin
+    Exit;
+  end;
+  APrint := Fingerprint(ATask, AKind);
+  if FStore.Allowed(AProject, APrint) then
+  begin
+    Result := TDecision.Allowed;
+  end
+  else if Assigned(FAsk) and not FAsked.ContainsKey(AskedKey(AProject, APrint)) then
+  begin
+    Result := TDecision.Open;
+  end;
+end;
+
+class function TAtlasTaskTrust.AskedKey(const AProject, APrint: string): string;
+begin
+  Result := LowerCase(AProject) + '|' + APrint;
+end;
+
 function TAtlasTaskTrust.Check(const AProject: string; const ATask: TAtlasTaskDefinition;
   AKind: TAtlasTaskTrustKind): Boolean;
 var
-  mPrint, mKey: string;
+  mPrint: string;
+  mDecision: TDecision;
 begin
-  Result := FUnattended;
-  if Result or (FStore = nil) or FStore.Refused(AProject) then
+  mDecision := Decide(AProject, ATask, AKind, mPrint);
+  Result := mDecision = TDecision.Allowed;
+  if mDecision <> TDecision.Open then
   begin
     Exit;
   end;
-  mPrint := Fingerprint(ATask, AKind);
-  if FStore.Allowed(AProject, mPrint) then
-  begin
-    Exit(True);
-  end;
-  mKey := LowerCase(AProject) + '|' + mPrint;
-  if not Assigned(FAsk) or FAsked.ContainsKey(mKey) then
-  begin
-    Exit;
-  end;
-  FAsked.AddOrSetValue(mKey, True);
+  FAsked.AddOrSetValue(AskedKey(AProject, mPrint), True);
   case FAsk(ATask, AKind) of
     TAtlasTaskTrustAnswer.Allow:
       begin
@@ -414,9 +444,10 @@ end;
 
 function TAtlasTaskTrust.Known(const AProject: string; const ATask: TAtlasTaskDefinition;
   AKind: TAtlasTaskTrustKind): Boolean;
+var
+  mPrint: string;
 begin
-  Result := FUnattended or ((FStore <> nil) and not FStore.Refused(AProject) and
-    FStore.Allowed(AProject, Fingerprint(ATask, AKind)));
+  Result := Decide(AProject, ATask, AKind, mPrint) = TDecision.Allowed;
 end;
 
 class function TAtlasTaskTrust.Allows(ATrust: TAtlasTaskTrust; const AProject: string;
@@ -430,12 +461,7 @@ function TAtlasTaskTrust.WouldAsk(const AProject: string; const ATask: TAtlasTas
 var
   mPrint: string;
 begin
-  Result := not FUnattended and (FStore <> nil) and Assigned(FAsk) and not FStore.Refused(AProject);
-  if Result then
-  begin
-    mPrint := Fingerprint(ATask, AKind);
-    Result := not FStore.Allowed(AProject, mPrint) and not FAsked.ContainsKey(LowerCase(AProject) + '|' + mPrint);
-  end;
+  Result := Decide(AProject, ATask, AKind, mPrint) = TDecision.Open;
 end;
 
 class function TAtlasTaskTrust.Pending(ATrust: TAtlasTaskTrust; const AProject: string;

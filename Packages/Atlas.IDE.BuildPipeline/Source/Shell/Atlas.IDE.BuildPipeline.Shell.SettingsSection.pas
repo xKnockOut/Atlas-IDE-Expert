@@ -261,7 +261,8 @@ const
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDpiAware,
     TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMapFile,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckSbom);
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckSbom,
+    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckBuildEvents);
 var
   mCheck: TAtlasReleaseCheck;
   mCaption: string;

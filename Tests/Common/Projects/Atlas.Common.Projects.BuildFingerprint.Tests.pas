@@ -36,6 +36,15 @@ type
     procedure ChangedCompilerRebuildsEverything;
     [Test]
     procedure NothingChangedPlansNothing;
+    /// <summary>Gespeicherte Änderung, die der Make am Zeitstempel erkennt: kein Neubau, kein Grund.</summary>
+    [Test]
+    procedure ChangeTheMakeSeesPlansNothing;
+    [Test]
+    procedure ChangeTheMakeMissesPullsInDependents;
+    [Test]
+    procedure OptionChangeCountsEvenIfTheMakeSeesFiles;
+    [Test]
+    procedure RemovedFileAlwaysCounts;
     [Test]
     procedure HeaderReadsDefinesAndSwitchesFromTheProject;
     [Test]
@@ -232,6 +241,61 @@ begin
   mPlan := TBuildFingerprints.Plan(mState, mState, Dependents);
   Assert.IsTrue(mPlan.Scope = TFingerprintScope.None);
   Assert.AreEqual(0, Integer(Length(mPlan.Units)));
+end;
+
+function MakeSeesAll(const AChange: TFingerprintChange): Boolean;
+begin
+  Result := True;
+end;
+
+function MakeSeesNothing(const AChange: TFingerprintChange): Boolean;
+begin
+  Result := False;
+end;
+
+procedure TBuildFingerprintTests.ChangeTheMakeSeesPlansNothing;
+var
+  mPlan: TFingerprintPlan;
+begin
+  mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1'), IncludeFile('Defs.inc', '1', ['Mid'])]),
+    State([UnitFile('Base', '2'), IncludeFile('Defs.inc', '2', ['Mid']), UnitFile('Neu', '1')]), Dependents,
+    MakeSeesAll);
+  Assert.AreEqual(Ord(TFingerprintScope.None), Ord(mPlan.Scope));
+  Assert.AreEqual(0, Integer(Length(mPlan.Changes)));
+  Assert.AreEqual(0, Integer(Length(mPlan.Units)));
+end;
+
+procedure TBuildFingerprintTests.ChangeTheMakeMissesPullsInDependents;
+var
+  mPlan: TFingerprintPlan;
+begin
+  mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1')]), State([UnitFile('Base', '2')]), Dependents,
+    MakeSeesNothing);
+  Assert.AreEqual(Ord(TFingerprintScope.Units), Ord(mPlan.Scope));
+  Assert.AreEqual(3, Integer(Length(mPlan.Units)));
+end;
+
+procedure TBuildFingerprintTests.OptionChangeCountsEvenIfTheMakeSeesFiles;
+var
+  mAfter: TBuildFingerprint;
+  mPlan: TFingerprintPlan;
+begin
+  mAfter := State([UnitFile('Base', '2')]);
+  mAfter.Defines := ['DEBUG', 'TRACE'];
+  mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1')]), mAfter, Dependents, MakeSeesAll);
+  Assert.AreEqual(Ord(TFingerprintScope.All), Ord(mPlan.Scope));
+  Assert.AreEqual(1, Integer(Length(mPlan.Changes)), 'nur das Symbol, nicht die Unit');
+end;
+
+procedure TBuildFingerprintTests.RemovedFileAlwaysCounts;
+var
+  mPlan: TFingerprintPlan;
+begin
+  // Ohne Quelltext nimmt der Make die alte .dcu weiter: das sieht er nicht.
+  mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1'), UnitFile('Mid', '1')]),
+    State([UnitFile('Mid', '1')]), Dependents, MakeSeesAll);
+  Assert.AreEqual(Ord(TFingerprintScope.Units), Ord(mPlan.Scope));
+  Assert.AreEqual(Ord(TFingerprintChangeKind.FileRemoved), Ord(mPlan.Changes[0].Kind));
 end;
 
 procedure TBuildFingerprintTests.HeaderReadsDefinesAndSwitchesFromTheProject;

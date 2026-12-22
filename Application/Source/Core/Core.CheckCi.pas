@@ -16,7 +16,8 @@
 ///   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung geänderter Quelldateien (uses-Klausel)
 /// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
-/// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt.
+/// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt; gemischte
+/// Dateien (README.md, von Hand gepflegt mit erzeugten Regelzahlen) nur, wenn sich allein diese Zahlen unterscheiden.
 /// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern oder geänderten erzeugten Dateien (die CI würde scheitern),
 /// 3 bei Fehlern.</remarks>
 unit Core.CheckCi;
@@ -130,12 +131,13 @@ uses
   System.StrUtils,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.GeneratedFiles,
   Core.Linter.Output;
 
 type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
-    NoBase, TableUnreadable, Formats, NoRepository, Generated, GeneratedReset, ResultGenerated);
+    NoBase, TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated);
 {$SCOPEDENUMS OFF}
 
 const
@@ -158,6 +160,7 @@ const
     (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
     (De: 'Erzeugte Dateien geändert (die CI erzeugt sie selbst):';
     En: 'Generated files changed (the CI generates them itself):'),
+    (De: '  %s  (nur die Zahlen aus %s)'; En: '  %s  (only the numbers from %s)'),
     (De: '  Zurücksetzen: git checkout %s -- <Dateien>'; En: '  Reset: git checkout %s -- <files>'),
     (De: 'Ergebnis: %d erzeugte Dateien geändert (die CI würde scheitern)';
     En: 'Result: %d generated files changed (CI would fail)'));
@@ -404,27 +407,50 @@ begin
   end;
 end;
 
-/// <summary>Geänderte erzeugte Dateien laut generated-files.json; ohne die Liste keine. False mit Grund in AError,
-/// wenn die Liste ungültig ist.</summary>
-function GeneratedOf(const ARoot: string; const AChanged: TArray<string>; out AGenerated: TArray<TCheckCiGenerated>;
-  out AError: string): Boolean;
+/// <summary>Gemischte Dateien (README.md) aus AResult.Scope.Changed, an denen sich seit AResult.Since nur die
+/// erzeugten Zahlen geändert haben; Änderungen von Hand sind erlaubt und fehlen.</summary>
+function NumbersChanged(const AHost: TCheckCiHost; const ARoot: string; const AResult: TCheckCiResult;
+  const AMixed: TArray<TTextGeneratedFile>): TArray<TCheckCiGenerated>;
+var
+  mGenerated: TCheckCiGenerated;
+  mEntry: TTextGeneratedFile;
+  mFile, mOld: string;
+begin
+  Result := nil;
+  for mGenerated in TCheckCiPlan.GeneratedChanged(AResult.Scope.Changed, AMixed) do
+  begin
+    mFile := TPath.Combine(ARoot, mGenerated.Path.Replace('/', PathDelim));
+    if TFile.Exists(mFile) and TTextGeneratedFiles.Find(AMixed, mGenerated.Path, mEntry) and
+      AHost.Git(ARoot, ['show', AResult.Since + ':' + mGenerated.Path], mOld) and
+      TTextGeneratedFiles.OnlyNumbersChanged(mEntry, mOld, TFile.ReadAllText(mFile, TEncoding.UTF8)) then
+    begin
+      Result := Result + [mGenerated];
+      Result[High(Result)].NumbersOnly := True;
+    end;
+  end;
+end;
+
+/// <summary>Trägt die geänderten erzeugten Dateien laut generated-files.json in AResult.Generated ein; ohne die
+/// Liste keine. False mit Grund in AResult.Error, wenn die Liste ungültig ist.</summary>
+function FillGenerated(const AHost: TCheckCiHost; const ARoot: string; var AResult: TCheckCiResult): Boolean;
 var
   mFile: string;
+  mTable: TTextGeneratedTable;
 begin
-  AGenerated := nil;
   mFile := TPath.Combine(ARoot, TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim));
   if not TFile.Exists(mFile) then
   begin
     Exit(True);
   end;
   try
-    AGenerated := TCheckCiPlan.GeneratedChanged(AChanged,
-      TCheckCiPlan.ParseGenerated(TFile.ReadAllText(mFile, TEncoding.UTF8)));
+    mTable := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(mFile, TEncoding.UTF8));
+    AResult.Generated := TCheckCiPlan.GeneratedChanged(AResult.Scope.Changed, mTable.Files) +
+      NumbersChanged(AHost, ARoot, AResult, mTable.Mixed);
     Result := True;
   except
     on E: Exception do
     begin
-      AError := cTexts[TCheckCiText.TableUnreadable].Fmt([string(TCheckCiPlan.cGeneratedFile), E.Message]);
+      AResult.Error := cTexts[TCheckCiText.TableUnreadable].Fmt([string(TCheckCiPlan.cGeneratedFile), E.Message]);
       Result := False;
     end;
   end;
@@ -462,7 +488,7 @@ begin
     Exit;
   end;
   Result.Scope := TCheckCiPlan.Scope(mChanges, KnownPackages(mRoot, ARequest.Packages));
-  if not GeneratedOf(mRoot, Result.Scope.Changed, Result.Generated, Result.Error) then
+  if not FillGenerated(AHost, mRoot, Result) then
   begin
     Exit;
   end;
@@ -550,7 +576,14 @@ begin
   ALines.Add(cTexts[TCheckCiText.Generated].Text);
   for mFile in AResult.Generated do
   begin
-    ALines.Add(Format('  %s  (%s)', [mFile.Path, mFile.Script]));
+    if mFile.NumbersOnly then
+    begin
+      ALines.Add(cTexts[TCheckCiText.GeneratedNumbers].Fmt([mFile.Path, mFile.Script]));
+    end
+    else
+    begin
+      ALines.Add(Format('  %s  (%s)', [mFile.Path, mFile.Script]));
+    end;
   end;
   ALines.Add(cTexts[TCheckCiText.GeneratedReset].Fmt([AResult.Since]));
   ALines.Add('');
@@ -684,6 +717,7 @@ begin
     Result.AddElement(mItem);
     TJsonBuild.AddText(mItem, 'path', mFile.Path);
     TJsonBuild.AddText(mItem, 'script', mFile.Script);
+    TJsonBuild.AddFlag(mItem, 'numbersOnly', mFile.NumbersOnly);
   end;
 end;
 

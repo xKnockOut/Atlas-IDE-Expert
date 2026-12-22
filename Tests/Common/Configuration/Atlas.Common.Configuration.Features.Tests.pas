@@ -1196,6 +1196,17 @@ begin
   Assert.IsFalse(Parse('{"diagnostics": {"librarySources": "ja"}}', mIssues).DiagnosticsLibrarySources);
   Assert.AreEqual(1, Integer(Length(mIssues)));
 end;
+/// <summary>Namensindex der Bibliothek (#4020): Vorgabe an, abschaltbar, ungültiger Wert gemeldet.</summary>
+procedure ReadsIndexLibraryNames;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Assert.IsTrue(Parse('{}', mIssues).IndexLibraryNames, 'Namensindex der Bibliothek standardmäßig an (#4020)');
+  Assert.IsFalse(Parse('{"index": {"libraryNames": false}}', mIssues).IndexLibraryNames);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(Parse('{"index": {"libraryNames": "nein"}}', mIssues).IndexLibraryNames);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+end;
 /// <summary>Einstellungen ab „Umfang des Index (#648)“.</summary>
 procedure ReadsIndexScope;
 var
@@ -1522,6 +1533,7 @@ begin
   ReadsCheckCache;
   ReadsServerStatusPort;
   ReadsIndexScope;
+  ReadsIndexLibraryNames;
   ReadsProtocolSettings;
 end;
 procedure TConfigurationFeatureTests.IgnoresRemovedIdeBackend;

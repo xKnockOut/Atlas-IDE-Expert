@@ -401,6 +401,50 @@ type
   /// Root nutzen können.</summary>
   TEnsureUnitFunc = reference to function(const AUnitName: string): Boolean;
 
+  /// <summary>Deklaration auf oberster Ebene im interface-Teil einer Bibliotheks-Unit für den leichten Namensindex
+  /// der Bibliothek (#4020): nur Name, Art, Zeile und bei Routinen der Kopf als Text.</summary>
+  TLibraryName = record
+    Name: string;
+    /// <summary>ClassType, RecordType, InterfaceType, HelperType, EnumType, TypeAlias, EnumMember, Constant,
+    /// Variable oder Routine.</summary>
+    Kind: TIndexSymbolKind;
+    /// <summary>Zeile des Namens ab 0.</summary>
+    Line: Integer;
+    /// <summary>Kopf einer Routine ohne Zeilenumbrüche (function Add(A, B: Integer): Integer;); sonst ''.</summary>
+    Signature: string;
+  end;
+
+  /// <summary>Eine Unit des Namensindex der Bibliothek (#4020) mit Stand der Datei beim Lesen.</summary>
+  TLibraryNameUnit = record
+    UnitName: string;
+    FileName: string;
+    /// <summary>Änderungszeit und Größe der Datei beim Lesen; der Cache gilt nur, solange beide gleich sind.
+    /// </summary>
+    Stamp: TDateTime;
+    Size: Int64;
+    Names: TArray<TLibraryName>;
+  end;
+
+  /// <summary>Verweis auf einen Namen in TLibraryNames.Units.</summary>
+  TLibraryNameEntry = record
+    /// <summary>Position in TLibraryNames.Units.</summary>
+    UnitPos: Integer;
+    /// <summary>Position in Units[UnitPos].Names.</summary>
+    NamePos: Integer;
+    /// <summary>Zeichenmaske des Namens wie beim Namensindex des Index (#617).</summary>
+    Mask: UInt64;
+  end;
+
+  /// <summary>Unveränderlicher Schnappschuss des Namensindex der Bibliothek (#4020): Units und flache Liste aller
+  /// Namen; leer, solange er nicht aufgebaut ist.</summary>
+  TLibraryNames = record
+    Units: TArray<TLibraryNameUnit>;
+    Entries: TArray<TLibraryNameEntry>;
+  end;
+
+  /// <summary>Namensindex der Bibliothek für eine Anfrage (#4020); erst bei Bedarf abgefragt.</summary>
+  TLibraryNamesFunc = reference to function: TLibraryNames;
+
   /// <summary>Stufen des Aufbaus (#648): Projektdateien samt über uses erreichbarer Units, dann alle Units
   /// der Projekt-Suchpfade, zuletzt alle Units der Bibliotheks- und Suchpfade der Installation.</summary>
   TIndexStage = (Project, SearchPaths, Library_);
