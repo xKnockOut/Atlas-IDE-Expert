@@ -179,7 +179,11 @@ type
     class function OutgoingCalls(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AItem: THierarchyItem;
       const AReadText: TReferenceReadText; const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
       overload; static;
-    /// <summary>Art des Aufrufs von AResolved (#1122): Interface_, Virtual oder None, dazu die Umsetzungen.</summary>
+    /// <summary>Art des Aufrufs von AResolved (#1122): Interface_, Virtual oder None; ohne die Umsetzungen zu suchen.
+    /// </summary>
+    class function DispatchKindOf(const AIndex: ISymbolIndex; const AResolved: TResolvedSymbol): TReferenceReason;
+      static;
+    /// <summary>Wie DispatchKindOf, dazu die Zahl der Umsetzungen.</summary>
     class function DispatchOf(const AIndex: ISymbolIndex; const AResolved: TResolvedSymbol;
       out AImplementations: Integer): TReferenceReason; static;
     /// <summary>TypeHierarchyItem bzw. CallHierarchyItem. Der Aufrufer übernimmt das Objekt.</summary>
@@ -1000,11 +1004,10 @@ begin
   end;
 end;
 
-class function THierarchies.DispatchOf(const AIndex: ISymbolIndex; const AResolved: TResolvedSymbol;
-  out AImplementations: Integer): TReferenceReason;
+class function THierarchies.DispatchKindOf(const AIndex: ISymbolIndex; const AResolved: TResolvedSymbol):
+  TReferenceReason;
 begin
   Result := TReferenceReason.None;
-  AImplementations := 0;
   if (AIndex = nil) or (AResolved.Kind <> TResolvedKind.Symbol) or (AResolved.Container = '') or
     not (AResolved.SymbolKind in cRoutineKinds) then
   begin
@@ -1017,13 +1020,19 @@ begin
   else if AResolved.IsVirtual then
   begin
     Result := TReferenceReason.Virtual;
-  end
-  else
-  begin
-    Exit;
   end;
-  AImplementations := TImplementations.ImplementationCount(AIndex, AResolved.Container, AResolved.Name,
-    Result = TReferenceReason.Interface_);
+end;
+
+class function THierarchies.DispatchOf(const AIndex: ISymbolIndex; const AResolved: TResolvedSymbol;
+  out AImplementations: Integer): TReferenceReason;
+begin
+  AImplementations := 0;
+  Result := DispatchKindOf(AIndex, AResolved);
+  if Result <> TReferenceReason.None then
+  begin
+    AImplementations := TImplementations.ImplementationCount(AIndex, AResolved.Container, AResolved.Name,
+      Result = TReferenceReason.Interface_);
+  end;
 end;
 
 class function THierarchies.ItemToJson(const AItem: THierarchyItem): TJSONObject;
