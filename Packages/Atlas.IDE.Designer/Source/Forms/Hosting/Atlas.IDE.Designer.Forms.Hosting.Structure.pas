@@ -518,7 +518,7 @@ procedure TAtlasIdeStructure.Rest;
 begin
   SetOpen(False);
   FHide.Apply(False);
-  FPulse.Enabled := FHide.Pending or ((FHost <> nil) and FHost.Shown);
+  FPulse.Enabled := FHide.Pending or TAtlasIdeDockWindow.IsShown(FHost);
 end;
 
 procedure TAtlasIdeStructure.Painted;
