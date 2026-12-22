@@ -55,7 +55,7 @@ end;
 
 class procedure TAtlasVcsShellIde.CompareText(const ATitle, AOldText, ANewText: string);
 begin
-  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Lines(AOldText, ANewText));
+  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(AOldText, ANewText));
 end;
 
 end.

@@ -289,6 +289,11 @@ begin
     FHead.Want;
     FBlame.Wanted := True;
   end;
+  // Fetch oder ein Commit auf dem Server: Die Basis kann sich bewegen, ohne dass sich die Arbeitskopie ändert.
+  if FHead.Aged(FVcs.Kind, FPolledAt) then
+  begin
+    FHead.Want;
+  end;
   // Gespeichert: blame liest die Platte.
   if not FileAge(FFileName, mAge) then
   begin

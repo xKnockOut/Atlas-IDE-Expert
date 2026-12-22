@@ -112,8 +112,8 @@ type
     function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
       out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-      out AContent: TBytes): TAtlasVcsOutcome;
+    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
     /// <summary>Grund der leeren Umsetzung, den jeder Aufruf liefert.</summary>
     property Outcome: TAtlasVcsOutcome read FOutcome;
   end;
@@ -351,9 +351,10 @@ begin
 end;
 
 function TAtlasNullVersionControl.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-  out AContent: TBytes): TAtlasVcsOutcome;
+  out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
 begin
   AContent := nil;
+  AFound := False;
   Result := FOutcome;
 end;
 

@@ -49,6 +49,12 @@ type
     [Test]
     procedure DetailsOfRenamedIdentifierListItsPlaces;
     [Test]
+    procedure PlaceIsTheElementInTheNewVersion;
+    [Test]
+    procedure PlaceOfRenamedIdentifierIsItsFirstUse;
+    [Test]
+    procedure PlaceOfMovedElementIsInItsNewUnit;
+    [Test]
     procedure EqualLinesAreSaid;
     [Test]
     procedure WholeDiffShowsTheFile;
@@ -77,7 +83,7 @@ const
     '{"kind":"removed","name":"TKasse.Alt","oldFrom":3,"oldTo":3},' +
     '{"kind":"moved","name":"TKasse.Free"},' +
     '{"kind":"movedToUnit","name":"TKasse.ParseBon","targetUnit":"Kasse.Bon.pas","targetName":"TBon.Parse",' +
-    '"bodyChanged":true},' +
+    '"targetLine":12,"bodyChanged":true},' +
     '{"kind":"renamed","name":"TKasse.Neu","oldName":"TKasse.Create2","added":1,"removed":1},' +
     '{"kind":"identifierRenamed","name":"FTimeout","oldName":"FTimeout","newName":"FTimeoutMs","places":7}]}';
 
@@ -321,6 +327,37 @@ begin
     '  FTimeoutMs: Integer;'#13#10'  FTimeoutMsMax: Integer;'#13#10'  Wait(ftimeoutms);'), mChange);
   Assert.IsTrue(mDetails.StartsWith('Stellen von FTimeout → FTimeoutMs'));
   Assert.AreEqual('     1  FTimeoutMs: Integer;|     3  Wait(ftimeoutms);', Body(mDetails));
+end;
+
+procedure TAtlasStructureViewTests.PlaceIsTheElementInTheNewVersion;
+var
+  mPlace: TAtlasStructurePlace;
+begin
+  Assert.IsTrue(TAtlasStructureCompareView.TryPlace(Versions(cOldText, cNewText), Sample.Changes[0], mPlace));
+  Assert.AreEqual('Kasse.pas', mPlace.FileName);
+  Assert.AreEqual(2, mPlace.Line);
+  Assert.IsFalse(TAtlasStructureCompareView.TryPlace(Versions(cOldText, cNewText), Sample.Changes[2], mPlace),
+    'entfernt: im neuen Stand gibt es keine Stelle');
+end;
+
+procedure TAtlasStructureViewTests.PlaceOfRenamedIdentifierIsItsFirstUse;
+var
+  mPlace: TAtlasStructurePlace;
+begin
+  Assert.IsTrue(TAtlasStructureCompareView.TryPlace(Versions('',
+    'type'#13#10'  FTimeoutMsMax: Integer;'#13#10'  FTimeoutMs: Integer;'#13#10'  Wait(FTimeoutMs);'),
+    Sample.Changes[6], mPlace));
+  Assert.AreEqual('Kasse.pas', mPlace.FileName);
+  Assert.AreEqual(3, mPlace.Line);
+end;
+
+procedure TAtlasStructureViewTests.PlaceOfMovedElementIsInItsNewUnit;
+var
+  mPlace: TAtlasStructurePlace;
+begin
+  Assert.IsTrue(TAtlasStructureCompareView.TryPlace(Versions(cOldText, cNewText), Sample.Changes[4], mPlace));
+  Assert.AreEqual('Kasse.Bon.pas', mPlace.FileName);
+  Assert.AreEqual(12, mPlace.Line);
 end;
 
 procedure TAtlasStructureViewTests.EqualLinesAreSaid;

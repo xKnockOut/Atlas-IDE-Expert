@@ -84,13 +84,17 @@ begin
   end;
 end;
 
-/// <summary>Aktueller Stand von AFormFile: Designer, Editor oder Platte; leer, wenn es die Datei nicht gibt.</summary>
+/// <summary>Aktueller Stand von AFormFile: geändertes Formular im Designer (so, wie die IDE es speichern würde),
+/// Editor oder Platte; leer, wenn es die Datei nicht gibt.</summary>
 function CurrentContent(AFormFile: string): TBytes;
 var
   mText: string;
 begin
-  if TAtlasIdeForms.CurrentText(AFormFile, mText) or
-    ((TAtlasIdeFiles.BufferOf(AFormFile) <> nil) and TAtlasIdeFiles.SourceText(AFormFile, mText)) then
+  if TAtlasIdeForms.UnsavedContent(AFormFile, Result) then
+  begin
+    Exit;
+  end;
+  if (TAtlasIdeFiles.BufferOf(AFormFile) <> nil) and TAtlasIdeFiles.SourceText(AFormFile, mText) then
   begin
     // Mit BOM, damit der Server Umlaute nicht in der ANSI-Codepage liest.
     Result := TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(mText);
@@ -109,6 +113,7 @@ function ReadVersion(const AVcs: IAtlasVersionControl; const AFormFile: string;
 var
   mComparison: IAtlasVcsComparison;
   mStand: TAtlasVcsBaseStand;
+  mFound: Boolean;
 begin
   Result := Default(TAtlasFormVersion);
   Result.Outcome := TAtlasVcsOutcome.NoWorkingCopy;
@@ -117,7 +122,12 @@ begin
     Result.Outcome := mComparison.ResolveBase(ABase, '', mStand);
     if Result.Outcome = TAtlasVcsOutcome.Ok then
     begin
-      Result.Outcome := mComparison.ContentAt(AFormFile, mStand, Result.Content);
+      Result.Outcome := mComparison.ContentAt(AFormFile, mStand, Result.Content, mFound);
+      if (Result.Outcome = TAtlasVcsOutcome.Ok) and not mFound then
+      begin
+        // Das Fenster sagt dann, dass es das Formular in diesem Stand nicht gibt.
+        Result.Outcome := TAtlasVcsOutcome.Failed;
+      end;
     end;
   end;
 end;
@@ -204,7 +214,7 @@ end;
 
 procedure CompareText(const ATitle: string; const AOld, ANew: TBytes);
 begin
-  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Lines(FormText(AOld), FormText(ANew)));
+  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(FormText(AOld), FormText(ANew)));
 end;
 
 { TAtlasVcsShellFormCompare }

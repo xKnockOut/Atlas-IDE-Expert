@@ -34,6 +34,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Registration.Contract,
   Atlas.ToolsApi.Files.DiffViewer,
+  Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Shell.Ide,
@@ -67,15 +68,18 @@ var
   mDone: TAtlasStructureUnitsDone;
   mVcs: IAtlasVersionControl;
   mUnits: TArray<TAtlasStructureUnit>;
+  mText: string;
 begin
   mVersions := AVersions;
   mDone := ADone;
   mVcs := GVcs.ForFolder(ExtractFileDir(AVersions.New.FileName), 0);
   mUnits := nil;
+  // Der Editor gehört dem Hauptthread: vor dem Hintergrundlauf lesen.
+  TAtlasIdeFiles.SourceText(AVersions.New.FileName, mText);
   Result := GVcs.Run(
     procedure
     begin
-      mUnits := TAtlasStructureUnits.Read(mVcs, mVersions);
+      mUnits := TAtlasStructureUnits.Read(mVcs, mVersions, mText);
     end,
     procedure
     begin
