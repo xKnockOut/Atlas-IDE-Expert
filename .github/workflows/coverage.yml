@@ -61,9 +61,12 @@ jobs:
       - name: Bericht in die Zusammenfassung
         if: always()
         run: |
-          cat "$RUNNER_TEMP/coverage/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht" >> "$GITHUB_STEP_SUMMARY"
-          printf '\n' >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/coverage/baseline-check.md" >> "$GITHUB_STEP_SUMMARY" || true
+          # Auch ins Protokoll: Die Zusammenfassung ist nur im Browser lesbar, nicht über die API.
+          {
+            cat "$RUNNER_TEMP/coverage/summary.md" || echo "Kein Bericht"
+            printf '\n'
+            cat "$RUNNER_TEMP/coverage/baseline-check.md" || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Bericht als Artefakt
         if: always()
