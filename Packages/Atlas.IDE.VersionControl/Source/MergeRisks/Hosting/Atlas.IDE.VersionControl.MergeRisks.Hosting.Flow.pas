@@ -12,7 +12,7 @@
 /// Es läuft immer nur ein Auftrag; ein Befehl löst eine Prüfung ab, die von selbst begann. Stehen Branch oder
 /// Hauptbranch beim Zusammenführen woanders als bei der Prüfung, beginnt Atlas neu, aber nur für denselben Branch:
 /// Eine ältere Leiste führt nie in einen anderen zusammen. Setzen von Services beendet alles: Ergebnisse, die danach
-/// kommen, verfallen (Regel 3).
+/// kommen, verfallen (Regel 3), und der AtlasServer.exe einer laufenden oder abgelösten Prüfung endet.
 /// Protokoll anonym: Zustand und Anzahl, nie Branch oder Pfad.</remarks>
 unit Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow;
 
@@ -65,11 +65,9 @@ type
     class function Occupied(ATrigger: TAtlasMergeRiskTrigger): Boolean; static;
     /// <summary>Beginnt einen Auftrag: Ziel bestimmen.</summary>
     class procedure Start(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string); static;
-    /// <summary>Das Ziel steht fest: weiter damit oder sagen, was fehlt.</summary>
+    /// <summary>Das Ziel steht fest: prüfen, mit vcs.mergeRisks aus gleich zusammenführen oder sagen, was fehlt.
+    /// </summary>
     class procedure Found(const AJob: TAtlasMergeRisksJob); static;
-    /// <summary>Prüfen, mit vcs.mergeRisks aus zusammenführen oder sagen, dass AJob.Branch nicht mehr ausgecheckt
-    /// ist.</summary>
-    class procedure Proceed(const AJob: TAtlasMergeRisksJob); static;
     /// <summary>Startet die Prüfung auf dem Server.</summary>
     class procedure StartCheck(const AJob: TAtlasMergeRisksJob); static;
     /// <summary>Die Prüfung ist fertig: melden, Leiste oder zusammenführen.</summary>
@@ -280,34 +278,26 @@ end;
 
 class procedure TAtlasIdeMergeRisks.Found(const AJob: TAtlasMergeRisksJob);
 begin
-  if AJob.Target.State = TAtlasVcsMergeState.Ready then
+  if (AJob.Trigger = TAtlasMergeRiskTrigger.Merge) and (AJob.Target.Branch <> '') and not AJob.Target.CheckedOut then
   begin
-    Proceed(AJob);
-  end
-  else if AJob.Trigger <> TAtlasMergeRiskTrigger.IssueEnded then
-  begin
-    TAtlasGuard.Log('Merge risks: no target, ' + AtlasVcsOutcomeName(AJob.Target.Reason));
-    Say(TAtlasMergeRisksCaptions.NoTarget(AJob.Target));
-  end;
-end;
-
-class procedure TAtlasIdeMergeRisks.Proceed(const AJob: TAtlasMergeRisksJob);
-begin
-  if AJob.Trigger <> TAtlasMergeRiskTrigger.Merge then
-  begin
-    StartCheck(AJob);
-  end
-  else if not AJob.Target.CheckedOut then
-  begin
+    // Vor dem Zustand: Gibt es den Branch gar nicht mehr, ist sein Commit nicht lesbar.
     Say(TAtlasMergeRisksTexts.Fmt(TAtlasMergeRisksTextId.OtherBranch, [AJob.Target.Branch]));
   end
-  else if CheckWanted then
+  else if AJob.Target.State <> TAtlasVcsMergeState.Ready then
   begin
-    StartCheck(AJob);
+    if AJob.Trigger <> TAtlasMergeRiskTrigger.IssueEnded then
+    begin
+      TAtlasGuard.Log('Merge risks: no target, ' + AtlasVcsOutcomeName(AJob.Target.Reason));
+      Say(TAtlasMergeRisksCaptions.NoTarget(AJob.Target));
+    end;
+  end
+  else if (AJob.Trigger = TAtlasMergeRiskTrigger.Merge) and not CheckWanted then
+  begin
+    StartMerge(AJob);
   end
   else
   begin
-    StartMerge(AJob);
+    StartCheck(AJob);
   end;
 end;
 
@@ -316,6 +306,7 @@ var
   mJob: TAtlasMergeRisksJob;
   mServices: TAtlasMergeRisksServices;
   mRequest: TAtlasMergeRiskRequest;
+  mRun: Integer;
 begin
   if AJob.Trigger <> TAtlasMergeRiskTrigger.IssueEnded then
   begin
@@ -325,10 +316,16 @@ begin
   mJob.Report := TAtlasMergeRiskReport.Failure(TAtlasMergeRiskState.Failed, '');
   mServices := FServices;
   mRequest := RequestOf(AJob);
+  mRun := FRun;
   Launch(
     procedure
     begin
-      mJob.Report := mServices.Plan.Check(mServices.Runner, mRequest);
+      // Abgelöst oder beendet: AtlasServer.exe rechnet nicht weiter für ein Ergebnis, das verfällt.
+      mJob.Report := mServices.Plan.Check(mServices.NewRunner(
+        function: Boolean
+        begin
+          Result := mRun <> FRun;
+        end), mRequest);
     end,
     procedure
     begin

@@ -220,11 +220,15 @@ begin
   Result := Default(TAtlasMergeRisksServices);
   Result.Plan := TAtlasMergeRisksPlanProvider.Create;
   Result.Vcs := AVcs;
-  Result.Runner := TAtlasVcsProcessRunner.Create(False,
-    function: Boolean
+  Result.NewRunner :=
+    function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
     begin
-      Result := TAtlasShutdown.Signalled;
-    end);
+      Result := TAtlasVcsProcessRunner.Create(False,
+        function: Boolean
+        begin
+          Result := TAtlasShutdown.Signalled or ACancelled();
+        end);
+    end;
   Result.Results := FirstOf(IAtlasResultsItems) as IAtlasResultsItems;
   Result.Bar := TAtlasIdeMergeRisksBar.Create;
   Result.AtLeast := AtLeast();

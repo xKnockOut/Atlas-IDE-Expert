@@ -44,6 +44,10 @@ uses
   System.SysUtils,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts;
 
+const
+  /// <summary>Die Prüfung lief, aber nicht für alles.</summary>
+  cPartlyChecked = [TAtlasMergeRiskState.NamesUnchecked, TAtlasMergeRiskState.Partial];
+
 /// <summary>AOne bei genau einem, sonst AMany; beide nehmen Hauptbranch und Zahl.</summary>
 function Counted(AOne, AMany: TAtlasMergeRisksTextId; const AMain: string; ACount: Integer): string;
 begin
@@ -113,6 +117,24 @@ begin
   begin
     Result := Result + '.';
   end;
+end;
+
+/// <summary>Satz ohne Risiken zu einer Prüfung, die nicht oder nur zum Teil lief, mit dem Grund.</summary>
+function UncheckedText(const AMain: string; const AReport: TAtlasMergeRiskReport): string;
+const
+  cTexts: array[Boolean] of TAtlasMergeRisksTextId = (TAtlasMergeRisksTextId.Unchecked,
+    TAtlasMergeRisksTextId.PartlyChecked);
+begin
+  Result := TAtlasMergeRisksTexts.Fmt(cTexts[AReport.State in cPartlyChecked], [AMain, ReasonText(AReport)]);
+end;
+
+/// <summary>UncheckedText in Kurzform für schmale Editorfenster.</summary>
+function ShortUncheckedText(const AReport: TAtlasMergeRiskReport): string;
+const
+  cTexts: array[Boolean] of TAtlasMergeRisksTextId = (TAtlasMergeRisksTextId.ShortUnchecked,
+    TAtlasMergeRisksTextId.ShortPartlyChecked);
+begin
+  Result := TAtlasMergeRisksTexts.Text(cTexts[AReport.State in cPartlyChecked]);
 end;
 
 /// <summary>AText, bei gescheitertem Abruf mit dem Zusatz, dass der letzte Stand gilt.</summary>
@@ -193,9 +215,8 @@ begin
   end
   else
   begin
-    Result.Text := WithStaleNote(ATarget, TAtlasMergeRisksTexts.Fmt(TAtlasMergeRisksTextId.Unchecked,
-      [ATarget.MainBranch, ReasonText(AReport)]));
-    Result.ShortText := TAtlasMergeRisksTexts.Text(TAtlasMergeRisksTextId.ShortUnchecked);
+    Result.Text := WithStaleNote(ATarget, UncheckedText(ATarget.MainBranch, AReport));
+    Result.ShortText := ShortUncheckedText(AReport);
   end;
 end;
 
@@ -204,7 +225,7 @@ class function TAtlasMergeRisksCaptions.Report(const ATarget: TAtlasVcsMergeTarg
 begin
   if AReport.State <> TAtlasMergeRiskState.Checked then
   begin
-    Result := TAtlasMergeRisksTexts.Fmt(TAtlasMergeRisksTextId.Unchecked, [ATarget.MainBranch, ReasonText(AReport)]);
+    Result := UncheckedText(ATarget.MainBranch, AReport);
   end
   else if AReport.CheckedUnits = 1 then
   begin
@@ -235,6 +256,10 @@ const
     TAtlasMergeRisksTextId.Rejected, TAtlasMergeRisksTextId.Unfinished, TAtlasMergeRisksTextId.MergeFailed);
 begin
   Result := TAtlasMergeRisksTexts.Fmt(cOutcomes[AOutcome], [ATarget.Name, ATarget.Branch]);
+  if AOutcome in [TAtlasVcsMergeOutcome.Merged, TAtlasVcsMergeOutcome.UpToDate] then
+  begin
+    Result := WithStaleNote(ATarget, Result);
+  end;
 end;
 
 class function TAtlasMergeRisksCaptions.Results(const ATarget: TAtlasVcsMergeTarget;

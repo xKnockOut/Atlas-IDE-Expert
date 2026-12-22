@@ -153,8 +153,9 @@ type
     Plan: IAtlasMergeRisksPlan;
     /// <summary>Arbeitskopie je Ordner, Meldungen und Arbeit im Hintergrund.</summary>
     Vcs: IAtlasVcsService;
-    /// <summary>Startet AtlasServer.exe unsichtbar mit Zeitlimit und Abbruch.</summary>
-    Runner: IAtlasVcsRunner;
+    /// <summary>Startet AtlasServer.exe unsichtbar mit Zeitlimit; der übergebene Abbruch wird im Hintergrund
+    /// gefragt und beendet den Prozess.</summary>
+    NewRunner: TFunc<TFunc<Boolean>, IAtlasVcsRunner>;
     /// <summary>Ergebnisfenster von Base; nil ohne.</summary>
     Results: IAtlasResultsItems;
     /// <summary>Leiste über dem Code-Editor.</summary>

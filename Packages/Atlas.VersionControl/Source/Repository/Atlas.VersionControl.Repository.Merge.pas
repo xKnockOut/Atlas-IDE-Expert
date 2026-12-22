@@ -4,8 +4,8 @@
 /// Hauptbranch in einen Git-Branch zusammenführen (#3637). TargetOf bestimmt Branch, Hauptbranch und beide Commits;
 /// auf Wunsch holt es vorher den Stand vom Server. Run führt nur zusammen, wenn beide noch dort stehen und die
 /// Arbeitskopie keine geänderten Dateien hat (unversionierte stören nicht):
-///   merge --ff --commit --no-squash --no-edit --quiet -m &lt;Nachricht&gt; &lt;voller Ref&gt;
-/// Was danach gilt, liest Run immer aus dem Repository, nie nur aus dem Exit-Code: Lehnt Git ab, nimmt merge --abort
+///   merge --ff --commit --no-squash --no-edit --quiet -m &lt;Nachricht&gt; &lt;Commit&gt;
+/// Zusammengeführt wird genau der Commit aus dem Ziel, also der geprüfte. Was danach gilt, liest Run immer aus dem Repository, nie nur aus dem Exit-Code: Lehnt Git ab, nimmt merge --abort
 /// den Versuch zurück. Bleiben trotzdem Änderungen zurück (Vorspulen an einer gesperrten Datei gescheitert), heißt
 /// das Ergebnis Unfinished, nie Rejected. Merged gilt nur, wenn der neue Stand im selben Branch den Hauptbranch
 /// enthält. Einen Merge, den jemand anders begonnen hat, rührt Run nicht an.
@@ -125,38 +125,69 @@ begin
   Result := TAtlasVcsPull.ChangesBlockPull(AChanges) or (RevisionOf(AVcs, cOpenMerge) <> '');
 end;
 
-/// <summary>Gibt es in AAfter eine Änderung, die ABefore nicht hatte? Beide in der Reihenfolge von Git.</summary>
-function HasNewChange(const ABefore, AAfter: TArray<TAtlasVcsChange>): Boolean;
+/// <summary>Änderungen aus AAfter, die ABefore nicht hatte. Beide in der Reihenfolge von Git.</summary>
+function NewChanges(const ABefore, AAfter: TArray<TAtlasVcsChange>): TArray<TAtlasVcsChange>;
 var
   mChange: TAtlasVcsChange;
   mIndex: Integer;
+  mNext: Integer;
 begin
-  mIndex := 0;
+  Result := nil;
+  mNext := 0;
   for mChange in AAfter do
   begin
+    mIndex := mNext;
     while (mIndex <= High(ABefore)) and
       ((ABefore[mIndex].Path <> mChange.Path) or (ABefore[mIndex].Kind <> mChange.Kind)) do
     begin
       Inc(mIndex);
     end;
-    if mIndex > High(ABefore) then
+    if mIndex <= High(ABefore) then
     begin
-      Exit(True);
+      mNext := mIndex + 1;
+    end
+    else
+    begin
+      Result := Result + [mChange];
     end;
-    Inc(mIndex);
   end;
-  Result := False;
 end;
 
-/// <summary>Ist die Arbeitskopie nach dem Versuch noch wie in ABefore? Nicht lesbar heißt nein.</summary>
-function Untouched(const AVcs: IAtlasVersionControl; const ABefore: TArray<TAtlasVcsChange>): Boolean;
+/// <summary>Stammt AChange aus dem Versuch, ARevision zusammenzuführen? Eine unversionierte Datei nur, wenn es sie
+/// dort gibt; andere legen Hooks und Programme nebenher an.</summary>
+function IsLeftover(const AVcs: IAtlasVersionControl; const AChange: TAtlasVcsChange;
+  const ARevision: string): Boolean;
+var
+  mContent: TBytes;
+begin
+  Result := (AChange.Kind <> TAtlasVcsChangeKind.Untracked) or
+    (AVcs.FileAt(AChange.Path, ARevision, mContent) = TAtlasVcsOutcome.Ok);
+end;
+
+/// <summary>Hat der Versuch, ARevision zusammenzuführen, nichts hinterlassen? ABefore ist der Stand davor. Nicht
+/// lesbar heißt nein.</summary>
+function Untouched(const AVcs: IAtlasVersionControl; const ABefore: TArray<TAtlasVcsChange>;
+  const ARevision: string): Boolean;
 var
   mAfter: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
 begin
-  Result := (AVcs.Changes(mAfter) = TAtlasVcsOutcome.Ok) and not HasNewChange(ABefore, mAfter);
+  if AVcs.Changes(mAfter) <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit(False);
+  end;
+  for mChange in NewChanges(ABefore, mAfter) do
+  begin
+    if IsLeftover(AVcs, mChange, ARevision) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
 end;
 
-/// <summary>Schritt merge; die Nachricht wie von Git, aber mit kurzem Namen zum vollen Ref.</summary>
+/// <summary>Schritt merge mit dem Commit des Ziels; die Nachricht wie von Git zum Namen des Hauptbranchs. Der Ref
+/// selbst könnte nach der Prüfung weitergerückt sein, etwa durch einen Abruf.</summary>
 function MergeStep(const ATarget: TAtlasVcsMergeTarget): TAtlasVcsBranchStep;
 const
   cMessages: array[Boolean] of string = ('Merge branch ''%s'' into %s',
@@ -164,7 +195,7 @@ const
 begin
   // --ff, --commit und --no-squash gelten auch, wenn merge.ff oder branch.<Name>.mergeOptions etwas anderes sagen.
   Result := TAtlasVcsBranchStep.Make(TArray<string>.Create('merge', '--ff', '--commit', '--no-squash', '--no-edit',
-    '--quiet', '-m', Format(cMessages[ATarget.Remote <> ''], [ATarget.Name, ATarget.Branch]), ATarget.Ref), False,
+    '--quiet', '-m', Format(cMessages[ATarget.Remote <> ''], [ATarget.Name, ATarget.Branch]), ATarget.Revision), False,
     False, True);
 end;
 
@@ -203,7 +234,7 @@ begin
       Result := TAtlasVcsMergeOutcome.Merged;
     end;
   end
-  else if Untouched(AVcs, ABefore) then
+  else if Untouched(AVcs, ABefore, ATarget.Revision) then
   begin
     Result := cUnchanged[ADone];
   end;
@@ -288,21 +319,22 @@ var
 begin
   Result := TAtlasVcsMergeOutcome.Failed;
   if (ATarget.State <> TAtlasVcsMergeState.Ready) or not Supports(AVcs, IAtlasVcsBranching, mBranching) or
-    (AVcs.Head(mHead) <> TAtlasVcsOutcome.Ok) then
-  begin
-    Exit;
-  end;
-  if not Unmoved(AVcs, ATarget, mHead) then
-  begin
-    Exit(TAtlasVcsMergeOutcome.Moved);
-  end;
-  if AVcs.Changes(mBefore) <> TAtlasVcsOutcome.Ok then
+    (AVcs.Changes(mBefore) <> TAtlasVcsOutcome.Ok) then
   begin
     Exit;
   end;
   if Blocked(AVcs, mBefore) then
   begin
     Exit(TAtlasVcsMergeOutcome.LocalChanges);
+  end;
+  // Zuletzt, damit zwischen dieser Frage und merge so wenig Zeit wie möglich vergeht.
+  if AVcs.Head(mHead) <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  if not Unmoved(AVcs, ATarget, mHead) then
+  begin
+    Exit(TAtlasVcsMergeOutcome.Moved);
   end;
   Result := Settle(AVcs, mBranching, ATarget, mBefore,
     mBranching.RunStep(MergeStep(ATarget)) = TAtlasVcsOutcome.Ok);

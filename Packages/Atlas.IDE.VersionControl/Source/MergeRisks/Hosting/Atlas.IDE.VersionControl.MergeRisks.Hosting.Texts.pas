@@ -13,11 +13,11 @@ type
   /// <summary>Kennung je Text.</summary>
   TAtlasMergeRisksTextId = (
     RiskOne, RiskMany, AlsoRiskOne, AlsoRiskMany, ShortRiskOne, ShortRiskMany, ConflictOne, ConflictMany,
-    ShortConflictOne, ShortConflictMany, Unchecked, ShortUnchecked, ReasonNames, ReasonPartial, ReasonOldGit,
-    ReasonServerMissing, ReasonTimedOut, ReasonFailed, StaleNote, Running, Busy, CleanOne, CleanMany, NoWorkingCopy,
-    Detached, NoMainBranch, OnMainBranch, TargetFailed, Merging, Merged, UpToDate, LocalChanges, Unsaved, Moved,
-    OtherBranch, Rejected, Unfinished, MergeFailed, ButtonShow, ButtonMerge, ButtonClose, HintShow, HintMerge, HintClose, ResultsTitle,
-    ResultsConflicts, ResultsCommit);
+    ShortConflictOne, ShortConflictMany, Unchecked, ShortUnchecked, PartlyChecked, ShortPartlyChecked, ReasonNames,
+    ReasonPartial, ReasonOldGit, ReasonServerMissing, ReasonTimedOut, ReasonFailed, StaleNote, Running, Busy, CleanOne,
+    CleanMany, NoWorkingCopy, Detached, NoMainBranch, OnMainBranch, TargetFailed, Merging, Merged, UpToDate,
+    LocalChanges, Unsaved, Moved, OtherBranch, Rejected, Unfinished, MergeFailed, ButtonShow, ButtonMerge, ButtonClose,
+    HintShow, HintMerge, HintClose, ResultsTitle, ResultsConflicts, ResultsCommit);
 
   /// <summary>Texte der Merge-Risiken, deutsch und englisch.</summary>
   TAtlasMergeRisksTexts = class
@@ -48,6 +48,8 @@ const
      '%1:d Dateien mit Textkonflikten',
      'Merge-Risiken mit %s nicht geprüft: %s',
      'Merge-Risiken nicht geprüft.',
+     'Merge-Risiken mit %s nicht vollständig geprüft: %s',
+     'Merge-Risiken nicht vollständig geprüft.',
      'Der Symbolindex kennt die RTL nicht, geprüft sind nur Textkonflikte.',
      'Zu viele Units sind betroffen, einen Teil hat Atlas ausgelassen.',
      'Dafür braucht Atlas Git ab 2.38.',
@@ -95,6 +97,8 @@ const
      '%1:d files with text conflicts',
      'Merge risks with %s not checked: %s',
      'Merge risks not checked.',
+     'Merge risks with %s not fully checked: %s',
+     'Merge risks not fully checked.',
      'The symbol index does not know the RTL, only text conflicts are checked.',
      'Too many units are affected, Atlas left some of them out.',
      'Atlas needs Git 2.38 or later for this.',

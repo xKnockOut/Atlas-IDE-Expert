@@ -36,6 +36,8 @@ type
     FEnabled: Boolean;
     FUnsaved: TArray<string>;
     FMerged: string;
+    /// <summary>Abbruch, den der letzte Prüflauf bekommen hat.</summary>
+    FCancelled: TFunc<Boolean>;
     /// <summary>Dienste mit den Attrappen einsetzen.</summary>
     procedure Install;
     /// <summary>Alle Ergebnisse zustellen, bis keins mehr aussteht.</summary>
@@ -66,6 +68,8 @@ type
     [Test]
     procedure OtherBranchStopsMergeWithoutCheck;
     [Test]
+    procedure DeletedBranchOfOldBarIsNamed;
+    [Test]
     procedure IncompleteCheckAsksBeforeMerge;
     [Test]
     procedure BarIsRefreshedOnlyWhileRunning;
@@ -79,6 +83,8 @@ type
     procedure OnlyOneJobAtATime;
     [Test]
     procedure CommandReplacesQuietCheck;
+    [Test]
+    procedure ReplacedAndStoppedChecksAreCancelled;
     [Test]
     procedure RunningMergeIsNeverReplaced;
     [Test]
@@ -351,6 +357,7 @@ begin
   FBarRef := nil;
   FUnsaved := nil;
   FMerged := '';
+  FCancelled := nil;
   TAtlasStrings.Language := FSaved;
 end;
 
@@ -362,6 +369,12 @@ begin
   mServices.Plan := FPlanRef;
   mServices.Vcs := FVcsRef;
   mServices.Bar := FBarRef;
+  mServices.NewRunner :=
+    function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
+    begin
+      FCancelled := ACancelled;
+      Result := nil;
+    end;
   mServices.Enabled :=
     function: Boolean
     begin
@@ -511,6 +524,20 @@ begin
   Assert.AreEqual('', FMerged);
 end;
 
+procedure TAtlasIdeMergeRisksTests.DeletedBranchOfOldBarIsNamed;
+begin
+  SetLength(FPlan.FReport.Findings, 1);
+  TAtlasIdeMergeRisks.Merge(cProject);
+  DeliverAll;
+  // feature/x gibt es nicht mehr: Sein Commit ist nicht zu finden, das Ziel gilt als nicht lesbar.
+  FPlan.FTarget.Branch := 'feature/y';
+  FPlan.FTarget.State := TAtlasVcsMergeState.Failed;
+  FPlan.FOutcomes := TArray<TAtlasVcsMergeOutcome>.Create(TAtlasVcsMergeOutcome.Moved);
+  FBar.Press(TAtlasMergeRiskButton.Merge);
+  DeliverAll;
+  Assert.AreEqual('Nicht zusammengeführt: feature/x ist nicht mehr ausgecheckt.', FVcs.LastReport);
+end;
+
 procedure TAtlasIdeMergeRisksTests.IncompleteCheckAsksBeforeMerge;
 begin
   FPlan.FReport.State := TAtlasMergeRiskState.Partial;
@@ -586,6 +613,22 @@ begin
   Assert.AreEqual('Ziel;Prüfen;Ziel mit Abruf;Prüfen;Zusammenführen;', FPlan.FCalls);
   Assert.AreEqual('Merge-Risiken mit main werden geprüft …|origin/main wird in feature/x zusammengeführt …|' +
     'origin/main in feature/x zusammengeführt.', string.Join('|', FVcs.FReports), 'altes Ergebnis verfällt');
+end;
+
+procedure TAtlasIdeMergeRisksTests.ReplacedAndStoppedChecksAreCancelled;
+var
+  mReplaced: TFunc<Boolean>;
+begin
+  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  Assert.IsTrue(FVcs.Deliver, 'Ziel');
+  mReplaced := FCancelled;
+  Assert.IsFalse(mReplaced(), 'die Prüfung läuft');
+  TAtlasIdeMergeRisks.Check(cProject, '');
+  Assert.IsTrue(mReplaced(), 'abgelöst: AtlasServer.exe endet, statt neben der neuen Prüfung weiterzulaufen');
+  Assert.IsTrue(FVcs.Deliver and FVcs.Deliver, 'altes Ergebnis und neues Ziel');
+  Assert.IsFalse(FCancelled(), 'die neue Prüfung läuft');
+  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  Assert.IsTrue(FCancelled(), 'das Modul steht');
 end;
 
 procedure TAtlasIdeMergeRisksTests.RunningMergeIsNeverReplaced;

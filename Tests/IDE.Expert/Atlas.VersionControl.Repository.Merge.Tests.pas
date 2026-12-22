@@ -23,7 +23,7 @@ type
     [Test]
     procedure FetchFailureKeepsLastState;
     [Test]
-    procedure MergeUsesFullRefAndMessage;
+    procedure MergeUsesCheckedCommitAndMessage;
     [Test]
     procedure MergeReportsUpToDate;
     [Test]
@@ -31,13 +31,15 @@ type
     [Test]
     procedure MovedBranchIsNotMerged;
     [Test]
+    procedure SwitchBeforeMergeStopsIt;
+    [Test]
     procedure RejectedMergeIsTakenBack;
     [Test]
     procedure UnfinishedMergeIsReported;
     [Test]
     procedure LeftoversOfRejectedMergeAreReported;
     [Test]
-    procedure NewUntrackedFileIsLeftover;
+    procedure NewUntrackedFileOfMainIsLeftover;
     [Test]
     procedure MergeOfSomeoneElseIsKept;
     [Test]
@@ -83,6 +85,10 @@ type
     FSwitchesTo: string;
     /// <summary>Enthält der neue Stand den Hauptbranch (merge-base --is-ancestor)?</summary>
     FContainsMain: Boolean;
+    /// <summary>Dateien, die es im Hauptbranch (Commit bbbb) gibt.</summary>
+    FInMain: TArray<string>;
+    /// <summary>Branch, den jemand auscheckt, während Changes läuft; '' = keiner.</summary>
+    FSwitchesOnChanges: string;
     FFetchOutcome: TAtlasVcsOutcome;
     FSteps: TArray<string>;
     constructor Create;
@@ -165,6 +171,10 @@ end;
 function TFakeGit.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
 begin
   AChanges := FChanges;
+  if FSwitchesOnChanges <> '' then
+  begin
+    FBranch := FSwitchesOnChanges;
+  end;
   Result := TAtlasVcsOutcome.Ok;
 end;
 
@@ -172,6 +182,10 @@ function TFakeGit.FileAt(const AFileName, ARevision: string; out AContent: TByte
 begin
   AContent := nil;
   Result := TAtlasVcsOutcome.Failed;
+  if (ARevision = 'bbbb') and MatchStr(AFileName, FInMain) then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
 end;
 
 function TFakeGit.Blame(const AFileName: string; out ALines: TArray<TAtlasVcsBlameLine>): TAtlasVcsOutcome;
@@ -415,7 +429,7 @@ begin
   Assert.IsFalse(TAtlasVcsMerge.TargetOf(mGit, '', TArray<string>.Create('main'), True).Stale);
 end;
 
-procedure TAtlasVcsMergeTests.MergeUsesFullRefAndMessage;
+procedure TAtlasVcsMergeTests.MergeUsesCheckedCommitAndMessage;
 var
   mFake: TFakeGit;
   mGit: IAtlasVersionControl;
@@ -425,9 +439,10 @@ begin
   // Unversionierte Dateien stören nicht.
   mFake.FChanges := Change(TAtlasVcsChangeKind.Untracked);
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Merged, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
-  // --commit und --no-squash gelten auch gegen branch.<Name>.mergeOptions.
+  // Der geprüfte Commit, nicht der Ref: Ein Abruf dazwischen brächte sonst Ungeprüftes mit. --commit und
+  // --no-squash gelten auch gegen branch.<Name>.mergeOptions.
   Assert.AreEqual('merge --ff --commit --no-squash --no-edit --quiet -m Merge remote-tracking branch ' +
-    '''origin/main'' into feature/x refs/remotes/origin/main', mFake.FSteps[0]);
+    '''origin/main'' into feature/x bbbb', mFake.FSteps[0]);
 end;
 
 procedure TAtlasVcsMergeTests.MergeReportsUpToDate;
@@ -475,6 +490,18 @@ begin
   mFake.FRefs := TArray<string>.Create('refs/remotes/origin/main=ffff');
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMerge.Run(mGit, mTarget));
   Assert.AreEqual(0, Integer(Length(mFake.FSteps)));
+end;
+
+procedure TAtlasVcsMergeTests.SwitchBeforeMergeStopsIt;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mFake.FSwitchesOnChanges := 'main';
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+  Assert.AreEqual(0, Integer(Length(mFake.FSteps)), 'Branch und Commits zuletzt prüfen, direkt vor merge');
 end;
 
 procedure TAtlasVcsMergeTests.RejectedMergeIsTakenBack;
@@ -525,7 +552,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mFake.FSteps)), 'ohne offenen Merge gibt es nichts abzubrechen');
 end;
 
-procedure TAtlasVcsMergeTests.NewUntrackedFileIsLeftover;
+procedure TAtlasVcsMergeTests.NewUntrackedFileOfMainIsLeftover;
 var
   mFake: TFakeGit;
   mGit: IAtlasVersionControl;
@@ -536,9 +563,13 @@ begin
   mFake.FChanges := Change(TAtlasVcsChangeKind.Untracked);
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Rejected, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)),
     'die unversionierte Datei gab es schon');
-  // Eine Datei des Hauptbranches, die der Versuch schon geschrieben hat, ist noch unversioniert.
   mFake.FLeaves := Change(TAtlasVcsChangeKind.Untracked);
+  mFake.FLeaves[0].Path := 'C:\Repo\hook.log';
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Rejected, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)),
+    'die neue Datei stammt nicht aus dem Hauptbranch, z. B. aus einem Hook');
+  // Eine Datei des Hauptbranches, die der Versuch schon geschrieben hat, ist noch unversioniert.
   mFake.FLeaves[0].Path := 'C:\Repo\b.pas';
+  mFake.FInMain := TArray<string>.Create('C:\Repo\b.pas');
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
     TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
 end;

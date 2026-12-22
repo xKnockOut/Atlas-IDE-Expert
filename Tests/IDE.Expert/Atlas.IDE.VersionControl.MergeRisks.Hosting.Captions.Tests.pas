@@ -179,7 +179,11 @@ var
 begin
   mReport := Report(0, 0);
   mReport.State := TAtlasMergeRiskState.Partial;
-  Assert.AreEqual('Merge-Risiken mit main nicht geprüft: ' + cNote, TAtlasMergeRisksCaptions.Report(Target, mReport));
+  Assert.AreEqual('Merge-Risiken mit main nicht vollständig geprüft: ' + cNote,
+    TAtlasMergeRisksCaptions.Report(Target, mReport));
+  Assert.AreEqual('Merge-Risiken mit main nicht vollständig geprüft: ' + cNote,
+    TAtlasMergeRisksCaptions.Bar(Target, mReport).Text);
+  Assert.AreEqual('Merge-Risiken nicht vollständig geprüft.', TAtlasMergeRisksCaptions.Bar(Target, mReport).ShortText);
   mReport := Report(0, 1);
   mReport.State := TAtlasMergeRiskState.Partial;
   Assert.AreEqual('Nach dem Zusammenführen mit main passt 1 Stelle nicht mehr. ' + cNote,
@@ -214,6 +218,10 @@ begin
   Assert.EndsWith(' ' + cNote, TAtlasMergeRisksCaptions.Report(mTarget, Report(0, 0)));
   Assert.EndsWith(' ' + cNote, TAtlasMergeRisksCaptions.Bar(mTarget, Report(0, 1)).Text);
   Assert.AreEqual('1 Stelle passt nicht mehr.', TAtlasMergeRisksCaptions.Bar(mTarget, Report(0, 1)).ShortText);
+  Assert.EndsWith(' ' + cNote, TAtlasMergeRisksCaptions.Outcome(mTarget, TAtlasVcsMergeOutcome.Merged));
+  Assert.EndsWith(' ' + cNote, TAtlasMergeRisksCaptions.Outcome(mTarget, TAtlasVcsMergeOutcome.UpToDate));
+  Assert.DoesNotContain(TAtlasMergeRisksCaptions.Outcome(mTarget, TAtlasVcsMergeOutcome.Rejected), cNote,
+    'nichts zusammengeführt: Der Stand des Hauptbranches spielt keine Rolle');
 end;
 
 procedure TAtlasMergeRisksCaptionsTests.MissingTargetIsExplained;
