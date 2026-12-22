@@ -23,9 +23,7 @@ type
     /// <summary>Zeile für Dateitreffer aus der Eingabe „Datei:123“ (1-basiert, 0 = ohne): 0-basiert, -1 ohne.
     /// </summary>
     class function FileLine(AQueryLine: Integer): Integer; static;
-    /// <summary>Zweite Zeile eines Projektsymbols: Container und Datei (ohne Pfad), ohne Container nur die Datei.
-    /// </summary>
-    class function SymbolPlace(const AContainer, AFileName: string): string; static;
+
     /// <summary>Springt an eine Zeile; sonst nur die Datei öffnen.</summary>
     function GoesToLine: Boolean;
   end;
@@ -68,14 +66,6 @@ begin
   end;
 end;
 
-class function TAtlasQuickOpenTarget.SymbolPlace(const AContainer, AFileName: string): string;
-begin
-  Result := ExtractFileName(AFileName);
-  if AContainer <> '' then
-  begin
-    Result := AContainer + ' · ' + Result;
-  end;
-end;
 
 function TAtlasQuickOpenTarget.GoesToLine: Boolean;
 begin

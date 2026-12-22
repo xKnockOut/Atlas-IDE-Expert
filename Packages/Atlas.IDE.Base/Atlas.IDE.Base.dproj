@@ -1051,6 +1051,7 @@
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbProbe.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCard.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.Store.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.LogFiles.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas"/>

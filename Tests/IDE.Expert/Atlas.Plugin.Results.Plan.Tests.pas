@@ -22,11 +22,20 @@ type
     procedure FoundByCount;
     [Test]
     procedure SymbolCommandsWithContainer;
+    /// <summary>Ort mit und ohne Container, ohne Pfad der Datei.</summary>
+    [Test]
+    procedure SymbolPlaceWithAndWithoutContainer;
+    /// <summary>Namen aus nicht eingebundenen Bibliotheks-Units tragen den Zusatz in der Sprache der Oberfläche
+    /// (#4020).</summary>
+    [Test]
+    procedure SymbolPlaceMarksLibraryNames;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Results.Plan;
@@ -98,6 +107,39 @@ begin
   Assert.AreEqual('ty', mCommands[1].ShortCut);
   mSymbols := nil;
   mCommands := nil;
+end;
+
+procedure TAtlasResultsPlanTests.SymbolPlaceWithAndWithoutContainer;
+var
+  mSymbol: TAtlasSymbol;
+begin
+  mSymbol := Default(TAtlasSymbol);
+  mSymbol.FileName := 'Src' + PathDelim + 'Unit1.pas';
+  Assert.AreEqual('Unit1.pas', TAtlasResultsPlan.SymbolPlace(mSymbol));
+  mSymbol.Container := 'TForm1';
+  Assert.AreEqual('TForm1 · Unit1.pas', TAtlasResultsPlan.SymbolPlace(mSymbol));
+end;
+
+procedure TAtlasResultsPlanTests.SymbolPlaceMarksLibraryNames;
+var
+  mSymbol: TAtlasSymbol;
+  mSaved: TAtlasLanguage;
+begin
+  mSymbol := Default(TAtlasSymbol);
+  mSymbol.FileName := 'Winapi.ShellAPI.pas';
+  mSymbol.Container := 'Winapi.ShellAPI';
+  mSymbol.Library_ := True;
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Winapi.ShellAPI · Winapi.ShellAPI.pas · Bibliothek, nicht eingebunden',
+      TAtlasResultsPlan.SymbolPlace(mSymbol));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('Winapi.ShellAPI · Winapi.ShellAPI.pas · library, not in uses',
+      TAtlasResultsPlan.SymbolPlace(mSymbol));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

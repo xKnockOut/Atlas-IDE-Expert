@@ -661,6 +661,8 @@ begin
   Assert.Contains(mText, 'Fehlt.Komponente');
   Assert.DoesNotContain(mText, 'unresolved-identifier', 'ohne rules keine Regelnamen');
   Assert.Contains(CallText(AServer, 'get_index_coverage', '{}'), 'unresolved-identifier');
+  // Der Namensindex der Bibliothek (#4020) steht als eigene Stufe darunter.
+  Assert.Contains(CallText(AServer, 'get_index_coverage', '{}'), 'Namensindex der Bibliothek: ');
   Assert.Contains(CallText(AServer, 'get_index_coverage', '{"unit": "Wahl"}'), 'Fehlt.Komponente');
   Assert.DoesNotContain(CallText(AServer, 'get_index_coverage', '{"unit": "Farben"}'), 'Fehlt.Komponente');
   Assert.DoesNotContain(CallText(AServer, 'get_index_coverage', '{"scope": "library"}'), 'Fehlt.Komponente',

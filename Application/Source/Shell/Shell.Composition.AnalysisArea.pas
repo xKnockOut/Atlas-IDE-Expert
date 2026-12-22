@@ -216,13 +216,21 @@ begin
 end;
 
 function TShellAnalysisArea.SearchServices: TShellSearchServices;
+var
+  mCore: TShellCore;
 begin
+  mCore := FCore;
   Result := Default(TShellSearchServices);
   Result.Index := FServices.Index;
   Result.ReadText := ReadText;
   Result.MeaningSynonyms := MeaningSynonyms;
   Result.RequiredFiles := RequiredFiles;
   Result.CoChange := MissingCoChanges;
+  Result.Indexing :=
+    function: Boolean
+    begin
+      Result := mCore.Workspaces.ProjectIndexPending;
+    end;
 end;
 
 function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;

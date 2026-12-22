@@ -50,6 +50,9 @@ type
     procedure ReportResolvesNamespaces;
     [Test]
     procedure ReportWithoutIndexIsEmpty;
+    /// <summary>Der Stand des Namensindex der Bibliothek steht mit im Bericht (#4020).</summary>
+    [Test]
+    procedure ReportNamesTheLibraryNameIndex;
   end;
 
 implementation
@@ -186,7 +189,7 @@ begin
   begin
     AddUnit(Format('Nutzer%d', [mIndex]), False, TArray<string>.Create(Format('Fehlt%d', [mIndex])));
   end;
-  mReport := FStatus.Report(FIndex, nil);
+  mReport := FStatus.Report(FIndex, nil, Default(TLibraryNameStage));
   for mIndex := 1 to 60 do
   begin
     Assert.IsTrue(Pos(Format('`Fehlt%d`', [mIndex]), mReport) > 0, Format('Fehlt%d im Bericht', [mIndex]));
@@ -199,14 +202,20 @@ var
 begin
   AddUnit('Haupt', False, TArray<string>.Create('Forms', 'Fehlt'));
   AddUnit('Vcl.Forms', True, nil);
-  mReport := FStatus.Report(FIndex, TArray<string>.Create('Vcl'));
+  mReport := FStatus.Report(FIndex, TArray<string>.Create('Vcl'), Default(TLibraryNameStage));
   Assert.IsTrue(Pos('`Fehlt`', mReport) > 0, 'Fehlt steht drin');
   Assert.AreEqual(0, Pos('`Forms`', mReport), 'Forms über den Namensraum gefunden');
 end;
 
 procedure TCoreIndexGapStatusTests.ReportWithoutIndexIsEmpty;
 begin
-  Assert.AreEqual('', FStatus.Report(nil, nil));
+  Assert.AreEqual('', FStatus.Report(nil, nil, Default(TLibraryNameStage)));
+end;
+
+procedure TCoreIndexGapStatusTests.ReportNamesTheLibraryNameIndex;
+begin
+  AddUnit('Nutzer', False, TArray<string>.Create('Fehlt'));
+  Assert.Contains(FStatus.Report(FIndex, nil, TLibraryNameStage.Make(TLibraryNameState.Ready, 5, 77)), '77');
 end;
 
 initialization

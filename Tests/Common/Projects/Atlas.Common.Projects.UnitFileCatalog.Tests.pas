@@ -35,6 +35,8 @@ type
     procedure LaterSourceReplacesCompiledUnit;
     [Test]
     procedure LookupKeepsCatalogInMemory;
+    /// <summary>Ein Abbruch endet vor dem nächsten Ordner; ein unvollständiger Katalog gilt nicht als
+    /// gelesen.</summary>
     [Test]
     procedure CancelStopsBetweenFolders;
   end;
