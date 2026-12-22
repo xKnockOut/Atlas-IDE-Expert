@@ -375,6 +375,7 @@ Atlas.Plugin.Diagnostics.CodeOwner.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
+Atlas.Plugin.Diagnostics.RunningFeature.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
 Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
@@ -1957,6 +1958,10 @@ Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.Diagnostics.Stability.Tests
+Atlas.IDE.Base.Core.Diagnostics.Throttle.Tests
+Atlas.IDE.Base.Core.Diagnostics.HangGuard.Tests
+Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice.Tests
+Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Plugin.EditorLines.CodeClip.Tests
@@ -2116,6 +2121,7 @@ Atlas.IDE.Analysis.Architecture.Hosting.MapState.Tests
 Atlas.IDE.Analysis.Hotspots.Model.Tests
 Atlas.Plugin.Style.FormLayout.Tests
 Atlas.IDE.Analysis.Shell.Texts.Tests
+Atlas.IDE.Analysis.Shell.Throttles.Tests
 Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Caption.Tests
@@ -2193,6 +2199,7 @@ Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests
 Atlas.IDE.Editor.Completion.Hosting.Texts.Tests
 Atlas.IDE.Designer.Forms.Hosting.Texts.Tests
 Atlas.IDE.Designer.Shell.Texts.Tests
+Atlas.IDE.Designer.Shell.Throttles.Tests
 Atlas.IDE.Base.Platform.EditorStrings.Tests
 Atlas.IDE.Base.Peek.Hosting.Strings.Tests
 Atlas.Plugin.Diagnostics.Strings.Tests

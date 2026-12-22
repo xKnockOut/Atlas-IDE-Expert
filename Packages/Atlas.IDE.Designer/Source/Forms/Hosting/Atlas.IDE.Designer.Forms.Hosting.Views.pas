@@ -31,6 +31,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
+  Atlas.IDE.Designer.Forms.Contract.Throttles,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Measure,
   Atlas.IDE.Designer.Forms.Hosting.NameSuggest,
@@ -53,8 +54,8 @@ type
     FExtract: TAtlasIdeExtractFrame;
     FEvents: TAtlasIdeEventMap;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottles: Takte der andockbaren Fenster.</summary>
+    constructor Create(const AOnMessage: TProc<string>; const AThrottles: TAtlasDesignerThrottles);
     destructor Destroy; override;
     /// <summary>Knöpfe nach den Einstellungen.</summary>
     function Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
@@ -77,17 +78,18 @@ implementation
 
 { TAtlasIdeDesignerViews }
 
-constructor TAtlasIdeDesignerViews.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerViews.Create(const AOnMessage: TProc<string>;
+  const AThrottles: TAtlasDesignerThrottles);
 begin
   inherited Create;
   FMeasure := TAtlasIdeDesignerMeasure.Create;
   FResize := TAtlasIdeResizePreview.Create(AOnMessage);
   FScale := TAtlasIdeScalePreview.Create(AOnMessage);
   FNames := TAtlasIdeNameSuggest.Create(AOnMessage);
-  FStructure := TAtlasIdeStructure.Create(AOnMessage);
+  FStructure := TAtlasIdeStructure.Create(AOnMessage, AThrottles.Structure);
   FBindings := TAtlasIdeDataBindings.Create;
   FExtract := TAtlasIdeExtractFrame.Create(AOnMessage);
-  FEvents := TAtlasIdeEventMap.Create(AOnMessage);
+  FEvents := TAtlasIdeEventMap.Create(AOnMessage, AThrottles.EventMap);
 end;
 
 destructor TAtlasIdeDesignerViews.Destroy;

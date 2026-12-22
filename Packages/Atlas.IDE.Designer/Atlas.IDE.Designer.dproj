@@ -207,6 +207,7 @@
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.NameSuggest.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.NameSuggest.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Structure.pas"/>
+        <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Throttles.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Structure.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.DataBindings.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.DataBindings.pas"/>
@@ -308,6 +309,7 @@
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.MagnifierView.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.TabOverlay.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Throttles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Texts.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ViewTexts.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.MeasureOverlay.pas"/>

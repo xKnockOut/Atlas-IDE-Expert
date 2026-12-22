@@ -4,8 +4,8 @@
 /// Diagnosen des Servers. Was wann geholt und wie eingeordnet wird, entscheidet
 /// TAtlasProblemsFlow (Atlas.Plugin.Problems.Flow, ohne IDE testbar); hier
 /// laufen der Takt, die Zeichner und die Meldungsliste.
-///   - Ein Timer (250 ms, kürzer bei kürzerer Verzögerung problems.liveDelayMs)
-///     treibt den Ablauf; danach werden Wellenlinien, Meldungsliste (Gruppe
+///   - Ein Timer (250 ms, kürzer bei kürzerer Verzögerung problems.liveDelayMs,
+///     länger nach Hängern, #4009) treibt den Ablauf; danach werden Wellenlinien, Meldungsliste (Gruppe
 ///     „Atlas-Probleme“, erst 800 ms nach der letzten Änderung) und Zähler
 ///     aktualisiert.
 ///   - Server und IDE erreicht der Ablauf über IAtlasProblemsServer und
@@ -42,7 +42,8 @@ uses
   Atlas.Plugin.Problems.UnitSummary,
   Atlas.IDE.Base.Platform.Problems.Painter,
   Atlas.IDE.Base.Platform.Problems.MessageList,
-  Atlas.Plugin.Diagnostics.Deadline;
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Base.Foundation.Throttle;
 
 type
   /// <summary>Sitzung, auf Wunsch gestartet; nil, wenn keine läuft bzw. der Start scheitert.</summary>
@@ -64,12 +65,13 @@ type
     /// <summary>Meldungsliste erst so lange nach der letzten Änderung des Speichers neu aufbauen.</summary>
     cListDelayMs = 800;
   private
-    FLog: TAtlasProblemsLogProc;
     FServer: IAtlasProblemsServer;
     FFlow: TAtlasProblemsFlow;
     FPainter: TAtlasProblemsPainter;
     FList: TAtlasProblemsList;
     FTimer: TTimer;
+    /// <summary>Verlängert den Takt nach Hängern (#4009).</summary>
+    FThrottle: IAtlasThrottle;
     FPaintedVersion: Integer;
     FListedVersion: Integer;
     // Stand des Schalters ProblemsMessageList beim letzten Aufbau der Liste.
@@ -81,6 +83,8 @@ type
     /// <summary>Takt des Zeitgebers: holt Diagnosen nach dem Ablauf und zeigt sie; ruht, wenn die Sicherung
     /// abschaltet.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen.</summary>
+    procedure Follow;
     /// <summary>Befunde beim Debuggen aus- bzw. wieder einblenden (#2962); zeichnet nur bei einem Wechsel neu.
     /// </summary>
     procedure FollowDebugging;
@@ -99,9 +103,10 @@ type
     /// <summary>Letzte Prüfung des laufenden Controllers; ohne Controller leer.</summary>
     class function GetLastCheck: TAtlasProblemsCheck; static;
   public
-    /// <summary>Controller, der über ASession beim Server fragt und an ALog protokolliert; die Adapter müssen gesetzt
-    /// sein.</summary>
-    constructor Create(const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc);
+    /// <summary>Controller, der über ASession beim Server fragt und an ALog protokolliert, im Takt AThrottle; die Adapter
+    /// müssen gesetzt sein.</summary>
+    constructor Create(const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc;
+      const AThrottle: IAtlasThrottle);
     destructor Destroy; override;
     /// <summary>Holen anhalten (Teil 1); danach die Verbindung schließen und WaitShutdown aufrufen.</summary>
     procedure BeginShutdown;
@@ -158,26 +163,19 @@ var
 
 procedure TAtlasProblemsController.Tick(Sender: TObject);
 begin
-  // Durch die Sicherung abgeschaltet (#493).
-  if TAtlasGuard.Disabled(TAtlasFeature.Problems) then
-  begin
-    Exit;
-  end;
-  try
-    FollowDebugging;
-    FFlow.Tick(TAtlasSettings.Current);
-    // Kürzere Verzögerung als der Takt: öfter nachsehen.
-    FTimer.Interval := FFlow.TickMs;
-    Publish;
-    TAtlasIdePathTrace.Follow(PathProblemsAt);
-    TAtlasIdeUnitSummary.Follow(UnitSummaryOf);
-  except
-    on E: Exception do
-    begin
-      FLog('Probleme: ' + E.Message);
-      TAtlasGuard.Report(TAtlasFeature.Problems, E);
-    end;
-  end;
+  // Fängt Ausnahmen, ruht nach dem Abschalten durch die Sicherung (#493) und nennt dem Einfrier-Wächter die Funktion.
+  TAtlasGuard.Run(TAtlasFeature.Problems, Follow);
+end;
+
+procedure TAtlasProblemsController.Follow;
+begin
+  FollowDebugging;
+  FFlow.Tick(TAtlasSettings.Current);
+  // Kürzere Verzögerung als der Takt: öfter nachsehen; nach Hängern gebremst (#4009).
+  FTimer.Interval := FThrottle.Stretched(FFlow.TickMs);
+  Publish;
+  TAtlasIdePathTrace.Follow(PathProblemsAt);
+  TAtlasIdeUnitSummary.Follow(UnitSummaryOf);
 end;
 
 function TAtlasProblemsController.PathProblemsAt(const AFileName: string; ALine, ACharacter: Integer):
@@ -271,14 +269,14 @@ begin
 end;
 
 constructor TAtlasProblemsController.Create(const ASession: TAtlasProblemsSessionFunc;
-  const ALog: TAtlasProblemsLogProc);
+  const ALog: TAtlasProblemsLogProc; const AThrottle: IAtlasThrottle);
 begin
   inherited Create;
   if not (Assigned(FServerFactory) and Assigned(FEditorsFactory)) then
   begin
     raise EInvalidOpException.Create(cNoAdapters);
   end;
-  FLog := ALog;
+  FThrottle := AThrottle;
   FServer := FServerFactory(ASession, DeliverDocument, DeliverWorkspace, ALog);
   FFlow := TAtlasProblemsFlow.Create(FServer, FEditorsFactory(), ALog);
   CurrentController := Self;

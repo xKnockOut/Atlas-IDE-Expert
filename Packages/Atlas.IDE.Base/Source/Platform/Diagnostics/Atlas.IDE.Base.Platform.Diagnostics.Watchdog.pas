@@ -124,6 +124,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
   Atlas.IDE.Base.Platform.Diagnostics.PluginTimings,
   System.Diagnostics,
@@ -264,6 +265,7 @@ begin
       Result := True;
       AHang.At := Now;
       AHang.Activity := TAtlasActivity.Running;
+      AHang.HasFeature := TAtlasRunningFeature.Current(AHang.Feature);
       AHang.Window := ForegroundWindowKind;
       FOwner.Capture;
     end;

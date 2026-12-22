@@ -74,7 +74,9 @@ uses
   Atlas.IDE.Analysis.Adapters.Module,
   Atlas.IDE.Analysis.Shell.Commands,
   Atlas.IDE.Analysis.Shell.UnitProfile,
-  Atlas.IDE.Analysis.Shell.EditorServices;
+  Atlas.IDE.Analysis.Shell.EditorServices,
+  Atlas.IDE.Analysis.Shell.Throttles,
+  Atlas.IDE.Base.Foundation.Throttle;
 
 const
   /// <summary>Feld im Atlas-Statusfeld für die Kosten einer interface-Änderung (#554).</summary>
@@ -85,6 +87,8 @@ var
   GModule: TAtlasAnalysisModule;
   GArchitectureStarted: Boolean;
   GUnitRelationsStarted: Boolean;
+  // Takt der Unit-Beziehungen (#4009); gilt bis zum Abmelden.
+  GUnitRelationsThrottle: IAtlasThrottle;
   GHotspotsStarted: Boolean;
   GSymbolPathStarted: Boolean;
   GMetricsLens: TAtlasAnalysisMetricsLens;
@@ -225,6 +229,7 @@ begin
   mServices.Rules := TAtlasUnitRelationsRules.Create;
   mServices.CodeEdits := CodeEdits;
   mServices.ShowEntries := ShowResultEntries;
+  mServices.Throttle := GUnitRelationsThrottle;
   TAtlasIdeUnitRelations.Install(mServices);
   TAtlasIdeUnitRelations.SetCostHandler(ShowInterfaceCost);
   GUnitRelationsStarted := True;
@@ -421,6 +426,8 @@ begin
     AnalysisModuleParts(ApplyLensSettings));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  // Vor den Teilen: Die Unit-Beziehungen nehmen den Takt beim Start.
+  GUnitRelationsThrottle := ProvideUnitRelationsThrottle(GScope);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -440,6 +447,7 @@ end;
 /// Modulklasse lösen.</summary>
 procedure ReleaseModule;
 begin
+  GUnitRelationsThrottle := nil;
   ReleaseRoleUnit;
   if GModule <> nil then
   begin

@@ -146,6 +146,7 @@ contains
   Atlas.IDE.Designer.Forms.Contract.PropertySearch in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.PropertySearch.pas',
   Atlas.IDE.Designer.Forms.PropertySearch in 'Source\Forms\Atlas.IDE.Designer.Forms.PropertySearch.pas',
   Atlas.IDE.Designer.Forms.Contract.Structure in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Structure.pas',
+  Atlas.IDE.Designer.Forms.Contract.Throttles in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Throttles.pas',
   Atlas.IDE.Designer.Forms.Structure in 'Source\Forms\Atlas.IDE.Designer.Forms.Structure.pas',
   Atlas.IDE.Designer.Forms.Contract.DataBindings in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.DataBindings.pas',
   Atlas.IDE.Designer.Forms.DataBindings in 'Source\Forms\Atlas.IDE.Designer.Forms.DataBindings.pas',
@@ -262,6 +263,7 @@ contains
   Atlas.IDE.Designer.Shell.Surfaces in 'Source\Shell\Atlas.IDE.Designer.Shell.Surfaces.pas',
   Atlas.IDE.Designer.Shell.Activity in 'Source\Shell\Atlas.IDE.Designer.Shell.Activity.pas',
   Atlas.IDE.Designer.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Designer.Shell.SettingsSection.pas',
+  Atlas.IDE.Designer.Shell.Throttles in 'Source\Shell\Atlas.IDE.Designer.Shell.Throttles.pas',
   Atlas.IDE.Designer.Shell.Texts in 'Source\Shell\Atlas.IDE.Designer.Shell.Texts.pas';
 
 end.

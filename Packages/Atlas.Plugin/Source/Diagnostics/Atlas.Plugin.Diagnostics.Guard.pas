@@ -34,13 +34,14 @@
 ///   Ihre Zeit zählt wie ein modaler Dialog nicht als Zeit von Atlas; sonst
 ///   stünde das Projektladen als Zeit der Willkommensseite da (#1987).
 ///   Exceptions laufen unverändert zum äußeren Run.
-/// - Laufende Funktion für den Einfrier-Wächter (#1988): Run legt das Feature
-///   im Hauptthread auf einen kleinen Stapel fester Größe (ohne Sperre und
-///   ohne Speicher), RunIde einen Eintrag „IDE“. CurrentFeatureName liest ihn
-///   aus dem Wächter-Thread; so nennt ein Hänger auch Einstiegspunkte ohne
-///   TAtlasActivity.Scope (Zeichnen, Timer, Notifier) statt „ohne Atlas“.
+/// - Laufende Funktion für den Einfrier-Wächter (#1988): Run meldet das
+///   Feature, RunIde die Arbeit der IDE an TAtlasRunningFeature.
+///   CurrentFeatureName liest daraus den Namen, auch aus dem Wächter-Thread;
+///   so nennt ein Hänger auch Einstiegspunkte ohne TAtlasActivity.Scope
+///   (Zeichnen, Timer, Notifier) statt „ohne Atlas“.
 /// - Disable schaltet ein Feature wie die Sicherung ab, auf Wunsch aus dem
-///   Diagnose-Fenster; wieder an wie nach der Sicherung (Menü Atlas).
+///   Diagnose-Fenster; wieder an wie nach der Sicherung (Menü Atlas). Die
+///   Hänger-Sicherung (#4009) schaltet über Fuse.Trip ab.
 /// - TAtlasRotatingLog: Protokoll unter %LOCALAPPDATA%\Atlas\Logs, höchstens
 ///   5 Dateien à 1 MB. Jede Fehlerzeile nennt Atlas-Version, Feature bzw.
 ///   Quelle, Fehlerklasse, Meldung (eine Zeile, gekürzt) und den Stack-Trace;
@@ -361,6 +362,7 @@ uses
   System.DateUtils,
   Atlas.Text.LogMarks,
   Atlas.Plugin.Diagnostics.ModuleTime,
+  Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Reporting,
@@ -1109,7 +1111,8 @@ const
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
       'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
       'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
-      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Merge-Konflikte', 'Offene Issues zur Unit'),
+      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Merge-Konflikte', 'Offene Issues zur Unit',
+      'Atlas-Struktur', 'Ereignis-Karte'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1126,7 +1129,8 @@ const
       'Welcome page: updates', 'Region folding', 'Indent while typing',
       'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
       'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
-      'Bar above generated files', 'Branch overview', 'Merge conflicts', 'Open issues for the unit'));
+      'Bar above generated files', 'Branch overview', 'Merge conflicts', 'Open issues for the unit',
+      'Atlas Structure', 'Event map'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;
@@ -1174,69 +1178,6 @@ begin
     mSuffix := Format(cSkippedSlow, [mSkipped]);
   end;
   Log(Format('Quelle %s langsam: %s%s; zählt nicht als Fehler', [AName, MessageText(AText), mSuffix]));
-end;
-
-type
-  /// <summary>Was im Hauptthread gerade über TAtlasGuard.Run bzw. RunIde läuft, innerstes oben. Nur der
-  /// Hauptthread schreibt; der Einfrier-Wächter liest ohne Sperre (ganze Zahlen, Index begrenzt).</summary>
-  TRunningStack = class
-  public const
-    cMax = 32;
-    /// <summary>Eintrag von RunIde: Arbeit der IDE, keine Funktion von Atlas.</summary>
-    cIde = -1;
-  private class var
-    FEntries: array[0..cMax - 1] of Integer;
-    FDepth: Integer;
-  public
-    /// <summary>Im Hauptthread AEntry (Ord eines Features oder cIde) auflegen; Ergebnis für Leave, -1 in anderen
-    /// Threads.</summary>
-    class function Enter(AEntry: Integer): Integer; static;
-    class procedure Leave(ADepth: Integer); static;
-    /// <summary>Innerster Eintrag; False, wenn nichts läuft.</summary>
-    class function Top(out AEntry: Integer): Boolean; static;
-  end;
-
-{ TRunningStack }
-
-class function TRunningStack.Enter(AEntry: Integer): Integer;
-begin
-  Result := -1;
-  if TThread.CurrentThread.ThreadID <> MainThreadID then
-  begin
-    Exit;
-  end;
-  Result := FDepth;
-  // Erst der Eintrag, dann die Tiefe: Der Wächter liest nie einen alten Eintrag unter der neuen Tiefe.
-  if Result < cMax then
-  begin
-    FEntries[Result] := AEntry;
-  end;
-  FDepth := Result + 1;
-end;
-
-class procedure TRunningStack.Leave(ADepth: Integer);
-begin
-  if ADepth >= 0 then
-  begin
-    FDepth := ADepth;
-  end;
-end;
-
-class function TRunningStack.Top(out AEntry: Integer): Boolean;
-var
-  mDepth: Integer;
-begin
-  AEntry := 0;
-  mDepth := FDepth;
-  if mDepth > cMax then
-  begin
-    mDepth := cMax;
-  end;
-  Result := mDepth > 0;
-  if Result then
-  begin
-    AEntry := FEntries[mDepth - 1];
-  end;
 end;
 
 function RunGuarded(AFeature: TAtlasFeature; const AProc: TProc): Boolean;
@@ -1288,7 +1229,7 @@ begin
     end;
     Exit(False);
   end;
-  mDepth := TRunningStack.Enter(Ord(AFeature));
+  mDepth := TAtlasRunningFeature.Enter(AFeature);
   try
     // Einmal lesen: Schaltet der Diagnosemodus mitten im Aufruf um, endet der Aufruf beim selben Rekorder.
     mTiming := FTiming;
@@ -1303,7 +1244,7 @@ begin
       mTiming.Leave(AFeature, mToken);
     end;
   finally
-    TRunningStack.Leave(mDepth);
+    TAtlasRunningFeature.Leave(mDepth);
   end;
 end;
 
@@ -1313,7 +1254,7 @@ var
   mDepth: Integer;
   mTick: TAtlasModuleTick;
 begin
-  mDepth := TRunningStack.Enter(TRunningStack.cIde);
+  mDepth := TAtlasRunningFeature.EnterIde;
   TAtlasModuleTime.StartIde(mTick);
   try
     mTiming := FTiming;
@@ -1330,18 +1271,18 @@ begin
     end;
   finally
     TAtlasModuleTime.Stop(mTick);
-    TRunningStack.Leave(mDepth);
+    TAtlasRunningFeature.Leave(mDepth);
   end;
 end;
 
 class function TAtlasGuard.CurrentFeatureName: string;
 var
-  mEntry: Integer;
+  mFeature: TAtlasFeature;
 begin
   Result := '';
-  if TRunningStack.Top(mEntry) and (mEntry >= Ord(Low(TAtlasFeature))) and (mEntry <= Ord(High(TAtlasFeature))) then
+  if TAtlasRunningFeature.Named(mFeature) then
   begin
-    Result := FeatureName(TAtlasFeature(mEntry));
+    Result := FeatureName(mFeature);
   end;
 end;
 

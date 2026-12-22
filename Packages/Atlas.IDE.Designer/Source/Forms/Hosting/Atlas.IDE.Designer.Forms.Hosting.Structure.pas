@@ -55,6 +55,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
+  Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
@@ -71,6 +72,8 @@ type
     FOnMessage: TProc<string>;
     FHost: TAtlasIdeDockWindow;
     FTimer: TTimer;
+    /// <summary>Takt des Zeitgebers, nach Hängern länger (#4009).</summary>
+    FThrottle: IAtlasThrottle;
     FPalette: TAtlasPaletteImages;
     FMenu: TPopupMenu;
     FMenuComponent: string;
@@ -103,12 +106,17 @@ type
     procedure Place;
     /// <summary>Takt: folgt Sichtbarkeit, Formular und Auswahl.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen.</summary>
+    procedure Follow;
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
     /// <summary>Einträge der Komponenten von ARoot.</summary>
     function Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
-    /// <summary>Füllt den Baum neu, wenn sich etwas geändert hat oder AForce gesetzt ist.</summary>
+    /// <summary>Füllt den Baum neu, wenn sich etwas geändert hat oder AForce gesetzt ist; geschützt, unter dem Namen
+    /// der Atlas-Struktur (#4009).</summary>
     procedure Fill(AForce: Boolean);
+    /// <summary>Wie Fill, ohne Schutz.</summary>
+    procedure FillTree(AForce: Boolean);
     /// <summary>Markiert im Baum die Auswahl des Designers.</summary>
     procedure SyncSelection;
     /// <summary>Bild der Klasse des Knotens ANode.</summary>
@@ -122,8 +130,8 @@ type
     /// <summary>Legt die in der Palette gewählte Komponente an einer freien Stelle des Formulars an.</summary>
     procedure Drop;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottle: Takt des Fensters.</summary>
+    constructor Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
@@ -160,8 +168,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 const
-  cTick = 300;
-  /// <summary>Kennung spätestens nach dieser Zeit neu rechnen, auch ohne Meldung des Designers.</summary>
+  /// <summary>Kennung spätestens nach dieser Zeit neu rechnen, auch ohne Meldung des Designers; gebremst später.
+  /// </summary>
   cFullMs = 3000;
   cWindowWidth = 320;
   cBasePpi = 96;
@@ -288,13 +296,14 @@ end;
 
 { TAtlasIdeStructure }
 
-constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
 begin
   inherited Create;
+  FThrottle := AThrottle;
   FOnMessage := AOnMessage;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
-  FTimer.Interval := cTick;
+  FTimer.Interval := FThrottle.TickMs;
   FTimer.OnTimer := Tick;
   FHide := TAtlasIdeStructureHide.Create(AOnMessage);
   FChanges := TAtlasDesignerChanges.Create;
@@ -494,6 +503,12 @@ end;
 
 procedure TAtlasIdeStructure.Tick(Sender: TObject);
 begin
+  FTimer.Interval := FThrottle.TickMs;
+  TAtlasGuard.Run(TAtlasFeature.FormStructure, Follow);
+end;
+
+procedure TAtlasIdeStructure.Follow;
+begin
   if (FHost = nil) or not FHost.Shown then
   begin
     // Nicht zu sehen: ruhen, bis der Baum wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
@@ -506,9 +521,9 @@ begin
   end;
   SetOpen(True);
   FHide.Apply(False);
-  if FChanges.Due(DesignerRootKey, cFullMs) then
+  if FChanges.Due(DesignerRootKey, FThrottle.Stretched(cFullMs)) then
   begin
-    Fill(False);
+    FillTree(False);
   end;
   SyncSelection;
 end;
@@ -567,6 +582,15 @@ begin
 end;
 
 procedure TAtlasIdeStructure.Fill(AForce: Boolean);
+begin
+  TAtlasGuard.Run(TAtlasFeature.FormStructure,
+    procedure
+    begin
+      FillTree(AForce);
+    end);
+end;
+
+procedure TAtlasIdeStructure.FillTree(AForce: Boolean);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;

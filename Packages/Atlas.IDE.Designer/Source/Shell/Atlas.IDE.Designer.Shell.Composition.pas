@@ -53,12 +53,16 @@ uses
   Atlas.IDE.Designer.Shell.Surfaces,
   Atlas.IDE.Designer.Shell.Activity,
   Atlas.IDE.Designer.Shell.Texts,
+  Atlas.IDE.Designer.Shell.Throttles,
+  Atlas.IDE.Designer.Forms.Contract.Throttles,
   Atlas.IDE.Designer.Adapters.FormLocate,
   Atlas.IDE.Designer.Adapters.Module;
 
 var
   GScope: IAtlasModuleScope;
   GBarStarted: Boolean;
+  // Takte der Leiste und ihrer Fenster (#4009); gelten bis zum Abmelden.
+  GThrottles: TAtlasDesignerThrottles;
 
 procedure ShowMessage(AText: string);
 begin
@@ -71,6 +75,7 @@ var
 begin
   mHooks := Default(TAtlasIdeDesignerBar.THooks);
   mHooks.Message := ShowMessage;
+  mHooks.Throttles := GThrottles;
   TAtlasIdeDesignerBar.Install(mHooks);
   GBarStarted := True;
 end;
@@ -326,6 +331,8 @@ begin
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasDesignerShellSurfaces.Provide;
+  // Vor den Teilen: Die Leiste nimmt die Takte beim Start.
+  GThrottles := ProvideDesignerThrottles(GScope);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -346,6 +353,7 @@ end;
 procedure UnregisterModule;
 begin
   TAtlasModuleHost.Unregister(GScope, TAtlasDesignerModule.cModuleId, HInstance, nil);
+  GThrottles := Default(TAtlasDesignerThrottles);
   TAtlasDesignerSettingsSection.LayoutNames := nil;
   TAtlasDesignerShellSurfaces.Revoke;
   // Regel 3: nach dem Abmelden erreicht nichts mehr Logik und Dienste des Moduls.

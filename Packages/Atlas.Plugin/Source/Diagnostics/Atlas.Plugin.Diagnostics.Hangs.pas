@@ -35,6 +35,7 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.StartTimes,
   Atlas.Plugin.Diagnostics.PluginTimings;
 
@@ -128,6 +129,11 @@ type
     DurationMs: Int64;
     At: TDateTime;
     Activity: string;
+    /// <summary>Lief eine Funktion über TAtlasGuard.Run, die für den Hänger einsteht (#4009)? Nicht während Arbeit
+    /// der IDE und im modalen Dialog.</summary>
+    HasFeature: Boolean;
+    /// <summary>Diese Funktion; nur mit HasFeature.</summary>
+    Feature: TAtlasFeature;
     /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), nie sein Titel.</summary>
     Window: string;
     Frames: TArray<string>;

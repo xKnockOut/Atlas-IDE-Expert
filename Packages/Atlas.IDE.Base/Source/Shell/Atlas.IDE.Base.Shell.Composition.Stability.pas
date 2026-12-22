@@ -33,6 +33,9 @@ procedure RecordHang(const AHang: TAtlasHang; AThresholdMs: Integer);
 /// <summary>Die Sicherung hat AFeature abgeschaltet (#493); AClassName = Klasse der Ausnahme. Aus jedem Thread.
 /// </summary>
 procedure RecordTrip(AFeature: TAtlasFeature; const AClassName: string);
+/// <summary>Die Hänger-Sicherung (#4009) hat AFeature gebremst oder abgeschaltet, Grund AReason; Hauptthread.
+/// </summary>
+procedure RecordHangTrip(AFeature: TAtlasFeature; const AReason: string);
 /// <summary>Der Server endete von selbst mit der Ursache ACause. Aus jedem Thread; ohne const, damit sie zu
 /// TProc&lt;string&gt; passt.</summary>
 procedure RecordServerCrash(ACause: string);
@@ -166,6 +169,11 @@ begin
   begin
     RecorderInstance.Trip(TAtlasGuard.FeatureName(AFeature), AClassName);
   end;
+end;
+
+procedure RecordHangTrip(AFeature: TAtlasFeature; const AReason: string);
+begin
+  RecordTrip(AFeature, AReason);
 end;
 
 procedure RecordServerCrash(ACause: string);

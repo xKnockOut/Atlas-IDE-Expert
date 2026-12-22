@@ -41,6 +41,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.ActivityBar.Contract,
+  Atlas.IDE.Designer.Forms.Contract.Throttles,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -49,6 +50,8 @@ type
     THooks = record
       /// <summary>Zeile in der Meldungsansicht.</summary>
       Message: TProc<string>;
+      /// <summary>Takte der Leiste und ihrer Fenster (#4009).</summary>
+      Throttles: TAtlasDesignerThrottles;
     end;
   private class var
     FState: TAtlasEditorBarState;
@@ -109,7 +112,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
-  cTickMs = 200;
   cKeyPriority = 50;
   cIdSearch = 'search';
   cIdNonVisual = 'nonVisual';
@@ -254,7 +256,7 @@ begin
     procedure(AText: string)
     begin
       Say(AText);
-    end);
+    end, TAtlasIdeDesignerBar.FHooks.Throttles);
   FTabOrder := TAtlasIdeDesignerTabOrder.Create(
     procedure(AText: string)
     begin
@@ -262,9 +264,9 @@ begin
     end);
   FKeyClient := TSearchKeyClient.Create(cKeyPriority);
   FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
+  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.Throttles.Bar.TickMs;
   FTimer.OnTimer := Tick;
-  // Takt nur bei offenem Formular-Designer, sonst liefe er alle 200 ms, auch auf der Willkommensseite.
+  // Takt nur bei offenem Formular-Designer, sonst liefe er immer, auch auf der Willkommensseite.
   FOpen := TAtlasDesignerOpenWatch.Create(OpenChanged);
   FTimer.Enabled := FOpen.Any;
 end;
@@ -300,6 +302,8 @@ end;
 
 procedure TDesignerBarState.Tick(Sender: TObject);
 begin
+  // Nach Hängern gebremst (#4009): der nächste Takt kommt später.
+  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.Throttles.Bar.TickMs;
   // Sicherung ausgelöst: Leisten weg, bis die Funktion wieder eingeschaltet ist.
   if not FHost.Guard then
   begin

@@ -34,6 +34,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
+  Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
@@ -46,6 +47,8 @@ type
   private
     FOnMessage: TProc<string>;
     FTimer: TTimer;
+    /// <summary>Takt des Zeitgebers, nach Hängern länger (#4009).</summary>
+    FThrottle: IAtlasThrottle;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund).</summary>
     FShown: Boolean;
     FFormFile: string;
@@ -59,12 +62,17 @@ type
     FRows: TArray<TAtlasEventRow>;
     /// <summary>Takt: liest das Formular neu, solange das Fenster sichtbar ist.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen.</summary>
+    procedure Follow;
     /// <summary>Die Liste wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
     /// <summary>Neuer Frame, auch vom Desktop beim Start angelegt: verdrahten und dem Formular folgen.</summary>
     procedure FrameArrived;
-    /// <summary>Liest Zuweisungen und Handler des aktuellen Formulars neu; AForce auch ohne Änderung.</summary>
+    /// <summary>Liest Zuweisungen und Handler des aktuellen Formulars neu; AForce auch ohne Änderung. Geschützt, unter
+    /// dem Namen der Ereignis-Karte (#4009).</summary>
     procedure Reload(AForce: Boolean);
+    /// <summary>Wie Reload, ohne Schutz.</summary>
+    procedure ReadForm(AForce: Boolean);
     /// <summary>Füllt die Liste im Fenster.</summary>
     procedure FillList;
     function ClearAssignments(ARoot: TComponent; const AHandler: string): Integer;
@@ -79,8 +87,8 @@ type
     /// <summary>Entfernt die Zuweisungen des Handlers der Zeile ARow.</summary>
     procedure Remove(const ARow: TAtlasEventRow);
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottle: Takt des Fensters.</summary>
+    constructor Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
     destructor Destroy; override;
     /// <summary>Knopf der Designer-Leiste; leer, wenn abgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
@@ -126,8 +134,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 const
-  cTick = 1000;
-  /// <summary>Formulartext spätestens nach dieser Zeit neu schreiben, auch ohne Meldung des Designers.</summary>
+  /// <summary>Formulartext spätestens nach dieser Zeit neu schreiben, auch ohne Meldung des Designers; gebremst später.
+  /// </summary>
   cFullMs = 5000;
 
 var
@@ -191,13 +199,14 @@ end;
 
 { TAtlasIdeEventMap }
 
-constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
 begin
   inherited Create;
+  FThrottle := AThrottle;
   FOnMessage := AOnMessage;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
-  FTimer.Interval := cTick;
+  FTimer.Interval := FThrottle.TickMs;
   FTimer.OnTimer := Tick;
   FChanges := TAtlasDesignerChanges.Create;
   OnHostFrame :=
@@ -232,6 +241,12 @@ end;
 
 procedure TAtlasIdeEventMap.Tick(Sender: TObject);
 begin
+  FTimer.Interval := FThrottle.TickMs;
+  TAtlasGuard.Run(TAtlasFeature.EventMap, Follow);
+end;
+
+procedure TAtlasIdeEventMap.Follow;
+begin
   if (Host = nil) or not Host.Shown then
   begin
     // Nicht zu sehen: ruhen, bis die Liste wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
@@ -241,7 +256,7 @@ begin
     Exit;
   end;
   FShown := True;
-  Reload(False);
+  ReadForm(False);
 end;
 
 procedure TAtlasIdeEventMap.Painted;
@@ -266,6 +281,15 @@ begin
 end;
 
 procedure TAtlasIdeEventMap.Reload(AForce: Boolean);
+begin
+  TAtlasGuard.Run(TAtlasFeature.EventMap,
+    procedure
+    begin
+      ReadForm(AForce);
+    end);
+end;
+
+procedure TAtlasIdeEventMap.ReadForm(AForce: Boolean);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -280,7 +304,7 @@ begin
   mUnit := TAtlasFormsServices.CurrentText(mFile);
   mSameForm := SameText(mFile, FFormFile);
   // Formulartext schreiben (TWriter über alle Komponenten) nur bei Bedarf.
-  if FChanges.Due(mFile.ToLower, cFullMs) or AForce then
+  if FChanges.Due(mFile.ToLower, FThrottle.Stretched(cFullMs)) or AForce then
   begin
     mDfm := TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor));
   end

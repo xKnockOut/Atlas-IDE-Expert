@@ -78,6 +78,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Stability,
+  Atlas.IDE.Base.Shell.Composition.HangGuard,
   Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Base.Core.Host;
 
@@ -109,7 +110,8 @@ var
   EditionNotice: TAtlasIdeEditionNotice;
   DirtyExport: TAtlasDirtyExport;
 
-/// <summary>Hänger (#501) ins Protokoll und ins Stabilitätsbuch (#4016), ab cHangHintMs auch als Zeile ins
+/// <summary>Hänger (#501) ins Protokoll, ins Stabilitätsbuch (#4016) und an die Hänger-Sicherung (#4009), ab
+/// cHangHintMs auch als Zeile ins
 /// Meldungsfenster, nie als Dialog und ohne das Meldungsfenster nach vorn zu holen.</summary>
 procedure ReportHang(const AHang: TAtlasHang);
 var
@@ -134,6 +136,7 @@ begin
   end;
   Manager.Report(mText);
   RecordHang(mHang, Hangs.ThresholdMs);
+  GuardHang(mHang, mText);
   if not TAtlasIdeSettings.Current.HangHint or (mHang.DurationMs < cHangHintMs) then
   begin
     Exit;
@@ -157,11 +160,13 @@ end;
 procedure TWatchdogCompilePause.GroupStarted(AKind: TAtlasCompileKind);
 begin
   FWatchdog.SetCompiling(True);
+  PauseHangGuard(True);
 end;
 
 procedure TWatchdogCompilePause.GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
 begin
   FWatchdog.SetCompiling(False);
+  PauseHangGuard(False);
 end;
 
 procedure StartWatchdog;
@@ -172,6 +177,7 @@ begin
     begin
       Result := TAtlasIdeSettings.Current.HangThresholdMs;
     end);
+  StartHangGuard;
   Watchdog.OnHang := ReportHang;
   if Compile <> nil then
   begin
@@ -189,6 +195,7 @@ begin
   end;
   WatchdogPause := nil;
   FreeAndNil(Watchdog);
+  StopHangGuard;
   if (Hangs <> nil) and (Hangs.Count > 0) and (Manager <> nil) then
   begin
     Manager.Report(Hangs.Summary);
