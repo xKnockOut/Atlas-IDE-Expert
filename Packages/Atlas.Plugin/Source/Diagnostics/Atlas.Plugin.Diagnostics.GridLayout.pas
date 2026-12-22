@@ -1,0 +1,146 @@
+﻿/// <summary>Rechnung zu den gezeichneten Tabellen des Diagnosefensters, ohne VCL: Spaltenkanten, Zeilenwahl mit der
+/// Tastatur und Bildlauf.</summary>
+/// <remarks>
+/// Eine Tabelle hat eine Restspalte, die übrigen haben feste Breiten. Reicht die Breite nicht, werden die festen
+/// anteilig schmaler; ihre Texte enden dann mit „…“. Vorher behielten sie ihre Breite und ragten in der Startgröße des
+/// Fensters über den Rand, oder die erste Spalte (etwa die Anfrage im Reiter „Server“) war nur 80 Pixel breit. Zeilen
+/// sind gleich hoch und beginnen unter der Kopfzeile, die mitrollt.</remarks>
+unit Atlas.Plugin.Diagnostics.GridLayout;
+
+interface
+
+uses
+  System.Types;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Bewegung der gewählten Zeile: Pfeiltasten, Bild auf und ab, Pos1 und Ende.</summary>
+  TAtlasGridMove = (Up, Down, PageUp, PageDown, First, Last);
+{$SCOPEDENUMS OFF}
+
+  TAtlasGridLayout = record
+  public
+    /// <summary>Linke und rechte Kante je Spalte in der Breite AWidth. AFill nimmt den Rest, mindestens AFillMin
+    /// (AWidths[AFill] wird nicht gelesen, ein unbekannter Index gilt als 0); reicht die Breite dafür nicht, werden
+    /// die übrigen anteilig schmaler, jede höchstens bis AFixedMin.</summary>
+    class function Spans(const AWidths: TArray<Integer>; AWidth, AFill, AFillMin, AFixedMin: Integer): TArray<TPoint>;
+      overload; static;
+    /// <summary>Wie oben mit der ersten Spalte als Restspalte.</summary>
+    class function Spans(const AWidths: TArray<Integer>; AWidth, AFirstMin, AFixedMin: Integer): TArray<TPoint>;
+      overload; static;
+    /// <summary>Zeile nach der Bewegung AMove ab ARow in ACount Zeilen, eine Seite hat APage Zeilen. Ohne Wahl (-1)
+    /// beginnt es bei der ersten; -1 ohne Zeilen.</summary>
+    class function RowAfter(AMove: TAtlasGridMove; ARow, ACount, APage: Integer): Integer; static;
+    /// <summary>Bildlauf, bei dem die Zeile ARow in der Höhe AHeight ganz zu sehen ist; APosition, wenn sie es schon
+    /// ist. Die erste Zeile zeigt auch die Kopfzeile.</summary>
+    class function ScrollTo(ARow, ARowHeight, APosition, AHeight: Integer): Integer; static;
+    /// <summary>Erste (X) und letzte (Y) von ACount Zeilen, die zwischen ATop und ABottom liegen.</summary>
+    class function RowsIn(ATop, ABottom, ARowHeight, ACount: Integer): TPoint; static;
+  end;
+
+implementation
+
+uses
+  System.Math;
+
+{ TAtlasGridLayout }
+
+class function TAtlasGridLayout.Spans(const AWidths: TArray<Integer>; AWidth, AFill, AFillMin,
+  AFixedMin: Integer): TArray<TPoint>;
+var
+  mFill, mFixed, mIndex, mLeast, mLeft, mMinimum, mSpare, mWidth: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AWidths));
+  mFill := AFill;
+  if (mFill < 0) or (mFill > High(AWidths)) then
+  begin
+    mFill := 0;
+  end;
+  mFixed := 0;
+  mMinimum := 0;
+  for mIndex := 0 to High(AWidths) do
+  begin
+    if mIndex <> mFill then
+    begin
+      Inc(mFixed, AWidths[mIndex]);
+      Inc(mMinimum, Min(AFixedMin, AWidths[mIndex]));
+    end;
+  end;
+  // Was über die Mindestbreiten hinaus da ist, verteilt sich anteilig auf die festen Spalten.
+  mSpare := EnsureRange(AWidth - AFillMin - mMinimum, 0, mFixed - mMinimum);
+  mLeft := 0;
+  for mIndex := 0 to High(AWidths) do
+  begin
+    mWidth := AWidths[mIndex];
+    if mIndex = mFill then
+    begin
+      mWidth := Max(AFillMin, AWidth - mFixed);
+    end
+    else if mSpare < mFixed - mMinimum then
+    begin
+      mLeast := Min(AFixedMin, mWidth);
+      mWidth := mLeast + Integer(Int64(mWidth - mLeast) * mSpare div (mFixed - mMinimum));
+    end;
+    Result[mIndex] := Point(mLeft, mLeft + mWidth);
+    Inc(mLeft, mWidth);
+  end;
+end;
+
+class function TAtlasGridLayout.Spans(const AWidths: TArray<Integer>; AWidth, AFirstMin,
+  AFixedMin: Integer): TArray<TPoint>;
+begin
+  Result := Spans(AWidths, AWidth, 0, AFirstMin, AFixedMin);
+end;
+
+class function TAtlasGridLayout.RowAfter(AMove: TAtlasGridMove; ARow, ACount, APage: Integer): Integer;
+begin
+  Result := ARow;
+  case AMove of
+    TAtlasGridMove.Up:
+      Dec(Result);
+    TAtlasGridMove.Down:
+      Inc(Result);
+    TAtlasGridMove.PageUp:
+      Dec(Result, APage);
+    TAtlasGridMove.PageDown:
+      Inc(Result, APage);
+    TAtlasGridMove.First:
+      Result := 0;
+    TAtlasGridMove.Last:
+      Result := ACount - 1;
+  end;
+  // Ohne Zeilen bleibt -1.
+  Result := Min(Max(Result, 0), ACount - 1);
+end;
+
+class function TAtlasGridLayout.ScrollTo(ARow, ARowHeight, APosition, AHeight: Integer): Integer;
+var
+  mTop, mBottom: Integer;
+begin
+  Result := APosition;
+  // Unter der Kopfzeile; vor der ersten Zeile soll sie zu sehen sein.
+  mTop := (ARow + 1) * ARowHeight;
+  mBottom := mTop + ARowHeight;
+  if ARow = 0 then
+  begin
+    mTop := 0;
+  end;
+  if mBottom > Result + AHeight then
+  begin
+    Result := mBottom - AHeight;
+  end;
+  // Zuletzt: Passt die Zeile nicht ganz, zählt ihr Anfang.
+  if mTop < Result then
+  begin
+    Result := mTop;
+  end;
+end;
+
+class function TAtlasGridLayout.RowsIn(ATop, ABottom, ARowHeight, ACount: Integer): TPoint;
+begin
+  Result.X := Max(0, ATop div ARowHeight - 1);
+  Result.Y := Min(ACount - 1, ABottom div ARowHeight - 1);
+end;
+
+end.

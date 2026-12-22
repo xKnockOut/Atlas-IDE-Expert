@@ -381,9 +381,18 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 | *Background* | working time of every completion source in the worker thread and how often it was too slow |
 | *Hangs* | the freeze watchdog's reports of the session and whether Atlas was involved |
 | *Completion* | the previous window |
+| *Stability* | the history from the stability log (#4016, see below): bars per day, table per version, events of the selected day |
 
 - *Pause*, *Reset* and *Copy report* (without source code and file names)
 - Switched off, no measuring point runs
+
+The *Stability* tab shows weeks instead of the current session and does not need `diagnosticMode.pluginTimings`:
+
+- Filters by period (7, 30 or 90 days), version and kind of event; they apply at once
+- One stacked bar of the event kinds per day, vertical lines where the version changes; a click selects the day
+- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version
+- *Events on …*: Enter copies the details, Ctrl+C the row, a double-click on a hang shows it on the *Hangs* tab as long as it is still there
+- *Copy report* copies the evaluation, *Clear history …* deletes all events after asking
 
 <a id="analyze-diagnostic-package"></a>
 ### Analyzing the diagnostic package (#3636)

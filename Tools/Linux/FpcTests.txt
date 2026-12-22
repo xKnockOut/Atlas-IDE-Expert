@@ -346,6 +346,10 @@ Atlas.Plugin.Diagnostics.ModuleLoad.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
+Atlas.Plugin.Diagnostics.GridLayout.Tests
+Atlas.Plugin.Diagnostics.StabilityView.Tests
+Atlas.Plugin.Diagnostics.StabilityModel.Tests
+Atlas.Plugin.Diagnostics.StabilityLayout.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
 Atlas.Plugin.Diagnostics.Processes.Tests
 Atlas.Plugin.Diagnostics.StackRing.Tests

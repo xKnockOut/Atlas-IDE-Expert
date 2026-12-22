@@ -20,6 +20,7 @@ uses
   System.SysUtils,
   System.SyncObjs,
   Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Core.SafeMode,
   Atlas.Text.Stability.Contract;
@@ -35,9 +36,14 @@ type
     DelphiVersion: string;
     /// <summary>Uhr in UTC; aus jedem Thread.</summary>
     NowUtc: TFunc<TDateTime>;
+    /// <summary>Abstand der Ortszeit zu UTC in Tagen; aus jedem Thread. Ohne Zuweisung 0.</summary>
+    UtcOffset: TFunc<TDateTime>;
     /// <summary>Zeile für atlas.log bei einem Schreibfehler; aus dem Thread des Schreibers.</summary>
     Log: TProc<string>;
   end;
+
+  /// <summary>Bekommt den gelesenen Stand des Buchs; läuft im Thread des Schreibers.</summary>
+  TAtlasStabilityAnswer = reference to procedure(const AContent: TAtlasStabilityContent);
 
   IStabilityQueue = interface;
 
@@ -96,6 +102,11 @@ type
     procedure Compiled(const AMessages: TArray<TAtlasCompilerMessage>; const AAddressSpaceMb: TFunc<Integer>);
     /// <summary>Entfernt im Hintergrund Ereignisse, die älter als Days Tage sind (beim Start der IDE).</summary>
     procedure Compact;
+    /// <summary>Liest das Buch im Hintergrund, nach allen schon gemeldeten Ereignissen, und gibt den Stand an
+    /// AAnswer; auch abgeschaltet. Nach Stop kommt keine Antwort.</summary>
+    procedure Read(const AAnswer: TAtlasStabilityAnswer);
+    /// <summary>Entfernt im Hintergrund alle Ereignisse und gibt den Stand danach an AAnswer.</summary>
+    procedure Clear(const AAnswer: TAtlasStabilityAnswer);
     /// <summary>Nimmt nichts mehr an und wartet bis AMs, bis alles geschrieben ist; True, wenn der Thread beendet
     /// ist. Ein überfälliger Thread schreibt noch zu Ende (TAtlasOverdueThreads).</summary>
     function Stop(AMs: Cardinal): Boolean;
@@ -182,6 +193,47 @@ begin
     procedure(const AQueue: IStabilityQueue)
     begin
       TStabilityBook.Compact(mFileName, ANowUtc, ADays);
+    end;
+end;
+
+/// <summary>Stand des Buchs von AHost, bei AClear nach dem Leeren; nennt den Grund, wenn es nicht zu leeren oder zu
+/// lesen war.</summary>
+function ContentOf(const AHost: TAtlasStabilityHost; AClear: Boolean): TAtlasStabilityContent;
+var
+  mText, mError: string;
+begin
+  Result := Default(TAtlasStabilityContent);
+  mError := '';
+  if AClear then
+  begin
+    TStabilityBook.Clear(AHost.FileName, mError);
+  end;
+  if TStabilityBook.ReadText(AHost.FileName, mText, Result.Error) then
+  begin
+    Result.Error := mError;
+  end;
+  Result.Read := TStabilityBook.Parse(mText);
+  Result.SizeBytes := TEncoding.UTF8.GetByteCount(mText);
+  if Assigned(AHost.UtcOffset) then
+  begin
+    Result.UtcOffset := AHost.UtcOffset();
+  end;
+  Result.ReadAt := AHost.NowUtc() + Result.UtcOffset;
+end;
+
+/// <summary>Auftrag, der das Buch von AHost liest, bei AClear vorher leert, und den Stand an AAnswer gibt.</summary>
+function ReadJob(const AHost: TAtlasStabilityHost; AClear: Boolean; const AAnswer: TAtlasStabilityAnswer):
+  TStabilityJob;
+var
+  mAnswer: TAtlasStabilityAnswer;
+  mHost: TAtlasStabilityHost;
+begin
+  mAnswer := AAnswer;
+  mHost := AHost;
+  Result :=
+    procedure(const AQueue: IStabilityQueue)
+    begin
+      mAnswer(ContentOf(mHost, AClear));
     end;
 end;
 
@@ -416,6 +468,16 @@ begin
   begin
     Enqueue(CompactJob(FHost.FileName, FHost.NowUtc(), FDays));
   end;
+end;
+
+procedure TAtlasStabilityRecorder.Read(const AAnswer: TAtlasStabilityAnswer);
+begin
+  Enqueue(ReadJob(FHost, False, AAnswer));
+end;
+
+procedure TAtlasStabilityRecorder.Clear(const AAnswer: TAtlasStabilityAnswer);
+begin
+  Enqueue(ReadJob(FHost, True, AAnswer));
 end;
 
 function TAtlasStabilityRecorder.Stop(AMs: Cardinal): Boolean;

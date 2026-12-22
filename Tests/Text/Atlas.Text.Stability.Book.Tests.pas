@@ -60,6 +60,10 @@ type
     [Test]
     procedure ReadTextOfMissingFileIsEmptyWithoutError;
     [Test]
+    procedure ClearEmptiesTheBookAndKeepsItUsable;
+    [Test]
+    procedure ClearOfMissingFileCreatesNothing;
+    [Test]
     procedure DefaultFileLiesInTheLocalAtlasFolder;
   end;
 
@@ -102,6 +106,26 @@ begin
 end;
 
 { TStabilityBookTests }
+
+procedure TStabilityBookTests.ClearEmptiesTheBookAndKeepsItUsable;
+var
+  mError: string;
+begin
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow - 1), mError), mError);
+  Assert.IsTrue(TStabilityBook.Clear(FileName, mError), mError);
+  Assert.AreEqual(0, Integer(Length(TStabilityBook.Load(FileName).Events)));
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow), mError), mError);
+  Assert.AreEqual(1, Integer(Length(TStabilityBook.Load(FileName).Events)));
+end;
+
+procedure TStabilityBookTests.ClearOfMissingFileCreatesNothing;
+var
+  mError: string;
+begin
+  Assert.IsTrue(TStabilityBook.Clear(FileName, mError), 'noch kein Buch ist kein Fehler');
+  Assert.AreEqual('', mError);
+  Assert.IsFalse(FileExists(FileName));
+end;
 
 procedure TStabilityBookTests.InvalidBytesCostOnlyTheirLine;
 const

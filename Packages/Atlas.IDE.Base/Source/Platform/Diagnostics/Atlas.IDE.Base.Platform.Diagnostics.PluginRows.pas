@@ -15,6 +15,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
+  Atlas.Plugin.Diagnostics.Strings,
   Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 type
@@ -23,6 +24,9 @@ type
     /// <summary>Ab dem Zehnfachen der Schwelle Fehlerfarbe.</summary>
     cBadFactor = 10;
   public
+    /// <summary>Spalten aus gleich langen Listen von Überschrift, Breite (96 dpi) und Ausrichtung.</summary>
+    class function Columns(const AIds: array of TAtlasDiagnosticsTextId; const AWidths: array of Integer;
+      const ARight: array of Boolean): TArray<TAtlasGridColumn>; static;
     /// <summary>Markierung für AMs Millisekunden bei der Schwelle AThresholdMs; ohne Schwelle keine.</summary>
     class function Mark(AMs: Double; AThresholdMs: Integer): TAtlasGridMark; static;
     /// <summary>Spalten der Tabelle der Funktionen.</summary>
@@ -52,8 +56,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.Strings;
+  Atlas.Plugin.Diagnostics.Guard;
 
 const
   cNoValue = '–';
@@ -116,20 +119,6 @@ begin
   Result := TAtlasGridColumn.Make(TAtlasDiagnosticsStrings.Text(AId), AWidth, ARight);
 end;
 
-/// <summary>Spalten aus gleich langen Listen von Überschrift, Breite und Ausrichtung.</summary>
-function Columns(const AIds: array of TAtlasDiagnosticsTextId; const AWidths: array of Integer;
-  const ARight: array of Boolean): TArray<TAtlasGridColumn>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(AIds));
-  for mIndex := 0 to High(AIds) do
-  begin
-    Result[mIndex] := Column(AIds[mIndex], AWidths[mIndex], ARight[mIndex]);
-  end;
-end;
-
 function TextOrDash(const AText: string): string;
 begin
   Result := AText;
@@ -149,6 +138,19 @@ begin
 end;
 
 { TAtlasPluginGridRows }
+
+class function TAtlasPluginGridRows.Columns(const AIds: array of TAtlasDiagnosticsTextId;
+  const AWidths: array of Integer; const ARight: array of Boolean): TArray<TAtlasGridColumn>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AIds));
+  for mIndex := 0 to High(AIds) do
+  begin
+    Result[mIndex] := Column(AIds[mIndex], AWidths[mIndex], ARight[mIndex]);
+  end;
+end;
 
 class function TAtlasPluginGridRows.Mark(AMs: Double; AThresholdMs: Integer): TAtlasGridMark;
 begin

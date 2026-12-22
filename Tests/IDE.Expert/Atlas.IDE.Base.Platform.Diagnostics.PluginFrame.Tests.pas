@@ -5,7 +5,8 @@
 // zeigen“, Abschalten und Zeile kopieren über das Kontextmenü, die Wahl folgt
 // der Funktion über einen neuen Stand, Zeichnen ohne Fehler, Knöpfe der Leiste
 // in einer zweiten Zeile, wenn das Fenster schmal ist; „Auswerten“ unter den
-// Hängern (#3636): mit der Einstellung zu sehen, während der Auswertung gesperrt.
+// Hängern (#3636): mit der Einstellung zu sehen, während der Auswertung gesperrt; der
+// Reiter „Stabilität“ (#4016) arbeitet auch ohne Messung und ohne die Leiste.
 
 interface
 
@@ -22,6 +23,8 @@ type
     procedure PluginOffShowsNoteCompletionStays;
     [Test]
     procedure TabsSwitchPages;
+    [Test]
+    procedure StabilityWorksWithoutTimings;
     [Test]
     procedure BarShowsBusyThresholdAndPause;
     [Test]
@@ -149,6 +152,26 @@ begin
     mFrame.SelectPage(TAtlasDiagnosticPage.Completion);
     Assert.IsFalse(mFrame.Bar.Visible, 'die Vervollständigung hat eigene Knöpfe');
     Assert.IsFalse(mFrame.Server.Visible);
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.StabilityWorksWithoutTimings;
+var
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mFrame := TAtlasDiagnosticsFrame.Create(nil);
+  try
+    mFrame.SetPluginTimings(False);
+    mFrame.SelectPage(TAtlasDiagnosticPage.Stability);
+    Assert.IsTrue(mFrame.Stability.Visible);
+    Assert.IsFalse(mFrame.OffNote.Visible, 'der Hinweis gilt der Messung');
+    mFrame.SetPluginTimings(True);
+    Assert.IsTrue(mFrame.Stability.Visible);
+    Assert.IsFalse(mFrame.Bar.Visible or mFrame.Footer.Visible, 'Leiste und Fußzeile gehören der Messung');
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabStability),
+      TAtlasDiagnosticTabs.Caption(TAtlasDiagnosticPage.Stability));
   finally
     mFrame.Free;
   end;

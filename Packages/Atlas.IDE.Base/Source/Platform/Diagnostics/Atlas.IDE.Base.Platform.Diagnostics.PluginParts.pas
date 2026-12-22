@@ -33,7 +33,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TAtlasDiagnosticPage = (MainThread, Server, Background, Hangs, Completion);
+  TAtlasDiagnosticPage = (MainThread, Server, Background, Hangs, Completion, Stability);
 {$SCOPEDENUMS OFF}
 
   TAtlasDiagnosticTabs = class(TPaintBox)
@@ -307,6 +307,8 @@ begin
       Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabBackground);
     TAtlasDiagnosticPage.Hangs:
       Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabHangs);
+    TAtlasDiagnosticPage.Stability:
+      Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabStability);
   else
     Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabCompletion);
   end;

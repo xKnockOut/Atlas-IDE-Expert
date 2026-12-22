@@ -14,6 +14,7 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
+  Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
   Atlas.IDE.Base.Core.SafeMode;
 
 /// <summary>Schreiber anlegen, Einstellungen übertragen und alte Ereignisse entfernen; Hauptthread, vor den Quellen.
@@ -23,6 +24,8 @@ procedure StartStability;
 procedure ApplyStabilitySettings;
 /// <summary>Wartende Ereignisse schreiben und den Schreiber freigeben; Hauptthread, nach allen Quellen.</summary>
 procedure StopStability;
+/// <summary>Buch lesen und leeren für den Reiter „Stabilität“; ohne Schreiber kommt keine Antwort.</summary>
+function StabilityAccess: TAtlasStabilityAccess;
 /// <summary>Abgestürzte frühere Sitzungen (#722), je Marke ein Ereignis.</summary>
 procedure RecordCrashes(const ASessions: TArray<TAtlasSessionMarker>);
 /// <summary>Hänger des Hauptthreads (#501) über der Schwelle AThresholdMs.</summary>
@@ -42,6 +45,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  System.TimeSpan,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Choices,
   Atlas.Plugin.Updates.Check,
@@ -65,6 +69,11 @@ begin
     function: TDateTime
     begin
       Result := TTimeZone.Local.ToUniversalTime(Now);
+    end;
+  Result.UtcOffset :=
+    function: TDateTime
+    begin
+      Result := TTimeZone.Local.GetUtcOffset(Now).TotalDays;
     end;
   Result.Log :=
     procedure(AText: string)
@@ -102,6 +111,31 @@ end;
 procedure StopStability;
 begin
   FreeAndNil(RecorderInstance);
+end;
+
+function StabilityAccess: TAtlasStabilityAccess;
+begin
+  Result.Read :=
+    procedure(AAnswer: TAtlasStabilityAnswer)
+    begin
+      if RecorderInstance <> nil then
+      begin
+        RecorderInstance.Read(AAnswer);
+      end;
+    end;
+  Result.Clear :=
+    procedure(AAnswer: TAtlasStabilityAnswer)
+    begin
+      if RecorderInstance <> nil then
+      begin
+        RecorderInstance.Clear(AAnswer);
+      end;
+    end;
+  Result.Recording :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeSettings.Current.DiagnosticsStabilityLog;
+    end;
 end;
 
 procedure RecordCrashes(const ASessions: TArray<TAtlasSessionMarker>);

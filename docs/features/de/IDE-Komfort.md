@@ -322,9 +322,18 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 | *Hintergrund* | Arbeitszeit jeder Quelle der Vervollständigung im Arbeitsthread und wie oft sie zu langsam war |
 | *Hänger* | die Meldungen des Einfrier-Wächters der Sitzung und ob Atlas beteiligt war |
 | *Vervollständigung* | das bisherige Fenster |
+| *Stabilität* | der Verlauf aus dem Stabilitätsbuch (#4016, siehe unten): Balken je Tag, Tabelle je Version, Ereignisse des gewählten Tags |
 
 - *Anhalten*, *Zurücksetzen* und *Bericht kopieren* (ohne Quelltext und Dateinamen)
 - Ausgeschaltet läuft kein Messpunkt
+
+Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `diagnosticMode.pluginTimings` nicht:
+
+- Filter nach Zeitraum (7, 30 oder 90 Tage), Version und Ereignisart; sie wirken sofort
+- je Tag ein gestapelter Balken der Ereignisarten, senkrechte Linien an den Versionsgrenzen; ein Klick wählt den Tag
+- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version
+- *Ereignisse am …*: Enter kopiert die Einzelheiten, Strg+C die Zeile, ein Doppelklick auf einen Hänger zeigt ihn im Reiter *Hänger*, solange er dort noch steht
+- *Bericht kopieren* kopiert die Auswertung, *Verlauf leeren …* löscht alle Ereignisse nach einer Rückfrage
 
 <a id="analyze-diagnostic-package"></a>
 ## Diagnosepaket auswerten (#3636)

@@ -3,11 +3,13 @@
 /// Gezeichnete Tabelle der Reiter im Diagnose-Fenster (Hauptthread, Server,
 /// Hintergrund, Hänger), reine VCL: Kopfzeile, Zeilen mit Warn- und
 /// Fehlerfarbe je Zelle, auf Wunsch ein Anteilsbalken in der letzten Spalte und
-/// eine gewählte Zeile (Klick, Rechtsklick, Doppelklick). Die erste Spalte
-/// nimmt die übrige Breite, die anderen haben feste Breiten (bei 96 dpi); ist
-/// das Fenster dafür zu schmal, werden sie anteilig schmaler (TAtlasGridLayout).
-/// Die Zeichenfläche ist so hoch wie alle Zeilen und liegt in einem Rollbereich;
-/// so braucht nichts davon ein Fenster, bevor es gezeigt wird.</remarks>
+/// eine gewählte Zeile (Klick, Rechtsklick, Doppelklick). Eine Spalte, sonst
+/// die erste, nimmt die übrige Breite, die anderen haben feste Breiten (bei
+/// 96 dpi); ist das Fenster dafür zu schmal, werden sie anteilig schmaler
+/// (TAtlasGridLayout). Die Zeichenfläche ist so hoch wie alle Zeilen und liegt
+/// in einem Rollbereich; so braucht nichts davon ein Fenster, bevor es gezeigt
+/// wird. Gezeichnet werden nur die Zeilen im neu zu zeichnenden Ausschnitt.
+/// Mit der Tastatur bedienbar ist die Ableitung TAtlasKeyGrid.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 interface
@@ -29,21 +31,11 @@ type
 
   TAtlasGridColumn = record
     Caption: string;
-    /// <summary>Breite bei 96 dpi; die erste Spalte nimmt den Rest.</summary>
+    /// <summary>Breite bei 96 dpi; die Restspalte (SetColumns) nimmt, was übrig bleibt.</summary>
     Width: Integer;
     Right: Boolean;
     /// <summary>Spalte mit Überschrift ACaption, Breite AWidth und rechtsbündig bei ARight.</summary>
     class function Make(const ACaption: string; AWidth: Integer; ARight: Boolean): TAtlasGridColumn; static;
-  end;
-
-  /// <summary>Spaltenkanten: Die erste Spalte nimmt den Rest, mindestens AFirstMin. Reicht die Breite dafür nicht,
-  /// werden die übrigen Spalten anteilig schmaler, jede höchstens bis AFixedMin; ihre Texte enden dann mit „…“.
-  /// Vorher behielten sie ihre Breite und ragten in der Startgröße des Fensters über den Rand, oder die erste
-  /// Spalte (etwa die Anfrage im Reiter „Server“) war nur 80 Pixel breit.</summary>
-  TAtlasGridLayout = record
-    /// <summary>Linke und rechte Kante je Spalte; AWidths[0] wird nicht gelesen.</summary>
-    class function Spans(const AWidths: TArray<Integer>; AWidth, AFirstMin, AFixedMin: Integer): TArray<TPoint>;
-      static;
   end;
 
   TAtlasGridRow = record
@@ -60,6 +52,11 @@ type
   private
     FBox: TPaintBox;
     FColumns: TArray<TAtlasGridColumn>;
+    /// <summary>Spalte, die den Rest der Breite nimmt, und die Mindestbreiten (96 dpi) dieser und der übrigen.
+    /// </summary>
+    FFill: Integer;
+    FFillMin: Integer;
+    FFixedMin: Integer;
     FRows: TArray<TAtlasGridRow>;
     FColors: TAtlasColors;
     FSelected: Integer;
@@ -73,26 +70,32 @@ type
     procedure UpdateHeight;
     /// <summary>Zeichnet Kopfzeile und Zeilen.</summary>
     procedure BoxPaint(Sender: TObject);
-    /// <summary>Mausklick: wählt die Zeile unter der Maus.</summary>
-    procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Doppelklick: öffnet die gewählte Zeile über OnOpen.</summary>
     procedure BoxDblClick(Sender: TObject);
-    /// <summary>Zeichnet die Zeile ARow ab ATop, hervorgehoben bei ASelected.</summary>
-    procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean);
     /// <summary>Zeichnet die Zelle AText in ARect in der Farbe zu AMark, rechtsbündig bei ARight, gedämpft bei
     /// AMuted.</summary>
     procedure PaintCell(ACanvas: TCanvas; const ARect: TRect; const AText: string; AMark: TAtlasGridMark;
       ARight, AMuted: Boolean);
+  protected
+    /// <summary>Mausklick: wählt die Zeile unter der Maus.</summary>
+    procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); virtual;
+    /// <summary>Zeichnet die Zeile ARow ab ATop, hervorgehoben bei ASelected.</summary>
+    procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean); virtual;
   public
     constructor Create(AOwner: TComponent); override;
-    /// <summary>Setzt die Spalten und zeichnet neu.</summary>
-    procedure SetColumns(const AColumns: TArray<TAtlasGridColumn>);
+    /// <summary>Setzt die Spalten und zeichnet neu; die erste nimmt den Rest der Breite.</summary>
+    procedure SetColumns(const AColumns: TArray<TAtlasGridColumn>); overload;
+    /// <summary>Wie oben; AFill nimmt den Rest, mindestens AFillMin, die übrigen werden bei Platzmangel höchstens bis
+    /// AFixedMin schmaler (96 dpi).</summary>
+    procedure SetColumns(const AColumns: TArray<TAtlasGridColumn>; AFill, AFillMin, AFixedMin: Integer); overload;
     /// <summary>Neue Zeilen; die Wahl bleibt auf derselben Nummer, wenn es sie noch gibt.</summary>
     procedure SetRows(const ARows: TArray<TAtlasGridRow>);
     /// <summary>Setzt die Farben und zeichnet neu.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Zeile wählen (-1 = keine) und OnSelect melden.</summary>
     procedure SelectRow(AIndex: Integer);
+    /// <summary>Wählt die Zeile AIndex und rollt sie ins Bild.</summary>
+    procedure RevealRow(AIndex: Integer);
     /// <summary>Höhe einer Zeile.</summary>
     function RowHeight: Integer;
     /// <summary>Zeile an der Höhe AY der Zeichenfläche; -1 auf der Kopfzeile oder darunter.</summary>
@@ -123,6 +126,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.PaintSurface,
+  Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
   System.Math;
@@ -151,38 +155,6 @@ begin
   Result.Right := ARight;
 end;
 
-{ TAtlasGridLayout }
-
-class function TAtlasGridLayout.Spans(const AWidths: TArray<Integer>; AWidth, AFirstMin,
-  AFixedMin: Integer): TArray<TPoint>;
-var
-  mFixed, mAvailable, mIndex, mLeft, mWidth: Integer;
-begin
-  SetLength(Result, Length(AWidths));
-  if Length(AWidths) = 0 then
-  begin
-    Exit;
-  end;
-  mFixed := 0;
-  for mIndex := 1 to High(AWidths) do
-  begin
-    Inc(mFixed, AWidths[mIndex]);
-  end;
-  mAvailable := Max(0, AWidth - AFirstMin);
-  mLeft := Max(AFirstMin, AWidth - mFixed);
-  Result[0] := Point(0, mLeft);
-  for mIndex := 1 to High(AWidths) do
-  begin
-    mWidth := AWidths[mIndex];
-    if (mAvailable < mFixed) and (mFixed > 0) then
-    begin
-      mWidth := Max(Min(AFixedMin, AWidths[mIndex]), MulDiv(AWidths[mIndex], mAvailable, mFixed));
-    end;
-    Result[mIndex] := Point(mLeft, mLeft + mWidth);
-    Inc(mLeft, mWidth);
-  end;
-end;
-
 { TAtlasGridRow }
 
 function TAtlasGridRow.Mark(AColumn: Integer): TAtlasGridMark;
@@ -204,6 +176,8 @@ begin
   VertScrollBar.Tracking := True;
   FColors := TAtlasColors.Light;
   FSelected := -1;
+  FFillMin := cFirstMinWidth;
+  FFixedMin := cFixedMinWidth;
   FBox := TAtlasPaintSurface.Create(Self);
   FBox.Parent := Self;
   FBox.Align := alTop;
@@ -227,8 +201,8 @@ end;
 procedure TAtlasDiagnosticGrid.BoxPaint(Sender: TObject);
 var
   mCanvas: TCanvas;
-  mColumn, mIndex, mTop: Integer;
-  mSpan: TPoint;
+  mColumn, mIndex: Integer;
+  mSpan, mShown: TPoint;
 begin
   mCanvas := FBox.Canvas;
   mCanvas.Font := Font;
@@ -251,11 +225,10 @@ begin
     PaintCell(mCanvas, Rect(0, RowHeight, FBox.Width, 2 * RowHeight), FEmptyText, TAtlasGridMark.None, False, True);
     Exit;
   end;
-  mTop := RowHeight;
-  for mIndex := 0 to High(FRows) do
+  mShown := TAtlasGridLayout.RowsIn(mCanvas.ClipRect.Top, mCanvas.ClipRect.Bottom, RowHeight, Length(FRows));
+  for mIndex := mShown.X to mShown.Y do
   begin
-    PaintRow(mCanvas, FRows[mIndex], mTop, mIndex = FSelected);
-    Inc(mTop, RowHeight);
+    PaintRow(mCanvas, FRows[mIndex], RowHeight * (mIndex + 1), mIndex = FSelected);
   end;
 end;
 
@@ -349,7 +322,16 @@ end;
 
 procedure TAtlasDiagnosticGrid.SetColumns(const AColumns: TArray<TAtlasGridColumn>);
 begin
+  SetColumns(AColumns, 0, cFirstMinWidth, cFixedMinWidth);
+end;
+
+procedure TAtlasDiagnosticGrid.SetColumns(const AColumns: TArray<TAtlasGridColumn>; AFill, AFillMin,
+  AFixedMin: Integer);
+begin
   FColumns := AColumns;
+  FFill := AFill;
+  FFillMin := AFillMin;
+  FFixedMin := AFixedMin;
   FBox.Invalidate;
 end;
 
@@ -409,7 +391,16 @@ begin
   begin
     mWidths[mIndex] := Scale(FColumns[mIndex].Width);
   end;
-  Result := TAtlasGridLayout.Spans(mWidths, AWidth, Scale(cFirstMinWidth), Scale(cFixedMinWidth))[AIndex];
+  Result := TAtlasGridLayout.Spans(mWidths, AWidth, FFill, Scale(FFillMin), Scale(FFixedMin))[AIndex];
+end;
+
+procedure TAtlasDiagnosticGrid.RevealRow(AIndex: Integer);
+begin
+  SelectRow(AIndex);
+  if (FSelected >= 0) and HandleAllocated then
+  begin
+    VertScrollBar.Position := TAtlasGridLayout.ScrollTo(FSelected, RowHeight, VertScrollBar.Position, ClientHeight);
+  end;
 end;
 
 function TAtlasDiagnosticGrid.RowText(AIndex: Integer): string;

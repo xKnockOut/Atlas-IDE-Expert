@@ -2,8 +2,8 @@
 /// Fußzeile.</summary>
 /// <remarks>
 /// Inhalt des Fensters „Atlas-Diagnose“, reine VCL: oben die
-/// Reiter Hauptthread, Server, Hintergrund, Hänger und Vervollständigung,
-/// darunter für die vier Reiter des Plugins die Leiste mit Belegung, Schwelle
+/// Reiter Hauptthread, Server, Hintergrund, Hänger, Vervollständigung und
+/// Stabilität, darunter für die vier Reiter des Plugins die Leiste mit Belegung, Schwelle
 /// und Knöpfen (TAtlasDiagnosticBar) und unten die Fußzeile „Messung seit …“.
 /// - Hauptthread: TAtlasMainThreadPage.
 /// - Server, Hintergrund, Hänger: je eine Tabelle (TAtlasTablePage); unter den
@@ -11,6 +11,8 @@
 ///   diagnostics.hangAnalysis ein- und ausblendet (ShowAnalyze).
 /// - Vervollständigung: der bisherige Inhalt (TAtlasTimingFrame, #479) mit
 ///   eigenen Knöpfen.
+/// - Stabilität: das Stabilitätsbuch über Wochen (TAtlasStabilityPage, #4016),
+///   ebenfalls mit eigenen Knöpfen und unabhängig von der Messung.
 /// Ist die Messung des Plugins aus, zeigen die vier Reiter nur einen Hinweis.
 /// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
 /// Ressource verlangt; aufgebaut wird im Code.</remarks>
@@ -31,6 +33,7 @@ uses
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
   Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage,
+  Atlas.IDE.Base.Platform.Diagnostics.StabilityPage,
   Atlas.IDE.Base.Platform.Diagnostics.TimingFrame;
 
 type
@@ -47,6 +50,7 @@ type
     FAnalyze: TButton;
     FCompletionPage: TPanel;
     FCompletion: TAtlasTimingFrame;
+    FStability: TAtlasStabilityPage;
     FPluginOn: Boolean;
     /// <summary>Fläche des Reiters APage.</summary>
     function Page(APage: TAtlasDiagnosticPage): TPanel;
@@ -94,6 +98,8 @@ type
     property AnalyzeButton: TButton read FAnalyze;
     /// <summary>Reiter „Vervollständigung“.</summary>
     property Completion: TAtlasTimingFrame read FCompletion;
+    /// <summary>Reiter „Stabilität“ (#4016).</summary>
+    property Stability: TAtlasStabilityPage read FStability;
     /// <summary>Fußzeile unter den Reitern des Plugins.</summary>
     property Footer: TLabel read FFooter;
     /// <summary>Hinweis bei abgeschalteter Messung des Plugins.</summary>
@@ -158,6 +164,8 @@ begin
   FCompletion := TAtlasTimingFrame.Create(Self);
   FCompletion.Parent := FCompletionPage;
   FCompletion.Align := alClient;
+  FStability := TAtlasStabilityPage.Create(Self);
+  Place(FStability);
   SetSnapshot(Default(TAtlasPluginSnapshot), 0);
   ShowPages;
 end;
@@ -173,6 +181,8 @@ begin
       Result := FBackground;
     TAtlasDiagnosticPage.Hangs:
       Result := FHangs;
+    TAtlasDiagnosticPage.Stability:
+      Result := FStability;
   else
     Result := FCompletionPage;
   end;
@@ -209,8 +219,8 @@ var
   mPage: TAtlasDiagnosticPage;
   mPluginPage: Boolean;
 begin
-  mPluginPage := FTabs.Active <> TAtlasDiagnosticPage.Completion;
-  // Leiste und Fußzeile gehören den Reitern des Plugins; die Vervollständigung hat eigene Knöpfe.
+  mPluginPage := not (FTabs.Active in [TAtlasDiagnosticPage.Completion, TAtlasDiagnosticPage.Stability]);
+  // Leiste und Fußzeile gehören den Reitern des Plugins; Vervollständigung und Stabilität haben eigene Knöpfe.
   FBar.Visible := mPluginPage and FPluginOn;
   FFooter.Visible := mPluginPage and FPluginOn;
   FOffNote.Visible := mPluginPage and not FPluginOn;
@@ -218,6 +228,7 @@ begin
   begin
     Page(mPage).Visible := (mPage = FTabs.Active) and (FPluginOn or not mPluginPage);
   end;
+  FStability.SetActive(FTabs.Active = TAtlasDiagnosticPage.Stability);
 end;
 
 procedure TAtlasDiagnosticsFrame.SetSnapshot(const ASnapshot: TAtlasPluginSnapshot; AWorkers: Integer);
@@ -263,6 +274,7 @@ begin
   FBackground.Grid.SetColors(AColors);
   FHangs.Grid.SetColors(AColors);
   FCompletion.SetColors(AColors);
+  FStability.SetColors(AColors);
 end;
 
 procedure TAtlasDiagnosticsFrame.SetPluginTimings(AOn: Boolean);

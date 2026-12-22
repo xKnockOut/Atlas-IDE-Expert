@@ -51,6 +51,9 @@ type
     /// <remarks>Eine Zeile mit ungültigem UTF-8 (abgerissenes Zeichen) steht als beschädigte Zeile im Ergebnis; die
     /// übrigen bleiben lesbar.</remarks>
     class function ReadText(const AFileName: string; out AText, AError: string): Boolean; static;
+    /// <summary>Entfernt alle Ereignisse; wartet wie Append. False mit Grund in AError, wenn die Datei nicht zu
+    /// schreiben war; noch keine Datei ist kein Fehler.</summary>
+    class function Clear(const AFileName: string; out AError: string): Boolean; static;
     /// <summary>Liest AFileName; fehlt die Datei oder ist sie nicht lesbar, ist das Ergebnis leer.</summary>
     class function Load(const AFileName: string): TStabilityRead; static;
     /// <summary>Entfernt Ereignisse, die älter als ADays Tage sind, und beschädigte Zeilen. True, wenn die Datei
@@ -260,6 +263,43 @@ begin
   Result := LinesOf(mBytes);
 end;
 
+/// <summary>Führt AWork auf der allein geöffneten Datei AFileName aus; bei ACreate entsteht sie samt Ordner. Ergebnis
+/// ist der Grund, wenn sie nicht zu öffnen, zu lesen oder zu schreiben war, sonst ''. Eine fehlende Datei ist ohne
+/// ACreate kein Fehler, AWork läuft dann nicht.</summary>
+function OnFile(const AFileName: string; ACreate: Boolean; const AWork: TProc<TStream>): string;
+var
+  mStream: TStream;
+begin
+  Result := '';
+  try
+    if ACreate then
+    begin
+      ForceDirectories(ExtractFileDir(AFileName));
+    end;
+    case TTextFiles.OpenExclusive(AFileName, ACreate, cWaitMs, cStepMs, mStream, Result) of
+      TTextExclusiveOpen.Opened:
+        try
+          AWork(mStream);
+        finally
+          mStream.Free;
+        end;
+      TTextExclusiveOpen.Locked:
+        Result := cLockedError;
+      TTextExclusiveOpen.Missing:
+        Result := '';
+    end;
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      Result := E.Message;
+    end;
+  end;
+end;
+
 { TStabilityBook }
 
 class function TStabilityBook.DefaultFile: string;
@@ -388,69 +428,45 @@ end;
 class function TStabilityBook.Append(const AFileName: string; const AEvent: TStabilityEvent;
   out AError: string): Boolean;
 var
-  mStream: TStream;
   mLine: string;
 begin
-  AError := '';
   mLine := LineOf(AEvent) + cLineFeed;
-  try
-    ForceDirectories(ExtractFileDir(AFileName));
-    case TTextFiles.OpenExclusive(AFileName, True, cWaitMs, cStepMs, mStream, AError) of
-      TTextExclusiveOpen.Opened:
-        try
-          if LacksLineFeed(mStream) then
-          begin
-            mLine := cLineFeed + mLine;
-          end;
-          Store(mStream, mLine, False);
-        finally
-          mStream.Free;
-        end;
-      TTextExclusiveOpen.Locked:
-        AError := cLockedError;
-    end;
-  except
-    on E: Exception do
+  AError := OnFile(AFileName, True,
+    procedure(AStream: TStream)
     begin
-      if not TTextFiles.IsFileError(E) then
+      if LacksLineFeed(AStream) then
       begin
-        raise;
+        Store(AStream, cLineFeed + mLine, False);
+      end
+      else
+      begin
+        Store(AStream, mLine, False);
       end;
-      AError := E.Message;
-    end;
-  end;
+    end);
   Result := AError = '';
 end;
 
 class function TStabilityBook.ReadText(const AFileName: string; out AText, AError: string): Boolean;
 var
-  mStream: TStream;
+  mText: string;
 begin
-  AText := '';
-  AError := '';
-  try
-    case TTextFiles.OpenExclusive(AFileName, False, cWaitMs, cStepMs, mStream, AError) of
-      TTextExclusiveOpen.Opened:
-        try
-          AText := StreamText(mStream);
-        finally
-          mStream.Free;
-        end;
-      TTextExclusiveOpen.Locked:
-        AError := cLockedError;
-      TTextExclusiveOpen.Missing:
-        AError := '';
-    end;
-  except
-    on E: Exception do
+  mText := '';
+  AError := OnFile(AFileName, False,
+    procedure(AStream: TStream)
     begin
-      if not TTextFiles.IsFileError(E) then
-      begin
-        raise;
-      end;
-      AError := E.Message;
-    end;
-  end;
+      mText := StreamText(AStream);
+    end);
+  AText := mText;
+  Result := AError = '';
+end;
+
+class function TStabilityBook.Clear(const AFileName: string; out AError: string): Boolean;
+begin
+  AError := OnFile(AFileName, False,
+    procedure(AStream: TStream)
+    begin
+      AStream.Size := 0;
+    end);
   Result := AError = '';
 end;
 

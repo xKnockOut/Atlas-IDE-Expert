@@ -55,19 +55,35 @@ type
     procedure EventsFromManyThreadsAllLand;
     [Test]
     procedure AfterStopNothingIsRecorded;
+    [Test]
+    procedure ReadDeliversEverythingRecordedBefore;
+    [Test]
+    procedure ReadNamesDamagedLinesSizeAndTime;
+    [Test]
+    procedure ReadWorksWhileSwitchedOff;
+    [Test]
+    procedure ReadReportsWhyTheBookIsUnreadable;
+    [Test]
+    procedure ClearEmptiesTheBookBeforeItAnswers;
   end;
 
 implementation
 
 uses
   System.Classes,
+  System.Math,
   System.DateUtils,
   System.IOUtils,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.IDE.Base.Core.SafeMode,
   Atlas.Text.Stability.Contract,
   Atlas.Text.Stability.Book;
+
+const
+  // Ortszeit des Tests: UTC + 1 Stunde.
+  cOffset = 1 / 24;
 
 /// <summary>Fehlermeldung des Compilers mit einer Datei des Benutzers.</summary>
 function CompilerError(const ACode, AText: string): TAtlasCompilerMessage;
@@ -116,6 +132,11 @@ begin
     function: TDateTime
     begin
       Result := EncodeDateTime(2026, 12, 15, 12, 0, 0, 0);
+    end;
+  mHost.UtcOffset :=
+    function: TDateTime
+    begin
+      Result := cOffset;
     end;
   mHost.Log :=
     procedure(AText: string)
@@ -403,6 +424,104 @@ begin
   mRecorder.Hang(2200, 500, 'Gliederung', '');
   Finish(mRecorder);
   Assert.AreEqual(1, Integer(Length(TStabilityBook.Load(FileName).Events)));
+end;
+
+procedure TAtlasStabilityRecorderTests.ReadDeliversEverythingRecordedBefore;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mContent: TAtlasStabilityContent;
+begin
+  mRecorder := NewRecorder;
+  mRecorder.Hang(2100, 500, 'Gliederung', '');
+  mRecorder.Trip('Struktur', 'EAccessViolation');
+  mRecorder.Read(
+    procedure(const AContent: TAtlasStabilityContent)
+    begin
+      mContent := AContent;
+    end);
+  Finish(mRecorder);
+  Assert.AreEqual(2, Integer(Length(mContent.Read.Events)));
+  Assert.AreEqual('Struktur', mContent.Read.Events[1].Feature);
+  Assert.AreEqual('', mContent.Error);
+end;
+
+procedure TAtlasStabilityRecorderTests.ReadNamesDamagedLinesSizeAndTime;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mContent: TAtlasStabilityContent;
+begin
+  TFile.WriteAllText(FileName, 'kaputt'#10);
+  mRecorder := NewRecorder;
+  mRecorder.Read(
+    procedure(const AContent: TAtlasStabilityContent)
+    begin
+      mContent := AContent;
+    end);
+  Finish(mRecorder);
+  Assert.AreEqual(1, mContent.Read.Skipped);
+  Assert.AreEqual(Int64(7), mContent.SizeBytes);
+  Assert.IsTrue(SameDateTime(EncodeDateTime(2026, 12, 15, 13, 0, 0, 0), mContent.ReadAt), 'Ortszeit');
+  Assert.IsTrue(SameValue(cOffset, mContent.UtcOffset), 'Abstand zu UTC');
+end;
+
+procedure TAtlasStabilityRecorderTests.ReadWorksWhileSwitchedOff;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mAnswers: Integer;
+begin
+  mAnswers := 0;
+  mRecorder := NewRecorder;
+  mRecorder.Enabled := False;
+  mRecorder.Read(
+    procedure(const AContent: TAtlasStabilityContent)
+    begin
+      Inc(mAnswers);
+    end);
+  Finish(mRecorder);
+  Assert.AreEqual(1, mAnswers);
+end;
+
+procedure TAtlasStabilityRecorderTests.ReadReportsWhyTheBookIsUnreadable;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mContent: TAtlasStabilityContent;
+  mBlocker: TFileStream;
+begin
+  // Eine andere Anwendung hält die Datei fest.
+  mBlocker := TFileStream.Create(FileName, fmCreate or fmShareExclusive);
+  try
+    mRecorder := NewRecorder;
+    mRecorder.Read(
+      procedure(const AContent: TAtlasStabilityContent)
+      begin
+        mContent := AContent;
+      end);
+    Finish(mRecorder);
+  finally
+    mBlocker.Free;
+  end;
+  Assert.AreEqual(0, Integer(Length(mContent.Read.Events)));
+  Assert.AreNotEqual('', mContent.Error);
+end;
+
+procedure TAtlasStabilityRecorderTests.ClearEmptiesTheBookBeforeItAnswers;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mContent: TAtlasStabilityContent;
+begin
+  mContent := Default(TAtlasStabilityContent);
+  mContent.SizeBytes := -1;
+  mRecorder := NewRecorder;
+  mRecorder.Hang(2100, 500, 'Gliederung', '');
+  mRecorder.Clear(
+    procedure(const AContent: TAtlasStabilityContent)
+    begin
+      mContent := AContent;
+    end);
+  Finish(mRecorder);
+  Assert.AreEqual(Int64(0), mContent.SizeBytes);
+  Assert.AreEqual(0, Integer(Length(mContent.Read.Events)));
+  Assert.AreEqual(Int64(0), TFile.GetSize(FileName));
 end;
 
 initialization
