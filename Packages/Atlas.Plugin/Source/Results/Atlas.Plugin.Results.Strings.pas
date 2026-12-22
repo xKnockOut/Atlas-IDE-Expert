@@ -35,7 +35,9 @@ type
     DataFlowPlace, DataFlowPlaces, ResultsCaption, ResultsSureGroup, ResultsInferredGroup,
     // Zugriffsart der Verwendungen (#2994): Umschalter mit Anzahl, Kennzeichen je Zeile.
     ResultsAccessReads, ResultsAccessWrites, ResultsAccessCalls, AccessRead, AccessWrite, AccessCall, AccessAddress,
-    AccessType, AccessUnknown);
+    AccessType, AccessUnknown,
+    // Symbolsuche: Name aus einer Unit, die nirgends eingebunden ist (#4020).
+    SymbolNotUsed);
 
   TAtlasResultsStrings = class
   public
@@ -175,7 +177,8 @@ const
      'ruft auf',
      'Adresse',
      'Typ',
-     'unklar'),
+     'unklar',
+     'Bibliothek, nicht eingebunden'),
     ('References to %s: %d in %d files',
      'Implementations of %s: %d in %d files',
      'Atlas: Search failed: %s',
@@ -298,7 +301,8 @@ const
      'call',
      'address',
      'type',
-     'unclear'));
+     'unclear',
+     'library, not in uses'));
 
 { TAtlasResultsStrings }
 

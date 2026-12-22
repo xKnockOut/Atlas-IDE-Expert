@@ -23,7 +23,10 @@ type
   TShellLibraryWorkspace = record
     /// <summary>nil ohne Arbeitsbereich oder solange das Projekt nicht geladen ist.</summary>
     Catalog: IUnitFileCatalog;
-    /// <summary>Cache-Datei des Namensindex; '' = ohne.</summary>
+    /// <summary>Symbole der Bibliothek nach Plattform und Delphi-Version des Projekts; sie bestimmen die bedingten
+    /// Zweige.</summary>
+    Defines: TArray<string>;
+    /// <summary>Cache-Datei des Namensindex zu Defines; '' = ohne.</summary>
     CacheFile: string;
     /// <summary>index.libraryNames an und index.libraryPaths aus (sonst stehen alle Namen schon im Index).</summary>
     NamesEnabled: Boolean;
@@ -52,6 +55,10 @@ type
     FFiles: TArray<TLibraryNameFile>;
     /// <summary>Bibliotheks-Units aus dem Unit-Dateikatalog AEntries; dieselbe Liste für denselben Katalog.</summary>
     function LibraryFilesOf(const AEntries: TArray<TUnitFileEntry>): TArray<TLibraryNameFile>;
+    /// <summary>Quelle des Namensindex: die Bibliotheks-Units aus AEntries, Symbole und Cache-Datei von AWorkspace.
+    /// </summary>
+    function SourceOf(const AWorkspace: TShellLibraryWorkspace; const AEntries: TArray<TUnitFileEntry>):
+      TLibraryNameSource;
   public
     /// <summary>ALogger darf nil sein.</summary>
     constructor Create(const AWorkspaceOf: TShellLibraryWorkspaceFunc; const ALogger: ILogger);
@@ -66,6 +73,9 @@ type
     /// <summary>Der Symbolindex ist aufgebaut: liest die Unit-Dateien des aktiven Projekts vor und baut dann den
     /// Namensindex auf. Wartet nicht.</summary>
     procedure IndexFinished;
+    /// <summary>Die Cache-Dateien werden gleich gelöscht: Der nächste Aufbau liest alles neu, bis dahin gilt der alte
+    /// Stand.</summary>
+    procedure Forget;
     /// <summary>Wartet, bis Lesen und Aufbau fertig sind.</summary>
     procedure WaitIdle;
   end;
@@ -172,6 +182,14 @@ begin
   end;
 end;
 
+function TShellLibraryNames.SourceOf(const AWorkspace: TShellLibraryWorkspace;
+  const AEntries: TArray<TUnitFileEntry>): TLibraryNameSource;
+begin
+  Result.Files := LibraryFilesOf(AEntries);
+  Result.Defines := AWorkspace.Defines;
+  Result.CacheFile := AWorkspace.CacheFile;
+end;
+
 function TShellLibraryNames.UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
 begin
   Result := FLoader.Files(FWorkspaceOf(AUri).Catalog, cUnitFilesWaitMs);
@@ -186,8 +204,7 @@ begin
   if mWorkspace.NamesEnabled and (mWorkspace.Catalog <> nil) then
   begin
     // Ohne gelesenen Katalog und während des Indexaufbaus kommt der fertige Stand, falls es einen gibt.
-    Result := FStore.Current(LibraryFilesOf(FLoader.Files(mWorkspace.Catalog, 0)), mWorkspace.CacheFile,
-      mWorkspace.IndexReady);
+    Result := FStore.Current(SourceOf(mWorkspace, FLoader.Files(mWorkspace.Catalog, 0)), mWorkspace.IndexReady);
   end;
 end;
 
@@ -201,9 +218,14 @@ begin
     begin
       if mWorkspace.NamesEnabled then
       begin
-        FStore.Current(LibraryFilesOf(AFiles), mWorkspace.CacheFile, True);
+        FStore.Current(SourceOf(mWorkspace, AFiles), True);
       end;
     end);
+end;
+
+procedure TShellLibraryNames.Forget;
+begin
+  FStore.Forget;
 end;
 
 procedure TShellLibraryNames.WaitIdle;

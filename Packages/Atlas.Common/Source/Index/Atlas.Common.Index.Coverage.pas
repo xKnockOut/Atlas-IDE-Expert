@@ -67,6 +67,8 @@ type
     MaxExamples: Integer;
     /// <summary>False: index.libraryPaths ist aus (für den Hinweis).</summary>
     LibraryPathsIndexed: Boolean;
+    /// <summary>Stand des Namensindex der Bibliothek für den Bericht.</summary>
+    LibraryNames: TLibraryNameStage;
     /// <summary>Bereich Projekt, ohne Filter und Regeln, cDefaultExamples Beispiele, Bibliothekspfade
     /// indiziert.</summary>
     class function Default: TIndexCoverageOptions; static;
@@ -94,6 +96,8 @@ type
     /// leer, solange nichts mit Folgen fehlt. Ein inaktiver Zweig ändert für die Regeln nichts.</summary>
     Rules: TArray<TIndexDependentRule>;
     Hints: TIndexCoverageHints;
+    /// <summary>Stand des Namensindex der Bibliothek aus den Optionen.</summary>
+    LibraryNames: TLibraryNameStage;
   end;
 
   /// <summary>Kurzer Hinweis für eine geprüfte Unit (get_diagnostics, check_code).</summary>
@@ -481,6 +485,7 @@ begin
   Result.UnitCount := FIndex.UnitCount;
   Result.Generation := FIndex.Generation;
   Result.Building := (FGaps <> nil) and FGaps.Building;
+  Result.LibraryNames := FOptions.LibraryNames;
   mMax := FOptions.MaxExamples;
   if mMax <= 0 then
   begin
