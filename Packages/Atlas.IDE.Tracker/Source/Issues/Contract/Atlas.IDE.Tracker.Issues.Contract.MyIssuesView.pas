@@ -13,6 +13,7 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.Plugin.Calls.Contract;
 
 type
@@ -43,6 +44,12 @@ type
     /// <summary>Die gewählte Abfrage zusätzlich auf AText eingrenzen und gleich fragen; '' hebt es auf. Gilt für das
     /// gezeigte Projekt, bis die IDE endet.</summary>
     procedure Narrow(const AText: string);
+    /// <summary>Beispiel für einen solchen Filter in der Suchsprache des Trackers.</summary>
+    function NarrowExample: string;
+    /// <summary>Hilfe beim Tippen des Filters (#2438); nil mit issues.queryAssist aus.</summary>
+    function Assist: IAtlasQueryAssist;
+    /// <summary>Tracker des gezeigten Projekts, bei dem die Hilfe fragt; False ohne.</summary>
+    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditQueries;
   end;

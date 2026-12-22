@@ -42,6 +42,9 @@ type
     /// <summary>Klicks nennen die Kennung, auch bei gleichem Namen.</summary>
     [Test]
     procedure ClicksNameTheKey;
+    /// <summary>„Zusätzlich filtern …“ steht nur da, wo die Zeile Platz hat.</summary>
+    [Test]
+    procedure NarrowOnlyWithOneTracker;
   end;
 
 implementation
@@ -100,6 +103,11 @@ begin
     begin
       FSeen := FSeen + 'übernimm ' + AKey + ';';
     end;
+  Result.Narrow :=
+    procedure
+    begin
+      FSeen := FSeen + 'filtere;';
+    end;
   Result.Edit :=
     procedure
     begin
@@ -155,6 +163,19 @@ begin
   FMenu.Menu.Items[8].Items[1].Click;
   FMenu.Menu.Items[9].Click;
   Assert.AreEqual('wähle Offen;wähle saved:7-1;übernimm saved:7-2;bearbeite;', FSeen);
+end;
+
+procedure TAtlasIssuesQueryMenuTests.NarrowOnlyWithOneTracker;
+var
+  mView: TAtlasIssuesView;
+begin
+  mView := ViewWith(False);
+  mView.CanNarrow := True;
+  FMenu.Fill(mView);
+  Assert.AreEqual('*Offen (12)'#10'R&&D'#10'-'#10'Zusätzlich filtern …'#10'Abfragen bearbeiten …'#10,
+    Shown(FMenu.Menu.Items, ''));
+  FMenu.Menu.Items[3].Click;
+  Assert.AreEqual('filtere;', FSeen);
 end;
 
 initialization

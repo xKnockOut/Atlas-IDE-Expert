@@ -11,7 +11,10 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.IdeQueryAssist,
   Atlas.IDE.Tracker.Issues.IssuesContext;
 
 type
@@ -22,13 +25,27 @@ type
     FContext: TAtlasIdeIssuesContext;
     /// <summary>Fällige Listen abfragen.</summary>
     FFetch: TProc;
+    /// <summary>Hilfe beim Tippen des Filters.</summary>
+    FAssist: TAtlasIdeQueryAssist;
+    /// <summary>Hält FAssist.</summary>
+    FAssistRef: IAtlasQueryAssist;
+    /// <summary>Anbieter und Zugang für FAssist.</summary>
+    function AssistHooks: TAtlasQueryAssistHooks;
   public
     /// <summary>Werkzeuge über AContext; AFetch fragt nach einer Änderung die fälligen Listen.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc);
+    /// <summary>Laufende Frage der Hilfe abbrechen; danach fragt sie nicht mehr.</summary>
+    procedure Stop;
     /// <inheritdoc/>
     procedure TakeOver(const AKey: string);
     /// <inheritdoc/>
     procedure Narrow(const AText: string);
+    /// <inheritdoc/>
+    function NarrowExample: string;
+    /// <inheritdoc/>
+    function Assist: IAtlasQueryAssist;
+    /// <inheritdoc/>
+    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <inheritdoc/>
     procedure EditQueries;
   end;
@@ -39,7 +56,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Queries,
@@ -63,6 +80,49 @@ begin
   inherited Create;
   FContext := AContext;
   FFetch := AFetch;
+  FAssist := TAtlasIdeQueryAssist.Create(AssistHooks);
+  FAssistRef := FAssist;
+end;
+
+procedure TAtlasIdeIssuesTools.Stop;
+begin
+  FAssist.Stop;
+end;
+
+function TAtlasIdeIssuesTools.AssistHooks: TAtlasQueryAssistHooks;
+begin
+  Result := Default(TAtlasQueryAssistHooks);
+  Result.Provider :=
+    function(const AName: string): IAtlasTrackerProvider
+    begin
+      Result := FContext.ProviderOf(AName);
+    end;
+  Result.Transport :=
+    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
+    begin
+      Result := FContext.TransportOf(AProvider, ATarget);
+    end;
+end;
+
+function TAtlasIdeIssuesTools.NarrowExample: string;
+begin
+  Result := TAtlasQueryNarrowing.Example(FContext.CachedTargetOf(FContext.Selection.CurrentProject).Target.Provider);
+end;
+
+function TAtlasIdeIssuesTools.Assist: IAtlasQueryAssist;
+begin
+  Result := nil;
+  if TAtlasSettings.Current.IssuesQueryAssist then
+  begin
+    Result := FAssistRef;
+  end;
+end;
+
+function TAtlasIdeIssuesTools.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  ATarget := FContext.CachedTargetOf(FContext.Selection.CurrentProject).Target;
+  ATarget.Query := '';
+  Result := FContext.Started and ATarget.Configured;
 end;
 
 procedure TAtlasIdeIssuesTools.TakeOver(const AKey: string);

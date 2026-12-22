@@ -46,6 +46,9 @@ type
     /// issues.queryPicker aus fehlt sie.</summary>
     [Test]
     procedure QueryPickerAndSourceLine;
+    /// <summary>„Zusätzlich filtern …“ öffnet eine Zeile; Enter schickt den Filter an die Quelle.</summary>
+    [Test]
+    procedure NarrowRowTakesItsHeight;
     /// <summary>#2439: gespeicherte Suchen des Trackers wählen und übernehmen; beides erreicht die Quelle.</summary>
     [Test]
     procedure SavedQueriesReachSource;
@@ -98,6 +101,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.MyIssuesRules;
@@ -109,6 +113,8 @@ type
     FView: TAtlasIssuesView;
     Calls: TArray<string>;
     Login: Boolean;
+    /// <summary>Hilfe beim Tippen; nil ohne.</summary>
+    FAssist: IAtlasQueryAssist;
     function View: TAtlasIssuesView;
     function Rules: IAtlasMyIssuesRules;
     procedure Shown;
@@ -131,6 +137,9 @@ type
     function Tools: IAtlasIssuesTools;
     procedure TakeOver(const AKey: string);
     procedure Narrow(const AText: string);
+    function NarrowExample: string;
+    function Assist: IAtlasQueryAssist;
+    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
   end;
 
 function NowUtc0: TDateTime;
@@ -243,6 +252,22 @@ end;
 procedure TFakeIssues.Narrow(const AText: string);
 begin
   Calls := Calls + ['narrow ' + AText];
+end;
+
+function TFakeIssues.NarrowExample: string;
+begin
+  Result := 'label:bug';
+end;
+
+function TFakeIssues.Assist: IAtlasQueryAssist;
+begin
+  Result := FAssist;
+end;
+
+function TFakeIssues.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  ATarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'beispiel/atlas', '');
+  Result := True;
 end;
 
 procedure TFakeIssues.EditQueries;
@@ -654,6 +679,42 @@ begin
     mHost.Free;
     mFake.Calls := nil;
     mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.NarrowRowTakesItsHeight;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mHeight: Integer;
+  mKey: Char;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFake.FView := QueryPickerView;
+    mFake.FView.CanNarrow := True;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mHeight := mFrame.BodyHeight;
+    mFrame.Queries.Fill;
+    mFrame.Queries.QueryMenu.Items[4].Click;
+    Assert.IsTrue(mFrame.Queries.Narrow.Bar.Visible);
+    Assert.AreEqual(mHeight + mFrame.Queries.Narrow.Bar.Height, mFrame.BodyHeight);
+    mFake.Calls := nil;
+    mFrame.Queries.Narrow.Edit.Text := 'label:bug';
+    mKey := #13;
+    mFrame.Queries.Narrow.Edit.OnKeyPress(mFrame, mKey);
+    CheckSynchronize;
+    Assert.AreEqual('narrow label:bug', string.Join(';', mFake.Calls));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
   end;
 end;
 

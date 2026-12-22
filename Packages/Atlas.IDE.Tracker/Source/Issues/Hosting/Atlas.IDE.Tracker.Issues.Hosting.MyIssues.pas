@@ -60,6 +60,7 @@ uses
   Atlas.Vcl.Theme.Canvas,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Hosting.QueryMenu,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
   Atlas.IDE.Tracker.Issues.Hosting.TileView,
@@ -229,10 +230,14 @@ type
     FMenu: TAtlasIssuesQueryMenu;
     FProjects: TAtlasTrackerProjectPicker;
     FTogether: TAtlasIssuesTogetherBar;
+    /// <summary>Zeile „Zusätzlich filtern“ (#2438).</summary>
+    FNarrow: TAtlasIssuesNarrowBar;
     /// <summary>Klick auf die Beschriftung: Menü der Abfragen öffnen.</summary>
     procedure LabelClick(Sender: TObject);
     /// <summary>Was die Einträge der Klappliste bei der Quelle auslösen.</summary>
     function MenuActions: TAtlasIssuesQueryActions;
+    /// <summary>Was die Zeile „Zusätzlich filtern“ bei der Quelle auslöst.</summary>
+    function NarrowActions: TAtlasIssuesNarrowActions;
     /// <summary>Menü der Abfragen.</summary>
     function GetMenu: TPopupMenu;
     /// <summary>Sortierung AOrder und Filter AFilter für „Alle zusammen“ an die Quelle geben.</summary>
@@ -258,6 +263,8 @@ type
     property Projects: TAtlasTrackerProjectPicker read FProjects;
     /// <summary>Zeile „Filter“ und „Sortierung“ bei „Alle zusammen“ (#2645).</summary>
     property Together: TAtlasIssuesTogetherBar read FTogether;
+    /// <summary>Zeile „Zusätzlich filtern“ (#2438).</summary>
+    property Narrow: TAtlasIssuesNarrowBar read FNarrow;
   end;
 
   /// <summary>Aktion der Quelle, nach dem eigenen Ereignis ausgeführt.</summary>
@@ -1198,11 +1205,13 @@ begin
     begin
       TogetherChanged(AOrder, AFilter);
     end);
+  FNarrow := TAtlasIssuesNarrowBar.Create(AOwner, AOwner, NarrowActions);
 end;
 
 destructor TAtlasTrackerIssuesQueries.Destroy;
 begin
   // Beschriftungen und Menüs gehören der Ansicht (Owner).
+  FNarrow.Free;
   FTogether.Free;
   FProjects.Free;
   FMenu.Free;
@@ -1231,6 +1240,10 @@ begin
   if FTogether.Bar.Visible then
   begin
     Inc(Result, FTogether.Bar.Height);
+  end;
+  if FNarrow.Bar.Visible then
+  begin
+    Inc(Result, FNarrow.Bar.Height);
   end;
 end;
 
@@ -1265,6 +1278,11 @@ begin
           ASource.Tools.TakeOver(AKey);
         end);
     end;
+  Result.Narrow :=
+    procedure
+    begin
+      FNarrow.Open;
+    end;
   Result.Edit :=
     procedure
     begin
@@ -1273,6 +1291,33 @@ begin
         begin
           ASource.Tools.EditQueries;
         end);
+    end;
+end;
+
+function TAtlasTrackerIssuesQueries.NarrowActions: TAtlasIssuesNarrowActions;
+begin
+  Result.Apply :=
+    procedure(AText: string)
+    begin
+      FOwner.Send(
+        procedure(const ASource: IAtlasIssuesSource)
+        begin
+          ASource.Tools.Narrow(AText);
+        end);
+    end;
+  Result.Tools :=
+    function: IAtlasIssuesTools
+    begin
+      Result := nil;
+      if FOwner.Source <> nil then
+      begin
+        Result := FOwner.Source.Tools;
+      end;
+    end;
+  Result.Changed :=
+    procedure
+    begin
+      FOwner.UpdateContent;
     end;
 end;
 
@@ -1286,6 +1331,7 @@ begin
   FProjects.Update(mView, FOwner.HasWindow);
   FBar.Visible := FLabel.Visible or FProjects.Visible;
   FTogether.Update(mView, FBar, FOwner.HasWindow);
+  FNarrow.Update(mView, FBar);
   // Die Beschriftung misst ihren Text: erst mit Fenster (CreateWnd holt UpdateContent nach).
   if FLabel.Visible and FOwner.HasWindow then
   begin

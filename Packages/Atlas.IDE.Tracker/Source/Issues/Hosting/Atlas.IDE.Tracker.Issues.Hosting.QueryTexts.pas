@@ -7,8 +7,8 @@ interface
 type
 {$SCOPEDENUMS ON}
   /// <summary>Texte der Klappliste „Abfrage“.</summary>
-  TAtlasQueryMenuTextId = (OwnGroup, SavedGroup, Mine, Shared, TakeOver, TakeOverHint, Narrow, NarrowHint,
-    NarrowPrompt, NarrowClose);
+  TAtlasQueryMenuTextId = (OwnGroup, SavedGroup, Mine, Shared, TakeOver, TakeOverHint, Narrow, NarrowPrompt,
+    NarrowHint, NarrowClose);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Liest die Texte in der Sprache der Oberfläche.</summary>
@@ -36,8 +36,8 @@ const
      'In Atlas übernehmen',
      'Kopiert die gespeicherte Suche in deine Abfragen; dort lässt sie sich ändern',
      'Zusätzlich filtern …',
-     'Zusätzlicher Filter: %s',
      'Zusätzlich filtern, z. B. %s',
+     'Grenzt die gewählte Abfrage ein, bis die IDE endet; Enter wendet an, Esc hebt auf',
      'Filter aufheben'),
     ('Atlas',
      'From %s',
@@ -46,8 +46,8 @@ const
      'Copy to Atlas',
      'Copies the saved search to your queries, where you can edit it',
      'Filter further …',
-     'Additional filter: %s',
      'Filter further, e.g. %s',
+     'Narrows the selected query until the IDE closes; Enter applies, Esc clears',
      'Clear filter'));
 
 { TAtlasQueryMenuStrings }

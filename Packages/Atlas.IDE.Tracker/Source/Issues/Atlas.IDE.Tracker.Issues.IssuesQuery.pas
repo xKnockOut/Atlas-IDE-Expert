@@ -26,6 +26,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesServices,
   Atlas.IDE.Tracker.Issues.IssuesStatus,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.IdeIssuesTools,
   Atlas.IDE.Tracker.Issues.IdeQueryInfo,
   Atlas.IDE.Tracker.Issues.QueryInfo,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
@@ -64,8 +65,10 @@ type
     FInfoJobs: TAtlasBackgroundJobs;
     /// <summary>Gespeicherte Suchen und Trefferzahlen (#2439, #2440).</summary>
     FInfo: TAtlasIdeQueryInfo;
-    /// <summary>Übernehmen und zusätzlich filtern.</summary>
-    FTools: IAtlasIssuesTools;
+    /// <summary>Übernehmen, zusätzlich filtern, bearbeiten.</summary>
+    FTools: TAtlasIdeIssuesTools;
+    /// <summary>Hält FTools.</summary>
+    FToolsRef: IAtlasIssuesTools;
     /// <summary>Beiträge für FInfo.</summary>
     function InfoHooks: TAtlasQueryInfoHooks;
     /// <summary>Tracker und eigene Abfragen von AProject für FInfo; False ohne Tracker.</summary>
@@ -107,7 +110,7 @@ type
     /// <summary>Dem Projekt einen Tracker zuordnen.</summary>
     procedure AssignProject;
     /// <summary>Klappliste „Abfrage“: übernehmen, zusätzlich filtern, bearbeiten.</summary>
-    property Tools: IAtlasIssuesTools read FTools;
+    property Tools: IAtlasIssuesTools read FToolsRef;
   end;
 
 implementation
@@ -115,7 +118,6 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.IdeIssuesTools,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -191,11 +193,12 @@ begin
     begin
       Fetch(False);
     end);
+  FToolsRef := FTools;
 end;
 
 destructor TAtlasIdeIssuesQuery.Destroy;
 begin
-  FTools := nil;
+  FToolsRef := nil;
   // Zuerst die Arbeit: Ihr Ergebnis geht an FInfo.
   FInfoJobs.Free;
   FInfo.Free;
@@ -447,6 +450,7 @@ procedure TAtlasIdeIssuesQuery.Release(AWait: Boolean);
 begin
   if AWait then
   begin
+    FTools.Stop;
     FInfoJobs.Stop(cStopWaitMs);
   end;
   FWorker.Release(AWait);

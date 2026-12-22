@@ -361,6 +361,7 @@ contains
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.pas',
   Atlas.IDE.Tracker.Issues.Hosting.QueryTexts in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryTexts.pas',
   Atlas.IDE.Tracker.Issues.Hosting.QueryMenu in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryMenu.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow.pas',
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.pas',
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text.pas',
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together.pas',

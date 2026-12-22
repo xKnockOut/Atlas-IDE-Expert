@@ -25,6 +25,8 @@ type
     Select: TProc<string>;
     /// <summary>Gespeicherte Suche mit dieser Kennung übernehmen.</summary>
     TakeOver: TProc<string>;
+    /// <summary>„Zusätzlich filtern …“: Zeile dafür öffnen.</summary>
+    Narrow: TProc;
     /// <summary>„Abfragen bearbeiten …“.</summary>
     Edit: TProc;
   end;
@@ -42,6 +44,8 @@ type
     procedure SelectClick(Sender: TObject);
     /// <summary>Gespeicherte Suche übernehmen.</summary>
     procedure TakeOverClick(Sender: TObject);
+    /// <summary>„Zusätzlich filtern …“.</summary>
+    procedure NarrowClick(Sender: TObject);
     /// <summary>„Abfragen bearbeiten …“.</summary>
     procedure EditClick(Sender: TObject);
     /// <summary>Kennung zum Eintrag Sender; '' ohne.</summary>
@@ -107,6 +111,11 @@ end;
 procedure TAtlasIssuesQueryMenu.TakeOverClick(Sender: TObject);
 begin
   FActions.TakeOver(KeyOf(Sender));
+end;
+
+procedure TAtlasIssuesQueryMenu.NarrowClick(Sender: TObject);
+begin
+  FActions.Narrow();
 end;
 
 procedure TAtlasIssuesQueryMenu.EditClick(Sender: TObject);
@@ -188,6 +197,10 @@ begin
     AddQueries(AView, True);
   end;
   Add(FMenu.Items, cMenuLine, nil);
+  if AView.CanNarrow then
+  begin
+    Add(FMenu.Items, TAtlasQueryMenuStrings.Text(TAtlasQueryMenuTextId.Narrow), NarrowClick);
+  end;
   if mSaved > 0 then
   begin
     AddTakeOver(AView);

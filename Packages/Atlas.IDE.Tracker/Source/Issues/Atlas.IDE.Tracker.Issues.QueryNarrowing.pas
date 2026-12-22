@@ -22,6 +22,8 @@ type
     /// <summary>Abfrage von ATarget zusätzlich auf AFilter eingegrenzt; ohne AFilter unverändert.</summary>
     class function Narrowed(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AFilter: string): string; static;
+    /// <summary>Beispiel für AFilter beim Anbieter AProvider ("youtrack"); gilt in jeder Oberflächensprache.</summary>
+    class function Example(const AProvider: string): string; static;
   end;
 
 implementation
@@ -31,6 +33,12 @@ uses
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackQueryText;
+
+const
+  /// <summary>Beispiel in der Suchsprache von YouTrack.</summary>
+  cExampleYouTrack = 'tag: Release';
+  /// <summary>Beispiel in der Suchsprache von GitHub.</summary>
+  cExampleGitHub = 'label:bug';
 
 { TAtlasQueryNarrowing }
 
@@ -67,6 +75,15 @@ begin
   else
   begin
     Result := Trim(Result + ' ' + mFilter);
+  end;
+end;
+
+class function TAtlasQueryNarrowing.Example(const AProvider: string): string;
+begin
+  Result := cExampleGitHub;
+  if SameText(AProvider, TAtlasYouTrackApi.cProviderName) then
+  begin
+    Result := cExampleYouTrack;
   end;
 end;
 

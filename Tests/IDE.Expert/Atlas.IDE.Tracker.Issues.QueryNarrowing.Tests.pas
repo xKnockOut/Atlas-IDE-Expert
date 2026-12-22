@@ -24,6 +24,9 @@ type
     /// <summary>Ohne Filter bleibt die Abfrage, wie sie ist.</summary>
     [Test]
     procedure WithoutFilterNothingChanges;
+    /// <summary>Beispiel in der Suchsprache des Anbieters.</summary>
+    [Test]
+    procedure ExampleSpeaksTheProvidersLanguage;
   end;
 
 implementation
@@ -87,6 +90,12 @@ begin
   mProvider := TAtlasGitHubTracker.Create;
   Assert.AreEqual('', TAtlasQueryNarrowing.Narrowed(mProvider, GitHubTarget, '  '), 'die Vorgabe bleibt leer');
   Assert.AreEqual('is:open', TAtlasQueryNarrowing.Narrowed(mProvider, Asking(GitHubTarget, 'is:open'), ''));
+end;
+
+procedure TAtlasQueryNarrowingTests.ExampleSpeaksTheProvidersLanguage;
+begin
+  Assert.AreEqual('tag: Release', TAtlasQueryNarrowing.Example('youtrack'));
+  Assert.AreEqual('label:bug', TAtlasQueryNarrowing.Example('github'));
 end;
 
 initialization
