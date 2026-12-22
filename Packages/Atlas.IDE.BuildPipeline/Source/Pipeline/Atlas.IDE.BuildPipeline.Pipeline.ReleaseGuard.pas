@@ -48,6 +48,11 @@
 ///     mapFile         DCC_MapFile unter „detailliert“ (Sollwert detailed) bzw.
 ///                     „Publics“ (Sollwert publics): Absturzberichte und
 ///                     resolve_address brauchen die Namen (#2642)
+///     buildEvents     Pre-Build-, Pre-Link- und Post-Build-Ereignis: absolute
+///                     Pfade außerhalb des Projekts, ungeprüfte Dateibefehle,
+///                     nur in Release oder nur in Debug (#3950, Regel
+///                     release-build-events; Atlas.IDE.BuildPipeline.Pipeline.
+///                     ReleaseBuildEvents)
 ///   Packages prüft der Wächter ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.
 /// - Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“ (aus), mit Sollwert „name=off“ bzw.
 ///   „name=on“ (auch „-name=on“). Fehlende Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus); unbekannte
@@ -460,6 +465,7 @@ type
     procedure CheckDpi;
     procedure CheckMapFile;
     procedure CheckSbom;
+    procedure CheckBuildEvents;
     /// <summary>DPI-Modus des Programms; False, wenn es nichts zu prüfen gibt (kein Manifest, Package, eigenes
     /// Manifest nicht lesbar).</summary>
     function DpiMode(out AMode: string): Boolean;
@@ -758,6 +764,20 @@ begin
   end;
 end;
 
+procedure TReleaseEvaluation.CheckBuildEvents;
+var
+  mItem: TAtlasReleaseFinding;
+begin
+  if not Enabled(TAtlasReleaseCheck.BuildEvents) then
+  begin
+    Exit;
+  end;
+  for mItem in TAtlasReleaseBuildEvents.Findings(FOptions) do
+  begin
+    Add(mItem);
+  end;
+end;
+
 procedure TReleaseEvaluation.CheckOutput;
 var
   mOutput: string;
@@ -800,6 +820,7 @@ begin
   mRun.CheckDpi;
   mRun.CheckMapFile;
   mRun.CheckSbom;
+  mRun.CheckBuildEvents;
   Result := mRun.FFindings;
 end;
 
