@@ -19,6 +19,9 @@ type
     procedure GitStatusReadsUpstreamDetachedAndInitial;
     [Test]
     procedure GitStatusReadsConflictsAndRejectsUnknown;
+    /// <summary>Ein Submodul, in dem nur Dateien geändert sind, ist vermerkt; eines mit neuem Commit nicht.</summary>
+    [Test]
+    procedure GitStatusMarksDirtySubmodules;
     [Test]
     procedure GitBlameReadsCommitsAndUncommittedLines;
     [Test]
@@ -120,6 +123,23 @@ begin
     begin
       TAtlasGitParser.ParseStatus('X unbekannt'#0, Root, mHead, mChanges);
     end, EAtlasVcsParse);
+end;
+procedure TAtlasVcsGitParserTests.GitStatusMarksDirtySubmodules;
+const
+  cModes = ' 160000 160000 160000 ';
+var
+  mHead: TAtlasVcsHead;
+  mChanges: TArray<TAtlasVcsChange>;
+begin
+  TAtlasGitParser.ParseStatus('# branch.head main'#0 +
+    '1 .M S..U' + cModes + cHash1 + ' ' + cHash1 + ' neu'#0 + '1 .M S.M.' + cModes + cHash1 + ' ' + cHash1 +
+    ' alt'#0 + '1 .M SC..' + cModes + cHash1 + ' ' + cHash1 + ' commit'#0 +
+    '1 .M N... 100644 100644 100644 ' + cHash1 + ' ' + cHash1 + ' A.pas'#0, Root, mHead, mChanges);
+  Assert.AreEqual(4, Integer(Length(mChanges)));
+  Assert.IsTrue(mChanges[0].DirtySubmodule);
+  Assert.IsTrue(mChanges[1].DirtySubmodule);
+  Assert.IsFalse(mChanges[2].DirtySubmodule);
+  Assert.IsFalse(mChanges[3].DirtySubmodule);
 end;
 procedure TAtlasVcsGitParserTests.GitBlameReadsCommitsAndUncommittedLines;
 var

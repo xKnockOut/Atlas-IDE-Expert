@@ -28,6 +28,10 @@ type
     /// <summary>Linke obere Ecke des Teilers der Dicke ASize neben ANeighbor (Rechteck im Parent) bei AAlign:
     /// alLeft rechts daneben, alRight links davor, alTop darunter, alBottom darüber.</summary>
     class function Position(AAlign: TAlign; const ANeighbor: TRect; ASize: Integer): TPoint; static;
+    /// <summary>Größe eines Nebenbereichs, der mit dem Hauptinhalt zusammen AAvailable hat: AWanted, solange der
+    /// Hauptinhalt AMinMain behält, dann kleiner bis AMinSide; reicht es für beide nicht, im Verhältnis der
+    /// Mindestgrößen.</summary>
+    class function SideSize(AAvailable, AWanted, AMinMain, AMinSide: Integer): Integer; static;
     /// <summary>Teiler mit Besitzer AOwner in AParent neben ANeighbor; AMinSize und ASize in 96 dpi, 0 = Vorgabe
     /// des TSplitter.</summary>
     class function Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
@@ -43,7 +47,8 @@ type
 implementation
 
 uses
-  Winapi.Windows;
+  Winapi.Windows,
+  System.Math;
 
 { TAtlasSplitPane }
 
@@ -60,6 +65,14 @@ begin
     alBottom:
       Result.Y := ANeighbor.Top - ASize - 1;
   end;
+end;
+
+class function TAtlasSplitPane.SideSize(AAvailable, AWanted, AMinMain, AMinSide: Integer): Integer;
+var
+  mShare: Integer;
+begin
+  mShare := MulDiv(Max(0, AAvailable), AMinSide, AMinMain + AMinSide);
+  Result := Max(Min(AWanted, AAvailable - AMinMain), Min(AMinSide, mShare));
 end;
 
 class function TAtlasSplitPane.Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;

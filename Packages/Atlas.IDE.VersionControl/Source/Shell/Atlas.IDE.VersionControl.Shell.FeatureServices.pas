@@ -5,8 +5,8 @@
 /// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
 /// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
 /// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
-/// Commit-Nachricht hat ihre eigene Unit (Shell.CommitMessageServices). Nur die Shell ruft sie. Nur im Hauptthread.
-/// </remarks>
+/// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur
+/// die Shell ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -33,6 +33,8 @@ type
     class function FirstActive(const AIID: TGUID): IInterface; static;
     /// <summary>Projektdatei des aktiven Projekts in einer Arbeitskopie; '' ohne.</summary>
     class function SummaryProject: string; static;
+    /// <summary>Liest die Zusammenfassung eines Projekts neu (Branch, Änderungen).</summary>
+    class function RefreshSummary: TProc<string>; static;
     /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für TAtlasIdeVcsCore.</summary>
     class function Backend: TAtlasIdeVcsBackend; static;
     /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
@@ -115,15 +117,6 @@ begin
   end;
 end;
 
-/// <summary>Zusammenfassung des Projekts AProject neu lesen (Branch, Änderungen).</summary>
-procedure RefreshSummary(AProject: string);
-begin
-  if TAtlasIdeProjectSummaries.Current <> nil then
-  begin
-    TAtlasIdeProjectSummaries.Current.Refresh(AProject);
-  end;
-end;
-
 { TAtlasVcsFeatureServices }
 
 class function TAtlasVcsFeatureServices.FirstActive(const AIID: TGUID): IInterface;
@@ -141,6 +134,18 @@ end;
 class function TAtlasVcsFeatureServices.SummaryProject: string;
 begin
   Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
+end;
+
+class function TAtlasVcsFeatureServices.RefreshSummary: TProc<string>;
+begin
+  Result :=
+    procedure(AProject: string)
+    begin
+      if TAtlasIdeProjectSummaries.Current <> nil then
+      begin
+        TAtlasIdeProjectSummaries.Current.Refresh(AProject);
+      end;
+    end;
 end;
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
@@ -218,7 +223,7 @@ begin
       Result := TAtlasVcsFeatureServices.SummaryProject;
     end;
   Result.Issues := BranchIssues;
-  Result.Changed := RefreshSummary;
+  Result.Changed := RefreshSummary();
 end;
 
 class function TAtlasVcsFeatureServices.WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices;

@@ -104,7 +104,7 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  // Commit-Nachricht (#2587).
+  // Commit-Nachricht (#2587) und Fenster „Atlas-Commits aufteilen“ (#2589).
   TAtlasVcsShellCommits.Start(GScope, mVcs);
   // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
   TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
@@ -199,6 +199,7 @@ begin
       TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
+      TAtlasVcsShellCommits.ThemeChanged;
       TAtlasVcsMergeRisksPart.RefreshBar;
     end;
   Result.FeaturesViewChanged :=
