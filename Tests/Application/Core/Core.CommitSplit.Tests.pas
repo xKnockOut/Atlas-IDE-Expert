@@ -97,22 +97,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
-
-/// <summary>Geänderte Datei APath; die Zeilen der Stände sind durch | getrennt, '' = Datei fehlt dort.</summary>
-function Changed(const APath, AOld, ANew: string): TBreakingChangeFile;
-begin
-  Result := Default(TBreakingChangeFile);
-  Result.Path := APath;
-  if AOld <> '' then
-  begin
-    Result.OldLines := AOld.Split(['|']);
-  end;
-  if ANew <> '' then
-  begin
-    Result.NewLines := ANew.Split(['|']);
-  end;
-end;
+  System.SysUtils,
+  Atlas.Tests.ChangedFile;
 
 /// <summary>Unit A mit der Konstante cTimeout und einer Verwendung, umbenannt in cTimeoutMs.</summary>
 function RenamedConstant: TBreakingChangeFile;
