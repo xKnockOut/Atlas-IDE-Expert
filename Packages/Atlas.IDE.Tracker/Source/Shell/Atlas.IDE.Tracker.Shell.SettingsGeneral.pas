@@ -40,6 +40,8 @@ type
     TimeTracking: TCheckBox;
     IdleMinutes: TEdit;
     TimeRounding: TEdit;
+    /// <summary>issues.timeWeek (#2441).</summary>
+    TimeWeek: TCheckBox;
     PreviewChecklists: TCheckBox;
     ChecklistStatus: TCheckBox;
     ChecklistTests: TCheckBox;
@@ -296,11 +298,12 @@ end;
 
 procedure TAtlasTrackerGeneralPart.BuildTime;
 begin
-  // Hauptschalter, Leerlauf und Rundung (x-parent issues.timeTracking).
+  // Hauptschalter, Leerlauf, Rundung und der Reiter „Diese Woche“ (x-parent issues.timeTracking).
   FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTimeTitle));
   FView.TimeTracking := Check('issues.timeTracking', TAtlasOptionsTextId.SettingsIssuesTimeTracking);
   FView.IdleMinutes := Number('issues.idleMinutes', TAtlasOptionsTextId.SettingsIssuesIdleMinutes);
   FView.TimeRounding := Number('issues.timeRounding', TAtlasOptionsTextId.SettingsIssuesTimeRounding);
+  FView.TimeWeek := Check('issues.timeWeek', TAtlasOptionsTextId.SettingsIssuesTimeWeek);
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildMore;

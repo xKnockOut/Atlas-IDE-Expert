@@ -261,6 +261,9 @@ type
     IssuesIdleMinutes: Integer;
     /// <summary>Rundung der vorgeschlagenen Dauer in Minuten (#1267, issues.timeRounding, 1–60).</summary>
     IssuesTimeRounding: Integer;
+    /// <summary>Reiter „Diese Woche“ mit den eigenen Buchungen aus dem Tracker im Dialog „Offene Zeitbuchungen“
+    /// (#2441, issues.timeWeek); aus = kein Reiter, keine Anfrage.</summary>
+    IssuesTimeWeek: Boolean;
     /// <summary>Checklisten in der Vorschau als Häkchen, Abhaken schreibt die Beschreibung zurück (#1273,
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     IssuesPreviewChecklists: Boolean;
@@ -634,6 +637,7 @@ begin
   Result.IssuesTimeTracking := False;
   Result.IssuesIdleMinutes := cDefaultIssuesIdleMinutes;
   Result.IssuesTimeRounding := cDefaultIssuesTimeRounding;
+  Result.IssuesTimeWeek := True;
   Result.IssuesPreviewChecklists := True;
   Result.IssuesChecklistTests := True;
   Result.IssuesChecklistTestsAutoCheck := False;
@@ -723,6 +727,7 @@ begin
   AIo.Flag('IssuesTimeTracking', IssuesTimeTracking);
   AIo.Number('IssuesIdleMinutes', IssuesIdleMinutes);
   AIo.Number('IssuesTimeRounding', IssuesTimeRounding);
+  AIo.Flag('IssuesTimeWeek', IssuesTimeWeek);
   AIo.Flag('IssuesPreviewChecklists', IssuesPreviewChecklists);
   AIo.Flag('IssuesChecklistTests', IssuesChecklistTests);
   AIo.Flag('IssuesChecklistTestsAutoCheck', IssuesChecklistTestsAutoCheck);

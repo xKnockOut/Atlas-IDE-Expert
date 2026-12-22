@@ -1036,6 +1036,7 @@ begin
   Assert.IsFalse(mSettings.IssuesTimeTracking, 'ab Werk aus');
   Assert.AreEqual(10, mSettings.IssuesIdleMinutes);
   Assert.AreEqual(5, mSettings.IssuesTimeRounding);
+  Assert.IsTrue(mSettings.IssuesTimeWeek, 'Reiter „Diese Woche“ (#2441) an');
   mSettings.IssuesIdleMinutes := 0;
   mSettings.IssuesTimeRounding := 500;
   mSettings.Normalize;
@@ -1044,6 +1045,7 @@ begin
   mSettings.IssuesTimeTracking := True;
   mSettings.IssuesIdleMinutes := 15;
   mSettings.IssuesTimeRounding := 15;
+  mSettings.IssuesTimeWeek := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -1051,6 +1053,7 @@ begin
   Assert.IsTrue(mLoaded.IssuesTimeTracking);
   Assert.AreEqual(15, mLoaded.IssuesIdleMinutes);
   Assert.AreEqual(15, mLoaded.IssuesTimeRounding);
+  Assert.IsFalse(mLoaded.IssuesTimeWeek);
 end;
 procedure TAtlasIssueSettingsTests.IssuesCommentOptions;
 var

@@ -13288,6 +13288,17 @@
       "x-parent": "issues.timeTracking",
       "x-issue": "#1267"
     },
+    "IssuesTimeWeek": {
+      "type": "boolean",
+      "default": true,
+      "description": "Reiter „Diese Woche“ im Dialog „Offene Zeitbuchungen“: die eigene in YouTrack gebuchte Zeit dieser Woche je Issue, Arbeitstyp und Tag, über alle Projekte des Servers. Geladen wird sie erst, wenn der Reiter erscheint; Atlas speichert davon nichts. Buchungen aus Projekten ohne das Recht „Read Work Item“ fehlen ohne Hinweis. Mit GitHub kein Reiter.",
+      "x-key": "issues.timeWeek",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-parent": "issues.timeTracking",
+      "x-issue": "#2441"
+    },
     "IssuesPreviewChecklists": {
       "type": "boolean",
       "default": true,
