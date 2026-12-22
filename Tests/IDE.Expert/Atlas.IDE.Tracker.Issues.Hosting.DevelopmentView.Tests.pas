@@ -3,14 +3,18 @@
 // Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269): Laden und Meldung,
 // Branches mit Stand und „Wechseln“, Commits mit Klick (Diff, erst nach der
 // Doppelklickzeit) und Doppelklick (Unit öffnen), Pull Requests mit Zustand
-// und Ampel bzw. VCS-Änderungen aus YouTrack, Units im Baum nach Projekt und
-// Zeilen für fehlende Arbeitskopie bzw. Fehler des Trackers.
+// und Ampel (GitHub) bzw. mit Autor aus der VCS-Anbindung und VCS-Änderungen
+// (YouTrack, #2456), Units im Baum nach Projekt und Zeilen für fehlende
+// Arbeitskopie bzw. Fehler des Trackers.
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Localization.Strings;
+  Vcl.Forms,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView;
 
 type
   [TestFixture]
@@ -18,6 +22,12 @@ type
   TAtlasIssueDevelopmentViewTests = class
   private
     FLanguage: TAtlasLanguage;
+    FHost: TForm;
+    FView: TAtlasIssueDevelopmentView;
+    /// <summary>Zeigt den Tracker-Teil ATracker in FView, ohne Branches und Commits.</summary>
+    procedure ShowTracker(const ATracker: TAtlasTrackerDevelopment);
+    /// <summary>Steht eine Zeile mit AText in FView?</summary>
+    function HasLine(const AText: string): Boolean;
   public
     [Setup]
     procedure Setup;
@@ -37,6 +47,33 @@ type
     procedure MissingWorkingCopyAndTrackerError;
     [Test]
     procedure YouTrackChangesInsteadOfPulls;
+    /// <summary>Pull Requests aus YouTrack nennen Quelle und Autor statt einer CI-Ampel; Änderungen bleiben.</summary>
+    [Test]
+    procedure YouTrackPullsWithAuthor;
+    /// <summary>Ohne Nummer steht die Kennung da, ohne beides ein Strich, nie „#0“.</summary>
+    [Test]
+    procedure PullWithoutNumberShowsKey;
+    /// <summary>Ein nicht gelieferter Zustand heißt „unbekannt“.</summary>
+    [Test]
+    procedure UnknownStateIsNamed;
+    /// <summary>Zeile ohne Link: Doppelklick meldet nichts, ein Hinweis nennt den Grund.</summary>
+    [Test]
+    procedure PullWithoutLinkDoesNotOpen;
+    /// <summary>Haben alle Zeilen einen Link, fehlt der Hinweis, und der Doppelklick öffnet die gewählte.</summary>
+    [Test]
+    procedure PullWithLinkOpens;
+    /// <summary>GitHub: Spalten Nummer, Betreff, Stand, CI wie bisher, Überschrift ohne Quelle.</summary>
+    [Test]
+    procedure GitHubPullsUnchanged;
+    /// <summary>Unvollständig gelesen: Die Ansicht sagt es und behauptet nicht „kein Pull Request“.</summary>
+    [Test]
+    procedure FailedPullsAreNamed;
+    /// <summary>Unvollständig gelesen, aber einige da: Liste und Hinweis.</summary>
+    [Test]
+    procedure PartlyFailedPullsShowBoth;
+    /// <summary>Ohne Änderungen und Pull Requests: „kein Pull Request“.</summary>
+    [Test]
+    procedure NothingLinkedIsSaid;
   end;
 
 implementation
@@ -44,11 +81,9 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
-  Vcl.Forms,
-  Atlas.IDE.Tracker.Issues.Contract,
+  Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
   Atlas.Tests.Files,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -147,17 +182,77 @@ begin
   Result.Units := SampleUnits;
 end;
 
+/// <summary>Pull Request aus der VCS-Anbindung von YouTrack mit Nummer ANumber und Seite APage.</summary>
+function LinkedPull(ANumber: Integer; const APage: string): TAtlasTrackerPull;
+begin
+  Result := Default(TAtlasTrackerPull);
+  Result.Number := ANumber;
+  Result.Title := 'Belege drucken';
+  Result.Author := 'Anna K.';
+  Result.State := TAtlasTrackerPullState.Open;
+  Result.Page := APage;
+end;
+
+/// <summary>Tracker-Teil von YouTrack mit den Pull Requests APulls.</summary>
+function YouTrackPulls(const APulls: TArray<TAtlasTrackerPull>): TAtlasTrackerDevelopment;
+begin
+  Result := TAtlasTrackerDevelopment.Empty;
+  Result.PullSource := 'YouTrack';
+  Result.Pulls := APulls;
+end;
+
+/// <summary>Eine verknüpfte Änderung aus YouTrack.</summary>
+function LinkedChanges: TArray<TAtlasTrackerVcsChange>;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0] := Default(TAtlasTrackerVcsChange);
+  Result[0].Version := '4c1d2e3f4a5b';
+  Result[0].Text := 'ATL-123 Tracker angebunden';
+end;
+
 { TAtlasIssueDevelopmentViewTests }
 
 procedure TAtlasIssueDevelopmentViewTests.Setup;
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
+  FHost := TForm.CreateNew(nil);
+  FView := TAtlasIssueDevelopmentView.Create(FHost);
+  FView.Parent := FHost;
 end;
 
 procedure TAtlasIssueDevelopmentViewTests.TearDown;
 begin
+  FView := nil;
+  FreeAndNil(FHost);
   TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.ShowTracker(const ATracker: TAtlasTrackerDevelopment);
+var
+  mDevelopment: TAtlasIssueDevelopment;
+begin
+  mDevelopment := TAtlasIssueDevelopment.Empty;
+  mDevelopment.Key := 'ATL-123';
+  mDevelopment.VcsOutcome := TAtlasVcsOutcome.NoWorkingCopy;
+  mDevelopment.TrackerLoaded := True;
+  mDevelopment.Tracker := ATracker;
+  FView.ShowDevelopment(mDevelopment, '');
+end;
+
+function TAtlasIssueDevelopmentViewTests.HasLine(const AText: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to FView.ControlCount - 1 do
+  begin
+    if (FView.Controls[mIndex] is TLabel) and (TLabel(FView.Controls[mIndex]).Caption = AText) then
+    begin
+      Result := True;
+    end;
+  end;
 end;
 
 procedure TAtlasIssueDevelopmentViewTests.LoadingAndNote;
@@ -431,6 +526,139 @@ begin
   finally
     mHost.Free;
   end;
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.YouTrackPullsWithAuthor;
+var
+  mTracker: TAtlasTrackerDevelopment;
+begin
+  mTracker := YouTrackPulls([LinkedPull(12, 'https://github.com/a/b/pull/12')]);
+  mTracker.Changes := LinkedChanges;
+  ShowTracker(mTracker);
+  Assert.IsTrue(HasLine('PULL REQUESTS (AUS YOUTRACK, 1)'));
+  Assert.IsNotNull(FView.Parts.Changes, 'Änderungen bleiben');
+  Assert.AreEqual(4, Integer(FView.Parts.Pulls.Columns.Count));
+  Assert.AreEqual('Nummer', FView.Parts.Pulls.Columns[0].Caption);
+  Assert.AreEqual('Betreff', FView.Parts.Pulls.Columns[1].Caption);
+  Assert.AreEqual('Autor', FView.Parts.Pulls.Columns[2].Caption);
+  Assert.AreEqual('Stand', FView.Parts.Pulls.Columns[3].Caption);
+  Assert.AreEqual('#12', FView.Parts.Pulls.Items[0].Caption);
+  Assert.AreEqual(3, Integer(FView.Parts.Pulls.Items[0].SubItems.Count));
+  Assert.AreEqual('Belege drucken', FView.Parts.Pulls.Items[0].SubItems[0]);
+  Assert.AreEqual('Anna K.', FView.Parts.Pulls.Items[0].SubItems[1]);
+  Assert.AreEqual('offen', FView.Parts.Pulls.Items[0].SubItems[2]);
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.PullWithoutNumberShowsKey;
+var
+  mKeyed, mBare: TAtlasTrackerPull;
+begin
+  mKeyed := LinkedPull(0, '');
+  mKeyed.Key := 'PR-12';
+  mBare := LinkedPull(0, '');
+  ShowTracker(YouTrackPulls([mKeyed, mBare]));
+  Assert.AreEqual('PR-12', FView.Parts.Pulls.Items[0].Caption);
+  Assert.AreEqual('–', FView.Parts.Pulls.Items[1].Caption);
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.UnknownStateIsNamed;
+var
+  mPull: TAtlasTrackerPull;
+begin
+  mPull := LinkedPull(12, '');
+  mPull.State := TAtlasTrackerPullState.Unknown;
+  ShowTracker(YouTrackPulls([mPull]));
+  Assert.AreEqual('Zustand unbekannt', FView.Parts.Pulls.Items[0].SubItems[2]);
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.PullWithoutLinkDoesNotOpen;
+var
+  mEvents: TAtlasIssueDevelopmentEvents;
+  mOpened: Integer;
+begin
+  mOpened := 0;
+  mEvents := Default(TAtlasIssueDevelopmentEvents);
+  mEvents.OpenPull :=
+    procedure(APull: TAtlasTrackerPull)
+    begin
+      Inc(mOpened);
+    end;
+  FView.Events := mEvents;
+  ShowTracker(YouTrackPulls([LinkedPull(12, 'https://github.com/a/b/pull/12'), LinkedPull(13, '')]));
+  Assert.IsTrue(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullNoLink)));
+  FView.Parts.Pulls.Selected := FView.Parts.Pulls.Items[1];
+  FView.Parts.Pulls.OnDblClick(FView.Parts.Pulls);
+  Assert.AreEqual(0, mOpened);
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.PullWithLinkOpens;
+var
+  mEvents: TAtlasIssueDevelopmentEvents;
+  mPage: string;
+begin
+  mPage := '';
+  mEvents := Default(TAtlasIssueDevelopmentEvents);
+  mEvents.OpenPull :=
+    procedure(APull: TAtlasTrackerPull)
+    begin
+      mPage := APull.Page;
+    end;
+  FView.Events := mEvents;
+  ShowTracker(YouTrackPulls([LinkedPull(12, 'https://github.com/a/b/pull/12'),
+    LinkedPull(13, 'https://github.com/a/b/pull/13')]));
+  Assert.IsFalse(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullNoLink)));
+  Assert.IsFalse(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullsFailed)));
+  FView.Parts.Pulls.Selected := FView.Parts.Pulls.Items[1];
+  FView.Parts.Pulls.OnDblClick(FView.Parts.Pulls);
+  Assert.AreEqual('https://github.com/a/b/pull/13', mPage);
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.GitHubPullsUnchanged;
+begin
+  ShowTracker(Sample.Tracker);
+  Assert.IsTrue(HasLine('PULL REQUESTS (1)'));
+  Assert.AreEqual(4, Integer(FView.Parts.Pulls.Columns.Count));
+  Assert.AreEqual('Stand', FView.Parts.Pulls.Columns[2].Caption);
+  Assert.AreEqual('CI', FView.Parts.Pulls.Columns[3].Caption);
+  Assert.AreEqual('#760', FView.Parts.Pulls.Items[0].Caption);
+  Assert.AreEqual('gemergt', FView.Parts.Pulls.Items[0].SubItems[1]);
+  Assert.AreEqual('● grün', FView.Parts.Pulls.Items[0].SubItems[2]);
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.FailedPullsAreNamed;
+var
+  mTracker: TAtlasTrackerDevelopment;
+begin
+  mTracker := TAtlasTrackerDevelopment.Empty;
+  mTracker.PullsFailed := True;
+  ShowTracker(mTracker);
+  Assert.IsTrue(HasLine('PULL REQUESTS (0)'));
+  Assert.IsTrue(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullsFailed)));
+  Assert.IsFalse(HasLine('Kein Pull Request zu ATL-123.'));
+  // Auch neben verknüpften Änderungen bleibt der Abschnitt nicht still weg.
+  mTracker.Changes := LinkedChanges;
+  ShowTracker(mTracker);
+  Assert.IsNotNull(FView.Parts.Changes);
+  Assert.IsTrue(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullsFailed)));
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.PartlyFailedPullsShowBoth;
+var
+  mTracker: TAtlasTrackerDevelopment;
+begin
+  mTracker := YouTrackPulls([LinkedPull(12, 'https://github.com/a/b/pull/12')]);
+  mTracker.PullsFailed := True;
+  ShowTracker(mTracker);
+  Assert.AreEqual(1, Integer(FView.Parts.Pulls.Items.Count));
+  Assert.IsTrue(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullsFailed)));
+end;
+
+procedure TAtlasIssueDevelopmentViewTests.NothingLinkedIsSaid;
+begin
+  ShowTracker(TAtlasTrackerDevelopment.Empty);
+  Assert.IsTrue(HasLine('PULL REQUESTS (0)'));
+  Assert.IsTrue(HasLine('Kein Pull Request zu ATL-123.'));
+  Assert.IsFalse(HasLine(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullsFailed)));
 end;
 
 initialization

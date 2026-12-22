@@ -19,8 +19,15 @@ type
     procedure GitStatusReadsUpstreamDetachedAndInitial;
     [Test]
     procedure GitStatusReadsConflictsAndRejectsUnknown;
+    /// <summary>Ein Submodul, in dem nur Dateien geändert sind, ist vermerkt; eines mit neuem Commit nicht.</summary>
+    [Test]
+    procedure GitStatusMarksDirtySubmodules;
     [Test]
     procedure GitBlameReadsCommitsAndUncommittedLines;
+    /// <summary>Vor einer Umbenennung hieß die Datei anders; steht ein Commit unter zwei Namen da, gilt der zuletzt
+    /// genannte (#2055).</summary>
+    [Test]
+    procedure GitBlameNamesFileInCommit;
     [Test]
     procedure GitParsesBranchesStashesLogAndNameStatus;
     [Test]
@@ -121,6 +128,46 @@ begin
       TAtlasGitParser.ParseStatus('X unbekannt'#0, Root, mHead, mChanges);
     end, EAtlasVcsParse);
 end;
+procedure TAtlasVcsGitParserTests.GitStatusMarksDirtySubmodules;
+const
+  cModes = ' 160000 160000 160000 ';
+var
+  mHead: TAtlasVcsHead;
+  mChanges: TArray<TAtlasVcsChange>;
+begin
+  TAtlasGitParser.ParseStatus('# branch.head main'#0 +
+    '1 .M S..U' + cModes + cHash1 + ' ' + cHash1 + ' neu'#0 + '1 .M S.M.' + cModes + cHash1 + ' ' + cHash1 +
+    ' alt'#0 + '1 .M SC..' + cModes + cHash1 + ' ' + cHash1 + ' commit'#0 +
+    '1 .M N... 100644 100644 100644 ' + cHash1 + ' ' + cHash1 + ' A.pas'#0, Root, mHead, mChanges);
+  Assert.AreEqual(4, Integer(Length(mChanges)));
+  Assert.IsTrue(mChanges[0].DirtySubmodule);
+  Assert.IsTrue(mChanges[1].DirtySubmodule);
+  Assert.IsFalse(mChanges[2].DirtySubmodule);
+  Assert.IsFalse(mChanges[3].DirtySubmodule);
+end;
+procedure TAtlasVcsGitParserTests.GitBlameNamesFileInCommit;
+var
+  mLines: TArray<TAtlasVcsBlameLine>;
+begin
+  mLines := TAtlasGitParser.ParseBlame(
+    cHash1 + ' 1 1 1'#10 +
+    'author Ada'#10 +
+    'filename src/Alt.pas'#10 +
+    #9'unit A;'#10 +
+    cHash1 + ' 2 2 2'#10 +
+    'filename src/Andere.pas'#10 +
+    #9'x'#10 +
+    cHash1 + ' 3 3'#10 +
+    #9'end.'#10 +
+    '0000000000000000000000000000000000000000 4 4 1'#10 +
+    'filename src/Neu.pas'#10 +
+    #9'z'#10);
+  Assert.AreEqual('src/Alt.pas', mLines[0].RepositoryPath);
+  Assert.AreEqual('src/Andere.pas', mLines[1].RepositoryPath);
+  Assert.AreEqual('src/Andere.pas', mLines[2].RepositoryPath);
+  Assert.AreEqual('', mLines[3].RepositoryPath, 'noch in keinem Commit');
+end;
+
 procedure TAtlasVcsGitParserTests.GitBlameReadsCommitsAndUncommittedLines;
 var
   mLines: TArray<TAtlasVcsBlameLine>;

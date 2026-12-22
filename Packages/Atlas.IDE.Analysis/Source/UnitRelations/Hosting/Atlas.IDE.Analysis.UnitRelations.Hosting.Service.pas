@@ -46,6 +46,7 @@ uses
   System.JSON,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Analysis.UnitRelations.Contract;
 
 type
@@ -69,6 +70,8 @@ type
     /// <summary>Änderungen des Servers übernehmen (ein Rückgängig-Schritt).</summary>
     CodeEdits: IAtlasCodeEdits;
     ShowEntries: TAtlasUnitRelationsShowEntries;
+    /// <summary>Takt von Fenster und Statusfeld (#4009).</summary>
+    Throttle: IAtlasThrottle;
   end;
 
   TAtlasIdeUnitRelations = class
@@ -127,7 +130,6 @@ uses
   Atlas.ToolsApi.Editor.CodeView;
 
 const
-  cTickMs = 250;
   cTimeoutMs = 15000;
 
 /// <summary>Logik des Fensters, solange es eingerichtet ist (TAtlasIdeUnitRelations.Install).</summary>
@@ -185,6 +187,8 @@ type
   private
     FRun: TAtlasUnitRelationsRun;
     FTimer: TTimer;
+    /// <summary>Takt des Zeitgebers, nach Hängern länger (#4009).</summary>
+    FThrottle: IAtlasThrottle;
     FCache: IAtlasUnitRelationsCache;
     /// <summary>Gezeigte Datei; '' = Meldung.</summary>
     FFileName: string;
@@ -220,7 +224,7 @@ type
     procedure Changed(AAnswer: TJSONValue);
     procedure Open(const AFileName: string; ALine, ACharacter: Integer);
   public
-    constructor Create(const ARun: TAtlasUnitRelationsRun);
+    constructor Create(const ARun: TAtlasUnitRelationsRun; const AThrottle: IAtlasThrottle);
     destructor Destroy; override;
     procedure Reset;
     procedure Update;
@@ -417,14 +421,15 @@ end;
 
 { TUnitRelationsState }
 
-constructor TUnitRelationsState.Create(const ARun: TAtlasUnitRelationsRun);
+constructor TUnitRelationsState.Create(const ARun: TAtlasUnitRelationsRun; const AThrottle: IAtlasThrottle);
 begin
   inherited Create;
+  FThrottle := AThrottle;
   FRun := ARun;
   FCache := Rules.NewCache;
   FCost := TInterfaceCostState.Create(ARun, Self);
   FTimer := TTimer.Create(nil);
-  FTimer.Interval := cTickMs;
+  FTimer.Interval := FThrottle.TickMs;
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
   // Ohne Quelltext-Editor und ohne Fenster gibt es nichts zu folgen; der Takt lief sonst auch auf der
@@ -479,6 +484,7 @@ end;
 
 procedure TUnitRelationsState.Tick(Sender: TObject);
 begin
+  FTimer.Interval := FThrottle.TickMs;
   if not Active then
   begin
     FCost.Hide;
@@ -846,7 +852,7 @@ class procedure TAtlasIdeUnitRelations.Install(const AServices: TAtlasUnitRelati
 begin
   FreeAndNil(FState);
   FServices := AServices;
-  FState := TUnitRelationsState.Create(AServices.Run);
+  FState := TUnitRelationsState.Create(AServices.Run, AServices.Throttle);
 end;
 
 class procedure TAtlasIdeUnitRelations.Uninstall;

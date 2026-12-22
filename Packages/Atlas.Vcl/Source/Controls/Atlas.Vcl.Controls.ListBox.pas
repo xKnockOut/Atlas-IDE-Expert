@@ -43,11 +43,35 @@ type
     /// <summary>Fläche, auf die keine Zeile kommt (unter der letzten Zeile); leer, wenn die Zeilen die Liste
     /// füllen.</summary>
     function FreeArea: TRect;
+    /// <summary>Breite und Höhe eines Zeichens in der Schrift der Liste, für Listen in fester Schrift. Gemessen am
+    /// Bildschirm, nicht am eigenen Fenster: Vor dessen Anlegen fehlt es.</summary>
+    function FontCell: TSize;
   end;
 
 implementation
 
+uses
+  Vcl.Graphics;
+
 { TAtlasListBox }
+
+function TAtlasListBox.FontCell: TSize;
+var
+  mDC: HDC;
+  mCanvas: TCanvas;
+begin
+  mDC := GetDC(0);
+  mCanvas := TCanvas.Create;
+  try
+    mCanvas.Handle := mDC;
+    mCanvas.Font := Font;
+    Result := mCanvas.TextExtent('0');
+  finally
+    mCanvas.Handle := 0;
+    mCanvas.Free;
+    ReleaseDC(0, mDC);
+  end;
+end;
 
 function TAtlasListBox.FreeArea: TRect;
 var

@@ -1,0 +1,410 @@
+﻿unit Core.CommitSplit.Source.Tests;
+
+// Tests des Ladens für die Aufteilung in Commits (#2589) mit echtem git und svn: ausgewählter und übriger Teil
+// derselben Datei, neue, gelöschte, binäre und nur in den Zeilenenden geänderte Dateien, Kennung, ungelöster Konflikt,
+// SVN. Fehlt git bzw. svn, enden die Tests damit ohne Prüfung.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Core.CommitSplit.Source;
+
+type
+  [TestFixture]
+  TCommitSplitSourceTests = class
+  private
+    FFolder: string;
+    /// <summary>Ablage des Tests mit svn neben dem Testordner.</summary>
+    FRepository: string;
+    procedure WriteFile(const AName, AText: string);
+    /// <summary>git-Repository mit Kasse.pas (fünf Zeilen), Alt.pas und Bild.bin; False ohne git.</summary>
+    function CommitFiles: Boolean;
+    /// <summary>git im Testordner; nach CommitFiles.</summary>
+    procedure Git(const AArguments: TArray<string>);
+    /// <summary>Geladener Stand des Testordners.</summary>
+    function Load: TCommitSplitState;
+    /// <summary>Index der Datei AName in AState ab AFrom; -1 ohne.</summary>
+    function FileIn(const AState: TCommitSplitState; const AName: string; AFrom: Integer): Integer;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Eine Datei teils im Index: zuerst HEAD gegen Index, dann Index gegen Platte.</summary>
+    [Test]
+    procedure StagedAndRestOfSameFile;
+    [Test]
+    procedure NewDeletedAndBinaryFiles;
+    [Test]
+    procedure OnlyLineEndsIsWholeBlock;
+    /// <summary>UTF-16 und Zeilen, die nur mit CR enden, lassen sich nicht zeilenweise auf Commits verteilen.</summary>
+    [Test]
+    procedure FilesWithoutByteLinesAreWhole;
+    /// <summary>Wechselt die Kodierung, passen die Blöcke nicht zu den Bytes: Die Datei zählt als Ganzes.</summary>
+    [Test]
+    procedure ChangedEncodingIsWhole;
+    /// <summary>Kennung je Datei: die der Bytes auf der Platte, im Index keine.</summary>
+    [Test]
+    procedure FilesCarryStampOfDisk;
+    /// <summary>Geänderte Dateien in einem Submodul kommen in keinen Commit des äußeren Repositorys.</summary>
+    [Test]
+    procedure DirtySubmoduleIsLeftOut;
+    [Test]
+    procedure RenamedInIndexKeepsOldPath;
+    [Test]
+    procedure StampFollowsContent;
+    [Test]
+    procedure ConflictIsRejected;
+    /// <summary>Ordner mit eigenem Repository gehört nicht dazu.</summary>
+    [Test]
+    procedure NestedRepositoryIsLeftOut;
+    [Test]
+    procedure SvnComparesWithBase;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.VersionControl.Repository.CommitSplit,
+  Atlas.VersionControl.Repository.Contract,
+  Core.CommitMessage,
+  Core.VersionControl.TestSupport,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform;
+
+const
+  cUnit = 'unit Kasse;'#10'// eins'#10'// zwei'#10'// drei'#10'end.'#10;
+
+{ TCommitSplitSourceTests }
+
+procedure TCommitSplitSourceTests.WriteFile(const AName, AText: string);
+begin
+  TFile.WriteAllBytes(TPath.Combine(FFolder, AName), TEncoding.UTF8.GetBytes(AText));
+end;
+
+procedure TCommitSplitSourceTests.Git(const AArguments: TArray<string>);
+begin
+  Exec(TShellPlatformAdapters.CreateVcsRunner(True, nil), TVcsChanges.ToolFor(TAtlasVcsKind.Git, ''), AArguments,
+    FFolder);
+end;
+
+function TCommitSplitSourceTests.CommitFiles: Boolean;
+var
+  mGit: string;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  Result := mGit <> '';
+  if not Result then
+  begin
+    Exit;
+  end;
+  InitGit(TShellPlatformAdapters.CreateVcsRunner(True, nil), mGit, FFolder, 'Atlas Test');
+  WriteFile('Kasse.pas', cUnit);
+  WriteFile('Alt.pas', 'unit Alt;'#10'end.'#10);
+  WriteFile('Bild.bin', 'a'#0'b');
+  Git(['add', '-A']);
+  Git(['commit', '-q', '-m', 'Start']);
+end;
+
+function TCommitSplitSourceTests.Load: TCommitSplitState;
+begin
+  Result := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder);
+end;
+
+function TCommitSplitSourceTests.FileIn(const AState: TCommitSplitState; const AName: string;
+  AFrom: Integer): Integer;
+var
+  mFile: Integer;
+begin
+  for mFile := AFrom to High(AState.Input.Files) do
+  begin
+    if SameText(ExtractFileName(AState.Input.Files[mFile].Path), AName) then
+    begin
+      Exit(mFile);
+    end;
+  end;
+  Result := -1;
+end;
+
+procedure TCommitSplitSourceTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Split-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  ForceDirectories(FFolder);
+  FRepository := FFolder + '-svn';
+end;
+
+procedure TCommitSplitSourceTests.TearDown;
+begin
+  RemoveFolder(FFolder);
+  RemoveFolder(FRepository);
+  FFolder := '';
+  FRepository := '';
+end;
+
+procedure TCommitSplitSourceTests.StagedAndRestOfSameFile;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  Git(['add', 'Kasse.pas']);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS').Replace('drei', 'DREI'));
+  mState := Load;
+  Assert.IsTrue(mState.Kind = TAtlasVcsKind.Git);
+  Assert.AreEqual(1, mState.Input.Staged);
+  Assert.AreEqual(2, Integer(Length(mState.Input.Files)));
+  Assert.AreEqual(2, Integer(Length(mState.Input.Blocks)));
+  Assert.AreEqual('// eins', mState.Input.Files[0].OldLines[1]);
+  Assert.AreEqual('// EINS', mState.Input.Files[0].NewLines[1]);
+  Assert.AreEqual('// EINS', mState.Input.Files[1].OldLines[1]);
+  Assert.AreEqual('// DREI', mState.Input.Files[1].NewLines[3]);
+  Assert.AreEqual(3, mState.Input.Blocks[1].NewStart);
+end;
+
+procedure TCommitSplitSourceTests.NewDeletedAndBinaryFiles;
+var
+  mState: TCommitSplitState;
+  mFile: Integer;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Neu.pas', 'unit Neu;'#10'end.'#10);
+  WriteFile('Bild.bin', 'a'#0'c');
+  TFile.Delete(TPath.Combine(FFolder, 'Alt.pas'));
+  mState := Load;
+  Assert.AreEqual(0, mState.Input.Staged);
+  Assert.AreEqual(3, Integer(Length(mState.Input.Files)));
+  Assert.AreEqual(3, Integer(Length(mState.Input.Blocks)));
+  mFile := FileIn(mState, 'Neu.pas', 0);
+  Assert.AreEqual(0, Integer(Length(mState.Input.Files[mFile].OldLines)));
+  Assert.AreEqual(2, Integer(Length(mState.Input.Files[mFile].NewLines)));
+  mFile := FileIn(mState, 'Alt.pas', 0);
+  Assert.AreEqual(2, Integer(Length(mState.Input.Files[mFile].OldLines)));
+  Assert.AreEqual(0, Integer(Length(mState.Input.Files[mFile].NewLines)));
+  mFile := FileIn(mState, 'Bild.bin', 0);
+  Assert.AreEqual(0, Integer(Length(mState.Input.Files[mFile].OldLines)));
+  Assert.AreEqual(0, Integer(Length(mState.Input.Files[mFile].NewLines)));
+end;
+
+procedure TCommitSplitSourceTests.OnlyLineEndsIsWholeBlock;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Alt.pas', 'unit Alt;'#13#10'end.'#13#10);
+  mState := Load;
+  Assert.AreEqual(1, Integer(Length(mState.Input.Blocks)));
+  Assert.AreEqual(0, mState.Input.Blocks[0].NewCount);
+  Assert.AreEqual(2, Integer(Length(mState.Input.Files[0].NewLines)));
+end;
+
+procedure TCommitSplitSourceTests.FilesWithoutByteLinesAreWhole;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Alt.pas', 'unit Alt;'#13'// neu'#13#10'end.'#10);
+  TFile.WriteAllBytes(TPath.Combine(FFolder, 'Breit.pas'), TEncoding.Unicode.GetPreamble +
+    TEncoding.Unicode.GetBytes('unit Breit;'#13#10'end.'#13#10));
+  mState := Load;
+  Assert.AreEqual(2, Integer(Length(mState.Input.Blocks)));
+  Assert.AreEqual(0, mState.Input.Blocks[0].NewCount);
+  Assert.AreEqual(0, mState.Input.Blocks[1].NewCount);
+end;
+
+procedure TCommitSplitSourceTests.ChangedEncodingIsWhole;
+const
+  /// <summary>„ü“ in Windows-1252, allein kein gültiges UTF-8.</summary>
+  cAnsiUmlaut = $FC;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  TFile.WriteAllBytes(TPath.Combine(FFolder, 'Alt.pas'), TEncoding.UTF8.GetBytes('unit Alt;'#10'// f') +
+    TBytes.Create(cAnsiUmlaut) + TEncoding.UTF8.GetBytes('r'#10'end.'#10));
+  Git(['commit', '-q', '-a', '-m', 'ANSI']);
+  TFile.WriteAllBytes(TPath.Combine(FFolder, 'Alt.pas'), TEncoding.UTF8.GetPreamble +
+    TEncoding.UTF8.GetBytes('unit Alt;'#10'// für'#10'// neu'#10'end.'#10));
+  mState := Load;
+  Assert.AreEqual(1, Integer(Length(mState.Input.Files)));
+  Assert.AreEqual(0, Integer(Length(mState.Input.Files[0].NewLines)));
+  Assert.AreEqual(1, Integer(Length(mState.Input.Blocks)));
+  Assert.AreEqual(0, mState.Input.Blocks[0].NewCount);
+end;
+
+procedure TCommitSplitSourceTests.FilesCarryStampOfDisk;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  Git(['add', '-A']);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINER'));
+  mState := Load;
+  Assert.AreEqual(2, Integer(Length(mState.Input.Stamps)));
+  Assert.AreEqual('', mState.Input.Stamps[0]);
+  Assert.AreEqual(TAtlasVcsSplitContent.Stamp(TEncoding.UTF8.GetBytes(cUnit.Replace('eins', 'EINER'))),
+    mState.Input.Stamps[1]);
+end;
+
+procedure TCommitSplitSourceTests.DirtySubmoduleIsLeftOut;
+var
+  mRunner: IAtlasVcsRunner;
+  mGit: string;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  ForceDirectories(FRepository);
+  InitGit(mRunner, mGit, FRepository, 'Atlas Test');
+  TFile.WriteAllText(TPath.Combine(FRepository, 'Teil.pas'), 'unit Teil;'#10);
+  Exec(mRunner, mGit, ['add', '-A'], FRepository);
+  Exec(mRunner, mGit, ['commit', '-q', '-m', 'Teil'], FRepository);
+  Git(['-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', FRepository, 'Teil']);
+  Git(['commit', '-q', '-m', 'Submodul']);
+  WriteFile('Teil/Teil.pas', 'unit Teil;'#10'end.'#10);
+  WriteFile('Neu.pas', 'unit Neu;'#10'end.'#10);
+  Assert.AreEqual(1, Integer(Length(Load.Input.Files)));
+end;
+
+procedure TCommitSplitSourceTests.RenamedInIndexKeepsOldPath;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  Git(['mv', 'Kasse.pas', 'Laden.pas']);
+  WriteFile('Laden.pas', cUnit.Replace('drei', 'DREI'));
+  mState := Load;
+  Assert.AreEqual(1, mState.Input.Staged);
+  Assert.AreEqual('Kasse.pas', ExtractFileName(mState.Input.Files[0].OldPath));
+  Assert.AreEqual(5, Integer(Length(mState.Input.Files[0].OldLines)));
+  Assert.AreEqual('', mState.Input.Files[1].OldPath);
+  Assert.AreEqual('// drei', mState.Input.Files[1].OldLines[3]);
+end;
+
+procedure TCommitSplitSourceTests.StampFollowsContent;
+var
+  mFirst, mSecond: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  mFirst := Load;
+  mSecond := Load;
+  Assert.AreNotEqual('', mFirst.Stamp);
+  Assert.AreEqual(mFirst.Stamp, mSecond.Stamp);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINSER'));
+  mSecond := Load;
+  Assert.AreNotEqual(mFirst.Stamp, mSecond.Stamp);
+  // Ausgewählt ist etwas anderes als nur geändert.
+  mFirst := mSecond;
+  Git(['add', '-A']);
+  mSecond := Load;
+  Assert.AreNotEqual(mFirst.Stamp, mSecond.Stamp);
+end;
+
+procedure TCommitSplitSourceTests.ConflictIsRejected;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  Git(['checkout', '-q', '-b', 'zweig']);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'A'));
+  Git(['commit', '-q', '-a', '-m', 'A']);
+  Git(['checkout', '-q', '-']);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'B'));
+  Git(['commit', '-q', '-a', '-m', 'B']);
+  Assert.WillRaise(
+    procedure
+    begin
+      Git(['merge', '-q', 'zweig']);
+    end);
+  Assert.WillRaise(
+    procedure
+    begin
+      Load;
+    end, EVcsChanges);
+end;
+
+procedure TCommitSplitSourceTests.NestedRepositoryIsLeftOut;
+var
+  mState: TCommitSplitState;
+  mNested: string;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  mNested := TPath.Combine(FFolder, 'Fremd');
+  ForceDirectories(mNested);
+  InitGit(TShellPlatformAdapters.CreateVcsRunner(True, nil), TVcsChanges.ToolFor(TAtlasVcsKind.Git, ''), mNested,
+    'Atlas Test');
+  WriteFile('Fremd/Eins.pas', 'unit Eins;'#10'end.'#10);
+  WriteFile('Neu.pas', 'unit Neu;'#10'end.'#10);
+  mState := Load;
+  Assert.AreEqual(1, Integer(Length(mState.Input.Files)));
+  Assert.AreEqual('Neu.pas', ExtractFileName(mState.Input.Files[0].Path));
+end;
+
+procedure TCommitSplitSourceTests.SvnComparesWithBase;
+var
+  mState: TCommitSplitState;
+  mSvn: string;
+  mRunner: IAtlasVcsRunner;
+  mFile: Integer;
+begin
+  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  if SvnAdminOf(mSvn) = '' then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  CreateSvnWorkingCopy(mRunner, mSvn, FFolder, FRepository, FFolder);
+  WriteFile('Kasse.pas', cUnit);
+  Exec(mRunner, mSvn, ['add', '-q', 'Kasse.pas'], FFolder);
+  Exec(mRunner, mSvn, ['commit', '-q', '-m', 'Start', '--non-interactive', '--username', 'atlas'], FFolder);
+  WriteFile('Kasse.pas', cUnit.Replace('drei', 'DREI'));
+  WriteFile('Neu.pas', 'unit Neu;'#10'end.'#10);
+  mState := Load;
+  Assert.IsTrue(mState.Kind = TAtlasVcsKind.Svn);
+  Assert.AreEqual(0, mState.Input.Staged);
+  Assert.AreEqual(2, Integer(Length(mState.Input.Files)));
+  mFile := FileIn(mState, 'Kasse.pas', 0);
+  Assert.AreEqual('// drei', mState.Input.Files[mFile].OldLines[3]);
+  Assert.AreEqual('// DREI', mState.Input.Files[mFile].NewLines[3]);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCommitSplitSourceTests);
+
+end.

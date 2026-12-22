@@ -25,6 +25,11 @@ type
     LargestFreeMb: Int64;
     /// <summary>Adressraum des eigenen Prozesses; alle Werte 0, wenn die Abfrage scheitert.</summary>
     class function Measure: TAtlasAddressSpace; static;
+    /// <summary>Wie Measure ohne den größten freien Block (LargestFreeMb = 0): nur Mikrosekunden, aus jedem Thread.
+    /// </summary>
+    class function Usage: TAtlasAddressSpace; static;
+    /// <summary>Größter freier Block in MB: geht durch den ganzen Adressraum, einige Millisekunden.</summary>
+    class function LargestFree: Int64; static;
   end;
 
   /// <summary>Schreibt den Adressraum zu Beginn und am Ende jedes Gruppenlaufs ins Protokoll.</summary>
@@ -47,12 +52,17 @@ const
 { TAtlasAddressSpace }
 
 class function TAtlasAddressSpace.Measure: TAtlasAddressSpace;
+begin
+  Result := Usage;
+  if Result.TotalMb > 0 then
+  begin
+    Result.LargestFreeMb := LargestFree;
+  end;
+end;
+
+class function TAtlasAddressSpace.Usage: TAtlasAddressSpace;
 var
   mStatus: TMemoryStatusEx;
-  mSystem: TSystemInfo;
-  mInfo: TMemoryBasicInformation;
-  mAddress, mEnd: NativeUInt;
-  mLargest: NativeUInt;
 begin
   Result := Default(TAtlasAddressSpace);
   FillChar(mStatus, SizeOf(mStatus), 0);
@@ -63,6 +73,15 @@ begin
   end;
   Result.TotalMb := Int64(mStatus.ullTotalVirtual div cMb);
   Result.UsedMb := Int64((mStatus.ullTotalVirtual - mStatus.ullAvailVirtual) div cMb);
+end;
+
+class function TAtlasAddressSpace.LargestFree: Int64;
+var
+  mSystem: TSystemInfo;
+  mInfo: TMemoryBasicInformation;
+  mAddress, mEnd: NativeUInt;
+  mLargest: NativeUInt;
+begin
   GetSystemInfo(mSystem);
   mAddress := NativeUInt(mSystem.lpMinimumApplicationAddress);
   mEnd := NativeUInt(mSystem.lpMaximumApplicationAddress);
@@ -79,7 +98,7 @@ begin
     end;
     mAddress := NativeUInt(mInfo.BaseAddress) + mInfo.RegionSize;
   end;
-  Result.LargestFreeMb := Int64(mLargest div cMb);
+  Result := Int64(mLargest div cMb);
 end;
 
 { TAtlasAddressSpaceLog }

@@ -118,7 +118,8 @@ type
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
     SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsDiagnosticsStabilityLog,
     SettingsDiagnosticsStabilityDays, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
-    SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto);
+    SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto, SettingsDiagnosticsHangGuard,
+    SettingsDiagnosticsHangGuardMs, SettingsDiagnosticsHandleWarn);
 
   TAtlasSettingsStrings = class
   public
@@ -587,7 +588,10 @@ const
      'Offene Dateien je Branch merken:',
      'Aus',
      'Nach einem Wechsel fragen',
-     'Immer wiederherstellen'),
+     'Immer wiederherstellen',
+     'Funktionen nach wiederholten Hängern erst bremsen, dann abschalten',
+     'Hänger zählen für die Sicherung ab (ms):',
+     'Warnen, wenn Handles diesen Anteil der Grenze erreichen (%, 0 = nie):'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -1038,7 +1042,10 @@ const
      'Remember open files per branch:',
      'Off',
      'Ask after a switch',
-     'Always restore'));
+     'Always restore',
+     'Slow features down after repeated hangs, then switch them off',
+     'Hangs count for the guard from (ms):',
+     'Warn when handles reach this share of the limit (%, 0 = never):'));
 
 { TAtlasSettingsStrings }
 

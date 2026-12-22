@@ -20,7 +20,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.Blame,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
 
 type
   TAtlasIdeBlameScope = class

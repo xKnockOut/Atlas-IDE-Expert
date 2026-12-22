@@ -26,7 +26,11 @@
 /// Revision laufen hier:
 ///   svn diff --summarize -r &lt;Rev&gt;              --diff &lt;Rev&gt; bzw. --changed &lt;Rev&gt;
 ///   svn diff [-r &lt;Rev&gt;]                        geänderte Zeilen
-/// --include-uncommitted nimmt bei SVN die unversionierten Dateien ("?") dazu.</remarks>
+/// --include-uncommitted nimmt bei SVN die unversionierten Dateien ("?") dazu. Ordner, die svn status nur als Ganzes
+/// nennt (neu, verschoben, gelöscht), zerlegt Core.VersionControlFolders in ihre Dateien (#2587).
+///
+/// Items nennt je Datei die Art der Änderung und den alten Namen, BaseText ihren Inhalt im verglichenen Stand; ihn
+/// liest die gemeinsame Umsetzung als Bytes, dekodiert wird wie beim Lesen von der Platte (#2587).</remarks>
 unit Core.VersionControlChanges;
 
 interface
@@ -61,17 +65,27 @@ type
   protected
     FRepoRoot: string;
     FFiles: TArray<string>;
+    /// <summary>Geänderte Dateien mit ihrer Art, vollständige Pfade.</summary>
+    FItems: TArray<TChangedFile>;
     FLines: TArray<TChangedLines>;
     /// <summary>Verglichener Stand nach Load: Commit bei Git, Revision (BASE) bei SVN (#2587).</summary>
     FBase: string;
+    /// <summary>Gemeinsame Umsetzung für die Arbeitskopie; liest Inhalte als Bytes.</summary>
+    FVcs: IAtlasVersionControl;
     /// <summary>Startet AExecutable; mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
-    /// <summary>Neue Dateien gelten als vollständig geändert.</summary>
-    procedure AddWholeFile(const APath: string);
+    /// <summary>AItems mit vollständigen Pfaden statt der Pfade unterhalb der Wurzel der Arbeitskopie.</summary>
+    function FullItems(const AItems: TArray<TChangedFile>): TArray<TChangedFile>;
+    /// <summary>Setzt Items auf AItems und Files auf die Dateien darunter, die es noch gibt.</summary>
+    procedure SetItems(const AItems: TArray<TChangedFile>);
+    /// <summary>Nimmt die neuen Dateien APaths (relativ zur Wurzel) auf; sie gelten als vollständig geändert.</summary>
+    procedure AddWholeFiles(const APaths: TArray<string>);
   public
-    /// <summary>Prozessläufer AProcess im Arbeitsordner AWorkingDir.</summary>
-    constructor Create(const AProcess: ICompilerProcess; const AWorkingDir: string);
+    /// <summary>Prozessläufer und gemeinsame Umsetzung aus AAccess für die Arbeitskopie AWorkingCopy, gestartet in
+    /// AWorkingDir; AExecutable: Pfad von git bzw. svn, ATimeoutMs: Zeitlimit je Aufruf der Umsetzung.</summary>
+    constructor Create(const AAccess: TCoreVcsAccess; const AWorkingDir: string;
+      const AWorkingCopy: TAtlasVcsWorkingCopy; const AExecutable: string; ATimeoutMs: Cardinal);
     /// <summary>Git oder SVN für AWorkingDir nach vcs.provider (AProvider: auto, git, svn, off); Ausnahme,
     /// wenn keins passt, die Versionsverwaltung abgeschaltet ist oder svn fehlt.</summary>
     class function Detect(const AAccess: TCoreVcsAccess; const AWorkingDir, AProvider: string): TVcsChanges;
@@ -104,13 +118,19 @@ type
     function HasMergeBase: Boolean; virtual; abstract;
     /// <summary>Ist der verglichene Stand nach Load der letzte übertragene (#2053)? Hier immer False.</summary>
     function BaseIsHead: Boolean; virtual;
-    /// <summary>Text der geänderten Datei AFileName (voller Pfad) im verglichenen Stand nach Load (#2587); False,
-    /// wenn es sie dort nicht gibt (neue Datei) oder git bzw. svn scheitert; hier immer False.</summary>
-    function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
+    /// <summary>Text der Datei AFileName (voller Pfad, bei umbenannten der alte) im verglichenen Stand nach Load
+    /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
+    /// scheitert.</summary>
+    function BaseText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
+    property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Wurzel der Arbeitskopie.</summary>
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
     property Files: TArray<string> read FFiles;
+    /// <summary>Geänderte Dateien mit Art und altem Namen, gelöschte eingeschlossen, als vollständige Pfade (#2587).
+    /// </summary>
+    property Items: TArray<TChangedFile> read FItems;
     /// <summary>Geänderte Zeilen je Datei.</summary>
     property Lines: TArray<TChangedLines> read FLines;
   end;
@@ -124,8 +144,10 @@ type
     /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
     cEmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
   public
-    /// <summary>AGit: vollständiger Pfad von git; '' = git aus PATH.</summary>
-    constructor Create(const AProcess: ICompilerProcess; const AWorkingDir, AGit: string);
+    /// <summary>AWorkingCopy: gefundene Git-Arbeitskopie; AGit: vollständiger Pfad von git, '' = git aus PATH;
+    /// ATimeoutMs: Zeitlimit je Aufruf über die gemeinsame Umsetzung.</summary>
+    constructor Create(const AAccess: TCoreVcsAccess; const AWorkingDir: string;
+      const AWorkingCopy: TAtlasVcsWorkingCopy; const AGit: string; ATimeoutMs: Cardinal);
     procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean); override;
     function Name: string; override;
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
@@ -133,13 +155,14 @@ type
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
     function BaseIsHead: Boolean; override;
-    function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
   TSvnChanges = class(TVcsChanges)
   private
-    FVcs: IAtlasVersionControl;
     FSvn: string;
+    /// <summary>Gelöschte Dateien zu den gelöschten Pfaden APaths, Ordner zerlegt; APaths selbst, wenn svn sie nicht
+    /// nennt.</summary>
+    function DeletedFiles(const APaths: TArray<string>): TArray<string>;
     /// <summary>Führt svn mit AArguments (nicht interaktiv) aus; Ausgabezeilen.</summary>
     function Svn(const AArguments: TArray<string>): TArray<string>;
   public
@@ -152,7 +175,6 @@ type
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
     function HeadRef: string; override;
     function HasMergeBase: Boolean; override;
-    function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
 implementation
@@ -161,7 +183,9 @@ uses
   System.IOUtils,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Detection,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Localization.Texts,
+  Core.VersionControlFolders;
 
 type
 {$SCOPEDENUMS ON}
@@ -185,11 +209,13 @@ const
 
 { TVcsChanges }
 
-constructor TVcsChanges.Create(const AProcess: ICompilerProcess; const AWorkingDir: string);
+constructor TVcsChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir: string;
+  const AWorkingCopy: TAtlasVcsWorkingCopy; const AExecutable: string; ATimeoutMs: Cardinal);
 begin
   inherited Create;
-  FProcess := AProcess;
+  FProcess := AAccess.Process;
   FWorkingDir := AWorkingDir;
+  FVcs := AAccess.Open(AWorkingCopy, AAccess.Runner, AExecutable, ATimeoutMs);
 end;
 
 function TVcsChanges.Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
@@ -228,17 +254,62 @@ begin
   Result := mOutput;
 end;
 
-procedure TVcsChanges.AddWholeFile(const APath: string);
+function TVcsChanges.FullItems(const AItems: TArray<TChangedFile>): TArray<TChangedFile>;
+var
+  mIndex: Integer;
+begin
+  Result := Copy(AItems);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].Path := TChangedFiles.FullPath(FRepoRoot, Result[mIndex].Path);
+    if Result[mIndex].OldPath <> '' then
+    begin
+      Result[mIndex].OldPath := TChangedFiles.FullPath(FRepoRoot, Result[mIndex].OldPath);
+    end;
+  end;
+end;
+
+procedure TVcsChanges.SetItems(const AItems: TArray<TChangedFile>);
+var
+  mItem: TChangedFile;
+  mCount: Integer;
+begin
+  FItems := AItems;
+  FFiles := nil;
+  SetLength(FFiles, Length(AItems));
+  mCount := 0;
+  for mItem in AItems do
+  begin
+    if mItem.Kind <> TChangedFileKind.Removed then
+    begin
+      FFiles[mCount] := mItem.Path;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(FFiles, mCount);
+end;
+
+procedure TVcsChanges.AddWholeFiles(const APaths: TArray<string>);
 var
   mWhole: TLineSpan;
-  mItem: TChangedLines;
+  mIndex, mItems, mFiles, mLines: Integer;
 begin
-  FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, APath)];
   mWhole.First := 0;
   mWhole.Last := MaxInt;
-  mItem.Path := APath;
-  mItem.Spans := [mWhole];
-  FLines := FLines + [mItem];
+  // Neue Dateien können viele sein (ausgepackter Ordner): Platz einmal belegen.
+  mItems := Length(FItems);
+  mFiles := Length(FFiles);
+  mLines := Length(FLines);
+  SetLength(FItems, mItems + Length(APaths));
+  SetLength(FFiles, mFiles + Length(APaths));
+  SetLength(FLines, mLines + Length(APaths));
+  for mIndex := 0 to High(APaths) do
+  begin
+    FFiles[mFiles + mIndex] := TChangedFiles.FullPath(FRepoRoot, APaths[mIndex]);
+    FItems[mItems + mIndex] := TChangedFile.Create(FFiles[mFiles + mIndex], TChangedFileKind.Added);
+    FLines[mLines + mIndex].Path := APaths[mIndex];
+    FLines[mLines + mIndex].Spans := [mWhole];
+  end;
 end;
 
 class function TVcsChanges.Detect(const AAccess: TCoreVcsAccess; const AWorkingDir, AProvider: string): TVcsChanges;
@@ -267,7 +338,8 @@ begin
   mWorkingCopy := TAtlasVcsDetection.Find(AWorkingDir, mProvider);
   case mWorkingCopy.Kind of
     TAtlasVcsKind.Git:
-      Result := TGitChanges.Create(AAccess.Process, AWorkingDir, ToolFor(TAtlasVcsKind.Git, AGitPath));
+      Result := TGitChanges.Create(AAccess, AWorkingDir, mWorkingCopy, ToolFor(TAtlasVcsKind.Git, AGitPath),
+        mTimeoutMs * 4);
     TAtlasVcsKind.Svn:
       begin
         mSvnExe := ToolFor(TAtlasVcsKind.Svn, ASvnPath);
@@ -338,22 +410,33 @@ begin
 end;
 
 function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mRelative: string;
+  mBytes: TBytes;
+  mFormat: TFileFormat;
 begin
   AText := '';
-  Result := False;
+  // Über den relativen Pfad: git kann die Wurzel anders schreiben als die gefundene (Verknüpfung, subst).
+  Result := TAtlasVcsDetection.RelativePath(FRepoRoot, AFileName, mRelative) and
+    (FVcs.FileAt(TChangedFiles.FullPath(FVcs.WorkingCopy.Root, mRelative), FBase, mBytes) = TAtlasVcsOutcome.Ok);
+  if Result then
+  begin
+    AText := TFileEncoding.DecodeWithCodePage(mBytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+  end;
 end;
 
 { TGitChanges }
 
-constructor TGitChanges.Create(const AProcess: ICompilerProcess; const AWorkingDir, AGit: string);
+constructor TGitChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir: string;
+  const AWorkingCopy: TAtlasVcsWorkingCopy; const AGit: string; ATimeoutMs: Cardinal);
 begin
-  inherited Create(AProcess, AWorkingDir);
+  inherited Create(AAccess, AWorkingDir, AWorkingCopy, AGit, ATimeoutMs);
   FGit := AGit;
 end;
 
 procedure TGitChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
 var
-  mOutput, mRange: TArray<string>;
+  mOutput, mRange, mNew: TArray<string>;
   mRef, mPath: string;
 begin
   mOutput := Git(['rev-parse', '--show-toplevel']);
@@ -382,11 +465,7 @@ begin
   begin
     mRange := [mRef, 'HEAD'];
   end;
-  FFiles := nil;
-  for mPath in TChangedFiles.ParseNameStatus(Git(['diff', '--name-status', '-M', '--no-color'] + mRange)) do
-  begin
-    FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mPath)];
-  end;
+  SetItems(FullItems(TChangedFiles.ParseChanges(Git(['diff', '--name-status', '-M', '--no-color'] + mRange))));
   FLines := nil;
   if AWithLines then
   begin
@@ -394,13 +473,15 @@ begin
   end;
   if AIncludeUncommitted then
   begin
+    mNew := nil;
     for mPath in Git(['ls-files', '--others', '--exclude-standard', '--full-name', ':/']) do
     begin
       if Trim(mPath) <> '' then
       begin
-        AddWholeFile(TChangedFiles.UnquotePath(Trim(mPath)));
+        mNew := mNew + [TChangedFiles.UnquotePath(Trim(mPath))];
       end;
     end;
+    AddWholeFiles(mNew);
   end;
 end;
 
@@ -440,29 +521,6 @@ begin
   end;
 end;
 
-function TGitChanges.BaseText(const AFileName: string; out AText: string): Boolean;
-var
-  mExitCode: Integer;
-  mOutput: TArray<string>;
-  mPath, mGit: string;
-begin
-  // git show braucht den Pfad relativ zur Wurzel mit "/".
-  mPath := StringReplace(ExtractRelativePath(IncludeTrailingPathDelimiter(FRepoRoot), AFileName), '\', '/',
-    [rfReplaceAll]);
-  mGit := FGit;
-  if mGit = '' then
-  begin
-    mGit := 'git';
-  end;
-  mOutput := Run(mGit, ['show', FBase + ':' + mPath], False, mExitCode);
-  Result := mExitCode = 0;
-  AText := '';
-  if Result then
-  begin
-    AText := string.Join(#10, mOutput);
-  end;
-end;
-
 function TGitChanges.Git(const AArguments: TArray<string>): TArray<string>;
 var
   mExitCode: Integer;
@@ -484,13 +542,12 @@ end;
 constructor TSvnChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir: string;
   const AWorkingCopy: TAtlasVcsWorkingCopy; const ASvn: string; ATimeoutMs: Cardinal);
 begin
-  inherited Create(AAccess.Process, AWorkingDir);
+  inherited Create(AAccess, AWorkingDir, AWorkingCopy, ASvn, ATimeoutMs);
   FSvn := ASvn;
   if FSvn = '' then
   begin
     FSvn := 'svn';
   end;
-  FVcs := AAccess.Open(AWorkingCopy, AAccess.Runner, ASvn, ATimeoutMs);
 end;
 
 function TSvnChanges.Name: string;
@@ -522,63 +579,47 @@ begin
   Result := Run(FSvn, ['--non-interactive'] + AArguments, True, mExitCode);
 end;
 
-function TSvnChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+function TSvnChanges.DeletedFiles(const APaths: TArray<string>): TArray<string>;
 var
-  mExitCode: Integer;
-  mOutput: TArray<string>;
+  mPaths: IAtlasVcsSvnDeletedPaths;
 begin
-  mOutput := Run(FSvn, ['--non-interactive', 'cat', '-r', FBase, AFileName], False, mExitCode);
-  Result := mExitCode = 0;
-  AText := '';
-  if Result then
+  Result := APaths;
+  if (APaths <> nil) and Supports(FVcs, IAtlasVcsSvnDeletedPaths, mPaths) and
+    ((mPaths.DeletedPaths(APaths, Result) <> TAtlasVcsOutcome.Ok) or (Result = nil)) then
   begin
-    AText := string.Join(#10, mOutput);
+    Result := APaths;
   end;
 end;
 
-// Geänderte Dateien zum Prüfen: A, M und R; gelöschte und fehlende Dateien gibt es nicht zu prüfen.
-function CheckedPaths(const AChanges: TArray<TAtlasVcsChange>): TArray<string>;
+/// <summary>Pfade APaths relativ zu ARoot; andere fehlen.</summary>
+function RelativeTo(const ARoot: string; const APaths: TArray<string>): TArray<string>;
 var
-  mChange: TAtlasVcsChange;
+  mPath, mRelative: string;
+  mCount: Integer;
 begin
   Result := nil;
-  for mChange in AChanges do
+  SetLength(Result, Length(APaths));
+  mCount := 0;
+  for mPath in APaths do
   begin
-    if mChange.Kind in [TAtlasVcsChangeKind.Modified, TAtlasVcsChangeKind.Added, TAtlasVcsChangeKind.Replaced] then
+    if TAtlasVcsDetection.RelativePath(ARoot, mPath, mRelative) then
     begin
-      Result := Result + [mChange.Path];
+      Result[mCount] := mRelative;
+      Inc(mCount);
     end;
   end;
-end;
-
-// Unversionierte Dateien relativ zu ARoot.
-function UntrackedPaths(const ARoot: string; const AChanges: TArray<TAtlasVcsChange>): TArray<string>;
-var
-  mChange: TAtlasVcsChange;
-  mRelative: string;
-begin
-  Result := nil;
-  for mChange in AChanges do
-  begin
-    if (mChange.Kind = TAtlasVcsChangeKind.Untracked) and
-      TAtlasVcsDetection.RelativePath(ARoot, mChange.Path, mRelative) then
-    begin
-      Result := Result + [mRelative];
-    end;
-  end;
+  SetLength(Result, mCount);
 end;
 
 procedure TSvnChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
 var
   mRange: TArray<string>;
   mChanges: TArray<TAtlasVcsChange>;
-  mPath: string;
   mOutcome: TAtlasVcsOutcome;
 begin
   FRepoRoot := FVcs.WorkingCopy.Root;
   // Pfade relativ zur Wurzel: svn läuft dort.
   FWorkingDir := FRepoRoot;
-  FFiles := nil;
   FLines := nil;
   mChanges := nil;
   if ADefaultBase or AIncludeUncommitted then
@@ -598,15 +639,12 @@ begin
   end;
   if ADefaultBase then
   begin
-    FFiles := CheckedPaths(mChanges);
+    SetItems(TVcsFolders.Tracked(mChanges, DeletedFiles(TVcsFolders.Deleted(mChanges))));
   end
   else
   begin
     mRange := TArray<string>.Create('-r', ARef);
-    for mPath in TChangedFiles.ParseSvnSummarize(Svn(TArray<string>.Create('diff', '--summarize') + mRange)) do
-    begin
-      FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mPath)];
-    end;
+    SetItems(FullItems(TChangedFiles.ParseSvnChanges(Svn(TArray<string>.Create('diff', '--summarize') + mRange))));
   end;
   if AWithLines then
   begin
@@ -614,10 +652,7 @@ begin
   end;
   if AIncludeUncommitted then
   begin
-    for mPath in UntrackedPaths(FRepoRoot, mChanges) do
-    begin
-      AddWholeFile(mPath);
-    end;
+    AddWholeFiles(RelativeTo(FRepoRoot, TVcsFolders.Untracked(mChanges)));
   end;
 end;
 

@@ -209,6 +209,16 @@ begin
   Result.Process := AProcess;
 end;
 
+/// <summary>Git mit AProcess in AWorkingDir für die Arbeitskopie ARoot, git aus PATH.</summary>
+function GitChanges(const AProcess: ICompilerProcess; const AWorkingDir, ARoot: string): TGitChanges;
+var
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+begin
+  mWorkingCopy.Kind := TAtlasVcsKind.Git;
+  mWorkingCopy.Root := ARoot;
+  Result := TGitChanges.Create(AccessOf(AProcess), AWorkingDir, mWorkingCopy, '', 60000);
+end;
+
 /// <summary>Meldung von EVcsChanges aus Detect; '' ohne Ausnahme.</summary>
 function DetectError(const AFolder, AProvider: string): string;
 var
@@ -379,7 +389,7 @@ begin
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [StringReplace(FFolder, '\', '/', [rfReplaceAll]) + '/']);
   mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color main HEAD',
     ['M'#9'Src/A.pas', 'D'#9'Src/Alt.pas', 'R087'#9'Src/B.pas'#9'Src/C.pas', 'A'#9'Neu.pas', 'T'#9'Typ.pas']);
-  mChanges := TGitChanges.Create(mKeep, TPath.Combine(FFolder, 'Sub'), '');
+  mChanges := GitChanges(mKeep, TPath.Combine(FFolder, 'Sub'), FFolder);
   try
     mChanges.Load('main', False, False, False, False);
     Assert.AreEqual('Git', mChanges.Name);
@@ -390,6 +400,12 @@ begin
     Assert.AreEqual(InFolder(FFolder, 'Src/C.pas'), mChanges.Files[1]);
     Assert.AreEqual(InFolder(FFolder, 'Neu.pas'), mChanges.Files[2]);
     Assert.AreEqual(InFolder(FFolder, 'Typ.pas'), mChanges.Files[3]);
+    // Je Datei mit Art und altem Namen, die gelöschte eingeschlossen.
+    Assert.AreEqual(5, Integer(Length(mChanges.Items)));
+    Assert.IsTrue(mChanges.Items[1].Kind = TChangedFileKind.Removed);
+    Assert.AreEqual(InFolder(FFolder, 'Src/Alt.pas'), mChanges.Items[1].Path);
+    Assert.IsTrue(mChanges.Items[2].Kind = TChangedFileKind.Moved);
+    Assert.AreEqual(InFolder(FFolder, 'Src/B.pas'), mChanges.Items[2].OldPath);
     Assert.AreEqual(0, Integer(Length(mChanges.Lines)));
     Assert.AreEqual(2, Integer(mProcess.Calls.Count));
     Assert.AreEqual('git ' + cGitPrefix + 'rev-parse --show-toplevel', mProcess.Calls[0]);
@@ -412,7 +428,7 @@ begin
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
   mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['  abc123  ']);
   mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color abc123 HEAD', ['M'#9'A.pas']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, True, False, False);
     Assert.AreEqual(3, Integer(mProcess.Calls.Count));
@@ -437,7 +453,7 @@ begin
   mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['abc123']);
   mProcess.Answer(cGitPrefix + 'merge-base develop HEAD', ['def456']);
   mProcess.Answer(cGitPrefix + 'rev-parse HEAD', ['abc123 ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, False, False, False);
     Assert.IsTrue(mChanges.BaseIsHead);
@@ -464,7 +480,7 @@ begin
     '@@ -10 +12 @@', '-alt', '+neu', '@@ -20,2 +21,0 @@', '-weg', '-weg',
     '--- a/Weg.pas', '+++ /dev/null', '@@ -1 +0,0 @@', '-weg']);
   mProcess.Answer(cGitPrefix + 'ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas', '', '  ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('HEAD', False, False, True, True);
     Assert.AreEqual(4, Integer(mProcess.Calls.Count));
@@ -498,7 +514,7 @@ procedure TCoreVcsChangesTests.GitWithoutRepositoryRaises;
 var
   mChanges: TGitChanges;
 begin
-  mChanges := TGitChanges.Create(NoProcess, FFolder, '');
+  mChanges := GitChanges(NoProcess, FFolder, FFolder);
   try
     Assert.AreEqual('Kein Git-Repository', LoadError(mChanges, 'main', False));
   finally
@@ -517,7 +533,7 @@ begin
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', ['fatal: not a git repository']);
   mProcess.Fail(cGitPrefix + 'rev-parse --show-toplevel', 128);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mMessage := LoadError(mChanges, 'main', False);
     Assert.Contains(mMessage, 'Exit-Code 128');
@@ -537,7 +553,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.FailToStart(ECompilerError, 'git lässt sich nicht starten');
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual('git lässt sich nicht starten', LoadError(mChanges, 'main', False));
   finally
@@ -554,7 +570,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.FailToStart(ECompilerCancelled, 'abgebrochen');
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.WillRaise(
       procedure
@@ -575,7 +591,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual('Keine Merge-Base mit fremd', LoadError(mChanges, 'fremd', True));
   finally
@@ -609,6 +625,8 @@ begin
     Assert.AreEqual('svn --non-interactive diff --internal-diff -r 123', mProcess.Calls[1]);
     // svn läuft in der Wurzel der Arbeitskopie: Pfade sind relativ dazu.
     Assert.AreEqual(FFolder, mProcess.WorkingDirs[0]);
+    Assert.IsTrue(mChanges.Items[1].Kind = TChangedFileKind.Removed);
+    Assert.AreEqual(InFolder(FFolder, 'Src/Alt.pas'), mChanges.Items[1].Path);
     Assert.AreEqual(2, Integer(Length(mChanges.Files)));
     Assert.AreEqual(InFolder(FFolder, 'Src/A.pas'), mChanges.Files[0]);
     Assert.AreEqual(InFolder(FFolder, 'Neu.pas'), mChanges.Files[1]);
@@ -664,7 +682,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-list -1 --before=2026-11-08T21:30:00 HEAD', ['  abc123  ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     // 30 Tage vor dem 8.12.2026, 21:30 Uhr.
     Assert.AreEqual('abc123', mChanges.RefBefore(30, EncodeDate(2026, 12, 8) + EncodeTime(21, 30, 0, 0)));
@@ -683,7 +701,7 @@ begin
   // Kein Commit ist so alt: Die ganze Geschichte liegt im Zeitraum, alles gilt als geändert.
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual(TGitChanges.cEmptyTree, mChanges.RefBefore(7, EncodeDate(2026, 12, 8)));
   finally

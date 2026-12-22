@@ -261,13 +261,17 @@ type
   TAtlasVcsChange = record
     /// <summary>Vollständiger Pfad.</summary>
     Path: string;
-    /// <summary>Vorheriger vollständiger Pfad bei Renamed und Copied, sonst ''.</summary>
+    /// <summary>Vorheriger vollständiger Pfad bei Renamed und Copied, bei SVN bei Added nach svn move, sonst ''.
+    /// </summary>
     OldPath: string;
     Kind: TAtlasVcsChangeKind;
     /// <summary>Git: Änderung steht (auch) im Index. SVN: immer False.</summary>
     Staged: Boolean;
     /// <summary>Git: Änderung steht (auch) nur im Arbeitsverzeichnis. SVN: immer True.</summary>
     Unstaged: Boolean;
+    /// <summary>Git: Submodul, in dem nur Dateien geändert oder neu sind; sein Commit ist derselbe, "git add" nähme
+    /// also nichts auf. SVN: immer False.</summary>
+    DirtySubmodule: Boolean;
   end;
 
   /// <summary>Herkunft einer Zeile (blame).</summary>
@@ -281,6 +285,9 @@ type
     Date: TDateTime;
     /// <summary>Git: erste Zeile der Commit-Nachricht. SVN: ''.</summary>
     Summary: string;
+    /// <summary>Datei in Revision wie in TAtlasVcsLogFile.RepositoryPath; nach einer Umbenennung ihr damaliger Name. ''
+    /// = unbekannt (SVN nennt nur die Revision).</summary>
+    RepositoryPath: string;
     /// <summary>Zeile ist noch nicht übernommen (lokale Änderung).</summary>
     function Uncommitted: Boolean;
   end;
@@ -607,6 +614,15 @@ type
     function ToolVersion(out AVersion: string): TAtlasVcsOutcome;
   end;
 
+  /// <summary>Dateien in gelöschten Ordnern (#2587), nur SVN: svn status nennt einen gelöschten Ordner nur als Ganzes.
+  /// Ohne Server; startet einen Prozess je 100 Pfade.</summary>
+  IAtlasVcsSvnDeletedPaths = interface
+    ['{8D41B6F7-2E95-4C0A-B3D8-71A5E90C46BF}']
+    /// <summary>Gelöschte Pfade in und unter APaths: jede Datei und jeder Ordner für sich, vollständig, auch die Pfade
+    /// aus APaths selbst.</summary>
+    function DeletedPaths(const APaths: TArray<string>; out ADeleted: TArray<string>): TAtlasVcsOutcome;
+  end;
+
   /// <summary>Externals im Alltag (#1292), nur SVN. StatusXml und SetExternals ohne Server; Update und
   /// CommitsSince sprechen mit dem Server: nur aus einem Hintergrund-Thread, mit Zeitlimit.</summary>
   IAtlasVcsSvnExternals = interface
@@ -684,6 +700,34 @@ type
     /// die durchsuchten Revisionen der Datei.</summary>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
+  end;
+
+  /// <summary>Ursprung einer Zeile hinter einem Merge (#2588).</summary>
+  TAtlasVcsLineOrigin = record
+    /// <summary>Revision, die die Zeile im Branch geändert hat (SVN mit Merge-Verfolgung); '' = blame nennt sie schon
+    /// selbst.</summary>
+    Revision: string;
+    /// <summary>Autor von Revision.</summary>
+    Author: string;
+    /// <summary>Zeitpunkt von Revision in UTC.</summary>
+    Date: TDateTime;
+    /// <summary>Ganze Nachricht von Revision; '' ohne Antwort des Servers.</summary>
+    Message: string;
+    /// <summary>Pfad der Datei im Repository in Revision ("/branches/x/src/A.pas"); Git ''.</summary>
+    Path: string;
+    /// <summary>Merge, mit dem die Zeile in den aktuellen Branch kam (Git: Commit, SVN: Revision); '' ohne.</summary>
+    Merge: string;
+  end;
+
+  /// <summary>Ursprung einer Zeile hinter einem Merge (#2588); Git und SVN bieten diese Schnittstelle zusätzlich zu
+  /// IAtlasVersionControl (Supports). Startet Prozesse, SVN spricht mit dem Server: nur im Hintergrund und nur auf
+  /// Anforderung (hinter einem Merge sind es mehrere Aufrufe).</summary>
+  IAtlasVcsLineOrigin = interface
+    ['{2D5F8B61-7C3E-4A90-B1D4-6E8F2C9A7053}']
+    /// <summary>Ursprung der Zeile ALine (1-basiert, im Stand Git HEAD bzw. SVN BASE) von AFileName, für die blame
+    /// ARevision nennt. Ohne Merge Ok mit leerem AOrigin.</summary>
+    function LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+      out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
   end;
 
   /// <summary>Entwicklung zu einem Issue (#1269): Commits mit der Kennung, Branches, Abstand zur Basis und Inhalt

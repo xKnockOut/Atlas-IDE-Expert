@@ -25,7 +25,8 @@ type
     IssuePreviewErrorNotFound, IssuePreviewErrorConfig, IssuePreviewFixToken, IssuePreviewFixSettings,
     IssuePreviewFixRetry, IssuePreviewRelationMentioned, IssuePreviewRelationPull, IssuePreviewImageHint,
     IssuePreviewImageLink, IssueLinkTipFooter, IssueLinkTipFooterBrowser, IssueLinkMenuShow, BlameIssueFooter,
-    BlameIssueFooterBrowser, BlameIssuesMethodLink, BlameIssuesMethodLinkOpen, BlameIssuesUnitLink,
+    BlameIssueFooterBrowser, BlameIssuePull, BlameIssueReason, BlameIssuesMethodLink, BlameIssuesMethodLinkOpen,
+    BlameIssuesUnitLink,
     BlameIssuesUnitLinkOpen, BlameIssuesTitle, BlameIssuesUnlinked, BlameIssuesCommit, BlameIssuesCommits,
     BlameIssuesSearching, BlameIssuesNone, BlameIssuesFailed, BlameIssuesNoVcs, BlameIssuesNotCommitted,
     BlameIssuesNoTracker, BlameIssuesDiffTitle, BlameIssuesUnitName, BlameIssuesNoEditor, IssueChecklistAdd,
@@ -64,7 +65,7 @@ type
     IssueDevColumnNumber, IssueDevColumnChecks, IssueDevPullOpen, IssueDevPullDraft, IssueDevPullMerged,
     IssueDevPullClosed, IssueDevChecksPending, IssueDevChecksSuccess, IssueDevChecksFailure, IssueDevChecksUnknown,
     IssueDevTrackerChanges, IssueDevTrackerFailed, IssueDevUnits, IssueDevNoUnits, IssueDevOtherFiles,
-    IssueDevDeleted);
+    IssueDevDeleted, IssueDevPullsFrom, IssueDevPullUnknown, IssueDevPullNoLink, IssueDevPullsFailed);
 
   TAtlasIssueDevStrings = class
   public
@@ -330,6 +331,8 @@ const
      'Issue anzeigen',
      'Strg+Klick auf die Kennung: Vorschau',
      'Strg+Klick auf die Kennung: im Browser öffnen',
+     'Pull Request #%d · %s (%s)',
+     'Begründung anzeigen …',
      'Issues zu dieser Methode (%d)',
      'Issues zu dieser Methode',
      'Issues zu dieser Unit (%d)',
@@ -483,6 +486,8 @@ const
      'Show issue',
      'Ctrl+click on the key: preview',
      'Ctrl+click on the key: open in browser',
+     'Pull request #%d · %s (%s)',
+     'Show reasoning …',
      'Issues for this method (%d)',
      'Issues for this method',
      'Issues for this unit (%d)',
@@ -643,7 +648,11 @@ const
      'Geänderte Units (%d)',
      'Keine geänderten Dateien in der Arbeitskopie.',
      'Ohne Projekt',
-     '%s (gelöscht)'),
+     '%s (gelöscht)',
+     'Pull Requests (aus %s, %d)',
+     'Zustand unbekannt',
+     'Zeilen ohne Link: Die Adresse gehört zu keinem bekannten Server.',
+     'Die Pull Requests waren nicht vollständig lesbar.'),
     ('Looking for development…',
      'The project is not in a working copy (Git or SVN).',
      'Version control is switched off (vcs.provider = off).',
@@ -685,7 +694,11 @@ const
      'Changed units (%d)',
      'No changed files in the working copy.',
      'No project',
-     '%s (deleted)'));
+     '%s (deleted)',
+     'Pull requests (from %s, %d)',
+     'state unknown',
+     'Rows without a link: the address does not belong to a known server.',
+     'The pull requests could not be read completely.'));
 
 { TAtlasIssueDevStrings }
 

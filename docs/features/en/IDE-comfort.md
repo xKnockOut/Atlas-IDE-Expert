@@ -84,7 +84,7 @@ Back to the [README](../../../README.md)
 - A *Development* tab (`issues.preview.development`) with:
   - the issue's branches (ahead/behind, switch)
   - commits (diff, jump to the change)
-  - pull requests with CI light (GitHub) or YouTrack VCS changes
+  - pull requests with CI light (GitHub) or with author and state from the VCS integration of YouTrack, there also the linked changes
   - the changed units grouped by project
 
 ### Issues in the code
@@ -99,6 +99,12 @@ Back to the [README](../../../README.md)
   - its hover adds title and state per key
   - Ctrl+click opens the preview
   - *Issues for this method* lists every issue whose commits changed the method (or unit) at the cursor, with commit count and diff
+- Pull request of the commit in the line history's hover (`issues.blame.pullRequests`, since 2.6.0, GitHub only):
+  - names number, title and state (open, draft, merged, closed); a click opens it in the browser, *Show reasoning …* its text in the issue preview
+  - issues the pull request closes ("Closes #412" in the text, or linked under "Development" on GitHub) follow with title and state
+  - Atlas asks only on hover, in the background and once per commit; it asks again only while a pull request is open (at most daily) or while there is none yet (daily, weekly or monthly, depending on the age of the commit). Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
+  - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`. If `origin` is a fork, pull requests known only to the original repository are missing.
+- Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn:mergeinfo`), with Git the merge commit that brought the commit into the branch
 - Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
   - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
   - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
@@ -385,7 +391,7 @@ What the change marks compare with, the same for Git and SVN:
 Shows a changed block in its place in the editor instead of in a window next to it, the same for Git and SVN.
 
 - A click on the change mark expands the block: the old text is right at the block, the new lines have a background, changed words are stronger on both sides (in very large blocks only the lines).
-- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
+- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Compare by method*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
 - Only one block is open at a time. It follows scrolling and closes with Esc, with a click on the same mark or as soon as the text changes.
 - *Expand or collapse block*, *Revert block* and *Stage block* apply to the block at the cursor and are in the command palette; expanding and collapsing also under *Atlas › Version control* and in the context menu of the editor. The window *Atlas – Keyboard shortcuts* assigns your own keys (`keys.commands`).
 - Off (`editor.gitInlineDiff`): the click opens the small window with the old text as before.
@@ -477,7 +483,14 @@ The rules:
 
 ### Suggest a commit message (#2587)
 
-The MCP tool `suggest_commit_message` suggests a commit message without AI from the uncommitted changes (Git: index, working tree and new files against HEAD; SVN: against BASE including unversioned files), with the same structure for Git and SVN:
+"Suggest commit message" in the Atlas menu (section *Version control*) or in the command palette suggests a commit message for the active project from the uncommitted changes, without AI. The first line names the current issue with prefix (`issues.commitPattern`) and title, below it are the changed symbols.
+
+- If the commit dialog of the IDE is open and its field is empty or holds only the prefix of the issue, Atlas enters the suggestion there, else it goes to the clipboard. Existing text is never replaced. The message view says where the suggestion is.
+- "Fill the commit dialog of the IDE with the suggestion" (`vcs.commitMessage.fillDialog`, off by default) fills the field under the same conditions as soon as the dialog opens.
+- "Refine commit message with the AI assistant …" shows the text of the commit dialog or the suggestion in a dialog of its own. Only "Refine" sends this text to the configured provider, only "Apply" replaces it. Source code and diff are not sent. If the project or one of the changed files matches `assistants.exclude`, nothing is sent and the dialog names the file. Without a provider the command is missing.
+- The Open Tools API does not name the project of a commit dialog. The suggestion is therefore always for the active project and covers all changes of its working copy, including files deselected in the dialog.
+
+The MCP tool `suggest_commit_message` returns the same suggestion (Git: index, working tree and new files against HEAD; SVN: against BASE including unversioned files and folders), with the same structure for Git and SVN:
 
 ```text
 Till: receipts can be printed again (#412)
@@ -489,17 +502,46 @@ Till: receipts can be printed again (#412)
 - Changelog: 412-receipts.md
 ```
 
-- First line: the title passed in (`title`, such as title and key of the current issue), else empty to fill in.
+- First line: in the IDE the current issue, for the tool the title passed in (`title`), else empty to fill in.
 - Per unit the new, changed and removed classes, methods and routines; fields, constants, variables and properties only counted ("2 fields/constants"), more than eight names per state as well ("changed 14 symbols"). Members of a new or removed class are not listed one by one.
 - "Changed" maps the changed lines to symbols like *Affected tests* (#1353); blank lines, comments and indentation do not count. A change outside every symbol (uses, initialization) gives "Unit: changed", a `.dfm`/`.fmx` the form class ("Till.Main (form): changed TMainForm"), an `.inc` the file.
+- Renamed units name the old one ("Till.Receipt: renamed from Till.Print"); units moved to another folder and changed on the way are listed as "moved". Files that were only moved share one line ("Moved: One, Two"), from nine on as a count. This works for `git mv` and `svn move`, also of whole folders.
 - Own lines for new settings (new `x-key` in `*.schema.json`), new DUnitX tests per test unit and changelog fragments (`changelog.d/*.md`).
 - The words follow the language of Atlas (German or English).
 
-Not yet: the command "Suggest commit message" in the palette and the Atlas menu, filling the commit dialog of the IDE (`vcs.commitMessage.fillDialog`), "Refine with AI assistant" and removed units (deleted files).
+<a id="window-atlasunitcompare"></a>
+### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
-### Split changes into commits (#2589, proposal)
+"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
 
-With `split: true`, `suggest_commit_message` suggests how to spread the same uncommitted changes over several commits instead of one message. Nothing is committed; staging stays with the user.
+- Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
+- The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
+- "Changes only" hides equal entries, "Hide moved" those that only moved (default from `vcs.structuredDiff.hideMoved`).
+- On the right are only the lines of the selected entry, removed and new ones colored, with its position before and after above them. The comparison of the whole unit leaves out long equal stretches. Ctrl+C copies the selected lines, F7 and F8 jump to the previous and next change, F5 reads again. Enter, double-click or "Go to code" opens the entry in the editor.
+- If a version cannot be parsed or the Atlas server is not running, Atlas shows the whole unit compared by lines and names the reason.
+- Unsaved changes in the editor count.
+- *Compare by method* is also offered at the block of the change marks as long as they compare with the last commit, and below the commit of the line history; there it shows the unit before and after that commit.
+- Where the IDE shows differences (tabs *History*, *Diff*), "Atlas compare" can be selected as a viewer and compares the two chosen versions.
+
+Settings: `vcs.structuredDiff` (on by default) offers command, window, *Compare by method* and the viewer, `vcs.structuredDiff.hideMoved` (on by default) leaves out what only moved when the window opens.
+
+<a id="window-atlascommitsplit"></a>
+### Split changes into commits (#2589, `vcs.commitSplit`) *(experimental)*
+
+"Split changes into commits" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Split into commits* opens the dockable window "Atlas Split Commits". It sorts the uncommitted changes of the active project by context into groups that become commits on a click, with SVN changelists.
+
+- On the left are the groups in the order of the commits with their blocks (file, lines, symbol), on the right the message of the selected group. What is already in the index (`git add`) forms the first group.
+- Rearranging: drag blocks to another group or use "Move to" (Ctrl+M), "New group", move groups with Ctrl+↑/↓, Del leaves blocks out. Enter or double click shows the block in the editor.
+- F2 jumps to the first line of the message, the title of the group. A message you wrote yourself stays when rearranging, the others are recalculated.
+- If a group uses identifiers that only a later group introduces or that are left out, ⚠ marks the group and a note above the tree says so: the commit would not build on its own.
+- "Create commits" creates exactly the commits shown, with the hooks of the repository. Files in the working directory stay as they are; exactly the blocks left out remain. If the files changed since the proposal, or a merge or rebase is in progress, Atlas creates nothing. Files whose encoding changed and files with their own Git filter cannot be split into blocks; they appear as a whole file. Changed files inside submodules are left out. If a hook rejects a commit, HEAD and index are back as before.
+- "Undo" restores HEAD and index exactly as they were before, also after restarting the IDE. It works as long as there is no further commit, none of them has been pushed and nothing has been staged since. It does not touch files: if a hook or another program changed them after creating the commits, the message names them and the reference that keeps the previous state including new files (`refs/atlas/split-backup/…`, one per working tree). If the IDE ends in the middle of creating the commits, the window says so the next time you open it, and "Undo" cleans up.
+- SVN commits whole files only. Every group therefore becomes a changelist "Atlas 1: …", and a file goes with all its blocks into the first group that contains one of them. Unversioned files and files in changelists of your own stay out. Commit each list afterwards, for example with `svn commit --changelist`.
+- Files not saved in the editor are missing in the split; the window points that out.
+
+Setting: `vcs.commitSplit` (off by default) shows the command and the window.
+
+With `split: true`, the MCP tool `suggest_commit_message` returns the same proposal as text. Nothing is committed.
 
 ```text
 Proposed commits: 2, nothing is committed.
@@ -523,8 +565,6 @@ Commit 2 of 2: Change to Till.Print
   3. **Docs and changelog** (`*.md`, `*.txt`): into the change if there is exactly one, else an own commit.
   4. **Formatting:** blocks in which only whitespace changes.
 - Per commit: title, reason, the blocks as `path:line` in the new state and the message in the structure above, compared with the state after the commits before.
-
-Not yet: window with moving blocks, creating the commits with backup and undo, warning for identifiers from later commits, splitting into changelists under SVN.
 
 ### Atlas windows under *View › Atlas* (`commands.viewMenu.windows`)
 
@@ -585,7 +625,7 @@ The *Stability* tab shows weeks instead of the current session and does not need
 
 - Filters by period (7, 30 or 90 days), version and kind of event; they apply at once
 - One stacked bar of the event kinds per day, vertical lines where the version changes; a click selects the day
-- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version
+- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version; slowdowns do not count as trips
 - *Events on …*: Enter copies the details, Ctrl+C the row, a double-click on a hang shows it on the *Hangs* tab as long as it is still there
 - *Copy report* copies the evaluation together with the chosen filters, *Clear history …* deletes all events after asking
 - In a narrow window the tabs take several rows; the *Per version* table keeps the width of its numbers and scrolls sideways (also with ← and →)
@@ -595,7 +635,7 @@ The *Stability* tab shows weeks instead of the current session and does not need
 
 The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of “Report a problem” (ZIP) or in `atlas.log` (example: “Analyze the diagnostic package `atlas-diagnose.zip`”):
 
-- Hangs are grouped by cause, longest total time first: per group the count, total and longest time, the Atlas activity and the Atlas frames or IDE module the hang was in.
+- Hangs are grouped by cause, longest total time first: per group the count, total and longest time, the Atlas activity and the Atlas frames or IDE module the hang was in, plus GDI and USER objects and the address space during the longest hang (#4010) if the log names them.
 - Each group gets a verdict: *new*, *known (#issue)*, *fixed in version x* (if the package is older: “gone after the update”; if the cause still shows in a package from that version on, the analysis says so) or *not Atlas* (open IDE menu, message loop hook, waits inside IDE parts).
 - The section “Not solvable in Atlas” collects the causes in the IDE and the environment; entries without an Atlas caller get a hint on how to narrow them down.
 - The verdicts come from `known-hangs.json`, which every release ships next to `AtlasServer` (source `Setup/known-hangs.json`, schema `schemas/known-hangs.schema.json`, checked by `Tools/Check-KnownHangs.ps1`). If the file is broken or missing, the analysis runs without verdicts and names the reason.
@@ -616,11 +656,22 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - Check rules and editor features handle arbitrarily deeply nested expressions without recursion
   - a unit beyond the 100000-level net gets the hint `unit-too-deep` instead of silently losing its findings
 - A feature that keeps failing is switched off on its own (with a notification to switch it back on) while the others keep running
+- Hang guard per feature (#4009, `diagnostics.hangGuard`, on by default): if the IDE keeps getting stuck in the same Atlas feature, Atlas first slows it down and then switches it off
+  - hangs from `diagnostics.hangGuardThresholdMs` (default 1000 ms) within ten minutes count; the watchdog does not see hangs shorter than `robustness.hangThresholdMs`, so the larger of the two values applies
+  - first and second hang: the feature works at twice, then at four times its interval and shows changes accordingly later. Designer bar, Atlas structure, event map, unit relations and the problem list can do that; for all others Atlas only counts
+  - third hang: the feature is switched off until the IDE is restarted, the others keep running
+  - every step appears in the notification center with feature, duration and threshold, plus “Copy stack”, “Normal interval” or “Switch back on” (both start counting anew) and “Threshold …”; log and stability log record it (slowdown and switch-off are separate kinds of event)
+  - time of the IDE itself, compiling, modal dialogs and hangs without a running Atlas feature do not count
+- Memory of the IDE (#4010): row “Memory” in the Atlas status field (ID `atlas.memory`, can be hidden with `statusField.hidden`), measured every 5 s
+  - tooltip: address space (in the 32-bit IDE with the largest free block), GDI and USER objects with limit, share and growth since the start of the session. The limit comes from the Windows registry (`GDIProcessHandleQuota`, `USERProcessHandleQuota`), 10,000 without an entry
+  - from `diagnostics.handleWarnPercent` on (default 80 %, 0 = never) Atlas advises once per session to save and restart the IDE: at the limit it paints black areas and can no longer create windows
+  - hang report and diagnostic package contain the values
+  - in diagnostic mode Atlas logs the difference to the state at opening after an Atlas window was closed and after a module was unloaded; if it grows with every cycle of the same window, the tooltip names it. The values are estimates because the IDE creates handles in passing, too
 - Server crashes are logged with their cause (exit code, stderr); a server that crashes the same way twice is not restarted in a loop
 - Safe start after a crash
   - a slow IDE start is not a crash: instead of switching features off next time, Atlas names how long it held up the start and which of its parts took longest
   - an IDE started with `ATLAS_NO_SESSION_MARKER=1`, such as a build IDE a script starts, neither counts as a crash itself nor evaluates crashes of other IDEs
-- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
+- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, features slowed down by the hang guard (#4009), server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
   - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
   - project, unit and file names never go into it, nothing is sent
   - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along

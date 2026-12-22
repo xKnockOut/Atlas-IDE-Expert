@@ -256,6 +256,57 @@ begin
   Assert.IsFalse(mLoaded.VcsBranchesShow);
   Assert.IsTrue(mLoaded.BranchesWindowPlaced);
 end;
+
+/// <summary>#2587, #2589: vcs.commitMessage.fillDialog und vcs.commitSplit, ab Werk aus, nur in der Registry.</summary>
+procedure VcsCommitSwitches;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsFalse(mSettings.VcsCommitMessageFillDialog, 'Vorgabe aus');
+  Assert.IsFalse(mSettings.VcsCommitSplit, 'Vorgabe aus');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsCommitMessageFillDialog := True;
+  mSettings.VcsCommitSplit := True;
+  mSettings.Save(mStore);
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitMessageFillDialog', 0));
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitSplit', 0));
+  Assert.IsFalse(mRouted.Text.Contains('commit'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.VcsCommitMessageFillDialog);
+  Assert.IsTrue(mLoaded.VcsCommitSplit);
+end;
+
+/// <summary>#2055: vcs.structuredDiff und vcs.structuredDiff.hideMoved, ab Werk an, nur in der Registry.</summary>
+procedure VcsCompareSwitches;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsStructuredDiff, 'Vorgabe an');
+  Assert.IsTrue(mSettings.VcsStructuredDiffHideMoved, 'Vorgabe an');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsStructuredDiff := False;
+  mSettings.VcsStructuredDiffHideMoved := False;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsStructuredDiff', 1));
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsStructuredDiffHideMoved', 1));
+  Assert.IsFalse(mRouted.Text.Contains('structured'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.VcsStructuredDiff);
+  Assert.IsFalse(mLoaded.VcsStructuredDiffHideMoved);
+end;
+
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
 procedure VcsBranchSvnOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -431,6 +482,8 @@ begin
   VcsToolSettingsGoToGlobalFile;
   VcsProjectsAndBranchConfirm;
   VcsBranchesWindow;
+  VcsCommitSwitches;
+  VcsCompareSwitches;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
@@ -501,6 +554,7 @@ begin
   Assert.IsTrue(ASettings.IssuesPreviewComments);
   Assert.IsTrue(ASettings.IssuesCodeLinks);
   Assert.IsTrue(ASettings.IssuesBlameLinks);
+  Assert.IsTrue(ASettings.IssuesBlamePullRequests);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
   Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
   Assert.IsFalse(ASettings.IssuesMentionsComments);
@@ -599,6 +653,23 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(20, ASettings.IssuesAllProjectsPerGroup, 'höchstens 20');
 end;
+
+/// <summary>Zeilenherkunft: alle Werte von der Vorgabe abweichend setzen.</summary>
+procedure SetBlameOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesBlameLinks := False;
+  ASettings.IssuesBlamePullRequests := False;
+  ASettings.IssuesBlameMaxRevisions := 75;
+end;
+
+/// <summary>Zeilenherkunft: gespeicherte Werte gelesen.</summary>
+procedure AssertBlameLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsFalse(ALoaded.IssuesBlameLinks);
+  Assert.IsFalse(ALoaded.IssuesBlamePullRequests);
+  Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
+end;
+
 /// <summary>Fenster Atlas-Issue: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssueWindowOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -606,8 +677,6 @@ begin
   ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
   ASettings.IssuesCodeLinks := False;
-  ASettings.IssuesBlameLinks := False;
-  ASettings.IssuesBlameMaxRevisions := 75;
   ASettings.IssuesPreviewChecklists := False;
   ASettings.IssuesChecklistTests := False;
   ASettings.IssuesChecklistTestsAutoCheck := True;
@@ -653,6 +722,7 @@ begin
   ASettings.IssuesCommitPattern := '{kennung}: ';
   ASettings.TrackerLogin := False;
   SetIssueWindowOptions(ASettings);
+  SetBlameOptions(ASettings);
   SetIssueMentionOptions(ASettings);
   ASettings.IssuesDebugKnownErrors := False;
   ASettings.IssuesStatusState := False;
@@ -689,8 +759,6 @@ begin
   Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
   Assert.IsFalse(ALoaded.IssuesCodeLinks);
-  Assert.IsFalse(ALoaded.IssuesBlameLinks);
-  Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
   Assert.IsFalse(ALoaded.IssuesChecklistTests);
   Assert.IsTrue(ALoaded.IssuesChecklistTestsAutoCheck);
@@ -735,6 +803,7 @@ begin
   Assert.AreEqual('{kennung}: ', ALoaded.IssuesCommitPattern);
   Assert.IsFalse(ALoaded.TrackerLogin);
   AssertIssueWindowLoaded(ALoaded);
+  AssertBlameLoaded(ALoaded);
   AssertIssueMentionsLoaded(ALoaded);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);

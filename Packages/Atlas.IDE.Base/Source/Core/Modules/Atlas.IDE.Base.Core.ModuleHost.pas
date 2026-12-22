@@ -29,6 +29,9 @@
 /// Einträge eines abgemeldeten Moduls laufen nicht mehr (Regel 3), und
 /// Zeitlimit-Arbeiter, die noch in seinem Code hängen, gehen an
 /// TAtlasOverdueThreads, bevor Schritt 5 sie abwartet bzw. das Package festhält.
+/// Zulassen und Abmelden gehen außerdem an TAtlasHandleEvents (#4010): Im
+/// Diagnosemodus steht danach im Protokoll, wie viele GDI- und USER-Objekte
+/// das Modul zurückgelassen hat.
 /// Base kennt dabei keine Modulnamen (Regel 9): Kennung, Name und Handle gibt
 /// das Modul. Das Handle ist das HInstance des Moduls, nie das von Base
 /// (Regel 8); deshalb übergibt das Modul es.</remarks>
@@ -84,6 +87,7 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
@@ -150,6 +154,10 @@ begin
   begin
     ALog(Format(cLogContractMismatch, [AId], TFormatSettings.Invariant));
   end;
+  if Result then
+  begin
+    TAtlasHandleEvents.Opening(TAtlasHandleOwner.Module, AId);
+  end;
 end;
 
 class procedure TAtlasModuleHost.Unregister(var AScope: IAtlasModuleScope; const AId: string; AInstance: HMODULE;
@@ -207,6 +215,7 @@ begin
   if AScope <> nil then
   begin
     ReleaseScope(ARegistry, AScope, AId, ARelease, ALog);
+    TAtlasHandleEvents.Closed(TAtlasHandleOwner.Module, AId);
   end;
   if AInstance = 0 then
   begin

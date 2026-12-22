@@ -9,7 +9,8 @@
 /// - Fußzeile mit issues.preview: „Strg+Klick: Vorschau · Strg+Umschalt+Klick:
 ///   Browser“, ohne: „Strg+Klick: im Browser öffnen“.
 /// Für die Zeilenhistorie (#1275): je Kennung eine Zeile „ATL-97 · Titel ·
-/// Zustand“ im Hover, der Link „Issues zu dieser Methode (3)“ und die Zeilen
+/// Zustand“ im Hover, der Pull Request zum Commit (#2588), der Link „Issues zu
+/// dieser Methode (3)“ und die Zeilen
 /// des Ergebnisfensters („ATL-97 · Titel · Zustand · vor 3 Tagen · 4 Commits“,
 /// darunter je Commit „abc1234 · anna · 12.10.2026 · Betreff“).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
@@ -20,7 +21,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls;
 
 type
   /// <summary>Stand der Kurzvorschau einer Kennung.</summary>
@@ -45,6 +47,13 @@ type
       AError: TAtlasCiFetchError): string; static;
     /// <summary>Fußzeile im Hover der Zeilenhistorie; APreview wie bei Compose.</summary>
     class function BlameFooter(APreview: Boolean): string; static;
+    /// <summary>Zustand eines Pull Requests: "offen", "Entwurf", "gemergt", "geschlossen" bzw. "Zustand unbekannt".
+    /// </summary>
+    class function PullState(AState: TAtlasTrackerPullState): string; static;
+    /// <summary>Link zum Pull Request eines Commits (#2588): "Pull Request #418 · Titel (gemergt)".</summary>
+    class function PullLink(const APull: TAtlasCommitPull): string; static;
+    /// <summary>Link zum Text des Pull Requests (#2588).</summary>
+    class function ReasonLink: string; static;
     /// <summary>Link "Issues zu dieser Methode (3)" bzw. "… Unit (3)"; ACount &lt; 0: ohne Zahl (wird gesucht).
     /// </summary>
     class function ScopeLink(AMethod: Boolean; ACount: Integer): string; static;
@@ -240,6 +249,33 @@ begin
   begin
     Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.BlameIssueFooterBrowser);
   end;
+end;
+
+class function TAtlasIssueTip.PullState(AState: TAtlasTrackerPullState): string;
+begin
+  case AState of
+    TAtlasTrackerPullState.Open:
+      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullOpen);
+    TAtlasTrackerPullState.Draft:
+      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullDraft);
+    TAtlasTrackerPullState.Merged:
+      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullMerged);
+    TAtlasTrackerPullState.Closed:
+      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullClosed);
+  else
+    Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullUnknown);
+  end;
+end;
+
+class function TAtlasIssueTip.PullLink(const APull: TAtlasCommitPull): string;
+begin
+  Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuePull, [APull.Number, APull.Title,
+    PullState(APull.State)]);
+end;
+
+class function TAtlasIssueTip.ReasonLink: string;
+begin
+  Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.BlameIssueReason);
 end;
 
 class function TAtlasIssueTip.ScopeLink(AMethod: Boolean; ACount: Integer): string;

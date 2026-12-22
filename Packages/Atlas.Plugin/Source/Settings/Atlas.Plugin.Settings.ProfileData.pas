@@ -19,7 +19,7 @@ uses
 
 const
   cProfileFile0 = 'alles-an-experimentell.json';
-  cProfile0: array[0..79] of string = (
+  cProfile0: array[0..80] of string = (
     '{',
     '  "format": "atlas-settings",',
     '  "formatVersion": 1,',
@@ -92,6 +92,7 @@ const
     '    "buildTools.enabled": true,',
     '    "buildPipeline.enabled": true,',
     '    "bookmarks.enabled": true,',
+    '    "vcs.commitSplit": true,',
     '    "vcs.enabled": true,',
     '    "assistants.enabled": true,',
     '    "designer.enabled": true,',

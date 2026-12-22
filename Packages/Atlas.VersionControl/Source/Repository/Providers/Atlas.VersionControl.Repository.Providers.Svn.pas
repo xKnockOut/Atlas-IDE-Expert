@@ -41,6 +41,8 @@
 /// repos-root-url ., ToolVersion = --version --quiet. RunStep schreibt vor
 /// einem Schritt mit InputFile dessen Inhalt (UTF-8 ohne BOM, LF), etwa für
 /// propset svn:externals -F.
+/// IAtlasVcsSvnDeletedPaths (#2587): DeletedPaths = status -v --xml &lt;Pfade&gt; (je 100 Pfade ein Aufruf,
+/// ohne Server).
 /// IAtlasVcsSvnExternals (#1292): StatusXml = status --xml . (samt Externals),
 /// Update = update . [--ignore-externals] (Pull = Update(False)),
 /// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
@@ -59,6 +61,10 @@
 ///                rückwärts verfolgt (Atlas.VersionControl.Repository.Internals.LineTrace). Statt
 ///                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
 ///                Revisionen; 200 Revisionen bleiben weit unter 5 s.
+/// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), mit dem Server:
+///   LineOrigin   info --xml . und log -g -v --xml -c &lt;Merge&gt; ^/&lt;Projekt&gt;@&lt;Merge&gt;: was der Merge
+///                übernommen hat; nur dann cat &lt;Pfad&gt;@BASE und je Branch cat und blame --xml ^/&lt;Pfad im
+///                Branch&gt;@&lt;letzte übernommene Revision&gt; (Internals.SvnMerge)
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), alle mit dem Server:
 ///   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
 ///                log --xml -v --search &lt;Text&gt; -l N ^/ (ganzes Repository,
@@ -75,7 +81,13 @@
 ///                revision ^/&lt;Projekt&gt;/branches/&lt;Name&gt;@HEAD (bzw. trunk);
 ///                Abzweigpunkt: log --stop-on-copy -q --xml -r 1:HEAD -l 1
 ///                ^/&lt;Pfad&gt;@HEAD (erste Revision des Branchs = Kopie)
-///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;
+///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;;
+///                dasselbe unter dem eigenen Branch, wenn die Arbeitskopie die Datei nicht mehr kennt
+/// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), mit dem Server:
+///   ChangesSince diff --summarize --xml -r &lt;Revision&gt; . (gegen die Arbeitskopie), dann status --xml .
+///                für die unversionierten Dateien
+/// Änderungen auf Änderungslisten verteilen (IAtlasVcsCommitSplit, #2589), ohne Server:
+/// Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.
 /// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
 /// svn switch schreiben die Datenbank.</remarks>
 unit Atlas.VersionControl.Repository.Providers.Svn;
@@ -86,8 +98,12 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.VersionControl.Repository.Contract.ChangedFiles,
+  Atlas.VersionControl.Repository.Internals.SvnMerge,
   Atlas.VersionControl.Repository.Internals.SvnParser,
+  Atlas.VersionControl.Repository.Providers.Svn.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -112,7 +128,11 @@ type
 
   /// <summary>Arbeitskopie, Externals, Merge-Konflikte und ignorierte Pfade von SVN.</summary>
   TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
-    IAtlasVcsConflicts, IAtlasVcsIgnored)
+    IAtlasVcsSvnDeletedPaths, IAtlasVcsConflicts, IAtlasVcsIgnored)
+  public const
+    /// <summary>Höchstens so viele Pfade je Aufruf von DeletedPaths: Die Befehlszeile ist unter Windows begrenzt.
+    /// </summary>
+    cPathBatch = 100;
   public
     { IAtlasVcsSvnWorkingCopy }
     /// <inheritdoc/>
@@ -125,6 +145,9 @@ type
     function RepositoryRoot(out AUrl: string): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ToolVersion(out AVersion: string): TAtlasVcsOutcome;
+    { IAtlasVcsSvnDeletedPaths }
+    /// <inheritdoc/>
+    function DeletedPaths(const APaths: TArray<string>; out ADeleted: TArray<string>): TAtlasVcsOutcome;
     { IAtlasVcsSvnExternals }
     /// <inheritdoc/>
     function StatusXml(out AText: string): TAtlasVcsOutcome;
@@ -145,8 +168,8 @@ type
   end;
 
   /// <summary>Zeilen- und Projektgeschichte von SVN.</summary>
-  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsLineHistory, IAtlasVcsHistory,
-    IAtlasVcsBranchOverview)
+  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
+    IAtlasVcsHistory, IAtlasVcsBranchOverview)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = 100;
@@ -156,6 +179,14 @@ type
     /// <summary>Relative URL der Arbeitskopie im Repository (svn info --xml, etwa "^/trunk"); Failed bei unlesbarer
     /// Ausgabe.</summary>
     function Info(out ARelativeUrl: string): TAtlasVcsOutcome;
+    /// <summary>Liest, was der Merge ARevision übernommen hat; ARelativeUrl ist der Pfad der Arbeitskopie.</summary>
+    function MergeLog(const ARelativeUrl, ARevision: string; out ALog: TAtlasSvnMergeLog): TAtlasVcsOutcome;
+    /// <summary>Zeilen der Datei ATarget (svn cat); nil, wenn sie sich nicht lesen lässt.</summary>
+    function LinesOf(const ATarget: string): TArray<string>;
+    /// <summary>Setzt AOrigin auf die älteste übernommene Revision, aus der die Zeile AText in einem der ASources
+    /// stammt; ohne Treffer bleibt es leer.</summary>
+    procedure FindOrigin(const ALog: TAtlasSvnMergeLog; const ASources: TArray<TAtlasSvnMergeSource>;
+      const AText: string; var AOrigin: TAtlasVcsLineOrigin);
     /// <summary>svn log --xml und svn log --diff für den Zeilenverlauf.</summary>
     function ReadLineLog(const ARelative, ALimit: string; out ALog: TArray<TAtlasVcsLineCommit>;
       out ADiffs: TArray<TAtlasSvnLogDiff>): TAtlasVcsOutcome;
@@ -184,6 +215,10 @@ type
     /// <inheritdoc/>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
+    { IAtlasVcsLineOrigin }
+    /// <inheritdoc/>
+    function LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+      out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
     { IAtlasVcsHistory }
     /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
@@ -207,10 +242,17 @@ type
     function CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions; out AFolder: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Fetch(const ARemote: string): TAtlasVcsOutcome;
   end;
 
   /// <summary>Vergleichsbasis von SVN (#898, #2583).</summary>
-  TAtlasSvnComparisonPart = class(TAtlasSvnPart, IAtlasVcsComparison)
+  TAtlasSvnComparisonPart = class(TAtlasSvnPart, IAtlasVcsComparison, IAtlasVcsChangedFiles)
   private
     FScope: string;
     /// <summary>svn mit dem Server: LoginNeeded statt Failed bei fehlender Anmeldung.</summary>
@@ -221,6 +263,10 @@ type
     function BranchStand(const AName: string; out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <summary>Revision, in der der aktuelle Branch kopiert wurde; auf dem Trunk ''.</summary>
     function CopyRevision(out ARevision: string): TAtlasVcsOutcome;
+    /// <summary>Inhalt von AFileName in ARevision, wenn ihre Löschung schon übertragen ist: Die Arbeitskopie kennt sie
+    /// dann nicht mehr, wohl aber ihre Adresse im Repository.</summary>
+    function CatForgotten(const AFileName, ARevision: string; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
   public
     /// <summary>Teil des Ganzen AController; AScope wie dort (gefragter Ordner, '' = Wurzel).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -232,12 +278,18 @@ type
     /// <inheritdoc/>
     function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
       out AFound: Boolean): TAtlasVcsOutcome;
+    { IAtlasVcsChangedFiles }
+    /// <inheritdoc/>
+    function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function RenamedFrom(const AFileName, AOldRevision, ANewRevision: string; out AOldName: string): TAtlasVcsOutcome;
   end;
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
-    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsConflicts,
-    IAtlasVcsLineHistory,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsIgnored)
+    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals,
+    IAtlasVcsConflicts, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsChangedFiles, IAtlasVcsCommitSplit,
+    IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = TAtlasSvnHistoryPart.cMessageBatch;
@@ -248,6 +300,7 @@ type
     FWorkingCopyPart: TAtlasSvnWorkingCopyPart;
     FHistoryPart: TAtlasSvnHistoryPart;
     FComparisonPart: TAtlasSvnComparisonPart;
+    FCommitSplitPart: TAtlasSvnCommitSplitPart;
     /// <summary>Gefragter Ordner unter der Wurzel ('' = Wurzel, #3410). Branch-Ordner und Pfad werden je Aufruf
     /// neu gelesen: switch ändert sie.</summary>
     FScope: string;
@@ -289,13 +342,6 @@ type
     /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
-    /// <inheritdoc/>
-    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
     /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
@@ -322,14 +368,19 @@ type
       overload;
     /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
-    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsConflicts und IAtlasVcsIgnored.</summary>
+    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals, IAtlasVcsConflicts und
+    /// IAtlasVcsIgnored.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
-      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsConflicts, IAtlasVcsIgnored;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
-    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory,
-      IAtlasVcsBranchOverview;
+      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals, IAtlasVcsConflicts,
+      IAtlasVcsIgnored;
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
+    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsIncoming, IAtlasVcsLineHistory,
+      IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview;
     /// <summary>IAtlasVcsComparison.</summary>
-    property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart implements IAtlasVcsComparison;
+    property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart
+      implements IAtlasVcsComparison, IAtlasVcsChangedFiles;
+    /// <summary>IAtlasVcsCommitSplit.</summary>
+    property CommitSplitPart: TAtlasSvnCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
 
 implementation
@@ -344,6 +395,9 @@ uses
   Atlas.VersionControl.Repository.Internals.LineTrace;
 
 const
+  /// <summary>So viele Branches eines Merges fragt LineOrigin höchstens; jeder kostet zwei Aufrufe mit
+  /// Server.</summary>
+  cMaxMergeSources = 3;
   /// <summary>Ordner des Hauptbranchs und der Branches im Repository.</summary>
   cTrunk = 'trunk';
   cBranches = 'branches';
@@ -421,6 +475,7 @@ begin
   FWorkingCopyPart := TAtlasSvnWorkingCopyPart.Create(Self, FRoot, FRunner, FCommand);
   FHistoryPart := TAtlasSvnHistoryPart.Create(Self, FRoot, FScope, FRunner, FCommand);
   FComparisonPart := TAtlasSvnComparisonPart.Create(Self, FRoot, FRunner, FCommand, FScope);
+  FCommitSplitPart := TAtlasSvnCommitSplitPart.Create(Self, FRoot, FRunner, AExecutable);
 end;
 
 constructor TAtlasSvnVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -431,6 +486,7 @@ end;
 
 destructor TAtlasSvnVersionControl.Destroy;
 begin
+  FreeAndNil(FCommitSplitPart);
   FreeAndNil(FComparisonPart);
   FreeAndNil(FHistoryPart);
   FreeAndNil(FWorkingCopyPart);
@@ -473,18 +529,20 @@ begin
   end;
 end;
 
-function TAtlasSvnVersionControl.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+/// <summary>Einträge aus svn status --xml mit AArguments; Failed bei unlesbarer Ausgabe.</summary>
+function ReadStatus(ACommand: TAtlasVcsCommand; const ARoot: string; const AArguments: TArray<string>;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
   AChanges := nil;
-  Result := RunSvn(FCommand, ['status', '--xml', '.'], mOutput);
+  Result := RunSvn(ACommand, TArray<string>.Create('status', '--xml') + AArguments, mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   try
-    AChanges := TAtlasSvnParser.ParseStatus(VcsUtf8(mOutput), FRoot);
+    AChanges := TAtlasSvnParser.ParseStatus(VcsUtf8(mOutput), ARoot);
   except
     on EAtlasVcsParse do
     begin
@@ -492,6 +550,11 @@ begin
       Result := TAtlasVcsOutcome.Failed;
     end;
   end;
+end;
+
+function TAtlasSvnVersionControl.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+begin
+  Result := ReadStatus(FCommand, FRoot, ['.'], AChanges);
 end;
 
 /// <summary>svn cat -r ARevision ('' = BASE) für AFileName unter ARoot.</summary>
@@ -600,25 +663,7 @@ begin
   Result := TAtlasVcsOutcome.Failed;
 end;
 
-function TAtlasSvnVersionControl.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-begin
-  ARevision := '';
-  Result := TAtlasVcsOutcome.Ok;
-end;
-
-function TAtlasSvnVersionControl.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-begin
-  ACommits := nil;
-  Result := TAtlasVcsOutcome.Ok;
-end;
-
 { IAtlasVcsUpdate (#764) }
-
-function TAtlasSvnVersionControl.Fetch(const ARemote: string): TAtlasVcsOutcome;
-begin
-  Result := TAtlasVcsOutcome.Ok;
-end;
 
 { IAtlasVcsBranching (#765) }
 
@@ -962,6 +1007,43 @@ end;
 
 { IAtlasVcsSvnExternals (#1292) }
 
+function TAtlasSvnWorkingCopyPart.DeletedPaths(const APaths: TArray<string>;
+  out ADeleted: TArray<string>): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+  mChanges: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+  mRelative: string;
+  mStart, mIndex: Integer;
+begin
+  ADeleted := nil;
+  Result := TAtlasVcsOutcome.Ok;
+  mStart := 0;
+  while (Result = TAtlasVcsOutcome.Ok) and (mStart < Length(APaths)) do
+  begin
+    mArguments := TArray<string>.Create('-v');
+    for mIndex := mStart to Min(mStart + cPathBatch, Length(APaths)) - 1 do
+    begin
+      if not VcsRelativePath(FRoot, APaths[mIndex], mRelative) then
+      begin
+        ADeleted := nil;
+        Exit(TAtlasVcsOutcome.Failed);
+      end;
+      // "@" am Ende: ein "@" im Dateinamen wäre sonst eine Peg-Revision.
+      mArguments := mArguments + [mRelative + '@'];
+    end;
+    Result := ReadStatus(FCommand, FRoot, mArguments, mChanges);
+    for mChange in mChanges do
+    begin
+      if mChange.Kind in [TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Missing] then
+      begin
+        ADeleted := ADeleted + [mChange.Path];
+      end;
+    end;
+    Inc(mStart, cPathBatch);
+  end;
+end;
+
 function TAtlasSvnWorkingCopyPart.StatusXml(out AText: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
@@ -1221,6 +1303,24 @@ begin
   end;
 end;
 
+function TAtlasSvnHistoryPart.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+begin
+  ARevision := '';
+  Result := TAtlasVcsOutcome.Ok;
+end;
+
+function TAtlasSvnHistoryPart.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+begin
+  ACommits := nil;
+  Result := TAtlasVcsOutcome.Ok;
+end;
+
+function TAtlasSvnHistoryPart.Fetch(const ARemote: string): TAtlasVcsOutcome;
+begin
+  Result := TAtlasVcsOutcome.Ok;
+end;
+
 function TAtlasSvnHistoryPart.Messages(const AFileName: string; const ARevisions: TArray<string>;
   out AMessages: TArray<TAtlasVcsRevisionMessage>): TAtlasVcsOutcome;
 var
@@ -1281,6 +1381,110 @@ begin
   if Result = TAtlasVcsOutcome.Ok then
   begin
     ACommits := TracedCommits(mLog, mDiffs, AFirstLine, ALastLine);
+  end;
+end;
+
+{ IAtlasVcsLineOrigin (#2588) }
+
+function TAtlasSvnHistoryPart.MergeLog(const ARelativeUrl, ARevision: string;
+  out ALog: TAtlasSvnMergeLog): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+  mRoot: string;
+begin
+  ALog := Default(TAtlasSvnMergeLog);
+  // Der Ordner mit trunk und branches: Die Ziele des Merges müssen darunter liegen.
+  if not TAtlasSvnLayout.ProjectRoot(ARelativeUrl, mRoot) then
+  begin
+    mRoot := ARelativeUrl;
+  end;
+  Result := Svn(['log', '-g', '-v', '--xml', '-c', ARevision, '^/' + mRoot.Trim(['/']) + '@' + ARevision], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    ALog := TAtlasSvnParser.ParseMergeLog(VcsUtf8(mOutput));
+  end;
+end;
+
+function TAtlasSvnHistoryPart.LinesOf(const ATarget: string): TArray<string>;
+var
+  mOutput: TBytes;
+begin
+  Result := nil;
+  if Svn(['cat', ATarget], mOutput) = TAtlasVcsOutcome.Ok then
+  begin
+    Result := VcsConsoleText(mOutput).Replace(#13#10, #10).Split([#10]);
+  end;
+end;
+
+procedure TAtlasSvnHistoryPart.FindOrigin(const ALog: TAtlasSvnMergeLog;
+  const ASources: TArray<TAtlasSvnMergeSource>; const AText: string; var AOrigin: TAtlasVcsLineOrigin);
+var
+  mSource: TAtlasSvnMergeSource;
+  mTarget: string;
+  mOutput: TBytes;
+  mFound: Integer;
+begin
+  for mSource in Copy(ASources, 0, cMaxMergeSources) do
+  begin
+    mTarget := '^' + mSource.Path + '@' + IntToStr(mSource.Revision);
+    if Svn(['blame', '--xml', mTarget], mOutput) <> TAtlasVcsOutcome.Ok then
+    begin
+      Continue;
+    end;
+    mFound := TAtlasSvnMergeTrace.LineRevision(ALog, AText, LinesOf(mTarget),
+      TAtlasSvnParser.ParseBlame(VcsUtf8(mOutput)));
+    // Ein Branch kann aus einem anderen übernommen haben: Die ältere Revision ist die, in der die Zeile entstand.
+    if (mFound >= 0) and (StrToInt(ALog.Merged[mFound].Commit.Revision) < StrToIntDef(AOrigin.Revision, MaxInt)) then
+    begin
+      AOrigin.Revision := ALog.Merged[mFound].Commit.Revision;
+      AOrigin.Author := ALog.Merged[mFound].Commit.Author;
+      AOrigin.Date := ALog.Merged[mFound].Commit.Date;
+      AOrigin.Message := ALog.Merged[mFound].Commit.Message;
+      AOrigin.Path := mSource.Path;
+    end;
+  end;
+end;
+
+function TAtlasSvnHistoryPart.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+  out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
+var
+  mRelative, mRelativeUrl: string;
+  mLog: TAtlasSvnMergeLog;
+  mSources: TArray<TAtlasSvnMergeSource>;
+  mLines: TArray<string>;
+begin
+  AOrigin := Default(TAtlasVcsLineOrigin);
+  if not VcsRelativePath(FRoot, AFileName, mRelative) or (ALine < 1) or not IsRevision(ARevision) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := Info(mRelativeUrl);
+  try
+    if Result = TAtlasVcsOutcome.Ok then
+    begin
+      Result := MergeLog(mRelativeUrl, ARevision, mLog);
+    end;
+    if (Result <> TAtlasVcsOutcome.Ok) or (mLog.Merged = nil) then
+    begin
+      Exit;
+    end;
+    mSources := TAtlasSvnMergeTrace.Sources(mLog, ('/' + mRelativeUrl).TrimRight(['/']) + '/' + mRelative);
+    if mSources = nil then
+    begin
+      Exit;
+    end;
+    mLines := LinesOf(mRelative + '@BASE');
+    if ALine <= Length(mLines) then
+    begin
+      FindOrigin(mLog, mSources, mLines[ALine - 1], AOrigin);
+    end;
+    if AOrigin.Revision <> '' then
+    begin
+      AOrigin.Merge := ARevision;
+    end;
+  except
+    on EAtlasVcsParse do
+      Result := TAtlasVcsOutcome.Failed;
   end;
 end;
 
@@ -1676,6 +1880,29 @@ begin
   end;
 end;
 
+function TAtlasSvnComparisonPart.CatForgotten(const AFileName, ARevision: string; out AContent: TBytes;
+  out AFound: Boolean): TAtlasVcsOutcome;
+var
+  mRelative, mPath: string;
+begin
+  AContent := nil;
+  AFound := False;
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    Result := SvnRelativeUrl(FCommand, '.', mPath);
+  end;
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    if mPath <> '' then
+    begin
+      mPath := mPath + '/';
+    end;
+    Result := FCommand.RunSvnCat(['cat', '^/' + mPath + mRelative + '@' + ARevision, '--non-interactive'], AContent,
+      AFound);
+  end;
+end;
+
 function TAtlasSvnComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
   out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
 var
@@ -1684,7 +1911,12 @@ var
 begin
   if AStand.Path = '' then
   begin
-    Exit(CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent, AFound));
+    Result := CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent, AFound);
+    if (Result = TAtlasVcsOutcome.Ok) and not AFound and (AStand.Revision <> '') then
+    begin
+      Result := CatForgotten(AFileName, AStand.Revision, AContent, AFound);
+    end;
+    Exit;
   end;
   AContent := nil;
   AFound := False;
@@ -1703,6 +1935,58 @@ begin
     Result := FCommand.RunSvnCat(['cat', '^/' + AStand.Path + mPath.Substring(Length(mPrefix)) + '@' +
       AStand.Revision, '--non-interactive'], AContent, AFound);
   end;
+end;
+
+function TAtlasSvnComparisonPart.ChangesSince(const ARevision: string;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+const
+  cBase = 'BASE';
+var
+  mRevision: string;
+  mNumber: Integer;
+  mOutput: TBytes;
+  mLocal: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+begin
+  AChanges := nil;
+  mRevision := cBase;
+  if ARevision <> '' then
+  begin
+    if not TryStrToInt(ARevision, mNumber) then
+    begin
+      Exit(TAtlasVcsOutcome.Failed);
+    end;
+    mRevision := IntToStr(mNumber);
+  end;
+  Result := Remote(['diff', '--summarize', '--xml', '-r', mRevision, '.'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := ReadStatus(FCommand, FRoot, ['.'], mLocal);
+  end;
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    AChanges := TAtlasSvnParser.ParseSummary(VcsUtf8(mOutput), FRoot);
+  except
+    on EAtlasVcsParse do
+      Exit(TAtlasVcsOutcome.Failed);
+  end;
+  for mChange in mLocal do
+  begin
+    if mChange.Kind = TAtlasVcsChangeKind.Untracked then
+    begin
+      AChanges := AChanges + [mChange];
+    end;
+  end;
+end;
+
+function TAtlasSvnComparisonPart.RenamedFrom(const AFileName, AOldRevision, ANewRevision: string;
+  out AOldName: string): TAtlasVcsOutcome;
+begin
+  AOldName := '';
+  Result := TAtlasVcsOutcome.Ok;
 end;
 
 end.

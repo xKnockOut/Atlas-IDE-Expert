@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -70,6 +71,9 @@ type
     function Select(const AEntry: TAtlasIssueHistoryEntry): Integer;
     /// <summary>AThread (nicht gestartet) merken und starten; ReleaseThreads gibt ihn frei.</summary>
     procedure Run(AThread: TThread);
+    /// <summary>AWork im Hintergrund ausführen, danach ADone im Hauptthread, solange der Besitzer läuft. False
+    /// vor Start und nach Stop. Eine Ausnahme in AWork steht nur im Protokoll.</summary>
+    function RunThen(AFeature: TAtlasFeature; const AWork, ADone: TProc): Boolean;
     /// <summary>Einen eigenen Thread zum Aufräumen übergeben (nil = nichts).</summary>
     procedure Retire(AThread: TThread);
     /// <summary>Beendete Threads freigeben; AWait: auf alle warten (Anhalten).</summary>
@@ -98,6 +102,9 @@ implementation
 uses
   System.IOUtils,
   System.DateUtils,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -209,6 +216,50 @@ end;
 procedure TAtlasIdeIssueContext.Run(AThread: TThread);
 begin
   FWorkers.Start(AThread);
+end;
+
+function TAtlasIdeIssueContext.RunThen(AFeature: TAtlasFeature; const AWork, ADone: TProc): Boolean;
+var
+  mKeep: IInterface;
+  mFeature: TAtlasFeature;
+  mWork, mDone: TProc;
+begin
+  Result := FStarted;
+  if not Result then
+  begin
+    Exit;
+  end;
+  ReleaseThreads(False);
+  mKeep := Keep;
+  mFeature := AFeature;
+  mWork := AWork;
+  mDone := ADone;
+  Run(TThread.CreateAnonymousThread(
+    procedure
+    begin
+      try
+        mWork();
+      except
+        // Kein Dialog, kein Fehler an die IDE.
+        on E: Exception do
+        begin
+          TAtlasGuard.Log('Tracker: background work aborted with ' + E.ClassName);
+        end;
+      end;
+      if TAtlasShutdown.Signalled then
+      begin
+        Exit;
+      end;
+      TAtlasMainThread.Queue(mFeature,
+        procedure
+        begin
+          // Der Besitzer lebt so lange wie mKeep; nach Stop gilt nichts mehr.
+          if (mKeep <> nil) and FStarted then
+          begin
+            mDone();
+          end;
+        end);
+    end));
 end;
 
 procedure TAtlasIdeIssueContext.Retire(AThread: TThread);
