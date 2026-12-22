@@ -5,8 +5,9 @@
 .DESCRIPTION
     Mit englischer IDE soll Atlas englisch sprechen. Benutzertexte stehen deshalb in
     Texttabellen (array[…] of TAtlasText mit De und En; Atlas.Text kennt Atlas.Common nicht und hat dafür
-    THangText der Hänger-Auswertung und TIssueDraftText des Issue-Entwurfs; im Plugin die Sprachtabellen
-    array[TAtlasLanguage, …] of string in Atlas.Plugin.Localization.Strings und den Strings-Units der Module).
+    THangText der Hänger-Auswertung, TIssueDraftText des Issue-Entwurfs und TStabilityText des
+    Stabilitätsbuchs; im Plugin die Sprachtabellen array[TAtlasLanguage, …] of string in
+    Atlas.Plugin.Localization.Strings und den Strings-Units der Module).
     Dieses Werkzeug sucht in Packages/ und Application/ String-Literale, die nach
     deutschem Text aussehen: Umlaute oder ß, oder ein häufiges deutsches Wort
     (und, nicht, oder, der, die, das, ist, mit, für, kein, wird, …).
@@ -61,7 +62,7 @@ $SourceDirs = @('Packages', 'Application')
 $SkipNames = '^(.*SchemaData\.pas|.*ProfileData\.pas|.*DocsIndexData\.pas|.*Catalog\.Data(\.[\w.]+)?\.pas)$'
 $GermanWords = '(?i)(?<![\w%])(und|nicht|oder|der|die|das|dem|den|des|ist|sind|mit|für|kein|keine|keinen|wird|werden|wurde|nach|beim|vom|zum|zur|eine|einen|einer|bitte|Datei|Fehler|Einstellung|gefunden|fehlt|ungültig|unbekannt)(?![\w])'
 $Umlaut = '[äöüÄÖÜß]'
-$TableStart = '(?i)\bof\s+(TAtlasText|THangText|TIssueDraftText)\s*=\s*\('
+$TableStart = '(?i)\bof\s+(TAtlasText|THangText|TIssueDraftText|TStabilityText)\s*=\s*\('
 
 function Test-German([string] $Literal) {
     if ($Literal -match $Umlaut) { return $true }
@@ -73,7 +74,7 @@ function Test-German([string] $Literal) {
 # Funde einer Datei: Zeilennummer und Literal. Ein regulärer Ausdruck über den ganzen Text trennt Kommentare,
 # Direktiven und Literale (wie Check-Delphi12); zeichenweise wäre es in PowerShell zu langsam.
 $Noise = [regex]::new('(?s)\{.*?\}|\(\*.*?\*\)|//[^\n]*|''(?:[^''\n]|'''')*''', 'Compiled')
-$TableRegex = [regex]::new('(?i)\bof\s+(TAtlasText|THangText|TIssueDraftText)\s*=\s*\(', 'Compiled')
+$TableRegex = [regex]::new('(?i)\bof\s+(TAtlasText|THangText|TIssueDraftText|TStabilityText)\s*=\s*\(', 'Compiled')
 $LanguageTableRegex = [regex]::new('(?i)\barray\s*\[\s*TAtlasLanguage\s*,[^\]]*\]\s*of\s+string\s*=\s*\(', 'Compiled')
 $Parens = [char[]]'()'
 
