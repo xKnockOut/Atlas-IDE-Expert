@@ -282,6 +282,31 @@ begin
   Assert.IsTrue(mLoaded.VcsCommitSplit);
 end;
 
+/// <summary>#2585: vcs.checkChanges.beforeCommit und .changedLinesOnly, ab Werk aus, nur in der Registry.</summary>
+procedure VcsCheckChangesSwitches;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsFalse(mSettings.VcsCheckChangesBeforeCommit, 'Vorgabe aus');
+  Assert.IsFalse(mSettings.VcsCheckChangesChangedLinesOnly, 'Vorgabe aus');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsCheckChangesBeforeCommit := True;
+  mSettings.VcsCheckChangesChangedLinesOnly := True;
+  mSettings.Save(mStore);
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCheckChangesBeforeCommit', 0));
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCheckChangesChangedLinesOnly', 0));
+  Assert.IsFalse(mRouted.Text.Contains('checkChanges'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.VcsCheckChangesBeforeCommit);
+  Assert.IsTrue(mLoaded.VcsCheckChangesChangedLinesOnly);
+end;
+
 /// <summary>#2055: vcs.structuredDiff und vcs.structuredDiff.hideMoved, ab Werk an, nur in der Registry.</summary>
 procedure VcsCompareSwitches;
 var
@@ -483,6 +508,7 @@ begin
   VcsProjectsAndBranchConfirm;
   VcsBranchesWindow;
   VcsCommitSwitches;
+  VcsCheckChangesSwitches;
   VcsCompareSwitches;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');

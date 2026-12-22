@@ -3456,6 +3456,14 @@ type
     /// (Registry).</summary>
     property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
       write FVcs.VcsCommitMessageFillDialog;
+    /// <summary>Änderungen prüfen, sobald der Commit-Dialog der IDE aufgeht (#2585, vcs.checkChanges.beforeCommit); der
+    /// Commit wartet nicht darauf. Persönlich (Registry).</summary>
+    property VcsCheckChangesBeforeCommit: Boolean read FVcs.VcsCheckChangesBeforeCommit
+      write FVcs.VcsCheckChangesBeforeCommit;
+    /// <summary>„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen (#2585,
+    /// vcs.checkChanges.changedLinesOnly). Persönlich (Registry).</summary>
+    property VcsCheckChangesChangedLinesOnly: Boolean read FVcs.VcsCheckChangesChangedLinesOnly
+      write FVcs.VcsCheckChangesChangedLinesOnly;
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;
