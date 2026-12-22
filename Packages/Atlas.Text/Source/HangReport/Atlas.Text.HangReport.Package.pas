@@ -6,8 +6,8 @@
 /// Plugin-Zeiten), atlas-info.txt (Version von Atlas) und stability.jsonl (Stabilitätsbuch, #4016); andere
 /// Dateien (Einstellungen, Serverlogs) bleiben unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein
 /// (atlas.log, ein kopierter Bericht). Die Dateien werden an ihrem Namen erkannt, gleich in welchem Ordner. Ein
-/// Fehler liefert einen Grund in Problem, keine Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und Plugin (Knopf „Auswerten“) dieselben Dateien
-/// lesen.</remarks>
+/// Fehler liefert einen Grund in Problem, keine Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und
+/// Plugin (Knopf „Auswerten“) dieselben Dateien lesen.</remarks>
 unit Atlas.Text.HangReport.Package;
 
 interface
