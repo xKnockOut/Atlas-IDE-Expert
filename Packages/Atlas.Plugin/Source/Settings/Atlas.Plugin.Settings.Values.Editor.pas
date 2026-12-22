@@ -173,6 +173,17 @@ type
     TrackLines: Boolean;
     /// <summary>Änderungsmarken in der Rinne (#507, editor.gitGutter).</summary>
     GitGutter: Boolean;
+    /// <summary>Vergleichsbasis der Änderungsmarken ohne eigene Wahl der Projektgruppe (#898, editor.gitGutter.base):
+    /// workingCopy, upstream, branchPoint oder branch:&lt;Name&gt;; siehe TAtlasCompareBases.</summary>
+    GitGutterBase: string;
+    /// <summary>Blöcke der Änderungsmarken beiseitelegen, mit der Liste „Beiseitegelegt“ (#898,
+    /// editor.shelveHunks).</summary>
+    ShelveHunks: Boolean;
+    /// <summary>Klick auf eine Änderungsmarke zeigt den alten Stand über dem Code statt in einem kleinen Fenster (#898,
+    /// editor.gitInlineDiff).</summary>
+    GitInlineDiff: Boolean;
+    /// <summary>Einzelne Blöcke in den Staging-Bereich von Git aufnehmen (#898, editor.gitStageHunks).</summary>
+    GitStageHunks: Boolean;
     /// <summary>Zeilenhistorie am Ende der Cursorzeile (#507, editor.gitBlame).</summary>
     GitBlame: Boolean;
     /// <summary>Reihenfolge der Methodenrümpfe (#660, editor.methodPlacement): grouped (Lebenszyklus, Get/Set-Paare,
@@ -1024,6 +1035,10 @@ begin
   Result.InlineDiagnostics := 'errors';
   Result.TrackLines := True;
   Result.GitGutter := True;
+  Result.GitGutterBase := 'workingCopy';
+  Result.ShelveHunks := True;
+  Result.GitInlineDiff := True;
+  Result.GitStageHunks := True;
   Result.GitBlame := False;
   Result.MethodPlacement := 'grouped';
   Result.RegionFolds := 'keep';
@@ -1092,6 +1107,10 @@ begin
   AIo.Text('InlineDiagnostics', InlineDiagnostics);
   AIo.Flag('TrackLines', TrackLines);
   AIo.Flag('GitGutter', GitGutter);
+  AIo.Text('GitGutterBase', GitGutterBase);
+  AIo.Flag('ShelveHunks', ShelveHunks);
+  AIo.Flag('GitInlineDiff', GitInlineDiff);
+  AIo.Flag('GitStageHunks', GitStageHunks);
   AIo.Flag('GitBlame', GitBlame);
   AIo.Text('MethodPlacement', MethodPlacement);
   AIo.Text('RegionFolds', RegionFolds);

@@ -32,6 +32,8 @@ type
     /// <summary>Editoransicht der aktuellen Datei, auch wenn der Fokus gerade in Palette, Menü oder einem
     /// angedockten Fenster liegt; nil ohne offene Quelltextdatei.</summary>
     class function ActiveView: IOTAEditView; static;
+    /// <summary>Datei in ActiveView, auch wenn der Fokus in einem anderen Fenster liegt; '' ohne Ansicht.</summary>
+    class function ActiveFileName: string; static;
     /// <summary>Name der Unit in ActiveView (Dateiname ohne Endung); '' ohne Ansicht oder für andere Dateien als
     /// .pas.</summary>
     class function ActiveUnitName: string; static;
@@ -170,15 +172,28 @@ begin
   Result := TAtlasTextOffsets.CharOffset(AText, ALine, ACharacter);
 end;
 
-class function TAtlasEditorBuffer.ActiveUnitName: string;
+class function TAtlasEditorBuffer.ActiveFileName: string;
 var
   mView: IOTAEditView;
 begin
   Result := '';
   mView := ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) and SameText(ExtractFileExt(mView.Buffer.FileName), '.pas') then
+  if (mView <> nil) and (mView.Buffer <> nil) then
   begin
-    Result := ChangeFileExt(ExtractFileName(mView.Buffer.FileName), '');
+    Result := mView.Buffer.FileName;
+  end;
+end;
+
+class function TAtlasEditorBuffer.ActiveUnitName: string;
+begin
+  Result := ActiveFileName;
+  if SameText(ExtractFileExt(Result), '.pas') then
+  begin
+    Result := ChangeFileExt(ExtractFileName(Result), '');
+  end
+  else
+  begin
+    Result := '';
   end;
 end;
 

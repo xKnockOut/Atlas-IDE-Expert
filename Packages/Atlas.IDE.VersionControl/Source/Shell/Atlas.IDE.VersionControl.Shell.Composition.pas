@@ -10,6 +10,12 @@
 ///   IAtlasVcsDialogs (Atlas.IDE.Base.Foundation.VersionControl) bei
 ///   TAtlasIdeVcs (Base) ein, Stop nimmt beides zurück und hält den
 ///   Hintergrundlauf an (Regel 3);
+/// - den Teil „VcsStructureView“: Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954), abschaltbar mit
+///   vcs.structureView;
+/// - den Teil „VcsShelf“: Ablage „Beiseitegelegt“ (#898), abschaltbar mit editor.shelveHunks;
+/// - den Teil „VcsSessions“: Arbeitssitzung je Branch (#513), abschaltbar mit vcs.sessionPerBranch;
+/// - die Befehle und Menüeinträge des Moduls, darunter „Formular vergleichen …“ (#2583) und „Änderungsmarken
+///   vergleichen mit …“ (#898);
 /// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
 /// Serverbefehle (Index neu aufbauen nach einem Branch mit geänderten
 /// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
@@ -32,11 +38,11 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
-  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
-  Atlas.IDE.VersionControl.Shell.LineChanges,
-  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
-  Atlas.IDE.Base.Core.LineChanges,
+  Atlas.IDE.VersionControl.Shell.EditorFeatures,
+  Atlas.IDE.VersionControl.Shell.FormCompare,
+  Atlas.IDE.VersionControl.Shell.Sessions,
+  Atlas.IDE.VersionControl.Shell.Shelf,
+  Atlas.IDE.VersionControl.Shell.StructureView,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
@@ -45,7 +51,6 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -94,25 +99,19 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
-  TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
-  TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
-  TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
-  // Leiste über erzeugten Dateien (#3855).
-  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
-  // Merge-Konflikte im Editor (#1892).
-  TAtlasIdeConflicts.Install(ConflictServices(mVcs, TAtlasIdeHost.Messages()));
+  // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
+  TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
+  // Fenster „Atlas-Formularvergleich“ (#2583).
+  TAtlasVcsShellFormCompare.Start(GScope, mVcs);
   GStarted := True;
 end;
 
 procedure StopVcs;
 begin
   GStarted := False;
+  TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
-  TAtlasIdeConflicts.Uninstall;
-  TAtlasLineChangeMarks.Bind(nil);
-  TAtlasIdeGeneratedFiles.Uninstall;
-  TAtlasIdeLineChanges.Uninstall;
+  TAtlasVcsShellEditorFeatures.Stop;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
@@ -124,6 +123,45 @@ end;
 function VcsStarted: Boolean;
 begin
   Result := GStarted;
+end;
+
+/// <summary>Betrachter „Atlas (Struktur)“ (#3954) und sein Fenster anmelden.</summary>
+procedure StartStructureView;
+begin
+  TAtlasVcsShellStructureView.Start(GScope, TAtlasVcsServiceAdapter.Create);
+end;
+
+/// <summary>Betrachter und Fenster abmelden.</summary>
+procedure StopStructureView;
+begin
+  TAtlasVcsShellStructureView.Stop;
+end;
+
+/// <summary>Ablage „Beiseitegelegt“ (#898) anmelden.</summary>
+procedure StartShelf;
+var
+  mVcs: IAtlasVcsService;
+begin
+  mVcs := TAtlasVcsServiceAdapter.Create;
+  TAtlasVcsShellShelf.Start(mVcs, TAtlasIdeHost.Messages());
+end;
+
+/// <summary>Ablage abmelden; die Dateien bleiben liegen.</summary>
+procedure StopShelf;
+begin
+  TAtlasVcsShellShelf.Stop;
+end;
+
+/// <summary>Arbeitssitzung je Branch (#513) beginnen.</summary>
+procedure StartSessions;
+begin
+  TAtlasVcsShellSessions.Start(TAtlasVcsServiceAdapter.Create, TAtlasIdeHost.Messages());
+end;
+
+/// <summary>Letzten Stand speichern und die Beobachtung beenden.</summary>
+procedure StopSessions;
+begin
+  TAtlasVcsShellSessions.Stop;
 end;
 
 { Anmeldung }
@@ -140,24 +178,30 @@ begin
   Result.ApplyFeatures :=
     procedure
     begin
-      TAtlasIdeLineChanges.ApplySettings;
-      TAtlasIdeGeneratedFiles.ApplySettings;
+      TAtlasVcsShellEditorFeatures.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
-      TAtlasIdeConflicts.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
     begin
-      TAtlasIdeLineChanges.ThemeChanged;
-      TAtlasIdeGeneratedFiles.ThemeChanged;
+      TAtlasVcsShellEditorFeatures.ThemeChanged;
+      TAtlasVcsShellFormCompare.ThemeChanged;
+      TAtlasVcsShellStructureView.ThemeChanged;
+      TAtlasVcsShellShelf.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
-      TAtlasIdeConflicts.ThemeChanged;
     end;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
 begin
-  Result := [TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs)];
+  Result := TArray<IAtlasFeaturePart>.Create(
+    TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs),
+    TAtlasFeaturePart.When('VcsStructureView', TAtlasVcsShellStructureView.Wanted,
+      TAtlasVcsShellStructureView.Started, StartStructureView, StopStructureView),
+    TAtlasFeaturePart.When('VcsShelf', TAtlasVcsShellShelf.Wanted, TAtlasVcsShellShelf.Started, StartShelf,
+      StopShelf),
+    TAtlasFeaturePart.When('VcsSessions', TAtlasVcsShellSessions.Wanted, TAtlasVcsShellSessions.Started,
+      StartSessions, StopSessions));
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -186,7 +230,7 @@ begin
   // Vertrag in der Registry (#1903): Beiträge anderer Module zum Optionsdialog (Branches zu Issues des Trackers)
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
-  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905) und „Branches anzeigen“ (#2586, mit Menüeinträgen).
+  // Befehle des Moduls (#1905, #2583, #2586, #898, #513) mit ihren Menüeinträgen.
   mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);

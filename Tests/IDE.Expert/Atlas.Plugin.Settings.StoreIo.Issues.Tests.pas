@@ -347,6 +347,43 @@ begin
   mLoaded.Load(AStore);
   Assert.AreEqual('with', mLoaded.VcsExternalsUpdate);
 end;
+/// <summary>#3954: vcs.structureView in der Registry.</summary>
+procedure VcsStructureViewOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsStructureView);
+  mSettings.VcsStructureView := False;
+  mSettings.Save(AStore);
+  Assert.AreEqual(0, ARegistry.ReadInteger('VcsStructureView', 1));
+  Assert.IsFalse(ARouted.Text.Contains('structureView'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsStructureView);
+end;
+
+/// <summary>#513: vcs.sessionPerBranch in der Registry, Vorgabe ask, Unbekanntes wird zur Vorgabe.</summary>
+procedure VcsSessionPerBranchOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('ask', mSettings.VcsSessionPerBranch);
+  mSettings.VcsSessionPerBranch := 'auto';
+  mSettings.Save(AStore);
+  Assert.AreEqual('auto', ARegistry.ReadString('VcsSessionPerBranch', ''));
+  Assert.IsFalse(ARouted.Text.Contains('sessionPerBranch'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(AStore);
+  Assert.AreEqual('auto', mLoaded.VcsSessionPerBranch);
+  ARegistry.WriteString('VcsSessionPerBranch', ' OFF ');
+  mLoaded.Load(AStore);
+  Assert.AreEqual('off', mLoaded.VcsSessionPerBranch);
+  ARegistry.WriteString('VcsSessionPerBranch', 'immer');
+  mLoaded.Load(AStore);
+  Assert.AreEqual('ask', mLoaded.VcsSessionPerBranch, 'unbekannt = Vorgabe');
+end;
 
 /// <summary>vcs.conflicts.* (#1892): Vorgaben, Speichern in der Registry und ein unbekannter Wert.</summary>
 procedure VcsConflictOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
@@ -385,6 +422,8 @@ begin
   VcsBranchSvnOptions(mRegistry, mStore, mRouted);
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
+  VcsStructureViewOption(mRegistry, mStore, mRouted);
+  VcsSessionPerBranchOption(mRegistry, mStore, mRouted);
   VcsConflictOptions(mRegistry, mStore, mRouted);
 end;
 /// <summary>Meine Issues (#765): Vorgaben für Meldungen, Anhängen und die Namen des Beginnens.</summary>
