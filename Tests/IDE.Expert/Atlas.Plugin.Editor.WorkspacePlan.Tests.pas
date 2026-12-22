@@ -46,6 +46,9 @@ type
     procedure NewFileUsesActiveProjectWithoutOwner;
     [Test]
     procedure ProjectFilesComeBeforeOtherFiles;
+    /// <summary>Für die Meldung vor dem Umbau (#4005): alle Dateien in der Reihenfolge des Schreibens.</summary>
+    [Test]
+    procedure ChangesNameNewEditedAndRemovedFiles;
     [Test]
     procedure PolicyFromSetting;
   end;
@@ -55,6 +58,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
@@ -490,6 +494,35 @@ begin
   Assert.AreEqual('C:\P\Gruppe.groupproj', mPlanned.Files[1].FileName);
   Assert.AreEqual('C:\P\P.dpr', mPlanned.Files[2].FileName);
   Assert.AreEqual('C:\P\Unit1.pas', mPlanned.Files[3].FileName);
+end;
+
+procedure TWorkspacePlanTests.ChangesNameNewEditedAndRemovedFiles;
+var
+  mEnvironment: TFakeEnvironment;
+  mPlanned: TAtlasEditPlan;
+  mBefore, mAfter: TAtlasTextFileContent;
+  mChanges: TArray<TAtlasFileChange>;
+begin
+  mEnvironment := TFakeEnvironment.Create;
+  mEnvironment.AddFile('C:\P\Alt.pas', 'unit Alt;', 'C:\P\P.dproj');
+  mPlanned := Plan(Edit([Operation(TLspFileOperationKind.Rename, 'C:\P\Alt.pas', 'C:\P\Neu.pas')], nil), mEnvironment);
+  mBefore := Default(TAtlasTextFileContent);
+  mBefore.Text := 'uses Alt;';
+  mAfter := mBefore;
+  mAfter.Text := 'uses Neu;';
+  // Ein Formular im Designer, dessen Text niemand kennt, steht ohne Namen da und fehlt in der Meldung.
+  mChanges := mPlanned.Changes(TArray<TAtlasFileChange>.Create(TAtlasFileChange.Modified('C:\P\Main.pas', mBefore,
+    mAfter), Default(TAtlasFileChange)));
+  Assert.AreEqual(3, Integer(Length(mChanges)));
+  Assert.AreEqual<TAtlasFileChangeKind>(TAtlasFileChangeKind.Created, mChanges[0].Kind);
+  Assert.AreEqual('C:\P\Neu.pas', mChanges[0].FileName);
+  Assert.AreEqual('C:\P\P.dproj', mChanges[0].Project);
+  Assert.AreEqual('unit Alt;', mChanges[0].After.Text);
+  Assert.AreEqual<TAtlasFileChangeKind>(TAtlasFileChangeKind.Modified, mChanges[1].Kind);
+  Assert.AreEqual('uses Alt;', mChanges[1].Before.Text);
+  Assert.AreEqual<TAtlasFileChangeKind>(TAtlasFileChangeKind.Deleted, mChanges[2].Kind);
+  Assert.AreEqual('C:\P\Alt.pas', mChanges[2].FileName);
+  Assert.AreEqual('unit Alt;', mChanges[2].Before.Text);
 end;
 
 procedure TWorkspacePlanTests.PolicyFromSetting;

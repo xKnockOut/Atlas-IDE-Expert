@@ -38,6 +38,8 @@
 /// (#721, über Undo aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
 /// der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
 /// auf einmal zurück. Die Aktion beschreibt AAction.
+/// Zwischen Prüfen und Anwenden meldet Atlas den Umbau über BeforeApply (#4005): Dort sind alle Dateien mit Stand
+/// vorher und nachher bekannt, geändert ist noch keine. Ein Fehler dabei hält den Umbau nicht auf.
 /// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
 /// Designer, Projekte und das Schreiben. Dateihelfer stehen in Atlas.ToolsApi.Files.Service.
 /// Nur im Hauptthread aufrufen.</remarks>
@@ -58,20 +60,22 @@ type
   /// </summary>
   TAtlasEditEnvironmentFactory = reference to function(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment;
 
-  /// <summary>Einen Satz unter AAction ins Änderungsprotokoll schreiben.</summary>
-  TAtlasWorkspaceUndoAdd = reference to procedure(const AAction: string; const AFiles: TArray<TAtlasFileChange>);
+  /// <summary>Nimmt die Dateien einer Aktion mit Stand vorher und nachher entgegen.</summary>
+  TAtlasWorkspaceChangesProc = reference to procedure(const AAction: string;
+    const AFiles: TArray<TAtlasFileChange>);
 
   /// <summary>Änderungsprotokoll (#721), reicht die Shell herein: NewTarget liest wie das Protokoll, Add
   /// schreibt einen Satz.</summary>
   TAtlasWorkspaceUndo = record
     NewTarget: TFunc<IAtlasUndoTarget>;
-    Add: TAtlasWorkspaceUndoAdd;
+    Add: TAtlasWorkspaceChangesProc;
   end;
 
   TAtlasIdeWorkspaceEdit = class
   private class var
     FEnvironmentFactory: TAtlasEditEnvironmentFactory;
     FUndo: TAtlasWorkspaceUndo;
+    FBeforeApply: TAtlasWorkspaceChangesProc;
   public
     /// <summary>Aktueller Text: offener Puffer, offenes Formular (Stand des Designers), sonst die Datei auf der
     /// Platte; '' wenn sie fehlt (#400).</summary>
@@ -86,6 +90,9 @@ type
       write FEnvironmentFactory;
     /// <summary>Änderungsprotokoll; setzt die Kompositionswurzel.</summary>
     class property Undo: TAtlasWorkspaceUndo read FUndo write FUndo;
+    /// <summary>Bekommt jeden geprüften Umbau vor der ersten Änderung (#4005); setzt die Kompositionswurzel, nil =
+    /// niemand hört zu.</summary>
+    class property BeforeApply: TAtlasWorkspaceChangesProc read FBeforeApply write FBeforeApply;
   end;
 
 implementation
@@ -95,6 +102,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Forms.Changes,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -471,6 +479,31 @@ begin
   end;
 end;
 
+/// <summary>Meldet den geprüften Umbau, bevor sich etwas ändert; ein Fehler dabei kommt nur ins Protokoll.</summary>
+procedure Announce(const APlan: TAtlasEditPlan; const AFiles: TArray<TPreparedFile>; const AAction: string);
+var
+  mEdited: TArray<TAtlasFileChange>;
+  mIndex: Integer;
+begin
+  if not Assigned(TAtlasIdeWorkspaceEdit.FBeforeApply) then
+  begin
+    Exit;
+  end;
+  try
+    SetLength(mEdited, Length(AFiles));
+    for mIndex := 0 to High(AFiles) do
+    begin
+      mEdited[mIndex] := AFiles[mIndex].Change;
+    end;
+    TAtlasIdeWorkspaceEdit.FBeforeApply(AAction, APlan.Changes(mEdited));
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Log('Meldung vor dem Umbau gescheitert: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
+    end;
+  end;
+end;
+
 /// <summary>Anwenden: neue Dateien, dann Units und Dateien, dann die Formulare im Designer, zuletzt entfernen.
 /// Was geschrieben ist, kommt als ein Satz ins Änderungsprotokoll, auch nach einem Fehler.</summary>
 procedure Execute(const APlan: TAtlasEditPlan; const AFiles: TArray<TPreparedFile>; const AAction: string;
@@ -569,7 +602,9 @@ begin
   begin
     Exit;
   end;
-  // 2. Anwenden.
+  // 2. Melden, solange noch alles beim Alten ist.
+  Announce(mPlan, mFiles, AAction);
+  // 3. Anwenden.
   Execute(mPlan, mFiles, AAction, mTarget, Result);
 end;
 

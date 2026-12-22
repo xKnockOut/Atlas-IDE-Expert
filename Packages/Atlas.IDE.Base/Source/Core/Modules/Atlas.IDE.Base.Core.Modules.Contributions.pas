@@ -5,8 +5,8 @@
 /// Registry bei Bedarf nach allen bereitgestellten Quellen, statt sie einmal
 /// beim Start zu lesen. So erscheinen und verschwinden Befehle, Menüeinträge
 /// und Hörer mit ihrem Modul. Ein Fehler in einem Beitrag hält die übrigen nicht
-/// an; ApplySettings, ThemeChanged und FileSaved liefern die Fehler als
-/// „Interface: Klasse: Meldung“.
+/// an; ApplySettings, ThemeChanged, FileSaved und BeforeCodeEdits liefern die
+/// Fehler als „Interface: Klasse: Meldung“.
 /// Es zählen nur Beiträge laufender Module (IsActive): Ein über seinen
 /// Schalter gestopptes Modul (#1454) bleibt angemeldet, zeigt aber keine
 /// Befehle, Menüeinträge und Tasten mehr und hört nichts. Beiträge ohne
@@ -17,6 +17,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Undo.Contract,
   Atlas.IDE.Base.Foundation.Modules;
 
 type
@@ -56,6 +57,10 @@ type
     class function ThemeChanged(const ARegistry: IAtlasModuleRegistry): TArray<string>; static;
     /// <summary>Jedem IAtlasFollowsSaves die gespeicherte Datei melden (#1775); Fehler wie ApplySettings.</summary>
     class function FileSaved(const ARegistry: IAtlasModuleRegistry; const AFileName: string): TArray<string>; static;
+    /// <summary>Jedem IAtlasCodeEditsListener den Umbau AAction mit seinen Dateien AFiles melden, bevor Atlas etwas
+    /// ändert (#4005); Fehler wie ApplySettings.</summary>
+    class function BeforeCodeEdits(const ARegistry: IAtlasModuleRegistry; const AAction: string;
+      const AFiles: TArray<TAtlasFileChange>): TArray<string>; static;
     /// <summary>Erster nicht leerer Beitrag; '' ohne.</summary>
     class function HoverValue(const ARegistry: IAtlasModuleRegistry; const AExpression: string;
       const ATypeChain: TArray<string>; const AText: string): string; static;
@@ -64,7 +69,8 @@ type
 implementation
 
 uses
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.IDE.Base.Foundation.CodeEdits;
 
 { TAtlasModuleContributions }
 
@@ -301,6 +307,26 @@ begin
       except
         on mError: Exception do
           Result := Result + ['IAtlasFollowsSaves: ' + mError.ClassName + ': ' + TLogMarks.Text(mError.Message)];
+      end;
+  end;
+end;
+
+class function TAtlasModuleContributions.BeforeCodeEdits(const ARegistry: IAtlasModuleRegistry;
+  const AAction: string; const AFiles: TArray<TAtlasFileChange>): TArray<string>;
+var
+  mItem: IInterface;
+  mListener: IAtlasCodeEditsListener;
+begin
+  Result := nil;
+  for mItem in Active(ARegistry, IAtlasCodeEditsListener) do
+  begin
+    if Supports(mItem, IAtlasCodeEditsListener, mListener) then
+      try
+        mListener.BeforeCodeEdits(AAction, AFiles);
+      except
+        on mError: Exception do
+          Result := Result + ['IAtlasCodeEditsListener: ' + mError.ClassName + ': ' +
+            TLogMarks.Text(mError.Message)];
       end;
   end;
 end;
