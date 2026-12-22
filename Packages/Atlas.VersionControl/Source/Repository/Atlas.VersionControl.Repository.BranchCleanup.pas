@@ -447,6 +447,19 @@ begin
   Result := (AKind = TAtlasVcsKind.Svn) and (Pos('%', ABranch.Name) > 0);
 end;
 
+/// <summary>Name eines Remotes, der als Argument mehr als einen Namen bedeuten könnte?</summary>
+function UnsafeRemote(const ABranch: TAtlasVcsBranchStatus; AKind: TAtlasVcsKind): Boolean;
+begin
+  Result := ABranch.Remote and (AKind = TAtlasVcsKind.Git) and not SafeArgument(ABranch.RemoteName);
+end;
+
+/// <summary>Lässt sich der Branch mit einem seiner Namen nicht sicher ansprechen?</summary>
+function UnsafeName(const ABranch: TAtlasVcsBranchStatus; AKind: TAtlasVcsKind): Boolean;
+begin
+  Result := not VcsSafeBranchName(ABranch.Name) or not VcsSafeBranchName(ABranch.LocalName) or
+    EscapesUrl(ABranch, AKind) or UnsafeRemote(ABranch, AKind);
+end;
+
 { TAtlasVcsBranchCleanup }
 
 class function TAtlasVcsBranchCleanup.RefOf(const ABranch: TAtlasVcsBranchStatus): string;
@@ -782,9 +795,7 @@ end;
 class function TAtlasVcsBranchCleanup.Block(const ABranch: TAtlasVcsBranchStatus;
   const ARequest: TAtlasVcsCleanupRequest): TAtlasVcsCleanupBlock;
 begin
-  if not VcsSafeBranchName(ABranch.Name) or not VcsSafeBranchName(ABranch.LocalName) or
-    EscapesUrl(ABranch, ARequest.Kind) or
-    (ABranch.Remote and (ARequest.Kind = TAtlasVcsKind.Git) and not SafeArgument(ABranch.RemoteName)) then
+  if UnsafeName(ABranch, ARequest.Kind) then
   begin
     Result := TAtlasVcsCleanupBlock.UnsafeName;
   end
