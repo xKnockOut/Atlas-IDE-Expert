@@ -74,6 +74,9 @@ type
     /// und Laden.</summary>
     [Test]
     procedure TwinTriggerOption;
+    /// <summary>build.twin.way: Vorgabe auto, Groß-/Kleinschreibung egal, Unbekanntes = auto (#2303).</summary>
+    [Test]
+    procedure TwinWayOption;
     [Test]
     procedure TwinSnapshotOption;
     /// <summary>Laufendes Programm vor dem Build beenden (#551): build.stopRunningProgram mit Vorgabe ask,
@@ -658,6 +661,20 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.AreEqual('never', mLoaded.BuildAutoRebuild);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.TwinWayOption;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('auto', mSettings.BuildTwinWay, 'standardmäßig der Compiler, sonst die zweite IDE');
+  mSettings.BuildTwinWay := ' IDE ';
+  mSettings.Normalize;
+  Assert.AreEqual('ide', mSettings.BuildTwinWay);
+  mSettings.BuildTwinWay := 'msbuild';
+  mSettings.Normalize;
+  Assert.AreEqual('auto', mSettings.BuildTwinWay, 'Unbekanntes = auto');
 end;
 
 procedure TAtlasBuildDebugSettingsTests.TwinTriggerOption;

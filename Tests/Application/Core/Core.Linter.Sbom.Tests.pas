@@ -128,8 +128,8 @@ begin
     '--platform', 'Win64', '--map', 'Kasse.map', '--output', 'out.json', '--format', 'json']);
   Assert.AreEqual('Kasse.dproj', mOptions.SbomTarget);
   Assert.AreEqual('spdx', mOptions.SbomFormatText);
-  Assert.AreEqual('Debug', mOptions.SbomConfig);
-  Assert.AreEqual('Win64', mOptions.SbomPlatform);
+  Assert.AreEqual('Debug', mOptions.ProjectConfig);
+  Assert.AreEqual('Win64', mOptions.ProjectPlatform);
   Assert.AreEqual('Kasse.map', mOptions.SbomMap);
   Assert.AreEqual('', mOptions.SbomVulnerabilities);
   Assert.AreEqual('out.json', mOptions.OutputFile);

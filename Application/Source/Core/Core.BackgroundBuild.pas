@@ -1,0 +1,588 @@
+﻿/// <summary>Bau eines Projekts oder einer Projektgruppe im Hintergrund, für --build (#2303).</summary>
+/// <remarks>
+/// Host-Rolle Core. Zwei Wege, die Wahl trifft TTwinWays.ChooseWished nach dem Wunsch, compiler.backend und der
+/// erkannten Ausgabe von Delphi:
+/// - MSBuild mit dem Kommandozeilen-Compiler: je Projekt ein Lauf, was andere brauchen zuerst (TGroupOrder). Scheitert
+///   eines, entfallen die Projekte, die es brauchen; die übrigen werden trotzdem gebaut.
+/// - Zweite IDE: Tools/Build-Ide.ps1 als Kindprozess; der Bericht übernimmt dessen Fortschritt.
+/// Beide laufen mit niedriger Priorität und enden mit diesem Prozess. Die Dateien für MSBuild und sein Protokoll liegen
+/// je Ziel in einem festen Ordner unter dem Temp-Ordner und bleiben zum Nachlesen bis zum nächsten Lauf.
+/// Die Delphi-Installation gilt wie beim Index: delphiVersion, sonst die Version des Projekts, sonst die neueste.
+/// Prozesse, Programme und Ordner reicht die Shell herein (TCoreBuildHost).</remarks>
+unit Core.BackgroundBuild;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Common.Logging.Contract,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Compiler.TwinPlan,
+  Atlas.Common.Compiler.TwinReport,
+  Core.Workspace.Setup;
+
+type
+  /// <summary>Was der Bau vom Host braucht, als Core aber nicht selbst erzeugt (Konzept 8.1).</summary>
+  TCoreBuildHost = record
+    /// <summary>Installierte Delphi-Versionen und ihre Pfade.</summary>
+    Factories: TCoreWorkspaceFactories;
+    /// <summary>Prozessläufer.</summary>
+    NewProcess: TFunc<ICompilerProcess>;
+    /// <summary>Protokoll für die Erkennung der Ausgabe von Delphi.</summary>
+    Logger: ILogger;
+    /// <summary>Kommandoprozessor (cmd.exe) mit vollem Pfad.</summary>
+    CommandShell: string;
+    /// <summary>PowerShell mit vollem Pfad; leer, wenn es keine gibt.</summary>
+    PowerShell: string;
+    /// <summary>Ordner für die Dateien eines Laufs.</summary>
+    TempFolder: string;
+    /// <summary>Datei mit den erkannten Ausgaben (TCoreCompilerEditions); leer = nicht merken.</summary>
+    EditionsFile: string;
+  end;
+
+  /// <summary>Auftrag aus --build.</summary>
+  TCoreBuildRequest = record
+    /// <summary>.dproj oder .groupproj.</summary>
+    Target: string;
+    /// <summary>Konfiguration; leer: die eingestellte je Projekt.</summary>
+    Config: string;
+    /// <summary>Plattform; leer: die eingestellte je Projekt.</summary>
+    Platform: string;
+    /// <summary>Alles neu übersetzen statt nur Geändertes.</summary>
+    Rebuild: Boolean;
+    /// <summary>Gewünschter Weg.</summary>
+    Wish: TTwinWish;
+    /// <summary>Tools/Build-Ide.ps1; leer oder fehlend: keine zweite IDE.</summary>
+    Script: string;
+  end;
+
+  /// <summary>Führt einen Auftrag aus.</summary>
+  TCoreBackgroundBuild = class
+  public
+    /// <summary>Baut ARequest und meldet jeden Schritt an AReport. Ohne Weg oder bei einem Abbruch steht der Grund in
+    /// AReport.Error.</summary>
+    class procedure Run(const ARequest: TCoreBuildRequest; const ASettings: TServerSettings;
+      const AHost: TCoreBuildHost; AReport: TTwinReport); static;
+  end;
+
+implementation
+
+uses
+  System.Diagnostics,
+  System.IOUtils,
+  Atlas.Common.Compiler.Backend,
+  Atlas.Common.Compiler.CommandLine,
+  Atlas.Common.Compiler.Edition,
+  Atlas.Common.Compiler.MsBuild,
+  Atlas.Common.Compiler.OutputParser,
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.DprojReader,
+  Atlas.Common.Projects.GroupOrder,
+  Atlas.Common.Projects.Paths,
+  Core.Bootstrap,
+  Core.Compiler,
+  Core.Workspace.Listings;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell);
+
+{$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Gründe, aus denen ein Projekt oder der ganze Lauf scheitert.</summary>
+  cTexts: array[TBackgroundBuildText] of TAtlasText = (
+    (De: '%s ist kein Projekt (.dproj) und keine Projektgruppe (.groupproj)';
+    En: '%s is neither a project (.dproj) nor a project group (.groupproj)'),
+    (De: 'Die Projektgruppe %s enthält kein Projekt'; En: 'The project group %s contains no project'),
+    (De: 'Projektdatei fehlt: %s'; En: 'Project file missing: %s'),
+    (De: 'Der Bau endete ohne Meldung mit dem Exit-Code %d'; En: 'The build ended without a message, exit code %d'),
+    (De: 'Keine PowerShell gefunden; die zweite IDE startet Tools\Build-Ide.ps1';
+    En: 'No PowerShell found; Tools\Build-Ide.ps1 starts the second IDE'));
+
+  /// <summary>Endung einer Projektgruppe.</summary>
+  cGroupExtension = '.groupproj';
+  /// <summary>Endung eines Projekts.</summary>
+  cProjectExtension = '.dproj';
+  /// <summary>Plattformen mit eigenem Compiler in bin; für andere steht dcc32 stellvertretend: Fehlt er, fehlt der
+  /// Kommandozeilen-Compiler der Installation.</summary>
+  cWin32 = 'Win32';
+  /// <summary>Plattform mit dcc64.</summary>
+  cWin64 = 'Win64';
+
+type
+  /// <summary>Ein Lauf von --build.</summary>
+  TBuildJob = class
+  private
+    /// <summary>Auftrag.</summary>
+    FRequest: TCoreBuildRequest;
+    /// <summary>Einstellungen des Ordners.</summary>
+    FSettings: TServerSettings;
+    /// <summary>Zugänge der Shell.</summary>
+    FHost: TCoreBuildHost;
+    /// <summary>Empfänger der Schritte; gehört dem Aufrufer.</summary>
+    FReport: TTwinReport;
+    /// <summary>Prozessläufer dieses Laufs.</summary>
+    FProcess: ICompilerProcess;
+    /// <summary>Erkannte Ausgaben von Delphi.</summary>
+    FEditions: TCoreCompilerEditions;
+    /// <summary>Installation; nil ohne.</summary>
+    FInstallation: ILibraryPathProvider;
+    /// <summary>Version der Installation.</summary>
+    FVersion: string;
+    /// <summary>Projekte in Bau-Reihenfolge.</summary>
+    FProjects: TArray<string>;
+    /// <summary>Projekte der Gruppe mit ihren Abhängigkeiten; leer bei einem einzelnen Projekt.</summary>
+    FMembers: TArray<TGroupMember>;
+    /// <summary>Ordner mit den Dateien für MSBuild.</summary>
+    FFolder: string;
+    /// <summary>Ausgabe des laufenden Prozesses, soweit sie kein Fortschritt ist.</summary>
+    FConsole: TArray<string>;
+    /// <summary>Liest Projekt oder Gruppe; False, wenn es nichts zu bauen gibt (Grund im Bericht).</summary>
+    function LoadProjects: Boolean;
+    /// <summary>Wurzel der Installation; leer ohne.</summary>
+    function BdsRoot: string;
+    /// <summary>Compiler, an dem sich zeigt, ob die Installation ohne IDE übersetzen darf.</summary>
+    function CompilerFile: string;
+    /// <summary>Kann die Installation ohne IDE übersetzen?</summary>
+    function Edition: TCompilerEdition;
+    /// <summary>Weg nach Wunsch, Einstellung und Ausgabe.</summary>
+    function ChooseWay: TTwinWayChoice;
+    /// <summary>Projekte der Gruppe, die AProject unmittelbar braucht.</summary>
+    function Needed(const AProject: string): TArray<string>;
+    /// <summary>Weg 1: MSBuild je Projekt.</summary>
+    procedure BuildWithCompiler;
+    /// <summary>Baut AProject mit MSBuild.</summary>
+    function BuildProject(const AProject: string): TTwinStepResult;
+    /// <summary>Liest AProject für das Ziel des Auftrags; False mit AReason, wenn es dafür nicht gebaut werden
+    /// kann.</summary>
+    function ReadProject(const AProject: string; out AInfo: TProjectInfo; out AReason: string): Boolean;
+    /// <summary>Schreibt Batch und Antwortdatei für AInfo und löscht das Protokoll des vorigen Projekts.</summary>
+    procedure WriteBuildFiles(const AInfo: TProjectInfo);
+    /// <summary>Zeilen des Protokolls; leer, wenn MSBuild keines schrieb.</summary>
+    function ReadLog: TArray<string>;
+    /// <summary>Trägt Ergebnis und Meldungen eines Laufs mit dem Exit-Code AExitCode in AResult ein.</summary>
+    procedure Judge(const AInfo: TProjectInfo; AExitCode: Integer; var AResult: TTwinStepResult);
+    /// <summary>Warum der Prozess mit AExitCode scheiterte: seine letzten Worte, sonst der Exit-Code.</summary>
+    function LastWords(const ALog: TArray<string>; AExitCode: Integer): string;
+    /// <summary>Weg 2: Tools/Build-Ide.ps1.</summary>
+    procedure BuildInSecondIde;
+    /// <summary>Aufruf des Skripts.</summary>
+    function ScriptRequest: TCompilerRequest;
+    /// <summary>Merkt eine Zeile der Konsole.</summary>
+    procedure TakeConsole(const ALine: string);
+    /// <summary>Gibt Fortschritt des Skripts an den Bericht, andere Zeilen an TakeConsole.</summary>
+    procedure TakeScript(const ALine: string);
+  public
+    /// <summary>Lauf für ARequest.</summary>
+    constructor Create(const ARequest: TCoreBuildRequest; const ASettings: TServerSettings;
+      const AHost: TCoreBuildHost; AReport: TTwinReport);
+    destructor Destroy; override;
+    /// <summary>Wählt den Weg und baut.</summary>
+    procedure Run;
+  end;
+
+/// <summary>Mitglieder der Projektgruppe AGroupFile mit ihren Abhängigkeiten.</summary>
+function MembersOf(const AGroupFile: string): TArray<TGroupMember>;
+begin
+  // Als anonyme Methode: Free Pascal (Linux-Bau) wandelt eine überladene Klassenmethode nicht um.
+  Result := TGroupOrder.Load(AGroupFile,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+    end);
+end;
+
+/// <summary>Enthält AItems einen Fehler?</summary>
+function HasErrors(const AItems: TArray<TCompilerMessage>): Boolean;
+var
+  mItem: TCompilerMessage;
+begin
+  Result := False;
+  for mItem in AItems do
+  begin
+    Result := Result or (mItem.Severity >= TCompilerSeverity.Error);
+  end;
+end;
+
+/// <summary>AReason als Fehler des Projekts AProject, ohne Stelle und Nummer.</summary>
+function ErrorOf(const AProject, AReason: string): TCompilerMessage;
+begin
+  Result := Default(TCompilerMessage);
+  Result.FileName := AProject;
+  Result.Line := -1;
+  Result.Column := -1;
+  Result.Severity := TCompilerSeverity.Error;
+  Result.Text := AReason;
+end;
+
+{ TBuildJob }
+
+constructor TBuildJob.Create(const ARequest: TCoreBuildRequest; const ASettings: TServerSettings;
+  const AHost: TCoreBuildHost; AReport: TTwinReport);
+begin
+  inherited Create;
+  FRequest := ARequest;
+  FRequest.Target := TPath.GetFullPath(ARequest.Target);
+  FSettings := ASettings;
+  FHost := AHost;
+  FReport := AReport;
+  FProcess := AHost.NewProcess();
+  FEditions := TCoreCompilerEditions.Create(FProcess, AHost.Logger, AHost.EditionsFile);
+end;
+
+destructor TBuildJob.Destroy;
+begin
+  FEditions.Free;
+  inherited;
+end;
+
+procedure TBuildJob.Run;
+var
+  mChoice: TTwinWayChoice;
+begin
+  if not LoadProjects then
+  begin
+    Exit;
+  end;
+  FInstallation := FHost.Factories.InstallationFor(FSettings.DelphiVersion, FProjects[0], FVersion);
+  mChoice := ChooseWay;
+  if mChoice.Way = TTwinWay.None then
+  begin
+    FReport.Fail(mChoice.Reason);
+    Exit;
+  end;
+  FReport.Way(mChoice.Way);
+  if mChoice.Way = TTwinWay.Dcc then
+  begin
+    BuildWithCompiler;
+  end
+  else
+  begin
+    BuildInSecondIde;
+  end;
+end;
+
+function TBuildJob.LoadProjects: Boolean;
+var
+  mExtension: string;
+begin
+  mExtension := TProjectPaths.Extension(FRequest.Target);
+  Result := (mExtension = cProjectExtension) or (mExtension = cGroupExtension);
+  if not Result then
+  begin
+    FReport.Fail(cTexts[TBackgroundBuildText.NotAProject].Fmt([FRequest.Target]));
+    Exit;
+  end;
+  FProjects := [FRequest.Target];
+  if mExtension = cGroupExtension then
+  begin
+    FMembers := MembersOf(FRequest.Target);
+    FProjects := TGroupOrder.BuildOrder(FMembers);
+  end;
+  Result := Length(FProjects) > 0;
+  if not Result then
+  begin
+    FReport.Fail(cTexts[TBackgroundBuildText.EmptyGroup].Fmt([FRequest.Target]));
+  end;
+end;
+
+function TBuildJob.BdsRoot: string;
+begin
+  Result := '';
+  if FInstallation <> nil then
+  begin
+    Result := TCompilerCommandLine.BdsRoot(FInstallation.Variables);
+  end;
+end;
+
+function TBuildJob.CompilerFile: string;
+var
+  mPlatform: string;
+begin
+  mPlatform := cWin32;
+  if SameText(FRequest.Platform, cWin64) then
+  begin
+    mPlatform := cWin64;
+  end;
+  Result := TCompilerCommandLine.ExecutableFor(BdsRoot, mPlatform);
+end;
+
+function TBuildJob.Edition: TCompilerEdition;
+begin
+  Result := TCompilerEdition.Missing;
+  if BdsRoot <> '' then
+  begin
+    Result := FEditions.Resolve(BdsRoot, FVersion, CompilerFile);
+  end;
+end;
+
+function TBuildJob.ChooseWay: TTwinWayChoice;
+var
+  mEdition: TCompilerEdition;
+begin
+  // Wer die zweite IDE oder gar keinen Compiler will, braucht keinen Probelauf.
+  mEdition := TCompilerEdition.Unknown;
+  if (FRequest.Wish <> TTwinWish.SecondIde) and (FSettings.Compiler.Backend <> TCompilerBackendSetting.Off) then
+  begin
+    mEdition := Edition;
+  end;
+  Result := TTwinWays.ChooseWished(FRequest.Wish, TCompilerBackends.Choose(FSettings.Compiler.Backend, mEdition),
+    mEdition, (FRequest.Script <> '') and TFile.Exists(FRequest.Script));
+end;
+
+function TBuildJob.Needed(const AProject: string): TArray<string>;
+begin
+  Result := TGroupOrder.NeededProjects(FMembers, AProject);
+end;
+
+procedure TBuildJob.BuildWithCompiler;
+var
+  mPlan: TTwinPlan;
+  mTarget: TTwinTarget;
+  mIndex: Integer;
+  mResult: TTwinStepResult;
+begin
+  FFolder := TPath.Combine(TPath.Combine(FHost.TempFolder, 'Atlas'), Format('build-%.8x',
+    [Cardinal(LowerCase(FRequest.Target).GetHashCode)]));
+  ForceDirectories(FFolder);
+  FReport.Projects(FProjects);
+  mTarget.Platform := FRequest.Platform;
+  mTarget.Configuration := FRequest.Config;
+  mPlan := TTwinPlan.Create(FProjects, TArray<TTwinTarget>.Create(mTarget), '', Needed);
+  try
+    for mIndex := 0 to mPlan.Count - 1 do
+    begin
+      mResult := Default(TTwinStepResult);
+      mResult.Project := mPlan.Step(mIndex).Project;
+      mResult.Skipped := mPlan.Step(mIndex).SkippedBecause;
+      if mResult.Skipped = '' then
+      begin
+        FReport.Building(mResult.Project);
+        mResult := BuildProject(mResult.Project);
+        mPlan.Report(mIndex, Ord(not mResult.Ok), 0, 0, 0);
+      end;
+      FReport.Done(mResult);
+    end;
+  finally
+    mPlan.Free;
+  end;
+end;
+
+function TBuildJob.ReadProject(const AProject: string; out AInfo: TProjectInfo; out AReason: string): Boolean;
+var
+  mOptions: TDprojOptions;
+begin
+  AInfo := Default(TProjectInfo);
+  AReason := '';
+  if not TFile.Exists(AProject) then
+  begin
+    AReason := cTexts[TBackgroundBuildText.ProjectMissing].Fmt([AProject]);
+    Exit(False);
+  end;
+  mOptions := Default(TDprojOptions);
+  mOptions.Config := FRequest.Config;
+  mOptions.Platform := FRequest.Platform;
+  mOptions.FileExists := TCoreFileAccess.ExistsFunc();
+  mOptions.Variables := FInstallation.Variables;
+  try
+    AInfo := TDprojReader.Load(AProject, mOptions);
+    AReason := TDprojReader.CheckTarget(AInfo, FRequest.Config, FRequest.Platform);
+  except
+    on E: EProjectError do
+      AReason := E.Message;
+  end;
+  Result := AReason = '';
+end;
+
+procedure TBuildJob.WriteBuildFiles(const AInfo: TProjectInfo);
+var
+  mCall: TMsBuildCall;
+  mLog: string;
+begin
+  mCall.ProjectFile := AInfo.FileName;
+  // Immer ausdrücklich, auch die eingestellten: Eine Umgebungsvariable PLATFORM oder CONFIG gälte sonst.
+  mCall.Config := AInfo.Config;
+  mCall.Platform := AInfo.Platform;
+  mCall.Rebuild := FRequest.Rebuild;
+  TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cScriptName), TMsBuild.Script(BdsRoot), TEncoding.ANSI);
+  TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cResponseName), TMsBuild.ResponseFile(mCall), TEncoding.UTF8);
+  mLog := TPath.Combine(FFolder, TMsBuild.cLogName);
+  if TFile.Exists(mLog) then
+  begin
+    TFile.Delete(mLog);
+  end;
+end;
+
+function TBuildJob.BuildProject(const AProject: string): TTwinStepResult;
+var
+  mInfo: TProjectInfo;
+  mWatch: TStopwatch;
+  mExitCode: Integer;
+begin
+  Result := Default(TTwinStepResult);
+  Result.Project := AProject;
+  if not ReadProject(AProject, mInfo, Result.Reason) then
+  begin
+    Exit;
+  end;
+  mWatch := TStopwatch.StartNew;
+  FConsole := nil;
+  WriteBuildFiles(mInfo);
+  try
+    mExitCode := FProcess.Run(TMsBuild.Request(FFolder, FHost.CommandShell), TakeConsole);
+  except
+    on E: ECompilerError do
+    begin
+      Result.Reason := E.Message;
+      Exit;
+    end;
+  end;
+  Result.Seconds := Round(mWatch.Elapsed.TotalSeconds);
+  Judge(mInfo, mExitCode, Result);
+end;
+
+function TBuildJob.ReadLog: TArray<string>;
+var
+  mLog: string;
+begin
+  Result := nil;
+  mLog := TPath.Combine(FFolder, TMsBuild.cLogName);
+  if TFile.Exists(mLog) then
+  begin
+    Result := TFile.ReadAllLines(mLog, TEncoding.UTF8);
+  end;
+end;
+
+procedure TBuildJob.Judge(const AInfo: TProjectInfo; AExitCode: Integer; var AResult: TTwinStepResult);
+var
+  mLog: TArray<string>;
+  mProgram: string;
+begin
+  mLog := ReadLog;
+  AResult.Messages := TMsBuild.Messages(mLog, AInfo.FileName);
+  AResult.Ok := (AExitCode = 0) and not HasErrors(AResult.Messages);
+  if AResult.Ok then
+  begin
+    mProgram := TProjectPaths.ExecutableOf(AInfo);
+    if TFile.Exists(mProgram) then
+    begin
+      AResult.Output := mProgram;
+    end;
+  end
+  else if TCompilerEditions.HasLicenseText(mLog) or TCompilerEditions.HasLicenseText(FConsole) then
+  begin
+    // Der Probelauf hielt den Compiler für nutzbar; der nächste Lauf weiß es besser.
+    FEditions.Remember(BdsRoot, FVersion, CompilerFile, TCompilerEdition.NoCommandLine);
+    AResult.Messages := nil;
+    AResult.Reason := TCompilerEditions.Describe(TCompilerEdition.NoCommandLine);
+  end
+  else if Length(AResult.Messages) = 0 then
+  begin
+    AResult.Reason := LastWords(mLog, AExitCode);
+  end
+  else if not HasErrors(AResult.Messages) then
+  begin
+    AResult.Messages := AResult.Messages + [ErrorOf(AInfo.FileName, LastWords(mLog, AExitCode))];
+  end;
+end;
+
+function TBuildJob.LastWords(const ALog: TArray<string>; AExitCode: Integer): string;
+begin
+  Result := TCompilerOutputParser.ReasonOf(ALog, FConsole);
+  if Result = '' then
+  begin
+    Result := cTexts[TBackgroundBuildText.ExitCode].Fmt([AExitCode]);
+  end;
+end;
+
+function TBuildJob.ScriptRequest: TCompilerRequest;
+begin
+  Result := Default(TCompilerRequest);
+  Result.Executable := FHost.PowerShell;
+  Result.Arguments := ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', FRequest.Script, '-Project',
+    FRequest.Target];
+  if FRequest.Platform <> '' then
+  begin
+    Result.Arguments := Result.Arguments + ['-Platform', FRequest.Platform];
+  end;
+  if FRequest.Config <> '' then
+  begin
+    Result.Arguments := Result.Arguments + ['-Configuration', FRequest.Config];
+  end;
+  if FRequest.Rebuild then
+  begin
+    Result.Arguments := Result.Arguments + ['-Mode', 'build'];
+  end
+  else
+  begin
+    Result.Arguments := Result.Arguments + ['-Mode', 'make'];
+  end;
+  Result.Arguments := Result.Arguments + ['-ContinueOnError', '-Json'];
+  Result.WorkingDir := ExtractFileDir(FRequest.Target);
+  Result.WholeTree := True;
+  Result.LowPriority := True;
+end;
+
+procedure TBuildJob.BuildInSecondIde;
+var
+  mExitCode: Integer;
+begin
+  if FHost.PowerShell = '' then
+  begin
+    FReport.Fail(cTexts[TBackgroundBuildText.NoPowerShell].Text);
+    Exit;
+  end;
+  FConsole := nil;
+  try
+    mExitCode := FProcess.Run(ScriptRequest, TakeScript);
+  except
+    on E: ECompilerError do
+    begin
+      FReport.Fail(E.Message);
+      Exit;
+    end;
+  end;
+  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte; ohne Grund sähe er aus wie ein Erfolg.
+  if (FReport.Error = '') and ((FReport.Count = 0) or ((mExitCode <> 0) and FReport.Ok)) then
+  begin
+    FReport.Fail(LastWords(nil, mExitCode));
+  end;
+end;
+
+procedure TBuildJob.TakeConsole(const ALine: string);
+begin
+  FConsole := FConsole + [ALine];
+end;
+
+procedure TBuildJob.TakeScript(const ALine: string);
+begin
+  if not FReport.Take(ALine) then
+  begin
+    TakeConsole(ALine);
+  end;
+end;
+
+{ TCoreBackgroundBuild }
+
+class procedure TCoreBackgroundBuild.Run(const ARequest: TCoreBuildRequest; const ASettings: TServerSettings;
+  const AHost: TCoreBuildHost; AReport: TTwinReport);
+var
+  mJob: TBuildJob;
+begin
+  mJob := TBuildJob.Create(ARequest, ASettings, AHost, AReport);
+  try
+    mJob.Run;
+  finally
+    mJob.Free;
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Core.BackgroundBuild', cTexts);
+
+end.

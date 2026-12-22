@@ -100,12 +100,10 @@ uses
   System.StrUtils,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Product.Version,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Root,
@@ -150,7 +148,6 @@ type
     FConfig: string;
     FPlatform: string;
     function ReadProject(const AFile: string): TProjectInfo;
-    procedure ChooseInstallation(const AProjectFile: string);
     function ChooseTarget(const AProjectFile: string; out AError: string): Boolean;
     function InputsFor(const AProjectFile: string; const AGroup: TArray<string>): TSbomInputs;
     function MacroVariables: TArray<TPair<string, string>>;
@@ -357,30 +354,6 @@ begin
   Result := TDprojReader.Load(AFile, mOptions);
 end;
 
-procedure TSbomJob.ChooseInstallation(const AProjectFile: string);
-var
-  mInstalled: TArray<string>;
-  mMissing: Boolean;
-begin
-  FInstallation := nil;
-  mInstalled := FHost.Factories.Versions;
-  FVersion := TDelphiVersions.Choose(FSettings.DelphiVersion,
-    TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile)), mInstalled, mMissing);
-  if not TDelphiVersions.IsInstalled(FVersion, mInstalled) then
-  begin
-    Exit;
-  end;
-  try
-    FInstallation := FHost.Factories.InstallationOf(FVersion);
-  except
-    // Ohne lesbare Installation bleiben Fundort und Namen der Units; Version und Wurzel der Installation fehlen.
-    on EProjectError do
-    begin
-      FInstallation := nil;
-    end;
-  end;
-end;
-
 /// <summary>Konfiguration und Plattform: wie angegeben, sonst Release und Win32, wenn das Projekt sie hat, sonst
 /// die Vorgabe der Datei.</summary>
 function TSbomJob.ChooseTarget(const AProjectFile: string; out AError: string): Boolean;
@@ -406,7 +379,7 @@ end;
 
 function TSbomJob.Prepare(const AProjectFile: string; out AError: string): Boolean;
 begin
-  ChooseInstallation(AProjectFile);
+  FInstallation := FHost.Factories.InstallationFor(FSettings.DelphiVersion, AProjectFile, FVersion);
   Result := ChooseTarget(AProjectFile, AError);
 end;
 

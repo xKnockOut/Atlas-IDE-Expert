@@ -15,6 +15,8 @@ Atlas.Common.Architecture.Service.Tests
 # Atlas.Common.Compiler
 Atlas.Common.Compiler.Backend.Tests
 Atlas.Common.Compiler.TwinPlan.Tests
+Atlas.Common.Compiler.TwinReport.Tests
+Atlas.Common.Compiler.MsBuild.Tests
 Atlas.Common.Compiler.IdeBuild.Tests
 Atlas.Common.Compiler.Tests
 # Atlas.Common.Completion
@@ -1340,10 +1342,12 @@ Mcp.Tools.MergeRisks.Tests
 Mcp.Tools.TestCoverage.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
+Core.BackgroundBuild.Tests
 Core.Sbom.Libraries.Tests
 Core.Sbom.Vulnerabilities.Tests
 Core.Sbom.Outage.Tests
 Core.Linter.Sbom.Tests
+Core.Linter.Build.Tests
 Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Tests
@@ -2513,6 +2517,7 @@ Shell.Composition.StatusPage.Tests
 Shell.Composition.MergeRisks.Tests
 Shell.Composition.SearchCommands.Tests
 Shell.Composition.Sbom.Tests
+Shell.Composition.BackgroundBuild.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests

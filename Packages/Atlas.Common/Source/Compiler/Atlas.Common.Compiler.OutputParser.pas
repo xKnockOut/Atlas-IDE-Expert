@@ -22,6 +22,11 @@ type
     class function ParseLine(const ALine, AWorkingDir: string; out AMessage: TCompilerMessage): Boolean; static;
     /// <summary>Alle Meldungen der Ausgabe, doppelte (MSBuild wiederholt sie am Ende) nur einmal.</summary>
     class function Parse(const ALines: TArray<string>; const AWorkingDir: string): TArray<TCompilerMessage>; static;
+    /// <summary>AItems in ihrer Reihenfolge, gleiche Meldungen an derselben Stelle nur einmal.</summary>
+    class function Distinct(const AItems: TArray<TCompilerMessage>): TArray<TCompilerMessage>; static;
+    /// <summary>Grund eines Fehlschlags ohne Meldung: letzte Zeile des Protokolls ALog, sonst die letzten
+    /// der Konsole AConsole; leer, wenn beide nichts sagen.</summary>
+    class function ReasonOf(const ALog, AConsole: TArray<string>): string; static;
   end;
 
 implementation
@@ -31,6 +36,11 @@ uses
   System.Generics.Collections,
   Atlas.Common.Projects.Paths;
 
+const
+  /// <summary>So viele Zeilen der Konsole nennt der Grund höchstens.</summary>
+  cReasonLines = 3;
+
+/// <summary>True, wenn bei AIndex eine Meldungsnummer steht (Buchstabe und vier Ziffern, frei stehend).</summary>
 function IsCodeAt(const AText: string; AIndex: Integer): Boolean;
 var
   mOffset: Integer;
@@ -52,13 +62,13 @@ begin
   end;
 end;
 
-/// <summary>Klammern der Fundstelle "(…)" vor dem ersten ")"; False ohne Klammern oder mit Meldungsnummer
+/// <summary>Nächste Klammern "(…)", deren ")" hinter AFrom steht; False ohne Klammern oder mit Meldungsnummer
 /// davor.</summary>
-function FindLocationParens(const AText: string; out AOpen, AClose: Integer): Boolean;
+function FindParens(const AText: string; AFrom: Integer; out AOpen, AClose: Integer): Boolean;
 var
   mIndex: Integer;
 begin
-  AClose := Pos(')', AText);
+  AClose := Pos(')', AText, AFrom);
   AOpen := AClose - 1;
   while (AOpen > 0) and (AText[AOpen] <> '(') do
   begin
@@ -100,6 +110,25 @@ begin
   end;
 end;
 
+/// <summary>True, wenn hinter der Klammer AClose der Pfad weitergeht wie in "C:\Program Files (x86)\Unit1.pas(12)".
+/// </summary>
+function IsFolderParen(const AText: string; AClose: Integer): Boolean;
+begin
+  Result := (AClose < Length(AText)) and CharInSet(AText[AClose + 1], ['\', '/']);
+end;
+
+/// <summary>Klammern der Fundstelle in AText mit Zeile und Spalte; Klammern in Ordnernamen zählen nicht.</summary>
+function FindLocation(const AText: string; out AOpen, AClose, ALine, AColumn: Integer): Boolean;
+begin
+  AClose := 0;
+  Result := False;
+  while not Result and FindParens(AText, AClose + 1, AOpen, AClose) do
+  begin
+    Result := not IsFolderParen(AText, AClose) and
+      ReadLineColumn(Copy(AText, AOpen + 1, AClose - AOpen - 1), ALine, AColumn);
+  end;
+end;
+
 /// <summary>Liest "Datei(Zeile)" oder "Datei(Zeile,Spalte)" am Anfang; ARest ist der Text danach.</summary>
 function ReadLocation(const AText: string; out AFileName: string; out ALine, AColumn: Integer;
   out ARest: string): Boolean;
@@ -110,8 +139,7 @@ begin
   AColumn := -1;
   AFileName := '';
   ARest := AText;
-  Result := FindLocationParens(AText, mOpen, mClose) and
-    ReadLineColumn(Copy(AText, mOpen + 1, mClose - mOpen - 1), ALine, AColumn);
+  Result := FindLocation(AText, mOpen, mClose, ALine, AColumn);
   if Result then
   begin
     AFileName := Trim(Copy(AText, 1, mOpen - 1));
@@ -198,7 +226,28 @@ end;
 class function TCompilerOutputParser.Parse(const ALines: TArray<string>;
   const AWorkingDir: string): TArray<TCompilerMessage>;
 var
-  mLine, mKey: string;
+  mLine: string;
+  mItem: TCompilerMessage;
+  mFound: TList<TCompilerMessage>;
+begin
+  mFound := TList<TCompilerMessage>.Create;
+  try
+    for mLine in ALines do
+    begin
+      if ParseLine(mLine, AWorkingDir, mItem) then
+      begin
+        mFound.Add(mItem);
+      end;
+    end;
+    Result := Distinct(mFound.ToArray);
+  finally
+    mFound.Free;
+  end;
+end;
+
+class function TCompilerOutputParser.Distinct(const AItems: TArray<TCompilerMessage>): TArray<TCompilerMessage>;
+var
+  mKey: string;
   mItem: TCompilerMessage;
   mSeen: TDictionary<string, Boolean>;
   mFound: TList<TCompilerMessage>;
@@ -206,16 +255,12 @@ begin
   mSeen := TDictionary<string, Boolean>.Create;
   mFound := TList<TCompilerMessage>.Create;
   try
-    for mLine in ALines do
+    for mItem in AItems do
     begin
-      if ParseLine(mLine, AWorkingDir, mItem) then
+      mKey := LowerCase(mItem.FileName) + '|' + IntToStr(mItem.Line) + '|' + IntToStr(mItem.Column) + '|' +
+        mItem.Code + '|' + mItem.Text;
+      if not mSeen.ContainsKey(mKey) then
       begin
-        mKey := LowerCase(mItem.FileName) + '|' + IntToStr(mItem.Line) + '|' + IntToStr(mItem.Column) + '|' +
-          mItem.Code + '|' + mItem.Text;
-        if mSeen.ContainsKey(mKey) then
-        begin
-          Continue;
-        end;
         mSeen.Add(mKey, True);
         mFound.Add(mItem);
       end;
@@ -224,6 +269,32 @@ begin
   finally
     mFound.Free;
     mSeen.Free;
+  end;
+end;
+
+class function TCompilerOutputParser.ReasonOf(const ALog, AConsole: TArray<string>): string;
+var
+  mIndex, mTaken: Integer;
+begin
+  Result := '';
+  for mIndex := High(ALog) downto 0 do
+  begin
+    if Result = '' then
+    begin
+      Result := Trim(ALog[mIndex]);
+    end;
+  end;
+  if Result = '' then
+  begin
+    mTaken := 0;
+    for mIndex := High(AConsole) downto 0 do
+    begin
+      if (mTaken < cReasonLines) and (Trim(AConsole[mIndex]) <> '') then
+      begin
+        Result := Trim(Trim(AConsole[mIndex]) + ' ' + Result);
+        Inc(mTaken);
+      end;
+    end;
   end;
 end;
 

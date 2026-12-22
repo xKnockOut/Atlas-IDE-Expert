@@ -16,6 +16,10 @@ type
     [Test]
     procedure ReadsMsBuildLinesInAnyLanguage;
     [Test]
+    procedure ReadsLocationBehindFolderWithParens;
+    [Test]
+    procedure ReasonComesFromLogThenConsole;
+    [Test]
     procedure ReadsMessagesWithoutFile;
     [Test]
     procedure SkipsProgressLines;
@@ -118,6 +122,30 @@ begin
   mItem := Parsed('[dcc64 Fatal Error] Projekt.dpr(5): F2613 Unit ''Foo'' not found.');
   Assert.AreEqual(Ord(TCompilerSeverity.Fatal), Ord(mItem.Severity));
   Assert.AreEqual('C:\P\Projekt.dpr', mItem.FileName);
+end;
+
+procedure TCompilerOutputParserTests.ReasonComesFromLogThenConsole;
+begin
+  Assert.AreEqual('b', TCompilerOutputParser.ReasonOf(['a', ' b ', ''], ['c']));
+  Assert.AreEqual('Der Befehl "msbuild" ist entweder falsch geschrieben oder konnte nicht gefunden werden.',
+    TCompilerOutputParser.ReasonOf([], ['Der Befehl "msbuild" ist entweder falsch geschrieben oder', '',
+    'konnte nicht gefunden werden.']));
+  Assert.AreEqual('', TCompilerOutputParser.ReasonOf([], []));
+end;
+
+procedure TCompilerOutputParserTests.ReadsLocationBehindFolderWithParens;
+var
+  mItem: TCompilerMessage;
+begin
+  mItem := Parsed('C:\Program Files (x86)\Lib\Unit1.pas(12,3): warning W1000: Symbol ''Old'' is deprecated');
+  Assert.AreEqual('C:\Program Files (x86)\Lib\Unit1.pas', mItem.FileName);
+  Assert.AreEqual(11, mItem.Line);
+  Assert.AreEqual(2, mItem.Column);
+  Assert.AreEqual('W1000', mItem.Code);
+  // Zahlen in Klammern sind nur direkt am Ende des Dateinamens eine Fundstelle.
+  mItem := Parsed('C:\Lib (2)\Unit1.pas(12) Error: E2003 Undeclared identifier: ''X''');
+  Assert.AreEqual('C:\Lib (2)\Unit1.pas', mItem.FileName);
+  Assert.AreEqual(11, mItem.Line);
 end;
 
 procedure TCompilerOutputParserTests.ReadsMessagesWithoutFile;

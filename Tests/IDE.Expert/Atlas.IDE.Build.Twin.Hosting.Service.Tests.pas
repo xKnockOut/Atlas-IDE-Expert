@@ -9,6 +9,7 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Hosting.Service;
 
@@ -19,6 +20,8 @@ type
   private
     FService: TAtlasTwinService;
     FProject: string;
+    /// <summary>Einstellung build.twin.way.</summary>
+    FWay: string;
     FScript: string;
     FTargets: string;
     FBusy: Boolean;
@@ -58,8 +61,15 @@ type
     procedure TearDown;
     [Test]
     procedure RefusesWithoutProject;
+    /// <summary>Nur die zweite IDE ist gewünscht, ihr Skript fehlt: Der Lauf beginnt erst gar nicht.</summary>
     [Test]
     procedure RefusesWithoutScript;
+    /// <summary>Sonst entscheidet der Server, ob es ohne Skript geht.</summary>
+    [Test]
+    procedure WithoutScriptTheServerDecides;
+    /// <summary>Der gemeldete Weg steht im Stand, ein neuer Lauf beginnt ohne.</summary>
+    [Test]
+    procedure WayIsPartOfTheState;
     [Test]
     procedure WaitsWhileOwnIdeBuilds;
     [Test]
@@ -153,6 +163,7 @@ begin
   FTestSetting := '';
   FPreparing := False;
   FProject := 'C:\G\Atlas.groupproj';
+  FWay := 'auto';
   FScript := 'C:\T\Build-Ide.ps1';
   FTargets := 'Win64/Debug, Win32/Debug';
   FBusy := False;
@@ -175,6 +186,7 @@ begin
   FreeAndNil(FTestDones);
   FTestSetting := '';
   FProject := '';
+  FWay := '';
   FScript := '';
   FTargets := '';
   FStartRefusal := '';
@@ -185,6 +197,7 @@ function TAtlasTwinServiceTests.Services: TAtlasTwinServices;
 begin
   Result := Default(TAtlasTwinServices);
   Result.Project := function: string begin Result := FProject; end;
+  Result.Way := function: string begin Result := FWay; end;
   Result.Script := function: string begin Result := FScript; end;
   Result.Targets := function: string begin Result := FTargets; end;
   Result.Busy := function: Boolean begin Result := FBusy; end;
@@ -288,10 +301,32 @@ end;
 
 procedure TAtlasTwinServiceTests.RefusesWithoutScript;
 begin
+  FWay := 'ide';
   FScript := '';
   Assert.IsFalse(FService.Start);
   Assert.AreEqual(0, Integer(FCalls.Count));
   Assert.IsFalse(FService.Running);
+end;
+
+procedure TAtlasTwinServiceTests.WithoutScriptTheServerDecides;
+begin
+  FScript := '';
+  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FCalls[0].Contains('--build-way auto'), FCalls[0]);
+  Assert.IsFalse(FCalls[0].Contains('--build-script'), FCalls[0]);
+end;
+
+procedure TAtlasTwinServiceTests.WayIsPartOfTheState;
+begin
+  FTargets := 'Win64/Debug';
+  FService.Start;
+  Assert.AreEqual(Ord(TAtlasTwinWay.Unknown), Ord(FStates.Last.Way));
+  FService.TakeProgress('{"way":"compiler"}'#10);
+  Assert.AreEqual(Ord(TAtlasTwinWay.Compiler), Ord(FStates.Last.Way));
+  FDones[0](cOk, 0, '');
+  Assert.AreEqual(Ord(TAtlasTwinWay.Compiler), Ord(FStates.Last.Way), 'auch nach dem Lauf');
+  FService.Start;
+  Assert.AreEqual(Ord(TAtlasTwinWay.Unknown), Ord(FStates.Last.Way));
 end;
 
 procedure TAtlasTwinServiceTests.WaitsWhileOwnIdeBuilds;
@@ -333,7 +368,7 @@ begin
   Assert.AreEqual('Win32/Debug', FService.State.StepTarget);
   OwnBuildEnds;
   Assert.AreEqual(2, Integer(FCalls.Count));
-  Assert.IsTrue(FCalls[1].Contains('-Platform Win32'), FCalls[1]);
+  Assert.IsTrue(FCalls[1].Contains('--platform Win32'), FCalls[1]);
 end;
 
 procedure TAtlasTwinServiceTests.CancelWhileWaitingEndsTheRun;
@@ -365,10 +400,10 @@ procedure TAtlasTwinServiceTests.RunsTargetsOneAfterAnother;
 begin
   Assert.IsTrue(FService.Start);
   Assert.AreEqual(1, Integer(FCalls.Count), 'erst das erste Ziel');
-  Assert.IsTrue(FCalls[0].Contains('-Platform Win64'), FCalls[0]);
+  Assert.IsTrue(FCalls[0].Contains('--platform Win64'), FCalls[0]);
   FDones[0](cOk, 0, '');
   Assert.AreEqual(2, Integer(FCalls.Count));
-  Assert.IsTrue(FCalls[1].Contains('-Platform Win32'), FCalls[1]);
+  Assert.IsTrue(FCalls[1].Contains('--platform Win32'), FCalls[1]);
   Assert.IsTrue(FService.Running);
   FDones[1](cOk, 0, '');
   Assert.IsFalse(FService.Running);
@@ -382,7 +417,7 @@ procedure TAtlasTwinServiceTests.WithoutTargetsOneCallWithDefaults;
 begin
   FTargets := '';
   Assert.IsTrue(FService.Start);
-  Assert.IsFalse(FCalls[0].Contains('-Platform'), FCalls[0]);
+  Assert.IsFalse(FCalls[0].Contains('--platform'), FCalls[0]);
   FDones[0](cOk, 0, '');
   Assert.AreEqual(1, Integer(FCalls.Count));
   Assert.AreEqual(1, FFinishedCount);
@@ -456,7 +491,7 @@ begin
   Assert.AreEqual(0, FFinishedCount, 'kein Ergebnis des abgebrochenen Laufs');
   Assert.IsTrue(FService.Running, 'neu gestartet');
   Assert.AreEqual(2, Integer(FCalls.Count));
-  Assert.IsTrue(FCalls[1].Contains('-Platform Win64'), 'wieder vom ersten Ziel an');
+  Assert.IsTrue(FCalls[1].Contains('--platform Win64'), 'wieder vom ersten Ziel an');
   FDones[1](cOk, 0, '');
   FDones[2](cOk, 0, '');
   Assert.AreEqual(1, FFinishedCount);
@@ -491,7 +526,7 @@ begin
   Assert.IsTrue(FService.Start);
   Assert.AreEqual(0, Integer(FCalls.Count), 'erst die Kopie, dann der Bau');
   FPrepares[0](Prepared);
-  Assert.IsTrue(FCalls[0].Contains('-Project ' + Prepared.Project), FCalls[0]);
+  Assert.IsTrue(FCalls[0].Contains('--build ' + Prepared.Project), FCalls[0]);
   FDones[0](('{"steps":[{"project":"' + mCopy + 'App.dproj","ok":false,"seconds":1,"messages":[' +
     '{"file":"' + mCopy + 'A.pas","line":3,"severity":"error","text":"x"},' +
     '{"file":"fremd.pas","line":1,"severity":"error","text":"y"}]}]}').Replace('\', '\\'), 0, '');
@@ -711,10 +746,10 @@ end;
 
 procedure TAtlasTwinServiceTests.RefusalIsPartOfTheState;
 begin
-  FScript := '';
+  FProject := '';
   Assert.IsFalse(FService.Start);
   Assert.AreEqual(FMessages[0], FStates.Last.Error);
-  FScript := 'C:\T\Build-Ide.ps1';
+  FProject := 'C:\G\Atlas.groupproj';
   Assert.IsTrue(FService.Start);
   Assert.AreEqual('', FStates.Last.Error);
   Assert.IsFalse(FService.Start, 'läuft schon');

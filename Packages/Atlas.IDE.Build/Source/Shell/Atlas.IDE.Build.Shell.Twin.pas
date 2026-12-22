@@ -1,8 +1,8 @@
-﻿/// <summary>Bau-Zwilling in der IDE: setzt den Ablauf aus Kopie des Arbeitsstands, Skriptprozess, Tests, Anzeige und
+﻿/// <summary>Bau-Zwilling in der IDE: setzt den Ablauf aus Kopie des Arbeitsstands, Bauprozess, Tests, Anzeige und
 /// Auslösern zusammen.</summary>
 /// <remarks>
 /// Bau-Zwilling (#2303) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Twin.Hosting.Service) mit allem zusammen, was nur
-/// die IDE und Windows können: das Skript Tools\Build-Ide.ps1 als eigener Prozess (Atlas.IDE.Build.Shell.TwinProcess),
+/// die IDE und Windows können: AtlasServer --build als eigener Prozess (Atlas.IDE.Build.Shell.TwinProcess),
 /// die Kopie des Arbeitsstands vor dem ersten Ziel und die Tests nach dem Bau (Atlas.IDE.Build.Shell.TwinJobs), Fenster
 /// und Statusfeld (Atlas.IDE.Build.Shell.TwinWindow). Ein Zeitgeber fragt während eines Laufs jede Sekunde den Prozess
 /// ab und führt die Anzeige nach. Nur im Hauptthread.
@@ -162,6 +162,12 @@ begin
   end;
 end;
 
+/// <summary>Einstellung build.twin.way.</summary>
+function Way: string;
+begin
+  Result := TAtlasSettings.Current.BuildTwinWay;
+end;
+
 /// <summary>Einstellung build.twin.targets.</summary>
 function Targets: string;
 begin
@@ -174,13 +180,13 @@ begin
   Result := TAtlasSettings.Current.BuildTwinTests;
 end;
 
-/// <summary>Startet das Skript mit AArguments im Ordner des Projekts.</summary>
-function RunScript(const AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean;
+/// <summary>Startet den Server mit AArguments im Ordner des Projekts.</summary>
+function RunServer(const AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean;
 begin
   Result := TAtlasBuildShellTwinProcess.Run(ExtractFilePath(ProjectToBuild), AArguments, ADone, AReason);
 end;
 
-/// <summary>Bricht ab, was gerade läuft: die Vorbereitung der Kopie, das Skript oder die Tests.</summary>
+/// <summary>Bricht ab, was gerade läuft: die Vorbereitung der Kopie, den Bau oder die Tests.</summary>
 procedure StopRun;
 begin
   TAtlasBuildShellTwinJobs.Cancel;
@@ -205,11 +211,12 @@ function Services: TAtlasTwinServices;
 begin
   Result := Default(TAtlasTwinServices);
   Result.Project := ProjectToBuild;
+  Result.Way := Way;
   Result.Script := FindScript;
   Result.Targets := Targets;
   Result.Busy := OwnBuildRuns;
   Result.Prepare := TAtlasBuildShellTwinJobs.Prepare;
-  Result.Run := RunScript;
+  Result.Run := RunServer;
   Result.Tests := TestProjects;
   Result.Test := TAtlasBuildShellTwinJobs.RunTests;
   Result.Stop := StopRun;
@@ -219,7 +226,7 @@ end;
 
 { TTwinTimer }
 
-/// <summary>Fortschritt des Skripts an den Ablauf.</summary>
+/// <summary>Fortschritt des Baus an den Ablauf.</summary>
 procedure TakeProgress(AText: string);
 begin
   GService.TakeProgress(AText);

@@ -159,6 +159,8 @@
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Edition.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Backend.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.TwinPlan.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.TwinReport.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.MsBuild.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.Contract.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.Anonymizer.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.BugReport.pas"/>

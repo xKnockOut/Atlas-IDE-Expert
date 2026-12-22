@@ -69,6 +69,10 @@ type
     /// <summary>Installation zu AVersion; nil ohne Version oder Erzeuger. Löst EProjectError aus wie der
     /// Erzeuger.</summary>
     function InstallationOf(const AVersion: string): ILibraryPathProvider;
+    /// <summary>Installation, mit der AProjectFile gebaut wird, wie beim Index: AConfigured (delphiVersion), sonst die
+    /// Version des Projekts, sonst die neueste; AVersion nennt sie. nil, wenn sie nicht installiert oder nicht lesbar
+    /// ist.</summary>
+    function InstallationFor(const AConfigured, AProjectFile: string; out AVersion: string): ILibraryPathProvider;
     /// <summary>Melder über ATransport; nil ohne Erzeuger.</summary>
     function PublisherFor(const ATransport: IJsonRpcTransport): TConfigurationIssuesPublisher;
   end;
@@ -201,7 +205,9 @@ type
 implementation
 
 uses
-  Atlas.Common.Index.CacheDirectory;
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Index.CacheDirectory,
+  Atlas.Common.Projects.DelphiVersions;
 
 { TCoreWorkspaceServices }
 
@@ -234,6 +240,33 @@ begin
   if (AVersion <> '') and Assigned(Installation) then
   begin
     Result := Installation(AVersion);
+  end;
+end;
+
+function TCoreWorkspaceFactories.InstallationFor(const AConfigured, AProjectFile: string;
+  out AVersion: string): ILibraryPathProvider;
+var
+  mInstalled: TArray<string>;
+  mMissing: Boolean;
+  mProjectVersion: string;
+begin
+  Result := nil;
+  mProjectVersion := '';
+  if FileExists(AProjectFile) then
+  begin
+    mProjectVersion := TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile));
+  end;
+  mInstalled := Versions;
+  AVersion := TDelphiVersions.Choose(AConfigured, mProjectVersion, mInstalled, mMissing);
+  if TDelphiVersions.IsInstalled(AVersion, mInstalled) then
+  begin
+    try
+      Result := InstallationOf(AVersion);
+    except
+      // Ohne lesbare Installation fehlen nur ihre Pfade; der Aufrufer arbeitet ohne sie weiter.
+      on EProjectError do
+        Result := nil;
+    end;
   end;
 end;
 

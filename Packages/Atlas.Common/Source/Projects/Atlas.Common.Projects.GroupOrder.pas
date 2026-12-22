@@ -59,6 +59,13 @@ type
       static;
     /// <summary>Verstöße gegen die Kompilierreihenfolge, dann Zyklen; leer bei einer korrekten Gruppe.</summary>
     class function Check(const AMembers: TArray<TGroupMember>): TArray<TGroupOrderFinding>; static;
+    /// <summary>Projektdateien von AMembers so, dass jedes Projekt nach denen der Gruppe steht, die es braucht; sonst
+    /// in der Reihenfolge der Gruppe. Ein Zyklus endet beim schon besuchten Projekt.</summary>
+    class function BuildOrder(const AMembers: TArray<TGroupMember>): TArray<string>; static;
+    /// <summary>Projektdateien der Gruppe, die AProject unmittelbar braucht (eingetragene Abhängigkeit oder genutztes
+    /// Package); leer bei einem Projekt außerhalb der Gruppe.</summary>
+    class function NeededProjects(const AMembers: TArray<TGroupMember>; const AProject: string): TArray<string>;
+      static;
     /// <summary>Trägt in AText der .groupproj ADependency (Include-Eintrag) als Abhängigkeit von AProject (Include
     /// -Eintrag) ein; False (AText unverändert), wenn AProject fehlt oder die Abhängigkeit schon steht.</summary>
     class function AddDependency(var AText: string; const AProject, ADependency: string): Boolean; static;
@@ -366,6 +373,72 @@ begin
     Result := Result + mSearch.Run;
   finally
     mSearch.Free;
+  end;
+end;
+
+{ Bauen }
+
+type
+  /// <summary>Tiefensuche über die Gruppe: erst, was ein Projekt braucht, dann das Projekt selbst.</summary>
+  TBuildOrderSearch = record
+    /// <summary>Projekte der Gruppe.</summary>
+    Members: TArray<TGroupMember>;
+    /// <summary>Schon besuchte Projekte (gleiche Stelle wie in Members).</summary>
+    Visited: TArray<Boolean>;
+    /// <summary>Projektdateien in Bau-Reihenfolge.</summary>
+    Order: TArray<string>;
+    /// <summary>Hängt das Projekt AIndex hinter alles, was es braucht.</summary>
+    procedure Visit(AIndex: Integer);
+  end;
+
+procedure TBuildOrderSearch.Visit(AIndex: Integer);
+var
+  mTarget: Integer;
+begin
+  if Visited[AIndex] then
+  begin
+    Exit;
+  end;
+  Visited[AIndex] := True;
+  for mTarget in Successors(Members, AIndex) do
+  begin
+    Visit(mTarget);
+  end;
+  Order := Order + [Members[AIndex].FileName];
+end;
+
+class function TGroupOrder.BuildOrder(const AMembers: TArray<TGroupMember>): TArray<string>;
+var
+  mSearch: TBuildOrderSearch;
+  mIndex: Integer;
+begin
+  mSearch := Default(TBuildOrderSearch);
+  mSearch.Members := AMembers;
+  SetLength(mSearch.Visited, Length(AMembers));
+  for mIndex := 0 to High(AMembers) do
+  begin
+    mSearch.Visit(mIndex);
+  end;
+  Result := mSearch.Order;
+end;
+
+class function TGroupOrder.NeededProjects(const AMembers: TArray<TGroupMember>;
+  const AProject: string): TArray<string>;
+var
+  mAt, mTarget: Integer;
+begin
+  Result := nil;
+  mAt := IndexOfFile(AMembers, AProject);
+  if mAt < 0 then
+  begin
+    Exit;
+  end;
+  for mTarget in Successors(AMembers, mAt) do
+  begin
+    if mTarget <> mAt then
+    begin
+      Result := Result + [AMembers[mTarget].FileName];
+    end;
   end;
 end;
 

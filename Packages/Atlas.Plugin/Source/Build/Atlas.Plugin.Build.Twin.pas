@@ -1,12 +1,12 @@
-﻿/// <summary>Bau-Zwilling: Ziele, Kommandozeile und Ergebnis eines Builds in einer zweiten IDE.</summary>
+﻿/// <summary>Bau-Zwilling: Ziele, Kommandozeile und Ergebnis eines Baus im Hintergrund.</summary>
 /// <remarks>
-/// Bau-Zwilling (#2303), Rechnung ohne VCL, Open Tools API und Prozesse: Atlas lässt die Projektgruppe von einer
-/// zweiten
-/// IDE im eigenen Registry-Profil bauen (Tools/Build-Ide.ps1) und zeigt das Ergebnis in der eigenen IDE.
+/// Bau-Zwilling (#2303), Rechnung ohne VCL, Open Tools API und Prozesse: Atlas lässt die Projektgruppe vom Server bauen
+/// (AtlasServer --build: MSBuild oder eine zweite IDE über Tools/Build-Ide.ps1) und zeigt das Ergebnis in der eigenen
+/// IDE.
 /// - ParseTargets liest build.twin.targets („Win64/Debug, Win32/Debug“; Plattform und Konfiguration, die Konfiguration
 ///   darf fehlen).
-/// - Arguments setzt die Kommandozeile des Skripts zusammen (ein Aufruf je Ziel).
-/// - ParseResult wertet das JSON des Skripts aus ({"ok", "summary", "steps": [{project, ok, seconds, messages[],
+/// - Arguments setzt die Kommandozeile des Servers zusammen (ein Aufruf je Ziel).
+/// - ParseResult wertet das JSON des Servers aus ({"ok", "summary", "steps": [{project, ok, seconds, messages[],
 ///   output, reason, skipped}]}) und macht daraus die Zeilen der Mehrfach-Builds
 ///   (Atlas.Plugin.Build.Contract.Matrix): je Projekt und Plattform eine Zeile mit Ergebnis, Dauer, Zahlen und
 ///   Meldungen; „skipped“ nennt das Projekt, ohne das dieses nicht gebaut werden kann.
@@ -17,12 +17,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix;
+  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin;
 
 type
   TAtlasTwinTarget = record
     Platform: string;
-    /// <summary>'' = Konfiguration der Bau-IDE.</summary>
+    /// <summary>'' = im Projekt eingestellte Konfiguration.</summary>
     Config: string;
   end;
 
@@ -38,19 +39,17 @@ type
     class function ProjectTitle(const AProjectFile: string): string; static;
     /// <summary>Ziel ATarget als Text „Plattform/Konfiguration“.</summary>
     class function TargetName(const ATarget: TAtlasTwinTarget): string; static;
-    /// <summary>Argumente für pwsh: -File AScript -Project AProject [-Platform] [-Configuration] -Mode AMode
-    /// -ContinueOnError -Json.</summary>
-    class function Arguments(const AScript, AProject: string; const ATarget: TAtlasTwinTarget; const AMode: string):
+    /// <summary>Argumente für AtlasServer: AProject für ATarget bauen, nur Geändertes. AWay: Einstellung build.twin.way;
+    /// AScript: Tools\Build-Ide.ps1 für die zweite IDE, '' = nicht gefunden.</summary>
+    class function Arguments(const AProject: string; const ATarget: TAtlasTwinTarget; const AWay, AScript: string):
       string; static;
-    /// <summary>Zeilen aus dem JSON des Skripts für das Ziel ATarget. False mit Grund in AError, wenn es kein JSON mit
-    /// „steps“ ist; ein Lauf, den das Skript selbst abbricht (kein "steps"), steht dann als Grund da.</summary>
+    /// <summary>Zeilen aus dem JSON des Servers für das Ziel ATarget. False mit Grund in AError, wenn es kein JSON mit
+    /// „steps“ ist; bricht der Bau ab, ist die Antwort leer.</summary>
     class function ParseResult(const AJson: string; const ATarget: TAtlasTwinTarget;
       out ARows: TArray<TAtlasMatrixRow>; out AError: string): Boolean; static;
-    /// <summary>Zeilen des Ziels ATarget aus dem Fortschritt, den das Skript während des Laufs auf stderr schreibt:
-    /// fertige mit Ergebnis, die laufende als Building, der Rest als Pending. Leer, solange die Liste der Projekte
-    /// fehlt (älteres Skript). AError: Grund, aus dem das Skript selbst abbrach, sonst ''.</summary>
-    class function ParseProgress(const AText: string; const ATarget: TAtlasTwinTarget; out AError: string):
-      TArray<TAtlasMatrixRow>; static;
+    /// <summary>Fortschritt des Ziels ATarget aus dem Text AText, den der Server während des Laufs auf stderr
+    /// schreibt.</summary>
+    class function ParseProgress(const AText: string; const ATarget: TAtlasTwinTarget): TAtlasTwinProgress; static;
   end;
 
 implementation
@@ -64,12 +63,20 @@ uses
 
 const
   cSeparator = '/';
-  cArgsHead = '-NoProfile -ExecutionPolicy Bypass -File ';
-  cArgProject = ' -Project ';
-  cArgPlatform = ' -Platform ';
-  cArgConfig = ' -Configuration ';
-  cArgTail = ' -ContinueOnError -Json';
-  cArgMode = ' -Mode ';
+  /// <summary>Anfang der Argumente, danach das Projekt.</summary>
+  cArgBuild = '--build ';
+  /// <summary>Antwort als JSON; übersetzt wird nur Geändertes.</summary>
+  cArgFixed = ' --format json --build-mode make';
+  /// <summary>Weg.</summary>
+  cArgWay = ' --build-way ';
+  /// <summary>Skript der zweiten IDE.</summary>
+  cArgScript = ' --build-script ';
+  /// <summary>Plattform.</summary>
+  cArgPlatform = ' --platform ';
+  /// <summary>Konfiguration.</summary>
+  cArgConfig = ' --config ';
+  /// <summary>Werte von "way" im Fortschritt.</summary>
+  cWayNames: array[TAtlasTwinWay] of string = ('', 'compiler', 'ide');
   cMsPerSecond = 1000;
 
 function SeverityOf(const AText: string): TAtlasCompilerSeverity;
@@ -164,33 +171,58 @@ begin
   Result.State := AState;
 end;
 
-/// <summary>Trägt eine Fortschrittszeile ALine des Skripts in ARows ein; anderer Text und eine erst halb geschriebene
-/// Zeile ändern nichts. AError bekommt den Grund, wenn das Skript abbricht.</summary>
-procedure TakeProgress(const ALine: string; const ATarget: TAtlasTwinTarget; var ARows: TArray<TAtlasMatrixRow>;
-  var AError: string);
+/// <summary>Weg mit dem Namen AName; ADefault, wenn es ihn nicht gibt.</summary>
+function WayOf(const AName: string; ADefault: TAtlasTwinWay): TAtlasTwinWay;
+var
+  mWay: TAtlasTwinWay;
+begin
+  Result := ADefault;
+  for mWay := Succ(Low(TAtlasTwinWay)) to High(TAtlasTwinWay) do
+  begin
+    if SameText(AName, cWayNames[mWay]) then
+    begin
+      Result := mWay;
+    end;
+  end;
+end;
+
+/// <summary>Name und Wert eines Arguments; '' ohne Wert.</summary>
+function Argument(const AName, AValue: string): string;
+begin
+  Result := '';
+  if AValue <> '' then
+  begin
+    Result := AName + TTextCommandLine.Quote(AValue);
+  end;
+end;
+
+/// <summary>Trägt eine Zeile ALine des Fortschritts in AProgress ein; anderer Text und eine erst halb geschriebene
+/// Zeile ändern nichts.</summary>
+procedure TakeProgress(const ALine: string; const ATarget: TAtlasTwinTarget; var AProgress: TAtlasTwinProgress);
 var
   mLine, mStep: TJSONObject;
   mProject: string;
 begin
   mLine := TJsonRead.ParseObjectOrEmpty(ALine.Trim);
   try
+    AProgress.Way := WayOf(TJsonRead.Text(mLine, 'way'), AProgress.Way);
     for mProject in TJsonRead.Strings(mLine, 'projects') do
     begin
-      PutRow(ARows, OpenRow(mProject, ATarget, TAtlasMatrixState.Pending));
+      PutRow(AProgress.Rows, OpenRow(mProject, ATarget, TAtlasMatrixState.Pending));
     end;
     mProject := TJsonRead.Text(mLine, 'building');
     if mProject <> '' then
     begin
-      PutRow(ARows, OpenRow(mProject, ATarget, TAtlasMatrixState.Building));
+      PutRow(AProgress.Rows, OpenRow(mProject, ATarget, TAtlasMatrixState.Building));
     end;
     mStep := TJsonRead.Obj(mLine, 'step');
     if mStep <> nil then
     begin
-      PutRow(ARows, RowOf(mStep, ATarget));
+      PutRow(AProgress.Rows, RowOf(mStep, ATarget));
     end;
     if TJsonRead.Text(mLine, 'error') <> '' then
     begin
-      AError := TJsonRead.Text(mLine, 'error');
+      AProgress.Error := TJsonRead.Text(mLine, 'error');
     end;
   finally
     mLine.Free;
@@ -256,20 +288,11 @@ begin
   end;
 end;
 
-class function TAtlasBuildTwin.Arguments(const AScript, AProject: string; const ATarget: TAtlasTwinTarget;
-  const AMode: string): string;
+class function TAtlasBuildTwin.Arguments(const AProject: string; const ATarget: TAtlasTwinTarget; const AWay,
+  AScript: string): string;
 begin
-  Result := cArgsHead + TTextCommandLine.Quote(AScript) + cArgProject +
-    TTextCommandLine.Quote(AProject);
-  if ATarget.Platform <> '' then
-  begin
-    Result := Result + cArgPlatform + TTextCommandLine.Quote(ATarget.Platform);
-  end;
-  if ATarget.Config <> '' then
-  begin
-    Result := Result + cArgConfig + TTextCommandLine.Quote(ATarget.Config);
-  end;
-  Result := Result + cArgMode + TTextCommandLine.Quote(AMode) + cArgTail;
+  Result := Argument(cArgBuild, AProject) + cArgFixed + Argument(cArgWay, AWay) + Argument(cArgScript, AScript) +
+    Argument(cArgPlatform, ATarget.Platform) + Argument(cArgConfig, ATarget.Config);
 end;
 
 class function TAtlasBuildTwin.ParseResult(const AJson: string; const ATarget: TAtlasTwinTarget;
@@ -297,16 +320,15 @@ begin
   end;
 end;
 
-class function TAtlasBuildTwin.ParseProgress(const AText: string; const ATarget: TAtlasTwinTarget;
-  out AError: string): TArray<TAtlasMatrixRow>;
+class function TAtlasBuildTwin.ParseProgress(const AText: string; const ATarget: TAtlasTwinTarget):
+  TAtlasTwinProgress;
 var
   mLine: string;
 begin
-  Result := nil;
-  AError := '';
+  Result := Default(TAtlasTwinProgress);
   for mLine in AText.Split([#10]) do
   begin
-    TakeProgress(mLine, ATarget, Result, AError);
+    TakeProgress(mLine, ATarget, Result);
   end;
 end;
 

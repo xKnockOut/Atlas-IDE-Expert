@@ -583,6 +583,7 @@ begin
   ASettings.BuildTwinEnabled := False;
   ASettings.BuildTwinScript := 'C:\T\Build-Ide.ps1';
   ASettings.BuildTwinTargets := 'Win64/Debug';
+  ASettings.BuildTwinWay := 'compiler';
   ASettings.BuildTwinTests := '*.Tests';
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
@@ -856,6 +857,7 @@ begin
   Assert.IsFalse(ALoaded.BuildTwinEnabled, 'build.twin.enabled (#2303)');
   Assert.AreEqual('C:\T\Build-Ide.ps1', ALoaded.BuildTwinScript, 'build.twin.script (#2303)');
   Assert.AreEqual('Win64/Debug', ALoaded.BuildTwinTargets, 'build.twin.targets (#2303)');
+  Assert.AreEqual('compiler', ALoaded.BuildTwinWay, 'build.twin.way (#2303)');
   Assert.AreEqual('*.Tests', ALoaded.BuildTwinTests, 'build.twin.tests (#2303)');
   Assert.IsFalse(ALoaded.TodoList);
   Assert.IsFalse(ALoaded.MetricsReport);

@@ -149,6 +149,11 @@ begin
   mLaunch := TAtlasProcessLaunch.Create(ARequest.Executable, CommandLineOf(ARequest), ARequest.WorkingDir, 0,
     AWritePipe, AWritePipe);
   mLaunch.Hidden := True;
+  if ARequest.LowPriority then
+  begin
+    // Kindprozesse erben die Klasse, auch der Compiler hinter MSBuild.
+    mLaunch.Flags := mLaunch.Flags or BELOW_NORMAL_PRIORITY_CLASS;
+  end;
   if AJob <> nil then
   begin
     mLaunch.Flags := mLaunch.Flags or CREATE_SUSPENDED;

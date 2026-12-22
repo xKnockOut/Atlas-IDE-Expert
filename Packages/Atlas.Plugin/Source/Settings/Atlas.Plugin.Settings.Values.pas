@@ -1210,9 +1210,12 @@ type
     /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber
     /// suchen.</summary>
     property BuildTwinScript: string read FBuild.BuildTwinScript write FBuild.BuildTwinScript;
-    /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie in
-    /// der Bau-IDE.</summary>
+    /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie im
+    /// Projekt eingestellt.</summary>
     property BuildTwinTargets: string read FBuild.BuildTwinTargets write FBuild.BuildTwinTargets;
+    /// <summary>Weg des Zwillings (build.twin.way): auto (MSBuild mit dem Kommandozeilen-Compiler, wo Delphi ihn
+    /// erlaubt, sonst die zweite IDE), compiler oder ide.</summary>
+    property BuildTwinWay: string read FBuild.BuildTwinWay write FBuild.BuildTwinWay;
     /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
     /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
     property BuildTwinTrigger: string read FBuild.BuildTwinTrigger write FBuild.BuildTwinTrigger;
