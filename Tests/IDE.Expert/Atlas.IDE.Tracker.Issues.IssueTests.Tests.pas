@@ -125,6 +125,8 @@ type
     /// <inheritdoc/>
     procedure CommentDone(const AError: string);
     /// <inheritdoc/>
+    procedure AddCommentDraft(const ADraft: string);
+    /// <inheritdoc/>
     procedure BindComment(const AAssist: IAtlasCommentAssist);
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
@@ -265,6 +267,10 @@ begin
 end;
 
 procedure TFakeView.CommentDone(const AError: string);
+begin
+end;
+
+procedure TFakeView.AddCommentDraft(const ADraft: string);
 begin
 end;
 
