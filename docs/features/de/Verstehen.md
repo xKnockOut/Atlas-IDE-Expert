@@ -123,9 +123,10 @@ Fenster *Atlas-Abfrage*, *Ansicht › Atlas › Abfrage*.
 
 - Fragen an den Index in einer kleinen Sprache wie `classes where inherits TForm and methods > 40 order by methods desc` oder `methods where complexity > 15 and callers = 0`
 - Verwendungsstellen eines Symbols mit `usages where symbol = TFoo`, zusammengefasst mit `group by pattern` (Anzahl und ein Beispiel je Muster, bevorzugt aus getesteten Routinen ohne Befunde; Felder `tested` und `findings`); Kurzform `@examples TFoo` (#3924)
+- nach `group by` klappt der Pfeil vor einer Zeile (oder *Pfeil rechts* und *Pfeil links*) die Stellen der Gruppe auf und zu; Doppelklick oder *Enter* springt zur Stelle (#3924)
 - mit Vervollständigung, sortierbaren Spalten und Sprung zur Deklaration
 - gespeicherte Abfragen in `atlas.json` laufen als Regel `query:<name>` im Editor, bei `--check` und in SARIF
-- dieselbe Sprache im MCP-Werkzeug `query_code` und mit `AtlasServer --query`
+- dieselbe Sprache im MCP-Werkzeug `query_code` und mit `AtlasServer --query`; das Feld `findings` ist dort gefüllt, im Fenster leer
 
 <a id="window-atlashotspots"></a>
 ## Hotspots (#1354)

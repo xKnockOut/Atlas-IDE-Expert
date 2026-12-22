@@ -5,7 +5,8 @@
 // zeigen“, Abschalten und Zeile kopieren über das Kontextmenü, die Wahl folgt
 // der Funktion über einen neuen Stand, Zeichnen ohne Fehler, Knöpfe der Leiste
 // in einer zweiten Zeile, wenn das Fenster schmal ist; „Auswerten“ unter den
-// Hängern (#3636): mit der Einstellung zu sehen, während der Auswertung gesperrt.
+// Hängern (#3636): mit der Einstellung zu sehen, während der Auswertung gesperrt; der
+// Reiter „Stabilität“ (#4016) arbeitet auch ohne Messung und ohne die Leiste.
 
 interface
 
@@ -37,6 +38,8 @@ type
     [Test]
     procedure SelectionOfTheRestStays;
     [Test]
+    procedure StabilityWorksWithoutTimings;
+    [Test]
     procedure BarShowsBusyThresholdAndPause;
     [Test]
     procedure OnlyFilterAndMenuActions;
@@ -44,6 +47,8 @@ type
     procedure SelectionFollowsFeature;
     [Test]
     procedure PaintsAllPages;
+    [Test]
+    procedure NarrowWindowWrapsTheTabs;
     [Test]
     procedure BarTwoRowsRule;
     [Test]
@@ -199,6 +204,26 @@ begin
     mFrame.SelectPage(TAtlasDiagnosticPage.Completion);
     Assert.IsFalse(mFrame.Bar.Visible, 'die Vervollständigung hat eigene Knöpfe');
     Assert.IsFalse(mFrame.Server.Visible);
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.StabilityWorksWithoutTimings;
+var
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mFrame := TAtlasDiagnosticsFrame.Create(nil);
+  try
+    mFrame.SetPluginTimings(False);
+    mFrame.SelectPage(TAtlasDiagnosticPage.Stability);
+    Assert.IsTrue(mFrame.Stability.Visible);
+    Assert.IsFalse(mFrame.OffNote.Visible, 'der Hinweis gilt der Messung');
+    mFrame.SetPluginTimings(True);
+    Assert.IsTrue(mFrame.Stability.Visible);
+    Assert.IsFalse(mFrame.Bar.Visible or mFrame.Footer.Visible, 'Leiste und Fußzeile gehören der Messung');
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabStability),
+      TAtlasDiagnosticTabs.Caption(TAtlasDiagnosticPage.Stability));
   finally
     mFrame.Free;
   end;
@@ -464,6 +489,45 @@ begin
     end;
     Application.ProcessMessages;
     Assert.AreEqual(Ord(High(TAtlasDiagnosticPage)), Ord(mFrame.ActivePage));
+  finally
+    mForm.Free;
+  end;
+end;
+
+/// <summary>Prüft, dass jeder Reiter ganz in der Leiste liegt und dort anzuklicken ist.</summary>
+procedure CheckTabs(ATabs: TAtlasDiagnosticTabs; const AWhat: string);
+var
+  mFound, mPage: TAtlasDiagnosticPage;
+  mRect: TRect;
+begin
+  for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
+  begin
+    mRect := ATabs.TabRect(mPage);
+    Assert.IsTrue((mRect.Left >= 0) and (mRect.Right <= ATabs.Width) and (mRect.Bottom <= ATabs.Height),
+      AWhat + ': ' + TAtlasDiagnosticTabs.Caption(mPage));
+    Assert.IsTrue(ATabs.PageAt(mRect.CenterPoint.X, mRect.CenterPoint.Y, mFound), AWhat);
+    Assert.AreEqual(Ord(mPage), Ord(mFound), AWhat);
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.NarrowWindowWrapsTheTabs;
+var
+  mForm: TForm;
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mForm);
+    mForm.Show;
+    mForm.ClientWidth := mForm.ScaleValue(1200);
+    Application.ProcessMessages;
+    CheckTabs(mFrame.Tabs, 'breit');
+    Assert.AreEqual(0, mFrame.Tabs.TabRect(TAtlasDiagnosticPage.Stability).Top, 'eine Zeile');
+    mForm.ClientWidth := mForm.ScaleValue(328);
+    Application.ProcessMessages;
+    CheckTabs(mFrame.Tabs, 'schmal');
+    Assert.IsTrue(mFrame.Tabs.TabRect(TAtlasDiagnosticPage.Stability).Top > 0, 'umgebrochen');
+    Assert.IsTrue(mFrame.Bar.Top >= mFrame.Tabs.Top + mFrame.Tabs.Height, 'die Leiste rückt nach unten');
   finally
     mForm.Free;
   end;

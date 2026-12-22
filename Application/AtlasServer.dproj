@@ -235,6 +235,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.CodePageChar.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Win64.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Naming.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas"/>
@@ -589,6 +590,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.StatusPage.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.MergeRisks.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.RuleGaps.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LeakSetup.pas"/>
@@ -676,6 +678,7 @@
         <DCCReference Include="Source\Core\Core.Linter.FileFormat.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.TestCoverage.pas"/>
@@ -688,6 +691,7 @@
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
+        <DCCReference Include="Source\Core\Core.VcsProjects.pas"/>
         <DCCReference Include="Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.RuleGaps.pas"/>

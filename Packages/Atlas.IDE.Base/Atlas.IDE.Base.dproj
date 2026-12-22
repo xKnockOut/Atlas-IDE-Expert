@@ -144,6 +144,7 @@
         <DCCReference Include="..\Atlas.Text\Source\TestResults\Atlas.Text.SelfTestFile.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IdeContext\Atlas.Text.IdeContext.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\ProjectMatching\Atlas.Text.ProjectMatching.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Xml\Atlas.Text.Xml.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Coverage\Atlas.Text.Coverage.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\MapFile\Atlas.Text.MapFile.pas"/>
@@ -397,6 +398,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Session.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Startup.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Stability.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Status.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Tools.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas"/>
@@ -776,6 +778,8 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.MouseHistory.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice.pas"/>
         <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.SafeMode.pas"/>
+        <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Stability.pas"/>
+        <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.StabilityTab.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Edition.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Strings.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.AddressSpace.pas"/>
@@ -783,6 +787,10 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Timing.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginReport.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GridLayout.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityView.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityModel.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityLayout.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoad.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadView.pas"/>
@@ -795,6 +803,12 @@
         </DCCReference>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.KeyGrid.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityRows.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityBars.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityPage.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginParts.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ModulePage.pas"/>
@@ -852,7 +866,6 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Sections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.Summary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VcsSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Model.pas"/>

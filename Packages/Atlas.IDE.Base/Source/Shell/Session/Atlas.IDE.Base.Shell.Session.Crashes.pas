@@ -25,9 +25,12 @@ uses
 type
   /// <summary>Ende und Abstürze des Servers, Absturzfälle und übersprungene Anfragen.</summary>
   TAtlasCodeInsightCrashes = class(TAtlasCodeInsightCommands)
+  private
+    FOnServerCrash: TProc<string>;
   protected
     /// <summary>Der Server endete von selbst (Lese-Thread): Ursache, Laufzeit und letzte Anfrage
-    /// ins Protokoll, Ursache ins Statusfeld; nach zwei gleichen Abstürzen anhalten (ServerHeld).</summary>
+    /// ins Protokoll, Ursache an OnServerCrash (#4016) und ins Statusfeld; nach zwei gleichen Abstürzen anhalten
+    /// (ServerHeld).</summary>
     procedure ServerEnded(const AInfo: TLspCloseInfo); override;
     /// <summary>Hauptthread: Statusfeld und Benachrichtigung mit Neustart und Fehlerbericht.</summary>
     procedure ServerHeld(ACode: Cardinal);
@@ -49,6 +52,9 @@ type
     procedure CrashSkipChanged(const ASkip: TAtlasCrashSkip);
     /// <summary>„Erneut versuchen“ einer übersprungenen Anfrage an AUri.</summary>
     function RetryAction(const AUri: string): TProc;
+  public
+    /// <summary>Der Server endete von selbst, mit der Ursache aus dem Exit-Code (#4016); aus dem Lese-Thread.</summary>
+    property OnServerCrash: TProc<string> read FOnServerCrash write FOnServerCrash;
   end;
 
 implementation
@@ -87,6 +93,10 @@ begin
   // atlas.log für den Fehlerbericht, das Diagnoseprotokoll für den zeitlichen Zusammenhang mit den Aufrufen.
   TAtlasGuard.Log(mLine);
   Report(mLine);
+  if Assigned(FOnServerCrash) then
+  begin
+    FOnServerCrash(TAtlasServerExits.Describe(mCode));
+  end;
   mContinues := FCrashes.Crashed(mCode);
   if not mContinues then
   begin

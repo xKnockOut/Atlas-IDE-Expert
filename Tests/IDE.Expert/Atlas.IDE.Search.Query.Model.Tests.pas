@@ -46,11 +46,22 @@ type
     procedure ModelReadsAnswerAndCatalog;
     [Test]
     procedure ModelCompletesSavesAndBuildsRequests;
+    /// <summary>group by (#3924): Stellen je Gruppe aus der Antwort, aufgeklappt hinter ihrer Zeile.</summary>
+    [Test]
+    procedure GroupsExpandToTheirMembers;
+    /// <summary>Hat der Server die Stellen gekürzt, steht dahinter eine Zeile mit der Zahl der fehlenden.</summary>
+    [Test]
+    procedure ShortenedGroupsNameTheRest;
+    /// <summary>Die aufgeklappte Gruppe bleibt nach dem Sortieren aufgeklappt.</summary>
+    [Test]
+    procedure ExpandedGroupsSurviveSorting;
   end;
 
 /// <summary>Beispielantwort von atlas/query bzw. atlas/queryCatalog (auch für die Tests des Fensters).</summary>
 function QuerySampleAnswer: string;
 function QuerySampleCatalog: string;
+/// <summary>Antwort auf group by mit den Stellen je Gruppe.</summary>
+function QuerySampleGroups: string;
 
 implementation
 
@@ -84,6 +95,22 @@ const
     '"keywords": ["where", "and", "or", "not", "order", "by", "asc", "desc", "limit", "like"], ' +
     '"queries": [{"name": "gross", "query": "classes where methods > 40", "description": "Große Klassen", ' +
     '"failIfAny": true}]}}';
+
+function QuerySampleGroups: string;
+begin
+  Result := '{"enabled": true, "data": {"query": "usages where symbol = TFoo group by pattern", ' +
+    '"entity": "usages", "columns": ["pattern", "count", "example"], "total": 3, "truncated": false, ' +
+    '"inferred": 0, "elapsedMs": 4, "rows": [' +
+    '{"path": "A.pas", "file": "C:\\P\\A.pas", "line": 7, "character": 3, "values": {"pattern": "Create", ' +
+      '"count": 3, "example": "F := TFoo.Create;"}, "members": [' +
+      '{"path": "A.pas", "file": "C:\\P\\A.pas", "line": 7, "character": 3, "text": "F := TFoo.Create;"}, ' +
+      '{"path": "B.pas", "file": "C:\\P\\B.pas", "line": 20, "character": 5, "text": "Use(TFoo.Create);"}]}, ' +
+    '{"path": "C.pas", "file": "C:\\P\\C.pas", "line": 2, "character": 1, "values": {"pattern": "is", "count": 1, ' +
+      '"example": "X is TFoo"}, "members": [{"path": "C.pas", "file": "C:\\P\\C.pas", "line": 2, "character": 1, ' +
+      '"text": "X is TFoo"}]}, ' +
+    '{"path": "D.pas", "file": "C:\\P\\D.pas", "line": 1, "character": 1, "values": {"pattern": "as", "count": 1, ' +
+      '"example": "X as TFoo"}}]}}';
+end;
 
 function QuerySampleAnswer: string;
 begin
@@ -234,10 +261,22 @@ begin
   Assert.AreEqual('=,<>,<,>,<=,>=,like,not like',
     Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes where methods ', 22, mStart)));
   Assert.AreEqual('', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes where methods > ', 24, mStart)));
-  Assert.AreEqual('and,or,order,limit',
+  Assert.AreEqual('and,or,group,order,limit',
     Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes where methods > 4 ', 26, mStart)));
   Assert.AreEqual('by', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes order ', 14, mStart)));
+  Assert.AreEqual('by', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group ', 14, mStart)));
+  Assert.AreEqual('name,methods', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by ', 17, mStart)));
   Assert.AreEqual('name,methods', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes order by ', 17, mStart)));
+  // Hinter dem Feld einer Klausel folgt die nächste Klausel, kein Vergleich.
+  Assert.AreEqual('order,limit',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by methods ', 25, mStart)));
+  Assert.AreEqual('asc,desc,limit',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes order by methods ', 25, mStart)));
+  // Nach group by sortiert order by nur nach dem Feld der Gruppe oder count.
+  Assert.AreEqual('methods,count',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by methods order by ', 34, mStart)));
+  Assert.AreEqual('asc,desc,limit',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by methods order by count ', 40, mStart)));
   // Text in Anführungszeichen zählt als ein Wert.
   Assert.AreEqual('and', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes where name like ''T a*'' a', 32,
     mStart)));
@@ -325,7 +364,8 @@ end;
 
 procedure TAtlasQueryModelTests.RequestParams;
 begin
-  Assert.AreEqual('{"uri":"file:///C:/P/A.dproj","query":"units where usedBy = 0","limit":500,"format":"json"}',
+  Assert.AreEqual('{"uri":"file:///C:/P/A.dproj","query":"units where usedBy = 0","limit":500,"members":200,' +
+    '"format":"json"}',
     TAtlasQueryRequest.Params('file:///C:/P/A.dproj', 'units where usedBy = 0', 500));
   Assert.AreEqual('{"uri":"file:///C:/P/A.dproj"}', TAtlasQueryRequest.CatalogParams('file:///C:/P/A.dproj'));
 end;
@@ -426,9 +466,66 @@ begin
   mQuery.Query := 'units where usedBy = 0';
   Assert.AreEqual('[{"name":"leer","query":"units where usedBy = 0","severity":"hint"}]',
     mModel.WithQuery('', mQuery, 'hint', ''));
-  Assert.AreEqual('{"uri":"file:///P.dproj","query":"units","limit":5,"format":"json"}',
+  Assert.AreEqual('{"uri":"file:///P.dproj","query":"units","limit":5,"members":200,"format":"json"}',
     mModel.QueryParams('file:///P.dproj', 'units', 5));
   Assert.AreEqual('{"uri":"file:///P.dproj"}', mModel.CatalogParams('file:///P.dproj'));
+end;
+
+/// <summary>Gezeigte Zeilen als „Treffer:Stelle“, dahinter + (aufgeklappt) und die Zahl der fehlenden.</summary>
+function LineTexts(const ALines: TArray<TAtlasQueryLine>): string;
+var
+  mLine: TAtlasQueryLine;
+begin
+  Result := '';
+  for mLine in ALines do
+  begin
+    Result := Result + Format('%d:%d', [mLine.Row, mLine.Member]);
+    if mLine.Expanded then
+    begin
+      Result := Result + '+';
+    end;
+    if mLine.Hidden > 0 then
+    begin
+      Result := Result + Format('(%d)', [mLine.Hidden]);
+    end;
+    Result := Result + ' ';
+  end;
+end;
+
+procedure TAtlasQueryModelTests.GroupsExpandToTheirMembers;
+var
+  mModel: IAtlasQueryModel;
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mModel := TAtlasQueryModel.Create;
+  Assert.IsTrue(mModel.ParseAnswer(QuerySampleGroups, mAnswer));
+  Assert.AreEqual(2, Integer(Length(mAnswer.Rows[0].Members)));
+  Assert.AreEqual('C:\P\B.pas', mAnswer.Rows[0].Members[1].FileName);
+  Assert.AreEqual('B.pas', mAnswer.Rows[0].Members[1].Path);
+  Assert.AreEqual(20, mAnswer.Rows[0].Members[1].Line);
+  Assert.AreEqual(5, mAnswer.Rows[0].Members[1].Character);
+  Assert.AreEqual('Use(TFoo.Create);', mAnswer.Rows[0].Members[1].Text);
+  Assert.AreEqual(0, Integer(Length(mAnswer.Rows[2].Members)));
+  Assert.AreEqual('0:-1 1:-1 2:-1 ', LineTexts(mModel.VisibleLines(mAnswer, nil)));
+  Assert.AreEqual('0:-1 1:-1+ 1:0+ 2:-1 ', LineTexts(mModel.VisibleLines(mAnswer, [1])));
+end;
+
+procedure TAtlasQueryModelTests.ShortenedGroupsNameTheRest;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  Assert.AreEqual('0:-1+ 0:0+ 0:1+ 0:2+(1) 1:-1 2:-1 ', LineTexts(mAnswer.Lines([0])));
+end;
+
+procedure TAtlasQueryModelTests.ExpandedGroupsSurviveSorting;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  mAnswer.Sort(0, True);
+  Assert.AreEqual('is,Create,as', Names(mAnswer));
+  Assert.AreEqual('0:-1+ 0:0+ 1:-1 2:-1 ', LineTexts(mAnswer.Lines([1])));
 end;
 
 initialization

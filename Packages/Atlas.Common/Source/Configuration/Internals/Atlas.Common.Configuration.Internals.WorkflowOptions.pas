@@ -23,7 +23,8 @@ uses
   System.StrUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Internals.JsonTree,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Text.ProjectMatching;
 
 {$SCOPEDENUMS ON}
 
@@ -157,17 +158,6 @@ begin
   end;
 end;
 
-/// <summary>Pfad einer Zuordnung wie im Plugin (Atlas.Plugin.Projects.Matching): ohne Groß-/Kleinschreibung, „/“
-/// wie „\“, ohne „\“ am Ende.</summary>
-function NormalizedMatch(const AText: string): string;
-begin
-  Result := AnsiLowerCase(Trim(AText)).Replace('/', '\');
-  while Result.EndsWith('\') and (Length(Result) > 2) do
-  begin
-    Delete(Result, Length(Result), 1);
-  end;
-end;
-
 /// <summary>"match" einer Zuordnung; True, wenn er nicht leer ist. Ein Pfad, der schon zugeordnet ist, wird
 /// gemeldet.</summary>
 function ReadUniqueMatch(AReader: TConfigurationReader; AValue: TJsonNode; var ASeen: TArray<string>): Boolean;
@@ -179,7 +169,7 @@ begin
   begin
     Exit;
   end;
-  mText := NormalizedMatch(mText);
+  mText := TAtlasProjectMatching.NormalizedPath(mText);
   if IndexStr(mText, ASeen) >= 0 then
   begin
     AReader.ReportNode(AValue, cTexts[TWorkflowOptionsText.ThereAlreadyIsAMapping].Text);

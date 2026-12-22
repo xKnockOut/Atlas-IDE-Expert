@@ -24,6 +24,7 @@ type
     Login: TCheckBox;
     Preview: TCheckBox;
     PreviewComments: TCheckBox;
+    PreviewIssueLinks: TCheckBox;
     CodeLinks: TCheckBox;
     BlameLinks: TCheckBox;
     BlameMaxRevisions: TEdit;
@@ -134,6 +135,8 @@ begin
   // Issue-Vorschau (#1264): Hauptschalter, Kommentare darunter.
   FView.Preview := Check('issues.preview', TAtlasOptionsTextId.SettingsIssuesPreview);
   FView.PreviewComments := Check('issues.preview.comments', TAtlasOptionsTextId.SettingsIssuesPreviewComments);
+  // Issue-Kennungen in Beschreibung und Kommentaren als Links (#2645).
+  FView.PreviewIssueLinks := Check('issues.preview.issueLinks', TAtlasOptionsTextId.SettingsIssuesPreviewIssueLinks);
   FView.CodeLinks := Check('issues.codeLinks', TAtlasOptionsTextId.SettingsIssuesCodeLinks);
   // Issues in der Zeilenhistorie (#1275): Schalter, darunter die Grenze für „Issues zu dieser Methode“.
   FView.BlameLinks := Check('issues.blameLinks', TAtlasOptionsTextId.SettingsIssuesBlameLinks);

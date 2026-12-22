@@ -47,6 +47,9 @@ type
     ///   Erfundener Projektordner AName für Pfadtests: C:\Projekte\AName unter Windows, sonst /projekte/aname.
     /// </summary>
     class function ProjectRoot(const AName: string): string; static;
+    /// <summary>Voller Windows-Pfad AWindowsPath in der Form des Systems: unter Windows unverändert, sonst ohne
+    /// Laufwerk und mit / (C:\P\A.pas wird /P/A.pas).</summary>
+    class function Native(const AWindowsPath: string): string; static;
     /// <summary>Inhalt (UTF-8) der Datei AFileName auf der Platte, '' wenn es sie nicht gibt (etwa eine
     /// --output-Datei).</summary>
     class function TextOrEmpty(const AFileName: string): string; static;
@@ -174,6 +177,15 @@ begin
   else
   begin
     Result := '/projekte/' + LowerCase(AName);
+  end;
+end;
+
+class function TTestData.Native(const AWindowsPath: string): string;
+begin
+  Result := AWindowsPath;
+  if PathDelim <> '\' then
+  begin
+    Result := AWindowsPath.Substring(2).Replace('\', PathDelim);
   end;
 end;
 

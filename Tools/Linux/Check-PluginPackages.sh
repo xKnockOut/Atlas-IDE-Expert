@@ -6,8 +6,10 @@
 # Aufruf: Tools/Linux/Check-PluginPackages.sh [<AtlasServer>] [--seit <Ref>] [--index-cache <Ordner>] [<Package> ...]
 #
 #   <AtlasServer>  Programm (Standard: Output/Linux64/Bin/AtlasServer, sonst AtlasServer aus PATH)
-#   --seit <Ref>   Pull Request: nur Packages mit geänderten Dateien, und davon nur Treffer in den geänderten Dateien
-#                  (siehe betroffene_packages); Treffer, die schon auf <Ref> standen, machen den Pull Request nicht rot
+#   --seit <Ref>   Pull Request: nur Packages mit geänderten Dateien, und davon nur die geänderten Dateien (--units, siehe
+#                  betroffene_packages). Der Symbolindex umfasst trotzdem das ganze Package samt allem, was es einbindet;
+#                  die Treffer einer Datei sind dieselben wie im vollen Lauf. Treffer, die schon auf <Ref> standen, machen
+#                  den Pull Request nicht rot
 #   --index-cache <Ordner>  Ordner der Index-Caches, an jeden AtlasServer-Aufruf weitergereicht (#2995); die CI stellt
 #                  ihn vom Lauf auf main-merging wieder her (Tools/Linux/Fetch-IndexCache.sh für frische
 #                  Umgebungen). Ein fehlender, fremder oder beschädigter Cache kostet nur den Neuaufbau.
@@ -54,8 +56,8 @@ if [[ ${#PACKAGES[@]} -eq 0 ]]; then
 fi
 
 # Packages, die die Änderungen seit $SEIT betreffen, und was in ihnen zählt (Pull Request).
-#  - Geänderte Dateien unter Packages/Atlas.IDE.<Package> (auch Base): das Package wird geprüft, aber nur Treffer in den
-#    geänderten Dateien zählen. Treffer in unveränderten Dateien standen schon auf dem Ziel (oder entstehen erst durch
+#  - Geänderte Dateien unter Packages/Atlas.IDE.<Package> (auch Base): das Package wird geprüft, aber nur in den
+#    geänderten Dateien. Treffer in unveränderten Dateien standen schon auf dem Ziel (oder entstehen erst durch
 #    das Zusammenspiel mit anderen Packages) und sollen keinen fremden Pull Request blockieren; der volle Lauf nach dem
 #    Merge auf main-merging zählt sie.
 #  - Ändert der Pull Request atlas.json oder atlas-baseline.json eines Packages, zählen in diesem Package alle Treffer.
@@ -150,36 +152,49 @@ check_package() {
   local PROJECT="$ROOT/Packages/$NAME/$NAME.dproj"
   local CACHE=()
   [[ -n "$INDEX_CACHE" ]] && CACHE=(--index-cache "$INDEX_CACHE")
-  if ! "$SERVER" --check "$PROJECT" "${CACHE[@]}" --format json --fail-on never --output "$WORK/$NAME.json" \
-      2> "$WORK/$NAME.err"; then
+  # Pull Request: nur die geänderten Dateien prüfen. Gelöschte zählen nicht, es gibt nichts mehr zu prüfen.
+  local GEAENDERT="$WORK/$NAME.geaendert.txt"
+  local UNITS=()
+  : > "$GEAENDERT"
+  if [[ "$FILTER" -eq 1 ]] && ! grep -qxF "$NAME" "$WORK/voll.txt"; then
+    local PFAD
+    while IFS= read -r PFAD; do
+      if [[ "$PFAD" == "Packages/$NAME/"* && -e "$ROOT/$PFAD" ]]; then
+        echo "${PFAD#"Packages/$NAME/"}" >> "$GEAENDERT"
+      fi
+    done < "$WORK/geaendert.txt"
+    if [[ ! -s "$GEAENDERT" ]]; then
+      echo "$NAME: nur gelöschte Dateien, nichts zu prüfen"
+      return 0
+    fi
+    UNITS=(--units "$(paste -sd, "$GEAENDERT")")
+  fi
+  if ! "$SERVER" --check "$PROJECT" "${UNITS[@]}" "${CACHE[@]}" --format json --fail-on never \
+      --output "$WORK/$NAME.json" 2> "$WORK/$NAME.err"; then
     cat "$WORK/$NAME.err"
     echo "$NAME: Prüflauf gescheitert"
     return 3
   fi
-  local MODUS=alle
-  if [[ "$FILTER" -eq 1 ]] && ! grep -qxF "$NAME" "$WORK/voll.txt"; then
-    MODUS=geaendert
-  fi
-  python3 - "$WORK/$NAME.json" "$NAME" "$MODUS" "$WORK/geaendert.txt" <<'PY'
+  python3 - "$WORK/$NAME.json" "$NAME" "$GEAENDERT" <<'PY'
 import json, sys
 data = json.load(open(sys.argv[1], encoding='utf-8'))
-name, modus = sys.argv[2], sys.argv[3]
-geaendert = set(line.strip() for line in open(sys.argv[4], encoding='utf-8'))
+name = sys.argv[2]
+geaendert = [line.rstrip('\n') for line in open(sys.argv[3], encoding='utf-8')]
+geprueft = set()
 count = 0
-fremd = 0
 for item in data['files']:
-    pfad = f"Packages/{name}/{item['path'].replace(chr(92), '/')}"
+    pfad = item['path'].replace(chr(92), '/')
+    geprueft.add(pfad)
     for finding in item['findings']:
-        if modus == 'geaendert' and pfad not in geaendert:
-            fremd += 1
-            continue
         count += 1
         line = finding['range']['start']['line'] + 1
-        print(f"::error file={pfad},line={line}::{finding['rule']}: {finding['message']}")
-if fremd:
-    print(f"{name}: {fremd} Treffer in Dateien, die der Pull Request nicht ändert, nicht gewertet (der Lauf nach dem Merge zählt sie)")
+        print(f"::error file=Packages/{name}/{pfad},line={line}::{finding['rule']}: {finding['message']}")
 print(f"{name}: {count} neue Treffer in {data['summary']['files']} Dateien")
-sys.exit(1 if count else 0)
+# Ohne diese Probe wäre der Lauf grün, wenn --units eine geänderte Unit nicht auswählt.
+fehlend = [pfad for pfad in geaendert if pfad.endswith('.pas') and pfad not in geprueft]
+for pfad in fehlend:
+    print(f'Packages/{name}/{pfad}: geändert, aber nicht geprüft')
+sys.exit(3 if fehlend else 1 if count else 0)
 PY
 }
 

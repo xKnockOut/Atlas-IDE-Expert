@@ -17,6 +17,9 @@ uses
 const
   /// <summary>Schlüssel der Wahl „Alle Tracker-Projekte“ (#1928, issues.welcomeProject).</summary>
   cAllTrackerProjects = '*';
+  /// <summary>Schlüssel der Wahl „Alle zusammen“ (#2645, issues.welcomeProject): eine Liste über alle Quellen.
+  /// </summary>
+  cAllTrackersTogether = '+';
   /// <summary>Höchstens so viele Issues fragt und zeigt „Meine Issues“ je Abfrage.</summary>
   cAtlasIssuesMaxItems = 10;
 
@@ -89,7 +92,27 @@ type
     Stale,
     /// <summary>Fehlgeschlagen ohne älteren Stand.</summary>
     Failed);
+  /// <summary>Gemeinsame Sortierung von „Alle zusammen“ (#2645).</summary>
+  TAtlasMergeOrder = (
+    /// <summary>Zuletzt geändert zuerst; unbekannt am Ende.</summary>
+    Updated,
+    /// <summary>Offen vor erledigt, dann nach Zustand, darin zuletzt geändert zuerst.</summary>
+    State,
+    /// <summary>Nach Quelle, darin in der Folge der Abfrage.</summary>
+    Source);
 {$SCOPEDENUMS OFF}
+
+  /// <summary>Gemeinsame Filter von „Alle zusammen“ (#2645).</summary>
+  TAtlasMergeFilter = record
+    /// <summary>Nur offene Issues.</summary>
+    OpenOnly: Boolean;
+    /// <summary>Nur Issues, die der eigene Name (TAtlasMergeSource.Me) unter „Zuständig“ trägt.</summary>
+    MineOnly: Boolean;
+    /// <summary>Nur Issues mit diesem Label (ohne Groß-/Kleinschreibung); '' = alle.</summary>
+    LabelName: string;
+    /// <summary>Kein Filter.</summary>
+    class function None: TAtlasMergeFilter; static;
+  end;
 
   /// <summary>Aktuelles Issue eines Projekts.</summary>
   TAtlasActiveIssue = record
@@ -149,6 +172,51 @@ type
     function More: Integer;
   end;
 
+  /// <summary>Eine Quelle von „Alle zusammen“ (#2645) mit dem, was an einer Zeile von ihrem Projekt abhängt: „#12“
+  /// gibt es in zwei Repositorys, deshalb gelten Punkt, Marke und „aktuell“ je Quelle.</summary>
+  TAtlasIssuesOrigin = record
+    /// <summary>Marke an der Zeile: Name der Verbindung, bei mehreren Projekten einer Verbindung das Projekt.
+    /// </summary>
+    Mark: string;
+    /// <summary>„Verbindung · Tracker-Projekt“ für den Hinweis.</summary>
+    Caption: string;
+    /// <summary>Projekt (Pfad aus „Gilt für“) für „Beginnen“, Vorschau und Statusfeld.</summary>
+    Project: string;
+    /// <summary>Kennung des aktuellen Issues dieses Projekts; '' ohne.</summary>
+    ActiveKey: string;
+    /// <summary>Kennungen mit neuen Änderungen (#1271).</summary>
+    Unseen: TArray<string>;
+    /// <summary>Marken „wieder offen“ (#2127).</summary>
+    Reopened: TArray<TAtlasTrackerReopen>;
+    /// <summary>Prüfzustände des Trackers (#2126).</summary>
+    ReviewStates: TArray<string>;
+    /// <summary>Einstellungen für „Beginnen“ in diesem Projekt.</summary>
+    Options: TAtlasIssuesOptions;
+    /// <summary>Versionsverwaltung dieses Projekts.</summary>
+    VcsKind: TAtlasVcsKind;
+  end;
+
+  /// <summary>Was „Alle zusammen“ (#2645) der Ansicht hinzufügt; leer sonst.</summary>
+  TAtlasIssuesTogether = record
+    /// <summary>„Alle zusammen“ ist gewählt.</summary>
+    Active: Boolean;
+    /// <summary>Quellen in der Folge der Klappliste.</summary>
+    Origins: TArray<TAtlasIssuesOrigin>;
+    /// <summary>Je Zeile der Index ihrer Quelle in Origins.</summary>
+    Rows: TArray<Integer>;
+    /// <summary>Geltende Sortierung.</summary>
+    Order: TAtlasMergeOrder;
+    /// <summary>Geltende Filter.</summary>
+    Filter: TAtlasMergeFilter;
+    /// <summary>Labels aller Quellen für den Filter, sortiert und ohne Dubletten.</summary>
+    Labels: TArray<string>;
+    /// <summary>Mindestens eine Quelle kennt den eigenen Namen; sonst kann „mir zugewiesen“ nichts filtern.
+    /// </summary>
+    KnowsMe: Boolean;
+    /// <summary>Quelle AOrigin der Zeile AIndex; False ohne „Alle zusammen“ bzw. ohne Zeile.</summary>
+    function OriginOf(AIndex: Integer; out AOrigin: TAtlasIssuesOrigin): Boolean;
+  end;
+
   /// <summary>Was die Kachel „Meine Issues“ zeigt.</summary>
   TAtlasIssuesView = record
     Status: TAtlasIssuesStatus;
@@ -205,14 +273,22 @@ type
     AllProjects: Boolean;
     /// <summary>Name des Delphi-Projekts, nach dem „Automatisch“ wählt; '' ohne.</summary>
     AutomaticName: string;
-    /// <summary>Gruppen bei „Alle“ (#1928); leer sonst.</summary>
+    /// <summary>Gruppen bei „Alle“ (#1928); bei „Alle zusammen“ (#2645) nur Hinweise unter der Liste: je Quelle ohne
+    /// frisches Ergebnis ein Kopf ohne Zeilen (Total = -1); leer sonst.</summary>
     Groups: TArray<TAtlasIssuesGroup>;
+    /// <summary>Eintrag „Alle zusammen“ anbieten (issues.allTogether).</summary>
+    AllTogether: Boolean;
+    /// <summary>„Alle zusammen“ (#2645): Quellen der Zeilen, Sortierung und Filter.</summary>
+    Together: TAtlasIssuesTogether;
     /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>
     function OpenCount: Integer;
     /// <summary>AKey trägt einen Punkt (ohne Groß-/Kleinschreibung).</summary>
     function IsUnseen(const AKey: string): Boolean;
     /// <summary>Marke „wieder offen“ von AKey; False ohne.</summary>
     function ReopenOf(const AKey: string; out AReopen: TAtlasTrackerReopen): Boolean;
+    /// <summary>Ansicht für die Zeile AIndex: bei „Alle zusammen“ gelten Punkt, Marke „wieder offen“, aktuelles Issue,
+    /// Prüfzustände und „Beginnen“ der Quelle dieser Zeile, sonst die Ansicht selbst.</summary>
+    function ForRow(AIndex: Integer): TAtlasIssuesView;
   end;
 
 implementation
@@ -290,6 +366,26 @@ begin
   Result.Svn := TAtlasVcsSvnBranchOptions.Default;
 end;
 
+{ TAtlasMergeFilter }
+
+class function TAtlasMergeFilter.None: TAtlasMergeFilter;
+begin
+  Result := Default(TAtlasMergeFilter);
+end;
+
+{ TAtlasIssuesTogether }
+
+function TAtlasIssuesTogether.OriginOf(AIndex: Integer; out AOrigin: TAtlasIssuesOrigin): Boolean;
+begin
+  AOrigin := Default(TAtlasIssuesOrigin);
+  Result := Active and (AIndex >= 0) and (AIndex <= High(Rows)) and (Rows[AIndex] >= 0) and
+    (Rows[AIndex] <= High(Origins));
+  if Result then
+  begin
+    AOrigin := Origins[Rows[AIndex]];
+  end;
+end;
+
 { TAtlasIssuesGroup }
 
 function TAtlasIssuesGroup.More: Integer;
@@ -319,6 +415,27 @@ begin
     begin
       Exit(True);
     end;
+  end;
+end;
+
+function TAtlasIssuesView.ForRow(AIndex: Integer): TAtlasIssuesView;
+var
+  mOrigin: TAtlasIssuesOrigin;
+begin
+  Result := Self;
+  if Together.OriginOf(AIndex, mOrigin) then
+  begin
+    if not SameText(Active.Key, mOrigin.ActiveKey) then
+    begin
+      Result.Active := TAtlasActiveIssue.Empty;
+      Result.Active.Key := mOrigin.ActiveKey;
+    end;
+    Result.Project := mOrigin.Project;
+    Result.Unseen := mOrigin.Unseen;
+    Result.Reopened := mOrigin.Reopened;
+    Result.ReviewStates := mOrigin.ReviewStates;
+    Result.Options := mOrigin.Options;
+    Result.VcsKind := mOrigin.VcsKind;
   end;
 end;
 
