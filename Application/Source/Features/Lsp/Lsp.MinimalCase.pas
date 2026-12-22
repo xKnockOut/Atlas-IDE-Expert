@@ -1,7 +1,8 @@
 ﻿/// <summary>Minimalfall zu einem Befund (atlas.server.minimalCase, #2604): kürzt und neutralisiert die Unit, solange
 /// die Regel noch anschlägt, für „Fehlalarm melden …“.</summary>
 /// <remarks>
-/// Minimalfall zu einem Befund für das IDE-Plugin (#2604), Fenster „Atlas-Prüfung“ und Hover „Fehlalarm melden …“.
+/// Minimalfall zu einem Befund für das IDE-Plugin (#2604), Fenster „Atlas-Prüfung“ und Hover „Fehlalarm melden …“, und
+/// zu einer Compilermeldung ohne Befund (#3933), Dialog „Atlas-Regellücken“.
 ///
 /// Befehl atlas.server.minimalCase über workspace/executeCommand:
 ///   Argumente [{"file": Pfad oder URI, "rule": Regelkennung, "line": Zeile ab 0, "character": Spalte ab 0
@@ -11,6 +12,10 @@
 ///   Zahl der Prüfungen, "originalLines", "lines", "findingLine": Zeile des Befunds im Fall, "findingMessage",
 ///   "routine": Routine des Befunds}. Ein Fall, in dem die Regel nicht mehr anschlägt, ist der unveränderte Text
 ///   (firesStill false); das Plugin zeigt das und bietet ihn nicht als Minimalfall an.
+///   Mit "code": Nummer einer Compilermeldung (E2010) statt "rule" behält der Fall die Routine an "line" und was sie
+///   braucht. firesStill sagt dann nur, dass sie noch dasteht; ob der Compiler sie dort meldet, zeigt erst ein Bau.
+///   "snippet" (optional): Quellzeile an "line", wie sie bei der Meldung dastand. Steht sie jetzt woanders, gilt die
+///   neue Zeile; steht sie nicht mehr oder nur noch an mehreren anderen Stellen da, gibt es keinen Fall.
 /// Den Fall baut der Host über ILspMinimalCase (die Prüfregeln, mit dem Text des Editors); nichts verlässt den
 /// Rechner, schreiben tut der Befehl nicht. Tests ohne Platte und Server.</remarks>
 unit Lsp.MinimalCase;
@@ -51,8 +56,10 @@ type
 
 const
   cTexts: array[TMinimalCaseText] of TAtlasText = (
-    (De: 'Argumente: [{"file": Pfad, "rule": Regelkennung, "line": Zeile ab 0, "neutralize": true}]';
-     En: 'Arguments: [{"file": path, "rule": rule id, "line": line from 0, "neutralize": true}]'),
+    (De: 'Argumente: [{"file": Pfad, "rule": Regelkennung oder "code": Compilernummer, "line": Zeile ab 0, ' +
+     '"neutralize": true}]';
+     En: 'Arguments: [{"file": path, "rule": rule id or "code": compiler message number, "line": line from 0, ' +
+     '"neutralize": true}]'),
     (De: 'Der Minimalfall ist in diesem Server nicht verfügbar'; En: 'The minimal case is not available here'));
 
 {$SCOPEDENUMS OFF}
@@ -65,7 +72,7 @@ begin
   FCase := ACase;
 end;
 
-/// <summary>Anfrage aus den Argumenten; wirft bei fehlender Datei oder Regel.</summary>
+/// <summary>Anfrage aus den Argumenten; wirft bei fehlender Datei oder ohne Regel und Compilernummer.</summary>
 function RequestOf(const AArguments: TJSONArray): TLspMinimalCaseRequest;
 var
   mArguments: TJSONObject;
@@ -78,10 +85,12 @@ begin
   Result := Default(TLspMinimalCaseRequest);
   Result.FileName := TDocumentUris.PathOrSelf(Trim(mArguments.GetValue<string>('file', '')));
   Result.RuleId := Trim(mArguments.GetValue<string>('rule', ''));
+  Result.Code := Trim(mArguments.GetValue<string>('code', ''));
+  Result.Snippet := mArguments.GetValue<string>('snippet', '');
   Result.Line := mArguments.GetValue<Integer>('line', 0);
   Result.Character := mArguments.GetValue<Integer>('character', 0);
   Result.Neutralize := mArguments.GetValue<Boolean>('neutralize', True);
-  if (Result.FileName = '') or (Result.RuleId = '') then
+  if (Result.FileName = '') or ((Result.RuleId = '') and (Result.Code = '')) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TMinimalCaseText.Arguments].Text);
   end;
