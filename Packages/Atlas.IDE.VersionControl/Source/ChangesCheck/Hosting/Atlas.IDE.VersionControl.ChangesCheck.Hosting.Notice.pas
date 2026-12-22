@@ -11,7 +11,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
-  Atlas.Vcl.Notifications.Notice;
+  Atlas.Vcl.Notifications.Notice,
+  Atlas.Vcl.Notifications.Waiting;
 
 type
   /// <summary>Was der Hinweis von außen braucht.</summary>
@@ -27,10 +28,9 @@ type
   /// <summary>Hinweis auf Befunde vor dem Commit. Nur im Hauptthread.</summary>
   TAtlasChangesCheckNotice = class
   private
-    FServices: TAtlasChangesCheckNoticeServices;
-    FToast: TAtlasNoticeWindow;
-    /// <summary>Text, der noch nicht zu sehen war; '' ohne.</summary>
-    FWaiting: string;
+    FNotice: TAtlasWaitingNotice;
+    /// <summary>Fenster des Hinweises; nil, solange keiner eingeblendet wurde.</summary>
+    function GetToast: TAtlasNoticeWindow;
   public
     /// <summary>Hinweis mit den Zugängen AServices; noch nicht zu sehen.</summary>
     constructor Create(const AServices: TAtlasChangesCheckNoticeServices);
@@ -43,89 +43,71 @@ type
     /// <summary>Nimmt den Hinweis weg, ohne zu antworten.</summary>
     procedure Dismiss;
     /// <summary>Fenster des Hinweises; nil, solange keiner eingeblendet wurde.</summary>
-    property Toast: TAtlasNoticeWindow read FToast;
+    property Toast: TAtlasNoticeWindow read GetToast;
   end;
 
 implementation
 
 uses
-  System.Types,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Vcl.Popup.Area,
-  Atlas.Vcl.Popup.Window,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts;
-
-const
-  /// <summary>Schriftgröße des Hinweises in Punkt.</summary>
-  cFontSize = 10;
 
 { TAtlasChangesCheckNotice }
 
 constructor TAtlasChangesCheckNotice.Create(const AServices: TAtlasChangesCheckNoticeServices);
+var
+  mShow: TProc;
 begin
   inherited Create;
-  FServices := AServices;
+  mShow := AServices.Show;
+  FNotice := TAtlasWaitingNotice.Create(AServices.Colors, AServices.Active,
+    procedure(AIndex: Integer)
+    begin
+      // „Anzeigen“ ist die einzige Antwort.
+      mShow();
+    end);
 end;
 
 destructor TAtlasChangesCheckNotice.Destroy;
 begin
-  // Regel 3: Der Hinweis hält einen Rückruf in dieses Objekt und geht mit ihm.
-  FreeAndNil(FToast);
+  FreeAndNil(FNotice);
   inherited Destroy;
 end;
 
 procedure TAtlasChangesCheckNotice.Notify(const AText: string; AHasErrors: Boolean);
 var
   mSeverity: TAtlasNotificationSeverity;
+  mTitle: string;
 begin
   mSeverity := TAtlasNotificationSeverity.Warning;
   if AHasErrors then
   begin
     mSeverity := TAtlasNotificationSeverity.Error;
   end;
-  if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cChangesCheck, mSeverity,
-    TAtlasChangesCheckTexts.Text(TAtlasChangesCheckTextId.NoticeTitle), AText) = TAtlasNotificationMode.Show then
+  mTitle := TAtlasChangesCheckTexts.Text(TAtlasChangesCheckTextId.NoticeTitle);
+  if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cChangesCheck, mSeverity, mTitle,
+    AText) = TAtlasNotificationMode.Show then
   begin
-    FWaiting := AText;
-    ShowWaiting;
+    FNotice.Show(mTitle, AText,
+      TArray<string>.Create(TAtlasChangesCheckTexts.Text(TAtlasChangesCheckTextId.NoticeShow)));
   end;
 end;
 
 procedure TAtlasChangesCheckNotice.ShowWaiting;
-var
-  mArea: TRect;
 begin
-  if (FWaiting = '') or not FServices.Active() then
-  begin
-    Exit;
-  end;
-  if FToast = nil then
-  begin
-    FToast := TAtlasNoticeWindow.Create(nil);
-    // „Anzeigen“ ist die einzige Antwort.
-    FToast.OnAction :=
-      procedure(AIndex: Integer)
-      begin
-        FServices.Show();
-      end;
-  end;
-  mArea := TAtlasPopupArea.Area;
-  FToast.Colors := FServices.Colors();
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', cFontSize);
-  FToast.ShowNotice(TAtlasChangesCheckTexts.Text(TAtlasChangesCheckTextId.NoticeTitle), FWaiting,
-    TArray<string>.Create(TAtlasChangesCheckTexts.Text(TAtlasChangesCheckTextId.NoticeShow)), mArea);
-  FWaiting := '';
+  FNotice.ShowWaiting;
 end;
 
 procedure TAtlasChangesCheckNotice.Dismiss;
 begin
-  FWaiting := '';
-  if FToast <> nil then
-  begin
-    FToast.Dismiss;
-  end;
+  FNotice.Dismiss;
+end;
+
+function TAtlasChangesCheckNotice.GetToast: TAtlasNoticeWindow;
+begin
+  Result := FNotice.Toast;
 end;
 
 end.

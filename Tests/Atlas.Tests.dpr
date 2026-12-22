@@ -3068,6 +3068,8 @@ uses
   Atlas.IDE.Base.Platform.Notifications.Window.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Notifications.Window.Tests.pas',
   Atlas.Vcl.Notifications.Notice in '..\Packages\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas',
   Atlas.Vcl.Notifications.Notice.Tests in 'IDE.Expert\Atlas.Vcl.Notifications.Notice.Tests.pas',
+  Atlas.Vcl.Notifications.Waiting in '..\Packages\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Waiting.pas',
+  Atlas.Vcl.Notifications.Waiting.Tests in 'IDE.Expert\Atlas.Vcl.Notifications.Waiting.Tests.pas',
   Atlas.IDE.Debugger.Debug.Hosting.StepIntoView in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StepIntoView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.EventBreakView in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventBreakView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.StepIntoView.Tests in 'IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.StepIntoView.Tests.pas',
