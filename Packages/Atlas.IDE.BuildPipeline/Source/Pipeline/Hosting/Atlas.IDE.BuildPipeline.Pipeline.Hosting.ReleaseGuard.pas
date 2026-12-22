@@ -80,6 +80,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Text.BuildEvents,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Projects.Contract,
@@ -206,6 +207,32 @@ begin
   Result := DiskText(mFile);
 end;
 
+/// <summary>Pre-Build-, Pre-Link- und Post-Build-Ereignis (#3950) für AConfiguration und APlatform mit geerbten
+/// Werten; mit AWithDebug auch der Befehl derselben Plattform in der Konfiguration Debug.</summary>
+function BuildEventsOf(const AProject: IOTAProject; const AConfiguration, APlatform: string;
+  const AAccess: TAtlasReleaseProjectAccess; AWithDebug: Boolean): TArray<TAtlasReleaseBuildEvent>;
+var
+  mName: string;
+  mEvent: TAtlasReleaseBuildEvent;
+begin
+  Result := nil;
+  for mName in TBuildEventScan.cEvents do
+  begin
+    mEvent := Default(TAtlasReleaseBuildEvent);
+    mEvent.Name := mName;
+    mEvent.Command := Trim(AAccess.Value(AProject, AConfiguration, APlatform, mName));
+    mEvent.IgnoresExitCode := TBuildEventScan.IgnoresExitCode(AAccess.Value(AProject, AConfiguration, APlatform,
+      mName + TBuildEventScan.cIgnoreExitCode), AAccess.Value(AProject, AConfiguration, APlatform,
+      mName + TBuildEventScan.cCancelOnError));
+    if AWithDebug then
+    begin
+      mEvent.DebugCommand := Trim(AAccess.Value(AProject, TAtlasReleaseOptions.cDebugConfiguration, APlatform,
+        mName));
+    end;
+    Result := Result + [mEvent];
+  end;
+end;
+
 { TAtlasIdeReleaseGuard }
 
 class function TAtlasIdeReleaseGuard.ReadOptions(const AProject: IOTAProject; const AConfiguration,
@@ -260,6 +287,8 @@ begin
     AOptions.DebugRuntimePackages := Trim(AAccess.Value(AProject, TAtlasReleaseOptions.cDebugConfiguration,
       APlatform, cRuntimePackagesOption));
   end;
+  AOptions.BuildEvents := BuildEventsOf(AProject, AConfiguration, APlatform, AAccess,
+    AOptions.HasDebugConfiguration);
   AOptions.SourceFile := ProjectSourceOf(AProject);
   AOptions.IsPackage := SameText(ExtractFileExt(AOptions.SourceFile), '.dpk');
   AOptions.Source := SourceText(AOptions.SourceFile);
@@ -319,6 +348,24 @@ begin
   end;
 end;
 
+/// <summary>Text eines Befunds der Prüfung buildEvents (#3950): Ereignis, Pfad bzw. Befehl mit Zeile bzw. die
+/// Konfigurationen, in denen es steht und fehlt.</summary>
+function BuildEventText(const AOptions: TAtlasReleaseOptions; const AFinding: TAtlasReleaseFinding;
+  AId: TAtlasBuildPipelineTextId): string;
+begin
+  case AFinding.Issue of
+    TAtlasReleaseIssue.BuildEventUnchecked:
+      Result := TAtlasBuildPipelineTexts.Fmt(AId, [AFinding.Event, AFinding.Value, AFinding.Line,
+        AOptions.Configuration, AOptions.Platform]);
+    TAtlasReleaseIssue.BuildEventConfiguration:
+      Result := TAtlasBuildPipelineTexts.Fmt(AId, [AFinding.Event, AFinding.Value, AFinding.Detail,
+        AOptions.Platform]);
+  else
+    Result := TAtlasBuildPipelineTexts.Fmt(AId, [AFinding.Event, AFinding.Value, AOptions.Configuration,
+      AOptions.Platform]);
+  end;
+end;
+
 class function TAtlasIdeReleaseGuard.FindingText(const AOptions: TAtlasReleaseOptions;
   const AFinding: TAtlasReleaseFinding): string;
 const
@@ -332,7 +379,9 @@ const
     TAtlasBuildPipelineTextId.ReleaseIssueVersionMissing, TAtlasBuildPipelineTextId.ReleaseIssueVersionUnchanged,
     TAtlasBuildPipelineTextId.ReleaseIssueVersionMismatch, TAtlasBuildPipelineTextId.ReleaseIssueOutputFolder,
     TAtlasBuildPipelineTextId.ReleaseIssueDpiUnaware, TAtlasBuildPipelineTextId.ReleaseIssueMapFile,
-    TAtlasBuildPipelineTextId.ReleaseIssueSbomVersion);
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomVersion, TAtlasBuildPipelineTextId.ReleaseIssueBuildEventPath,
+    TAtlasBuildPipelineTextId.ReleaseIssueBuildEventUnchecked,
+    TAtlasBuildPipelineTextId.ReleaseIssueBuildEventConfiguration);
   cStates: array[Boolean] of TAtlasBuildPipelineTextId = (TAtlasBuildPipelineTextId.ReleaseOff,
     TAtlasBuildPipelineTextId.ReleaseOn);
 var
@@ -362,6 +411,9 @@ begin
       mText := DeliveryText(AOptions, AFinding, mId);
     TAtlasReleaseIssue.Sbom:
       mText := SbomText(AOptions, AFinding);
+    TAtlasReleaseIssue.BuildEventPath, TAtlasReleaseIssue.BuildEventUnchecked,
+    TAtlasReleaseIssue.BuildEventConfiguration:
+      mText := BuildEventText(AOptions, AFinding, mId);
   else
     mText := TAtlasBuildPipelineTexts.Fmt(mId, [mConfiguration, mPlatform]);
   end;

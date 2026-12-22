@@ -226,6 +226,21 @@ begin
   end;
 end;
 
+/// <summary>Namensindex der Bibliothek zum Dokument AUri über ALibraryNamesFor (#4020), erst bei den
+/// Import-Vorschlägen abgefragt; nil ohne Rückruf.</summary>
+function LibraryNamesOf(const ALibraryNamesFor: TCompletionLibraryNamesFunc; const AUri: string): TLibraryNamesFunc;
+begin
+  Result := nil;
+  if Assigned(ALibraryNamesFor) then
+  begin
+    Result :=
+      function: TLibraryNames
+      begin
+        Result := ALibraryNamesFor(AUri);
+      end;
+  end;
+end;
+
 { TLspCompletion }
 
 constructor TLspCompletion.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
@@ -344,6 +359,7 @@ begin
       mRequest.IdeTypes := FHooks.IdeTypesFor();
     end;
     mRequest.UnitFiles := UnitFilesOf(FHooks.UnitFilesFor, AUri);
+    mRequest.LibraryNames := LibraryNamesOf(FHooks.LibraryNamesFor, AUri);
     mTrigger := '';
     if AParams <> nil then
     begin
