@@ -57,6 +57,8 @@ type
   public const
     /// <summary>Anzahl nicht bekannt.</summary>
     cUnknown = -1;
+    /// <summary>Kleinste Breite eines Teils im Balken.</summary>
+    cMinShare = 2;
   public
     /// <summary>Offene Issues samt blockierten.</summary>
     Open: Integer;
@@ -72,6 +74,9 @@ type
     function Known: Boolean;
     /// <summary>Open + Done; 0, wenn unbekannt.</summary>
     function Total: Integer;
+    /// <summary>Breiten von erledigt, offen (ohne blockiert) und blockiert in einem Balken; Summe = AWidth. Alles 0
+    /// ohne Zahlen oder ohne Issues. Teile über 0 sind mindestens cMinShare breit, soweit der Platz reicht.</summary>
+    function Shares(AWidth: Integer): TArray<Integer>;
   end;
 
   /// <summary>Eine Version bzw. ein Meilenstein.</summary>
@@ -202,6 +207,28 @@ type
 
 implementation
 
+uses
+  System.Math;
+
+const
+  /// <summary>Teile des Balkens: erledigt, offen, blockiert.</summary>
+  cShareCount = 3;
+
+/// <summary>Platz des größten Werts in AParts; bei Gleichstand der erste.</summary>
+function LargestOf(const AParts: TArray<Integer>): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 0;
+  for mIndex := 1 to High(AParts) do
+  begin
+    if AParts[mIndex] > AParts[Result] then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
+
 { TAtlasTrackerVersionField }
 
 function TAtlasTrackerVersionField.Caption: string;
@@ -239,6 +266,39 @@ begin
   if Known then
   begin
     Result := Open + Done;
+  end;
+end;
+
+function TAtlasTrackerVersionCounts.Shares(AWidth: Integer): TArray<Integer>;
+var
+  mParts: TArray<Integer>;
+  mBlocked, mLargest, mIndex, mRest, mMissing: Integer;
+begin
+  Result := TArray<Integer>.Create(0, 0, 0);
+  if (Total = 0) or (AWidth <= 0) then
+  begin
+    Exit;
+  end;
+  mBlocked := EnsureRange(Blocked, 0, Open);
+  mParts := TArray<Integer>.Create(Done, Open - mBlocked, mBlocked);
+  mLargest := LargestOf(mParts);
+  mRest := AWidth;
+  for mIndex := 0 to cShareCount - 1 do
+  begin
+    Result[mIndex] := Integer(Int64(mParts[mIndex]) * AWidth div Total);
+    Dec(mRest, Result[mIndex]);
+  end;
+  Inc(Result[mLargest], mRest);
+  // Kleine Teile auf Kosten des größten verbreitern, solange auch der sichtbar bleibt.
+  for mIndex := 0 to cShareCount - 1 do
+  begin
+    mMissing := cMinShare - Result[mIndex];
+    if (mIndex <> mLargest) and (mParts[mIndex] > 0) and (mMissing > 0) and
+      (Result[mLargest] - mMissing >= cMinShare) then
+    begin
+      Inc(Result[mIndex], mMissing);
+      Dec(Result[mLargest], mMissing);
+    end;
   end;
 end;
 

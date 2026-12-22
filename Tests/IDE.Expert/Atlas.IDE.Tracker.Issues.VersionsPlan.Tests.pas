@@ -159,7 +159,7 @@ begin
   mCounts.Open := AOpen;
   mCounts.Done := ADone;
   mCounts.Blocked := ABlocked;
-  mShares := TAtlasTrackerVersionPlan.Shares(mCounts, AWidth);
+  mShares := mCounts.Shares(AWidth);
   Result := Format('%d/%d/%d', [mShares[0], mShares[1], mShares[2]]);
 end;
 
