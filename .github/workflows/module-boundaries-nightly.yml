@@ -1,0 +1,78 @@
+name: Modulgrenzen (nachts)
+
+# Selbsttest der Modulgrenzen (Tools/Test-PackageDependencies.ps1, #1455) auf dem Stand der Entwicklung: dem höchsten
+# Branch Prepare/v*, ohne einen solchen main-merging. In Pull Requests und nach Merges läuft er nur bei Änderungen, die
+# ihn betreffen (package-dependencies.yml, Job umfang); dieser Lauf fängt auf, was die Auswahl dort übersieht. Rot meldet
+# er wie die Läufe nach einem Merge als Issue „<Branch> rot“.
+#
+# GitHub startet Zeitpläne nur aus der Datei auf dem Standardbranch (main). Von Hand: workflow_dispatch.
+
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: module-boundaries-nightly
+  cancel-in-progress: true
+
+jobs:
+  stand:
+    runs-on: ubuntu-latest
+    outputs:
+      branch: ${{ steps.branch.outputs.branch }}
+      sha: ${{ steps.branch.outputs.sha }}
+    steps:
+      - name: Stand der Entwicklung
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/Prepare/v" --jq '.[].ref' \
+            | sed 's|^refs/heads/||' | sort -V | tail -n 1)
+          branch=${branch:-main-merging}
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)
+          echo "$branch $sha"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  modulgrenzen:
+    needs: stand
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.stand.outputs.sha }}
+      - name: "Modulgrenzen: Selbsttest mit absichtlichen Verstößen (#1455), Teil ${{ matrix.teil }}"
+        shell: pwsh
+        run: ./Tools/Test-PackageDependencies.ps1 -Shard ${{ matrix.teil }} -Shards 5
+
+  melden:
+    needs: [stand, modulgrenzen]
+    if: always() && needs.stand.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.stand.outputs.sha }}
+          sparse-checkout: Tools/CI
+      - name: Stand des Branches melden
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.stand.outputs.branch }}
+          SHA: ${{ needs.stand.outputs.sha }}
+        run: |
+          # Ein Zeitplan läuft auf main; gemeint ist der geprüfte Branch. GITHUB_*-Werte lassen sich nur im Aufruf setzen.
+          GITHUB_REF_NAME="$BRANCH" GITHUB_SHA="$SHA" python3 Tools/CI/Melde-Integrationsstand.py \
+            --workflow "${{ github.workflow }}" --ergebnis "${{ needs.modulgrenzen.result }}"
