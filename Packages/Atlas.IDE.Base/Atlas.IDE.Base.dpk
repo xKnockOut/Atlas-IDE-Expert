@@ -845,6 +845,7 @@ contains
   Atlas.Plugin.Build.CheckOnSave in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.CheckOnSave.pas',
   Atlas.Plugin.Build.Target in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas',
   Atlas.ToolsApi.Build.Target in '..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Target.pas',
+  Atlas.ToolsApi.Build.Events in '..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Events.pas',
   Atlas.IDE.Base.Core.Compile.CheckOnSave in 'Source\Core\Compile\Atlas.IDE.Base.Core.Compile.CheckOnSave.pas',
   Atlas.IDE.Base.Platform.Compile.Progress in 'Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.Progress.pas',
   Atlas.Plugin.Build.Verdict in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas',

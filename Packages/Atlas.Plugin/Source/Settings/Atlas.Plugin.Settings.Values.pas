@@ -1225,6 +1225,9 @@ type
     /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
     /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
     property BuildDeliveryChecks: string read FBuild.BuildDeliveryChecks write FBuild.BuildDeliveryChecks;
+    /// <summary>Befehl „Build-Ereignisse anzeigen“ (buildPipeline.buildEvents, #3950): zeigt Pre-Build-, Pre-Link-
+    /// und Post-Build-Ereignis der aktiven Konfiguration und Plattform mit Befunden im Meldungsfenster.</summary>
+    property BuildEventsView: Boolean read FBuild.BuildEventsView write FBuild.BuildEventsView;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
