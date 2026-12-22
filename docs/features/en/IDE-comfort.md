@@ -298,6 +298,20 @@ Git options for creating branches (`vcs.branch.git.*`, group *Git* on the page a
 
 Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
+### Resolving merge conflicts (#1892)
+
+If a file contains conflict blocks from Git or SVN (two-way or three-way), the editor colors them: your own version green, the other one blue, base and markers gray, matching the light or dark theme.
+
+- After the first marker of each block there are the buttons **Mine**, **Theirs**, **Both** and **Compare**. Each choice is one undo step.
+- *Compare* shows both versions side by side, with the base in between for three-way markers; you can take a version there as well.
+- The Atlas status bar shows “2 conflicts” for all files of the project group that are in conflict according to `git status` or `svn status`. A click jumps to the next block, in turn through all files, a right-click shows the list of files.
+- Command palette: “Next merge conflict” (`Atlas.NextConflict`) and “Merge conflicts …” (`Atlas.MergeConflicts`); both can be assigned to a key.
+- After the last block of a file Atlas asks whether to save it and mark it as resolved (`git add` or `svn resolve --accept working`; SVN removes `.mine` and `.rNNN` in doing so). `vcs.conflicts.markResolved`: ask, never, always.
+- When the IDE opens a unit whose form (`.dfm`, `.fmx`) still contains markers, Atlas shows the form as text at the first block, with the same colors and buttons. Afterwards the designer loads it again (Alt+F12).
+- Compile and build stop as long as units, forms or the project source contain complete blocks; the message window lists each place with a jump (`vcs.conflicts.blockBuild`).
+
+Settings (page *Version control*): `vcs.conflicts.enabled`, `vcs.conflicts.blockBuild`, `vcs.conflicts.markResolved`. Switched off, or without the version control module, the rule `merge-conflict-marker` and its quick fixes stay active.
+
 ### Change marks
 
 - **Change marks** in the gutter against Git HEAD or SVN BASE, or against a chosen comparison base

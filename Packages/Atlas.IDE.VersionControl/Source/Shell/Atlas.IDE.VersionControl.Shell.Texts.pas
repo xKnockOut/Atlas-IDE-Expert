@@ -45,7 +45,10 @@ type
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
     SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView,
     LineBaseCommand, ShelveCommand, ShelfCommand, SaveSessionCommand, RestoreSessionCommand,
-    InlineDiffCommand, RevertCommand, StageCommand, SettingsVcsGeneratedFiles);
+    InlineDiffCommand, RevertCommand, StageCommand, SettingsVcsGeneratedFiles, SettingsVcsConflictsTitle,
+    SettingsVcsConflictsEnabled, SettingsVcsConflictsBlockBuild, SettingsVcsConflictsMarkResolved,
+    SettingsVcsConflictsAsk, SettingsVcsConflictsNever, SettingsVcsConflictsAlways, SettingsVcsConflictsHint,
+    VcsNextConflictCommand, VcsConflictFilesCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -190,7 +193,17 @@ const
      'Block auf- oder zuklappen (Inline-Diff)',
      'Block zurücksetzen',
      'Block stagen',
-     'Leiste über erzeugten Dateien im Editor (Skript, Befehl kopieren, Änderungen verwerfen)'),
+     'Leiste über erzeugten Dateien im Editor (Skript, Befehl kopieren, Änderungen verwerfen)',
+     'Merge-Konflikte',
+     'Merge-Konflikte im Editor zeigen (Farben, Knöpfe, Zahl in der Statusleiste)',
+     'Build anhalten, solange Konflikte im Projekt stehen',
+     'Nach dem letzten Konflikt als gelöst markieren:',
+     'Nachfragen',
+     'Nie',
+     'Immer',
+     'Als gelöst markieren speichert die Datei und führt git add bzw. svn resolve --accept working aus. Die Prüfregel merge-conflict-marker meldet Konflikte auch, wenn die Anzeige aus ist.',
+     'Nächster Merge-Konflikt',
+     'Merge-Konflikte …'),
     ('Kind',
      'Version control:',
      'Off',
@@ -318,7 +331,17 @@ const
      'Expand or collapse block (inline diff)',
      'Revert block',
      'Stage block',
-     'Bar above generated files in the editor (script, copy command, discard changes)'));
+     'Bar above generated files in the editor (script, copy command, discard changes)',
+     'Merge conflicts',
+     'Show merge conflicts in the editor (colors, buttons, count in the status bar)',
+     'Stop the build while the project contains conflicts',
+     'Mark as resolved after the last conflict:',
+     'Ask',
+     'Never',
+     'Always',
+     'Marking as resolved saves the file and runs git add or svn resolve --accept working. The rule merge-conflict-marker reports conflicts even when the display is off.',
+     'Next merge conflict',
+     'Merge conflicts …'));
 
 { TAtlasVcsShellTexts }
 

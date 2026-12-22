@@ -1,6 +1,6 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Formular vergleichen,
 /// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch,
-/// mit ihren Menüeinträgen.</summary>
+/// Sprung und Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
@@ -14,9 +14,10 @@
 /// „Block stagen“ (Atlas.StageChange, mit editor.gitStageHunks; alle #898). „Block beiseitelegen“
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
 /// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
-/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. Base fragt Befehle und Einträge bei
-/// jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
-/// erreicht sie nichts mehr (Regel 3).
+/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. „Nächster Merge-Konflikt“
+/// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892) sind mit vcs.conflicts.enabled sichtbar.
+/// Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource,
+/// IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
 /// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
@@ -42,6 +43,10 @@ type
     cShelf = 'Atlas.ShelvedChanges';
     cSaveSession = 'Atlas.SaveBranchSession';
     cRestoreSession = 'Atlas.RestoreBranchSession';
+    /// <summary>Kennung des Befehls „Nächster Merge-Konflikt“.</summary>
+    cNextConflict = 'Atlas.NextConflict';
+    /// <summary>Kennung des Befehls „Merge-Konflikte …“.</summary>
+    cMergeConflicts = 'Atlas.MergeConflicts';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -61,6 +66,7 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
@@ -176,6 +182,24 @@ begin
   Result := LineBaseVisible and TAtlasIdeSettings.Current.GitStageHunks;
 end;
 
+/// <summary>Zum nächsten Konfliktblock.</summary>
+procedure GoToNextConflict;
+begin
+  TAtlasIdeConflicts.GoToNext;
+end;
+
+/// <summary>Liste der Dateien mit Konflikt zeigen.</summary>
+procedure ShowConflicts;
+begin
+  TAtlasIdeConflicts.ShowList;
+end;
+
+/// <summary>Sind die Befehle zu Merge-Konflikten sichtbar?</summary>
+function ConflictsVisible: Boolean;
+begin
+  Result := TAtlasIdeConflicts.Enabled;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -215,7 +239,9 @@ begin
     Command(cSaveSession, TAtlasVcsShellTextId.SaveSessionCommand, Guarded(TAtlasVcsShellSessions.SaveNow),
     TAtlasVcsShellSessions.Started),
     Command(cRestoreSession, TAtlasVcsShellTextId.RestoreSessionCommand, Guarded(TAtlasVcsShellSessions.RestoreNow),
-    TAtlasVcsShellSessions.Started));
+    TAtlasVcsShellSessions.Started),
+    Command(cNextConflict, TAtlasVcsShellTextId.VcsNextConflictCommand, Guarded(GoToNextConflict), ConflictsVisible),
+    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible));
 end;
 
 /// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>

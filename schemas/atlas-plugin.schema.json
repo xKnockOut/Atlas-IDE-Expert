@@ -110,6 +110,10 @@
       "caption": "Externals",
       "captionEn": "Externals"
     },
+    "vcs.conflicts": {
+      "caption": "Merge-Konflikte",
+      "captionEn": "Merge conflicts"
+    },
     "editor.pairs": {
       "caption": "Paarfärbung",
       "captionEn": "Pair colouring"
@@ -12823,6 +12827,44 @@
       "x-node": "vcs.externals",
       "x-control": "Auswahl Aktualisieren",
       "x-issue": "#1292"
+    },
+    "VcsConflictsEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Merge-Konflikte im Editor: eigene, andere und Basis-Fassung farbig, an jedem Block die Knöpfe „Meine“, „Andere“, „Beide“ und „Vergleichen“, in der Atlas-Statusleiste die Zahl der Konflikte mit Sprung zum nächsten. Formulare mit Konflikt öffnet Atlas als Text. Aus = nichts davon; die Prüfregel merge-conflict-marker meldet Konflikte weiter.",
+      "x-key": "vcs.conflicts.enabled",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Kontrollkästchen Merge-Konflikte im Editor zeigen",
+      "x-issue": "#1892"
+    },
+    "VcsConflictsBlockBuild": {
+      "type": "boolean",
+      "default": true,
+      "description": "Vor dem Kompilieren (Kompilieren, Erzeugen) prüfen, ob in Units, Formularen oder im Projektquelltext noch Merge-Konflikte stehen; dann hält Atlas den Build an und nennt die Stellen im Meldungsfenster, statt den Compiler an den Marken scheitern zu lassen. Nur mit vcs.conflicts.enabled.",
+      "x-key": "vcs.conflicts.blockBuild",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Kontrollkästchen Build anhalten",
+      "x-issue": "#1892"
+    },
+    "VcsConflictsMarkResolved": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "never",
+        "always"
+      ],
+      "default": "ask",
+      "description": "Wenn der letzte Merge-Konflikt einer Datei aufgelöst ist: ask = fragen, ob die Datei gespeichert und als gelöst markiert werden soll (git add bzw. svn resolve --accept working), never = nichts tun, always = ohne Frage.",
+      "x-key": "vcs.conflicts.markResolved",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Auswahl Als gelöst markieren",
+      "x-issue": "#1892"
     },
     "VcsBranchGitBase": {
       "type": "string",

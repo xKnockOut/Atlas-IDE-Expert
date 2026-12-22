@@ -33,6 +33,10 @@
 ///             der Aufrufer.)
 /// Holen (IAtlasVcsUpdate, #764):
 ///   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
+/// Merge-Konflikte (IAtlasVcsConflicts, #1892), ohne Netz:
+///   MarkResolved   add -- &lt;Pfad&gt;
+///   ConflictMarker ChangeMarker und der Zeitstempel von .git/index (kein Prozess): Dort stehen die Dateien im
+///                  Konflikt, und merge, add und merge --abort schreiben ihn neu.
 /// Branch für ein Issue (IAtlasVcsBranching, #765), ohne Netz:
 ///   BranchExists       for-each-ref --format=%(refname) refs/heads/&lt;Name&gt;
 ///   RemoteBranchExists for-each-ref --format=%(refname) refs/remotes/origin/&lt;Name&gt;
@@ -136,9 +140,9 @@ type
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Vergleichsbasis und Staging-Bereich von Git (#898), Teil von TAtlasGitVersionControl: Wurzel und
-  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging)
+  /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
+  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -169,12 +173,18 @@ type
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagingMarker: string;
+    { IAtlasVcsConflicts }
+    /// <inheritdoc/>
+    function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function ConflictMarker: string;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
+    IAtlasVcsConflicts)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -267,9 +277,9 @@ type
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsLineHistory, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags;
-    /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
+    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts;
   end;
 
 implementation
@@ -1485,6 +1495,30 @@ begin
   if mDir <> '' then
   begin
     Result := Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
+  end;
+end;
+
+function TAtlasGitComparisonPart.MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+var
+  mRelative: string;
+  mOutput: TBytes;
+begin
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    Result := RunGit(FCommand, ['add', '--', mRelative], mOutput);
+  end;
+end;
+
+function TAtlasGitComparisonPart.ConflictMarker: string;
+var
+  mDir: string;
+begin
+  Result := (Controller as IAtlasVersionControl).ChangeMarker;
+  mDir := TAtlasGitVersionControl.GitDir(FRoot);
+  if mDir <> '' then
+  begin
+    Result := Result + '|' + Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
   end;
 end;
 
