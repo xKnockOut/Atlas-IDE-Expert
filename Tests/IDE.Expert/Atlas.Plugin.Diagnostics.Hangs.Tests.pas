@@ -61,6 +61,10 @@ type
     /// </summary>
     [Test]
     procedure PublicNameHidesOtherModules;
+    /// <summary>GDI, USER und Adressraum zur Zeit des Hängers (#4010) stehen hinter dem Fenster; ohne Messung
+    /// fehlt der Teil.</summary>
+    [Test]
+    procedure ReportNamesHandlesOfTheIde;
   end;
 
 implementation
@@ -69,6 +73,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.Plugin.Diagnostics.StartTimes,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.Hangs;
@@ -177,6 +182,30 @@ begin
     Assert.Contains(mMonitor.Finish(mHang), 'Atlas im Aufrufstapel');
     mMonitor.Finish(MakeHang(600, ''));
     Assert.AreEqual('Sitzung: 3 Hänger, längster 1500 ms, 2 mit Atlas', mMonitor.Summary);
+  finally
+    mMonitor.Free;
+  end;
+end;
+
+procedure TAtlasHangTests.ReportNamesHandlesOfTheIde;
+const
+  cGdi = 9412;
+  cUser = 2455;
+var
+  mMonitor: TAtlasHangMonitor;
+  mHang: TAtlasHang;
+begin
+  mMonitor := TAtlasHangMonitor.Create(500);
+  try
+    mHang := MakeHang(75000, '');
+    mHang.Window := TAtlasHangWindow.cEditor;
+    Assert.DoesNotContain(mMonitor.Finish(mHang), 'Speicher: ');
+    mHang.Handles.Gdi := cGdi;
+    mHang.Handles.User := cUser;
+    mHang.Handles.GdiLimit := TAtlasGuiHandles.cDefaultLimit;
+    mHang.Handles.UserLimit := TAtlasGuiHandles.cDefaultLimit;
+    Assert.Contains(mMonitor.Finish(mHang),
+      '; Fenster: Editorfenster; Speicher: GDI 9 412/10 000 · USER 2 455/10 000' + sLineBreak);
   finally
     mMonitor.Free;
   end;

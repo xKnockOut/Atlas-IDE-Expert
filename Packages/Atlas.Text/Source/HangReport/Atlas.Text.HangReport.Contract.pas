@@ -33,6 +33,8 @@ type
     InvolvesAtlas: Boolean;
     /// <summary>Art des Vordergrundfensters (nie der Titel).</summary>
     Window: string;
+    /// <summary>GDI- und USER-Objekte sowie Adressraum der IDE während des Hängers (#4010); '' unbekannt.</summary>
+    Memory: string;
     /// <summary>Rahmen des Stapels von oben als "Modul+Offset".</summary>
     Frames: TArray<string>;
     /// <summary>Tiefster Atlas-Rahmen, wenn er unter den gezeigten fehlt; '' sonst.</summary>
@@ -123,6 +125,9 @@ type
     TopModule: string;
     /// <summary>Atlas-Rahmen des längsten Hängers der Gruppe; ohne Symbole "Modul+Offset".</summary>
     Frames: TArray<string>;
+    /// <summary>GDI- und USER-Objekte sowie Adressraum während des längsten Hängers (#4010), wie im Protokoll; ''
+    /// unbekannt.</summary>
+    Memory: string;
     Count: Integer;
     TotalMs: Int64;
     MaxMs: Integer;

@@ -100,6 +100,8 @@ type
     cServerId = 'atlas.server';
     cIndexId = 'atlas.index';
     cFileId = 'atlas.file';
+    /// <summary>Speicher der IDE: Adressraum, GDI- und USER-Objekte (#4010).</summary>
+    cMemoryId = 'atlas.memory';
     /// <summary>Installierte Version und Update (#495, #754); gemeldet von der Update-Prüfung.</summary>
     cVersionId = 'atlas.version';
     /// <summary>Kennungen anderer Zeilen, die die Zustandskachel (#754) liest: Diagnosemodus (#479) und

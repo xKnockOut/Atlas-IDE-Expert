@@ -47,14 +47,14 @@ type
     DiagColEntry, DiagModuleEntries, DiagModuleHint, DiagModulesOff,
     DiagTabStability, StabilityClear, StabilityClearAsk, StabilityPeriod,
     StabilityAllVersions, StabilityAllKinds, StabilityKindCrash, StabilityKindHang, StabilityKindTrip,
-    StabilityKindServer, StabilityKindCompiler, StabilityPerVersion, StabilityColVersion, StabilityColDays,
-    StabilityColCrashes, StabilityColHangs, StabilityColTrips, StabilityColServer, StabilityColCompiler,
-    StabilityEventsOn, StabilityColKind, StabilityColCause, StabilityColValue, StabilityKeys, StabilityEmpty,
-    StabilityOff, StabilityLoading, StabilityNoMatch, StabilityDayEmpty, StabilityMarkerHint, StabilityHangGone,
-    StabilityReadError, StabilityDamagedOne, StabilityDamagedMany, StabilityEventsOne, StabilityEventsMany,
-    StabilityVersionsOne, StabilityVersionsMany, StabilityStatus, StabilityCrashCause, StabilityCrashFeature,
-    StabilityNoAtlas, StabilityNoCause, StabilityAddressSpace, StabilityRestarts, StabilityThreshold, StabilityDetail,
-    StabilitySessionStart, StabilitySelection, StabilityClearError);
+    StabilityKindServer, StabilityKindCompiler, StabilityKindBrake, StabilityPerVersion, StabilityColVersion,
+    StabilityColDays, StabilityColCrashes, StabilityColHangs, StabilityColTrips, StabilityColServer,
+    StabilityColCompiler, StabilityEventsOn, StabilityColKind, StabilityColCause, StabilityColValue, StabilityKeys,
+    StabilityEmpty, StabilityOff, StabilityLoading, StabilityNoMatch, StabilityDayEmpty, StabilityMarkerHint,
+    StabilityHangGone, StabilityReadError, StabilityDamagedOne, StabilityDamagedMany, StabilityEventsOne,
+    StabilityEventsMany, StabilityVersionsOne, StabilityVersionsMany, StabilityStatus, StabilityCrashCause,
+    StabilityCrashFeature, StabilityNoAtlas, StabilityNoCause, StabilityAddressSpace, StabilityRestarts,
+    StabilityThreshold, StabilityDetail, StabilitySessionStart, StabilitySelection, StabilityClearError);
 
   TAtlasDiagnosticsStrings = class
   public
@@ -291,6 +291,7 @@ const
      'Abschaltung',
      'Server neu',
      'Compilerfehler',
+     'Bremsung',
      'Je Version',
      'Version',
      'Tage',
@@ -552,6 +553,7 @@ const
      'Trip',
      'Server restart',
      'Compiler error',
+     'Slowdown',
      'Per version',
      'Version',
      'Days',
