@@ -33,6 +33,10 @@ type
     /// <summary>Ohne Dienst (kein Arbeitsbereich) gibt es keine Befunde.</summary>
     [Test]
     procedure WithoutServiceNothingIsFound;
+    /// <summary>Scheitert der Dienst mit einer Ausnahme, geht sie an den Aufrufer; die angefangene Antwort bleibt
+    /// nicht liegen (Leckmonitor).</summary>
+    [Test]
+    procedure FailingServiceRaisesWithoutLeak;
   end;
 
 implementation
@@ -148,6 +152,26 @@ begin
   mCommand := TLspCoChange.Create(nil);
   try
     Assert.AreEqual('{"files":[]}', Execute(mCommand, '[{"project":"C:\\P\\Kasse.dproj"}]'));
+  finally
+    mCommand.Free;
+  end;
+end;
+
+procedure TLspCoChangeTests.FailingServiceRaisesWithoutLeak;
+var
+  mCommand: TLspCoChange;
+begin
+  mCommand := TLspCoChange.Create(
+    function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string): Boolean
+    begin
+      raise EInvalidOpException.Create('Dienst kaputt');
+    end);
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        Execute(mCommand, '[{"project":"C:\\P\\Kasse.dproj"}]');
+      end, EInvalidOpException);
   finally
     mCommand.Free;
   end;

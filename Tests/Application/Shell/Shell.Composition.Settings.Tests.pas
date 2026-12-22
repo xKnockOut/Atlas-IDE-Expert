@@ -113,9 +113,14 @@ procedure TShellSettingsTests.DefaultsWithoutWorkspace;
 var
   mSettings: TServerSettings;
   mMultiline: Boolean;
+  mRoot: string;
 begin
   Assert.IsFalse(FSettings.WorkspaceSettingsOf('file:///x/a.pas', mSettings));
-  Assert.AreEqual('', FSettings.ConfigRootOf('/x/a.pas'));
+  FSettings.SetGlobalSettings('{"rules": {"magic-number": "off"}}');
+  mSettings := FSettings.ProjectSettingsOf('/x/a.pas', mRoot);
+  Assert.AreEqual('', mRoot);
+  Assert.AreEqual(Ord(TRuleSeverity.Off), Ord(mSettings.RuleSeverity('magic-number', TRuleSeverity.Warning)),
+    'global und Editor gelten auch ohne Arbeitsbereich');
   Assert.AreEqual(THighlightSettings.Default.BlockPairs, FSettings.Highlight('file:///x/a.pas').BlockPairs);
   FSettings.StringLiteral('file:///x/a.pas', mMultiline);
   Assert.AreEqual('file:///x/a.pas', FAskedUri);

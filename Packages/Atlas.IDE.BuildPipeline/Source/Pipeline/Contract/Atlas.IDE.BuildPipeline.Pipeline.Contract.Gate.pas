@@ -46,15 +46,23 @@ type
     Unanswered: Boolean;
   end;
 
+  /// <summary>Was die Prüfung der Begleitänderungen außer den Fehlern ergeben hat (#3921).</summary>
+  TAtlasGateCoChangeInfo = record
+    /// <summary>Fehlende Begleitänderungen, die nur gemeldet werden.</summary>
+    Open: Integer;
+    /// <summary>Nicht geprüft: keine Antwort, keine Zeit mehr oder keine Arbeitskopie.</summary>
+    Skipped: Boolean;
+  end;
+
   /// <summary>Was die Prüfung eines Laufs ergeben hat, für die Schrittübersicht (#2302). Ran = False: keine Unit
-  /// geändert, nichts geprüft.</summary>
+  /// geändert und kein Fehler unter den Begleitänderungen; CoChange gilt auch dann.</summary>
   TAtlasGateRunInfo = record
     Ran: Boolean;
     Outcome: TAtlasGateOutcome;
     Findings: TAtlasGateFindings;
     CheckedUnits: Integer;
-    /// <summary>Fehlende Begleitänderungen, die nur gemeldet werden (#3921); Fehler stehen in Findings.</summary>
-    CoChange: Integer;
+    /// <summary>Begleitänderungen (#3921); die mit Schweregrad Fehler stehen in Findings.</summary>
+    CoChange: TAtlasGateCoChangeInfo;
   end;
 
 implementation

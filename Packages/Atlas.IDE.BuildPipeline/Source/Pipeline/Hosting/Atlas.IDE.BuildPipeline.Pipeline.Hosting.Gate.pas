@@ -12,7 +12,7 @@
 ///   (Doppelklick springt hin), dazu Abbruch, bewusstes Übergehen bzw. das Zeitlimit (einmal je Sitzung). Fehlende
 ///   Begleitänderungen (#3921) stehen in derselben Gruppe, ohne das Fenster nach vorn zu holen. Den Teilnehmer an den
 ///   Compile-Ereignissen setzt die Shell aus diesen Teilen und der Root zusammen
-///   (Atlas.IDE.BuildPipeline.Shell.Checks). Nur im Hauptthread.</remarks>
+///   (Atlas.IDE.BuildPipeline.Shell.Gate). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate;
 
 interface

@@ -130,7 +130,7 @@ Einstellungen: `refactoring.missingUnit`
   - Prüfung und Release-Wächter nutzen dieselbe Stufe; die Meldung nennt Branch und Stufe („build.gate = block für Branch main“)
   - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
   - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
-  - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
+  - für den Branch wartet der Compile nie auf git oder svn: er kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
 - **Einmal trotzdem bauen:** Blockiert die Prüfung oder der Release-Wächter einen Build (`build.gate` = block), fragt Atlas nach dem Abbruch im Dialog „Build blockiert“ (`build.gateOverride`, Vorgabe an).
   - der Dialog nennt die Befundarten („metric-method-length (2), unused-uses (1)“) und verlangt einen Grund; „Einmal trotzdem bauen“ bleibt ohne Grund gesperrt
   - „Einmal trotzdem bauen“ startet denselben Build noch einmal ohne Abbruch; das Gate bleibt an, der nächste Build prüft wieder

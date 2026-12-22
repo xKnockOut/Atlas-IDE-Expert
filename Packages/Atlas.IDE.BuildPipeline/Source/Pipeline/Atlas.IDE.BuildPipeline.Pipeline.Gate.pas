@@ -133,8 +133,8 @@ type
       Outcome: TAtlasGateOutcome;
       /// <summary>Beginn der Prüfung nach der Uhr des Teilnehmers (ms).</summary>
       StartedAt: Int64;
-      /// <summary>Fehlende Begleitänderungen, die nur gemeldet werden (#3921).</summary>
-      CoChange: Integer;
+      /// <summary>Begleitänderungen, die nur gemeldet werden, und ob ihre Prüfung ausfiel (#3921).</summary>
+      CoChange: TAtlasGateCoChangeInfo;
     end;
   private
     FSettings: TAtlasGateSettingsFunc;
@@ -220,6 +220,7 @@ uses
 
 class function TAtlasGateSettings.Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings;
 begin
+  Result := Default(TAtlasGateSettings);
   Result.Gate := TAtlasBuildPipelineSettings.GateOf(AGate);
   Result.TimeoutMs := EnsureRange(ATimeoutMs, TAtlasBuildGateCheck.cMinTimeoutMs, TAtlasBuildGateCheck.cMaxTimeoutMs);
   Result.Level := TAtlasGateBranches.Resolve(nil, '', Result.Gate);

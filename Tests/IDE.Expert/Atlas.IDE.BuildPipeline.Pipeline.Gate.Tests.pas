@@ -240,7 +240,7 @@ function TGateRun.StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGat
 const
   cResults: array[Boolean] of TAtlasBuildStepResult = (TAtlasBuildStepResult.Passed, TAtlasBuildStepResult.Cancelled);
 begin
-  StepCoChange := AInfo.CoChange;
+  StepCoChange := AInfo.CoChange.Open;
   StepInfo := Format('%s/%d/%s', [BoolToStr(AInfo.Ran, True), Length(AInfo.Findings), cOutcomeNames[AInfo.Outcome]]);
   Result := TAtlasBuildStep.Make('gate', 'Gate', cResults[AInfo.Outcome = TAtlasGateOutcome.Blocked],
     IntToStr(Length(AInfo.Findings)));

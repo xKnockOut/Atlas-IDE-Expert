@@ -21,7 +21,8 @@ type
     FAsked: string;
     FReported: string;
     FCheck: TAtlasGateCoChange;
-    /// <summary>Fragt für das Projekt AProject mit ATimeoutMs; Ergebnis „Fehler/offen“.</summary>
+    /// <summary>Fragt für das Projekt AProject mit ATimeoutMs; Ergebnis „Fehler/offen“, mit „?“ dahinter, wenn nicht
+    /// geprüft wurde.</summary>
     function Ask(const AProject: string; ATimeoutMs: Integer): string;
     /// <summary>Legt fest, was die nächste Frage ergibt: eine Warnung je Name in AWarnings, ein Fehler je Name in
     /// AErrors.</summary>
@@ -37,12 +38,17 @@ type
     /// <summary>Dieselben offenen Begleitänderungen stehen nicht bei jedem Build wieder im Meldungsfenster.</summary>
     [Test]
     procedure SameWarningsAreReportedOnce;
-    /// <summary>Andere, dazugekommene und wieder aufgetauchte Begleitänderungen meldet Atlas.</summary>
+    /// <summary>Dazugekommene und wieder aufgetauchte Begleitänderungen meldet Atlas; fällt nur eine weg, bleibt es
+    /// still.</summary>
     [Test]
     procedure ChangedWarningsAreReportedAgain;
-    /// <summary>Jedes Projekt hat seinen eigenen Stand.</summary>
+    /// <summary>„Alle Projekte erzeugen“: Derselbe Befund steht nicht je Projekt der Gruppe wieder da, auch wenn ein
+    /// Projekt einer anderen Arbeitskopie dazwischen liegt.</summary>
     [Test]
-    procedure ProjectsAreRememberedSeparately;
+    procedure GroupReportsAFindingOnce;
+    /// <summary>Behoben und wieder aufgetaucht: Es genügt, dass ein Projekt die Lücke dazwischen geprüft hat.</summary>
+    [Test]
+    procedure FindingFixedInOneProjectIsNewAgain;
     /// <summary>Der Grund, warum nichts geprüft wurde, steht einmal je Sitzung da.</summary>
     [Test]
     procedure NoteOncePerSession;
@@ -118,12 +124,16 @@ function TAtlasGateCoChangeTests.Ask(const AProject: string; ATimeoutMs: Integer
 var
   mProject: TAtlasCompileProject;
   mErrors: TAtlasGateFindings;
-  mOpen: Integer;
+  mInfo: TAtlasGateCoChangeInfo;
 begin
   mProject := Default(TAtlasCompileProject);
   mProject.FileName := AProject;
-  mErrors := FCheck.Check(mProject, ATimeoutMs, mOpen);
-  Result := Format('%d/%d', [Length(mErrors), mOpen]);
+  mErrors := FCheck.Check(mProject, ATimeoutMs, mInfo);
+  Result := Format('%d/%d', [Length(mErrors), mInfo.Open]);
+  if mInfo.Skipped then
+  begin
+    Result := Result + '?';
+  end;
 end;
 
 procedure TAtlasGateCoChangeTests.Answer(const AErrors, AWarnings: TArray<string>);
@@ -163,6 +173,8 @@ begin
   Ask(cProject, cTime);
   Answer(nil, ['README.md', 'B.pas']);
   Ask(cProject, cTime);
+  Answer(nil, ['B.pas']);
+  Ask(cProject, cTime);
   Answer(nil, nil);
   Assert.AreEqual('0/0', Ask(cProject, cTime));
   Answer(nil, ['README.md']);
@@ -170,20 +182,36 @@ begin
   Assert.AreEqual('README.md,;README.md,B.pas,;README.md,;', FReported);
 end;
 
-procedure TAtlasGateCoChangeTests.ProjectsAreRememberedSeparately;
+procedure TAtlasGateCoChangeTests.GroupReportsAFindingOnce;
+begin
+  Answer(nil, ['README.md']);
+  Assert.AreEqual('0/1', Ask(cProject, cTime));
+  Answer(nil, ['Fremd.md']);
+  Ask('D:\Andere\Export.dproj', cTime);
+  Answer(nil, ['README.md']);
+  Assert.AreEqual('0/1', Ask(cOtherProject, cTime), 'der Schritt nennt sie trotzdem');
+  Ask(UpperCase(cProject), cTime);
+  Assert.AreEqual('README.md,;Fremd.md,;', FReported);
+end;
+
+procedure TAtlasGateCoChangeTests.FindingFixedInOneProjectIsNewAgain;
 begin
   Answer(nil, ['README.md']);
   Ask(cProject, cTime);
   Ask(cOtherProject, cTime);
-  Ask(UpperCase(cProject), cTime);
+  Answer(nil, nil);
+  Ask(cProject, cTime);
+  Answer(nil, ['README.md']);
+  Ask(cProject, cTime);
+  Ask(cOtherProject, cTime);
   Assert.AreEqual('README.md,;README.md,;', FReported);
 end;
 
 procedure TAtlasGateCoChangeTests.NoteOncePerSession;
 begin
   FAnswer.Note := 'keine Arbeitskopie';
-  Assert.AreEqual('0/0', Ask(cProject, cTime));
-  Assert.AreEqual('0/0', Ask(cOtherProject, cTime));
+  Assert.AreEqual('0/0?', Ask(cProject, cTime));
+  Assert.AreEqual('0/0?', Ask(cOtherProject, cTime), 'der Schritt nennt es jedes Mal');
   Assert.AreEqual('keine Arbeitskopie;', FReported);
 end;
 
@@ -192,8 +220,8 @@ begin
   Answer(nil, ['README.md']);
   Ask(cProject, cTime);
   FAnswered := False;
-  Assert.AreEqual('0/0', Ask(cProject, cTime));
-  Assert.AreEqual('0/0', Ask(cOtherProject, cTime));
+  Assert.AreEqual('0/0?', Ask(cProject, cTime));
+  Assert.AreEqual('0/0?', Ask(cOtherProject, cTime));
   FAnswered := True;
   Ask(cProject, cTime);
   Assert.AreEqual('README.md,;?;', FReported);
@@ -202,8 +230,8 @@ end;
 procedure TAtlasGateCoChangeTests.NoTimeLeftAsksNothing;
 begin
   Answer(['A.pas'], ['README.md']);
-  Assert.AreEqual('0/0', Ask(cProject, 0));
-  Assert.AreEqual('0/0', Ask(cProject, -5));
+  Assert.AreEqual('0/0?', Ask(cProject, 0));
+  Assert.AreEqual('0/0?', Ask(cProject, -5));
   Assert.AreEqual('', FAsked);
 end;
 

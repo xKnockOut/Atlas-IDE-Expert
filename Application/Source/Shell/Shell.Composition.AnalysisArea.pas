@@ -226,21 +226,24 @@ begin
 end;
 
 function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;
+var
+  mRoot: string;
 begin
-  Result := FCore.Settings.SettingsFor(AProjectFile).DeploymentRequired;
+  Result := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot).DeploymentRequired;
 end;
 
 function TShellAnalysisArea.MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>;
   out AReason: string): Boolean;
 var
+  mSettings: TServerSettings;
   mRoot: string;
 begin
   AFiles := nil;
   AReason := '';
-  mRoot := FCore.Settings.ConfigRootOf(AProjectFile);
+  mSettings := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot);
   // Ohne Arbeitsbereich gibt es keine atlas.json und damit keine Regeln.
-  Result := (mRoot = '') or TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess,
-    FCore.Settings.SettingsFor(AProjectFile), mRoot, AFiles, AReason);
+  Result := (mRoot = '') or TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess, mSettings, mRoot, AFiles,
+    AReason);
 end;
 
 function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;

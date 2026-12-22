@@ -43,7 +43,8 @@ type
     ReleaseIssueSbomVersion, ReleaseIssueSbomLicense, ReleaseIssueSbomDenied, ReleaseIssueSbomReview,
     ReleaseSbomWritten, ReleaseSbomFailed, ReleaseSbomNoServer, ReleaseIssueBuildEventPath,
     ReleaseIssueBuildEventUnchecked, ReleaseIssueBuildEventConfiguration,
-    GateCoChangeFindings, GateCoChangeSkipped, GateCoChangeUnanswered, StepGateCoChangeOne, StepGateCoChangeMany);
+    GateCoChangeFindings, GateCoChangeSkipped, GateCoChangeUnanswered, StepGateCoChangeOne, StepGateCoChangeMany,
+    StepGateCoChangeSkipped);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -208,7 +209,8 @@ const
      'Prüfung vor dem Compile: Begleitänderungen nicht geprüft: %s',
      'Prüfung vor dem Compile: Begleitänderungen nicht geprüft, keine Antwort im Zeitlimit (build.gateTimeoutMs).',
      ', 1 Begleitänderung fehlt',
-     ', %d Begleitänderungen fehlen'),
+     ', %d Begleitänderungen fehlen',
+     ', Begleitänderungen nicht geprüft'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -352,7 +354,8 @@ const
      'Check before compiling: accompanying changes not checked: %s',
      'Check before compiling: accompanying changes not checked, no answer within the time limit (build.gateTimeoutMs).',
      ', 1 accompanying change missing',
-     ', %d accompanying changes missing'));
+     ', %d accompanying changes missing',
+     ', accompanying changes not checked'));
 
 { TAtlasBuildPipelineTexts }
 

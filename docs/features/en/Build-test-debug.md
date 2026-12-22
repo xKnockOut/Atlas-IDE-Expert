@@ -138,7 +138,7 @@ Settings: `refactoring.missingUnit`
   - check and release guard use the same level; the message names branch and level ("build.gate = block for branch main")
   - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
   - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
-  - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
+  - for the branch the compile never waits for git or svn: it comes from the project summary, which is kept fresh in the background
 - **Build once anyway:** when the check or the release guard blocks a build (`build.gate` = block), Atlas asks after the cancel in the dialog "Build blocked" (`build.gateOverride`, on by default).
   - the dialog names the kinds of findings ("metric-method-length (2), unused-uses (1)") and asks for a reason; "Build once anyway" stays disabled without one
   - "Build once anyway" starts the same build again without a cancel; the gate stays on, the next build checks again

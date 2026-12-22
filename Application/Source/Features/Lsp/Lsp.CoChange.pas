@@ -100,11 +100,11 @@ var
   mFile: TCheckedFile;
   mItems: TJSONArray;
 begin
-  mAnswer := TJSONObject.Create;
-  Result := mAnswer;
   mProject := ProjectOf(AArguments);
   if mProject = '' then
   begin
+    mAnswer := TJSONObject.Create;
+    Result := mAnswer;
     TJsonBuild.AddText(mAnswer, 'error', cTexts[TLspCoChangeText.NoProject].Text);
     Exit;
   end;
@@ -114,6 +114,9 @@ begin
   begin
     mFiles := nil;
   end;
+  // Erst jetzt anlegen: Wirft der Abgleich, gibt es noch nichts freizugeben.
+  mAnswer := TJSONObject.Create;
+  Result := mAnswer;
   mItems := TJSONArray.Create;
   for mFile in mFiles do
   begin

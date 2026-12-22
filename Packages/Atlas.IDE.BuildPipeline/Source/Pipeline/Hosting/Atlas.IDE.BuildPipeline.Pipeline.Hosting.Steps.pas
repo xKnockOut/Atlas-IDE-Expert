@@ -160,22 +160,27 @@ begin
   end;
 end;
 
-/// <summary>Schritt mit dem Zusatz „N Begleitänderungen fehlen“ (#3921); aus „bestanden“ wird ein Befund.</summary>
-function WithCoChange(const AStep: TAtlasBuildStep; ACount: Integer): TAtlasBuildStep;
+/// <summary>Schritt mit dem Zusatz „N Begleitänderungen fehlen“ (#3921), aus „bestanden“ wird damit ein Befund, oder
+/// „Begleitänderungen nicht geprüft“.</summary>
+function WithCoChange(const AStep: TAtlasBuildStep; const AInfo: TAtlasGateCoChangeInfo): TAtlasBuildStep;
 begin
   Result := AStep;
-  if ACount = 0 then
+  if AInfo.Skipped then
+  begin
+    Result.Text := Result.Text + TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepGateCoChangeSkipped);
+  end;
+  if AInfo.Open = 0 then
   begin
     Exit;
   end;
-  if ACount = 1 then
+  if AInfo.Open = 1 then
   begin
     Result.Text := Result.Text + TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepGateCoChangeOne);
   end
   else
   begin
     Result.Text := Result.Text + TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.StepGateCoChangeMany,
-      [ACount]);
+      [AInfo.Open]);
   end;
   if Result.Result = TAtlasBuildStepResult.Passed then
   begin
