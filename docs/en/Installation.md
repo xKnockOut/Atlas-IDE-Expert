@@ -86,9 +86,9 @@ In GitHub Actions the `setup-atlas` action downloads the matching `AtlasServer.e
 
 ```yaml
 - id: atlas
-  uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.4.2
+  uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
   with:
-    version: latest      # or a tag such as v2.4.2; cache: true (default) keeps the EXE and index caches
+    version: latest      # or a tag from v2.6.0 on (--format github); cache: true (default) keeps the EXE and index caches
 - run: AtlasServer.exe --check App.dproj --format github --index-cache "${{ steps.atlas.outputs.index-cache }}"
 ```
 
