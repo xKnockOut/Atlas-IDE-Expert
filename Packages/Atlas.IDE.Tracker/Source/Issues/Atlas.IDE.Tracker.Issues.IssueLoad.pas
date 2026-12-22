@@ -206,6 +206,8 @@ begin
     not TAtlasSettings.Current.IssuesPreviewComments);
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
   FParts.Summary.Shown(AView, ADetails);
+  // Marken der Tests (#2644) unter der Beschreibung, sobald sie steht.
+  FParts.Tests.Shown;
 end;
 
 procedure TAtlasIdeIssueLoad.ApplyHookFlags(AView: IAtlasIssueView);

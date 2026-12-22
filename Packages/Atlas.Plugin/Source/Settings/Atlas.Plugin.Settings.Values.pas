@@ -3489,6 +3489,11 @@ type
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
       write FIssueWork.IssuesPreviewChecklists;
+    /// <summary>issues.checklistTests: Punkte der Checkliste mit Tests verknüpfen (#2644).</summary>
+    property IssuesChecklistTests: Boolean read FIssueWork.IssuesChecklistTests write FIssueWork.IssuesChecklistTests;
+    /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
+    property IssuesChecklistTestsAutoCheck: Boolean read FIssueWork.IssuesChecklistTestsAutoCheck
+      write FIssueWork.IssuesChecklistTestsAutoCheck;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     property IssuesChecklistStatus: Boolean read FIssueWork.IssuesChecklistStatus

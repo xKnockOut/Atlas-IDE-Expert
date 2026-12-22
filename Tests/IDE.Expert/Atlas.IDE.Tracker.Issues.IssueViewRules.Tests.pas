@@ -26,13 +26,18 @@ type
     /// </summary>
     [Test]
     procedure LinksIssueKeys;
+    /// <summary>Tests der Checkliste (#2644): Marken in den Stücken, ihre Ziele und nur ihre.</summary>
+    [Test]
+    procedure MarksTestsOfTasks;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
@@ -159,6 +164,29 @@ begin
   Assert.IsFalse(mRules.IsIssueLink('https://example.org/#42'));
   Assert.IsFalse(mRules.IsIssueLink('atlas-task:3'));
   mSegments := nil;
+end;
+
+procedure TAtlasIssueViewRulesTests.MarksTestsOfTasks;
+var
+  mRules: IAtlasIssueViewRules;
+  mReport: TAtlasChecklistTestsReport;
+  mRuns: TAtlasDocRuns;
+  mMark: TAtlasChecklistTestMark;
+begin
+  mRules := TAtlasIssueViewRules.Create;
+  mReport := Default(TAtlasChecklistTestsReport);
+  SetLength(mReport.Items, 1);
+  SetLength(mReport.Items[0].Tests, 1);
+  mReport.Items[0].Tests[0].Name := 'Lauf.Tests.TLauf.Grenze';
+  mReport.Items[0].Tests[0].State := TAtlasLinkedTestState.Passed;
+  mRuns := mRules.TaskTests(mRules.Segments('- [ ] eins', TAtlasMarkdownTasks.Clickable), mReport,
+    'kein Test')[0].Doc.Sections[0].Runs;
+  Assert.AreEqual('TLauf.Grenze ✓', mRuns[High(mRuns)].Text);
+  Assert.IsTrue(mRules.TestMarkOf(mRuns[High(mRuns)].Target, mMark));
+  Assert.AreEqual('Lauf.Tests.TLauf.Grenze', mMark.Test);
+  Assert.IsFalse(mRules.TestMarkOf('atlas-task:3', mMark));
+  mReport := Default(TAtlasChecklistTestsReport);
+  mRuns := nil;
 end;
 
 end.

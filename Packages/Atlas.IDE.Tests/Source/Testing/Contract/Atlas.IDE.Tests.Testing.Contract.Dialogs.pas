@@ -19,6 +19,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.LeakSetup,
   Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.PickTests,
   Atlas.IDE.Tests.Testing.Contract.Traces;
 
 type
@@ -74,6 +75,9 @@ type
     /// <summary>Testunit aus ANames wählen (Unitnamen), vorgewählt AIndex; True mit OK, AIndex dann die Wahl.
     /// </summary>
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    /// <summary>Mehrere Tests nach Namen wählen (#2644). True mit „Übernehmen“, APick.Chosen ist dann die Wahl.
+    /// </summary>
+    function PickTests(var APick: TAtlasTestPickList): Boolean;
     /// <summary>Bericht der Testabdeckung wählen; ALoaded ist der geladene ('' ohne, dann Ordner des aktiven
     /// Projekts). True mit OK, APath dann die Wahl.</summary>
     function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
