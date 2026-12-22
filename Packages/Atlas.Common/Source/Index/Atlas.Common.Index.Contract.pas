@@ -439,7 +439,13 @@ type
   /// Namen; leer, solange er nicht aufgebaut ist.</summary>
   TLibraryNames = record
     Units: TArray<TLibraryNameUnit>;
+    /// <summary>Nach Herkunft: zuerst die Namen aus RTL, VCL und FMX, dann die fremder Komponenten.</summary>
     Entries: TArray<TLibraryNameEntry>;
+    /// <summary>Suche nach einem Namen (TLibraryNameIndex.UnitsDeclaring): je Hashwert der erste Eintrag in Entries,
+    /// -1 ohne; die Länge ist eine Zweierpotenz.</summary>
+    Heads: TArray<Integer>;
+    /// <summary>Je Eintrag der nächste mit gleichem Hashwert; -1 am Ende.</summary>
+    Next: TArray<Integer>;
   end;
 
   /// <summary>Namensindex der Bibliothek für eine Anfrage (#4020); erst bei Bedarf abgefragt.</summary>

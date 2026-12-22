@@ -16,6 +16,9 @@ type
     procedure StructureFollowsClassActionsSwitch;
     [Test]
     procedure UsesActionsNeedContext;
+    /// <summary>„Unit einbinden“ nimmt die weiter gefasste Suche Suggesting, ohne sie Declaring (#4020).</summary>
+    [Test]
+    procedure MissingUnitsPreferSuggesting;
     [Test]
     procedure OrganizeImportsRemovesDuplicates;
     /// <summary>Alt+Enter auf einem unbekannten Bezeichner (#3566): dieselben Anlege-Aktionen wie das Popup, mit
@@ -105,7 +108,57 @@ begin
   Result.WantsEditing := True;
 end;
 
+/// <summary>Umfeld, in dem Declaring die Unit Aus.Index nennt und mit ASuggesting Suggesting Aus.Bibliothek.</summary>
+function MissingSettings(ASuggesting: Boolean): TEditingCodeActionSettings;
+begin
+  Result := Default(TEditingCodeActionSettings);
+  Result.UsesContextFor :=
+    function(const AUri: string; out AContext: TUsesContext): Boolean
+    begin
+      AContext := Default(TUsesContext);
+      AContext.Info :=
+        function(const AUnitName: string): TUsesUnitInfo
+        begin
+          Result := Default(TUsesUnitInfo);
+        end;
+      AContext.Declaring :=
+        function(const AName: string): TArray<string>
+        begin
+          Result := TArray<string>.Create('Aus.Index');
+        end;
+      if ASuggesting then
+      begin
+        AContext.Suggesting :=
+          function(const AName: string): TArray<string>
+          begin
+            Result := TArray<string>.Create('Aus.Bibliothek');
+          end;
+      end;
+      Result := True;
+    end;
+end;
+
 { TEditingCodeActionsProviderTests }
+
+procedure TEditingCodeActionsProviderTests.MissingUnitsPreferSuggesting;
+var
+  mTree: TSyntaxTree;
+  mSite: TCodeActionSite;
+begin
+  mTree := TSyntaxTreeCache.Parse(cUnknownText);
+  try
+    mSite := SiteAt(cUnknownText, mTree, 10);
+    // Cursor am Anfang von VipDiscount.
+    mSite.Range := TTextRange.Create(TTextPosition.Create(10, 14), TTextPosition.Create(10, 14));
+    Assert.IsTrue(Pos('Aus.Bibliothek', Titles(TEditingComposition.CodeActions(MissingSettings(True))
+      .UsesActions(mSite))) > 0);
+    Assert.IsTrue(Pos('Aus.Index', Titles(TEditingComposition.CodeActions(MissingSettings(False))
+      .UsesActions(mSite))) > 0);
+    mSite := Default(TCodeActionSite);
+  finally
+    mTree.Free;
+  end;
+end;
 
 procedure TEditingCodeActionsProviderTests.StructureFollowsClassActionsSwitch;
 var

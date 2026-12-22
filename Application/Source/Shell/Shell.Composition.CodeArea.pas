@@ -130,6 +130,8 @@ type
     function UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
     /// <summary>Namensindex der Bibliothek zu AUri aus FLibraryNames, wie UnitFilesFor.</summary>
     function LibraryNamesFor(const AUri: string): TLibraryNames;
+    /// <summary>Namensindex der Bibliothek des Projekts, das ohne Datei gilt, für die Symbolsuche.</summary>
+    function PreferredLibraryNames: TLibraryNames;
   public
     /// <summary>Legt Testunits, Navigation, Refactorings, Vervollständigung und Code-Aktionen an und meldet sie an
     /// AServices.Dispatcher an; ACore und AServices.Editing müssen bestehen.</summary>
@@ -301,6 +303,7 @@ begin
   Result.ReadText := ReadText;
   Result.ProjectFiles := ProjectFiles;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
+  Result.LibraryNames := PreferredLibraryNames;
   Result.DelphiVersionFor :=
     function(const AUri: string): string
     begin
@@ -496,6 +499,7 @@ begin
     end;
   Result.WorkspaceOf := CodeActionWorkspaceOf;
   Result.UnitFileOf := UsesUnitFileFunc(FCore.Workspaces);
+  Result.LibraryNamesFor := LibraryNamesFor;
   Result.SlashHost := FServices.Editing.SlashHost;
 end;
 
@@ -674,6 +678,11 @@ end;
 function TShellCodeArea.LibraryNamesFor(const AUri: string): TLibraryNames;
 begin
   Result := FLibraryNames.NamesFor(AUri);
+end;
+
+function TShellCodeArea.PreferredLibraryNames: TLibraryNames;
+begin
+  Result := LibraryNamesFor('');
 end;
 
 procedure TShellCodeArea.IndexFinished;

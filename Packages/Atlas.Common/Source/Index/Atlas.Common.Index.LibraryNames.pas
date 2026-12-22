@@ -6,7 +6,10 @@
 /// - Refresh gleicht eine Dateiliste mit einem bekannten Stand ab (Cache oder vorheriger Aufbau): Units mit gleicher
 ///   Änderungszeit und Größe werden übernommen, die übrigen gelesen, fehlende entfallen.
 /// - Snapshot macht daraus die flache Liste aller Namen mit Zeichenmaske wie beim Namensindex des Index (#617);
-///   die Vervollständigung prüft damit fast alle Namen ohne den unscharfen Vergleich.
+///   die Vervollständigung prüft damit fast alle Namen ohne den unscharfen Vergleich. Namen aus RTL, VCL und FMX stehen
+///   vor denen fremder Komponenten.
+/// - UnitsDeclaring findet die Units zu einem Namen über eine Hashtabelle im Schnappschuss (Schnellkorrektur „Unit
+///   einbinden“).
 /// Prüfregeln, Referenzen und Umbenennen sehen diese Namen nie: Sie stehen nicht im Symbolindex.</remarks>
 unit Atlas.Common.Index.LibraryNames;
 
@@ -56,8 +59,12 @@ type
     class function Refresh(const AFiles: TArray<TLibraryNameFile>; const AKnown: TArray<TLibraryNameUnit>;
       const AIo: TLibraryNameIo; const ACancelled: TIndexCancelled; out AStats: TLibraryNameStats):
       TArray<TLibraryNameUnit>; static;
-    /// <summary>Schnappschuss mit allen Namen aus AUnits in Reihenfolge.</summary>
+    /// <summary>Schnappschuss mit allen Namen aus AUnits: zuerst die Units aus RTL, VCL und FMX, sonst in Reihenfolge.
+    /// </summary>
     class function Snapshot(const AUnits: TArray<TLibraryNameUnit>): TLibraryNames; static;
+    /// <summary>Namen der Units, die AName deklarieren (ohne Groß-/Kleinschreibung), je Unit einmal in der Reihenfolge
+    /// des Schnappschusses.</summary>
+    class function UnitsDeclaring(const ANames: TLibraryNames; const AName: string): TArray<string>; static;
     /// <summary>Schlüssel der Dateiliste (ohne Groß-/Kleinschreibung); '' ohne Dateien.</summary>
     class function Key(const AFiles: TArray<TLibraryNameFile>): string; static;
     /// <summary>Units mit Quelltext aus Bibliotheks- und Browsing-Pfaden im Unit-Dateikatalog (#4019): Projekt-Units
@@ -73,6 +80,7 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.LibraryNameCache,
   Atlas.Common.Index.LibraryNameScan,
+  Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Index.NameIndex;
 
 /// <summary>Bekannte Units nach Dateiname (klein).</summary>
@@ -102,6 +110,53 @@ begin
     AUnit.Stamp := AStamp;
     AUnit.Size := ASize;
     AUnit.Names := TLibraryNameScan.Scan(mText);
+  end;
+end;
+
+/// <summary>Hashwert (FNV-1a) des Namens AName ohne Groß-/Kleinschreibung für eine Tabelle der Länge ALength
+/// (Zweierpotenz).</summary>
+function NameSlot(const AName: string; ALength: Integer): Integer;
+var
+  mIndex: Integer;
+  mHash: UInt64;
+begin
+  mHash := 2166136261;
+  for mIndex := 1 to Length(AName) do
+  begin
+    // Über UInt64 und maskiert: kein Überlauf bei eingeschalteter Überlaufprüfung.
+    mHash := ((mHash xor Ord(UpCase(AName[mIndex]))) * 16777619) and $FFFFFFFF;
+  end;
+  Result := Integer(mHash and UInt64(ALength - 1));
+end;
+
+/// <summary>Name zum Eintrag AEntry.</summary>
+function NameOf(const ANames: TLibraryNames; AEntry: Integer): string;
+begin
+  Result := ANames.Units[ANames.Entries[AEntry].UnitPos].Names[ANames.Entries[AEntry].NamePos].Name;
+end;
+
+/// <summary>Hashtabelle über die Einträge von ANames.</summary>
+procedure LinkNames(var ANames: TLibraryNames);
+var
+  mLength, mIndex, mSlot: Integer;
+begin
+  mLength := 1;
+  while mLength < Length(ANames.Entries) do
+  begin
+    mLength := mLength * 2;
+  end;
+  SetLength(ANames.Heads, mLength);
+  for mIndex := 0 to High(ANames.Heads) do
+  begin
+    ANames.Heads[mIndex] := -1;
+  end;
+  SetLength(ANames.Next, Length(ANames.Entries));
+  // Von hinten: Der erste Eintrag einer Kette ist dann der vorderste.
+  for mIndex := High(ANames.Entries) downto 0 do
+  begin
+    mSlot := NameSlot(NameOf(ANames, mIndex), mLength);
+    ANames.Next[mIndex] := ANames.Heads[mSlot];
+    ANames.Heads[mSlot] := mIndex;
   end;
 end;
 
@@ -165,7 +220,9 @@ end;
 class function TLibraryNameIndex.Snapshot(const AUnits: TArray<TLibraryNameUnit>): TLibraryNames;
 var
   mCount, mUnitPos, mNamePos: Integer;
+  mDelphi: Boolean;
 begin
+  Result := Default(TLibraryNames);
   Result.Units := AUnits;
   mCount := 0;
   for mUnitPos := 0 to High(AUnits) do
@@ -174,15 +231,46 @@ begin
   end;
   SetLength(Result.Entries, mCount);
   mCount := 0;
-  for mUnitPos := 0 to High(AUnits) do
+  for mDelphi := True downto False do
   begin
-    for mNamePos := 0 to High(AUnits[mUnitPos].Names) do
+    for mUnitPos := 0 to High(AUnits) do
     begin
-      Result.Entries[mCount].UnitPos := mUnitPos;
-      Result.Entries[mCount].NamePos := mNamePos;
-      Result.Entries[mCount].Mask := TImportNameIndex.MaskOf(AUnits[mUnitPos].Names[mNamePos].Name);
-      Inc(mCount);
+      if TLibraryUnits.IsLibraryUnit(AUnits[mUnitPos].UnitName) <> mDelphi then
+      begin
+        Continue;
+      end;
+      for mNamePos := 0 to High(AUnits[mUnitPos].Names) do
+      begin
+        Result.Entries[mCount].UnitPos := mUnitPos;
+        Result.Entries[mCount].NamePos := mNamePos;
+        Result.Entries[mCount].Mask := TImportNameIndex.MaskOf(AUnits[mUnitPos].Names[mNamePos].Name);
+        Inc(mCount);
+      end;
     end;
+  end;
+  LinkNames(Result);
+end;
+
+class function TLibraryNameIndex.UnitsDeclaring(const ANames: TLibraryNames; const AName: string): TArray<string>;
+var
+  mEntry, mLastUnit: Integer;
+begin
+  Result := nil;
+  if (AName = '') or (Length(ANames.Entries) = 0) then
+  begin
+    Exit;
+  end;
+  mLastUnit := -1;
+  mEntry := ANames.Heads[NameSlot(AName, Length(ANames.Heads))];
+  while mEntry >= 0 do
+  begin
+    // Überladungen derselben Unit folgen in der Kette aufeinander.
+    if (ANames.Entries[mEntry].UnitPos <> mLastUnit) and SameText(NameOf(ANames, mEntry), AName) then
+    begin
+      mLastUnit := ANames.Entries[mEntry].UnitPos;
+      Result := Result + [ANames.Units[mLastUnit].UnitName];
+    end;
+    mEntry := ANames.Next[mEntry];
   end;
 end;
 

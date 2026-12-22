@@ -1,8 +1,8 @@
 ﻿unit Atlas.Common.Index.LibraryNames.Tests;
 
 // Tests für den Abgleich des Namensindex der Bibliothek mit den Dateien (#4020): neue und geänderte Units lesen,
-// unveränderte aus dem bekannten Stand übernehmen, fehlende weglassen, Abbruch; Schnappschuss mit Zeichenmasken.
-// Das Dateisystem ist gefälscht.
+// unveränderte aus dem bekannten Stand übernehmen, fehlende weglassen, Abbruch; Schnappschuss mit Zeichenmasken und
+// Suche nach einem Namen. Das Dateisystem ist gefälscht. Dazu der Wächter, wer die Namen überhaupt sieht.
 
 interface
 
@@ -37,6 +37,16 @@ type
     procedure RefreshStopsWhenCancelled;
     [Test]
     procedure SnapshotListsEveryNameWithMask;
+    /// <summary>Units aus RTL, VCL und FMX stehen vor denen fremder Komponenten.</summary>
+    [Test]
+    procedure SnapshotListsDelphiUnitsFirst;
+    /// <summary>Alle Units mit dem Namen, ohne Groß-/Kleinschreibung, je Unit einmal, Delphi-Units zuerst.</summary>
+    [Test]
+    procedure FindsDeclaringUnits;
+    /// <summary>Regeln, Referenzen und Umbenennen sehen den Namensindex nicht: Nur die hier genannten Units benutzen
+    /// ihn.</summary>
+    [Test]
+    procedure OnlyKnownUnitsSeeLibraryNames;
     [Test]
     procedure KeyFollowsTheFiles;
     [Test]
@@ -47,6 +57,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
+  System.StrUtils,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Index.NameIndex;
 
@@ -56,6 +68,43 @@ begin
   Result.UnitName := AUnitName;
   Result.FileName := AFileName;
   Result.Library_ := ALibrary;
+end;
+
+/// <summary>Unit ohne Datei mit den Routinen ANames.</summary>
+function UnitWith(const AUnitName: string; const ANames: array of string): TLibraryNameUnit;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TLibraryNameUnit);
+  Result.UnitName := AUnitName;
+  SetLength(Result.Names, Length(ANames));
+  for mIndex := 0 to High(ANames) do
+  begin
+    Result.Names[mIndex].Name := ANames[mIndex];
+    Result.Names[mIndex].Kind := TIndexSymbolKind.Routine;
+  end;
+end;
+
+/// <summary>Wurzel des Repositorys über dem Arbeitsverzeichnis oder dem Programm; '' ohne.</summary>
+function SourceRoot: string;
+var
+  mStart, mCandidate: string;
+  mLevel: Integer;
+begin
+  Result := '';
+  for mStart in TArray<string>.Create(GetCurrentDir, ExtractFilePath(ParamStr(0))) do
+  begin
+    mCandidate := ExcludeTrailingPathDelimiter(mStart);
+    for mLevel := 0 to 6 do
+    begin
+      if (Result = '') and TDirectory.Exists(TPath.Combine(mCandidate, 'Packages')) and
+        TDirectory.Exists(TPath.Combine(mCandidate, 'Application')) then
+      begin
+        Result := mCandidate;
+      end;
+      mCandidate := ExtractFileDir(mCandidate);
+    end;
+  end;
 end;
 
 { TLibraryNamesTests }
@@ -176,6 +225,73 @@ begin
   Assert.AreEqual(1, mNames.Entries[1].UnitPos);
   Assert.AreEqual(0, mNames.Entries[1].NamePos);
   Assert.IsTrue(TImportNameIndex.MaskOf('R2') = mNames.Entries[1].Mask);
+end;
+
+procedure TLibraryNamesTests.SnapshotListsDelphiUnitsFirst;
+var
+  mNames: TLibraryNames;
+begin
+  mNames := TLibraryNameIndex.Snapshot([UnitWith('FremdA', ['A']), UnitWith('System.Neu', ['B', 'C']),
+    UnitWith('FremdB', ['D']), UnitWith('Vcl.Neu', ['E'])]);
+  Assert.AreEqual(5, Integer(Length(mNames.Entries)));
+  Assert.AreEqual(1, mNames.Entries[0].UnitPos);
+  Assert.AreEqual(1, mNames.Entries[1].UnitPos);
+  Assert.AreEqual(3, mNames.Entries[2].UnitPos);
+  Assert.AreEqual(0, mNames.Entries[3].UnitPos);
+  Assert.AreEqual(2, mNames.Entries[4].UnitPos);
+end;
+
+procedure TLibraryNamesTests.FindsDeclaringUnits;
+var
+  mNames: TLibraryNames;
+begin
+  mNames := TLibraryNameIndex.Snapshot([UnitWith('Fremd', ['TBitmap', 'Lade', 'Lade']),
+    UnitWith('Vcl.Graphics', ['TBitmap', 'TFont']), UnitWith('Leer', [])]);
+  Assert.AreEqual('Vcl.Graphics,Fremd', string.Join(',', TLibraryNameIndex.UnitsDeclaring(mNames, 'tbitmap')));
+  Assert.AreEqual('Fremd', string.Join(',', TLibraryNameIndex.UnitsDeclaring(mNames, 'Lade')), 'Überladung einmal');
+  Assert.AreEqual('', string.Join(',', TLibraryNameIndex.UnitsDeclaring(mNames, 'TBitmapX')));
+  Assert.AreEqual('', string.Join(',', TLibraryNameIndex.UnitsDeclaring(mNames, '')));
+  Assert.AreEqual('', string.Join(',', TLibraryNameIndex.UnitsDeclaring(Default(TLibraryNames), 'TBitmap')));
+end;
+
+procedure TLibraryNamesTests.OnlyKnownUnitsSeeLibraryNames;
+const
+  // Wer hier fehlt, sieht den Namensindex nicht. Eine neue Unit gehört nur hinein, wenn sie Vorschläge macht; Regeln,
+  // Referenzen und Umbenennen dürfen nie auf Namen aus nicht eingebundenen Units bauen.
+  cAllowed: array[0..11] of string = ('Atlas.Common.Index.Contract.pas', 'Atlas.Common.Index.LibraryNames.pas',
+    'Atlas.Common.Index.LibraryNameStore.pas', 'Atlas.Common.Completion.Request.pas', 'Lsp.Completion.pas',
+    'Lsp.Completion.Hooks.pas', 'Lsp.CompletionCollector.Imports.pas', 'Lsp.WorkspaceSymbols.pas',
+    'Shell.Composition.LibraryNames.pas', 'Shell.Composition.CodeArea.pas', 'Shell.Composition.CodeActions.pas',
+    'Shell.Composition.Navigation.pas');
+var
+  mRoot, mFolder, mFileName, mText, mFound: string;
+begin
+  mRoot := SourceRoot;
+  if mRoot = '' then
+  begin
+    // Quelltexte nicht gefunden: Prüfung nur im Repository.
+    Exit;
+  end;
+  mFound := '';
+  for mFolder in TArray<string>.Create('Packages', 'Application') do
+  begin
+    for mFileName in TDirectory.GetFiles(TPath.Combine(mRoot, mFolder), '*.pas', TSearchOption.soAllDirectories) do
+    begin
+      if MatchText(ExtractFileName(mFileName), cAllowed) then
+      begin
+        Continue;
+      end;
+      mText := TFile.ReadAllText(mFileName);
+      // Mit Groß-/Kleinschreibung (TLibraryNameScan ist nicht gemeint), ebenso wenig eine eigene Klasse gleichen Namens
+      // (Rules.Providers.MinimalCase).
+      if (mText.Contains('TLibraryNames') or mText.Contains('Atlas.Common.Index.LibraryNames,')) and
+        not mText.Contains('TLibraryNames = class') then
+      begin
+        mFound := mFound + ExtractFileName(mFileName) + ' ';
+      end;
+    end;
+  end;
+  Assert.AreEqual('', mFound, 'Namensindex der Bibliothek an unerwarteter Stelle');
 end;
 
 procedure TLibraryNamesTests.KeyFollowsTheFiles;

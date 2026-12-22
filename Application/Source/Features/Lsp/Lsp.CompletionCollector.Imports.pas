@@ -33,8 +33,9 @@ procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<
 function AddIdeType(ACollector: TCompletionCollectorCore; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
 
 /// <summary>Namen aus dem Namensindex der Bibliothek ANames (#4020): nur Units, die weder eingebunden noch die eigene
-/// sind, nur Namen, die noch nicht in der Liste stehen (Index und Typen der IDE gehen vor), mit uses-Eintrag.
-/// </summary>
+/// sind, nur Namen, die noch nicht in der Liste stehen (Index und Typen der IDE gehen vor), mit uses-Eintrag. Bei
+/// gleichem Namen gewinnt die Unit aus RTL, VCL und FMX. Die Höchstzahl füllen zuerst die Namen, die mit dem Getippten
+/// beginnen.</summary>
 procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames);
 
 /// <summary>Stufe des ersten Typs aus ATypes, den AHelper erweitert; -1 ohne.</summary>
@@ -52,6 +53,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
+  Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Index.NameIndex,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
@@ -250,6 +253,11 @@ type
     function Candidate(const AEntry: TLibraryNameEntry): Boolean;
     /// <summary>Soll AName erscheinen (neu, Art, Treffer)?</summary>
     function Wants(const AName: TLibraryName): Boolean;
+    /// <summary>Abzug nach der Herkunft der Unit AUnitName.</summary>
+    function PenaltyOf(const AUnitName: string): Integer;
+    /// <summary>Nimmt die passenden Namen auf, mit APrefixOnly nur die, die mit dem Getippten beginnen; AAdded zählt
+    /// sie. False, wenn die Höchstzahl erreicht oder kein uses-Eintrag möglich ist.</summary>
+    function Take(APrefixOnly: Boolean; var AAdded: Integer): Boolean;
     /// <summary>Eintrag für AName aus AUnit; False, wenn er nicht passt oder kein uses-Eintrag möglich ist.</summary>
     function Add(const AUnit: TLibraryNameUnit; const AName: TLibraryName): Boolean;
   end;
@@ -304,17 +312,55 @@ begin
     mMember.MaxArgs := 1;
   end;
   Result := Collector.Add(AName.Name, AUnit.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
-    CompletionKindOf(AName.Kind), cPenaltyLibraryName, mMember, [mEdit]);
+    CompletionKindOf(AName.Kind), PenaltyOf(AUnit.UnitName), mMember, [mEdit]);
   if Result then
   begin
     Known.AddOrSetValue(UpperCase(AName.Name), True);
   end;
 end;
 
+function TLibraryImportScan.PenaltyOf(const AUnitName: string): Integer;
+begin
+  Result := cPenaltyComponentName;
+  if TLibraryUnits.IsLibraryUnit(AUnitName) then
+  begin
+    Result := cPenaltyLibraryName;
+  end;
+end;
+
+function TLibraryImportScan.Take(APrefixOnly: Boolean; var AAdded: Integer): Boolean;
+var
+  mEntry: TLibraryNameEntry;
+  mName: TLibraryName;
+begin
+  for mEntry in Names.Entries do
+  begin
+    if not Candidate(mEntry) then
+    begin
+      Continue;
+    end;
+    mName := Names.Units[mEntry.UnitPos].Names[mEntry.NamePos];
+    if (not APrefixOnly or StartsText(Collector.Context.Prefix, mName.Name)) and Wants(mName) and
+      Add(Names.Units[mEntry.UnitPos], mName) then
+    begin
+      Inc(AAdded);
+      if AAdded >= cCompletionMaxImportItems then
+      begin
+        Collector.ImportsCapped := True;
+        Exit(False);
+      end;
+    end;
+    if Blocked then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
+end;
+
 procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames);
 var
   mScan: TLibraryImportScan;
-  mEntry: TLibraryNameEntry;
   mAdded: Integer;
 begin
   mScan := Default(TLibraryImportScan);
@@ -327,22 +373,10 @@ begin
     mScan.QueryMask := TImportNameIndex.MaskOf(ACollector.Context.Prefix);
     SetLength(mScan.UnitState, Length(ANames.Units));
     mAdded := 0;
-    for mEntry in ANames.Entries do
+    // Zwei Durchgänge: Unscharfe Treffer verdrängen sonst über die Höchstzahl den Namen, der genau so beginnt.
+    if mScan.Take(True, mAdded) and (ACollector.Context.Prefix <> '') then
     begin
-      if mScan.Blocked then
-      begin
-        Exit;
-      end;
-      if mScan.Candidate(mEntry) and mScan.Wants(ANames.Units[mEntry.UnitPos].Names[mEntry.NamePos]) and
-        mScan.Add(ANames.Units[mEntry.UnitPos], ANames.Units[mEntry.UnitPos].Names[mEntry.NamePos]) then
-      begin
-        Inc(mAdded);
-        if mAdded >= cCompletionMaxImportItems then
-        begin
-          ACollector.ImportsCapped := True;
-          Exit;
-        end;
-      end;
+      mScan.Take(False, mAdded);
     end;
   finally
     mScan.Known.Free;

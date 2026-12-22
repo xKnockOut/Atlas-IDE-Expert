@@ -90,6 +90,13 @@ type
     /// Bibliotheksnamen vor.</summary>
     [Test]
     procedure LibraryNamesRespectFilterAndIndex;
+    /// <summary>Gleicher Name in Komponente und RTL: die RTL gewinnt (#4020).</summary>
+    [Test]
+    procedure LibraryNamesPreferDelphiUnits;
+    /// <summary>Viele unscharfe Treffer verdrängen über die Höchstzahl nicht den Namen, der so beginnt (#4020).
+    /// </summary>
+    [Test]
+    procedure LibraryNamesKeepPrefixDespiteLimit;
     [Test]
     procedure MembersCarryContainerDepthAndOverloads;
   end;
@@ -205,8 +212,9 @@ begin
     LibraryUnit('Andere', ['Rechne', 'TBasis'], [TIndexSymbolKind.Routine, TIndexSymbolKind.ClassType])]);
 end;
 
-/// <summary>Vervollständigung hinter AMarker im Rumpf von Haupt mit dem Namensindex SampleLibraryNames.</summary>
-function LibraryItemsAt(const ALookup: TEnumLookup; const AText, AMarker: string): TCompletionItems;
+/// <summary>Vervollständigung hinter AMarker im Rumpf von Haupt mit dem Namensindex ANames.</summary>
+function ItemsWithLibrary(const ALookup: TEnumLookup; const AText, AMarker: string;
+  const ANames: TLibraryNames): TCompletionItems;
 var
   mRequest: TCompletionRequest;
   mPostfix: TPostfixOptions;
@@ -218,12 +226,18 @@ begin
     mRequest.LibraryNames :=
       function: TLibraryNames
       begin
-        Result := SampleLibraryNames;
+        Result := ANames;
       end;
     Result := TCompletionLists.Collect(mRequest, mPostfix, nil);
   finally
     mRequest.Free;
   end;
+end;
+
+/// <summary>Wie ItemsWithLibrary mit dem Namensindex SampleLibraryNames.</summary>
+function LibraryItemsAt(const ALookup: TEnumLookup; const AText, AMarker: string): TCompletionItems;
+begin
+  Result := ItemsWithLibrary(ALookup, AText, AMarker, SampleLibraryNames);
 end;
 
 /// <summary>Eintrag namens AName in AItems oder ein leerer.</summary>
@@ -991,6 +1005,53 @@ begin
   try
     mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  HauptN');
     Assert.AreEqual('', ItemNamed(mItems, 'HauptName').Name);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspCompletionTests.LibraryNamesPreferDelphiUnits;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mItems: TCompletionItems;
+begin
+  mText := WithCode('  BerechneX');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  BerechneX',
+      TLibraryNameIndex.Snapshot([LibraryUnit('Fremd', ['BerechneXyz', 'BerechneXa'],
+      [TIndexSymbolKind.Routine, TIndexSymbolKind.Routine]), LibraryUnit('System.Neu', ['BerechneXyz'],
+      [TIndexSymbolKind.Routine])]));
+    Assert.AreEqual(1, CountItems(mItems, 'BerechneXyz'));
+    Assert.AreEqual('System.Neu (uses ergänzen)', ItemNamed(mItems, 'BerechneXyz').Detail);
+    Assert.AreEqual('Fremd (uses ergänzen)', ItemNamed(mItems, 'BerechneXa').Detail);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspCompletionTests.LibraryNamesKeepPrefixDespiteLimit;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mItems: TCompletionItems;
+  mUnits: TArray<TLibraryNameUnit>;
+  mIndex: Integer;
+begin
+  SetLength(mUnits, 251);
+  for mIndex := 0 to 249 do
+  begin
+    mUnits[mIndex] := LibraryUnit('System.Viel' + IntToStr(mIndex), ['VieleShellEx' + IntToStr(mIndex)],
+      [TIndexSymbolKind.Routine]);
+  end;
+  mUnits[250] := LibraryUnit('Winapi.ShellAPI', ['ShellExecute'], [TIndexSymbolKind.Routine]);
+  mText := WithCode('  ShellEx');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  ShellEx',
+      TLibraryNameIndex.Snapshot(mUnits));
+    Assert.AreEqual(1, CountItems(mItems, 'ShellExecute'));
   finally
     mTree.Free;
   end;
