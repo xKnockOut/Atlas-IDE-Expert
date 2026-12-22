@@ -48,6 +48,8 @@ type
     class function Register(const AInfo: TAtlasDiffViewerInfo): IAtlasRegistration; static;
     /// <summary>Betrachter AInfo ohne Anmeldung.</summary>
     class function New(const AInfo: TAtlasDiffViewerInfo): IOTACustomDifferenceViewer; static;
+    /// <summary>Löst die Rückrufe von AViewer aus New bzw. Register; die IDE darf ihn danach noch halten.</summary>
+    class procedure Disconnect(const AViewer: IOTACustomDifferenceViewer); static;
     /// <summary>Ganzer Text aus AStream ab dem Anfang; '' ohne Datenstrom.</summary>
     class function ReadText(const AStream: IStream): string; static;
   end;
@@ -68,9 +70,11 @@ type
   TDiffViewer = class(TNotifierObject, IOTANotifier, IOTABaseCustomDifferenceViewer, IOTACustomDifferenceViewer)
   private
     FInfo: TAtlasDiffViewerInfo;
+    /// <summary>Anzeigename nach dem Lösen, ohne Rückruf.</summary>
+    FLastName: string;
   public
     constructor Create(const AInfo: TAtlasDiffViewerInfo);
-    /// <summary>Löst den Rückruf; ShowDifference tut danach nichts mehr.</summary>
+    /// <summary>Löst alle Rückrufe; ShowDifference tut danach nichts mehr, der Name bleibt als Text.</summary>
     procedure Disconnect;
     function GetDisplayName: string;
     function GetName: string;
@@ -81,8 +85,7 @@ type
   /// <summary>Anmeldung eines Betrachters; hält ihn, bis sie gelöst ist.</summary>
   TViewerRegistration = class(TAtlasRegistration)
   private
-    FViewer: TDiffViewer;
-    FHold: IOTACustomDifferenceViewer;
+    FViewer: IOTACustomDifferenceViewer;
     FIndex: Integer;
   protected
     procedure DoRevoke; override;
@@ -112,12 +115,19 @@ end;
 
 procedure TDiffViewer.Disconnect;
 begin
+  // Die IDE kann den Betrachter länger halten als das Modul, zu dem die Rückrufe gehören.
+  FLastName := GetDisplayName;
   FInfo.Show := nil;
+  FInfo.DisplayName := nil;
 end;
 
 function TDiffViewer.GetDisplayName: string;
 begin
-  Result := FInfo.DisplayName();
+  Result := FLastName;
+  if Assigned(FInfo.DisplayName) then
+  begin
+    Result := FInfo.DisplayName();
+  end;
 end;
 
 function TDiffViewer.GetName: string;
@@ -152,23 +162,21 @@ end;
 constructor TViewerRegistration.Create(const AManager: IOTACustomDifferenceManager; const AInfo: TAtlasDiffViewerInfo);
 begin
   inherited Create;
-  FViewer := TDiffViewer.Create(AInfo);
-  FHold := FViewer;
-  FIndex := AManager.RegisterCustomDifferenceViewer(FHold);
+  FViewer := TAtlasIdeDiffViewer.New(AInfo);
+  FIndex := AManager.RegisterCustomDifferenceViewer(FViewer);
 end;
 
 procedure TViewerRegistration.DoRevoke;
 var
   mManager: IOTACustomDifferenceManager;
 begin
-  FViewer.Disconnect;
+  TAtlasIdeDiffViewer.Disconnect(FViewer);
   // Beim Beenden kann der Dienst schon weg sein.
   if Supports(BorlandIDEServices, IOTACustomDifferenceManager, mManager) then
   begin
     mManager.UnRegisterCustomDifferenceViewer(FIndex);
   end;
   FViewer := nil;
-  FHold := nil;
 end;
 
 { TAtlasIdeDiffViewer }
@@ -176,6 +184,11 @@ end;
 class function TAtlasIdeDiffViewer.New(const AInfo: TAtlasDiffViewerInfo): IOTACustomDifferenceViewer;
 begin
   Result := TDiffViewer.Create(AInfo);
+end;
+
+class procedure TAtlasIdeDiffViewer.Disconnect(const AViewer: IOTACustomDifferenceViewer);
+begin
+  (AViewer as TDiffViewer).Disconnect;
 end;
 
 class function TAtlasIdeDiffViewer.Register(const AInfo: TAtlasDiffViewerInfo): IAtlasRegistration;

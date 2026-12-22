@@ -20,7 +20,7 @@ type
   TAtlasFormChangeKind = (Added, Removed, Renamed, Moved, TypeChanged, PropertyAdded, PropertyRemoved,
     PropertyChanged);
   /// <summary>Stand des Fensters: ohne Formular, es wird verglichen, Ergebnis da, gescheitert.</summary>
-  TAtlasFormCompareState = (Empty, Loading, Ready, Failed);
+  TAtlasFormCompareState = (Empty, Loading, Ready, Failed, Unreadable);
   /// <summary>Zeile der Liste: eine Änderung, die zusammengefassten Positionen einer Komponente oder, aufgeklappt,
   /// eine davon.</summary>
   TAtlasFormRowKind = (Change, Group, Position);

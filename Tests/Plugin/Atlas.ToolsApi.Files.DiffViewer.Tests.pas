@@ -38,6 +38,9 @@ type
     procedure WithoutStreamTheTextIsEmpty;
     [Test]
     procedure FailureStaysInTheViewer;
+    /// <summary>Hält die IDE den Betrachter nach dem Lösen noch, erreicht nichts mehr das Modul.</summary>
+    [Test]
+    procedure DisconnectedViewerKeepsItsNameAndShowsNothing;
     [Test]
     procedure WithoutIdeNothingIsRegistered;
   end;
@@ -155,6 +158,29 @@ begin
   mViewer := TAtlasIdeDiffViewer.New(Info(True));
   mViewer.ShowDifference(StreamOf('a'), StreamOf('b'), '', '', '', '', Default(TOTADiffFlag), Default(TOTADiffFlag));
   Assert.AreEqual(1, FCalls);
+end;
+
+procedure TAtlasDiffViewerTests.DisconnectedViewerKeepsItsNameAndShowsNothing;
+var
+  mInfo: TAtlasDiffViewerInfo;
+  mNames: Integer;
+  mViewer: IOTACustomDifferenceViewer;
+begin
+  mInfo := Info(False);
+  mNames := 0;
+  mInfo.DisplayName :=
+    function: string
+    begin
+      Inc(mNames);
+      Result := 'Atlas (Test)';
+    end;
+  mViewer := TAtlasIdeDiffViewer.New(mInfo);
+  TAtlasIdeDiffViewer.Disconnect(mViewer);
+  mNames := 0;
+  Assert.AreEqual('Atlas (Test)', mViewer.DisplayName);
+  Assert.AreEqual(0, mNames, 'der Rückruf gehört dem entladenen Modul');
+  mViewer.ShowDifference(StreamOf('a'), StreamOf('b'), '', '', '', '', Default(TOTADiffFlag), Default(TOTADiffFlag));
+  Assert.AreEqual(0, FCalls);
 end;
 
 procedure TAtlasDiffViewerTests.WithoutIdeNothingIsRegistered;
