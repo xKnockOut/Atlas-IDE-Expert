@@ -224,7 +224,7 @@ type
     procedure AddRaise(ANode: TSyntaxNode; const ALayers: TRaiseCatchLayers);
     function NamePosition(ACallee: TSyntaxNode; out APosition: TTextPosition): Boolean;
     function IsLibrary(const ASymbol: TResolvedSymbol): Boolean;
-    procedure AddCall(ACallee: TSyntaxNode; AParens: Boolean; const ALayers: TRaiseCatchLayers);
+    procedure AddCall(ACallee: TSyntaxNode; const ALayers: TRaiseCatchLayers);
   end;
 
 procedure TFactScan.Visit(ANode: TSyntaxNode; const ALayers: TRaiseCatchLayers);
@@ -252,13 +252,13 @@ begin
     TSyntaxKind.Call:
       if ANode.ChildCount > 0 then
       begin
-        AddCall(ANode[0], True, ALayers);
+        AddCall(ANode[0], ALayers);
       end;
     TSyntaxKind.CallStatement:
       // Foo(1); steht als CallStatement über einem Call: der zählt beim Abstieg.
       if (ANode.ChildCount > 0) and (ANode[0].Kind <> TSyntaxKind.Call) then
       begin
-        AddCall(ANode[0], False, ALayers);
+        AddCall(ANode[0], ALayers);
       end;
   end;
   Visit(ANode, ALayers);
@@ -343,7 +343,7 @@ begin
   Result := (ASymbol.FileName = '') or (Resolver.DeclaringUnit(ASymbol, mUnit) and mUnit.Library_);
 end;
 
-procedure TFactScan.AddCall(ACallee: TSyntaxNode; AParens: Boolean; const ALayers: TRaiseCatchLayers);
+procedure TFactScan.AddCall(ACallee: TSyntaxNode; const ALayers: TRaiseCatchLayers);
 var
   mPosition: TTextPosition;
   mResolved: TResolvedSymbol;
@@ -361,8 +361,8 @@ begin
   end;
   if not (mResolved.SymbolKind in cRoutineKinds) then
   begin
-    // Variable, Feld oder Property mit Klammern: Methodenzeiger bzw. prozeduraler Typ.
-    if AParens and (mResolved.SymbolKind in cPointerKinds) then
+    // Variable, Feld oder Property als Aufruf, auch ohne Klammern: Methodenzeiger bzw. prozeduraler Typ.
+    if mResolved.SymbolKind in cPointerKinds then
     begin
       Inc(Facts.Pointers);
     end;

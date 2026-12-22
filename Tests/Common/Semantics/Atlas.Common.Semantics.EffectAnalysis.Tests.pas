@@ -114,6 +114,12 @@ type
     /// <summary>Typparameter des Interfaces steht in der Klasse als konkreter Typ.</summary>
     [Test]
     procedure GenericInterfaceOverloadKeepsConcreteTarget;
+    [Test]
+    procedure PointerCallWithParensIsIncomplete;
+    [Test]
+    procedure PointerCallWithoutParensIsIncomplete;
+    [Test]
+    procedure PointerInArrayIsIncomplete;
   end;
 
 implementation
@@ -1035,6 +1041,23 @@ end;
 
 const
   cIncomplete = 'blockiert (Warten: Sleep) · unvollständig';
+
+procedure TEffectTargetTests.PointerCallWithParensIsIncomplete;
+begin
+  Assert.AreEqual(cIncomplete, SummaryOfStatement('AProc();'));
+end;
+
+procedure TEffectTargetTests.PointerCallWithoutParensIsIncomplete;
+begin
+  Assert.AreEqual(cIncomplete, SummaryOfStatement('AProc;'));
+  Assert.AreEqual(cIncomplete, SummaryOfStatement('FProc;'));
+  Assert.AreEqual(cIncomplete, SummaryOfStatement('Self.FProc;'));
+end;
+
+procedure TEffectTargetTests.PointerInArrayIsIncomplete;
+begin
+  Assert.AreEqual(cIncomplete, SummaryOfStatement('FProcs[0]();'));
+end;
 
 /// <summary>Basisklasse mit zwei virtuellen Methoden, einem Nachfahren und ACalls Aufrufen im Wechsel in Alles.</summary>
 function VirtualCallsText(ACalls: Integer): string;

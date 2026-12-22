@@ -42,6 +42,8 @@ type
     procedure RecursionEndsOnce;
     [Test]
     procedure VirtualCallsAndPointersAreCounted;
+    [Test]
+    procedure PointerCallWithoutParensIsCounted;
     /// <summary>Überladungen und gleichnamige lokale Routinen: Es zählt der eigene Rumpf.</summary>
     [Test]
     procedure OverloadsAndNestedNamesakesAreDistinct;
@@ -374,6 +376,11 @@ begin
   Assert.AreEqual(1, mRaises.Pointers);
   Assert.IsFalse(mRaises.IsEmpty);
   Assert.AreNotEqual('', mRaises.ToMarkdown);
+end;
+
+procedure TRaiseAnalysisTests.PointerCallWithoutParensIsCounted;
+begin
+  Assert.AreEqual(1, RaisesOf('Zeiger').Pointers);
 end;
 
 procedure TRaiseAnalysisTests.OverloadsAndNestedNamesakesAreDistinct;

@@ -15,7 +15,7 @@
 ///   (TImplementationSites), nach allen sicheren Aufrufen. Ihre Stellen zählen als möglich (TEffectSite.Possible) und
 ///   nur, wenn es für die Art keine sichere gibt. Bleibt eine Umsetzung offen (Bibliothek, ohne Rumpf, zu viele), zählt
 ///   der Aufruf in Virtuals. „inherited“ ist statisch gebunden.
-/// - Methodenzeiger werden nicht geraten, sondern gezählt.
+/// - Methodenzeiger werden nicht geraten, sondern gezählt, mit und ohne Klammern (AProc(); AProc; FProcs[0]();).
 /// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
 ///   TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
 unit Atlas.Common.Semantics.EffectAnalysis;
@@ -104,6 +104,9 @@ uses
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
   cPointerKinds = [TIndexSymbolKind.Variable, TIndexSymbolKind.Field, TIndexSymbolKind.Property_];
+  /// <summary>Aufgerufene Ausdrücke ohne eigenen Namen (FProcs[0](), FZeiger^(), Hole()()): immer ein Zeiger.
+  /// </summary>
+  cPointerNodes = [TSyntaxKind.IndexAccess, TSyntaxKind.Dereference, TSyntaxKind.Call];
   cMaxAncestors = 32;
 
 { TEffectSource }
@@ -176,7 +179,7 @@ type
     procedure AddUnresolved(ACallee: TSyntaxNode);
     procedure AddTargets(var ACall: TEffectCallFact; AInterface: Boolean);
     procedure AddFollowed(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; const ADisplay: string);
-    procedure AddCall(ACallee: TSyntaxNode; AParens: Boolean);
+    procedure AddCall(ACallee: TSyntaxNode);
     procedure CheckAccess(ANode: TSyntaxNode);
   end;
 
@@ -215,13 +218,13 @@ begin
     TSyntaxKind.Call:
       if ANode.ChildCount > 0 then
       begin
-        AddCall(ANode[0], True);
+        AddCall(ANode[0]);
       end;
     TSyntaxKind.CallStatement:
       // Foo(1); steht als CallStatement über einem Call: der zählt beim Abstieg.
       if (ANode.ChildCount > 0) and (ANode[0].Kind <> TSyntaxKind.Call) then
       begin
-        AddCall(ANode[0], False);
+        AddCall(ANode[0]);
       end;
     TSyntaxKind.MemberAccess:
       if not IsCallee(ANode) then
@@ -427,12 +430,17 @@ begin
   Facts.Calls := Facts.Calls + [mCall];
 end;
 
-procedure TEffectScan.AddCall(ACallee: TSyntaxNode; AParens: Boolean);
+procedure TEffectScan.AddCall(ACallee: TSyntaxNode);
 var
   mResolved: TResolvedSymbol;
   mKind: TEffectKind;
   mDisplay: string;
 begin
+  if ACallee.Kind in cPointerNodes then
+  begin
+    Inc(Facts.Pointers);
+    Exit;
+  end;
   if (ACallee.Name = '') and (ACallee.Kind <> TSyntaxKind.InheritedExpr) then
   begin
     Exit;
@@ -448,8 +456,8 @@ begin
   end;
   if not (mResolved.SymbolKind in cRoutineKinds) then
   begin
-    // Variable, Feld oder Property mit Klammern: Methodenzeiger bzw. prozeduraler Typ.
-    if AParens and (mResolved.SymbolKind in cPointerKinds) then
+    // Variable, Feld oder Property als Aufruf, auch ohne Klammern: Methodenzeiger bzw. prozeduraler Typ.
+    if mResolved.SymbolKind in cPointerKinds then
     begin
       Inc(Facts.Pointers);
     end;
