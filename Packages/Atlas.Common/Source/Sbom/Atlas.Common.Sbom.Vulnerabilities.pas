@@ -244,6 +244,8 @@ begin
     AEntry.Vulnerabilities := AEntry.Vulnerabilities + mPage.Vulnerabilities;
     Inc(AEntry.Unlisted, mPage.Unlisted);
   end;
+  // Eine Schwachstelle und ihr Alias können auf verschiedenen Seiten stehen.
+  AEntry.Vulnerabilities := TSbomOsv.Distinct(AEntry.Vulnerabilities);
   TSbomOsv.Sort(AEntry.Vulnerabilities);
 end;
 

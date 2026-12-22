@@ -246,6 +246,9 @@ type
   TSbomVulnerability = record
     /// <summary>Kennung in der Datenbank (CVE-2023-0286, GHSA-…).</summary>
     Id: string;
+    /// <summary>Weitere Kennungen derselben Schwachstelle. Nur zum Zusammenführen einer Antwort: Der Zwischenspeicher
+    /// führt sie nicht.</summary>
+    Aliases: TArray<string>;
     /// <summary>Kurzbeschreibung aus der Datenbank (englisch); '' ohne.</summary>
     Summary: string;
     Severity: TSbomSeverity;

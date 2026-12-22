@@ -94,6 +94,9 @@ type
     /// <summary>Das Objekt vulnerabilities in JSON: Stand, Treffer und Lebensende je Komponente.</summary>
     [Test]
     procedure WritesJson;
+    /// <summary>Steht eine Schwachstelle auf Seite 1 und unter ihrem Alias auf Seite 2, zählt sie einmal.</summary>
+    [Test]
+    procedure AliasOnTheNextPageCountsOnce;
   end;
 
 implementation
@@ -501,6 +504,21 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+procedure TSbomVulnerabilitiesTests.AliasOnTheNextPageCountsOnce;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.Say(cOpenSslTag, cHit.Replace('"summary"', '"aliases":["GHSA-a"],"summary"')
+    .Replace(']}]}]}', ']}]}],"next_page_token":"seite2"}'));
+  FHttp.Say('seite2', '{"vulns":[{"id":"GHSA-a","affected":[{"versions":["OpenSSL_1_0_2u"]}]},' +
+    '{"id":"CVE-2","affected":[{"versions":["OpenSSL_1_0_2u"]}]}]}');
+  mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
+  Assert.AreEqual(2, FHttp.Bodies.Count);
+  Assert.AreEqual(2, Integer(Length(mReport.Checks[0].Vulnerabilities)));
+  Assert.AreEqual('CVE-2023-0286', mReport.Checks[0].Vulnerabilities[0].Id);
+  Assert.AreEqual('CVE-2', mReport.Checks[0].Vulnerabilities[1].Id);
 end;
 
 end.

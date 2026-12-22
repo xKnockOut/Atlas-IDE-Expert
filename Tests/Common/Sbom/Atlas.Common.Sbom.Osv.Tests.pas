@@ -41,6 +41,9 @@ type
     /// <summary>Steht eine Schwachstelle unter zwei Kennungen in der Antwort (aliases), zählt sie einmal.</summary>
     [Test]
     procedure AliasesCountOnce;
+    /// <summary>Nennt erst der frühere Treffer den späteren als Alias, zählt trotzdem nur einer.</summary>
+    [Test]
+    procedure AliasOfTheEarlierHitCountsOnce;
   end;
 
 implementation
@@ -188,6 +191,13 @@ begin
     '{"vulns":[{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}]},' +
     '{"id":"GHSA-a","aliases":["CVE-9","CVE-1"],"affected":[{"versions":["' + cTag + '"]}]},' +
     '{"id":"CVE-2","aliases":["GHSA-b"],"affected":[{"versions":["' + cTag + '"]}]}]}')));
+end;
+
+procedure TSbomOsvTests.AliasOfTheEarlierHitCountsOnce;
+begin
+  Assert.AreEqual('GHSA-a', Ids(Parsed(
+    '{"vulns":[{"id":"GHSA-a","aliases":["CVE-1"],"affected":[{"versions":["' + cTag + '"]}]},' +
+    '{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}]}]}')));
 end;
 
 end.

@@ -38,6 +38,9 @@ type
     /// zählt die erste. False, wenn AJson kein JSON-Objekt ist.</summary>
     class function TryParse(const AJson: string; const APackage: TSbomPackageId; out APage: TSbomOsvPage): Boolean;
       static;
+    /// <summary>AVulns ohne die, die unter anderer Kennung (aliases, in beiden Richtungen) schon davor stehen.
+    /// </summary>
+    class function Distinct(const AVulns: TArray<TSbomVulnerability>): TArray<TSbomVulnerability>; static;
     /// <summary>Treffer sortieren: höchster Schweregrad zuerst, dann nach Kennung.</summary>
     class procedure Sort(var AVulns: TArray<TSbomVulnerability>); static;
   end;
@@ -140,30 +143,28 @@ begin
   Result := False;
 end;
 
-/// <summary>True, wenn AVuln über seine aliases schon unter einer Kennung von AKnown steht.</summary>
-function IsAlias(AVuln: TJSONObject; const AKnown: TArray<TSbomVulnerability>): Boolean;
+/// <summary>True, wenn AVuln unter seiner oder einer anderen Kennung (aliases) schon in AKnown steht.</summary>
+function IsKnown(const AVuln: TSbomVulnerability; const AKnown: TArray<TSbomVulnerability>): Boolean;
 var
-  mAlias: string;
   mKnown: TSbomVulnerability;
 begin
-  for mAlias in TJsonRead.Strings(AVuln, 'aliases') do
+  for mKnown in AKnown do
   begin
-    for mKnown in AKnown do
+    // Oft nennt nur einer der beiden Einträge den anderen.
+    if (mKnown.Id = AVuln.Id) or MatchStr(mKnown.Id, AVuln.Aliases) or MatchStr(AVuln.Id, mKnown.Aliases) then
     begin
-      if mKnown.Id = mAlias then
-      begin
-        Exit(True);
-      end;
+      Exit(True);
     end;
   end;
   Result := False;
 end;
 
-/// <summary>Kennung, Kurzbeschreibung und Schweregrad des Treffers AItem.</summary>
+/// <summary>Kennungen, Kurzbeschreibung und Schweregrad des Treffers AItem.</summary>
 function VulnerabilityOf(AItem: TJSONObject): TSbomVulnerability;
 begin
   Result := Default(TSbomVulnerability);
   Result.Id := TJsonRead.TrimmedText(AItem, 'id');
+  Result.Aliases := TJsonRead.Strings(AItem, 'aliases');
   Result.Summary := SummaryOf(AItem);
   Result.Severity := SeverityOf(AItem);
 end;
@@ -208,7 +209,7 @@ begin
       begin
         Inc(APage.Unlisted);
       end
-      else if not IsAlias(mItem, APage.Vulnerabilities) then
+      else
       begin
         APage.Vulnerabilities := APage.Vulnerabilities + [VulnerabilityOf(mItem)];
       end;
@@ -216,7 +217,22 @@ begin
   finally
     mRoot.Free;
   end;
+  APage.Vulnerabilities := Distinct(APage.Vulnerabilities);
   Sort(APage.Vulnerabilities);
+end;
+
+class function TSbomOsv.Distinct(const AVulns: TArray<TSbomVulnerability>): TArray<TSbomVulnerability>;
+var
+  mVuln: TSbomVulnerability;
+begin
+  Result := nil;
+  for mVuln in AVulns do
+  begin
+    if not IsKnown(mVuln, Result) then
+    begin
+      Result := Result + [mVuln];
+    end;
+  end;
 end;
 
 class procedure TSbomOsv.Sort(var AVulns: TArray<TSbomVulnerability>);
