@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.IDE.Base.Foundation.KnownErrors,
+  Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.VersionControl,
@@ -114,6 +115,11 @@ begin
     function: IAtlasExpressionCompletion
     begin
       TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasExpressionCompletion, Result);
+    end;
+  AHost.IssueDrafts :=
+    function: IAtlasIssueDrafts
+    begin
+      TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasIssueDrafts, Result);
     end;
   AHost.KnownErrors :=
     function: IAtlasKnownErrors

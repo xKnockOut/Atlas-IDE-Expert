@@ -179,6 +179,7 @@ Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts.Tests
 Atlas.IDE.Debugger.Debug.OwnCode.Tests
 Atlas.IDE.Debugger.Debug.RuntimeReport.Tests
+Atlas.IDE.Debugger.Debug.RuntimeIssue.Tests
 Atlas.IDE.Debugger.Debug.StepFilter.Tests
 Atlas.IDE.Debugger.Debug.StepInto.Tests
 Atlas.IDE.Debugger.Debug.Unavailable.Tests
@@ -1167,6 +1168,7 @@ Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
+Atlas.Common.Semantics.ResolutionCoverage.Memory.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.OutputSource.Tests
@@ -1938,6 +1940,8 @@ Atlas.VersionControl.GitDir.CurrentIssue.Tests
 Atlas.IDE.Tracker.Issues.CurrentIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.AiSummary.Tests
 Atlas.IDE.Tracker.Issues.KnownErrors.Tests
+Atlas.IDE.Tracker.Issues.BugDraft.Tests
+Atlas.IDE.Tracker.Adapters.IssueDrafts.Tests
 Atlas.IDE.Base.Commands.Hosting.MenuRules.Tests
 Atlas.Plugin.Commands.QuickOpenTarget.Tests
 Atlas.Plugin.Commands.KeyCaptions.Tests

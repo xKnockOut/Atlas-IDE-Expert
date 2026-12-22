@@ -1,7 +1,8 @@
 ﻿unit Core.IndexResolutionStatus.Tests;
 
 // Tests der Auflösungsgüte für den Status des Servers (#3958): Zählung im Hintergrund, älterer Stand während einer
-// neuen Zählung, keine Zählung während eines Indexaufbaus und Pause zwischen zwei Zählungen.
+// neuen Zählung, keine Zählung während eines Indexaufbaus und Pause zwischen zwei Zählungen. Neu gezählt werden nur
+// Units mit geänderten Eingaben, auch nach einem Neustart; der Bericht kommt aus derselben Zählung.
 
 interface
 
@@ -19,8 +20,17 @@ type
     FIndex: ISymbolIndex;
     FStatus: TCoreIndexResolutionStatus;
     FTexts: TDictionary<string, string>;
+    /// <summary>Ordner des Index-Caches der Tests mit Datei; '' ohne.</summary>
+    FFolder: string;
     /// <summary>Unit AName mit der Routine ARoutine (Kopf und Rumpf) in Index und Texte.</summary>
     procedure AddUnit(const AName, ARoutine: string);
+    /// <summary>Unit AName mit dem uses-Eintrag AUses, der Deklaration ADeclaration und der Routine ARoutine.
+    /// </summary>
+    procedure AddUsingUnit(const AName, AUses, ADeclaration, ARoutine: string);
+    /// <summary>Zählt den jetzigen Index zu Ende; liefert die Zahl der neu gezählten Units.</summary>
+    function CountNow: Integer;
+    /// <summary>Umfang mit einem Index-Cache im Testordner, den dieser Prozess schreiben darf.</summary>
+    function CachedScope: TIndexResolutionScope;
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function Filled: TServerStatus;
     function NewStatus(APauseMs: Integer): TCoreIndexResolutionStatus;
@@ -48,15 +58,37 @@ type
     /// </summary>
     [Test]
     procedure FailedCountLeavesStatusIntact;
+    /// <summary>Ein leerer Index ist nicht zu 100 % aufgelöst: keine Zahlen, keine Zählung, keine Pause.</summary>
+    [Test]
+    procedure EmptyIndexIsNotCounted;
+    /// <summary>Eine Änderung im implementation-Teil zählt nur diese Unit neu.</summary>
+    [Test]
+    procedure ImplementationChangeCountsOneUnit;
+    /// <summary>Eine Änderung im interface-Teil zählt auch die Units neu, die ihn sehen.</summary>
+    [Test]
+    procedure InterfaceChangeCountsUsersToo;
+    /// <summary>Nach einem Neustart kommen die Zahlen aus der Datei neben dem Index-Cache.</summary>
+    [Test]
+    procedure RestartTakesCountsFromTheFile;
+    /// <summary>Wer die Sperre des Index-Caches nicht hält, schreibt keine Datei.</summary>
+    [Test]
+    procedure ReaderWritesNoFile;
+    /// <summary>Der Bericht wartet auf die erste Zählung, nennt dann die Units und kennzeichnet einen älteren Stand.
+    /// </summary>
+    [Test]
+    procedure ReportFollowsTheCount;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Index.Gaps;
+  Atlas.Common.Index.Gaps,
+  Atlas.Common.Semantics.ResolutionCoverage.Memory,
+  Core.DocBrowser.TreeJob;
 
 const
   cFolder = 'C:\R\';
@@ -77,6 +109,11 @@ begin
   FreeAndNil(FStatus);
   FreeAndNil(FTexts);
   FIndex := nil;
+  if (FFolder <> '') and TDirectory.Exists(FFolder) then
+  begin
+    TDirectory.Delete(FFolder, True);
+  end;
+  FFolder := '';
 end;
 
 function TCoreIndexResolutionStatusTests.NewStatus(APauseMs: Integer): TCoreIndexResolutionStatus;
@@ -85,10 +122,20 @@ begin
 end;
 
 procedure TCoreIndexResolutionStatusTests.AddUnit(const AName, ARoutine: string);
+begin
+  AddUsingUnit(AName, '', '', ARoutine);
+end;
+
+procedure TCoreIndexResolutionStatusTests.AddUsingUnit(const AName, AUses, ADeclaration, ARoutine: string);
 var
   mText: string;
 begin
-  mText := 'unit ' + AName + ';'#10'interface'#10'implementation'#10 + ARoutine + #10'end.';
+  mText := 'unit ' + AName + ';'#10'interface'#10;
+  if AUses <> '' then
+  begin
+    mText := mText + 'uses ' + AUses + ';'#10;
+  end;
+  mText := mText + ADeclaration + #10'implementation'#10 + ARoutine + #10'end.';
   FTexts.AddOrSetValue(cFolder + AName + '.pas', mText);
   FIndex.AddUnit(TIndexExtractor.ExtractText(mText, cFolder + AName + '.pas', nil));
 end;
@@ -101,7 +148,23 @@ end;
 function TCoreIndexResolutionStatusTests.Filled: TServerStatus;
 begin
   Result := Default(TServerStatus);
-  FStatus.Fill(FIndex, nil, Result);
+  FStatus.Fill(FIndex, TIndexResolutionScope.Create(nil), Result);
+end;
+
+function TCoreIndexResolutionStatusTests.CountNow: Integer;
+begin
+  Filled;
+  FStatus.WaitIdle;
+  Result := FStatus.LastCounted;
+end;
+
+function TCoreIndexResolutionStatusTests.CachedScope: TIndexResolutionScope;
+begin
+  if FFolder = '' then
+  begin
+    FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-resolution-' + TGUID.NewGuid.ToString);
+  end;
+  Result := TIndexResolutionScope.Create(nil, TPath.Combine(FFolder, 'index-1.atlasidx'), True);
 end;
 
 procedure TCoreIndexResolutionStatusTests.FirstFillCountsInTheBackground;
@@ -188,7 +251,7 @@ var
   mStatus: TServerStatus;
 begin
   mStatus := Default(TServerStatus);
-  FStatus.Fill(nil, nil, mStatus);
+  FStatus.Fill(nil, TIndexResolutionScope.Create(nil), mStatus);
   Assert.IsFalse(mStatus.IndexResolutionKnown);
   Assert.AreEqual(0, FStatus.Counts);
 end;
@@ -216,6 +279,100 @@ begin
   Filled;
   FStatus.WaitIdle;
   Assert.IsTrue(Filled.IndexResolutionKnown);
+end;
+
+procedure TCoreIndexResolutionStatusTests.EmptyIndexIsNotCounted;
+begin
+  Assert.IsFalse(Filled.IndexResolutionKnown);
+  FStatus.WaitIdle;
+  Assert.AreEqual(0, FStatus.Counts);
+  Assert.IsFalse(Filled.IndexResolutionKnown);
+end;
+
+procedure TCoreIndexResolutionStatusTests.ImplementationChangeCountsOneUnit;
+begin
+  AddUsingUnit('Basis', '', 'procedure Lauf;', cSure);
+  AddUsingUnit('Nutzer', 'Basis', '', 'procedure Start;'#10'begin'#10'  Lauf;'#10'end;');
+  Assert.AreEqual(2, CountNow);
+  AddUsingUnit('Basis', '', 'procedure Lauf;', 'procedure Lauf;'#10'begin'#10'  Lauf; Lauf;'#10'end;');
+  Assert.AreEqual(1, CountNow, 'nur Basis');
+end;
+
+procedure TCoreIndexResolutionStatusTests.InterfaceChangeCountsUsersToo;
+var
+  mBefore: Integer;
+begin
+  AddUsingUnit('Basis', '', 'procedure Lauf;', cSure);
+  AddUsingUnit('Nutzer', 'Basis', '', 'procedure Start;'#10'begin'#10'  Lauf;'#10'end;');
+  AddUnit('Fremd', cVariant);
+  Assert.AreEqual(3, CountNow);
+  mBefore := Filled.IndexResolution.Unresolved;
+  AddUsingUnit('Basis', '', 'procedure Gang;', 'procedure Gang;'#10'begin'#10'end;');
+  Assert.AreEqual(2, CountNow, 'Basis und Nutzer, nicht Fremd');
+  Assert.AreEqual(mBefore + 1, Filled.IndexResolution.Unresolved, 'Lauf gibt es nicht mehr');
+end;
+
+procedure TCoreIndexResolutionStatusTests.RestartTakesCountsFromTheFile;
+var
+  mStatus: TServerStatus;
+  mUsages: Integer;
+begin
+  AddUnit('A1', cSure);
+  AddUnit('B1', cVariant);
+  mStatus := Default(TServerStatus);
+  FStatus.Fill(FIndex, CachedScope, mStatus);
+  FStatus.WaitIdle;
+  Assert.AreEqual(2, FStatus.LastCounted);
+  FStatus.Fill(FIndex, CachedScope, mStatus);
+  mUsages := mStatus.IndexResolution.Usages;
+  FreeAndNil(FStatus);
+  FStatus := NewStatus(0);
+  mStatus := Default(TServerStatus);
+  FStatus.Fill(FIndex, CachedScope, mStatus);
+  FStatus.WaitIdle;
+  Assert.AreEqual(0, FStatus.LastCounted, 'alles aus der Datei');
+  FStatus.Fill(FIndex, CachedScope, mStatus);
+  Assert.AreEqual(mUsages, mStatus.IndexResolution.Usages);
+end;
+
+procedure TCoreIndexResolutionStatusTests.ReaderWritesNoFile;
+var
+  mScope: TIndexResolutionScope;
+  mStatus: TServerStatus;
+begin
+  AddUnit('A1', cSure);
+  mScope := CachedScope;
+  mScope.Writes := False;
+  mStatus := Default(TServerStatus);
+  FStatus.Fill(FIndex, mScope, mStatus);
+  FStatus.WaitIdle;
+  Assert.AreEqual(1, FStatus.LastCounted);
+  Assert.IsFalse(TFile.Exists(TResolutionStore.FileBeside(mScope.CacheFile)));
+end;
+
+procedure TCoreIndexResolutionStatusTests.ReportFollowsTheCount;
+var
+  mReport: TIndexResolutionReport;
+  mScope: TIndexResolutionScope;
+begin
+  mScope := TIndexResolutionScope.Create(nil);
+  AddUnit('A1', cSure);
+  AddUnit('B1', cVariant);
+  mReport := FStatus.Report(FIndex, mScope);
+  Assert.IsTrue(mReport.State = TDocTreeState.Pending);
+  Assert.IsTrue(mReport.Markdown <> '', 'sagt, dass die Zählung läuft');
+  Assert.IsFalse(Pos('`B1`', mReport.Markdown) > 0, mReport.Markdown);
+  FStatus.WaitIdle;
+  mReport := FStatus.Report(FIndex, mScope);
+  Assert.IsTrue(mReport.State = TDocTreeState.Fresh);
+  Assert.IsTrue(Pos('`B1`', mReport.Markdown) > 0, mReport.Markdown);
+  Assert.IsFalse(Pos('`A1`', mReport.Markdown) > 0, 'A1 löst ganz auf: ' + mReport.Markdown);
+  AddUnit('C1', cVariant);
+  mReport := FStatus.Report(FIndex, mScope);
+  Assert.IsTrue(mReport.State = TDocTreeState.Stale);
+  Assert.IsTrue(Pos('`B1`', mReport.Markdown) > 0, mReport.Markdown);
+  FStatus.WaitIdle;
+  Assert.IsTrue(Pos('`C1`', FStatus.Report(FIndex, mScope).Markdown) > 0);
 end;
 
 initialization

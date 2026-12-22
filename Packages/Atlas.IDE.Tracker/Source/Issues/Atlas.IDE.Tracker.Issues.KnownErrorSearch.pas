@@ -95,6 +95,7 @@ uses
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Bis zu AJob.Queries beim Tracker suchen; bricht beim ersten Fehler ab und behält, was es hat.</summary>
@@ -266,7 +267,7 @@ begin
     Exit;
   end;
   Result.CanComment := CanComment(mProvider, mTarget);
-  Result.CanCreate := (FNewIssue <> nil) and FNewIssue.Enabled;
+  Result.CanCreate := (FNewIssue <> nil) and FNewIssue.BugsEnabled;
   mKey := LowerCase(mTarget.Provider + '|' + mTarget.Url + '|' + mTarget.Project) + '|' + mSignature.Key;
   Result.State := FCache.StateOf(mKey, Result.Errors);
   if Result.State = TAtlasKnownErrorsState.Off then
@@ -351,8 +352,7 @@ begin
     TAtlasKnownErrorAction.NewIssue:
       if FNewIssue <> nil then
       begin
-        FNewIssue.FromCrash(TAtlasKnownErrorSearch.IssueTitle(AReport),
-          TAtlasKnownErrorSearch.IssueText(AReport, Labels, BranchOf(AReport.Project)), nil);
+        FNewIssue.FromBug(TAtlasBugDrafts.SourceOf(AReport));
       end;
   end;
 end;
