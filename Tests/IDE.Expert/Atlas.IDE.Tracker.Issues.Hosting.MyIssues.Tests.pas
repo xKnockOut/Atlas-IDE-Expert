@@ -1141,7 +1141,7 @@ const
   cNoReview = 'Kein Recht: prüfen';
 
 /// <summary>Sperren einer Zeile mit den Gründen AStart und AReview.</summary>
-function Locks(const AStart, AReview: string): TAtlasIssueLocks;
+function Locks(const AStart, AReview: string): TAtlasIssueRowLocks;
 begin
   Result.Start := AStart;
   Result.Review := AReview;
@@ -1180,7 +1180,7 @@ begin
   mSource := mFake;
   mFake.FView := SampleView;
   mFake.FView.Options.Preview := True;
-  mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
+  mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
   mHost := TForm.CreateNew(nil);
   try
     mFrame := ShownView(mHost, mFake, mSource);
@@ -1225,7 +1225,7 @@ begin
     mSecond := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1);
     Assert.AreEqual('Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 0));
     Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView, mFirst));
-    mView.Locks := TArray<TAtlasIssueLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
+    mView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
     Assert.AreEqual('🔒 Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 0));
     Assert.AreEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mRules, mView, mFirst));
     Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView, mFirst));
@@ -1267,7 +1267,7 @@ begin
     mBranch := mFrame.Menus.StartBranchItem.Caption;
     mRemember := mFrame.Menus.StartRememberItem.Caption;
     mReview := mFrame.Menus.ReviewItem.Caption;
-    mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks(cNoStart, cNoReview), Locks('', ''));
+    mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks(cNoStart, cNoReview), Locks('', ''));
     mFrame.UpdateContent;
     mFrame.Menus.MenuRow := 0;
     mFrame.Menus.UpdateItems;
@@ -1311,7 +1311,7 @@ begin
   mSource := mFake;
   mFake.FView := SampleView;
   mFake.FView.Reopened := [SampleReopen];
-  mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
+  mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
   mHost := TForm.CreateNew(nil);
   try
     mFrame := ShownView(mHost, mFake, mSource);
@@ -1346,7 +1346,7 @@ begin
   mFake.FView := SampleView;
   mFake.FView.Items[1].State := 'In Review';
   mFake.FView.ReviewStates := TArray<string>.Create('in review');
-  mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks('', cNoReview), Locks('', cNoReview));
+  mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', cNoReview), Locks('', cNoReview));
   mHost := TForm.CreateNew(nil);
   try
     mFrame := ShownView(mHost, mFake, mSource);
@@ -1359,7 +1359,7 @@ begin
     mFrame.Menus.ReviewItem.Click;
     CheckSynchronize;
     Assert.AreEqual('', string.Join('|', mFake.Calls), 'Kontextmenü');
-    mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
+    mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
     mFrame.UpdateContent;
     Assert.AreEqual('review #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 1),
       'die Sperre von „Beginnen“ gilt hier nicht');

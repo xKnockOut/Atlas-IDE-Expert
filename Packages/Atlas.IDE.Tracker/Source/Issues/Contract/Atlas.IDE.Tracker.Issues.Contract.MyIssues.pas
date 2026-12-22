@@ -218,7 +218,7 @@ type
   end;
 
   /// <summary>Warum Aktionen an einer Zeile gesperrt sind (#2437, Rechte im Tracker); '' = frei.</summary>
-  TAtlasIssueLocks = record
+  TAtlasIssueRowLocks = record
     /// <summary>Grund für „Beginnen“, „Nur merken“ und „Weiterarbeiten“.</summary>
     Start: string;
     /// <summary>Grund für „Prüfen …“.</summary>
@@ -289,7 +289,7 @@ type
     /// <summary>„Alle zusammen“ (#2645): Quellen der Zeilen, Sortierung und Filter.</summary>
     Together: TAtlasIssuesTogether;
     /// <summary>Sperren je Zeile (#2437) in der Folge von Items; leer = alles frei.</summary>
-    Locks: TArray<TAtlasIssueLocks>;
+    Locks: TArray<TAtlasIssueRowLocks>;
     /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>
     function OpenCount: Integer;
     /// <summary>AKey trägt einen Punkt (ohne Groß-/Kleinschreibung).</summary>
@@ -300,7 +300,7 @@ type
     /// Prüfzustände und „Beginnen“ der Quelle dieser Zeile, sonst die Ansicht selbst.</summary>
     function ForRow(AIndex: Integer): TAtlasIssuesView;
     /// <summary>Sperren der Zeile AIndex; ohne Angabe alles frei.</summary>
-    function LocksOf(AIndex: Integer): TAtlasIssueLocks;
+    function LocksOf(AIndex: Integer): TAtlasIssueRowLocks;
   end;
 
 implementation
@@ -451,9 +451,9 @@ begin
   end;
 end;
 
-function TAtlasIssuesView.LocksOf(AIndex: Integer): TAtlasIssueLocks;
+function TAtlasIssuesView.LocksOf(AIndex: Integer): TAtlasIssueRowLocks;
 begin
-  Result := Default(TAtlasIssueLocks);
+  Result := Default(TAtlasIssueRowLocks);
   if (AIndex >= 0) and (AIndex <= High(Locks)) then
   begin
     Result := Locks[AIndex];

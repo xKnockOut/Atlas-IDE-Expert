@@ -64,6 +64,10 @@ type
     /// </summary>
     [Test]
     procedure LocksFromRights;
+    /// <summary>Der Melder bleibt bekannt, solange es dasselbe Issue ist; ein anderes bringt seinen eigenen mit.
+    /// </summary>
+    [Test]
+    procedure AuthorOfCurrentIssue;
   end;
 
 implementation
@@ -377,6 +381,15 @@ begin
   Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'), 'über KASSE ist nichts bekannt');
   mLocks := TAtlasIssueStateLocks.Create(nil, Default(TAtlasTrackerRightAsk));
   Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'), 'ohne Dienst');
+end;
+
+procedure TAtlasIssueStatusTests.AuthorOfCurrentIssue;
+begin
+  Assert.AreEqual('bert', TAtlasIssueStatus.AuthorOf(True, 'bert', ''), 'nicht mehr in „Meine Issues“');
+  Assert.AreEqual('anna', TAtlasIssueStatus.AuthorOf(True, 'bert', 'anna'), 'neuer Stand');
+  Assert.AreEqual('anna', TAtlasIssueStatus.AuthorOf(True, '', 'anna'), 'erst jetzt bekannt');
+  Assert.AreEqual('anna', TAtlasIssueStatus.AuthorOf(False, 'bert', 'anna'), 'anderes Issue');
+  Assert.AreEqual('', TAtlasIssueStatus.AuthorOf(False, 'bert', ''), 'anderes Issue, Melder unbekannt');
 end;
 
 initialization

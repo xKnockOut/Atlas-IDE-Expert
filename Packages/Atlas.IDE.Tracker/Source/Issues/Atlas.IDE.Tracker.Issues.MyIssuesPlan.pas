@@ -90,7 +90,7 @@ type
     /// <summary>Sperren der Zeilen von AView (#2437): Recht „Issue bearbeiten“ im Projekt der Zeile. ATrackerOf wird
     /// einmal je Projekt gefragt; ohne ARights (nil) leer.</summary>
     class function RowLocks(const AView: TAtlasIssuesView; const ARights: IAtlasTrackerRights;
-      const ATrackerOf: TAtlasIssuesRowTrackerOf): TArray<TAtlasIssueLocks>; static;
+      const ATrackerOf: TAtlasIssuesRowTrackerOf): TArray<TAtlasIssueRowLocks>; static;
     /// <summary>Issue AKey (ohne Groß-/Kleinschreibung) aus AItems, die Kennung wie gefragt; steht es nicht darin,
     /// nur mit Kennung.</summary>
     class function ItemOf(const AItems: TArray<TAtlasTrackerIssue>; const AKey: string): TAtlasTrackerIssue; static;
@@ -279,9 +279,9 @@ end;
 
 /// <summary>Sperren der Zeile mit AIssue beim Tracker ATracker nach ARights.</summary>
 function LocksAt(const ATracker: TAtlasIssuesRowTracker; const AIssue: TAtlasTrackerIssue;
-  const ARights: IAtlasTrackerRights): TAtlasIssueLocks;
+  const ARights: IAtlasTrackerRights): TAtlasIssueRowLocks;
 begin
-  Result := Default(TAtlasIssueLocks);
+  Result := Default(TAtlasIssueRowLocks);
   Result.Review := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target, AIssue.Key,
     AIssue.Author), TAtlasTrackerRight.UpdateIssue);
   if ATracker.StartNeedsRight then
@@ -445,7 +445,7 @@ begin
 end;
 
 class function TAtlasMyIssuesPlan.RowLocks(const AView: TAtlasIssuesView; const ARights: IAtlasTrackerRights;
-  const ATrackerOf: TAtlasIssuesRowTrackerOf): TArray<TAtlasIssueLocks>;
+  const ATrackerOf: TAtlasIssuesRowTrackerOf): TArray<TAtlasIssueRowLocks>;
 var
   mIndex: Integer;
   mProject: string;

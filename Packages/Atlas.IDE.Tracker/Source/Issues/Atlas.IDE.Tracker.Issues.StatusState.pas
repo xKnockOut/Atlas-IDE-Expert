@@ -134,6 +134,9 @@ type
     /// AShows Zustand eingeschaltet.</summary>
     class function Update(ASame: Boolean; const AListState, AState: string; ANeverRead: Boolean; APending: Integer;
       AShows: Boolean): TAtlasIssueStateUpdate; static;
+    /// <summary>Melder des Issues für die Rechte (#2437): AAuthor aus „Meine Issues“; steht dasselbe Issue (ASame)
+    /// dort nicht mehr, bleibt AKnown. '' unbekannt.</summary>
+    class function AuthorOf(ASame: Boolean; const AKnown, AAuthor: string): string; static;
   end;
 
 implementation
@@ -459,6 +462,15 @@ begin
   else
   begin
     Result := TAtlasIssueStateUpdate.Keep;
+  end;
+end;
+
+class function TAtlasIssueStatus.AuthorOf(ASame: Boolean; const AKnown, AAuthor: string): string;
+begin
+  Result := AAuthor;
+  if ASame and (AAuthor = '') then
+  begin
+    Result := AKnown;
   end;
 end;
 

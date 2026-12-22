@@ -1076,7 +1076,7 @@ procedure TAtlasTrackerIssuesMenu.UpdateItems;
 var
   mView: TAtlasIssuesView;
   mItem: TAtlasTrackerIssue;
-  mLocks: TAtlasIssueLocks;
+  mLocks: TAtlasIssueRowLocks;
   mHasItem, mBranching, mConfigured: Boolean;
 begin
   mView := FOwner.View.ForRow(FMenuRow);

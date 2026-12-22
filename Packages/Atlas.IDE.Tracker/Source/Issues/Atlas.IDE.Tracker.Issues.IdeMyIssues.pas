@@ -417,7 +417,7 @@ end;
 
 /// <summary>Sperren der Zeilen von AView nach den Rechten im Tracker (#2437); Tracker je Projekt nur einmal
 /// bestimmt.</summary>
-function LocksFor(AIssues: TAtlasIdeIssues; const AView: TAtlasIssuesView): TArray<TAtlasIssueLocks>;
+function LocksFor(AIssues: TAtlasIdeIssues; const AView: TAtlasIssuesView): TArray<TAtlasIssueRowLocks>;
 begin
   Result := TAtlasMyIssuesPlan.RowLocks(AView, AIssues.Services.Rights.Link,
     function(const AProject: string): TAtlasIssuesRowTracker

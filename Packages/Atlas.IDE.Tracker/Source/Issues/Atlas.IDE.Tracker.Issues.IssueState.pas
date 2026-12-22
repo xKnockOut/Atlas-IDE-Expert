@@ -107,7 +107,7 @@ type
     function StateEntries: TAtlasTrackerMenuEntries;
     /// <summary>Übergang bzw. Wert AIndex aus FEntries.</summary>
     procedure EntryClick(AIndex: Integer);
-    /// <summary>„Kommentar …“: Kommentar abfragen und schreiben.</summary>
+    /// <summary>„Kommentar …“: Kommentar abfragen und schreiben; ohne Recht nur den Grund melden.</summary>
     procedure CommentClick;
     /// <summary>„Beenden …“ über den Haken EndIssue.</summary>
     procedure EndClick;
@@ -564,10 +564,17 @@ procedure TAtlasIdeIssueState.CommentClick;
 var
   mAssist: IAtlasCommentAssist;
   mEntry: Integer;
-  mComment: string;
+  mComment, mReason: string;
 begin
   if FStopped then
   begin
+    Exit;
+  end;
+  // Gesperrt, während das Menü offen war: keinen Text abfragen, der danach nicht hinausgeht.
+  mReason := Locks.Comment;
+  if mReason <> '' then
+  begin
+    Refused(mReason);
     Exit;
   end;
   mAssist := nil;
@@ -579,6 +586,11 @@ begin
   if TAtlasTrackerViews.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mEntry,
     mComment) and not FStopped then
   begin
+    // Gesperrt, während der Dialog offen war: Run lehnt ab, der Kommentar bleibt als Entwurf.
+    if (mAssist <> nil) and (Locks.ReasonFor(mComment) <> '') then
+    begin
+      mAssist.SaveDraft(mComment);
+    end;
     Run(TAtlasIssueStatus.EntryAt(FEntries, mEntry), mComment);
   end;
 end;
@@ -594,11 +606,7 @@ begin
   begin
     Exit;
   end;
-  // Der Melder bleibt bekannt, auch wenn das Issue nicht mehr in „Meine Issues“ steht.
-  if (AAuthor <> '') or not FIssue.Same(AIssue) then
-  begin
-    FAuthor := AAuthor;
-  end;
+  FAuthor := TAtlasIssueStatus.AuthorOf(FIssue.Same(AIssue), FAuthor, AAuthor);
   case TAtlasIssueStatus.Update(FIssue.Same(AIssue), FListState, AState, FRead.Key = '', FWorker.Pending,
     ShowsState) of
     TAtlasIssueStateUpdate.NewIssue:
