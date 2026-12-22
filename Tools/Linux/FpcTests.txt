@@ -131,6 +131,7 @@ Atlas.Core.Text.Agreement.Tests
 # Atlas.Core.VersionControl
 Atlas.Core.VersionControl.Conflicts.Tests
 Atlas.Core.VersionControl.LineHistory.Tests
+Atlas.Core.VersionControl.ChangedFiles.Tests
 Atlas.Core.VersionControl.Comparison.Tests
 # Atlas.IDE.Analysis
 Atlas.IDE.Analysis.RoleUnit.Template.Tests
@@ -519,6 +520,9 @@ Atlas.ToolsApi.Windows.DockPlan.Tests
 # Atlas.VersionControl.Repository
 Atlas.VersionControl.Repository.BranchNames.Tests
 Atlas.VersionControl.Repository.BranchCleanup.Tests
+Atlas.VersionControl.Repository.CommitSplit.Tests
+Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests
+Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
@@ -1089,6 +1093,9 @@ Atlas.Common.Hotspots.Analysis.Tests
 Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests
 Atlas.Common.History.Similarity.Tests
+Atlas.Common.History.StructuredTree.Tests
+Atlas.Common.History.StructuredParts.Tests
+Atlas.Common.History.PartMatching.Tests
 Atlas.Common.History.StructuredDiff.Tests
 Atlas.Common.History.StructuredChanges.Tests
 Atlas.Common.CommitMessage.Symbols.Tests
@@ -1266,6 +1273,7 @@ Editing.MutantCases.Tests
 Editing.MutantCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
+Lsp.VersionTree.Tests
 Lsp.TestProfile.Tests
 Editing.BoundaryTests.Protocol.Tests
 Editing.PropertyCases.Tests
@@ -1407,6 +1415,9 @@ Core.SearchDuration.Tests
 Core.TemporaryWorktree.Tests
 Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
+Core.CommitSplit.Needs.Tests
+Core.CommitSplit.Protocol.Tests
+Core.CommitSplit.Source.Tests
 Core.CommitSplit.Tests
 Core.MergeRisks.Tests
 Core.VcsProjects.Tests
@@ -2833,6 +2844,13 @@ Atlas.IDE.Editor.Adapters.EditorMenu.Tests
 Atlas.IDE.Editor.Adapters.EditorCommands.Tests
 Atlas.IDE.Editor.Adapters.ElementHiding.Tests
 Atlas.IDE.Editor.Adapters.EditorKeys.Tests
+Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests
+Atlas.IDE.VersionControl.UnitCompare.Providers.Stands.Tests
+Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.Tests
+Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.Tests
+Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests
 Atlas.Common.Documents.Providers.DocumentStore.Tests
 Atlas.Common.Index.Builder.Tests
 Atlas.Common.Index.CacheHousekeeping.Tests

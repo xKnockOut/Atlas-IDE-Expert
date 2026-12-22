@@ -257,8 +257,8 @@ begin
   Assert.IsTrue(mLoaded.BranchesWindowPlaced);
 end;
 
-/// <summary>#2587: vcs.commitMessage.fillDialog, ab Werk aus, nur in der Registry.</summary>
-procedure VcsCommitMessageFill;
+/// <summary>#2587, #2589: vcs.commitMessage.fillDialog und vcs.commitSplit, ab Werk aus, nur in der Registry.</summary>
+procedure VcsCommitSwitches;
 var
   mRegistry, mStore: IAtlasSettingsStore;
   mRouted: TAtlasRoutedSettingsStore;
@@ -266,16 +266,45 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsFalse(mSettings.VcsCommitMessageFillDialog, 'Vorgabe aus');
+  Assert.IsFalse(mSettings.VcsCommitSplit, 'Vorgabe aus');
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
   mSettings.VcsCommitMessageFillDialog := True;
+  mSettings.VcsCommitSplit := True;
   mSettings.Save(mStore);
   Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitMessageFillDialog', 0));
-  Assert.IsFalse(mRouted.Text.Contains('commitMessage'), 'nicht in settings.json');
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitSplit', 0));
+  Assert.IsFalse(mRouted.Text.Contains('commit'), 'nicht in settings.json');
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.VcsCommitMessageFillDialog);
+  Assert.IsTrue(mLoaded.VcsCommitSplit);
+end;
+
+/// <summary>#2055: vcs.structuredDiff und vcs.structuredDiff.hideMoved, ab Werk an, nur in der Registry.</summary>
+procedure VcsCompareSwitches;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsStructuredDiff, 'Vorgabe an');
+  Assert.IsTrue(mSettings.VcsStructuredDiffHideMoved, 'Vorgabe an');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsStructuredDiff := False;
+  mSettings.VcsStructuredDiffHideMoved := False;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsStructuredDiff', 1));
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsStructuredDiffHideMoved', 1));
+  Assert.IsFalse(mRouted.Text.Contains('structured'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.VcsStructuredDiff);
+  Assert.IsFalse(mLoaded.VcsStructuredDiffHideMoved);
 end;
 
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
@@ -453,7 +482,8 @@ begin
   VcsToolSettingsGoToGlobalFile;
   VcsProjectsAndBranchConfirm;
   VcsBranchesWindow;
-  VcsCommitMessageFill;
+  VcsCommitSwitches;
+  VcsCompareSwitches;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;

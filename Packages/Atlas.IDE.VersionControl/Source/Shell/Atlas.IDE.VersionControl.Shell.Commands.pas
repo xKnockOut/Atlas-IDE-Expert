@@ -1,13 +1,17 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Commit-Nachricht,
-/// Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen,
-/// Sitzungen je Branch, Merge-Risiken, Sprung und Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
+/// Commits aufteilen, Unit nach Methoden vergleichen, Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke
+/// aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, Merge-Risiken, Sprung und Liste zu
+/// Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
 /// auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
 /// vcs.externals.show) für die Arbeitskopie des aktiven Projekts, ebenso „Commit-Nachricht vorschlagen“ und „… mit
 /// KI-Assistent verfeinern …“ (#2587, Atlas.CommitMessage, Atlas.CommitMessageRefine, letzterer nur mit KI-Anbieter;
-/// auch im Atlas-Menü). „Formular vergleichen …“ (#2583, Atlas.CompareForm) zeigt das Fenster
+/// auch im Atlas-Menü) sowie „Änderungen in Commits aufteilen“ (#2589, Atlas.CommitSplit, sichtbar mit vcs.commitSplit;
+/// auch im Atlas-Menü und unter Ansicht › Atlas). „Mit HEAD vergleichen (nach Methoden)“ (#2055, Atlas.CompareUnit,
+/// sichtbar mit vcs.structuredDiff; auch im Atlas-Menü) gilt der Unit im Editor, das Fenster dazu (Atlas.UnitCompare)
+/// steht unter Ansicht › Atlas. „Formular vergleichen …“ (#2583, Atlas.CompareForm) zeigt das Fenster
 /// „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im Kontextmenü des
 /// Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
 /// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
@@ -40,6 +44,9 @@ type
     cBranches = 'Atlas.Branches';
     cCommitMessage = 'Atlas.CommitMessage';
     cCommitRefine = 'Atlas.CommitMessageRefine';
+    cCommitSplit = 'Atlas.CommitSplit';
+    cCompareUnit = 'Atlas.CompareUnit';
+    cCompareWindow = 'Atlas.UnitCompare';
     /// <summary>Kennung des Befehls „Merge-Risiken prüfen“.</summary>
     cCheckMergeRisks = 'Atlas.CheckMergeRisks';
     /// <summary>Kennung des Befehls „Hauptbranch zusammenführen“.</summary>
@@ -76,6 +83,8 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
+  Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
@@ -153,6 +162,31 @@ end;
 procedure RefineCommitMessage;
 begin
   TAtlasIdeCommitMessage.Refine;
+end;
+
+procedure SplitChanges;
+begin
+  TAtlasIdeCommitSplit.ShowWindow;
+end;
+
+function SplitVisible: Boolean;
+begin
+  Result := TAtlasIdeCommitSplit.Enabled;
+end;
+
+procedure CompareUnit;
+begin
+  TAtlasIdeUnitCompare.CompareActive;
+end;
+
+procedure ShowCompare;
+begin
+  TAtlasIdeUnitCompare.ShowWindow;
+end;
+
+function CompareVisible: Boolean;
+begin
+  Result := TAtlasIdeUnitCompare.Enabled;
 end;
 
 /// <summary>Verfeinern nur mit eingerichtetem KI-Anbieter.</summary>
@@ -288,6 +322,9 @@ begin
     Command(cCommitMessage, TAtlasVcsShellTextId.VcsCommitMessageCommand, Guarded(SuggestCommitMessage), nil),
     Command(cCommitRefine, TAtlasVcsShellTextId.VcsCommitRefineCommand, Guarded(RefineCommitMessage),
       RefineVisible),
+    Command(cCommitSplit, TAtlasVcsShellTextId.VcsCommitSplitCommand, Guarded(SplitChanges), SplitVisible),
+    Command(cCompareUnit, TAtlasVcsShellTextId.VcsCompareCommand, Guarded(CompareUnit), CompareVisible),
+    Command(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle, Guarded(ShowCompare), CompareVisible),
     Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
       MergeRisksVisible),
     Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch), nil),
@@ -357,20 +394,24 @@ begin
   Result.When := AWhen;
 end;
 
-/// <summary>„Branches“ unter Ansicht › Atlas (#2586), kürzer beschriftet als der Befehl.</summary>
-function BranchesViewEntry: TAtlasMenuEntry;
+/// <summary>Eintrag unter Ansicht › Atlas mit der Beschriftung ACaption, kürzer als der Befehl.</summary>
+function ViewEntry(const ACommandId: string; ACaption: TAtlasVcsShellTextId): TAtlasMenuEntry;
 begin
-  Result := MenuEntry(TAtlasVcsCommands.cBranches, TAtlasMenuPlace.ViewMenu);
-  Result.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.ViewMenu);
+  Result.Caption := TAtlasVcsShellTexts.Text(ACaption);
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCommitMessage),
-    AtlasEntry(cCommitRefine), AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
+    AtlasEntry(cCommitRefine), AtlasEntry(cCommitSplit), AtlasEntry(cCompareUnit), AtlasEntry(cCompareForm),
+    AtlasEntry(cLineBase),
     AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
     AtlasEntry(cRestoreSession),
-    BranchesViewEntry(), MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
+    ViewEntry(cBranches, TAtlasVcsShellTextId.SettingsVcsBranchTitle),
+    ViewEntry(cCommitSplit, TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle),
+    ViewEntry(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle),
+    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
     ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),
     ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange));

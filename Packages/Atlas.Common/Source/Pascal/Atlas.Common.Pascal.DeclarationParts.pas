@@ -75,6 +75,8 @@ type
     /// <summary>Anfang der Kommentare direkt über ANode (höchstens eine Leerzeile dazwischen); ohne Kommentar
     /// ANode.StartOffset. ALine: Zeile dieses Anfangs ab 0.</summary>
     class function CommentStart(ATree: TSyntaxTree; ANode: TSyntaxNode; out ALine: Integer): Integer; static;
+    /// <summary>Typknoten unter der Typdeklaration ADecl (ohne GenericParams und Attribute); nil ohne.</summary>
+    class function TypeNodeOf(ADecl: TSyntaxNode): TSyntaxNode; static;
     /// <summary>Teil, in dem AOffset liegt (binär gesucht; AParts nach Offset sortiert wie von Collect); -1 ohne.
     /// </summary>
     class function PartAt(const AParts: TArray<TDeclarationPart>; AOffset: Integer): Integer; static;
@@ -106,21 +108,6 @@ type
     constructor Create(ATree: TSyntaxTree);
     function Run: TArray<TDeclarationPart>;
   end;
-
-/// <summary>Typknoten unter einer Typdeklaration (ohne GenericParams und Attribute); nil ohne.</summary>
-function TypeNodeOf(ADecl: TSyntaxNode): TSyntaxNode;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to ADecl.ChildCount - 1 do
-  begin
-    if not (ADecl[mIndex].Kind in [TSyntaxKind.GenericParams, TSyntaxKind.Attribute]) then
-    begin
-      Exit(ADecl[mIndex]);
-    end;
-  end;
-  Result := nil;
-end;
 
 /// <summary>Namen aus einer Liste "A,B" (Felder, Variablen) an AList anhängen.</summary>
 procedure AppendNames(var AList: TArray<string>; const ANames: string);
@@ -228,7 +215,7 @@ var
 begin
   mAt := NewPart(ANode, TDeclarationPartKind.TypeDecl, TTextNames.WithoutGenerics(ANode.Name), AInInterface);
   FParts[mAt].Names := [FParts[mAt].Name];
-  mType := TypeNodeOf(ANode);
+  mType := TDeclarationParts.TypeNodeOf(ANode);
   if mType = nil then
   begin
     Exit;
@@ -405,6 +392,20 @@ begin
   begin
     Result := Copy(Result, 1, mDot - 1);
   end;
+end;
+
+class function TDeclarationParts.TypeNodeOf(ADecl: TSyntaxNode): TSyntaxNode;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to ADecl.ChildCount - 1 do
+  begin
+    if not (ADecl[mIndex].Kind in [TSyntaxKind.GenericParams, TSyntaxKind.Attribute]) then
+    begin
+      Exit(ADecl[mIndex]);
+    end;
+  end;
+  Result := nil;
 end;
 
 class function TDeclarationParts.PartAt(const AParts: TArray<TDeclarationPart>; AOffset: Integer): Integer;

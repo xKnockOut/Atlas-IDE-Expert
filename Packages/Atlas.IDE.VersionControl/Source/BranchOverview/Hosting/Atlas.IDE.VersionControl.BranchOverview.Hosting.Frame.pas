@@ -680,10 +680,7 @@ end;
 
 procedure TAtlasBranchOverviewFrame.TEvents.RefreshClick(Sender: TObject);
 begin
-  if Assigned(FFrame.FHandlers.Refresh) then
-  begin
-    FFrame.FHandlers.Refresh();
-  end;
+  TAtlasControls.Call(FFrame.FHandlers.Refresh);
 end;
 
 procedure TAtlasBranchOverviewFrame.TEvents.CopyClick(Sender: TObject);

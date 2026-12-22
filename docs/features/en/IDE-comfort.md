@@ -391,7 +391,7 @@ What the change marks compare with, the same for Git and SVN:
 Shows a changed block in its place in the editor instead of in a window next to it, the same for Git and SVN.
 
 - A click on the change mark expands the block: the old text is right at the block, the new lines have a background, changed words are stronger on both sides (in very large blocks only the lines).
-- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
+- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Compare by method*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
 - Only one block is open at a time. It follows scrolling and closes with Esc, with a click on the same mark or as soon as the text changes.
 - *Expand or collapse block*, *Revert block* and *Stage block* apply to the block at the cursor and are in the command palette; expanding and collapsing also under *Atlas › Version control* and in the context menu of the editor. The window *Atlas – Keyboard shortcuts* assigns your own keys (`keys.commands`).
 - Off (`editor.gitInlineDiff`): the click opens the small window with the old text as before.
@@ -509,9 +509,39 @@ Till: receipts can be printed again (#412)
 - Own lines for new settings (new `x-key` in `*.schema.json`), new DUnitX tests per test unit and changelog fragments (`changelog.d/*.md`).
 - The words follow the language of Atlas (German or English).
 
-### Split changes into commits (#2589, proposal)
+<a id="window-atlasunitcompare"></a>
+### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
-With `split: true`, `suggest_commit_message` suggests how to spread the same uncommitted changes over several commits instead of one message. Nothing is committed; staging stays with the user.
+"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
+
+- Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
+- The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
+- "Changes only" hides equal entries, "Hide moved" those that only moved (default from `vcs.structuredDiff.hideMoved`).
+- On the right are only the lines of the selected entry, removed and new ones colored, with its position before and after above them. The comparison of the whole unit leaves out long equal stretches. Ctrl+C copies the selected lines, F7 and F8 jump to the previous and next change, F5 reads again. Enter, double-click or "Go to code" opens the entry in the editor.
+- If a version cannot be parsed or the Atlas server is not running, Atlas shows the whole unit compared by lines and names the reason.
+- Unsaved changes in the editor count.
+- *Compare by method* is also offered at the block of the change marks as long as they compare with the last commit, and below the commit of the line history; there it shows the unit before and after that commit.
+- Where the IDE shows differences (tabs *History*, *Diff*), "Atlas compare" can be selected as a viewer and compares the two chosen versions.
+
+Settings: `vcs.structuredDiff` (on by default) offers command, window, *Compare by method* and the viewer, `vcs.structuredDiff.hideMoved` (on by default) leaves out what only moved when the window opens.
+
+<a id="window-atlascommitsplit"></a>
+### Split changes into commits (#2589, `vcs.commitSplit`) *(experimental)*
+
+"Split changes into commits" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Split into commits* opens the dockable window "Atlas Split Commits". It sorts the uncommitted changes of the active project by context into groups that become commits on a click, with SVN changelists.
+
+- On the left are the groups in the order of the commits with their blocks (file, lines, symbol), on the right the message of the selected group. What is already in the index (`git add`) forms the first group.
+- Rearranging: drag blocks to another group or use "Move to" (Ctrl+M), "New group", move groups with Ctrl+↑/↓, Del leaves blocks out. Enter or double click shows the block in the editor.
+- F2 jumps to the first line of the message, the title of the group. A message you wrote yourself stays when rearranging, the others are recalculated.
+- If a group uses identifiers that only a later group introduces or that are left out, ⚠ marks the group and a note above the tree says so: the commit would not build on its own.
+- "Create commits" creates exactly the commits shown, with the hooks of the repository. Files in the working directory stay as they are; exactly the blocks left out remain. If the files changed since the proposal, or a merge or rebase is in progress, Atlas creates nothing. Files whose encoding changed and files with their own Git filter cannot be split into blocks; they appear as a whole file. Changed files inside submodules are left out. If a hook rejects a commit, HEAD and index are back as before.
+- "Undo" restores HEAD and index exactly as they were before, also after restarting the IDE. It works as long as there is no further commit, none of them has been pushed and nothing has been staged since. It does not touch files: if a hook or another program changed them after creating the commits, the message names them and the reference that keeps the previous state including new files (`refs/atlas/split-backup/…`, one per working tree). If the IDE ends in the middle of creating the commits, the window says so the next time you open it, and "Undo" cleans up.
+- SVN commits whole files only. Every group therefore becomes a changelist "Atlas 1: …", and a file goes with all its blocks into the first group that contains one of them. Unversioned files and files in changelists of your own stay out. Commit each list afterwards, for example with `svn commit --changelist`.
+- Files not saved in the editor are missing in the split; the window points that out.
+
+Setting: `vcs.commitSplit` (off by default) shows the command and the window.
+
+With `split: true`, the MCP tool `suggest_commit_message` returns the same proposal as text. Nothing is committed.
 
 ```text
 Proposed commits: 2, nothing is committed.
@@ -535,8 +565,6 @@ Commit 2 of 2: Change to Till.Print
   3. **Docs and changelog** (`*.md`, `*.txt`): into the change if there is exactly one, else an own commit.
   4. **Formatting:** blocks in which only whitespace changes.
 - Per commit: title, reason, the blocks as `path:line` in the new state and the message in the structure above, compared with the state after the commits before.
-
-Not yet: window with moving blocks, creating the commits with backup and undo, warning for identifiers from later commits, splitting into changelists under SVN.
 
 ### Atlas windows under *View › Atlas* (`commands.viewMenu.windows`)
 

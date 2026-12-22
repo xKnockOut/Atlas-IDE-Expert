@@ -336,7 +336,7 @@ Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
 Zeigt einen geänderten Block an seiner Stelle im Editor statt in einem Fenster daneben, unter Git und SVN gleich.
 
 - Ein Klick auf die Änderungsmarke klappt den Block auf: Der alte Stand steht direkt am Block, die neuen Zeilen sind hinterlegt, geänderte Wörter auf beiden Seiten kräftiger (bei sehr großen Blöcken nur die Zeilen).
-- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
+- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Nach Methoden vergleichen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
 - Es ist immer nur ein Block offen. Er folgt dem Bildlauf und schließt mit Esc, mit einem Klick auf dieselbe Marke oder sobald sich der Text ändert.
 - *Block auf- oder zuklappen*, *Block zurücksetzen* und *Block stagen* gelten für den Block am Cursor und stehen in der Befehlspalette; Auf- und Zuklappen auch unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors. Eigene Tasten legt das Fenster *Atlas – Tastenkürzel* fest (`keys.commands`).
 - Aus (`editor.gitInlineDiff`): Der Klick öffnet wie bisher das kleine Fenster zum alten Stand.
@@ -445,9 +445,39 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
-### Änderungen in Commits aufteilen (#2589, Vorschlag)
+<a id="window-atlasunitcompare"></a>
+### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
 
-Mit `split: true` schlägt `suggest_commit_message` statt einer Nachricht vor, wie sich dieselben nicht übertragenen Änderungen auf mehrere Commits verteilen lassen. Übernommen wird nichts, das Staging bleibt beim Benutzer.
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+
+- Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
+- Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.
+- „Nur Änderungen“ blendet gleiche Einträge aus, „Verschobene ausblenden“ die nur verschobenen (Vorgabe aus `vcs.structuredDiff.hideMoved`).
+- Rechts stehen nur die Zeilen des gewählten Eintrags, entfernte und neue farbig, darüber seine Lage vorher und nachher. Der Vergleich der ganzen Unit lässt lange gleiche Strecken weg. Strg+C kopiert die markierten Zeilen, F7 und F8 springen zur vorigen und nächsten Änderung, F5 liest neu. Enter, Doppelklick oder „Zur Stelle“ öffnet den Eintrag im Editor.
+- Lässt sich ein Stand nicht zerlegen oder läuft der Atlas-Server nicht, zeigt Atlas den Vergleich der ganzen Unit nach Zeilen und nennt den Grund.
+- Ungespeicherte Änderungen im Editor zählen mit.
+- *Nach Methoden vergleichen* steht auch am Block der Änderungsmarken, solange sie gegen den letzten Commit vergleichen, und unter dem Commit der Zeilenhistorie; dort zeigt es die Unit vor und nach diesem Commit.
+- Wo die IDE Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*), steht „Atlas-Vergleich“ als Betrachter zur Auswahl und vergleicht die beiden gewählten Fassungen.
+
+Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl, Fenster, *Nach Methoden vergleichen* und den Betrachter ein, `vcs.structuredDiff.hideMoved` (Vorgabe an) lässt nur Verschobenes beim Öffnen weg.
+
+<a id="window-atlascommitsplit"></a>
+### Änderungen in Commits aufteilen (#2589, `vcs.commitSplit`) *(experimentell)*
+
+„Änderungen in Commits aufteilen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Commits aufteilen* öffnet das andockbare Fenster „Atlas-Commits aufteilen“. Es ordnet die nicht übertragenen Änderungen des aktiven Projekts nach Zusammenhang zu Gruppen, aus denen auf Klick Commits werden, unter SVN Änderungslisten.
+
+- Links stehen die Gruppen in der Reihenfolge der Commits mit ihren Blöcken (Datei, Zeilen, Symbol), rechts die Nachricht der gewählten Gruppe. Was schon im Index liegt (`git add`), bildet die erste Gruppe.
+- Umsortieren: Blöcke in eine andere Gruppe ziehen oder mit „Verschieben nach“ (Strg+M), „Neue Gruppe“, Gruppen mit Strg+↑/↓ in der Reihenfolge verschieben, Entf nimmt Blöcke nicht mit auf. Enter bzw. Doppelklick zeigt den Block im Editor.
+- F2 springt in die erste Zeile der Nachricht, den Titel der Gruppe. Eine selbst geschriebene Nachricht bleibt beim Umsortieren stehen, die übrigen rechnet Atlas neu.
+- Verwendet eine Gruppe Bezeichner, die erst eine spätere Gruppe einführt oder die nicht aufgenommen sind, steht das mit ⚠ an der Gruppe und über dem Baum: Der Commit ließe sich allein nicht bauen.
+- „Commits anlegen“ legt genau die gezeigten Commits an, mit den Hooks des Repositorys. Dateien im Arbeitsverzeichnis bleiben, wie sie sind; übrig bleiben genau die nicht aufgenommenen Blöcke. Haben sich die Dateien seit dem Vorschlag geändert oder läuft ein Merge oder Rebase, legt Atlas nichts an. Dateien, deren Kodierung sich geändert hat, und Dateien mit eigenem Git-Filter lassen sich nicht nach Blöcken teilen; sie erscheinen als ganze Datei. Geänderte Dateien in Submodulen fehlen. Lehnt ein Hook einen Commit ab, stehen HEAD und Index wieder wie davor.
+- „Rückgängig“ stellt HEAD und Index genau so wieder her, wie sie vor dem Anlegen waren, auch nach einem Neustart der IDE. Es geht, solange kein weiterer Commit dazugekommen, keiner davon übertragen und seitdem nichts ausgewählt ist. Dateien fasst es nicht an: Hat ein Hook oder ein anderes Programm sie seit dem Anlegen geändert, nennt die Meldung sie und die Referenz, unter der der Stand davor samt neuen Dateien liegt (`refs/atlas/split-backup/…`, je Arbeitsverzeichnis eine). Endet die IDE mitten im Anlegen, weist das Fenster beim nächsten Öffnen darauf hin, und „Rückgängig“ räumt auf.
+- SVN überträgt nur ganze Dateien. Jede Gruppe wird deshalb eine Änderungsliste „Atlas 1: …“, und eine Datei kommt mit allen Blöcken in die erste Gruppe, die einen davon enthält. Nicht versionierte Dateien und solche in eigenen Änderungslisten bleiben außen vor. Übertragen wird danach je Liste, etwa mit `svn commit --changelist`.
+- Ungespeicherte Dateien im Editor fehlen in der Aufteilung; das Fenster weist darauf hin.
+
+Einstellung: `vcs.commitSplit` (Vorgabe aus) blendet Befehl und Fenster ein.
+
+Mit `split: true` liefert das MCP-Werkzeug `suggest_commit_message` denselben Vorschlag als Text. Übernommen wird dabei nichts.
 
 ```text
 Vorgeschlagene Commits: 2, übernommen wird nichts.
@@ -471,8 +501,6 @@ Commit 2 von 2: Änderung an Kasse.Drucken
   3. **Doku und Changelog** (`*.md`, `*.txt`): bei genau einer Änderung dort hinein, sonst ein eigener Commit.
   4. **Formatierung:** Blöcke, in denen sich nur Leerraum ändert.
 - Je Commit: Titel, Grund, die Blöcke als `Pfad:Zeile` im neuen Stand und die Nachricht im Aufbau oben, verglichen mit dem Stand nach den Commits davor.
-
-Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung und Rückgängig, Warnung bei Bezeichnern aus späteren Commits, Aufteilung auf Änderungslisten unter SVN.
 
 ## Bedienung
 

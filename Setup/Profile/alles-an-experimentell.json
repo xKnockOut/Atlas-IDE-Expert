@@ -70,6 +70,7 @@
     "buildTools.enabled": true,
     "buildPipeline.enabled": true,
     "bookmarks.enabled": true,
+    "vcs.commitSplit": true,
     "vcs.enabled": true,
     "assistants.enabled": true,
     "designer.enabled": true,

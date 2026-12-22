@@ -126,6 +126,7 @@ begin
   Result.Revision := AOrigin.Revision;
   Result.Author := AOrigin.Author;
   Result.Date := AOrigin.Date;
+  Result.RepositoryPath := AOrigin.Path;
   Result.Summary := '';
   // Betreff ist die erste Zeile mit Text.
   for mLine in TTextLines.SplitLines(AOrigin.Message) do
