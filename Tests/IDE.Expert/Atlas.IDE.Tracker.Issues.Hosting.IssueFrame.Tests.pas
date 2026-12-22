@@ -105,6 +105,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
   System.Classes,
+  System.Types,
   Vcl.Forms,
   Vcl.Controls,
   Vcl.ComCtrls,
