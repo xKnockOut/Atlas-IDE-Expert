@@ -155,8 +155,9 @@ type
     procedure AskLock(Sender: TObject);
     /// <summary>Anderes Projekt eingetippt: bis zur nächsten Frage unbekannt, also frei.</summary>
     procedure ForgetLock;
-    /// <summary>Fehlt das Recht im gewählten Projekt?</summary>
-    function Locked: Boolean;
+    /// <summary>Fehlt das Recht im gewählten Projekt? (Nicht „Locked“: So heißt schon eine Eigenschaft von TPanel.)
+    /// </summary>
+    function RightMissing: Boolean;
     /// <summary>Grund der Sperre im gewählten Projekt, '' = frei; nil = nie gesperrt.</summary>
     property OnLock: TFunc<string> read FOnLock write FOnLock;
     /// <summary>Schalter Im Browser.</summary>
@@ -646,7 +647,7 @@ begin
   ShowLock('');
 end;
 
-function TAtlasNewIssueButtons.Locked: Boolean;
+function TAtlasNewIssueButtons.RightMissing: Boolean;
 begin
   Result := FLock <> '';
 end;
@@ -1093,7 +1094,7 @@ var
 begin
   // Das Projekt kann noch ungefragt sein (Klick ohne Verlassen des Felds).
   FParts.Buttons.AskLock(Sender);
-  if FSending or not Assigned(FOnSend) or not Target(mTarget) or FParts.Buttons.Locked then
+  if FSending or not Assigned(FOnSend) or not Target(mTarget) or FParts.Buttons.RightMissing then
   begin
     Exit;
   end;
