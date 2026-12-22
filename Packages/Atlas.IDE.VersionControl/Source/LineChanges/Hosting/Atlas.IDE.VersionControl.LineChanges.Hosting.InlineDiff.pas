@@ -64,6 +64,9 @@ type
       Area: TRect;
       /// <summary>Oberste Zeile des Editors.</summary>
       TopRow: Integer;
+      /// <summary>Zeigt die eben gezeichnete Marke ARow, dass der Editor gerollt ist? Derselbe Block in einem anderen
+      /// Editor zählt nicht.</summary>
+      function ScrolledAt(const ARow: TAtlasMarkRow): Boolean;
     end;
   private
     FParts: TAtlasInlineDiffParts;
@@ -163,6 +166,13 @@ end;
 procedure TAtlasInlineDiff.TEscape.HandleKey(AKey: Word; AShift: TShiftState);
 begin
   FOwner.Close;
+end;
+
+{ TAtlasInlineDiff.TSpot }
+
+function TAtlasInlineDiff.TSpot.ScrolledAt(const ARow: TAtlasMarkRow): Boolean;
+begin
+  Result := (ARow.TopRow <> TopRow) and ((Block.Wnd = 0) or (ARow.Wnd = Block.Wnd));
 end;
 
 { TAtlasInlineDiff }
@@ -405,9 +415,7 @@ procedure TAtlasInlineDiff.RowPainted(const ARow: TAtlasMarkRow);
 var
   mGen: Integer;
 begin
-  // Derselbe Block in einem anderen Editor rückt das Fenster nicht.
-  if FQueued or not IsOpen or (ARow.Change <> FIndex) or (ARow.TopRow = FSpot.TopRow) or
-    ((FSpot.Block.Wnd <> 0) and (ARow.Wnd <> FSpot.Block.Wnd)) then
+  if FQueued or not IsOpen or (ARow.Change <> FIndex) or not FSpot.ScrolledAt(ARow) then
   begin
     Exit;
   end;

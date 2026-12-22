@@ -668,8 +668,7 @@ begin
   mBar := TAtlasLineChangesPaint.PaintMarks(AContext.Canvas.Handle, ARect,
     TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Left + 1, ARect.Top + 1), mMarks);
   // Etwas breiter als gezeichnet, damit der Klick leicht trifft.
-  ARow.Rect.Left := mBar.Left - 2;
-  ARow.Rect.Right := mBar.Right + 2;
+  ARow.Rect := TRect.Create(mBar.Left - 2, ARect.Top, mBar.Right + 2, ARect.Bottom);
   mLineText := '';
   if AContext.LineState <> nil then
   begin

@@ -19,7 +19,6 @@ uses
   ToolsAPI,
   Atlas.Text.Diff,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Shelf,
   Atlas.IDE.Base.Foundation.VersionControl,
@@ -102,17 +101,24 @@ type
       /// <summary>Waren die ganzen Nachrichten zum letzten blame gewollt?</summary>
       MessagesWanted: Boolean;
     end;
+    /// <summary>Woran Poll einen neuen Stand erkennt.</summary>
+    TWatch = record
+      /// <summary>Letzte Änderung des Textes.</summary>
+      ChangedAt: UInt64;
+      PolledAt: UInt64;
+      /// <summary>Marke der Arbeitskopie beim letzten Lesen.</summary>
+      Marker: string;
+      /// <summary>Marke des Staging-Bereichs beim letzten Lesen.</summary>
+      StagingMarker: string;
+      /// <summary>Änderungszeit der Datei auf der Platte.</summary>
+      DiskAge: TDateTime;
+    end;
   private
     FHooks: TAtlasLineChangesHooks;
     FFileName: string;
     FVcs: IAtlasVersionControl;
     FText: string;
-    FChangedAt: UInt64;
-    FPolledAt: UInt64;
-    FMarker: string;
-    /// <summary>Marke des Staging-Bereichs beim letzten Lesen.</summary>
-    FStagingMarker: string;
-    FDiskAge: TDateTime;
+    FWatch: TWatch;
     FHead: TAtlasLineHead;
     FDiff: TAtlasComparedLines;
     FBlame: TBlame;
@@ -193,7 +199,6 @@ uses
   System.DateUtils,
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Editor.LineChanges.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.ToolsApi.Editor.Buffer,
@@ -258,11 +263,11 @@ function TAtlasIdeLineChangesData.Attach: Boolean;
 begin
   // Prüft nur Dateien; einmal je PollMs, damit ein späteres git init oder der Start der Versionsverwaltung greift.
   Result := False;
-  if TThread.GetTickCount64 - FPolledAt < cPollMs then
+  if TThread.GetTickCount64 - FWatch.PolledAt < cPollMs then
   begin
     Exit;
   end;
-  FPolledAt := TThread.GetTickCount64;
+  FWatch.PolledAt := TThread.GetTickCount64;
   FVcs := FHooks.Vcs.ForFolder(ExtractFileDir(FFileName), 0);
   if (FVcs <> nil) and (FVcs.Kind = TAtlasVcsKind.None) then
   begin
@@ -271,11 +276,11 @@ begin
   Result := FVcs <> nil;
   if Result then
   begin
-    FMarker := FVcs.ChangeMarker;
-    FStagingMarker := FHooks.Staging.Marker(FVcs);
-    if not FileAge(FFileName, FDiskAge) then
+    FWatch.Marker := FVcs.ChangeMarker;
+    FWatch.StagingMarker := FHooks.Staging.Marker(FVcs);
+    if not FileAge(FFileName, FWatch.DiskAge) then
     begin
-      FDiskAge := 0;
+      FWatch.DiskAge := 0;
     end;
     FHead.Want;
     FBlame.Wanted := True;
@@ -287,27 +292,27 @@ var
   mMarker: string;
   mAge: TDateTime;
 begin
-  FPolledAt := TThread.GetTickCount64;
+  FWatch.PolledAt := TThread.GetTickCount64;
   // Commit, Pull oder Wechsel des Branchs: Stand im Repository und Historie neu.
   mMarker := FVcs.ChangeMarker;
-  if mMarker <> FMarker then
+  if mMarker <> FWatch.Marker then
   begin
-    FMarker := mMarker;
+    FWatch.Marker := mMarker;
     FHead.Want;
     FBlame.Wanted := True;
   end;
   // git add, auch außerhalb der IDE: Was gestaged ist, zeigen die Marken anders.
   mMarker := FHooks.Staging.Marker(FVcs);
-  if mMarker <> FStagingMarker then
+  if mMarker <> FWatch.StagingMarker then
   begin
-    FStagingMarker := mMarker;
+    FWatch.StagingMarker := mMarker;
     if FHooks.Staging.Enabled then
     begin
       FHead.Want;
     end;
   end;
   // Fetch oder ein Commit auf dem Server: Die Basis kann sich bewegen, ohne dass sich die Arbeitskopie ändert.
-  if FHead.Aged(FVcs.Kind, FPolledAt) then
+  if FHead.Aged(FVcs.Kind, FWatch.PolledAt) then
   begin
     FHead.Want;
   end;
@@ -316,9 +321,9 @@ begin
   begin
     mAge := 0;
   end;
-  if mAge <> FDiskAge then
+  if mAge <> FWatch.DiskAge then
   begin
-    FDiskAge := mAge;
+    FWatch.DiskAge := mAge;
     FBlame.Wanted := True;
   end;
   // Issues in der Zeilenhistorie eingeschaltet oder Tracker jetzt da (#1275): Nachrichten nachladen.
@@ -338,7 +343,7 @@ begin
   begin
     LoadBlame;
   end;
-  if FHooks.Plan.ComparesNow(FHead.Ok, FDiff.Busy, FText, FDiff.UsableText, FChangedAt,
+  if FHooks.Plan.ComparesNow(FHead.Ok, FDiff.Busy, FText, FDiff.UsableText, FWatch.ChangedAt,
     TThread.GetTickCount64) then
   begin
     Compare;
@@ -347,7 +352,7 @@ end;
 
 procedure TAtlasIdeLineChangesData.HeadLoaded;
 begin
-  FDiff.Stale := True;
+  FDiff.Expire;
   FDiff.Changes := nil;
   FDiff.Staged := nil;
   if not FHead.Ok and FDiff.Shown then
@@ -425,48 +430,35 @@ begin
     FMessages.AddOrSetValue(mMessage.Revision, mMessage.Message);
   end;
   // Zuordnung Platte → Puffer beim nächsten Vergleich neu.
-  FDiff.Stale := True;
+  FDiff.Expire;
   FBlame.DiskHunks := nil;
 end;
 
 procedure TAtlasIdeLineChangesData.Compare;
 var
-  mHead, mIndex, mDisk, mLines: TArray<string>;
-  mText, mLineBreak: string;
+  mHead, mIndex, mDisk: TArray<string>;
+  mText: string;
   mGen: Integer;
-  mChanges: TAtlasLineChangeList;
   mHasIndex: Boolean;
-  mDiff: TAtlasLineDiff;
-  mStaged: TArray<Boolean>;
+  mDone: TAtlasComparedLines;
   mHunks: TArray<TTextLineHunk>;
 begin
   FDiff.Busy := True;
   mHead := FHead.Lines;
   mHasIndex := FHead.HasIndex;
   mIndex := FHead.IndexLines;
-  mStaged := nil;
   mDisk := FBlame.Disk;
   mText := FText;
   mGen := GGeneration;
-  mChanges := nil;
+  mDone := Default(TAtlasComparedLines);
   mHunks := nil;
-  mLines := nil;
-  mLineBreak := sLineBreak;
   if not FHooks.Vcs.Run(
     procedure
     begin
-      mLines := TTextLines.SplitLines(mText, mLineBreak);
-      mChanges := TAtlasLineChanges.Compute(mHead, mLines);
-      if mHasIndex then
-      begin
-        mDiff.Old := mHead;
-        mDiff.New := mLines;
-        mDiff.Changes := mChanges;
-        mStaged := TAtlasHunkStaging.StagedFlags(mDiff, mIndex);
-      end;
+      mDone := TAtlasComparedLines.Compute(mText, mHead, mIndex, mHasIndex);
       if mDisk <> nil then
       begin
-        mHunks := TTextDiff.Hunks(mDisk, mLines);
+        mHunks := TTextDiff.Hunks(mDisk, mDone.Lines);
       end;
     end,
     procedure
@@ -475,20 +467,8 @@ begin
       begin
         Exit;
       end;
-      FDiff.Busy := False;
-      FDiff.Text := mText;
-      FDiff.Stale := False;
-      FDiff.Old := mHead;
-      FDiff.Lines := mLines;
-      if mLineBreak = '' then
-      begin
-        mLineBreak := sLineBreak;
-      end;
-      FDiff.LineBreak := mLineBreak;
-      FDiff.Changes := mChanges;
-      FDiff.Staged := mStaged;
+      FDiff.Take(mDone);
       FBlame.DiskHunks := mHunks;
-      FDiff.Shown := True;
       TAtlasIdeEditorRefresh.RepaintTop;
     end) then
   begin
@@ -515,9 +495,7 @@ begin
   FFileName := '';
   FVcs := nil;
   FText := '';
-  FMarker := '';
-  FStagingMarker := '';
-  FDiskAge := 0;
+  FWatch := Default(TWatch);
   FHead.Reset;
   FDiff := Default(TAtlasComparedLines);
   FBlame := Default(TBlame);
@@ -532,8 +510,8 @@ procedure TAtlasIdeLineChangesData.Start(const AView: IOTAEditView);
 begin
   FFileName := AView.Buffer.FileName;
   FText := TAtlasEditorBuffer.Text(AView.Buffer);
-  FChangedAt := 0;
-  FPolledAt := 0;
+  FWatch.ChangedAt := 0;
+  FWatch.PolledAt := 0;
 end;
 
 function TAtlasIdeLineChangesData.Track(const AView: IOTAEditView; AGutterOn, ABlameOn: Boolean): Boolean;
@@ -551,9 +529,9 @@ begin
   if Result then
   begin
     FText := mText;
-    FChangedAt := TThread.GetTickCount64;
+    FWatch.ChangedAt := TThread.GetTickCount64;
   end;
-  if TThread.GetTickCount64 - FPolledAt >= cPollMs then
+  if TThread.GetTickCount64 - FWatch.PolledAt >= cPollMs then
   begin
     Poll;
   end;

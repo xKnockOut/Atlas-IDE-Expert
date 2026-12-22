@@ -30,6 +30,11 @@ type
     procedure WithoutIndexNothingIsStageable;
     [Test]
     procedure DiffHasBothSides;
+    [Test]
+    procedure ComputeComparesTextAndIndex;
+    /// <summary>Kommt während des Vergleichs ein neuer Stand, gilt das Ergebnis nur bis zum nächsten Takt.</summary>
+    [Test]
+    procedure ResultOvertakenByANewStandIsStale;
   end;
 
 implementation
@@ -94,6 +99,40 @@ begin
   Assert.AreEqual('alt', mDiff.Old[0]);
   Assert.AreEqual('neu', mDiff.New[0]);
   Assert.AreEqual(2, Integer(Length(mDiff.Changes)));
+end;
+
+procedure TAtlasComparedLinesTests.ComputeComparesTextAndIndex;
+begin
+  FCompared := TAtlasComparedLines.Compute('a'#10'neu'#10'c'#10'd', ['a', 'b', 'c'], ['a', 'neu', 'c'], True);
+  Assert.AreEqual(#10, FCompared.LineBreak);
+  Assert.AreEqual(2, Integer(Length(FCompared.Changes)));
+  Assert.IsTrue(FCompared.InIndex(0), 'schon aufgenommen');
+  Assert.IsTrue(FCompared.Stageable(1));
+  Assert.IsTrue(FCompared.Shown);
+  Assert.AreEqual('a'#10'neu'#10'c'#10'd', FCompared.UsableText);
+  // Ohne Staging-Bereich (SVN, andere Vergleichsbasis) und ohne Zeilenende im Text.
+  FCompared := TAtlasComparedLines.Compute('neu', ['alt'], nil, False);
+  Assert.AreEqual(string(sLineBreak), FCompared.LineBreak);
+  Assert.IsFalse(FCompared.Stageable(0));
+end;
+
+procedure TAtlasComparedLinesTests.ResultOvertakenByANewStandIsStale;
+var
+  mDone: TAtlasComparedLines;
+begin
+  mDone := TAtlasComparedLines.Compute('neu', ['alt'], nil, False);
+  FCompared.Expire;
+  FCompared.Busy := True;
+  FCompared.Take(mDone);
+  Assert.AreEqual('neu', FCompared.UsableText, 'der Vergleich begann nach dem neuen Stand');
+  Assert.IsFalse(FCompared.Busy);
+  FCompared.Busy := True;
+  FCompared.Expire;
+  FCompared.Take(mDone);
+  Assert.IsTrue(FCompared.Pending('neu'));
+  FCompared.Busy := True;
+  FCompared.Take(mDone);
+  Assert.IsFalse(FCompared.Pending('neu'), 'nur einmal wiederholt');
 end;
 
 initialization

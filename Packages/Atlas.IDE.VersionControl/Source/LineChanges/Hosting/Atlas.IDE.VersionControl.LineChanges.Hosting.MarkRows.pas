@@ -57,6 +57,9 @@ type
     FItems: TDictionary<Int64, TAtlasMarkRow>;
     /// <summary>Schlüssel der Editorzeile AEditorLine im Fenster AWnd.</summary>
     class function KeyOf(AWnd: THandle; AEditorLine: Integer): Int64; static;
+    /// <summary>Editor, dessen Marken für die Änderung AChange zählen: AWnd, sonst der mit dem kleinsten Handle; 0
+    /// ohne.</summary>
+    function EditorWith(AWnd: THandle; AChange, ATopRow: Integer): THandle;
   public
     /// <summary>Ohne Marken.</summary>
     constructor Create;
@@ -142,20 +145,34 @@ begin
   end;
 end;
 
+function TAtlasLineMarkRows.EditorWith(AWnd: THandle; AChange, ATopRow: Integer): THandle;
+var
+  mRow: TAtlasMarkRow;
+begin
+  Result := 0;
+  for mRow in FItems.Values do
+  begin
+    if (mRow.Change <> AChange) or (mRow.TopRow <> ATopRow) then
+    begin
+      Continue;
+    end;
+    if mRow.Wnd = AWnd then
+    begin
+      Exit(AWnd);
+    end;
+    if (Result = 0) or (mRow.Wnd < Result) then
+    begin
+      Result := mRow.Wnd;
+    end;
+  end;
+end;
+
 function TAtlasLineMarkRows.Block(AWnd: THandle; AChange, ATopRow: Integer; out ABlock: TAtlasMarkBlock): Boolean;
 var
   mRow: TAtlasMarkRow;
   mWnd: THandle;
 begin
-  mWnd := 0;
-  for mRow in FItems.Values do
-  begin
-    if (mRow.Change = AChange) and (mRow.TopRow = ATopRow) and
-      ((mWnd = 0) or (mRow.Wnd = AWnd) or ((mWnd <> AWnd) and (mRow.Wnd < mWnd))) then
-    begin
-      mWnd := mRow.Wnd;
-    end;
-  end;
+  mWnd := EditorWith(AWnd, AChange, ATopRow);
   ABlock := Default(TAtlasMarkBlock);
   Result := False;
   for mRow in FItems.Values do
