@@ -1,9 +1,10 @@
 ﻿/// <summary>Wünsche im Fenster „Atlas-Issue“, die erst nach dem auslösenden Klick laufen dürfen.</summary>
 /// <remarks>
 /// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
-/// Kommentare aufklappen), verknüpftes Issue öffnen, Kästchen der Checkliste melden und „Punkt hinzufügen …“ melden
-/// (#1273) und „Neu zusammenfassen“ melden (#2462). Sie ersetzen den Inhalt samt dem Steuerelement des Klicks;
-/// deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem Fenster
+/// Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der Checkliste melden
+/// und „Punkt hinzufügen …“ melden (#1273) und „Neu zusammenfassen“ melden (#2462). Sie ersetzen den Inhalt samt
+/// dem Steuerelement des Klicks; deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run
+/// ausführen. Mit dem Fenster
 /// verfällt die Nachricht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
 
@@ -25,11 +26,15 @@ type
     FRebuild: Boolean;
     FLink: TAtlasTrackerLink;
     FHasLink: Boolean;
+    /// <summary>Ziel einer Issue-Kennung im Text (#2645); '' ohne.</summary>
+    FUrl: string;
     FTask: Integer;
     FAddTask: Boolean;
     FSummarize: Boolean;
     /// <summary>Nachricht schicken; ohne Fenster bleibt der Wunsch bis zur nächsten.</summary>
     procedure Post;
+    /// <summary>Gemerktes Issue (Verknüpfung bzw. Kennung im Text) an AEvents melden und vergessen.</summary>
+    procedure RunOpen(const AEvents: TAtlasIssueViewEvents);
   public
     /// <summary>Wünsche über die Nachricht AMessage an das Fenster AWindow.</summary>
     constructor Create(AWindow: TWinControl; AMessage: Cardinal); reintroduce;
@@ -37,6 +42,8 @@ type
     procedure Rebuild;
     /// <summary>Verknüpftes Issue öffnen (Events.OpenLink).</summary>
     procedure OpenLink(const ALink: TAtlasTrackerLink);
+    /// <summary>Issue-Kennung im Text öffnen (Events.OpenUrl, #2645).</summary>
+    procedure OpenUrl(const AUrl: string);
     /// <summary>Kästchen AIndex der Beschreibung melden (Events.ToggleTask).</summary>
     procedure ToggleTask(AIndex: Integer);
     /// <summary>„Punkt hinzufügen …“ melden (Events.AddTask).</summary>
@@ -83,6 +90,12 @@ begin
   Post;
 end;
 
+procedure TAtlasIssueDeferred.OpenUrl(const AUrl: string);
+begin
+  FUrl := AUrl;
+  Post;
+end;
+
 procedure TAtlasIssueDeferred.ToggleTask(AIndex: Integer);
 begin
   FTask := AIndex;
@@ -101,6 +114,26 @@ begin
   Post;
 end;
 
+procedure TAtlasIssueDeferred.RunOpen(const AEvents: TAtlasIssueViewEvents);
+var
+  mUrl: string;
+begin
+  if FHasLink then
+  begin
+    FHasLink := False;
+    if Assigned(AEvents.OpenLink) then
+    begin
+      AEvents.OpenLink(FLink);
+    end;
+  end;
+  mUrl := FUrl;
+  FUrl := '';
+  if (mUrl <> '') and Assigned(AEvents.OpenUrl) then
+  begin
+    AEvents.OpenUrl(mUrl);
+  end;
+end;
+
 procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
 var
   mTask: Integer;
@@ -110,14 +143,7 @@ begin
     FRebuild := False;
     ARebuild();
   end;
-  if FHasLink then
-  begin
-    FHasLink := False;
-    if Assigned(AEvents.OpenLink) then
-    begin
-      AEvents.OpenLink(FLink);
-    end;
-  end;
+  RunOpen(AEvents);
   mTask := FTask;
   FTask := -1;
   if (mTask >= 0) and Assigned(AEvents.ToggleTask) then

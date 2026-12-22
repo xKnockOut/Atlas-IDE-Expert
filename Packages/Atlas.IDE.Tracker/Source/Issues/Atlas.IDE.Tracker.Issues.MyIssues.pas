@@ -25,7 +25,8 @@
 ///                "attempt": "…", "error": "network", "at": "…",
 ///                "items": [{"key": "#753", "number": 753, "title": "…",
 ///                           "labels": ["plugin"], "state": "", "priority": "",
-///                           "sprint": "", "pr": 760, "checks": "success",
+///                           "sprint": "", "assignee": "…", "updated": "…",
+///                           "pr": 760, "checks": "success",
 ///                           "draft": false}, …],
 ///                "active": {"key": "#753", "title": "…", "mode": "branch",
 ///                           "branch": "feature/753-…", "started": "…"},
@@ -1182,6 +1183,8 @@ begin
   TJsonBuild.AddText(Result, 'state', AItem.State);
   TJsonBuild.AddText(Result, 'priority', AItem.Priority);
   TJsonBuild.AddText(Result, 'sprint', AItem.Sprint);
+  TJsonBuild.AddText(Result, 'assignee', AItem.Assignee);
+  AddTime(Result, 'updated', AItem.Updated);
   if AItem.PullRequest.Number > 0 then
   begin
     Result.AddPair('pr', TJSONNumber.Create(AItem.PullRequest.Number));
@@ -1267,6 +1270,8 @@ begin
     AItem.State := TJsonRead.Text(AEntry, 'state');
     AItem.Priority := TJsonRead.Text(AEntry, 'priority');
     AItem.Sprint := TJsonRead.Text(AEntry, 'sprint');
+    AItem.Assignee := TJsonRead.Text(AEntry, 'assignee');
+    AItem.Updated := SummaryTimeOf(TJsonRead.Text(AEntry, 'updated'));
     AItem.PullRequest.Number := Max(0, TJsonRead.Int(AEntry, 'pr'));
     AItem.PullRequest.Checks := TAtlasTrackerPullRequest.ChecksOf(TJsonRead.Text(AEntry, 'checks'));
     AItem.PullRequest.Draft := TJsonRead.Flag(AEntry, 'draft');

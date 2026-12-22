@@ -22,6 +22,10 @@ type
     /// <summary>Kopfzeile, Bilder, Abschnitte, KI-Zusammenfassung und Kommentarregeln wie die Vorschau.</summary>
     [Test]
     procedure BadgesImagesSegmentsAndSummary;
+    /// <summary>Issue-Kennungen im Text (#2645): der Verlinker bekommt die Stücke, ohne ihn bleibt es Text.
+    /// </summary>
+    [Test]
+    procedure LinksIssueKeys;
   end;
 
 implementation
@@ -128,6 +132,32 @@ begin
   Assert.IsNotNull(mRules.Comment);
   Assert.IsTrue(mRules.Comment = mRules.Comment, 'dieselben Kommentarregeln');
   mBadges := nil;
+  mSegments := nil;
+end;
+
+procedure TAtlasIssueViewRulesTests.LinksIssueKeys;
+var
+  mRules: IAtlasIssueViewRules;
+  mSegments: TArray<TAtlasMarkdownSegment>;
+  mLinker: TAtlasIssueTextLinker;
+  mSeen: Integer;
+begin
+  mSeen := 0;
+  mLinker :=
+    function(const ASegments: TArray<TAtlasMarkdownSegment>): TArray<TAtlasMarkdownSegment>
+    begin
+      mSeen := Length(ASegments);
+      Result := Copy(ASegments, 0, 1);
+    end;
+  mRules := TAtlasIssueViewRules.Create(mLinker);
+  mSegments := mRules.Segments('Vorher' + #10#10 + '![s](bilder/skizze.png)' + #10#10 + 'Nachher',
+    TAtlasMarkdownTasks.Boxes);
+  Assert.AreEqual(3, mSeen);
+  Assert.AreEqual(1, Integer(Length(mSegments)), 'Ergebnis des Verlinkers');
+  Assert.IsNotNull(mRules.Comment, 'Regeln des Kommentarfelds auch hier');
+  Assert.IsTrue(mRules.IsIssueLink('atlas-issue:#42'));
+  Assert.IsFalse(mRules.IsIssueLink('https://example.org/#42'));
+  Assert.IsFalse(mRules.IsIssueLink('atlas-task:3'));
   mSegments := nil;
 end;
 

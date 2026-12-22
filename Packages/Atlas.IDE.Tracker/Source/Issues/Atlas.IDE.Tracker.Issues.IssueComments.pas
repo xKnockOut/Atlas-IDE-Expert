@@ -38,7 +38,7 @@ type
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
     CanWrite: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Die Kennung ist das aktuelle Issue (#1266).</summary>
-    IsActive: TFunc<string, Boolean>;
+    IsActive: TFunc<TAtlasTrackerTarget, string, Boolean>;
     Comment: TAtlasIssuePreviewCommentHook;
     CommentAssist: TAtlasIssuePreviewAssistHook;
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
@@ -142,7 +142,8 @@ var
   mSame: Boolean;
 begin
   mView := AOwner.FContext.View;
-  mSame := AOwner.FContext.HasCurrent and SameText(AOwner.FContext.Current.Key, AKey);
+  mSame := AOwner.FContext.HasCurrent and
+    AOwner.FContext.Current.SameAs(TAtlasIssueHistoryEntry.Create(ATarget, AKey));
   // Zeigt das Feld inzwischen ein anderes Issue, gehört sein Text nicht zum gesendeten Kommentar.
   if mSame and (mView <> nil) then
   begin
@@ -203,7 +204,7 @@ begin
   mWrite := mWrite and FHooks.CanWrite(FContext.Current.Target);
   mView.SetFlag(TAtlasIssueFlag.CanWrite, mWrite);
   mView.SetFlag(TAtlasIssueFlag.CanEnd, mWrite and Assigned(FHooks.IsActive) and
-    FHooks.IsActive(FContext.Current.Key));
+    FHooks.IsActive(FContext.Current.Target, FContext.Current.Key));
   BindComment(Self, mView, mWrite);
   ShowDrafts(Self, mView);
 end;

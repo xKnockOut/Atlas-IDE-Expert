@@ -55,9 +55,10 @@ type
     /// <summary>issues.preview an (sonst öffnet Enter den Browser).</summary>
     PreviewActive: TFunc<Boolean>;
     Recent: TAtlasIssueSearchRecentHook;
-    /// <summary>„Beginnen“ wie in „Meine Issues“.</summary>
-    Start: TProc<TAtlasTrackerIssue>;
-    CanStart: TFunc<Boolean>;
+    /// <summary>„Beginnen“ wie in „Meine Issues“, im Projekt mit diesem Tracker.</summary>
+    Start: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
+    /// <summary>„Beginnen“ möglich: ein gezeigtes Projekt hat diesen Tracker.</summary>
+    CanStart: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Zeile in der Meldungsansicht.</summary>
     Report: TProc<string>;
     States: TAtlasIssueSearchStatesHook;
@@ -412,9 +413,9 @@ begin
             Browse(mIssue.Key);
           end;
         TAtlasPaletteAction.Start:
-          if Assigned(FHooks.Start) and Assigned(FHooks.CanStart) and FHooks.CanStart() then
+          if Assigned(FHooks.Start) and Assigned(FHooks.CanStart) and FHooks.CanStart(FFetch.Target) then
           begin
-            FHooks.Start(mIssue);
+            FHooks.Start(FFetch.Target, mIssue);
           end
           else
           begin

@@ -125,6 +125,8 @@ type
     class function IssuesOptions(APreviewAvailable: Boolean): TAtlasIssuesOptions; static;
     /// <summary>Tracker der persönlichen Verbindungen (issues.connections), nur mit Server.</summary>
     class function ConnectionTargets: TArray<TAtlasTrackerTarget>; static;
+    /// <summary>Tracker-Projekte (issues.projects) und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
+    class function LinkTargets: TArray<TAtlasTrackerTarget>; static;
   end;
 
   TAtlasIdeIssuesContext = class;
@@ -136,8 +138,10 @@ type
     FOwner: TAtlasIdeIssuesContext;
     // Branch in eigenen Arbeitskopien (#1926).
     FHeads: IAtlasTrackerWorkingHeads;
-    // Bei „Alle Tracker-Projekte“ (#1928): Projekt der zuletzt bedienten Zeile.
+    // Bei „Alle Tracker-Projekte“ (#1928) und „Alle zusammen“ (#2645): Projekt der zuletzt bedienten Zeile.
     FFocus: string;
+    FOrder: TAtlasMergeOrder;
+    FFilter: TAtlasMergeFilter;
   public
     /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
@@ -150,18 +154,31 @@ type
     /// <summary>Einträge der Klappliste „Tracker-Projekt“ (#1927) aus issues.projects.</summary>
     function Choices: TArray<TAtlasTrackerChoice>;
     /// <summary>Geltende Wahl: '' = automatisch (auch mit issues.projectPicker aus oder wenn es die Zeile nicht
-    /// mehr gibt), "*" = alle (#1928, nur mit issues.allProjects), sonst „projekt@verbindung“.</summary>
+    /// mehr gibt), "*" = alle (#1928, nur mit issues.allProjects), "+" = alle zusammen (#2645, nur mit
+    /// issues.allTogether), sonst „projekt@verbindung“.</summary>
     function ChosenKey: string;
     /// <summary>Wahl AKey merken (issues.welcomeProject) und neu zeichnen.</summary>
     procedure Choose(const AKey: string);
-    /// <summary>„Alle Tracker-Projekte“ gewählt (#1928).</summary>
+    /// <summary>Mehrere Tracker-Projekte gezeigt: „Alle Tracker-Projekte“ (#1928) oder „Alle zusammen“ (#2645).
+    /// </summary>
     function AllMode: Boolean;
+    /// <summary>„Alle zusammen“ gewählt (#2645).</summary>
+    function TogetherMode: Boolean;
+    /// <summary>Sortierung AOrder und Filter AFilter für „Alle zusammen“; gelten bis zum Ende der IDE.</summary>
+    procedure SetTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <summary>Gezeigte Projekte: bei „Alle“ das „Gilt für“ jedes Tracker-Projekts, sonst CurrentProject.
     /// </summary>
     function Projects: TArray<string>;
     /// <summary>Bei „Alle“: AProject gilt als CurrentProject (Zeile, die „Beginnen“ bzw. die Vorschau bedient).
     /// </summary>
     procedure Focus(const AProject: string);
+    /// <summary>Gezeigtes Projekt, dessen Tracker ATarget ist, zuerst CurrentProject; '' ohne (Issue aus einem
+    /// fremden Repository).</summary>
+    function ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
+    function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
+    function ActiveKeyOf(const AProject: string): string;
     /// <summary>Art der Versionsverwaltung für AProject: in eigenen Arbeitskopien (#1926) deren, sonst aus der
     /// Projekt-Zusammenfassung.</summary>
     function VcsKindOf(const AProject: string): TAtlasVcsKind;
@@ -172,6 +189,10 @@ type
     function OwnHeadOf(const AProject: string; out AHead: TAtlasTrackerWorkingHead): Boolean;
     /// <summary>Wahl des Tracker-Projekts (#1927) in die Ansicht.</summary>
     procedure AddChoices(var AView: TAtlasIssuesView);
+    /// <summary>Sortierung von „Alle zusammen“; Vorgabe zuletzt geändert.</summary>
+    property Order: TAtlasMergeOrder read FOrder;
+    /// <summary>Filter von „Alle zusammen“; Vorgabe nur offene.</summary>
+    property Filter: TAtlasMergeFilter read FFilter;
   end;
 
   TAtlasIdeIssuesContext = class
@@ -274,6 +295,7 @@ uses
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Projects,
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -410,6 +432,15 @@ begin
     TAtlasSettings.Current.IssuesConnections));
 end;
 
+class function TAtlasIdeIssuesTargets.LinkTargets: TArray<TAtlasTrackerTarget>;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasSettings.Current;
+  Result := TAtlasTrackerProjectPick.LinkTargets(TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
+    TAtlasTrackerConnections.Read(mSettings.IssuesConnections));
+end;
+
 /// <summary>Aktives Projekt der IDE als Projektdatei; '' ohne bzw. wenn es nicht lesbar ist.</summary>
 function IdeProject: string;
 begin
@@ -436,6 +467,9 @@ var
 begin
   inherited Create;
   FOwner := AOwner;
+  FOrder := TAtlasMergeOrder.Updated;
+  FFilter := TAtlasMergeFilter.None;
+  FFilter.OpenOnly := True;
   mOwner := AOwner;
   FHeads := TAtlasIdeTrackerWorkingCopies.CreateHeads(
     procedure
@@ -533,12 +567,12 @@ begin
   mChoices := nil;
   // Die Zeilen nur lesen, wenn eine einzelne gemerkt ist.
   if mSettings.IssuesProjectPicker and (mSettings.IssuesWelcomeProject <> '') and
-    (mSettings.IssuesWelcomeProject <> TAtlasTrackerProjects.cAllKey) then
+    not TAtlasTrackerProjectPick.CoversAll(mSettings.IssuesWelcomeProject) then
   begin
     mChoices := Choices;
   end;
   Result := TAtlasTrackerProjectPick.ChosenKey(mSettings.IssuesProjectPicker, mSettings.IssuesWelcomeProject,
-    mSettings.IssuesAllProjects, mChoices);
+    mSettings.IssuesAllProjects, mSettings.IssuesAllTogether, mChoices);
 end;
 
 procedure TAtlasIdeIssuesSelection.Choose(const AKey: string);
@@ -558,7 +592,19 @@ end;
 
 function TAtlasIdeIssuesSelection.AllMode: Boolean;
 begin
-  Result := ChosenKey = TAtlasTrackerProjects.cAllKey;
+  Result := TAtlasTrackerProjectPick.CoversAll(ChosenKey);
+end;
+
+function TAtlasIdeIssuesSelection.TogetherMode: Boolean;
+begin
+  Result := ChosenKey = TAtlasTrackerProjects.cTogetherKey;
+end;
+
+procedure TAtlasIdeIssuesSelection.SetTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
+begin
+  FOrder := AOrder;
+  FFilter := AFilter;
+  FOwner.Changed;
 end;
 
 function TAtlasIdeIssuesSelection.Projects: TArray<string>;
@@ -574,6 +620,52 @@ end;
 procedure TAtlasIdeIssuesSelection.Focus(const AProject: string);
 begin
   FFocus := AProject;
+end;
+
+function TAtlasIdeIssuesSelection.ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+var
+  mProjects: TArray<string>;
+  mTargets: TArray<TAtlasTrackerTarget>;
+  mIndex: Integer;
+begin
+  mProjects := TArray<string>.Create(CurrentProject) + Projects;
+  SetLength(mTargets, Length(mProjects));
+  for mIndex := 0 to High(mProjects) do
+  begin
+    mTargets[mIndex] := FOwner.TargetOf(mProjects[mIndex]);
+  end;
+  Result := TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets, ATarget);
+end;
+
+function TAtlasIdeIssuesSelection.FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mProject: string;
+begin
+  mProject := ProjectOf(ATarget);
+  Result := mProject <> '';
+  if Result then
+  begin
+    Focus(mProject);
+  end;
+end;
+
+function TAtlasIdeIssuesSelection.ActiveKeyOf(const AProject: string): string;
+var
+  mTarget: TAtlasTrackerTarget;
+  mCurrent: TAtlasActiveIssue;
+begin
+  Result := '';
+  if AProject = '' then
+  begin
+    Exit;
+  end;
+  mTarget := FOwner.TargetOf(AProject);
+  mCurrent := TAtlasMyIssues.Effective(FOwner.StateOf(AProject), mTarget.Provider, mTarget.Project,
+    FOwner.BranchOf(AProject));
+  if mCurrent.Active then
+  begin
+    Result := mCurrent.Key;
+  end;
 end;
 
 function TAtlasIdeIssuesSelection.VcsKindOf(const AProject: string): TAtlasVcsKind;
@@ -616,6 +708,7 @@ var
 begin
   AView.ProjectPicker := TAtlasSettings.Current.IssuesProjectPicker;
   AView.AllProjects := TAtlasSettings.Current.IssuesAllProjects;
+  AView.AllTogether := TAtlasSettings.Current.IssuesAllTogether;
   mChoices := Choices;
   AView.ProjectChoices := mChoices;
   AView.ProjectKey := ChosenKey;
@@ -629,6 +722,10 @@ begin
   else if AView.ProjectKey = TAtlasTrackerProjects.cAllKey then
   begin
     AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectAll);
+  end
+  else if AView.ProjectKey = TAtlasTrackerProjects.cTogetherKey then
+  begin
+    AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectTogether);
   end;
 end;
 
@@ -791,23 +888,8 @@ begin
 end;
 
 function TAtlasIdeIssuesContext.ActiveKey: string;
-var
-  mProject: string;
-  mTarget: TAtlasTrackerTarget;
-  mCurrent: TAtlasActiveIssue;
 begin
-  Result := '';
-  mProject := FSelection.CurrentProject;
-  if mProject = '' then
-  begin
-    Exit;
-  end;
-  mTarget := TargetOf(mProject);
-  mCurrent := TAtlasMyIssues.Effective(StateOf(mProject), mTarget.Provider, mTarget.Project, BranchOf(mProject));
-  if mCurrent.Active then
-  begin
-    Result := mCurrent.Key;
-  end;
+  Result := FSelection.ActiveKeyOf(FSelection.CurrentProject);
 end;
 
 function TAtlasIdeIssuesContext.ActiveTarget(out ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
