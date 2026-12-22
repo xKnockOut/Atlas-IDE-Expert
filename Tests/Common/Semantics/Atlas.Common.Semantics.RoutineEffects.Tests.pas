@@ -21,6 +21,8 @@ type
     [Test]
     procedure DirectCallHasNoPath;
     [Test]
+    procedure PossibleSitesSaySo;
+    [Test]
     procedure NoVclOnlyWhenComplete;
     [Test]
     procedure MarkdownLinksFirstSite;
@@ -28,6 +30,8 @@ type
     procedure PlainTextHasPlaceWithoutLink;
     [Test]
     procedure JsonCarriesSitesAndSummary;
+    [Test]
+    procedure JsonNamesLeadAndPossibleSites;
     [Test]
     procedure EmptyGivesNothing;
     [Test]
@@ -110,6 +114,19 @@ begin
   Assert.AreEqual('blocks (waiting: Sleep) · no VCL', English(mEffects));
 end;
 
+procedure TRoutineEffectsTests.PossibleSitesSaySo;
+var
+  mEffects: TRoutineEffects;
+begin
+  mEffects := Sample;
+  mEffects.Sites[0].Path := TArray<string>.Create('IStore.Load', 'TFileStore.Load');
+  mEffects.Sites[0].Possible := True;
+  mEffects.Sites := mEffects.Sites + [Site(TEffectKind.Vcl, 'TLabel.Caption', nil, 'C:\P\Cache.pas', cVclLine)];
+  mEffects.Raises := nil;
+  Assert.AreEqual('possibly blocks (file I/O via IStore.Load → TFileStore.Load → TFile.ReadAllBytes) · ' +
+    'VCL access (TLabel.Caption)', English(mEffects));
+end;
+
 procedure TRoutineEffectsTests.NoVclOnlyWhenComplete;
 var
   mEffects: TRoutineEffects;
@@ -176,6 +193,27 @@ begin
     Assert.AreEqual(cLine, TJsonRead.Int(mSites[0], 'line'));
     Assert.AreEqual('EFOpenError', string.Join(',', TJsonRead.Strings(mJson, 'raises')));
     Assert.IsFalse(TJsonRead.Flag(mJson, 'truncated'));
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TRoutineEffectsTests.JsonNamesLeadAndPossibleSites;
+var
+  mEffects: TRoutineEffects;
+  mJson: TJSONObject;
+  mSites: TArray<TJSONObject>;
+begin
+  // Die erste blockierende Stelle führt, auch wenn der VCL-Zugriff vorher gefunden wurde.
+  mEffects := Sample;
+  mEffects.Sites := [Site(TEffectKind.Vcl, 'TLabel.Caption', nil, 'C:\P\Cache.pas', cVclLine), mEffects.Sites[0]];
+  mEffects.Sites[1].Possible := True;
+  mJson := mEffects.ToJson;
+  try
+    Assert.AreEqual(1, TJsonRead.Int(mJson, 'lead'));
+    mSites := TJsonRead.Objects(mJson, 'sites');
+    Assert.IsFalse(TJsonRead.Flag(mSites[0], 'possible'));
+    Assert.IsTrue(TJsonRead.Flag(mSites[1], 'possible'));
   finally
     mJson.Free;
   end;

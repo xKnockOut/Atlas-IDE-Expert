@@ -2,7 +2,7 @@
 /// zurück.</summary>
 /// <remarks>
 /// Logik des Laufzeitberichts (#74) für das Hosting (#3093): füllt TAtlasDebugRuntimeReportLogic mit
-/// Atlas.IDE.Debugger.Debug.RuntimeReport (Root).</remarks>
+/// Atlas.IDE.Debugger.Debug.RuntimeReport und Atlas.IDE.Debugger.Debug.RuntimeIssue (Root).</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.RuntimeReport;
 
 interface
@@ -20,7 +20,9 @@ procedure ReleaseRuntimeReportLogic;
 implementation
 
 uses
+  Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
+  Atlas.IDE.Debugger.Debug.RuntimeIssue,
   Atlas.IDE.Debugger.Debug.RuntimeReport;
 
 function RuntimeReportLogic: TAtlasDebugRuntimeReportLogic;
@@ -39,6 +41,17 @@ begin
     function(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean
     begin
       Result := TAtlasRuntimeReports.FromJson(AJson, AReport);
+    end;
+  Result.IssueStacks :=
+    function(const ADrafts: IAtlasIssueDrafts; const AReport: TAtlasRuntimeReport): TArray<Integer>
+    begin
+      Result := TAtlasRuntimeIssues.Stacks(ADrafts, AReport);
+    end;
+  Result.OpenIssue :=
+    procedure(const ADrafts: IAtlasIssueDrafts; const AReport: TAtlasRuntimeReport; AStack: Integer;
+      const ABuild: TAtlasRuntimeBuildState)
+    begin
+      TAtlasRuntimeIssues.Open(ADrafts, AReport, AStack, ABuild);
     end;
 end;
 

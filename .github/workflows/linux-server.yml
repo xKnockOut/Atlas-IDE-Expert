@@ -239,6 +239,15 @@ jobs:
           done
           exit "$FEHLER"
 
+      - name: XMLDoc-Abdeckung bei 100 % (#4023)
+        # Jedes Mitglied im interface-Teil (alle Sichtbarkeiten) und jede Unit von Packages, Application und Setup hat
+        # einen ///-Block; jede Lücke bricht ab. Auch nach einem Treffer oben, damit ein Lauf alles zeigt. Mit dem
+        # Index-Cache dieses Teils etwa 15 Sekunden je Ziel.
+        if: ${{ !cancelled() && matrix.teil == 'kern' && steps.indexformat.outcome == 'success' }}
+        run: |
+          cd "$ATLAS_CLOUD_ROOT"
+          Tools/Linux/Check-DocCoverage.sh Output/Linux64/Bin/AtlasServer --index-cache ~/.cache/atlas-index
+
       - name: Index-Cache aufräumen
         # Sperr- und Prozessdateien gehören nicht in den Zwischenspeicher.
         if: ${{ !cancelled() && github.event_name == 'push' && matrix.teil != 'repo' }}

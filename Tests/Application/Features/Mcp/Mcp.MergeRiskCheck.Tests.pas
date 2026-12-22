@@ -27,18 +27,87 @@ type
     /// <summary>Ohne System im Index: False, keine Befunde.</summary>
     [Test]
     procedure WithoutSystemIsUnavailable;
+    /// <summary>Treffer der Compiler-Regeln (Aufrufe, Typen, Signaturen) werden zu Befunden mit Zeile und Name;
+    /// andere Regeln und unresolved-identifier (schon über die Namensprüfung) nicht.</summary>
+    [Test]
+    procedure ReportsCompilerRuleFindings;
+    /// <summary>Ein Treffer einer Regel nennt für die Suche nach dem Commit zuerst die Namen der Stelle, dann die
+    /// der Meldung und der Zeile, nur soweit die Units des Stands sie deklarieren (nicht B, Integer).</summary>
+    [Test]
+    procedure NamesRelatedDeclarationsOfTheState;
+    /// <summary>Die Regeln prüfen gegen die Kopie des Index mit den Units des Stands, mit dem Pfad relativ zum
+    /// Arbeitsordner.</summary>
+    [Test]
+    procedure ChecksRulesOverStateIndex;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.CodeActions.Contract,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Mcp.CodeTools,
+  Mcp.Contract,
+  Mcp.Contract.TextChecks,
   Mcp.Contract.MergeRisks,
   Mcp.MergeRiskCheck;
+
+type
+  /// <summary>Prüfregeln, die für Nutzer.pas feste Treffer melden und sich Index und Pfad merken.</summary>
+  TFakeRuleChecks = class(TInterfacedObject, IMcpTextChecks)
+  public
+    Index: ISymbolIndex;
+    RelativePath: string;
+    /// <summary>Weitere Treffer in Nutzer.pas.</summary>
+    More: TArray<TRuleFinding>;
+    function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
+      TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
+      const ARange: TTextRange): TArray<TCodeAction>;
+  end;
+
+function RuleFinding(const ARuleId: string; ALine, AColumn: Integer): TRuleFinding;
+begin
+  Result := Default(TRuleFinding);
+  Result.RuleId := ARuleId;
+  Result.Range := TTextRange.Create(ALine, AColumn, ALine, AColumn + 5);
+  Result.Message := 'Meldung ' + ARuleId;
+end;
+
+function TFakeRuleChecks.Check(const AFileName, ARelativePath, AText: string;
+  const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := nil;
+end;
+
+function TFakeRuleChecks.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+  const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := nil;
+  if ARelativePath = 'Nutzer.pas' then
+  begin
+    Index := AIndex;
+    RelativePath := ARelativePath;
+    // Zeile 9 (ab 0: 8): "  Melde(1);".
+    Result := [RuleFinding('argument-count-mismatch', 8, 2), RuleFinding('redundant-assigned-free', 8, 2),
+      RuleFinding('unresolved-identifier', 8, 2)];
+    Result := Result + More;
+  end;
+end;
+
+function TFakeRuleChecks.Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
+  const ARange: TTextRange): TArray<TCodeAction>;
+begin
+  Result := nil;
+end;
 
 const
   cSystem =
@@ -97,17 +166,24 @@ begin
   Result.Text := AText;
 end;
 
-function Check(const AIndex: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
-  out AFindings: TArray<TMcpMergeRiskFinding>): Boolean;
+function CheckWith(const AIndex: ISymbolIndex; const AChecks: IMcpTextChecks;
+  const AUnits: TArray<TMcpMergeRiskUnit>; out AFindings: TArray<TMcpMergeRiskFinding>): Boolean;
 var
   mCode: TMcpCodeTools;
 begin
   mCode := TMcpCodeTools.Create(AIndex, nil, nil);
   try
-    Result := TMcpMergeRiskChecks.CheckOf(mCode, AIndex)(AUnits, AFindings);
+    Result := TMcpMergeRiskChecks.CheckOf(mCode, AIndex, TMcpRuleScope.Checking(AChecks, TServerSettings.Default,
+      '/repo'))(AUnits, AFindings);
   finally
     mCode.Free;
   end;
+end;
+
+function Check(const AIndex: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
+  out AFindings: TArray<TMcpMergeRiskFinding>): Boolean;
+begin
+  Result := CheckWith(AIndex, nil, AUnits, AFindings);
 end;
 
 procedure TMcpMergeRiskCheckTests.ReportsNameMissingInThisState;
@@ -168,6 +244,58 @@ begin
   mIndex := TSymbolIndex.Create;
   Assert.IsFalse(Check(mIndex, [UnitOf('Nutzer.pas', cNutzer)], mFindings));
   Assert.AreEqual(0, Integer(Length(mFindings)));
+end;
+
+procedure TMcpMergeRiskCheckTests.ReportsCompilerRuleFindings;
+var
+  mChecks: IMcpTextChecks;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mChecks := TFakeRuleChecks.Create;
+  Assert.IsTrue(CheckWith(NewIndex, mChecks, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)],
+    mFindings));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('Nutzer.pas', mFindings[0].Path);
+  Assert.AreEqual(9, mFindings[0].Line);
+  Assert.AreEqual('argument-count-mismatch', mFindings[0].Rule);
+  Assert.AreEqual('Melde', mFindings[0].Name);
+  Assert.AreEqual('Meldung argument-count-mismatch', mFindings[0].Message);
+end;
+
+procedure TMcpMergeRiskCheckTests.NamesRelatedDeclarationsOfTheState;
+var
+  mFake: TFakeRuleChecks;
+  mChecks: IMcpTextChecks;
+  mFinding: TRuleFinding;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mFake := TFakeRuleChecks.Create;
+  mChecks := mFake;
+  // Zeile 11 (ab 0: 10): "  Melde(B.Wert);", Bereich "B.Wert".
+  mFinding := RuleFinding('type-mismatch', 10, 8);
+  mFinding.Range := TTextRange.Create(10, 8, 10, 14);
+  mFinding.Message := 'Inkompatible Typen: ''Integer'' und ''TBox''';
+  mFake.More := [mFinding];
+  CheckWith(NewIndex, mChecks, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings);
+  Assert.AreEqual(2, Integer(Length(mFindings)));
+  Assert.AreEqual('Melde', string.Join(',', mFindings[0].Related));
+  Assert.AreEqual('B', mFindings[1].Name);
+  Assert.AreEqual('Wert,TBox,Melde', string.Join(',', mFindings[1].Related));
+end;
+
+procedure TMcpMergeRiskCheckTests.ChecksRulesOverStateIndex;
+var
+  mFake: TFakeRuleChecks;
+  mChecks: IMcpTextChecks;
+  mUnit: TUnitIndex;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mFake := TFakeRuleChecks.Create;
+  mChecks := mFake;
+  CheckWith(NewIndex, mChecks, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings);
+  Assert.AreEqual('Nutzer.pas', mFake.RelativePath);
+  Assert.IsNotNull(mFake.Index);
+  Assert.IsTrue(mFake.Index.FindFile('/repo/Nutzer.pas', mUnit));
 end;
 
 initialization

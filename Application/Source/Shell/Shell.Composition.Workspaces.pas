@@ -94,6 +94,9 @@ type
     function WorkspaceOf(const AFileName: string): TCoreWorkspace;
     /// <summary>Arbeitsbereich zur Datei, ohne passenden der einzige.</summary>
     function Pick(const AFileName: string): TCoreWorkspace;
+    /// <summary>Arbeitsbereich, der ohne Datei gilt: das ausgewählte Projekt, sonst das in der IDE aktive, sonst das
+    /// erste; nil ohne. Nur unter Lock.</summary>
+    function Preferred: TCoreWorkspace;
     /// <summary>True, wenn AWorkspace das gewählte Projekt seiner Herkunft ist.</summary>
     function IsSelected(AWorkspace: TCoreWorkspace): Boolean;
     /// <summary>Datei liegt in keinem Projekt, aber in der Bibliothek (diagnostics.librarySources).</summary>
@@ -466,6 +469,17 @@ end;
 function TShellWorkspaceRegistry.Pick(const AFileName: string): TCoreWorkspace;
 begin
   Result := TCoreWorkspaces.Choose(WorkspaceOf(AFileName), FItems);
+end;
+
+function TShellWorkspaceRegistry.Preferred: TCoreWorkspace;
+var
+  mReason: string;
+begin
+  Result := nil;
+  if FItems.Count > 0 then
+  begin
+    Result := PreferredProject(FItems.ToArray, mReason);
+  end;
 end;
 
 function TShellWorkspaceRegistry.IsSelected(AWorkspace: TCoreWorkspace): Boolean;

@@ -124,6 +124,8 @@ begin
   Assert.AreEqual(TAtlasRuntimeReports.ClearArgumentsJson('App'), mReport.ClearArguments('App'));
   Assert.AreNotEqual(mReport.Arguments('App', ''), mReport.ClearArguments('App'));
   Assert.IsFalse(mReport.FromJson('kein JSON', mRead));
+  Assert.AreEqual(0, Integer(Length(mReport.IssueStacks(nil, mRead))), 'ohne Tracker kein Eintrag');
+  mReport.OpenIssue(nil, mRead, 0, Default(TAtlasRuntimeBuildState));
 end;
 
 procedure TAtlasDebugCompositionOutputTests.LeaksFollowRoot;

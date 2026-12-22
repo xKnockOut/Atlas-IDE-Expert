@@ -19,7 +19,8 @@ type
     TodoListFailed, TodoListEmpty, TodoListTitle, TodoListBusy, TodoFilterCommand, TodoListFilteredTitle,
     TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand,
     SettingsNoteReminders, SettingsHoverPreview, SettingsTours, TourRecordCommand, TourAddStepCommand,
-    TourPlayCommand, TourDeleteCommand, ActivityBookmarks, ModuleName);
+    TourPlayCommand, TourDeleteCommand, ActivityBookmarks, ModuleName, NoteConfirmCommand, NotePinCommand,
+    NoteMoveCommand);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -76,7 +77,10 @@ const
      'Rundgang abspielen…',
      'Rundgang löschen…',
      'Lesezeichen',
-     'Lesezeichen'),
+     'Lesezeichen',
+     'Notiz: geänderte Zeile bestätigen',
+     'Verwaiste Notiz an Cursorzeile heften…',
+     'Verwaiste Notiz umziehen…'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -116,7 +120,10 @@ const
      'Play tour…',
      'Delete tour…',
      'Bookmarks',
-     'Bookmarks'));
+     'Bookmarks',
+     'Note: confirm changed line',
+     'Pin orphaned note to cursor line…',
+     'Move orphaned note…'));
 
 { TAtlasBookmarksShellTexts }
 
