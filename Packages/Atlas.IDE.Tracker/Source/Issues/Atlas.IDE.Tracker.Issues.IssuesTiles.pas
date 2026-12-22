@@ -64,6 +64,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -89,10 +90,6 @@ type
     function TileTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Tracker des aktiven Projekts der IDE, sonst des Bereichs; False ohne Projekt.</summary>
     function BoardTarget(out ATarget: TAtlasTrackerTarget): Boolean;
-    /// <summary>Anbieter zum Namen AName; ohne Besitzer nil.</summary>
-    function Provider(const AName: string): IAtlasTrackerProvider;
-    /// <summary>Transport zu ATarget; ohne Besitzer oder Token nil.</summary>
-    function Transport(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
     /// <summary>Zeigt „Meine Issues“ genau das Projekt zu ATarget? Bei mehreren Projekten nicht: Dort gibt es keinen
     /// Filter und keinen Weg, ihn aufzuheben.</summary>
     function CanFilter(const ATarget: TAtlasTrackerTarget): Boolean;
@@ -150,25 +147,6 @@ begin
   end;
 end;
 
-function TAtlasTilesLink.Provider(const AName: string): IAtlasTrackerProvider;
-begin
-  Result := nil;
-  if Keep <> nil then
-  begin
-    Result := Context.ProviderOf(AName);
-  end;
-end;
-
-function TAtlasTilesLink.Transport(const AProvider: IAtlasTrackerProvider;
-  const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
-begin
-  Result := nil;
-  if Keep <> nil then
-  begin
-    Result := Context.TransportOf(AProvider, ATarget);
-  end;
-end;
-
 function TAtlasTilesLink.CanFilter(const ATarget: TAtlasTrackerTarget): Boolean;
 begin
   Result := (Keep <> nil) and TAtlasIdeIssuesTargets.Active and not Context.Selection.AllMode and
@@ -215,12 +193,12 @@ begin
   AHooks.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
-      Result := mLink.Provider(AName);
+      Result := mLink.Context.ProviderOf(AName);
     end;
   AHooks.Transport :=
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
     begin
-      Result := mLink.Transport(AProvider, ATarget);
+      Result := mLink.Context.TransportOf(AProvider, ATarget);
     end;
 end;
 
@@ -269,12 +247,12 @@ begin
   AHooks.Query.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
-      Result := mLink.Provider(AName);
+      Result := mLink.Context.ProviderOf(AName);
     end;
   AHooks.Query.Transport :=
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
     begin
-      Result := mLink.Transport(AProvider, ATarget);
+      Result := mLink.Context.TransportOf(AProvider, ATarget);
     end;
   AHooks.Query.VersionField :=
     function(ATarget: TAtlasTrackerTarget): string
@@ -457,10 +435,7 @@ begin
   end;
   FVersions.Invalidate;
   FBoardVersions.Invalidate;
-  if Assigned(FUpdated) then
-  begin
-    FUpdated();
-  end;
+  TAtlasCalls.Call(FUpdated);
 end;
 
 procedure TAtlasIdeIssuesTiles.ShowInBoard;

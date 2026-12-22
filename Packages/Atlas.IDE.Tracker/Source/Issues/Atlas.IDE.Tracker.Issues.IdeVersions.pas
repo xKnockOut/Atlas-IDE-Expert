@@ -165,6 +165,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
@@ -184,7 +185,7 @@ type
 const
   /// <summary>So lange wartet Stop höchstens auf den Hintergrund.</summary>
   cStopWaitMs = 1000;
-  cLogAborted = 'Versionen: offene Issues mit %s abgebrochen';
+  cLogAborted = 'Versionen: offene Issues mit %s abgebrochen'; // german-ok: Diagnoseprotokoll
   cLogOutcome = 'Versionen: %s, offene Issues, %s';
   /// <summary>Gesperrter Eintrag im Menü: Befehl und Grund.</summary>
   cLockedEntry = '%s – %s';
@@ -337,10 +338,7 @@ end;
 
 procedure TAtlasIdeVersions.Changed;
 begin
-  if FStarted and Assigned(FHooks.Query.Changed) then
-  begin
-    FHooks.Query.Changed();
-  end;
+  TAtlasCalls.Call(FHooks.Query.Changed);
 end;
 
 procedure TAtlasIdeVersions.UpdateInfo;
@@ -433,10 +431,7 @@ begin
   end;
   // Auch wenn inzwischen ein anderes Projekt gezeigt wird: Die Datei des geänderten ist überholt.
   FQuery.Remove(FReleaseTarget, '');
-  if Assigned(FHooks.Updated) then
-  begin
-    FHooks.Updated();
-  end;
+  TAtlasCalls.Call(FHooks.Updated);
 end;
 
 function TAtlasIdeVersions.RowOf(const ATarget: TAtlasTrackerTarget;
@@ -792,10 +787,7 @@ end;
 
 procedure TAtlasIdeVersions.AssignProject;
 begin
-  if FStarted and Assigned(FHooks.Assign) then
-  begin
-    FHooks.Assign();
-  end;
+  TAtlasCalls.Call(FHooks.Assign);
 end;
 
 end.

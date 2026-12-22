@@ -78,10 +78,6 @@ type
     FAskedTick: UInt64;
     /// <summary>Atlas hat im Tracker geschrieben: Der Stand gilt trotz seines Alters nicht mehr.</summary>
     FOutdated: Boolean;
-    /// <summary>Besitzer über einen geänderten Stand benachrichtigen.</summary>
-    procedure Changed;
-    /// <summary>Jetzt in Millisekunden.</summary>
-    function NowMs: UInt64;
     /// <summary>Auf den Tracker ATarget umstellen; ein anderer beginnt mit dem Stand aus seiner Datei.</summary>
     procedure Prepare(const ATarget: TAtlasTrackerTarget);
     /// <summary>Laufende Abfrage abbrechen; ihre Antwort zählt nicht mehr.</summary>
@@ -138,6 +134,7 @@ implementation
 
 uses
   System.Classes,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -145,7 +142,7 @@ uses
   Atlas.IDE.Tracker.Issues.Views;
 
 const
-  cLogAborted = 'Versionen: Abfrage mit %s abgebrochen';
+  cLogAborted = 'Versionen: Abfrage mit %s abgebrochen'; // german-ok: Diagnoseprotokoll, nicht in der Oberfläche
   cLogOutcome = 'Versionen: %s, %s';
 
 /// <summary>Antwort auf AQuestion; ohne Haken ja.</summary>
@@ -154,13 +151,35 @@ begin
   Result := not Assigned(AQuestion) or AQuestion();
 end;
 
+/// <summary>AHooks mit der Vorgabe für den Zugriff auf die Versionen und die Uhr des Systems, wo sie fehlen.</summary>
+function WithDefaults(const AHooks: TAtlasTrackerVersionQueryHooks): TAtlasTrackerVersionQueryHooks;
+begin
+  Result := AHooks;
+  if not Assigned(Result.Access) then
+  begin
+    Result.Access :=
+      function(AProvider: string): IAtlasTrackerVersions
+      begin
+        Result := TAtlasTrackerVersionLoad.AccessOf(AProvider);
+      end;
+  end;
+  if not Assigned(Result.Tick) then
+  begin
+    Result.Tick :=
+      function: UInt64
+      begin
+        Result := TThread.GetTickCount64;
+      end;
+  end;
+end;
+
 { TAtlasIdeVersionQuery }
 
 constructor TAtlasIdeVersionQuery.Create(const AHooks: TAtlasTrackerVersionQueryHooks; const ACacheFolder: string;
   AWorker: TAtlasBackgroundJobs);
 begin
   inherited Create;
-  FHooks := AHooks;
+  FHooks := WithDefaults(AHooks);
   FCacheFolder := ACacheFolder;
   FWorker := AWorker;
 end;
@@ -170,26 +189,6 @@ begin
   FStopped := True;
   Drop;
   FHooks := Default(TAtlasTrackerVersionQueryHooks);
-end;
-
-procedure TAtlasIdeVersionQuery.Changed;
-begin
-  if not FStopped and Assigned(FHooks.Changed) then
-  begin
-    FHooks.Changed();
-  end;
-end;
-
-function TAtlasIdeVersionQuery.NowMs: UInt64;
-begin
-  if Assigned(FHooks.Tick) then
-  begin
-    Result := FHooks.Tick();
-  end
-  else
-  begin
-    Result := TThread.GetTickCount64;
-  end;
 end;
 
 procedure TAtlasIdeVersionQuery.Drop;
@@ -256,17 +255,9 @@ end;
 function TAtlasIdeVersionQuery.AccessOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerVersions;
 begin
   Result := nil;
-  if ATarget.Server = '' then
-  begin
-    Exit;
-  end;
-  if Assigned(FHooks.Access) then
+  if (ATarget.Server <> '') and not FStopped then
   begin
     Result := FHooks.Access(ATarget.Provider);
-  end
-  else
-  begin
-    Result := TAtlasTrackerVersionLoad.AccessOf(ATarget.Provider);
   end;
 end;
 
@@ -285,7 +276,7 @@ end;
 function TAtlasIdeVersionQuery.Due: Boolean;
 begin
   // Nach eigenem Schreiben zählt nur der letzte Versuch, nicht das Alter des Standes.
-  Result := FOutdated or TAtlasTrackerVersionLoad.Due(FState, FTriedTick, NowMs, TAtlasSprintLoad.NowUtc,
+  Result := FOutdated or TAtlasTrackerVersionLoad.Due(FState, FTriedTick, FHooks.Tick(), TAtlasSprintLoad.NowUtc,
     TAtlasMyIssues.cDueMinutes);
 end;
 
@@ -293,14 +284,14 @@ function TAtlasIdeVersionQuery.MayAsk(AForce: Boolean; const ATarget: TAtlasTrac
 begin
   if AForce then
   begin
-    Result := TAtlasSprintLoad.Due(FAskedTick, NowMs, cForcedMinutes, False, False);
+    Result := TAtlasSprintLoad.Due(FAskedTick, FHooks.Tick(), cForcedMinutes, False, False);
     Exit;
   end;
   Result := Due;
   if Result and FState.Renew(FCacheFolder, ATarget, FSetting) then
   begin
     FOutdated := False;
-    Changed;
+    TAtlasCalls.Call(FHooks.Changed);
     Result := Due;
   end;
 end;
@@ -336,7 +327,7 @@ begin
     Exit;
   end;
   mGeneration := FRun.Next;
-  FTriedTick := NowMs;
+  FTriedTick := FHooks.Tick();
   FOutdated := False;
   if mJob.Request.Call.Transport = nil then
   begin
@@ -350,7 +341,7 @@ begin
   end;
   FRun.Started;
   Run(mGeneration, mJob);
-  Changed;
+  TAtlasCalls.Call(FHooks.Changed);
 end;
 
 procedure TAtlasIdeVersionQuery.Run(AGeneration: Integer; const AJob: TAtlasTrackerVersionJob);
@@ -396,7 +387,7 @@ begin
   Current(mTarget);
   if not FRun.Answered(AGeneration) then
   begin
-    Changed;
+    TAtlasCalls.Call(FHooks.Changed);
     Load(False);
     Exit;
   end;
@@ -417,7 +408,7 @@ begin
   begin
     FState.Fail(AResult.Error);
   end;
-  Changed;
+  TAtlasCalls.Call(FHooks.Changed);
 end;
 
 procedure TAtlasIdeVersionQuery.Shown;
@@ -435,7 +426,7 @@ begin
     Exit;
   end;
   Current(mTarget);
-  Changed;
+  TAtlasCalls.Call(FHooks.Changed);
   Load(False);
 end;
 
@@ -465,7 +456,7 @@ begin
   if Current(mTarget) and (mTarget.Key = ATarget.Key) then
   begin
     FState.Remove(AId);
-    Changed;
+    TAtlasCalls.Call(FHooks.Changed);
   end;
 end;
 
