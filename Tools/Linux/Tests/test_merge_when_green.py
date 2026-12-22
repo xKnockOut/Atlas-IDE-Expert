@@ -2,9 +2,11 @@
 
 Grundlage ist der aufgezeichnete PR #4082 (inzwischen gemergt); Zustand und mergeable_state setzt der Test je Fall."""
 import io
+import os
+import re
 import unittest
 
-from ci_fixtures import REPO, FakeApi, fixture_json, load_script
+from ci_fixtures import HERE, REPO, FakeApi, fixture_json, load_script
 
 mwg = load_script('Merge-WhenGreen.py', 'merge_when_green')
 
@@ -70,8 +72,31 @@ class CheckRunTests(unittest.TestCase):
         runs = [check('bauen', 'failure', ident=1), check('bauen', 'success', ident=2)]
         self.assertEqual(mwg.check_problems(runs, mwg.NEUTRAL_ALLOWED), [])
 
-    def test_no_checks_at_all_block(self):
-        self.assertEqual(mwg.check_problems([], mwg.NEUTRAL_ALLOWED), ['keine Check-Runs am Head-Commit'])
+
+class RequiredCheckTests(unittest.TestCase):
+    """Pflichtprüfungen: GitHub legt die Check-Runs wartender Läufe und hinter needs erst später an."""
+
+    def test_recorded_green_pull_request_has_all_of_them(self):
+        runs = fixture_json('merge-check-runs-4082.json')['check_runs']
+        self.assertEqual(mwg.missing_checks(runs, mwg.REQUIRED_CHECKS), [])
+
+    def test_missing_ones_are_named(self):
+        self.assertEqual(mwg.missing_checks([check('check', 'success')], mwg.REQUIRED_CHECKS),
+                         ['bauen: noch nicht gestartet', 'fpc-tests: noch nicht gestartet'])
+
+    def test_names_are_the_jobs_of_the_workflows(self):
+        # Ohne name: heißt der Check-Run wie der Job. Umbenannte Jobs müssen hier und im Branch-Schutz nachziehen.
+        folder = os.path.join(HERE, '..', '..', '..', '.github', 'workflows')
+        for workflow, jobs in (('package-dependencies.yml', ['check']), ('linux-server.yml', ['bauen', 'fpc-tests'])):
+            with open(os.path.join(folder, workflow), encoding='utf-8') as f:
+                text = f.read()
+            for job in jobs:
+                with self.subTest(job):
+                    self.assertIn(job, mwg.REQUIRED_CHECKS)
+                    block = re.search(r'^  %s:\n((?:    .*\n|\n)+)' % re.escape(job), text, re.MULTILINE)
+                    self.assertIsNotNone(block)
+                    self.assertNotRegex(block.group(1), r'(?m)^    name:')
+        self.assertEqual(len(mwg.REQUIRED_CHECKS), 3)
 
 
 class MergeTests(unittest.TestCase):
@@ -98,6 +123,26 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(api.sent, [])
         self.assertIn('fpc-tests: failure', text)
+
+    def test_head_whose_required_checks_have_not_started_is_not_merged(self):
+        # Kurz nach einem Push gibt es nur die Check-Runs von server.yml; die anderen Läufe warten noch.
+        api = FakeApi(answers('clean'))
+        api.answers[CHECKS] = {'total_count': 3, 'check_runs': [
+            check('uebersprungen', 'success'), check('build-test', 'skipped', ident=2),
+            check('Delphi-Bau und Tests', 'neutral', ident=3)]}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        for name in mwg.REQUIRED_CHECKS:
+            self.assertIn(name + ': noch nicht gestartet', text)
+
+    def test_head_without_any_check_is_not_merged(self):
+        api = FakeApi(answers('clean'))
+        api.answers[CHECKS] = {'total_count': 0, 'check_runs': []}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('check: noch nicht gestartet', text)
 
     def test_failed_commit_status_blocks(self):
         api = FakeApi(answers('clean'))

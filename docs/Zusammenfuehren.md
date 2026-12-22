@@ -76,7 +76,7 @@ Zwei Skripte in `Tools/CI` lesen die Läufe über die REST-API (`gh api`, Anmeld
 
 Pull Requests gegen `Prepare/**` führt zusammen, wer sie betreut (kein Auto-Merge). Ablauf je Pull Request:
 
-1. Check-Runs des Head-Commits: alle abgeschlossen mit `success` oder `skipped`. Nur „Delphi-Bau und Tests“ darf `neutral` sein (ohne Delphi-Runner meldet der Job neutral). Bei wiederholten Läufen zählt der jüngste.
+1. Check-Runs des Head-Commits: Die Pflichtprüfungen `check`, `bauen` und `fpc-tests` sind vorhanden, und alle Check-Runs sind abgeschlossen mit `success` oder `skipped`. Fehlt eine Pflichtprüfung, ist der Head noch nicht geprüft: Kurz nach einem Push gibt es erst die Check-Runs von „Server und Tests“, und ohne Branch-Schutz auf `Prepare/**` hält GitHub den Merge nicht auf. Nur „Delphi-Bau und Tests“ darf `neutral` sein (ohne Delphi-Runner meldet der Job neutral). Bei wiederholten Läufen zählt der jüngste.
 2. `mergeable_state` lesen. Nach einem Merge auf der Basis steht er eine Weile auf `unknown`: kurz warten und neu lesen, bis `clean`. Bei `dirty` die Basis einmergen (`git merge`, kein Rebase), pushen und von vorn beginnen.
 3. Squash-Merge mit festem `sha` des geprüften Heads, damit kein inzwischen geänderter Head gemergt wird (REST: `PUT /repos/{owner}/{repo}/pulls/{Nummer}/merge` mit `merge_method=squash` und `sha`).
 4. „Closes #N“ schließt das Issue nur bei einem Merge in den Standardbranch; gegen `Prepare/**` das Issue von Hand mit Kommentar schließen. Deutsche Wörter wie „Löst #N“ erkennt GitHub nie.
