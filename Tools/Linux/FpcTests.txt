@@ -1216,6 +1216,7 @@ Editing.MutantCases.Tests
 Editing.MutantCases.Protocol.Tests
 Lsp.Mutants.Tests
 Lsp.Branches.Tests
+Lsp.VersionTree.Tests
 Lsp.TestProfile.Tests
 Editing.BoundaryTests.Protocol.Tests
 Editing.PropertyCases.Tests

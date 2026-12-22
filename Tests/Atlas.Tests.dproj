@@ -341,6 +341,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.MutantCases.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Mutants.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Branches.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.VersionTree.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.TestProfile.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.BoundaryTests.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.PropertyCases.Tests.pas"/>
@@ -4890,6 +4891,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Mutants.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Branches.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.VersionTree.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.TestProfile.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Definition.pas"/>
