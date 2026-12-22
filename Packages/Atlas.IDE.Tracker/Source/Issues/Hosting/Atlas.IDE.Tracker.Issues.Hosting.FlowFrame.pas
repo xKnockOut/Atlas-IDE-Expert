@@ -119,6 +119,7 @@ type
     Head: TPanel;
     Summary: TLabel;
     Refresh: TButton;
+    /// <summary>Kopiert die Karte als Markdown.</summary>
     CopyMarkdown: TButton;
     /// <summary>Kontextmenü des Fensters: ein Eintrag je TAtlasFlowFormat, in dessen Reihenfolge.</summary>
     Menu: TPopupMenu;
