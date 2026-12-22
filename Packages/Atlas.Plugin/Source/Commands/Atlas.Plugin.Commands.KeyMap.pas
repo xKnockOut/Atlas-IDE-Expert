@@ -31,6 +31,11 @@
 ///   als Zeilen ohne Kürzel; Assign schreibt eine neue Taste in die eigene
 ///   Einstellung keys.* der Funktion oder, ohne solche, nach keys.commands;
 ///   HoldersOf nennt, wer die gewählte Taste schon hat.
+/// - Tasten für Befehle der IDE (#3759): Zeilen mit IdeCommand (Kennzeichen aus
+///   TAtlasIdeCommandNames) bekommen über Assign eine zusätzliche Taste in
+///   keys.ideCommands; AssignedKey nennt sie, die eingebaute Taste der IDE
+///   bleibt. Eine so vergebene Taste, die schon ein anderer Befehl der IDE hat,
+///   ist ein Konflikt; sonst sind Belegungen innerhalb der IDE keiner.
 /// </remarks>
 unit Atlas.Plugin.Commands.KeyMap;
 
@@ -111,8 +116,12 @@ type
     KeyUses: Integer;
     /// <summary>Befehl der Befehlspalette, dem die Zeile eine Taste gibt (#2938); '' ohne.</summary>
     CommandId: string;
-    /// <summary>Taste aus keys.commands bzw. Palettenbefehl ohne eigene Tasten-Einstellung (#2938).</summary>
+    /// <summary>Taste aus keys.commands bzw. Palettenbefehl ohne eigene Tasten-Einstellung (#2938); bei einem
+    /// Befehl der IDE (IdeCommand) die zusätzliche Taste aus keys.ideCommands (#3759).</summary>
     Custom: Boolean;
+    /// <summary>Name der IDE-Aktion, die im Fenster eine zusätzliche Taste bekommen kann (#3759); '' ohne.
+    /// </summary>
+    IdeCommand: string;
     /// <summary>Zeile für die Taste AShortCut mit Text AKeyText, Befehl ACommand und Herkunft AOwner.</summary>
     class function Create(AShortCut: Word; const AKeyText, ACommand: string;
       const AOwner: TAtlasKeyProvenance): TAtlasKeyItem; static;
@@ -120,8 +129,8 @@ type
     function Holder: string;
     /// <summary>Selten per Tastatur genutzt (TAtlasCommandUsage.IsRarelyByKeyboard).</summary>
     function RarelyByKeyboard: Boolean;
-    /// <summary>Taste im Fenster zuweisbar (#2938): Atlas-Zeile aus keys.commands oder mit eigener Einstellung;
-    /// nicht die übernommene Aktion Strg+F12 (#777).</summary>
+    /// <summary>Taste im Fenster zuweisbar (#2938): Atlas-Zeile aus keys.commands oder mit eigener Einstellung,
+    /// nicht die übernommene Aktion Strg+F12 (#777), oder Befehl der IDE mit IdeCommand (#3759).</summary>
     function Assignable: Boolean;
   end;
 
@@ -210,9 +219,13 @@ type
       const AItems: TArray<TAtlasKeyItem>): TArray<TAtlasKeyItem>; static;
     /// <summary>Titel des Palettenbefehls AId ohne vorangestelltes „Atlas: “; ohne Treffer die Kennung.</summary>
     class function CommandCaption(const ACommands: TArray<TAtlasCommand>; const AId: string): string; static;
-    /// <summary>Taste AKey (0 = keine) für die Zeile AItem in ASettings: Custom nach keys.commands, sonst in die
-    /// Einstellung der Funktion (alle Tasten dieser Funktion, wie TAtlasKeyEntry.ToSettings).</summary>
+    /// <summary>Taste AKey (0 = keine) für die Zeile AItem in ASettings: Befehl der IDE nach keys.ideCommands,
+    /// Custom nach keys.commands, sonst in die Einstellung der Funktion (alle Tasten dieser Funktion, wie
+    /// TAtlasKeyEntry.ToSettings).</summary>
     class procedure Assign(const AItem: TAtlasKeyItem; AKey: Word; var ASettings: TAtlasPluginSettings); static;
+    /// <summary>Taste, die Assign für AItem ersetzt: bei einem Befehl der IDE die zusätzliche aus
+    /// keys.ideCommands (0 ohne), nicht seine eingebaute; sonst die Taste der Zeile.</summary>
+    class function AssignedKey(const AItem: TAtlasKeyItem; const ASettings: TAtlasPluginSettings): Word; static;
     /// <summary>Wer AKey im Kontext von AItem schon belegt, außer AItem selbst: „Befehl (Herkunft)“ durch
     /// „, “ getrennt; '' = frei.</summary>
     class function HoldersOf(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem;
@@ -264,9 +277,15 @@ begin
   end;
 end;
 
-/// <summary>Beide Zeilen meinen denselben Befehl (Palettenbefehl oder Atlas-Belegung gleicher Kennung).</summary>
+/// <summary>Zeile A ist die zugewiesene Taste, die eine neue Wahl für B ersetzt: derselbe Palettenbefehl,
+/// dieselbe Atlas-Belegung oder die Taste von Atlas für denselben Befehl der IDE (dessen eingebaute zählt als
+/// belegt, #3759).</summary>
 function SameRow(const A, B: TAtlasKeyItem): Boolean;
 begin
+  if (A.IdeCommand <> '') and SameText(A.IdeCommand, B.IdeCommand) then
+  begin
+    Exit(A.Custom);
+  end;
   if (A.CommandId <> '') and SameText(A.CommandId, B.CommandId) then
   begin
     Exit(True);
@@ -326,8 +345,8 @@ end;
 function TAtlasKeyItem.Assignable: Boolean;
 begin
   // Feste Tasten (Strg+F12, Strg+Z, Umschalt+Strg+Z) lassen sich nicht umbelegen.
-  Result := (Origin = TAtlasKeyOrigin.Atlas) and (Custom or not (Func in [TAtlasKeyFunction.UnitSearchIde,
-    TAtlasKeyFunction.TextUndo, TAtlasKeyFunction.TextRedo]));
+  Result := (IdeCommand <> '') or ((Origin = TAtlasKeyOrigin.Atlas) and (Custom or not (Func in
+    [TAtlasKeyFunction.UnitSearchIde, TAtlasKeyFunction.TextUndo, TAtlasKeyFunction.TextRedo])));
 end;
 
 { TAtlasKeyQuery }
@@ -570,6 +589,11 @@ var
   mEntries: TArray<TAtlasKeyEntry>;
   mIndex: Integer;
 begin
+  if AItem.IdeCommand <> '' then
+  begin
+    ASettings.IdeCommandKeys := TAtlasCommandKeys.Assign(ASettings.IdeCommandKeys, AItem.IdeCommand, AKey);
+    Exit;
+  end;
   if AItem.Custom then
   begin
     ASettings.CommandKeys := TAtlasCommandKeys.Assign(ASettings.CommandKeys, AItem.CommandId, AKey);
@@ -584,6 +608,18 @@ begin
     end;
   end;
   TAtlasKeyEntry.ToSettings(mEntries, ASettings);
+end;
+
+class function TAtlasKeyMap.AssignedKey(const AItem: TAtlasKeyItem; const ASettings: TAtlasPluginSettings): Word;
+begin
+  if AItem.IdeCommand <> '' then
+  begin
+    Result := TAtlasCommandKeys.KeyOf(TAtlasCommandKeys.Parse(ASettings.IdeCommandKeys), AItem.IdeCommand);
+  end
+  else
+  begin
+    Result := AItem.ShortCut;
+  end;
 end;
 
 class function TAtlasKeyMap.HoldersOf(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem;
@@ -674,8 +710,8 @@ begin
     TAtlasKeyOrigin.Plugin:
       Result := not SameText(A.OriginName, B.OriginName);
   else
-    // Belegungen innerhalb der IDE sind ihre eigene Sache.
-    Result := False;
+    // Belegungen innerhalb der IDE sind ihre eigene Sache, außer Atlas hat eine der Tasten vergeben (#3759).
+    Result := (A.Custom or B.Custom) and not SameText(A.Id, B.Id);
   end;
 end;
 

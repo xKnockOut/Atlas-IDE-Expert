@@ -7250,6 +7250,26 @@
       "x-control": "Fenster „Atlas – Tastenkürzel“ (Zuweisen …)",
       "x-issue": "#2938"
     },
+    "AssignIdeCommands": {
+      "description": "Tasten für Befehle der IDE: Im Fenster „Atlas – Tastenkürzel“ zeigt „Auch Befehle ohne Taste“ dazu alle Befehle der IDE, und „Zuweisen …“ gibt ihnen eine zusätzliche Taste. Die eingebaute Taste der IDE bleibt. Aus: Atlas nimmt die zugewiesenen Tasten zurück, die Liste bleibt gespeichert.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "keys.assignIdeCommands",
+      "x-area": "keys",
+      "x-page": "Tastenkonflikte",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3759"
+    },
+    "IdeCommandKeys": {
+      "description": "Zusätzliche Tasten für Befehle der IDE: „Name der Aktion=Taste“ durch „;“ getrennt, die Taste als Zahl wie bei den übrigen Tastenkürzeln (Strg+Alt+S = 49235). Zugewiesen im Fenster „Atlas – Tastenkürzel“ (Doppelklick oder „Zuweisen …“); die Taste wirkt ohne Neustart.",
+      "type": "string",
+      "default": "",
+      "x-key": "keys.ideCommands",
+      "x-area": "keys",
+      "x-page": "Tastenkonflikte",
+      "x-control": "Fenster „Atlas – Tastenkürzel“ (Zuweisen …)",
+      "x-issue": "#3759"
+    },
     "ContinueCommentsBlockPrefix": {
       "description": "Präfix neuer Zeilen in Blockkommentaren, etwa „ * “ (hinter dem Einzug der öffnenden Zeile); leer = nur einrücken, unter den Text hinter der Klammer.",
       "type": "string",

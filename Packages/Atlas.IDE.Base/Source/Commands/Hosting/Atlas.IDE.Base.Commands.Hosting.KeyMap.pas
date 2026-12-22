@@ -40,7 +40,12 @@
 ///   „Zuweisen …“ öffnet TAtlasKeyAssignDialog, schreibt die Taste über
 ///   TAtlasKeyMap.Assign in die gespeicherten Einstellungen (Befehle mit eigener
 ///   Einstellung dorthin, die übrigen nach keys.commands) und liest neu ein;
-///   das Speichern belegt die Tasten neu.</remarks>
+///   das Speichern belegt die Tasten neu.
+/// - Tasten für Befehle der IDE (#3759): Mit keys.assignIdeCommands zeigt „Auch
+///   Befehle ohne Taste“ dazu die Aktionen der IDE ohne Taste, und „Zuweisen …“
+///   gibt jedem Befehl der IDE eine zusätzliche Taste (keys.ideCommands), die
+///   TAtlasIdeCommandKeys einträgt. Welche Aktion zuweisbar ist, entscheidet
+///   TAtlasIdeCommandNames.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.KeyMap;
 
 interface
@@ -48,6 +53,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Generics.Collections,
   Vcl.ExtCtrls,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
@@ -74,6 +80,9 @@ type
     procedure ExportHtml;
     /// <summary>Öffnet die Seite „Atlas.Tastenkonflikte“ unter Tools › Optionen und liest danach neu ein.</summary>
     procedure OpenKeyConflicts;
+    /// <summary>Alle Belegungen wie Collect; dazu nach AKeyless die zuweisbaren Aktionen der IDE ohne Taste
+    /// (#3759), nil sammelt sie nicht.</summary>
+    class function CollectRows(AKeyless: TList<TAtlasKeyItem>): TArray<TAtlasKeyItem>; static;
     /// <summary>Taste der Zeile AItem im Dialog wählen und speichern (#2938).</summary>
     procedure AssignKey(const AItem: TAtlasKeyItem);
   public
@@ -115,7 +124,6 @@ uses
   System.Actions,
   Winapi.Windows,
   Winapi.ShellAPI,
-  System.Generics.Collections,
   Vcl.ActnList,
   Vcl.Menus,
   Vcl.Forms,
@@ -133,6 +141,8 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.Plugin.Commands.Palette,
+  Atlas.Plugin.Commands.IdeCommandKeys,
+  Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys,
   Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
 
 type
@@ -290,22 +300,6 @@ begin
   end;
 end;
 
-/// <summary>Aktion namens AName in AList; nil ohne.</summary>
-function ActionNamed(AList: TCustomActionList; const AName: string): TBasicAction;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to AList.ActionCount - 1 do
-  begin
-    if SameText(AList.Actions[mIndex].Name, AName) then
-    begin
-      Result := AList.Actions[mIndex];
-      Break;
-    end;
-  end;
-end;
-
 /// <summary>Aktion der IDE, die ein laufendes Modul für AFunc übernommen hat; nil ohne.</summary>
 function TakenAction(AFunc: TAtlasKeyFunction): TBasicAction;
 var
@@ -319,7 +313,7 @@ begin
   end;
   for mName in TakenNames(AFunc) do
   begin
-    Result := ActionNamed(mServices.ActionList, mName);
+    Result := TAtlasIdeCommandKeys.ActionNamed(mServices.ActionList, mName);
     if Result <> nil then
     begin
       Break;
@@ -327,12 +321,13 @@ begin
   end;
 end;
 
-procedure AddAction(AItems: TList<TAtlasKeyItem>; AOrigins: TOrigins; AAction: TCustomAction;
-  AShortCut: TShortCut; AOrder: Integer; AHooked: Boolean);
+/// <summary>Zeile der Aktion AAction mit der Taste AShortCut (0 = ohne); AHooked: die Aktion „Units“, an die sich
+/// Atlas gehängt hat (#777).</summary>
+function ActionItem(AOrigins: TOrigins; AAction: TCustomAction; AShortCut: TShortCut; AOrder: Integer;
+  AHooked: Boolean): TAtlasKeyItem;
 var
   mOrigin: TAtlasKeyOrigin;
   mName, mCaption: string;
-  mItem: TAtlasKeyItem;
 begin
   // Die Aktion „Units“ ohne Übernahme durch Atlas (#777): Der Handler liegt in Atlas, ruft aber den Dialog der IDE.
   if AHooked then
@@ -363,11 +358,10 @@ begin
   begin
     mCaption := AAction.Name;
   end;
-  mItem := TAtlasKeyItem.Create(Word(AShortCut), ShortCutToText(AShortCut), mCaption,
+  Result := TAtlasKeyItem.Create(Word(AShortCut), ShortCutToText(AShortCut), mCaption,
     TAtlasKeyProvenance.Create(mOrigin,
     mName, TAtlasKeyMap.ContextOfCategory(AAction.Category), TAtlasKeySource.Action, AAction.Name, AOrder));
-  mItem.Category := AAction.Category;
-  AItems.Add(mItem);
+  Result.Category := AAction.Category;
 end;
 
 /// <summary>Die von „Units suchen“ übernommene Aktion „Units“ (#777) als Atlas-Taste: bewusst übernommen, also
@@ -383,6 +377,10 @@ type
   /// <summary>Was beim Durchgehen der Aktionen für jede Taste gleich bleibt.</summary>
   TActionScan = record
     Items: TList<TAtlasKeyItem>;
+    /// <summary>Zuweisbare Aktionen der IDE ohne Taste (#3759); nil = nicht sammeln.</summary>
+    Keyless: TList<TAtlasKeyItem>;
+    /// <summary>Welche Aktion der IDE eine zusätzliche Taste bekommen kann (#3759).</summary>
+    Names: TAtlasIdeCommandNames;
     Origins: TOrigins;
     /// <summary>Von „Units suchen“ übernommene Aktion „Units“ (#777); nil ohne.</summary>
     Hooked: TBasicAction;
@@ -391,43 +389,76 @@ type
   end;
 
 /// <summary>Taste der Aktion oder, bei der übernommenen Aktion „Units“ (#777) und eingeschalteter Übernahme, die
-/// Atlas-Zeile dafür.</summary>
-procedure AddActionKey(const AScan: TActionScan; AAction: TCustomAction; AShortCut: TShortCut; AOrder: Integer);
+/// Atlas-Zeile dafür. ATaken: Name, unter dem die Aktion eine zusätzliche Taste bekommen kann (#3759).</summary>
+procedure AddActionKey(const AScan: TActionScan; AAction: TCustomAction; const ATaken: string; AShortCut: TShortCut;
+  AOrder: Integer);
 var
   mHooked: Boolean;
+  mItem: TAtlasKeyItem;
 begin
   mHooked := (AScan.Hooked <> nil) and (AAction = AScan.Hooked);
   if mHooked and AScan.TakenOver then
   begin
     AddUnitSearchAction(AScan.Items, AAction, AShortCut, AOrder);
-  end
-  else
+    Exit;
+  end;
+  mItem := ActionItem(AScan.Origins, AAction, AShortCut, AOrder, mHooked);
+  AScan.Names.Mark(mItem, ATaken, Word(AAction.ShortCut));
+  AScan.Items.Add(mItem);
+end;
+
+/// <summary>Aktion ohne Taste als Zeile, wenn sie im Fenster eine bekommen kann (#3759).</summary>
+procedure AddKeylessAction(const AScan: TActionScan; AAction: TCustomAction; const ATaken: string; AOrder: Integer);
+var
+  mItem: TAtlasKeyItem;
+begin
+  if (AScan.Keyless = nil) or (ATaken = '') then
   begin
-    AddAction(AScan.Items, AScan.Origins, AAction, AShortCut, AOrder, mHooked);
+    Exit;
+  end;
+  mItem := ActionItem(AScan.Origins, AAction, 0, AOrder, False);
+  AScan.Names.Mark(mItem, ATaken, 0);
+  if mItem.IdeCommand <> '' then
+  begin
+    AScan.Keyless.Add(mItem);
   end;
 end;
 
-/// <summary>Erste und weitere Tasten einer Aktion; doppelte der ersten zählen nicht noch einmal.</summary>
+/// <summary>Erste und weitere Tasten einer Aktion; doppelte der ersten zählen nicht noch einmal. Ganz ohne Taste
+/// eine Zeile unter den Befehlen ohne Taste (#3759).</summary>
 procedure AddActionKeys(const AScan: TActionScan; AAction: TCustomAction; AOrder: Integer);
 var
-  mSecondary: Integer;
+  mSecondary, mCount: Integer;
   mKey: TShortCut;
+  mTaken: string;
 begin
+  mTaken := AScan.Names.Take(AAction.Name);
+  if (AScan.Hooked <> nil) and (AAction = AScan.Hooked) then
+  begin
+    // Die Taste der Aktion „Units“ (#777) gehört zur Einstellung unitSearch.replaceIdeDialog.
+    mTaken := '';
+  end;
+  mCount := AScan.Items.Count;
   if AAction.ShortCut <> 0 then
   begin
-    AddActionKey(AScan, AAction, AAction.ShortCut, AOrder);
+    AddActionKey(AScan, AAction, mTaken, AAction.ShortCut, AOrder);
   end;
   for mSecondary := 0 to AAction.SecondaryShortCuts.Count - 1 do
   begin
     mKey := AAction.SecondaryShortCuts.ShortCuts[mSecondary];
     if (mKey <> 0) and (mKey <> AAction.ShortCut) then
     begin
-      AddActionKey(AScan, AAction, mKey, AOrder);
+      AddActionKey(AScan, AAction, mTaken, mKey, AOrder);
     end;
+  end;
+  if AScan.Items.Count = mCount then
+  begin
+    AddKeylessAction(AScan, AAction, mTaken, AOrder);
   end;
 end;
 
-procedure AddActions(AItems: TList<TAtlasKeyItem>; AOrigins: TOrigins; const AEntries: TArray<TAtlasKeyEntry>);
+/// <summary>Alle Aktionen der IDE nach AScan; Items, Keyless und Origins setzt der Aufrufer.</summary>
+procedure AddActions(const AScan: TActionScan; const AEntries: TArray<TAtlasKeyEntry>);
 var
   mServices: INTAServices;
   mIndex: Integer;
@@ -437,16 +468,20 @@ begin
   begin
     Exit;
   end;
-  mScan.Items := AItems;
-  mScan.Origins := AOrigins;
+  mScan := AScan;
   mScan.Hooked := TakenAction(TAtlasKeyFunction.UnitSearchIde);
   mScan.TakenOver := TAtlasKeyScan.UnitSearchTakenOver(AEntries);
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    if mServices.ActionList.Actions[mIndex] is TCustomAction then
+  mScan.Names := TAtlasIdeCommandNames.Create(TAtlasSettings.Current);
+  try
+    for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
     begin
-      AddActionKeys(mScan, TCustomAction(mServices.ActionList.Actions[mIndex]), mIndex);
+      if mServices.ActionList.Actions[mIndex] is TCustomAction then
+      begin
+        AddActionKeys(mScan, TCustomAction(mServices.ActionList.Actions[mIndex]), mIndex);
+      end;
     end;
+  finally
+    mScan.Names.Free;
   end;
 end;
 
@@ -618,11 +653,19 @@ end;
 procedure TAtlasIdeKeyMap.Refresh;
 var
   mItems: TArray<TAtlasKeyItem>;
+  mKeyless: TList<TAtlasKeyItem>;
 begin
-  if FWindow <> nil then
+  if FWindow = nil then
   begin
-    mItems := Collect;
-    FWindow.SetItems(mItems, TAtlasKeyMap.KeylessItems(TAtlasCommandsServices.PaletteCommands, mItems));
+    Exit;
+  end;
+  mKeyless := TList<TAtlasKeyItem>.Create;
+  try
+    mItems := CollectRows(mKeyless);
+    FWindow.SetItems(mItems, TAtlasKeyMap.KeylessItems(TAtlasCommandsServices.PaletteCommands, mItems) +
+      mKeyless.ToArray);
+  finally
+    mKeyless.Free;
   end;
 end;
 
@@ -639,20 +682,27 @@ end;
 
 procedure TAtlasIdeKeyMap.AssignKey(const AItem: TAtlasKeyItem);
 var
-  mKey: Word;
+  mBefore, mKey: Word;
+  mHint: string;
   mSettings: TAtlasPluginSettings;
 begin
   if (FWindow = nil) or not AItem.Assignable then
   begin
     Exit;
   end;
-  mKey := AItem.ShortCut;
-  if not TAtlasKeyAssignDialog.Execute(AItem.Command, mKey, HoldersLookup(FWindow.Items, AItem)) or
-    (mKey = AItem.ShortCut) then
+  mSettings := TAtlasSettings.Stored;
+  mBefore := TAtlasKeyMap.AssignedKey(AItem, mSettings);
+  mKey := mBefore;
+  mHint := '';
+  if AItem.IdeCommand <> '' then
+  begin
+    mHint := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyAssignIdeHint);
+  end;
+  if not TAtlasKeyAssignDialog.Execute(AItem.Command, mHint, mKey, HoldersLookup(FWindow.Items, AItem)) or
+    (mKey = mBefore) then
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Stored;
   TAtlasKeyMap.Assign(AItem, mKey, mSettings);
   // Speichern meldet die Änderung; die Komposition belegt die Tasten daraufhin neu.
   TAtlasSettings.Update(mSettings);
@@ -738,7 +788,13 @@ begin
 end;
 
 class function TAtlasIdeKeyMap.Collect: TArray<TAtlasKeyItem>;
+begin
+  Result := CollectRows(nil);
+end;
+
+class function TAtlasIdeKeyMap.CollectRows(AKeyless: TList<TAtlasKeyItem>): TArray<TAtlasKeyItem>;
 var
+  mScan: TActionScan;
   mOrigins: TOrigins;
   mItems: TList<TAtlasKeyItem>;
   mEntries: TArray<TAtlasKeyEntry>;
@@ -752,7 +808,11 @@ begin
     mOrigins := TOrigins.Create;
     AddCommandKeys(mItems, TAtlasSettings.Current);
     AddAtlasKeys(mItems, mEntries);
-    AddActions(mItems, mOrigins, mEntries);
+    mScan := Default(TActionScan);
+    mScan.Items := mItems;
+    mScan.Keyless := AKeyless;
+    mScan.Origins := mOrigins;
+    AddActions(mScan, mEntries);
     AddKnownIdeKeys(mItems);
     AddBindings(mItems, mOrigins);
     Result := mItems.ToArray;

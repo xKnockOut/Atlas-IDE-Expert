@@ -278,6 +278,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Open files per branch:** after a switch of the branch (Git or SVN) Atlas offers to restore the files that were open there, with cursor, visible place and folded regions, or does so on its own (`vcs.sessionPerBranch`)
 - **Command palette** (Ctrl+Shift+P), notification centre, server window
 - **Your own key for any Atlas command** in the *Atlas – Keyboard shortcuts* window: “Also commands without a key” lists every palette command, “Assign …” (or a double-click) records the next key and names any other binding; “Find method …” comes with Ctrl+D (`keys.commands`)
+- **Keys for IDE commands too**: the same window lists IDE actions without a key and gives any IDE command an additional key; the built-in one stays, taken keys are named (`keys.ideCommands`, off with `keys.assignIdeCommands`)
 - **All Atlas windows under *View › Atlas***, the debugger and designer windows (*Atlas Structure*, *Event map*) in their own submenus (`commands.viewMenu.windows`)
 - **Editor context menu *Atlas*** with submenus (Navigation, Edit, Search and analyze, Findings with count, modules) and right-aligned shortcuts; shows only what fits (Debugging while debugging, Tests in test units, designer with a form), submenus can be turned off one by one (`commands.editorContextMenu.*`)
 - **Atlas wizards in *File › New › Other***: *DUnitX test unit for unit…*, *Unit by architecture role…* and *Custom rule…* in the gallery category *Atlas* (`generate.galleryWizards`)

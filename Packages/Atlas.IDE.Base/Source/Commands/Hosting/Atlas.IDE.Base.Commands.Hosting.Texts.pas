@@ -34,7 +34,9 @@ type
     KeyMapWithoutKey, KeyMapAssign, KeyMapNotAssignable, KeyAssignTitle, KeyAssignPrompt, KeyAssignFree,
     KeyAssignTaken, KeyAssignRemove, KeyAssignOk, KeyAssignCancel, KeyMapNoKey,
     // Kontext der Tasten der Atlas-Suchleiste (#2292).
-    KeyMapContextSearchBar);
+    KeyMapContextSearchBar,
+    // Zusätzliche Tasten für Befehle der IDE (#3759).
+    KeyMapAssignedInAtlas, KeyAssignIdeHint);
 
   TAtlasCommandsStrings = class
   public
@@ -123,7 +125,7 @@ const
      'Atlas-Server',
      'Auch Befehle ohne Taste',
      'Zuweisen …',
-     'Nur Atlas-Befehle lassen sich hier belegen.',
+     'Diese Taste lässt sich hier nicht ändern.',
      'Tastenkürzel für „%s“',
      'Taste drücken:',
      'Die Taste ist frei.',
@@ -132,7 +134,9 @@ const
      'OK',
      'Abbrechen',
      '(keine)',
-     'Atlas-Suchleiste'),
+     'Atlas-Suchleiste',
+     'in Atlas zugewiesen',
+     'Zusätzliche Taste. Die eingebaute Taste der IDE bleibt.'),
     ('Project settings (atlas.json)…',
      'Options…',
      'Re-enable switched-off features (%s)',
@@ -203,7 +207,7 @@ const
      'Atlas server',
      'Also commands without a key',
      'Assign …',
-     'Only Atlas commands can be assigned here.',
+     'This key cannot be changed here.',
      'Keyboard shortcut for “%s”',
      'Press a key:',
      'The key is free.',
@@ -212,7 +216,9 @@ const
      'OK',
      'Cancel',
      '(none)',
-     'Atlas search bar'));
+     'Atlas search bar',
+     'assigned in Atlas',
+     'Additional key. The built-in key of the IDE stays.'));
 
 { TAtlasCommandsStrings }
 

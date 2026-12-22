@@ -4,7 +4,8 @@
 /// Dialog „Tastenkürzel für …“ (#2938), reine VCL: Zeile mit dem Feld, das den
 /// nächsten Tastendruck als Taste nimmt (TAtlasCommandKeys.Capture: Strg oder
 /// Alt nötig, F1–F24 auch allein), darunter der Hinweis, ob die Taste frei ist
-/// oder wer sie hat (HoldersOf vom Aufrufer), dann „OK“, „Entfernen“ und
+/// oder wer sie hat (HoldersOf vom Aufrufer), bei Befehlen der IDE (#3759) der
+/// Satz, dass die eingebaute Taste bleibt, dann „OK“, „Entfernen“ und
 /// „Abbrechen“. Enter und Esc ohne Umschaltung bleiben beim Dialog. Grundlage
 /// ist TAtlasDialog: Fläche und Knöpfe zeichnet das IDE-Thema.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
@@ -25,6 +26,7 @@ type
     FHoldersOf: TFunc<Word, string>;
     FEdit: TEdit;
     FNote: TAtlasNoteLabel;
+    FHint: TAtlasNoteLabel;
     FOk: TButton;
     FRemove: TButton;
     /// <summary>Taste im Feld gedrückt: übernimmt sie als neue Taste und schluckt sie.</summary>
@@ -37,14 +39,15 @@ type
     procedure ShowKey;
   public
     /// <summary>Dialog für den Befehl ACommand mit der bisherigen Taste AKey (0 = keine). AHoldersOf nennt die
-    /// anderen Belegungen einer Taste ('' = frei); nil prüft nicht.</summary>
-    constructor CreateFor(AOwner: TComponent; const ACommand: string; AKey: Word;
+    /// anderen Belegungen einer Taste ('' = frei); nil prüft nicht. AHint steht als fester Satz darunter; '' ohne.
+    /// </summary>
+    constructor CreateFor(AOwner: TComponent; const ACommand, AHint: string; AKey: Word;
       const AHoldersOf: TFunc<Word, string>);
     /// <summary>Tastendruck wie im Feld (virtuelle Taste und Umschaltung); True, wenn er als Taste gilt.</summary>
     function Press(AVirtualKey: Word; AShift: TShiftState): Boolean;
     /// <summary>Modal zeigen; True, wenn „OK“ oder „Entfernen“ gewählt wurde, AKey ist dann die neue Taste
     /// (0 = entfernt).</summary>
-    class function Execute(const ACommand: string; var AKey: Word;
+    class function Execute(const ACommand, AHint: string; var AKey: Word;
       const AHoldersOf: TFunc<Word, string>): Boolean; static;
     /// <summary>Gewählte Taste; 0 ohne Taste.</summary>
     property Key: Word read FKey;
@@ -52,6 +55,8 @@ type
     property KeyEdit: TEdit read FEdit;
     /// <summary>Hinweis, ob die Taste frei ist oder wer sie hat.</summary>
     property Note: TAtlasNoteLabel read FNote;
+    /// <summary>Fester Satz zum Befehl; nil ohne.</summary>
+    property HintNote: TAtlasNoteLabel read FHint;
     /// <summary>Knopf „OK“.</summary>
     property OkButton: TButton read FOk;
     /// <summary>Knopf „Entfernen“.</summary>
@@ -77,7 +82,7 @@ const
 
 { TAtlasKeyAssignDialog }
 
-constructor TAtlasKeyAssignDialog.CreateFor(AOwner: TComponent; const ACommand: string; AKey: Word;
+constructor TAtlasKeyAssignDialog.CreateFor(AOwner: TComponent; const ACommand, AHint: string; AKey: Word;
   const AHoldersOf: TFunc<Word, string>);
 var
   mRow: TPanel;
@@ -100,6 +105,11 @@ begin
   FEdit.OnKeyPress := EditKeyPress;
   FitRight(FEdit);
   FNote := AddNote(cNoteHeight);
+  if AHint <> '' then
+  begin
+    FHint := AddNote(cNoteHeight);
+    FHint.ShowNote(AHint, TAtlasSignalKind.Info);
+  end;
   mButtons := AddButtonRow;
   FOk := mButtons.AddButton(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyAssignOk), TAtlasButtonKind.Default);
   FOk.ModalResult := mrOk;
@@ -183,12 +193,12 @@ begin
   end;
 end;
 
-class function TAtlasKeyAssignDialog.Execute(const ACommand: string; var AKey: Word;
+class function TAtlasKeyAssignDialog.Execute(const ACommand, AHint: string; var AKey: Word;
   const AHoldersOf: TFunc<Word, string>): Boolean;
 var
   mDialog: TAtlasKeyAssignDialog;
 begin
-  mDialog := TAtlasKeyAssignDialog.CreateFor(Application, ACommand, AKey, AHoldersOf);
+  mDialog := TAtlasKeyAssignDialog.CreateFor(Application, ACommand, AHint, AKey, AHoldersOf);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then

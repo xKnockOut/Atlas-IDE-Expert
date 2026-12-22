@@ -367,6 +367,7 @@ Atlas.Plugin.Build.Target.Tests
 Atlas.Plugin.Build.Verdict.Tests
 # Atlas.Plugin.Commands
 Atlas.Plugin.Commands.CustomKeys.Tests
+Atlas.Plugin.Commands.IdeCommandKeys.Tests
 Atlas.Plugin.Commands.KeyFallback.Tests
 Atlas.Plugin.Commands.KeyMap.Tests
 Atlas.Plugin.Commands.KeyScan.Tests
