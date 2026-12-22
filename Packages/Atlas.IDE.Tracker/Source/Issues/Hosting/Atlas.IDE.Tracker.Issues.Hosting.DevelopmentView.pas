@@ -7,8 +7,12 @@
 ///   COMMITS (n)           Commit · Betreff · Autor · Zeit
 ///                         Klick: Diff, Doppelklick: erste geänderte Unit öffnen
 ///   PULL REQUESTS (n)     Nummer · Titel · Stand · CI      (GitHub)
-///   bzw. IM TRACKER VERKNÜPFTE ÄNDERUNGEN (n)              (YouTrack)
+///   bzw. IM TRACKER VERKNÜPFTE ÄNDERUNGEN (n) und
+///   PULL REQUESTS (AUS YOUTRACK, n)  Nummer · Titel · Autor · Stand;
+///                         YouTrack liefert keine CI-Ampel (#2456)
 ///   GEÄNDERTE UNITS (n)   Baum nach Projekt; Klick öffnet die Unit
+/// Doppelklick auf einen Pull Request öffnet seine Seite; Zeilen ohne Link
+/// melden nichts, ein Hinweis unter der Liste nennt den Grund.
 /// Was fehlt (kein Projekt, keine Arbeitskopie, Fehler), steht als Zeile im
 /// jeweiligen Abschnitt. Laden, Wechseln, Diff und Öffnen liegen in der
 /// IDE-Schicht; die Ansicht meldet nur Wünsche (On…). Klick und Doppelklick
@@ -129,13 +133,16 @@ type
     procedure AddCommits;
     /// <summary>Hinweis ATrackerNote anlegen, wenn der Tracker nicht antwortete.</summary>
     procedure AddTracker(const ATrackerNote: string);
+    /// <summary>Abschnitt Pull Requests anlegen. Neben verknüpften Änderungen entfällt er, wenn sicher keiner da ist.
+    /// </summary>
+    procedure AddPullSection;
     /// <summary>Abschnitt Units anlegen.</summary>
     procedure AddUnits;
     /// <summary>Branch gewählt: Wechseln freigeben.</summary>
     procedure BranchesSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
     /// <summary>Auf den gewählten Branch wechseln.</summary>
     procedure SwitchClick(Sender: TObject);
-    /// <summary>Doppelklick auf einen Pull Request: im Browser öffnen.</summary>
+    /// <summary>Doppelklick auf einen Pull Request: im Browser öffnen, wenn er einen Link hat.</summary>
     procedure PullsDblClick(Sender: TObject);
     /// <summary>Gewählte Unit öffnen.</summary>
     procedure UnitsClick(Sender: TObject);
@@ -685,7 +692,7 @@ begin
   FParts.Switch := AddSwitch(Self, FStack);
   FParts.Switch.OnClick := SwitchClick;
 end;
-/// <summary>Im Tracker verknüpfte Änderungen (YouTrack kennt keine Pull Requests).</summary>
+/// <summary>Im Tracker verknüpfte Änderungen (YouTrack).</summary>
 function AddChanges(AStack: TAtlasIssueDevelopmentStack; const AChanges: TArray<TAtlasTrackerVcsChange>):
   TListView;
 var
@@ -723,34 +730,132 @@ begin
   end;
 end;
 
-/// <summary>Liste der Pull Requests: Nummer, Titel, Stand, CI.</summary>
-function AddPulls(AStack: TAtlasIssueDevelopmentStack; const APulls: TArray<TAtlasTrackerPull>): TListView;
-var
-  mPull: TAtlasTrackerPull;
-  mItem: TListItem;
+/// <summary>Bezeichnung in der ersten Spalte: "#12", ohne Nummer die Kennung, ohne beides ein Strich.</summary>
+function PullCaption(const APull: TAtlasTrackerPull): string;
 begin
-  Result := AStack.AddList(TArray<string>.Create(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnNumber),
+  if APull.Number > 0 then
+  begin
+    Result := '#' + IntToStr(APull.Number);
+  end
+  else if APull.Key <> '' then
+  begin
+    Result := APull.Key;
+  end
+  else
+  begin
+    Result := '–';
+  end;
+end;
+
+/// <summary>Spalten der Pull Requests: Nummer, Titel, Stand, CI; AFromVcs (aus der VCS-Anbindung des Trackers): Autor
+/// vor dem Stand, dafür ohne CI.</summary>
+function PullColumns(AFromVcs: Boolean): TArray<string>;
+begin
+  Result := TArray<string>.Create(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnNumber),
     TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnSubject),
     TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnState),
-    TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnChecks)), Length(APulls));
+    TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnChecks));
+  if AFromVcs then
+  begin
+    Result[2] := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnAuthor);
+    Result[3] := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnState);
+  end;
+end;
+
+/// <summary>Zeile APull in AList; AFromVcs wie bei PullColumns.</summary>
+procedure AddPullRow(AList: TListView; const APull: TAtlasTrackerPull; AFromVcs: Boolean);
+var
+  mItem: TListItem;
+begin
+  mItem := AList.Items.Add;
+  mItem.Caption := PullCaption(APull);
+  mItem.SubItems.Add(APull.Title);
+  if AFromVcs then
+  begin
+    mItem.SubItems.Add(APull.Author);
+  end;
+  mItem.SubItems.Add(TAtlasIssueTip.PullState(APull.State));
+  if not AFromVcs then
+  begin
+    mItem.SubItems.Add(ChecksText(APull.Checks));
+  end;
+end;
+
+/// <summary>Liste der Pull Requests aus ATracker.</summary>
+function AddPulls(AStack: TAtlasIssueDevelopmentStack; const ATracker: TAtlasTrackerDevelopment): TListView;
+var
+  mPull: TAtlasTrackerPull;
+  mFromVcs: Boolean;
+begin
+  mFromVcs := ATracker.PullSource <> '';
+  Result := AStack.AddList(PullColumns(mFromVcs), Length(ATracker.Pulls));
   Result.Items.BeginUpdate;
   try
-    for mPull in APulls do
+    for mPull in ATracker.Pulls do
     begin
-      mItem := Result.Items.Add;
-      mItem.Caption := '#' + IntToStr(mPull.Number);
-      mItem.SubItems.Add(mPull.Title);
-      mItem.SubItems.Add(TAtlasIssueTip.PullState(mPull.State));
-      mItem.SubItems.Add(ChecksText(mPull.Checks));
+      AddPullRow(Result, mPull, mFromVcs);
     end;
   finally
     Result.Items.EndUpdate;
   end;
 end;
 
-procedure TAtlasIssueDevelopmentView.AddTracker(const ATrackerNote: string);
+/// <summary>Überschrift der Pull Requests mit Anzahl, bei einer VCS-Anbindung mit der Quelle.</summary>
+function PullHeading(const ATracker: TAtlasTrackerDevelopment): string;
+begin
+  if ATracker.PullSource <> '' then
+  begin
+    Result := TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevPullsFrom,
+      [ATracker.PullSource, Length(ATracker.Pulls)]);
+  end
+  else
+  begin
+    Result := TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevPulls, [Length(ATracker.Pulls)]);
+  end;
+end;
+
+/// <summary>Fehlt einem Pull Request aus APulls der Link?</summary>
+function LacksLink(const APulls: TArray<TAtlasTrackerPull>): Boolean;
 var
-  mPulls: TArray<TAtlasTrackerPull>;
+  mPull: TAtlasTrackerPull;
+begin
+  Result := False;
+  for mPull in APulls do
+  begin
+    Result := Result or (mPull.Page = '');
+  end;
+end;
+
+procedure TAtlasIssueDevelopmentView.AddPullSection;
+var
+  mTracker: TAtlasTrackerDevelopment;
+begin
+  mTracker := FDevelopment.Tracker;
+  if (Length(mTracker.Changes) > 0) and (Length(mTracker.Pulls) = 0) and not mTracker.PullsFailed then
+  begin
+    Exit;
+  end;
+  FStack.AddLabel(PullHeading(mTracker), True);
+  if Length(mTracker.Pulls) > 0 then
+  begin
+    FParts.Pulls := AddPulls(FStack, mTracker);
+    FParts.Pulls.OnDblClick := PullsDblClick;
+  end
+  else if not mTracker.PullsFailed then
+  begin
+    FStack.AddNote(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevNoPulls, [FDevelopment.Key]));
+  end;
+  if (mTracker.PullSource <> '') and LacksLink(mTracker.Pulls) then
+  begin
+    FStack.AddNote(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullNoLink));
+  end;
+  if mTracker.PullsFailed then
+  begin
+    FStack.AddNote(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullsFailed));
+  end;
+end;
+
+procedure TAtlasIssueDevelopmentView.AddTracker(const ATrackerNote: string);
 begin
   if ATrackerNote <> '' then
   begin
@@ -761,26 +866,11 @@ begin
   begin
     Exit;
   end;
-  mPulls := FDevelopment.Tracker.Pulls;
   if Length(FDevelopment.Tracker.Changes) > 0 then
   begin
     FParts.Changes := AddChanges(FStack, FDevelopment.Tracker.Changes);
   end;
-  // Mit verknüpften Änderungen ohne Pull Requests entfällt der leere Abschnitt.
-  if (Length(FDevelopment.Tracker.Changes) > 0) and (Length(mPulls) = 0) then
-  begin
-    Exit;
-  end;
-  FStack.AddLabel(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevPulls, [Length(mPulls)]), True);
-  if Length(mPulls) = 0 then
-  begin
-    FStack.AddNote(TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevNoPulls, [FDevelopment.Key]));
-  end
-  else
-  begin
-    FParts.Pulls := AddPulls(FStack, mPulls);
-    FParts.Pulls.OnDblClick := PullsDblClick;
-  end;
+  AddPullSection;
 end;
 function UnitCaption(const AGroup: TAtlasIssueUnitGroup; const AUnit: TAtlasIssueUnit): string;
 var
@@ -885,15 +975,18 @@ begin
 end;
 
 procedure TAtlasIssueDevelopmentView.PullsDblClick(Sender: TObject);
+var
+  mPull: TAtlasTrackerPull;
 begin
   if (FParts.Pulls = nil) or (FParts.Pulls.Selected = nil) or
     (TAtlasListRows.RowIndexOf(FParts.Pulls.Selected) > High(FDevelopment.Tracker.Pulls)) then
   begin
     Exit;
   end;
-  if Assigned(FEvents.OpenPull) then
+  mPull := FDevelopment.Tracker.Pulls[TAtlasListRows.RowIndexOf(FParts.Pulls.Selected)];
+  if (mPull.Page <> '') and Assigned(FEvents.OpenPull) then
   begin
-    FEvents.OpenPull(FDevelopment.Tracker.Pulls[TAtlasListRows.RowIndexOf(FParts.Pulls.Selected)]);
+    FEvents.OpenPull(mPull);
   end;
 end;
 
