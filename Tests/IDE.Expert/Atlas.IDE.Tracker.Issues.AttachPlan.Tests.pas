@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.AttachPlan.Tests;
 
-// Tests von „An Issue anhängen …“ ohne IDE (#1967): ob es etwas zu senden gibt, Meldung nach dem Senden und
-// anonymes Protokoll.
+// Tests von „An Issue anhängen …“ ohne IDE (#1967): ob es etwas zu senden gibt, Meldung nach dem Senden,
+// anonymes Protokoll und was ohne Rechte gesperrt ist (#2437).
 
 interface
 
@@ -21,13 +21,27 @@ type
     procedure ReportAfterSuccess;
     [Test]
     procedure LogIsAnonymous;
+    /// <summary>#2437: Dateien brauchen „Dateien anhängen“, der Kommentar „Kommentieren“, beides im Projekt des
+    /// gewählten Issues.</summary>
+    [Test]
+    procedure LocksFollowIssue;
+    /// <summary>#2437: Ohne Hochladen gehen die Dateien als Kommentar hinaus und brauchen nur dessen Recht.</summary>
+    [Test]
+    procedure WithoutUploadFilesNeedComment;
+    /// <summary>#2437: Ohne Kennung oder ohne Auskunft ist nichts gesperrt.</summary>
+    [Test]
+    procedure NothingLockedWithoutKeyOrRights;
   end;
 
 implementation
 
 uses
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.AttachPlan;
+  Atlas.IDE.Tracker.Issues.AttachPlan,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 function Report(ASucceeded: Boolean; AError: TAtlasCiFetchError; AUploaded: Integer; ACommented,
   AFallback: Boolean): Integer;
@@ -71,6 +85,56 @@ begin
   Assert.AreEqual('Anhängen: YouTrack, 1 Dateien, nicht gesendet (' +
     TAtlasCiBuild.ErrorKey(TAtlasCiFetchError.Timeout) + ')', TAtlasAttachPlan.SentLog('YouTrack', 1, False,
     TAtlasCiFetchError.Timeout));
+end;
+
+/// <summary>YouTrack mit dem Projekt ATL.</summary>
+function YouTrack: TAtlasTrackerTarget;
+begin
+  Result := TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', '');
+end;
+
+procedure TAtlasAttachPlanTests.LocksFollowIssue;
+var
+  mRights: IAtlasTrackerRights;
+  mLocks: TAtlasAttachLocks;
+begin
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.Attach]);
+  mLocks := TAtlasAttachPlan.LocksOf(mRights, YouTrack, 'KASSE-7', True);
+  Assert.AreEqual('Attach@KASSE', mLocks.Files);
+  Assert.AreEqual('', mLocks.Comment, 'reiner Kommentar bleibt');
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.Comment]);
+  mLocks := TAtlasAttachPlan.LocksOf(mRights, YouTrack, 'KASSE-7', True);
+  Assert.AreEqual('', mLocks.Files, 'Dateien bleiben');
+  Assert.AreEqual('Comment@KASSE', mLocks.Comment);
+end;
+
+procedure TAtlasAttachPlanTests.WithoutUploadFilesNeedComment;
+var
+  mRights: IAtlasTrackerRights;
+  mLocks: TAtlasAttachLocks;
+begin
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.Attach]);
+  mLocks := TAtlasAttachPlan.LocksOf(mRights, YouTrack, 'ATL-7', False);
+  Assert.AreEqual('', mLocks.Files);
+  Assert.AreEqual('', mLocks.Comment);
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.Comment]);
+  mLocks := TAtlasAttachPlan.LocksOf(mRights, YouTrack, 'ATL-7', False);
+  Assert.AreEqual('Comment@ATL', mLocks.Files);
+  Assert.AreEqual('Comment@ATL', mLocks.Comment);
+end;
+
+procedure TAtlasAttachPlanTests.NothingLockedWithoutKeyOrRights;
+var
+  mRights: IAtlasTrackerRights;
+  mLocks: TAtlasAttachLocks;
+begin
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.Attach, TAtlasTrackerRight.Comment]);
+  mLocks := TAtlasAttachPlan.LocksOf(mRights, YouTrack, '', True);
+  Assert.AreEqual('', mLocks.Files, 'ohne Kennung');
+  Assert.AreEqual('', mLocks.Comment, 'ohne Kennung');
+  mLocks := TAtlasAttachPlan.LocksOf(nil, YouTrack, 'ATL-7', True);
+  Assert.AreEqual('', mLocks.Files, 'ohne Auskunft');
+  Assert.AreEqual('', mLocks.Comment, 'ohne Auskunft');
 end;
 
 initialization

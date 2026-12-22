@@ -14,6 +14,7 @@
         {"id": 2, "name": "willkommensseite", "color": "0e8a16"}
       ],
       "assignee": {"login": "beispiel"},
+      "user": {"login": "anna"},
       "body": "Bereiche und Layouts."
     },
     {

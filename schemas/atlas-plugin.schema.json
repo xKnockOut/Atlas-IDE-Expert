@@ -12624,6 +12624,16 @@
       "x-captionEn": "Issue preview",
       "x-issue": "#1264"
     },
+    "IssuesRights": {
+      "type": "boolean",
+      "default": true,
+      "description": "Rechte im Issue-Tracker vorab lesen (issues.rights) und Bedienelemente sperren, für die ein Recht fehlt; der Hinweis nennt das fehlende Recht. YouTrack: die eigenen Rechte aus dem Hub, GitHub: die Rolle im Repository. Solange die Rechte unbekannt sind, z. B. ohne Zugriff auf den Hub, bleibt alles bedienbar. Aus: keine Abfrage, keine Sperre; ein fehlendes Recht zeigt sich erst beim Schreiben.",
+      "x-key": "issues.rights",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2437"
+    },
     "IssuesPreviewIssueLinks": {
       "type": "boolean",
       "default": true,

@@ -11,7 +11,8 @@
 ///   TAtlasMainThread.
 /// - Zeigt Baum oder Liste der Verknüpfungen (#1279), Knöpfe nur, wenn der
 ///   Anbieter schreiben kann; Meldungen der Checklisten (#1273) und
-///   Verknüpfungen über dem frischen Stand.
+///   Verknüpfungen über dem frischen Stand. Sperren mangels Recht (#2437) vor
+///   dem Inhalt, damit er gleich gesperrt entsteht.
 /// Protokoll anonym: Anbieter und Ergebnis, nie Kennung oder Adresse.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueLoad;
 
@@ -202,6 +203,7 @@ begin
     FHooks.CanStart(mContext.Current.Target));
   AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
+  FParts.Locks.Apply(AView, ADetails);
   AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
@@ -377,6 +379,8 @@ begin
   FParts.Media.Cancel;
   AGeneration := mContext.Select(AEntry);
   FParts.Comments.UpdateWrite;
+  // Kommentar und Anhang gehen ab jetzt an das neue Issue, auch wenn noch das alte zu sehen ist.
+  FParts.Locks.Update;
   FParts.Development.Select(AEntry.Target, AEntry.Key);
   FParts.TextLinks.Cancel;
   UpdateHistory;

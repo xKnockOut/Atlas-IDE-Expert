@@ -216,6 +216,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     IssuesPreview: Boolean;
+    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
+    /// keine Abfrage, keine Sperre.</summary>
+    IssuesRights: Boolean;
     /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
     IssuesPreviewIssueLinks: Boolean;
     /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
@@ -614,6 +617,7 @@ end;
 class function TAtlasPluginIssueWorkSettings.Defaults: TAtlasPluginIssueWorkSettings;
 begin
   Result.IssuesPreview := True;
+  Result.IssuesRights := True;
   Result.IssuesPreviewIssueLinks := True;
   Result.IssuesPreviewComments := True;
   Result.IssuesCodeLinks := True;
@@ -702,6 +706,7 @@ end;
 procedure TAtlasPluginIssueWorkSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('IssuesPreview', IssuesPreview);
+  AIo.Flag('IssuesRights', IssuesRights);
   AIo.Flag('IssuesPreviewIssueLinks', IssuesPreviewIssueLinks);
   AIo.Flag('IssuesPreviewComments', IssuesPreviewComments);
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);

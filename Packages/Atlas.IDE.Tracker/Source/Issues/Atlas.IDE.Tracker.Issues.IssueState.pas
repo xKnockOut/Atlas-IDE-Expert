@@ -15,6 +15,9 @@
 ///   beim Wechsel des Issues, beim Öffnen des Menüs und nach jedem Übergang.
 /// - Geschrieben wird über TAtlasIdeTrackerSync.Apply; das Ergebnis steht als
 ///   Zeile in der Meldungsansicht.
+/// - Rechte im Tracker (#2437, Locks): Was der Benutzer nicht darf, ist im Menü
+///   grau (TAtlasIssueStatus.MenuRows), fehlt in der Befehlspalette und wird
+///   nie geschrieben; Run meldet dann den Grund.
 /// Zustand nur mit issues.syncState und einem Anbieter, der schreiben kann.
 /// Nach Stop erreicht nichts mehr das Feld: Lesen läuft über einen eigenen
 /// TAtlasBackgroundJobs, Klicks und Antworten prüfen FStopped.</remarks>
@@ -27,6 +30,7 @@ uses
   System.Types,
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.StatusState,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.TimeTracking,
@@ -50,6 +54,8 @@ type
     Assist: TAtlasIdeTrackerAssist;
     /// <summary>Hinweise im Beenden-Dialog (#2644).</summary>
     EndNotes: TAtlasIdeTrackerEndNotes;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
   end;
 
   /// <summary>Vom Tracker gelesen: Regeln des Zustandsfeldes und seine Werte.</summary>
@@ -72,6 +78,8 @@ type
     // Zustand aus „Meine Issues“ (wie zuletzt gemeldet) und der angezeigte (nach Lesen bzw. Übergang neuer).
     FListState: string;
     FState: string;
+    /// <summary>Melder des Issues für die Rechte (#2437); '' unbekannt.</summary>
+    FAuthor: string;
     FTime: TAtlasIdeTimeField;
     FRead: TAtlasIssueStateRead;
     FEntries: TArray<TAtlasIssueStateEntry>;
@@ -93,16 +101,20 @@ type
     procedure Clicked(const APoint: TPoint);
     /// <summary>Menü an APoint zeigen (Übergänge, Kommentar, Beenden).</summary>
     procedure ShowMenu(const APoint: TPoint);
-    /// <summary>Menüeinträge der Übergänge bzw. Hinweis.</summary>
+    /// <summary>Was am Issue mangels Recht gesperrt ist (#2437).</summary>
+    function Locks: TAtlasIssueStateLocks;
+    /// <summary>Menüeinträge der Übergänge bzw. Hinweis; was gesperrt ist, grau mit Grund (Locks).</summary>
     function StateEntries: TAtlasTrackerMenuEntries;
     /// <summary>Übergang bzw. Wert AIndex aus FEntries.</summary>
     procedure EntryClick(AIndex: Integer);
-    /// <summary>„Kommentar …“: Kommentar abfragen und schreiben.</summary>
+    /// <summary>„Kommentar …“: Kommentar abfragen und schreiben; ohne Recht nur den Grund melden.</summary>
     procedure CommentClick;
     /// <summary>„Beenden …“ über den Haken EndIssue.</summary>
     procedure EndClick;
-    /// <summary>Übergang AEntry mit Kommentar AComment schreiben.</summary>
+    /// <summary>Übergang AEntry mit Kommentar AComment schreiben; fehlt das Recht, nur den Grund melden.</summary>
     procedure Run(const AEntry: TAtlasIssueStateEntry; const AComment: string);
+    /// <summary>Melden, dass der Zustand mangels Recht bleibt; AReason ist der Grund.</summary>
+    procedure Refused(const AReason: string);
     /// <summary>Ergebnis des Schreibens melden und das Feld nachziehen.</summary>
     procedure Applied(const AKey: string; const AChange: TAtlasTrackerWrite; const AAfter: string;
       const AResult: TAtlasTrackerWriteResult);
@@ -114,11 +126,13 @@ type
     procedure Stop;
     /// <summary>issues.statusState an?</summary>
     class function Active: Boolean; static;
-    /// <summary>Aktuelles Issue (TAtlasTimeIssue.None = keins) mit seinem Zustand aus „Meine Issues“.</summary>
-    procedure SetIssue(const AIssue: TAtlasTimeIssue; const AState: string);
+    /// <summary>Aktuelles Issue (TAtlasTimeIssue.None = keins) mit seinem Zustand und seinem Melder aus „Meine
+    /// Issues“ (AAuthor, '' unbekannt).</summary>
+    procedure SetIssue(const AIssue: TAtlasTimeIssue; const AState, AAuthor: string);
     /// <summary>Zeit der Zeiterfassung fürs Feld (TAtlasIdeTrackerTime.OnStatus).</summary>
     procedure TimeChanged(const AField: TAtlasIdeTimeField);
-    /// <summary>Übergänge des aktuellen Issues für die Befehlspalette, die zu APattern passen.</summary>
+    /// <summary>Übergänge des aktuellen Issues für die Befehlspalette, die zu APattern passen; ohne „Issue
+    /// bearbeiten“ keine.</summary>
     function PaletteRows(const APattern: string): TArray<TAtlasCommand>;
     /// <summary>Zeile AId aus PaletteRows ausführen; False, wenn sie nicht von hier stammt.</summary>
     function PaletteRun(const AId: string): Boolean;
@@ -225,6 +239,12 @@ begin
     AProvider := FHooks.Provider(FIssue.Provider);
   end;
   Result := (AProvider <> nil) and (FSync <> nil) and FSync.Enabled(AProvider, ATarget);
+end;
+
+function TAtlasIdeIssueState.Locks: TAtlasIssueStateLocks;
+begin
+  Result := TAtlasIssueStateLocks.Create(FHooks.Rights, TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create(
+    FIssue.Provider, FIssue.Url, FIssue.Project, ''), FIssue.Key, FAuthor));
 end;
 
 procedure TAtlasIdeIssueState.Readed(const ARead: TAtlasIssueStateRead);
@@ -336,6 +356,8 @@ begin
     end;
     Exit;
   end;
+  // Rechte gleich mit anfragen: Bis das Menü erscheint, sind sie meist da.
+  Locks;
   mField := TAtlasIdeTrackerSync.Options(mTarget).StateField;
   if not FWorker.Run(
     procedure
@@ -369,10 +391,16 @@ var
   mProvider: IAtlasTrackerProvider;
   mTarget: TAtlasTrackerTarget;
   mChange: TAtlasTrackerWrite;
-  mKey, mAfter: string;
+  mKey, mAfter, mReason: string;
 begin
   if not Writable(mProvider, mTarget) then
   begin
+    Exit;
+  end;
+  mReason := Locks.ReasonFor(AComment);
+  if mReason <> '' then
+  begin
+    Refused(mReason);
     Exit;
   end;
   mChange := TAtlasIssueStatus.Change(AEntry, TAtlasIdeTrackerSync.Options(mTarget).StateField, FRead.Rules.FieldId,
@@ -389,6 +417,14 @@ begin
     begin
       mOwner.Applied(mKey, mChange, mAfter, AResult);
     end);
+end;
+
+procedure TAtlasIdeIssueState.Refused(const AReason: string);
+begin
+  if Assigned(FHooks.Report) then
+  begin
+    FHooks.Report(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.StatusStateFailed, [FIssue.Key, AReason]));
+  end;
 end;
 
 procedure TAtlasIdeIssueState.Applied(const AKey: string; const AChange: TAtlasTrackerWrite; const AAfter: string;
@@ -447,6 +483,24 @@ begin
     end;
 end;
 
+/// <summary>Klick auf die Menüzeile ARow; nil = grau.</summary>
+function RowClickOf(AOwner: TAtlasIdeIssueState; const ARow: TAtlasIssueStateMenuRow): TProc;
+begin
+  if not ARow.Enabled then
+  begin
+    Exit(nil);
+  end;
+  case ARow.Kind of
+    TAtlasIssueStateMenuKind.Entry:
+      Result := EntryClickOf(AOwner, ARow.Index);
+    TAtlasIssueStateMenuKind.Comment, TAtlasIssueStateMenuKind.Finish:
+      Result := CommandClickOf(AOwner, ARow.Kind = TAtlasIssueStateMenuKind.Finish);
+  else
+    // Hinweis und Trennlinie
+    Result := nil;
+  end;
+end;
+
 procedure TAtlasIdeIssueState.ShowMenu(const APoint: TPoint);
 var
   mEntries, mTime: TAtlasTrackerMenuEntries;
@@ -475,28 +529,20 @@ end;
 
 function TAtlasIdeIssueState.StateEntries: TAtlasTrackerMenuEntries;
 var
-  mIndex: Integer;
+  mRow: TAtlasIssueStateMenuRow;
 begin
   Result := nil;
-  case TAtlasIssueStatus.MenuNote(FRead.Succeeded, Length(FEntries)) of
-    TAtlasIssueStateMenuNote.None:
-      ; // Übergänge vorhanden: keine Zeile darüber.
-    TAtlasIssueStateMenuNote.Failed:
-      Result := Result + [TAtlasTrackerMenuEntry.Make(
-        TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuFailed), nil)];
-    TAtlasIssueStateMenuNote.Empty:
-      Result := Result + [TAtlasTrackerMenuEntry.Make(
-        TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuNone), nil)];
-  end;
-  for mIndex := 0 to High(FEntries) do
+  for mRow in TAtlasIssueStatus.MenuRows(FRead.Succeeded, FEntries, Locks) do
   begin
-    Result := Result + [TAtlasTrackerMenuEntry.Make(FEntries[mIndex].Caption, EntryClickOf(Self, mIndex))];
+    if mRow.Kind = TAtlasIssueStateMenuKind.Line then
+    begin
+      Result := Result + [TAtlasTrackerMenuEntry.Line];
+    end
+    else
+    begin
+      Result := Result + [TAtlasTrackerMenuEntry.Make(mRow.Caption, RowClickOf(Self, mRow))];
+    end;
   end;
-  Result := Result + [TAtlasTrackerMenuEntry.Line,
-    TAtlasTrackerMenuEntry.Make(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuComment),
-      CommandClickOf(Self, False)),
-    TAtlasTrackerMenuEntry.Make(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuEnd),
-      CommandClickOf(Self, True))];
 end;
 
 procedure TAtlasIdeIssueState.Stop;
@@ -521,10 +567,17 @@ procedure TAtlasIdeIssueState.CommentClick;
 var
   mAssist: IAtlasCommentAssist;
   mEntry: Integer;
-  mComment: string;
+  mComment, mReason: string;
 begin
   if FStopped then
   begin
+    Exit;
+  end;
+  // Gesperrt, während das Menü offen war: keinen Text abfragen, der danach nicht hinausgeht.
+  mReason := Locks.Comment;
+  if mReason <> '' then
+  begin
+    Refused(mReason);
     Exit;
   end;
   mAssist := nil;
@@ -536,6 +589,11 @@ begin
   if TAtlasTrackerViews.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mEntry,
     mComment) and not FStopped then
   begin
+    // Gesperrt, während der Dialog offen war: Run lehnt ab, der Kommentar bleibt als Entwurf.
+    if (mAssist <> nil) and (Locks.ReasonFor(mComment) <> '') then
+    begin
+      mAssist.SaveDraft(mComment);
+    end;
     Run(TAtlasIssueStatus.EntryAt(FEntries, mEntry), mComment);
   end;
 end;
@@ -545,12 +603,13 @@ begin
   Result := TAtlasSettings.Current.IssuesStatusState;
 end;
 
-procedure TAtlasIdeIssueState.SetIssue(const AIssue: TAtlasTimeIssue; const AState: string);
+procedure TAtlasIdeIssueState.SetIssue(const AIssue: TAtlasTimeIssue; const AState, AAuthor: string);
 begin
   if FStopped then
   begin
     Exit;
   end;
+  FAuthor := TAtlasIssueStatus.AuthorOf(FIssue.Same(AIssue), FAuthor, AAuthor);
   case TAtlasIssueStatus.Update(FIssue.Same(AIssue), FListState, AState, FRead.Key = '', FWorker.Pending,
     ShowsState) of
     TAtlasIssueStateUpdate.NewIssue:
@@ -596,7 +655,7 @@ var
   mRow: TAtlasCommand;
 begin
   Result := nil;
-  if FStopped or not ShowsState then
+  if FStopped or not ShowsState or (Locks.Change <> '') then
   begin
     Exit;
   end;

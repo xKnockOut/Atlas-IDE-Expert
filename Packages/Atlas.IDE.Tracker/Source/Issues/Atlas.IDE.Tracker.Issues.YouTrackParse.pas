@@ -127,6 +127,17 @@ begin
   end;
 end;
 
+/// <summary>Anmeldename des Verfassers aus reporter(login); '' ohne.</summary>
+function ReporterOf(AIssue: TJSONObject): string;
+begin
+  Result := '';
+  if AIssue.Values['reporter'] is TJSONObject then
+  begin
+    Result := TAtlasYouTrackJson.Shorten(TJsonRead.Text(TJSONObject(AIssue.Values['reporter']), 'login'),
+      TAtlasTrackerTextLimits.cName);
+  end;
+end;
+
 { TAtlasYouTrackParse }
 
 /// <summary>Ein Eintrag von /api/issues mit den Feldern aus Fields; False ohne Kennung.</summary>
@@ -139,6 +150,7 @@ begin
   mIssue.Number := Max(0, TJsonRead.Int(AItem, 'numberInProject'));
   mIssue.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(AItem, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   mIssue.Updated := TAtlasYouTrackJson.TimeOf(AItem, 'updated');
+  mIssue.Author := ReporterOf(AItem);
   ForEachField(AItem.Values['customFields'],
     procedure(AName, AText: string)
     begin
@@ -466,6 +478,7 @@ begin
   mDetails.Description := TAtlasYouTrackJson.Limited(TJsonRead.Text(ARoot, 'description'));
   mDetails.Created := TAtlasYouTrackJson.TimeOf(ARoot, 'created');
   mDetails.Updated := TAtlasYouTrackJson.TimeOf(ARoot, 'updated');
+  mDetails.Author := ReporterOf(ARoot);
   ForEachField(ARoot.Values['customFields'],
     procedure(AName, AText: string)
     begin

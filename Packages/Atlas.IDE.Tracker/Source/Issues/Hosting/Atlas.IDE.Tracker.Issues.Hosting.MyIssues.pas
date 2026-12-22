@@ -38,6 +38,8 @@
 /// „Alle zusammen“ (#2645): eine Liste über alle Tracker-Projekte; der erste Chip nennt die Quelle, darüber steht
 /// die Zeile mit Filter und Sortierung (TAtlasIssuesTogetherBar), Hinweise der Quellen stehen unter der Liste. Was
 /// je Projekt verschieden ist (aktuelles Issue, Punkt, Prüfzustände, „Beginnen“), kommt über View.ForRow.
+/// Rechte (#2437): Fehlt an einer Zeile das Recht zum Beginnen bzw. Prüfen (View.LocksOf), tragen Knopf und
+/// Einträge im Kontextmenü ein Schloss und den Grund, und ihre Klicks tun nichts.
 /// Daten und Aktionen kommen über IAtlasIssuesSource aus der IDE-Schicht;
 /// Aktionen gehen über die Nachrichtenschleife, weil die Quelle den Bereich
 /// daraufhin neu füllt.</remarks>
@@ -101,7 +103,10 @@ type
     /// <summary>Chip AText mit Farbe AColor in die Zeile ALine zeichnen; ARect erhält seine Fläche.</summary>
     procedure PaintChip(var ALine: TAtlasIssuesChipLine; const AText: string; AColor: TColor; AFilled: Boolean;
       out ARect: TRect);
-    /// <summary>Schalter „Beginnen“ der Zeile AIndex bis ARight zeichnen.</summary>
+    /// <summary>Schriftfarbe eines Knopfs auf ACanvas: Fenstertext, mit AEnabled False grau.</summary>
+    procedure UseButtonColor(ACanvas: TCanvas; AEnabled: Boolean);
+    /// <summary>Schalter „Beginnen“ der Zeile AIndex bis ARight zeichnen, gesperrt (#2437) grau mit Schloss.
+    /// </summary>
     procedure PaintStart(ACanvas: TCanvas; AIndex: Integer; ARight: Integer);
     /// <summary>Kennung der Zeile AIndex grau in Festbreitenschrift zeichnen.</summary>
     procedure PaintKey(ACanvas: TCanvas; AIndex, ATop, ALimit: Integer);
@@ -170,6 +175,8 @@ type
     FMenuRow: Integer;
     /// <summary>Eintrag ACaption mit Klick AClick anlegen.</summary>
     function AddItem(const ACaption: string; const AClick: TNotifyEvent): TMenuItem;
+    /// <summary>Beschriftung ACaption und Bedienbarkeit von AItem; mit dem Grund ALock (#2437) gesperrt.</summary>
+    procedure LockItem(AItem: TMenuItem; const ACaption, ALock: string);
     /// <summary>Issue AIssue der Zeile des Menüs; False ohne.</summary>
     function MenuIssue(out AIssue: TAtlasTrackerIssue): Boolean;
     /// <summary>Issue der Zeile des Menüs in der Art AMode beginnen.</summary>
@@ -197,12 +204,16 @@ type
   public
     /// <summary>Kontextmenü des Bereichs AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerIssuesView);
+    /// <summary>Einträge für die Zeile MenuRow: Sichtbarkeit, Sperren und Gründe (#2437).</summary>
+    procedure UpdateItems;
     /// <summary>Menü.</summary>
     property Menu: TPopupMenu read FMenu;
     /// <summary>Eintrag Vorschau.</summary>
     property PreviewItem: TMenuItem read FPreviewItem;
     /// <summary>Eintrag Im Browser öffnen.</summary>
     property BrowseItem: TMenuItem read FBrowseItem;
+    /// <summary>Eintrag Beginnen mit Branch.</summary>
+    property StartBranchItem: TMenuItem read FStartBranchItem;
     /// <summary>Eintrag Beginnen und merken.</summary>
     property StartRememberItem: TMenuItem read FStartRememberItem;
     /// <summary>„Prüfen …“ (#2126): für jede Zeile mit Git oder SVN, auch außerhalb der Prüfzustände.</summary>
@@ -360,6 +371,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
 
@@ -440,6 +452,18 @@ begin
   ALine.Left := ARect.Right + Scaled(TAtlasTrackerIssuesView.cChipGap);
 end;
 
+procedure TAtlasTrackerIssuesPainter.UseButtonColor(ACanvas: TCanvas; AEnabled: Boolean);
+begin
+  if AEnabled then
+  begin
+    ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clWindowText);
+  end
+  else
+  begin
+    ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clGrayText);
+  end;
+end;
+
 procedure TAtlasTrackerIssuesPainter.PaintStart(ACanvas: TCanvas; AIndex: Integer; ARight: Integer);
 var
   mText: string;
@@ -447,11 +471,7 @@ var
   mTop, mWidth, mHeight, mRadius: Integer;
 begin
   ACanvas.Font.Assign(FOwner.Font);
-  mText := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStart);
-  if FOwner.Reviews(AIndex) then
-  begin
-    mText := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand);
-  end;
+  mText := TAtlasTrackerIssuesText.StartText(FOwner.Rules, FOwner.View, AIndex);
   mWidth := ACanvas.TextWidth(mText) + 2 * Scaled(TAtlasTrackerIssuesView.cButtonPadding);
   mHeight := Scaled(TAtlasTrackerIssuesView.cButtonHeight);
   // Über beide Zeilen der Zeile mittig.
@@ -462,14 +482,8 @@ begin
   ACanvas.Brush.Style := bsClear;
   ACanvas.Pen.Color := TAtlasUiTheme.SystemColor(FOwner, clBtnShadow);
   ACanvas.RoundRect(mArea.Left, mArea.Top, mArea.Right, mArea.Bottom, mRadius, mRadius);
-  if FOwner.CanStart then
-  begin
-    ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clWindowText);
-  end
-  else
-  begin
-    ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clGrayText);
-  end;
+  UseButtonColor(ACanvas, FOwner.CanStart and
+    (TAtlasTrackerIssuesText.StartLock(FOwner.Rules, FOwner.View, AIndex) = ''));
   ACanvas.TextOut(mArea.Left + (mArea.Width - ACanvas.TextWidth(mText)) div 2,
     mArea.Top + (mArea.Height - ACanvas.TextHeight(mText)) div 2, mText);
 end;
@@ -626,7 +640,7 @@ end;
 procedure TAtlasTrackerIssuesPainter.PaintReopened(ACanvas: TCanvas; AIndex, ALeft, ATop, ALimit: Integer;
   const AReopen: TAtlasTrackerReopen);
 var
-  mText: string;
+  mText, mLock: string;
   mLine, mGap: Integer;
 begin
   mLine := Scaled(TAtlasTrackerIssuesView.cLineHeight);
@@ -643,17 +657,11 @@ begin
   end;
   // Knöpfe „Weiterarbeiten auf …“ (nur mit „Beginnen“ möglich) und „Gelesen“.
   ACanvas.Font.Assign(FOwner.Font);
-  if FOwner.CanStart then
-  begin
-    ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clWindowText);
-  end
-  else
-  begin
-    ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clGrayText);
-  end;
-  FContinueRects[AIndex] := PaintButton(ACanvas, TAtlasTrackerIssuesText.ContinueText(AReopen), ALeft, ATop + mLine,
-    ALimit);
-  ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clWindowText);
+  mLock := FOwner.View.LocksOf(AIndex).Resume;
+  UseButtonColor(ACanvas, FOwner.CanStart and (mLock = ''));
+  mText := TAtlasControlLocks.LockedCaption(TAtlasTrackerIssuesText.ContinueText(AReopen), mLock);
+  FContinueRects[AIndex] := PaintButton(ACanvas, mText, ALeft, ATop + mLine, ALimit);
+  UseButtonColor(ACanvas, True);
   if not FContinueRects[AIndex].IsEmpty then
   begin
     FDismissRects[AIndex] := PaintButton(ACanvas,
@@ -1023,6 +1031,12 @@ begin
   FMenu.Items.Add(Result);
 end;
 
+procedure TAtlasTrackerIssuesMenu.LockItem(AItem: TMenuItem; const ACaption, ALock: string);
+begin
+  AItem.Caption := TAtlasControlLocks.MenuCaption(ACaption, ALock);
+  AItem.Enabled := FOwner.CanStart and (ALock = '');
+end;
+
 function TAtlasTrackerIssuesMenu.MenuIssue(out AIssue: TAtlasTrackerIssue): Boolean;
 begin
   AIssue := TAtlasTrackerIssue.Empty;
@@ -1038,7 +1052,7 @@ var
   mItem: TAtlasTrackerIssue;
   mMode: TAtlasIssueStart;
 begin
-  if FOwner.CanStart and MenuIssue(mItem) then
+  if FOwner.CanStart and MenuIssue(mItem) and (FOwner.View.LocksOf(FMenuRow).Start = '') then
   begin
     mMode := AMode;
     FOwner.SendIssue(FMenuRow,
@@ -1052,13 +1066,21 @@ end;
 procedure TAtlasTrackerIssuesMenu.MenuPopup(Sender: TObject);
 var
   mPosition: TPoint;
-  mView: TAtlasIssuesView;
-  mItem: TAtlasTrackerIssue;
-  mHasItem, mBranching, mConfigured: Boolean;
 begin
   mPosition := FOwner.PaintBox.ScreenToClient(FMenu.PopupPoint);
   FMenuRow := FOwner.HitTest(mPosition.X, mPosition.Y).Index;
+  UpdateItems;
+end;
+
+procedure TAtlasTrackerIssuesMenu.UpdateItems;
+var
+  mView: TAtlasIssuesView;
+  mItem: TAtlasTrackerIssue;
+  mLocks: TAtlasIssueRowLocks;
+  mHasItem, mBranching, mConfigured: Boolean;
+begin
   mView := FOwner.View.ForRow(FMenuRow);
+  mLocks := FOwner.View.LocksOf(FMenuRow);
   mHasItem := MenuIssue(mItem);
   mBranching := (mView.VcsKind = TAtlasVcsKind.Git) or (mView.VcsKind = TAtlasVcsKind.Svn);
   mConfigured := mView.Status <> TAtlasIssuesStatus.NotConfigured;
@@ -1067,11 +1089,13 @@ begin
   FBrowseItem.Visible := mHasItem;
   FBrowsePullItem.Visible := mHasItem and (mItem.PullRequest.Number > 0);
   FStartBranchItem.Visible := mHasItem and mBranching;
-  FStartBranchItem.Enabled := FOwner.CanStart;
+  LockItem(FStartBranchItem, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch),
+    mLocks.Start);
   FStartRememberItem.Visible := mHasItem;
-  FStartRememberItem.Enabled := FOwner.CanStart;
+  LockItem(FStartRememberItem, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember),
+    mLocks.Start);
   FReviewItem.Visible := mHasItem and mBranching and not SameText(mItem.Key, mView.Active.Key);
-  FReviewItem.Enabled := FOwner.CanStart;
+  LockItem(FReviewItem, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), mLocks.Review);
   FQueryItem.Visible := mConfigured;
   FQueryItem.Enabled := not mView.Querying;
   FCredentialsItem.Visible := mConfigured and (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials;
@@ -1108,7 +1132,7 @@ procedure TAtlasTrackerIssuesMenu.ReviewClick(Sender: TObject);
 var
   mItem: TAtlasTrackerIssue;
 begin
-  if FOwner.CanStart and MenuIssue(mItem) then
+  if FOwner.CanStart and MenuIssue(mItem) and (FOwner.View.LocksOf(FMenuRow).Review = '') then
   begin
     FOwner.SendIssue(FMenuRow,
       procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
@@ -1412,10 +1436,7 @@ var
   mKey: string;
 begin
   mHit := HitTest(AX, AY);
-  if (mHit.Kind in [TAtlasIssuesHitKind.Key, TAtlasIssuesHitKind.PullRequest, TAtlasIssuesHitKind.Start,
-    TAtlasIssuesHitKind.Assign, TAtlasIssuesHitKind.Filter, TAtlasIssuesHitKind.Continue,
-    TAtlasIssuesHitKind.Dismiss, TAtlasIssuesHitKind.Reason]) or
-    ((mHit.Kind = TAtlasIssuesHitKind.Row) and FView.Options.Preview) then
+  if TAtlasTrackerIssuesText.Clickable(FRules, FView, mHit) then
   begin
     FBox.Cursor := crHandPoint;
   end
@@ -1472,8 +1493,8 @@ begin
         ASource.BrowsePullRequest(AIssue);
       end);
   end
-  else if (AHit.Kind = TAtlasIssuesHitKind.Start) and CanStart and
-    not Reviews(AHit.Index) then
+  else if (AHit.Kind = TAtlasIssuesHitKind.Start) and CanStart and not Reviews(AHit.Index) and
+    (FView.LocksOf(AHit.Index).Start = '') then
   begin
     mMode := FView.ForRow(AHit.Index).Options.Start;
     SendIssue(AHit.Index,
@@ -1491,20 +1512,26 @@ end;
 procedure TAtlasTrackerIssuesView.ClickReopened(const AHit: TAtlasIssuesHit);
 var
   mAction: TAtlasIssueAction;
+  mLock: string;
 begin
+  mLock := '';
   // Wieder geöffnet (#2127): Weiterarbeiten, Gelesen, Grund in der Vorschau; „Prüfen …“ (#2126) im Prüfzustand.
   case AHit.Kind of
     TAtlasIssuesHitKind.Start:
       if Reviews(AHit.Index) then
       begin
         mAction := TAtlasIssueAction.Review;
+        mLock := FView.LocksOf(AHit.Index).Review;
       end
       else
       begin
         Exit;
       end;
     TAtlasIssuesHitKind.Continue:
-      mAction := TAtlasIssueAction.Continue;
+      begin
+        mAction := TAtlasIssueAction.Continue;
+        mLock := FView.LocksOf(AHit.Index).Resume;
+      end;
     TAtlasIssuesHitKind.Dismiss:
       mAction := TAtlasIssueAction.Dismiss;
     TAtlasIssuesHitKind.Reason:
@@ -1512,7 +1539,7 @@ begin
   else
     Exit;
   end;
-  if (mAction in [TAtlasIssueAction.Continue, TAtlasIssueAction.Review]) and not CanStart then
+  if (mLock <> '') or ((mAction in [TAtlasIssueAction.Continue, TAtlasIssueAction.Review]) and not CanStart) then
   begin
     Exit;
   end;

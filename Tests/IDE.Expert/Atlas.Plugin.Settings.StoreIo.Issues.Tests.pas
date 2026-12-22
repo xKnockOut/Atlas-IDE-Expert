@@ -549,6 +549,7 @@ begin
   Assert.AreEqual('', ASettings.IssuesBranchBase);
   Assert.AreEqual('{kennung} ', ASettings.IssuesCommitPattern);
   Assert.IsTrue(ASettings.TrackerLogin);
+  Assert.IsTrue(ASettings.IssuesRights, 'Rechte im Tracker (#2437) an');
   Assert.IsTrue(ASettings.IssuesPreview, 'Vorschau (#1264) an');
   Assert.IsTrue(ASettings.IssuesPreviewIssueLinks, 'Links auf Issues (#2645) an');
   Assert.IsTrue(ASettings.IssuesPreviewComments);
@@ -673,6 +674,7 @@ end;
 /// <summary>Fenster Atlas-Issue: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssueWindowOptions(var ASettings: TAtlasPluginSettings);
 begin
+  ASettings.IssuesRights := False;
   ASettings.IssuesPreview := False;
   ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
@@ -755,6 +757,7 @@ end;
 /// <summary>Fenster Atlas-Issue: gespeicherte Werte gelesen.</summary>
 procedure AssertIssueWindowLoaded(const ALoaded: TAtlasPluginSettings);
 begin
+  Assert.IsFalse(ALoaded.IssuesRights);
   Assert.IsFalse(ALoaded.IssuesPreview);
   Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);

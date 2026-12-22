@@ -138,6 +138,7 @@ begin
     Assert.AreSame(mIssues, TreeNodeOf(mPage, mTracker), 'Hauptknoten Issue-Tracker');
     Assert.AreSame(mTracker, SheetOf(FSection.Queries.View.List));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Login));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.Rights));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Preview), 'Vorschau (#1264)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewComments));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewIssueLinks));
@@ -862,6 +863,7 @@ begin
   Assert.IsTrue(ASection.Queries.View.CreateIssue.Checked, '„Issue anlegen …“ an (#1268)');
   Assert.IsTrue(ASection.Queries.View.CreateIncludeCode.Checked, 'Codeausschnitt vorgeschlagen (#1268)');
   Assert.IsTrue(ASection.General.View.Login.Checked);
+  Assert.IsTrue(ASection.General.View.Rights.Checked);
   Assert.IsTrue(ASection.General.View.Preview.Checked);
   Assert.IsTrue(ASection.General.View.PreviewComments.Checked);
   Assert.IsTrue(ASection.General.View.PreviewIssueLinks.Checked);
@@ -908,6 +910,7 @@ begin
   ASection.Queries.View.CreateIssue.Checked := False;
   ASection.Queries.View.CreateIncludeCode.Checked := False;
   ASection.General.View.Login.Checked := False;
+  ASection.General.View.Rights.Checked := False;
   ASection.General.View.PreviewComments.Checked := False;
   ASection.General.View.PreviewIssueLinks.Checked := False;
   ASection.General.View.CodeLinks.Checked := False;
@@ -948,6 +951,7 @@ begin
   Assert.IsFalse(ASaved.IssuesCreate, 'Befehl abschaltbar (#1268)');
   Assert.IsFalse(ASaved.IssuesCreateIncludeCode);
   Assert.IsFalse(ASaved.TrackerLogin);
+  Assert.IsFalse(ASaved.IssuesRights);
   Assert.IsTrue(ASaved.IssuesPreview);
   Assert.IsFalse(ASaved.IssuesPreviewComments);
   Assert.IsFalse(ASaved.IssuesPreviewIssueLinks);
@@ -987,6 +991,7 @@ procedure AssertSectionReloaded(ASection: TAtlasTrackerSettingsSection);
 begin
   Assert.AreEqual(2, ASection.General.View.Tracker.Choice);
   Assert.IsFalse(ASection.General.View.Login.Checked);
+  Assert.IsFalse(ASection.General.View.Rights.Checked);
   Assert.IsFalse(ASection.General.View.PreviewComments.Checked);
   Assert.IsFalse(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
