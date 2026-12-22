@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract;
 
@@ -66,7 +67,8 @@ type
     class function References(const ATokens: TArray<TPascalToken>): TArray<TUsesReference>; static;
     /// <summary>Name der eigenen Unit bzw. des Programms; '' wenn unbekannt.</summary>
     class function OwnName(const ATokens: TArray<TPascalToken>): string; static;
-    /// <summary>True, wenn AUnitName eingebunden ist, auch über einen der Namespaces.</summary>
+    /// <summary>True, wenn AUnitName eingebunden ist, auch über einen der Namespaces. Vergleicht jeden Eintrag mit
+    /// jedem Namespace; für viele Units TUsedUnitSet nehmen.</summary>
     class function IsUsed(const AUsed: TArray<string>; const AUnitName: string;
       const ANamespaces: TArray<string>): Boolean; static;
     /// <summary>Index des Abschnittsworts (interface/implementation) bzw. des Semikolons hinter dem Programmkopf
@@ -85,6 +87,23 @@ type
     /// bei AInactive = nil ATokens selbst.</summary>
     class function ActiveTokens(const ATokens: TArray<TPascalToken>;
       const AInactive: TArray<TTextRange>): TArray<TPascalToken>; static;
+  end;
+
+  /// <summary>Menge der Units, die eine uses-Liste einbindet, für Schleifen über viele Units: antwortet wie
+  /// TPascalUses.IsUsed, der Aufwand je Frage hängt aber nicht von der Zahl der Einträge und Namespaces ab.</summary>
+  TUsedUnitSet = class
+  private
+    /// <summary>Namen in Großschreibung.</summary>
+    FNames: TDictionary<string, Boolean>;
+  public
+    /// <summary>Menge zu den Einträgen AUsed, auch über einen der ANamespaces.</summary>
+    constructor Create(const AUsed, ANamespaces: TArray<string>);
+    /// <summary>Gibt die Menge frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Nimmt AUnitName auf, etwa die eigene Unit.</summary>
+    procedure Add(const AUnitName: string);
+    /// <summary>Gehört AUnitName dazu (Groß-/Kleinschreibung egal)?</summary>
+    function Contains(const AUnitName: string): Boolean;
   end;
 
 implementation
@@ -566,6 +585,40 @@ begin
     end;
   end;
   SetLength(Result, mCount);
+end;
+
+{ TUsedUnitSet }
+
+constructor TUsedUnitSet.Create(const AUsed, ANamespaces: TArray<string>);
+var
+  mUsed, mNamespace: string;
+begin
+  inherited Create;
+  FNames := TDictionary<string, Boolean>.Create(Length(AUsed) * (Length(ANamespaces) + 1));
+  for mUsed in AUsed do
+  begin
+    Add(mUsed);
+    for mNamespace in ANamespaces do
+    begin
+      Add(mNamespace + '.' + mUsed);
+    end;
+  end;
+end;
+
+destructor TUsedUnitSet.Destroy;
+begin
+  FNames.Free;
+  inherited Destroy;
+end;
+
+procedure TUsedUnitSet.Add(const AUnitName: string);
+begin
+  FNames.AddOrSetValue(UpperCase(AUnitName), True);
+end;
+
+function TUsedUnitSet.Contains(const AUnitName: string): Boolean;
+begin
+  Result := FNames.ContainsKey(UpperCase(AUnitName));
 end;
 
 end.

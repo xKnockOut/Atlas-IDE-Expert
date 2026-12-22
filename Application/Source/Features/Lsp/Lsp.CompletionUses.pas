@@ -512,22 +512,33 @@ function InterfaceUsers(const AUnits: TArray<TUnitIndex>; const AOwnUnit: string
 var
   mUnitInfo: TUnitIndex;
   mUsed, mTarget: string;
+  mTargets: TDictionary<string, string>;
 begin
   Result := TObjectDictionary<string, TList<string>>.Create([doOwnsValues]);
-  for mUnitInfo in AUnits do
-  begin
-    if mUnitInfo.Library_ or SameText(mUnitInfo.UnitName, AOwnUnit) then
+  // Dieselben Namen (meist RTL) stehen in fast jeder Unit: je Name nur einmal über die Namespaces suchen.
+  mTargets := TDictionary<string, string>.Create;
+  try
+    for mUnitInfo in AUnits do
     begin
-      Continue;
-    end;
-    for mUsed in mUnitInfo.InterfaceUses do
-    begin
-      mTarget := ResolveUnit(ANames, ANamespaces, mUsed);
-      if mTarget <> '' then
+      if mUnitInfo.Library_ or SameText(mUnitInfo.UnitName, AOwnUnit) then
       begin
-        AddUser(Result, mTarget, mUnitInfo.UnitName);
+        Continue;
+      end;
+      for mUsed in mUnitInfo.InterfaceUses do
+      begin
+        if not mTargets.TryGetValue(mUsed, mTarget) then
+        begin
+          mTarget := ResolveUnit(ANames, ANamespaces, mUsed);
+          mTargets.Add(mUsed, mTarget);
+        end;
+        if mTarget <> '' then
+        begin
+          AddUser(Result, mTarget, mUnitInfo.UnitName);
+        end;
       end;
     end;
+  finally
+    mTargets.Free;
   end;
 end;
 
@@ -651,6 +662,8 @@ type
     Request: TCompletionRequest;
     Prefix: string;
     Site: TUsesSite;
+    // Units aus Site.Here samt eigener Unit und aus Site.Other, auch über die Namespaces.
+    Here, Other: TUsedUnitSet;
     Namespaces, HiddenUnits: TArray<string>;
     Own: string;
     // Zirkelbezüge im interface-Teil; sonst nil.
@@ -664,6 +677,8 @@ type
     function Item(const AUnitInfo: TUnitIndex; const AFound: TUsesMatch; AGroup: TUsesGroup): TCompletionItem;
     /// <summary>Hinweis „bereits im … -Teil“, wenn der andere Abschnitt AUnitName einbindet.</summary>
     function Elsewhere(const AUnitName: string): string;
+    /// <summary>Gibt die Mengen und Zirkelbezüge frei.</summary>
+    procedure Release;
   end;
 
 { TUsesItems }
@@ -675,8 +690,16 @@ end;
 
 function TUsesItems.WantedName(const AUnitName: string; out AFound: TUsesMatch): Boolean;
 begin
-  Result := not SameText(AUnitName, Own) and not TPascalUses.IsUsed(Site.Here, AUnitName, Namespaces) and
+  // Jeder Treffer ist eine Teilfolge des Namens: billige Vorprüfung vor Menge und Rangwert.
+  Result := TTextFuzzy.IsSubsequence(Prefix, AUnitName) and not Here.Contains(AUnitName) and
     TCompletionUses.Match(AUnitName, Prefix, Namespaces, Request.Matching, AFound);
+end;
+
+procedure TUsesItems.Release;
+begin
+  Cycles.Free;
+  Other.Free;
+  Here.Free;
 end;
 
 function TUsesItems.Item(const AUnitInfo: TUnitIndex; const AFound: TUsesMatch;
@@ -715,7 +738,7 @@ end;
 function TUsesItems.Elsewhere(const AUnitName: string): string;
 begin
   Result := '';
-  if not TPascalUses.IsUsed(Site.Other, AUnitName, Namespaces) then
+  if not Other.Contains(AUnitName) then
   begin
     Exit;
   end;
@@ -756,7 +779,8 @@ begin
     end));
 end;
 
-/// <summary>Ausgangswerte für die Einträge: Namespaces, eigene Unit, Liste am Cursor, Fußzeile, Bereich.</summary>
+/// <summary>Ausgangswerte für die Einträge: Namespaces, eigene Unit, Listen, Fußzeile, Bereich. Der Aufrufer ruft
+/// Release.</summary>
 function UsesItemsFor(ARequest: TCompletionRequest; const AContext: TCompletionContext): TUsesItems;
 begin
   Result := Default(TUsesItems);
@@ -774,6 +798,9 @@ begin
   Result.HiddenUnits := TCompletionUses.Hidden(Result.Site, AContext.Prefix, Result.Namespaces,
     ARequest.Matching);
   Result.Range := NameRange(ARequest, AContext.Prefix);
+  Result.Here := TUsedUnitSet.Create(Result.Site.Here, Result.Namespaces);
+  Result.Here.Add(Result.Own);
+  Result.Other := TUsedUnitSet.Create(Result.Site.Other, Result.Namespaces);
 end;
 
 /// <summary>Namen aus AUnits in Großschreibung.</summary>
@@ -871,12 +898,12 @@ begin
     Exit;
   end;
   mItems := UsesItemsFor(ARequest, AContext);
-  mUnits := SortedUnits(ARequest.Index.Units);
-  if mItems.Site.Section = TUsesSection.Interface_ then
-  begin
-    mItems.Cycles := Cycles(mUnits, mItems.Own, mItems.Namespaces);
-  end;
   try
+    mUnits := SortedUnits(ARequest.Index.Units);
+    if mItems.Site.Section = TUsesSection.Interface_ then
+    begin
+      mItems.Cycles := Cycles(mUnits, mItems.Own, mItems.Namespaces);
+    end;
     if Assigned(ARequest.UnitFiles) then
     begin
       // Datei-Einträge zwischen die des Index: bei gleichem Treffer bleibt es alphabetisch.
@@ -885,13 +912,12 @@ begin
         var
           mFound: TUsesMatch;
         begin
-          // Jeder Treffer ist eine Teilfolge des Namens: billige Vorprüfung vor dem Rangwert.
-          Result := TTextFuzzy.IsSubsequence(mItems.Prefix, AUnitName) and mItems.WantedName(AUnitName, mFound);
+          Result := mItems.WantedName(AUnitName, mFound);
         end));
     end;
     AddWanted(mItems, mUnits, ACollector);
   finally
-    mItems.Cycles.Free;
+    mItems.Release;
   end;
 end;
 

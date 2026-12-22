@@ -70,6 +70,11 @@ type
     [Test]
     [Category('Benchmark')]
     procedure ManyFileUnitsStayFast;
+    /// <summary>Großes Projekt mit vielen uses-Einträgen und Namespaces: Der Aufwand je Unit hängt nicht von deren
+    /// Zahl ab, ohne Treffer wie mit vielen.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyIndexUnitsWithNamespacesStayFast;
   end;
 
 implementation
@@ -507,6 +512,49 @@ begin
   mElapsed := mWatch.ElapsedMilliseconds;
   Assert.IsTrue(FindItem(mItems, 'System.Net.HttpClient', mItem));
   Assert.IsTrue(mElapsed < 250, Format('%d ms für %d Unit-Dateien', [mElapsed, cFiles]));
+end;
+
+/// <summary>ACount uses-Einträge ohne Namespace, durch Komma getrennt.</summary>
+function ManyUses(ACount: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := 'Classes';
+  for mIndex := 2 to ACount do
+  begin
+    Result := Result + Format(', Teil%d', [mIndex]);
+  end;
+end;
+
+procedure TCompletionUsesTests.ManyIndexUnitsWithNamespacesStayFast;
+const
+  cUnits = 5000;
+  cLimitMs = 1000;
+var
+  mIndex: Integer;
+  mText, mPrefix: string;
+  mWatch: TStopwatch;
+  mItems: TCompletionItems;
+begin
+  for mIndex := 1 to cUnits do
+  begin
+    AddUnit(Format('unit uGross%d;'#10'interface'#10'uses SysUtils, %s;'#10'implementation'#10'end.', [mIndex,
+      ManyUses(10)]), Format('C:\P\uGross%d.pas', [mIndex]), False);
+  end;
+  FResolver.Namespaces := TestNamespaces;
+  // Der Index legt seinen Stand beim ersten Lesen an.
+  Assert.IsTrue(Length(FIndex.Units) > cUnits);
+  for mPrefix in TArray<string>.Create('Zzz', 'uGro') do
+  begin
+    mText := Format('unit Haupt;'#10'interface'#10'uses %s, %s'#10'implementation'#10'uses %s;'#10'end.',
+      [ManyUses(44), mPrefix, ManyUses(44)]);
+    mWatch := TStopwatch.StartNew;
+    mItems := ItemsAt(mText, ', ' + mPrefix);
+    mWatch.Stop;
+    Assert.AreEqual<Boolean>(mPrefix = 'uGro', Length(mItems.Items) > 0);
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('"%s": %d ms für %d Units', [mPrefix,
+      mWatch.ElapsedMilliseconds, cUnits]));
+  end;
 end;
 
 initialization
