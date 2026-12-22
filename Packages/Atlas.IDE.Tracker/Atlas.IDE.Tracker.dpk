@@ -256,6 +256,7 @@ contains
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.IssueTip.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BlamePulls in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BlamePulls.pas',
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ValueBox.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.CommentLock in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CommentLock.pas',
   Atlas.IDE.Tracker.Issues.Hosting.EndPullRows in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.EndPullRows.pas',
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.EndDialog.pas',
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog.pas',

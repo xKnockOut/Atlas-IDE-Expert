@@ -17,6 +17,9 @@ type
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
   TAtlasTrackerEndDialogTests = class
+  private const
+    /// <summary>Grund der Sperren in den Tests (#2437).</summary>
+    cReason = 'Kein Recht ‚Issue bearbeiten‘ in ATL';
   private
     FSaved: Integer;
   public
@@ -66,6 +69,59 @@ type
     /// <summary>Hinweise (#2644) stehen über den Schritten, der Dialog wird höher und sendet trotzdem.</summary>
     [Test]
     procedure NotesAboveSteps;
+    /// <summary>„Beginnen“ ohne Recht (#2437): Die Zeile nennt den Grund und ob ein Teil doch hinausging.</summary>
+    [Test]
+    procedure StartLineNamesLock;
+    /// <summary>Ohne Recht (#2437): Abschnitte grau mit Schloss und Grund; „Senden“ und „Abbrechen“ bleiben.</summary>
+    [Test]
+    procedure LockedSectionsShowReason;
+    /// <summary>Freigeben stellt das Aussehen und die Häkchen wieder her.</summary>
+    [Test]
+    procedure UnlockRestoresSections;
+    /// <summary>Sperren aus der Anfrage gelten beim Öffnen; ohne Sperren sieht der Dialog aus wie bisher.</summary>
+    [Test]
+    procedure RequestLocksApplyOnOpen;
+    /// <summary>Gesperrte Abschnitte gehen nicht hinaus, die übrigen schon.</summary>
+    [Test]
+    procedure LockedSectionsAreNotSent;
+    /// <summary>Bleibt nichts zu senden, endet das Issue ohne Schreiben; der Entwurf bleibt.</summary>
+    [Test]
+    procedure AllLockedEndsWithoutWriting;
+    /// <summary>Kommt die Sperre, während Text im Feld steht, bleibt er nach dem Senden der übrigen Teile im
+    /// Entwurf.</summary>
+    [Test]
+    procedure TypedCommentStaysInDraft;
+    /// <summary>Sperre während des Sendens: gilt danach; Geschriebenes bleibt ohne Schloss und gilt als
+    /// erledigt.</summary>
+    [Test]
+    procedure LocksWhileSendingApplyAfterwards;
+    /// <summary>Übergeben ohne Kommentar, dann Ablehnung: Der zurückgehaltene Kommentar behält Schloss und
+    /// Entwurf.</summary>
+    [Test]
+    procedure WithheldCommentKeepsLock;
+    /// <summary>Kommentar geschrieben, Übergabe ohne Recht: Ihr Häkchen behält das Schloss.</summary>
+    [Test]
+    procedure WithheldHandOverKeepsLock;
+    /// <summary>Geschriebene Felder und gebuchte Zeit bleiben nach einer Ablehnung zu, ohne Schloss; offene Felder
+    /// bekommen es.</summary>
+    [Test]
+    procedure WrittenStepsShowNoLock;
+    /// <summary>Ohne Kommentar bleibt nach dem Senden kein Entwurf zurück.</summary>
+    [Test]
+    procedure EmptyCommentDropsDraft;
+    /// <summary>Gesperrter Abschluss (GitHub): „Senden“ neutral, das Issue bleibt offen, kein Original nötig.
+    /// </summary>
+    [Test]
+    procedure LockedCloseKeepsIssueOpen;
+    /// <summary>Zeiterfassung im Projekt aus: Das ist der Grund, nicht das Recht; auch nach dem Freigeben.</summary>
+    [Test]
+    procedure TimeOffOutlastsLock;
+    /// <summary>Regeln vom Tracker beschriften den Zustand neu: Das Schloss bleibt.</summary>
+    [Test]
+    procedure TransitionCaptionKeepsLock;
+    /// <summary>„Feld hinzufügen“ gibt es nur, solange Felder frei sind.</summary>
+    [Test]
+    procedure MissingFieldNeedsRight;
   end;
 
 implementation
@@ -78,6 +134,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
@@ -85,7 +142,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.Core.Tracker.TestSupport;
+  Atlas.Core.Tracker.TestSupport,
+  Atlas.Tests.CommentDraftFake;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;
 begin
@@ -692,6 +750,664 @@ begin
   Assert.AreEqual('#7: Das Statusfeld im Projekt „Atlas 2.1“ hat keine Option „In Arbeit“; nichts geändert.',
     TAtlasWorkflowMessages.WriteError('#7', mResult));
   mLines := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.StartLineNamesLock;
+begin
+  Assert.AreEqual('Atlas: ATL-1 im Tracker nicht nachgeführt, der Branch bleibt. ' + cReason + '.',
+    TAtlasWorkflowMessages.StartLockLine('ATL-1', cReason, False));
+  Assert.AreEqual('Atlas: ATL-1 im Tracker nur teilweise nachgeführt. ' + cReason + '.',
+    TAtlasWorkflowMessages.StartLockLine('ATL-1', cReason, True));
+end;
+
+/// <summary>Alle Teile mit AReason gesperrt.</summary>
+function LockAll(const AReason: string): TAtlasTrackerWriteLocks;
+begin
+  Result.Time := AReason;
+  Result.Fields := AReason;
+  Result.State := AReason;
+  Result.Close := AReason;
+  Result.Assign := AReason;
+  Result.Comment := AReason;
+end;
+
+/// <summary>Nur der Kommentar mit AReason gesperrt.</summary>
+function LockComment(const AReason: string): TAtlasTrackerWriteLocks;
+begin
+  Result := TAtlasTrackerWriteLocks.None;
+  Result.Comment := AReason;
+end;
+
+/// <summary>Zeile „Name: Lage, bedienbar, Hinweis“ für AControl.</summary>
+function ControlLook(const AName: string; AControl: TControl): string;
+begin
+  Result := Format('%s: %d/%d/%d/%d %s „%s“', [AName, AControl.Left, AControl.Top, AControl.Width, AControl.Height,
+    BoolToStr(AControl.Enabled, True), AControl.Hint]);
+end;
+
+/// <summary>Aussehen der Abschnitte von ADialog als Text: Lage, Beschriftung, Häkchen, Hinweise.</summary>
+function Look(ADialog: TAtlasTrackerEndDialog): string;
+var
+  mParts: TAtlasEndDialogParts;
+begin
+  mParts := ADialog.Parts;
+  Result := string.Join(#10, TArray<string>.Create(
+    ControlLook(mParts.BookTime.Caption, mParts.BookTime), BoolToStr(mParts.BookTime.Checked, True),
+    ControlLook('Dauer', mParts.Duration), ControlLook('Arbeitstyp', mParts.WorkType),
+    ControlLook(mParts.Fields[0].Caption.Caption, mParts.Fields[0].Caption),
+    ControlLook('Feld', mParts.Fields[0].Box), ControlLook(mParts.StateLabel.Caption, mParts.StateLabel),
+    ControlLook('Zustand', mParts.State), ControlLook(mParts.CloseLabel.Caption, mParts.CloseLabel),
+    ControlLook('Erledigt', mParts.CloseCompleted), ControlLook('Duplikat', mParts.CloseDuplicate),
+    ControlLook('Original', mParts.DuplicateOf), ControlLook(mParts.CommentLabel.Caption, mParts.CommentLabel),
+    BoolToStr(mParts.Comment.ReadOnly, True), ControlLook(mParts.HandOver.Caption, mParts.HandOver),
+    BoolToStr(mParts.HandOver.Checked, True), ControlLook('Zuständig', mParts.Assignee),
+    ControlLook(mParts.Send.Caption, mParts.Send), ControlLook('Abbrechen', mParts.Cancel)));
+end;
+
+/// <summary>Anfrage mit allen Abschnitten: Zeit, Felder, Zustand, Abschluss, Kommentar, Übergabe.</summary>
+function FullRequest: TAtlasTrackerEndRequest;
+begin
+  Result := EndRequest(5100);
+  Result.CloseReasons := True;
+end;
+
+procedure TAtlasTrackerEndDialogTests.LockedSectionsShowReason;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mParts: TAtlasEndDialogParts;
+  mLeft, mRight: Integer;
+begin
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
+  try
+    mDialog.Parts.HandOver.Checked := True;
+    mLeft := mDialog.Parts.Assignee.Left;
+    mRight := mDialog.Parts.Assignee.BoundsRect.Right;
+    mDialog.SetLocks(LockAll(cReason));
+    mParts := mDialog.Parts;
+    Assert.IsFalse(mParts.BookTime.Enabled);
+    Assert.IsFalse(mParts.BookTime.Checked, 'nichts wird gebucht');
+    Assert.StartsWith('🔒 ', mParts.BookTime.Caption);
+    Assert.AreEqual(cReason, mParts.BookTime.Hint);
+    Assert.IsFalse(mParts.Duration.Enabled);
+    Assert.AreEqual(cReason, mParts.Duration.Hint);
+    Assert.IsFalse(mParts.WorkType.Enabled);
+    Assert.AreEqual(cReason, mParts.WorkType.Hint);
+    Assert.AreEqual('🔒 Behoben in Version:', mParts.Fields[0].Caption.Caption);
+    Assert.AreEqual(cReason, mParts.Fields[0].Caption.Hint);
+    Assert.IsFalse(mParts.Fields[0].Box.Enabled);
+    Assert.AreEqual(cReason, mParts.Fields[0].Box.Hint);
+    Assert.StartsWith('🔒 ', mParts.StateLabel.Caption);
+    Assert.AreEqual(cReason, mParts.StateLabel.Hint);
+    Assert.IsFalse(mParts.State.Enabled);
+    Assert.StartsWith('🔒 ', mParts.CloseLabel.Caption);
+    Assert.AreEqual(cReason, mParts.CloseCompleted.Parent.Hint, 'über den grauen Knöpfen');
+    Assert.IsTrue(mParts.CloseCompleted.Parent.ShowHint);
+    Assert.IsFalse(mParts.CloseCompleted.Enabled);
+    Assert.StartsWith('🔒 ', mParts.CommentLabel.Caption);
+    Assert.IsTrue(mParts.Comment.ReadOnly);
+    Assert.IsFalse(mParts.HandOver.Enabled);
+    Assert.IsFalse(mParts.HandOver.Checked);
+    Assert.StartsWith('🔒 ', mParts.HandOver.Caption);
+    Assert.IsFalse(mParts.Assignee.Enabled);
+    Assert.IsTrue(mParts.Assignee.Left > mLeft, 'Platz für das Schloss');
+    Assert.AreEqual(mRight, mParts.Assignee.BoundsRect.Right);
+    Assert.IsTrue(mParts.HandOver.BoundsRect.Right <= mParts.Assignee.Left);
+    Assert.IsTrue(mParts.Send.Enabled, 'das aktive Issue lässt sich immer beenden');
+    Assert.IsTrue(mParts.Cancel.Enabled);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.UnlockRestoresSections;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mBefore: string;
+begin
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
+  try
+    mDialog.Parts.HandOver.Checked := True;
+    mBefore := Look(mDialog);
+    mDialog.SetLocks(LockAll(cReason));
+    Assert.AreNotEqual(mBefore, Look(mDialog));
+    // Zweimal dieselbe Sperre und ein anderer Grund ändern nichts am Rückweg.
+    mDialog.SetLocks(LockAll(cReason));
+    mDialog.SetLocks(LockAll('Kein Recht'));
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual(mBefore, Look(mDialog));
+    // Abgewählte Häkchen kommen abgewählt zurück.
+    mDialog.Parts.BookTime.Checked := False;
+    mDialog.Parts.HandOver.Checked := False;
+    mBefore := Look(mDialog);
+    mDialog.SetLocks(LockAll(cReason));
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual(mBefore, Look(mDialog));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.RequestLocksApplyOnOpen;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mRequest: TAtlasTrackerEndRequest;
+  mFree: string;
+begin
+  mRequest := FullRequest;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
+  try
+    mFree := Look(mDialog);
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual(mFree, Look(mDialog), 'volle Rechte: kein Unterschied');
+    Assert.IsFalse(mFree.Contains('🔒'));
+  finally
+    mDialog.Free;
+  end;
+  mRequest.Locks := LockAll(cReason);
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
+  try
+    Assert.IsFalse(mDialog.Parts.State.Enabled);
+    Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
+    mDialog.BindAssist(nil);
+    Assert.IsTrue(mDialog.Parts.Comment.ShowHint, 'Grund auch am einfachen Feld');
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual(mFree, Look(mDialog));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+/// <summary>Was ADialog mit den Sperren ALocks sendet: „Zeit|Felder|Zustand|Abschluss|Zuweisung|Kommentar“ mit x für
+/// gesendet und - für entfallen.</summary>
+function SentParts(ADialog: TAtlasTrackerEndDialog; const ALocks: TAtlasTrackerWriteLocks): string;
+var
+  mPlan: TAtlasTrackerEndPlan;
+
+  /// <summary>x, wenn AValue gesendet wird.</summary>
+  function Mark(AValue: Boolean): string;
+  begin
+    Result := '-';
+    if AValue then
+    begin
+      Result := 'x';
+    end;
+  end;
+
+begin
+  ADialog.SetLocks(ALocks);
+  Assert.IsTrue(ADialog.Plan(mPlan));
+  Result := Mark(mPlan.Time.Minutes > 0) + Mark(Length(mPlan.Fields) > 0) + Mark(mPlan.Change.State <> '') +
+    Mark(mPlan.Change.Close = TAtlasTrackerClose.Completed) +
+    Mark(mPlan.Change.Assign <> TAtlasTrackerAssign.Keep) + Mark(mPlan.Change.Comment <> '');
+end;
+
+procedure TAtlasTrackerEndDialogTests.LockedSectionsAreNotSent;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mLocks: TAtlasTrackerWriteLocks;
+begin
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
+  try
+    mDialog.Parts.Fields[0].Box.Value := '2.1.0';
+    mDialog.Parts.Assignee.Value := 'anna';
+    mDialog.Parts.HandOver.Checked := True;
+    Assert.AreEqual('xxxxxx', SentParts(mDialog, TAtlasTrackerWriteLocks.None));
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Time := cReason;
+    mDialog.Parts.Duration.Text := 'bald';
+    Assert.AreEqual('-xxxxx', SentParts(mDialog, mLocks), 'gesperrte Dauer wird nicht geprüft');
+    mDialog.Parts.Duration.Text := '1:25';
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Fields := cReason;
+    Assert.AreEqual('x-xxxx', SentParts(mDialog, mLocks));
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.State := cReason;
+    Assert.AreEqual('xx-xxx', SentParts(mDialog, mLocks));
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Close := cReason;
+    Assert.AreEqual('xxx-xx', SentParts(mDialog, mLocks));
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Assign := cReason;
+    Assert.AreEqual('xxxx-x', SentParts(mDialog, mLocks));
+    Assert.AreEqual('xxxxx-', SentParts(mDialog, LockComment(cReason)));
+    Assert.AreEqual('------', SentParts(mDialog, LockAll(cReason)));
+    Assert.AreEqual('xxxxxx', SentParts(mDialog, TAtlasTrackerWriteLocks.None), 'wieder frei');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.AllLockedEndsWithoutWriting;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mFake: TAtlasCommentDraftFake;
+  mAssist: IAtlasCommentAssist;
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  mFake := TAtlasCommentDraftFake.Create;
+  mAssist := mFake;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
+  try
+    mDialog.BindAssist(mAssist);
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        Inc(mCalls);
+      end;
+    mDialog.Parts.Close.Choose(TAtlasTrackerClose.Duplicate);
+    mDialog.Parts.Comment.Text := 'Getippt';
+    mDialog.SetLocks(LockAll(cReason));
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual(0, mCalls, 'kein Schreiben ohne Recht');
+    Assert.IsTrue(mDialog.Sent);
+    Assert.AreEqual(Integer(mrOk), Integer(mDialog.ModalResult));
+    Assert.AreEqual('Getippt', mDialog.Parts.Comment.Text);
+    mDialog.Parts.Editor.Unbind;
+    Assert.AreEqual('Getippt', mFake.Draft);
+    Assert.AreEqual(0, mFake.Deleted);
+  finally
+    mDialog.Free;
+  end;
+  mAssist := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.TypedCommentStaysInDraft;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mFake: TAtlasCommentDraftFake;
+  mAssist: IAtlasCommentAssist;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mFake := TAtlasCommentDraftFake.Create;
+  mAssist := mFake;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.BindAssist(mAssist);
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Comment.Text := 'Getippt';
+    // Die Rechte treffen erst jetzt ein.
+    mDialog.SetLocks(LockComment(cReason));
+    Assert.AreEqual('Getippt', mDialog.Parts.Comment.Text);
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual('', mPlan.Change.Comment, 'ohne Recht nicht gesendet');
+    Assert.AreEqual('Erledigt', mPlan.Change.State);
+    mProgress.TransitionDone := True;
+    mProgress.Outcome := TAtlasTrackerWriteResult.Ok;
+    mPending(mProgress);
+    Assert.IsTrue(mDialog.Sent);
+    mDialog.Parts.Editor.Unbind;
+    Assert.AreEqual('Getippt', mFake.Draft, 'im Entwurf');
+    Assert.AreEqual(0, mFake.Deleted);
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+  mAssist := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.LocksWhileSendingApplyAfterwards;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mFake: TAtlasCommentDraftFake;
+  mAssist: IAtlasCommentAssist;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mFake := TAtlasCommentDraftFake.Create;
+  mAssist := mFake;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(5100));
+  try
+    mDialog.BindAssist(mAssist);
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Assignee.Value := 'anna';
+    mDialog.Parts.HandOver.Checked := True;
+    mDialog.Parts.Send.Click;
+    mDialog.SetLocks(LockAll(cReason));
+    Assert.IsFalse(mDialog.Parts.Send.Enabled, 'es wird noch gesendet');
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.IsFalse(mDialog.Parts.State.Enabled, 'Freigeben wartet auch');
+    Assert.IsFalse(mDialog.Parts.BookTime.Enabled, 'auch die Zeit ist zu');
+    mDialog.SetLocks(LockAll(cReason));
+    // Zeit und Kommentar sind durch, der Übergang wird abgelehnt.
+    mProgress.TimeBooked := True;
+    mProgress.CommentDone := True;
+    mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, ''));
+    mPending(mProgress);
+    Assert.StartsWith('🔒 ', mDialog.Parts.StateLabel.Caption);
+    Assert.IsFalse(mDialog.Parts.CommentLabel.Caption.Contains('🔒'), 'schon geschrieben');
+    Assert.IsFalse(mDialog.Parts.HandOver.Caption.Contains('🔒'), 'schon geschrieben');
+    Assert.IsTrue(mDialog.Parts.HandOver.Checked);
+    Assert.IsFalse(mDialog.Parts.BookTime.Caption.Contains('🔒'), 'schon gebucht');
+    Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
+    mPending := nil;
+    mDialog.Parts.Send.Click;
+    Assert.IsFalse(Assigned(mPending), 'der Zustand entfällt, sonst ist nichts offen');
+    Assert.IsTrue(mDialog.Sent);
+    Assert.AreEqual('Fertig', mDialog.SentChange.Comment, 'Geschriebenes bleibt im Ergebnis');
+    Assert.AreEqual('anna', mDialog.SentChange.Assignee);
+    Assert.AreEqual(1, mFake.Deleted, 'gesendeter Kommentar braucht keinen Entwurf');
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+  mAssist := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.WithheldCommentKeepsLock;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mFake: TAtlasCommentDraftFake;
+  mAssist: IAtlasCommentAssist;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mFake := TAtlasCommentDraftFake.Create;
+  mAssist := mFake;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.BindAssist(mAssist);
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Comment.Text := 'Getippt';
+    mDialog.Parts.Assignee.Value := 'anna';
+    mDialog.Parts.HandOver.Checked := True;
+    mDialog.SetLocks(LockComment(cReason));
+    mDialog.Parts.Send.Click;
+    mProgress.CommentDone := True;
+    mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'x'));
+    mPending(mProgress);
+    Assert.StartsWith('🔒 ', mDialog.Parts.CommentLabel.Caption, 'nicht geschrieben');
+    mDialog.SetLocks(LockAll(cReason));
+    Assert.IsFalse(mDialog.Parts.HandOver.Caption.Contains('🔒'), 'schon übergeben');
+    mDialog.Parts.Send.Click;
+    Assert.IsTrue(mDialog.Sent);
+    mDialog.Parts.Editor.Unbind;
+    Assert.AreEqual('Getippt', mFake.Draft);
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+  mAssist := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.WithheldHandOverKeepsLock;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mLocks: TAtlasTrackerWriteLocks;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Assignee.Value := 'anna';
+    mDialog.Parts.HandOver.Checked := True;
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Assign := cReason;
+    mDialog.SetLocks(mLocks);
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual('Fertig', mPlan.Change.Comment);
+    mProgress.CommentDone := True;
+    mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'x'));
+    mPending(mProgress);
+    Assert.StartsWith('🔒 ', mDialog.Parts.HandOver.Caption, 'nicht übergeben');
+    Assert.IsFalse(mDialog.Parts.HandOver.Checked);
+    Assert.IsFalse(mDialog.Parts.CommentLabel.Caption.Contains('🔒'), 'schon geschrieben');
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.WrittenStepsShowNoLock;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(5100));
+  try
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Fields[0].Box.Value := '2.1.0';
+    mDialog.Parts.Send.Click;
+    mProgress.TimeBooked := True;
+    mProgress.FieldsDone := [mPlan.Fields[0].Key];
+    mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, ''));
+    mPending(mProgress);
+    Assert.IsFalse(mDialog.Parts.BookTime.Enabled, 'schon gebucht');
+    mDialog.SetLocks(LockAll(cReason));
+    Assert.AreEqual('Behoben in Version:', mDialog.Parts.Fields[0].Caption.Caption, 'schon geschrieben');
+    Assert.IsFalse(mDialog.Parts.Fields[0].Box.Enabled);
+    Assert.AreEqual('🔒 Ursache:', mDialog.Parts.Fields[1].Caption.Caption);
+    Assert.IsTrue(mDialog.Plan(mPlan));
+    Assert.AreEqual(1, Integer(Length(mPlan.Fields)), 'Geschriebenes bleibt im Ergebnis');
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.EmptyCommentDropsDraft;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mFake: TAtlasCommentDraftFake;
+  mAssist: IAtlasCommentAssist;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mFake := TAtlasCommentDraftFake.Create;
+  mAssist := mFake;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.BindAssist(mAssist);
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Comment.Text := '';
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual('', mPlan.Change.Comment);
+    mProgress.TransitionDone := True;
+    mProgress.Outcome := TAtlasTrackerWriteResult.Ok;
+    mPending(mProgress);
+    Assert.IsTrue(mDialog.Sent);
+    Assert.AreEqual(1, mFake.Deleted);
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+  mAssist := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.LockedCloseKeepsIssueOpen;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mLocks: TAtlasTrackerWriteLocks;
+  mPlan: TAtlasTrackerEndPlan;
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  mDialog := NewGitHubDialog('#7', Options('Erledigt'), 'Fertig.');
+  try
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        Inc(mCalls);
+        mPlan := APlan;
+      end;
+    mDialog.Parts.Close.Choose(TAtlasTrackerClose.Duplicate);
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Close := cReason;
+    mDialog.SetLocks(mLocks);
+    Assert.AreEqual('Senden', mDialog.Parts.Send.Caption, 'es wird nichts geschlossen');
+    Assert.IsFalse(mDialog.Parts.DuplicateOf.Enabled);
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual('Als Duplikat schließen', mDialog.Parts.Send.Caption, 'Wahl bleibt');
+    Assert.IsTrue(mDialog.Parts.DuplicateOf.Enabled);
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual(0, mCalls, 'frei fehlt das Original');
+    mDialog.SetLocks(mLocks);
+    mDialog.Parts.State.Value := 'Zur Prüfung';
+    mDialog.Parts.State.OnChange(mDialog.Parts.State);
+    Assert.AreEqual('Senden', mDialog.Parts.Send.Caption);
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual(1, mCalls, 'gesperrt braucht es kein Original');
+    Assert.AreEqual<TAtlasTrackerClose>(TAtlasTrackerClose.KeepOpen, mPlan.Change.Close);
+    Assert.AreEqual('', mPlan.Change.DuplicateOf);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.TimeOffOutlastsLock;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mLocks: TAtlasTrackerWriteLocks;
+  mOff: string;
+begin
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Time := cReason;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
+  try
+    mDialog.SetTimeOff;
+    mOff := Look(mDialog);
+    mDialog.SetLocks(mLocks);
+    Assert.AreEqual(mOff, Look(mDialog), 'erst aus, dann ohne Recht');
+  finally
+    mDialog.Free;
+  end;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
+  try
+    mDialog.SetLocks(mLocks);
+    mDialog.SetTimeOff;
+    Assert.AreEqual(mOff, Look(mDialog), 'erst ohne Recht, dann aus');
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual(mOff, Look(mDialog), 'bleibt aus');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.TransitionCaptionKeepsLock;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mLocks: TAtlasTrackerWriteLocks;
+  mPlan: TAtlasTrackerEndPlan;
+begin
+  mDialog := NewDialog('ATL-2052', Options('Offen'), 'Fertig');
+  try
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.State := cReason;
+    mDialog.SetLocks(mLocks);
+    mDialog.SetRules(NamedRules('offen'));
+    Assert.AreEqual('🔒 Übergang (ab „In Bearbeitung“):', mDialog.Parts.StateLabel.Caption);
+    Assert.AreEqual(cReason, mDialog.Parts.StateLabel.Hint);
+    Assert.IsTrue(mDialog.Plan(mPlan));
+    Assert.AreEqual('', mPlan.Change.Transition.Id, 'kein Übergang ohne Recht');
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.AreEqual('Übergang (ab „In Bearbeitung“):', mDialog.Parts.StateLabel.Caption);
+    Assert.AreEqual('Übergang (ab „In Bearbeitung“):', mDialog.Parts.StateLabel.Hint);
+    Assert.IsTrue(mDialog.Plan(mPlan));
+    Assert.AreEqual('offen', mPlan.Change.Transition.Id);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.MissingFieldNeedsRight;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mLocks: TAtlasTrackerWriteLocks;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.SetKnownFields(TArray<string>.Create('Notiz'));
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.Send.Click;
+    mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'Bitte Notiz setzen.'));
+    mPending(mProgress);
+    Assert.IsTrue(mDialog.Parts.AddField.Visible);
+    mLocks := TAtlasTrackerWriteLocks.None;
+    mLocks.Fields := cReason;
+    mDialog.SetLocks(mLocks);
+    Assert.IsFalse(mDialog.Parts.AddField.Visible, 'das Feld ginge nicht hinaus');
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.IsTrue(mDialog.Parts.AddField.Visible);
+    mDialog.Parts.AddField.Click;
+    Assert.AreEqual(3, Integer(Length(mDialog.Parts.Fields)));
+    mDialog.SetLocks(mLocks);
+    Assert.IsFalse(mDialog.Parts.Fields[2].Box.Enabled, 'auch die hinzugefügte Zeile');
+    mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
+    Assert.IsFalse(mDialog.Parts.AddField.Visible, 'schon hinzugefügt');
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
 end;
 
 initialization

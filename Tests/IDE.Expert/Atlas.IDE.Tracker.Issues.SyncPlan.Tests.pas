@@ -3,7 +3,7 @@
 // Tests der Entscheidungen von „Tracker nachführen“ (#1266, #1967) ohne IDE und Server: „Beginnen“ unter einer
 // Zustandsmaschine gegen einen Anbieter, der jeden Aufruf mitschreibt (Übergang, blockiert, ohne Regeln), Werte für
 // den Beenden-Dialog und für „Prüfen“, die Zeile nach „Beginnen“, was der Beenden-Dialog je Anbieter zeigt, die
-// Einstellungen und die anonyme Protokollzeile.
+// Einstellungen und die anonyme Protokollzeile; Sperren ohne Recht (#2437).
 
 interface
 
@@ -37,6 +37,23 @@ type
     /// </summary>
     [Test]
     procedure UpdatesOnStartNeedsStateOrAssignee;
+    /// <summary>Jeder Abschnitt fragt sein Recht; ohne Dienst und mit allen Rechten ist alles frei (#2437).</summary>
+    [Test]
+    procedure WriteLocksFollowRights;
+    /// <summary>Ein Zustand im GitHub-Projekt bleibt frei, Abschluss und Zuweisung nicht (#2437).</summary>
+    [Test]
+    procedure WriteLocksLeaveProjectStateFree;
+    /// <summary>Ohne Zeiterfassung ginge die Zeit als Kommentar hinaus (#2437).</summary>
+    [Test]
+    procedure WriteLocksAskCommentForTimeAsComment;
+    /// <summary>Der offene Dialog folgt den Rechten in beide Richtungen; nach dem Schließen kommt nichts mehr
+    /// (#2437).</summary>
+    [Test]
+    procedure OpenDialogFollowsRights;
+    /// <summary>Der offene Dialog behält Anbieter und Einstellungen: Zustand im GitHub-Projekt bleibt frei, Zeit als
+    /// Kommentar gesperrt.</summary>
+    [Test]
+    procedure OpenDialogKeepsOptions;
     [Test]
     procedure OptionsFollowSettings;
     [Test]
@@ -51,6 +68,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.SyncPlan,
@@ -84,6 +102,51 @@ type
       const AItem: TAtlasTrackerWorkItem; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     function IsTrackingOff(const AResult: TAtlasTrackerWriteResult): Boolean;
   end;
+
+  /// <summary>Rechte, bei denen alle in Denied fehlen; der Grund nennt Recht, Kennung und Autor der Frage.</summary>
+  TFakeRights = class(TInterfacedObject, IAtlasTrackerRights)
+  strict private
+    /// <summary>Fehlende Rechte.</summary>
+    FDenied: TAtlasTrackerRightSet;
+  public
+    /// <summary>Ohne die Rechte ADenied.</summary>
+    constructor Create(ADenied: TAtlasTrackerRightSet);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Fehlende Rechte.</summary>
+    property Denied: TAtlasTrackerRightSet read FDenied write FDenied;
+  end;
+
+{ TFakeRights }
+
+constructor TFakeRights.Create(ADenied: TAtlasTrackerRightSet);
+begin
+  inherited Create;
+  FDenied := ADenied;
+end;
+
+function TFakeRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := not (ARight in FDenied);
+end;
+
+function TFakeRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := '';
+  if not Can(AAsk, ARight) then
+  begin
+    Result := IntToStr(Ord(ARight)) + ' ' + AAsk.Key + ' ' + AAsk.Author;
+  end;
+end;
+
+procedure TFakeRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Die Tests setzen Denied selbst.
+end;
 
 { TFakeIssueAccess }
 
@@ -375,6 +438,146 @@ begin
   Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithGitHub('project', '', False), mYouTrack));
   mOptions := TAtlasTrackerSyncOptions.Create(False, 'State', 'Assignee').WithStart('In Arbeit', True, '');
   Assert.IsFalse(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions, mYouTrack), 'issues.syncState aus: nur lokal');
+end;
+
+/// <summary>Sperren für ATL-7 von anna in YouTrack ohne die Rechte ADenied.</summary>
+function YouTrackLocks(ADenied: TAtlasTrackerRightSet): TAtlasTrackerWriteLocks;
+var
+  mRights: IAtlasTrackerRights;
+  mProvider: IAtlasTrackerProvider;
+begin
+  mRights := TFakeRights.Create(ADenied);
+  mProvider := TAtlasYouTrackTracker.Create;
+  Result := TAtlasTrackerSyncPlan.WriteLocks(mRights, TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create(
+    'youtrack', 'https://yt.local', 'ATL', ''), 'ATL-7', 'anna'), TAtlasTrackerSyncOptions.Create(True, 'State',
+    'Assignee').WithGitHub('project', '', False), mProvider);
+end;
+
+/// <summary>Sperren für #7 in GitHub ohne die Rechte ADenied; Zustand nach AStateTarget.</summary>
+function GitHubLocks(ADenied: TAtlasTrackerRightSet; const AStateTarget: string): TAtlasTrackerWriteLocks;
+var
+  mRights: IAtlasTrackerRights;
+  mProvider: IAtlasTrackerProvider;
+begin
+  mRights := TFakeRights.Create(ADenied);
+  mProvider := TAtlasGitHubTracker.Create;
+  Result := TAtlasTrackerSyncPlan.WriteLocks(mRights, TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create(
+    'github', 'https://github.com', 'beispiel/atlas', ''), '#7', ''), TAtlasTrackerSyncOptions.Create(True, 'State',
+    'Assignee').WithGitHub(AStateTarget, '', False), mProvider);
+end;
+
+/// <summary>Gründe in ALocks: Zeit, Felder, Zustand, Abschluss, Zuweisung, Kommentar; frei ist „-“.</summary>
+function LockLine(const ALocks: TAtlasTrackerWriteLocks): string;
+var
+  mReasons: TArray<string>;
+  mIndex: Integer;
+begin
+  mReasons := TArray<string>.Create(ALocks.Time, ALocks.Fields, ALocks.State, ALocks.Close, ALocks.Assign,
+    ALocks.Comment);
+  for mIndex := 0 to High(mReasons) do
+  begin
+    if mReasons[mIndex] = '' then
+    begin
+      mReasons[mIndex] := '-';
+    end;
+  end;
+  Result := string.Join('|', mReasons);
+end;
+
+procedure TAtlasTrackerSyncPlanTests.WriteLocksFollowRights;
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  Assert.AreEqual('-|-|-|-|-|-', LockLine(YouTrackLocks([])), 'alle Rechte');
+  // Der Grund nennt Issue und Autor: „nur eigene Issues“ lässt sich sonst nicht beantworten.
+  Assert.AreEqual('-|1 ATL-7 anna|1 ATL-7 anna|1 ATL-7 anna|1 ATL-7 anna|-',
+    LockLine(YouTrackLocks([TAtlasTrackerRight.UpdateIssue])));
+  Assert.AreEqual('-|-|-|-|-|3 ATL-7 anna', LockLine(YouTrackLocks([TAtlasTrackerRight.Comment])));
+  Assert.AreEqual('5 ATL-7 anna|-|-|-|-|-', LockLine(YouTrackLocks([TAtlasTrackerRight.LogTime])));
+  mProvider := TAtlasYouTrackTracker.Create;
+  Assert.AreEqual('-|-|-|-|-|-', LockLine(TAtlasTrackerSyncPlan.WriteLocks(nil, Default(TAtlasTrackerRightAsk),
+    TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee'), mProvider)), 'issues.rights aus');
+end;
+
+procedure TAtlasTrackerSyncPlanTests.WriteLocksLeaveProjectStateFree;
+begin
+  Assert.AreEqual('-|1 #7 |-|1 #7 |1 #7 |-', LockLine(GitHubLocks([TAtlasTrackerRight.UpdateIssue], 'project')));
+  Assert.AreEqual('-|1 #7 |1 #7 |1 #7 |1 #7 |-', LockLine(GitHubLocks([TAtlasTrackerRight.UpdateIssue], 'label')));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.WriteLocksAskCommentForTimeAsComment;
+begin
+  Assert.AreEqual('3 #7 |-|-|-|-|3 #7 ', LockLine(GitHubLocks([TAtlasTrackerRight.Comment], 'label')));
+  Assert.AreEqual('-|-|-|-|-|-', LockLine(GitHubLocks([TAtlasTrackerRight.LogTime], 'label')));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.OpenDialogFollowsRights;
+var
+  mWriteRights: TAtlasTrackerWriteRights;
+  mFake: TFakeRights;
+  mRights: IAtlasTrackerRights;
+  mAsk: TAtlasTrackerRightAsk;
+  mOptions: TAtlasTrackerSyncOptions;
+  mProvider: IAtlasTrackerProvider;
+  mShown: string;
+begin
+  mShown := '';
+  mFake := TFakeRights.Create([]);
+  mRights := mFake;
+  mProvider := TAtlasYouTrackTracker.Create;
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee');
+  mAsk := TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', ''),
+    'ATL-7', 'anna');
+  mWriteRights := TAtlasTrackerWriteRights.Create;
+  try
+    mFake.Denied := [TAtlasTrackerRight.Comment];
+    Assert.AreEqual('-|-|-|-|-|-', LockLine(mWriteRights.Locks(mAsk, mOptions, mProvider)), 'ohne Dienst frei');
+    mWriteRights.Update;
+    mWriteRights.Rights := mRights;
+    Assert.AreEqual('-|-|-|-|-|3 ATL-7 anna', LockLine(mWriteRights.Locks(mAsk, mOptions, mProvider)));
+    mWriteRights.Follow(mAsk, mOptions, mProvider,
+      procedure(const ALocks: TAtlasTrackerWriteLocks)
+      begin
+        mShown := mShown + LockLine(ALocks) + #10;
+      end);
+    Assert.AreEqual('', mShown, 'die Sperren beim Öffnen stehen in der Anfrage');
+    mWriteRights.Update;
+    mFake.Denied := [];
+    mWriteRights.Update;
+    Assert.AreEqual('-|-|-|-|-|3 ATL-7 anna'#10'-|-|-|-|-|-'#10, mShown, 'sperren und wieder freigeben');
+    mWriteRights.Release;
+    mWriteRights.Update;
+    Assert.AreEqual('-|-|-|-|-|3 ATL-7 anna'#10'-|-|-|-|-|-'#10, mShown, 'Dialog zu');
+  finally
+    mWriteRights.Free;
+  end;
+end;
+
+procedure TAtlasTrackerSyncPlanTests.OpenDialogKeepsOptions;
+var
+  mWriteRights: TAtlasTrackerWriteRights;
+  mRights: IAtlasTrackerRights;
+  mProvider: IAtlasTrackerProvider;
+  mShown: string;
+begin
+  mShown := '';
+  mRights := TFakeRights.Create([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.Comment]);
+  mProvider := TAtlasGitHubTracker.Create;
+  mWriteRights := TAtlasTrackerWriteRights.Create;
+  try
+    mWriteRights.Rights := mRights;
+    mWriteRights.Follow(TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create('github', 'https://github.com',
+      'beispiel/atlas', ''), '#7', ''), TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee').WithGitHub(
+      'project', '', False), mProvider,
+      procedure(const ALocks: TAtlasTrackerWriteLocks)
+      begin
+        mShown := LockLine(ALocks);
+      end);
+    mWriteRights.Update;
+    Assert.AreEqual('3 #7 |1 #7 |-|1 #7 |1 #7 |3 #7 ', mShown);
+  finally
+    mWriteRights.Free;
+  end;
 end;
 
 procedure TAtlasTrackerSyncPlanTests.OptionsFollowSettings;

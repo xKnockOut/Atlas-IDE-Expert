@@ -122,6 +122,7 @@ uses
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Commands.Palette;
 
 type
@@ -1293,6 +1294,9 @@ begin
   begin
     FBoard.UpdateRights;
   end;
+  FTracking.UpdateRights;
+  // Leiste des Debuggers: „Als Kommentar anhängen“ (#2460).
+  TAtlasTrackerViews.KnownErrorsChanged;
   if FContext.Started then
   begin
     FContext.Changed;
@@ -1372,6 +1376,7 @@ begin
     FBoard.UpdateSettings;
     FBoard.UpdateRights;
   end;
+  FTracking.UpdateRights;
   // issues.flowMap aus: Fenster „Atlas-Ablauf“ zu.
   if FFlowMap <> nil then
   begin

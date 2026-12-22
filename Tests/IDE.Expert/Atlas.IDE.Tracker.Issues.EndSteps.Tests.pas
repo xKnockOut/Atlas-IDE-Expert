@@ -6,7 +6,8 @@
 // Zeitbuchung oder zweiten Kommentar; Stand je Schritt; Feldsuche im Text
 // einer Ablehnung; Felder beim Beenden je Verbindung (endFields); Prüfung
 // des Originals eines Duplikats vor dem ersten Schreiben (#2135); Pull Request
-// nach den Feldern und vor dem Kommentar, ohne zweiten beim Fortsetzen (#2136).
+// nach den Feldern und vor dem Kommentar, ohne zweiten beim Fortsetzen (#2136);
+// Plan und Änderung ohne die Teile, für die ein Recht fehlt (#2437).
 
 interface
 
@@ -45,6 +46,23 @@ type
     procedure PullRunsAfterFieldsAndOnlyOnce;
     [Test]
     procedure FailedPullStopsBeforeComment;
+    /// <summary>Jede Sperre nimmt nur ihren Teil aus der Änderung (#2437).</summary>
+    [Test]
+    procedure LockedPartsLeaveChange;
+    /// <summary>Gesperrter Abschluss schließt nichts, auch nicht über einen Erledigt-Zustand im Projekt (#2437).
+    /// </summary>
+    [Test]
+    procedure LockedCloseKeepsIssueOpen;
+    /// <summary>Gesperrte Schritte fallen aus dem Plan, der Pull Request bleibt; ohne Sperre bleibt alles (#2437).
+    /// </summary>
+    [Test]
+    procedure LockedStepsLeavePlan;
+    /// <summary>Was schon geschrieben ist, bleibt im Plan, wie es hinausging (#2437).</summary>
+    [Test]
+    procedure WrittenStepsStayInPlan;
+    /// <summary>Grund des ersten Teils einer Änderung, der gesperrt ist (#2437).</summary>
+    [Test]
+    procedure ReasonNamesLockedPart;
   end;
 
 implementation
@@ -242,6 +260,25 @@ begin
   Result.Pull.Wanted := True;
   Result.Pull.Head := '7-statusfeld';
   Result.Pull.Title := 'Statusfeld';
+end;
+
+/// <summary>Schritte, die APlan zu schreiben hat, in ihrer Reihenfolge („1 Zeit   2 Felder“).</summary>
+function StepNames(const APlan: TAtlasTrackerEndPlan): string;
+const
+  cNames: array[TAtlasTrackerEndStep] of string = ('Zeit', 'Felder', 'Pull Request', 'Kommentar', 'Übergang');
+var
+  mStep: TAtlasTrackerEndStep;
+  mNames: TArray<string>;
+begin
+  mNames := nil;
+  for mStep := Low(TAtlasTrackerEndStep) to High(TAtlasTrackerEndStep) do
+  begin
+    if APlan.Has(mStep) then
+    begin
+      mNames := mNames + [IntToStr(Length(mNames) + 1) + ' ' + cNames[mStep]];
+    end;
+  end;
+  Result := string.Join('   ', mNames);
 end;
 
 { TAtlasTrackerEndStepsTests }
@@ -599,6 +636,152 @@ begin
     TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Dirty), 'f/7', 'beispiel/atlas'));
   Assert.AreEqual('', mRules.PullProblem(TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Created), 'f/7',
     'beispiel/atlas'));
+end;
+
+/// <summary>Änderung mit allem: Zustand, Übergang, Abschluss als Duplikat, Übergabe, Sprint und Kommentar.</summary>
+function FullChange: TAtlasTrackerWrite;
+begin
+  Result := FullPlan.Change;
+  Result.State := 'Erledigt';
+  Result.PreviousState := 'In Arbeit';
+  Result.Close := TAtlasTrackerClose.Duplicate;
+  Result.DuplicateOf := '#418';
+  Result.DuplicateNote := 'Duplikat von #418.';
+  Result.Sprint := TAtlasTrackerSprintRef.Create('Board', 'Sprint 4', 0);
+end;
+
+procedure TAtlasTrackerEndStepsTests.LockedPartsLeaveChange;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mChange: TAtlasTrackerWrite;
+begin
+  mChange := TAtlasTrackerWriteLocks.None.Allowed(FullChange);
+  Assert.AreEqual('Erledigt', mChange.State, 'ohne Sperre unverändert');
+  Assert.AreEqual('review', mChange.Transition.Id);
+  Assert.AreEqual<TAtlasTrackerClose>(TAtlasTrackerClose.Duplicate, mChange.Close);
+  Assert.AreEqual<TAtlasTrackerAssign>(TAtlasTrackerAssign.User, mChange.Assign);
+  Assert.IsTrue(mChange.Sprint.IsSet);
+  Assert.AreEqual('Fertig', mChange.Comment);
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.State := 'kein Recht';
+  mChange := mLocks.Allowed(FullChange);
+  Assert.AreEqual('', mChange.State + mChange.PreviousState + mChange.Transition.Id + mChange.FieldId, 'Zustand');
+  Assert.AreEqual('Fertig', mChange.Comment);
+  Assert.AreEqual('anna', mChange.Assignee);
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Assign := 'kein Recht';
+  mChange := mLocks.Allowed(FullChange);
+  Assert.AreEqual<TAtlasTrackerAssign>(TAtlasTrackerAssign.Keep, mChange.Assign, 'Übergabe');
+  Assert.AreEqual('', mChange.Assignee);
+  Assert.IsFalse(mChange.Sprint.IsSet, 'Sprint');
+  Assert.AreEqual('Erledigt', mChange.State);
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Comment := 'kein Recht';
+  mChange := mLocks.Allowed(FullChange);
+  Assert.AreEqual('', mChange.Comment);
+  Assert.AreEqual('Erledigt', mChange.State);
+  Assert.AreEqual<TAtlasTrackerAssign>(TAtlasTrackerAssign.User, mChange.Assign);
+end;
+
+procedure TAtlasTrackerEndStepsTests.LockedCloseKeepsIssueOpen;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mChange: TAtlasTrackerWrite;
+begin
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Close := 'kein Recht';
+  mChange := mLocks.Allowed(FullChange);
+  Assert.AreEqual<TAtlasTrackerClose>(TAtlasTrackerClose.KeepOpen, mChange.Close);
+  Assert.AreEqual('', mChange.DuplicateOf + mChange.DuplicateNote);
+  Assert.AreEqual('Erledigt', mChange.State, 'Zustand im Projekt bleibt');
+  // Ohne Abschnitt „Abschluss“ (Beginnen, Prüfen) schlösse sonst der Zustand.
+  mChange := FullChange;
+  mChange.Close := TAtlasTrackerClose.ByState;
+  Assert.AreEqual<TAtlasTrackerClose>(TAtlasTrackerClose.KeepOpen, mLocks.Allowed(mChange).Close);
+  mLocks.State := 'kein Recht';
+  Assert.IsFalse(TAtlasTrackerEndPlan.Create(mLocks.Allowed(FullChange)).Has(TAtlasTrackerEndStep.Transition));
+end;
+
+procedure TAtlasTrackerEndStepsTests.LockedStepsLeavePlan;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mPlan: TAtlasTrackerEndPlan;
+begin
+  mPlan := TAtlasTrackerWriteLocks.None.AllowedPlan(PullPlan, FullPlan, TAtlasTrackerEndProgress.Empty);
+  Assert.AreEqual('1 Zeit   2 Felder   3 Pull Request   4 Kommentar   5 Übergang', StepNames(mPlan));
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Time := 'kein Recht';
+  Assert.AreEqual('1 Felder   2 Pull Request   3 Kommentar   4 Übergang',
+    StepNames(mLocks.AllowedPlan(PullPlan, FullPlan, TAtlasTrackerEndProgress.Empty)));
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Fields := 'kein Recht';
+  Assert.AreEqual('1 Zeit   2 Pull Request   3 Kommentar   4 Übergang',
+    StepNames(mLocks.AllowedPlan(PullPlan, FullPlan, TAtlasTrackerEndProgress.Empty)));
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.State := 'kein Recht';
+  Assert.AreEqual('1 Zeit   2 Felder   3 Pull Request   4 Kommentar',
+    StepNames(mLocks.AllowedPlan(PullPlan, FullPlan, TAtlasTrackerEndProgress.Empty)));
+  mLocks.Comment := 'kein Recht';
+  mPlan := mLocks.AllowedPlan(PullPlan, FullPlan, TAtlasTrackerEndProgress.Empty);
+  Assert.AreEqual('1 Zeit   2 Felder   3 Pull Request   4 Kommentar', StepNames(mPlan), 'Übergabe bleibt');
+  Assert.AreEqual('', mPlan.Change.Comment);
+  mLocks.Assign := 'kein Recht';
+  Assert.AreEqual('1 Zeit   2 Felder   3 Pull Request',
+    StepNames(mLocks.AllowedPlan(PullPlan, FullPlan, TAtlasTrackerEndProgress.Empty)));
+end;
+
+procedure TAtlasTrackerEndStepsTests.WrittenStepsStayInPlan;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mProgress: TAtlasTrackerEndProgress;
+  mSent, mPlan: TAtlasTrackerEndPlan;
+begin
+  mLocks.Time := 'kein Recht';
+  mLocks.Fields := 'kein Recht';
+  mLocks.State := 'kein Recht';
+  mLocks.Close := 'kein Recht';
+  mLocks.Assign := 'kein Recht';
+  mLocks.Comment := 'kein Recht';
+  mSent := FullPlan;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  mProgress.TimeBooked := True;
+  mProgress.FieldsDone := TArray<string>.Create(mSent.Fields[1].Key);
+  mProgress.CommentDone := True;
+  mPlan := mLocks.AllowedPlan(FullPlan, mSent, mProgress);
+  Assert.AreEqual(85, mPlan.Time.Minutes, 'gebuchte Zeit');
+  Assert.AreEqual(1, Integer(Length(mPlan.Fields)), 'nur das geschriebene Feld');
+  Assert.AreEqual('Ursache', mPlan.Fields[0].Name);
+  Assert.AreEqual('Fertig', mPlan.Change.Comment);
+  Assert.AreEqual('anna', mPlan.Change.Assignee);
+  Assert.AreEqual<TAtlasTrackerAssign>(TAtlasTrackerAssign.User, mPlan.Change.Assign);
+  Assert.IsTrue(mProgress.Finished(mPlan), 'nichts offen');
+  // Der Kommentar war beim Senden gesperrt: Er gilt auch nach der Freigabe nicht als geschrieben.
+  mSent.Change.Comment := '';
+  mPlan := TAtlasTrackerWriteLocks.None.AllowedPlan(FullPlan, mSent, mProgress);
+  Assert.AreEqual('', mPlan.Change.Comment);
+end;
+
+procedure TAtlasTrackerEndStepsTests.ReasonNamesLockedPart;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mChange: TAtlasTrackerWrite;
+begin
+  mLocks := TAtlasTrackerWriteLocks.None;
+  Assert.AreEqual('', mLocks.ReasonFor(FullChange));
+  mLocks.State := 'Zustand';
+  mLocks.Assign := 'Zuweisung';
+  mLocks.Comment := 'Kommentar';
+  Assert.AreEqual('Zustand', mLocks.ReasonFor(FullChange));
+  mChange := FullChange;
+  mChange.State := '';
+  Assert.AreEqual('Zustand', mLocks.ReasonFor(mChange), 'Übergang');
+  mChange.Transition := TAtlasTrackerTransition.Create('', '');
+  Assert.AreEqual('Zuweisung', mLocks.ReasonFor(mChange));
+  mChange.Assign := TAtlasTrackerAssign.Keep;
+  Assert.AreEqual('Zuweisung', mLocks.ReasonFor(mChange), 'Sprint');
+  mChange.Sprint := TAtlasTrackerSprintRef.None;
+  Assert.AreEqual('Kommentar', mLocks.ReasonFor(mChange));
+  Assert.AreEqual('', mLocks.ReasonFor(TAtlasTrackerWrite.Empty), 'nichts zu schreiben');
 end;
 
 initialization
