@@ -28,6 +28,12 @@ type
     CodeLinks: TCheckBox;
     BlameLinks: TCheckBox;
     BlameMaxRevisions: TEdit;
+    /// <summary>issues.mentions (#2139).</summary>
+    Mentions: TCheckBox;
+    /// <summary>issues.mentions.comments (#2139).</summary>
+    MentionsComments: TCheckBox;
+    /// <summary>issues.mentions.minimumKind (#2139).</summary>
+    MentionsMinimumKind: TAtlasChoiceBox;
     PaletteSearch: TCheckBox;
     CommentEditor: TCheckBox;
     TimeTracking: TCheckBox;
@@ -72,6 +78,8 @@ type
     procedure BuildPatterns;
     /// <summary>Schalter für Vorschau, Verweise im Code, Zeilenhistorie, Palette und Kommentarfeld anlegen.</summary>
     procedure BuildPreview;
+    /// <summary>Schalter der offenen Issues, die eine Unit nennen (#2139), anlegen.</summary>
+    procedure BuildMentions;
     /// <summary>Schalter der Checklisten und des Statusfelds anlegen.</summary>
     procedure BuildChecklists;
     /// <summary>Schalter des Boards anlegen.</summary>
@@ -144,9 +152,24 @@ begin
   FView.BlameLinks := Check('issues.blameLinks', TAtlasOptionsTextId.SettingsIssuesBlameLinks);
   FView.BlameMaxRevisions := Number('issues.blameLinks.maxRevisions',
     TAtlasOptionsTextId.SettingsIssuesBlameMaxRevisions);
+  BuildMentions;
   // Issues in der Befehlspalette (#1270) und Kommentar-Editor (#1278).
   FView.PaletteSearch := Check('issues.paletteSearch', TAtlasOptionsTextId.SettingsIssuesPaletteSearch);
   FView.CommentEditor := Check('issues.commentEditor', TAtlasOptionsTextId.SettingsIssuesCommentEditor);
+end;
+
+procedure TAtlasTrackerGeneralPart.BuildMentions;
+begin
+  // Offene Issues, die eine Unit nennen (#2139): Hauptschalter, Kommentare und Genauigkeit der Marken darunter.
+  FView.Mentions := Check('issues.mentions', TAtlasOptionsTextId.SettingsIssuesMentions);
+  FView.MentionsComments := Check('issues.mentions.comments', TAtlasOptionsTextId.SettingsIssuesMentionsComments);
+  FView.MentionsMinimumKind := FRows.AddChoice('issues.mentions.minimumKind',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionsMinimumKind),
+    TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionUnit),
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionSymbol),
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionLine)),
+    TArray<string>.Create(TAtlasPluginSettings.cIssuesMentionUnit, TAtlasPluginSettings.cIssuesMentionSymbol,
+    TAtlasPluginSettings.cIssuesMentionLine));
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildChecklists;
