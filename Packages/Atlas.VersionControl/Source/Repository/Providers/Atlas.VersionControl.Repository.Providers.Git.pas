@@ -51,8 +51,8 @@
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), ohne Netz: blame nennt schon den Commit im
 /// Branch, einen Merge nur, wenn er die Zeile selbst geändert hat. LineOrigin nennt dazu den Merge, der ihn brachte:
 ///   log --ancestry-path --format=%H %P &lt;Commit&gt;..HEAD --
-///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil) ist
-///   der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
+///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil)
+///   ist der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
 ///   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=&lt;Text&gt;
 ///                --format=… --name-status -z --no-renames --max-count=N

@@ -1,9 +1,9 @@
 ﻿/// <summary>Findet zu einer Zeile, die ein Merge unter SVN geändert hat, die Revision im Branch (#2588).</summary>
 /// <remarks>
-/// „svn blame -g“ taugt dafür nicht: Steht svn:mergeinfo an einem Ordner über der Datei oder hat sich die Datei zwischen
-/// Branch und Merge auch auf trunk geändert, nennt es den Merge selbst oder die falsche Revision. Hier zählt, was der
-/// Merge laut „svn log -g“ übernommen hat: Sources nennt dieselbe Datei in den Branches, LineRevision vergleicht dort den
-/// Text der Zeile mit der Zeilenherkunft.
+/// „svn blame -g“ taugt dafür nicht: Steht svn:mergeinfo an einem Ordner über der Datei oder hat sich die Datei
+/// zwischen Branch und Merge auch auf trunk geändert, nennt es den Merge selbst oder die falsche Revision. Hier zählt,
+/// was der Merge laut „svn log -g“ übernommen hat: Sources nennt dieselbe Datei in den Branches, LineRevision
+/// vergleicht dort den Text der Zeile mit der Zeilenherkunft.
 /// Nicht gefunden wird eine Datei, die im Branch anders hieß. Steht der Text dort in mehreren übernommenen Revisionen
 /// (etwa „end;“), gibt es keine Antwort statt einer geratenen.</remarks>
 unit Atlas.VersionControl.Repository.Internals.SvnMerge;
@@ -29,8 +29,8 @@ type
     /// <summary>Dieselbe Datei wie APath ("/trunk/src/A.pas") in den Branches, aus denen ALog übernommen hat, in der
     /// Reihenfolge von ALog.</summary>
     class function Sources(const ALog: TAtlasSvnMergeLog; const APath: string): TArray<TAtlasSvnMergeSource>; static;
-    /// <summary>Index in ALog.Merged der Revision, aus der die Zeile AText im Branch stammt; -1, wenn sie dort nicht oder
-    /// in mehreren übernommenen Revisionen vorkommt. ALines ist die Datei im Branch, ABlame ihre Zeilenherkunft.
+    /// <summary>Index in ALog.Merged der Revision, aus der die Zeile AText im Branch stammt; -1, wenn sie dort nicht
+    /// oder in mehreren übernommenen Revisionen vorkommt. ALines ist die Datei im Branch, ABlame ihre Zeilenherkunft.
     /// </summary>
     class function LineRevision(const ALog: TAtlasSvnMergeLog; const AText: string; const ALines: TArray<string>;
       const ABlame: TArray<TAtlasVcsBlameLine>): Integer; static;

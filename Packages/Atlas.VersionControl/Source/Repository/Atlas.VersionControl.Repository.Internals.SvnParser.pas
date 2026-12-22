@@ -84,8 +84,8 @@ type
     class function ParseStatus(const AText, ARoot: string): TArray<TAtlasVcsChange>; static;
     /// <summary>Ausgabe von "svn blame --xml".</summary>
     class function ParseBlame(const AText: string): TArray<TAtlasVcsBlameLine>; static;
-    /// <summary>Ausgabe von "svn log -g -v --xml -c &lt;Revision&gt;" (#2588): der Merge mit allem, was er übernommen hat;
-    /// Merged ist leer, wenn die Revision kein Merge ist.</summary>
+    /// <summary>Ausgabe von "svn log -g -v --xml -c &lt;Revision&gt;" (#2588): der Merge mit allem, was er übernommen
+    /// hat; Merged ist leer, wenn die Revision kein Merge ist.</summary>
     class function ParseMergeLog(const AText: string): TAtlasSvnMergeLog; static;
     /// <summary>Art aus wc-status item und props; False für Einträge ohne Änderung.</summary>
     class function KindOf(const AItem, AProps: string; out AKind: TAtlasVcsChangeKind): Boolean; static;
@@ -328,8 +328,8 @@ type
     property Lines: TArray<TAtlasVcsBlameLine> read FLines;
   end;
 
-  /// <summary>Liest svn log -g -v --xml mit verschachtelten Einträgen (#2588). Pfade und Nachricht eines Eintrags stehen
-  /// vor den Einträgen darin; gelesen wird deshalb immer in den zuletzt begonnenen.</summary>
+  /// <summary>Liest svn log -g -v --xml mit verschachtelten Einträgen (#2588). Pfade und Nachricht eines Eintrags
+  /// stehen vor den Einträgen darin; gelesen wird deshalb immer in den zuletzt begonnenen.</summary>
   TSvnMergeScan = class(TSvnXmlScan)
   strict private
     /// <summary>Tiefe der offenen Einträge; der äußere ist der Merge.</summary>

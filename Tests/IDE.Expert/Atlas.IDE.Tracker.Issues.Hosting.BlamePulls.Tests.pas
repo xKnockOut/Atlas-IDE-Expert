@@ -110,7 +110,8 @@ end;
 procedure TAtlasBlamePullsTests.PullWithReason;
 begin
   Add(418, TAtlasTrackerPullState.Merged, 'Closes #412');
-  Assert.AreEqual('Pull Request #418 · Belege erneut drucken (gemergt)|#418|B'#10'Begründung anzeigen …|#418'#10, Shown);
+  Assert.AreEqual('Pull Request #418 · Belege erneut drucken (gemergt)|#418|B'#10'Begründung anzeigen …|#418'#10,
+    Shown);
 end;
 
 procedure TAtlasBlamePullsTests.EmptyBodyHasNoReason;

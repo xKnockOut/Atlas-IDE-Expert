@@ -55,7 +55,8 @@ type
     /// <summary>Öffnen sendet nichts; „Übernehmen“ ist ohne Text gesperrt, die Vorlage nur lesbar.</summary>
     [Test]
     procedure OpeningSendsNothing;
-    /// <summary>„Verfeinern“ schickt Vorlage, Projekt und Dateien; bis zur Antwort sind beide Knöpfe gesperrt.</summary>
+    /// <summary>„Verfeinern“ schickt Vorlage, Projekt und Dateien; bis zur Antwort sind beide Knöpfe
+    /// gesperrt.</summary>
     [Test]
     procedure RefineSendsDraftOnce;
     /// <summary>Die Antwort steht im zweiten Feld und lässt sich übernehmen; die Vorlage bleibt.</summary>
