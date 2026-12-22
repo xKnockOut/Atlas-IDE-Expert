@@ -153,6 +153,7 @@ contains
   Atlas.IDE.VersionControl.Shell.Branches in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Branches.pas',
   Atlas.IDE.VersionControl.Shell.Ide in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Ide.pas',
   Atlas.IDE.VersionControl.Shell.LineComparison in 'Source\Shell\Atlas.IDE.VersionControl.Shell.LineComparison.pas',
+  Atlas.IDE.VersionControl.Shell.EditorFeatures in 'Source\Shell\Atlas.IDE.VersionControl.Shell.EditorFeatures.pas',
   Atlas.IDE.VersionControl.Shell.FormCompare in 'Source\Shell\Atlas.IDE.VersionControl.Shell.FormCompare.pas',
   Atlas.IDE.VersionControl.Shell.StructureView in 'Source\Shell\Atlas.IDE.VersionControl.Shell.StructureView.pas',
   Atlas.IDE.VersionControl.Shell.Shelf in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Shelf.pas',

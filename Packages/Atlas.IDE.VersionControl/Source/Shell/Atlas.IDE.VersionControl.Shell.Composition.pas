@@ -38,13 +38,11 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
-  Atlas.IDE.VersionControl.Shell.LineComparison,
+  Atlas.IDE.VersionControl.Shell.EditorFeatures,
   Atlas.IDE.VersionControl.Shell.FormCompare,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
-  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
-  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
@@ -53,7 +51,6 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -102,14 +99,10 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  // Änderungsmarken und Zeilenhistorie (#507, #1905) mit wählbarer Vergleichsbasis (#898).
-  TAtlasVcsShellLineComparison.Start(mVcs, TAtlasIdeHost.Messages());
+  // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
+  TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
   // Fenster „Atlas-Formularvergleich“ (#2583).
   TAtlasVcsShellFormCompare.Start(GScope, mVcs);
-  // Leiste über erzeugten Dateien (#3855).
-  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
-  // Merge-Konflikte im Editor (#1892).
-  TAtlasIdeConflicts.Install(ConflictServices(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
 end;
 
@@ -118,9 +111,7 @@ begin
   GStarted := False;
   TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
-  TAtlasIdeConflicts.Uninstall;
-  TAtlasVcsShellLineComparison.Stop;
-  TAtlasIdeGeneratedFiles.Uninstall;
+  TAtlasVcsShellEditorFeatures.Stop;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
@@ -187,21 +178,17 @@ begin
   Result.ApplyFeatures :=
     procedure
     begin
-      TAtlasVcsShellLineComparison.ApplySettings;
-      TAtlasIdeGeneratedFiles.ApplySettings;
+      TAtlasVcsShellEditorFeatures.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
-      TAtlasIdeConflicts.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
     begin
-      TAtlasVcsShellLineComparison.ThemeChanged;
+      TAtlasVcsShellEditorFeatures.ThemeChanged;
       TAtlasVcsShellFormCompare.ThemeChanged;
       TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
-      TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
-      TAtlasIdeConflicts.ThemeChanged;
     end;
 end;
 
