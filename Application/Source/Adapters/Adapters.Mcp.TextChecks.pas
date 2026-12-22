@@ -16,6 +16,7 @@ uses
   Rules.Contract.Api;
 
 type
+  /// <summary>IMcpTextChecks über IRuleTextChecks (Rules).</summary>
   TMcpTextChecksAdapter = class(TInterfacedObject, IMcpTextChecks)
   private
     FChecks: IRuleTextChecks;
@@ -26,8 +27,8 @@ type
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
     /// <inheritdoc/>
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <inheritdoc/>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
@@ -49,10 +50,10 @@ begin
   Result := FChecks.Check(AFileName, ARelativePath, AText, ASettings);
 end;
 
-function TMcpTextChecksAdapter.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath,
-  AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
+function TMcpTextChecksAdapter.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>;
+  const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
 begin
-  Result := FChecks.CheckOver(AIndex, AFileName, ARelativePath, AText, ASettings);
+  Result := FChecks.CheckOver(AIndex, ARules, AFileName, ARelativePath, AText, ASettings);
 end;
 
 function TMcpTextChecksAdapter.Actions(const AFileName, ARelativePath, AText: string;

@@ -110,6 +110,7 @@
         <DCCReference Include="Text\Atlas.Text.TestRunFile.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.IdeContext.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.AssistantOrigin.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.ProjectMatching.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Xml.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Coverage.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.MapFile.Tests.pas"/>
@@ -2359,8 +2360,6 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Sections.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Matching.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.VersionControl.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Run.pas"/>
@@ -5285,6 +5284,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.StatusPage.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.RuleGaps.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.LeakSetup.pas"/>
@@ -5383,6 +5383,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.ChangedLines.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DocBrowser.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.StatusPage.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DfmPropertyRules.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.RuleGaps.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakSetup.Tests.pas"/>
@@ -5440,6 +5441,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Search.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.MergeRisks.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.VcsProjects.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.RuleGaps.pas"/>
@@ -5458,12 +5460,14 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FileFormat.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Fix.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.AffectedTests.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Changes.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
@@ -5479,6 +5483,8 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.MergeRisks.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.MergeRisks.TestSupport.pas"/>
+        <DCCReference Include="Application\Core\Core.VcsProjects.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CoverageMeasure.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.RuleGaps.Tests.pas"/>

@@ -16,6 +16,7 @@ uses
   Atlas.Common.Index.Contract;
 
 type
+  /// <summary>Prüfregeln und Korrekturen über einen Text.</summary>
   IMcpTextChecks = interface
     ['{9B069E67-971F-4FA1-BA6E-8A63DC32C7B3}']
     /// <summary>Syntaxfehler, Sprachmerkmale und Treffer der Regeln in AText, dem Inhalt von AFileName (absoluter
@@ -24,9 +25,10 @@ type
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
     /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
-    /// Stand, get_merge_risks #3637).</summary>
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    /// Stand, get_merge_risks #3637) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal; leer = alle).
+    /// </summary>
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <summary>Korrekturen und Unterdrückungen der Treffer in ARange samt try/finally um Create-Zuweisungen der
     /// Startzeile (#42), geprüft wie Check.</summary>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;

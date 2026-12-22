@@ -41,7 +41,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.Plugin.Projects.Matching,
+  Atlas.Text.ProjectMatching,
   Atlas.Plugin.Projects.VersionControl,
   Atlas.VersionControl.Repository.Contract;
 

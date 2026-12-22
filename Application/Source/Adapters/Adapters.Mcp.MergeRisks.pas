@@ -3,16 +3,19 @@
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: get_merge_risks (#3637) fragt über IMcpMergeRisks, der Host führt probeweise
 /// mit Git zusammen (TMergeRisks) und prüft jeden Stand mit der Prüfung aus Mcp. Erzeugt nur in Shell.* und in Tests;
-/// kennt nur den Mcp-Contract und den Host.</remarks>
+/// kennt nur den Mcp-Contract und den Host. Ohne Ziel gilt der Hauptbranch des Arbeitsordners aus vcs.projects.
+/// CheckOf nutzt auch die Kommandozeile (Shell.Composition.MergeRisks).</remarks>
 unit Adapters.Mcp.MergeRisks;
 
 interface
 
 uses
   Mcp.Contract.MergeRisks,
-  Core.CheckCi;
+  Core.CheckCi,
+  Core.MergeRisks;
 
 type
+  /// <summary>IMcpMergeRisks über TMergeRisks (Core) und den Git-Zugang des Hosts.</summary>
   TMcpMergeRiskAdapter = class(TInterfacedObject, IMcpMergeRisks)
   private
     FGit: TCheckCiGit;
@@ -21,6 +24,8 @@ type
     constructor Create(const AGit: TCheckCiGit);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AGit: TCheckCiGit): IMcpMergeRisks; static;
+    /// <summary>Prüfung des Hosts über die Prüfung aus Mcp; nil ohne ACheck.</summary>
+    class function CheckOf(const ACheck: TMcpMergeRiskCheck): TMergeRiskCheck; static;
     /// <inheritdoc/>
     function Run(const AQuery: TMcpMergeRiskQuery; const ACheck: TMcpMergeRiskCheck; out AFailed: Boolean): string;
   end;
@@ -28,7 +33,7 @@ type
 implementation
 
 uses
-  Core.MergeRisks;
+  Core.VcsProjects;
 
 constructor TMcpMergeRiskAdapter.Create(const AGit: TCheckCiGit);
 begin
@@ -41,8 +46,7 @@ begin
   Result := TMcpMergeRiskAdapter.Create(AGit);
 end;
 
-/// <summary>Prüfung des Hosts über die Prüfung aus Mcp; nil ohne ACheck.</summary>
-function CheckOf(const ACheck: TMcpMergeRiskCheck): TMergeRiskCheck;
+class function TMcpMergeRiskAdapter.CheckOf(const ACheck: TMcpMergeRiskCheck): TMergeRiskCheck;
 begin
   if not Assigned(ACheck) then
   begin
@@ -88,6 +92,7 @@ begin
   mRequest.Folder := AQuery.Root;
   mRequest.Branch := AQuery.Branch;
   mRequest.Target := AQuery.Target;
+  mRequest.MainBranch := TCoreVcsProjects.MainBranchOf(AQuery.Projects, AQuery.Root);
   mRequest.Depth := AQuery.Depth;
   mHost := Default(TMergeRiskHost);
   mHost.Git := FGit;

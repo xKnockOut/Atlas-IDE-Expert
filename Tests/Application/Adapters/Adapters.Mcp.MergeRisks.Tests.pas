@@ -9,22 +9,18 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Core.MergeRisks.TestSupport;
 
 type
   [TestFixture]
   TMcpMergeRiskAdapterTests = class
   private
-    FFolder: string;
-    FGit: string;
-    procedure Git(const AArguments: TArray<string>);
-    procedure Put(const AName, AText: string);
-    procedure Commit(const AMessage: string);
-    /// <summary>Repository mit Basis.pas und Nutzer.pas; Branch ziel ersetzt in Basis.pas AOld durch ANew, Branch
-    /// feature legt Neu.pas mit ANeu an und ist ausgecheckt.</summary>
-    procedure Prepare(const AOld, ANew, ANeu: string);
+    FRepository: TMergeRiskRepository;
     /// <summary>JSON-Antwort von get_merge_risks für feature gegen ziel.</summary>
     function Run(out AFailed: Boolean): string;
+    /// <summary>Wie Run mit dem Ziel ATarget und den Zuordnungen AProjects aus vcs.projects.</summary>
+    function RunAgainst(const ATarget, AProjects: string; out AFailed: Boolean): string;
     function Fingerprint: string;
   public
     [Setup]
@@ -62,6 +58,12 @@ type
     /// werden nicht geprüft.</summary>
     [Test]
     procedure NamesTextConflicts;
+    /// <summary>Eine Unit mit Umlaut im Dateinamen wird gelesen und geprüft wie jede andere.</summary>
+    [Test]
+    procedure ReadsUnitWithUmlautName;
+    /// <summary>Ohne Ziel gilt der Hauptbranch des Ordners aus vcs.projects.</summary>
+    [Test]
+    procedure TakesTargetFromProjects;
     /// <summary>Arbeitskopie, Git-Index, HEAD und Branches sind nach dem Aufruf unverändert.</summary>
     [Test]
     procedure LeavesRepositoryUnchanged;
@@ -75,13 +77,8 @@ uses
   System.Hash,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Extractor,
   Shell.Composition.Platform,
-  Core.VersionControlChanges,
-  Core.VersionControl.TestSupport,
   Core.MergeRisks,
   Atlas.Common.Configuration.Contract,
   Rules.Builtin,
@@ -93,129 +90,42 @@ uses
   Adapters.Mcp.TextChecks,
   Adapters.Mcp.MergeRisks;
 
-const
-  cSystem =
-    'unit System;'#10 +
-    'interface'#10 +
-    'type'#10 +
-    '  TObject = class'#10 +
-    '    constructor Create;'#10 +
-    '  end;'#10 +
-    'implementation'#10 +
-    'constructor TObject.Create;'#10 +
-    'begin'#10 +
-    'end;'#10 +
-    'end.';
-  cBasis =
-    'unit Basis;'#10 +
-    'interface'#10 +
-    'type'#10 +
-    '  TBox = class'#10 +
-    '  public'#10 +
-    '    Wert: Integer;'#10 +
-    '  end;'#10 +
-    '  TMarke = class'#10 +
-    '  end;'#10 +
-    'procedure Zaehle;'#10 +
-    'implementation'#10 +
-    'procedure Zaehle;'#10 +
-    'begin'#10 +
-    'end;'#10 +
-    'end.'#10;
-  cNutzer =
-    'unit Nutzer;'#10 +
-    'interface'#10 +
-    'implementation'#10 +
-    'uses Basis;'#10 +
-    'var'#10 +
-    '  B: TBox;'#10 +
-    'initialization'#10 +
-    '  B := TBox.Create;'#10 +
-    'end.'#10;
-  cNeuHead =
-    'unit Neu;'#10 +
-    'interface'#10 +
-    'implementation'#10 +
-    'uses Basis;'#10 +
-    'procedure Los;'#10 +
-    'var'#10 +
-    '  B: TBox; M: TMarke; Z: Integer;'#10 +
-    'begin'#10 +
-    '  B := TBox.Create;'#10;
-  cNeuTail =
-    'end;'#10 +
-    'end.'#10;
-
 { TMcpMergeRiskAdapterTests }
 
 procedure TMcpMergeRiskAdapterTests.Setup;
 begin
-  FGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
-  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasMergeRisks-' + TGUID.NewGuid.ToString.Substring(1, 8));
-  TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Src'));
+  FRepository := TMergeRiskRepository.Create;
 end;
 
 procedure TMcpMergeRiskAdapterTests.TearDown;
 begin
-  RemoveFolder(FFolder);
-  FFolder := '';
-  FGit := '';
-end;
-
-procedure TMcpMergeRiskAdapterTests.Git(const AArguments: TArray<string>);
-begin
-  Exec(TShellPlatformAdapters.CreateVcsRunner(True, nil), FGit, AArguments, FFolder);
-end;
-
-procedure TMcpMergeRiskAdapterTests.Put(const AName, AText: string);
-begin
-  TFile.WriteAllText(TPath.Combine(TPath.Combine(FFolder, 'Src'), AName), AText, TEncoding.UTF8);
-end;
-
-procedure TMcpMergeRiskAdapterTests.Commit(const AMessage: string);
-begin
-  Git(['add', '-A']);
-  Git(['commit', '-q', '-m', AMessage]);
-end;
-
-procedure TMcpMergeRiskAdapterTests.Prepare(const AOld, ANew, ANeu: string);
-begin
-  Git(['init', '-q']);
-  Git(['config', 'user.name', 'Atlas Test']);
-  Git(['config', 'user.email', 'test@example.org']);
-  Git(['config', 'core.autocrlf', 'false']);
-  Git(['config', 'commit.gpgsign', 'false']);
-  Put('Basis.pas', cBasis);
-  Put('Nutzer.pas', cNutzer);
-  Commit('Basis');
-  Git(['branch', 'feature']);
-  Git(['checkout', '-q', '-b', 'ziel']);
-  Put('Basis.pas', cBasis.Replace(AOld, ANew));
-  Commit('Ziel geändert (#7)');
-  Git(['checkout', '-q', 'feature']);
-  Put('Neu.pas', cNeuHead + ANeu + cNeuTail);
-  Commit('Neu.pas');
+  FreeAndNil(FRepository);
 end;
 
 function TMcpMergeRiskAdapterTests.Run(out AFailed: Boolean): string;
+begin
+  Result := RunAgainst('ziel', '', AFailed);
+end;
+
+function TMcpMergeRiskAdapterTests.RunAgainst(const ATarget, AProjects: string; out AFailed: Boolean): string;
 var
   mIndex: ISymbolIndex;
   mCode: TMcpCodeTools;
   mQuery: TMcpMergeRiskQuery;
 begin
-  mIndex := TSymbolIndex.Create;
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cSystem, TPath.Combine(TPath.GetTempPath, 'System.pas'), nil));
+  mIndex := TMergeRiskRepository.SystemIndex;
   mCode := TMcpCodeTools.Create(mIndex, nil, nil);
   try
     mQuery := Default(TMcpMergeRiskQuery);
-    mQuery.Root := FFolder;
-    mQuery.Target := 'ziel';
+    mQuery.Root := FRepository.Folder;
+    mQuery.Target := ATarget;
+    mQuery.Projects := AProjects;
     mQuery.Depth := 1;
     mQuery.Json := True;
     Result := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.CreateVcsRunner(True, nil),
-      FGit)).Run(mQuery, TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(
+      FRepository.GitTool)).Run(mQuery, TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(
       TMcpTextChecksAdapter.Create(TRuleTextChecksProvider.Create(BuiltinRules, nil, nil)), TServerSettings.Default,
-      FFolder)), AFailed);
+      FRepository.Folder)), AFailed);
   finally
     mCode.Free;
   end;
@@ -242,14 +152,11 @@ begin
 end;
 
 function TMcpMergeRiskAdapterTests.Fingerprint: string;
-var
-  mRunner: IAtlasVcsRunner;
 begin
-  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
-  Result := Exec(mRunner, FGit, ['status', '--porcelain=v1', '-uall'], FFolder) + '|' +
-    Exec(mRunner, FGit, ['rev-parse', 'HEAD'], FFolder) + '|' +
-    Exec(mRunner, FGit, ['for-each-ref', '--format=%(refname) %(objectname)'], FFolder) + '|' +
-    THashSHA2.GetHashString(TFile.ReadAllText(TPath.Combine(TPath.Combine(FFolder, '.git'), 'index'),
+  Result := FRepository.Git(['status', '--porcelain=v1', '-uall']) + '|' +
+    FRepository.Git(['rev-parse', 'HEAD']) + '|' +
+    FRepository.Git(['for-each-ref', '--format=%(refname) %(objectname)']) + '|' +
+    THashSHA2.GetHashString(TFile.ReadAllText(TPath.Combine(TPath.Combine(FRepository.Folder, '.git'), 'index'),
     TEncoding.ANSI));
 end;
 
@@ -257,11 +164,11 @@ procedure TMcpMergeRiskAdapterTests.ReportsRenameAgainstNewUse;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
   Assert.AreEqual('Src/Neu.pas:10:Zaehle|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
   Assert.IsFalse(mFailed);
 end;
@@ -270,11 +177,11 @@ procedure TMcpMergeRiskAdapterTests.ReportsRemovedFieldAgainstNewRead;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('    Wert: Integer;'#10, '', '  B.Wert := 1;'#10);
+  FRepository.Prepare('    Wert: Integer;'#10, '', '  B.Wert := 1;'#10);
   Assert.AreEqual('Src/Neu.pas:10:Wert|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
 end;
 
@@ -282,11 +189,11 @@ procedure TMcpMergeRiskAdapterTests.ReportsSignatureChangeAgainstNewCall;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Zaehle;', 'Zaehle(A: Integer);', '  Zaehle;'#10);
+  FRepository.Prepare('Zaehle;', 'Zaehle(A: Integer);', '  Zaehle;'#10);
   Assert.AreEqual('Src/Neu.pas:10:Zaehle|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
 end;
 
@@ -294,11 +201,11 @@ procedure TMcpMergeRiskAdapterTests.ReportsRecordInsteadOfClass;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('TMarke = class', 'TMarke = record', '  if M <> nil then'#10'    Zaehle;'#10);
+  FRepository.Prepare('TMarke = class', 'TMarke = record', '  if M <> nil then'#10'    Zaehle;'#10);
   Assert.AreEqual('Src/Neu.pas:10:M|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
 end;
 
@@ -306,11 +213,11 @@ procedure TMcpMergeRiskAdapterTests.ReportsChangedFieldTypeWithItsCommit;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Wert: Integer', 'Wert: string', '  Z := B.Wert;'#10);
+  FRepository.Prepare('Wert: Integer', 'Wert: string', '  Z := B.Wert;'#10);
   Assert.AreEqual('Src/Neu.pas:10:B|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
 end;
 
@@ -318,11 +225,11 @@ procedure TMcpMergeRiskAdapterTests.ReportsNothingWhenBothSidesFit;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Zaehle;', 'Zaehlen;', '  B.Wert := 1;'#10);
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  B.Wert := 1;'#10);
   Assert.AreEqual('', FindingsOf(Run(mFailed)));
 end;
 
@@ -330,11 +237,11 @@ procedure TMcpMergeRiskAdapterTests.IgnoresErrorOfOneSide;
 var
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Zaehle;', 'Zaehlen;', '  Unbekannt;'#10);
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  Unbekannt;'#10);
   Assert.AreEqual('', FindingsOf(Run(mFailed)));
 end;
 
@@ -343,17 +250,52 @@ var
   mFailed: Boolean;
   mRoot: TJSONObject;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
-  Put('Basis.pas', cBasis.Replace('Zaehle;', 'Zaehlt;'));
-  Commit('Zaehle umbenannt');
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
+  FRepository.Put('Basis.pas', cBasis.Replace('Zaehle;', 'Zaehlt;'));
+  FRepository.Commit('Zaehle umbenannt');
   mRoot := TJsonRead.ParseObject(Run(mFailed));
   try
     Assert.AreEqual('Src/Basis.pas', string.Join(',', TJsonRead.Strings(mRoot, 'conflicts')));
     Assert.AreEqual('Src/Neu.pas', string.Join(',', TJsonRead.Strings(mRoot, 'checked')));
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TMcpMergeRiskAdapterTests.ReadsUnitWithUmlautName;
+var
+  mFailed: Boolean;
+begin
+  if not FRepository.HasGit then
+  begin
+    Exit;
+  end;
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  B.Wert := 1;'#10);
+  FRepository.Put('Prüfung.pas', 'unit Prüfung;'#10'interface'#10'implementation'#10'uses Basis;'#10 +
+    'initialization'#10'  Zaehle;'#10'end.'#10);
+  FRepository.Commit('Prüfung.pas');
+  Assert.AreEqual('Src/Prüfung.pas:6:Zaehle|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
+end;
+
+procedure TMcpMergeRiskAdapterTests.TakesTargetFromProjects;
+var
+  mFailed: Boolean;
+  mRoot: TJSONObject;
+begin
+  if not FRepository.HasGit then
+  begin
+    Exit;
+  end;
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
+  mRoot := TJsonRead.ParseObject(RunAgainst('', Format('[{"match": %s, "mainBranch": "ziel"}]',
+    [TJsonText.Quote(FRepository.Folder)]), mFailed));
+  try
+    Assert.AreEqual('ziel', TJsonRead.Text(mRoot, 'target'));
+    Assert.AreEqual(1, Integer(Length(TJsonRead.Objects(mRoot, 'findings'))));
   finally
     mRoot.Free;
   end;
@@ -364,12 +306,12 @@ var
   mBefore: string;
   mFailed: Boolean;
 begin
-  if FGit = '' then
+  if not FRepository.HasGit then
   begin
     Exit;
   end;
-  Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
-  Put('Nutzer.pas', cNutzer + '// offen'#10);
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  Zaehle;'#10);
+  FRepository.Put('Nutzer.pas', cNutzer + '// offen'#10);
   mBefore := Fingerprint;
   Run(mFailed);
   Assert.AreEqual(mBefore, Fingerprint);
