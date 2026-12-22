@@ -13,13 +13,13 @@ type
     Caption, Switch, DeleteMerged, DeleteSelected, Refresh, BaseCaption, BaseHint, FilterCaption, FilterAll,
     FilterLocal, FilterRemote, FilterMerged, SearchHint, ColumnBranch, ColumnState, ColumnAhead, ColumnBehind,
     ColumnCommit, ColumnAuthor, ColumnIssue, StateCurrent, StateMain, StateMerged, StateEquivalent, StateUnmerged,
-    StatePending, StateUnknown, StateGone, StateWorktree, StatusGit, StatusSvn, StatusPending, Keys, Loading, Empty,
-    EmptyFiltered, NoVcs, NoFolder, NoTool, ListFailed, ReasonTool, ReasonLogin, ReasonTimeout, ReasonRejected,
-    BlockCurrent, BlockMain, BlockWorktree, BlockUnmerged, BlockUnknown, BlockName, MenuSwitch, MenuDelete, MenuCopy,
-    MenuRestore, DeleteTitle, DeleteNone, DeleteOne, DeleteMany, DeleteOneServer, DeleteManyServer, DeleteRemote,
-    DeleteForced, DeleteMessage, DeleteMessageDefault, DeleteMessageHint, DeleteRestore, DeleteSvnNote, DeleteRun,
-    SwitchAsk, SwitchDone, SwitchFailed, Deleted, DeleteFailed, RestoreFailed,
-    RestoreMissing);
+    StateUnused, StatePending, StateUnknown, StateGone, StateWorktree, StatusGit, StatusSvn, StatusPending, Keys,
+    Loading, Empty, EmptyFiltered, NoVcs, NoFolder, NoTool, ListFailed, ReasonTool, ReasonLogin, ReasonTimeout,
+    ReasonRejected, BlockCurrent, BlockMain, BlockWorktree, BlockUnmerged, BlockUnknown, BlockName, MenuSwitch,
+    MenuDelete, MenuCopy, MenuRestore, DeleteTitle, DeleteNone, DeleteOne, DeleteMany, DeleteOneServer,
+    DeleteManyServer, DeleteRemote, DeleteForced, DeleteMessage, DeleteMessageDefault, DeleteMessageHint,
+    DeleteRestore, DeleteSvnNote, DeleteRun, SwitchAsk, SwitchAskUnknown, SwitchDone, SwitchFailed, Deleted,
+    DeleteFailed, DeleteChanged, RestoreFailed, RestoreMissing);
 
   /// <summary>Texte des Fensters in der Sprache der Oberfläche.</summary>
   TAtlasBranchOverviewTexts = class
@@ -63,6 +63,7 @@ const
      'gemergt',
      'gleichwertig enthalten',
      '%d nicht gemergt',
+     'ohne eigene Commits',
      'wird ermittelt …',
      'nicht ermittelt',
      'auf dem Server gelöscht',
@@ -109,10 +110,12 @@ const
      'Branches, die ohne Merge-Verfolgung übernommen wurden, gelten als nicht gemergt und fehlen hier.',
      'Löschen',
      'Auf %s umschalten? %d geänderte Dateien der Arbeitskopie wandern mit.',
+     'Auf %s umschalten? Ob die Arbeitskopie geänderte Dateien hat, ließ sich nicht feststellen.',
      'Atlas: auf %s umgeschaltet.',
      'Atlas: Umschalten auf %s gescheitert: %s.',
      'Atlas: %d Branches gelöscht. Wiederherstellungsliste: %s',
      'Atlas: %d Branches gelöscht, %d nicht (%s): %s. Wiederherstellungsliste: %s',
+     'Atlas: Nicht gelöscht, weil seit dem Einlesen geändert oder auf dem Server noch nicht gemergt: %s',
      'Atlas: nichts gelöscht, denn die Wiederherstellungsliste lässt sich nicht schreiben: %s',
      'Atlas: Es gibt noch keine Wiederherstellungsliste. Sie entsteht, wenn Atlas zum ersten Mal Branches löscht.'),
     ('Atlas Branches',
@@ -140,6 +143,7 @@ const
      'merged',
      'same content in base',
      '%d not merged',
+     'no commits of its own',
      'checking …',
      'not available',
      'deleted on the server',
@@ -185,10 +189,12 @@ const
      'Branches merged without merge tracking count as not merged and are missing here.',
      'Delete',
      'Switch to %s? %d changed files of the working copy move along.',
+     'Switch to %s? It could not be determined whether the working copy has changed files.',
      'Atlas: switched to %s.',
      'Atlas: switching to %s failed: %s.',
      'Atlas: %d branches deleted. Restore list: %s',
      'Atlas: %d branches deleted, %d not (%s): %s. Restore list: %s',
+     'Atlas: Not deleted because changed since reading or not yet merged on the server: %s',
      'Atlas: nothing deleted because the restore list cannot be written: %s',
      'Atlas: there is no restore list yet. It is created when Atlas deletes branches for the first time.'));
 

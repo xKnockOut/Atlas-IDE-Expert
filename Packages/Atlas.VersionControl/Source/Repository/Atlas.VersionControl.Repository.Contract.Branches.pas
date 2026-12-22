@@ -11,8 +11,9 @@ uses
 type
   /// <summary>Stand eines Branchs gegenüber der Basis. Contained: alle Commits liegen in der Basis. Equivalent: die
   /// Commits fehlen, ihr Inhalt steckt aber in der Basis (Squash- oder Rebase-Merge). Unmerged: Commits fehlen.
-  /// Unknown: nicht ermittelt.</summary>
-  TAtlasVcsBranchMergeState = (Unknown, Contained, Equivalent, Unmerged);
+  /// Unknown: nicht ermittelt. Unused (SVN): seit dem Anlegen ohne eigene Revision; nicht gemergt, nur unbenutzt.
+  /// </summary>
+  TAtlasVcsBranchMergeState = (Unknown, Contained, Equivalent, Unmerged, Unused);
 
   /// <summary>Warum ein Branch nicht gelöscht wird; None = löschbar.</summary>
   TAtlasVcsCleanupBlock = (None, Current, Main, Worktree, Unmerged, Unknown, Equivalent, RemoteNotIncluded,
@@ -36,11 +37,17 @@ type
     /// <summary>Git: der verfolgte Branch ist auf dem Server gelöscht (nur ein Hinweis, nie Grund zum Löschen).
     /// </summary>
     Gone: Boolean;
-    /// <summary>Git: ein lokaler Branch, dessen Commits alle im aktuellen liegen; nur dann nimmt git branch -d ihn
-    /// ohne Weiteres an, denn es vergleicht nicht mit der Basis.</summary>
-    InHead: Boolean;
+    /// <summary>Git: der lokale Branch verfolgt einen vorhandenen entfernten; dann vergleicht git branch -d mit
+    /// diesem statt mit dem aktuellen Branch.</summary>
+    Tracked: Boolean;
+    /// <summary>Git: git branch -d nimmt den lokalen Branch an, weil seine Commits alle im verfolgten Branch liegen,
+    /// ohne verfolgten im aktuellen. Mit der Basis vergleicht es nicht.</summary>
+    PlainDelete: Boolean;
     /// <summary>Ordner eines anderen Worktrees bzw. einer Arbeitskopie auf diesem Branch; '' ohne.</summary>
     Worktree: string;
+    /// <summary>Git: Sperre eines entfernten Branchs, dessen lokales Gegenstück der aktuelle Branch (Current) oder in
+    /// einem anderen Worktree ausgecheckt ist (Worktree); sonst None.</summary>
+    Held: TAtlasVcsCleanupBlock;
     /// <summary>Git: Hash der Spitze. SVN: letzte Revision.</summary>
     Tip: string;
     /// <summary>Zeitpunkt des letzten Commits (UTC); 0 unbekannt.</summary>
@@ -63,6 +70,9 @@ type
     /// <summary>Basis des Vergleichs (Git: Name wie in Name, SVN: Pfad wie bei MeasureBranch), nie löschbar; ''
     /// ohne eigene.</summary>
     Base: string;
+    /// <summary>Git: Basis ohne Remote; der lokale und die entfernten Branches dieses Namens sind nie löschbar. ''
+    /// ohne.</summary>
+    BaseLocal: string;
     /// <summary>Git: „Entfernte auch“.</summary>
     IncludeRemote: Boolean;
     /// <summary>Git: eigene Bestätigung für Branches, die nur git branch -D löscht: gleichwertig enthaltene und
@@ -83,8 +93,9 @@ type
     /// Git: lokale und entfernte samt Worktree. SVN: Ordner unter dem Ort aus AOptions.</summary>
     function ListBranches(const AOptions: TAtlasVcsSvnBranchOptions;
       out ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
-    /// <summary>Abstand und Stand von ABranch gegenüber ABase ermitteln (Git: Name wie in Name, SVN: Pfad des
-    /// Hauptbranchs, '' = trunk). Ohne Ergebnis -1 und Unknown.</summary>
+    /// <summary>Abstand und Stand von ABranch gegenüber ABase ermitteln (Git: voller Ref wie "refs/heads/main", damit
+    /// kein Tag gleichen Namens gewinnt, SVN: Pfad des Hauptbranchs, '' = trunk). Ohne Ergebnis -1 und Unknown.
+    /// </summary>
     function MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
       var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
     /// <summary>SVN: Ort der Branches im Repository ohne "^/" aus AOptions; Failed ohne Layout oder bei einem Muster

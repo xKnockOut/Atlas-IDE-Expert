@@ -67,7 +67,6 @@ uses
   Vcl.Controls,
   Vcl.Dialogs,
   Vcl.Forms,
-  Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.Plugin.Diagnostics.Contract,
@@ -149,10 +148,11 @@ type
     procedure Switch(AIndex: Integer);
     /// <summary>Umschalten ohne weitere Frage.</summary>
     procedure SwitchNow(const ABranch: TAtlasVcsBranchStatus);
-    /// <summary>Dialog, Wiederherstellungsliste und Löschen der Branches AIndexes.</summary>
+    /// <summary>Dialog zum Löschen der Branches AIndexes und nach der Bestätigung DeleteNow.</summary>
     procedure Delete(const AIndexes: TArray<Integer>);
-    /// <summary>Bestätigten Auftrag ARequest ausführen und melden.</summary>
-    procedure DeleteNow(const ARequest: TAtlasVcsCleanupRequest; const AFile: string);
+    /// <summary>Bestätigten Auftrag ARequest im Hintergrund ausführen (neu lesen, Wiederherstellungsliste, löschen) und
+    /// melden.</summary>
+    procedure DeleteNow(const ARequest: TAtlasVcsCleanupRequest);
     /// <summary>Nach Umschalten oder Löschen: melden, Knöpfe freigeben und neu lesen.</summary>
     procedure Finish(const AMessage: string);
     /// <summary>Wiederherstellungsliste mit dem Programm für .txt öffnen.</summary>
@@ -181,6 +181,29 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+/// <summary>Frage vor dem Umschalten auf ABranch bei ACount geänderten Dateien; -1 = nicht feststellbar.</summary>
+function SwitchQuestion(const ABranch: string; ACount: Integer): string;
+begin
+  if ACount < 0 then
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAskUnknown, [ABranch]);
+  end
+  else
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAsk, [ABranch, ACount]);
+  end;
+end;
+
+/// <summary>Hängt vor dem Löschen den Abschnitt der Arbeitskopie ARoot an die Wiederherstellungsliste AFile.</summary>
+function RestoreSaver(const APlan: IAtlasBranchOverviewPlan; const AFile, ARoot: string): TAtlasBranchRestoreSave;
+begin
+  Result :=
+    function(const ARequest: TAtlasVcsCleanupRequest): Boolean
+    begin
+      Result := TAtlasBranchRestoreFile.Append(AFile, APlan.RestoreText(ARequest, ARoot, Now));
+    end;
 end;
 
 { TBranchOverviewState }
@@ -504,7 +527,8 @@ begin
   end;
   mBranch := FData.Branches[AIndex];
   mOpen := Opener(False);
-  mCount := 0;
+  // Unbekannt ist nicht „keine“: Dann fragt Atlas auch.
+  mCount := -1;
   SetBusy(True);
   Run(
     procedure
@@ -520,8 +544,7 @@ begin
     end,
     procedure
     begin
-      if (mCount = 0) or Confirmed(TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAsk,
-        [mBranch.LocalName, mCount])) then
+      if (mCount = 0) or Confirmed(SwitchQuestion(mBranch.LocalName, mCount)) then
       begin
         SwitchNow(mBranch);
       end
@@ -568,56 +591,46 @@ end;
 procedure TBranchOverviewState.Delete(const AIndexes: TArray<Integer>);
 var
   mRequest: TAtlasVcsCleanupRequest;
-  mFile: string;
 begin
-  if FBusy or (Length(AIndexes) = 0) or
-    not TAtlasBranchDeleteDialog.Execute(FServices.Plan, FData, AIndexes, mRequest) then
+  if not FBusy and (Length(AIndexes) > 0) and
+    TAtlasBranchDeleteDialog.Execute(FServices.Plan, FData, AIndexes, mRequest) then
   begin
-    Exit;
-  end;
-  mFile := TAtlasBranchRestoreFile.DefaultFile;
-  if TAtlasBranchRestoreFile.Append(mFile, FServices.Plan.RestoreText(mRequest, FData.Root, Now)) then
-  begin
-    DeleteNow(mRequest, mFile);
-  end
-  else
-  begin
-    FServices.Vcs.Report(TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.RestoreFailed, [mFile]));
+    DeleteNow(mRequest);
   end;
 end;
 
-procedure TBranchOverviewState.DeleteNow(const ARequest: TAtlasVcsCleanupRequest; const AFile: string);
+procedure TBranchOverviewState.DeleteNow(const ARequest: TAtlasVcsCleanupRequest);
 var
   mPlan: IAtlasBranchOverviewPlan;
   mOpen: TFunc<IAtlasVersionControl>;
-  mSteps: TArray<TAtlasVcsBranchStep>;
+  mOptions: TAtlasVcsSvnBranchOptions;
+  mRequest: TAtlasVcsCleanupRequest;
   mRun: TAtlasBranchDeleteRun;
-  mKind: TAtlasVcsKind;
   mFile: string;
+  mSave: TAtlasBranchRestoreSave;
 begin
   mPlan := FServices.Plan;
-  mSteps := TAtlasVcsBranchCleanup.DeleteSteps(ARequest);
-  mKind := ARequest.Kind;
-  mFile := AFile;
+  mOptions := FOptions;
+  mRequest := ARequest;
+  mFile := TAtlasBranchRestoreFile.DefaultFile;
+  mSave := RestoreSaver(mPlan, mFile, FData.Root);
   mRun := Default(TAtlasBranchDeleteRun);
   mOpen := Opener(True);
   SetBusy(True);
   Run(
     procedure
-    var
-      mBranching: IAtlasVcsBranching;
     begin
-      if not Supports(mOpen(), IAtlasVcsBranching, mBranching) then
-      begin
-        mBranching := nil;
-      end;
-      mRun := mPlan.Run(mBranching, mSteps);
+      mRun := mPlan.Delete(mOpen(), mOptions, mRequest, mSave);
     end,
     procedure
     begin
-      TAtlasGuard.Log(Format('Branches: %d entfernt, %d gescheitert, %s', [mRun.Deleted, Length(mRun.Failed),
-        AtlasVcsOutcomeName(mRun.Reason)]));
-      Finish(TAtlasBranchOverviewCells.DeleteMessage(mKind, mRun, mFile));
+      TAtlasGuard.Log(Format('Branches: %d deleted, %d failed, %d changed, %s', [mRun.Deleted,
+        Length(mRun.Failed), Length(mRun.Changed), AtlasVcsOutcomeName(mRun.Reason)]));
+      if Length(mRun.Changed) > 0 then
+      begin
+        FServices.Vcs.Report(TAtlasBranchOverviewCells.ChangedMessage(mRun));
+      end;
+      Finish(TAtlasBranchOverviewCells.DeleteMessage(mRequest.Kind, mRun, mFile));
     end);
 end;
 

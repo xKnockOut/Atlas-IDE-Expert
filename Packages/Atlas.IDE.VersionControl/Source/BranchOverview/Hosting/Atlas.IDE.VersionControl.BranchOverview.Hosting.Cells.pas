@@ -36,9 +36,12 @@ type
     class function DeleteHeader(AKind: TAtlasVcsKind; ACount: Integer): string; static;
     /// <summary>Befehle ASteps im Klartext, einer je Zeile.</summary>
     class function CommandText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>): string; static;
-    /// <summary>Meldung nach dem Löschen; AFile ist die Wiederherstellungsliste.</summary>
+    /// <summary>Meldung nach dem Löschen; AFile ist die Wiederherstellungsliste. '' wenn nichts zu löschen blieb, dann
+    /// sagt ChangedMessage, warum.</summary>
     class function DeleteMessage(AKind: TAtlasVcsKind; const ARun: TAtlasBranchDeleteRun;
       const AFile: string): string; static;
+    /// <summary>Meldung über Branches, die seit dem Einlesen geändert und deshalb geblieben sind; '' ohne.</summary>
+    class function ChangedMessage(const ARun: TAtlasBranchDeleteRun): string; static;
     /// <summary>Grund eines gescheiterten Aufrufs in Worten.</summary>
     class function Reason(AKind: TAtlasVcsKind; AOutcome: TAtlasVcsOutcome): string; static;
   end;
@@ -85,6 +88,8 @@ begin
       Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.StateEquivalent);
     TAtlasVcsBranchMergeState.Unmerged:
       Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StateUnmerged, [ABranch.Ahead]);
+    TAtlasVcsBranchMergeState.Unused:
+      Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.StateUnused);
   else
     Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.StateUnknown);
     if APending then
@@ -268,15 +273,33 @@ end;
 class function TAtlasBranchOverviewCells.DeleteMessage(AKind: TAtlasVcsKind; const ARun: TAtlasBranchDeleteRun;
   const AFile: string): string;
 begin
-  if ARun.Reason = TAtlasVcsOutcome.Ok then
+  Result := '';
+  if ARun.SaveFailed then
   begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.Deleted, [ARun.Deleted, AFile]);
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.RestoreFailed, [AFile]);
+  end
+  else if ARun.Reason = TAtlasVcsOutcome.Ok then
+  begin
+    if ARun.Deleted > 0 then
+    begin
+      Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.Deleted, [ARun.Deleted, AFile]);
+    end;
   end
   else
   begin
     Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.DeleteFailed, [ARun.Deleted,
       Length(ARun.Failed) + ARun.Skipped, Reason(AKind, ARun.Reason),
       StringReplace(CommandText(AKind, ARun.Failed), #13#10, '; ', [rfReplaceAll]), AFile]);
+  end;
+end;
+
+class function TAtlasBranchOverviewCells.ChangedMessage(const ARun: TAtlasBranchDeleteRun): string;
+begin
+  Result := '';
+  if Length(ARun.Changed) > 0 then
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.DeleteChanged,
+      [string.Join(', ', ARun.Changed)]);
   end;
 end;
 
