@@ -1,7 +1,8 @@
 ﻿/// <summary>Tests: Ablauf der Prüfung beim Beenden eines Issues mit einem Dialog als Attrappe.</summary>
 /// <remarks>
 /// Ablauf beim Beenden (#2053): Dialog öffnen, Antworten zeigen, nach der Entscheidung beenden, höchstens ein offener
-/// Dialog, Anhalten. Tracker, Server und Testliste sind Rückrufe des Tests.</remarks>
+/// Dialog, Anhalten. Dazu die Entscheidungen zwischen Prüfung und Beenden. Tracker, Server und Testliste sind Rückrufe
+/// des Tests.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueFinish.Tests;
 
 interface
@@ -109,6 +110,45 @@ type
     /// <summary>Angehalten: Dialog verworfen, seine Ereignisse wirken nicht mehr, kein neuer Dialog.</summary>
     [Test]
     procedure StopDiscardsTheDialog;
+  end;
+
+  /// <summary>Tests der Entscheidungen zwischen Prüfung und Beenden.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueEndFlowTests = class
+  private
+    /// <summary>Kennung des begonnenen Issues; '' ohne.</summary>
+    FCurrent: string;
+    /// <summary>Gibt es eine Prüfung?</summary>
+    FChecks: Boolean;
+    /// <summary>Beenden, das die Prüfung bekam.</summary>
+    FEnding: TAtlasFinishEnding;
+    /// <summary>Aufrufe der Umgebung in ihrer Reihenfolge.</summary>
+    FLog: string;
+    /// <summary>Umgebung, die nach FLog mitschreibt.</summary>
+    function Hooks: TAtlasIssueEndHooks;
+  public
+    /// <summary>ATL-7 ist begonnen, die Prüfung eingeschaltet.</summary>
+    [Setup]
+    procedure SetUp;
+    /// <summary>Rückrufe lösen.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ohne Prüfung hat noch niemand gefragt.</summary>
+    [Test]
+    procedure WithoutCheckNobodyHasAsked;
+    /// <summary>Der Dialog der Prüfung ist die Rückfrage: beendet wird erst mit ihm und ohne zweite Frage.</summary>
+    [Test]
+    procedure CheckReplacesTheQuestion;
+    /// <summary>Ohne begonnenes Issue wird nichts geprüft und nichts beendet.</summary>
+    [Test]
+    procedure WithoutIssueNothingHappens;
+    /// <summary>Beendet wird nach der Prüfung nur das geprüfte Issue, nie ein inzwischen begonnenes.</summary>
+    [Test]
+    procedure OnlyTheCheckedIssueIsStillTheSame;
+    /// <summary>Mit Nachführen kommt der Dialog des Trackers, sonst die Rückfrage, nach der Prüfung keine.</summary>
+    [Test]
+    procedure StepFollowsCheckAndSync;
   end;
 
 implementation
@@ -487,7 +527,98 @@ begin
   Assert.AreEqual(1, FLog.Opened);
 end;
 
+{ TAtlasIssueEndFlowTests }
+
+procedure TAtlasIssueEndFlowTests.SetUp;
+begin
+  FCurrent := 'ATL-7';
+  FChecks := True;
+  FLog := '';
+end;
+
+procedure TAtlasIssueEndFlowTests.TearDown;
+begin
+  FEnding := Default(TAtlasFinishEnding);
+  FCurrent := '';
+  FLog := '';
+end;
+
+function TAtlasIssueEndFlowTests.Hooks: TAtlasIssueEndHooks;
+begin
+  Result.Current :=
+    function: string
+    begin
+      Result := FCurrent;
+    end;
+  Result.Check :=
+    function(AKey: string; AEnding: TAtlasFinishEnding): Boolean
+    begin
+      FLog := FLog + 'prüfen ' + AKey + ';';
+      Result := FChecks;
+      if Result then
+      begin
+        FEnding := AEnding;
+      end;
+    end;
+  Result.Finish :=
+    procedure(AChecked: Boolean)
+    begin
+      FLog := FLog + 'beenden ' + BoolToStr(AChecked, True) + ';';
+    end;
+  Result.Gone :=
+    procedure(AKey: string)
+    begin
+      FLog := FLog + 'weg ' + AKey + ';';
+    end;
+end;
+
+procedure TAtlasIssueEndFlowTests.WithoutCheckNobodyHasAsked;
+begin
+  FChecks := False;
+  TAtlasIssueEndFlow.Run(Hooks);
+  Assert.AreEqual('prüfen ATL-7;beenden False;', FLog);
+end;
+
+procedure TAtlasIssueEndFlowTests.CheckReplacesTheQuestion;
+begin
+  TAtlasIssueEndFlow.Run(Hooks);
+  Assert.AreEqual('prüfen ATL-7;', FLog, 'erst der Dialog entscheidet');
+  Assert.IsTrue(FEnding.Still());
+  FEnding.Finish();
+  Assert.AreEqual('prüfen ATL-7;beenden True;', FLog);
+end;
+
+procedure TAtlasIssueEndFlowTests.WithoutIssueNothingHappens;
+begin
+  FCurrent := '';
+  TAtlasIssueEndFlow.Run(Hooks);
+  Assert.AreEqual('', FLog);
+end;
+
+procedure TAtlasIssueEndFlowTests.OnlyTheCheckedIssueIsStillTheSame;
+begin
+  TAtlasIssueEndFlow.Run(Hooks);
+  FCurrent := 'atl-7';
+  Assert.IsTrue(FEnding.Still(), 'andere Schreibweise');
+  FCurrent := 'ATL-8';
+  Assert.IsFalse(FEnding.Still(), 'inzwischen ein anderes begonnen');
+  FCurrent := '';
+  Assert.IsFalse(FEnding.Still(), 'inzwischen beendet');
+  FLog := '';
+  FEnding.Gone();
+  Assert.AreEqual('weg ATL-7;', FLog, 'genannt wird das geprüfte');
+end;
+
+procedure TAtlasIssueEndFlowTests.StepFollowsCheckAndSync;
+begin
+  Assert.IsTrue(TAtlasIssueEndFlow.StepOf(False, False) = TAtlasIssueEndStep.Confirm);
+  Assert.IsTrue(TAtlasIssueEndFlow.StepOf(True, False) = TAtlasIssueEndStep.Direct);
+  Assert.IsTrue(TAtlasIssueEndFlow.StepOf(False, True) = TAtlasIssueEndStep.Tracker);
+  Assert.IsTrue(TAtlasIssueEndFlow.StepOf(True, True) = TAtlasIssueEndStep.Tracker, 'auch nach der Prüfung');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIssueFinishTests);
+  TDUnitX.RegisterTestFixture(TAtlasIssueEndFlowTests);
 
 end.

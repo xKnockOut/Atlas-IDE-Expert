@@ -175,10 +175,11 @@ type
       const ATarget: TAtlasTrackerTarget; const AState: TAtlasIssuesState);
     /// <summary>Aktuelles Issue von AProject; False ohne oder nach Stop.</summary>
     function EndingOf(const AProject: string; out AEnding: TAtlasIssueEnding): Boolean;
-    /// <summary>AEnding beenden; AAsk: ohne Tracker vorher fragen.</summary>
-    procedure EndNow(const AEnding: TAtlasIssueEnding; AAsk: Boolean);
-    /// <summary>Beendet AKey in AProject nach der Prüfung (#2053), wenn es dann noch das aktuelle Issue ist.</summary>
-    function EndAfterCheck(const AProject, AKey: string): TAtlasFinishEnding;
+    /// <summary>AEnding beenden; AChecked: Der Dialog der Prüfung (#2053) hat schon gefragt.</summary>
+    procedure EndNow(const AEnding: TAtlasIssueEnding; AChecked: Boolean);
+    /// <summary>Aktuelles Issue, Prüfung und Beenden in AProject; die Entscheidungen dazwischen trifft
+    /// TAtlasIssueEndFlow.</summary>
+    function EndHooks(const AProject: string): TAtlasIssueEndHooks;
   public
     /// <summary>Über Kontext, Dienste und Zustand der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
@@ -1128,58 +1129,69 @@ begin
   Result := AEnding.Issue.Active;
 end;
 
-procedure TAtlasIdeIssueStart.EndNow(const AEnding: TAtlasIssueEnding; AAsk: Boolean);
+procedure TAtlasIdeIssueStart.EndNow(const AEnding: TAtlasIssueEnding; AChecked: Boolean);
 var
   mProvider: IAtlasTrackerProvider;
+  mStep: TAtlasIssueEndStep;
 begin
   // Arbeitsstand je Issue (#2052) vor dem Beenden sichern.
   TAtlasTrackerIssueWorkLink.BeforeEnd(AEnding.Project, AEnding.Branch, AEnding.Issue);
   // Tracker nachführen (#1266): Dialog statt Rückfrage; ohne issues.syncState wie bisher.
   mProvider := FContext.ProviderOf(AEnding.Target.Provider);
-  if (FServices.Tracking.Sync <> nil) and FServices.Tracking.Sync.Enabled(mProvider, AEnding.Target) then
+  mStep := TAtlasIssueEndFlow.StepOf(AChecked, (FServices.Tracking.Sync <> nil) and
+    FServices.Tracking.Sync.Enabled(mProvider, AEnding.Target));
+  if mStep = TAtlasIssueEndStep.Tracker then
   begin
     EndWithTracker(AEnding.Project, AEnding.Branch, AEnding.Issue.Key, mProvider, AEnding.Target, AEnding.State);
   end
-  else if not AAsk or TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
+  else if (mStep = TAtlasIssueEndStep.Direct) or TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
     TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm, [AEnding.Issue.Key])) then
   begin
     EndedLocally(AEnding.Project, AEnding.Branch, AEnding.Issue.Key, '', False);
   end;
 end;
 
-function TAtlasIdeIssueStart.EndAfterCheck(const AProject, AKey: string): TAtlasFinishEnding;
+function TAtlasIdeIssueStart.EndHooks(const AProject: string): TAtlasIssueEndHooks;
 var
   mKeep: IAtlasIdeIssuesActions;
   mOwner: TAtlasIdeIssueStart;
-  mProject, mKey: string;
+  mProject: string;
 begin
   mKeep := FContext.Actions;
   mOwner := Self;
   mProject := AProject;
-  mKey := AKey;
-  Result.Still :=
-    function: Boolean
+  Result.Current :=
+    function: string
     var
       mEnding: TAtlasIssueEnding;
     begin
-      Result := (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) and SameText(mEnding.Issue.Key, mKey);
+      Result := '';
+      if (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) then
+      begin
+        Result := mEnding.Issue.Key;
+      end;
+    end;
+  Result.Check :=
+    function(AKey: string; AEnding: TAtlasFinishEnding): Boolean
+    begin
+      Result := (mOwner.FServices.Finish <> nil) and mOwner.FServices.Finish.Check(mProject, AKey, AEnding);
     end;
   Result.Finish :=
-    procedure
+    procedure(AChecked: Boolean)
     var
       mEnding: TAtlasIssueEnding;
     begin
       if (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) then
       begin
-        mOwner.EndNow(mEnding, False);
+        mOwner.EndNow(mEnding, AChecked);
       end;
     end;
   Result.Gone :=
-    procedure
+    procedure(AKey: string)
     begin
       if mKeep <> nil then
       begin
-        mOwner.FContext.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndGone, [mKey]));
+        mOwner.FContext.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndGone, [AKey]));
       end;
     end;
 end;
@@ -1188,18 +1200,8 @@ procedure TAtlasIdeIssueStart.EndActive;
 begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
-    var
-      mEnding: TAtlasIssueEnding;
     begin
-      if not EndingOf(FContext.Selection.CurrentProject, mEnding) then
-      begin
-        Exit;
-      end;
-      if (FServices.Finish = nil) or not FServices.Finish.Check(mEnding.Project, mEnding.Issue.Key,
-        EndAfterCheck(mEnding.Project, mEnding.Issue.Key)) then
-      begin
-        EndNow(mEnding, True);
-      end;
+      TAtlasIssueEndFlow.Run(EndHooks(FContext.Selection.CurrentProject));
     end);
 end;
 
