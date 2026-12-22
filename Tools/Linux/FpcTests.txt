@@ -2346,6 +2346,7 @@ Atlas.IDE.Tracker.Issues.NotifyPlan.Tests
 Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests
 Atlas.IDE.Tracker.Issues.Development.Tests
 Atlas.IDE.Tracker.Issues.TimePlan.Tests
+Atlas.IDE.Tracker.Issues.TimeBooking.Tests
 Atlas.IDE.Tracker.Issues.TimeWeek.Tests
 Atlas.IDE.Tracker.Issues.BoardPlan.Tests
 Atlas.IDE.Tracker.Issues.SyncPlan.Tests
