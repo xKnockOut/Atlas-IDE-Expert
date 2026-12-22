@@ -289,7 +289,7 @@ begin
         on E: Exception do
         begin
           mError := TAtlasCiFetchError.Network;
-          TAtlasGuard.Log('Abfrage-Hilfe: Anfrage mit ' + E.ClassName + ' abgebrochen');
+          TAtlasGuard.Log('Abfrage-Hilfe: Anfrage mit ' + E.ClassName + ' abgebrochen'); // german-ok: Protokoll
         end;
       end;
       mJob.Transport := nil;
