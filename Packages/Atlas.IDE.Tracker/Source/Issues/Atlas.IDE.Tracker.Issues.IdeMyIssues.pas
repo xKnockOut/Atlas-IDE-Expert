@@ -528,7 +528,7 @@ procedure TAtlasIdeIssues.Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasI
 begin
   // Bei „Alle“ nimmt „Beginnen“ das Tracker-Projekt der Zeile und dessen Arbeitskopie (#1928).
   FocusIssue(Self, AIssue);
-  FStarter.Start(AIssue, AMode);
+  FStarter.Start(FContext.Selection.CurrentProject, AIssue, AMode);
 end;
 
 procedure TAtlasIdeIssues.Browse(const AIssue: TAtlasTrackerIssue);

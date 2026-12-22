@@ -218,15 +218,17 @@ begin
   end;
 end;
 
-/// <summary>Nach der Kurzabfrage von AKey beginnen (eigene Routine: hält nur diese Werte).</summary>
+/// <summary>Nach der Kurzabfrage von AKey beginnen, im Projekt vom Klick, auch wenn der Benutzer inzwischen eine Zeile
+/// eines anderen bedient hat (eigene Routine: hält nur diese Werte).</summary>
 function StartAfterLookup(const AKeep: IAtlasIdeIssuesActions; AContext: TAtlasIdeIssuesContext;
   AServices: TAtlasIdeIssuesServices; const AKey: string): TAtlasIssueLookupDone;
 var
   mKeep: IAtlasIdeIssuesActions;
-  mKey: string;
+  mKey, mProject: string;
 begin
   mKeep := AKeep;
   mKey := AKey;
+  mProject := AContext.Selection.CurrentProject;
   Result :=
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
@@ -236,6 +238,7 @@ begin
       end;
       if ASucceeded then
       begin
+        AContext.Selection.Focus(mProject);
         mKeep.Start(ADetails.Issue, AServices.Options.Start);
       end
       else

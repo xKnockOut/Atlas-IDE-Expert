@@ -167,7 +167,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.ChecklistTestStore;
 
 { TAtlasIssuesLink }
