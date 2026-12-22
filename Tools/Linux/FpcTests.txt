@@ -126,6 +126,7 @@ Atlas.Core.Notifications.Tests
 Atlas.Core.Text.Agreement.Tests
 # Atlas.Core.VersionControl
 Atlas.Core.VersionControl.LineHistory.Tests
+Atlas.Core.VersionControl.Comparison.Tests
 # Atlas.IDE.Analysis
 Atlas.IDE.Analysis.RoleUnit.Template.Tests
 # Atlas.IDE.Assistants
@@ -178,6 +179,7 @@ Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts.Tests
 Atlas.IDE.Debugger.Debug.OwnCode.Tests
 Atlas.IDE.Debugger.Debug.RuntimeReport.Tests
+Atlas.IDE.Debugger.Debug.RuntimeIssue.Tests
 Atlas.IDE.Debugger.Debug.StepFilter.Tests
 Atlas.IDE.Debugger.Debug.StepInto.Tests
 Atlas.IDE.Debugger.Debug.Unavailable.Tests
@@ -480,6 +482,7 @@ Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
 Atlas.VersionControl.Repository.Contract.Tests
+Atlas.VersionControl.Repository.Contract.Comparison.Tests
 Atlas.VersionControl.Repository.Null.Tests
 Atlas.VersionControl.Repository.ServerCheck.Tests
 Atlas.VersionControl.Repository.ToolCheck.Tests
@@ -894,6 +897,7 @@ Atlas.Linux.Projects.Adapters.DelphiInstallation.Tests
 Atlas.Common.Documents.TextDocument.Tests
 Atlas.Common.Documents.TextChanges.Tests
 Atlas.Common.Documents.ConflictMarkers.Tests
+Atlas.Common.Documents.ConflictFiles.Tests
 Editing.AnonymousMethods.Shared.Tests
 Editing.AnonymousMethods.Tests
 Atlas.Common.Semantics.AssignFields.Tests
@@ -1164,6 +1168,7 @@ Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
+Atlas.Common.Semantics.ResolutionCoverage.Memory.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.OutputSource.Tests
@@ -1377,6 +1382,7 @@ Atlas.Common.Pascal.Lexer.Tests
 Atlas.Common.Pascal.Parser.BranchVariants.Tests
 Atlas.Common.Pascal.Parser.Cursor.Tests
 Atlas.Common.Pascal.ParserGaps.Tests
+Atlas.Common.Pascal.ConflictSyntax.Tests
 Atlas.Common.Pascal.Preprocessor.Expressions.Tests
 Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests
 Atlas.Common.Pascal.Preprocessor.Tests
@@ -1441,6 +1447,7 @@ Rules.Builtin.CompilerTraps.Rtl.Tests
 Rules.Builtin.CompilerTraps.Scopes.Tests
 Rules.Builtin.CompilerTraps.MethodRefs.Tests
 Rules.Builtin.LineBreaks.Tests
+Rules.Builtin.MergeConflicts.Tests
 Rules.Builtin.Comparisons.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
@@ -1644,6 +1651,7 @@ Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Output.Ci.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
+Rules.Conflicts.Tests
 Rules.Prompt.Tests
 Rules.Related.Tests
 Rules.Profiles.Tests
@@ -1931,6 +1939,8 @@ Atlas.VersionControl.GitDir.CurrentIssue.Tests
 Atlas.IDE.Tracker.Issues.CurrentIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.AiSummary.Tests
 Atlas.IDE.Tracker.Issues.KnownErrors.Tests
+Atlas.IDE.Tracker.Issues.BugDraft.Tests
+Atlas.IDE.Tracker.Adapters.IssueDrafts.Tests
 Atlas.IDE.Base.Commands.Hosting.MenuRules.Tests
 Atlas.Plugin.Commands.QuickOpenTarget.Tests
 Atlas.Plugin.Commands.KeyCaptions.Tests
@@ -2342,6 +2352,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests

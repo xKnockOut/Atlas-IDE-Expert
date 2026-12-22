@@ -52,6 +52,11 @@ type
     /// lesbar.</summary>
     class function ReadOptions(const AProject: IOTAProject; const AConfiguration, APlatform: string;
       const AAccess: TAtlasReleaseProjectAccess; out AOptions: TAtlasReleaseOptions): Boolean; static;
+    /// <summary>Pre-Build-, Pre-Link- und Post-Build-Ereignis (#3950) aus den Projektoptionen für AConfiguration und
+    /// APlatform mit geerbten Werten; mit AOther auch der Befehl derselben Plattform in dieser
+    /// Vergleichskonfiguration ('' = ohne).</summary>
+    class function BuildEvents(const AProject: IOTAProject; const AConfiguration, APlatform, AOther: string;
+      const AAccess: TAtlasReleaseProjectAccess): TArray<TAtlasReleaseBuildEvent>; static;
     /// <summary>Text eines Verstoßes mit Regel-ID und Hinweis, wo die Option zu ändern ist.</summary>
     class function FindingText(const AOptions: TAtlasReleaseOptions;
       const AFinding: TAtlasReleaseFinding): string; static;
@@ -207,10 +212,21 @@ begin
   Result := DiskText(mFile);
 end;
 
-/// <summary>Pre-Build-, Pre-Link- und Post-Build-Ereignis (#3950) für AConfiguration und APlatform mit geerbten
-/// Werten; mit AWithDebug auch der Befehl derselben Plattform in der Konfiguration Debug.</summary>
-function BuildEventsOf(const AProject: IOTAProject; const AConfiguration, APlatform: string;
-  const AAccess: TAtlasReleaseProjectAccess; AWithDebug: Boolean): TArray<TAtlasReleaseBuildEvent>;
+/// <summary>Vergleichskonfiguration der Build-Ereignisse im Release-Wächter: Debug, wenn das Projekt sie hat; sonst ''.
+/// </summary>
+function DebugConfigurationOf(const AOptions: TAtlasReleaseOptions): string;
+begin
+  Result := '';
+  if AOptions.HasDebugConfiguration then
+  begin
+    Result := TAtlasReleaseOptions.cDebugConfiguration;
+  end;
+end;
+
+{ TAtlasIdeReleaseGuard }
+
+class function TAtlasIdeReleaseGuard.BuildEvents(const AProject: IOTAProject; const AConfiguration, APlatform,
+  AOther: string; const AAccess: TAtlasReleaseProjectAccess): TArray<TAtlasReleaseBuildEvent>;
 var
   mName: string;
   mEvent: TAtlasReleaseBuildEvent;
@@ -218,22 +234,17 @@ begin
   Result := nil;
   for mName in TBuildEventScan.cEvents do
   begin
-    mEvent := Default(TAtlasReleaseBuildEvent);
-    mEvent.Name := mName;
-    mEvent.Command := Trim(AAccess.Value(AProject, AConfiguration, APlatform, mName));
+    mEvent := TAtlasReleaseBuildEvent.New(mName, Trim(AAccess.Value(AProject, AConfiguration, APlatform, mName)), '');
     mEvent.IgnoresExitCode := TBuildEventScan.IgnoresExitCode(AAccess.Value(AProject, AConfiguration, APlatform,
       mName + TBuildEventScan.cIgnoreExitCode), AAccess.Value(AProject, AConfiguration, APlatform,
       mName + TBuildEventScan.cCancelOnError));
-    if AWithDebug then
+    if AOther <> '' then
     begin
-      mEvent.DebugCommand := Trim(AAccess.Value(AProject, TAtlasReleaseOptions.cDebugConfiguration, APlatform,
-        mName));
+      mEvent.OtherCommand := Trim(AAccess.Value(AProject, AOther, APlatform, mName));
     end;
     Result := Result + [mEvent];
   end;
 end;
-
-{ TAtlasIdeReleaseGuard }
 
 class function TAtlasIdeReleaseGuard.ReadOptions(const AProject: IOTAProject; const AConfiguration,
   APlatform: string; const AAccess: TAtlasReleaseProjectAccess; out AOptions: TAtlasReleaseOptions): Boolean;
@@ -287,8 +298,7 @@ begin
     AOptions.DebugRuntimePackages := Trim(AAccess.Value(AProject, TAtlasReleaseOptions.cDebugConfiguration,
       APlatform, cRuntimePackagesOption));
   end;
-  AOptions.BuildEvents := BuildEventsOf(AProject, AConfiguration, APlatform, AAccess,
-    AOptions.HasDebugConfiguration);
+  AOptions.BuildEvents := BuildEvents(AProject, AConfiguration, APlatform, DebugConfigurationOf(AOptions), AAccess);
   AOptions.SourceFile := ProjectSourceOf(AProject);
   AOptions.IsPackage := SameText(ExtractFileExt(AOptions.SourceFile), '.dpk');
   AOptions.Source := SourceText(AOptions.SourceFile);

@@ -22,6 +22,10 @@ type
     procedure UnknownAndOpenKindsStayOpen;
     [Test]
     procedure BinaryOperators;
+    /// <summary>Record ohne class operator (#3637): kein Vergleich mit nil und keine Zuweisung von nil; alles
+    /// andere bleibt offen.</summary>
+    [Test]
+    procedure PlainRecordAndNil;
     [Test]
     procedure UnaryOperators;
     [Test]
@@ -142,6 +146,23 @@ begin
   Assert.AreEqual(Ord(TOperatorFit.Unknown), Ord(TTypeCompatibility.OperatorFit('=', B('string'), B('Integer'))));
   Assert.AreEqual(Ord(TOperatorFit.Unknown), Ord(TTypeCompatibility.OperatorFit('+', B('Char'), B('Integer'))));
   Assert.AreEqual(Ord(TOperatorFit.Unknown), Ord(TTypeCompatibility.OperatorFit('+', B('TBetrag'), B('Integer'))));
+end;
+
+procedure TTypeCompatibilityTests.PlainRecordAndNil;
+var
+  mPlain, mOther: TValueType;
+begin
+  mPlain := TValueType.Create('TMarke', TExpressionCategory.Other, TValueKind.PlainRecord);
+  mOther := TValueType.Create('TBetrag', TExpressionCategory.Other, TValueKind.Other);
+  Assert.AreEqual(Ord(TOperatorFit.NotApplicable), Ord(TTypeCompatibility.OperatorFit('<>', mPlain, B('nil'))));
+  Assert.AreEqual(Ord(TOperatorFit.NotApplicable), Ord(TTypeCompatibility.OperatorFit('=', B('nil'), mPlain)));
+  Assert.AreEqual(Ord(TOperatorFit.Unknown), Ord(TTypeCompatibility.OperatorFit('=', mOther, B('nil'))));
+  Assert.AreEqual(Ord(TOperatorFit.Unknown), Ord(TTypeCompatibility.OperatorFit('=', mPlain, mPlain)));
+  Assert.AreEqual(Ord(TOperatorFit.Unknown), Ord(TTypeCompatibility.OperatorFit('=', mPlain, B('Variant'))));
+  Assert.IsTrue(Incompatible(mPlain, B('nil')));
+  Assert.IsFalse(Incompatible(mPlain, B('Integer')));
+  Assert.IsFalse(Incompatible(mPlain, mPlain));
+  Assert.IsFalse(Incompatible(B('Integer'), mPlain));
 end;
 
 procedure TTypeCompatibilityTests.UnaryOperators;

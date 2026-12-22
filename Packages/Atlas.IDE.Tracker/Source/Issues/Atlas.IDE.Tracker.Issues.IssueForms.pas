@@ -11,11 +11,12 @@
 ///   (title), labels, assignees, type und projects der Vorlage werden
 ///   übernommen.
 /// - Vorbelegung: Zuordnung Feld-Id → Text mit Platzhaltern {version}, {ide},
-///   {code}, {finding} und {log} (issues.github.templateFields, .atlas
+///   {code}, {finding}, {stack} und {log} (issues.github.templateFields, .atlas
 ///   tracker.templateFields). Ohne zugeordnetes Feld für Code bzw. Befund geht
 ///   {log} in das erste textarea mit render, sonst in das erste textarea. In
 ///   einem Feld mit render (Codeblock) stehen Code und Text roh, sonst als
-///   Markdown mit Codeblock.
+///   Markdown mit Codeblock. Zu einem Fehler (#2643) gibt es den Stapel als
+///   Text ({stack}); in einem Feld mit render ersetzt er dort den Befund.
 /// - Beschreibung wie GitHub sie aus Formularen baut: „### &lt;label&gt;“, Leerzeile,
 ///   Wert; leere Felder „_No response_“, render als Codeblock, checkboxes als
 ///   „- [X] …“. So sehen Issues aus der IDE und aus dem Browser gleich aus.
@@ -43,6 +44,7 @@ type
     cIde = '{ide}';
     cCode = '{code}';
     cFinding = '{finding}';
+    cStack = '{stack}';
     cLog = '{log}';
     /// <summary>Höchstens so viele Zeichen je Wert in der Adresse (Browser und GitHub kappen lange Adressen).
     /// </summary>
@@ -694,13 +696,28 @@ begin
   Result := mFence + 'pascal' + #10 + TrimRight(Unified(ACode)) + #10 + mFence;
 end;
 
-/// <summary>Befund und Code: roh (für einen Codeblock) bzw. als Markdown.</summary>
+/// <summary>Aufrufstapel: roh (für einen Codeblock der Vorlage) bzw. in einem eigenen Codeblock; '' ohne.</summary>
+function StackOf(const AFacts: TAtlasIssueFormFacts; ARendered: Boolean): string;
+begin
+  Result := Trim(Unified(AFacts.Stack));
+  if (Result <> '') and not ARendered then
+  begin
+    Result := '```text' + #10 + Result + #10 + '```';
+  end;
+end;
+
+/// <summary>Befund und Code: roh (für einen Codeblock) bzw. als Markdown; im Codeblock geht der Stapel vor dem
+/// Befund.</summary>
 function LogOf(const AFacts: TAtlasIssueFormFacts; ARendered: Boolean): string;
 var
   mParts: TArray<string>;
 begin
   mParts := nil;
-  if Trim(AFacts.Finding) <> '' then
+  if ARendered and (Trim(AFacts.Stack) <> '') then
+  begin
+    mParts := mParts + [StackOf(AFacts, ARendered)];
+  end
+  else if Trim(AFacts.Finding) <> '' then
   begin
     mParts := mParts + [Trim(Unified(AFacts.Finding))];
   end;
@@ -729,6 +746,7 @@ begin
   Result := StringReplace(Result, cIde, AFacts.Ide, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, cCode, mCode, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, cFinding, Trim(Unified(AFacts.Finding)), [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, cStack, StackOf(AFacts, ARendered), [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, cLog, LogOf(AFacts, ARendered), [rfReplaceAll, rfIgnoreCase]);
   Result := Trim(Result);
 end;
@@ -845,7 +863,7 @@ end;
 function UsesFacts(const AValue: string): Boolean;
 begin
   Result := ContainsText(AValue, TAtlasIssueForms.cCode) or ContainsText(AValue, TAtlasIssueForms.cLog) or
-    ContainsText(AValue, TAtlasIssueForms.cFinding);
+    ContainsText(AValue, TAtlasIssueForms.cFinding) or ContainsText(AValue, TAtlasIssueForms.cStack);
 end;
 
 /// <summary>Vorgabe der Vorlage für ein Feld.</summary>

@@ -528,6 +528,9 @@ type
     /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
     /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
     BuildDeliveryChecks: string;
+    /// <summary>Befehl „Build-Ereignisse anzeigen“ (buildPipeline.buildEvents, #3950): zeigt Pre-Build-, Pre-Link-
+    /// und Post-Build-Ereignis der aktiven Konfiguration und Plattform mit Befunden im Meldungsfenster.</summary>
+    BuildEventsView: Boolean;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
@@ -947,6 +950,7 @@ begin
   BuildSdkCheck := True;
   BuildDelivery := True;
   BuildDeliveryChecks := '';
+  BuildEventsView := True;
   BuildDeploymentCheck := TAtlasBuildPipelineSettings.cGateNames[TAtlasBuildGate.Warn];
   BuildSourceInfo := False;
   BuildSourceInfoFile := '';
@@ -959,6 +963,7 @@ begin
   AIo.Flag('BuildSdkCheck', BuildSdkCheck);
   AIo.Flag('BuildDelivery', BuildDelivery);
   AIo.Text('BuildDeliveryChecks', BuildDeliveryChecks);
+  AIo.Flag('BuildEventsView', BuildEventsView);
   AIo.Text('BuildDeploymentCheck', BuildDeploymentCheck);
   AIo.Flag('BuildSourceInfo', BuildSourceInfo);
   AIo.Text('BuildSourceInfoFile', BuildSourceInfoFile);

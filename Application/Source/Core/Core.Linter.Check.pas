@@ -265,6 +265,11 @@ begin
   Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FRoot, ASources);
   FPackages := TLinterFiles.Packages(Result);
   FPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Result));
+  // Kennzahlen, TODOs und Muster gelten nur für Quelltexte, Befunde auch für Formulare mit Konfliktmarken (#1892).
+  if not (FOptions.Metrics or FOptions.Todos or FOptions.SuppressionPatterns) then
+  begin
+    Result := Result + TLinterFiles.ConflictFiles(FOptions.CheckTarget, Result);
+  end;
   // Die Baseline gilt immer für alle Dateien; den Hinweis dazu gibt TLinterSettings.Validate.
   if (FOptions.ChangedRef <> '') and not FOptions.UpdateBaseline and (FBaselineRun = nil) then
   begin

@@ -61,6 +61,11 @@ type
     CheckDelivery: TProc;
     CheckDeliveryVisible: TFunc<Boolean>;
     CheckDeliveryCaption: string;
+    /// <summary>Befehl „Build-Ereignisse anzeigen“ (#3950): Ausführen, sichtbar (buildPipeline.buildEvents),
+    /// Beschriftung.</summary>
+    ShowBuildEvents: TProc;
+    ShowBuildEventsVisible: TFunc<Boolean>;
+    ShowBuildEventsCaption: string;
   end;
 
   TAtlasBuildPipelineModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasBuildJobs,
@@ -71,6 +76,7 @@ type
     cCheckReleaseId = 'Atlas.CheckRelease';
     cSourceInfoId = 'Atlas.CreateBuildInfo';
     cDeliveryId = 'Atlas.CheckDelivery';
+    cBuildEventsId = 'Atlas.ShowBuildEvents';
   private
     FActive: Boolean;
     FHooks: TAtlasBuildPipelineModuleHooks;
@@ -166,6 +172,13 @@ begin
   mCommand.Caption := FHooks.CheckDeliveryCaption;
   mCommand.Run := FHooks.CheckDelivery;
   mCommand.Visible := FHooks.CheckDeliveryVisible;
+  Result := Result + [mCommand];
+  // Build-Ereignisse anzeigen (#3950); nur sichtbar, solange buildPipeline.buildEvents an ist.
+  mCommand := Default(TAtlasModuleCommand);
+  mCommand.Id := cBuildEventsId;
+  mCommand.Caption := FHooks.ShowBuildEventsCaption;
+  mCommand.Run := FHooks.ShowBuildEvents;
+  mCommand.Visible := FHooks.ShowBuildEventsVisible;
   Result := Result + [mCommand];
 end;
 
