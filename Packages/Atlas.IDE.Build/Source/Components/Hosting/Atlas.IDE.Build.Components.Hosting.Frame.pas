@@ -8,8 +8,10 @@
 // Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche wendet er selbst an (View). Die Befehle
 // gehen als Ereignisse an die IDE-Schicht (Atlas.IDE.Build.Components.Hosting.Service).
 // Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben, Strg+S speichert die Stückliste, Strg+E
-// exportiert die gezeigten Zeilen als CSV (#3886, auch im Kontextmenü der Liste), F5 aktualisiert. Nach dem Export
-// steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.
+// exportiert die gezeigten Zeilen als CSV (#3886), F5 aktualisiert. Strg+S und Strg+E stehen im Kontextmenü der
+// Liste: Dessen Kürzel prüft die VCL vor denen des Fensters, sonst nähme die IDE Strg+S als „Datei speichern“.
+// Nach dem Export steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten oder ein anderer Zustand
+// kommen.
 
 interface
 
@@ -49,6 +51,7 @@ type
       Status: TAtlasStatusLabel;
       Keys: TAtlasWrapLabel;
       Menu: TPopupMenu;
+      SaveItem: TMenuItem;
       ExportItem: TMenuItem;
     end;
     TEvents = record
@@ -255,8 +258,12 @@ end;
 
 procedure BuildList(AFrame: TAtlasComponentsFrame);
 begin
-  // Kontextmenü der Liste: CSV-Export mit seinem Tastenkürzel (#3886).
+  // Kontextmenü der Liste: Stückliste speichern und CSV-Export (#3886) mit ihren Tastenkürzeln. Strg+S nur hier,
+  // nicht in ListKeyDown: Dort käme es nie an, das Fenster der IDE nimmt es vorher.
   AFrame.FParts.Menu := TPopupMenu.Create(AFrame);
+  AFrame.FParts.SaveItem := TAtlasMenus.Add(AFrame.FParts.Menu,
+    TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SaveSbom), cCommandSave, AFrame.CommandClick);
+  AFrame.FParts.SaveItem.ShortCut := ShortCut(Ord('S'), [ssCtrl]);
   AFrame.FParts.ExportItem := TAtlasMenus.Add(AFrame.FParts.Menu,
     TAtlasComponentsStrings.Text(TAtlasComponentsTextId.ExportCsv), cCommandExport, AFrame.CommandClick);
   AFrame.FParts.ExportItem.ShortCut := ShortCut(Ord('E'), [ssCtrl]);
@@ -448,6 +455,7 @@ begin
   end;
   // Befehle.
   FParts.Save.Enabled := mReady and (Length(FData.Components.Rows) > 0);
+  FParts.SaveItem.Enabled := FParts.Save.Enabled;
   FParts.ExportCsv.Enabled := mReady and (Length(FData.Shown) > 0);
   FParts.ExportItem.Enabled := FParts.ExportCsv.Enabled;
   FParts.Complete.Enabled := mReady and mSelected and TAtlasComponentsView.CanComplete(mRow);
@@ -577,10 +585,6 @@ begin
   else if (Key = VK_F5) and Assigned(FEvents.Refresh) then
   begin
     FEvents.Refresh(Self);
-  end
-  else if (Key = Ord('S')) and (ssCtrl in Shift) and Assigned(FEvents.Save) then
-  begin
-    FEvents.Save(Self);
   end
   else if (Key = Ord('E')) and (ssCtrl in Shift) and Assigned(FEvents.ExportCsv) then
   begin
