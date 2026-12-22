@@ -22,6 +22,9 @@ type
     /// </summary>
     [Test]
     procedure WordArgumentsEscapeTheName;
+    /// <summary>Geänderte Zeilen mit dem ganzen Wort (get_merge_risks, #3637): -G mit Wortgrenzen.</summary>
+    [Test]
+    procedure ChangedLineArgumentsEscapeTheName;
     [Test]
     procedure WholeRepositoryHasNoPath;
     [Test]
@@ -127,6 +130,11 @@ end;
 procedure TTextHistoryTests.WordArgumentsEscapeTheName;
 begin
   Assert.AreEqual('--pickaxe-regex|-S\bTBox\.Wert\b', Joined(TTextHistory.WordArguments('TBox.Wert')));
+end;
+
+procedure TTextHistoryTests.ChangedLineArgumentsEscapeTheName;
+begin
+  Assert.AreEqual('-G\bTBox\.Wert\b', Joined(TTextHistory.ChangedLineArguments('TBox.Wert')));
 end;
 
 procedure TTextHistoryTests.WholeRepositoryHasNoPath;

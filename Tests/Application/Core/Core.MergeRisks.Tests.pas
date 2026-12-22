@@ -23,6 +23,8 @@ type
     FTargets: TArray<string>;
     FRoot: string;
     FAvailable: Boolean;
+    /// <summary>Die Wortsuche (-S) findet keinen Commit, nur die Suche in geänderten Zeilen (-G).</summary>
+    FOnlyChangedLines: Boolean;
     function Git: TCheckCiGit;
     function Check: TMergeRiskCheck;
     function Host: TMergeRiskHost;
@@ -36,6 +38,10 @@ type
     [Test]
     procedure ReportsFindingOnlyAfterMerge;
     /// <summary>Besteht der Fehler schon im Branch allein, wird er nicht gemeldet.</summary>
+    /// <summary>Ändert die Gegenseite nur die Zeile mit dem Namen (Signatur), ändert sich die Zahl der Vorkommen
+    /// nicht: der Commit kommt aus der Suche in geänderten Zeilen (-G).</summary>
+    [Test]
+    procedure FindsCommitThatChangedTheLine;
     [Test]
     procedure IgnoresFindingOfOneSide;
     /// <summary>Textkonflikte werden genannt; die Unit mit Konflikt wird nicht gelesen und nicht geprüft.</summary>
@@ -166,6 +172,14 @@ begin
       mCall := string.Join(' ', AArgs);
       FCalls := FCalls + [mCall];
       Result := True;
+      AOutput := '';
+      if FOnlyChangedLines and mCall.Contains(' -S') then
+        Exit;
+      if mCall = 'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1' then
+      begin
+        AOutput := 'def5678'#9'Alt bekommt einen Parameter (#6)'#10;
+        Exit;
+      end;
       if FixedAnswer(mCall, AOutput) then
         Exit;
       if mCall = 'version' then
@@ -250,6 +264,17 @@ begin
       Inc(Result);
     end;
   end;
+end;
+
+procedure TMergeRisksTests.FindsCommitThatChangedTheLine;
+var
+  mResult: TMergeRiskResult;
+begin
+  FOnlyChangedLines := True;
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.AreEqual(1, Integer(Length(mResult.Findings)));
+  Assert.AreEqual('def5678', mResult.Findings[0].Commit);
+  Assert.AreEqual('Alt bekommt einen Parameter (#6)', mResult.Findings[0].CommitTitle);
 end;
 
 procedure TMergeRisksTests.ReportsFindingOnlyAfterMerge;

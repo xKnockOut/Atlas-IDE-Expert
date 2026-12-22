@@ -35,6 +35,9 @@ type
     class function GitArguments(const AQuery: TTextHistoryQuery): TArray<string>; static;
     /// <summary>Auswahl der Commits für AText als ganzes Wort: --pickaxe-regex und -S mit Wortgrenzen.</summary>
     class function WordArguments(const AText: string): TArray<string>; static;
+    /// <summary>Auswahl der Commits, die eine Zeile mit AText als ganzem Wort ändern (-G mit Wortgrenzen), auch
+    /// wenn die Zahl der Vorkommen gleich bleibt.</summary>
+    class function ChangedLineArguments(const AText: string): TArray<string>; static;
     /// <summary>Vorkommen des Suchtexts in ALine nach Modus und Groß/klein.</summary>
     class function Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer; static;
     /// <summary>Vorkommen je Commit und Datei aus den Unterschieden von git log -p.</summary>
@@ -255,6 +258,11 @@ end;
 class function TTextHistory.WordArguments(const AText: string): TArray<string>;
 begin
   Result := ['--pickaxe-regex', '-S\b' + PosixEscape(AText) + '\b'];
+end;
+
+class function TTextHistory.ChangedLineArguments(const AText: string): TArray<string>;
+begin
+  Result := nil;
 end;
 
 class function TTextHistory.Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer;

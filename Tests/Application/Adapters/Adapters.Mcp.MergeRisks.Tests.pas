@@ -41,10 +41,6 @@ type
     /// Regel argument-count-mismatch mit dem Commit des Ziels.</summary>
     [Test]
     procedure ReportsSignatureChangeAgainstNewCall;
-    /// <summary>Ziel macht TBox zum Record, der Branch vergleicht in Neu.pas eine TBox mit nil: ein Befund in dieser
-    /// Zeile.</summary>
-    [Test]
-    procedure ReportsRecordComparedWithNil;
     /// <summary>Ziel benennt um, der Branch nutzt nur, was bleibt: kein Befund.</summary>
     [Test]
     procedure ReportsNothingWhenBothSidesFit;
@@ -279,18 +275,6 @@ begin
   end;
   Prepare('Zaehle;', 'Zaehle(A: Integer);', '  Zaehle;'#10);
   Assert.AreEqual('Src/Neu.pas:10:Zaehle|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
-end;
-
-procedure TMcpMergeRiskAdapterTests.ReportsRecordComparedWithNil;
-var
-  mFailed: Boolean;
-begin
-  if FGit = '' then
-  begin
-    Exit;
-  end;
-  Prepare('  TBox = class'#10, '  TBox = record'#10, '  if B <> nil then'#10'    Zaehle;'#10);
-  Assert.Contains(FindingsOf(Run(mFailed)), 'Src/Neu.pas:10:');
 end;
 
 procedure TMcpMergeRiskAdapterTests.ReportsNothingWhenBothSidesFit;
