@@ -13,6 +13,7 @@ uses
   System.Generics.Collections;
 
 type
+  /// <summary>Wurzeln der laufenden IDE und ihres Bibliothekspfads.</summary>
   TAtlasIdePathRoots = class
   public
     /// <summary>Name und Ordner (ohne Trenner am Ende) der Wurzeln der laufenden IDE; ohne IDE nur, was die Umgebung
@@ -33,7 +34,9 @@ uses
   Atlas.IDE.Base.Platform.Projects.Context;
 
 const
+  /// <summary>Schlüssel der Bibliothekspfade unter dem Registry-Zweig der IDE.</summary>
   cLibraryKey = '\Library';
+  /// <summary>Werte mit Ordnern des Bibliothekspfads.</summary>
   cPathValues: array[0..1] of string = ('Search Path', 'Browsing Path');
 
 /// <summary>Einträge der Pfade cPathValues unter dem Schlüssel AKey.</summary>

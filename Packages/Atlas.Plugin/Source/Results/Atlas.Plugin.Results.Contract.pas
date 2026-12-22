@@ -14,7 +14,9 @@ type
 
   /// <summary>Weiterer Eintrag im Kontextmenü eines Eintrags; Run bekommt dessen Kennung.</summary>
   TAtlasResultsItemCommand = record
+    /// <summary>Beschriftung im Kontextmenü.</summary>
     Caption: string;
+    /// <summary>Aktion; bekommt die Kennung des gewählten Eintrags.</summary>
     Run: TAtlasResultsItemAction;
     /// <summary>Eintrag mit Beschriftung ACaption und Aktion ARun.</summary>
     class function Make(const ACaption: string; const ARun: TAtlasResultsItemAction): TAtlasResultsItemCommand; static;

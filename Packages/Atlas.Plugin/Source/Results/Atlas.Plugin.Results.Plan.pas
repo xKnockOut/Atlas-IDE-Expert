@@ -6,6 +6,8 @@
 /// - Found: Was nach „Implementierungen suchen“ geschieht: nichts gefunden
 ///   (Meldung), genau eine (gleich hinspringen) oder eine Liste.
 /// - SymbolCommands: Zeilen der Symbolsuche, Kennung ist der Index.
+/// - SymbolPlace: Ort eines Treffers der Symbolsuche; Namen aus Units, die nirgends eingebunden sind, tragen einen
+///   Zusatz.
 /// </remarks>
 unit Atlas.Plugin.Results.Plan;
 
@@ -35,6 +37,9 @@ type
       out ASpot: TAtlasResultsSpot): Boolean; static;
     /// <summary>Was nach der Suche geschieht: nichts gefunden, genau einer (springen) oder eine Liste.</summary>
     class function Found(ACount: Integer): TAtlasResultsFound; static;
+    /// <summary>Ort von ASymbol: Container und Datei (ohne Pfad), ohne Container nur die Datei; dazu, ob die Unit noch
+    /// eingebunden werden muss.</summary>
+    class function SymbolPlace(const ASymbol: TAtlasSymbol): string; static;
     /// <summary>Zeilen der Symbolsuche; Kennung ist der Index in ASymbols.</summary>
     class function SymbolCommands(const ASymbols: TArray<TAtlasSymbol>): TArray<TAtlasCommand>; static;
   end;
@@ -45,7 +50,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Editor.Word,
   Atlas.Plugin.Lsp.Session.Json,
-  Atlas.Plugin.Results.Model;
+  Atlas.Plugin.Results.Model,
+  Atlas.Plugin.Results.Strings;
 
 class function TAtlasResultsPlan.Spot(const AText: string; ACursorLine, ACursorColumn, ATabWidth: Integer;
   out ASpot: TAtlasResultsSpot): Boolean;
@@ -83,6 +89,19 @@ begin
   end;
 end;
 
+class function TAtlasResultsPlan.SymbolPlace(const ASymbol: TAtlasSymbol): string;
+begin
+  Result := ExtractFileName(ASymbol.FileName);
+  if ASymbol.Container <> '' then
+  begin
+    Result := ASymbol.Container + cContainerSeparator + Result;
+  end;
+  if ASymbol.Library_ then
+  begin
+    Result := Result + cContainerSeparator + TAtlasResultsStrings.Text(TAtlasResultsTextId.SymbolNotUsed);
+  end;
+end;
+
 class function TAtlasResultsPlan.SymbolCommands(const ASymbols: TArray<TAtlasSymbol>): TArray<TAtlasCommand>;
 var
   mIndex: Integer;
@@ -94,11 +113,7 @@ begin
     mCommand := Default(TAtlasCommand);
     mCommand.Id := IntToStr(mIndex);
     mCommand.Caption := ASymbols[mIndex].Name;
-    mCommand.Path := ExtractFileName(ASymbols[mIndex].FileName);
-    if ASymbols[mIndex].Container <> '' then
-    begin
-      mCommand.Path := ASymbols[mIndex].Container + cContainerSeparator + mCommand.Path;
-    end;
+    mCommand.Path := SymbolPlace(ASymbols[mIndex]);
     mCommand.ShortCut := TAtlasResults.SymbolBadge(ASymbols[mIndex].Kind);
     Result := Result + [mCommand];
   end;

@@ -654,6 +654,7 @@
         <DCCReference Include="Source\Core\Core.Linter.FindingsCache.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
+        <DCCReference Include="Source\Core\Core.LibraryNames.pas"/>
         <DCCReference Include="Source\Core\Core.IndexResolutionStatus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>

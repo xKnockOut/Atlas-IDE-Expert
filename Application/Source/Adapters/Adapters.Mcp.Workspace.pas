@@ -58,12 +58,15 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     /// <inheritdoc/>
     function Queries: ICodeQueries;
+    /// <inheritdoc/>
+    function LibraryNames: TLibraryNameStage;
   end;
 
 implementation
 
 uses
-  Core.Bootstrap;
+  Core.Bootstrap,
+  Core.LibraryNames;
 
 { TMcpWorkspaceAdapter }
 
@@ -156,6 +159,11 @@ end;
 function TMcpWorkspaceAdapter.Queries: ICodeQueries;
 begin
   Result := FGroup.Queries;
+end;
+
+function TMcpWorkspaceAdapter.LibraryNames: TLibraryNameStage;
+begin
+  Result := TCoreLibraryNames.StageOf(FGroup.Main);
 end;
 
 end.

@@ -3639,6 +3639,31 @@
       "x-captionEn": "Event log colors",
       "x-issue": "#580"
     },
+    "DebugEventLogFindOutputSite": {
+      "description": "Spalte „Stelle“ im Ereignisprotokoll: Zu Ausgaben des Programms ohne eigenes Sprungziel sucht der Server den Aufruf, der den Text schreibt (auch mit Format zusammengesetzt); Doppelklick springt dorthin, bei mehreren Stellen über ein Menü. Aus = keine Spalte, keine Anfragen.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.eventLog.findOutputSite",
+      "x-area": "debug",
+      "x-page": "Debuggen",
+      "x-parent": "debug.eventLog",
+      "x-caption": "Ausgabestelle zum Text suchen (Spalte „Stelle“)",
+      "x-captionEn": "Find the code that wrote the text (“Site” column)",
+      "x-issue": "#4002"
+    },
+    "DebugEventLogOutputRoutines": {
+      "description": "Eigene Ausgabe-Routinen für die Spalte „Stelle“, durch „;“ getrennt, z. B. „TLogger.Info; TLogger.Warn; Log“. OutputDebugString gilt immer.",
+      "type": "string",
+      "default": "",
+      "x-key": "debug.eventLog.outputRoutines",
+      "x-area": "debug",
+      "x-page": "Debuggen",
+      "x-parent": "debug.eventLog.findOutputSite",
+      "x-control": "Textfeld",
+      "x-caption": "Eigene Ausgabe-Routinen",
+      "x-captionEn": "Own output routines",
+      "x-issue": "#4002"
+    },
     "DebugLogpoints": {
       "description": "Logpunkte: „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) nimmt einen Text mit Platzhaltern wie „x={x}“ an und legt einen Haltepunkt der IDE ohne Anhalten an, der den Text mit den Werten ins Ereignisprotokoll schreibt; Raute in der Rinne; Befehle „Alle Logpunkte aus/an/löschen“. Aus = keine Befehle, keine Raute.",
       "type": "boolean",

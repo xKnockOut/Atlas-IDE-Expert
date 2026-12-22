@@ -67,7 +67,8 @@ type
       out APrefix, APredicate: string): Boolean; static;
     /// <summary>Namen aus der Symbolsuche (workspace/symbol), die hinter APredicate passen: inherits Klassen,
     /// Records und Interfaces, implements Interfaces, calls Methoden und Routinen, attribute Klassen auf
-    /// „Attribute“. uses braucht Unit-Namen; die liefert die Symbolsuche nicht (leer).</summary>
+    /// „Attribute“. uses braucht Unit-Namen; die liefert die Symbolsuche nicht (leer). Namen nur aus dem Namensindex
+    /// der Bibliothek (#4020) fallen weg: Eine Abfrage läuft über den Index und fände sie nicht.</summary>
     class function SymbolNames(const APredicate: string; const ASymbols: TArray<TAtlasSymbol>): TArray<string>;
       static;
   end;
@@ -985,7 +986,7 @@ begin
     else
       mFits := False;
     end;
-    if mFits and (mSymbol.Name <> '') then
+    if mFits and (mSymbol.Name <> '') and not mSymbol.Library_ then
     begin
       Result := Result + [mSymbol.Name];
     end;

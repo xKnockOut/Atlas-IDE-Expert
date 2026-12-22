@@ -17,6 +17,7 @@ uses
   Atlas.Plugin.Projects.PathCheck;
 
 type
+  /// <summary>Wurzeln für Pfade mit Variablen aus Ordnern der IDE und Bibliothekspfad.</summary>
   TAtlasPathRoots = class
   public const
     /// <summary>Wurzeln der IDE selbst; sie stehen auch im Prozess der IDE als Umgebungsvariablen.</summary>
@@ -38,6 +39,7 @@ uses
 const
   /// <summary>Variablen, die die IDE aus BDS ableitet: Ihr Ordner liegt schon unter $(BDS).</summary>
   cDerivedNames: array[0..2] of string = ('BDSLIB', 'BDSBIN', 'BDSINCLUDE');
+  /// <summary>Anfang einer Variablen im Bibliothekspfad.</summary>
   cVariableStart = '$(';
 
 /// <summary>Name der Variablen am Anfang von AEntry; '' ohne.</summary>

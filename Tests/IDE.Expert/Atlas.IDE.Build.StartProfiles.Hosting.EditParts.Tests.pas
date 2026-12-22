@@ -149,6 +149,7 @@ begin
   Assert.IsFalse(mFields.Editable, 'gemeinsames Profil nur lesbar');
   Assert.IsFalse(mFields.NameEdit.Enabled);
   Assert.IsFalse(mFields.AfterCombo.Enabled);
+  Assert.IsFalse(mFields.LogFilesEdit.Enabled);
   Assert.AreEqual('Kasse mit Testdaten', mFields.NameEdit.Text);
   mFields.ShowRow(1);
   Assert.IsTrue(mFields.Editable);
@@ -178,9 +179,12 @@ begin
   mFields.AfterCombo.OnChange(mFields.AfterCombo);
   Assert.AreEqual('Protokolle einsammeln', FModel.Row(1).After);
   Assert.AreEqual(2, FEdits);
+  mFields.LogFilesEdit.Text := 'log\a.log';
+  Assert.AreEqual('log\a.log', FModel.Row(1).LogFiles);
+  Assert.AreEqual(3, FEdits);
   mFields.ShowRow(-1);
   mFields.NameEdit.Text := 'Nirgends';
-  Assert.AreEqual(2, FEdits, 'ohne gezeigte Zeile gibt es nichts zu schreiben');
+  Assert.AreEqual(3, FEdits, 'ohne gezeigte Zeile gibt es nichts zu schreiben');
   Assert.AreEqual('Kasse Demo', FModel.Row(1).Name);
 end;
 

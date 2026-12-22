@@ -286,6 +286,10 @@ begin
   Assert.AreEqual('Rechne,Hilfe', string.Join(',', TAtlasQueryCompletion.SymbolNames('calls', mSymbols)));
   Assert.AreEqual('WeakAttribute', string.Join(',', TAtlasQueryCompletion.SymbolNames('attribute', mSymbols)));
   Assert.AreEqual(0, Integer(Length(TAtlasQueryCompletion.SymbolNames('uses', mSymbols))));
+  // Nur im Namensindex der Bibliothek (#4020): Eine Abfrage fände den Namen nicht.
+  mSymbols[0].Library_ := True;
+  Assert.AreEqual('IWerkzeug,WeakAttribute,TPunkt',
+    string.Join(',', TAtlasQueryCompletion.SymbolNames('inherits', mSymbols)));
 end;
 
 procedure TAtlasQueryModelTests.SavedQueryReplacesSameName;
