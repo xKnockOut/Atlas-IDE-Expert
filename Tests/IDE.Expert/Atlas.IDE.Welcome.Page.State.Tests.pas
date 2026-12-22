@@ -944,8 +944,8 @@ begin
   mLast := EncodeDateTime(2026, 11, 9, 8, 0, 0, 0);
   mState := Default(TAtlasUpdateState);
   mState.LastCheck := mLast;
-  Assert.IsFalse(TAtlasUpdates.IsStateDue(mState, IncHour(mLast, 1)), 'gelungen: erst nach einem Tag');
-  Assert.IsTrue(TAtlasUpdates.IsStateDue(mState, IncHour(mLast, 24)));
+  Assert.IsFalse(TAtlasUpdates.IsStateDue(mState, IncHour(mLast, 1)), 'gelungen: erst nach zwölf Stunden');
+  Assert.IsTrue(TAtlasUpdates.IsStateDue(mState, IncHour(mLast, 12)));
   // Gescheitert (z. B. HTTP 504): nach einer Stunde wieder.
   mState.LastError := 'HTTP 504';
   Assert.IsFalse(TAtlasUpdates.IsStateDue(mState, IncMinute(mLast, 59)));

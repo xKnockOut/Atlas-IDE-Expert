@@ -507,6 +507,7 @@ var
   mLast, mKey: string;
   mFirst: Boolean;
 begin
+  Result := nil;
   SetLength(Result, Length(AFindings));
   mRanks := TDictionary<string, Integer>.Create;
   mNames := TList<string>.Create;
