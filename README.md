@@ -4,7 +4,7 @@
 
 *Deutsche Fassung: [README_DE.md](README_DE.md). The user documentation is available in English ([Documentation](#documentation)); developer documents such as the architecture and the handover notes are German.*
 
-Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-in Code Insight with its own windows and adds code analysis with 419 check rules, refactorings, navigation, form support, testing and debugging aids and its own welcome page to the IDE. The data comes from the **Atlas server**, a language server (LSP) of its own that indexes the project and also runs without the IDE as a linter or as an MCP server for Claude Code. From 2.0 the plugin consists of the core package `Atlas.IDE.Base` and 15 module packages that you install as needed ([Structure](#structure)).
+Atlas is an expert for RAD Studio (Delphi/Object Pascal). It replaces the built-in Code Insight with its own windows and adds code analysis with 420 check rules, refactorings, navigation, form support, testing and debugging aids and its own welcome page to the IDE. The data comes from the **Atlas server**, a language server (LSP) of its own that indexes the project and also runs without the IDE as a linter or as an MCP server for Claude Code. From 2.0 the plugin consists of the core package `Atlas.IDE.Base` and 15 module packages that you install as needed ([Structure](#structure)).
 
 Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/Atlas-IDE-Expert/issues).
 
@@ -114,8 +114,9 @@ Short overview; each heading links to the full description. Features marked *(ex
 ### [Code analysis](docs/features/en/Code-analysis.md)
 
 ![Atlas Findings window grouped by rule: empty except block, CurrToStr without TFormatSettings, local object not freed, missing begin … end](docs/images/findings.png)
-- **419 check rules** while you type: 275 bugs, 133 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
+- **420 check rules** while you type: 276 bugs, 133 code smells, 11 security rules; findings follow their line immediately while you edit, before the server answers (`editor.trackLines`)
 - **"Compiler ahead":** dcc errors and warnings before you build, with quick fixes; Atlas finds units like dcc, including namespaces and unit aliases (`WinTypes`, `WinProcs`)
+- **Merge conflicts:** a conflict block left by Git or SVN is one finding instead of dozens of follow-up errors (`merge-conflict-marker`), with the quick fixes “Take my version”, “Take the other version” and “Take both versions”; the rest of the unit is read with your own version, so outline, hover and completion keep working. `--check` and `get_diagnostics` also find markers in forms, includes and project files
 - **Window "Atlas Findings"** for file, project or group, with bulk fixes; with a group open, the scope list also offers each project of the group; optionally the IDE errors (Error Insight) appear next to them, with a "Source" column and filter (`problems.ideErrors`); right-click "Customize bar" hides single buttons, lists, filters and the status line (`problems.window.hiddenControls`); the "New only" switch shows only findings in changed lines compared with uncommitted changes, the branch point from the main branch or the last days, unsaved ones included, with "n new · m total" in the status line (`problems.newCode`)
 - **Customize bars** in the Atlas dock windows: right-click a bar (or use the list's context menu) "Customize bar" to hide single buttons, lists, filters, the search field and the status or key line; hidden filters do not filter (`ui.windowBars.hiddenControls`)
 - **Findings as a task for an AI assistant:** "Copy as task for an AI assistant" in the "Atlas Findings" window (also several findings, grouped per file) and in the editor puts rule, message, code excerpt, explanation and the MCP tool to verify the fix into the clipboard

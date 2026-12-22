@@ -25,12 +25,30 @@ type
     procedure ReportsNestedAndOpenMarkersAsStray;
     [Test]
     procedure IgnoresLookalikeLines;
+    /// <summary>Marken, Basis und andere Fassung werden zu Leerzeichen; Länge und Zeilen bleiben.</summary>
+    [Test]
+    procedure OwnVersionBlanksMarkersAndTheirs;
+    /// <summary>Ohne vollständigen Block bleibt der Text, wie er ist.</summary>
+    [Test]
+    procedure OwnVersionKeepsTextWithoutBlock;
+    /// <summary>Bereich vom Anfang der ersten bis zum Ende der letzten Marke.</summary>
+    [Test]
+    procedure RangeSpansWholeBlock;
+    /// <summary>Die Änderungen für den Editor ergeben denselben Text wie Resolve.</summary>
+    [Test]
+    procedure EditsMatchResolve;
+    /// <summary>Die Beschreibung nennt beide Bezeichnungen, ohne Bezeichnung die Seite.</summary>
+    [Test]
+    procedure DescribeNamesBothSides;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.TextChanges,
   Atlas.Common.Documents.ConflictMarkers;
 
 const
@@ -161,6 +179,75 @@ begin
   Assert.AreEqual(0, Length(TConflictMarkers.Find(cText)));
   Assert.AreEqual(0, Length(TConflictMarkers.StrayLines(cText)));
   Assert.IsFalse(TConflictMarkers.HasMarkers(cText));
+end;
+
+procedure TConflictMarkersTests.OwnVersionBlanksMarkersAndTheirs;
+var
+  mBlocks: TArray<TConflictBlock>;
+begin
+  Assert.AreEqual('unit A;'#10 + StringOfChar(' ', 12) + #10'X := 1;'#10 + StringOfChar(' ', 7) + #10 +
+    StringOfChar(' ', 7) + #10 + StringOfChar(' ', 7) + #10 + StringOfChar(' ', 17) + #10'end.',
+    TConflictMarkers.OwnVersion(cGit, mBlocks));
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
+  // Dreiwege: auch die Basis entfällt; CRLF bleibt.
+  Assert.AreEqual('a'#13#10 + StringOfChar(' ', 13) + #13#10'mine'#13#10 + StringOfChar(' ', 14) + #13#10 +
+    StringOfChar(' ', 4) + #13#10 + StringOfChar(' ', 7) + #13#10 + StringOfChar(' ', 6) + #13#10 +
+    StringOfChar(' ', 14) + #13#10'b'#13#10, TConflictMarkers.OwnVersion(cSvn, mBlocks));
+end;
+
+procedure TConflictMarkersTests.OwnVersionKeepsTextWithoutBlock;
+const
+  cOpen = 'a'#10'<<<<<<< HEAD'#10'b'#10;
+var
+  mBlocks: TArray<TConflictBlock>;
+begin
+  Assert.AreEqual('unit A;'#10'end.', TConflictMarkers.OwnVersion('unit A;'#10'end.', mBlocks));
+  Assert.AreEqual(0, Integer(Length(mBlocks)));
+  Assert.AreEqual(cOpen, TConflictMarkers.OwnVersion(cOpen, mBlocks));
+  Assert.AreEqual(0, Integer(Length(mBlocks)));
+end;
+
+procedure TConflictMarkersTests.RangeSpansWholeBlock;
+var
+  mRange: TTextRange;
+begin
+  mRange := TConflictMarkers.RangeOf(TConflictMarkers.Find(cGit)[0]);
+  Assert.IsTrue(mRange = TTextRange.Create(1, 0, 6, Length('>>>>>>> feature/x')));
+  mRange := TConflictMarkers.RangeOf(TConflictMarkers.Find('<<<<<<<'#10'======='#10'>>>>>>>'#10)[0]);
+  Assert.IsTrue(mRange = TTextRange.Create(0, 0, 2, Length('>>>>>>>')));
+end;
+
+procedure TConflictMarkersTests.EditsMatchResolve;
+const
+  cAtEnd = 'a'#10'<<<<<<< HEAD'#10'1'#10'||||||| base'#10'0'#10'======='#10'2'#10'>>>>>>> b';
+var
+  mText: string;
+  mChoice: TConflictChoice;
+begin
+  for mText in TArray<string>.Create(cGit, cSvn, cAtEnd) do
+  begin
+    for mChoice := Low(TConflictChoice) to High(TConflictChoice) do
+    begin
+      Assert.AreEqual(TConflictMarkers.Resolve(mText, 0, mChoice),
+        TTextChanges.Apply(mText, TConflictMarkers.EditsFor(TConflictMarkers.Find(mText)[0], mChoice)));
+    end;
+  end;
+end;
+
+procedure TConflictMarkersTests.DescribeNamesBothSides;
+var
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  try
+    TAtlasLocale.Use(TTextLanguage.German);
+    Assert.AreEqual('Ungelöster Merge-Konflikt: "HEAD" gegen "feature/x"',
+      TConflictMarkers.Describe(TConflictMarkers.Find(cGit)[0]));
+    Assert.AreEqual('Ungelöster Merge-Konflikt: eigene Fassung gegen andere Fassung',
+      TConflictMarkers.Describe(TConflictMarkers.Find('<<<<<<<'#10'======='#10'>>>>>>>'#10)[0]));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 end.

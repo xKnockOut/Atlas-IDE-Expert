@@ -174,7 +174,7 @@ Two things can contradict each other without anyone noticing: a rule option and 
 
 ## Check rules
 
-**419 check rules** in four categories: 275 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**420 check rules** in four categories: 276 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
@@ -299,6 +299,13 @@ Compiler errors while typing, without a build.
   - the master switch turns off every rule of the group
   - “Check level T rules” turns off only those that need expression types
 - The compiler code in message, column and hover can be hidden.
+
+#### Merge conflicts (#1892)
+
+- When Git or SVN leaves a conflict block in the file (two-way or three-way), Atlas reports one error per block over the whole block (`merge-conflict-marker`) that names both versions, instead of syntax and follow-up errors.
+- Quick fixes: “Take my version”, “Take the other version”, “Take both versions” (own version first, without the base), each one undo step. None of them runs on save or as a bulk fix.
+- Atlas reads the rest of the unit with your own version: outline, hover, completion and the other rules keep working. Formatting waits until the conflict is resolved.
+- `--check` and the MCP tool `get_diagnostics` also report markers in forms (`.dfm`, `.fmx`), includes and project files (`.dproj`, `.groupproj`).
 
 #### Method headers, interfaces, units
 
