@@ -2,7 +2,8 @@
   "$comment": [
     "Erzeugte Dateien und das Skript, das sie schreibt (#3855). Eine Quelle für Tools/Check-GeneratedUntouched.ps1",
     "(Pull Requests ändern diese Dateien nicht) und das MCP-Werkzeug get_generated_files (Liste samt Änderungsstand",
-    "gegenüber dem Integrationsbranch). path ist eine Git-Pfadangabe (Platzhalter * erlaubt)."
+    "gegenüber dem Integrationsbranch) und check_ci. path ist eine Git-Pfadangabe (Platzhalter * erlaubt).",
+    "mixed: von Hand gepflegte Dateien, in denen nur die Zahlen der Zeilen mit einem Text aus numbersIn erzeugt sind."
   ],
   "files": [
     { "path": "Application/Source/Features/Mcp/Mcp.DocsIndexData.pas", "script": "Tools/Update-ConfigDoc.ps1" },
@@ -17,5 +18,11 @@
     { "path": "docs/en/Settings.md", "script": "Tools/Update-ConfigDoc.ps1" },
     { "path": "docs/Regeln.md", "script": "Tools/Update-RuleCatalog.ps1" },
     { "path": "docs/en/Rules.md", "script": "Tools/Update-RuleCatalog.ps1" }
+  ],
+  "mixed": [
+    { "path": "README.md", "script": "Tools/Update-RuleCatalog.ps1", "numbersIn": ["check rules", "Prüfregeln"] },
+    { "path": "README_DE.md", "script": "Tools/Update-RuleCatalog.ps1", "numbersIn": ["check rules", "Prüfregeln"] },
+    { "path": "docs/features/en/Code-analysis.md", "script": "Tools/Update-RuleCatalog.ps1", "numbersIn": ["check rules", "Prüfregeln"] },
+    { "path": "docs/features/de/Code-Analyse.md", "script": "Tools/Update-RuleCatalog.ps1", "numbersIn": ["check rules", "Prüfregeln"] }
   ]
 }

@@ -57,6 +57,7 @@
         <DCCReference Include="Text\Atlas.Text.Lines.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Lines.Contract.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.LibraryNames.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.GeneratedFiles.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.FormatSpecifiers.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Columns.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Chars.Tests.pas"/>
@@ -1870,6 +1871,7 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Options.CaptionRow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Options.ChoiceBox.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Bindings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas"/>
@@ -3685,7 +3687,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Masks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.SaveTrigger.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Trust.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.TrustQueue.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Trust.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.TrustQueue.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Matchers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Runs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Coordinator.pas"/>

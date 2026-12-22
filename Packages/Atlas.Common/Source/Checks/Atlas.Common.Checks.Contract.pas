@@ -10,6 +10,7 @@ unit Atlas.Common.Checks.Contract;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Licenses.Contract,
   Atlas.Common.Query.Contract,
@@ -39,6 +40,10 @@ type
     /// <summary>Legt AValue zu AKey mit AFingerprint ab und übernimmt den Besitz; ein vorhandener Wert wird
     /// freigegeben. Ohne Fingerabdruck ('') wird AValue gleich freigegeben.</summary>
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
+    /// <summary>Der gemeinsame Wert zu AKey; beim ersten Mal legt ACreate ihn an. Er bleibt im Gedächtnis, gehört ihm
+    /// bis zum Ende und wird nie verdrängt: Alle Prüfungen nutzen ihn gleichzeitig, er muss also threadsicher sein
+    /// und seine Größe selbst begrenzen.</summary>
+    function Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
   end;
 
   /// <summary>Eine Bibliothek eines Projekts aus der Stückliste (#3614, #3615), mit Version, Lizenz und der Stufe,

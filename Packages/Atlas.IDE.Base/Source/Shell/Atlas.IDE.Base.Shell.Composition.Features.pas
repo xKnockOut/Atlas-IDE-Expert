@@ -140,7 +140,7 @@ procedure AddToolFeatures;
 begin
   // Änderungsprotokoll vor den Tasten: Strg+Alt+Z braucht es (#721).
   Features.Add('Undo', TAtlasSafeLevel.Safe, UndoStarted, StartUndo, TAtlasIdeUndo.Stop);
-  // Update-Prüfung nur nach Zustimmung und höchstens einmal täglich (#495).
+  // Update-Prüfung nur nach Zustimmung und höchstens alle zwölf Stunden (#495).
   Features.Add('Updates', TAtlasSafeLevel.Safe, UpdatesStarted, StartUpdates, StopUpdates);
   Features.Add('EditorKeys', TAtlasSafeLevel.Safe, EditorKeysStarted, StartEditorKeys, StopEditorKeys);
   // Designer-Notifier nur im normalen Betrieb (#722).
