@@ -73,7 +73,15 @@ type
   private type
     /// <summary>Zählung eines Eintrags; als Objekt, damit ein Eintrag die Tabelle nur einmal durchsucht.</summary>
     TEntry = class
-      Load: TAtlasEntryLoad;
+    private
+      FLoad: TAtlasEntryLoad;
+    public
+      /// <summary>Leere Zählung des Eintrags AName.</summary>
+      constructor Create(const AName: string);
+      /// <summary>Zählt einen Aufruf mit der Dauer ADurationUs.</summary>
+      procedure Count(ADurationUs: Int64);
+      /// <summary>Stand des Eintrags.</summary>
+      property Load: TAtlasEntryLoad read FLoad;
     end;
 
     TModule = class
@@ -86,6 +94,7 @@ type
     public
       /// <summary>Leere Zählung des Moduls.</summary>
       constructor Create;
+      /// <summary>Gibt die Einträge frei.</summary>
       destructor Destroy; override;
       /// <summary>Alle Einträge, größte Summe zuerst.</summary>
       function Entries: TArray<TAtlasEntryLoad>;
@@ -102,6 +111,7 @@ type
   public
     /// <summary>Einträge ab ASlowUs zählen als Spitze (Vorgabe cDefaultSlowUs).</summary>
     constructor Create(ASlowUs: Int64);
+    /// <summary>Gibt alle Zählungen frei.</summary>
     destructor Destroy; override;
     /// <summary>Ein Eintrag von AModule endete bei AStopUs und dauerte ADurationUs. Ohne Modul, ausgeschaltet
     /// oder für ein abgemeldetes Modul übergangen.</summary>
@@ -165,6 +175,24 @@ begin
   end;
 end;
 
+{ TAtlasModuleLoad.TEntry }
+
+constructor TAtlasModuleLoad.TEntry.Create(const AName: string);
+begin
+  inherited Create;
+  FLoad.Name := AName;
+end;
+
+procedure TAtlasModuleLoad.TEntry.Count(ADurationUs: Int64);
+begin
+  Inc(FLoad.Calls);
+  Inc(FLoad.TotalUs, ADurationUs);
+  if ADurationUs > FLoad.MaxUs then
+  begin
+    FLoad.MaxUs := ADurationUs;
+  end;
+end;
+
 { TAtlasModuleLoad.TModule }
 
 constructor TAtlasModuleLoad.TModule.Create;
@@ -206,16 +234,10 @@ begin
   end;
   if not FEntries.TryGetValue(AEntry, mEntry) then
   begin
-    mEntry := TEntry.Create;
-    mEntry.Load.Name := AEntry;
+    mEntry := TEntry.Create(AEntry);
     FEntries.Add(AEntry, mEntry);
   end;
-  Inc(mEntry.Load.Calls);
-  Inc(mEntry.Load.TotalUs, ADurationUs);
-  if ADurationUs > mEntry.Load.MaxUs then
-  begin
-    mEntry.Load.MaxUs := ADurationUs;
-  end;
+  mEntry.Count(ADurationUs);
 end;
 
 function TAtlasModuleLoad.TModule.Entries: TArray<TAtlasEntryLoad>;

@@ -211,7 +211,7 @@ begin
     Assert.IsTrue(mFrame.Modules.Visible);
     Assert.IsTrue(mFrame.Bar.Visible);
     mFrame.SetPluginTimings(False);
-    mFrame.SetModuleLoads(ModuleSnapshot, True);
+    mFrame.Modules.SetSnapshot(ModuleSnapshot, True);
     Assert.IsTrue(mFrame.Modules.Visible, 'eigene Messung');
     Assert.IsTrue(mFrame.Modules.Body.Visible);
     Assert.IsFalse(mFrame.OffNote.Visible);

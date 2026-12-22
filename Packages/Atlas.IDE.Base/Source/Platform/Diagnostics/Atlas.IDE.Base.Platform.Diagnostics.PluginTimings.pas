@@ -59,7 +59,7 @@ type
     /// <summary>Frame mit dem aktuellen Stand füllen, ohne AForce nur bei neuem Stand.</summary>
     procedure Refresh(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
     /// <summary>Reiter „Hauptthread je Modul“ füllen; ohne AForce nur, wenn er zu sehen ist.</summary>
-    procedure RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
+    class procedure RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean); static;
     /// <summary>Zählt jede Änderung der Messung; 0, solange sie aus ist.</summary>
     class function Version: Integer; static;
     /// <summary>Abschnitte „Plugin-Zeiten“ und „Hauptthread je Modul“; '' bei ausgeschalteten Messungen.</summary>
@@ -247,12 +247,12 @@ begin
   Fill(AFrame);
 end;
 
-procedure TAtlasIdePluginTimings.RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
+class procedure TAtlasIdePluginTimings.RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
 begin
   // Jeder Eintrag ändert den Stand: Gefüllt wird im Takt, aber nur für den sichtbaren Reiter.
   if (AFrame <> nil) and (AForce or (AFrame.ActivePage = TAtlasDiagnosticPage.Modules)) then
   begin
-    AFrame.SetModuleLoads(TAtlasModuleTime.Snapshot, TAtlasModuleTime.Enabled);
+    AFrame.Modules.SetSnapshot(TAtlasModuleTime.Snapshot, TAtlasModuleTime.Enabled);
   end;
 end;
 

@@ -32,7 +32,6 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.PluginTimings,
-  Atlas.Plugin.Diagnostics.ModuleLoad,
   Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
   Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage,
   Atlas.IDE.Base.Platform.Diagnostics.ModulePage,
@@ -70,8 +69,6 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Neuer Stand; AWorkers = belegte Arbeiter der Datenquellen.</summary>
     procedure SetSnapshot(const ASnapshot: TAtlasPluginSnapshot; AWorkers: Integer);
-    /// <summary>Neuer Stand der Hauptthread-Zeit je Modul; AOn = False: Messung aus.</summary>
-    procedure SetModuleLoads(const ASnapshot: TAtlasModuleLoadSnapshot; AOn: Boolean);
     /// <summary>Setzt die Farben aller Teile.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Messung des Plugins an (Reiter mit Tabellen) oder aus (nur Hinweis).</summary>
@@ -267,11 +264,6 @@ begin
     mFooter := mFooter + ' · ' + TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagPaused);
   end;
   FFooter.Caption := mFooter + ' · ' + TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagHint);
-end;
-
-procedure TAtlasDiagnosticsFrame.SetModuleLoads(const ASnapshot: TAtlasModuleLoadSnapshot; AOn: Boolean);
-begin
-  FModules.SetSnapshot(ASnapshot, AOn);
 end;
 
 procedure TAtlasDiagnosticsFrame.SetColors(const AColors: TAtlasColors);

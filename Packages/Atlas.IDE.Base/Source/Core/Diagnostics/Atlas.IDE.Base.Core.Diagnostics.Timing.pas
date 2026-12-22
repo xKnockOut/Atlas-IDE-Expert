@@ -264,7 +264,7 @@ begin
     Exit;
   end;
   FPlugin.Refresh(AFrame, AForce);
-  FPlugin.RefreshModules(AFrame, AForce);
+  TAtlasIdePluginTimings.RefreshModules(AFrame, AForce);
   mVersion := TAtlasQueryTimings.Shared.Version;
   if AForce then
   begin
