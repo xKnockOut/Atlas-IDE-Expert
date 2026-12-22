@@ -63,6 +63,9 @@ type
     procedure UsesNamespacesForShortUnitNames;
     [Test]
     procedure NamespacesChangeRememberedUnits;
+    /// <summary>Unit zu einem uses-Eintrag: genau, über die Namespaces, sonst keine.</summary>
+    [Test]
+    procedure FindUnitFollowsNamespaces;
     [Test]
     procedure LoadsOnlyUnitsMissingFromIndex;
     [Test]
@@ -785,6 +788,19 @@ begin
   FResolver.Namespaces := nil;
   R := ResolveAt(cSource, 'TWerkzeug');
   Assert.IsFalse(R.Found, 'Namespace wieder entfernt');
+end;
+
+procedure TNameResolverTests.FindUnitFollowsNamespaces;
+var
+  mUnit: TUnitIndex;
+begin
+  Assert.IsTrue(FResolver.FindUnit('firma.werkzeuge', mUnit));
+  Assert.AreEqual('Firma.Werkzeuge', mUnit.UnitName);
+  Assert.IsFalse(FResolver.FindUnit('Werkzeuge', mUnit), 'ohne Namespace');
+  FResolver.Namespaces := ['Firma'];
+  Assert.IsTrue(FResolver.FindUnit('Werkzeuge', mUnit));
+  Assert.AreEqual('Firma.Werkzeuge', mUnit.UnitName);
+  Assert.IsFalse(FResolver.FindUnit('Fehlt', mUnit));
 end;
 
 procedure TNameResolverTests.LoadsOnlyUnitsMissingFromIndex;

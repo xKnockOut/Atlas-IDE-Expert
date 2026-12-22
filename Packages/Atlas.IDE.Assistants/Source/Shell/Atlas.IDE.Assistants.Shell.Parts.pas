@@ -92,8 +92,7 @@ end;
 
 procedure StartBuilds;
 begin
-  GBuildInbox := TAtlasIdeBuildInbox.Create(BuildRequests, GActivity, GLog, TAtlasIdeHost.Warnings(),
-    TAtlasAssistantsIdeAccess.OpenProject);
+  GBuildInbox := TAtlasIdeBuildInbox.Create(BuildRequests, GActivity, GLog, TAtlasAssistantsIdeAccess.Services);
   GBuildTick := TAtlasAssistantsTick.Create(TAtlasIdeBuildInbox.cTickMs,
     procedure
     begin

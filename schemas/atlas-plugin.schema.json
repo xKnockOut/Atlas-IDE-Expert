@@ -11048,6 +11048,49 @@
       "x-captionEn": "Change marks",
       "x-issue": "#507"
     },
+    "GitGutterBase": {
+      "description": "Womit die Änderungsmarken vergleichen, unter Git und SVN gleich: „workingCopy“ (letzter Stand der Arbeitskopie: HEAD, BASE), „upstream“ (neuester Stand im Repository: @{upstream}, HEAD), „branchPoint“ (Abzweigpunkt vom Hauptbranch aus vcs.projects) oder „branch:<Name>“. Gilt, solange die Projektgruppe keine eigene Wahl hat („Änderungsmarken vergleichen mit …“). Gibt es die Basis nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie.",
+      "type": "string",
+      "default": "workingCopy",
+      "x-key": "editor.gitGutter.base",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-node": "editor.gitGutter",
+      "x-control": "Auswahl",
+      "x-caption": "Änderungsmarken vergleichen mit",
+      "x-captionEn": "Compare change marks with",
+      "x-issue": "#898"
+    },
+    "GitInlineDiff": {
+      "description": "Klick auf eine Änderungsmarke öffnet den alten Stand über dem Code: ersetzte und gelöschte Zeilen rot, geänderte Wörter kräftiger, die neuen Zeilen im Editor hervorgehoben. Dazu Zurücksetzen, Beiseitelegen, Block stagen und der Sprung zum nächsten Block. Der Text im Editor verschiebt sich nicht. Aus = das kleine Fenster mit dem alten Stand.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.gitInlineDiff",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen „Klick auf eine Änderungsmarke zeigt den alten Stand über dem Code“",
+      "x-issue": "#898"
+    },
+    "GitStageHunks": {
+      "description": "Einzelne geänderte Blöcke in den Staging-Bereich von Git aufnehmen („Block stagen“). Der Text im Editor und die Datei bleiben, wie sie sind; schon gestagte Blöcke zeigen eine gestrichelte Marke. Nur, solange die Änderungsmarken mit der Arbeitskopie vergleichen; SVN kennt keinen Staging-Bereich. Aus = kein Befehl und keine gestrichelte Marke.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.gitStageHunks",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen „Einzelne Blöcke in den Staging-Bereich aufnehmen (Git)“",
+      "x-issue": "#898"
+    },
+    "ShelveHunks": {
+      "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.shelveHunks",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen „Geänderte Blöcke beiseitelegen“",
+      "x-issue": "#898"
+    },
     "GitBlame": {
       "description": "Zeilenhistorie (blame) am Ende der Cursorzeile, gedimmt: „Autor, vor 3 Tagen · Commit-Betreff“; Überfahren zeigt den vollen Commit.",
       "type": "boolean",
@@ -12603,6 +12646,41 @@
       "x-page": "Versionsverwaltung",
       "x-control": "Zahl (1–300)",
       "x-issue": "#1285"
+    },
+    "VcsStructureView": {
+      "type": "boolean",
+      "default": true,
+      "description": "Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten: zeigt Änderungen je Klasse und Methode (geändert, neu, entfernt, verschoben, umbenannt) statt Zeile für Zeile, darunter den Zeilenunterschied nur des gewählten Elements. Aus = nur die Betrachter der IDE.",
+      "x-key": "vcs.structureView",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen Betrachter „Atlas (Struktur)“",
+      "x-issue": "#3954"
+    },
+    "VcsSessionPerBranch": {
+      "description": "Offene Dateien je Branch merken: Atlas speichert beim Branch-Wechsel (auch „svn switch“) die offenen Dateien mit Reihenfolge, Cursor, oberster Zeile und gefalteten Bereichen und stellt sie nach der Rückkehr auf den Branch wieder her. off = aus, ask = Hinweis mit „Wiederherstellen“, „Nicht jetzt“ und „Immer automatisch“, auto = ohne Frage. Geänderte Dateien und Projektdateien bleiben offen. Die Sitzungen liegen unter %LOCALAPPDATA%\\Atlas\\Sessions.",
+      "type": "string",
+      "enum": [
+        "off",
+        "ask",
+        "auto"
+      ],
+      "default": "ask",
+      "x-key": "vcs.sessionPerBranch",
+      "x-area": "vcs",
+      "x-page": "Allgemein",
+      "x-control": "Auswahl",
+      "x-caption": "Offene Dateien je Branch merken",
+      "x-captionEn": "Remember open files per branch",
+      "x-keywords": [
+        "Sitzung",
+        "Reiter",
+        "Branch-Wechsel",
+        "session",
+        "tabs",
+        "switch branch"
+      ],
+      "x-issue": "#513"
     },
     "VcsProjects": {
       "type": "array",

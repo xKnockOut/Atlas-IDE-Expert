@@ -90,6 +90,7 @@ end;
 
 procedure TEditorBufferTests.WithoutIdeThereIsNoActiveUnit;
 begin
+  Assert.AreEqual('', TAtlasEditorBuffer.ActiveFileName);
   Assert.AreEqual('', TAtlasEditorBuffer.ActiveUnitName);
 end;
 

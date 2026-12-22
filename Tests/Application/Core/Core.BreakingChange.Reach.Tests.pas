@@ -1,0 +1,210 @@
+﻿/// <summary>Tests von Core.BreakingChange.Reach: welche geänderten Dateien den Test erreichen.</summary>
+/// <remarks>
+/// Index aus drei kleinen Units: Der Test ruft TKasse.Buchen, dieses Runden; TLager nutzt niemand.</remarks>
+unit Core.BreakingChange.Reach.Tests;
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.NameResolver,
+  Core.BreakingChange.Blocks;
+
+type
+  /// <summary>Tests der Klasse TBreakingChangeReach.</summary>
+  [TestFixture]
+  TBreakingChangeReachTests = class
+  private
+    /// <summary>Symbolindex der drei Units.</summary>
+    FIndex: ISymbolIndex;
+    /// <summary>Namensauflösung über FIndex.</summary>
+    FResolver: TNameResolver;
+    /// <summary>Wie oft die Vorauswahl noch nach dem Abbruchwunsch fragen darf, bis er kommt; negativ = nie.</summary>
+    FAsksLeft: Integer;
+    /// <summary>Vorauswahl der Datei APath, in der sich die Zeile ALine (0-basiert) änderte; '' = scheidet aus.
+    /// </summary>
+    function Reached(const APath: string; ALine: Integer): string;
+    /// <summary>Vorauswahl der Datei AFile mit dem Block ABlock.</summary>
+    function Found(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock): string;
+  public
+    /// <summary>Index aus den drei Units.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Gibt Index und Namensauflösung frei.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Änderung im Weg des Tests, auch über einen weiteren Aufruf, und im Test selbst.</summary>
+    [Test]
+    procedure KeepsFilesOnThePath;
+    /// <summary>Eine Methode, die kein Test aufruft, scheidet aus.</summary>
+    [Test]
+    procedure DropsUnreachedFile;
+    /// <summary>Was die Analyse nicht verfolgen kann, bleibt: Daten, gelöschte Dateien, Dateien außerhalb der
+    /// Projekte.</summary>
+    [Test]
+    procedure KeepsWhatCannotBeTraced;
+    /// <summary>Ein Abbruchwunsch, auch erst mitten in der Analyse einer Datei, beendet die Vorauswahl.</summary>
+    [Test]
+    [TestCase('vorher', '0')]
+    [TestCase('mittendrin', '1')]
+    procedure CancelEndsPreselection(AAsks: Integer);
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.History.ChangedFiles,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Semantics.Impact,
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Testing.AffectedTests.Types,
+  Core.AffectedTests,
+  Core.BreakingChange.Reach;
+
+const
+  /// <summary>Wurzel des Repositorys.</summary>
+  cRoot = 'C:\P';
+  /// <summary>Unit auf dem Weg des Tests.</summary>
+  cCashPath = 'Source/Kasse.pas';
+  /// <summary>Unit, die niemand nutzt.</summary>
+  cStorePath = 'Source/Lager.pas';
+  /// <summary>Unit des Tests.</summary>
+  cTestPath = 'Tests/Kasse.Tests.pas';
+  /// <summary>Der gesuchte Test.</summary>
+  cTestName = 'Kasse.Tests.TKasseTests.Bucht';
+  /// <summary>Text von cCashPath.</summary>
+  cCash = 'unit Kasse;'#10'interface'#10'type'#10'  TKasse = class'#10'    procedure Buchen;'#10 +
+    '    procedure Runden;'#10'  end;'#10'implementation'#10'procedure TKasse.Buchen;'#10'begin'#10'  Runden;'#10 +
+    'end;'#10'procedure TKasse.Runden;'#10'begin'#10'  Exit;'#10'end;'#10'end.';
+  /// <summary>Text von cStorePath.</summary>
+  cStore = 'unit Lager;'#10'interface'#10'type'#10'  TLager = class'#10'    procedure Zaehlen;'#10'  end;'#10 +
+    'implementation'#10'procedure TLager.Zaehlen;'#10'begin'#10'  Exit;'#10'end;'#10'end.';
+  /// <summary>Text von cTestPath.</summary>
+  cTests = 'unit Kasse.Tests;'#10'interface'#10'uses DUnitX.TestFramework;'#10'type'#10'  [TestFixture]'#10 +
+    '  TKasseTests = class'#10'  public'#10'    [Test]'#10'    procedure Bucht;'#10'  end;'#10'implementation'#10 +
+    'uses Kasse;'#10'procedure TKasseTests.Bucht;'#10'var'#10'  mKasse: TKasse;'#10'begin'#10'  mKasse.Buchen;'#10 +
+    'end;'#10'end.';
+
+/// <summary>Voller Name der Datei APath.</summary>
+function FullName(const APath: string): string;
+begin
+  Result := TChangedFiles.FullPath(cRoot, APath);
+end;
+
+/// <summary>Liest die drei Units.</summary>
+function ReadUnit(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := '';
+  if SameText(AFileName, FullName(cCashPath)) then
+  begin
+    AText := cCash;
+  end
+  else if SameText(AFileName, FullName(cStorePath)) then
+  begin
+    AText := cStore;
+  end
+  else if SameText(AFileName, FullName(cTestPath)) then
+  begin
+    AText := cTests;
+  end;
+  Result := AText <> '';
+end;
+
+procedure TBreakingChangeReachTests.Setup;
+var
+  mPath: string;
+  mText: string;
+begin
+  FAsksLeft := -1;
+  FIndex := TSymbolIndex.Create;
+  for mPath in TArray<string>.Create(cCashPath, cStorePath, cTestPath) do
+  begin
+    Assert.IsTrue(ReadUnit(FullName(mPath), mText));
+    FIndex.AddUnit(TIndexExtractor.ExtractText(mText, FullName(mPath), nil, nil, True));
+  end;
+  FResolver := TNameResolver.Create(FIndex);
+end;
+
+procedure TBreakingChangeReachTests.TearDown;
+begin
+  FreeAndNil(FResolver);
+  FIndex := nil;
+end;
+
+function TBreakingChangeReachTests.Found(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock):
+  string;
+var
+  mSources: TBreakingChangeReachSources;
+  mRead: TReferenceReadText;
+begin
+  mRead := ReadUnit;
+  mSources := Default(TBreakingChangeReachSources);
+  mSources.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead);
+  mSources.Request.Files := [FullName(cCashPath), FullName(cStorePath), FullName(cTestPath)];
+  mSources.Request.Options := TImpactOptions.Default;
+  mSources.Cancelled :=
+    function: Boolean
+    begin
+      Result := FAsksLeft = 0;
+      if FAsksLeft > 0 then
+      begin
+        Dec(FAsksLeft);
+      end;
+    end;
+  Result := string.Join(';', TBreakingChangeReach.Find(mSources, cRoot, [AFile], [ABlock], [cTestName]));
+end;
+
+function TBreakingChangeReachTests.Reached(const APath: string; ALine: Integer): string;
+var
+  mFile: TBreakingChangeFile;
+  mBlock: TBreakingChangeBlock;
+begin
+  mFile := Default(TBreakingChangeFile);
+  mFile.Path := APath;
+  mFile.OldLines := ['alt'];
+  mFile.NewLines := ['neu'];
+  mBlock := Default(TBreakingChangeBlock);
+  mBlock.OldCount := 1;
+  mBlock.NewStart := ALine;
+  mBlock.NewCount := 1;
+  Result := Found(mFile, mBlock);
+end;
+
+procedure TBreakingChangeReachTests.KeepsFilesOnThePath;
+begin
+  Assert.AreEqual(cCashPath, Reached(cCashPath, 10), 'Buchen');
+  Assert.AreEqual(cCashPath, Reached(cCashPath, 14), 'Runden');
+  Assert.AreEqual(cTestPath, Reached(cTestPath, 16), 'Test');
+end;
+
+procedure TBreakingChangeReachTests.DropsUnreachedFile;
+begin
+  Assert.AreEqual('', Reached(cStorePath, 9));
+end;
+
+procedure TBreakingChangeReachTests.KeepsWhatCannotBeTraced;
+var
+  mFile: TBreakingChangeFile;
+begin
+  Assert.AreEqual('Tests/Daten.json', Reached('Tests/Daten.json', 0));
+  Assert.AreEqual('Fremd/X.pas', Reached('Fremd/X.pas', 0));
+  mFile := Default(TBreakingChangeFile);
+  mFile.Path := cStorePath;
+  mFile.OldLines := ['unit Lager;'];
+  Assert.AreEqual(cStorePath, Found(mFile, Default(TBreakingChangeBlock)));
+end;
+
+procedure TBreakingChangeReachTests.CancelEndsPreselection(AAsks: Integer);
+begin
+  FAsksLeft := AAsks;
+  Assert.AreEqual('', Reached(cCashPath, 10), 'ohne Abbruch bliebe die Datei');
+  Assert.AreEqual(0, FAsksLeft);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TBreakingChangeReachTests);
+
+end.

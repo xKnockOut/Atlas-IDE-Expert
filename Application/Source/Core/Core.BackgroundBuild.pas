@@ -89,7 +89,7 @@ uses
   Atlas.Text.Files,
   Core.Bootstrap,
   Core.Compiler,
-  Core.Workspace.Listings;
+  Core.ProjectInstallation;
 
 {$SCOPEDENUMS ON}
 
@@ -142,10 +142,8 @@ type
     FProcess: ICompilerProcess;
     /// <summary>Erkannte Ausgaben von Delphi.</summary>
     FEditions: TCoreCompilerEditions;
-    /// <summary>Installation; nil ohne.</summary>
-    FInstallation: ILibraryPathProvider;
-    /// <summary>Version der Installation.</summary>
-    FVersion: string;
+    /// <summary>Installation, mit der gebaut wird.</summary>
+    FInstallation: TProjectInstallation;
     /// <summary>Projekte in Bau-Reihenfolge.</summary>
     FProjects: TArray<string>;
     /// <summary>Projekte der Gruppe mit ihren Abhängigkeiten; leer bei einem einzelnen Projekt.</summary>
@@ -165,8 +163,6 @@ type
     FConsole: TArray<string>;
     /// <summary>Liest Projekt oder Gruppe; False, wenn es nichts zu bauen gibt (Grund im Bericht).</summary>
     function LoadProjects: Boolean;
-    /// <summary>Wurzel der Installation; leer ohne.</summary>
-    function BdsRoot: string;
     /// <summary>Compiler, an dem sich zeigt, ob die Installation ohne IDE übersetzen darf.</summary>
     function CompilerFile: string;
     /// <summary>Kann die Installation ohne IDE übersetzen?</summary>
@@ -293,7 +289,7 @@ begin
   begin
     Exit;
   end;
-  FInstallation := FHost.Factories.InstallationFor(FSettings.DelphiVersion, FProjects[0], FVersion);
+  FInstallation := TProjectInstallation.Choose(FProjects[0], FSettings.DelphiVersion, FHost.Factories);
   Follow(ChooseWay);
   if FRefused then
   begin
@@ -367,15 +363,6 @@ begin
   end;
 end;
 
-function TBuildJob.BdsRoot: string;
-begin
-  Result := '';
-  if FInstallation <> nil then
-  begin
-    Result := TCompilerCommandLine.BdsRoot(FInstallation.Variables);
-  end;
-end;
-
 function TBuildJob.CompilerFile: string;
 var
   mPlatform: string;
@@ -385,15 +372,15 @@ begin
   begin
     mPlatform := cWin64;
   end;
-  Result := TCompilerCommandLine.ExecutableFor(BdsRoot, mPlatform);
+  Result := TCompilerCommandLine.ExecutableFor(FInstallation.BdsRoot, mPlatform);
 end;
 
 function TBuildJob.Edition: TCompilerEdition;
 begin
   Result := TCompilerEdition.Missing;
-  if BdsRoot <> '' then
+  if FInstallation.BdsRoot <> '' then
   begin
-    Result := FEditions.Resolve(BdsRoot, FVersion, CompilerFile);
+    Result := FEditions.Resolve(FInstallation.BdsRoot, FInstallation.Version, CompilerFile);
   end;
 end;
 
@@ -453,8 +440,6 @@ begin
 end;
 
 function TBuildJob.ReadProject(const AProject: string; out AInfo: TProjectInfo; out AReason: string): Boolean;
-var
-  mOptions: TDprojOptions;
 begin
   AInfo := Default(TProjectInfo);
   AReason := '';
@@ -470,13 +455,8 @@ begin
     AInfo.Platform := FRequest.Platform;
     Exit(True);
   end;
-  mOptions := Default(TDprojOptions);
-  mOptions.Config := FRequest.Config;
-  mOptions.Platform := FRequest.Platform;
-  mOptions.FileExists := TCoreFileAccess.ExistsFunc();
-  mOptions.Variables := FInstallation.Variables;
   try
-    AInfo := TDprojReader.Load(AProject, mOptions);
+    AInfo := FInstallation.ReadProject(AProject, FRequest.Config, FRequest.Platform);
     AReason := TDprojReader.CheckTarget(AInfo, FRequest.Config, FRequest.Platform);
   except
     on E: EProjectError do
@@ -522,7 +502,7 @@ begin
       Exit;
     end;
     WriteBuildFiles(mInfo);
-    mExitCode := FProcess.Run(TMsBuild.Request(FFolder, FHost.CommandShell, BdsRoot), TakeConsole);
+    mExitCode := FProcess.Run(TMsBuild.Request(FFolder, FHost.CommandShell, FInstallation.BdsRoot), TakeConsole);
     Result.Seconds := Round(mWatch.Elapsed.TotalSeconds);
     Judge(mInfo, mExitCode, Result);
   except
@@ -570,7 +550,7 @@ begin
   else if TCompilerEditions.HasLicenseText(mLog) or TCompilerEditions.HasLicenseText(FConsole) then
   begin
     // Der Probelauf hielt den Compiler für nutzbar; der nächste Lauf weiß es besser.
-    FEditions.Remember(BdsRoot, FVersion, CompilerFile, TCompilerEdition.NoCommandLine);
+    FEditions.Remember(FInstallation.BdsRoot, FInstallation.Version, CompilerFile, TCompilerEdition.NoCommandLine);
     FRefused := ChooseWay.Way <> TTwinWay.Dcc;
     AResult.Messages := nil;
     AResult.Reason := TCompilerEditions.Describe(TCompilerEdition.NoCommandLine);
@@ -611,7 +591,7 @@ begin
   if FSettings.DelphiVersion <> '' then
   begin
     // Ohne Vorgabe gilt die Version, für die das Skript eingerichtet ist.
-    Result.Arguments := Result.Arguments + ['-Version', FVersion];
+    Result.Arguments := Result.Arguments + ['-Version', FInstallation.Version];
   end;
   if FRequest.Rebuild then
   begin

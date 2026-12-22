@@ -30,6 +30,9 @@ type
     /// <summary>Ergebnis eines Aufrufs mit dem Server: wie TAtlasVcsCommand.Run (Failed bei Exit-Code ungleich
     /// 0), aber LoginNeeded, wenn die Anmeldung fehlt.</summary>
     class function OutcomeOf(AKind: TAtlasVcsKind; const AResult: TAtlasVcsRunResult): TAtlasVcsOutcome; static;
+    /// <summary>Meldet svn, dass es den gefragten Pfad in dieser Revision nicht gibt? False, wenn dabei der Server
+    /// nicht zu erreichen war.</summary>
+    class function SvnPathMissing(const AResult: TAtlasVcsRunResult): Boolean; static;
     /// <summary>AEnvironment (Einträge NAME=Wert) mit GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never;
     /// vorhandene Einträge gleichen Namens (Groß-/Kleinschreibung egal) werden ersetzt.</summary>
     class function NoPromptEnvironment(const AEnvironment: TArray<string>): TArray<string>; static;
@@ -61,6 +64,8 @@ const
   // svn: Server nicht erreichbar.
   cSvnUnreachable: array[0..9] of string = ('e170013', 'e175002', 'e670002', 'e670008', 'e731001', 'e731004',
     'e730060', 'e730061', 'e730065', 'e730110');
+  // svn: Pfad oder Knoten fehlt in der gefragten Revision; "svn cat" schreibt ihn als Warnung (W…).
+  cSvnPathMissing: array[0..5] of string = ('e160013', 'w160013', 'e195012', 'w195012', 'e155010', 'w155010');
   // svn: keine Arbeitskopie bzw. keine Repository-Wurzel.
   cSvnNoServer: array[0..2] of string = ('e155007', 'e155010', 'e200009');
 
@@ -157,6 +162,16 @@ begin
   else
     Result := TAtlasVcsServerState.Failed;
   end;
+end;
+
+class function TAtlasVcsServerAccess.SvnPathMissing(const AResult: TAtlasVcsRunResult): Boolean;
+var
+  mText: string;
+begin
+  mText := LowerCase(AResult.ErrorText);
+  // Eine falsche Adresse des Repositorys meldet svn mit beiden Kennungen: Dann sagt der fehlende Pfad nichts.
+  Result := (AResult.Outcome = TAtlasVcsOutcome.Ok) and (AResult.ExitCode <> 0) and
+    HasAny(mText, cSvnPathMissing) and not HasAny(mText, cSvnUnreachable);
 end;
 
 class function TAtlasVcsServerAccess.OutcomeOf(AKind: TAtlasVcsKind;

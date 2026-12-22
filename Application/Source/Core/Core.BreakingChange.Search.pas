@@ -32,12 +32,15 @@ type
 
   /// <summary>Ein Lauf: behaltene Gruppen und Ergebnis.</summary>
   TBreakingChangeRun = record
+    /// <summary>Behaltene Gruppen, aufsteigend.</summary>
     Kept: TArray<Integer>;
+    /// <summary>Ergebnis des Testlaufs.</summary>
     Outcome: TBreakingChangeOutcome;
   end;
 
   /// <summary>Ergebnis der Suche.</summary>
   TBreakingChangeResult = record
+    /// <summary>Wie die Suche endete.</summary>
     Ending: TBreakingChangeEnd;
     /// <summary>Kleinste bekannte rote Menge von Gruppen; bei Found die Ursache.</summary>
     Culprits: TArray<Integer>;
@@ -45,6 +48,7 @@ type
     Runs: TArray<TBreakingChangeRun>;
   end;
 
+  /// <summary>Sucht unter Gruppen von Blöcken die kleinste rote Menge (ddmin nach Zeller).</summary>
   TBreakingChangeSearch = class
   public
     /// <summary>Sucht unter ACount Gruppen; AMaxRuns 0 = ohne Grenze; ACancelled nil = ohne Abbruch.</summary>
@@ -66,15 +70,24 @@ type
   /// <summary>Ein Lauf der Suche mit den bekannten Ergebnissen.</summary>
   TBreakingChangeSearchRun = class
   private
+    /// <summary>Zahl der Gruppen.</summary>
     FCount: Integer;
+    /// <summary>Höchstzahl der Läufe; 0 = ohne Grenze.</summary>
     FMaxRuns: Integer;
+    /// <summary>Baut und testet eine Menge.</summary>
     FProbe: TBreakingChangeProbe;
+    /// <summary>Abbruchwunsch; nil = ohne.</summary>
     FCancelled: TFunc<Boolean>;
+    /// <summary>Ergebnis, füllt sich während der Suche.</summary>
     FResult: TBreakingChangeResult;
+    /// <summary>Ergebnisse nach dem Schlüssel der Menge.</summary>
     FKnown: TDictionary<string, TBreakingChangeOutcome>;
     /// <summary>Höchstzahl erreicht oder abgebrochen? Dann steht das Ende im Ergebnis.</summary>
     function Stopped: Boolean;
-    /// <summary>Ein Lauf mit AKept; False, wenn die Suche vorher endet.</summary>
+    /// <summary>Hat der Aufrufer abgebrochen? Dann steht das Ende im Ergebnis.</summary>
+    function Cancelled: Boolean;
+    /// <summary>Ein Lauf mit AKept; False, wenn die Suche vorher endet oder der Lauf abgebrochen wurde: Er sagt dann
+    /// nichts und steht nicht in den Läufen.</summary>
     function Probe(const AKept: TArray<Integer>; out AOutcome: TBreakingChangeOutcome): Boolean;
     /// <summary>Wie Probe, aber ein schon bekanntes Ergebnis ohne neuen Lauf.</summary>
     function Test(const AKept: TArray<Integer>; out AOutcome: TBreakingChangeOutcome): Boolean;
@@ -87,8 +100,10 @@ type
     /// <summary>ddmin über FResult.Culprits, bis keine Teilmenge mehr rot ist.</summary>
     procedure Minimize;
   public
+    /// <summary>Parameter wie bei TBreakingChangeSearch.Run.</summary>
     constructor Create(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
       const ACancelled: TFunc<Boolean>);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Führt die Suche aus.</summary>
     function Execute: TBreakingChangeResult;
@@ -168,20 +183,22 @@ begin
   inherited;
 end;
 
-function TBreakingChangeSearchRun.Stopped: Boolean;
+function TBreakingChangeSearchRun.Cancelled: Boolean;
 begin
-  Result := True;
-  if Assigned(FCancelled) and FCancelled() then
+  Result := Assigned(FCancelled) and FCancelled();
+  if Result then
   begin
     FResult.Ending := TBreakingChangeEnd.Cancelled;
-  end
-  else if (FMaxRuns > 0) and (Length(FResult.Runs) >= FMaxRuns) then
+  end;
+end;
+
+function TBreakingChangeSearchRun.Stopped: Boolean;
+begin
+  Result := Cancelled;
+  if not Result and (FMaxRuns > 0) and (Length(FResult.Runs) >= FMaxRuns) then
   begin
     FResult.Ending := TBreakingChangeEnd.RunLimit;
-  end
-  else
-  begin
-    Result := False;
+    Result := True;
   end;
 end;
 
@@ -194,6 +211,10 @@ begin
   if Result then
   begin
     AOutcome := FProbe(AKept);
+    Result := not Cancelled;
+  end;
+  if Result then
+  begin
     mRun.Kept := AKept;
     mRun.Outcome := AOutcome;
     FResult.Runs := FResult.Runs + [mRun];

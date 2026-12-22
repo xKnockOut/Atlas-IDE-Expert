@@ -49,167 +49,17 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.TokenCursor;
-
-type
-  /// <summary>Wer einen Typparameter vergibt: Typ oder Routinenkopf mit seiner Gruppe in spitzen Klammern.</summary>
-  TTypeParameterOwner = record
-    Node: TSyntaxNode;
-    /// <summary>Gruppe des Typs im Kopf eines Rumpfs (TListe&lt;T&gt;.Add) statt der Methode.</summary>
-    TypePart: Boolean;
-    /// <summary>Typ- oder Methodenname zum Zusammenführen von Deklaration und Rumpf.</summary>
-    Key: string;
-    StartOffset: Integer;
-    EndOffset: Integer;
-    /// <summary>Bereich der Gruppe in spitzen Klammern selbst.</summary>
-    GroupStart: Integer;
-    GroupEnd: Integer;
-  end;
-
-  TOwnerList = TArray<TTypeParameterOwner>;
-
-/// <summary>Index des ersten Tokens ab AOffset, das kein Kommentar und keine Direktive ist; Length ohne.</summary>
-function CodeTokenFrom(ATree: TSyntaxTree; AOffset: Integer): Integer;
-begin
-  Result := 0;
-  while (Result <= High(ATree.Tokens)) and ((ATree.Tokens[Result].Offset < AOffset) or
-    (ATree.Tokens[Result].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive])) do
-  begin
-    Inc(Result);
-  end;
-end;
-
-/// <summary>Steht vor Token AIndex (ohne Kommentare) ein Punkt?</summary>
-function AfterDot(ATree: TSyntaxTree; AIndex: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  mIndex := AIndex - 1;
-  while (mIndex >= 0) and (ATree.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
-  begin
-    Dec(mIndex);
-  end;
-  Result := (mIndex >= 0) and ATree.Tokens[mIndex].IsSymbol('.');
-end;
-
-/// <summary>Nennt die Gruppe AGroup den Typparameter AName?</summary>
-function Declares(AGroup: TSyntaxNode; const AName: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to AGroup.ChildCount - 1 do
-  begin
-    if SameText(TPascalLexer.PlainName(AGroup[mIndex].Name), AName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-/// <summary>Vergeber zur Gruppe AGroup: Typ, Methode in der Klasse oder Kopf eines Rumpfs.</summary>
-function OwnerOf(ATree: TSyntaxTree; AGroup: TSyntaxNode): TTypeParameterOwner;
-var
-  mNode, mScope: TSyntaxNode;
-  mNext: Integer;
-begin
-  mNode := AGroup.Parent;
-  Result := Default(TTypeParameterOwner);
-  Result.Node := mNode;
-  mScope := mNode;
-  if mNode.Kind = TSyntaxKind.TypeDecl then
-  begin
-    Result.TypePart := True;
-    Result.Key := mNode.EnclosingTypeName;
-  end
-  else
-  begin
-    // Rumpf: Kopf und Block gehören zur Routine.
-    if (mNode.Parent <> nil) and (mNode.Parent.Kind = TSyntaxKind.RoutineDecl) then
-    begin
-      mScope := mNode.Parent;
-    end;
-    mNext := CodeTokenFrom(ATree, AGroup.EndOffset);
-    Result.TypePart := (mNext <= High(ATree.Tokens)) and ATree.Tokens[mNext].IsSymbol('.');
-    if Result.TypePart then
-    begin
-      // TListe<T>.Add: der Typ vor dem letzten Punkt.
-      Result.Key := Copy(mNode.Name, 1, LastDelimiter('.', mNode.Name) - 1);
-    end
-    else if Pos('.', mNode.Name) > 0 then
-    begin
-      Result.Key := mNode.Name;
-    end
-    else
-    begin
-      Result.Key := IfThen(mNode.EnclosingTypeName = '', mNode.Name, mNode.EnclosingTypeName + '.' + mNode.Name);
-    end;
-  end;
-  Result.StartOffset := mScope.StartOffset;
-  Result.EndOffset := mScope.EndOffset;
-  Result.GroupStart := AGroup.StartOffset;
-  Result.GroupEnd := AGroup.EndOffset;
-end;
-
-/// <summary>Alle Vergeber des Namens AName in ATree.</summary>
-function OwnersOf(ATree: TSyntaxTree; const AName: string): TOwnerList;
-var
-  mNode: TSyntaxNode;
-begin
-  Result := nil;
-  for mNode in TSyntaxNode.PreOrder(ATree.Root) do
-  begin
-    if (mNode.Kind = TSyntaxKind.GenericParams) and (mNode.Parent <> nil) and Declares(mNode, AName) then
-    begin
-      Result := Result + [OwnerOf(ATree, mNode)];
-    end;
-  end;
-end;
-
-function Contains(const AOwner: TTypeParameterOwner; AOffset: Integer): Boolean;
-begin
-  Result := (AOffset >= AOwner.StartOffset) and (AOffset < AOwner.EndOffset);
-end;
-
-/// <summary>Innerster Vergeber um AOffset; -1 ohne.</summary>
-function InnermostAt(const AOwners: TOwnerList; AOffset: Integer): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(AOwners) do
-  begin
-    if Contains(AOwners[mIndex], AOffset) and ((Result < 0) or
-      (AOwners[mIndex].EndOffset - AOwners[mIndex].StartOffset < AOwners[Result].EndOffset -
-      AOwners[Result].StartOffset)) then
-    begin
-      Result := mIndex;
-    end;
-  end;
-end;
-
-function InGroup(const AOwner: TTypeParameterOwner; AOffset: Integer): Boolean;
-begin
-  Result := (AOffset >= AOwner.GroupStart) and (AOffset < AOwner.GroupEnd);
-end;
-
-/// <summary>Liegt AOther in AOwner und verdeckt dort dessen Typparameter? Bei gleichem Bereich (Rumpf
-/// TListe&lt;T&gt;.Wandle&lt;T&gt;) verdeckt die Gruppe der Methode die des Typs.</summary>
-function IsInner(const AOther, AOwner: TTypeParameterOwner): Boolean;
-begin
-  Result := (AOther.StartOffset >= AOwner.StartOffset) and (AOther.EndOffset <= AOwner.EndOffset) and
-    ((AOther.StartOffset <> AOwner.StartOffset) or (AOther.EndOffset <> AOwner.EndOffset) or
-    (AOwner.TypePart and not AOther.TypePart));
-end;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Semantics.TypeParameterOwners;
 
 /// <summary>Verdeckt ein innerer Vergeber aus AOthers den Typparameter von AOwner an AOffset?</summary>
-function Hidden(const AOwner: TTypeParameterOwner; const AOthers: TOwnerList; AOffset: Integer): Boolean;
+function Hidden(const AOwner: TTypeParameterOwner; const AOthers: TTypeParameterOwnerList; AOffset: Integer): Boolean;
 var
   mOther: TTypeParameterOwner;
 begin
   for mOther in AOthers do
   begin
-    if Contains(mOther, AOffset) and IsInner(mOther, AOwner) then
+    if mOther.Contains(AOffset) and AOwner.IsHiddenBy(mOther) then
     begin
       Exit(True);
     end;
@@ -219,27 +69,27 @@ end;
 
 /// <summary>Gehört AOffset zum Geltungsbereich der Familie AFamily? Die Gruppen selbst entscheiden zuerst, dann
 /// verdecken innere Vergeber aus AOthers.</summary>
-function InScope(const AFamily, AOthers: TOwnerList; AOffset: Integer): Boolean;
+function InScope(const AFamily, AOthers: TTypeParameterOwnerList; AOffset: Integer): Boolean;
 var
   mOwner: TTypeParameterOwner;
 begin
   for mOwner in AFamily do
   begin
-    if InGroup(mOwner, AOffset) then
+    if mOwner.InGroup(AOffset) then
     begin
       Exit(True);
     end;
   end;
   for mOwner in AOthers do
   begin
-    if InGroup(mOwner, AOffset) then
+    if mOwner.InGroup(AOffset) then
     begin
       Exit(False);
     end;
   end;
   for mOwner in AFamily do
   begin
-    if Contains(mOwner, AOffset) and not Hidden(mOwner, AOthers, AOffset) then
+    if mOwner.Contains(AOffset) and not Hidden(mOwner, AOthers, AOffset) then
     begin
       Exit(True);
     end;
@@ -248,13 +98,13 @@ begin
 end;
 
 /// <summary>Ist AOther ein innerer Vergeber eines Mitglieds von AFamily?</summary>
-function InnerOfAny(const AOther: TTypeParameterOwner; const AFamily: TOwnerList): Boolean;
+function InnerOfAny(const AOther: TTypeParameterOwner; const AFamily: TTypeParameterOwnerList): Boolean;
 var
   mOwner: TTypeParameterOwner;
 begin
   for mOwner in AFamily do
   begin
-    if IsInner(AOther, mOwner) then
+    if mOwner.IsHiddenBy(AOther) then
     begin
       Exit(True);
     end;
@@ -274,8 +124,8 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  mIndex := CodeTokenFrom(ATree, AOffset) - 1;
-  while (mIndex >= 0) and (ATree.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
+  mIndex := NextCode(ATree.Tokens, ATree.FirstTokenFrom(AOffset)) - 1;
+  while (mIndex >= 0) and IsTrivia(ATree.Tokens[mIndex]) do
   begin
     if IsDocComment(ATree, mIndex) then
     begin
@@ -316,7 +166,7 @@ end;
 
 /// <summary>Stellen, Kommentare und Bezeichner der Familie AFamily in AScope; die ///-Blöcke über inneren
 /// Vergebern (AOthers) gehören nicht dazu.</summary>
-procedure Collect(ATree: TSyntaxTree; const AFamily, AOthers: TOwnerList; var AScope: TTypeParameterScope);
+procedure Collect(ATree: TSyntaxTree; const AFamily, AOthers: TTypeParameterOwnerList; var AScope: TTypeParameterScope);
 var
   mIndex, mDoc: Integer;
   mOwner: TTypeParameterOwner;
@@ -355,7 +205,7 @@ begin
         AddOnce(AScope.DocTokens, mIndex);
       end;
     end
-    else if (mToken.Kind = TPascalTokenKind.Identifier) and not AfterDot(ATree, mIndex) then
+    else if (mToken.Kind = TPascalTokenKind.Identifier) and not AfterDot(ATree.Tokens, mIndex) then
     begin
       AScope.Identifiers := AScope.Identifiers + [LowerCase(TPascalLexer.PlainName(mToken.Text))];
       if SameText(TPascalLexer.PlainName(mToken.Text), AScope.Name) then
@@ -372,18 +222,24 @@ class function TTypeParameterRenames.Find(ATree: TSyntaxTree; const APosition: T
   out AScope: TTypeParameterScope): Boolean;
 var
   mIndex, mTarget: Integer;
-  mOwners, mFamily, mOthers: TOwnerList;
+  mTable: TTypeParameterOwners;
+  mOwners, mFamily, mOthers: TTypeParameterOwnerList;
   mOwner: TTypeParameterOwner;
 begin
   AScope := Default(TTypeParameterScope);
   mIndex := IdentifierAt(ATree.Tokens, APosition);
-  if (mIndex < 0) or AfterDot(ATree, mIndex) then
+  if (mIndex < 0) or AfterDot(ATree.Tokens, mIndex) then
   begin
     Exit(False);
   end;
   AScope.Name := TPascalLexer.PlainName(ATree.Tokens[mIndex].Text);
-  mOwners := OwnersOf(ATree, AScope.Name);
-  mTarget := InnermostAt(mOwners, ATree.Tokens[mIndex].Offset);
+  mTable := TTypeParameterOwners.Create(ATree);
+  try
+    mOwners := mTable.OwnersOf(AScope.Name);
+  finally
+    mTable.Free;
+  end;
+  mTarget := TTypeParameterOwners.IndexAt(mOwners, ATree.Tokens[mIndex].Offset);
   if mTarget < 0 then
   begin
     Exit(False);
@@ -395,7 +251,7 @@ begin
   mOthers := nil;
   for mOwner in mOwners do
   begin
-    if (mOwner.TypePart = mOwners[mTarget].TypePart) and SameText(mOwner.Key, mOwners[mTarget].Key) then
+    if mOwner.SameOwner(mOwners[mTarget]) then
     begin
       mFamily := mFamily + [mOwner];
     end

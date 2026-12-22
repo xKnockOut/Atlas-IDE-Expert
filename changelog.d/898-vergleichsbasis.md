@@ -1,0 +1,2 @@
+### Neu
+- Änderungsmarken: Womit sie vergleichen, lässt sich jetzt wählen, unter Git und SVN gleich: letzter Stand der Arbeitskopie (wie bisher), neuester Stand im Repository, ein anderer Branch oder der Abzweigpunkt vom Hauptbranch. Der Befehl „Änderungsmarken vergleichen mit …“ steht in der Befehlspalette, im Atlas-Menü und im Kontextmenü des Editors und gilt für die geöffnete Projektgruppe; die Vorgabe für alle anderen heißt `editor.gitGutter.base`. Gibt es die gewählte Basis nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie (#898).

@@ -131,6 +131,7 @@ uses
   System.StrUtils,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.Encoding,
   Atlas.Text.GeneratedFiles,
   Core.Linter.Output;
 
@@ -169,7 +170,8 @@ const
 
   /// <summary>Zeitlimit eines Prüflaufs je Package (ein großes Package braucht ohne Cache einige Minuten).</summary>
   cCheckTimeoutMs = 30 * 60 * 1000;
-  cGitTimeoutMs = 2 * 60 * 1000;
+  /// <summary>Zeitlimit je Aufruf von git; ein neuer Worktree eines großen Repositorys dauert Minuten.</summary>
+  cGitTimeoutMs = 10 * 60 * 1000;
 
 { TCheckCiResult }
 
@@ -749,7 +751,8 @@ var
   mRun: TAtlasVcsRunResult;
 begin
   mRun := ARunner.Run(AExecutable, AArgs, AFolder, ATimeoutMs);
-  AOutput := TEncoding.UTF8.GetString(mRun.Output);
+  // Nicht TEncoding.UTF8: Das wirft in Delphi bei einer ANSI-Quelle (git show, git diff); ein BOM fällt weg.
+  AOutput := TTextEncodingProbe.DecodeMixedLines(mRun.Output);
   Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode = 0);
   if not Result then
   begin

@@ -39,6 +39,11 @@ type
     /// <summary>Beansprucht die einzige Antwort auf die Anfrage: True genau beim ersten Aufruf (Worker oder
     /// Watchdog). Threadsicher.</summary>
     function TryAnswer: Boolean;
+    /// <summary>Die Eingabe ist geschlossen: Der Client ist fort oder beendet sich. Kein Abbruch, denn eine kurze
+    /// Anfrage soll ihre Antwort noch schreiben; lange Arbeit fragt IsOrphaned.</summary>
+    procedure Orphan;
+    /// <summary>True nach Orphan.</summary>
+    function IsOrphaned: Boolean;
   end;
 
   TJsonRpcCancellation = class(TInterfacedObject, IJsonRpcCancellationToken, IJsonRpcCancellationSource)
@@ -47,6 +52,8 @@ type
     FCancelled: Integer;
     /// <summary>1, sobald jemand die Antwort beansprucht hat.</summary>
     FAnswered: Integer;
+    /// <summary>1, sobald die Eingabe geschlossen ist.</summary>
+    FOrphaned: Integer;
   public
     /// <inheritdoc/>
     function IsCancellationRequested: Boolean;
@@ -62,6 +69,13 @@ type
     function OnlyExpired: Boolean;
     /// <inheritdoc/>
     function TryAnswer: Boolean;
+    /// <inheritdoc/>
+    procedure Orphan;
+    /// <inheritdoc/>
+    function IsOrphaned: Boolean;
+    /// <summary>Soll lange Arbeit für ARequest enden, weil sie abgebrochen wurde oder der Client fort ist? Ohne
+    /// Anfrage (nil) nie.</summary>
+    class function GivenUp(const ARequest: IJsonRpcCancellationToken): Boolean; static;
   end;
 
   /// <summary>Signal einer Anfrage ohne ihr bloßes Zeitlimit (#1761): für Arbeit, deren Ergebnis gespeichert wird
@@ -100,6 +114,9 @@ type
     procedure Cancel(const AId: TJSONValue);
     /// <summary>Bricht alle offenen Anfragen ab, z. B. beim Beenden der Verbindung.</summary>
     procedure CancelAll;
+    /// <summary>Die Eingabe ist geschlossen: vermerkt es an allen offenen Anfragen (Orphan), bricht sie aber nicht
+    /// ab.</summary>
+    procedure OrphanAll;
     /// <summary>True, wenn die offene Anfrage AId schon vor ihrem Zeitlimit abgebrochen wurde
     /// ($/cancelRequest, geändertes Dokument, Ende der Verbindung): Niemand wartet mehr auf sie.</summary>
     function Abandoned(const AId: TJSONValue): Boolean;
@@ -153,6 +170,8 @@ type
     procedure Cancel(const AId: TJSONValue);
     /// <inheritdoc/>
     procedure CancelAll;
+    /// <inheritdoc/>
+    procedure OrphanAll;
     /// <inheritdoc/>
     function Abandoned(const AId: TJSONValue): Boolean;
     /// <inheritdoc/>
@@ -240,6 +259,24 @@ end;
 function TJsonRpcCancellation.TryAnswer: Boolean;
 begin
   Result := TInterlocked.CompareExchange(FAnswered, 1, 0) = 0;
+end;
+
+procedure TJsonRpcCancellation.Orphan;
+begin
+  TInterlocked.Exchange(FOrphaned, 1);
+end;
+
+function TJsonRpcCancellation.IsOrphaned: Boolean;
+begin
+  Result := TInterlocked.CompareExchange(FOrphaned, 0, 0) = 1;
+end;
+
+class function TJsonRpcCancellation.GivenUp(const ARequest: IJsonRpcCancellationToken): Boolean;
+var
+  mSource: IJsonRpcCancellationSource;
+begin
+  Result := (ARequest <> nil) and (ARequest.IsCancellationRequested or
+    (Supports(ARequest, IJsonRpcCancellationSource, mSource) and mSource.IsOrphaned));
 end;
 
 { TJsonRpcPastTimeout }
@@ -458,6 +495,21 @@ begin
     for mSource in FRequests.Values do
     begin
       mSource.Cancel;
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TJsonRpcPendingRequests.OrphanAll;
+var
+  mSource: IJsonRpcCancellationSource;
+begin
+  FLock.Enter;
+  try
+    for mSource in FRequests.Values do
+    begin
+      mSource.Orphan;
     end;
   finally
     FLock.Leave;

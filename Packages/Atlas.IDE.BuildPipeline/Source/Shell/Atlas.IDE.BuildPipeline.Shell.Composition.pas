@@ -130,6 +130,11 @@ begin
     begin
       Result := TAtlasPipelineBuilds.Busy;
     end;
+  AHooks.Obstacle :=
+    function: string
+    begin
+      Result := TAtlasPipelineBuilds.Obstacle;
+    end;
   AHooks.MessagesRead :=
     procedure(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject)
     begin

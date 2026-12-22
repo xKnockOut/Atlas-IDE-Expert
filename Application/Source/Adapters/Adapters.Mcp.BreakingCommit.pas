@@ -1,29 +1,38 @@
 ﻿/// <summary>Adapter zwischen Mcp und dem Host: find_breaking_commit sucht mit Git und der Probe des Hosts.</summary>
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: find_breaking_commit (#3932) sucht über IMcpBreakingCommits, der Host führt
-/// die Suche mit Git und seiner Probe aus (TBreakingCommits). Erzeugt nur in Shell.* und in Tests; kennt nur den
-/// Mcp-Contract und den Host.</remarks>
+/// die Suche mit Git aus (TBreakingCommits). Die Probe (Bauen und Testen je Stand) und der Abbruch kommen mit der
+/// Anfrage und werden hier übersetzt; die geänderten Symbole des Verursachers sucht der Host im Index des
+/// Arbeitsbereichs. Erzeugt nur in Shell.* und in Tests; kennt nur die Mcp-Contracts und den Host.</remarks>
 unit Adapters.Mcp.BreakingCommit;
 
 interface
 
 uses
+  Atlas.Common.Semantics.Impact,
   Mcp.Contract.BreakingCommit,
+  Mcp.Contract.Workspace,
   Core.CheckCi,
   Core.BreakingCommit;
 
 type
+  /// <summary>Suche nach dem brechenden Commit für das MCP-Werkzeug.</summary>
   TMcpBreakingCommitAdapter = class(TInterfacedObject, IMcpBreakingCommits)
   private
+    /// <summary>Zugänge für jede Anfrage; Probe und Abbruch bringt sie selbst mit.</summary>
     FHost: TBreakingCommitHost;
   public
     /// <summary>Adapter um den Zugang AHost zu Git und Probe.</summary>
     constructor Create(const AHost: TBreakingCommitHost);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AHost: TBreakingCommitHost): IMcpBreakingCommits; static;
-    /// <summary>Host mit AGit und einem neuen Worktree-Ordner im temporären Verzeichnis je Lauf; ohne Probe (Bauen
-    /// und Testen je Stand), also nur dryRun.</summary>
+    /// <summary>Host mit AGit und einem neuen Worktree-Ordner im temporären Verzeichnis je Lauf; die Probe bringt
+    /// erst die Anfrage mit.</summary>
     class function GitHost(const AGit: TCheckCiGit): TBreakingCommitHost; static;
+    /// <summary>Wie GitHost, dazu die geänderten Symbole des Verursachers aus dem Index von AWorkspace mit den
+    /// Optionen der Auswirkungsanalyse AImpactOptions; ohne Symbole, wenn tests.affected aus ist.</summary>
+    class function WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+      const AImpactOptions: TImpactOptionsProvider): TBreakingCommitHost; static;
     /// <inheritdoc/>
     function Run(const AQuery: TMcpBreakingCommitQuery; out AFailed: Boolean): string;
   end;
@@ -31,8 +40,14 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  System.IOUtils;
+  Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Testing.AffectedTests.Types,
+  Mcp.Contract.TestStates,
+  Core.AffectedTests,
+  Core.BreakingCommit.Search,
+  Core.BreakingCommit.Symbols,
+  Core.TemporaryWorktree,
+  Adapters.Mcp.AffectedTests;
 
 const
   /// <summary>Anfang des Ordnernamens eines Worktrees im temporären Verzeichnis.</summary>
@@ -56,14 +71,82 @@ begin
   Result.Worktree :=
     function: string
     begin
-      // git worktree add legt den Ordner selbst an; er darf noch nicht bestehen.
-      Result := TPath.Combine(TPath.GetTempPath, cWorktreePrefix + TGUID.NewGuid.ToString.Trim(['{', '}']));
+      Result := TTemporaryWorktree.NewFolder(cWorktreePrefix);
+    end;
+end;
+
+/// <summary>Symbole, die ACommit geändert hat und die ATests erreichen, aus dem Index von AWorkspace.</summary>
+function ChangedSymbols(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+  const AImpactOptions: TImpactOptionsProvider; const ARoot, ACommit: string; const ATests: TArray<string>):
+  TArray<TBreakingCommitSymbol>;
+var
+  mSources: TBreakingCommitSymbolSources;
+  mRequest: TAffectedRequest;
+  mResolver: TNameResolver;
+begin
+  Result := nil;
+  if not AWorkspace.Settings.Tests.Affected then
+  begin
+    Exit;
+  end;
+  mResolver := TNameResolver.Create(AWorkspace.Index, AWorkspace.UnitLoader());
+  try
+    mResolver.Namespaces := AWorkspace.Namespaces;
+    mSources.Git := AGit;
+    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader());
+    mRequest := TMcpAffectedTestsAdapter.RequestOf(AWorkspace, AImpactOptions, mSources.Current.ReadText);
+    mSources.Files := mRequest.Files;
+    mSources.Options := mRequest.Options;
+    // Die Suche hat Minuten gedauert; der weiteste Weg kostet dagegen wenig.
+    mSources.Options.Depth := TImpactAnalysis.cMaxDepth;
+    Result := TBreakingCommitSymbolSearch.Find(mSources, ARoot, ACommit, ATests);
+  finally
+    mResolver.Free;
+  end;
+end;
+
+class function TMcpBreakingCommitAdapter.WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+  const AImpactOptions: TImpactOptionsProvider): TBreakingCommitHost;
+begin
+  Result := GitHost(AGit);
+  Result.Symbols :=
+    function(const ARoot, ACommit: string; const ATests: TArray<string>): TArray<TBreakingCommitSymbol>
+    begin
+      Result := ChangedSymbols(AGit, AWorkspace, AImpactOptions, ARoot, ACommit, ATests);
+    end;
+end;
+
+/// <summary>Probe der Anfrage als Probe des Hosts; nil bleibt nil.</summary>
+function ProbeOf(const AProbe: TMcpTestStateProbe): TBreakingCommitProbe;
+const
+  /// <summary>Ergebnis der Probe als Ergebnis des Hosts; Unbekanntes wird übersprungen.</summary>
+  cOutcomes: array[TMcpTestOutcome] of TBreakingCommitOutcome = (TBreakingCommitOutcome.Good,
+    TBreakingCommitOutcome.Bad, TBreakingCommitOutcome.Skipped);
+var
+  mProbe: TMcpTestStateProbe;
+begin
+  Result := nil;
+  if not Assigned(AProbe) then
+  begin
+    Exit;
+  end;
+  mProbe := AProbe;
+  Result :=
+    function(const AState: TBreakingCommitState; out ADetail: string): TBreakingCommitOutcome
+    var
+      mState: TMcpTestState;
+    begin
+      mState.Folder := AState.Worktree;
+      mState.Origin := AState.Root;
+      mState.Tests := AState.Tests;
+      Result := cOutcomes[mProbe(mState, ADetail)];
     end;
 end;
 
 function TMcpBreakingCommitAdapter.Run(const AQuery: TMcpBreakingCommitQuery; out AFailed: Boolean): string;
 var
   mRequest: TBreakingCommitRequest;
+  mHost: TBreakingCommitHost;
   mResult: TBreakingCommitResult;
 begin
   mRequest := Default(TBreakingCommitRequest);
@@ -74,7 +157,11 @@ begin
   mRequest.Project := AQuery.Project;
   mRequest.MaxSteps := AQuery.MaxSteps;
   mRequest.DryRun := AQuery.DryRun;
-  mResult := TBreakingCommits.Run(mRequest, FHost);
+  mRequest.StepSeconds := AQuery.StepSeconds;
+  mHost := FHost;
+  mHost.Probe := ProbeOf(AQuery.Probe);
+  mHost.Cancelled := AQuery.Cancelled;
+  mResult := TBreakingCommits.Run(mRequest, mHost);
   AFailed := mResult.Status = TBreakingCommitStatus.Failed;
   if AQuery.Json and not AFailed then
   begin

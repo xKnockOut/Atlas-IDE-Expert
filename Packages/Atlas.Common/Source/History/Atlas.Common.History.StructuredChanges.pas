@@ -46,6 +46,8 @@ type
     TargetUnit: string;
     /// <summary>Bei MovedToUnit der Name in der Ziel-Unit.</summary>
     TargetName: string;
+    /// <summary>Bei MovedToUnit die erste Zeile dort, ab 0.</summary>
+    TargetLine: Integer;
     /// <summary>Bei MovedToUnit: Der Rumpf hat sich beim Verschieben geändert.</summary>
     BodyChanged: Boolean;
     /// <summary>Bei IdentifierRenamed alter und neuer Bezeichner und die Zahl der Stellen.</summary>
@@ -367,6 +369,7 @@ begin
   mRow := AddChange(TStructuredChangeKind.MovedToUnit, AEntryIndex);
   FResult.Changes[mRow].TargetUnit := FArrived[mArrived].FileName;
   FResult.Changes[mRow].TargetName := FArrived[mArrived].Entry.Name;
+  FResult.Changes[mRow].TargetLine := FArrived[mArrived].Entry.NewSide.StartLine;
   FResult.Changes[mRow].BodyChanged := AfterName(mEntry.OldSide.Text, mEntry.Name) <>
     AfterName(FArrived[mArrived].Entry.NewSide.Text, FArrived[mArrived].Entry.Name);
 end;

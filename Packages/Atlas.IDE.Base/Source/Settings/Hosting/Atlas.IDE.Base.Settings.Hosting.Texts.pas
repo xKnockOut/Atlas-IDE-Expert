@@ -71,6 +71,8 @@ type
     SettingsNavHistory, SettingsPeek, SettingsPeekHeight, SettingsPeekImplementation, SettingsOutline,
     SettingsOutlineSort, SettingsOutlineFollowCursor, SettingsBreadcrumbs, SettingsBreadcrumbsShowUnit,
     SettingsBreadcrumbsIdeColors, SettingsBreadcrumbsHideIdeToolbar, SettingsJumpToMatch, SettingsGitGutter,
+    SettingsGitGutterBase, SettingsGitGutterBaseWorkingCopy, SettingsGitGutterBaseUpstream,
+    SettingsGitGutterBaseBranchPoint, SettingsGitInlineDiff, SettingsGitStageHunks, SettingsShelveHunks,
     SettingsGitBlame, SettingsMoveLines, SettingsCounterpartPosition, SettingsCounterpartRight,
     SettingsCounterpartBottom, SettingsCounterpartWidth, SettingsIndexAsking, SettingsLockedExperimental,
     SettingsLockedMaster, SettingsOverviewTitle, SettingsOverviewDetails, SettingsDiagnosticsProcesses,
@@ -114,7 +116,8 @@ type
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
     SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsDiagnosticsStabilityLog,
-    SettingsDiagnosticsStabilityDays);
+    SettingsDiagnosticsStabilityDays, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
+    SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto);
 
   TAtlasSettingsStrings = class
   public
@@ -409,6 +412,13 @@ const
      'Navigationsleiste der IDE (Typ/Methode suchen) ausblenden',
      'Sprung zum Gegenstück (begin/end, Klammern, $IFDEF, Methoden)',
      'Änderungsmarken in der Rinne (Git, SVN)',
+     'Änderungsmarken vergleichen mit:',
+     'Letzter Stand der Arbeitskopie (HEAD, BASE)',
+     'Neuester Stand im Repository (@{upstream}, HEAD)',
+     'Abzweigpunkt vom Hauptbranch',
+     'Klick auf eine Änderungsmarke zeigt den alten Stand über dem Code',
+     'Einzelne Blöcke in den Staging-Bereich aufnehmen (Git)',
+     'Geänderte Blöcke beiseitelegen (Liste „Beiseitegelegt“)',
      'Zeilenhistorie (blame) am Ende der Cursorzeile',
      'Zeilen und Methoden verschieben und duplizieren (Alt+↑/↓, Umschalt+Alt+↑/↓)',
      'Gegenstück neben dem Editor steht:',
@@ -571,7 +581,11 @@ const
      'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
      'Statusseite aller Atlas-Server unter http://127.0.0.1:<Port>/ (Port, 0 = aus)',
      'Stabilitätsbuch führen (Abstürze, Hänger, Abschaltungen; nur auf diesem Rechner)',
-     'Stabilitätsbuch aufbewahren (Tage):'),
+     'Stabilitätsbuch aufbewahren (Tage):',
+     'Offene Dateien je Branch merken:',
+     'Aus',
+     'Nach einem Wechsel fragen',
+     'Immer wiederherstellen'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -848,6 +862,13 @@ const
      'Hide the IDE navigation toolbar (search type/method)',
      'Jump to the counterpart (begin/end, brackets, $IFDEF, methods)',
      'Change marks in the gutter (Git, SVN)',
+     'Compare change marks with:',
+     'Last version of the working copy (HEAD, BASE)',
+     'Latest version in the repository (@{upstream}, HEAD)',
+     'Branch point from the main branch',
+     'Clicking a change mark shows the old version above the code',
+     'Add single blocks to the staging area (Git)',
+     'Set changed blocks aside (list "Blocks set aside")',
      'Line history (blame) at the end of the cursor line',
      'Move and duplicate lines and methods (Alt+↑/↓, Shift+Alt+↑/↓)',
      'Counterpart beside the editor:',
@@ -1010,7 +1031,11 @@ const
      '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
      'Status page of all Atlas servers at http://127.0.0.1:<port>/ (port, 0 = off)',
      'Keep a stability log (crashes, hangs, switched-off features; on this computer only)',
-     'Keep the stability log (days):'));
+     'Keep the stability log (days):',
+     'Remember open files per branch:',
+     'Off',
+     'Ask after a switch',
+     'Always restore'));
 
 { TAtlasSettingsStrings }
 

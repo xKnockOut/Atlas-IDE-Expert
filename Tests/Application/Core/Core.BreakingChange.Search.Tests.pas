@@ -1,4 +1,5 @@
-﻿unit Core.BreakingChange.Search.Tests;
+﻿/// <summary>Tests von Core.BreakingChange.Search: kleinste rote Menge, Grenzen und Abbruch (#4003).</summary>
+unit Core.BreakingChange.Search.Tests;
 
 // Tests der Suche von find_breaking_change (#4003, ddmin über die Gruppen lokaler Änderungen) mit gefälschtem
 // Testlauf: ein Verursacher unter zehn Gruppen (Machbarkeitsprobe mit Zahl der Läufe), zwei Gruppen, die nur zusammen
@@ -12,15 +13,18 @@ uses
   Core.BreakingChange.Search;
 
 type
+  /// <summary>Tests der Suche nach der kleinsten roten Menge.</summary>
   [TestFixture]
   TBreakingChangeSearchTests = class
   private
+    /// <summary>Gebaute Mengen der Reihe nach.</summary>
     FProbed: TArray<TArray<Integer>>;
     /// <summary>Testlauf, der sich die behaltenen Gruppen merkt und AOutcome fragt.</summary>
     function Recording(const AOutcome: TFunc<TArray<Integer>, TBreakingChangeOutcome>): TBreakingChangeProbe;
     /// <summary>Testlauf: rot, sobald alle Gruppen in ACulprits behalten sind, sonst grün.</summary>
     function RedWith(const ACulprits: TArray<Integer>): TBreakingChangeProbe;
   public
+    /// <summary>Leert FProbed.</summary>
     [Setup]
     procedure Setup;
     /// <summary>Machbarkeitsprobe: zehn Gruppen, eine macht den Test rot; gefunden in acht Läufen.</summary>
@@ -50,6 +54,14 @@ type
     /// <summary>Abbruch vor dem nächsten Lauf.</summary>
     [Test]
     procedure StopsWhenCancelled;
+    /// <summary>Ein Lauf, in dem abgebrochen wurde, sagt nichts: Weder im ersten noch im zweiten noch im letzten
+    /// endet die Suche mit einer Antwort.</summary>
+    [Test]
+    [TestCase('Erster', '1')]
+    [TestCase('Zweiter', '2')]
+    [TestCase('Ohne Aenderungen', '3')]
+    [TestCase('Letzter', '8')]
+    procedure CancelDuringRunGivesNoAnswer(ARun: Integer);
     /// <summary>Nach den zwei Läufen auf dem jetzigen Stand läuft keine Teilmenge zweimal.</summary>
     [Test]
     procedure ProbesNoSubsetTwice;
@@ -238,6 +250,33 @@ begin
     end);
   Assert.AreEqual<TBreakingChangeEnd>(TBreakingChangeEnd.Cancelled, mResult.Ending);
   Assert.AreEqual(4, Integer(Length(FProbed)));
+end;
+
+procedure TBreakingChangeSearchTests.CancelDuringRunGivesNoAnswer(ARun: Integer);
+var
+  mResult: TBreakingChangeResult;
+begin
+  mResult := TBreakingChangeSearch.Run(10, 0, Recording(
+    function(AKept: TArray<Integer>): TBreakingChangeOutcome
+    begin
+      // Der abgebrochene Bau kommt als „unbestimmt“ zurück.
+      Result := TBreakingChangeOutcome.Green;
+      if Length(FProbed) = ARun then
+      begin
+        Result := TBreakingChangeOutcome.Unresolved;
+      end
+      else if Contains(AKept, 7) then
+      begin
+        Result := TBreakingChangeOutcome.Red;
+      end;
+    end),
+    function: Boolean
+    begin
+      Result := Length(FProbed) >= ARun;
+    end);
+  Assert.AreEqual<TBreakingChangeEnd>(TBreakingChangeEnd.Cancelled, mResult.Ending);
+  Assert.AreEqual(ARun, Integer(Length(FProbed)), 'danach kein Lauf mehr');
+  Assert.AreEqual(ARun - 1, Integer(Length(mResult.Runs)));
 end;
 
 procedure TBreakingChangeSearchTests.ProbesNoSubsetTwice;

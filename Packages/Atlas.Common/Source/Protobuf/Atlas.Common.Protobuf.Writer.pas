@@ -30,6 +30,8 @@ type
     procedure WriteEmbedded(AField: Integer; AMessage: TProtobufWriter);
     /// <summary>Feld AField als gepackte Liste von int32 (alle nicht negativ); leer entfällt.</summary>
     procedure WritePacked(AField: Integer; const AValues: TArray<Integer>);
+    /// <summary>Hängt die Felder aus AFields unverändert an, ohne eigenes Feld darum.</summary>
+    procedure WriteFields(AFields: TProtobufWriter);
     /// <summary>Leert den Puffer.</summary>
     procedure Clear;
     /// <summary>Geschriebene Bytes.</summary>
@@ -146,6 +148,11 @@ begin
   AppendVarint(FBuffer, FSize, KeyOf(AField, cWireLength));
   AppendVarint(FBuffer, FSize, UInt64(mSize));
   AppendBytes(FBuffer, FSize, mPacked, mSize);
+end;
+
+procedure TProtobufWriter.WriteFields(AFields: TProtobufWriter);
+begin
+  AppendBytes(FBuffer, FSize, AFields.FBuffer, AFields.Size);
 end;
 
 procedure TProtobufWriter.Clear;
