@@ -48,6 +48,9 @@ type
     /// <summary>Schreibt AReport als Objekt "vulnerabilities" in AWriter: checked (mit Antwort), unanswered,
     /// components und je Komponente mit Paketkennung ein Eintrag in items.</summary>
     class procedure Write(AWriter: TSbomJsonWriter; const AReport: TSbomVulnerabilityReport); static;
+    /// <summary>Warum AReport nicht auf dem heutigen Stand ist: der Grund der ersten Komponente ohne Antwort, sonst Tag
+    /// und Grund der ersten, für die nur eine alte gilt; '' = alle haben eine neue.</summary>
+    class function MissingText(const AReport: TSbomVulnerabilityReport): string; static;
     /// <summary>Schreibt AVulns als Liste AName (id, severity, summary) in AWriter.</summary>
     class procedure WriteList(AWriter: TSbomJsonWriter; const AName: string;
       const AVulns: TArray<TSbomVulnerability>); static;
@@ -345,6 +348,12 @@ begin
   end;
 end;
 
+/// <summary>Dass zu ACheck nur eine alte Antwort gilt, mit ihrem Tag und dem Grund.</summary>
+function StaleText(const ACheck: TSbomComponentCheck): string;
+begin
+  Result := cTexts[TVulnerabilityText.Stale].Fmt([IsoDay(ACheck.CheckedAt), ACheck.Error]);
+end;
+
 function CheckText(const ACheck: TSbomComponentCheck): string;
 var
   mVuln: TSbomVulnerability;
@@ -377,8 +386,7 @@ begin
   end;
   if ACheck.Stale then
   begin
-    Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.Stale].Fmt([
-      IsoDay(ACheck.CheckedAt), ACheck.Error]);
+    Result := Result + sLineBreak + cIndent + StaleText(ACheck);
   end;
 end;
 
@@ -608,6 +616,24 @@ begin
   if AReport.Unanswered > 0 then
   begin
     Result := Result + sLineBreak + cTexts[TVulnerabilityText.Unanswered].Fmt([AReport.Unanswered]);
+  end;
+end;
+
+class function TSbomVulnerabilities.MissingText(const AReport: TSbomVulnerabilityReport): string;
+var
+  mCheck: TSbomComponentCheck;
+begin
+  Result := AReport.FirstError;
+  if Result <> '' then
+  begin
+    Exit;
+  end;
+  for mCheck in AReport.Checks do
+  begin
+    if mCheck.Stale then
+    begin
+      Exit(StaleText(mCheck));
+    end;
   end;
 end;
 

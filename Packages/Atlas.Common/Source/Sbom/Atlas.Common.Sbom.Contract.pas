@@ -212,8 +212,8 @@ type
   end;
 
   /// <summary>Art eines Befunds an der Stückliste (#3617): an einer Bibliothek; Vulnerability = eine Komponente mit
-  /// bekannten Schwachstellen oder ohne Updates (#3616), VulnerabilitiesUnchecked = der Abgleich bekam keine Antwort.
-  /// </summary>
+  /// bekannten Schwachstellen oder ohne Updates (#3616), VulnerabilitiesUnchecked = der Abgleich bekam keine Antwort
+  /// oder nur eine alte aus dem Zwischenspeicher.</summary>
   TSbomProblemKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview, Vulnerability,
     VulnerabilitiesUnchecked);
 
@@ -351,6 +351,8 @@ type
     function FirstError: string;
     /// <summary>Zahl der Komponenten mit Paketkennung, die ohne Antwort blieben.</summary>
     function Unanswered: Integer;
+    /// <summary>Zahl der Komponenten, für die nur eine zu alte Antwort gilt, weil keine neue kam.</summary>
+    function Outdated: Integer;
   end;
 
   /// <summary>Ausgang einer Anfrage an OSV.dev (#3616).</summary>
@@ -458,6 +460,20 @@ begin
   for mCheck in Checks do
   begin
     if mCheck.State = TSbomCheckState.Failed then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+function TSbomVulnerabilityReport.Outdated: Integer;
+var
+  mCheck: TSbomComponentCheck;
+begin
+  Result := 0;
+  for mCheck in Checks do
+  begin
+    if mCheck.Stale then
     begin
       Inc(Result);
     end;

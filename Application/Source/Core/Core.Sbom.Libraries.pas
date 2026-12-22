@@ -5,8 +5,8 @@
 /// Incomplete nimmt daraus die Bibliotheken, deren Version oder Lizenz weder erkannt noch in sbom.components
 /// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Vulnerable gleicht sie für
 /// component-known-vulnerability (#3616) mit OSV.dev ab, wenn sbom.vulnerabilities das erlaubt. Bleibt dabei eine
-/// Komponente ohne Antwort, warnt das Protokoll (bei --check stderr): Ein Befund wäre es nicht, denn ein Ausfall soll
-/// keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch nicht. Die Regeln selbst kennen weder Dateien
+/// Komponente ohne neue Antwort, warnt das Protokoll (bei --check stderr), auch wenn eine alte gilt: Ein Befund wäre es
+/// nicht, denn ein Ausfall soll keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch nicht. Die Regeln selbst kennen weder Dateien
 /// noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie weiter.</remarks>
 unit Core.Sbom.Libraries;
 
@@ -27,6 +27,8 @@ type
     FSettings: TServerSettings;
     FHost: TCoreSbomHost;
     FLogger: ILogger;
+    /// <summary>Warnt, wenn zu Komponenten von AReport keine oder nur eine alte Antwort vorliegt.</summary>
+    procedure WarnMissing(const AMainSource: string; const AReport: TSbomVulnerabilityReport);
     /// <summary>Stückliste des Projekts mit Hauptquelltext AMainSource, ohne zu schreiben; False, wenn sie sich nicht
     /// bilden lässt.</summary>
     function TryBuild(const AMainSource: string; out ADocument: TSbomDocument): Boolean;
@@ -56,14 +58,16 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen.</summary>
-  TCoreSbomLibrariesText = (Unanswered);
+  TCoreSbomLibrariesText = (Unanswered, Outdated);
 
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TCoreSbomLibrariesText] of TAtlasText = (
     (De: '%s: %d Komponente(n) nicht mit OSV.dev abgeglichen: %s';
-     En: '%s: %d component(s) not compared with OSV.dev: %s'));
+     En: '%s: %d component(s) not compared with OSV.dev: %s'),
+    (De: '%s: %d Komponente(n) nur mit einer alten Antwort von OSV.dev abgeglichen: %s';
+     En: '%s: %d component(s) only compared with an old answer of OSV.dev: %s'));
 
 { TCoreSbomLibraries }
 
@@ -139,6 +143,26 @@ begin
   end;
 end;
 
+procedure TCoreSbomLibraries.WarnMissing(const AMainSource: string; const AReport: TSbomVulnerabilityReport);
+var
+  mText: TCoreSbomLibrariesText;
+  mCount: Integer;
+begin
+  mText := TCoreSbomLibrariesText.Unanswered;
+  mCount := AReport.Unanswered;
+  if mCount = 0 then
+  begin
+    mText := TCoreSbomLibrariesText.Outdated;
+    mCount := AReport.Outdated;
+  end;
+  // Ohne Netzzugriff (MCP, Editor) fehlt eine Antwort mit Absicht.
+  if (FHost.Http <> nil) and (FLogger <> nil) and (mCount > 0) then
+  begin
+    FLogger.Warning(cTexts[mText].Fmt([ExtractFileName(AMainSource), mCount,
+      TSbomVulnerabilities.MissingText(AReport)]));
+  end;
+end;
+
 function TCoreSbomLibraries.Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
 var
   mDocument: TSbomDocument;
@@ -151,12 +175,7 @@ begin
   end;
   mReport := TCoreSbomVulnerabilities.Check(mDocument, FSettings, FHost,
     TCoreSbomVulnerabilities.cCheckTimeoutSeconds);
-  // Ohne Netzzugriff (MCP, Editor) fehlt eine Antwort mit Absicht.
-  if (FHost.Http <> nil) and (FLogger <> nil) and (mReport.Unanswered > 0) then
-  begin
-    FLogger.Warning(cTexts[TCoreSbomLibrariesText.Unanswered].Fmt([ExtractFileName(AMainSource), mReport.Unanswered,
-      mReport.FirstError]));
-  end;
+  WarnMissing(AMainSource, mReport);
   Result := TSbomVulnerabilities.Findings(mReport);
 end;
 
