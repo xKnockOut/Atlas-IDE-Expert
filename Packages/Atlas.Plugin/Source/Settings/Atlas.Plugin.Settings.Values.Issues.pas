@@ -78,6 +78,11 @@ const
   cIssuesSprintAsk = 'ask';
   cIssuesSprintAlways = 'always';
   cIssuesSprintNever = 'never';
+  /// <summary>Werte von issues.mentions.minimumKind (#2139): jede Nennung der Unit, Klassen und Methoden, nur
+  /// genannte Zeilen.</summary>
+  cIssuesMentionUnit = 'unit';
+  cIssuesMentionSymbol = 'symbol';
+  cIssuesMentionLine = 'line';
   /// <summary>Werte von issues.github.stateTarget (#2134): Projektfeld „Status“ (sonst Label) oder immer Label.
   /// </summary>
   cIssuesGitHubStateProject = 'project';
@@ -222,6 +227,14 @@ type
     /// <summary>Höchstzahl durchsuchter Revisionen für „Issues zu dieser Methode“ (#1275,
     /// issues.blameLinks.maxRevisions).</summary>
     IssuesBlameMaxRevisions: Integer;
+    /// <summary>Offene Issues, die eine Unit nennen (#2139, issues.mentions): Leiste und Marken im Editor, Befehl
+    /// „Offene Issues zu dieser Unit“; aus = keine Abfrage, kein Befehl.</summary>
+    IssuesMentions: Boolean;
+    /// <summary>Auch Kommentare nach Nennungen durchsuchen (#2139, issues.mentions.comments).</summary>
+    IssuesMentionsComments: Boolean;
+    /// <summary>Genauigkeit, ab der eine Zeile eine Marke bekommt (#2139, issues.mentions.minimumKind):
+    /// cIssuesMentionUnit, cIssuesMentionSymbol (Vorgabe) oder cIssuesMentionLine.</summary>
+    IssuesMentionsMinimumKind: string;
     /// <summary>„Issue anlegen …“ im Editor und bei Befunden (#1268, issues.create).</summary>
     IssuesCreate: Boolean;
     /// <summary>Codeausschnitt in der Beschreibung vorschlagen (#1268, issues.create.includeCode).</summary>
@@ -382,6 +395,20 @@ begin
   else if SameText(Trim(AText), cIssuesSprintNever) then
   begin
     Result := cIssuesSprintNever;
+  end;
+end;
+
+/// <summary>issues.mentions.minimumKind (#2139): bekannter Wert, sonst cIssuesMentionSymbol.</summary>
+function NormalizedIssuesMentionKind(const AText: string): string;
+begin
+  Result := cIssuesMentionSymbol;
+  if SameText(Trim(AText), cIssuesMentionUnit) then
+  begin
+    Result := cIssuesMentionUnit;
+  end
+  else if SameText(Trim(AText), cIssuesMentionLine) then
+  begin
+    Result := cIssuesMentionLine;
   end;
 end;
 
@@ -572,6 +599,9 @@ begin
   Result.IssuesCodeLinks := True;
   Result.IssuesBlameLinks := True;
   Result.IssuesBlameMaxRevisions := cDefaultIssuesBlameMaxRevisions;
+  Result.IssuesMentions := False;
+  Result.IssuesMentionsComments := False;
+  Result.IssuesMentionsMinimumKind := cIssuesMentionSymbol;
   Result.IssuesCreate := True;
   Result.IssuesCreateIncludeCode := True;
   Result.IssuesCreateTemplates := True;
@@ -634,6 +664,7 @@ begin
     cMaxIssuesAiSummaryComments);
   IssuesNotifyScope := NormalizedIssuesNotifyScope(IssuesNotifyScope);
   IssuesSprintOnStart := NormalizedIssuesSprintOnStart(IssuesSprintOnStart);
+  IssuesMentionsMinimumKind := NormalizedIssuesMentionKind(IssuesMentionsMinimumKind);
   IssuesFlowMapDays := EnsureRange(IssuesFlowMapDays, cMinIssuesFlowMapDays, cMaxIssuesFlowMapDays);
   IssuesFlowMapStuckDays := EnsureRange(IssuesFlowMapStuckDays, cMinIssuesFlowMapStuckDays,
     cMaxIssuesFlowMapStuckDays);
@@ -647,6 +678,9 @@ begin
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);
   AIo.Flag('IssuesBlameLinks', IssuesBlameLinks);
   AIo.Number('IssuesBlameMaxRevisions', IssuesBlameMaxRevisions);
+  AIo.Flag('IssuesMentions', IssuesMentions);
+  AIo.Flag('IssuesMentionsComments', IssuesMentionsComments);
+  AIo.Text('IssuesMentionsMinimumKind', IssuesMentionsMinimumKind);
   AIo.Flag('IssuesCreate', IssuesCreate);
   AIo.Flag('IssuesCreateIncludeCode', IssuesCreateIncludeCode);
   AIo.Flag('IssuesCreateTemplates', IssuesCreateTemplates);

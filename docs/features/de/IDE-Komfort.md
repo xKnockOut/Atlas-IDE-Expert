@@ -69,6 +69,14 @@ Zurück zum [README](../../../README_DE.md)
   - zeigt die Kennungen der Commit-Nachricht, ihr Hover Titel und Zustand je Kennung
   - Strg+Klick öffnet die Vorschau
   - *Issues zu dieser Methode* listet alle Issues, deren Commits die Methode (bzw. Unit) am Cursor geändert haben, mit Anzahl der Commits und Unterschied
+- Offene Issues, die eine Unit nennen (`issues.mentions`, Vorgabe aus; GitHub und YouTrack):
+  - gesucht wird in Titel und Beschreibung, auf Wunsch auch in Kommentaren (`issues.mentions.comments`), nach dem Namen der Unit, nach `TKlasse` und `TKlasse.Methode`, nach `Datei.pas:120` und nach Permalinks auf Zeilen (mit Commit; ein Verweis auf einen Branch zählt wie `Datei.pas:120`)
+  - es zählen nur Units des Projekts und Klassen, die der Server genau einer dieser Units zuordnet; dafür muss der Atlas-Server laufen; eine gleichnamige Datei außerhalb des Projekts bleibt ohne Leiste und Marken
+  - eine Leiste über dem Editor nennt Anzahl und Kennungen, „Anzeigen“ öffnet die Liste, „Für diese Unit ausblenden“ hält auch nach einem Neustart
+  - hinter dem Kopf einer genannten Klasse oder Methode stehen bis zu drei Marken mit der Kennung, mit Kurzvorschau, Strg+Klick und Menü wie bei den Kennungen in Kommentaren; ab welcher Genauigkeit, sagt `issues.mentions.minimumKind` (`unit`, `symbol`, `line`)
+  - *Offene Issues zu dieser Unit* zeigt Issues und Stellen im Ergebnisfenster und blendet eine ausgeblendete Leiste wieder ein
+  - geholt wird höchstens stündlich im Hintergrund und bei „Tracker jetzt abfragen“ in „Meine Issues“; Atlas merkt sich nur Kennung, Titel und die genannten Stellen, nicht den Text der Issues
+  - eine Zeilenangabe ohne Commit ordnet Atlas keiner Methode zu, weil sie sich auf einen alten Stand bezieht; ein Permalink trifft die Methode, die in seinem Stand an der Zeile stand
 
 ### Issue anlegen
 

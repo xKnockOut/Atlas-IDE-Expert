@@ -16,56 +16,25 @@
 ///   der Vorlage, ohne sie ändern zu wollen; Codeblöcke unter einer Überschrift
 ///   mit dem Wort aus cMockupHeading zeigen Entwürfe mit erfundenen Dateien und
 ///   Zeilen. Beide würden sonst an vielen Units dauerhaft Hinweise erzeugen.
-/// - Je Issue wird jede Nennung nur einmal geliefert. ForUnit, IssueKeys und
-///   Marks ordnen die Nennungen einer Unit bzw. ihren Zeilen zu.</remarks>
+/// - Je Issue wird jede Nennung nur einmal geliefert. ForUnit und IssueKeys
+///   ordnen die Nennungen einer Unit zu; Marken an Klassen und Methoden bildet
+///   Atlas.IDE.Tracker.Issues.MentionBook.
+/// - Extract kürzt ein Issue auf die Namen darin: Nur dieser Auszug bleibt im
+///   Speicher und auf der Platte, der Text des Issues nicht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Mentions;
 
 interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Art der Nennung.</summary>
-  TAtlasMentionKind = (UnitName, ClassName, Method, FileLine, Permalink);
-  /// <summary>Genauigkeit einer Nennung (issues.mentions.minimumKind: unit, symbol, line).</summary>
-  TAtlasMentionPrecision = (UnitName, Symbol, Line);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Text eines offenen Issues.</summary>
-  TAtlasIssueText = record
-    Key: string;
-    Title: string;
-    Body: string;
-    /// <summary>Issue-Text mit Kennung, Titel und Beschreibung.</summary>
-    class function Create(const AKey, ATitle, ABody: string): TAtlasIssueText; static;
-  end;
-
-  /// <summary>Eine Nennung: Issue, Art, Unit (Schreibweise aus dem Index), Symbol, Zeilen (0 ohne) und Commit
-  /// (nur Permalinks).</summary>
-  TAtlasIssueMention = record
-    IssueKey: string;
-    Kind: TAtlasMentionKind;
-    UnitName: string;
-    Symbol: string;
-    Line: Integer;
-    LineTo: Integer;
-    Commit: string;
-  end;
-
-  /// <summary>Issues, die eine Zeile einer Unit nennen (Marke hinter der Kopfzeile).</summary>
-  TAtlasMentionMark = record
-    Line: Integer;
-    Keys: TArray<string>;
-  end;
-
   /// <summary>Eintrag des Symbolindex; Ambiguous, wenn mehrere Units das Symbol enthalten.</summary>
   TAtlasMentionSymbol = record
     UnitName: string;
     Symbol: string;
-    Line: Integer;
     Ambiguous: Boolean;
   end;
 
@@ -73,28 +42,37 @@ type
   TAtlasMentionIndex = class
   strict private
     FUnits: TDictionary<string, string>;
+    /// <summary>Datei je Unit in Kleinschreibung.</summary>
+    FFiles: TDictionary<string, string>;
     FSymbols: TDictionary<string, TAtlasMentionSymbol>;
   public
     /// <summary>Leerer Index.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Unit AUnitName in den Index aufnehmen.</summary>
-    procedure AddUnit(const AUnitName: string);
-    /// <summary>ASymbol ist „TKlasse“ oder „TKlasse.Methode“, ALine die Zeile der Deklaration bzw. des
-    /// Implementierungskopfs.</summary>
-    procedure AddSymbol(const AUnitName, ASymbol: string; ALine: Integer);
+    /// <summary>Unit AUnitName mit ihrer Datei AFileName ('' = unbekannt) in den Index aufnehmen.</summary>
+    procedure AddUnit(const AUnitName, AFileName: string);
+    /// <summary>ASymbol („TKlasse“ oder „TKlasse.Methode“) der Unit AUnitName aufnehmen.</summary>
+    procedure AddSymbol(const AUnitName, ASymbol: string);
     /// <summary>Unit mit dem Namen AName (ohne „.pas“).</summary>
     function FindUnit(const AName: string; out AUnitName: string): Boolean;
+    /// <summary>Datei der Unit AUnitName; '' unbekannt.</summary>
+    function FileOf(const AUnitName: string): string;
     /// <summary>Eindeutig zugeordnetes Symbol ASymbol.</summary>
     function FindSymbol(const ASymbol: string; out AEntry: TAtlasMentionSymbol): Boolean;
   end;
 
   TAtlasIssueMentions = class
   public
-    /// <summary>Nennungen in Titel und Beschreibung von AIssue, je Nennung einmal.</summary>
+    /// <summary>Nennungen in Titel, Beschreibung und Kommentaren von AIssue, je Nennung einmal.</summary>
     class function Find(AIndex: TAtlasMentionIndex; const AIssue: TAtlasIssueText): TArray<TAtlasIssueMention>;
       static;
-    /// <summary>Alle Nennungen in AIssues ab der Genauigkeit AMinimum.</summary>
+    /// <summary>Auszug von AIssue: Kennung, Titel und als Beschreibung nur die Namen darin, je Zeile einer. Find
+    /// liefert für ihn dasselbe wie für das ganze Issue; nur er kommt auf die Platte.</summary>
+    class function Extract(const AIssue: TAtlasIssueText): TAtlasIssueText; static;
+    /// <summary>Namen in AIssues, die ein Index für Find kennen muss (Units, Klassen, „TKlasse.Methode“), jeder
+    /// einmal.</summary>
+    class function Candidates(const AIssues: TArray<TAtlasIssueText>): TArray<string>; static;
+    /// <summary>Alle Nennungen in AIssues.</summary>
     class function FindAll(AIndex: TAtlasMentionIndex; const AIssues: TArray<TAtlasIssueText>):
       TArray<TAtlasIssueMention>; static;
     /// <summary>Nennungen der Unit AUnitName.</summary>
@@ -102,11 +80,7 @@ type
       TArray<TAtlasIssueMention>; static;
     /// <summary>Kennungen ohne Doppelte in der Reihenfolge des Auftretens.</summary>
     class function IssueKeys(const AMentions: TArray<TAtlasIssueMention>): TArray<string>; static;
-    /// <summary>Marken je Zeile von AUnitName aus Nennungen mit Zeile und mindestens AMinimum, nach Zeile.
-    /// </summary>
-    class function Marks(const AMentions: TArray<TAtlasIssueMention>; const AUnitName: string;
-      AMinimum: TAtlasMentionPrecision): TArray<TAtlasMentionMark>; static;
-    /// <summary>Genauigkeit einer Nennung der Art AKind.</summary>
+    /// <summary>Genauigkeit einer Nennung der Art AKind; Zeilen ohne Commit gelten nur für die Unit.</summary>
     class function PrecisionOf(AKind: TAtlasMentionKind): TAtlasMentionPrecision; static;
   end;
 
@@ -122,30 +96,101 @@ const
   cTemplateUnitSuffix = '.Strings';
   cMockupHeading = 'mockup';
   cBlobPath = '/blob/';
+  /// <summary>Kürzeste Kennung eines Commits (Kurzform von GitHub); kürzere Wörter wie „cafe“ sind Branches.</summary>
+  cMinCommit = 7;
   /// <summary>Größere Zeilenangaben werden nicht weiter gelesen (kein Überlauf).</summary>
   cMaxLineNumber = 100000000;
+  /// <summary>Kürzester Typname: Vorsilbe und ein Zeichen.</summary>
+  cMinTypeName = 2;
 
 type
-  /// <summary>Durchsucht die Texte eines Issues; Seen verhindert Doppelte.</summary>
-  TMentionScanner = class
+  /// <summary>Ein Name in einem Issue-Text, der eine Unit oder ein Symbol sein kann.</summary>
+  TMentionToken = record
+    /// <summary>Name, bei Dateien ohne „.pas“.</summary>
+    Name: string;
+    /// <summary>Als Datei genannt („Kasse.pas“).</summary>
+    IsFile: Boolean;
+    /// <summary>Erste genannte Zeile einer Datei; 0 ohne.</summary>
+    Line: Integer;
+    /// <summary>Letzte genannte Zeile; ohne Bereich gleich Line.</summary>
+    LineTo: Integer;
+    /// <summary>Commit eines Permalinks mit Zeile; sonst ''.</summary>
+    Commit: string;
+    /// <summary>Der Name mit Zeilen und Commit so, dass ein Leser denselben Eintrag daraus liest.</summary>
+    function AsText: string;
+  end;
+
+  /// <summary>Zerlegt die Texte eines Issues in Namen; die Ableitung verwertet sie.</summary>
+  TMentionReader = class abstract
   strict private
-    FIndex: TAtlasMentionIndex;
-    FIssueKey: string;
-    FFound: TList<TAtlasIssueMention>;
-    FSeen: TDictionary<string, Boolean>;
+    /// <summary>Innerhalb eines Codeblocks.</summary>
     FInFence: Boolean;
+    /// <summary>Unter einer Überschrift für Entwürfe.</summary>
     FInMockup: Boolean;
-    procedure Add(AKind: TAtlasMentionKind; const AUnitName, ASymbol: string; ALine, ALineTo: Integer;
-      const ACommit: string);
+    /// <summary>Gehört ALine zu einem Entwurf oder ist sie ein Zaun? Führt den Zustand mit.</summary>
     function SkipsLine(const ALine: string): Boolean;
+    /// <summary>Sucht die Namen in ALine.</summary>
     procedure ScanLine(const ALine: string);
+    /// <summary>Wertet den Namen von AStart bis vor AStop aus.</summary>
     procedure Evaluate(const ALine: string; AStart, AStop: Integer);
-    procedure EvaluateFile(const ALine, AName: string; AStart, AStop: Integer);
-    procedure EvaluateSymbol(const AToken: string);
-  public
-    constructor Create(AIndex: TAtlasMentionIndex; const AIssueKey: string; AFound: TList<TAtlasIssueMention>);
-    destructor Destroy; override;
+    /// <summary>Liest einen Text; Codeblöcke und Entwürfe gelten nur in ihm.</summary>
     procedure ScanText(const AText: string);
+  strict protected
+    /// <summary>Verwertet einen Namen.</summary>
+    procedure Take(const AToken: TMentionToken); virtual; abstract;
+  public
+    /// <summary>Liest Titel, Beschreibung und Kommentare von AIssue.</summary>
+    procedure Scan(const AIssue: TAtlasIssueText);
+  end;
+
+  /// <summary>Sucht die Namen eines Issues im Index; je Nennung ein Eintrag.</summary>
+  TMentionScanner = class(TMentionReader)
+  strict private
+    /// <summary>Units und Symbole des Projekts.</summary>
+    FIndex: TAtlasMentionIndex;
+    /// <summary>Kennung des gelesenen Issues.</summary>
+    FIssueKey: string;
+    /// <summary>Ziel der Nennungen.</summary>
+    FFound: TList<TAtlasIssueMention>;
+    /// <summary>Schon gemeldete Nennungen.</summary>
+    FSeen: TDictionary<string, Boolean>;
+    /// <summary>Meldet eine Nennung, wenn sie neu ist und keine Textbaustein-Unit betrifft.</summary>
+    procedure Add(AKind: TAtlasMentionKind; const AUnitName, ASymbol: string; const AToken: TMentionToken);
+    /// <summary>Datei: Unit, Zeile oder Permalink.</summary>
+    procedure TakeFile(const AToken: TMentionToken);
+    /// <summary>„TKlasse.Methode“ oder „TKlasse“.</summary>
+    procedure TakeSymbol(const AName: string);
+  strict protected
+    /// <inheritdoc/>
+    procedure Take(const AToken: TMentionToken); override;
+  public
+    /// <summary>Leser für das Issue AIssueKey, der in AFound schreibt.</summary>
+    constructor Create(AIndex: TAtlasMentionIndex; const AIssueKey: string; AFound: TList<TAtlasIssueMention>);
+    /// <summary>Gibt die Merkliste frei.</summary>
+    destructor Destroy; override;
+  end;
+
+  /// <summary>Sammelt Namen in ihrer Reihenfolge, jeden einmal.</summary>
+  TMentionCollector = class(TMentionReader)
+  strict private
+    /// <summary>Mit Zeilen und Commit (Auszug) statt der Namen, die der Index kennen muss.</summary>
+    FWithLines: Boolean;
+    /// <summary>Gesammelte Texte.</summary>
+    FTexts: TList<string>;
+    /// <summary>Schon gesammelte Texte in Kleinschreibung.</summary>
+    FSeen: TDictionary<string, Boolean>;
+    /// <summary>Nimmt AText auf, wenn er neu ist.</summary>
+    procedure Add(const AText: string);
+  strict protected
+    /// <inheritdoc/>
+    procedure Take(const AToken: TMentionToken); override;
+  public
+    /// <summary>AWithLines: Auszug eines Issues; sonst Namen für den Index.</summary>
+    constructor Create(AWithLines: Boolean);
+    /// <summary>Gibt die Listen frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Alle gesammelten Texte.</summary>
+    function Texts: TArray<string>;
   end;
 
 /// <summary>ASCII-Zeichen, mit dem ein Bezeichner beginnen kann (A–Z, a–z, _); Namen in Issue-Texten
@@ -204,6 +249,18 @@ begin
   ATo := AFrom;
 end;
 
+/// <summary>Ist AText die Kennung eines Commits? Branches und Tags nicht: Ihr Stand wandert, die Zeile auch.</summary>
+function IsCommit(const AText: string): Boolean;
+var
+  mChar: Char;
+begin
+  Result := Length(AText) >= cMinCommit;
+  for mChar in AText do
+  begin
+    Result := Result and CharInSet(mChar, ['0'..'9', 'a'..'f', 'A'..'F']);
+  end;
+end;
+
 /// <summary>Commit eines Blob-Permalinks, in dem der Dateiname ab AStart steht; '' ohne Permalink.</summary>
 function PermalinkCommit(const ALine: string; AStart: Integer): string;
 var
@@ -231,20 +288,24 @@ begin
   begin
     Result := Copy(mUrl, mBlob + Length(cBlobPath), mStop - mBlob - Length(cBlobPath));
   end;
+  if not IsCommit(Result) then
+  begin
+    Result := '';
+  end;
 end;
 
+/// <summary>Sieht AName nach einem Typnamen aus (T, I oder E, danach groß: TKasse, IStore, EFehler)? Wörter wie
+/// „Titel“ und „Ein“ nicht.</summary>
+function LooksLikeType(const AName: string): Boolean;
+begin
+  Result := (Length(AName) >= cMinTypeName) and CharInSet(AName[1], ['T', 'I', 'E'])
+    and CharInSet(AName[2], ['A'..'Z', '_']);
+end;
+
+/// <summary>Unit mit Textbausteinen, die fast jedes Issue aus der Vorlage nennt?</summary>
 function IsTemplateUnit(const AUnitName: string): Boolean;
 begin
   Result := EndsText(cTemplateUnitSuffix, AUnitName);
-end;
-
-{ TAtlasIssueText }
-
-class function TAtlasIssueText.Create(const AKey, ATitle, ABody: string): TAtlasIssueText;
-begin
-  Result.Key := AKey;
-  Result.Title := ATitle;
-  Result.Body := ABody;
 end;
 
 { TAtlasMentionIndex }
@@ -253,22 +314,33 @@ constructor TAtlasMentionIndex.Create;
 begin
   inherited Create;
   FUnits := TDictionary<string, string>.Create;
+  FFiles := TDictionary<string, string>.Create;
   FSymbols := TDictionary<string, TAtlasMentionSymbol>.Create;
 end;
 
 destructor TAtlasMentionIndex.Destroy;
 begin
   FSymbols.Free;
+  FFiles.Free;
   FUnits.Free;
   inherited Destroy;
 end;
 
-procedure TAtlasMentionIndex.AddUnit(const AUnitName: string);
+procedure TAtlasMentionIndex.AddUnit(const AUnitName, AFileName: string);
 begin
   FUnits.AddOrSetValue(AnsiLowerCase(AUnitName), AUnitName);
+  FFiles.AddOrSetValue(AnsiLowerCase(AUnitName), AFileName);
 end;
 
-procedure TAtlasMentionIndex.AddSymbol(const AUnitName, ASymbol: string; ALine: Integer);
+function TAtlasMentionIndex.FileOf(const AUnitName: string): string;
+begin
+  if not FFiles.TryGetValue(AnsiLowerCase(AUnitName), Result) then
+  begin
+    Result := '';
+  end;
+end;
+
+procedure TAtlasMentionIndex.AddSymbol(const AUnitName, ASymbol: string);
 var
   mKey: string;
   mEntry: TAtlasMentionSymbol;
@@ -282,7 +354,6 @@ begin
   begin
     mEntry.UnitName := AUnitName;
     mEntry.Symbol := ASymbol;
-    mEntry.Line := ALine;
     mEntry.Ambiguous := False;
   end;
   FSymbols.AddOrSetValue(mKey, mEntry);
@@ -298,51 +369,41 @@ begin
   Result := FSymbols.TryGetValue(AnsiLowerCase(ASymbol), AEntry) and not AEntry.Ambiguous;
 end;
 
-{ TMentionScanner }
+{ TMentionToken }
 
-constructor TMentionScanner.Create(AIndex: TAtlasMentionIndex; const AIssueKey: string;
-  AFound: TList<TAtlasIssueMention>);
+function TMentionToken.AsText: string;
 begin
-  inherited Create;
-  FIndex := AIndex;
-  FIssueKey := AIssueKey;
-  FFound := AFound;
-  FSeen := TDictionary<string, Boolean>.Create;
+  Result := Name;
+  if not IsFile then
+  begin
+    Exit;
+  end;
+  Result := Result + cPasExtension;
+  if Line > 0 then
+  begin
+    Result := Result + Format('#L%d-L%d', [Line, LineTo]);
+  end;
+  if Commit <> '' then
+  begin
+    Result := cBlobPath + Commit + '/' + Result;
+  end;
 end;
 
-destructor TMentionScanner.Destroy;
-begin
-  FSeen.Free;
-  inherited Destroy;
-end;
+{ TMentionReader }
 
-procedure TMentionScanner.Add(AKind: TAtlasMentionKind; const AUnitName, ASymbol: string; ALine, ALineTo: Integer;
-  const ACommit: string);
+procedure TMentionReader.Scan(const AIssue: TAtlasIssueText);
 var
-  mMention: TAtlasIssueMention;
-  mKey: string;
+  mComment: string;
 begin
-  if IsTemplateUnit(AUnitName) then
+  ScanText(AIssue.Title);
+  ScanText(AIssue.Body);
+  for mComment in AIssue.Comments do
   begin
-    Exit;
+    ScanText(mComment);
   end;
-  mKey := Format('%d|%s|%s|%d|%d|%s', [Ord(AKind), AnsiLowerCase(AUnitName), AnsiLowerCase(ASymbol), ALine, ALineTo,
-    ACommit]);
-  if not FSeen.TryAdd(mKey, True) then
-  begin
-    Exit;
-  end;
-  mMention.IssueKey := FIssueKey;
-  mMention.Kind := AKind;
-  mMention.UnitName := AUnitName;
-  mMention.Symbol := ASymbol;
-  mMention.Line := ALine;
-  mMention.LineTo := ALineTo;
-  mMention.Commit := ACommit;
-  FFound.Add(mMention);
 end;
 
-procedure TMentionScanner.ScanText(const AText: string);
+procedure TMentionReader.ScanText(const AText: string);
 var
   mStart, mStop: Integer;
   mLine: string;
@@ -366,7 +427,7 @@ begin
   end;
 end;
 
-function TMentionScanner.SkipsLine(const ALine: string): Boolean;
+function TMentionReader.SkipsLine(const ALine: string): Boolean;
 var
   mTrimmed: string;
 begin
@@ -383,7 +444,7 @@ begin
   Result := FInFence and FInMockup;
 end;
 
-procedure TMentionScanner.ScanLine(const ALine: string);
+procedure TMentionReader.ScanLine(const ALine: string);
 var
   mPos, mStart: Integer;
 begin
@@ -408,65 +469,173 @@ begin
   end;
 end;
 
-procedure TMentionScanner.Evaluate(const ALine: string; AStart, AStop: Integer);
+procedure TMentionReader.Evaluate(const ALine: string; AStart, AStop: Integer);
 var
-  mToken, mUnitName: string;
+  mToken: TMentionToken;
 begin
-  mToken := Copy(ALine, AStart, AStop - AStart);
-  if EndsText(cPasExtension, mToken) then
+  mToken := Default(TMentionToken);
+  mToken.Name := Copy(ALine, AStart, AStop - AStart);
+  mToken.IsFile := EndsText(cPasExtension, mToken.Name);
+  if mToken.IsFile then
   begin
-    EvaluateFile(ALine, Copy(mToken, 1, Length(mToken) - Length(cPasExtension)), AStart, AStop);
-  end
-  else if (Pos('.', mToken) > 0) and FIndex.FindUnit(mToken, mUnitName) then
+    SetLength(mToken.Name, Length(mToken.Name) - Length(cPasExtension));
+    ReadLineSuffix(ALine, AStop, mToken.Line, mToken.LineTo);
+    if mToken.Line > 0 then
+    begin
+      mToken.Commit := PermalinkCommit(ALine, AStart);
+    end;
+  end;
+  if mToken.IsFile or (Pos('.', mToken.Name) > 0) or LooksLikeType(mToken.Name) then
   begin
-    Add(TAtlasMentionKind.UnitName, mUnitName, '', 0, 0, '');
-  end
-  else
-  begin
-    EvaluateSymbol(mToken);
+    Take(mToken);
   end;
 end;
 
-procedure TMentionScanner.EvaluateFile(const ALine, AName: string; AStart, AStop: Integer);
-var
-  mUnitName, mCommit: string;
-  mFrom, mTo: Integer;
+{ TMentionScanner }
+
+constructor TMentionScanner.Create(AIndex: TAtlasMentionIndex; const AIssueKey: string;
+  AFound: TList<TAtlasIssueMention>);
 begin
-  if not FIndex.FindUnit(AName, mUnitName) then
+  inherited Create;
+  FIndex := AIndex;
+  FIssueKey := AIssueKey;
+  FFound := AFound;
+  FSeen := TDictionary<string, Boolean>.Create;
+end;
+
+destructor TMentionScanner.Destroy;
+begin
+  FSeen.Free;
+  inherited Destroy;
+end;
+
+procedure TMentionScanner.Add(AKind: TAtlasMentionKind; const AUnitName, ASymbol: string;
+  const AToken: TMentionToken);
+var
+  mMention: TAtlasIssueMention;
+  mKey: string;
+begin
+  if IsTemplateUnit(AUnitName) then
   begin
     Exit;
   end;
-  ReadLineSuffix(ALine, AStop, mFrom, mTo);
-  if mFrom = 0 then
+  mKey := Format('%d|%s|%s|%d|%d|%s', [Ord(AKind), AnsiLowerCase(AUnitName), AnsiLowerCase(ASymbol), AToken.Line,
+    AToken.LineTo, AToken.Commit]);
+  if not FSeen.TryAdd(mKey, True) then
   begin
-    Add(TAtlasMentionKind.UnitName, mUnitName, '', 0, 0, '');
     Exit;
   end;
-  mCommit := PermalinkCommit(ALine, AStart);
-  if mCommit <> '' then
+  mMention.IssueKey := FIssueKey;
+  mMention.Kind := AKind;
+  mMention.UnitName := AUnitName;
+  mMention.Symbol := ASymbol;
+  mMention.Line := AToken.Line;
+  mMention.LineTo := AToken.LineTo;
+  mMention.Commit := AToken.Commit;
+  FFound.Add(mMention);
+end;
+
+procedure TMentionScanner.Take(const AToken: TMentionToken);
+var
+  mUnitName: string;
+begin
+  if AToken.IsFile then
   begin
-    Add(TAtlasMentionKind.Permalink, mUnitName, '', mFrom, mTo, mCommit);
+    TakeFile(AToken);
+  end
+  else if (Pos('.', AToken.Name) > 0) and FIndex.FindUnit(AToken.Name, mUnitName) then
+  begin
+    Add(TAtlasMentionKind.UnitName, mUnitName, '', AToken);
   end
   else
   begin
-    Add(TAtlasMentionKind.FileLine, mUnitName, '', mFrom, mTo, '');
+    TakeSymbol(AToken.Name);
   end;
 end;
 
-procedure TMentionScanner.EvaluateSymbol(const AToken: string);
+procedure TMentionScanner.TakeFile(const AToken: TMentionToken);
+var
+  mUnitName: string;
+  mKind: TAtlasMentionKind;
+begin
+  if not FIndex.FindUnit(AToken.Name, mUnitName) then
+  begin
+    Exit;
+  end;
+  mKind := TAtlasMentionKind.UnitName;
+  if AToken.Commit <> '' then
+  begin
+    mKind := TAtlasMentionKind.Permalink;
+  end
+  else if AToken.Line > 0 then
+  begin
+    mKind := TAtlasMentionKind.FileLine;
+  end;
+  Add(mKind, mUnitName, '', AToken);
+end;
+
+procedure TMentionScanner.TakeSymbol(const AName: string);
 var
   mParts: TArray<string>;
   mEntry: TAtlasMentionSymbol;
 begin
-  mParts := AToken.Split(['.']);
+  mParts := AName.Split(['.']);
   if (Length(mParts) >= 2) and FIndex.FindSymbol(mParts[0] + '.' + mParts[1], mEntry) then
   begin
-    Add(TAtlasMentionKind.Method, mEntry.UnitName, mEntry.Symbol, mEntry.Line, mEntry.Line, '');
+    Add(TAtlasMentionKind.Method, mEntry.UnitName, mEntry.Symbol, Default(TMentionToken));
   end
   else if FIndex.FindSymbol(mParts[0], mEntry) then
   begin
-    Add(TAtlasMentionKind.ClassName, mEntry.UnitName, mEntry.Symbol, mEntry.Line, mEntry.Line, '');
+    Add(TAtlasMentionKind.ClassName, mEntry.UnitName, mEntry.Symbol, Default(TMentionToken));
   end;
+end;
+
+{ TMentionCollector }
+
+constructor TMentionCollector.Create(AWithLines: Boolean);
+begin
+  inherited Create;
+  FWithLines := AWithLines;
+  FTexts := TList<string>.Create;
+  FSeen := TDictionary<string, Boolean>.Create;
+end;
+
+destructor TMentionCollector.Destroy;
+begin
+  FSeen.Free;
+  FTexts.Free;
+  inherited Destroy;
+end;
+
+procedure TMentionCollector.Add(const AText: string);
+begin
+  if FSeen.TryAdd(AnsiLowerCase(AText), True) then
+  begin
+    FTexts.Add(AText);
+  end;
+end;
+
+procedure TMentionCollector.Take(const AToken: TMentionToken);
+var
+  mParts: TArray<string>;
+begin
+  if FWithLines then
+  begin
+    Add(AToken.AsText);
+    Exit;
+  end;
+  Add(AToken.Name);
+  mParts := AToken.Name.Split(['.']);
+  if not AToken.IsFile and (Length(mParts) >= 2) and LooksLikeType(mParts[0]) then
+  begin
+    Add(mParts[0] + '.' + mParts[1]);
+    Add(mParts[0]);
+  end;
+end;
+
+function TMentionCollector.Texts: TArray<string>;
+begin
+  Result := FTexts.ToArray;
 end;
 
 { TAtlasIssueMentions }
@@ -475,6 +644,36 @@ class function TAtlasIssueMentions.Find(AIndex: TAtlasMentionIndex; const AIssue
   TArray<TAtlasIssueMention>;
 begin
   Result := FindAll(AIndex, [AIssue]);
+end;
+
+class function TAtlasIssueMentions.Extract(const AIssue: TAtlasIssueText): TAtlasIssueText;
+var
+  mCollector: TMentionCollector;
+begin
+  mCollector := TMentionCollector.Create(True);
+  try
+    mCollector.Scan(AIssue);
+    Result := TAtlasIssueText.Create(AIssue.Key, AIssue.Title, string.Join(#10, mCollector.Texts));
+  finally
+    mCollector.Free;
+  end;
+end;
+
+class function TAtlasIssueMentions.Candidates(const AIssues: TArray<TAtlasIssueText>): TArray<string>;
+var
+  mCollector: TMentionCollector;
+  mIssue: TAtlasIssueText;
+begin
+  mCollector := TMentionCollector.Create(False);
+  try
+    for mIssue in AIssues do
+    begin
+      mCollector.Scan(mIssue);
+    end;
+    Result := mCollector.Texts;
+  finally
+    mCollector.Free;
+  end;
 end;
 
 class function TAtlasIssueMentions.FindAll(AIndex: TAtlasMentionIndex; const AIssues: TArray<TAtlasIssueText>):
@@ -490,8 +689,7 @@ begin
     begin
       mScanner := TMentionScanner.Create(AIndex, mIssue.Key, mFound);
       try
-        mScanner.ScanText(mIssue.Title);
-        mScanner.ScanText(mIssue.Body);
+        mScanner.Scan(mIssue);
       finally
         mScanner.Free;
       end;
@@ -544,56 +742,15 @@ begin
   end;
 end;
 
-class function TAtlasIssueMentions.Marks(const AMentions: TArray<TAtlasIssueMention>; const AUnitName: string;
-  AMinimum: TAtlasMentionPrecision): TArray<TAtlasMentionMark>;
-var
-  mSlots: TDictionary<Integer, Integer>;
-  mSeen: TDictionary<string, Boolean>;
-  mMention: TAtlasIssueMention;
-  mSlot, mCount: Integer;
-begin
-  Result := nil;
-  mSlots := TDictionary<Integer, Integer>.Create;
-  mSeen := TDictionary<string, Boolean>.Create;
-  try
-    for mMention in ForUnit(AMentions, AUnitName) do
-    begin
-      if (mMention.Line <= 0) or (PrecisionOf(mMention.Kind) < AMinimum)
-        or not mSeen.TryAdd(IntToStr(mMention.Line) + '|' + AnsiLowerCase(mMention.IssueKey), True) then
-      begin
-        Continue;
-      end;
-      if not mSlots.TryGetValue(mMention.Line, mSlot) then
-      begin
-        mSlot := Length(Result);
-        SetLength(Result, mSlot + 1);
-        Result[mSlot].Line := mMention.Line;
-        mSlots.Add(mMention.Line, mSlot);
-      end;
-      mCount := Length(Result[mSlot].Keys);
-      SetLength(Result[mSlot].Keys, mCount + 1);
-      Result[mSlot].Keys[mCount] := mMention.IssueKey;
-    end;
-  finally
-    mSeen.Free;
-    mSlots.Free;
-  end;
-  TArray.Sort<TAtlasMentionMark>(Result, TComparer<TAtlasMentionMark>.Construct(
-    function(const ALeft, ARight: TAtlasMentionMark): Integer
-    begin
-      Result := ALeft.Line - ARight.Line;
-    end));
-end;
-
 class function TAtlasIssueMentions.PrecisionOf(AKind: TAtlasMentionKind): TAtlasMentionPrecision;
 begin
   Result := TAtlasMentionPrecision.UnitName;
   case AKind of
-    TAtlasMentionKind.UnitName:
+    TAtlasMentionKind.UnitName, TAtlasMentionKind.FileLine:
       Result := TAtlasMentionPrecision.UnitName;
     TAtlasMentionKind.ClassName, TAtlasMentionKind.Method:
       Result := TAtlasMentionPrecision.Symbol;
-    TAtlasMentionKind.FileLine, TAtlasMentionKind.Permalink:
+    TAtlasMentionKind.Permalink:
       Result := TAtlasMentionPrecision.Line;
   end;
 end;

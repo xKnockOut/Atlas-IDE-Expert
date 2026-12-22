@@ -83,7 +83,9 @@
 ///   {"text": …}; der Kommentar bettet die Bilder ein (![](Name)) und
 ///   verweist auf die übrigen Dateien ([Name](Name)).
 /// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
-///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.</remarks>
+///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
+/// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -99,13 +101,14 @@ uses
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
   TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
-    IAtlasTrackerFlow)
+    IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
@@ -196,6 +199,10 @@ type
     /// <inheritdoc/>
     function LoadFlow(const ARequest: TAtlasFlowRequest; out AData: TAtlasFlowData;
       out AError: TAtlasCiFetchError): Boolean;
+    { IAtlasTrackerOpenIssues (#2139): über TAtlasYouTrackOpenIssues }
+    /// <inheritdoc/>
+    function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
+      out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function Search(const ACall: TAtlasTrackerCall; const AText: string; AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>; out AError: TAtlasCiFetchError): Boolean;
@@ -237,7 +244,8 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
-  Atlas.IDE.Tracker.Issues.YouTrackFlow;
+  Atlas.IDE.Tracker.Issues.YouTrackFlow,
+  Atlas.IDE.Tracker.Issues.YouTrackOpenIssues;
 
 { TAtlasYouTrackTracker }
 
@@ -800,6 +808,12 @@ var
 begin
   mFlow := TAtlasYouTrackFlow.Create;
   Result := mFlow.LoadFlow(ARequest, AData, AError);
+end;
+
+function TAtlasYouTrackTracker.OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
+  out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasYouTrackOpenIssues.Load(ACall, AMax, AComments, AIssues, AError);
 end;
 
 function TAtlasYouTrackTracker.Search(const ACall: TAtlasTrackerCall; const AText: string; AMax: Integer;

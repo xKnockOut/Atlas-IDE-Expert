@@ -37,7 +37,8 @@
 ///                "reopened": [{"key": "#753", "title": "…", "state": "Open",
 ///                              "previous": "Fixed", "at": "…", "endedAt": "…",
 ///                              "branch": "…", "commentBy": "…",
-///                              "commentAt": "…", "comment": "…"}]}
+///                              "commentAt": "…", "comment": "…"}],
+///                "mentionsHidden": ["Shop.Kasse"]}
 ///   (#2127, Atlas.IDE.Tracker.Issues.Reopened).
 ///   Unbekannte Felder im Abschnitt gehen beim Schreiben verloren; die übrige
 ///   Datei bleibt unverändert (Format 1). Nie Zugangsdaten.
@@ -106,6 +107,8 @@ type
     /// <summary>Mit Atlas beendete Issues und Marken „wieder offen“ (#2127).</summary>
     Ended: TArray<TAtlasTrackerEnded>;
     Reopened: TArray<TAtlasTrackerReopen>;
+    /// <summary>Units ohne Leiste „offene Issues nennen diese Unit“ (#2139).</summary>
+    MentionsHidden: TArray<string>;
     /// <summary>Leerer Zustand ohne Issues.</summary>
     class function Empty: TAtlasIssuesState; static;
     /// <summary>Die Liste gehört zu ATarget (Anbieter, Server, Projekt und Abfrage gleich).</summary>
@@ -116,6 +119,10 @@ type
     function CountOf(const AName: string): Integer;
     /// <summary>Anzahl ACount der Abfrage AName merken; ohne Namen nichts.</summary>
     procedure SetCount(const AName: string; ACount: Integer);
+    /// <summary>Ist die Leiste für AUnitName ausgeblendet (#2139)?</summary>
+    function MentionHidden(const AUnitName: string): Boolean;
+    /// <summary>Leiste für AUnitName aus- bzw. einblenden; False, wenn sich nichts ändert.</summary>
+    function HideMention(const AUnitName: string; AHidden: Boolean): Boolean;
   end;
 
   /// <summary>Was „Beginnen“ tut.</summary>
@@ -329,6 +336,7 @@ implementation
 
 uses
   System.Math,
+  System.StrUtils,
   System.Generics.Collections,
   System.JSON,
   Atlas.VersionControl.Repository.BranchNames,
@@ -589,6 +597,7 @@ begin
   Result.Counts := nil;
   Result.Ended := nil;
   Result.Reopened := nil;
+  Result.MentionsHidden := nil;
   Result.Active := TAtlasActiveIssue.Empty;
 end;
 
@@ -625,6 +634,30 @@ begin
     begin
       Exit(mCount.Count);
     end;
+  end;
+end;
+
+function TAtlasIssuesState.MentionHidden(const AUnitName: string): Boolean;
+begin
+  Result := MatchText(AUnitName, MentionsHidden);
+end;
+
+function TAtlasIssuesState.HideMention(const AUnitName: string; AHidden: Boolean): Boolean;
+begin
+  Result := AHidden <> MentionHidden(AUnitName);
+  if not Result then
+  begin
+    Exit;
+  end;
+  // Eigene Kopie: Der gespeicherte Zustand teilt sich sonst dieses Array.
+  MentionsHidden := Copy(MentionsHidden);
+  if AHidden then
+  begin
+    MentionsHidden := MentionsHidden + [AUnitName];
+  end
+  else
+  begin
+    Delete(MentionsHidden, IndexText(AUnitName, MentionsHidden), 1);
   end;
 end;
 
@@ -1249,6 +1282,10 @@ begin
     Result.AddPair('counts', CountsJson(AState.Counts));
   end;
   TAtlasTrackerReopened.WriteJson(Result, AState.Ended, AState.Reopened);
+  if Length(AState.MentionsHidden) > 0 then
+  begin
+    Result.AddPair('mentionsHidden', TJsonBuild.Strings(AState.MentionsHidden));
+  end;
 end;
 
 function LabelsOf(AEntry: TJSONObject): TArray<string>;
@@ -1351,6 +1388,7 @@ begin
     AState.Selected := TJsonRead.Text(ASection, 'selected');
     CountsOf(ASection, AState);
     TAtlasTrackerReopened.ReadJson(ASection, AState.Ended, AState.Reopened);
+    AState.MentionsHidden := TJsonRead.Strings(ASection, 'mentionsHidden');
   end;
 end;
 

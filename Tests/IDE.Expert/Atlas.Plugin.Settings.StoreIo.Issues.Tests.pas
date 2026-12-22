@@ -381,6 +381,9 @@ begin
   Assert.IsTrue(ASettings.IssuesCodeLinks);
   Assert.IsTrue(ASettings.IssuesBlameLinks);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
+  Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
+  Assert.IsFalse(ASettings.IssuesMentionsComments);
+  Assert.AreEqual('symbol', ASettings.IssuesMentionsMinimumKind);
   Assert.IsTrue(ASettings.IssuesPreviewChecklists);
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
   Assert.IsTrue(ASettings.IssuesShareWithAssistants, 'begonnenes Issue für KI-Assistenten (#2051) an');
@@ -508,6 +511,9 @@ begin
   ASettings.IssuesCodeLinks := False;
   ASettings.IssuesBlameLinks := False;
   ASettings.IssuesBlameMaxRevisions := 75;
+  ASettings.IssuesMentions := True;
+  ASettings.IssuesMentionsComments := True;
+  ASettings.IssuesMentionsMinimumKind := 'LINE';
   ASettings.IssuesPreviewChecklists := False;
   ASettings.IssuesChecklistStatus := False;
   ASettings.IssuesShareWithAssistants := False;
@@ -569,6 +575,9 @@ begin
   Assert.IsFalse(ALoaded.IssuesCodeLinks);
   Assert.IsFalse(ALoaded.IssuesBlameLinks);
   Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
+  Assert.IsTrue(ALoaded.IssuesMentions);
+  Assert.IsTrue(ALoaded.IssuesMentionsComments);
+  Assert.AreEqual('line', ALoaded.IssuesMentionsMinimumKind, 'auf den bekannten Wert gebracht');
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
   Assert.IsFalse(ALoaded.IssuesChecklistStatus);

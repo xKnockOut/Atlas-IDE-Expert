@@ -52,6 +52,8 @@ type
     /// <summary>Adapter der Kommentar-Hilfe auf IAtlasCommentAssist (#1278); ohne ihn bleiben die Felder einfach.
     /// </summary>
     CommentAssist: TAtlasCommentAssistAdapt;
+    /// <summary>Nach „Jetzt abfragen“: auch die offenen Issues zu den Units (#2139) neu holen.</summary>
+    Requeried: TProc;
   end;
 
   /// <summary>Tracker eines Projekts mit Verbindung und Abfragen.</summary>

@@ -25,6 +25,10 @@ type
     /// schon.</summary>
     [Test]
     procedure WorkspaceWithoutProjectIsRuleReady;
+    /// <summary>Projekt gesetzt, der Aufbau aber noch nicht begonnen (#2139): noch nicht bereit. Vorher galt der leere
+    /// Index in dieser Lücke als fertig.</summary>
+    [Test]
+    procedure StartingIsNotReady;
   end;
 
 implementation
@@ -162,6 +166,24 @@ begin
   finally
     mWorkspace.Free;
     TAtlasLocale.Use(mSaved);
+  end;
+end;
+
+procedure TCoreWorkspaceTests.StartingIsNotReady;
+var
+  mWorkspace: TCoreWorkspace;
+  mReason: string;
+begin
+  mWorkspace := NewWorkspace('Start');
+  try
+    mWorkspace.State.WithoutProject := True;
+    mWorkspace.State.Starting := True;
+    Assert.IsFalse(mWorkspace.RuleReady(mReason));
+    Assert.AreNotEqual('', mReason);
+    mWorkspace.State.Starting := False;
+    Assert.IsTrue(mWorkspace.RuleReady(mReason), mReason);
+  finally
+    mWorkspace.Free;
   end;
 end;
 
