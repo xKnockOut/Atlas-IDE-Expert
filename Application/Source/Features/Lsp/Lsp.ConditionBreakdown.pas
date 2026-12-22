@@ -5,17 +5,19 @@
 /// Antwort: {"format": 1, "condition": {"kind": "if", "line": 22, "endLine": 23, "character": 7, "fullEval": false,
 ///   "parts": [{"kind": "or", "operator": "or", "text": "…", "expression": "…", "parent": -1, "line": 22,
 ///   "character": 7, "safe": true, "reason": "", "constant": false}, …]}}
-/// condition fehlt, wenn an der Zeile keine Bedingung beginnt.
+/// condition fehlt, wenn an der Zeile keine Bedingung beginnt oder sie sich nicht vollständig nennen lässt.
 /// kind ist if, while, until, case oder assert:
 ///   - if, while und case zählen vom Schlüsselwort bis zum Ende der Bedingung, auch else if und ein if als Zweig ohne
 ///     begin; until ab der Zeile des Worts until; Assert als freistehende Anweisung über ihre ganze Länge (Bedingung
 ///     ist das erste Argument), aber nicht unter {$C-} und nicht, wenn eine eigene Routine so heißt.
 ///   - Mehrere in einer Zeile: die erste. Liegt die Zeile in einer anonymen Methode, die weiter oben beginnt, zählen
 ///     nur deren Anweisungen.
-///   - Enthält die Bedingung ein {$I Datei} oder einen Zweig, dessen Geltung der Server nicht kennt, gibt es keine
-///     Antwort: Der Text im Editor ist dann nicht die Bedingung.
-/// parts: Baum in Vorordnung wie bei „Warum bin ich hier?“ (Lsp.EnclosingConditions), höchstens cMaxParts Teile;
-/// bei case ist der Selektor ein einziger Teil der Art value.
+///   - Steht zwischen dem Schlüsselwort und dem Ende der Bedingung ein {$I Datei} oder beginnt dort ein Zweig, dessen
+///     Geltung der Server nicht kennt, gibt es keine Antwort: Der Text im Editor ist dann nicht die Bedingung.
+///   - Mehr als cMaxParts Teile: keine Antwort. Eine gekürzte Liste ergäbe falsche Ergebnisse, weil and, or und xor
+///     aus ihren Gliedern berechnet werden.
+/// parts: Baum in Vorordnung wie bei „Warum bin ich hier?“ (Lsp.EnclosingConditions), immer vollständig; bei case ist
+/// der Selektor ein einziger Teil der Art value.
 ///   - expression: der ganze Ausdruck in einer Zeile, ohne Kommentare, Direktiven und inaktive Zweige; text ist
 ///     dasselbe, gekürzt auf TLspEnclosingConditions.cMaxText Zeichen.
 ///   - safe, reason: Lsp.ConditionSafety, für den Teil samt allen Unterteilen.
@@ -67,7 +69,7 @@ type
   TLspConditionBreakdown = class
   public const
     cCommand = 'atlas.server.conditionBreakdown';
-    /// <summary>Mehr Teile zeigt die Antwort nicht.</summary>
+    /// <summary>Bedingungen mit mehr Teilen zerlegt der Server nicht.</summary>
     cMaxParts = 200;
   private type
     /// <summary>Anweisung mit Bedingung, die in Frage kommt.</summary>
@@ -78,6 +80,8 @@ type
       Condition: TSyntaxNode;
       /// <summary>Anfang des Schlüsselworts (if, while, case, until) bzw. der Anweisung (Assert).</summary>
       Start: TTextPosition;
+      /// <summary>Start als Offset im Text.</summary>
+      StartOffset: Integer;
       /// <summary>Letzte Zeile, an der ein Halt noch diese Bedingung meint.</summary>
       EndLine: Integer;
     end;
@@ -99,11 +103,12 @@ type
     function UntilCandidate(ANode: TSyntaxNode; out ACandidate: TCandidate): Boolean;
     /// <summary>Assert(Bedingung, …) der Unit System, für das der Compiler Code erzeugt.</summary>
     function AssertCandidate(ANode: TSyntaxNode; out ACandidate: TCandidate): Boolean;
-    /// <summary>Steht in ACondition etwas, das der Text nicht zeigt: Include-Datei oder ein Zweig mit unbekannter
-    /// Geltung?</summary>
-    function IsUncertain(ACondition: TSyntaxNode): Boolean;
-    /// <summary>Teile der Bedingung mit Ausdruck und Urteil, höchstens cMaxParts.</summary>
-    function PartsOf(const ACandidate: TCandidate): TArray<TLspBreakdownPart>;
+    /// <summary>Steht zwischen Schlüsselwort und Ende der Bedingung etwas, das der Text nicht zeigt: Include-Datei
+    /// oder der Anfang eines Zweigs mit unbekannter Geltung? Die Bedingung selbst beginnt erst hinter einer Direktive
+    /// (if {$I Teil.inc} and B then).</summary>
+    function IsUncertain(const ACandidate: TCandidate): Boolean;
+    /// <summary>Teile der Bedingung mit Ausdruck und Urteil; False bei mehr als cMaxParts.</summary>
+    function PartsOf(const ACandidate: TCandidate; out AParts: TArray<TLspBreakdownPart>): Boolean;
     /// <summary>Antwort zu ACondition; der Aufrufer übernimmt das Objekt.</summary>
     class function ConditionToJson(const ACondition: TLspBrokenCondition): TJSONObject; static;
   public
@@ -128,8 +133,7 @@ uses
   System.SysUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.ExpressionText,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Pascal.ExpressionText;
 
 type
   TCandidate = TLspConditionBreakdown.TCandidate;
@@ -280,6 +284,7 @@ begin
   begin
     ACandidate.Condition := ANode[0];
     ACandidate.Start := ANode.StartPos;
+    ACandidate.StartOffset := ANode.StartOffset;
     ACandidate.EndLine := ANode[0].EndPos.Line;
   end;
 end;
@@ -309,6 +314,7 @@ begin
     ACandidate.Kind := 'until';
     ACandidate.Condition := mCondition;
     ACandidate.Start := mTokens[mToken].StartPos;
+    ACandidate.StartOffset := mTokens[mToken].Offset;
     ACandidate.EndLine := mCondition.EndPos.Line;
   end;
 end;
@@ -339,23 +345,29 @@ begin
     ACandidate.Kind := 'assert';
     ACandidate.Condition := mCall[1];
     ACandidate.Start := ANode.StartPos;
+    ACandidate.StartOffset := ANode.StartOffset;
     ACandidate.EndLine := ANode.EndPos.Line;
   end;
 end;
 
-function TLspConditionBreakdown.IsUncertain(ACondition: TSyntaxNode): Boolean;
+function TLspConditionBreakdown.IsUncertain(const ACandidate: TCandidate): Boolean;
 var
-  mBranch, mCondition: TTextRange;
+  mUnclear, mCondition: TTextRange;
 begin
-  Result := TPascalPreprocessor.HasIncludes(TSyntaxNodes.SourceOf(FText, ACondition));
-  mCondition := TTextRange.Create(ACondition.StartPos, ACondition.EndPos);
-  for mBranch in TPascalPreprocessor.MainUncertain(FShared.Processed) do
+  // Der Text findet auch Dateien, die nicht zu lesen waren.
+  Result := TPascalPreprocessor.HasIncludes(Copy(FText, ACandidate.StartOffset + 1,
+    ACandidate.Condition.EndOffset - ACandidate.StartOffset));
+  // Eine Anweisung aus einer Include-Datei steht an deren Direktive.
+  mCondition := TTextRange.Create(ACandidate.Start, ACandidate.Condition.EndPos);
+  for mUnclear in TPascalPreprocessor.MainUncertain(FShared.Processed) +
+    TPascalPreprocessor.MainIncludes(FShared.Processed) do
   begin
-    Result := Result or mCondition.Contains(mBranch.StartPos);
+    Result := Result or mCondition.Contains(mUnclear.StartPos);
   end;
 end;
 
-function TLspConditionBreakdown.PartsOf(const ACandidate: TCandidate): TArray<TLspBreakdownPart>;
+function TLspConditionBreakdown.PartsOf(const ACandidate: TCandidate;
+  out AParts: TArray<TLspBreakdownPart>): Boolean;
 var
   mSplitter: TLspEnclosingConditions;
   mSafety: TLspConditionSafety;
@@ -378,22 +390,22 @@ begin
   finally
     mSplitter.Free;
   end;
-  if Length(mParts) > cMaxParts then
+  AParts := nil;
+  Result := Length(mParts) <= cMaxParts;
+  if not Result then
   begin
-    // Eltern stehen vor ihren Kindern: Der Anfang bleibt ein Baum.
-    SetLength(mParts, cMaxParts);
+    Exit;
   end;
-  Result := nil;
-  SetLength(Result, Length(mParts));
+  SetLength(AParts, Length(mParts));
   mSafety := TLspConditionSafety.Create(FResolver, FShared.Tree, FFileName);
   try
     for mIndex := 0 to High(mParts) do
     begin
-      Result[mIndex].Part := mParts[mIndex];
-      Result[mIndex].Expression := TExpressionText.OneLine(FShared.Tree, mParts[mIndex].Node, FInactive);
-      Result[mIndex].Part.Text := Shortened(Result[mIndex].Expression);
-      Result[mIndex].Verdict := mSafety.Check(mParts[mIndex].Node);
-      Result[mIndex].Verdict.Constant := Result[mIndex].Verdict.Constant and (mParts[mIndex].Kind = 'value');
+      AParts[mIndex].Part := mParts[mIndex];
+      AParts[mIndex].Expression := TExpressionText.OneLine(FShared.Tree, mParts[mIndex].Node, FInactive);
+      AParts[mIndex].Part.Text := Shortened(AParts[mIndex].Expression);
+      AParts[mIndex].Verdict := mSafety.Check(mParts[mIndex].Node);
+      AParts[mIndex].Verdict.Constant := AParts[mIndex].Verdict.Constant and (mParts[mIndex].Kind = 'value');
     end;
   finally
     mSafety.Free;
@@ -405,13 +417,13 @@ var
   mCandidate: TCandidate;
 begin
   ACondition := Default(TLspBrokenCondition);
-  Result := CandidateAt(ALine, mCandidate) and not IsUncertain(mCandidate.Condition);
+  Result := CandidateAt(ALine, mCandidate) and not IsUncertain(mCandidate) and
+    PartsOf(mCandidate, ACondition.Parts);
   if Result then
   begin
     ACondition.Kind := mCandidate.Kind;
     ACondition.Range := TTextRange.Create(mCandidate.Condition.StartPos, mCandidate.Condition.EndPos);
     ACondition.FullEval := FStateAt(mCandidate.Condition.StartPos).BoolEval.Value = '+';
-    ACondition.Parts := PartsOf(mCandidate);
   end;
 end;
 

@@ -54,6 +54,12 @@ type
     procedure AnonymousMethodHidesOuterCondition;
     [Test]
     procedure InactiveBranchAndInclude;
+    /// <summary>Auch eine Direktive gleich hinter dem Schlüsselwort: Die Bedingung beginnt erst hinter ihr, was
+    /// übersetzt wird, steht trotzdem nicht fest.</summary>
+    [Test]
+    procedure UncertainStartHasNoAnswer;
+    [Test]
+    procedure IncludeAtStartHasNoAnswer;
     [Test]
     procedure BitwiseStaysWhole;
     [Test]
@@ -68,8 +74,9 @@ type
     /// ihrer Stelle.</summary>
     [Test]
     procedure SwitchesWithoutConditionals;
+    /// <summary>Eine gekürzte Liste ergäbe falsche Ergebnisse: „or“ ohne sein letztes, wahres Glied.</summary>
     [Test]
-    procedure AtMostMaxParts;
+    procedure MoreThanMaxPartsHaveNoAnswer;
     [Test]
     procedure JsonFollowsProtocol;
     [Test]
@@ -81,6 +88,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.Contract,
@@ -192,7 +200,6 @@ const
     'end;'#10 +
     'end.'#10;
 
-/// <summary>Stand der Compiler-Schalter an einer Stelle von AText mit den Projektschaltern ADefines.</summary>
 { TLspConditionBreakdownTests }
 
 procedure TLspConditionBreakdownTests.Setup;
@@ -349,6 +356,71 @@ begin
   Assert.AreEqual('', At('MitInclude'));
 end;
 
+procedure TLspConditionBreakdownTests.UncertainStartHasNoAnswer;
+const
+  cHead = 'unit Ablauf;'#10'interface'#10'implementation'#10'procedure P(FA, FB, FC: Boolean);'#10'begin'#10'  ';
+  cTail = #10'end;'#10'end.'#10;
+var
+  mStatement: string;
+begin
+  for mStatement in TArray<string>.Create('if {$IF cVersion >= 3} FA {$ELSE} FB {$IFEND} then ;',
+    'if {$IF Declared(X)} FA {$ELSE} FB {$IFEND} then ;', 'Assert({$IF cVersion >= 3} FA {$ELSE} FB {$IFEND});',
+    'while {$IF cVersion >= 3} FA {$ELSE} FB {$IFEND} do ;',
+    'if FC and {$IF cVersion >= 3} FA {$ELSE} FB {$IFEND} then ;',
+    'repeat until {$IF cVersion >= 3} FA {$ELSE} FB {$IFEND};') do
+  begin
+    Open(cHead + mStatement + cTail);
+    Assert.AreEqual('', Describe(5, nil), mStatement);
+  end;
+  // Steht die ganze Anweisung im ungewissen Zweig, ist ihre Bedingung klar: Am Halt läuft sie ja.
+  Open(cHead + '{$IF cVersion >= 3} if FA then ; {$IFEND}' + cTail);
+  Assert.AreEqual('if@5-5:25 value-1:FA', Describe(5, nil));
+  Open(cHead + '{$IF cVersion >= 3} FB := FA; {$IFEND} if FA then {$IF cVersion >= 3} FB := FA {$IFEND} ;' + cTail);
+  Assert.AreEqual('if@5-5:44 value-1:FA', Describe(5, nil));
+end;
+
+procedure TLspConditionBreakdownTests.IncludeAtStartHasNoAnswer;
+const
+  cHead = 'unit Ablauf;'#10'interface'#10'implementation'#10'procedure P(FA, FB, FC: Boolean);'#10'begin'#10'  ';
+  cTail = #10'end;'#10'end.'#10;
+var
+  mStatement: string;
+begin
+  TSyntaxTreeCache.SetIncludeProvider(
+    function(const AUri: string): TIncludeResolver
+    begin
+      Result :=
+        function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
+        begin
+          Result := True;
+          AFileName := 'C:\P\' + AName;
+          AText := 'FA';
+          if SameText(AName, 'body.inc') then
+          begin
+            AText := 'if FB then ;';
+          end
+          else if SameText(AName, 'kopf.inc') then
+          begin
+            AText := 'if FB and';
+          end;
+        end;
+    end);
+  try
+    for mStatement in TArray<string>.Create('if {$I a.inc} and FB then ;', 'if {$I a.inc} then ;',
+      'Assert({$I a.inc});', 'if FB and {$I a.inc} then ;', 'repeat {$I body.inc} until FC;',
+      '{$I kopf.inc} FC then ;') do
+    begin
+      Open(cHead + mStatement + cTail);
+      Assert.AreEqual('', Describe(5, nil), mStatement);
+    end;
+    // Hinter der Bedingung stört die Datei nicht.
+    Open(cHead + 'if FC then {$I body.inc}' + cTail);
+    Assert.AreEqual('if@5-5:5 value-1:FC', Describe(5, nil));
+  finally
+    TSyntaxTreeCache.SetIncludeProvider(nil);
+  end;
+end;
+
 procedure TLspConditionBreakdownTests.BitwiseStaysWhole;
 begin
   Assert.AreEqual('if@55-55:5 compare-1:(N and 4) <> 0 | value0:N and 4 | value0:0=', At('BitweiseImVergleich'));
@@ -400,24 +472,20 @@ begin
     'if@16-16:5B'), '$B+ im Projekt');
 end;
 
-procedure TLspConditionBreakdownTests.AtMostMaxParts;
+procedure TLspConditionBreakdownTests.MoreThanMaxPartsHaveNoAnswer;
+const
+  cHead = 'unit Ablauf;'#10'interface'#10'implementation'#10'procedure P(A: Boolean);'#10'begin'#10'  if A';
+  cTail = ' then ;'#10'end;'#10'end.'#10;
 var
-  mText: TStringBuilder;
-  mIndex: Integer;
+  mParts: TArray<string>;
 begin
-  mText := TStringBuilder.Create;
-  try
-    mText.Append('unit Ablauf;'#10'interface'#10'implementation'#10'procedure P(A: Boolean);'#10'begin'#10'  if A');
-    for mIndex := 1 to 300 do
-    begin
-      mText.Append(' or A');
-    end;
-    mText.Append(' then ;'#10'end;'#10'end.'#10);
-    Open(mText.ToString);
-  finally
-    mText.Free;
-  end;
-  Assert.AreEqual(TLspConditionBreakdown.cMaxParts, Integer(Length(Describe(5, nil).Split([' | ']))));
+  // Die Verknüpfung selbst und ihre Glieder: 199 mal A sind 200 Teile.
+  Open(cHead + DupeString(' or A', TLspConditionBreakdown.cMaxParts - 2) + cTail);
+  mParts := Describe(5, nil).Split([' | ']);
+  Assert.AreEqual(TLspConditionBreakdown.cMaxParts, Integer(Length(mParts)));
+  Assert.AreEqual('value0:A', mParts[High(mParts)]);
+  Open(cHead + DupeString(' or A', TLspConditionBreakdown.cMaxParts - 1) + cTail);
+  Assert.AreEqual('', Describe(5, nil));
 end;
 
 procedure TLspConditionBreakdownTests.SwitchesWithoutConditionals;
