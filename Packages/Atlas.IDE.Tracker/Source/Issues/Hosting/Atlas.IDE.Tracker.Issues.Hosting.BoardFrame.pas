@@ -394,6 +394,11 @@ begin
   begin
     Exit;
   end;
+  // Das Loslassen kann ausbleiben (Meldung, Wechsel des Programms): Ein alter Versuch verwirft kein neues Ziehen.
+  if FRefused then
+  begin
+    CancelDrag;
+  end;
   FDrag.Card := mCard;
   FDrag.Dragging := False;
   FPressPoint := Point(X, Y);
@@ -432,6 +437,8 @@ begin
   else if not FRefused then
   begin
     FRefused := True;
+    // Beim Drücken gefangen (csCaptureMouse): Solange wechselt Windows den Mauszeiger nicht.
+    MouseCapture := False;
     Cursor := crNoDrop;
     if Assigned(FEvents.Refused) then
     begin

@@ -88,6 +88,14 @@ type
     /// <summary>Der Grund kommt je Griff nur einmal; verlässt die Maus das Board, ist der Versuch vorbei.</summary>
     [Test]
     procedure AttemptEndsWhenMouseLeaves;
+    /// <summary>Ohne Loslassen (Meldung über dem Board, Wechsel des Programms) bleibt vom Versuch nichts: Die nächste
+    /// Karte wandert wie immer.</summary>
+    [Test]
+    procedure LostAttemptDoesNotBlockNextDrag;
+    /// <summary>Der Versuch gibt die Maus ab: Solange sie gefangen ist, wechselt Windows den Mauszeiger nicht.
+    /// </summary>
+    [Test]
+    procedure AttemptReleasesMouse;
     /// <summary>Ein Klick ohne Ziehen öffnet auch die gesperrte Karte, ohne Hinweis in der Statuszeile.</summary>
     [Test]
     procedure LockedCardStillOpens;
@@ -425,6 +433,35 @@ begin
   Drag(0, 0);
   Drop(0);
   Assert.AreEqual('Open 0;', FLog, 'der nächste Klick zählt wieder');
+end;
+
+procedure TAtlasBoardFrameLockTests.LostAttemptDoesNotBlockNextDrag;
+begin
+  Lock('');
+  Drag(0, 2);
+  Drag(1, 2);
+  Assert.AreEqual(Integer(crDrag), Integer(FFrame.Parts.View.Cursor));
+  Drop(2);
+  Assert.AreEqual('Move 1 nach 1;', FLog);
+  Drag(0, 2);
+  Drag(1, 1);
+  Assert.AreEqual(Integer(crDefault), Integer(FFrame.Parts.View.Cursor), 'nur gedrückt');
+  Drop(1);
+  Assert.AreEqual('Move 1 nach 1;Open 1;', FLog);
+end;
+
+procedure TAtlasBoardFrameLockTests.AttemptReleasesMouse;
+begin
+  // Die VCL fängt die Maus beim Drücken (csCaptureMouse), hier kommt nur das Ereignis.
+  Lock('');
+  TViewAccess(FFrame.Parts.View).MouseCapture := True;
+  Drag(0, 2);
+  Assert.IsFalse(TViewAccess(FFrame.Parts.View).MouseCapture, 'gesperrte Karte');
+  Drop(2);
+  Drag(1, 2);
+  Assert.IsTrue(TViewAccess(FFrame.Parts.View).MouseCapture, 'freie Karte');
+  Drop(2);
+  Assert.IsFalse(TViewAccess(FFrame.Parts.View).MouseCapture, 'losgelassen');
 end;
 
 procedure TAtlasBoardFrameLockTests.LockedCardStillOpens;
