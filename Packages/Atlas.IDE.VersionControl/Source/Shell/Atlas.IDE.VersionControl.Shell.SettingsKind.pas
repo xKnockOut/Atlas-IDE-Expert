@@ -80,6 +80,10 @@ begin
   Host.AddSwitch('vcs.commitMessage.fillDialog',
     TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitFillDialog));
   AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitHint));
+  // Fenster „Atlas-Commits aufteilen“ (#2589, experimentell).
+  AddTitle(TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle);
+  Host.AddSwitch('vcs.commitSplit', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitSplit));
+  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitSplitHint));
 end;
 
 procedure TAtlasSettingsVcsPart.WindowReady;
