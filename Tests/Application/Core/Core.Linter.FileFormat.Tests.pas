@@ -37,6 +37,10 @@ type
     /// prüft; Formulare und Projektdateien behalten .editorconfig bzw. CRLF.</summary>
     [Test]
     procedure ConfiguredEndOfLineWins;
+    /// <summary>Eine nicht lesbare und eine nicht schreibbare Datei sind Fehler, keine Befunde: Exit-Code 3.
+    /// </summary>
+    [Test]
+    procedure UnreadableAndUnwritableFilesAreFailures;
   end;
 
 implementation
@@ -158,6 +162,24 @@ begin
       end;
       Result := TFile.ReadAllBytes(AFileName);
     end;
+end;
+
+procedure TLinterFileFormatTests.UnreadableAndUnwritableFilesAreFailures;
+begin
+  TFileEncoding.Reader := ReaderWithout('A.pas');
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--check', FFolder, '--check-file-format']));
+  Assert.Contains(TFile.ReadAllText(PathOf('out.txt'), TEncoding.UTF8), 'A.pas: ');
+  TFileEncoding.Reader := nil;
+  TAtomicFile.Keeper :=
+    function(const ASource, ATarget: string): TAtomicTargetKind
+    begin
+      Result := TAtomicTargetKind.Replaceable;
+      if SameText(ExtractFileName(ATarget), 'A.pas') then
+      begin
+        Result := TAtomicTargetKind.ReadOnly;
+      end;
+    end;
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--check', FFolder, '--check-file-format=fix']));
 end;
 
 initialization

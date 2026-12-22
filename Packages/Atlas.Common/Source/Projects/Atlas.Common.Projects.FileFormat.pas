@@ -125,6 +125,8 @@ type
     function Remaining: Integer;
     /// <summary>Zahl der Dateien, bei denen etwas behoben wurde.</summary>
     function FixedFiles: Integer;
+    /// <summary>Gab es einen Fehler beim Lesen oder Schreiben? Der Lauf ist dann unvollständig.</summary>
+    function Failed: Boolean;
   end;
 
   TFileFormatScan = class
@@ -506,6 +508,17 @@ begin
     begin
       Inc(Result);
     end;
+  end;
+end;
+
+function TFileFormatReport.Failed: Boolean;
+var
+  mEntry: TFileFormatEntry;
+begin
+  Result := False;
+  for mEntry in Entries do
+  begin
+    Result := Result or (mEntry.Error <> '');
   end;
 end;
 

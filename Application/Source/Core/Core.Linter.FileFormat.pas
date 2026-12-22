@@ -5,7 +5,7 @@
 /// check_file_format; Ausschlüsse ("exclude") aus der atlas.json, die für das Ziel gilt, relativ zu ihrem Ordner,
 /// Zeilenenden der Quelltexte nach format.endOfLine wie bei --format-check. Mit
 /// =fix werden BOM und Zeilenenden korrigiert. Ausgabe als Text oder JSON (--format, --output); Exit-Code 1, solange
-/// ein Befund bleibt, 3 bei Fehlern.</remarks>
+/// ein Befund bleibt, 3 bei Fehlern, auch wenn sich eine Datei nicht lesen oder schreiben ließ.</remarks>
 unit Core.Linter.FileFormat;
 
 interface
@@ -63,7 +63,11 @@ begin
     TLinterOutput.Write(AOptions, TFileFormatScan.Text(mReport) + sLineBreak);
   end;
   Result := TFindingsOutput.cExitClean;
-  if mReport.Remaining > 0 then
+  if mReport.Failed then
+  begin
+    Result := TFindingsOutput.cExitFailure;
+  end
+  else if mReport.Remaining > 0 then
   begin
     Result := TFindingsOutput.cExitFindings;
   end;
