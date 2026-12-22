@@ -75,6 +75,9 @@ type
     procedure Publish(const AIndex: TAtlasLocalHistoryIndex; const AStamp: TAtlasLocalHistoryStamp);
     /// <summary>Holt die Sperrdatei; EAtlasLocalHistoryError, wenn sie nicht zu haben ist.</summary>
     function OpenLock: TStream;
+    /// <summary>Die beschädigte Indexdatei ist beiseitegelegt: schreibt den Index im Speicher gleich zurück oder
+    /// beginnt ohne einen neu; nur mit FState.</summary>
+    procedure RenewIndex;
     /// <summary>Index für eine Änderung, neu gelesen, wenn die Datei sich geändert hat.</summary>
     function IndexForChange: TAtlasLocalHistoryIndex;
     /// <summary>Schreibt AIndex und übernimmt ihn.</summary>
@@ -290,6 +293,20 @@ begin
   end;
 end;
 
+procedure TAtlasLocalHistoryStore.RenewIndex;
+begin
+  if FIndex.StartedUtc = 0 then
+  begin
+    Publish(TAtlasLocalHistoryModel.NewIndex(NowUtc), Default(TAtlasLocalHistoryStamp));
+  end
+  else
+  begin
+    // Nicht erst mit der nächsten Änderung: Ohne Datei gälte der Verlauf bis dahin als gelöscht.
+    TAtlasDataFile.Write(IndexFile, TAtlasLocalHistoryModel.ToJson(FIndex, FSources.Root));
+    FStamp := TAtlasLocalHistoryStamp.Look(IndexFile);
+  end;
+end;
+
 function TAtlasLocalHistoryStore.IndexForChange: TAtlasLocalHistoryIndex;
 var
   mStamp: TAtlasLocalHistoryStamp;
@@ -314,10 +331,7 @@ begin
         TAtlasDataLoad.Kept:
           raise EAtlasLocalHistoryError.Create(UiText(TStoreText.IndexUnreadable));
       else
-        if FIndex.StartedUtc = 0 then
-        begin
-          Publish(TAtlasLocalHistoryModel.NewIndex(NowUtc), mStamp);
-        end;
+        RenewIndex;
       end;
     end;
     Result := FIndex;

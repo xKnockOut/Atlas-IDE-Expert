@@ -56,6 +56,8 @@ type
     [Test]
     procedure DamagedIndexKeepsWhatIsInMemory;
     [Test]
+    procedure DamagedIndexIsWrittenAgainWithoutAChange;
+    [Test]
     procedure ReadingLeavesADamagedIndexAlone;
     [Test]
     procedure AbsurdIndexRaisesNothing;
@@ -353,6 +355,15 @@ begin
   TFile.WriteAllText(IndexFile, 'kaputt');
   Save(2, 'zwei');
   Assert.AreEqual('Saved:1(A.pas=eins) Saved:2(A.pas=zwei)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryStoreTests.DamagedIndexIsWrittenAgainWithoutAChange;
+begin
+  Save(1, 'eins');
+  TFile.WriteAllText(IndexFile, 'kaputt');
+  Assert.AreEqual(0, FFolder.Saved('A.pas').EntryId, 'nichts Neues');
+  Assert.AreEqual('Saved:1(A.pas=eins)', FFolder.Entries);
+  Assert.AreEqual(1, Integer(Length(FFolder.Another.Index.Entries)), 'auch auf der Platte');
 end;
 
 procedure TAtlasLocalHistoryStoreTests.ReadingLeavesADamagedIndexAlone;
