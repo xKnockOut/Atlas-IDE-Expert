@@ -168,7 +168,8 @@ begin
       Exit;
     end;
     mShown := AGroup.Children;
-    if (AGroup.Own >= 0) and ((mShown = nil) or not (mState in [TAtlasCompareState.Same, TAtlasCompareState.Moved])) then
+    if (AGroup.Own >= 0)
+      and ((mShown = nil) or not (mState in [TAtlasCompareState.Same, TAtlasCompareState.Moved])) then
     begin
       mShown := TArray<Integer>.Create(AGroup.Own);
     end;

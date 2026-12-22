@@ -10,7 +10,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Wie eine Zeile wirkt: normal, zurückgenommen (gleich, verschoben), geändert, neu oder entfallen.</summary>
+  /// <summary>Wie eine Zeile wirkt: normal, zurückgenommen (gleich, verschoben), geändert, neu oder
+  /// entfallen.</summary>
   TAtlasCompareTone = (Normal, Quiet, Changed, Fresh, Gone);
   /// <summary>Was das Fenster gerade tut. Idle: noch kein Vergleich. NoUnit: keine Unit im Editor.</summary>
   TAtlasComparePhase = (Idle, Loading, Shown, NoUnit);

@@ -211,7 +211,8 @@ end;
 procedure TStructuredPartsTests.FreeRoutineJoinsItsBody;
 begin
   Collect(UnitOf(['function One(A: Integer): Integer;'],
-    ['procedure Two; forward;', 'function One(A: Integer): Integer;', 'begin', 'end;', 'procedure Two;', 'begin', 'end;']));
+    ['procedure Two; forward;', 'function One(A: Integer): Integer;', 'begin', 'end;', 'procedure Two;', 'begin',
+    'end;']));
   Assert.AreEqual('One(Integer), Two', Names);
   Assert.AreEqual('interface 3-3 6-8', Where('One(Integer)'));
   Assert.AreEqual('implementation 5-5 9-11', Where('Two'));
@@ -274,7 +275,8 @@ begin
     ['class operator TNum.Implicit(const A: TNum): string;', 'begin', 'end;',
     'class operator TNum.Implicit(const A: TNum): Integer;', 'begin', 'end;',
     'class operator TNum.In(A, B: TNum): Boolean;', 'begin', 'end;']));
-  Assert.AreEqual('TNum, TNum.Implicit(TNum): Integer, TNum.Implicit(TNum): string, TNum.In(TNum, TNum): Boolean', Names);
+  Assert.AreEqual('TNum, TNum.Implicit(TNum): Integer, TNum.Implicit(TNum): string, TNum.In(TNum, TNum): Boolean',
+    Names);
   Assert.AreEqual(' 5-5 13-15', Where('TNum.Implicit(TNum): Integer'));
   Assert.AreEqual(' 7-7 16-18', Where('TNum.In(TNum, TNum): Boolean'));
 end;
@@ -308,8 +310,8 @@ end;
 procedure TStructuredPartsTests.ValuesAndSections;
 begin
   Collect(UnitOf(['const', '  cA = 1;', 'resourcestring', '  rB = ''b'';', 'var', '  GC, GD: Integer;', 'type',
-    '  TKind = (One, Two);', '  TProcs = array of TProc;'], ['threadvar', '  TE: Integer;', 'initialization', '  X := 1;',
-    'finalization', '  X := 2;']));
+    '  TKind = (One, Two);', '  TProcs = array of TProc;'], ['threadvar', '  TE: Integer;', 'initialization',
+    '  X := 1;', 'finalization', '  X := 2;']));
   Assert.AreEqual('cA, rB, GC, GD, TKind, TProcs, TE, initialization, finalization', Names);
   Assert.AreEqual('interface 4-4', Where('cA'));
   Assert.AreEqual('interface resourcestring 6-6', Where('rB'));
@@ -341,8 +343,8 @@ end;
 
 procedure TStructuredPartsTests.ProgramFile;
 begin
-  Collect('program P;'#10'uses'#10'  Unit1 in ''Unit1.pas'';'#10'{$R *.res}'#10'procedure X;'#10'begin'#10'end;'#10'begin'#10
-    + '  X;'#10'end.'#10);
+  Collect('program P;'#10'uses'#10'  Unit1 in ''Unit1.pas'';'#10'{$R *.res}'#10'procedure X;'#10'begin'#10'end;'#10
+    + 'begin'#10'  X;'#10'end.'#10);
   Assert.AreEqual('Unit1, X, begin', Names);
   Assert.AreEqual(' 3-3', Where('Unit1'));
   Assert.AreEqual('Unit1 in ''Unit1.pas''', Part('Unit1').Text);

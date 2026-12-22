@@ -103,7 +103,8 @@ type
     /// <summary>Die Antwort eines früheren Vergleichs verfällt.</summary>
     [Test]
     procedure AnswerOfEarlierRunExpires;
-    /// <summary>Der Filter im Fenster zeigt Verschobenes; eine unveränderte Einstellung stellt ihn nicht zurück.</summary>
+    /// <summary>Der Filter im Fenster zeigt Verschobenes; eine unveränderte Einstellung stellt ihn nicht
+    /// zurück.</summary>
     [Test]
     procedure FilterShowsMoved;
     /// <summary>Zwei Texte aus dem Verlauf: „Aktualisieren“ vergleicht dieselben, die Auswahl „Stand“ führt zurück.

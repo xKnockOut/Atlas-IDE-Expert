@@ -41,8 +41,8 @@ type
     /// <summary>Zeilenvergleich von AOldText mit ANewText, noch ohne Ausschnitt.</summary>
     constructor Create(const AOldText, ANewText: string);
     destructor Destroy; override;
-    /// <summary>Nimmt die Zeilen AOldSpans und ANewSpans auf. Bei gleich vielen Blöcken wird jeder mit seinem Gegenstück
-    /// verglichen, sonst alle zusammen.</summary>
+    /// <summary>Nimmt die Zeilen AOldSpans und ANewSpans auf. Bei gleich vielen Blöcken wird jeder mit seinem
+    /// Gegenstück verglichen, sonst alle zusammen.</summary>
     procedure AddSpans(const AOldSpans, ANewSpans: TArray<TAtlasCompareSpan>);
     /// <summary>Nimmt beide Texte ganz auf, gleiche Zeilen nur um Änderungen herum.</summary>
     procedure AddAll;

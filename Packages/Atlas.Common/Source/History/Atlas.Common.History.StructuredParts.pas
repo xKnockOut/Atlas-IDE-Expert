@@ -190,7 +190,8 @@ type
     /// <summary>Typen der Parameter von AHeader, „(Integer, string)“; bei einem Operator (AOperator) samt
     /// Ergebnistyp.</summary>
     function TypesOf(AHeader: TSyntaxNode; AOperator: Boolean): string;
-    /// <summary>Merkt den Teil AIndex unter seinem Namen ohne Parameter; ein zweiter macht den Namen mehrdeutig.</summary>
+    /// <summary>Merkt den Teil AIndex unter seinem Namen ohne Parameter; ein zweiter macht den Namen
+    /// mehrdeutig.</summary>
     procedure NoteName(const AByName: string; AIndex: Integer);
     procedure AddRoutine(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
     /// <summary>Teil zur Routine mit dem Schlüssel AKey bzw. ohne Parameterliste mit dem Namen AByName; cFree, wenn sie
@@ -832,7 +833,8 @@ begin
   mText := '';
   for mIndex := 0 to High(FTokens) do
   begin
-    if (FPartOf[mIndex] <> cFree) or (FTokens[mIndex].Kind = TPascalTokenKind.Keyword) and not IsSignificant(mIndex) then
+    if (FPartOf[mIndex] <> cFree)
+      or (FTokens[mIndex].Kind = TPascalTokenKind.Keyword) and not IsSignificant(mIndex) then
     begin
       Close;
     end

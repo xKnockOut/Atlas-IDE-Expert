@@ -1,8 +1,8 @@
 ﻿/// <summary>Ablauf des Fensters „Atlas-Vergleich“ (#2055): Stände lesen, vom Server vergleichen lassen, zeigen; ohne
 /// Open Tools API.</summary>
 /// <remarks>
-/// - Compare liest die Stände im Hintergrund, danach fragt es den Server nach dem Vergleich. Jeder Aufruf zählt RunCount
-///   weiter; Ergebnisse von davor verfallen.
+/// - Compare liest die Stände im Hintergrund, danach fragt es den Server nach dem Vergleich. Jeder Aufruf zählt
+///   RunCount weiter; Ergebnisse von davor verfallen.
 /// - Beim Branch stehen zuerst die Namen der geänderten Units da. Ihre Texte liest und vergleicht der Ablauf eine nach
 ///   der anderen und zeigt den Stand höchstens jede Sekunde, weil jedes Mal der Baum neu entsteht.
 /// - Derselbe Vergleich noch einmal (F5): Der alte bleibt stehen, bis der neue fertig ist.
@@ -30,7 +30,8 @@ type
 
   /// <summary>Was der Ablauf von außen bekommt (aus der Shell).</summary>
   TAtlasUnitCompareServices = record
-    /// <summary>Frame des Fensters; nil ohne. Die IDE gibt ihn mit dem Fenster frei, deshalb jedes Mal gefragt.</summary>
+    /// <summary>Frame des Fensters; nil ohne. Die IDE gibt ihn mit dem Fenster frei, deshalb jedes Mal
+    /// gefragt.</summary>
     Frame: TFunc<TAtlasUnitCompareFrame>;
     /// <summary>Rechnung zum Vergleich.</summary>
     Plan: IAtlasUnitComparePlan;

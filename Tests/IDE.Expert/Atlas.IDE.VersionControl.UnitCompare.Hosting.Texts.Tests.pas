@@ -1,4 +1,5 @@
-﻿/// <summary>Texte des Fensters „Atlas-Vergleich“ (#2055): jede Kennung in beiden Sprachen, gleiche Platzhalter.</summary>
+﻿/// <summary>Texte des Fensters „Atlas-Vergleich“ (#2055): jede Kennung in beiden Sprachen, gleiche
+/// Platzhalter.</summary>
 unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.Tests;
 
 interface

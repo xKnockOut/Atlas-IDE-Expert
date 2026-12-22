@@ -96,8 +96,8 @@ const
 /// <summary>Zeilen einer Methode mit genug Anweisungen, um sie unter neuem Namen zu erkennen.</summary>
 function Body(const AHeader: string): TArray<string>;
 begin
-  Result := TArray<string>.Create(AHeader, 'begin', '  Open(FName);', '  if FCount > 0 then', '    Write(FCount, FName);',
-    '  Total := Total + FCount;', '  Close;', 'end;');
+  Result := TArray<string>.Create(AHeader, 'begin', '  Open(FName);', '  if FCount > 0 then',
+    '    Write(FCount, FName);', '  Total := Total + FCount;', '  Close;', 'end;');
 end;
 
 /// <summary>Kurzer Rumpf mit einer Anweisung.</summary>
@@ -274,10 +274,10 @@ begin
   mDecls := TArray<string>.Create('    FName: string;', '    FCount: Integer;', '    procedure Save(A: Integer);',
     '    procedure Load(const B: string);');
   FTree := TStructuredTree.Compare(
-    UnitOf(ClassOf('TOld', mDecls), Body('procedure TOld.Save(A: Integer);') + Short('procedure TOld.Load(const B: string);',
-      'X;')),
-    UnitOf(ClassOf('TNew', mDecls), Body('procedure TNew.Save(A: Integer);') + Short('procedure TNew.Load(const B: string);',
-      'Y;')));
+    UnitOf(ClassOf('TOld', mDecls), Body('procedure TOld.Save(A: Integer);')
+      + Short('procedure TOld.Load(const B: string);', 'X;')),
+    UnitOf(ClassOf('TNew', mDecls), Body('procedure TNew.Save(A: Integer);')
+      + Short('procedure TNew.Load(const B: string);', 'Y;')));
   Assert.AreEqual('renamed TNew (TOld); changed TNew.Load(string)', Changes);
 end;
 
@@ -285,8 +285,8 @@ procedure TStructuredTreeTests.NewAndRemovedClassesAreOneEntry;
 begin
   FTree := TStructuredTree.Compare(
     UnitOf(ClassOf('TOne', ['  private', '    FA: Integer;', '    procedure A;']), Short('procedure TOne.A;', 'X;')),
-    UnitOf(ClassOf('TTwo', ['    procedure B(C: TObject);', '  public', '    type TIn = record F: Integer; end;']), ['// x',
-      ''] + Short('procedure TTwo.B(C: TObject);', 'Run(C, C, C);')));
+    UnitOf(ClassOf('TTwo', ['    procedure B(C: TObject);', '  public', '    type TIn = record F: Integer; end;']),
+      ['// x', ''] + Short('procedure TTwo.B(C: TObject);', 'Run(C, C, C);')));
   Assert.AreEqual('added TTwo; removed TOne', Changes);
   Assert.AreEqual('alt neu 4-8 10-15', LinesOf('TTwo'));
   Assert.AreEqual('alt 4-8 10-13 neu', LinesOf('TOne'));
@@ -350,7 +350,8 @@ begin
     UnitOf(['{$SCOPEDENUMS ON}', 'const', '  cA = 1;'], Short('procedure A;', 'X;')));
   Assert.AreEqual('added cA', Changes);
   FTree := TStructuredTree.Compare(UnitOf(['{$SCOPEDENUMS ON}'], Short('procedure A;', 'X;')),
-    UnitOf(['{$SCOPEDENUMS OFF}'], ['{$REGION ''A''}'] + Short('procedure A;', 'X;') + TArray<string>.Create('{$ENDREGION}')));
+    UnitOf(['{$SCOPEDENUMS OFF}'], ['{$REGION ''A''}'] + Short('procedure A;', 'X;')
+      + TArray<string>.Create('{$ENDREGION}')));
   Assert.AreEqual('changed *', Changes);
   Assert.AreEqual('alt 1-1 3-3 neu 1-1 3-3 5-5 10-10', LinesOf('*'));
 end;
@@ -405,7 +406,8 @@ var
 begin
   mOther := ['{$IFDEF NIE}'] + Short('procedure Other;', 'Y;') + ['{$ENDIF}'];
   FTree := TStructuredTree.Compare(UnitOf([], mOther + Short('procedure A;', 'X;')),
-    UnitOf([], mOther + Short('procedure A;', '{$IFDEF NIE} if B then begin {$ELSE} if C then begin {$ENDIF} X; end;')));
+    UnitOf([], mOther
+      + Short('procedure A;', '{$IFDEF NIE} if B then begin {$ELSE} if C then begin {$ENDIF} X; end;')));
   Assert.IsTrue(FTree.Parsed);
   Assert.DoesNotContain(Changes, 'Other');
 end;

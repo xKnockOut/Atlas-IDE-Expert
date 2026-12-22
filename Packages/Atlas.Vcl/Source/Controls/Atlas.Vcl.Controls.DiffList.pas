@@ -1,10 +1,10 @@
 ﻿/// <summary>Zeilenvergleich in fester Schrift: alte und neue Zeilennummer, Zeichen und Text, Entfallenes und Neues in
 /// Farbe.</summary>
 /// <remarks>
-/// Für „Atlas-Vergleich“ (#2055); die älteren Vergleiche (TAtlasUndoDiffView und die der Module) zeigen Text mit „-“ und
-/// „+“ in einem Memo und können darauf umsteigen. Rein die Anzeige: Welche Zeilen dort stehen, rechnet der Aufrufer.
-/// Der Eintrag der Liste ist die ganze Zeile mit Nummern, damit auch eine Sprachausgabe sie liest; Tabs stehen darin
-/// als Leerzeichen. Kopiert wird ohne Nummern. Gefüllt wird erst mit Fenster.</remarks>
+/// Für „Atlas-Vergleich“ (#2055); die älteren Vergleiche (TAtlasUndoDiffView und die der Module) zeigen Text mit „-“
+/// und „+“ in einem Memo und können darauf umsteigen. Rein die Anzeige: Welche Zeilen dort stehen, rechnet der
+/// Aufrufer. Der Eintrag der Liste ist die ganze Zeile mit Nummern, damit auch eine Sprachausgabe sie liest; Tabs
+/// stehen darin als Leerzeichen. Kopiert wird ohne Nummern. Gefüllt wird erst mit Fenster.</remarks>
 unit Atlas.Vcl.Controls.DiffList;
 
 interface

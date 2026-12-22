@@ -2,8 +2,8 @@
 /// <remarks>
 /// Zeigt die Zeilen aus TAtlasUnitCompareView; Data eines Knotens ist der Index seiner Zeile. Beim Neuaufbau (Filter,
 /// Aktualisieren, die nächste Unit eines Branchs ist verglichen) bleiben Auswahl, Aufklappzustand und Bildlauf über den
-/// Schlüssel der Zeile. Hat noch niemand gewählt, steht die Auswahl auf der ersten Änderung. Von mehreren Units ist anfangs nur
-/// die erste offen. Der Baum braucht zum Füllen ein Fenster.</remarks>
+/// Schlüssel der Zeile. Hat noch niemand gewählt, steht die Auswahl auf der ersten Änderung. Von mehreren Units ist
+/// anfangs nur die erste offen. Der Baum braucht zum Füllen ein Fenster.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Tree;
 
 interface

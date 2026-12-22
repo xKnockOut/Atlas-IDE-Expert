@@ -1,5 +1,5 @@
-﻿/// <summary>Inhalt des Fensters „Atlas-Vergleich“ (#2055), reine VCL: Stand und Filter, Überschrift, Baum der Klassen und
-/// Methoden, daneben die Zeilen des gewählten Eintrags, Status- und Tastenzeile.</summary>
+﻿/// <summary>Inhalt des Fensters „Atlas-Vergleich“ (#2055), reine VCL: Stand und Filter, Überschrift, Baum der Klassen
+/// und Methoden, daneben die Zeilen des gewählten Eintrags, Status- und Tastenzeile.</summary>
 /// <remarks>
 /// Was verglichen wird, entscheidet der Ablauf (Hosting.Session) über die Rückrufe und zeigt den neuen Stand mit
 /// ShowView. Lässt sich eine Unit nicht zerlegen, steht statt des Baums der Zeilenvergleich der ganzen Unit. F5, F7 und
@@ -194,7 +194,8 @@ begin
   Result := AFrame.FParts.Body.Visible;
 end;
 
-/// <summary>Gibt es ein Fenster für Baum und Auswahl, die ihre Einträge dort halten? Im Konstruktor noch nicht.</summary>
+/// <summary>Gibt es ein Fenster für Baum und Auswahl, die ihre Einträge dort halten? Im Konstruktor noch
+/// nicht.</summary>
 function CanFill(AFrame: TCompareFrame): Boolean;
 begin
   Result := AFrame.HandleAllocated or (GetParentForm(AFrame) <> nil);

@@ -24,14 +24,14 @@ type
   TAtlasCompareKind = (UsedUnit, TypeDecl, Field, Routine, PropertyDecl, Value, Section, Rest);
   /// <summary>Gibt es die Unit in beiden Ständen, nur im neuen oder nur im alten?</summary>
   TAtlasCompareUnitKind = (Both, NewUnit, RemovedUnit);
-  /// <summary>Wie weit der Vergleich einer Unit ist. ByLines: Ein Stand lässt sich nicht zerlegen, oder der Server fehlt;
-  /// dann gilt der Zeilenvergleich. Unreadable: Ein Stand ließ sich nicht lesen.</summary>
+  /// <summary>Wie weit der Vergleich einer Unit ist. ByLines: Ein Stand lässt sich nicht zerlegen, oder der Server
+  /// fehlt; dann gilt der Zeilenvergleich. Unreadable: Ein Stand ließ sich nicht lesen.</summary>
   TAtlasCompareProgress = (Waiting, Ready, ByLines, Unreadable);
   /// <summary>Warum es nur den Zeilenvergleich gibt.</summary>
   TAtlasCompareReason = (None, OldBroken, NewBroken, NoServer, NoAnswer);
   /// <summary>Welche Stände verglichen werden. LastCommit: eine Unit, Git HEAD bzw. SVN BASE gegen die Arbeitskopie.
-  /// BranchPoint: alle geänderten Units des Branchs gegen den Abzweigpunkt. Commit: eine Unit vor und nach einem Commit.
-  /// Texts: zwei Texte, die der Verlauf der IDE übergibt.</summary>
+  /// BranchPoint: alle geänderten Units des Branchs gegen den Abzweigpunkt. Commit: eine Unit vor und nach einem
+  /// Commit. Texts: zwei Texte, die der Verlauf der IDE übergibt.</summary>
   TAtlasCompareSource = (LastCommit, BranchPoint, Commit, Texts);
   /// <summary>Art einer Zeile im Baum. Uses und Owner sind Überschriften; Owner trägt den Eintrag der Klasse, wenn es
   /// einen gibt.</summary>
@@ -180,8 +180,8 @@ type
     function Read(const AUnit: TAtlasCompareUnit; const AJson: string): TAtlasCompareUnit;
     /// <summary>AUnit, für die nur der Zeilenvergleich gilt.</summary>
     function ByLines(const AUnit: TAtlasCompareUnit; AReason: TAtlasCompareReason): TAtlasCompareUnit;
-    /// <summary>Zeilen des Baums von oben nach unten. ATree: Units als oberste Ebene (Branch); sonst steht nur die erste
-    /// ohne eigene Zeile da.</summary>
+    /// <summary>Zeilen des Baums von oben nach unten. ATree: Units als oberste Ebene (Branch); sonst steht nur die
+    /// erste ohne eigene Zeile da.</summary>
     function Rows(const AUnits: TArray<TAtlasCompareUnit>; ATree: Boolean;
       const AFilter: TAtlasCompareFilter): TArray<TAtlasCompareRow>;
     /// <summary>Zählung über AUnits.</summary>

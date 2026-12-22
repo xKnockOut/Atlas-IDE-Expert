@@ -1,7 +1,7 @@
 ﻿/// <summary>TAtlasUnitComparePlan: Antwort des Servers lesen, Baum, Zählung und Zeilenvergleich des Atlas-Vergleichs
 /// (#2055).</summary>
-/// <remarks>Reine Rechnung hinter IAtlasUnitComparePlan; ohne Zustand. Eine Antwort, die sich nicht ganz verstehen lässt,
-/// gilt als keine: Dann bleibt der Zeilenvergleich, statt Einträge zu verschweigen.</remarks>
+/// <remarks>Reine Rechnung hinter IAtlasUnitComparePlan; ohne Zustand. Eine Antwort, die sich nicht ganz verstehen
+/// lässt, gilt als keine: Dann bleibt der Zeilenvergleich, statt Einträge zu verschweigen.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Providers.Plan;
 
 interface

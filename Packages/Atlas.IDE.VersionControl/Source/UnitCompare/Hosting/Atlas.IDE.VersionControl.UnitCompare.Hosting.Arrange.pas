@@ -1,8 +1,9 @@
-﻿/// <summary>Anordnung im Fenster „Atlas-Vergleich“ (#2055): Baum und Zeilenvergleich nebeneinander, bei schmalem Fenster
-/// untereinander.</summary>
+﻿/// <summary>Anordnung im Fenster „Atlas-Vergleich“ (#2055): Baum und Zeilenvergleich nebeneinander, bei schmalem
+/// Fenster untereinander.</summary>
 /// <remarks>
-/// Ab cBesideWidth steht der Baum links (40 %, bis jemand den Teiler zieht), darunter liegt der Zeilenvergleich unter dem
-/// Baum. Wird es eng, gibt zuerst der Nebenbereich ab. Gilt nur der Zeilenvergleich, hat er die ganze Fläche.</remarks>
+/// Ab cBesideWidth steht der Baum links (40 %, bis jemand den Teiler zieht), darunter liegt der Zeilenvergleich unter
+/// dem Baum. Wird es eng, gibt zuerst der Nebenbereich ab. Gilt nur der Zeilenvergleich, hat er die ganze
+/// Fläche.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Arrange;
 
 interface

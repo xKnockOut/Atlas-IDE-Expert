@@ -36,7 +36,8 @@ uses
 /// <summary>Unit mit der Klasse TFoo und den Mitgliedern AMembers.</summary>
 function UnitOf(const AMembers: string): string;
 begin
-  Result := 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10 + AMembers + #10'  end;'#10'implementation'#10'end.'#10;
+  Result := 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10 + AMembers
+    + #10'  end;'#10'implementation'#10'end.'#10;
 end;
 
 /// <summary>Antwort zum Vergleich der Mitglieder AOld mit ANew als Text.</summary>
@@ -55,8 +56,8 @@ begin
     '    FB: Integer;'#10'    FC: Integer;'#10'  public'#10'    FA: string;');
   Assert.Contains(mAnswer, '{"parsed":true,"entries":[{"state":"same","kind":"type","owner":"TFoo","place":"interface",'
     + '"old":[4,4],"new":[4,4]}');
-  Assert.Contains(mAnswer, '{"state":"changed","move":"down","kind":"field","owner":"TFoo","name":"FA","place":"public",'
-    + '"old":[5,5],"new":[8,8]}');
+  Assert.Contains(mAnswer, '{"state":"changed","move":"down","kind":"field","owner":"TFoo","name":"FA",'
+    + '"place":"public","old":[5,5],"new":[8,8]}');
 end;
 
 procedure TLspVersionTreeTests.EmptyValuesAreLeftOut;
