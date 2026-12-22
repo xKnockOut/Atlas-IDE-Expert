@@ -644,7 +644,8 @@ procedure TAtlasOutlineChangePlanTests.LocalRoutineAndItsMethod;
 var
   mBefore: TBefore;
 begin
-  mBefore := Source.Was('  begin'#10'  end;'#10'begin'#10'  Runden', '  begin // alt'#10'  end;'#10'begin'#10'  Runden');
+  mBefore := Source.Was('  begin'#10'  end;'#10'begin'#10'  Runden',
+    '  begin // alt'#10'  end;'#10'begin'#10'  Runden');
   Assert.AreEqual('TKasse:geändert,Buchen:geändert,Runden:geändert', mBefore.Marks);
   Assert.AreEqual('Buchen,Runden', mBefore.Own);
   // Der Rest des Rumpfs berührt die lokale Routine nicht.

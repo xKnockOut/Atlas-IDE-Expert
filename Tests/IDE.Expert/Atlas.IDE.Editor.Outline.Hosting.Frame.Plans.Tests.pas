@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Plans.Tests;
 
-// Geänderte Mitglieder im Gliederungsfenster (#2576): Punkte und Texte der Zeilen, Filter „Nur geänderte“, Zeile „Zeilen
-// gelöscht“, Dateiwechsel mit aktivem Filter, Datei ohne Vergleich, neue Vergleichsstände im Takt samt Auswahl und
-// Ziehen.
+// Geänderte Mitglieder im Gliederungsfenster (#2576): Punkte und Texte der Zeilen, Filter „Nur geänderte“, Zeile
+// „Zeilen gelöscht“, Dateiwechsel mit aktivem Filter, Datei ohne Vergleich, neue Vergleichsstände im Takt samt Auswahl
+// und Ziehen.
 
 interface
 
@@ -67,11 +67,8 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  System.Types,
   System.UITypes,
   Vcl.Controls,
-  Vcl.Graphics,
-  Vcl.StdCtrls,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
@@ -127,13 +124,13 @@ begin
 end;
 
 /// <summary>„ · neu“ in der Sprache der Texte.</summary>
-function New: string;
+function NewText: string;
 begin
   Result := ' · ' + TextOf(TAtlasOutlineWindowTextId.OutlineChangeNew);
 end;
 
 /// <summary>„ · geändert“ in der Sprache der Texte.</summary>
-function Modified: string;
+function ModifiedText: string;
 begin
   Result := ' · ' + TextOf(TAtlasOutlineWindowTextId.OutlineChangeModified);
 end;
@@ -216,11 +213,11 @@ procedure TAtlasOutlineFramePlansTests.MarksChangedEntries;
 begin
   ShowFile(cFile, BeforeLeeren);
   // Der Typ trägt nur den Punkt.
-  Assert.AreEqual('interface|● TKasse · class|− FSumme|− FStand|● + Buchen' + Modified + '|● + Leeren' + New,
+  Assert.AreEqual('interface|● TKasse · class|− FSumme|− FStand|● + Buchen' + ModifiedText + '|● + Leeren' + NewText,
     RowsText);
   // Neue Knoten derselben Datei mit einem anderen Stand: Punkte und Knoten in einem Zug.
   ShowFile(cFile, Before('FStand: Integer', 'FStand: Word'));
-  Assert.AreEqual('interface|● TKasse · class|− FSumme|● − FStand' + Modified + '|+ Buchen|+ Leeren', RowsText);
+  Assert.AreEqual('interface|● TKasse · class|− FSumme|● − FStand' + ModifiedText + '|+ Buchen|+ Leeren', RowsText);
 end;
 
 procedure TAtlasOutlineFramePlansTests.WithoutComparisonNoMarksAndNoFilter;
@@ -240,7 +237,7 @@ begin
   ShowFile(cFile, BeforeLeeren);
   Assert.IsFalse(OnlyChangedItem.Checked);
   OnlyChangedItem.Click;
-  Assert.AreEqual('interface|● TKasse · class|● + Buchen' + Modified + '|● + Leeren' + New, RowsText);
+  Assert.AreEqual('interface|● TKasse · class|● + Buchen' + ModifiedText + '|● + Leeren' + NewText, RowsText);
   Assert.IsTrue(OnlyChangedItem.Checked);
   Assert.IsFalse(FFrame.Rows[1].Matched, 'TKasse selbst ist unverändert, nur Rahmen');
   // Zusammen mit der Sichtbarkeit: keine der geänderten Methoden ist private.
@@ -268,7 +265,7 @@ begin
   OnlyChangedItem.Click;
   Assert.AreEqual(4, Integer(Length(FFrame.Rows)));
   FFrame.Search.Text := 'Leer';
-  Assert.AreEqual('interface|● TKasse · class|● + Leeren' + New, RowsText);
+  Assert.AreEqual('interface|● TKasse · class|● + Leeren' + NewText, RowsText);
   FFrame.Search.Text := '';
   OnlyChangedItem.Click;
   Assert.AreEqual(2, Integer(Length(FFrame.Rows)), 'wieder zugeklappt');
@@ -341,7 +338,7 @@ begin
   Assert.AreEqual(2, Integer(Length(FFrame.SelectedNodes)));
   // Nur die Punkte ändern sich: Die Mehrfachauswahl bleibt.
   Tick(Before('FSumme := 1;', 'FSumme := 2;'));
-  Assert.AreEqual('interface|● TKasse · class|− FSumme|− FStand|● + Buchen' + Modified + '|+ Leeren', RowsText);
+  Assert.AreEqual('interface|● TKasse · class|− FSumme|− FStand|● + Buchen' + ModifiedText + '|+ Leeren', RowsText);
   Assert.AreEqual(2, Integer(Length(FFrame.SelectedNodes)));
 end;
 
@@ -390,19 +387,24 @@ begin
 end;
 
 procedure TAtlasOutlineFramePlansTests.DraggingHoldsRows;
+const
+  cX = 200;
 var
-  mRect: TRect;
+  mY: Integer;
   mOld: string;
 begin
   ShowFile(cFile, BeforeLeeren);
   mOld := RowsText;
   FFrame.CanDragMembers := True;
-  mRect := FFrame.List.ItemRect(4);
-  FFrame.List.OnMouseDown(FFrame.List, TMouseButton.mbLeft, [ssLeft], mRect.Right - 1, mRect.Top + 1);
+  // Ohne sichtbares Formular eine feste Lage.
+  FFrame.List.Align := alNone;
+  FFrame.List.SetBounds(0, 0, 300, 400);
+  mY := FFrame.List.ItemRect(4).Top + 1;
+  FFrame.List.OnMouseDown(FFrame.List, TMouseButton.mbLeft, [ssLeft], cX, mY);
   // Unter der Maus darf sich nichts verschieben.
   Tick(Before('    FStand: Integer;'#10, '    FAlt: Integer;'#10'    FStand: Integer;'#10));
   Assert.AreEqual(mOld, RowsText);
-  FFrame.List.OnMouseUp(FFrame.List, TMouseButton.mbLeft, [], mRect.Right - 1, mRect.Top + 1);
+  FFrame.List.OnMouseUp(FFrame.List, TMouseButton.mbLeft, [], cX, mY);
   Tick(Before('    FStand: Integer;'#10, '    FAlt: Integer;'#10'    FStand: Integer;'#10));
   Assert.AreEqual(7, Integer(Length(FFrame.Rows)));
 end;

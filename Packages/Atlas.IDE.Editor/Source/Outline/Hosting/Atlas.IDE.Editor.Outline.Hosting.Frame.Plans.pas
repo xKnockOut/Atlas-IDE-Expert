@@ -36,6 +36,7 @@ type
     FFollower: TAtlasOutlineChangeFollower;
     /// <summary>Änderungen zu FNodes aus FFollower.</summary>
     FChangeSet: TAtlasOutlineChangeSet;
+    /// <summary>Punkte erwünscht (outline.changeMarks)?</summary>
     FShowChanges: Boolean;
     /// <summary>„Nur geänderte“ gewählt; gilt nur mit Vergleichsstand.</summary>
     FOnlyChanged: Boolean;

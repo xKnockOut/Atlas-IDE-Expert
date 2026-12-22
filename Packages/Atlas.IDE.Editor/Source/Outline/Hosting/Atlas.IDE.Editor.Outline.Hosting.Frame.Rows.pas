@@ -772,6 +772,7 @@ begin
     TAtlasOutlineRowKind.Extra:
       PutExtra(ACanvas, X, ARect, FExtras[ARow.Extra], AColors);
   else
+    // Der Filter „Nur geänderte“ steht nur mit Vergleichsstand zur Wahl; ohne bleibt die Liste, wie sie war.
     if FOnlyChangedItem.Visible and (mNode.Category <> TAtlasOutlineCategory.Section) then
     begin
       PutDot(ACanvas, X, ARect, ARow.Change, AColors);
