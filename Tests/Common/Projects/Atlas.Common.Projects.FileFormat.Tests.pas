@@ -68,6 +68,10 @@ type
     /// bleibt alles, mit Fix sind die korrigierbaren Befunde weg.</summary>
     [Test]
     procedure ScanReportsAndFixesFolder;
+    /// <summary>Eine einzeln genannte Datei anderer Art (Skript, Bild) wird genannt, aber weder geprüft noch
+    /// geändert, wie unter einem Ordner.</summary>
+    [Test]
+    procedure SingleFileOfOtherTypeStaysUntouched;
     /// <summary>Text und JSON des Laufs nennen Pfad, Befund und Korrektur.</summary>
     [Test]
     procedure ScanOutputNamesFindings;
@@ -139,6 +143,7 @@ end;
 procedure TFileFormatCheckTests.TearDown;
 begin
   TDirectory.Delete(FFolder, True);
+  FFolder := '';
 end;
 
 function TFileFormatCheckTests.PathOf(const AName: string): string;
@@ -360,6 +365,35 @@ begin
   mReport := TFileFormatScan.Run([PathOf('A.pas')], mOptions);
   Assert.AreEqual(1, mReport.Files);
   Assert.AreEqual(0, Integer(Length(mReport.Entries)), 'einzelne Datei, jetzt richtig');
+end;
+
+procedure TFileFormatCheckTests.SingleFileOfOtherTypeStaysUntouched;
+var
+  mOptions: TFileFormatScanOptions;
+  mReport: TFileFormatReport;
+  mName: string;
+  mContent: TBytes;
+  mJson: TJSONObject;
+begin
+  mOptions := Default(TFileFormatScanOptions);
+  mOptions.Root := FFolder;
+  mOptions.Fix := True;
+  mContent := TBytes.Create($89) + Bytes('PNG'#13#10) + TBytes.Create(26, 10, 0, 13);
+  for mName in ['s.sh', 'b.png'] do
+  begin
+    Put(mName, mContent);
+    mReport := TFileFormatScan.Run([PathOf(mName)], mOptions);
+    Assert.AreEqual(0, mReport.Files, mName);
+    Assert.AreEqual(0, mReport.Remaining, mName);
+    Assert.AreEqual(Hex(mContent), Hex(TFile.ReadAllBytes(PathOf(mName))), mName);
+    Assert.Contains(TFileFormatScan.Text(mReport), mName + ': ');
+    mJson := TJsonRead.ParseObject(TFileFormatScan.Json(mReport));
+    try
+      Assert.AreEqual(mName, string.Join(',', TJsonRead.Strings(mJson, 'unchecked')));
+    finally
+      mJson.Free;
+    end;
+  end;
 end;
 
 procedure TFileFormatCheckTests.ScanOutputNamesFindings;

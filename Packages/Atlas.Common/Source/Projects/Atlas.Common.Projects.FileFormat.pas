@@ -18,7 +18,8 @@
 ///
 /// TFileFormatScan ist der gemeinsame Lauf von AtlasServer --check-file-format und dem MCP-Werkzeug
 /// check_file_format: Dateien und Ordner (rekursiv, ohne versteckte Ordner und Sicherungen der IDE mit "__" am
-/// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON.</remarks>
+/// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON. Eine einzeln
+/// genannte Datei anderer Art (Skript, Bild) nennt er als nicht geprüft und fasst sie nicht an.</remarks>
 unit Atlas.Common.Projects.FileFormat;
 
 interface
@@ -112,6 +113,9 @@ type
     /// <summary>Zahl der geprüften Dateien.</summary>
     Files: Integer;
     Entries: TArray<TFileFormatEntry>;
+    /// <summary>Einzeln genannte Dateien einer Art, die die Unit nicht prüft (Pfade wie TFileFormatEntry.Path); in
+    /// Files nicht gezählt.</summary>
+    Unchecked: TArray<string>;
     /// <summary>Dateien mit verbliebenem Befund oder Fehler.</summary>
     function Remaining: Integer;
     /// <summary>Zahl der Dateien, bei denen etwas behoben wurde.</summary>
@@ -123,9 +127,11 @@ type
     /// <summary>Prüft (und korrigiert) die Dateien bzw. Ordner ATargets.</summary>
     class function Run(const ATargets: TArray<string>; const AOptions: TFileFormatScanOptions): TFileFormatReport;
       static;
-    /// <summary>Je Befund eine Zeile "Pfad[:Zeile]: Meldung", am Ende die Zusammenfassung.</summary>
+    /// <summary>Je Befund eine Zeile "Pfad[:Zeile]: Meldung", je nicht geprüfter Datei eine, am Ende die
+    /// Zusammenfassung.</summary>
     class function Text(const AReport: TFileFormatReport): string; static;
-    /// <summary>Bericht als JSON-Text mit files, remaining, fixedFiles und findings (je Datei ein Eintrag).</summary>
+    /// <summary>Bericht als JSON-Text mit files, remaining, fixedFiles, unchecked (Pfade) und findings (je Datei ein
+    /// Eintrag).</summary>
     class function Json(const AReport: TFileFormatReport): string; static;
     /// <summary>Ausschlüsse ("exclude") aus ASettings, Pfade relativ zum Ordner der atlas.json.</summary>
     class function ExcludedBy(const ASettings: TServerSettings): TFileFormatExcluded; static;
@@ -146,7 +152,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary, Corrected, Summary);
+  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary, Corrected, Unchecked,
+    Summary);
 {$SCOPEDENUMS OFF}
 
 const
@@ -161,6 +168,7 @@ const
     (De: 'binär (Formular, UTF-16 ohne BOM oder NUL-Bytes); wird nicht korrigiert';
     En: 'binary (form, UTF-16 without a BOM or NUL bytes); not corrected'),
     (De: '%s (korrigiert)'; En: '%s (corrected)'),
+    (De: '%s: Dateiart wird nicht geprüft'; En: '%s: file type is not checked'),
     (De: 'Dateiformat: %d Dateien geprüft, %d mit Befunden, %d korrigiert';
     En: 'File format: %d files checked, %d with findings, %d corrected'));
 
@@ -621,6 +629,11 @@ begin
   Result := Default(TFileFormatReport);
   for mFileName in FilesOf(ATargets, AOptions) do
   begin
+    if not TFileFormatExpectation.ForFile(mFileName).Checked then
+    begin
+      Result.Unchecked := Result.Unchecked + [RelativeOf(AOptions.Root, mFileName)];
+      Continue;
+    end;
     mEntry := Default(TFileFormatEntry);
     mEntry.FileName := mFileName;
     mEntry.Path := RelativeOf(AOptions.Root, mFileName);
@@ -663,11 +676,16 @@ end;
 class function TFileFormatScan.Text(const AReport: TFileFormatReport): string;
 var
   mEntry: TFileFormatEntry;
+  mPath: string;
 begin
   Result := '';
   for mEntry in AReport.Entries do
   begin
     Result := Result + EntryLines(mEntry);
+  end;
+  for mPath in AReport.Unchecked do
+  begin
+    Result := Result + cTexts[TFileFormatText.Unchecked].Fmt([mPath]) + sLineBreak;
   end;
   Result := Result + cTexts[TFileFormatText.Summary].Fmt([AReport.Files, AReport.Remaining, AReport.FixedFiles]);
 end;
@@ -715,6 +733,7 @@ begin
   mRoot.AddPair('files', TJSONNumber.Create(AReport.Files));
   mRoot.AddPair('remaining', TJSONNumber.Create(AReport.Remaining));
   mRoot.AddPair('fixedFiles', TJSONNumber.Create(AReport.FixedFiles));
+  mRoot.AddPair('unchecked', TJsonBuild.Strings(AReport.Unchecked));
   mFindings := TJSONArray.Create;
   mRoot.AddPair('findings', mFindings);
   for mEntry in AReport.Entries do
