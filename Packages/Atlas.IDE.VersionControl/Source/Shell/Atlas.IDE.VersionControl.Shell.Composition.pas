@@ -44,6 +44,7 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -107,7 +108,7 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  TAtlasIdeCommitMessage.Install(TAtlasVcsFeatureServices.CommitMessage(mVcs, AskCommitMessage()));
+  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(mVcs, AskCommitMessage()));
   // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);

@@ -1,7 +1,8 @@
 ﻿/// <summary>Aktives Issue mit Präfix für die Commit-Nachricht (#2587).</summary>
 /// <remarks>
 /// Aus dem aktiven Issue und issues.commitPattern wird TAtlasCommitIssue aus Atlas.IDE.Base.Foundation.IssueWork:
-/// Die Versionsverwaltung schlägt damit die erste Zeile der Commit-Nachricht vor. Ohne VCL und Open Tools API.</remarks>
+/// Die Versionsverwaltung schlägt damit die erste Zeile der Commit-Nachricht vor. Ohne VCL und Open Tools API.
+/// </remarks>
 unit Atlas.IDE.Tracker.Issues.CommitIssue;
 
 interface

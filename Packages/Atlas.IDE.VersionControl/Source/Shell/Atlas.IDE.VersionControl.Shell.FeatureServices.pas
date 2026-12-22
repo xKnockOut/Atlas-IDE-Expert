@@ -2,10 +2,11 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Commit-Nachricht, Arbeitskopien und
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien und
 /// Änderungsmarken die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
-/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker und die KI-Assistenten, solange
-/// sie angemeldet sind. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
+/// Commit-Nachricht hat ihre eigene Unit (Shell.CommitMessageServices). Nur die Shell ruft sie. Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -17,7 +18,6 @@ uses
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
@@ -26,6 +26,10 @@ type
   private class var
     FLogins: TAtlasVcsLoginWatch;
   public
+    /// <summary>Beitrag zu AIID vom ersten laufenden Modul; nil, solange keines einen hat.</summary>
+    class function FirstActive(const AIID: TGUID): IInterface; static;
+    /// <summary>Projektdatei des aktiven Projekts in einer Arbeitskopie; '' ohne.</summary>
+    class function SummaryProject: string; static;
     /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für TAtlasIdeVcsCore.</summary>
     class function Backend: TAtlasIdeVcsBackend; static;
     /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
@@ -36,10 +40,6 @@ type
     /// <summary>Branch-Übersicht (#2586): Dienst AVcs, aktives Projekt, SVN-Vorgaben und Issues aus dem Tracker.
     /// </summary>
     class function BranchOverview(const AVcs: IAtlasVcsService): TAtlasBranchOverviewServices; static;
-    /// <summary>Commit-Nachricht (#2587): Issue des Trackers, KI-Anbieter, Commit-Dialog der IDE und Zwischenablage;
-    /// AAsk fragt den Server, gemeldet wird über AVcs.</summary>
-    class function CommitMessage(const AVcs: IAtlasVcsService;
-      const AAsk: TAtlasCommitMessageAsk): TAtlasCommitMessageServices; static;
     /// <summary>Arbeitskopien: Dienst AVcs und das Zeitlimit aus den Einstellungen (AtLeast).</summary>
     class function WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices; static;
     /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
@@ -50,16 +50,12 @@ type
 implementation
 
 uses
-  Vcl.Clipbrd,
-  Vcl.Forms,
-  Vcl.StdCtrls,
   Atlas.Plugin.Settings.Access,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.IssueWork,
@@ -67,13 +63,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Files.Service,
-  Atlas.ToolsApi.Windows.CommitDialog,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
-  Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog,
-  Atlas.IDE.VersionControl.CommitMessage.Providers.Plan,
-  Atlas.IDE.VersionControl.CommitMessage.Contract,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
@@ -99,53 +91,13 @@ begin
   end;
 end;
 
-/// <summary>Beitrag zu AIID vom ersten laufenden Modul; nil, solange keines einen hat.</summary>
-function FirstActive(const AIID: TGUID): IInterface;
-var
-  mItems: TArray<IInterface>;
-begin
-  Result := nil;
-  mItems := TAtlasModuleContributions.Active(AtlasModuleRegistry, AIID);
-  if Length(mItems) > 0 then
-  begin
-    Result := mItems[0];
-  end;
-end;
-
 /// <summary>Issues zu Branches aus dem ersten aktiven Tracker; nil, solange keiner läuft.</summary>
 function BranchIssues: IAtlasBranchIssues;
 begin
-  if not Supports(FirstActive(IAtlasBranchIssues), IAtlasBranchIssues, Result) then
+  if not Supports(TAtlasVcsFeatureServices.FirstActive(IAtlasBranchIssues), IAtlasBranchIssues, Result) then
   begin
     Result := nil;
   end;
-end;
-
-/// <summary>Aktives Issue zum Projekt AProject mit Titel und Präfix; leer ohne Tracker oder ohne Issue.</summary>
-function CommitIssue(AProject: string): TAtlasCommitIssue;
-var
-  mSource: IAtlasCommitIssue;
-begin
-  if not Supports(FirstActive(IAtlasCommitIssue), IAtlasCommitIssue, mSource) or
-    not mSource.CommitIssue(AProject, Result) then
-  begin
-    Result := Default(TAtlasCommitIssue);
-  end;
-end;
-
-/// <summary>Eingerichteter KI-Anbieter des Moduls KI-Assistenten; nil ohne.</summary>
-function AiText: IAtlasAiText;
-begin
-  if not Supports(FirstActive(IAtlasAiText), IAtlasAiText, Result) or not Result.Ready then
-  begin
-    Result := nil;
-  end;
-end;
-
-/// <summary>Projektdatei des aktiven Projekts in einer Arbeitskopie; '' ohne.</summary>
-function SummaryProject: string;
-begin
-  Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
 end;
 
 /// <summary>Zusammenfassung des Projekts AProject neu lesen (Branch, Änderungen).</summary>
@@ -158,6 +110,23 @@ begin
 end;
 
 { TAtlasVcsFeatureServices }
+
+class function TAtlasVcsFeatureServices.FirstActive(const AIID: TGUID): IInterface;
+var
+  mItems: TArray<IInterface>;
+begin
+  Result := nil;
+  mItems := TAtlasModuleContributions.Active(AtlasModuleRegistry, AIID);
+  if Length(mItems) > 0 then
+  begin
+    Result := mItems[0];
+  end;
+end;
+
+class function TAtlasVcsFeatureServices.SummaryProject: string;
+begin
+  Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
+end;
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
 begin
@@ -228,62 +197,13 @@ begin
     begin
       Result := TAtlasIdeBranching.SvnOptions(AProject);
     end;
-  Result.ActiveProject := SummaryProject;
+  Result.ActiveProject :=
+    function: string
+    begin
+      Result := TAtlasVcsFeatureServices.SummaryProject;
+    end;
   Result.Issues := BranchIssues;
   Result.Changed := RefreshSummary;
-end;
-
-/// <summary>Commit-Dialog der IDE, Zwischenablage und Dialog zum Verfeinern in AServices eintragen.</summary>
-procedure AddCommitWindows(var AServices: TAtlasCommitMessageServices);
-var
-  mPlan: IAtlasCommitMessagePlan;
-begin
-  mPlan := AServices.Plan;
-  AServices.Front :=
-    function: TCustomForm
-    begin
-      Result := Screen.ActiveForm;
-    end;
-  AServices.Field :=
-    function: TCustomMemo
-    begin
-      Result := TAtlasCommitDialog.OpenMemo;
-    end;
-  AServices.Refine :=
-    function(const AAi: IAtlasAiText; const ARequest: TAtlasAiTextRequest; out AText: string): Boolean
-    begin
-      Result := TAtlasCommitRefineDialog.Execute(mPlan, AAi, ARequest, AText);
-    end;
-  AServices.Copy :=
-    procedure(AText: string)
-    begin
-      Clipboard.AsText := AText;
-    end;
-end;
-
-class function TAtlasVcsFeatureServices.CommitMessage(const AVcs: IAtlasVcsService;
-  const AAsk: TAtlasCommitMessageAsk): TAtlasCommitMessageServices;
-var
-  mVcs: IAtlasVcsService;
-begin
-  mVcs := AVcs;
-  Result := Default(TAtlasCommitMessageServices);
-  Result.Plan := TAtlasCommitMessagePlan.Create;
-  Result.FillDialog :=
-    function: Boolean
-    begin
-      Result := TAtlasSettings.Current.VcsCommitMessageFillDialog;
-    end;
-  Result.ActiveProject := SummaryProject;
-  Result.Issue := CommitIssue;
-  Result.Ask := AAsk;
-  Result.Ai := AiText;
-  Result.Report :=
-    procedure(AText: string)
-    begin
-      mVcs.Report(AText);
-    end;
-  AddCommitWindows(Result);
 end;
 
 class function TAtlasVcsFeatureServices.WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices;
