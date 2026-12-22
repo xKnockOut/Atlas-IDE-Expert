@@ -1,7 +1,7 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Commit-Nachricht,
-/// Commits aufteilen, Unit nach Methoden vergleichen, Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke
-/// aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, Merge-Risiken, Sprung und Liste zu
-/// Merge-Konflikten, mit ihren Menüeinträgen.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Änderungen prüfen,
+/// Commit-Nachricht, Commits aufteilen, Unit nach Methoden vergleichen, Formular vergleichen, Vergleichsbasis wählen,
+/// geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, Merge-Risiken, Sprung und
+/// Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
@@ -9,7 +9,9 @@
 /// vcs.externals.show) für die Arbeitskopie des aktiven Projekts, ebenso „Commit-Nachricht vorschlagen“ und „… mit
 /// KI-Assistent verfeinern …“ (#2587, Atlas.CommitMessage, Atlas.CommitMessageRefine, letzterer nur mit KI-Anbieter;
 /// auch im Atlas-Menü) sowie „Änderungen in Commits aufteilen“ (#2589, Atlas.CommitSplit, sichtbar mit vcs.commitSplit;
-/// auch im Atlas-Menü und unter Ansicht › Atlas). „Mit HEAD vergleichen (nach Methoden)“ (#2055, Atlas.CompareUnit,
+/// auch im Atlas-Menü und unter Ansicht › Atlas). „Änderungen prüfen“ (#2585, Atlas.CheckChanges) gilt der Arbeitskopie
+/// des aktiven Projekts und steht auch im Atlas-Menü; im Kontextmenü der Projektverwaltung gilt er dem gewählten
+/// Projekt. „Mit HEAD vergleichen (nach Methoden)“ (#2055, Atlas.CompareUnit,
 /// sichtbar mit vcs.structuredDiff; auch im Atlas-Menü) gilt der Unit im Editor, das Fenster dazu (Atlas.UnitCompare)
 /// steht unter Ansicht › Atlas. „Formular vergleichen …“ (#2583, Atlas.CompareForm) zeigt das Fenster
 /// „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im Kontextmenü des
@@ -42,6 +44,8 @@ type
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
     cBranches = 'Atlas.Branches';
+    /// <summary>Kennung des Befehls „Änderungen prüfen“.</summary>
+    cCheckChanges = 'Atlas.CheckChanges';
     cCommitMessage = 'Atlas.CommitMessage';
     cCommitRefine = 'Atlas.CommitMessageRefine';
     cCommitSplit = 'Atlas.CommitSplit';
@@ -74,6 +78,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Commands.ProjectSelection,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
@@ -82,6 +87,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
+  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
@@ -152,6 +158,20 @@ end;
 procedure ShowBranches;
 begin
   TAtlasIdeBranchOverview.ShowWindow;
+end;
+
+/// <summary>„Änderungen prüfen“ für die Arbeitskopie des in der Projektverwaltung gewählten, sonst des aktiven
+/// Projekts; ohne Projekt meldet das der Ablauf.</summary>
+procedure CheckChanges;
+var
+  mProject: string;
+begin
+  mProject := TAtlasProjectMenuContext.Current.ProjectFile;
+  if mProject = '' then
+  begin
+    mProject := TAtlasIdeFiles.ActiveProjectFile;
+  end;
+  TAtlasIdeChangesCheck.Check(TAtlasIdeProjectSummaries.ProjectFileOf(mProject));
 end;
 
 procedure SuggestCommitMessage;
@@ -319,6 +339,7 @@ begin
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
     WorkingCopiesVisible),
     Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible),
+    Command(cCheckChanges, TAtlasVcsShellTextId.VcsCheckChangesCommand, Guarded(CheckChanges), nil),
     Command(cCommitMessage, TAtlasVcsShellTextId.VcsCommitMessageCommand, Guarded(SuggestCommitMessage), nil),
     Command(cCommitRefine, TAtlasVcsShellTextId.VcsCommitRefineCommand, Guarded(RefineCommitMessage),
       RefineVisible),
@@ -403,9 +424,9 @@ end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
-  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCommitMessage),
-    AtlasEntry(cCommitRefine), AtlasEntry(cCommitSplit), AtlasEntry(cCompareUnit), AtlasEntry(cCompareForm),
-    AtlasEntry(cLineBase),
+  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCheckChanges),
+    AtlasEntry(cCommitMessage), AtlasEntry(cCommitRefine), AtlasEntry(cCommitSplit), AtlasEntry(cCompareUnit),
+    AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
     AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
     AtlasEntry(cRestoreSession),
     ViewEntry(cBranches, TAtlasVcsShellTextId.SettingsVcsBranchTitle),
@@ -414,7 +435,8 @@ begin
     MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
     ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),
-    ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange));
+    ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange),
+    MenuEntry('-', TAtlasMenuPlace.ProjectContext), MenuEntry(cCheckChanges, TAtlasMenuPlace.ProjectContext));
 end;
 
 end.
