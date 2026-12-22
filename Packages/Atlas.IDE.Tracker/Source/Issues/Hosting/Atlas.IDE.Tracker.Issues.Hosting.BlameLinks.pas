@@ -3,8 +3,9 @@
 /// Issues in der Zeilenhistorie (#1275): Die Zeilenhistorie am Ende der
 /// Cursorzeile (editor.gitBlame, Modul Versionsverwaltung) zeigt die
 /// Kennungen aus der Commit-Nachricht („anna, vor 3 Mon. · ATL-97 · Betreff“),
-/// ihr Hover Titel und Zustand je Kennung und den Link „Issues zu dieser
-/// Methode (n)“. Strg+Klick auf die Randanzeige öffnet die Issue-Vorschau
+/// ihr Hover Titel und Zustand je Kennung, den Pull Request zum Commit mit
+/// „Begründung anzeigen …“ (#2588, issues.blame.pullRequests) und den Link
+/// „Issues zu dieser Methode (n)“. Strg+Klick auf die Randanzeige öffnet die Issue-Vorschau
 /// (#1264), Strg+Umschalt+Klick den Browser, Rechtsklick ein Menü. Den Befehl
 /// „Issues zu dieser Methode“ zeigt TAtlasIdeBlameScope
 /// (Atlas.IDE.Tracker.Issues.Hosting.BlameScope) im Ergebnisfenster.
@@ -39,9 +40,11 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
+  Atlas.IDE.Tracker.Issues.Hosting.BlamePulls,
   Atlas.IDE.Tracker.Issues.Hosting.BlameScope;
 
 type
@@ -67,6 +70,8 @@ type
     FKeyStates: TDictionary<string, TKeyState>;
     FStatesRevision: string;
     FDescribing: Boolean;
+    /// <summary>Ziele der Links im letzten Hover, ohne den letzten Link („Issues zu dieser Methode“).</summary>
+    FLinks: TArray<TAtlasBlameLink>;
     // Zahl „Issues zu dieser Methode (n)“: Bereich, Zahl (-1 = unbekannt), läuft.
     FCountKey: string;
     FCount: Integer;
@@ -81,6 +86,10 @@ type
     /// <summary>Anzeigetext der Kennung AMatch mit bekanntem Zustand.</summary>
     function KeyText(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
       const AMatch: TAtlasIssueKeyMatch): string;
+    /// <summary>Pull Requests zu ACommit und Kennungen aus Nachricht (AMatches) und Pull Requests; ohne GitHub nur
+    /// AMatches.</summary>
+    function PullView(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
+      const ACommit: TAtlasBlameCommit; const AMatches: TArray<TAtlasIssueKeyMatch>): TAtlasCommitPullView;
     /// <summary>Kennungen in AText des Commits ACommit kenntlich machen; ALinks erhält die Verweise.</summary>
     function Describe(const ACommit: TAtlasBlameCommit; var AText: string; out ALinks: TArray<string>): Boolean;
     /// <summary>Verweis AIndex des Commits ACommit öffnen.</summary>
@@ -208,6 +217,41 @@ begin
   Result := TAtlasIdeBlameScope.PatternOf(FHooks, ATarget, APattern);
 end;
 
+function TAtlasIdeBlameLinks.PullView(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
+  const ACommit: TAtlasBlameCommit; const AMatches: TArray<TAtlasIssueKeyMatch>): TAtlasCommitPullView;
+var
+  mPulls: IAtlasCommitPulls;
+  mAsk: TAtlasCommitPullAsk;
+  mSerial: Integer;
+begin
+  mPulls := nil;
+  if Assigned(FHooks.CommitPulls) then
+  begin
+    mPulls := FHooks.CommitPulls();
+  end;
+  if mPulls = nil then
+  begin
+    Result := Default(TAtlasCommitPullView);
+    Result.Keys := AMatches;
+    Exit;
+  end;
+  mAsk.Folder := ExtractFileDir(ACommit.FileName);
+  mAsk.Commit := ACommit.Revision;
+  mAsk.Date := ACommit.Date;
+  mAsk.Target := ATarget;
+  mAsk.Pattern := APattern;
+  mAsk.Keys := AMatches;
+  mSerial := FSerialOf;
+  Result := mPulls.View(mAsk,
+    procedure
+    begin
+      if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) then
+      begin
+        FInstance.RefreshTip;
+      end;
+    end);
+end;
+
 function TAtlasIdeBlameLinks.Describe(const ACommit: TAtlasBlameCommit; var AText: string;
   out ALinks: TArray<string>): Boolean;
 var
@@ -215,10 +259,12 @@ var
   mPattern: TAtlasIssueKeyPattern;
   mMatches: TArray<TAtlasIssueKeyMatch>;
   mMatch: TAtlasIssueKeyMatch;
+  mView: TAtlasCommitPullView;
   mMethod: Boolean;
   mCount: Integer;
 begin
   ALinks := nil;
+  FLinks := nil;
   Result := False;
   if not PatternOf(mTarget, mPattern) then
   begin
@@ -231,18 +277,21 @@ begin
     FStatesRevision := ACommit.Revision;
   end;
   mMatches := MessageMatches(mPattern, ACommit);
+  mView := PullView(mTarget, mPattern, ACommit, mMatches);
   FDescribing := True;
   try
-    for mMatch in mMatches do
+    for mMatch in mView.Keys do
     begin
       Ask(mTarget, mPattern, mMatch);
     end;
   finally
     FDescribing := False;
   end;
-  for mMatch in mMatches do
+  FLinks := TAtlasBlamePulls.Links(mView, ALinks);
+  for mMatch in mView.Keys do
   begin
     ALinks := ALinks + [KeyText(mTarget, mPattern, mMatch)];
+    FLinks := FLinks + [TAtlasBlameLink.Create(mMatch.IssueTarget(mTarget), mMatch.IssueKey, False)];
   end;
   if Length(mMatches) > 0 then
   begin
@@ -255,22 +304,21 @@ end;
 
 procedure TAtlasIdeBlameLinks.Link(const ACommit: TAtlasBlameCommit; AIndex: Integer);
 var
-  mTarget: TAtlasTrackerTarget;
-  mPattern: TAtlasIssueKeyPattern;
-  mMatches: TArray<TAtlasIssueKeyMatch>;
+  mLink: TAtlasBlameLink;
 begin
-  if not PatternOf(mTarget, mPattern) then
-  begin
-    Exit;
-  end;
-  mMatches := MessageMatches(mPattern, ACommit);
-  if (AIndex >= 0) and (AIndex < Length(mMatches)) then
-  begin
-    Act(ACommit, cAtlasBlameShow, AIndex);
-  end
-  else
+  if (AIndex < 0) or (AIndex >= Length(FLinks)) then
   begin
     FScope.ShowAt(ACommit.FileName, ACommit.Line);
+    Exit;
+  end;
+  mLink := FLinks[AIndex];
+  if mLink.Browse and Assigned(FHooks.Browse) then
+  begin
+    FHooks.Browse(mLink.Target, mLink.Key);
+  end
+  else if not mLink.Browse and Assigned(FHooks.Show) then
+  begin
+    FHooks.Show(mLink.Target, mLink.Key);
   end;
 end;
 

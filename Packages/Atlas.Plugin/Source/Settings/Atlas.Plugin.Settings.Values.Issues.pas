@@ -229,6 +229,9 @@ type
     /// Rand, Hover mit Titel und Zustand, Strg+Klick und Befehl „Issues zu dieser Methode“; aus = Zeilenhistorie
     /// wie bisher, kein Befehl.</summary>
     IssuesBlameLinks: Boolean;
+    /// <summary>Pull Request zum Commit in der Zeilenhistorie (#2588, issues.blame.pullRequests): Titel, Zustand,
+    /// Begründung und Issues im Hover; aus = keine Abfrage bei GitHub. Nur mit IssuesBlameLinks.</summary>
+    IssuesBlamePullRequests: Boolean;
     /// <summary>Höchstzahl durchsuchter Revisionen für „Issues zu dieser Methode“ (#1275,
     /// issues.blameLinks.maxRevisions).</summary>
     IssuesBlameMaxRevisions: Integer;
@@ -627,6 +630,7 @@ begin
   Result.SetPreviewDefaults;
   Result.IssuesCodeLinks := True;
   Result.IssuesBlameLinks := True;
+  Result.IssuesBlamePullRequests := True;
   Result.IssuesBlameMaxRevisions := cDefaultIssuesBlameMaxRevisions;
   Result.IssuesMentions := False;
   Result.IssuesMentionsComments := False;
@@ -723,6 +727,7 @@ begin
   ExchangePreview(AIo);
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);
   AIo.Flag('IssuesBlameLinks', IssuesBlameLinks);
+  AIo.Flag('IssuesBlamePullRequests', IssuesBlamePullRequests);
   AIo.Number('IssuesBlameMaxRevisions', IssuesBlameMaxRevisions);
   AIo.Flag('IssuesMentions', IssuesMentions);
   AIo.Flag('IssuesMentionsComments', IssuesMentionsComments);

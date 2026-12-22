@@ -10,7 +10,7 @@ unit Atlas.IDE.Tracker.Shell.IssueLists;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
 
 type
 {$SCOPEDENUMS ON}

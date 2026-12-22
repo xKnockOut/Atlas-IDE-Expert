@@ -282,6 +282,8 @@ Atlas.IDE.Tracker.Issues.IssueTests.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestStore.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestChips.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
+Atlas.IDE.Tracker.Issues.CommitPullPlan.Tests
+Atlas.IDE.Tracker.Issues.CommitPulls.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FinishCheck.Tests
@@ -302,6 +304,7 @@ Atlas.IDE.Tracker.Issues.Internals.CiAuthorization.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
 Atlas.IDE.Tracker.Issues.IssueCache.Tests
+Atlas.IDE.Tracker.Issues.CommitPullCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.IDE.Tracker.Issues.Markdown.Tests
 Atlas.IDE.Tracker.Issues.Mentions.Tests
@@ -516,10 +519,12 @@ Atlas.ToolsApi.Windows.DockPlan.Tests
 # Atlas.VersionControl.Repository
 Atlas.VersionControl.Repository.BranchNames.Tests
 Atlas.VersionControl.Repository.BranchCleanup.Tests
+Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
 Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
 Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
+Atlas.VersionControl.Repository.Internals.SvnMerge.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
 Atlas.VersionControl.Repository.Merge.Tests
@@ -544,6 +549,7 @@ Core.Linter.Fix.Tests
 Core.Linter.AffectedTests.Tests
 Core.Linter.Changes.Tests
 Core.VersionControlChanges.Tests
+Core.VersionControlFolders.Tests
 Core.Workspace.Indexing.Tests
 Core.Workspace.Tests
 Core.WorkspaceGroup.Tests
@@ -1272,6 +1278,7 @@ Lsp.VersionCompare.Tests
 Lsp.CoChange.Tests
 Lsp.MeaningSearch.Tests
 Lsp.HistorySearch.Tests
+Lsp.CommitMessage.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
@@ -2049,6 +2056,7 @@ Atlas.IDE.Designer.Forms.SelectionSets.Tests
 Atlas.IDE.Tracker.Issues.IssueWork.Tests
 Atlas.IDE.Tracker.Issues.MergeRisksLink.Tests
 Atlas.IDE.Tracker.Issues.BranchIssues.Tests
+Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.VersionControl.GitDir.Files.Tests
@@ -2263,6 +2271,8 @@ Atlas.IDE.VersionControl.BranchOverview.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests
+Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
+Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
@@ -2275,6 +2285,7 @@ Atlas.IDE.VersionControl.Shelf.Hosting.Flow.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Origins.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Head.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.Tests
@@ -2313,6 +2324,7 @@ Atlas.IDE.Tracker.Issues.Internals.FormYaml.Tests
 Atlas.IDE.Tracker.Issues.IssueForms.Tests
 Atlas.IDE.Tracker.Issues.NewIssueGitHub.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommitPulls.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
@@ -2346,6 +2358,7 @@ Atlas.IDE.Tracker.Issues.SyncPlan.Tests
 Atlas.IDE.Tracker.Issues.Preview.Tests
 Atlas.IDE.Tracker.Issues.PreviewLoad.Tests
 Atlas.IDE.Tracker.Issues.Hosting.IssueTip.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BlamePulls.Tests
 Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
@@ -2626,6 +2639,7 @@ Shell.Composition.DocBrowser.Tests
 Shell.Composition.StatusPage.Tests
 Shell.Composition.MergeRisks.Tests
 Shell.Composition.SearchCommands.Tests
+Shell.Composition.CommitCommands.Tests
 Shell.Composition.Sbom.Tests
 Shell.Composition.BackgroundBuild.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests

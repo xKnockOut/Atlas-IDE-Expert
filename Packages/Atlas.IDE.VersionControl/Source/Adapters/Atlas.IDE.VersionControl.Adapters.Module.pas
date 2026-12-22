@@ -101,8 +101,8 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855), Branch-Übersicht (#2586) und Merge-Konflikte
-  // (#1892): nur, solange der Teil läuft.
+  // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855), Branch-Übersicht (#2586), Commit-Dialog (#2587) und
+  // Merge-Konflikte (#1892): nur, solange der Teil läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyFeatures();
