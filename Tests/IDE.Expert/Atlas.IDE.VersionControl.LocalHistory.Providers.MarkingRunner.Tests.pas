@@ -58,7 +58,8 @@ uses
 function TNotingRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 begin
-  FNotes := FNotes + Format('%s %s in %s, %d ms;', [AExecutable, string.Join(' ', AArguments), AWorkingDir, ATimeoutMs]);
+  FNotes := FNotes + Format('%s %s in %s, %d ms;', [AExecutable, string.Join(' ', AArguments), AWorkingDir,
+    ATimeoutMs]);
   Result := Default(TAtlasVcsRunResult);
   Result.ExitCode := 3;
 end;

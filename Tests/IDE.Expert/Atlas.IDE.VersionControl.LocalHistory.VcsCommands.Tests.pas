@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.VersionControl.LocalHistory.VcsCommands.Tests;
 
-// Befehle der Versionsverwaltung, vor denen der lokale Verlauf eine Marke setzt (#4005): Programm und Unterbefehl hinter
-// den globalen Optionen, nur Befehle, die Dateien der Arbeitskopie ändern.
+// Befehle der Versionsverwaltung, vor denen der lokale Verlauf eine Marke setzt (#4005): Programm und Unterbefehl
+// hinter den globalen Optionen, nur Befehle, die Dateien der Arbeitskopie ändern.
 
 interface
 

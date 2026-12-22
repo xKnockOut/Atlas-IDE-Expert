@@ -3,9 +3,9 @@
 /// #4005: Nach jeder Arbeit sieht die Warteschlange über Look nach, ob der Verlauf etwas Neues zeigt: ein anderer Index
 /// (neuer Stand, Aufräumen, eine zweite IDE) oder ein anderer Fehler. Dann hören es die Zuhörer im Hauptthread. Jeder
 /// Fehlertext steht einmal je Sitzung im Protokoll, höchstens cMaxLogged verschiedene; Speichern, Build und Umbau stört
-/// keiner. Auch Ergebnisse einzelner Arbeiten stellt Deliver hier zu, aber nur, solange kein anderer Ordner dazwischenkam
-/// (Turn, Renew). Die Arbeiten halten dieses Objekt und nicht den Aufzeichner: So endet nichts mitten in einer Arbeit.
-/// </remarks>
+/// keiner. Auch Ergebnisse einzelner Arbeiten stellt Deliver hier zu, aber nur, solange kein anderer Ordner
+/// dazwischenkam (Turn, Renew). Die Arbeiten halten dieses Objekt und nicht den Aufzeichner: So endet nichts mitten in
+/// einer Arbeit.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Internals.News;
 
 interface

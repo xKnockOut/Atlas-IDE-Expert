@@ -1,8 +1,8 @@
 ﻿/// <summary>Setzt zusammen, was die Features der Versionsverwaltung von außen bekommen.</summary>
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
-/// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
+/// (TAtlasIdeVcsCore) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
+/// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
 /// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
 /// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
 /// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur
@@ -77,7 +77,8 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Service;
+  Atlas.IDE.VersionControl.Shelf.Hosting.Service,
+  Atlas.IDE.VersionControl.Shell.LocalHistory;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
@@ -152,8 +153,12 @@ class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
 begin
   Result.NewRunner :=
     function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
+    var
+      mRunner: IAtlasVcsRunner;
     begin
-      Result := TAtlasVcsProcessRunner.Create(False, ACancelled);
+      mRunner := TAtlasVcsProcessRunner.Create(False, ACancelled);
+      // Vor ändernden Befehlen eine Marke im lokalen Verlauf (#4005).
+      Result := TAtlasVcsShellLocalHistory.Marking(mRunner);
     end;
   Result.Open :=
     function(const AFolder: string; AProvider: TAtlasVcsProvider; const ARunner: IAtlasVcsRunner;

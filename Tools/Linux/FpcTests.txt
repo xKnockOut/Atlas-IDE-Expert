@@ -2305,6 +2305,7 @@ Atlas.IDE.VersionControl.LocalHistory.Recorder.Tests
 Atlas.IDE.VersionControl.LocalHistory.VcsCommands.Tests
 Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.Tests
+Atlas.IDE.VersionControl.LocalHistory.Places.Tests
 Atlas.IDE.VersionControl.Shelf.Patches.Tests
 Atlas.IDE.VersionControl.Shelf.Store.Tests
 Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests

@@ -3838,6 +3838,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Recorder.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.VcsCommands.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Places.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>
@@ -3875,6 +3876,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.VcsCommands.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Places.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Shelf.Patches.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Shelf.Store.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests.pas"/>

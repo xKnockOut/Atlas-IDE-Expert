@@ -2,8 +2,8 @@
 /// </summary>
 /// <remarks>
 /// #4005: Zwischen der IDE und der Ablage (Atlas.Plugin.LocalHistory).
-/// - Der Hauptthread reicht nur Namen und Texte herein. Lesen, Packen und Schreiben laufen in einer Warteschlange in der
-///   Reihenfolge der Ereignisse; dicht aufeinander folgendes Speichern ergibt einen Stand.
+/// - Der Hauptthread reicht nur Namen und Texte herein. Lesen, Packen und Schreiben laufen in einer Warteschlange in
+///   der Reihenfolge der Ereignisse; dicht aufeinander folgendes Speichern ergibt einen Stand.
 /// - Jeder Ordner hat einen Verlauf. Er bleibt bis zum Ende offen, damit ein Wechsel hin und zurück weder den Index neu
 ///   liest noch erneut aufräumt.
 /// - Jede Marke trägt die Zeit ihres Ereignisses, die Texte ungespeicherter Puffer und die Projektdateien.
@@ -68,16 +68,16 @@ type
     procedure Use(const APlace: TAtlasLocalHistoryPlace);
     /// <summary>Die Datei AFileName ist gespeichert.</summary>
     procedure Saved(const AFileName: string);
-    /// <summary>AFiles sind alle zurzeit ungespeicherten Dateien. Neu dazugekommene werden so gesichert, wie sie auf der
-    /// Platte stehen.</summary>
+    /// <summary>AFiles sind alle zurzeit ungespeicherten Dateien. Neu dazugekommene werden so gesichert, wie sie auf
+    /// der Platte stehen.</summary>
     procedure Modified(const AFiles: TArray<string>);
     /// <summary>Setzt die Marke AMark, ergänzt um Zeit, Puffer und Projektdateien, wenn AWanted im Hintergrund zustimmt
     /// (nil = immer). Ohne Verlauf passiert nichts.</summary>
     procedure Mark(const AMark: TAtlasLocalHistoryMark; const AWanted: TFunc<Boolean>);
     /// <summary>Setzt ein Umbau gerade eine Marke? Nicht innerhalb von WithoutEditMark.</summary>
     function EditsAreMarked: Boolean;
-    /// <summary>Gleich läuft der Befehl ACommand („git pull“) im Ordner AFolder: setzt die Marke und wartet kurz auf sie.
-    /// Aus dem Thread des Befehls; im Hauptthread und in einem Ordner ohne Bezug zum Verlauf passiert nichts.</summary>
+    /// <summary>Gleich läuft der Befehl ACommand („git pull“) im Ordner AFolder: setzt die Marke und wartet kurz auf
+    /// sie. Aus dem Thread des Befehls; im Hauptthread und in einem Ordner ohne Bezug zum Verlauf passiert nichts.</summary>
     procedure BeforeVcs(const ACommand, AFolder: string);
     /// <summary>Beendet das Aufzeichnen: Gemeldetes kommt noch hinein, solange die Zeit reicht.</summary>
     procedure Stop;
@@ -89,7 +89,7 @@ type
     FServices: TAtlasLocalHistoryServices;
     FQueue: TAtlasLocalHistoryQueue;
     FNews: IAtlasLocalHistoryNews;
-    /// <summary>Geöffnete Verläufe nach Ordner (KeyOf).</summary>
+    /// <summary>Geöffnete Verläufe nach Ordner (TTextNames.FolderKey).</summary>
     FHistories: TDictionary<string, IAtlasLocalHistory>;
     /// <summary>Schützt FHistory für BeforeVcs; geschrieben wird nur im Hauptthread.</summary>
     FLock: TCriticalSection;
@@ -139,7 +139,7 @@ uses
   System.DateUtils,
   System.StrUtils,
   Atlas.Text.Arrays,
-  Atlas.Text.Glob,
+  Atlas.Text.Names,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -197,20 +197,14 @@ begin
   Result := TAtlasShutdown.WaitFor(FEvent, AMs) = wrSignaled;
 end;
 
-/// <summary>Schlüssel des Ordners APath: Schreibweise und Trenner am Ende zählen nicht.</summary>
-function KeyOf(const APath: string): string;
-begin
-  Result := TTextGlob.Normalize(APath).TrimRight(['/']);
-end;
-
 /// <summary>Ist einer der beiden Ordner der andere, oder liegt er darin?</summary>
 function AreRelated(const ALeft, ARight: string): Boolean;
 var
   mLeft, mRight: string;
 begin
-  mLeft := KeyOf(ALeft) + '/';
-  mRight := KeyOf(ARight) + '/';
-  Result := (mLeft <> '/') and (mRight <> '/') and (mLeft.StartsWith(mRight) or mRight.StartsWith(mLeft));
+  mLeft := TTextNames.FolderKey(ALeft) + '\';
+  mRight := TTextNames.FolderKey(ARight) + '\';
+  Result := (mLeft <> '\') and (mRight <> '\') and (mLeft.StartsWith(mRight) or mRight.StartsWith(mLeft));
 end;
 
 /// <summary>Gelten mit ALeft und ARight dieselben Regeln?</summary>
@@ -305,8 +299,8 @@ begin
     end;
 end;
 
-/// <summary>Stellt AOutcome über ANews an ADone zu. Eine eigene Routine: Als anonyme Methode neben der Arbeit hielte sie
-/// deren Rahmen fest.</summary>
+/// <summary>Stellt AOutcome über ANews an ADone zu. Eine eigene Routine: Als anonyme Methode neben der Arbeit hielte
+/// sie deren Rahmen fest.</summary>
 procedure DeliverOutcome(const ANews: IAtlasLocalHistoryNews; ATurn: Integer;
   const ADone: TProc<TAtlasLocalHistoryOutcome>; const AOutcome: TAtlasLocalHistoryOutcome);
 var
@@ -382,7 +376,7 @@ function TAtlasLocalHistoryRecorder.HistoryOf(const ARoot: string): IAtlasLocalH
 var
   mKey: string;
 begin
-  mKey := KeyOf(ARoot);
+  mKey := TTextNames.FolderKey(ARoot);
   if not FHistories.TryGetValue(mKey, Result) then
   begin
     Result := FServices.Open(ARoot);
@@ -493,7 +487,7 @@ begin
   begin
     Exit;
   end;
-  FQueue.AddFiles(KeyOf(mHistory.Root), TArray<string>.Create(AFileName),
+  FQueue.AddFiles(TTextNames.FolderKey(mHistory.Root), TArray<string>.Create(AFileName),
     procedure(AFiles: TArray<string>)
     begin
       mHistory.RecordSaved(AFiles);

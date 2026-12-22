@@ -1,9 +1,9 @@
 ﻿/// <summary>Ereignisse der IDE für den lokalen Verlauf: Speichern, Tests, Umbauten und Builds.</summary>
 /// <remarks>
 /// #4005: Erfüllt die Verträge von Base und reicht die Ereignisse an den Aufzeichner weiter. Alles läuft im Hauptthread
-/// und reicht nur Namen und Texte ein; ob eine Änderung ein Umbau ist, entscheidet der Hintergrund, denn dafür vergleicht
-/// er Texte. Projekte eines Compilerlaufs meldet die IDE einzeln: Die Marke entsteht, wenn sie das Ende der Gruppe nennt,
-/// sonst beim nächsten Takt, in dem der Compiler ruht.</remarks>
+/// und reicht nur Namen und Texte ein; ob eine Änderung ein Umbau ist, entscheidet der Hintergrund, denn dafür
+/// vergleicht er Texte. Projekte eines Compilerlaufs meldet die IDE einzeln: Die Marke entsteht, wenn sie das Ende der
+/// Gruppe nennt, sonst beim nächsten Takt, in dem der Compiler ruht.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Adapters.Events;
 
 interface

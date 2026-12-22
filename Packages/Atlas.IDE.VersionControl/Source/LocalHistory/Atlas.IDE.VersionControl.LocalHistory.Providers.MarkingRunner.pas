@@ -1,8 +1,8 @@
 ﻿/// <summary>Läufer der Versionsverwaltung, der vor ändernden Befehlen eine Marke im lokalen Verlauf setzt.</summary>
 /// <remarks>
 /// #4005: Hülle um den Prozessläufer. Vor pull, checkout, merge, stash (git) und update, switch, merge (svn) ruft sie
-/// zuerst die Marke auf und danach den Befehl, immer und unverändert: Ein Fehler der Marke zählt für den lokalen Verlauf
-/// und hält den Befehl nicht auf. Wie lange die Marke dauern darf, entscheidet der Aufzeichner.</remarks>
+/// zuerst die Marke auf und danach den Befehl, immer und unverändert: Ein Fehler der Marke zählt für den lokalen
+/// Verlauf und hält den Befehl nicht auf. Wie lange die Marke dauern darf, entscheidet der Aufzeichner.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner;
 
 interface
