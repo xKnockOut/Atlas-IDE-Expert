@@ -25,7 +25,7 @@
 ///        "workingDir": "Bin", "host": "", "environment": {"MODUS": "demo"},
 ///        "before": "Testdaten laden", "after": "Protokolle einsammeln"}],   #2300
 ///      "ci": {"provider": "jenkins", "url": "https://ci.firma.de",      #763
-///             "job": "kasse", "multibranch": true},
+///             "job": "kasse", "multibranch": true},                      #1435: auch github, gitlab, teamcity
 ///      "tracker": {"provider": "youtrack",                              #765
 ///                  "url": "https://firma.youtrack.cloud", "project": "ATL",
 ///                  "templateFields": {"version": "{version}"}},           #2137
@@ -123,9 +123,11 @@ type
 
   /// <summary>Build-Server des Projekts (#763); Benutzer und Token im Anmeldespeicher von Windows.</summary>
   TAtlasTeamCi = record
-    /// <summary>"jenkins".</summary>
+    /// <summary>Kennung aus TAtlasCiJob.cProviders; '' ohne Angabe: Es gilt welcomePage.tests.ci.provider.</summary>
     Provider: string;
+    /// <summary>Adresse des Servers; '' bei GitHub und GitLab: aus der Versionsverwaltung (#1435).</summary>
     Url: string;
+    /// <summary>Job bzw. Repository, bei GitHub mit Workflow; '' wie Url.</summary>
     Job: string;
     /// <summary>Multibranch-Job: es gilt der Job des aktuellen Branches.</summary>
     Multibranch: Boolean;
@@ -273,6 +275,7 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Localization.Language;
 
 function IsSeparator(ACh: Char): Boolean;
@@ -367,7 +370,7 @@ end;
 
 function TAtlasTeamCi.Configured: Boolean;
 begin
-  Result := (Provider <> '') and (Url <> '') and (Job <> '');
+  Result := (Url <> '') and (Job <> '');
 end;
 
 { TAtlasTeamTracker }
@@ -512,7 +515,7 @@ const
      '  "startProfiles": [',
      '    // {"name": "Demo", "parameters": "-demo", "workingDir": "Bin", "environment": {"MODUS": "demo"}}',
      '  ],',
-     '  // Build-Server und Issue-Tracker; Benutzer und Token im Anmeldespeicher von Windows:',
+     '  // Build-Server (auch github, gitlab, teamcity), Issue-Tracker; Zugang im Anmeldespeicher von Windows:',
      '  // "ci": {"provider": "jenkins", "url": "https://ci.example.com", "job": "projekt", "multibranch": false},',
      '  // "tracker": {"provider": "youtrack", "url": "https://example.youtrack.cloud", "project": "ATL"},',
      '  // Im Editor ausgeblendete Elemente („Nur hier“ bzw. „In dieser Datei ausblenden“, #628):',
@@ -546,7 +549,7 @@ const
      '  "startProfiles": [',
      '    // {"name": "Demo", "parameters": "-demo", "workingDir": "Bin", "environment": {"MODE": "demo"}}',
      '  ],',
-     '  // Build server and issue tracker; user and token in the Windows credential store:',
+     '  // Build server (also github, gitlab, teamcity), issue tracker; access in the Windows credential store:',
      '  // "ci": {"provider": "jenkins", "url": "https://ci.example.com", "job": "project", "multibranch": false},',
      '  // "tracker": {"provider": "youtrack", "url": "https://example.youtrack.cloud", "project": "ATL"},',
      '  // Elements hidden in the editor ("Only here" or "Hide in this file", #628):',
@@ -733,6 +736,23 @@ begin
   end;
 end;
 
+/// <summary>Anbieter, Adresse und Job, soweit eingetragen.</summary>
+function CiText(const ACi: TAtlasTeamCi): string;
+var
+  mPart: string;
+  mParts: TArray<string>;
+begin
+  mParts := nil;
+  for mPart in TArray<string>.Create(ACi.Provider, ACi.Url, ACi.Job) do
+  begin
+    if mPart <> '' then
+    begin
+      mParts := mParts + [mPart];
+    end;
+  end;
+  Result := string.Join(', ', mParts);
+end;
+
 function VcsText(const AVcs: TAtlasTeamVcs): string;
 begin
   Result := AVcs.Provider;
@@ -768,9 +788,10 @@ begin
   AddList(Result, 'fileMethods', ATeam.FileMethods);
   AddList(Result, 'mainThreadExceptions', ATeam.MainThreadExceptions);
   AddList(Result, 'startProfiles', ProfileItems(ATeam.StartProfiles));
-  if ATeam.Ci.Configured then
+  if ATeam.Ci.Configured or TAtlasCiJob.KnowsRepository(ATeam.Ci.Provider) or
+    (ATeam.Ci.Provider = '') and (ATeam.Ci.Job <> '') then
   begin
-    AddValue(Result, 'ci', string.Join(', ', [ATeam.Ci.Provider, ATeam.Ci.Url, ATeam.Ci.Job]));
+    AddValue(Result, 'ci', CiText(ATeam.Ci));
   end;
   if ATeam.Tracker.Configured then
   begin

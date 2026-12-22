@@ -754,6 +754,24 @@ Einstellungen: `tests.flaky`, `tests.flaky.runs`
 - Tooltip: Testprojekt, Uhrzeit und Dauer des letzten Laufs, bestanden, fehlgeschlagen, übersprungen und veraltet.
 - Ohne das Element *Status* in der Leiste steht das Feld als Text in der Statuszeile der IDE (ohne Punkt und Rechtsklick).
 Einstellung: `editor.statusBar.tests`
+### Testergebnisse vom Build-Server (#763, #1435)
+
+Die Kachel *Testergebnisse* der Willkommensseite zeigt unter dem letzten lokalen Lauf auch den letzten abgeschlossenen Build auf dem Server: „Jenkins #482 · 2 fehlgeschlagen · vor 40 Min. · main“. „lokal grün, Server rot“ ist hervorgehoben, Fehlschläge vom Server stehen mit der Marke „Server“ in derselben Liste, *Im Browser* öffnet die Seite des Laufs.
+
+| `provider` | Was in der `.atlas` steht | Testbericht | Zugang |
+|---|---|---|---|
+| `jenkins` | `url`, `job` (Ordner mit `/`) | JUnit-Plugin | Benutzer und API-Token |
+| `github` | nichts, oder `job`: Workflow (`ci.yml`) bzw. `owner/repo/ci.yml`; `url` nur für GitHub Enterprise | JUnit- oder NUnit-Dateien im Artefakt des Laufs | Token; ohne eigenen Eintrag das des Issue-Trackers |
+| `gitlab` | nichts, oder `job`: `gruppe/projekt`; `url` nur für einen eigenen Server | `artifacts:reports:junit` der Pipeline | Token mit `read_api` |
+| `teamcity` | `url`, `job`: Kennung der Build-Konfiguration | Tests des Builds | Benutzer und Passwort oder nur ein Zugriffstoken |
+
+- Beispiel für GitHub Actions, der Branch der Arbeitskopie zählt: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. Fehlen `url` und Repository, nimmt Atlas sie von `origin`, aber nur, wenn `origin` auf github.com bzw. gitlab.com oder den Rechner aus `url` zeigt. Ganz ohne Abschnitt `ci` genügt `welcomePage.tests.ci.provider` in den Einstellungen; dann gilt der aktuelle Branch. Mit Abschnitt `ci`, aber ohne `multibranch`, zählt der letzte Lauf irgendeines Branches. Läufe aus Forks zählen nie.
+- GitHub kennt keinen Testbericht. Atlas lädt deshalb die Artefakte des Laufs, deren Name `junit`, `nunit` oder `dunitx` enthält, sonst die mit `test-results` oder `test-report`, sonst die mit `test`, und zählt alle XML-Berichte darin zusammen, z. B. je Plattform einen. Nach einer Wiederholung des Laufs zählt je Name nur das neueste. Lässt sich eines davon nicht laden (abgelaufen, über 8 MB, mehr als zehn), zeigt die Kachel keine Testzahlen statt einer Teilsumme. Artefakte gibt GitHub nur mit Token heraus; ohne Token bleibt bei öffentlichen Repositorys das Ergebnis des Laufs ohne Testzahlen. Bei privaten Repositorys meldet GitHub ohne Token „nicht gefunden“.
+- *Zugang zum Build-Server hinterlegen …* fragt nur, was der Anbieter braucht. Der Zugang liegt im Anmeldespeicher von Windows, nie in einer Datei. Er geht nur über https an den eingetragenen Server (bei github.com an api.github.com); das Archiv eines Artefakts lädt Atlas von dem Speicher, auf den GitHub verweist, ohne Anmeldung.
+- Abgefragt wird nur mit `welcomePage.tests.ci`, im Hintergrund mit 5 s Zeitgrenze und höchstens alle `welcomePage.tests.ci.intervalMinutes` Minuten je Job.
+
+Einstellungen: `welcomePage.tests.ci`, `welcomePage.tests.ci.provider`, `welcomePage.tests.ci.intervalMinutes`, `welcomePage.tests.ci.notify`
+
 ### Protokoll je Test (#2168)
 Was ein Test unterwegs ausgibt (`Log`/`Status` von DUnitX, `WriteLn` in der Testklasse, `WriteLn` der getesteten Klassen), zeigt das Fenster „Atlas-Tests“ im Reiter *Protokoll (n)* neben *Einzelheiten*, genau für den gewählten Test.
 - Der XML-Bericht von DUnitX enthält keine Log-Zeilen. Deshalb gibt es die Hilfs-Unit `Atlas.Testing.Log` unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX): ins Testprojekt aufnehmen und nach `TDUnitX.CreateRunner` die Zeile `runner.AddLogger(TAtlasTestLogger.Create);` einfügen. Der Logger arbeitet nur in Läufen aus Atlas: Atlas legt vor dem Start eine leere Seitendatei neben den Bericht, nur dann schreibt er hinein und setzt Marken um jeden Test in die Konsolenausgabe.

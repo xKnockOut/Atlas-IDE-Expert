@@ -786,6 +786,24 @@ Settings: `tests.flaky`, `tests.flaky.runs`
 - Tooltip: test project, time and duration of the last run, passed, failed, skipped and outdated.
 - Without the *Status* item in the bar the field appears as text in the IDE status line (without dot and right-click).
 Setting: `editor.statusBar.tests`
+### Test results from the build server (#763, #1435)
+
+Below the last local run, the *Test results* tile of the welcome page also shows the last finished build on the server: “Jenkins #482 · 2 failed · 40 min ago · main”. “green locally, red on server” is highlighted, failures from the server appear with the badge “Server” in the same list, *In browser* opens the page of the run.
+
+| `provider` | What goes into the `.atlas` | Test report | Access |
+|---|---|---|---|
+| `jenkins` | `url`, `job` (folders with `/`) | JUnit plugin | user and API token |
+| `github` | nothing, or `job`: workflow (`ci.yml`) or `owner/repo/ci.yml`; `url` only for GitHub Enterprise | JUnit or NUnit files in the artifact of the run | token; without an entry of its own the one of the issue tracker |
+| `gitlab` | nothing, or `job`: `group/project`; `url` only for a server of your own | `artifacts:reports:junit` of the pipeline | token with `read_api` |
+| `teamcity` | `url`, `job`: ID of the build configuration | tests of the build | user and password or only an access token |
+
+- Example for GitHub Actions, using the branch of the working copy: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. If `url` and repository are missing, Atlas takes them from `origin`, but only if `origin` points to github.com or gitlab.com or to the host in `url`. Without any `ci` section, `welcomePage.tests.ci.provider` in the settings is enough; the current branch applies then. With a `ci` section but without `multibranch`, the last run of any branch counts. Runs from forks never count.
+- GitHub has no test report. Atlas therefore downloads the artifacts of the run whose name contains `junit`, `nunit` or `dunitx`, otherwise those with `test-results` or `test-report`, otherwise those with `test`, and adds up all XML reports in them, for example one per platform. After a re-run only the newest one per name counts. If one of them cannot be loaded (expired, over 8 MB, more than ten), the tile shows no test numbers instead of a partial sum. GitHub hands out artifacts only with a token; without one, public repositories still show the result of the run without test numbers. For private repositories GitHub answers “not found” without a token.
+- *Store build server access …* asks only for what the provider needs. The access is kept in the Windows Credential Manager, never in a file. It is sent only via https to the registered server (for github.com to api.github.com); Atlas downloads the archive of an artifact without sign-in from the storage GitHub refers to.
+- Queries run only with `welcomePage.tests.ci`, in the background with a time limit of 5 s and at most every `welcomePage.tests.ci.intervalMinutes` minutes per job.
+
+Settings: `welcomePage.tests.ci`, `welcomePage.tests.ci.provider`, `welcomePage.tests.ci.intervalMinutes`, `welcomePage.tests.ci.notify`
+
 ### Log per test (#2168)
 What a test writes while it runs (DUnitX `Log`/`Status`, `WriteLn` in the test class, `WriteLn` of the classes under test) appears in the “Atlas Tests” window on the *Log (n)* tab next to *Details*, for exactly the selected test.
 - The DUnitX XML report holds no log lines. That is what the helper unit `Atlas.Testing.Log` in `Setup\Vorlagen` is for (MIT license, RTL and DUnitX only): add it to the test project and insert `runner.AddLogger(TAtlasTestLogger.Create);` after `TDUnitX.CreateRunner`. The logger only works in runs started by Atlas: before the start Atlas puts an empty side file next to the report; only then does the logger write to it and put marks around every test into the console output.

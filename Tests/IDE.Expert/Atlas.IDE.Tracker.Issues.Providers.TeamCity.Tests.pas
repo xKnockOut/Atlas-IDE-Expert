@@ -39,6 +39,9 @@ type
     procedure FetchReportsErrors;
     [Test]
     procedure BuildPage;
+    /// <summary>Anmeldung mit Token (Bearer), Benutzer nach Wahl.</summary>
+    [Test]
+    procedure Login;
   end;
 
 implementation
@@ -52,7 +55,8 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.TeamCity;
 
 const
-  cBuilds = 'https://tc.firma.de/app/rest/builds?locator=buildType:(id:Atlas_Tests),state:finished,count:1';
+  cBuilds = 'https://tc.firma.de/app/rest/builds?locator=buildType:(id:Atlas_Tests),state:finished,' +
+    'canceled:any,failedToStart:any,count:1';
   cFailures = 'https://tc.firma.de/app/rest/testOccurrences?locator=build:(id:48213),status:FAILURE';
 
 function Job: TAtlasCiJob;
@@ -249,8 +253,17 @@ var
 begin
   mProvider := TAtlasTeamCityProvider.Create;
   Assert.AreEqual('https://tc.firma.de/viewLog.html?buildId=48213&buildTypeId=Atlas_Tests',
-    mProvider.BuildPage(Job, 48213));
-  Assert.AreEqual('', mProvider.BuildPage(Job, 0));
+    mProvider.BuildPage(Job, BuildOf(48213)));
+  Assert.AreEqual('', mProvider.BuildPage(Job, BuildOf(0)));
+end;
+
+procedure TAtlasTeamCityProviderTests.Login;
+var
+  mProvider: IAtlasCiProvider;
+begin
+  mProvider := TAtlasTeamCityProvider.Create;
+  Assert.AreEqual<TAtlasCiLoginKind>(TAtlasCiLoginKind.TokenOrUser, mProvider.Login(Job).Kind);
+  Assert.AreEqual(Job.Server, mProvider.Login(Job).Server);
 end;
 
 initialization

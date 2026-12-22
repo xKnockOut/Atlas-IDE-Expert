@@ -18,6 +18,12 @@ type
     procedure FetchesOnlyWithTilesCiAndAccess;
     [Test]
     procedure JobFromTeamFileWithDefaultProvider;
+    /// <summary>Ohne ci.job gilt das Repository der Arbeitskopie.</summary>
+    [Test]
+    procedure JobFromRepository;
+    /// <summary>origin aus .git/config oberhalb des Projekts; nur, wenn .atlas das Repository nicht nennt.</summary>
+    [Test]
+    procedure JobOfProjectReadsOrigin;
     [Test]
     procedure WantedConfiguredIdleAndFiltered;
     /// <summary>Projektgruppe und ihr Testprojekt mit demselben Job: eine Abfrage für beide.</summary>
@@ -30,6 +36,9 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Tests.TempFolder,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.TestFetch,
@@ -67,18 +76,56 @@ var
   mJob: TAtlasCiJob;
   mCi: TAtlasTeamCi;
 begin
-  mJob := TAtlasTestFetchPlan.JobOf(TeamCi('', 'https://ci.example'), 'jenkins', 'main');
+  mJob := TAtlasTestFetchPlan.JobOf(TeamCi('', 'https://ci.example'), 'jenkins', 'main', '');
   Assert.AreEqual('jenkins', mJob.Provider, 'Vorgabe der Einstellungen');
   Assert.AreEqual('https://ci.example', mJob.Url);
   Assert.AreEqual('team/kasse', mJob.Job);
   Assert.AreEqual('main', mJob.Branch);
   mCi := TeamCi('gitlab', 'https://ci.example');
   mCi.Multibranch := True;
-  mJob := TAtlasTestFetchPlan.JobOf(mCi, 'jenkins', 'feature/x');
+  mJob := TAtlasTestFetchPlan.JobOf(mCi, 'jenkins', 'feature/x', '');
   Assert.AreEqual('gitlab', mJob.Provider);
   Assert.IsTrue(mJob.Multibranch);
-  Assert.IsFalse(TAtlasTestFetchPlan.JobOf(TeamCi('jenkins', ''), 'jenkins', 'main').Configured, 'ohne Adresse');
+  Assert.IsFalse(TAtlasTestFetchPlan.JobOf(TeamCi('jenkins', ''), 'jenkins', 'main', '').Configured,
+    'ohne Adresse');
   Assert.IsFalse(TAtlasTestFetchPlan.NoJob.Configured);
+end;
+
+procedure TAtlasTestFetchPlanTests.JobFromRepository;
+var
+  mJob: TAtlasCiJob;
+begin
+  // Ohne Abschnitt ci in .atlas: Repository und Branch der Arbeitskopie (#1435).
+  mJob := TAtlasTestFetchPlan.JobOf(Default(TAtlasTeamCi), 'github', 'feature/x', 'git@github.com:firma/kasse.git');
+  Assert.IsTrue(mJob.Configured);
+  Assert.AreEqual('github', mJob.Provider);
+  Assert.AreEqual('https://github.com', mJob.Server);
+  Assert.AreEqual('firma/kasse', mJob.Job);
+  Assert.AreEqual('feature/x', mJob.JobBranch);
+  Assert.IsFalse(TAtlasTestFetchPlan.JobOf(Default(TAtlasTeamCi), 'github', 'main', '').Configured, 'ohne origin');
+  Assert.IsFalse(TAtlasTestFetchPlan.JobOf(Default(TAtlasTeamCi), 'jenkins', 'main',
+    'git@github.com:firma/kasse.git').Configured, 'Jenkins braucht eine Adresse');
+end;
+
+procedure TAtlasTestFetchPlanTests.JobOfProjectReadsOrigin;
+var
+  mRoot, mProject: string;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'AtlasCiOrigin-' + TGUID.NewGuid.ToString);
+  mProject := TPath.Combine(TPath.Combine(mRoot, 'Source'), 'Kasse.dproj');
+  TDirectory.CreateDirectory(TPath.Combine(mRoot, '.git'));
+  TDirectory.CreateDirectory(ExtractFileDir(mProject));
+  try
+    TFile.WriteAllText(TPath.Combine(TPath.Combine(mRoot, '.git'), 'config'),
+      '[remote "origin"]'#10#9'url = https://github.com/firma/kasse.git'#10, TEncoding.UTF8);
+    Assert.AreEqual('firma/kasse', TAtlasTestFetchPlan.JobOfProject(Default(TAtlasTeamCi), 'github', 'main',
+      mProject).Job);
+    Assert.AreEqual('team/kasse', TAtlasTestFetchPlan.JobOfProject(TeamCi('github', ''), 'github', 'main',
+      mProject).Job);
+    Assert.AreEqual('', TAtlasTestFetchPlan.JobOfProject(Default(TAtlasTeamCi), 'jenkins', 'main', mProject).Job);
+  finally
+    TTestTempFolder.Remove(mRoot);
+  end;
 end;
 
 procedure TAtlasTestFetchPlanTests.WantedConfiguredIdleAndFiltered;

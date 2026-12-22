@@ -420,6 +420,32 @@ begin
   Result := (ANowUtc - ALastAttemptUtc) * MinsPerDay + 1 / cSecondsPerMinute >= NormalizedInterval(AIntervalMinutes);
 end;
 
+/// <summary>Meinen A und B denselben Lauf? Die Kennung entscheidet, wo es sie gibt: Bei GitHub zählt jeder Workflow
+/// seine Nummern selbst.</summary>
+function SameBuild(const A, B: TAtlasCiBuild): Boolean;
+begin
+  if (A.RunId > 0) and (B.RunId > 0) then
+  begin
+    Exit(A.RunId = B.RunId);
+  end;
+  Result := A.Number = B.Number;
+end;
+
+/// <summary>ANew, bei demselben Lauf und Ergebnis mit den Testzahlen aus AOld, wenn sie diesmal fehlen (Artefakt
+/// nicht rechtzeitig geladen).</summary>
+function WithKnownTests(const AOld, ANew: TAtlasCiBuild): TAtlasCiBuild;
+begin
+  Result := ANew;
+  if not ANew.TestsKnown and AOld.TestsKnown and SameBuild(AOld, ANew) and (AOld.Outcome = ANew.Outcome) then
+  begin
+    Result.TestsKnown := True;
+    Result.Passed := AOld.Passed;
+    Result.Failed := AOld.Failed;
+    Result.Skipped := AOld.Skipped;
+    Result.Failures := AOld.Failures;
+  end;
+end;
+
 class function TAtlasTestResults.Recorded(const AOld: TAtlasProjectCi; const AJob: TAtlasCiJob;
   ASucceeded: Boolean; const ABuild: TAtlasCiBuild; AError: TAtlasCiFetchError; ANowUtc: TDateTime): TAtlasProjectCi;
 begin
@@ -441,7 +467,7 @@ begin
   begin
     Result.Error := TAtlasCiFetchError.None;
     Result.At := ANowUtc;
-    Result.Build := ABuild;
+    Result.Build := WithKnownTests(Result.Build, ABuild);
   end
   else
   begin
@@ -481,7 +507,7 @@ class function TAtlasTestResults.TurnedRed(const AOld: TAtlasProjectCi; const AJ
   const ANew: TAtlasCiBuild): Boolean;
 begin
   Result := AOld.Matches(AJob) and AOld.HasBuild and (ANew.Number > 0) and
-    (ANew.Number <> AOld.Build.Number) and (CiLevel(AOld.Build) <> TAtlasTestLevel.Failed) and
+    not SameBuild(AOld.Build, ANew) and (CiLevel(AOld.Build) <> TAtlasTestLevel.Failed) and
     (CiLevel(ANew) = TAtlasTestLevel.Failed);
 end;
 
@@ -570,17 +596,13 @@ begin
 end;
 
 class function TAtlasTestResults.ProviderCaption(const AProvider: string): string;
-const
-  // Produktnamen der CI-Anbieter (#763, #1435), unübersetzt.
-  cProviders: array[0..3] of string = ('jenkins', 'github', 'gitlab', 'teamcity');
-  cCaptions: array[0..3] of string = ('Jenkins', 'GitHub Actions', 'GitLab CI', 'TeamCity');
 var
   mIndex: Integer;
 begin
-  mIndex := IndexText(AProvider, cProviders);
+  mIndex := IndexText(AProvider, TAtlasCiJob.cProviders);
   if mIndex >= 0 then
   begin
-    Result := cCaptions[mIndex];
+    Result := TAtlasCiJob.cProviderCaptions[mIndex];
   end
   else if AProvider = '' then
   begin

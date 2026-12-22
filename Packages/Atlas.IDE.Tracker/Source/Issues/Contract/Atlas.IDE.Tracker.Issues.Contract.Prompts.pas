@@ -21,9 +21,11 @@ type
     /// </summary>
     function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
     /// <summary>Benutzer und API-Token für den Build-Server AServer (#763); das Token verdeckt und nie vorbelegt.
-    /// False bei Abbruch; beide leer = Zugang entfernen.</summary>
-    function AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
-    /// <summary>Nur ein Token, verdeckt (Issue-Tracker, #765). False bei Abbruch; leer = Zugang entfernen.</summary>
+    /// AUserOptional: Der Server nimmt auch ein Token ohne Benutzer (#1435), die Beschriftung sagt es. False bei
+    /// Abbruch; beide leer = Zugang entfernen.</summary>
+    function AskCiLogin(const AServer: string; AUserOptional: Boolean; var AUser, AToken: string): Boolean;
+    /// <summary>Nur ein Token, verdeckt (Issue-Tracker #765, GitHub Actions und GitLab CI #1435). False bei Abbruch;
+    /// leer = Zugang entfernen.</summary>
     function AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
     /// <summary>Text in die Zwischenablage; False, wenn sie gerade belegt ist.</summary>
     function CopyText(const AText: string): Boolean;

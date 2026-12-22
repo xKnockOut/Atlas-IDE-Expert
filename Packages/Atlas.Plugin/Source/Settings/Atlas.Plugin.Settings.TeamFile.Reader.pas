@@ -123,7 +123,8 @@ uses
   System.Generics.Collections, // Inline TJSONObject.GetPair, TJSONArray.GetValue (H2443)
   Atlas.Text.Checkin,
   Atlas.Text.Jsonc,
-  Atlas.Text.DebugDisplay;
+  Atlas.Text.DebugDisplay,
+  Atlas.Plugin.CiBuild.Contract;
 
 function IsPrefixText(const AText: string): Boolean;
 var
@@ -577,7 +578,7 @@ begin
   Result := True;
   case IndexStr(AKey, ['provider', 'url', 'job', 'multibranch']) of
     cProvider:
-      Result := ReadProvider(AValue, APath, ['jenkins'], ACi.Provider);
+      Result := ReadProvider(AValue, APath, TAtlasCiJob.cProviders, ACi.Provider);
     cUrl:
       ReadUrl(AValue, APath, ACi.Url);
     cJob:
@@ -847,8 +848,8 @@ begin
     Report(TAtlasTeamIssueKind.WrongType, 'ci');
     Exit;
   end;
+  // Ohne "provider" gilt welcomePage.tests.ci.provider (Vorgabe jenkins).
   mCi := Default(TAtlasTeamCi);
-  mCi.Provider := 'jenkins';
   for mIndex := 0 to TJSONObject(AValue).Count - 1 do
   begin
     mKey := TJSONObject(AValue).Pairs[mIndex].JsonString.Value;
