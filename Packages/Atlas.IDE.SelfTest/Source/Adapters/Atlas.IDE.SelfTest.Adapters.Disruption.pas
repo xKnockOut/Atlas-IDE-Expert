@@ -1,8 +1,8 @@
 ﻿/// <summary>Stört die laufende IDE im Auftrag eines Szenarios und stellt sie danach zurück.</summary>
 /// <remarks>
 /// Szenarien melden Module ab und an (#3926) und lösen Störfälle aus (#4013). Diese Unit reicht beides an Base weiter
-/// und merkt sich, was zurückzustellen ist: abgemeldete Module, entladene Packages, offene Störungen. Restore geht alles
-/// rückwärts durch und macht nach einem Fehler weiter, damit ein Modul, das nicht zurückkommt, die übrigen nicht
+/// und merkt sich, was zurückzustellen ist: abgemeldete Module, entladene Packages, offene Störungen. Restore geht
+/// alles rückwärts durch und macht nach einem Fehler weiter, damit ein Modul, das nicht zurückkommt, die übrigen nicht
 /// mitnimmt. Die Teile der IDE kommen als Erzeuger-Record (TAtlasDisruptionHost); so läuft der Ablauf auch ohne IDE.
 /// Den Selbsttest selbst meldet er nie ab: Mit ihm verschwände der Lauf. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.SelfTest.Adapters.Disruption;

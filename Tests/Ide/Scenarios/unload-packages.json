@@ -20,6 +20,10 @@
           "key": "Ctrl+Space"
         },
         {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        },
+        {
           "unload": "{module}",
           "package": true
         },

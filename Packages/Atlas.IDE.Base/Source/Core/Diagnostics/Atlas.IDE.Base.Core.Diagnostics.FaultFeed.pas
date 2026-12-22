@@ -1,11 +1,12 @@
 ﻿/// <summary>Verbindet die Störungen des Selbsttests mit den Einhängepunkten und räumt danach auf.</summary>
 /// <remarks>
-/// Störfälle im Selbsttest (#4013): Solange in der Registry jemand IAtlasFaultInjection anmeldet, fragen die Einhängepunkte
-/// (TAtlasFaultPoints) diesen Vorrat. Geht der Vertrag, etwa am Ende eines Szenarios oder mit dem Modul, stellt Base den
-/// Stand von vorher her: Seitdem abgeschaltete Funktionen und Datenquellen laufen wieder, ausgelöste Fehler unter der
-/// Grenze der Sicherung zählen nicht mehr, und die Bremse der Hänger-Sicherung ist für jede aufgehaltene Funktion
-/// gelöst. Was vorher schon aus war, bleibt aus. So hinterlässt auch ein abgebrochener Lauf nichts.
-/// Ohne den Vertrag ist keine Quelle gesetzt. An- und Abmelden nur im Hauptthread; gefragt wird aus jedem.</remarks>
+/// Störfälle im Selbsttest (#4013): Solange in der Registry jemand IAtlasFaultInjection anmeldet, fragen die
+/// Einhängepunkte (TAtlasFaultPoints) diesen Vorrat. Geht der Vertrag, etwa am Ende eines Szenarios oder mit dem
+/// Modul, stellt Base den Stand von vorher her: Seitdem abgeschaltete Funktionen und Datenquellen laufen wieder,
+/// ausgelöste Fehler unter der Grenze der Sicherung zählen nicht mehr, und die Bremse der Hänger-Sicherung ist für
+/// jede aufgehaltene Funktion gelöst. Was vorher schon aus war, bleibt aus. So hinterlässt auch ein abgebrochener Lauf
+/// nichts. Ohne den Vertrag ist keine Quelle gesetzt. An- und Abmelden nur im Hauptthread; gefragt wird aus
+/// jedem.</remarks>
 unit Atlas.IDE.Base.Core.Diagnostics.FaultFeed;
 
 interface

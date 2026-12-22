@@ -1,5 +1,5 @@
-﻿/// <summary>An- und Abmelden der geladenen Module als Methodenreferenzen, damit Base es in der laufenden IDE wiederholen
-/// kann.</summary>
+﻿/// <summary>An- und Abmelden der geladenen Module als Methodenreferenzen, damit Base es in der laufenden IDE
+/// wiederholen kann.</summary>
 /// <remarks>
 /// Jedes Modul meldet sich in seiner Initialisierung über Enter an und in der Finalisierung über Leave ab (gerufen über
 /// TAtlasModuleHost). Dazwischen steht es hier mit beiden Methoden: Der Selbsttest „Entladen“ (#3926) ruft sie über

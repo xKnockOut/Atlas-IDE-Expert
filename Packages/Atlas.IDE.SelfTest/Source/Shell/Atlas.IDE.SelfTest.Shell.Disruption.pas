@@ -3,8 +3,8 @@
 /// <remarks>
 /// Szenarien melden Module ab, entladen Packages und lösen Störfälle aus (#3926, #4013). Hier entstehen die Adapter
 /// dafür: Ab- und Anmelden und das Beenden des Servers stellt Base in der Registry bereit, den Vorrat an Störungen
-/// meldet der Selbsttest über seinen eigenen Scope an, solange ein Szenario stört. Fehlt Base ein Teil, scheitern nur die
-/// Schritte, die es brauchen.</remarks>
+/// meldet der Selbsttest über seinen eigenen Scope an, solange ein Szenario stört. Fehlt Base ein Teil, scheitern nur
+/// die Schritte, die es brauchen.</remarks>
 unit Atlas.IDE.SelfTest.Shell.Disruption;
 
 interface

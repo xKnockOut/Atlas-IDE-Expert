@@ -1,5 +1,5 @@
-﻿/// <summary>Was der Ablauf eines Szenarios mit der IDE tut: Schritte ausführen, Prüfpunkte lesen, die IDE zurückstellen.
-/// </summary>
+﻿/// <summary>Was der Ablauf eines Szenarios mit der IDE tut: Schritte ausführen, Prüfpunkte lesen, die IDE
+/// zurückstellen.</summary>
 /// <remarks>
 /// Trennt den Umgang mit der IDE von der Zustandsmaschine (Atlas.IDE.SelfTest.Scenarios.Stepper): Sie entscheidet, wann
 /// ein Schritt dran ist, hier steht, was er heißt. Merkt sich dabei, ob ein Schritt die IDE gestört hat (#3926, #4013),

@@ -2,11 +2,11 @@
 /// </summary>
 /// <remarks>
 /// Module dürfen jederzeit kommen und gehen (Modulregel 2), und nach dem Abmelden erreicht nichts mehr das Modul
-/// (Regel 3). Der Selbsttest „Entladen“ (#3926) prüft beides an der laufenden IDE und braucht dafür Base: Abgemeldet und
-/// angemeldet wird auf demselben Weg wie beim Entladen und Laden des Packages, nur bleibt dessen Code geladen. So lässt
-/// sich zählen, was danach noch ankommt, statt dass die IDE abstürzt.
-/// Base stellt IAtlasModuleCycle bereit und kennt weiter keine Modulnamen (Regel 9): Die Kennungen kommen aus den
-/// Anmeldungen. Nur im Hauptthread und nie aus einem Aufruf des Moduls heraus, das gerade abgemeldet wird.</remarks>
+/// (Regel 3). Der Selbsttest „Entladen“ (#3926) prüft beides an der laufenden IDE und braucht dafür Base: Abgemeldet
+/// und angemeldet wird auf demselben Weg wie beim Entladen und Laden des Packages, nur bleibt dessen Code geladen. So
+/// lässt sich zählen, was danach noch ankommt, statt dass die IDE abstürzt. Base stellt IAtlasModuleCycle bereit und
+/// kennt weiter keine Modulnamen (Regel 9): Die Kennungen kommen aus den Anmeldungen. Nur im Hauptthread und nie aus
+/// einem Aufruf des Moduls heraus, das gerade abgemeldet wird.</remarks>
 unit Atlas.IDE.Base.Foundation.ModuleCycle;
 
 interface

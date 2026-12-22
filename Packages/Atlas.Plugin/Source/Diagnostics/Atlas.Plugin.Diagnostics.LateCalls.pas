@@ -1,11 +1,11 @@
 ﻿/// <summary>Zählt Aufrufe, die ein Modul nach dem Abmelden noch erreichen.</summary>
 /// <remarks>
-/// Modulregel 3 verlangt: Nach dem Abmelden erreicht nichts mehr das Modul. Der Selbsttest „Entladen“ (#3926) meldet ein
-/// Modul ab, lässt die IDE weiterlaufen und beobachtet so lange dessen Package (Watch). Die Stellen, über die Atlas Code
-/// eines Moduls ruft, melden jeden Eintrag: TAtlasMainThread und die Antworten an Module über Note, TAtlasGuard.Run über
-/// NoteEvent (Zeitgeber oder Ereignis). Gehört der Code zu einem beobachteten Package, zählt der Aufruf mit Weg und
-/// Methode; Unwatch beendet das und liefert die Zahlen.
-/// Ohne Beobachtung kostet ein Eintrag einen Vergleich. Alles darf aus jedem Thread kommen.</remarks>
+/// Modulregel 3 verlangt: Nach dem Abmelden erreicht nichts mehr das Modul. Der Selbsttest „Entladen“ (#3926) meldet
+/// ein Modul ab, lässt die IDE weiterlaufen und beobachtet so lange dessen Package (Watch). Die Stellen, über die
+/// Atlas Code eines Moduls ruft, melden jeden Eintrag: TAtlasMainThread und die Antworten an Module über Note,
+/// TAtlasGuard.Run über NoteEvent (Zeitgeber oder Ereignis). Gehört der Code zu einem beobachteten Package, zählt der
+/// Aufruf mit Weg und Methode; Unwatch beendet das und liefert die Zahlen. Ohne Beobachtung kostet ein Eintrag einen
+/// Vergleich. Alles darf aus jedem Thread kommen.</remarks>
 unit Atlas.Plugin.Diagnostics.LateCalls;
 
 interface

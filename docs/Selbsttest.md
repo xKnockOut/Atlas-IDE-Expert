@@ -87,6 +87,8 @@ Ein Schritt `key` (`Ctrl+Space`, `F12`, `Alt+Shift+Left` …) sendet echte Tasta
 - Die IDE ist das Vordergrundfenster dieses Prozesses; sonst scheitert der Schritt mit „Die IDE ist nicht das vorderste Fenster; Tasten kämen dort nicht an.“ Wer den Selbsttest laufen lässt, fasst Tastatur und Fenster in dieser Zeit nicht an.
 - Ein Editorfenster ist offen (der Lauf öffnet die Datei des Szenarios).
 
+Die IDE verarbeitet eine Taste erst in ihrer Nachrichtenschleife. Der nächste Schritt läuft deshalb erst im nächsten Takt (etwa 100 ms später); wer die Wirkung braucht, etwa eine offene Vervollständigung, wartet mit `waitFor` darauf.
+
 Ein unbekanntes Kürzel macht nur das Szenario ungültig, schon beim Einlesen.
 
 ### Bericht
@@ -117,6 +119,7 @@ Der Hover lässt sich nicht per Tastatur auslösen; sein Szenario ist ein Handsc
 |---|---|---|---|
 | `hang.max` | Selbsttest | Text | der längste Hänger des Hauptthreads seit Beginn des Szenarios in Millisekunden, gemessen am eigenen Takt (etwa 100 ms zählen immer mit); braucht den Einfrier-Wächter nicht |
 | `server.running` | Base | Text | `true`, wenn der Server läuft und antworten kann, sonst `false` |
+| `server.restarted` | Base | Text | `true`, sobald der Server nach dem letzten `server.kill` neu gestartet ist, sonst `false`; bleibt stehen, auch wenn das kurze Fehlen des Servers zwischen zwei Takte fiel |
 | `status.server` | Base | Text | die Zeile „Server“ des Statusfelds, in der Sprache der Oberfläche |
 | `guard.tripped` | Base | Liste | was die Sicherungen nach Fehlern oder Hängern abgeschaltet haben: `feature:<Kennung>` je Funktion, `provider:<Name>` je Datenquelle |
 | `guard.braked` | Base | Liste | Funktionen, deren Takt die Hänger-Sicherung verlängert hat, als `feature:<Kennung>` |
@@ -127,7 +130,7 @@ Funktionen und Module stehen mit ihrer Kennung aus dem Quelltext, damit ein Szen
 
 ## Module ab- und wieder anmelden (`unload`, `load`)
 
-`{ "unload": "atlas.bookmarks" }` meldet ein Modul in der laufenden IDE ab, auf demselben Weg wie beim Entladen seines Packages; `load` meldet es wieder an (#3926). Der Code bleibt dabei im Speicher: Erreicht danach noch ein Zeitgeber, ein eingereihter Aufruf, ein Ereignis der IDE oder eine Serverantwort das Modul, stürzt nichts ab, sondern der Aufruf zählt und steht mit seiner Methode in `module.lateCalls`. So wird aus einer seltenen Zugriffsverletzung ein Befund mit Namen (Modulregel 3 in [Architektur.md](Architektur.md)). Fenster und `get_last_selftest` zeigen ihn als erhaltenen Wert des gescheiterten Schritts.
+`{ "unload": "atlas.bookmarks" }` meldet ein Modul in der laufenden IDE ab, auf demselben Weg wie beim Entladen seines Packages; `load` meldet es wieder an (#3926). Der Code bleibt dabei im Speicher: Erreicht danach noch ein Zeitgeber, ein eingereihter Aufruf, ein Ereignis der IDE oder eine Serverantwort das Modul, stürzt nichts ab, sondern der Aufruf zählt und steht mit seiner Methode in `module.lateCalls`. So wird aus einer seltenen Zugriffsverletzung ein Befund mit Namen (Modulregel 3 in [Architektur.md](Architektur.md)). Fenster und `get_last_selftest` zeigen ihn als erhaltenen Wert des gescheiterten Schritts. Scheitert beim Abmelden ein Teil des Moduls, laufen die übrigen Teile trotzdem ab; der Fehler steht im Protokoll (`… not unregistered cleanly: …`) und lässt ein Szenario mit `noLogException` scheitern.
 
 - Ein Szenario mit `"forEachModule": {}` gilt für jedes Modul der laufenden IDE: Der Lauf macht daraus eins je Modul, mit der Kennung hinter der eigenen (`module.atlas.bookmarks`). `{module}` in Titel, Schritten und Erwartungen steht für die Kennung; `"exclude": ["atlas.help"]` nimmt Module aus. Kein Name steht im Code, ein neues Modul ist von selbst dabei.
 - Der Selbsttest selbst lässt sich nicht abmelden.
@@ -141,7 +144,7 @@ Ein Schritt `fault` löst einen Störfall aus (#4013), damit die Notfallpfade ni
 |---|---|---|
 | `server.kill` | | beendet den Serverprozess hart, ohne Vorwarnung |
 | `server.stall` | `ms` | hält die Antworten des Servers ab jetzt so lange zurück |
-| `provider.throw` | `name`, `count` | die Datenquelle der Vervollständigung mit diesem Namen wirft bei ihren nächsten Aufrufen |
+| `provider.throw` | `name`, `count` | die Datenquelle der Vervollständigung mit diesem Namen wirft bei ihren nächsten Abfragen |
 | `module.timerThrow` | `name`, `count` | der geschützte Aufruf der Funktion wirft |
 | `module.timerStall` | `name`, `ms`, `count` | der geschützte Aufruf der Funktion hält den Hauptthread so lange auf |
 
@@ -189,11 +192,11 @@ Der Satz `smoke` (`Tests/Ide/Scenarios/smoke.json`) hat 14 Szenarien:
 | `server.kill` | Server stirbt, während die Vervollständigung auf ihn wartet | er startet von selbst neu, keine Funktion ist abgeschaltet, die IDE steht nie länger als 500 ms |
 | `server.after-kill` | keine | die Vervollständigung liefert nach dem Neustart wieder Einträge |
 | `server.stall` | Server antwortet vier Sekunden nicht | die IDE bleibt bedienbar (`hang.max` unter 500), danach liefert die Vervollständigung |
-| `provider.throw` | die Vorlagen der Vervollständigung werfen dreimal | nur diese Quelle ist abgeschaltet, die übrigen Einträge kommen weiter |
+| `provider.throw` | die Vorlagen werfen bei drei Vervollständigungen nacheinander | nur diese Quelle ist abgeschaltet, die übrigen Einträge kommen weiter |
 | `timer.throw` | die Navigationsleiste wirft dreimal | nur sie ist abgeschaltet, die Vervollständigung arbeitet |
 | `timer.stall` | die Navigationsleiste hält die IDE dreimal 1,5 Sekunden auf | die Hänger-Sicherung schaltet nur sie ab |
 
-`timer.stall` setzt die Vorgaben der Hänger-Sicherung voraus (`diagnostics.hangGuard` an, Schwelle höchstens 1500 ms).
+`timer.stall` setzt die Vorgaben der Hänger-Sicherung voraus (`diagnostics.hangGuard` an, Schwelle höchstens 1300 ms: Der Einfrier-Wächter misst einen Hänger bis zu gut 100 ms kürzer, als er dauert).
 
 `unload` (`Tests/Ide/Scenarios/unload.json`) meldet bei offener Vervollständigung jedes Modul ab, lässt die IDE mit Tasten und Vervollständigung fünf Sekunden weiterlaufen und meldet es wieder an: keine späten Aufrufe, derselbe Zustand wie vorher, keine Ausnahme im Protokoll. Vier weitere Szenarien tun dasselbe mit offenem Fenster eines Moduls (Lesezeichen, Haltepunkte, Tests, Architektur) und öffnen es danach wieder.
 

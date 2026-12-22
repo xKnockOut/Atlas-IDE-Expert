@@ -3,8 +3,8 @@
 /// Zweite Stufe von „Entladen“ (#3926): Beim Ab- und Anmelden über Base bleibt der Code des Moduls im Speicher; erst
 /// hier verschwindet er. Hält jemand noch einen Verweis darauf, stürzt die IDE ab, und genau das soll ein eigener Satz
 /// zeigen, nie der normale Lauf. Der Weg geht nicht über die Package-Dienste der IDE, denn die tragen das Package in
-/// der Liste der bekannten Packages aus: Danach fehlte es nach dem nächsten Start. Nach so einem Lauf gehört die IDE neu
-/// gestartet; sie kennt das Package noch unter seinem alten Platz im Speicher. Nur im Hauptthread.</remarks>
+/// der Liste der bekannten Packages aus: Danach fehlte es nach dem nächsten Start. Nach so einem Lauf gehört die IDE
+/// neu gestartet; sie kennt das Package noch unter seinem alten Platz im Speicher. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.SelfTest.Adapters.PackageSwitch;
 
 interface

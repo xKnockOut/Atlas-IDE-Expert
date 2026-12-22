@@ -1,8 +1,9 @@
 ﻿unit Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests;
 
-// Tests für die Sätze, die die IDE stören (#3926 „unload“ und „unload-packages“, #4013 „robust“): Sie lesen ohne Fehler,
-// jeder Notfallpfad hat ein Szenario, und Prüfpunkte, Funktionen, Datenquellen, Module und Befehle gibt es im Quelltext.
-// So bricht ein umbenannter Befehl hier und nicht erst in der IDE. Ob die Szenarien dort bestehen, zeigt erst der Lauf.
+// Tests für die Sätze, die die IDE stören (#3926 „unload“ und „unload-packages“, #4013 „robust“): Sie lesen ohne
+// Fehler, jeder Notfallpfad hat ein Szenario, und Prüfpunkte, Funktionen, Datenquellen, Module und Befehle gibt es im
+// Quelltext. So bricht ein umbenannter Befehl hier und nicht erst in der IDE. Ob die Szenarien dort bestehen, zeigt
+// erst der Lauf.
 
 interface
 
@@ -29,7 +30,8 @@ type
     /// <summary>Gestörte Funktionen und Datenquellen heißen wie im Quelltext.</summary>
     [Test]
     procedure FaultsNameRealTargets;
-    /// <summary>„unload“ meldet je Modul ab und an, wartet dazwischen auf späte Aufrufe und vergleicht danach.</summary>
+    /// <summary>„unload“ meldet je Modul ab und an, wartet dazwischen auf späte Aufrufe und vergleicht
+    /// danach.</summary>
     [Test]
     procedure UnloadChecksLateCallsAndState;
     /// <summary>Packages entlädt nur der eigene Satz, und zwar immer.</summary>
@@ -71,8 +73,8 @@ const
   cMinRobust = 4;
 
 type
-  /// <summary>Befehl eines Szenarios und die Unit (unter Packages), die ihn anlegt; Module: Kennung des Moduls und
-  /// seine Klasse, '' bei Base.</summary>
+  /// <summary>Befehl eines Szenarios und die Unit (unter Packages), die ihn anlegt; Module: Kennung des Moduls,
+  /// ModuleUnit: seine Klasse.</summary>
   TCommandSource = record
     Command: string;
     CommandUnit: string;
@@ -81,10 +83,7 @@ type
   end;
 
 const
-  cCommands: array[0..4] of TCommandSource = (
-    (Command: 'Atlas.DiagnosticWindow';
-     CommandUnit: 'Atlas.IDE.Base/Source/Core/Diagnostics/Atlas.IDE.Base.Core.Diagnostics.Timing.pas';
-     Module: ''; ModuleUnit: ''),
+  cCommands: array[0..3] of TCommandSource = (
     (Command: 'Atlas.BookmarkWindow';
      CommandUnit: 'Atlas.IDE.Bookmarks/Source/Shell/Atlas.IDE.Bookmarks.Shell.Commands.pas';
      Module: 'atlas.bookmarks';
@@ -279,11 +278,12 @@ var
   mScenario: TAtlasScenario;
   mStep: TAtlasScenarioStep;
   mIndex: Integer;
-  mModule: string;
+  mModule, mModuleUnit: string;
 begin
   for mScenario in TAtlasTestSets.Load(cUnload).Scenarios do
   begin
     mModule := '';
+    mModuleUnit := '';
     for mStep in mScenario.Steps do
     begin
       if mStep.Kind = TAtlasScenarioStepKind.Command then
@@ -292,11 +292,12 @@ begin
         Assert.IsTrue(mIndex >= 0, mScenario.Id + ': Befehl ohne Fundstelle in cCommands: ' + mStep.Command);
         AssertNamedIn(cCommands[mIndex].CommandUnit, mStep.Command);
         mModule := cCommands[mIndex].Module;
+        mModuleUnit := cCommands[mIndex].ModuleUnit;
       end
       else if (mStep.Kind = TAtlasScenarioStepKind.Unload) and (mModule <> '') then
       begin
         Assert.AreEqual(mModule, mStep.Command, mScenario.Id);
-        AssertNamedIn(cCommands[mIndex].ModuleUnit, mModule);
+        AssertNamedIn(mModuleUnit, mModule);
       end;
     end;
   end;

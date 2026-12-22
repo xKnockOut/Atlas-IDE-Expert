@@ -40,8 +40,8 @@ type
     /// <summary>Die letzten Zeilen des Protokolls seit AMark (höchstens cMaxLogLines).</summary>
     class function LogTail(const AHost: IAtlasScenarioHost; AMark: Int64): TArray<string>; static;
     /// <summary>Steht in der Protokollzeile eine Ausnahme (Fehlerzeile von Atlas, ein nicht sauber abgemeldetes Modul
-    /// oder eine bekannte Ausnahmeklasse)? Eine Störung, die ein Szenario selbst ausgelöst hat (EAtlasInjectedFault), zählt nicht.
-    /// </summary>
+    /// oder eine bekannte Ausnahmeklasse)? Eine Störung, die ein Szenario selbst ausgelöst hat (EAtlasInjectedFault),
+    /// zählt nicht.</summary>
     class function IsLogException(const ALine: string): Boolean; static;
     /// <summary>Text des Schritts für Ergebnis und Fenster: Befehl oder Taste, bei „warten“ und „halten“ der Prüfpunkt,
     /// beim Ab- und Anmelden dazu das Modul, bei einer Störung ihr Name und was sie trifft.</summary>

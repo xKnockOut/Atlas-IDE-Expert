@@ -26,15 +26,15 @@
           "fault": "server.kill"
         },
         {
-          "waitFor": "server.running",
-          "equals": "false",
-          "timeoutMs": 10000
-        },
-        {
           "key": "Escape"
         },
         {
           "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "server.restarted",
+          "equals": "true",
+          "timeoutMs": 60000
         },
         {
           "waitFor": "server.running",
@@ -155,6 +155,16 @@
           "fault": "provider.throw",
           "name": "TAtlasSnippetCompletionProvider",
           "count": 3
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        },
+        {
+          "key": "Escape"
         },
         {
           "key": "Ctrl+Space"
