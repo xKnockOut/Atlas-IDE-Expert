@@ -90,6 +90,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Math,
   System.Generics.Collections,
   System.Diagnostics,
@@ -352,6 +353,16 @@ begin
   end;
 end;
 
+/// <summary>Die aufgerufene Methode ACallee für die Suche nach Umsetzungen, bei Überladungen nur diese Fassung.
+/// </summary>
+function MethodOf(const ACallee: TResolvedSymbol; AInterface: Boolean): TImplementationMethod;
+begin
+  Result := TImplementationMethod.Create(ACallee.Container, ACallee.Name, ACallee.FileName, AInterface);
+  // Eine überschreibende Methode wiederholt „overload“ nicht, hat aber genau die Parameter ihrer Fassung.
+  Result.Overloaded := MatchText('overload', ACallee.Directives) or MatchText('override', ACallee.Directives);
+  Result.ParamTypes := ACallee.ParamTypes;
+end;
+
 /// <summary>Die Methode der Umsetzung ASite als Ziel eines Aufrufs.</summary>
 function TargetOf(const ASite: TImplementationSite): TResolvedSymbol;
 begin
@@ -372,8 +383,7 @@ var
   mSite: TImplementationSite;
   mTarget: TResolvedSymbol;
 begin
-  for mSite in TImplementationSites.Find(Index, nil, ACall.Callee.Container, ACall.Callee.Name, ACall.Callee.FileName,
-    AInterface) do
+  for mSite in TImplementationSites.Find(Index, MethodOf(ACall.Callee, AInterface)) do
   begin
     if mSite.Kind = TImplementationKind.Abstract_ then
     begin
