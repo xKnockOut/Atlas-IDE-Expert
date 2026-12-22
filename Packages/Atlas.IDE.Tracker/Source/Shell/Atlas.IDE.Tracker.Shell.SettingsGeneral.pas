@@ -70,6 +70,8 @@ type
     PreviewDevelopment: TCheckBox;
     Notify: TCheckBox;
     NotifyInterval: TEdit;
+    /// <summary>issues.notify.historyDays (#3743).</summary>
+    NotifyHistoryDays: TEdit;
     NotifyScope: array[TAtlasTrackerNotifyPart] of TCheckBox;
     Attach: TCheckBox;
     AttachLogFiles: TEdit;
@@ -261,9 +263,12 @@ const
 var
   mPart: TAtlasTrackerNotifyPart;
 begin
-  // Meldungen zu meinen Issues (#1271): Hauptschalter, darunter Abstand und je Art (#2435, #2461) ein Schalter.
+  // Meldungen zu meinen Issues (#1271): Hauptschalter, darunter Abstand, Aufbewahrung (#3743) und je Art (#2435,
+  // #2461) ein Schalter.
   FView.Notify := Check('issues.notify', TAtlasOptionsTextId.SettingsIssuesNotify);
   FView.NotifyInterval := Number('issues.notify.intervalMinutes', TAtlasOptionsTextId.SettingsIssuesNotifyInterval);
+  FView.NotifyHistoryDays := Number('issues.notify.historyDays',
+    TAtlasOptionsTextId.SettingsIssuesNotifyHistoryDays);
   for mPart := Low(TAtlasTrackerNotifyPart) to High(TAtlasTrackerNotifyPart) do
   begin
     FView.NotifyScope[mPart] := FRows.AddOwnCheck(cNotifyScopeKey, TAtlasOptionsStrings.Text(cScopeTexts[mPart]));

@@ -10,9 +10,10 @@
 ///   ATL-301: Anna Muster hat dich erwähnt                         (#2461)
 ///   ATL-2052 ist wieder offen: „Die Lesezeichen fehlen.“ (Jana)   (#2127)
 ///   ATL-2052 ist wieder offen · Zustand → In Bearbeitung          (#2127)
-/// Text der Meldung ist der Titel des Issues, bei einer Erwähnung der
-/// Kommentar („@anna kannst du …“). Fehler nennen den Server, nie
-/// das Token.</remarks>
+/// Text der Meldung ist der Titel des Issues, bei einer Erwähnung der Kommentar
+/// („@anna kannst du …“), im Verlauf (#3743) der Titel mit Zitat:
+///   Lesezeichen fehlen · „Tritt auch in der 32-Bit-IDE auf.“
+/// Fehler nennen den Server, nie das Token.</remarks>
 unit Atlas.IDE.Tracker.Issues.NoticeText;
 
 interface
@@ -27,6 +28,8 @@ type
   public const
     /// <summary>Trenner zwischen den Teilen einer Meldung.</summary>
     cSeparator = ' · ';
+    /// <summary>So lang ist das Zitat eines Kommentars höchstens.</summary>
+    cMaxQuote = 200;
   public
     /// <summary>Titel der Meldung zu einem Issue: Kennung und was neu ist (Zuweisung, Kommentare, Zustand).
     /// </summary>
@@ -48,12 +51,16 @@ type
     /// <summary>Text der Fehlermeldung: AMessage des Trackers (falls vorhanden) und wie Atlas weiter fragt.
     /// </summary>
     class function ErrorText(const AMessage: string): string; static;
+    /// <summary>Text der Meldung im Verlauf: Titel des Issues, dahinter der neueste Kommentar als Zitat. Ohne Zitat,
+    /// wenn schon der Titel der Meldung zitiert (AReopen mit Kommentar).</summary>
+    class function HistoryText(const ANotice: TAtlasTrackerNotice; const AReopen: TAtlasTrackerReopen): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Lines,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -77,7 +84,7 @@ begin
   Result := ANotice.Title;
   if ANotice.Mention and (ANotice.LastComment <> '') then
   begin
-    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyMentionText, [ANotice.LastComment]);
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyQuote, [ANotice.LastComment]);
   end;
 end;
 
@@ -203,6 +210,25 @@ begin
     Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyErrorReason, [Trim(AMessage)])
       + sLineBreak + Result;
   end;
+end;
+
+class function TAtlasTrackerNoticeText.HistoryText(const ANotice: TAtlasTrackerNotice;
+  const AReopen: TAtlasTrackerReopen): string;
+var
+  mQuote: string;
+begin
+  Result := ANotice.Title;
+  mQuote := TTextLines.ShortLine(ANotice.LastComment, cMaxQuote);
+  if (mQuote = '') or (AReopen.Comment <> '') then
+  begin
+    Exit;
+  end;
+  mQuote := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyQuote, [mQuote]);
+  if Result <> '' then
+  begin
+    Result := Result + cSeparator;
+  end;
+  Result := Result + mQuote;
 end;
 
 end.

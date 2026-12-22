@@ -97,11 +97,11 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Notifications.Listeners,
   Atlas.Plugin.Build.Verdict,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Plugin.Build.Notices;
+  Atlas.Plugin.Build.Notices,
+  Atlas.Plugin.Notifications.TestSupport;
 
 const
   cServerSource = TAtlasNotificationSources.cServer;
@@ -394,25 +394,6 @@ begin
   mCenter.RemoveListener(mHandle);
   mCenter.Notify(cServerSource, TAtlasNotificationSeverity.Info, 'b', '');
   Assert.AreEqual(3, mCalls, 'abgemeldet');
-end;
-
-/// <summary>Dem Modul gehören genau die Methodenreferenzen an AModule.</summary>
-function OwnedIs(const AModule: TArray<Pointer>): TAtlasOwnedCode;
-var
-  mModule: TArray<Pointer>;
-begin
-  mModule := AModule;
-  Result :=
-    function(AReference: Pointer): Boolean
-    var
-      mCode: Pointer;
-    begin
-      Result := False;
-      for mCode in mModule do
-      begin
-        Result := Result or (mCode = AReference);
-      end;
-    end;
 end;
 
 procedure TAtlasNotificationCenterTests.ReleaseOwnedDropsModuleActionsEverywhere;

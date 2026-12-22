@@ -66,10 +66,15 @@ type
     Mention: Boolean;
     /// <summary>Erster neuer Kommentar (UTC): dort öffnet die Vorschau; 0 ohne.</summary>
     Anchor: TDateTime;
+    /// <summary>Erste Änderung (UTC); mit Time der Zeitraum, den die Meldung zusammenfasst.</summary>
+    First: TDateTime;
     /// <summary>Letzte Änderung (UTC).</summary>
     Time: TDateTime;
     /// <summary>Gleiches Issue (Kennung und Projekt ohne Groß-/Kleinschreibung).</summary>
     function Matches(const AKey, AProject: string): Boolean;
+    /// <summary>Handelt AOther vom selben: gleiches Issue und beide keine Erwähnung oder dieselbe (gleicher
+    /// Kommentar)?</summary>
+    function SameSubject(const AOther: TAtlasTrackerNotice): Boolean;
   end;
 
   /// <summary>Issue mit Punkt in „Meine Issues“, bis es geöffnet wurde.</summary>
@@ -225,6 +230,12 @@ const
 function TAtlasTrackerNotice.Matches(const AKey, AProject: string): Boolean;
 begin
   Result := SameText(Key, AKey) and SameText(Project, AProject);
+end;
+
+function TAtlasTrackerNotice.SameSubject(const AOther: TAtlasTrackerNotice): Boolean;
+begin
+  Result := (Mention = AOther.Mention) and Matches(AOther.Key, AOther.Project) and
+    (not Mention or SameDateTime(Anchor, AOther.Anchor));
 end;
 
 { TAtlasTrackerNotifyConnection }
@@ -539,6 +550,11 @@ begin
   if AChange.Title <> '' then
   begin
     ANotice.Title := AChange.Title;
+  end;
+  // Älteste zuerst: Die erste Änderung mit Zeitpunkt ist die früheste.
+  if ANotice.First = 0 then
+  begin
+    ANotice.First := AChange.Time;
   end;
   if AChange.Time > ANotice.Time then
   begin

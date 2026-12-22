@@ -114,7 +114,7 @@ type
 
   TAtlasMyIssuesMessageId = (IssueNotifyComment, IssueNotifyComments, IssueNotifyAssignedMe,
     IssueNotifyAssignedOther, IssueNotifyState, IssueNotifyChanged, IssueNotifyMention,
-    IssueNotifyMentionPlain, IssueNotifyMentionText, IssueNotifyStateOpen, IssueNotifyStateClosed,
+    IssueNotifyMentionPlain, IssueNotifyStateOpen, IssueNotifyStateClosed,
     IssueNotifyMore, IssueNotifyErrorToken, IssueNotifyErrorNetwork, IssueNotifyErrorOther, IssueNotifyErrorText,
     IssueNotifyErrorQuery, IssueNotifyErrorUnreadable, IssueNotifyErrorStatus, IssueNotifyErrorReason,
     TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, IssueReopenedNotice,
@@ -129,7 +129,7 @@ type
     IssuesProjectTogether,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
-    WelcomeIssuesFollowFailed, WelcomeIssuesStarred, WelcomeIssuesUnstarred);
+    WelcomeIssuesFollowFailed, WelcomeIssuesStarred, WelcomeIssuesUnstarred, IssueNotifyQuote);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -696,7 +696,6 @@ const
      'geändert',
      '%s hat dich erwähnt',
      'du wurdest erwähnt',
-     '„%s“',
      'offen',
      'geschlossen',
      '%d weitere Issues geändert',
@@ -756,7 +755,8 @@ const
      'Weitere Arbeitskopie %s: keine Arbeitskopie gefunden.',
      'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).',
      '%s wird jetzt beobachtet.',
-     '%s wird nicht mehr beobachtet.'),
+     '%s wird nicht mehr beobachtet.',
+     '„%s“'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -765,7 +765,6 @@ const
      'changed',
      '%s mentioned you',
      'you were mentioned',
-     '“%s”',
      'open',
      'closed',
      '%d more issues changed',
@@ -825,7 +824,8 @@ const
      'Further working copy %s: no working copy found.',
      'Further working copy %s: branch %s not created (%s).',
      'Watching %s.',
-     'No longer watching %s.'));
+     'No longer watching %s.',
+     '“%s”'));
 
 { TAtlasMyIssuesMessages }
 

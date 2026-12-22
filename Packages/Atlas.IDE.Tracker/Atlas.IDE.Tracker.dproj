@@ -289,6 +289,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SprintLoad.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NotifyPlan.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NotifyHistory.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeNotifyHistory.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TestFetch.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CiRepository.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.DevelopmentPlan.pas"/>

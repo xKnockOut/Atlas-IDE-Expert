@@ -12,6 +12,12 @@
 ///   zugewiesen“, „Zustand → …“; mehr als 10 auf einmal ergeben eine
 ///   Sammelmeldung. „Öffnen“ (in der Liste und in der Einblendung) zeigt das
 ///   Issue in „Atlas-Issue“ am ersten neuen Kommentar (#1264), sonst im Browser.
+/// - Verlauf (#3743, issues.notify.historyDays über 0): Jede Meldung steht
+///   einzeln in der Liste, ohne Sammelmeldung, und bleibt über Neustarts bis
+///   zu ihrer Frist (Atlas.IDE.Tracker.Issues.IdeNotifyHistory). Punkte und
+///   Einblendung ändert das nicht. Ein geöffnetes Issue gilt dort als gelesen;
+///   „Als gelesen“ in der Liste lässt den Punkt stehen. Änderungen, die ein
+///   anderes IDE-Fenster schon gemeldet hat, kommen nicht noch einmal hinein.
 /// - Bis zum Öffnen tragen die Issues in „Meine Issues“ einen Punkt, der Titel
 ///   des Bereichs ebenso. Stand (letzte Abfrage, Anmeldename, Punkte) in
 ///   %LOCALAPPDATA%\Atlas\issues\notify.json; beim Einschalten gilt „jetzt“,
@@ -38,6 +44,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.IdeNotifyHistory,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -99,20 +106,23 @@ type
     FLoaded: Boolean;
     FSchedules: TDictionary<string, TAtlasTrackerNotifySchedule>;
     FGeneration: Integer;
-    /// <summary>Takt der IDE: geschützt Poll(False) aufrufen.</summary>
+    /// <summary>Verlauf der Meldungen (#3743).</summary>
+    FHistory: TAtlasIdeIssueNotifyHistory;
+    /// <summary>Takt der IDE: Verlauf pflegen und Poll(False) aufrufen, geschützt.</summary>
     procedure Tick;
     /// <summary>Tracker im Hintergrund abfragen; AOnDemand: sofort, ohne auf den Abstand zu warten.</summary>
     procedure Poll(AOnDemand: Boolean);
     /// <summary>Ergebnis einer Abfrage übernehmen, speichern und melden, wenn es noch zählt.</summary>
     procedure Delivered(const AOutcome: TOutcome);
-    /// <summary>Meldungen ANotices zeigen; ARest: weitere, die nicht mehr gezeigt werden.</summary>
-    procedure Notify(const AJob: TJob; const ANotices: TArray<TAtlasTrackerNotice>; ARest: Integer);
+    /// <summary>Meldungen ANotices (mindestens eine, neueste zuerst) zeigen und die neueste einblenden; ARest: weitere,
+    /// die nicht mehr gezeigt werden. Mit Verlauf steht dort nur, was von AChanges noch keine Meldung enthält.
+    /// </summary>
+    procedure Notify(const AJob: TJob; const AChanges: TArray<TAtlasTrackerChange>;
+      const ANotices: TArray<TAtlasTrackerNotice>; ARest: Integer);
     /// <summary>Fehler AError der Abfrage AJob melden.</summary>
     procedure NotifyError(const AJob: TJob; AError: TAtlasCiFetchError);
-    /// <summary>Einblendung mit Titel, Text und Aktion AAction (ARun) zeigen.</summary>
-    procedure ShowToast(const ATitle, AText, AAction: string; const ARun: TProc);
     /// <summary>Issue AKey des Trackers ATarget am Kommentar AAnchor öffnen; ohne AExact am ältesten ungesehenen, wenn
-    /// es einen gibt.</summary>
+    /// der noch älter ist.</summary>
     procedure OpenIssue(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime; AExact: Boolean);
     /// <summary>Gemerkten Stand einmal aus der Datei laden.</summary>
     procedure EnsureLoaded;
@@ -139,14 +149,15 @@ type
     /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
-    /// <summary>AFolder: Ordner für notify.json (%LOCALAPPDATA%\Atlas\issues).</summary>
+    /// <summary>AFolder: Ordner für notify.json und notify-history.json (%LOCALAPPDATA%\Atlas\issues).</summary>
     constructor Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string);
     destructor Destroy; override;
     /// <summary>Meldungen starten: Takt bei der IDE anmelden; ein zweiter Aufruf wirkt nicht.</summary>
     procedure Start;
     /// <summary>Takt und Einblendung abmelden, kurz auf die Abfrage warten; danach wirkungslos.</summary>
     procedure Stop;
-    /// <summary>Einstellungen geändert: ein- bzw. ausschalten und fällige Verbindungen gleich abfragen.</summary>
+    /// <summary>Einstellungen geändert: ein- bzw. ausschalten, Frist des Verlaufs übernehmen und fällige Verbindungen
+    /// gleich abfragen.</summary>
     procedure Refresh;
     /// <summary>„Meine Issues“ wurde geöffnet: abfragen, wenn die letzte Abfrage mindestens eine Minute her ist.
     /// </summary>
@@ -156,7 +167,7 @@ type
     function Unseen(const ATarget: TAtlasTrackerTarget): TArray<string>;
     /// <summary>Erster neuer Kommentar des Issues mit Punkt (UTC); 0 ohne.</summary>
     function AnchorOf(const ATarget: TAtlasTrackerTarget; const AKey: string): TDateTime;
-    /// <summary>Issue wurde geöffnet: Punkt entfernen.</summary>
+    /// <summary>Issue wurde geöffnet: Punkt entfernen, seine Meldungen im Verlauf gelten als gelesen.</summary>
     procedure Seen(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Mein Anmeldename bei ATarget, wie die Meldungen ihn kennen; '' vor der ersten Abfrage.</summary>
     function LoginOf(const ATarget: TAtlasTrackerTarget): string;
@@ -179,6 +190,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
+  Atlas.IDE.Tracker.Issues.NotifyHistory,
   Atlas.IDE.Tracker.Issues.NotifyPlan,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
@@ -201,11 +213,13 @@ begin
   FFile := TAtlasTrackerNotifyFile.Empty;
   FSchedules := TDictionary<string, TAtlasTrackerNotifySchedule>.Create;
   FWorker := TAtlasWorkerSlot.Create(HInstance);
+  FHistory := TAtlasIdeIssueNotifyHistory.Create(AFolder, nil);
 end;
 
 destructor TAtlasIdeIssueNotify.Destroy;
 begin
   Stop;
+  FHistory.Free;
   FWorker.Free;
   FSchedules.Free;
   inherited;
@@ -216,6 +230,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     begin
+      FHistory.Tick;
       Poll(False);
     end);
 end;
@@ -247,6 +262,7 @@ var
   mSchedule: TAtlasTrackerNotifySchedule;
   mConnection: TAtlasTrackerNotifyConnection;
   mNotices: TArray<TAtlasTrackerNotice>;
+  mChanges: TArray<TAtlasTrackerChange>;
   mRest: Integer;
 begin
   if not FStarted or not FFile.Enabled or AOutcome.Skipped or (AOutcome.Job.Generation <> FGeneration) then
@@ -274,9 +290,9 @@ begin
   mConnection.LastModified := AOutcome.Job.Poll.LastModified;
   mConnection.Language := AOutcome.Job.Poll.Language;
   mConnection.Since := TAtlasTrackerNotify.NextSince(mConnection.Since, AOutcome.Job.Poll.Latest);
-  mNotices := TAtlasTrackerNotify.Summarize(TAtlasTrackerNotify.Foreign(AOutcome.Changes, mConnection.Me),
-    TAtlasTrackerNotify.cMaxNotices, mRest);
-  TAtlasTrackerNotify.MarkUnseen(mConnection, mNotices);
+  mChanges := TAtlasTrackerNotify.Foreign(AOutcome.Changes, mConnection.Me);
+  mNotices := TAtlasTrackerNotify.Summarize(mChanges, TAtlasNotifyPlan.NoticeLimit(FHistory.Active), mRest);
+  TAtlasTrackerNotify.MarkUnseen(mConnection, Copy(mNotices, 0, TAtlasTrackerNotify.cMaxNotices));
   FFile.Put(mConnection);
   SaveFile;
   if AOutcome.Job.Poll.MentionError <> TAtlasCiFetchError.None then
@@ -292,7 +308,7 @@ begin
   begin
     Exit;
   end;
-  Notify(AOutcome.Job, mNotices, mRest);
+  Notify(AOutcome.Job, mChanges, mNotices, mRest);
   if Assigned(FHooks.Changed) then
   begin
     FHooks.Changed();
@@ -303,18 +319,100 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueNotify.Notify(const AJob: TJob; const ANotices: TArray<TAtlasTrackerNotice>; ARest: Integer);
+type
+  /// <summary>Was eine Meldung zeigt und wohin „Öffnen“ führt.</summary>
+  TNoticeContent = record
+    /// <summary>GitHub: das Repository der Meldung, nicht das des Projekts.</summary>
+    Target: TAtlasTrackerTarget;
+    /// <summary>Titel der Meldung.</summary>
+    Title: string;
+    /// <summary>Text der Einblendung: Titel des Issues, bei einer Erwähnung ihr Text.</summary>
+    Text: string;
+    /// <summary>Text im Verlauf, mit Zitat.</summary>
+    History: string;
+    /// <summary>Kommentar, an dem das Issue öffnet (UTC); 0 ohne.</summary>
+    Anchor: TDateTime;
+    /// <summary>Erwähnung (#2461): genau dort öffnen, auch wenn ein älterer Kommentar ungesehen ist.</summary>
+    Exact: Boolean;
+  end;
+
+/// <summary>Wurde das Issue der Meldung ANotice wieder geöffnet (#2127)? Je Meldung genau einmal fragen: Die Erkennung
+/// merkt sich ihre Antwort. Eine Erwähnung ist nie „wieder offen“.</summary>
+function IsReopened(const AHooks: TAtlasIssueNotifyHooks; const ATarget: TAtlasTrackerTarget;
+  const ANotice: TAtlasTrackerNotice; out AReopen: TAtlasTrackerReopen): Boolean;
+begin
+  AReopen := Default(TAtlasTrackerReopen);
+  Result := not ANotice.Mention and Assigned(AHooks.Reopened) and
+    AHooks.Reopened(TAtlasNotifyPlan.NoticeTarget(ATarget, ANotice), ANotice, AReopen);
+  if not Result then
+  begin
+    AReopen := Default(TAtlasTrackerReopen);
+  end;
+end;
+
+/// <summary>Inhalt der Meldung ANotice bei ATarget; wieder geöffnet (AReopened) mit eigenem Titel, Grund und Sprung zum
+/// Kommentar aus AReopen.</summary>
+function ContentOf(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice; AReopened: Boolean;
+  const AReopen: TAtlasTrackerReopen): TNoticeContent;
+begin
+  Result.Target := TAtlasNotifyPlan.NoticeTarget(ATarget, ANotice);
+  Result.Title := TAtlasTrackerNoticeText.Title(ANotice);
+  if AReopened then
+  begin
+    Result.Title := TAtlasTrackerNoticeText.ReopenedTitle(AReopen);
+  end;
+  Result.Text := TAtlasTrackerNoticeText.Body(ANotice);
+  Result.History := TAtlasTrackerNoticeText.HistoryText(ANotice, AReopen);
+  Result.Anchor := TAtlasNotifyPlan.NoticeAnchor(ANotice, AReopened, AReopen);
+  Result.Exact := ANotice.Mention;
+end;
+
+/// <summary>Einträge im Verlauf zur Meldung ANotice: einer aus den Meldungen AMissing über das, was dort noch nicht
+/// steht; keiner, wenn ein anderes IDE-Fenster schon alles gemeldet hat. ANow: Eingang (UTC).</summary>
+function EntriesOf(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice;
+  const AMissing: TArray<TAtlasTrackerNotice>; AReopened: Boolean; const AReopen: TAtlasTrackerReopen;
+  ANow: TDateTime): TArray<TAtlasNotifyHistoryEntry>;
 var
   mNotice: TAtlasTrackerNotice;
-  mTarget: TAtlasTrackerTarget;
-  mOpen: TProc;
-  mCaption, mTitle, mText: string;
-  mCenter: IAtlasNotificationCenter;
-  mIndex: Integer;
-  mMode: TAtlasNotificationMode;
+  mContent: TNoticeContent;
+  mEntry: TAtlasNotifyHistoryEntry;
   mReopen: TAtlasTrackerReopen;
   mReopened: Boolean;
-  mAnchor: TDateTime;
+begin
+  Result := nil;
+  for mNotice in AMissing do
+  begin
+    if mNotice.SameSubject(ANotice) then
+    begin
+      // Den Zustandswechsel hat das andere Fenster gemeldet: Hier bleibt der Kommentar.
+      mReopened := AReopened and (mNotice.StateChanged = ANotice.StateChanged);
+      mReopen := AReopen;
+      if not mReopened then
+      begin
+        mReopen := Default(TAtlasTrackerReopen);
+      end;
+      mContent := ContentOf(ATarget, mNotice, mReopened, mReopen);
+      mEntry := TAtlasNotifyHistoryEntry.Create(mContent.Target, mNotice, ANow);
+      mEntry.Title := mContent.Title;
+      mEntry.Text := mContent.History;
+      mEntry.Anchor := mContent.Anchor;
+      Result := Result + [mEntry];
+    end;
+  end;
+end;
+
+procedure TAtlasIdeIssueNotify.Notify(const AJob: TJob; const AChanges: TArray<TAtlasTrackerChange>;
+  const ANotices: TArray<TAtlasTrackerNotice>; ARest: Integer);
+var
+  mContent: TNoticeContent;
+  mReopen: TAtlasTrackerReopen;
+  mReopened: Boolean;
+  mCaption: string;
+  mCenter: IAtlasNotificationCenter;
+  mIndex, mIgnored: Integer;
+  mMode: TAtlasNotificationMode;
+  mMissing: TArray<TAtlasTrackerNotice>;
+  mEntries: TArray<TAtlasNotifyHistoryEntry>;
 begin
   mCenter := TAtlasNotificationCenter.Default;
   mCaption := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyOpen);
@@ -324,29 +422,36 @@ begin
       TAtlasTrackerNoticeText.MoreTitle(ARest),
       TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyMoreText));
   end;
-  // Älteste zuerst in die Liste, damit die neueste oben steht; eingeblendet wird nur die neueste.
+  mContent := Default(TNoticeContent);
+  mMode := TAtlasNotificationMode.Off;
+  mEntries := nil;
+  mMissing := TAtlasTrackerNotify.Summarize(FHistory.Missing(AJob.Target, AChanges),
+    TAtlasNotifyPlan.NoticeLimit(True), mIgnored);
+  // Älteste zuerst in die Liste, damit die neueste oben steht; mContent ist danach die neueste.
   for mIndex := High(ANotices) downto 0 do
   begin
-    mNotice := ANotices[mIndex];
-    // GitHub: das Repository der Meldung, nicht das des Projekts.
-    mTarget := TAtlasNotifyPlan.NoticeTarget(AJob.Target, mNotice);
-    // Wieder geöffnet (#2127): eigener Titel mit Grund, Sprung zum Kommentar.
-    mReopen := Default(TAtlasTrackerReopen);
-    mReopened := not mNotice.Mention and Assigned(FHooks.Reopened) and FHooks.Reopened(mTarget, mNotice, mReopen);
-    mTitle := TAtlasTrackerNoticeText.Title(mNotice);
-    mText := TAtlasTrackerNoticeText.Body(mNotice);
-    if mReopened then
+    mReopened := IsReopened(FHooks, AJob.Target, ANotices[mIndex], mReopen);
+    mContent := ContentOf(AJob.Target, ANotices[mIndex], mReopened, mReopen);
+    if FHistory.Active then
     begin
-      mTitle := TAtlasTrackerNoticeText.ReopenedTitle(mReopen);
-    end;
-    mAnchor := TAtlasNotifyPlan.NoticeAnchor(mNotice, mReopened, mReopen);
-    mOpen := OpenAction(Self, Self, mTarget, mNotice.Key, mAnchor, mNotice.Mention);
-    mMode := mCenter.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Info, mTitle, mText,
-      [TAtlasNotificationCenter.Action(mCaption, mOpen)]);
-    if (mIndex = 0) and (mMode = TAtlasNotificationMode.Show) then
+      mEntries := mEntries + EntriesOf(AJob.Target, ANotices[mIndex], mMissing, mReopened, mReopen, NowUtc);
+    end
+    else
     begin
-      ShowToast(mTitle, mText, mCaption, mOpen);
+      mMode := mCenter.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Info, mContent.Title,
+        mContent.Text, [TAtlasNotificationCenter.Action(mCaption, OpenAction(Self, Self, mContent.Target,
+        ANotices[mIndex].Key, mContent.Anchor, mContent.Exact))]);
     end;
+  end;
+  if FHistory.Active then
+  begin
+    mMode := FHistory.Add(AJob.Target, mEntries);
+  end;
+  // Eingeblendet wird nur die neueste.
+  if mMode = TAtlasNotificationMode.Show then
+  begin
+    TAtlasTrackerViews.Notice.ShowNotice(mContent.Title, mContent.Text, mCaption, OpenAction(Self, Self,
+      mContent.Target, ANotices[0].Key, mContent.Anchor, mContent.Exact));
   end;
 end;
 
@@ -362,38 +467,34 @@ begin
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Warning,
     mTitle, mText, [TAtlasNotificationCenter.Action(mCaption, mRun)]) = TAtlasNotificationMode.Show then
   begin
-    ShowToast(mTitle, mText, mCaption, mRun);
+    TAtlasTrackerViews.Notice.ShowNotice(mTitle, mText, mCaption, mRun);
   end;
-end;
-
-
-procedure TAtlasIdeIssueNotify.ShowToast(const ATitle, AText, AAction: string; const ARun: TProc);
-begin
-  TAtlasTrackerViews.Notice.ShowNotice(ATitle, AText, AAction, ARun);
 end;
 
 procedure TAtlasIdeIssueNotify.OpenIssue(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime;
   AExact: Boolean);
 var
+  mTarget: TAtlasTrackerTarget;
   mAnchor: TDateTime;
 begin
   if not FStarted or not Assigned(FHooks.Open) then
   begin
     Exit;
   end;
-  // Der älteste ungesehene Kommentar, falls seit der Meldung weitere kamen; eine Erwähnung (#2461) springt genau zu
-  // ihrem Kommentar.
-  mAnchor := 0;
+  // Eine Meldung aus dem Verlauf kennt nur die Adresse; die Verbindung von heute hat auch die Sprache.
+  mTarget := ATarget;
+  if Assigned(FHooks.Targets) then
+  begin
+    mTarget := TAtlasNotifyPlan.KnownTarget(FHooks.Targets(), ATarget);
+  end;
+  // Der älteste ungesehene Kommentar, außer die Meldung ist noch älter; eine Erwähnung springt genau zu ihrem.
+  mAnchor := AAnchor;
   if not AExact then
   begin
-    mAnchor := AnchorOf(ATarget, AKey);
+    mAnchor := TAtlasNotifyPlan.OpenAnchor(AAnchor, AnchorOf(mTarget, AKey));
   end;
-  if mAnchor = 0 then
-  begin
-    mAnchor := AAnchor;
-  end;
-  Seen(ATarget, AKey);
-  FHooks.Open(ATarget, AKey, mAnchor);
+  Seen(mTarget, AKey);
+  FHooks.Open(mTarget, AKey, mAnchor);
 end;
 
 procedure TAtlasIdeIssueNotify.EnsureLoaded;
@@ -637,8 +738,14 @@ begin
     Exit;
   end;
   FStarted := True;
-  // Eigene Variable: Der Takt hält nur das Objekt; Stop gibt ihn frei.
+  // Eigene Variable: Takt und Verlauf halten nur das Objekt; Stop gibt sie frei.
   mOwner := Self;
+  FHistory.Start(
+    function(const ATarget: TAtlasTrackerTarget; const AIssue: string; AAnchor: TDateTime; AExact: Boolean): TProc
+    begin
+      Result := OpenAction(mOwner, mOwner, ATarget, AIssue, AAnchor, AExact);
+    end);
+  FHistory.Apply(TAtlasSettings.Current.IssuesNotifyHistoryDays);
   FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
     procedure
     begin
@@ -655,6 +762,7 @@ begin
   FStarted := False;
   FTicker := nil;
   TAtlasTrackerViews.Notice.CloseNotice;
+  FHistory.Stop;
   // Die Abfrage endet mit der Zeitgrenze des Transports; kurz warten, dann sich selbst überlassen.
   FWorker.Stop(TAtlasShutdown.cStopMs);
   // Die Hooks halten „Meine Issues“: Stop löst den Ring.
@@ -667,6 +775,7 @@ begin
   begin
     Exit;
   end;
+  FHistory.Apply(TAtlasSettings.Current.IssuesNotifyHistoryDays);
   Poll(False);
 end;
 
@@ -715,6 +824,7 @@ begin
   begin
     Exit;
   end;
+  FHistory.Seen(ATarget, AKey);
   EnsureLoaded;
   if not FFile.Find(TAtlasTrackerNotify.ConnectionId(ATarget), mConnection) or
     not TAtlasTrackerNotify.Seen(mConnection, AKey, TAtlasTrackerNotify.UnseenProject(ATarget)) then

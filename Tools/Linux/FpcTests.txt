@@ -1886,6 +1886,8 @@ Atlas.Plugin.Notifications.MessageSink.Tests
 Atlas.Plugin.Notifications.RenameReport.Tests
 Atlas.Plugin.Notifications.Listeners.Tests
 Atlas.Plugin.Notifications.OrderedItems.Tests
+Atlas.Plugin.Notifications.Entries.Tests
+Atlas.Plugin.Notifications.Kept.Tests
 Atlas.Plugin.Projects.Contract.Summary.Tests
 Atlas.IDE.Welcome.Page.Contract.Tests
 Atlas.IDE.Welcome.Page.ContinueQueries.Tests
@@ -2382,6 +2384,8 @@ Atlas.IDE.Tracker.Issues.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.CommentPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentEditor.Tests
 Atlas.IDE.Tracker.Issues.NotifyPlan.Tests
+Atlas.IDE.Tracker.Issues.NotifyHistory.Tests
+Atlas.IDE.Tracker.Issues.IdeNotifyHistory.Tests
 Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests
 Atlas.IDE.Tracker.Issues.Development.Tests
 Atlas.IDE.Tracker.Issues.TimePlan.Tests

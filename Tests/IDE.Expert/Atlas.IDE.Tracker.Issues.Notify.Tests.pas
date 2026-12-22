@@ -297,6 +297,8 @@ begin
   Assert.AreEqual('Lesezeichen fehlen', mNotices[0].LastComment, 'neuester Kommentar');
   Assert.AreEqual('Jana Muster', mNotices[0].LastCommentBy);
   Assert.AreEqual(At(3), mNotices[0].LastCommentAt, 1 / SecsPerDay);
+  Assert.AreEqual(At(1), mNotices[0].First, 1 / SecsPerDay, 'erste Änderung, gleich welcher Art');
+  Assert.AreEqual(At(4), mNotices[0].Time, 1 / SecsPerDay, 'letzte Änderung');
 end;
 
 procedure TAtlasTrackerNotifyTests.SummarizeLimitsAndCountsRest;
