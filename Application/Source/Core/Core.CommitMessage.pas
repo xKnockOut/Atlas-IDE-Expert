@@ -5,8 +5,8 @@
 /// neue Dateien gegenüber HEAD, bei SVN gegenüber BASE samt unversionierter Dateien. Je geänderter Datei liest es
 /// den Text auf der Platte und den Stand davor (git show bzw. svn cat), bei umbenannten den unter dem alten Namen; den
 /// Text baut Atlas.Common.CommitMessage.Text, für Git und SVN gleich. Gelöschte Dateien stehen mit ihrem letzten
-/// Stand darin, unlesbare fehlen. SuggestSplit schlägt aus denselben Änderungen eine Aufteilung in Commits vor (#2589,
-/// Core.CommitSplit), ohne etwas zu übernehmen.</remarks>
+/// Stand darin, unlesbare fehlen. SuggestSplit schlägt eine Aufteilung in Commits vor (#2589, Core.CommitSplit), ohne
+/// etwas zu übernehmen.</remarks>
 unit Core.CommitMessage;
 
 interface
@@ -14,12 +14,17 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.CommitMessage.Symbols,
+  Core.CommitSplit.Source,
   Core.VersionControlChanges;
 
 type
   /// <summary>Vorschlag einer Commit-Nachricht über git bzw. svn.</summary>
   TCoreCommitMessage = class
   private
+    /// <summary>Git oder SVN zu AWorkingDir nach den Einstellungen vcs.*, noch nicht geladen; der Aufrufer gibt es
+    /// frei.</summary>
+    class function Detected(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
+      const AWorkingDir: string): TVcsChanges; static;
     /// <summary>Nicht übertragene Änderungen der Arbeitskopie zu AWorkingDir, geladen; der Aufrufer gibt sie frei.
     /// </summary>
     class function Loaded(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
@@ -39,6 +44,10 @@ type
     /// Namen.</summary>
     class function Suggest(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
       const AWorkingDir, ATitle: string; out AFiles: TArray<string>): string; overload; static;
+    /// <summary>Nicht übertragene Änderungen der Arbeitskopie zu AWorkingDir für die Aufteilung in Commits (#2589).
+    /// EVcsChanges ohne Arbeitskopie oder bei ungelösten Konflikten.</summary>
+    class function LoadSplit(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
+      const AWorkingDir: string): TCommitSplitState; static;
     /// <summary>Vorschlag, die nicht übertragenen Änderungen der Arbeitskopie zu AWorkingDir in Commits
     /// aufzuteilen (#2589), als Text von TCommitSplit; übernommen wird nichts. EVcsChanges ohne Arbeitskopie.
     /// </summary>
@@ -51,9 +60,7 @@ implementation
 uses
   Atlas.Common.CommitMessage.Text,
   Atlas.Common.History.ChangedFiles,
-  Atlas.Text.Lines,
   Core.Bootstrap,
-  Core.BreakingChange.Blocks,
   Core.CommitSplit;
 
 /// <summary>Stand der Datei AItem vor der Änderung, bei umbenannten unter dem alten Namen; False bei neuen und nicht
@@ -70,43 +77,6 @@ begin
   end;
   // Neue Dateien nicht erst suchen: Zu einer Kopie (svn copy) nennt svn sonst den Stand der Vorlage.
   Result := (AItem.Kind <> TChangedFileKind.Added) and AChanges.BaseText(mPath, AText);
-end;
-
-/// <summary>Alle geänderten Dateien aus AChanges (nach Load) als Zeilen beider Stände; neue ohne alte Zeilen.
-/// Gelöschte Dateien und solche ohne lesbaren Stand fehlen.</summary>
-function SplitFiles(AChanges: TVcsChanges): TArray<TBreakingChangeFile>;
-var
-  mItem: TChangedFile;
-  mNew, mOld: string;
-  mFile: TBreakingChangeFile;
-  mHasNew, mHasOld: Boolean;
-begin
-  Result := nil;
-  for mItem in AChanges.Items do
-  begin
-    if mItem.Kind = TChangedFileKind.Removed then
-    begin
-      Continue;
-    end;
-    mHasNew := TCoreBootstrap.ReadSourceText(mItem.Path, mNew);
-    mHasOld := OldTextOf(AChanges, mItem, mOld);
-    if not mHasNew and not mHasOld then
-    begin
-      Continue;
-    end;
-    mFile := Default(TBreakingChangeFile);
-    mFile.Path := mItem.Path;
-    // Ohne Zeilenumbruch am Ende: Nur er allein geändert soll kein Block sein.
-    if mHasOld then
-    begin
-      mFile.OldLines := TTextLines.SplitLikeStrings(mOld);
-    end;
-    if mHasNew then
-    begin
-      mFile.NewLines := TTextLines.SplitLikeStrings(mNew);
-    end;
-    Result := Result + [mFile];
-  end;
 end;
 
 /// <summary>AItem aus AChanges mit beiden Ständen in AFile; False, wenn die Datei nicht lesbar ist.</summary>
@@ -161,11 +131,17 @@ end;
 
 { TCoreCommitMessage }
 
-class function TCoreCommitMessage.Loaded(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
+class function TCoreCommitMessage.Detected(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
   const AWorkingDir: string): TVcsChanges;
 begin
   Result := TVcsChanges.Detect(AAccess, AWorkingDir, ASettings.VcsProvider, ASettings.VcsGitPath,
     ASettings.VcsSvnPath, ASettings.VcsTimeoutSeconds);
+end;
+
+class function TCoreCommitMessage.Loaded(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
+  const AWorkingDir: string): TVcsChanges;
+begin
+  Result := Detected(AAccess, ASettings, AWorkingDir);
   try
     // Wie die Tests beim Speichern (#1775): gegenüber dem letzten Commit, nicht Übertragenes und neue Dateien
     // eingeschlossen; die geänderten Zeilen bestimmen die Aufrufer aus beiden Ständen.
@@ -216,21 +192,26 @@ begin
   Result := TCommitMessage.Build(ATitle, mFiles);
 end;
 
-class function TCoreCommitMessage.SuggestSplit(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
-  const AWorkingDir: string): string;
+class function TCoreCommitMessage.LoadSplit(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
+  const AWorkingDir: string): TCommitSplitState;
 var
   mChanges: TVcsChanges;
-  mFiles: TArray<TBreakingChangeFile>;
-  mBlocks: TArray<TBreakingChangeBlock>;
 begin
-  mChanges := Loaded(AAccess, ASettings, AWorkingDir);
+  mChanges := Detected(AAccess, ASettings, AWorkingDir);
   try
-    mFiles := SplitFiles(mChanges);
+    Result := TCommitSplitSource.Load(mChanges);
   finally
     mChanges.Free;
   end;
-  mBlocks := TBreakingChangeBlocks.Split(mFiles);
-  Result := TCommitSplit.Text(TCommitSplit.Propose(mFiles, mBlocks), mFiles, mBlocks, AWorkingDir);
+end;
+
+class function TCoreCommitMessage.SuggestSplit(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
+  const AWorkingDir: string): string;
+var
+  mState: TCommitSplitState;
+begin
+  mState := LoadSplit(AAccess, ASettings, AWorkingDir);
+  Result := TCommitSplit.Text(TCommitSplit.Propose(mState.Input), mState.Input, AWorkingDir);
 end;
 
 end.

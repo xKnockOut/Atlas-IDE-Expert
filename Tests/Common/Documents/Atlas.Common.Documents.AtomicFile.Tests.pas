@@ -118,7 +118,7 @@ end;
 const
   /// <summary>Units, die noch direkt schreiben dürfen (#111), je mit Grund. Alle übrigen schreiben über
   /// TAtomicFile (Server) bzw. TAtlasTextFile/TAtlasDataFile (Plugin).</summary>
-  cDirectWriters: array[0..30] of string = (
+  cDirectWriters: array[0..32] of string = (
     // Sicherungskopie unter neuem Namen neben dem Formular.
     'Atlas.Common.Dfm.BinaryForm.pas',
     // Dateien in einem eben angelegten Fallordner.
@@ -171,8 +171,13 @@ const
     'Atlas.Plugin.Build.TwinSnapshot.pas',
     // Der atomare Weg selbst: schreibt die Nachbardatei.
     'Atlas.Text.Files.pas',
+    // Vorstufen im git-Ordner, die in einem Schritt an die Stelle von Index und Merkdatei treten, und ein
+    // git-Ordner auf Zeit.
+    'Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas',
     // Patch für einen git-Aufruf: neuer Name im temporären Ordner, danach gelöscht.
     'Atlas.VersionControl.Repository.Providers.Git.pas',
+    // Inhalte und Nachricht für git-Aufrufe: im temporären Ordner des Laufs, danach gelöscht.
+    'Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas',
     // Eingabedatei für einen svn-Aufruf.
     'Atlas.VersionControl.Repository.Providers.Svn.pas',
     // Skript des Updaters.

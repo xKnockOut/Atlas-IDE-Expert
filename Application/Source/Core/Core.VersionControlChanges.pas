@@ -122,6 +122,8 @@ type
     /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
     /// scheitert.</summary>
     function BaseText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
+    property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Wurzel der Arbeitskopie.</summary>
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>

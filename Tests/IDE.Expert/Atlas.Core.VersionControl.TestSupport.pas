@@ -7,7 +7,8 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.CommitSplit;
 
 const
   cHash1 = '1979e3d795214220705682d5b0b63c8f3b7e66d7';
@@ -275,6 +276,9 @@ const
 
 /// <summary>AText als UTF-8 ohne BOM.</summary>
 function Utf8Bytes(const AText: string): TBytes;
+/// <summary>Nimmt das Verteilen auf Commits über ASplit zurück und erwartet vorher und dabei AProblem
+/// (#2589).</summary>
+procedure ExpectSplitUndo(const ASplit: IAtlasVcsCommitSplit; AProblem: TAtlasVcsSplitProblem);
 
 implementation
 
@@ -285,6 +289,22 @@ uses
 function Utf8Bytes(const AText: string): TBytes;
 begin
   Result := TEncoding.UTF8.GetBytes(AText);
+end;
+
+procedure ExpectSplitUndo(const ASplit: IAtlasVcsCommitSplit; AProblem: TAtlasVcsSplitProblem);
+var
+  mState: TAtlasVcsSplitProblem;
+  mResult: TAtlasVcsSplitResult;
+begin
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ASplit.UndoState(mState));
+  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mState);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ASplit.Undo(mResult));
+  // Ein abgebrochener Lauf lässt sich zurücknehmen wie ein fertiger.
+  if mState = TAtlasVcsSplitProblem.Interrupted then
+  begin
+    mState := TAtlasVcsSplitProblem.None;
+  end;
+  Assert.AreEqual<TAtlasVcsSplitProblem>(mState, mResult.Problem, mResult.Details);
 end;
 
 { TFakeRunner }

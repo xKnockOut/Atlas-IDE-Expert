@@ -24,6 +24,13 @@ type
       static;
   end;
 
+  /// <summary>Feste Bedingungen für Prüflinge, die eine Abfrage erwarten.</summary>
+  TTestCondition = record
+  public
+    /// <summary>Bedingung, die immer gilt, etwa ein Abbruchwunsch, der von Anfang an besteht.</summary>
+    class function Always: TFunc<Boolean>; static;
+  end;
+
 implementation
 
 uses
@@ -62,6 +69,17 @@ begin
     end;
   until TThread.GetTickCount64 - mStart > ATimeoutMs;
   Result := False;
+end;
+
+{ TTestCondition }
+
+class function TTestCondition.Always: TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := True;
+    end;
 end;
 
 end.
