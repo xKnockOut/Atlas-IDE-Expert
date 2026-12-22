@@ -179,7 +179,8 @@ end;
 
 procedure TAtlasTrackerPullLinksTests.MergeKeyIgnoresCaseAndTrailingSlash;
 begin
-  Assert.AreEqual('https://github.com/a/b/pull/1', TAtlasTrackerPullLinks.MergeKey(' https://GitHub.com/A/b/pull/1// '));
+  Assert.AreEqual('https://github.com/a/b/pull/1',
+    TAtlasTrackerPullLinks.MergeKey(' https://GitHub.com/A/b/pull/1// '));
   Assert.AreEqual('', TAtlasTrackerPullLinks.MergeKey(''));
 end;
 
