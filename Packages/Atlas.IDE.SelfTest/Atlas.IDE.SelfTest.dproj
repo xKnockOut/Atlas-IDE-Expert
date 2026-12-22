@@ -140,11 +140,14 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.FaultPlan.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Disruption.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.PackageSwitch.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.TimerWatch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Folders.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyInput.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.IdeHost.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Environment.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Disruption.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.SelfTest.Shell.Composition.pas"/>

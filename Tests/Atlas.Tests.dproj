@@ -7158,6 +7158,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Probes.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.FaultPlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Disruption.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.PackageSwitch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Readiness.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Folders.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests.pas"/>
@@ -7167,6 +7168,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.FaultPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Disruption.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.PackageSwitch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.TestEnvironment.pas"/>

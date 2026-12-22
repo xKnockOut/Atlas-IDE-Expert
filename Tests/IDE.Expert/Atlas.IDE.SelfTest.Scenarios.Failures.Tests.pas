@@ -16,6 +16,10 @@ type
     /// <summary>Welche Protokollzeilen als Ausnahme gelten.</summary>
     [Test]
     procedure RecognisesLogExceptions;
+    /// <summary>Eine Ausnahme, die der Selbsttest selbst ausgelöst hat (#4013), zählt nicht als Fehler im
+    /// Protokoll.</summary>
+    [Test]
+    procedure InjectedFaultIsNoLogException;
     /// <summary>Art, Schritt und Text eines Fehlschlags stehen in den Daten.</summary>
     [Test]
     procedure MessageFailureCarriesKindStepAndText;
@@ -57,6 +61,12 @@ begin
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('Unhandled Exception: boom'));
   Assert.IsFalse(TAtlasScenarioFailures.IsLogException('2026-12-08 10:00:00.000 Server started'));
   Assert.IsFalse(TAtlasScenarioFailures.IsLogException(''));
+end;
+
+procedure TAtlasScenarioFailuresTests.InjectedFaultIsNoLogException;
+begin
+  Assert.IsFalse(TAtlasScenarioFailures.IsLogException(
+    '2026-12-22 10:00:00.000 Atlas 2.6.0 · Fehler in Hover: EAtlasInjectedFault: Injected by the self-test: Hover'));
 end;
 
 procedure TAtlasScenarioFailuresTests.MessageFailureCarriesKindStepAndText;

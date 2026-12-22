@@ -19,8 +19,9 @@ uses
 type
   TAtlasSelfTestService = class
   public
-    /// <summary>Registry, aus der die Prüfpunkte der Module kommen; nil gibt sie frei. Vor Start.</summary>
-    class procedure Configure(const ARegistry: IAtlasModuleRegistry); static;
+    /// <summary>Registry, aus der die Prüfpunkte der Module kommen, und Scope des Selbsttests, über den er Störungen
+    /// anmeldet; nil gibt beide frei. Vor Start.</summary>
+    class procedure Configure(const ARegistry: IAtlasModuleRegistry; const AScope: IAtlasModuleScope); static;
     /// <summary>Gibt es die Sitzung (Start ist gelaufen, Stop noch nicht)?</summary>
     class function Active: Boolean; static;
     /// <summary>Beim Start des Moduls: Umgebung, Zugang zur IDE und Sitzung anlegen, dazu der Lauf ohne Bedienung,
@@ -47,12 +48,15 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Frame,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Window,
   Atlas.IDE.SelfTest.Shell.AutoRun,
+  Atlas.IDE.SelfTest.Shell.Disruption,
   Atlas.IDE.SelfTest.Adapters.Environment,
   Atlas.IDE.SelfTest.Adapters.IdeHost,
+  Atlas.IDE.SelfTest.Adapters.Module,
   Atlas.IDE.SelfTest.Adapters.Probes;
 
 var
   GRegistry: IAtlasModuleRegistry;
+  GScope: IAtlasModuleScope;
   GEnvironment: IAtlasSelfTestEnvironment;
   GSession: TAtlasSelfTestSession;
   GAutoRun: TAtlasSelfTestAutoRun;
@@ -142,9 +146,11 @@ end;
 
 { TAtlasSelfTestService }
 
-class procedure TAtlasSelfTestService.Configure(const ARegistry: IAtlasModuleRegistry);
+class procedure TAtlasSelfTestService.Configure(const ARegistry: IAtlasModuleRegistry;
+  const AScope: IAtlasModuleScope);
 begin
   GRegistry := ARegistry;
+  GScope := AScope;
 end;
 
 class function TAtlasSelfTestService.Active: Boolean;
@@ -168,7 +174,8 @@ begin
   end;
   mEnvironment := TAtlasIdeSelfTestEnvironment.Create;
   GEnvironment := mEnvironment;
-  mHost := TAtlasIdeScenarioHost.Create(SourcesOf(GRegistry));
+  mHost := TAtlasIdeScenarioHost.Create(SourcesOf(GRegistry),
+    TAtlasSelfTestDisruption.New(GRegistry, GScope, TAtlasSelfTestModule.cModuleId));
   GSession := TAtlasSelfTestSession.Create(mHost, GEnvironment);
   StartAutoRun(mEnvironment);
   TAtlasIdeSelfTestWindow.OnFrame :=

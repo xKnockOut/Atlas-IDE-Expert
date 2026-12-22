@@ -40,7 +40,8 @@ type
     /// <summary>Die letzten Zeilen des Protokolls seit AMark (höchstens cMaxLogLines).</summary>
     class function LogTail(const AHost: IAtlasScenarioHost; AMark: Int64): TArray<string>; static;
     /// <summary>Steht in der Protokollzeile eine Ausnahme (Fehlerzeile von Atlas oder eine bekannte
-    /// Ausnahmeklasse)?</summary>
+    /// Ausnahmeklasse)? Eine Störung, die ein Szenario selbst ausgelöst hat (EAtlasInjectedFault), zählt nicht.
+    /// </summary>
     class function IsLogException(const ALine: string): Boolean; static;
     /// <summary>Text des Schritts für Ergebnis und Fenster: Befehl oder Taste, bei „warten“ und „halten“ der Prüfpunkt,
     /// beim Ab- und Anmelden dazu das Modul, bei einer Störung ihr Name und was sie trifft.</summary>
@@ -62,6 +63,7 @@ const
   cLoadStep = 'load ';
   cLogException = 'Exception in atlas.log: %s';
   cAtlasErrorMarker = ' · Fehler in '; // german-ok: so beginnt eine Fehlerzeile im atlas.log (Protokoll ist deutsch)
+  cInjectedMarker = 'EAtlasInjectedFault';
   cLogMarkers: array[0..5] of string = (cAtlasErrorMarker, 'Exception:', 'EAccessViolation', 'EInvalidPointer',
     'EOutOfMemory', 'EStackOverflow');
 
@@ -157,6 +159,10 @@ var
   mMarker: string;
 begin
   Result := False;
+  if Pos(cInjectedMarker, ALine) > 0 then
+  begin
+    Exit;
+  end;
   for mMarker in cLogMarkers do
   begin
     if Pos(mMarker, ALine) > 0 then
