@@ -95,6 +95,8 @@ const
   cDefaultTop = 42;
   /// <summary>Höchstens so viele Seiten eines Versionssatzes.</summary>
   cMaxValuePages = 20;
+  /// <summary>Mittag als Teil des Tages.</summary>
+  cNoon = 0.5;
   /// <summary>Zeitgrenze einer Zählung.</summary>
   cCountTimeoutMs = 10000;
 
@@ -610,7 +612,7 @@ var
   mTime: TDateTime;
 begin
   mTime := TimeOf(AUtc);
-  if SameTime(mTime, 0) or SameTime(mTime, EncodeTime(12, 0, 0, 0)) then
+  if SameTime(mTime, 0) or SameTime(mTime, cNoon) then
   begin
     Exit(DateOf(AUtc));
   end;
