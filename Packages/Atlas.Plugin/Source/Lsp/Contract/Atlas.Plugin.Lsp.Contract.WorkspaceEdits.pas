@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Lsp.Contract;
 
 type
@@ -44,6 +45,10 @@ type
     IgnoreIfNotExists: Boolean;
     /// <summary>Löschen: Ordner samt Inhalt (führt Atlas nicht aus).</summary>
     Recursive: Boolean;
+    /// <summary>Anlegen: Die neue Datei bekommt Encoding (#4005); sonst UTF-8 mit BOM.</summary>
+    HasEncoding: Boolean;
+    /// <summary>Anlegen: Kodierung und Codepage; der Text zählt nicht.</summary>
+    Encoding: TAtlasTextFileContent;
   end;
 
   /// <summary>Erschlossene Stelle, die das Umbenennen nicht ändert (#1119).</summary>

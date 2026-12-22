@@ -14,6 +14,9 @@ type
   public
     [Test]
     procedure CreateThenEditGoesIntoContent;
+    /// <summary>Lokaler Verlauf (#4005): Eine gelöschte ANSI-Datei kommt in ihrer Kodierung wieder.</summary>
+    [Test]
+    procedure CreateWithEncodingKeepsIt;
     [Test]
     procedure CreateExistingFailsWithoutFlags;
     [Test]
@@ -238,6 +241,24 @@ begin
   Assert.AreEqual<TAtlasFileChangeKind>(TAtlasFileChangeKind.Created, mPlanned.Creates[0].Kind);
   Assert.AreEqual(1, mPlanned.CreatedEdits);
   Assert.AreEqual(0, Integer(Length(mPlanned.Files)));
+end;
+
+procedure TWorkspacePlanTests.CreateWithEncodingKeepsIt;
+var
+  mPlanned: TAtlasEditPlan;
+  mCreate: TLspFileOperation;
+begin
+  mCreate := Operation(TLspFileOperationKind.Create, 'C:\P\Alt.pas');
+  mCreate.HasEncoding := True;
+  mCreate.Encoding.Encoding := TAtlasTextEncoding.Ansi;
+  mCreate.Encoding.CodePage := 1252;
+  mPlanned := Plan(Edit([mCreate], [FileEdits('C:\P\Alt.pas', [Insert(0, 0, 'unit Alt;')])]),
+    TFakeEnvironment.Create);
+  Assert.AreEqual('', mPlanned.Error);
+  Assert.AreEqual(1, Integer(Length(mPlanned.Creates)));
+  Assert.AreEqual('unit Alt;', mPlanned.Creates[0].Content.Text);
+  Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Ansi, mPlanned.Creates[0].Content.Encoding);
+  Assert.AreEqual(1252, mPlanned.Creates[0].Content.CodePage);
 end;
 
 procedure TWorkspacePlanTests.CreateExistingFailsWithoutFlags;

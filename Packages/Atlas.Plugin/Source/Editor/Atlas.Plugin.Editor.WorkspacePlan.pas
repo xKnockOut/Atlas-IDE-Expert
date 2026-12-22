@@ -389,10 +389,22 @@ begin
 end;
 
 procedure TPlanBuilder.PlanCreateFile(const AOperation: TLspFileOperation);
+var
+  mContent: TAtlasTextFileContent;
 begin
   if not Exists(AOperation.FileName) or MayReplace(AOperation.FileName, AOperation) then
   begin
-    SetTarget(AOperation.FileName, NewFileProject(AOperation.FileName), Content(AOperation.FileName, ''));
+    if AOperation.HasEncoding then
+    begin
+      // Wiederherstellung einer gelöschten Datei (#4005): ihre alte Kodierung statt der Vorgabe.
+      mContent := AOperation.Encoding;
+      mContent.Text := '';
+    end
+    else
+    begin
+      mContent := Content(AOperation.FileName, '');
+    end;
+    SetTarget(AOperation.FileName, NewFileProject(AOperation.FileName), mContent);
   end;
 end;
 
