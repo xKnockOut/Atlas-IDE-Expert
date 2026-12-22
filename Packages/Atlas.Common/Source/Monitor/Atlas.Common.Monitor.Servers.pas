@@ -43,7 +43,15 @@ type
     class function MenuText(const AEntry: TServerStatusEntry; ANow: TDateTime): string; static;
     /// <summary>Hinweis am Symbol: Zahl der Server und schlechtester Zustand (höchstens 127 Zeichen).</summary>
     class function Hint(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): string; static;
-    /// <summary>Spaltenköpfe der Liste: Art, Ort, Zustand, Speicher, pid, Version.</summary>
+    /// <summary>Speicher aller AEntries in Byte.</summary>
+    class function TotalMemory(const AEntries: TArray<TServerStatusEntry>): Int64; static;
+    /// <summary>Übersicht über Liste und Statusseite (#1902): Zahl der Server, Speicher gesamt und schlechtester
+    /// Zustand; ohne Server ein Hinweis.</summary>
+    class function Overview(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): string; static;
+    /// <summary>Stand eines Servers: „x von y“ bei Fortschritt, sonst die längste laufende Anfrage mit Dauer, sonst
+    /// ''.</summary>
+    class function ProgressText(const AEntry: TServerStatusEntry): string; static;
+    /// <summary>Spaltenköpfe der Liste: Art, Ort, Zustand, Stand, Speicher, pid, Version.</summary>
     class function ColumnTitles: TArray<string>; static;
     /// <summary>Zellen einer Zeile zu ColumnTitles.</summary>
     class function Columns(const AEntry: TServerStatusEntry; ANow: TDateTime): TArray<string>; static;
@@ -66,7 +74,8 @@ type
   TMonitorServerText = (Idle, Busy, Hanging, KindLsp, KindMcp, KindCli, KindCliCommand, Menu, NoServers, Servers,
     ColumnKind, ColumnPlace, ColumnState, ColumnMemory, ColumnPid, ColumnVersion, Megabytes, Process, Version,
     Started, Memory, State, Running, RunningRequest, MoreRequests, Progress, ProgressValue, Timeouts, Errors, Folders,
-    Target, LogFile, LastReport, SecondsAgo, Profiling, ProfilingStop);
+    Target, LogFile, LastReport, SecondsAgo, Profiling, ProfilingStop, NoneRunning, Overview, ColumnProgress,
+    RequestFor);
   {$SCOPEDENUMS OFF}
 
 const
@@ -111,7 +120,11 @@ const
        '„Profil starten/beenden“ wählen.';
      En: 'Warning: the profiler is sampling process %s. Stopping now can leave a thread of that program suspended, ' +
        'so it appears frozen; continue it in the debugger or restart it. Better choose "Start/stop profile" in the ' +
-       'IDE first.'));
+       'IDE first.'),
+    (De: 'Keine Atlas-Server laufen.'; En: 'No Atlas servers are running.'),
+    (De: 'Server: %d · Speicher gesamt: %d MB · Zustand: %s'; En: 'Servers: %d · Total memory: %d MB · State: %s'),
+    (De: 'Stand'; En: 'Progress'),
+    (De: '%s seit %d s'; En: '%s for %d s'));
 
   cMegabyte = 1024 * 1024;
   /// <summary>Windows schneidet den Hinweis eines Symbols im Infobereich nach 127 Zeichen ab.</summary>
@@ -225,19 +238,59 @@ begin
   end;
 end;
 
+class function TMonitorServers.TotalMemory(const AEntries: TArray<TServerStatusEntry>): Int64;
+var
+  mEntry: TServerStatusEntry;
+begin
+  Result := 0;
+  for mEntry in AEntries do
+  begin
+    Inc(Result, mEntry.MemoryBytes);
+  end;
+end;
+
+class function TMonitorServers.Overview(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): string;
+begin
+  if AEntries = nil then
+  begin
+    Result := cTexts[TMonitorServerText.NoneRunning].Text;
+  end
+  else
+  begin
+    Result := cTexts[TMonitorServerText.Overview].Fmt([Length(AEntries), TotalMemory(AEntries) div cMegabyte,
+      HealthText(Overall(AEntries, ANow))]);
+  end;
+end;
+
+class function TMonitorServers.ProgressText(const AEntry: TServerStatusEntry): string;
+begin
+  if AEntry.Total > 0 then
+  begin
+    Result := cTexts[TMonitorServerText.ProgressValue].Fmt([AEntry.Done, AEntry.Total]);
+  end
+  else if AEntry.Running > 0 then
+  begin
+    Result := cTexts[TMonitorServerText.RequestFor].Fmt([AEntry.RunningMethod, AEntry.RunningMs div 1000]);
+  end
+  else
+  begin
+    Result := '';
+  end;
+end;
+
 class function TMonitorServers.ColumnTitles: TArray<string>;
 begin
   Result := TArray<string>.Create(cTexts[TMonitorServerText.ColumnKind].Text,
     cTexts[TMonitorServerText.ColumnPlace].Text, cTexts[TMonitorServerText.ColumnState].Text,
-    cTexts[TMonitorServerText.ColumnMemory].Text, cTexts[TMonitorServerText.ColumnPid].Text,
-    cTexts[TMonitorServerText.ColumnVersion].Text);
+    cTexts[TMonitorServerText.ColumnProgress].Text, cTexts[TMonitorServerText.ColumnMemory].Text,
+    cTexts[TMonitorServerText.ColumnPid].Text, cTexts[TMonitorServerText.ColumnVersion].Text);
 end;
 
 class function TMonitorServers.Columns(const AEntry: TServerStatusEntry; ANow: TDateTime): TArray<string>;
 begin
   Result := TArray<string>.Create(KindText(AEntry), PlaceOf(AEntry), HealthText(HealthOf(AEntry, ANow)),
-    cTexts[TMonitorServerText.Megabytes].Fmt([AEntry.MemoryBytes div cMegabyte]), IntToStr(AEntry.Pid),
-    AEntry.Version);
+    ProgressText(AEntry), cTexts[TMonitorServerText.Megabytes].Fmt([AEntry.MemoryBytes div cMegabyte]),
+    IntToStr(AEntry.Pid), AEntry.Version);
 end;
 
 /// <summary>Zeile zur längsten Anfrage, mit der Zahl der übrigen; '' ohne laufende Anfrage.</summary>

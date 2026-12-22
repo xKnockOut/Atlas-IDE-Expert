@@ -1,0 +1,177 @@
+﻿unit Atlas.Tests.MarksIde;
+
+// IDE-Attrappe der Notizen und Lesezeichen (IAtlasMarksIde) für Tests ohne laufende IDE: Code-Rundgänge (#2551),
+// Notizen neu anheften und umziehen (#3334).
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Bookmarks.Marks.Contract;
+
+type
+  /// <summary>IDE-Attrappe: aktive Datei fest, Eingaben aus einer Liste; die Palette wählt mit ChooseFirst sofort den
+  /// ersten Eintrag, sonst auf Choose.</summary>
+  TTestMarksIde = class(TInterfacedObject, IAtlasMarksIde)
+  private
+    FOpen: TProc<string>;
+  public
+    FileName: string;
+    Line: Integer;
+    Answers: TArray<string>;
+    Bar: TAtlasTourBarView;
+    BarShown: Boolean;
+    /// <summary>Die Palette wählt sofort den ersten Eintrag.</summary>
+    ChooseFirst: Boolean;
+    /// <summary>Einträge der zuletzt gezeigten Palette.</summary>
+    Picks: TArray<TAtlasBookmarkPick>;
+    /// <summary>Datei und Zeile (0-basiert) der aktiven Ansicht setzen.</summary>
+    procedure Active(const AFileName: string; ALine: Integer);
+    /// <summary>Eintrag AIndex der Palette wählen.</summary>
+    procedure Choose(AIndex: Integer);
+    function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+    function ActiveColumn: Integer;
+    function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
+    function AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
+    function Confirm(const AQuestion: string): Boolean;
+    procedure ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
+    function IdeMarks: TArray<TAtlasIdeBookmarkPos>;
+    procedure RemoveIdeMarks(const ANumbers: TArray<Integer>);
+    procedure PrepareWindow;
+    procedure ReleaseWindow;
+    function WindowVisible: Boolean;
+    function WindowOpen: Boolean;
+    function ShowWindow: Boolean;
+    procedure HideWindow;
+    procedure ThemeWindow;
+    procedure FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
+      const APlace, ASelectId: string);
+    procedure FocusWindow;
+    function AskText(const ATitle: string; var AText: string): Boolean;
+    procedure ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+    procedure HideTourBar;
+  end;
+
+implementation
+
+{ TTestMarksIde }
+
+procedure TTestMarksIde.Active(const AFileName: string; ALine: Integer);
+begin
+  FileName := AFileName;
+  Line := ALine;
+end;
+
+procedure TTestMarksIde.Choose(AIndex: Integer);
+begin
+  FOpen(Picks[AIndex].Id);
+end;
+
+function TTestMarksIde.ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+begin
+  AFileName := FileName;
+  ALine := Line;
+  Result := FileName <> '';
+end;
+
+function TTestMarksIde.ActiveColumn: Integer;
+begin
+  Result := 0;
+end;
+
+function TTestMarksIde.AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TTestMarksIde.AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
+begin
+  Result := TAtlasNoteChoice.Cancel;
+end;
+
+function TTestMarksIde.Confirm(const AQuestion: string): Boolean;
+begin
+  Result := True;
+end;
+
+procedure TTestMarksIde.ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
+begin
+  Picks := APicks;
+  FOpen := AOpen;
+  if ChooseFirst and (Length(APicks) > 0) then
+  begin
+    Choose(0);
+  end;
+end;
+
+function TTestMarksIde.IdeMarks: TArray<TAtlasIdeBookmarkPos>;
+begin
+  Result := nil;
+end;
+
+procedure TTestMarksIde.RemoveIdeMarks(const ANumbers: TArray<Integer>);
+begin
+end;
+
+procedure TTestMarksIde.PrepareWindow;
+begin
+end;
+
+procedure TTestMarksIde.ReleaseWindow;
+begin
+end;
+
+function TTestMarksIde.WindowVisible: Boolean;
+begin
+  Result := False;
+end;
+
+function TTestMarksIde.WindowOpen: Boolean;
+begin
+  Result := False;
+end;
+
+function TTestMarksIde.ShowWindow: Boolean;
+begin
+  Result := False;
+end;
+
+procedure TTestMarksIde.HideWindow;
+begin
+end;
+
+procedure TTestMarksIde.ThemeWindow;
+begin
+end;
+
+procedure TTestMarksIde.FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
+  const APlace, ASelectId: string);
+begin
+end;
+
+procedure TTestMarksIde.FocusWindow;
+begin
+end;
+
+function TTestMarksIde.AskText(const ATitle: string; var AText: string): Boolean;
+begin
+  Result := Length(Answers) > 0;
+  if Result then
+  begin
+    AText := Answers[0];
+    Answers := Copy(Answers, 1, MaxInt);
+  end;
+end;
+
+procedure TTestMarksIde.ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+begin
+  Bar := AView;
+  BarShown := True;
+end;
+
+procedure TTestMarksIde.HideTourBar;
+begin
+  BarShown := False;
+end;
+
+end.

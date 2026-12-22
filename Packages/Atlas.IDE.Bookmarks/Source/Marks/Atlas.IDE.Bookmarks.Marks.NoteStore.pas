@@ -209,6 +209,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
+  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.Text.AppData;
@@ -257,6 +258,7 @@ begin
   Result.Due := Due;
   Result.RemindText := TAtlasNoteReminds.Describe(Remind);
   Result.LineChanged := LineChanged;
+  Result.Location := TAtlasMarkPaths.Place(FileName, Line, Method);
 end;
 
 function TAtlasNote.Title: string;

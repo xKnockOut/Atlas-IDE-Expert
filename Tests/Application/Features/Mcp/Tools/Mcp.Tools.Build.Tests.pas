@@ -1,8 +1,9 @@
 ﻿unit Mcp.Tools.Build.Tests;
 
-// get_last_build, build_project, get_profile und explain_compiler_message über den eingerichteten MCP-Server
-// (ConfigureServer) an einem kleinen Projekt (Atlas.Tests.McpProject), ohne laufende IDE: Hinweise ohne Build und
-// ohne Profil, falscher Build-Modus, Erklärung einer Meldung mit Stelle im Projekt als Text und JSON.
+// get_last_build, build_project, get_profile, explain_compiler_message und find_rule_gaps über den eingerichteten
+// MCP-Server (ConfigureServer) an einem kleinen Projekt (Atlas.Tests.McpProject), ohne laufende IDE: Hinweise ohne
+// Build und ohne Profil, falscher Build-Modus, Erklärung einer Meldung mit Stelle im Projekt als Text und JSON,
+// Regellücken der Meldungen eines Baus und aus dem Speicher.
 
 interface
 
@@ -30,12 +31,30 @@ type
     /// Stelle außerhalb des Projekts bleibt ohne Quelltext.</summary>
     [Test]
     procedure ExplainsMessageAtProjectLine;
+    /// <summary>find_rule_gaps nennt die Meldung ohne passenden Befund, nicht die gedeckte; mit store die gesammelten
+    /// Lücken als Issue-Entwurf; ohne Eingabe ein Fehler.</summary>
+    [Test]
+    procedure FindsRuleGapsOfBuildAndStore;
+    /// <summary>find_rule_gaps kennt wie explain_compiler_message die Fallen des Projekts: Die Regel einer Falle aus
+    /// compiler.trapCatalog deckt die Meldung.</summary>
+    [Test]
+    procedure RuleOfProjectTrapCoversMessage;
+    /// <summary>Eine Datei, die kein Speicher der Regellücken ist (anderes JSON, leer), ist ein Fehler statt der
+    /// Antwort „keine Regellücken“.</summary>
+    [Test]
+    procedure RejectsFileThatIsNoRuleGapStore;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.DateUtils,
+  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapReport;
+
+const
+  cGappy = 'unit Gappy;'#13#10'interface'#13#10'implementation'#13#10'end.'#13#10'Rest hinter dem Ende'#13#10;
 
 { TMcpBuildToolTests }
 
@@ -75,6 +94,57 @@ begin
   Assert.Contains(mText, 'E2003');
   Assert.Contains(FProject.Text('explain_compiler_message', '{"code":"E2003","file":"../Anderswo.pas","line":1}'),
     'E2003');
+end;
+
+procedure TMcpBuildToolTests.FindsRuleGapsOfBuildAndStore;
+var
+  mText: string;
+  mStored: TRuleGap;
+begin
+  FProject.WriteFile('Gappy.pas', cGappy);
+  // W1011 deckt text-after-final-end in Zeile 5, H2077 kennt keine Regel.
+  mText := FProject.Text('find_rule_gaps', '{"messages":[{"code":"W1011","message":"Text after final ''END.''",' +
+    '"file":"Gappy.pas","line":5},{"code":"H2077","message":"Value assigned to ''X'' never used",' +
+    '"file":"Gappy.pas","line":3}]}');
+  Assert.Contains(mText, 'H2077');
+  Assert.DoesNotContain(mText, 'W1011');
+  mStored := Default(TRuleGap);
+  mStored.Code := 'E2010';
+  mStored.Text := 'Incompatible types';
+  mStored.FileName := FProject.PathOf('Gappy.pas');
+  mStored.Line := 2;
+  mStored.Date := TTimeZone.Local.ToUniversalTime(Now);
+  FProject.WriteFile('luecken.json', TRuleGapReport.Json([mStored]));
+  mText := FProject.Text('find_rule_gaps', '{"store":"luecken.json","format":"markdown"}');
+  Assert.Contains(mText, 'E2010');
+  Assert.IsNotEmpty(FProject.Error('find_rule_gaps', '{}'));
+end;
+
+procedure TMcpBuildToolTests.RuleOfProjectTrapCoversMessage;
+var
+  mText: string;
+begin
+  // Die Einstellungen liest der Arbeitsbereich beim Start: erst schreiben, dann starten.
+  FreeAndNil(FProject);
+  FProject := TTestMcpProject.Create;
+  FProject.WriteFile('Gappy.pas', cGappy);
+  FProject.WriteFile('fallen.json', '{"traps":[{"id":"rest","codes":["H2077"],"names":["Covered"],"title":"Rest",' +
+    '"reason":"Grund","rule":"text-after-final-end"}]}');
+  FProject.WriteFile('atlas.json', '{"compiler":{"trapCatalog":"fallen.json"}}');
+  FProject.Start;
+  mText := FProject.Text('find_rule_gaps', '{"messages":[' +
+    '{"code":"H2077","message":"Value assigned to ''Covered'' never used","file":"Gappy.pas","line":5},' +
+    '{"code":"H2077","message":"Value assigned to ''Other'' never used","file":"Gappy.pas","line":5}]}');
+  Assert.DoesNotContain(mText, 'Covered');
+  Assert.Contains(mText, 'Other', 'ohne passende Falle bleibt die Lücke');
+end;
+
+procedure TMcpBuildToolTests.RejectsFileThatIsNoRuleGapStore;
+begin
+  FProject.WriteFile('anderes.json', '{"gaps":[]}');
+  Assert.Contains(FProject.Error('find_rule_gaps', '{"store":"anderes.json"}'), 'anderes.json');
+  FProject.WriteFile('leer.json', '');
+  Assert.Contains(FProject.Error('find_rule_gaps', '{"store":"leer.json"}'), 'leer.json');
 end;
 
 initialization

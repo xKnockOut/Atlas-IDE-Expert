@@ -31,6 +31,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.ConflictMarkers,
   Atlas.Common.Dfm.BinaryForm,
   Atlas.Text.Chars,
   Atlas.Common.Localization.Texts;
@@ -527,9 +528,24 @@ end;
 
 { TDfmParser }
 
+/// <summary>Je Block aus ABlocks eine Meldung an seiner ersten Marke.</summary>
+function ConflictErrors(const ABlocks: TArray<TConflictBlock>): TArray<TDfmError>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ABlocks));
+  for mIndex := 0 to High(ABlocks) do
+  begin
+    Result[mIndex].Position := TConflictMarkers.RangeOf(ABlocks[mIndex]).StartPos;
+    Result[mIndex].Message := TConflictMarkers.Describe(ABlocks[mIndex]);
+  end;
+end;
+
 class function TDfmParser.Parse(const AText: string): TDfmDocument;
 var
   mScanner: TScanner;
+  mBlocks: TArray<TConflictBlock>;
   mWord, mText: string;
 begin
   Result := TDfmDocument.Create;
@@ -539,7 +555,8 @@ begin
   begin
     mText := AText;
   end;
-  mScanner := TScanner.Create(mText);
+  // Bei einem ungelösten Merge-Konflikt gilt wie in Units die eigene Fassung (#1892).
+  mScanner := TScanner.Create(TConflictMarkers.OwnVersion(mText, mBlocks));
   try
     mScanner.SkipBlanks;
     mWord := mScanner.PeekWord;
@@ -551,7 +568,7 @@ begin
     begin
       mScanner.Error(cTexts[TDfmParserText.ObjectExpectedBinaryDFM].Text);
     end;
-    Result.Errors := mScanner.FErrors.ToArray;
+    Result.Errors := ConflictErrors(mBlocks) + mScanner.FErrors.ToArray;
   finally
     mScanner.Free;
   end;

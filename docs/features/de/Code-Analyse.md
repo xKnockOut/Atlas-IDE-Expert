@@ -165,7 +165,7 @@ Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regelopt
 
 ## Prüfregeln
 
-**419 Prüfregeln** in vier Kategorien: 275 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**420 Prüfregeln** in vier Kategorien: 276 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
@@ -286,6 +286,13 @@ Compilerfehler schon beim Tippen, ohne Build.
   - Konstanten rechnen Typumwandlungen wie `Cardinal(-1)` mit
 - `TextFile`, `Text` und die alte `object`-Syntax (`New(P, Init)`, `Dispose(P, Done)`, `Fail`) kennt die Namensauflösung, sodass sie kein falsches E2003 mehr geben.
 
+#### Merge-Konflikte (#1892)
+
+- Lässt Git oder SVN einen Konfliktblock in der Datei stehen (Zwei- oder Dreiwege), meldet Atlas je Block einen Fehler über den ganzen Block (`merge-conflict-marker`), der beide Fassungen nennt, statt Syntax- und Folgefehlern.
+- Schnellkorrekturen: „Meine Fassung nehmen“, „Andere Fassung nehmen“, „Beide Fassungen nehmen“ (eigene zuerst, ohne Basis), jede ein Rückgängig-Schritt. Keine läuft beim Speichern oder als Sammelkorrektur.
+- Den Rest der Unit liest Atlas mit der eigenen Fassung: Gliederung, Hover, Vervollständigung und die übrigen Regeln gehen weiter. Formatieren wartet, bis der Konflikt gelöst ist.
+- `--check` und das MCP-Werkzeug `get_diagnostics` melden Marken auch in Formularen (`.dfm`, `.fmx`), Includes und Projektdateien (`.dproj`, `.groupproj`).
+
 #### Deklarationen und Implementierung
 
 - Methodenköpfe der Implementierung, die von der Deklaration abweichen (Parameter, `const`/`var`, Ergebnistyp, Aufrufkonvention; wie E2037, die Korrektur gleicht eine der beiden Seiten an)
@@ -389,7 +396,7 @@ Compilerfehler schon beim Tippen, ohne Build.
 - unbekannte Typnamen in Deklarationen, Typumwandlungen und Zeigerzielen sowie Namen, die kein Typ sind (wie E2003, E2005, E2564; die Korrektur ergänzt die deklarierende Unit in uses)
 - `New`, `Dispose` und `SetLength` ohne Länge auf dynamischen Arrays (wie E2255, E2256, E2246, E2307, E2308; Korrekturen `A := nil` und `SetLength(A, 1)`)
 - inkompatible Typen in Zuweisung, Aufruf, Vorgabewert und Operator (`type-mismatch`, #1369, wie E2008, E2009, E2010, E2015, E2033, E2089):
-  - `S := 1` mit `S: string`, `'a' + 1`, `div` auf `Double`, `not` auf einem String, ein `AnsiString` an `var S: string`, `Integer(1.5)` oder ein Ereignis mit anderer Parameterliste
+  - `S := 1` mit `S: string`, `'a' + 1`, `div` auf `Double`, `not` auf einem String, ein Record ohne `class operator` mit `= nil`, `<> nil` oder `:= nil`, ein `AnsiString` an `var S: string`, `Integer(1.5)` oder ein Ereignis mit anderer Parameterliste
   - gemeldet wird nur, was sicher feststeht (keine Aliase mit `{$IFDEF}`, keine Überladungen, keine Operatorüberladung)
   - Delphi 13 meldet Zugriffsmethoden von Eigenschaften und `Dispose`/`New` mit Länge als E2008, darum melden `property-accessor-invalid` und `dynamic-array-misuse` jetzt auch diesen Code
 - Operationen, die eine Typart verlangen, die der Operand sicher nicht hat (`type-kind-required`, #1370):

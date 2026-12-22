@@ -16,6 +16,8 @@ type
     [Test]
     procedure NamesProducts;
     [Test]
+    procedure ProductNumberOfAnyVersion;
+    [Test]
     procedure ConfiguredVersionWins;
     [Test]
     procedure MissingConfiguredVersionFallsBack;
@@ -70,6 +72,15 @@ begin
   Assert.AreEqual('Delphi 11', TDelphiVersions.ProductName('22.0'));
   Assert.AreEqual('Delphi 12', TDelphiVersions.ProductName('23.0'));
   Assert.AreEqual('BDS 5.0', TDelphiVersions.ProductName('5.0'));
+end;
+
+procedure TDelphiVersionsTests.ProductNumberOfAnyVersion;
+begin
+  Assert.AreEqual('13', TDelphiVersions.ProductNumber('37.0'));
+  Assert.AreEqual('12', TDelphiVersions.ProductNumber('12'));
+  Assert.AreEqual('10.4', TDelphiVersions.ProductNumber(' 21.0'));
+  Assert.AreEqual('99', TDelphiVersions.ProductNumber('99'), 'unbekannt');
+  Assert.AreEqual('', TDelphiVersions.ProductNumber(''));
 end;
 
 procedure TDelphiVersionsTests.ConfiguredVersionWins;

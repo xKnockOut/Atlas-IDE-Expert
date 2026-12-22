@@ -38,6 +38,8 @@ type
 
   /// <summary>Werte der Listen mit Kennungen (Atlas.Plugin.Results.Contract).</summary>
   TAtlasResultsItemAction = Atlas.Plugin.Results.Contract.TAtlasResultsItemAction;
+  TAtlasResultsItemCommand = Atlas.Plugin.Results.Contract.TAtlasResultsItemCommand;
+  TAtlasResultsItemMenu = Atlas.Plugin.Results.Contract.TAtlasResultsItemMenu;
   TAtlasResultsItem = Atlas.Plugin.Results.Contract.TAtlasResultsItem;
   TAtlasResultsItemGroup = Atlas.Plugin.Results.Contract.TAtlasResultsItemGroup;
   TAtlasResultsItemList = Atlas.Plugin.Results.Contract.TAtlasResultsItemList;
