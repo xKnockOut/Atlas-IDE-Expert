@@ -2,7 +2,8 @@
 /// <remarks>
 /// Host-Rolle Core: --check-file-format[=fix] (#4055). Prüft unter dem Ziel (Ordner oder Datei) UTF-8-BOM,
 /// Zeilenenden und UTF-8 der Delphi-Dateien mit TFileFormatScan, demselben Lauf wie das MCP-Werkzeug
-/// check_file_format; Ausschlüsse ("exclude") aus der atlas.json, die für das Ziel gilt, relativ zu ihrem Ordner. Mit
+/// check_file_format; Ausschlüsse ("exclude") aus der atlas.json, die für das Ziel gilt, relativ zu ihrem Ordner,
+/// Zeilenenden der Quelltexte nach format.endOfLine wie bei --format-check. Mit
 /// =fix werden BOM und Zeilenenden korrigiert. Ausgabe als Text oder JSON (--format, --output); Exit-Code 1, solange
 /// ein Befund bleibt, 3 bei Fehlern.</remarks>
 unit Core.Linter.FileFormat;
@@ -23,6 +24,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.FileFormat,
   Atlas.Common.Findings.Output,
   Core.Linter.Output,
@@ -42,11 +44,14 @@ const
 function Execute(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget): Integer;
 var
   mScan: TFileFormatScanOptions;
+  mSettings: TServerSettings;
   mReport: TFileFormatReport;
 begin
   mScan := Default(TFileFormatScanOptions);
   mScan.Root := TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot);
-  mScan.Excluded := TFileFormatScan.ExcludedBy(TLinterSettings.Load(ATarget.ConfigRoot));
+  mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
+  mScan.Excluded := TFileFormatScan.ExcludedBy(mSettings);
+  mScan.Formatting := mSettings.Formatting;
   mScan.Fix := AOptions.FixFileFormat;
   mReport := TFileFormatScan.Run([ATarget.Target], mScan);
   if AOptions.CheckFormat = TFindingsFormat.Json then

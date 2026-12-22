@@ -63,6 +63,7 @@ end;
 procedure TMcpFileFormatToolTests.TearDown;
 begin
   TDirectory.Delete(FFolder, True);
+  FFolder := '';
 end;
 
 function TMcpFileFormatToolTests.PathOf(const AName: string): string;

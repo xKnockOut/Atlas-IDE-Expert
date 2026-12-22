@@ -5,7 +5,9 @@
 /// CRLF, .inc und .dfm UTF-8 (BOM freigestellt) mit CRLF; andere Endungen (Baseline-JSONs mit LF ohne BOM, Skripte)
 /// prüft die Unit nicht. .editorconfig geht den Vorgaben vor: charset = utf-8 verlangt keinen BOM, ein anderer
 /// Zeichensatz (latin1, utf-16…) schaltet die Prüfung der Kodierung ab, end_of_line = lf bzw. crlf setzt die
-/// Zeilenenden. Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile),
+/// Zeilenenden. Für Quelltexte (.pas, .dpr, .dpk, .inc) gilt format.endOfLine wie beim Formatieren (TFormatStyles):
+/// aus atlas.json vor .editorconfig, aus settings.json dahinter; sonst verlangten beide Prüfungen Gegensätzliches.
+/// Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile),
 /// UTF-16/UTF-32 und Binäres.
 ///
 /// Die Korrektur arbeitet auf den Bytes: Sie ergänzt den BOM und setzt jeden Umbruch (CRLF, LF, CR) auf die Vorgabe,
@@ -90,6 +92,9 @@ type
     Root: string;
     /// <summary>nil = nichts ausgeschlossen.</summary>
     Excluded: TFileFormatExcluded;
+    /// <summary>"format" aus atlas.json und settings.json; daraus gilt endOfLine für Quelltexte. Ohne Angabe nur
+    /// .editorconfig und die Vorgaben.</summary>
+    Formatting: TFormatStyle;
     /// <summary>Korrigierbare Befunde beheben und die Dateien schreiben.</summary>
     Fix: Boolean;
   end;
@@ -146,6 +151,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Encoding,
   Atlas.Text.Json,
+  Atlas.Text.Names,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Projects.EditorConfig,
   Atlas.Common.Localization.Texts;
@@ -594,13 +600,27 @@ begin
     end;
 end;
 
-/// <summary>Prüft AEntry.FileName und schreibt mit AFix die korrigierte Fassung.</summary>
-procedure CheckFile(var AEntry: TFileFormatEntry; AFix: Boolean);
+/// <summary>Was für AFileName gilt: Vorgaben der Endung, .editorconfig und bei Quelltexten AConfigured. Formulare und
+/// Projektdateien schreibt der Formatierer nicht, für sie gilt format.* deshalb auch hier nicht.</summary>
+function ExpectationOf(const AFileName: string; const AConfigured: TFormatStyle): TFileFormatExpectation;
+var
+  mConfigured: TFormatStyle;
+begin
+  mConfigured := TFormatStyle.Default;
+  if TTextNames.IsPascalFile(AFileName) or SameText(ExtractFileExt(AFileName), '.inc') then
+  begin
+    mConfigured := AConfigured;
+  end;
+  Result := TFileFormatExpectation.ForFile(AFileName).WithStyle(
+    TFormatStyles.Resolve(nil, AFileName, mConfigured, EditorConfigReader()));
+end;
+
+/// <summary>Prüft AEntry.FileName und schreibt mit AOptions.Fix die korrigierte Fassung.</summary>
+procedure CheckFile(var AEntry: TFileFormatEntry; const AOptions: TFileFormatScanOptions);
 var
   mBytes, mFixed: TBytes;
 begin
-  AEntry.Expectation := TFileFormatExpectation.ForFile(AEntry.FileName).WithStyle(
-    TEditorConfig.ForFile(AEntry.FileName, EditorConfigReader(), TFormatStyle.Default));
+  AEntry.Expectation := ExpectationOf(AEntry.FileName, AOptions.Formatting);
   try
     mBytes := TFileEncoding.ReadAllBytes(AEntry.FileName);
   except
@@ -611,7 +631,7 @@ begin
     end;
   end;
   AEntry.Found := TFileFormatCheck.Check(mBytes, AEntry.Expectation);
-  if AFix and TFileFormatCheck.Fix(mBytes, AEntry.Expectation, mFixed) then
+  if AOptions.Fix and TFileFormatCheck.Fix(mBytes, AEntry.Expectation, mFixed) then
   begin
     if TAtomicFile.TryWriteBytes(AEntry.FileName, mFixed, AEntry.Error) then
     begin
@@ -637,7 +657,7 @@ begin
     mEntry := Default(TFileFormatEntry);
     mEntry.FileName := mFileName;
     mEntry.Path := RelativeOf(AOptions.Root, mFileName);
-    CheckFile(mEntry, AOptions.Fix);
+    CheckFile(mEntry, AOptions);
     Inc(Result.Files);
     if (mEntry.Found.Issues <> []) or (mEntry.Error <> '') then
     begin
