@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests;
 
-// Tests von „Meine Issues“ ohne IDE (#1967): „Alle Tracker-Projekte“ mit Gruppen und gemeinsamen Abfragen, was nur
-// für ein Projekt gilt, und was eine Aktion an einer Zeile auslöst.
+// Tests von „Meine Issues“ ohne IDE (#1967): „Alle Tracker-Projekte“ mit Gruppen und gemeinsamen Abfragen, „Alle
+// zusammen“ (#2645) mit Quelle je Zeile, was nur für ein Projekt gilt, und was eine Aktion an einer Zeile auslöst.
 
 interface
 
@@ -20,6 +20,20 @@ type
     [Test]
     procedure AllViewWithoutGroups;
     [Test]
+    procedure TogetherViewMergesRowsWithOrigin;
+    [Test]
+    procedure TogetherViewNamesFailedSourcesBelow;
+    [Test]
+    procedure TogetherViewAppliesOrderAndFilter;
+    [Test]
+    procedure TogetherViewRowFactsPerSource;
+    [Test]
+    procedure TogetherViewWithoutSources;
+    [Test]
+    procedure MarksNameConnectionOrProject;
+    [Test]
+    procedure ProjectOfRowFindsSource;
+    [Test]
     procedure ProjectBoundState;
     [Test]
     procedure RowActionSteps;
@@ -28,6 +42,9 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -58,6 +75,35 @@ begin
   begin
     Result.View.Items := Result.View.Items + [Issue(mKey)];
   end;
+end;
+
+/// <summary>Quelle „Verbindung · Projekt“ mit den offenen Issues AKeys; der Ordner heißt wie das Projekt.</summary>
+function Origin(const AConnection, AProject: string; const AKeys: TArray<string>): TAtlasIssuesTogetherSource;
+var
+  mKey: string;
+  mIssue: TAtlasTrackerIssue;
+begin
+  Result := Default(TAtlasIssuesTogetherSource);
+  Result.Choice.Connection := AConnection;
+  Result.Choice.Project := AProject;
+  Result.Choice.Match := AProject + '.dproj';
+  Result.Target := TAtlasTrackerTarget.Create('github', 'https://github.com', AProject, '');
+  Result.View.Status := TAtlasIssuesStatus.Ready;
+  Result.View.Queries := TArray<TAtlasTrackerQuery>.Create(Query('Meine'));
+  for mKey in AKeys do
+  begin
+    mIssue := Issue(mKey);
+    mIssue.Title := AProject + ' ' + mKey;
+    mIssue.State := 'open';
+    Result.View.Items := Result.View.Items + [mIssue];
+  end;
+end;
+
+/// <summary>„Alle zusammen“ aus ASources in der Folge der Quellen und ohne Filter.</summary>
+function Together(const ASources: TArray<TAtlasIssuesTogetherSource>): TAtlasIssuesView;
+begin
+  Result := TAtlasMyIssuesPlan.TogetherView(Default(TAtlasIssuesView), ASources, TAtlasMergeOrder.Source,
+    TAtlasMergeFilter.None);
 end;
 
 procedure TAtlasMyIssuesPlanTests.CommonQueriesByName;
@@ -118,6 +164,154 @@ begin
   Assert.AreEqual(Integer(Ord(TAtlasIssuesStatus.NotConfigured)), Integer(Ord(mView.Status)));
   Assert.IsFalse(mView.Querying);
   Assert.AreEqual(-1, mView.QueryIndex);
+end;
+
+procedure TAtlasMyIssuesPlanTests.TogetherViewMergesRowsWithOrigin;
+var
+  mBase, mView: TAtlasIssuesView;
+  mOrigin: TAtlasIssuesOrigin;
+begin
+  mBase := Default(TAtlasIssuesView);
+  mBase.Filter := 'Sprint 12';
+  mBase.QueryText := 'is:open';
+  mBase.Queries := TArray<TAtlasTrackerQuery>.Create(Query('Offen'), Query('Meine'));
+  mBase.QueryIndex := 1;
+  mView := TAtlasMyIssuesPlan.TogetherView(mBase, TArray<TAtlasIssuesTogetherSource>.Create(
+    Origin('Code', 'o/code', TArray<string>.Create('#1', '#2')), Origin('Texte', 'o/doku',
+    TArray<string>.Create('#1'))), TAtlasMergeOrder.Source, TAtlasMergeFilter.None);
+  Assert.IsTrue(mView.Together.Active);
+  Assert.AreEqual(Integer(Ord(TAtlasIssuesStatus.Ready)), Integer(Ord(mView.Status)));
+  Assert.AreEqual(3, Integer(Length(mView.Items)), '„#1“ gibt es in zwei Projekten');
+  Assert.AreEqual(0, Integer(Length(mView.Groups)));
+  Assert.AreEqual('', mView.Filter, 'ohne Filter der Sprint-Kachel');
+  Assert.AreEqual('', mView.QueryText, 'die Abfrage eines Projekts gilt nicht für alle');
+  Assert.AreEqual('Meine', mView.Queries[mView.QueryIndex].Name, 'gemeinsame Abfrage bleibt gewählt');
+  Assert.IsTrue(mView.Together.OriginOf(2, mOrigin));
+  Assert.AreEqual('Texte', mOrigin.Mark);
+  Assert.AreEqual('o/doku.dproj', mOrigin.Project);
+  Assert.IsFalse(mView.Together.OriginOf(3, mOrigin), 'keine vierte Zeile');
+  Assert.IsFalse(mBase.Together.OriginOf(0, mOrigin), 'nur bei „Alle zusammen“');
+end;
+
+procedure TAtlasMyIssuesPlanTests.TogetherViewNamesFailedSourcesBelow;
+var
+  mFailed: TAtlasIssuesTogetherSource;
+  mView: TAtlasIssuesView;
+begin
+  mFailed := Origin('Firma', 'KASSE', nil);
+  mFailed.View.Status := TAtlasIssuesStatus.Failed;
+  mFailed.View.Error := TAtlasCiFetchError.Network;
+  mView := Together(TArray<TAtlasIssuesTogetherSource>.Create(mFailed, Origin('Code', 'o/code',
+    TArray<string>.Create('#1', '#2'))));
+  Assert.AreEqual(2, Integer(Length(mView.Items)), 'die übrigen bleiben');
+  Assert.AreEqual(1, Integer(Length(mView.Groups)));
+  Assert.AreEqual(2, mView.Groups[0].First, 'unter der Liste');
+  Assert.AreEqual(-1, mView.Groups[0].Total, 'Hinweis ohne Anzahl');
+  Assert.AreEqual(mFailed.Choice.Caption, mView.Groups[0].Caption);
+  Assert.AreEqual(Integer(Ord(TAtlasCiFetchError.Network)), Integer(Ord(mView.Groups[0].Error)));
+  Assert.AreEqual(Integer(Ord(TAtlasIssuesStatus.Failed)), Integer(Ord(mView.Groups[0].Status)));
+end;
+
+procedure TAtlasMyIssuesPlanTests.TogetherViewAppliesOrderAndFilter;
+var
+  mCode, mTexts: TAtlasIssuesTogetherSource;
+  mFilter: TAtlasMergeFilter;
+  mView: TAtlasIssuesView;
+begin
+  mCode := Origin('Code', 'o/code', TArray<string>.Create('#1', '#2'));
+  mCode.Me := 'jana';
+  mCode.View.Items[0].Updated := 10;
+  mCode.View.Items[0].Labels := TArray<string>.Create('ui', 'Bug');
+  mCode.View.Items[1].State := 'closed';
+  mTexts := Origin('Texte', 'o/doku', TArray<string>.Create('#7'));
+  mTexts.View.Items[0].Updated := 20;
+  mTexts.View.Items[0].Labels := TArray<string>.Create('bug');
+  mFilter := TAtlasMergeFilter.None;
+  mFilter.OpenOnly := True;
+  mView := TAtlasMyIssuesPlan.TogetherView(Default(TAtlasIssuesView),
+    TArray<TAtlasIssuesTogetherSource>.Create(mCode, mTexts), TAtlasMergeOrder.Updated, mFilter);
+  Assert.AreEqual(2, Integer(Length(mView.Items)), 'nur offene');
+  Assert.AreEqual('#7', mView.Items[0].Key, 'zuletzt geändert zuerst');
+  Assert.AreEqual('Bug,ui', string.Join(',', mView.Together.Labels), 'sortiert, ohne Dubletten');
+  Assert.IsTrue(mView.Together.KnowsMe, 'eine Quelle kennt den Namen');
+  Assert.IsTrue(mView.Together.Filter.OpenOnly);
+  Assert.AreEqual(Integer(Ord(TAtlasMergeOrder.Updated)), Integer(Ord(mView.Together.Order)));
+  Assert.IsFalse(Together(TArray<TAtlasIssuesTogetherSource>.Create(mTexts)).Together.KnowsMe);
+end;
+
+procedure TAtlasMyIssuesPlanTests.TogetherViewRowFactsPerSource;
+var
+  mCode, mTexts: TAtlasIssuesTogetherSource;
+  mView, mRow: TAtlasIssuesView;
+  mReopen: TAtlasTrackerReopen;
+begin
+  mCode := Origin('Code', 'o/code', TArray<string>.Create('#1'));
+  mCode.View.Active.Key := '#1';
+  mCode.View.VcsKind := TAtlasVcsKind.Git;
+  mTexts := Origin('Texte', 'o/doku', TArray<string>.Create('#1'));
+  mTexts.View.Unseen := TArray<string>.Create('#1');
+  mTexts.View.ReviewStates := TArray<string>.Create('Review');
+  mReopen := Default(TAtlasTrackerReopen);
+  mReopen.Key := '#1';
+  mTexts.View.Reopened := TArray<TAtlasTrackerReopen>.Create(mReopen);
+  mView := Together(TArray<TAtlasIssuesTogetherSource>.Create(mCode, mTexts));
+  Assert.AreEqual(1, Integer(Length(mView.Unseen)), 'Punkt im Titel');
+  mRow := mView.ForRow(0);
+  Assert.AreEqual('#1', mRow.Active.Key, 'aktuell nur in „Code“');
+  Assert.IsFalse(mRow.IsUnseen('#1'), 'der Punkt gehört zu „Texte“');
+  Assert.IsFalse(mRow.ReopenOf('#1', mReopen));
+  Assert.IsTrue(mRow.VcsKind = TAtlasVcsKind.Git);
+  mRow := mView.ForRow(1);
+  Assert.AreEqual('', mRow.Active.Key);
+  Assert.IsTrue(mRow.IsUnseen('#1'));
+  Assert.IsTrue(mRow.ReopenOf('#1', mReopen));
+  Assert.AreEqual('Review', mRow.ReviewStates[0]);
+  Assert.IsTrue(mRow.VcsKind = TAtlasVcsKind.None);
+  Assert.AreEqual('o/doku.dproj', mRow.Project);
+end;
+
+procedure TAtlasMyIssuesPlanTests.TogetherViewWithoutSources;
+var
+  mView: TAtlasIssuesView;
+begin
+  mView := Together(nil);
+  Assert.IsTrue(mView.Together.Active);
+  Assert.AreEqual(Integer(Ord(TAtlasIssuesStatus.NotConfigured)), Integer(Ord(mView.Status)));
+  Assert.AreEqual(0, Integer(Length(mView.Items)));
+end;
+
+procedure TAtlasMyIssuesPlanTests.MarksNameConnectionOrProject;
+var
+  mView: TAtlasIssuesView;
+begin
+  // Mehrere Projekte einer Verbindung: das Projekt unterscheidet, bei GitHub ohne den Besitzer.
+  mView := Together(TArray<TAtlasIssuesTogetherSource>.Create(Origin('GitHub', 'o/code', nil),
+    Origin('github', 'o/doku', nil), Origin('Firma', 'KASSE', nil), Origin('GitHub', '', nil)));
+  Assert.AreEqual('code', mView.Together.Origins[0].Mark);
+  Assert.AreEqual('doku', mView.Together.Origins[1].Mark);
+  Assert.AreEqual('Firma', mView.Together.Origins[2].Mark);
+  Assert.AreEqual('GitHub', mView.Together.Origins[3].Mark, 'ohne Tracker-Projekt');
+  Assert.AreEqual('Firma · KASSE', mView.Together.Origins[2].Caption);
+end;
+
+procedure TAtlasMyIssuesPlanTests.ProjectOfRowFindsSource;
+var
+  mCode, mTexts: TAtlasIssuesTogetherSource;
+  mView: TAtlasIssuesView;
+begin
+  mCode := Origin('Code', 'o/code', TArray<string>.Create('#1'));
+  mTexts := Origin('Texte', 'o/doku', TArray<string>.Create('#1'));
+  // Gleiche Kennung und gleicher Titel: die letzte Änderung unterscheidet.
+  mCode.View.Items[0].Title := 'Roadmap';
+  mTexts.View.Items[0].Title := 'Roadmap';
+  mTexts.View.Items[0].Updated := 5;
+  mView := Together(TArray<TAtlasIssuesTogetherSource>.Create(mCode, mTexts));
+  Assert.AreEqual('o/code.dproj', TAtlasMyIssuesPlan.ProjectOfRow(mView, mView.Items[0]));
+  Assert.AreEqual('o/doku.dproj', TAtlasMyIssuesPlan.ProjectOfRow(mView, mView.Items[1]));
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfRow(mView, Issue('#9')), 'nicht in der Liste');
+  mView := TAtlasMyIssuesPlan.AllView(Default(TAtlasIssuesView), TArray<TAtlasIssuesGroupView>.Create(
+    Group('A', TArray<string>.Create('A-1'), nil, False), Group('B', TArray<string>.Create('B-1'), nil, False)), 5);
+  Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.ProjectOfRow(mView, mView.Items[1]), '„Alle Tracker-Projekte“');
 end;
 
 procedure TAtlasMyIssuesPlanTests.ProjectBoundState;

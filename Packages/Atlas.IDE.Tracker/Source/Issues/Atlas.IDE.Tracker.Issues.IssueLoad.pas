@@ -235,6 +235,8 @@ begin
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
   ShowOn(AView, mDetails, FParts.LinkWrites.TakeNotice);
   FParts.Comments.UpdateWrite;
+  // Zustände der Kennungen im Text (#2645) erst nach dem Issue selbst: nie zwei Abfragen zugleich.
+  FParts.TextLinks.Load(mDetails);
   if mNotice <> '' then
   begin
     AView.ShowNotice(mNotice);
@@ -373,6 +375,7 @@ begin
   AGeneration := mContext.Select(AEntry);
   FParts.Comments.UpdateWrite;
   FParts.Development.Select(AEntry.Target, AEntry.Key);
+  FParts.TextLinks.Select(AEntry);
   UpdateHistory;
   ShowCached(AEntry);
   mProvider := mContext.ProviderOf(AEntry.Target);

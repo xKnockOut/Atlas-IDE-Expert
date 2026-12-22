@@ -110,6 +110,8 @@ type
   public const
     /// <summary>issues.welcomeProject für „Alle Tracker-Projekte“ (#1928).</summary>
     cAllKey = cAllTrackerProjects;
+    /// <summary>issues.welcomeProject für „Alle zusammen“ (#2645).</summary>
+    cTogetherKey = cAllTrackersTogether;
   public
     /// <summary>Persönliche Zeilen aus dem JSON-Text der Liste; Zeilen ohne „Gilt für“ oder Verbindung entfallen,
     /// ebenso eine zweite Zeile für denselben Pfad (der Server meldet sie in settings.json).</summary>
@@ -164,9 +166,12 @@ type
   TAtlasTrackerProjectPick = class
   public
     /// <summary>Gültige Wahl: mit issues.projectPicker die gemerkte AStored (cAllKey nur mit issues.allProjects,
-    /// sonst nur eine, die es in AChoices noch gibt); '' = automatisch.</summary>
-    class function ChosenKey(APicker: Boolean; const AStored: string; AAllProjects: Boolean;
+    /// cTogetherKey nur mit issues.allTogether, sonst nur eine, die es in AChoices noch gibt); '' = automatisch.
+    /// </summary>
+    class function ChosenKey(APicker: Boolean; const AStored: string; AAllProjects, AAllTogether: Boolean;
       const AChoices: TArray<TAtlasTrackerChoice>): string; static;
+    /// <summary>AKey ist „Alle Tracker-Projekte“ oder „Alle zusammen“, keine einzelne Zeile.</summary>
+    class function CoversAll(const AKey: string): Boolean; static;
     /// <summary>„Alle“: AFocus (die zuletzt bediente Gruppe), wenn sie in AProjects steht, sonst das erste; ''
     /// ohne.</summary>
     class function FocusedProject(const AProjects: TArray<string>; const AFocus: string): string; static;
@@ -174,13 +179,17 @@ type
     /// </summary>
     class function ChosenProject(const AChoices: TArray<TAtlasTrackerChoice>; const AKey: string;
       out AProject: string): Boolean; static;
-    /// <summary>Projekte der Kachel: mit „Alle“ (AKey = cAllKey) der Pfad jeder Zeile, sonst ACurrent (leer ohne).
+    /// <summary>Projekte der Kachel: mit „Alle“ (CoversAll) der Pfad jeder Zeile, sonst ACurrent (leer ohne).
     /// </summary>
     class function Projects(const AKey, ACurrent: string; const AChoices: TArray<TAtlasTrackerChoice>):
       TArray<string>; static;
     /// <summary>Ziele aller Verbindungen mit eingetragenem Server.</summary>
     class function ServerTargets(const AConnections: TArray<TAtlasTrackerConnection>): TArray<TAtlasTrackerTarget>;
       static;
+    /// <summary>Tracker für Issue-Kennungen im Text (#2645): je Zuordnung AMappings mit bekannter Verbindung ihr
+    /// Tracker-Projekt, danach die Verbindungen selbst (ServerTargets).</summary>
+    class function LinkTargets(const AMappings: TArray<TAtlasTrackerProjectMapping>;
+      const AConnections: TArray<TAtlasTrackerConnection>): TArray<TAtlasTrackerTarget>; static;
     /// <summary>Darf als Seite geöffnet werden: nur http(s), nie etwas anderes aus der Antwort des Trackers.
     /// </summary>
     class function IsWebPage(const AUrl: string): Boolean; static;
@@ -590,23 +599,30 @@ end;
 
 { TAtlasTrackerProjectPick }
 
-class function TAtlasTrackerProjectPick.ChosenKey(APicker: Boolean; const AStored: string; AAllProjects: Boolean;
-  const AChoices: TArray<TAtlasTrackerChoice>): string;
+class function TAtlasTrackerProjectPick.CoversAll(const AKey: string): Boolean;
+begin
+  Result := (AKey = TAtlasTrackerProjects.cAllKey) or (AKey = TAtlasTrackerProjects.cTogetherKey);
+end;
+
+class function TAtlasTrackerProjectPick.ChosenKey(APicker: Boolean; const AStored: string;
+  AAllProjects, AAllTogether: Boolean; const AChoices: TArray<TAtlasTrackerChoice>): string;
+var
+  mValid: Boolean;
 begin
   Result := '';
-  if not APicker or (AStored = '') then
-  begin
-    Exit;
-  end;
   if AStored = TAtlasTrackerProjects.cAllKey then
   begin
-    if AAllProjects then
-    begin
-      Result := TAtlasTrackerProjects.cAllKey;
-    end;
-    Exit;
+    mValid := AAllProjects;
+  end
+  else if AStored = TAtlasTrackerProjects.cTogetherKey then
+  begin
+    mValid := AAllTogether;
+  end
+  else
+  begin
+    mValid := TAtlasTrackerProjects.IndexOfChoice(AChoices, AStored) >= 0;
   end;
-  if TAtlasTrackerProjects.IndexOfChoice(AChoices, AStored) >= 0 then
+  if APicker and mValid then
   begin
     Result := AStored;
   end;
@@ -633,7 +649,7 @@ var
 begin
   AProject := '';
   Result := False;
-  if (AKey = '') or (AKey = TAtlasTrackerProjects.cAllKey) then
+  if (AKey = '') or CoversAll(AKey) then
   begin
     Exit;
   end;
@@ -651,7 +667,7 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if AKey <> TAtlasTrackerProjects.cAllKey then
+  if not CoversAll(AKey) then
   begin
     if ACurrent <> '' then
     begin
@@ -684,6 +700,27 @@ begin
     end;
   end;
   SetLength(Result, mCount);
+end;
+
+class function TAtlasTrackerProjectPick.LinkTargets(const AMappings: TArray<TAtlasTrackerProjectMapping>;
+  const AConnections: TArray<TAtlasTrackerConnection>): TArray<TAtlasTrackerTarget>;
+var
+  mMapping: TAtlasTrackerProjectMapping;
+  mTarget: TAtlasTrackerTarget;
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mMapping in AMappings do
+  begin
+    mIndex := TAtlasTrackerConnections.IndexOfName(AConnections, mMapping.Connection);
+    if (mIndex >= 0) and (AConnections[mIndex].Target.Server <> '') then
+    begin
+      mTarget := AConnections[mIndex].Target;
+      mTarget.Project := mMapping.Project;
+      Result := Result + [mTarget];
+    end;
+  end;
+  Result := Result + ServerTargets(AConnections);
 end;
 
 class function TAtlasTrackerProjectPick.IsWebPage(const AUrl: string): Boolean;

@@ -86,6 +86,8 @@ type
     Attach: TProc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ zeigen (issues.attach).</summary>
     CanAttach: TFunc<Boolean>;
+    /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
+    LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
   end;
 
   TAtlasIdeIssuePreview = class(TInterfacedObject)
@@ -110,6 +112,9 @@ type
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Kommentar, Checkliste (#1273) und Verknüpfungen (#1279) schreiben.</summary>
     procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Link im Text öffnen: Issue-Kennung (#2645) im Fenster, ohne Zugang zu ihrem Tracker im Browser;
+    /// andere Adressen im Browser.</summary>
+    procedure OpenUrl(const AUrl: string);
     /// <summary>Lesezugriff für Lookups.</summary>
     function GetLookups: TAtlasIdeIssueLookups;
     /// <summary>Lesezugriff für Checklists.</summary>
@@ -160,8 +165,29 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.IssueTextLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Views;
+
+/// <summary>Verlinkt Issue-Kennungen über ALinks, solange AKeep lebt; eigene Routine, damit die anonyme Methode
+/// nur ihre Argumente fängt.</summary>
+function TextLinker(const AKeep: IInterface; ALinks: TAtlasIdeIssueTextLinks): TAtlasIssueTextLinker;
+var
+  mKeep: IInterface;
+begin
+  mKeep := AKeep;
+  Result :=
+    function(const ASegments: TArray<TAtlasMarkdownSegment>): TArray<TAtlasMarkdownSegment>
+    begin
+      Result := ASegments;
+      if mKeep <> nil then
+      begin
+        Result := ALinks.Linked(ASegments);
+      end;
+    end;
+end;
 
 { TAtlasIdeIssuePreview }
 
@@ -221,6 +247,7 @@ begin
   mHooks := Default(TAtlasIssuePartsHooks);
   mHooks.Provider := FHooks.Provider;
   mHooks.Transport := FHooks.Transport;
+  mHooks.LinkTargets := FHooks.LinkTargets;
   mHooks.Comments.CanWrite := FHooks.CanWrite;
   mHooks.Comments.IsActive := FHooks.IsActive;
   mHooks.Comments.Comment := FHooks.Comment;
@@ -419,8 +446,10 @@ begin
   AEvents.OpenUrl :=
     procedure(AUrl: string)
     begin
-      // Braucht den Besitzer nicht; nach dem Abmelden öffnet die leere Shell nichts mehr.
-      TAtlasIssuePreview.Browse(AUrl);
+      if mKeep <> nil then
+      begin
+        mOwner.OpenUrl(AUrl);
+      end;
     end;
   AEvents.Images :=
     procedure(AUrls: TArray<string>)
@@ -430,6 +459,32 @@ begin
         mOwner.FParts.Media.LoadImages(AUrls);
       end;
     end;
+end;
+
+procedure TAtlasIdeIssuePreview.OpenUrl(const AUrl: string);
+var
+  mLink: TAtlasIssueTextLink;
+  mProvider: IAtlasTrackerProvider;
+begin
+  if not TAtlasIssueTextLinks.IsIssue(AUrl) then
+  begin
+    // Nach dem Abmelden öffnet die leere Shell nichts mehr.
+    TAtlasIssuePreview.Browse(AUrl);
+    Exit;
+  end;
+  if not FParts.Context.Started or not FParts.TextLinks.Resolve(AUrl, mLink) then
+  begin
+    Exit;
+  end;
+  mProvider := FParts.Context.ProviderOf(mLink.Target);
+  if FParts.Context.TransportOf(mProvider, mLink.Target) <> nil then
+  begin
+    Show(mLink.Target, mLink.Key);
+  end
+  else
+  begin
+    TAtlasIssuePreview.BrowseIssue(mProvider, mLink.Target, mLink.Key);
+  end;
 end;
 
 procedure TAtlasIdeIssuePreview.AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -488,7 +543,7 @@ var
 begin
   mKeep := Self;
   FParts.Comments.Unbind;
-  AView.SetRules(TAtlasIssueViewRules.Create);
+  AView.SetRules(TAtlasIssueViewRules.Create(TextLinker(Self, FParts.TextLinks)));
   mEvents := Default(TAtlasIssueViewEvents);
   AddMoveEvents(mKeep, mEvents);
   AddIssueEvents(mKeep, mEvents);
@@ -575,6 +630,7 @@ begin
   FParts.Development.Stop;
   FLoad.ReleaseThreads(True);
   // Rückrufe des Editors nicht mehr aufrufen.
+  FParts.TextLinks.Stop;
   FParts.Lookups.Clear;
   FParts.Comments.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).

@@ -104,6 +104,10 @@
 ///   mit höchstens issues.allProjects.perGroup Zeilen, eine Abfrage für alle
 ///   (nur Abfragen, die jedes Projekt kennt); eine Zeile bedient ihr Projekt
 ///   (Context.Selection.Focus).
+/// - „Alle zusammen“ (#2645, issues.allTogether): dieselben Ansichten in einer
+///   Liste mit Quelle je Zeile, gemeinsamer Sortierung und Filtern
+///   (TAtlasMyIssuesPlan.TogetherView, SelectTogether); abgefragt wird wie bei
+///   „Alle Tracker-Projekte“ nacheinander, nie zweimal zugleich.
 /// - Wieder geöffnet (#2127, issues.reopened): Marke, Grund und
 ///   „Weiterarbeiten“ auf dem alten Branch (Services.Reopened, Starter.Resume).
 /// Aufbau (#1455): TAtlasIdeIssues ist die Quelle der Kachel und hält die
@@ -190,8 +194,6 @@ type
     procedure EndActive;
     /// <inheritdoc/>
     procedure AssignProject;
-    /// <summary>Kann der Benutzer dem Projekt einen Tracker zuordnen? Fragt den Kontext.</summary>
-    function CanAssign: Boolean;
     /// <inheritdoc/>
     procedure SelectQuery(const AName: string);
     /// <inheritdoc/>
@@ -200,6 +202,8 @@ type
     procedure ClearFilter;
     /// <inheritdoc/>
     procedure SelectProject(const AKey: string);
+    /// <inheritdoc/>
+    procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <inheritdoc/>
     procedure EditProjects;
     /// <inheritdoc/>
@@ -246,27 +250,20 @@ begin
   end;
 end;
 
-/// <summary>Bei „Alle“: das Projekt der Gruppe mit AIssue gilt für die folgende Aktion.</summary>
+/// <summary>Bei „Alle Tracker-Projekte“ und „Alle zusammen“: das Projekt der Zeile AIssue gilt für die folgende
+/// Aktion.</summary>
 procedure FocusIssue(AIssues: TAtlasIdeIssues; const AIssue: TAtlasTrackerIssue);
 var
-  mView: TAtlasIssuesView;
-  mIndex, mGroup: Integer;
+  mProject: string;
 begin
   if not AIssues.Context.Selection.AllMode then
   begin
     Exit;
   end;
-  mView := AIssues.View;
-  for mIndex := 0 to High(mView.Items) do
+  mProject := TAtlasMyIssuesPlan.ProjectOfRow(AIssues.View, AIssue);
+  if mProject <> '' then
   begin
-    mGroup := TAtlasMyIssues.GroupOf(mView, mIndex);
-    // Kennung und Titel: „#12“ kann es in zwei Repositorys geben.
-    if SameText(mView.Items[mIndex].Key, AIssue.Key) and (mView.Items[mIndex].Title = AIssue.Title) and
-      (mGroup >= 0) then
-    begin
-      AIssues.Context.Selection.Focus(mView.Groups[mGroup].Project);
-      Exit;
-    end;
+    AIssues.Context.Selection.Focus(mProject);
   end;
 end;
 
@@ -389,6 +386,32 @@ begin
   Result := TAtlasMyIssuesPlan.AllView(ABase, mGroups, TAtlasSettings.Current.IssuesAllProjectsPerGroup);
 end;
 
+/// <summary>„Alle zusammen“ (#2645): eine Liste aus den Ansichten aller Tracker-Projekte auf der Ansicht ABase des
+/// gezeigten Projekts; der eigene Login kommt aus den Meldungen zu meinen Issues.</summary>
+function TogetherView(AIssues: TAtlasIdeIssues; const ABase: TAtlasIssuesView): TAtlasIssuesView;
+var
+  mChoice: TAtlasTrackerChoice;
+  mSources: TArray<TAtlasIssuesTogetherSource>;
+  mSource: TAtlasIssuesTogetherSource;
+begin
+  mSources := nil;
+  for mChoice in AIssues.Context.Selection.Choices do
+  begin
+    mSource := Default(TAtlasIssuesTogetherSource);
+    mSource.Choice := mChoice;
+    mSource.Target := AIssues.Context.TargetOf(mChoice.Match);
+    mSource.EndStates := TAtlasIdeTrackerSync.Options(mSource.Target).EndStates;
+    if AIssues.Services.Notify <> nil then
+    begin
+      mSource.Me := AIssues.Services.Notify.LoginOf(mSource.Target);
+    end;
+    mSource.View := AIssues.ViewOf(mChoice.Match);
+    mSources := mSources + [mSource];
+  end;
+  Result := TAtlasMyIssuesPlan.TogetherView(ABase, mSources, AIssues.Context.Selection.Order,
+    AIssues.Context.Selection.Filter);
+end;
+
 function TAtlasIdeIssues.ViewOf(const AProject: string): TAtlasIssuesView;
 var
   mCached: TAtlasIssuesCachedTarget;
@@ -458,7 +481,11 @@ begin
     Exit;
   end;
   Result := ViewOf(FContext.Selection.CurrentProject);
-  if FContext.Selection.AllMode then
+  if FContext.Selection.TogetherMode then
+  begin
+    Result := TogetherView(Self, Result);
+  end
+  else if FContext.Selection.AllMode then
   begin
     Result := AllView(Self, Result);
   end;
@@ -530,11 +557,6 @@ begin
   FQuery.AssignProject;
 end;
 
-function TAtlasIdeIssues.CanAssign: Boolean;
-begin
-  Result := FContext.CanAssign;
-end;
-
 procedure TAtlasIdeIssues.SelectQuery(const AName: string);
 begin
   FQuery.SelectQuery(AName);
@@ -558,6 +580,12 @@ begin
       FContext.Selection.Choose(AKey);
       FQuery.Fetch(False);
     end);
+end;
+
+procedure TAtlasIdeIssues.SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
+begin
+  // Nur neu ordnen: Filter und Sortierung fragen keinen Tracker.
+  FContext.Selection.SetTogether(AOrder, AFilter);
 end;
 
 procedure TAtlasIdeIssues.EditProjects;

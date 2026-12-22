@@ -2471,6 +2471,8 @@ Atlas.Plugin.Settings.Transfer.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
 Atlas.IDE.Tracker.Issues.Vcs.Tests
 Atlas.IDE.Tracker.Issues.IssueViewRules.Tests
+Atlas.IDE.Tracker.Issues.TextLinks.Tests
+Atlas.IDE.Tracker.Issues.TextStates.Tests
 Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests
 Atlas.IDE.Editor.Refactoring.TypeChange.Tests

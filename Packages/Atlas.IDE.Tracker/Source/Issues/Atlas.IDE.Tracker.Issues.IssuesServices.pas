@@ -47,6 +47,8 @@ type
     FReopened: TAtlasIdeIssueReopened;
     // Referenzgezählte Dienste: gehalten bis Stop.
     FRefs: TArray<IInterface>;
+    /// <summary>Tracker des aktuellen Projekts (auch aus der .atlas), dann ATargets; leer vor Start.</summary>
+    function WithCurrent(const ATargets: TArray<TAtlasTrackerTarget>): TArray<TAtlasTrackerTarget>;
   public
     /// <summary>Dienste über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
@@ -63,6 +65,9 @@ type
     function UnseenOf(const ATarget: TAtlasTrackerTarget): TArray<string>;
     /// <summary>Tracker des aktuellen Projekts, dann die persönlichen Verbindungen.</summary>
     function NotifyTargets: TArray<TAtlasTrackerTarget>;
+    /// <summary>Tracker für Issue-Kennungen im Text (#2645): der des aktuellen Projekts (auch aus der .atlas),
+    /// dann Tracker-Projekte und Verbindungen aus den Einstellungen.</summary>
+    function LinkTargets: TArray<TAtlasTrackerTarget>;
     /// <summary>Gemeldetes Issue öffnen: Vorschau am ersten neuen Kommentar, sonst Browser.</summary>
     procedure OpenNotified(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime);
     /// <summary>Die zuletzt abgefragte Liste aus „Meine Issues“ als Vorschläge, ohne Netz.</summary>
@@ -495,6 +500,15 @@ begin
     function: Boolean
     begin
       Result := mLink.CanAttach;
+    end;
+  AHooks.LinkTargets :=
+    function: TArray<TAtlasTrackerTarget>
+    begin
+      Result := nil;
+      if mLink.Keep <> nil then
+      begin
+        Result := mLink.Services.LinkTargets;
+      end;
     end;
 end;
 
@@ -1138,7 +1152,8 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesServices.NotifyTargets: TArray<TAtlasTrackerTarget>;
+function TAtlasIdeIssuesServices.WithCurrent(const ATargets: TArray<TAtlasTrackerTarget>):
+  TArray<TAtlasTrackerTarget>;
 var
   mTarget: TAtlasTrackerTarget;
 begin
@@ -1147,13 +1162,23 @@ begin
   begin
     Exit;
   end;
-  // Der Tracker des aktuellen Projekts, dann die persönlichen Verbindungen (je Server zählt die erste).
   mTarget := FContext.TargetOf(FContext.Selection.CurrentProject);
   if mTarget.Server <> '' then
   begin
     Result := Result + [mTarget];
   end;
-  Result := Result + TAtlasIdeIssuesTargets.ConnectionTargets;
+  Result := Result + ATargets;
+end;
+
+function TAtlasIdeIssuesServices.NotifyTargets: TArray<TAtlasTrackerTarget>;
+begin
+  // Je Server zählt die erste.
+  Result := WithCurrent(TAtlasIdeIssuesTargets.ConnectionTargets);
+end;
+
+function TAtlasIdeIssuesServices.LinkTargets: TArray<TAtlasTrackerTarget>;
+begin
+  Result := WithCurrent(TAtlasIdeIssuesTargets.LinkTargets);
 end;
 
 procedure TAtlasIdeIssuesServices.OpenNotified(const ATarget: TAtlasTrackerTarget; const AKey: string;

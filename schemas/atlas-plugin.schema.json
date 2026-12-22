@@ -12216,6 +12216,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#1928"
     },
+    "IssuesAllTogether": {
+      "type": "boolean",
+      "default": true,
+      "description": "Eintrag „Alle zusammen“ in der Klappliste „Tracker-Projekt“ (#2645): die Issues aller Tracker-Projekte in einer Liste mit Quelle, gemeinsamer Sortierung und Filtern; aus = kein Eintrag.",
+      "x-key": "issues.allTogether",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2645"
+    },
     "IssuesAllProjectsPerGroup": {
       "type": "integer",
       "default": 5,
@@ -12309,6 +12319,16 @@
       "x-caption": "Issue-Vorschau",
       "x-captionEn": "Issue preview",
       "x-issue": "#1264"
+    },
+    "IssuesPreviewIssueLinks": {
+      "type": "boolean",
+      "default": true,
+      "description": "Issue-Kennungen (#42, owner/repo#42, ATL-12) in Beschreibung und Kommentaren des Fensters „Atlas-Issue“ als Links mit Zustand (#2645); in Codeblöcken nie.",
+      "x-key": "issues.preview.issueLinks",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2645"
     },
     "IssuesPreviewComments": {
       "type": "boolean",

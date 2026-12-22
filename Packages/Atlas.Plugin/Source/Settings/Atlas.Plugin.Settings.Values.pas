@@ -3221,6 +3221,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     property IssuesPreview: Boolean read FIssueWork.IssuesPreview write FIssueWork.IssuesPreview;
+    /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
+    property IssuesPreviewIssueLinks: Boolean read FIssueWork.IssuesPreviewIssueLinks
+      write FIssueWork.IssuesPreviewIssueLinks;
     /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
     /// </summary>
     property IssuesPreviewComments: Boolean read FIssueWork.IssuesPreviewComments
@@ -3257,6 +3260,8 @@ type
     property IssuesWelcomeProject: string read FIssues.IssuesWelcomeProject write FIssues.IssuesWelcomeProject;
     /// <summary>Eintrag „Alle Tracker-Projekte“ in der Klappliste (#1928, issues.allProjects).</summary>
     property IssuesAllProjects: Boolean read FIssues.IssuesAllProjects write FIssues.IssuesAllProjects;
+    /// <summary>issues.allTogether (#2645): Eintrag „Alle zusammen“ in „Meine Issues“.</summary>
+    property IssuesAllTogether: Boolean read FIssues.IssuesAllTogether write FIssues.IssuesAllTogether;
     /// <summary>Zeilen je Gruppe in „Alle Tracker-Projekte“ (#1928, issues.allProjects.perGroup, 1–20).</summary>
     property IssuesAllProjectsPerGroup: Integer read FIssues.IssuesAllProjectsPerGroup
       write FIssues.IssuesAllProjectsPerGroup;

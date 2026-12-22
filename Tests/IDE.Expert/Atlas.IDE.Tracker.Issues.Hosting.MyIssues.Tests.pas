@@ -13,6 +13,8 @@
 // Tracker-Projekten, „Alle“ (#1928) und „bearbeiten …“; Köpfe der Gruppen.
 // Wieder geöffnet (#2127): Marke, Grund und Knöpfe in einer höheren Zeile;
 // „Weiterarbeiten“, „Gelesen“ und Grund erreichen die Quelle.
+// Alle zusammen (#2645): Zeile mit Filter und Sortierung, Wahl über die
+// Quelle, Angaben je Quelle, Hinweise unter der Liste, leere Liste.
 
 interface
 
@@ -52,6 +54,12 @@ type
     /// </summary>
     [Test]
     procedure ProjectPickerAndGroups;
+    /// <summary>#2645: Beschriftungen und Menüs „Filter“ und „Sortierung“; die Wahl erreicht die Quelle.</summary>
+    [Test]
+    procedure TogetherBar;
+    /// <summary>#2645: Texte der gemeinsamen Liste, Hinweise der Quellen und Angaben je Quelle.</summary>
+    [Test]
+    procedure TogetherTexts;
     /// <summary>#2127: Zeile mit Marke „wieder offen“, Grund und Knöpfen; Klicks erreichen die Quelle.</summary>
     [Test]
     procedure ReopenedRow;
@@ -80,6 +88,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.Core.Tracker.TestSupport,
@@ -108,6 +117,7 @@ type
     procedure EditQueries;
     procedure ClearFilter;
     procedure SelectProject(const AKey: string);
+    procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     procedure EditProjects;
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
   end;
@@ -222,6 +232,12 @@ end;
 procedure TFakeIssues.SelectProject(const AKey: string);
 begin
   Calls := Calls + ['project:' + AKey];
+end;
+
+procedure TFakeIssues.SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
+begin
+  Calls := Calls + [Format('together:%d %s %s %s', [Ord(AOrder), BoolToStr(AFilter.OpenOnly, True),
+    BoolToStr(AFilter.MineOnly, True), AFilter.LabelName])];
 end;
 
 procedure TFakeIssues.EditProjects;
@@ -768,6 +784,152 @@ begin
     CheckGroupHeads(mFake, mFrame);
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('Project: Automatic', TAtlasTrackerProjectPicker.CaptionOf(ChoicesView));
+  finally
+    TAtlasStrings.Language := mSaved;
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+/// <summary>„Alle zusammen“: #753 aus „Firma“, #612 aus „GitHub“, dort auch als aktuelles Issue und mit Punkt; die
+/// Quelle „Alt“ nur mit Hinweis.</summary>
+function TogetherSample: TAtlasIssuesView;
+var
+  mFirst, mSecond, mThird: TAtlasIssuesOrigin;
+  mNotice: TAtlasIssuesGroup;
+begin
+  Result := SampleView;
+  mFirst := Default(TAtlasIssuesOrigin);
+  mFirst.Mark := 'Firma';
+  mFirst.Caption := 'Firma · KASSE';
+  mFirst.Options := Result.Options;
+  mFirst.VcsKind := Result.VcsKind;
+  mSecond := mFirst;
+  mSecond.Mark := 'GitHub';
+  mSecond.Caption := 'GitHub · owner/repo';
+  mSecond.ActiveKey := '#612';
+  mSecond.Unseen := ['#612'];
+  mSecond.Options.Start := TAtlasIssueStart.Remember;
+  mThird := mFirst;
+  mThird.Mark := 'Alt';
+  mThird.Caption := 'Alt · WEG';
+  Result.Together.Active := True;
+  Result.Together.Origins := [mFirst, mSecond, mThird];
+  Result.Together.Rows := [0, 1];
+  Result.Together.Filter.OpenOnly := True;
+  Result.Together.Labels := ['plugin', 'welcome'];
+  mNotice := Default(TAtlasIssuesGroup);
+  mNotice.Caption := mThird.Caption;
+  mNotice.First := Length(Result.Items);
+  mNotice.Total := -1;
+  mNotice.Status := TAtlasIssuesStatus.Failed;
+  mNotice.Error := TAtlasCiFetchError.NoCredentials;
+  Result.Groups := [mNotice];
+end;
+
+procedure TAtlasTrackerIssuesViewTests.TogetherTexts;
+var
+  mSaved: TAtlasLanguage;
+  mView: TAtlasIssuesView;
+  mRules: IAtlasMyIssuesRules;
+begin
+  mSaved := TAtlasStrings.Language;
+  mRules := TAtlasMyIssuesRules.Create;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mView := TogetherSample;
+    Assert.AreEqual('Alt · WEG', TAtlasTrackerIssuesText.GroupCaption(mView.Groups[0]), 'ohne Anzahl');
+    Assert.AreEqual('Kein Zugang hinterlegt', TAtlasTrackerIssuesText.GroupNote(mView.Groups[0]));
+    // Hinweis der Zeile: Quelle und Punkt nur aus ihrem Projekt.
+    Assert.AreEqual('#753 Atlas-Bereiche und Layout der Willkommensseite' + sLineBreak + 'Quelle: Firma · KASSE',
+      TAtlasTrackerIssuesText.HintAt(mRules, mView, TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Row, 0)));
+    Assert.IsFalse(mView.ForRow(0).IsUnseen('#612'));
+    Assert.IsTrue(mView.ForRow(1).IsUnseen('#612'));
+    Assert.StartsWith('Branch: ', TAtlasTrackerIssuesText.HintAt(mRules, mView,
+      TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 0)));
+    Assert.AreEqual('Merkt #612 als aktuelles Issue', TAtlasTrackerIssuesText.HintAt(mRules, mView,
+      TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1)));
+    // Aktuelles Issue des gezeigten Projekts: „#753“ aus einem anderen Repository zählt nicht.
+    mView.Active.Key := '#753';
+    Assert.StartsWith('Aktuelles Issue: #753', TAtlasTrackerIssuesText.FooterText(mView));
+    // Leere Liste: am Filter gelegen, ohne Filter wie sonst; nur Hinweise sprechen für sich.
+    mView.Items := nil;
+    mView.Together.Rows := nil;
+    Assert.AreEqual('Kein Issue passt zum Filter.', TAtlasTrackerIssuesText.StatusText(mView));
+    mView.Together.Filter := TAtlasMergeFilter.None;
+    Assert.AreEqual('Keine offenen Issues für diese Abfrage.', TAtlasTrackerIssuesText.StatusText(mView));
+    mView.Together.Origins := Copy(mView.Together.Origins, 2, 1);
+    Assert.AreEqual('', TAtlasTrackerIssuesText.StatusText(mView));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+/// <summary>Menüs „Filter“ und „Sortierung“ in AFrame: Einträge, Haken und die Wahl an AFake.</summary>
+procedure CheckTogetherMenus(AFake: TFakeIssues; AFrame: TAtlasTrackerIssuesView);
+var
+  mBar: TAtlasIssuesTogetherBar;
+begin
+  mBar := AFrame.Queries.Together;
+  mBar.FillFilter;
+  // Nur offene, Mir zugewiesen, Linie, Alle Labels, zwei Labels.
+  Assert.AreEqual(6, Integer(mBar.FilterMenu.Items.Count));
+  Assert.IsTrue(mBar.FilterMenu.Items[0].Checked);
+  Assert.IsFalse(mBar.FilterMenu.Items[1].Enabled, 'eigener Login unbekannt');
+  Assert.IsTrue(mBar.FilterMenu.Items[3].Checked);
+  mBar.FillOrder;
+  Assert.AreEqual(3, Integer(mBar.OrderMenu.Items.Count));
+  Assert.IsTrue(mBar.OrderMenu.Items[0].Checked);
+  AFake.Calls := nil;
+  mBar.FilterMenu.Items[0].Click;
+  mBar.FilterMenu.Items[5].Click;
+  mBar.OrderMenu.Items[2].Click;
+  Assert.AreEqual(0, Integer(Length(AFake.Calls)), 'nicht im Menüereignis');
+  CheckSynchronize;
+  Assert.AreEqual(3, Integer(Length(AFake.Calls)));
+  Assert.AreEqual('together:0 False False ', AFake.Calls[0]);
+  Assert.AreEqual('together:0 True False welcome', AFake.Calls[1]);
+  Assert.AreEqual('together:2 True False ', AFake.Calls[2]);
+end;
+
+procedure TAtlasTrackerIssuesViewTests.TogetherBar;
+var
+  mSaved: TAtlasLanguage;
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mFilter: TAtlasMergeFilter;
+  mPlain: Integer;
+begin
+  mSaved := TAtlasStrings.Language;
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mFilter := TAtlasMergeFilter.None;
+    Assert.AreEqual('Filter: alle', TAtlasIssuesTogetherBar.FilterCaption(mFilter));
+    mFilter.OpenOnly := True;
+    mFilter.MineOnly := True;
+    mFilter.LabelName := 'bug';
+    Assert.AreEqual('Filter: offen · mir zugewiesen · bug', TAtlasIssuesTogetherBar.FilterCaption(mFilter));
+    Assert.AreEqual('Sortierung: zuletzt geändert', TAtlasIssuesTogetherBar.OrderCaption(TAtlasMergeOrder.Updated));
+    mFake.FView := SampleView;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    Assert.IsFalse(mFrame.Queries.Together.Bar.Visible, 'nur bei „Alle zusammen“');
+    mPlain := mFrame.Painter.RowHeight(1);
+    mFake.FView := TogetherSample;
+    mFrame.UpdateContent;
+    Assert.IsTrue(mFrame.Queries.Together.Bar.Visible);
+    Assert.AreEqual(mPlain + mFrame.ScaleValue(TAtlasTrackerIssuesView.cChipLineHeight), mFrame.Painter.RowHeight(1),
+      'jede Zeile nennt ihre Quelle');
+    Assert.AreEqual(mFrame.Painter.Height + mFrame.Queries.Together.Bar.Height, mFrame.BodyHeight);
+    CheckTogetherMenus(mFake, mFrame);
   finally
     TAtlasStrings.Language := mSaved;
     mHost.Free;

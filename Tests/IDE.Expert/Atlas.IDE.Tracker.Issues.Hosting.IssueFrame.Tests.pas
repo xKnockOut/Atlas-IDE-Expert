@@ -891,6 +891,8 @@ begin
 end;
 
 procedure TAtlasIssueFrameTests.DeferredRunsInOrderOnce;
+const
+  cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Zusammenfassen;';
 var
   mHost: TForm;
   mDeferred: TAtlasIssueDeferred;
@@ -909,6 +911,11 @@ begin
       procedure(ALink: TAtlasTrackerLink)
       begin
         mLog := mLog + 'Link ' + ALink.Key + ';';
+      end;
+    mEvents.OpenUrl :=
+      procedure(AUrl: string)
+      begin
+        mLog := mLog + 'Kennung ' + AUrl + ';';
       end;
     mEvents.ToggleTask :=
       procedure(AIndex: Integer)
@@ -936,11 +943,12 @@ begin
     mDeferred.AddTask;
     mDeferred.ToggleTask(2);
     mDeferred.OpenLink(mLink);
+    mDeferred.OpenUrl('atlas-issue:#42');
     mDeferred.Rebuild;
     mDeferred.Run(mEvents, mRebuild);
-    Assert.AreEqual('Neuaufbau;Link ATL-7;Kästchen 2;Punkt;Zusammenfassen;', mLog);
+    Assert.AreEqual(cDeferredLog, mLog);
     mDeferred.Run(mEvents, mRebuild);
-    Assert.AreEqual('Neuaufbau;Link ATL-7;Kästchen 2;Punkt;Zusammenfassen;', mLog, 'nur einmal');
+    Assert.AreEqual(cDeferredLog, mLog, 'nur einmal');
   finally
     mHost.Free;
     mEvents := Default(TAtlasIssueViewEvents);

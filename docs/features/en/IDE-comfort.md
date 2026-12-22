@@ -42,6 +42,10 @@ Back to the [README](../../../README.md)
 - Picker "Project: … ▾" in "My issues": "Automatic" (follows the Delphi project) or a fixed tracker project, independent of the open folder (`issues.projectPicker`, remembered in `issues.welcomeProject`)
 - "All tracker projects": one group per tracker project with hit count, at most `issues.allProjects.perGroup` rows, one query for all, a note only on the group without access (`issues.allProjects`)
   - with "No tracker for this project – assign …" in "My issues"
+- "All together" (`issues.allTogether`): one list across all tracker projects and connections
+  - each row carries a mark for its source; "Start", preview and browser act on the row's own project
+  - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
+  - a connection that cannot be reached is named below the list, the others stay
 
 ### Queries
 
@@ -60,6 +64,10 @@ Back to the [README](../../../README.md)
   - fields, comments, attachments, linked issues
   - back/forward
   - a 7-day offline cache
+- Issue ids in the description and comments are links (`issues.preview.issueLinks`):
+  - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
+  - a click opens the target in the preview, also from another connection with its token; without access in the browser
+  - the state from the cache follows the link, e.g. "#42 (open)"; Atlas loads unknown ones after the issue itself, one after another, 20 at most
 - Checklists (`- [ ]`) can be ticked right in the preview, with progress "3/5" in the header and the status field (`issues.preview.checklists`, `issues.checklistStatus`)
 - Dependencies and subtasks as a tree (`issues.preview.links`):
   - depends on, blocks, subtasks with progress 2/3

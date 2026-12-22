@@ -117,8 +117,8 @@ type
     procedure RunTool(ATool: TAtlasIssueTool);
     /// <summary>Teil APart des Inhalts angeklickt.</summary>
     procedure RunPart(APart: TAtlasIssuePart; ASender: TObject);
-    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) melden nach dem Klick.
-    /// </summary>
+    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) und Issue-Kennungen
+    /// (#2645) melden nach dem Klick.</summary>
     procedure LinkOpened(const AUrl: string);
     /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
     function DevelopmentActive: Boolean;
@@ -414,7 +414,12 @@ var
 begin
   if (FSections.Rules = nil) or not FSections.Rules.TaskIndexOf(AUrl, mTask) then
   begin
-    if Assigned(FModel^.Events.OpenUrl) then
+    if (FSections.Rules <> nil) and FSections.Rules.IsIssueLink(AUrl) then
+    begin
+      // Das andere Issue ersetzt den Inhalt samt dem Text des Klicks: nicht im Klick.
+      FDeferred.OpenUrl(AUrl);
+    end
+    else if Assigned(FModel^.Events.OpenUrl) then
     begin
       FModel^.Events.OpenUrl(AUrl);
     end;
