@@ -120,6 +120,8 @@ type
     /// <summary>Die Maus hat das Fenster verlassen: keine Zeile mehr hervorheben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
+    /// <summary>Farbe der Astlinien: deutlich zu sehen, aber blasser als der Text.</summary>
+    function BranchColor: TAtlasColor;
     /// <inheritdoc/>
     procedure Paint; override;
     /// <inheritdoc/>
@@ -300,11 +302,16 @@ begin
   end;
 end;
 
+function TAtlasConditionWindow.BranchColor: TAtlasColor;
+begin
+  Result := TAtlasDraw.ThumbColor(Colors);
+end;
+
 function TAtlasConditionWindow.ColorOf(ARole: TPieceRole; const ARow: TAtlasConditionRow): TAtlasColor;
 begin
   case ARole of
     TPieceRole.Branch:
-      Result := Colors.Line;
+      Result := BranchColor;
     TPieceRole.Outcome, TPieceRole.Link:
       Result := Colors.Accent;
     TPieceRole.Extra:

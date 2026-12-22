@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView.Tests;
 
 // Tests für das Fenster mit der zerlegten Bedingung (#3927): Klickflächen der Kopfzeile und der Zeilen, eingeklappt,
-// nur Kopfzeile, Bildlauf.
+// nur Kopfzeile, Bildlauf, Farbe der Astlinien.
 
 interface
 
@@ -57,6 +57,8 @@ type
     procedure ManyRowsScroll;
     [Test]
     procedure OutsideIsNothing;
+    [Test]
+    procedure BranchesStandOut;
   end;
 
 implementation
@@ -66,19 +68,28 @@ uses
   System.Classes,
   System.TypInfo,
   Vcl.Controls,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette;
 
 type
-  /// <summary>Macht den Mausklick des Fensters aufrufbar.</summary>
+  /// <summary>Macht den Mausklick und die Farbe der Astlinien aufrufbar.</summary>
   TClickWindow = class(TAtlasConditionWindow)
   public
     /// <summary>Klick mit der linken Taste.</summary>
     procedure ClickAt(const APoint: TPoint);
+    /// <summary>Kontrast der Astlinien zur Fläche des Fensters in AColors.</summary>
+    function BranchContrast(const AColors: TAtlasColors): Double;
   end;
 
 procedure TClickWindow.ClickAt(const APoint: TPoint);
 begin
   MouseDown(TMouseButton.mbLeft, [], APoint.X, APoint.Y);
+end;
+
+function TClickWindow.BranchContrast(const AColors: TAtlasColors): Double;
+begin
+  Colors := AColors;
+  Result := TAtlasColorMath.Contrast(BranchColor, AColors.Surface);
 end;
 
 { TAtlasConditionWindowTests }
@@ -286,6 +297,18 @@ begin
   Show(False);
   Assert.AreEqual<TAtlasConditionAction>(TAtlasConditionAction.None, FWindow.ActionAt(5, FWindow.Height + 5, mRow));
   Assert.AreEqual(TAtlasConditionWindow.cNoRow, mRow);
+end;
+
+procedure TAtlasConditionWindowTests.BranchesStandOut;
+var
+  mWindow: TClickWindow;
+begin
+  // Wie im Entwurf: gut zu sehen (Trennlinien haben nur Kontrast 1,3), aber blasser als der graue Text (über 6).
+  mWindow := TClickWindow(FWindow);
+  Assert.IsTrue(mWindow.BranchContrast(TAtlasColors.Light) > 2, 'hell');
+  Assert.IsTrue(mWindow.BranchContrast(TAtlasColors.Light) < 3, 'hell, nicht wie Text');
+  Assert.IsTrue(mWindow.BranchContrast(TAtlasColors.Dark) > 2, 'dunkel');
+  Assert.IsTrue(mWindow.BranchContrast(TAtlasColors.Dark) < 3, 'dunkel, nicht wie Text');
 end;
 
 initialization
