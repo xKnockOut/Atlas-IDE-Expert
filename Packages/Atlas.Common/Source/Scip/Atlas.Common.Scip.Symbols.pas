@@ -1,8 +1,9 @@
 ﻿/// <summary>Symbolnamen und Arten von SCIP für Symbole des Index.</summary>
 /// <remarks>
 /// Platform-Feature Scip (#3959): Symbolnamen nach der Grammatik von scip.proto aus dem voll qualifizierten Namen.
-/// Schema atlas, Paket "delphi . ." (ohne Name und Version); dann die Unit als Namensraum, die umgebenden Typen,
-/// zuletzt das Symbol: Typen mit #, Routinen mit (…)., alles andere mit Punkt. Namen mit anderen Zeichen als
+/// Schema atlas, Paket "delphi . ." (ohne Name und Version); dann die Unit als Namensraum (allein: die Unit selbst),
+/// die umgebenden Typen, zuletzt das Symbol: Typen mit #, Routinen mit (…)., Typparameter in eckigen Klammern hinter
+/// ihrem Typ bzw. ihrer Methode ([T]), alles andere mit Punkt. Namen mit anderen Zeichen als
 /// Buchstaben, Ziffern, _ + - $ stehen in Backticks (Unit-Namen mit Punkt). Überladungen (Direktive overload)
 /// unterscheiden sich über die Parametertypen; die Unterscheidung darf nur aus diesen Zeichen bestehen, darum
 /// trennt - die Parameter und $ steht für jedes andere Zeichen. So bleibt der Name über Läufe gleich.</remarks>
@@ -18,10 +19,22 @@ type
   public
     /// <summary>Globaler Symbolname von ASymbol aus der Unit AUnitName.</summary>
     class function Global(const AUnitName: string; const ASymbol: TIndexSymbol): string; static;
+    /// <summary>Symbolname der Unit AUnitName (Namensraum aller ihrer Symbole).</summary>
+    class function UnitSymbol(const AUnitName: string): string; static;
+    /// <summary>AText als Codeblock in Markdown, der Hover-Text eines Symbols.</summary>
+    class function CodeBlock(const AText: string): string; static;
+    /// <summary>Symbolname des Typparameters AName, den der Typ bzw. die Methode mit dem Symbolnamen AOwner
+    /// vergibt.</summary>
+    class function TypeParameter(const AOwner, AName: string): string; static;
     /// <summary>Lokales Symbol (nur im eigenen Dokument) mit der Nummer AId.</summary>
     class function Local(AId: Integer): string; static;
     /// <summary>SymbolInformation.Kind zu AKind.</summary>
     class function KindOf(AKind: TIndexSymbolKind): Integer; static;
+  public const
+    /// <summary>SymbolInformation.Kind einer Unit: Namespace.</summary>
+    cUnitKind = 30;
+    /// <summary>SymbolInformation.Kind eines Typparameters: TypeParameter.</summary>
+    cTypeParameterKind = 58;
   end;
 
 implementation
@@ -138,7 +151,7 @@ class function TScipSymbols.Global(const AUnitName: string; const ASymbol: TInde
 var
   mPart: string;
 begin
-  Result := cPrefix + Escaped(AUnitName) + '/';
+  Result := UnitSymbol(AUnitName);
   if ASymbol.Container <> '' then
   begin
     for mPart in ASymbol.Container.Split(['.']) do
@@ -147,6 +160,21 @@ begin
     end;
   end;
   Result := Result + OwnDescriptor(ASymbol);
+end;
+
+class function TScipSymbols.UnitSymbol(const AUnitName: string): string;
+begin
+  Result := cPrefix + Escaped(AUnitName) + '/';
+end;
+
+class function TScipSymbols.CodeBlock(const AText: string): string;
+begin
+  Result := '```pascal'#10 + AText + #10'```';
+end;
+
+class function TScipSymbols.TypeParameter(const AOwner, AName: string): string;
+begin
+  Result := AOwner + '[' + Escaped(AName) + ']';
 end;
 
 class function TScipSymbols.Local(AId: Integer): string;

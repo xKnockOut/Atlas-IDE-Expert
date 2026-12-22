@@ -19,6 +19,9 @@ type
     procedure InnerTypeParameterHidesOuter;
     [Test]
     procedure MethodTypeParameterCoversHeaderAndBody;
+    /// <summary>Verschachtelter generischer Typ: Deklaration und Rümpfe hinter dem äußeren Typ.</summary>
+    [Test]
+    procedure NestedTypeCoversBodies;
     [Test]
     procedure QualifiedNameIsNoTypeParameter;
     [Test]
@@ -88,14 +91,14 @@ begin
   Assert.Fail(Format('"%s" fehlt in Zeile %d', [AName, ALine]));
 end;
 
-/// <summary>Stellen des Typparameters an APosition als "Zeile:Spalte" mit Komma; '' ohne.</summary>
-function SpotsAt(const APosition: TTextPosition; out AScope: TTypeParameterScope): string;
+/// <summary>Stellen des Typparameters an APosition in AText als "Zeile:Spalte" mit Komma; '' ohne.</summary>
+function SpotsIn(const AText: string; const APosition: TTextPosition; out AScope: TTypeParameterScope): string;
 var
   mTree: TSyntaxTree;
   mRange: TTextRange;
 begin
   Result := '';
-  mTree := TSyntaxTreeCache.Parse(cProbe);
+  mTree := TSyntaxTreeCache.Parse(AText);
   try
     if TTypeParameterRenames.Find(mTree, APosition, AScope) then
     begin
@@ -111,6 +114,12 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+/// <summary>Wie SpotsIn für cProbe.</summary>
+function SpotsAt(const APosition: TTextPosition; out AScope: TTypeParameterScope): string;
+begin
+  Result := SpotsIn(cProbe, APosition, AScope);
 end;
 
 function Spot(ALine: Integer; const AName: string; AOccurrence: Integer = 1): string;
@@ -148,6 +157,31 @@ var
 begin
   Assert.AreEqual(string.Join(',', TArray<string>.Create(Spot(8, 'U'), Spot(8, 'U', 2), Spot(11, 'U'),
     Spot(11, 'U', 2))), SpotsAt(SpotOf(11, 'U', 2), mScope));
+end;
+
+procedure TTypeParameterRenamesTests.NestedTypeCoversBodies;
+const
+  cNested =
+    'unit Probe;'#10 +                                          // 0
+    'interface'#10 +                                            // 1
+    'type'#10 +                                                 // 2
+    '  TAussen<K> = class'#10 +                                 // 3
+    '  public type'#10 +                                        // 4
+    '    TInnen<T> = class'#10 +                                // 5
+    '      procedure Lauf(const A: T);'#10 +                    // 6
+    '    end;'#10 +                                             // 7
+    '  end;'#10 +                                               // 8
+    'implementation'#10 +                                       // 9
+    'procedure TAussen<K>.TInnen<T>.Lauf(const A: T);'#10 +     // 10
+    'begin'#10 +                                                // 11
+    'end;'#10 +                                                 // 12
+    'end.';
+var
+  mScope: TTypeParameterScope;
+begin
+  Assert.AreEqual('5:11,6:30,10:28,10:45', SpotsIn(cNested, TTextPosition.Create(6, 30), mScope));
+  Assert.AreEqual('TAussen.TInnen', mScope.Owner);
+  Assert.AreEqual('3:10,10:18', SpotsIn(cNested, TTextPosition.Create(3, 10), mScope));
 end;
 
 procedure TTypeParameterRenamesTests.QualifiedNameIsNoTypeParameter;

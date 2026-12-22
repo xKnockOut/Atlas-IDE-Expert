@@ -22,6 +22,9 @@ type
     /// gleich.</summary>
     [Test]
     procedure OverloadsGetParameterTypes;
+    /// <summary>Unit allein und Typparameter hinter Typ und Methode.</summary>
+    [Test]
+    procedure UnitsAndTypeParameters;
     /// <summary>Lokale Symbole: local und Nummer.</summary>
     [Test]
     procedure LocalSymbols;
@@ -84,6 +87,16 @@ begin
   // Ohne overload keine Unterscheidung, auch wenn es Parameter gibt.
   mOne.Directives := nil;
   Assert.AreEqual('atlas delphi . . W/TShape#Move().', TScipSymbols.Global('W', mOne));
+end;
+
+procedure TScipSymbolsTests.UnitsAndTypeParameters;
+begin
+  Assert.AreEqual('atlas delphi . . `Demo.Shapes`/', TScipSymbols.UnitSymbol('Demo.Shapes'));
+  Assert.AreEqual('atlas delphi . . Werkzeug/', TScipSymbols.UnitSymbol('Werkzeug'));
+  Assert.AreEqual('atlas delphi . . W/TListe#[T]', TScipSymbols.TypeParameter('atlas delphi . . W/TListe#', 'T'));
+  Assert.AreEqual('atlas delphi . . W/TListe#Suche().[TKey]',
+    TScipSymbols.TypeParameter('atlas delphi . . W/TListe#Suche().', 'TKey'));
+  Assert.AreEqual('```pascal'#10'unit W;'#10'```', TScipSymbols.CodeBlock('unit W;'));
 end;
 
 procedure TScipSymbolsTests.LocalSymbols;

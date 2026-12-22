@@ -86,6 +86,7 @@ uses
   Atlas.Common.Semantics.NameResolver.Chains,
   Atlas.Common.Semantics.NameResolver.Candidates,
   Atlas.Common.Semantics.NameResolver.InterfaceMembers,
+  Atlas.Common.Semantics.NameResolver.SignatureKeys,
   Atlas.Common.Semantics.NameResolver.Queries;
 
 const

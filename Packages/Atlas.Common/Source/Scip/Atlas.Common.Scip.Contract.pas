@@ -14,6 +14,8 @@ uses
 const
   /// <summary>Rolle eines Vorkommens (SymbolRole): Definition des Symbols.</summary>
   cScipRoleDefinition = $1;
+  /// <summary>Rolle eines Vorkommens: Import, etwa der Eintrag einer uses-Liste.</summary>
+  cScipRoleImport = $2;
   /// <summary>Rolle eines Vorkommens: schreibender Zugriff.</summary>
   cScipRoleWriteAccess = $4;
   /// <summary>Rolle eines Vorkommens: lesender Zugriff.</summary>

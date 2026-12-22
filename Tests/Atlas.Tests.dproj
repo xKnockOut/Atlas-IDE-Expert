@@ -287,6 +287,8 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.CallOwnership.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.Parts.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.SignatureKeys.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.Overrides.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Attributes.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ComponentRoots.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests.pas"/>
@@ -415,6 +417,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeParameterRenames.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeParameterOwners.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.TestSupport.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Completion.Server.TestSupport.pas"/>
@@ -490,6 +493,12 @@
         <DCCReference Include="Common\Scip\Atlas.Common.Scip.Encoder.Tests.pas"/>
         <DCCReference Include="Common\Scip\Atlas.Common.Scip.Export.Tests.pas"/>
         <DCCReference Include="Common\Scip\Atlas.Common.Scip.Symbols.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Atlas.Common.Scip.Targets.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Atlas.Common.Scip.Includes.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Atlas.Common.Scip.Document.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Atlas.Common.Scip.TypeParameters.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Atlas.Common.Scip.Units.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Atlas.Common.Scip.Information.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas"/>
         <DCCReference Include="Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Tests.pas"/>
         <DCCReference Include="Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Locations.Tests.pas"/>
@@ -919,6 +928,7 @@
         <DCCReference Include="Support\Atlas.Tests.TempFolder.pas"/>
         <DCCReference Include="Support\Atlas.Tests.VcsChangesFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SourceText.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.Scip.pas"/>
         <DCCReference Include="Support\Atlas.Tests.TextEdits.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Files.pas"/>
         <DCCReference Include="Support\Atlas.Tests.PeFile.pas"/>
