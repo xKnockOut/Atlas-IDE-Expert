@@ -2379,6 +2379,7 @@ Atlas.IDE.Tracker.Issues.CodeLinkPlan.Tests
 Atlas.IDE.Tracker.Issues.BlamePlan.Tests
 Atlas.IDE.Tracker.Issues.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.VersionsPlan.Tests
+Atlas.IDE.Tracker.Issues.VersionsLoad.Tests
 Atlas.IDE.Tracker.Issues.CommentPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentEditor.Tests
 Atlas.IDE.Tracker.Issues.NotifyPlan.Tests
