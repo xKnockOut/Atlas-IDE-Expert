@@ -205,12 +205,14 @@ type
   end;
 
   /// <summary>Befehle des Felds: Tasten (IAtlasCommentRules), Formatieren und Textbausteine (Menü, Einfügen mit
-  /// den Werten der Platzhalter).</summary>
+  /// den Werten der Platzhalter); Lock sperrt das Feld samt Befehlen.</summary>
   TAtlasCommentCommands = class
   private
     FEditor: TAtlasCommentEditor;
     FMenu: TPopupMenu;
     FSwallowChar: Boolean;
+    /// <summary>Grund der Sperre mangels Recht (#2437); '' = frei.</summary>
+    FLockReason: string;
     /// <summary>Taste im Memo: Tastenkürzel ausführen.</summary>
     procedure MemoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Zeichen der ausgeführten Taste verschlucken.</summary>
@@ -231,6 +233,12 @@ type
     procedure PopupSnippets(const AScreen: TPoint);
     /// <summary>Textbaustein AIndex an der Schreibmarke einfügen (Platzhalter über die IDE).</summary>
     procedure InsertSnippet(AIndex: Integer);
+    /// <summary>Feld nur lesend, solange AReadOnly gilt: beim Senden ohne Grund, mangels Recht (#2437) mit AReason als
+    /// Tooltip. Der Text bleibt, lässt sich markieren und kopieren; Tasten, Vorschläge und Textbausteine ändern ihn
+    /// nicht.</summary>
+    procedure Lock(AReadOnly: Boolean; const AReason: string);
+    /// <summary>Tooltip des Memos und Textbaustein-Knopf nach Sperre, Hilfen und Vorschau.</summary>
+    procedure UpdateLock;
     /// <summary>Menü der Textbausteine.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
@@ -1080,7 +1088,7 @@ var
   mMemo: TMemo;
 begin
   mMemo := FEditor.Memo;
-  if FEditor.Rules = nil then
+  if mMemo.ReadOnly or (FEditor.Rules = nil) then
   begin
     Exit;
   end;
@@ -1103,7 +1111,7 @@ var
   mItem: TMenuItem;
   mIndex: Integer;
 begin
-  if FEditor.Assist = nil then
+  if (FEditor.Assist = nil) or FEditor.Memo.ReadOnly then
   begin
     Exit;
   end;
@@ -1175,6 +1183,33 @@ begin
   FocusMemo(mMemo);
 end;
 
+procedure TAtlasCommentCommands.Lock(AReadOnly: Boolean; const AReason: string);
+begin
+  FEditor.Memo.ReadOnly := AReadOnly;
+  FLockReason := AReason;
+  if AReadOnly then
+  begin
+    // Eine offene Liste würde ihren Vorschlag sonst noch einsetzen.
+    FEditor.Suggest.Hide;
+  end;
+  UpdateLock;
+end;
+
+procedure TAtlasCommentCommands.UpdateLock;
+var
+  mMemo: TMemo;
+begin
+  mMemo := FEditor.Memo;
+  mMemo.Hint := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.CommentEditorHint);
+  if FLockReason <> '' then
+  begin
+    mMemo.Hint := FLockReason;
+  end;
+  // Der Grund steht auch am schlichten Feld ohne Hilfen.
+  mMemo.ShowHint := FEditor.Enhanced or (FLockReason <> '');
+  FEditor.Parts.SnippetButton.Enabled := (FLockReason = '') and not FEditor.Previewing;
+end;
+
 { TAtlasCommentEditor }
 
 /// <summary>Knopf in der Leiste; AWidth in logischen Pixeln (96 dpi).</summary>
@@ -1229,8 +1264,6 @@ begin
   FParts.Memo.ScrollBars := ssVertical;
   FParts.Memo.WantReturns := True;
   FParts.Memo.WantTabs := False;
-  FParts.Memo.Hint := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.CommentEditorHint);
-  FParts.Memo.ShowHint := True;
   FParts.Memo.OnChange := MemoChange;
   FParts.Preview := TScrollBox.Create(Self);
   FParts.Preview.Parent := Self;
@@ -1254,6 +1287,7 @@ begin
   FDraft := TAtlasCommentDraft.Create(Self);
   FPreview := TAtlasCommentPreview.Create(FParts.Preview);
   FCommands := TAtlasCommentCommands.Create(Self);
+  FCommands.UpdateLock;
 end;
 
 destructor TAtlasCommentEditor.Destroy;
@@ -1306,7 +1340,7 @@ procedure TAtlasCommentEditor.SetEnhanced(AValue: Boolean);
 begin
   FEnhanced := AValue;
   FParts.Bar.Visible := AValue;
-  FParts.Memo.ShowHint := AValue;
+  FCommands.UpdateLock;
   if AValue then
   begin
     Exit;
@@ -1345,7 +1379,7 @@ begin
   end;
   FParts.Preview.Visible := AValue;
   FParts.Memo.Visible := not AValue;
-  FParts.SnippetButton.Enabled := not AValue;
+  FCommands.UpdateLock;
   if not AValue then
   begin
     FocusMemo(FParts.Memo);

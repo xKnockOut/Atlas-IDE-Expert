@@ -2065,6 +2065,7 @@ Atlas.IDE.Tracker.Issues.BranchIssues.Tests
 Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
+Atlas.IDE.Tracker.Issues.IssueLocks.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests

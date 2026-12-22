@@ -20,8 +20,8 @@
 ///   TAtlasIdeIssueChecklists (Checklists, #1273), Tests zu ihren Punkten
 ///   TAtlasIdeIssueTests (Tests, #2644), Verknüpfungen
 ///   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
-///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Zusammenfassen mit KI
-///   TAtlasIdeIssueSummary (#2462).
+///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Sperren mangels Recht
+///   TAtlasIdeIssueLocks (#2437), Zusammenfassen mit KI TAtlasIdeIssueSummary (#2462).
 /// - Zuletzt geöffnet (#1270): jedes gezeigte Issue kommt in
 ///   TAtlasRecentIssues (&lt;Zwischenspeicher&gt;\recent.json); die Befehlspalette
 ///   zeigt sie bei leerem "#".
@@ -160,8 +160,9 @@ type
     procedure GoBack;
     /// <summary>Eine Seite vor im Verlauf.</summary>
     procedure GoForward;
-    /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266); nach
-    /// „Beginnen“, „Beenden“ und geänderten Einstellungen.</summary>
+    /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266), Sperren nach den
+    /// Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt bleibt
+    /// stehen.</summary>
     procedure UpdateWrite;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -293,6 +294,8 @@ begin
   mHooks.Comments.Comment := FHooks.Comment;
   mHooks.Comments.CommentAssist := FHooks.CommentAssist;
   mHooks.Comments.CommentSent := FHooks.CommentSent;
+  mHooks.Locks.Rights := FHooks.Rights;
+  mHooks.Locks.StartLock := FHooks.StartLock;
   // Nach Stop sind die Hooks leer: dann kein Projekt mehr.
   mHooks.Project :=
     function: string
@@ -683,6 +686,7 @@ begin
   FParts.TextLinks.Stop;
   FParts.Lookups.Clear;
   FParts.Comments.Stop;
+  FParts.Locks.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
   FParts.Summary.Stop;
   FParts.Tests.Stop;
@@ -761,6 +765,7 @@ end;
 procedure TAtlasIdeIssuePreview.UpdateWrite;
 begin
   FParts.Comments.UpdateWrite;
+  FParts.Locks.Update;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
