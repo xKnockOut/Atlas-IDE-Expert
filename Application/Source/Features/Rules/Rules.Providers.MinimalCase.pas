@@ -9,6 +9,8 @@
 ///     sehen Regeln mit Typauflösung die Stummel und nicht die Units des Projekts.
 ///   - Kommentar-Ausschlüsse, Baseline, Formulardatei und Nachbardateien der Unit gelten nicht; der Fall ist eine
 ///     eigene Datei.
+///   - Zu einer Compilermeldung ohne Befund (#3933) gibt es keine Regel, die anschlägt. Dort heißt die Prüfung "steht
+///     die Stelle der Meldung noch unverändert da?" (TMinimalCaseSite).
 /// Umfeld und Text der Datei kommen wie bei der Sammelkorrektur vom Host (TRuleContextProvider, Editor vor Platte).
 /// </remarks>
 unit Rules.Providers.MinimalCase;
@@ -44,7 +46,9 @@ uses
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Findings.MinimalCase,
   Atlas.Common.Findings.MinimalCase.Contract,
+  Atlas.Common.Findings.MinimalCase.Site,
   Atlas.Common.Findings.MinimalCase.Stubs,
+  Atlas.Common.Compiler.MessageCatalog,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
@@ -75,6 +79,8 @@ const
 
   /// <summary>Dateiname des Falls im eigenen Index.</summary>
   cCaseFile = '__atlas_minimal_case__.pas';
+  /// <summary>Regel „Nicht deklarierter Bezeichner“ (E2003).</summary>
+  cUndeclaredRule = 'unresolved-identifier';
 
 type
   /// <summary>Welche Namen gehören der RTL, VCL oder einer Bibliothek (nach dem Index des Arbeitsbereichs)?</summary>
@@ -104,15 +110,35 @@ type
     FErrorRules: TArray<string>;
     FPrivate: ISymbolIndex;
     FBaseErrors: Integer;
-    function Findings(const AText: string): TArray<TRuleFinding>;
     function ErrorCount(const AFindings: TArray<TRuleFinding>): Integer;
+  protected
+    function Findings(const AText: string): TArray<TRuleFinding>;
+    /// <summary>Kommt in AFindings kein Fehler dazu? Dann gilt ihre Zahl für den nächsten Schritt.</summary>
+    function KeepsErrors(const AFindings: TArray<TRuleFinding>): Boolean;
+    function Check(const AText: string): Boolean; virtual;
   public
     constructor Create(const AContext: TRuleCheckContext; const ARules: TArray<IRule>; const ARuleId: string;
       const AErrorRules: TArray<string>);
-    function Check(const AText: string): Boolean;
-    function FirstFinding(const AText: string; out AFinding: TRuleFinding): Boolean;
+    /// <summary>Zeile und Meldung im fertigen Fall AText.</summary>
+    procedure Describe(const AText: string; var AAnswer: TRuleMinimalCaseAnswer); virtual;
     /// <summary>Die Prüfung als Methodenreferenz für TMinimalCase.</summary>
     function AsCheck: TMinimalCaseCheck;
+  end;
+
+  /// <summary>Die Prüfung "steht die Stelle der Compilermeldung noch, ohne dass Fehler dazukommen?" (#3933).</summary>
+  TMessageChecker = class(TCaseChecker)
+  private
+    FCode: string;
+    FSite: TMinimalCaseSite;
+  protected
+    function Check(const AText: string): Boolean; override;
+  public
+    /// <summary>Prüfung zur Meldung ARequest.Code in AText; AErrorRules sind die Regeln AErrorIds, die Compilerfehler
+    /// vorwegnehmen.</summary>
+    constructor Create(const AContext: TRuleCheckContext; const ARequest: TRuleMinimalCaseRequest; const AText: string;
+      const AErrorRules: TArray<IRule>; const AErrorIds: TArray<string>);
+    destructor Destroy; override;
+    procedure Describe(const AText: string; var AAnswer: TRuleMinimalCaseAnswer); override;
   end;
 
 { TLibraryNames }
@@ -318,11 +344,22 @@ begin
   end;
 end;
 
+function TCaseChecker.KeepsErrors(const AFindings: TArray<TRuleFinding>): Boolean;
+var
+  mErrors: Integer;
+begin
+  mErrors := ErrorCount(AFindings);
+  Result := (FBaseErrors < 0) or (mErrors <= FBaseErrors);
+  if Result then
+  begin
+    FBaseErrors := mErrors;
+  end;
+end;
+
 function TCaseChecker.Check(const AText: string): Boolean;
 var
   mFindings: TArray<TRuleFinding>;
   mFinding: TRuleFinding;
-  mErrors: Integer;
 begin
   Result := False;
   mFindings := Findings(AText);
@@ -330,20 +367,7 @@ begin
   begin
     Result := Result or SameText(mFinding.RuleId, FRuleId);
   end;
-  if not Result then
-  begin
-    Exit;
-  end;
-  mErrors := ErrorCount(mFindings);
-  if FBaseErrors < 0 then
-  begin
-    FBaseErrors := mErrors;
-  end;
-  Result := mErrors <= FBaseErrors;
-  if Result then
-  begin
-    FBaseErrors := mErrors;
-  end;
+  Result := Result and KeepsErrors(mFindings);
 end;
 
 function TCaseChecker.AsCheck: TMinimalCaseCheck;
@@ -355,19 +379,55 @@ begin
     end;
 end;
 
-function TCaseChecker.FirstFinding(const AText: string; out AFinding: TRuleFinding): Boolean;
+procedure TCaseChecker.Describe(const AText: string; var AAnswer: TRuleMinimalCaseAnswer);
 var
   mFinding: TRuleFinding;
 begin
-  AFinding := Default(TRuleFinding);
-  Result := False;
   for mFinding in Findings(AText) do
   begin
     if SameText(mFinding.RuleId, FRuleId) then
     begin
-      AFinding := mFinding;
-      Exit(True);
+      AAnswer.FindingLine := mFinding.Range.StartPos.Line;
+      AAnswer.FindingMessage := mFinding.Message;
+      Exit;
     end;
+  end;
+end;
+
+{ TMessageChecker }
+
+constructor TMessageChecker.Create(const AContext: TRuleCheckContext; const ARequest: TRuleMinimalCaseRequest;
+  const AText: string; const AErrorRules: TArray<IRule>; const AErrorIds: TArray<string>);
+begin
+  inherited Create(AContext, AErrorRules, '', AErrorIds);
+  FCode := ARequest.Code;
+  FSite := TMinimalCaseSite.Create(AText, ARequest.Line);
+end;
+
+destructor TMessageChecker.Destroy;
+begin
+  FSite.Free;
+  inherited Destroy;
+end;
+
+function TMessageChecker.Check(const AText: string): Boolean;
+begin
+  Result := FSite.Holds(AText) and KeepsErrors(Findings(AText));
+  if Result then
+  begin
+    FSite.Accept(AText);
+  end;
+end;
+
+procedure TMessageChecker.Describe(const AText: string; var AAnswer: TRuleMinimalCaseAnswer);
+var
+  mEntry: TCompilerMessageEntry;
+begin
+  AAnswer.FindingLine := FSite.Line;
+  AAnswer.FindingMessage := FCode;
+  if TCompilerMessageCatalog.TryFind(FCode, TAtlasLocale.Language, mEntry) then
+  begin
+    AAnswer.FindingMessage := mEntry.Name;
   end;
 end;
 
@@ -397,9 +457,24 @@ begin
   Result := False;
 end;
 
-/// <summary>Regeln, die Compilerfehler vorwegnehmen: Katalog mit Compilercodes und Schweregrad Fehler.</summary>
-function ErrorRulesOf(const AContext: TRuleCheckContext; const ARuleId: string; out ARules: TArray<IRule>;
-  out AIds: TArray<string>): Boolean;
+/// <summary>Geht es in ARequest um eine Compilermeldung statt um den Befund einer Regel?</summary>
+function IsForMessage(const ARequest: TRuleMinimalCaseRequest): Boolean;
+begin
+  Result := (ARequest.RuleId = '') and (ARequest.Code <> '');
+end;
+
+/// <summary>Nimmt die Regel AEntry Compilerfehler vorweg? Katalog mit Compilercodes und Schweregrad Fehler; zu einer
+/// Compilermeldung (AForMessage) auch der nicht deklarierte Bezeichner (E2003), der als Warnung im Katalog steht: Dort
+/// bleibt die ganze Routine stehen, und was sie aufruft, muss deklariert bleiben.</summary>
+function AnticipatesError(const AEntry: TRuleCatalogEntry; AForMessage: Boolean): Boolean;
+begin
+  Result := (Length(AEntry.CompilerCodes) > 0) and
+    ((AEntry.DefaultSeverity = TRuleSeverity.Error) or (AForMessage and SameText(AEntry.Id, cUndeclaredRule)));
+end;
+
+/// <summary>Regeln für ARequest, die Compilerfehler vorwegnehmen, ohne die Regel des Falls selbst.</summary>
+procedure ErrorRulesOf(const AContext: TRuleCheckContext; const ARequest: TRuleMinimalCaseRequest;
+  out ARules: TArray<IRule>; out AIds: TArray<string>);
 var
   mRule: IRule;
   mEntry: TRuleCatalogEntry;
@@ -408,14 +483,38 @@ begin
   AIds := nil;
   for mRule in AContext.Rules do
   begin
-    if TRuleCatalog.Shared.TryFind(mRule.Descriptor.Id, mEntry) and (Length(mEntry.CompilerCodes) > 0) and
-      (mEntry.DefaultSeverity = TRuleSeverity.Error) and not SameText(mEntry.Id, ARuleId) then
+    if TRuleCatalog.Shared.TryFind(mRule.Descriptor.Id, mEntry) and
+      AnticipatesError(mEntry, IsForMessage(ARequest)) and not SameText(mEntry.Id, ARequest.RuleId) then
     begin
       ARules := ARules + [mRule];
       AIds := AIds + [mEntry.Id];
     end;
   end;
-  Result := True;
+end;
+
+/// <summary>Prüfung zu ARequest: der Befund der Regel, ohne Regel die Stelle der Compilermeldung in AText; nil mit
+/// Grund in AError bei unbekannter Regel. Der Aufrufer gibt sie frei.</summary>
+function CheckerOf(const AContext: TRuleCheckContext; const ARequest: TRuleMinimalCaseRequest; const AText: string;
+  out AError: string): TCaseChecker;
+var
+  mRule: IRule;
+  mErrorRules: TArray<IRule>;
+  mErrorIds: TArray<string>;
+begin
+  ErrorRulesOf(AContext, ARequest, mErrorRules, mErrorIds);
+  if IsForMessage(ARequest) then
+  begin
+    Exit(TMessageChecker.Create(AContext, ARequest, AText, mErrorRules, mErrorIds));
+  end;
+  Result := nil;
+  if RuleOf(AContext, ARequest.RuleId, mRule) then
+  begin
+    Result := TCaseChecker.Create(AContext, [mRule] + mErrorRules, mRule.Descriptor.Id, mErrorIds);
+  end
+  else
+  begin
+    AError := cTexts[TMinimalCaseText.UnknownRule].Fmt([ARequest.RuleId]);
+  end;
 end;
 
 /// <summary>Namen der Stufen in AStepsSet.</summary>
@@ -433,7 +532,8 @@ begin
   end;
 end;
 
-/// <summary>Das Einsetzen der Stummel als Methodenreferenz (eigene Routine: kein gemeinsamer Rahmen mit dem Aufrufer).</summary>
+/// <summary>Das Einsetzen der Stummel als Methodenreferenz (eigene Routine: kein gemeinsamer Rahmen mit dem
+/// Aufrufer).</summary>
 function StubberOf(const AIndex: ISymbolIndex; const ARead: TDocumentReadText): TMinimalCaseStubber;
 begin
   Result :=
@@ -463,10 +563,8 @@ begin
   end;
 end;
 
-/// <summary>Antwort aus dem Ergebnis; Zeile und Meldung des Befunds im Fall holt AChecker.</summary>
+/// <summary>Antwort aus dem Ergebnis; Zeile und Meldung im Fall holt AChecker.</summary>
 procedure FillAnswer(const AResult: TMinimalCaseResult; AChecker: TCaseChecker; var AAnswer: TRuleMinimalCaseAnswer);
-var
-  mFinding: TRuleFinding;
 begin
   AAnswer.Text := AResult.Text;
   AAnswer.FiresStill := AResult.FiresStill;
@@ -476,10 +574,9 @@ begin
   AAnswer.Checks := AResult.Checks;
   AAnswer.OriginalLines := AResult.OriginalLines;
   AAnswer.Lines := AResult.Lines;
-  if AResult.FiresStill and AChecker.FirstFinding(AResult.Text, mFinding) then
+  if AResult.FiresStill then
   begin
-    AAnswer.FindingLine := mFinding.Range.StartPos.Line;
-    AAnswer.FindingMessage := mFinding.Message;
+    AChecker.Describe(AResult.Text, AAnswer);
   end;
 end;
 
@@ -502,10 +599,7 @@ function TRuleMinimalCaseProvider.Build(const ARequest: TRuleMinimalCaseRequest;
   out AAnswer: TRuleMinimalCaseAnswer; out AError: string): Boolean;
 var
   mContext: TRuleCheckContext;
-  mRule: IRule;
   mText: string;
-  mErrorRules: TArray<IRule>;
-  mErrorIds: TArray<string>;
   mChecker: TCaseChecker;
 begin
   AAnswer := Default(TRuleMinimalCaseAnswer);
@@ -520,13 +614,11 @@ begin
     AError := cTexts[TMinimalCaseText.Unreadable].Text;
     Exit;
   end;
-  if not RuleOf(mContext, ARequest.RuleId, mRule) then
+  mChecker := CheckerOf(mContext, ARequest, mText, AError);
+  if mChecker = nil then
   begin
-    AError := cTexts[TMinimalCaseText.UnknownRule].Fmt([ARequest.RuleId]);
     Exit;
   end;
-  ErrorRulesOf(mContext, ARequest.RuleId, mErrorRules, mErrorIds);
-  mChecker := TCaseChecker.Create(mContext, [mRule] + mErrorRules, mRule.Descriptor.Id, mErrorIds);
   try
     FillAnswer(Reduce(mText, mContext, FRead, mChecker, OptionsOf(ARequest, mText, AAnswer)), mChecker, AAnswer);
   finally

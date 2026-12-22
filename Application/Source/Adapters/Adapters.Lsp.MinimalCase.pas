@@ -42,6 +42,7 @@ begin
   mRequest := Default(TRuleMinimalCaseRequest);
   mRequest.FileName := ARequest.FileName;
   mRequest.RuleId := ARequest.RuleId;
+  mRequest.Code := ARequest.Code;
   mRequest.Line := ARequest.Line;
   mRequest.Character := ARequest.Character;
   mRequest.Neutralize := ARequest.Neutralize;

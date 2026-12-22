@@ -1,0 +1,362 @@
+﻿/// <summary>Befehl atlas.server.ruleGaps (#3933): Regellücken nach einem Delphi-Bau vergleichen, speichern, nennen und
+/// löschen, für den Dialog „Atlas-Regellücken“.</summary>
+/// <remarks>
+/// Befehl atlas.server.ruleGaps (#3933) über workspace/executeCommand: hält Compilermeldungen fest, zu denen Atlas
+/// keinen passenden Befund hat. Argumente [{"action": …, …}]:
+///   "collect": Meldungen eines Baus vergleichen und die Lücken speichern: "messages": [{"code", "message", "file",
+///     "line", "column"}, …] (ab 1), "delphiVersion": "37.0" (optional). Der Lauf endet nach MaxMilliseconds, damit
+///     der Server zwischendurch andere Anfragen beantwortet; die Antwort {"new", "skipped", "unchecked", "count",
+///     "next", "files", "date"} sagt mit "next" &lt; "files", dass er mit "from": next und demselben "date" weitergeht.
+///     "skipped" zählt Meldungen außerhalb des Arbeitsordners (RTL), "unchecked" solche in Dateien, für die keine
+///     Prüfregeln laufen (Atlas-Prüfung aus): Sie sind nicht verglichen. Beide gelten für diesen Lauf.
+///   "add": Meldungen ohne Vergleich festhalten, auch solche außerhalb des Arbeitsordners (Argumente wie bei
+///     "collect", Antwort wie bei "list").
+///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "sites": [{"file",
+///     "line", "message", "snippet", "delphi", "date"}, …]}, …]}; "draft" ist der Issue-Entwurf (Markdown), "builds"
+///     die Zahl der Bauten hinter den Lücken.
+///   "remove": die Lücken von "code", mit "file", "line" und "message" nur diese Stelle; Antwort wie bei "list".
+///   "clear": alle löschen; Antwort wie bei "list".
+/// Zahlen, die 0 sind, fehlen in den Antworten.
+/// Der Speicher ist die Datei StoreFile (TRuleGapReport.Json, dasselbe Format wie --rule-gaps-store), Einträge bleiben
+/// 90 Tage. Ist sie unlesbar, kommt sie beiseite (.defekt). Nichts wird gesendet. Prüfung, Quelltexte, Dateizugriffe
+/// und Uhr kommen vom Host (Tests ohne Platte und Server).</remarks>
+unit Lsp.RuleGaps;
+
+interface
+
+uses
+  System.SysUtils,
+  System.JSON,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Compiler.Explain,
+  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapScan,
+  Lsp.Baseline,
+  Lsp.CompilerExplain;
+
+type
+  /// <summary>Was der Befehl vom Host braucht.</summary>
+  TLspRuleGapServices = record
+    /// <summary>Quelltext einer Datei des Arbeitsordners (Editor vor Platte); False außerhalb.</summary>
+    ReadText: TDocumentReadText;
+    /// <summary>Befunde einer Datei wie im Editor; False, wenn für sie keine Regeln laufen.</summary>
+    Findings: TRuleGapFindingsFunc;
+    Rules: TCompilerExplainRules;
+    /// <summary>Fallen des Projekts zu einer Datei; nil = keine.</summary>
+    TrapsFor: TLspTrapCatalogFunc;
+    Files: TLspBaselineFiles;
+    /// <summary>Datei des Speichers (Atlas-Datenordner).</summary>
+    StoreFile: string;
+    /// <summary>Jetzt in UTC.</summary>
+    Now: TFunc<TDateTime>;
+    /// <summary>Zeit eines Laufs von "collect"; 0 = unbegrenzt.</summary>
+    MaxMilliseconds: Integer;
+  end;
+
+  TLspRuleGaps = class
+  public const
+    cCommand = 'atlas.server.ruleGaps';
+  private
+    FServices: TLspRuleGapServices;
+    /// <summary>Gespeicherte Lücken. Einen unlesbaren Speicher legt es beiseite; geht das nicht, EJsonRpcError, damit
+    /// ihn nichts überschreibt.</summary>
+    function Stored: TArray<TRuleGap>;
+    /// <summary>Ersetzt den Speicher durch AGaps.</summary>
+    procedure Save(const AGaps: TArray<TRuleGap>);
+    /// <summary>Abgleich zu "messages", "delphiVersion" und "date"; EJsonRpcError ohne Meldungen.</summary>
+    function RequestOf(const AArguments: TJSONObject): TRuleGapScanRequest;
+    /// <summary>„collect“: vergleichen und die Lücken dieses Abschnitts speichern.</summary>
+    function Collect(const AArguments: TJSONObject): TJSONObject;
+    /// <summary>„add“: Meldungen ohne Vergleich festhalten.</summary>
+    function Add(const AArguments: TJSONObject): TJSONObject;
+    /// <summary>„remove“: alle Stellen eines Codes oder eine davon löschen; EJsonRpcError ohne „code“.</summary>
+    function Remove(const AArguments: TJSONObject): TJSONObject;
+    /// <summary>„clear“: den Speicher leeren.</summary>
+    function Clear: TJSONObject;
+  public
+    /// <summary>Befehl über die Dienste AServices; der Record wird kopiert.</summary>
+    constructor Create(const AServices: TLspRuleGapServices);
+    /// <summary>Befehl atlas.server.ruleGaps; der Aufrufer übernimmt das Ergebnis. EJsonRpcError (InvalidParams) bei
+    /// unbekannter Aktion oder fehlenden Argumenten.</summary>
+    function Execute(const AArguments: TJSONArray): TJSONValue;
+  end;
+
+implementation
+
+uses
+  System.StrUtils,
+  // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
+  System.Generics.Collections,
+  Atlas.Text.Json,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Compiler.TrapCatalog,
+  Atlas.Common.Compiler.ExplainJson,
+  Atlas.Common.Compiler.RuleGapReport;
+
+{$SCOPEDENUMS ON}
+
+type
+  TRuleGapsText = (Arguments, StoreUnreadable);
+  TRuleGapsAction = (Collect, Add, List, Remove, Clear);
+
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TRuleGapsText] of TAtlasText = (
+    (De: 'Argumente: [{"action": "collect" oder "add" (mit "messages"), "list", "remove" (mit "code") oder "clear"}]';
+    En: 'Arguments: [{"action": "collect" or "add" (with "messages"), "list", "remove" (with "code") or "clear"}]'),
+    (De: 'Der Speicher der Regellücken %s ist unlesbar und lässt sich nicht beiseitelegen';
+    En: 'The store of the rule gaps %s is unreadable and cannot be set aside'));
+  cActionNames: array[TRuleGapsAction] of string = ('collect', 'add', 'list', 'remove', 'clear');
+
+function WrongArguments: EJsonRpcError;
+begin
+  Result := EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TRuleGapsText.Arguments].Text);
+end;
+
+function ArgumentsOf(const AArguments: TJSONArray): TJSONObject;
+begin
+  if (AArguments = nil) or (AArguments.Count = 0) or not (AArguments.Items[0] is TJSONObject) then
+  begin
+    raise WrongArguments;
+  end;
+  Result := TJSONObject(AArguments.Items[0]);
+end;
+
+function ActionOf(const AArguments: TJSONObject): TRuleGapsAction;
+var
+  mIndex: Integer;
+begin
+  mIndex := IndexStr(TJsonRead.Text(AArguments, 'action'), cActionNames);
+  if mIndex < 0 then
+  begin
+    raise WrongArguments;
+  end;
+  Result := TRuleGapsAction(mIndex);
+end;
+
+/// <summary>Meldungen aus "messages"; EJsonRpcError ohne.</summary>
+function MessagesOf(const AArguments: TJSONObject): TArray<TCompilerExplainMessage>;
+begin
+  Result := nil;
+  if TJsonRead.Items(AArguments, 'messages') <> nil then
+  begin
+    Result := TCompilerExplainJson.MessagesOf(AArguments);
+  end;
+  if Result = nil then
+  begin
+    raise WrongArguments;
+  end;
+end;
+
+function SiteJson(const AGap: TRuleGap): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('file', AGap.FileName);
+  TJsonBuild.AddNumber(Result, 'line', AGap.Line);
+  Result.AddPair('message', AGap.Text);
+  TJsonBuild.AddText(Result, 'snippet', AGap.Snippet);
+  TJsonBuild.AddText(Result, 'delphi', AGap.DelphiVersion);
+  Result.AddPair('date', TJsonBuild.IsoTime(AGap.Date));
+end;
+
+function GroupJson(const AGroup: TRuleGapGroup): TJSONObject;
+var
+  mSites: TJSONArray;
+  mGap: TRuleGap;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('code', AGroup.Code);
+  TJsonBuild.AddNumber(Result, 'count', AGroup.Count);
+  Result.AddPair('last', TJsonBuild.IsoTime(AGroup.Last));
+  TJsonBuild.AddText(Result, 'delphi', AGroup.DelphiVersion);
+  Result.AddPair('example', AGroup.Example);
+  Result.AddPair('draft', TRuleGapReport.IssueDraft(AGroup));
+  mSites := TJSONArray.Create;
+  Result.AddPair('sites', mSites);
+  for mGap in AGroup.Gaps do
+  begin
+    mSites.AddElement(SiteJson(mGap));
+  end;
+end;
+
+/// <summary>Zahl der Bauten hinter AGaps: Alle Lücken eines Baus tragen seinen Zeitpunkt.</summary>
+function BuildsOf(const AGaps: TArray<TRuleGap>): Integer;
+var
+  mDates: TDictionary<string, Boolean>;
+  mGap: TRuleGap;
+begin
+  mDates := TDictionary<string, Boolean>.Create;
+  try
+    for mGap in AGaps do
+    begin
+      mDates.AddOrSetValue(TJsonBuild.IsoTime(mGap.Date), True);
+    end;
+    Result := mDates.Count;
+  finally
+    mDates.Free;
+  end;
+end;
+
+/// <summary>Antwort von "list".</summary>
+function ListJson(const AGaps: TArray<TRuleGap>): TJSONObject;
+var
+  mGroups: TJSONArray;
+  mGroup: TRuleGapGroup;
+begin
+  Result := TJSONObject.Create;
+  TJsonBuild.AddNumber(Result, 'count', Length(AGaps));
+  TJsonBuild.AddNumber(Result, 'builds', BuildsOf(AGaps));
+  mGroups := TJSONArray.Create;
+  Result.AddPair('groups', mGroups);
+  for mGroup in TRuleGaps.Groups(AGaps) do
+  begin
+    mGroups.AddElement(GroupJson(mGroup));
+  end;
+end;
+
+{ TLspRuleGaps }
+
+constructor TLspRuleGaps.Create(const AServices: TLspRuleGapServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
+function TLspRuleGaps.Stored: TArray<TRuleGap>;
+var
+  mText: string;
+  mAside: string;
+begin
+  Result := nil;
+  if not FServices.Files.Exists(FServices.StoreFile) then
+  begin
+    Exit;
+  end;
+  if FServices.Files.Read(FServices.StoreFile, mText) and (TJsonRead.FormatOf(mText) = TRuleGapReport.cFormat) then
+  begin
+    Exit(TRuleGapReport.Parse(mText));
+  end;
+  if not FServices.Files.SetAside(FServices.StoreFile, mAside) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError,
+      cTexts[TRuleGapsText.StoreUnreadable].Fmt([FServices.StoreFile]));
+  end;
+end;
+
+procedure TLspRuleGaps.Save(const AGaps: TArray<TRuleGap>);
+begin
+  FServices.Files.Write(FServices.StoreFile, TRuleGapReport.Json(AGaps));
+end;
+
+function TLspRuleGaps.RequestOf(const AArguments: TJSONObject): TRuleGapScanRequest;
+begin
+  Result := Default(TRuleGapScanRequest);
+  Result.Messages := MessagesOf(AArguments);
+  Result.ReadText := FServices.ReadText;
+  Result.Findings := FServices.Findings;
+  Result.Rules := FServices.Rules;
+  if Assigned(FServices.TrapsFor) then
+  begin
+    Result.ProjectTraps := FServices.TrapsFor(Result.Messages[0].FileName).Traps;
+  end;
+  Result.DelphiVersion := TJsonRead.Text(AArguments, 'delphiVersion');
+  Result.Date := TJsonRead.IsoTime(AArguments, 'date', True);
+  if Result.Date = 0 then
+  begin
+    Result.Date := FServices.Now();
+  end;
+end;
+
+function TLspRuleGaps.Collect(const AArguments: TJSONObject): TJSONObject;
+var
+  mRequest: TRuleGapScanRequest;
+  mScan: TRuleGapScanResult;
+  mStored, mGaps: TArray<TRuleGap>;
+begin
+  mRequest := RequestOf(AArguments);
+  mRequest.FirstFile := TJsonRead.IntOr(AArguments, 'from', 0);
+  mRequest.MaxMilliseconds := FServices.MaxMilliseconds;
+  mScan := TRuleGapScan.Run(mRequest);
+  mStored := Stored;
+  mGaps := TRuleGaps.Merge(mStored, mScan.Gaps, FServices.Now());
+  // Ein Bau ohne Lücken schreibt nur, wenn alte Einträge ablaufen.
+  if (mScan.Gaps <> nil) or (Length(mGaps) <> Length(mStored)) then
+  begin
+    Save(mGaps);
+  end;
+  Result := TJSONObject.Create;
+  TJsonBuild.AddNumber(Result, 'new', Length(mScan.Gaps));
+  TJsonBuild.AddNumber(Result, 'skipped', mScan.Skipped);
+  TJsonBuild.AddNumber(Result, 'unchecked', mScan.Unchecked);
+  TJsonBuild.AddNumber(Result, 'count', Length(mGaps));
+  TJsonBuild.AddNumber(Result, 'next', mScan.NextFile);
+  TJsonBuild.AddNumber(Result, 'files', mScan.Files);
+  Result.AddPair('date', TJsonBuild.IsoTime(mRequest.Date));
+end;
+
+function TLspRuleGaps.Add(const AArguments: TJSONObject): TJSONObject;
+var
+  mGaps, mNew: TArray<TRuleGap>;
+  mGap: TRuleGap;
+begin
+  mNew := TRuleGapScan.Unconditional(RequestOf(AArguments));
+  mGaps := Stored;
+  for mGap in mNew do
+  begin
+    mGaps := TRuleGaps.Without(mGaps, mGap);
+  end;
+  mGaps := mGaps + mNew;
+  Save(mGaps);
+  Result := ListJson(mGaps);
+end;
+
+function TLspRuleGaps.Remove(const AArguments: TJSONObject): TJSONObject;
+var
+  mSite: TRuleGap;
+  mGaps: TArray<TRuleGap>;
+begin
+  mSite := Default(TRuleGap);
+  mSite.Code := TJsonRead.Text(AArguments, 'code');
+  mSite.FileName := TJsonRead.Text(AArguments, 'file');
+  mSite.Line := TJsonRead.IntOr(AArguments, 'line', 0);
+  mSite.Text := TJsonRead.Text(AArguments, 'message');
+  if mSite.Code = '' then
+  begin
+    raise WrongArguments;
+  end;
+  mGaps := TRuleGaps.Without(Stored, mSite);
+  Save(mGaps);
+  Result := ListJson(mGaps);
+end;
+
+function TLspRuleGaps.Clear: TJSONObject;
+begin
+  Save(nil);
+  Result := ListJson(nil);
+end;
+
+function TLspRuleGaps.Execute(const AArguments: TJSONArray): TJSONValue;
+var
+  mArguments: TJSONObject;
+begin
+  mArguments := ArgumentsOf(AArguments);
+  case ActionOf(mArguments) of
+    TRuleGapsAction.Collect:
+      Result := Collect(mArguments);
+    TRuleGapsAction.Add:
+      Result := Add(mArguments);
+    TRuleGapsAction.Remove:
+      Result := Remove(mArguments);
+    TRuleGapsAction.Clear:
+      Result := Clear;
+  else
+    Result := ListJson(Stored);
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.RuleGaps', cTexts);
+
+end.

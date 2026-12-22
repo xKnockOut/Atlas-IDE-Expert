@@ -1,0 +1,379 @@
+﻿unit Lsp.RuleGaps.Tests;
+
+// Befehl atlas.server.ruleGaps (#3933): nach einem Bau vergleichen und speichern, in Abschnitten fortsetzen, die
+// gespeicherten Lücken je Code nennen, einzelne oder alle löschen, von Hand festhalten; unbrauchbarer Speicher und
+// falsche Argumente.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  System.Generics.Collections,
+  System.JSON,
+  Atlas.Common.Compiler.RuleGaps,
+  Lsp.RuleGaps;
+
+type
+  [TestFixture]
+  TLspRuleGapsTests = class
+  private
+    FFiles: TDictionary<string, string>;
+    FRulesOn: Boolean;
+    FNow: TDateTime;
+    FMaxMilliseconds: Integer;
+    /// <summary>Quelltexte unter C:\Src; andere Ordner liegen außerhalb des Arbeitsordners.</summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Befund type-mismatch in Zeile 2 jeder Datei; False ohne Regeln.</summary>
+    function Findings(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+    function StoreExists(const AFileName: string): Boolean;
+    function ReadStore(const AFileName: string; out AText: string): Boolean;
+    procedure WriteStore(const AFileName, AText: string);
+    function SetAside(const AFileName: string; out ATarget: string): Boolean;
+    function Services: TLspRuleGapServices;
+    function Run(const AArguments: string): TJSONObject;
+    /// <summary>Führt AArguments aus und verwirft die Antwort.</summary>
+    procedure Perform(const AArguments: string);
+    /// <summary>Codes der Gruppen mit Anzahl, z. B. "E9999:2 H2077:1".</summary>
+    function Codes(const AArguments: string): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>collect vergleicht und speichert; die Antwort nennt neue Lücken, übersprungene Meldungen und den
+    /// Zeitpunkt des Baus.</summary>
+    [Test]
+    procedure CollectStoresGapsOfBuild;
+    /// <summary>Ein zweiter Bau kommt dazu; list zählt die Baue nach ihrem Zeitpunkt.</summary>
+    [Test]
+    procedure ListCountsBuilds;
+    /// <summary>list: je Gruppe Code, Anzahl, Zuletzt, Delphi als Produktnummer, Beispiel, Entwurf und Stellen.
+    /// </summary>
+    [Test]
+    procedure ListDescribesGroups;
+    /// <summary>Läuft keine Prüfung, sagt collect das und speichert nichts von diesen Meldungen.</summary>
+    [Test]
+    procedure CollectWithoutRulesReportsUnchecked;
+    /// <summary>Große Bauten: from und date setzen den Lauf fort, der Bau zählt einmal.</summary>
+    [Test]
+    procedure CollectContinuesInParts;
+    /// <summary>remove löscht eine Stelle bzw. alle eines Codes.</summary>
+    [Test]
+    procedure RemoveDropsSiteOrCode;
+    /// <summary>clear leert den Speicher.</summary>
+    [Test]
+    procedure ClearEmptiesStore;
+    /// <summary>add hält Meldungen ohne Vergleich fest: mit Befund an der Stelle und außerhalb des Arbeitsordners;
+    /// andere Lücken der Datei bleiben, dieselbe Stelle zählt einmal.</summary>
+    [Test]
+    procedure AddKeepsEveryMessage;
+    /// <summary>Ein unlesbarer Speicher wird beiseitegelegt, nicht überschrieben.</summary>
+    [Test]
+    procedure BrokenStoreIsSetAside;
+    /// <summary>Ohne Aktion, mit unbekannter Aktion und collect ohne Meldungen: InvalidParams.</summary>
+    [Test]
+    procedure WrongArgumentsAreInvalidParams;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Text.Json,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Tests.RuleGapSample,
+  Lsp.Baseline;
+
+const
+  cStore = 'C:\Atlas\rule-gaps.json';
+  cSource = 'unit U;'#13#10'  X := Y;'#13#10'  Z := 1;'#13#10'end.';
+  cCollect = '[{"action": "collect", "delphiVersion": "37.0", "messages": [' +
+    '{"code": "E2010", "message": "gedeckt", "file": "C:\\Src\\Main.pas", "line": 2},' +
+    '{"code": "E9999", "message": "neu", "file": "C:\\Src\\Main.pas", "line": 3},' +
+    '{"code": "H2443", "message": "RTL", "file": "C:\\Delphi\\System.Classes.pas", "line": 9}]}]';
+  cList = '[{"action": "list"}]';
+
+{ TLspRuleGapsTests }
+
+procedure TLspRuleGapsTests.Setup;
+begin
+  FFiles := TDictionary<string, string>.Create;
+  FRulesOn := True;
+  FNow := 46000.5;
+  FMaxMilliseconds := 0;
+end;
+
+procedure TLspRuleGapsTests.TearDown;
+begin
+  FreeAndNil(FFiles);
+end;
+
+function TLspRuleGapsTests.ReadText(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := cSource;
+  Result := AFileName.StartsWith('C:\Src\', True);
+end;
+
+function TLspRuleGapsTests.Findings(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+begin
+  if FMaxMilliseconds > 0 then
+  begin
+    Sleep(4 * FMaxMilliseconds);
+  end;
+  AFindings := TRuleGapSample.Mismatch(AFileName);
+  Result := FRulesOn;
+end;
+
+function TLspRuleGapsTests.StoreExists(const AFileName: string): Boolean;
+begin
+  Result := FFiles.ContainsKey(AFileName);
+end;
+
+function TLspRuleGapsTests.ReadStore(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := FFiles.TryGetValue(AFileName, AText);
+end;
+
+procedure TLspRuleGapsTests.WriteStore(const AFileName, AText: string);
+begin
+  FFiles.AddOrSetValue(AFileName, AText);
+end;
+
+function TLspRuleGapsTests.SetAside(const AFileName: string; out ATarget: string): Boolean;
+begin
+  ATarget := AFileName + '.defekt';
+  FFiles.AddOrSetValue(ATarget, FFiles[AFileName]);
+  FFiles.Remove(AFileName);
+  Result := True;
+end;
+
+function TLspRuleGapsTests.Services: TLspRuleGapServices;
+begin
+  Result := Default(TLspRuleGapServices);
+  Result.ReadText := ReadText;
+  Result.Findings := Findings;
+  Result.Rules := TRuleGapSample.Rules();
+  Result.Files.Exists := StoreExists;
+  Result.Files.Read := ReadStore;
+  Result.Files.Write := WriteStore;
+  Result.Files.SetAside := SetAside;
+  Result.StoreFile := cStore;
+  Result.MaxMilliseconds := FMaxMilliseconds;
+  Result.Now :=
+    function: TDateTime
+    begin
+      Result := FNow;
+    end;
+end;
+
+function TLspRuleGapsTests.Run(const AArguments: string): TJSONObject;
+var
+  mCommand: TLspRuleGaps;
+  mArguments: TJSONArray;
+begin
+  mCommand := TLspRuleGaps.Create(Services);
+  mArguments := TJsonRead.ParseArray(AArguments);
+  try
+    Result := mCommand.Execute(mArguments) as TJSONObject;
+  finally
+    mArguments.Free;
+    mCommand.Free;
+  end;
+end;
+
+procedure TLspRuleGapsTests.Perform(const AArguments: string);
+begin
+  Run(AArguments).Free;
+end;
+
+function TLspRuleGapsTests.Codes(const AArguments: string): string;
+var
+  mAnswer: TJSONObject;
+  mGroup: TJSONObject;
+begin
+  Result := '';
+  mAnswer := Run(AArguments);
+  try
+    for mGroup in TJsonRead.Objects(mAnswer, 'groups') do
+    begin
+      Result := Result + Format(' %s:%d', [TJsonRead.Text(mGroup, 'code'), TJsonRead.Int(mGroup, 'count')]);
+    end;
+  finally
+    mAnswer.Free;
+  end;
+  Result := Trim(Result);
+end;
+
+procedure TLspRuleGapsTests.CollectStoresGapsOfBuild;
+var
+  mAnswer: TJSONObject;
+  mStored: string;
+begin
+  mAnswer := Run(cCollect);
+  try
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'new'), 'neu');
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'count'), 'gespeichert');
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'skipped'), 'RTL');
+    Assert.AreEqual(0, TJsonRead.Int(mAnswer, 'unchecked'), 'ungeprüft');
+    Assert.AreEqual(2, TJsonRead.Int(mAnswer, 'next'));
+    Assert.AreEqual(2, TJsonRead.Int(mAnswer, 'files'));
+    Assert.AreEqual(Double(FNow), Double(TJsonRead.IsoTime(mAnswer, 'date', True)), 0.0001);
+  finally
+    mAnswer.Free;
+  end;
+  mStored := FFiles[cStore];
+  Assert.Contains(mStored, 'E9999');
+  Assert.DoesNotContain(mStored, 'E2010');
+  Assert.DoesNotContain(mStored, 'H2443');
+end;
+
+procedure TLspRuleGapsTests.ListCountsBuilds;
+var
+  mAnswer: TJSONObject;
+begin
+  Perform(cCollect);
+  FNow := FNow + 1;
+  Perform('[{"action": "collect", "messages": [' +
+    '{"code": "W9998", "message": "a", "file": "C:\\Src\\Main.pas", "line": 3},' +
+    '{"code": "W9998", "message": "b", "file": "C:\\Src\\Other.pas", "line": 3}]}]');
+  mAnswer := Run(cList);
+  try
+    Assert.AreEqual(3, TJsonRead.Int(mAnswer, 'count'));
+    Assert.AreEqual(2, TJsonRead.Int(mAnswer, 'builds'));
+    Assert.AreEqual(2, Integer(TJsonRead.Items(mAnswer, 'groups').Count));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspRuleGapsTests.ListDescribesGroups;
+var
+  mAnswer, mGroup, mSite: TJSONObject;
+begin
+  Perform(cCollect);
+  mAnswer := Run(cList);
+  try
+    mGroup := TJsonRead.Objects(mAnswer, 'groups')[0];
+    Assert.AreEqual('E9999', TJsonRead.Text(mGroup, 'code'));
+    Assert.AreEqual('neu', TJsonRead.Text(mGroup, 'example'));
+    Assert.AreEqual('13', TJsonRead.Text(mGroup, 'delphi'));
+    Assert.AreEqual(Double(FNow), Double(TJsonRead.IsoTime(mGroup, 'last', True)), 0.0001);
+    Assert.Contains(TJsonRead.Text(mGroup, 'draft'), '## E9999: neu');
+    mSite := TJsonRead.Objects(mGroup, 'sites')[0];
+    Assert.AreEqual('C:\Src\Main.pas', TJsonRead.Text(mSite, 'file'));
+    Assert.AreEqual(3, TJsonRead.Int(mSite, 'line'));
+    Assert.AreEqual('neu', TJsonRead.Text(mSite, 'message'));
+    Assert.AreEqual('Z := 1;', TJsonRead.Text(mSite, 'snippet'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspRuleGapsTests.CollectWithoutRulesReportsUnchecked;
+var
+  mAnswer: TJSONObject;
+begin
+  FRulesOn := False;
+  mAnswer := Run('[{"action": "collect", "messages": [' +
+    '{"code": "E2010", "message": "a", "file": "C:\\Src\\Main.pas", "line": 3}]}]');
+  try
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'unchecked'));
+    Assert.AreEqual(0, TJsonRead.Int(mAnswer, 'new'));
+  finally
+    mAnswer.Free;
+  end;
+  Assert.AreEqual('', Codes(cList));
+end;
+
+procedure TLspRuleGapsTests.CollectContinuesInParts;
+const
+  cMessages = '"messages": [{"code": "E2010", "message": "a", "file": "C:\\Src\\Main.pas", "line": 9},' +
+    '{"code": "E2010", "message": "b", "file": "C:\\Src\\Other.pas", "line": 9}]';
+var
+  mAnswer: TJSONObject;
+  mDate: string;
+begin
+  FMaxMilliseconds := 5;
+  mAnswer := Run('[{"action": "collect", ' + cMessages + '}]');
+  try
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'next'));
+    Assert.AreEqual(2, TJsonRead.Int(mAnswer, 'files'));
+    mDate := TJsonRead.Text(mAnswer, 'date');
+  finally
+    mAnswer.Free;
+  end;
+  FNow := FNow + 1;
+  Perform(Format('[{"action": "collect", "from": 1, "date": "%s", %s}]', [mDate, cMessages]));
+  mAnswer := Run(cList);
+  try
+    Assert.AreEqual(2, TJsonRead.Int(mAnswer, 'count'));
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'builds'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspRuleGapsTests.RemoveDropsSiteOrCode;
+begin
+  Perform('[{"action": "collect", "messages": [' +
+    '{"code": "W9998", "message": "a", "file": "C:\\Src\\Main.pas", "line": 3},' +
+    '{"code": "W9998", "message": "a", "file": "C:\\Src\\Main.pas", "line": 7},' +
+    '{"code": "H9997", "message": "c", "file": "C:\\Src\\Main.pas", "line": 3}]}]');
+  Assert.AreEqual('H9997:1 W9998:1', Codes('[{"action": "remove", "code": "w9998", "file": "C:\\Src\\Main.pas", ' +
+    '"line": 7, "message": "a"}]'));
+  Assert.AreEqual('H9997:1', Codes('[{"action": "remove", "code": "W9998"}]'));
+  Assert.AreEqual('H9997:1', Codes(cList), 'gespeichert');
+end;
+
+procedure TLspRuleGapsTests.ClearEmptiesStore;
+begin
+  Perform(cCollect);
+  Assert.AreEqual('', Codes('[{"action": "clear"}]'));
+  Assert.AreEqual('', Codes(cList));
+end;
+
+procedure TLspRuleGapsTests.AddKeepsEveryMessage;
+const
+  cAdd = '[{"action": "add", "messages": [' +
+    '{"code": "E2010", "message": "gedeckt", "file": "C:\\Src\\Main.pas", "line": 2}, ' +
+    '{"code": "H2443", "message": "RTL", "file": "C:\\Delphi\\System.Classes.pas", "line": 9}]}]';
+begin
+  Perform('[{"action": "collect", "messages": [' +
+    '{"code": "E2010", "message": "a", "file": "C:\\Src\\Main.pas", "line": 9}]}]');
+  Perform(cAdd);
+  Assert.AreEqual('E2010:2 H2443:1', Codes(cAdd));
+  Assert.AreEqual('E2010:2 H2443:1', Codes(cList), 'gespeichert');
+  Assert.Contains(FFiles[cStore], 'X := Y;', 'Ausschnitt');
+end;
+
+procedure TLspRuleGapsTests.BrokenStoreIsSetAside;
+begin
+  FFiles.Add(cStore, '{"format": 1, "gaps": [');
+  Perform(cCollect);
+  Assert.AreEqual('{"format": 1, "gaps": [', FFiles[cStore + '.defekt']);
+  Assert.AreEqual('E9999:1', Codes(cList));
+end;
+
+procedure TLspRuleGapsTests.WrongArgumentsAreInvalidParams;
+var
+  mArguments: string;
+begin
+  for mArguments in TArray<string>.Create('[]', '[{}]', '[{"action": "senden"}]', '[{"action": "collect"}]',
+    '[{"action": "remove"}]') do
+  begin
+    try
+      Perform(mArguments);
+      Assert.Fail('Fehler erwartet: ' + mArguments);
+    except
+      on E: EJsonRpcError do
+      begin
+        Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), E.Code, mArguments);
+      end;
+    end;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TLspRuleGapsTests);
+
+end.

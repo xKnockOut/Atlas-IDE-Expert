@@ -351,10 +351,13 @@ type
     function DefaultLimit: Integer;
   end;
 
-  /// <summary>Anfrage an atlas.server.minimalCase (#2604).</summary>
+  /// <summary>Anfrage an atlas.server.minimalCase (#2604): zu einem Befund (RuleId) oder einer Compilermeldung (Code,
+  /// #3933).</summary>
   TLspMinimalCaseRequest = record
     FileName: string;
     RuleId: string;
+    /// <summary>Nummer der Compilermeldung; gilt nur ohne RuleId.</summary>
+    Code: string;
     Line: Integer;
     Character: Integer;
     Neutralize: Boolean;

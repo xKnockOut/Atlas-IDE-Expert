@@ -15,6 +15,10 @@ type
     procedure DelegatesToRules;
     [Test]
     procedure PassesRefusal;
+    /// <summary>Die Nummer einer Compilermeldung (#3933) kommt an: Ohne Regel entsteht der Fall zu ihrer Stelle.
+    /// </summary>
+    [Test]
+    procedure PassesCompilerCode;
     [Test]
     procedure WrapOfNilIsNil;
   end;
@@ -96,6 +100,19 @@ begin
   Assert.IsFalse(Adapter.Build(Request('gibt-es-nicht'), mAnswer, mError));
   Assert.Contains(mError, 'gibt-es-nicht');
   Assert.AreEqual('', mAnswer.Text);
+end;
+
+procedure TLspMinimalCaseAdapterTests.PassesCompilerCode;
+var
+  mRequest: TLspMinimalCaseRequest;
+  mAnswer: TLspMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := Request('');
+  mRequest.Code := 'E2010';
+  Assert.IsTrue(Adapter.Build(mRequest, mAnswer, mError), mError);
+  Assert.IsTrue(mAnswer.FiresStill, mAnswer.Text);
+  Assert.AreEqual('Weg', mAnswer.Routine);
 end;
 
 procedure TLspMinimalCaseAdapterTests.WrapOfNilIsNil;

@@ -10,9 +10,10 @@
 /// Folgefehler, Meldungen ohne Datei und die Codes in cExemptCodes, aus denen nie eine Regel werden kann (fehlende
 /// Dateien, Units und Packages im Suchpfad, Ausgabe nicht schreibbar).
 ///
-/// Der Speicher hält Lücken cKeepDays Tage; Merge ersetzt eine Lücke an derselben Stelle (Code, Datei, Zeile, Text)
-/// durch die neue. Groups fasst je Code zusammen (Dialog „Atlas-Regellücken“). Datumsangaben in UTC. Die Unit liest
-/// weder Dateien noch sendet sie etwas; Befunde und Erklärungen liefert der Aufrufer.</remarks>
+/// Der Speicher hält Lücken cKeepDays Tage. Meldet ein neuer Bau einen Code in einer Datei, ersetzen seine Lücken alle
+/// gespeicherten desselben Codes in dieser Datei (Merge): Sonst zählte eine Meldung nach jeder verschobenen Zeile noch
+/// einmal. Groups fasst je Code zusammen (Dialog „Atlas-Regellücken“). Datumsangaben in UTC. Die Unit liest weder
+/// Dateien noch sendet sie etwas; Befunde und Erklärungen liefert der Aufrufer.</remarks>
 unit Atlas.Common.Compiler.RuleGaps;
 
 interface
@@ -58,12 +59,22 @@ type
     cKeepDays = 90;
   public
     /// <summary>Lücken zu AExplanations (eine je Meldung des Baus, TCompilerExplainer.Explain) gegen AFindings des
-    /// letzten Prüflaufs; ADelphiVersion ("13" oder BDS "37.0") und ADate (UTC) tragen alle Lücken.</summary>
+    /// letzten Prüflaufs; ADelphiVersion ("13" oder BDS "37.0") und ADate (UTC) tragen alle Lücken. Dieselbe Meldung an
+    /// derselben Stelle zählt einmal.</summary>
     class function Compare(const AExplanations: TArray<TCompilerExplanation>; const AFindings: TArray<TRuleGapFinding>;
       const ADelphiVersion: string; ADate: TDateTime): TArray<TRuleGap>; static;
-    /// <summary>AStored ohne die Lücken, die älter als cKeepDays Tage vor ANow (UTC) sind, und ohne die, die ANew an
-    /// derselben Stelle ersetzt; dahinter ANew.</summary>
+    /// <summary>AExplanation als Lücke, ohne Vergleich.</summary>
+    class function GapOf(const AExplanation: TCompilerExplanation; const ADelphiVersion: string; ADate: TDateTime):
+      TRuleGap; static;
+    /// <summary>Kann ein Befund AExplanation decken? Nur mit Regel, mit Datei und ohne Vorgänger; sonst braucht
+    /// Compare die Befunde der Datei nicht.</summary>
+    class function NeedsFindings(const AExplanation: TCompilerExplanation): Boolean; static;
+    /// <summary>AStored ohne die Lücken, die älter als cKeepDays Tage vor ANow (UTC) sind, und ohne die, deren Code
+    /// ANew in derselben Datei nennt; dahinter ANew.</summary>
     class function Merge(const AStored, ANew: TArray<TRuleGap>; ANow: TDateTime): TArray<TRuleGap>; static;
+    /// <summary>AGaps ohne die Lücke an der Stelle ASite (Code, Datei, Zeile und Text); ohne Datei in ASite ohne alle
+    /// Lücken des Codes.</summary>
+    class function Without(const AGaps: TArray<TRuleGap>; const ASite: TRuleGap): TArray<TRuleGap>; static;
     /// <summary>Gruppen je Code, nach Anzahl absteigend, bei gleicher Anzahl nach Code.</summary>
     class function Groups(const AGaps: TArray<TRuleGap>): TArray<TRuleGapGroup>; static;
   end;
@@ -92,9 +103,16 @@ begin
   Result := LowerCase(TTextUris.FileNameOf(AFileName) + '|' + ARuleId);
 end;
 
+/// <summary>Schlüssel für Code und Datei (voller Pfad).</summary>
+function FileKey(const AGap: TRuleGap): string;
+begin
+  Result := LowerCase(AGap.Code + '|' + AGap.FileName);
+end;
+
+/// <summary>Schlüssel für die Stelle: Code, Datei, Zeile und Text.</summary>
 function SiteKey(const AGap: TRuleGap): string;
 begin
-  Result := LowerCase(Format('%s|%s|%d|%s', [AGap.Code, TTextUris.FileNameOf(AGap.FileName), AGap.Line, AGap.Text]));
+  Result := Format('%s|%d|%s', [FileKey(AGap), AGap.Line, AGap.Text]);
 end;
 
 function IsExempt(const ACode: string): Boolean;
@@ -168,16 +186,6 @@ begin
     not IsExempt(AExplanation.Message.Code);
 end;
 
-function GapOf(const AExplanation: TCompilerExplanation; const ADelphiVersion: string; ADate: TDateTime): TRuleGap;
-begin
-  Result.Code := AExplanation.Message.Code;
-  Result.Text := AExplanation.Message.Text;
-  Result.FileName := AExplanation.Message.FileName;
-  Result.Line := AExplanation.Message.Line;
-  Result.Snippet := AExplanation.SourceLine;
-  Result.DelphiVersion := TDelphiVersions.ProductNumber(ADelphiVersion);
-  Result.Date := ADate;
-end;
 
 /// <summary>Neueste zuerst.</summary>
 procedure SortByDate(var AGaps: TArray<TRuleGap>);
@@ -219,46 +227,83 @@ class function TRuleGaps.Compare(const AExplanations: TArray<TCompilerExplanatio
   const AFindings: TArray<TRuleGapFinding>; const ADelphiVersion: string; ADate: TDateTime): TArray<TRuleGap>;
 var
   mLines: TFindingLines;
+  mSites: TDictionary<string, Boolean>;
   mExplanation: TCompilerExplanation;
-begin
-  Result := nil;
-  mLines := LinesOf(AFindings);
-  try
-    for mExplanation in AExplanations do
-    begin
-      if IsCandidate(mExplanation) and not IsCovered(mExplanation, mLines) then
-      begin
-        Result := Result + [GapOf(mExplanation, ADelphiVersion, ADate)];
-      end;
-    end;
-  finally
-    mLines.Free;
-  end;
-end;
-
-class function TRuleGaps.Merge(const AStored, ANew: TArray<TRuleGap>; ANow: TDateTime): TArray<TRuleGap>;
-var
-  mNewSites: TDictionary<string, Boolean>;
   mGap: TRuleGap;
 begin
   Result := nil;
-  mNewSites := TDictionary<string, Boolean>.Create;
+  mSites := nil;
+  mLines := LinesOf(AFindings);
   try
-    for mGap in ANew do
+    mSites := TDictionary<string, Boolean>.Create;
+    for mExplanation in AExplanations do
     begin
-      mNewSites.AddOrSetValue(SiteKey(mGap), True);
-    end;
-    for mGap in AStored do
-    begin
-      if (mGap.Date >= ANow - cKeepDays) and not mNewSites.ContainsKey(SiteKey(mGap)) then
+      mGap := GapOf(mExplanation, ADelphiVersion, ADate);
+      if IsCandidate(mExplanation) and not IsCovered(mExplanation, mLines) and mSites.TryAdd(SiteKey(mGap), True) then
       begin
         Result := Result + [mGap];
       end;
     end;
   finally
-    mNewSites.Free;
+    mSites.Free;
+    mLines.Free;
+  end;
+end;
+
+class function TRuleGaps.GapOf(const AExplanation: TCompilerExplanation; const ADelphiVersion: string;
+  ADate: TDateTime): TRuleGap;
+begin
+  Result.Code := AExplanation.Message.Code;
+  Result.Text := AExplanation.Message.Text;
+  Result.FileName := AExplanation.Message.FileName;
+  Result.Line := AExplanation.Message.Line;
+  Result.Snippet := AExplanation.SourceLine;
+  Result.DelphiVersion := TDelphiVersions.ProductNumber(ADelphiVersion);
+  Result.Date := ADate;
+end;
+
+class function TRuleGaps.NeedsFindings(const AExplanation: TCompilerExplanation): Boolean;
+begin
+  Result := IsCandidate(AExplanation) and (AExplanation.Rules <> nil);
+end;
+
+class function TRuleGaps.Merge(const AStored, ANew: TArray<TRuleGap>; ANow: TDateTime): TArray<TRuleGap>;
+var
+  mNewFiles: TDictionary<string, Boolean>;
+  mGap: TRuleGap;
+begin
+  Result := nil;
+  mNewFiles := TDictionary<string, Boolean>.Create;
+  try
+    for mGap in ANew do
+    begin
+      mNewFiles.AddOrSetValue(FileKey(mGap), True);
+    end;
+    for mGap in AStored do
+    begin
+      if (mGap.Date >= ANow - cKeepDays) and not mNewFiles.ContainsKey(FileKey(mGap)) then
+      begin
+        Result := Result + [mGap];
+      end;
+    end;
+  finally
+    mNewFiles.Free;
   end;
   Result := Result + ANew;
+end;
+
+class function TRuleGaps.Without(const AGaps: TArray<TRuleGap>; const ASite: TRuleGap): TArray<TRuleGap>;
+var
+  mGap: TRuleGap;
+begin
+  Result := nil;
+  for mGap in AGaps do
+  begin
+    if not SameText(mGap.Code, ASite.Code) or ((ASite.FileName <> '') and (SiteKey(mGap) <> SiteKey(ASite))) then
+    begin
+      Result := Result + [mGap];
+    end;
+  end;
 end;
 
 class function TRuleGaps.Groups(const AGaps: TArray<TRuleGap>): TArray<TRuleGapGroup>;

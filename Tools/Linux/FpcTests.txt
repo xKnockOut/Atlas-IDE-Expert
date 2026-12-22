@@ -712,6 +712,7 @@ Shell.Composition.Core.Tests
 Shell.Composition.CoreWiring.Tests
 Shell.Composition.CoveredBy.Tests
 Shell.Composition.DfmPropertyRules.Tests
+Shell.Composition.RuleGaps.Tests
 Shell.Composition.DiagnosticsArea.Tests
 Shell.Composition.Directives.Tests
 Shell.Composition.DocumentEvents.Tests
@@ -1082,6 +1083,7 @@ Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
+Lsp.RuleGaps.Tests
 Lsp.RuleExample.Tests
 Rules.InstructionFiles.Tests
 Rules.Instructions.Tests
@@ -1634,6 +1636,7 @@ Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Compiler.BulkFix.Tests
 Atlas.Common.Compiler.RuleGaps.Tests
 Atlas.Common.Compiler.RuleGapReport.Tests
+Atlas.Common.Compiler.RuleGapScan.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
 Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
@@ -2025,6 +2028,11 @@ Atlas.IDE.Build.Components.Hosting.Csv.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.DeprecatedUsages.View.Tests
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.Tests
+Atlas.IDE.Build.RuleGaps.View.Tests
+Atlas.IDE.Build.RuleGaps.Compare.Tests
+Atlas.IDE.Build.RuleGaps.Adapters.Listener.Tests
+Atlas.IDE.Build.RuleGaps.Hosting.Layout.Tests
+Atlas.IDE.Build.RuleGaps.Hosting.Texts.Tests
 Atlas.IDE.Build.RuntimeFiles.View.Tests
 Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.ExeSize.View.Tests
@@ -2418,6 +2426,7 @@ Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.MinimalCase.Site.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
 Atlas.Common.Findings.BaselineReport.Tests
 Lsp.ConfigurationProtocol.Tests

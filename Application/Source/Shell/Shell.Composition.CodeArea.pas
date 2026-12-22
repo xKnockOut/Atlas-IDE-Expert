@@ -107,8 +107,6 @@ type
     function NavigationServices: TShellNavigationServices;
     /// <summary>Dienste für die Refactorings.</summary>
     function RefactoringServices: TShellRefactoringServices;
-    /// <summary>Fallenkatalog des Projekts zu einer Datei (#2618, compiler.trapCatalog).</summary>
-    function TrapCatalogFunc: TLspTrapCatalogFunc;
     /// <summary>Dienste für die Vervollständigung.</summary>
     function CompletionServices: TShellCompletionServices;
     /// <summary>Dienste für die Code-Aktionen.</summary>
@@ -152,6 +150,8 @@ type
     destructor Destroy; override;
     /// <summary>uses-Kontext von AUri aus den Code-Aktionen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;
+    /// <summary>Fallenkatalog des Projekts zu einer Datei (#2618, compiler.trapCatalog).</summary>
+    function TrapCatalogFunc: TLspTrapCatalogFunc;
     /// <summary>Testunits.</summary>
     property TestUnits: TShellTestUnits read FTestUnits;
     /// <summary>Navigation.</summary>

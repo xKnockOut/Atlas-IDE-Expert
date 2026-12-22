@@ -36,6 +36,19 @@ type
     /// <summary>Zusammenführen: ältere als 90 Tage fallen weg, gleiche Stelle wird durch die neue ersetzt.</summary>
     [Test]
     procedure MergeDropsOldAndReplacesSameSite;
+    /// <summary>Zeile seit dem letzten Bau verschoben: Der jüngste Bau ersetzt alle Stellen desselben Codes in
+    /// derselben Datei; andere Codes, andere Dateien gleichen Namens bleiben.</summary>
+    [Test]
+    procedure MergeReplacesCodeOfSameFile;
+    /// <summary>Entfernen: genau die Stelle, ohne Datei alle Lücken des Codes.</summary>
+    [Test]
+    procedure WithoutDropsSiteOrCode;
+    /// <summary>Dieselbe Meldung an derselben Stelle zweimal im Bau (z. B. zwei Plattformen) zählt einmal.</summary>
+    [Test]
+    procedure RepeatedMessageCountsOnce;
+    /// <summary>Nur eine Meldung mit Regel, Datei und ohne Vorgänger kann ein Befund decken.</summary>
+    [Test]
+    procedure NeedsFindingsOnlyWithMappedRule;
     /// <summary>Gruppen je Code, nach Anzahl absteigend; Zuletzt, Delphi und Beispiel aus dem jüngsten Eintrag.
     /// </summary>
     [Test]
@@ -171,6 +184,57 @@ begin
   Assert.AreEqual('H2443', mMerged[0].Code);
   Assert.AreEqual('E2010', mMerged[1].Code);
   Assert.AreEqual(Double(cNow), Double(mMerged[1].Date), 0.0001, 'neuere Meldung ersetzt die alte');
+end;
+
+procedure TRuleGapsTests.MergeReplacesCodeOfSameFile;
+var
+  mMerged: TArray<TRuleGap>;
+begin
+  mMerged := TRuleGaps.Merge([Gap('W1036', 'C:\Src\Main.pas', 12, cNow - 2), Gap('W1036', 'C:\Src\Main.pas', 40,
+    cNow - 2), Gap('H2077', 'C:\Src\Main.pas', 12, cNow - 2), Gap('W1036', 'D:\Alt\Main.pas', 12, cNow - 2)],
+    [Gap('W1036', 'c:\src\main.pas', 13, cNow)], cNow);
+  Assert.AreEqual(3, Integer(Length(mMerged)));
+  Assert.AreEqual('H2077', mMerged[0].Code);
+  Assert.AreEqual('D:\Alt\Main.pas', mMerged[1].FileName);
+  Assert.AreEqual(13, mMerged[2].Line);
+end;
+
+procedure TRuleGapsTests.WithoutDropsSiteOrCode;
+var
+  mGaps, mRest: TArray<TRuleGap>;
+  mCode: TRuleGap;
+begin
+  mGaps := [Gap('E2010', 'C:\Src\Main.pas', 12, cNow), Gap('E2010', 'C:\Src\Main.pas', 20, cNow),
+    Gap('H2443', 'C:\Src\Main.pas', 12, cNow)];
+  mRest := TRuleGaps.Without(mGaps, Gap('E2010', 'C:\Src\Main.pas', 12, 0));
+  Assert.AreEqual(2, Integer(Length(mRest)));
+  Assert.AreEqual(20, mRest[0].Line);
+  mCode := Default(TRuleGap);
+  mCode.Code := 'e2010';
+  mRest := TRuleGaps.Without(mGaps, mCode);
+  Assert.AreEqual(1, Integer(Length(mRest)));
+  Assert.AreEqual('H2443', mRest[0].Code);
+end;
+
+procedure TRuleGapsTests.RepeatedMessageCountsOnce;
+var
+  mTwice: TCompilerExplanation;
+begin
+  mTwice := Explanation('E9999', 'C:\Src\Main.pas', 12, nil);
+  Assert.AreEqual(2, Integer(Length(TRuleGaps.Compare(TArray<TCompilerExplanation>.Create(mTwice, mTwice,
+    Explanation('E9999', 'C:\Src\Main.pas', 13, nil)), nil, '12', cNow))));
+end;
+
+procedure TRuleGapsTests.NeedsFindingsOnlyWithMappedRule;
+var
+  mFollowUp: TCompilerExplanation;
+begin
+  Assert.IsTrue(TRuleGaps.NeedsFindings(Explanation('E2010', 'C:\Src\Main.pas', 12, ['type-mismatch'])));
+  Assert.IsFalse(TRuleGaps.NeedsFindings(Explanation('E9999', 'C:\Src\Main.pas', 12, nil)), 'ohne Regel');
+  Assert.IsFalse(TRuleGaps.NeedsFindings(Explanation('E2010', '', 0, ['type-mismatch'])), 'ohne Datei');
+  mFollowUp := Explanation('E2250', 'C:\Src\Main.pas', 12, ['overload-resolution']);
+  mFollowUp.FollowUpOf := 'E2003';
+  Assert.IsFalse(TRuleGaps.NeedsFindings(mFollowUp), 'Folgefehler');
 end;
 
 procedure TRuleGapsTests.GroupsByCodeSortedByCount;

@@ -272,6 +272,8 @@ begin
   Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
   Assert.IsTrue(ASettings.BuildErrorInsightCheck, 'build.errorInsightCheck standardmäßig an (#567)');
   Assert.IsFalse(ASettings.BuildErrorInsightOffered, 'build.errorInsightOffered standardmäßig aus (#567)');
+  Assert.IsTrue(ASettings.BuildRuleGaps, 'build.ruleGaps standardmäßig an (#3933)');
+  Assert.AreEqual('', ASettings.BuildRuleGapsSize, 'build.ruleGapsSize ohne gemerkte Größe (#3933)');
   Assert.IsTrue(ASettings.BuildInternalErrorHelp, 'build.internalErrorHelp standardmäßig an (#566)');
   Assert.IsTrue(ASettings.BuildInterfaceChangeCost, 'build.interfaceChangeCost standardmäßig an (#2636)');
   Assert.AreEqual('', ASettings.BuildMatrix, 'build.matrix standardmäßig leer (#553)');
@@ -547,6 +549,8 @@ begin
   ASettings.BuildDimFollowUpErrors := False;
   ASettings.BuildErrorInsightCheck := False;
   ASettings.BuildErrorInsightOffered := True;
+  ASettings.BuildRuleGaps := False;
+  ASettings.BuildRuleGapsSize := '900x600';
   ASettings.BuildInternalErrorHelp := False;
   ASettings.BuildInterfaceChangeCost := False;
   ASettings.StartProfiles := False;
@@ -809,6 +813,8 @@ begin
   Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
   Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
   Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
+  Assert.IsFalse(ALoaded.BuildRuleGaps, 'build.ruleGaps (#3933)');
+  Assert.AreEqual('900x600', ALoaded.BuildRuleGapsSize, 'build.ruleGapsSize (#3933)');
   Assert.IsFalse(ALoaded.BuildInternalErrorHelp, 'build.internalErrorHelp (#566)');
   Assert.IsFalse(ALoaded.StartProfiles);
   Assert.IsFalse(ALoaded.StartProfilesStatusField);

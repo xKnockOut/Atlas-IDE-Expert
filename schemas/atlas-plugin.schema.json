@@ -4466,6 +4466,25 @@
       "x-state": true,
       "x-issue": "#567"
     },
+    "BuildRuleGaps": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.ruleGaps",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Compilermeldungen ohne passende Atlas-Regel nach jedem Build sammeln",
+      "x-captionEn": "Collect compiler messages without a matching Atlas rule after each build",
+      "x-issue": "#3933"
+    },
+    "BuildRuleGapsSize": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.ruleGapsSize",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#3933"
+    },
     "BuildTabMarkers": {
       "type": "string",
       "enum": [
