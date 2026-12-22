@@ -203,7 +203,8 @@ type
     class function PartnerOf(const AItems: TArray<TAtlasKeyItem>; AIndex: Integer): Integer; static;
     /// <summary>Atlas-Tasten mit offenem Konflikt: kollidiert und nicht mit Vorrang gewonnen (#520, #625).</summary>
     class function AtlasConflicts(const AItems: TArray<TAtlasKeyItem>): TArray<Integer>; static;
-    /// <summary>Indizes der Belegungen zur Suche, sortiert nach Taste und Befehl.</summary>
+    /// <summary>Indizes der Belegungen zur Suche, sortiert nach Taste und Befehl; Zeilen ohne Taste zuletzt.
+    /// </summary>
     class function Filter(const AItems: TArray<TAtlasKeyItem>; const AQuery: string;
       AOnlyConflicts: Boolean): TArray<Integer>; static;
     /// <summary>Taste aus Text: Umschalttasten deutsch oder englisch, dann eine Taste; 0, wenn nicht erkannt.
@@ -1068,7 +1069,11 @@ begin
     mFound.Sort(TComparer<Integer>.Construct(
       function(const A, B: Integer): Integer
       begin
-        Result := CompareText(mItems[A].KeyText, mItems[B].KeyText);
+        Result := Ord(mItems[A].ShortCut = 0) - Ord(mItems[B].ShortCut = 0);
+        if Result = 0 then
+        begin
+          Result := CompareText(mItems[A].KeyText, mItems[B].KeyText);
+        end;
         if Result = 0 then
         begin
           Result := Integer(mItems[A].ShortCut) - Integer(mItems[B].ShortCut);

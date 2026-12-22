@@ -106,21 +106,23 @@ var
   mIndex: Integer;
 begin
   mAction := ActionNamed(AList, AKey.CommandId);
-  if (mAction = nil) or (mAction.ShortCut = TShortCut(AKey.Key)) then
+  if mAction = nil then
   begin
     Exit(False);
   end;
+  // Zuerst die weiteren Tasten: Was Atlas eingetragen hat, bleibt bekannt, auch wenn es später eingebaut wird.
   if SecondaryIndex(mAction, AKey.Key) >= 0 then
   begin
     Exit(AOurs);
   end;
-  mIndex := mAction.SecondaryShortCuts.Add(ShortCutToText(TShortCut(AKey.Key)));
-  Result := mAction.SecondaryShortCuts.ShortCuts[mIndex] = TShortCut(AKey.Key);
-  if not Result then
+  if mAction.ShortCut = TShortCut(AKey.Key) then
   begin
-    // Eine Taste ohne Namen in der IDE liest die Liste nicht zurück: lieber keine als eine falsche.
-    mAction.SecondaryShortCuts.Delete(mIndex);
+    Exit(False);
   end;
+  mIndex := mAction.SecondaryShortCuts.Add(ShortCutToText(TShortCut(AKey.Key)));
+  // Add liest die Taste aus dem Text zurück; Ziffernblock und Ziffernreihe heißen gleich, deshalb den Wert setzen.
+  mAction.SecondaryShortCuts.Objects[mIndex] := TObject(NativeInt(AKey.Key));
+  Result := True;
 end;
 
 class procedure TAtlasIdeCommandKeys.Release(AList: TCustomActionList; const AKey: TAtlasCommandKey);

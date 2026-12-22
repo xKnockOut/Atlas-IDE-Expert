@@ -537,8 +537,9 @@ begin
 end;
 
 /// <summary>Tastaturbelegungen des Editors, soweit die IDE sie nennt: je Taste die wirksame mit ihrem Modul.
-/// Atlas-Belegungen markieren die Atlas-Zeile als wirksam; Belegungen der IDE nur, wenn sie eine Taste von Atlas
-/// oder einer Erweiterung treffen; Belegungen anderer Erweiterungen immer.</summary>
+/// Atlas-Belegungen markieren die Atlas-Zeile als wirksam; Belegungen der IDE nur, wenn sie eine Taste von Atlas,
+/// einer Erweiterung oder eine von Atlas an einen Befehl der IDE vergebene treffen; Belegungen anderer
+/// Erweiterungen immer.</summary>
 procedure AddBindings(AItems: TList<TAtlasKeyItem>; AOrigins: TOrigins);
 var
   mKeyboard: IOTAKeyboardServices;
@@ -690,19 +691,24 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Stored;
-  mBefore := TAtlasKeyMap.AssignedKey(AItem, mSettings);
+  mBefore := TAtlasKeyMap.AssignedKey(AItem, TAtlasSettings.Stored);
   mKey := mBefore;
   mHint := '';
   if AItem.IdeCommand <> '' then
   begin
     mHint := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyAssignIdeHint);
   end;
-  if not TAtlasKeyAssignDialog.Execute(AItem.Command, mHint, mKey, HoldersLookup(FWindow.Items, AItem)) or
-    (mKey = mBefore) then
+  if not TAtlasKeyAssignDialog.Execute(AItem.Command, mHint, mKey, HoldersLookup(FWindow.Items, AItem)) then
   begin
     Exit;
   end;
+  mKey := TAtlasIdeCommandNames.AdditionalKey(FWindow.Items, AItem, mKey);
+  if mKey = mBefore then
+  begin
+    Exit;
+  end;
+  // Erst jetzt lesen: Bei offenem Dialog können andere Einstellungen gespeichert worden sein.
+  mSettings := TAtlasSettings.Stored;
   TAtlasKeyMap.Assign(AItem, mKey, mSettings);
   // Speichern meldet die Änderung; die Komposition belegt die Tasten daraufhin neu.
   TAtlasSettings.Update(mSettings);

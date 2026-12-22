@@ -36,6 +36,12 @@ type
     /// <summary>Ein zweiter Aufruf mit denselben Tasten trägt nichts doppelt ein.</summary>
     [Test]
     procedure ApplyTwiceAddsOnce;
+    /// <summary>Wird die Taste von Atlas später eingebaut, bleibt sie als eigene bekannt und geht wieder weg.</summary>
+    [Test]
+    procedure KeyThatBecomesBuiltInIsTakenBack;
+    /// <summary>Der Ziffernblock hat denselben Tastentext wie die Ziffernreihe: Es gilt die gewählte Taste.</summary>
+    [Test]
+    procedure NumericPadKeyStaysItself;
     /// <summary>Beim Freigeben sind alle Tasten von Atlas weg.</summary>
     [Test]
     procedure DestroyTakesKeysBack;
@@ -59,6 +65,7 @@ const
   cF9 = $78;
   cCtrlD = $4044;
   cCtrlAltS = $C053;
+  cCtrlNumPad5 = $4065;
   cRun = 'RunRunCommand';
   cSave = 'SaveDesktopCommand';
 
@@ -149,6 +156,30 @@ begin
   Assert.AreEqual(IntToStr(cCtrlAltS), Secondary(mRun));
   FKeys.Apply(nil);
   Assert.AreEqual('', Secondary(mRun), 'nach dem zweiten Aufruf noch als eigene bekannt');
+end;
+
+procedure TAtlasIdeCommandKeysHostingTests.KeyThatBecomesBuiltInIsTakenBack;
+var
+  mSave: TAction;
+begin
+  mSave := NewAction(cSave, 0);
+  FKeys.Apply(TAtlasCommandKeys.Parse(cSave + '=49235'));
+  mSave.ShortCut := TShortCut(cCtrlAltS);
+  FKeys.Apply(TAtlasCommandKeys.Parse(cSave + '=49235'));
+  FKeys.Apply(nil);
+  Assert.AreEqual('', Secondary(mSave));
+  Assert.AreEqual(cCtrlAltS, Integer(mSave.ShortCut), 'eingebaute Taste bleibt');
+end;
+
+procedure TAtlasIdeCommandKeysHostingTests.NumericPadKeyStaysItself;
+var
+  mSave: TAction;
+begin
+  mSave := NewAction(cSave, 0);
+  FKeys.Apply(TAtlasCommandKeys.Parse(cSave + '=' + IntToStr(cCtrlNumPad5)));
+  Assert.AreEqual(IntToStr(cCtrlNumPad5), Secondary(mSave));
+  FKeys.Apply(nil);
+  Assert.AreEqual('', Secondary(mSave));
 end;
 
 procedure TAtlasIdeCommandKeysHostingTests.DestroyTakesKeysBack;

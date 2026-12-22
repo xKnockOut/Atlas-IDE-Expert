@@ -11,6 +11,8 @@
 ///   verschiedener Besitzer dürfen gleich heißen; gefunden wird über den Namen
 ///   nur die erste, also ist auch nur sie zuweisbar. Mark kennzeichnet ihre
 ///   Zeilen (IdeCommand, Custom für die Taste von Atlas).
+/// - AdditionalKey verhindert, dass eine Taste gespeichert wird, die der Befehl
+///   schon selbst hat: Atlas trüge sie nie ein und könnte sie nicht entfernen.
 /// </remarks>
 unit Atlas.Plugin.Commands.IdeCommandKeys;
 
@@ -42,6 +44,10 @@ type
     /// Taste die von Atlas ist. AOwnKey ist die eingebaute Taste der Aktion. Nur Zeilen der IDE; '' ändert
     /// nichts.</summary>
     procedure Mark(var AItem: TAtlasKeyItem; const ATaken: string; AOwnKey: Word);
+    /// <summary>Zusätzliche Taste, die für die Zeile AItem zu speichern ist, wenn der Benutzer AKey wählt: 0, wenn
+    /// der Befehl der IDE AKey schon selbst hat (eine seiner Zeilen in AItems ohne Custom), sonst AKey.</summary>
+    class function AdditionalKey(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem;
+      AKey: Word): Word; static;
   end;
 
 implementation
@@ -100,6 +106,26 @@ begin
   AItem.IdeCommand := ATaken;
   AItem.Custom := (AItem.ShortCut <> 0) and (AItem.ShortCut <> AOwnKey) and
     (TAtlasCommandKeys.KeyOf(FKeys, ATaken) = AItem.ShortCut);
+end;
+
+class function TAtlasIdeCommandNames.AdditionalKey(const AItems: TArray<TAtlasKeyItem>;
+  const AItem: TAtlasKeyItem; AKey: Word): Word;
+var
+  mOther: TAtlasKeyItem;
+begin
+  Result := AKey;
+  if AItem.IdeCommand = '' then
+  begin
+    Exit;
+  end;
+  for mOther in AItems do
+  begin
+    if (mOther.ShortCut = AKey) and not mOther.Custom and SameText(mOther.IdeCommand, AItem.IdeCommand) then
+    begin
+      Result := 0;
+      Break;
+    end;
+  end;
 end;
 
 end.

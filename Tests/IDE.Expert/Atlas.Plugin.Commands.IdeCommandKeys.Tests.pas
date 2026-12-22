@@ -35,6 +35,9 @@ type
     /// <summary>Vergibt Atlas eine Taste der IDE ein zweites Mal, ist das ein Konflikt; sonst nicht.</summary>
     [Test]
     procedure AssignedKeyCollidesWithinIde;
+    /// <summary>Eine Taste, die der Befehl schon selbst hat, ist keine zusätzliche; die von Atlas bleibt.</summary>
+    [Test]
+    procedure AdditionalKeyIgnoresOwnKeys;
   end;
 
 implementation
@@ -204,6 +207,20 @@ begin
   mItems := TArray<TAtlasKeyItem>.Create(IdeRow(cRun, cF9), IdeRow(cSaveDesktop, cF9));
   TAtlasKeyMap.Analyze(mItems);
   Assert.IsFalse(mItems[0].Conflict, 'innerhalb der IDE ihre eigene Sache');
+end;
+
+procedure TAtlasIdeCommandKeysTests.AdditionalKeyIgnoresOwnKeys;
+var
+  mSettings: TAtlasPluginSettings;
+  mItems: TArray<TAtlasKeyItem>;
+begin
+  mSettings := SettingsWith(cRun + '=49235');
+  mItems := TArray<TAtlasKeyItem>.Create(MarkedRow(cRun, cF9, cF9, mSettings),
+    MarkedRow(cRun, cCtrlAltS, cF9, mSettings), MarkedRow(cSaveDesktop, 0, 0, mSettings));
+  Assert.AreEqual(0, Integer(TAtlasIdeCommandNames.AdditionalKey(mItems, mItems[1], cF9)), 'hat der Befehl schon');
+  Assert.AreEqual(cCtrlAltS, Integer(TAtlasIdeCommandNames.AdditionalKey(mItems, mItems[0], cCtrlAltS)), 'von Atlas');
+  Assert.AreEqual(cF9, Integer(TAtlasIdeCommandNames.AdditionalKey(mItems, mItems[2], cF9)), 'eines anderen Befehls');
+  Assert.AreEqual(cF9, Integer(TAtlasIdeCommandNames.AdditionalKey(mItems, IdeRow(cRun, 0), cF9)), 'ohne Kennzeichen');
 end;
 
 initialization
