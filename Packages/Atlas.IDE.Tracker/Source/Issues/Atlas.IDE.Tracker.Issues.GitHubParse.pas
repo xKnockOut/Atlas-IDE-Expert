@@ -212,6 +212,7 @@ begin
   AIssue.Assignee := TAtlasGitHubJson.AssigneesOf(mItem);
   AIssue.Labels := IssueLabelsOf(mItem.Values['labels'], TAtlasTrackerIssue.cMaxLabels);
   AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
+  AIssue.Author := TAtlasGitHubJson.LoginOf(mItem.Values['user']);
 end;
 
 { TAtlasGitHubParse }
@@ -550,6 +551,7 @@ begin
   ADetails.State := DetailsStateOf(ARoot);
   ADetails.Created := TJsonRead.IsoTime(ARoot, 'created_at', True);
   ADetails.Updated := TJsonRead.IsoTime(ARoot, 'updated_at', True);
+  ADetails.Author := TAtlasGitHubJson.LoginOf(ARoot.Values['user']);
   ADetails.Labels := IssueLabelsOf(ARoot.Values['labels'], MaxInt);
   ADetails.Assignee := TAtlasGitHubJson.AssigneesOf(ARoot);
   ADetails.Sprint := NestedText(ARoot, 'milestone', 'title', TAtlasTrackerTextLimits.cName);

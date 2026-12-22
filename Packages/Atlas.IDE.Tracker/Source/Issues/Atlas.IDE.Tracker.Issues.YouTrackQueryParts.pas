@@ -1,7 +1,7 @@
 ﻿/// <summary>Fähigkeiten des Anbieters YouTrack rund um Abfragen: gespeicherte Suchen, Hilfe beim Tippen, Zählen.
 /// </summary>
 /// <remarks>
-/// Vorfahr von TAtlasYouTrackTracker (Atlas.IDE.Tracker.Issues.Providers.YouTrack):
+/// Vorfahr von TAtlasYouTrackParts und damit von TAtlasYouTrackTracker:
 /// Supports findet die Schnittstellen am Anbieter, ohne dass dessen Klasse
 /// weiterwächst. Die Arbeit machen TAtlasYouTrackSavedQueries (#2439),
 /// TAtlasYouTrackQueryAssist (#2438) und TAtlasYouTrackCounts (#2440).</remarks>

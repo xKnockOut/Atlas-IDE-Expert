@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag des Bereichs „Meine Issues“: was die Kachel zeigt und die Optionen von „Beginnen“.</summary>
 /// <remarks>
 /// Vertrag des Bereichs „Meine Issues“ (#765, #1443): was die Kachel zeigt
-/// (TAtlasIssuesView mit aktivem Issue, Abfragen, Gruppen und wieder geöffneten
-/// Issues) und die Optionen von „Beginnen“. Berechnet in Atlas.IDE.Tracker.Issues.MyIssues
+/// (TAtlasIssuesView mit aktivem Issue, Abfragen, Gruppen, wieder geöffneten
+/// Issues und Sperren je Zeile, #2437) und die Optionen von „Beginnen“. Berechnet in Atlas.IDE.Tracker.Issues.MyIssues
 /// und Atlas.IDE.Tracker.Issues.IdeMyIssues, gezeigt über Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -232,6 +232,16 @@ type
     function OriginOf(AIndex: Integer; out AOrigin: TAtlasIssuesOrigin): Boolean;
   end;
 
+  /// <summary>Warum Aktionen an einer Zeile gesperrt sind (#2437, Rechte im Tracker); '' = frei.</summary>
+  TAtlasIssueRowLocks = record
+    /// <summary>Grund für „Beginnen“ und „Nur merken“.</summary>
+    Start: string;
+    /// <summary>Grund für „Weiterarbeiten“ an einem wieder geöffneten Issue; auf dem gemerkten Branch frei.</summary>
+    Resume: string;
+    /// <summary>Grund für „Prüfen …“.</summary>
+    Review: string;
+  end;
+
   /// <summary>Was die Kachel „Meine Issues“ zeigt.</summary>
   TAtlasIssuesView = record
     Status: TAtlasIssuesStatus;
@@ -302,6 +312,8 @@ type
     AllTogether: Boolean;
     /// <summary>„Alle zusammen“ (#2645): Quellen der Zeilen, Sortierung und Filter.</summary>
     Together: TAtlasIssuesTogether;
+    /// <summary>Sperren je Zeile (#2437) in der Folge von Items; leer = alles frei.</summary>
+    Locks: TArray<TAtlasIssueRowLocks>;
     /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>
     function OpenCount: Integer;
     /// <summary>AKey trägt einen Punkt (ohne Groß-/Kleinschreibung).</summary>
@@ -311,6 +323,8 @@ type
     /// <summary>Ansicht für die Zeile AIndex: bei „Alle zusammen“ gelten Punkt, Marke „wieder offen“, aktuelles Issue,
     /// Prüfzustände und „Beginnen“ der Quelle dieser Zeile, sonst die Ansicht selbst.</summary>
     function ForRow(AIndex: Integer): TAtlasIssuesView;
+    /// <summary>Sperren der Zeile AIndex; ohne Angabe alles frei.</summary>
+    function LocksOf(AIndex: Integer): TAtlasIssueRowLocks;
   end;
 
 implementation
@@ -488,6 +502,15 @@ begin
     Result.ReviewStates := mOrigin.ReviewStates;
     Result.Options := mOrigin.Options;
     Result.VcsKind := mOrigin.VcsKind;
+  end;
+end;
+
+function TAtlasIssuesView.LocksOf(AIndex: Integer): TAtlasIssueRowLocks;
+begin
+  Result := Default(TAtlasIssueRowLocks);
+  if (AIndex >= 0) and (AIndex <= High(Locks)) then
+  begin
+    Result := Locks[AIndex];
   end;
 end;
 

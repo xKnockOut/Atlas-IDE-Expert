@@ -1312,6 +1312,7 @@ begin
   TJsonBuild.AddText(Result, 'priority', AItem.Priority);
   TJsonBuild.AddText(Result, 'sprint', AItem.Sprint);
   TJsonBuild.AddText(Result, 'assignee', AItem.Assignee);
+  TJsonBuild.AddText(Result, 'author', AItem.Author);
   AddTime(Result, 'updated', AItem.Updated);
   if AItem.PullRequest.Number > 0 then
   begin
@@ -1406,6 +1407,7 @@ begin
     AItem.Priority := TJsonRead.Text(AEntry, 'priority');
     AItem.Sprint := TJsonRead.Text(AEntry, 'sprint');
     AItem.Assignee := TJsonRead.Text(AEntry, 'assignee');
+    AItem.Author := TJsonRead.Text(AEntry, 'author');
     AItem.Updated := SummaryTimeOf(TJsonRead.Text(AEntry, 'updated'));
     AItem.PullRequest.Number := Max(0, TJsonRead.Int(AEntry, 'pr'));
     AItem.PullRequest.Checks := TAtlasTrackerPullRequest.ChecksOf(TJsonRead.Text(AEntry, 'checks'));

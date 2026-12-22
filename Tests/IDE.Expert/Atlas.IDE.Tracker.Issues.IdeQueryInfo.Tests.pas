@@ -5,7 +5,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -35,10 +34,8 @@ type
     FProjects: TArray<string>;
     /// <summary>Was ankam: „Projekt=Zahlen;“ und „Suchen;“.</summary>
     FSeen: string;
-    /// <summary>Wartende Ergebnisse; nur mit FDelayed.</summary>
-    FWaiting: TList<TProc>;
-    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
-    FDelayed: Boolean;
+    /// <summary>Hintergrundarbeit.</summary>
+    FJobs: TFakeJobs;
     /// <summary>Stand der Testuhr in Millisekunden.</summary>
     FNow: UInt64;
     /// <summary>Anbieter der Projekte.</summary>
@@ -51,8 +48,6 @@ type
     function Hooks: TAtlasQueryInfoHooks;
     /// <summary>Projekt bei FProvider mit FOwn eigenen Abfragen; ohne Namen kein Tracker.</summary>
     function Plan(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
-    /// <summary>Arbeit sofort, das Ergebnis sofort oder auf Abruf.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Schalter issues.savedQueries, issues.counts.queries und issues.queryPicker.</summary>
     procedure Switch(ASaved, ACounts, APicker: Boolean);
     /// <summary>Aufrufe seit dem letzten Mal: S je Liste der Suchen, Z je Zählung.</summary>
@@ -144,8 +139,7 @@ begin
   FFake.Answer('GET', cServer + '/api/users/me', 200, '{"login":"marie"}');
   FFake.Answer('GET', cServer + '/api/savedQueries', 200, '[{"id":"7-1","name":"Sprint","query":"#Sprint"}]');
   FFake.Answer('POST', cServer + '/api/issuesGetter/count', 200, '{"count":4}');
-  FWaiting := TList<TProc>.Create;
-  FDelayed := False;
+  FJobs := TFakeJobs.Create;
   FProjects := TArray<string>.Create('ATL');
   FProvider := 'youtrack';
   FTracker := '';
@@ -160,7 +154,7 @@ procedure TAtlasIdeQueryInfoTests.TearDown;
 begin
   FreeAndNil(FInfo);
   FreeAndNil(FBook);
-  FreeAndNil(FWaiting);
+  FreeAndNil(FJobs);
   FTransport := nil;
   FFake := nil;
   FProjects := nil;
@@ -207,20 +201,6 @@ begin
   end;
 end;
 
-function TAtlasIdeQueryInfoTests.Run(const AWork, ADone: TProc): Boolean;
-begin
-  AWork();
-  Result := True;
-  if FDelayed then
-  begin
-    FWaiting.Add(ADone);
-  end
-  else
-  begin
-    ADone();
-  end;
-end;
-
 function TAtlasIdeQueryInfoTests.Hooks: TAtlasQueryInfoHooks;
 begin
   Result.Projects :=
@@ -246,7 +226,11 @@ begin
     begin
       Result := FTransport;
     end;
-  Result.Run := Run;
+  Result.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := FJobs.Run(AWork, ADone);
+    end;
   Result.Counted :=
     procedure(AProject: string; AInfo: TAtlasQueryInfo)
     var
@@ -319,12 +303,12 @@ end;
 
 procedure TAtlasIdeQueryInfoTests.OneQuestionAtATime;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   FInfo.Refresh;
   FInfo.Refresh;
-  Assert.AreEqual(1, Integer(FWaiting.Count));
-  FDelayed := False;
-  FWaiting[0]();
+  Assert.AreEqual(1, FJobs.Waiting);
+  FJobs.Delayed := False;
+  FJobs.Deliver(0);
   Assert.AreEqual('ATL=4,4,;Suchen;', FSeen);
 end;
 
@@ -372,30 +356,30 @@ end;
 
 procedure TAtlasIdeQueryInfoTests.DropsNumbersOfTheOldTracker;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   FInfo.Refresh;
   Asked;
   FTracker := 'KASSE';
-  FDelayed := False;
-  FWaiting[0]();
+  FJobs.Delayed := False;
+  FJobs.Deliver(0);
   Assert.AreEqual('Suchen;ATL=4,4,;', FSeen, 'nur die Zahlen des neuen Trackers');
   Assert.AreEqual('ZZ', Asked);
 end;
 
 procedure TAtlasIdeQueryInfoTests.LostAnswerDoesNotBlock;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   FInfo.Refresh;
   Inc(FNow, 4 * cMinute);
   FInfo.Refresh;
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'die Antwort kann noch kommen');
+  Assert.AreEqual(1, FJobs.Waiting, 'die Antwort kann noch kommen');
   Inc(FNow, cMinute);
   FInfo.Refresh;
-  Assert.AreEqual(2, Integer(FWaiting.Count));
-  FWaiting[0]();
+  Assert.AreEqual(2, FJobs.Waiting);
+  FJobs.Deliver(0);
   Assert.AreEqual('', FSeen, 'die alte Antwort zählt nicht mehr');
-  FDelayed := False;
-  FWaiting[1]();
+  FJobs.Delayed := False;
+  FJobs.Deliver(1);
   Assert.AreEqual('ATL=4,4,;Suchen;', FSeen);
 end;
 
@@ -405,14 +389,14 @@ var
 begin
   mTransport := FTransport;
   FTransport := nil;
-  FDelayed := True;
+  FJobs.Delayed := True;
   FInfo.Refresh;
   FTransport := mTransport;
   FInfo.Expire;
   FInfo.Refresh;
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'weiter nur eine Frage zur Zeit');
-  FDelayed := False;
-  FWaiting[0]();
+  Assert.AreEqual(1, FJobs.Waiting, 'weiter nur eine Frage zur Zeit');
+  FJobs.Delayed := False;
+  FJobs.Deliver(0);
   Assert.AreEqual('ATL=;ATL=4,4,;Suchen;', FSeen);
   Assert.AreEqual('SZZ', Asked);
   FInfo.Refresh;

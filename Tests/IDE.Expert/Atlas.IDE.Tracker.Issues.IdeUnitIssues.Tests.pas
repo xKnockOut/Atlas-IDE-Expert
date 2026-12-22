@@ -6,9 +6,9 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Tests.TrackerPages,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -30,10 +30,8 @@ type
     FIssues: TAtlasIdeUnitIssues;
     /// <summary>Zustand von „Meine Issues“.</summary>
     FPlace: TAtlasUnitIssuesPlace;
-    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
-    FDelayed: Boolean;
-    /// <summary>Wartende Ergebnisse; nur mit FDelayed.</summary>
-    FWaiting: TList<TProc>;
+    /// <summary>Hintergrundarbeit.</summary>
+    FJobs: TFakeJobs;
     /// <summary>Was zu sehen war: „Filter|Liste Titel: Zeilen;“.</summary>
     FShown: string;
     /// <summary>Nummer der letzten Liste.</summary>
@@ -44,8 +42,6 @@ type
     FOpened: string;
     /// <summary>Hooks mit festen Antworten.</summary>
     function Hooks: TAtlasUnitIssuesHooks;
-    /// <summary>Hintergrundarbeit sofort, das Ergebnis sofort oder auf Abruf.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Tracker beispiel/AName; „Meine Issues“ fragt mit AQuery.</summary>
     class function TargetOf(const AName, AQuery: string): TAtlasTrackerTarget; static;
     /// <summary>Adresse der Suche nach AUnit in beispiel/Shop.</summary>
@@ -99,7 +95,6 @@ type
 implementation
 
 uses
-  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Results.Model,
@@ -131,11 +126,10 @@ begin
   FTransport := FPages;
   FPages.Answer(PageOf('Shop.Kasse'), cTwo);
   FPages.Answer(PageOf('Shop.Lager'), cNone);
-  FWaiting := TList<TProc>.Create;
+  FJobs := TFakeJobs.Create;
   FPlace.Shown := True;
   FPlace.Combined := False;
   FPlace.Target := TargetOf('Shop', 'is:open assignee:@me');
-  FDelayed := False;
   FShown := '';
   FOpened := '';
   FList := 0;
@@ -145,7 +139,7 @@ end;
 procedure TAtlasIdeUnitIssuesTests.TearDown;
 begin
   FreeAndNil(FIssues);
-  FreeAndNil(FWaiting);
+  FreeAndNil(FJobs);
   FTransport := nil;
   FPages := nil;
   FPlace := Default(TAtlasUnitIssuesPlace);
@@ -158,7 +152,11 @@ end;
 function TAtlasIdeUnitIssuesTests.Hooks: TAtlasUnitIssuesHooks;
 begin
   Result := Default(TAtlasUnitIssuesHooks);
-  Result.Run := Run;
+  Result.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := FJobs.Run(AWork, ADone);
+    end;
   Result.Provider :=
     function(AName: string): IAtlasTrackerProvider
     begin
@@ -204,11 +202,6 @@ begin
     begin
       FOpened := FOpened + ATarget.Project + ' ' + AKey + ';';
     end;
-end;
-
-function TAtlasIdeUnitIssuesTests.Run(const AWork, ADone: TProc): Boolean;
-begin
-  Result := RunWork(AWork, ADone, FDelayed, FWaiting);
 end;
 
 class function TAtlasIdeUnitIssuesTests.TargetOf(const AName, AQuery: string): TAtlasTrackerTarget;
@@ -294,33 +287,33 @@ end;
 
 procedure TAtlasIdeUnitIssuesTests.LastClickWins;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Lager');
   FIssues.Show(TargetOf('Shop', ''), 'shop.lager');
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'dieselbe Suche läuft schon');
+  Assert.AreEqual(1, FJobs.Waiting, 'dieselbe Suche läuft schon');
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
-  Assert.AreEqual(2, Integer(FWaiting.Count));
-  FWaiting[0]();
+  Assert.AreEqual(2, FJobs.Waiting);
+  FJobs.Deliver(0);
   Assert.AreEqual('', FShown);
-  FWaiting[1]();
+  FJobs.Deliver(1);
   Assert.AreEqual('Filter Issues zu Shop.Kasse: #7 #9;', FShown);
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
-  Assert.AreEqual(3, Integer(FWaiting.Count), 'fertig: Der nächste Klick sucht neu');
+  Assert.AreEqual(3, FJobs.Waiting, 'fertig: Der nächste Klick sucht neu');
 end;
 
 procedure TAtlasIdeUnitIssuesTests.LostAnswerDoesNotBlock;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
   FNow := FNow + TAtlasIdeUnitIssues.cTimeoutMs - 1;
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'läuft noch');
+  Assert.AreEqual(1, FJobs.Waiting, 'läuft noch');
   FNow := FNow + 1;
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
-  Assert.AreEqual(2, Integer(FWaiting.Count));
-  FWaiting[0]();
+  Assert.AreEqual(2, FJobs.Waiting);
+  FJobs.Deliver(0);
   Assert.AreEqual('', FShown, 'die alte Antwort');
-  FWaiting[1]();
+  FJobs.Deliver(1);
   Assert.AreEqual('Filter Issues zu Shop.Kasse: #7 #9;', FShown);
 end;
 

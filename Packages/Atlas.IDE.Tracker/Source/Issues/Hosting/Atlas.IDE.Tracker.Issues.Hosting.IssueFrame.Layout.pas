@@ -7,6 +7,7 @@
 /// Ausrichten aus der Breite rechnen (Fenstergröße, DPI). Grundbausteine:
 /// Abschnittsüberschrift mit Linie, umbrechender Text, gedämpfte Zeile, Verweis in Akzentfarbe, Liste und Knopf.
 /// Klicks gehen an AOnClick, der Tag ist cAtlasIssuePartTag + Ord(TAtlasIssuePart). Clear gibt alles wieder frei.
+/// LockButton und LockLink sperren Knopf bzw. Verweis mit Grund (#2437) an Ort und Stelle: Ihr Klick kann noch laufen.
 /// Welche Abschnitte ein Issue hat, baut Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout;
 
@@ -22,6 +23,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types;
@@ -41,8 +43,12 @@ type
     FControls: TList<TControl>;
     /// <summary>Behälter für Place: nil = Ablagefläche, sonst eine Karte.</summary>
     FTarget: TAtlasIssueCard;
+    /// <summary>Sperrt Knöpfe des Inhalts mit Schloss und Grund (#2437).</summary>
+    FControlLocks: TAtlasControlLocks;
     /// <summary>Oberkante von AControl im Inhalt des Bildlaufs (unabhängig von der Bildlaufposition).</summary>
     function ContentTop(AControl: TControl): Integer;
+    /// <summary>Breite des Knopfs AButton nach seiner Beschriftung, mindestens AMinWidth (bei 96 dpi).</summary>
+    procedure FitButton(AButton: TButton; AMinWidth: Integer);
   public
     /// <summary>Ablage im Bildlauf ABox; Teile gehören AOwner, Klicks gehen an AOnClick.</summary>
     constructor Create(AOwner: TComponent; ABox: TScrollBox; AOnClick: TNotifyEvent);
@@ -71,6 +77,12 @@ type
     /// <summary>Knopf links in AParent hinter den bisherigen.</summary>
     function AddButton(AParent: TWinControl; AText: TAtlasIssueTextId; AMinWidth: Integer;
       APart: TAtlasIssuePart): TButton;
+    /// <summary>Knopf AButton aus AddButton (nil: nichts) mit AReason sperren, bei '' freigeben; AMinWidth wie dort.
+    /// </summary>
+    procedure LockButton(AButton: TButton; AMinWidth: Integer; const AReason: string);
+    /// <summary>Verweis ALabel aus AddLinkText (nil: nichts) mit AReason sperren: Schloss, gedämpft, Tooltip; bei ''
+    /// wieder wie angelegt.</summary>
+    procedure LockLink(ALabel: TLabel; const AReason: string);
     /// <summary>AValue (bei 96 dpi) in der DPI des Bildlaufs.</summary>
     function Scaled(AValue: Integer): Integer;
     /// <summary>Höhe für ARows Zeilen einer Liste oder eines Baums.</summary>
@@ -101,6 +113,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
+  System.SysUtils,
   System.Math,
   System.UITypes,
   Winapi.Windows,
@@ -129,6 +142,7 @@ begin
   FMono.Name := 'Consolas';
   FMono.Size := cMonoSize;
   FControls := TList<TControl>.Create;
+  FControlLocks := TAtlasControlLocks.Create(nil);
   FStack := TAtlasIssueStack.Create(AOwner);
   // Unter allem, was schon im Bildlauf steht (Hinweis ohne Issue): alTop ordnet nach Top.
   FStack.Top := ABox.Height;
@@ -139,6 +153,7 @@ end;
 destructor TAtlasIssueLayout.Destroy;
 begin
   // Die Teile gehören dem Besitzer und sind mit ihm schon frei.
+  FControlLocks.Free;
   FControls.Free;
   FMono.Free;
   inherited;
@@ -266,6 +281,61 @@ begin
   Result.Tag := cAtlasIssuePartTag + Ord(APart);
 end;
 
+procedure TAtlasIssueLayout.FitButton(AButton: TButton; AMinWidth: Integer);
+begin
+  // Breite aus dem gemessenen Text in der Schrift des Knopfs: bei 150 % und anderer DPI nichts abgeschnitten.
+  AButton.Width := Max(Scaled(AMinWidth), TAtlasDialog.TextWidth(AButton.Font, AButton.Caption) +
+    Scaled(cButtonPadding));
+end;
+
+procedure TAtlasIssueLayout.LockButton(AButton: TButton; AMinWidth: Integer; const AReason: string);
+var
+  mCaption: string;
+begin
+  if AButton = nil then
+  begin
+    Exit;
+  end;
+  mCaption := AButton.Caption;
+  FControlLocks.Apply(AButton, True, AReason);
+  if AButton.Caption <> mCaption then
+  begin
+    FitButton(AButton, AMinWidth);
+  end;
+end;
+
+procedure TAtlasIssueLayout.LockLink(ALabel: TLabel; const AReason: string);
+const
+  /// <summary>Schloss vor dem Text, wie LockedCaption es setzt.</summary>
+  cPrefix = TAtlasControlLocks.cLock + ' ';
+var
+  mCaption: string;
+begin
+  if ALabel = nil then
+  begin
+    Exit;
+  end;
+  mCaption := ALabel.Caption;
+  if mCaption.StartsWith(cPrefix) then
+  begin
+    mCaption := mCaption.Substring(Length(cPrefix));
+  end;
+  ALabel.Caption := TAtlasControlLocks.LockedCaption(mCaption, AReason);
+  ALabel.Hint := AReason;
+  ALabel.ShowHint := AReason <> '';
+  // Nicht Enabled: Ein graues Label zeigt seinen Tooltip nicht; den Klick weist der Frame ab.
+  if AReason <> '' then
+  begin
+    ALabel.Font.Color := TColor(FColors.Muted);
+    ALabel.Cursor := crDefault;
+  end
+  else
+  begin
+    ALabel.Font.Color := TColor(FColors.Accent);
+    ALabel.Cursor := crHandPoint;
+  end;
+end;
+
 function TAtlasIssueLayout.AddButton(AParent: TWinControl; AText: TAtlasIssueTextId; AMinWidth: Integer;
   APart: TAtlasIssuePart): TButton;
 begin
@@ -275,9 +345,7 @@ begin
   Result.AlignWithMargins := True;
   Result.Left := AParent.ControlCount * cButtonStep;
   Result.Caption := TAtlasIssueStrings.Text(AText);
-  // Breite aus dem gemessenen Text in der Schrift des Knopfs: bei 150 % und anderer DPI nichts abgeschnitten.
-  Result.Width := Max(Scaled(AMinWidth), TAtlasDialog.TextWidth(Result.Font, Result.Caption) +
-    Scaled(cButtonPadding));
+  FitButton(Result, AMinWidth);
   Result.Tag := cAtlasIssuePartTag + Ord(APart);
   Result.OnClick := FOnClick;
 end;

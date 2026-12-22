@@ -58,6 +58,10 @@ const
   cMinIssuesNotifyMinutes = 2;
   cMaxIssuesNotifyMinutes = 1440;
   cDefaultIssuesNotifyMinutes = 10;
+  /// <summary>Grenzen und Vorgabe von issues.notify.historyDays (#3743); 0 = kein gespeicherter Verlauf.</summary>
+  cMinIssuesNotifyHistoryDays = 0;
+  cMaxIssuesNotifyHistoryDays = 365;
+  cDefaultIssuesNotifyHistoryDays = 30;
   /// <summary>Grenzen und Vorgabe von issues.aiSummary.minComments (#2462).</summary>
   cMinIssuesAiSummaryComments = 0;
   cMaxIssuesAiSummaryComments = 1000;
@@ -224,6 +228,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     IssuesPreview: Boolean;
+    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
+    /// keine Abfrage, keine Sperre.</summary>
+    IssuesRights: Boolean;
     /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
     IssuesPreviewIssueLinks: Boolean;
     /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
@@ -357,6 +364,9 @@ type
     /// <summary>Abstand der Abfrage in Minuten (#1271, issues.notify.intervalMinutes), MinIssuesNotifyMinutes bis
     /// MaxIssuesNotifyMinutes.</summary>
     IssuesNotifyIntervalMinutes: Integer;
+    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
+    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
+    IssuesNotifyHistoryDays: Integer;
     /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
     /// (Vorgabe) oder IssuesNotifyWatched.</summary>
     IssuesNotifyScope: string;
@@ -630,6 +640,7 @@ end;
 class function TAtlasPluginIssueWorkSettings.Defaults: TAtlasPluginIssueWorkSettings;
 begin
   Result.IssuesPreview := True;
+  Result.IssuesRights := True;
   Result.IssuesPreviewIssueLinks := True;
   Result.IssuesPreviewComments := True;
   Result.IssuesCodeLinks := True;
@@ -678,6 +689,7 @@ begin
   Result.IssuesAiSummaryMinComments := cDefaultIssuesAiSummaryComments;
   Result.IssuesNotify := False;
   Result.IssuesNotifyIntervalMinutes := cDefaultIssuesNotifyMinutes;
+  Result.IssuesNotifyHistoryDays := cDefaultIssuesNotifyHistoryDays;
   Result.IssuesNotifyScope := cIssuesNotifyAssignedOrCreated;
   Result.IssuesReopened := True;
   Result.IssuesReviewBuild := True;
@@ -703,6 +715,8 @@ begin
   end;
   IssuesNotifyIntervalMinutes := EnsureRange(IssuesNotifyIntervalMinutes, cMinIssuesNotifyMinutes,
     cMaxIssuesNotifyMinutes);
+  IssuesNotifyHistoryDays := EnsureRange(IssuesNotifyHistoryDays, cMinIssuesNotifyHistoryDays,
+    cMaxIssuesNotifyHistoryDays);
   IssuesAiSummaryMinComments := EnsureRange(IssuesAiSummaryMinComments, cMinIssuesAiSummaryComments,
     cMaxIssuesAiSummaryComments);
   IssuesNotifyScope := NormalizedIssuesNotifyScope(IssuesNotifyScope);
@@ -718,6 +732,7 @@ end;
 procedure TAtlasPluginIssueWorkSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('IssuesPreview', IssuesPreview);
+  AIo.Flag('IssuesRights', IssuesRights);
   AIo.Flag('IssuesPreviewIssueLinks', IssuesPreviewIssueLinks);
   AIo.Flag('IssuesPreviewComments', IssuesPreviewComments);
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);
@@ -766,6 +781,7 @@ begin
   AIo.Number('IssuesAiSummaryMinComments', IssuesAiSummaryMinComments);
   AIo.Flag('IssuesNotify', IssuesNotify);
   AIo.Number('IssuesNotifyIntervalMinutes', IssuesNotifyIntervalMinutes);
+  AIo.Number('IssuesNotifyHistoryDays', IssuesNotifyHistoryDays);
   AIo.Text('IssuesNotifyScope', IssuesNotifyScope);
   AIo.Flag('IssuesReopened', IssuesReopened);
   AIo.Flag('IssuesReviewBuild', IssuesReviewBuild);

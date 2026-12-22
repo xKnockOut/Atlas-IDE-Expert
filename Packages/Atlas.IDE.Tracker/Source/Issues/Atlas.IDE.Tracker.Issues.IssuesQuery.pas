@@ -93,6 +93,8 @@ type
     procedure FetchAnew;
     /// <summary>Fetch(False) über die Nachrichtenschleife, z. B. nach einer Abfrage.</summary>
     procedure QueueFetch;
+    /// <summary>Rechte (#2437) an den Trackern der gezeigten Projekte neu lesen.</summary>
+    procedure ReloadRights;
     /// <summary>Ergebnis im Hauptthread an AOwner übergeben.</summary>
     class procedure Deliver(const AKeep: IAtlasIdeIssuesActions; AOwner: TAtlasIdeIssuesQuery;
       const AJob: TAtlasIssuesFetchJob); static;
@@ -500,11 +502,22 @@ begin
   FWorker.Release(AWait);
 end;
 
+procedure TAtlasIdeIssuesQuery.ReloadRights;
+var
+  mProject: string;
+begin
+  for mProject in FContext.Selection.Projects do
+  begin
+    FServices.Rights.Reload(FContext.TargetOf(mProject));
+  end;
+end;
+
 procedure TAtlasIdeIssuesQuery.QueryNow;
 begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     begin
+      ReloadRights;
       FetchAnew;
       if FServices.Sprint <> nil then
       begin

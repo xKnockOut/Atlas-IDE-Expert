@@ -40,7 +40,7 @@ type
   TAtlasIssueReopenedOpen = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string;
     AAnchor: TDateTime);
 
-  /// <summary>Was die Erkennung von den Diensten braucht; gebaut in Atlas.IDE.Tracker.Issues.IssuesServices.</summary>
+  /// <summary>Was die Erkennung von den Diensten braucht; gebaut in Atlas.IDE.Tracker.Issues.IssuesHooks.</summary>
   TAtlasIssueReopenedHooks = record
     /// <summary>Issue aus dem Zwischenspeicher der Vorschau (ohne Abfrage); False, wenn nicht bekannt.</summary>
     Peek: TAtlasIssueReopenedPeek;

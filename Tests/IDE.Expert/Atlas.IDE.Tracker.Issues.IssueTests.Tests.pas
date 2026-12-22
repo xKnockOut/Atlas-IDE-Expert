@@ -147,6 +147,8 @@ type
     /// <inheritdoc/>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
+    procedure SetLocks(const ALocks: TAtlasIssueLocks);
+    /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <inheritdoc/>
     function StatusText: string;
@@ -329,6 +331,10 @@ begin
 end;
 
 procedure TFakeView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+begin
+end;
+
+procedure TFakeView.SetLocks(const ALocks: TAtlasIssueLocks);
 begin
 end;
 

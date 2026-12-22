@@ -36,8 +36,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
-  /// <summary>Ergebnis von „Testen“ (#1263), im Hauptthread.</summary>
-  TAtlasQueryTestDone = reference to procedure(const AResult: TAtlasTrackerQueryTestResult);
   /// <summary>„Testen“ im Dialog „Abfrage bearbeiten“ (#1263): ATarget (Abfrage, Projekt, Sprache) über
   /// AConnection im Hintergrund abfragen und ADone im Hauptthread aufrufen.</summary>
   TAtlasQueryTestEvent = reference to procedure(const AConnection: TAtlasTrackerConnection;

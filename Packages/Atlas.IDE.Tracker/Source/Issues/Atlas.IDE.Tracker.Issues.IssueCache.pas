@@ -247,6 +247,7 @@ begin
   ADetails.Priority := ARoot.GetValue<string>('priority', '');
   ADetails.Kind := ARoot.GetValue<string>('kind', '');
   ADetails.Assignee := ARoot.GetValue<string>('assignee', '');
+  ADetails.Author := ARoot.GetValue<string>('author', '');
   ADetails.Sprint := ARoot.GetValue<string>('sprint', '');
   ADetails.Created := TJsonRead.IsoTime(ARoot, 'created', True);
   ADetails.Updated := TJsonRead.IsoTime(ARoot, 'updated', True);
@@ -414,6 +415,7 @@ begin
     mRoot.AddPair('priority', ADetails.Priority);
     mRoot.AddPair('kind', ADetails.Kind);
     mRoot.AddPair('assignee', ADetails.Assignee);
+    mRoot.AddPair('author', ADetails.Author);
     mRoot.AddPair('sprint', ADetails.Sprint);
     mRoot.AddPair('labels', TJsonBuild.Strings(ADetails.Labels));
     mRoot.AddPair('created', TJsonBuild.IsoTime(ADetails.Created));

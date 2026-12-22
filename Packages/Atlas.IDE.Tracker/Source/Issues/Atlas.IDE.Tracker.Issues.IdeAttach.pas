@@ -17,6 +17,8 @@
 ///   des Issues (nur http/https ohne Benutzer).
 /// - Temporäre Dateien unter %TEMP%\Atlas\attach\&lt;Lauf&gt;: gelöscht nach Senden
 ///   oder Abbrechen; Reste abgestürzter Läufe räumt Start weg.
+/// - Rechte (#2437): Der Dialog fragt je Issue, was gesperrt ist (Ask.LocksOf);
+///   RightsChanged meldet ihm neu gelesene.
 /// - Meldungen in die Meldungsansicht; das Protokoll bleibt anonym (Anbieter,
 ///   Anzahl, Ergebnis, Fehlerart; nie Kennung, Adresse oder Inhalt).
 /// Anbieter, Transport, Vorschläge und Projekt kommen über Hooks („Meine
@@ -30,6 +32,7 @@ uses
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.Plugin.Diagnostics.WorkerSlot,
@@ -47,6 +50,8 @@ type
     Project: TFunc<string>;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     Report: TProc<string>;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
   end;
 
   TAtlasIdeIssueAttach = class(TInterfacedObject)
@@ -62,6 +67,8 @@ type
     FWorker: TAtlasWorkerSlot;
     FCancel: IAtlasCiCancel;
     FTemp: IAtlasAttachTemp;
+    /// <summary>Bewertet die Sperren im offenen Dialog neu (#2437); nil = keiner offen.</summary>
+    FRecheck: TProc;
     /// <summary>Anfrage ARequest im Hintergrund senden; ohne Arbeit nur aufräumen.</summary>
     procedure Send(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest);
     /// <summary>Ergebnis des Sendens melden bzw. den Rückfall anbieten und aufräumen.</summary>
@@ -73,6 +80,8 @@ type
     procedure DropTemp;
     /// <summary>Projektdatei: beim Debuggen das gestartete Projekt, sonst das aktive.</summary>
     function ProjectFile: string;
+    /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437, Ask.Watch).</summary>
+    function RightsWatch: TProc<TProc>;
   public
     /// <summary>Steuerung mit den Haken AHooks.</summary>
     constructor Create(const AHooks: TAtlasIssueAttachHooks);
@@ -87,6 +96,8 @@ type
     /// <summary>Wie oben, mit weiteren Dateien, vorgewählt (etwa die eines Absturzfalls, #1355).</summary>
     procedure Execute(const ATarget: TAtlasTrackerTarget; const AKey: string;
       const AExtra: TArray<TAtlasAttachFile>); overload;
+    /// <summary>Rechte im Tracker gelesen (#2437): Der offene Dialog bewertet seine Sperren neu.</summary>
+    procedure RightsChanged;
     /// <summary>Läuft eine Sendung?</summary>
     function Busy: Boolean;
     /// <summary>issues.attach an?</summary>
@@ -227,7 +238,25 @@ begin
   FWorker.Stop(TAtlasShutdown.cStopMs);
   DropTemp;
   FHooks := Default(TAtlasIssueAttachHooks);
+  FRecheck := nil;
   FMessage.Clear;
+end;
+
+function TAtlasIdeIssueAttach.RightsWatch: TProc<TProc>;
+begin
+  Result :=
+    procedure(ARecheck: TProc)
+    begin
+      FRecheck := ARecheck;
+    end;
+end;
+
+procedure TAtlasIdeIssueAttach.RightsChanged;
+begin
+  if Assigned(FRecheck) then
+  begin
+    FRecheck();
+  end;
 end;
 
 procedure TAtlasIdeIssueAttach.Execute(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -255,6 +284,18 @@ begin
     end;
 end;
 
+/// <summary>Was bei ATarget nach ARights gesperrt ist, je Kennung (#2437); eigene Routine (fängt nur ihre
+/// Parameter).</summary>
+function LocksFor(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget;
+  ACanUpload: Boolean): TFunc<string, TAtlasAttachLocks>;
+begin
+  Result :=
+    function(AKey: string): TAtlasAttachLocks
+    begin
+      Result := TAtlasAttachPlan.LocksOf(ARights, ATarget, AKey, ACanUpload);
+    end;
+end;
+
 /// <summary>Ende einer Protokolldatei, höchstens TAtlasAttachLog.cMaxBytes.</summary>
 function ReadLogTail(const AFileName: string; ALines: Integer; out AText: string): Boolean;
 begin
@@ -267,8 +308,8 @@ begin
   TAtlasTrackerFiles.Shell.Open(AFileName);
 end;
 
-/// <summary>Was der Dialog anbietet: Tracker, Vorschläge, Kennung, Protokolle, Einstellungen und weitere Dateien.
-/// </summary>
+/// <summary>Was der Dialog anbietet: Tracker, Vorschläge, Kennung, Protokolle, Einstellungen, weitere Dateien und
+/// Rechte.</summary>
 function AskOf(AOwner: TAtlasIdeIssueAttach; const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget; const AKey: string; const AExtra: TArray<TAtlasAttachFile>): TAtlasAttachAsk;
 var
@@ -291,6 +332,8 @@ begin
   Result.Extra := AExtra;
   Result.OpenFile := OpenAttachFile;
   Result.Temp := AOwner.FTemp;
+  Result.LocksOf := LocksFor(AOwner.FHooks.Rights, ATarget, Result.CanUpload);
+  Result.Watch := AOwner.RightsWatch();
 end;
 
 procedure TAtlasIdeIssueAttach.Execute(const ATarget: TAtlasTrackerTarget; const AKey: string;

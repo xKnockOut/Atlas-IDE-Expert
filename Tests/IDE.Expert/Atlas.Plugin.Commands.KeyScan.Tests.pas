@@ -244,6 +244,7 @@ end;
 procedure TAtlasKeyScanTests.IdeBindingMarksRowOrAsksForNewOne;
 var
   mItems: TList<TAtlasKeyItem>;
+  mAssigned: TAtlasKeyItem;
 begin
   mItems := TList<TAtlasKeyItem>.Create;
   try
@@ -255,6 +256,10 @@ begin
     Assert.IsFalse(TAtlasKeyScan.MarkIdeBinding(mItems, cKeyA), 'nur IDE: keine neue Zeile');
     Assert.IsFalse(mItems[1].Effective);
     Assert.IsTrue(TAtlasKeyScan.MarkIdeBinding(mItems, cCtrlShiftP), 'Taste einer Erweiterung');
+    mAssigned := mItems[1];
+    mAssigned.Custom := True;
+    mItems[1] := mAssigned;
+    Assert.IsTrue(TAtlasKeyScan.MarkIdeBinding(mItems, cKeyA), 'von Atlas an einen Befehl der IDE vergeben');
     Assert.IsFalse(TAtlasKeyScan.MarkIdeBinding(mItems, cCtrlF12), 'Taste ohne Zeile');
   finally
     mItems.Free;

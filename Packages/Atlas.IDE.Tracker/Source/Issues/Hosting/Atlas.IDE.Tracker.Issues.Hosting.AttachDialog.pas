@@ -12,7 +12,12 @@
 ///   zugleich im Ordner des Laufs (IAtlasAttachTemp), Doppelklick öffnet eine
 ///   zur Kontrolle. Gesendet wird nichts im Dialog: Die IDE-Schicht liest nach
 ///   „Senden“ Key, Files, Comment und WithComment.
-/// - Text im Kommentar setzt den Haken davor.</remarks>
+/// - Text im Kommentar setzt den Haken davor.
+/// - Rechte (#2437, LocksOf): Fehlt das Recht für Dateien bzw. den Kommentar am
+///   gewählten Issue, ist dieser Teil gesperrt (Schloss, Tooltip), geht nicht
+///   mit hinaus, und der Hinweis nennt den Grund. Gefragt wird beim Öffnen, nach
+///   einem Wechsel des Issues und nach jedem Lesen der Rechte (Watch); Auswahl
+///   und Text bleiben.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.AttachDialog;
 
 interface
@@ -26,6 +31,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
@@ -47,6 +53,11 @@ type
     Sources: TAtlasAttachSourcesInput;
     /// <summary>Datei mit dem zugeordneten Programm öffnen; nil = nichts.</summary>
     OpenFile: TProc<string>;
+    /// <summary>Was am Issue mit dieser Kennung gesperrt ist (#2437); nil = nie etwas.</summary>
+    LocksOf: TFunc<string, TAtlasAttachLocks>;
+    /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437); mit nil endet das. nil = die
+    /// Rechte ändern sich nicht, solange der Dialog offen ist.</summary>
+    Watch: TProc<TProc>;
     /// <summary>Leere Eingabe mit leeren Quellen.</summary>
     class function Empty: TAtlasAttachDialogInput; static;
   end;
@@ -75,6 +86,10 @@ type
     FFilled: Boolean;
     /// <summary>BuildControls ist durch; vorher kann CreateWnd schon laufen (ClientWidth im Konstruktor).</summary>
     FBuilt: Boolean;
+    /// <summary>Sperrt den Kommentar mit Schloss und Tooltip (#2437).</summary>
+    FLocks: TAtlasControlLocks;
+    /// <summary>Was am zuletzt gültigen Issue gesperrt ist.</summary>
+    FLocked: TAtlasAttachLocks;
     /// <summary>Steuerelemente des Dialogs anlegen.</summary>
     procedure BuildControls;
     /// <summary>Eingabe des Issues und Hinweis zum Hochladen.</summary>
@@ -90,7 +105,7 @@ type
     procedure FillLists;
     /// <summary>Quellen oder Kommentar-Haken geändert: Liste neu.</summary>
     procedure Changed(Sender: TObject);
-    /// <summary>Text geändert: Senden neu freigeben.</summary>
+    /// <summary>Issue geändert: Sperren und Senden neu bewerten.</summary>
     procedure TextChanged(Sender: TObject);
     /// <summary>Kommentar geändert: mit Text den Haken „Kommentar“ setzen.</summary>
     procedure CommentChanged(Sender: TObject);
@@ -100,6 +115,13 @@ type
     procedure Rebuild;
     /// <summary>Schalter „Senden“ freigeben, wenn gesendet werden kann.</summary>
     procedure UpdateSend;
+    /// <summary>Fragt, was am gewählten Issue gesperrt ist (#2437). True, wenn sich das geändert hat; eine unfertige
+    /// Kennung ändert nichts.</summary>
+    function AskLocks: Boolean;
+    /// <summary>Kommentar und Hinweis nach den Sperren; die Quellen folgen mit Rebuild.</summary>
+    procedure ShowLocks;
+    /// <summary>Sperren neu bewerten und den Dialog nachziehen, wenn sie sich geändert haben.</summary>
+    procedure FollowRights;
   protected
     procedure CreateWnd; override;
     procedure DoClose(var Action: TCloseAction); override;
@@ -112,7 +134,7 @@ type
     function Key: string;
     /// <summary>Dateien, die gesendet werden (Namen eindeutig).</summary>
     function Files: TAtlasAttachFiles;
-    /// <summary>Text des Kommentars; '' ohne Haken.</summary>
+    /// <summary>Text des Kommentars; '' ohne Haken oder ohne Recht.</summary>
     function CommentText: string;
     /// <summary>Kommentar mitsenden?</summary>
     function WithComment: Boolean;
@@ -198,6 +220,28 @@ begin
   Result.Sources := TAtlasAttachSourcesInput.Empty;
 end;
 
+/// <summary>Hinweis unter dem Issue: was gesperrt ist (#2437), sonst wie die Dateien zum Tracker kommen.</summary>
+function HintText(const AInput: TAtlasAttachDialogInput; const ALocks: TAtlasAttachLocks): string;
+begin
+  Result := ALocks.Files;
+  if Result = '' then
+  begin
+    Result := ALocks.Comment;
+  end
+  else if (ALocks.Comment <> '') and (ALocks.Comment <> ALocks.Files) then
+  begin
+    Result := ALocks.Files + #13#10 + ALocks.Comment;
+  end;
+  if (Result = '') and AInput.CanUpload then
+  begin
+    Result := TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachUploadHint, [AInput.Tracker]);
+  end
+  else if Result = '' then
+  begin
+    Result := TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachFallbackHint, [AInput.Tracker]);
+  end;
+end;
+
 { TAtlasAttachDialog }
 
 constructor TAtlasAttachDialog.CreateFor(AOwner: TComponent; const AInput: TAtlasAttachDialogInput;
@@ -210,15 +254,24 @@ begin
   FTemp := ATemp;
   FSources := TAtlasAttachSources.Create(Self, AInput.Sources);
   FSources.OnChanged := Changed;
+  FLocks := TAtlasControlLocks.Create(Self);
   Caption := TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachCaption);
   BorderStyle := bsDialog;
   Position := poMainFormCenter;
   ClientWidth := ScaleValue(cDialogWidth);
   BuildControls;
+  if Assigned(FInput.Watch) then
+  begin
+    FInput.Watch(FollowRights);
+  end;
 end;
 
 destructor TAtlasAttachDialog.Destroy;
 begin
+  if Assigned(FInput.Watch) then
+  begin
+    FInput.Watch(nil);
+  end;
   FreeAndNil(FSources);
   FFiles := nil;
   FPaths := nil;
@@ -258,14 +311,7 @@ begin
   FParts.Hint.AutoSize := False;
   TAtlasControlScaling.Place(FParts.Hint, cGap, ATop, cDialogWidth - 2 * cGap, cHintHeight);
   FParts.Hint.Anchors := [akLeft, akTop, akRight];
-  if FInput.CanUpload then
-  begin
-    FParts.Hint.Caption := TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachUploadHint, [FInput.Tracker]);
-  end
-  else
-  begin
-    FParts.Hint.Caption := TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachFallbackHint, [FInput.Tracker]);
-  end;
+  FParts.Hint.Caption := HintText(FInput, FLocked);
   Inc(ATop, cHintRow);
 end;
 
@@ -384,6 +430,10 @@ begin
   finally
     FParts.Issue.Items.EndUpdate;
   end;
+  if AskLocks then
+  begin
+    ShowLocks;
+  end;
   // Mit dem Hauptfenster des Programms meldet sich die Gruppe schon selbst.
   if not FSources.FillLists then
   begin
@@ -398,7 +448,42 @@ end;
 
 procedure TAtlasAttachDialog.TextChanged(Sender: TObject);
 begin
+  FollowRights;
   UpdateSend;
+end;
+
+function TAtlasAttachDialog.AskLocks: Boolean;
+var
+  mKey: string;
+  mLocks: TAtlasAttachLocks;
+begin
+  Result := False;
+  mKey := Key;
+  if (mKey = '') or not Assigned(FInput.LocksOf) then
+  begin
+    Exit;
+  end;
+  mLocks := FInput.LocksOf(mKey);
+  Result := (mLocks.Files <> FLocked.Files) or (mLocks.Comment <> FLocked.Comment);
+  FLocked := mLocks;
+end;
+
+procedure TAtlasAttachDialog.ShowLocks;
+begin
+  FSources.Lock := FLocked.Files;
+  FLocks.Apply(FParts.Comment, True, FLocked.Comment);
+  FLocks.Apply(FParts.CommentMemo, True, FLocked.Comment);
+  FParts.Hint.Caption := HintText(FInput, FLocked);
+end;
+
+procedure TAtlasAttachDialog.FollowRights;
+begin
+  // Vorher sind die Steuerelemente noch nicht alle da (OnChange beim Aufbau); FillLists fragt dann selbst.
+  if FFilled and AskLocks then
+  begin
+    ShowLocks;
+    Rebuild;
+  end;
 end;
 
 procedure TAtlasAttachDialog.CommentChanged(Sender: TObject);
@@ -524,7 +609,7 @@ end;
 function TAtlasAttachDialog.CommentText: string;
 begin
   Result := '';
-  if FParts.Comment.Checked then
+  if WithComment then
   begin
     Result := Trim(FParts.CommentMemo.Lines.Text);
   end;
@@ -532,7 +617,7 @@ end;
 
 function TAtlasAttachDialog.WithComment: Boolean;
 begin
-  Result := FParts.Comment.Checked;
+  Result := FParts.Comment.Checked and (FLocked.Comment = '');
 end;
 
 function TAtlasAttachDialog.CanSend: Boolean;
@@ -581,6 +666,8 @@ begin
   Result.Key := AAsk.Key;
   Result.KeyOf := AAsk.KeyOf;
   Result.OpenFile := AAsk.OpenFile;
+  Result.LocksOf := AAsk.LocksOf;
+  Result.Watch := AAsk.Watch;
   Result.Sources.LogFiles := AAsk.LogFiles;
   Result.Sources.LogLines := AAsk.LogLines;
   Result.Sources.ReadLog := AAsk.ReadLog;

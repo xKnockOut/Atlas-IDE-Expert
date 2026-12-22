@@ -27,10 +27,11 @@ type
     cProviderName = 'youtrack';
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
-    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated';
+    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
+      'reporter(login)';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
-    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,' +
+    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
       'customFields(name,value(name,presentation,login,fullName)),tags(name),' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +

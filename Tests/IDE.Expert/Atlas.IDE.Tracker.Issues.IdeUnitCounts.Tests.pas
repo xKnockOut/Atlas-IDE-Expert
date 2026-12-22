@@ -5,9 +5,9 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Tests.TrackerPages,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -41,10 +41,8 @@ type
     FFile: string;
     /// <summary>Datei, für die die Leiste aus issues.mentions etwas zeigt.</summary>
     FBarFile: string;
-    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
-    FDelayed: Boolean;
-    /// <summary>Wartende Ergebnisse; nur mit FDelayed.</summary>
-    FWaiting: TList<TProc>;
+    /// <summary>Hintergrundarbeit.</summary>
+    FJobs: TFakeJobs;
     /// <summary>So oft sollte der Editor neu zeichnen.</summary>
     FChanges: Integer;
     /// <summary>Klick: „Repository Abfrage Unit“.</summary>
@@ -53,8 +51,6 @@ type
     procedure Switch(AOn: Boolean);
     /// <summary>Hooks mit festen Antworten.</summary>
     function Hooks: TAtlasUnitCountHooks;
-    /// <summary>Hintergrundarbeit sofort, das Ergebnis sofort oder auf Abruf.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Tracker des aktiven Projekts, mit einer Abfrage aus „Meine Issues“.</summary>
     function Target(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Lässt AMs Millisekunden vergehen, dann ein Takt.</summary>
@@ -135,7 +131,6 @@ implementation
 uses
   System.Types,
   Atlas.Tests.FixedSettings,
-  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Contract,
@@ -253,13 +248,12 @@ begin
   FTransport := FPages;
   FPages.Answer(PageOf('Shop.Kasse'), cTwo);
   FPages.Answer(PageOf('Shop.Lager'), cNone);
-  FWaiting := TList<TProc>.Create;
+  FJobs := TFakeJobs.Create;
   FProject := 'beispiel/Shop';
   FFile := cFile;
   FBarFile := '';
   FOpened := '';
   FChanges := 0;
-  FDelayed := False;
   Switch(True);
   FCounts := TAtlasIdeUnitCounts.Create(Hooks);
   FHold := FCounts;
@@ -271,7 +265,7 @@ begin
   FCounts.Stop;
   FCounts := nil;
   FHold := nil;
-  FreeAndNil(FWaiting);
+  FreeAndNil(FJobs);
   FTransport := nil;
   FPages := nil;
   FHost := nil;
@@ -300,7 +294,11 @@ function TAtlasIdeUnitCountsTests.Hooks: TAtlasUnitCountHooks;
 begin
   Result := Default(TAtlasUnitCountHooks);
   Result.Target := Target;
-  Result.Run := Run;
+  Result.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := FJobs.Run(AWork, ADone);
+    end;
   Result.Provider :=
     function(AName: string): IAtlasTrackerProvider
     begin
@@ -331,11 +329,6 @@ begin
     begin
       FOpened := FOpened + ATarget.Project + ' ' + ATarget.Query + ' ' + AUnit + ';';
     end;
-end;
-
-function TAtlasIdeUnitCountsTests.Run(const AWork, ADone: TProc): Boolean;
-begin
-  Result := RunWork(AWork, ADone, FDelayed, FWaiting);
 end;
 
 function TAtlasIdeUnitCountsTests.Target(out ATarget: TAtlasTrackerTarget): Boolean;
@@ -436,75 +429,75 @@ end;
 
 procedure TAtlasIdeUnitCountsTests.OneRequestAtATime;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   Look(cFile);
   Look(cOther);
   Look(cOther);
-  Assert.AreEqual(1, Integer(FWaiting.Count));
-  FWaiting[0]();
+  Assert.AreEqual(1, FJobs.Waiting);
+  FJobs.Deliver(0);
   Assert.AreEqual('2 #7,#9', Hint(cFile, cHead), 'die Antwort gilt, auch wenn die Datei nicht mehr vorn ist');
   Assert.AreEqual(0, FChanges, 'vorn ist eine andere Datei');
   Tick(500);
-  Assert.AreEqual(2, Integer(FWaiting.Count));
+  Assert.AreEqual(2, FJobs.Waiting);
 end;
 
 procedure TAtlasIdeUnitCountsTests.DropsOldAnswer;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   Look(cFile);
   Switch(False);
   Tick(500);
   Switch(True);
   Look(cFile);
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'die alte Abfrage läuft noch');
-  FWaiting[0]();
+  Assert.AreEqual(1, FJobs.Waiting, 'die alte Abfrage läuft noch');
+  FJobs.Deliver(0);
   Assert.AreEqual('', Hint(cFile, cHead));
   Assert.AreEqual(0, FChanges);
   Tick(500);
-  Assert.AreEqual(2, Integer(FWaiting.Count));
-  FWaiting[1]();
+  Assert.AreEqual(2, FJobs.Waiting);
+  FJobs.Deliver(1);
   Assert.AreEqual('2 #7,#9', Hint(cFile, cHead));
 end;
 
 procedure TAtlasIdeUnitCountsTests.GuardEndsTheRequest;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   Look(cFile);
   TAtlasGuard.Fuse.Trip(TAtlasFeature.IssueCounts);
   TCountHost.OnTick();
   TAtlasGuard.Fuse.Reset(TAtlasFeature.IssueCounts);
   Look(cFile);
-  Assert.AreEqual(2, Integer(FWaiting.Count), 'neu gefragt');
-  FWaiting[0]();
+  Assert.AreEqual(2, FJobs.Waiting, 'neu gefragt');
+  FJobs.Deliver(0);
   Assert.AreEqual('', Hint(cFile, cHead));
   Look(cOther);
-  Assert.AreEqual(2, Integer(FWaiting.Count), 'die zweite läuft noch');
-  FWaiting[1]();
+  Assert.AreEqual(2, FJobs.Waiting, 'die zweite läuft noch');
+  FJobs.Deliver(1);
   Assert.AreEqual('2 #7,#9', Hint(cFile, cHead));
 end;
 
 procedure TAtlasIdeUnitCountsTests.DrawsAnswerBeforeTheTick;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   Look(cFile);
   Look(cOther);
   FFile := cFile;
-  FWaiting[0]();
+  FJobs.Deliver(0);
   Tick(0);
   Assert.AreEqual(1, FChanges);
 end;
 
 procedure TAtlasIdeUnitCountsTests.NothingAfterStop;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   Look(cFile);
   FCounts.Stop;
-  FWaiting[0]();
+  FJobs.Deliver(0);
   Look(cFile);
   FHold.Open(cFile);
   Assert.AreEqual('', Hint(cFile, cHead));
   Assert.AreEqual(0, FChanges);
-  Assert.AreEqual(1, Integer(FWaiting.Count));
+  Assert.AreEqual(1, FJobs.Waiting);
   Assert.AreEqual('', FOpened);
 end;
 
@@ -597,12 +590,12 @@ var
 begin
   mTransport := FTransport;
   FTransport := nil;
-  FDelayed := True;
+  FJobs.Delayed := True;
   Look(cFile);
   FTransport := mTransport;
   FCounts.Expire;
-  FDelayed := False;
-  FWaiting[0]();
+  FJobs.Delayed := False;
+  FJobs.Deliver(0);
   Assert.AreEqual('', FPages.Calls, 'ohne Token fragt niemand');
   Tick(TAtlasUnitCounts.cSpacingMs);
   Assert.AreEqual(PageOf('Shop.Kasse'), FPages.Calls);

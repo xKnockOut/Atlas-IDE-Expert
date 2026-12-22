@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NoticeText.Tests;
 
 // Texte der Meldungen zu meinen Issues (#1271): Kennung und was neu ist,
-// Zustände von GitHub übersetzt, Sammelmeldung und Fehler mit dem Server.
+// Zustände von GitHub übersetzt, Sammelmeldung und Fehler mit dem Server, Zitat im Verlauf (#3743).
 
 interface
 
@@ -20,6 +20,10 @@ type
     procedure EnglishTitles;
     [Test]
     procedure MoreAndErrors;
+    /// <summary>#3743: Text im Verlauf: Titel des Issues, bei einem Kommentar dahinter das Zitat, nie zweimal.
+    /// </summary>
+    [Test]
+    procedure HistoryQuotesComment;
   end;
 
 implementation
@@ -28,6 +32,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.NoticeText,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -128,6 +133,40 @@ begin
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('Issue notifications: https://youtrack.firma.local rejected the query (HTTP 400)',
       TAtlasTrackerNoticeText.ErrorTitle(TAtlasCiFetchError.Invalid, 400, 'https://youtrack.firma.local'));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasTrackerNoticeTextTests.HistoryQuotesComment;
+var
+  mSaved: TAtlasLanguage;
+  mNotice: TAtlasTrackerNotice;
+  mReopen: TAtlasTrackerReopen;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mReopen := Default(TAtlasTrackerReopen);
+    mNotice := Notice('ATL-123');
+    mNotice.Title := 'Lesezeichen fehlen';
+    Assert.AreEqual('Lesezeichen fehlen', TAtlasTrackerNoticeText.HistoryText(mNotice, mReopen));
+    mNotice.LastComment := '  Tritt auch'#13#10'in der 32-Bit-IDE auf. ';
+    Assert.AreEqual('Lesezeichen fehlen · „Tritt auch in der 32-Bit-IDE auf.“',
+      TAtlasTrackerNoticeText.HistoryText(mNotice, mReopen));
+    mReopen.Comment := 'Tritt auch in der 32-Bit-IDE auf.';
+    Assert.AreEqual('Lesezeichen fehlen', TAtlasTrackerNoticeText.HistoryText(mNotice, mReopen),
+      'der Titel „wieder offen“ zitiert schon');
+    mReopen.Comment := '';
+    mNotice.Title := '';
+    Assert.AreEqual('„Tritt auch in der 32-Bit-IDE auf.“', TAtlasTrackerNoticeText.HistoryText(mNotice, mReopen));
+    mNotice.LastComment := StringOfChar(Char('x'), 2000);
+    Assert.AreEqual(TAtlasTrackerNoticeText.cMaxQuote + 2,
+      Integer(Length(TAtlasTrackerNoticeText.HistoryText(mNotice, mReopen))), 'gekürzt');
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    mNotice.Title := 'Bookmarks missing';
+    mNotice.LastComment := 'Same here';
+    Assert.AreEqual('Bookmarks missing · “Same here”', TAtlasTrackerNoticeText.HistoryText(mNotice, mReopen));
   finally
     TAtlasStrings.Language := mSaved;
   end;
