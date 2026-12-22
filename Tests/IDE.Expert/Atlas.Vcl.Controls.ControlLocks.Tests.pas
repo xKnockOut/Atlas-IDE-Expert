@@ -136,6 +136,7 @@ begin
   FLocks.Apply(FButton, True, 'Kein Recht in OPS');
   Assert.AreEqual('🔒 Beginnen', FButton.Caption);
   Assert.AreEqual('Kein Recht in OPS', FButton.Hint);
+  Assert.AreEqual('Kein Recht in OPS', FLocks.ReasonOf(FButton));
   FLocks.Apply(FButton, True, '');
   Assert.AreEqual('Beginnen', FButton.Caption);
   Assert.AreEqual('Branch anlegen', FButton.Hint);
@@ -193,12 +194,16 @@ var
   mInner: TPanel;
   mOther: TButton;
 begin
-  FLocks.Apply(FButton, True, cReason);
-  FreeAndNil(FButton);
-  Assert.IsFalse(AskHint(20, 30, mText, mRect), 'Knopf freigegeben');
-  mInner := TPanel.Create(FPanel);
+  // Ohne gemeinsamen Besitzer: Nur FreeNotification meldet die Freigabe.
+  mInner := TPanel.Create(nil);
   mInner.Parent := FPanel;
-  mOther := TButton.Create(FPanel);
+  mOther := TButton.Create(nil);
+  mOther.Parent := FPanel;
+  mOther.SetBounds(200, 20, 80, 25);
+  FLocks.Apply(mOther, True, cReason);
+  FreeAndNil(mOther);
+  Assert.IsFalse(AskHint(210, 30, mText, mRect), 'Knopf freigegeben');
+  mOther := TButton.Create(nil);
   mOther.Parent := mInner;
   FLocks.Apply(mOther, True, cReason);
   mInner.Free;
