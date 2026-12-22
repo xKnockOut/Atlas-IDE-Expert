@@ -115,13 +115,13 @@ begin
   AddUnit(Files[0], '  AListe.Add(''a'');');
   AddUnit(Files[1], '  AListe.Clear;');
   AddUnit(Files[2], '  AListe.Add(''b''); AListe.Sort;');
-  mFiles := TPublicMemberFiles.Create(FIndex, Files);
+  mFiles := TPublicMemberFiles.Create(Files);
   try
-    Assert.IsTrue(mFiles.Candidates(['Add'], mPlaces));
+    Assert.IsTrue(mFiles.Candidates(FIndex, ['Add'], mPlaces));
     Assert.AreEqual('0;2;', Joined(mPlaces));
-    Assert.IsTrue(mFiles.Candidates(['Clear', 'Sort'], mPlaces));
+    Assert.IsTrue(mFiles.Candidates(FIndex, ['Clear', 'Sort'], mPlaces));
     Assert.AreEqual('1;2;', Joined(mPlaces));
-    Assert.IsTrue(mFiles.Candidates(['Delete', ''], mPlaces));
+    Assert.IsTrue(mFiles.Candidates(FIndex, ['Delete', ''], mPlaces));
     Assert.AreEqual('', Joined(mPlaces));
   finally
     mFiles.Free;
@@ -136,9 +136,9 @@ begin
   // Eins ohne gezählte Verwendungen, Drei gar nicht im Index: beide immer Kandidaten.
   FIndex.AddUnit(TIndexExtractor.ExtractText(UnitText('Eins', '  AListe.Clear;'), Files[0], nil));
   AddUnit(Files[1], '  AListe.Clear;');
-  mFiles := TPublicMemberFiles.Create(FIndex, Files);
+  mFiles := TPublicMemberFiles.Create(Files);
   try
-    Assert.IsTrue(mFiles.Candidates(['Add'], mPlaces));
+    Assert.IsTrue(mFiles.Candidates(FIndex, ['Add'], mPlaces));
     Assert.AreEqual('0;2;', Joined(mPlaces));
   finally
     mFiles.Free;
@@ -150,9 +150,9 @@ var
   mFiles: TPublicMemberFiles;
   mPlaces: TArray<Integer>;
 begin
-  mFiles := TPublicMemberFiles.Create(nil, Files);
+  mFiles := TPublicMemberFiles.Create(Files);
   try
-    Assert.IsFalse(mFiles.Candidates(['Add'], mPlaces));
+    Assert.IsFalse(mFiles.Candidates(nil, ['Add'], mPlaces));
   finally
     mFiles.Free;
   end;
@@ -164,10 +164,10 @@ var
   mPlaces: TArray<Integer>;
 begin
   AddUnit(Files[0], '  AListe.Add(''a'');');
-  mFiles := TPublicMemberFiles.Create(FIndex, Files);
+  mFiles := TPublicMemberFiles.Create(Files);
   try
     // Direktiven wie "platform" zählt der Index nicht als Verwendung.
-    Assert.IsFalse(mFiles.Candidates(['Add', 'Platform'], mPlaces));
+    Assert.IsFalse(mFiles.Candidates(FIndex, ['Add', 'Platform'], mPlaces));
   finally
     mFiles.Free;
   end;

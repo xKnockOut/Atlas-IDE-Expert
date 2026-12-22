@@ -72,7 +72,10 @@ type
     // vor (Atlas.IDE.Tests.Testing.Texts).
     BisectCommand, BisectTitle, BisectJump, BisectDebug,
     // Spalten von „Langsamste Tests“ für Setup, Ausführung und TearDown (#2619).
-    TestsSlowestSetup, TestsSlowestRun, TestsSlowestTearDown);
+    TestsSlowestSetup, TestsSlowestRun, TestsSlowestTearDown,
+    // Fenster „Tests wählen“ (#2644).
+    TestsPickTitle, TestsPickSearchHint, TestsPickState, TestsPickUnit, TestsPickPassed, TestsPickFailed,
+    TestsPickCount, TestsPickMore);
 
   TAtlasTestsHostingTexts = class
   public
@@ -292,7 +295,15 @@ const
      'Beide Tests im Debugger',
      'Setup',
      'Ausführung',
-     'TearDown'),
+     'TearDown',
+     'Tests wählen',
+     'Test suchen (Unit, Klasse, Methode)',
+     'Letzter Stand',
+     'Unit',
+     'bestanden',
+     'fehlgeschlagen',
+     '%d gewählt · %d Tests',
+     '%d gewählt · die ersten %d von %d Tests. Ein Suchwort grenzt die Liste ein.'),
     ('DUnitX test unit for unit…',
      'Unit to create the test unit for:',
      'Expected and actual: %s',
@@ -494,7 +505,15 @@ const
      'Both tests in the debugger',
      'Setup',
      'Run',
-     'TearDown'));
+     'TearDown',
+     'Choose tests',
+     'Search for a test (unit, class, method)',
+     'Last result',
+     'Unit',
+     'passed',
+     'failed',
+     '%d chosen · %d tests',
+     '%d chosen · the first %d of %d tests. Type a word to narrow the list.'));
 
 { TAtlasTestsHostingTexts }
 

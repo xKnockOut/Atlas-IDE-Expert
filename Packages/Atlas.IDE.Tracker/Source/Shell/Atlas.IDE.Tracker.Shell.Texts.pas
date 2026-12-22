@@ -56,7 +56,8 @@ type
     SettingsIssuesConnectionReviewStates, SettingsIssuesReviewBuild, SettingsIssuesReviewComment,
     SettingsIssuesIdeColors, SettingsIssuesStatusState, SettingsIssuesSprintOnStart, SettingsIssuesSprintAsk,
     SettingsIssuesSprintAlways, SettingsIssuesSprintNever, SettingsIssuesFlowMap, SettingsIssuesFlowMapDays,
-    SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors);
+    SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors,
+    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto);
 
   TAtlasOptionsStrings = class
   public
@@ -258,7 +259,9 @@ const
      'Zeitraum der Ablauf-Karte in Tagen',
      '„Liegt lange“ ab so vielen Tagen',
      'Begonnenes Issue für KI-Assistenten bereitstellen (get_current_issue)',
-     'Beim Exception-Halt bekannte Fehler aus dem Tracker zeigen'),
+     'Beim Exception-Halt bekannte Fehler aus dem Tracker zeigen',
+     'Punkte der Checkliste mit Tests verknüpfen und deren Ergebnis zeigen',
+     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -434,7 +437,9 @@ const
      'Flow map period in days',
      '“Stuck” after this many days',
      'Share the started issue with AI assistants (get_current_issue)',
-     'Show known errors from the tracker when the debugger stops at an exception'));
+     'Show known errors from the tracker when the debugger stops at an exception',
+     'Link checklist items to tests and show their results',
+     'Tick covered items after a test run without asking'));
 
 { TAtlasOptionsStrings }
 

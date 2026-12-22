@@ -5,6 +5,8 @@
 // implementation-Teil von Basis lässt die Schlüssel der anderen Units gleich; eine Änderung im interface-Teil ändert
 // die Schlüssel ihrer Hülle (Mitte, Oben über Mittes interface-uses, Neben), nicht die von Unten und Fremd.
 // Formular- und Include-Dateien zählen wie der interface-Teil; Units außerhalb des Index folgen dem Projekt.
+// Der Stand der Deklarationen ("(deklarationen)") folgt nicht den Rümpfen: interface-Teil, uses, Symbole des
+// implementation-Teils ohne ihre Zeilen, was der Index aus Rümpfen ableitet, Formular- und Include-Dateien.
 
 interface
 
@@ -28,6 +30,9 @@ type
     /// <summary>Namen der Units, deren Schlüssel sich gegenüber ABefore geändert hat, sortiert und mit Komma.</summary>
     function Changed(ABefore: TDictionary<string, string>): string;
     procedure SetText(const AName, AText: string);
+    /// <summary>Gibt der Unit AUnit (Stelle in FUnits) die Routine AName mit ADirectives, ohne ihren Text zu ändern.
+    /// </summary>
+    procedure AddRoutine(AUnit: Integer; const AName: string; const ADirectives: TArray<string>);
   public
     [Setup]
     procedure Setup;
@@ -43,6 +48,20 @@ type
     procedure FormOfHullUnitCounts;
     [Test]
     procedure OwnFormCounts;
+    /// <summary>component-palette-icon liest die Ressourcendateien aus {$R …} der Unit: neben der Unit mit ihrem
+    /// Namen („*“) oder mit eigenem Namen. Andere Units und das Projekt sehen sie nicht.</summary>
+    [Test]
+    procedure OwnResourceFilesCount;
+    /// <summary>Auch eine .rc neben der genannten .res und die .res zu einem Namen ohne Endung zählen.</summary>
+    [Test]
+    procedure ResourceSourceBesideResourceCounts;
+    /// <summary>Eine Ressource mit vollem Pfad zählt an ihrer Stelle, nicht neben der Unit.</summary>
+    [Test]
+    procedure AbsoluteResourcePathCounts;
+    /// <summary>Routinen mit noreturn ändern den Kontrollfluss jeder Unit, die ihren Namen ruft: Sie zählen für alle.
+    /// </summary>
+    [Test]
+    procedure NoReturnRoutinesCountEverywhere;
     [Test]
     procedure IncludeOfHullUnitCounts;
     [Test]
@@ -51,13 +70,24 @@ type
     procedure ProjectKeyFollowsProjectUnits;
     [Test]
     procedure LibraryKeyFollowsLibraryUnits;
+    [Test]
+    procedure DeclarationsFollowImplementationUses;
+    [Test]
+    procedure DeclarationsFollowImplementationSymbols;
+    [Test]
+    procedure MovedImplementationSymbolKeepsDeclarations;
+    [Test]
+    procedure DeclarationsFollowOwnershipOfRoutines;
+    [Test]
+    procedure UnitKeyShowsOwnPartAndHull;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.Common.Documents.Contract;
 
 function FileOf(const AName: string): string;
 begin
@@ -174,6 +204,7 @@ begin
       end;
     end;
     Result.Add('(projekt)', mKeys.ProjectKey);
+    Result.Add('(deklarationen)', mKeys.DeclarationsKey);
     Result.Add('(bibliothek)', mKeys.LibraryKey);
   finally
     mKeys.Free;
@@ -230,7 +261,7 @@ begin
   SetText('Basis', UnitText('Basis', '', '', 'procedure Run(A: Integer);',
     'procedure Run(A: Integer);'#13#10'begin'#13#10'end;'));
   // Oben sieht Basis über Mittes interface-uses, Unten sieht Neben, aber nicht dessen implementation-uses.
-  Assert.AreEqual('(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
+  Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
 end;
 
 procedure TLinterFindingsKeysTests.FormOfHullUnitCounts;
@@ -241,7 +272,7 @@ begin
   FStamps.AddOrSetValue('/projekt/Basis.dfm', '1');
   mBefore := AllKeys;
   FStamps.AddOrSetValue('/projekt/Basis.dfm', '2');
-  Assert.AreEqual('Basis,Mitte,Neben,Oben', Changed(mBefore));
+  Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
 end;
 
 procedure TLinterFindingsKeysTests.OwnFormCounts;
@@ -250,7 +281,76 @@ var
 begin
   mBefore := AllKeys;
   FStamps.AddOrSetValue('/projekt/Fremd.fmx', '1');
-  Assert.AreEqual('Fremd', Changed(mBefore));
+  Assert.AreEqual('(deklarationen),(projekt),Fremd', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.OwnResourceFilesCount;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  SetText('Basis', UnitText('Basis', '', '', '{$R *.dcr}'#13#10'{$RESOURCE ''Bilder\Symbole.res'' ''Symbole.rc''}', ''));
+  FStamps.AddOrSetValue('/projekt/Basis.dcr', '1');
+  mBefore := AllKeys;
+  FStamps.AddOrSetValue('/projekt/Basis.dcr', '2');
+  Assert.AreEqual('Basis', Changed(mBefore));
+  mBefore := AllKeys;
+  FStamps.AddOrSetValue('/projekt/Bilder/Symbole.res', '1');
+  Assert.AreEqual('Basis', Changed(mBefore));
+  mBefore := AllKeys;
+  FStamps.AddOrSetValue('/projekt/Fremd.dcr', '1');
+  Assert.AreEqual('', Changed(mBefore), 'ohne {$R} liest niemand die Datei');
+end;
+
+procedure TLinterFindingsKeysTests.ResourceSourceBesideResourceCounts;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  // compiler-directive-invalid meldet eine fehlende .res nicht, wenn daneben eine .rc liegt.
+  SetText('Basis', UnitText('Basis', '', '', '{$R Symbole.res}'#13#10'{$R Bilder}', ''));
+  mBefore := AllKeys;
+  FStamps.AddOrSetValue('/projekt/Symbole.rc', '1');
+  Assert.AreEqual('Basis', Changed(mBefore));
+  mBefore := AllKeys;
+  FStamps.AddOrSetValue('/projekt/Bilder.res', '1');
+  Assert.AreEqual('Basis', Changed(mBefore), 'ohne Endung sucht der Compiler die .res');
+end;
+
+procedure TLinterFindingsKeysTests.AddRoutine(AUnit: Integer; const AName: string; const ADirectives: TArray<string>);
+var
+  mRoutine: TIndexSymbol;
+begin
+  mRoutine := Default(TIndexSymbol);
+  mRoutine.Kind := TIndexSymbolKind.Routine;
+  mRoutine.Name := AName;
+  mRoutine.Directives := ADirectives;
+  FUnits[AUnit].Symbols := FUnits[AUnit].Symbols + [mRoutine];
+end;
+
+procedure TLinterFindingsKeysTests.NoReturnRoutinesCountEverywhere;
+const
+  cAll = '(deklarationen),Basis,Fremd,Mitte,Neben,Oben,Unten';
+var
+  mBefore: TDictionary<string, string>;
+begin
+  mBefore := AllKeys;
+  AddRoutine(High(FUnits), 'Abbruch', TArray<string>.Create('noreturn'));
+  Assert.AreEqual(cAll, Changed(mBefore), 'neu in Fremd');
+  mBefore := AllKeys;
+  AddRoutine(0, 'abbruch', nil);
+  Assert.AreEqual(cAll, Changed(mBefore), 'gleicher Name ohne noreturn in Basis');
+  mBefore := AllKeys;
+  AddRoutine(0, 'Anders', nil);
+  Assert.AreEqual('(deklarationen)', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.AbsoluteResourcePathCounts;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  SetText('Basis', UnitText('Basis', '', '', '{$R /ablage/Symbole.res}', ''));
+  mBefore := AllKeys;
+  FStamps.AddOrSetValue('/ablage/Symbole.res', '1');
+  Assert.AreEqual('Basis', Changed(mBefore));
 end;
 
 procedure TLinterFindingsKeysTests.IncludeOfHullUnitCounts;
@@ -261,7 +361,7 @@ begin
   FStamps.AddOrSetValue('/projekt/Basis.inc', '1');
   mBefore := AllKeys;
   FStamps.AddOrSetValue('/projekt/Basis.inc', '2');
-  Assert.AreEqual('(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
+  Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
 end;
 
 procedure TLinterFindingsKeysTests.FileOutsideIndexFollowsProject;
@@ -308,6 +408,89 @@ begin
   mBefore := AllKeys;
   FUnits[High(FUnits)].Hash := 'rtl-2';
   Assert.AreEqual('(bibliothek)', Changed(mBefore), 'Bibliotheks-Units stehen im Laufschlüssel');
+end;
+
+procedure TLinterFindingsKeysTests.DeclarationsFollowImplementationUses;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  // unused-uses, uses-cycle und unused-unit lesen den Uses-Graphen aller Units.
+  mBefore := AllKeys;
+  FUnits[High(FUnits)].ImplementationUses := ['Unten'];
+  FUnits[High(FUnits)].Hash := 'anders';
+  Assert.AreEqual('(deklarationen),(projekt),Fremd', Changed(mBefore), 'Fremd sieht jetzt Unten');
+end;
+
+function ImplementationSymbol(const AName: string; ALine: Integer): TIndexSymbol;
+begin
+  Result := Default(TIndexSymbol);
+  Result.Name := AName;
+  Result.Kind := TIndexSymbolKind.Routine;
+  Result.Range := TTextRange.Create(ALine, 0, ALine + 3, 4);
+  Result.SelectionRange := TTextRange.Create(ALine, 10, ALine, 10 + Length(AName));
+  Result.Signature := 'procedure ' + AName + ';';
+end;
+
+procedure TLinterFindingsKeysTests.DeclarationsFollowImplementationSymbols;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  FUnits[High(FUnits)].Symbols := [ImplementationSymbol('Helfer', 5)];
+  mBefore := AllKeys;
+  FUnits[High(FUnits)].Symbols := [ImplementationSymbol('Helfer', 5), ImplementationSymbol('Zweiter', 9)];
+  Assert.AreEqual('(deklarationen)', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.MovedImplementationSymbolKeepsDeclarations;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  // Eine Zeile mehr in einem Rumpf verschiebt alles darunter; andere Units sehen davon nichts.
+  FUnits[High(FUnits)].Symbols := [ImplementationSymbol('Helfer', 5)];
+  mBefore := AllKeys;
+  FUnits[High(FUnits)].Symbols := [ImplementationSymbol('Helfer', 6)];
+  Assert.AreEqual('', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.DeclarationsFollowOwnershipOfRoutines;
+var
+  mBefore: TDictionary<string, string>;
+  mSymbol: TIndexSymbol;
+begin
+  // Aus dem Rumpf abgeleitet, aber an der Deklaration im interface-Teil: Aufrufer in anderen Units lesen es.
+  mSymbol := ImplementationSymbol('Nimm', 3);
+  mSymbol.InInterface := True;
+  FUnits[High(FUnits)].Symbols := [mSymbol];
+  mBefore := AllKeys;
+  mSymbol.ParamOwnership := 'frei';
+  FUnits[High(FUnits)].Symbols := [mSymbol];
+  Assert.AreEqual('(deklarationen)', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.UnitKeyShowsOwnPartAndHull;
+var
+  mKeys: TLinterFindingsKeys;
+  mBefore, mAfter: string;
+begin
+  mKeys := NewKeys;
+  try
+    mBefore := mKeys.UnitKey(FileOf('Mitte'), FTexts[FileOf('Mitte')]);
+    mAfter := mKeys.UnitKey(FileOf('Mitte'), 'unit Mitte;');
+    Assert.AreNotEqual(TLinterFindingsKeys.OwnPart(mBefore), TLinterFindingsKeys.OwnPart(mAfter), 'eigener Text');
+    Assert.AreEqual(Copy(mBefore, Length(TLinterFindingsKeys.OwnPart(mBefore)) + 1, MaxInt),
+      Copy(mAfter, Length(TLinterFindingsKeys.OwnPart(mAfter)) + 1, MaxInt), 'Hülle gleich');
+  finally
+    mKeys.Free;
+  end;
+  SetText('Basis', UnitText('Basis', '', '', 'procedure Run(A: Integer);', ''));
+  mKeys := NewKeys;
+  try
+    mAfter := mKeys.UnitKey(FileOf('Mitte'), FTexts[FileOf('Mitte')]);
+    Assert.AreEqual(TLinterFindingsKeys.OwnPart(mBefore), TLinterFindingsKeys.OwnPart(mAfter), 'eigener Teil gleich');
+    Assert.AreNotEqual(mBefore, mAfter, 'Hülle geändert');
+  finally
+    mKeys.Free;
+  end;
 end;
 
 end.

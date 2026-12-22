@@ -67,9 +67,10 @@ type
     /// <summary>Prüfung nur mit den projektweiten Regeln für den Befund-Cache (#3957); liefert nur deren Befunde, wie
     /// sie CheckAll liefert. nil = ohne, der Cache prüft dann ganz.</summary>
     CheckProject: TCoreLinterCheckText;
-    /// <summary>True für die Kennung einer projektweiten Regel (#3957); nil = jede Regel gilt als projektweit.
-    /// </summary>
-    IsProjectRule: TFunc<string, Boolean>;
+    /// <summary>Wie CheckProject nur mit den Regeln, die fremde Rümpfe lesen.</summary>
+    CheckBodies: TCoreLinterCheckText;
+    /// <summary>Reichweite der Regeln (#3957); nil = jede Regel liest fremde Rümpfe.</summary>
+    ReachOf: TRuleReachOf;
     FixCheck: TCoreLinterFixCheck;
     /// <summary>Kennungen (klein) der Regeln mit sicherer Korrektur im Katalog.</summary>
     SafeFixRules: TFunc<TArray<string>>;
