@@ -440,6 +440,19 @@ begin
   end;
 end;
 
+/// <summary>Anfang des nächsten path-Elements ab AFrom; 0 ohne.</summary>
+/// <remarks>Nach dem Namen schreibt svn eine neue Zeile, kein Leerzeichen; „paths“ ist ein anderes Element.</remarks>
+function NextSvnPath(const AXml: string; AFrom: Integer): Integer;
+const
+  cName = '<path';
+begin
+  Result := PosEx(cName, AXml, AFrom);
+  while (Result > 0) and (Trim(Copy(AXml, Result + Length(cName), 1)) <> '') do
+  begin
+    Result := PosEx(cName, AXml, Result + 1);
+  end;
+end;
+
 /// <summary>Die path-Elemente zwischen AFrom und ALimit.</summary>
 function ReadSvnPaths(const AXml: string; AFrom, ALimit: Integer): TArray<TSvnPath>;
 var
@@ -448,7 +461,7 @@ var
   mItem: TSvnPath;
 begin
   Result := nil;
-  mPathStart := PosEx('<path ', AXml, AFrom);
+  mPathStart := NextSvnPath(AXml, AFrom);
   while (mPathStart > 0) and (mPathStart < ALimit) do
   begin
     mPathClose := PosEx('>', AXml, mPathStart);
@@ -463,7 +476,7 @@ begin
     mItem.CopyFrom := XmlAttribute(mTag, 'copyfrom-path');
     mItem.Path := Trim(XmlText(Copy(AXml, mPathClose + 1, mPathEnd - mPathClose - 1)));
     Result := Result + [mItem];
-    mPathStart := PosEx('<path ', AXml, mPathEnd);
+    mPathStart := NextSvnPath(AXml, mPathEnd);
   end;
 end;
 
