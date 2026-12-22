@@ -31,6 +31,15 @@ type
     procedure RunsWithoutReportAreNotRemembered;
     [Test]
     procedure FirstFailedPicksTheFirstRedName;
+    /// <summary>Gewählte Unit, Fixture oder Methode mit Fällen: der erste rote Test darunter, mit vollem Namen.
+    /// </summary>
+    [Test]
+    [TestCase('Unit', 'U,U.B.B1')]
+    [TestCase('Fixture', 'U.B,U.B.B1')]
+    [TestCase('Methode', 'U.C.C1,U.C.C1.Gross')]
+    [TestCase('FaelleInKlammern', 'U.D.D1;U.D.D1(1,2)', ';')]
+    [TestCase('NurGanzeNamen', 'U.B.B,')]
+    procedure FirstFailedFindsRedTestBelow(const AName, AExpected: string);
     [Test]
     procedure UnknownTargetIsNotFound;
     [Test]
@@ -227,6 +236,20 @@ begin
     Assert.AreEqual('U.B.B1.Gross', mRuns.FirstFailed(cProject, TArray<string>.Create('U.B.B1.Klein', 'U.B.B1.Gross')));
     Assert.AreEqual('', mRuns.FirstFailed(cProject, TArray<string>.Create('U.A.A1')), 'grün');
     Assert.AreEqual('', mRuns.FirstFailed(cProject, nil));
+  finally
+    mRuns.Free;
+  end;
+end;
+
+procedure TAtlasTestBisectRunsTests.FirstFailedFindsRedTestBelow(const AName, AExpected: string);
+var
+  mRuns: TAtlasTestBisectRuns;
+begin
+  mRuns := TAtlasTestBisectRuns.Create;
+  try
+    mRuns.Remember(cProject, Run(['U.A.A1=ok', 'U.B.B1=rot', 'U.B.B2=rot', 'U.C.C1.Klein=ok', 'U.C.C1.Gross=rot',
+      'U.D.D1(1,2)=rot']));
+    Assert.AreEqual(AExpected, mRuns.FirstFailed(cProject, TArray<string>.Create(AName)));
   finally
     mRuns.Free;
   end;

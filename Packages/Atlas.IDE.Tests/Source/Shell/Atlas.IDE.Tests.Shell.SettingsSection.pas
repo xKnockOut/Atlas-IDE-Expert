@@ -47,6 +47,7 @@ const
 implementation
 
 uses
+  Atlas.IDE.Tests.Testing.BreakingTexts,
   Atlas.IDE.Tests.Testing.PatchTexts,
   Atlas.IDE.Tests.Testing.BranchTexts,
   Atlas.IDE.Tests.Testing.TestProfileTexts,
@@ -89,6 +90,9 @@ begin
   Number('tests.slowdown.minMs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsSlowdownMinMs));
   Switch('tests.bisect', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBisect));
   Number('tests.bisect.repeats', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBisectRepeats));
+  // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen.
+  Switch('tests.breakingCommit', TAtlasBreakingStrings.Text(TAtlasBreakingTextId.SettingCommit));
+  Switch('tests.breakingChange', TAtlasBreakingStrings.Text(TAtlasBreakingTextId.SettingChange));
   // Testlisten im Fenster „Atlas-Tests“ (#2167).
   Switch('tests.lists', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLists));
   Key('tests.lists.runKey', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsListsRunKey));
