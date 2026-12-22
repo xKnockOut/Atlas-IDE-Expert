@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Board;
@@ -42,6 +43,10 @@ type
     /// <summary>„Prüfen …“ wie in „Meine Issues“ (#2126).</summary>
     Review: TProc<TAtlasTrackerIssue>;
     CanStart: TFunc<Boolean>;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
+    /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
+    StartLock: TFunc<TAtlasTrackerIssue, string>;
     /// <summary>Kennung des aktuellen Issues; '' ohne.</summary>
     ActiveKey: TFunc<string>;
     Assign: TAtlasBoardAssignHook;
@@ -106,6 +111,8 @@ type
     procedure CancelLoad;
     /// <summary>Markierung des aktuellen Issues nachführen.</summary>
     procedure UpdateActive;
+    /// <summary>Rechte (#2437) geändert: Sperren des gezeigten Boards neu setzen.</summary>
+    procedure UpdateRights;
     /// <summary>Abbrechen; danach wirkungslos (auf den Worker wartet das Board).</summary>
     procedure Stop;
     /// <summary>Anbieter des Trackers ATarget; nil ohne.</summary>
@@ -194,6 +201,11 @@ end;
 procedure TAtlasIdeBoardLoad.CancelLoad;
 begin
   TAtlasCiCancels.Cancel(FCancel);
+end;
+
+procedure TAtlasIdeBoardLoad.UpdateRights;
+begin
+  // Folgt mit den Sperren des Boards.
 end;
 
 procedure TAtlasIdeBoardLoad.UpdateActive;

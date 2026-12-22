@@ -30,6 +30,7 @@ uses
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.Plugin.Diagnostics.WorkerSlot,
@@ -47,6 +48,8 @@ type
     Project: TFunc<string>;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     Report: TProc<string>;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
   end;
 
   TAtlasIdeIssueAttach = class(TInterfacedObject)

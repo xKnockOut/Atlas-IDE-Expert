@@ -5,8 +5,8 @@
 /// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Sprint-Kachel (#1277),
 /// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
 /// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
-/// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124) und die
-/// Prüfung beim Beenden (#2053). Alle mit Anbieter und Transport aus
+/// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124), die
+/// Prüfung beim Beenden (#2053) und die Rechte im Tracker (#2437). Alle mit Anbieter und Transport aus
 /// dem Kontext; ihre Hooks halten den Besitzer (TAtlasIssuesLink.Keep), Stop
 /// löst den Ring. Die Arbeit am aktuellen Issue (Nachführen, Zeit, Statusfeld,
 /// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking.</remarks>
@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
+  Atlas.IDE.Tracker.Issues.IssuesRights,
   Atlas.IDE.Tracker.Issues.IssuesTracking,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -47,10 +48,14 @@ type
     FAttach: TAtlasIdeIssueAttach;
     FReopened: TAtlasIdeIssueReopened;
     FFinish: TAtlasIdeIssueFinish;
+    /// <summary>Rechte im Tracker (#2437).</summary>
+    FRights: TAtlasIdeIssuesRights;
     // Referenzgezählte Dienste: gehalten bis Stop.
     FRefs: TArray<IInterface>;
     /// <summary>Tracker des aktuellen Projekts (auch aus der .atlas), dann ATargets; leer vor Start.</summary>
     function WithCurrent(const ATargets: TArray<TAtlasTrackerTarget>): TArray<TAtlasTrackerTarget>;
+    /// <summary>Rechte gelesen: Sperren in Vorschau, Board und „Meine Issues“ neu berechnen.</summary>
+    procedure RightsChanged;
   public
     /// <summary>Dienste über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
@@ -96,6 +101,8 @@ type
     property Reopened: TAtlasIdeIssueReopened read FReopened;
     /// <summary>Prüfung beim Beenden (#2053; nil vor Start bzw. nach Stop).</summary>
     property Finish: TAtlasIdeIssueFinish read FFinish;
+    /// <summary>Rechte im Tracker (#2437): Auskunft, Sperre von „Beginnen“, neu lesen.</summary>
+    property Rights: TAtlasIdeIssuesRights read FRights;
   end;
 
 implementation
@@ -181,6 +188,8 @@ type
     /// <summary>Beschreibung von AKey für die Prüfung beim Beenden (#2053); ohne Vorschau gleich „gibt es nicht“.
     /// </summary>
     procedure Describe(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TProc<Boolean, string>);
+    /// <summary>Grund, warum „Beginnen“ für AIssue bei ATarget gesperrt ist (#2437); '' = frei.</summary>
+    function StartLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
   end;
 
 { TAtlasIssuesLink }
@@ -502,6 +511,15 @@ begin
   end;
 end;
 
+function TAtlasIssuesLink.StartLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
+begin
+  Result := '';
+  if Keep <> nil then
+  begin
+    Result := Services.Rights.StartLock(ATarget, AIssue);
+  end;
+end;
+
 { Hooks der Dienste }
 
 function CommentHooks(const ALink: TAtlasIssuesLink): TAtlasCommentAssistHooks;
@@ -560,6 +578,7 @@ begin
     begin
       Result := mLink.Transport(AProvider, ATarget);
     end;
+  Result.Rights := ALink.Services.Rights.Link;
   Result.Field := ALink.Context.Hooks.TimeStatus;
   Result.Report :=
     procedure(AText: string)
@@ -608,6 +627,16 @@ begin
     begin
       Result := (mLink.Keep <> nil) and mLink.Context.CanEnterCredentials and
         mLink.Context.Hooks.Credentials(AProvider, ATarget);
+      if Result then
+      begin
+        mLink.Services.Rights.Reload(ATarget);
+      end;
+    end;
+  AHooks.Rights := ALink.Services.Rights.Link;
+  AHooks.StartLock :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := mLink.StartLock(ATarget, AIssue);
     end;
   AHooks.Start :=
     procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
@@ -818,6 +847,12 @@ begin
     function: Boolean
     begin
       Result := mLink.CanStart(mLink.ActiveTarget);
+    end;
+  Result.Rights := ALink.Services.Rights.Link;
+  Result.StartLock :=
+    function(AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := mLink.StartLock(mLink.ActiveTarget, AIssue);
     end;
   Result.ActiveKey :=
     function: string
@@ -1137,6 +1172,7 @@ begin
         Result := mLink.Services.AttachIssues;
       end;
     end;
+  Result.Rights := ALink.Services.Rights.Link;
   Result.Project :=
     function: string
     begin
@@ -1231,10 +1267,12 @@ begin
   inherited Create;
   FContext := AContext;
   FTracking := TAtlasIdeIssuesTracking.Create(AContext);
+  FRights := TAtlasIdeIssuesRights.Create(AContext, FTracking);
 end;
 
 destructor TAtlasIdeIssuesServices.Destroy;
 begin
+  FRights.Free;
   FTracking.Free;
   inherited;
 end;
@@ -1245,12 +1283,30 @@ begin
   ARefs := ARefs + [AService];
 end;
 
+procedure TAtlasIdeIssuesServices.RightsChanged;
+begin
+  if FPreview <> nil then
+  begin
+    FPreview.UpdateWrite;
+  end;
+  if FBoard <> nil then
+  begin
+    FBoard.UpdateRights;
+  end;
+  if FContext.Started then
+  begin
+    FContext.Changed;
+  end;
+end;
+
 procedure TAtlasIdeIssuesServices.Start;
 var
   mLink: TAtlasIssuesLink;
   mFolder: string;
 begin
   mLink := TAtlasIssuesLink.Create(Self);
+  // Vor den anderen: deren Hooks fragen die Rechte (#2437).
+  FRights.Start(RightsChanged);
   mFolder := TAtlasIdeIssuesTargets.IssuesFolder;
   FreeAndNil(FComments);
   FComments := TAtlasIdeCommentService.Create(CommentHooks(mLink), mFolder);
@@ -1298,6 +1354,7 @@ begin
   FTracking.Stop;
   StopViews(Self);
   StopOthers(Self);
+  FRights.Stop;
   FRefs := nil;
 end;
 
@@ -1309,10 +1366,11 @@ begin
     FPreview.UpdateWrite;
     FPreview.Tests.Refresh;
   end;
-  // issues.board aus: Fenster „Atlas-Board“ zu.
+  // issues.board aus: Fenster „Atlas-Board“ zu; issues.rights: Ziehen sperren bzw. freigeben.
   if FBoard <> nil then
   begin
     FBoard.UpdateSettings;
+    FBoard.UpdateRights;
   end;
   // issues.flowMap aus: Fenster „Atlas-Ablauf“ zu.
   if FFlowMap <> nil then

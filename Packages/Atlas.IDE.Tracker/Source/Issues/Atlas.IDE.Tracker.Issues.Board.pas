@@ -401,6 +401,7 @@ begin
   Result.AddPair('state', ACard.State);
   Result.AddPair('assignee', ACard.Assignee);
   Result.AddPair('logins', TJsonBuild.Strings(ACard.Logins));
+  Result.AddPair('author', ACard.Author);
   Result.AddPair('priority', ACard.Priority);
   Result.AddPair('priorityColor', ACard.PriorityColor);
   Result.AddPair('done', TJSONNumber.Create(ACard.Checklist.Done));
@@ -562,6 +563,7 @@ begin
   Result.State := TJsonRead.Text(AObject, 'state');
   Result.Assignee := TJsonRead.Text(AObject, 'assignee');
   Result.Logins := TJsonRead.Strings(AObject, 'logins');
+  Result.Author := TJsonRead.Text(AObject, 'author');
   Result.Priority := TJsonRead.Text(AObject, 'priority');
   Result.PriorityColor := TJsonRead.Text(AObject, 'priorityColor');
   Result.Checklist := TAtlasChecklistProgress.Create(TJsonRead.Int(AObject, 'done'), TJsonRead.Int(AObject, 'total'));

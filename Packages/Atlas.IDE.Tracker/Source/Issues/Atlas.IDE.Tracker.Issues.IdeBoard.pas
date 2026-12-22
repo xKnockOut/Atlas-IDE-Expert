@@ -84,6 +84,8 @@ type
     procedure UpdateActive;
     /// <summary>Nach geänderten Einstellungen: mit issues.board aus das Fenster schließen.</summary>
     procedure UpdateSettings;
+    /// <summary>Rechte (#2437) gelesen oder issues.rights geändert: Ziehen sperren bzw. freigeben.</summary>
+    procedure UpdateRights;
     /// <summary>issues.board an?</summary>
     class function Active: Boolean; static;
     /// <summary>Board-Zugriff des Anbieters (optionale Fähigkeit IAtlasTrackerBoards); nil ohne Anbieter oder
@@ -472,6 +474,11 @@ begin
       FWindow.Hide;
     end;
   end;
+end;
+
+procedure TAtlasIdeBoard.UpdateRights;
+begin
+  FLoad.UpdateRights;
 end;
 
 class function TAtlasIdeBoard.Active: Boolean;

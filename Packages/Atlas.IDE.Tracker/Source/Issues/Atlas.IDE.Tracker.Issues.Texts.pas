@@ -11,7 +11,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 {$SCOPEDENUMS ON}
 
@@ -114,7 +115,7 @@ type
     TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, IssueReopenedNotice,
     IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
-    WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
+    WelcomeIssuesNotStarted, WelcomeIssuesStartLocked, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
     WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesEndGone, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
     WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
@@ -249,6 +250,15 @@ type
     class function Text(AId: TAtlasNewIssueMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string; static;
+  end;
+
+  /// <summary>Tooltips für Bedienelemente, zu denen im Tracker das Recht fehlt (#2437).</summary>
+  TAtlasRightMessages = class
+  public
+    /// <summary>„Kein Recht ‚Issue bearbeiten‘ in ATL“: ARight fehlt in AProject. AGitHub nennt statt des Rechts die
+    /// nötige Rolle; AOwnOnly sagt dazu, dass es an eigenen Issues gilt.</summary>
+    class function Missing(ARight: TAtlasTrackerRight; const AProject: string; AGitHub, AOwnOnly: Boolean): string;
+      static;
   end;
 
 implementation
@@ -695,6 +705,7 @@ const
      'Aus dem Branch-Muster entsteht für %s kein gültiger Branch-Name.',
      '%s wird begonnen …',
      '%s nicht begonnen: Die Versionsverwaltung ist noch nicht bereit.',
+     '%s nicht begonnen: %s.',
      'Commit-Nachrichten automatisch mit der Kennung des aktuellen Issues beginnen?%sAtlas legt dazu in diesem Projekt den Git-Hook prepare-commit-msg an. Er gilt auch für Commits außerhalb der IDE, solange in Atlas ein Issue aktuell ist; ohne aktuelles Issue tut er nichts.',
      'Meine Issues: Das Projekt hat schon einen eigenen Hook prepare-commit-msg; Atlas ändert ihn nicht. Das Präfix kommt dann nur über den Commit-Dialog der IDE.',
      'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
@@ -758,6 +769,7 @@ const
      'The branch pattern yields no valid branch name for %s.',
      'Starting %s …',
      '%s not started: version control is not ready yet.',
+     '%s not started: %s.',
      'Start commit messages automatically with the key of the current issue?%sAtlas installs the Git hook prepare-commit-msg in this project for that. It also applies to commits outside the IDE while an issue is current in Atlas; without a current issue it does nothing.',
      'My issues: the project already has its own prepare-commit-msg hook; Atlas leaves it alone. The prefix then only comes through the IDE’s commit dialog.',
      'My issues: the Git hook prepare-commit-msg could not be installed.',
@@ -1503,6 +1515,47 @@ end;
 class function TAtlasNewIssueMessages.Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cNewIssueMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  /// <summary>Name je Recht, wie ihn YouTrack nennt.</summary>
+  cRightNames: array[TAtlasLanguage, TAtlasTrackerRight] of string = (
+    ('Issue anlegen',
+     'Issue bearbeiten',
+     'Private Felder bearbeiten',
+     'Kommentar schreiben',
+     'Issues verknüpfen',
+     'Zeit buchen',
+     'Datei anhängen',
+     'Projekt bearbeiten'),
+    ('Create Issue',
+     'Update Issue',
+     'Update Private Fields',
+     'Create Comment',
+     'Link Issues',
+     'Create Work Item',
+     'Add Attachment',
+     'Update Project'));
+  /// <summary>Fehlendes Recht (Name, Projekt), ohne und mit Ausnahme für eigene Issues.</summary>
+  cMissingRight: array[TAtlasLanguage, Boolean] of string = (
+    ('Kein Recht „%s“ in %s', 'Kein Recht „%s“ in %s (nur an eigenen Issues)'),
+    ('No permission “%s” in %s', 'No permission “%s” in %s (only for your own issues)'));
+  /// <summary>Rollen von GitHub: für Issues, für das Repository.</summary>
+  cGitHubRoles: array[Boolean] of string = ('Triage', 'Write');
+
+{ TAtlasRightMessages }
+
+class function TAtlasRightMessages.Missing(ARight: TAtlasTrackerRight; const AProject: string; AGitHub,
+  AOwnOnly: Boolean): string;
+var
+  mName: string;
+begin
+  mName := cRightNames[TAtlasStrings.Language, ARight];
+  if AGitHub then
+  begin
+    mName := cGitHubRoles[ARight = TAtlasTrackerRight.UpdateProject];
+  end;
+  Result := Format(cMissingRight[TAtlasStrings.Language, AOwnOnly], [mName, AProject]);
 end;
 
 end.

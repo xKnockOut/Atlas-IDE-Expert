@@ -33,6 +33,10 @@ type
     procedure ProviderDecidesEndDialog;
     [Test]
     procedure StartWritesOnlyWithWork;
+    /// <summary>Das Recht „Issue bearbeiten“ braucht „Beginnen“ nur für Zustand oder Zuweisung am Issue (#2437).
+    /// </summary>
+    [Test]
+    procedure UpdatesOnStartNeedsStateOrAssignee;
     [Test]
     procedure OptionsFollowSettings;
     [Test]
@@ -351,6 +355,26 @@ begin
     'Sprint allein reicht');
   Assert.IsTrue(TAtlasTrackerSyncPlan.WritesOnStart(mOptions.WithStart('In Progress', False, ''),
     TAtlasTrackerSprintRef.None));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.UpdatesOnStartNeedsStateOrAssignee;
+var
+  mYouTrack, mGitHub: TAtlasTrackerTarget;
+  mOptions: TAtlasTrackerSyncOptions;
+begin
+  mYouTrack := TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', '');
+  mGitHub := TAtlasTrackerTarget.Create('github', 'https://github.com', 'beispiel/atlas', '');
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee');
+  Assert.IsFalse(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions, mYouTrack));
+  Assert.IsFalse(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithStart('', False, 'Los'), mYouTrack), 'Kommentar');
+  Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithStart('In Arbeit', False, ''), mYouTrack));
+  Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithStart('', True, ''), mGitHub), 'Zuweisung');
+  mOptions := mOptions.WithStart('In Arbeit', False, '');
+  Assert.IsFalse(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithGitHub('project', '', False), mGitHub), 'Projekt');
+  Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithGitHub('label', '', False), mGitHub), 'Label');
+  Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions.WithGitHub('project', '', False), mYouTrack));
+  mOptions := TAtlasTrackerSyncOptions.Create(False, 'State', 'Assignee').WithStart('In Arbeit', True, '');
+  Assert.IsFalse(TAtlasTrackerSyncPlan.UpdatesOnStart(mOptions, mYouTrack), 'issues.syncState aus: nur lokal');
 end;
 
 procedure TAtlasTrackerSyncPlanTests.OptionsFollowSettings;

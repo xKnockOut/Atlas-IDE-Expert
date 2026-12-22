@@ -116,6 +116,9 @@ type
     /// <summary>Ergebnis der Prüfung: bei Blockern warnen, sonst weiter.</summary>
     procedure Blocked(const AProject: string; const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue;
       AMode: TAtlasIssueStart; AKnown: Boolean; const ADetails: TAtlasTrackerDetails);
+    /// <summary>Fehlt das Recht, das Issue im Tracker zu ändern (#2437)? Dann nichts beginnen und den Grund
+    /// melden.</summary>
+    function Locked(const AIssue: TAtlasTrackerIssue): Boolean;
     /// <summary>Nach der Prüfung: Sprint fragen und beginnen.</summary>
     procedure StartChecked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <summary>Sprint für „Beginnen“ (#2128): ASprint gesetzt = aufnehmen; False = abgebrochen.</summary>
@@ -486,6 +489,22 @@ begin
   if (mChoice = TAtlasBlockedChoice.ShowBlocker) and (FServices.Preview <> nil) then
   begin
     FServices.Preview.ShowLink(ATarget, mBlockers[0]);
+  end;
+end;
+
+function TAtlasIdeIssueStart.Locked(const AIssue: TAtlasTrackerIssue): Boolean;
+var
+  mProject, mReason: string;
+begin
+  mProject := FContext.Selection.CurrentProject;
+  mReason := FServices.Rights.StartLock(FContext.TargetOf(mProject), AIssue);
+  Result := mReason <> '';
+  if Result then
+  begin
+    mReason := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStartLocked, [AIssue.Key, mReason]);
+    FContext.Notice := TAtlasIssuesNotice.Create(mProject, mReason, True);
+    FContext.Changed;
+    FContext.Messages.Say(mReason);
   end;
 end;
 
@@ -1074,7 +1093,7 @@ end;
 
 procedure TAtlasIdeIssueStart.Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
 begin
-  if not FContext.CanStart or (AIssue.Key = '') then
+  if not FContext.CanStart or (AIssue.Key = '') or Locked(AIssue) then
   begin
     Exit;
   end;
@@ -1182,7 +1201,7 @@ end;
 
 procedure TAtlasIdeIssueStart.Resume(const AIssue: TAtlasTrackerIssue; const ABranch: string);
 begin
-  if not FContext.CanStart or (AIssue.Key = '') then
+  if not FContext.CanStart or (AIssue.Key = '') or Locked(AIssue) then
   begin
     Exit;
   end;

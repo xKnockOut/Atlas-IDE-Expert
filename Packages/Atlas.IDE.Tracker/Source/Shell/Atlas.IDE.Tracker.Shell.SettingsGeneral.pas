@@ -22,6 +22,8 @@ type
   TAtlasTrackerGeneralView = record
     Tracker: TAtlasChoiceBox;
     Login: TCheckBox;
+    /// <summary>issues.rights (#2437).</summary>
+    Rights: TCheckBox;
     Preview: TCheckBox;
     PreviewComments: TCheckBox;
     PreviewIssueLinks: TCheckBox;
@@ -144,6 +146,8 @@ end;
 procedure TAtlasTrackerGeneralPart.BuildPatterns;
 begin
   FView.Login := Check('issues.login', TAtlasOptionsTextId.SettingsTrackerLogin);
+  // Rechte im Tracker (#2437): gilt für alle Fenster des Trackers, deshalb gleich beim Zugang.
+  FView.Rights := Check('issues.rights', TAtlasOptionsTextId.SettingsIssuesRights);
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildPreview;

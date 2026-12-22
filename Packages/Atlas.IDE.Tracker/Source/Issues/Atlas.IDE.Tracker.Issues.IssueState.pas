@@ -27,6 +27,7 @@ uses
   System.Types,
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.StatusState,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.TimeTracking,
@@ -50,6 +51,8 @@ type
     Assist: TAtlasIdeTrackerAssist;
     /// <summary>Hinweise im Beenden-Dialog (#2644).</summary>
     EndNotes: TAtlasIdeTrackerEndNotes;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
   end;
 
   /// <summary>Vom Tracker gelesen: Regeln des Zustandsfeldes und seine Werte.</summary>

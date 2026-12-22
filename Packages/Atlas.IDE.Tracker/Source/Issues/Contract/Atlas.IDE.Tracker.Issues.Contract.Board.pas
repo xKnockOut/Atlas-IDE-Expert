@@ -86,6 +86,8 @@ type
     Assignee: string;
     /// <summary>Anmeldenamen aller Zuständigen.</summary>
     Logins: TArray<string>;
+    /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
+    Author: string;
     Priority: string;
     /// <summary>Farbe der Priorität vom Tracker ("#e30000"); '' ohne.</summary>
     PriorityColor: string;
@@ -360,6 +362,7 @@ begin
   Result.Title := Copy(Title, 1, TAtlasTrackerIssue.cMaxTitle);
   Result.State := State;
   Result.Priority := Priority;
+  Result.Author := Author;
 end;
 
 class function TAtlasBoardSnapshot.Empty: TAtlasBoardSnapshot;

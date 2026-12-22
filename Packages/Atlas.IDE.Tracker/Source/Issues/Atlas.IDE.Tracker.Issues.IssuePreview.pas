@@ -49,6 +49,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.IssueLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -65,6 +66,10 @@ type
     /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“); nicht bei Issues aus einem
     /// Tracker ohne gezeigtes Projekt.</summary>
     CanStart: TFunc<TAtlasTrackerTarget, Boolean>;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
+    /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
+    StartLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
     /// <summary>Tools › Optionen › Atlas › Issue-Tracker.</summary>
     Settings: TProc;
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
@@ -146,6 +151,8 @@ type
     procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime); overload;
     /// <summary>Gezeigtes Issue neu laden.</summary>
     procedure Refresh;
+    /// <summary>„Aktualisieren“: auch die Rechte (#2437) am Tracker des gezeigten Issues neu lesen.</summary>
+    procedure ReloadRights;
     /// <summary>Eine Seite zurück im Verlauf.</summary>
     procedure GoBack;
     /// <summary>Eine Seite vor im Verlauf.</summary>
@@ -327,6 +334,7 @@ begin
     begin
       if mKeep <> nil then
       begin
+        mOwner.ReloadRights;
         mOwner.Refresh;
       end;
     end;
@@ -710,6 +718,14 @@ begin
   end;
   FParts.Development.Refresh;
   FLoad.Load(FParts.Context.Current);
+end;
+
+procedure TAtlasIdeIssuePreview.ReloadRights;
+begin
+  if FParts.Context.HasCurrent and (FHooks.Rights <> nil) then
+  begin
+    FHooks.Rights.Reload(FParts.Context.Current.Target);
+  end;
 end;
 
 procedure TAtlasIdeIssuePreview.GoBack;

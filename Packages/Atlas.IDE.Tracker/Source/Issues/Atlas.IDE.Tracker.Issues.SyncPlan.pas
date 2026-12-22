@@ -111,6 +111,10 @@ type
     /// <summary>„Beginnen“ schreibt etwas: Zustand, Zuweisung oder Kommentar aus AOptions bzw. ein Sprint.</summary>
     class function WritesOnStart(const AOptions: TAtlasTrackerSyncOptions;
       const ASprint: TAtlasTrackerSprintRef): Boolean; static;
+    /// <summary>„Beginnen“ ändert mit AOptions das Issue selbst, braucht also das Recht „Issue bearbeiten“ (#2437):
+    /// Zustand oder Zuweisung. Ein Zustand im GitHub-Projekt zählt nicht, dort gelten eigene Rechte.</summary>
+    class function UpdatesOnStart(const AOptions: TAtlasTrackerSyncOptions;
+      const ATarget: TAtlasTrackerTarget): Boolean; static;
     /// <summary>„Beginnen“ liest erst die Regeln (#2122): ein Zustand ist zu setzen und der Anbieter kennt Regeln.
     /// </summary>
     class function StartsWithRules(const AChange: TAtlasTrackerWrite;
@@ -283,6 +287,15 @@ class function TAtlasTrackerSyncPlan.WritesOnStart(const AOptions: TAtlasTracker
   const ASprint: TAtlasTrackerSprintRef): Boolean;
 begin
   Result := AOptions.HasStartWork or ASprint.IsSet;
+end;
+
+class function TAtlasTrackerSyncPlan.UpdatesOnStart(const AOptions: TAtlasTrackerSyncOptions;
+  const ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mInProject: Boolean;
+begin
+  mInProject := AOptions.GitHub.ToProject and SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub);
+  Result := AOptions.SyncState and (AOptions.AssignOnStart or ((AOptions.StartState <> '') and not mInProject));
 end;
 
 class function TAtlasTrackerSyncPlan.StartsWithRules(const AChange: TAtlasTrackerWrite;
