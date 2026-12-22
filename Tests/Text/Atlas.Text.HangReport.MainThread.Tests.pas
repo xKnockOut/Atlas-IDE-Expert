@@ -113,8 +113,8 @@ const
   cJson = '{"windowSeconds":60,"menusCounted":true,"modules":[{"module":"M1","windowUs":1000}]}';
 begin
   Assert.IsTrue(THangMainThread.Section(cJson, False).EndsWith(
-    'Offene Kontextmenüs zählen mit (Diagnosemodus aus).'));
-  Assert.IsTrue(THangMainThread.Section(cJson, True).EndsWith('Open context menus count (diagnostic mode off).'));
+    'Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).'));
+  Assert.IsTrue(THangMainThread.Section(cJson, True).EndsWith('Open context menus count (plugin times not measured).'));
 end;
 
 initialization

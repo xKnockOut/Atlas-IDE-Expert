@@ -328,7 +328,7 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 - Ausgeschaltet läuft kein Messpunkt
 - *Hauptthread je Modul* (#3925, `diagnostics.mainThreadByModule`, Vorgabe an) misst eigenständig, auch ohne Diagnosemodus, damit ein Diagnosepaket die Minuten vor einem Hänger zeigt:
   - ein Eintrag ist ein Timer, ein Notifier, ein Befehl, ein eingereihter Aufruf oder eine Serverantwort; sein Name ist die Methode, die ihn anlegt. Ruft ein Modul in ein anderes, zählt die Zeit nur dort
-  - Zeit in modalen Dialogen und in Aufrufen der IDE zählt nicht; offene Kontextmenüs sind nur im Diagnosemodus ausgenommen, sonst nennt die Zeile mit der Gesamtzeit, dass sie mitzählen. Öffnet ein modaler Dialog einen zweiten, zählt dessen Zeit mit
+  - Zeit in modalen Dialogen und in Aufrufen der IDE zählt nicht; offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus die Plugin-Zeiten misst, sonst nennt die Zeile mit der Gesamtzeit, dass sie mitzählen. Öffnet ein modaler Dialog einen zweiten, zählt dessen Zeit mit
   - Timer und Rückrufe der IDE, die nicht durch die Fehlersicherung von Atlas laufen, fehlen; Rückrufe, die der Kern umhüllt, zählen für `Atlas.IDE.Base`
   - nach dem Abmelden eines Moduls verschwindet es aus der Tabelle
   - *Anhalten* hält auch diesen Reiter an (gemessen wird weiter), *Zurücksetzen* beginnt auch seine Messung neu

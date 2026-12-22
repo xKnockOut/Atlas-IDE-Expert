@@ -12,7 +12,9 @@
 ///   zählt nur für das andere. Ein Aufruf desselben Moduls im laufenden Eintrag
 ///   ist kein neuer Eintrag und zählt zum äußeren.
 /// - Arbeit der IDE (TAtlasGuard.RunIde) und modale Dialoge zählen für niemanden.
-///   Offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus läuft:
+///   Offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus die
+///   Plugin-Zeiten misst (diagnosticMode.pluginTimings; was vorher war, bleibt
+///   drin):
 ///   Den Hook dafür setzt nur er (MenusExcluded); sonst sagt der Stand, dass sie
 ///   mitzählen. Einen zweiten modalen Dialog im ersten meldet die VCL nicht:
 ///   Seine Zeit zählt zum Eintrag, der ihn öffnete.

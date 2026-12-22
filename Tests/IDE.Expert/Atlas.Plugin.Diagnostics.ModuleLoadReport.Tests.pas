@@ -127,7 +127,7 @@ begin
   mSnapshot.MenusCounted := True;
   Assert.IsTrue(TAtlasModuleLoadReport.TotalLine(mSnapshot).StartsWith(mPlain + ' '));
   Assert.IsTrue(THangMainThread.Section(TAtlasModuleLoadReport.Json(mSnapshot), False).EndsWith(
-    'Offene Kontextmenüs zählen mit (Diagnosemodus aus).'));
+    'Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).'));
 end;
 
 procedure TAtlasModuleLoadReportTests.ServerRendersTheJson;

@@ -213,6 +213,8 @@ begin
     begin
       TAtlasPluginTimings.Shared.Paused := APause;
       Fill(mFrame);
+      // Auch der gerade verdeckte Reiter zeigt danach den Stand beim Anhalten.
+      RefreshModules(mFrame, True);
     end;
   mFrame.Bar.OnReset :=
     procedure

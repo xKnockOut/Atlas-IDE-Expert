@@ -63,13 +63,13 @@ const
      'Noch kein Eintrag gemessen.',
      'übrige %d Module',
      'Atlas gesamt %s s von %d s im Hauptthread.',
-     ' Offene Kontextmenüs zählen mit (Diagnosemodus aus).'),
+     ' Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).'),
     ('### Main thread per module (ms, peaks from %d ms)',
      'Module | last %d s | count | peaks | since start | most frequent entry | most expensive entry',
      'No entry measured yet.',
      'other %d modules',
      'Atlas total %s s of %d s on the main thread.',
-     ' Open context menus count (diagnostic mode off).'));
+     ' Open context menus count (plugin times not measured).'));
 
   /// <summary>Zeile: Modul, Fenster, Anzahl, Spitzen, seit Start, häufigster, teuerster Eintrag.</summary>
   cRow = '%s | %s | %d | %d | %s | %s | %s';
