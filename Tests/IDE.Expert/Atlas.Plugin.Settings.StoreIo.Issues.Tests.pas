@@ -447,6 +447,7 @@ procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ASettings.IssuesNotify, 'Meldungen (#1271) aus');
   Assert.AreEqual(10, ASettings.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(30, ASettings.IssuesNotifyHistoryDays, 'Verlauf der Meldungen (#3743)');
   Assert.AreEqual('assignedOrCreated', ASettings.IssuesNotifyScope);
   Assert.IsTrue(ASettings.IssuesAttach, 'Anhängen (#1276) an');
   Assert.AreEqual('', ASettings.IssuesAttachLogFiles);
@@ -538,6 +539,17 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(1000, ASettings.IssuesAiSummaryMinComments, 'höchstens 1000');
 end;
+/// <summary>Verlauf der Meldungen (#3743): 0 = nur für diese Sitzung, sonst bis zu einem Jahr.</summary>
+procedure NormalizeIssuesNotifyHistory(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesNotifyHistoryDays := -1;
+  ASettings.Normalize;
+  Assert.AreEqual(0, ASettings.IssuesNotifyHistoryDays, 'unter 0: aus');
+  ASettings.IssuesNotifyHistoryDays := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(365, ASettings.IssuesNotifyHistoryDays, 'höchstens ein Jahr');
+end;
+
 /// <summary>Meine Issues (#765, #1271): Normalisieren.</summary>
 procedure NormalizeIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -675,6 +687,7 @@ begin
   ASettings.IssuesAiSummaryMinComments := 3;
   ASettings.IssuesNotify := True;
   ASettings.IssuesNotifyIntervalMinutes := 5;
+  ASettings.IssuesNotifyHistoryDays := 7;
   ASettings.IssuesNotifyScope := 'assigned';
   ASettings.IssuesAttach := False;
   ASettings.IssuesAttachLogFiles := '$(ProjectDir)\logs\*.log;C:\Temp\app.log';
@@ -757,6 +770,7 @@ begin
   Assert.AreEqual(3, ALoaded.IssuesAiSummaryMinComments);
   Assert.IsTrue(ALoaded.IssuesNotify);
   Assert.AreEqual(5, ALoaded.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(7, ALoaded.IssuesNotifyHistoryDays);
   Assert.AreEqual('assigned', ALoaded.IssuesNotifyScope);
   Assert.IsFalse(ALoaded.IssuesAttach);
   Assert.AreEqual('$(ProjectDir)\logs\*.log;C:\Temp\app.log', ALoaded.IssuesAttachLogFiles);
@@ -821,6 +835,7 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   AssertIssuesDefaults(mSettings);
   NormalizeIssuesOptions(mSettings);
+  NormalizeIssuesNotifyHistory(mSettings);
   NormalizeIssuesAiSummary(mSettings);
   SetIssuesOptions(mSettings);
   mStore := TMemoryStore.Create;

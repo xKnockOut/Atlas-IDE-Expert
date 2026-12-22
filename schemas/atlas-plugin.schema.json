@@ -13644,6 +13644,18 @@
       "x-control": "Zahl (2–1440)",
       "x-issue": "#1271"
     },
+    "IssuesNotifyHistoryDays": {
+      "type": "integer",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 365,
+      "description": "So viele Tage bleiben die Meldungen in der Benachrichtigungszentrale (Quelle „Issues“) stehen, gelesen oder ungelesen, auch nach einem Neustart der IDE; höchstens 200 je Verbindung, gespeichert ohne Token in notify-history.json neben notify.json. 0: Meldungen nur für diese Sitzung, der gespeicherte Verlauf wird gelöscht.",
+      "x-key": "issues.notify.historyDays",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Zahl (0–365)",
+      "x-issue": "#3743"
+    },
     "IssuesNotifyScope": {
       "type": "string",
       "enum": [

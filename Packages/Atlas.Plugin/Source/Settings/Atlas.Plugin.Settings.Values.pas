@@ -3644,6 +3644,10 @@ type
     /// MaxIssuesNotifyMinutes.</summary>
     property IssuesNotifyIntervalMinutes: Integer read FIssueWork.IssuesNotifyIntervalMinutes
       write FIssueWork.IssuesNotifyIntervalMinutes;
+    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
+    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
+    property IssuesNotifyHistoryDays: Integer read FIssueWork.IssuesNotifyHistoryDays
+      write FIssueWork.IssuesNotifyHistoryDays;
     /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
     /// (Vorgabe) oder IssuesNotifyWatched.</summary>
     property IssuesNotifyScope: string read FIssueWork.IssuesNotifyScope write FIssueWork.IssuesNotifyScope;

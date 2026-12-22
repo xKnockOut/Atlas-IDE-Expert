@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NotifyPlan.Tests;
 
 // Entscheidungen der Meldungen zu meinen Issues (#1271, #1967) ohne IDE: Fälligkeit, Anmeldename, Fehlermeldung,
-// Ein- und Ausschalten, Tracker und Sprungstelle einer Meldung, Punkte je Tracker.
+// Ein- und Ausschalten, Tracker und Sprungstelle einer Meldung, Punkte je Tracker, Meldungen im Verlauf (#3743).
 
 interface
 
@@ -33,6 +33,12 @@ type
     procedure AnchorPrefersReopenComment;
     [Test]
     procedure UnseenPerRepository;
+    /// <summary>#3743: Mit Verlauf kommt jede Meldung einzeln, sonst fasst die Sammelmeldung zusammen.</summary>
+    [Test]
+    procedure HistoryTakesEveryNotice;
+    /// <summary>#3743: Eine gespeicherte Meldung öffnet über die Verbindung von heute, mit ihrem Repository.</summary>
+    [Test]
+    procedure StoredTargetUsesKnownConnection;
   end;
 
 implementation
@@ -193,6 +199,31 @@ begin
     1E-9);
   Assert.AreEqual(Double(0), Double(TAtlasNotifyPlan.UnseenAnchor(mConnection, Repository('owner/repo'), '#13')),
     1E-9, 'anderes Repository');
+end;
+
+procedure TAtlasNotifyPlanTests.HistoryTakesEveryNotice;
+begin
+  Assert.AreEqual(TAtlasTrackerNotify.cMaxNotices, TAtlasNotifyPlan.NoticeLimit(False));
+  Assert.IsTrue(TAtlasNotifyPlan.NoticeLimit(True) < 0);
+end;
+
+procedure TAtlasNotifyPlanTests.StoredTargetUsesKnownConnection;
+var
+  mYouTrack, mFound: TAtlasTrackerTarget;
+begin
+  mYouTrack := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://firma.example/youtrack', 'ATL', '');
+  mYouTrack.Language := 'de';
+  mFound := TAtlasNotifyPlan.KnownTarget([Repository('firma/a'), mYouTrack],
+    TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://firma.example', '', ''));
+  Assert.AreEqual('https://firma.example/youtrack', mFound.Url);
+  Assert.AreEqual('ATL', mFound.Project, 'ohne eigenes Projekt das der Verbindung');
+  Assert.AreEqual('de', mFound.Language);
+  mFound := TAtlasNotifyPlan.KnownTarget([mYouTrack, Repository('firma/a')], Repository('firma/b'));
+  Assert.AreEqual(TAtlasTrackerTarget.cGitHub, mFound.Provider);
+  Assert.AreEqual('firma/b', mFound.Project);
+  mFound := TAtlasNotifyPlan.KnownTarget([Repository('firma/a')],
+    TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://weg.example', '', ''));
+  Assert.AreEqual('https://weg.example', mFound.Url, 'Verbindung gibt es nicht mehr');
 end;
 
 initialization
