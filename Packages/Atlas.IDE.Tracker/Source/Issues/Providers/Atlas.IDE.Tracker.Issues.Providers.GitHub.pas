@@ -78,6 +78,8 @@
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
+/// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
+///   erbt der Anbieter von Atlas.IDE.Tracker.Issues.GitHubQueryParts.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
 /// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
@@ -92,13 +94,14 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
+  Atlas.IDE.Tracker.Issues.GitHubQueryParts,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  TAtlasGitHubTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasGitHubTracker = class(TAtlasGitHubQueryParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
     IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerOpenIssues)
   public const

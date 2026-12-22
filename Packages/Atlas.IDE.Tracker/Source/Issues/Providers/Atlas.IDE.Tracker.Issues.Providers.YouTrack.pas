@@ -85,7 +85,10 @@
 /// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
 ///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+/// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
+///   Zählen ohne Laden (#2440): erbt der Anbieter von
+///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -97,6 +100,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryParts,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -105,7 +109,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasYouTrackTracker = class(TAtlasYouTrackQueryParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
     IAtlasTrackerFlow, IAtlasTrackerOpenIssues)

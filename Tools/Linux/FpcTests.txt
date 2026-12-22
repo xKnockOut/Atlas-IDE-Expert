@@ -2315,6 +2315,12 @@ Atlas.IDE.Tracker.Issues.NewIssueGitHub.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.Tests
+Atlas.IDE.Tracker.Issues.YouTrackQueryText.Tests
+Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests
+Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests
+Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.GitHubCounts.Tests
+Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests
