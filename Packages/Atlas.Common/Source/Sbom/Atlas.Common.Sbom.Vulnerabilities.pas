@@ -7,7 +7,7 @@
 ///   libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)
 ///     CVE-2023-0286  hoch  X.400 address type confusion
 ///     OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates
-///   sqlite3.dll 3.45.1.0 (SQLite 3.45.1): OSV.dev kennt keine Schwachstellen zu version-3.45.1
+///   sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1 (kein Beleg für Sicherheit)
 ///   Geprüft: 2 von 9 Komponenten (7 ohne Paketkennung)
 ///
 /// Abgefragt werden nur Komponenten mit Paketkennung (Atlas.Common.Sbom.KnownLibraries); hinaus gehen nur Paketkennung
@@ -15,9 +15,10 @@
 /// Antwort erspart die Anfrage, solange sie jung genug ist; kommt keine neue, gilt die alte mit dem Hinweis auf ihr
 /// Alter. Ohne Netz bleibt es bei einer Anfrage: Die übrigen Komponenten tragen denselben Grund, das Lebensende
 /// bekannter Fassungen steht trotzdem im Bericht. Lehnt OSV.dev nur eine Anfrage ab, betrifft das nur ihre Komponente.
-/// Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs. „Kennt keine“ heißt nicht „sicher“: Der Text nennt
-/// Tag bzw. Package-URL, nach denen gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen.
-/// </remarks>
+/// Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs. „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
+/// nicht zu jedem Tag alle Schwachstellen, die es kennt. Der Text sagt das und nennt Tag bzw. Package-URL, nach denen
+/// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nie
+/// beantwortet (pkg:github), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
 unit Atlas.Common.Sbom.Vulnerabilities;
 
 interface
@@ -46,7 +47,8 @@ type
     /// <summary>Bericht für den Menschen, ohne Zeilenende am Schluss.</summary>
     class function Text(const AReport: TSbomVulnerabilityReport): string; static;
     /// <summary>Schreibt AReport als Objekt "vulnerabilities" in AWriter: checked (mit Antwort), unanswered,
-    /// components und je Komponente mit Paketkennung ein Eintrag in items.</summary>
+    /// unsupported (kann OSV.dev nicht beantworten), components und je Komponente mit Paketkennung ein Eintrag in
+    /// items.</summary>
     class procedure Write(AWriter: TSbomJsonWriter; const AReport: TSbomVulnerabilityReport); static;
     /// <summary>Warum AReport nicht auf dem heutigen Stand ist: der Grund der ersten Komponente ohne Antwort, sonst Tag
     /// und Grund der ersten, für die nur eine alte gilt; '' = alle haben eine neue.</summary>
@@ -73,7 +75,7 @@ uses
 type
   /// <summary>Texte des Abgleichs und des Berichts in beiden Sprachen (#1458).</summary>
   TVulnerabilityText = (Unreachable, Rejected, NoNetwork, Unreadable, TooManyPages, TimeLimit, NotChecked, NoneKnown,
-    Unlisted, EndOfLife, Stale, Counts, Unanswered);
+    Unlisted, EndOfLife, Stale, Counts, Unanswered, UnansweredType, Unsupported);
   /// <summary>Teile der Meldung zu einer Komponente (FindingText).</summary>
   TFindingText = (One, Several, More, Imprecise, EndOfLife, LoadedBy, Stale);
 
@@ -88,14 +90,18 @@ const
     (De: 'Antwort von OSV.dev hat mehr als %d Seiten'; En: 'answer from OSV.dev has more than %d pages'),
     (De: 'Zeitlimit für OSV.dev erreicht'; En: 'time limit for OSV.dev reached'),
     (De: '%s: nicht geprüft (%s)'; En: '%s: not checked (%s)'),
-    (De: '%s: OSV.dev kennt keine Schwachstellen zu %s'; En: '%s: OSV.dev knows no vulnerabilities for %s'),
+    (De: '%s: keine Treffer bei OSV.dev zu %s (kein Beleg für Sicherheit)';
+      En: '%s: no hits at OSV.dev for %s (no proof of safety)'),
     (De: 'Treffer zum selben Repository, die diese Fassung nicht aufführen: %d (zählen nicht)';
      En: 'hits for the same repository that do not list this version: %d (not counted)'),
     (De: '%s seit %s ohne öffentliche Updates'; En: '%s without public updates since %s'),
     (De: 'Antwort vom %s, keine neue: %s'; En: 'answer of %s, no new one: %s'),
     (De: 'Geprüft: %d von %d Komponenten (%d ohne Paketkennung)';
       En: 'Checked: %d of %d components (%d without package id)'),
-    (De: 'Ohne Antwort von OSV.dev: %d'; En: 'Without an answer from OSV.dev: %d'));
+    (De: 'Ohne Antwort von OSV.dev: %d'; En: 'Without an answer from OSV.dev: %d'),
+    (De: 'OSV.dev beantwortet keine Package-URLs der Art %s';
+      En: 'OSV.dev does not answer package URLs of type %s'),
+    (De: 'Von OSV.dev nicht zu beantworten: %d'; En: 'Not answerable by OSV.dev: %d'));
 
   cSeverityTexts: array[TSbomSeverity] of TAtlasText = (
     (De: 'unbekannt'; En: 'unknown'),
@@ -125,7 +131,7 @@ const
   cNameSeparator = ', ';
   cIndent = '  ';
   cIsoDay = 'yyyy-mm-dd';
-  cStates: array[TSbomCheckState] of string = ('checked', 'failed');
+  cStates: array[TSbomCheckState] of string = ('checked', 'failed', 'unsupported');
 
 /// <summary>ATime als Tag (JJJJ-MM-TT), unabhängig von den Ländereinstellungen.</summary>
 function IsoDay(ATime: TDateTime): string;
@@ -266,7 +272,15 @@ procedure TVulnerabilityRun.Answer(var ACheck: TSbomComponentCheck);
 var
   mEntry, mNew: TSbomCachedVulnerabilities;
   mKnown, mFresh: Boolean;
+  mType: string;
 begin
+  mType := TSbomOsv.UnansweredType(ACheck.Package);
+  if mType <> '' then
+  begin
+    ACheck.State := TSbomCheckState.Unsupported;
+    ACheck.Error := cTexts[TVulnerabilityText.UnansweredType].Fmt([mType]);
+    Exit;
+  end;
   mKnown := Remembered(ACheck, mEntry, mFresh);
   mNew := Default(TSbomCachedVulnerabilities);
   if not mFresh and Query(ACheck.Package, mNew, ACheck.Error) then
@@ -358,7 +372,7 @@ function CheckText(const ACheck: TSbomComponentCheck): string;
 var
   mVuln: TSbomVulnerability;
 begin
-  if ACheck.State = TSbomCheckState.Failed then
+  if ACheck.State <> TSbomCheckState.Checked then
   begin
     Result := cTexts[TVulnerabilityText.NotChecked].Fmt([TSbomVulnerabilities.LabelOf(ACheck), ACheck.Error]);
   end
@@ -584,14 +598,21 @@ begin
   AWriter.CloseArray;
 end;
 
+/// <summary>Zahl der Komponenten von AReport mit einer Antwort.</summary>
+function CheckedCount(const AReport: TSbomVulnerabilityReport): Integer;
+begin
+  Result := Length(AReport.Checks) - AReport.Unanswered - AReport.Unsupported;
+end;
+
 class procedure TSbomVulnerabilities.Write(AWriter: TSbomJsonWriter; const AReport: TSbomVulnerabilityReport);
 var
   mCheck: TSbomComponentCheck;
 begin
   AWriter.OpenObject('vulnerabilities');
   AWriter.Text('source', 'osv');
-  AWriter.Number('checked', Length(AReport.Checks) - AReport.Unanswered);
+  AWriter.Number('checked', CheckedCount(AReport));
   AWriter.Number('unanswered', AReport.Unanswered);
+  AWriter.Number('unsupported', AReport.Unsupported);
   AWriter.Number('components', AReport.Components);
   AWriter.OpenArray('items');
   for mCheck in AReport.Checks do
@@ -611,11 +632,15 @@ begin
   begin
     Result := Result + CheckText(mCheck) + sLineBreak;
   end;
-  Result := Result + cTexts[TVulnerabilityText.Counts].Fmt([Length(AReport.Checks) - AReport.Unanswered,
-    AReport.Components, AReport.Components - Length(AReport.Checks)]);
+  Result := Result + cTexts[TVulnerabilityText.Counts].Fmt([CheckedCount(AReport), AReport.Components,
+    AReport.Components - Length(AReport.Checks)]);
   if AReport.Unanswered > 0 then
   begin
     Result := Result + sLineBreak + cTexts[TVulnerabilityText.Unanswered].Fmt([AReport.Unanswered]);
+  end;
+  if AReport.Unsupported > 0 then
+  begin
+    Result := Result + sLineBreak + cTexts[TVulnerabilityText.Unsupported].Fmt([AReport.Unsupported]);
   end;
 end;
 

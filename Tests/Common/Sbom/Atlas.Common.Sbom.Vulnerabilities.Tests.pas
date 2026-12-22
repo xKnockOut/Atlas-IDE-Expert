@@ -97,6 +97,9 @@ type
     /// <summary>Steht eine Schwachstelle auf Seite 1 und unter ihrem Alias auf Seite 2, zählt sie einmal.</summary>
     [Test]
     procedure AliasOnTheNextPageCountsOnce;
+    /// <summary>pkg:github kann OSV.dev nicht beantworten: keine Anfrage, nicht „geprüft“, kein Ausfall.</summary>
+    [Test]
+    procedure RepositoryPurlIsNotChecked;
   end;
 
 implementation
@@ -216,7 +219,8 @@ begin
     'libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)' + sLineBreak +
     '  CVE-2023-0286  hoch  X.400 address type confusion' + sLineBreak +
     '  OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates' + sLineBreak +
-    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): OSV.dev kennt keine Schwachstellen zu version-3.45.1' + sLineBreak +
+    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1 ' +
+    '(kein Beleg für Sicherheit)' + sLineBreak +
     'Geprüft: 2 von 4 Komponenten (2 ohne Paketkennung)', mText);
 end;
 
@@ -426,8 +430,8 @@ begin
   FOptions.Cache := TMemoryVulnerabilityCache.Create;
   mSqlite := [RuntimeLibrary('sqlite3.dll', '3.45.1.0')];
   FHttp.Say(cSqliteTag, '{"vulns":[{"id":"CVE-2025-6965","affected":[{"versions":["version-3.44.0"]}]}]}');
-  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), 'keine Schwachstellen zu version-3.45.1' + sLineBreak +
-    cLine);
+  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), 'zu version-3.45.1 (kein Beleg für Sicherheit)' +
+    sLineBreak + cLine);
   Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), cLine);
   Assert.AreEqual(1, Integer(FHttp.Bodies.Count), 'die zweite Antwort ist gemerkt');
 end;
@@ -519,6 +523,27 @@ begin
   Assert.AreEqual(2, Integer(Length(mReport.Checks[0].Vulnerabilities)));
   Assert.AreEqual('CVE-2023-0286', mReport.Checks[0].Vulnerabilities[0].Id);
   Assert.AreEqual('CVE-2', mReport.Checks[0].Vulnerabilities[1].Id);
+end;
+
+procedure TSbomVulnerabilitiesTests.RepositoryPurlIsNotChecked;
+var
+  mSynEdit: TSbomComponent;
+  mReport: TSbomVulnerabilityReport;
+begin
+  mSynEdit := Library_('SynEdit');
+  mSynEdit.Purl := 'pkg:github/pyscripter/synedit@2.1.6';
+  mReport := Check([mSynEdit, RuntimeLibrary('sqlite3.dll', '3.45.1.0')]);
+  Assert.AreEqual(1, FHttp.Bodies.Count);
+  Assert.AreEqual(Ord(TSbomCheckState.Unsupported), Ord(mReport.Checks[0].State));
+  Assert.AreEqual(1, mReport.Unsupported);
+  Assert.AreEqual(0, mReport.Unanswered);
+  Assert.AreEqual(
+    'SynEdit 1.0 (pkg:github/pyscripter/synedit@2.1.6): nicht geprüft (OSV.dev beantwortet keine Package-URLs der ' +
+    'Art pkg:github)' + sLineBreak +
+    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1 ' +
+    '(kein Beleg für Sicherheit)' + sLineBreak +
+    'Geprüft: 1 von 2 Komponenten (0 ohne Paketkennung)' + sLineBreak +
+    'Von OSV.dev nicht zu beantworten: 1', TSbomVulnerabilities.Text(mReport));
 end;
 
 end.

@@ -43,6 +43,9 @@ type
     class function Distinct(const AVulns: TArray<TSbomVulnerability>): TArray<TSbomVulnerability>; static;
     /// <summary>Treffer sortieren: höchster Schweregrad zuerst, dann nach Kennung.</summary>
     class procedure Sort(var AVulns: TArray<TSbomVulnerability>); static;
+    /// <summary>Art der Package-URL (pkg:github), wenn OSV.dev sie nicht führt: Die Antwort wäre immer leer, auch bei
+    /// bekannten Schwachstellen. '' = OSV.dev kann APackage beantworten.</summary>
+    class function UnansweredType(const APackage: TSbomPackageId): string; static;
   end;
 
 implementation
@@ -58,6 +61,8 @@ uses
 
 const
   cEllipsis = '…';
+  /// <summary>Arten von Package-URLs ohne Ökosystem bei OSV.dev: Quelltextablagen statt Paketregister.</summary>
+  cUnansweredTypes: array[0..2] of string = ('pkg:github', 'pkg:gitlab', 'pkg:bitbucket');
 
 /// <summary>Stufe aus database_specific.severity (GitHub: LOW, MODERATE, HIGH, CRITICAL); Unknown sonst.</summary>
 function DatabaseSeverity(const AText: string): TSbomSeverity;
@@ -233,6 +238,20 @@ begin
       Result := Result + [mVuln];
     end;
   end;
+end;
+
+class function TSbomOsv.UnansweredType(const APackage: TSbomPackageId): string;
+var
+  mType: string;
+begin
+  for mType in cUnansweredTypes do
+  begin
+    if StartsText(mType + '/', APackage.Purl) then
+    begin
+      Exit(mType);
+    end;
+  end;
+  Result := '';
 end;
 
 class procedure TSbomOsv.Sort(var AVulns: TArray<TSbomVulnerability>);
