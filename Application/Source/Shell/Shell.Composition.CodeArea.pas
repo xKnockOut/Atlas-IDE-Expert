@@ -168,10 +168,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
   Adapters.Lsp.CompanionFiles,
   Atlas.Common.Index.LibraryNameCache,
   Core.Workspace.Listings,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -762,7 +762,7 @@ begin
         Result := ForceDirectories(ExtractFileDir(AFileName));
         if Result then
         begin
-          TFile.WriteAllText(AFileName, AText, TEncoding.UTF8);
+          TAtomicFile.WriteText(AFileName, AText, TEncoding.UTF8);
         end;
       except
         on E: Exception do
