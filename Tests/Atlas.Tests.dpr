@@ -2202,6 +2202,8 @@ uses
   Atlas.IDE.Tracker.Issues.BlamePlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BlamePlan.pas',
   Atlas.IDE.Tracker.Issues.BlamePlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.BlamePlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.SprintLoad in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.SprintLoad.pas',
+  Atlas.IDE.Tracker.Issues.SprintReport in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.SprintReport.pas',
+  Atlas.IDE.Tracker.Issues.SprintReport.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.SprintReport.Tests.pas',
   Atlas.IDE.Tracker.Issues.SprintLoad.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.SprintLoad.Tests.pas',
   Atlas.IDE.Tracker.Issues.CommentPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas',
   Atlas.IDE.Tracker.Issues.CommentPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.CommentPlan.Tests.pas',

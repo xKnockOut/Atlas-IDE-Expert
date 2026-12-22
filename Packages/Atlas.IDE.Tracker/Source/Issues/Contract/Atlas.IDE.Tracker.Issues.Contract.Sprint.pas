@@ -51,6 +51,9 @@ type
     /// <summary>Velocity der letzten Sprints, ältester zuerst (höchstens drei).</summary>
     Velocity: TArray<Double>;
     VelocityNames: TArray<string>;
+    /// <summary>Die Ist-Linie stammt ganz oder bis zu einem früheren Tag aus dem Bericht des Trackers; Ideal und
+    /// Previous beginnen dann bei seinem ersten Wert. Alle übrigen Zahlen bleiben die der Karten.</summary>
+    FromReport: Boolean;
     Fetched: TDateTime;
   end;
 
