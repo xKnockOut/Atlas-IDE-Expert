@@ -26,8 +26,8 @@ uses
   Atlas.IDE.VersionControl.CommitMessage.Contract;
 
 type
-  /// <summary>Schickt AArguments mit atlas.server.commitMessage an den Server; ADone bekommt die Antwort im Hauptthread.
-  /// False ohne laufenden Server, dann kommt ADone nicht.</summary>
+  /// <summary>Schickt AArguments mit atlas.server.commitMessage an den Server; ADone bekommt die Antwort im
+  /// Hauptthread. False ohne laufenden Server, dann kommt ADone nicht.</summary>
   TAtlasCommitMessageAsk = reference to function(const AArguments: string; const ADone: TProc<string>): Boolean;
 
   /// <summary>Zeigt den Dialog zur Anfrage ARequest an den Anbieter AAi; ihre Aufgabe ist die Vorlage. True nach der

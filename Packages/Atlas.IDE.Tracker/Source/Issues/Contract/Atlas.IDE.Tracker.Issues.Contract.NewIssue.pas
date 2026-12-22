@@ -12,9 +12,11 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.IssueDrafts.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssueHints;
 
 type
 {$SCOPEDENUMS ON}
@@ -183,6 +185,24 @@ type
     class function Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult; static;
   end;
 
+  /// <summary>Ein Issue, das zum Entwurf passen könnte (#2643).</summary>
+  TAtlasNewIssueSimilar = record
+    /// <summary>Kennung wie im Tracker: "#812", "ATL-123".</summary>
+    Key: string;
+    Title: string;
+    /// <summary>Zustand wie im Tracker; '' unbekannt.</summary>
+    State: string;
+    /// <summary>Seite des Issues für den Browser; '' ohne.</summary>
+    Page: string;
+    /// <summary>"#812 Zugriffsverletzung beim Schließen (open)"; ohne Zustand keine Klammer.</summary>
+    function Text: string;
+  end;
+
+  TAtlasNewIssueSimilarDone = reference to procedure(const AIssues: TArray<TAtlasNewIssueSimilar>);
+  /// <summary>Ähnliche Issues im Tracker ATarget im Hintergrund suchen; ADone im Hauptthread.</summary>
+  TAtlasNewIssueSimilarEvent = reference to procedure(const ATarget: TAtlasTrackerTarget;
+    const ADone: TAtlasNewIssueSimilarDone);
+
   /// <summary>Wohin die Kennung nach dem Anlegen kommt: Datei und Zeile wie beim Öffnen des Dialogs.</summary>
   TAtlasNewIssuePlace = record
     Valid: Boolean;
@@ -220,8 +240,11 @@ type
     function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
     /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
     function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+    /// <summary>Der Typ für Fehler aus ATypes (#2643); '' ohne.</summary>
+    function BugType(const ATypes: TArray<string>): string;
+    /// <summary>Index der Vorlage für Fehler in AForms (#2643); -1 ohne.</summary>
+    function BugForm(const AForms: TArray<TAtlasIssueForm>): Integer;
   end;
-
 
   /// <summary>Ein Eintrag der Klappliste „Tracker“.</summary>
   TAtlasNewIssueTracker = record
@@ -247,15 +270,24 @@ type
     IncludeCode: Boolean;
     /// <summary>„gleich beginnen“ möglich (Bereich „Meine Issues“ an).</summary>
     CanStart: Boolean;
-    /// <summary>Version des Plugins und der IDE für die Vorbelegung einer Vorlage (#2137); Code und Befund
-    /// ergänzt der Dialog aus Code und Description.</summary>
+    /// <summary>Version des Plugins und der IDE für die Vorbelegung einer Vorlage (#2137); Code ergänzt der Dialog
+    /// aus Code, ein leerer Befund ist die Beschreibung.</summary>
     Facts: TAtlasIssueFormFacts;
+    /// <summary>Issue zu einem Fehler (#2643): Typ und Vorlage für Fehler vorwählen.</summary>
+    Bug: Boolean;
+    /// <summary>Ähnliche Issues suchen (#2643); nil = keine Zeile „Ähnlich“.</summary>
+    OnSimilar: TAtlasNewIssueSimilarEvent;
     /// <summary>Feld-Id → Platzhalter (issues.github.templateFields, .atlas tracker.templateFields).</summary>
     Mappings: TAtlasIssueFormMappings;
     /// <summary>Adresse im Browser öffnen („Im Browser fortsetzen“); nil = Knopf fehlt.</summary>
     OnBrowse: TProc<string>;
     /// <summary>Vorlagen, Beschreibung und Texte zum Ergebnis; nie nil, wenn der Dialog öffnet.</summary>
     Rules: IAtlasNewIssueRules;
+    /// <summary>Hinweise zu einem Fehlerbericht (#2646); nil = keine Zeilen „Hinweise“ (issues.create.bugCheck aus).
+    /// </summary>
+    HintRules: IAtlasNewIssueHintRules;
+    /// <summary>Versionen, Wurzeln und Namen für HintRules.</summary>
+    HintFacts: TAtlasNewIssueHintFacts;
     /// <summary>Leere Vorbelegung ohne Tracker; Code mitnehmen ist an.</summary>
     class function Empty: TAtlasNewIssueSetup; static;
   end;
@@ -302,6 +334,11 @@ type
     /// <summary>Aus einem Absturzfall (#1355): ATitle und ADescription vorgeschlagen, AFiles nach dem Anlegen
     /// zum Anhängen vorgewählt.</summary>
     procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
+    /// <summary>Wie Enabled, dazu issues.create.fromCrash (#2643).</summary>
+    function BugsEnabled: Boolean;
+    /// <summary>Entwurf zu einer Exception, einem Absturz- oder Leckbericht (#2643): Stapel, Umgebung und Schritte
+    /// vorbelegt, Typ „Fehler“ vorgewählt, ähnliche Issues kommen nach. Ohne BugsEnabled wirkungslos.</summary>
+    procedure FromBug(const ASource: TAtlasIssueDraftSource);
   end;
 
 implementation
@@ -407,6 +444,17 @@ begin
   Result.Dropped := TAtlasGitHubDropped.Empty;
 end;
 
+{ TAtlasNewIssueSimilar }
+
+function TAtlasNewIssueSimilar.Text: string;
+begin
+  Result := Trim(Key + ' ' + Title);
+  if State <> '' then
+  begin
+    Result := Result + ' (' + State + ')';
+  end;
+end;
+
 { TAtlasNewIssueTracker }
 
 class function TAtlasNewIssueTracker.Create(const ACaption: string;
@@ -425,6 +473,7 @@ begin
   Result.IncludeCode := True;
   Result.Mappings := nil;
   Result.OnBrowse := nil;
+  Result.OnSimilar := nil;
   Result.Rules := nil;
 end;
 

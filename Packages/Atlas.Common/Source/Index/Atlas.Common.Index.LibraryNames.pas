@@ -4,9 +4,14 @@
 /// Leichter Namensindex der Bibliothek (#4020): nur die Namen auf oberster Ebene im interface-Teil der Units aus
 /// Bibliotheks- und Browsing-Pfaden (TLibraryNameScan), ohne Rümpfe, Verwendungen und Mitglieder.
 /// - Refresh gleicht eine Dateiliste mit einem bekannten Stand ab (Cache oder vorheriger Aufbau): Units mit gleicher
-///   Änderungszeit und Größe werden übernommen, die übrigen gelesen, fehlende entfallen.
+///   Änderungszeit und Größe werden übernommen, die übrigen gelesen, fehlende entfallen. Bedingte Zweige gelten nach
+///   den Symbolen der Quelle; {$I}-Dateien sucht es im Ordner der Unit und in den Ordnern aller Units. Ändert sich nur
+///   eine Include-Datei, bleibt der bekannte Stand.
 /// - Snapshot macht daraus die flache Liste aller Namen mit Zeichenmaske wie beim Namensindex des Index (#617);
-///   die Vervollständigung prüft damit fast alle Namen ohne den unscharfen Vergleich.
+///   die Vervollständigung prüft damit fast alle Namen ohne den unscharfen Vergleich. Namen aus RTL, VCL und FMX stehen
+///   vor denen fremder Komponenten.
+/// - UnitsDeclaring findet die Units zu einem Namen über eine Hashtabelle im Schnappschuss (Schnellkorrektur „Unit
+///   einbinden“).
 /// Prüfregeln, Referenzen und Umbenennen sehen diese Namen nie: Sie stehen nicht im Symbolindex.</remarks>
 unit Atlas.Common.Index.LibraryNames;
 
@@ -23,6 +28,16 @@ type
     UnitName: string;
     /// <summary>Pfad der .pas-Datei.</summary>
     FileName: string;
+  end;
+
+  /// <summary>Woraus der Namensindex entsteht.</summary>
+  TLibraryNameSource = record
+    Files: TArray<TLibraryNameFile>;
+    /// <summary>Vordefinierte Symbole von Plattform und Compiler (TIndexProjectFiles.LibraryDefines) für die bedingten
+    /// Zweige; nil = überall der erste Zweig.</summary>
+    Defines: TArray<string>;
+    /// <summary>Cache-Datei zu Defines (TLibraryNameCache.FileFor); '' = ohne.</summary>
+    CacheFile: string;
   end;
 
   /// <summary>Änderungszeit und Größe einer Datei; False, wenn sie fehlt.</summary>
@@ -49,15 +64,21 @@ type
     Cancelled: Boolean;
   end;
 
+  /// <summary>Abgleich mit den Dateien, Schnappschuss und Suche; ohne eigenen Zustand.</summary>
   TLibraryNameIndex = record
   public
-    /// <summary>Units zu AFiles: aus AKnown übernommen, wenn Änderungszeit und Größe gleich sind, sonst über AIo
-    /// gelesen; fehlende entfallen. ACancelled (optional) bricht ab, das Ergebnis ist dann unvollständig.</summary>
-    class function Refresh(const AFiles: TArray<TLibraryNameFile>; const AKnown: TArray<TLibraryNameUnit>;
+    /// <summary>Units zu ASource.Files: aus AKnown (mit denselben Symbolen gelesen) übernommen, wenn Änderungszeit und
+    /// Größe gleich sind, sonst über AIo gelesen; fehlende entfallen. ACancelled (optional) bricht ab, das Ergebnis ist
+    /// dann unvollständig.</summary>
+    class function Refresh(const ASource: TLibraryNameSource; const AKnown: TArray<TLibraryNameUnit>;
       const AIo: TLibraryNameIo; const ACancelled: TIndexCancelled; out AStats: TLibraryNameStats):
       TArray<TLibraryNameUnit>; static;
-    /// <summary>Schnappschuss mit allen Namen aus AUnits in Reihenfolge.</summary>
+    /// <summary>Schnappschuss mit allen Namen aus AUnits: zuerst die Units aus RTL, VCL und FMX, sonst in Reihenfolge.
+    /// </summary>
     class function Snapshot(const AUnits: TArray<TLibraryNameUnit>): TLibraryNames; static;
+    /// <summary>Namen der Units, die AName deklarieren (ohne Groß-/Kleinschreibung), je Unit einmal in der Reihenfolge
+    /// des Schnappschusses.</summary>
+    class function UnitsDeclaring(const ANames: TLibraryNames; const AName: string): TArray<string>; static;
     /// <summary>Schlüssel der Dateiliste (ohne Groß-/Kleinschreibung); '' ohne Dateien.</summary>
     class function Key(const AFiles: TArray<TLibraryNameFile>): string; static;
     /// <summary>Units mit Quelltext aus Bibliotheks- und Browsing-Pfaden im Unit-Dateikatalog (#4019): Projekt-Units
@@ -73,7 +94,99 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.LibraryNameCache,
   Atlas.Common.Index.LibraryNameScan,
-  Atlas.Common.Index.NameIndex;
+  Atlas.Common.Index.LibraryUnits,
+  Atlas.Common.Index.NameIndex,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.IncludeFiles;
+
+type
+  /// <summary>Include-Dateien für die bedingten Zweige: jede Datei wird höchstens einmal gesucht und gelesen.</summary>
+  TLibraryIncludes = class
+  private
+    FIo: TLibraryNameIo;
+    /// <summary>Ordner aller Units in Reihenfolge.</summary>
+    FFolders: TArray<string>;
+    /// <summary>Gesuchte Dateien (klein): vorhanden?</summary>
+    FFound: TDictionary<string, Boolean>;
+    /// <summary>Gelesene Dateien (klein) und ihr Text.</summary>
+    FTexts: TDictionary<string, string>;
+    /// <summary>Gibt es AFileName?</summary>
+    function Exists(const AFileName: string): Boolean;
+    /// <summary>Text von AFileName; False, wenn sie nicht lesbar ist.</summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
+  public
+    /// <summary>Sucht über AIo in den Ordnern von AFiles.</summary>
+    constructor Create(const AFiles: TArray<TLibraryNameFile>; const AIo: TLibraryNameIo);
+    /// <summary>Gibt die gemerkten Texte frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Suche nach {$I}-Dateien; gilt, solange das Objekt lebt.</summary>
+    function Resolver: TIncludeResolver;
+  end;
+
+{ TLibraryIncludes }
+
+constructor TLibraryIncludes.Create(const AFiles: TArray<TLibraryNameFile>; const AIo: TLibraryNameIo);
+var
+  mFile: TLibraryNameFile;
+  mFolder: string;
+  mKnown: TDictionary<string, Boolean>;
+begin
+  inherited Create;
+  FIo := AIo;
+  FFound := TDictionary<string, Boolean>.Create;
+  FTexts := TDictionary<string, string>.Create;
+  mKnown := TDictionary<string, Boolean>.Create;
+  try
+    for mFile in AFiles do
+    begin
+      mFolder := ExtractFileDir(mFile.FileName);
+      if not mKnown.ContainsKey(LowerCase(mFolder)) then
+      begin
+        mKnown.Add(LowerCase(mFolder), True);
+        FFolders := FFolders + [mFolder];
+      end;
+    end;
+  finally
+    mKnown.Free;
+  end;
+end;
+
+destructor TLibraryIncludes.Destroy;
+begin
+  FTexts.Free;
+  FFound.Free;
+  inherited Destroy;
+end;
+
+function TLibraryIncludes.Exists(const AFileName: string): Boolean;
+var
+  mStamp: TDateTime;
+  mSize: Int64;
+begin
+  if not FFound.TryGetValue(LowerCase(AFileName), Result) then
+  begin
+    Result := FIo.FileStat(AFileName, mStamp, mSize);
+    FFound.Add(LowerCase(AFileName), Result);
+  end;
+end;
+
+function TLibraryIncludes.ReadText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := FTexts.TryGetValue(LowerCase(AFileName), AText);
+  if not Result then
+  begin
+    Result := FIo.ReadText(AFileName, AText);
+    if Result then
+    begin
+      FTexts.Add(LowerCase(AFileName), AText);
+    end;
+  end;
+end;
+
+function TLibraryIncludes.Resolver: TIncludeResolver;
+begin
+  Result := TIncludeFiles.Resolver(FFolders, Exists, ReadText);
+end;
 
 /// <summary>Bekannte Units nach Dateiname (klein).</summary>
 function KnownByFile(const AKnown: TArray<TLibraryNameUnit>): TDictionary<string, Integer>;
@@ -87,8 +200,9 @@ begin
   end;
 end;
 
-/// <summary>Liest AFile über AIo zu AUnit; False, wenn die Datei fehlt oder nicht lesbar ist.</summary>
-function ReadUnit(const AFile: TLibraryNameFile; const AIo: TLibraryNameIo; AStamp: TDateTime; ASize: Int64;
+/// <summary>Liest AFile über AIo zu AUnit (ohne Stamp und Size), bedingte Zweige nach ASource; False,
+/// wenn die Datei fehlt oder nicht lesbar ist.</summary>
+function ReadUnit(const AFile: TLibraryNameFile; const AIo: TLibraryNameIo; const ASource: TPascalSource;
   out AUnit: TLibraryNameUnit): Boolean;
 var
   mText: string;
@@ -97,21 +211,81 @@ begin
   Result := AIo.ReadText(AFile.FileName, mText);
   if Result then
   begin
+    AUnit := TLibraryNameScan.Scan(mText, TPascalSource.Create(AFile.FileName, ASource.Defines,
+      ASource.ResolveInclude));
     AUnit.UnitName := AFile.UnitName;
     AUnit.FileName := AFile.FileName;
-    AUnit.Stamp := AStamp;
-    AUnit.Size := ASize;
-    AUnit.Names := TLibraryNameScan.Scan(mText);
+  end;
+end;
+
+/// <summary>Hashwert (FNV-1a) des Namens AName ohne Groß-/Kleinschreibung für eine Tabelle der Länge ALength
+/// (Zweierpotenz).</summary>
+function NameSlot(const AName: string; ALength: Integer): Integer;
+var
+  mIndex: Integer;
+  mHash: UInt64;
+begin
+  mHash := 2166136261;
+  for mIndex := 1 to Length(AName) do
+  begin
+    // Über UInt64 und maskiert: kein Überlauf bei eingeschalteter Überlaufprüfung.
+    mHash := ((mHash xor Ord(UpCase(AName[mIndex]))) * 16777619) and $FFFFFFFF;
+  end;
+  Result := Integer(mHash and UInt64(ALength - 1));
+end;
+
+/// <summary>Name zum Eintrag AEntry.</summary>
+function NameOf(const ANames: TLibraryNames; AEntry: Integer): string;
+begin
+  Result := ANames.Units[ANames.Entries[AEntry].UnitPos].Names[ANames.Entries[AEntry].NamePos].Name;
+end;
+
+/// <summary>Hashtabelle über die Einträge von ANames.</summary>
+procedure LinkNames(var ANames: TLibraryNames);
+var
+  mLength, mIndex, mSlot: Integer;
+begin
+  mLength := 1;
+  while mLength < Length(ANames.Entries) do
+  begin
+    mLength := mLength * 2;
+  end;
+  SetLength(ANames.Heads, mLength);
+  for mIndex := 0 to High(ANames.Heads) do
+  begin
+    ANames.Heads[mIndex] := -1;
+  end;
+  SetLength(ANames.Next, Length(ANames.Entries));
+  // Von hinten: Der erste Eintrag einer Kette ist dann der vorderste.
+  for mIndex := High(ANames.Entries) downto 0 do
+  begin
+    mSlot := NameSlot(NameOf(ANames, mIndex), mLength);
+    ANames.Next[mIndex] := ANames.Heads[mSlot];
+    ANames.Heads[mSlot] := mIndex;
+  end;
+end;
+
+/// <summary>Zahl der Namen aller AUnits.</summary>
+function NameCount(const AUnits: TArray<TLibraryNameUnit>): Integer;
+var
+  mUnit: TLibraryNameUnit;
+begin
+  Result := 0;
+  for mUnit in AUnits do
+  begin
+    Inc(Result, Length(mUnit.Names));
   end;
 end;
 
 { TLibraryNameIndex }
 
-class function TLibraryNameIndex.Refresh(const AFiles: TArray<TLibraryNameFile>;
+class function TLibraryNameIndex.Refresh(const ASource: TLibraryNameSource;
   const AKnown: TArray<TLibraryNameUnit>; const AIo: TLibraryNameIo; const ACancelled: TIndexCancelled;
   out AStats: TLibraryNameStats): TArray<TLibraryNameUnit>;
 var
   mKnown: TDictionary<string, Integer>;
+  mIncludes: TLibraryIncludes;
+  mSource: TPascalSource;
   mResult: TList<TLibraryNameUnit>;
   mFile: TLibraryNameFile;
   mUnit: TLibraryNameUnit;
@@ -121,9 +295,11 @@ var
 begin
   AStats := Default(TLibraryNameStats);
   mKnown := KnownByFile(AKnown);
+  mIncludes := TLibraryIncludes.Create(ASource.Files, AIo);
   mResult := TList<TLibraryNameUnit>.Create;
   try
-    for mFile in AFiles do
+    mSource := TPascalSource.Create('', ASource.Defines, mIncludes.Resolver());
+    for mFile in ASource.Files do
     begin
       if Assigned(ACancelled) and ACancelled() then
       begin
@@ -140,8 +316,10 @@ begin
         mResult.Add(AKnown[mPos]);
         Inc(AStats.Reused);
       end
-      else if ReadUnit(mFile, AIo, mStamp, mSize, mUnit) then
+      else if ReadUnit(mFile, AIo, mSource, mUnit) then
       begin
+        mUnit.Stamp := mStamp;
+        mUnit.Size := mSize;
         mResult.Add(mUnit);
         Inc(AStats.Scanned);
       end
@@ -153,36 +331,77 @@ begin
     Result := mResult.ToArray;
   finally
     mResult.Free;
+    mIncludes.Free;
     mKnown.Free;
   end;
   AStats.Units := Length(Result);
-  for mUnit in Result do
-  begin
-    Inc(AStats.Names, Length(mUnit.Names));
-  end;
+  AStats.Names := NameCount(Result);
 end;
 
 class function TLibraryNameIndex.Snapshot(const AUnits: TArray<TLibraryNameUnit>): TLibraryNames;
 var
-  mCount, mUnitPos, mNamePos: Integer;
+  mCount, mHelpers, mUnitPos, mNamePos, mHelperPos: Integer;
+  mDelphi: Boolean;
 begin
+  Result := Default(TLibraryNames);
   Result.Units := AUnits;
   mCount := 0;
+  mHelpers := 0;
   for mUnitPos := 0 to High(AUnits) do
   begin
     Inc(mCount, Length(AUnits[mUnitPos].Names));
+    Inc(mHelpers, Length(AUnits[mUnitPos].Helpers));
   end;
   SetLength(Result.Entries, mCount);
+  SetLength(Result.Helpers, mHelpers);
   mCount := 0;
-  for mUnitPos := 0 to High(AUnits) do
+  mHelpers := 0;
+  for mDelphi := True downto False do
   begin
-    for mNamePos := 0 to High(AUnits[mUnitPos].Names) do
+    for mUnitPos := 0 to High(AUnits) do
     begin
-      Result.Entries[mCount].UnitPos := mUnitPos;
-      Result.Entries[mCount].NamePos := mNamePos;
-      Result.Entries[mCount].Mask := TImportNameIndex.MaskOf(AUnits[mUnitPos].Names[mNamePos].Name);
-      Inc(mCount);
+      if TLibraryUnits.IsLibraryUnit(AUnits[mUnitPos].UnitName) <> mDelphi then
+      begin
+        Continue;
+      end;
+      for mNamePos := 0 to High(AUnits[mUnitPos].Names) do
+      begin
+        Result.Entries[mCount].UnitPos := mUnitPos;
+        Result.Entries[mCount].NamePos := mNamePos;
+        Result.Entries[mCount].Mask := TImportNameIndex.MaskOf(AUnits[mUnitPos].Names[mNamePos].Name);
+        Inc(mCount);
+      end;
+      for mHelperPos := 0 to High(AUnits[mUnitPos].Helpers) do
+      begin
+        Result.Helpers[mHelpers].UnitPos := mUnitPos;
+        Result.Helpers[mHelpers].HelperPos := mHelperPos;
+        Inc(mHelpers);
+      end;
     end;
+  end;
+  LinkNames(Result);
+end;
+
+class function TLibraryNameIndex.UnitsDeclaring(const ANames: TLibraryNames; const AName: string): TArray<string>;
+var
+  mEntry, mLastUnit: Integer;
+begin
+  Result := nil;
+  if (AName = '') or (Length(ANames.Entries) = 0) then
+  begin
+    Exit;
+  end;
+  mLastUnit := -1;
+  mEntry := ANames.Heads[NameSlot(AName, Length(ANames.Heads))];
+  while mEntry >= 0 do
+  begin
+    // Überladungen derselben Unit folgen in der Kette aufeinander.
+    if (ANames.Entries[mEntry].UnitPos <> mLastUnit) and SameText(NameOf(ANames, mEntry), AName) then
+    begin
+      mLastUnit := ANames.Entries[mEntry].UnitPos;
+      Result := Result + [ANames.Units[mLastUnit].UnitName];
+    end;
+    mEntry := ANames.Next[mEntry];
   end;
 end;
 

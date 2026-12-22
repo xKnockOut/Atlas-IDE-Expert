@@ -54,6 +54,10 @@ type
     procedure OwnLockKnownInProcess;
     [Test]
     procedure ClearSkipsLockedCaches;
+    /// <summary>„Index löschen“ nimmt den Namensindex der Bibliothek aller Formate und Plattformen mit; das Aufräumen
+    /// nach Größe und Alter lässt ihn stehen (#4020).</summary>
+    [Test]
+    procedure ClearRemovesLibraryNames;
     [Test]
     procedure CleanupKeepsOwnCache;
     [Test]
@@ -374,6 +378,24 @@ begin
   finally
     mLock.Free;
   end;
+end;
+
+procedure TIndexCacheDirectoryTests.ClearRemovesLibraryNames;
+var
+  mFolder, mOther, mCurrent: string;
+begin
+  mFolder := TPath.Combine(TIndexCacheDirectory.VersionFolder(FRoot, '37.0'), TIndexCacheDirectory.cLibraryFolder);
+  TDirectory.CreateDirectory(mFolder);
+  mOther := TPath.Combine(mFolder, 'namen-1.atlasnames');
+  mCurrent := TPath.Combine(mFolder, 'namen-2-Win64.atlasnames');
+  TFile.WriteAllText(mOther, 'alt');
+  TFile.WriteAllText(mCurrent, 'neu');
+  Assert.IsTrue(TIndexCacheDirectory.TotalSize(FRoot) >= 6);
+  Assert.AreEqual(0, TIndexCacheDirectory.Cleanup(FRoot, 1, ''));
+  Assert.IsTrue(FileExists(mCurrent), 'Aufräumen nach Größe');
+  Assert.AreEqual(2, TIndexCacheDirectory.Clear(FRoot));
+  Assert.IsFalse(FileExists(mOther));
+  Assert.IsFalse(FileExists(mCurrent));
 end;
 
 procedure TIndexCacheDirectoryTests.CleanupKeepsOwnCache;

@@ -68,6 +68,8 @@ type
     /// "without" mit --ignore-externals, "ask" fragt (Untermenü „mit Externals“/„ohne Externals“). Persönlich
     /// (Registry).</summary>
     VcsExternalsUpdate: string;
+    /// <summary>Leiste im Editor über erzeugten Dateien (#3855, vcs.generatedFiles). Persönlich (Registry).</summary>
+    VcsGeneratedFiles: Boolean;
     /// <summary>Dialog „Branch anlegen“ vor dem Anlegen bei „Beginnen“ zeigen (#1288, vcs.branch.confirm); aus =
     /// mit den Vorgaben ohne Dialog. Der Befehl „Branch anlegen …“ zeigt ihn immer. Persönlich (Registry).
     /// </summary>
@@ -131,6 +133,7 @@ begin
   Result.VcsExternalsRules := '[]';
   Result.VcsExternalsShow := True;
   Result.VcsExternalsUpdate := 'with';
+  Result.VcsGeneratedFiles := True;
   Result.VcsBranchConfirm := True;
   Result.VcsBranchesShow := True;
   Result.VcsCommitMessageFillDialog := False;
@@ -211,6 +214,7 @@ begin
   AIo.Text('VcsExternalsRules', VcsExternalsRules);
   AIo.Flag('VcsExternalsShow', VcsExternalsShow);
   AIo.Text('VcsExternalsUpdate', VcsExternalsUpdate);
+  AIo.Flag('VcsGeneratedFiles', VcsGeneratedFiles);
   AIo.Flag('VcsBranchConfirm', VcsBranchConfirm);
   AIo.Flag('VcsBranchesShow', VcsBranchesShow);
   AIo.Flag('VcsCommitMessageFillDialog', VcsCommitMessageFillDialog);

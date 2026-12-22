@@ -41,6 +41,10 @@ type
     /// <summary>GitHub-Issue-Vorlagen im Dialog (#2137).</summary>
     CreateTemplates: TCheckBox;
     TemplateFields: TEdit;
+    /// <summary>„Issue anlegen …“ aus Exceptions und Absturzberichten (#2643).</summary>
+    CreateFromCrash: TCheckBox;
+    /// <summary>Hinweise zu einem Fehlerbericht im Dialog (#2646).</summary>
+    CreateBugCheck: TCheckBox;
   end;
 
   TAtlasTrackerQueriesPart = class(TAtlasTrackerSettingsPart)
@@ -200,6 +204,11 @@ begin
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreateTemplates));
   FView.TemplateFields := FRows.AddText('issues.github.templateFields',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesGitHubTemplateFields));
+  // Fehler-Issue aus Exceptions, Absturz- und Leckberichten (#2643).
+  FView.CreateFromCrash := FRows.AddCheck('issues.create.fromCrash',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreateFromCrash));
+  FView.CreateBugCheck := FRows.AddCheck('issues.create.bugCheck',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreateBugCheck));
 end;
 
 function TAtlasTrackerQueriesPart.NoteText(const AQuery: TAtlasTrackerQuery): string;

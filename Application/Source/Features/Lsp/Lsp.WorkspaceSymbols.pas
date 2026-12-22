@@ -15,7 +15,8 @@
 /// (#2610, TSignatureSearch); ein ungültiges Muster liefert nichts. Benannte Stellen außerhalb des Index (die Shell
 /// reicht die
 /// Lesezeichen "// @bookmark Name" aus Editing, #306) kommen vor den Symbolen,
-/// wenn PlacesFor gesetzt ist.</remarks>
+/// wenn PlacesFor gesetzt ist. Als eigene Gruppe hinter den Symbolen stehen die Namen der Bibliotheks-Units, die nicht
+/// im Index sind (#4020, LibraryNames); sie tragen "atlasLibrary": true.</remarks>
 unit Lsp.WorkspaceSymbols;
 
 interface
@@ -35,6 +36,8 @@ type
     FileName: string;
     /// <summary>Benannte Stelle statt Symbol aus dem Index.</summary>
     Place: Boolean;
+    /// <summary>Aus dem Namensindex der Bibliothek: Die Unit ist nirgends eingebunden (#4020).</summary>
+    Library_: Boolean;
   end;
 
   /// <summary>Benannte Stelle außerhalb des Index, etwa ein Lesezeichen (#306).</summary>
@@ -51,11 +54,17 @@ type
   public const
     cMethod = 'workspace/symbol';
     cMaxResults = 200;
+    /// <summary>Höchstzahl der Namen aus nicht eingebundenen Units; so viel Platz bleibt ihnen auch bei vielen
+    /// Treffern im Index.</summary>
+    cMaxLibraryResults = 50;
+    /// <summary>Ab dieser Länge sucht die Anfrage auch in nicht eingebundenen Units.</summary>
+    cMinLibraryQuery = 2;
     /// <summary>SymbolKind.Key für benannte Stellen.</summary>
     cPlaceKind = 20;
   private
     FIndex: ISymbolIndex;
     FPlacesFor: TWorkspacePlaceSource;
+    FLibraryNames: TLibraryNamesFunc;
     /// <summary>Beantwortet workspace/symbol (Arbeitsthread): Treffer zu query aus Index und benannten Stellen als
     /// SymbolInformation[]; EJsonRpcError ohne query.</summary>
     function HandleSymbol(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
@@ -73,6 +82,10 @@ type
     /// <summary>Benannte Stellen aus APlaces, die zu AQuery passen, beste zuerst.</summary>
     class function SearchPlaces(const APlaces: TArray<TWorkspacePlace>; const AQuery: string):
       TArray<TWorkspaceSymbol>; static;
+    /// <summary>Sortierte Treffer für AQuery unter den Namen ANames, deren Unit nicht in AIndex steht, höchstens AMax.
+    /// Kurze Anfragen und Suchen nach Signatur liefern nichts.</summary>
+    class function SearchLibrary(const AIndex: ISymbolIndex; const ANames: TLibraryNames; const AQuery: string;
+      AMax: Integer; const ACancellation: IJsonRpcCancellationToken): TArray<TWorkspaceSymbol>; static;
     /// <summary>LSP-SymbolKind zur Symbolart.</summary>
     class function LspKind(AKind: TIndexSymbolKind): Integer; static;
     /// <summary>SymbolInformation[]. Der Aufrufer übernimmt das Objekt.</summary>
@@ -80,6 +93,8 @@ type
     /// <summary>Liefert benannte Stellen außerhalb des Index (etwa Lesezeichen, #306), die die Suche zusätzlich
     /// durchsucht; ohne Zuweisung keine.</summary>
     property PlacesFor: TWorkspacePlaceSource read FPlacesFor write FPlacesFor;
+    /// <summary>Namensindex der Bibliothek (#4020); ohne Zuweisung sucht die Anfrage nur im Index.</summary>
+    property LibraryNames: TLibraryNamesFunc read FLibraryNames write FLibraryNames;
   end;
 
 implementation
@@ -91,6 +106,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Completion.FuzzyMatch,
+  Atlas.Common.Index.NameIndex,
   Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Localization.Texts;
 
@@ -129,12 +145,18 @@ function TLspWorkspaceSymbols.HandleSymbol(const AParams: TJSONValue;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
   mQuery: string;
-  mFound: TArray<TWorkspaceSymbol>;
+  mFound, mLibrary: TArray<TWorkspaceSymbol>;
+  mRoom: Integer;
 begin
   if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('query', mQuery)) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
       cTexts[TWorkspaceSymbolsText.FieldQueryMissingIn].Text + cMethod);
+  end;
+  mLibrary := nil;
+  if Assigned(FLibraryNames) then
+  begin
+    mLibrary := SearchLibrary(FIndex, FLibraryNames(), mQuery, cMaxLibraryResults, ACancellation);
   end;
   mFound := nil;
   if Assigned(FPlacesFor) then
@@ -142,11 +164,12 @@ begin
     mFound := SearchPlaces(FPlacesFor(), mQuery);
   end;
   mFound := mFound + Search(FIndex, mQuery, cMaxResults, ACancellation);
-  if Length(mFound) > cMaxResults then
+  mRoom := cMaxResults - Length(mLibrary);
+  if Length(mFound) > mRoom then
   begin
-    SetLength(mFound, cMaxResults);
+    SetLength(mFound, mRoom);
   end;
-  Result := ToJson(mFound);
+  Result := ToJson(mFound + mLibrary);
 end;
 
 procedure TLspWorkspaceSymbols.Attach(ADispatcher: TJsonRpcDispatcher);
@@ -154,9 +177,9 @@ begin
   ADispatcher.RegisterConcurrentRequest(cMethod, HandleSymbol);
 end;
 
-/// <summary>Deklaration und Implementierung derselben Routine nur einmal: True, wenn ASymbol schon in ASeen
-/// steht; sonst wird es eingetragen.</summary>
-function IsRepeat(ASeen: TDictionary<string, Boolean>; const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;
+/// <summary>Deklaration und Implementierung derselben Routine nur einmal: True, wenn ASymbol der Datei AFileName schon
+/// in ASeen steht; sonst wird es eingetragen.</summary>
+function IsRepeat(ASeen: TDictionary<string, Boolean>; const AFileName: string; const ASymbol: TIndexSymbol): Boolean;
 var
   mKey: string;
 begin
@@ -165,7 +188,7 @@ begin
   begin
     Exit;
   end;
-  mKey := LowerCase(AUnit.FileName + '|' + ASymbol.Container + '|' + ASymbol.Name + '|' +
+  mKey := LowerCase(AFileName + '|' + ASymbol.Container + '|' + ASymbol.Name + '|' +
     IntToStr(Ord(ASymbol.Kind)));
   Result := ASeen.ContainsKey(mKey);
   if not Result then
@@ -174,14 +197,14 @@ begin
   end;
 end;
 
-/// <summary>Treffer ASymbol mit der Güte ARank; höhere Punktzahl zuerst, bei Gleichstand Typen vor anderen
-/// Symbolen.</summary>
-function NewCandidate(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol; ARank: Integer): TCandidate;
+/// <summary>Treffer ASymbol der Unit AUnitName mit der Güte ARank; höhere Punktzahl zuerst, bei Gleichstand Typen vor
+/// anderen Symbolen.</summary>
+function NewCandidate(const AUnitName, AFileName: string; const ASymbol: TIndexSymbol; ARank: Integer): TCandidate;
 begin
+  Result.Item := Default(TWorkspaceSymbol);
   Result.Item.Symbol := ASymbol;
-  Result.Item.UnitName := AUnit.UnitName;
-  Result.Item.FileName := AUnit.FileName;
-  Result.Item.Place := False;
+  Result.Item.UnitName := AUnitName;
+  Result.Item.FileName := AFileName;
   Result.Rank := -ARank * 2;
   if not (ASymbol.Kind in cTypeKinds) then
   begin
@@ -199,9 +222,9 @@ begin
   for mSymbol in ASymbols do
   begin
     mRank := TFuzzyMatch.Score(mSymbol.Name, AQuery);
-    if (mRank <> TFuzzyMatch.cNoMatch) and not IsRepeat(ASeen, AUnit, mSymbol) then
+    if (mRank <> TFuzzyMatch.cNoMatch) and not IsRepeat(ASeen, AUnit.FileName, mSymbol) then
     begin
-      ACandidates.Add(NewCandidate(AUnit, mSymbol, mRank));
+      ACandidates.Add(NewCandidate(AUnit.UnitName, AUnit.FileName, mSymbol, mRank));
     end;
   end;
 end;
@@ -232,6 +255,24 @@ begin
   end;
 end;
 
+/// <summary>Die besten AMax Treffer aus ACandidates in Reihenfolge.</summary>
+function BestOf(ACandidates: TList<TCandidate>; AMax: Integer): TArray<TWorkspaceSymbol>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  ACandidates.Sort(TComparer<TCandidate>.Construct(
+    function(const A, B: TCandidate): Integer
+    begin
+      Result := CompareCandidates(A, B);
+    end));
+  SetLength(Result, Min(AMax, ACandidates.Count));
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := ACandidates[mIndex].Item;
+  end;
+end;
+
 /// <summary>Treffer der Suche nach Signatur (#2610) in deren Rangfolge, höchstens AMax.</summary>
 function SignatureSymbols(const AIndex: ISymbolIndex; const AQuery: string; AMax: Integer): TArray<TWorkspaceSymbol>;
 var
@@ -249,10 +290,10 @@ begin
   SetLength(Result, Min(AMax, Length(mHits)));
   for mIndex := 0 to High(Result) do
   begin
+    Result[mIndex] := Default(TWorkspaceSymbol);
     Result[mIndex].Symbol := mHits[mIndex].Location.Symbol;
     Result[mIndex].UnitName := mHits[mIndex].Location.UnitName;
     Result[mIndex].FileName := mHits[mIndex].Location.FileName;
-    Result[mIndex].Place := False;
   end;
 end;
 
@@ -263,7 +304,6 @@ var
   mCandidates: TList<TCandidate>;
   mSeen: TDictionary<string, Boolean>;
   mUnit: TUnitIndex;
-  mIndex: Integer;
 begin
   Result := nil;
   mQuery := LowerCase(Trim(AQuery));
@@ -286,16 +326,7 @@ begin
       end;
       AddUnitCandidates(mCandidates, mSeen, mUnit, mQuery);
     end;
-    mCandidates.Sort(TComparer<TCandidate>.Construct(
-      function(const A, B: TCandidate): Integer
-      begin
-        Result := CompareCandidates(A, B);
-      end));
-    SetLength(Result, Min(AMax, mCandidates.Count));
-    for mIndex := 0 to High(Result) do
-    begin
-      Result[mIndex] := mCandidates[mIndex].Item;
-    end;
+    Result := BestOf(mCandidates, AMax);
   finally
     mSeen.Free;
     mCandidates.Free;
@@ -332,7 +363,7 @@ begin
       begin
         Continue;
       end;
-      mCandidate.Item.Symbol := Default(TIndexSymbol);
+      mCandidate.Item := Default(TWorkspaceSymbol);
       mCandidate.Item.Symbol.Name := mPlace.Name;
       mCandidate.Item.Symbol.Range := mPlace.Range;
       mCandidate.Item.Symbol.SelectionRange := mPlace.Range;
@@ -356,6 +387,91 @@ begin
       Result := Result + [mCandidate.Item];
     end;
   finally
+    mCandidates.Free;
+  end;
+end;
+
+/// <summary>Treffer für ANames.Entries[AEntry] mit der Güte ARank.</summary>
+function LibraryCandidate(const ANames: TLibraryNames; const AEntry: TLibraryNameEntry; ARank: Integer): TCandidate;
+var
+  mName: TLibraryName;
+  mSymbol: TIndexSymbol;
+begin
+  mName := ANames.Units[AEntry.UnitPos].Names[AEntry.NamePos];
+  mSymbol := Default(TIndexSymbol);
+  mSymbol.Name := mName.Name;
+  mSymbol.Kind := mName.Kind;
+  // Die Spalte steht nicht im Namensindex.
+  mSymbol.SelectionRange.StartPos.Line := mName.Line;
+  mSymbol.SelectionRange.EndPos.Line := mName.Line;
+  mSymbol.Range := mSymbol.SelectionRange;
+  Result := NewCandidate(ANames.Units[AEntry.UnitPos].UnitName, ANames.Units[AEntry.UnitPos].FileName, mSymbol, ARank);
+  Result.Item.Library_ := True;
+end;
+
+/// <summary>Alle Treffer für AQuery (klein geschrieben) unter ANames, deren Unit nicht in AIndex steht, an ACandidates
+/// anhängen.</summary>
+procedure AddLibraryCandidates(ACandidates: TList<TCandidate>; ASeen: TDictionary<string, Boolean>;
+  const AIndex: ISymbolIndex; const ANames: TLibraryNames; const AQuery: string;
+  const ACancellation: IJsonRpcCancellationToken);
+var
+  mEntry: TLibraryNameEntry;
+  mCandidate: TCandidate;
+  mUnit: TUnitIndex;
+  mMask: UInt64;
+  mRank, mUnitPos: Integer;
+  mIndexed: Boolean;
+begin
+  mMask := TImportNameIndex.MaskOf(AQuery);
+  mUnitPos := -1;
+  mIndexed := False;
+  for mEntry in ANames.Entries do
+  begin
+    if mEntry.UnitPos <> mUnitPos then
+    begin
+      mUnitPos := mEntry.UnitPos;
+      mIndexed := AIndex.FindUnit(ANames.Units[mUnitPos].UnitName, mUnit);
+      if ACancellation <> nil then
+      begin
+        ACancellation.ThrowIfCancellationRequested;
+      end;
+    end;
+    if mIndexed or not TImportNameIndex.MayMatch(mEntry.Mask, mMask) then
+    begin
+      Continue;
+    end;
+    mRank := TFuzzyMatch.Score(ANames.Units[mUnitPos].Names[mEntry.NamePos].Name, AQuery);
+    if mRank <> TFuzzyMatch.cNoMatch then
+    begin
+      mCandidate := LibraryCandidate(ANames, mEntry, mRank);
+      if not IsRepeat(ASeen, mCandidate.Item.FileName, mCandidate.Item.Symbol) then
+      begin
+        ACandidates.Add(mCandidate);
+      end;
+    end;
+  end;
+end;
+
+class function TLspWorkspaceSymbols.SearchLibrary(const AIndex: ISymbolIndex; const ANames: TLibraryNames;
+  const AQuery: string; AMax: Integer; const ACancellation: IJsonRpcCancellationToken): TArray<TWorkspaceSymbol>;
+var
+  mQuery: string;
+  mCandidates: TList<TCandidate>;
+  mSeen: TDictionary<string, Boolean>;
+begin
+  Result := nil;
+  mQuery := LowerCase(Trim(AQuery));
+  if (Length(mQuery) < cMinLibraryQuery) or TSignaturePattern.IsPattern(mQuery) then
+  begin
+    Exit;
+  end;
+  mCandidates := TList<TCandidate>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    AddLibraryCandidates(mCandidates, mSeen, AIndex, ANames, mQuery, ACancellation);
+    Result := BestOf(mCandidates, AMax);
+  finally
+    mSeen.Free;
     mCandidates.Free;
   end;
 end;
@@ -421,6 +537,10 @@ begin
     mLocation.AddPair('uri', TDocumentUris.FromPath(mItem.FileName));
     mLocation.AddPair('range', TLspPositions.RangeToJson(mItem.Symbol.SelectionRange));
     mInfo.AddPair('location', mLocation);
+    if mItem.Library_ then
+    begin
+      mInfo.AddPair('atlasLibrary', TJSONBool.Create(True));
+    end;
     Result.AddElement(mInfo);
   end;
 end;

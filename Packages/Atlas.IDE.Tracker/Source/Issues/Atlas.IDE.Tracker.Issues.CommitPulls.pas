@@ -22,8 +22,8 @@ type
   /// <summary>Fragt die Pull Requests zu ACommit im Repository ATarget ab; läuft im Hintergrund.</summary>
   TAtlasCommitPullFetch = reference to function(const ATarget: TAtlasTrackerTarget; const ACommit: string;
     out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
-  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread (nicht mehr nach dem Anhalten); False, wenn nichts
-  /// startet.</summary>
+  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread, auch nach einer Ausnahme in AWork (nicht mehr nach
+  /// dem Anhalten); False, wenn nichts startet.</summary>
   TAtlasCommitPullRun = reference to function(const AWork, ADone: TProc): Boolean;
 
   /// <summary>Was die Abfrage von außen braucht; alle gesetzt.</summary>
@@ -79,8 +79,6 @@ type
     FOriginAt: TDateTime;
     /// <summary>URL von origin zu AFolder, höchstens cOriginSeconds alt.</summary>
     function OriginOf(const AFolder: string): string;
-    /// <summary>AFetch zu AJob ausführen (Hintergrund); eine Ausnahme zählt als Fehler des Netzes.</summary>
-    class function Fetched(const AFetch: TAtlasCommitPullFetch; const AJob: TJob): TAnswer; static;
     /// <summary>AAnswer zu AJob merken und bei Neuem melden.</summary>
     procedure Finished(const AJob: TJob; const AAnswer: TAnswer);
     /// <summary>AJob im Hintergrund starten; False, wenn nichts startet.</summary>
@@ -136,21 +134,6 @@ begin
   Result := FOrigin;
 end;
 
-class function TAtlasIdeCommitPulls.Fetched(const AFetch: TAtlasCommitPullFetch; const AJob: TJob): TAnswer;
-begin
-  Result := Default(TAnswer);
-  try
-    Result.Ok := AFetch(AJob.Target, AJob.Commit, Result.Pulls, Result.Error);
-  except
-    // Kein Dialog, kein Fehler im Hover: wie ohne Netz.
-    on Exception do
-    begin
-      Result.Ok := False;
-      Result.Error := TAtlasCiFetchError.Network;
-    end;
-  end;
-end;
-
 procedure TAtlasIdeCommitPulls.Finished(const AJob: TJob; const AAnswer: TAnswer);
 var
   mBefore: TArray<TAtlasCommitPull>;
@@ -182,7 +165,9 @@ begin
   mKeep := Self;
   mJob := AJob;
   mFetch := FHooks.Fetch;
+  // Bricht die Abfrage mit einer Ausnahme ab, fängt sie der Hintergrund: Dann gilt sie wie ohne Netz.
   mAnswer := Default(TAnswer);
+  mAnswer.Error := TAtlasCiFetchError.Network;
   mNow := FHooks.Now();
   mPrune := '';
   if not FPruned then
@@ -193,7 +178,7 @@ begin
     procedure
     begin
       TAtlasCommitPullCache.Prune(mPrune, mNow);
-      mAnswer := Fetched(mFetch, mJob);
+      mAnswer.Ok := mFetch(mJob.Target, mJob.Commit, mAnswer.Pulls, mAnswer.Error);
     end,
     procedure
     begin

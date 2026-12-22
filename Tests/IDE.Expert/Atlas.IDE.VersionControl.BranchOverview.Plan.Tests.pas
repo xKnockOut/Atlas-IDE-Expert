@@ -93,21 +93,35 @@ type
     /// Wiederherstellungsliste, dann wird gelöscht.</summary>
     [Test]
     procedure DeleteMeasuresAgainFirst;
+    /// <summary>Hat der Server den Branch nicht mehr, verschwindet nur die lokale Kopie.</summary>
+    [Test]
+    procedure DeleteDropsStaleCopy;
     /// <summary>Neue Commits, verschwundene und inzwischen ausgecheckte Branches bleiben stehen.</summary>
     [Test]
     procedure DeleteSkipsChangedBranches;
     /// <summary>Nicht mehr gemergt nach dem neuen Messen: Nichts wird gelöscht, keine Liste geschrieben.</summary>
     [Test]
     procedure DeleteSkipsUnmergedBranches;
+    /// <summary>Fork: Für einen Branch auf origin genügt, dass er im Hauptbranch auf upstream liegt.</summary>
+    [Test]
+    procedure DeleteAcceptsBaseOfAnyRemote;
+    /// <summary>Hat kein Remote die Basis, bleibt der entfernte Branch stehen: Der lokale Hauptbranch ist nicht auf dem
+    /// Server.</summary>
+    [Test]
+    procedure DeleteNeedsBaseOnServer;
     /// <summary>Lässt sich die Wiederherstellungsliste nicht schreiben, wird nichts gelöscht.</summary>
     [Test]
     procedure DeleteStopsWithoutRestoreList;
     /// <summary>Ist der neue Stand nicht lesbar, wird nichts gelöscht.</summary>
     [Test]
     procedure DeleteStopsWithoutFreshList;
-    /// <summary>SVN: Dieselbe letzte Revision genügt, eine neue hält den Branch.</summary>
+    /// <summary>SVN: Eine neue Revision hält den Branch.</summary>
     [Test]
     procedure DeleteComparesSvnRevisions;
+    /// <summary>SVN: Wurde der Merge zurückgenommen, bleibt der Branch trotz gleicher letzter Revision stehen.
+    /// </summary>
+    [Test]
+    procedure DeleteMeasuresSvnAgain;
   end;
 
 /// <summary>Beispieldaten für Git mit main als aktuellem Branch und Basis, auch für Fenster und Löschdialog.</summary>
@@ -589,6 +603,7 @@ begin
   ARunner.Answer('rev-parse', cHash1 + #10);
   ARunner.Answer('branch', '');
   ARunner.Answer('push', '');
+  ARunner.Answer('ls-remote', cHash1 + #9'refs/heads/main'#10 + cHash1 + #9'refs/heads/kasse-41'#10);
   Result := TAtlasGitVersionControl.Create(Root, ARunner, 'git.exe', 5000);
 end;
 
@@ -662,8 +677,31 @@ begin
   Assert.AreEqual('3', CallsWith(mRunner.Calls, ' refs/heads/main...refs/heads/kasse-41 '));
   Assert.AreEqual('4', CallsWith(mRunner.Calls, ' refs/remotes/origin/main...refs/remotes/origin/kasse-41 '),
     'der lokale main kann weiter sein als der Server');
-  Assert.AreEqual('5', CallsWith(mRunner.Calls, 'branch -d kasse-41'));
-  Assert.AreEqual('6', CallsWith(mRunner.Calls, 'push '));
+  Assert.AreEqual('5', CallsWith(mRunner.Calls, 'ls-remote --heads origin'));
+  Assert.AreEqual('6', CallsWith(mRunner.Calls, 'branch -d kasse-41'));
+  Assert.AreEqual('7', CallsWith(mRunner.Calls, 'push '));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteDropsStaleCopy;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mRunner.Answer('ls-remote', cHash1 + #9'refs/heads/main'#10);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual(1, mRun.Deleted);
+  Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith('branch -d -r origin/kasse-41'));
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'push '), 'der Server hat ihn nicht mehr');
 end;
 
 procedure TAtlasBranchOverviewPlanTests.DeleteSkipsChangedBranches;
@@ -718,6 +756,51 @@ begin
   Assert.AreEqual('', CallsWith(mRunner.Calls, 'push '));
 end;
 
+procedure TAtlasBranchOverviewPlanTests.DeleteAcceptsBaseOfAnyRemote;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'2');
+  mRunner.Answers[0] := RefLine('refs/remotes/upstream/main', cHash2, ' ') + mRunner.Answers[0];
+  mRunner.Answer('rev-list refs/remotes/upstream/main...refs/remotes/origin/kasse-41', '4'#9'0'#10);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+    Assert.AreEqual('origin/kasse-41', mSaved.CommaText);
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual(1, mRun.Deleted);
+  Assert.AreEqual('3', CallsWith(mRunner.Calls, 'refs/remotes/origin/main...'), 'zuerst dasselbe Remote');
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteNeedsBaseOnServer;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mRunner.Answers[0] := RefLine('refs/heads/main', cHash1, '*') + RefLine('refs/remotes/origin/kasse-41', cHash1, ' ');
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+    Assert.AreEqual(0, mSaved.Count);
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual('origin/kasse-41', string.Join(' ', mRun.Changed));
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'push '));
+end;
+
 procedure TAtlasBranchOverviewPlanTests.DeleteStopsWithoutRestoreList;
 var
   mRunner: TFakeRunner;
@@ -766,6 +849,56 @@ begin
   end;
 end;
 
+/// <summary>Auftrag für SVN mit ATL-12 (r57) und release-2, beide als gemergt gezeigt; ATip ist die gezeigte Revision
+/// von release-2.</summary>
+function SvnCleanup(const ATip: string): TAtlasVcsCleanupRequest;
+begin
+  Result := CleanupOf([Local('ATL-12', TAtlasVcsBranchMergeState.Contained, 1),
+    Local('release-2', TAtlasVcsBranchMergeState.Contained, 2)]);
+  Result.Kind := TAtlasVcsKind.Svn;
+  Result.Main := 'trunk';
+  Result.Base := 'trunk';
+  Result.BaseLocal := '';
+  Result.SvnFolder := 'Kasse/branches';
+  // SVN-Branches liegen auf dem Server.
+  Result.Branches[0].Remote := True;
+  Result.Branches[1].Remote := True;
+  Result.Branches[0].Tip := '57';
+  Result.Branches[1].Tip := ATip;
+end;
+
+/// <summary>SVN mit zwei Branches aus je zwei Revisionen; AMissing sind die Revisionen, die trunk davon fehlen.
+/// </summary>
+function CleanableSvn(ARunner: TFakeRunner; const AMissing: string): IAtlasVersionControl;
+begin
+  ARunner.Answer('delete', '');
+  ARunner.Answer('mergeinfo', '');
+  ARunner.Answer('mergeinfo ^/Kasse/trunk@', AMissing);
+  ARunner.Answer('log', 'r57 | marco | 2026-12-01'#10'---'#10'r55 | marco | 2026-11-30'#10);
+  Result := SvnOf(ARunner);
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteMeasuresSvnAgain;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableSvn(mRunner, 'r55'#10);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default, SvnCleanup('60'),
+      Saver(mSaved, True));
+    Assert.AreEqual(0, mSaved.Count);
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual('ATL-12 release-2', string.Join(' ', mRun.Changed));
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'delete '));
+end;
+
 procedure TAtlasBranchOverviewPlanTests.DeleteComparesSvnRevisions;
 var
   mRunner: TFakeRunner;
@@ -775,20 +908,8 @@ var
   mSaved: TStringList;
 begin
   mRunner := TFakeRunner.Create;
-  mRunner.Answer('delete', '');
-  mVcs := SvnOf(mRunner);
-  mRequest := CleanupOf([Local('ATL-12', TAtlasVcsBranchMergeState.Contained, 1),
-    Local('release-2', TAtlasVcsBranchMergeState.Contained, 2)]);
-  mRequest.Kind := TAtlasVcsKind.Svn;
-  mRequest.Main := 'trunk';
-  mRequest.Base := 'trunk';
-  mRequest.BaseLocal := '';
-  mRequest.SvnFolder := 'Kasse/branches';
-  // SVN-Branches liegen auf dem Server.
-  mRequest.Branches[0].Remote := True;
-  mRequest.Branches[1].Remote := True;
-  mRequest.Branches[0].Tip := '57';
-  mRequest.Branches[1].Tip := '58';
+  mVcs := CleanableSvn(mRunner, '');
+  mRequest := SvnCleanup('58');
   mSaved := TStringList.Create;
   try
     mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default, mRequest, Saver(mSaved, True));

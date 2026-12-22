@@ -55,6 +55,9 @@ type
     class function Ordered(const AText: string; const AEdits: TArray<TLspTextEdit>): TArray<TLspTextRange>; static;
     /// <summary>AText mit allen Änderungen.</summary>
     class function Apply(const AText: string; const AEdits: TArray<TLspTextEdit>): string; static;
+    /// <summary>Kleinste Änderung einer Datei, die ihren Text AOld in ANew überführt (ein Bereich); bei gleichen Texten
+    /// ein leerer Bereich am Textende.</summary>
+    class function Between(const AFileName, AOld, ANew: string): TLspWorkspaceEdit; static;
   end;
 
 implementation
@@ -368,6 +371,21 @@ begin
   finally
     mBuilder.Free;
   end;
+end;
+
+class function TLspEdits.Between(const AFileName, AOld, ANew: string): TLspWorkspaceEdit;
+var
+  mChange: TLspTextChange;
+  mTextEdit: TLspTextEdit;
+begin
+  mChange := TLspTextChanges.Between(AOld, ANew);
+  mTextEdit.StartPos := mChange.StartPos;
+  mTextEdit.EndPos := mChange.EndPos;
+  mTextEdit.NewText := mChange.Text;
+  Result := Default(TLspWorkspaceEdit);
+  Result.Files := [Default(TLspFileEdits)];
+  Result.Files[0].FileName := AFileName;
+  Result.Files[0].Edits := [mTextEdit];
 end;
 
 initialization

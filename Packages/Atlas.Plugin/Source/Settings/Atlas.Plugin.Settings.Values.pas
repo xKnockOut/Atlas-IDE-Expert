@@ -1618,6 +1618,15 @@ type
     /// <summary>Farben im Ereignisprotokoll (#580, debug.eventLogColors): „Muster=Farbe“, durch „;“ getrennt; Farbe
     /// als #RRGGBB oder Name (rot, gelb, grün, blau, orange, grau). Erstes passendes Muster gewinnt.</summary>
     property DebugEventLogColors: string read FDebug.DebugEventLogColors write FDebug.DebugEventLogColors;
+    /// <summary>Spalte „Stelle“ im Ereignisprotokoll (#4002, debug.eventLog.findOutputSite): Zu Ausgaben ohne eigenes
+    /// Sprungziel sucht der Server den Aufruf, der den Text schreibt; Doppelklick springt. Aus = keine Spalte, keine
+    /// Anfragen.</summary>
+    property DebugEventLogFindOutputSite: Boolean read FDebug.DebugEventLogFindOutputSite
+      write FDebug.DebugEventLogFindOutputSite;
+    /// <summary>Eigene Ausgabe-Routinen (#4002, debug.eventLog.outputRoutines), durch „;“ getrennt, z. B.
+    /// „TLogger.Warn; Log“; OutputDebugString gilt immer.</summary>
+    property DebugEventLogOutputRoutines: string read FDebug.DebugEventLogOutputRoutines
+      write FDebug.DebugEventLogOutputRoutines;
     /// <summary>Logpunkte (#583, debug.logpoints): Befehl „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) legt
     /// einen Haltepunkt ohne Anhalten an, der einen Text mit Werten ins Ereignisprotokoll schreibt; Raute in der
     /// Rinne; Befehle für alle Logpunkte. Aus = keine Befehle, keine Raute.</summary>
@@ -3282,6 +3291,12 @@ type
     /// <summary>Issue-Vorlagen des Repositorys im Dialog anbieten (#2137, issues.create.templates).</summary>
     property IssuesCreateTemplates: Boolean read FIssueWork.IssuesCreateTemplates
       write FIssueWork.IssuesCreateTemplates;
+    /// <summary>„Issue anlegen …“ aus Exceptions, Absturz- und Leckberichten (#2643, issues.create.fromCrash).
+    /// </summary>
+    property IssuesCreateFromCrash: Boolean read FIssueWork.IssuesCreateFromCrash
+      write FIssueWork.IssuesCreateFromCrash;
+    /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
+    property IssuesCreateBugCheck: Boolean read FIssueWork.IssuesCreateBugCheck write FIssueWork.IssuesCreateBugCheck;
     /// <summary>Art der Versionsverwaltung (#571, vcs.provider, seit #1285 auf der Seite Versionsverwaltung):
     /// auto, git, svn oder off; liegt in settings.json, damit Plugin und Server denselben Wert lesen.</summary>
     property VcsProvider: string read FVcs.VcsProvider write FVcs.VcsProvider;
@@ -3355,6 +3370,8 @@ type
     /// <summary>Modul-Schalter vcs.enabled (#1891): Versionsverwaltung; aus = keine Arbeitskopie, kein
     /// Branch beim Beginnen, keine Zeilenhistorie. Die Einzelschalter behalten ihre Werte.</summary>
     property VcsEnabled: Boolean read FVcs.VcsEnabled write FVcs.VcsEnabled;
+    /// <summary>Leiste im Editor über erzeugten Dateien (#3855, vcs.generatedFiles). Persönlich (Registry).</summary>
+    property VcsGeneratedFiles: Boolean read FVcs.VcsGeneratedFiles write FVcs.VcsGeneratedFiles;
     /// <summary>Dialog „Branch anlegen“ vor dem Anlegen bei „Beginnen“ zeigen (#1288, vcs.branch.confirm); aus =
     /// mit den Vorgaben ohne Dialog. Der Befehl „Branch anlegen …“ zeigt ihn immer. Persönlich (Registry).
     /// </summary>
@@ -3433,7 +3450,7 @@ type
     property IssuesGitHubLinkBranch: Boolean read FIssues.IssuesGitHubLinkBranch
       write FIssues.IssuesGitHubLinkBranch;
     /// <summary>Vorbelegung der Felder einer Issue-Vorlage (#2137, issues.github.templateFields): "id=Text mit
-    /// {version}, {ide}, {code}, {finding}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
+    /// {version}, {ide}, {code}, {finding}, {stack}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
     property IssuesGitHubTemplateFields: string read FIssues.IssuesGitHubTemplateFields
       write FIssues.IssuesGitHubTemplateFields;
     /// <summary>Beenden-Dialog: Abschnitt „Pull Request anlegen“ vorab angehakt (#2136, issues.github.createPr).

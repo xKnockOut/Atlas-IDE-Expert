@@ -4,8 +4,8 @@
 /// Befehle „Absturz- oder Leckbericht einfügen …“ und „Markierungen des Laufzeitberichts entfernen“ (#74) des
 /// Moduls Debugger: Der Text der Zwischenablage (madExcept, EurekaLog, JclDebug, Meldung einer Exception, FastMM-Log
 /// oder Meldung von ReportMemoryLeaksOnShutdown) geht mit dem aktiven Projekt an atlas.server.runtimeReport. Der
-/// Server hängt die Diagnosen an die Stellen im Projekt; hier erscheinen die Stapel in der Meldungsansicht, Zeilen
-/// im Projekt anklickbar. Antworten kommen über TAtlasDebugHost und nur, solange der Scope des Moduls offen ist.
+/// Server hängt die Diagnosen an die Stellen im Projekt; die Stapel zeigt TAtlasIdeRuntimeReportView in der
+/// Meldungsansicht. Antworten kommen über TAtlasDebugHost und nur, solange der Scope des Moduls offen ist.
 /// </remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport;
 
@@ -18,8 +18,6 @@ type
   TAtlasIdeRuntimeReport = class
   public const
     cTimeoutMs = 30000;
-    /// <summary>Höchstens so viele Leckgruppen bzw. Threads in der Meldungsansicht.</summary>
-    cMaxStacks = 50;
   public
     /// <summary>Bericht aus der Zwischenablage auswerten lassen.</summary>
     class procedure Paste(const AScope: IAtlasModuleScope); static;
@@ -36,166 +34,39 @@ implementation
 uses
   System.SysUtils,
   Vcl.Clipbrd,
-  ToolsAPI,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Build.SourceInfoProject,
   Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportView,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
-
-const
-  cMessageGroup = 'Atlas';
-  cFrameIndent = '    ';
 
 procedure Say(AId: TAtlasRuntimeReportTextId; const AArgs: array of const);
 begin
   TAtlasDebugHostSlot.Get.Message(TAtlasRuntimeReportStrings.Fmt(AId, AArgs));
 end;
 
-function Group(const AMessages: IOTAMessageServices): IOTAMessageGroup;
-begin
-  Result := TAtlasDebugHostSlot.Get.MessageGroup(AMessages, cMessageGroup);
-end;
-
-{ Ausgabe }
-
-function FrameText(const AFrame: TAtlasRuntimeFrame; AIsSite: Boolean; AKind: TAtlasRuntimeReportKind): string;
-begin
-  Result := AFrame.Location;
-  if (AFrame.Line > 0) and (AFrame.FileName = '') then
-  begin
-    Result := Result + TAtlasRuntimeReportStrings.Fmt(TAtlasRuntimeReportTextId.RuntimeReportLine, [AFrame.Line]);
-  end;
-  if not AIsSite then
-  begin
-    Exit;
-  end;
-  if AKind = TAtlasRuntimeReportKind.Crash then
-  begin
-    Result := Result + TAtlasRuntimeReportStrings.Text(TAtlasRuntimeReportTextId.RuntimeReportCrashSite);
-  end
-  else
-  begin
-    Result := Result + TAtlasRuntimeReportStrings.Text(TAtlasRuntimeReportTextId.RuntimeReportLeakSite);
-  end;
-end;
-
-procedure AddFrame(const AMessages: IOTAMessageServices; const AReport: TAtlasRuntimeReport;
-  const AFrame: TAtlasRuntimeFrame; AIsSite: Boolean);
-var
-  mLineRef: Pointer;
-begin
-  if (AFrame.FileName <> '') and (AFrame.Line > 0) then
-  begin
-    AMessages.AddToolMessage(AFrame.FileName, FrameText(AFrame, AIsSite, AReport.Kind), AReport.Source, AFrame.Line,
-      1, nil, mLineRef, Group(AMessages));
-  end
-  else
-  begin
-    AMessages.AddTitleMessage(cFrameIndent + Trim(AFrame.Address + ' ' + AFrame.Module) + '  ' +
-      FrameText(AFrame, AIsSite, AReport.Kind), Group(AMessages));
-  end;
-end;
-
-function StackTitle(const AReport: TAtlasRuntimeReport; const AStack: TAtlasRuntimeStack): string;
-begin
-  if AReport.Kind = TAtlasRuntimeReportKind.Leaks then
-  begin
-    Result := TAtlasRuntimeReportStrings.Fmt(TAtlasRuntimeReportTextId.RuntimeReportGroup, [AStack.Name, AStack.Count,
-      AStack.Size]);
-  end
-  else if AStack.Crashed then
-  begin
-    Result := TAtlasRuntimeReportStrings.Fmt(TAtlasRuntimeReportTextId.RuntimeReportCrashedThread, [AStack.Name]);
-  end
-  else
-  begin
-    Result := TAtlasRuntimeReportStrings.Fmt(TAtlasRuntimeReportTextId.RuntimeReportThread, [AStack.Name]);
-  end;
-end;
-
-procedure AddStacks(const AMessages: IOTAMessageServices; const AReport: TAtlasRuntimeReport);
-var
-  mStack, mFrame: Integer;
-begin
-  for mStack := 0 to High(AReport.Stacks) do
-  begin
-    if mStack >= TAtlasIdeRuntimeReport.cMaxStacks then
-    begin
-      AMessages.AddTitleMessage(TAtlasRuntimeReportStrings.Fmt(TAtlasRuntimeReportTextId.RuntimeReportMore,
-        [Length(AReport.Stacks) - mStack]), Group(AMessages));
-      Break;
-    end;
-    AMessages.AddTitleMessage(StackTitle(AReport, AReport.Stacks[mStack]), Group(AMessages));
-    for mFrame := 0 to High(AReport.Stacks[mStack].Frames) do
-    begin
-      AddFrame(AMessages, AReport, AReport.Stacks[mStack].Frames[mFrame], mFrame = AReport.Stacks[mStack].Site);
-    end;
-  end;
-end;
-
-procedure SayMapStatus(const AReport: TAtlasRuntimeReport);
-begin
-  // Passt die Map oder fehlt sie ganz (Zeilen mit Debug-Informationen), gibt es nichts zu sagen.
-  if AReport.MapStatus = TAtlasRuntimeMapStatus.Missing then
-  begin
-    Say(TAtlasRuntimeReportTextId.RuntimeReportMapMissing, [AReport.MapName]);
-  end
-  else if AReport.MapStatus = TAtlasRuntimeMapStatus.Differs then
-  begin
-    Say(TAtlasRuntimeReportTextId.RuntimeReportMapDiffers, [AReport.MapName]);
-  end;
-end;
-
-/// <summary>Stand des Programms laut Include-Datei des letzten Builds (build.sourceInfo, #2628); nichts ohne Datei.
-/// </summary>
-procedure SayBuildInfo(const AProject: string);
-var
-  mInfo: TAtlasSourceInfoInclude;
-  mDirty: string;
-begin
-  mInfo := TAtlasSourceInfoProjects.ReadInclude(AProject, TAtlasSettings.Current.BuildSourceInfoFile);
-  if not mInfo.Found then
-  begin
-    Exit;
-  end;
-  mDirty := '';
-  if mInfo.Dirty then
-  begin
-    mDirty := TAtlasRuntimeReportStrings.Text(TAtlasRuntimeReportTextId.RuntimeReportBuildDirty);
-  end;
-  Say(TAtlasRuntimeReportTextId.RuntimeReportBuildInfo, [mInfo.Commit, mInfo.Branch, mDirty, mInfo.Date,
-    mInfo.Configuration, mInfo.Platform]);
-end;
-
+/// <summary>Bericht zeigen; ohne erkannten Bericht nur eine Meldung.</summary>
 procedure Show(const AReport: TAtlasRuntimeReport; const AProject: string);
-var
-  mMessages: IOTAMessageServices;
 begin
   if AReport.Kind = TAtlasRuntimeReportKind.None then
   begin
     Say(TAtlasRuntimeReportTextId.RuntimeReportNone, []);
     Exit;
   end;
-  if AReport.Kind = TAtlasRuntimeReportKind.Crash then
+  TAtlasIdeRuntimeReportView.Show(AReport, AProject);
+end;
+
+/// <summary>Hinweis zum Stand der Map in der Gruppe „Atlas“; nichts, wenn sie passt.</summary>
+procedure SayMapStatus(const AReport: TAtlasRuntimeReport);
+var
+  mText: string;
+begin
+  mText := TAtlasIdeRuntimeReportView.MapStatusText(AReport);
+  if mText <> '' then
   begin
-    Say(TAtlasRuntimeReportTextId.RuntimeReportCrashTitle, [AReport.Source, AReport.Title]);
-  end
-  else
-  begin
-    Say(TAtlasRuntimeReportTextId.RuntimeReportLeakTitle, [AReport.Source, AReport.Title]);
+    TAtlasDebugHostSlot.Get.Message(mText);
   end;
-  SayMapStatus(AReport);
-  SayBuildInfo(AProject);
-  if Supports(BorlandIDEServices, IOTAMessageServices, mMessages) then
-  begin
-    AddStacks(mMessages, AReport);
-  end;
-  Say(TAtlasRuntimeReportTextId.RuntimeReportMarked, [AReport.Diagnostics]);
-  TAtlasDebugHostSlot.Get.ShowMessages();
 end;
 
 /// <summary>Antwort des Servers (Hauptthread); eigene Routine, damit der Rahmen nichts weiter hält.</summary>

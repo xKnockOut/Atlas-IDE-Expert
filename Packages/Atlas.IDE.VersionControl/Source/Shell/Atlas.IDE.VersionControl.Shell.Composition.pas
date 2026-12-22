@@ -34,16 +34,17 @@ uses
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -98,6 +99,8 @@ begin
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  // Leiste über erzeugten Dateien (#3855).
+  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
   GStarted := True;
 end;
 
@@ -106,6 +109,7 @@ begin
   GStarted := False;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasLineChangeMarks.Bind(nil);
+  TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
   TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
@@ -132,35 +136,21 @@ begin
     begin
       TAtlasIdeVcs.Reload;
     end;
-  Result.ApplyLineChanges :=
+  Result.ApplyFeatures :=
     procedure
     begin
       TAtlasIdeLineChanges.ApplySettings;
+      TAtlasIdeGeneratedFiles.ApplySettings;
+      TAtlasIdeBranchOverview.ApplySettings;
+      TAtlasVcsShellCommits.ApplySettings;
     end;
-  Result.LineChangesThemeChanged :=
+  Result.FeaturesThemeChanged :=
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
-    end;
-  Result.ApplyBranches :=
-    procedure
-    begin
-      TAtlasIdeBranchOverview.ApplySettings;
-    end;
-  Result.ApplyCommits :=
-    procedure
-    begin
-      TAtlasVcsShellCommits.ApplySettings;
-    end;
-  Result.CommitsThemeChanged :=
-    procedure
-    begin
-      TAtlasVcsShellCommits.ThemeChanged;
-    end;
-  Result.BranchesThemeChanged :=
-    procedure
-    begin
+      TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
+      TAtlasVcsShellCommits.ThemeChanged;
     end;
 end;
 
@@ -195,8 +185,8 @@ begin
   // Vertrag in der Registry (#1903): Beiträge anderer Module zum Optionsdialog (Branches zu Issues des Trackers)
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
-  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905), „Branches anzeigen“ (#2586), „Commit-Nachricht vorschlagen“
-  // (#2587) und „Änderungen in Commits aufteilen“ (#2589), die drei letzten mit Menüeinträgen.
+  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905), „Branches anzeigen“ (#2586) und „Commit-Nachricht
+  // vorschlagen“ (#2587), die beiden letzten mit Menüeinträgen.
   mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);

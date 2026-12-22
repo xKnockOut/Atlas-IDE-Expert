@@ -13,6 +13,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
+  /// <summary>Texte der Tooltips in der Rinne.</summary>
   TAtlasMarksTipTexts = class
   public
     /// <summary>Überschrift und Text des Tooltips für die Notizen einer Zeile; beide leer ohne Notizen.</summary>
@@ -33,7 +34,9 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts;
 
 const
+  /// <summary>Leerzeile zwischen zwei Notizen.</summary>
   cBlankLine = #10#10;
+  /// <summary>Trenner zwischen Zustand und Ort.</summary>
   cDot = ' · ';
 
 /// <summary>Text einer Notiz samt „Zeile geändert“ und Erinnerung, je mit Leerzeile davor.</summary>

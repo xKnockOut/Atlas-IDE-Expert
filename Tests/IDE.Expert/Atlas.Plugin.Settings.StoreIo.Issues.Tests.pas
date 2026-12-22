@@ -212,16 +212,21 @@ begin
   Assert.IsTrue(mLoaded.VcsProjects.Contains('"trunk"'), mLoaded.VcsProjects);
   // #1288: vcs.branch.confirm betrifft nur das Plugin und bleibt in der Registry; Vorgabe: Dialog zeigen.
   Assert.IsTrue(mSettings.VcsBranchConfirm);
+  // #3855: Leiste über erzeugten Dateien, ebenfalls nur im Plugin; Vorgabe an.
+  Assert.IsTrue(mSettings.VcsGeneratedFiles);
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
   mSettings.VcsBranchConfirm := False;
+  mSettings.VcsGeneratedFiles := False;
   mSettings.Save(mStore);
   Assert.AreEqual(0, mRegistry.ReadInteger('VcsBranchConfirm', 1));
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsGeneratedFiles', 1));
   Assert.IsFalse(mRouted.Text.Contains('confirm'), 'nicht in settings.json');
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.VcsBranchConfirm);
+  Assert.IsFalse(mLoaded.VcsGeneratedFiles);
 end;
 
 /// <summary>#2586: vcs.branches.show und die einmal gewählte Lage des Fensters bleiben in der Registry.</summary>
@@ -411,6 +416,8 @@ begin
   Assert.IsTrue(ASettings.IssuesCreate, '„Issue anlegen …“ an (#1268)');
   Assert.IsTrue(ASettings.IssuesCreateIncludeCode, 'Codeausschnitt vorgeschlagen (#1268)');
   Assert.IsTrue(ASettings.IssuesCreateTemplates, 'GitHub-Issue-Vorlagen an (#2137)');
+  Assert.IsTrue(ASettings.IssuesCreateFromCrash, '„Issue anlegen …“ aus Exceptions und Absturzberichten an (#2643)');
+  Assert.IsTrue(ASettings.IssuesCreateBugCheck, 'Fehlerberichte vor dem Anlegen prüfen an (#2646)');
   Assert.AreEqual('version={version}; ide={ide}; log={log}', ASettings.IssuesGitHubTemplateFields,
     'passt zu den Vorlagen von Atlas (#2137)');
   Assert.AreEqual(0, ASettings.CreateIssueKey, 'frei belegbar, ohne Vorgabe');
@@ -536,6 +543,8 @@ begin
   ASettings.IssuesCreate := False;
   ASettings.IssuesCreateIncludeCode := False;
   ASettings.IssuesCreateTemplates := False;
+  ASettings.IssuesCreateFromCrash := False;
+  ASettings.IssuesCreateBugCheck := False;
   ASettings.IssuesGitHubTemplateFields := 'steps={code}';
   ASettings.CreateIssueKey := $4049;
   ASettings.IssuesStart := 'remember';
@@ -594,6 +603,8 @@ begin
   Assert.IsFalse(ALoaded.IssuesCreate);
   Assert.IsFalse(ALoaded.IssuesCreateIncludeCode);
   Assert.IsFalse(ALoaded.IssuesCreateTemplates);
+  Assert.IsFalse(ALoaded.IssuesCreateFromCrash);
+  Assert.IsFalse(ALoaded.IssuesCreateBugCheck);
   Assert.AreEqual('steps={code}', ALoaded.IssuesGitHubTemplateFields);
   Assert.AreEqual($4049, ALoaded.CreateIssueKey, 'Strg+I');
   Assert.AreEqual('remember', ALoaded.IssuesStart);

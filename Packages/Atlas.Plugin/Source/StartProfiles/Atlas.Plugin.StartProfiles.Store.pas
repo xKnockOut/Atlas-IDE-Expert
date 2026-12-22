@@ -23,7 +23,8 @@
 ///     {"format": 1, "project": "C:\\Projekte\\App.dproj", "active": "Demo",
 ///      "profiles": [{"name": "Lokal", "parameters": "-db C:\\Daten\\test.fdb",
 ///        "workingDir": "C:\\Daten", "host": "", "before": "Testdaten laden", "after": "Protokolle einsammeln",
-///        "environment": {"MODUS": "test"}}],
+///        "logFiles": ["$(OUTPUTDIR)\\kasse.log"], "environment": {"MODUS": "test"}}],
+///      "logFiles": ["log\\ohne-profil.log"],
 ///      "original": {"parameters": "", "workingDir": "", "host": "", "environment": ""},
 ///      "temporary": {"parameters": "", "workingDir": "", "host": "", "environment": "",
 ///        "written": "--run:… --exitbehavior:Continue"}}
@@ -92,6 +93,9 @@ type
     /// <summary>Name des aktiven Profils; '' = keins (es gelten die Startoptionen der IDE).</summary>
     Active: string;
     Profiles: TArray<TAtlasStartProfile>;
+    /// <summary>Logdateien, die ohne aktives Profil beim Debuggen mitgelesen werden (#4002); relative ab dem Ordner
+    /// der .dproj.</summary>
+    LogFiles: TArray<string>;
     /// <summary>Original ist gesetzt: Startoptionen, bevor Atlas das erste Profil setzte.</summary>
     HasOriginal: Boolean;
     Original: TAtlasStartOptions;
@@ -223,6 +227,7 @@ begin
   AProfile.Host := Trim(TJsonRead.Text(mEntry, 'host'));
   AProfile.Before := Trim(TJsonRead.Text(mEntry, 'before'));
   AProfile.After := Trim(TJsonRead.Text(mEntry, 'after'));
+  AProfile.LogFiles := TJsonRead.TrimmedStrings(mEntry.GetValue('logFiles'));
   if mEntry.GetValue('environment') is TJSONObject then
   begin
     mEnvironment := TJSONObject(mEntry.GetValue('environment'));
@@ -380,6 +385,7 @@ begin
         end;
       end;
     end;
+    Result.LogFiles := TJsonRead.TrimmedStrings(TJSONObject(mRoot).GetValue('logFiles'));
     Result.HasOriginal := ReadOptions(TJSONObject(mRoot).GetValue('original'), Result.Original);
     Result.HasTemporary := ReadTemporary(TJSONObject(mRoot).GetValue('temporary'), Result);
   finally
@@ -429,6 +435,26 @@ begin
   end;
 end;
 
+/// <summary>Liste „"logFiles": ["…"]“ ohne Komma und Zeilenende; leer ohne Logdateien (#4002).</summary>
+function LogFilesKey(const AFiles: TArray<string>): string;
+var
+  mIndex: Integer;
+  mQuoted: TArray<string>;
+begin
+  Result := '';
+  if AFiles = nil then
+  begin
+    Exit;
+  end;
+  mQuoted := nil;
+  SetLength(mQuoted, Length(AFiles));
+  for mIndex := 0 to High(AFiles) do
+  begin
+    mQuoted[mIndex] := TJsonText.Quote(AFiles[mIndex]);
+  end;
+  Result := '"logFiles": [' + string.Join(', ', mQuoted) + ']';
+end;
+
 /// <summary>Ein Profil als JSON-Objekt, eingerückt wie in ToJson.</summary>
 function ProfileJson(const AProfile: TAtlasStartProfile): string;
 const
@@ -442,8 +468,12 @@ begin
     '      "parameters": ' + TJsonText.Quote(AProfile.Parameters) + ',' + cNewLine +
     '      "workingDir": ' + TJsonText.Quote(AProfile.WorkingDir) + ',' + cNewLine +
     '      "host": ' + TJsonText.Quote(AProfile.Host) + ',' + cNewLine +
-    OptionalProfileKey('before', AProfile.Before) + OptionalProfileKey('after', AProfile.After) +
-    '      "environment": {';
+    OptionalProfileKey('before', AProfile.Before) + OptionalProfileKey('after', AProfile.After);
+  if AProfile.LogFiles <> nil then
+  begin
+    Result := Result + '      ' + LogFilesKey(AProfile.LogFiles) + ',' + cNewLine;
+  end;
+  Result := Result + '      "environment": {';
   mSeparator := '';
   for mVariable := 0 to High(AProfile.Environment) do
   begin
@@ -481,6 +511,10 @@ begin
       mLines.Append(cNewLine + '  ');
     end;
     mLines.Append(']');
+    if AState.LogFiles <> nil then
+    begin
+      mLines.Append(',' + cNewLine + '  ' + LogFilesKey(AState.LogFiles));
+    end;
     if AState.HasOriginal then
     begin
       mLines.Append(',' + cNewLine + '  "original": {' + cNewLine);

@@ -35,15 +35,14 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Session,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan,
   Atlas.IDE.VersionControl.Repository.Service,
+  Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 const
@@ -127,7 +126,7 @@ begin
   Result.ActiveProject :=
     function: string
     begin
-      Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
+      Result := TAtlasVcsFeatureServices.SummaryProject;
     end;
   Result.UnsavedFiles :=
     function: TArray<string>
@@ -149,7 +148,7 @@ end;
 
 class procedure TAtlasVcsShellCommits.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 begin
-  TAtlasIdeCommitMessage.Install(TAtlasVcsFeatureServices.CommitMessage(AVcs, MessageAsk(AScope)));
+  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(AVcs, MessageAsk(AScope)));
   TAtlasIdeCommitSplit.Install(SplitServices(AScope, AVcs));
 end;
 

@@ -63,6 +63,8 @@ type
     /// <summary>Format für git log -L (#1275): RS, Hash, Autor, Zeit (Unix), ganze Nachricht, je mit US
     /// abgeschlossen; danach folgt der Unterschied.</summary>
     cLineLogFormat = '%x1e%H%x1f%an%x1f%ct%x1f%B%x1f';
+    /// <summary>Format für git log --ancestry-path (#2588): Hash und Eltern, durch Leerzeichen getrennt.</summary>
+    cParentsFormat = '%H %P';
     /// <summary>Format für die Nachrichten zu Commits (#1275): RS, Hash, US, ganze Nachricht.</summary>
     cMessageFormat = '%x1e%H%x1f%B';
     /// <summary>Format für git log --name-status -z (#1269): RS, Hash, Zeit (Unix), Autor, ganze Nachricht.</summary>

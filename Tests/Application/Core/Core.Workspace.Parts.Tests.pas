@@ -64,6 +64,10 @@ type
     /// </summary>
     [Test]
     procedure LoaderResolvesProjectAgainstConfigFolder;
+    /// <summary>uses-Vervollständigung und Namensindex (#4019, #4020) lesen nur die Ordner der Plattform, die in der
+    /// IDE aktiv ist; nach einem Wechsel die der neuen.</summary>
+    [Test]
+    procedure LoaderTakesLibraryFoldersOfTheActivePlatform;
   end;
 
 implementation
@@ -108,6 +112,32 @@ type
     function BrowsingPaths(const APlatform: string): TArray<string>;
     function Variables: TArray<TPair<string, string>>;
   end;
+
+  /// <summary>Installation mit eigenen Ordnern je Plattform.</summary>
+  TPlatformLibraryPaths = class(TInterfacedObject, ILibraryPathProvider)
+  public
+    /// <inheritdoc/>
+    function LibraryPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
+    function BrowsingPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
+    function Variables: TArray<TPair<string, string>>;
+  end;
+
+function TPlatformLibraryPaths.LibraryPaths(const APlatform: string): TArray<string>;
+begin
+  Result := TArray<string>.Create('Lib-' + APlatform);
+end;
+
+function TPlatformLibraryPaths.BrowsingPaths(const APlatform: string): TArray<string>;
+begin
+  Result := TArray<string>.Create('Quellen-' + APlatform);
+end;
+
+function TPlatformLibraryPaths.Variables: TArray<TPair<string, string>>;
+begin
+  Result := nil;
+end;
 
 function TFakeLibraryPaths.LibraryPaths(const APlatform: string): TArray<string>;
 begin
@@ -551,6 +581,63 @@ begin
     mBuild.Free;
     mSetup.Free;
   end;
+end;
+
+/// <summary>Installation 37.0 mit eigenen Ordnern je Plattform.</summary>
+function PlatformFactories: TCoreWorkspaceFactories;
+begin
+  Result := Default(TCoreWorkspaceFactories);
+  Result.InstalledVersions :=
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create('37.0');
+    end;
+  Result.Installation :=
+    function(const AVersion: string): ILibraryPathProvider
+    begin
+      Result := TPlatformLibraryPaths.Create;
+    end;
+end;
+
+procedure TCoreWorkspacePartsTests.LoaderTakesLibraryFoldersOfTheActivePlatform;
+var
+  mSetup: TCoreWorkspaceSetup;
+  mBuild: TCoreBuildChoice;
+  mLoader: TCoreProjectLoader;
+  mIde: TIdeProjects;
+  mLogger: ILogger;
+  mContext: TIdeProjectContext;
+  mLoaded: TCoreLoadedProject;
+  mPlatform: string;
+begin
+  mContext := Default(TIdeProjectContext);
+  mContext.Project := TPath.Combine(FFolder, 'Einzig.dproj');
+  mContext.BdsVersion := '37.0';
+  TFile.WriteAllText(mContext.Project, '<Project/>');
+  mLogger := TLogger.Create;
+  mBuild := nil;
+  mLoader := nil;
+  mIde := TIdeProjects.Create;
+  mSetup := TCoreWorkspaceSetup.Create;
+  try
+    mSetup.Factories := PlatformFactories;
+    mSetup.IdeProjects := mIde;
+    mBuild := TCoreBuildChoice.Create('Test', mLogger, mSetup);
+    mLoader := TCoreProjectLoader.Create('Test', FFolder, '', mLogger, mSetup, mBuild);
+    for mPlatform in TArray<string>.Create('Win32', 'Win64', 'Android64') do
+    begin
+      mContext.Platform := mPlatform;
+      Assert.IsTrue(mIde.Update(mContext), 'neuer Kontext');
+      Assert.IsTrue(mLoader.Load(mContext.Project, TServerSettings.Default, mLoaded));
+      Assert.AreEqual('Lib-' + mPlatform + ';Quellen-' + mPlatform, string.Join(';', mLoaded.LibraryPaths));
+    end;
+  finally
+    mLoader.Free;
+    mBuild.Free;
+    mSetup.Free;
+    mIde.Free;
+  end;
+  mLoaded := Default(TCoreLoadedProject);
 end;
 
 procedure TCoreWorkspacePartsTests.RequestsShareLibraryPathCache;

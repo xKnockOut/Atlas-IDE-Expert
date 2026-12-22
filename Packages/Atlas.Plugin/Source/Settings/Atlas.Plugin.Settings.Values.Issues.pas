@@ -180,7 +180,7 @@ type
     /// issues.github.linkBranch).</summary>
     IssuesGitHubLinkBranch: Boolean;
     /// <summary>Vorbelegung der Felder einer Issue-Vorlage (#2137, issues.github.templateFields): "id=Text mit
-    /// {version}, {ide}, {code}, {finding}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
+    /// {version}, {ide}, {code}, {finding}, {stack}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
     IssuesGitHubTemplateFields: string;
     /// <summary>Beenden-Dialog: Abschnitt „Pull Request anlegen“ vorab angehakt (#2136, issues.github.createPr).
     /// </summary>
@@ -227,6 +227,11 @@ type
     IssuesCreateIncludeCode: Boolean;
     /// <summary>Issue-Vorlagen des Repositorys im Dialog anbieten (#2137, issues.create.templates).</summary>
     IssuesCreateTemplates: Boolean;
+    /// <summary>„Issue anlegen …“ aus Exceptions, Absturz- und Leckberichten (#2643, issues.create.fromCrash).
+    /// </summary>
+    IssuesCreateFromCrash: Boolean;
+    /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
+    IssuesCreateBugCheck: Boolean;
     /// <summary>Zeit für das aktuelle Issue erfassen und Buchen anbieten (#1267, issues.timeTracking); aus = weder
     /// Anzeige noch Datei noch Dialog.</summary>
     IssuesTimeTracking: Boolean;
@@ -567,6 +572,8 @@ begin
   Result.IssuesCreate := True;
   Result.IssuesCreateIncludeCode := True;
   Result.IssuesCreateTemplates := True;
+  Result.IssuesCreateFromCrash := True;
+  Result.IssuesCreateBugCheck := True;
   Result.IssuesTimeTracking := False;
   Result.IssuesIdleMinutes := cDefaultIssuesIdleMinutes;
   Result.IssuesTimeRounding := cDefaultIssuesTimeRounding;
@@ -640,6 +647,8 @@ begin
   AIo.Flag('IssuesCreate', IssuesCreate);
   AIo.Flag('IssuesCreateIncludeCode', IssuesCreateIncludeCode);
   AIo.Flag('IssuesCreateTemplates', IssuesCreateTemplates);
+  AIo.Flag('IssuesCreateFromCrash', IssuesCreateFromCrash);
+  AIo.Flag('IssuesCreateBugCheck', IssuesCreateBugCheck);
   AIo.Flag('IssuesTimeTracking', IssuesTimeTracking);
   AIo.Number('IssuesIdleMinutes', IssuesIdleMinutes);
   AIo.Number('IssuesTimeRounding', IssuesTimeRounding);

@@ -16,6 +16,10 @@ type
     /// <summary>#1286: issues.branchBase, sonst Hauptbranch des Projekts, sonst geraten.</summary>
     [Test]
     procedure BasesPreferBranchBaseThenMainBranch;
+    /// <summary>Stand des Integrationsbranches (#3855): Server vor lokalem Branch, geraten main und master, unter SVN
+    /// BASE.</summary>
+    [Test]
+    procedure MainRevisionsPreferTheServer;
   end;
 
 implementation
@@ -53,6 +57,18 @@ begin
   Assert.AreEqual('develop', string.Join(',', TAtlasVcsBranchNames.Bases(False, '', ' develop ')));
   Assert.AreEqual('develop', string.Join(',', TAtlasVcsBranchNames.Bases(True, '', 'develop')));
   Assert.AreEqual('release', string.Join(',', TAtlasVcsBranchNames.Bases(False, 'release', 'develop')));
+end;
+
+procedure TAtlasVcsBranchNamesTests.MainRevisionsPreferTheServer;
+begin
+  Assert.AreEqual('origin/develop,develop', string.Join(',', TAtlasVcsBranchNames.MainRevisions(False, 'develop')));
+  Assert.AreEqual('origin/main,main,origin/master,master',
+    string.Join(',', TAtlasVcsBranchNames.MainRevisions(False, '')));
+  // Mit Remote eingetragen: so nehmen, wie er dasteht.
+  Assert.AreEqual('origin/Prepare/v2', string.Join(',', TAtlasVcsBranchNames.MainRevisions(False,
+    'origin/Prepare/v2')));
+  Assert.AreEqual(1, Integer(Length(TAtlasVcsBranchNames.MainRevisions(True, 'develop'))));
+  Assert.AreEqual('', TAtlasVcsBranchNames.MainRevisions(True, 'develop')[0]);
 end;
 
 initialization

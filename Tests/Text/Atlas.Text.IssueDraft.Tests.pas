@@ -46,6 +46,22 @@ type
     procedure MarkdownInEnglish;
     [Test]
     procedure LeakDraftNamesBlockCountAndCreator;
+    /// <summary>Eigene Rahmen unter LinkRoot verweisen auf die Zeile im Repository; Umlaute und Leerzeichen im Pfad
+    /// sind kodiert.</summary>
+    [Test]
+    procedure OwnFramesLinkIntoRepository;
+    /// <summary>Ein Rahmen außerhalb von LinkRoot, ohne Zeile oder ohne LinkBase bleibt Text.</summary>
+    [Test]
+    procedure FramesOutsideRepositoryStayText;
+    /// <summary>Der Stapel für ein Formularfeld: Klasse, Meldung und Rahmen ohne Markdown.</summary>
+    [Test]
+    procedure StackTextIsPlainAndAnonymous;
+    [Test]
+    procedure StackTextOfLeakAndWithoutFrames;
+    /// <summary>Details ist der Entwurf ohne die Vorlage für Schritte, für Formulare mit eigenen Feldern dafür.
+    /// </summary>
+    [Test]
+    procedure DetailsLeaveOutSteps;
   end;
 
 implementation
@@ -274,6 +290,80 @@ begin
   mDraft := TIssueDrafts.Build(TIssueDraftInput.FromLeak(mGroup));
   Assert.AreEqual('Speicherleck: TKunde (3' + #$00D7 + ') in TKundenModul.Start', mDraft.Title);
   Assert.Contains(mDraft.Markdown, '- `Kunden.Modul.pas:88` TKundenModul.Start');
+end;
+
+/// <summary>Eingabe mit einem Rahmen in AFileName, Zeile ALine, und dem Repository C:\Repo.</summary>
+function LinkedInput(const AFileName: string; ALine: Integer): TIssueDraftInput;
+begin
+  Result := Default(TIssueDraftInput);
+  Result.ExceptionClass := 'EKunde';
+  Result.Frames := [Frame('Kunden.Liste', 'TKundenListe.Lade', ALine)];
+  Result.Frames[0].FileName := AFileName;
+  Result.LinkRoot := 'C:\Repo\';
+  Result.LinkBase := 'https://github.com/o/r/blob/1a2b3c4d/';
+end;
+
+procedure TIssueDraftTests.OwnFramesLinkIntoRepository;
+var
+  mText: string;
+begin
+  mText := TIssueDrafts.Build(LinkedInput('c:\repo\Src\Gr' + #$00F6 + #$00DF + 'e 1\Kunden.Liste.pas', 42)).Markdown;
+  Assert.Contains(mText, '- [`Kunden.Liste.pas:42`](https://github.com/o/r/blob/1a2b3c4d/Src/Gr%C3%B6%C3%9Fe%201/' +
+    'Kunden.Liste.pas#L42) TKundenListe.Lade');
+  Assert.Contains(mText, '0045A1B2 Kunden.exe Kunden.Liste.pas:42 TKundenListe.Lade');
+end;
+
+procedure TIssueDraftTests.FramesOutsideRepositoryStayText;
+const
+  cPlain = '- `Kunden.Liste.pas:42` TKundenListe.Lade';
+var
+  mInput: TIssueDraftInput;
+begin
+  Assert.Contains(TIssueDrafts.Build(LinkedInput('C:\Repository\Kunden.Liste.pas', 42)).Markdown, cPlain);
+  Assert.Contains(TIssueDrafts.Build(LinkedInput('', 42)).Markdown, cPlain);
+  Assert.Contains(TIssueDrafts.Build(LinkedInput('C:\Repo\Kunden.Liste.pas', 0)).Markdown,
+    '- `Kunden.Liste.pas` TKundenListe.Lade');
+  mInput := LinkedInput('C:\Repo\Kunden.Liste.pas', 42);
+  mInput.LinkBase := '';
+  Assert.Contains(TIssueDrafts.Build(mInput).Markdown, cPlain);
+  mInput := LinkedInput('C:\Repo\Kunden.Liste.pas', 42);
+  mInput.LinkRoot := '';
+  Assert.Contains(TIssueDrafts.Build(mInput).Markdown, cPlain);
+end;
+
+procedure TIssueDraftTests.StackTextIsPlainAndAnonymous;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := LinkedInput('C:\Repo\Kunden.Liste.pas', 42);
+  mInput.ExceptionMessage := 'Cannot open file "C:\Users\anna\daten.txt"';
+  mInput.Identity := ['anna'];
+  Assert.AreEqual('EKunde: Cannot open file "<pfad>"' + sLineBreak +
+    '0045A1B2 Kunden.exe Kunden.Liste.pas:42 TKundenListe.Lade', TIssueDrafts.StackText(mInput));
+end;
+
+procedure TIssueDraftTests.StackTextOfLeakAndWithoutFrames;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.LeakName := 'TKunde';
+  mInput.LeakCount := 3;
+  Assert.AreEqual('Speicherleck: TKunde (3' + #$00D7 + ')', TIssueDrafts.StackText(mInput));
+  Assert.AreEqual('', TIssueDrafts.StackText(Default(TIssueDraftInput)));
+end;
+
+procedure TIssueDraftTests.DetailsLeaveOutSteps;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := MadExceptInput;
+  mInput.Branch := 'main';
+  Assert.DoesNotContain(TIssueDrafts.Details(mInput), '## Schritte');
+  Assert.Contains(TIssueDrafts.Details(mInput), '**EAccessViolation**');
+  Assert.IsTrue(TIssueDrafts.Details(mInput).EndsWith('main'), 'ohne Leerzeilen am Ende');
+  Assert.IsTrue(TIssueDrafts.Build(mInput).Markdown.StartsWith(TIssueDrafts.Details(mInput) + sLineBreak + sLineBreak +
+    '## Schritte'));
 end;
 
 initialization

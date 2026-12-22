@@ -89,10 +89,15 @@ type
     /// <summary>Gezeigter Stand.</summary>
     FView: TAtlasCommitSplitView;
     { IAtlasCommitSplitSession }
+    /// <inheritdoc/>
     procedure Wire(AFrame: TAtlasCommitSplitFrame);
+    /// <inheritdoc/>
     procedure Close;
+    /// <inheritdoc/>
     procedure Load;
+    /// <inheritdoc/>
     procedure Refresh;
+    /// <inheritdoc/>
     procedure EnsureData;
     /// <summary>Frame des Fensters; nil ohne oder nach Close.</summary>
     function Frame: TAtlasCommitSplitFrame;
