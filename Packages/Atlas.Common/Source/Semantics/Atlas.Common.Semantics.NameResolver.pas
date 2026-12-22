@@ -99,10 +99,15 @@ type
     /// <summary>Typ eines aufgelösten Namens, Aliase verfolgt (Typen sind ihr eigener Typ, TFoo.Create ein TFoo);
     /// im Rahmen der zuletzt vorbereiteten Stelle (#689 nutzt es für den Grundtyp eines Alias).</summary>
     function TypeOf(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Typ mit dem Text ATypeText (Name, auch mit Typargumenten), wie ihn die Deklaration ADeclaration
+    /// meint: lokale, geschachtelte und geerbte Typen, dann die Unit in ihrem Abschnitt (im interface-Teil nur dessen
+    /// uses). Aliase bleiben Aliase; die Stelle bleibt, anders als bei ResolveTypeTextFrom (#3927).</summary>
+    function DeclaredTypeOf(const ADeclaration: TResolvedSymbol; const ATypeText: string;
+      out AType: TResolvedSymbol): Boolean;
     /// <summary>Direkter Vorfahr eines Typs (ohne Angabe TObject bzw. IInterface); False ohne oder bei
     /// Helfern.</summary>
     function AncestorOf(const AType: TResolvedSymbol; out AAncestor: TResolvedSymbol): Boolean;
-    /// <summary>Im Typ von AMember oder einem ihn umgebenden Typ deklarierter Typ ATypeName; verdeckt
+    /// <summary>Im Typ von AMember oder einem ihn umgebenden Typ deklarierter oder geerbter Typ ATypeName; verdeckt
     /// gleichnamige Typen der Unit-Ebene.</summary>
     function MemberNestedType(const AMember: TResolvedSymbol; const ATypeName: string;
       out AType: TResolvedSymbol): Boolean;
@@ -251,6 +256,12 @@ end;
 function TNameResolver.TypeOf(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
 begin
   Result := FCore.Typing.TypeOf(AResolved, AType);
+end;
+
+function TNameResolver.DeclaredTypeOf(const ADeclaration: TResolvedSymbol; const ATypeText: string;
+  out AType: TResolvedSymbol): Boolean;
+begin
+  Result := FCore.Typing.DeclaredTypeOf(ADeclaration, ATypeText, AType);
 end;
 
 function TNameResolver.AncestorOf(const AType: TResolvedSymbol; out AAncestor: TResolvedSymbol): Boolean;

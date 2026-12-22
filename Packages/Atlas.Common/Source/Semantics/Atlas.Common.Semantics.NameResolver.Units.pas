@@ -17,11 +17,14 @@ uses
 type
   TResolverUnits = class
   private type
-    /// <summary>Positionen der Helfer-Typen eines Symbol-Arrays. Symbols hält das
+    /// <summary>Positionen besonderer Typen eines Symbol-Arrays. Symbols hält das
     /// Array fest, damit der Zeigervergleich nie auf ein neu angelegtes Array an derselben Adresse trifft.</summary>
-    TUnitHelpers = record
+    TUnitTypes = record
       Symbols: TArray<TIndexSymbol>;
-      Positions: TArray<Integer>;
+      /// <summary>Helfer-Typen der Unit-Ebene.</summary>
+      Helpers: TArray<Integer>;
+      /// <summary>In einem Typ deklarierte Typen.</summary>
+      Nested: TArray<Integer>;
     end;
     /// <summary>Gefundene Unit an fester Adresse: Die Antworten halten nur den Verweis, statt bei jedem Treffer
     /// den ganzen TUnitIndex zu kopieren (laut Stichproben ein spürbarer Teil der Regelzeit).</summary>
@@ -57,8 +60,11 @@ type
     FScopeWithImplementation: Boolean;
     FScopeValid: Boolean;
     FScopeResult: TArray<string>;
-    // Helfer-Positionen je Unit (Schlüssel Dateiname bzw. Unit-Name), einmal je Resolver ermittelt.
-    FUnitHelpers: TDictionary<string, TUnitHelpers>;
+    // Positionen der Helfer und der geschachtelten Typen je Unit (Schlüssel Dateiname bzw. Unit-Name), einmal je
+    // Resolver ermittelt.
+    FUnitTypes: TDictionary<string, TUnitTypes>;
+    /// <summary>Gemerkte Positionen zu AUnit, bei Bedarf gesucht.</summary>
+    function TypesOf(const AUnit: TUnitIndex): TUnitTypes;
     /// <summary>Gemerkte Antwort zu AName (FindUnit), bei Bedarf gesucht.</summary>
     function UnitAnswer(const AName: string): TUnitAnswer;
     /// <summary>Halter für AUnit, im Besitz des Resolvers.</summary>
@@ -96,6 +102,8 @@ type
     function ScopeUnits(const AUnit: TUnitIndex; AWithImplementation: Boolean): TArray<string>;
     /// <summary>Positionen der Helfer-Typen (ohne Container) in AUnit.Symbols.</summary>
     function HelperPositions(const AUnit: TUnitIndex): TArray<Integer>;
+    /// <summary>Positionen der in einem Typ deklarierten Typen in AUnit.Symbols.</summary>
+    function NestedTypePositions(const AUnit: TUnitIndex): TArray<Integer>;
     /// <summary>Ist AName der Anfang eines Unit-Namens im Bereich der aktuellen Unit?</summary>
     function IsUnitPrefix(const AName: string): Boolean;
     /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für uses ohne Präfix.</summary>
@@ -117,7 +125,7 @@ begin
   inherited Create;
   FPlace := APlace;
   FEnsureUnit := AEnsureUnit;
-  FUnitHelpers := TDictionary<string, TUnitHelpers>.Create;
+  FUnitTypes := TDictionary<string, TUnitTypes>.Create;
 end;
 
 destructor TResolverUnits.Destroy;
@@ -126,7 +134,7 @@ begin
   FUnitAnswers.Free;
   FUnitHolders.Free;
   FMissingUnits.Free;
-  FUnitHelpers.Free;
+  FUnitTypes.Free;
   inherited;
 end;
 
@@ -438,36 +446,55 @@ begin
 end;
 
 function TResolverUnits.HelperPositions(const AUnit: TUnitIndex): TArray<Integer>;
+begin
+  Result := TypesOf(AUnit).Helpers;
+end;
+
+function TResolverUnits.NestedTypePositions(const AUnit: TUnitIndex): TArray<Integer>;
+begin
+  Result := TypesOf(AUnit).Nested;
+end;
+
+function TResolverUnits.TypesOf(const AUnit: TUnitIndex): TUnitTypes;
 var
   mKey: string;
-  mEntry: TUnitHelpers;
-  mPositions: TList<Integer>;
+  mHelpers, mNested: TList<Integer>;
   mPosition: Integer;
 begin
   mKey := UpperCase(AUnit.FileName + '|' + AUnit.UnitName);
-  if FUnitHelpers.TryGetValue(mKey, mEntry) and (Pointer(mEntry.Symbols) = Pointer(AUnit.Symbols)) then
+  if FUnitTypes.TryGetValue(mKey, Result) and (Pointer(Result.Symbols) = Pointer(AUnit.Symbols)) then
   begin
-    Exit(mEntry.Positions);
+    Exit;
   end;
   // Über den Index statt for-in: jede Kopie eines Symbol-Records kostet, und hier laufen alle
   // Symbole aller Units der uses-Liste durch.
-  mPositions := TList<Integer>.Create;
+  mHelpers := TList<Integer>.Create;
+  mNested := TList<Integer>.Create;
   try
     for mPosition := 0 to High(AUnit.Symbols) do
     begin
-      if (AUnit.Symbols[mPosition].Kind = TIndexSymbolKind.HelperType) and (AUnit.Symbols[mPosition].Container = '') and
+      if not (AUnit.Symbols[mPosition].Kind in cTypeKinds) then
+      begin
+        Continue;
+      end;
+      if AUnit.Symbols[mPosition].Container <> '' then
+      begin
+        mNested.Add(mPosition);
+      end
+      else if (AUnit.Symbols[mPosition].Kind = TIndexSymbolKind.HelperType) and
         (Length(AUnit.Symbols[mPosition].Ancestors) > 0) then
       begin
-        mPositions.Add(mPosition);
+        mHelpers.Add(mPosition);
       end;
     end;
-    Result := mPositions.ToArray;
+    Result.Helpers := mHelpers.ToArray;
+    Result.Nested := mNested.ToArray;
   finally
-    mPositions.Free;
+    mNested.Free;
+    mHelpers.Free;
   end;
-  mEntry.Symbols := AUnit.Symbols;
-  mEntry.Positions := Result;
-  FUnitHelpers.AddOrSetValue(mKey, mEntry);
+  Result.Symbols := AUnit.Symbols;
+  FUnitTypes.AddOrSetValue(mKey, Result);
 end;
 
 function TResolverUnits.IsUnitPrefix(const AName: string): Boolean;

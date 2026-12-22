@@ -38,6 +38,10 @@ type
     /// <summary>Bindungen verlieren Unit-Präfixe, auch die der eigenen Unit.</summary>
     [Test]
     procedure BindingsLosePrefixes;
+    /// <summary>Ein geschachtelter Typ als Typargument steht in Bindungen mit seinem umgebenden Typ, im Kopf der
+    /// Methode ohne: auch innerhalb von TArray&lt;…&gt; derselbe Schlüssel (#3927).</summary>
+    [Test]
+    procedure NestedTypesLoseTheirContainer;
   end;
 
 implementation
@@ -65,6 +69,14 @@ const
     '  end;'#10 +
     '  TD<T> = class'#10 +
     '    procedure Setze(A: T; B: TWert);'#10 +
+    '  end;'#10 +
+    '  TE<T> = class'#10 +
+    '    procedure Setze(A: TArray<T>; B: T);'#10 +
+    '  end;'#10 +
+    '  TF = class'#10 +
+    '    type TItem = record'#10 +
+    '    end;'#10 +
+    '    procedure Setze(A: TArray<TItem>; B: TItem);'#10 +
     '  end;'#10 +
     'implementation'#10'end.';
 
@@ -132,6 +144,12 @@ begin
   mBindings := FKeys.Unqualified(['T=Eigen.TWert'], 'Eigen');
   Assert.AreEqual<Integer>(1, Length(mBindings));
   Assert.AreEqual('T=TWert', mBindings[0]);
+end;
+
+procedure TResolverSignatureKeysTests.NestedTypesLoseTheirContainer;
+begin
+  Assert.AreEqual(KeyOf('TF.Setze', nil), KeyOf('TE.Setze', ['T=Eigen.TF.TItem']));
+  Assert.AreNotEqual(KeyOf('TF.Setze', nil), KeyOf('TE.Setze', ['T=Eigen.TWert']));
 end;
 
 initialization
