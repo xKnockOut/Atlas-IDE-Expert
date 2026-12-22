@@ -47,12 +47,14 @@ type
     procedure DialogKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Schalter ACaption in AParent anlegen.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string): TButton;
-    /// <summary>Klappliste zu AChoice bei ATop anlegen; ATop wandert darunter.</summary>
-    procedure AddAudience(const AChoice: IAtlasAudienceChoice; var ATop: Integer);
+    /// <summary>AControl als Zeile unter allen bisherigen einhängen; seinen Rand setzt der Aufrufer vorher.</summary>
+    procedure AddBelow(AControl: TControl);
+    /// <summary>Klappliste zu AChoice anlegen.</summary>
+    procedure AddAudience(const AChoice: IAtlasAudienceChoice);
     /// <summary>Kommentar mit Beschriftung unter der Frage anlegen; ALock sperrt ihn mit Grund.</summary>
     procedure AddComment(const ALock: string);
-    /// <summary>Schalter bei ATop anlegen.</summary>
-    procedure AddButtons(ATop: Integer);
+    /// <summary>Schalter anlegen.</summary>
+    procedure AddButtons;
   public
     /// <summary>Rückfrage AAsk zum Verschieben.</summary>
     constructor CreateDialog(AOwner: TComponent; const AAsk: TAtlasBoardMoveAsk);
@@ -97,8 +99,6 @@ const
 { TAtlasBoardMoveDialog }
 
 constructor TAtlasBoardMoveDialog.CreateDialog(AOwner: TComponent; const AAsk: TAtlasBoardMoveAsk);
-var
-  mTop: Integer;
 begin
   inherited CreateDialog(AOwner, TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMoveTitle), cDialogWidth);
   KeyPreview := True;
@@ -113,21 +113,17 @@ begin
   FQuestion.Caption := TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveQuestion, [AAsk.Key, AAsk.Column]);
 
   AddComment(AAsk.CommentLock);
-  mTop := FComment.Top + FComment.Height + 1;
   if AAsk.Audience <> nil then
   begin
-    AddAudience(AAsk.Audience, mTop);
+    AddAudience(AAsk.Audience);
   end;
 
   FDontAsk := TCheckBox.Create(Self);
-  FDontAsk.Parent := Self;
-  FDontAsk.Align := alTop;
-  FDontAsk.AlignWithMargins := True;
   TAtlasControlScaling.SetMargins(FDontAsk, cGap, cGap div 2, cGap, 0);
-  FDontAsk.Top := mTop;
+  AddBelow(FDontAsk);
   FDontAsk.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMoveDontAsk);
 
-  AddButtons(FDontAsk.Top + FDontAsk.Height + 1);
+  AddButtons;
   // Größer ziehen: Der Kommentar nimmt die Höhe auf.
   AllowResize(FComment);
   ActiveControl := FComment;
@@ -168,23 +164,29 @@ begin
   end;
 end;
 
-procedure TAtlasBoardMoveDialog.AddAudience(const AChoice: IAtlasAudienceChoice; var ATop: Integer);
+procedure TAtlasBoardMoveDialog.AddBelow(AControl: TControl);
+begin
+  // Lage vor Align und Parent wie bei TAtlasDialog.AddRow: Das Fenster besteht schon, mit Top 0 reihte die VCL die
+  // Zeile zuoberst ein und schöbe alle anderen nach unten (#3884).
+  AControl.Top := NextTop;
+  AControl.AlignWithMargins := True;
+  AControl.Align := alTop;
+  AControl.Parent := Self;
+end;
+
+procedure TAtlasBoardMoveDialog.AddAudience(const AChoice: IAtlasAudienceChoice);
 var
   mRow: TPanel;
 begin
   // Eigene Zeile: Oben angelegt nähme die Klappliste sonst die ganze Breite.
   mRow := TPanel.Create(Self);
-  mRow.Parent := Self;
   mRow.BevelOuter := bvNone;
-  mRow.Align := alTop;
-  mRow.AlignWithMargins := True;
   TAtlasControlScaling.SetMargins(mRow, cGap, cGap div 2, cGap, 0);
-  mRow.Top := ATop;
+  AddBelow(mRow);
   FAudience := TAtlasAudiencePicker.CreateIn(Self, mRow);
   FAudience.SetBounds(0, 0, FAudience.Width, FAudience.Height);
   FAudience.Bind(AChoice);
   mRow.Height := FAudience.Height;
-  ATop := mRow.Top + mRow.Height + 1;
 end;
 
 procedure TAtlasBoardMoveDialog.DialogKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -207,18 +209,15 @@ begin
   TAtlasControlScaling.SetMargins(Result, 0, 0, cGap, 0);
 end;
 
-procedure TAtlasBoardMoveDialog.AddButtons(ATop: Integer);
+procedure TAtlasBoardMoveDialog.AddButtons;
 var
   mButtons: TFlowPanel;
 begin
   mButtons := TFlowPanel.Create(Self);
-  mButtons.Parent := Self;
-  mButtons.Align := alTop;
   mButtons.AutoSize := True;
   mButtons.BevelOuter := bvNone;
-  mButtons.AlignWithMargins := True;
   TAtlasControlScaling.SetMarginsAll(mButtons, cGap);
-  mButtons.Top := ATop;
+  AddBelow(mButtons);
   Canvas.Font := Font;
   FMove := AddButton(mButtons, TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMoveOk));
   FMove.Default := True;
