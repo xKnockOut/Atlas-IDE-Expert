@@ -25,8 +25,8 @@ type
   private
     /// <summary>Alle Zeilen nach Filter und Sortierung, ohne Rücksicht auf Zugeklapptes.</summary>
     FAllRows: TArray<TAtlasOutlineRow>;
-    /// <summary>Pfad des gewählten Knotens; '' ohne Auswahl.</summary>
-    function SelectedPath: string;
+    /// <summary>Zeilen aus Knoten, Filter und Zugeklapptem aufbauen; danach ist nichts gewählt.</summary>
+    procedure FillRows;
     /// <summary>Zeichen, Name und Marken der Zeile ARow ab AX (Verweis und Kopfzeile „Daten“ eigens).</summary>
     procedure DrawRowText(ACanvas: TCanvas; AX: Integer; const ARect: TRect; const ARow: TAtlasOutlineRow;
       const AColors: TAtlasColors);
@@ -122,6 +122,8 @@ const
   cMarkOverride = ' · override';
   cMarkVirtual = ' · virtual';
   cMarkAbstract = ' · abstract';
+  /// <summary>Punkt vor einem neuen oder geänderten Eintrag (#2576).</summary>
+  cChangeDot = '● ';
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -231,15 +233,6 @@ begin
   Result := -1;
 end;
 
-function TAtlasOutlineFrameRows.SelectedPath: string;
-begin
-  Result := '';
-  if SelectedNode >= 0 then
-  begin
-    Result := NodePath(FNodes, SelectedNode);
-  end;
-end;
-
 function TAtlasOutlineFrameRows.ExtendRows(const ARows: TArray<TAtlasOutlineRow>): TArray<TAtlasOutlineRow>;
 begin
   Result := ARows;
@@ -276,11 +269,6 @@ begin
   Result.Right := Result.Left + Scale(cExpanderPx);
 end;
 
-procedure TAtlasOutlineFrameRows.Refill;
-begin
-  Refill(SelectedPath);
-end;
-
 /// <summary>Zahl der Zeilen der virtuellen Liste AList setzen; legt ihr Fenster an.</summary>
 procedure SetListCount(AList: TListBox; ACount: Integer);
 begin
@@ -293,7 +281,7 @@ begin
   end;
 end;
 
-procedure TAtlasOutlineFrameRows.Refill(const ASelectedPath: string);
+procedure TAtlasOutlineFrameRows.FillRows;
 var
   mIndex, mSkip: Integer;
   mRow: TAtlasOutlineRow;
@@ -301,7 +289,7 @@ begin
   FExtras := nil;
   FAllRows := ExtendRows(TAtlasOutline.Rows(FNodes, FFilter, FSort));
   FRows := nil;
-  // Zugeklapptes auslassen; mit Suchtext ist alles offen.
+  // Zugeklapptes auslassen; mit Suchtext oder „Nur geänderte“ ist alles offen.
   mSkip := -1;
   for mIndex := 0 to High(FAllRows) do
   begin
@@ -312,7 +300,7 @@ begin
     end;
     mSkip := -1;
     FRows := FRows + [mRow];
-    if (FFilter.Text = '') and RowCollapsed(FCollapsed, FNodes, FExtras, mRow) then
+    if not FFilter.Narrows and RowCollapsed(FCollapsed, FNodes, FExtras, mRow) then
     begin
       mSkip := mRow.Depth;
     end;
@@ -322,6 +310,25 @@ begin
   begin
     SetListCount(FList, Length(FRows));
   end;
+  FList.Invalidate;
+  UpdateMessage;
+end;
+
+procedure TAtlasOutlineFrameRows.Refill;
+var
+  mNode: Integer;
+begin
+  // Nach der Nummer, nicht nach dem Pfad: Überladungen haben denselben.
+  mNode := SelectedNode;
+  FillRows;
+  SelectRow(NodeRowIn(FRows, mNode));
+end;
+
+procedure TAtlasOutlineFrameRows.Refill(const ASelectedPath: string);
+var
+  mIndex: Integer;
+begin
+  FillRows;
   if ASelectedPath <> '' then
   begin
     for mIndex := 0 to High(FRows) do
@@ -333,8 +340,6 @@ begin
       end;
     end;
   end;
-  FList.Invalidate;
-  UpdateMessage;
 end;
 
 procedure TAtlasOutlineFrameRows.UpdateButtons;
@@ -367,7 +372,7 @@ begin
     FVisibilityButton.Font.Style := [fsBold];
   end;
   FKindButton.Font.Style := [];
-  if not FFilter.AllCategories then
+  if not FFilter.AllCategories or (FFilter.Only <> nil) then
   begin
     FKindButton.Font.Style := [fsBold];
   end;
@@ -385,7 +390,7 @@ var
   mSelected: string;
 begin
   // Pfad vor dem Wechsel: Die Indizes der alten Zeilen gelten für die neuen Knoten nicht.
-  mSelected := SelectedPath;
+  mSelected := NodePath(FNodes, SelectedNode);
   FRows := nil;
   FNodes := ANodes;
   NodesChanged;
@@ -441,7 +446,8 @@ begin
     mIndex := NodeRowIn(FRows, mNode);
     if mIndex >= 0 then
     begin
-      if FList.ItemIndex <> mIndex then
+      // Nach dem Füllen kann die Schreibmarke schon dort stehen, ohne dass die Zeile gewählt ist.
+      if (FList.ItemIndex <> mIndex) or (SelectedNode <> mNode) then
       begin
         SelectRow(mIndex);
       end;
@@ -626,15 +632,60 @@ begin
   end;
 end;
 
+/// <summary>„neu“ bzw. „geändert“ (#2576); '' ohne Änderung und bei Typen, die nur den Punkt tragen.</summary>
+function ChangeText(const ANode: TAtlasOutlineNode; AChange: TAtlasOutlineChange): string;
+begin
+  Result := '';
+  if ANode.Category = TAtlasOutlineCategory.TypeDecl then
+  begin
+    Exit;
+  end;
+  case AChange of
+    TAtlasOutlineChange.Added:
+      Result := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineChangeNew);
+    TAtlasOutlineChange.Modified:
+      Result := TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineChangeModified);
+  else
+    // Unverändert: kein Text.
+  end;
+end;
+
+/// <summary>Farbe der Änderung wie die Marke am Rand: neu grün, geändert in der Akzentfarbe.</summary>
+function ChangeColor(AChange: TAtlasOutlineChange; const AColors: TAtlasColors): TAtlasColor;
+begin
+  Result := AColors.Accent;
+  if AChange = TAtlasOutlineChange.Added then
+  begin
+    Result := AColors.Add;
+  end;
+end;
+
+/// <summary>Punkt vor dem Eintrag; ohne Änderung bleibt sein Platz frei, damit die Namen untereinander stehen.
+/// </summary>
+procedure PutDot(ACanvas: TCanvas; var AX: Integer; const ARect: TRect; AChange: TAtlasOutlineChange;
+  const AColors: TAtlasColors);
+begin
+  if AChange = TAtlasOutlineChange.None then
+  begin
+    ACanvas.Font.Style := [];
+    Inc(AX, ACanvas.TextWidth(cChangeDot));
+  end
+  else
+  begin
+    PutText(ACanvas, AX, ARect, cChangeDot, ChangeColor(AChange, AColors), []);
+  end;
+end;
+
 /// <summary>Geerbte Zeile (#2581): Gruppen gedämpft fett, abstrakte offene in Fehlerfarbe, überschriebene
-/// durchgestrichen, Ziel unbekannt kursiv; dahinter gedämpft das Detail.</summary>
+/// durchgestrichen, Ziel unbekannt kursiv; dahinter gedämpft das Detail. Gelöschte Zeilen (#2576) in
+/// Fehlerfarbe.</summary>
 procedure PutExtra(ACanvas: TCanvas; var AX: Integer; const ARect: TRect; const AExtra: TAtlasOutlineExtraRow;
   const AColors: TAtlasColors);
 begin
   case AExtra.Style of
     TAtlasOutlineExtraStyle.Group:
       PutText(ACanvas, AX, ARect, AExtra.Text, AColors.Muted, [fsBold]);
-    TAtlasOutlineExtraStyle.Open:
+    TAtlasOutlineExtraStyle.Open, TAtlasOutlineExtraStyle.Deleted:
       PutText(ACanvas, AX, ARect, AExtra.Text, AColors.Error, []);
     TAtlasOutlineExtraStyle.Overridden:
       PutText(ACanvas, AX, ARect, AExtra.Text, AColors.Muted, [fsStrikeOut]);
@@ -689,7 +740,7 @@ begin
   mCanvas.Font.Assign(FList.Font);
   mBox := ExpanderRect(AIndex, ARect);
   X := mBox.Left;
-  if RowHasChildren(AIndex) and (FFilter.Text = '') and IsCollapsed(AIndex) then
+  if RowHasChildren(AIndex) and not FFilter.Narrows and IsCollapsed(AIndex) then
   begin
     PutText(mCanvas, X, ARect, '▸', mColors.Muted, []);
   end
@@ -709,7 +760,7 @@ procedure TAtlasOutlineFrameRows.DrawRowText(ACanvas: TCanvas; AX: Integer; cons
   const ARow: TAtlasOutlineRow; const AColors: TAtlasColors);
 var
   mNode: TAtlasOutlineNode;
-  mMark: string;
+  mMark, mChange: string;
   X: Integer;
 begin
   X := AX;
@@ -725,6 +776,11 @@ begin
     TAtlasOutlineRowKind.Extra:
       PutExtra(ACanvas, X, ARect, FExtras[ARow.Extra], AColors);
   else
+    // Der Filter „Nur geänderte“ steht nur mit Vergleichsstand zur Wahl; ohne bleibt die Liste, wie sie war.
+    if FOnlyChangedItem.Visible and (mNode.Category <> TAtlasOutlineCategory.Section) then
+    begin
+      PutDot(ACanvas, X, ARect, ARow.Change, AColors);
+    end;
     mMark := TAtlasOutline.VisibilityMark(mNode.Visibility);
     if mMark <> '' then
     begin
@@ -733,6 +789,28 @@ begin
     PutName(ACanvas, X, ARect, mNode, ARow.Matched, AColors);
     PutText(ACanvas, X, ARect, ExtraText(mNode), AColors.Muted, []);
     PutMarks(ACanvas, X, ARect, mNode, FShowConditions, AColors);
+    mChange := ChangeText(mNode, ARow.Change);
+    if mChange <> '' then
+    begin
+      PutText(ACanvas, X, ARect, '  ' + mChange, ChangeColor(ARow.Change, AColors), []);
+    end;
+  end;
+end;
+
+/// <summary>Text AText des Eintrags ANode mit Punkt und Änderung, wie gezeichnet (#2576).</summary>
+function WithChange(const AText: string; const ANode: TAtlasOutlineNode; AChange: TAtlasOutlineChange): string;
+var
+  mChange: string;
+begin
+  Result := AText;
+  if AChange <> TAtlasOutlineChange.None then
+  begin
+    Result := cChangeDot + Result;
+  end;
+  mChange := ChangeText(ANode, AChange);
+  if mChange <> '' then
+  begin
+    Result := Result + ' · ' + mChange;
   end;
 end;
 
@@ -787,6 +865,7 @@ begin
   begin
     Result := Result + ' · ' + mNode.Condition;
   end;
+  Result := WithChange(Result, mNode, FRows[AIndex].Change);
 end;
 
 function TAtlasOutlineFrameRows.SelectReferenced(AIndex: Integer): Boolean;

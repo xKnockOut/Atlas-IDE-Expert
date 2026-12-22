@@ -1896,6 +1896,7 @@ Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
 Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.ChangePlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
