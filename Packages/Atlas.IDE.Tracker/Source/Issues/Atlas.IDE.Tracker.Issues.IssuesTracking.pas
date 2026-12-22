@@ -16,6 +16,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueState,
   Atlas.IDE.Tracker.Issues.IdeReview,
   Atlas.IDE.Tracker.Issues.IssuesContext,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
@@ -44,9 +45,9 @@ type
     procedure Release;
     /// <summary>Issue der Zeiterfassung zu AKey im Projekt AProject.</summary>
     function TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;
-    /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AKey von AProject stellen ('' = keins);
-    /// AState ist sein Zustand aus „Meine Issues“ ('' unbekannt).</summary>
-    procedure SyncTime(const AProject, AKey, AState: string);
+    /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AIssue von AProject stellen
+    /// (TAtlasTrackerIssue.Empty = keins); Zustand und Melder aus „Meine Issues“ ('' unbekannt).</summary>
+    procedure SyncTime(const AProject: string; const AIssue: TAtlasTrackerIssue);
     /// <summary>Befehl Atlas.IssueTimeOpen (#1267): offene Zeitbuchungen zeigen.</summary>
     procedure ShowTimeOpen;
     /// <summary>Tracker nachführen (#1266; nil vor Start bzw. nach Release).</summary>
@@ -63,7 +64,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.TimeLog;
@@ -190,16 +190,16 @@ begin
   Result := TAtlasTimePlan.IssueOf(AProject <> '', mTarget, AKey);
 end;
 
-procedure TAtlasIdeIssuesTracking.SyncTime(const AProject, AKey, AState: string);
+procedure TAtlasIdeIssuesTracking.SyncTime(const AProject: string; const AIssue: TAtlasTrackerIssue);
 begin
   // Zuerst das Feld: Die Uhr meldet ihre Zeit gleich dorthin.
   if FIssueState <> nil then
   begin
-    FIssueState.SetIssue(TimeIssueOf(AProject, AKey), AState);
+    FIssueState.SetIssue(TimeIssueOf(AProject, AIssue.Key), AIssue.State, AIssue.Author);
   end;
   if FTime <> nil then
   begin
-    FTime.SetIssue(TimeIssueOf(AProject, AKey));
+    FTime.SetIssue(TimeIssueOf(AProject, AIssue.Key));
   end;
 end;
 

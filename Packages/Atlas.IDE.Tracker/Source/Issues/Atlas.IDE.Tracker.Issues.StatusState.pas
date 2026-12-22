@@ -14,13 +14,18 @@
 ///   Kennung „atlas.issueState:&lt;n&gt;“ (RowId, IndexOf). Leere Eingabe zeigt
 ///   nichts, damit die Befehle vorn bleiben.
 /// - Änderung zu einem Eintrag (Change) mit optionalem Kommentar und der
-///   danach bekannte Zustand (After).</remarks>
+///   danach bekannte Zustand (After).
+/// - Rechte im Tracker (#2437, TAtlasIssueStateLocks): Ohne „Issue
+///   bearbeiten“ ist im Menü (MenuRows) alles außer „Beenden …“ grau, ohne
+///   „Kommentar schreiben“ nur „Mit Kommentar …“; der Grund steht einmal als
+///   graue Zeile darüber.</remarks>
 unit Atlas.IDE.Tracker.Issues.StatusState;
 
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
 {$SCOPEDENUMS ON}
@@ -29,6 +34,9 @@ type
   /// <summary>Was ein neuer Stand aus „Meine Issues“ bewirkt: anderes Issue (neu lesen), neuerer Zustand aus der
   /// Liste, einmal nachlesen (erst später eingeschaltet), nichts.</summary>
   TAtlasIssueStateUpdate = (NewIssue, NewState, ReadLate, Keep);
+  /// <summary>Zeile des Menüs: Hinweis (grau), Übergang bzw. Wert, Trennlinie, „Mit Kommentar …“, „Beenden …“.
+  /// </summary>
+  TAtlasIssueStateMenuKind = (Note, Entry, Line, Comment, Finish);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Eintrag des Menüs: ein Übergang (Transition.Id gesetzt) oder ein Wert des Zustandsfeldes (State).
@@ -42,6 +50,34 @@ type
       const AStates: TArray<string>): TAtlasIssueStateEntry; static;
     /// <summary>Eintrag für den Zustand AState ohne Übergang.</summary>
     class function ForState(const AState: string): TAtlasIssueStateEntry; static;
+  end;
+
+  /// <summary>Warum der Zustand des Issues gesperrt ist (#2437, Rechte im Tracker); '' = frei.</summary>
+  TAtlasIssueStateLocks = record
+    /// <summary>Grund für jeden Wechsel.</summary>
+    Change: string;
+    /// <summary>Grund für einen Wechsel mit Kommentar; er braucht beide Rechte.</summary>
+    Comment: string;
+    /// <summary>Sperren am Issue aus AAsk nach ARights; nil = alles frei.</summary>
+    class function Create(const ARights: IAtlasTrackerRights; const AAsk: TAtlasTrackerRightAsk): TAtlasIssueStateLocks;
+      static;
+    /// <summary>Grund für einen Wechsel mit dem Kommentar AComment (leer = ohne).</summary>
+    function ReasonFor(const AComment: string): string;
+  end;
+
+  /// <summary>Zeile des Menüs am Statusfeld.</summary>
+  TAtlasIssueStateMenuRow = record
+    /// <summary>Art der Zeile.</summary>
+    Kind: TAtlasIssueStateMenuKind;
+    /// <summary>Text; '' bei der Trennlinie.</summary>
+    Caption: string;
+    /// <summary>Nummer des Eintrags bei Entry, sonst -1.</summary>
+    Index: Integer;
+    /// <summary>Bedienbar; sonst grau.</summary>
+    Enabled: Boolean;
+    /// <summary>Zeile der Art AKind mit Text ACaption, ohne Nummer.</summary>
+    class function Create(AKind: TAtlasIssueStateMenuKind; const ACaption: string;
+      AEnabled: Boolean): TAtlasIssueStateMenuRow; static;
   end;
 
   TAtlasIssueStatus = class
@@ -84,6 +120,10 @@ type
     /// <summary>Zeile über den Einträgen: Lesen gescheitert (ASucceeded False) oder keine Einträge (ACount 0).
     /// </summary>
     class function MenuNote(ASucceeded: Boolean; ACount: Integer): TAtlasIssueStateMenuNote; static;
+    /// <summary>Zeilen des Menüs zu AEntries: ein Hinweis, wenn das Lesen scheiterte (ASucceeded False) oder kein
+    /// Übergang erlaubt ist, die Einträge, „Mit Kommentar …“ und „Beenden …“; was ALocks sperrt, ist grau.</summary>
+    class function MenuRows(ASucceeded: Boolean; const AEntries: TArray<TAtlasIssueStateEntry>;
+      const ALocks: TAtlasIssueStateLocks): TArray<TAtlasIssueStateMenuRow>; static;
     /// <summary>Eintrag AIndex aus AEntries; außerhalb (auch -1: keiner gewählt) ein leerer Eintrag.</summary>
     class function EntryAt(const AEntries: TArray<TAtlasIssueStateEntry>; AIndex: Integer): TAtlasIssueStateEntry;
       static;
@@ -100,7 +140,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIssueStateEntry }
 
@@ -117,6 +159,39 @@ begin
   Result := Default(TAtlasIssueStateEntry);
   Result.State := AState;
   Result.Caption := AState;
+end;
+
+{ TAtlasIssueStateLocks }
+
+class function TAtlasIssueStateLocks.Create(const ARights: IAtlasTrackerRights;
+  const AAsk: TAtlasTrackerRightAsk): TAtlasIssueStateLocks;
+begin
+  Result.Change := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.UpdateIssue);
+  Result.Comment := Result.Change;
+  if Result.Comment = '' then
+  begin
+    Result.Comment := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.Comment);
+  end;
+end;
+
+function TAtlasIssueStateLocks.ReasonFor(const AComment: string): string;
+begin
+  Result := Change;
+  if Trim(AComment) <> '' then
+  begin
+    Result := Comment;
+  end;
+end;
+
+{ TAtlasIssueStateMenuRow }
+
+class function TAtlasIssueStateMenuRow.Create(AKind: TAtlasIssueStateMenuKind; const ACaption: string;
+  AEnabled: Boolean): TAtlasIssueStateMenuRow;
+begin
+  Result.Kind := AKind;
+  Result.Caption := ACaption;
+  Result.Index := -1;
+  Result.Enabled := AEnabled;
 end;
 
 { TAtlasIssueStatus }
@@ -285,6 +360,63 @@ begin
   begin
     Result := TAtlasIssueStateMenuNote.None;
   end;
+end;
+
+/// <summary>Graue Zeile AText; ein &amp; darin ist keine Zugriffstaste.</summary>
+function NoteRow(const AText: string): TAtlasIssueStateMenuRow;
+begin
+  Result := TAtlasIssueStateMenuRow.Create(TAtlasIssueStateMenuKind.Note, AText.Replace('&', '&&'), False);
+end;
+
+/// <summary>Zeile über den Einträgen: der Grund der Sperre, sonst der Hinweis zum Lesen; leer = keine.</summary>
+function HeadRows(ANote: TAtlasIssueStateMenuNote; const AReason: string): TArray<TAtlasIssueStateMenuRow>;
+begin
+  Result := nil;
+  if AReason <> '' then
+  begin
+    Result := [NoteRow(AReason)];
+  end
+  else if ANote = TAtlasIssueStateMenuNote.Failed then
+  begin
+    Result := [NoteRow(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuFailed))];
+  end
+  else if ANote = TAtlasIssueStateMenuNote.Empty then
+  begin
+    Result := [NoteRow(TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuNone))];
+  end;
+end;
+
+/// <summary>Zeilen nach der Trennlinie: „Mit Kommentar …“, darüber der Grund, wenn nur der Kommentar gesperrt ist,
+/// und „Beenden …“.</summary>
+function CommandRows(const ALocks: TAtlasIssueStateLocks): TArray<TAtlasIssueStateMenuRow>;
+begin
+  Result := nil;
+  if (ALocks.Change = '') and (ALocks.Comment <> '') then
+  begin
+    Result := [NoteRow(ALocks.Comment)];
+  end;
+  Result := Result + [TAtlasIssueStateMenuRow.Create(TAtlasIssueStateMenuKind.Comment,
+    TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuComment), ALocks.Comment = ''),
+    TAtlasIssueStateMenuRow.Create(TAtlasIssueStateMenuKind.Finish,
+    TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.StatusMenuEnd), True)];
+end;
+
+class function TAtlasIssueStatus.MenuRows(ASucceeded: Boolean; const AEntries: TArray<TAtlasIssueStateEntry>;
+  const ALocks: TAtlasIssueStateLocks): TArray<TAtlasIssueStateMenuRow>;
+var
+  mRow: TAtlasIssueStateMenuRow;
+  mIndex: Integer;
+begin
+  Result := HeadRows(MenuNote(ASucceeded, Length(AEntries)), ALocks.Change);
+  for mIndex := 0 to High(AEntries) do
+  begin
+    mRow := TAtlasIssueStateMenuRow.Create(TAtlasIssueStateMenuKind.Entry, AEntries[mIndex].Caption,
+      ALocks.Change = '');
+    mRow.Index := mIndex;
+    Result := Result + [mRow];
+  end;
+  Result := Result + [TAtlasIssueStateMenuRow.Create(TAtlasIssueStateMenuKind.Line, '', False)] +
+    CommandRows(ALocks);
 end;
 
 class function TAtlasIssueStatus.EntryAt(const AEntries: TArray<TAtlasIssueStateEntry>;

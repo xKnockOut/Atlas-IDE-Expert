@@ -110,6 +110,9 @@
 ///   „Alle Tracker-Projekte“ nacheinander, nie zweimal zugleich.
 /// - Wieder geöffnet (#2127, issues.reopened): Marke, Grund und
 ///   „Weiterarbeiten“ auf dem alten Branch (Services.Reopened, Starter.Resume).
+/// - Rechte im Tracker (#2437): View trägt je Zeile, warum „Beginnen“ und
+///   „Prüfen“ gesperrt sind (LocksFor, TAtlasMyIssuesPlan.RowLocks); der
+///   Bereich zeichnet nur, was dort steht.
 /// Aufbau (#1455): TAtlasIdeIssues ist die Quelle der Kachel und hält die
 /// Teile Kontext (Atlas.IDE.Tracker.Issues.IssuesContext), Dienste (IssuesServices),
 /// Befehle (IssueCommands), Statusfeld und Titel (IssuesStatus), Abfrage
@@ -412,6 +415,18 @@ begin
     AIssues.Context.Selection.Filter);
 end;
 
+/// <summary>Sperren der Zeilen von AView nach den Rechten im Tracker (#2437); Tracker je Projekt nur einmal
+/// bestimmt.</summary>
+function LocksFor(AIssues: TAtlasIdeIssues; const AView: TAtlasIssuesView): TArray<TAtlasIssueLocks>;
+begin
+  Result := TAtlasMyIssuesPlan.RowLocks(AView, AIssues.Services.Rights.Link,
+    function(const AProject: string): TAtlasIssuesRowTracker
+    begin
+      Result.Target := AIssues.Context.TargetOf(AProject);
+      Result.StartNeedsRight := AIssues.Services.Rights.StartNeedsRight(Result.Target);
+    end);
+end;
+
 function TAtlasIdeIssues.ViewOf(const AProject: string): TAtlasIssuesView;
 var
   mCached: TAtlasIssuesCachedTarget;
@@ -489,6 +504,7 @@ begin
   begin
     Result := AllView(Self, Result);
   end;
+  Result.Locks := LocksFor(Self, Result);
   FContext.Selection.AddChoices(Result);
   // Anderes Projekt oder Punkt (#1271): Titel „Meine Issues · <Projekt>“ nachziehen, nicht mitten im Zeichnen.
   if TAtlasMyIssuesMessages.TitleText(Result.ProjectName, Length(Result.Unseen) > 0) <> FTitle.Last then

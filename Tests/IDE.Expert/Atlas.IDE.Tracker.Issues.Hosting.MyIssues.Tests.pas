@@ -15,6 +15,8 @@
 // „Weiterarbeiten“, „Gelesen“ und Grund erreichen die Quelle.
 // Alle zusammen (#2645): Zeile mit Filter und Sortierung, Wahl über die
 // Quelle, Angaben je Quelle, Hinweise unter der Liste, leere Liste.
+// Rechte (#2437): gesperrte Zeilen mit Schloss und Grund, ihre Klicks und
+// Menüeinträge erreichen die Quelle nicht; nach dem Freigeben wieder.
 
 interface
 
@@ -70,6 +72,23 @@ type
     /// <summary>#2126: Zeile im Prüfzustand bietet „Prüfen …“ statt „Beginnen“; Kontextmenü „Prüfen …“.</summary>
     [Test]
     procedure ReviewRowAndMenu;
+    /// <summary>#2437: Ohne Recht ist „Beginnen“ nur in der betroffenen Zeile gesperrt; Vorschau, Browser und
+    /// „Beenden“ bleiben frei.</summary>
+    [Test]
+    procedure LockedRowDoesNotStart;
+    /// <summary>#2437: Knopf mit Schloss, der Hinweis nennt den Grund, der Zeiger zeigt keinen Klick an.</summary>
+    [Test]
+    procedure LockedButtonNamesReason;
+    /// <summary>#2437: Einträge im Kontextmenü grau mit Grund; mit dem Recht wieder wie vorher.</summary>
+    [Test]
+    procedure LockedMenuItemsNameReason;
+    /// <summary>#2437: „Weiterarbeiten“ folgt der Sperre von „Beginnen“, „Gelesen“ und Grund bleiben frei.
+    /// </summary>
+    [Test]
+    procedure LockedRowDoesNotContinue;
+    /// <summary>#2437: „Prüfen …“ hat eine eigene Sperre.</summary>
+    [Test]
+    procedure LockedRowDoesNotReview;
   end;
 
 implementation
@@ -1109,6 +1128,246 @@ begin
     Assert.AreEqual('review #753', string.Join('|', mFake.Calls));
   finally
     TAtlasStrings.Language := mSaved;
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+const
+  /// <summary>Grund für „Beginnen“ in den Tests der Sperren.</summary>
+  cNoStart = 'Kein Recht: beginnen';
+  /// <summary>Grund für „Prüfen …“.</summary>
+  cNoReview = 'Kein Recht: prüfen';
+
+/// <summary>Sperren einer Zeile mit den Gründen AStart und AReview.</summary>
+function Locks(const AStart, AReview: string): TAtlasIssueLocks;
+begin
+  Result.Start := AStart;
+  Result.Review := AReview;
+end;
+
+/// <summary>Quelle AFake in einem neuen Bereich auf AHost; die Aufrufe beim Setzen zählen nicht.</summary>
+function ShownView(AHost: TForm; AFake: TFakeIssues; const ASource: IAtlasIssuesSource): TAtlasTrackerIssuesView;
+begin
+  Result := TAtlasTrackerIssuesView.Create(AHost);
+  Result.Parent := AHost;
+  Result.Width := 600;
+  Result.Source := ASource;
+  CheckSynchronize;
+  AFake.Calls := nil;
+end;
+
+/// <summary>Klick auf AKind in der Zeile AIndex; Ergebnis: was die Quelle davon erfuhr.</summary>
+function Clicked(AFrame: TAtlasTrackerIssuesView; AFake: TFakeIssues; AKind: TAtlasIssuesHitKind;
+  AIndex: Integer): string;
+begin
+  AFake.Calls := nil;
+  AFrame.ClickAt(TAtlasIssuesHit.Create(AKind, AIndex));
+  CheckSynchronize;
+  Result := string.Join('|', AFake.Calls);
+  AFake.Calls := nil;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.LockedRowDoesNotStart;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mFake.FView.Options.Preview := True;
+  mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := ShownView(mHost, mFake, mSource);
+    Assert.AreEqual('', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 0));
+    Assert.AreEqual('start #612 branch', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 1), 'andere Zeile');
+    Assert.AreEqual('preview #753', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Row, 0));
+    Assert.AreEqual('pr 760', Clicked(mFrame, mFake, TAtlasIssuesHitKind.PullRequest, 0));
+    mFrame.Menus.MenuRow := 0;
+    mFrame.Menus.StartBranchItem.Click;
+    mFrame.Menus.StartRememberItem.Click;
+    mFrame.Menus.EndItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('end', string.Join('|', mFake.Calls), '„Beenden“ bleibt');
+    // Das Recht ist da: Beim nächsten Füllen geht wieder alles.
+    mFake.FView.Locks := nil;
+    mFrame.UpdateContent;
+    Assert.AreEqual('start #753 branch', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 0));
+    mFrame.Menus.StartBranchItem.Click;
+    mFrame.Menus.StartRememberItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('start #753 branch|start #753 remember', string.Join('|', mFake.Calls));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.LockedButtonNamesReason;
+var
+  mSaved: TAtlasLanguage;
+  mView: TAtlasIssuesView;
+  mRules: IAtlasMyIssuesRules;
+  mFirst, mSecond: TAtlasIssuesHit;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mRules := TAtlasMyIssuesRules.Create;
+    mView := SampleView;
+    mFirst := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 0);
+    mSecond := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1);
+    Assert.AreEqual('Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 0));
+    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView, mFirst));
+    mView.Locks := TArray<TAtlasIssueLocks>.Create(Locks(cNoStart, ''), Locks('', ''));
+    Assert.AreEqual('🔒 Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 0));
+    Assert.AreEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mRules, mView, mFirst));
+    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView, mFirst));
+    Assert.AreEqual('Beginnen', TAtlasTrackerIssuesText.StartText(mRules, mView, 1), 'andere Zeile');
+    Assert.StartsWith('Branch: feature/612', TAtlasTrackerIssuesText.HintAt(mRules, mView, mSecond));
+    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView, mSecond));
+    // Die Zeile selbst ist nur mit Vorschau ein Klick, die Kennung immer.
+    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+      TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Row, 0)));
+    mView.Options.Preview := True;
+    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+      TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Row, 0)));
+    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+      TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Key, 0)));
+    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView,
+      TAtlasIssuesHit.Create(TAtlasIssuesHitKind.None, -1)));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.LockedMenuItemsNameReason;
+var
+  mSaved: TAtlasLanguage;
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mBranch, mRemember, mReview: string;
+begin
+  mSaved := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := ShownView(mHost, mFake, mSource);
+    mBranch := mFrame.Menus.StartBranchItem.Caption;
+    mRemember := mFrame.Menus.StartRememberItem.Caption;
+    mReview := mFrame.Menus.ReviewItem.Caption;
+    mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks(cNoStart, cNoReview), Locks('', ''));
+    mFrame.UpdateContent;
+    mFrame.Menus.MenuRow := 0;
+    mFrame.Menus.UpdateItems;
+    Assert.AreEqual('🔒 ' + mBranch + ' – ' + cNoStart, mFrame.Menus.StartBranchItem.Caption);
+    Assert.AreEqual('🔒 ' + mRemember + ' – ' + cNoStart, mFrame.Menus.StartRememberItem.Caption);
+    Assert.AreEqual('🔒 ' + mReview + ' – ' + cNoReview, mFrame.Menus.ReviewItem.Caption);
+    Assert.IsFalse(mFrame.Menus.StartBranchItem.Enabled or mFrame.Menus.StartRememberItem.Enabled or
+      mFrame.Menus.ReviewItem.Enabled);
+    Assert.IsTrue(mFrame.Menus.StartBranchItem.Visible and mFrame.Menus.ReviewItem.Visible, 'sichtbar mit Grund');
+    // Zeile mit Recht: dieselben Einträge ohne Schloss.
+    mFrame.Menus.MenuRow := 1;
+    mFrame.Menus.UpdateItems;
+    Assert.AreEqual(mBranch, mFrame.Menus.StartBranchItem.Caption);
+    Assert.AreEqual(mRemember, mFrame.Menus.StartRememberItem.Caption);
+    Assert.AreEqual(mReview, mFrame.Menus.ReviewItem.Caption);
+    Assert.IsTrue(mFrame.Menus.StartBranchItem.Enabled and mFrame.Menus.StartRememberItem.Enabled and
+      mFrame.Menus.ReviewItem.Enabled);
+    // Während „Beginnen“ läuft, grau ohne Grund.
+    mFake.FView.Starting := True;
+    mFrame.UpdateContent;
+    mFrame.Menus.UpdateItems;
+    Assert.IsFalse(mFrame.Menus.StartRememberItem.Enabled or mFrame.Menus.ReviewItem.Enabled);
+    Assert.AreEqual(mRemember, mFrame.Menus.StartRememberItem.Caption);
+  finally
+    TAtlasStrings.Language := mSaved;
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.LockedRowDoesNotContinue;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mHit: TAtlasIssuesHit;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mFake.FView.Reopened := [SampleReopen];
+  mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := ShownView(mHost, mFake, mSource);
+    mHit := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Continue, 1);
+    Assert.AreEqual('', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Continue, 1));
+    Assert.AreEqual('read #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Dismiss, 1));
+    Assert.AreEqual('reason #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Reason, 1));
+    Assert.AreEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
+    Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mFrame.Rules, mFrame.View, mHit));
+    mFake.FView.Locks := nil;
+    mFrame.UpdateContent;
+    Assert.AreEqual('continue #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Continue, 1));
+    Assert.AreNotEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
+    Assert.IsTrue(TAtlasTrackerIssuesText.Clickable(mFrame.Rules, mFrame.View, mHit));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.LockedRowDoesNotReview;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mHit: TAtlasIssuesHit;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mFake.FView.Items[1].State := 'In Review';
+  mFake.FView.ReviewStates := TArray<string>.Create('in review');
+  mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks('', cNoReview), Locks('', cNoReview));
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := ShownView(mHost, mFake, mSource);
+    mHit := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1);
+    Assert.AreEqual('', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 1), 'Knopf „Prüfen …“');
+    Assert.AreEqual(cNoReview, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
+    Assert.AreEqual('start #753 branch', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 0),
+      '„Beginnen“ hat eine eigene Sperre');
+    mFrame.Menus.MenuRow := 0;
+    mFrame.Menus.ReviewItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('', string.Join('|', mFake.Calls), 'Kontextmenü');
+    mFake.FView.Locks := TArray<TAtlasIssueLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
+    mFrame.UpdateContent;
+    Assert.AreEqual('review #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Start, 1),
+      'die Sperre von „Beginnen“ gilt hier nicht');
+    Assert.AreNotEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
+    mFrame.Menus.ReviewItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('review #753', string.Join('|', mFake.Calls));
+  finally
     mHost.Free;
     mFake.Calls := nil;
     mFake.FView := Default(TAtlasIssuesView);
