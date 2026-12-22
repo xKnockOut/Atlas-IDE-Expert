@@ -9,6 +9,7 @@ interface
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Kennungen der Ansichtstexte.</summary>
   TAtlasFormCompareTextId = (
     Caption, TextCompare, Refresh, BaseWorkingCopy, BaseBranch, BaseRevision, NameHint, SearchHint, Heading,
     HeadingWorkingCopy, HeadingBranch, HeadingRevision, ColComponent, ColChange, ColOld, ColNew, KindAdded,
@@ -16,6 +17,7 @@ type
     ManyChanges, PositionsJoined, InheritedNote, Before, After, Keys, NoForm, NameMissing, Loading, NoVcs, NoServer,
     NoAnswer, NoVersion, NoMatch, NotSelected, TimedOut, LoginNeeded);
 
+  /// <summary>Ansichtstexte des Formularvergleichs.</summary>
   TAtlasFormCompareTexts = class
   public
     /// <summary>Text AId in der eingestellten Sprache.</summary>

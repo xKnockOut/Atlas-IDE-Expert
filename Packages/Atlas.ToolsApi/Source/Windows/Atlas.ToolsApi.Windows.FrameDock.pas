@@ -18,6 +18,7 @@ uses
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
+  /// <summary>Andockbares Fenster mit einem Frame.</summary>
   TAtlasFrameDock = class
   private
     FHost: TAtlasIdeDockWindow;

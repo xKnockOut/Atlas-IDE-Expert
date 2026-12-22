@@ -19,6 +19,7 @@ uses
   Atlas.IDE.VersionControl.FormCompare.Contract;
 
 type
+  /// <summary>Fenster „Atlas-Formularvergleich“ in der IDE: anmelden, zeigen, abmelden.</summary>
   TAtlasIdeFormCompare = class
   private class var
     FState: TObject;
