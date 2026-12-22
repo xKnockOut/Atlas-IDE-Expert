@@ -1,8 +1,11 @@
-﻿/// <summary>Zusatzabschnitte des Hover-Tooltips ohne VCL: Typargumente, Ereignis-Handler und „Kann auslösen“.</summary>
+﻿/// <summary>Zusatzabschnitte des Hover-Tooltips ohne VCL: Typargumente, Wirkungen, Ereignis-Handler und „Kann
+/// auslösen“.</summary>
 /// <remarks>
 /// Zusatzabschnitte des Hover-Tooltips ohne VCL (Daten in TAtlasHoverData.Facts):
 ///   - Typargumente (#2566): unter der Deklaration eine kleine, gedämpfte Zeile „T = TFinding, U = string · aus
 ///     FFindings: TObjectList&lt;TFinding&gt;“; Typen mit Fundort sind Verweise.
+///   - Wirkungen (#3928): darunter „Wirkungen: blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes) · kein VCL“
+///     und „Erste Stelle: Cache.pas:144“ mit der Stelle als Verweis.
 ///   - Verdrahtete Handler (#2592): „Verdrahtet:“, je Belegung „Formular  ListTests.OnSelectItem → ListTestsSelectItem
 ///     Datei.dfm:89“ bzw. „Code  FButton.OnClick := nil · wird gelöst in Datei.pas:57“; der Handler mit Rumpf ist ein
 ///     Verweis. Ohne Belegung „Kein Handler gefunden …“, dahinter „+ n weitere“.
@@ -21,7 +24,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree;
 
 type
-  /// <summary>Satzstufe für Typargumente, Ereignis-Handler und „Kann auslösen“.</summary>
+  /// <summary>Satzstufe für Typargumente, Wirkungen, Ereignis-Handler und „Kann auslösen“.</summary>
   TAtlasHoverFactsPainter = class(TAtlasHoverDebugPainter)
   private
     /// <summary>AText als Verweis auf AJump, ohne Fundort (AJump &lt; 0) als Text in ANoLinkColor.</summary>
@@ -37,6 +40,8 @@ type
     procedure FlowWords(const AText: string; AColor: TAtlasColor);
     /// <summary>Zeile der Typargumente unter der Deklaration (#2566).</summary>
     procedure Bindings;
+    /// <summary>Zeilen „Wirkungen“ und „Erste Stelle“ unter der Deklaration (#3928).</summary>
+    procedure Effects;
     /// <summary>Abschnitt „Verdrahtet“ (#2592).</summary>
     procedure EventBindings;
     /// <summary>Abschnitt „Kann auslösen“ (#2598).</summary>
@@ -121,6 +126,26 @@ begin
   begin
     Flow(' · ', FColors.Muted, False);
     FlowWords(Format(FInput.Texts.Facts.BindingsFrom, [FData.Facts.BindingsOrigin]), FColors.Muted);
+  end;
+  EndLinkRow(mOldFont);
+end;
+
+procedure TAtlasHoverFactsPainter.Effects;
+var
+  mOldFont: TAtlasHoverFont;
+begin
+  if not FData.Facts.HasEffects then
+  begin
+    Exit;
+  end;
+  mOldFont := BeginLinkRow;
+  Flow(FInput.Texts.Facts.Effects + ' ', FColors.Muted, True);
+  FlowWords(FData.Facts.Effects.Summary, FColors.Text);
+  if FData.Facts.Effects.Place <> '' then
+  begin
+    EndFlow;
+    Flow(FInput.Texts.Facts.FirstSite + ' ', FColors.Muted, False);
+    JumpText(FData.Facts.Effects.Place, FData.Facts.Effects.Jump, FColors.Text);
   end;
   EndLinkRow(mOldFont);
 end;

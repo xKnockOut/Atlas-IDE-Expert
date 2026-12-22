@@ -39,6 +39,13 @@ Einstellung: `build.summary`
 - Ampel: in Ordnung, Hinweis (unveränderte Version, fehlende Symbolgrößen, ohne DPI-Unterstützung), Verstoß, unbekannt (nicht lesbar) und aus
 - `buildPipeline.delivery.checks` schaltet Punkte ein oder ab: `release, version, manifest, icon, resources, deployment`; nur die genannten gelten, `-icon` schaltet einen Punkt ab, leer = alle
 
+### Build-Ereignisse im Blick
+
+- der Befehl „Build-Ereignisse anzeigen“ (`buildPipeline.buildEvents`, Vorgabe an) zeigt Pre-Build-, Pre-Link- und Post-Build-Ereignis des aktiven Projekts in der aktiven Konfiguration und Plattform im Meldungsfenster, ohne zu bauen (#3950)
+- die Befehle stehen so da, wie die IDE sie auswertet; bietet die IDE das nicht an, kommen sie aus den Projektoptionen, die letzte Zeile nennt die Quelle
+- darunter die Befunde wie im Release-Wächter: absoluter Pfad außerhalb des Projektordners, Dateibefehl ohne Fehlerprüfung, Ereignis nur in einer der Konfigurationen; verglichen wird mit Debug, in Debug mit der Release-Konfiguration
+- ein Hinweis steht am Ereignis, wenn ein Fehler den Build nicht abbricht
+
 ### Quelltextstand als Include-Datei
 
 - mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)
@@ -1430,11 +1437,12 @@ Einstellungen: `debug.closeOpenedFiles`, `debug.previewTab`
 ### Leck- und Absturzberichte (#74)
 
 - Bericht kopieren, dann Atlas > „Absturz- oder Leckbericht einfügen …“ (auch in der Befehlspalette): Atlas liest FastMM-Logs (FullDebugMode), die Meldung von `ReportMemoryLeaksOnShutdown`, Berichte von madExcept, EurekaLog 6/7 und JclDebug und die Meldung einer Exception allein („Zugriffsverletzung bei Adresse … in Modul …“)
-- Die Meldungsansicht zeigt den Aufrufstapel des Absturz-Threads und der übrigen Threads bzw. je Leckgruppe (gleiche Klasse, gleicher Stapel) den Stapel; Zeilen im Projekt springen per Doppelklick in den Quelltext
+- Das Register „Atlas-Laufzeitbericht“ der Meldungsansicht zeigt den Aufrufstapel des Absturz-Threads und der übrigen Threads bzw. je Leckgruppe (gleiche Klasse, gleicher Stapel) den Stapel; Zeilen im Projekt springen per Doppelklick in den Quelltext
 - Im Editor stehen Diagnosen an den Stellen: je Leckgruppe eine Warnung an der Erzeugungsstelle („Leck: TStringList × 2 (40 Bytes) wird hier erzeugt“), beim Absturz eine Warnung an der Absturzstelle und Hinweise an den übrigen eigenen Zeilen des Stapels; Quelle ist das Werkzeug (FastMM, madExcept, …)
 - Stapelzeilen ohne Debug-Informationen löst Atlas über die Map-Datei neben der EXE der Konfiguration Debug auf (Linker-Option „Map-Datei: Detailliert“); passt die Map nicht zur EXE (anderer Einsprungpunkt oder andere Codelänge), sagt Atlas es
 - „Markierungen des Laufzeitberichts entfernen“ nimmt die Diagnosen wieder weg; ein neuer Bericht ersetzt den alten
 - Für KI-Assistenten gibt es dieselbe Auswertung als MCP-Werkzeuge `analyze_report` und `resolve_address`
+- „Issue anlegen …“ (#2643, `issues.create.fromCrash`): Unter dem Stapel des abgestürzten Threads und unter jeder Leckgruppe mit einer Stelle im Projekt öffnet ein Doppelklick den Dialog „Issue anlegen“ mit vorbelegtem Fehler-Issue (siehe [IDE-Komfort](IDE-Komfort.md#issue-anlegen)). Die Zeile gibt es nur, solange das Modul Issue-Tracker läuft; kommt oder geht es, folgt das Register sofort.
 - Issue-Entwurf (#2643): `analyze_report` mit `issueDraft: true` liefert zusätzlich Titel und Markdown eines Fehler-Issues – Exception-Klasse, oberste eigene Routine und Meldung ohne Adressen und Pfade im Titel, die eigenen Rahmen als `Datei.pas:Zeile`, der volle Stapel eingeklappt, Atlas-Version und eine Vorlage für Schritte, Erwartet und Tatsächlich; Pfade, Benutzer- und Rechnernamen stehen nicht darin
 
 ### Erneut an Prozess anhängen
@@ -1552,7 +1560,7 @@ Einstellungen: `debug.exceptionRules` (Vorgabe an); Regeln mit Meldung zusätzli
 #### Bekannte Fehler aus dem Issue-Tracker (#2460)
 
 - Hält der Debugger an einer Exception, sucht das Modul Issue-Tracker im Hintergrund nach passenden Issues: Klasse und oberste eigene Methode, Klasse und Wörter der Meldung, nur die Methode (Zahlen, Adressen, Pfade und Text in Anführungszeichen zählen nicht).
-- Die Exception-Leiste zeigt bis zu vier Treffer mit Zustand und Bearbeiter, erledigte als „wieder aufgetreten?“, dazu „Issue öffnen“, „Als Kommentar anhängen“ (Exception, eigener Aufrufstapel, Ort, Branch) bzw. „Wieder öffnen …“ und „Neues Issue …“ (vorausgefüllt).
+- Die Exception-Leiste zeigt bis zu vier Treffer mit Zustand und Bearbeiter, erledigte als „wieder aufgetreten?“, dazu „Issue öffnen“, „Als Kommentar anhängen“ (Exception, eigener Aufrufstapel, Ort, Branch) bzw. „Wieder öffnen …“ und „Neues Issue …“ (vorbelegtes Fehler-Issue mit dem ganzen Stapel, `issues.create.fromCrash`).
 - Das Ergebnis bleibt je Signatur für die Sitzung gespeichert; der Debugger wartet nie auf den Tracker. Ohne Modul Issue-Tracker bleibt die Leiste wie bisher.
 
 Einstellung: `issues.debugKnownErrors` (Vorgabe an)

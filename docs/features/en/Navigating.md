@@ -202,6 +202,17 @@ A note can carry a reminder (`notes.reminders`, on by default). In the note dial
 
 Reminders are checked when a file of the project is first opened, then at most hourly, when the list opens and after saving. A due note shows up once in the notification center (source "Notes") with "Go to note", "Remind tomorrow", "Remind in a week" and "Remove reminder"; the note list shows it first under "Due", and the gutter tooltip names the reminder. If the issue tracker or version control module is not running, the condition stays open and the dialog says why. Like the note, the reminder is only stored under `%LOCALAPPDATA%\Atlas\Notes`.
 
+### Finding notes again after refactoring
+
+Like a bookmark, a note remembers its method and follows it even when the code around it is reworked:
+
+- If the line itself can no longer be found, the note stays at the same place in the method. The note list and the gutter tooltip say "line changed". **"Confirm line"** (context menu of the note list, for the cursor line also command palette and Atlas menu) takes the current line as the new anchor; editing and saving the note does the same.
+- If the method is gone as well, the note is listed under "Orphaned". **"Pin to cursor line"** puts it on the line the cursor is on, also in another file of the same project.
+- If the method has moved to another unit, the context menu offers **"Move to …"** with the file found, one entry per place. The running Atlas server does the search as soon as the note list is opened.
+- "Pin orphaned note to cursor line…" and "Move orphaned note…" are also in the command palette and the Atlas menu; with several orphaned notes a selection appears.
+
+Bookmarks and notes in files outside the project store their path with the matching IDE variable: `$(BDS)`, `$(BDSCOMMONDIR)`, `$(BDSUSERDIR)` or an environment variable that a folder in the library path starts with (for instance `$(DEVLIBS)/Source/Grid.pas`). If a machine does not know the variable, the bookmark stays as "not found" and names it in the tooltip. Long paths are shortened in the middle in lists, tooltips and the status line of the Bookmarks window; files with the same name show the folder that tells them apart.
+
 ### Place stack
 
 For diving in and returning on purpose (to the declaration, to a caller, to its caller, then back to the start):

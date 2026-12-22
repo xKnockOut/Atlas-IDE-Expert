@@ -139,6 +139,19 @@ begin
   end;
 end;
 
+/// <summary>AStored aufgelöst; eine Variable, die AVariables nicht kennt, gilt aus der Umgebung des Prozesses: Die IDE
+/// gibt sie dem Server mit (#3337). AUnknown wie bei TPortablePaths.Resolve.</summary>
+function ResolvedFile(const AStored, AFolder: string; const AVariables: TArray<TPair<string, string>>;
+  out AUnknown: Boolean): string;
+begin
+  Result := TPortablePaths.Resolve(AStored, AFolder, AVariables, AUnknown);
+  if AUnknown then
+  begin
+    Result := TPortablePaths.Resolve(AStored, AFolder, AVariables +
+      TPortablePaths.FromEnvironment([TPortablePaths.UnknownVariable(AStored, AVariables)]), AUnknown);
+  end;
+end;
+
 class function TCodeMarkFiles.ParseBookmarks(const AJson, AFolder: string;
   const AVariables: TArray<TPair<string, string>>; AShared: Boolean): TArray<TCodeMark>;
 var
@@ -157,7 +170,7 @@ begin
     begin
       if ReadMark(mItem, TCodeMarkKind.Bookmark, mMark) then
       begin
-        mMark.FileName := TPortablePaths.Resolve(mMark.FileName, AFolder, AVariables, mUnknown);
+        mMark.FileName := ResolvedFile(mMark.FileName, AFolder, AVariables, mUnknown);
         mMark.Text := TJsonRead.Text(mItem, 'name');
         mMark.Orphaned := mUnknown or TJsonRead.Flag(mItem, 'lost');
         mMark.Shared := AShared;

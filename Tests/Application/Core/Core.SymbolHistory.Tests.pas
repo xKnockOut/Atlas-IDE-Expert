@@ -20,6 +20,15 @@ type
     procedure GitHistoryFollowsMoveAndRename;
     [Test]
     procedure GitTextLogCountsOccurrences;
+    /// <summary>Erste Elternlinie: Der Merge zählt mit seinem Unterschied, nicht der Commit des Branchs.</summary>
+    [Test]
+    procedure GitTextLogFirstParentShowsMerge;
+    /// <summary>Flacher Klon wird genannt; ältere Commits fehlen ohne Fehler.</summary>
+    [Test]
+    procedure GitTextLogNamesShallowClone;
+    /// <summary>Unit in ANSI mit Umlaut: Der Unterschied ist kein gültiges UTF-8 und zählt trotzdem.</summary>
+    [Test]
+    procedure GitTextLogReadsAnsiUnits;
   end;
 
 implementation
@@ -170,34 +179,44 @@ begin
   end;
 end;
 
+/// <summary>Suche nach "Ausgabe(" über das ganze Repository.</summary>
+function TextQuery: TTextHistoryQuery;
+begin
+  Result := Default(TTextHistoryQuery);
+  Result.Text := 'Ausgabe(';
+  Result.Limit := 20;
+end;
+
 /// <summary>Suche nach "Ausgabe(": eingeführt in Alt.pas (#1), nach Neu.pas verschoben (ABC-3).</summary>
 procedure AssertTextLog(const AVcs: ISymbolHistoryVcs);
 var
   mTexts: ITextHistoryVcs;
   mQuery: TTextHistoryQuery;
-  mCommits: TArray<TTextHistoryCommit>;
+  mResult: TTextHistoryResult;
 begin
   Assert.IsTrue(Supports(AVcs, ITextHistoryVcs, mTexts), 'Git bietet die Suche im Verlauf');
-  mQuery := Default(TTextHistoryQuery);
-  mQuery.Text := 'Ausgabe(';
-  mQuery.Limit := 20;
-  Assert.IsTrue(mTexts.TextLog(mQuery, mCommits));
-  Assert.AreEqual(2, Integer(Length(mCommits)));
-  Assert.IsTrue(mCommits[0].Summary.StartsWith('ABC-3'));
-  Assert.IsTrue(mCommits[0].Moved, 'von Alt.pas nach Neu.pas');
-  Assert.AreEqual(2, Integer(Length(mCommits[0].Files)));
-  Assert.AreEqual(1, mCommits[1].Added);
-  Assert.AreEqual(0, mCommits[1].Removed);
+  mQuery := TextQuery;
+  Assert.IsTrue(mTexts.TextLog(mQuery, mResult));
+  Assert.AreEqual(2, Integer(Length(mResult.Commits)));
+  Assert.IsTrue(mResult.Commits[0].Summary.StartsWith('ABC-3'));
+  Assert.IsTrue(mResult.Commits[0].Moved, 'von Alt.pas nach Neu.pas');
+  Assert.AreEqual(2, Integer(Length(mResult.Commits[0].Files)));
+  Assert.AreEqual(1, mResult.Commits[1].Added);
+  Assert.AreEqual(0, mResult.Commits[1].Removed);
+  Assert.AreEqual(4, mResult.Checked);
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.None, mResult.Stop);
+  Assert.IsFalse(mResult.Shallow);
   mQuery.Path := 'Src/Alt.pas';
   mQuery.Text := 'ausgabe';
   mQuery.Mode := TTextHistoryMode.Word;
   mQuery.IgnoreCase := True;
-  Assert.IsTrue(mTexts.TextLog(mQuery, mCommits));
-  Assert.AreEqual(2, Integer(Length(mCommits)));
-  Assert.AreEqual(1, mCommits[0].Removed, 'aus Alt.pas entfernt');
-  Assert.AreEqual(0, mCommits[0].Added);
+  Assert.IsTrue(mTexts.TextLog(mQuery, mResult));
+  Assert.AreEqual(2, Integer(Length(mResult.Commits)));
+  Assert.AreEqual(1, mResult.Commits[0].Removed, 'aus Alt.pas entfernt');
+  Assert.AreEqual(0, mResult.Commits[0].Added);
+  Assert.AreEqual(3, mResult.Total, 'nur Commits der Datei');
   mQuery.Limit := 0;
-  Assert.IsFalse(mTexts.TextLog(mQuery, mCommits), 'ungültige Anfrage');
+  Assert.IsFalse(mTexts.TextLog(mQuery, mResult), 'ungültige Anfrage');
 end;
 
 procedure TCoreSymbolHistoryTests.GitTextLogCountsOccurrences;
@@ -219,6 +238,112 @@ begin
     AssertTextLog(mVcs);
   finally
     mVcs := nil;
+    RemoveFolder(mFolder);
+  end;
+end;
+
+/// <summary>Ergebnis der Suche AQuery in der Arbeitskopie AFolder.</summary>
+function TextLogOf(const AFolder: string; const AQuery: TTextHistoryQuery): TTextHistoryResult;
+var
+  mVcs: ISymbolHistoryVcs;
+  mTexts: ITextHistoryVcs;
+  mError: string;
+begin
+  Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, AFolder,
+    TServerSettings.Default, mVcs, mError), mError);
+  Assert.IsTrue(Supports(mVcs, ITextHistoryVcs, mTexts));
+  Assert.IsTrue(mTexts.TextLog(AQuery, Result));
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogFirstParentShowsMerge;
+var
+  mGit, mFolder: string;
+  mRunner: IAtlasVcsRunner;
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mFolder := NewFolder;
+  try
+    CommitSteps(mRunner, mGit, mFolder);
+    Exec(mRunner, mGit, ['checkout', '-q', '-b', 'feat'], mFolder);
+    PutUnit(mFolder, 'Dritte', Routine('TFoo.Drei', '3'));
+    Commit(mRunner, mGit, mFolder, 'Dritte Unit');
+    Exec(mRunner, mGit, ['checkout', '-q', '-'], mFolder);
+    Exec(mRunner, mGit, ['merge', '-q', '--no-ff', '-m', 'Merge pull request #7', 'feat'], mFolder);
+    mQuery := TextQuery;
+    mResult := TextLogOf(mFolder, mQuery);
+    Assert.AreEqual('Dritte Unit', mResult.Commits[0].Summary, 'ohne Merges');
+    Assert.AreEqual(3, Integer(Length(mResult.Commits)));
+    mQuery.FirstParent := True;
+    mResult := TextLogOf(mFolder, mQuery);
+    Assert.AreEqual('Merge pull request #7', mResult.Commits[0].Summary);
+    Assert.AreEqual(1, mResult.Commits[0].Added);
+    Assert.AreEqual(3, Integer(Length(mResult.Commits)), 'Commit des Branchs fehlt');
+    Assert.AreEqual(5, mResult.Total);
+  finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogNamesShallowClone;
+var
+  mGit, mFolder, mClone: string;
+  mRunner: IAtlasVcsRunner;
+  mResult: TTextHistoryResult;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mFolder := NewFolder;
+  mClone := mFolder + '-flach';
+  try
+    CommitSteps(mRunner, mGit, mFolder);
+    // Mit file:// statt eines Pfads: Einen Klon über den Pfad legt git trotz --depth vollständig an.
+    Exec(mRunner, mGit, ['clone', '-q', '--depth', '2',
+      'file:///' + mFolder.Replace(PathDelim, '/').TrimLeft(['/']), mClone], mFolder);
+    mResult := TextLogOf(mClone, TextQuery);
+    Assert.IsTrue(mResult.Shallow);
+    Assert.AreEqual(2, mResult.Total);
+  finally
+    RemoveFolder(mClone);
+    RemoveFolder(mFolder);
+  end;
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogReadsAnsiUnits;
+var
+  mGit, mFolder: string;
+  mRunner: IAtlasVcsRunner;
+  mResult: TTextHistoryResult;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mFolder := NewFolder;
+  try
+    InitGit(mRunner, mGit, mFolder, 'Atlas Test');
+    TFile.WriteAllBytes(TPath.Combine(mFolder, 'Ansi.pas'),
+      TBytes.Create($2F, $2F, $20, $E4, $F6, $0A) + TEncoding.UTF8.GetBytes('Ausgabe(1);'#10));
+    Commit(mRunner, mGit, mFolder, 'ANSI');
+    mResult := TextLogOf(mFolder, TextQuery);
+    Assert.AreEqual(1, Integer(Length(mResult.Commits)));
+    Assert.AreEqual(1, mResult.Commits[0].Added);
+  finally
     RemoveFolder(mFolder);
   end;
 end;

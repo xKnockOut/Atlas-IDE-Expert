@@ -68,6 +68,10 @@ type
     class function IsSingleByteCodePage(ACodePage: Integer): Boolean; static;
     /// <summary>Bytes als UTF-8; ein UTF-8-BOM am Anfang wird übergangen.</summary>
     class function DecodeUtf8(const ABytes: TBytes): string; static;
+    /// <summary>Text aus mehreren Quellen, etwa die Unterschiede von UTF-8- und ANSI-Dateien in einer Ausgabe von
+    /// git: jede Zeile für sich, gültiges UTF-8 als UTF-8, sonst als Windows-1252. Wirft nie; ein UTF-8-BOM am
+    /// Anfang wird übergangen.</summary>
+    class function DecodeMixedLines(const ABytes: TBytes): string; static;
     /// <summary>Windows-1252 ab AStart ohne Systemabhängigkeit.</summary>
     class function DecodeCp1252(const ABytes: TBytes; AStart: Integer): string; static;
     /// <summary>Windows-1252; unbekannte Zeichen werden zu '?'.</summary>
@@ -82,6 +86,8 @@ const
   cUtf16BEBom: array[0..1] of Byte = ($FE, $FF);
   cUtf8BomLength = Length(cUtf8Bom);
   cUtf16BomLength = Length(cUtf16LEBom);
+  /// <summary>Zeilenende #10.</summary>
+  cLineFeed = $0A;
   /// <summary>Binäres Formular mit Ressourcenkopf.</summary>
   cResourceFormPrefix: array[0..2] of Byte = ($FF, $0A, $00);
 
@@ -389,6 +395,43 @@ begin
     Exit('');
   end;
   Result := TEncoding.UTF8.GetString(ABytes, mStart, Length(ABytes) - mStart);
+end;
+
+class function TTextEncodingProbe.DecodeMixedLines(const ABytes: TBytes): string;
+var
+  mText: TStringBuilder;
+  mStart, mEnd: Integer;
+  mLine: TBytes;
+begin
+  if IsValidUtf8(ABytes, 0) then
+  begin
+    Exit(DecodeUtf8(ABytes));
+  end;
+  mText := TStringBuilder.Create(Length(ABytes));
+  try
+    mStart := 0;
+    while mStart < Length(ABytes) do
+    begin
+      mEnd := mStart;
+      while (mEnd < High(ABytes)) and (ABytes[mEnd] <> cLineFeed) do
+      begin
+        Inc(mEnd);
+      end;
+      mLine := Copy(ABytes, mStart, mEnd - mStart + 1);
+      if IsValidUtf8(mLine, 0) then
+      begin
+        mText.Append(DecodeUtf8(mLine));
+      end
+      else
+      begin
+        mText.Append(DecodeCp1252(mLine, 0));
+      end;
+      mStart := mEnd + 1;
+    end;
+    Result := mText.ToString;
+  finally
+    mText.Free;
+  end;
 end;
 
 class function TTextEncodingProbe.DecodeCp1252(const ABytes: TBytes; AStart: Integer): string;

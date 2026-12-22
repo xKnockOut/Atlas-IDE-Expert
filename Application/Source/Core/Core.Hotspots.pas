@@ -49,6 +49,12 @@ type
     /// Pfade und gehört weder in AError noch ins Protokoll; nur zum Erkennen fester Fehlerkennungen.</summary>
     function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
       out AExitCode: Integer; out AErrorText: string): Boolean; overload;
+    /// <summary>Führt das Programm mit AArguments aus und gibt das Ergebnis des Prozesses, für Aufrufer, denen
+    /// Erfolg oder Fehler nicht reicht (Zeitlimit, Abbruch).</summary>
+    function RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <summary>Ausgabe von AResult als Text ohne BOM; Zeilen, die kein UTF-8 sind (Unterschied einer ANSI-Datei),
+    /// als Windows-1252.</summary>
+    class function OutputText(const AResult: TAtlasVcsRunResult): string; static;
     /// <summary>Pfad der Arbeitskopie im SVN-Repository in APrefix (einmal ermittelt); False mit AError.</summary>
     function SvnPrefix(out APrefix, AError: string): Boolean;
   private
@@ -85,6 +91,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.Encoding,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Hotspots.History,
   Atlas.Common.Localization.Texts;
@@ -164,14 +171,10 @@ begin
   Result := Run(AArguments, ATimeoutMs, AText, AError, mExitCode, mErrorText);
 end;
 
-function TCoreHotspotVcs.Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
-  out AExitCode: Integer; out AErrorText: string): Boolean;
+function TCoreHotspotVcs.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 var
-  mResult: TAtlasVcsRunResult;
   mArguments: TArray<string>;
 begin
-  AText := '';
-  AError := '';
   if FKind = THotspotVcsKind.Git then
   begin
     // Pfade mit Umlauten unverändert (UTF-8), keine Sperren im Repository.
@@ -182,7 +185,24 @@ begin
   begin
     mArguments := AArguments;
   end;
-  mResult := FRunner.Run(FExecutable, mArguments, FRoot, ATimeoutMs);
+  Result := FRunner.Run(FExecutable, mArguments, FRoot, ATimeoutMs);
+end;
+
+class function TCoreHotspotVcs.OutputText(const AResult: TAtlasVcsRunResult): string;
+begin
+  // Nicht TEncoding.UTF8: Das wirft in Delphi bei ungültigen Folgen (EEncodingError). Ein BOM (git show bzw. svn cat)
+  // gehört nicht zum Quelltext: Der Lexer sähe sonst ein unbekanntes Zeichen vor "unit" und fände keine Routine.
+  Result := TTextEncodingProbe.DecodeMixedLines(AResult.Output);
+end;
+
+function TCoreHotspotVcs.Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
+  out AExitCode: Integer; out AErrorText: string): Boolean;
+var
+  mResult: TAtlasVcsRunResult;
+begin
+  AText := '';
+  AError := '';
+  mResult := RunTool(AArguments, ATimeoutMs);
   AExitCode := mResult.ExitCode;
   AErrorText := mResult.ErrorText;
   if mResult.Outcome <> TAtlasVcsOutcome.Ok then
@@ -192,13 +212,7 @@ begin
   Result := (mResult.Outcome = TAtlasVcsOutcome.Ok) and (mResult.ExitCode = 0);
   if Result then
   begin
-    AText := TEncoding.UTF8.GetString(mResult.Output);
-    // git show bzw. svn cat einer Datei mit BOM: Das Zeichen gehört nicht zum Quelltext (der Lexer sähe sonst ein
-    // unbekanntes Zeichen vor "unit" und fände keine Routine).
-    if (AText <> '') and (AText[1] = #$FEFF) then
-    begin
-      Delete(AText, 1, 1);
-    end;
+    AText := OutputText(mResult);
   end
   else if mResult.Outcome <> TAtlasVcsOutcome.Ok then
   begin

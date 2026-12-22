@@ -20,6 +20,7 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Dfm.Parser,
   Mcp.Server,
   Mcp.IndexTools,
@@ -186,6 +187,11 @@ begin
     raise EMcpToolError.Create(TRequestTexts.NoProjectGiveFile);
   end;
   mCoChange := CoChangeOf(AContext, AArguments, mFileName, mFiles, mNote);
+  if mFileName = '' then
+  begin
+    // Projektdateien sind nur Quelltexte; Merge-Konflikte stehen auch in Formularen daneben (#1892).
+    mFiles := mFiles + TConflictFiles.Beside(mFiles);
+  end;
   Result := TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
     AContext.Workspace.Settings, AContext.Root), mFiles, ReadSourceText, mCoChange);
   if mNote <> '' then

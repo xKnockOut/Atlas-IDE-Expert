@@ -1225,6 +1225,9 @@ type
     /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
     /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
     property BuildDeliveryChecks: string read FBuild.BuildDeliveryChecks write FBuild.BuildDeliveryChecks;
+    /// <summary>Befehl „Build-Ereignisse anzeigen“ (buildPipeline.buildEvents, #3950): zeigt Pre-Build-, Pre-Link-
+    /// und Post-Build-Ereignis der aktiven Konfiguration und Plattform mit Befunden im Meldungsfenster.</summary>
+    property BuildEventsView: Boolean read FBuild.BuildEventsView write FBuild.BuildEventsView;
     /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
     /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
     /// es; nur mit block bricht sie den Lauf ab.</summary>
@@ -1747,6 +1750,9 @@ type
     /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): --check und die
     /// Projektprüfung in der IDE. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1).</summary>
     property CheckThreads: Integer read FGeneralServer.CheckThreads write FGeneralServer.CheckThreads;
+    /// <summary>Port der Statusseite aller Atlas-Server an 127.0.0.1 (#1902, server.statusPort in settings.json);
+    /// 0 (Vorgabe) = aus.</summary>
+    property ServerStatusPort: Integer read FGeneralServer.ServerStatusPort write FGeneralServer.ServerStatusPort;
     /// <summary>XMLDoc in Tooltip und Detailpanel beim Öffnen (#770, hints.xmlDocExpand in settings.json):
     /// collapsed, last (wie zuletzt), expanded. Ersetzt XmlDocFull (1 = expanded, 0 = collapsed).</summary>
     property XmlDocExpand: string read FEditorInsight.XmlDocExpand write FEditorInsight.XmlDocExpand;
@@ -3265,6 +3271,10 @@ type
     /// <summary>Issue-Vorlagen des Repositorys im Dialog anbieten (#2137, issues.create.templates).</summary>
     property IssuesCreateTemplates: Boolean read FIssueWork.IssuesCreateTemplates
       write FIssueWork.IssuesCreateTemplates;
+    /// <summary>„Issue anlegen …“ aus Exceptions, Absturz- und Leckberichten (#2643, issues.create.fromCrash).
+    /// </summary>
+    property IssuesCreateFromCrash: Boolean read FIssueWork.IssuesCreateFromCrash
+      write FIssueWork.IssuesCreateFromCrash;
     /// <summary>Art der Versionsverwaltung (#571, vcs.provider, seit #1285 auf der Seite Versionsverwaltung):
     /// auto, git, svn oder off; liegt in settings.json, damit Plugin und Server denselben Wert lesen.</summary>
     property VcsProvider: string read FVcs.VcsProvider write FVcs.VcsProvider;
@@ -3407,7 +3417,7 @@ type
     property IssuesGitHubLinkBranch: Boolean read FIssues.IssuesGitHubLinkBranch
       write FIssues.IssuesGitHubLinkBranch;
     /// <summary>Vorbelegung der Felder einer Issue-Vorlage (#2137, issues.github.templateFields): "id=Text mit
-    /// {version}, {ide}, {code}, {finding}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
+    /// {version}, {ide}, {code}, {finding}, {stack}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
     property IssuesGitHubTemplateFields: string read FIssues.IssuesGitHubTemplateFields
       write FIssues.IssuesGitHubTemplateFields;
     /// <summary>Beenden-Dialog: Abschnitt „Pull Request anlegen“ vorab angehakt (#2136, issues.github.createPr).
