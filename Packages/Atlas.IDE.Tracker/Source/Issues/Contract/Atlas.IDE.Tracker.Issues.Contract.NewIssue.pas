@@ -288,6 +288,13 @@ type
     HintRules: IAtlasNewIssueHintRules;
     /// <summary>Versionen, Wurzeln und Namen für HintRules.</summary>
     HintFacts: TAtlasNewIssueHintFacts;
+    /// <summary>Grund, warum im Projekt von ATarget kein Issue entstehen darf (#2437); '' = erlaubt bzw. unbekannt.
+    /// Die Frage liest fehlende Rechte im Hintergrund nach, bei GitHub je Repository: nicht je Taste fragen. nil = nie
+    /// gesperrt.</summary>
+    LockOf: TFunc<TAtlasTrackerTarget, string>;
+    /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437); mit nil endet das. nil = die
+    /// Rechte ändern sich nicht, solange der Dialog offen ist.</summary>
+    Watch: TProc<TProc>;
     /// <summary>Leere Vorbelegung ohne Tracker; Code mitnehmen ist an.</summary>
     class function Empty: TAtlasNewIssueSetup; static;
   end;

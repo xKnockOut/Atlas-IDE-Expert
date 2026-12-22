@@ -54,7 +54,8 @@ type
     FRefs: TArray<IInterface>;
     /// <summary>Tracker des aktuellen Projekts (auch aus der .atlas), dann ATargets; leer vor Start.</summary>
     function WithCurrent(const ATargets: TArray<TAtlasTrackerTarget>): TArray<TAtlasTrackerTarget>;
-    /// <summary>Rechte gelesen: Sperren in Vorschau, Board und „Meine Issues“ neu berechnen.</summary>
+    /// <summary>Rechte gelesen: Sperren in Vorschau, Board, „Meine Issues“ und im offenen Dialog neu berechnen.
+    /// </summary>
     procedure RightsChanged;
   public
     /// <summary>Dienste über den Kontext AContext.</summary>
@@ -1296,6 +1297,19 @@ begin
   if FContext.Started then
   begin
     FContext.Changed;
+  end;
+  // Die Rechte kommen auch an, während ein Dialog offen ist.
+  if FTracking.Time <> nil then
+  begin
+    FTracking.Time.RightsChanged;
+  end;
+  if FAttach <> nil then
+  begin
+    FAttach.RightsChanged;
+  end;
+  if Assigned(FContext.Hooks.RightsRead) then
+  begin
+    FContext.Hooks.RightsRead();
   end;
 end;
 

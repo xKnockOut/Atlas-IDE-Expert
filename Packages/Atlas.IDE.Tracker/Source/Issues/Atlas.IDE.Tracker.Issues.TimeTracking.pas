@@ -28,6 +28,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.IDE.Tracker.Issues.Contract.Host,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.TimeClock,
   Atlas.IDE.Tracker.Issues.TimeStore,
@@ -93,10 +94,10 @@ type
     /// <summary>time.json ließ sich nicht schreiben (erstes Mal nach einem Erfolg).</summary>
     procedure FileFailed;
   public
-    /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; AReport: Zeile in die Meldungsansicht;
-    /// APath: time.json.</summary>
+    /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
+    /// sein); AReport: Zeile in die Meldungsansicht; APath: time.json.</summary>
     constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
-      const AReport: TProc<string>; const APath: string);
+      const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
     destructor Destroy; override;
     /// <summary>Takt anmelden.</summary>
     procedure Start;
@@ -113,6 +114,8 @@ type
     procedure Ended(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string; AOffer: Boolean);
     /// <summary>Befehl „Offene Zeitbuchungen …“.</summary>
     procedure ShowOpen;
+    /// <summary>Rechte im Tracker gelesen (#2437): offenen Buchungsdialog nachführen.</summary>
+    procedure RightsChanged;
     /// <summary>Erfasste Zeit des aktuellen Issues AKey in Sekunden (#2123); 0 ohne Zeiterfassung oder wenn AKey
     /// nicht das aktuelle ist.</summary>
     function Seconds(const AKey: string): Int64;
@@ -145,7 +148,7 @@ type
 { TAtlasIdeTrackerTime }
 
 constructor TAtlasIdeTrackerTime.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
-  const AReport: TProc<string>; const APath: string);
+  const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
 var
   mOwner: TAtlasIdeTrackerTime;
 begin
@@ -164,7 +167,7 @@ begin
     begin
       mOwner.FileFailed;
     end);
-  FBooking := TAtlasIdeTimeBooking.Create(ASync, AProvider, AReport, FStore,
+  FBooking := TAtlasIdeTimeBooking.Create(ASync, AProvider, ARights, AReport, FStore,
     procedure
     begin
       mOwner.UpdateStatus;
@@ -228,7 +231,7 @@ begin
       begin
         mOffer := FOfferNext;
         FOfferNext := TAtlasTimeIssue.None;
-        FBooking.Offer(mOffer, '', '', '');
+        FBooking.Suggest(mOffer, '', '', '');
       end;
     end);
 end;
@@ -519,7 +522,7 @@ begin
     TAtlasTimeEndStep.BookedOnEnd:
       FBookedOnEnd := '';
     TAtlasTimeEndStep.Offer:
-      FBooking.Offer(AIssue, AFolder, ABranch, ABase);
+      FBooking.Suggest(AIssue, AFolder, ABranch, ABase);
   end;
 end;
 
@@ -529,6 +532,11 @@ begin
   begin
     FBooking.ShowOpen;
   end;
+end;
+
+procedure TAtlasIdeTrackerTime.RightsChanged;
+begin
+  FBooking.RightsChanged;
 end;
 
 function TAtlasIdeTrackerTime.Seconds(const AKey: string): Int64;

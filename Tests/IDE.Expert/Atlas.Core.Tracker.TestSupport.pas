@@ -10,7 +10,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
   /// <summary>Transport ohne Inhalte: jede Leseanfrage endet mit Status 404.</summary>
@@ -108,6 +109,25 @@ type
       Boolean;
   end;
 
+  /// <summary>Rechte (#2437), von denen die in Denied fehlen; der Grund nennt Recht und Projekt („Comment@ATL“).
+  /// </summary>
+  TDeniedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  private
+    /// <summary>Fehlende Rechte.</summary>
+    FDenied: TArray<TAtlasTrackerRight>;
+  public
+    /// <summary>Es fehlen ADenied.</summary>
+    constructor Create(const ADenied: TArray<TAtlasTrackerRight>);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Fehlende Rechte.</summary>
+    property Denied: TArray<TAtlasTrackerRight> read FDenied write FDenied;
+  end;
+
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
 function Fixture(const AFolder, AName: string): string;
 /// <summary>Build ANumber mit der Kennung ARunId des Laufs (0 = ohne), sonst leer.</summary>
@@ -129,6 +149,7 @@ implementation
 
 uses
   System.IOUtils,
+  System.TypInfo,
   Atlas.Tests.Files;
 
 { TNotFoundTransport }
@@ -320,6 +341,38 @@ begin
   AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.None);
   Bodies := Bodies + [ABody];
   Result := Reply(AMethod, AUrl, AResponse.Status, AResponse.Text);
+end;
+
+{ TDeniedRights }
+
+constructor TDeniedRights.Create(const ADenied: TArray<TAtlasTrackerRight>);
+begin
+  inherited Create;
+  FDenied := ADenied;
+end;
+
+function TDeniedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := Hint(AAsk, ARight) = '';
+end;
+
+function TDeniedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+var
+  mRight: TAtlasTrackerRight;
+begin
+  Result := '';
+  for mRight in FDenied do
+  begin
+    if mRight = ARight then
+    begin
+      Result := GetEnumName(TypeInfo(TAtlasTrackerRight), Ord(ARight)) + '@' + AAsk.Project;
+    end;
+  end;
+end;
+
+procedure TDeniedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Die Tests ändern Denied selbst.
 end;
 
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
