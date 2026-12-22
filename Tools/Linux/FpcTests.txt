@@ -2319,6 +2319,7 @@ Atlas.IDE.Tracker.Issues.YouTrackQueryText.Tests
 Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests
 Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests
 Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.GitHubCounts.Tests
 Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests

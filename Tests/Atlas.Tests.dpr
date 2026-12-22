@@ -2173,6 +2173,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests.pas',
   Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests.pas',
   Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests.pas',
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests.pas',
   Atlas.IDE.Tracker.Issues.GitHubCounts.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.GitHubCounts.Tests.pas',
   Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests.pas',
   Atlas.IDE.Tracker.Issues.EndPull.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.EndPull.Tests.pas',
