@@ -95,7 +95,7 @@ type
     /// sie seit der Zeit der Marke geschrieben ist.</summary>
     function Refresh(const AFileName: string): TDateTime;
     /// <summary>Kann es die fehlende Datei AFileName zur Zeit der verspäteten Marke noch gegeben haben? Ja, wenn sich
-    /// ihr Ordner seitdem geändert hat; AGoneUtc ist dann der Zeitpunkt, sonst die Zeit der Marke.</summary>
+    /// ihr Ordner seitdem geändert hat; AGoneUtc ist dann dessen Schreibzeit, sonst die Zeit der Marke.</summary>
     function IsGoneLater(const AFileName: string; out AGoneUtc: TDateTime): Boolean;
     /// <summary>Vermerkt, dass es die bekannte Datei AFileName nicht mehr gibt.</summary>
     procedure TakeDeleted(const AFileName: string);
@@ -382,7 +382,7 @@ begin
     Result := mChangedUtc >= FFoundUtc;
     if Result then
     begin
-      AGoneUtc := Max(FFoundUtc + cMillisecond, Min(mChangedUtc, FScope.NowUtc));
+      AGoneUtc := Max(FFoundUtc + cMillisecond, mChangedUtc);
     end;
   end;
 end;
