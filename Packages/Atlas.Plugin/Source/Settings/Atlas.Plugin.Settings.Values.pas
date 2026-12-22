@@ -3770,6 +3770,10 @@ type
     /// <summary>Eigenen Anbieter bei Smart CodeInsight der IDE anmelden (assistants.registerInIde, #2745).</summary>
     property AssistantsRegisterInIde: Boolean read FAssistants.AssistantsRegisterInIde
       write FAssistants.AssistantsRegisterInIde;
+    /// <summary>Checkliste beim Beenden eines Issues vom KI-Anbieter einschätzen lassen (assistants.finishCheck,
+    /// #2053).</summary>
+    property AssistantsFinishCheck: Boolean read FAssistants.AssistantsFinishCheck
+      write FAssistants.AssistantsFinishCheck;
   end;
 
 implementation

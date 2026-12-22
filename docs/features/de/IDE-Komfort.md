@@ -121,6 +121,12 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - geprüft wird der Stand beim Öffnen; wer danach weitere Dateien ändert, öffnet das Fenster neu
   - die Prüfung läuft im Hintergrund, die IDE bleibt bedienbar; was nach `issues.finishCheck.timeoutSeconds` (20 s) fehlt, steht als „nicht geprüft“ da
   - „Beenden“, wenn alles Geprüfte grün ist, sonst „Trotzdem beenden“; „Ohne Prüfung beenden“ geht, solange etwas fehlt oder rot ist
+  - **Einschätzung KI-Anbieter (Vermutung)**, Vorgabe aus (`assistants.finishCheck`): welche Punkte der Checkliste die Änderung vermutlich belegt, je Punkt Datei, Zeile und Grund oder „nicht erkennbar“; Doppelklick springt zur Stelle
+    - sie hakt nichts ab, ändert weder Urteil noch Knöpfe, und „Beenden“ wartet nicht auf sie; „nicht erkennbar“ heißt nicht, dass der Punkt fehlt
+    - an den Anbieter gehen die ersten 45 Punkte der Checkliste (wie viele übrig sind, steht dabei), Namen und Methoden der geänderten Units und Include-Dateien (Pfade nur innerhalb der Arbeitskopie) und ihre geänderten Zeilen in gekürzter Form, zusammen höchstens 48.000 Zeichen, eine Anfrage je Beenden; auch neue Units, die noch nicht versioniert sind, gehören dazu
+    - Dateien unter `assistants.exclude` bleiben hier; wie viele das sind, steht dabei. Das gilt auch, wenn Git die Arbeitskopie anders nennt als die IDE (subst- und Netzlaufwerke); im Zweifel bleibt eine Datei hier
+    - Atlas zeigt nur Stellen, die wirklich zu den gesendeten Zeilen gehören; erfundene fallen weg
+    - `issues.finishCheck.timeoutSeconds` zählt für sie ab ihrem eigenen Beginn; langsamen lokalen Modellen mehr Zeit geben (wirkt bis 60 s, so lange wartet Atlas höchstens auf eine Antwort)
 - mit `issues.syncState`:
   - „Beginnen“ setzt Zustand, Zuweisung und Kommentar im Tracker.
   - „Beenden“ öffnet einen Dialog mit Zielzustand, Kommentar ({branch}, {commits}, {pr}) und Übergabe.
