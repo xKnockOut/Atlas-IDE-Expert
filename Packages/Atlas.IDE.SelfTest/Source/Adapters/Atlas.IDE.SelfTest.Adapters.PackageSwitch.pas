@@ -97,8 +97,9 @@ begin
     Exit(False);
   end;
   mFile := FSystem.FileOf(mHandle);
-  FSystem.Unload(mHandle);
+  // Vorher merken: Wirft das Entladen, ist das Package vielleicht trotzdem weg und muss sich laden lassen.
   FFiles.AddOrSetValue(KeyOf(AModuleId), mFile);
+  FSystem.Unload(mHandle);
   Result := not FSystem.IsLoaded(mFile);
   if not Result then
   begin

@@ -28,6 +28,10 @@ type
     /// <summary>Fehler beim An- bzw. Abmelden.</summary>
     FFailEnter: Boolean;
     FFailLeave: Boolean;
+    /// <summary>Fehler beim Anmelden erst, wenn das Modul schon in der Registry steht.</summary>
+    FFailLate: Boolean;
+    /// <summary>Fehler beim Abmelden, bevor das Modul die Registry verlässt.</summary>
+    FRefuseLeave: Boolean;
     /// <summary>Der zweite Teil läuft nach dem Anmelden nicht.</summary>
     FSecondStays: Boolean;
     /// <summary>Der Befehl fehlt bei der nächsten Anmeldung.</summary>
@@ -71,6 +75,12 @@ type
     procedure RefusedLoadIsReported;
     [Test]
     procedure FailedLoadIsReported;
+    /// <summary>Ein halb angemeldetes Modul gilt nicht als geladen: Der nächste Versuch meldet es ganz an.</summary>
+    [Test]
+    procedure HalfLoadedModuleIsTakenBack;
+    /// <summary>Scheitert auch das Zurücknehmen, nimmt Base das Modul selbst aus der Registry.</summary>
+    [Test]
+    procedure HalfLoadedModuleGoesEvenIfLeavingFails;
     [Test]
     procedure CallsCountOnlyWhileUnloaded;
     [Test]
@@ -171,6 +181,8 @@ begin
   FRefused := False;
   FFailEnter := False;
   FFailLeave := False;
+  FFailLate := False;
+  FRefuseLeave := False;
   FSecondStays := False;
   FWithoutCommands := False;
   mOwn := OwnCode();
@@ -215,6 +227,10 @@ begin
   end;
   mModule := TCycleModule.Create(FHandle);
   FScope := FRegistryRef.RegisterModule(mModule);
+  if FFailLate then
+  begin
+    raise EInvalidOpException.Create('Beiträge');
+  end;
   FScope.Provide(IAtlasFeaturePart, Part('First',
     function: Boolean
     begin
@@ -234,6 +250,10 @@ end;
 procedure TModuleCycleTests.LeaveModule;
 begin
   Inc(FLeft);
+  if FRefuseLeave then
+  begin
+    raise EInvalidOpException.Create('Abmelden');
+  end;
   FScope := nil;
   Assert.AreEqual(0, Integer(Length(FRegistryRef.UnregisterModule(cId))), 'Fehler beim Abmelden');
   if FFailLeave then
@@ -365,6 +385,30 @@ begin
   FCycle.Unload(cId);
   FFailEnter := True;
   Expect(TAtlasModuleStep.Failed, FCycle.Load(cId));
+  Assert.IsFalse(FCycle.IsLoaded(cId));
+end;
+
+procedure TModuleCycleTests.HalfLoadedModuleIsTakenBack;
+begin
+  Enter;
+  FCycle.Unload(cId);
+  FFailLate := True;
+  Expect(TAtlasModuleStep.Failed, FCycle.Load(cId));
+  Assert.IsFalse(FCycle.IsLoaded(cId), 'zurückgenommen');
+  FFailLate := False;
+  Expect(TAtlasModuleStep.Done, FCycle.Load(cId));
+  Assert.AreEqual('', string.Join('|', FCycle.Changes(cId)));
+end;
+
+procedure TModuleCycleTests.HalfLoadedModuleGoesEvenIfLeavingFails;
+begin
+  Enter;
+  FCycle.Unload(cId);
+  FFailLate := True;
+  FRefuseLeave := True;
+  Expect(TAtlasModuleStep.Failed, FCycle.Load(cId));
+  FRefuseLeave := False;
+  FScope := nil;
   Assert.IsFalse(FCycle.IsLoaded(cId));
 end;
 

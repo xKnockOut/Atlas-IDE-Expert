@@ -53,12 +53,18 @@ type
     /// </summary>
     [Test]
     procedure EveryRefusalNamesModuleAndReason;
+    /// <summary>Scheitert das Abmelden, nachdem das Modul schon weg ist, holt Restore es trotzdem zurück.</summary>
+    [Test]
+    procedure RestoreBringsBackAHalfUnloadedModule;
     /// <summary>„package“ entlädt das Package; dessen Modul kommt mit dem Package zurück.</summary>
     [Test]
     procedure WholePackageGoesThroughThePackage;
     /// <summary>Der Grund, aus dem ein Package sich nicht entladen lässt, kommt an.</summary>
     [Test]
     procedure PackageErrorIsPassedOn;
+    /// <summary>Bricht das Entladen des Packages mittendrin ab, lädt Restore es trotzdem wieder.</summary>
+    [Test]
+    procedure RestoreLoadsAHalfUnloadedPackage;
     /// <summary>Die erste Störung meldet den Vorrat an, weitere nehmen denselben.</summary>
     [Test]
     procedure FirstFaultProvidesThePlanOnce;
@@ -103,10 +109,12 @@ const
   cNotes = 'atlas.notes';
   cTests = 'atlas.tests';
   cBroken = 'atlas.broken';
+  /// <summary>Meldet sich ab, meldet dabei aber einen Fehler.</summary>
+  cHalf = 'atlas.half';
 
 type
-  /// <summary>Base ohne IDE: kennt die Module Selbsttest, Notizen, Tests und eins, das sich nicht anmelden lässt.
-  /// </summary>
+  /// <summary>Base ohne IDE: kennt die Module Selbsttest, Notizen, Tests, eins, das sich nicht anmelden lässt, und
+  /// eins, dessen Abmelden mit einem Fehler endet.</summary>
   TFakeCycle = class(TInterfacedObject, IAtlasModuleCycle)
   private
     FCalls: TList<string>;
@@ -164,7 +172,7 @@ end;
 
 function TFakeCycle.Modules: TArray<string>;
 begin
-  Result := TArray<string>.Create(cOwn, cNotes, cTests, cBroken);
+  Result := TArray<string>.Create(cOwn, cNotes, cTests, cBroken, cHalf);
 end;
 
 function TFakeCycle.IsLoaded(const AModuleId: string): Boolean;
@@ -191,6 +199,10 @@ begin
   end;
   FGone := FGone + TArray<string>.Create(AModuleId);
   Result := TAtlasModuleStep.Done;
+  if AModuleId = cHalf then
+  begin
+    Result := TAtlasModuleStep.Failed;
+  end;
 end;
 
 function TFakeCycle.Load(const AModuleId: string): TAtlasModuleStep;
@@ -360,7 +372,7 @@ procedure TAtlasIdeDisruptionTests.OwnModuleIsLeftOut;
 var
   mError: string;
 begin
-  Assert.AreEqual('atlas.notes,atlas.tests,atlas.broken', string.Join(',', FDisruption.Modules));
+  Assert.AreEqual('atlas.notes,atlas.tests,atlas.broken,atlas.half', string.Join(',', FDisruption.Modules));
   Assert.IsFalse(FDisruption.UnloadModule('Atlas.SelfTest', False, mError));
   Assert.Contains(mError, 'Atlas.SelfTest');
   Assert.IsFalse(FDisruption.UnloadModule(cOwn, True, mError));
@@ -405,6 +417,17 @@ begin
   Assert.AreNotEqual(mUnchanged.Replace(cNotes, ''), mFailed.Replace(cBroken, ''));
 end;
 
+procedure TAtlasIdeDisruptionTests.RestoreBringsBackAHalfUnloadedModule;
+var
+  mError: string;
+begin
+  Assert.IsFalse(FDisruption.UnloadModule(cHalf, False, mError));
+  Assert.Contains(mError, cHalf);
+  Assert.IsFalse(FCycle.IsLoaded(cHalf), 'abgemeldet');
+  Assert.IsTrue(FDisruption.Restore(mError), mError);
+  Assert.IsTrue(FCycle.IsLoaded(cHalf), 'zurück');
+end;
+
 procedure TAtlasIdeDisruptionTests.WholePackageGoesThroughThePackage;
 var
   mError: string;
@@ -423,6 +446,26 @@ begin
   Assert.AreEqual('still loaded', mError);
   Assert.IsTrue(FDisruption.Restore(mError), mError);
   Assert.AreEqual('unload package atlas.notes', CallText);
+end;
+
+procedure TAtlasIdeDisruptionTests.RestoreLoadsAHalfUnloadedPackage;
+var
+  mError: string;
+begin
+  FHost.UnloadPackage :=
+    function(const AModuleId: string; out AError: string): Boolean
+    begin
+      FCycle.Unload(AModuleId);
+      raise EInvalidOpException.Create('Finalisierung');
+    end;
+  Build;
+  Assert.WillRaise(
+    procedure
+    begin
+      FDisruption.UnloadModule(cNotes, True, mError);
+    end, EInvalidOpException);
+  Assert.IsTrue(FDisruption.Restore(mError), mError);
+  Assert.AreEqual('unload atlas.notes,load package atlas.notes', CallText);
 end;
 
 procedure TAtlasIdeDisruptionTests.FirstFaultProvidesThePlanOnce;

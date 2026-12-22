@@ -64,7 +64,9 @@ type
     function Cycle: IAtlasModuleCycle;
     /// <summary>Stelle von AModuleId unter den fehlenden Modulen; -1 ohne.</summary>
     function IndexOfGone(const AModuleId: string): Integer;
-    /// <summary>Merkt, dass AModuleId fehlt.</summary>
+    /// <summary>Ist AModuleId gerade angemeldet?</summary>
+    function IsRegistered(const AModuleId: string): Boolean;
+    /// <summary>Merkt, dass AModuleId fehlt; ein zweites Mal ändert nichts.</summary>
     procedure Remember(const AModuleId: string; AWholePackage: Boolean);
     /// <summary>Erkennen von Zeitgebern ein- oder ausschalten; ohne Wirkung, wenn es schon so ist.</summary>
     procedure Watch(AOn: Boolean);
@@ -73,6 +75,8 @@ type
       out AError: string): Boolean;
     /// <summary>Führt AStep für das Package von AModuleId aus.</summary>
     function RunPackageStep(const AStep: TAtlasPackageStep; const AModuleId: string; out AError: string): Boolean;
+    /// <summary>Meldet das Modul AModuleId ab oder entlädt sein Package; merkt sich nichts.</summary>
+    function RunUnload(const AModuleId: string; AWholePackage: Boolean; out AError: string): Boolean;
     /// <summary>Meldet den Vorrat an, falls er es noch nicht ist.</summary>
     function ProvidePlan(out AError: string): Boolean;
     /// <summary>Beendet den Server.</summary>
@@ -170,6 +174,14 @@ begin
   end;
 end;
 
+function TAtlasIdeDisruption.IsRegistered(const AModuleId: string): Boolean;
+var
+  mCycle: IAtlasModuleCycle;
+begin
+  mCycle := Cycle;
+  Result := (mCycle <> nil) and mCycle.IsLoaded(AModuleId);
+end;
+
 function TAtlasIdeDisruption.IndexOfGone(const AModuleId: string): Integer;
 var
   mIndex: Integer;
@@ -188,6 +200,10 @@ procedure TAtlasIdeDisruption.Remember(const AModuleId: string; AWholePackage: B
 var
   mCount: Integer;
 begin
+  if IndexOfGone(AModuleId) >= 0 then
+  begin
+    Exit;
+  end;
   mCount := Length(FGone);
   SetLength(FGone, mCount + 1);
   FGone[mCount].ModuleId := AModuleId;
@@ -223,16 +239,10 @@ begin
   Result := Assigned(AStep) and AStep(AModuleId, AError);
 end;
 
-function TAtlasIdeDisruption.UnloadModule(const AModuleId: string; AWholePackage: Boolean;
-  out AError: string): Boolean;
+function TAtlasIdeDisruption.RunUnload(const AModuleId: string; AWholePackage: Boolean; out AError: string): Boolean;
 var
   mCycle: IAtlasModuleCycle;
 begin
-  if SameText(AModuleId, FHost.OwnModule) then
-  begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.OwnModule, [AModuleId]);
-    Exit(False);
-  end;
   mCycle := Cycle;
   if AWholePackage then
   begin
@@ -248,9 +258,28 @@ begin
     Watch(True);
     Result := Succeeded(mCycle.Unload(AModuleId), AModuleId, TId.ModuleNotRegistered, AError);
   end;
-  if Result then
+end;
+
+function TAtlasIdeDisruption.UnloadModule(const AModuleId: string; AWholePackage: Boolean;
+  out AError: string): Boolean;
+var
+  mWasRegistered: Boolean;
+begin
+  if SameText(AModuleId, FHost.OwnModule) then
   begin
-    Remember(AModuleId, AWholePackage);
+    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.OwnModule, [AModuleId]);
+    Exit(False);
+  end;
+  mWasRegistered := IsRegistered(AModuleId);
+  Result := False;
+  try
+    Result := RunUnload(AModuleId, AWholePackage, AError);
+  finally
+    // Auch ein Fehler mittendrin kann das Modul schon abgemeldet haben: Restore holt es dann ebenso zurück.
+    if Result or (mWasRegistered and not IsRegistered(AModuleId)) then
+    begin
+      Remember(AModuleId, AWholePackage);
+    end;
   end;
 end;
 

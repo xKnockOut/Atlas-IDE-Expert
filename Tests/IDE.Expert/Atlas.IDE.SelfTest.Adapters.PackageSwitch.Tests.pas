@@ -47,6 +47,9 @@ type
     /// </summary>
     [Test]
     procedure LoadErrorIsNamedAndCanBeRepeated;
+    /// <summary>Wirft das Entladen selbst, lässt sich das Package danach trotzdem laden.</summary>
+    [Test]
+    procedure BrokenUnloadCanBeLoadedAgain;
     /// <summary>Meldet sich das Modul nach dem Laden nicht an, gilt das als Fehler.</summary>
     [Test]
     procedure ModuleHasToRegisterAgain;
@@ -181,6 +184,26 @@ begin
   Assert.Contains(mError, 'no such file');
   mFail := False;
   Assert.IsTrue(FSwitch.Load(cNotes, mError), mError);
+end;
+
+procedure TAtlasPackageSwitchTests.BrokenUnloadCanBeLoadedAgain;
+var
+  mError: string;
+begin
+  FSystem.Unload :=
+    procedure(AHandle: NativeUInt)
+    begin
+      FHandle := 0;
+      raise EInvalidOpException.Create('Finalisierung');
+    end;
+  FSwitch := TAtlasPackageSwitch.Create(FSystem);
+  Assert.WillRaise(
+    procedure
+    begin
+      FSwitch.Unload(cNotes, mError);
+    end, EInvalidOpException);
+  Assert.IsTrue(FSwitch.Load(cNotes, mError), mError);
+  Assert.AreEqual('load ' + cFile, CallText);
 end;
 
 procedure TAtlasPackageSwitchTests.ModuleHasToRegisterAgain;

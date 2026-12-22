@@ -5,7 +5,8 @@
 /// - Unload merkt den Zustand des Moduls in der Registry (läuft es, welche Teile laufen, was es bereitstellt), ruft das
 ///   Abmelden des Moduls (TAtlasModuleEntries, derselbe Weg wie in seiner Finalisierung) und beobachtet danach dessen
 ///   Package (TAtlasLateCalls). Vorher ist nichts zu zählen: Beim Abmelden selbst läuft noch Code des Moduls.
-/// - Load beendet die Beobachtung, merkt ihre Zahlen und ruft das Anmelden des Moduls.
+/// - Load beendet die Beobachtung, merkt ihre Zahlen und ruft das Anmelden des Moduls. Scheitert es mittendrin, wird
+///   das halb angemeldete Modul wieder abgemeldet: Der nächste Versuch meldet es ganz an.
 /// - Changes vergleicht den jetzigen Zustand mit dem gemerkten. Teile starten nach dem Anmelden erst im nächsten
 ///   Durchlauf der Nachrichtenschleife; der Aufrufer fragt darum, bis nichts mehr übrig ist oder seine Zeit um ist.
 /// Nur im Hauptthread.</remarks>
@@ -18,6 +19,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Contract.LateCalls,
   Atlas.IDE.Base.Foundation.ModuleCycle,
+  Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Base.Core.Modules.Registry;
 
 type
@@ -49,6 +51,9 @@ type
     FRecords: TDictionary<string, TRecord>;
     /// <summary>Führt ABody zum Modul AModuleId aus; bei einem Fehler Failed und eine Zeile im Protokoll.</summary>
     function Guarded(const AModuleId: string; const ABody: TFunc<Boolean>): TAtlasModuleStep;
+    /// <summary>Meldet das Modul AModuleId ab, dessen Anmelden mittendrin gescheitert ist (AEntry: sein Eintrag), und
+    /// beobachtet sein Package weiter.</summary>
+    procedure TakeBack(const AModuleId: string; const AEntry: TAtlasModuleEntry);
   public
     /// <summary>ARegistry: die Registry von Base, bei jedem Aufruf neu gelesen; nil nach ihrem Abbau.</summary>
     constructor Create(const ARegistry: TFunc<TAtlasModuleRegistry>);
@@ -72,8 +77,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.LateCalls,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Core.Modules.Entries;
+  Atlas.IDE.Base.Foundation.Modules;
 
 const
   // Zeilen für den Bericht des Selbsttests und das Protokoll (nie übersetzt).
@@ -198,6 +202,31 @@ begin
   end;
 end;
 
+procedure TAtlasModuleCycle.TakeBack(const AModuleId: string; const AEntry: TAtlasModuleEntry);
+var
+  mRecord: TRecord;
+  mFailure: string;
+begin
+  Guarded(AModuleId,
+    function: Boolean
+    begin
+      AEntry.Leave();
+      Result := True;
+    end);
+  if IsLoaded(AModuleId) then
+  begin
+    // Der eigene Weg des Moduls reicht nicht: Die Registry löst alles, was über seinen Scope angemeldet ist.
+    for mFailure in FRegistry().UnregisterModule(AModuleId) do
+    begin
+      TAtlasGuard.Log(Format(cLogFailed, [AModuleId, mFailure], TFormatSettings.Invariant));
+    end;
+  end;
+  if FRecords.TryGetValue(AModuleId, mRecord) then
+  begin
+    TAtlasLateCalls.Watch(mRecord.Before.Handle);
+  end;
+end;
+
 function TAtlasModuleCycle.Modules: TArray<string>;
 begin
   Result := TAtlasModuleEntries.Ids;
@@ -259,6 +288,10 @@ begin
     FRecords.AddOrSetValue(AModuleId, mRecord);
   end;
   Result := Guarded(AModuleId, mEntry.Enter);
+  if (Result = TAtlasModuleStep.Failed) and IsLoaded(AModuleId) then
+  begin
+    TakeBack(AModuleId, mEntry);
+  end;
 end;
 
 function TAtlasModuleCycle.LateCalls(const AModuleId: string): TArray<TAtlasLateCall>;
