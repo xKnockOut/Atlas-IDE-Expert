@@ -422,6 +422,11 @@ Atlas.Plugin.Generate.Choice.Tests
 Atlas.Plugin.GenerateMenu.Entries.Tests
 Atlas.Plugin.GenerateMenu.FileTemplates.Tests
 Atlas.Plugin.GenerateMenu.Protocol.Tests
+# Atlas.Plugin.LocalHistory
+Atlas.Plugin.LocalHistory.Filter.Tests
+Atlas.Plugin.LocalHistory.Model.Tests
+Atlas.Plugin.LocalHistory.Packing.Tests
+Atlas.Plugin.LocalHistory.Retention.Tests
 # Atlas.Plugin.Localization
 Atlas.Plugin.Localization.Language.Tests
 # Atlas.Plugin.Lsp

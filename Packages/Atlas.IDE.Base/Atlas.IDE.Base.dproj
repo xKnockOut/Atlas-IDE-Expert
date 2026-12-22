@@ -195,6 +195,11 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.TextDiff.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.TextFile.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.WatchedChanges.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Filter.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Model.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Packing.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Retention.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Uris.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Product\Atlas.Plugin.Product.Version.pas"/>
