@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Migration, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnMigration: array[0..76] of string = (
+  cCatalogLinesEnMigration: array[0..79] of string = (
     '{',
     '      "id": "obsolete-version-branch",',
     '      "name": "Obsolete version branch",',
@@ -83,6 +83,9 @@ const
     'e XE2 are silent. No quick fix: the Pascal variant has to be written by hand.",',
     '      "bad": "function Tausche(Wert: Cardinal): Cardinal;\nasm\n  bswap eax\nend;",',
     '      "good": "function Tausche(Wert: Cardinal): Cardinal;\n{$IFDEF CPUX86}\nasm\n  bswap eax\nend;\n{$ELSE}\nbegin\n  Result := Swap(Wert shr 16) or (Cardinal(Swap(Wert)) shl 16);\nend;\n{$ENDIF}",',
+    '      "compilerCodes": [',
+    '        "E1025"',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

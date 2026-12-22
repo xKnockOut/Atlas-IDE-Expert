@@ -2,7 +2,7 @@
 /// <remarks>
 /// Inhalt des andockbaren Fensters „Atlas-Ablauf“ (#2125), reine VCL ohne Open
 /// Tools API:
-///   ATL · 90 Tage · 214 Issues · 611 Wechsel            [Aktualisieren]
+///   ATL · 90 Tage · 214 Issues · 611 Wechsel  [Als Markdown kopieren] [Aktualisieren]
 ///   (Stand vom … bzw. Fehler)
 ///   ┌────────┐ 142 ┌──────────────┐ 131 ┌─────────────┐
 ///   │ Offen  │════▶│In Bearbeitung│════▶│ Zur Prüfung │ …
@@ -16,8 +16,9 @@
 /// Pfeile: Dicke nach Anzahl, gestrichelt der Rückweg, die Zahl daneben.
 /// Zustände mit liegen gebliebenen Issues rot umrandet, erledigte mit „Ende“.
 /// Klick auf einen Zustand filtert die Liste (noch einmal: alle), Doppelklick
-/// auf eine Zeile meldet Events.Open (Vorschau, #1264). Anordnung ohne Fenster
-/// in TAtlasFlowLayout (testbar). Netz und Zwischenspeicher liegen in der
+/// auf eine Zeile meldet Events.Open (Vorschau, #1264). „Als Markdown
+/// kopieren“ und das Kontextmenü (Markdown, JSON) melden Events.CopyMap,
+/// gesperrt ohne Karte. Anordnung ohne Fenster in TAtlasFlowLayout (testbar). Netz und Zwischenspeicher liegen in der
 /// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
 /// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
@@ -36,6 +37,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
+  Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract.Flow;
 
@@ -117,6 +119,10 @@ type
     Head: TPanel;
     Summary: TLabel;
     Refresh: TButton;
+    /// <summary>Kopiert die Karte als Markdown.</summary>
+    CopyMarkdown: TButton;
+    /// <summary>Kontextmenü des Fensters: ein Eintrag je TAtlasFlowFormat, in dessen Reihenfolge.</summary>
+    Menu: TPopupMenu;
     Status: TLabel;
     Scroll: TScrollBox;
     View: TAtlasFlowView;
@@ -133,6 +139,7 @@ type
     FColors: TAtlasColors;
     FMap: TAtlasFlowMap;
     FHasMap: Boolean;
+    FLoading: Boolean;
     FProject: string;
     FStuckDays: Integer;
     FRows: TArray<TAtlasFlowStuck>;
@@ -144,6 +151,10 @@ type
     procedure SelectState(const AState: string);
     /// <summary>Aktualisieren.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>Knopf bzw. Menüeintrag: Karte in der Form aus dem Tag von Sender kopieren.</summary>
+    procedure CopyClick(Sender: TObject);
+    /// <summary>Kopieren nur mit gezeigter Karte freigeben.</summary>
+    procedure UpdateCopy;
     /// <summary>Doppelklick in die Liste: Issue öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
     /// <summary>Fenster eingeblendet: Liste nachholen.</summary>
@@ -241,6 +252,7 @@ const
   cStuckPen = 2;
   cHeadHeight = 32;
   cRefreshWidth = 100;
+  cCopyWidth = 150;
   cTextMarginX = 8;
   cTextMarginY = 2;
   cTitleMarginTop = 4;
@@ -659,6 +671,17 @@ begin
   AFrame.FParts.Refresh.Align := alRight;
   AFrame.FParts.Refresh.AlignWithMargins := True;
   AFrame.FParts.Refresh.OnClick := AFrame.RefreshClick;
+  // Links von „Aktualisieren“: Die VCL ordnet alRight nach der rechten Kante, sobald es ein Fenster gibt.
+  AFrame.FParts.CopyMarkdown := TButton.Create(AFrame);
+  AFrame.FParts.CopyMarkdown.Caption := TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowCopyMarkdown);
+  AFrame.FParts.CopyMarkdown.Tag := Ord(TAtlasFlowFormat.Markdown);
+  AFrame.FParts.CopyMarkdown.Width := AFrame.ScaleValue(cCopyWidth);
+  AFrame.FParts.CopyMarkdown.Left := TAtlasSplitPane.Position(alRight, AFrame.FParts.Refresh.BoundsRect,
+    AFrame.FParts.CopyMarkdown.Width).X;
+  AFrame.FParts.CopyMarkdown.AlignWithMargins := True;
+  AFrame.FParts.CopyMarkdown.Align := alRight;
+  AFrame.FParts.CopyMarkdown.Parent := AFrame.FParts.Head;
+  AFrame.FParts.CopyMarkdown.OnClick := AFrame.CopyClick;
   AFrame.FParts.Summary := TLabel.Create(AFrame);
   AFrame.FParts.Summary.Parent := AFrame.FParts.Head;
   AFrame.FParts.Summary.Align := alClient;
@@ -667,6 +690,27 @@ begin
   TAtlasControlScaling.SetMargins(AFrame.FParts.Summary, cTextMarginX, cTextMarginY, cTextMarginX, cTextMarginY);
   AFrame.FParts.Summary.Font.Style := [fsBold];
   AFrame.FParts.Summary.EllipsisPosition := epEndEllipsis;
+end;
+
+/// <summary>Kontextmenü mit einem Eintrag je Form der Karte.</summary>
+procedure AddMenu(AFrame: TAtlasFlowFrame);
+const
+  cCaptions: array[TAtlasFlowFormat] of TAtlasFlowTextId = (TAtlasFlowTextId.FlowCopyMarkdown,
+    TAtlasFlowTextId.FlowCopyJson);
+var
+  mFormat: TAtlasFlowFormat;
+  mItem: TMenuItem;
+begin
+  AFrame.FParts.Menu := TPopupMenu.Create(AFrame);
+  for mFormat := Low(TAtlasFlowFormat) to High(TAtlasFlowFormat) do
+  begin
+    mItem := TMenuItem.Create(AFrame.FParts.Menu);
+    mItem.Caption := TAtlasFlowStrings.Text(cCaptions[mFormat]);
+    mItem.Tag := Ord(mFormat);
+    mItem.OnClick := AFrame.CopyClick;
+    AFrame.FParts.Menu.Items.Add(mItem);
+  end;
+  AFrame.PopupMenu := AFrame.FParts.Menu;
 end;
 
 /// <summary>Liste „Liegt lange“ unten mit Trenner.</summary>
@@ -755,9 +799,11 @@ begin
   FColors := TAtlasColors.Light;
   FStuckDays := cDefaultStuckDays;
   AddHead(Self);
+  AddMenu(Self);
   AddList(Self);
   AddBody(Self);
   FParts.ListTitle.Caption := ListCaption;
+  UpdateCopy;
 end;
 
 destructor TAtlasFlowFrame.Destroy;
@@ -813,6 +859,25 @@ begin
   if Assigned(FEvents.Refresh) then
   begin
     FEvents.Refresh();
+  end;
+end;
+
+procedure TAtlasFlowFrame.CopyClick(Sender: TObject);
+begin
+  if FHasMap and Assigned(FEvents.CopyMap) then
+  begin
+    FEvents.CopyMap(TAtlasFlowFormat(TComponent(Sender).Tag));
+  end;
+end;
+
+procedure TAtlasFlowFrame.UpdateCopy;
+var
+  mIndex: Integer;
+begin
+  FParts.CopyMarkdown.Enabled := FHasMap;
+  for mIndex := 0 to FParts.Menu.Items.Count - 1 do
+  begin
+    FParts.Menu.Items[mIndex].Enabled := FHasMap;
   end;
 end;
 
@@ -889,6 +954,7 @@ begin
   FParts.Empty.Caption := TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowEmpty);
   FParts.Empty.Width := Max(FParts.Scroll.Width, ScaleValue(cMinEmptyWidth));
   SetStatus(AStatus);
+  UpdateCopy;
   FillList;
 end;
 
@@ -903,21 +969,35 @@ begin
   FParts.Empty.Top := ScaleValue(cEmptyTop);
   FParts.Empty.Width := Max(FParts.Scroll.Width, ScaleValue(cMinEmptyWidth));
   FParts.Empty.Visible := AText <> '';
+  UpdateCopy;
   FillList;
 end;
 
 procedure TAtlasFlowFrame.SetStatus(const AText: string);
+var
+  mText: string;
 begin
-  FParts.Status.Caption := AText;
-  FParts.Status.Visible := AText <> '';
+  mText := AText;
+  if FLoading then
+  begin
+    // Eine Meldung während des Ladens (kopiert) verdrängt nicht den Grund für den gesperrten Knopf.
+    mText := TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowLoading);
+    if AText <> '' then
+    begin
+      mText := mText + ' · ' + AText;
+    end;
+  end;
+  FParts.Status.Caption := mText;
+  FParts.Status.Visible := mText <> '';
 end;
 
 procedure TAtlasFlowFrame.SetLoading(AValue: Boolean);
 begin
+  FLoading := AValue;
   FParts.Refresh.Enabled := not AValue;
   if AValue then
   begin
-    SetStatus(TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowLoading));
+    SetStatus('');
   end;
 end;
 

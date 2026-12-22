@@ -2,16 +2,23 @@
 /// zurück.</summary>
 /// <remarks>
 /// Logik des Bereichs EventLog für das Hosting (#3093): füllt TAtlasDebugEventLogLogic aus Root und legt sie in
-/// TAtlasDebugEventLogSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// TAtlasDebugEventLogSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic); ebenso die Ausgabestellen (#4002) in
+/// TAtlasDebugEventSitesSlot und das Mitlesen von Logdateien in TAtlasDebugLogTailSlot.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.EventLog;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.EventLog;
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Contract.EventSites,
+  Atlas.IDE.Debugger.Debug.Contract.LogTail;
 
 /// <summary>Logik aus Root.</summary>
 function EventLogLogic: TAtlasDebugEventLogLogic;
+/// <summary>Logik der Ausgabestellen aus Root (#4002).</summary>
+function EventSitesLogic: TAtlasDebugEventSitesLogic;
+/// <summary>Logik zum Mitlesen von Logdateien aus Root (#4002).</summary>
+function LogTailLogic: TAtlasDebugLogTailLogic;
 /// <summary>Logik für das Hosting setzen.</summary>
 procedure UseEventLogLogic;
 /// <summary>Logik zurücknehmen.</summary>
@@ -25,7 +32,9 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.EventLog,
-  Atlas.IDE.Debugger.Debug.EventLogFlow;
+  Atlas.IDE.Debugger.Debug.EventLogFlow,
+  Atlas.IDE.Debugger.Debug.EventSites,
+  Atlas.IDE.Debugger.Debug.LogTail;
 
 procedure FillEventLogLogicPart1(var ALogic: TAtlasDebugEventLogLogic);
 begin
@@ -116,13 +125,39 @@ begin
   FillEventLogLogicPart2(Result);
 end;
 
+/// <summary>Ausgabestellen der Spalte „Stelle“.</summary>
+function EventSitesLogic: TAtlasDebugEventSitesLogic;
+begin
+  Result := Default(TAtlasDebugEventSitesLogic);
+  Result.NewEventSites :=
+    function: IAtlasEventSites
+    begin
+      Result := TAtlasEventSites.Create;
+    end;
+end;
+
+/// <summary>Mitlesen von Logdateien.</summary>
+function LogTailLogic: TAtlasDebugLogTailLogic;
+begin
+  Result := Default(TAtlasDebugLogTailLogic);
+  Result.NewLogTail :=
+    function(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer): IAtlasLogTail
+    begin
+      Result := TAtlasLogTail.Create(AFileName, AOpen, ACodePage);
+    end;
+end;
+
 procedure UseEventLogLogic;
 begin
   TAtlasDebugEventLogSlot.Use(EventLogLogic);
+  TAtlasDebugEventSitesSlot.Use(EventSitesLogic);
+  TAtlasDebugLogTailSlot.Use(LogTailLogic);
 end;
 
 procedure ReleaseEventLogLogic;
 begin
+  TAtlasDebugLogTailSlot.Release;
+  TAtlasDebugEventSitesSlot.Release;
   TAtlasDebugEventLogSlot.Release;
 end;
 

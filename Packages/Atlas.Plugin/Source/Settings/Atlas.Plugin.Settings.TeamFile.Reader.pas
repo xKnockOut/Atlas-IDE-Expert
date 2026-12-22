@@ -123,7 +123,8 @@ uses
   System.Generics.Collections, // Inline TJSONObject.GetPair, TJSONArray.GetValue (H2443)
   Atlas.Text.Checkin,
   Atlas.Text.Jsonc,
-  Atlas.Text.DebugDisplay;
+  Atlas.Text.DebugDisplay,
+  Atlas.Plugin.CiBuild.Contract;
 
 function IsPrefixText(const AText: string): Boolean;
 var
@@ -267,6 +268,46 @@ begin
   end;
   AText := '';
   Result := False;
+end;
+
+type
+  /// <summary>Liest einen Pfad wie TTeamReader.ReadPath.</summary>
+  TPathRead = function(AValue: TJSONValue; const APath: string; out AText: string): Boolean of object;
+  /// <summary>Meldet ein Problem wie TTeamReader.Report.</summary>
+  TIssueReport = procedure(AKind: TAtlasTeamIssueKind; const APath: string) of object;
+
+/// <summary>Liste von Pfaden, jeder mit ARead gelesen; False bei falschem Typ, leerem oder abgelehntem Eintrag.
+/// </summary>
+function ReadPaths(AValue: TJSONValue; const APath: string; const ARead: TPathRead; const AReport: TIssueReport;
+  out APaths: TArray<string>): Boolean;
+var
+  mIndex: Integer;
+  mItem, mText: string;
+begin
+  APaths := nil;
+  Result := AValue is TJSONArray;
+  if not Result then
+  begin
+    AReport(TAtlasTeamIssueKind.WrongType, APath);
+    Exit;
+  end;
+  for mIndex := 0 to TJSONArray(AValue).Count - 1 do
+  begin
+    mItem := Format('%s[%d]', [APath, mIndex]);
+    if not ARead(TJSONArray(AValue).Items[mIndex], mItem, mText) then
+    begin
+      Result := False;
+    end
+    else if mText = '' then
+    begin
+      AReport(TAtlasTeamIssueKind.InvalidValue, mItem);
+      Result := False;
+    end
+    else
+    begin
+      APaths := APaths + [mText];
+    end;
+  end;
 end;
 
 function TTeamReader.ReadNames(AValue: TJSONValue; const APath: string): TArray<string>;
@@ -418,13 +459,15 @@ const
   cEnvironment = 4;
   cBefore = 5;
   cAfter = 6;
+  cLogFiles = 7;
 begin
   if IsCredential(AKey, APath) then
   begin
     Exit(False);
   end;
   Result := True;
-  case IndexStr(AKey, ['name', 'parameters', 'workingDir', 'host', 'environment', 'before', 'after']) of
+  case IndexStr(AKey, ['name', 'parameters', 'workingDir', 'host', 'environment', 'before', 'after',
+    'logFiles']) of
     cName:
       Result := ReadString(AValue, APath, AProfile.Name);
     cParameters:
@@ -439,6 +482,8 @@ begin
       Result := ReadString(AValue, APath, AProfile.Before);
     cAfter:
       Result := ReadString(AValue, APath, AProfile.After);
+    cLogFiles:
+      Result := ReadPaths(AValue, APath, ReadPath, Report, AProfile.LogFiles);
   else
     Report(TAtlasTeamIssueKind.UnknownKey, APath);
     ScanCredentials(AValue, APath);
@@ -577,7 +622,7 @@ begin
   Result := True;
   case IndexStr(AKey, ['provider', 'url', 'job', 'multibranch']) of
     cProvider:
-      Result := ReadProvider(AValue, APath, ['jenkins'], ACi.Provider);
+      Result := ReadProvider(AValue, APath, TAtlasCiJob.cProviders, ACi.Provider);
     cUrl:
       ReadUrl(AValue, APath, ACi.Url);
     cJob:
@@ -847,8 +892,8 @@ begin
     Report(TAtlasTeamIssueKind.WrongType, 'ci');
     Exit;
   end;
+  // Ohne "provider" gilt welcomePage.tests.ci.provider (Vorgabe jenkins).
   mCi := Default(TAtlasTeamCi);
-  mCi.Provider := 'jenkins';
   for mIndex := 0 to TJSONObject(AValue).Count - 1 do
   begin
     mKey := TJSONObject(AValue).Pairs[mIndex].JsonString.Value;

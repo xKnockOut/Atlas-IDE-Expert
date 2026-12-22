@@ -314,6 +314,21 @@ Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenst
 - Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
 - Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
 
+<a id="window-atlasrulegaps"></a>
+### Regellücken nach einem Build (#3933)
+
+Der Compiler warnt, Atlas aber nicht? Solche Meldungen sind Vorlagen für neue Prüfregeln. Atlas sammelt sie nach jedem Build von selbst.
+
+- Wann: Nach jedem Build des Benutzers vergleicht der laufende Atlas-Server die Meldungen des Compilers mit den Befunden der Prüfregeln an derselben Stelle (gleiche Datei, Zeile ±2, Code → Regel wie bei `explain_compiler_message`). W1035 meldet der Compiler am Ende der Funktion; dort zählt auch ein Befund an ihrem Kopf. Bei W1033 (implizit importierte Unit) und W1201 bis W1208 (XML-Kommentare) genügt ein Befund der Regel in der Datei. Was keine Regel meldet, merkt er sich; deckt später eine Regel die Meldung, verschwindet der Eintrag mit dem nächsten Build. Läuft kein Server, startet Atlas dafür keinen; der Build bleibt dann unverglichen, und der Dialog sagt es. Die Prüfung im Hintergrund nach dem Speichern zählt nicht.
+- Was nicht zählt: Folgefehler, Meldungen ohne Datei, fehlende Units, Dateien oder Packages und Meldungen in fremden Bibliotheken (RTL). Nicht verglichen werden auch Meldungen, deren Regeln in der Datei ausgeschaltet sind, und alle Meldungen mit Regel, solange der Index noch lädt; Codes ohne Regel sind immer Lücken. Ein mit `lsp-ignore` unterdrückter Befund deckt seine Meldung nicht.
+- Gibt es Lücken, steht nach dem Build eine Zeile in der Meldungsansicht. *Atlas › Build › Regellücken …* öffnet den Dialog „Atlas-Regellücken“: oben je Compilercode Anzahl, letzter Zeitpunkt, Delphi-Version und Beispiel, darunter die Stellen des gewählten Codes und die Quellzeile mit markiertem Namen.
+- Eingabetaste oder Doppelklick auf eine Stelle springt in den Editor, Entf entfernt die Stelle bzw. in der oberen Liste alle Stellen des Codes, „Leeren“ löscht alles nach einer Frage.
+- „Als Issue-Entwurf kopieren“ legt einen fertigen Entwurf für eine neue Regel in die Zwischenablage. „Minimalfall erzeugen …“ verkleinert die Unit zur gewählten Stelle zu einem kleinen Beispiel (Typen anderer Units werden zu Stummeln, Namen, Zeichenketten und Kommentare des Projekts ersetzt) und zeigt es zum Kürzen und Kopieren. Der Fall ist ungeprüft: Ob die Meldung bleibt, zeigt erst ein Build mit Delphi. Hat sich die Zeile seit dem Build verschoben, findet Atlas sie an ihrem Text wieder; steht sie nicht mehr da, gibt es keinen Fall.
+- Speicher: `regelluecken.json` im Datenordner von Atlas (`%LOCALAPPDATA%\Atlas`), dasselbe Format wie bei `AtlasServer --rule-gaps-store`; Einträge bleiben 90 Tage. Atlas sendet nichts.
+- Einstellung `build.ruleGaps` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, keine Zeile, und der Befehl verschwindet. Der Dialog merkt sich seine Größe.
+- Befehl `Atlas.RuleGaps` (Atlas-Menü › Build › Regellücken …); der Server rechnet (`atlas.server.ruleGaps`, Kern in `Atlas.Common.Compiler.RuleGapScan`).
+- Grenze: Der Eintrag im Kontextmenü der Meldungsansicht der IDE fehlt noch (#3949).
+
 ### Falsche Error-Insight-Meldungen erkennen (#567)
 
 Die eingebaute Error Insight der IDE meldet manchmal Fehler, die der Compiler nicht kennt (rote Wellen unter gültigem Code, besonders bei großen Projekten, Generics oder Include-Dateien). Atlas vergleicht sie nach dem Bauen mit dem Compiler und zeigt, welche Fehler der Error Insight sich nicht bestätigen.
@@ -754,6 +769,24 @@ Einstellungen: `tests.flaky`, `tests.flaky.runs`
 - Tooltip: Testprojekt, Uhrzeit und Dauer des letzten Laufs, bestanden, fehlgeschlagen, übersprungen und veraltet.
 - Ohne das Element *Status* in der Leiste steht das Feld als Text in der Statuszeile der IDE (ohne Punkt und Rechtsklick).
 Einstellung: `editor.statusBar.tests`
+### Testergebnisse vom Build-Server (#763, #1435)
+
+Die Kachel *Testergebnisse* der Willkommensseite zeigt unter dem letzten lokalen Lauf auch den letzten abgeschlossenen Build auf dem Server: „Jenkins #482 · 2 fehlgeschlagen · vor 40 Min. · main“. „lokal grün, Server rot“ ist hervorgehoben, Fehlschläge vom Server stehen mit der Marke „Server“ in derselben Liste, *Im Browser* öffnet die Seite des Laufs.
+
+| `provider` | Was in der `.atlas` steht | Testbericht | Zugang |
+|---|---|---|---|
+| `jenkins` | `url`, `job` (Ordner mit `/`) | JUnit-Plugin | Benutzer und API-Token |
+| `github` | nichts, oder `job`: Workflow (`ci.yml`) bzw. `owner/repo/ci.yml`; `url` nur für GitHub Enterprise | JUnit- oder NUnit-Dateien im Artefakt des Laufs | Token; ohne eigenen Eintrag das des Issue-Trackers |
+| `gitlab` | nichts, oder `job`: `gruppe/projekt`; `url` nur für einen eigenen Server | `artifacts:reports:junit` der Pipeline | Token mit `read_api` |
+| `teamcity` | `url`, `job`: Kennung der Build-Konfiguration | Tests des Builds | Benutzer und Passwort oder nur ein Zugriffstoken |
+
+- Beispiel für GitHub Actions, der Branch der Arbeitskopie zählt: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. Fehlen `url` und Repository, nimmt Atlas sie von `origin`, aber nur, wenn `origin` auf github.com bzw. gitlab.com oder den Rechner aus `url` zeigt. Ganz ohne Abschnitt `ci` genügt `welcomePage.tests.ci.provider` in den Einstellungen; dann gilt der aktuelle Branch. Mit Abschnitt `ci`, aber ohne `multibranch`, zählt der letzte Lauf irgendeines Branches. Läufe aus Forks zählen nie.
+- GitHub kennt keinen Testbericht. Atlas lädt deshalb die Artefakte des Laufs, deren Name `junit`, `nunit` oder `dunitx` enthält, sonst die mit `test-results` oder `test-report`, sonst die mit `test`, und zählt alle XML-Berichte darin zusammen, z. B. je Plattform einen. Nach einer Wiederholung des Laufs zählt je Name nur das neueste. Lässt sich eines davon nicht laden (abgelaufen, über 8 MB, mehr als zehn), zeigt die Kachel keine Testzahlen statt einer Teilsumme. Artefakte gibt GitHub nur mit Token heraus; ohne Token bleibt bei öffentlichen Repositorys das Ergebnis des Laufs ohne Testzahlen. Bei privaten Repositorys meldet GitHub ohne Token „nicht gefunden“.
+- *Zugang zum Build-Server hinterlegen …* fragt nur, was der Anbieter braucht. Der Zugang liegt im Anmeldespeicher von Windows, nie in einer Datei. Er geht nur über https an den eingetragenen Server (bei github.com an api.github.com); das Archiv eines Artefakts lädt Atlas von dem Speicher, auf den GitHub verweist, ohne Anmeldung.
+- Abgefragt wird nur mit `welcomePage.tests.ci`, im Hintergrund mit 5 s Zeitgrenze und höchstens alle `welcomePage.tests.ci.intervalMinutes` Minuten je Job.
+
+Einstellungen: `welcomePage.tests.ci`, `welcomePage.tests.ci.provider`, `welcomePage.tests.ci.intervalMinutes`, `welcomePage.tests.ci.notify`
+
 ### Protokoll je Test (#2168)
 Was ein Test unterwegs ausgibt (`Log`/`Status` von DUnitX, `WriteLn` in der Testklasse, `WriteLn` der getesteten Klassen), zeigt das Fenster „Atlas-Tests“ im Reiter *Protokoll (n)* neben *Einzelheiten*, genau für den gewählten Test.
 - Der XML-Bericht von DUnitX enthält keine Log-Zeilen. Deshalb gibt es die Hilfs-Unit `Atlas.Testing.Log` unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX): ins Testprojekt aufnehmen und nach `TDUnitX.CreateRunner` die Zeile `runner.AddLogger(TAtlasTestLogger.Create);` einfügen. Der Logger arbeitet nur in Läufen aus Atlas: Atlas legt vor dem Start eine leere Seitendatei neben den Bericht, nur dann schreibt er hinein und setzt Marken um jeden Test in die Konsolenausgabe.
@@ -934,7 +967,7 @@ Mehr zu Szenarien, Prüfpunkten und dem Bericht: [docs/Selbsttest.md](../../Selb
 
 ### Starten und Schritte
 
-- **Startprofile** für Parameter, Arbeitsordner, Umgebung und Host-Anwendung
+- **Startprofile** für Parameter, Arbeitsordner, Umgebung, Host-Anwendung und [Logdateien](#ereignisprotokoll) (`logFiles`)
 
 #### Gezielt hineinspringen (Strg+Alt+F7)
 
@@ -1355,14 +1388,31 @@ Einstellung: `debug.objectMarks`
 ### Ereignisprotokoll
 
 <a id="window-atlasdebugeventlog"></a>
-- andockbares Fenster „Atlas: Ereignisprotokoll“ mit Ausgaben (`OutputDebugString`), Haltepunkt-Meldungen, Modulen, Threads, Logpunkten sowie Start und Ende der Sitzung
-- Spalten Zeit (relativ zum Start), Art, Thread, Text
+- andockbares Fenster „Atlas: Ereignisprotokoll“ mit Ausgaben (`OutputDebugString`), Haltepunkt-Meldungen, Modulen, Threads, Logpunkten, Zeilen aus Logdateien sowie Start und Ende der Sitzung
+- Spalten Zeit (relativ zum Start), Art, Thread, Text, Stelle
 - Filter nach Art und Text: Wörter (jedes muss vorkommen) oder `/regulärer Ausdruck/`; „Filter merken“ hält ihn je Projekt in der Auswahl
 - Farben nach Muster, etwa `[FEHLER]` rot, `[WARN]` gelb
 - Doppelklick oder Enter springt zu `Datei.pas(123)`, `Datei.pas:123` oder `Unit.Routine`
 - Kontextmenü: Zeile kopieren, als Textdatei speichern, leeren
 
-Einstellungen: `debug.eventLog`, `debug.eventLogColors`
+**Spalte „Stelle“** (#4002): Nennt eine Ausgabe oder eine Zeile aus einer Logdatei keine Stelle selbst, sucht der Atlas-Server im Projekt den Aufruf, der den Text schreibt, auch wenn er mit `Format` oder `+` zusammengesetzt ist.
+
+- Doppelklick springt zur Stelle, auch wenn der Text eine Routine nennt; gibt es mehrere gleich gute, steht „2 Stellen ▾“ da und der Doppelklick zeigt sie mit ihrer Quelltextzeile zur Auswahl
+- gleicher Text geht vor Mustern mit Platzhaltern
+- Gesucht wird nur zu sichtbaren Zeilen, höchstens eine Anfrage gleichzeitig; gleiche Texte fragt Atlas einmal je Sitzung
+- Liest der Server das Projekt noch ein oder läuft er nicht, fragt Atlas alle fünf Sekunden noch einmal; bis dahin ist eine Stelle vorläufig
+- `OutputDebugString` gilt immer; eigene Logger nennt `debug.eventLog.outputRoutines`, etwa `TLogger.Info; TLogger.Warn; Log`
+
+**Logdateien mitlesen** (#4002): Der Knopf „Logdatei mitlesen …“ der Leiste öffnet die Liste der Logdateien zum aktiven Startprofil, ohne Profil zum Projekt.
+
+- ein Pfad je Zeile, relativ zum Ordner des Projekts (bei Profilen aus `.atlas` zu deren Ordner) oder voll; Makros wie in den Projektoptionen, dazu `$(OUTPUTDIR)`, `$(OUTPUTPATH)`, `$(OUTPUTFILENAME)`, `$(OUTPUTNAME)` und `$(OUTPUTEXT)`; ein unbekanntes Makro nennt der Dialog sofort
+- Profile der `.atlas` nennen die Dateien im Schlüssel `logFiles`, etwa `"logFiles": ["Logs\\app.log"]`; dort sind nur relative Pfade und Makros erlaubt
+- gelesen wird ab dem Start der Sitzung und nur, was seitdem dazukommt; jede Zeile steht mit der Art „Log“ im Protokoll und hat Filter, Farben und die Spalte „Stelle“ wie die Ausgaben
+- eine Datei, die es noch nicht gibt, liest Atlas ab ihrem Entstehen; nach Rotation oder Neuanlage geht es am Anfang der neuen Datei weiter
+- die Datei wird nur kurz und geteilt geöffnet, das Programm kann weiter schreiben, umbenennen und löschen, außer es öffnet sie exklusiv; jede Datei liest ein eigener Thread, eine hängende Netzwerkdatei hält die anderen nicht auf
+- Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen
+
+Einstellungen: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
 ### Logpunkte
 

@@ -7,7 +7,8 @@
 /// Scope sie und gibt den Rückruf frei, solange der Code des Moduls noch
 /// geladen ist. Deliver ruft ihn danach nicht mehr. Ist der Scope schon zu,
 /// ist die Anmeldung sofort gelöst. Deliver und Revoke dürfen aus
-/// verschiedenen Threads kommen; der Rückruf läuft außerhalb der Sperre.
+/// verschiedenen Threads kommen; der Rückruf läuft außerhalb der Sperre und
+/// zählt im Hauptthread zur Zeit seines Moduls, nicht zu der von Base (#3925).
 /// Nach dem Liefern ist die Anmeldung gelöst (der Scope räumt sie auf).</remarks>
 unit Atlas.IDE.Base.Core.Modules.Answer;
 
@@ -47,6 +48,9 @@ type
 
 implementation
 
+uses
+  Atlas.Plugin.Diagnostics.ModuleTime;
+
 { TAtlasModuleAnswer }
 
 constructor TAtlasModuleAnswer.Create(const ADone: TProc<string>);
@@ -76,6 +80,7 @@ end;
 function TAtlasModuleAnswer.Deliver(const AText: string): Boolean;
 var
   mDone: TProc<string>;
+  mTick: TAtlasModuleTick;
 begin
   FDoneLock.Acquire;
   try
@@ -89,7 +94,12 @@ begin
   Result := Assigned(mDone);
   if Result then
   begin
-    mDone(AText);
+    TAtlasModuleTime.Start(mDone, mTick);
+    try
+      mDone(AText);
+    finally
+      TAtlasModuleTime.Stop(mTick);
+    end;
   end;
 end;
 

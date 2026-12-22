@@ -25,8 +25,18 @@ type
     procedure PortsAreOptional;
     [Test]
     procedure SourceLineIsReportedAndShiftedLinesAreFound;
+    /// <summary>W1035 steht am Ende der Funktion: RoutineLine nennt ihren Kopf, auch mit Klassennamen in der Meldung;
+    /// andere Nummern haben keine.</summary>
+    [Test]
+    procedure MissingResultNamesLineOfRoutine;
+    /// <summary>Eine Datei mit mehreren Meldungen wird je Aufruf einmal gelesen.</summary>
+    [Test]
+    procedure FileIsReadOncePerCall;
     [Test]
     procedure BuiltinTrapGivesASafeFix;
+    /// <summary>WithoutFixes: keine Korrektur, alles andere wie sonst.</summary>
+    [Test]
+    procedure WithoutFixesLeavesTheRest;
     [Test]
     procedure FixesPortWinsOverTheTrapFix;
     [Test]
@@ -201,6 +211,51 @@ begin
   Assert.AreEqual('TMonitor.Enter(FLock);', mExplanation.SourceLine);
 end;
 
+procedure TCompilerExplainTests.MissingResultNamesLineOfRoutine;
+const
+  cFunctions = 'unit U;'#10#10'implementation'#10#10'function TFoo.Liefere(A: Integer): Integer;'#10 +
+    '  function Teil: Integer;'#10'  begin'#10'    Result := 1;'#10'  end;'#10'begin'#10'  if A > 0 then'#10 +
+    '    Result := Teil;'#10'end;'#10#10'procedure Liefere2;'#10'begin'#10'end;'#10#10'end.'#10;
+var
+  mRequest: TCompilerExplainRequest;
+begin
+  mRequest := Request('W1035', 'Rückgabewert der Funktion ''TFoo.Liefere'' könnte undefiniert sein', 13,
+    TTextLanguage.German);
+  mRequest.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cFunctions;
+      Result := True;
+    end;
+  Assert.AreEqual(5, TCompilerExplainer.Explain(mRequest)[0].RoutineLine);
+  mRequest.Messages[0].Text := 'Return value of function ''Liefere'' might be undefined';
+  Assert.AreEqual(5, TCompilerExplainer.Explain(mRequest)[0].RoutineLine, 'ohne Klasse');
+  mRequest.Messages[0].Text := 'Return value of function ''Andere'' might be undefined';
+  Assert.AreEqual(0, TCompilerExplainer.Explain(mRequest)[0].RoutineLine, 'nicht gefunden');
+  mRequest.Messages[0].Code := 'W1036';
+  mRequest.Messages[0].Text := 'Variable ''Liefere'' might not have been initialized';
+  Assert.AreEqual(0, TCompilerExplainer.Explain(mRequest)[0].RoutineLine, 'andere Nummer');
+end;
+
+procedure TCompilerExplainTests.FileIsReadOncePerCall;
+var
+  mRequest: TCompilerExplainRequest;
+  mReads: Integer;
+begin
+  mRequest := Request('E2003', 'Undeclared identifier: ''Enter''', 7, TTextLanguage.English);
+  mRequest.Messages := mRequest.Messages + mRequest.Messages + mRequest.Messages;
+  mReads := 0;
+  mRequest.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Inc(mReads);
+      AText := cUnit;
+      Result := True;
+    end;
+  Assert.AreEqual('TMonitor.Enter(FLock);', TCompilerExplainer.Explain(mRequest)[2].SourceLine);
+  Assert.AreEqual(1, mReads);
+end;
+
 procedure TCompilerExplainTests.BuiltinTrapGivesASafeFix;
 var
   mExplanation: TCompilerExplanation;
@@ -211,6 +266,20 @@ begin
   Assert.AreEqual(1, Integer(Length(mExplanation.FixEdits)));
   Assert.IsTrue(mExplanation.FixDiff.Contains('+  ' + cQualified), mExplanation.FixDiff);
   Assert.IsTrue(mExplanation.FixDiff.Contains('a/Source/Ref.Daten.pas'), mExplanation.FixDiff);
+end;
+
+procedure TCompilerExplainTests.WithoutFixesLeavesTheRest;
+var
+  mRequest: TCompilerExplainRequest;
+  mExplanation: TCompilerExplanation;
+begin
+  mRequest := Request('E2003', 'Undeclared identifier: ''Enter''', 7, TTextLanguage.English);
+  mRequest.WithoutFixes := True;
+  mExplanation := TCompilerExplainer.Explain(mRequest)[0];
+  Assert.AreEqual(0, Integer(Length(mExplanation.FixEdits)));
+  Assert.AreEqual('', mExplanation.FixDiff);
+  Assert.AreEqual('hidden-monitor', mExplanation.Traps[0].Id);
+  Assert.AreEqual('TMonitor.Enter(FLock);', mExplanation.SourceLine);
 end;
 
 procedure TCompilerExplainTests.FixesPortWinsOverTheTrapFix;

@@ -12,7 +12,7 @@ interface
 type
 {$SCOPEDENUMS ON}
   /// <summary>Ein Feld eines Profils.</summary>
-  TAtlasStartEditField = (Name, Parameters, WorkingDir, Host, Environment, Before, After);
+  TAtlasStartEditField = (Name, Parameters, WorkingDir, Host, Environment, Before, After, LogFiles);
 
   /// <summary>Was ein Profil unspeicherbar macht.</summary>
   TAtlasStartEditProblem = (
@@ -47,6 +47,8 @@ type
     Before: string;
     /// <summary>Name der Aufgabe nach dem Ende; '' = keine.</summary>
     After: string;
+    /// <summary>Logdateien, die das Ereignisprotokoll mitliest (#4002), mit „;“ getrennt.</summary>
+    LogFiles: string;
     /// <summary>Gemeinsames Profil aus der .atlas: nur lesbar.</summary>
     Team: Boolean;
     /// <summary>Die Aufgabe Before gibt es im Projekt nicht.</summary>
@@ -110,6 +112,10 @@ type
     LabelEnvironment: string;
     LabelBefore: string;
     LabelAfter: string;
+    /// <summary>Beschriftung des Felds „Logdateien“.</summary>
+    LabelLogFiles: string;
+    /// <summary>Hinweis im leeren Feld der Logdateien.</summary>
+    HintLogFiles: string;
     /// <summary>Eintrag „keine Aufgabe“ der Auswahllisten.</summary>
     NoTask: string;
     /// <summary>Eintrag einer Aufgabe, die es im Projekt nicht gibt; %s = Name.</summary>

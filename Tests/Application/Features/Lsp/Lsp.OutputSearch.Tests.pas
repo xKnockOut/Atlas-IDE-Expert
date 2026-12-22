@@ -19,6 +19,8 @@ type
     FIndex: ISymbolIndex;
     FTexts: TDictionary<string, string>;
     FReads: Integer;
+    /// <summary>Der Index entsteht noch.</summary>
+    FIndexing: Boolean;
     function NewSearch: TLspOutputSearch;
     /// <summary>Zweite Unit mit einem Logger-Aufruf und einer Zuweisung desselben Texts.</summary>
     procedure AddDataUnit;
@@ -40,6 +42,9 @@ type
     procedure RequestReadsOutputRoutines;
     [Test]
     procedure SitesNameCallAndRoutine;
+    /// <summary>Solange der Index entsteht, sagt die Antwort es dazu: Es können Units fehlen.</summary>
+    [Test]
+    procedure AnswerTellsWhileIndexing;
   end;
 
 implementation
@@ -79,6 +84,7 @@ begin
   FIndex := TSymbolIndex.Create;
   FTexts := TDictionary<string, string>.Create;
   FReads := 0;
+  FIndexing := False;
   mUnit := Default(TUnitIndex);
   mUnit.UnitName := 'uLauf';
   mUnit.FileName := '/p/uLauf.pas';
@@ -123,6 +129,10 @@ begin
     begin
       Inc(mSelf.FReads);
       Result := mTexts.TryGetValue(AFileName, AText);
+    end,
+    function: Boolean
+    begin
+      Result := mSelf.FIndexing;
     end);
 end;
 
@@ -244,6 +254,21 @@ begin
   Assert.IsTrue(mWith.Contains('"call":"FLog.Warn","routine":"TData.Connect","exact":false'), mWith);
   Assert.IsFalse(mWith.Contains('"line":6'), 'Zuweisung ist keine Ausgabestelle: ' + mWith);
   Assert.IsTrue(mWithout.Contains('"matches":[]'), 'TLogger.Warn nicht eingetragen: ' + mWithout);
+end;
+
+procedure TLspOutputSearchTests.AnswerTellsWhileIndexing;
+var
+  mSearch: TLspOutputSearch;
+begin
+  mSearch := NewSearch;
+  try
+    FIndexing := True;
+    Assert.IsTrue(Find(mSearch, 'fremd', '[]').Contains('"indexing":true'));
+    FIndexing := False;
+    Assert.IsFalse(Find(mSearch, 'fremd', '[]').Contains('"indexing"'), 'fertig: ohne den Hinweis');
+  finally
+    mSearch.Free;
+  end;
 end;
 
 initialization

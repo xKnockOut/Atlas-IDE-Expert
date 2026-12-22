@@ -166,6 +166,7 @@
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Analysis.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Render.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Package.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.MainThread.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Book.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Summary.pas"/>
@@ -784,6 +785,9 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginReport.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoad.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadView.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleTime.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.CodeOwner.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.TimingFrame.pas">
             <Form>AtlasTimingFrame</Form>
             <FormType>dfm</FormType>
@@ -793,6 +797,7 @@
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginParts.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage.pas"/>
+        <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ModulePage.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginFrame.pas">
             <Form>AtlasDiagnosticsFrame</Form>
             <FormType>dfm</FormType>
@@ -1051,6 +1056,7 @@
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbProbe.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCard.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.Store.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.LogFiles.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas"/>

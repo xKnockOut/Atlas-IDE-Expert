@@ -523,6 +523,7 @@ begin
   mBuild.Sorted := SortedChanges(AData.Changes, mBuild.Window);
   mBuild.Map.Days := AData.Days;
   mBuild.Map.Truncated := AData.Truncated;
+  mBuild.Map.Fetched := AData.Fetched;
   mBuild.Map.ChangeCount := Length(mBuild.Sorted);
   mBuild.Map.IssueCount := DistinctIssues(mBuild, CountChanges(mBuild));
   CountOpen(mBuild);

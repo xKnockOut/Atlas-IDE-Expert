@@ -57,7 +57,7 @@ type
     /// <inheritdoc/>
     procedure OpenProject(const ARow: TAtlasTestRow);
     /// <inheritdoc/>
-    procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);
+    procedure OpenBuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild);
     /// <inheritdoc/>
     function JobOfProject(const AProject: string): TAtlasCiJob;
   end;
@@ -71,10 +71,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.TestFetch,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.TeamFile,
@@ -260,7 +260,7 @@ begin
   end;
 end;
 
-procedure TAtlasTestResultsActions.OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);
+procedure TAtlasTestResultsActions.OpenBuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild);
 var
   mProvider: IAtlasCiProvider;
   mUrl: string;
@@ -274,7 +274,7 @@ begin
   begin
     Exit;
   end;
-  mUrl := mProvider.BuildPage(AJob, ANumber);
+  mUrl := mProvider.BuildPage(AJob, ABuild);
   // Nur Web-Adressen aus der eingetragenen Adresse, nie etwas aus der Antwort des Servers.
   if mUrl.StartsWith(cHttps, True) or mUrl.StartsWith(cHttp, True) then
   begin
@@ -283,17 +283,9 @@ begin
 end;
 
 function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
-var
-  mTeam: TAtlasTeamSettings;
-  mProvider: string;
 begin
-  mTeam := TAtlasIdeTeamFile.ForProject(AProject);
-  mProvider := mTeam.Ci.Provider;
-  if mProvider = '' then
-  begin
-    mProvider := TAtlasSettings.Current.WelcomePageTestsCiProvider;
-  end;
-  Result := TAtlasCiJob.Create(mProvider, mTeam.Ci.Url, mTeam.Ci.Job, mTeam.Ci.Multibranch, '');
+  Result := TAtlasTestFetchPlan.JobOfProject(TAtlasIdeTeamFile.ForProject(AProject).Ci,
+    TAtlasSettings.Current.WelcomePageTestsCiProvider, '', AProject);
 end;
 
 end.

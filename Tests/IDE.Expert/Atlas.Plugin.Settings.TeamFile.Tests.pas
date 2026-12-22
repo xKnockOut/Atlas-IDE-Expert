@@ -8,8 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Settings.TeamFile,
-  Atlas.Plugin.Settings.TeamFile.Reader;
+  Atlas.Plugin.Settings.TeamFile;
 
 type
   [TestFixture]
@@ -34,6 +33,10 @@ type
     procedure RootIsRepositoryOrFolder;
     [Test]
     procedure ReadsAllSections;
+    /// <summary>#1435: Jenkins, GitHub Actions, GitLab CI und TeamCity; ein anderer Anbieter verwirft den Abschnitt.
+    /// </summary>
+    [Test]
+    procedure KnowsAllCiProviders;
     [Test]
     procedure TeamPrefixBeatsPersonalSetting;
     /// <summary>#1286: Abschnitt vcs mit provider und mainBranch; falsche Werte gemeldet und übergangen.</summary>
@@ -50,6 +53,9 @@ type
     /// <summary>Startprofile (#2300): before und after sind Text; ein Profil mit falschem Typ entfällt.</summary>
     [Test]
     procedure ReportsWrongTypesOfBeforeAndAfter;
+    /// <summary>Logdateien eines Startprofils (#4002): nur Pfade im Repository oder mit Makro.</summary>
+    [Test]
+    procedure ReadsLogFilesOfStartProfiles;
     [Test]
     procedure MergeKeepsTeamFirst;
     [Test]
@@ -75,6 +81,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Language,
+  Atlas.Plugin.Settings.TeamFile.Reader,
   Atlas.Tests.Lists;
 
 const
@@ -238,6 +245,31 @@ begin
   Assert.AreEqual('{code}', mTeam.Tracker.TemplateFields[1].Value);
 end;
 
+procedure TAtlasTeamFileTests.KnowsAllCiProviders;
+var
+  mName: string;
+  mTeam: TAtlasTeamSettings;
+begin
+  for mName in ['jenkins', 'github', 'gitlab', 'teamcity'] do
+  begin
+    mTeam := Parsed('{"version": 1, "ci": {"provider": "' + mName.ToUpper + '"}}');
+    Assert.AreEqual(mName, mTeam.Ci.Provider);
+    Assert.AreEqual(0, Integer(Length(mTeam.Issues)), mName);
+    // GitHub und GitLab: Repository aus der Versionsverwaltung, die Adresse darf fehlen.
+    Assert.AreEqual(mName.StartsWith('git'), mTeam.HasValues, mName);
+  end;
+  mTeam := Parsed('{"version": 1, "ci": {"provider": "github", "job": "firma/kasse"}}');
+  Assert.AreEqual('github, firma/kasse', TAtlasTeamFile.Values(mTeam)[0].Value);
+  mTeam := Parsed('{"version": 1, "ci": {"provider": "travis", "url": "https://ci.example.com", "job": "x"}}');
+  Assert.AreEqual('', mTeam.Ci.Provider);
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.InvalidValue, 'ci.provider'));
+  Assert.AreEqual('', Parsed('{"version": 1}').Ci.Provider, 'ohne Abschnitt kein Anbieter');
+  // Ohne "provider" gilt welcomePage.tests.ci.provider, nicht fest Jenkins (#1435).
+  mTeam := Parsed('{"version": 1, "ci": {"job": "ci.yml"}}');
+  Assert.AreEqual('', mTeam.Ci.Provider);
+  Assert.AreEqual('ci.yml', TAtlasTeamFile.Values(mTeam)[0].Value);
+end;
+
 procedure TAtlasTeamFileTests.TeamPrefixBeatsPersonalSetting;
 var
   mTeam: TAtlasTeamSettings;
@@ -361,13 +393,27 @@ begin
   Assert.AreEqual('', mTeam.StartProfiles[0].After, 'leer = keine Aufgabe');
 end;
 
+procedure TAtlasTeamFileTests.ReadsLogFilesOfStartProfiles;
+var
+  mTeam: TAtlasTeamSettings;
+begin
+  mTeam := Parsed('{"version": 1, "startProfiles": ['#13#10 +
+    '  {"name": "Gut", "logFiles": ["$(OUTPUTDIR)\\kasse.log", " log/b.log "]},'#13#10 +
+    '  {"name": "Fest", "logFiles": ["C:\\Log\\a.log"]},'#13#10 +
+    '  {"name": "Text", "logFiles": "a.log"}]}');
+  Assert.AreEqual(1, Integer(Length(mTeam.StartProfiles)), 'Profile mit Fehlern entfallen');
+  Assert.AreEqual('$(OUTPUTDIR)\kasse.log|log/b.log', string.Join('|', mTeam.StartProfiles[0].LogFiles));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.AbsolutePath, 'startProfiles[Fest].logFiles[0]'));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.WrongType, 'startProfiles[Text].logFiles'));
+end;
+
 procedure TAtlasTeamFileTests.ReportsUnknownKeysWrongTypesAndVersion;
 var
   mTeam: TAtlasTeamSettings;
 begin
   mTeam := Parsed('{"$schema": "x", "naming": {"feld": "F", "field": 3, "local": "L-"},'#13#10 +
     '"sqlTargets": "TQuery.SQL", "fileMethods": ["A", 2, ""], "formatFunctions": [{"name": "Log"}],'#13#10 +
-    '"ci": {"provider": "teamcity", "url": "https://ci"}, "tracker": {"provider": "github", "url": "ci"}}');
+    '"ci": {"provider": "travis", "url": "https://ci"}, "tracker": {"provider": "github", "url": "ci"}}');
   Assert.IsTrue(mTeam.Valid, 'Fehler in Werten machen die Datei nicht ungültig');
   Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.Version, 'version'), 'Version fehlt');
   Assert.AreEqual(1, mTeam.Version);
@@ -468,7 +514,7 @@ begin
   Assert.AreEqual('"F"', mValues[0].Value);
   Assert.AreEqual('A, B', mValues[1].Value);
   Assert.AreEqual('ci', mValues[2].Key);
-  Assert.Contains(mValues[2].Value, 'jenkins');
+  Assert.AreEqual('https://ci.example.com, kasse', mValues[2].Value);
   Assert.IsFalse(TAtlasTeamFile.Empty.HasValues);
   // tracker.templateFields (#2137) als Zeile mit Feld-Id=Text.
   mValues := TAtlasTeamFile.Values(Parsed('{"version": 1, "tracker": {"templateFields": {"ide": "{ide}"}}}'));

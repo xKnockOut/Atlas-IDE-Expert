@@ -68,6 +68,7 @@
 ///     "ci": {"provider": "jenkins", "server": "https://ci.firma.de",
 ///            "job": "team/kasse", "branch": "main", "attempt": "…",
 ///            "error": "timeout", "at": "…", "number": 482,
+///            "runId": 20260001435,
 ///            "result": "unstable", "started": "…", "durationMs": 61000,
 ///            "passed": 410, "failed": 2, "skipped": 3,
 ///            "failures": [{"test": "Demo.Tests.TRechner.Summe",
@@ -141,7 +142,8 @@
 /// Anbieter, Server (nur Schema, Rechner und Port, nie Zugangsdaten), Job und
 /// bei Multibranch der Branch, zu dem der Stand gehört; "attempt" der letzte
 /// Versuch, "error" dessen Fehler ("timeout", "network", "unauthorized" …;
-/// fehlt = gelungen), "at" der letzte gelungene Abruf. "number" bis
+/// fehlt = gelungen), "at" der letzte gelungene Abruf. "runId" ist die Kennung
+/// des Laufs für seine Seite (GitHub, GitLab; #1435). "number" bis
 /// "durationMs" sind der letzte abgeschlossene Build ("result" wie
 /// TAtlasCiBuild.OutcomeKey), "passed" bis "failures" sein Testbericht (fehlen
 /// ohne Bericht; höchstens TAtlasCiBuild.cMaxFailures Fehlschläge mit vollem

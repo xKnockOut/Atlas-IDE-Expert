@@ -92,6 +92,10 @@ type
     /// </summary>
     [Test]
     procedure EventLogOptions;
+    /// <summary>Spalte „Stelle“ (#4002): debug.eventLog.findOutputSite an, debug.eventLog.outputRoutines leer,
+    /// getrimmt, gespeichert und geladen.</summary>
+    [Test]
+    procedure EventLogSiteOptions;
     /// <summary>Logpunkte (#583): an, Präfix getrimmt, gespeichert und geladen.</summary>
     [Test]
     procedure LogpointOptions;
@@ -759,6 +763,27 @@ begin
   Assert.IsFalse(mLoaded.DebugEventLog);
   Assert.AreEqual('[X]=#00FF00', mLoaded.DebugEventLogColors);
 end;
+
+procedure TAtlasBuildDebugSettingsTests.EventLogSiteOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.DebugEventLogFindOutputSite, 'standardmäßig an');
+  Assert.AreEqual('', mSettings.DebugEventLogOutputRoutines);
+  mSettings.DebugEventLogFindOutputSite := False;
+  mSettings.DebugEventLogOutputRoutines := ' TLogger.Warn; Log ';
+  mSettings.Normalize;
+  Assert.AreEqual('TLogger.Warn; Log', mSettings.DebugEventLogOutputRoutines);
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.DebugEventLogFindOutputSite);
+  Assert.AreEqual('TLogger.Warn; Log', mLoaded.DebugEventLogOutputRoutines);
+end;
+
 procedure TAtlasBuildDebugSettingsTests.LogpointOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

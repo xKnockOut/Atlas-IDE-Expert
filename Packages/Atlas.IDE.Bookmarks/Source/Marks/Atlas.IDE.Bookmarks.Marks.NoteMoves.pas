@@ -11,6 +11,7 @@ unit Atlas.IDE.Bookmarks.Marks.NoteMoves;
 interface
 
 type
+  /// <summary>Anfrage an die Symbolsuche des Servers und Dateien aus ihrer Antwort.</summary>
   TAtlasNoteMoves = class
   public const
     /// <summary>LSP-Methode der Symbolsuche.</summary>
