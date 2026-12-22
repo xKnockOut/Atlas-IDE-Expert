@@ -403,6 +403,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.Contract.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Similarity.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.TextScan.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.CommitLinks.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredDiff.pas"/>
