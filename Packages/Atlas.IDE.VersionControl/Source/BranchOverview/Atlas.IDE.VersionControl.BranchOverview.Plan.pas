@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidungen der Branch-Übersicht (#2586): Lesen, Reihenfolge, Hauptbranch, Filter, Auswahl und Auftrag
 /// zum Löschen, Umschalten und Ausführen der Schritte.</summary>
-/// <remarks>Reine Funktionen über den Daten; nur Read, Measure, Switch und Run sprechen mit der Versionsverwaltung.
-/// </remarks>
+/// <remarks>Reine Funktionen über den Daten; nur Read, Measure, Switch, Run und Delete sprechen mit der
+/// Versionsverwaltung.</remarks>
 unit Atlas.IDE.VersionControl.BranchOverview.Plan;
 
 interface
@@ -59,6 +59,9 @@ type
     /// <summary>Führt die Schritte nacheinander aus.</summary>
     class function Run(const ABranching: IAtlasVcsBranching;
       const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun; static;
+    /// <summary>Liest den Stand neu und löscht, was sich nicht geändert hat.</summary>
+    class function Delete(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
+      const ARequest: TAtlasVcsCleanupRequest; const ASave: TAtlasBranchRestoreSave): TAtlasBranchDeleteRun; static;
   end;
 
 implementation
@@ -165,6 +168,128 @@ begin
     begin
       Result.Main := mBranch.LocalName;
     end;
+    if mBranch.Name = AData.Base then
+    begin
+      Result.BaseLocal := mBranch.LocalName;
+    end;
+  end;
+end;
+
+/// <summary>Voller Ref des Branchs AName ("main", "origin/main") aus ABranches; AName ohne Treffer.</summary>
+function RefNamed(const ABranches: TArray<TAtlasVcsBranchStatus>; const AName: string): string;
+var
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  for mBranch in ABranches do
+  begin
+    if mBranch.Name = AName then
+    begin
+      Exit(TAtlasVcsBranchCleanup.RefOf(mBranch));
+    end;
+  end;
+  Result := AName;
+end;
+
+/// <summary>Basis von AData für MeasureBranch: Git als voller Ref, SVN als Pfad.</summary>
+function BaseArgument(const AData: TAtlasBranchOverviewData): string;
+begin
+  Result := AData.Base;
+  if AData.Kind = TAtlasVcsKind.Git then
+  begin
+    Result := RefNamed(AData.Branches, AData.Base);
+  end;
+end;
+
+/// <summary>Liest die Branches am Ort AFolder; SVN mit den Ordnern der Externals, die auf einem stehen.</summary>
+function ListedBranches(const AVcs: IAtlasVersionControl; const AOverview: IAtlasVcsBranchOverview;
+  const AOptions: TAtlasVcsSvnBranchOptions; const AFolder: string;
+  out ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+begin
+  Result := AOverview.ListBranches(AOptions, ABranches);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    ABranches := nil;
+  end
+  else if AVcs.Kind = TAtlasVcsKind.Svn then
+  begin
+    TAtlasVcsWorkingCopies.MarkBranches(ABranches, AFolder, TAtlasVcsWorkingCopies.Collect(AVcs).Rows);
+  end;
+end;
+
+/// <summary>Ref, gegen den ABranch vor dem Löschen gemessen wird: für einen entfernten Branch die Basis auf demselben
+/// Remote, denn der lokale Hauptbranch kann Commits enthalten, die der Server noch nicht hat.</summary>
+function DeleteBase(const AFresh: TArray<TAtlasVcsBranchStatus>; const ARequest: TAtlasVcsCleanupRequest;
+  const ABranch: TAtlasVcsBranchStatus): string;
+var
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  Result := RefNamed(AFresh, ARequest.Base);
+  if not ABranch.Remote then
+  begin
+    Exit;
+  end;
+  for mBranch in AFresh do
+  begin
+    if mBranch.Remote and (mBranch.RemoteName = ABranch.RemoteName) and
+      SameText(mBranch.LocalName, ARequest.BaseLocal) then
+    begin
+      Result := TAtlasVcsBranchCleanup.RefOf(mBranch);
+    end;
+  end;
+end;
+
+/// <summary>Stand des Branchs ABranch aus AFresh (gleicher Name, lokal bzw. entfernt); False, wenn es ihn nicht mehr
+/// gibt oder seine Spitze eine andere ist.</summary>
+function SameTip(const AFresh: TArray<TAtlasVcsBranchStatus>; const ABranch: TAtlasVcsBranchStatus;
+  out AFound: TAtlasVcsBranchStatus): Boolean;
+var
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  AFound := Default(TAtlasVcsBranchStatus);
+  Result := False;
+  for mBranch in AFresh do
+  begin
+    if (mBranch.Name = ABranch.Name) and (mBranch.Remote = ABranch.Remote) then
+    begin
+      AFound := mBranch;
+      Result := mBranch.Tip = ABranch.Tip;
+    end;
+  end;
+end;
+
+/// <summary>Auftrag mit den Branches aus ARequest, die nach dem Stand AFresh noch löschbar sind; AChanged nennt die
+/// übrigen. Git misst neu, bei SVN gilt der alte Stand weiter, solange die letzte Revision dieselbe ist.</summary>
+function Rechecked(const AOverview: IAtlasVcsBranchOverview; const AOptions: TAtlasVcsSvnBranchOptions;
+  const ARequest: TAtlasVcsCleanupRequest; const AFresh: TArray<TAtlasVcsBranchStatus>;
+  out AChanged: TArray<string>): TAtlasVcsCleanupRequest;
+var
+  mBranch, mFound: TAtlasVcsBranchStatus;
+  mSame: Boolean;
+begin
+  AChanged := nil;
+  Result := ARequest;
+  Result.Branches := nil;
+  for mBranch in ARequest.Branches do
+  begin
+    if TAtlasVcsBranchCleanup.Block(mBranch, ARequest) <> TAtlasVcsCleanupBlock.None then
+    begin
+      // Ohne den passenden Haken stand er auch nicht in der Vorschau.
+      Continue;
+    end;
+    mSame := SameTip(AFresh, mBranch, mFound);
+    mFound.State := mBranch.State;
+    if mSame and (ARequest.Kind = TAtlasVcsKind.Git) then
+    begin
+      AOverview.MeasureBranch(DeleteBase(AFresh, ARequest, mFound), AOptions, mFound);
+    end;
+    if mSame and (TAtlasVcsBranchCleanup.Block(mFound, ARequest) = TAtlasVcsCleanupBlock.None) then
+    begin
+      Result.Branches := Result.Branches + [mFound];
+    end
+    else
+    begin
+      AChanged := AChanged + [mBranch.Name];
+    end;
   end;
 end;
 
@@ -202,6 +327,7 @@ begin
   end;
   mRequest := ARequest;
   mRequest.Base := '';
+  mRequest.BaseLocal := '';
   Result := TAtlasBranchRole.Base;
   if TAtlasVcsBranchCleanup.Block(mBranch, mRequest) = TAtlasVcsCleanupBlock.Main then
   begin
@@ -214,6 +340,23 @@ function IsMerged(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVc
 begin
   Result := (ABranch.State in [TAtlasVcsBranchMergeState.Contained, TAtlasVcsBranchMergeState.Equivalent]) and
     (RoleWith(ABranch, ARequest) = TAtlasBranchRole.Branch);
+end;
+
+/// <summary>Branches, die mit allen Haken löschbar sind, auch unbenutzte.</summary>
+function DeletableOf(const AData: TAtlasBranchOverviewData): TArray<Integer>;
+var
+  mIndex: Integer;
+  mRequest: TAtlasVcsCleanupRequest;
+begin
+  Result := nil;
+  mRequest := EmptyRequest(AData, FullOptions);
+  for mIndex := 0 to High(AData.Branches) do
+  begin
+    if TAtlasVcsBranchCleanup.Block(AData.Branches[mIndex], mRequest) = TAtlasVcsCleanupBlock.None then
+    begin
+      Result := Result + [mIndex];
+    end;
+  end;
 end;
 
 { TAtlasBranchOverviewPlan }
@@ -234,17 +377,11 @@ begin
   Result.Outcome := mOverview.BranchesFolder(AOptions, Result.SvnFolder);
   if Result.Outcome = TAtlasVcsOutcome.Ok then
   begin
-    Result.Outcome := mOverview.ListBranches(AOptions, Result.Branches);
+    Result.Outcome := ListedBranches(AVcs, mOverview, AOptions, Result.SvnFolder, Result.Branches);
   end;
   if Result.Outcome <> TAtlasVcsOutcome.Ok then
   begin
-    Result.Branches := nil;
     Exit;
-  end;
-  if Result.Kind = TAtlasVcsKind.Svn then
-  begin
-    TAtlasVcsBranchCleanup.ApplyWorkingCopies(Result.Branches, Result.SvnFolder,
-      TAtlasVcsWorkingCopies.Collect(AVcs).Rows);
   end;
   Result.Branches := Arranged(Result.Branches);
   Result.Main := MainOf(Result.Kind, AConfigured, Result.Branches);
@@ -267,7 +404,7 @@ begin
   Result.State := TAtlasVcsBranchMergeState.Unknown;
   if Supports(AVcs, IAtlasVcsBranchOverview, mOverview) then
   begin
-    mOverview.MeasureBranch(AData.Base, AOptions, Result);
+    mOverview.MeasureBranch(BaseArgument(AData), AOptions, Result);
   end;
 end;
 
@@ -425,13 +562,11 @@ end;
 class function TAtlasBranchOverviewPlan.Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>;
 var
   mIndex: Integer;
-  mRequest: TAtlasVcsCleanupRequest;
 begin
   Result := nil;
-  mRequest := EmptyRequest(AData, FullOptions);
-  for mIndex := 0 to High(AData.Branches) do
+  for mIndex in DeletableOf(AData) do
   begin
-    if TAtlasVcsBranchCleanup.Block(AData.Branches[mIndex], mRequest) = TAtlasVcsCleanupBlock.None then
+    if AData.Branches[mIndex].State <> TAtlasVcsBranchMergeState.Unused then
     begin
       Result := Result + [mIndex];
     end;
@@ -447,7 +582,7 @@ var
   mNames: TArray<string>;
 begin
   Result := nil;
-  mDeletable := Merged(AData);
+  mDeletable := DeletableOf(AData);
   SetLength(mChosen, Length(AData.Branches));
   for mIndex in ASelected do
   begin
@@ -556,6 +691,39 @@ begin
       Break;
     end;
   end;
+end;
+
+class function TAtlasBranchOverviewPlan.Delete(const AVcs: IAtlasVersionControl;
+  const AOptions: TAtlasVcsSvnBranchOptions; const ARequest: TAtlasVcsCleanupRequest;
+  const ASave: TAtlasBranchRestoreSave): TAtlasBranchDeleteRun;
+var
+  mOverview: IAtlasVcsBranchOverview;
+  mBranching: IAtlasVcsBranching;
+  mFresh: TArray<TAtlasVcsBranchStatus>;
+  mRequest: TAtlasVcsCleanupRequest;
+  mChanged: TArray<string>;
+begin
+  Result := Default(TAtlasBranchDeleteRun);
+  Result.Reason := TAtlasVcsOutcome.NoWorkingCopy;
+  if Supports(AVcs, IAtlasVcsBranchOverview, mOverview) and Supports(AVcs, IAtlasVcsBranching, mBranching) then
+  begin
+    Result.Reason := ListedBranches(AVcs, mOverview, AOptions, ARequest.SvnFolder, mFresh);
+  end;
+  if Result.Reason <> TAtlasVcsOutcome.Ok then
+  begin
+    // Die Meldung nennt so, was hätte laufen sollen.
+    Result.Failed := TAtlasVcsBranchCleanup.DeleteSteps(ARequest);
+    Exit;
+  end;
+  mRequest := Rechecked(mOverview, AOptions, ARequest, mFresh, mChanged);
+  if (Length(mRequest.Branches) > 0) and not ASave(mRequest) then
+  begin
+    Result.SaveFailed := True;
+    Result.Changed := mChanged;
+    Exit;
+  end;
+  Result := Run(mBranching, TAtlasVcsBranchCleanup.DeleteSteps(mRequest));
+  Result.Changed := mChanged;
 end;
 
 end.

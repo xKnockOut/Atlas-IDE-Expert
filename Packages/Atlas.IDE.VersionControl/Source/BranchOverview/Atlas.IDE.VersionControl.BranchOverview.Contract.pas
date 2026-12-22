@@ -80,14 +80,24 @@ type
   TAtlasBranchDeleteRun = record
     /// <summary>Gelöschte Branches.</summary>
     Deleted: Integer;
-    /// <summary>Gescheiterte Schritte in der Reihenfolge des Plans.</summary>
+    /// <summary>Gescheiterte Schritte in der Reihenfolge des Plans; alle, wenn sich der Stand davor nicht lesen ließ.
+    /// </summary>
     Failed: TArray<TAtlasVcsBranchStep>;
     /// <summary>Grund des ersten Fehlers; Ok ohne Fehler.</summary>
     Reason: TAtlasVcsOutcome;
     /// <summary>Nach einem Fehler, der alle treffen würde (Anmeldung, Zeitlimit, Werkzeug), nicht mehr ausgeführte
     /// Schritte.</summary>
     Skipped: Integer;
+    /// <summary>Nicht gelöscht, weil sich der Branch seit dem Einlesen geändert hat, nicht mehr löschbar ist oder auf
+    /// dem Server noch nicht in der Basis liegt.</summary>
+    Changed: TArray<string>;
+    /// <summary>Die Wiederherstellungsliste ließ sich nicht schreiben; dann ist nichts gelöscht.</summary>
+    SaveFailed: Boolean;
   end;
+
+  /// <summary>Schreibt die Wiederherstellungsliste zu ARequest; False, wenn das nicht geht. Läuft im Hintergrund.
+  /// </summary>
+  TAtlasBranchRestoreSave = reference to function(const ARequest: TAtlasVcsCleanupRequest): Boolean;
 
   /// <summary>Entscheidungen der Branch-Übersicht; ohne VCL und Open Tools API. Indizes meinen
   /// TAtlasBranchOverviewData.Branches.</summary>
@@ -125,7 +135,8 @@ type
     function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;
     /// <summary>Warum der Branch AIndex auch mit allen Haken nicht gelöscht wird; None = löschbar.</summary>
     function Block(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsCleanupBlock;
-    /// <summary>„Gemergte löschen …“: alle Branches, die mit allen Haken löschbar sind.</summary>
+    /// <summary>„Gemergte löschen …“: alle Branches, die mit allen Haken löschbar sind; ohne die unbenutzten von SVN,
+    /// die löscht nur „Auswahl löschen …“.</summary>
     function Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>;
     /// <summary>„Auswahl löschen …“: löschbare Branches aus ASelected, zu lokalen auch die entfernten gleichen
     /// Namens (für „Entfernte auch“).</summary>
@@ -145,6 +156,12 @@ type
     /// oder läuft das Zeitlimit ab, endet der Lauf. Startet Prozesse: nur im Hintergrund.</summary>
     function Run(const ABranching: IAtlasVcsBranching;
       const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun;
+    /// <summary>Löscht die Branches aus ARequest: liest ihren Stand neu, lässt geänderte aus, schreibt mit ASave die
+    /// Wiederherstellungsliste und führt erst dann die Schritte aus. Das Fenster kann Stunden alte Daten zeigen, und
+    /// git branch -D wie svn delete löschen auch, was seither dazukam. Entfernte Git-Branches müssen in der Basis auf
+    /// ihrem Server liegen, nicht nur in der lokalen. Startet Prozesse: nur im Hintergrund.</summary>
+    function Delete(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
+      const ARequest: TAtlasVcsCleanupRequest; const ASave: TAtlasBranchRestoreSave): TAtlasBranchDeleteRun;
   end;
 
 implementation

@@ -6,7 +6,7 @@
 /// Hintergrund; die Ausgaben liest sie wieder ein.
 /// Git (lokal, ohne Server):
 ///   for-each-ref --format=&lt;cGitRefFormat&gt; refs/heads refs/remotes
-///     Branch, Spitze, Zeit, aktueller Branch, Upstream „gone“, Autor
+///     Branch, Spitze, Zeit, aktueller Branch, Upstream samt Stand, Autor
 ///   worktree list --porcelain           Worktrees (nie still gelöscht)
 ///   rev-list --left-right --count &lt;Basis&gt;...&lt;Ref&gt; --   voraus/zurück
 ///   merge-tree --write-tree --no-messages &lt;Basis&gt; &lt;Ref&gt; und
@@ -19,14 +19,21 @@
 ///     noch nicht übernommene Revisionen (voraus); umgekehrt (zurück).
 ///     Keine = gemergt. Ohne Merge-Tracking übernommene Branches bleiben
 ///     „nicht gemergt“; geraten wird nicht.
+///   log -q --stop-on-copy -l 2 ^/&lt;Branch&gt;@
+///     nur die Revision des Anlegens = Unused: Auch ein eben angelegter
+///     Branch hat nichts Offenes, gemergt ist er deshalb nicht.
 /// Aufräumen: gelöscht wird nur, was ganz in der Basis liegt; gesperrt sind der
-/// aktuelle Branch, der Hauptbranch, Branches in einem Worktree, nicht
-/// gemergte und unbekannte. „Gleichwertig enthalten“ braucht eine eigene
+/// aktuelle Branch, der Hauptbranch, die Basis, Branches in einem Worktree
+/// (jeweils auch die entfernten gleichen Namens), nicht gemergte und
+/// unbekannte. „Gleichwertig enthalten“ braucht eine eigene
 /// Bestätigung (dann git branch -D) und wird nie vorausgewählt; entfernte
 /// Git-Branches nur mit „Entfernte auch“. Die Schritte (TAtlasVcsBranchStep)
 /// laufen über IAtlasVcsBranching.RunStep und stehen vorher in der Vorschau;
 /// die Wiederherstellungsliste nennt je Branch die letzte Spitze und den
-/// Befehl, der ihn wiederherstellt.</remarks>
+/// Befehl, der ihn wiederherstellt, in Anführungszeichen für cmd, PowerShell
+/// und Bash; Namen, die eine Shell auch darin auswertet, bekommen keinen.
+/// git branch -D prüft die Spitze nicht: Wer Schritte ausführt, liest vorher
+/// neu (TAtlasBranchOverviewPlan.Delete).</remarks>
 unit Atlas.VersionControl.Repository.BranchCleanup;
 
 interface
@@ -34,8 +41,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Contract.Branches,
-  Atlas.VersionControl.Repository.WorkingCopies;
+  Atlas.VersionControl.Repository.Contract.Branches;
 
 type
   /// <summary>Eintrag aus git worktree list --porcelain.</summary>
@@ -48,10 +54,12 @@ type
   TAtlasVcsBranchCleanup = class
   public const
     /// <summary>Format für git for-each-ref: voller Name, Spitze, Zeit (Unix), Upstream-Stand, "*" für HEAD,
-    /// Autor.</summary>
+    /// Autor, Upstream.</summary>
     cGitRefFormat = '%(refname)%00%(objectname)%00%(committerdate:unix)%00%(upstream:track,nobracket)%00%(HEAD)' +
-      '%00%(authorname)';
+      '%00%(authorname)%00%(upstream)';
   public
+    /// <summary>Voller Ref eines Git-Branchs ("refs/heads/x" bzw. "refs/remotes/origin/x").</summary>
+    class function RefOf(const ABranch: TAtlasVcsBranchStatus): string; static;
     /// <summary>Argumente für git for-each-ref mit cGitRefFormat.</summary>
     class function GitRefsArguments: TArray<string>; static;
     /// <summary>Ausgabe von GitRefsArguments; origin/HEAD, Tags und unlesbare Zeilen entfallen.</summary>
@@ -66,15 +74,15 @@ type
       const AWorktrees: TArray<TAtlasVcsWorktree>; const ARoot: string); static;
     /// <summary>Lokale Branches, deren Commits alle im aktuellen liegen.</summary>
     class function GitInHeadArguments: TArray<string>; static;
-    /// <summary>InHead nach AText setzen (Ausgabe zu GitInHeadArguments).</summary>
+    /// <summary>PlainDelete der lokalen Branches ohne verfolgten Branch nach AText setzen (Ausgabe zu
+    /// GitInHeadArguments).</summary>
     class procedure ApplyInHead(var ABranches: TArray<TAtlasVcsBranchStatus>; const AText: string); static;
+    /// <summary>Held der entfernten Branches setzen, deren lokales Gegenstück benutzt wird; nach ApplyWorktrees.
+    /// </summary>
+    class procedure ApplyHeld(var ABranches: TArray<TAtlasVcsBranchStatus>); static;
     /// <summary>SVN: Name des Branchs unter dem Ort AFolder, in dem APath liegt (beide ohne "^/"); '' außerhalb.
     /// </summary>
     class function SvnNameUnder(const AFolder, APath: string): string; static;
-    /// <summary>SVN: Branches unter AFolder, die eine andere Arbeitskopie aus ACopies als deren Wurzel zeigt
-    /// (Externals), bekommen deren Ordner.</summary>
-    class procedure ApplyWorkingCopies(var ABranches: TArray<TAtlasVcsBranchStatus>; const AFolder: string;
-      const ACopies: TArray<TAtlasVcsWorkingCopyRow>); static;
     /// <summary>Argumente für git rev-list --left-right --count ABase...&lt;Ref von ABranch&gt;; leer bei
     /// unsicheren Namen. Auswerten mit TAtlasGitParser.ParseDistance.</summary>
     class function GitDistanceArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus)
@@ -99,6 +107,11 @@ type
     /// <summary>Anzahl Revisionen aus der Ausgabe von svn mergeinfo --show-revs; -1 bei unlesbarer Ausgabe.
     /// </summary>
     class function ParseEligible(const AText: string): Integer; static;
+    /// <summary>Argumente für svn log mit den höchstens zwei jüngsten Revisionen des Branchs APath (ohne "^/") bis zum
+    /// Anlegen; leer bei unsicherem Pfad.</summary>
+    class function SvnOwnArguments(const APath: string): TArray<string>; static;
+    /// <summary>Hat der Branch nach AText (Ausgabe zu SvnOwnArguments) außer dem Anlegen eigene Revisionen?</summary>
+    class function HasOwnRevisions(const AText: string): Boolean; static;
     /// <summary>Warum ABranch mit den Optionen aus ARequest nicht gelöscht wird; None = löschbar.</summary>
     class function Block(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest)
       : TAtlasVcsCleanupBlock; static;
@@ -108,7 +121,8 @@ type
     /// <summary>Schritte zum Löschen der löschbaren Branches aus ARequest, in deren Reihenfolge; gesperrte
     /// fehlen.</summary>
     class function DeleteSteps(const ARequest: TAtlasVcsCleanupRequest): TArray<TAtlasVcsBranchStep>; static;
-    /// <summary>Wiederherstellungsliste je gelöschtem Branch: Name, Tab, Spitze, Tab, Befehl.</summary>
+    /// <summary>Wiederherstellungsliste je gelöschtem Branch: Name, Tab, Spitze, Tab, Befehl; der Befehl ist leer,
+    /// wenn eine Shell den Namen auswerten würde.</summary>
     class function RestoreLines(const ARequest: TAtlasVcsCleanupRequest): TArray<string>; static;
   end;
 
@@ -122,19 +136,28 @@ const
   cHeads = 'refs/heads/';
   cRemotes = 'refs/remotes/';
   /// <summary>Felder je Zeile von cGitRefFormat.</summary>
-  cRefFields = 6;
+  cRefFields = 7;
   cFieldName = 0;
   cFieldTip = 1;
   cFieldDate = 2;
   cFieldTrack = 3;
   cFieldHead = 4;
   cFieldAuthor = 5;
+  cFieldUpstream = 6;
+  /// <summary>Stand des verfolgten Branchs: auf dem Server gelöscht bzw. fehlende Commits; for-each-ref übersetzt
+  /// beides nicht.</summary>
+  cTrackGone = 'gone';
+  cTrackAhead = 'ahead';
+  /// <summary>Zeichen, die cmd, PowerShell oder Bash auch in Anführungszeichen auswerten.</summary>
+  cShellActive = ['"', '%', '$', '`', '!', '\'];
+  /// <summary>Zeichen, die ohne Anführungszeichen stehen dürfen.</summary>
+  cShellPlain = ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '/', ':'];
   cWorktree = 'worktree ';
   cWorktreeBranch = 'branch ';
   /// <summary>Befehle der Wiederherstellungsliste: SVN Quelle, Ziel, Name; Git push Remote, Spitze, Name; Git
   /// branch Name, Spitze.</summary>
-  cRestoreSvn = 'svn copy %s %s -m "Restore %s"';
-  cRestoreGitPush = 'git push %s %s:' + cHeads + '%s';
+  cRestoreSvn = 'svn copy %s %s -m %s';
+  cRestoreGitPush = 'git push %s %s';
   cRestoreGitBranch = 'git branch %s %s';
 
 /// <summary>Zeilen ohne Zeilenende (LF bzw. CRLF), leere entfallen. Sonst bleibt jede Zeile, wie sie ist: Felder
@@ -166,19 +189,6 @@ begin
     begin
       Exit(False);
     end;
-  end;
-end;
-
-/// <summary>Voller Ref eines Git-Branchs.</summary>
-function GitRef(const ABranch: TAtlasVcsBranchStatus): string;
-begin
-  if ABranch.Remote then
-  begin
-    Result := cRemotes + ABranch.Name;
-  end
-  else
-  begin
-    Result := cHeads + ABranch.Name;
   end;
 end;
 
@@ -226,7 +236,9 @@ begin
       ABranch.TipDate := VcsUnixToDate(mSeconds);
     end;
     ABranch.Current := Trim(mFields[cFieldHead]) = '*';
-    ABranch.Gone := Trim(mFields[cFieldTrack]) = 'gone';
+    ABranch.Gone := Trim(mFields[cFieldTrack]) = cTrackGone;
+    ABranch.Tracked := not ABranch.Gone and (Trim(mFields[cFieldUpstream]) <> '');
+    ABranch.PlainDelete := ABranch.Tracked and (Pos(cTrackAhead, mFields[cFieldTrack]) = 0);
     ABranch.Author := Trim(mFields[cFieldAuthor]);
   end;
 end;
@@ -240,18 +252,19 @@ end;
 /// und sähe sonst löschbar aus.</summary>
 function IsBase(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest): Boolean;
 begin
-  Result := SameText(ABranch.LocalName, ARequest.Main) or SameText(ABranch.Name, ARequest.Base);
+  Result := SameText(ABranch.LocalName, ARequest.Main) or SameText(ABranch.Name, ARequest.Base) or
+    ((ARequest.BaseLocal <> '') and SameText(ABranch.LocalName, ARequest.BaseLocal));
   if not Result and (ARequest.Kind = TAtlasVcsKind.Svn) then
   begin
     Result := ('/' + ARequest.Base).EndsWith('/' + ABranch.Name, True);
   end;
 end;
 
-/// <summary>Git: Löscht nur git branch -D diesen lokalen Branch? -d vergleicht mit dem aktuellen Branch; was dort
-/// fehlt, ist trotzdem gefahrlos, sobald es in der Basis steckt.</summary>
+/// <summary>Git: Löscht nur git branch -D diesen lokalen Branch? -d vergleicht mit dem verfolgten bzw. dem aktuellen
+/// Branch; was dort fehlt, ist trotzdem gefahrlos, sobald es in der Basis steckt.</summary>
 function NeedsForce(const ABranch: TAtlasVcsBranchStatus; AKind: TAtlasVcsKind): Boolean;
 begin
-  Result := (AKind = TAtlasVcsKind.Git) and not ABranch.Remote and not ABranch.InHead and
+  Result := (AKind = TAtlasVcsKind.Git) and not ABranch.Remote and not ABranch.PlainDelete and
     (ABranch.State in [TAtlasVcsBranchMergeState.Contained, TAtlasVcsBranchMergeState.Equivalent]);
 end;
 
@@ -332,7 +345,7 @@ begin
   end
   else if NeedsForce(ABranch, ARequest.Kind) then
   begin
-    // Nur mit eigener Bestätigung (ConfirmEquivalent): git branch -d lehnt ab, was nicht im aktuellen Branch liegt.
+    // Nur mit eigener Bestätigung (ConfirmEquivalent): git branch -d lehnt ab, was im verfolgten Branch fehlt.
     Result := TAtlasVcsBranchStep.Make(['branch', '-D', ABranch.LocalName], False, False);
   end
   else
@@ -341,25 +354,81 @@ begin
   end;
 end;
 
-/// <summary>Befehl, der einen gelöschten Branch wiederherstellt.</summary>
-function RestoreCommand(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest): string;
+/// <summary>Enthält AText nur Zeichen aus cShellPlain?</summary>
+function ShellPlain(const AText: string): Boolean;
+var
+  mChar: Char;
 begin
-  if ARequest.Kind = TAtlasVcsKind.Svn then
+  Result := True;
+  for mChar in AText do
   begin
-    Result := Format(cRestoreSvn, [SvnUrl(ARequest.SvnFolder, ABranch.Name, ABranch.Tip),
-      SvnUrl(ARequest.SvnFolder, ABranch.Name, ''), ABranch.Name]);
-  end
-  else if ABranch.Remote then
-  begin
-    Result := Format(cRestoreGitPush, [ABranch.RemoteName, ABranch.Tip, ABranch.LocalName]);
-  end
-  else
-  begin
-    Result := Format(cRestoreGitBranch, [ABranch.LocalName, ABranch.Tip]);
+    Result := Result and CharInSet(mChar, cShellPlain);
   end;
 end;
 
+/// <summary>Wertet cmd, PowerShell oder Bash ein Zeichen von AText auch in Anführungszeichen aus?</summary>
+function ShellActive(const AText: string): Boolean;
+var
+  mChar: Char;
+begin
+  Result := False;
+  for mChar in AText do
+  begin
+    Result := Result or CharInSet(mChar, cShellActive);
+  end;
+end;
+
+/// <summary>AText als ein Argument der Befehlszeile. Ohne Anführungszeichen beendet "&amp;" oder ";" im Namen den
+/// Befehl, und cmd schluckt das "^" von "^/".</summary>
+function Quoted(const AText: string): string;
+begin
+  Result := AText;
+  if not ShellPlain(AText) then
+  begin
+    Result := '"' + AText + '"';
+  end;
+end;
+
+/// <summary>Befehl, der einen gelöschten Branch wiederherstellt; '' bei Namen, die eine Shell auswerten würde.
+/// </summary>
+function RestoreCommand(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest): string;
+begin
+  if ShellActive(ARequest.SvnFolder + ABranch.Name) then
+  begin
+    Result := '';
+  end
+  else if ARequest.Kind = TAtlasVcsKind.Svn then
+  begin
+    Result := Format(cRestoreSvn, [Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, ABranch.Tip)),
+      Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, '')), Quoted('Restore ' + ABranch.Name)]);
+  end
+  else if ABranch.Remote then
+  begin
+    Result := Format(cRestoreGitPush, [Quoted(ABranch.RemoteName),
+      Quoted(ABranch.Tip + ':' + cHeads + ABranch.LocalName)]);
+  end
+  else
+  begin
+    Result := Format(cRestoreGitBranch, [Quoted(ABranch.LocalName), ABranch.Tip]);
+  end;
+end;
+
+/// <summary>SVN dekodiert %XX in jeder URL: Ein Name mit "%" träfe einen anderen Branch.</summary>
+function EscapesUrl(const ABranch: TAtlasVcsBranchStatus; AKind: TAtlasVcsKind): Boolean;
+begin
+  Result := (AKind = TAtlasVcsKind.Svn) and (Pos('%', ABranch.Name) > 0);
+end;
+
 { TAtlasVcsBranchCleanup }
+
+class function TAtlasVcsBranchCleanup.RefOf(const ABranch: TAtlasVcsBranchStatus): string;
+begin
+  Result := cHeads + ABranch.Name;
+  if ABranch.Remote then
+  begin
+    Result := cRemotes + ABranch.Name;
+  end;
+end;
 
 class function TAtlasVcsBranchCleanup.GitRefsArguments: TArray<string>;
 begin
@@ -447,9 +516,50 @@ begin
   begin
     for mIndex := 0 to High(ABranches) do
     begin
-      if not ABranches[mIndex].Remote and (mRef = cHeads + ABranches[mIndex].LocalName) then
+      if not ABranches[mIndex].Remote and not ABranches[mIndex].Tracked and
+        (mRef = cHeads + ABranches[mIndex].LocalName) then
       begin
-        ABranches[mIndex].InHead := True;
+        ABranches[mIndex].PlainDelete := True;
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Womit der lokale Branch ALocal seine entfernten gleichen Namens sperrt; None, wenn ihn niemand benutzt.
+/// </summary>
+function HeldBy(const ALocal: TAtlasVcsBranchStatus): TAtlasVcsCleanupBlock;
+begin
+  Result := TAtlasVcsCleanupBlock.None;
+  if ALocal.Remote then
+  begin
+    Exit;
+  end;
+  if ALocal.Current then
+  begin
+    Result := TAtlasVcsCleanupBlock.Current;
+  end
+  else if ALocal.Worktree <> '' then
+  begin
+    Result := TAtlasVcsCleanupBlock.Worktree;
+  end;
+end;
+
+class procedure TAtlasVcsBranchCleanup.ApplyHeld(var ABranches: TArray<TAtlasVcsBranchStatus>);
+var
+  mLocal: TAtlasVcsBranchStatus;
+  mIndex: Integer;
+begin
+  for mLocal in ABranches do
+  begin
+    if HeldBy(mLocal) = TAtlasVcsCleanupBlock.None then
+    begin
+      Continue;
+    end;
+    for mIndex := 0 to High(ABranches) do
+    begin
+      if ABranches[mIndex].Remote and (ABranches[mIndex].LocalName = mLocal.LocalName) then
+      begin
+        ABranches[mIndex].Held := HeldBy(mLocal);
       end;
     end;
   end;
@@ -471,32 +581,13 @@ begin
   end;
 end;
 
-class procedure TAtlasVcsBranchCleanup.ApplyWorkingCopies(var ABranches: TArray<TAtlasVcsBranchStatus>;
-  const AFolder: string; const ACopies: TArray<TAtlasVcsWorkingCopyRow>);
-var
-  mIndex: Integer;
-  mCopy: TAtlasVcsWorkingCopyRow;
-begin
-  for mCopy in ACopies do
-  begin
-    for mIndex := 0 to High(ABranches) do
-    begin
-      if (mCopy.Kind <> TAtlasVcsWorkingCopyKind.Main) and
-        SameText(ABranches[mIndex].Name, SvnNameUnder(AFolder, mCopy.RepositoryPath)) then
-      begin
-        ABranches[mIndex].Worktree := mCopy.Folder;
-      end;
-    end;
-  end;
-end;
-
 class function TAtlasVcsBranchCleanup.GitDistanceArguments(const ABase: string;
   const ABranch: TAtlasVcsBranchStatus): TArray<string>;
 begin
   Result := nil;
   if SafeArgument(ABase) and VcsSafeBranchName(ABranch.Name) then
   begin
-    Result := ['rev-list', '--left-right', '--count', ABase + '...' + GitRef(ABranch), '--'];
+    Result := ['rev-list', '--left-right', '--count', ABase + '...' + RefOf(ABranch), '--'];
   end;
 end;
 
@@ -506,7 +597,7 @@ begin
   Result := nil;
   if SafeArgument(ABase) and VcsSafeBranchName(ABranch.Name) then
   begin
-    Result := ['merge-tree', '--write-tree', '--no-messages', ABase, GitRef(ABranch)];
+    Result := ['merge-tree', '--write-tree', '--no-messages', ABase, RefOf(ABranch)];
   end;
 end;
 
@@ -600,10 +691,34 @@ begin
   end;
 end;
 
+class function TAtlasVcsBranchCleanup.SvnOwnArguments(const APath: string): TArray<string>;
+begin
+  Result := nil;
+  if VcsSafeBranchName(APath) then
+  begin
+    Result := ['log', '-q', '--stop-on-copy', '-l', '2', '^/' + APath + '@'];
+  end;
+end;
+
+class function TAtlasVcsBranchCleanup.HasOwnRevisions(const AText: string): Boolean;
+var
+  mLine: string;
+  mCount: Integer;
+begin
+  // Mit -q je Revision eine Zeile "r57 | marco | …" zwischen Strichen.
+  mCount := 0;
+  for mLine in NonEmptyLines(AText) do
+  begin
+    Inc(mCount, Ord((Length(mLine) > 1) and (mLine[1] = 'r') and CharInSet(mLine[2], ['0'..'9'])));
+  end;
+  Result := mCount > 1;
+end;
+
 class function TAtlasVcsBranchCleanup.Block(const ABranch: TAtlasVcsBranchStatus;
   const ARequest: TAtlasVcsCleanupRequest): TAtlasVcsCleanupBlock;
 begin
   if not VcsSafeBranchName(ABranch.Name) or not VcsSafeBranchName(ABranch.LocalName) or
+    EscapesUrl(ABranch, ARequest.Kind) or
     (ABranch.Remote and (ARequest.Kind = TAtlasVcsKind.Git) and not SafeArgument(ABranch.RemoteName)) then
   begin
     Result := TAtlasVcsCleanupBlock.UnsafeName;
@@ -615,6 +730,10 @@ begin
   else if IsBase(ABranch, ARequest) then
   begin
     Result := TAtlasVcsCleanupBlock.Main;
+  end
+  else if ABranch.Held <> TAtlasVcsCleanupBlock.None then
+  begin
+    Result := ABranch.Held;
   end
   else if ABranch.Worktree <> '' then
   begin

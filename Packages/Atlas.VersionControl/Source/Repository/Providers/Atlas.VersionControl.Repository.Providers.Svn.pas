@@ -152,6 +152,14 @@ type
     /// <summary>Anzahl der Revisionen von ASource, die in ATarget noch fehlen (svn mergeinfo); -1 ohne Ergebnis.
     /// </summary>
     function Eligible(const ASource, ATarget: string; out ACount: Integer): TAtlasVcsOutcome;
+    /// <summary>Pfade des Branchs ABranch und des Hauptbranchs ABase ('' = trunk) im Repository, beide ohne "^/";
+    /// Failed bei unsicherem Namen oder ohne Ort der Branches.</summary>
+    function ComparedPaths(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranchPath, AMainPath: string): TAtlasVcsOutcome;
+    /// <summary>Stand Unused für einen Branch ohne eigene Revision: Auch ihm fehlt nichts in der Basis, gemergt ist er
+    /// aber nicht. Ohne Antwort Unknown.</summary>
+    function CheckOwnRevisions(const AOptions: TAtlasVcsSvnBranchOptions;
+      var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
   public
     /// <summary>Teil des Ganzen AController; AScope ist der gefragte Ordner im Gesamt-Checkout ('' ohne).</summary>
     constructor Create(const AController: IInterface; const ARoot, AScope: string; const ARunner: IAtlasVcsRunner;
@@ -314,6 +322,7 @@ implementation
 uses
   System.IOUtils,
   System.Math,
+  Atlas.Text.Uris,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.SvnLayout,
@@ -1299,7 +1308,9 @@ begin
     Exit;
   end;
   try
-    ABranches := TAtlasSvnParser.ParseList(VcsUtf8(mOutput), TAtlasVcsBranchCleanup.SvnNameUnder(mFolder, mPath));
+    // svn info schreibt den Pfad mit %XX, svn list die Namen im Klartext.
+    ABranches := TAtlasSvnParser.ParseList(VcsUtf8(mOutput),
+      TTextUris.PercentDecode(TAtlasVcsBranchCleanup.SvnNameUnder(mFolder, mPath)));
   except
     on EAtlasVcsParse do
     begin
@@ -1331,16 +1342,14 @@ begin
   end;
 end;
 
-function TAtlasSvnHistoryPart.Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
-  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
-const
-  cTrunk = 'trunk';
+function TAtlasSvnHistoryPart.ComparedPaths(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranchPath, AMainPath: string): TAtlasVcsOutcome;
 var
-  mPath, mFolder, mRoot, mMain, mBranch: string;
+  mPath, mFolder, mRoot: string;
   mLayout: Boolean;
 begin
-  AAhead := -1;
-  ABehind := -1;
+  ABranchPath := '';
+  AMainPath := '';
   if not VcsSafeBranchName(ABranch) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
@@ -1350,15 +1359,28 @@ begin
   begin
     Exit;
   end;
-  mMain := Trim(ABase);
-  if mMain = '' then
+  AMainPath := Trim(ABase);
+  if AMainPath = '' then
   begin
-    mMain := cTrunk;
+    AMainPath := cTrunk;
   end;
   mLayout := TAtlasSvnLayout.ProjectRoot(mPath, mRoot);
-  mMain := TAtlasSvnLayout.MainPath(mMain, mLayout, mRoot);
-  mBranch := mFolder + '/' + ABranch;
-  Result := Eligible(mBranch, mMain, AAhead);
+  AMainPath := TAtlasSvnLayout.MainPath(AMainPath, mLayout, mRoot);
+  ABranchPath := mFolder + '/' + ABranch;
+end;
+
+function TAtlasSvnHistoryPart.Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+var
+  mMain, mBranch: string;
+begin
+  AAhead := -1;
+  ABehind := -1;
+  Result := ComparedPaths(ABranch, ABase, AOptions, mBranch, mMain);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := Eligible(mBranch, mMain, AAhead);
+  end;
   if Result = TAtlasVcsOutcome.Ok then
   begin
     Result := Eligible(mMain, mBranch, ABehind);
@@ -1397,6 +1419,31 @@ function TAtlasSvnHistoryPart.MeasureBranch(const ABase: string; const AOptions:
 begin
   Result := Distance(ABranch.Name, ABase, AOptions, ABranch.Ahead, ABranch.Behind);
   ABranch.State := TAtlasVcsBranchCleanup.StateOf(ABranch.Ahead, False);
+  if ABranch.State = TAtlasVcsBranchMergeState.Contained then
+  begin
+    Result := CheckOwnRevisions(AOptions, ABranch);
+  end;
+end;
+
+function TAtlasSvnHistoryPart.CheckOwnRevisions(const AOptions: TAtlasVcsSvnBranchOptions;
+  var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+var
+  mPath, mMain: string;
+  mOutput: TBytes;
+begin
+  Result := ComparedPaths(ABranch.Name, '', AOptions, mPath, mMain);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := Svn(TAtlasVcsBranchCleanup.SvnOwnArguments(mPath), mOutput);
+  end;
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    ABranch.State := TAtlasVcsBranchMergeState.Unknown;
+  end
+  else if not TAtlasVcsBranchCleanup.HasOwnRevisions(VcsUtf8(mOutput)) then
+  begin
+    ABranch.State := TAtlasVcsBranchMergeState.Unused;
+  end;
 end;
 
 function TAtlasSvnHistoryPart.BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions;

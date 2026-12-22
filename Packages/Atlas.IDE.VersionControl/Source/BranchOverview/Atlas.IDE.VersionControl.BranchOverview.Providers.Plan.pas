@@ -56,6 +56,9 @@ type
     /// <inheritdoc/>
     function Run(const ABranching: IAtlasVcsBranching;
       const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun;
+    /// <inheritdoc/>
+    function Delete(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
+      const ARequest: TAtlasVcsCleanupRequest; const ASave: TAtlasBranchRestoreSave): TAtlasBranchDeleteRun;
   end;
 
 implementation
@@ -162,6 +165,13 @@ function TAtlasBranchOverviewPlanProvider.Run(const ABranching: IAtlasVcsBranchi
   const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun;
 begin
   Result := TAtlasBranchOverviewPlan.Run(ABranching, ASteps);
+end;
+
+function TAtlasBranchOverviewPlanProvider.Delete(const AVcs: IAtlasVersionControl;
+  const AOptions: TAtlasVcsSvnBranchOptions; const ARequest: TAtlasVcsCleanupRequest;
+  const ASave: TAtlasBranchRestoreSave): TAtlasBranchDeleteRun;
+begin
+  Result := TAtlasBranchOverviewPlan.Delete(AVcs, AOptions, ARequest, ASave);
 end;
 
 end.

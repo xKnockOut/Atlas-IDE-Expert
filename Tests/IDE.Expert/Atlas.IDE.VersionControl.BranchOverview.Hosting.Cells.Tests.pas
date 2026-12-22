@@ -52,6 +52,10 @@ type
     /// <summary>Meldung nach dem Löschen nennt gescheiterte Branches und die Liste.</summary>
     [Test]
     procedure DeleteMessage;
+    /// <summary>Nicht geschriebene Liste und seit der Vorschau geänderte Branches bekommen eine eigene Meldung.
+    /// </summary>
+    [Test]
+    procedure DeleteMessagesWithoutDeletion;
   end;
 
 implementation
@@ -138,6 +142,9 @@ begin
   Assert.AreEqual('gemergt · ausgecheckt in D:\wt\38', State(mData, TAtlasBranchRole.Branch));
   mData := One('x', TAtlasVcsBranchMergeState.Equivalent);
   Assert.AreEqual('gleichwertig enthalten', State(mData, TAtlasBranchRole.Branch));
+  mData.Branches[0].State := TAtlasVcsBranchMergeState.Unused;
+  Assert.AreEqual('ohne eigene Commits', State(mData, TAtlasBranchRole.Branch));
+  mData.Branches[0].State := TAtlasVcsBranchMergeState.Equivalent;
   mData.Branches[0].Current := True;
   Assert.AreEqual('aktueller Branch · gleichwertig enthalten', State(mData, TAtlasBranchRole.Branch));
   mData := One('main', TAtlasVcsBranchMergeState.Contained);
@@ -266,6 +273,21 @@ begin
   mRun.Reason := TAtlasVcsOutcome.LoginNeeded;
   Assert.AreEqual('Atlas: 3 Branches gelöscht, 3 nicht (Anmeldung am Server nötig): git branch -d a. ' +
     'Wiederherstellungsliste: L.txt', TAtlasBranchOverviewCells.DeleteMessage(TAtlasVcsKind.Git, mRun, 'L.txt'));
+end;
+
+procedure TAtlasBranchOverviewCellsTests.DeleteMessagesWithoutDeletion;
+var
+  mRun: TAtlasBranchDeleteRun;
+begin
+  mRun := Default(TAtlasBranchDeleteRun);
+  mRun.Reason := TAtlasVcsOutcome.Ok;
+  Assert.AreEqual('', TAtlasBranchOverviewCells.ChangedMessage(mRun));
+  mRun.Changed := ['fix/a', 'fix/b'];
+  Assert.AreEqual('', TAtlasBranchOverviewCells.DeleteMessage(TAtlasVcsKind.Git, mRun, 'L.txt'), 'nichts gelöscht');
+  Assert.IsTrue(TAtlasBranchOverviewCells.ChangedMessage(mRun).Contains('fix/a, fix/b'),
+    TAtlasBranchOverviewCells.ChangedMessage(mRun));
+  mRun.SaveFailed := True;
+  Assert.IsTrue(TAtlasBranchOverviewCells.DeleteMessage(TAtlasVcsKind.Git, mRun, 'L.txt').Contains('L.txt'));
 end;
 
 initialization

@@ -24,7 +24,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches;
 
 type
 {$SCOPEDENUMS ON}
@@ -133,12 +134,17 @@ type
     /// tiefsten Zeile, deren Ordner sie enthält.</summary>
     class function Split(const AChanges: TArray<TAtlasVcsChange>;
       const ARows: TArray<TAtlasVcsWorkingCopyRow>): TArray<Integer>; static;
+    /// <summary>SVN: Branches unter dem Ort AFolder, auf denen ein External aus ARows steht, bekommen dessen Ordner
+    /// (TAtlasVcsBranchStatus.Worktree, #2586); die Wurzel zählt nicht.</summary>
+    class procedure MarkBranches(var ABranches: TArray<TAtlasVcsBranchStatus>; const AFolder: string;
+      const ARows: TArray<TAtlasVcsWorkingCopyRow>); static;
   end;
 
 implementation
 
 uses
   System.StrUtils,
+  Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.SvnExternals,
   Atlas.VersionControl.Repository.Internals.SvnLayout;
@@ -737,6 +743,32 @@ begin
     if mRow >= 0 then
     begin
       Inc(Result[mRow]);
+    end;
+  end;
+end;
+
+class procedure TAtlasVcsWorkingCopies.MarkBranches(var ABranches: TArray<TAtlasVcsBranchStatus>;
+  const AFolder: string; const ARows: TArray<TAtlasVcsWorkingCopyRow>);
+var
+  mIndex: Integer;
+  mRow: TAtlasVcsWorkingCopyRow;
+  mFolder, mName: string;
+begin
+  // Der Ort stammt aus der URL der Arbeitskopie und ist wie diese mit %XX geschrieben.
+  mFolder := TAtlasSvnExternals.UrlDecode(AFolder);
+  for mRow in ARows do
+  begin
+    mName := TAtlasVcsBranchCleanup.SvnNameUnder(mFolder, TAtlasSvnExternals.UrlDecode(mRow.RepositoryPath));
+    if (mRow.Kind = TAtlasVcsWorkingCopyKind.Main) or (mName = '') then
+    begin
+      Continue;
+    end;
+    for mIndex := 0 to High(ABranches) do
+    begin
+      if SameText(ABranches[mIndex].Name, mName) then
+      begin
+        ABranches[mIndex].Worktree := mRow.Folder;
+      end;
     end;
   end;
 end;

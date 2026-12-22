@@ -30,6 +30,14 @@ type
     /// <summary>Die Übersicht von SVN nennt letzte Revision und Stand.</summary>
     [Test]
     procedure SvnOverviewMeasuresBranches;
+    /// <summary>Ein eben angelegter SVN-Branch ohne eigene Revision ist nicht gemergt; ohne lesbares Protokoll bleibt
+    /// der Stand unbekannt.</summary>
+    [Test]
+    procedure SvnUnusedBranchIsNotContained;
+    /// <summary>svn info schreibt den Branch der Arbeitskopie mit %XX, svn list nicht: Er ist trotzdem der aktuelle.
+    /// </summary>
+    [Test]
+    procedure SvnFindsCurrentBranchWithUmlaut;
     /// <summary>Die Übersicht von Git nennt Worktrees und misst erst auf Anfrage.</summary>
     [Test]
     procedure GitOverviewListsWorktrees;
@@ -52,6 +60,9 @@ const
   cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
   /// <summary>Aufruf, mit dem SVN den Pfad der Arbeitskopie erfragt.</summary>
   cSvnWhere = 'info --show-item relative-url . --non-interactive';
+  /// <summary>svn log -q eines Branches mit eigener Revision 61 und dem Anlegen in 57.</summary>
+  cSvnOwnLog = '-----'#10'r61 | marco | 2026-12-02 10:00:00 +0000'#10'-----'#10 +
+    'r57 | marco | 2026-12-01 10:00:00 +0000'#10'-----'#10;
 
 /// <summary>Optionen mit dem Ort ALocation.</summary>
 function PlaceOptions(const ALocation: string): TAtlasVcsSvnBranchOptions;
@@ -205,6 +216,7 @@ begin
   mRunner.Answer('list', cSvnListSample);
   mRunner.Answer('mergeinfo ^/Kasse/trunk@', '');
   mRunner.Answer('mergeinfo', 'r60'#10);
+  mRunner.Answer('log', cSvnOwnLog);
   mVcs := SvnAt(mRunner, '^/Kasse/branches/release-2', '');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     OverviewOf(mVcs).ListBranches(TAtlasVcsSvnBranchOptions.Default, mBranches));
@@ -225,6 +237,46 @@ begin
   Assert.IsTrue(mBranches[0].State = TAtlasVcsBranchMergeState.Contained);
 end;
 
+procedure TAtlasVcsProviderBranchesTests.SvnUnusedBranchIsNotContained;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('mergeinfo', '');
+  mRunner.Answer('log', '-----'#10'r57 | marco | 2026-12-01 10:00:00 +0000'#10'-----'#10);
+  mVcs := SvnAt(mRunner, '^/Kasse/trunk', '');
+  mBranch := Default(TAtlasVcsBranchStatus);
+  mBranch.Name := 'KASSE-50';
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    OverviewOf(mVcs).MeasureBranch('trunk', TAtlasVcsSvnBranchOptions.Default, mBranch));
+  Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Unused);
+  Assert.AreEqual('log -q --stop-on-copy -l 2 ^/Kasse/branches/KASSE-50@ --non-interactive',
+    mRunner.Calls[High(mRunner.Calls)]);
+  mRunner.Fail('log', TAtlasVcsOutcome.LoginNeeded);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.LoginNeeded,
+    OverviewOf(mVcs).MeasureBranch('trunk', TAtlasVcsSvnBranchOptions.Default, mBranch));
+  Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Unknown);
+end;
+
+procedure TAtlasVcsProviderBranchesTests.SvnFindsCurrentBranchWithUmlaut;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRefs: TArray<TAtlasVcsRef>;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('list', '<?xml version="1.0"?><lists><list path="x">' +
+    '<entry kind="dir"><name>Änderung #1</name><commit revision="57"><author>marco</author>' +
+    '<date>2026-12-01T10:00:00.000000Z</date></commit></entry></list></lists>');
+  mVcs := SvnAt(mRunner, '^/Kasse/branches/%C3%84nderung%20%231/Src', '');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    HistoryOf(mVcs).AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
+  Assert.AreEqual(1, Integer(Length(mRefs)));
+  Assert.IsTrue(mRefs[0].Current);
+end;
+
 procedure TAtlasVcsProviderBranchesTests.GitOverviewListsWorktrees;
 var
   mRunner: TFakeRunner;
@@ -233,15 +285,16 @@ var
   mFolder: string;
 begin
   mRunner := TFakeRunner.Create;
-  mRunner.Answer('for-each-ref', 'refs/heads/main'#0 + cHash1 + #0'1761600000'#0#0'*'#0'Mara Lang'#10 +
-    'refs/heads/feature/x'#0 + cHash2 + #0'1761600000'#0'gone'#0' '#0'Jonas'#10);
+  mRunner.Answer('for-each-ref', 'refs/heads/main'#0 + cHash1 + #0'1761600000'#0#0'*'#0'Mara Lang'#0#10 +
+    'refs/heads/feature/x'#0 + cHash2 + #0'1761600000'#0'gone'#0' '#0'Jonas'#0'refs/remotes/origin/feature/x'#10 +
+    'refs/remotes/origin/feature/x'#0 + cHash2 + #0'1761600000'#0#0' '#0'Jonas'#0#10);
   mRunner.Answer('for-each-ref refs/heads', 'refs/heads/main'#10);
   mRunner.Answer('worktree', 'worktree ' + Root + #10'HEAD ' + cHash1 + #10'branch refs/heads/main'#10#10 +
     'worktree ' + Under('../w2') + #10'HEAD ' + cHash2 + #10'branch refs/heads/feature/x'#10#10);
   mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     OverviewOf(mVcs).ListBranches(TAtlasVcsSvnBranchOptions.Default, mBranches));
-  Assert.AreEqual(2, Integer(Length(mBranches)));
+  Assert.AreEqual(3, Integer(Length(mBranches)));
   Assert.AreEqual('', mBranches[0].Worktree, 'eigene Arbeitskopie');
   Assert.AreEqual(Under('../w2'), mBranches[1].Worktree);
   Assert.IsTrue(mBranches[1].Gone);
@@ -249,8 +302,9 @@ begin
   Assert.AreEqual(cGitPrefix + 'worktree list --porcelain', mRunner.Calls[1]);
   Assert.AreEqual(3, Integer(Length(mRunner.Calls)), 'ohne Abstand');
   Assert.AreEqual(cGitPrefix + 'for-each-ref --merged=HEAD --format=%(refname) refs/heads', mRunner.Calls[2]);
-  Assert.IsTrue(mBranches[0].InHead);
-  Assert.IsFalse(mBranches[1].InHead);
+  Assert.IsTrue(mBranches[0].PlainDelete);
+  Assert.IsFalse(mBranches[1].PlainDelete);
+  Assert.IsTrue(mBranches[2].Held = TAtlasVcsCleanupBlock.Worktree, 'entfernter zum Branch im anderen Ordner');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     OverviewOf(mVcs).BranchesFolder(TAtlasVcsSvnBranchOptions.Default, mFolder));
   Assert.AreEqual('', mFolder, 'Git kennt keinen Ort');

@@ -85,6 +85,29 @@ type
     /// <summary>Fehlende Anmeldung beendet den Lauf.</summary>
     [Test]
     procedure RunStopsWithoutLogin;
+    /// <summary>SVN: Ein Branch ohne eigene Commits steht nicht unter „Gemergte löschen“, einzeln gewählt schon.
+    /// </summary>
+    [Test]
+    procedure UnusedOnlyWhenSelected;
+    /// <summary>Vor dem Löschen wird neu gemessen, entfernte gegen die Basis auf dem Server; erst danach entsteht die
+    /// Wiederherstellungsliste, dann wird gelöscht.</summary>
+    [Test]
+    procedure DeleteMeasuresAgainFirst;
+    /// <summary>Neue Commits, verschwundene und inzwischen ausgecheckte Branches bleiben stehen.</summary>
+    [Test]
+    procedure DeleteSkipsChangedBranches;
+    /// <summary>Nicht mehr gemergt nach dem neuen Messen: Nichts wird gelöscht, keine Liste geschrieben.</summary>
+    [Test]
+    procedure DeleteSkipsUnmergedBranches;
+    /// <summary>Lässt sich die Wiederherstellungsliste nicht schreiben, wird nichts gelöscht.</summary>
+    [Test]
+    procedure DeleteStopsWithoutRestoreList;
+    /// <summary>Ist der neue Stand nicht lesbar, wird nichts gelöscht.</summary>
+    [Test]
+    procedure DeleteStopsWithoutFreshList;
+    /// <summary>SVN: Dieselbe letzte Revision genügt, eine neue hält den Branch.</summary>
+    [Test]
+    procedure DeleteComparesSvnRevisions;
   end;
 
 /// <summary>Beispieldaten für Git mit main als aktuellem Branch und Basis, auch für Fenster und Löschdialog.</summary>
@@ -93,6 +116,7 @@ function SampleBranches: TAtlasBranchOverviewData;
 implementation
 
 uses
+  System.Classes,
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
@@ -111,7 +135,7 @@ begin
   Result.Tip := cHash1;
   Result.TipDate := EncodeDate(2026, 12, 1) + ADays;
   Result.State := AState;
-  Result.InHead := AState = TAtlasVcsBranchMergeState.Contained;
+  Result.PlainDelete := AState = TAtlasVcsBranchMergeState.Contained;
 end;
 
 /// <summary>Entfernter Branch origin/AName.</summary>
@@ -285,7 +309,7 @@ begin
   mChoice := TAtlasBranchOverviewPlan.Choice(mData, TAtlasBranchOverviewPlan.Merged(mData));
   Assert.AreEqual(1, mChoice.Remote);
   Assert.AreEqual(1, mChoice.Forced);
-  mData.Branches[cMerged].InHead := False;
+  mData.Branches[cMerged].PlainDelete := False;
   Assert.AreEqual(2, TAtlasBranchOverviewPlan.Choice(mData, [cMerged, cSquash, cRemoteMerged]).Forced,
     'nicht im aktuellen Branch');
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, cWorktree) = TAtlasVcsCleanupBlock.Worktree);
@@ -356,9 +380,9 @@ end;
 /// <summary>Git-Anbieter mit main, kasse-44 (aktuell) und origin/main.</summary>
 function GitOf(ARunner: TFakeRunner): IAtlasVersionControl;
 begin
-  ARunner.Answer('for-each-ref', 'refs/heads/main'#0 + cHash1 + #0'1761600000'#0#0' '#0'Mara'#10 +
-    'refs/heads/kasse-44'#0 + cHash2 + #0'1761500000'#0#0'*'#0'Jonas'#10 +
-    'refs/remotes/origin/main'#0 + cHash1 + #0'1761600000'#0#0' '#0'Mara'#10);
+  ARunner.Answer('for-each-ref', 'refs/heads/main'#0 + cHash1 + #0'1761600000'#0#0' '#0'Mara'#0#10 +
+    'refs/heads/kasse-44'#0 + cHash2 + #0'1761500000'#0#0'*'#0'Jonas'#0#10 +
+    'refs/remotes/origin/main'#0 + cHash1 + #0'1761600000'#0#0' '#0'Mara'#0#10);
   ARunner.Answer('for-each-ref refs/heads', 'refs/heads/main'#10'refs/heads/kasse-44'#10);
   ARunner.Answer('worktree', '');
   Result := TAtlasGitVersionControl.Create(Root, ARunner, 'git.exe', 5000);
@@ -461,8 +485,11 @@ begin
   mBranch := TAtlasBranchOverviewPlan.Measure(mVcs, TAtlasVcsSvnBranchOptions.Default, mData, cOpen);
   Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Contained);
   Assert.AreEqual(41, mBranch.Behind);
-  Assert.IsTrue(mRunner.Calls[0].Contains('refs/heads/release/1.8') or mRunner.Calls[0].Contains(' release/1.8'),
-    mRunner.Calls[0]);
+  Assert.IsTrue(mRunner.Calls[0].Contains(' release/1.8...refs/heads/feature/kasse-44 '), mRunner.Calls[0]);
+  mData.Base := 'main';
+  TAtlasBranchOverviewPlan.Measure(mVcs, TAtlasVcsSvnBranchOptions.Default, mData, cOpen);
+  Assert.IsTrue(mRunner.Calls[1].Contains(' refs/heads/main...refs/heads/feature/kasse-44 '),
+    'voller Ref, sonst gewinnt ein gleichnamiger Tag: ' + mRunner.Calls[1]);
   mBranch := TAtlasBranchOverviewPlan.Measure(nil, TAtlasVcsSvnBranchOptions.Default, mData, cOpen);
   Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Unknown, 'ohne Arbeitskopie');
   Assert.AreEqual('feature/kasse-44', mBranch.Name);
@@ -531,6 +558,247 @@ begin
   Assert.AreEqual(1, Integer(Length(mRun.Failed)));
   Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.TimedOut);
   Assert.AreEqual(2, mRun.Skipped);
+end;
+
+procedure TAtlasBranchOverviewPlanTests.UnusedOnlyWhenSelected;
+var
+  mData: TAtlasBranchOverviewData;
+begin
+  mData := SampleBranches;
+  mData.Branches[cMerged].State := TAtlasVcsBranchMergeState.Unused;
+  Assert.AreEqual('2,6', Text(TAtlasBranchOverviewPlan.Merged(mData)));
+  Assert.AreEqual(2, TAtlasBranchOverviewPlan.Counts(mData).Merged);
+  Assert.AreEqual('1,6', Text(TAtlasBranchOverviewPlan.Selected(mData, [cMerged])));
+end;
+
+/// <summary>Zeile von git for-each-ref; AHead ist '*' für den ausgecheckten Branch, sonst ' '.</summary>
+function RefLine(const ARef, AHash, AHead: string): string;
+begin
+  Result := ARef + #0 + AHash + #0'1761500000'#0#0 + AHead + #0'Mara'#0#10;
+end;
+
+/// <summary>Git mit main (aktuell) und kasse-41, beide auch auf origin; ADistance ist „zurück TAB voraus“.</summary>
+function CleanableGit(ARunner: TFakeRunner; const ADistance: string): IAtlasVersionControl;
+begin
+  ARunner.Answer('for-each-ref', RefLine('refs/heads/main', cHash1, '*') + RefLine('refs/heads/kasse-41', cHash1, ' ') +
+    RefLine('refs/remotes/origin/main', cHash1, ' ') + RefLine('refs/remotes/origin/kasse-41', cHash1, ' '));
+  ARunner.Answer('for-each-ref refs/heads', 'refs/heads/main'#10'refs/heads/kasse-41'#10);
+  ARunner.Answer('worktree', '');
+  ARunner.Answer('rev-list', ADistance + #10);
+  ARunner.Answer('merge-tree', cHash2 + #10);
+  ARunner.Answer('rev-parse', cHash1 + #10);
+  ARunner.Answer('branch', '');
+  ARunner.Answer('push', '');
+  Result := TAtlasGitVersionControl.Create(Root, ARunner, 'git.exe', 5000);
+end;
+
+/// <summary>Auftrag für Git mit main als Basis und allen Haken, wie ihn die Vorschau bestätigt.</summary>
+function CleanupOf(const ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsCleanupRequest;
+begin
+  Result := Default(TAtlasVcsCleanupRequest);
+  Result.Kind := TAtlasVcsKind.Git;
+  Result.Main := 'main';
+  Result.Base := 'main';
+  Result.BaseLocal := 'main';
+  Result.IncludeRemote := True;
+  Result.ConfirmEquivalent := True;
+  Result.Branches := ABranches;
+end;
+
+/// <summary>Stellen in ACalls, an denen APart vorkommt, als „1,2“.</summary>
+function CallsWith(const ACalls: TArray<string>; const APart: string): string;
+var
+  mIndex: Integer;
+  mFound: TArray<Integer>;
+begin
+  mFound := nil;
+  for mIndex := 0 to High(ACalls) do
+  begin
+    if ACalls[mIndex].Contains(APart) then
+    begin
+      mFound := mFound + [mIndex];
+    end;
+  end;
+  Result := Text(mFound);
+end;
+
+/// <summary>Speichern, das AResult meldet und in ASaved die Namen der gesicherten Branches festhält.</summary>
+function Saver(ASaved: TStrings; AResult: Boolean): TAtlasBranchRestoreSave;
+begin
+  Result :=
+    function(const ARequest: TAtlasVcsCleanupRequest): Boolean
+    var
+      mBranch: TAtlasVcsBranchStatus;
+    begin
+      for mBranch in ARequest.Branches do
+      begin
+        ASaved.Add(mBranch.Name);
+      end;
+      Result := AResult;
+    end;
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteMeasuresAgainFirst;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Local('kasse-41', TAtlasVcsBranchMergeState.Contained, 1),
+      Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+    Assert.AreEqual('kasse-41,origin/kasse-41', mSaved.CommaText);
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual(2, mRun.Deleted);
+  Assert.AreEqual(0, Integer(Length(mRun.Changed)));
+  Assert.IsFalse(mRun.SaveFailed);
+  Assert.AreEqual('3', CallsWith(mRunner.Calls, ' refs/heads/main...refs/heads/kasse-41 '));
+  Assert.AreEqual('4', CallsWith(mRunner.Calls, ' refs/remotes/origin/main...refs/remotes/origin/kasse-41 '),
+    'der lokale main kann weiter sein als der Server');
+  Assert.AreEqual('5', CallsWith(mRunner.Calls, 'branch -d kasse-41'));
+  Assert.AreEqual('6', CallsWith(mRunner.Calls, 'push '));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteSkipsChangedBranches;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mMoved, mCurrent: TAtlasVcsBranchStatus;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  // Seit der Vorschau: ein Commit auf kasse-41, „weg“ gelöscht, „hier“ ausgecheckt.
+  mRunner.Answers[0] := mRunner.Answers[0] + RefLine('refs/heads/hier', cHash1, '*');
+  mMoved := Local('kasse-41', TAtlasVcsBranchMergeState.Contained, 1);
+  mMoved.Tip := cHash2;
+  mCurrent := Local('hier', TAtlasVcsBranchMergeState.Contained, 1);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default, CleanupOf([mMoved, mCurrent,
+      Local('weg', TAtlasVcsBranchMergeState.Contained, 1),
+      Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+    Assert.AreEqual('origin/kasse-41', mSaved.CommaText, 'nur was gelöscht wird');
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual('kasse-41 hier weg', string.Join(' ', mRun.Changed));
+  Assert.AreEqual(1, mRun.Deleted);
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'branch -'));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteSkipsUnmergedBranches;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'2');
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, False));
+    Assert.AreEqual(0, mSaved.Count);
+  finally
+    mSaved.Free;
+  end;
+  Assert.IsFalse(mRun.SaveFailed, 'ohne Branches keine Liste');
+  Assert.AreEqual('origin/kasse-41', string.Join(' ', mRun.Changed));
+  Assert.AreEqual(0, mRun.Deleted);
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'push '));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteStopsWithoutRestoreList;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Local('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, False));
+    Assert.AreEqual('kasse-41', mSaved.CommaText);
+  finally
+    mSaved.Free;
+  end;
+  Assert.IsTrue(mRun.SaveFailed);
+  Assert.AreEqual(0, mRun.Deleted);
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'branch -'));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteStopsWithoutFreshList;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mRequest: TAtlasVcsCleanupRequest;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mRunner.Fail('for-each-ref', TAtlasVcsOutcome.TimedOut);
+  mRequest := CleanupOf([Local('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default, mRequest, Saver(mSaved, True));
+    Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.TimedOut);
+    Assert.AreEqual(1, Integer(Length(mRun.Failed)));
+    Assert.AreEqual('', CallsWith(mRunner.Calls, 'branch -'));
+    mRun := TAtlasBranchOverviewPlan.Delete(nil, TAtlasVcsSvnBranchOptions.Default, mRequest, Saver(mSaved, True));
+    Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.NoWorkingCopy);
+    Assert.AreEqual(0, mSaved.Count);
+  finally
+    mSaved.Free;
+  end;
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteComparesSvnRevisions;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mRequest: TAtlasVcsCleanupRequest;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('delete', '');
+  mVcs := SvnOf(mRunner);
+  mRequest := CleanupOf([Local('ATL-12', TAtlasVcsBranchMergeState.Contained, 1),
+    Local('release-2', TAtlasVcsBranchMergeState.Contained, 2)]);
+  mRequest.Kind := TAtlasVcsKind.Svn;
+  mRequest.Main := 'trunk';
+  mRequest.Base := 'trunk';
+  mRequest.BaseLocal := '';
+  mRequest.SvnFolder := 'Kasse/branches';
+  // SVN-Branches liegen auf dem Server.
+  mRequest.Branches[0].Remote := True;
+  mRequest.Branches[1].Remote := True;
+  mRequest.Branches[0].Tip := '57';
+  mRequest.Branches[1].Tip := '58';
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default, mRequest, Saver(mSaved, True));
+    Assert.AreEqual('ATL-12', mSaved.CommaText);
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual('release-2', string.Join(' ', mRun.Changed), 'r60 statt r58');
+  Assert.AreEqual(1, mRun.Deleted);
+  Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].Contains('^/Kasse/branches/ATL-12'));
 end;
 
 initialization

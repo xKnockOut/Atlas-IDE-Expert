@@ -1177,6 +1177,7 @@ begin
     begin
       TAtlasVcsBranchCleanup.ApplyInHead(ABranches, VcsUtf8(mOutput));
     end;
+    TAtlasVcsBranchCleanup.ApplyHeld(ABranches);
   end
   else
   begin
