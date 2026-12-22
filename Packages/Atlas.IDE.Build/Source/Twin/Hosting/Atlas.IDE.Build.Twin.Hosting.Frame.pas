@@ -563,20 +563,6 @@ begin
   end;
 end;
 
-/// <summary>Höhe von AControl samt Rand; 0, wenn es nicht zu sehen ist.</summary>
-function OuterHeight(AControl: TControl): Integer;
-begin
-  Result := 0;
-  if AControl.Visible then
-  begin
-    Result := AControl.Height;
-    if AControl.AlignWithMargins then
-    begin
-      Inc(Result, AControl.Margins.Top + AControl.Margins.Bottom);
-    end;
-  end;
-end;
-
 /// <summary>Zeigt oder verbirgt AControl; beim Zeigen steht es unter AAbove, wo die VCL es sonst an seiner alten Lage
 /// einordnet.</summary>
 procedure ShowBelow(AControl, AAbove: TControl; AVisible: Boolean);
@@ -659,10 +645,14 @@ end;
 procedure TAtlasTwinFrame.ShareHeight;
 var
   mFixed, mSpace, mLeast: Integer;
+  mRow: TControl;
 begin
-  mFixed := OuterHeight(FParts.Commands) + OuterHeight(FParts.Search) + OuterHeight(FParts.Head) +
-    OuterHeight(FParts.Error) + OuterHeight(FParts.Run) + OuterHeight(FParts.Splitter) +
-    OuterHeight(FParts.Actions) + OuterHeight(FParts.Status) + OuterHeight(FParts.Keys);
+  mFixed := 0;
+  for mRow in TArray<TControl>.Create(FParts.Commands, FParts.Search, FParts.Head, FParts.Error, FParts.Run,
+    FParts.Splitter, FParts.Actions, FParts.Status, FParts.Keys) do
+  begin
+    Inc(mFixed, TAtlasControls.OuterHeight(mRow));
+  end;
   // Unter dieser Höhe rollt der Inhalt, statt dass die Liste verschwindet.
   mLeast := mFixed + ScaleValue(TAtlasTwinView.cListMinimum + TAtlasTwinView.cMessagesMinimum);
   if VertScrollBar.Range <> mLeast then
