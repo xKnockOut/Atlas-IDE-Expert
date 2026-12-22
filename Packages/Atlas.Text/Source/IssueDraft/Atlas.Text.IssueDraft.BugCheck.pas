@@ -65,7 +65,8 @@ type
     /// Abschnitt am Ende; je durch eine Leerzeile getrennt.</summary>
     class function WithVersion(const AText, AVersion: string): string; static;
     /// <summary>AText mit der Vorlage des Abschnitts ASection (TIssueDrafts.SectionTemplate) vor dem ersten
-    /// späteren Abschnitt, sonst am Ende; unverändert, wenn es den Abschnitt schon gibt.</summary>
+    /// späteren Abschnitt, sonst am Ende. Gibt es den Abschnitt schon, bekommt er höchstens eine leere Zeile unter
+    /// die Überschrift, wenn er leer ist und dort keine steht.</summary>
     class function WithSection(const AText: string; ASection: TIssueDraftSection; AEnglish: Boolean): string; static;
     /// <summary>AText mit nummerierten Schritten: jede nicht leere Zeile des Abschnitts Schritte außerhalb von
     /// Codeblöcken wird „1. “, „2. “ … (Aufzählungszeichen entfallen).</summary>
@@ -752,6 +753,23 @@ begin
   Result := TextOf(mReport);
 end;
 
+/// <summary>AText mit einer leeren Zeile unter der Überschrift von Abschnitt ASection in AReport, wenn er leer ist und
+/// dort gleich die nächste Überschrift oder das Ende folgt; sonst AText.</summary>
+function WithRoom(const AText: string; const AReport: TReport; ASection: Integer): string;
+var
+  mReport: TReport;
+  mSpan: TSectionSpan;
+begin
+  Result := AText;
+  mSpan := AReport.Sections[ASection];
+  if (mSpan.Last < mSpan.First) and not IsFilled(AReport, mSpan) then
+  begin
+    mReport := AReport;
+    mReport.Lines := TTextLines.ReplaceRange(AReport.Lines, mSpan.First, 0, TArray<string>.Create(''));
+    Result := TextOf(mReport);
+  end;
+end;
+
 { TBugChecks }
 
 class function TBugChecks.IsBug(const AIssueType: string; const ALabels, ABugNames: TArray<string>): Boolean;
@@ -814,12 +832,15 @@ const
   cKinds: array[TIssueDraftSection] of TSectionKind = (TSectionKind.Steps, TSectionKind.Expected,
     TSectionKind.Actual);
 var
+  mReport: TReport;
   mLater: TArray<TSectionKind>;
   mSection: Integer;
 begin
-  if SectionIndex(ReportOf(AText), cKinds[ASection]) >= 0 then
+  mReport := ReportOf(AText);
+  mSection := SectionIndex(mReport, cKinds[ASection]);
+  if mSection >= 0 then
   begin
-    Exit(AText);
+    Exit(WithRoom(AText, mReport, mSection));
   end;
   mLater := nil;
   for mSection := Ord(ASection) + 1 to Ord(High(TIssueDraftSection)) do
