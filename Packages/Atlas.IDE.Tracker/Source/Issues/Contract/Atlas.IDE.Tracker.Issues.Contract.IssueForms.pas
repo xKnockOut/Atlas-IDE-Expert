@@ -91,6 +91,8 @@ type
     Code: string;
     /// <summary>Fundstelle bzw. Befunde als Markdown (Beschreibung von #1268).</summary>
     Finding: string;
+    /// <summary>Exception bzw. Leck mit Stapel als Text ohne Markdown (#2643); '' ohne.</summary>
+    Stack: string;
   end;
 
   /// <summary>Feld-Id → Text mit Platzhaltern.</summary>

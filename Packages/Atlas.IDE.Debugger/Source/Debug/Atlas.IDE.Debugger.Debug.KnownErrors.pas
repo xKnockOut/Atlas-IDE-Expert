@@ -4,7 +4,8 @@
 /// und Open Tools API:
 ///   - ReportOf: der Halt für den Vertrag IAtlasKnownErrors: Klasse, Meldung,
 ///     die Rahmen in eigenem Code (oberste zuerst, höchstens cMaxFrames) und
-///     der Ort. Ohne eigene Rahmen zählt die Routine der Exception.
+///     der Ort. Ohne eigene Rahmen zählt die Routine der Exception. Dazu der
+///     ganze Stapel für den Entwurf eines neuen Issues (#2643).
 ///   - ActionOf und KeyOf: Knopf der Leiste als Knopf des Vertrags; die Knöpfe
 ///     zum Treffer gelten dem besten (ersten).</remarks>
 unit Atlas.IDE.Debugger.Debug.KnownErrors;
@@ -36,6 +37,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.IssueDrafts.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.CallStack;
 
@@ -60,6 +62,23 @@ begin
   Result := Result + ' (' + mPlace + ')';
 end;
 
+/// <summary>Alle Rahmen des Stapels für den Entwurf eines neuen Issues (#2643).</summary>
+function DraftFrames(const AFrames: TAtlasDebugFrames): TArray<TAtlasIssueDraftFrame>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AFrames));
+  for mIndex := 0 to High(AFrames) do
+  begin
+    Result[mIndex] := Default(TAtlasIssueDraftFrame);
+    Result[mIndex].Routine := TAtlasDebugCallStack.RoutineOf(AFrames[mIndex].Header);
+    Result[mIndex].FileName := AFrames[mIndex].FileName;
+    Result[mIndex].Line := AFrames[mIndex].Line;
+    Result[mIndex].Own := AFrames[mIndex].Own;
+  end;
+end;
+
 { TAtlasDebugKnownErrors }
 
 class function TAtlasDebugKnownErrors.ReportOf(const AException: TAtlasDebugException;
@@ -71,6 +90,7 @@ begin
   Result.Project := AProject;
   Result.ExceptionClass := AException.ExceptionClass;
   Result.ExceptionMessage := AException.Message;
+  Result.Frames := DraftFrames(AException.Frames);
   for mFrame in AException.Frames do
   begin
     if Length(Result.OwnMethods) >= cMaxFrames then
