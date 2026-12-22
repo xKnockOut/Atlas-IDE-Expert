@@ -35,6 +35,9 @@ type
     procedure OpenMacroFolderStaysEmptyAndUnread;
     [Test]
     procedure WithoutListerEveryFolderIsEmpty;
+    /// <summary>Ein langsamer Ordner (Netzlaufwerk) hält Fragen nach anderen Ordnern nicht auf (#4019).</summary>
+    [Test]
+    procedure SlowFolderDoesNotBlockOthers;
     [Test]
     procedure HasOpenMacroLooksForDollarAndParenthesis;
   end;
@@ -43,6 +46,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.SyncObjs,
   System.Generics.Collections;
 
 { TUnitListingsTests }
@@ -128,6 +133,49 @@ begin
     Assert.AreEqual(0, Integer(Length(mEmpty.Names('C:\A'))));
   finally
     mEmpty.Free;
+  end;
+end;
+
+procedure TUnitListingsTests.SlowFolderDoesNotBlockOthers;
+var
+  mListings: TUnitFolderListings;
+  mEntered, mLeave: TEvent;
+  mReleased: TWaitResult;
+  mReader: TThread;
+begin
+  mReleased := wrError;
+  mEntered := TEvent.Create(nil, True, False, '');
+  mLeave := TEvent.Create(nil, True, False, '');
+  mListings := TUnitFolderListings.Create(
+    function(AFolder: string): TArray<string>
+    begin
+      Result := TArray<string>.Create(AFolder + '\Foo.pas');
+      if SameText(AFolder, 'N:\Netz') then
+      begin
+        mEntered.SetEvent;
+        // Ohne die Korrektur kommt die Freigabe nie: Der Hauptthread wartet auf die Sperre.
+        mReleased := mLeave.WaitFor(3000);
+      end;
+    end);
+  mReader := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      mListings.Names('N:\Netz');
+    end);
+  try
+    mReader.FreeOnTerminate := False;
+    mReader.Start;
+    mEntered.WaitFor(3000);
+    Assert.IsTrue(mListings.Contains('C:\A', 'Foo'));
+    mLeave.SetEvent;
+    mReader.WaitFor;
+    Assert.IsTrue(mReleased = wrSignaled, 'Antwort erst nach dem langsamen Ordner');
+    Assert.IsTrue(mListings.Contains('N:\Netz', 'Foo'));
+  finally
+    mReader.Free;
+    mListings.Free;
+    mLeave.Free;
+    mEntered.Free;
   end;
 end;
 

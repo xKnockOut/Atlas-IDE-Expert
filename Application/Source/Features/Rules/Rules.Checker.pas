@@ -138,10 +138,12 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
+  Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.LanguageFeatures,
+  Rules.Conflicts,
   Rules.Engine,
   Atlas.Common.Localization.Texts,
   Rules.Trees,
@@ -353,6 +355,11 @@ begin
   end;
   for mDiagnostic in ADiagnostics do
   begin
+    // Ungelöste Merge-Konflikte meldet merge-conflict-marker mit Korrekturen (#1892).
+    if mDiagnostic.Conflict then
+    begin
+      Continue;
+    end;
     mFinding := Default(TRuleFinding);
     mFinding.RuleId := cSyntaxRuleId;
     mFinding.Range := TTextRange.Create(mDiagnostic.StartPos, mDiagnostic.EndPos);
@@ -386,7 +393,7 @@ begin
   begin
     Exit;
   end;
-  for mFeature in TLanguageFeatures.Check(ATree, ALanguageLevel, AInactive) do
+  for mFeature in TLanguageFeatures.Check(ATree, ALanguageLevel, AInactive + ATree.ConflictRanges) do
   begin
     // Bedingungsausdrücke meldet die Regel conditional-expression-version (#684) als Fehler mit Korrektur.
     if mFeature.Feature = TLanguageFeature.IfExpression then
@@ -406,6 +413,27 @@ end;
 class function TFileChecker.LanguageLevelOf(const ASettings: TServerSettings): string;
 begin
   Result := TLanguageFeatures.LanguageLevel(ASettings.DelphiVersion, ASettings.MinDelphiVersion);
+end;
+
+/// <summary>Befunde in AText eines Formulars, eines Includes oder einer Projektdatei: Dort läuft aus ARules nur
+/// merge-conflict-marker, ohne Syntaxbaum (#1892).</summary>
+function CompanionFindings(const ARules: TArray<IRule>; const ASettings: TServerSettings;
+  const ARelativePath, AText: string): TArray<TRuleFinding>;
+var
+  mRule: IRule;
+  mContext: TRuleContext;
+begin
+  Result := nil;
+  mContext := Default(TRuleContext);
+  mContext.RelativePath := ARelativePath;
+  mContext.Text := AText;
+  for mRule in ARules do
+  begin
+    if mRule.Descriptor.Id = cMergeConflictRuleId then
+    begin
+      Exit(TRuleEngine.Run([mRule], ASettings, mContext));
+    end;
+  end;
 end;
 
 class function TFileChecker.CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
@@ -481,6 +509,10 @@ begin
   if (ARelativePath <> '') and ASettings.IsExcluded(ARelativePath) then
   begin
     Exit(nil);
+  end;
+  if TConflictFiles.IsCompanion(ARelativePath) then
+  begin
+    Exit(CompanionFindings(ARules, ASettings, ARelativePath, AText));
   end;
   // Baum nur aus den aktiven Zweigen wie im Editor: Inaktive Zweige erzeugen keine Syntaxfehler und keine
   // Regeltreffer.

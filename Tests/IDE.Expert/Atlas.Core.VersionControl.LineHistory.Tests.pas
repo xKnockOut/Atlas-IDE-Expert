@@ -56,7 +56,7 @@ uses
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.VersionControl.Repository.Providers.Svn,
   Atlas.VersionControl.Repository.Null,
-  Atlas.Tests.Files;
+  Atlas.Core.VersionControl.TestSupport;
 
 const
   cSep = '------------------------------------------------------------------------';
@@ -116,65 +116,9 @@ const
     #$1E + cHashA + #$1F'ATL-2 b groß' + #10 + #10 + 'Siehe auch ATL-3' + #10 + #10 +
     #$1E + cHashB + #$1F'ATL-1 Anfang' + #10 + #10;
 
-type
-  /// <summary>Antwortet nach einem Teil der Befehlszeile (erster passender Eintrag).</summary>
-  TLineRunner = class(TInterfacedObject, IAtlasVcsRunner)
-  public
-    Calls: TArray<string>;
-    Parts: TArray<string>;
-    Answers: TArray<TBytes>;
-    procedure Answer(const APart, AText: string); overload;
-    procedure Answer(const APart: string; const ABytes: TBytes); overload;
-    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
-      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
-  end;
-
-function Root: string;
-begin
-  Result := TTestData.ProjectRoot('Kunde');
-end;
-
-function Under(const ARelative: string): string;
-begin
-  Result := Root + PathDelim + StringReplace(ARelative, '/', PathDelim, [rfReplaceAll]);
-end;
-
 function Lines(const AText: string): TArray<string>;
 begin
   Result := AText.Split([#10]);
-end;
-
-{ TLineRunner }
-
-procedure TLineRunner.Answer(const APart, AText: string);
-begin
-  Answer(APart, TEncoding.UTF8.GetBytes(AText));
-end;
-
-procedure TLineRunner.Answer(const APart: string; const ABytes: TBytes);
-begin
-  Parts := Parts + [APart];
-  SetLength(Answers, Length(Answers) + 1);
-  Answers[High(Answers)] := ABytes;
-end;
-
-function TLineRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
-  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
-var
-  mIndex: Integer;
-  mLine: string;
-begin
-  mLine := string.Join(' ', AArguments);
-  Calls := Calls + [mLine];
-  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, nil);
-  for mIndex := 0 to High(Parts) do
-  begin
-    if Pos(Parts[mIndex], mLine) > 0 then
-    begin
-      Result.Output := Answers[mIndex];
-      Break;
-    end;
-  end;
 end;
 
 { TAtlasVcsLineHistoryTests }
@@ -344,7 +288,7 @@ procedure TAtlasVcsLineHistoryTests.GitProviderRunsLineHistoryCommands;
 const
   cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
-  mRunner: TLineRunner;
+  mRunner: TVcsPartRunner;
   mRunnerRef: IAtlasVcsRunner;
   mVcs: IAtlasVersionControl;
   mHistory: IAtlasVcsLineHistory;
@@ -353,7 +297,7 @@ var
   mRevisions: TArray<string>;
   mIndex: Integer;
 begin
-  mRunner := TLineRunner.Create;
+  mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
   mRunner.Answer('-L', cGitLineLog);
   mRunner.Answer('--no-walk', cGitMessages);
@@ -391,14 +335,14 @@ end;
 
 procedure TAtlasVcsLineHistoryTests.SvnProviderRunsLineHistoryCommands;
 var
-  mRunner: TLineRunner;
+  mRunner: TVcsPartRunner;
   mRunnerRef: IAtlasVcsRunner;
   mVcs: IAtlasVersionControl;
   mHistory: IAtlasVcsLineHistory;
   mCommits: TArray<TAtlasVcsLineCommit>;
   mMessages: TArray<TAtlasVcsRevisionMessage>;
 begin
-  mRunner := TLineRunner.Create;
+  mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
   mRunner.Answer('--diff', cSvnLogDiff);
   mRunner.Answer('--xml', cSvnLogXml);

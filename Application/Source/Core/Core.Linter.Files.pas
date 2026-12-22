@@ -29,6 +29,10 @@ type
     class function Collect(const ATarget: string; const ASettings: TServerSettings;
       const AVersions: TFunc<TArray<string>>; out ARoot: string; out ASources: TPascalSourceFunc): TArray<string>;
       static;
+    /// <summary>Formulare, Includes und Projektdateien von ATarget mit ungelösten Merge-Konflikten (#1892): bei einem
+    /// Ordner alle darunter, bei einer .dproj die neben ihren Quelltexten AFiles; nil bei einer einzelnen Datei.
+    /// </summary>
+    class function ConflictFiles(const ATarget: string; const AFiles: TArray<string>): TArray<string>; static;
     /// <summary>Lesbares Projekt mit Konfiguration und Plattform aus ASettings.</summary>
     class function DprojOptionsOf(const ASettings: TServerSettings): TDprojOptions; static;
     /// <summary>Hauptdatei (.dpr) der .dproj AProject; '' ohne.</summary>
@@ -55,6 +59,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Index.ProjectFiles,
@@ -184,6 +189,19 @@ begin
     Result := mFiles.ToArray;
   finally
     mFiles.Free;
+  end;
+end;
+
+class function TLinterFiles.ConflictFiles(const ATarget: string; const AFiles: TArray<string>): TArray<string>;
+begin
+  Result := nil;
+  if TDirectory.Exists(ATarget) then
+  begin
+    Result := TConflictFiles.Under(ExcludeTrailingPathDelimiter(TPath.GetFullPath(ATarget)));
+  end
+  else if SameText(ExtractFileExt(ATarget), '.dproj') then
+  begin
+    Result := TConflictFiles.Beside(AFiles);
   end;
 end;
 

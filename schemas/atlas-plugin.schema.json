@@ -7389,6 +7389,17 @@
       "x-issue": "#2661",
       "x-parent": "buildPipeline.delivery"
     },
+    "BuildEventsView": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.buildEvents",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Build-Ereignisse anzeigen“ anbieten",
+      "x-captionEn": "Offer the “Show build events” command",
+      "x-issue": "#3950",
+      "x-parent": "buildPipeline.enabled"
+    },
     "BuildDeploymentCheck": {
       "type": "string",
       "enum": [
@@ -12280,10 +12291,20 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2137"
     },
+    "IssuesCreateFromCrash": {
+      "type": "boolean",
+      "default": true,
+      "description": "„Issue anlegen …“ aus Exceptions und Absturzberichten (#2643): Eintrag in der Meldungsansicht unter jedem eingefügten Absturz- bzw. Leckbericht und „Neues Issue“ in der Exception-Leiste öffnen den Dialog mit Titel, eigenen Rahmen als Verweis ins Repository, vollem Stapel, Version, Branch, Commit und Abschnitten für die Schritte, ohne Pfade, Benutzer- und Rechnernamen; dazu bis zu drei ähnliche Issues. Aus: kein Eintrag, kein „Neues Issue“.",
+      "x-key": "issues.create.fromCrash",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2643"
+    },
     "IssuesGitHubTemplateFields": {
       "type": "string",
       "default": "version={version}; ide={ide}; log={log}",
-      "description": "Vorbelegung der Felder einer GitHub-Issue-Vorlage (#2137): Feld-ID=Wert, getrennt mit „;“, \\n für einen Zeilenumbruch. Platzhalter {version} (Version des Plugins), {ide} (Delphi-Version und IDE), {code} (Codeausschnitt), {finding} (Fundstelle bzw. Befunde), {log} (Code und Fundstelle). Ohne Eintrag landen Code und Fundstelle im ersten Textfeld mit render. tracker.templateFields der .atlas ergänzt und überschreibt einzelne Felder.",
+      "description": "Vorbelegung der Felder einer GitHub-Issue-Vorlage (#2137): Feld-ID=Wert, getrennt mit „;“, \\n für einen Zeilenumbruch. Platzhalter {version} (Version des Plugins), {ide} (Delphi-Version und IDE), {code} (Codeausschnitt), {finding} (Fundstelle bzw. Befunde, bei einem Absturz der Befund mit Stapel und Umgebung), {stack} (aufgelöster Stapel), {log} (Code und Fundstelle, bei einem Absturz der Stapel). Ohne Eintrag landen Code und Fundstelle im ersten Textfeld mit render. tracker.templateFields der .atlas ergänzt und überschreibt einzelne Felder.",
       "x-key": "issues.github.templateFields",
       "x-area": "issues",
       "x-team": "tracker.templateFields",

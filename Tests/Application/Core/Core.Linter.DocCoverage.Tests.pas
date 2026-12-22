@@ -1,7 +1,8 @@
 ﻿unit Core.Linter.DocCoverage.Tests;
 
 // Tests von --doc-coverage (#2428): Bericht als Markdown und JSON, Untergrenze über --fail-on mit Exit-Code 1,
-// ungültige Werte mit Exit-Code 3, Sichtbarkeit über --doc-visibility und der Unit-Kopf als Mitglied (#4023).
+// ungültige Werte mit Exit-Code 3, Sichtbarkeit über --doc-visibility, der Unit-Kopf als Mitglied und die Höchstzahl
+// der Lücken über --doc-limit (#4023).
 
 interface
 
@@ -16,6 +17,8 @@ type
     FOutput: string;
     function Run(const AArgs: TArray<string>): Integer;
     function OutputText: string;
+    /// <summary>Zahl der Lücken im JSON-Bericht (jede hat genau ein "references").</summary>
+    function GapsInOutput: Integer;
   public
     [Setup]
     procedure Setup;
@@ -37,6 +40,12 @@ type
     /// übersetzte, #4023).</summary>
     [Test]
     procedure CountsUnitsOutsideTheProjects;
+    /// <summary>Ohne --doc-limit 20 Lücken, mit 0 alle; gapCount zählt immer alle (#4023).</summary>
+    [Test]
+    procedure LimitZeroListsEveryGap;
+    /// <summary>--doc-limit 1 nennt nur die wichtigste Lücke; negative Zahl oder Text Exit-Code 3.</summary>
+    [Test]
+    procedure LimitCutsTheListAndRejectsOtherValues;
   end;
 
 implementation
@@ -136,6 +145,9 @@ begin
   mOptions := TCommandLineOptions.Parse(['--doc-coverage', 'Src', '--doc-visibility', 'all']);
   Assert.AreEqual('all', mOptions.DocVisibilityText);
   Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  mOptions := TCommandLineOptions.Parse(['--doc-coverage', 'Src', '--doc-limit', '0']);
+  Assert.AreEqual('0', mOptions.DocLimitText);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
 end;
 
 procedure TLinterDocCoverageTests.CountsUnitsOutsideTheProjects;
@@ -173,6 +185,51 @@ begin
   Assert.Contains(OutputText, '"name":"TMischer.Intern"');
   Assert.AreEqual(1, Run(['--doc-visibility', 'all', '--fail-on', '60']));
   Assert.AreEqual(3, Run(['--doc-visibility', 'privat']));
+end;
+
+function TLinterDocCoverageTests.GapsInOutput: Integer;
+begin
+  Result := Integer(Length(OutputText.Split(['"references":']))) - 1;
+end;
+
+/// <summary>Dokumentierte Unit Viele mit ACount Routinen ohne Doku.</summary>
+function UnitWithRoutines(ACount: Integer): string;
+var
+  mDeclarations, mBodies: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mDeclarations, ACount);
+  SetLength(mBodies, ACount);
+  for mIndex := 0 to ACount - 1 do
+  begin
+    mDeclarations[mIndex] := Format('procedure Offen%d;', [mIndex]);
+    mBodies[mIndex] := Format('procedure Offen%d;'#13#10'begin'#13#10'end;', [mIndex]);
+  end;
+  Result := '/// <summary>Viele Lücken.</summary>'#13#10'unit Viele;'#13#10'interface'#13#10 +
+    string.Join(#13#10, mDeclarations) + #13#10'implementation'#13#10 + string.Join(#13#10, mBodies) +
+    #13#10'end.'#13#10;
+end;
+
+procedure TLinterDocCoverageTests.LimitZeroListsEveryGap;
+const
+  cRoutines = 25;
+begin
+  // Mit Gruen aus Farben.pas 26 Lücken.
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'Viele.pas'), UnitWithRoutines(cRoutines));
+  Assert.AreEqual(0, Run(['--format', 'json']));
+  Assert.AreEqual(20, GapsInOutput);
+  Assert.AreEqual(0, Run(['--format', 'json', '--doc-limit', '0']));
+  Assert.AreEqual(cRoutines + 1, GapsInOutput);
+  Assert.Contains(OutputText, '"gapCount":26');
+end;
+
+procedure TLinterDocCoverageTests.LimitCutsTheListAndRejectsOtherValues;
+begin
+  Assert.AreEqual(0, Run(['--doc-visibility', 'all', '--format', 'json', '--doc-limit', '1']));
+  Assert.AreEqual(1, GapsInOutput);
+  Assert.Contains(OutputText, '"gapCount":2');
+  Assert.AreEqual(3, Run(['--doc-limit', '-1']));
+  Assert.AreEqual(3, Run(['--doc-limit', 'alle']));
 end;
 
 initialization

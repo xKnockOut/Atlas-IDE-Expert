@@ -9,6 +9,9 @@ unit Atlas.Common.Documents.ConflictMarkers;
 
 interface
 
+uses
+  Atlas.Common.Documents.Contract;
+
 {$SCOPEDENUMS ON}
 
 type
@@ -42,6 +45,17 @@ type
     class function Resolve(const AText: string; AIndex: Integer; AChoice: TConflictChoice): string; static;
     /// <summary>Alle Blöcke nach AChoice aufgelöst.</summary>
     class function ResolveAll(const AText: string; AChoice: TConflictChoice): string; static;
+    /// <summary>AText mit der eigenen Fassung jedes Blocks ABlocks bei gleicher Länge: Marken, Basis und andere
+    /// Fassung sind Leerzeichen, Zeilenumbrüche bleiben. Positionen im Ergebnis gelten also auch in AText; so liest
+    /// der Parser eine Datei mit Konflikt. Ohne vollständigen Block AText und nil.</summary>
+    class function OwnVersion(const AText: string; out ABlocks: TArray<TConflictBlock>): string; static;
+    /// <summary>Bereich von ABlock: Anfang der ersten bis Ende der letzten Marke samt Bezeichnung.</summary>
+    class function RangeOf(const ABlock: TConflictBlock): TTextRange; static;
+    /// <summary>Änderungen, die ABlock nach AChoice auflösen: nur ganze Zeilen löschen, damit Lesezeichen und
+    /// Zeilenenden der übrigen Zeilen bleiben.</summary>
+    class function EditsFor(const ABlock: TConflictBlock; AChoice: TConflictChoice): TArray<TTextEdit>; static;
+    /// <summary>Meldung zu ABlock mit beiden Bezeichnungen („Ungelöster Merge-Konflikt: "HEAD" gegen "x"“).</summary>
+    class function Describe(const ABlock: TConflictBlock): string; static;
   end;
 
 implementation
@@ -49,9 +63,13 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Common.Localization.Texts;
 
 type
+  /// <summary>Texte der Meldung zu einem Konfliktblock in beiden Sprachen.</summary>
+  TConflictText = (Unresolved, OwnVersion, OtherVersion, Quoted);
+
   TMarkerKind = (None, Start, Base, Separator, Finish);
 
   /// <summary>Ein Durchlauf über die Zeilen: sammelt vollständige Blöcke und verirrte Marken.</summary>
@@ -77,13 +95,19 @@ type
   end;
 
 const
+  cTexts: array[TConflictText] of TAtlasText = (
+    (De: 'Ungelöster Merge-Konflikt: %s gegen %s'; En: 'Unresolved merge conflict: %s versus %s'),
+    (De: 'eigene Fassung'; En: 'own version'),
+    (De: 'andere Fassung'; En: 'other version'),
+    (De: '"%s"'; En: '"%s"'));
+
   cMarkerLength = 7;
+  /// <summary>Zeichen der Marken; #0 für None.</summary>
+  cMarkers: array[TMarkerKind] of Char = (#0, '<', '|', '=', '>');
 
 /// <summary>Art der Marke in ALine (sieben gleiche Zeichen am Zeilenanfang, danach Zeilenende oder Leerzeichen
 /// und Bezeichnung) samt Bezeichnung; "=======" ohne Bezeichnung.</summary>
 function MarkerOf(const ALine: string; out ALabel: string): TMarkerKind;
-const
-  cKinds: array[TMarkerKind] of Char = (#0, '<', '|', '=', '>');
 var
   mLine: string;
   mKind: TMarkerKind;
@@ -92,7 +116,7 @@ begin
   mLine := TrimRight(ALine);
   for mKind := TMarkerKind.Start to High(TMarkerKind) do
   begin
-    if mLine.StartsWith(StringOfChar(cKinds[mKind], cMarkerLength)) then
+    if mLine.StartsWith(StringOfChar(cMarkers[mKind], cMarkerLength)) then
     begin
       ALabel := Trim(Copy(mLine, cMarkerLength + 1, MaxInt));
       if (Length(mLine) = cMarkerLength) or ((mLine[cMarkerLength + 1] = ' ') and (mKind <> TMarkerKind.Separator)) then
@@ -295,42 +319,77 @@ begin
   end;
 end;
 
+/// <summary>Kann AText eine Marke enthalten? Schneller Vorabtest: Ohne Anfangs- und Endmarke gibt es weder Blöcke
+/// noch verirrte Marken, und fast jede Datei hat keine.</summary>
+function MayHaveMarkers(const AText: string): Boolean;
+begin
+  Result := (Pos(StringOfChar(cMarkers[TMarkerKind.Start], cMarkerLength), AText) > 0) or
+    (Pos(StringOfChar(cMarkers[TMarkerKind.Finish], cMarkerLength), AText) > 0);
+end;
+
+/// <summary>Vollständige Blöcke von AText, dazu die Zeilen der verirrten Marken in AStray.</summary>
+function Scanned(const AText: string; out AStray: TArray<Integer>): TArray<TConflictBlock>;
+var
+  mScan: TConflictScan;
+begin
+  AStray := nil;
+  Result := nil;
+  if MayHaveMarkers(AText) then
+  begin
+    mScan := TConflictScan.Create(AText);
+    try
+      AStray := mScan.Stray;
+      Result := mScan.Blocks;
+    finally
+      mScan.Free;
+    end;
+  end;
+end;
+
+/// <summary>Ersetzt die Zeichen der Zeile ALine von ALines außer dem Zeilenumbruch durch Leerzeichen.</summary>
+procedure BlankLine(const ALines: TArray<string>; ALine: Integer);
+var
+  mLength: Integer;
+begin
+  mLength := Length(TrimRight(ALines[ALine]));
+  ALines[ALine] := StringOfChar(' ', mLength) + Copy(ALines[ALine], mLength + 1, MaxInt);
+end;
+
+/// <summary>Änderung, die die ganzen Zeilen AFirst bis vor ANext löscht.</summary>
+function LinesRemoved(AFirst, ANext: Integer): TTextEdit;
+begin
+  Result := TTextEdit.Create(TTextRange.Create(AFirst, 0, ANext, 0), '');
+end;
+
+/// <summary>ALabel in Anführungszeichen; ohne Bezeichnung der Text AFallback.</summary>
+function SideName(const ALabel: string; AFallback: TConflictText): string;
+begin
+  Result := cTexts[AFallback].Text;
+  if ALabel <> '' then
+  begin
+    Result := cTexts[TConflictText.Quoted].Fmt([ALabel]);
+  end;
+end;
+
 { TConflictMarkers }
 
 class function TConflictMarkers.Find(const AText: string): TArray<TConflictBlock>;
 var
-  mScan: TConflictScan;
+  mStray: TArray<Integer>;
 begin
-  mScan := TConflictScan.Create(AText);
-  try
-    Result := mScan.Blocks;
-  finally
-    mScan.Free;
-  end;
+  Result := Scanned(AText, mStray);
 end;
 
 class function TConflictMarkers.StrayLines(const AText: string): TArray<Integer>;
-var
-  mScan: TConflictScan;
 begin
-  mScan := TConflictScan.Create(AText);
-  try
-    Result := mScan.Stray;
-  finally
-    mScan.Free;
-  end;
+  Scanned(AText, Result);
 end;
 
 class function TConflictMarkers.HasMarkers(const AText: string): Boolean;
 var
-  mScan: TConflictScan;
+  mStray: TArray<Integer>;
 begin
-  mScan := TConflictScan.Create(AText);
-  try
-    Result := (Length(mScan.Blocks) > 0) or (Length(mScan.Stray) > 0);
-  finally
-    mScan.Free;
-  end;
+  Result := (Scanned(AText, mStray) <> nil) or (mStray <> nil);
 end;
 
 class function TConflictMarkers.Resolve(const AText: string; AIndex: Integer; AChoice: TConflictChoice): string;
@@ -349,5 +408,70 @@ class function TConflictMarkers.ResolveAll(const AText: string; AChoice: TConfli
 begin
   Result := Rebuild(AText, Find(AText), AChoice);
 end;
+
+class function TConflictMarkers.OwnVersion(const AText: string; out ABlocks: TArray<TConflictBlock>): string;
+var
+  mLines: TArray<string>;
+  mBlock: TConflictBlock;
+  mLine: Integer;
+begin
+  ABlocks := Find(AText);
+  Result := AText;
+  if ABlocks <> nil then
+  begin
+    mLines := TTextLines.SplitKeepingBreaks(AText);
+    for mBlock in ABlocks do
+    begin
+      BlankLine(mLines, mBlock.StartLine);
+      for mLine := MineEnd(mBlock) to mBlock.EndLine do
+      begin
+        BlankLine(mLines, mLine);
+      end;
+    end;
+    Result := string.Join('', mLines);
+  end;
+end;
+
+class function TConflictMarkers.RangeOf(const ABlock: TConflictBlock): TTextRange;
+var
+  mEnd: Integer;
+begin
+  mEnd := cMarkerLength;
+  if ABlock.TheirsLabel <> '' then
+  begin
+    mEnd := cMarkerLength + 1 + Length(ABlock.TheirsLabel);
+  end;
+  Result := TTextRange.Create(ABlock.StartLine, 0, ABlock.EndLine, mEnd);
+end;
+
+class function TConflictMarkers.EditsFor(const ABlock: TConflictBlock; AChoice: TConflictChoice): TArray<TTextEdit>;
+begin
+  case AChoice of
+    TConflictChoice.Mine:
+      begin
+        Result := [LinesRemoved(ABlock.StartLine, ABlock.StartLine + 1),
+          LinesRemoved(MineEnd(ABlock), ABlock.EndLine + 1)];
+      end;
+    TConflictChoice.Theirs:
+      begin
+        Result := [LinesRemoved(ABlock.StartLine, ABlock.SeparatorLine + 1),
+          LinesRemoved(ABlock.EndLine, ABlock.EndLine + 1)];
+      end;
+  else
+    begin
+      Result := [LinesRemoved(ABlock.StartLine, ABlock.StartLine + 1),
+        LinesRemoved(MineEnd(ABlock), ABlock.SeparatorLine + 1), LinesRemoved(ABlock.EndLine, ABlock.EndLine + 1)];
+    end;
+  end;
+end;
+
+class function TConflictMarkers.Describe(const ABlock: TConflictBlock): string;
+begin
+  Result := cTexts[TConflictText.Unresolved].Fmt([SideName(ABlock.MineLabel, TConflictText.OwnVersion),
+    SideName(ABlock.TheirsLabel, TConflictText.OtherVersion)]);
+end;
+
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Documents.ConflictMarkers', cTexts);
 
 end.

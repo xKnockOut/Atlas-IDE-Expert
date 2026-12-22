@@ -226,6 +226,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.InvalidDeclarations.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Jumps.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.LineBreaks.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MergeConflicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Loops.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MemberSources.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas"/>
@@ -473,6 +474,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Catalog.Data.En.Threads.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CheckContext.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Checker.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Conflicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CodeActions.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Contract.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Contract.Api.pas"/>
@@ -595,6 +597,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Core.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AnalysisArea.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CodeArea.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.LibraryNames.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CommandArea.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DiagnosticsArea.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocumentEvents.pas"/>
@@ -701,6 +704,8 @@
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas"/>

@@ -31,7 +31,7 @@ type
     SetupOverlapCodeInsightPlusCompletion, SetupIndexGapsReady, SetupIndexGapsSome, SetupIndexGapsUnknown,
     SetupWhyIndexGaps, SetupWhyIndexGapsMore, SetupGapLine, SetupGapNotOnPaths, SetupGapCompiledOnly, SetupGapExcluded,
     SetupGapParseError, SetupGapBuilding, SetupGapUnknownReason, SetupGapsStatusLine, SetupGapsStatusLineOne,
-    SetupGapsStatusSummary);
+    SetupGapsStatusSummary, SetupResolutionStatusLine);
 
   TAtlasSetupStrings = class
   public
@@ -148,7 +148,8 @@ const
      'anderer Grund',
      'Index: %d Units fehlen',
      'Index: 1 Unit fehlt',
-     '%d Units, die Projekt-Units einbinden, fehlen im Index; Prüfregeln prüfen dort nur teilweise. Klick: Liste mit Gründen.'),
+     '%d Units, die Projekt-Units einbinden, fehlen im Index; Prüfregeln prüfen dort nur teilweise. Klick: Liste mit Gründen.',
+     'Auflösung: %d %% der Verwendungen eindeutig'),
     ('Atlas setup',
      '%d of %d done',
      'Setup: %d of %d done',
@@ -248,7 +249,8 @@ const
      'other reason',
      'Index: %d units missing',
      'Index: 1 unit missing',
-     '%d units used by project units are missing from the index; some rules check only partly there. Click: list with reasons.'));
+     '%d units used by project units are missing from the index; some rules check only partly there. Click: list with reasons.',
+     'Resolution: %d %% of usages unique'));
 
 { TAtlasSetupStrings }
 

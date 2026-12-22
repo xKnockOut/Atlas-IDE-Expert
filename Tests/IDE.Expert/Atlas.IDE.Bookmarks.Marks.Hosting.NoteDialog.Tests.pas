@@ -263,8 +263,8 @@ begin
     mFrame.Parent := mHost;
     mFrame.Items.Show(TAtlasNotesList.Build('Notizen', mBook.Groups, '', nil, nil));
     Assert.AreEqual('Fällig (1)', mFrame.Tree.Items[0].Text);
-    Assert.AreEqual('Kunde.pas, Zeile 7: Laden prüfen …', mFrame.Tree.Items[1].Text, 'mit Datei');
-    Assert.AreEqual('Kunde.pas (1)', mFrame.Tree.Items[2].Text, 'nicht doppelt');
+    Assert.AreEqual(cUnit1 + ', Zeile 7: Laden prüfen …', mFrame.Tree.Items[1].Text, 'mit Datei');
+    Assert.AreEqual(cUnit1 + ' (1)', mFrame.Tree.Items[2].Text, 'nicht doppelt');
   finally
     mHost.Free;
   end;
@@ -286,11 +286,11 @@ begin
     Assert.IsFalse(mFrame.Items.ShowsItemsOf('andere'));
     // Gruppe Kunde.pas mit zwei Notizen nach Zeile, dann „Verwaist (1)“.
     Assert.AreEqual(5, Integer(mFrame.Tree.Items.Count));
-    Assert.AreEqual('Kunde.pas (2)', mFrame.Tree.Items[0].Text);
+    Assert.AreEqual(cUnit1 + ' (2)', mFrame.Tree.Items[0].Text);
     Assert.AreEqual('6: Klasse aufteilen', mFrame.Tree.Items[1].Text);
     Assert.AreEqual('7: Laden prüfen …', mFrame.Tree.Items[2].Text, 'erste Zeile mit „…“');
     Assert.AreEqual('Verwaist (1)', mFrame.Tree.Items[3].Text);
-    Assert.AreEqual('Auftrag.pas, Zeile 3: Weg damit', mFrame.Tree.Items[4].Text);
+    Assert.AreEqual(cUnit2 + ', Zeile 3: Weg damit', mFrame.Tree.Items[4].Text);
     Assert.IsTrue(mFrame.Tree.Items[0].Expanded);
     // Auswahl nach Kennung.
     mFrame.Items.Show(TAtlasNotesList.Build('Notizen', mBook.Groups, mBook.Notes[0].Id, nil, nil));

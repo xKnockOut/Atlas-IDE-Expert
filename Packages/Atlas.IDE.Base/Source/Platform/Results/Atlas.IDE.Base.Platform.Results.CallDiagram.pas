@@ -112,9 +112,9 @@ type
     property Selected: Integer read FSelected;
     /// <summary>Nur Aufrufe im Projekt zeigen.</summary>
     property ProjectOnly: Boolean read GetProjectOnly write SetProjectOnly;
-    /// <summary>Gehört die Datei zu einem Projekt der Gruppe? Vor ShowRoots setzen; nil: alle.</summary>
-    // lsp-ignore: write-only-property -- reicht nur an das Diagramm weiter
-    property IsProjectFile: TFunc<string, Boolean> write SetIsProjectFile;
+    /// <summary>Gehört die Datei zu einem Projekt der Gruppe? Vor ShowRoots setzen; nil: alle. Nur schreibbar, der
+    /// Wert liegt im Diagramm.</summary>
+    property IsProjectFile: TFunc<string, Boolean> write SetIsProjectFile; // lsp-ignore: write-only-property
     /// <summary>Lädt die Kinder eines Kastens nach.</summary>
     property OnLoad: TAtlasCallLoad read FHandlers.OnLoad write FHandlers.OnLoad;
     /// <summary>Öffnet die Fundstelle eines Kastens.</summary>
