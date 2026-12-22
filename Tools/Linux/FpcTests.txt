@@ -1950,6 +1950,8 @@ Atlas.IDE.Designer.Forms.Magnifier.Tests
 Atlas.IDE.Designer.Forms.SelectionSets.Tests
 Atlas.IDE.Tracker.Issues.IssueWork.Tests
 Atlas.IDE.Tracker.Issues.MergeRisksLink.Tests
+Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
+Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests
@@ -2607,6 +2609,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.Tests
 Atlas.IDE.Bookmarks.Marks.NoteList.Tests
 Atlas.IDE.Bookmarks.Marks.NoteMoves.Tests
 Atlas.IDE.Bookmarks.Marks.NoteActions.Tests
+Atlas.IDE.Bookmarks.Marks.NoteHandoff.Tests
 Atlas.IDE.Bookmarks.Marks.Preview.Tests
 Atlas.IDE.Bookmarks.Marks.Quick.Tests
 Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests

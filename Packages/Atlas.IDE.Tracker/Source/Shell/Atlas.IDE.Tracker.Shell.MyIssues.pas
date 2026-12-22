@@ -42,10 +42,13 @@ uses
   Atlas.IDE.Tracker.Issues.IssueWorkStatus,
   Atlas.IDE.Tracker.Adapters.IssueDrafts,
   Atlas.IDE.Tracker.Adapters.IssueWork,
+  Atlas.IDE.Tracker.Issues.IssueHandoff,
+  Atlas.IDE.Tracker.Adapters.IssueHandoff,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
   Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.IDE.Tracker.Issues.KnownErrorSearch,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
@@ -73,6 +76,11 @@ var
   GTiles: TArray<IAtlasRegistration>;
   /// <summary>Aktives Issue und Zustand für den Arbeitsstand je Issue (#2052), solange MyIssues läuft.</summary>
   GIssueWork: TAtlasTrackerIssueWork;
+  /// <summary>Notizen an Issues weitergeben (#3336), solange MyIssues läuft; GIssueHandoffRef hält das Objekt.
+  /// </summary>
+  GIssueHandoff: TAtlasTrackerIssueHandoff;
+  /// <summary>Hält GIssueHandoff am Leben.</summary>
+  GIssueHandoffRef: IInterface;
   GKnownErrors: TAtlasTrackerKnownErrors;
   GKnownErrorsRef: IInterface;
 
@@ -182,6 +190,11 @@ begin
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
   GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource,
     TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource)];
+  // Notizen an Issues weitergeben (#3336) für das Modul Lesezeichen.
+  GIssueHandoff := TAtlasTrackerIssueHandoff.Create(GIssues.Context, GIssues.Services);
+  GIssueHandoffRef := GIssueHandoff as IInterface;
+  GTiles := GTiles + [AScope.Provide(IAtlasIssueHandoff,
+    TAtlasIssueHandoffAdapter.Create(GIssueHandoff) as IAtlasIssueHandoff)];
   // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
   GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
     TAtlasNewIssueEntry.Create);
@@ -214,6 +227,12 @@ begin
     GIssueWork.Detach;
   end;
   GIssueWork := nil;
+  if GIssueHandoff <> nil then
+  begin
+    GIssueHandoff.Detach;
+  end;
+  GIssueHandoff := nil;
+  GIssueHandoffRef := nil;
   if GKnownErrors <> nil then
   begin
     GKnownErrors.Detach;

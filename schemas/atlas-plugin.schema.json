@@ -5177,6 +5177,19 @@
       "x-captionEn": "Note reminders",
       "x-issue": "#2553"
     },
+    "NotesKeepAfterHandoff": {
+      "description": "Persönliche Notiz behalten, nachdem sie als TODO eingefügt, als Issue angelegt oder als Kommentar gesendet ist; aus: Die Notiz wird danach gelöscht.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "notes.keepAfterHandoff",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Notiz nach dem Weitergeben behalten",
+      "x-captionEn": "Keep note after handing it over",
+      "x-issue": "#3336"
+    },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
       "type": "boolean",

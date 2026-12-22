@@ -747,6 +747,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MergeRisks.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueHandoff.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>

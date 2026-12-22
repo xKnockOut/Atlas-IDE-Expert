@@ -2653,6 +2653,10 @@ type
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
     /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
     property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    /// <summary>Notiz nach dem Weitergeben als TODO, Issue oder Kommentar behalten (#3336, notes.keepAfterHandoff).
+    /// </summary>
+    property NotesKeepAfterHandoff: Boolean read FBookmarks.NotesKeepAfterHandoff
+      write FBookmarks.NotesKeepAfterHandoff;
     /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
     property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
       write FBookmarks.BookmarksHoverPreview;
