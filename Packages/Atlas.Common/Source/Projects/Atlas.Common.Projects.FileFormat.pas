@@ -5,12 +5,16 @@
 /// CRLF, .inc und .dfm UTF-8 (BOM freigestellt) mit CRLF; andere Endungen (Baseline-JSONs mit LF ohne BOM, Skripte)
 /// prüft die Unit nicht. .editorconfig geht den Vorgaben vor: charset = utf-8 verlangt keinen BOM, ein anderer
 /// Zeichensatz (latin1, utf-16…) schaltet die Prüfung der Kodierung ab, end_of_line = lf bzw. crlf setzt die
-/// Zeilenenden. Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile) und
-/// UTF-16/UTF-32.
+/// Zeilenenden. Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile),
+/// UTF-16/UTF-32 und Binäres.
 ///
 /// Die Korrektur arbeitet auf den Bytes: Sie ergänzt den BOM und setzt jeden Umbruch (CRLF, LF, CR) auf die Vorgabe,
 /// sonst bleibt jedes Byte. Ungültiges UTF-8 und UTF-16/UTF-32 meldet sie nur; einer Datei mit ungültigem UTF-8
 /// ergänzt sie keinen BOM, weil der Compiler sie dann anders läse (ohne BOM als ANSI).
+///
+/// Binäres (Formular mit TPF0 oder Ressourcen-Kopf, jede Datei mit einem NUL-Byte) hat keine Zeilen: 0A und 0D sind
+/// dort Längen, Werte oder halbe Zeichen, und eine Korrektur zerstörte die Datei. Es ist deshalb ein eigener Befund
+/// ohne weitere Prüfung. UTF-16 ohne BOM fällt darunter; verlangt .editorconfig kein UTF-8, ist es kein Befund.
 ///
 /// TFileFormatScan ist der gemeinsame Lauf von AtlasServer --check-file-format und dem MCP-Werkzeug
 /// check_file_format: Dateien und Ordner (rekursiv, ohne versteckte Ordner und Sicherungen der IDE mit "__" am
@@ -26,7 +30,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TFileFormatIssue = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8);
+  TFileFormatIssue = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary);
 {$SCOPEDENUMS OFF}
   TFileFormatIssues = set of TFileFormatIssue;
 
@@ -63,7 +67,7 @@ type
   TFileFormatCheck = class
   public
     /// <summary>Prüft ABytes gegen AExpect: BOM, gültiges UTF-8 (mit erster ungültiger Stelle) und Zeilenenden;
-    /// UTF-16/32 meldet nur NotUtf8, wenn UTF-8 verlangt ist.</summary>
+    /// UTF-16/32 meldet nur NotUtf8, wenn UTF-8 verlangt ist, Binäres nur Binary.</summary>
     class function Check(const ABytes: TBytes; const AExpect: TFileFormatExpectation): TFileFormatResult; static;
     /// <summary>AFixed: ABytes mit BOM und Zeilenenden nach AExpect; False (AFixed = ABytes), wenn nichts zu
     /// korrigieren ist.</summary>
@@ -72,7 +76,8 @@ type
     /// <summary>Meldung zum Befund AIssue in der Sprache der Oberfläche.</summary>
     class function Describe(AIssue: TFileFormatIssue; const AResult: TFileFormatResult;
       const AExpect: TFileFormatExpectation): string; static;
-    /// <summary>Name des Befunds in JSON (missingBom, lineBreaks, mixedLineBreaks, invalidUtf8, notUtf8).</summary>
+    /// <summary>Name des Befunds in JSON (missingBom, lineBreaks, mixedLineBreaks, invalidUtf8, notUtf8, binary).
+    /// </summary>
     class function Key(AIssue: TFileFormatIssue): string; static;
   end;
 
@@ -141,7 +146,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Corrected, Summary);
+  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary, Corrected, Summary);
 {$SCOPEDENUMS OFF}
 
 const
@@ -153,12 +158,14 @@ const
     (De: 'ungültiges UTF-8 ab Byte %d; wird nicht korrigiert'; En: 'invalid UTF-8 from byte %d on; not corrected'),
     (De: 'kein UTF-8 (UTF-16 oder UTF-32); wird nicht korrigiert';
     En: 'not UTF-8 (UTF-16 or UTF-32); not corrected'),
+    (De: 'binär (Formular, UTF-16 ohne BOM oder NUL-Bytes); wird nicht korrigiert';
+    En: 'binary (form, UTF-16 without a BOM or NUL bytes); not corrected'),
     (De: '%s (korrigiert)'; En: '%s (corrected)'),
     (De: 'Dateiformat: %d Dateien geprüft, %d mit Befunden, %d korrigiert';
     En: 'File format: %d files checked, %d with findings, %d corrected'));
 
   cKeys: array[TFileFormatIssue] of string = ('missingBom', 'lineBreaks', 'mixedLineBreaks', 'invalidUtf8',
-    'notUtf8');
+    'notUtf8', 'binary');
   cStyleNames: array[TLineBreakStyle] of string = ('CRLF', 'LF', 'CR');
   cUtf8Bom: array[0..2] of Byte = ($EF, $BB, $BF);
   cCr = 13;
@@ -275,6 +282,49 @@ begin
   end;
 end;
 
+/// <summary>Steht ein NUL-Byte in ABytes? In UTF-8 und ANSI kommt es nicht vor, in Binärem und UTF-16 fast immer.
+/// </summary>
+function HasNulByte(const ABytes: TBytes): Boolean;
+var
+  mByte: Byte;
+begin
+  Result := False;
+  for mByte in ABytes do
+  begin
+    if mByte = 0 then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>ABytes ohne Zeilen, die sich prüfen ließen: UTF-16/UTF-32 und Binäres. AResult bekommt den Befund dazu;
+/// ohne verlangtes UTF-8 ist nur ein binäres Formular einer.</summary>
+function IsWithoutLines(const ABytes: TBytes; ABom: TTextBom; const AExpect: TFileFormatExpectation;
+  var AResult: TFileFormatResult): Boolean;
+begin
+  Result := True;
+  if (ABom in [TTextBom.Utf16LE, TTextBom.Utf16BE]) or TFileEncoding.HasUtf32Bom(ABytes) then
+  begin
+    if AExpect.Utf8 then
+    begin
+      Include(AResult.Issues, TFileFormatIssue.NotUtf8);
+    end;
+  end
+  else if TFileEncoding.IsBinaryForm(ABytes) then
+  begin
+    Include(AResult.Issues, TFileFormatIssue.Binary);
+  end
+  else if not HasNulByte(ABytes) then
+  begin
+    Result := False;
+  end
+  else if AExpect.Utf8 then
+  begin
+    Include(AResult.Issues, TFileFormatIssue.Binary);
+  end;
+end;
+
 class function TFileFormatCheck.Check(const ABytes: TBytes; const AExpect: TFileFormatExpectation):
   TFileFormatResult;
 var
@@ -284,12 +334,8 @@ begin
   Result := Default(TFileFormatResult);
   Result.InvalidOffset := -1;
   mBom := TTextEncodingProbe.BomOf(ABytes);
-  if (mBom in [TTextBom.Utf16LE, TTextBom.Utf16BE]) or TFileEncoding.HasUtf32Bom(ABytes) then
+  if IsWithoutLines(ABytes, mBom, AExpect, Result) then
   begin
-    if AExpect.Utf8 then
-    begin
-      Include(Result.Issues, TFileFormatIssue.NotUtf8);
-    end;
     Exit;
   end;
   mStart := TTextEncodingProbe.BomLength(mBom);
@@ -400,6 +446,8 @@ begin
       Result := cTexts[TFileFormatText.InvalidUtf8].Fmt([AResult.InvalidOffset]);
     TFileFormatIssue.NotUtf8:
       Result := cTexts[TFileFormatText.NotUtf8].Text;
+    TFileFormatIssue.Binary:
+      Result := cTexts[TFileFormatText.Binary].Text;
   else
     Result := cTexts[TFileFormatText.MissingBom].Text;
   end;

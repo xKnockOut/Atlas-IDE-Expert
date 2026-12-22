@@ -42,6 +42,14 @@ type
     /// <summary>UTF-16 bleibt unberührt und wird als NotUtf8 gemeldet.</summary>
     [Test]
     procedure Utf16IsNotUtf8;
+    /// <summary>Binäres Formular (TPF0, mit und ohne Ressourcen-Kopf) und UTF-16 ohne BOM: ein eigener Befund, den
+    /// Fix nicht anfasst, auch wenn 0A und 0D darin stehen.</summary>
+    [Test]
+    procedure BinaryFilesAreOnlyReported;
+    /// <summary>Verlangt .editorconfig kein UTF-8, ist UTF-16 ohne BOM kein Befund; geschrieben wird trotzdem nichts.
+    /// Ein binäres Formular bleibt ein Befund.</summary>
+    [Test]
+    procedure OtherCharsetAllowsUtf16WithoutBom;
     /// <summary>Korrektur ergänzt den BOM und setzt jeden Umbruch auf CRLF; alle übrigen Bytes bleiben.</summary>
     [Test]
     procedure FixAddsBomAndCrlfOnly;
@@ -209,6 +217,46 @@ begin
   Assert.AreEqual('notUtf8', Keys(TFileFormatCheck.Check(mInput, PasRule).Issues));
   Assert.AreEqual('', Keys(TFileFormatCheck.Check(mInput, PasRule).Fixable));
   Assert.IsFalse(TFileFormatCheck.Fix(mInput, PasRule, mFixed));
+end;
+
+procedure TFileFormatCheckTests.BinaryFilesAreOnlyReported;
+var
+  mForm, mInput, mFixed: TBytes;
+  mRule: TFileFormatExpectation;
+begin
+  mRule := TFileFormatExpectation.ForFile('F.dfm');
+  // Ein Wert 0A und die Länge 0D stehen in binären Formularen oft.
+  mForm := Bytes('TPF0') + TBytes.Create(5) + Bytes('TForm') + TBytes.Create(2, 10, 13, 0, 0);
+  for mInput in TArray<TBytes>.Create(mForm,
+    TBytes.Create($FF, 10, 0) + Bytes('TFORM') + TBytes.Create(0, 48, 16) + mForm) do
+  begin
+    Assert.AreEqual('binary', Keys(TFileFormatCheck.Check(mInput, mRule).Issues));
+    Assert.IsFalse(TFileFormatCheck.Fix(mInput, mRule, mFixed));
+    Assert.AreEqual(Hex(mInput), Hex(mFixed));
+  end;
+  // UTF-16 ohne BOM, LE und BE.
+  for mInput in TArray<TBytes>.Create(TBytes.Create(Ord('a'), 0, 13, 0, 10, 0),
+    TBytes.Create(0, Ord('a'), 0, 10)) do
+  begin
+    Assert.AreEqual('binary', Keys(TFileFormatCheck.Check(mInput, PasRule).Issues));
+    Assert.AreEqual('', Keys(TFileFormatCheck.Check(mInput, PasRule).Fixable));
+    Assert.IsFalse(TFileFormatCheck.Fix(mInput, PasRule, mFixed));
+  end;
+end;
+
+procedure TFileFormatCheckTests.OtherCharsetAllowsUtf16WithoutBom;
+var
+  mStyle: TFormatStyle;
+  mRule: TFileFormatExpectation;
+  mInput, mFixed: TBytes;
+begin
+  mStyle := TFormatStyle.Default;
+  mStyle.Charset := 'utf-16le';
+  mRule := TFileFormatExpectation.ForFile('Unit1.pas').WithStyle(mStyle);
+  mInput := TBytes.Create(Ord('a'), 0, 10, 0);
+  Assert.AreEqual('', Keys(TFileFormatCheck.Check(mInput, mRule).Issues));
+  Assert.IsFalse(TFileFormatCheck.Fix(mInput, mRule, mFixed));
+  Assert.AreEqual('binary', Keys(TFileFormatCheck.Check(Bytes('TPF0'#10), mRule).Issues));
 end;
 
 procedure TFileFormatCheckTests.FixAddsBomAndCrlfOnly;

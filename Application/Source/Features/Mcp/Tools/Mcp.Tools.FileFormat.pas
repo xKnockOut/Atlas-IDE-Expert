@@ -32,17 +32,19 @@ type
 const
   cTexts: array[TMcpFileFormatText] of TAtlasText = (
     (De: 'Dateiformat der Delphi-Dateien (#4055): .pas, .dpr, .dpk und .dproj ohne UTF-8-BOM, .inc und .dfm und diese ' +
-    'mit anderen als CRLF oder gemischten Zeilenenden, ungültiges UTF-8 (mit Zeile), UTF-16/UTF-32. .editorconfig ' +
+    'mit anderen als CRLF oder gemischten Zeilenenden, ungültiges UTF-8 (mit Zeile), UTF-16/UTF-32 und Binäres ' +
+    '(binäre Formulare, NUL-Bytes). .editorconfig ' +
     '(charset, end_of_line) geht den Vorgaben vor, Ausschlüsse aus der atlas.json gelten; andere Dateien ' +
     '(Baseline-JSONs, Skripte) bleiben ungeprüft. Mit fix ergänzt es den BOM und setzt die Zeilenenden, sonst ' +
-    'bleibt jedes Byte; ungültiges UTF-8 wird nur gemeldet. Die Antwort nennt je Datei die Befunde und was ' +
-    'korrigiert wurde, wie AtlasServer --check-file-format[=fix].';
+    'bleibt jedes Byte; ungültiges UTF-8 und Binäres wird nur gemeldet. Die Antwort nennt je Datei die Befunde ' +
+    'und was korrigiert wurde, wie AtlasServer --check-file-format[=fix].';
     En: 'File format of the Delphi files (#4055): .pas, .dpr, .dpk and .dproj without a UTF-8 BOM, .inc and .dfm and ' +
-    'these with line breaks other than CRLF or mixed ones, invalid UTF-8 (with line), UTF-16/UTF-32. .editorconfig ' +
+    'these with line breaks other than CRLF or mixed ones, invalid UTF-8 (with line), UTF-16/UTF-32 and binary ' +
+    'content (binary forms, NUL bytes). .editorconfig ' +
     '(charset, end_of_line) takes precedence over the defaults, exclusions from atlas.json apply; other files ' +
     '(baseline JSONs, scripts) stay unchecked. With fix it adds the BOM and sets the line breaks, every other byte ' +
-    'stays; invalid UTF-8 is only reported. The answer names the findings per file and what was corrected, like ' +
-    'AtlasServer --check-file-format[=fix].'),
+    'stays; invalid UTF-8 and binary content are only reported. The answer names the findings per file and what ' +
+    'was corrected, like AtlasServer --check-file-format[=fix].'),
     (De: 'Datei oder Ordner (rekursiv); leer = der Arbeitsbereich'; En: 'File or folder (recursive); empty = the workspace'),
     (De: 'BOM und Zeilenenden korrigieren (Vorgabe false: nur prüfen)';
     En: 'Correct BOM and line breaks (default false: only check)'),
