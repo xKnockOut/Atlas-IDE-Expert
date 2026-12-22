@@ -12402,6 +12402,16 @@
       "x-control": "Tabelle Projekte",
       "x-issue": "#1286"
     },
+    "VcsGeneratedFiles": {
+      "type": "boolean",
+      "default": true,
+      "description": "Leiste im Editor über erzeugten Dateien (Tools/CI/generated-files.json des Repositorys): nennt das erzeugende Skript, kopiert den Befehl, verwirft Änderungen und öffnet das Skript.",
+      "x-key": "vcs.generatedFiles",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3855"
+    },
     "VcsBranchConfirm": {
       "type": "boolean",
       "default": true,
