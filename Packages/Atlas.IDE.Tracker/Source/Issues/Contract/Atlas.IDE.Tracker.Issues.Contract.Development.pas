@@ -85,6 +85,10 @@ type
     MaxCommits: Integer;
     /// <summary>Beim Tracker mit dem Issue verknüpfte Branches (#2138), Namen ohne Remote; leer ohne.</summary>
     Linked: TArray<string>;
+    /// <summary>SVN: Hauptbranch, mit dem Branches verglichen werden; '' = ohne Vergleich.</summary>
+    SvnBase: string;
+    /// <summary>SVN: Ort der Branches (vcs.branch.svn.*); Create setzt die Vorgaben.</summary>
+    Svn: TAtlasVcsSvnBranchOptions;
     /// <summary>Anfrage für das Issue AKey beim Anbieter AProvider im Projekt AProject.</summary>
     class function Create(const AProvider, AProject, AKey: string; const ABases: TArray<string>;
       const AProjects: TArray<TAtlasIssueProject>): TAtlasIssueDevelopmentRequest; static;
@@ -182,6 +186,8 @@ begin
   Result.Projects := AProjects;
   Result.MaxCommits := cDefaultMaxCommits;
   Result.Linked := nil;
+  Result.SvnBase := '';
+  Result.Svn := TAtlasVcsSvnBranchOptions.Default;
 end;
 
 class function TAtlasIssueDevelopment.Empty: TAtlasIssueDevelopment;

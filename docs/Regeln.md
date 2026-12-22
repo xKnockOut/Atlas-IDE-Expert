@@ -16,7 +16,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Robustheit und Muster](#gruppe-robustness) | 16 |
 | [Migration](#gruppe-migration) | 8 |
 | [Performance](#gruppe-performance) | 7 |
-| [Sicherheit](#gruppe-security) | 12 |
+| [Sicherheit](#gruppe-security) | 13 |
 | [Komponenten](#gruppe-components) | 9 |
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
@@ -356,6 +356,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`invisible-char`](#invisible-char) | Unsichtbares Zeichen | Sicherheits-Hotspot | Warnung |
 | [`control-char`](#control-char) | Steuerzeichen | Bug | Fehler |
 | [`confusable-identifier`](#confusable-identifier) | Verwechselbarer Bezeichner | Sicherheits-Hotspot | Warnung |
+| [`component-known-vulnerability`](#component-known-vulnerability) | Komponente mit bekannten Schwachstellen | Schwachstelle | Warnung |
 | [`security-command-injection`](#security-command-injection) | Befehlsinjektion | Schwachstelle | Warnung |
 | [`security-path-traversal`](#security-path-traversal) | Pfad-Traversal | Schwachstelle | Warnung |
 | [`security-weak-crypto`](#security-weak-crypto) | Schwache Kryptografie | Sicherheits-Hotspot | Hinweis |
@@ -1974,6 +1975,29 @@ Richtig:
 
 ```pascal
 Edit1: TMaskEdit;
+```
+
+<a id="component-known-vulnerability"></a>
+### component-known-vulnerability
+
+**Komponente mit bekannten Schwachstellen** · Schwachstelle · Warnung · Gruppe Sicherheit
+
+OSV.dev kennt Schwachstellen in einer Bibliothek oder Laufzeitdatei des Programms, oder die Fassung bekommt keine öffentlichen Updates mehr (OpenSSL 1.0.2 und 1.1.1, MySQL 5.7, PostgreSQL 12 …). Geprüft werden die Komponenten der Stückliste (--sbom) mit Paketkennung: bekannte DLLs neben der exe (OpenSSL, SQLite, MySQL, PostgreSQL), DLLs aus sbom.knownLibraries und Bibliotheken mit purl unter sbom.components. Standard aus: Erst sbom.vulnerabilities: "osv" in der atlas.json erlaubt den Netzzugriff; hinaus gehen nur Paketkennung und Version, kein Projektname, Pfad oder Quelltext. Eine Antwort gilt 24 Stunden (sbom.vulnerabilityCacheHours); ohne Netz gilt die letzte mit ihrem Datum. Fehler ab Schweregrad hoch, sonst Warnung; auch nur eine Warnung, wenn OSV.dev die Fassungen eines Produkts ungenau zuordnet (OpenSSL). Gemeldet am Eintrag der .dpr, über den das Programm die Bibliothek bzw. die Unit, die die Datei lädt, zuerst erreicht. Nach einer Prüfung mit Begründung unterdrücken (// lsp-ignore: component-known-vulnerability -- nicht betroffen, weil …). Nur AtlasServer --check fragt OSV.dev; die Prüfwerkzeuge des MCP-Servers melden, was schon gemerkt ist, der Editor nichts. Bleibt eine Komponente ohne Antwort, steht das auf stderr. Kein Befund heißt nicht, dass eine Komponente sicher ist, nur dass OSV.dev nichts kennt.
+
+Mit Treffer:
+
+```pascal
+// atlas.json: "sbom": { "vulnerabilities": "osv" }; sqlite3.dll 3.39.0 is next to Kasse.exe
+uses
+  Datenbank in 'Datenbank.pas';  // loads sqlite3.dll
+```
+
+Richtig:
+
+```pascal
+// sqlite3.dll replaced by a version OSV.dev knows no vulnerability for
+uses
+  Datenbank in 'Datenbank.pas';
 ```
 
 <a id="security-command-injection"></a>

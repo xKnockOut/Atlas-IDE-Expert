@@ -147,6 +147,10 @@ begin
     FState.Scopes := FState.Scopes + [TAtlasSearchScope.OpenFiles, TAtlasSearchScope.Project,
       TAtlasSearchScope.ProjectGroup];
   end;
+  if FState.Features.VcsHistory then
+  begin
+    FState.Scopes := FState.Scopes + [TAtlasSearchScope.HistoryUnit, TAtlasSearchScope.HistoryProject];
+  end;
   mBox.Items.BeginUpdate;
   try
     mBox.Items.Clear;
@@ -499,6 +503,10 @@ begin
       Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeProject);
     TAtlasSearchScope.ProjectGroup:
       Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeProjectGroup);
+    TAtlasSearchScope.HistoryUnit:
+      Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeHistoryUnit);
+    TAtlasSearchScope.HistoryProject:
+      Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeHistoryProject);
   else
     Result := TAtlasFindStrings.Text(TAtlasFindTextId.SearchScopeUnit);
   end;

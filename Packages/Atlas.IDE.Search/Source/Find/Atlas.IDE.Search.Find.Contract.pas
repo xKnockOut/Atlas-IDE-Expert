@@ -16,9 +16,11 @@ uses
 type
   {$SCOPEDENUMS ON}
   /// <summary>Suchbereich: ganze Unit (Vorgabe, auch für Default()), Routine am Cursor (mit lokalen
-  /// Deklarationen), Auswahl; über Dateien (#893): offene Dateien, aktives Projekt, Projektgruppe. Die
+  /// Deklarationen), Auswahl; über Dateien (#893): offene Dateien, aktives Projekt, Projektgruppe; Verlauf der
+  /// Versionsverwaltung (#2289): der Unit bzw. des ganzen Repositorys, im Editor gelten beide wie UnitFile. Die
   /// Reihenfolge ist die der Bereichsliste in der Suchleiste.</summary>
-  TAtlasSearchScope = (UnitFile, Method, Selection, OpenFiles, Project, ProjectGroup);
+  TAtlasSearchScope = (UnitFile, Method, Selection, OpenFiles, Project, ProjectGroup, HistoryUnit,
+    HistoryProject);
   {$SCOPEDENUMS OFF}
 
   TAtlasSearchOptions = record

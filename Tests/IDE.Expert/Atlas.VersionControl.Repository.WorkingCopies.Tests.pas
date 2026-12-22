@@ -41,6 +41,12 @@ type
     /// <summary>#3990: Pfad einer Zeile ohne "./", ohne "/" am Ende, "." ist die Wurzel.</summary>
     [Test]
     procedure RowPathIsCleaned;
+    /// <summary>Externals auf einem SVN-Branch zählen wie Worktrees, die eigene Wurzel nicht.</summary>
+    [Test]
+    procedure MarksBranchesUsedByExternals;
+    /// <summary>svn info schreibt Umlaute und Leerzeichen als %XX, die Branch-Liste nicht.</summary>
+    [Test]
+    procedure MarksBranchesWithEncodedNames;
   end;
 
 implementation
@@ -49,6 +55,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.Internals.SvnExternals,
   Atlas.VersionControl.Repository.Internals.SvnParser,
   Atlas.VersionControl.Repository.WorkingCopies,
@@ -467,6 +474,54 @@ begin
   Assert.AreEqual('', mRow.Path);
   Assert.AreEqual(-1, mRow.Changed);
   Assert.AreEqual(-1, mRow.Incoming);
+end;
+
+/// <summary>SVN-Branches mit den Namen ANames.</summary>
+function BranchesNamed(const ANames: TArray<string>): TArray<TAtlasVcsBranchStatus>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(ANames));
+  for mIndex := 0 to High(ANames) do
+  begin
+    Result[mIndex] := Default(TAtlasVcsBranchStatus);
+    Result[mIndex].Name := ANames[mIndex];
+    Result[mIndex].LocalName := ANames[mIndex];
+  end;
+end;
+
+/// <summary>Arbeitskopie der Art AKind im Unterordner APath, die auf ARepositoryPath zeigt.</summary>
+function RowAt(AKind: TAtlasVcsWorkingCopyKind; const APath, ARepositoryPath: string): TAtlasVcsWorkingCopyRow;
+begin
+  Result := TAtlasVcsWorkingCopyRow.Make(AKind, Root, APath);
+  Result.RepositoryPath := ARepositoryPath;
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.MarksBranchesUsedByExternals;
+var
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+  mRows: TArray<TAtlasVcsWorkingCopyRow>;
+begin
+  mBranches := BranchesNamed(['KASSE-41', 'KASSE-44', 'KASSE-4']);
+  mRows := [RowAt(TAtlasVcsWorkingCopyKind.Main, '', 'Kasse/branches/KASSE-44'),
+    RowAt(TAtlasVcsWorkingCopyKind.External, 'Libs/Druck', 'Kasse/branches/KASSE-41/Druck'),
+    RowAt(TAtlasVcsWorkingCopyKind.External, 'Libs/Basis', 'Basis/branches/KASSE-4')];
+  TAtlasVcsWorkingCopies.MarkBranches(mBranches, 'Kasse/branches', mRows);
+  Assert.AreEqual(mRows[1].Folder, mBranches[0].Worktree);
+  Assert.AreEqual('', mBranches[1].Worktree, 'eigene Wurzel');
+  Assert.AreEqual('', mBranches[2].Worktree, 'anderer Ort');
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.MarksBranchesWithEncodedNames;
+var
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+  mRows: TArray<TAtlasVcsWorkingCopyRow>;
+begin
+  mBranches := BranchesNamed(['Änderung 1', 'frei']);
+  mRows := [RowAt(TAtlasVcsWorkingCopyKind.External, 'Libs/Basis', 'Kasse%20neu/branches/%C3%84nderung%201')];
+  TAtlasVcsWorkingCopies.MarkBranches(mBranches, 'Kasse%20neu/branches', mRows);
+  Assert.AreEqual(mRows[0].Folder, mBranches[0].Worktree);
+  Assert.AreEqual('', mBranches[1].Worktree);
 end;
 
 initialization

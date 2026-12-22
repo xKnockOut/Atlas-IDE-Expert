@@ -228,6 +228,30 @@ begin
   Assert.IsFalse(mLoaded.VcsBranchConfirm);
   Assert.IsFalse(mLoaded.VcsGeneratedFiles);
 end;
+
+/// <summary>#2586: vcs.branches.show und die einmal gewählte Lage des Fensters bleiben in der Registry.</summary>
+procedure VcsBranchesWindow;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsBranchesShow, 'Vorgabe an');
+  Assert.IsFalse(mSettings.BranchesWindowPlaced, 'noch nie gelegt');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsBranchesShow := False;
+  mSettings.BranchesWindowPlaced := True;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsBranchesShow', 1));
+  Assert.IsFalse(mRouted.Text.Contains('branches'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.VcsBranchesShow);
+  Assert.IsTrue(mLoaded.BranchesWindowPlaced);
+end;
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
 procedure VcsBranchSvnOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -326,6 +350,7 @@ var
 begin
   VcsToolSettingsGoToGlobalFile;
   VcsProjectsAndBranchConfirm;
+  VcsBranchesWindow;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
@@ -479,6 +504,17 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(20, ASettings.IssuesAllProjectsPerGroup, 'höchstens 20');
 end;
+/// <summary>Issues im Code-Editor (Kennungen, Zeilenhistorie, Nennungen): von der Vorgabe abweichend setzen.</summary>
+procedure SetIssuesEditorOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesCodeLinks := False;
+  ASettings.IssuesBlameLinks := False;
+  ASettings.IssuesBlameMaxRevisions := 75;
+  ASettings.IssuesMentions := True;
+  ASettings.IssuesMentionsComments := True;
+  ASettings.IssuesMentionsMinimumKind := 'LINE';
+end;
+
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -508,12 +544,7 @@ begin
   ASettings.IssuesPreview := False;
   ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
-  ASettings.IssuesCodeLinks := False;
-  ASettings.IssuesBlameLinks := False;
-  ASettings.IssuesBlameMaxRevisions := 75;
-  ASettings.IssuesMentions := True;
-  ASettings.IssuesMentionsComments := True;
-  ASettings.IssuesMentionsMinimumKind := 'LINE';
+  SetIssuesEditorOptions(ASettings);
   ASettings.IssuesPreviewChecklists := False;
   ASettings.IssuesChecklistStatus := False;
   ASettings.IssuesShareWithAssistants := False;
@@ -544,6 +575,18 @@ begin
   ASettings.IssuesAttachMaxImageWidth := 1280;
   ASettings.IssuesAttachRaiseProgram := False;
 end;
+
+/// <summary>Issues im Code-Editor (Kennungen, Zeilenhistorie, Nennungen): gespeicherte Werte gelesen.</summary>
+procedure AssertIssuesEditorLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsFalse(ALoaded.IssuesCodeLinks);
+  Assert.IsFalse(ALoaded.IssuesBlameLinks);
+  Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
+  Assert.IsTrue(ALoaded.IssuesMentions);
+  Assert.IsTrue(ALoaded.IssuesMentionsComments);
+  Assert.AreEqual('line', ALoaded.IssuesMentionsMinimumKind, 'auf den bekannten Wert gebracht');
+end;
+
 /// <summary>Meine Issues: gespeicherte Werte gelesen.</summary>
 procedure AssertIssuesLoaded(const ALoaded: TAtlasPluginSettings);
 begin
@@ -572,12 +615,7 @@ begin
   Assert.IsFalse(ALoaded.IssuesPreview);
   Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
-  Assert.IsFalse(ALoaded.IssuesCodeLinks);
-  Assert.IsFalse(ALoaded.IssuesBlameLinks);
-  Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
-  Assert.IsTrue(ALoaded.IssuesMentions);
-  Assert.IsTrue(ALoaded.IssuesMentionsComments);
-  Assert.AreEqual('line', ALoaded.IssuesMentionsMinimumKind, 'auf den bekannten Wert gebracht');
+  AssertIssuesEditorLoaded(ALoaded);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
   Assert.IsFalse(ALoaded.IssuesChecklistStatus);

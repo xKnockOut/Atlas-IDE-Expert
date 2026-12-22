@@ -135,9 +135,18 @@ begin
   end;
 end;
 
+/// <summary>Befehl der Suchleiste im Hintergrund, nebenläufig zu anderen Befehlen (Suche im Verlauf, #2289); startet
+/// den Server bei Bedarf. Die Antwort nur, solange das Modul angemeldet ist.</summary>
+function FindCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
+begin
+  Result := (ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Search, ACommand,
+    AArgumentsJson, ATimeoutMs, ADone);
+end;
+
 function FindServices: TAtlasFindServices;
 begin
-  Result := SearchFindServices(ValueAnswer);
+  Result := SearchFindServices(ValueAnswer, FindCommand);
 end;
 
 procedure StartSearch;

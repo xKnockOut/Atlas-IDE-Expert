@@ -1,11 +1,12 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“ und „Arbeitskopien“ für das aktive
-/// Projekt.</summary>
+﻿/// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung: „Branch anlegen …“, „Branches anzeigen“ und
+/// „Arbeitskopien“ für das aktive Projekt.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
-/// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
-/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der
-/// Palette bzw. des Menüs (IAtlasCommandSource); nach dem Abmelden des Moduls erreicht sie nichts mehr
-/// (Regel 3).</remarks>
+/// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit
+/// vcs.branches.show; auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies,
+/// sichtbar mit vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem
+/// Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht
+/// sie nichts mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -15,13 +16,16 @@ uses
   Atlas.IDE.Base.Foundation.Modules;
 
 type
-  TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource)
+  TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource)
   public const
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
+    cBranches = 'Atlas.Branches';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
+    function MenuEntries: TArray<TAtlasMenuEntry>;
   end;
 
 implementation
@@ -31,6 +35,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -86,6 +91,16 @@ begin
   end;
 end;
 
+procedure ShowBranches;
+begin
+  TAtlasIdeBranchOverview.ShowWindow;
+end;
+
+function BranchesVisible: Boolean;
+begin
+  Result := TAtlasIdeBranchOverview.Enabled;
+end;
+
 function Guarded(const AProc: TProc): TProc;
 var
   mProc: TProc;
@@ -117,10 +132,27 @@ end;
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
+  Result := [
+    Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
+    Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
+      WorkingCopiesVisible),
+    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible)];
+end;
+
+function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
+var
+  mEntry: TAtlasMenuEntry;
+begin
   SetLength(Result, 2);
-  Result[0] := Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil);
-  Result[1] := Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
-    WorkingCopiesVisible);
+  mEntry := Default(TAtlasMenuEntry);
+  mEntry.CommandId := cBranches;
+  mEntry.Place := TAtlasMenuPlace.AtlasMenu;
+  mEntry.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
+  Result[0] := mEntry;
+  mEntry.Section := '';
+  mEntry.Place := TAtlasMenuPlace.ViewMenu;
+  mEntry.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
+  Result[1] := mEntry;
 end;
 
 end.

@@ -183,6 +183,8 @@ begin
 end;
 
 procedure StartIssues(const AScope: IAtlasModuleScope);
+var
+  mIssueWork: IInterface;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome;
@@ -193,8 +195,10 @@ begin
   TAtlasIdeNewIssue.Start(GIssues, NewIssueMessage);
   GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GIssues);
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
-  GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource,
-    TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource)];
+  mIssueWork := TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource;
+  // Dasselbe je Branch (#2586) für das Fenster „Atlas-Branches“ der Versionsverwaltung.
+  GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource, mIssueWork),
+    AScope.Provide(IAtlasBranchIssues, mIssueWork)];
   // Notizen an Issues weitergeben (#3336) für das Modul Lesezeichen.
   GIssueHandoff := TAtlasTrackerIssueHandoff.Create(GIssues.Context, GIssues.Services);
   GIssueHandoffRef := GIssueHandoff as IInterface;

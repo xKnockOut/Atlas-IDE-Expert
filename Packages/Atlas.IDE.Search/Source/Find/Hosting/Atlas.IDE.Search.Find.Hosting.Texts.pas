@@ -39,7 +39,12 @@ type
     SearchSelectAllButton, SearchSelectAllHint, SearchSelectAllFiles, SearchSelectAllOff, SearchSelectAllTooMany,
     SearchSelectAllFailed,
     // Werte suchen (#2607).
-    SearchValue, SearchValueHint, SearchListValue, SearchValueNoServer);
+    SearchValue, SearchValueHint, SearchListValue, SearchValueNoServer,
+    // Suche im Verlauf der Versionsverwaltung (#2289).
+    SearchScopeHistoryUnit, SearchScopeHistoryProject, HistoryLastRemoved, HistoryLastRemovedHint, HistoryTitle,
+    HistoryRepository, HistoryMoved, HistoryMoreFiles, HistoryRunning, HistoryCommitNone, HistoryCommitOne,
+    HistoryCommitMany, HistoryDone, HistoryPaused, HistoryContinue, HistoryFailed, HistoryShallow,
+    HistoryChangeMissing, HistoryNoReplace);
 
   TAtlasFindStrings = class
   public
@@ -191,7 +196,26 @@ const
      'Wert',
      'Wert suchen: Zahl, #Zeichen, RGB(r, g, b), Farbe oder Konstante in allen Schreibweisen ($F0F0F0, 15790320, RGB(240, 240, 240), cPanel)',
      ' (Wert %s)',
-     'Die Suche nach Werten braucht den Atlas-Server; er läuft noch nicht.'),
+     'Die Suche nach Werten braucht den Atlas-Server; er läuft noch nicht.',
+     'Verlauf: Unit',
+     'Verlauf: Projekt',
+     'Zuletzt entfernt',
+     'Unterschied des jüngsten Commits, der den Suchtext entfernt hat',
+     'Atlas-Suche im Verlauf: „%s“%s · %s · heute %d Treffer in der Unit',
+     'ganzes Repository',
+     'verschoben',
+     '… %d weitere Dateien',
+     '%s · %d von %d Commits geprüft …',
+     'kein Commit mit Änderungen',
+     '1 Commit mit Änderungen',
+     '%d Commits mit Änderungen',
+     'Fertig: %s, alle %d Commits geprüft.',
+     'Angehalten: %s, %d von %d Commits in %d s geprüft.',
+     'Enter in der Suchleiste sucht weiter.',
+     'Der Atlas-Server hat nicht geantwortet oder git ist gescheitert.',
+     'Flacher Klon: Ältere Commits fehlen in dieser Arbeitskopie.',
+     'Atlas-Suche: Der Unterschied ließ sich nicht lesen.',
+     'Im Verlauf wird nur gesucht, nicht ersetzt.'),
     ('Find',
      'Scope',
      'Method',
@@ -322,7 +346,26 @@ const
      'Value',
      'Find a value: number, #char, RGB(r, g, b), color or constant in every notation ($F0F0F0, 15790320, RGB(240, 240, 240), cPanel)',
      ' (value %s)',
-     'Value search needs the Atlas server; it is not running yet.'));
+     'Value search needs the Atlas server; it is not running yet.',
+     'History: unit',
+     'History: project',
+     'Last removed',
+     'Difference of the newest commit that removed the search text',
+     'Atlas search in the history: “%s”%s · %s · %d matches in the unit today',
+     'whole repository',
+     'moved',
+     '… %d more files',
+     '%s · %d of %d commits checked …',
+     'no commit with changes',
+     '1 commit with changes',
+     '%d commits with changes',
+     'Done: %s, all %d commits checked.',
+     'Paused: %s, %d of %d commits checked in %d s.',
+     'Enter in the search bar continues the search.',
+     'The Atlas server did not answer or git failed.',
+     'Shallow clone: older commits are missing in this working copy.',
+     'Atlas search: the difference could not be read.',
+     'The history can only be searched, not replaced.'));
 
 { TAtlasFindStrings }
 
