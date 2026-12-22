@@ -42,6 +42,8 @@ type
   TAffectedSkipped = record
     FileName: string;
     Reason: string;
+    /// <summary>Delphi-Quelle außerhalb der Projekte: Welche Tests sie betrifft, ist unbekannt (#2053).</summary>
+    Outside: Boolean;
   end;
 
   TAffectedReason = record
@@ -97,6 +99,9 @@ type
     All: Boolean;
     AllReason: string;
     Changes: TArray<TAffectedChange>;
+    /// <summary>Geänderte Dateien, die Tests betreffen (auch Formulare und Projektdateien): Ergebnisse von vor ihrer
+    /// letzten Änderung sind veraltet (#2053).</summary>
+    Files: TArray<string>;
     Skipped: TArray<TAffectedSkipped>;
     Tests: TArray<TAffectedTest>;
     Limits: TImpactLimits;

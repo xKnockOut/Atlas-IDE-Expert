@@ -59,7 +59,9 @@ type
     SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors,
     SettingsIssuesMentions, SettingsIssuesMentionsComments, SettingsIssuesMentionsMinimumKind,
     SettingsIssuesMentionUnit, SettingsIssuesMentionSymbol, SettingsIssuesMentionLine,
-    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto);
+    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto,
+    SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
+    SettingsIssuesFinishCheckTimeout);
 
   TAtlasOptionsStrings = class
   public
@@ -270,7 +272,11 @@ const
      'genannten Klassen und Methoden',
      'genannten Zeilen',
      'Punkte der Checkliste mit Tests verknüpfen und deren Ergebnis zeigen',
-     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken'),
+     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken',
+     'Vor dem Beenden prüfen: Checkliste, Tests und Befunde',
+     'Letzte Ergebnisse der betroffenen Tests zeigen',
+     'Neue Befunde in geänderten Zeilen zeigen',
+     'Zeitlimit der Prüfung in Sekunden'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -454,7 +460,11 @@ const
      'mentioned classes and methods',
      'mentioned lines',
      'Link checklist items to tests and show their results',
-     'Tick covered items after a test run without asking'));
+     'Tick covered items after a test run without asking',
+     'Check before finishing: checklist, tests and findings',
+     'Show the last results of the affected tests',
+     'Show new findings in changed lines',
+     'Time limit of the check in seconds'));
 
 { TAtlasOptionsStrings }
 

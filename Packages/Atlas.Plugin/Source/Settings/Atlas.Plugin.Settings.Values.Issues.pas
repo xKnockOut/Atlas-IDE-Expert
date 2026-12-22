@@ -70,6 +70,11 @@ const
   cMinIssuesFlowMapStuckDays = 1;
   cMaxIssuesFlowMapStuckDays = 90;
   cDefaultIssuesFlowMapStuckDays = 5;
+  /// <summary>Grenzen und Vorgabe von issues.finishCheck.timeoutSeconds (#2053); wie TAtlasFinishOptions (Test prüft
+  /// Gleichheit).</summary>
+  cMinIssuesFinishCheckSeconds = 5;
+  cMaxIssuesFinishCheckSeconds = 120;
+  cDefaultIssuesFinishCheckSeconds = 20;
   /// <summary>Werte von issues.notify.scope (#1271); wie TAtlasTrackerNotify.ScopeName.</summary>
   cIssuesNotifyAssigned = 'assigned';
   cIssuesNotifyAssignedOrCreated = 'assignedOrCreated';
@@ -260,6 +265,14 @@ type
     IssuesChecklistTests: Boolean;
     /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
     IssuesChecklistTestsAutoCheck: Boolean;
+    /// <summary>issues.finishCheck: Prüfung vor dem Beenden eines Issues (#2053).</summary>
+    IssuesFinishCheck: Boolean;
+    /// <summary>issues.finishCheck.tests: Ergebnisse der betroffenen Tests (#2053).</summary>
+    IssuesFinishCheckTests: Boolean;
+    /// <summary>issues.finishCheck.findings: neue Befunde in geänderten Zeilen (#2053).</summary>
+    IssuesFinishCheckFindings: Boolean;
+    /// <summary>issues.finishCheck.timeoutSeconds: Zeitlimit der Prüfung (#2053, 5–120).</summary>
+    IssuesFinishCheckTimeoutSeconds: Integer;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     IssuesChecklistStatus: Boolean;
@@ -617,6 +630,10 @@ begin
   Result.IssuesPreviewChecklists := True;
   Result.IssuesChecklistTests := True;
   Result.IssuesChecklistTestsAutoCheck := False;
+  Result.IssuesFinishCheck := True;
+  Result.IssuesFinishCheckTests := True;
+  Result.IssuesFinishCheckFindings := True;
+  Result.IssuesFinishCheckTimeoutSeconds := cDefaultIssuesFinishCheckSeconds;
   Result.IssuesChecklistStatus := True;
   Result.IssuesShareWithAssistants := True;
   Result.IssuesDebugKnownErrors := True;
@@ -670,6 +687,8 @@ begin
     cMaxIssuesAiSummaryComments);
   IssuesNotifyScope := NormalizedIssuesNotifyScope(IssuesNotifyScope);
   IssuesSprintOnStart := NormalizedIssuesSprintOnStart(IssuesSprintOnStart);
+  IssuesFinishCheckTimeoutSeconds := EnsureRange(IssuesFinishCheckTimeoutSeconds, cMinIssuesFinishCheckSeconds,
+    cMaxIssuesFinishCheckSeconds);
   IssuesMentionsMinimumKind := NormalizedIssuesMentionKind(IssuesMentionsMinimumKind);
   IssuesFlowMapDays := EnsureRange(IssuesFlowMapDays, cMinIssuesFlowMapDays, cMaxIssuesFlowMapDays);
   IssuesFlowMapStuckDays := EnsureRange(IssuesFlowMapStuckDays, cMinIssuesFlowMapStuckDays,
@@ -698,6 +717,10 @@ begin
   AIo.Flag('IssuesPreviewChecklists', IssuesPreviewChecklists);
   AIo.Flag('IssuesChecklistTests', IssuesChecklistTests);
   AIo.Flag('IssuesChecklistTestsAutoCheck', IssuesChecklistTestsAutoCheck);
+  AIo.Flag('IssuesFinishCheck', IssuesFinishCheck);
+  AIo.Flag('IssuesFinishCheckTests', IssuesFinishCheckTests);
+  AIo.Flag('IssuesFinishCheckFindings', IssuesFinishCheckFindings);
+  AIo.Number('IssuesFinishCheckTimeoutSeconds', IssuesFinishCheckTimeoutSeconds);
   AIo.Flag('IssuesChecklistStatus', IssuesChecklistStatus);
   AIo.Flag('IssuesShareWithAssistants', IssuesShareWithAssistants);
   AIo.Flag('IssuesDebugKnownErrors', IssuesDebugKnownErrors);

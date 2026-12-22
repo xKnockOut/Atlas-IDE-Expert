@@ -753,6 +753,7 @@ end;
 class function TLspSessionJson.AffectedTestsFromJson(const AValue: TJSONValue): TAtlasAffectedTests;
 var
   mRoot, mEntry: TJSONObject;
+  mIndex: Integer;
 begin
   Result := Default(TAtlasAffectedTests);
   if not (AValue is TJSONObject) then
@@ -772,6 +773,18 @@ begin
   for mEntry in ObjectsOf(mRoot.GetValue('tests')) do
   begin
     Result.Tests := Result.Tests + [AffectedTestOf(mEntry)];
+  end;
+  Result.Files := TJsonRead.Strings(mRoot.GetValue('files'));
+  for mIndex := 0 to High(Result.Files) do
+  begin
+    Result.Files[mIndex] := UriToPath(Result.Files[mIndex]);
+  end;
+  for mEntry in ObjectsOf(mRoot.GetValue('skipped')) do
+  begin
+    if mEntry.GetValue<Boolean>('outside', False) then
+    begin
+      Inc(Result.Outside);
+    end;
   end;
 end;
 

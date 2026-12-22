@@ -121,6 +121,11 @@ type
     /// <summary>Lauf ohne Spuren (Suche nach dem Verursacher, #2400): Der Bericht geht nur an den Aufrufer (Ende im
     /// Hintergrund), nicht in Ergebnisse, Verlauf, Probleme und Meldungsansicht.</summary>
     Silent: Boolean;
+    /// <summary>Beginn des Builds vor dem Lauf (UTC); 0, wenn die vorhandene EXE läuft.</summary>
+    BuildUtc: TDateTime;
+    /// <summary>Stand des Codes in der Test-EXE (UTC, #2053): Beginn des Builds vor dem Lauf, sonst die Zeit der EXE; 0
+    /// ohne EXE. Was danach gespeichert wurde, hat der Lauf nicht geprüft.</summary>
+    function BuiltUtc: TDateTime;
   end;
 
   /// <summary>Fehlgeschlagener Test mit Fundstelle.</summary>
@@ -239,6 +244,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Text.Files,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.Durations;
@@ -285,6 +291,17 @@ function TAtlasTestTally.WithDuration(const ACaption: string; ASlowMs: Integer;
   const ATexts: TAtlasTestDurationTexts; out ASlow: Boolean): string;
 begin
   Result := TAtlasTestDurations.Caption(ACaption, DurationMs, SlowestMs, ASlowMs, ATexts, ASlow);
+end;
+
+{ TAtlasTestTarget }
+
+function TAtlasTestTarget.BuiltUtc: TDateTime;
+begin
+  Result := BuildUtc;
+  if (Result = 0) and not TTextFiles.LastWriteUtc(Executable, Result) then
+  begin
+    Result := 0;
+  end;
 end;
 
 { TAtlasTestRun }

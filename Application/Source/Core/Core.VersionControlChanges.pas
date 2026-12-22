@@ -102,6 +102,8 @@ type
     function HeadRef: string; virtual; abstract;
     /// <summary>Gibt es einen Abzweig vom Hauptzweig (Merge-Base)? Git ja, SVN nicht.</summary>
     function HasMergeBase: Boolean; virtual; abstract;
+    /// <summary>Ist der verglichene Stand nach Load der letzte übertragene (#2053)? Hier immer False.</summary>
+    function BaseIsHead: Boolean; virtual;
     /// <summary>Text der geänderten Datei AFileName (voller Pfad) im verglichenen Stand nach Load (#2587); False,
     /// wenn es sie dort nicht gibt (neue Datei) oder git bzw. svn scheitert; hier immer False.</summary>
     function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
@@ -129,6 +131,8 @@ type
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
     function HeadRef: string; override;
     function HasMergeBase: Boolean; override;
+    /// <inheritdoc/>
+    function BaseIsHead: Boolean; override;
     function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
@@ -328,6 +332,11 @@ begin
   Result := AName;
 end;
 
+function TVcsChanges.BaseIsHead: Boolean;
+begin
+  Result := False;
+end;
+
 function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
 begin
   AText := '';
@@ -408,6 +417,14 @@ end;
 function TGitChanges.HasMergeBase: Boolean;
 begin
   Result := True;
+end;
+
+function TGitChanges.BaseIsHead: Boolean;
+var
+  mOutput: TArray<string>;
+begin
+  mOutput := Git(['rev-parse', 'HEAD']);
+  Result := (Length(mOutput) > 0) and SameText(Trim(mOutput[0]), FBase);
 end;
 
 function TGitChanges.RefBefore(ADays: Integer; ANow: TDateTime): string;

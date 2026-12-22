@@ -170,6 +170,7 @@ type
 implementation
 
 uses
+  System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
@@ -340,7 +341,11 @@ begin
     FBusy := False;
     Inc(FVersion);
     FReport.Refuse(BuildRefusal(mTarget.Project, False, mReason));
+    Exit;
   end;
+  // Erst jetzt: Beim Start kann die IDE offene Dateien speichern, der Build enthält sie. War er schon fertig, gilt die
+  // Zeit der EXE.
+  mTarget.BuildUtc := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
 procedure TAtlasIdeTests.Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
