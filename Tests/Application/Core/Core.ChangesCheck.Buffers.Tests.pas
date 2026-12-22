@@ -162,7 +162,7 @@ var
 begin
   mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'geschickt')], nil);
   try
-    mReader := mBuffers.Reader;
+    mReader := mBuffers.Reader();
     Assert.IsTrue(mReader(Path('A.pas'), mText));
     Assert.AreEqual('geschickt', mText);
     mReader := nil;

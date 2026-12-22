@@ -93,7 +93,6 @@ uses
   Atlas.Common.Checks.Memory,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Baseline,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.History.CoChange,
@@ -153,8 +152,8 @@ begin
     PrepareCheck(mStart, FRoot);
     FreeAndNil(FBuffers);
     FBuffers := TChangesBuffers.Create(ARequest.Texts, FServices.OpenTexts());
-    FCheck.ReadForm := FBuffers.Reader;
-    FSources := TLinterFiles.SourcesOf(nil, nil, FBuffers.Reader);
+    FCheck.ReadForm := FBuffers.Reader();
+    FSources := TLinterFiles.SourcesOf(nil, nil, FBuffers.Reader());
     TakeFiles(mVcs, ACancellation);
   finally
     mVcs.Free;
