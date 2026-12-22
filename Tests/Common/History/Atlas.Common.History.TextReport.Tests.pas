@@ -1,8 +1,8 @@
 ﻿unit Atlas.Common.History.TextReport.Tests;
 
 // Tests der Antwort der Suche im Verlauf (#2289) mit einer Versionsverwaltung im Speicher: Zeile je Commit mit
-// +n / −m, Dateien bei der Suche über das Repository, „Zuletzt entfernt“, erreichte Grenze, JSON, keine Treffer und
-// gescheitertes git.
+// +n / −m, Dateien bei der Suche über das Repository, „Zuletzt entfernt“, erreichte Grenze (Zahl, Zeit, Abbruch) mit
+// den geprüften Commits, flacher Klon, JSON, keine Treffer und gescheitertes git.
 
 interface
 
@@ -19,12 +19,24 @@ type
     procedure RepositorySearchListsFiles;
     [Test]
     procedure MarkdownNamesLimit;
+    /// <summary>Zeitgrenze und Abbruch: das bisherige Ergebnis mit der Zahl der geprüften Commits.</summary>
+    [Test]
+    procedure MarkdownNamesTimeLimitAndCancel;
+    /// <summary>Flacher Klon: Hinweis auf fehlende ältere Commits, auch ohne Treffer.</summary>
+    [Test]
+    procedure MarkdownNamesShallowClone;
+    /// <summary>Erste Elternlinie steht in der Kopfzeile.</summary>
+    [Test]
+    procedure HeaderNamesFirstParent;
     [Test]
     procedure NoCommitsGivesHint;
     [Test]
     procedure FailedGitGivesHint;
     [Test]
     procedure JsonHasCommitsAndLastRemoved;
+    /// <summary>JSON eines Teilergebnisses: Beginn, geprüfte Commits, Grund des Endes, Dauer.</summary>
+    [Test]
+    procedure JsonNamesPartialResult;
   end;
 
 implementation
@@ -38,15 +50,15 @@ uses
   Atlas.Common.History.TextReport;
 
 type
-  /// <summary>Versionsverwaltung im Speicher: liefert die gesetzten Commits und merkt sich die Anfrage.</summary>
+  /// <summary>Versionsverwaltung im Speicher: liefert das gesetzte Ergebnis und merkt sich die Anfrage.</summary>
   TTextHistoryFakeVcs = class(TInterfacedObject, ITextHistoryVcs)
   private
-    FCommits: TArray<TTextHistoryCommit>;
+    FResult: TTextHistoryResult;
     FFails: Boolean;
     FQuery: TTextHistoryQuery;
   public
-    function TextLog(const AQuery: TTextHistoryQuery; out ACommits: TArray<TTextHistoryCommit>): Boolean;
-    property Commits: TArray<TTextHistoryCommit> read FCommits write FCommits;
+    function TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
+    property Found: TTextHistoryResult read FResult write FResult;
     property Fails: Boolean read FFails write FFails;
     property LastQuery: TTextHistoryQuery read FQuery;
   end;
@@ -69,15 +81,14 @@ end;
 
 { TTextHistoryFakeVcs }
 
-function TTextHistoryFakeVcs.TextLog(const AQuery: TTextHistoryQuery;
-  out ACommits: TArray<TTextHistoryCommit>): Boolean;
+function TTextHistoryFakeVcs.TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
 begin
   FQuery := AQuery;
-  ACommits := nil;
+  AResult := Default(TTextHistoryResult);
   Result := not FFails;
   if Result then
   begin
-    ACommits := Copy(FCommits);
+    AResult := FResult;
   end;
 end;
 
@@ -90,16 +101,35 @@ begin
   Result.Limit := 20;
 end;
 
-function Answer(const ACommits: TArray<TTextHistoryCommit>; const AQuery: TTextHistoryQuery; AJson: Boolean): string;
+/// <summary>Ergebnis mit ACommits, das nach AChecked von 40 Commits wegen AStop endete.</summary>
+function Stopped(const ACommits: TArray<TTextHistoryCommit>; AStop: TTextHistoryStop;
+  AChecked: Integer): TTextHistoryResult;
+begin
+  Result := Default(TTextHistoryResult);
+  Result.Commits := ACommits;
+  Result.Start := 'f00d';
+  Result.Checked := AChecked;
+  Result.Total := 40;
+  Result.ElapsedMs := 12400;
+  Result.Stop := AStop;
+end;
+
+function AnswerOf(const AResult: TTextHistoryResult; const AQuery: TTextHistoryQuery; AJson: Boolean): string;
 var
   mVcs: TTextHistoryFakeVcs;
   mVcsRef: ITextHistoryVcs;
 begin
   mVcs := TTextHistoryFakeVcs.Create;
   mVcsRef := mVcs;
-  mVcs.Commits := ACommits;
+  mVcs.Found := AResult;
   Result := TTextHistoryReport.Answer(mVcsRef, AQuery, AJson);
   Assert.AreEqual(AQuery.Text, mVcs.LastQuery.Text, 'Anfrage weitergereicht');
+end;
+
+/// <summary>Antwort auf ein vollständiges Ergebnis mit ACommits.</summary>
+function Answer(const ACommits: TArray<TTextHistoryCommit>; const AQuery: TTextHistoryQuery; AJson: Boolean): string;
+begin
+  Result := AnswerOf(Stopped(ACommits, TTextHistoryStop.None, 40), AQuery, AJson);
 end;
 
 procedure TTextHistoryReportTests.MarkdownHasOneLinePerCommit;
@@ -138,8 +168,47 @@ var
 begin
   mQuery := Query('');
   mQuery.Limit := 1;
-  Assert.Contains(Answer([TextCommit('a1', 'A.pas', 1, 0)], mQuery, False), 'höchstens 1 Commits (limit)');
-  Assert.DoesNotContain(Answer([TextCommit('a1', 'A.pas', 1, 0)], Query(''), False), '(limit)');
+  Assert.Contains(AnswerOf(Stopped([TextCommit('a1', 'A.pas', 1, 0)], TTextHistoryStop.Limit, 7), mQuery, False),
+    'Grenze erreicht: höchstens 1 Commits (limit); 7 von 40 Commits geprüft, ältere fehlen.');
+  Assert.DoesNotContain(Answer([TextCommit('a1', 'A.pas', 1, 0)], mQuery, False), '(limit)',
+    'genau so viele Treffer wie erlaubt, alle geprüft');
+end;
+
+procedure TTextHistoryReportTests.MarkdownNamesTimeLimitAndCancel;
+var
+  mText: string;
+begin
+  mText := AnswerOf(Stopped([TextCommit('a1', 'A.pas', 1, 0)], TTextHistoryStop.TimeLimit, 7), Query(''), False);
+  Assert.Contains(mText, '1 Commit'#10, 'bisherige Treffer bleiben');
+  Assert.Contains(mText,
+    'Abgebrochen nach 12 s (Zeitlimit, vcs.timeoutSeconds): 7 von 40 Commits geprüft, ältere fehlen.');
+  mText := AnswerOf(Stopped(nil, TTextHistoryStop.Cancelled, 0), Query(''), False);
+  Assert.Contains(mText, 'Abgebrochen nach 12 s: 0 von 40 Commits geprüft');
+  Assert.Contains(mText, 'Kein Commit');
+end;
+
+procedure TTextHistoryReportTests.MarkdownNamesShallowClone;
+var
+  mResult: TTextHistoryResult;
+begin
+  mResult := Stopped([TextCommit('a1', 'A.pas', 1, 0)], TTextHistoryStop.None, 40);
+  Assert.DoesNotContain(AnswerOf(mResult, Query(''), False), 'Flacher Klon');
+  mResult.Shallow := True;
+  Assert.Contains(AnswerOf(mResult, Query(''), False), 'Flacher Klon');
+  Assert.Contains(AnswerOf(mResult, Query(''), True), '"shallow":true');
+  mResult.Commits := nil;
+  Assert.Contains(AnswerOf(mResult, Query(''), False), 'git fetch --unshallow');
+end;
+
+procedure TTextHistoryReportTests.HeaderNamesFirstParent;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('');
+  mQuery.FirstParent := True;
+  Assert.Contains(Answer([TextCommit('a1', 'A.pas', 1, 0)], mQuery, False),
+    '"ProcessMessages" (ganzes Wort, erste Elternlinie)');
+  Assert.Contains(Answer(nil, mQuery, True), '"firstParent":true');
 end;
 
 procedure TTextHistoryReportTests.NoCommitsGivesHint;
@@ -155,7 +224,7 @@ begin
   mVcs := TTextHistoryFakeVcs.Create;
   mVcsRef := mVcs;
   mVcs.Fails := True;
-  Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), False), 'vcs.timeoutSeconds');
+  Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), False), 'gescheitert');
   Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), True), '"failed":true');
 end;
 
@@ -180,6 +249,27 @@ begin
     Assert.IsFalse(mCommit.GetValue<Boolean>('moved'));
     Assert.AreEqual('2026-11-04T10:00:00Z', mCommit.GetValue<string>('date'));
     Assert.AreEqual(1, Integer(mCommit.GetValue<TJSONArray>('files').Count));
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TTextHistoryReportTests.JsonNamesPartialResult;
+var
+  mRoot: TJSONObject;
+begin
+  mRoot := TJSONObject.ParseJSONValue(AnswerOf(Stopped([TextCommit('5d03e7bbb', 'Src/A.pas', 2, 0)],
+    TTextHistoryStop.TimeLimit, 7), Query('Src/A.pas'), True)) as TJSONObject;
+  try
+    Assert.IsNotNull(mRoot);
+    Assert.IsFalse(mRoot.GetValue<Boolean>('complete'));
+    Assert.AreEqual('timeLimit', mRoot.GetValue<string>('stop'));
+    Assert.AreEqual('f00d', mRoot.GetValue<string>('start'));
+    Assert.AreEqual(7, mRoot.GetValue<Integer>('checked'));
+    Assert.AreEqual(40, mRoot.GetValue<Integer>('total'));
+    Assert.AreEqual(12400, mRoot.GetValue<Integer>('elapsedMs'));
+    Assert.AreEqual(1, mRoot.GetValue<Integer>('count'));
+    Assert.IsNull(mRoot.GetValue('failed'));
   finally
     mRoot.Free;
   end;

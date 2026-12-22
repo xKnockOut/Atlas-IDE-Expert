@@ -408,10 +408,11 @@ const
     'chine or in the release build. Evaluated per configuration and platform with inheritance (base configuration, configuration, platform groups), as the DprojReader reads them; macros the .dproj does not' +
     ' set ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)) stay as they are. Reported cases (option cases): absolute-path: a drive path (C:\\Tools) or UNC path (\\\\server\\share) outside the project folder; macros,' +
     ' relative paths and paths inside the project folder are fine. single-configuration: of the configurations of option configurations (default Debug and Release) an event is set only in some, per platfor' +
-    'm; different commands do not count. unchecked-command: copy, xcopy, del, erase, move or robocopy whose result nobody checks: the next line does not evaluate errorlevel, the line has no ||, and it is n' +
-    'ot the last command of the event (its exit code stops the build). With <Event>IgnoreExitCode true or <Event>CancelOnError false in the .dproj the last command counts too. Detecting unchecked commands ' +
-    'is a heuristic; batch logic over several lines stays silent when in doubt. A message names the level where the event is set (project, configuration, platform) and is reported once per level, at the pr' +
-    'oject name of the .dpr or .dpk. Option ignore: patterns (* and ?) for events that are local on purpose, as Configuration|Platform|Event (e.g. Debug|*|PostBuildEvent) or only the event name.",',
+    'm; different commands do not count. unchecked-command: copy, xcopy, del, erase, move or robocopy whose result nobody checks: neither the line itself nor the next one evaluates errorlevel, the line has' +
+    ' no ||, and it is not the last command of the event (its exit code stops the build). With <Event>IgnoreExitCode true or <Event>CancelOnError false in the .dproj the last command counts too. Detecting ' +
+    'unchecked commands is a heuristic; batch logic over several lines stays silent when in doubt. A message names the level where the event is set (project, configuration, platform) and is reported once p' +
+    'er level, at the project name of the .dpr or .dpk. Option ignore: patterns (* and ?) for events that are local on purpose, as Configuration|Platform|Event (e.g. Debug|*|PostBuildEvent) or only the eve' +
+    'nt name.",',
     '      "bad": "<PropertyGroup Condition=\"''$(Cfg_2_Win64)''!=''''\">   <!-- Release, Win64 only -->\n  <PostBuildEvent>copy \"$(OUTPUTPATH)\" C:\\Tools\\Kasse\\</PostBuildEvent>\n</PropertyGroup>",',
     '      "good": "<PropertyGroup Condition=\"''$(Base)''!=''''\">   <!-- Debug and Release -->\n  <PostBuildEvent>copy \"$(OUTPUTPATH)\" \"$(PROJECTDIR)\\..\\Deploy\\\"&#13;&#10;if errorlevel 1 exit 1</PostB' +
     'uildEvent>\n</PropertyGroup>",',

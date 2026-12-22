@@ -31,6 +31,12 @@ type
     procedure HintCountsServers;
     [Test]
     procedure ColumnsMatchTitles;
+    /// <summary>Stand: Fortschritt vor längster Anfrage, sonst leer.</summary>
+    [Test]
+    procedure ProgressTextNamesProgressOrRequest;
+    /// <summary>Übersicht: Zahl der Server, Speicher gesamt, schlechtester Zustand; ohne Server ein Hinweis.</summary>
+    [Test]
+    procedure OverviewSumsMemory;
     [Test]
     procedure DetailsShowActivity;
     [Test]
@@ -175,12 +181,46 @@ begin
   Assert.AreEqual('IDE-Server', mCells[0]);
   Assert.AreEqual('C:\Projekte\App', mCells[1], 'ohne Ziel der erste Ordner');
   Assert.AreEqual('ruht', mCells[2]);
-  Assert.AreEqual('300 MB', mCells[3]);
-  Assert.AreEqual('100', mCells[4]);
-  Assert.AreEqual('2.1.0', mCells[5]);
+  Assert.AreEqual('', mCells[3], 'ohne Fortschritt und Anfrage kein Stand');
+  Assert.AreEqual('300 MB', mCells[4]);
+  Assert.AreEqual('100', mCells[5]);
+  Assert.AreEqual('2.1.0', mCells[6]);
+  Assert.AreEqual('Stand', TMonitorServers.ColumnTitles[3]);
+  mEntry.Done := 12;
+  mEntry.Total := 40;
+  Assert.AreEqual('12 von 40', TMonitorServers.Columns(mEntry, cNow)[3]);
   mEntry.Target := 'C:\Projekte\App\App.dproj';
   Assert.AreEqual('C:\Projekte\App\App.dproj', TMonitorServers.PlaceOf(mEntry), 'Ziel vor Ordner');
   mCells := nil;
+end;
+
+procedure TMonitorServersTests.ProgressTextNamesProgressOrRequest;
+var
+  mEntry: TServerStatusEntry;
+begin
+  mEntry := ReadyEntry;
+  Assert.AreEqual('', TMonitorServers.ProgressText(mEntry));
+  mEntry.Running := 1;
+  mEntry.RunningMethod := 'textDocument/hover';
+  mEntry.RunningMs := 3500;
+  Assert.AreEqual('textDocument/hover seit 3 s', TMonitorServers.ProgressText(mEntry));
+  mEntry.Done := 12;
+  mEntry.Total := 40;
+  Assert.AreEqual('12 von 40', TMonitorServers.ProgressText(mEntry), 'Fortschritt vor Anfrage');
+end;
+
+procedure TMonitorServersTests.OverviewSumsMemory;
+var
+  mBusy: TServerStatusEntry;
+begin
+  mBusy := ReadyEntry;
+  mBusy.Running := 1;
+  mBusy.MemoryBytes := 100 * 1024 * 1024;
+  Assert.AreEqual('Server: 2 · Speicher gesamt: 400 MB · Zustand: arbeitet',
+    TMonitorServers.Overview(TArray<TServerStatusEntry>.Create(ReadyEntry, mBusy), cNow));
+  Assert.AreEqual<Int64>(400 * 1024 * 1024,
+    TMonitorServers.TotalMemory(TArray<TServerStatusEntry>.Create(ReadyEntry, mBusy)));
+  Assert.AreEqual('Keine Atlas-Server laufen.', TMonitorServers.Overview(nil, cNow));
 end;
 
 procedure TMonitorServersTests.DetailsShowActivity;

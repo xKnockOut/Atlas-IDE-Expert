@@ -1,0 +1,4 @@
+﻿### Neu
+- Build-Pipeline: Befehl „Build-Ereignisse anzeigen“ (Atlas.ShowBuildEvents, `buildPipeline.buildEvents`, Vorgabe an, dritter Teil von #3950). Er zeigt Pre-Build-, Pre-Link- und Post-Build-Ereignis des aktiven Projekts in der aktiven Konfiguration und Plattform im Meldungsfenster, ohne zu bauen: die Befehle, wie die IDE sie auswertet (`IOTABuildEventProvider`, sonst aus den Projektoptionen; die letzte Zeile nennt die Quelle), ob ein Fehler den Build abbricht, und die Befunde der Prüfung `buildEvents`. Verglichen wird mit Debug, in Debug mit der Release-Konfiguration.
+### Tests
+- DUnitX-Tests für den Abschnitt „Build-Ereignisse“: Vergleichskonfiguration, Sicht der IDE vor den Projektoptionen, fehlende Ereignisse, Zeilen und Zählung in beiden Sprachen, Einstellung `buildPipeline.buildEvents` (#3950).

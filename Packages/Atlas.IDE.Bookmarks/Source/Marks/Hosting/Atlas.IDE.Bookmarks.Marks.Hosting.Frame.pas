@@ -9,7 +9,10 @@
 /// den Marker der schnellen Lesezeichen (#1104): die Ziffer, bei
 /// unnummerierten einen Punkt. Schnelle ohne Namen zeigen die Methode grau als
 /// Namen; nicht gefundene stehen grau mit „nicht gefunden“ vor der Vorschau.
-/// Unten der Speicherort (lokal bzw. für das Team).
+/// Die Spalte „Datei“ nennt bei gleichnamigen Dateien den unterscheidenden
+/// Ordner (#3337). Unten der Ort des gewählten Lesezeichens mit gekürztem Pfad,
+/// bei „nicht gefunden“ mit dem Grund (auch als Tooltip der Zeile), und der
+/// Speicherort (lokal bzw. für das Team).
 /// Bedienung: Klick, Doppelklick oder Enter springt hin (OnOpen), F2 benennt
 /// um (OnRename), Entf löscht (OnDelete), Ziehen mit der Maus oder
 /// Strg+↑/↓ sortiert um (OnMove: Kennung vor eine andere stellen, '' = ans
@@ -60,6 +63,8 @@ type
       List: TListView;
       Empty: TLabel;
       Place: TLabel;
+      /// <summary>Ort des gewählten Lesezeichens (#3337).</summary>
+      Location: TLabel;
       Menu: TPopupMenu;
       OpenItem: TMenuItem;
       RenameItem: TMenuItem;
@@ -113,6 +118,10 @@ type
       procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       /// <summary>Merkt beim Drücken der Maustaste, ob eine Zeile und ob der Haken in „Nr.“ getroffen wurde.</summary>
       procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+      /// <summary>Andere Zeile gewählt: Ort in der Statuszeile.</summary>
+      procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+      /// <summary>Tooltip einer Zeile: ganzer Ort mit gekürztem Pfad, bei „nicht gefunden“ mit dem Grund.</summary>
+      procedure ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
       /// <summary>Umbenennen in der Liste nur, wenn es die Maus bzw. der Befehl erlaubt.</summary>
       procedure ListEditing(Sender: TObject; Item: TListItem; var AllowEdit: Boolean);
       /// <summary>Umbenannt in der Liste: übernimmt den getrimmten Namen über OnRename; leere Namen bleiben beim
@@ -159,6 +168,8 @@ type
     function Matches: TArray<Integer>;
     /// <summary>Kennung des Lesezeichens in der Zeile AIndex der Liste; '' ohne.</summary>
     function IdAt(AIndex: Integer): string;
+    /// <summary>Ort des Lesezeichens in der Zeile AItem; '' ohne.</summary>
+    function LocationOf(AItem: TListItem): string;
     /// <summary>Füllt die Liste nach Filter und „nur diese Datei“; ASelectId wählt ein Lesezeichen.</summary>
     procedure Refill(const ASelectId: string);
     /// <summary>Gruppe des gewählten Lesezeichens; '' ohne.</summary>
@@ -206,6 +217,8 @@ type
     property EmptyLabel: TLabel read FParts.Empty;
     /// <summary>Fußzeile mit dem Speicherort.</summary>
     property PlaceLabel: TLabel read FParts.Place;
+    /// <summary>Statuszeile mit dem Ort des gewählten Lesezeichens (#3337).</summary>
+    property LocationLabel: TLabel read FParts.Location;
     /// <summary>Kontextmenü der Liste.</summary>
     property Menu: TPopupMenu read FParts.Menu;
     /// <summary>Gezeigte Lesezeichen in der Reihenfolge der Liste.</summary>
@@ -237,6 +250,7 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
+  Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
@@ -286,9 +300,11 @@ begin
   Result.OnClick := AEvents.OnlyFileClick;
 end;
 
-function BuildPlace(AFrame: TAtlasBookmarksFrame): TLabel;
+/// <summary>Statuszeile unter der Liste; ATop ordnet mehrere, die größte steht ganz unten.</summary>
+function BuildStatusLine(AFrame: TAtlasBookmarksFrame; ATop: Integer): TLabel;
 begin
   Result := TAtlasStatusLabel.Create(AFrame);
+  Result.Top := ATop;
   Result.Parent := AFrame;
 end;
 
@@ -343,11 +359,14 @@ begin
   Result.ColumnClick := False;
   Result.DragMode := dmAutomatic;
   Result.PopupMenu := AMenu;
+  Result.ShowHint := True;
   AddColumns(Result, AFrame.CurrentPPI);
   Result.OnClick := AEvents.ListClick;
   Result.OnDblClick := AEvents.ListDblClick;
   Result.OnKeyDown := AEvents.ListKeyDown;
   Result.OnMouseDown := AEvents.ListMouseDown;
+  Result.OnSelectItem := AEvents.ListSelectItem;
+  Result.OnInfoTip := AEvents.ListInfoTip;
   Result.OnEditing := AEvents.ListEditing;
   Result.OnEdited := AEvents.ListEdited;
   Result.OnDragOver := AEvents.ListDragOver;
@@ -496,6 +515,16 @@ begin
   FFrame.FMouse.ClickedItem := FFrame.FParts.List.GetItemAt(X, Y) <> nil;
   FFrame.FMouse.ClickedCheck := FFrame.FMouse.ClickedItem and
     TAtlasBookmarkGroupView.HitsColumn(FFrame.FParts.List, X, Y, TAtlasBookmarksFrame.cNumberColumn);
+end;
+
+procedure TAtlasBookmarksFrame.TEvents.ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+begin
+  FFrame.FParts.Location.Caption := FFrame.LocationOf(FFrame.FParts.List.Selected);
+end;
+
+procedure TAtlasBookmarksFrame.TEvents.ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
+begin
+  InfoTip := FFrame.LocationOf(Item);
 end;
 
 procedure TAtlasBookmarksFrame.TEvents.ListEditing(Sender: TObject; Item: TListItem; var AllowEdit: Boolean);
@@ -666,7 +695,8 @@ begin
   mEvents := TEvents.Create(Self);
   FParts.Filter := BuildFilter(Self, mEvents);
   FParts.OnlyFile := BuildOnlyFile(Self, mEvents, FParts.Filter);
-  FParts.Place := BuildPlace(Self);
+  FParts.Location := BuildStatusLine(Self, 0);
+  FParts.Place := BuildStatusLine(Self, FParts.Location.Height);
   BuildMenu(Self, mEvents, FParts);
   FParts.List := BuildList(Self, mEvents, FParts.Menu);
   FParts.Empty := BuildEmpty(Self);
@@ -685,6 +715,15 @@ begin
   if (AIndex >= 0) and (AIndex <= High(FShown)) then
   begin
     Result := FShown[AIndex].Id;
+  end;
+end;
+
+function TAtlasBookmarksFrame.LocationOf(AItem: TListItem): string;
+begin
+  Result := '';
+  if (AItem <> nil) and (AItem.Index >= 0) and (AItem.Index <= High(FShown)) then
+  begin
+    Result := TAtlasMarksTipTexts.Place(FShown[AItem.Index]);
   end;
 end;
 
@@ -757,6 +796,8 @@ begin
   begin
     mList.Selected.MakeVisible(False);
   end;
+  // Ohne Fenster meldet die Liste die Auswahl nicht (OnSelectItem).
+  FParts.Location.Caption := LocationOf(mList.Selected);
   ApplyColumnOrder;
   // Hinweis nur ohne jedes Lesezeichen; ein Filter ohne Treffer zeigt die leere Liste.
   FParts.Empty.Visible := Length(FBookmarks) = 0;
@@ -955,7 +996,7 @@ begin
   begin
     mNumber := cAtlasQuickBookmarkDot;
   end;
-  Result := [ABookmark.DisplayName, ExtractFileName(ABookmark.FileName) + ':' + IntToStr(ABookmark.Line + 1),
+  Result := [ABookmark.DisplayName, ABookmark.FileLabel + ':' + IntToStr(ABookmark.Line + 1),
     ABookmark.Method, mPreview, mNumber];
 end;
 

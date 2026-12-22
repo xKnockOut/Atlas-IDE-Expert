@@ -47,14 +47,6 @@ const
   cPostBuild = 'PostBuildEvent';
   cPreBuild = 'PreBuildEvent';
 
-function Event(const AName, ACommand, ADebugCommand: string): TAtlasReleaseBuildEvent;
-begin
-  Result := Default(TAtlasReleaseBuildEvent);
-  Result.Name := AName;
-  Result.Command := ACommand;
-  Result.DebugCommand := ADebugCommand;
-end;
-
 function Options(const AEvents: TArray<TAtlasReleaseBuildEvent>): TAtlasReleaseOptions;
 begin
   Result := Default(TAtlasReleaseOptions);
@@ -87,7 +79,7 @@ procedure TAtlasReleaseBuildEventsTests.AbsolutePathOutsideTheProject;
 var
   mFindings: TAtlasReleaseFindings;
 begin
-  mFindings := TAtlasReleaseBuildEvents.Findings(Options([Event(cPostBuild,
+  mFindings := TAtlasReleaseBuildEvents.Findings(Options([TAtlasReleaseBuildEvent.New(cPostBuild,
     'copy "$(OUTPUTPATH)" C:\Tools\Kasse\' + cLf + 'if errorlevel 1 exit 1', 'copy "$(OUTPUTPATH)" C:\Tools\Kasse\' +
     cLf + 'if errorlevel 1 exit 1')]));
   Assert.AreEqual('path:PostBuildEvent:C:\Tools\Kasse\::0;', Text(mFindings));
@@ -99,7 +91,8 @@ const
   cCommand = 'copy "$(OUTPUTPATH)" "$(PROJECTDIR)\..\Deploy\"' + cLf + 'if errorlevel 1 exit 1' + cLf +
     'copy a.dll ..\out\ || exit 1' + cLf + 'copy b.dll C:\P\Deploy\ || exit 1';
 begin
-  Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(Options([Event(cPostBuild, cCommand, cCommand)]))));
+  Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(Options([
+    TAtlasReleaseBuildEvent.New(cPostBuild, cCommand, cCommand)]))));
 end;
 
 procedure TAtlasReleaseBuildEventsTests.UncheckedCommandNamesLine;
@@ -107,14 +100,14 @@ const
   cCommand = 'echo los' + cLf + 'xcopy a.dll out\' + cLf + 'echo fertig';
 begin
   Assert.AreEqual('unchecked:PreBuildEvent:xcopy::2;', Text(TAtlasReleaseBuildEvents.Findings(Options([
-    Event(cPreBuild, cCommand, cCommand)]))));
+    TAtlasReleaseBuildEvent.New(cPreBuild, cCommand, cCommand)]))));
 end;
 
 procedure TAtlasReleaseBuildEventsTests.LastCommandCountsOnlyWithIgnoredExitCode;
 var
   mEvent: TAtlasReleaseBuildEvent;
 begin
-  mEvent := Event(cPostBuild, 'echo los' + cLf + 'del alt.dll', 'echo los' + cLf + 'del alt.dll');
+  mEvent := TAtlasReleaseBuildEvent.New(cPostBuild, 'echo los' + cLf + 'del alt.dll', 'echo los' + cLf + 'del alt.dll');
   Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(Options([mEvent]))));
   mEvent.IgnoresExitCode := True;
   Assert.AreEqual('unchecked:PostBuildEvent:del::2;', Text(TAtlasReleaseBuildEvents.Findings(Options([mEvent]))));
@@ -123,18 +116,18 @@ end;
 procedure TAtlasReleaseBuildEventsTests.EventOnlyInReleaseOrOnlyInDebug;
 begin
   Assert.AreEqual('configuration:PreBuildEvent:Debug:Release:0;', Text(TAtlasReleaseBuildEvents.Findings(Options([
-    Event(cPreBuild, '', 'pwsh Tools\Update-Resources.ps1')]))));
+    TAtlasReleaseBuildEvent.New(cPreBuild, '', 'pwsh Tools\Update-Resources.ps1')]))));
   Assert.AreEqual('configuration:PostBuildEvent:Release:Debug:0;', Text(TAtlasReleaseBuildEvents.Findings(Options([
-    Event(cPostBuild, 'signtool sign Kasse.exe', ' ')]))));
+    TAtlasReleaseBuildEvent.New(cPostBuild, 'signtool sign Kasse.exe', ' ')]))));
 end;
 
 procedure TAtlasReleaseBuildEventsTests.ConfigurationComparisonNeedsDebug;
 var
   mOptions: TAtlasReleaseOptions;
 begin
-  mOptions := Options([Event(cPostBuild, 'signtool sign Kasse.exe', 'signtool  sign Kasse.exe')]);
+  mOptions := Options([TAtlasReleaseBuildEvent.New(cPostBuild, 'signtool sign Kasse.exe', 'signtool  sign Kasse.exe')]);
   Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(mOptions)), 'unterschiedliche Befehle zählen nicht');
-  mOptions := Options([Event(cPostBuild, 'signtool sign Kasse.exe', '')]);
+  mOptions := Options([TAtlasReleaseBuildEvent.New(cPostBuild, 'signtool sign Kasse.exe', '')]);
   mOptions.HasDebugConfiguration := False;
   Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(mOptions)), 'ohne Konfiguration Debug');
   mOptions.HasDebugConfiguration := True;
@@ -149,7 +142,8 @@ var
 begin
   Assert.IsTrue(TAtlasReleaseChecks.Defaults.Items[TAtlasReleaseCheck.BuildEvents].Enabled, 'Vorgabe an');
   Assert.AreEqual('release-build-events', TAtlasReleaseGuard.cRuleIds[TAtlasReleaseCheck.BuildEvents]);
-  mOptions := Options([Event(cPostBuild, 'copy x C:\Tools\ || exit 1', 'copy x C:\Tools\ || exit 1')]);
+  mOptions := Options([TAtlasReleaseBuildEvent.New(cPostBuild, 'copy x C:\Tools\ || exit 1',
+    'copy x C:\Tools\ || exit 1')]);
   mAll := TAtlasReleaseGuard.Evaluate(TAtlasReleaseSettings.Create(True, 'warn', 'Release',
     TAtlasReleaseChecks.Defaults.ToText), mOptions);
   mWithout := TAtlasReleaseGuard.Evaluate(TAtlasReleaseSettings.Create(True, 'warn', 'Release', '-buildEvents'),

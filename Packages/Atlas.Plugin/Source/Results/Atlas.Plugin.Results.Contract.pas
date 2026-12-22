@@ -12,6 +12,18 @@ type
   /// <summary>Eintrag einer Liste mit Kennung (etwa eine Notiz, #545) bearbeiten bzw. löschen.</summary>
   TAtlasResultsItemAction = reference to procedure(const AItemId: string);
 
+  /// <summary>Weiterer Eintrag im Kontextmenü eines Eintrags; Run bekommt dessen Kennung.</summary>
+  TAtlasResultsItemCommand = record
+    Caption: string;
+    Run: TAtlasResultsItemAction;
+    /// <summary>Eintrag mit Beschriftung ACaption und Aktion ARun.</summary>
+    class function Make(const ACaption: string; const ARun: TAtlasResultsItemAction): TAtlasResultsItemCommand; static;
+  end;
+
+  /// <summary>Weitere Einträge des Kontextmenüs für den Eintrag AItemId; gefragt bei jedem Öffnen des Menüs.
+  /// </summary>
+  TAtlasResultsItemMenu = reference to function(const AItemId: string): TArray<TAtlasResultsItemCommand>;
+
   /// <summary>Eintrag einer Liste mit Kennung: Text, Ort für den Sprung (Line 0-basiert).</summary>
   TAtlasResultsItem = record
     Id: string;
@@ -43,8 +55,20 @@ type
     /// <summary>Doppelklick bzw. Enter auf einem Eintrag statt des Sprungs zu FileName und Line (etwa eine
     /// Komponente im Designer wählen, #524); nil = Sprung.</summary>
     OnOpen: TAtlasResultsItemAction;
+    /// <summary>Weitere Einträge des Kontextmenüs zwischen Bearbeiten und Löschen (etwa verwaiste Notiz neu anheften,
+    /// #3334); nil = keine.</summary>
+    Menu: TAtlasResultsItemMenu;
   end;
 
 implementation
+
+{ TAtlasResultsItemCommand }
+
+class function TAtlasResultsItemCommand.Make(const ACaption: string;
+  const ARun: TAtlasResultsItemAction): TAtlasResultsItemCommand;
+begin
+  Result.Caption := ACaption;
+  Result.Run := ARun;
+end;
 
 end.

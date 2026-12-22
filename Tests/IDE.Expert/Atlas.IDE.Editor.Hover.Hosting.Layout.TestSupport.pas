@@ -144,6 +144,8 @@ begin
   Result.Facts.Code := 'Code';
   Result.Facts.Cleared := 'gelöst in %s';
   Result.Facts.MoreEvents := '+ %d weitere';
+  Result.Facts.Effects := 'Wirkungen:';
+  Result.Facts.FirstSite := 'Erste Stelle:';
   Result.Facts.Raises := 'Kann auslösen (Tiefe %d)';
   Result.Facts.Rtl := 'RTL';
   Result.Facts.Incomplete := 'unvollständig';

@@ -115,7 +115,7 @@ type
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
-    SettingsDiagnosticsHangAnalysis);
+    SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort);
 
   TAtlasSettingsStrings = class
   public
@@ -574,7 +574,8 @@ const
      'Zurückhalten betrifft',
      'Nur Hinweise',
      'Hinweise und Warnungen',
-     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)'),
+     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
+     'Statusseite aller Atlas-Server unter http://127.0.0.1:<Port>/ (Port, 0 = aus)'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -1015,7 +1016,8 @@ const
      'Holding back covers',
      'Hints only',
      'Hints and warnings',
-     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)'));
+     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
+     'Status page of all Atlas servers at http://127.0.0.1:<port>/ (port, 0 = off)'));
 
 { TAtlasSettingsStrings }
 
