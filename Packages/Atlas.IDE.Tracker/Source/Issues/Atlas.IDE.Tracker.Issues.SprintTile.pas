@@ -88,7 +88,6 @@ type
     FLoading: Boolean;
     // Stand für den Tracker FTargetKey (Wechsel des Projekts: aus dem Zwischenspeicher neu).
     FTargetKey: string;
-    FPrepared: Boolean;
     FState: TAtlasSprintState;
     FLoadedTick: UInt64;
     /// <summary>Willkommensseite über die geänderte Kachel benachrichtigen.</summary>
@@ -98,7 +97,7 @@ type
     /// <summary>Tracker des aktuellen Projekts in ATarget; False ohne.</summary>
     function CurrentTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Auf den Tracker ATarget umstellen; bei einem anderen Tracker gilt der Stand aus dem
-    /// Zwischenspeicher.</summary>
+    /// Zwischenspeicher, beim selben der im Speicher.</summary>
     procedure Prepare(const ATarget: TAtlasTrackerTarget);
     /// <summary>Abfrage starten, wenn sie fällig ist oder AForce gilt.</summary>
     procedure Load(AForce: Boolean);
@@ -112,10 +111,6 @@ type
     procedure CancelLoad;
     /// <summary>Ist eine neue Abfrage fällig?</summary>
     function Due: Boolean;
-    /// <summary>Nach dem Bericht des Trackers fragen? Nur mit Diagramm, sonst zeigt ihn niemand.</summary>
-    class function ReportWanted: Boolean; static;
-    /// <summary>Aktuelle Zeit in UTC.</summary>
-    class function NowUtc: TDateTime; static;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
     constructor Create(const AHooks: TAtlasSprintHooks; const ACacheFolder: string);
@@ -149,7 +144,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport,
   Atlas.Plugin.CiBuild.Contract,
@@ -247,21 +241,24 @@ end;
 
 procedure TAtlasIdeSprint.Prepare(const ATarget: TAtlasTrackerTarget);
 begin
-  if FPrepared and SameText(FTargetKey, ATarget.Key) then
+  // Derselbe Tracker: Was im Speicher steht, ist mindestens so neu wie der Zwischenspeicher.
+  if SameText(FTargetKey, ATarget.Key) then
   begin
     Exit;
   end;
   // Anderer Tracker: laufende Abfrage gilt nicht mehr, letzter Stand aus dem Zwischenspeicher.
-  if not SameText(FTargetKey, ATarget.Key) then
-  begin
-    Inc(FGeneration);
-    CancelLoad;
-    FLoading := False;
-    FLoadedTick := 0;
-  end;
-  FPrepared := True;
+  Inc(FGeneration);
+  CancelLoad;
+  FLoading := False;
+  FLoadedTick := 0;
   FTargetKey := ATarget.Key;
   FState.Restore(FCacheFolder, ATarget, cCacheName, cWorkDaysName);
+end;
+
+/// <summary>Nach dem Bericht des Trackers fragen? Nur mit Diagramm, sonst zeigt ihn niemand.</summary>
+function ReportWanted: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesSprintReport and TAtlasSettings.Current.IssuesSprintBurndown;
 end;
 
 procedure TAtlasIdeSprint.Load(AForce: Boolean);
@@ -275,7 +272,9 @@ begin
   end;
   Inc(FGeneration);
   mGeneration := FGeneration;
-  FLoadedTick := GetTickCount64;
+  FLoadedTick := TThread.GetTickCount64;
+  // Schon mit der Frage: Auch nach einem Fehlschlag fehlt der Bericht nicht, sonst fragte die Kachel gleich wieder.
+  FState.WithReport := mJob.WithReport;
   if mJob.Transport = nil then
   begin
     Loaded(mGeneration, mJob.Target, TAtlasSprintResult.Failed(FState.Calendar, TAtlasCiFetchError.Unauthorized));
@@ -317,6 +316,7 @@ begin
     mProvider := FHooks.Provider(mTarget.Provider);
   end;
   AJob.Target := mTarget;
+  AJob.WithReport := ReportWanted;
   AJob.Boards := TAtlasIdeBoard.BoardsOf(mProvider);
   Result := (AForce or Due) and (mProvider <> nil) and (AJob.Boards <> nil);
   if Result and Assigned(FHooks.Transport) then
@@ -344,7 +344,6 @@ begin
   end;
   // issues.sprint.compare aus: kein früherer Sprint wird gefragt.
   mJob.Compare := TAtlasSettings.Current.IssuesSprintCompare;
-  mJob.WithReport := ReportWanted;
   mJob.Outcome := TAtlasSprintResult.Failed(FState.Calendar, TAtlasCiFetchError.Network);
   if not FWorker.Run(
     procedure
@@ -392,7 +391,7 @@ begin
     Changed;
     Exit;
   end;
-  FState.Take(AResult, NowUtc);
+  FState.Take(AResult, TAtlasSprintLoad.NowUtc);
   TAtlasTrackerBoard.Save(FCacheFolder, ATarget, cCacheName, FState.Snapshot);
   TAtlasSprintLoad.SaveReport(FCacheFolder, ATarget, FState.Report);
   if AResult.CalendarKnown then
@@ -417,18 +416,8 @@ end;
 
 function TAtlasIdeSprint.Due: Boolean;
 begin
-  Result := TAtlasSprintLoad.Due(FLoadedTick, GetTickCount64, TAtlasMyIssues.cDueMinutes,
+  Result := TAtlasSprintLoad.Due(FLoadedTick, TThread.GetTickCount64, TAtlasMyIssues.cDueMinutes,
     FState.Lacks(TAtlasSettings.Current.IssuesSprintCompare, ReportWanted));
-end;
-
-class function TAtlasIdeSprint.ReportWanted: Boolean;
-begin
-  Result := TAtlasSettings.Current.IssuesSprintReport and TAtlasSettings.Current.IssuesSprintBurndown;
-end;
-
-class function TAtlasIdeSprint.NowUtc: TDateTime;
-begin
-  Result := TAtlasSprintLoad.NowUtc;
 end;
 
 procedure TAtlasIdeSprint.Start;
@@ -463,8 +452,12 @@ begin
     Exit;
   end;
   UpdateTileInfo;
-  // Anderes Projekt bzw. andere Zuordnung: Stand aus dem Zwischenspeicher des neuen Trackers.
-  FPrepared := False;
+  // Die neuen Einstellungen (Zugang, Adresse) können den Grund eines Fehlschlags beheben: gleich wieder fragen.
+  if FState.Stale and not FLoading then
+  begin
+    FLoadedTick := 0;
+  end;
+  // Anderes Projekt bzw. andere Zuordnung stellt View um (Prepare).
   Changed;
 end;
 
@@ -558,7 +551,7 @@ begin
   begin
     mPrevious := FState.Previous;
   end;
-  Result.Sprint := TAtlasTrackerSprint.View(FState.Snapshot, FState.Calendar, NowUtc, mPrevious);
+  Result.Sprint := TAtlasTrackerSprint.View(FState.Snapshot, FState.Calendar, TAtlasSprintLoad.NowUtc, mPrevious);
   if mSettings.IssuesSprintReport and FState.Report.Fits(FState.Snapshot.Board.Id, FState.Snapshot.Sprint.Id) then
   begin
     // Passt der Bericht nicht zu den Tagen, bleibt die eigene Rechnung.
