@@ -151,6 +151,10 @@ type
 implementation
 
 uses
+  // Winapi.Windows: Delphi expandiert RenameFile nur damit (H2443).
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ENDIF}
   System.TypInfo,
   Atlas.Tests.LocalHistory,
   Atlas.Plugin.Files.Contract,
