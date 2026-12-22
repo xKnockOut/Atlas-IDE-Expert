@@ -440,7 +440,7 @@ begin
   Assert.IsFalse(mView.Stale);
   Assert.AreEqual('2', mView.Rows[1].Id);
   Assert.AreEqual('v2', mView.Rows[1].Name);
-  Assert.IsTrue(mView.Rows[1].ReleaseDate = EncodeDate(2026, 12, 24));
+  Assert.AreEqual('2026-12-24', FormatDateTime('yyyy-mm-dd', mView.Rows[1].ReleaseDate));
   Assert.AreEqual(1, mView.Rows[1].Counts.Blocked);
   Assert.AreEqual('v2 als veröffentlicht markieren …', mView.Rows[1].ReleaseText);
   Assert.AreEqual('1 offenes Issue verschieben …', mView.Rows[0].MoveText);

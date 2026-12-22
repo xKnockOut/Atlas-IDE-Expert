@@ -166,7 +166,7 @@ begin
   Assert.IsTrue(mAfter.Versions[0].Counts.BlockedAtLeast);
   Assert.IsFalse(mAfter.Versions[0].Released or mAfter.Versions[0].Archived);
   Assert.IsTrue(mAfter.Versions[1].Released and mAfter.Versions[1].Archived);
-  Assert.IsTrue(mAfter.Versions[1].ReleaseDate = 0);
+  Assert.AreEqual(0, Integer(Trunc(mAfter.Versions[1].ReleaseDate)));
   Assert.IsFalse(mAfter.Versions[1].Counts.Known);
 end;
 

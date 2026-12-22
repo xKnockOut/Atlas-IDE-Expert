@@ -744,10 +744,10 @@ begin
   Assert.IsTrue(mSource() = nil, 'vor Start');
   StartTiles;
   mExpected := FTiles.BoardVersions;
-  Assert.IsTrue(mSource() = mExpected);
+  Assert.AreSame(mExpected, mSource());
   FTiles.Refresh;
   Assert.IsTrue(FBoard.FShows > 0, 'neu gezeichnet');
-  Assert.IsTrue(FBoard.FSource = mExpected);
+  Assert.AreSame(mExpected, FBoard.FSource);
   FTiles.Stop;
   Assert.IsTrue(mSource() = nil, 'nach Stop');
 end;

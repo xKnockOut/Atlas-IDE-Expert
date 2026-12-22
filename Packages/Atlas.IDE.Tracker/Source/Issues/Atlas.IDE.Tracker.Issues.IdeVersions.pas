@@ -296,6 +296,8 @@ begin
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
   FQuery := TAtlasIdeVersionQuery.Create(AHooks.Query, ACacheFolder, FWorker);
   FQueryRef := FQuery;
+  FRelease := TAtlasTrackerVersionRelease.Create(ReleaseHooks);
+  FReleaseRef := FRelease;
 end;
 
 destructor TAtlasIdeVersions.Destroy;
@@ -312,8 +314,6 @@ begin
     Exit;
   end;
   FStarted := True;
-  FRelease := TAtlasTrackerVersionRelease.Create(ReleaseHooks);
-  FReleaseRef := FRelease;
   UpdateInfo;
 end;
 
@@ -329,8 +329,6 @@ begin
   CancelOpen;
   FQuery.Stop;
   FWorker.Stop(cStopWaitMs);
-  FRelease := nil;
-  FReleaseRef := nil;
   FProgress := '';
   // Die Haken halten den Besitzer: Stop löst den Ring.
   FHooks := Default(TAtlasTrackerVersionHooks);
