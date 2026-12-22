@@ -32,7 +32,9 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Documents.ConflictMarkers,
+  Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.ConflictMarkers,
+  Atlas.Common.Documents.ConflictRanges,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Rules.Conflicts;
@@ -65,7 +67,7 @@ begin
   begin
     mTitle := mTitle + cTexts[TMergeConflictText.LabelSuffix].Fmt([ALabel]);
   end;
-  Result := TRuleFix.Create(mTitle, TConflictMarkers.EditsFor(ABlock, AChoice));
+  Result := TRuleFix.Create(mTitle, TConflictRanges.EditsFor(ABlock, AChoice));
   Result.Alternative := True;
 end;
 
@@ -85,7 +87,7 @@ var
 begin
   for mBlock in TConflictMarkers.Find(AContext.Text) do
   begin
-    AReport.Add(TConflictMarkers.RangeOf(mBlock), TConflictMarkers.Describe(mBlock),
+    AReport.Add(TConflictRanges.RangeOf(mBlock), TConflictRanges.Describe(mBlock),
       [FixFor(mBlock, TConflictChoice.Mine, TMergeConflictText.TakeMine, mBlock.MineLabel),
       FixFor(mBlock, TConflictChoice.Theirs, TMergeConflictText.TakeTheirs, mBlock.TheirsLabel),
       FixFor(mBlock, TConflictChoice.Both, TMergeConflictText.TakeBoth, '')]);
