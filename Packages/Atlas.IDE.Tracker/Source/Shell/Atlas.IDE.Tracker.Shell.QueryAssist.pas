@@ -42,8 +42,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.Settings.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Ci;
 
 { TAtlasTrackerShellQueryAssist }
 
@@ -82,11 +81,7 @@ end;
 
 class function TAtlasTrackerShellQueryAssist.Current: IAtlasQueryAssist;
 begin
-  Result := nil;
-  if TAtlasSettings.Current.IssuesQueryAssist then
-  begin
-    Result := FAssistRef;
-  end;
+  Result := TAtlasIdeQueryAssist.Offered(FAssistRef);
 end;
 
 class function TAtlasTrackerShellQueryAssist.TargetOf(const AConnections: TArray<TAtlasTrackerConnection>;

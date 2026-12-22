@@ -16,7 +16,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Results.Model,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IdeMentions,
@@ -103,6 +102,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.UnitIssueTexts;

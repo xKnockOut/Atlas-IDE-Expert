@@ -102,6 +102,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CodeLinkHooks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueLists.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssuesLink.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Mentions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueCounts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.TestResults.pas"/>
@@ -198,6 +199,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeMentions.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeQueryInfo.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeQueryAssist.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.RequestCancel.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeUnitCounts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeMentionList.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.UnitIssueTexts.pas"/>

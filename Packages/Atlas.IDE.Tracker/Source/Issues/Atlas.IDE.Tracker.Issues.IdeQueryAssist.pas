@@ -119,6 +119,8 @@ type
       const ADone: TAtlasQueryAnswerProc);
     /// <inheritdoc/>
     procedure Cancel;
+    /// <summary>AAssist für ein Eingabefeld; nil mit issues.queryAssist aus.</summary>
+    class function Offered(const AAssist: IAtlasQueryAssist): IAtlasQueryAssist; static;
     /// <summary>Beim Abmelden des Moduls: abbrechen, kurz auf Threads warten, Haken lösen; danach wirkungslos.
     /// </summary>
     procedure Stop;
@@ -130,7 +132,9 @@ uses
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Diagnostics.Shutdown;
+  Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.RequestCancel;
 
 /// <summary>Schlüssel der Ablage: Tracker, Projekt, Einfügemarke und Text.</summary>
 function QuestionKey(const ATarget: TAtlasTrackerTarget; const AText: string; ACaret: Integer): string;
@@ -335,11 +339,16 @@ procedure TAtlasIdeQueryAssist.Cancel;
 begin
   // Die Antwort einer abgebrochenen Anfrage zählt nicht mehr (Generation).
   Inc(FGeneration);
-  if FCancel <> nil then
+  TAtlasRequestCancel.Drop(FCancel);
+end;
+
+class function TAtlasIdeQueryAssist.Offered(const AAssist: IAtlasQueryAssist): IAtlasQueryAssist;
+begin
+  Result := nil;
+  if TAtlasSettings.Current.IssuesQueryAssist then
   begin
-    FCancel.Cancel;
+    Result := AAssist;
   end;
-  FCancel := nil;
 end;
 
 procedure TAtlasIdeQueryAssist.Stop;

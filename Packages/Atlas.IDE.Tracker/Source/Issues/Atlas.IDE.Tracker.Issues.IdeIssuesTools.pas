@@ -111,11 +111,7 @@ end;
 
 function TAtlasIdeIssuesTools.Assist: IAtlasQueryAssist;
 begin
-  Result := nil;
-  if TAtlasSettings.Current.IssuesQueryAssist then
-  begin
-    Result := FAssistRef;
-  end;
+  Result := TAtlasIdeQueryAssist.Offered(FAssistRef);
 end;
 
 function TAtlasIdeIssuesTools.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
