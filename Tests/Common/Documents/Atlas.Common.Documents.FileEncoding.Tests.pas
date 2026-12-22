@@ -193,7 +193,7 @@ var
 begin
   mText := TFileEncoding.Decode(TBytes.Create($E4, $F6, $FC, $DF, $80), mFormat);
   Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Ansi1252, mFormat.Encoding);
-  Assert.AreEqual(#$E4#$F6#$FC#$DF#$20AC, mText);
+  Assert.AreEqual(#$00E4#$00F6#$00FC#$00DF#$20AC, mText);
 end;
 
 procedure TFileEncodingTests.DetectsDominantLineBreak;
@@ -229,7 +229,7 @@ var
 begin
   mOriginal := TBytes.Create($EF, $BB, $BF, $61, $C3, $A4, $0D, $0A, $62);
   mText := TFileEncoding.Decode(mOriginal, mFormat);
-  Assert.AreEqual('a'#$E4#13#10'b', mText);
+  Assert.AreEqual('a'#$00E4#13#10'b', mText);
   Assert.IsTrue(SameBytes(mOriginal, TFileEncoding.Encode(mText, mFormat)));
 end;
 
@@ -241,7 +241,7 @@ var
 begin
   mOriginal := TBytes.Create($FF, $FE, $E4, $00, $0A, $00);
   mText := TFileEncoding.Decode(mOriginal, mFormat);
-  Assert.AreEqual(#$E4#10, mText);
+  Assert.AreEqual(#$00E4#10, mText);
   Assert.AreEqual<TLineBreakStyle>(TLineBreakStyle.LF, mFormat.LineBreak);
   Assert.IsTrue(SameBytes(mOriginal, TFileEncoding.Encode(mText, mFormat)));
 end;
@@ -361,7 +361,7 @@ procedure TFileEncodingDefaultTests.Utf8StaysUtf8WithAnsiDefault;
 var
   mFormat: TFileFormat;
 begin
-  Assert.AreEqual('a'#$E4, TFileEncoding.DecodeWithCodePage(TBytes.Create($61, $C3, $A4), mFormat, 1250));
+  Assert.AreEqual('a'#$00E4, TFileEncoding.DecodeWithCodePage(TBytes.Create($61, $C3, $A4), mFormat, 1250));
   Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Utf8, mFormat.Encoding);
 end;
 
@@ -433,7 +433,7 @@ begin
   Assert.IsFalse(TFileEncoding.TryLoadText('', mText), 'ohne Namen');
   WriteBytes(mFileName, TBytes.Create($C3, $A4));
   Assert.IsTrue(TFileEncoding.TryLoadText(mFileName, mText));
-  Assert.AreEqual(#$E4, mText);
+  Assert.AreEqual(#$00E4, mText);
   mText := '';
 end;
 
@@ -445,16 +445,16 @@ begin
   mFileName := FFolder + 'Projekt.dproj';
   // UTF-8 ohne BOM: TFile.ReadAllText läse "Ã¤".
   WriteBytes(mFileName, TBytes.Create($C3, $A4, $0D, $0A, $62, $0D, $0A));
-  Assert.AreEqual(#$E4#13#10'b'#13#10, TFileEncoding.LoadText(mFileName));
+  Assert.AreEqual(#$00E4#13#10'b'#13#10, TFileEncoding.LoadText(mFileName));
   mLines := TFileEncoding.LoadLines(mFileName);
   Assert.AreEqual(2, Integer(Length(mLines)));
-  Assert.AreEqual(#$E4, mLines[0]);
+  Assert.AreEqual(#$00E4, mLines[0]);
   Assert.AreEqual('b', mLines[1]);
   // ANSI (ungültiges UTF-8) bleibt ANSI.
   WriteBytes(mFileName, TBytes.Create($E4, $0A, $62));
   mLines := TFileEncoding.LoadLines(mFileName);
   Assert.AreEqual(2, Integer(Length(mLines)));
-  Assert.AreEqual(#$E4, mLines[0]);
+  Assert.AreEqual(#$00E4, mLines[0]);
   WriteBytes(mFileName, nil);
   Assert.AreEqual(0, Integer(Length(TFileEncoding.LoadLines(mFileName))));
 end;
