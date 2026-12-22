@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Robustness, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnRobustness: array[0..222] of string = (
+  cCatalogLinesEnRobustness: array[0..225] of string = (
     '{',
     '      "id": "random-without-randomize",',
     '      "name": "Random without Randomize",',
@@ -219,6 +219,9 @@ const
     'ants to uses (Variants when the unit names SysUtils or Classes without namespace).",',
     '      "bad": "uses\n  System.SysUtils;\n…\nvar Wert: Variant;",',
     '      "good": "uses\n  System.SysUtils, System.Variants;\n…\nvar Wert: Variant;",',
+    '      "compilerCodes": [',
+    '        "W1040"',
+    '      ],',
     '      "level": "B",',
     '      "safeFix": true,',
     '      "profiles": [',

@@ -314,6 +314,21 @@ Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenst
 - Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
 - Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
 
+<a id="window-atlasrulegaps"></a>
+### Regellücken nach einem Build (#3933)
+
+Der Compiler warnt, Atlas aber nicht? Solche Meldungen sind Vorlagen für neue Prüfregeln. Atlas sammelt sie nach jedem Build von selbst.
+
+- Wann: Nach jedem Build des Benutzers vergleicht der laufende Atlas-Server die Meldungen des Compilers mit den Befunden der Prüfregeln an derselben Stelle (gleiche Datei, Zeile ±2, Code → Regel wie bei `explain_compiler_message`). W1035 meldet der Compiler am Ende der Funktion; dort zählt auch ein Befund an ihrem Kopf. Bei W1033 (implizit importierte Unit) und W1201 bis W1208 (XML-Kommentare) genügt ein Befund der Regel in der Datei. Was keine Regel meldet, merkt er sich; deckt später eine Regel die Meldung, verschwindet der Eintrag mit dem nächsten Build. Läuft kein Server, startet Atlas dafür keinen; der Build bleibt dann unverglichen, und der Dialog sagt es. Die Prüfung im Hintergrund nach dem Speichern zählt nicht.
+- Was nicht zählt: Folgefehler, Meldungen ohne Datei, fehlende Units, Dateien oder Packages und Meldungen in fremden Bibliotheken (RTL). Nicht verglichen werden auch Meldungen, deren Regeln in der Datei ausgeschaltet sind, und alle Meldungen mit Regel, solange der Index noch lädt; Codes ohne Regel sind immer Lücken. Ein mit `lsp-ignore` unterdrückter Befund deckt seine Meldung nicht.
+- Gibt es Lücken, steht nach dem Build eine Zeile in der Meldungsansicht. *Atlas › Build › Regellücken …* öffnet den Dialog „Atlas-Regellücken“: oben je Compilercode Anzahl, letzter Zeitpunkt, Delphi-Version und Beispiel, darunter die Stellen des gewählten Codes und die Quellzeile mit markiertem Namen.
+- Eingabetaste oder Doppelklick auf eine Stelle springt in den Editor, Entf entfernt die Stelle bzw. in der oberen Liste alle Stellen des Codes, „Leeren“ löscht alles nach einer Frage.
+- „Als Issue-Entwurf kopieren“ legt einen fertigen Entwurf für eine neue Regel in die Zwischenablage. „Minimalfall erzeugen …“ verkleinert die Unit zur gewählten Stelle zu einem kleinen Beispiel (Typen anderer Units werden zu Stummeln, Namen, Zeichenketten und Kommentare des Projekts ersetzt) und zeigt es zum Kürzen und Kopieren. Der Fall ist ungeprüft: Ob die Meldung bleibt, zeigt erst ein Build mit Delphi. Hat sich die Zeile seit dem Build verschoben, findet Atlas sie an ihrem Text wieder; steht sie nicht mehr da, gibt es keinen Fall.
+- Speicher: `regelluecken.json` im Datenordner von Atlas (`%LOCALAPPDATA%\Atlas`), dasselbe Format wie bei `AtlasServer --rule-gaps-store`; Einträge bleiben 90 Tage. Atlas sendet nichts.
+- Einstellung `build.ruleGaps` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, keine Zeile, und der Befehl verschwindet. Der Dialog merkt sich seine Größe.
+- Befehl `Atlas.RuleGaps` (Atlas-Menü › Build › Regellücken …); der Server rechnet (`atlas.server.ruleGaps`, Kern in `Atlas.Common.Compiler.RuleGapScan`).
+- Grenze: Der Eintrag im Kontextmenü der Meldungsansicht der IDE fehlt noch (#3949).
+
 ### Falsche Error-Insight-Meldungen erkennen (#567)
 
 Die eingebaute Error Insight der IDE meldet manchmal Fehler, die der Compiler nicht kennt (rote Wellen unter gültigem Code, besonders bei großen Projekten, Generics oder Include-Dateien). Atlas vergleicht sie nach dem Bauen mit dem Compiler und zeigt, welche Fehler der Error Insight sich nicht bestätigen.

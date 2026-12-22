@@ -54,6 +54,8 @@ type
     procedure TakesStabilityBook;
     [Test]
     procedure StabilityFileNameIsThatOfTheBook;
+    [Test]
+    procedure TakesMainThreadTimes;
   end;
 
 implementation
@@ -293,6 +295,20 @@ end;
 procedure THangPackageTests.StabilityFileNameIsThatOfTheBook;
 begin
   Assert.AreEqual(TStabilityBook.cFileName, THangPackage.cStabilityFileName);
+end;
+
+procedure THangPackageTests.TakesMainThreadTimes;
+var
+  mResult: THangPackageResult;
+begin
+  mResult := THangPackage.Read(THangSamples.Zip(['plugin/atlas.log', 'Main-Thread.json'],
+    [THangSamples.AtlasLog, '{"modules":[]}']));
+  Assert.AreEqual('', mResult.Problem);
+  Assert.AreEqual('{"modules":[]}', mResult.MainThread);
+  // Allein ist die Datei kein Paket mit Hängern.
+  mResult := THangPackage.ReadFiles(['main-thread.json'], [THangSamples.Utf8('{}')]);
+  Assert.AreNotEqual('', mResult.Problem);
+  Assert.AreEqual('', THangPackage.Read(THangSamples.Package).MainThread);
 end;
 
 initialization

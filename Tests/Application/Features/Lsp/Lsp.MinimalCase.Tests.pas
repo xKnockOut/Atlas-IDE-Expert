@@ -25,6 +25,9 @@ type
     procedure RefusesMissingArguments;
     [Test]
     procedure RefusesMissingRule;
+    /// <summary>Zu einer Compilermeldung (#3933) steht "code" statt "rule".</summary>
+    [Test]
+    procedure PassesCompilerCode;
     [Test]
     procedure WithoutProviderRequestFails;
   end;
@@ -182,6 +185,22 @@ begin
   Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), ErrorCodeOf(TFakeMinimalCase.Create, '[1]'));
   Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams),
     ErrorCodeOf(TFakeMinimalCase.Create, '[{"rule": "empty-except"}]'));
+end;
+
+procedure TLspMinimalCaseTests.PassesCompilerCode;
+var
+  mFake: TFakeMinimalCase;
+  mHold: ILspMinimalCase;
+  mAnswer: TJSONObject;
+begin
+  mFake := TFakeMinimalCase.Create;
+  mHold := mFake;
+  mAnswer := Execute(mHold, '[{"file": "C:\\P\\U.pas", "code": " E2010 ", "line": 4, "snippet": "X := Y;"}]');
+  mAnswer.Free;
+  Assert.AreEqual('E2010', mFake.Request.Code);
+  Assert.AreEqual('', mFake.Request.RuleId);
+  Assert.AreEqual('X := Y;', mFake.Request.Snippet);
+  Assert.AreEqual(4, mFake.Request.Line);
 end;
 
 procedure TLspMinimalCaseTests.RefusesMissingRule;

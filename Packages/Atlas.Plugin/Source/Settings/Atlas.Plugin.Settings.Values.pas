@@ -1124,6 +1124,12 @@ type
     /// build.errorInsightOffered).</summary>
     property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
       write FBuild.BuildErrorInsightOffered;
+    /// <summary>Nach jedem Bau die Compilermeldungen mit den Atlas-Befunden vergleichen und sammeln, was keine Regel
+    /// meldet (#3933, build.ruleGaps).</summary>
+    property BuildRuleGaps: Boolean read FBuild.BuildRuleGaps write FBuild.BuildRuleGaps;
+    /// <summary>Internes Merkmal: zuletzt genutzte Größe des Dialogs „Atlas-Regellücken“, etwa „760x470“; leer =
+    /// Vorgabe (#3933, build.ruleGapsSize).</summary>
+    property BuildRuleGapsSize: string read FBuild.BuildRuleGapsSize write FBuild.BuildRuleGapsSize;
     /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
     /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
     property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;

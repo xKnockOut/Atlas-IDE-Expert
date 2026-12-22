@@ -143,7 +143,7 @@ type
 
 const
   cTexts: array[TBaselineHostText] of TAtlasText = (
-    (De: 'Baseline nicht geschrieben (%s)'; En: 'Baseline not written (%s)'),
+    (De: '%s nicht geschrieben (%s)'; En: '%s not written (%s)'),
     (De: 'Minimalfall berechnet: %d von %d Zeilen, %d Prüfungen, %d ms';
      En: 'Minimal case built: %d of %d lines, %d checks, %d ms'));
 
@@ -178,7 +178,7 @@ begin
   mDisk := TDiskIndexFileSystem.Create;
   if not mDisk.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(AText), mError) then
   begin
-    raise EInOutError.Create(cTexts[TBaselineHostText.NotWritten].Fmt([mError]));
+    raise EInOutError.Create(cTexts[TBaselineHostText.NotWritten].Fmt([AFileName, mError]));
   end;
 end;
 

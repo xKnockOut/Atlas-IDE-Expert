@@ -429,6 +429,12 @@ type
     /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
     /// build.errorInsightOffered).</summary>
     BuildErrorInsightOffered: Boolean;
+    /// <summary>Nach jedem Bau die Compilermeldungen mit den Atlas-Befunden vergleichen und sammeln, was keine Regel
+    /// meldet (#3933, build.ruleGaps).</summary>
+    BuildRuleGaps: Boolean;
+    /// <summary>Internes Merkmal: zuletzt genutzte Größe des Dialogs „Atlas-Regellücken“, etwa „760x470“; leer =
+    /// Vorgabe (#3933, build.ruleGapsSize).</summary>
+    BuildRuleGapsSize: string;
     /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
     /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
     BuildTabMarkers: string;
@@ -1002,6 +1008,8 @@ begin
   BuildDimFollowUpErrors := True;
   BuildErrorInsightCheck := True;
   BuildErrorInsightOffered := False;
+  BuildRuleGaps := True;
+  BuildRuleGapsSize := '';
   BuildTabMarkers := cBuildTabMarkerNames[0];
   BuildInternalErrorHelp := True;
   BuildInterfaceChangeCost := True;
@@ -1014,6 +1022,8 @@ begin
   AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
+  AIo.Flag('BuildRuleGaps', BuildRuleGaps);
+  AIo.Text('BuildRuleGapsSize', BuildRuleGapsSize);
   AIo.Text('BuildTabMarkers', BuildTabMarkers);
   AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
   AIo.Flag('BuildInterfaceChangeCost', BuildInterfaceChangeCost);
