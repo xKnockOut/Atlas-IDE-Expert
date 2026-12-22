@@ -447,15 +447,16 @@ begin
   Result.AddPair('uri', TDocumentUris.FromPath(AChange.Source));
 end;
 
-/// <summary>Adressen (uri) der Dateien AFiles.</summary>
-function FilesJson(const AFiles: TArray<string>): TJSONArray;
+/// <summary>Adressen (uri) der Dateien AFiles, in derselben Reihenfolge.</summary>
+function UrisOf(const AFiles: TArray<string>): TArray<string>;
 var
-  mFileName: string;
+  mIndex: Integer;
 begin
-  Result := TJSONArray.Create;
-  for mFileName in AFiles do
+  Result := nil;
+  SetLength(Result, Length(AFiles));
+  for mIndex := 0 to High(AFiles) do
   begin
-    Result.Add(TDocumentUris.FromPath(mFileName));
+    Result[mIndex] := TDocumentUris.FromPath(AFiles[mIndex]);
   end;
 end;
 
@@ -510,7 +511,7 @@ begin
   begin
     mChanges.AddElement(ChangeJson(mChange));
   end;
-  Result.AddPair('files', FilesJson(AResult.Files));
+  Result.AddPair('files', TJsonBuild.Strings(UrisOf(AResult.Files)));
   Result.AddPair('skipped', SkippedJson(AResult.Skipped));
   Result.AddPair('limits', TImpactAnalysis.LimitsToJson(AResult.Limits));
 end;
