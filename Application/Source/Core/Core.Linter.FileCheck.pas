@@ -16,6 +16,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.PackageReader,
   Core.Linter.Host;
@@ -34,6 +35,8 @@ type
     Programs: TArray<TProgramFacts>;
     /// <summary>Index und Projekt je Datei; nil = ohne Index.</summary>
     Projects: TCheckProjectFunc;
+    /// <summary>Liest die Formulardatei neben einer Unit, etwa aus dem Editor; nil = von der Platte.</summary>
+    ReadForm: TProjectReadText;
     /// <summary>Gedächtnis der Regeln für diesen Lauf (#3957): Was mehrere Dateien brauchen, etwa die Namen aller
     /// Formulare für unused-public-member, entsteht einmal.</summary>
     Memory: ICheckMemory;
@@ -43,6 +46,8 @@ type
     procedure TakeFiles(const AFiles: TArray<string>);
     /// <summary>Pfad von AFileName relativ zu Root, wie in Ausgabe und Baseline.</summary>
     function PathOf(const AFileName: string): string;
+    /// <summary>Pfad von AFileName für die Regeln und die Ausschlüsse, relativ zu RulesRoot.</summary>
+    function RulePathOf(const AFileName: string): string;
     /// <summary>Treffer der Regeln ARules in AText der Datei AFileName mit den Symbolen aus ASource, vor dem Abgleich
     /// mit der Baseline; AScopes für diesen.</summary>
     function Findings(const ARules: TCoreLinterCheckText; const AFileName, AText: string;
@@ -74,6 +79,11 @@ begin
   Result := ExtractRelativePath(IncludeTrailingPathDelimiter(Root), AFileName);
 end;
 
+function TLinterFileCheck.RulePathOf(const AFileName: string): string;
+begin
+  Result := TLinterFiles.RulePathOf(RulesRoot, AFileName, PathOf(AFileName));
+end;
+
 function TLinterFileCheck.Findings(const ARules: TCoreLinterCheckText; const AFileName, AText: string;
   const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>;
 var
@@ -81,8 +91,8 @@ var
 begin
   mProject := TLinterIndex.ProjectWith(AFileName, Packages, Programs, Projects);
   mProject.Services.Memory := Memory;
-  Result := ARules(Settings, TLinterFiles.RulePathOf(RulesRoot, AFileName, PathOf(AFileName)), AText, mProject,
-    ASource, AScopes);
+  mProject.ReadForm := ReadForm;
+  Result := ARules(Settings, RulePathOf(AFileName), AText, mProject, ASource, AScopes);
 end;
 
 function TLinterFileCheck.NewFindings(const APath, AText: string; const AScopes: TFindingScopes;

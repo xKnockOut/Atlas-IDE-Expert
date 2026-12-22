@@ -46,6 +46,9 @@ type
     /// <summary>Package und Formulare kommen aus den Dateien des Ziels, Index und Projekt aus Projects.</summary>
     [Test]
     procedure ProjectComesFromFilesAndIndex;
+    /// <summary>Den Leser für Formulare bekommt das Projekt der Datei; ohne ihn gilt die Platte.</summary>
+    [Test]
+    procedure FormReaderGoesToTheProject;
     [Test]
     procedure WithoutBaselineAllFindingsAreNew;
     [Test]
@@ -147,6 +150,7 @@ begin
     TPascalSource.Create(Path('Src/A.pas'), ['PROBE'], nil), mScopes);
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual(StringReplace('Src/A.pas', '/', PathDelim, []), FRulePath);
+  Assert.AreEqual(FRulePath, mCheck.RulePathOf(Path('Src/A.pas')));
   Assert.AreEqual(Path('Src/A.pas'), FProject.FileName);
   Assert.IsTrue(FProject.Services.Memory = mCheck.Memory);
   Assert.AreEqual('PROBE', FSource.Defines[0]);
@@ -182,6 +186,28 @@ begin
   Assert.AreEqual('Dienst', FProject.Name);
   mCheck := Default(TLinterFileCheck);
   mAsked := '';
+end;
+
+procedure TLinterFileCheckTests.FormReaderGoesToTheProject;
+var
+  mCheck: TLinterFileCheck;
+  mScopes: TFindingScopes;
+  mText: string;
+begin
+  mCheck := Default(TLinterFileCheck);
+  mCheck.Root := FFolder;
+  mCheck.RulesRoot := FFolder;
+  mCheck.Findings(Rules(), Path('A.pas'), '', Default(TPascalSource), mScopes);
+  Assert.IsFalse(Assigned(FProject.ReadForm));
+  mCheck.ReadForm :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'Editor ' + ExtractFileName(AFileName);
+      Result := True;
+    end;
+  mCheck.Findings(Rules(), Path('A.pas'), '', Default(TPascalSource), mScopes);
+  Assert.IsTrue(FProject.ReadForm(Path('A.dfm'), mText));
+  Assert.AreEqual('Editor A.dfm', mText);
 end;
 
 procedure TLinterFileCheckTests.WithoutBaselineAllFindingsAreNew;

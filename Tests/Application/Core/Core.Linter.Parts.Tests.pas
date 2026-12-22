@@ -44,6 +44,9 @@ type
     /// <summary>.dpr-Texte und nicht lesbare Dateien; Index aus den Dateien.</summary>
     [Test]
     procedure FilesProgramsReadTextAndIndex;
+    /// <summary>Include-Dateien kommen von der Platte oder über den übergebenen Leser (#2585).</summary>
+    [Test]
+    procedure IncludesComeFromDiskOrTheReader;
     /// <summary>Regeln bekommen Pfade relativ zur atlas.json, außerhalb davon den Ersatz.</summary>
     [Test]
     procedure RulePathRelativeToConfiguration;
@@ -279,6 +282,27 @@ begin
   Assert.AreEqual('', mText);
   mIndex := TLinterFiles.IndexOf(mFiles + [Path('Fehlt.pas')], TLinterFiles.SourcesOf(nil, nil));
   Assert.AreEqual(2, mIndex.UnitCount, 'die fehlende Datei fällt weg');
+end;
+
+procedure TLinterPartsTests.IncludesComeFromDiskOrTheReader;
+var
+  mSource: TPascalSource;
+  mFileName, mText: string;
+begin
+  WriteFile('Teil.inc', 'Platte');
+  mSource := TLinterFiles.SourcesOf(['PROBE'], nil)(Path('A.pas'));
+  Assert.AreEqual('PROBE', mSource.Defines[0]);
+  Assert.IsTrue(mSource.ResolveInclude('Teil.inc', Path('A.pas'), mFileName, mText));
+  Assert.AreEqual('Platte', mText);
+  mSource := TLinterFiles.SourcesOf(nil, nil,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'Editor ' + ExtractFileName(AFileName);
+      Result := True;
+    end)(Path('A.pas'));
+  Assert.IsTrue(mSource.ResolveInclude('Teil.inc', Path('A.pas'), mFileName, mText));
+  Assert.AreEqual(Path('Teil.inc'), mFileName);
+  Assert.AreEqual('Editor Teil.inc', mText);
 end;
 
 procedure TLinterPartsTests.BaselinePathAndLoad;
