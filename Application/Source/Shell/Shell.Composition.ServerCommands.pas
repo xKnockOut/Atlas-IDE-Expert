@@ -119,6 +119,10 @@ type
     function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl veraltete Versionszweige des Projekts.</summary>
     function RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl zwei Fassungen eines Formulars vergleichen.</summary>
+    function RunCompareForms(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl zwei Fassungen einer Unit nach Klassen und Methoden vergleichen.</summary>
+    function RunCompareUnits(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Symbole von außen für das Projekt AProject; ohne geladenes Projekt keine.</summary>
     function ExternalConditionalsOf(const AProject: string): TArray<string>;
     /// <summary>Einstellungen des Arbeitsbereichs, der AProject geladen hat; sonst die Vorgaben.</summary>
@@ -605,6 +609,16 @@ begin
   Result := TObsoleteBranchesProtocol.Run(AArguments, mSources);
 end;
 
+function TShellServerCommands.RunCompareForms(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := TLspVersionCompare.Forms(AArguments);
+end;
+
+function TShellServerCommands.RunCompareUnits(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := TLspVersionCompare.Units(AArguments);
+end;
+
 function TShellServerCommands.RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
 var
   mSources: TLspConditionalSources;
@@ -723,9 +737,10 @@ begin
   // Veraltete Versionszweige des Projekts (#574).
   ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
   // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
-  ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, TLspVersionCompare.Forms);
-  // Zwei Fassungen einer Unit nach Klassen und Methoden vergleichen (#3954).
-  ACommands.RegisterConcurrent(TLspVersionCompare.cUnitsCommand, TLspVersionCompare.Units);
+  // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
+  ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, RunCompareForms);
+  // Strukturvergleich: zwei Fassungen einer Unit nach Klassen und Methoden (#3954).
+  ACommands.RegisterConcurrent(TLspVersionCompare.cUnitsCommand, RunCompareUnits);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

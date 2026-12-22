@@ -1393,7 +1393,13 @@
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.Dialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.HiddenQuery.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.HiddenQuery.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Forms.ListDetailsFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.ListDetailsFrame.pas">
+            <Form>AtlasListDetailsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.Menus.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ListView.pas"/>
@@ -3477,11 +3483,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas">
-            <Form>AtlasFormCompareFrame</Form>
-            <FormType>dfm</FormType>
-            <DesignClass>TFrame</DesignClass>
-        </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests.pas"/>

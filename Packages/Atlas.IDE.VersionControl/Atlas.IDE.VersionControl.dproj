@@ -119,11 +119,7 @@
         <DCCReference Include="Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Contract.pas"/>
         <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.pas"/>
         <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas"/>
-        <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas">
-            <Form>AtlasFormCompareFrame</Form>
-            <FormType>dfm</FormType>
-            <DesignClass>TFrame</DesignClass>
-        </DCCReference>
+        <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas"/>
         <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Service.pas"/>
         <DCCReference Include="Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>

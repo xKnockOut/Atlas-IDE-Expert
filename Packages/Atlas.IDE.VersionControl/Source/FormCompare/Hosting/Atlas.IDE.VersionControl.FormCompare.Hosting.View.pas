@@ -51,17 +51,14 @@ type
     class function Heading(const AFormFile: string; const ABase: TAtlasVcsBase): string; static;
     /// <summary>Grund in Worten, warum es das Formular im Stand ABase nicht gibt.</summary>
     class function Failure(AOutcome: TAtlasVcsOutcome; const ABase: TAtlasVcsBase): string; static;
-    /// <summary>Höhe der Einzelheiten in logischen Pixeln, wenn Liste und Einzelheiten zusammen AAvailable haben: Wird es
-    /// eng, geben sie vor der Liste nach.</summary>
-    class function DetailsHeight(AAvailable: Integer): Integer; static;
-    /// <summary>Stelle derselben Zeile wie ARow in ARows (gleiche Art, Komponente und Eigenschaft); -1 ohne.</summary>
-    class function IndexOf(const ARows: TAtlasFormCompareRows; const ARow: TAtlasFormCompareRow): Integer; static;
+    /// <summary>Schlüssel der Zeile ARow, gleich bei gleicher Art, Komponente und Eigenschaft: So bleibt die Auswahl
+    /// über einen neuen Vergleich erhalten.</summary>
+    class function Key(const ARow: TAtlasFormCompareRow): string; static;
   end;
 
 implementation
 
 uses
-  System.Math,
   System.Generics.Collections,
   System.JSON,
   System.IOUtils,
@@ -80,9 +77,6 @@ const
   cIndent = '    ';
   /// <summary>Hinter der Zahl der Positionen: zugeklappt, aufgeklappt.</summary>
   cMarks: array[Boolean] of string = (' ▸', ' ▾');
-  cDetailsHeight = 120;
-  cMinDetailsHeight = 60;
-  cMinListHeight = 100;
   cEllipsis = '…';
   cArrow = ' → ';
   cDot = ' · ';
@@ -538,26 +532,10 @@ begin
   end;
 end;
 
-class function TAtlasFormCompareView.DetailsHeight(AAvailable: Integer): Integer;
+class function TAtlasFormCompareView.Key(const ARow: TAtlasFormCompareRow): string;
 begin
-  Result := EnsureRange(AAvailable - cMinListHeight, cMinDetailsHeight, cDetailsHeight);
-end;
-
-class function TAtlasFormCompareView.IndexOf(const ARows: TAtlasFormCompareRows;
-  const ARow: TAtlasFormCompareRow): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := High(ARows) downto 0 do
-  begin
-    if (ARows[mIndex].Kind = ARow.Kind) and (ARows[mIndex].Change.Kind = ARow.Change.Kind) and
-      SameText(ARows[mIndex].Change.Component, ARow.Change.Component) and
-      SameText(ARows[mIndex].Change.PropertyName, ARow.Change.PropertyName) then
-    begin
-      Result := mIndex;
-    end;
-  end;
+  Result := string.Join('|', [IntToStr(Ord(ARow.Kind)), cKinds[ARow.Change.Kind], ARow.Change.Component,
+    ARow.Change.PropertyName]).ToLower;
 end;
 
 end.
