@@ -453,7 +453,7 @@ begin
   mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['abc123']);
   mProcess.Answer(cGitPrefix + 'merge-base develop HEAD', ['def456']);
   mProcess.Answer(cGitPrefix + 'rev-parse HEAD', ['abc123 ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, False, False, False);
     Assert.IsTrue(mChanges.BaseIsHead);
