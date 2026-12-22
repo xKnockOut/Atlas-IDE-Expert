@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Plugin.Diagnostics.ModuleLoad,
   Atlas.Plugin.Diagnostics.ModuleTime;
@@ -20,6 +21,7 @@ type
   private
     FNowUs: Int64;
     FClock: TAtlasModuleClock;
+    FSpots: TObjectList<TAtlasModuleSpot>;
     /// <summary>Methode AEntry des Moduls mit dem Handle AHandle.</summary>
     function Spot(AHandle: NativeUInt; const AEntry: string): TAtlasModuleSpot;
     /// <summary>Eintrag AEntry von AHandle, in dem AInside läuft, davor und danach je AUs.</summary>
@@ -72,6 +74,10 @@ type
     procedure ResetStartsAgain;
     [Test]
     procedure ReferenceNamesModuleAndRoutine;
+    /// <summary>Wird das Package im laufenden Eintrag entladen, behält der Eintrag seinen Besitzer bis zum Stop.
+    /// </summary>
+    [Test]
+    procedure RunningEntryKeepsItsOwnerWhenUnloaded;
   end;
 
   [TestFixture]
@@ -145,6 +151,7 @@ end;
 procedure TAtlasModuleClockTests.Setup;
 begin
   FNowUs := cMs;
+  FSpots := TObjectList<TAtlasModuleSpot>.Create;
   FClock := TAtlasModuleClock.Create(
     function: Int64
     begin
@@ -159,13 +166,13 @@ end;
 procedure TAtlasModuleClockTests.TearDown;
 begin
   FreeAndNil(FClock);
+  FreeAndNil(FSpots);
 end;
 
 function TAtlasModuleClockTests.Spot(AHandle: NativeUInt; const AEntry: string): TAtlasModuleSpot;
 begin
-  Result.Handle := AHandle;
-  Result.Module := 'M' + UIntToStr(AHandle);
-  Result.Entry := AEntry;
+  Result := TAtlasModuleSpot.Create(AHandle, 'M' + UIntToStr(AHandle), AEntry);
+  FSpots.Add(Result);
 end;
 
 procedure TAtlasModuleClockTests.Enter(AHandle: NativeUInt; const AEntry: string; AUs: Int64; const AInside: TProc);
@@ -259,7 +266,7 @@ begin
     var
       mTick: TAtlasModuleTick;
     begin
-      FClock.StartSpot(Default(TAtlasModuleSpot), mTick);
+      FClock.StartSpot(nil, mTick);
       Inc(FNowUs, 40 * cMs);
       FClock.Stop(mTick);
     end);
@@ -274,7 +281,7 @@ begin
     var
       mTick: TAtlasModuleTick;
     begin
-      FClock.StartSpot(Default(TAtlasModuleSpot), mTick);
+      FClock.StartSpot(nil, mTick);
       Inc(FNowUs, 40 * cMs);
       Enter(cEditor, 'Paint', 3 * cMs, nil);
       FClock.Stop(mTick);
@@ -426,6 +433,27 @@ begin
   mReference := nil;
   FClock.Start(mReference, mTick);
   Assert.IsFalse(mTick.Measured, 'ohne Methode kein Eintrag');
+end;
+
+procedure TAtlasModuleClockTests.RunningEntryKeepsItsOwnerWhenUnloaded;
+var
+  mCount: Integer;
+  mReference: TProc;
+  mHandle: NativeUInt;
+  mTick: TAtlasModuleTick;
+begin
+  mReference := Counting(@mCount);
+  mHandle := TAtlasCodeOwner.ModuleOf(mReference);
+  FClock.Start(mReference, mTick);
+  FClock.ModuleUnloaded(mHandle);
+  Assert.AreEqual(mHandle, mTick.Spot.Handle);
+  Inc(FNowUs, cMs);
+  FClock.Stop(mTick);
+  Assert.AreEqual(1, Row(mHandle).Total.Calls);
+  FClock.Start(mReference, mTick);
+  FClock.CloseModule(mHandle);
+  FClock.Stop(mTick);
+  Assert.AreEqual(0, RowCount, 'abgemeldet');
 end;
 
 { TAtlasModuleTimeTests }

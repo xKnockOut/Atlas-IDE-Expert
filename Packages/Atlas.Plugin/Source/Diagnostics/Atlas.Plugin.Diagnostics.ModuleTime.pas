@@ -34,28 +34,37 @@ uses
 
 type
   /// <summary>Wem ein Eintrag gehört: Package (HInstance und Name) und Methode.</summary>
-  TAtlasModuleSpot = record
+  TAtlasModuleSpot = class
+  private
+    FHandle: NativeUInt;
+    FModule: string;
+    FEntry: string;
+  public
+    /// <summary>Methode AEntry des Packages AModule mit dem HInstance AHandle.</summary>
+    constructor Create(AHandle: NativeUInt; const AModule, AEntry: string);
     /// <summary>HInstance des Packages.</summary>
-    Handle: NativeUInt;
+    property Handle: NativeUInt read FHandle;
     /// <summary>Name des Packages; '' = zählt für niemanden.</summary>
-    Module: string;
+    property Module: string read FModule;
     /// <summary>Methode, die den Eintrag anlegte.</summary>
-    Entry: string;
+    property Entry: string read FEntry;
   end;
 
   /// <summary>Ein laufender Eintrag, von Start bis Stop beim Aufrufer.</summary>
+  /// <remarks>Ohne Strings und Interfaces: Sie bei jedem Eintrag anzulegen, zu kopieren und freizugeben kostete mehr
+  /// als die übrige Buchführung. Die Besitzer gehören der Uhr und leben bis zum Neubeginn der Messung.</remarks>
   TAtlasModuleTick = record
     /// <summary>Zählt Stop ihn? False bei ausgeschalteter Messung und im laufenden Eintrag desselben Moduls.
     /// </summary>
     Measured: Boolean;
     /// <summary>Messung, in der er begann; nach einem Neubeginn zählt Stop ihn nicht mehr.</summary>
     Generation: Integer;
-    /// <summary>Wem der Eintrag gehört.</summary>
+    /// <summary>Wem der Eintrag gehört; nil für niemanden. Nach einem Neubeginn nicht mehr gültig.</summary>
     Spot: TAtlasModuleSpot;
     /// <summary>Beginn in Mikrosekunden der Uhr.</summary>
     StartUs: Int64;
-    /// <summary>Modul und verschachtelte Zeit des umgebenden Eintrags.</summary>
-    OuterModule: string;
+    /// <summary>Besitzer und verschachtelte Zeit des umgebenden Eintrags.</summary>
+    OuterSpot: TAtlasModuleSpot;
     OuterNestedUs: Int64;
   end;
 
@@ -65,21 +74,22 @@ type
     FClock: TFunc<Int64>;
     FNameOf: TFunc<NativeUInt, string>;
     FLoad: TAtlasModuleLoad;
+    /// <summary>Alle ermittelten Besitzer, auch vergessene: Ein laufender Eintrag kann noch auf sie zeigen.</summary>
+    FOwned: TObjectList<TAtlasModuleSpot>;
     /// <summary>Besitzer je Codeadresse.</summary>
     FSpots: TDictionary<NativeUInt, TAtlasModuleSpot>;
     /// <summary>Offene modale Dialoge.</summary>
     FModals: TList<TAtlasModuleTick>;
-    /// <summary>Modul des innersten Eintrags; '' ohne, bei Arbeit der IDE und im modalen Dialog.</summary>
-    FRunning: string;
+    /// <summary>Besitzer des innersten Eintrags; nil ohne, bei Arbeit der IDE und im modalen Dialog.</summary>
+    FRunning: TAtlasModuleSpot;
     /// <summary>Zeit, die im innersten Eintrag schon für andere zählte.</summary>
     FNestedUs: Int64;
     /// <summary>Zählt jeden Neubeginn der Messung.</summary>
     FGeneration: Integer;
-    /// <summary>Setzt ASpot auf den Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.
-    /// </summary>
-    procedure FindSpot(AAddress: NativeUInt; const AReference; out ASpot: TAtlasModuleSpot);
-    /// <summary>Der Eintrag von ATick.Spot beginnt; der Besitzer steht schon darin und wird nicht kopiert.</summary>
-    procedure StartTick(var ATick: TAtlasModuleTick);
+    /// <summary>Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.</summary>
+    function SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
+    /// <summary>Läuft gerade ein Eintrag des Moduls von ASpot?</summary>
+    function IsRunning(ASpot: TAtlasModuleSpot): Boolean;
     /// <summary>Codeadressen von AHandle vergessen.</summary>
     procedure DropSpots(AHandle: NativeUInt);
     /// <summary>Läuft die Messung?</summary>
@@ -95,8 +105,9 @@ type
     destructor Destroy; override;
     /// <summary>Der Aufruf der Methodenreferenz AReference beginnt.</summary>
     procedure Start(const AReference; out ATick: TAtlasModuleTick);
-    /// <summary>Wie Start mit bekanntem Besitzer; Module '' ist Zeit, die für niemanden zählt.</summary>
-    procedure StartSpot(const ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
+    /// <summary>Wie Start mit bekanntem Besitzer; nil ist Zeit, die für niemanden zählt. ASpot bleibt beim Aufrufer
+    /// und muss bis zum Stop leben.</summary>
+    procedure StartSpot(ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
     /// <summary>Der Eintrag, der mit ATick begann, ist zu Ende (auch nach einem Fehler).</summary>
     procedure Stop(const ATick: TAtlasModuleTick);
     /// <summary>Ein modaler Dialog oder eine eigene Nachrichtenschleife beginnt.</summary>
@@ -199,6 +210,16 @@ begin
   end;
 end;
 
+{ TAtlasModuleSpot }
+
+constructor TAtlasModuleSpot.Create(AHandle: NativeUInt; const AModule, AEntry: string);
+begin
+  inherited Create;
+  FHandle := AHandle;
+  FModule := AModule;
+  FEntry := AEntry;
+end;
+
 { TAtlasModuleClock }
 
 constructor TAtlasModuleClock.Create(const AClock: TFunc<Int64>; const ANameOf: TFunc<NativeUInt, string>);
@@ -207,6 +228,8 @@ begin
   FClock := AClock;
   FNameOf := ANameOf;
   FLoad := TAtlasModuleLoad.Create(TAtlasModuleLoad.cDefaultSlowUs);
+  FOwned := TObjectList<TAtlasModuleSpot>.Create;
+  FOwned.Capacity := cSpotCapacity;
   FSpots := TDictionary<NativeUInt, TAtlasModuleSpot>.Create(cSpotCapacity);
   FModals := TList<TAtlasModuleTick>.Create;
   FModals.Capacity := cModalCapacity;
@@ -229,21 +252,28 @@ destructor TAtlasModuleClock.Destroy;
 begin
   FModals.Free;
   FSpots.Free;
+  FOwned.Free;
   FLoad.Free;
   inherited Destroy;
 end;
 
-procedure TAtlasModuleClock.FindSpot(AAddress: NativeUInt; const AReference; out ASpot: TAtlasModuleSpot);
+function TAtlasModuleClock.SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
+var
+  mHandle: NativeUInt;
 begin
-  if FSpots.TryGetValue(AAddress, ASpot) then
+  if FSpots.TryGetValue(AAddress, Result) then
   begin
     Exit;
   end;
-  ASpot := Default(TAtlasModuleSpot);
-  ASpot.Handle := TAtlasCodeOwner.ModuleOf(AReference);
-  ASpot.Module := FNameOf(ASpot.Handle);
-  ASpot.Entry := TAtlasCodeOwner.EntryName(AReference);
-  FSpots.Add(AAddress, ASpot);
+  mHandle := TAtlasCodeOwner.ModuleOf(AReference);
+  Result := TAtlasModuleSpot.Create(mHandle, FNameOf(mHandle), TAtlasCodeOwner.EntryName(AReference));
+  FOwned.Add(Result);
+  FSpots.Add(AAddress, Result);
+end;
+
+function TAtlasModuleClock.IsRunning(ASpot: TAtlasModuleSpot): Boolean;
+begin
+  Result := (ASpot <> nil) and (FRunning <> nil) and (ASpot.Module <> '') and (ASpot.Module = FRunning.Module);
 end;
 
 procedure TAtlasModuleClock.DropSpots(AHandle: NativeUInt);
@@ -267,29 +297,23 @@ begin
   mAddress := TAtlasCodeOwner.CodeOf(AReference);
   if mAddress <> 0 then
   begin
-    FindSpot(mAddress, AReference, ATick.Spot);
-    StartTick(ATick);
+    StartSpot(SpotOf(mAddress, AReference), ATick);
   end;
 end;
 
-procedure TAtlasModuleClock.StartSpot(const ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
-begin
-  ATick.Spot := ASpot;
-  StartTick(ATick);
-end;
-
-procedure TAtlasModuleClock.StartTick(var ATick: TAtlasModuleTick);
+procedure TAtlasModuleClock.StartSpot(ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
 begin
   // Im Eintrag desselben Moduls beginnt kein neuer; seine Zeit gehört schon dazu.
-  ATick.Measured := (ATick.Spot.Module = '') or (ATick.Spot.Module <> FRunning);
+  ATick.Measured := not IsRunning(ASpot);
   if not ATick.Measured then
   begin
     Exit;
   end;
   ATick.Generation := FGeneration;
-  ATick.OuterModule := FRunning;
+  ATick.Spot := ASpot;
+  ATick.OuterSpot := FRunning;
   ATick.OuterNestedUs := FNestedUs;
-  FRunning := ATick.Spot.Module;
+  FRunning := ASpot;
   FNestedUs := 0;
   ATick.StartUs := FClock();
 end;
@@ -305,9 +329,12 @@ begin
   end;
   mStop := FClock();
   mSpent := mStop - ATick.StartUs;
-  // Ohne Modul (Arbeit der IDE) und für ein Modul, das sich in seinem Eintrag abgemeldet hat, zählt FLoad nichts.
-  FLoad.Add(ATick.Spot.Module, ATick.Spot.Entry, mStop, mSpent - FNestedUs);
-  FRunning := ATick.OuterModule;
+  // Arbeit der IDE zählt für niemanden; für ein Modul, das sich in seinem Eintrag abgemeldet hat, zählt FLoad nichts.
+  if ATick.Spot <> nil then
+  begin
+    FLoad.Add(ATick.Spot.Module, ATick.Spot.Entry, mStop, mSpent - FNestedUs);
+  end;
+  FRunning := ATick.OuterSpot;
   FNestedUs := ATick.OuterNestedUs + mSpent;
 end;
 
@@ -315,7 +342,7 @@ procedure TAtlasModuleClock.ModalBegin;
 var
   mTick: TAtlasModuleTick;
 begin
-  StartSpot(Default(TAtlasModuleSpot), mTick);
+  StartSpot(nil, mTick);
   FModals.Add(mTick);
 end;
 
@@ -373,12 +400,14 @@ end;
 procedure TAtlasModuleClock.Reset;
 begin
   FLoad.Clear;
-  if FSpots.Count > 0 then
+  FModals.Clear;
+  // Laufende Einträge zeigen noch auf ihre Besitzer; Stop erkennt sie an der Messung und liest sie nicht mehr.
+  FRunning := nil;
+  if FOwned.Count > 0 then
   begin
     FSpots.Clear;
+    FOwned.Clear;
   end;
-  FModals.Clear;
-  FRunning := '';
   FNestedUs := 0;
   Inc(FGeneration);
 end;
@@ -436,7 +465,7 @@ begin
   ATick.Measured := False;
   if Active then
   begin
-    FShared.StartSpot(Default(TAtlasModuleSpot), ATick);
+    FShared.StartSpot(nil, ATick);
   end;
 end;
 
