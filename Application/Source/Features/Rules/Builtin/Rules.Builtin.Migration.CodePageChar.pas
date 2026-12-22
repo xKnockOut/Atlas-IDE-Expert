@@ -54,6 +54,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.NameResolver,
@@ -185,25 +186,12 @@ end;
 
 function TCodePageCharCheck.Previous(AIndex: Integer): Integer;
 begin
-  Result := AIndex - 1;
-  while (Result >= 0) and (FTokens[Result].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
-  begin
-    Dec(Result);
-  end;
+  Result := PreviousCode(FTokens, AIndex);
 end;
 
 function TCodePageCharCheck.Next(AIndex: Integer): Integer;
 begin
-  Result := AIndex + 1;
-  while (Result <= High(FTokens)) and (FTokens[Result].Kind in [TPascalTokenKind.Comment,
-    TPascalTokenKind.Directive]) do
-  begin
-    Inc(Result);
-  end;
-  if Result > High(FTokens) then
-  begin
-    Result := -1;
-  end;
+  Result := FollowingCode(FTokens, AIndex);
 end;
 
 function TCodePageCharCheck.TypeOf(ANode: TSyntaxNode): string;
