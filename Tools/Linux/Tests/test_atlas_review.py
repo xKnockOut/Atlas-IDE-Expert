@@ -8,7 +8,9 @@ import importlib.util
 import io
 import json
 import os
+import tempfile
 import unittest
+import unittest.mock
 import urllib.error
 from contextlib import redirect_stdout
 
@@ -260,9 +262,60 @@ class PostReviewTests(unittest.TestCase):
         self.assertIn('| Outside the diff | 1 |', text)
 
 
+class PagesTests(unittest.TestCase):
+    def test_reads_until_a_page_is_not_full(self):
+        github = ar.GitHub('https://api.example.invalid/', 'o/r', '')
+        chunks = [list(range(100)), list(range(100, 200)), [200]]
+        paths = []
+
+        def request(method, path, body=None):
+            paths.append((method, path))
+            return chunks[len(paths) - 1]
+        github.request = request
+        self.assertEqual(list(range(201)), github.pages('/pulls/7/files'))
+        self.assertEqual([('GET', '/pulls/7/files?per_page=100&page=%d' % page) for page in (1, 2, 3)], paths)
+
+
+class MainTests(unittest.TestCase):
+    """Der Schritt in der Action: Exit-Code nach fail-on, Zusammenfassung in der Datei, Review über die API."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.sarif = os.path.join(folder.name, 'a.sarif')
+        self.summary = os.path.join(folder.name, 'summary.md')
+        with open(self.sarif, 'w', encoding='utf-8') as f:
+            json.dump(sarif(result(level='error')), f)
+
+    def run_main(self, *args):
+        with redirect_stdout(io.StringIO()):
+            return ar.main(['--sarif', self.sarif, '--summary-file', self.summary, '--repository', 'o/r', *args])
+
+    def test_new_error_fails_the_step(self):
+        self.assertEqual(1, self.run_main('--fail-on', 'error'))
+        self.assertEqual(1, self.run_main())
+        self.assertEqual(0, self.run_main('--fail-on', 'never'))
+
+    def test_summary_is_appended_to_the_file(self):
+        with open(self.summary, 'w', encoding='utf-8') as f:
+            f.write('vorher\n')
+        self.run_main('--fail-on', 'never')
+        with open(self.summary, encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue(text.startswith('vorher\n'))
+        self.assertIn('| New findings | 1 |', text)
+
+    def test_pull_request_gets_a_review_and_the_step_still_fails(self):
+        github = FakeGitHub([{'filename': 'Source/A B.pas', 'patch': PATCH}])
+        with unittest.mock.patch.object(ar, 'GitHub', return_value=github) as create:
+            code = self.run_main('--pr', '7', '--commit', 'abc123', '--api-url', 'https://api.example.invalid')
+        self.assertEqual(1, code)
+        self.assertEqual(('https://api.example.invalid', 'o/r'), create.call_args.args[:2])
+        self.assertEqual('abc123', github.posts[0][2]['commit_id'])
+
+
 class LoadSarifTests(unittest.TestCase):
     def test_bom_is_accepted(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             name = os.path.join(tmp, 'a.sarif')
             with open(name, 'w', encoding='utf-8-sig') as f:

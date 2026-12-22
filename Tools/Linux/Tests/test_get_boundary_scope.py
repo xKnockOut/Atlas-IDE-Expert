@@ -108,6 +108,23 @@ class BoundaryScopeTests(unittest.TestCase):
         self.commit()
         self.assertEqual('grenzen=true\n', self.scope('pull_request'))
 
+    def test_renamed_unit_counts_when_a_case_names_it(self):
+        self.git('mv', UNIT % 'Andere', UNIT % 'Weitere')
+        self.commit()
+        self.assertEqual('grenzen=false\n', self.scope('pull_request'))
+        self.git('mv', UNIT % 'Genannt', UNIT % 'Neu')
+        self.commit()
+        self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+        self.assertIn('Genannt', self.log)
+
+    def test_settings_missing_in_the_base_run(self):
+        os.remove(os.path.join(self.root, 'atlas.json'))
+        self.commit()
+        self.write('atlas.json', settings())
+        self.commit()
+        self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+        self.assertIn('atlas.json', self.log)
+
     def test_push_compares_with_the_last_green_run(self):
         # Wartende Läufe ersetzt der neueste: Die Änderung am Skript steckt nicht im letzten Push, sondern in dem davor.
         self.write('Tools/Check-PackageDependencies.ps1', 'neu')

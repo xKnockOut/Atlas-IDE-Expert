@@ -69,6 +69,12 @@ class CheckRunTests(unittest.TestCase):
     def test_failure_blocks(self):
         self.assertEqual(mwg.check_problems([check('check', 'failure')], mwg.NEUTRAL_ALLOWED), ['check: failure'])
 
+    def test_every_other_conclusion_blocks(self):
+        for conclusion in ('cancelled', 'timed_out', 'action_required', 'stale', 'startup_failure'):
+            with self.subTest(conclusion):
+                self.assertEqual(mwg.check_problems([check('bauen', conclusion)], mwg.NEUTRAL_ALLOWED),
+                                 ['bauen: ' + conclusion])
+
     def test_rerun_replaces_older_result(self):
         runs = [check('bauen', 'failure', ident=1), check('bauen', 'success', ident=2)]
         self.assertEqual(mwg.check_problems(runs, mwg.NEUTRAL_ALLOWED), [])
@@ -191,6 +197,17 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(api.sent, [])
         self.assertIn('Basis einmergen', text)
+
+    def test_other_states_are_not_mergeable_and_not_waited_for(self):
+        # unstable: eine Prüfung ist rot oder läuft; blocked: Branch-Schutz; behind: Basis ist weiter.
+        for state in ('unstable', 'blocked', 'behind', 'draft'):
+            with self.subTest(state):
+                runner = Runner(FakeApi(answers(state, 'clean')))
+                code, text = runner.run('--merge')
+                self.assertEqual(code, 2)
+                self.assertEqual(runner.api.sent, [])
+                self.assertEqual(runner.sleeps, [])
+                self.assertIn(state, text)
 
     def test_unknown_state_times_out(self):
         runner = Runner(FakeApi(answers('unknown')))
