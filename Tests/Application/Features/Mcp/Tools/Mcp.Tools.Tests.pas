@@ -144,7 +144,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 9;
-  cContextTools = 77;
+  cContextTools = 78;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -230,11 +230,12 @@ begin
   Assert.IsTrue(Pos(' qualified_name ', Joined(NamesOf(RegisterNavigationTools))) > 0);
   Assert.IsTrue(Pos(' search_meaning ', Joined(NamesOf(RegisterNavigationTools))) > 0);
   Assert.AreEqual(' get_last_build get_last_tests build_project run_tests get_profile get_mutants ' +
-    'suggest_test_cases explain_compiler_message get_last_selftest ',
+    'suggest_test_cases explain_compiler_message find_rule_gaps get_last_selftest ',
     Joined(NamesOf(RegisterBuildTestTools)));
   Assert.AreEqual(' get_last_build ', Joined(NamesOf(AddGetLastBuild)));
   Assert.AreEqual(' get_last_selftest ', Joined(NamesOf(AddGetLastSelfTest)));
   Assert.AreEqual(' explain_compiler_message ', Joined(NamesOf(AddExplainCompilerMessage)));
+  Assert.AreEqual(' find_rule_gaps ', Joined(NamesOf(AddFindRuleGaps)));
   Assert.AreEqual(' get_mutants ', Joined(NamesOf(AddGetMutants)));
   Assert.AreEqual(' suggest_test_cases ', Joined(NamesOf(AddSuggestTestCases)));
   Assert.AreEqual(' run_tests ', Joined(NamesOf(AddRunTests)));

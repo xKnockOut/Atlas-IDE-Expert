@@ -1210,6 +1210,7 @@ Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
+Mcp.RuleGapTools.Tests
 Mcp.IdeEdits.Tests
 Mcp.IdeBuilds.Tests
 Mcp.IdeInbox.Tests
