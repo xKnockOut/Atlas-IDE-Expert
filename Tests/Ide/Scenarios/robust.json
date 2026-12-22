@@ -1,0 +1,279 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
+  "set": "robust",
+  "title": "Emergency paths",
+  "project": "..\\Demo\\AtlasDemo.dproj",
+  "timeoutMs": 20000,
+  "scenarios": [
+    {
+      "id": "server.kill",
+      "title": "The server dies while completion is waiting for it",
+      "area": "Server",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "fault": "server.stall",
+          "ms": 10000
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "fault": "server.kill"
+        },
+        {
+          "waitFor": "server.running",
+          "equals": "false",
+          "timeoutMs": 10000
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "server.running",
+          "equals": "true",
+          "timeoutMs": 60000
+        },
+        {
+          "key": "Escape"
+        }
+      ],
+      "expect": [
+        {
+          "probe": "status.server",
+          "notEmpty": true
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        },
+        {
+          "probe": "hang.max",
+          "below": 500
+        }
+      ]
+    },
+    {
+      "id": "server.after-kill",
+      "title": "Completion works again after the server died",
+      "area": "Server",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "Create"
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "server.stall",
+      "title": "The server holds its answers back for four seconds",
+      "area": "Server",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "fault": "server.stall",
+          "ms": 4000
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "hold": "hang.max",
+          "below": 500,
+          "forMs": 5000
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "completion.items",
+          "item": "Create"
+        },
+        {
+          "probe": "server.running",
+          "equals": "true"
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        },
+        {
+          "probe": "hang.max",
+          "below": 500
+        }
+      ]
+    },
+    {
+      "id": "provider.throw",
+      "title": "A completion source fails three times and only it is switched off",
+      "area": "Guards",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "fault": "provider.throw",
+          "name": "TAtlasSnippetCompletionProvider",
+          "count": 3
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "guard.tripped",
+          "item": "provider:TAtlasSnippetCompletionProvider"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "guard.tripped",
+          "count": 1
+        },
+        {
+          "probe": "completion.items",
+          "item": "Create"
+        },
+        {
+          "probe": "hang.max",
+          "below": 500
+        }
+      ]
+    },
+    {
+      "id": "timer.throw",
+      "title": "A timer fails three times and only its feature is switched off",
+      "area": "Guards",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "fault": "module.timerThrow",
+          "name": "Breadcrumbs",
+          "count": 3
+        },
+        {
+          "waitFor": "guard.tripped",
+          "item": "feature:Breadcrumbs"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "guard.tripped",
+          "count": 1
+        },
+        {
+          "probe": "completion.items",
+          "item": "Create"
+        },
+        {
+          "probe": "hang.max",
+          "below": 500
+        }
+      ]
+    },
+    {
+      "id": "timer.stall",
+      "title": "A timer blocks the IDE three times and its feature is switched off",
+      "area": "Guards",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "fault": "module.timerStall",
+          "name": "Breadcrumbs",
+          "ms": 1500,
+          "count": 3
+        },
+        {
+          "waitFor": "guard.tripped",
+          "item": "feature:Breadcrumbs",
+          "timeoutMs": 40000
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        }
+      ],
+      "expect": [
+        {
+          "probe": "guard.tripped",
+          "count": 1
+        },
+        {
+          "probe": "completion.items",
+          "item": "Create"
+        }
+      ]
+    }
+  ]
+}

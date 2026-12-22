@@ -7126,8 +7126,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Smoke.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestSets.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Runner.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.pas"/>

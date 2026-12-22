@@ -1,0 +1,288 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
+  "set": "unload",
+  "title": "Unload and load modules",
+  "project": "..\\Demo\\AtlasDemo.dproj",
+  "timeoutMs": 20000,
+  "scenarios": [
+    {
+      "id": "module",
+      "title": "Unload and load {module}",
+      "area": "Modules",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "forEachModule": {},
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "unload": "{module}"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "key": "Down"
+        },
+        {
+          "key": "End"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "hold": "module.lateCalls",
+          "argument": "{module}",
+          "empty": true,
+          "forMs": 5000
+        },
+        {
+          "load": "{module}"
+        }
+      ],
+      "expect": [
+        {
+          "probe": "module.lateCalls",
+          "argument": "{module}",
+          "empty": true
+        },
+        {
+          "probe": "module.state",
+          "argument": "{module}",
+          "empty": true
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "window.bookmarks",
+      "title": "Bookmarks: unload with its window open, then open it again",
+      "area": "Windows",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "command": "Atlas.DiagnosticWindow"
+        },
+        {
+          "command": "Atlas.BookmarkWindow"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "unload": "atlas.bookmarks"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "hold": "module.lateCalls",
+          "argument": "atlas.bookmarks",
+          "empty": true,
+          "forMs": 3000
+        },
+        {
+          "load": "atlas.bookmarks"
+        },
+        {
+          "command": "Atlas.BookmarkWindow"
+        }
+      ],
+      "expect": [
+        {
+          "probe": "module.lateCalls",
+          "argument": "atlas.bookmarks",
+          "empty": true
+        },
+        {
+          "probe": "module.state",
+          "argument": "atlas.bookmarks",
+          "empty": true
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "window.debugger",
+      "title": "Debugger: unload with its window open, then open it again",
+      "area": "Windows",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "command": "Atlas.DiagnosticWindow"
+        },
+        {
+          "command": "Atlas.BreakpointsWindow"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "unload": "atlas.debugger"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "hold": "module.lateCalls",
+          "argument": "atlas.debugger",
+          "empty": true,
+          "forMs": 3000
+        },
+        {
+          "load": "atlas.debugger"
+        },
+        {
+          "command": "Atlas.BreakpointsWindow"
+        }
+      ],
+      "expect": [
+        {
+          "probe": "module.lateCalls",
+          "argument": "atlas.debugger",
+          "empty": true
+        },
+        {
+          "probe": "module.state",
+          "argument": "atlas.debugger",
+          "empty": true
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "window.tests",
+      "title": "Tests: unload with its window open, then open it again",
+      "area": "Windows",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "command": "Atlas.DiagnosticWindow"
+        },
+        {
+          "command": "Atlas.TestExplorer"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "unload": "atlas.tests"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "hold": "module.lateCalls",
+          "argument": "atlas.tests",
+          "empty": true,
+          "forMs": 3000
+        },
+        {
+          "load": "atlas.tests"
+        },
+        {
+          "command": "Atlas.TestExplorer"
+        }
+      ],
+      "expect": [
+        {
+          "probe": "module.lateCalls",
+          "argument": "atlas.tests",
+          "empty": true
+        },
+        {
+          "probe": "module.state",
+          "argument": "atlas.tests",
+          "empty": true
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "window.analysis",
+      "title": "Analysis: unload with its window open, then open it again",
+      "area": "Windows",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "steps": [
+        {
+          "command": "Atlas.DiagnosticWindow"
+        },
+        {
+          "command": "Atlas.Architecture"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "unload": "atlas.analysis"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "hold": "module.lateCalls",
+          "argument": "atlas.analysis",
+          "empty": true,
+          "forMs": 3000
+        },
+        {
+          "load": "atlas.analysis"
+        },
+        {
+          "command": "Atlas.Architecture"
+        }
+      ],
+      "expect": [
+        {
+          "probe": "module.lateCalls",
+          "argument": "atlas.analysis",
+          "empty": true
+        },
+        {
+          "probe": "module.state",
+          "argument": "atlas.analysis",
+          "empty": true
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    }
+  ]
+}

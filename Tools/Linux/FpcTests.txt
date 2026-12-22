@@ -2734,6 +2734,7 @@ Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
+Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests
 Atlas.IDE.SelfTest.Scenarios.Runner.Tests
 Atlas.IDE.SelfTest.Scenarios.Paths.Tests
 Atlas.IDE.SelfTest.Scenarios.Failures.Tests
