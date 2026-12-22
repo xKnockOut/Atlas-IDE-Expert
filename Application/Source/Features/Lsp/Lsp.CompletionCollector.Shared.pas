@@ -27,6 +27,8 @@ const
   cPenaltyKeyword = 50;
   cPenaltyProjectImport = 100;
   cPenaltyLibraryImport = 200;
+  /// <summary>Namen aus dem Namensindex der Bibliothek (#4020): hinter Index und Typen der IDE.</summary>
+  cPenaltyLibraryName = 300;
   cPenaltyUnavailable = 500;
   /// <summary>Typen im Index (#31: Filter nach "class(", ":", "is", "as").</summary>
   cIndexTypeKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,

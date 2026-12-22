@@ -94,6 +94,8 @@ type
     /// <summary>Version von Atlas aus atlas-info.txt; '' ohne (dann gilt die der letzten Sitzung im Protokoll).
     /// </summary>
     Version: string;
+    /// <summary>Inhalt des Stabilitätsbuchs stability.jsonl im Paket (#4016, letzte 30 Tage); '' ohne.</summary>
+    Stability: string;
     /// <summary>Die Eingabe war eine ZIP-Datei.</summary>
     IsZip: Boolean;
     /// <summary>Namen der gelesenen Dateien (in der ZIP mit Ordner), sonst '(Datei)'.</summary>

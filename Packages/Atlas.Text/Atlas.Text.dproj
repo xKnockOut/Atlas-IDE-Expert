@@ -44,10 +44,10 @@
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_MajorVer>2</VerInfo_MajorVer>
         <VerInfo_MinorVer>5</VerInfo_MinorVer>
-        <VerInfo_Release>0</VerInfo_Release>
+        <VerInfo_Release>2</VerInfo_Release>
         <VerInfo_Build>9000</VerInfo_Build>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=xKnockOut;FileDescription=Atlas IDE Expert - $(MSBuildProjectName);FileVersion=2.5.0.9000;InternalName=$(MSBuildProjectName);LegalCopyright=Copyright (c) xKnockOut, MIT License;LegalTrademarks=;OriginalFilename=;ProgramID=io.github.xknockout.atlas.$(MSBuildProjectName);ProductName=Atlas IDE Expert;ProductVersion=2.5.0.9000;Comments=2.5.0</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=xKnockOut;FileDescription=Atlas IDE Expert - $(MSBuildProjectName);FileVersion=2.5.2.9000;InternalName=$(MSBuildProjectName);LegalCopyright=Copyright (c) xKnockOut, MIT License;LegalTrademarks=;OriginalFilename=;ProgramID=io.github.xknockout.atlas.$(MSBuildProjectName);ProductName=Atlas IDE Expert;ProductVersion=2.5.2.9000;Comments=2.5.2</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win64x)'!=''">
         <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>
@@ -79,6 +79,7 @@
         <DCCReference Include="Source\Lines\Atlas.Text.Lines.pas"/>
         <DCCReference Include="Source\Lines\Atlas.Text.Lines.Contract.pas"/>
         <DCCReference Include="Source\LibraryNames\Atlas.Text.LibraryNames.pas"/>
+        <DCCReference Include="Source\GeneratedFiles\Atlas.Text.GeneratedFiles.pas"/>
         <DCCReference Include="Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="Source\Chars\Atlas.Text.Chars.pas"/>
         <DCCReference Include="Source\Arrays\Atlas.Text.Arrays.pas"/>
@@ -88,6 +89,7 @@
         <DCCReference Include="Source\Anonymize\Atlas.Text.Anonymize.pas"/>
         <DCCReference Include="Source\Uris\Atlas.Text.Uris.pas"/>
         <DCCReference Include="Source\PortablePaths\Atlas.Text.PortablePaths.pas"/>
+        <DCCReference Include="Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="Source\Diff\Atlas.Text.Diff.pas"/>
         <DCCReference Include="Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
@@ -140,6 +142,10 @@
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Analysis.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Render.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Package.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Contract.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Book.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Summary.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Render.pas"/>
         <DCCReference Include="Source\StepFilter\Atlas.Text.StepFilter.pas"/>
         <DCCReference Include="Source\StepFilter\Atlas.Text.StepFilter.Contract.pas"/>
         <DCCReference Include="Source\Wildcards\Atlas.Text.Wildcards.pas"/>

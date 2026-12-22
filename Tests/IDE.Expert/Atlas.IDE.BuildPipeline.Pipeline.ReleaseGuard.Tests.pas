@@ -143,7 +143,7 @@ uses
 
 const
   cDefaultChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom';
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents';
   /// <summary>Text von build.releaseChecks vor #2301: ohne die vier neuen Prüfungen.</summary>
   cOldChecks = 'debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
     'memoryLeaks,versionInfo,outputFolder';
@@ -222,7 +222,7 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MemoryLeaks].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionInfo].Enabled, 'fehlende Namen mit Vorgabe');
   Assert.AreEqual('debugDefine,debugInfo=on,stackFrames=off,-assertions=off,rangeChecks=on,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
+    'optimization=on,debugDcus=off,runtimePackages=asDebug,-memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents',
     mChecks.ToText);
   // Sollwert bleibt auch bei einer abgeschalteten Prüfung erhalten.
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
@@ -250,7 +250,7 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
+    '-optimization=off,debugDcus=on,runtimePackages=off,memoryLeaks,-debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents',
     mChecks.ToText);
   Assert.AreEqual(mChecks.ToText, TAtlasReleaseChecks.Normalized(mChecks.ToText));
   Assert.IsTrue(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages].Expected);
@@ -259,7 +259,7 @@ begin
   Assert.IsFalse(TAtlasReleaseChecks.Parse('runtimePackages=on').Items[TAtlasReleaseCheck.RuntimePackages]
     .FollowsDebug);
   Assert.AreEqual('debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,' +
-    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom',
+    'optimization=on,debugDcus=off,runtimePackages=on,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents',
     TAtlasReleaseChecks.Normalized('runtimePackages=on'));
 end;
 
@@ -1141,8 +1141,8 @@ begin
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.VersionMatches].Enabled);
-  Assert.IsTrue(mChecks.ToText.EndsWith('versionInfo,versionMatches,outputFolder,-dpiAware,mapFile=publics,sbom'),
-    mChecks.ToText);
+  Assert.IsTrue(mChecks.ToText.EndsWith('versionInfo,versionMatches,outputFolder,-dpiAware,mapFile=publics,sbom,' +
+    'buildEvents'), mChecks.ToText);
   Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile=DETAILED').Items[TAtlasReleaseCheck.MapFile].Expected);
   Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile=on').Items[TAtlasReleaseCheck.MapFile].Expected);
   Assert.IsTrue(TAtlasReleaseChecks.Parse('mapFile').Items[TAtlasReleaseCheck.MapFile].Expected);
