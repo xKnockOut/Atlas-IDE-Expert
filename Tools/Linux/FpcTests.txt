@@ -293,6 +293,16 @@ Atlas.IDE.Tracker.Issues.IssueCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.IDE.Tracker.Issues.Markdown.Tests
 Atlas.IDE.Tracker.Issues.Mentions.Tests
+Atlas.IDE.Tracker.Issues.MentionHeads.Tests
+Atlas.IDE.Tracker.Issues.MentionBook.Tests
+Atlas.IDE.Tracker.Issues.MentionNames.Tests
+Atlas.IDE.Tracker.Issues.MentionStore.Tests
+Atlas.IDE.Tracker.Issues.MentionLines.Tests
+Atlas.IDE.Tracker.Issues.MentionProgress.Tests
+Atlas.IDE.Tracker.Issues.MentionLoad.Tests
+Atlas.IDE.Tracker.Issues.MentionList.Tests
+Atlas.IDE.Tracker.Issues.IdeMentions.Tests
+Atlas.IDE.Tracker.Issues.IdeMentionList.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests
@@ -1149,6 +1159,7 @@ Lsp.SbomComponents.Tests
 Lsp.SbomDetails.Tests
 Lsp.ProjectOptionSearch.Tests
 Lsp.UnitSources.Tests
+Lsp.MentionNames.Tests
 Lsp.ConditionalOverview.Tests
 Lsp.CodeActions.Tests
 Lsp.Completion.FormProposals.Tests
@@ -2236,6 +2247,8 @@ Atlas.IDE.Tracker.Issues.Internals.FormYaml.Tests
 Atlas.IDE.Tracker.Issues.IssueForms.Tests
 Atlas.IDE.Tracker.Issues.NewIssueGitHub.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.Tests
+Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.Tests
+Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests

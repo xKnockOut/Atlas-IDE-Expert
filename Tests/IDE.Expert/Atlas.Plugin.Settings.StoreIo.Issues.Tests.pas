@@ -432,6 +432,9 @@ begin
   Assert.IsTrue(ASettings.IssuesCodeLinks);
   Assert.IsTrue(ASettings.IssuesBlameLinks);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
+  Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
+  Assert.IsFalse(ASettings.IssuesMentionsComments);
+  Assert.AreEqual('symbol', ASettings.IssuesMentionsMinimumKind);
   Assert.IsTrue(ASettings.IssuesPreviewChecklists);
   Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
   Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
@@ -545,6 +548,14 @@ begin
   ASettings.IssuesShareWithAssistants := False;
 end;
 
+/// <summary>Offene Issues zur Unit (#2139): von der Vorgabe abweichend setzen.</summary>
+procedure SetIssueMentionOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesMentions := True;
+  ASettings.IssuesMentionsComments := True;
+  ASettings.IssuesMentionsMinimumKind := 'LINE';
+end;
+
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -572,6 +583,7 @@ begin
   ASettings.IssuesCommitPattern := '{kennung}: ';
   ASettings.TrackerLogin := False;
   SetIssueWindowOptions(ASettings);
+  SetIssueMentionOptions(ASettings);
   ASettings.IssuesDebugKnownErrors := False;
   ASettings.IssuesStatusState := False;
   ASettings.IssuesSprintOnStart := 'ALWAYS';
@@ -599,6 +611,7 @@ begin
   ASettings.IssuesAttachMaxImageWidth := 1280;
   ASettings.IssuesAttachRaiseProgram := False;
 end;
+
 /// <summary>Fenster Atlas-Issue: gespeicherte Werte gelesen.</summary>
 procedure AssertIssueWindowLoaded(const ALoaded: TAtlasPluginSettings);
 begin
@@ -613,6 +626,14 @@ begin
   Assert.IsTrue(ALoaded.IssuesChecklistTestsAutoCheck);
   Assert.IsFalse(ALoaded.IssuesChecklistStatus);
   Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
+end;
+
+/// <summary>Offene Issues zur Unit (#2139): gespeicherte Werte gelesen.</summary>
+procedure AssertIssueMentionsLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ALoaded.IssuesMentions);
+  Assert.IsTrue(ALoaded.IssuesMentionsComments);
+  Assert.AreEqual('line', ALoaded.IssuesMentionsMinimumKind, 'auf den bekannten Wert gebracht');
 end;
 
 /// <summary>Meine Issues: gespeicherte Werte gelesen.</summary>
@@ -641,6 +662,7 @@ begin
   Assert.AreEqual('{kennung}: ', ALoaded.IssuesCommitPattern);
   Assert.IsFalse(ALoaded.TrackerLogin);
   AssertIssueWindowLoaded(ALoaded);
+  AssertIssueMentionsLoaded(ALoaded);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);
   Assert.IsFalse(ALoaded.IssuesStatusState);

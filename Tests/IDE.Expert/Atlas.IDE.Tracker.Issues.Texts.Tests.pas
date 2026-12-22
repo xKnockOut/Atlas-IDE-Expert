@@ -40,6 +40,9 @@ type
     /// <summary>Titel und Kurztext von „Meine Issues“ für Kachel und Statusfeld (#765, #1271).</summary>
     [Test]
     procedure IssuesTitleAndTile;
+    /// <summary>Leiste „Offene Issues nennen diese Unit“ (#2139): Einzahl, Mehrzahl, beide Sprachen.</summary>
+    [Test]
+    procedure MentionBarText;
   end;
 
   /// <summary>Meldungen zum Schreiben in den Tracker (#1266, #2134, #2135), auf Englisch geprüft.</summary>
@@ -308,6 +311,24 @@ begin
   finally
     TAtlasStrings.Language := mSaved;
     mView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerMessagesTests.MentionBarText;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('1 offenes Issue nennt diese Unit: #7', TAtlasMentionBarStrings.BarText(1, '#7'));
+    Assert.AreEqual('2 offene Issues nennen diese Unit: #7, #9', TAtlasMentionBarStrings.BarText(2, '#7, #9'));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('1 open issue mentions this unit: #7', TAtlasMentionBarStrings.BarText(1, '#7'));
+    Assert.AreEqual('2 open issues mention this unit: #7, #9', TAtlasMentionBarStrings.BarText(2, '#7, #9'));
+    Assert.AreEqual('Hide for this unit', TAtlasMentionBarStrings.Text(TAtlasMentionBarTextId.HideButton));
+  finally
+    TAtlasStrings.Language := mSaved;
   end;
 end;
 

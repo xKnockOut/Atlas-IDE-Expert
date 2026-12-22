@@ -13201,6 +13201,42 @@
       "x-control": "Auswahl",
       "x-issue": "#2128"
     },
+    "IssuesMentions": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offene Issues, die eine Unit nennen (Name der Unit, Klasse, Methode, „Datei.pas:120“ oder Permalink): Leiste über dem Editor mit „Anzeigen“ und „Für diese Unit ausblenden“, Marken mit der Kennung am Zeilenende und der Befehl „Offene Issues zu dieser Unit“. Atlas holt dafür höchstens stündlich im Hintergrund die offenen Issues des Projekts und merkt sich nur die genannten Stellen, nicht den Text. Aus: keine Abfrage, keine Leiste, kein Befehl.",
+      "x-key": "issues.mentions",
+      "x-area": "issues",
+      "x-feature": "IssueMentions",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2139"
+    },
+    "IssuesMentionsComments": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offene Issues zu einer Unit: auch die Kommentare durchsuchen. Aus: nur Titel und Beschreibung.",
+      "x-key": "issues.mentions.comments",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2139"
+    },
+    "IssuesMentionsMinimumKind": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "symbol",
+        "line"
+      ],
+      "default": "symbol",
+      "description": "Offene Issues zu einer Unit: welche Nennung eine Marke am Zeilenende bekommt. unit = auch der bloße Name der Unit (Marke am Kopf der Unit), symbol = Klassen und Methoden, line = nur Methoden, von denen das Issue eine Zeile nennt. Leiste und Befehl zählen immer alle Nennungen.",
+      "x-key": "issues.mentions.minimumKind",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Auswahl",
+      "x-issue": "#2139"
+    },
     "IssuesPreviewLinks": {
       "type": "boolean",
       "default": true,
