@@ -248,7 +248,7 @@ begin
   mAnswer := ComparedUnits(StringReplace(cUnit, 'end.', cRoutine, []), cUnit,
     '[{"file":"Kasse.Bon.pas","old":"","new":"' + Encoded(mTarget) + '"}]');
   Assert.Contains(mAnswer, '"kind":"movedToUnit","name":"Rechnen"');
-  Assert.Contains(mAnswer, '"targetUnit":"Kasse.Bon.pas","targetName":"Rechnen"');
+  Assert.Contains(mAnswer, '"targetUnit":"Kasse.Bon.pas","targetName":"Rechnen","targetLine":18');
   Assert.DoesNotContain(mAnswer, 'bodyChanged');
 end;
 

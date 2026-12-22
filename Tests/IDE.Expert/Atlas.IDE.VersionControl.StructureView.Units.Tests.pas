@@ -22,7 +22,9 @@ type
     function Write(const AName, AText: string): string;
     /// <summary>Meldet AName als geändert; AOldPath bei Umbenennungen ('' sonst).</summary>
     procedure AddChange(const AName, AOldPath: string);
-    /// <summary>Andere Units zu Kasse.pas mit dem alten Stand AOldText.</summary>
+    /// <summary>Andere Units zu Kasse.pas mit den Ständen AOldText und ANewText; ABuffer: Text im Editor.</summary>
+    function ReadVersions(const AOldText, ANewText, ABuffer: string): TArray<TAtlasStructureUnit>;
+    /// <summary>Wie ReadVersions mit der gespeicherten Datei als neuem Stand.</summary>
     function Read(const AOldText: string): TArray<TAtlasStructureUnit>;
   public
     [Setup]
@@ -39,6 +41,10 @@ type
     procedure LineBreaksDoNotMatter;
     [Test]
     procedure OlderVersionBelongsToNoChange;
+    [Test]
+    procedure OlderNewVersionBelongsToNoChange;
+    [Test]
+    procedure UnsavedTextIsTheWorkingCopy;
     [Test]
     procedure MissingFileBelongsToNoChange;
     [Test]
@@ -59,6 +65,7 @@ uses
 const
   cUnit = 'Kasse.pas';
   cOldText = 'unit Kasse;'#13#10'alt'#13#10'end.';
+  cNewText = 'unit Kasse;'#13#10'neu'#13#10'end.';
 
 type
   /// <summary>Versionsverwaltung mit festen Ständen je Datei und festen Änderungen.</summary>
@@ -117,7 +124,7 @@ begin
   mVcs := TFixedVcs.Create;
   FVcs := mVcs;
   FHold := mVcs;
-  mVcs.FTexts.Add(Write(cUnit, 'unit Kasse;'#13#10'neu'#13#10'end.'), cOldText);
+  mVcs.FTexts.Add(Write(cUnit, cNewText), cOldText);
   AddChange(cUnit, '');
 end;
 
@@ -147,14 +154,21 @@ begin
   mVcs.FChanges := mVcs.FChanges + [mChange];
 end;
 
-function TAtlasStructureUnitsTests.Read(const AOldText: string): TArray<TAtlasStructureUnit>;
+function TAtlasStructureUnitsTests.ReadVersions(const AOldText, ANewText,
+  ABuffer: string): TArray<TAtlasStructureUnit>;
 var
   mVersions: TAtlasStructureVersions;
 begin
   mVersions := Default(TAtlasStructureVersions);
   mVersions.Old.Text := AOldText;
   mVersions.New.FileName := TPath.Combine(FFolder, cUnit);
-  Result := TAtlasStructureUnits.Read(FHold, mVersions);
+  mVersions.New.Text := ANewText;
+  Result := TAtlasStructureUnits.Read(FHold, mVersions, ABuffer);
+end;
+
+function TAtlasStructureUnitsTests.Read(const AOldText: string): TArray<TAtlasStructureUnit>;
+begin
+  Result := ReadVersions(AOldText, cNewText, '');
 end;
 
 procedure TAtlasStructureUnitsTests.ReadsOtherChangedUnitsWithBothTexts;
@@ -209,6 +223,21 @@ begin
   Write('Neu.pas', 'unit Neu;');
   AddChange('Neu.pas', '');
   Assert.AreEqual(0, Integer(Length(Read('unit Kasse; // Sicherung'))));
+end;
+
+procedure TAtlasStructureUnitsTests.OlderNewVersionBelongsToNoChange;
+begin
+  Write('Neu.pas', 'unit Neu;');
+  AddChange('Neu.pas', '');
+  // HEAD gegen eine alte Sicherung: Was heute in anderen Units steht, gehört nicht zu dieser Änderung.
+  Assert.AreEqual(0, Integer(Length(ReadVersions(cOldText, 'unit Kasse; // Sicherung', cNewText))));
+end;
+
+procedure TAtlasStructureUnitsTests.UnsavedTextIsTheWorkingCopy;
+begin
+  Write('Neu.pas', 'unit Neu;');
+  AddChange('Neu.pas', '');
+  Assert.AreEqual(1, Integer(Length(ReadVersions(cOldText, 'unit Kasse; // offen', 'unit Kasse; // offen'))));
 end;
 
 procedure TAtlasStructureUnitsTests.MissingFileBelongsToNoChange;

@@ -227,12 +227,14 @@ begin
 end;
 
 procedure TStructureWindow.ShowPlace(Sender: TObject; const AChange: TAtlasStructureChange);
+var
+  mPlace: TAtlasStructurePlace;
 begin
-  if AChange.NewLines.First = 0 then
+  if not TAtlasStructureCompareView.TryPlace(Frame.Versions, AChange, mPlace) then
   begin
     Frame.ShowNotice(TAtlasStructureTexts.Fmt(TAtlasStructureTextId.NotInNew, [AChange.Name]));
   end
-  else if FServices.ShowPlace(Frame.Versions.New.FileName, AChange.NewLines.First) then
+  else if FServices.ShowPlace(mPlace.FileName, mPlace.Line) then
   begin
     Frame.ShowNotice('');
   end

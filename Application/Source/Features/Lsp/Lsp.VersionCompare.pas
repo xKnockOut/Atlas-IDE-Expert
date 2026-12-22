@@ -18,8 +18,8 @@
 ///   unterscheiden ist.
 ///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "unchanged": Zahl der
 ///   unveränderten Teile, "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
-///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName" und "bodyChanged" bei
-///   movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
+///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName", "targetLine" (ab 1) und
+///   "bodyChanged" bei movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
 ///   "oldFrom"/"oldTo" und "newFrom"/"newTo" (Zeilen ab 1)}]}; leere Texte, 0 und false fehlen.
 /// Die Befehle lesen und schreiben keine Dateien.</remarks>
 unit Lsp.VersionCompare;
@@ -211,6 +211,10 @@ begin
   AddCount(Result, 'removed', AChange.RemovedLines);
   TJsonBuild.AddText(Result, 'targetUnit', AChange.TargetUnit);
   TJsonBuild.AddText(Result, 'targetName', AChange.TargetName);
+  if AChange.TargetUnit <> '' then
+  begin
+    AddCount(Result, 'targetLine', AChange.TargetLine + 1);
+  end;
   TJsonBuild.AddFlag(Result, 'bodyChanged', AChange.BodyChanged);
   TJsonBuild.AddText(Result, 'oldName', AChange.OldIdentifier);
   TJsonBuild.AddText(Result, 'newName', AChange.NewIdentifier);

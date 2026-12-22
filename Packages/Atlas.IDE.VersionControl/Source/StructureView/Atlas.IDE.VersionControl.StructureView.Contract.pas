@@ -25,6 +25,12 @@ type
     Last: Integer;
   end;
 
+  /// <summary>Stelle im Quelltext: Datei und Zeile ab 1.</summary>
+  TAtlasStructurePlace = record
+    FileName: string;
+    Line: Integer;
+  end;
+
   /// <summary>Eine Änderung zwischen den Ständen.</summary>
   TAtlasStructureChange = record
     Kind: TAtlasStructureChangeKind;
@@ -40,6 +46,8 @@ type
     /// <summary>MovedToUnit: Datei der Ziel-Unit und Name des Elements dort.</summary>
     TargetUnit: string;
     TargetName: string;
+    /// <summary>MovedToUnit: erste Zeile dort, ab 1; 0 = unbekannt.</summary>
+    TargetLine: Integer;
     /// <summary>MovedToUnit: Der Rumpf hat sich dabei geändert.</summary>
     BodyChanged: Boolean;
     /// <summary>IdentifierRenamed: Zahl der ersetzten Stellen.</summary>

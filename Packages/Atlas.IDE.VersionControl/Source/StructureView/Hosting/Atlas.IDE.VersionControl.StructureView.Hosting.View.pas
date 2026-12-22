@@ -41,6 +41,10 @@ type
     class function Summary(const AAnswer: TAtlasStructureAnswer): string; static;
     /// <summary>Überschrift: Datei und beide Stände.</summary>
     class function Heading(const AVersions: TAtlasStructureVersions): string; static;
+    /// <summary>Stelle, die ein Doppelklick auf AChange zeigt: das Element im neuen Stand oder in seiner neuen Unit
+    /// bzw. die erste Stelle des Bezeichners; False, wenn es keine gibt.</summary>
+    class function TryPlace(const AVersions: TAtlasStructureVersions; const AChange: TAtlasStructureChange;
+      out APlace: TAtlasStructurePlace): Boolean; static;
     /// <summary>Einzelheiten zu AChange: Zeilenunterschied nur dieses Elements bzw. die Stellen des Bezeichners.
     /// </summary>
     class function Details(const AVersions: TAtlasStructureVersions; const AChange: TAtlasStructureChange): string;
@@ -231,6 +235,25 @@ begin
   end;
 end;
 
+/// <summary>Erste Zeile von AText mit dem Bezeichner AName, ab 1; 0, wenn er fehlt.</summary>
+function FirstPlaceOf(const AText, AName: string): Integer;
+var
+  mLines: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := 0;
+  mLines := TTextLines.SplitLines(AText);
+  mIndex := 0;
+  while (Result = 0) and (mIndex < Length(mLines)) do
+  begin
+    Inc(mIndex);
+    if HasIdentifier(mLines[mIndex - 1], AName.ToLower) then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
+
 /// <summary>Zeilen von AText mit dem Bezeichner AName, davor ihre Nummer; höchstens cMaxPlaces.</summary>
 function PlacesOf(const AText, AName: string): TArray<string>;
 var
@@ -338,6 +361,7 @@ begin
   Result.RemovedLines := TJsonRead.IntOr(AItem, 'removed', 0);
   Result.TargetUnit := TJsonRead.Text(AItem, 'targetUnit');
   Result.TargetName := TJsonRead.Text(AItem, 'targetName');
+  Result.TargetLine := TJsonRead.IntOr(AItem, 'targetLine', 0);
   Result.BodyChanged := TJsonRead.Flag(AItem, 'bodyChanged');
   Result.Places := TJsonRead.IntOr(AItem, 'places', 0);
   Result.OldLines := LinesFrom(AItem, 'oldFrom', 'oldTo');
@@ -482,6 +506,23 @@ begin
   end;
   Result := TAtlasStructureTexts.Fmt(TAtlasStructureTextId.Heading, [ExtractFileName(mFile.Replace('/', PathDelim)),
     AVersions.Old.Caption, AVersions.New.Caption]);
+end;
+
+class function TAtlasStructureCompareView.TryPlace(const AVersions: TAtlasStructureVersions;
+  const AChange: TAtlasStructureChange; out APlace: TAtlasStructurePlace): Boolean;
+begin
+  APlace.FileName := AVersions.New.FileName;
+  APlace.Line := AChange.NewLines.First;
+  if AChange.Kind = TAtlasStructureChangeKind.IdentifierRenamed then
+  begin
+    APlace.Line := FirstPlaceOf(AVersions.New.Text, AChange.NewName);
+  end
+  else if AChange.Kind = TAtlasStructureChangeKind.MovedToUnit then
+  begin
+    APlace.FileName := AChange.TargetUnit;
+    APlace.Line := AChange.TargetLine;
+  end;
+  Result := APlace.Line > 0;
 end;
 
 class function TAtlasStructureCompareView.Details(const AVersions: TAtlasStructureVersions;
