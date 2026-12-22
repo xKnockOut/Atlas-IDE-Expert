@@ -110,6 +110,12 @@ type
     /// <summary>Überschrift des Abschnitts ASection mit Vorlage (Schritte: „1. …“, „2. …“), jede Zeile mit
     /// sLineBreak abgeschlossen; englisch mit AEnglish.</summary>
     class function SectionTemplate(ASection: TIssueDraftSection; AEnglish: Boolean): string; static;
+    /// <summary>Zaun eines Codeblocks um AText: länger als jede Reihe von Rückstrichen darin, mindestens drei.
+    /// </summary>
+    class function Fence(const AText: string): string; static;
+    /// <summary>AText als Code im Fließtext, Zeilenumbrüche als Leerzeichen: So bleiben Typparameter (TList&lt;T&gt;)
+    /// stehen, die Markdown sonst für HTML hält. '' bleibt ''.</summary>
+    class function CodeSpan(const AText: string): string; static;
   end;
 
 implementation
@@ -130,6 +136,7 @@ const
   cHexPrefix = '0x';
   cPascalExtension = '.pas';
   cFence = '```';
+  cBacktick = '`';
 
 {$SCOPEDENUMS ON}
 type
@@ -585,6 +592,42 @@ begin
     Result.Markdown := mBuilder.ToString;
   finally
     mBuilder.Free;
+  end;
+end;
+
+/// <summary>AMarks, verlängert bis zu einer Reihe von Rückstrichen, die AText nicht enthält.</summary>
+function LongerMarks(const AText, AMarks: string): string;
+begin
+  Result := AMarks;
+  while Pos(Result, AText) > 0 do
+  begin
+    Result := Result + cBacktick;
+  end;
+end;
+
+class function TIssueDrafts.Fence(const AText: string): string;
+begin
+  Result := LongerMarks(AText, cFence);
+end;
+
+class function TIssueDrafts.CodeSpan(const AText: string): string;
+var
+  mMarks: string;
+begin
+  Result := AText.Replace(#13#10, ' ').Replace(#13, ' ').Replace(#10, ' ');
+  if Result = '' then
+  begin
+    Exit;
+  end;
+  mMarks := LongerMarks(Result, cBacktick);
+  if mMarks = cBacktick then
+  begin
+    Result := mMarks + Result + mMarks;
+  end
+  else
+  begin
+    // Das Leerzeichen trennt einen Rückstrich am Rand von der Auszeichnung; die Anzeige lässt es weg.
+    Result := mMarks + ' ' + Result + ' ' + mMarks;
   end;
 end;
 

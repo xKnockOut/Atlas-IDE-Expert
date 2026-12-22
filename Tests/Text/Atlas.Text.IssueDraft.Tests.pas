@@ -62,6 +62,13 @@ type
     /// </summary>
     [Test]
     procedure DetailsLeaveOutSteps;
+    /// <summary>Der Zaun eines Codeblocks ist länger als jede Reihe von Rückstrichen im Text.</summary>
+    [Test]
+    procedure FenceIsLongerThanBackticksInText;
+    /// <summary>Code im Fließtext: Typparameter bleiben, Rückstriche und Zeilenumbrüche im Text stören nicht.
+    /// </summary>
+    [Test]
+    procedure CodeSpanKeepsText;
   end;
 
 implementation
@@ -364,6 +371,22 @@ begin
   Assert.IsTrue(TIssueDrafts.Details(mInput).EndsWith('main'), 'ohne Leerzeilen am Ende');
   Assert.IsTrue(TIssueDrafts.Build(mInput).Markdown.StartsWith(TIssueDrafts.Details(mInput) + sLineBreak + sLineBreak +
     '## Schritte'));
+end;
+
+procedure TIssueDraftTests.FenceIsLongerThanBackticksInText;
+begin
+  Assert.AreEqual('```', TIssueDrafts.Fence(''));
+  Assert.AreEqual('```', TIssueDrafts.Fence('a ``b`` c'));
+  Assert.AreEqual('`````', TIssueDrafts.Fence('a ```` b'));
+end;
+
+procedure TIssueDraftTests.CodeSpanKeepsText;
+begin
+  Assert.AreEqual('`TListe<TKunde>`', TIssueDrafts.CodeSpan('TListe<TKunde>'));
+  Assert.AreEqual('`` a`b` ``', TIssueDrafts.CodeSpan('a`b`'));
+  Assert.AreEqual('``` a``b`c ```', TIssueDrafts.CodeSpan('a``b`c'));
+  Assert.AreEqual('`a b c`', TIssueDrafts.CodeSpan('a'#13#10'b'#10'c'));
+  Assert.AreEqual('', TIssueDrafts.CodeSpan(''));
 end;
 
 initialization

@@ -54,6 +54,7 @@ uses
   System.JSON,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
+  Atlas.Text.IssueDraft,
   Atlas.Text.Json;
 
 const
@@ -109,16 +110,6 @@ begin
   for mIndex := 0 to High(mSites) do
   begin
     Result.Sites[mIndex] := SiteOf(mSites[mIndex]);
-  end;
-end;
-
-/// <summary>Zaun eines Codeblocks: länger als jede Reihe von Rückstrichen in AText, mindestens drei.</summary>
-function FenceFor(const AText: string): string;
-begin
-  Result := '```';
-  while AText.Contains(Result) do
-  begin
-    Result := Result + '`';
   end;
 end;
 
@@ -318,7 +309,7 @@ class function TAtlasRuleGapView.DraftWithCase(const ADraft, ACase, ATitle, ANot
 var
   mFence: string;
 begin
-  mFence := FenceFor(ACase);
+  mFence := TIssueDrafts.Fence(ACase);
   Result := ADraft.TrimRight + sLineBreak + sLineBreak + '### ' + ATitle + sLineBreak + sLineBreak + ANote +
     sLineBreak + sLineBreak + mFence + 'pascal' + sLineBreak + ACase.TrimRight + sLineBreak + mFence + sLineBreak;
 end;
