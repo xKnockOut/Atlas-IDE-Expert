@@ -487,6 +487,7 @@ Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
 Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
 Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
+Atlas.VersionControl.Repository.Internals.SvnMerge.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
 Atlas.VersionControl.Repository.Contract.Tests

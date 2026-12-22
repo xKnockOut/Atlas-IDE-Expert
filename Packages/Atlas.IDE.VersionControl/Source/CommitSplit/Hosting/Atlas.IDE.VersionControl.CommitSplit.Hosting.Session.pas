@@ -34,7 +34,8 @@ type
 
   /// <summary>Was der Ablauf von außen bekommt (aus der Shell).</summary>
   TAtlasCommitSplitServices = record
-    /// <summary>Frame des Fensters; nil ohne. Die IDE gibt ihn mit dem Fenster frei, deshalb jedes Mal gefragt.</summary>
+    /// <summary>Frame des Fensters; nil ohne. Die IDE gibt ihn mit dem Fenster frei, deshalb jedes Mal gefragt.
+    /// </summary>
     Frame: TFunc<TAtlasCommitSplitFrame>;
     /// <summary>Rechnung zur Aufteilung.</summary>
     Plan: IAtlasCommitSplitPlan;
@@ -125,14 +126,15 @@ type
     procedure Lock(AText: TAtlasCommitSplitTextId);
     /// <summary>Im Hintergrund fragen, ob sich das letzte Aufteilen zurücknehmen lässt.</summary>
     procedure CheckUndo;
-    /// <summary>Commits bzw. Änderungslisten anlegen.</summary>
+    /// <summary>Commits bzw. Änderungslisten anlegen. Kamen seit dem Vorschlag ungespeicherte Dateien dazu, warnt der
+    /// erste Aufruf nur.</summary>
     procedure Apply;
     /// <summary>Ergebnis von Apply zeigen.</summary>
     procedure Applied(AOutcome: TAtlasVcsOutcome; const AResult: TAtlasVcsSplitResult);
     /// <summary>Letztes Aufteilen zurücknehmen.</summary>
     procedure Undo;
     /// <summary>Ergebnis von Undo zeigen.</summary>
-    procedure Undone(AOutcome: TAtlasVcsOutcome; AProblem: TAtlasVcsSplitProblem);
+    procedure Undone(AOutcome: TAtlasVcsOutcome; const AResult: TAtlasVcsSplitResult);
     /// <summary>Blöcke in eine neue Gruppe verschieben und deren Titel anbieten.</summary>
     procedure Group(const ABlocks: TArray<Integer>);
     /// <summary>Neue Nachricht AText der Gruppe AGroup.</summary>
@@ -511,12 +513,12 @@ procedure TAtlasCommitSplitSession.CheckUndo;
 var
   mOpen: TFunc<string, IAtlasVcsCommitSplit>;
   mFolder: string;
-  mCanUndo: Boolean;
+  mState: TAtlasVcsSplitProblem;
 begin
   // Nur eigene Kopien einfangen: Der Hintergrund liest keine Felder.
   mOpen := FServices.Open;
   mFolder := ExtractFileDir(FProject);
-  mCanUndo := False;
+  mState := TAtlasVcsSplitProblem.Nothing;
   Work(
     procedure
     var
@@ -524,16 +526,21 @@ begin
       mProblem: TAtlasVcsSplitProblem;
     begin
       mSplit := mOpen(mFolder);
-      mCanUndo := (mSplit <> nil) and (mSplit.UndoState(mProblem) = TAtlasVcsOutcome.Ok) and
-        (mProblem = TAtlasVcsSplitProblem.None);
+      if (mSplit <> nil) and (mSplit.UndoState(mProblem) = TAtlasVcsOutcome.Ok) then
+      begin
+        mState := mProblem;
+      end;
     end,
     procedure
     begin
-      if mCanUndo then
+      FView.CanUndo := FView.CanUndo or
+        (mState in [TAtlasVcsSplitProblem.None, TAtlasVcsSplitProblem.Interrupted]);
+      if (mState = TAtlasVcsSplitProblem.Interrupted) and (FNote.Text = '') then
       begin
-        FView.CanUndo := True;
-        Show;
+        FNote := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Warning,
+          TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemInterrupted));
       end;
+      Show;
     end);
 end;
 
@@ -547,6 +554,13 @@ var
 begin
   if FView.Busy or FAsking or (FView.Commits <> nil) or (FView.Data.Groups = nil) then
   begin
+    Exit;
+  end;
+  if not FUnsaved and HasUnsaved then
+  begin
+    FUnsaved := True;
+    FNote := Default(TAtlasSplitNote);
+    Show;
     Exit;
   end;
   mOpen := FServices.Open;
@@ -590,6 +604,8 @@ begin
   else if AResult.Problem <> TAtlasVcsSplitProblem.None then
   begin
     FNote := TAtlasCommitSplitCells.ApplyNote(FView.Data.Kind, AResult);
+    FView.CanUndo := FView.CanUndo or (AResult.Problem in [TAtlasVcsSplitProblem.NotRestored,
+      TAtlasVcsSplitProblem.Interrupted]);
   end
   else
   begin
@@ -610,7 +626,7 @@ var
   mOpen: TFunc<string, IAtlasVcsCommitSplit>;
   mFolder: string;
   mOutcome: TAtlasVcsOutcome;
-  mProblem: TAtlasVcsSplitProblem;
+  mResult: TAtlasVcsSplitResult;
 begin
   if FView.Busy or not FView.CanUndo then
   begin
@@ -619,7 +635,7 @@ begin
   mOpen := FServices.Open;
   mFolder := ExtractFileDir(FProject);
   mOutcome := TAtlasVcsOutcome.Failed;
-  mProblem := TAtlasVcsSplitProblem.None;
+  mResult := Default(TAtlasVcsSplitResult);
   Lock(TAtlasCommitSplitTextId.Undoing);
   if not Work(
     procedure
@@ -629,23 +645,24 @@ begin
       mSplit := mOpen(mFolder);
       if mSplit <> nil then
       begin
-        mOutcome := mSplit.Undo(mProblem);
+        mOutcome := mSplit.Undo(mResult);
       end;
     end,
     procedure
     begin
-      Undone(mOutcome, mProblem);
+      Undone(mOutcome, mResult);
     end) then
   begin
-    Undone(TAtlasVcsOutcome.Failed, mProblem);
+    Undone(TAtlasVcsOutcome.Failed, mResult);
   end;
 end;
 
-procedure TAtlasCommitSplitSession.Undone(AOutcome: TAtlasVcsOutcome; AProblem: TAtlasVcsSplitProblem);
+procedure TAtlasCommitSplitSession.Undone(AOutcome: TAtlasVcsOutcome; const AResult: TAtlasVcsSplitResult);
 var
   mShown: Boolean;
 begin
-  TAtlasGuard.Log(Format('Commit split: undone, %s, problem %d', [AtlasVcsOutcomeName(AOutcome), Ord(AProblem)]));
+  TAtlasGuard.Log(Format('Commit split: undone, %s, problem %d', [AtlasVcsOutcomeName(AOutcome),
+    Ord(AResult.Problem)]));
   FView.Busy := False;
   if AOutcome <> TAtlasVcsOutcome.Ok then
   begin
@@ -653,20 +670,19 @@ begin
     Show;
     Exit;
   end;
-  if AProblem <> TAtlasVcsSplitProblem.None then
+  FServices.Changed(FProject);
+  FNote := TAtlasCommitSplitCells.UndoNote(AResult);
+  if AResult.Problem <> TAtlasVcsSplitProblem.None then
   begin
     // Ein neuer oder übertragener Commit verschwindet nicht wieder, Ausgewähltes schon.
-    FView.CanUndo := not (AProblem in [TAtlasVcsSplitProblem.NotLatest, TAtlasVcsSplitProblem.Published,
+    FView.CanUndo := not (AResult.Problem in [TAtlasVcsSplitProblem.NotLatest, TAtlasVcsSplitProblem.Published,
       TAtlasVcsSplitProblem.Nothing]);
-    FNote := TAtlasCommitSplitCells.UndoNote(AProblem);
     Show;
     Exit;
   end;
-  FServices.Changed(FProject);
   mShown := FView.Commits <> nil;
   FView.Commits := nil;
   FView.CanUndo := False;
-  FNote := InfoNote(TAtlasCommitSplitTextId.Undone);
   if mShown then
   begin
     Ask;

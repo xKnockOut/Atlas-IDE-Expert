@@ -39,6 +39,25 @@ type
     procedure FitsRejectsShiftedBlocks;
     [Test]
     procedure FileKnowsItsCommits;
+    /// <summary>Gleiche Bytes, gleiche Kennung; auch die leere Datei hat eine.</summary>
+    [Test]
+    procedure StampFollowsBytes;
+  end;
+
+  /// <summary>Zurücknehmen eines gescheiterten Laufs.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.VersionControl')]
+  TAtlasVcsSplitRunTests = class
+  public
+    /// <summary>Grund, Commit und Meldung des Fehlers stehen im Ergebnis; angelegte Commits nicht.</summary>
+    [Test]
+    procedure NamesReasonOfFailure;
+    /// <summary>Scheitert auch das Wiederherstellen, gilt das vor Zeitlimit und Abbruch.</summary>
+    [Test]
+    procedure FailedRollbackWins;
+    /// <summary>Während des Wiederherstellens zählt ein Abbruch nicht, danach wieder.</summary>
+    [Test]
+    procedure RollbackIgnoresCancellation;
   end;
 
 implementation
@@ -46,7 +65,21 @@ implementation
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.CommitSplit,
-  Atlas.VersionControl.Repository.Contract.CommitSplit;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
+  Atlas.VersionControl.Repository.Tools;
+
+type
+  /// <summary>Lauf, der beim Commit 2 steht.</summary>
+  TStoppedRun = class(TAtlasVcsSplitRun)
+  public
+    /// <summary>Rollback scheitert.</summary>
+    Broken: Boolean;
+    /// <summary>War während Rollback ein Abbruch angefordert?</summary>
+    Cancelled: Boolean;
+    procedure Rollback(var AResult: TAtlasVcsSplitResult); override;
+    function Current: Integer; override;
+  end;
 
 const
   cOld = 'a'#10'b'#10'c'#10'd'#10;
@@ -73,6 +106,32 @@ function Composed(const AOld, ANew: string; const ABlocks: TArray<TAtlasVcsSplit
 begin
   Assert.IsTrue(TAtlasVcsSplitContent.Fits(Raw(AOld), Raw(ANew), ABlocks), 'Blöcke passen');
   Result := TEncoding.UTF8.GetString(TAtlasVcsSplitContent.Compose(Raw(AOld), Raw(ANew), ABlocks, ACommit));
+end;
+
+/// <summary>Abbruch, der immer angefordert ist.</summary>
+function Always: TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := True;
+    end;
+end;
+
+{ TStoppedRun }
+
+procedure TStoppedRun.Rollback(var AResult: TAtlasVcsSplitResult);
+begin
+  Cancelled := TAtlasVcsCancellation.Requested(Always());
+  if Broken then
+  begin
+    raise EInOutError.Create('gesperrt');
+  end;
+end;
+
+function TStoppedRun.Current: Integer;
+begin
+  Result := 2;
 end;
 
 { TAtlasVcsSplitContentTests }
@@ -157,7 +216,92 @@ begin
   Assert.IsFalse(TAtlasVcsSplitContent.IsComplete(mFile, 2));
 end;
 
+procedure TAtlasVcsSplitContentTests.StampFollowsBytes;
+begin
+  Assert.AreEqual(TAtlasVcsSplitContent.Stamp(Raw(cOld)), TAtlasVcsSplitContent.Stamp(Raw(cOld)));
+  Assert.AreNotEqual(TAtlasVcsSplitContent.Stamp(Raw(cOld)), TAtlasVcsSplitContent.Stamp(Raw(cNew)));
+  Assert.AreNotEqual('', TAtlasVcsSplitContent.Stamp(nil));
+end;
+
+{ TAtlasVcsSplitRunTests }
+
+procedure TAtlasVcsSplitRunTests.NamesReasonOfFailure;
+var
+  mRun: TStoppedRun;
+  mError: Exception;
+  mResult: TAtlasVcsSplitResult;
+begin
+  mResult := Default(TAtlasVcsSplitResult);
+  mResult.Commits := TArray<string>.Create('a41f09c');
+  mError := nil;
+  mRun := TStoppedRun.Create;
+  try
+    mError := EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.HookChanged, 'pre-commit');
+    Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mRun.Undo(mError, mResult));
+    Assert.AreEqual<TAtlasVcsSplitProblem>(TAtlasVcsSplitProblem.HookChanged, mResult.Problem);
+    Assert.AreEqual(2, mResult.FailedCommit);
+    Assert.AreEqual('pre-commit', mResult.Details);
+    Assert.AreEqual(0, Integer(Length(mResult.Commits)));
+  finally
+    mError.Free;
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasVcsSplitRunTests.FailedRollbackWins;
+var
+  mRun: TStoppedRun;
+  mAnswer: TAtlasVcsRunResult;
+  mOutcome: TAtlasVcsOutcome;
+  mResult: TAtlasVcsSplitResult;
+begin
+  mResult := Default(TAtlasVcsSplitResult);
+  mAnswer := Default(TAtlasVcsRunResult);
+  mAnswer.Outcome := TAtlasVcsOutcome.TimedOut;
+  mOutcome := TAtlasVcsOutcome.TimedOut;
+  mRun := TStoppedRun.Create;
+  try
+    mRun.Broken := True;
+    try
+      EAtlasVcsSplitStopped.Check(mAnswer);
+    except
+      on E: EAtlasVcsSplitStopped do
+      begin
+        mOutcome := mRun.Undo(E, mResult);
+      end;
+    end;
+    Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mOutcome);
+    Assert.AreEqual<TAtlasVcsSplitProblem>(TAtlasVcsSplitProblem.NotRestored, mResult.Problem);
+    Assert.EndsWith('gesperrt', mResult.Details);
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasVcsSplitRunTests.RollbackIgnoresCancellation;
+var
+  mRun: TStoppedRun;
+  mError: Exception;
+  mResult: TAtlasVcsSplitResult;
+begin
+  mResult := Default(TAtlasVcsSplitResult);
+  mError := nil;
+  mRun := TStoppedRun.Create;
+  try
+    mError := EInOutError.Create('voll');
+    mRun.Cancelled := True;
+    mRun.Undo(mError, mResult);
+    Assert.IsFalse(mRun.Cancelled);
+    Assert.AreEqual<TAtlasVcsSplitProblem>(TAtlasVcsSplitProblem.Rejected, mResult.Problem);
+    Assert.IsTrue(TAtlasVcsCancellation.Requested(Always()));
+  finally
+    mError.Free;
+    mRun.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasVcsSplitContentTests);
+  TDUnitX.RegisterTestFixture(TAtlasVcsSplitRunTests);
 
 end.

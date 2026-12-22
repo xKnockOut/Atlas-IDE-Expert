@@ -106,8 +106,13 @@ type
   TAtlasVcsCancellation = class
   public
     /// <summary>Wurde der eigene Thread beendet (TThread.Terminate), oder meldet ACancelled einen Abbruch?
-    /// ACancelled = nil: kein zusätzlicher Abbruch.</summary>
+    /// ACancelled = nil: kein zusätzlicher Abbruch. Zwischen Block und Unblock immer False.</summary>
     class function Requested(const ACancelled: TFunc<Boolean>): Boolean; static;
+    /// <summary>Ab hier bricht im eigenen Thread nichts mehr ab, bis Unblock; für kurze Folgen, die eine halb fertige
+    /// Arbeitskopie zurücksetzen. Zeitlimits gelten weiter. Schachtelbar.</summary>
+    class procedure Block; static;
+    /// <summary>Hebt ein Block auf.</summary>
+    class procedure Unblock; static;
   end;
 
 implementation
@@ -135,10 +140,28 @@ begin
   end;
 end;
 
+threadvar
+  /// <summary>So viele Block des Threads sind offen.</summary>
+  GBlocked: Integer;
+
 { TAtlasVcsCancellation }
+
+class procedure TAtlasVcsCancellation.Block;
+begin
+  Inc(GBlocked);
+end;
+
+class procedure TAtlasVcsCancellation.Unblock;
+begin
+  Dec(GBlocked);
+end;
 
 class function TAtlasVcsCancellation.Requested(const ACancelled: TFunc<Boolean>): Boolean;
 begin
+  if GBlocked > 0 then
+  begin
+    Exit(False);
+  end;
   // CheckTerminated wirft im Hauptthread und in fremden Threads; dort gibt es nichts abzubrechen.
   Result := not TThread.CurrentThread.ExternalThread and TThread.CheckTerminated;
   if not Result and Assigned(ACancelled) then

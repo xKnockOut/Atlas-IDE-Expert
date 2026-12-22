@@ -2,8 +2,8 @@
 /// </summary>
 /// <remarks>
 /// SVN überträgt immer ganze Dateien. Jeder Commit des Plans wird deshalb eine Änderungsliste (svn changelist) mit dem
-/// Namen "Atlas &lt;Nummer&gt;: &lt;erste Zeile der Nachricht&gt;"; eine Datei mit Blöcken für mehrere Commits kommt in den
-/// ersten. Übertragen wird danach je Liste (svn commit --changelist). Befehle, alle ohne Server:
+/// Namen "Atlas &lt;Nummer&gt;: &lt;erste Zeile der Nachricht&gt;"; eine Datei mit Blöcken für mehrere Commits kommt in
+/// den ersten. Übertragen wird danach je Liste (svn commit --changelist). Befehle, alle ohne Server:
 ///   status --xml .                     Dateien und ihre Listen
 ///   changelist &lt;Name&gt; &lt;Pfad&gt;@ …        aufnehmen, je cBatch Pfade ein Aufruf
 ///   changelist --remove &lt;Pfad&gt;@ …      herausnehmen
@@ -38,7 +38,7 @@ type
     /// <inheritdoc/>
     function UndoState(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+    function Undo(out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
     /// <summary>Name der Liste zum Commit ACommit (ab 0) mit der Nachricht AMessage.</summary>
     class function ListName(ACommit: Integer; const AMessage: string): string; static;
     /// <summary>Stammt die Liste AName vom Aufteilen?</summary>
@@ -96,7 +96,7 @@ type
     /// <summary>Legt die Listen zu APlan an; Namen und ausgelassene Dateien stehen in AResult.</summary>
     procedure Execute(const APlan: TAtlasVcsSplitPlan; var AResult: TAtlasVcsSplitResult);
     /// <summary>Stellt die Listen von vorher wieder her.</summary>
-    procedure Rollback; override;
+    procedure Rollback(var AResult: TAtlasVcsSplitResult); override;
     /// <summary>Löst alle Listen vom Aufteilen auf.</summary>
     procedure RemoveOwn;
     /// <summary>Gibt es Listen vom Aufteilen?</summary>
@@ -282,7 +282,7 @@ begin
   end;
 end;
 
-procedure TChangeListRun.Rollback;
+procedure TChangeListRun.Rollback(var AResult: TAtlasVcsSplitResult);
 var
   mName: string;
 begin
@@ -373,12 +373,14 @@ begin
   end;
 end;
 
-function TAtlasSvnCommitSplitPart.Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+function TAtlasSvnCommitSplitPart.Undo(out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
 var
   mRun: TChangeListRun;
 begin
-  Result := UndoState(AProblem);
-  if (Result <> TAtlasVcsOutcome.Ok) or (AProblem <> TAtlasVcsSplitProblem.None) then
+  AResult := Default(TAtlasVcsSplitResult);
+  AResult.FailedCommit := -1;
+  Result := UndoState(AResult.Problem);
+  if (Result <> TAtlasVcsOutcome.Ok) or (AResult.Problem <> TAtlasVcsSplitProblem.None) then
   begin
     Exit;
   end;
@@ -390,7 +392,7 @@ begin
     except
       on E: EAtlasVcsSplitStopped do
       begin
-        AProblem := E.Problem;
+        AResult.Problem := E.Problem;
         Result := E.Outcome;
       end;
     end;

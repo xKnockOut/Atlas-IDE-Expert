@@ -70,10 +70,10 @@ type
     /// <summary>Meldung nach dem Anlegen; ASkipped sind Dateien, die unter SVN außen vor blieben.</summary>
     class function CreatedNote(AKind: TAtlasVcsKind; ACount: Integer;
       const ASkipped: TArray<string>): TAtlasSplitNote; static;
-    /// <summary>Meldung, warum nichts angelegt wurde.</summary>
+    /// <summary>Meldung, warum nichts angelegt wurde und was seitdem anders ist.</summary>
     class function ApplyNote(AKind: TAtlasVcsKind; const AResult: TAtlasVcsSplitResult): TAtlasSplitNote; static;
-    /// <summary>Meldung zu einem gescheiterten „Rückgängig“.</summary>
-    class function UndoNote(AProblem: TAtlasVcsSplitProblem): TAtlasSplitNote; static;
+    /// <summary>Meldung nach „Rückgängig“: was seitdem anders ist oder warum es nicht ging.</summary>
+    class function UndoNote(const AResult: TAtlasVcsSplitResult): TAtlasSplitNote; static;
     /// <summary>Meldung, wenn git bzw. svn fehlt oder nicht antwortet.</summary>
     class function OutcomeNote(AKind: TAtlasVcsKind; AOutcome: TAtlasVcsOutcome): TAtlasSplitNote; static;
   end;
@@ -217,16 +217,68 @@ begin
   Result.Text := Result.Text + cSeparator + mFiles;
 end;
 
+/// <summary>Die ersten Einträge aus ANames mit Komma, bei mehr als cMaxNames mit der Zahl der übrigen.</summary>
+function Enumerated(const ANames: TArray<string>): string;
+begin
+  Result := string.Join(', ', Copy(ANames, 0, cMaxNames));
+  if Length(ANames) > cMaxNames then
+  begin
+    Result := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.MoreNames, [Result, Length(ANames) - cMaxNames]);
+  end;
+end;
+
+/// <summary>AText, dahinter die seitdem geänderten Dateien aus AResult und wo der Stand davor liegt.</summary>
+function WithChanges(const AText: string; const AResult: TAtlasVcsSplitResult): string;
+var
+  mNames: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := AText;
+  mNames := Copy(AResult.ChangedFiles);
+  for mIndex := 0 to High(mNames) do
+  begin
+    mNames[mIndex] := ExtractFileName(mNames[mIndex]);
+  end;
+  if mNames <> nil then
+  begin
+    Result := Result + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.FilesChanged, [Enumerated(mNames)]);
+  end;
+  if AResult.Backup <> '' then
+  begin
+    Result := Result + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.BackupIn, [AResult.Backup]);
+  end;
+end;
+
+/// <summary>AText, dahinter, dass alles bzw. bis auf die geänderten Dateien alles wieder wie vorher ist.</summary>
+function WithRestored(const AText: string; const AResult: TAtlasVcsSplitResult): string;
+var
+  mId: TAtlasCommitSplitTextId;
+begin
+  mId := TAtlasCommitSplitTextId.RestoredAll;
+  if AResult.ChangedFiles <> nil then
+  begin
+    mId := TAtlasCommitSplitTextId.RestoredCommits;
+  end;
+  Result := WithChanges(AText + ' ' + TAtlasCommitSplitTexts.Text(mId), AResult);
+end;
+
+/// <summary>Meldung ohne Anlegen, weil sich eine Datei geändert hat.</summary>
+function ChangedText(const AResult: TAtlasVcsSplitResult): string;
+begin
+  Result := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemChanged);
+  if AResult.Details <> '' then
+  begin
+    Result := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemChangedFile,
+      [ExtractFileName(AResult.Details)]);
+  end;
+end;
+
 /// <summary>Zeile einer Abhängigkeit der Gruppe AGroup von der Gruppe ANeeded mit den Bezeichnern ANames.</summary>
 function NeedRow(AKind: TAtlasVcsKind; AGroup, ANeeded: Integer; const ANames: TArray<string>): TAtlasSplitRow;
 var
   mNames: string;
 begin
-  mNames := string.Join(', ', Copy(ANames, 0, cMaxNames));
-  if Length(ANames) > cMaxNames then
-  begin
-    mNames := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.MoreNames, [mNames, Length(ANames) - cMaxNames]);
-  end;
+  mNames := Enumerated(ANames);
   Result := Default(TAtlasSplitRow);
   Result.Kind := TAtlasSplitRowKind.Need;
   Result.Group := AGroup;
@@ -536,6 +588,8 @@ begin
       Result := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.NoProposal, [AData.Reason]);
     TAtlasCommitSplitStatus.Failed:
       Result := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.Failed);
+  else
+    // Noch nichts geladen: Dafür hat das Fenster seinen eigenen Text.
   end;
 end;
 
@@ -615,25 +669,34 @@ begin
   Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Error, '');
   case AResult.Problem of
     TAtlasVcsSplitProblem.Changed:
-      Result.Text := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemChanged);
+      Result.Text := ChangedText(AResult);
     TAtlasVcsSplitProblem.Busy:
       Result.Text := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemBusy);
     TAtlasVcsSplitProblem.NoCommit:
       Result.Text := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemNoCommit);
     TAtlasVcsSplitProblem.HookChanged:
-      Result.Text := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemHook, [mPart]);
+      Result.Text := WithRestored(TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemHook, [mPart]), AResult);
+    TAtlasVcsSplitProblem.Interrupted:
+      Result.Text := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemInterrupted);
     TAtlasVcsSplitProblem.NotRestored:
-      Result.Text := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemNotRestored,
-        [mPart, mDetails, cAtlasVcsSplitBackupRef]);
+      Result.Text := WithChanges(TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemNotRestored,
+        [mPart, mDetails]), AResult);
   else
-    Result.Text := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemRejected, [mPart, mDetails]);
+    Result.Text := WithRestored(TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemRejected,
+      [mPart, mDetails]), AResult);
   end;
 end;
 
-class function TAtlasCommitSplitCells.UndoNote(AProblem: TAtlasVcsSplitProblem): TAtlasSplitNote;
+class function TAtlasCommitSplitCells.UndoNote(const AResult: TAtlasVcsSplitResult): TAtlasSplitNote;
 begin
   Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Error, '');
-  case AProblem of
+  case AResult.Problem of
+    TAtlasVcsSplitProblem.None:
+      Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Info,
+        WithChanges(TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.Undone), AResult));
+    TAtlasVcsSplitProblem.NotRestored:
+      Result.Text := WithChanges(TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemUndoStopped,
+        [ShortDetails(AResult.Details)]), AResult);
     TAtlasVcsSplitProblem.Busy:
       Result.Text := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemBusy);
     TAtlasVcsSplitProblem.NotLatest:

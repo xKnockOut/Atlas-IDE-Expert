@@ -1,5 +1,5 @@
-﻿/// <summary>Vertrag des Aufteilens in Commits (#2589): Vorschlag des Servers, die Änderungen des Benutzers daran und die
-/// Verteilung für git bzw. svn als IAtlasCommitSplitPlan.</summary>
+﻿/// <summary>Vertrag des Aufteilens in Commits (#2589): Vorschlag des Servers, die Änderungen des Benutzers daran und
+/// die Verteilung für git bzw. svn als IAtlasCommitSplitPlan.</summary>
 /// <remarks>
 /// Die Gruppen bildet der Server (atlas.server.commitSplit), Commits bzw. Änderungslisten legt IAtlasVcsCommitSplit an
 /// (Atlas.VersionControl). Dazwischen liegt TAtlasCommitSplitData: Der Benutzer verschiebt Blöcke, benennt um und
@@ -30,6 +30,8 @@ type
     Staged: Boolean;
     /// <summary>Ohne Zeilen: binär, nur verschoben oder nur andere Zeilenenden.</summary>
     Whole: Boolean;
+    /// <summary>Kennung des Inhalts auf der Platte, aus dem die Blöcke stammen; beim Anlegen verglichen.</summary>
+    Stamp: string;
   end;
 
   /// <summary>Änderungsblock, Zeilen 0-basiert.</summary>
@@ -123,8 +125,8 @@ type
     /// <summary>Verschiebt die Blöcke ABlocks in eine neue letzte Gruppe mit dem Titel ATitle.</summary>
     function Grouped(const AData: TAtlasCommitSplitData; const ABlocks: TArray<Integer>;
       const ATitle: string): TAtlasCommitSplitData;
-    /// <summary>Gibt der Gruppe AGroup die Nachricht AMessage; ihre erste Zeile wird der Titel. Ist nur sie anders, führt
-    /// der Server den Rest weiter, sonst gilt die Nachricht als eigene.</summary>
+    /// <summary>Gibt der Gruppe AGroup die Nachricht AMessage; ihre erste Zeile wird der Titel. Ist nur sie anders,
+    /// führt der Server den Rest weiter, sonst gilt die Nachricht als eigene.</summary>
     function Worded(const AData: TAtlasCommitSplitData; AGroup: Integer;
       const AMessage: string): TAtlasCommitSplitData;
     /// <summary>Verschiebt die Gruppe AGroup in der Reihenfolge um ADelta (-1 früher, 1 später). Die Gruppe im Index

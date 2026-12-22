@@ -3,8 +3,10 @@
 /// Pull Requests zu einem Commit für den Hover der Zeilenhistorie (#2588):
 /// View liest den Zwischenspeicher und stößt höchstens eine Abfrage je Commit
 /// an. Alles Fremde (Netz, Hintergrund, Uhr, Verbindungen, origin) kommt über
-/// TAtlasCommitPullHooks. Fehler bleiben still: Der Hover zeigt dann, was er
-/// ohne diese Abfrage zeigt. Nur im Hauptthread.</remarks>
+/// TAtlasCommitPullHooks. Anbieter und Zugang holt noch der Hauptthread, der
+/// Hintergrund bekommt nur die fertigen Interfaces. Fehler bleiben still: Der
+/// Hover zeigt dann, was er ohne diese Abfrage zeigt. Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.Tracker.Issues.CommitPulls;
 
 interface
@@ -14,22 +16,30 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.CommitPullCache;
 
 type
-  /// <summary>Fragt die Pull Requests zu ACommit im Repository ATarget ab; läuft im Hintergrund.</summary>
-  TAtlasCommitPullFetch = reference to function(const ATarget: TAtlasTrackerTarget; const ACommit: string;
-    out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+  /// <summary>Womit der Hintergrund fragt.</summary>
+  TAtlasCommitPullSource = record
+    /// <summary>Anbieter; nil, wenn er keine Pull Requests zu Commits kennt.</summary>
+    Provider: IAtlasTrackerCommitPulls;
+    /// <summary>Zugang mit Token; nil ohne Token.</summary>
+    Transport: IAtlasCiTransport;
+  end;
+
+  /// <summary>Anbieter und Zugang zum Repository; läuft im Hauptthread, ohne Netz.</summary>
+  TAtlasCommitPullConnect = reference to function(const ATarget: TAtlasTrackerTarget): TAtlasCommitPullSource;
   /// <summary>AWork im Hintergrund, danach ADone im Hauptthread, auch nach einer Ausnahme in AWork (nicht mehr nach
   /// dem Anhalten); False, wenn nichts startet.</summary>
   TAtlasCommitPullRun = reference to function(const AWork, ADone: TProc): Boolean;
 
   /// <summary>Was die Abfrage von außen braucht; alle gesetzt.</summary>
   TAtlasCommitPullHooks = record
-    /// <summary>Abfrage beim Anbieter.</summary>
-    Fetch: TAtlasCommitPullFetch;
+    /// <summary>Anbieter und Zugang.</summary>
+    Connect: TAtlasCommitPullConnect;
     /// <summary>Hintergrund.</summary>
     Run: TAtlasCommitPullRun;
     /// <summary>Jetzt in UTC.</summary>
@@ -45,6 +55,8 @@ type
   public const
     /// <summary>So viele Sekunden gilt das gelesene origin eines Ordners.</summary>
     cOriginSeconds = 60;
+    /// <summary>Zeitgrenze einer Anfrage in Millisekunden.</summary>
+    cTimeoutMs = 10000;
   private type
     /// <summary>Laufende Abfrage.</summary>
     TJob = record
@@ -102,6 +114,26 @@ uses
 const
   cSecondsPerDay = 24 * 60 * 60;
 
+/// <summary>Pull Requests zu ACommit im Repository ATarget über ASource; ohne Anbieter oder Token kein Netz. Läuft im
+/// Hintergrund.</summary>
+function Fetch(const ASource: TAtlasCommitPullSource; const ATarget: TAtlasTrackerTarget; const ACommit: string;
+  out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+begin
+  APulls := nil;
+  if ASource.Provider = nil then
+  begin
+    AError := TAtlasCiFetchError.UnknownProvider;
+    Exit(False);
+  end;
+  if ASource.Transport = nil then
+  begin
+    AError := TAtlasCiFetchError.Unauthorized;
+    Exit(False);
+  end;
+  Result := ASource.Provider.CommitPulls(TAtlasTrackerCall.Create(ATarget, ASource.Transport,
+    TAtlasIdeCommitPulls.cTimeoutMs), ACommit, APulls, AError);
+end;
+
 { TAtlasIdeCommitPulls }
 
 constructor TAtlasIdeCommitPulls.Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string);
@@ -156,7 +188,7 @@ function TAtlasIdeCommitPulls.Start(const AJob: TJob): Boolean;
 var
   mKeep: IAtlasCommitPulls;
   mJob: TJob;
-  mFetch: TAtlasCommitPullFetch;
+  mSource: TAtlasCommitPullSource;
   mAnswer: TAnswer;
   mPrune: string;
   mNow: TDateTime;
@@ -164,7 +196,7 @@ begin
   // Der Hintergrund hält das Objekt; nach dem Anhalten kommt nur die Meldung nicht mehr.
   mKeep := Self;
   mJob := AJob;
-  mFetch := FHooks.Fetch;
+  mSource := FHooks.Connect(AJob.Target);
   // Bricht die Abfrage mit einer Ausnahme ab, fängt sie der Hintergrund: Dann gilt sie wie ohne Netz.
   mAnswer := Default(TAnswer);
   mAnswer.Error := TAtlasCiFetchError.Network;
@@ -178,7 +210,7 @@ begin
     procedure
     begin
       TAtlasCommitPullCache.Prune(mPrune, mNow);
-      mAnswer.Ok := mFetch(mJob.Target, mJob.Commit, mAnswer.Pulls, mAnswer.Error);
+      mAnswer.Ok := Fetch(mSource, mJob.Target, mJob.Commit, mAnswer.Pulls, mAnswer.Error);
     end,
     procedure
     begin

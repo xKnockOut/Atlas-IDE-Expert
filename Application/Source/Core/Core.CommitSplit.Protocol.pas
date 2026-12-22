@@ -6,7 +6,8 @@
 ///     Antwort davor und "groups": [{"kind", "title", "reason", "blocks": [Index …]}] in der Reihenfolge der Commits
 ///   Antwort: {"vcs": true, "kind": "git" oder "svn", "root": Ordner, "stamp": Kennung der Stände,
 ///     "stale": true, wenn sich seit "stamp" etwas geändert hat (dann ist die Aufteilung neu vorgeschlagen),
-///     "files": [{"path", "old": alter Pfad, "staged": true im Index, "whole": true ohne Zeilen}],
+///     "files": [{"path", "old": alter Pfad, "staged": true im Index, "whole": true ohne Zeilen,
+///       "stamp": Kennung des Inhalts auf der Platte}],
 ///     "blocks": [{"file": Index, "oldStart", "oldCount", "newStart", "newCount" (0-basiert), "symbol": Routine,
 ///       "text": Zeilen mit "-" bzw. "+" davor, LF getrennt, gekürzt nach cMaxLines Zeilen}],
 ///     "groups": [{"kind": change, staged, rename, files, docs oder formatting, "title", "reason", "message",
@@ -74,7 +75,6 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Lines.Contract,
   Atlas.Text.Locked,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Core.BreakingChange.Blocks,
   Core.CommitSplit,
@@ -129,6 +129,10 @@ begin
     TJsonBuild.AddFlag(mEntry, 'staged', mFile < AInput.Staged);
     TJsonBuild.AddFlag(mEntry, 'whole', (AInput.Files[mFile].OldLines = nil) and
       (AInput.Files[mFile].NewLines = nil));
+    if mFile <= High(AInput.Stamps) then
+    begin
+      TJsonBuild.AddText(mEntry, 'stamp', AInput.Stamps[mFile]);
+    end;
   end;
 end;
 

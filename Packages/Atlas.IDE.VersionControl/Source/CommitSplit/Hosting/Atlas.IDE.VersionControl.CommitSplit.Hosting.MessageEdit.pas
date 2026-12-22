@@ -43,6 +43,8 @@ type
     /// <summary>Hängt sich an ACaption und AMemo; Besitzer ist AMemo.</summary>
     constructor Create(ACaption: TLabel; AMemo: TMemo; const AOnWords: TProc<Integer, string>;
       const AOnDone: TProc); reintroduce;
+    /// <summary>Löst sich vom Textfeld.</summary>
+    destructor Destroy; override;
     /// <summary>Text zur Zeile ARow: Nachricht der Gruppe, mit AEditable änderbar, bzw. Zeilen des Blocks.</summary>
     procedure ShowRow(const AData: TAtlasCommitSplitData; const ARow: TAtlasSplitRow; AEditable: Boolean);
     /// <summary>Nichts zeigen.</summary>
@@ -102,6 +104,14 @@ begin
   Clear;
 end;
 
+destructor TAtlasCommitSplitMessageEdit.Destroy;
+begin
+  FMemo.OnChange := nil;
+  FMemo.OnKeyPress := nil;
+  FMemo.OnExit := nil;
+  inherited Destroy;
+end;
+
 procedure TAtlasCommitSplitMessageEdit.SetText(const ACaption, AText: string; AGroup: Integer);
 var
   mStart, mLength: Integer;
@@ -109,8 +119,14 @@ var
 begin
   FCaption.Caption := ACaption;
   mSame := (AGroup = FGroup) and (AGroup >= 0);
-  mStart := IfThen(mSame, FMemo.SelStart);
-  mLength := IfThen(mSame, FMemo.SelLength);
+  mStart := 0;
+  mLength := 0;
+  // SelStart legt sonst das Fenster an; im Konstruktor des Frames gibt es dafür noch kein übergeordnetes.
+  if mSame and FMemo.HandleAllocated then
+  begin
+    mStart := FMemo.SelStart;
+    mLength := FMemo.SelLength;
+  end;
   FGroup := AGroup;
   FTitleOnly := FTitleOnly and mSame;
   FMemo.ReadOnly := AGroup < 0;
@@ -121,8 +137,11 @@ begin
   FFilling := True;
   try
     FMemo.Text := TTextLines.NormalizeLineBreaks(AText, sLineBreak);
-    FMemo.SelStart := Min(mStart, Length(FMemo.Text));
-    FMemo.SelLength := mLength;
+    if FMemo.HandleAllocated then
+    begin
+      FMemo.SelStart := Min(mStart, Length(FMemo.Text));
+      FMemo.SelLength := mLength;
+    end;
   finally
     FFilling := False;
   end;

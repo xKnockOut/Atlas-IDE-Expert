@@ -45,6 +45,9 @@ type
     Blocks: TArray<TBreakingChangeBlock>;
     /// <summary>So viele Dateien am Anfang stehen schon im Index.</summary>
     Staged: Integer;
+    /// <summary>Je Datei die Kennung ihres Inhalts auf der Platte, '' im Index und ohne die Datei; leer, wenn niemand
+    /// sie gesetzt hat. Der Vorschlag gibt sie nur weiter.</summary>
+    Stamps: TArray<string>;
     /// <summary>Eingabe zu AFiles, von denen die ersten AStaged im Index stehen.</summary>
     class function Create(const AFiles: TArray<TBreakingChangeFile>; AStaged: Integer): TCommitSplitInput; static;
     /// <summary>Indizes der Blöcke im Index (AStaged) bzw. der übrigen.</summary>
@@ -792,6 +795,7 @@ var
 begin
   Result.Files := AFiles;
   Result.Staged := AStaged;
+  Result.Stamps := nil;
   Result.Blocks := TBreakingChangeBlocks.Split(AFiles);
   SetLength(mHasBlock, Length(AFiles));
   for mBlock in Result.Blocks do

@@ -85,10 +85,10 @@ Back to the [README](../../../README.md)
   - *Issues for this method* lists every issue whose commits changed the method (or unit) at the cursor, with commit count and diff
 - Pull request of the commit in the line history's hover (`issues.blame.pullRequests`, since 2.6.0, GitHub only):
   - names number, title and state (open, draft, merged, closed); a click opens it in the browser, *Show reasoning …* its text in the issue preview
-  - issues the pull request closes ("Closes #412") follow with title and state
-  - Atlas asks only on hover, in the background and once per commit; only while a pull request is open it asks again, at most once a day. Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
-  - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`.
-- Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn blame -g`), with Git the merge commit that brought the commit into the branch
+  - issues the pull request closes ("Closes #412" in the text, or linked under "Development" on GitHub) follow with title and state
+  - Atlas asks only on hover, in the background and once per commit; it asks again only while a pull request is open (at most daily) or while there is none yet (daily, weekly or monthly, depending on the age of the commit). Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
+  - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`. If `origin` is a fork, pull requests known only to the original repository are missing.
+- Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn:mergeinfo`), with Git the merge commit that brought the commit into the branch
 
 ### Create, start, finish
 
@@ -380,8 +380,8 @@ Settings: `vcs.structuredDiff` (on by default) offers command and window, `vcs.s
 - Rearranging: drag blocks to another group or use "Move to" (Ctrl+M), "New group", move groups with Ctrl+↑/↓, Del leaves blocks out. Enter or double click shows the block in the editor.
 - F2 jumps to the first line of the message, the title of the group. A message you wrote yourself stays when rearranging, the others are recalculated.
 - If a group uses identifiers that only a later group introduces or that are left out, ⚠ marks the group and a note above the tree says so: the commit would not build on its own.
-- "Create commits" creates exactly the commits shown, with the hooks of the repository. Files in the working directory stay as they are; exactly the blocks left out remain. If the files changed since the proposal, or a merge or rebase is in progress, Atlas creates nothing. If a hook rejects a commit, HEAD and index are back as before.
-- "Undo" restores HEAD and index exactly as they were before, also after restarting the IDE. It works as long as there is no further commit, none of them has been pushed and nothing has been staged since. To be safe, the old state including the working directory is kept under `refs/worktree/atlas/split-backup`.
+- "Create commits" creates exactly the commits shown, with the hooks of the repository. Files in the working directory stay as they are; exactly the blocks left out remain. If the files changed since the proposal, or a merge or rebase is in progress, Atlas creates nothing. Files whose encoding changed and files with their own Git filter cannot be split into blocks; they appear as a whole file. Changed files inside submodules are left out. If a hook rejects a commit, HEAD and index are back as before.
+- "Undo" restores HEAD and index exactly as they were before, also after restarting the IDE. It works as long as there is no further commit, none of them has been pushed and nothing has been staged since. It does not touch files: if a hook or another program changed them after creating the commits, the message names them and the reference that keeps the previous state including new files (`refs/atlas/split-backup/…`, one per working tree). If the IDE ends in the middle of creating the commits, the window says so the next time you open it, and "Undo" cleans up.
 - SVN commits whole files only. Every group therefore becomes a changelist "Atlas 1: …", and a file goes with all its blocks into the first group that contains one of them. Unversioned files and files in changelists of your own stay out. Commit each list afterwards, for example with `svn commit --changelist`.
 - Files not saved in the editor are missing in the split; the window points that out.
 

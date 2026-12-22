@@ -62,10 +62,10 @@ Zurück zum [README](../../../README_DE.md)
   - *Issues zu dieser Methode* listet alle Issues, deren Commits die Methode (bzw. Unit) am Cursor geändert haben, mit Anzahl der Commits und Unterschied
 - Pull Request zum Commit im Hover der Zeilenhistorie (`issues.blame.pullRequests`, ab 2.6.0, nur GitHub):
   - nennt Nummer, Titel und Zustand (offen, Entwurf, gemergt, geschlossen); ein Klick öffnet ihn im Browser, *Begründung anzeigen …* seinen Text in der Issue-Vorschau
-  - Issues, die der Pull Request schließt („Closes #412“), stehen mit Titel und Zustand darunter
-  - Atlas fragt erst beim Überfahren, im Hintergrund und je Commit einmal; nur solange ein Pull Request offen ist, höchstens einmal am Tag erneut. Ohne Netz, ohne Token oder an der Grenze der API bleibt der Hover wie ohne diese Funktion.
-  - Mit YouTrack als Tracker braucht es zusätzlich eine Verbindung zu GitHub; das Repository liest Atlas aus `origin`.
-- Hinter einem Merge zeigt der Hover den Commit, der die Zeile wirklich geändert hat, und nennt den Merge („Merge r48302 übersprungen“, ab 2.6.0): bei SVN über die Merge-Verfolgung (`svn blame -g`), bei Git den Merge-Commit, der den Commit in den Branch gebracht hat
+  - Issues, die der Pull Request schließt („Closes #412“ im Text oder bei GitHub unter „Development“ verknüpft), stehen mit Titel und Zustand darunter
+  - Atlas fragt erst beim Überfahren, im Hintergrund und je Commit einmal; erneut nur, solange ein Pull Request offen ist (höchstens täglich) oder es noch keinen gibt (je nach Alter des Commits täglich, wöchentlich oder monatlich). Ohne Netz, ohne Token oder an der Grenze der API bleibt der Hover wie ohne diese Funktion.
+  - Mit YouTrack als Tracker braucht es zusätzlich eine Verbindung zu GitHub; das Repository liest Atlas aus `origin`. Ist `origin` ein Fork, fehlen Pull Requests, die nur das ursprüngliche Repository kennt.
+- Hinter einem Merge zeigt der Hover den Commit, der die Zeile wirklich geändert hat, und nennt den Merge („Merge r48302 übersprungen“, ab 2.6.0): bei SVN über die Merge-Verfolgung (`svn:mergeinfo`), bei Git den Merge-Commit, der den Commit in den Branch gebracht hat
 
 ### Issue anlegen
 
@@ -316,8 +316,8 @@ Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl und Fenster ein,
 - Umsortieren: Blöcke in eine andere Gruppe ziehen oder mit „Verschieben nach“ (Strg+M), „Neue Gruppe“, Gruppen mit Strg+↑/↓ in der Reihenfolge verschieben, Entf nimmt Blöcke nicht mit auf. Enter bzw. Doppelklick zeigt den Block im Editor.
 - F2 springt in die erste Zeile der Nachricht, den Titel der Gruppe. Eine selbst geschriebene Nachricht bleibt beim Umsortieren stehen, die übrigen rechnet Atlas neu.
 - Verwendet eine Gruppe Bezeichner, die erst eine spätere Gruppe einführt oder die nicht aufgenommen sind, steht das mit ⚠ an der Gruppe und über dem Baum: Der Commit ließe sich allein nicht bauen.
-- „Commits anlegen“ legt genau die gezeigten Commits an, mit den Hooks des Repositorys. Dateien im Arbeitsverzeichnis bleiben, wie sie sind; übrig bleiben genau die nicht aufgenommenen Blöcke. Haben sich die Dateien seit dem Vorschlag geändert oder läuft ein Merge oder Rebase, legt Atlas nichts an. Lehnt ein Hook einen Commit ab, stehen HEAD und Index wieder wie davor.
-- „Rückgängig“ stellt HEAD und Index genau so wieder her, wie sie vor dem Anlegen waren, auch nach einem Neustart der IDE. Es geht, solange kein weiterer Commit dazugekommen, keiner davon übertragen und seitdem nichts ausgewählt ist. Zur Sicherheit liegt der alte Stand samt Arbeitsverzeichnis unter `refs/worktree/atlas/split-backup`.
+- „Commits anlegen“ legt genau die gezeigten Commits an, mit den Hooks des Repositorys. Dateien im Arbeitsverzeichnis bleiben, wie sie sind; übrig bleiben genau die nicht aufgenommenen Blöcke. Haben sich die Dateien seit dem Vorschlag geändert oder läuft ein Merge oder Rebase, legt Atlas nichts an. Dateien, deren Kodierung sich geändert hat, und Dateien mit eigenem Git-Filter lassen sich nicht nach Blöcken teilen; sie erscheinen als ganze Datei. Geänderte Dateien in Submodulen fehlen. Lehnt ein Hook einen Commit ab, stehen HEAD und Index wieder wie davor.
+- „Rückgängig“ stellt HEAD und Index genau so wieder her, wie sie vor dem Anlegen waren, auch nach einem Neustart der IDE. Es geht, solange kein weiterer Commit dazugekommen, keiner davon übertragen und seitdem nichts ausgewählt ist. Dateien fasst es nicht an: Hat ein Hook oder ein anderes Programm sie seit dem Anlegen geändert, nennt die Meldung sie und die Referenz, unter der der Stand davor samt neuen Dateien liegt (`refs/atlas/split-backup/…`, je Arbeitsverzeichnis eine). Endet die IDE mitten im Anlegen, weist das Fenster beim nächsten Öffnen darauf hin, und „Rückgängig“ räumt auf.
 - SVN überträgt nur ganze Dateien. Jede Gruppe wird deshalb eine Änderungsliste „Atlas 1: …“, und eine Datei kommt mit allen Blöcken in die erste Gruppe, die einen davon enthält. Nicht versionierte Dateien und solche in eigenen Änderungslisten bleiben außen vor. Übertragen wird danach je Liste, etwa mit `svn commit --changelist`.
 - Ungespeicherte Dateien im Editor fehlen in der Aufteilung; das Fenster weist darauf hin.
 

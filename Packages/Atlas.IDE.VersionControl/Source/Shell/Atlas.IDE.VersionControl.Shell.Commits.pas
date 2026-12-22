@@ -32,7 +32,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Platform.Files.DirtyExport,

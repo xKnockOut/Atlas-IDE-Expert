@@ -96,6 +96,10 @@ type
     class function ParseLineLog(const AText: string): TArray<TAtlasVcsLineCommit>; static;
     /// <summary>Ausgabe von git log --no-walk mit MessageFormat (#1275).</summary>
     class function ParseMessages(const AText: string): TArray<TAtlasVcsRevisionMessage>; static;
+    /// <summary>Merge, der den Commit ARevision auf die Hauptlinie brachte, aus der Ausgabe von git log --ancestry-path
+    /// ARevision..HEAD im Format cParentsFormat (#2588): von HEAD aus immer zum ersten Elternteil, solange er ARevision
+    /// enthält. '', wenn ARevision selbst auf der Hauptlinie liegt.</summary>
+    class function MergeOf(const AText, ARevision: string): string; static;
   end;
 
 implementation
@@ -112,6 +116,7 @@ const
   /// <summary>Felder eines Eintrags von git status --porcelain=v2 (durch Leerzeichen getrennt): XY bei allen,
   /// Pfad bei "1", Kennung der Umbenennung (Xscore) und Pfad bei "2", Pfad bei "u".</summary>
   cStatusXY = 1;
+  cStatusSubmodule = 2;
   cStatusChangedPath = 8;
   cStatusMoveScore = 8;
   cStatusMovedPath = 9;
@@ -262,6 +267,19 @@ begin
   Result.Kind := AKind;
   Result.Staged := (Length(AXY) >= 1) and (AXY[1] <> '.');
   Result.Unstaged := (Length(AXY) >= 2) and (AXY[2] <> '.');
+  Result.DirtySubmodule := False;
+end;
+
+/// <summary>Eintrag "1 XY sub mH mI mW hH hI path". sub ist "N..." oder "SCMU": C mit neuem Commit, M und U mit
+/// geänderten bzw. neuen Dateien im Submodul.</summary>
+function ReadChanged(const ARoot, AEntry: string): TAtlasVcsChange;
+var
+  mXY, mSubmodule: string;
+begin
+  mXY := Field(AEntry, cStatusXY, False);
+  mSubmodule := Field(AEntry, cStatusSubmodule, False);
+  Result := MakeChange(ARoot, Field(AEntry, cStatusChangedPath, True), TAtlasGitParser.KindOf(mXY), mXY);
+  Result.DirtySubmodule := mSubmodule.StartsWith('S.') and (mSubmodule <> 'S...');
 end;
 
 procedure ReadAheadBehind(const AValue: string; var AHead: TAtlasVcsHead);
@@ -365,9 +383,7 @@ begin
       '#':
         ReadStatusHeader(mEntry, AHead);
       '1':
-        // 1 XY sub mH mI mW hH hI path
-        AChanges := AChanges + [MakeChange(ARoot, Field(mEntry, cStatusChangedPath, True),
-          KindOf(Field(mEntry, cStatusXY, False)), Field(mEntry, cStatusXY, False))];
+        AChanges := AChanges + [ReadChanged(ARoot, mEntry)];
       '2':
         AChanges := AChanges + [ReadMoved(ARoot, mEntry, mEntries, mIndex)];
       'u':
@@ -1115,6 +1131,47 @@ begin
     AItem.Author := FCommits[mCommit].Author;
     AItem.Date := FCommits[mCommit].Date;
     AItem.Summary := FCommits[mCommit].Summary;
+  end;
+end;
+
+class function TAtlasGitParser.MergeOf(const AText, ARevision: string): string;
+var
+  mFirstParents: TDictionary<string, string>;
+  mLine, mParent: string;
+  mParts: TArray<string>;
+begin
+  Result := '';
+  mFirstParents := TDictionary<string, string>.Create;
+  try
+    for mLine in AText.Split([#10]) do
+    begin
+      mParts := Trim(mLine).Split([' '], TStringSplitOptions.ExcludeEmpty);
+      if Length(mParts) > 1 then
+      begin
+        mFirstParents.AddOrSetValue(mParts[0], mParts[1]);
+        // HEAD steht zuerst.
+        if Result = '' then
+        begin
+          Result := mParts[0];
+        end;
+      end;
+    end;
+    if Result = '' then
+    begin
+      Exit;
+    end;
+    mParent := mFirstParents[Result];
+    while mFirstParents.ContainsKey(mParent) do
+    begin
+      Result := mParent;
+      mParent := mFirstParents[Result];
+    end;
+    if StartsText(ARevision, mParent) then
+    begin
+      Result := '';
+    end;
+  finally
+    mFirstParents.Free;
   end;
 end;
 

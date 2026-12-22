@@ -2,18 +2,20 @@
 /// </summary>
 /// <remarks>
 /// Ablauf von Apply:
-/// - Der Index wird als Datei gesichert, sein Baum mit write-tree festgehalten. "add -A" nimmt danach das ganze
-///   Arbeitsverzeichnis in den Index auf, write-tree ergibt den Baum der Sicherung, und der Index kommt Byte für Byte
-///   zurück. Die Sicherung ist ein Commit mit HEAD und dem Index als Eltern unter cAtlasVcsSplitBackupRef.
-/// - diff-tree nennt je geänderter Datei die Blobs beider Bäume. Die Blöcke des Plans müssen genau dazu passen, sonst
-///   haben sich die Dateien inzwischen geändert.
+/// - write-tree hält den Index als Baum fest, WorkingTree das ganze Arbeitsverzeichnis, ohne den Index anzufassen.
+/// - diff-tree nennt je geänderter Datei die Blobs beider Bäume. Die Blöcke des Plans müssen genau dazu passen und der
+///   Inhalt auf der Platte zu dem, den der Benutzer gesehen hat (Stamp), sonst haben sich die Dateien geändert.
+/// - Bevor sich etwas ändert, liegen der Index als Datei cSavedIndex im git-Ordner und die Sicherung unter BackupRef:
+///   ein Commit mit HEAD und dem Index als Eltern. Die Merkdatei nennt vor jedem Schritt, wo HEAD steht.
 /// - Je Commit entsteht der Stand jeder Datei aus Zeilen beider Blobs (TAtlasVcsSplitContent), kommt mit hash-object
 ///   und update-index in den Index und wird mit "commit -F" übernommen, mit den Hooks des Repositorys. Ist eine Datei
 ///   vollständig, gilt der Blob der Sicherung selbst. Kein git apply: Es verschöbe Blöcke und stolperte über CR LF.
-/// - Scheitert etwas, gehen HEAD und Index zurück auf den Stand davor. Dateien im Arbeitsverzeichnis fasst nichts davon
-///   an; nur ein Hook könnte es tun, dann steht der alte Stand noch in der Sicherung.
-/// Der gesicherte Index bleibt für Undo als Datei cSavedIndex im git-Ordner liegen: read-tree verlöre die Vormerkungen
-/// (add -N) und Markierungen (skip-worktree).</remarks>
+/// - Scheitert etwas, gehen erst der Index, dann HEAD zurück auf den Stand davor. Endet die IDE mittendrin, bleibt die
+///   Merkdatei liegen, und Undo holt es nach (Interrupted).
+/// Dateien im Arbeitsverzeichnis fasst nichts davon an. Ein Hook oder der Benutzer kann es tun: Nach einem Fehler und
+/// nach Undo vergleicht es das Arbeitsverzeichnis mit der Sicherung und lässt sie bei einem Unterschied stehen.
+/// Der gesicherte Index ist eine Datei, kein Baum: read-tree verlöre die Vormerkungen (add -N) und Markierungen
+/// (skip-worktree).</remarks>
 unit Atlas.VersionControl.Repository.Providers.Git.CommitSplit;
 
 interface
@@ -21,21 +23,22 @@ interface
 uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
+  Atlas.VersionControl.Repository.CommitSplit.GitCalls,
   Atlas.VersionControl.Repository.Tools;
 
 type
   /// <summary>IAtlasVcsCommitSplit für Git, Teil des Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasGitCommitSplitPart = class(TAggregatedObject, IAtlasVcsCommitSplit)
-  public const
-    /// <summary>Gesicherter Index im git-Ordner, bis das Aufteilen zurückgenommen oder wiederholt ist.</summary>
-    cSavedIndex = 'atlas-split-index';
   private
     FRoot: string;
     FGitDir: string;
     /// <summary>Eigener Befehl mit langem Zeitlimit: Hooks und große Arbeitskopien brauchen länger.</summary>
     FCommand: TAtlasVcsCommand;
-    /// <summary>Warum sich das letzte Aufteilen nicht zurücknehmen lässt; None, wenn es geht.</summary>
-    function StateOfUndo: TAtlasVcsSplitProblem;
+    /// <summary>Warum sich das letzte Aufteilen nicht zurücknehmen lässt; None oder Interrupted, wenn es geht.
+    /// </summary>
+    function StateOfUndo(AGit: TAtlasGitSplitCalls): TAtlasVcsSplitProblem;
+    /// <summary>Nimmt das letzte Aufteilen zurück, nachdem StateOfUndo es erlaubt hat.</summary>
+    procedure TakeBack(AGit: TAtlasGitSplitCalls; var AResult: TAtlasVcsSplitResult);
   public
     /// <summary>Teil des Ganzen AController mit der Wurzel ARoot und ihrem git-Ordner AGitDir; git AExecutable läuft
     /// über ARunner.</summary>
@@ -47,63 +50,33 @@ type
     /// <inheritdoc/>
     function UndoState(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+    function Undo(out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Classes,
   System.IOUtils,
   System.Generics.Collections,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Internals.Text;
 
 const
-  /// <summary>Datei des Index und ihre Sperre im git-Ordner.</summary>
-  cIndexFile = 'index';
-  cIndexLock = 'index.lock';
-  /// <summary>So oft und so lange (ms) wartet RestoreIndex auf die Sperre eines anderen Aufrufs von git.</summary>
-  cLockTries = 40;
-  cLockWaitMs = 50;
-  /// <summary>Dateien bzw. Ordner im git-Ordner, solange Merge, Rebase und Ähnliches laufen, und die Sperre.</summary>
-  cBusyMarks: array[0..5] of string = ('MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge',
-    'rebase-apply', cIndexLock);
   /// <summary>Modus einer Datei, die es in einem Baum nicht gibt.</summary>
   cNoMode = '000000';
   /// <summary>Höchstens so viele Dateien je Aufruf (Länge der Befehlszeile).</summary>
   cBatch = 50;
   /// <summary>Felder vor dem Pfad in der Ausgabe von diff-tree --raw.</summary>
   cRawFields = 5;
+  /// <summary>Feld einer solchen Zeile mit dem neuen Blob (ab 0).</summary>
+  cNewHashField = 3;
+  /// <summary>Nachrichten der beiden Commits, die den Stand vor dem Aufteilen sichern; sie stehen nur in der Sicherung.
+  /// </summary>
+  cIndexMessage = 'Atlas: index before splitting commits';
+  cTreeMessage = 'Atlas: working tree before splitting commits';
 
 type
-  /// <summary>Aufrufe von git, die bei einem Fehler EAtlasVcsSplitStopped auslösen.</summary>
-  TGitCalls = class
-  private
-    FCommand: TAtlasVcsCommand;
-    FGitDir: string;
-  public
-    /// <summary>Aufrufe über ACommand; AGitDir ist der git-Ordner.</summary>
-    constructor Create(ACommand: TAtlasVcsCommand; const AGitDir: string);
-    /// <summary>Antwort auf AArguments; EAtlasVcsSplitStopped, wenn git nicht läuft oder am Zeitlimit beendet wurde.
-    /// </summary>
-    function Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
-    /// <summary>Ausgabe zu AArguments; EAtlasVcsSplitStopped mit Rejected bei Exit-Code ungleich 0.</summary>
-    function Run(const AArguments: TArray<string>): TBytes;
-    /// <summary>Wie Run, die Ausgabe als eine Zeile.</summary>
-    function Line(const AArguments: TArray<string>): string;
-    /// <summary>Hash zu ARevision; '' ohne.</summary>
-    function Resolve(const ARevision: string): string;
-    /// <summary>Läuft gerade ein Merge, ein Rebase oder ein anderer Aufruf von git?</summary>
-    function IsBusy: Boolean;
-    /// <summary>Setzt den Index auf die Datei ASource zurück, unter der Sperre von git; fehlt ASource, gab es keinen.
-    /// </summary>
-    procedure RestoreIndex(const ASource: string);
-    /// <summary>Ordner mit den Verwaltungsdaten.</summary>
-    property GitDir: string read FGitDir;
-  end;
-
   /// <summary>Eine Datei in den Bäumen von Index und Sicherung.</summary>
   TTreeEntry = record
     /// <summary>Modus im Index; cNoMode ohne.</summary>
@@ -134,13 +107,13 @@ type
     function HasLines: Boolean;
   end;
 
-  /// <summary>Ein Lauf von Apply.</summary>
+  /// <summary>Legt die Commits eines Plans mit git an, ohne Dateien im Arbeitsverzeichnis zu ändern.</summary>
   TSplitRun = class(TAtlasVcsSplitRun)
   private
-    FGit: TGitCalls;
+    FGit: TAtlasGitSplitCalls;
     FRoot: string;
     FPlan: TAtlasVcsSplitPlan;
-    /// <summary>Eigener Ordner für Nachrichten, Inhalte und den gesicherten Index.</summary>
+    /// <summary>Eigener Ordner für Nachrichten, Inhalte und den gesicherten Index des vorigen Laufs.</summary>
     FTemp: string;
     /// <summary>HEAD vor dem Aufteilen.</summary>
     FHead: string;
@@ -150,23 +123,23 @@ type
     FBackupTree: string;
     /// <summary>Sicherung eines früheren Laufs; '' ohne.</summary>
     FFormerBackup: string;
-    /// <summary>Liegt der Index von vorher in FTemp? Erst danach gibt es etwas zurückzunehmen.</summary>
-    FSaved: Boolean;
-    /// <summary>Ist die Sicherung dieses Laufs angelegt?</summary>
+    /// <summary>Ist die Sicherung dieses Laufs angelegt? Erst danach ändert er etwas.</summary>
     FBackedUp: Boolean;
     FItems: TArray<TSplitItem>;
     /// <summary>Hashes der angelegten Commits.</summary>
     FCommits: TArray<string>;
     /// <summary>Prüft, dass nichts läuft und es einen Commit gibt; setzt FHead.</summary>
     procedure CheckStart;
-    /// <summary>Hält Index und Arbeitsverzeichnis als Bäume fest; der Index ist danach wie vorher.</summary>
+    /// <summary>Hält Index und Arbeitsverzeichnis als Bäume fest.</summary>
     procedure ReadTrees;
-    /// <summary>Legt die Sicherung an.</summary>
+    /// <summary>Legt die Sicherung an: Index, Referenz und Merkdatei.</summary>
     procedure Backup;
+    /// <summary>Setzt Sicherung und gesicherten Index des vorigen Laufs wieder ein.</summary>
+    procedure RestoreFormer;
     /// <summary>Unterschiede beider Bäume je Pfad; der Aufrufer gibt sie frei.</summary>
     function Entries: TDictionary<string, TTreeEntry>;
-    /// <summary>Setzt FItems aus dem Plan; EAtlasVcsSplitStopped mit Changed, wenn eine Datei keinen Unterschied hat.
-    /// </summary>
+    /// <summary>Setzt FItems aus dem Plan; EAtlasVcsSplitStopped mit Changed, wenn eine Datei keinen Unterschied oder
+    /// inzwischen einen anderen Inhalt hat.</summary>
     procedure ReadItems;
     /// <summary>Liest die Inhalte aller Dateien mit Zeilen und prüft die Blöcke dagegen.</summary>
     procedure ReadContents;
@@ -183,12 +156,13 @@ type
     procedure Commit(ACommit: Integer);
   public
     /// <summary>Lauf zu APlan in der Arbeitskopie ARoot; AGit gehört dem Aufrufer.</summary>
-    constructor Create(AGit: TGitCalls; const ARoot: string; const APlan: TAtlasVcsSplitPlan);
+    constructor Create(AGit: TAtlasGitSplitCalls; const ARoot: string; const APlan: TAtlasVcsSplitPlan);
     destructor Destroy; override;
     /// <summary>Legt die Commits an; EAtlasVcsSplitStopped, wenn es nicht geht.</summary>
     procedure Execute;
-    /// <summary>Stellt HEAD, Index und eine frühere Sicherung wieder her.</summary>
-    procedure Rollback; override;
+    /// <summary>Stellt HEAD, Index und eine frühere Sicherung wieder her. Hat ein Hook Dateien geändert, bleibt die
+    /// eigene Sicherung stehen.</summary>
+    procedure Rollback(var AResult: TAtlasVcsSplitResult); override;
     /// <inheritdoc/>
     function Current: Integer; override;
     /// <summary>Hashes der angelegten Commits.</summary>
@@ -216,104 +190,6 @@ begin
   Result := -1;
 end;
 
-{ TGitCalls }
-
-constructor TGitCalls.Create(ACommand: TAtlasVcsCommand; const AGitDir: string);
-begin
-  inherited Create;
-  FCommand := ACommand;
-  FGitDir := AGitDir;
-end;
-
-function TGitCalls.Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
-begin
-  Result := FCommand.Answer(['--no-optional-locks', '-c', 'core.quotepath=off', '-c', 'color.ui=false', '-c',
-    'i18n.commitEncoding=utf-8'] + AArguments);
-  if Result.Outcome <> TAtlasVcsOutcome.Ok then
-  begin
-    // Vor dem Lauf gab es keine Sperre; die eines beendeten git bleibt sonst für immer liegen.
-    if (Result.Outcome in [TAtlasVcsOutcome.TimedOut, TAtlasVcsOutcome.Cancelled]) and
-      FileExists(TPath.Combine(FGitDir, cIndexLock)) then
-    begin
-      TFile.Delete(TPath.Combine(FGitDir, cIndexLock));
-    end;
-    EAtlasVcsSplitStopped.Check(Result);
-  end;
-end;
-
-function TGitCalls.Run(const AArguments: TArray<string>): TBytes;
-var
-  mAnswer: TAtlasVcsRunResult;
-begin
-  mAnswer := Answer(AArguments);
-  EAtlasVcsSplitStopped.Check(mAnswer);
-  Result := mAnswer.Output;
-end;
-
-function TGitCalls.Line(const AArguments: TArray<string>): string;
-begin
-  Result := Trim(VcsUtf8(Run(AArguments)));
-end;
-
-function TGitCalls.Resolve(const ARevision: string): string;
-var
-  mAnswer: TAtlasVcsRunResult;
-begin
-  Result := '';
-  mAnswer := Answer(['rev-parse', '--verify', '--quiet', ARevision]);
-  if mAnswer.ExitCode = 0 then
-  begin
-    Result := Trim(VcsUtf8(mAnswer.Output));
-  end;
-end;
-
-function TGitCalls.IsBusy: Boolean;
-var
-  mMark, mPath: string;
-begin
-  Result := False;
-  for mMark in cBusyMarks do
-  begin
-    mPath := TPath.Combine(FGitDir, mMark);
-    if FileExists(mPath) or DirectoryExists(mPath) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-procedure TGitCalls.RestoreIndex(const ASource: string);
-var
-  mIndex, mLock: string;
-  mTry: Integer;
-begin
-  mIndex := TPath.Combine(FGitDir, cIndexFile);
-  mLock := TPath.Combine(FGitDir, cIndexLock);
-  mTry := 0;
-  while FileExists(mLock) and (mTry < cLockTries) do
-  begin
-    Sleep(cLockWaitMs);
-    Inc(mTry);
-  end;
-  if FileExists(mLock) then
-  begin
-    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Busy, cIndexLock);
-  end;
-  TFile.WriteAllBytes(mLock, nil);
-  try
-    if FileExists(ASource) then
-    begin
-      TFile.Copy(ASource, mIndex, True);
-    end
-    else if FileExists(mIndex) then
-    begin
-      TFile.Delete(mIndex);
-    end;
-  finally
-    TFile.Delete(mLock);
-  end;
-end;
-
 { TSplitItem }
 
 function TSplitItem.HasLines: Boolean;
@@ -323,7 +199,7 @@ end;
 
 { TSplitRun }
 
-constructor TSplitRun.Create(AGit: TGitCalls; const ARoot: string; const APlan: TAtlasVcsSplitPlan);
+constructor TSplitRun.Create(AGit: TAtlasGitSplitCalls; const ARoot: string; const APlan: TAtlasVcsSplitPlan);
 begin
   inherited Create;
   FGit := AGit;
@@ -353,39 +229,68 @@ begin
   begin
     raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.NoCommit, '');
   end;
-  FFormerBackup := FGit.Resolve(cAtlasVcsSplitBackupRef);
+  FFormerBackup := FGit.Resolve(FGit.BackupRef);
+  if (FFormerBackup <> '') and FGit.IsInterrupted(FHead, FGit.Resolve(FFormerBackup + '^1')) then
+  begin
+    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Interrupted, '');
+  end;
 end;
 
 procedure TSplitRun.ReadTrees;
-var
-  mIndex, mSaved: string;
 begin
-  mIndex := TPath.Combine(FGit.GitDir, cIndexFile);
-  mSaved := TPath.Combine(FTemp, cIndexFile);
-  if FileExists(mIndex) then
-  begin
-    TFile.Copy(mIndex, mSaved);
-  end;
-  FSaved := True;
   FIndexTree := FGit.Line(['write-tree']);
   if (FIndexTree <> FGit.Resolve('HEAD^{tree}')) <> FPlan.StagedFirst then
   begin
     raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Changed, '');
   end;
-  FGit.Run(['add', '-A', '--', ':/']);
-  FBackupTree := FGit.Line(['write-tree']);
-  FGit.RestoreIndex(mSaved);
+  FBackupTree := FGit.WorkingTree;
 end;
 
 procedure TSplitRun.Backup;
 var
   mIndex, mBackup: string;
 begin
-  mIndex := FGit.Line(['commit-tree', FIndexTree, '-p', FHead, '-m', 'Atlas: index before splitting commits']);
-  mBackup := FGit.Line(['commit-tree', FBackupTree, '-p', FHead, '-p', mIndex, '-m',
-    'Atlas: working tree before splitting commits']);
-  FGit.Run(['update-ref', cAtlasVcsSplitBackupRef, mBackup]);
+  mIndex := FGit.Line(['commit-tree', FIndexTree, '-p', FHead, '-m', cIndexMessage]);
+  mBackup := FGit.Line(['commit-tree', FBackupTree, '-p', FHead, '-p', mIndex, '-m', cTreeMessage]);
+  if FileExists(FGit.SavedIndex) then
+  begin
+    TFile.Copy(FGit.SavedIndex, TPath.Combine(FTemp, TAtlasGitSplitCalls.cSavedIndex));
+  end;
+  FGit.SaveIndex;
   FBackedUp := True;
+  FGit.Run(['update-ref', FGit.BackupRef, mBackup]);
+  FGit.Announce(FHead, '');
+  FGit.Writes := True;
+end;
+
+procedure TSplitRun.RestoreFormer;
+var
+  mSaved: string;
+begin
+  if FFormerBackup <> '' then
+  begin
+    FGit.Run(['update-ref', FGit.BackupRef, FFormerBackup]);
+  end
+  else
+  begin
+    FGit.Run(['update-ref', '-d', FGit.BackupRef]);
+  end;
+  mSaved := TPath.Combine(FTemp, TAtlasGitSplitCalls.cSavedIndex);
+  if FileExists(mSaved) then
+  begin
+    TFile.Copy(mSaved, FGit.SavedIndex, True);
+  end
+  else if FileExists(FGit.SavedIndex) then
+  begin
+    TFile.Delete(FGit.SavedIndex);
+  end;
+end;
+
+/// <summary>Hat AFile auf der Platte noch den Inhalt, aus dem der Plan entstand? Ohne Kennung immer.</summary>
+function IsUnchanged(const AFile: TAtlasVcsSplitFile): Boolean;
+begin
+  Result := (AFile.Stamp = '') or (FileExists(AFile.Path) and
+    (TAtlasVcsSplitContent.Stamp(TFile.ReadAllBytes(AFile.Path)) = AFile.Stamp));
 end;
 
 function TSplitRun.Entries: TDictionary<string, TTreeEntry>;
@@ -408,7 +313,7 @@ begin
         mEntry.OldMode := mFields[0];
         mEntry.NewMode := mFields[1];
         mEntry.OldHash := mFields[2];
-        mEntry.NewHash := mFields[3];
+        mEntry.NewHash := mFields[cNewHashField];
         Result.AddOrSetValue(mParts[mIndex + 1], mEntry);
       end;
       Inc(mIndex, 2);
@@ -435,7 +340,7 @@ begin
       mItem := Default(TSplitItem);
       mItem.Source := FPlan.Files[mFile];
       if not VcsRelativePath(FRoot, mItem.Source.Path, mItem.Path) or
-        not mEntries.TryGetValue(mItem.Path, mItem.Entry) then
+        not mEntries.TryGetValue(mItem.Path, mItem.Entry) or not IsUnchanged(mItem.Source) then
       begin
         raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Changed, mItem.Source.Path);
       end;
@@ -643,6 +548,7 @@ var
   mMessage, mTree: string;
 begin
   mTree := FGit.Line(['write-tree']);
+  FGit.Announce(FGit.Resolve('HEAD'), mTree);
   mMessage := TPath.Combine(FTemp, 'message');
   TFile.WriteAllBytes(mMessage, TEncoding.UTF8.GetBytes(FPlan.Messages[ACommit]));
   // whitespace: Zeilen mit # bleiben stehen, auch wenn commit.cleanup anderes sagt.
@@ -657,7 +563,6 @@ end;
 procedure TSplitRun.Execute;
 var
   mCommit: Integer;
-  mSaved: string;
 begin
   CheckStart;
   ReadTrees;
@@ -672,12 +577,8 @@ begin
     end;
     Commit(mCommit);
   end;
-  mSaved := TPath.Combine(FTemp, cIndexFile);
-  if FileExists(mSaved) then
-  begin
-    TFile.Copy(mSaved, TPath.Combine(FGit.GitDir, TAtlasGitCommitSplitPart.cSavedIndex), True);
-  end;
-  FGit.Run(['update-ref', cAtlasVcsSplitResultRef, 'HEAD']);
+  FGit.Run(['update-ref', FGit.ResultRef, 'HEAD']);
+  FGit.Finish;
 end;
 
 function TSplitRun.Current: Integer;
@@ -689,24 +590,27 @@ begin
   end;
 end;
 
-procedure TSplitRun.Rollback;
+procedure TSplitRun.Rollback(var AResult: TAtlasVcsSplitResult);
 begin
-  if FSaved then
-  begin
-    FGit.Run(['reset', '--quiet', '--soft', FHead]);
-    FGit.RestoreIndex(TPath.Combine(FTemp, cIndexFile));
-  end;
   if not FBackedUp then
   begin
     Exit;
   end;
-  if FFormerBackup <> '' then
+  AResult.Backup := FGit.BackupRef;
+  // Scheitert ein Schritt, macht Undo später hier weiter.
+  FGit.Announce(FGit.Resolve('HEAD'), '');
+  FGit.RestoreIndex(FGit.SavedIndex);
+  FGit.MoveHead(FHead, '');
+  FGit.Finish;
+  if FGit.ChangedSince(FBackupTree, AResult.ChangedFiles) and (AResult.ChangedFiles = nil) then
   begin
-    FGit.Run(['update-ref', cAtlasVcsSplitBackupRef, FFormerBackup]);
+    RestoreFormer;
+    AResult.Backup := '';
   end
   else
   begin
-    FGit.Run(['update-ref', '-d', cAtlasVcsSplitBackupRef]);
+    // Die Sicherung bleibt; ohne Ergebnis gilt sie nicht als Aufteilen, das sich zurücknehmen ließe.
+    FGit.Run(['update-ref', '-d', FGit.ResultRef]);
   end;
 end;
 
@@ -730,14 +634,14 @@ end;
 function TAtlasGitCommitSplitPart.Apply(const APlan: TAtlasVcsSplitPlan;
   out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
 var
-  mGit: TGitCalls;
+  mGit: TAtlasGitSplitCalls;
   mRun: TSplitRun;
 begin
   AResult := Default(TAtlasVcsSplitResult);
   AResult.FailedCommit := -1;
   Result := TAtlasVcsOutcome.Ok;
   mRun := nil;
-  mGit := TGitCalls.Create(FCommand, FGitDir);
+  mGit := TAtlasGitSplitCalls.Create(FCommand, FRoot, FGitDir);
   try
     mRun := TSplitRun.Create(mGit, FRoot, APlan);
     try
@@ -756,83 +660,58 @@ begin
   end;
 end;
 
-function TAtlasGitCommitSplitPart.StateOfUndo: TAtlasVcsSplitProblem;
+function TAtlasGitCommitSplitPart.StateOfUndo(AGit: TAtlasGitSplitCalls): TAtlasVcsSplitProblem;
 var
-  mGit: TGitCalls;
-  mResult: string;
+  mStart, mResult, mHead, mNew: string;
   mCommits: TArray<string>;
+  mInterrupted: Boolean;
 begin
-  mGit := TGitCalls.Create(FCommand, FGitDir);
-  try
-    mResult := mGit.Resolve(cAtlasVcsSplitResultRef);
-    if (mResult = '') or (mGit.Resolve(cAtlasVcsSplitBackupRef) = '') then
-    begin
-      Exit(TAtlasVcsSplitProblem.Nothing);
-    end;
-    if mGit.IsBusy then
-    begin
-      Exit(TAtlasVcsSplitProblem.Busy);
-    end;
-    if mGit.Resolve('HEAD') <> mResult then
-    begin
-      Exit(TAtlasVcsSplitProblem.NotLatest);
-    end;
-    // Der älteste der neuen Commits steht zuletzt; liegt er auf keinem Remote, liegt keiner dort.
-    mCommits := mGit.Line(['rev-list', '--first-parent', cAtlasVcsSplitBackupRef + '^1..HEAD']).Split([#10]);
-    if mGit.Line(['branch', '-r', '--contains', Trim(mCommits[High(mCommits)])]) <> '' then
+  mStart := AGit.Resolve(AGit.BackupRef + '^1');
+  mResult := AGit.Resolve(AGit.ResultRef);
+  mHead := AGit.Resolve('HEAD');
+  mInterrupted := (mStart <> '') and AGit.IsInterrupted(mHead, mStart);
+  if (mStart = '') or ((mResult = '') and not mInterrupted) then
+  begin
+    Exit(TAtlasVcsSplitProblem.Nothing);
+  end;
+  if AGit.IsBusy then
+  begin
+    Exit(TAtlasVcsSplitProblem.Busy);
+  end;
+  if (mHead <> mResult) and not mInterrupted then
+  begin
+    Exit(TAtlasVcsSplitProblem.NotLatest);
+  end;
+  // Der älteste der neuen Commits steht zuletzt; liegt er auf keinem Remote, liegt keiner dort.
+  mNew := AGit.Line(['rev-list', '--first-parent', mStart + '..' + mHead]);
+  if mNew <> '' then
+  begin
+    mCommits := mNew.Split([#10]);
+    if AGit.Line(['branch', '-r', '--contains', Trim(mCommits[High(mCommits)])]) <> '' then
     begin
       Exit(TAtlasVcsSplitProblem.Published);
     end;
-    Result := TAtlasVcsSplitProblem.None;
-    if mGit.Line(['write-tree']) <> mGit.Resolve('HEAD^{tree}') then
-    begin
-      Result := TAtlasVcsSplitProblem.IndexChanged;
-    end;
-  finally
-    mGit.Free;
+  end;
+  Result := TAtlasVcsSplitProblem.None;
+  if mInterrupted then
+  begin
+    Result := TAtlasVcsSplitProblem.Interrupted;
+  end
+  else if AGit.Line(['write-tree']) <> AGit.Resolve('HEAD^{tree}') then
+  begin
+    Result := TAtlasVcsSplitProblem.IndexChanged;
   end;
 end;
 
 function TAtlasGitCommitSplitPart.UndoState(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+var
+  mGit: TAtlasGitSplitCalls;
 begin
   Result := TAtlasVcsOutcome.Ok;
-  try
-    AProblem := StateOfUndo;
-  except
-    on E: EAtlasVcsSplitStopped do
-    begin
-      AProblem := E.Problem;
-      Result := E.Outcome;
-    end;
-  end;
-end;
-
-function TAtlasGitCommitSplitPart.Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
-var
-  mGit: TGitCalls;
-  mSaved: string;
-begin
-  Result := UndoState(AProblem);
-  if (Result <> TAtlasVcsOutcome.Ok) or (AProblem <> TAtlasVcsSplitProblem.None) then
-  begin
-    Exit;
-  end;
-  mSaved := TPath.Combine(FGitDir, cSavedIndex);
-  mGit := TGitCalls.Create(FCommand, FGitDir);
+  mGit := TAtlasGitSplitCalls.Create(FCommand, FRoot, FGitDir);
   try
     try
-      mGit.Run(['reset', '--quiet', '--soft', cAtlasVcsSplitBackupRef + '^1']);
-      if FileExists(mSaved) then
-      begin
-        mGit.RestoreIndex(mSaved);
-        TFile.Delete(mSaved);
-      end
-      else
-      begin
-        mGit.Run(['read-tree', cAtlasVcsSplitBackupRef + '^2']);
-      end;
-      mGit.Run(['update-ref', '-d', cAtlasVcsSplitResultRef]);
-      mGit.Run(['update-ref', '-d', cAtlasVcsSplitBackupRef]);
+      AProblem := StateOfUndo(mGit);
     except
       on E: EAtlasVcsSplitStopped do
       begin
@@ -841,6 +720,70 @@ begin
       end;
     end;
   finally
+    mGit.Free;
+  end;
+end;
+
+procedure TAtlasGitCommitSplitPart.TakeBack(AGit: TAtlasGitSplitCalls; var AResult: TAtlasVcsSplitResult);
+var
+  mHead, mBackup: string;
+begin
+  mHead := AGit.Resolve('HEAD');
+  mBackup := AGit.Resolve(AGit.BackupRef);
+  AResult.Backup := AGit.BackupRef;
+  // Ab hier lässt sich ein Abbruch fortsetzen.
+  AGit.Announce(mHead, '');
+  AGit.Writes := True;
+  if FileExists(AGit.SavedIndex) then
+  begin
+    AGit.RestoreIndex(AGit.SavedIndex);
+  end
+  else
+  begin
+    AGit.Run(['read-tree', mBackup + '^2']);
+  end;
+  AGit.MoveHead(mBackup + '^1', mHead);
+  AGit.Run(['update-ref', '-d', AGit.ResultRef]);
+  AGit.Finish;
+  if AGit.ChangedSince(mBackup + '^{tree}', AResult.ChangedFiles) and (AResult.ChangedFiles = nil) then
+  begin
+    AGit.Run(['update-ref', '-d', AGit.BackupRef]);
+    AResult.Backup := '';
+  end;
+  if FileExists(AGit.SavedIndex) then
+  begin
+    TFile.Delete(AGit.SavedIndex);
+  end;
+end;
+
+function TAtlasGitCommitSplitPart.Undo(out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
+var
+  mGit: TAtlasGitSplitCalls;
+begin
+  AResult := Default(TAtlasVcsSplitResult);
+  AResult.FailedCommit := -1;
+  Result := UndoState(AResult.Problem);
+  if (Result <> TAtlasVcsOutcome.Ok) or not (AResult.Problem in [TAtlasVcsSplitProblem.None,
+    TAtlasVcsSplitProblem.Interrupted]) then
+  begin
+    Exit;
+  end;
+  AResult.Problem := TAtlasVcsSplitProblem.None;
+  mGit := TAtlasGitSplitCalls.Create(FCommand, FRoot, FGitDir);
+  TAtlasVcsCancellation.Block;
+  try
+    try
+      TakeBack(mGit, AResult);
+    except
+      // Auch eine gesperrte Datei: Der nächste Versuch macht dort weiter.
+      on E: Exception do
+      begin
+        AResult.Problem := TAtlasVcsSplitProblem.NotRestored;
+        AResult.Details := E.Message;
+      end;
+    end;
+  finally
+    TAtlasVcsCancellation.Unblock;
     mGit.Free;
   end;
 end;

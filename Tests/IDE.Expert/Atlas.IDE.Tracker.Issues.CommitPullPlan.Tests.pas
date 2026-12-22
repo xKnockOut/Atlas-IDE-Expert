@@ -41,6 +41,9 @@ type
     /// <summary>YouTrack: jede Kennung des Projekts, keine doppelt.</summary>
     [Test]
     procedure YouTrackKeysFromTitleAndBody;
+    /// <summary>Von Hand verknüpfte Issues zählen auch ohne „Closes“ im Text, keins doppelt.</summary>
+    [Test]
+    procedure LinkedIssuesCountWithoutText;
     /// <summary>Höchstens cMaxKeys.</summary>
     [Test]
     procedure KeysAreLimited;
@@ -101,7 +104,37 @@ begin
   end;
 end;
 
+/// <summary>Kennungen im Hover, mit Komma: Nachricht AMessage, ein Pull Request #418 ohne Text mit zwei verknüpften
+/// Issues; #412 steht doppelt da.</summary>
+function LinkedText(const ATracker: TAtlasTrackerTarget; const AMessage: string): string;
+var
+  mPattern: TAtlasIssueKeyPattern;
+  mPulls: TArray<TAtlasCommitPull>;
+  mMatch: TAtlasIssueKeyMatch;
+begin
+  mPattern := TAtlasCodeLinks.PatternFor(ATracker);
+  SetLength(mPulls, 1);
+  mPulls[0] := Default(TAtlasCommitPull);
+  mPulls[0].Number := 418;
+  mPulls[0].Title := 'Belege, closes #412';
+  mPulls[0].Linked := TArray<string>.Create('beispiel/atlas#412', 'beispiel/belege#3');
+  Result := '';
+  for mMatch in TAtlasCommitPullPlan.Keys(mPattern, TAtlasCodeLinks.FindKeys(mPattern, AMessage),
+    GitHub('beispiel/atlas'), mPulls) do
+  begin
+    Result := Result + mMatch.Key + ',';
+  end;
+end;
+
 { TAtlasCommitPullPlanTests }
+
+procedure TAtlasCommitPullPlanTests.LinkedIssuesCountWithoutText;
+begin
+  Assert.AreEqual('#7,#412,beispiel/belege#3,', LinkedText(GitHub('beispiel/atlas'), '#7'));
+  Assert.AreEqual('#7,beispiel/atlas#412,beispiel/belege#3,', LinkedText(GitHub('beispiel/issues'), '#7'),
+    'Issues in einem anderen Repository');
+  Assert.AreEqual('ATL-7,', LinkedText(YouTrack, 'ATL-7'), 'YouTrack kennt keine Nummern von GitHub');
+end;
 
 procedure TAtlasCommitPullPlanTests.ProjectTrackerIsRepository;
 var

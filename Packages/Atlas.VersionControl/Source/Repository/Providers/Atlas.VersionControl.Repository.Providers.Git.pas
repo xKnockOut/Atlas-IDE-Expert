@@ -46,8 +46,9 @@
 ///   LineHistory  log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), ohne Netz: blame nennt schon den Commit im
 /// Branch, einen Merge nur, wenn er die Zeile selbst geändert hat. LineOrigin nennt dazu den Merge, der ihn brachte:
-///   log --first-parent --ancestry-path --reverse --format=%H %P &lt;Commit&gt;..HEAD --
-///   Der erste Commit dieser Hauptlinie ist der Merge, außer sein erster Vorgänger ist der Commit selbst.
+///   log --ancestry-path --format=%H %P &lt;Commit&gt;..HEAD --
+///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil) ist
+///   der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
 ///   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=&lt;Text&gt;
 ///                --format=… --name-status -z --no-renames --max-count=N
@@ -91,8 +92,8 @@ uses
 type
   /// <summary>Zeilen- und Projektgeschichte sowie Tags von Git, Teil von TAtlasGitVersionControl: Wurzel und
   /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
-    IAtlasVcsBranchOverview, IAtlasVcsTags)
+  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = 100;
@@ -146,6 +147,13 @@ type
     { IAtlasVcsTags }
     /// <inheritdoc/>
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Fetch(const ARemote: string): TAtlasVcsOutcome;
   end;
 
   /// <summary>Vergleichsbasis und Staging-Bereich von Git (#898), Teil von TAtlasGitVersionControl: Wurzel und
@@ -238,13 +246,6 @@ type
     /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
-    /// <inheritdoc/>
-    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
     /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
@@ -279,7 +280,7 @@ type
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview und
     /// IAtlasVcsTags.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
-      implements IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
+      implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags;
     /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
@@ -565,6 +566,117 @@ begin
   end;
 end;
 
+/// <summary>Name, der nicht als Option missverstanden werden kann und keine Leer- oder Steuerzeichen hat.</summary>
+function SafeName(const AName: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (AName <> '') and (AName[1] <> '-');
+  if Result then
+  begin
+    for mIndex := 1 to Length(AName) do
+    begin
+      if AName[mIndex] <= ' ' then
+      begin
+        Exit(False);
+      end;
+    end;
+  end;
+end;
+
+function TAtlasGitHistoryPart.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ARevision := '';
+  if not SafeName(ARef) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := Git(['rev-parse', '--verify', '--quiet', ARef + '^{commit}'], mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  ARevision := Trim(VcsUtf8(mOutput));
+  if ARevision = '' then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasGitHistoryPart.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+  mOutput: TBytes;
+  mLimit: Integer;
+  mRevision: string;
+  mExcluded: Boolean;
+begin
+  ACommits := nil;
+  if not SafeName(AUpstream) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  mLimit := AMax;
+  if mLimit < 1 then
+  begin
+    mLimit := 1;
+  end;
+  mArguments := ['log', '--format=' + TAtlasGitParser.cIncomingFormat, '--name-only', '-z', '--no-renames',
+    '--max-count=' + IntToStr(mLimit), AUpstream];
+  mExcluded := False;
+  for mRevision in AExclude do
+  begin
+    if mRevision = '' then
+    begin
+      Continue;
+    end;
+    if not SafeName(mRevision) then
+    begin
+      Exit(TAtlasVcsOutcome.Failed);
+    end;
+    if not mExcluded then
+    begin
+      mArguments := mArguments + ['--not'];
+    end;
+    mExcluded := True;
+    mArguments := mArguments + [mRevision];
+  end;
+  Result := Git(mArguments, mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    ACommits := TAtlasGitParser.ParseIncoming(VcsUtf8(mOutput), FRoot);
+  except
+    on EAtlasVcsParse do
+    begin
+      ACommits := nil;
+      Result := TAtlasVcsOutcome.Failed;
+    end;
+  end;
+end;
+
+function TAtlasGitHistoryPart.Fetch(const ARemote: string): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+  mOutput: TBytes;
+begin
+  if (ARemote <> '') and not SafeName(ARemote) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  mArguments := ['fetch', '--quiet', '--no-tags'];
+  if ARemote <> '' then
+  begin
+    mArguments := mArguments + [ARemote];
+  end;
+  Result := RunGitRemote(FCommand, mArguments, mOutput);
+end;
+
 function TAtlasGitHistoryPart.Messages(const AFileName: string; const ARevisions: TArray<string>;
   out AMessages: TArray<TAtlasVcsRevisionMessage>): TAtlasVcsOutcome;
 var
@@ -636,24 +748,6 @@ begin
     begin
       ACommits := nil;
       Result := TAtlasVcsOutcome.Failed;
-    end;
-  end;
-end;
-
-/// <summary>Name, der nicht als Option missverstanden werden kann und keine Leer- oder Steuerzeichen hat.</summary>
-function SafeName(const AName: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := (AName <> '') and (AName[1] <> '-');
-  if Result then
-  begin
-    for mIndex := 1 to Length(AName) do
-    begin
-      if AName[mIndex] <= ' ' then
-      begin
-        Exit(False);
-      end;
     end;
   end;
 end;
@@ -855,100 +949,7 @@ begin
   Result := RunGitRemote(FCommand, mArguments, mOutput);
 end;
 
-function TAtlasGitVersionControl.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
-begin
-  ARevision := '';
-  if not SafeName(ARef) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  Result := Git(['rev-parse', '--verify', '--quiet', ARef + '^{commit}'], mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
-  begin
-    Exit;
-  end;
-  ARevision := Trim(VcsUtf8(mOutput));
-  if ARevision = '' then
-  begin
-    Result := TAtlasVcsOutcome.Failed;
-  end;
-end;
-
-function TAtlasGitVersionControl.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-var
-  mArguments: TArray<string>;
-  mOutput: TBytes;
-  mLimit: Integer;
-  mRevision: string;
-  mExcluded: Boolean;
-begin
-  ACommits := nil;
-  if not SafeName(AUpstream) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  mLimit := AMax;
-  if mLimit < 1 then
-  begin
-    mLimit := 1;
-  end;
-  mArguments := ['log', '--format=' + TAtlasGitParser.cIncomingFormat, '--name-only', '-z', '--no-renames',
-    '--max-count=' + IntToStr(mLimit), AUpstream];
-  mExcluded := False;
-  for mRevision in AExclude do
-  begin
-    if mRevision = '' then
-    begin
-      Continue;
-    end;
-    if not SafeName(mRevision) then
-    begin
-      Exit(TAtlasVcsOutcome.Failed);
-    end;
-    if not mExcluded then
-    begin
-      mArguments := mArguments + ['--not'];
-    end;
-    mExcluded := True;
-    mArguments := mArguments + [mRevision];
-  end;
-  Result := Git(mArguments, mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
-  begin
-    Exit;
-  end;
-  try
-    ACommits := TAtlasGitParser.ParseIncoming(VcsUtf8(mOutput), FRoot);
-  except
-    on EAtlasVcsParse do
-    begin
-      ACommits := nil;
-      Result := TAtlasVcsOutcome.Failed;
-    end;
-  end;
-end;
-
 { IAtlasVcsBranching (#765) }
-
-function TAtlasGitVersionControl.Fetch(const ARemote: string): TAtlasVcsOutcome;
-var
-  mArguments: TArray<string>;
-  mOutput: TBytes;
-begin
-  if (ARemote <> '') and not SafeName(ARemote) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  mArguments := ['fetch', '--quiet', '--no-tags'];
-  if ARemote <> '' then
-  begin
-    mArguments := mArguments + [ARemote];
-  end;
-  Result := RunGitRemote(FCommand, mArguments, mOutput);
-end;
 
 function TAtlasGitVersionControl.Pull: TAtlasVcsOutcome;
 var
@@ -1081,31 +1082,19 @@ end;
 function TAtlasGitHistoryPart.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
   out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
 var
-  mRelative, mText: string;
+  mRelative: string;
   mOutput: TBytes;
-  mHashes: TArray<string>;
 begin
   AOrigin := Default(TAtlasVcsLineOrigin);
   if not VcsRelativePath(FRoot, AFileName, mRelative) or (ALine < 1) or not IsHash(ARevision) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['log', '--first-parent', '--ancestry-path', '--reverse',
-    '--format=' + TAtlasGitParser.cParentsFormat, ARevision + '..' + cHead, '--'], mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
+  Result := Git(['log', '--ancestry-path', '--format=' + TAtlasGitParser.cParentsFormat, ARevision + '..' + cHead,
+    '--'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
   begin
-    Exit;
-  end;
-  mText := VcsUtf8(mOutput);
-  // Nur die erste Zeile: der erste Commit der Hauptlinie, der ARevision enthält.
-  if Pos(#10, mText) > 0 then
-  begin
-    mText := Copy(mText, 1, Pos(#10, mText) - 1);
-  end;
-  mHashes := Trim(mText).Split([' '], TStringSplitOptions.ExcludeEmpty);
-  if (Length(mHashes) > 2) and not StartsText(ARevision, mHashes[1]) then
-  begin
-    AOrigin.Merge := mHashes[0];
+    AOrigin.Merge := TAtlasGitParser.MergeOf(VcsUtf8(mOutput), ARevision);
   end;
 end;
 

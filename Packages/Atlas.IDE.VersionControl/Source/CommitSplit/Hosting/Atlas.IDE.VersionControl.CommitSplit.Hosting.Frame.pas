@@ -1,5 +1,5 @@
-﻿/// <summary>Inhalt des Fensters „Atlas-Commits aufteilen“ (#2589), reine VCL: Befehle, Meldung, Baum der Gruppen, Status-
-/// und Tastenzeile, darunter die Nachricht der gewählten Gruppe bzw. die Zeilen des gewählten Blocks.</summary>
+﻿/// <summary>Inhalt des Fensters „Atlas-Commits aufteilen“ (#2589), reine VCL: Befehle, Meldung, Baum der Gruppen,
+/// Status- und Tastenzeile, darunter die Nachricht der gewählten Gruppe bzw. die Zeilen des gewählten Blocks.</summary>
 /// <remarks>
 /// Verschoben wird mit der Maus, über „Verschieben nach“ oder mit Strg+M, umbenannt mit F2 in der Nachricht. Die Tasten
 /// stehen als Kürzel im Kontextmenü des Baums, weil die IDE sonst ihre eigenen vorzieht. Was gilt, entscheidet der
@@ -580,6 +580,7 @@ begin
   AFrame.FParts.Status := TAtlasStatusLabel.Create(AFrame);
   AFrame.FParts.Status.ShowFull := True;
   AFrame.FParts.Status.Top := cStatusTop;
+  AFrame.FParts.Status.Align := alBottom;
   AFrame.FParts.Status.Parent := mBody;
   AFrame.FParts.Tree := TTreeView.Create(AFrame);
   AFrame.FParts.Tree.Align := alClient;
