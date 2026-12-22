@@ -1279,6 +1279,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Colors.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Client.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.StallConnection.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Framing.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.BackgroundRequest.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Contract.pas"/>
@@ -1308,6 +1309,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Adapters.ModuleContributions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Watch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Answer.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Cycle.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.FaultFeed.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.ServerFault.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Registration.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.ModuleHost.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Modules.Handshake.Tests.pas"/>
@@ -1362,6 +1366,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Session.Requests.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Lsp.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Framing.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.StallConnection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.Providers.ServerProcess.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.TextChanges.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Contract.pas"/>
@@ -1592,6 +1597,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PageNames.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LogRedaction.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.LateCalls.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.Faults.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.RunningFeature.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GuiHandles.pas"/>
@@ -2069,6 +2076,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PackageLoads.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PackageLoads.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Hangs.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LateCalls.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.FaultPoints.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Hangs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StackRing.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.StackRing.Tests.pas"/>
@@ -3563,10 +3572,16 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.StartProfiles.LogFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.ModuleCycle.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.FaultInjection.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Entries.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Cycle.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.FaultFeed.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.ServerFault.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.ActivityItem.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>
@@ -3628,6 +3643,8 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoadView.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleTime.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.LateCalls.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.FaultPoints.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.CodeOwner.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreIo.StatusPage.Tests.pas"/>
@@ -7123,9 +7140,16 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Patterns\Hosting\Atlas.IDE.Rules.Patterns.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Modules.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.HangMeter.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Actions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Places.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Reader.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Conditions.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Modules.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Stepper.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.HangMeter.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Actions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Places.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Reader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.Texts.pas"/>
@@ -7145,8 +7169,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Smoke.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestSets.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Runner.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Hosting\Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.pas"/>
@@ -7175,6 +7201,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Keys.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.LogTail.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Probes.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.FaultPlan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Disruption.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.PackageSwitch.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Readiness.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.Folders.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests.pas"/>
@@ -7182,6 +7211,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.FaultPlan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Disruption.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.PackageSwitch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.SelfTest\Source\Shell\Atlas.IDE.SelfTest.Shell.AutoRun.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.SelfTest.Shell.TestEnvironment.pas"/>
@@ -7195,7 +7227,9 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestProblems.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestRecovery.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

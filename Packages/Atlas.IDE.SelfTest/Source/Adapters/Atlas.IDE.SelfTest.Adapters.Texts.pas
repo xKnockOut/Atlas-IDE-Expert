@@ -2,7 +2,8 @@
 /// Berichtsdialog).</summary>
 /// <remarks>
 /// Meldungen des Adapters zur IDE (#3638) auf Deutsch und Englisch (#1455): warum Atlas nicht bereit ist, warum eine
-/// Datei, ein Befehl oder eine Taste nicht ausführbar ist, die Texte des Dialogs für den Bericht. Die Sprache bestimmt
+/// Datei, ein Befehl oder eine Taste nicht ausführbar ist, warum sich ein Modul nicht ab- oder anmelden (#3926) oder
+/// eine Störung nicht auslösen lässt (#4013), die Texte des Dialogs für den Bericht. Die Sprache bestimmt
 /// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Texte des Fensters stehen in
 /// Atlas.IDE.SelfTest.Scenarios.Hosting.Texts, die des Moduls in Atlas.IDE.SelfTest.Shell.Texts. Ohne VCL.</remarks>
 unit Atlas.IDE.SelfTest.Adapters.Texts;
@@ -15,7 +16,9 @@ type
   TAtlasSelfTestAdapterTextId = (
     ServerNotStarted, ServerStarting, ServerFailed, ServerStopped, ServerIndexing, ServerIndexingUnknown,
     ProjectNotOpened, FileNotOpened, NoEditor, CaretNotMoved, CommandUnknown, KeyNotForeground, KeyNoEditor,
-    KeySendFailed, ReportDialogTitle, ReportDialogFilter);
+    KeySendFailed, ReportDialogTitle, ReportDialogFilter, UnloadUnavailable, OwnModule, ModuleUnknown,
+    ModuleNotRegistered, ModuleRegistered, ModuleFailed, PackageNotFound, PackageStillLoaded, PackageNotLoaded,
+    FaultsUnavailable, FaultsNotEnded);
 
   TAtlasSelfTestAdapterTexts = class
   public
@@ -48,7 +51,18 @@ const
      'Es gibt keinen Editor, der die Taste bekäme.',
      'Windows hat die Tasteneingabe nicht angenommen.',
      'Selbsttest-Bericht speichern',
-     'Selbsttest-Bericht (*.json)|*.json|Alle Dateien (*.*)|*.*'),
+     'Selbsttest-Bericht (*.json)|*.json|Alle Dateien (*.*)|*.*',
+     'Atlas bietet hier kein Abmelden von Modulen an.',
+     'Der Selbsttest meldet das Modul "%s" nicht ab; damit endete der Lauf.',
+     'Das Modul "%s" ist unbekannt.',
+     'Das Modul "%s" ist nicht angemeldet.',
+     'Das Modul "%s" ist schon angemeldet.',
+     'Das Modul "%s" ließ sich nicht ab- oder anmelden; der Grund steht im Protokoll.',
+     'Zum Modul "%s" gibt es kein geladenes Package.',
+     'Das Package von "%s" ist noch geladen; etwas anderes hält es fest.',
+     'Das Package von "%s" ließ sich nicht laden: %s',
+     'Atlas bietet hier kein Auslösen von Störungen an.',
+     'Die Störungen ließen sich nicht beenden: %s'),
     ('The Atlas server is not started',
      'The Atlas server is starting',
      'The Atlas server failed: %s',
@@ -64,7 +78,18 @@ const
      'There is no editor to receive the key.',
      'Windows did not accept the key input.',
      'Save self-test report',
-     'Self-test report (*.json)|*.json|All files (*.*)|*.*'));
+     'Self-test report (*.json)|*.json|All files (*.*)|*.*',
+     'Atlas offers no way to unregister modules here.',
+     'The self-test does not unregister the module "%s"; that would end the run.',
+     'The module "%s" is unknown.',
+     'The module "%s" is not registered.',
+     'The module "%s" is already registered.',
+     'The module "%s" could not be unregistered or registered; the reason is in the log.',
+     'There is no loaded package for the module "%s".',
+     'The package of "%s" is still loaded; something else holds it.',
+     'The package of "%s" could not be loaded: %s',
+     'Atlas offers no way to trigger faults here.',
+     'The faults could not be ended: %s'));
 
 { TAtlasSelfTestAdapterTexts }
 
