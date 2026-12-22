@@ -2456,6 +2456,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsLoad.TestSupport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsLoad.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionRelease.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.VersionRelease.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsPlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.SprintLoad.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas"/>

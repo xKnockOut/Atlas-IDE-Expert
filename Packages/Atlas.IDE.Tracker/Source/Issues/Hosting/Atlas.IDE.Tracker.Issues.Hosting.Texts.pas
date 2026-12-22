@@ -229,8 +229,8 @@ type
     NoDate, DayShort, DayLong, MoreVersions, MoreVersionsOne, MoreMilestones, MoreMilestonesOne, Cancel, NoProject,
     NoTracker, NoField, NoVersions, NoMilestones, Loading, Stale, HintDue, HintCounts, HintCountsAtLeast,
     HintCountsPlain, HintCountsUnknown, HintBlockedUnknown, HintPulls, HintClick, HintFold, MoveTitle, MoveIntro,
-    MoveIntroOne, MoveIntroMore, MoveTo, MoveAll, MoveNone, MoveSelected, MoveCommand, MoveKeeps, MoveAccept,
-    MoveAcceptOne);
+    MoveIntroOne, MoveIntroMore, MoveIntroCapped, MoveTo, MoveAll, MoveNone, MoveSelected, MoveCommand, MoveKeeps,
+    MoveAccept, MoveAcceptOne);
 
   /// <summary>Zugriff auf die Texte zu TAtlasVersionTextId.</summary>
   TAtlasVersionStrings = class
@@ -1586,6 +1586,8 @@ const
      '%d Issues von %s sind noch offen. Wählen Sie, welche verschoben werden.',
      '1 Issue von %s ist noch offen.',
      'Gelistet sind die ersten %d von %d; für den Rest den Befehl erneut ausführen.',
+     'Mehr als %d Issues von %s sind noch offen, gelistet sind nur die ersten. Wählen Sie, welche verschoben ' +
+       'werden, und führen Sie für den Rest den Befehl erneut aus.',
      'Verschieben nach:',
      'Alle',
      'Keine',
@@ -1629,6 +1631,8 @@ const
      '%d issues of %s are still open. Choose the ones to move.',
      '1 issue of %s is still open.',
      'The first %d of %d are listed; run the command again for the rest.',
+     'More than %d issues of %s are still open, only the first are listed. Choose the ones to move and run the ' +
+       'command again for the rest.',
      'Move to:',
      'All',
      'None',

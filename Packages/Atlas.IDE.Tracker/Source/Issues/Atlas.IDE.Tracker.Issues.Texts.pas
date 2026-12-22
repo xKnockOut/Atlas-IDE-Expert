@@ -150,9 +150,9 @@ type
   /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues verschieben.</summary>
   TAtlasVersionMessageId = (ReleaseCaption, CloseCaption, MoveCaption, MoveCaptionOne, MenuOpen, MenuBrowse,
     ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
-    Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne, MovePartly, MoveItemReason, MoveItemMore,
-    MoveUnclear, MoveProgress, MoveNoTarget, MoveNoMilestone, MoveNoIssues, LockedRelease, LockedClose, LockedMove,
-    LockedBulk, CountsMissing, FilterCapped);
+    CloseOpenOnly, CloseOpenOnlyOne, Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne, MovePartly,
+    MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted, MoveProgress, MoveNoTarget,
+    MoveNoMilestone, MoveNoIssues, LockedRelease, LockedClose, LockedMove, LockedBulk, CountsMissing, FilterCapped);
 
   /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
   TAtlasVersionMessages = class
@@ -891,6 +891,8 @@ const
      '1 Issue ist noch offen. Danach fragt Atlas, wohin es verschoben wird.',
      '%d Issues sind noch offen und bleiben in dieser Version.',
      '1 Issue ist noch offen und bleibt in dieser Version.',
+     '%d Issues sind noch offen und bleiben in diesem Meilenstein.',
+     '1 Issue ist noch offen und bleibt in diesem Meilenstein.',
      '%s ist veröffentlicht.',
      'Meilenstein %s ist geschlossen.',
      '%d Issues sind noch offen.',
@@ -901,6 +903,8 @@ const
      '%s: %s',
      '… und %d weitere',
      'Keine Antwort; bitte im Tracker nachsehen, ob das Issue verschoben ist.',
+     'Keine Antwort für %d Issues; bitte im Tracker nachsehen, ob sie verschoben sind: %s',
+     'Nicht begonnen (%d): %s',
      'Verschiebe %d von %d …',
      'Es gibt keine andere unveröffentlichte Version. Legen Sie sie zuerst im Tracker an.',
      'Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
@@ -924,6 +928,8 @@ const
      '1 issue is still open. Atlas then asks where to move it.',
      '%d issues are still open and stay in this version.',
      '1 issue is still open and stays in this version.',
+     '%d issues are still open and stay in this milestone.',
+     '1 issue is still open and stays in this milestone.',
      '%s is released.',
      'Milestone %s is closed.',
      '%d issues are still open.',
@@ -934,6 +940,8 @@ const
      '%s: %s',
      '… and %d more',
      'No answer; please check in the tracker whether the issue was moved.',
+     'No answer for %d issues; please check in the tracker whether they were moved: %s',
+     'Not started (%d): %s',
      'Moving %d of %d …',
      'There is no other unreleased version. Create one in the tracker first.',
      'There is no other open milestone. Create one on GitHub first.',

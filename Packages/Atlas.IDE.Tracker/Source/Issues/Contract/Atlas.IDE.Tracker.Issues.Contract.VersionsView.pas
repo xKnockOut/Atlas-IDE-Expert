@@ -102,7 +102,8 @@ type
     Targets: TArray<TAtlasTrackerVersion>;
     /// <summary>„ATL-101  Absturz beim …“ je Zeile, in der Reihenfolge der Kennungen.</summary>
     Lines: TArray<string>;
-    /// <summary>Weitere offene Issues, die nicht gelesen wurden.</summary>
+    /// <summary>Weitere offene Issues, die nicht gelesen wurden; TAtlasTrackerVersionCounts.cUnknown = es gibt
+    /// weitere, ihre Zahl ist unbekannt.</summary>
     More: Integer;
     /// <summary>Befehl je Ziel als Vorschau; leer = keine Vorschau (GitHub).</summary>
     Commands: TArray<string>;
