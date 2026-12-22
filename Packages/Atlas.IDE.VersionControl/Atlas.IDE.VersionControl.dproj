@@ -161,6 +161,10 @@
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Plan.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Restore.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.Plan.pas"/>
+        <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.View.pas"/>
+        <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Services.pas"/>
+        <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>

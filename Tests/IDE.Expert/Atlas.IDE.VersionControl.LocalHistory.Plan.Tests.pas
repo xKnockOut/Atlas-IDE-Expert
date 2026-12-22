@@ -486,4 +486,7 @@ begin
   Assert.AreNotEqual('', Rows(mFirst)[0].NowKey);
 end;
 
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasLocalHistoryPlanTests);
+
 end.

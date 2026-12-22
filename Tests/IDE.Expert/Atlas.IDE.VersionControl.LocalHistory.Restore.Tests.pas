@@ -533,4 +533,7 @@ begin
     TAtlasLocalHistoryRestorePlan.Policy(FRestore, TAtlasUnopenedPolicy.WriteToDisk, False));
 end;
 
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasLocalHistoryRestorePlanTests);
+
 end.
