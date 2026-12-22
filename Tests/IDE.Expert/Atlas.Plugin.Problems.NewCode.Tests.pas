@@ -198,9 +198,13 @@ begin
 end;
 
 procedure TAtlasNewCodeTests.UnknownFileIsOld;
+var
+  mLines: IAtlasNewCodeLines;
 begin
-  Assert.IsFalse(SampleLines.Touches('C:\P\B.pas', 10, 10));
-  Assert.IsFalse(TAtlasNewCodeLines.Create(Default(TAtlasChangedAnswer)).Touches('C:\P\A.pas', 10, 10));
+  mLines := SampleLines;
+  Assert.IsFalse(mLines.Touches('C:\P\B.pas', 10, 10));
+  mLines := TAtlasNewCodeLines.Create(Default(TAtlasChangedAnswer));
+  Assert.IsFalse(mLines.Touches('C:\P\A.pas', 10, 10));
 end;
 
 procedure TAtlasNewCodeTests.PathsMatchWithSlashesAndCase;
