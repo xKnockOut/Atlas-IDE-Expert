@@ -9,9 +9,10 @@
     ein Pull Request ändert sie nicht. Lokal vor dem Test neu erzeugen, vor dem Commit zurücksetzen:
     git checkout <Ziel> -- (pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)
 
-    Reine erzeugte Dateien müssen gegenüber -Base unverändert sein. In README.md, README_DE.md und den
-    Seiten Code-Analyse/Code-analysis (von Hand gepflegt, nur die Regelzahlen sind erzeugt) zählen Änderungen
-    in Zeilen mit „check rules“ oder „Prüfregeln“ nicht als Unterschied, wenn nur Ziffern abweichen.
+    Reine erzeugte Dateien müssen gegenüber -Base unverändert sein. Gemischte Dateien (README.md, README_DE.md
+    und die Seiten Code-Analyse/Code-analysis: von Hand gepflegt, nur die Regelzahlen sind erzeugt) dürfen sich
+    ändern, aber nicht nur in den Ziffern der Zeilen mit einem Text aus numbersIn („check rules“, „Prüfregeln“).
+    Beide Listen stehen in Tools/CI/generated-files.json, dieselbe Regel wendet check_ci an.
     Ausnahme für Abgleiche mit main-merging: Label „erzeugte-dateien-ok“ am Pull Request (die CI setzt
     ALLOW_GENERATED=1).
 
@@ -28,7 +29,6 @@ Set-Location $Root
 # Liste der erzeugten Dateien: Tools/CI/generated-files.json (dieselbe Quelle wie get_generated_files, #3855).
 $Table = Get-Content -Raw -Encoding utf8 (Join-Path $Root 'Tools/CI/generated-files.json') | ConvertFrom-Json
 $Pure = @(& git ls-files -- @($Table.files | ForEach-Object { $_.path }))
-$Mixed = @('README.md', 'README_DE.md', 'docs/features/en/Code-analysis.md', 'docs/features/de/Code-Analyse.md')
 
 if ($ListFiles) { $Pure; exit 0 }
 if (-not $Base) { Write-Error '-Base fehlt'; exit 2 }
@@ -38,18 +38,21 @@ $Problems = [System.Collections.Generic.List[string]]::new()
 $Changed = @(& git diff --name-only $Base HEAD -- $Pure)
 foreach ($File in $Changed) { $Problems.Add($File) }
 
-function Normalize([string] $Text) {
+function Normalize([string] $Text, [string] $Pattern) {
     $Lines = foreach ($Line in ($Text -split '\r?\n')) {
-        if ($Line -match 'check rules|Prüfregeln') { [regex]::Replace($Line, '\d+', '#') } else { $Line }
+        if ($Line -match $Pattern) { [regex]::Replace($Line, '\d+', '#') } else { $Line }
     }
     $Lines -join "`n"
 }
-foreach ($File in $Mixed) {
+foreach ($Entry in $Table.mixed) {
+    $File = $Entry.path
+    $Pattern = ($Entry.numbersIn | ForEach-Object { [regex]::Escape($_) }) -join '|'
     & git diff --quiet $Base HEAD -- $File
     if ($LASTEXITCODE -eq 0) { continue }
-    $Old = (& git show "${Base}:$File") -join "`n"
-    $New = Get-Content -Raw -Encoding utf8 $File
-    if ((Normalize $Old) -cne (Normalize $New)) { continue }
+    # git show liefert Zeilen ohne den letzten Umbruch; ohne Kürzen wären die Fassungen immer verschieden.
+    $Old = ((& git show "${Base}:$File") -join "`n").TrimEnd()
+    $New = (Get-Content -Raw -Encoding utf8 $File).TrimEnd()
+    if ((Normalize $Old $Pattern) -cne (Normalize $New $Pattern)) { continue }
     $Problems.Add("$File (nur Regelzahlen)")
 }
 if ($Problems.Count -gt 0) {

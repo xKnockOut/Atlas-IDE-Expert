@@ -3,7 +3,8 @@
 /// <remarks>
 /// Statusseite der Atlas-Server (#1902), Inhalt ohne Sockets und ohne Windows: Zahl der Server, Speicher gesamt und
 /// schlechtester Zustand, je Server Art, Ziel, Zustand, Stand (Fortschritt oder längste Anfrage), Speicher, pid und
-/// Version. Die Zellen kommen aus TMonitorServers, also aus denselben Texten wie der Reiter „Server“ von AtlasMonitor.
+/// Version. Übersicht und Zellen kommen aus TMonitorServers, also aus denselben Texten wie der Reiter „Server“ von
+/// AtlasMonitor.
 /// Die Seite lädt sich alle cRefreshSeconds neu (ohne Skript) und folgt der Sprache der Servertexte (--locale).
 /// Bewusst nicht enthalten: Protokolldatei, alle Arbeitsbereiche, ausführlicher LSP-Status und MCP-Statistik der
 /// Statusdatei; die Seite zeigt nur, was für den Überblick nötig ist. Den HTTP-Teil (nur 127.0.0.1) stellt
@@ -32,9 +33,6 @@ type
     /// Prozessen.</summary>
     class function Current(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime):
       TArray<TServerStatusEntry>; static;
-    /// <summary>Stand eines Servers: „x von y“ bei Fortschritt, sonst die längste laufende Anfrage mit Dauer, sonst
-    /// ''.</summary>
-    class function ProgressText(const AEntry: TServerStatusEntry): string; static;
     /// <summary>Seite mit Übersicht und Tabelle aller AEntries (ungefiltert) in der aktuellen Sprache.</summary>
     class function Html(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): string; static;
     /// <summary>Übersicht und Server als JSON-Text (count, memoryBytes, health, servers).</summary>
@@ -57,40 +55,20 @@ uses
 
 type
   {$SCOPEDENUMS ON}
-  TStatusPageText = (Title, Overview, NoServers, ColumnProgress, ProgressValue, RunningRequest, Footer, JsonLink);
+  TStatusPageText = (Title, Footer, JsonLink);
   {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TStatusPageText] of TAtlasText = (
     (De: 'Atlas-Server'; En: 'Atlas servers'),
-    (De: 'Server: %d · Speicher gesamt: %d MB · Zustand: %s'; En: 'Servers: %d · Total memory: %d MB · State: %s'),
-    (De: 'Keine Atlas-Server laufen.'; En: 'No Atlas servers are running.'),
-    (De: 'Stand'; En: 'Progress'),
-    (De: '%d von %d'; En: '%d of %d'),
-    (De: '%s seit %d s'; En: '%s for %d s'),
     (De: 'Nur lesend, lädt sich alle %d s neu.'; En: 'Read-only, reloads every %d s.'),
     (De: 'Daten als JSON'; En: 'Data as JSON'));
 
   cHealthCodes: array[TMonitorHealth] of string = ('idle', 'working', 'hanging');
-  cMegabyte = 1024 * 1024;
-  /// <summary>Die Spalte „Stand“ steht hinter dem Zustand.</summary>
-  cProgressColumn = 3;
   cStyle = 'body{font-family:system-ui,sans-serif;margin:16px;color:#1f2328;background:#fff}h1{font-size:20px}' +
     'table{border-collapse:collapse}th,td{border-bottom:1px solid #d0d7de;padding:4px 8px;text-align:left}' +
     'th{background:#f6f8fa}@media (prefers-color-scheme:dark){body{color:#e6edf3;background:#0d1117}' +
     'th{background:#161b22}th,td{border-color:#30363d}}';
-
-/// <summary>Speicher aller AEntries in Byte.</summary>
-function TotalMemory(const AEntries: TArray<TServerStatusEntry>): Int64;
-var
-  mEntry: TServerStatusEntry;
-begin
-  Result := 0;
-  for mEntry in AEntries do
-  begin
-    Inc(Result, mEntry.MemoryBytes);
-  end;
-end;
 
 /// <summary>Zahl AValue unter AName, auch 0 (TJsonBuild.AddNumber ließe sie weg).</summary>
 procedure AddCount(AObject: TJSONObject; const AName: string; AValue: Int64);
@@ -111,23 +89,15 @@ begin
   Result := Result + '</tr>';
 end;
 
-/// <summary>AItems mit AItem an der Stelle AIndex.</summary>
-function Inserted(const AItems: TArray<string>; AIndex: Integer; const AItem: string): TArray<string>;
-begin
-  Result := Copy(AItems, 0, AIndex) + [AItem] + Copy(AItems, AIndex, MaxInt);
-end;
-
 /// <summary>Tabelle aller AEntries mit Kopf.</summary>
 function Table(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): string;
 var
   mEntry: TServerStatusEntry;
 begin
-  Result := '<table>' + Row(Inserted(TMonitorServers.ColumnTitles, cProgressColumn,
-    cTexts[TStatusPageText.ColumnProgress].Text), 'th');
+  Result := '<table>' + Row(TMonitorServers.ColumnTitles, 'th');
   for mEntry in AEntries do
   begin
-    Result := Result + Row(Inserted(TMonitorServers.Columns(mEntry, ANow), cProgressColumn,
-      TMonitorStatusPage.ProgressText(mEntry)), 'td');
+    Result := Result + Row(TMonitorServers.Columns(mEntry, ANow), 'td');
   end;
   Result := Result + '</table>';
 end;
@@ -172,35 +142,14 @@ begin
   end;
 end;
 
-class function TMonitorStatusPage.ProgressText(const AEntry: TServerStatusEntry): string;
-begin
-  if AEntry.Total > 0 then
-  begin
-    Result := cTexts[TStatusPageText.ProgressValue].Fmt([AEntry.Done, AEntry.Total]);
-  end
-  else if AEntry.Running > 0 then
-  begin
-    Result := cTexts[TStatusPageText.RunningRequest].Fmt([AEntry.RunningMethod, AEntry.RunningMs div 1000]);
-  end
-  else
-  begin
-    Result := '';
-  end;
-end;
-
 class function TMonitorStatusPage.Html(const AEntries: TArray<TServerStatusEntry>; ANow: TDateTime): string;
 var
   mBody: string;
 begin
-  if AEntries = nil then
+  mBody := '<p>' + TTextEntities.Encode(TMonitorServers.Overview(AEntries, ANow)) + '</p>';
+  if AEntries <> nil then
   begin
-    mBody := '<p>' + TTextEntities.Encode(cTexts[TStatusPageText.NoServers].Text) + '</p>';
-  end
-  else
-  begin
-    mBody := '<p>' + TTextEntities.Encode(cTexts[TStatusPageText.Overview].Fmt([Length(AEntries),
-      TotalMemory(AEntries) div cMegabyte, TMonitorServers.HealthText(TMonitorServers.Overall(AEntries, ANow))])) +
-      '</p>' + Table(AEntries, ANow);
+    mBody := mBody + Table(AEntries, ANow);
   end;
   Result := '<!DOCTYPE html><html lang="' + TAtlasLocale.Code(TAtlasLocale.Language) + '"><head>' +
     '<meta charset="utf-8"><meta http-equiv="refresh" content="' + IntToStr(cRefreshSeconds) + '">' +
@@ -218,7 +167,7 @@ var
 begin
   mRoot := TJSONObject.Create;
   AddCount(mRoot, 'count', Length(AEntries));
-  AddCount(mRoot, 'memoryBytes', TotalMemory(AEntries));
+  AddCount(mRoot, 'memoryBytes', TMonitorServers.TotalMemory(AEntries));
   mRoot.AddPair('health', cHealthCodes[TMonitorServers.Overall(AEntries, ANow)]);
   mServers := TJSONArray.Create;
   mRoot.AddPair('servers', mServers);

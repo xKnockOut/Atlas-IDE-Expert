@@ -65,13 +65,19 @@ type
   /// <summary>Unit-Dateien für die uses-Vervollständigung (#4019); nil = keine.</summary>
   TUnitFilesFunc = reference to function: TArray<TUnitFileEntry>;
 
+  /// <summary>True = Lesen des Katalogs abbrechen.</summary>
+  TUnitFilesCancelled = reference to function: Boolean;
+
   /// <summary>Katalog der Unit-Dateien aus Projektordner, Suchpfaden, Bibliotheks- und Browsing-Pfaden (#4019):
-  /// einmal je Unit-Suche gelesen und im Speicher gehalten.</summary>
+  /// einmal je Unit-Suche gelesen und im Speicher gehalten. Jede Unit steht einmal darin: der erste Ordner in
+  /// Suchreihenfolge gewinnt, eine spätere .pas ersetzt eine .dcu ohne Quelltext.</summary>
   IUnitFileCatalog = interface
     ['{A7F730B6-8629-4D7A-B90C-3B807D952697}']
-    /// <summary>Jede Unit einmal: der erste Ordner in Suchreihenfolge gewinnt, eine spätere .pas ersetzt eine
-    /// .dcu ohne Quelltext.</summary>
-    function UnitFiles: TArray<TUnitFileEntry>;
+    /// <summary>Der gelesene Katalog; False und leer vor ReadUnitFiles. Wartet nie auf Laufwerke.</summary>
+    function TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
+    /// <summary>Liest die Ordner, wenn es noch nicht geschehen ist; dauert auf Netzlaufwerken. ACancelled (nil =
+    /// nie) wird zwischen den Ordnern gefragt; nach einem Abbruch bleibt der Katalog ungelesen.</summary>
+    procedure ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
   end;
 
   /// <summary>Liest eine Textdatei; False, wenn sie fehlt.</summary>

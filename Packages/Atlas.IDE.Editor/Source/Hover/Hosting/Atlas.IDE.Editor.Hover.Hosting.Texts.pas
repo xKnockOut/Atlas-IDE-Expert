@@ -25,10 +25,10 @@ type
     HoverDebugEvaluateCalls, FactsBindingsFrom, FactsWired, FactsNoHandler, FactsForm, FactsCode, FactsCleared,
     FactsMoreEvents, FactsRaises, FactsRtl, FactsIncomplete, FactsVirtuals, FactsPointers, FactsLimit,
     FactsMoreRaises, MembersHeading, MembersMethods, MembersMore, MembersOmitted, MembersImplements, MembersAll,
-    MembersPublished, HoverShowPath, HoverReportFalseAlarm);
+    MembersPublished, HoverShowPath, HoverReportFalseAlarm, FactsEffects, FactsFirstSite);
 
-  /// <summary>Texte der Abschnitte Typargumente (#2566), verdrahtete Handler (#2592) und „Kann auslösen“
-  /// (#2598).</summary>
+  /// <summary>Texte der Abschnitte Typargumente (#2566), verdrahtete Handler (#2592), Wirkungen (#3928) und „Kann
+  /// auslösen“ (#2598).</summary>
   TAtlasHoverFactTexts = record
     /// <summary>„aus %s“ hinter den Bindungen.</summary>
     BindingsFrom: string;
@@ -40,6 +40,9 @@ type
     Cleared: string;
     /// <summary>„+ %d weitere“.</summary>
     MoreEvents: string;
+    /// <summary>„Wirkungen:“ und „Erste Stelle:“ (#3928).</summary>
+    Effects: string;
+    FirstSite: string;
     /// <summary>„Kann auslösen (bis Tiefe %d)“.</summary>
     Raises: string;
     Rtl: string;
@@ -251,7 +254,9 @@ const
      'Alle Mitglieder (%d)',
      'published-Ansicht',
      'Pfad zeigen',
-     'Fehlalarm melden …'),
+     'Fehlalarm melden …',
+     'Wirkungen:',
+     'Erste Stelle:'),
     ('Inheritance',
      'Target type %s',
      'pinned',
@@ -327,7 +332,9 @@ const
      'All members (%d)',
      'Published view',
      'Show path',
-     'Report false alarm …'));
+     'Report false alarm …',
+     'Effects:',
+     'First site:'));
 
 { TAtlasHoverFactTexts }
 
@@ -340,6 +347,8 @@ begin
   Result.Code := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsCode);
   Result.Cleared := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsCleared);
   Result.MoreEvents := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsMoreEvents);
+  Result.Effects := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsEffects);
+  Result.FirstSite := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsFirstSite);
   Result.Raises := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsRaises);
   Result.Rtl := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsRtl);
   Result.Incomplete := TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsIncomplete);

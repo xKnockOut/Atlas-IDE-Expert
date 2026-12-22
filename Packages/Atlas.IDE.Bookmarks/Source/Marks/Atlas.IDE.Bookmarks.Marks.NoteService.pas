@@ -17,6 +17,9 @@
 /// - Erinnerungen (#2553): im Notizdialog einstellbar; geprüft beim ersten Track eines Projekts, danach höchstens
 ///   stündlich, beim Öffnen der Liste und nach dem Speichern (TAtlasIdeNoteReminders); fällige Notizen stehen
 ///   vorn in der Liste, die Aktionen der Meldung gehen an GoToNote, Snooze und ClearRemind unten.
+/// - Zeile bestätigen, verwaiste Notizen neu anheften und umziehen (#3334): TAtlasIdeNoteActions; die Liste zeigt die
+///   Einträge im Kontextmenü, beim Öffnen beginnt die Suche nach umgezogenen Methoden. Speichern im Notizdialog
+///   bestätigt eine geänderte Zeile ebenfalls.
 /// Das Projekt einer Datei ist das Projekt der Projektgruppe, das sie enthält,
 /// sonst das aktive Projekt. Meldungen nur als Zeile in der Meldungsansicht.
 /// Dienste von Base und der IDE setzt Start, Release nimmt sie zurück. Nur im
@@ -92,7 +95,8 @@ type
     /// <summary>Nicht verwaiste Notizen an ALine (0-basiert); ohne IDE-Aufrufe, zum Zeichnen.</summary>
     class function NotesAt(const AFileName: string; ALine: Integer): TArray<TAtlasNoteView>; static;
     /// <summary>Zeichnet die Rinne eine Notiz an ALine? Nur, wenn die Zeile im Editor (ALineText, falls
-    /// AHasText) noch zum Anker passt; nach dem Tippen folgt die Verankerung.</summary>
+    /// AHasText) noch zum Anker passt; nach dem Tippen folgt die Verankerung. „Zeile geändert“ (#3334) steht immer an
+    /// ihrer Zeile.</summary>
     class function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; static;
     /// <summary>Notiz an der Zeile anlegen oder bearbeiten (Dialog).</summary>
@@ -113,6 +117,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.DateUtils,
   Atlas.Text.Anchors.Line,
+  Atlas.IDE.Bookmarks.Marks.NoteActions,
   Atlas.IDE.Bookmarks.Marks.NoteList,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.IDE.Bookmarks.Marks.NoteReminderService,
@@ -371,6 +376,54 @@ begin
   ABook.SetRemind(AId, ARemind);
 end;
 
+// „Zeile geändert“ (#3334) nach dem Speichern im Dialog bestätigen: Die Notiz gehört zur Zeile, an der sie steht.
+procedure ConfirmEdited(var ABook: TAtlasNoteBook; const AId: string);
+var
+  mIndex: Integer;
+begin
+  mIndex := ABook.IndexOf(AId);
+  if (mIndex >= 0) and ABook.Notes[mIndex].LineChanged and not ABook.Notes[mIndex].Orphaned then
+  begin
+    ABook.ConfirmLine(AId, TAtlasIdeNotes.CurrentLines(ABook.Notes[mIndex].FileName));
+  end;
+end;
+
+// Änderung aus TAtlasIdeNoteActions: sofort speichern und neu zeichnen; False, wenn sich nichts geändert hat.
+function ChangeBook(const AProject: string; const AChange: TAtlasNoteBookChange; const ASelectId: string): Boolean;
+var
+  mCurrent: TAtlasNoteBook;
+begin
+  Result := False;
+  if (TAtlasIdeNotes.FBooks = nil) or (AProject = '') then
+  begin
+    Exit;
+  end;
+  mCurrent := TAtlasIdeNotes.Book(AProject);
+  Result := AChange(mCurrent);
+  if Result then
+  begin
+    TAtlasIdeNotes.Store(mCurrent);
+    TAtlasIdeNotes.Invalidate;
+    TAtlasIdeNotes.RefreshList(ASelectId);
+  end;
+end;
+
+function ActionHooks: TAtlasNoteActionHooks;
+begin
+  Result := Default(TAtlasNoteActionHooks);
+  Result.Book :=
+    function(AProject: string): TAtlasNoteBook
+    begin
+      Result := TAtlasIdeNotes.Book(AProject);
+    end;
+  Result.Change := ChangeBook;
+  Result.ListProject :=
+    function: string
+    begin
+      Result := TAtlasIdeNotes.FListProject;
+    end;
+end;
+
 class function TAtlasIdeNotes.ListOf(const ABook: TAtlasNoteBook; const ASelectId: string): TAtlasResultsItemList;
 begin
   Result := TAtlasNotesList.Build(TAtlasMarksTexts.Fmt(TAtlasMarksTextId.NotesListTitle,
@@ -383,6 +436,7 @@ begin
     begin
       TAtlasIdeNotes.DeleteNote(ANoteId);
     end);
+  Result.Menu := TAtlasIdeNoteActions.Menu;
 end;
 
 class procedure TAtlasIdeNotes.RefreshList(const ASelectId: string);
@@ -419,6 +473,7 @@ begin
     FProjectOf := TDictionary<string, string>.Create;
   end;
   TAtlasIdeNoteReminders.Start(ABase, ReminderHooks);
+  TAtlasIdeNoteActions.Start(ABase, AIde, ActionHooks);
 end;
 
 class procedure TAtlasIdeNotes.Release;
@@ -429,6 +484,7 @@ begin
     FResults.ReleaseItems(TAtlasNotesList.cOwner);
   end;
   TAtlasIdeNoteReminders.Release;
+  TAtlasIdeNoteActions.Release;
   FBase := Default(TAtlasMarksBase);
   FIde := nil;
   FResults := nil;
@@ -502,8 +558,9 @@ var
   mNotes: TArray<TAtlasNoteView>;
 begin
   mNotes := NotesAt(AFileName, ALine);
-  Result := (Length(mNotes) > 0) and
-    (not AHasText or (TAtlasLineAnchors.Normalize(ALineText) = mNotes[0].AnchorText));
+  // „Zeile geändert“ behält den Text der alten Zeile; er passt nie zur jetzigen.
+  Result := (Length(mNotes) > 0) and (not AHasText or mNotes[0].LineChanged or
+    (TAtlasLineAnchors.Normalize(ALineText) = mNotes[0].AnchorText));
 end;
 
 class procedure TAtlasIdeNotes.AddOrEdit;
@@ -547,6 +604,7 @@ begin
       begin
         mCurrent.SetText(mCurrent.Notes[mIndex].Id, mText, NowUtc);
         ApplyRemind(mCurrent, mCurrent.Notes[mIndex].Id, mRemind);
+        ConfirmEdited(mCurrent, mCurrent.Notes[mIndex].Id);
       end
       else
       begin
@@ -686,6 +744,8 @@ begin
   begin
     FResults.ShowItems(ListOf(mCurrent, ''));
   end;
+  // Das Kontextmenü fragt die Ziele beim Öffnen ab; die Liste muss danach nicht neu gefüllt werden.
+  TAtlasIdeNoteActions.FindMoves(mProject, nil);
 end;
 
 class procedure TAtlasIdeNotes.EditNote(const AId: string);
@@ -715,6 +775,7 @@ begin
       begin
         mCurrent.SetText(AId, mText, NowUtc);
         ApplyRemind(mCurrent, AId, mRemind);
+        ConfirmEdited(mCurrent, AId);
       end;
     TAtlasNoteChoice.Delete:
       mCurrent.Remove(AId);

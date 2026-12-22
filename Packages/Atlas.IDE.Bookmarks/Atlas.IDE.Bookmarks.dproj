@@ -106,6 +106,8 @@
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Store.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Ids.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteMoves.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteActions.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Gutter.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Bookmarks.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Activity.pas"/>
@@ -122,6 +124,7 @@
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.GroupView.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.PlaceStack.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Paths.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.PlaceService.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteRemind.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Preview.pas"/>
@@ -151,9 +154,11 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.BaseServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.NoteChecks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.NoteMoves.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Texts.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Providers.Access.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Ide.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Contract.pas"/>

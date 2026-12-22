@@ -226,6 +226,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.InvalidDeclarations.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Jumps.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.LineBreaks.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MergeConflicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Loops.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MemberSources.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas"/>
@@ -473,6 +474,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Catalog.Data.En.Threads.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CheckContext.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Checker.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Conflicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CodeActions.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Contract.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Contract.Api.pas"/>
@@ -595,6 +597,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Core.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AnalysisArea.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CodeArea.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.LibraryNames.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CommandArea.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DiagnosticsArea.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocumentEvents.pas"/>
@@ -1126,6 +1129,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.ValueReport.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.OutputReport.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.RuleGapTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CommitMessage.pas"/>

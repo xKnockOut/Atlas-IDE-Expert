@@ -21,9 +21,10 @@ type
   TUnitFileCatalog = class
   public
     /// <summary>Unit-Dateien der Ordner aus ASetup (Projektordner, Suchpfade, Bibliotheks- und Browsing-Pfade) über
-    /// AListings.</summary>
-    class function Build(const ASetup: TUnitLookupSetup; AListings: TUnitFolderListings): TArray<TUnitFileEntry>;
-      static;
+    /// AListings in AFiles. False und leer nach einem Abbruch: ACancelled (nil = nie) wird vor jedem Ordner gefragt.
+    /// </summary>
+    class function Build(const ASetup: TUnitLookupSetup; AListings: TUnitFolderListings;
+      const ACancelled: TUnitFilesCancelled; out AFiles: TArray<TUnitFileEntry>): Boolean; static;
   end;
 
 implementation
@@ -45,10 +46,14 @@ type
     // Unit-Name (klein) -> Stelle in Entries.
     Positions: TDictionary<string, Integer>;
     Listings: TUnitFolderListings;
+    /// <summary>nil = nie abbrechen.</summary>
+    AskCancelled: TUnitFilesCancelled;
+    /// <summary>Abgebrochen; die Einträge sind unvollständig.</summary>
+    Cancelled: Boolean;
     /// <summary>Nimmt die Dateien AFiles aus einem Ordner der Art AKind auf.</summary>
     procedure Take(const AFiles: TUnitListedFiles; AKind: TCatalogFolderKind);
-    /// <summary>Nimmt alle Units in AFolder auf.</summary>
-    procedure AddFolder(const AFolder: string; AKind: TCatalogFolderKind);
+    /// <summary>Nimmt alle Units der Ordner AFolders auf, bis AskCancelled abbricht.</summary>
+    procedure AddFolders(const AFolders: TArray<string>; AKind: TCatalogFolderKind);
   end;
 
 { TCatalogBuilder }
@@ -86,49 +91,55 @@ begin
   Positions.Add(mKey, Entries.Add(mEntry));
 end;
 
-procedure TCatalogBuilder.AddFolder(const AFolder: string; AKind: TCatalogFolderKind);
+procedure TCatalogBuilder.AddFolders(const AFolders: TArray<string>; AKind: TCatalogFolderKind);
 var
-  mName: string;
+  mFolder, mName: string;
   mFiles: TUnitListedFiles;
 begin
-  for mName in Listings.Names(AFolder) do
+  for mFolder in AFolders do
   begin
-    if Listings.Files(AFolder, mName, mFiles) then
+    Cancelled := Cancelled or (Assigned(AskCancelled) and AskCancelled());
+    if Cancelled then
     begin
-      Take(mFiles, AKind);
+      Exit;
+    end;
+    for mName in Listings.Names(mFolder) do
+    begin
+      if Listings.Files(mFolder, mName, mFiles) then
+      begin
+        Take(mFiles, AKind);
+      end;
     end;
   end;
 end;
 
 { TUnitFileCatalog }
 
-class function TUnitFileCatalog.Build(const ASetup: TUnitLookupSetup;
-  AListings: TUnitFolderListings): TArray<TUnitFileEntry>;
+class function TUnitFileCatalog.Build(const ASetup: TUnitLookupSetup; AListings: TUnitFolderListings;
+  const ACancelled: TUnitFilesCancelled; out AFiles: TArray<TUnitFileEntry>): Boolean;
 var
   mBuilder: TCatalogBuilder;
-  mFolder: string;
 begin
+  AFiles := nil;
+  mBuilder := Default(TCatalogBuilder);
   mBuilder.Listings := AListings;
+  mBuilder.AskCancelled := ACancelled;
   mBuilder.Entries := TList<TUnitFileEntry>.Create;
   mBuilder.Positions := TDictionary<string, Integer>.Create;
   try
     if ASetup.Project.FileName <> '' then
     begin
-      mBuilder.AddFolder(TProjectPaths.DirectoryOf(ASetup.Project.FileName), TCatalogFolderKind.ProjectSources);
+      mBuilder.AddFolders(TArray<string>.Create(TProjectPaths.DirectoryOf(ASetup.Project.FileName)),
+        TCatalogFolderKind.ProjectSources);
     end;
-    for mFolder in ASetup.Project.SearchPaths do
+    mBuilder.AddFolders(ASetup.Project.SearchPaths, TCatalogFolderKind.ProjectSources);
+    mBuilder.AddFolders(ASetup.LibraryPaths, TCatalogFolderKind.LibraryUnits);
+    mBuilder.AddFolders(ASetup.BrowsingPaths, TCatalogFolderKind.BrowsingSources);
+    Result := not mBuilder.Cancelled;
+    if Result then
     begin
-      mBuilder.AddFolder(mFolder, TCatalogFolderKind.ProjectSources);
+      AFiles := mBuilder.Entries.ToArray;
     end;
-    for mFolder in ASetup.LibraryPaths do
-    begin
-      mBuilder.AddFolder(mFolder, TCatalogFolderKind.LibraryUnits);
-    end;
-    for mFolder in ASetup.BrowsingPaths do
-    begin
-      mBuilder.AddFolder(mFolder, TCatalogFolderKind.BrowsingSources);
-    end;
-    Result := mBuilder.Entries.ToArray;
   finally
     mBuilder.Positions.Free;
     mBuilder.Entries.Free;

@@ -31,6 +31,10 @@ type
     /// <summary>check_code prüft den übergebenen Text statt der Datei; ohne Text ein Fehler.</summary>
     [Test]
     procedure CheckCodeChecksGivenText;
+    /// <summary>#1892: get_diagnostics meldet Merge-Konflikte auch in Formularen neben den Units des Projekts und in
+    /// einer genannten Formulardatei; eine ohne Marken zählt nicht mit.</summary>
+    [Test]
+    procedure DiagnosticsFindConflictsInForms;
     /// <summary>hook_check nach dem Schreiben meldet den fehlenden case-Wert; vor dem Schreiben nichts; Pfade
     /// außerhalb des Projekts bleiben still; falscher Zeitpunkt ist ein Fehler.</summary>
     [Test]
@@ -142,6 +146,17 @@ begin
   Assert.Contains(mText, '1 Treffer');
   Assert.Contains(mText, 'Im Projekt: warning');
   Assert.Contains(FProject.Text('search_atlas_docs', '{"query":"settings"}'), 'mcp.globalSettings');
+end;
+
+procedure TMcpCheckToolTests.DiagnosticsFindConflictsInForms;
+begin
+  FProject.WriteFile('Lager.dfm', 'object Lager: TLager'#13#10'end'#13#10);
+  FProject.WriteFile('Wahl.dfm', 'object Wahl: TWahl'#13#10'<<<<<<< HEAD'#13#10'  Left = 1'#13#10'======='#13#10 +
+    '  Left = 2'#13#10'>>>>>>> x'#13#10'end'#13#10);
+  Assert.Contains(FProject.Text('get_diagnostics', '{}'), 'Wahl.dfm:2:');
+  Assert.DoesNotContain(FProject.Text('get_diagnostics', '{}'), 'Lager.dfm:');
+  Assert.Contains(FProject.Text('get_diagnostics', '{"file":"Wahl.dfm"}'), 'merge-conflict-marker');
+  Assert.DoesNotContain(FProject.Text('get_diagnostics', '{"file":"Lager.dfm"}'), '[syntax]');
 end;
 
 initialization

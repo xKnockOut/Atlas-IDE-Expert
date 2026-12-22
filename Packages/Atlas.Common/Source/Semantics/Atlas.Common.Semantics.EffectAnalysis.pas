@@ -11,7 +11,11 @@
 /// - VCL-Zugriff: ein aufgerufenes oder gelesenes Mitglied (FLabel.Caption) aus einer Unit Vcl.* bzw. FMX.*.
 /// - Threads: die Tabelle und Konstruktoren von TThread-Nachfahren.
 /// - Code in anonymen Methoden zählt nicht: TTask.Run(procedure …) läuft nicht im Aufrufer.
-/// - Aufrufe über virtual bzw. ein Interface und Methodenzeiger werden nicht geraten, sondern gezählt.
+/// - Aufrufe über virtual bzw. ein Interface: verfolgt werden bis zu MaxTargets Umsetzungen aus dem Index
+///   (TImplementationSites), nach allen sicheren Aufrufen. Ihre Stellen zählen als möglich (TEffectSite.Possible) und
+///   nur, wenn es für die Art keine sichere gibt. Bleibt eine Umsetzung offen (Bibliothek, ohne Rumpf, zu viele), zählt
+///   der Aufruf in Virtuals. „inherited“ ist statisch gebunden.
+/// - Methodenzeiger werden nicht geraten, sondern gezählt.
 /// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
 ///   TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
 unit Atlas.Common.Semantics.EffectAnalysis;
@@ -32,8 +36,12 @@ type
     /// <summary>„TDienst.LadeIndex“ bzw. „LadeIndex“.</summary>
     Display: string;
     Line: Integer;
-    /// <summary>Aufruf über virtual bzw. ein Interface: nicht verfolgen.</summary>
+    /// <summary>Aufruf über virtual bzw. ein Interface: Statt Callee gelten die Umsetzungen in Targets.</summary>
     Dispatched: Boolean;
+    /// <summary>Umsetzungen mit Rumpf im eigenen Quelltext, höchstens TEffectAnalysis.cMaxTargets.</summary>
+    Targets: TArray<TResolvedSymbol>;
+    /// <summary>Es gibt Umsetzungen, die nicht in Targets stehen, oder gar keine bekannte.</summary>
+    OpenTargets: Boolean;
   end;
 
   /// <summary>Was ein Rumpf selbst bewirkt (je Art die erste Stelle, ohne Weg) und aufruft.</summary>
@@ -70,6 +78,8 @@ type
     cMinDepth = 1;
     cMaxDepth = 6;
     cMaxRoutines = 250;
+    /// <summary>So viele Umsetzungen eines virtuellen Aufrufs bzw. eines Interfaces werden verfolgt.</summary>
+    cMaxTargets = 8;
     cTimeLimitMs = 200;
   public
     /// <summary>Wirkungen der Routine ARoutine (Deklaration oder Rumpf); Raises bleibt leer.</summary>
@@ -83,6 +93,7 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Diagnostics,
+  Atlas.Common.Index.ImplementationSites,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.ReferenceConfidence,
@@ -150,15 +161,19 @@ type
     Index: ISymbolIndex;
     Tree: TSyntaxTree;
     FileName: string;
+    /// <summary>Name der untersuchten Routine, für „inherited;“ ohne Namen.</summary>
+    Routine: string;
     Facts: TEffectRoutineFacts;
     procedure Visit(ANode: TSyntaxNode);
     procedure VisitNode(ANode: TSyntaxNode);
     function Has(AKind: TEffectKind): Boolean;
     procedure AddDirect(AKind: TEffectKind; const ACall: string; ANode: TSyntaxNode);
+    function ResolveInherited(ACallee: TSyntaxNode): TResolvedSymbol;
     function Resolve(ACallee: TSyntaxNode; out AResolved: TResolvedSymbol): Boolean;
     function IsLibrary(const ASymbol: TResolvedSymbol): Boolean;
     function KindOf(const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
     procedure AddUnresolved(ACallee: TSyntaxNode);
+    procedure AddTargets(var ACall: TEffectCallFact; AInterface: Boolean);
     procedure AddFollowed(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; const ADisplay: string);
     procedure AddCall(ACallee: TSyntaxNode; AParens: Boolean);
     procedure CheckAccess(ANode: TSyntaxNode);
@@ -248,16 +263,40 @@ begin
   Facts.Direct := Facts.Direct + [mSite];
 end;
 
+/// <summary>Methode des Vorfahren, die ACallee („inherited Lade“, „inherited“) aufruft.</summary>
+function TEffectScan.ResolveInherited(ACallee: TSyntaxNode): TResolvedSymbol;
+var
+  mName: string;
+begin
+  if (ACallee.Name <> '') and (ACallee.ChildCount = 0) then
+  begin
+    // Der Name endet mit dem Knoten; an seiner Stelle bestimmen die Argumente die Überladung.
+    Result := Resolver.Resolve(Tree, FileName, TTextPosition.Create(ACallee.EndPos.Line,
+      ACallee.EndPos.Character - Length(ACallee.Name)));
+    Exit;
+  end;
+  // Ohne Namen gilt die gleichnamige Methode.
+  mName := ACallee.Name;
+  if mName = '' then
+  begin
+    mName := Routine;
+  end;
+  Result := Resolver.ResolveChain(Tree, FileName, TArray<string>.Create(mName), ACallee.StartOffset, True);
+end;
+
 function TEffectScan.Resolve(ACallee: TSyntaxNode; out AResolved: TResolvedSymbol): Boolean;
 var
   mPosition: TTextPosition;
 begin
   AResolved := TResolvedSymbol.Empty;
-  if (ACallee.Name = '') or not TStepCalls.NamePosition(ACallee, mPosition) then
+  if ACallee.Kind = TSyntaxKind.InheritedExpr then
   begin
-    Exit(False);
+    AResolved := ResolveInherited(ACallee);
+  end
+  else if (ACallee.Name <> '') and TStepCalls.NamePosition(ACallee, mPosition) then
+  begin
+    AResolved := Resolver.Resolve(Tree, FileName, mPosition);
   end;
-  AResolved := Resolver.Resolve(Tree, FileName, mPosition);
   Result := AResolved.Kind in [TResolvedKind.Symbol, TResolvedKind.Local];
 end;
 
@@ -313,16 +352,68 @@ begin
   end;
 end;
 
+/// <summary>Die Methode der Umsetzung ASite als Ziel eines Aufrufs.</summary>
+function TargetOf(const ASite: TImplementationSite): TResolvedSymbol;
+begin
+  Result := TResolvedSymbol.Empty;
+  Result.Kind := TResolvedKind.Symbol;
+  Result.SymbolKind := TIndexSymbolKind.Method;
+  Result.Name := ASite.MethodName;
+  Result.Container := ASite.DeclaringType;
+  Result.UnitName := ASite.UnitName;
+  Result.FileName := ASite.FileName;
+  Result.Range := ASite.Range;
+  Result.SelectionRange := ASite.SelectionRange;
+end;
+
+/// <summary>Trägt die Umsetzungen des Aufrufs ACall ein; abstrakte Deklarationen laufen nie und zählen nicht.</summary>
+procedure TEffectScan.AddTargets(var ACall: TEffectCallFact; AInterface: Boolean);
+var
+  mSite: TImplementationSite;
+  mTarget: TResolvedSymbol;
+begin
+  for mSite in TImplementationSites.Find(Index, nil, ACall.Callee.Container, ACall.Callee.Name, ACall.Callee.FileName,
+    AInterface) do
+  begin
+    if mSite.Kind = TImplementationKind.Abstract_ then
+    begin
+      Continue;
+    end;
+    mTarget := TargetOf(mSite);
+    if mSite.HasBody and (Length(ACall.Targets) < TEffectAnalysis.cMaxTargets) and not IsLibrary(mTarget) then
+    begin
+      ACall.Targets := ACall.Targets + [mTarget];
+    end
+    else
+    begin
+      ACall.OpenTargets := True;
+    end;
+  end;
+  if Length(ACall.Targets) = 0 then
+  begin
+    ACall.OpenTargets := True;
+  end;
+end;
+
 procedure TEffectScan.AddFollowed(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; const ADisplay: string);
 var
   mCall: TEffectCallFact;
-  mImplementations: Integer;
+  mReason: TReferenceReason;
 begin
+  mCall := Default(TEffectCallFact);
   mCall.Callee := AResolved;
   mCall.Display := ADisplay;
   mCall.Line := ACallee.StartPos.Line;
-  mCall.Dispatched := (AResolved.SymbolKind <> TIndexSymbolKind.Constructor_) and
-    (THierarchies.DispatchOf(Index, AResolved, mImplementations) <> TReferenceReason.None);
+  // Konstruktoren über den Klassennamen und inherited sind statisch gebunden.
+  if (AResolved.SymbolKind <> TIndexSymbolKind.Constructor_) and (ACallee.Kind <> TSyntaxKind.InheritedExpr) then
+  begin
+    mReason := THierarchies.DispatchKindOf(Index, AResolved);
+    mCall.Dispatched := mReason <> TReferenceReason.None;
+    if mCall.Dispatched then
+    begin
+      AddTargets(mCall, mReason = TReferenceReason.Interface_);
+    end;
+  end;
   Facts.Calls := Facts.Calls + [mCall];
 end;
 
@@ -332,13 +423,17 @@ var
   mKind: TEffectKind;
   mDisplay: string;
 begin
-  if ACallee.Name = '' then
+  if (ACallee.Name = '') and (ACallee.Kind <> TSyntaxKind.InheritedExpr) then
   begin
     Exit;
   end;
   if not Resolve(ACallee, mResolved) then
   begin
-    AddUnresolved(ACallee);
+    // „inherited;“ ohne gleichnamige Methode im Vorfahren ruft nichts auf.
+    if ACallee.Name <> '' then
+    begin
+      AddUnresolved(ACallee);
+    end;
     Exit;
   end;
   if not (mResolved.SymbolKind in cRoutineKinds) then
@@ -384,6 +479,8 @@ type
     /// <summary>Aufgerufene Routinen vom Ziel bis zu dieser (ohne das Ziel).</summary>
     Path: TArray<string>;
     Level: Integer;
+    /// <summary>Hinter einem Aufruf über virtual bzw. ein Interface.</summary>
+    Possible: Boolean;
   end;
 
   /// <summary>Ein Lauf von TEffectAnalysis.Collect.</summary>
@@ -393,12 +490,21 @@ type
     FResult: TRoutineEffects;
     FBodies: TRoutineBodies;
     FVisited: TDictionary<string, Boolean>;
-    FQueue: TList<TEffectStep>;
+    FClock: TStopwatch;
+    /// <summary>Sichere Aufrufe und solche hinter virtual bzw. einem Interface, je Liste in der Reihenfolge des
+    /// Fundes.</summary>
+    FCertain: TList<TEffectStep>;
+    FPossible: TList<TEffectStep>;
     function ScanFacts(const ASymbol: TResolvedSymbol): TEffectRoutineFacts;
     function FactsOf(const ASymbol: TResolvedSymbol): TEffectRoutineFacts;
     procedure AddSites(const AStep: TEffectStep; const AFacts: TEffectRoutineFacts);
+    procedure AddStep(const AFrom: TEffectStep; const ASymbol: TResolvedSymbol; const ADisplay: TArray<string>;
+      APossible: Boolean);
+    procedure AddTargets(const AStep: TEffectStep; const ACall: TEffectCallFact);
     procedure AddCalls(const AStep: TEffectStep; const AFacts: TEffectRoutineFacts);
     procedure Process(const AStep: TEffectStep);
+    procedure Visit(const AStep: TEffectStep);
+    procedure Follow(ASteps: TList<TEffectStep>);
   public
     constructor Create(const ASource: TEffectSource);
     destructor Destroy; override;
@@ -411,12 +517,14 @@ begin
   FSource := ASource;
   FBodies := TRoutineBodies.Create(ASource.ReadText, ASource.Index);
   FVisited := TDictionary<string, Boolean>.Create;
-  FQueue := TList<TEffectStep>.Create;
+  FCertain := TList<TEffectStep>.Create;
+  FPossible := TList<TEffectStep>.Create;
 end;
 
 destructor TEffectRun.Destroy;
 begin
-  FQueue.Free;
+  FPossible.Free;
+  FCertain.Free;
   FVisited.Free;
   FBodies.Free;
   inherited Destroy;
@@ -439,6 +547,7 @@ begin
   mScan.Index := FSource.Index;
   mScan.Tree := mTree;
   mScan.FileName := ASymbol.FileName;
+  mScan.Routine := ASymbol.Name;
   mScan.Facts.Found := True;
   mScan.Visit(mBlock);
   Result := mScan.Facts;
@@ -469,36 +578,81 @@ var
   mDirect, mFound: TEffectSite;
   mSite: TEffectSite;
 begin
-  // Die Breitensuche kommt zuerst auf dem kürzesten Weg an: Je Art zählt die erste Stelle.
+  // Die Breitensuche kommt zuerst auf dem kürzesten Weg an und verfolgt sichere Aufrufe vor möglichen: Je Art zählt
+  // die erste Stelle.
   for mDirect in AFacts.Direct do
   begin
     if not FResult.Find(mDirect.Kind, mFound) then
     begin
       mSite := mDirect;
       mSite.Path := AStep.Path;
+      mSite.Possible := AStep.Possible;
       FResult.Sites := FResult.Sites + [mSite];
     end;
+  end;
+end;
+
+/// <summary>Merkt ASymbol als nächsten Schritt hinter AFrom; tiefer als Depth nicht mehr.</summary>
+procedure TEffectRun.AddStep(const AFrom: TEffectStep; const ASymbol: TResolvedSymbol; const ADisplay: TArray<string>;
+  APossible: Boolean);
+var
+  mNext: TEffectStep;
+begin
+  if AFrom.Level >= FSource.Depth then
+  begin
+    Exit;
+  end;
+  mNext.Symbol := ASymbol;
+  mNext.Path := AFrom.Path + ADisplay;
+  mNext.Level := AFrom.Level + 1;
+  mNext.Possible := APossible;
+  if APossible then
+  begin
+    FPossible.Add(mNext);
+  end
+  else
+  begin
+    FCertain.Add(mNext);
+  end;
+end;
+
+/// <summary>Umsetzungen des Aufrufs ACall; der Weg nennt sie hinter dem Aufruf, wenn sie anders heißen
+/// („IStore.Load → TFileStore.Load“).</summary>
+procedure TEffectRun.AddTargets(const AStep: TEffectStep; const ACall: TEffectCallFact);
+var
+  mTarget: TResolvedSymbol;
+  mWay: TArray<string>;
+  mDisplay: string;
+begin
+  if ACall.OpenTargets then
+  begin
+    Inc(FResult.Virtuals);
+  end;
+  for mTarget in ACall.Targets do
+  begin
+    mWay := TArray<string>.Create(ACall.Display);
+    mDisplay := DisplayOf(mTarget.Container, mTarget.Name);
+    if not SameText(mDisplay, ACall.Display) then
+    begin
+      mWay := mWay + [mDisplay];
+    end;
+    AddStep(AStep, mTarget, mWay, True);
   end;
 end;
 
 procedure TEffectRun.AddCalls(const AStep: TEffectStep; const AFacts: TEffectRoutineFacts);
 var
   mCall: TEffectCallFact;
-  mNext: TEffectStep;
 begin
   for mCall in AFacts.Calls do
   begin
     if mCall.Dispatched then
     begin
-      Inc(FResult.Virtuals);
-      Continue;
-    end;
-    mNext.Symbol := mCall.Callee;
-    mNext.Path := AStep.Path + [mCall.Display];
-    mNext.Level := AStep.Level + 1;
-    if mNext.Level <= FSource.Depth then
+      AddTargets(AStep, mCall);
+    end
+    else
     begin
-      FQueue.Add(mNext);
+      AddStep(AStep, mCall.Callee, TArray<string>.Create(mCall.Display), AStep.Possible);
     end;
   end;
 end;
@@ -518,39 +672,59 @@ begin
   AddCalls(AStep, mFacts);
 end;
 
+/// <summary>Untersucht den Rumpf von AStep, wenn er noch nicht dran war und die Grenzen es erlauben.</summary>
+procedure TEffectRun.Visit(const AStep: TEffectStep);
+var
+  mKey: string;
+begin
+  mKey := TRoutineBodies.RoutineKey(AStep.Symbol);
+  if FVisited.ContainsKey(mKey) then
+  begin
+    Exit;
+  end;
+  if (FVisited.Count >= FSource.MaxRoutines) or (FClock.ElapsedMilliseconds > FSource.TimeLimitMs) then
+  begin
+    FResult.Truncated := True;
+    Exit;
+  end;
+  FVisited.Add(mKey, True);
+  Process(AStep);
+end;
+
+/// <summary>Arbeitet ASteps Ebene für Ebene ab, damit der erste Weg der kürzeste ist. Die Liste wächst dabei nur um
+/// Schritte der nächsten Ebene.</summary>
+procedure TEffectRun.Follow(ASteps: TList<TEffectStep>);
+var
+  mLevel, mNext: Integer;
+begin
+  for mLevel := 1 to FSource.Depth do
+  begin
+    mNext := 0;
+    while (mNext < ASteps.Count) and not FResult.Truncated do
+    begin
+      if ASteps[mNext].Level = mLevel then
+      begin
+        Visit(ASteps[mNext]);
+      end;
+      Inc(mNext);
+    end;
+  end;
+end;
+
 function TEffectRun.Run(const ARoutine: TResolvedSymbol): TRoutineEffects;
 var
-  mStart, mStep: TEffectStep;
-  mNext, mDone: Integer;
-  mClock: TStopwatch;
+  mStart: TEffectStep;
 begin
   FResult := Default(TRoutineEffects);
   FResult.Target := ARoutine.Name;
   FResult.Depth := FSource.Depth;
+  FClock := TStopwatch.StartNew;
   mStart := Default(TEffectStep);
   mStart.Symbol := ARoutine;
   mStart.Level := 1;
-  FQueue.Add(mStart);
-  mClock := TStopwatch.StartNew;
-  mNext := 0;
-  mDone := 0;
-  while mNext < FQueue.Count do
-  begin
-    mStep := FQueue[mNext];
-    Inc(mNext);
-    if FVisited.ContainsKey(TRoutineBodies.RoutineKey(mStep.Symbol)) then
-    begin
-      Continue;
-    end;
-    if (mDone >= FSource.MaxRoutines) or (mClock.ElapsedMilliseconds > FSource.TimeLimitMs) then
-    begin
-      FResult.Truncated := True;
-      Break;
-    end;
-    FVisited.Add(TRoutineBodies.RoutineKey(mStep.Symbol), True);
-    Inc(mDone);
-    Process(mStep);
-  end;
+  FCertain.Add(mStart);
+  Follow(FCertain);
+  Follow(FPossible);
   Result := FResult;
 end;
 

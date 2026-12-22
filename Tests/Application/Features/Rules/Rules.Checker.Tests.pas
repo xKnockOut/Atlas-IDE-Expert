@@ -28,6 +28,10 @@ type
     procedure CheckerReturnsScopes;
     [Test]
     procedure CheckerPassesPackageToRules;
+    /// <summary>#1892: Formulare, Includes und Projektdateien sind keine Units; dort meldet die Prüfung nur
+    /// Merge-Konflikte.</summary>
+    [Test]
+    procedure CheckerFindsOnlyConflictsInCompanionFiles;
   end;
 
 implementation
@@ -35,7 +39,9 @@ implementation
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
+  Rules.Builtin,
   Rules.Checker,
+  Rules.Conflicts,
   Atlas.Common.Findings.Scopes,
   Rules.Builtin.Concurrency.MainThread,
   Atlas.Common.Projects.PackageReader,
@@ -143,6 +149,26 @@ begin
   Assert.Contains(mFindings[0].Message, 'Werkzeuge.bpl');
   Assert.AreEqual(0, Integer(Length(TFileChecker.CheckText([TQueueNilInPackageRule.Create], Settings('{}'),
     'Laden.pas', cSource))));
+end;
+
+procedure TFileCheckerTests.CheckerFindsOnlyConflictsInCompanionFiles;
+const
+  cForm = 'object Main: TMain'#13#10'end'#13#10;
+var
+  mName: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  for mName in TArray<string>.Create('Main.dfm', 'Src/Main.fmx', 'Shared.inc', 'App.dproj', 'All.groupproj') do
+  begin
+    Assert.AreEqual(0, Integer(Length(TFileChecker.CheckText(BuiltinRules, TServerSettings.Default, mName, cForm))),
+      mName);
+    mFindings := TFileChecker.CheckText(BuiltinRules, TServerSettings.Default, mName,
+      cForm + '<<<<<<< HEAD'#13#10'======='#13#10'>>>>>>> x'#13#10);
+    Assert.AreEqual(1, Integer(Length(mFindings)), mName);
+    Assert.AreEqual(cMergeConflictRuleId, mFindings[0].RuleId, mName);
+  end;
+  Assert.AreEqual(0, Integer(Length(TFileChecker.CheckText(BuiltinRules,
+    Settings('{ "rules": { "merge-conflict-marker": "off" } }'), 'Main.dfm', '<<<<<<< HEAD'#13#10))));
 end;
 
 initialization

@@ -7,6 +7,8 @@
 /// Daten, ihre Darstellung im Hover (Zeile „Wirkungen: …“ mit Link zur ersten Stelle, atlas.effects) und die
 /// Tabelle der bekannten Aufrufe der Bibliothek (wie die Liste ioCalls von blocking-call-in-main-thread, #3635).
 ///
+/// Eine Stelle hinter einem virtuellen Aufruf oder einem Interface steht mit „möglicherweise“: Welche Umsetzung läuft,
+/// entscheidet erst die Laufzeit.
 /// „kein VCL“ steht nur, wenn die Suche vollständig war und jeder Aufruf aufgelöst oder bekannt ist.</remarks>
 unit Atlas.Common.Semantics.RoutineEffects;
 
@@ -32,6 +34,9 @@ type
     /// <summary>Fundstelle des Aufrufs; Line ab 0.</summary>
     FileName: string;
     Line: Integer;
+    /// <summary>Nur über eine von mehreren Umsetzungen eines virtuellen Aufrufs bzw. eines Interfaces erreicht.
+    /// </summary>
+    Possible: Boolean;
   end;
 
   TRoutineEffects = record
@@ -42,11 +47,13 @@ type
     Target: string;
     /// <summary>Verfolgte Aufrufebenen.</summary>
     Depth: Integer;
-    /// <summary>Je Art höchstens eine Stelle, in der Reihenfolge des Fundes.</summary>
+    /// <summary>Je Art höchstens eine Stelle, in der Reihenfolge des Fundes; eine sichere geht einer möglichen vor.
+    /// </summary>
     Sites: TArray<TEffectSite>;
     /// <summary>Exception-Klassen aus „Kann auslösen“ (#2598); setzt der Aufrufer.</summary>
     Raises: TArray<string>;
-    /// <summary>Nicht verfolgte Aufrufe über virtual/Interface bzw. Methodenzeiger.</summary>
+    /// <summary>Aufrufe über virtual/Interface, deren Umsetzungen nicht alle verfolgt wurden, bzw. über
+    /// Methodenzeiger.</summary>
     Virtuals: Integer;
     Pointers: Integer;
     /// <summary>Aufrufe, die weder aufgelöst noch bekannt sind: Dann steht kein „kein VCL“.</summary>
@@ -62,8 +69,8 @@ type
     function Find(AKind: TEffectKind; out ASite: TEffectSite): Boolean;
     /// <summary>Die zuerst gefundene blockierende Stelle.</summary>
     function FirstBlocking(out ASite: TEffectSite): Boolean;
-    /// <summary>„blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes) · kein VCL · wirft EFOpenError“; '' ohne
-    /// Wirkung.</summary>
+    /// <summary>„blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes) · kein VCL · wirft EFOpenError“, eine
+    /// mögliche Stelle als „möglicherweise blockiert (…)“; '' ohne Wirkung.</summary>
     function Summary: string;
     /// <summary>Zeile „**Wirkungen:** …“ und „Erste Stelle: [Datei.pas:144](…)“; '' ohne Wirkung.</summary>
     function ToMarkdown: string;
@@ -95,8 +102,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TEffectText = (Heading, FirstSite, Direct, Via, Blocks, VclAccess, NoVcl, Threads, Raises, Incomplete, FileIo,
-    Network, Process, Wait);
+  TEffectText = (Heading, FirstSite, Direct, Via, Blocks, VclAccess, NoVcl, Threads, Raises, Incomplete, Possible,
+    FileIo, Network, Process, Wait);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ein Eintrag der Tabelle: Typ ('' = freie Routine), Name ('*' = jede Methode des Typs), Wirkung.
@@ -119,6 +126,7 @@ const
     (De: 'startet Threads (%s)'; En: 'starts threads (%s)'),
     (De: 'wirft %s'; En: 'raises %s'),
     (De: 'unvollständig'; En: 'incomplete'),
+    (De: 'möglicherweise %s'; En: 'possibly %s'),
     (De: 'Datei-IO'; En: 'file I/O'),
     (De: 'Netz'; En: 'network'),
     (De: 'Prozess'; En: 'process'),
@@ -268,6 +276,16 @@ begin
   end;
 end;
 
+/// <summary>AText, bei einer nur möglichen Stelle mit „möglicherweise“ davor.</summary>
+function WithCertainty(const ASite: TEffectSite; const AText: string): string;
+begin
+  Result := AText;
+  if ASite.Possible then
+  begin
+    Result := cTexts[TEffectText.Possible].Fmt([AText]);
+  end;
+end;
+
 function RaisesText(const ARaises: TArray<string>): string;
 var
   mShown: TArray<string>;
@@ -293,11 +311,11 @@ begin
   mParts := nil;
   if FirstBlocking(mSite) then
   begin
-    mParts := mParts + [cTexts[TEffectText.Blocks].Fmt([BlockingText(mSite)])];
+    mParts := mParts + [WithCertainty(mSite, cTexts[TEffectText.Blocks].Fmt([BlockingText(mSite)]))];
   end;
   if Find(TEffectKind.Vcl, mSite) then
   begin
-    mParts := mParts + [cTexts[TEffectText.VclAccess].Fmt([WayText(mSite)])];
+    mParts := mParts + [WithCertainty(mSite, cTexts[TEffectText.VclAccess].Fmt([WayText(mSite)]))];
   end
   else if IsComplete and (Unresolved = 0) then
   begin
@@ -305,7 +323,7 @@ begin
   end;
   if Find(TEffectKind.Thread, mSite) then
   begin
-    mParts := mParts + [cTexts[TEffectText.Threads].Fmt([WayText(mSite)])];
+    mParts := mParts + [WithCertainty(mSite, cTexts[TEffectText.Threads].Fmt([WayText(mSite)]))];
   end;
   if Length(Raises) > 0 then
   begin
@@ -318,13 +336,20 @@ begin
   Result := string.Join(' · ', mParts);
 end;
 
-/// <summary>Die Stelle, auf die der Hover verweist: die erste blockierende, sonst die erste überhaupt.</summary>
-function LeadSite(const AEffects: TRoutineEffects): TEffectSite;
+/// <summary>Index in Sites der Stelle, auf die der Hover verweist: die erste blockierende, sonst die erste überhaupt.
+/// </summary>
+function LeadIndex(const AEffects: TRoutineEffects): Integer;
+var
+  mIndex: Integer;
 begin
-  if not AEffects.FirstBlocking(Result) then
+  for mIndex := 0 to High(AEffects.Sites) do
   begin
-    Result := AEffects.Sites[0];
+    if AEffects.Sites[mIndex].Kind in cBlocking then
+    begin
+      Exit(mIndex);
+    end;
   end;
+  Result := 0;
 end;
 
 /// <summary>„Cache.pas:144“ (Zeile ab 1).</summary>
@@ -343,7 +368,7 @@ begin
     Exit;
   end;
   Result := '**' + cTexts[TEffectText.Heading].Text + ':** ' + Summary;
-  mSite := LeadSite(Self);
+  mSite := Sites[LeadIndex(Self)];
   if mSite.FileName <> '' then
   begin
     Result := Result + #10#10 + cTexts[TEffectText.FirstSite].Text + ': [' + PlaceText(mSite) + '](' +
@@ -361,7 +386,7 @@ begin
     Exit;
   end;
   Result := cTexts[TEffectText.Heading].Text + ': ' + Summary;
-  mSite := LeadSite(Self);
+  mSite := Sites[LeadIndex(Self)];
   if mSite.FileName <> '' then
   begin
     Result := Result + #10 + cTexts[TEffectText.FirstSite].Text + ': ' + PlaceText(mSite);
@@ -381,6 +406,10 @@ begin
   if ASite.FileName <> '' then
   begin
     TJsonBuild.AddNumber(Result, 'line', ASite.Line);
+  end;
+  if ASite.Possible then
+  begin
+    TJsonBuild.AddFlag(Result, 'possible', True);
   end;
 end;
 
@@ -403,6 +432,8 @@ begin
     mSites.AddElement(SiteJson(mSite));
   end;
   Result.AddPair('sites', mSites);
+  // Die Stelle, die der Hover als „Erste Stelle“ nennt (Index in sites).
+  TJsonBuild.AddNumber(Result, 'lead', LeadIndex(Self));
   if Length(Raises) > 0 then
   begin
     Result.AddPair('raises', TJsonBuild.Strings(Raises));
