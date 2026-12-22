@@ -40,13 +40,13 @@ const
     'Korpuslauf; mit dem Server endet auch er.';
     En: 'Measures rule quality on other Delphi projects (#3857, like AtlasServer --run-corpus): checks the projects ' +
     'of a corpus list in parallel and reports per rule the findings now and in the previous run, new and dropped ' +
-    'rules, time per project and the false alarm rate from bewertungen.csv next to the list. Projects with "repo" are ' +
-    'cloned once from github.com to .atlas-corpus next to the list; folders must be in the workspace. A run takes ' +
-    'minutes to hours; the tool does not wait but starts it in the background. A further call (or status true) ' +
+    'rules, time per project and the false alarm rate from bewertungen.csv next to the list. Projects with "repo" ' +
+    'are cloned once from github.com to .atlas-corpus next to the list; folders must be in the workspace. A run ' +
+    'takes minutes to hours; the tool does not wait but starts it in the background. A further call (or status true) ' +
     'reports the state and after the end the report, cancel true stops it. Only one corpus run at a time; it ends ' +
     'with the server.'),
-    (De: 'Korpusliste (JSON), relativ zum Arbeitsordner oder absolut: {"projects":[{"name":"jvcl","repo":"jvcl/jvcl"},' +
-    '{"name":"eigen","folder":"../Eigen","dproj":"Eigen.dproj"}]}; zum Starten nötig';
+    (De: 'Korpusliste (JSON), relativ zum Arbeitsordner oder absolut: {"projects":[{"name":"jvcl","repo":' +
+    '"jvcl/jvcl"},{"name":"eigen","folder":"../Eigen","dproj":"Eigen.dproj"}]}; zum Starten nötig';
     En: 'Corpus list (JSON), relative to the working folder or absolute: {"projects":[{"name":"jvcl","repo":' +
     '"jvcl/jvcl"},{"name":"own","folder":"../Own","dproj":"Own.dproj"}]}; needed to start'),
     (De: 'Ablage eines früheren Laufs (<liste>.run.json) zum Vergleich; leer = der letzte Lauf';

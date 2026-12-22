@@ -17,6 +17,11 @@ type
     procedure SharedLockFirstEnterAllocatesNothing;
     [Test]
     procedure ReadsAndCountsUnderMonitor;
+    /// <summary>Der Arbeiter braucht am Ende dieselbe Sperre: Hielte sie der Wartende, käme er nie zurück.</summary>
+    [Test]
+    procedure WaitsForWorkerWithoutHoldingLock;
+    [Test]
+    procedure WaitsForNoWorker;
   end;
 
 implementation
@@ -127,6 +132,51 @@ begin
     Assert.AreEqual(2, TTextLocked.CountMonitored<string, Integer>(mLock, mEntries));
   finally
     mEntries.Free;
+    mLock.Free;
+  end;
+end;
+
+procedure TTextLockedTests.WaitsForWorkerWithoutHoldingLock;
+var
+  mLock: TObject;
+  mWorker: TThread;
+  mDone: Boolean;
+begin
+  mDone := False;
+  mLock := TObject.Create;
+  mWorker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      TThread.Sleep(50);
+      TMonitor.Enter(mLock);
+      try
+        mDone := True;
+      finally
+        TMonitor.Exit(mLock);
+      end;
+    end);
+  mWorker.FreeOnTerminate := False;
+  try
+    mWorker.Start;
+    TTextLocked.WaitForWorker(mLock, mWorker);
+    Assert.IsTrue(mDone, 'Arbeiter ist nach dem Warten fertig');
+  finally
+    mWorker.Free;
+    mLock.Free;
+  end;
+end;
+
+procedure TTextLockedTests.WaitsForNoWorker;
+var
+  mLock: TObject;
+  mWorker: TThread;
+begin
+  mWorker := nil;
+  mLock := TObject.Create;
+  try
+    TTextLocked.WaitForWorker(mLock, mWorker);
+    Assert.IsNull(mWorker);
+  finally
     mLock.Free;
   end;
 end;

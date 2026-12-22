@@ -6,6 +6,7 @@ unit Atlas.Text.Locked;
 interface
 
 uses
+  System.Classes,
   System.SyncObjs,
   System.Generics.Collections;
 
@@ -20,6 +21,10 @@ type
     /// <summary>Zahl der Einträge von AEntries, gelesen unter dem Monitor von ALock.</summary>
     class function CountMonitored<TKey, TValue>(ALock: TObject; AEntries: TDictionary<TKey, TValue>): Integer;
       static;
+    /// <summary>Wartet, bis der Arbeiter AWorker endet; nil = es lief keiner. Gelesen wird AWorker unter dem Monitor
+    /// von ALock, gewartet ohne ihn, damit der Arbeiter sein Ergebnis unter derselben Sperre ablegen kann. Freigeben
+    /// darf AWorker nur der Aufrufer oder wer ihn startet, und erst nach dem Ende.</summary>
+    class procedure WaitForWorker(ALock: TObject; var AWorker: TThread); static;
   end;
 
   /// <summary>Sperrobjekte für TMonitor, die Daten des ganzen Prozesses schützen (Unit- und Klassenvariablen,
@@ -65,6 +70,17 @@ begin
     Result := AEntries.Count;
   finally
     TMonitor.Exit(ALock);
+  end;
+end;
+
+class procedure TTextLocked.WaitForWorker(ALock: TObject; var AWorker: TThread);
+var
+  mWorker: TThread;
+begin
+  mWorker := ReadMonitored<TThread>(ALock, AWorker);
+  if mWorker <> nil then
+  begin
+    mWorker.WaitFor;
   end;
 end;
 

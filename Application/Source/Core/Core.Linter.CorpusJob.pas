@@ -358,20 +358,9 @@ begin
 end;
 
 procedure TLinterCorpusJob.WaitIdle;
-var
-  mWorker: TThread;
 begin
-  System.TMonitor.Enter(FLock);
-  try
-    mWorker := FWorker;
-  finally
-    System.TMonitor.Exit(FLock);
-  end;
   // Nur Run gibt Arbeiter frei, und nur wenn keiner mehr läuft; warten ohne Sperre.
-  if mWorker <> nil then
-  begin
-    mWorker.WaitFor;
-  end;
+  TTextLocked.WaitForWorker(FLock, FWorker);
 end;
 
 initialization

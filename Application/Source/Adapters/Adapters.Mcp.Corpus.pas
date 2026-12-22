@@ -2,8 +2,8 @@
 /// </summary>
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: run_corpus (#3857) fragt über IMcpCorpus, der Host führt den Lauf in einem
-/// eigenen Prozess aus (TLinterCorpusJob). Ein Adapter hält seinen Auftrag bis zum Freigeben; dabei bricht ein laufender
-/// Korpuslauf ab. Erzeugt nur in Shell.* und in Tests; kennt nur den Mcp-Contract und den Host.</remarks>
+/// eigenen Prozess aus (TLinterCorpusJob). Ein Adapter hält seinen Auftrag bis zum Freigeben; dabei bricht ein
+/// laufender Korpuslauf ab. Erzeugt nur in Shell.* und in Tests; kennt nur den Mcp-Contract und den Host.</remarks>
 unit Adapters.Mcp.Corpus;
 
 interface
