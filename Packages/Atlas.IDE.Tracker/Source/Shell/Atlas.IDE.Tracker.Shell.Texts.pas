@@ -58,7 +58,8 @@ type
     SettingsIssuesSprintAlways, SettingsIssuesSprintNever, SettingsIssuesFlowMap, SettingsIssuesFlowMapDays,
     SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors,
     SettingsIssuesMentions, SettingsIssuesMentionsComments, SettingsIssuesMentionsMinimumKind,
-    SettingsIssuesMentionUnit, SettingsIssuesMentionSymbol, SettingsIssuesMentionLine);
+    SettingsIssuesMentionUnit, SettingsIssuesMentionSymbol, SettingsIssuesMentionLine,
+    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto);
 
   TAtlasOptionsStrings = class
   public
@@ -267,7 +268,9 @@ const
      'Marken am Zeilenende bei:',
      'jeder Nennung der Unit',
      'genannten Klassen und Methoden',
-     'genannten Zeilen'),
+     'genannten Zeilen',
+     'Punkte der Checkliste mit Tests verknüpfen und deren Ergebnis zeigen',
+     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -449,7 +452,9 @@ const
      'Marks at the line end for:',
      'every mention of the unit',
      'mentioned classes and methods',
-     'mentioned lines'));
+     'mentioned lines',
+     'Link checklist items to tests and show their results',
+     'Tick covered items after a test run without asking'));
 
 { TAtlasOptionsStrings }
 

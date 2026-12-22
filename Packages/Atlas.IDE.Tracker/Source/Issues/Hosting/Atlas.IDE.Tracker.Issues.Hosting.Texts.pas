@@ -44,7 +44,9 @@ type
     IssueSummaryRunning, IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryAsComment,
     IssueSummaryFooter, SettingsIssuesPathsFound, SettingsIssuesPathsNone, SettingsIssuesProjectConnection,
     SettingsIssuesProjectProject, IssuePreviewErrorToken, IssuePreviewErrorNetwork, IssuePreviewErrorTimeout,
-    IssuePreviewErrorInvalid);
+    IssuePreviewErrorInvalid, IssueTestsNone, IssueTestsNoneHint, IssueTestsHint, IssueTestsCoveredOne,
+    IssueTestsCovered, IssueTestsOrphan, IssueTestsUnlink, IssueTestsPick, IssueTestsAtCursor, IssueTestsGoTo,
+    IssueTestsRun);
 
   TAtlasIssueStrings = class
   public
@@ -419,7 +421,18 @@ const
      'Kein Zugang zum Tracker oder Token abgelehnt.',
      'Tracker nicht erreichbar.',
      'Keine Antwort innerhalb von 10 s.',
-     'Unerwartete Antwort des Trackers.'),
+     'Unerwartete Antwort des Trackers.',
+     'kein Test',
+     'Klick wählt Tests für diesen Punkt',
+     '%s: Klick springt zum Test, Doppelklick führt ihn aus',
+     '1 Punkt ist jetzt durch Tests belegt · Abhaken',
+     '%d Punkte sind jetzt durch Tests belegt · Abhaken',
+     'Verwaiste Verknüpfung, der Punkt „%s“ steht nicht mehr in der Beschreibung: %s',
+     'Verknüpfung lösen',
+     'Mit Test verknüpfen …',
+     'Test am Cursor verknüpfen',
+     'Zum Test',
+     'Ausführen'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -561,7 +574,18 @@ const
      'No access to the tracker or token rejected.',
      'Tracker unreachable.',
      'No answer within 10 s.',
-     'Unexpected answer from the tracker.'));
+     'Unexpected answer from the tracker.',
+     'no test',
+     'Click picks tests for this item',
+     '%s: click goes to the test, double-click runs it',
+     '1 item is now covered by tests · Check it off',
+     '%d items are now covered by tests · Check them off',
+     'Orphaned link, the item “%s” is no longer in the description: %s',
+     'Remove link',
+     'Link to test…',
+     'Link test at cursor',
+     'Go to test',
+     'Run'));
 
 { TAtlasIssueStrings }
 

@@ -55,7 +55,9 @@ type
     PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewPrompt,
     IssuePreviewInvalidKey, IssueChecklistStatusHint, IssuePreviewCaption, IssueChecklistStatusLine,
     IssueChecklistProgress, IssuePreviewAttachHint, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
-    KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed);
+    KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed,
+    ChecklistTestNoneAtCursor, ChecklistTestGone, ChecklistTestNotStarted, ChecklistTestItem, ChecklistTestMore,
+    ChecklistTestEndFailed, ChecklistTestEndWithout);
 
   TAtlasIssueMessages = class
   public
@@ -425,7 +427,14 @@ const
      'Aufrufstapel (eigener Code)',
      'Branch',
      '%s: Exception als Kommentar angehängt',
-     '%s: Kommentar nicht geschrieben'),
+     '%s: Kommentar nicht geschrieben',
+     'Die Schreibmarke steht in keiner Testmethode.',
+     'Test %s ist in keinem offenen Testprojekt.',
+     'Der Test lässt sich gerade nicht ausführen.',
+     '„%s“',
+     '%s und %d weitere',
+     'Punkte mit rotem Test: %s',
+     'Punkte ohne Test: %s'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -479,7 +488,14 @@ const
      'Call stack (own code)',
      'Branch',
      '%s: exception attached as a comment',
-     '%s: comment not written'));
+     '%s: comment not written',
+     'The caret is not inside a test method.',
+     'Test %s is not in any open test project.',
+     'The test cannot be run right now.',
+     '“%s”',
+     '%s and %d more',
+     'Items with a failed test: %s',
+     'Items without a test: %s'));
 
 { TAtlasIssueMessages }
 

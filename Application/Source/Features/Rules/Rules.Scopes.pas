@@ -8,12 +8,21 @@
 /// sie rechnen neu, sobald sich irgendeine Datei des Projekts geändert hat. Gespeicherte Abfragen (query:&lt;name&gt;)
 /// lesen den ganzen Index und gelten immer als projektweit.
 ///
+/// Von den projektweiten Regeln lesen nur wenige, was in den Rümpfen anderer Units steht (Verwendungen im Index, Texte
+/// anderer Units): Reichweite Bodies. Den übrigen (Declarations) genügt, was andere Units deklarieren (Symbole,
+/// uses-Listen, Direktiven), was der Index aus Rümpfen ableitet und an der Deklaration führt (ob eine Routine ihren
+/// Parameter freigibt), und Projekt-, Formular- und Include-Dateien; ihre Befunde bleiben gültig, wenn sich in anderen
+/// Units sonst nur Rümpfe ändern (Teil 4).
+///
 /// Das Kennzeichen steht hier statt im Regelkatalog, weil die Katalogdaten gesondert gepflegt werden. Eine Regel, die
 /// hier fehlt, gilt als unit-lokal; Rules.Scopes.Tests belegt das für jede eingebaute Regel mit einem Wächter über
 /// ihren Quelltext und den ihrer Hilfs-Units (bewusst grob: lieber zu viel als zu wenig).</remarks>
 unit Rules.Scopes;
 
 interface
+
+uses
+  Atlas.Common.Checks.Contract;
 
 type
   TRuleScopes = record
@@ -22,6 +31,10 @@ type
     class function ProjectIds: TArray<string>; static;
     /// <summary>True, wenn die Regel ARuleId projektweit liest (Groß-/Kleinschreibung egal).</summary>
     class function IsProject(const ARuleId: string): Boolean; static;
+    /// <summary>Kennungen (klein) der eingebauten Regeln mit der Reichweite Bodies, sortiert.</summary>
+    class function BodyIds: TArray<string>; static;
+    /// <summary>Reichweite der Regel ARuleId (Groß-/Kleinschreibung egal).</summary>
+    class function ReachOf(const ARuleId: string): TRuleReach; static;
   end;
 
 implementation
@@ -33,78 +46,113 @@ uses
 const
   /// <summary>Präfix der gespeicherten Abfragen als Regeln (TSavedQueryRule).</summary>
   cQueryPrefix = 'query:';
-  cProjectIds: array[0..200] of string = (
+  cProjectIds: array[0..217] of string = (
     'application-startup-order', 'architecture-contract-content', 'architecture-feature-cycle',
     'architecture-role-import', 'argument-count-mismatch', 'assert-side-effect', 'assign-to-property-member',
     'attribute-usage-invalid', 'bidi-control', 'blocking-call-in-main-thread', 'case-missing-enum-value',
-    'catch-all-without-raise', 'char-to-pchar', 'class-constant-unqualified',
-    'class-reference-nonvirtual-constructor', 'comparison-as-statement', 'compiler-directive-invalid',
-    'compiler-hints', 'component-create-without-override', 'component-default-mismatch', 'component-fixed-pixels',
-    'component-hardcoded-color', 'component-known-vulnerability', 'component-missing-free-notification',
-    'component-missing-inherited', 'component-palette-icon', 'component-setter-without-invalidate',
-    'condition-not-boolean', 'confusable-identifier',
+    'catch-all-without-raise', 'char-to-pchar', 'class-constant-unqualified', 'class-reference-nonvirtual-constructor',
+    'comparison-as-statement', 'compiler-directive-invalid', 'compiler-hints', 'component-create-without-override',
+    'component-default-mismatch', 'component-fixed-pixels', 'component-hardcoded-color',
+    'component-known-vulnerability', 'component-missing-free-notification', 'component-missing-inherited',
+    'component-palette-icon', 'component-setter-without-invalidate', 'condition-not-boolean', 'confusable-identifier',
     'constant-expression-error', 'constructor-on-instance', 'control-char', 'control-fixed-bounds',
-    'create-without-assignment', 'createprocess-readonly-commandline', 'dataset-edit-without-post',
-    'dataset-loop-without-next', 'declared-not-implemented', 'default-parameter-invalid', 'deprecated-symbol',
-    'destroy-called-directly', 'destroy-without-override', 'dfm-circular-datasource',
-    'dfm-control-field-type-mismatch', 'dfm-duplicate-binding', 'dfm-master-without-fields', 'dfm-property',
-    'dfm-reference-unit-missing', 'dfm-required-field-without-control', 'dll-export-unsafe',
-    'dunitx-fixture-not-registered', 'dunitx-istrue-equality', 'dunitx-leak-monitor', 'dunitx-swapped-expected',
-    'dunitx-test-without-assert', 'dunitx-willraise-any', 'duplicate-case-label', 'duplicate-routine-body',
-    'dynamic-array-misuse', 'empty-statement', 'enum-hides-keyword', 'equals-without-gethashcode',
-    'event-call-without-assigned', 'except-handler-order', 'exception-freed', 'exception-in-destructor',
-    'exception-not-raised', 'exports-invalid', 'field-not-freed', 'file-encoding-unsupported', 'first-char-address',
-    'float-equality', 'for-high-to-low', 'for-in-not-enumerable', 'forbidden-symbol', 'forbidden-uses',
-    'foreign-form-control-access', 'form-access-before-create', 'form-autocreate-and-manual',
-    'form-field-type-mismatch', 'form-field-without-object', 'form-object-without-field', 'form-resource-missing',
-    'format-without-settings', 'generic-constraint-violated', 'generic-declaration-invalid',
+    'create-result-discarded', 'create-to-const-interface-param', 'create-without-assignment',
+    'created-result-not-freed', 'createprocess-readonly-commandline', 'dataset-edit-without-post',
+    'dataset-loop-without-next', 'declared-not-implemented', 'default-parameter', 'default-parameter-invalid',
+    'delimited-text-without-strict', 'deprecated-symbol', 'destroy-called-directly', 'destroy-without-override',
+    'dfm-circular-datasource', 'dfm-control-field-type-mismatch', 'dfm-duplicate-binding', 'dfm-master-without-fields',
+    'dfm-property', 'dfm-reference-unit-missing', 'dfm-required-field-without-control', 'dictionary-get-without-check',
+    'dll-export-unsafe', 'dunitx-fixture-not-registered', 'dunitx-istrue-equality', 'dunitx-leak-monitor',
+    'dunitx-swapped-expected', 'dunitx-test-without-assert', 'dunitx-willraise-any', 'duplicate-case-label',
+    'duplicate-declaration', 'duplicate-routine-body', 'dynamic-array-misuse', 'empty-statement', 'enum-hides-keyword',
+    'equals-without-gethashcode', 'event-call-without-assigned', 'except-handler-order', 'exception-freed',
+    'exception-in-destructor', 'exception-not-raised', 'exports-invalid', 'field-lock-inconsistent', 'field-not-freed',
+    'file-encoding-unsupported', 'first-char-address', 'float-equality', 'for-high-to-low', 'for-in-not-enumerable',
+    'forbidden-symbol', 'forbidden-uses', 'foreign-form-control-access', 'form-access-before-create',
+    'form-autocreate-and-manual', 'form-field-type-mismatch', 'form-field-without-object', 'form-object-without-field',
+    'form-resource-missing', 'format-without-settings', 'generic-constraint-violated', 'generic-declaration-invalid',
     'generic-exception-raised', 'generic-inference-failed', 'getter-side-effect', 'global-formatsettings-modified',
-    'hides-virtual', 'hresult-integer-mix', 'ifthen-side-effect', 'implemented-not-declared',
-    'implicit-variants-unit', 'inaccessible-member', 'inherited-constructor-after-try',
-    'inherited-form-handler-without-inherited', 'inherited-order', 'inherited-without-ancestor',
-    'inherited-wrong-method', 'initialization-not-finalized', 'inline-not-expanded', 'inline-reference-type',
-    'int32-mul-overflow', 'interface-not-implemented', 'invisible-char', 'legacy-stack-queue', 'legacy-tlist',
-    'license-not-allowed', 'license-review', 'local-routine-as-callback', 'lock-without-finally',
-    'loop-invariant-call', 'managed-param-without-const', 'member-hides-unit-symbol', 'memory-manager-not-first',
+    'hides-virtual', 'hresult-integer-mix', 'ifthen-side-effect', 'implemented-not-declared', 'implicit-variants-unit',
+    'inaccessible-member', 'inherited-constructor-after-try', 'inherited-form-handler-without-inherited',
+    'inherited-order', 'inherited-without-ancestor', 'inherited-wrong-method', 'initialization-not-finalized',
+    'inline-not-expanded', 'inline-reference-type', 'int32-mul-overflow', 'interface-not-implemented',
+    'invisible-char', 'legacy-stack-queue', 'legacy-tlist', 'license-not-allowed', 'license-review',
+    'local-object-not-freed', 'local-routine-as-callback', 'lock-without-finally', 'loop-invariant-call',
+    'managed-param-without-const', 'managed-type-raw-memory', 'member-hides-unit-symbol', 'memory-manager-not-first',
     'message-handler-without-inherited', 'method-reference-called', 'missing-begin-update', 'missing-inherited',
-    'modal-in-ide-callback',
-    'naming-prefix', 'narrowing-assignment', 'noreturn-returns', 'operator-declaration-invalid',
-    'ota-entry-without-guard', 'out-param-read', 'overload-directive-missing', 'overload-resolution',
-    'override-case-mismatch', 'override-only-inherited', 'override-target-missing', 'owned-field-free-unclear',
-    'owned-item-freed', 'package-kind-mismatch', 'pair-without-finally', 'possibly-uninitialized',
-    'processmessages-in-loop', 'project-define-scope', 'project-files-out-of-sync', 'project-form-comment',
-    'project-output-shared', 'project-source-layout', 'project-unit-not-listed', 'project-unit-orphan',
-    'queue-nil-in-package', 'queue-without-remove', 'random-without-randomize', 'raw-memory-leak',
-    'readonly-property-assigned', 'release-build-events', 'release-config-debug', 'reraise-exception-object',
-    'reraise-outside-handler', 'result-not-set', 'sbom-component-incomplete', 'search-path-invalid',
-    'self-as-interface-in-constructor', 'self-assignment', 'self-free-in-event-handler', 'setlength-in-loop',
-    'shadowed-name', 'signature-mismatch', 'signed-unsigned-mix', 'sizeof-pointer', 'string-concat-in-loop',
-    'string-length-limit', 'text-after-final-end', 'thread-execute-without-except', 'thread-vcl-access',
-    'transaction-without-rollback', 'type-kind-required', 'type-too-large', 'typed-constant-modified',
-    'typeinfo-invalid', 'unchecked-conversion', 'unchecked-enum-cast', 'undefined-conditional', 'unit-name-conflict',
-    'unit-name-mismatch', 'unit-without-test', 'unreachable-code', 'unresolved-attribute', 'unresolved-type',
-    'untyped-pointer-refcount', 'unused-assignment', 'unused-declaration', 'unused-local', 'unused-parameter',
-    'unused-private-member', 'unused-public-member', 'unused-unit', 'unused-uses', 'uses-cycle',
-    'uses-only-in-implementation', 'uses-unit-not-found', 'virtual-call-in-constructor',
-    'virtual-instead-of-override', 'writeln-in-gui-app', 'xmldoc-inheritdoc');
+    'modal-in-ide-callback', 'multiple-create-in-try', 'naming-prefix', 'narrowing-assignment', 'noreturn-returns',
+    'operator-declaration-invalid', 'ota-entry-without-guard', 'out-param-read', 'overload-directive-missing',
+    'overload-resolution', 'override-case-mismatch', 'override-only-inherited', 'override-target-missing',
+    'owned-field-free-unclear', 'owned-item-freed', 'package-kind-mismatch', 'pair-without-finally',
+    'pchar-of-temporary', 'possibly-uninitialized', 'processmessages-in-loop', 'project-define-scope',
+    'project-files-out-of-sync', 'project-form-comment', 'project-output-shared', 'project-source-layout',
+    'project-unit-not-listed', 'project-unit-orphan', 'queue-nil-in-package', 'queue-without-remove',
+    'random-without-randomize', 'raw-memory-leak', 'readonly-property-assigned', 'release-build-events',
+    'release-config-debug', 'reraise-exception-object', 'reraise-outside-handler', 'result-not-set',
+    'sbom-component-incomplete', 'search-path-invalid', 'self-as-interface-in-constructor', 'self-assignment',
+    'self-free-in-event-handler', 'setlength-in-loop', 'shadowed-name', 'signature-mismatch', 'signed-unsigned-mix',
+    'sizeof-pointer', 'stream-read-at-end', 'stream-wrapper-owns-nothing', 'string-concat-in-loop',
+    'string-length-limit', 'stringlist-unsorted', 'text-after-final-end', 'thread-execute-without-except',
+    'thread-vcl-access', 'threadvar-managed', 'transaction-without-rollback', 'type-kind-required', 'type-too-large',
+    'typed-constant-modified', 'typeinfo-invalid', 'unchecked-conversion', 'unchecked-enum-cast',
+    'undefined-conditional', 'unit-name-conflict', 'unit-name-mismatch', 'unit-without-test', 'unreachable-code',
+    'unresolved-attribute', 'unresolved-type', 'untyped-pointer-refcount', 'unused-assignment', 'unused-declaration',
+    'unused-local', 'unused-parameter', 'unused-private-member', 'unused-public-member', 'unused-unit', 'unused-uses',
+    'uses-cycle', 'uses-only-in-implementation', 'uses-unit-not-found', 'variant-record-managed-field',
+    'virtual-call-in-constructor', 'virtual-instead-of-override', 'writeln-in-gui-app', 'xmldoc-inheritdoc');
 
-class function TRuleScopes.ProjectIds: TArray<string>;
+  /// <summary>Projektweite Regeln, die fremde Rümpfe lesen; Rules.Scopes.Tests belegt für alle übrigen, dass sie es
+  /// nicht tun.</summary>
+  cBodyIds: array[0..24] of string = (
+    'blocking-call-in-main-thread', 'catch-all-without-raise', 'dfm-property', 'dunitx-fixture-not-registered',
+    'dunitx-leak-monitor', 'dunitx-test-without-assert', 'dunitx-willraise-any', 'duplicate-routine-body',
+    'field-not-freed', 'generic-declaration-invalid', 'initialization-not-finalized', 'legacy-stack-queue',
+    'legacy-tlist', 'managed-param-without-const', 'modal-in-ide-callback', 'owned-field-free-unclear',
+    'processmessages-in-loop', 'queue-nil-in-package', 'queue-without-remove', 'random-without-randomize',
+    'thread-execute-without-except', 'unit-without-test', 'unused-public-member', 'virtual-call-in-constructor',
+    'xmldoc-inheritdoc');
+
+/// <summary>AIds als dynamisches Array.</summary>
+function ToArray(const AIds: array of string): TArray<string>;
 var
   mIndex: Integer;
 begin
-  SetLength(Result, Length(cProjectIds));
-  for mIndex := 0 to High(cProjectIds) do
+  SetLength(Result, Length(AIds));
+  for mIndex := 0 to High(AIds) do
   begin
-    Result[mIndex] := cProjectIds[mIndex];
+    Result[mIndex] := AIds[mIndex];
   end;
 end;
 
+class function TRuleScopes.ProjectIds: TArray<string>;
+begin
+  Result := ToArray(cProjectIds);
+end;
+
+class function TRuleScopes.BodyIds: TArray<string>;
+begin
+  Result := ToArray(cBodyIds);
+end;
+
 class function TRuleScopes.IsProject(const ARuleId: string): Boolean;
+begin
+  Result := ReachOf(ARuleId) <> TRuleReach.Hull;
+end;
+
+class function TRuleScopes.ReachOf(const ARuleId: string): TRuleReach;
 var
   mId: string;
 begin
   mId := LowerCase(ARuleId);
-  Result := StartsStr(cQueryPrefix, mId) or (IndexStr(mId, cProjectIds) >= 0);
+  if StartsStr(cQueryPrefix, mId) or (IndexStr(mId, cBodyIds) >= 0) then
+  begin
+    Exit(TRuleReach.Bodies);
+  end;
+  Result := TRuleReach.Hull;
+  if IndexStr(mId, cProjectIds) >= 0 then
+  begin
+    Result := TRuleReach.Declarations;
+  end;
 end;
 
 end.

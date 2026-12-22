@@ -33,24 +33,27 @@ type
   /// </summary>
   TPublicMemberFiles = class
   private
-    FIndex: ISymbolIndex;
     FFiles: TArray<string>;
     // AnsiUpperCase(Datei) → Platz in FFiles; nil, bis die erste Anfrage kommt.
     FByKey: TDictionary<string, Integer>;
     // Plätze der Dateien, über die der Wortindex nichts sagt.
     FUncertain: TArray<Integer>;
     /// <summary>Plätze der Dateien nach Schlüssel und die Dateien, über die der Wortindex nichts sagt.</summary>
-    procedure Prepare;
+    procedure Prepare(const AIndex: ISymbolIndex);
+    /// <summary>Trägt jede Datei mit ihrer Stelle in AByKey ein und merkt in FUncertain die, deren Verwendungen AIndex
+    /// nicht vollständig kennt.</summary>
+    procedure FillPlaces(const AIndex: ISymbolIndex; AByKey: TDictionary<string, Integer>);
     /// <summary>Plätze der Dateien, in denen der Wortindex AName nennt, in ASeen eintragen.</summary>
-    procedure AddFilesOf(const AName: string; ASeen: TDictionary<Integer, Boolean>);
+    procedure AddFilesOf(const AIndex: ISymbolIndex; const AName: string; ASeen: TDictionary<Integer, Boolean>);
   public
-    /// <summary>AIndex nil: Candidates sagt immer False (alle Dateien ansehen).</summary>
-    constructor Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>);
+    /// <summary>Kandidaten unter den Dateien AFiles.</summary>
+    constructor Create(const AFiles: TArray<string>);
     destructor Destroy; override;
     /// <summary>Plätze (aufsteigend) der Dateien in AFiles, in denen einer der Namen ANames stehen kann. False:
-    /// Der Wortindex kann es nicht sagen (kein Index, Name wird nicht gezählt); dann alle Dateien ansehen.
-    /// </summary>
-    function Candidates(const ANames: TArray<string>; out AIndexes: TArray<Integer>): Boolean;
+    /// Der Wortindex kann es nicht sagen (AIndex nil, Name wird nicht gezählt); dann alle Dateien ansehen. AIndex ist
+    /// bei jeder Anfrage derselbe Stand: Was er über die Dateien sagt, wird bei der ersten gemerkt.</summary>
+    function Candidates(const AIndex: ISymbolIndex; const ANames: TArray<string>;
+      out AIndexes: TArray<Integer>): Boolean;
   end;
 
   /// <summary>Syntaxbäume eines Laufs, höchstens cMaxTrees Stück; zuletzt gebrauchte bleiben.</summary>
@@ -127,6 +130,8 @@ type
     // Datei, wie der Aufrufer sie nennt, zu ihren Namen; nil: nicht lesbar.
     FLiterals: TDictionary<string, IPublicMemberNames>;
     FForms: TDictionary<string, IPublicMemberNames>;
+    /// <summary>Namen der Formulardatei AFile, beim ersten Zugriff gelesen; nil, wenn sie nicht lesbar ist.</summary>
+    function FormNamesOf(const AFile: string): IPublicMemberNames;
   public
     /// <summary>Lauf über den Vorrat ANames (gehört dem Aufrufer); ARead liest den Text einer Datei.</summary>
     constructor Create(ANames: TPublicMemberNames; const ARead: TPublicMemberRead);
@@ -135,6 +140,8 @@ type
     function InLiterals(const AFile, AUpperName: string): Boolean;
     /// <summary>Steht AUpperName (Großbuchstaben) unter den Namen der Formulardatei AFile?</summary>
     function InForm(const AFile, AUpperName: string): Boolean;
+    /// <summary>Ist die Formulardatei AFile lesbar?</summary>
+    function FormReadable(const AFile: string): Boolean;
   end;
 
 implementation
@@ -346,29 +353,40 @@ begin
   Result := (mFound <> nil) and mFound.Contains(AUpperName);
 end;
 
+function TPublicMemberRunNames.FormNamesOf(const AFile: string): IPublicMemberNames;
+var
+  mText: string;
+begin
+  if FForms.TryGetValue(AFile, Result) then
+  begin
+    Exit;
+  end;
+  Result := nil;
+  if FRead(AFile, mText) then
+  begin
+    Result := FNames.FormNames(AFile, mText);
+  end;
+  FForms.Add(AFile, Result);
+end;
+
 function TPublicMemberRunNames.InForm(const AFile, AUpperName: string): Boolean;
 var
   mFound: IPublicMemberNames;
-  mText: string;
 begin
-  if not FForms.TryGetValue(AFile, mFound) then
-  begin
-    mFound := nil;
-    if FRead(AFile, mText) then
-    begin
-      mFound := FNames.FormNames(AFile, mText);
-    end;
-    FForms.Add(AFile, mFound);
-  end;
+  mFound := FormNamesOf(AFile);
   Result := (mFound <> nil) and mFound.Contains(AUpperName);
+end;
+
+function TPublicMemberRunNames.FormReadable(const AFile: string): Boolean;
+begin
+  Result := FormNamesOf(AFile) <> nil;
 end;
 
 { TPublicMemberFiles }
 
-constructor TPublicMemberFiles.Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>);
+constructor TPublicMemberFiles.Create(const AFiles: TArray<string>);
 begin
   inherited Create;
-  FIndex := AIndex;
   FFiles := AFiles;
 end;
 
@@ -378,24 +396,38 @@ begin
   inherited;
 end;
 
-procedure TPublicMemberFiles.Prepare;
+procedure TPublicMemberFiles.Prepare(const AIndex: ISymbolIndex);
+var
+  mByKey: TDictionary<string, Integer>;
+begin
+  FreeAndNil(FByKey);
+  FUncertain := nil;
+  mByKey := TDictionary<string, Integer>.Create(Length(FFiles));
+  try
+    FillPlaces(AIndex, mByKey);
+    // Erst die fertige Zuordnung: Nach einer Ausnahme baut der nächste Aufruf sie neu.
+    FByKey := mByKey;
+    mByKey := nil;
+  finally
+    mByKey.Free;
+  end;
+end;
+
+procedure TPublicMemberFiles.FillPlaces(const AIndex: ISymbolIndex; AByKey: TDictionary<string, Integer>);
 var
   mPlace: Integer;
   mUnit: TUnitIndex;
   mKey: string;
 begin
-  FreeAndNil(FByKey);
-  FByKey := TDictionary<string, Integer>.Create(Length(FFiles));
-  FUncertain := nil;
   for mPlace := 0 to High(FFiles) do
   begin
     mKey := AnsiUpperCase(FFiles[mPlace]);
-    if not FByKey.ContainsKey(mKey) then
+    if not AByKey.ContainsKey(mKey) then
     begin
-      FByKey.Add(mKey, mPlace);
+      AByKey.Add(mKey, mPlace);
     end;
     // Bezeichner aus Include-Dateien stehen nicht in den Verwendungen der Unit.
-    if not FIndex.UsagesCounted(FFiles[mPlace]) or not FIndex.FindFile(FFiles[mPlace], mUnit) or
+    if not AIndex.UsagesCounted(FFiles[mPlace]) or not AIndex.FindFile(FFiles[mPlace], mUnit) or
       (mUnit.Includes <> nil) then
     begin
       FUncertain := FUncertain + [mPlace];
@@ -403,12 +435,13 @@ begin
   end;
 end;
 
-procedure TPublicMemberFiles.AddFilesOf(const AName: string; ASeen: TDictionary<Integer, Boolean>);
+procedure TPublicMemberFiles.AddFilesOf(const AIndex: ISymbolIndex; const AName: string;
+  ASeen: TDictionary<Integer, Boolean>);
 var
   mFile: string;
   mPlace: Integer;
 begin
-  for mFile in FIndex.UsageFiles(AName) do
+  for mFile in AIndex.UsageFiles(AName) do
   begin
     if FByKey.TryGetValue(mFile, mPlace) then
     begin
@@ -417,14 +450,15 @@ begin
   end;
 end;
 
-function TPublicMemberFiles.Candidates(const ANames: TArray<string>; out AIndexes: TArray<Integer>): Boolean;
+function TPublicMemberFiles.Candidates(const AIndex: ISymbolIndex; const ANames: TArray<string>;
+  out AIndexes: TArray<Integer>): Boolean;
 var
   mName: string;
   mSeen: TDictionary<Integer, Boolean>;
   mPlace: Integer;
 begin
   AIndexes := nil;
-  if FIndex = nil then
+  if AIndex = nil then
   begin
     Exit(False);
   end;
@@ -437,7 +471,7 @@ begin
   end;
   if FByKey = nil then
   begin
-    Prepare;
+    Prepare(AIndex);
   end;
   mSeen := TDictionary<Integer, Boolean>.Create;
   try
@@ -449,7 +483,7 @@ begin
     begin
       if mName <> '' then
       begin
-        AddFilesOf(mName, mSeen);
+        AddFilesOf(AIndex, mName, mSeen);
       end;
     end;
     AIndexes := mSeen.Keys.ToArray;

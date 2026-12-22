@@ -55,6 +55,7 @@ uses
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.IssueTests,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.Services;
@@ -179,6 +180,7 @@ begin
   mHooks.EditQueries := EditQueries;
   mHooks.CommentAssist := TAtlasTrackerAdapters.CommentAssist();
   mHooks.Requeried := RequeryMentions;
+  mHooks.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
   Result.Context.Hooks := mHooks;
 end;
 
@@ -218,12 +220,15 @@ begin
   begin
     GTiles := GTiles + [TAtlasTrackerAdapters.ProvideReview(AScope, GIssues.Services.Tracking.Review)];
   end;
+  // Tests zu den Punkten der Checkliste (#2644): Ende der Läufe, Kommen und Gehen des Moduls Tests.
+  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Tests);
 end;
 
 procedure StopIssues;
 var
   mIndex: Integer;
 begin
+  TAtlasTrackerShellIssueTests.Stop;
   // Zuerst Kacheln und „Issue anlegen“: Die Seite gibt ihre Ansichten frei, solange die Quelle noch läuft.
   for mIndex := High(GTiles) downto 0 do
   begin

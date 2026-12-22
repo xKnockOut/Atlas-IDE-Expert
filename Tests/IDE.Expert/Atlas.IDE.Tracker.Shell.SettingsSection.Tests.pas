@@ -146,6 +146,8 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlameMaxRevisions));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewChecklists));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistStatus));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistTests));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistTestsAuto));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewLinks), 'Verknüpfungen (#1279)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.WarnBlocked));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Board));
@@ -869,6 +871,8 @@ begin
   Assert.AreEqual(1, ASection.General.View.MentionsMinimumKind.Choice);
   Assert.IsTrue(ASection.General.View.PreviewChecklists.Checked);
   Assert.IsTrue(ASection.General.View.ChecklistStatus.Checked);
+  Assert.IsTrue(ASection.General.View.ChecklistTests.Checked);
+  Assert.IsFalse(ASection.General.View.ChecklistTestsAuto.Checked, 'Abhaken nur auf Klick');
   Assert.IsTrue(ASection.General.View.StatusState.Checked);
   Assert.AreEqual(0, ASection.General.View.SprintOnStart.Choice, 'Sprint beim Beginnen: fragen');
   Assert.IsTrue(ASection.General.View.PreviewLinks.Checked);
@@ -907,6 +911,8 @@ begin
   ASection.General.View.MentionsMinimumKind.Choice := 2;
   ASection.General.View.PreviewChecklists.Checked := False;
   ASection.General.View.ChecklistStatus.Checked := False;
+  ASection.General.View.ChecklistTests.Checked := False;
+  ASection.General.View.ChecklistTestsAuto.Checked := True;
   ASection.General.View.StatusState.Checked := False;
   ASection.General.View.SprintOnStart.Choice := 2;
   ASection.General.View.PreviewLinks.Checked := False;
@@ -943,6 +949,8 @@ begin
   Assert.AreEqual('line', ASaved.IssuesMentionsMinimumKind);
   Assert.IsFalse(ASaved.IssuesPreviewChecklists);
   Assert.IsFalse(ASaved.IssuesChecklistStatus);
+  Assert.IsFalse(ASaved.IssuesChecklistTests);
+  Assert.IsTrue(ASaved.IssuesChecklistTestsAutoCheck);
   Assert.IsFalse(ASaved.IssuesStatusState);
   Assert.AreEqual('never', ASaved.IssuesSprintOnStart);
   Assert.IsFalse(ASaved.IssuesPreviewLinks);
@@ -975,6 +983,8 @@ begin
   Assert.AreEqual(2, ASection.General.View.MentionsMinimumKind.Choice);
   Assert.IsFalse(ASection.General.View.PreviewChecklists.Checked);
   Assert.IsFalse(ASection.General.View.ChecklistStatus.Checked);
+  Assert.IsFalse(ASection.General.View.ChecklistTests.Checked);
+  Assert.IsTrue(ASection.General.View.ChecklistTestsAuto.Checked);
   Assert.IsFalse(ASection.General.View.StatusState.Checked);
   Assert.AreEqual(2, ASection.General.View.SprintOnStart.Choice);
   Assert.IsFalse(ASection.General.View.PreviewLinks.Checked);

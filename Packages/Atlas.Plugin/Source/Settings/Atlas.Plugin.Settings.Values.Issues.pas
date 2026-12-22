@@ -256,6 +256,10 @@ type
     /// <summary>Checklisten in der Vorschau als Häkchen, Abhaken schreibt die Beschreibung zurück (#1273,
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     IssuesPreviewChecklists: Boolean;
+    /// <summary>issues.checklistTests: Punkte der Checkliste mit Tests verknüpfen (#2644).</summary>
+    IssuesChecklistTests: Boolean;
+    /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
+    IssuesChecklistTestsAutoCheck: Boolean;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     IssuesChecklistStatus: Boolean;
@@ -611,6 +615,8 @@ begin
   Result.IssuesIdleMinutes := cDefaultIssuesIdleMinutes;
   Result.IssuesTimeRounding := cDefaultIssuesTimeRounding;
   Result.IssuesPreviewChecklists := True;
+  Result.IssuesChecklistTests := True;
+  Result.IssuesChecklistTestsAutoCheck := False;
   Result.IssuesChecklistStatus := True;
   Result.IssuesShareWithAssistants := True;
   Result.IssuesDebugKnownErrors := True;
@@ -690,6 +696,8 @@ begin
   AIo.Number('IssuesIdleMinutes', IssuesIdleMinutes);
   AIo.Number('IssuesTimeRounding', IssuesTimeRounding);
   AIo.Flag('IssuesPreviewChecklists', IssuesPreviewChecklists);
+  AIo.Flag('IssuesChecklistTests', IssuesChecklistTests);
+  AIo.Flag('IssuesChecklistTestsAutoCheck', IssuesChecklistTestsAutoCheck);
   AIo.Flag('IssuesChecklistStatus', IssuesChecklistStatus);
   AIo.Flag('IssuesShareWithAssistants', IssuesShareWithAssistants);
   AIo.Flag('IssuesDebugKnownErrors', IssuesDebugKnownErrors);

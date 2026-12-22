@@ -251,6 +251,7 @@ uses
   Rules.Builtin.PublicMembers in 'Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.pas',
   Rules.Builtin.PublicMembers.Verdicts in 'Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Verdicts.pas',
   Rules.Builtin.PublicMembers.Files in 'Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Files.pas',
+  Rules.Builtin.PublicMembers.Area in 'Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Area.pas',
   Rules.Builtin.Published in 'Source\Features\Rules\Builtin\Rules.Builtin.Published.pas',
   Rules.Builtin.Recursion in 'Source\Features\Rules\Builtin\Rules.Builtin.Recursion.pas',
   Rules.Builtin.Registration.Compiler in 'Source\Features\Rules\Builtin\Rules.Builtin.Registration.Compiler.pas',

@@ -38,8 +38,10 @@
 ///                              "previous": "Fixed", "at": "…", "endedAt": "…",
 ///                              "branch": "…", "commentBy": "…",
 ///                              "commentAt": "…", "comment": "…"}],
-///                "mentionsHidden": ["Shop.Kasse"]}
-///   (#2127, Atlas.IDE.Tracker.Issues.Reopened).
+///                "mentionsHidden": ["Shop.Kasse"],
+///                "tests": [{"tracker": "…", "key": "#753", "links": […]}]}
+///   (#2127, Atlas.IDE.Tracker.Issues.Reopened; #2644,
+///   Atlas.IDE.Tracker.Issues.ChecklistTestStore).
 ///   Unbekannte Felder im Abschnitt gehen beim Schreiben verloren; die übrige
 ///   Datei bleibt unverändert (Format 1). Nie Zugangsdaten.
 /// - Tracker-Projekt wählen (#1927) und „Alle Tracker-Projekte“ (#1928): Die
@@ -54,6 +56,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.IDE.Tracker.Issues.ChecklistTestStore,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Reopened,
@@ -109,6 +112,8 @@ type
     Reopened: TArray<TAtlasTrackerReopen>;
     /// <summary>Units ohne Leiste „offene Issues nennen diese Unit“ (#2139).</summary>
     MentionsHidden: TArray<string>;
+    /// <summary>Tests je Punkt der Checklisten (#2644).</summary>
+    Tests: TArray<TAtlasIssueTestLinks>;
     /// <summary>Leerer Zustand ohne Issues.</summary>
     class function Empty: TAtlasIssuesState; static;
     /// <summary>Die Liste gehört zu ATarget (Anbieter, Server, Projekt und Abfrage gleich).</summary>
@@ -598,6 +603,7 @@ begin
   Result.Ended := nil;
   Result.Reopened := nil;
   Result.MentionsHidden := nil;
+  Result.Tests := nil;
   Result.Active := TAtlasActiveIssue.Empty;
 end;
 
@@ -1286,6 +1292,7 @@ begin
   begin
     Result.AddPair('mentionsHidden', TJsonBuild.Strings(AState.MentionsHidden));
   end;
+  TAtlasChecklistTestStore.WriteJson(Result, AState.Tests);
 end;
 
 function LabelsOf(AEntry: TJSONObject): TArray<string>;
@@ -1389,6 +1396,7 @@ begin
     CountsOf(ASection, AState);
     TAtlasTrackerReopened.ReadJson(ASection, AState.Ended, AState.Reopened);
     AState.MentionsHidden := TJsonRead.Strings(ASection, 'mentionsHidden');
+    AState.Tests := TAtlasChecklistTestStore.ReadJson(ASection);
   end;
 end;
 

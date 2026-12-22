@@ -9,14 +9,23 @@
 ///   Include- und Formulardateien (geerbte Formulare). Die Hülle ist TUsesGraph.VisibleInterfaces, die Umkehrung von
 ///   RecompileSet: die direkt verwendeten Units und, über deren interface-uses weitergereicht, deren Units. Eine
 ///   Änderung nur im implementation-Teil einer Unit ändert also nur ihren eigenen Schlüssel; eine Änderung im
-///   interface-Teil auch die Schlüssel aller Units, die sie so erreichen.
+///   interface-Teil auch die Schlüssel aller Units, die sie so erreichen. Dazu die Namen aller Routinen mit noreturn im
+///   Index: Nach ihnen richtet sich der Kontrollfluss jeder Unit, die einen solchen Namen ruft.
 /// - Eine Datei, die der Index nicht als Projekt-Unit kennt, hat keine bekannte Hülle: Ihr Schlüssel folgt dem Stand
 ///   des ganzen Projekts.
-/// - ProjectKey: Inhalt (Hash im Index) und Include-Dateien aller Projekt-Units; Grundlage für die projektweiten
-///   Regeln, die bei jeder Änderung neu rechnen.
+///   Der Schlüssel besteht aus dem eigenen Teil (OwnPart: Text, Formulardatei und die Ressourcendateien aus {$R …},
+///   die component-palette-icon liest) und dem der Hülle, damit der Cache sagen kann, welcher von beiden sich geändert
+///   hat.
+/// - ProjectKey: Inhalt (Hash im Index), Formular- und Include-Dateien aller Projekt-Units; Grundlage für die
+///   projektweiten Regeln, die bei jeder Änderung neu rechnen.
+/// - DeclarationsKey: was die Projekt-Units deklarieren, ohne ihre Rümpfe: Text bis vor implementation und Direktiven
+///   danach (TInterfaceChanges.KeysOf), uses-Listen, Symbole des implementation-Teils ohne ihre Zeilen, was der Index
+///   aus Rümpfen ableitet und an der Deklaration führt (Besitz der Parameter, Verweise von inline-Routinen),
+///   Formular- und Include-Dateien. Solange er gleich ist, gelten auch die Befunde der projektweiten Regeln, die
+///   keine fremden Rümpfe lesen (Rules.Scopes).
 /// - LibraryKey: Inhalt der Bibliotheks-Units (RTL, VCL, Suchpfade); steht im Laufschlüssel, ändert sich selten.
 /// Lesen und Stempeln übernimmt der Aufrufer (Datei auf der Platte bzw. Speicher im Test). UnitKey ist threadsicher:
-/// Es liest nur die im Konstruktor berechneten Teile und stempelt die eigene Formulardatei.</remarks>
+/// Es liest nur die im Konstruktor berechneten Teile und stempelt die eigenen Formular- und Ressourcendateien.</remarks>
 unit Core.Linter.FindingsKeys;
 
 interface
@@ -25,6 +34,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Architecture.InterfaceChange,
   Atlas.Common.Architecture.UsesGraph;
 
 type
@@ -37,17 +47,29 @@ type
   private
     FReader: TLinterTextReader;
     FStamp: TLinterFileStamp;
-    /// <summary>Datei (PathKey) → Teile des Schlüssels außer Text und eigener Formulardatei: Include-Dateien und
-    /// Hülle.</summary>
+    /// <summary>Datei (PathKey) → Teile des Schlüssels außer Text und eigener Formulardatei: Include-Dateien,
+    /// Routinen mit noreturn und Hülle.</summary>
     FInputs: TDictionary<string, string>;
+    /// <summary>Datei (PathKey) → Schlüssel ihres sichtbaren Teils; nur während des Konstruktors gefüllt.</summary>
+    FInterfaces: TDictionary<string, TInterfaceKeys>;
     FProjectKey: string;
+    FDeclarationsKey: string;
     FLibraryKey: string;
     /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“.</summary>
     class function PathKey(const AFileName: string): string; static;
     /// <summary>Stand der Formulardateien (.dfm, .fmx) neben AFileName.</summary>
     function FormStamps(const AFileName: string): string;
+    /// <summary>Stand der Ressourcendateien, die AText per {$R Datei} einbindet, relativ zu AFileName oder mit vollem
+    /// Pfad; „*“ steht für den Namen der Unit. Dazu die .rc gleichen Namens, aus der die IDE die .res erzeugt, und bei
+    /// einem Namen ohne .res die Datei mit dieser Endung (compiler-directive-invalid fragt nach beiden).</summary>
+    function ResourceStamps(const AFileName, AText: string): string;
     /// <summary>Stand der Include-Dateien von AUnit.</summary>
     function IncludeStamps(const AUnit: TUnitIndex): string;
+    /// <summary>Schlüssel des sichtbaren Teils der Datei AFileName, je Datei einmal gelesen; ist sie nicht lesbar,
+    /// steht der Hash AHash aus dem Index dafür, damit eine Änderung trotzdem auffällt.</summary>
+    function InterfaceOf(const AFileName, AHash: string): TInterfaceKeys;
+    /// <summary>Was AUnit deklariert, ohne Rümpfe (DeclarationsKey).</summary>
+    function DeclarationsOf(const AUnit: TUnitIndex): string;
     /// <summary>Was andere Units vom Knoten ANode sehen: sichtbarer Teil, Include- und Formulardateien.</summary>
     function VisibleOf(AGraph: TUsesGraph; ANode: Integer; const AUnits: TDictionary<string, TUnitIndex>): string;
     /// <summary>Hash über das, was ANode von seiner Hülle sieht; AVisible: bereits berechnete Teile je Knoten.
@@ -57,8 +79,9 @@ type
     /// <summary>Füllt FInputs für jede Projekt-Unit aus AUnits (Bibliotheks-Units zählen nicht); ANamespaces für
     /// uses-Namen ohne Präfix.</summary>
     procedure AddInputs(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
-    /// <summary>Setzt FProjectKey und FLibraryKey aus Datei und Hash der Units, bei Projekt-Units auch aus dem Stand
-    /// ihrer Include-Dateien; unabhängig von der Reihenfolge in AUnits.</summary>
+    /// <summary>Setzt FProjectKey und FLibraryKey aus Datei und Hash der Units und FDeclarationsKey aus dem, was die
+    /// Projekt-Units deklarieren, bei Projekt-Units dazu aus dem Stand ihrer Formular- und Include-Dateien; unabhängig
+    /// von der Reihenfolge in AUnits.</summary>
     procedure AddTotals(const AUnits: TArray<TUnitIndex>);
   public
     /// <summary>Schlüssel für die Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix.</summary>
@@ -69,10 +92,18 @@ type
     class function DiskStamp(const AFileName: string): string; static;
     /// <summary>DiskStamp als TLinterFileStamp.</summary>
     class function DiskStamps: TLinterFileStamp; static;
-    /// <summary>Schlüssel der unit-lokalen Eingaben der Datei AFileName mit dem Inhalt AText. Threadsicher.</summary>
+    /// <summary>Schlüssel der unit-lokalen Eingaben der Datei AFileName mit dem Inhalt AText: eigener Teil und Hülle.
+    /// Threadsicher.</summary>
     function UnitKey(const AFileName, AText: string): string;
+    /// <summary>Eigener Teil (Text, Formular- und Ressourcendateien) des Schlüssels AUnitKey aus UnitKey.</summary>
+    class function OwnPart(const AUnitKey: string): string; static;
+    /// <summary>True, wenn AFileName eine Projekt-Unit des Index ist; ihre Deklarationen stehen in DeclarationsKey.
+    /// </summary>
+    function Knows(const AFileName: string): Boolean;
     /// <summary>Stand aller Projekt-Units für die projektweiten Regeln.</summary>
     property ProjectKey: string read FProjectKey;
+    /// <summary>Stand der Deklarationen aller Projekt-Units, ohne Rümpfe.</summary>
+    property DeclarationsKey: string read FDeclarationsKey;
     /// <summary>Stand der Bibliotheks-Units für den Laufschlüssel.</summary>
     property LibraryKey: string read FLibraryKey;
   end;
@@ -81,12 +112,169 @@ implementation
 
 uses
   System.Classes,
+  System.StrUtils,
   System.IOUtils,
   System.Hash,
-  Atlas.Common.Architecture.InterfaceChange;
+  System.RegularExpressions,
+  Atlas.Common.Projects.Paths;
 
 const
   cFormExtensions: array[0..1] of string = ('.dfm', '.fmx');
+  /// <summary>Direktive der Routinen, die nicht zurückkehren.</summary>
+  cNoReturn = 'noreturn';
+  /// <summary>Trennt in UnitKey den eigenen Teil von der Hülle.</summary>
+  cKeyPartMark = '.';
+  /// <summary>{$R Datei} bzw. {$RESOURCE 'Datei' 'Datei.rc'}; die Gruppe ist die erste Datei. {$R+} und {$R-} (die
+  /// Bereichsprüfung) haben kein Leerzeichen.</summary>
+  cResourcePattern = '\{\$R(?:ESOURCE)?\s+(?:''([^'']+)''|([^''\s}]+))';
+
+/// <summary>Was andere Units über den Index von ASymbol sehen, ohne seine Stelle. Ein Symbol des interface-Teils steht
+/// schon im Text bis vor implementation; bei ihm zählt nur, was der Index aus seinem Rumpf ableitet.</summary>
+function SymbolText(const ASymbol: TIndexSymbol): string;
+begin
+  Result := ASymbol.ParamOwnership + '|' + string.Join(',', ASymbol.InlineRefs);
+  if not ASymbol.InInterface then
+  begin
+    Result := Result + '|' + ASymbol.Signature + '|' + ASymbol.TypeName + '|' + ASymbol.TypeArgs + '|' +
+      ASymbol.TypeParams + '|' + string.Join(',', ASymbol.Ancestors) + '|' + string.Join(',', ASymbol.AncestorArgs) +
+      '|' + string.Join(',', ASymbol.ParamTypes) + '|' + string.Join(',', ASymbol.Directives) + '|' +
+      string.Join(',', ASymbol.Resolutions) + '|' + ASymbol.DeprecatedText + '|' + ASymbol.Condition + '|' +
+      ASymbol.VariantBranch + '|' + Format('%d|%d|%d|%d', [Ord(ASymbol.Visibility), ASymbol.MinArgs, ASymbol.MaxArgs,
+      Ord(ASymbol.IsDefault) + 2 * Ord(ASymbol.IsVirtual) + 4 * Ord(ASymbol.Unavailable) + 8 * Ord(ASymbol.ScopedEnum)]);
+  end
+  else if Length(Result) = 1 then
+  begin
+    Exit('');
+  end;
+  Result := IntToStr(Ord(ASymbol.Kind)) + '|' + ASymbol.QualifiedName + '|' + Result;
+end;
+
+/// <summary>SymbolText aller Symbole in ASymbols, je Symbol eine Zeile.</summary>
+procedure AddSymbols(const ASymbols: TArray<TIndexSymbol>; ALines: TStrings);
+var
+  mSymbol: TIndexSymbol;
+  mText: string;
+begin
+  for mSymbol in ASymbols do
+  begin
+    mText := SymbolText(mSymbol);
+    if mText <> '' then
+    begin
+      ALines.Add(mText);
+    end;
+  end;
+end;
+
+type
+  /// <summary>Namen der Routinen mit der Direktive noreturn. Ein Aufruf eines solchen Namens beendet für die Regeln den
+  /// Ablauf, wenn keine Routine gleichen Namens sie nicht trägt (Rules.Derived, TNoReturnMemo); gefragt wird der ganze
+  /// Index, nicht nur die uses-Hülle.</summary>
+  TNoReturnNames = class
+  private
+    /// <summary>Name (klein) → True, solange jede Routine dieses Namens die Direktive trägt.</summary>
+    FNames: TDictionary<string, Boolean>;
+    /// <summary>Längen der Namen: Die meisten Symbole scheiden damit ohne Suche aus.</summary>
+    FLengths: TDictionary<Integer, Boolean>;
+    /// <summary>Sammelt die Namen mit der Direktive aus ASymbols.</summary>
+    procedure Collect(const ASymbols: TArray<TIndexSymbol>);
+    /// <summary>Merkt für die gesammelten Namen, ob ASymbols sie auch ohne die Direktive enthält.</summary>
+    procedure Check(const ASymbols: TArray<TIndexSymbol>);
+  public
+    /// <summary>Namen aus allen Units AUnits.</summary>
+    constructor Create(const AUnits: TArray<TUnitIndex>);
+    destructor Destroy; override;
+    /// <summary>Namen, bei denen ein Aufruf den Ablauf beendet, sortiert und mit Komma.</summary>
+    function Text: string;
+  end;
+
+constructor TNoReturnNames.Create(const AUnits: TArray<TUnitIndex>);
+var
+  mUnit: TUnitIndex;
+begin
+  inherited Create;
+  FNames := TDictionary<string, Boolean>.Create;
+  FLengths := TDictionary<Integer, Boolean>.Create;
+  for mUnit in AUnits do
+  begin
+    Collect(mUnit.Symbols);
+  end;
+  if FNames.Count > 0 then
+  begin
+    for mUnit in AUnits do
+    begin
+      Check(mUnit.Symbols);
+    end;
+  end;
+end;
+
+destructor TNoReturnNames.Destroy;
+begin
+  FLengths.Free;
+  FNames.Free;
+  inherited Destroy;
+end;
+
+procedure TNoReturnNames.Collect(const ASymbols: TArray<TIndexSymbol>);
+var
+  mSymbol: TIndexSymbol;
+begin
+  for mSymbol in ASymbols do
+  begin
+    if (mSymbol.Directives <> nil) and mSymbol.HasDirective(cNoReturn) then
+    begin
+      FNames.AddOrSetValue(LowerCase(mSymbol.Name), True);
+      FLengths.AddOrSetValue(Length(mSymbol.Name), True);
+    end;
+  end;
+end;
+
+procedure TNoReturnNames.Check(const ASymbols: TArray<TIndexSymbol>);
+var
+  mSymbol: TIndexSymbol;
+begin
+  for mSymbol in ASymbols do
+  begin
+    if FLengths.ContainsKey(Length(mSymbol.Name)) and FNames.ContainsKey(LowerCase(mSymbol.Name)) and
+      not mSymbol.HasDirective(cNoReturn) then
+    begin
+      FNames.AddOrSetValue(LowerCase(mSymbol.Name), False);
+    end;
+  end;
+end;
+
+function TNoReturnNames.Text: string;
+var
+  mPair: TPair<string, Boolean>;
+  mNames: TStringList;
+begin
+  mNames := TStringList.Create;
+  try
+    for mPair in FNames do
+    begin
+      if mPair.Value then
+      begin
+        mNames.Add(mPair.Key);
+      end;
+    end;
+    mNames.Sort;
+    Result := mNames.CommaText;
+  finally
+    mNames.Free;
+  end;
+end;
+
+/// <summary>TNoReturnNames.Text für AUnits.</summary>
+function NoReturnsOf(const AUnits: TArray<TUnitIndex>): string;
+var
+  mNames: TNoReturnNames;
+begin
+  mNames := TNoReturnNames.Create(AUnits);
+  try
+    Result := mNames.Text;
+  finally
+    mNames.Free;
+  end;
+end;
 
 { TLinterFindingsKeys }
 
@@ -97,12 +285,16 @@ begin
   FReader := AReader;
   FStamp := AStamp;
   FInputs := TDictionary<string, string>.Create;
+  FInterfaces := TDictionary<string, TInterfaceKeys>.Create;
   AddTotals(AUnits);
   AddInputs(AUnits, ANamespaces);
+  // Nur zum Aufbau: Danach fragt UnitKey nur noch die fertigen Teile.
+  FreeAndNil(FInterfaces);
 end;
 
 destructor TLinterFindingsKeys.Destroy;
 begin
+  FInterfaces.Free;
   FInputs.Free;
   inherited Destroy;
 end;
@@ -142,6 +334,25 @@ begin
   end;
 end;
 
+function TLinterFindingsKeys.ResourceStamps(const AFileName, AText: string): string;
+var
+  mMatch: TMatch;
+  mName, mFile: string;
+begin
+  Result := '';
+  for mMatch in TRegEx.Matches(AText, cResourcePattern, [roIgnoreCase]) do
+  begin
+    mName := mMatch.Groups[mMatch.Groups.Count - 1].Value.Replace('*', TProjectPaths.BaseName(AFileName));
+    // Die Formulardatei zählt FormStamps schon.
+    if not MatchText(TProjectPaths.Extension(mName), cFormExtensions) then
+    begin
+      mFile := TProjectPaths.Combine(TProjectPaths.DirectoryOf(AFileName), mName);
+      Result := Result + '|' + mName + '=' + FStamp(mFile) + '|' + FStamp(ChangeFileExt(mFile, '.rc')) + '|' +
+        FStamp(mFile + '.res');
+    end;
+  end;
+end;
+
 function TLinterFindingsKeys.IncludeStamps(const AUnit: TUnitIndex): string;
 var
   mInclude: string;
@@ -153,12 +364,53 @@ begin
   end;
 end;
 
+function TLinterFindingsKeys.InterfaceOf(const AFileName, AHash: string): TInterfaceKeys;
+var
+  mText: string;
+begin
+  if FInterfaces.TryGetValue(PathKey(AFileName), Result) then
+  begin
+    Exit;
+  end;
+  if FReader(AFileName, mText) then
+  begin
+    Result := TInterfaceChanges.KeysOf(mText);
+  end
+  else
+  begin
+    Result.Visible := 'hash:' + AHash;
+    Result.Declarations := Result.Visible;
+  end;
+  FInterfaces.Add(PathKey(AFileName), Result);
+end;
+
+function TLinterFindingsKeys.DeclarationsOf(const AUnit: TUnitIndex): string;
+var
+  mParts: TStringList;
+begin
+  mParts := TStringList.Create;
+  try
+    mParts.Add(InterfaceOf(AUnit.FileName, AUnit.Hash).Declarations);
+    mParts.Add(string.Join(',', AUnit.InterfaceUses) + '|' + string.Join(',', AUnit.ImplementationUses) + '|' +
+      string.Join(',', AUnit.InactiveUses));
+    mParts.Add(BoolToStr(AUnit.ParseErrorLine > 0, True) + '|' + BoolToStr(AUnit.HasInitialization, True));
+    AddSymbols(AUnit.Symbols, mParts);
+    mParts.Add('unavailable');
+    AddSymbols(AUnit.Unavailable, mParts);
+    Result := AUnit.FileName + '|' + THashSHA2.GetHashString(mParts.Text);
+  finally
+    mParts.Free;
+  end;
+end;
+
 procedure TLinterFindingsKeys.AddTotals(const AUnits: TArray<TUnitIndex>);
 var
-  mProject, mLibrary: TStringList;
+  mProject, mDeclarations, mLibrary: TStringList;
   mUnit: TUnitIndex;
+  mStamps: string;
 begin
   mProject := TStringList.Create;
+  mDeclarations := TStringList.Create;
   mLibrary := TStringList.Create;
   try
     for mUnit in AUnits do
@@ -169,16 +421,21 @@ begin
       end
       else
       begin
-        mProject.Add(mUnit.FileName + '|' + mUnit.Hash + IncludeStamps(mUnit));
+        mStamps := FormStamps(mUnit.FileName) + IncludeStamps(mUnit);
+        mProject.Add(mUnit.FileName + '|' + mUnit.Hash + mStamps);
+        mDeclarations.Add(DeclarationsOf(mUnit) + mStamps);
       end;
     end;
     // Die Reihenfolge des Index ist nicht zugesichert.
     mProject.Sort;
+    mDeclarations.Sort;
     mLibrary.Sort;
     FProjectKey := THashSHA2.GetHashString(mProject.Text);
+    FDeclarationsKey := THashSHA2.GetHashString(mDeclarations.Text);
     FLibraryKey := THashSHA2.GetHashString(mLibrary.Text);
   finally
     mLibrary.Free;
+    mDeclarations.Free;
     mProject.Free;
   end;
 end;
@@ -188,19 +445,9 @@ function TLinterFindingsKeys.VisibleOf(AGraph: TUsesGraph; ANode: Integer;
 var
   mNode: TUsesNode;
   mUnit: TUnitIndex;
-  mText: string;
 begin
   mNode := AGraph.Node(ANode);
-  // Nicht lesbar: der Hash aus dem Index, damit eine Änderung trotzdem auffällt.
-  if FReader(mNode.FileName, mText) then
-  begin
-    Result := TInterfaceChanges.VisibleKey(mText);
-  end
-  else
-  begin
-    Result := 'hash:' + mNode.Hash;
-  end;
-  Result := mNode.UnitName + '|' + Result + FormStamps(mNode.FileName);
+  Result := mNode.UnitName + '|' + InterfaceOf(mNode.FileName, mNode.Hash).Visible + FormStamps(mNode.FileName);
   if AUnits.TryGetValue(PathKey(mNode.FileName), mUnit) then
   begin
     Result := Result + IncludeStamps(mUnit);
@@ -240,7 +487,9 @@ var
   mVisible: TDictionary<Integer, string>;
   mUnit: TUnitIndex;
   mNode: Integer;
+  mNoReturns: string;
 begin
+  mNoReturns := '|noreturn:' + NoReturnsOf(AUnits);
   mOptions := TUsesGraphOptions.Default;
   mOptions.Namespaces := ANamespaces;
   mGraph := TUsesGraph.Create(AUnits, mOptions);
@@ -259,7 +508,7 @@ begin
       mNode := mGraph.IndexOfFile(mUnit.FileName);
       if mNode >= 0 then
       begin
-        FInputs.AddOrSetValue(PathKey(mUnit.FileName), IncludeStamps(mUnit) + '|hull:' +
+        FInputs.AddOrSetValue(PathKey(mUnit.FileName), IncludeStamps(mUnit) + mNoReturns + '|hull:' +
           HullOf(mGraph, mNode, mUnits, mVisible));
       end;
     end;
@@ -278,7 +527,18 @@ begin
   begin
     mInputs := 'project:' + FProjectKey;
   end;
-  Result := THashSHA2.GetHashString(THashSHA2.GetHashString(AText) + FormStamps(AFileName) + '|' + mInputs);
+  Result := THashSHA2.GetHashString(THashSHA2.GetHashString(AText) + FormStamps(AFileName) +
+    ResourceStamps(AFileName, AText)) + cKeyPartMark + THashSHA2.GetHashString(mInputs);
+end;
+
+function TLinterFindingsKeys.Knows(const AFileName: string): Boolean;
+begin
+  Result := FInputs.ContainsKey(PathKey(AFileName));
+end;
+
+class function TLinterFindingsKeys.OwnPart(const AUnitKey: string): string;
+begin
+  Result := Copy(AUnitKey, 1, Pos(cKeyPartMark, AUnitKey) - 1);
 end;
 
 end.
