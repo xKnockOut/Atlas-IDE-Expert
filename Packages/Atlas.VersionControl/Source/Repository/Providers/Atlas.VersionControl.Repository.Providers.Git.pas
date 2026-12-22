@@ -34,7 +34,7 @@
 /// Holen (IAtlasVcsUpdate, #764):
 ///   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
 /// Merge-Konflikte (IAtlasVcsConflicts, #1892), ohne Netz:
-///   MarkResolved   add -- &lt;Pfad&gt;
+///   MarkResolved   add -- :(literal)&lt;Pfad&gt;
 ///   ConflictMarker ChangeMarker und der Zeitstempel von .git/index (kein Prozess): Dort stehen die Dateien im
 ///                  Konflikt, und merge, add und merge --abort schreiben ihn neu.
 /// Branch für ein Issue (IAtlasVcsBranching, #765), ohne Netz:
@@ -1469,7 +1469,8 @@ begin
   Result := TAtlasVcsOutcome.Failed;
   if VcsRelativePath(FRoot, AFileName, mRelative) then
   begin
-    Result := RunGit(FCommand, ['add', '--', mRelative], mOutput);
+    // Ohne (literal) läse Git eckige Klammern als Muster: „A[1].pas“ nähme A1.pas mit auf.
+    Result := RunGit(FCommand, ['add', '--', ':(literal)' + mRelative], mOutput);
   end;
 end;
 

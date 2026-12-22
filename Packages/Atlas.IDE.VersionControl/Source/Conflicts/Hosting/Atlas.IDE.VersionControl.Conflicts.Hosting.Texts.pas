@@ -16,7 +16,7 @@ type
     NoConflicts, AskResolved, Resolved, ResolveFailed, SaveFailed, FormAsText, FormReady, BuildReason,
     BuildBlock, CompareTitle, CompareSide, CompareBase, CompareSummaryOne, CompareSummaryMany, TakeMine,
     TakeTheirs, TakeBoth, CompareClose, AskUnmarked, StrayMarker, ChangedMeanwhile, FormNotText, BuildGroup,
-    EditorOutdated, StillMarkers);
+    EditorOutdated, StillMarkers, ProjectFile);
 
   /// <summary>Texte der Merge-Konflikte in der Sprache der Oberfläche.</summary>
   TAtlasConflictTexts = class
@@ -80,7 +80,9 @@ const
      '„%s“ hat auf der Platte Merge-Konflikte, der Editor zeigt aber die Fassung von vorher. Bitte die Datei neu ' +
        'laden; Speichern würde die andere Fassung überschreiben.',
      '„%s“ ist nicht als gelöst markiert: Auf der Platte stehen noch Konfliktmarken, oder die Datei ist nicht ' +
-       'lesbar.'),
+       'lesbar.',
+     'Die Projektdatei „%s“ enthält ab Zeile %d einen Merge-Konflikt. Die IDE zeigt sie nicht als Text: Bitte in ' +
+       'einem anderen Editor auflösen und das Projekt danach neu laden.'),
     ('Mine',
      'Theirs',
      'Both',
@@ -123,7 +125,9 @@ const
      'Atlas: Merge conflicts',
      '“%s” has merge conflicts on disk, but the editor shows the version from before. Please reload the file; ' +
        'saving would overwrite the other version.',
-     '“%s” is not marked as resolved: the file on disk still contains conflict markers or cannot be read.'));
+     '“%s” is not marked as resolved: the file on disk still contains conflict markers or cannot be read.',
+     'The project file “%s” contains a merge conflict starting in line %d. The IDE does not show it as text: please ' +
+       'resolve it in another editor and reload the project afterwards.'));
 
 { TAtlasConflictTexts }
 

@@ -28,6 +28,9 @@ type
     /// <summary>Speichert die offene Datei AFileName samt ihren Änderungen aus dem Puffer; False, wenn sie nicht
     /// offen ist oder sich nicht speichern lässt.</summary>
     class function SaveFile(const AFileName: string): Boolean; static;
+    /// <summary>Hält der Designer das Formular AFormFile (.dfm, .fmx) geladen? SaveFile seiner Unit schreibt es dann
+    /// mit.</summary>
+    class function IsFormLoaded(const AFormFile: string): Boolean; static;
     /// <summary>Datei des aktiven Projekts der IDE; '' ohne Projekt.</summary>
     class function ActiveProjectFile: string; static;
     /// <summary>file-URI der Datei des aktiven Projekts in AUri; False (AUri leer) ohne Projekt oder ohne Datei.
@@ -198,6 +201,33 @@ var
 begin
   mBuffer := BufferOf(AFileName);
   Result := (mBuffer <> nil) and (mBuffer.Module <> nil) and mBuffer.Module.Save(False, True);
+end;
+
+class function TAtlasIdeFiles.IsFormLoaded(const AFormFile: string): Boolean;
+var
+  mServices: IOTAModuleServices;
+  mModule: IOTAModule;
+  mEditor: IOTAFormEditor;
+  mIndex: Integer;
+begin
+  Result := False;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mModule := mServices.FindModule(ChangeFileExt(AFormFile, '.pas'));
+  if mModule = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mModule.ModuleFileCount - 1 do
+  begin
+    if Supports(mModule.ModuleFileEditors[mIndex], IOTAFormEditor, mEditor) and
+      SameText(mEditor.FileName, AFormFile) and (mEditor.GetRootComponent <> nil) then
+    begin
+      Result := True;
+    end;
+  end;
 end;
 
 class function TAtlasIdeFiles.ActiveProjectFile: string;

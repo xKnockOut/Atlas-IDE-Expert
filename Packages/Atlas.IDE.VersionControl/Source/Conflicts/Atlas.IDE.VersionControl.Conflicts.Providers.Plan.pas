@@ -57,6 +57,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.ConflictMarkers,
@@ -74,6 +75,12 @@ begin
     end;
   end;
   Result := -1;
+end;
+
+/// <summary>Zeigt die IDE AFileName im Editor? Projektdateien nicht, für sie öffnet sie den Projektquelltext.</summary>
+function IsShownAsText(const AFileName: string): Boolean;
+begin
+  Result := not MatchText(ExtractFileExt(AFileName), ['.dproj', '.groupproj']);
 end;
 
 { TAtlasConflictPlan }
@@ -273,7 +280,7 @@ begin
   for mStep := 1 to Length(AFiles) do
   begin
     mFile := (mAt + mStep) mod Length(AFiles);
-    if AFiles[mFile].Lines <> nil then
+    if (AFiles[mFile].Lines <> nil) and IsShownAsText(AFiles[mFile].FileName) then
     begin
       ASpot.FileName := AFiles[mFile].FileName;
       ASpot.Line := AFiles[mFile].Lines[0];

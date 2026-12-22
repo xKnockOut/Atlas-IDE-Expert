@@ -32,7 +32,8 @@ type
     /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Zeigt AFileName am Block ab ALine (0-basiert); ein Formular als Text, denn der Designer scheitert an
-    /// den Marken. False, wenn die IDE das Formular nicht als Text öffnet; die Meldung dazu geht an AMessage.</summary>
+    /// den Marken. False, wenn die IDE das Formular nicht als Text öffnet, und für eine Projektdatei (.dproj,
+    /// .groupproj), für die sie den Projektquelltext zeigte; die Meldung dazu geht an AMessage.</summary>
     class function GoToBlock(const AFileName: string; ALine: Integer; const AMessage: TProc<string>): Boolean; static;
   end;
 
@@ -110,7 +111,12 @@ end;
 class function TAtlasIdeConflictForms.GoToBlock(const AFileName: string; ALine: Integer;
   const AMessage: TProc<string>): Boolean;
 begin
-  Result := True;
+  Result := not TAtlasIdeFiles.IsProjectFile(AFileName);
+  if not Result then
+  begin
+    AMessage(TAtlasConflictTexts.Fmt(TAtlasConflictTextId.ProjectFile, [ExtractFileName(AFileName), ALine + 1]));
+    Exit;
+  end;
   if not TAtlasIdeFiles.IsFormFile(AFileName) then
   begin
     TAtlasIdeNavigation.GoToLocation(AFileName, ALine, 0);

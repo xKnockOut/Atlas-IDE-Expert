@@ -99,7 +99,7 @@ begin
   mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git.exe', 5000);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ConflictsOf(mVcs).MarkResolved(Under('src/Main.pas')));
   Assert.AreEqual(1, Integer(Length(mRunner.Calls)));
-  Assert.AreEqual(cGitPrefix + 'add -- src/Main.pas', mRunner.Calls[0]);
+  Assert.AreEqual(cGitPrefix + 'add -- :(literal)src/Main.pas', mRunner.Calls[0]);
 end;
 
 procedure TAtlasVcsConflictsTests.SvnResolvesWithTheWorkingVersion;

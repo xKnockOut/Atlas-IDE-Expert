@@ -234,14 +234,15 @@ procedure TAtlasIdeConflictActions.Mark(const AFileName: string);
 var
   mBuffer: IOTAEditBuffer;
   mServices: TAtlasConflictServices;
-  mFileName: string;
+  mFileName, mOutdated: string;
   mGeneration: Integer;
   mClean, mMarked: Boolean;
 begin
-  if FFiles.IsOutdated(AFileName) then
+  mOutdated := FFiles.OutdatedBy(AFileName);
+  if mOutdated <> '' then
   begin
     // Speichern überschriebe die zusammengeführte Fassung, und die Frage nach den Marken wäre damit erledigt.
-    Tell(TAtlasConflictTextId.EditorOutdated, AFileName);
+    Tell(TAtlasConflictTextId.EditorOutdated, mOutdated);
     Exit;
   end;
   mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
@@ -336,7 +337,7 @@ end;
 
 procedure TAtlasIdeConflictActions.OpenEntry(const AFile: TAtlasConflictFile);
 var
-  mText: string;
+  mText, mOutdated: string;
   mBlocks: TArray<TConflictBlock>;
   mStray: Integer;
 begin
@@ -345,9 +346,10 @@ begin
     TAtlasIdeConflictForms.GoToBlock(AFile.FileName, AFile.Lines[0], FServices.Message);
     Exit;
   end;
-  if FFiles.IsOutdated(AFile.FileName) then
+  mOutdated := FFiles.OutdatedBy(AFile.FileName);
+  if mOutdated <> '' then
   begin
-    Tell(TAtlasConflictTextId.EditorOutdated, AFile.FileName);
+    Tell(TAtlasConflictTextId.EditorOutdated, mOutdated);
     Exit;
   end;
   mText := FServices.CodeEdits.CurrentText(AFile.FileName);

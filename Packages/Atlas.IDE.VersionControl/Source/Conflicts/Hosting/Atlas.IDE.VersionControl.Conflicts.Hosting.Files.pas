@@ -19,6 +19,15 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
+  /// <summary>Was ein Neuaufbau nach dem Speichern der Optionen weiter wissen muss: Sonst gälte eine im Editor
+  /// aufgelöste, noch nicht gespeicherte Datei danach als Fassung von vor dem Merge.</summary>
+  TAtlasConflictMemory = record
+    /// <summary>Dateien im Konflikt laut Versionsverwaltung.</summary>
+    Conflicted: TArray<string>;
+    /// <summary>Dateien, deren Editor Blöcke gezeigt hat.</summary>
+    Seen: TArray<string>;
+  end;
+
   /// <summary>Dateien mit Konflikt in den Arbeitskopien der Projektgruppe und ihr Feld in der Statusleiste.</summary>
   TAtlasIdeConflictFiles = class
   private const
@@ -78,6 +87,9 @@ type
     procedure ShowStatus;
     /// <summary>Feld AText in der Statusleiste setzen; leer entfernt es.</summary>
     procedure SetStatus(const AText: string);
+    /// <summary>Zeigt der Editor von AFileName die Fassung von vor dem Merge: Blöcke auf der Platte, im Puffer weder
+    /// jetzt noch vorher welche?</summary>
+    function IsOutdated(const AFileName: string): Boolean;
   public
     /// <summary>AOnClick und AOnContext: Links- und Rechtsklick auf das Feld der Statusleiste.</summary>
     constructor Create(const AServices: TAtlasConflictServices; const AOnClick, AOnContext: TProc<TPoint>);
@@ -95,9 +107,14 @@ type
     procedure Track(const AFileName: string; const ABlocks: TArray<TConflictBlock>);
     /// <summary>Steht AFileName laut Versionsverwaltung im Konflikt?</summary>
     function IsConflicted(const AFileName: string): Boolean;
-    /// <summary>Zeigt der Editor von AFileName die Fassung von vor dem Merge: Blöcke auf der Platte, im Puffer weder
-    /// jetzt noch vorher welche? Speichern überschriebe dann die andere Fassung.</summary>
-    function IsOutdated(const AFileName: string): Boolean;
+    /// <summary>Datei, die Speichern von AFileName mit der Fassung von vor dem Merge überschriebe: sie selbst oder ihr
+    /// Formular, das die IDE mit der Unit speichert und das der Designer noch ohne die Marken auf der Platte hält.
+    /// Leer ohne.</summary>
+    function OutdatedBy(const AFileName: string): string;
+    /// <summary>Stand für einen Neuaufbau.</summary>
+    function Memory: TAtlasConflictMemory;
+    /// <summary>Stand AMemory von vor dem Neuaufbau übernehmen; gleich nach dem Anlegen.</summary>
+    procedure Recall(const AMemory: TAtlasConflictMemory);
     /// <summary>Dateien mit Konflikt; ohne Blöcke noch nicht als gelöst markiert.</summary>
     property Listed: TArray<TAtlasConflictFile> read FListed;
   end;
@@ -399,6 +416,36 @@ begin
   Result := (TAtlasIdeFiles.BufferOf(AFileName) <> nil) and (FSeen.IndexOf(AFileName) < 0) and
     (FServices.Plan.Blocks(FServices.CodeEdits.CurrentText(AFileName)) = nil) and
     (FServices.Scan.Find([AFileName], nil) <> nil);
+end;
+
+function TAtlasIdeConflictFiles.OutdatedBy(const AFileName: string): string;
+var
+  mForm: string;
+begin
+  Result := '';
+  if IsOutdated(AFileName) then
+  begin
+    Exit(AFileName);
+  end;
+  for mForm in FServices.Plan.FormsOf(AFileName) do
+  begin
+    if TAtlasIdeFiles.IsFormLoaded(mForm) and (FServices.Scan.Find([mForm], nil) <> nil) then
+    begin
+      Result := mForm;
+    end;
+  end;
+end;
+
+function TAtlasIdeConflictFiles.Memory: TAtlasConflictMemory;
+begin
+  Result.Conflicted := FConflicted;
+  Result.Seen := FSeen.ToStringArray;
+end;
+
+procedure TAtlasIdeConflictFiles.Recall(const AMemory: TAtlasConflictMemory);
+begin
+  FConflicted := AMemory.Conflicted;
+  FSeen.AddStrings(AMemory.Seen);
 end;
 
 end.
