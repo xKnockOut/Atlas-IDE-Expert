@@ -36,7 +36,7 @@ type
     Line: Integer;
     /// <summary>Text der Zeile der Meldung ohne Einrückung; '' ohne Quelltext.</summary>
     Snippet: string;
-    /// <summary>Delphi-Version des Baus; '' = unbekannt.</summary>
+    /// <summary>Delphi-Version des Baus als Produktnummer, z. B. "13"; '' = unbekannt.</summary>
     DelphiVersion: string;
     Date: TDateTime;
   end;
@@ -58,7 +58,7 @@ type
     cKeepDays = 90;
   public
     /// <summary>Lücken zu AExplanations (eine je Meldung des Baus, TCompilerExplainer.Explain) gegen AFindings des
-    /// letzten Prüflaufs; ADelphiVersion und ADate (UTC) tragen alle Lücken.</summary>
+    /// letzten Prüflaufs; ADelphiVersion ("13" oder BDS "37.0") und ADate (UTC) tragen alle Lücken.</summary>
     class function Compare(const AExplanations: TArray<TCompilerExplanation>; const AFindings: TArray<TRuleGapFinding>;
       const ADelphiVersion: string; ADate: TDateTime): TArray<TRuleGap>; static;
     /// <summary>AStored ohne die Lücken, die älter als cKeepDays Tage vor ANow (UTC) sind, und ohne die, die ANew an
@@ -75,7 +75,8 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Text.Uris;
+  Atlas.Text.Uris,
+  Atlas.Common.Projects.DelphiVersions;
 
 const
   // Fehlende Dateien, Units oder Pakete im Suchpfad und nicht schreibbare Ausgabe: Sache der Umgebung, nie einer
@@ -174,7 +175,7 @@ begin
   Result.FileName := AExplanation.Message.FileName;
   Result.Line := AExplanation.Message.Line;
   Result.Snippet := AExplanation.SourceLine;
-  Result.DelphiVersion := ADelphiVersion;
+  Result.DelphiVersion := TDelphiVersions.ProductNumber(ADelphiVersion);
   Result.Date := ADate;
 end;
 

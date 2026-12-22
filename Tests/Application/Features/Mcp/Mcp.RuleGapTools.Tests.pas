@@ -117,9 +117,13 @@ begin
 end;
 
 function TMcpRuleGapToolsTests.Request: TMcpRuleGapRequest;
+var
+  mChecks: IMcpTextChecks;
 begin
   Result := Default(TMcpRuleGapRequest);
-  Result.Scope := TMcpRuleScope.Checking(TFixedChecks.Create, Default(TServerSettings), cRoot);
+  // Erst in eine Variable: direkt als const-Parameter gäbe Delphi das Objekt nie frei.
+  mChecks := TFixedChecks.Create;
+  Result.Scope := TMcpRuleScope.Checking(mChecks, Default(TServerSettings), cRoot);
   Result.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin

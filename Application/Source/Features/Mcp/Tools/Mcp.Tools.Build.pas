@@ -33,6 +33,7 @@ uses
   Mcp.Server,
   Mcp.BuildTools,
   Mcp.ProfileTools,
+  Atlas.Text.Json,
   Atlas.Text.Profile,
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.Index.CacheDirectory,
@@ -40,6 +41,7 @@ uses
   Mcp.RuleGapTools,
   Mcp.Contract,
   Atlas.Common.Compiler.ExplainJson,
+  Atlas.Common.Compiler.RuleGapReport,
   Mcp.IndexTools,
   Mcp.Paths,
   Atlas.Common.Configuration.Contract,
@@ -149,7 +151,7 @@ const
     En: 'Delphi version of the build for the new gaps, e.g. 12; empty = delphiVersion from atlas.json'),
     (De: 'text (Vorgabe), json (Format des Speichers) oder markdown (Issue-Entwurf je Code)';
     En: 'text (default), json (format of the store) or markdown (issue draft per code)'),
-    (De: 'Der Speicher %s lässt sich nicht lesen'; En: 'The store %s cannot be read'));
+    (De: '%s ist kein lesbarer Speicher der Regellücken'; En: '%s is not a readable store of rule gaps'));
 
 function ToolGetLastBuild(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
@@ -342,7 +344,8 @@ begin
 end;
 
 /// <summary>Inhalt des Speichers aus dem Argument store; '' ohne Argument. EMcpToolError außerhalb der erlaubten
-/// Ordner oder wenn er sich nicht lesen lässt.</summary>
+/// Ordner, wenn er sich nicht lesen lässt oder die Datei kein Speicher der Regellücken ist: Sonst hieße die Antwort
+/// zu einer falschen Datei „keine Regellücken“.</summary>
 function RuleGapStoreText(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFileName: string;
@@ -354,7 +357,7 @@ begin
     Exit;
   end;
   mFileName := AContext.Guard.Resolve(mFileName);
-  if not ReadSourceText(mFileName, Result) then
+  if not ReadSourceText(mFileName, Result) or (TJsonRead.FormatOf(Result) <> TRuleGapReport.cFormat) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpBuildText.RuleGapsStoreUnreadable].Fmt([mFileName]));
   end;
@@ -370,6 +373,7 @@ begin
   mRequest.Scope := TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
   mRequest.ReadText := WorkspaceReader(AContext.Root);
   mRequest.Rules := TMcpCompilerMessageTools.RulesPort(AContext.Adapters.RuleDocs);
+  mRequest.ProjectTraps := ProjectTrapsOf(AContext, mRequest.Messages).Traps;
   mRequest.DelphiVersion := TMcpArgs.OptionalString(AArguments, 'delphiVersion');
   if mRequest.DelphiVersion = '' then
   begin

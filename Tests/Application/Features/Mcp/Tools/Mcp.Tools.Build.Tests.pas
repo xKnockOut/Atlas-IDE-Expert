@@ -35,6 +35,14 @@ type
     /// Lücken als Issue-Entwurf; ohne Eingabe ein Fehler.</summary>
     [Test]
     procedure FindsRuleGapsOfBuildAndStore;
+    /// <summary>find_rule_gaps kennt wie explain_compiler_message die Fallen des Projekts: Die Regel einer Falle aus
+    /// compiler.trapCatalog deckt die Meldung.</summary>
+    [Test]
+    procedure RuleOfProjectTrapCoversMessage;
+    /// <summary>Eine Datei, die kein Speicher der Regellücken ist (anderes JSON, leer), ist ein Fehler statt der
+    /// Antwort „keine Regellücken“.</summary>
+    [Test]
+    procedure RejectsFileThatIsNoRuleGapStore;
   end;
 
 implementation
@@ -110,6 +118,27 @@ begin
   mText := FProject.Text('find_rule_gaps', '{"store":"luecken.json","format":"markdown"}');
   Assert.Contains(mText, 'E2010');
   Assert.IsNotEmpty(FProject.Error('find_rule_gaps', '{}'));
+end;
+
+procedure TMcpBuildToolTests.RuleOfProjectTrapCoversMessage;
+const
+  cMessages = '{"messages":[{"code":"H2077","message":"Value assigned to ''X'' never used","file":"Gappy.pas",' +
+    '"line":5}]}';
+begin
+  FProject.WriteFile('Gappy.pas', cGappy);
+  Assert.Contains(FProject.Text('find_rule_gaps', cMessages), 'H2077', 'ohne Falle des Projekts eine Lücke');
+  FProject.WriteFile('fallen.json', '{"traps":[{"id":"rest","codes":["H2077"],"title":"Rest","reason":"Grund",' +
+    '"rule":"text-after-final-end"}]}');
+  FProject.WriteFile('atlas.json', '{"compiler":{"trapCatalog":"fallen.json"}}');
+  Assert.DoesNotContain(FProject.Text('find_rule_gaps', cMessages), 'H2077');
+end;
+
+procedure TMcpBuildToolTests.RejectsFileThatIsNoRuleGapStore;
+begin
+  FProject.WriteFile('anderes.json', '{"gaps":[]}');
+  Assert.Contains(FProject.Error('find_rule_gaps', '{"store":"anderes.json"}'), 'anderes.json');
+  FProject.WriteFile('leer.json', '');
+  Assert.Contains(FProject.Error('find_rule_gaps', '{"store":"leer.json"}'), 'leer.json');
 end;
 
 initialization

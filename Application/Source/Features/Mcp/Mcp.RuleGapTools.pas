@@ -4,8 +4,9 @@
 /// build_project oder get_last_build) mit den Befunden der Prüfregeln an derselben Stelle und nennt die Meldungen
 /// ohne passenden Befund (Regellücken, TRuleGaps.Compare). Geprüft werden die Dateien der Meldungen mit dem heutigen
 /// Stand über Scope.Checks, wie bei get_diagnostics; die Abbildung Code → Regel ist die von explain_compiler_message
-/// (Fallen und "compilerCodes" des Regelkatalogs). Meldungen zu Dateien, die ReadText nicht liefert (außerhalb des
-/// Arbeitsordners, z. B. RTL), werden nicht verglichen, sondern nur gezählt: Ohne Prüfung wäre jede eine Lücke.
+/// (Fallen, auch die des Projekts, und "compilerCodes" des Regelkatalogs). Meldungen zu Dateien, die ReadText nicht
+/// liefert (außerhalb des Arbeitsordners, z. B. RTL), werden nicht verglichen, sondern nur gezählt: Ohne Prüfung wäre
+/// jede eine Lücke.
 /// Mit StoreText (Inhalt des Speichers aus --rule-gaps-store) kommen die gesammelten Lücken dazu, wie beim
 /// Zusammenführen (90 Tage, dieselbe Stelle ersetzt); geschrieben wird nichts. Ausgabe als Text je Code, als JSON im
 /// Format des Speichers oder als Issue-Entwurf je Code (Markdown), mit TRuleGapReport.</remarks>
@@ -15,6 +16,7 @@ interface
 
 uses
   Atlas.Common.Compiler.Explain,
+  Atlas.Common.Compiler.TrapCatalog,
   Mcp.Contract,
   Mcp.IndexTools;
 
@@ -30,6 +32,9 @@ type
     ReadText: TMcpReadText;
     /// <summary>Regeln mit dem Code in "compilerCodes"; nil = nur die Regeln der Fallen.</summary>
     Rules: TCompilerExplainRules;
+    /// <summary>Fallen des Projekts (compiler.trapCatalog); ihre Regeln decken Meldungen wie die der eingebauten.
+    /// </summary>
+    ProjectTraps: TArray<TProjectTrap>;
     /// <summary>Delphi-Version des Baus für die neuen Lücken; '' = unbekannt.</summary>
     DelphiVersion: string;
     /// <summary>text (Vorgabe bei ''), json oder markdown.</summary>
@@ -165,6 +170,7 @@ begin
   try
     mExplain := TCompilerExplainRequest.Create(ReadableMessages(ARequest, mTexts, ASkipped), TAtlasLocale.Language);
     mExplain.Rules := ARequest.Rules;
+    mExplain.ProjectTraps := ARequest.ProjectTraps;
     mExplain.ReadText :=
       function(const AFileName: string; out AText: string): Boolean
       begin
