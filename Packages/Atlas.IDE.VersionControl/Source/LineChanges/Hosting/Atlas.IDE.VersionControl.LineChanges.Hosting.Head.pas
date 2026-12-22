@@ -88,6 +88,9 @@ type
     /// <summary>Liest den Stand von AFileName in der gewählten Basis und ruft danach ADone, wenn er sich geändert
     /// hat.</summary>
     procedure Load(const AVcs: IAtlasVersionControl; const AFileName: string; const ADone: TProc);
+    /// <summary>Gehört der Stand zum letzten Commit der Arbeitskopie (Git HEAD, SVN BASE)? False, solange keiner
+    /// gelesen ist.</summary>
+    function IsWorkingCopy: Boolean;
     /// <summary>Andere Basis gewählt: Fehlt auch sie, wird das wieder gemeldet.</summary>
     procedure ForgetMissingBase;
     /// <summary>Zeilen des Stands; leer, wenn die Datei in der Basis neu ist.</summary>
@@ -191,6 +194,11 @@ end;
 function TAtlasLineHead.Due: Boolean;
 begin
   Result := FWanted and not FBusy;
+end;
+
+function TAtlasLineHead.IsWorkingCopy: Boolean;
+begin
+  Result := (FBase <> '') and (TAtlasVcsBase.FromText(FBase).Kind = TAtlasVcsBaseKind.WorkingCopy);
 end;
 
 procedure TAtlasLineHead.ForgetMissingBase;

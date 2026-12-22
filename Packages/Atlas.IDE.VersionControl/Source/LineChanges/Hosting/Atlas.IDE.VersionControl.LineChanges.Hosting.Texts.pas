@@ -12,11 +12,13 @@ type
   TAtlasVcsLineChangesTextId = (
     ChangeOldTitle, ChangeRevert, ChangeRevertAction, ChangeMoreLines, BlameJustNow, BlameMinutes, BlameHours,
     BlameYesterday, BlameDays, BlameMonth, BlameMonths, BlameYear, BlameYears, BlameUncommitted, BlameUnsaved,
-    BlameLine, BlameCommitTitle, BlameCommitText, ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
+    BlameLine, BlameCommitTitle, BlameCommitText, BlameMergeSkipped,
+    
+ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
     BaseBranch, BasePointOf, BasePoint, BaseMissing, BaseDialogTitle, BaseDialogKind, BaseDialogBranch,
     BaseDialogScope, BaseDialogOk, BaseDialogCancel, ChangeShelve, NoChangeHere,
     ChangeStage, StageNotHere, StageUpToDate, StageUnencodable, StageMixed, StageFailed,
-    InlineTitle, InlinePrevious, InlineNext, InlineClose);
+    InlineTitle, InlinePrevious, InlineNext, InlineClose, CompareUnit);
 
   TAtlasVcsLineChangesTexts = class
   public
@@ -52,6 +54,7 @@ const
      '%s, %s · %s',
      'Commit %s',
      'Autor: %s'#10'Datum: %s'#10#10'%s',
+     'Merge %s übersprungen',
      'Stand: %s',
      'Letzter Stand der Arbeitskopie (%s)',
      'Neuester Stand im Repository (%s)',
@@ -78,7 +81,8 @@ const
      'Block %d von %d',
      'Vorige ↑',
      'Nächste ↓',
-     'Schließen'),
+     'Schließen',
+     'Nach Methoden vergleichen'),
     ('Version in the repository',
      'Revert',
      'Revert change',
@@ -97,6 +101,7 @@ const
      '%s, %s · %s',
      'Commit %s',
      'Author: %s'#10'Date: %s'#10#10'%s',
+     'Merge %s skipped',
      'Version: %s',
      'Last version of the working copy (%s)',
      'Latest version in the repository (%s)',
@@ -123,7 +128,8 @@ const
      'Block %d of %d',
      'Previous ↑',
      'Next ↓',
-     'Close'));
+     'Close',
+     'Compare by method'));
 
 { TAtlasVcsLineChangesTexts }
 

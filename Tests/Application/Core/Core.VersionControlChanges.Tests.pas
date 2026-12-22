@@ -100,7 +100,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
-  Atlas.Common.Hotspots.Contract,
   Atlas.Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Shell.Composition.Platform;
@@ -118,8 +117,6 @@ type
     FCalls: TList<string>;
     FWorkingDirs: TList<string>;
     FExecutables: TList<string>;
-    /// <summary>Hat der letzte Lauf seine Ausgabe als UTF-8 verlangt?</summary>
-    FLastUtf8: Boolean;
     /// <summary>Ausnahme statt eines Laufs; nil = Lauf.</summary>
     FStartError: ECompilerErrorClass;
     /// <summary>Meldung zu FStartError.</summary>
@@ -138,7 +135,6 @@ type
     property WorkingDirs: TList<string> read FWorkingDirs;
     /// <summary>Programm genau wie übergeben, mit Pfad.</summary>
     property Executables: TList<string> read FExecutables;
-    property LastUtf8: Boolean read FLastUtf8;
   end;
 
 const
@@ -192,7 +188,6 @@ begin
   FCalls.Add(ChangeFileExt(ExtractFileName(ARequest.Executable), '') + ' ' + mArguments);
   FWorkingDirs.Add(ARequest.WorkingDir);
   FExecutables.Add(ARequest.Executable);
-  FLastUtf8 := ARequest.Utf8Output;
   if FStartError <> nil then
   begin
     raise FStartError.Create(FStartMessage);
@@ -228,6 +223,16 @@ function AccessOf(const AProcess: ICompilerProcess): TCoreVcsAccess;
 begin
   Result := TShellPlatformAdapters.VcsAccess;
   Result.Process := AProcess;
+end;
+
+/// <summary>Git mit AProcess in AWorkingDir für die Arbeitskopie ARoot, git aus PATH.</summary>
+function GitChanges(const AProcess: ICompilerProcess; const AWorkingDir, ARoot: string): TGitChanges;
+var
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+begin
+  mWorkingCopy.Kind := TAtlasVcsKind.Git;
+  mWorkingCopy.Root := ARoot;
+  Result := TGitChanges.Create(AccessOf(AProcess), AWorkingDir, mWorkingCopy, '', 60000);
 end;
 
 /// <summary>Meldung von EVcsChanges aus Detect; '' ohne Ausnahme.</summary>
@@ -400,7 +405,7 @@ begin
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [StringReplace(FFolder, '\', '/', [rfReplaceAll]) + '/']);
   mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color main HEAD',
     ['M'#9'Src/A.pas', 'D'#9'Src/Alt.pas', 'R087'#9'Src/B.pas'#9'Src/C.pas', 'A'#9'Neu.pas', 'T'#9'Typ.pas']);
-  mChanges := TGitChanges.Create(mKeep, TPath.Combine(FFolder, 'Sub'), '');
+  mChanges := GitChanges(mKeep, TPath.Combine(FFolder, 'Sub'), FFolder);
   try
     mChanges.Load('main', False, False, False, False);
     Assert.AreEqual('Git', mChanges.Name);
@@ -411,6 +416,12 @@ begin
     Assert.AreEqual(InFolder(FFolder, 'Src/C.pas'), mChanges.Files[1]);
     Assert.AreEqual(InFolder(FFolder, 'Neu.pas'), mChanges.Files[2]);
     Assert.AreEqual(InFolder(FFolder, 'Typ.pas'), mChanges.Files[3]);
+    // Je Datei mit Art und altem Namen, die gelöschte eingeschlossen.
+    Assert.AreEqual(5, Integer(Length(mChanges.Items)));
+    Assert.IsTrue(mChanges.Items[1].Kind = TChangedFileKind.Removed);
+    Assert.AreEqual(InFolder(FFolder, 'Src/Alt.pas'), mChanges.Items[1].Path);
+    Assert.IsTrue(mChanges.Items[2].Kind = TChangedFileKind.Moved);
+    Assert.AreEqual(InFolder(FFolder, 'Src/B.pas'), mChanges.Items[2].OldPath);
     Assert.AreEqual(0, Integer(Length(mChanges.Lines)));
     Assert.AreEqual(2, Integer(mProcess.Calls.Count));
     Assert.AreEqual('git ' + cGitPrefix + 'rev-parse --show-toplevel', mProcess.Calls[0]);
@@ -433,7 +444,7 @@ begin
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
   mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['  abc123  ']);
   mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color abc123 HEAD', ['M'#9'A.pas']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, True, False, False);
     Assert.AreEqual(3, Integer(mProcess.Calls.Count));
@@ -458,7 +469,7 @@ begin
   mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['abc123']);
   mProcess.Answer(cGitPrefix + 'merge-base develop HEAD', ['def456']);
   mProcess.Answer(cGitPrefix + 'rev-parse HEAD', ['abc123 ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, False, False, False);
     Assert.IsTrue(mChanges.BaseIsHead);
@@ -485,7 +496,7 @@ begin
     '@@ -10 +12 @@', '-alt', '+neu', '@@ -20,2 +21,0 @@', '-weg', '-weg',
     '--- a/Weg.pas', '+++ /dev/null', '@@ -1 +0,0 @@', '-weg']);
   mProcess.Answer(cGitPrefix + 'ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas', '', '  ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('HEAD', False, False, True, True);
     Assert.AreEqual(4, Integer(mProcess.Calls.Count));
@@ -519,7 +530,7 @@ procedure TCoreVcsChangesTests.GitWithoutRepositoryRaises;
 var
   mChanges: TGitChanges;
 begin
-  mChanges := TGitChanges.Create(NoProcess, FFolder, '');
+  mChanges := GitChanges(NoProcess, FFolder, FFolder);
   try
     Assert.AreEqual('Kein Git-Repository', LoadError(mChanges, 'main', False));
   finally
@@ -538,7 +549,7 @@ begin
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', ['fatal: not a git repository']);
   mProcess.Fail(cGitPrefix + 'rev-parse --show-toplevel', 128);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mMessage := LoadError(mChanges, 'main', False);
     Assert.Contains(mMessage, 'Exit-Code 128');
@@ -558,7 +569,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.FailToStart(ECompilerError, 'git lässt sich nicht starten');
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual('git lässt sich nicht starten', LoadError(mChanges, 'main', False));
   finally
@@ -575,7 +586,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.FailToStart(ECompilerCancelled, 'abgebrochen');
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.WillRaise(
       procedure
@@ -596,7 +607,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual('Keine Merge-Base mit fremd', LoadError(mChanges, 'fremd', True));
   finally
@@ -630,6 +641,8 @@ begin
     Assert.AreEqual('svn --non-interactive diff --internal-diff -r 123', mProcess.Calls[1]);
     // svn läuft in der Wurzel der Arbeitskopie: Pfade sind relativ dazu.
     Assert.AreEqual(FFolder, mProcess.WorkingDirs[0]);
+    Assert.IsTrue(mChanges.Items[1].Kind = TChangedFileKind.Removed);
+    Assert.AreEqual(InFolder(FFolder, 'Src/Alt.pas'), mChanges.Items[1].Path);
     Assert.AreEqual(2, Integer(Length(mChanges.Files)));
     Assert.AreEqual(InFolder(FFolder, 'Src/A.pas'), mChanges.Files[0]);
     Assert.AreEqual(InFolder(FFolder, 'Neu.pas'), mChanges.Files[1]);
@@ -685,7 +698,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-list -1 --before=2026-11-08T21:30:00 HEAD', ['  abc123  ']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     // 30 Tage vor dem 8.12.2026, 21:30 Uhr.
     Assert.AreEqual('abc123', mChanges.RefBefore(30, EncodeDate(2026, 12, 8) + EncodeTime(21, 30, 0, 0)));
@@ -704,7 +717,7 @@ begin
   // Kein Commit ist so alt: Die ganze Geschichte liegt im Zeitraum, alles gilt als geändert.
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual(TGitChanges.cEmptyTree, mChanges.RefBefore(7, EncodeDate(2026, 12, 8)));
   finally
@@ -735,9 +748,9 @@ begin
 end;
 
 /// <summary>Änderung als "Art Pfad" bzw. "Art Pfad &lt;- alter Pfad", Pfade relativ zu ARoot mit "/".</summary>
-function ChangeText(const ARoot: string; const AChange: THotspotFileChange): string;
+function ChangeText(const ARoot: string; const AChange: TChangedFile): string;
 const
-  cKinds: array[THotspotChangeKind] of string = ('geändert', 'neu', 'gelöscht', 'umbenannt');
+  cKinds: array[TChangedFileKind] of string = ('geändert', 'neu', 'gelöscht', 'umbenannt');
 begin
   Result := cKinds[AChange.Kind] + ' ' + AChange.Path;
   if AChange.OldPath <> '' then
@@ -750,10 +763,10 @@ end;
 /// <summary>Alle Änderungen aus AChanges, je Zeile eine.</summary>
 function ChangesText(AChanges: TVcsChanges): string;
 var
-  mChange: THotspotFileChange;
+  mChange: TChangedFile;
 begin
   Result := '';
-  for mChange in AChanges.Changes do
+  for mChange in AChanges.Items do
   begin
     Result := Result + ChangeText(AChanges.RepoRoot, mChange) + #10;
   end;
@@ -771,7 +784,7 @@ begin
   mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color HEAD', ['M'#9'Src/A.pas', 'D'#9'Weg.pas',
     'R090'#9'Src/Alt.pas'#9'Src/Neu.pas']);
   mProcess.Answer(cGitPrefix + 'ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas']);
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('HEAD', False, False, True, False);
     Assert.AreEqual('geändert Src/A.pas'#10'gelöscht Weg.pas'#10'umbenannt Src/Neu.pas <- Src/Alt.pas'#10 +
@@ -806,7 +819,7 @@ begin
   try
     mChanges.Load('BASE', False, True, True, False);
     Assert.AreEqual('geändert Src/A.pas'#10'neu Src/Neu.pas'#10'gelöscht Weg.pas'#10'gelöscht Fehlt.pas'#10 +
-      'geändert Streit.pas'#10'neu Entwurf.pas'#10, ChangesText(mChanges));
+      'neu Entwurf.pas'#10, ChangesText(mChanges));
     // Zu prüfen wie bisher: ohne gelöschte, fehlende und Dateien im Konflikt.
     Assert.AreEqual(3, Integer(Length(mChanges.Files)));
   finally
@@ -838,7 +851,7 @@ var
   mChanges: TGitChanges;
 begin
   Result := TVcsFailure.NoWorkingCopy;
-  mChanges := TGitChanges.Create(AProcess, AFolder, '');
+  mChanges := GitChanges(AProcess, AFolder, AFolder);
   try
     try
       mChanges.Load('HEAD', False, False, True, False);
@@ -872,49 +885,50 @@ begin
   Assert.AreEqual(Ord(TVcsFailure.Failed), Ord(LoadReason(mKeep, FFolder)));
 end;
 
-procedure TCoreVcsChangesTests.BaseTextIsUtf8WithoutBom;
+/// <summary>Basistext der Datei AName (mit "/") in ARoot, wenn git show ihn ABytes liefert; '-' ohne.</summary>
+function BaseTextOf(const ARoot, AName: string; const ABytes: TBytes): string;
 var
   mProcess: TFakeProcess;
   mKeep: ICompilerProcess;
+  mRunner: TVcsPartRunner;
+  mAccess: TCoreVcsAccess;
   mGit: TGitChanges;
-  mText: string;
+  mWorkingCopy: TAtlasVcsWorkingCopy;
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mProcess.Answer('show HEAD:Src/A.pas', [#$FEFF'unit A;', '// Größe']);
-  mGit := TGitChanges.Create(mKeep, FFolder, '');
+  mAccess := AccessOf(mKeep);
+  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [ARoot]);
+  mRunner := TVcsPartRunner.Create;
+  mAccess.Runner := mRunner;
+  mRunner.Answer('HEAD:Src/A.pas', ABytes);
+  mRunner.Fail('HEAD:');
+  mWorkingCopy.Kind := TAtlasVcsKind.Git;
+  mWorkingCopy.Root := ARoot;
+  mGit := TGitChanges.Create(mAccess, ARoot, mWorkingCopy, 'git', 60000);
   try
     mGit.Load('HEAD', False, False, True, False);
-    Assert.IsFalse(mProcess.LastUtf8, 'Pfade kommen als Oktalfolgen');
-    Assert.IsTrue(mGit.BaseText(InFolder(FFolder, 'Src/A.pas'), mText));
-    Assert.AreEqual('unit A;'#10'// Größe', mText);
-    Assert.IsTrue(mProcess.LastUtf8);
+    if not mGit.BaseText(InFolder(ARoot, AName), Result) then
+    begin
+      Assert.AreEqual('', Result);
+      Result := '-';
+    end;
   finally
     mGit.Free;
   end;
+  mAccess := Default(TCoreVcsAccess);
+  mWorkingCopy := Default(TAtlasVcsWorkingCopy);
+end;
+
+procedure TCoreVcsChangesTests.BaseTextIsUtf8WithoutBom;
+begin
+  Assert.AreEqual('unit A;'#10'// Größe', BaseTextOf(FFolder, 'Src/A.pas',
+    TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('unit A;'#10'// Größe')));
 end;
 
 procedure TCoreVcsChangesTests.MissingBaseTextIsNoError;
-var
-  mProcess: TFakeProcess;
-  mKeep: ICompilerProcess;
-  mGit: TGitChanges;
-  mText: string;
 begin
-  mProcess := TFakeProcess.Create;
-  mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mProcess.Fail('show HEAD:Neu.pas', 128);
-  mGit := TGitChanges.Create(mKeep, FFolder, '');
-  try
-    mGit.Load('HEAD', False, False, True, False);
-    mText := 'alt';
-    Assert.IsFalse(mGit.BaseText(InFolder(FFolder, 'Neu.pas'), mText));
-    Assert.AreEqual('', mText);
-  finally
-    mGit.Free;
-  end;
+  Assert.AreEqual('-', BaseTextOf(FFolder, 'Neu.pas', nil));
 end;
 
 initialization

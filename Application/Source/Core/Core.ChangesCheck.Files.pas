@@ -88,6 +88,11 @@ uses
   Atlas.Common.Documents.ConflictFiles,
   Atlas.VersionControl.Repository.Detection;
 
+const
+  /// <summary>Art der Änderung in der Antwort.</summary>
+  cKinds: array[TChangedFileKind] of THotspotChangeKind = (THotspotChangeKind.Modified, THotspotChangeKind.Added,
+    THotspotChangeKind.Deleted, THotspotChangeKind.Renamed);
+
 /// <summary>Reihenfolge nach Pfad ohne Groß-/Kleinschreibung, bei Gleichstand mit.</summary>
 function CompareFiles(const ALeft, ARight: TChangesRunFile): Integer;
 begin
@@ -252,15 +257,15 @@ end;
 function TChangesFiles.Take(const ACandidates: TArray<string>; const ACancellation: IJsonRpcCancellationToken):
   TArray<TChangesRunFile>;
 var
-  mChange: THotspotFileChange;
+  mItem: TChangedFile;
   mFileName: string;
 begin
   FItems := nil;
   FSlots.Clear;
   FChanged := FVcs.Files;
-  for mChange in FVcs.Changes do
+  for mItem in FVcs.Items do
   begin
-    Add(mChange.Path, mChange.OldPath, mChange.Kind);
+    Add(mItem.Path, mItem.OldPath, cKinds[mItem.Kind]);
   end;
   AddUnsaved;
   for mFileName in SelectedOf(ACandidates, ACancellation) do

@@ -47,6 +47,9 @@ type
     procedure UnversionedFileIsNotOk;
     [Test]
     procedure BaseIsTheOneCompared;
+    /// <summary>Danach richtet sich, ob eine Zeile des Stands eine Zeile des letzten Commits ist (#2588).</summary>
+    [Test]
+    procedure OnlyTheLastCommitIsTheWorkingCopy;
     [Test]
     procedure MissingBaseIsReportedOnce;
     [Test]
@@ -278,6 +281,23 @@ begin
   Load;
   Finish;
   Assert.AreEqual('branch:main', FHead.Base);
+end;
+
+procedure TAtlasLineHeadTests.OnlyTheLastCommitIsTheWorkingCopy;
+begin
+  Assert.IsFalse(FHead.IsWorkingCopy, 'noch nichts gelesen');
+  Load;
+  Finish;
+  Assert.IsFalse(FHead.IsWorkingCopy, 'anderer Branch');
+  FBase := 'workingCopy';
+  Load;
+  Finish;
+  Assert.IsTrue(FHead.IsWorkingCopy);
+  FBase := 'branch:main';
+  FStand.Fallback := True;
+  Load;
+  Finish;
+  Assert.IsTrue(FHead.IsWorkingCopy, 'die Basis fehlt, verglichen wird mit der Arbeitskopie');
 end;
 
 procedure TAtlasLineHeadTests.MissingBaseIsReportedOnce;

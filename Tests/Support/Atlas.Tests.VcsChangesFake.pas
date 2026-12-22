@@ -7,7 +7,6 @@ interface
 
 uses
   Atlas.Common.History.ChangedFiles,
-  Atlas.Common.Hotspots.Contract,
   Core.VersionControlChanges;
 
 type
@@ -30,9 +29,9 @@ type
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
     procedure SetChanges(const ARepoRoot: string; const AFiles: TArray<string>; const ALines: TArray<TChangedLines>);
-    /// <summary>Nimmt die Änderung AKind an AFileName (voller Pfad) auf; AOldFileName nur bei Renamed (#2585).
+    /// <summary>Nimmt die Änderung AKind an AFileName (voller Pfad) auf; AOldFileName nur bei Moved (#2585).
     /// </summary>
-    procedure AddFile(AKind: THotspotChangeKind; const AFileName: string; const AOldFileName: string = '');
+    procedure AddFile(AKind: TChangedFileKind; const AFileName: string; const AOldFileName: string = '');
     /// <summary>Text von AFileName im verglichenen Stand (BaseText).</summary>
     procedure AddBase(const AFileName, AText: string);
     /// <inheritdoc/>
@@ -55,11 +54,24 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract;
+
+/// <summary>Zugriff ohne git und svn: Load der Testhilfe startet nichts.</summary>
+function NoAccess: TCoreVcsAccess;
+begin
+  Result := Default(TCoreVcsAccess);
+  Result.Open :=
+    function(const AWorkingCopy: TAtlasVcsWorkingCopy; const ARunner: IAtlasVcsRunner; const AExecutable: string;
+      ATimeoutMs: Cardinal): IAtlasVersionControl
+    begin
+      Result := nil;
+    end;
+end;
 
 constructor TVcsChangesFake.Create(ASvn: Boolean);
 begin
-  inherited Create(nil, '');
+  inherited Create(NoAccess, '', Default(TAtlasVcsWorkingCopy), '', 0);
   FSvn := ASvn;
 end;
 
@@ -71,10 +83,11 @@ begin
   FLines := ALines;
 end;
 
-procedure TVcsChangesFake.AddFile(AKind: THotspotChangeKind; const AFileName, AOldFileName: string);
+procedure TVcsChangesFake.AddFile(AKind: TChangedFileKind; const AFileName, AOldFileName: string);
 begin
-  FChanges := FChanges + [THotspotFileChange.Make(AFileName, AOldFileName, AKind, -1, -1)];
-  if AKind <> THotspotChangeKind.Deleted then
+  FItems := FItems + [TChangedFile.Create(AFileName, AKind)];
+  FItems[High(FItems)].OldPath := AOldFileName;
+  if AKind <> TChangedFileKind.Removed then
   begin
     FFiles := FFiles + [AFileName];
   end;

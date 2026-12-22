@@ -186,11 +186,11 @@ begin
   WriteFile('Src/Neuer Name.pas', cUnit);
   WriteFile('B.dpr', 'program B;'#10'begin'#10'end.');
   WriteFile('Liesmich.md', '# Kasse');
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Src/Z.pas'));
-  FVcs.AddFile(THotspotChangeKind.Renamed, Path('Src/Neuer Name.pas'), Path('Alt.pas'));
-  FVcs.AddFile(THotspotChangeKind.Deleted, Path('Weg.pas'));
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Liesmich.md'));
-  FVcs.AddFile(THotspotChangeKind.Added, Path('B.dpr'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Src/Z.pas'));
+  FVcs.AddFile(TChangedFileKind.Moved, Path('Src/Neuer Name.pas'), Path('Alt.pas'));
+  FVcs.AddFile(TChangedFileKind.Removed, Path('Weg.pas'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Liesmich.md'));
+  FVcs.AddFile(TChangedFileKind.Added, Path('B.dpr'));
   Assert.AreEqual('neu B.dpr*'#10'geändert Liesmich.md'#10'umbenannt Src/Neuer Name.pas*'#10'geändert Src/Z.pas*'#10 +
     'gelöscht Weg.pas'#10, TextOf(Take));
 end;
@@ -200,7 +200,7 @@ begin
   WriteFile('Haupt.pas', cUnit);
   WriteFile('Haupt.dfm', 'object Form1: TForm1'#10'end'#10);
   WriteFile('Andere.pas', cUnit);
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Haupt.dfm'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Haupt.dfm'));
   Assert.AreEqual('geändert Haupt.dfm*'#10'geändert Haupt.pas*'#10, TextOf(Take));
 end;
 
@@ -210,7 +210,7 @@ begin
   WriteFile('A.pas', 'unit A;'#10'{$I Teil.inc}'#10'end.');
   WriteFile('B.pas', cUnit);
   WriteFile('C.pas', cUnit);
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Teil.inc'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Teil.inc'));
   Assert.AreEqual('geändert A.pas*'#10'geändert Teil.inc*'#10, TextOf(Take));
   // Im Editor bindet auch C die Datei ein.
   Send('C.pas', 'unit C;'#10'{$I Teil.inc}'#10'end.');
@@ -224,9 +224,9 @@ begin
   WriteFile('Kern.dpk', 'package Kern;'#10'end.');
   WriteFile('Kasse.dproj', '<Project/>');
   WriteFile('atlas.json', '{}');
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Kern.dpk'));
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Kasse.dproj'));
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('atlas.json'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Kern.dpk'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Kasse.dproj'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('atlas.json'));
   // Projektdateien prüft --check auf Konfliktmarken.
   Assert.AreEqual('geändert atlas.json'#10'geändert Kasse.dproj*'#10'geändert Kern.dpk*'#10, TextOf(Take));
 end;
@@ -263,15 +263,15 @@ end;
 procedure TChangesFilesTests.DeletedAndNewAgainIsModified;
 begin
   WriteFile('A.pas', cUnit);
-  FVcs.AddFile(THotspotChangeKind.Deleted, Path('A.pas'));
-  FVcs.AddFile(THotspotChangeKind.Added, Path('A.pas'));
+  FVcs.AddFile(TChangedFileKind.Removed, Path('A.pas'));
+  FVcs.AddFile(TChangedFileKind.Added, Path('A.pas'));
   Assert.AreEqual('geändert A.pas*'#10, TextOf(Take));
 end;
 
 procedure TChangesFilesTests.FoldersAreNotListed;
 begin
   ForceDirectories(Path('Neuer Ordner'));
-  FVcs.AddFile(THotspotChangeKind.Added, Path('Neuer Ordner'));
+  FVcs.AddFile(TChangedFileKind.Added, Path('Neuer Ordner'));
   Assert.AreEqual('', TextOf(Take));
 end;
 
@@ -283,8 +283,8 @@ begin
   WriteFile('Haupt.pas', cUnit);
   WriteFile('Haupt.dfm', 'object Form1: TForm1'#10'end'#10);
   FVcs.SetChanges(FFolder, nil, [TChangedFiles.LinesBetween('A.pas', 'unit A;'#10'interface', 'unit A;'#10'neu')]);
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('A.pas'));
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('Haupt.dfm'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('A.pas'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Haupt.dfm'));
   mFiles := Take(True);
   Assert.IsFalse(IsChanged(mFiles, 'A.pas', 0));
   Assert.IsTrue(IsChanged(mFiles, 'A.pas', 1));
@@ -300,8 +300,8 @@ begin
   WriteFile('Neu.pas', cUnit);
   // Laut git ist Zeile 1 geändert; im Editor stehen davor zwei neue Zeilen.
   FVcs.SetChanges(FFolder, nil, [TChangedFiles.LinesBetween('A.pas', 'unit A;'#10'alt', 'unit A;'#10'interface')]);
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('A.pas'));
-  FVcs.AddFile(THotspotChangeKind.Added, Path('Neu.pas'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('A.pas'));
+  FVcs.AddFile(TChangedFileKind.Added, Path('Neu.pas'));
   FVcs.AddBase(Path('A.pas'), StringReplace(cUnit, 'interface', 'alt', []));
   Send('A.pas', '// eins'#10'// zwei'#10 + cUnit);
   Send('Neu.pas', '// eins'#10 + cUnit);
@@ -320,7 +320,7 @@ var
   mFiles: TArray<TChangesRunFile>;
 begin
   WriteFile('Neu.pas', cUnit);
-  FVcs.AddFile(THotspotChangeKind.Renamed, Path('Neu.pas'), Path('Alt.pas'));
+  FVcs.AddFile(TChangedFileKind.Moved, Path('Neu.pas'), Path('Alt.pas'));
   FVcs.AddBase(Path('Alt.pas'), cUnit);
   Send('Neu.pas', cUnit + '// neu');
   mFiles := Take(True);
@@ -336,8 +336,8 @@ var
 begin
   WriteFile('A.pas', cUnit);
   WriteFile('B.pas', cUnit);
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('A.pas'));
-  FVcs.AddFile(THotspotChangeKind.Modified, Path('B.pas'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('A.pas'));
+  FVcs.AddFile(TChangedFileKind.Changed, Path('B.pas'));
   mToken := TCancelAfter.Create(1);
   mBuffers := TChangesBuffers.Create(nil, nil);
   mFiles := TChangesFiles.Create(FVcs, mBuffers, False);

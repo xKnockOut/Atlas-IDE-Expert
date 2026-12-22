@@ -4,8 +4,9 @@
 /// Auswahl der zu prüfenden Dateien für --changed und --diff (#157). Die Unit
 /// wertet nur Text aus; Git bzw. SVN (#276) startet die Shell.
 ///   ParseNameStatus  Ausgabe von "git diff --name-status": umbenannte Dateien
-///                    unter neuem Namen, gelöschte werden ignoriert. ParseChanges
-///                    liefert daraus alle Änderungen mit ihrer Art (#2585).
+///                    unter neuem Namen, gelöschte werden ignoriert.
+///   ParseChanges     dieselbe Ausgabe je Datei mit Art und altem Namen, gelöschte
+///                    eingeschlossen (#2587); ParseSvnChanges ebenso.
 ///   ParseHunks       Ausgabe von "git diff -U0": geänderte Zeilen je Datei,
 ///                    dazu die Stellen, an denen nur Zeilen entfernt wurden
 ///                    (Gaps, für betroffene Tests #1353; ParseSvnDiff ebenso).
@@ -25,8 +26,7 @@ unit Atlas.Common.History.ChangedFiles;
 interface
 
 uses
-  System.SysUtils,
-  Atlas.Common.Hotspots.Contract;
+  System.SysUtils;
 
 type
   /// <summary>Geänderte Zeilen einer Datei, 0-basiert und einschließlich.</summary>
@@ -46,6 +46,27 @@ type
     function Contains(ALine: Integer): Boolean;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Was mit einer Datei geschehen ist.</summary>
+  TChangedFileKind = (Changed, Added, Removed, Moved);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Eine geänderte Datei mit der Art der Änderung (#2587).</summary>
+  TChangedFile = record
+    /// <summary>Heutiger Pfad; bei Removed der letzte.</summary>
+    Path: string;
+    /// <summary>Bisheriger Pfad bei Moved (umbenannt oder verschoben), sonst ''.</summary>
+    OldPath: string;
+    /// <summary>Geändert, neu, gelöscht, umbenannt oder verschoben.</summary>
+    Kind: TChangedFileKind;
+    /// <summary>Moved: Der Inhalt ist nach Auskunft der Versionsverwaltung derselbe.</summary>
+    Same: Boolean;
+    /// <summary>Datei APath mit der Art AKind (nicht Moved).</summary>
+    class function Create(const APath: string; AKind: TChangedFileKind): TChangedFile; static;
+    /// <summary>Von AOldPath nach APath umbenannte oder verschobene Datei; ASame: Inhalt unverändert.</summary>
+    class function Moved(const AOldPath, APath: string; ASame: Boolean): TChangedFile; static;
+  end;
+
   /// <summary>Liefert die in AFileName eingebundenen Include-Namen, wie sie in $I stehen.</summary>
   TIncludeNamesOf = reference to function(const AFileName: string): TArray<string>;
 
@@ -53,15 +74,17 @@ type
   public
     /// <summary>Pfade aus "git diff --name-status": A, C, M, R (neuer Name), T; D wird ignoriert.</summary>
     class function ParseNameStatus(const ALines: TArray<string>): TArray<string>; static;
-    /// <summary>Alle Änderungen aus "git diff --name-status" (#2585): D als Deleted, R als Renamed mit altem Pfad, C als
-    /// Added (die Vorlage ist unverändert), M und T als Modified; Zeilenzahlen unbekannt.</summary>
-    class function ParseChanges(const ALines: TArray<string>): TArray<THotspotFileChange>; static;
+    /// <summary>Dateien aus "git diff --name-status" mit ihrer Art: A und C neu, M und T geändert, D gelöscht, R
+    /// umbenannt (R100: derselbe Inhalt).</summary>
+    class function ParseChanges(const ALines: TArray<string>): TArray<TChangedFile>; static;
     /// <summary>Geänderte Zeilen je Datei aus "git diff -U0".</summary>
     class function ParseHunks(const ALines: TArray<string>): TArray<TChangedLines>; static;
     /// <summary>Pfade aus "svn status": A, M, R; mit AUnversioned auch "?" (neue Dateien).</summary>
     class function ParseSvnStatus(const ALines: TArray<string>; AUnversioned: Boolean): TArray<string>; static;
     /// <summary>Pfade aus "svn diff --summarize": A, M, R; D und reine Eigenschaftsänderungen nicht.</summary>
     class function ParseSvnSummarize(const ALines: TArray<string>): TArray<string>; static;
+    /// <summary>Dateien aus "svn diff --summarize" mit ihrer Art: A neu, M und R geändert, D gelöscht.</summary>
+    class function ParseSvnChanges(const ALines: TArray<string>): TArray<TChangedFile>; static;
     /// <summary>Geänderte Zeilen aus "svn diff"; nur hinzugefügte Zeilen zählen, Kontextzeilen nicht.</summary>
     class function ParseSvnDiff(const ALines: TArray<string>): TArray<TChangedLines>; static;
     /// <summary>Include-Namen aus {$I name} und {$INCLUDE name}; {$I+} und {$I-} sind Schalter.</summary>
@@ -115,86 +138,68 @@ begin
   Result := False;
 end;
 
+{ TChangedFile }
+
+class function TChangedFile.Create(const APath: string; AKind: TChangedFileKind): TChangedFile;
+begin
+  Result := Default(TChangedFile);
+  Result.Path := APath;
+  Result.Kind := AKind;
+end;
+
+class function TChangedFile.Moved(const AOldPath, APath: string; ASame: Boolean): TChangedFile;
+begin
+  Result := Create(APath, TChangedFileKind.Moved);
+  Result.OldPath := AOldPath;
+  Result.Same := ASame;
+end;
+
 { TChangedFiles }
 
-/// <summary>Art zum Status AStatus einer Zeile; False bei unbekanntem Status. AMoved: Es folgen alter und neuer
-/// Pfad.</summary>
-function ChangeKindOf(AStatus: Char; out AKind: THotspotChangeKind; out AMoved: Boolean): Boolean;
-begin
-  AKind := THotspotChangeKind.Modified;
-  AMoved := CharInSet(AStatus, ['R', 'C']);
-  Result := True;
-  case AStatus of
-    'A', 'C':
-      AKind := THotspotChangeKind.Added;
-    'D':
-      AKind := THotspotChangeKind.Deleted;
-    'R':
-      AKind := THotspotChangeKind.Renamed;
-    'M', 'T':
-      AKind := THotspotChangeKind.Modified;
-  else
-    Result := False;
-  end;
-end;
-
-/// <summary>Änderung aus einer Zeile von "git diff --name-status"; False bei anderen Zeilen.</summary>
-function ChangeOfLine(const ALine: string; out AChange: THotspotFileChange): Boolean;
+class function TChangedFiles.ParseChanges(const ALines: TArray<string>): TArray<TChangedFile>;
 var
-  mTab: Integer;
-  mPath, mOldPath: string;
-  mKind: THotspotChangeKind;
-  mMoved: Boolean;
-begin
-  AChange := Default(THotspotFileChange);
-  // "M<Tab>Pfad", "R087<Tab>Alt<Tab>Neu"
-  mTab := Pos(#9, ALine);
-  Result := (mTab >= 2) and ChangeKindOf(UpCase(ALine[1]), mKind, mMoved);
-  if not Result then
-  begin
-    Exit;
-  end;
-  mPath := Copy(ALine, mTab + 1, MaxInt);
-  mOldPath := '';
-  if mMoved then
-  begin
-    mTab := Pos(#9, mPath);
-    if (mTab > 0) and (mKind = THotspotChangeKind.Renamed) then
-    begin
-      mOldPath := TChangedFiles.UnquotePath(Copy(mPath, 1, mTab - 1));
-    end;
-    Result := mTab > 0;
-    mPath := Copy(mPath, mTab + 1, MaxInt);
-  end;
-  Result := Result and (mPath <> '');
-  AChange := THotspotFileChange.Make(TChangedFiles.UnquotePath(mPath), mOldPath, mKind, -1, -1);
-end;
-
-class function TChangedFiles.ParseChanges(const ALines: TArray<string>): TArray<THotspotFileChange>;
-var
-  mLine: string;
-  mChange: THotspotFileChange;
+  mLine, mStatus: string;
+  mParts: TArray<string>;
 begin
   Result := nil;
   for mLine in ALines do
   begin
-    if ChangeOfLine(mLine, mChange) then
+    // "M<Tab>Pfad", "R087<Tab>Alt<Tab>Neu"
+    mParts := mLine.Split([#9]);
+    if (Length(mParts) < 2) or (mParts[0] = '') or (mParts[High(mParts)] = '') then
     begin
-      Result := Result + [mChange];
+      Continue;
+    end;
+    mStatus := UpperCase(mParts[0]);
+    if (mStatus[1] = 'R') and (Length(mParts) = 3) then
+    begin
+      Result := Result + [TChangedFile.Moved(UnquotePath(mParts[1]), UnquotePath(mParts[2]), mStatus = 'R100')];
+    end
+    else if (mStatus = 'A') or ((mStatus[1] = 'C') and (Length(mParts) = 3)) then
+    begin
+      Result := Result + [TChangedFile.Create(UnquotePath(mParts[High(mParts)]), TChangedFileKind.Added)];
+    end
+    else if (mStatus = 'M') or (mStatus = 'T') then
+    begin
+      Result := Result + [TChangedFile.Create(UnquotePath(mParts[1]), TChangedFileKind.Changed)];
+    end
+    else if mStatus = 'D' then
+    begin
+      Result := Result + [TChangedFile.Create(UnquotePath(mParts[1]), TChangedFileKind.Removed)];
     end;
   end;
 end;
 
 class function TChangedFiles.ParseNameStatus(const ALines: TArray<string>): TArray<string>;
 var
-  mChange: THotspotFileChange;
+  mFile: TChangedFile;
 begin
   Result := nil;
-  for mChange in ParseChanges(ALines) do
+  for mFile in ParseChanges(ALines) do
   begin
-    if mChange.Kind <> THotspotChangeKind.Deleted then
+    if mFile.Kind <> TChangedFileKind.Removed then
     begin
-      Result := Result + [mChange.Path];
+      Result := Result + [mFile.Path];
     end;
   end;
 end;
@@ -374,16 +379,27 @@ begin
 end;
 
 class function TChangedFiles.ParseSvnSummarize(const ALines: TArray<string>): TArray<string>;
+begin
+  Result := ParseSvnStatus(ALines, False);
+end;
+
+class function TChangedFiles.ParseSvnChanges(const ALines: TArray<string>): TArray<TChangedFile>;
+const
+  cStates: array[TChangedFileKind] of string = ('MR', 'A', 'D', '');
 var
   mLine, mPath: string;
+  mKind: TChangedFileKind;
 begin
   Result := nil;
   for mLine in ALines do
   begin
-    mPath := SvnPath(mLine, 'AMR');
-    if mPath <> '' then
+    for mKind := Low(TChangedFileKind) to High(TChangedFileKind) do
     begin
-      Result := Result + [mPath];
+      mPath := SvnPath(mLine, cStates[mKind]);
+      if mPath <> '' then
+      begin
+        Result := Result + [TChangedFile.Create(mPath, mKind)];
+      end;
     end;
   end;
 end;

@@ -534,6 +534,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.ChangesCheck.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Overviews.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.SearchCommands.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.CommitCommands.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Analysis.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Navigation.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Completion.pas"/>
@@ -709,6 +710,9 @@
         <DCCReference Include="Source\Core\Core.BreakingChange.Reach.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitSplit.Needs.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitSplit.Protocol.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitSplit.Source.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
         <DCCReference Include="Source\Core\Core.VcsProjects.pas"/>
         <DCCReference Include="Source\Core\Core.CoverageMeasure.pas"/>
@@ -729,6 +733,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="Source\Core\Core.VersionControlChanges.pas"/>
+        <DCCReference Include="Source\Core\Core.VersionControlFolders.pas"/>
         <DCCReference Include="Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="Source\Core\Core.ChangedLines.pas"/>
@@ -742,17 +747,24 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchCleanup.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.CommitSplit.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.CommitSplit.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.ChangedFiles.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnParser.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnMerge.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.LineTrace.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Tools.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Null.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Detection.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Composition.pas"/>
@@ -1026,6 +1038,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupOrder.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.HistorySearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.CommitMessage.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupAffected.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>
@@ -1089,6 +1102,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.TestCases.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Mutants.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Branches.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.VersionTree.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.TestProfile.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Definition.pas"/>

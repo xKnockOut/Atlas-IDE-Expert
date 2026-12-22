@@ -13,6 +13,9 @@ type
   public
     [Test]
     procedure NameStatusRenamedAndDeleted;
+    /// <summary>Art je Datei aus Git und SVN, gelöschte und alte Namen eingeschlossen (#2587).</summary>
+    [Test]
+    procedure ChangesWithKindAndOldName;
     [Test]
     procedure HunksToLines;
     [Test]
@@ -33,10 +36,6 @@ type
     procedure SvnDiffCountsOnlyAddedLines;
     [Test]
     procedure GitAndSvnAgreeOnGaps;
-    /// <summary>Alle Änderungen mit ihrer Art, auch gelöschte und der alte Pfad einer umbenannten Datei (#2585).
-    /// </summary>
-    [Test]
-    procedure ChangesNameTheirKind;
     /// <summary>Projekt- und Konfigurationsdateien weiten die Auswahl aus; SelectAffected bleibt bei den betroffenen
     /// Dateien (#2585).</summary>
     [Test]
@@ -54,7 +53,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.ChangedFiles;
 
 function P(const APath: string): string;
@@ -74,6 +72,35 @@ begin
   Assert.AreEqual('Src/Kunden.pas', mPaths[0]);
   Assert.AreEqual('Src/Neu.pas', mPaths[1]);
   Assert.AreEqual('Src/Form1.dfm', mPaths[2]);
+end;
+
+/// <summary>"Art:Pfad" je Datei, bei Moved mit "<alter Pfad" und "=" bei gleichem Inhalt.</summary>
+function Described(const AFiles: TArray<TChangedFile>): string;
+const
+  cKinds: array[TChangedFileKind] of string = ('M', 'A', 'D', 'R');
+var
+  mFile: TChangedFile;
+begin
+  Result := '';
+  for mFile in AFiles do
+  begin
+    Result := Result + cKinds[mFile.Kind] + ':' + mFile.Path;
+    if mFile.Kind = TChangedFileKind.Moved then
+    begin
+      Result := Result + '<' + mFile.OldPath + BoolToStr(mFile.Same, True).Substring(0, 1);
+    end;
+    Result := Result + '|';
+  end;
+end;
+
+procedure TChangedFilesTests.ChangesWithKindAndOldName;
+begin
+  Assert.AreEqual('M:Src/Kunden.pas|R:Src/Neu.pas<Src/Alt.pasF|R:B/X.pas<A/X.pasT|D:Src/ü.pas|A:Src/Form1.dfm|' +
+    'A:Kopie.pas|M:Typ.pas|', Described(TChangedFiles.ParseChanges(['M'#9'Src/Kunden.pas',
+    'R087'#9'Src/Alt.pas'#9'Src/Neu.pas', 'R100'#9'A/X.pas'#9'B/X.pas', 'D'#9'"Src/\303\274.pas"',
+    'A'#9'Src/Form1.dfm', 'C075'#9'Vorlage.pas'#9'Kopie.pas', 'T'#9'Typ.pas', 'warning: irgendwas', #9, 'M'#9])));
+  Assert.AreEqual('M:Src/A.pas|D:Weg.pas|A:Neu.pas|M:Ersetzt.pas|', Described(TChangedFiles.ParseSvnChanges([
+    'M       Src/A.pas', 'D       Weg.pas', 'A       Neu.pas', 'R       Ersetzt.pas', ' M      Eigenschaft.pas'])));
 end;
 
 procedure TChangedFilesTests.HunksToLines;
@@ -234,29 +261,6 @@ begin
   Assert.AreEqual(1, Integer(Length(mSvn[0].Gaps)));
   Assert.AreEqual(1, mSvn[0].Gaps[0]);
   Assert.AreEqual(1, TChangedFiles.ParseHunks(['+++ b/Src/A.pas', '@@ -2,2 +1,0 @@'])[0].Gaps[0]);
-end;
-
-procedure TChangedFilesTests.ChangesNameTheirKind;
-var
-  mChanges: TArray<THotspotFileChange>;
-begin
-  mChanges := TChangedFiles.ParseChanges(['M'#9'Src/Kunden.pas', 'R087'#9'Src/Alt.pas'#9'"Src/N\303\266u.pas"',
-    'D'#9'Src/Weg.pas', 'A'#9'Src/Form1.dfm', 'C100'#9'Src/A.pas'#9'Src/B.pas', 'T'#9'Src/Link.pas',
-    'warning: irgendwas', 'R100'#9'ohne neuen Namen']);
-  Assert.AreEqual(6, Integer(Length(mChanges)));
-  Assert.AreEqual(Ord(THotspotChangeKind.Modified), Ord(mChanges[0].Kind));
-  Assert.AreEqual('Src/Kunden.pas', mChanges[0].Path);
-  Assert.AreEqual(Ord(THotspotChangeKind.Renamed), Ord(mChanges[1].Kind));
-  Assert.AreEqual('Src/Alt.pas', mChanges[1].OldPath);
-  Assert.AreEqual('Src/N'#$00F6'u.pas', mChanges[1].Path);
-  Assert.AreEqual(Ord(THotspotChangeKind.Deleted), Ord(mChanges[2].Kind));
-  Assert.AreEqual('Src/Weg.pas', mChanges[2].Path);
-  Assert.AreEqual(Ord(THotspotChangeKind.Added), Ord(mChanges[3].Kind));
-  // Eine Kopie ist für die Prüfung eine neue Datei, ihre Vorlage hat sich nicht geändert.
-  Assert.AreEqual(Ord(THotspotChangeKind.Added), Ord(mChanges[4].Kind));
-  Assert.AreEqual('Src/B.pas', mChanges[4].Path);
-  Assert.AreEqual('', mChanges[4].OldPath);
-  Assert.AreEqual(Ord(THotspotChangeKind.Modified), Ord(mChanges[5].Kind));
 end;
 
 procedure TChangedFilesTests.WideningNamesProjectFiles;

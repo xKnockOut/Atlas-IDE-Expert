@@ -88,6 +88,9 @@ type
     /// ATimeoutMs, gestartet über ARunner.</summary>
     constructor Create(const ARunner: IAtlasVcsRunner; const AExecutable, AWorkingDir: string;
       ATimeoutMs: Cardinal);
+    /// <summary>Startet das Programm und liefert die ganze Antwort samt Exit-Code und stderr; ToolMissing ohne
+    /// Programm.</summary>
+    function Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
     /// <summary>Startet das Programm; Outcome Failed bei Exit-Code ungleich 0, ToolMissing ohne Programm.</summary>
     function Run(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>Wie Run für einen Aufruf, der mit dem Server spricht (fetch, pull, push, svn update): LoginNeeded,
@@ -108,8 +111,13 @@ type
   TAtlasVcsCancellation = class
   public
     /// <summary>Wurde der eigene Thread beendet (TThread.Terminate), oder meldet ACancelled einen Abbruch?
-    /// ACancelled = nil: kein zusätzlicher Abbruch.</summary>
+    /// ACancelled = nil: kein zusätzlicher Abbruch. Zwischen Block und Unblock immer False.</summary>
     class function Requested(const ACancelled: TFunc<Boolean>): Boolean; static;
+    /// <summary>Ab hier bricht im eigenen Thread nichts mehr ab, bis Unblock; für kurze Folgen, die eine halb fertige
+    /// Arbeitskopie zurücksetzen. Zeitlimits gelten weiter. Schachtelbar.</summary>
+    class procedure Block; static;
+    /// <summary>Hebt ein Block auf.</summary>
+    class procedure Unblock; static;
   end;
 
 implementation
@@ -137,10 +145,28 @@ begin
   end;
 end;
 
+threadvar
+  /// <summary>So viele Block des Threads sind offen.</summary>
+  GBlocked: Integer;
+
 { TAtlasVcsCancellation }
+
+class procedure TAtlasVcsCancellation.Block;
+begin
+  Inc(GBlocked);
+end;
+
+class procedure TAtlasVcsCancellation.Unblock;
+begin
+  Dec(GBlocked);
+end;
 
 class function TAtlasVcsCancellation.Requested(const ACancelled: TFunc<Boolean>): Boolean;
 begin
+  if GBlocked > 0 then
+  begin
+    Exit(False);
+  end;
   // CheckTerminated wirft im Hauptthread und in fremden Threads; dort gibt es nichts abzubrechen.
   Result := not TThread.CurrentThread.ExternalThread and TThread.CheckTerminated;
   if not Result and Assigned(ACancelled) then
@@ -405,6 +431,14 @@ begin
   if Result then
   begin
     AAnswer := FRunner.Run(FExecutable, AArguments, FWorkingDir, FTimeoutMs);
+  end;
+end;
+
+function TAtlasVcsCommand.Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
+begin
+  if not Start(AArguments, Result) then
+  begin
+    Result.Outcome := TAtlasVcsOutcome.ToolMissing;
   end;
 end;
 

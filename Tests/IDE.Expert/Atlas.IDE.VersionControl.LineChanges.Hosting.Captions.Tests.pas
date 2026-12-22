@@ -28,6 +28,15 @@ type
     procedure EntryCaptionWithAndWithoutSummary;
     [Test]
     procedure CommitTextShowsLocalDate;
+    /// <summary>Hinter einem Merge zeigt der Hover den Commit, der die Zeile geändert hat (#2588).</summary>
+    [Test]
+    procedure OriginEntryReplacesMerge;
+    /// <summary>Git nennt den Commit schon in blame: Der Eintrag bleibt.</summary>
+    [Test]
+    procedure OriginEntryKeepsCommitFromBlame;
+    /// <summary>Kurzer Hash bei Git, „r…“ bei SVN, nichts ohne Merge.</summary>
+    [Test]
+    procedure MergeNotePerKind;
     [Test]
     procedure EndColumnCountsTabsWithoutTrailingSpace;
     [Test]
@@ -134,6 +143,51 @@ procedure TAtlasLineChangesCaptionsTests.CommitTextShowsLocalDate;
 begin
   Assert.AreEqual('Autor: Eva'#10'Datum: 03.02.2026 09:05'#10#10'Bon drucken',
     TAtlasLineChangesCaptions.CommitText(Entry('Eva', 'Bon drucken', 0), EncodeDateTime(2026, 2, 3, 9, 5, 0, 0)));
+end;
+
+procedure TAtlasLineChangesCaptionsTests.OriginEntryReplacesMerge;
+var
+  mOrigin: TAtlasVcsLineOrigin;
+  mEntry: TAtlasVcsBlameLine;
+begin
+  mOrigin := Default(TAtlasVcsLineOrigin);
+  mOrigin.Revision := '48291';
+  mOrigin.Author := 'anna';
+  mOrigin.Date := EncodeDateTime(2026, 12, 20, 8, 0, 0, 0);
+  mOrigin.Message := #10'  Beleg: Kopie je Drucker '#13#10#13#10'Closes #412';
+  mOrigin.Merge := '48302';
+  mOrigin.Path := '/branches/beleg/src/Druck.pas';
+  mEntry := TAtlasLineChangesCaptions.OriginEntry(Entry('bert', '', EncodeDateTime(2026, 12, 21, 8, 0, 0, 0)),
+    mOrigin);
+  Assert.AreEqual('48291', mEntry.Revision);
+  Assert.AreEqual('/branches/beleg/src/Druck.pas', mEntry.RepositoryPath);
+  Assert.AreEqual('anna', mEntry.Author);
+  Assert.AreEqual('Beleg: Kopie je Drucker', mEntry.Summary);
+  Assert.IsTrue(SameDateTime(mOrigin.Date, mEntry.Date));
+  Assert.AreEqual(1, mEntry.Line);
+end;
+
+procedure TAtlasLineChangesCaptionsTests.OriginEntryKeepsCommitFromBlame;
+var
+  mOrigin: TAtlasVcsLineOrigin;
+  mEntry: TAtlasVcsBlameLine;
+begin
+  mOrigin := Default(TAtlasVcsLineOrigin);
+  mOrigin.Merge := '66dfddce01';
+  mEntry := TAtlasLineChangesCaptions.OriginEntry(Entry('bert', 'Betreff', EncodeDate(2026, 12, 21)), mOrigin);
+  Assert.AreEqual('abc1234', mEntry.Revision);
+  Assert.AreEqual('bert', mEntry.Author);
+  Assert.AreEqual('Betreff', mEntry.Summary);
+end;
+
+procedure TAtlasLineChangesCaptionsTests.MergeNotePerKind;
+begin
+  Assert.AreEqual('Merge 66dfddce übersprungen', TAtlasLineChangesCaptions.MergeNote(TAtlasVcsKind.Git,
+    '66dfddce0b1c2d3e4f5061728394a5b6c7d8e9f0'));
+  Assert.AreEqual('Merge r48302 übersprungen', TAtlasLineChangesCaptions.MergeNote(TAtlasVcsKind.Svn, '48302'));
+  Assert.AreEqual('', TAtlasLineChangesCaptions.MergeNote(TAtlasVcsKind.Svn, ''));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('Merge r48302 skipped', TAtlasLineChangesCaptions.MergeNote(TAtlasVcsKind.Svn, '48302'));
 end;
 
 procedure TAtlasLineChangesCaptionsTests.EndColumnCountsTabsWithoutTrailingSpace;

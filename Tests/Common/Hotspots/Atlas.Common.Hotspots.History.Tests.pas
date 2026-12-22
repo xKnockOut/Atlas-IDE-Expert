@@ -20,6 +20,9 @@ type
     procedure SplitsBothRenameForms;
     [Test]
     procedure ParsesSvnXmlWithRename;
+    /// <summary>svn schreibt nach dem Namen eines Elements eine neue Zeile und jedes Attribut für sich.</summary>
+    [Test]
+    procedure ParsesSvnXmlAsPrinted;
     [Test]
     procedure SvnOnlyBelowPrefix;
     [Test]
@@ -175,6 +178,19 @@ begin
   Assert.AreEqual(2, Integer(Length(mCommits[1].Files)), 'Ordner und anderer Branch fallen weg');
   Assert.AreEqual<THotspotChangeKind>(THotspotChangeKind.Added, mCommits[1].Files[0].Kind);
   Assert.AreEqual<THotspotChangeKind>(THotspotChangeKind.Deleted, mCommits[1].Files[1].Kind);
+end;
+
+procedure THotspotHistoryTests.ParsesSvnXmlAsPrinted;
+var
+  mCommits: TArray<THotspotCommit>;
+begin
+  mCommits := THotspotHistory.ParseSvnLog(SvnFixture.Replace('<path ', '<path'#10'   ').Replace('<logentry ',
+    '<logentry'#10'   ').Replace(' kind=', #10'   kind='), '/trunk');
+  Assert.AreEqual(2, Integer(Length(mCommits)));
+  Assert.AreEqual('12', mCommits[0].Revision);
+  Assert.AreEqual(2, Integer(Length(mCommits[0].Files)));
+  Assert.AreEqual('Src/Neu.pas', mCommits[0].Files[0].Path);
+  Assert.AreEqual('Src/Alt.pas', mCommits[0].Files[0].OldPath);
 end;
 
 procedure THotspotHistoryTests.SvnOnlyBelowPrefix;
