@@ -207,6 +207,7 @@ begin
   FTile.UpdateContent;
   Assert.AreEqual(FTile.ScaleValue(40), FTile.BodyHeight);
   FTile.Source := FSource;
+  FFake.TakeCalls;
   FTile.Source := nil;
   Assert.AreEqual(Integer(0), Integer(Length(FTile.Rows.Shown.Rows)));
   FFake.TakeCalls;

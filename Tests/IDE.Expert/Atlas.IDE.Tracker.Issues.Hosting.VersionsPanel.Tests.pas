@@ -255,8 +255,8 @@ end;
 procedure TAtlasTrackerVersionsPanelTests.CommandsStayBelow;
 begin
   Show(TTestVersions.Many(8), cTall);
-  Assert.IsTrue(FPanel.Commands.Parent = FPanel);
-  Assert.IsTrue(FPanel.Rows.Parent <> FPanel, 'nur die Zeilen rollen');
+  Assert.AreSame(FPanel, FPanel.Commands.Parent);
+  Assert.AreSame(FPanel.Scroll, FPanel.Rows.Parent, 'nur die Zeilen rollen');
   Assert.AreEqual(FPanel.Height, FPanel.Commands.Top + FPanel.Commands.Height, 'ganz unten');
   FPanel.Rows.Selected := 2;
   Assert.AreEqual(2, FPanel.Commands.Selected);

@@ -20,6 +20,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.StdCtrls,
   Atlas.Plugin.Style.Palette,
+  Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.Hosting.VersionRows;
 
@@ -48,6 +49,8 @@ type
     cRoomPercent = 40;
     /// <summary>Unter dieser Fensterhöhe (logische Pixel) startet der Abschnitt zugeklappt.</summary>
     cFoldBelow = 260;
+    /// <summary>Kennung in „Leiste anpassen“.</summary>
+    cBarId = 'versions';
   private
     class var FFold: TAtlasTrackerVersionsFold;
   private
@@ -55,6 +58,8 @@ type
     FScroll: TAtlasTrackerVersionsScroll;
     FRows: TAtlasTrackerVersionRowsView;
     FCommands: TAtlasTrackerVersionRowsView;
+    /// <summary>„Leiste anpassen“ des Fensters: entscheidet, ob der Abschnitt zu sehen ist.</summary>
+    FBars: TAtlasBarCustomizer;
     /// <summary>Höhe des Fensters in Pixeln.</summary>
     FRoom: Integer;
     /// <summary>Die Quelle weiß von der laufenden Anzeige.</summary>
@@ -82,6 +87,15 @@ type
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>In ABars anmelden, dem „Leiste anpassen“ des Fensters. Ab dann zeigt und verbirgt nur ABars den
+    /// Abschnitt: Er käme sonst an der falschen Stelle wieder.</summary>
+    procedure JoinBars(ABars: TAtlasBarCustomizer);
+    /// <summary>Nach neuem Stand, neuer Wahl in „Leiste anpassen“ oder mit dem Fenster des Parents: zeigen oder
+    /// verbergen, Höhe setzen und der Quelle melden, ob der Abschnitt zu sehen ist. Nur nach JoinBars.</summary>
+    procedure Arrange;
+    /// <summary>Der Parent ist erschienen oder verschwunden: der Quelle melden, ob der Abschnitt zu sehen ist. Nur nach
+    /// JoinBars.</summary>
+    procedure ParentShowing;
     /// <summary>Stand der Quelle neu lesen.</summary>
     procedure UpdateContent;
     /// <summary>Gibt es etwas zu zeigen? Ohne Tracker, Versionsfeld oder Versionen bleibt das Board, wie es
@@ -114,6 +128,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Math,
   System.UITypes,
   Vcl.Graphics,
@@ -241,6 +256,40 @@ begin
   UpdateContent;
 end;
 
+procedure TAtlasTrackerVersionsPanel.JoinBars(ABars: TAtlasBarCustomizer);
+begin
+  FBars := ABars;
+  FBars.Add(cBarId, TAtlasVersionStrings.Text(TAtlasVersionTextId.Title), [Self]);
+  FBars.SetAvailable(cBarId,
+    function: Boolean
+    begin
+      // Zum Einordnen fragt FBars nach der inneren Höhe des Parents, und die braucht ein Fenster.
+      Result := Parent.HandleAllocated and HasContent;
+    end);
+  FBars.AttachMenu(Self);
+  FBars.OnChanged :=
+    procedure
+    begin
+      Arrange;
+    end;
+end;
+
+procedure TAtlasTrackerVersionsPanel.Arrange;
+begin
+  FBars.Apply;
+  FitTo(Parent.Height);
+  ParentShowing;
+end;
+
+procedure TAtlasTrackerVersionsPanel.ParentShowing;
+begin
+  // Beim Freigeben des Fensters gibt es FBars womöglich schon nicht mehr.
+  if not (csDestroying in ComponentState) then
+  begin
+    Announce(Parent.Showing and not FBars.IsHidden(cBarId));
+  end;
+end;
+
 procedure TAtlasTrackerVersionsPanel.UpdateContent;
 var
   mShown: TAtlasTrackerVersionsView;
@@ -270,7 +319,7 @@ function TAtlasTrackerVersionsPanel.HeadText: string;
 var
   mRow: TAtlasTrackerVersionRow;
 begin
-  Result := TAtlasTrackerVersionRowsView.TitleText(FRows.Shown.Kind);
+  Result := TAtlasTrackerVersionTexts.TitleText(FRows.Shown.Kind);
   if not Folded then
   begin
     Result := cOpenMark + Result;
@@ -283,7 +332,7 @@ begin
     // Im Kopf zählt nur, was noch offen ist.
     mRow.Counts.Blocked := 0;
     Result := Result + cHeadSeparator + mRow.Name + cHeadColon +
-      TAtlasTrackerVersionRowsView.NumbersText(mRow.Counts, True);
+      TAtlasTrackerVersionTexts.NumbersText(mRow.Counts, True);
   end;
 end;
 

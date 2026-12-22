@@ -124,7 +124,7 @@ end;
 
 class function TAtlasTrackerVersionsTileView.TitleText(AKind: TAtlasTrackerVersionKind): string;
 begin
-  Result := TAtlasTrackerVersionRowsView.TitleText(AKind);
+  Result := TAtlasTrackerVersionTexts.TitleText(AKind);
 end;
 
 end.

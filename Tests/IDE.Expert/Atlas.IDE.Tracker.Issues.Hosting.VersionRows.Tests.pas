@@ -270,32 +270,32 @@ var
   mCounts: TAtlasTrackerVersionCounts;
 begin
   mCounts := TTestVersions.Row('v1', 12, 40, 2).Counts;
-  Assert.AreEqual('12 offen · 2 blockiert', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False));
-  Assert.AreEqual('12 offen · 2 bl.', TAtlasTrackerVersionRowsView.NumbersText(mCounts, True));
+  Assert.AreEqual('12 offen · 2 blockiert', TAtlasTrackerVersionTexts.NumbersText(mCounts, False));
+  Assert.AreEqual('12 offen · 2 bl.', TAtlasTrackerVersionTexts.NumbersText(mCounts, True));
   mCounts.BlockedAtLeast := True;
-  Assert.AreEqual('12 offen · mindestens 2 blockiert', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False));
-  Assert.AreEqual('12 offen · ≥ 2 bl.', TAtlasTrackerVersionRowsView.NumbersText(mCounts, True));
+  Assert.AreEqual('12 offen · mindestens 2 blockiert', TAtlasTrackerVersionTexts.NumbersText(mCounts, False));
+  Assert.AreEqual('12 offen · ≥ 2 bl.', TAtlasTrackerVersionTexts.NumbersText(mCounts, True));
   mCounts := TTestVersions.Row('v1', 1, 0, 0).Counts;
-  Assert.AreEqual('1 offen', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False));
+  Assert.AreEqual('1 offen', TAtlasTrackerVersionTexts.NumbersText(mCounts, False));
   mCounts.Blocked := TAtlasTrackerVersionCounts.cUnknown;
-  Assert.AreEqual('1 offen', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False), 'blockiert unbekannt');
+  Assert.AreEqual('1 offen', TAtlasTrackerVersionTexts.NumbersText(mCounts, False), 'blockiert unbekannt');
   mCounts := TTestVersions.Row('v1', 0, 7, 0).Counts;
-  Assert.AreEqual('0 offen', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False));
+  Assert.AreEqual('0 offen', TAtlasTrackerVersionTexts.NumbersText(mCounts, False));
   mCounts := TAtlasTrackerVersionCounts.Unknown;
-  Assert.AreEqual('–', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False));
-  Assert.AreEqual('–', TAtlasTrackerVersionRowsView.NumbersText(mCounts, True));
+  Assert.AreEqual('–', TAtlasTrackerVersionTexts.NumbersText(mCounts, False));
+  Assert.AreEqual('–', TAtlasTrackerVersionTexts.NumbersText(mCounts, True));
   TAtlasStrings.Language := TAtlasLanguage.English;
   mCounts := TTestVersions.Row('v1', 3, 41, 1).Counts;
-  Assert.AreEqual('3 open · 1 blocked', TAtlasTrackerVersionRowsView.NumbersText(mCounts, False));
+  Assert.AreEqual('3 open · 1 blocked', TAtlasTrackerVersionTexts.NumbersText(mCounts, False));
 end;
 
 procedure TAtlasTrackerVersionRowsTests.DateWithoutYear;
 begin
-  Assert.AreEqual('20.11.', TAtlasTrackerVersionRowsView.DateText(EncodeDate(2026, 11, 20)));
-  Assert.AreEqual('ohne Datum', TAtlasTrackerVersionRowsView.DateText(0));
+  Assert.AreEqual('20.11.', TAtlasTrackerVersionTexts.DateText(EncodeDate(2026, 11, 20)));
+  Assert.AreEqual('ohne Datum', TAtlasTrackerVersionTexts.DateText(0));
   TAtlasStrings.Language := TAtlasLanguage.English;
-  Assert.AreEqual('Nov 20', TAtlasTrackerVersionRowsView.DateText(EncodeDate(2026, 11, 20)));
-  Assert.AreEqual('Mar 1', TAtlasTrackerVersionRowsView.DateText(EncodeDate(2027, 3, 1)));
+  Assert.AreEqual('Nov 20', TAtlasTrackerVersionTexts.DateText(EncodeDate(2026, 11, 20)));
+  Assert.AreEqual('Mar 1', TAtlasTrackerVersionTexts.DateText(EncodeDate(2027, 3, 1)));
 end;
 
 procedure TAtlasTrackerVersionRowsTests.HintOfRow;
@@ -306,21 +306,21 @@ begin
   mRow.ReleaseDate := EncodeDate(2026, 11, 20);
   Assert.AreEqual('v2.2.0 · fällig am 20.11.2026' + cBreak + '41 erledigt · 3 offen, davon 1 blockiert' + cBreak +
     'Klick: offene Issues zeigen',
-    TAtlasTrackerVersionRowsView.RowHint(mRow, TAtlasTrackerVersionKind.Version));
+    TAtlasTrackerVersionTexts.RowHint(mRow, TAtlasTrackerVersionKind.Version));
   mRow.ReleaseDate := 0;
   mRow.Counts.BlockedAtLeast := True;
   Assert.AreEqual('v2.2.0 · ohne Datum' + cBreak + '41 erledigt · 3 offen, davon mindestens 1 blockiert' + cBreak +
     'GitHub zählt Pull Requests mit.' + cBreak + 'Klick: offene Issues zeigen',
-    TAtlasTrackerVersionRowsView.RowHint(mRow, TAtlasTrackerVersionKind.Milestone));
+    TAtlasTrackerVersionTexts.RowHint(mRow, TAtlasTrackerVersionKind.Milestone));
   mRow.Counts.Blocked := TAtlasTrackerVersionCounts.cUnknown;
   mRow.Counts.BlockedAtLeast := False;
   Assert.AreEqual('v2.2.0 · ohne Datum' + cBreak + '41 erledigt · 3 offen' + cBreak +
     'Blockierte Issues waren nicht zählbar.' + cBreak + 'Klick: offene Issues zeigen',
-    TAtlasTrackerVersionRowsView.RowHint(mRow, TAtlasTrackerVersionKind.Version));
+    TAtlasTrackerVersionTexts.RowHint(mRow, TAtlasTrackerVersionKind.Version));
   mRow.Counts := TAtlasTrackerVersionCounts.Unknown;
   Assert.AreEqual('v2.2.0 · ohne Datum' + cBreak + 'Offene und erledigte Issues waren nicht zählbar.' + cBreak +
     'Klick: offene Issues zeigen',
-    TAtlasTrackerVersionRowsView.RowHint(mRow, TAtlasTrackerVersionKind.Version));
+    TAtlasTrackerVersionTexts.RowHint(mRow, TAtlasTrackerVersionKind.Version));
 end;
 
 procedure TAtlasTrackerVersionRowsTests.NoticePerStatus;
@@ -333,7 +333,7 @@ procedure TAtlasTrackerVersionRowsTests.NoticePerStatus;
     mView.Status := AStatus;
     mView.Kind := AKind;
     mView.ErrorText := 'Token ungültig';
-    Result := TAtlasTrackerVersionRowsView.NoticeText(mView);
+    Result := TAtlasTrackerVersionTexts.NoticeText(mView);
   end;
 
 const
@@ -357,23 +357,23 @@ var
   mView: TAtlasTrackerVersionsView;
 begin
   mView := TwoVersions;
-  Assert.AreEqual('', TAtlasTrackerVersionRowsView.StatusText(mView));
+  Assert.AreEqual('', TAtlasTrackerVersionTexts.StatusText(mView));
   mView.CountsText := 'Zahlen fehlen: nicht erreichbar';
-  Assert.AreEqual('Zahlen fehlen: nicht erreichbar', TAtlasTrackerVersionRowsView.StatusText(mView));
+  Assert.AreEqual('Zahlen fehlen: nicht erreichbar', TAtlasTrackerVersionTexts.StatusText(mView));
   mView.Stale := True;
   mView.ErrorText := 'nicht erreichbar';
   mView.Fetched := EncodeDateTime(2026, 11, 18, 8, 12, 0, 0);
   Assert.AreEqual('Stand vom ' + FormatDateTime('dd.mm. hh:nn', TTimeZone.Local.ToLocalTime(mView.Fetched)) +
-    ' · nicht erreichbar', TAtlasTrackerVersionRowsView.StatusText(mView));
+    ' · nicht erreichbar', TAtlasTrackerVersionTexts.StatusText(mView));
   mView.Loading := True;
-  Assert.AreEqual('Wird geladen …', TAtlasTrackerVersionRowsView.StatusText(mView));
+  Assert.AreEqual('Wird geladen …', TAtlasTrackerVersionTexts.StatusText(mView));
   // Ohne Zeilen steht der Grund schon im Hinweis.
   mView := Default(TAtlasTrackerVersionsView);
   mView.Status := TAtlasTrackerVersionsStatus.Failed;
   mView.ErrorText := 'nicht erreichbar';
   mView.Stale := True;
   mView.Loading := True;
-  Assert.AreEqual('', TAtlasTrackerVersionRowsView.StatusText(mView));
+  Assert.AreEqual('', TAtlasTrackerVersionTexts.StatusText(mView));
 end;
 
 procedure TAtlasTrackerVersionRowsTests.TitleAndRest;
@@ -381,13 +381,13 @@ const
   cVersion = TAtlasTrackerVersionKind.Version;
   cMilestone = TAtlasTrackerVersionKind.Milestone;
 begin
-  Assert.AreEqual('Versionen', TAtlasTrackerVersionRowsView.TitleText(cVersion));
-  Assert.AreEqual('Meilensteine', TAtlasTrackerVersionRowsView.TitleText(cMilestone));
-  Assert.AreEqual('+ 3 weitere Versionen', TAtlasTrackerVersionRowsView.MoreText(3, cVersion));
-  Assert.AreEqual('+ 1 weitere Version', TAtlasTrackerVersionRowsView.MoreText(1, cVersion));
-  Assert.AreEqual('+ 2 weitere Meilensteine', TAtlasTrackerVersionRowsView.MoreText(2, cMilestone));
-  Assert.AreEqual('+ 1 weiterer Meilenstein', TAtlasTrackerVersionRowsView.MoreText(1, cMilestone));
-  Assert.AreEqual('', TAtlasTrackerVersionRowsView.MoreText(0, cVersion));
+  Assert.AreEqual('Versionen', TAtlasTrackerVersionTexts.TitleText(cVersion));
+  Assert.AreEqual('Meilensteine', TAtlasTrackerVersionTexts.TitleText(cMilestone));
+  Assert.AreEqual('+ 3 weitere Versionen', TAtlasTrackerVersionTexts.MoreText(3, cVersion));
+  Assert.AreEqual('+ 1 weitere Version', TAtlasTrackerVersionTexts.MoreText(1, cVersion));
+  Assert.AreEqual('+ 2 weitere Meilensteine', TAtlasTrackerVersionTexts.MoreText(2, cMilestone));
+  Assert.AreEqual('+ 1 weiterer Meilenstein', TAtlasTrackerVersionTexts.MoreText(1, cMilestone));
+  Assert.AreEqual('', TAtlasTrackerVersionTexts.MoreText(0, cVersion));
 end;
 
 procedure TAtlasTrackerVersionRowsTests.HeightPerWidth;

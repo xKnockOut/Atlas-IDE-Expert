@@ -47,6 +47,25 @@ type
     class function Create(AKind: TAtlasTrackerVersionHitKind; AIndex: Integer): TAtlasTrackerVersionHit; static;
   end;
 
+  /// <summary>Texte der Ansicht in der Sprache der Oberfläche.</summary>
+  TAtlasTrackerVersionTexts = class
+  public
+    /// <summary>„12 offen · 2 blockiert“, AShort „12 offen · 2 bl.“; „–“, wenn offen unbekannt ist.</summary>
+    class function NumbersText(const ACounts: TAtlasTrackerVersionCounts; AShort: Boolean): string; static;
+    /// <summary>„20.11.“ bzw. „ohne Datum“.</summary>
+    class function DateText(ADate: TDateTime): string; static;
+    /// <summary>Tooltip der Zeile ARow.</summary>
+    class function RowHint(const ARow: TAtlasTrackerVersionRow; AKind: TAtlasTrackerVersionKind): string; static;
+    /// <summary>Hinweis anstelle der Zeilen; '' mit Zeilen.</summary>
+    class function NoticeText(const AView: TAtlasTrackerVersionsView): string; static;
+    /// <summary>Zeile unten: lädt, „Stand vom … · Grund“ oder der Grund fehlender Zahlen; '' ohne.</summary>
+    class function StatusText(const AView: TAtlasTrackerVersionsView): string; static;
+    /// <summary>„+ 3 weitere Versionen“; '' ohne.</summary>
+    class function MoreText(AMore: Integer; AKind: TAtlasTrackerVersionKind): string; static;
+    /// <summary>„Versionen“ bzw. „Meilensteine“.</summary>
+    class function TitleText(AKind: TAtlasTrackerVersionKind): string; static;
+  end;
+
   /// <summary>Breite von AText in Pixeln.</summary>
   TAtlasTrackerVersionMeasure = reference to function(const AText: string): Integer;
 
@@ -178,13 +197,6 @@ type
     procedure Post(const AHit: TAtlasTrackerVersionHit; const APoint: TPoint);
     /// <summary>Tastaturfokus nehmen, auch in der Kachel, die kein Formular über sich hat.</summary>
     procedure TakeFocus;
-    /// <summary>Auswahl um ADelta Zeilen versetzen.</summary>
-    procedure Step(ADelta: Integer);
-    /// <summary>Zeile AIndex zeichnen.</summary>
-    procedure DrawRow(ACanvas: TCanvas; const ALine: TAtlasTrackerVersionLine; AIndex: Integer;
-      const AColors: TAtlasColors);
-    /// <summary>Befehle, Fortschritt und Stand zeichnen.</summary>
-    procedure DrawCommands(ACanvas: TCanvas; const ALayout: TAtlasTrackerVersionLayout; const AColors: TAtlasColors);
     /// <summary>Pfeiltasten für die Auswahl statt für den Fokus.</summary>
     procedure WMGetDlgCode(var AMessage: TWMGetDlgCode); message WM_GETDLGCODE;
     /// <summary>Fokus erhalten: Rahmen zeigen.</summary>
@@ -217,20 +229,6 @@ type
     procedure ClickAt(const AHit: TAtlasTrackerVersionHit);
     /// <summary>Inhalt in der Breite AWidth und den Farben AColors auf ACanvas zeichnen, ohne den Grund.</summary>
     procedure DrawTo(ACanvas: TCanvas; AWidth: Integer; const AColors: TAtlasColors);
-    /// <summary>„12 offen · 2 blockiert“, AShort „12 offen · 2 bl.“; „–“, wenn offen unbekannt ist.</summary>
-    class function NumbersText(const ACounts: TAtlasTrackerVersionCounts; AShort: Boolean): string; static;
-    /// <summary>„20.11.“ bzw. „ohne Datum“.</summary>
-    class function DateText(ADate: TDateTime): string; static;
-    /// <summary>Tooltip der Zeile ARow.</summary>
-    class function RowHint(const ARow: TAtlasTrackerVersionRow; AKind: TAtlasTrackerVersionKind): string; static;
-    /// <summary>Hinweis anstelle der Zeilen; '' mit Zeilen.</summary>
-    class function NoticeText(const AView: TAtlasTrackerVersionsView): string; static;
-    /// <summary>Zeile unten: lädt, „Stand vom … · Grund“ oder der Grund fehlender Zahlen; '' ohne.</summary>
-    class function StatusText(const AView: TAtlasTrackerVersionsView): string; static;
-    /// <summary>„+ 3 weitere Versionen“; '' ohne.</summary>
-    class function MoreText(AMore: Integer; AKind: TAtlasTrackerVersionKind): string; static;
-    /// <summary>„Versionen“ bzw. „Meilensteine“.</summary>
-    class function TitleText(AKind: TAtlasTrackerVersionKind): string; static;
     /// <summary>Gezeigter Stand mit höchstens so vielen Zeilen wie erlaubt.</summary>
     property Shown: TAtlasTrackerVersionsView read FShown;
     /// <summary>Gewählte Zeile; -1 ohne.</summary>
@@ -270,6 +268,8 @@ const
   // Maße in logischen Pixeln.
   cInset = 8;
   cGap = 8;
+  /// <summary>Lücken zwischen Name, Balken, Zahlen und Datum.</summary>
+  cWideGaps = 3;
   cWideRow = 26;
   cNarrowRow = 42;
   /// <summary>Zeilen einer zweizeiligen Version: Abstand oben, Höhe je Zeile.</summary>
@@ -391,6 +391,8 @@ begin
       ASource.Browse;
     TAtlasTrackerVersionHitKind.Notice:
       ASource.AssignProject;
+    TAtlasTrackerVersionHitKind.None:
+      Exit;
   end;
 end;
 
@@ -401,6 +403,186 @@ class function TAtlasTrackerVersionHit.Create(AKind: TAtlasTrackerVersionHitKind
 begin
   Result.Kind := AKind;
   Result.Index := AIndex;
+end;
+
+{ TAtlasTrackerVersionTexts }
+
+class function TAtlasTrackerVersionTexts.NumbersText(const ACounts: TAtlasTrackerVersionCounts;
+  AShort: Boolean): string;
+var
+  mBlocked: Integer;
+begin
+  if ACounts.Open < 0 then
+  begin
+    Exit(cUnknownNumber);
+  end;
+  if ACounts.Open = 1 then
+  begin
+    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.OpenCountOne);
+  end
+  else
+  begin
+    Result := TAtlasVersionStrings.Fmt(TAtlasVersionTextId.OpenCount, [ACounts.Open]);
+  end;
+  mBlocked := BlockedOf(ACounts);
+  if mBlocked <= 0 then
+  begin
+    Exit;
+  end;
+  Result := Result + cPartSeparator;
+  if AShort then
+  begin
+    if ACounts.BlockedAtLeast then
+    begin
+      Result := Result + cAtLeastSign;
+    end;
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.BlockedShort, [mBlocked]);
+  end
+  else if ACounts.BlockedAtLeast then
+  begin
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.BlockedAtLeast, [mBlocked]);
+  end
+  else
+  begin
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.BlockedCount, [mBlocked]);
+  end;
+end;
+
+class function TAtlasTrackerVersionTexts.DateText(ADate: TDateTime): string;
+begin
+  if ADate = 0 then
+  begin
+    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoDate);
+  end
+  else
+  begin
+    // Feste Namen der Monate, passend zum englischen Text; das Datum ist schon ein Kalendertag.
+    Result := FormatDateTime(TAtlasVersionStrings.Text(TAtlasVersionTextId.DayShort), ADate,
+      TFormatSettings.Invariant);
+  end;
+end;
+
+class function TAtlasTrackerVersionTexts.RowHint(const ARow: TAtlasTrackerVersionRow;
+  AKind: TAtlasTrackerVersionKind): string;
+var
+  mBlocked: Integer;
+begin
+  Result := ARow.Name + cPartSeparator;
+  if ARow.ReleaseDate = 0 then
+  begin
+    Result := Result + TAtlasVersionStrings.Text(TAtlasVersionTextId.NoDate);
+  end
+  else
+  begin
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintDue, [FormatDateTime(
+      TAtlasVersionStrings.Text(TAtlasVersionTextId.DayLong), ARow.ReleaseDate, TFormatSettings.Invariant)]);
+  end;
+  mBlocked := BlockedOf(ARow.Counts);
+  Result := Result + sLineBreak;
+  if not ARow.Counts.Known then
+  begin
+    Result := Result + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintCountsUnknown);
+  end
+  else if mBlocked <= 0 then
+  begin
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintCountsPlain, [ARow.Counts.Done,
+      ARow.Counts.Open]);
+    if mBlocked < 0 then
+    begin
+      Result := Result + sLineBreak + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintBlockedUnknown);
+    end;
+  end
+  else if ARow.Counts.BlockedAtLeast then
+  begin
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintCountsAtLeast, [ARow.Counts.Done,
+      ARow.Counts.Open, mBlocked]);
+  end
+  else
+  begin
+    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintCounts, [ARow.Counts.Done, ARow.Counts.Open,
+      mBlocked]);
+  end;
+  if AKind = TAtlasTrackerVersionKind.Milestone then
+  begin
+    Result := Result + sLineBreak + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintPulls);
+  end;
+  Result := Result + sLineBreak + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintClick);
+end;
+
+class function TAtlasTrackerVersionTexts.NoticeText(const AView: TAtlasTrackerVersionsView): string;
+begin
+  case AView.Status of
+    TAtlasTrackerVersionsStatus.NoProject:
+      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoProject);
+    TAtlasTrackerVersionsStatus.NoTracker:
+      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoTracker);
+    TAtlasTrackerVersionsStatus.NoField:
+      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoField);
+    TAtlasTrackerVersionsStatus.NoVersions:
+      if AView.Kind = TAtlasTrackerVersionKind.Milestone then
+      begin
+        Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoMilestones);
+      end
+      else
+      begin
+        Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoVersions);
+      end;
+    TAtlasTrackerVersionsStatus.Loading:
+      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.Loading);
+    TAtlasTrackerVersionsStatus.Failed:
+      Result := AView.ErrorText;
+  else
+    Result := '';
+  end;
+end;
+
+class function TAtlasTrackerVersionTexts.StatusText(const AView: TAtlasTrackerVersionsView): string;
+begin
+  Result := '';
+  if AView.Status <> TAtlasTrackerVersionsStatus.Ready then
+  begin
+    Exit;
+  end;
+  if AView.Loading then
+  begin
+    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.Loading);
+  end
+  else if AView.Stale and (AView.Fetched > 0) then
+  begin
+    Result := TAtlasVersionStrings.Fmt(TAtlasVersionTextId.Stale, [FormatDateTime(
+      TAtlasVersionStrings.Text(TAtlasVersionTextId.DayShort) + cTimeFormat,
+      TTimeZone.Local.ToLocalTime(AView.Fetched), TFormatSettings.Invariant), AView.ErrorText]);
+  end
+  else
+  begin
+    Result := AView.CountsText;
+  end;
+end;
+
+class function TAtlasTrackerVersionTexts.MoreText(AMore: Integer; AKind: TAtlasTrackerVersionKind): string;
+const
+  cOne: array[TAtlasTrackerVersionKind] of TAtlasVersionTextId = (TAtlasVersionTextId.MoreVersionsOne,
+    TAtlasVersionTextId.MoreMilestonesOne);
+  cMany: array[TAtlasTrackerVersionKind] of TAtlasVersionTextId = (TAtlasVersionTextId.MoreVersions,
+    TAtlasVersionTextId.MoreMilestones);
+begin
+  Result := '';
+  if AMore = 1 then
+  begin
+    Result := TAtlasVersionStrings.Text(cOne[AKind]);
+  end
+  else if AMore > 1 then
+  begin
+    Result := TAtlasVersionStrings.Fmt(cMany[AKind], [AMore]);
+  end;
+end;
+
+class function TAtlasTrackerVersionTexts.TitleText(AKind: TAtlasTrackerVersionKind): string;
+const
+  cTitles: array[TAtlasTrackerVersionKind] of TAtlasVersionTextId = (TAtlasVersionTextId.Title,
+    TAtlasVersionTextId.TitleMilestones);
+begin
+  Result := TAtlasVersionStrings.Text(cTitles[AKind]);
 end;
 
 { TAtlasTrackerVersionLayout }
@@ -446,7 +628,7 @@ begin
   Result := 0;
   for mIndex := 0 to High(Rows) do
   begin
-    Rows[mIndex].NumbersText := TAtlasTrackerVersionRowsView.NumbersText(FInput.View.Rows[mIndex].Counts, AShort);
+    Rows[mIndex].NumbersText := TAtlasTrackerVersionTexts.NumbersText(FInput.View.Rows[mIndex].Counts, AShort);
     Result := Max(Result, TextWidth(Rows[mIndex].NumbersText));
   end;
 end;
@@ -458,7 +640,7 @@ begin
   Result := 0;
   for mRow in FInput.View.Rows do
   begin
-    Result := Max(Result, TextWidth(TAtlasTrackerVersionRowsView.DateText(mRow.ReleaseDate)));
+    Result := Max(Result, TextWidth(TAtlasTrackerVersionTexts.DateText(mRow.ReleaseDate)));
   end;
 end;
 
@@ -470,7 +652,7 @@ begin
   mGap := Scaled(cGap);
   mDates := DatesWidth;
   mNumbers := FillNumbers(False);
-  mSpace := FInput.Width - 2 * Scaled(cInset) - 3 * mGap - mDates;
+  mSpace := FInput.Width - 2 * Scaled(cInset) - cWideGaps * mGap - mDates;
   mName := Min(FInput.Width * cNamePercent div cPercent, Scaled(cNameMax));
   if mSpace - mName - mNumbers < Scaled(cBarMin) then
   begin
@@ -508,7 +690,7 @@ begin
     Rows[mIndex].Bounds := Rect(0, mLine.Top, FInput.Width, mLine.Bottom);
     mMiddle := mLine.Top + Scaled(cNarrowTop) + Scaled(cNarrowLine);
     mLeft := Max(mLine.Left,
-      mLine.Right - TextWidth(TAtlasTrackerVersionRowsView.DateText(FInput.View.Rows[mIndex].ReleaseDate)));
+      mLine.Right - TextWidth(TAtlasTrackerVersionTexts.DateText(FInput.View.Rows[mIndex].ReleaseDate)));
     Rows[mIndex].Date := Rect(mLeft, mLine.Top + Scaled(cNarrowTop), mLine.Right, mMiddle);
     Rows[mIndex].Name := Rect(mLine.Left, mLine.Top + Scaled(cNarrowTop), Max(mLine.Left, mLeft - Scaled(cGap)),
       mMiddle);
@@ -541,7 +723,7 @@ begin
   begin
     PlaceNarrow;
   end;
-  mText := TAtlasTrackerVersionRowsView.MoreText(FInput.View.More, FInput.View.Kind);
+  mText := TAtlasTrackerVersionTexts.MoreText(FInput.View.More, FInput.View.Kind);
   if mText <> '' then
   begin
     More := Fitted(TakeLine(cMoreHeight), mText);
@@ -553,7 +735,7 @@ var
   mSpace, mLines: Integer;
 begin
   mSpace := Max(1, FInput.Width - 2 * Scaled(cInset));
-  mLines := 1 + TextWidth(TAtlasTrackerVersionRowsView.NoticeText(FInput.View)) * cWrapPercent div cPercent div mSpace;
+  mLines := 1 + TextWidth(TAtlasTrackerVersionTexts.NoticeText(FInput.View)) * cWrapPercent div cPercent div mSpace;
   Notice := TakeLine(Max(cNoticeHeight, cNoticePad + mLines * cNoticeLine));
 end;
 
@@ -631,7 +813,7 @@ begin
     begin
       Result.PlaceCommands;
     end;
-    mText := TAtlasTrackerVersionRowsView.StatusText(AInput.View);
+    mText := TAtlasTrackerVersionTexts.StatusText(AInput.View);
     if mText <> '' then
     begin
       Result.Status := Result.Fitted(Result.TakeLine(cStatusHeight), mText);
@@ -833,7 +1015,7 @@ begin
   mHit := HitIn(ALayout, AX, AY);
   case mHit.Kind of
     TAtlasTrackerVersionHitKind.Row:
-      Result := RowHint(FShown.Rows[mHit.Index], FShown.Kind);
+      Result := TAtlasTrackerVersionTexts.RowHint(FShown.Rows[mHit.Index], FShown.Kind);
     TAtlasTrackerVersionHitKind.Release:
       begin
         mActive := FShown.Rows[ActiveRow];
@@ -847,12 +1029,15 @@ begin
     TAtlasTrackerVersionHitKind.None:
       if ALayout.Status.Contains(Point(AX, AY)) then
       begin
-        Result := CommandHint('', StatusText(FShown), ALayout.Status);
+        Result := CommandHint('', TAtlasTrackerVersionTexts.StatusText(FShown), ALayout.Status);
       end
       else if ALayout.Progress.Contains(Point(AX, AY)) then
       begin
         Result := CommandHint('', FShown.Progress, ALayout.Progress);
       end;
+  else
+    // Menü, „Abbrechen“, „+ n weitere“ und Hinweis stehen vollständig da.
+    Exit;
   end;
 end;
 
@@ -962,11 +1147,6 @@ begin
   end;
 end;
 
-procedure TAtlasTrackerVersionRowsView.Step(ADelta: Integer);
-begin
-  Selected := EnsureRange(ActiveRow + ADelta, 0, High(FShown.Rows));
-end;
-
 procedure TAtlasTrackerVersionRowsView.KeyDown(var Key: Word; Shift: TShiftState);
 var
   mActive: Integer;
@@ -979,9 +1159,9 @@ begin
   mActive := ActiveRow;
   case Key of
     VK_UP:
-      Step(-1);
+      Selected := Max(0, mActive - 1);
     VK_DOWN:
-      Step(1);
+      Selected := Min(High(FShown.Rows), mActive + 1);
     VK_RETURN:
       if mActive >= 0 then
       begin
@@ -1097,43 +1277,38 @@ begin
   end;
 end;
 
-procedure TAtlasTrackerVersionRowsView.DrawRow(ACanvas: TCanvas; const ALine: TAtlasTrackerVersionLine;
-  AIndex: Integer; const AColors: TAtlasColors);
+/// <summary>Zeile ARow in den Flächen ALine zeichnen, ohne den Rahmen der Auswahl.</summary>
+procedure DrawRow(ACanvas: TCanvas; const ALine: TAtlasTrackerVersionLine; const ARow: TAtlasTrackerVersionRow;
+  const AColors: TAtlasColors);
 var
-  mRow: TAtlasTrackerVersionRow;
   mAlign: Cardinal;
 begin
-  mRow := FShown.Rows[AIndex];
-  DrawLine(ACanvas, mRow.Name, ALine.Name, AColors.Text, DT_LEFT);
-  DrawLine(ACanvas, DateText(mRow.ReleaseDate), ALine.Date, AColors.Muted, DT_RIGHT);
+  DrawLine(ACanvas, ARow.Name, ALine.Name, AColors.Text, DT_LEFT);
+  DrawLine(ACanvas, TAtlasTrackerVersionTexts.DateText(ARow.ReleaseDate), ALine.Date, AColors.Muted, DT_RIGHT);
   mAlign := DT_LEFT;
   if not ALine.Bar.IsEmpty then
   begin
-    DrawBar(ACanvas, ALine.Bar, mRow.Counts, AColors);
+    DrawBar(ACanvas, ALine.Bar, ARow.Counts, AColors);
     mAlign := DT_RIGHT;
   end;
   DrawLine(ACanvas, ALine.NumbersText, ALine.Numbers, AColors.Text, mAlign);
-  if (AIndex = FSelected) or (Focused and (AIndex = ActiveRow)) then
-  begin
-    DrawFrame(ACanvas, Rect(ALine.Bounds.Left + cFrameInset, ALine.Bounds.Top, ALine.Bounds.Right - cFrameInset,
-      ALine.Bounds.Bottom), AColors.Text);
-  end;
 end;
 
-procedure TAtlasTrackerVersionRowsView.DrawCommands(ACanvas: TCanvas; const ALayout: TAtlasTrackerVersionLayout;
-  const AColors: TAtlasColors);
+/// <summary>Befehle der Zeile AActive, Fortschritt und Stand aus AView in den Flächen ALayout zeichnen.</summary>
+procedure DrawCommands(ACanvas: TCanvas; const AView: TAtlasTrackerVersionsView; AActive: Integer;
+  const ALayout: TAtlasTrackerVersionLayout; const AColors: TAtlasColors);
 var
   mRow: TAtlasTrackerVersionRow;
 begin
-  if FShown.Rows <> nil then
+  if AActive >= 0 then
   begin
-    mRow := FShown.Rows[ActiveRow];
+    mRow := AView.Rows[AActive];
     DrawLine(ACanvas, mRow.ReleaseText, ALayout.Release, CommandColor(mRow.ReleaseLocked, AColors), DT_LEFT);
     DrawLine(ACanvas, mRow.MoveText, ALayout.Move, CommandColor(mRow.MoveLocked, AColors), DT_LEFT);
   end;
-  DrawLine(ACanvas, FShown.Progress, ALayout.Progress, AColors.Text, DT_LEFT);
+  DrawLine(ACanvas, AView.Progress, ALayout.Progress, AColors.Text, DT_LEFT);
   DrawLine(ACanvas, TAtlasVersionStrings.Text(TAtlasVersionTextId.Cancel), ALayout.Cancel, AColors.Accent, DT_LEFT);
-  DrawLine(ACanvas, StatusText(FShown), ALayout.Status, AColors.Muted, DT_LEFT);
+  DrawLine(ACanvas, TAtlasTrackerVersionTexts.StatusText(AView), ALayout.Status, AColors.Muted, DT_LEFT);
 end;
 
 procedure TAtlasTrackerVersionRowsView.DrawTo(ACanvas: TCanvas; AWidth: Integer; const AColors: TAtlasColors);
@@ -1147,15 +1322,22 @@ begin
   ACanvas.Font.Assign(Font);
   for mIndex := 0 to High(mLayout.Rows) do
   begin
-    DrawRow(ACanvas, mLayout.Rows[mIndex], mIndex, AColors);
+    DrawRow(ACanvas, mLayout.Rows[mIndex], FShown.Rows[mIndex], AColors);
+    if (mIndex = FSelected) or (Focused and (mIndex = ActiveRow)) then
+    begin
+      mRect := mLayout.Rows[mIndex].Bounds;
+      DrawFrame(ACanvas, Rect(mRect.Left + cFrameInset, mRect.Top, mRect.Right - cFrameInset, mRect.Bottom),
+        AColors.Text);
+    end;
   end;
-  DrawLine(ACanvas, MoreText(FShown.More, FShown.Kind), mLayout.More, AColors.Accent, DT_LEFT);
-  DrawCommands(ACanvas, mLayout, AColors);
+  DrawLine(ACanvas, TAtlasTrackerVersionTexts.MoreText(FShown.More, FShown.Kind), mLayout.More, AColors.Accent,
+    DT_LEFT);
+  DrawCommands(ACanvas, FShown, ActiveRow, mLayout, AColors);
   if mLayout.Notice.IsEmpty then
   begin
     Exit;
   end;
-  mText := NoticeText(FShown);
+  mText := TAtlasTrackerVersionTexts.NoticeText(FShown);
   mRect := mLayout.Notice;
   Inc(mRect.Top, ScaleValue(cNoticePad) div 2);
   ACanvas.Font.Color := ToColor(AColors.Muted);
@@ -1170,184 +1352,6 @@ begin
   ACanvas.Brush.Style := bsClear;
   DrawText(ACanvas.Handle, PChar(mText), Length(mText), mRect, DT_LEFT or DT_WORDBREAK or DT_NOPREFIX or
     DT_END_ELLIPSIS);
-end;
-
-class function TAtlasTrackerVersionRowsView.NumbersText(const ACounts: TAtlasTrackerVersionCounts;
-  AShort: Boolean): string;
-var
-  mBlocked: Integer;
-begin
-  if ACounts.Open < 0 then
-  begin
-    Exit(cUnknownNumber);
-  end;
-  if ACounts.Open = 1 then
-  begin
-    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.OpenCountOne);
-  end
-  else
-  begin
-    Result := TAtlasVersionStrings.Fmt(TAtlasVersionTextId.OpenCount, [ACounts.Open]);
-  end;
-  mBlocked := BlockedOf(ACounts);
-  if mBlocked <= 0 then
-  begin
-    Exit;
-  end;
-  Result := Result + cPartSeparator;
-  if AShort then
-  begin
-    if ACounts.BlockedAtLeast then
-    begin
-      Result := Result + cAtLeastSign;
-    end;
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.BlockedShort, [mBlocked]);
-  end
-  else if ACounts.BlockedAtLeast then
-  begin
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.BlockedAtLeast, [mBlocked]);
-  end
-  else
-  begin
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.BlockedCount, [mBlocked]);
-  end;
-end;
-
-class function TAtlasTrackerVersionRowsView.DateText(ADate: TDateTime): string;
-begin
-  if ADate = 0 then
-  begin
-    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoDate);
-  end
-  else
-  begin
-    // Feste Namen der Monate, passend zum englischen Text; das Datum ist schon ein Kalendertag.
-    Result := FormatDateTime(TAtlasVersionStrings.Text(TAtlasVersionTextId.DayShort), ADate,
-      TFormatSettings.Invariant);
-  end;
-end;
-
-class function TAtlasTrackerVersionRowsView.RowHint(const ARow: TAtlasTrackerVersionRow;
-  AKind: TAtlasTrackerVersionKind): string;
-var
-  mBlocked: Integer;
-begin
-  Result := ARow.Name + cPartSeparator;
-  if ARow.ReleaseDate = 0 then
-  begin
-    Result := Result + TAtlasVersionStrings.Text(TAtlasVersionTextId.NoDate);
-  end
-  else
-  begin
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintDue, [FormatDateTime(
-      TAtlasVersionStrings.Text(TAtlasVersionTextId.DayLong), ARow.ReleaseDate, TFormatSettings.Invariant)]);
-  end;
-  mBlocked := BlockedOf(ARow.Counts);
-  Result := Result + sLineBreak;
-  if not ARow.Counts.Known then
-  begin
-    Result := Result + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintCountsUnknown);
-  end
-  else if mBlocked <= 0 then
-  begin
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintCountsPlain, [ARow.Counts.Done,
-      ARow.Counts.Open]);
-    if mBlocked < 0 then
-    begin
-      Result := Result + sLineBreak + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintBlockedUnknown);
-    end;
-  end
-  else if ARow.Counts.BlockedAtLeast then
-  begin
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintCountsAtLeast, [ARow.Counts.Done,
-      ARow.Counts.Open, mBlocked]);
-  end
-  else
-  begin
-    Result := Result + TAtlasVersionStrings.Fmt(TAtlasVersionTextId.HintCounts, [ARow.Counts.Done, ARow.Counts.Open,
-      mBlocked]);
-  end;
-  if AKind = TAtlasTrackerVersionKind.Milestone then
-  begin
-    Result := Result + sLineBreak + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintPulls);
-  end;
-  Result := Result + sLineBreak + TAtlasVersionStrings.Text(TAtlasVersionTextId.HintClick);
-end;
-
-class function TAtlasTrackerVersionRowsView.NoticeText(const AView: TAtlasTrackerVersionsView): string;
-begin
-  case AView.Status of
-    TAtlasTrackerVersionsStatus.NoProject:
-      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoProject);
-    TAtlasTrackerVersionsStatus.NoTracker:
-      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoTracker);
-    TAtlasTrackerVersionsStatus.NoField:
-      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoField);
-    TAtlasTrackerVersionsStatus.NoVersions:
-      if AView.Kind = TAtlasTrackerVersionKind.Milestone then
-      begin
-        Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoMilestones);
-      end
-      else
-      begin
-        Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.NoVersions);
-      end;
-    TAtlasTrackerVersionsStatus.Loading:
-      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.Loading);
-    TAtlasTrackerVersionsStatus.Failed:
-      Result := AView.ErrorText;
-  else
-    Result := '';
-  end;
-end;
-
-class function TAtlasTrackerVersionRowsView.StatusText(const AView: TAtlasTrackerVersionsView): string;
-begin
-  Result := '';
-  if AView.Status <> TAtlasTrackerVersionsStatus.Ready then
-  begin
-    Exit;
-  end;
-  if AView.Loading then
-  begin
-    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.Loading);
-  end
-  else if AView.Stale and (AView.Fetched > 0) then
-  begin
-    Result := TAtlasVersionStrings.Fmt(TAtlasVersionTextId.Stale, [FormatDateTime(
-      TAtlasVersionStrings.Text(TAtlasVersionTextId.DayShort) + cTimeFormat,
-      TTimeZone.Local.ToLocalTime(AView.Fetched), TFormatSettings.Invariant), AView.ErrorText]);
-  end
-  else
-  begin
-    Result := AView.CountsText;
-  end;
-end;
-
-class function TAtlasTrackerVersionRowsView.MoreText(AMore: Integer; AKind: TAtlasTrackerVersionKind): string;
-const
-  cOne: array[TAtlasTrackerVersionKind] of TAtlasVersionTextId = (TAtlasVersionTextId.MoreVersionsOne,
-    TAtlasVersionTextId.MoreMilestonesOne);
-  cMany: array[TAtlasTrackerVersionKind] of TAtlasVersionTextId = (TAtlasVersionTextId.MoreVersions,
-    TAtlasVersionTextId.MoreMilestones);
-begin
-  Result := '';
-  if AMore = 1 then
-  begin
-    Result := TAtlasVersionStrings.Text(cOne[AKind]);
-  end
-  else if AMore > 1 then
-  begin
-    Result := TAtlasVersionStrings.Fmt(cMany[AKind], [AMore]);
-  end;
-end;
-
-class function TAtlasTrackerVersionRowsView.TitleText(AKind: TAtlasTrackerVersionKind): string;
-const
-  cTitles: array[TAtlasTrackerVersionKind] of TAtlasVersionTextId = (TAtlasVersionTextId.Title,
-    TAtlasVersionTextId.TitleMilestones);
-begin
-  Result := TAtlasVersionStrings.Text(cTitles[AKind]);
 end;
 
 end.
