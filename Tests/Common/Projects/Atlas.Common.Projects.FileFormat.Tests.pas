@@ -72,6 +72,12 @@ type
     /// geändert, wie unter einem Ordner.</summary>
     [Test]
     procedure SingleFileOfOtherTypeStaysUntouched;
+    /// <summary>Ein Abschnitt mit Pfad gilt nur für die Dateien darunter, nicht für alle mit dieser Endung.</summary>
+    [Test]
+    procedure EditorConfigSectionsFollowFolder;
+    /// <summary>charset = unset nimmt den Wert einer allgemeineren Angabe zurück: wieder UTF-8 mit BOM.</summary>
+    [Test]
+    procedure UnsetCharsetRestoresDefault;
     /// <summary>Text und JSON des Laufs nennen Pfad, Befund und Korrektur.</summary>
     [Test]
     procedure ScanOutputNamesFindings;
@@ -394,6 +400,34 @@ begin
       mJson.Free;
     end;
   end;
+end;
+
+procedure TFileFormatCheckTests.EditorConfigSectionsFollowFolder;
+var
+  mOptions: TFileFormatScanOptions;
+  mReport: TFileFormatReport;
+begin
+  Put('.editorconfig', Bytes('root = true'#10'[vendor/**.pas]'#10'end_of_line = lf'#10'charset = utf-8'#10));
+  Put('src' + PathDelim + 'A.pas', WithBom('unit A;'#13#10'end.'#13#10));
+  Put('vendor' + PathDelim + 'x' + PathDelim + 'B.pas', Bytes('unit B;'#10'end.'#10));
+  mOptions := Default(TFileFormatScanOptions);
+  mOptions.Root := FFolder;
+  mReport := TFileFormatScan.Run([FFolder], mOptions);
+  Assert.AreEqual(2, mReport.Files);
+  Assert.AreEqual(0, mReport.Remaining, TFileFormatScan.Text(mReport));
+end;
+
+procedure TFileFormatCheckTests.UnsetCharsetRestoresDefault;
+var
+  mStyle: TFormatStyle;
+  mRoot: Boolean;
+  mRule: TFileFormatExpectation;
+begin
+  mStyle := TFormatStyle.Default;
+  TEditorConfig.Apply('[*]'#10'charset = latin1'#10'[*.pas]'#10'charset = unset'#10, 'Unit1.pas', mStyle, mRoot);
+  mRule := TFileFormatExpectation.ForFile('Unit1.pas').WithStyle(mStyle);
+  Assert.IsTrue(mRule.Bom);
+  Assert.IsTrue(mRule.Utf8);
 end;
 
 procedure TFileFormatCheckTests.ScanOutputNamesFindings;
