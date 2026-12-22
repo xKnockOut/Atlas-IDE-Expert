@@ -1080,7 +1080,8 @@ var
   mMemo: TMemo;
 begin
   mMemo := FEditor.Memo;
-  if FEditor.Rules = nil then
+  // Das Memo weist bei ReadOnly nur seine eigenen Tasten ab, nicht das Setzen des Textes (#2437).
+  if mMemo.ReadOnly or (FEditor.Rules = nil) then
   begin
     Exit;
   end;

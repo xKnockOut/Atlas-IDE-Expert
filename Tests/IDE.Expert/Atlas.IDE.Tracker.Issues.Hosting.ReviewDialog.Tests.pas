@@ -56,6 +56,9 @@ type
     /// <summary>Der Hinweis der Sperre bleibt, solange sie gilt; andere Hinweise löscht eine Freigabe nicht.</summary>
     [Test]
     procedure NotesOutliveLockChanges;
+    /// <summary>Gibt erst die Wahl eines Ergebnisses „Senden“ frei, verschwindet der Hinweis der Sperre.</summary>
+    [Test]
+    procedure ChoiceClearsLockNote;
     /// <summary>Sperren aus der Anfrage gelten beim Öffnen, der Grund steht auch am einfachen Kommentarfeld.</summary>
     [Test]
     procedure AskLocksApplyOnOpen;
@@ -441,6 +444,29 @@ begin
     mDialog.ShowNote('Netzfehler');
     mDialog.Parts.Locks.Apply(TAtlasTrackerWriteLocks.None);
     Assert.AreEqual('Netzfehler', mDialog.Parts.Note.Caption);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerReviewDialogTests.ChoiceClearsLockNote;
+var
+  mDialog: TAtlasTrackerReviewDialog;
+begin
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, Built(0), ReviewRules, 'ok');
+  try
+    mDialog.SetStates(TArray<string>.Create('Verifiziert', 'Offen'), Rules);
+    mDialog.Parts.Locks.Apply(Locks('', cReason));
+    mDialog.Parts.Editor.Events.Send(mDialog);
+    Assert.AreEqual(cReason, mDialog.Parts.Note.Caption);
+    mDialog.Parts.Choice.ItemIndex := 1;
+    mDialog.Parts.Choice.OnChange(mDialog.Parts.Choice);
+    Assert.IsTrue(mDialog.Parts.Send.Enabled);
+    Assert.AreEqual('', mDialog.Parts.Note.Caption, 'der Grund gilt nicht mehr');
+    mDialog.ShowNote('Netzfehler');
+    mDialog.Parts.Choice.ItemIndex := 0;
+    mDialog.Parts.Choice.OnChange(mDialog.Parts.Choice);
+    Assert.AreEqual('Netzfehler', mDialog.Parts.Note.Caption, 'anderer Hinweis bleibt');
   finally
     mDialog.Free;
   end;

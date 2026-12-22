@@ -57,11 +57,15 @@ type
     /// <summary>Die Sperre trifft beim Tippen ein: Die Vorschläge zum angefangenen Wort gehen zu.</summary>
     [Test]
     procedure LockClosesSuggestions;
+    /// <summary>Strg+B, Strg+I und Strg+Umschalt+K ändern den gesperrten Text nicht, den freien wieder.</summary>
+    [Test]
+    procedure LockIgnoresStyleKeys;
   end;
 
 implementation
 
 uses
+  System.Classes,
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Tests.CommentDraftFake,
@@ -167,6 +171,27 @@ begin
   Assert.AreEqual<TAtlasCommentTriggerKind>(TAtlasCommentTriggerKind.Mention, FEditor.Suggest.Trigger.Kind);
   FLock.Apply(True, cReason);
   Assert.AreEqual<TAtlasCommentTriggerKind>(TAtlasCommentTriggerKind.None, FEditor.Suggest.Trigger.Kind);
+end;
+
+procedure TAtlasCommentLockTests.LockIgnoresStyleKeys;
+
+  /// <summary>Drückt AKey mit AShift im Kommentarfeld.</summary>
+  procedure Press(AKey: Word; AShift: TShiftState);
+  begin
+    FEditor.Memo.OnKeyDown(FEditor.Memo, AKey, AShift);
+  end;
+
+begin
+  FEditor.Rules := TAtlasCommentRules.Create;
+  FEditor.Memo.SelectAll;
+  FLock.Apply(True, cReason);
+  Press(Ord('B'), [ssCtrl]);
+  Press(Ord('I'), [ssCtrl]);
+  Press(Ord('K'), [ssCtrl, ssShift]);
+  Assert.AreEqual('Getippt', FEditor.Memo.Text);
+  FLock.Apply(True, '');
+  Press(Ord('B'), [ssCtrl]);
+  Assert.AreEqual('**Getippt**', FEditor.Memo.Text, 'wieder frei');
 end;
 
 initialization

@@ -679,6 +679,8 @@ begin
   mLocks.Comment := 'kein Recht';
   mChange := mLocks.Allowed(FullChange);
   Assert.AreEqual('', mChange.Comment);
+  Assert.AreEqual('', mChange.DuplicateNote, 'Ersatz für „Duplikat“ wäre auch ein Kommentar');
+  Assert.AreEqual('#418', mChange.DuplicateOf);
   Assert.AreEqual('Erledigt', mChange.State);
   Assert.AreEqual<TAtlasTrackerAssign>(TAtlasTrackerAssign.User, mChange.Assign);
 end;
