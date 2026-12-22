@@ -65,6 +65,15 @@ type
     /// </summary>
     [Test]
     procedure UnknownPackageGivesExitCode3;
+    /// <summary>ANSI-Datei im Arbeitsverzeichnis: gelesen wie die alte Fassung aus git.</summary>
+    [Test]
+    procedure ReadsAnsiWorkingFile;
+    /// <summary>Gesperrte Unit: Fehler mit ihrem Namen statt einer Ausnahme.</summary>
+    [Test]
+    procedure LockedUnitGivesExitCode3;
+    /// <summary>Nicht schreibbare Ausgabedatei: Exit-Code 3; 1 hieße, die CI würde scheitern.</summary>
+    [Test]
+    procedure UnwritableOutputGivesExitCode3;
     /// <summary>Text und JSON nennen dieselben Treffer, Hinweise und Skripte.</summary>
     [Test]
     procedure TextAndJsonCarryTheSameFacts;
@@ -224,6 +233,21 @@ begin
       AJson := mSelf.FJson;
       AError := mSelf.FError;
       Result := not mSelf.FCheckFails;
+    end;
+end;
+
+/// <summary>AGit, dessen „git show“ APage liefert; eigene Routine, damit sich die Methodenreferenz nicht selbst
+/// festhält.</summary>
+function WithOldPage(const AGit: TCheckCiGit; const APage: string): TCheckCiGit;
+begin
+  Result :=
+    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      Result := AGit(ARoot, AArgs, AOutput);
+      if AArgs[0] = 'show' then
+      begin
+        AOutput := APage;
+      end;
     end;
 end;
 
@@ -389,6 +413,52 @@ end;
 const
   /// <summary>„Zähler“ und die Zeile mit der erzeugten Zahl in Windows-1252.</summary>
   cAnsiPage: array[0..5] of Byte = (Ord('Z'), $E4, Ord('h'), Ord('l'), Ord('e'), Ord('r'));
+
+procedure TCheckCiTests.ReadsAnsiWorkingFile;
+var
+  mRequest: TCheckCiRequest;
+  mHost: TCheckCiHost;
+  mBytes: TBytes;
+begin
+  WriteFile(TCheckCiPlan.cGeneratedFile, '{"files":[],"mixed":[{"path":"docs/MCP.md","script":"S.ps1",' +
+    '"numbersIn":["check rules"]}]}');
+  SetLength(mBytes, Length(cAnsiPage));
+  Move(cAnsiPage[0], mBytes[0], Length(cAnsiPage));
+  TDirectory.CreateDirectory(TPath.Combine(FRoot, 'docs'));
+  TFile.WriteAllBytes(TPath.Combine(TPath.Combine(FRoot, 'docs'), 'MCP.md'),
+    mBytes + TEncoding.ASCII.GetBytes(#13#10'13 check rules'#13#10));
+  FStatus := 'M'#9'docs/MCP.md'#10;
+  mHost := Host;
+  mHost.Git := WithOldPage(mHost.Git, 'Z'#$00E4'hler'#10'12 check rules'#10);
+  mRequest := Request;
+  Assert.AreEqual(1, Integer(Length(TCheckCi.Run(mRequest, mHost).Generated)));
+end;
+
+procedure TCheckCiTests.LockedUnitGivesExitCode3;
+var
+  mFile: TFileStream;
+  mResult: TCheckCiResult;
+begin
+  mFile := TFileStream.Create(TPath.Combine(FRoot, 'Packages/Atlas.IDE.A/Source/X.pas'.Replace('/', PathDelim)),
+    fmOpenReadWrite or fmShareExclusive);
+  try
+    mResult := TCheckCi.Run(Request, Host);
+  finally
+    mFile.Free;
+  end;
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.Contains(mResult.Error, 'X.pas');
+end;
+
+procedure TCheckCiTests.UnwritableOutputGivesExitCode3;
+var
+  mOptions: TCommandLineOptions;
+begin
+  // Der Ordner der Ausgabedatei ist eine Datei.
+  mOptions := TCommandLineOptions.Parse(['--check-ci', '--packages', 'Atlas.IDE.B', '--output',
+    TPath.Combine(TPath.Combine(FRoot, 'Tools/CI/check-ci.json'.Replace('/', PathDelim)), 'aus.txt')]);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, TCheckCi.RunCommandLine(mOptions, Host));
+end;
 
 procedure TCheckCiTests.TextAndJsonCarryTheSameFacts;
 var

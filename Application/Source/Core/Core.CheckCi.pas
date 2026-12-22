@@ -119,7 +119,8 @@ type
     class function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
       const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean; static;
     /// <summary>--check-ci: Bericht nach --format (text, json) auf stdout bzw. in --output; Exit-Code wie
-    /// TCheckCiResult.ExitCode, 3 bei anderem Format.</summary>
+    /// TCheckCiResult.ExitCode, 3 bei anderem Format und bei jeder Ausnahme (nicht schreibbare Ausgabedatei).
+    /// </summary>
     class function RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer; static;
   end;
 
@@ -136,13 +137,14 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Encoding,
+  Atlas.Text.Files,
   Atlas.Text.GeneratedFiles,
   Core.Linter.Output;
 
 type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
-    TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated,
+    Unreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated,
     ResultIncomplete, NoReason, BadOutput, NotInProject, UnknownPackages, Unaffected, ToolMissing, TimedOut, Cancelled,
     NotRun, ExitCode);
 {$SCOPEDENUMS OFF}
@@ -379,22 +381,54 @@ begin
   end;
 end;
 
-/// <summary>Hat sich die uses-Klausel von AChange seit ABase geändert? Neue Quelldateien mit uses: ja.</summary>
-function UsesChanged(const AHost: TCheckCiHost; const ARoot, ABase: string; const AChange: TCheckCiChange): Boolean;
-var
-  mOld, mNew, mFile: string;
+/// <summary>Datei APath (ab der Wurzel ARoot, mit "/") auf der Platte.</summary>
+function WorkingFile(const ARoot, APath: string): string;
 begin
-  mFile := TPath.Combine(ARoot, AChange.Path.Replace('/', PathDelim));
-  if AChange.Deleted or not TCheckCiPlan.IsSource(AChange.Path) or not TFile.Exists(mFile) then
-  begin
-    Exit(False);
+  Result := TPath.Combine(ARoot, APath.Replace('/', PathDelim));
+end;
+
+/// <summary>Text der Datei APath im Arbeitsverzeichnis, entschlüsselt wie ihre alte Fassung aus git (RunText):
+/// TEncoding.UTF8 wirft in Delphi bei einer ANSI-Datei. False mit Datei und Grund in AError, wenn sie nicht lesbar
+/// ist (gesperrt, keine Rechte).</summary>
+function ReadWorkingFile(const ARoot, APath: string; out AText, AError: string): Boolean;
+begin
+  AText := '';
+  AError := '';
+  try
+    AText := TTextEncodingProbe.DecodeMixedLines(TFile.ReadAllBytes(WorkingFile(ARoot, APath)));
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      AError := cTexts[TCheckCiText.Unreadable].Fmt([APath, E.Message]);
+      Result := False;
+    end;
   end;
-  mNew := TFile.ReadAllText(mFile, TEncoding.UTF8);
-  if AChange.Added or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path], mOld) then
+end;
+
+/// <summary>Trägt in AChange ein, ob sich die uses-Klausel seit ABase geändert hat; neue Quelldateien mit uses: ja.
+/// False mit Grund in AError, wenn die Datei nicht lesbar ist.</summary>
+function FillUses(const AHost: TCheckCiHost; const ARoot, ABase: string; var AChange: TCheckCiChange;
+  out AError: string): Boolean;
+var
+  mOld, mNew: string;
+begin
+  AError := '';
+  if AChange.Deleted or not TCheckCiPlan.IsSource(AChange.Path) or
+    not TFile.Exists(WorkingFile(ARoot, AChange.Path)) then
+  begin
+    Exit(True);
+  end;
+  Result := ReadWorkingFile(ARoot, AChange.Path, mNew, AError);
+  if AChange.Added or not Result or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path], mOld) then
   begin
     mOld := '';
   end;
-  Result := not TCheckCiPlan.SameUses(mOld, mNew);
+  AChange.UsesChanged := not TCheckCiPlan.SameUses(mOld, mNew);
 end;
 
 /// <summary>Änderungen seit ABase laut Git; False mit Grund in AError.</summary>
@@ -414,7 +448,7 @@ begin
   AChanges := TCheckCiPlan.ParseGit(mStatus, mUntracked);
   for mIndex := 0 to High(AChanges) do
   begin
-    AChanges[mIndex].UsesChanged := UsesChanged(AHost, ARoot, ABase, AChanges[mIndex]);
+    Result := Result and FillUses(AHost, ARoot, ABase, AChanges[mIndex], AError);
   end;
 end;
 
@@ -423,14 +457,14 @@ function TableOf(const ARoot: string; out ATable: TCheckCiTable; out AError: str
 var
   mFile: string;
 begin
-  mFile := TPath.Combine(ARoot, TCheckCiPlan.cTableFile.Replace('/', PathDelim));
+  mFile := WorkingFile(ARoot, TCheckCiPlan.cTableFile);
   try
     ATable := TCheckCiPlan.ParseTable(TFile.ReadAllText(mFile, TEncoding.UTF8));
     Result := True;
   except
     on E: Exception do
     begin
-      AError := cTexts[TCheckCiText.TableUnreadable].Fmt([string(TCheckCiPlan.cTableFile), E.Message]);
+      AError := cTexts[TCheckCiText.Unreadable].Fmt([string(TCheckCiPlan.cTableFile), E.Message]);
       Result := False;
     end;
   end;
@@ -458,53 +492,57 @@ begin
   end;
 end;
 
-/// <summary>Gemischte Dateien (README.md) aus AResult.Scope.Changed, an denen sich seit AResult.Base nur die
-/// erzeugten Zahlen geändert haben; Änderungen von Hand sind erlaubt und fehlen.</summary>
-function NumbersChanged(const AHost: TCheckCiHost; const ARoot: string; const AResult: TCheckCiResult;
-  const AMixed: TArray<TTextGeneratedFile>): TArray<TCheckCiGenerated>;
+/// <summary>Ergänzt AResult.Generated um die gemischten Dateien (README.md) aus AResult.Scope.Changed, an denen sich
+/// seit AResult.Base nur die erzeugten Zahlen geändert haben; Änderungen von Hand sind erlaubt und fehlen. False mit
+/// Grund in AResult.Error, wenn eine nicht lesbar ist.</summary>
+function AddNumbersChanged(const AHost: TCheckCiHost; const ARoot: string; const AMixed: TArray<TTextGeneratedFile>;
+  var AResult: TCheckCiResult): Boolean;
 var
   mGenerated: TCheckCiGenerated;
   mEntry: TTextGeneratedFile;
-  mFile, mOld: string;
+  mOld, mNew: string;
 begin
-  Result := nil;
+  Result := True;
   for mGenerated in TCheckCiPlan.GeneratedChanged(AResult.Scope.Changed, AMixed) do
   begin
-    mFile := TPath.Combine(ARoot, mGenerated.Path.Replace('/', PathDelim));
-    if TFile.Exists(mFile) and TTextGeneratedFiles.Find(AMixed, mGenerated.Path, mEntry) and
-      AHost.Git(ARoot, ['show', AResult.Base.Commit + ':' + mGenerated.Path], mOld) and
-      TTextGeneratedFiles.OnlyNumbersChanged(mEntry, mOld, TFile.ReadAllText(mFile, TEncoding.UTF8)) then
+    if Result and TFile.Exists(WorkingFile(ARoot, mGenerated.Path)) and
+      TTextGeneratedFiles.Find(AMixed, mGenerated.Path, mEntry) and
+      AHost.Git(ARoot, ['show', AResult.Base.Commit + ':' + mGenerated.Path], mOld) then
     begin
-      Result := Result + [mGenerated];
-      Result[High(Result)].NumbersOnly := True;
+      Result := ReadWorkingFile(ARoot, mGenerated.Path, mNew, AResult.Error);
+      if Result and TTextGeneratedFiles.OnlyNumbersChanged(mEntry, mOld, mNew) then
+      begin
+        AResult.Generated := AResult.Generated + [mGenerated];
+        AResult.Generated[High(AResult.Generated)].NumbersOnly := True;
+      end;
     end;
   end;
 end;
 
 /// <summary>Trägt die geänderten erzeugten Dateien laut generated-files.json in AResult.Generated ein; ohne die Liste
-/// und außerhalb von Prepare keine. False mit Grund in AResult.Error, wenn die Liste ungültig ist.</summary>
+/// und außerhalb von Prepare keine. False mit Grund in AResult.Error, wenn die Liste ungültig oder eine Datei nicht
+/// lesbar ist.</summary>
 function FillGenerated(const AHost: TCheckCiHost; const ARoot: string; var AResult: TCheckCiResult): Boolean;
 var
   mFile: string;
   mTable: TTextGeneratedTable;
 begin
-  mFile := TPath.Combine(ARoot, TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim));
+  mFile := WorkingFile(ARoot, TCheckCiPlan.cGeneratedFile);
   if not AResult.Base.FromPrepare or not TFile.Exists(mFile) then
   begin
     Exit(True);
   end;
   try
     mTable := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(mFile, TEncoding.UTF8));
-    AResult.Generated := TCheckCiPlan.GeneratedChanged(AResult.Scope.Changed, mTable.Files) +
-      NumbersChanged(AHost, ARoot, AResult, mTable.Mixed);
-    Result := True;
   except
     on E: Exception do
     begin
-      AResult.Error := cTexts[TCheckCiText.TableUnreadable].Fmt([string(TCheckCiPlan.cGeneratedFile), E.Message]);
-      Result := False;
+      AResult.Error := cTexts[TCheckCiText.Unreadable].Fmt([string(TCheckCiPlan.cGeneratedFile), E.Message]);
+      Exit(False);
     end;
   end;
+  AResult.Generated := TCheckCiPlan.GeneratedChanged(AResult.Scope.Changed, mTable.Files);
+  Result := AddNumbersChanged(AHost, ARoot, mTable.Mixed, AResult);
 end;
 
 /// <summary>Wurzel, Stand, Änderungen und Tabelle; False mit AResult.Error.</summary>
@@ -878,10 +916,31 @@ begin
     end;
 end;
 
-class function TCheckCi.RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer;
+/// <summary>Führt --check-ci nach AOptions aus und gibt den Bericht als JSON (AJson) oder Text aus; Exit-Code.
+/// </summary>
+function Report(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost; AJson: Boolean): Integer;
 var
   mRequest: TCheckCiRequest;
   mResult: TCheckCiResult;
+begin
+  mRequest := Default(TCheckCiRequest);
+  mRequest.Folder := GetCurrentDir;
+  mRequest.Since := AOptions.CheckCiSince;
+  mRequest.Packages := AOptions.CheckCiPackages;
+  mResult := TCheckCi.Run(mRequest, AHost);
+  if AJson then
+  begin
+    TLinterOutput.Write(AOptions, TCheckCi.Json(mResult));
+  end
+  else
+  begin
+    TLinterOutput.Write(AOptions, TCheckCi.Text(mResult));
+  end;
+  Result := mResult.ExitCode;
+end;
+
+class function TCheckCi.RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer;
+var
   mJson: Boolean;
 begin
   TLinterOutput.Warnings(AOptions);
@@ -891,20 +950,16 @@ begin
     TLinterOutput.Error(cTexts[TCheckCiText.Formats].Text);
     Exit(TFindingsOutput.cExitFailure);
   end;
-  mRequest := Default(TCheckCiRequest);
-  mRequest.Folder := GetCurrentDir;
-  mRequest.Since := AOptions.CheckCiSince;
-  mRequest.Packages := AOptions.CheckCiPackages;
-  mResult := TCheckCi.Run(mRequest, AHost);
-  if mJson then
-  begin
-    TLinterOutput.Write(AOptions, TCheckCi.Json(mResult));
-  end
-  else
-  begin
-    TLinterOutput.Write(AOptions, TCheckCi.Text(mResult));
+  try
+    Result := Report(AOptions, AHost, mJson);
+  except
+    on E: Exception do
+    begin
+      // Sonst endete der Lauf mit 1, was hieße: Die CI würde scheitern.
+      TLinterOutput.Error(Format('%s: %s', [E.ClassName, E.Message]));
+      Result := TFindingsOutput.cExitFailure;
+    end;
   end;
-  Result := mResult.ExitCode;
 end;
 
 initialization
