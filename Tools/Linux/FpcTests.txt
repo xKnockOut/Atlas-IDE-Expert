@@ -2333,6 +2333,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests

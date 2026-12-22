@@ -7364,6 +7364,17 @@
       "x-issue": "#2661",
       "x-parent": "buildPipeline.delivery"
     },
+    "BuildEventsView": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.buildEvents",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Build-Ereignisse anzeigen“ anbieten",
+      "x-captionEn": "Offer the “Show build events” command",
+      "x-issue": "#3950",
+      "x-parent": "buildPipeline.enabled"
+    },
     "BuildDeploymentCheck": {
       "type": "string",
       "enum": [

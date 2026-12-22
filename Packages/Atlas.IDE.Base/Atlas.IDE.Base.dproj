@@ -930,6 +930,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.CheckOnSave.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Target.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Events.pas"/>
         <DCCReference Include="Source\Core\Compile\Atlas.IDE.Base.Core.Compile.CheckOnSave.pas"/>
         <DCCReference Include="Source\Platform\Compile\Atlas.IDE.Base.Platform.Compile.Progress.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas"/>
