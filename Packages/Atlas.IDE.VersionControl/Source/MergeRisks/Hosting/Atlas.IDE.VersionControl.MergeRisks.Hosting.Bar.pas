@@ -1,7 +1,8 @@
-﻿/// <summary>Leiste der Merge-Risiken über TAtlasEscapeBar oben im Code-Editor jedes Editorfensters.</summary>
+﻿/// <summary>Leiste der Merge-Risiken oben im Code-Editor jedes Editorfensters.</summary>
 /// <remarks>
-/// Leiste der Merge-Risiken (#3637) über TAtlasEscapeBar: oben im Code-Editor jedes Editorfensters, bis sie jemand
-/// schließt oder zusammengeführt wird. Die IDE sperrt Leisten bei jedem Wechsel des Reiters, und neue Editorfenster
+/// Leiste der Merge-Risiken (#3637): eine Hinweisleiste (TAtlasNoticeBar) über TAtlasEscapeBar oben im Code-Editor
+/// jedes Editorfensters, bis sie jemand schließt oder zusammengeführt wird; anders als die Leiste über erzeugten Dateien
+/// hängt sie nicht an der Datei. Die IDE sperrt Leisten bei jedem Wechsel des Reiters, und neue Editorfenster
 /// haben noch keine: Refresh gibt sie frei bzw. legt sie an, eingereiht, denn beim Ereignis ist der Wechsel noch
 /// nicht fertig. Sie steht womöglich länger, darum bleibt Esc frei. Klicks gehen eingereiht an
 /// den Rückruf: Der Klick kann die Leiste entfernen, sie steht dann aber noch in ihrem MouseUp.</remarks>
@@ -31,8 +32,8 @@ type
     procedure Apply(ABar: TControl);
     /// <summary>Leisten aller Editorfenster anlegen bzw. einordnen und auffrischen.</summary>
     procedure Arrange;
-    /// <summary>Reicht den Klick eingereiht an den Rückruf, falls er dann noch gilt.</summary>
-    procedure Clicked(AButton: TAtlasMergeRiskButton);
+    /// <summary>Reicht den Klick auf Knopf AIndex eingereiht an den Rückruf, falls er dann noch gilt.</summary>
+    procedure Clicked(AIndex: Integer);
   public
     /// <summary>Bereitet die Leiste vor; sie erscheint erst mit Show.</summary>
     constructor Create;
@@ -53,7 +54,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.EditorBars.Host,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView;
+  Atlas.Vcl.Controls.NoticeBar,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions;
 
 { TAtlasIdeMergeRisksBar }
 
@@ -75,24 +77,32 @@ end;
 
 function TAtlasIdeMergeRisksBar.NewBar: TControl;
 var
-  mView: TAtlasMergeRisksBarView;
+  mBar: TAtlasNoticeBar;
   mHost: TAtlasEditorBarHost;
 begin
   mHost := FBars.Host;
-  mView := TAtlasMergeRisksBarView.Create(nil);
-  mView.OnButton := Clicked;
-  mView.OnDisabled := mHost.Disabled;
-  Apply(mView);
-  Result := mView;
+  mBar := TAtlasNoticeBar.Create(nil);
+  mBar.OnButton :=
+    procedure(const AKey: string; AButton: Integer)
+    begin
+      Clicked(AButton);
+    end;
+  mBar.OnDisabled :=
+    procedure(ASender: TObject)
+    begin
+      mHost.Disabled(ASender);
+    end;
+  Apply(mBar);
+  Result := mBar;
 end;
 
 procedure TAtlasIdeMergeRisksBar.Apply(ABar: TControl);
 var
-  mView: TAtlasMergeRisksBarView;
+  mBar: TAtlasNoticeBar;
 begin
-  mView := ABar as TAtlasMergeRisksBarView;
-  mView.SetColors(TAtlasIdeStyle.BarColors(TAtlasSettings.Current.BreadcrumbsIdeColors));
-  mView.SetView(FView);
+  mBar := ABar as TAtlasNoticeBar;
+  mBar.SetColors(TAtlasIdeStyle.BarColors(TAtlasSettings.Current.BreadcrumbsIdeColors));
+  mBar.SetView(TAtlasMergeRisksCaptions.Notice(FView));
 end;
 
 procedure TAtlasIdeMergeRisksBar.Arrange;
@@ -104,8 +114,12 @@ begin
     end);
 end;
 
-procedure TAtlasIdeMergeRisksBar.Clicked(AButton: TAtlasMergeRiskButton);
+procedure TAtlasIdeMergeRisksBar.Clicked(AIndex: Integer);
+var
+  mButton: TAtlasMergeRiskButton;
 begin
+  // Sofort bestimmen: Bis der Klick an der Reihe ist, kann die Leiste schon einen anderen Stand zeigen.
+  mButton := TAtlasMergeRisksCaptions.Buttons(FView)[AIndex];
   FBars.Post(
     procedure
     var
@@ -115,7 +129,7 @@ begin
       mOnButton := FOnButton;
       if Assigned(mOnButton) then
       begin
-        mOnButton(AButton);
+        mOnButton(mButton);
       end;
     end);
 end;

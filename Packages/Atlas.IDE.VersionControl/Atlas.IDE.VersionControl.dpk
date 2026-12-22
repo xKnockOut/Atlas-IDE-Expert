@@ -70,7 +70,6 @@ contains
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.pas',
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.pas',
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView.pas',
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar.pas',
   Atlas.IDE.VersionControl.Shell.SettingsPart in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas',
   Atlas.IDE.VersionControl.Shell.SettingsKind in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas',

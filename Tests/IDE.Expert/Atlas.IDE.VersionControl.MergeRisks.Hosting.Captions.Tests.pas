@@ -45,7 +45,9 @@ type
     [Test]
     procedure ConflictsComeFirst;
     [Test]
-    procedure EveryButtonHasCaptionAndHint;
+    procedure NoticeWarnsWithBothTexts;
+    [Test]
+    procedure NoticeHasOnlyOfferedButtons;
   end;
 
 implementation
@@ -53,6 +55,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Editor.NoticeBar,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.VersionControl.MergeRisks.Contract,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions;
@@ -102,6 +105,24 @@ end;
 function BarOf(AConflicts, AFindings: Integer): TAtlasMergeRiskBarView;
 begin
   Result := TAtlasMergeRisksCaptions.Bar(Target, Report(AConflicts, AFindings));
+end;
+
+/// <summary>Knöpfe der Hinweisleiste zu AView als „Ord:Beschriftung;“; jeder braucht einen Hinweis.</summary>
+function ButtonsOf(const AView: TAtlasMergeRiskBarView): string;
+var
+  mButtons: TArray<TAtlasMergeRiskButton>;
+  mNotice: TAtlasNoticeView;
+  mIndex: Integer;
+begin
+  Result := '';
+  mButtons := TAtlasMergeRisksCaptions.Buttons(AView);
+  mNotice := TAtlasMergeRisksCaptions.Notice(AView);
+  Assert.AreEqual(Integer(Length(mButtons)), Integer(Length(mNotice.Buttons)));
+  for mIndex := 0 to High(mButtons) do
+  begin
+    Result := Result + Format('%d:%s;', [Ord(mButtons[mIndex]), mNotice.Buttons[mIndex].Caption]);
+    Assert.AreNotEqual('', mNotice.Buttons[mIndex].Hint);
+  end;
 end;
 
 { TAtlasMergeRisksCaptionsTests }
@@ -286,16 +307,28 @@ begin
   Assert.AreEqual('Bon.pas (1)', mList.Groups[1].Caption);
 end;
 
-procedure TAtlasMergeRisksCaptionsTests.EveryButtonHasCaptionAndHint;
+procedure TAtlasMergeRisksCaptionsTests.NoticeWarnsWithBothTexts;
 var
-  mButton: TAtlasMergeRiskButton;
+  mView: TAtlasMergeRiskBarView;
+  mNotice: TAtlasNoticeView;
 begin
-  for mButton := Low(TAtlasMergeRiskButton) to High(TAtlasMergeRiskButton) do
-  begin
-    Assert.AreNotEqual('', TAtlasMergeRisksCaptions.ButtonText(mButton));
-    Assert.AreNotEqual('', TAtlasMergeRisksCaptions.ButtonHint(mButton));
-  end;
-  Assert.AreEqual('Trotzdem zusammenführen', TAtlasMergeRisksCaptions.ButtonText(TAtlasMergeRiskButton.Merge));
+  mView := TAtlasMergeRisksCaptions.Bar(Target, Report(0, 2));
+  mNotice := TAtlasMergeRisksCaptions.Notice(mView);
+  Assert.AreEqual(mView.Text, mNotice.Text);
+  Assert.AreEqual(mView.ShortText, mNotice.ShortText);
+  Assert.IsTrue(mNotice.Warning);
+end;
+
+procedure TAtlasMergeRisksCaptionsTests.NoticeHasOnlyOfferedButtons;
+var
+  mView: TAtlasMergeRiskBarView;
+begin
+  mView := Default(TAtlasMergeRiskBarView);
+  Assert.AreEqual('2:✕;', ButtonsOf(mView), 'schließen geht immer');
+  mView.CanShow := True;
+  Assert.AreEqual('0:Anzeigen;2:✕;', ButtonsOf(mView));
+  mView.CanMerge := True;
+  Assert.AreEqual('0:Anzeigen;1:Trotzdem zusammenführen;2:✕;', ButtonsOf(mView));
 end;
 
 initialization

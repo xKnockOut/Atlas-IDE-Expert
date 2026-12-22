@@ -10,6 +10,7 @@ interface
 
 uses
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Editor.NoticeBar,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.VersionControl.MergeRisks.Contract;
 
@@ -32,10 +33,10 @@ type
     /// <summary>Liste für das Ergebnisfenster.</summary>
     class function Results(const ATarget: TAtlasVcsMergeTarget; const AReport: TAtlasMergeRiskReport):
       TAtlasResultsItemList; static;
-    /// <summary>Beschriftung eines Knopfs der Leiste.</summary>
-    class function ButtonText(AButton: TAtlasMergeRiskButton): string; static;
-    /// <summary>Hinweis zu einem Knopf der Leiste.</summary>
-    class function ButtonHint(AButton: TAtlasMergeRiskButton): string; static;
+    /// <summary>Knöpfe der Leiste zum Zustand AView, von links nach rechts.</summary>
+    class function Buttons(const AView: TAtlasMergeRiskBarView): TArray<TAtlasMergeRiskButton>; static;
+    /// <summary>Inhalt der Hinweisleiste zum Zustand AView; ihre Knöpfe stehen wie in Buttons.</summary>
+    class function Notice(const AView: TAtlasMergeRiskBarView): TAtlasNoticeView; static;
   end;
 
 implementation
@@ -297,20 +298,38 @@ begin
   end;
 end;
 
-class function TAtlasMergeRisksCaptions.ButtonText(AButton: TAtlasMergeRiskButton): string;
-const
-  cButtons: array[TAtlasMergeRiskButton] of TAtlasMergeRisksTextId = (TAtlasMergeRisksTextId.ButtonShow,
-    TAtlasMergeRisksTextId.ButtonMerge, TAtlasMergeRisksTextId.ButtonClose);
+class function TAtlasMergeRisksCaptions.Buttons(const AView: TAtlasMergeRiskBarView): TArray<TAtlasMergeRiskButton>;
 begin
-  Result := TAtlasMergeRisksTexts.Text(cButtons[AButton]);
+  Result := nil;
+  if AView.CanShow then
+  begin
+    Result := Result + [TAtlasMergeRiskButton.Show];
+  end;
+  if AView.CanMerge then
+  begin
+    Result := Result + [TAtlasMergeRiskButton.Merge];
+  end;
+  Result := Result + [TAtlasMergeRiskButton.Close];
 end;
 
-class function TAtlasMergeRisksCaptions.ButtonHint(AButton: TAtlasMergeRiskButton): string;
+class function TAtlasMergeRisksCaptions.Notice(const AView: TAtlasMergeRiskBarView): TAtlasNoticeView;
 const
+  cCaptions: array[TAtlasMergeRiskButton] of TAtlasMergeRisksTextId = (TAtlasMergeRisksTextId.ButtonShow,
+    TAtlasMergeRisksTextId.ButtonMerge, TAtlasMergeRisksTextId.ButtonClose);
   cHints: array[TAtlasMergeRiskButton] of TAtlasMergeRisksTextId = (TAtlasMergeRisksTextId.HintShow,
     TAtlasMergeRisksTextId.HintMerge, TAtlasMergeRisksTextId.HintClose);
+var
+  mButton: TAtlasMergeRiskButton;
 begin
-  Result := TAtlasMergeRisksTexts.Text(cHints[AButton]);
+  Result := Default(TAtlasNoticeView);
+  Result.Text := AView.Text;
+  Result.ShortText := AView.ShortText;
+  Result.Warning := True;
+  for mButton in Buttons(AView) do
+  begin
+    Result.Buttons := Result.Buttons + [TAtlasNoticeButton.Create(TAtlasMergeRisksTexts.Text(cCaptions[mButton]),
+      TAtlasMergeRisksTexts.Text(cHints[mButton]))];
+  end;
 end;
 
 end.

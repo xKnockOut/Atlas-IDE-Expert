@@ -3538,12 +3538,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.MergeRisks.Plan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Consent.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Selection.pas"/>

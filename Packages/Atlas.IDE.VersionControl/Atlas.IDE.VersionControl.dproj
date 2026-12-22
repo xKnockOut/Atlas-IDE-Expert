@@ -126,7 +126,6 @@
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.pas"/>
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.pas"/>
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.pas"/>
-        <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView.pas"/>
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas"/>
