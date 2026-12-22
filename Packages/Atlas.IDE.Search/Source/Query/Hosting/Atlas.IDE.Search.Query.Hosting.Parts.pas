@@ -170,8 +170,8 @@ type
     /// <summary>Der letzte einfache Klick traf den Pfeil einer Gruppe; DblClick klappt dann um, statt zu öffnen.
     /// </summary>
     FClickedMark: Boolean;
-    /// <summary>Liegt X, Y auf dem Pfeil einer Gruppe? AIndex ist ihre gezeigte Zeile.</summary>
-    function HitsMark(X, Y: Integer; out AIndex: Integer): Boolean;
+    /// <summary>Liegt AX, AY auf dem Pfeil einer Gruppe? AIndex ist ihre gezeigte Zeile.</summary>
+    function HitsMark(AX, AY: Integer; out AIndex: Integer): Boolean;
     /// <summary>Bestimmt die gezeigten Zeilen aus Antwort und aufgeklappten Gruppen.</summary>
     procedure UpdateLines;
     /// <summary>Text der ersten Spalte der Zeile ALine, mit Pfeil vor Gruppen und Einzug vor Stellen.</summary>
@@ -683,19 +683,19 @@ begin
   end;
 end;
 
-function TAtlasQueryResults.HitsMark(X, Y: Integer; out AIndex: Integer): Boolean;
+function TAtlasQueryResults.HitsMark(AX, AY: Integer; out AIndex: Integer): Boolean;
 var
   mItem: TListItem;
 begin
   AIndex := -1;
-  mItem := GetItemAt(X, Y);
+  mItem := GetItemAt(AX, AY);
   if mItem <> nil then
   begin
     AIndex := mItem.Index;
   end;
   Result := (AIndex >= 0) and (AIndex <= High(FLines)) and (FLines[AIndex].Member < 0) and
     (FAnswer.Rows[FLines[AIndex].Row].Members <> nil) and
-    (X < mItem.DisplayRect(drLabel).Left + ScaleValue(cMarkWidth));
+    (AX < mItem.DisplayRect(drLabel).Left + ScaleValue(cMarkWidth));
 end;
 
 procedure TAtlasQueryResults.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
