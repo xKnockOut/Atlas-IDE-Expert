@@ -41,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Math,
   Atlas.Text.Chars;
 
 const
@@ -116,24 +117,29 @@ end;
 class function TAtlasTrackerPullLinks.NumberOf(const AUrl: string): Integer;
 var
   mUrl, mMark: string;
-  mStart, mEnd: Integer;
+  mIndex, mStart, mEnd: Integer;
 begin
   Result := 0;
   mUrl := LowerCase(AUrl);
+  mStart := 0;
+  // Von allen Mustern gilt das letzte: Auch ein Besitzer, eine Gruppe oder ein Repository kann „pull“ heißen, bei
+  // jedem Anbieter.
   for mMark in cNumberMarks do
   begin
-    // Das letzte Vorkommen: Auch ein Repository oder sein Besitzer kann „pull“ heißen.
-    mStart := mUrl.LastIndexOf(mMark) + 1;
-    if mStart > 0 then
+    mIndex := mUrl.LastIndexOf(mMark);
+    if mIndex >= 0 then
     begin
-      Inc(mStart, Length(mMark));
-      mEnd := TTextChars.RunEnd(mUrl, mStart, ['0'..'9']);
-      if (mEnd - mStart > cMaxDigits) or not TryStrToInt(Copy(mUrl, mStart, mEnd - mStart), Result) then
-      begin
-        Result := 0;
-      end;
-      Exit;
+      mStart := Max(mStart, mIndex + Length(mMark) + 1);
     end;
+  end;
+  if mStart = 0 then
+  begin
+    Exit;
+  end;
+  mEnd := TTextChars.RunEnd(mUrl, mStart, ['0'..'9']);
+  if (mEnd - mStart > cMaxDigits) or not TryStrToInt(Copy(mUrl, mStart, mEnd - mStart), Result) then
+  begin
+    Result := 0;
   end;
 end;
 
