@@ -3605,6 +3605,8 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.View.Tests.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions in '..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests.pas',
   Atlas.IDE.VersionControl.Shelf.Contract in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Patches in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas',
   Atlas.IDE.VersionControl.Shelf.Providers.Store in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas',

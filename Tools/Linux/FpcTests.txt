@@ -2296,6 +2296,7 @@ Atlas.IDE.VersionControl.LocalHistory.Restore.Tests
 Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LocalHistory.Hosting.View.Tests
 Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests
 Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
