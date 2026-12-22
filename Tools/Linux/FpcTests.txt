@@ -1350,6 +1350,10 @@ Mcp.HistoryTools.Tests
 Core.SymbolHistory.Tests
 Core.ChangedLines.Tests
 Core.CoChange.Tests
+Core.ChangesCheck.Tests
+Core.ChangesCheck.Buffers.Tests
+Core.ChangesCheck.Files.Tests
+Core.ChangesCheck.Run.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Ide.Tests

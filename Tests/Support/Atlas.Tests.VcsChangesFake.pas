@@ -1,18 +1,21 @@
 ﻿unit Atlas.Tests.VcsChangesFake;
 
-// Testhilfe: geänderte Dateien und Zeilen ohne git oder svn. Merkt sich, wie Load gerufen wurde, und liefert die im Test
-// gesetzten Dateien und Zeilen; mit ASvn = True verhält sie sich wie SVN (Basis BASE, kein Abzweig).
+// Testhilfe: geänderte Dateien und Zeilen ohne git oder svn. Merkt sich, wie Load gerufen wurde, und liefert die im
+// Test gesetzten Dateien, Zeilen und Basistexte; mit ASvn = True verhält sie sich wie SVN (Basis BASE, kein Abzweig).
 
 interface
 
 uses
   Atlas.Common.History.ChangedFiles,
+  Atlas.Common.Hotspots.Contract,
   Core.VersionControlChanges;
 
 type
   TVcsChangesFake = class(TVcsChanges)
   private
     FSvn: Boolean;
+    FBaseFiles: TArray<string>;
+    FBaseTexts: TArray<string>;
   public
     LoadedRef: string;
     LoadedMergeBase: Boolean;
@@ -27,6 +30,11 @@ type
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
     procedure SetChanges(const ARepoRoot: string; const AFiles: TArray<string>; const ALines: TArray<TChangedLines>);
+    /// <summary>Nimmt die Änderung AKind an AFileName (voller Pfad) auf; AOldFileName nur bei Renamed (#2585).
+    /// </summary>
+    procedure AddFile(AKind: THotspotChangeKind; const AFileName: string; const AOldFileName: string = '');
+    /// <summary>Text von AFileName im verglichenen Stand (BaseText).</summary>
+    procedure AddBase(const AFileName, AText: string);
     /// <inheritdoc/>
     procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
       override;
@@ -40,6 +48,8 @@ type
     function BaseIsHead: Boolean; override;
     /// <inheritdoc/>
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
+    /// <inheritdoc/>
+    function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
 implementation
@@ -59,6 +69,37 @@ begin
   FRepoRoot := ARepoRoot;
   FFiles := AFiles;
   FLines := ALines;
+end;
+
+procedure TVcsChangesFake.AddFile(AKind: THotspotChangeKind; const AFileName, AOldFileName: string);
+begin
+  FChanges := FChanges + [THotspotFileChange.Make(AFileName, AOldFileName, AKind, -1, -1)];
+  if AKind <> THotspotChangeKind.Deleted then
+  begin
+    FFiles := FFiles + [AFileName];
+  end;
+end;
+
+procedure TVcsChangesFake.AddBase(const AFileName, AText: string);
+begin
+  FBaseFiles := FBaseFiles + [AFileName];
+  FBaseTexts := FBaseTexts + [AText];
+end;
+
+function TVcsChangesFake.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  AText := '';
+  for mIndex := 0 to High(FBaseFiles) do
+  begin
+    if FBaseFiles[mIndex] = AFileName then
+    begin
+      AText := FBaseTexts[mIndex];
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 procedure TVcsChangesFake.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted,

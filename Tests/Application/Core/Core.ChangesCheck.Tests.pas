@@ -1,0 +1,500 @@
+﻿unit Core.ChangesCheck.Tests;
+
+// Läufe der Prüfung der Änderungen (#2585) unter ihrer Kennung: weiterführen, begrenzen, ablaufen lassen, Fehler als
+// Antwort; dazu eine SVN-Arbeitskopie mit nachgestelltem svn. git ist nur dort echt, wo CommitAll steht; fehlt es,
+// enden diese Tests ohne Prüfung.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Common.Checks.Contract.Changes,
+  Atlas.Common.Compiler.Contract,
+  Atlas.Tests.ChangesCheckBench,
+  Atlas.VersionControl.Repository.Contract,
+  Core.ChangesCheck,
+  Core.ChangesCheck.Run;
+
+type
+  [TestFixture]
+  TCoreChangesCheckTests = class
+  private
+    FBench: TChangesCheckBench;
+    /// <summary>Zeit der Läufe in Millisekunden.</summary>
+    FTicks: UInt64;
+    /// <summary>So viel vergeht mit jeder Frage nach der Zeit.</summary>
+    FStep: UInt64;
+    /// <summary>Echter Fund von svn vor dem Test.</summary>
+    FSvn: TAtlasVcsToolLocation;
+    /// <summary>Prüfung mit den Diensten AServices und der Zeit des Tests.</summary>
+    function NewCheck(const AServices: TChangesCheckServices): TCoreChangesCheck;
+    /// <summary>Dienste, deren git bzw. svn AProcess ist, mit den Antworten AStatus von "svn status".</summary>
+    function ServicesWith(const AProcess: ICompilerProcess; const AStatus: string = ''): TChangesCheckServices;
+    /// <summary>Anfrage nach der Scheibe ab AFrom des Laufs ARun, eine Datei je Scheibe.</summary>
+    function Next(const ARun: string; AFrom: Integer): TChangesCheckRequest;
+    /// <summary>Arbeitskopie mit zwei geänderten Units; False ohne git.</summary>
+    function TwoChanges: Boolean;
+    /// <summary>Fehler der Antwort auf eine neue Prüfung mit AServices.</summary>
+    function ErrorOf(const AServices: TChangesCheckServices): TChangesCheckError;
+  public
+    [Setup]
+    procedure SetUp;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure SlicesContinueUnderTheRunId;
+    /// <summary>Dateiliste und Stand der Versionsverwaltung zählen zur Zeitgrenze der ersten Scheibe.</summary>
+    [Test]
+    procedure StartCountsAgainstTheBudget;
+    /// <summary>Nach der letzten Scheibe ist der Lauf weg.</summary>
+    [Test]
+    procedure FinishedRunIsReleased;
+    [Test]
+    procedure UnknownRunIsExpired;
+    [Test]
+    procedure IdleRunExpires;
+    [Test]
+    procedure OldestRunMakesRoom;
+    [Test]
+    procedure NewRunReplacesTheOneItNames;
+    /// <summary>Während der Index lädt, schweigen Regeln: keine Antwort, der Lauf bleibt.</summary>
+    [Test]
+    procedure LoadingIndexKeepsTheRun;
+    [Test]
+    procedure CancelledSliceKeepsTheRun;
+    [Test]
+    procedure FailuresAreAnswers;
+    [Test]
+    procedure UnreadableBaselineFails;
+    /// <summary>SVN vergleicht mit BASE; auch der Text im Editor.</summary>
+    [Test]
+    procedure SvnComparesWithBase;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Hotspots.Contract,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Core.VersionControl.TestSupport,
+  Atlas.Tests.CancelAfter,
+  Atlas.VersionControl.Repository.Tools,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform;
+
+type
+  /// <summary>git bzw. svn mit einer festen Antwort je Teil der Befehlszeile; sonst ohne Ausgabe.</summary>
+  TFixedProcess = class(TInterfacedObject, ICompilerProcess)
+  private
+    FParts: TArray<string>;
+    FAnswers: TArray<TArray<string>>;
+    FExitCode: Integer;
+    FMissing: Boolean;
+  public
+    /// <summary>Jeder Lauf endet mit AExitCode; AMissing: das Programm startet nicht.</summary>
+    constructor Create(AExitCode: Integer = 0; AMissing: Boolean = False);
+    /// <summary>Zeilen ALines für Befehlszeilen, die APart enthalten.</summary>
+    procedure Answer(const APart: string; const ALines: TArray<string>);
+    /// <inheritdoc/>
+    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <inheritdoc/>
+    procedure Cancel;
+  end;
+
+const
+  /// <summary>Endlosrekursion (Fehler) in Zeile 4.</summary>
+  cRecursion = 'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  P;'#10'end;'#10'end.'#10;
+
+{ TFixedProcess }
+
+constructor TFixedProcess.Create(AExitCode: Integer; AMissing: Boolean);
+begin
+  inherited Create;
+  FExitCode := AExitCode;
+  FMissing := AMissing;
+end;
+
+procedure TFixedProcess.Answer(const APart: string; const ALines: TArray<string>);
+begin
+  FParts := FParts + [APart];
+  SetLength(FAnswers, Length(FParts));
+  FAnswers[High(FAnswers)] := ALines;
+end;
+
+function TFixedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+var
+  mIndex: Integer;
+  mLine: string;
+begin
+  if FMissing then
+  begin
+    raise ECompilerError.Create('nicht gefunden');
+  end;
+  Result := FExitCode;
+  for mIndex := 0 to High(FParts) do
+  begin
+    if string.Join(' ', ARequest.Arguments).Contains(FParts[mIndex]) then
+    begin
+      for mLine in FAnswers[mIndex] do
+      begin
+        AOnLine(mLine);
+      end;
+      Exit;
+    end;
+  end;
+end;
+
+procedure TFixedProcess.Cancel;
+begin
+end;
+
+{ TCoreChangesCheckTests }
+
+procedure TCoreChangesCheckTests.SetUp;
+begin
+  FBench := TChangesCheckBench.Create;
+  FTicks := 1000;
+  FStep := 0;
+  FSvn := TAtlasVcsTools.Where(TAtlasVcsKind.Svn);
+end;
+
+procedure TCoreChangesCheckTests.TearDown;
+begin
+  TAtlasVcsTools.Remember(TAtlasVcsKind.Svn, FSvn);
+  FSvn := TAtlasVcsToolLocation.Empty;
+  FreeAndNil(FBench);
+end;
+
+function TCoreChangesCheckTests.NewCheck(const AServices: TChangesCheckServices): TCoreChangesCheck;
+begin
+  Result := TCoreChangesCheck.Create(AServices,
+    function: UInt64
+    begin
+      Result := FTicks;
+      FTicks := FTicks + FStep;
+    end);
+end;
+
+function TCoreChangesCheckTests.ServicesWith(const AProcess: ICompilerProcess;
+  const AStatus: string): TChangesCheckServices;
+begin
+  Result := FBench.Services;
+  Result.Vcs :=
+    function: TCoreVcsAccess
+    var
+      mRunner: TVcsPartRunner;
+    begin
+      mRunner := TVcsPartRunner.Create;
+      Result := TShellPlatformAdapters.VcsAccess;
+      Result.Process := AProcess;
+      Result.Runner := mRunner;
+      mRunner.Answer('status', AStatus);
+    end;
+end;
+
+function TCoreChangesCheckTests.Next(const ARun: string; AFrom: Integer): TChangesCheckRequest;
+begin
+  Result := FBench.Request;
+  Result.Run := ARun;
+  Result.From := AFrom;
+  Result.BudgetMs := 0;
+end;
+
+function TCoreChangesCheckTests.TwoChanges: Boolean;
+begin
+  FBench.WriteFile('A.pas', 'unit A;'#10 + cRecursion);
+  FBench.WriteFile('B.pas', 'unit B;'#10 + cRecursion);
+  Result := FBench.CommitAll;
+  FBench.WriteFile('A.pas', '// neu'#10'unit A;'#10 + cRecursion);
+  FBench.WriteFile('B.pas', '// neu'#10'unit B;'#10 + cRecursion);
+end;
+
+function TCoreChangesCheckTests.ErrorOf(const AServices: TChangesCheckServices): TChangesCheckError;
+var
+  mCheck: TCoreChangesCheck;
+  mAnswer: TChangesCheckAnswer;
+begin
+  mCheck := NewCheck(AServices);
+  try
+    mAnswer := mCheck.Check(FBench.Request, nil);
+    Assert.AreEqual(mAnswer.Error <> TChangesCheckError.None, mAnswer.Message <> '', mAnswer.Message);
+    Result := mAnswer.Error;
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.SlicesContinueUnderTheRunId;
+var
+  mCheck: TCoreChangesCheck;
+  mFirst, mSecond: TChangesCheckAnswer;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mFirst := mCheck.Check(Next('', 0), nil);
+    Assert.IsTrue(mFirst.Error = TChangesCheckError.None, mFirst.Message);
+    Assert.AreEqual(2, mFirst.Total);
+    Assert.AreEqual(1, mFirst.Next);
+    mSecond := mCheck.Check(Next(mFirst.Run, mFirst.Next), nil);
+    Assert.AreEqual(mFirst.Run, mSecond.Run);
+    Assert.AreEqual(1, mSecond.From);
+    Assert.AreEqual(2, mSecond.Next);
+    Assert.AreEqual(FBench.CommandLine, FBench.Findings(mFirst.Files + mSecond.Files));
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.StartCountsAgainstTheBudget;
+var
+  mCheck: TCoreChangesCheck;
+  mRequest: TChangesCheckRequest;
+  mAnswer: TChangesCheckAnswer;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mRequest := FBench.Request;
+    mRequest.BudgetMs := 60 * 1000;
+    FStep := 60 * 1000;
+    mAnswer := mCheck.Check(mRequest, nil);
+    Assert.AreEqual(2, mAnswer.Total);
+    Assert.AreEqual(1, mAnswer.Next, 'der Start hat die Zeit verbraucht');
+    FStep := 1;
+    Assert.AreEqual(2, mCheck.Check(mRequest, nil).Next);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.FinishedRunIsReleased;
+var
+  mCheck: TCoreChangesCheck;
+  mAnswer: TChangesCheckAnswer;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mAnswer := mCheck.Check(FBench.Request, nil);
+    Assert.AreEqual(mAnswer.Total, mAnswer.Next);
+    Assert.IsTrue(mCheck.Check(Next(mAnswer.Run, 1), nil).Error = TChangesCheckError.Expired);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.UnknownRunIsExpired;
+var
+  mCheck: TCoreChangesCheck;
+  mAnswer: TChangesCheckAnswer;
+begin
+  mCheck := NewCheck(FBench.Services);
+  try
+    mAnswer := mCheck.Check(Next('gibt-es-nicht', 1), nil);
+    Assert.IsTrue(mAnswer.Error = TChangesCheckError.Expired);
+    Assert.AreNotEqual('', mAnswer.Message);
+    Assert.IsTrue(mCheck.Check(Next('', 1), nil).Error = TChangesCheckError.Expired);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.IdleRunExpires;
+var
+  mCheck: TCoreChangesCheck;
+  mRun: string;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mRun := mCheck.Check(Next('', 0), nil).Run;
+    FTicks := FTicks + TCoreChangesCheck.cIdleMs;
+    // Jede Scheibe zählt als Nutzung.
+    Assert.IsTrue(mCheck.Check(Next(mRun, 1), nil).Error = TChangesCheckError.None);
+    mRun := mCheck.Check(Next('', 0), nil).Run;
+    FTicks := FTicks + TCoreChangesCheck.cIdleMs + 1;
+    Assert.IsTrue(mCheck.Check(Next(mRun, 1), nil).Error = TChangesCheckError.Expired);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.OldestRunMakesRoom;
+var
+  mCheck: TCoreChangesCheck;
+  mFirst, mSecond, mThird: string;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mFirst := mCheck.Check(Next('', 0), nil).Run;
+    mSecond := mCheck.Check(Next('', 0), nil).Run;
+    mThird := mCheck.Check(Next('', 0), nil).Run;
+    Assert.IsTrue(mCheck.Check(Next(mFirst, 1), nil).Error = TChangesCheckError.Expired);
+    Assert.IsTrue(mCheck.Check(Next(mSecond, 1), nil).Error = TChangesCheckError.None);
+    Assert.IsTrue(mCheck.Check(Next(mThird, 1), nil).Error = TChangesCheckError.None);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.NewRunReplacesTheOneItNames;
+var
+  mCheck: TCoreChangesCheck;
+  mFirst, mSecond: string;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mFirst := mCheck.Check(Next('', 0), nil).Run;
+    mSecond := mCheck.Check(Next(mFirst, 0), nil).Run;
+    Assert.AreNotEqual(mFirst, mSecond);
+    Assert.IsTrue(mCheck.Check(Next(mFirst, 1), nil).Error = TChangesCheckError.Expired);
+    Assert.IsTrue(mCheck.Check(Next(mSecond, 1), nil).Error = TChangesCheckError.None);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.LoadingIndexKeepsTheRun;
+var
+  mCheck: TCoreChangesCheck;
+  mAnswer: TChangesCheckAnswer;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    FBench.Pending := True;
+    mAnswer := mCheck.Check(Next('', 0), nil);
+    Assert.IsTrue(mAnswer.Error = TChangesCheckError.IndexLoading);
+    Assert.AreNotEqual('', mAnswer.Message);
+    FBench.Pending := False;
+    mAnswer := mCheck.Check(Next('', 0), nil);
+    FBench.Pending := True;
+    Assert.IsTrue(mCheck.Check(Next(mAnswer.Run, 1), nil).Error = TChangesCheckError.IndexLoading);
+    FBench.Pending := False;
+    Assert.IsTrue(mCheck.Check(Next(mAnswer.Run, 1), nil).Error = TChangesCheckError.None);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.CancelledSliceKeepsTheRun;
+var
+  mCheck: TCoreChangesCheck;
+  mRun: string;
+  mToken: IJsonRpcCancellationToken;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mToken := TCancelAfter.Create(0);
+  mCheck := NewCheck(FBench.Services);
+  try
+    mRun := mCheck.Check(Next('', 0), nil).Run;
+    Assert.WillRaise(
+      procedure
+      begin
+        mCheck.Check(Next(mRun, 1), mToken);
+      end, EJsonRpcRequestCancelled);
+    Assert.IsTrue(mCheck.Check(Next(mRun, 1), nil).Error = TChangesCheckError.None);
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.FailuresAreAnswers;
+var
+  mMissing, mFailing: ICompilerProcess;
+begin
+  Assert.IsTrue(ErrorOf(FBench.Services) = TChangesCheckError.NoWorkingCopy, 'ohne Arbeitskopie');
+  ForceDirectories(FBench.Path('.git'));
+  mMissing := TFixedProcess.Create(0, True);
+  Assert.IsTrue(ErrorOf(ServicesWith(mMissing)) = TChangesCheckError.ToolMissing, 'git startet nicht');
+  mFailing := TFixedProcess.Create(128);
+  Assert.IsTrue(ErrorOf(ServicesWith(mFailing)) = TChangesCheckError.Failed, 'git scheitert');
+end;
+
+procedure TCoreChangesCheckTests.UnreadableBaselineFails;
+var
+  mGit: TFixedProcess;
+  mProcess: ICompilerProcess;
+begin
+  ForceDirectories(FBench.Path('.git'));
+  FBench.WriteFile(cBaselineFileName, '{"entries": ');
+  mGit := TFixedProcess.Create;
+  mProcess := mGit;
+  mGit.Answer('rev-parse', [FBench.Folder]);
+  Assert.IsTrue(ErrorOf(ServicesWith(mProcess)) = TChangesCheckError.Failed);
+end;
+
+procedure TCoreChangesCheckTests.SvnComparesWithBase;
+const
+  cStatus = '<?xml version="1.0" encoding="UTF-8"?><status><target path=".">' +
+    '<entry path="A.pas"><wc-status item="modified" props="none"/></entry>' +
+    '<entry path="Neu.pas"><wc-status item="unversioned" props="none"/></entry>' +
+    '<entry path="Weg.pas"><wc-status item="deleted" props="none"/></entry></target></status>';
+var
+  mSvn: TFixedProcess;
+  mProcess: ICompilerProcess;
+  mCheck: TCoreChangesCheck;
+  mRequest: TChangesCheckRequest;
+  mAnswer: TChangesCheckAnswer;
+begin
+  TAtlasVcsTools.Preset(TAtlasVcsKind.Svn, FBench.Path('svn.exe'));
+  ForceDirectories(FBench.Path('.svn'));
+  FBench.WriteFile('A.pas', 'unit A;'#10 + cRecursion);
+  FBench.WriteFile('Neu.pas', 'unit Neu;'#10 + cRecursion);
+  mSvn := TFixedProcess.Create;
+  mProcess := mSvn;
+  // Gespeichert ist nur die erste Zeile geändert.
+  mSvn.Answer('diff', ['Index: A.pas', '--- A.pas'#9'(revision 7)', '+++ A.pas'#9'(working copy)', '@@ -1,2 +1,2 @@',
+    '-unit Alt;', '+unit A;', ' interface']);
+  mSvn.Answer('cat', ('unit A;'#10 + StringReplace(cRecursion, '  P;', '  Q;', [])).Split([#10]));
+  mCheck := NewCheck(ServicesWith(mProcess, cStatus));
+  try
+    mRequest := FBench.Request(True);
+    mAnswer := mCheck.Check(mRequest, nil);
+    Assert.IsTrue(mAnswer.Error = TChangesCheckError.None, mAnswer.Message);
+    Assert.IsTrue(mAnswer.Vcs = THotspotVcsKind.Svn);
+    Assert.AreEqual('geändert A.pas*'#10'neu Neu.pas*'#10'gelöscht Weg.pas'#10, FBench.Listing(mAnswer.Files));
+    Assert.DoesNotContain(FBench.Findings(mAnswer.Files), 'A.pas unconditional-recursion');
+    Assert.Contains(FBench.Findings(mAnswer.Files), 'Neu.pas unconditional-recursion');
+    // Im Editor gegen BASE: Die Rekursion beginnt in einer geänderten Zeile.
+    mRequest.Texts := [FBench.TextOf('A.pas', 'unit A;'#10 +
+      StringReplace(cRecursion, 'procedure P;', 'procedure P; // neu', []))];
+    Assert.Contains(FBench.Findings(mCheck.Check(mRequest, nil).Files), 'A.pas unconditional-recursion');
+  finally
+    mCheck.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCoreChangesCheckTests);
+
+end.

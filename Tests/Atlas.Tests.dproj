@@ -932,6 +932,8 @@
         <DCCReference Include="Support\Atlas.Tests.Benchmark.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RecordText.pas"/>
         <DCCReference Include="Support\Atlas.Tests.TempFolder.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.CancelAfter.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.ChangesCheckBench.pas"/>
         <DCCReference Include="Support\Atlas.Tests.VcsChangesFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FakeTestProgram.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FakeTestProject.pas"/>
@@ -5439,7 +5441,15 @@
         <DCCReference Include="..\Application\Source\Core\Core.ChangedLines.pas"/>
         <DCCReference Include="Application\Core\Core.ChangedLines.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CoChange.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Buffers.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Files.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Run.pas"/>
         <DCCReference Include="Application\Core\Core.CoChange.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.ChangesCheck.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.ChangesCheck.Buffers.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.ChangesCheck.Files.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.ChangesCheck.Run.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Platform\Platform.Server.pas"/>
         <DCCReference Include="Application\Platform\Platform.Server.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Platform.pas"/>
