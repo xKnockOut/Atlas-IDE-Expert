@@ -73,6 +73,7 @@ uses
   System.DateUtils,
   Atlas.Text.Files,
   Atlas.Common.Checks.OrderedRun,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Findings.CorpusGate,
   Atlas.Common.Findings.CorpusRatings,
   Atlas.Common.Findings.CorpusReport,
@@ -157,7 +158,7 @@ var
 begin
   mCache := ExtractFileDir(ARoot);
   TDirectory.CreateDirectory(mCache);
-  TFile.WriteAllText(AMark, '');
+  TAtomicFile.WriteBytes(AMark, nil);
   Result := AHost.Git(mCache, ['clone', '--depth', '1', '--quiet', TCorpus.RepoUrl(AProject.Repo),
     AProject.Name], AError);
   if Result then
