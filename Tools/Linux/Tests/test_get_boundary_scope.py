@@ -76,6 +76,17 @@ class BoundaryScopeTests(unittest.TestCase):
                 self.assertEqual('grenzen=true\n', self.scope('pull_request'))
                 self.assertIn(path, self.log)
 
+    def test_contract_moved_out_of_foundation_runs(self):
+        # git nennt bei einer erkannten Umbenennung nur den neuen Pfad.
+        contract = 'Packages/Atlas.IDE.Base/Source/Foundation/Atlas.IDE.Base.Foundation.Alt.pas'
+        self.write(contract, 'unit Atlas.IDE.Base.Foundation.Alt;')
+        self.commit()
+        os.makedirs(os.path.join(self.root, 'Packages/Atlas.IDE.Base/Source/Core'))
+        self.git('mv', contract, 'Packages/Atlas.IDE.Base/Source/Core/Atlas.IDE.Base.Core.Alt.pas')
+        self.commit()
+        self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+        self.assertIn(contract, self.log)
+
     def test_only_exceptions_named_by_a_case_count_in_the_settings(self):
         self.write('atlas.json', settings('Atlas.IDE.Build.Core.X'))
         self.commit()
