@@ -2053,7 +2053,17 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Files.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishCheck.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishRequests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishTests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishFiles.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.FinishRun.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueFinish.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FinishCheck.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FinishRequests.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FinishTests.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FinishFiles.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.FinishRun.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueFinish.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Connections.pas"/>
@@ -2135,6 +2145,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueViewRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Preview.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Review.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.FinishCheck.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.IssueForms.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.NewIssue.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.NewIssueHints.pas"/>
@@ -2358,7 +2369,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Review.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.NoticeText.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.NoticeText.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Capture.pas"/>
@@ -6631,6 +6644,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.TracesDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BisectDialog.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DialogSmoke.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.TestCatalogFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.StartProfileEntries.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.UI.Foundation.DialogSmoke.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.DialogSmoke.Tests.pas"/>

@@ -125,6 +125,9 @@ type
     /// <summary>Ergebnisse je Test (voller Name) aller Läufe dieser Sitzung (#2403: Ziel von „Debuggen bis zum
     /// Fehlschlag“).</summary>
     function Cases: TArray<TTestCaseResult>;
+    /// <summary>Stand des Codes (UTC), aus dem das Ergebnis des Tests von ACase stammt (#2053); 0 ohne Ergebnis.
+    /// </summary>
+    function BuiltUtc(const ACase: TTestCaseResult): TDateTime;
     /// <summary>Ergebnisse nur des letzten beendeten Laufs (#2644); leer vor dem ersten.</summary>
     property LastRun: TArray<TTestCaseResult> read FLastRun;
     /// <summary>Fehlschläge als Probleme übergeben.</summary>
@@ -292,6 +295,11 @@ end;
 function TAtlasIdeTestReport.Cases: TArray<TTestCaseResult>;
 begin
   Result := FBook.Cases;
+end;
+
+function TAtlasIdeTestReport.BuiltUtc(const ACase: TTestCaseResult): TDateTime;
+begin
+  Result := FBook.BuiltUtc(ACase);
 end;
 
 function TAtlasIdeTestReport.Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome;
@@ -480,7 +488,7 @@ begin
   // Teils, damit der Verlauf der wackelnden Tests (#1773) jeden Test einmal zählt.
   mReported := ARun;
   mReported.DurationMs := mWhole.DurationMs;
-  FBook.Merge(ATarget.Project, ARun.Cases);
+  FBook.Merge(ATarget.Project, ARun.Cases, ATarget.BuiltUtc);
   if Assigned(FOnReported) then
   begin
     FOnReported(ATarget, mReported);

@@ -280,6 +280,11 @@ Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FinishCheck.Tests
+Atlas.IDE.Tracker.Issues.FinishRequests.Tests
+Atlas.IDE.Tracker.Issues.FinishTests.Tests
+Atlas.IDE.Tracker.Issues.FinishFiles.Tests
+Atlas.IDE.Tracker.Issues.FinishRun.Tests
+Atlas.IDE.Tracker.Issues.IssueFinish.Tests
 Atlas.IDE.Tracker.Issues.FlowMap.Tests
 Atlas.IDE.Tracker.Issues.FlowReport.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests

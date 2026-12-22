@@ -60,6 +60,9 @@ type
     procedure LastLinesKeepsTheEnd;
     [Test]
     procedure IsUnitFileComparesNameAndExtension;
+    /// <summary>Stand des Codes: Beginn des Builds vor dem Lauf, sonst die Zeit der EXE; ohne beides 0.</summary>
+    [Test]
+    procedure BuiltUtcPrefersTheBuild;
   end;
 
 implementation
@@ -693,6 +696,21 @@ begin
   Assert.IsTrue(TAtlasTestRun.IsUnitFile('Src' + PathDelim + 'Rechner.Tests.pas', 'rechner.tests'));
   Assert.IsFalse(TAtlasTestRun.IsUnitFile('Src' + PathDelim + 'Rechner.Tests.dfm', 'Rechner.Tests'), 'nur .pas');
   Assert.IsFalse(TAtlasTestRun.IsUnitFile('Src' + PathDelim + 'Rechner.pas', 'Rechner.Tests'));
+end;
+
+procedure TAtlasTestRunTests.BuiltUtcPrefersTheBuild;
+const
+  cBuild = 46000.5;
+var
+  mTarget: TAtlasTestTarget;
+begin
+  mTarget := Default(TAtlasTestTarget);
+  Assert.AreEqual(0.0, Double(mTarget.BuiltUtc), 0.0001, 'ohne EXE');
+  // Eine Datei, die es gibt, steht für die EXE.
+  mTarget.Executable := ParamStr(0);
+  Assert.IsTrue(mTarget.BuiltUtc > EncodeDate(2020, 1, 1), 'Zeit der EXE');
+  mTarget.BuildUtc := cBuild;
+  Assert.AreEqual(cBuild, Double(mTarget.BuiltUtc), 0.0001, 'gebaut');
 end;
 
 initialization

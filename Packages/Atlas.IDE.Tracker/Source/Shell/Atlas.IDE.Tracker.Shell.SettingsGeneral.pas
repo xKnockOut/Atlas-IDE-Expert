@@ -37,6 +37,10 @@ type
     ChecklistStatus: TCheckBox;
     ChecklistTests: TCheckBox;
     ChecklistTestsAuto: TCheckBox;
+    FinishCheck: TCheckBox;
+    FinishCheckTests: TCheckBox;
+    FinishCheckFindings: TCheckBox;
+    FinishCheckTimeout: TEdit;
     ShareWithAssistants: TCheckBox;
     DebugKnownErrors: TCheckBox;
     StatusState: TCheckBox;
@@ -74,6 +78,8 @@ type
     procedure BuildPreview;
     /// <summary>Schalter der Checklisten und des Statusfelds anlegen.</summary>
     procedure BuildChecklists;
+    /// <summary>Prüfung vor dem Beenden (#2053): Hauptschalter, Abschnitte und Zeitlimit.</summary>
+    procedure BuildFinishCheck;
     /// <summary>Schalter des Boards anlegen.</summary>
     procedure BuildBoard;
     /// <summary>Schalter und Felder der Meldungen anlegen.</summary>
@@ -178,6 +184,17 @@ begin
     TAtlasPluginSettings.cIssuesSprintNever));
 end;
 
+procedure TAtlasTrackerGeneralPart.BuildFinishCheck;
+begin
+  // Hauptschalter, darunter die Abschnitte und das Zeitlimit (x-parent issues.finishCheck).
+  FView.FinishCheck := Check('issues.finishCheck', TAtlasOptionsTextId.SettingsIssuesFinishCheck);
+  FView.FinishCheckTests := Check('issues.finishCheck.tests', TAtlasOptionsTextId.SettingsIssuesFinishCheckTests);
+  FView.FinishCheckFindings := Check('issues.finishCheck.findings',
+    TAtlasOptionsTextId.SettingsIssuesFinishCheckFindings);
+  FView.FinishCheckTimeout := Number('issues.finishCheck.timeoutSeconds',
+    TAtlasOptionsTextId.SettingsIssuesFinishCheckTimeout);
+end;
+
 procedure TAtlasTrackerGeneralPart.BuildBoard;
 begin
   // Board (#1272): Hauptschalter, Rückfrage beim Ziehen, Filter beim Öffnen.
@@ -259,6 +276,7 @@ end;
 procedure TAtlasTrackerGeneralPart.BuildMore;
 begin
   BuildChecklists;
+  BuildFinishCheck;
   BuildBoard;
   BuildNotify;
   BuildAttach;

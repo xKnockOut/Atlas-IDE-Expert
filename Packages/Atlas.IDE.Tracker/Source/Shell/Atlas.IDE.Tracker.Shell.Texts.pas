@@ -57,7 +57,9 @@ type
     SettingsIssuesIdeColors, SettingsIssuesStatusState, SettingsIssuesSprintOnStart, SettingsIssuesSprintAsk,
     SettingsIssuesSprintAlways, SettingsIssuesSprintNever, SettingsIssuesFlowMap, SettingsIssuesFlowMapDays,
     SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors,
-    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto);
+    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto,
+    SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
+    SettingsIssuesFinishCheckTimeout);
 
   TAtlasOptionsStrings = class
   public
@@ -261,7 +263,11 @@ const
      'Begonnenes Issue für KI-Assistenten bereitstellen (get_current_issue)',
      'Beim Exception-Halt bekannte Fehler aus dem Tracker zeigen',
      'Punkte der Checkliste mit Tests verknüpfen und deren Ergebnis zeigen',
-     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken'),
+     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken',
+     'Vor dem Beenden prüfen: Checkliste, Tests und Befunde',
+     'Letzte Ergebnisse der betroffenen Tests zeigen',
+     'Neue Befunde in geänderten Zeilen zeigen',
+     'Zeitlimit der Prüfung in Sekunden'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -439,7 +445,11 @@ const
      'Share the started issue with AI assistants (get_current_issue)',
      'Show known errors from the tracker when the debugger stops at an exception',
      'Link checklist items to tests and show their results',
-     'Tick covered items after a test run without asking'));
+     'Tick covered items after a test run without asking',
+     'Check before finishing: checklist, tests and findings',
+     'Show the last results of the affected tests',
+     'Show new findings in changed lines',
+     'Time limit of the check in seconds'));
 
 { TAtlasOptionsStrings }
 

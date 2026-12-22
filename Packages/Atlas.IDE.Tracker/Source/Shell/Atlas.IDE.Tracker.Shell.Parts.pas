@@ -302,7 +302,7 @@ begin
   GScope := AScope;
   TAtlasTrackerShellMyIssues.UseAccess(AAccess);
   GCiAccess := ACiAccess;
-  TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows);
+  TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows(AScope));
 end;
 
 class procedure TAtlasTrackerParts.Uninstall;

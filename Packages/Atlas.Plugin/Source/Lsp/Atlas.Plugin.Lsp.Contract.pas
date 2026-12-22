@@ -346,6 +346,10 @@ type
     Tests: TArray<TAtlasAffectedTest>;
     /// <summary>Geänderte Symbole bzw. Units als Text.</summary>
     Changes: TArray<string>;
+    /// <summary>Geänderte Dateien, die Tests betreffen, auch Formulare und Projektdateien (#2053).</summary>
+    Files: TArray<string>;
+    /// <summary>Zahl der geänderten Delphi-Quellen außerhalb der Projekte: Ihre Tests sind unbekannt (#2053).</summary>
+    Outside: Integer;
   end;
 
   /// <summary>Bezeichner aus textDocument/inlineValue (#508); Zeile und Spalte 0-basiert.</summary>

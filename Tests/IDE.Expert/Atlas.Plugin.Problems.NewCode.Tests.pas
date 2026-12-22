@@ -16,6 +16,9 @@ type
   public
     [Test]
     procedure ParamsNameBaseDaysAndUncommitted;
+    /// <summary>Abzweig von einem bestimmten Zweig (#2053).</summary>
+    [Test]
+    procedure BranchParamsNameTheRef;
     [Test]
     procedure AnswerIsRead;
     [Test]
@@ -112,19 +115,27 @@ begin
   Assert.IsTrue(mJson.Contains('"includeUncommitted":true'));
 end;
 
+procedure TAtlasNewCodeTests.BranchParamsNameTheRef;
+begin
+  Assert.AreEqual('{"textDocument":{"uri":"file:///C:/P/A.pas"},"base":"branch","ref":"develop",' +
+    '"includeUncommitted":true}', TAtlasChangedLines.BranchParams('file:///C:/P/A.pas', 'develop'));
+end;
+
 procedure TAtlasNewCodeTests.AnswerIsRead;
 var
   mAnswer: TAtlasChangedAnswer;
 begin
   Assert.IsTrue(TAtlasChangedLines.FromJson(
-    '{"format":1,"vcs":"Git","base":"days","ref":"abc123","substituted":true,"days":14,"root":"C:\\R",' +
+    '{"format":1,"vcs":"Git","base":"days","ref":"abc123","substituted":true,"atHead":true,"days":14,"root":"C:\\R",' +
     '"files":[{"uri":"file:///C:/R/Src/A.pas","whole":false,"spans":[[3,4],[11,11]]},' +
     '{"uri":"file:///C:/R/Neu.pas","whole":true,"spans":[[0,2147483647]]}]}', UriToPath, mAnswer));
   Assert.AreEqual('Git', mAnswer.Vcs);
   Assert.AreEqual('days', mAnswer.Base);
   Assert.AreEqual('abc123', mAnswer.Ref);
   Assert.IsTrue(mAnswer.Substituted);
+  Assert.IsTrue(mAnswer.AtHead);
   Assert.AreEqual(14, mAnswer.Days);
+  Assert.AreEqual('C:\R', mAnswer.Root);
   Assert.AreEqual(2, Integer(Length(mAnswer.Files)));
   Assert.AreEqual('C:\R\Src\A.pas', mAnswer.Files[0].FileName);
   Assert.IsFalse(mAnswer.Files[0].Whole);

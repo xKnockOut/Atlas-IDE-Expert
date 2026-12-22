@@ -110,7 +110,8 @@ type
     TrackerReviewBranch, TrackerReviewSwitch, TrackerReviewChooseBranch, TrackerReviewNoBranch, TrackerReviewSaved,
     TrackerReviewSavedNone, TrackerReviewSwitchWaiting, TrackerReviewSwitching, TrackerReviewSwitched,
     TrackerReviewSwitchFailed, TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater,
-    TrackerReviewSend, TrackerReviewSendBack, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep);
+    TrackerReviewSend, TrackerReviewSendBack, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep,
+    TrackerFinishRunTests, TrackerFinishSkip, TrackerFinishAnyway, TrackerFinishNow, TrackerFinishJump);
 
   TAtlasWorkflowStrings = class
   public
@@ -869,7 +870,12 @@ const
      'Senden und zurück',
      '%s: Zustand ändern',
      'Übergang:',
-     'Zustand behalten (nur Kommentar)'),
+     'Zustand behalten (nur Kommentar)',
+     'Jetzt laufen lassen',
+     'Ohne Prüfung beenden',
+     'Trotzdem beenden',
+     'Beenden',
+     'Doppelklick oder Enter springt zur Stelle.'),
     ('End %s',
      'Target state:',
      'Keep state',
@@ -922,7 +928,12 @@ const
      'Send and go back',
      '%s: Change state',
      'Transition:',
-     'Keep the state (comment only)'));
+     'Keep the state (comment only)',
+     'Run now',
+     'End without check',
+     'End anyway',
+     'End',
+     'Double-click or Enter jumps to the place.'));
 
 { TAtlasWorkflowStrings }
 
