@@ -148,19 +148,6 @@ begin
   end;
 end;
 
-/// <summary>Datei der aktiven Ansicht, auch wenn der Fokus in einem anderen Fenster liegt; '' ohne.</summary>
-function ActiveFile: string;
-var
-  mView: IOTAEditView;
-begin
-  Result := '';
-  mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) then
-  begin
-    Result := mView.Buffer.FileName;
-  end;
-end;
-
 /// <summary>Hat das Modul von ASource ungespeicherte Änderungen, auch im Formular?</summary>
 function IsModified(const ASource: IOTASourceEditor): Boolean;
 var
@@ -310,8 +297,8 @@ begin
   Result := FileExists(AFileName);
 end;
 
-/// <summary>Zeile im Protokoll zum Fehler AE beim Wiederherstellen. Nicht über die Sicherung: Eine Datei, die sich nicht
-/// öffnen lässt, soll nichts abschalten.</summary>
+/// <summary>Zeile im Protokoll zum Fehler AE beim Wiederherstellen. Nicht über die Sicherung: Eine Datei, die sich
+/// nicht öffnen lässt, soll nichts abschalten.</summary>
 procedure LogFailure(AE: Exception);
 const
   cFailed = 'Sitzung je Branch: Datei nicht wiederhergestellt: %s'; // german-ok Protokoll
@@ -401,7 +388,7 @@ begin
   finally
     mSources.Free;
   end;
-  Result.ActiveFile := ActiveFile;
+  Result.ActiveFile := TAtlasEditorBuffer.ActiveFileName;
 end;
 
 function TAtlasBranchSessionEditor.Arrived: TAtlasBranchSession;

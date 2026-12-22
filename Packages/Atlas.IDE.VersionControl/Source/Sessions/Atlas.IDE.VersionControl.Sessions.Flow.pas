@@ -15,8 +15,8 @@
 /// - Ein kurzer Abstecher auch nicht: Wer das Angebot nicht beantwortet und im Branch keine Datei öffnet oder schließt,
 ///   hat dort noch die Dateien des vorigen Branchs offen. Dasselbe gilt, wenn beim Öffnen der Projektgruppe andere
 ///   Dateien offen sind als in der gespeicherten Sitzung oder sich nicht alle öffnen ließen.
-/// - Wiederhergestellt wird erst, wenn die IDE Ruhe hat: Der Ablauf bittet darum (AwaitQuiet) und wartet auf OpenWaiting. So
-///   lange gilt kein Stand als bestätigt.
+/// - Wiederhergestellt wird erst, wenn die IDE Ruhe hat: Der Ablauf bittet darum (AwaitQuiet) und wartet auf
+///   OpenWaiting. So lange gilt kein Stand als bestätigt.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Flow;
 
