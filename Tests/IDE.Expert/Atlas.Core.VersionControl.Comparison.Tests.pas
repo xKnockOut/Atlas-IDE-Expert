@@ -61,12 +61,15 @@ type
     procedure GitStagesPatchFromFile;
     [Test]
     procedure OnlyGitOffersStaging;
+    [Test]
+    procedure StagingMarkerFollowsTheIndex;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.TypInfo,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
@@ -430,6 +433,37 @@ begin
   Assert.IsFalse(Supports(mVcs, IAtlasVcsStaging));
   mVcs := TAtlasNullVersionControl.Create;
   Assert.IsFalse(Supports(mVcs, IAtlasVcsStaging));
+end;
+
+procedure TAtlasVcsComparisonTests.StagingMarkerFollowsTheIndex;
+const
+  cDays = 2;
+var
+  mRoot, mIndex, mBefore: string;
+  mVcs: IAtlasVersionControl;
+  mStaging: IAtlasVcsStaging;
+  mCommitMarker: string;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'AtlasIndex-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  TDirectory.CreateDirectory(TPath.Combine(mRoot, '.git'));
+  try
+    mVcs := TAtlasGitVersionControl.Create(mRoot, TVcsPartRunner.Create as IAtlasVcsRunner, 'git.exe');
+    Assert.IsTrue(Supports(mVcs, IAtlasVcsStaging, mStaging));
+    mBefore := mStaging.StagingMarker;
+    mCommitMarker := mVcs.ChangeMarker;
+    mIndex := TPath.Combine(TPath.Combine(mRoot, '.git'), 'index');
+    TFile.WriteAllText(mIndex, 'a');
+    Assert.AreNotEqual(mBefore, mStaging.StagingMarker, 'Index angelegt');
+    mBefore := mStaging.StagingMarker;
+    Assert.AreEqual(mBefore, mStaging.StagingMarker, 'unverändert');
+    TFile.SetLastWriteTime(mIndex, Now - cDays);
+    Assert.AreNotEqual(mBefore, mStaging.StagingMarker, 'git add an anderer Stelle');
+    Assert.AreEqual(mCommitMarker, mVcs.ChangeMarker, 'Der Index gehört nicht zur Marke der Commits');
+  finally
+    mStaging := nil;
+    mVcs := nil;
+    TDirectory.Delete(mRoot, True);
+  end;
 end;
 
 initialization

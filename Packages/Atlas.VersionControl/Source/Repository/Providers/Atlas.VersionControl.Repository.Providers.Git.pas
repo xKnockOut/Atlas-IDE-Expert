@@ -61,6 +61,7 @@
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
+///   StagingMarker Zeitstempel von .git/index
 /// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
 /// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
 /// Submodulen ist .git eine Datei mit "gitdir: …".</remarks>
@@ -143,6 +144,8 @@ type
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function StagingMarker: string;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
@@ -1346,6 +1349,18 @@ end;
 function TAtlasGitComparisonPart.StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
 begin
   Result := ShowFile(FCommand, FRoot, AFileName, '', AContent);
+end;
+
+function TAtlasGitComparisonPart.StagingMarker: string;
+var
+  mDir: string;
+begin
+  Result := '';
+  mDir := TAtlasGitVersionControl.GitDir(FRoot);
+  if mDir <> '' then
+  begin
+    Result := Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
+  end;
 end;
 
 function TAtlasGitComparisonPart.StagePatch(const APatch: TBytes): TAtlasVcsOutcome;

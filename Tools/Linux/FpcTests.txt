@@ -2302,6 +2302,7 @@ Atlas.IDE.Build.StartProfiles.Edit.Texts.Tests
 Atlas.IDE.Build.OpenBuild.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Comparison.Tests
+Atlas.IDE.VersionControl.LineChanges.Providers.Staging.Tests
 Atlas.IDE.VersionControl.Repository.Plan.Tests
 Atlas.IDE.VersionControl.Branching.Plan.Tests
 Atlas.IDE.VersionControl.Sessions.Model.Tests
