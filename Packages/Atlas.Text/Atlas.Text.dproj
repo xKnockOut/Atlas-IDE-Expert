@@ -140,6 +140,10 @@
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Analysis.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Render.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Package.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Contract.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Book.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Summary.pas"/>
+        <DCCReference Include="Source\Stability\Atlas.Text.Stability.Render.pas"/>
         <DCCReference Include="Source\StepFilter\Atlas.Text.StepFilter.pas"/>
         <DCCReference Include="Source\StepFilter\Atlas.Text.StepFilter.Contract.pas"/>
         <DCCReference Include="Source\Wildcards\Atlas.Text.Wildcards.pas"/>
