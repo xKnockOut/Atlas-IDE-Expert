@@ -94,7 +94,7 @@ const
   cCommitsFolder = 'commits';
   cJsonSuffix = '.json';
   cMinutesPerDay = 24 * 60;
-  cStateNames: array[TAtlasTrackerPullState] of string = ('open', 'draft', 'merged', 'closed');
+  cStateNames: array[TAtlasTrackerPullState] of string = ('unknown', 'open', 'draft', 'merged', 'closed');
 
 /// <summary>Schlüssel von ACommit im Speicher; ohne ACommit der des Repositorys.</summary>
 function KeyOf(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
@@ -144,7 +144,7 @@ begin
   Result := 0;
   for mPull in APulls do
   begin
-    if mPull.State in [TAtlasTrackerPullState.Open, TAtlasTrackerPullState.Draft] then
+    if mPull.State in [TAtlasTrackerPullState.Unknown, TAtlasTrackerPullState.Open, TAtlasTrackerPullState.Draft] then
     begin
       Result := TAtlasCommitPullCache.cRecheckDays;
     end;
@@ -170,7 +170,7 @@ begin
   end;
 end;
 
-/// <summary>Pull Requests aus dem Feld "pulls" von ARoot; False bei unbekanntem Zustand oder ohne Nummer.</summary>
+/// <summary>Pull Requests aus dem Feld "pulls" von ARoot; False bei unlesbarem Zustand oder ohne Nummer.</summary>
 function ReadPulls(ARoot: TJSONObject; out APulls: TArray<TAtlasCommitPull>): Boolean;
 var
   mItems: TArray<TJSONObject>;

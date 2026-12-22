@@ -60,6 +60,9 @@ type
     /// <summary>Absturzsicherung (#493): eine Funktion wurde nach wiederholten Fehlern abgeschaltet. Nicht in Known:
     /// Dieser Hinweis lässt sich nicht abstellen, sonst fiele eine abgeschaltete Funktion wieder nicht auf.</summary>
     cFuse = 'fuse';
+    /// <summary>GDI- oder USER-Objekte der IDE nahe der Grenze (#4010). Nicht in Known: abgeschaltet wird über
+    /// diagnostics.handleWarnPercent.</summary>
+    cMemory = 'memory';
     /// <summary>Atlas-Module fehlen unter „Known Packages“ der IDE. Nicht in Known: Der
     /// Hinweis lässt sich nicht abstellen, sonst fiele ein nicht geladenes Modul nicht auf.</summary>
     cPackages = 'packages';

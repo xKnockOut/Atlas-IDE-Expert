@@ -32,6 +32,13 @@ const
   cMinStabilityDays = 1;
   cMaxStabilityDays = 365;
   cDefaultStabilityDays = 90;
+  /// <summary>Vorgabe für diagnostics.hangGuardThresholdMs: ab so vielen ms zählt ein Hänger für die Sicherung je
+  /// Funktion (#4009); Grenzen wie robustness.hangThresholdMs.</summary>
+  cDefaultHangGuardThreshold = 1000;
+  /// <summary>Obergrenze und Vorgabe für diagnostics.handleWarnPercent: Hinweis ab diesem Anteil der Grenze für
+  /// GDI- und USER-Handles (#4010); 0 = kein Hinweis.</summary>
+  cMaxHandleWarnPercent = 100;
+  cDefaultHandleWarnPercent = 80;
   /// <summary>Grenzen und Vorgabe für architecture.centralUnits (Zahl der zentralen Units).</summary>
   cMinCentralUnits = 5;
   cMaxCentralUnits = 100;
@@ -130,6 +137,16 @@ type
     /// <summary>Aufbewahrung des Stabilitätsbuchs in Tagen (#4016, diagnostics.stabilityDays, 1 bis 365); Vorgabe 90.
     /// </summary>
     DiagnosticsStabilityDays: Integer;
+    /// <summary>Hänger-Sicherung je Funktion (#4009, diagnostics.hangGuard): wiederholte Hänger bremsen den Takt
+    /// der Funktion erst und schalten sie danach ab; Vorgabe an.</summary>
+    DiagnosticsHangGuard: Boolean;
+    /// <summary>Ab so vielen Millisekunden zählt ein Hänger für die Hänger-Sicherung (#4009,
+    /// diagnostics.hangGuardThresholdMs, 100 bis 10000); Vorgabe 1000. Kürzere als HangThresholdMs meldet der
+    /// Wächter nicht, sie zählen also nie.</summary>
+    DiagnosticsHangGuardThresholdMs: Integer;
+    /// <summary>Hinweis ab diesem Anteil der Grenze für GDI- und USER-Handles in Prozent (#4010,
+    /// diagnostics.handleWarnPercent, 0 bis 100, 0 = kein Hinweis); Vorgabe 80.</summary>
+    DiagnosticsHandleWarnPercent: Integer;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -346,6 +363,9 @@ begin
   Result.DiagnosticsMainThreadByModule := True;
   Result.DiagnosticsStabilityLog := True;
   Result.DiagnosticsStabilityDays := cDefaultStabilityDays;
+  Result.DiagnosticsHangGuard := True;
+  Result.DiagnosticsHangGuardThresholdMs := cDefaultHangGuardThreshold;
+  Result.DiagnosticsHandleWarnPercent := cDefaultHandleWarnPercent;
   Result.ServerStatusWindow := True;
   // Wie die Vorgaben im Schema (atlas.schema.json, architecture).
   Result.ArchitectureEnabled := True;
@@ -372,6 +392,9 @@ procedure TAtlasPluginGeneralServerSettings.Normalize;
 begin
   DiagnosticSlowMs := EnsureRange(DiagnosticSlowMs, cMinDiagnosticSlowMs, cMaxDiagnosticSlowMs);
   DiagnosticsStabilityDays := EnsureRange(DiagnosticsStabilityDays, cMinStabilityDays, cMaxStabilityDays);
+  DiagnosticsHangGuardThresholdMs := EnsureRange(DiagnosticsHangGuardThresholdMs, cMinHangThreshold,
+    cMaxHangThreshold);
+  DiagnosticsHandleWarnPercent := EnsureRange(DiagnosticsHandleWarnPercent, 0, cMaxHandleWarnPercent);
   HangThresholdMs := EnsureRange(HangThresholdMs, cMinHangThreshold, cMaxHangThreshold);
   ProviderTimeLimitMs := EnsureRange(ProviderTimeLimitMs, cMinProviderTimeLimit, cMaxProviderTimeLimit);
   MemoryBudgetMb := EnsureRange(MemoryBudgetMb, 0, cMaxMemoryBudgetMb);
@@ -413,6 +436,9 @@ begin
   AIo.Flag('DiagnosticsMainThreadByModule', DiagnosticsMainThreadByModule);
   AIo.Flag('DiagnosticsStabilityLog', DiagnosticsStabilityLog);
   AIo.Number('DiagnosticsStabilityDays', DiagnosticsStabilityDays);
+  AIo.Flag('DiagnosticsHangGuard', DiagnosticsHangGuard);
+  AIo.Number('DiagnosticsHangGuardThresholdMs', DiagnosticsHangGuardThresholdMs);
+  AIo.Number('DiagnosticsHandleWarnPercent', DiagnosticsHandleWarnPercent);
   AIo.Flag('ServerStatusWindow', ServerStatusWindow);
   AIo.Flag('ArchitectureEnabled', ArchitectureEnabled);
   AIo.Flag('QueryEnabled', QueryEnabled);

@@ -51,6 +51,10 @@ type
     /// Package (Schritt 4 von TAtlasModuleHost.Unregister wartet auf ihn bzw. hält es fest).</summary>
     [Test]
     procedure UnregisterHandsOverHangingWorkersOfModule;
+    /// <summary>Zulassen und Abmelden melden das Modul an die Handle-Beobachtung (#4010); ein abgelehntes Modul
+    /// und ein zweites Abmelden nicht.</summary>
+    [Test]
+    procedure LoadingAndUnloadingAreReported;
   end;
 
 implementation
@@ -62,6 +66,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
@@ -317,6 +322,35 @@ begin
     Assert.AreEqual('stop,release', mLog.Text);
     Assert.IsFalse(mRegistry.FindModule(cId, mModule));
   finally
+    mLog.Free;
+  end;
+end;
+
+procedure TModuleHostTests.LoadingAndUnloadingAreReported;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+begin
+  mLog := TLog.Create;
+  try
+    TAtlasHandleEvents.OnEvent :=
+      procedure(AOwner: TAtlasHandleOwner; AName: string; AOpening: Boolean)
+      begin
+        mLog.Add(Format('%d %s %d', [Ord(AOwner), AName, Ord(AOpening)]));
+      end;
+    mRegistry := TAtlasModuleRegistry.Create;
+    TAtlasModuleHost.AdmitTo(mRegistry, cId, ccMismatch, nil, LogSink(mLog));
+    Assert.DoesNotContain(mLog.Text, '1 test.host');
+    mLog.Text := '';
+    TAtlasModuleHost.AdmitTo(mRegistry, cId, ccMatch, nil, LogSink(mLog));
+    Assert.AreEqual('1 test.host 1', mLog.Text);
+    mScope := RegisterActive(mRegistry, mLog, False);
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, Logged(mLog, 'release'), LogSink(mLog));
+    TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, nil, LogSink(mLog));
+    Assert.AreEqual('1 test.host 1,stop,release,1 test.host 0', mLog.Text);
+  finally
+    TAtlasHandleEvents.OnEvent := nil;
     mLog.Free;
   end;
 end;

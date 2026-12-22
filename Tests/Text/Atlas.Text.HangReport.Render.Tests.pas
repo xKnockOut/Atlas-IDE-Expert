@@ -41,6 +41,11 @@ type
     procedure EnglishTextHasNoGerman;
     [Test]
     procedure ShowsFramesAndTimes;
+    /// <summary>GDI-, USER-Objekte und Adressraum des längsten Hängers einer Ursache (#4010).</summary>
+    [Test]
+    procedure ShowsMemoryOfLongestHang;
+    [Test]
+    procedure WithoutMemoryNoLine;
     [Test]
     procedure NeverNamesWindowTitles;
     [Test]
@@ -228,6 +233,23 @@ begin
   mText := Report([cRelations, '    Atlas.IDE.Base370.bpl+10'], '', False);
   Assert.Contains(mText, '`Atlas.IDE.Base370.bpl+10`');
   Assert.Contains(mText, '2026-12-07 08:15:40');
+end;
+
+procedure THangRenderTests.ShowsMemoryOfLongestHang;
+const
+  cShort = '2026-12-07 08:15:40.100 Hänger 1200 ms um 08:15:40; Speicher: GDI 100/10 000 · USER 200/10 000';
+  cLong = '2026-12-07 08:20:03.500 Hänger 75000 ms um 08:20:03; Speicher: GDI 9 412/10 000 · USER 2 455/10 000' +
+    ' · Adressraum 3,1/4,0 GB';
+begin
+  Assert.Contains(Report([cShort, cLong, cShort], '', False), 'Speicher beim längsten Hänger: GDI 9 412/10 000 · ' +
+    'USER 2 455/10 000 · Adressraum 3,1/4,0 GB');
+  Assert.Contains(Report([cShort, cLong], '', True), 'Memory during the longest hang: GDI 9 412/10 000 · ' +
+    'USER 2 455/10 000 · address space 3,1/4,0 GB');
+end;
+
+procedure THangRenderTests.WithoutMemoryNoLine;
+begin
+  Assert.DoesNotContain(Report([cMenu, '    user32.dll+1'], '', False), 'Speicher');
 end;
 
 procedure THangRenderTests.NeverNamesWindowTitles;

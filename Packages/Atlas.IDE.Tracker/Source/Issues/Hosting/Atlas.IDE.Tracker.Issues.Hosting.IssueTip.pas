@@ -47,7 +47,8 @@ type
       AError: TAtlasCiFetchError): string; static;
     /// <summary>Fußzeile im Hover der Zeilenhistorie; APreview wie bei Compose.</summary>
     class function BlameFooter(APreview: Boolean): string; static;
-    /// <summary>Zustand eines Pull Requests: "offen", "Entwurf", "gemergt" bzw. "geschlossen".</summary>
+    /// <summary>Zustand eines Pull Requests: "offen", "Entwurf", "gemergt", "geschlossen" bzw. "Zustand unbekannt".
+    /// </summary>
     class function PullState(AState: TAtlasTrackerPullState): string; static;
     /// <summary>Link zum Pull Request eines Commits (#2588): "Pull Request #418 · Titel (gemergt)".</summary>
     class function PullLink(const APull: TAtlasCommitPull): string; static;
@@ -253,6 +254,8 @@ end;
 class function TAtlasIssueTip.PullState(AState: TAtlasTrackerPullState): string;
 begin
   case AState of
+    TAtlasTrackerPullState.Open:
+      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullOpen);
     TAtlasTrackerPullState.Draft:
       Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullDraft);
     TAtlasTrackerPullState.Merged:
@@ -260,7 +263,7 @@ begin
     TAtlasTrackerPullState.Closed:
       Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullClosed);
   else
-    Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullOpen);
+    Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullUnknown);
   end;
 end;
 

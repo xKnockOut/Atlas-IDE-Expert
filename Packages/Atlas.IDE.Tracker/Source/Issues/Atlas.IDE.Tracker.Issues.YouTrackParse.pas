@@ -1,10 +1,10 @@
 ﻿/// <summary>Antworten der YouTrack-REST-API lesen, ohne Netz und daher testbar.</summary>
 /// <remarks>
-/// Antworten der YouTrack-REST-API lesen (#765, #1264, #1266, #1267, #1269,
-/// #1271, #1278, #1279), ohne Netz und daher testbar: Issues, Einzelheiten der
-/// Vorschau, Werte der Klapplisten, Zeiterfassung, Linktypen, Benutzer,
-/// VCS-Änderungen und Aktivitäten. Den Ablauf der Abfragen hat der Anbieter
-/// (Providers.YouTrack).</remarks>
+/// Antworten der YouTrack-REST-API lesen (#765, #1264, #1266, #1267, #1271,
+/// #1278, #1279), ohne Netz und daher testbar: Issues, Einzelheiten der
+/// Vorschau, Werte der Klapplisten, Zeiterfassung, Linktypen, Benutzer
+/// und Aktivitäten. Den Ablauf der Abfragen hat der Anbieter
+/// (Providers.YouTrack); die Entwicklung eines Issues liest YouTrackDevelopment.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackParse;
 
 interface
@@ -51,9 +51,6 @@ type
     class function ParseProjectId(const AJson: string; out AId: string): Boolean; static;
     /// <summary>Kennung des angelegten Issues aus der Antwort von POST /api/issues; '' ohne.</summary>
     class function ParseCreatedKey(const AJson: string): string; static;
-    /// <summary>Antwort von …/vcsChanges, neueste zuerst; False bei ungültigem JSON.</summary>
-    class function ParseVcsChanges(const AJson: string; out AChanges: TArray<TAtlasTrackerVcsChange>): Boolean;
-      static;
     /// <summary>Antwort der geänderten Issues: Kennung, Titel und Zeit, nur nach ASince. False bei ungültigem JSON.
     /// </summary>
     class function ParseChangedIssues(const AJson: string; ASince: TDateTime;
@@ -69,7 +66,6 @@ implementation
 uses
   System.Classes,
   System.Generics.Collections,
-  System.Generics.Defaults,
   System.StrUtils,
   System.Math,
   Atlas.IDE.Tracker.Issues.Links,
@@ -914,93 +910,6 @@ begin
   if not TAtlasYouTrackJson.ValidKey(Result) then
   begin
     Result := '';
-  end;
-end;
-
-/// <summary>Erste Zeile eines Texts ohne Wagenrücklauf.</summary>
-function FirstLine(const AText: string): string;
-var
-  mBreak: Integer;
-begin
-  Result := StringReplace(AText, #13, '', [rfReplaceAll]);
-  mBreak := Pos(#10, Result);
-  if mBreak > 0 then
-  begin
-    Result := Copy(Result, 1, mBreak - 1);
-  end;
-end;
-
-/// <summary>Eine VCS-Änderung; False ohne Version und Text.</summary>
-function VcsChangeOf(AItem: TJSONObject; out AChange: TAtlasTrackerVcsChange): Boolean;
-var
-  mUser: TJSONValue;
-begin
-  AChange := Default(TAtlasTrackerVcsChange);
-  AChange.Version := Trim(TJsonRead.Text(AItem, 'version'));
-  AChange.Text := TAtlasYouTrackJson.Shorten(FirstLine(TJsonRead.Text(AItem, 'text')),
-    TAtlasTrackerIssue.cMaxTitle);
-  AChange.Date := TAtlasYouTrackJson.TimeOf(AItem, 'date');
-  mUser := AItem.Values['user'];
-  if mUser is TJSONObject then
-  begin
-    AChange.Author := TAtlasYouTrackJson.FirstText(TJSONObject(mUser), 'fullName', 'login');
-  end;
-  Result := (AChange.Version <> '') or (AChange.Text <> '');
-end;
-
-/// <summary>Neueste zuerst; bei gleicher Zeit nach Version, damit die Reihenfolge feststeht.</summary>
-function NewestFirst: IComparer<TAtlasTrackerVcsChange>;
-begin
-  Result := TComparer<TAtlasTrackerVcsChange>.Construct(
-    function(const ALeft, ARight: TAtlasTrackerVcsChange): Integer
-    begin
-      if ALeft.Date > ARight.Date then
-      begin
-        Result := -1;
-      end
-      else if ALeft.Date < ARight.Date then
-      begin
-        Result := 1;
-      end
-      else
-      begin
-        Result := CompareStr(ALeft.Version, ARight.Version);
-      end;
-    end);
-end;
-
-class function TAtlasYouTrackParse.ParseVcsChanges(const AJson: string;
-  out AChanges: TArray<TAtlasTrackerVcsChange>): Boolean;
-var
-  mValue, mItem: TJSONValue;
-  mChange: TAtlasTrackerVcsChange;
-  mList: TList<TAtlasTrackerVcsChange>;
-begin
-  AChanges := nil;
-  mValue := TJSONObject.ParseJSONValue(AJson);
-  mList := TList<TAtlasTrackerVcsChange>.Create;
-  try
-    Result := mValue is TJSONArray;
-    if not Result then
-    begin
-      Exit;
-    end;
-    for mItem in TJSONArray(mValue) do
-    begin
-      if (mItem is TJSONObject) and VcsChangeOf(TJSONObject(mItem), mChange) then
-      begin
-        mList.Add(mChange);
-      end;
-    end;
-    mList.Sort(NewestFirst());
-    if mList.Count > TAtlasTrackerDevelopment.cMaxChanges then
-    begin
-      mList.Count := TAtlasTrackerDevelopment.cMaxChanges;
-    end;
-    AChanges := mList.ToArray;
-  finally
-    mList.Free;
-    mValue.Free;
   end;
 end;
 

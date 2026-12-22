@@ -113,6 +113,7 @@ begin
   mServer.Count := 3;
   mVersions := TStabilitySummary.Versions([Event(TStabilityKind.Crash, Day(10) + 0.5, '2.5.0-rc.3'),
     Hang(Day(10) + 0.6, 2100), Hang(Day(10) + 0.7, 1000), Event(TStabilityKind.Trip, Day(11) + 0.5, '2.5.0-rc.3'),
+    Event(TStabilityKind.Brake, Day(11) + 0.5, '2.5.0-rc.3'),
     mServer, Event(TStabilityKind.ServerCrash, Day(11) + 0.6, '2.5.0-rc.3'),
     Event(TStabilityKind.CompilerInternal, Day(12) + 0.5, '2.5.0-rc.3')], 0);
   Assert.AreEqual(1, Integer(Length(mVersions)));
