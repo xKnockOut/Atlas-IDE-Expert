@@ -64,6 +64,10 @@ type
     procedure WithSectionInEnglish;
     [Test]
     procedure WithSectionLeavesExistingSection;
+    /// <summary>Folgt auf eine leere Überschrift gleich die nächste oder das Ende, kommt eine Zeile dazwischen.
+    /// </summary>
+    [Test]
+    procedure WithSectionMakesRoomInEmptySection;
     [Test]
     procedure WithNumberedStepsNumbersLines;
     /// <summary>Die Knöpfe behalten CRLF bei.</summary>
@@ -319,6 +323,17 @@ end;
 procedure TBugCheckTests.WithSectionLeavesExistingSection;
 begin
   Assert.AreEqual(GermanReport, TBugChecks.WithSection(GermanReport, TIssueDraftSection.Steps, True));
+end;
+
+procedure TBugCheckTests.WithSectionMakesRoomInEmptySection;
+const
+  cTight = 'Erwartet:' + cLf + 'Actual:';
+begin
+  Assert.AreEqual('Erwartet:' + cLf + cLf + 'Actual:', TBugChecks.WithSection(cTight, TIssueDraftSection.Expected,
+    False));
+  Assert.AreEqual(cTight + cLf, TBugChecks.WithSection(cTight, TIssueDraftSection.Actual, False), 'am Ende');
+  Assert.AreEqual('Erwartet: a' + cLf + 'Actual:', TBugChecks.WithSection('Erwartet: a' + cLf + 'Actual:',
+    TIssueDraftSection.Expected, False), 'in der Zeile ausgefüllt');
 end;
 
 procedure TBugCheckTests.WithNumberedStepsNumbersLines;

@@ -37,6 +37,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
@@ -99,6 +100,8 @@ begin
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  // Leiste über erzeugten Dateien (#3855).
+  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
   GStarted := True;
 end;
 
@@ -107,6 +110,7 @@ begin
   GStarted := False;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasLineChangeMarks.Bind(nil);
+  TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
@@ -132,17 +136,20 @@ begin
     begin
       TAtlasIdeVcs.Reload;
     end;
-  Result.ApplyLineChanges :=
+  Result.ApplyFeatures :=
     procedure
     begin
       TAtlasIdeLineChanges.ApplySettings;
+      TAtlasIdeGeneratedFiles.ApplySettings;
     end;
-  Result.LineChangesThemeChanged :=
+  Result.FeaturesThemeChanged :=
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
+      TAtlasIdeGeneratedFiles.ThemeChanged;
+      TAtlasIdeMergeRisks.RefreshBar;
     end;
-  Result.RefreshMergeRisksBar :=
+  Result.FeaturesViewChanged :=
     procedure
     begin
       TAtlasIdeMergeRisks.RefreshBar;

@@ -63,6 +63,9 @@ type
     /// </summary>
     class procedure Fill(var ASetup: TAtlasNewIssueSetup; const ASource: TAtlasIssueDraftSource;
       const AFacts: TAtlasBugDraftFacts); static;
+    /// <summary>Ist ein Issue mit Typ bzw. Label AIssueType und Vorlage AForm (Name, Typ, Labels) ein Fehler?
+    /// </summary>
+    class function IsBug(const AIssueType: string; const AForm: TAtlasIssueForm): Boolean; static;
     /// <summary>Der Typ für Fehler aus ATypes; '' ohne.</summary>
     class function BugTypeOf(const ATypes: TArray<string>): string; static;
     /// <summary>Index der Vorlage für Fehler (Typ, Label oder Name); -1 ohne.</summary>
@@ -217,6 +220,11 @@ begin
   ASetup.Facts.Stack := TIssueDrafts.StackText(mInput);
 end;
 
+class function TAtlasBugDrafts.IsBug(const AIssueType: string; const AForm: TAtlasIssueForm): Boolean;
+begin
+  Result := TBugChecks.IsBug(AIssueType, AForm.Labels + [AForm.Name, AForm.IssueType], BugNames);
+end;
+
 class function TAtlasBugDrafts.BugTypeOf(const ATypes: TArray<string>): string;
 var
   mType: string;
@@ -238,7 +246,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(AForms) do
   begin
-    if TBugChecks.IsBug(AForms[mIndex].IssueType, AForms[mIndex].Labels + [AForms[mIndex].Name], BugNames) then
+    if IsBug('', AForms[mIndex]) then
     begin
       Exit(mIndex);
     end;

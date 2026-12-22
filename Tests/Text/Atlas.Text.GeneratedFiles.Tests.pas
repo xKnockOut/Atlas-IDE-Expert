@@ -90,6 +90,10 @@ begin
   Assert.AreEqual('Src/DataB.pas', mFile.Path);
   Assert.IsFalse(TTextGeneratedFiles.Find(mTable.Files, 'docs/regeln.md', mFile));
   Assert.IsFalse(TTextGeneratedFiles.Find(mTable.Files, 'README.md', mFile));
+  // Pfade aus dem Editor (Windows) ohne Groß-/Kleinschreibung.
+  Assert.IsTrue(TTextGeneratedFiles.FindFile(mTable.Files, 'docs/regeln.md', mFile));
+  Assert.AreEqual('docs/regeln.md', mFile.Path);
+  Assert.IsFalse(TTextGeneratedFiles.FindFile(mTable.Files, 'readme.md', mFile));
 end;
 
 procedure TTextGeneratedFilesTests.RecognizesNumbersOnly;

@@ -3,9 +3,10 @@
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
-/// läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637) nach einem anderen Reiter bedienbar
-/// und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei geschieht, reicht ihr die Composition
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) und die Leiste über erzeugten Dateien (#3855) nachziehen,
+/// solange der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken
+/// (#3637) nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei
+/// geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
@@ -22,11 +23,12 @@ type
     Started: TFunc<Boolean>;
     /// <summary>settings.json neu lesen (auch ohne laufenden Teil).</summary>
     Reload: TProc;
-    /// <summary>Änderungsmarken nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).</summary>
-    ApplyLineChanges: TProc;
-    LineChangesThemeChanged: TProc;
-    /// <summary>Leiste der Merge-Risiken neu einordnen und färben (nur bei laufendem Teil).</summary>
-    RefreshMergeRisksBar: TProc;
+    /// <summary>Features im Editor nach neuen Einstellungen auffrischen (nur bei laufendem Teil).</summary>
+    ApplyFeatures: TProc;
+    /// <summary>Features im Editor nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
+    FeaturesThemeChanged: TProc;
+    /// <summary>Features im Editor nach einem anderen Reiter neu einordnen (nur bei laufendem Teil).</summary>
+    FeaturesViewChanged: TProc;
   end;
 
   TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme,
@@ -98,10 +100,10 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507): nur, solange der Teil läuft.
+  // Änderungsmarken (#507) und Leiste über erzeugten Dateien (#3855): nur, solange der Teil läuft.
   if FHooks.Started() then
   begin
-    FHooks.ApplyLineChanges();
+    FHooks.ApplyFeatures();
   end;
 end;
 
@@ -109,8 +111,7 @@ procedure TAtlasVcsModule.ThemeChanged;
 begin
   if FHooks.Started() then
   begin
-    FHooks.LineChangesThemeChanged();
-    FHooks.RefreshMergeRisksBar();
+    FHooks.FeaturesThemeChanged();
   end;
 end;
 
@@ -118,7 +119,7 @@ procedure TAtlasVcsModule.EditorViewActivated;
 begin
   if FHooks.Started() then
   begin
-    FHooks.RefreshMergeRisksBar();
+    FHooks.FeaturesViewChanged();
   end;
 end;
 

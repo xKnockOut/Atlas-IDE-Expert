@@ -2,9 +2,9 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien, Änderungsmarken und Merge-Risiken die
-/// Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen und
-/// Ergebnisfenster aus der Registry). Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien, Änderungsmarken, Merge-Risiken und die Leiste über
+/// erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
+/// Code-Änderungen und Ergebnisfenster aus der Registry). Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -17,7 +17,8 @@ uses
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.MergeRisks.Contract,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
 
 type
   /// <summary>Dienste je Feature für die Komposition.</summary>
@@ -41,6 +42,8 @@ type
     /// <summary>Merge-Risiken (#3637): Prüflauf mit AtlasServer.exe, Leiste, Ergebnisfenster und Auskünfte der
     /// IDE.</summary>
     class function MergeRisks(const AVcs: IAtlasVcsService): TAtlasMergeRisksServices; static;
+    /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
+    class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
   end;
 
 implementation
@@ -166,6 +169,12 @@ begin
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
   Result.Message := AMessage;
+end;
+
+class function TAtlasVcsFeatureServices.GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
+begin
+  Result.Vcs := AVcs;
+  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
 end;
 
 /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>

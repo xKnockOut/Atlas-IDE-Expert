@@ -3275,6 +3275,8 @@ type
     /// </summary>
     property IssuesCreateFromCrash: Boolean read FIssueWork.IssuesCreateFromCrash
       write FIssueWork.IssuesCreateFromCrash;
+    /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
+    property IssuesCreateBugCheck: Boolean read FIssueWork.IssuesCreateBugCheck write FIssueWork.IssuesCreateBugCheck;
     /// <summary>Art der Versionsverwaltung (#571, vcs.provider, seit #1285 auf der Seite Versionsverwaltung):
     /// auto, git, svn oder off; liegt in settings.json, damit Plugin und Server denselben Wert lesen.</summary>
     property VcsProvider: string read FVcs.VcsProvider write FVcs.VcsProvider;
@@ -3348,6 +3350,8 @@ type
     /// <summary>Modul-Schalter vcs.enabled (#1891): Versionsverwaltung; aus = keine Arbeitskopie, kein
     /// Branch beim Beginnen, keine Zeilenhistorie. Die Einzelschalter behalten ihre Werte.</summary>
     property VcsEnabled: Boolean read FVcs.VcsEnabled write FVcs.VcsEnabled;
+    /// <summary>Leiste im Editor über erzeugten Dateien (#3855, vcs.generatedFiles). Persönlich (Registry).</summary>
+    property VcsGeneratedFiles: Boolean read FVcs.VcsGeneratedFiles write FVcs.VcsGeneratedFiles;
     /// <summary>Dialog „Branch anlegen“ vor dem Anlegen bei „Beginnen“ zeigen (#1288, vcs.branch.confirm); aus =
     /// mit den Vorgaben ohne Dialog. Der Befehl „Branch anlegen …“ zeigt ihn immer. Persönlich (Registry).
     /// </summary>
