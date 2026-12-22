@@ -361,6 +361,7 @@ contains
   Atlas.IDE.Tracker.Issues.Hosting.SprintTile in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SprintTile.pas',
   Atlas.IDE.Tracker.Issues.Hosting.VersionRows in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionRows.pas',
   Atlas.IDE.Tracker.Issues.Hosting.VersionsTile in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsTile.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel.pas',
   Atlas.IDE.Tracker.Issues.Contract.SprintView in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SprintView.pas',
   Atlas.IDE.Tracker.Issues.Contract.Versions in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Versions.pas',
   Atlas.IDE.Tracker.Issues.Contract.VersionsView in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.VersionsView.pas',

@@ -3113,6 +3113,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.SprintTile in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SprintTile.pas',
   Atlas.IDE.Tracker.Issues.Hosting.VersionRows in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionRows.pas',
   Atlas.IDE.Tracker.Issues.Hosting.VersionsTile in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsTile.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.VersionsTile.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.VersionsTile.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.VersionRows.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.VersionRows.Tests.pas',
   Atlas.IDE.Tracker.Issues.Contract.SprintView in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SprintView.pas',
