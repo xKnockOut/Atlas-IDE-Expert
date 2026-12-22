@@ -42,6 +42,7 @@ type
     FOutput: TLspOutputSearch;
     FConstant: TLspConstantValue;
     FLibraries: TLspLoadedLibraries;
+    /// <summary>Befehl atlas.server.coChange.</summary>
     FCoChange: TLspCoChange;
   public
     /// <summary>Suchbefehle mit den Diensten AServices.</summary>

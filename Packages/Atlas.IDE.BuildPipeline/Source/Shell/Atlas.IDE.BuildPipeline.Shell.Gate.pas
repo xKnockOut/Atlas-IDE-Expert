@@ -14,6 +14,7 @@ uses
   Atlas.Plugin.Build.Events;
 
 type
+  /// <summary>Setzt den Teilnehmer der Prüfung vor dem Compile aus den Diensten der IDE zusammen.</summary>
   TAtlasPipelineGate = class
   public
     /// <summary>Neuer Teilnehmer der Prüfung; gehört dem Aufrufer (bzw. den Compile-Ereignissen, an denen er ihn
@@ -43,6 +44,7 @@ uses
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.GateOverride;
 
+/// <summary>Zeile der Prüfung für die Zusammenfassung der Build-Schritte.</summary>
 function GateStep: TAtlasGateStepFunc;
 begin
   Result :=
@@ -65,6 +67,7 @@ begin
     .WithOverride(mSettings.BuildGateOverride).WithCoChange(mSettings.BuildGateCoChange);
 end;
 
+/// <summary>GateSettings als Methodenreferenz.</summary>
 function GateSettingsFunc: TAtlasGateSettingsFunc;
 begin
   Result :=
@@ -74,6 +77,7 @@ begin
     end;
 end;
 
+/// <summary>Geänderte Units des Projekts aus der IDE; ohne laufenden Server keine.</summary>
 function GateUnits: TAtlasGateUnitsFunc;
 begin
   Result :=
@@ -98,6 +102,7 @@ begin
     end;
 end;
 
+/// <summary>Prüft eine Unit über den laufenden Server.</summary>
 function GateCheck: TAtlasGateCheckFunc;
 begin
   Result :=
@@ -107,6 +112,7 @@ begin
     end;
 end;
 
+/// <summary>Schreibt das Ergebnis der Prüfung in die Meldungsansicht.</summary>
 function GateReport: TAtlasGateReportFunc;
 begin
   Result :=

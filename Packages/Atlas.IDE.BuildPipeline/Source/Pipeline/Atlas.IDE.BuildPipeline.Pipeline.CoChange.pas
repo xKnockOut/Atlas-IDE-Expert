@@ -32,18 +32,22 @@ type
   /// </summary>
   TAtlasGateCoChange = class
   private
+    /// <summary>Fragt den Server.</summary>
     FQuery: TAtlasGateCoChangeFunc;
+    /// <summary>Empfänger der Meldungen.</summary>
     FReport: TAtlasGateCoChangeReport;
-    // Zuletzt gemeldete Begleitänderungen: Projekt (groß) -> Schlüssel der Befunde.
+    /// <summary>Zuletzt gemeldete Begleitänderungen: Projekt (groß), Schlüssel der Befunde.</summary>
     FReported: TDictionary<string, string>;
-    // Schon genannte Gründe dieser Sitzung.
+    /// <summary>Schon genannte Gründe dieser Sitzung.</summary>
     FReasons: TDictionary<string, Boolean>;
     /// <summary>Offene Befunde melden, wenn sie sich seit der letzten Meldung zu AProject geändert haben.</summary>
     procedure ReportOpen(const AProject: TAtlasCompileProject; const AOpen: TAtlasGateFindings);
     /// <summary>Den Grund aus AAnswer melden, wenn er in dieser Sitzung neu ist.</summary>
     procedure ReportReason(const AProject: TAtlasCompileProject; const AAnswer: TAtlasGateCoChangeAnswer);
   public
+    /// <summary>AQuery fragt den Server, AReport bekommt die Meldungen.</summary>
     constructor Create(const AQuery: TAtlasGateCoChangeFunc; const AReport: TAtlasGateCoChangeReport);
+    /// <summary>Gibt die gemerkten Meldungen frei.</summary>
     destructor Destroy; override;
     /// <summary>Fragt nach den Begleitänderungen zu AProject und meldet die offenen; liefert die Befunde mit
     /// Schweregrad Fehler, AOpen = Zahl der übrigen. Ohne verbleibende Zeit (ATimeoutMs &lt;= 0) keine Frage.

@@ -21,10 +21,13 @@ type
   TLspCoChangeFunc = reference to function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>;
     out AReason: string): Boolean;
 
+  /// <summary>Befehl atlas.server.coChange: fehlende Begleitänderungen zu einem Projekt.</summary>
   TLspCoChange = class
   public const
+    /// <summary>Name des Befehls.</summary>
     cCommand = 'atlas.server.coChange';
   private
+    /// <summary>Liefert die Befunde; nil = keine.</summary>
     FCheck: TLspCoChangeFunc;
   public
     /// <summary>ACheck darf nil sein (dann keine Befunde).</summary>
@@ -49,6 +52,7 @@ type
   TLspCoChangeText = (NoProject);
 
 const
+  /// <summary>Texte je Kennung, deutsch und englisch.</summary>
   cTexts: array[TLspCoChangeText] of TAtlasText = (
     (De: 'Keine Projektdatei angegeben'; En: 'No project file given'));
 

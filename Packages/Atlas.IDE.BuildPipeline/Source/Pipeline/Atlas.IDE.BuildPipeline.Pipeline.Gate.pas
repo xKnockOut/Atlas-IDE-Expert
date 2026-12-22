@@ -157,6 +157,7 @@ type
     FGrants: TAtlasGateOverrideGrants;
     FOnBlocked: TAtlasGateOverrideAskProc;
     FTicket: TAtlasGateOverrideTicket;
+    /// <summary>Prüfung der Begleitänderungen (#3921), im Besitz; nil = keine.</summary>
     FCoChange: TAtlasGateCoChange;
     /// <summary>Prüfung der Begleitänderungen setzen; die bisherige wird freigegeben.</summary>
     procedure SetCoChange(AValue: TAtlasGateCoChange);

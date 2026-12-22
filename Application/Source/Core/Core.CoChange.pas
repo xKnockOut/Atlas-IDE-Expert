@@ -15,6 +15,7 @@ uses
   Core.VersionControlChanges;
 
 type
+  /// <summary>Prüft Änderungen der Arbeitskopie auf fehlende Begleitänderungen (Regel co-change-missing).</summary>
   TCoreCoChange = class
   public
     /// <summary>Befunde co-change-missing zu den nicht eingecheckten Änderungen AChanges (noch nicht geladen); Muster
