@@ -527,7 +527,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.FailToStart(ECompilerError, 'git lässt sich nicht starten');
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual('git lässt sich nicht starten', LoadError(mChanges, 'main', False));
   finally
@@ -544,7 +544,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mProcess.FailToStart(ECompilerCancelled, 'abgebrochen');
-  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.WillRaise(
       procedure
