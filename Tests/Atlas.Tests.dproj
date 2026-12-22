@@ -6295,6 +6295,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.TestCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Plan.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Base.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.Search.pas"/>
@@ -6352,6 +6353,8 @@
         <DCCReference Include="Application\Core\Core.Linter.ResolveAddress.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.TestCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Plan.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CheckCi.Base.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CheckCi.TestSupport.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>

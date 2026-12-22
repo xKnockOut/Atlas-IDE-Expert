@@ -11,13 +11,14 @@
 ///   &lt;Ordner&gt;]
 /// Die Packages laufen nacheinander (ein Lauf braucht viel Speicher). Die Änderungen kommen aus Git:
 ///   git rev-parse --show-toplevel                  Wurzel
-///   git merge-base HEAD &lt;Integrationsbranch&gt;       Vorgabe für --since (origin/main-merging, main-merging, main)
+///   Abzweig vom Integrationsbranch                 Core.CheckCi.Base; danach sieht git nur noch dessen Commit
 ///   git diff --name-status &lt;Stand&gt;                 geänderte Dateien samt Arbeitsverzeichnis
 ///   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung geänderter Quelldateien (uses-Klausel)
 /// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
 /// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt; gemischte
 /// Dateien (README.md, von Hand gepflegt mit erzeugten Regelzahlen) nur, wenn sich allein diese Zahlen unterscheiden.
+/// Gegenüber main-merging oder main entfällt das: In einen Pull Request dorthin gehören sie hinein.
 /// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern oder geänderten erzeugten Dateien (die CI würde scheitern),
 /// 3 bei Fehlern.</remarks>
 unit Core.CheckCi;
@@ -28,12 +29,12 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
+  Core.CheckCi.Base,
   Core.CheckCi.Plan;
 
 type
-  /// <summary>git mit AArgs im Ordner ARoot; False, wenn git fehlt oder scheitert (AOutput dann der Grund).</summary>
-  TCheckCiGit = reference to function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string):
-    Boolean;
+  /// <summary>Zugang zu git, siehe Core.CheckCi.Base; hier auch für die Suchen, die ihn mitnutzen.</summary>
+  TCheckCiGit = Core.CheckCi.Base.TCheckCiGit;
   /// <summary>Prüft AProject wie --check --format json; AJson die Ausgabe, sonst False mit AError.</summary>
   TCheckCiCheck = reference to function(const AProject: string; out AJson, AError: string): Boolean;
 
@@ -47,7 +48,7 @@ type
   TCheckCiRequest = record
     /// <summary>Ordner im Repository; die Wurzel kommt von Git.</summary>
     Folder: string;
-    /// <summary>Vergleichsstand; '' = Abzweig vom Integrationsbranch.</summary>
+    /// <summary>Branch, Tag oder Commit, dessen Abzweig zählt; '' = nächster Integrationsbranch.</summary>
     Since: string;
     /// <summary>Nur diese Plugin-Packages (Name wie Atlas.IDE.Designer); nil = alle.</summary>
     Packages: TArray<string>;
@@ -77,7 +78,7 @@ type
   /// <summary>Gesamtergebnis.</summary>
   TCheckCiResult = record
     /// <summary>Vergleichsstand.</summary>
-    Since: string;
+    Base: TCheckCiBase;
     Scope: TCheckCiScope;
     Packages: TArray<TCheckCiPackage>;
     Scripts: TArray<TCheckCiScript>;
@@ -94,9 +95,6 @@ type
 
   TCheckCi = class
   public
-    /// <summary>Vergleichsstand: ASince, sonst der Abzweig vom ersten vorhandenen Integrationsbranch
-    /// (origin/main-merging, main-merging, main); False, wenn keiner da ist.</summary>
-    class function Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean; static;
     /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
     class function PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage; static;
     /// <summary>Ermittelt Änderungen, prüft die betroffenen Packages und nennt die Skripte.</summary>
@@ -138,7 +136,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
-    NoBase, TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated);
+    TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated);
 {$SCOPEDENUMS OFF}
 
 const
@@ -153,8 +151,6 @@ const
     (De: 'Keine Prüfskripte nötig.'; En: 'No check scripts needed.'),
     (De: 'Ergebnis: %d neue Treffer (die CI würde scheitern)'; En: 'Result: %d new findings (CI would fail)'),
     (De: 'Ergebnis: keine neuen Treffer'; En: 'Result: no new findings'),
-    (De: 'Kein Vergleichsstand: weder origin/main-merging noch main-merging noch main; --since angeben';
-    En: 'No base to compare with: neither origin/main-merging nor main-merging nor main; pass --since'),
     (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'),
     (De: '--check-ci gibt es mit --format text (Standard) oder json';
     En: '--check-ci exists with --format text (default) or json'),
@@ -165,8 +161,6 @@ const
     (De: '  Zurücksetzen: git checkout %s -- <Dateien>'; En: '  Reset: git checkout %s -- <files>'),
     (De: 'Ergebnis: %d erzeugte Dateien geändert (die CI würde scheitern)';
     En: 'Result: %d generated files changed (CI would fail)'));
-
-  cBaseCandidates: array[0..2] of string = ('origin/main-merging', 'main-merging', 'main');
 
   /// <summary>Zeitlimit eines Prüflaufs je Package (ein großes Package braucht ohne Cache einige Minuten).</summary>
   cCheckTimeoutMs = 30 * 60 * 1000;
@@ -292,23 +286,6 @@ begin
   TArray.Sort<TCheckCiFinding>(Result.Findings, TComparer<TCheckCiFinding>.Construct(CompareFindings));
 end;
 
-class function TCheckCi.Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean;
-var
-  mCandidate: string;
-begin
-  ABase := ASince;
-  Result := ABase <> '';
-  for mCandidate in cBaseCandidates do
-  begin
-    if Result then
-    begin
-      Break;
-    end;
-    Result := AGit(ARoot, ['merge-base', 'HEAD', mCandidate], ABase);
-    ABase := Trim(ABase);
-  end;
-end;
-
 /// <summary>Plugin-Packages auf der Platte (Packages/Atlas.IDE.*/&lt;Name&gt;.dproj), mit AChosen nur diese.</summary>
 function KnownPackages(const ARoot: string; const AChosen: TArray<string>): TArray<string>;
 var
@@ -409,7 +386,7 @@ begin
   end;
 end;
 
-/// <summary>Gemischte Dateien (README.md) aus AResult.Scope.Changed, an denen sich seit AResult.Since nur die
+/// <summary>Gemischte Dateien (README.md) aus AResult.Scope.Changed, an denen sich seit AResult.Base nur die
 /// erzeugten Zahlen geändert haben; Änderungen von Hand sind erlaubt und fehlen.</summary>
 function NumbersChanged(const AHost: TCheckCiHost; const ARoot: string; const AResult: TCheckCiResult;
   const AMixed: TArray<TTextGeneratedFile>): TArray<TCheckCiGenerated>;
@@ -423,7 +400,7 @@ begin
   begin
     mFile := TPath.Combine(ARoot, mGenerated.Path.Replace('/', PathDelim));
     if TFile.Exists(mFile) and TTextGeneratedFiles.Find(AMixed, mGenerated.Path, mEntry) and
-      AHost.Git(ARoot, ['show', AResult.Since + ':' + mGenerated.Path], mOld) and
+      AHost.Git(ARoot, ['show', AResult.Base.Commit + ':' + mGenerated.Path], mOld) and
       TTextGeneratedFiles.OnlyNumbersChanged(mEntry, mOld, TFile.ReadAllText(mFile, TEncoding.UTF8)) then
     begin
       Result := Result + [mGenerated];
@@ -432,15 +409,15 @@ begin
   end;
 end;
 
-/// <summary>Trägt die geänderten erzeugten Dateien laut generated-files.json in AResult.Generated ein; ohne die
-/// Liste keine. False mit Grund in AResult.Error, wenn die Liste ungültig ist.</summary>
+/// <summary>Trägt die geänderten erzeugten Dateien laut generated-files.json in AResult.Generated ein; ohne die Liste
+/// und außerhalb von Prepare keine. False mit Grund in AResult.Error, wenn die Liste ungültig ist.</summary>
 function FillGenerated(const AHost: TCheckCiHost; const ARoot: string; var AResult: TCheckCiResult): Boolean;
 var
   mFile: string;
   mTable: TTextGeneratedTable;
 begin
   mFile := TPath.Combine(ARoot, TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim));
-  if not TFile.Exists(mFile) then
+  if not AResult.Base.FromPrepare or not TFile.Exists(mFile) then
   begin
     Exit(True);
   end;
@@ -469,13 +446,8 @@ begin
     AResult.Error := cTexts[TCheckCiText.NoRepository].Fmt([ARequest.Folder]);
     Exit;
   end;
-  Result := TCheckCi.Base(AHost.Git, ARoot, ARequest.Since, AResult.Since);
-  if not Result then
-  begin
-    AResult.Error := cTexts[TCheckCiText.NoBase].Text;
-    Exit;
-  end;
-  Result := ChangesOf(AHost, ARoot, AResult.Since, AChanges, AResult.Error) and
+  Result := TCheckCiBases.Resolve(AHost.Git, ARoot, ARequest.Since, AResult.Base, AResult.Error) and
+    ChangesOf(AHost, ARoot, AResult.Base.Commit, AChanges, AResult.Error) and
     TableOf(ARoot, AResult.Table, AResult.Error);
 end;
 
@@ -587,7 +559,7 @@ begin
       ALines.Add(Format('  %s  (%s)', [mFile.Path, mFile.Script]));
     end;
   end;
-  ALines.Add(cTexts[TCheckCiText.GeneratedReset].Fmt([AResult.Since]));
+  ALines.Add(cTexts[TCheckCiText.GeneratedReset].Fmt([AResult.Base.Commit]));
   ALines.Add('');
 end;
 
@@ -595,7 +567,7 @@ procedure AddResultText(ALines: TStrings; const AResult: TCheckCiResult);
 var
   mPackage: TCheckCiPackage;
 begin
-  ALines.Add(cTexts[TCheckCiText.Header].Fmt([AResult.Since, Length(AResult.Scope.Changed),
+  ALines.Add(cTexts[TCheckCiText.Header].Fmt([AResult.Base.Caption, Length(AResult.Scope.Changed),
     Length(AResult.Scope.Packages)]));
   if AResult.Scope.All then
   begin
@@ -729,7 +701,8 @@ var
 begin
   mRoot := TJSONObject.Create;
   try
-    mRoot.AddPair('since', AResult.Since);
+    mRoot.AddPair('since', AResult.Base.Commit);
+    mRoot.AddPair('sinceRef', AResult.Base.Origin);
     mRoot.AddPair('error', AResult.Error);
     mRoot.AddPair('changedFiles', TJSONNumber.Create(Length(AResult.Scope.Changed)));
     mRoot.AddPair('allPackages', TJSONBool.Create(AResult.Scope.All));

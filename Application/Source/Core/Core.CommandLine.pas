@@ -96,7 +96,8 @@
 ///                         Treffer außerhalb der Package-Baseline (wie Tools/Linux/Check-PluginPackages.sh --seit),
 ///                         nach Regel gruppiert, dazu die noch auszuführenden Prüfskripte aus Tools/CI/check-ci.json.
 ///                         --format text oder json, --output; Exit-Code 0, 1 mit neuen Treffern, 3 bei Fehlern
-///   --since &lt;Stand&gt;       mit --check-ci: Vergleichsstand (Standard: Abzweig von origin/main-merging)
+///   --since &lt;Stand&gt;       mit --check-ci: Branch, Tag oder Commit, dessen Abzweig zählt (Standard: Prepare/v*,
+///                         main-merging oder main)
 ///   --packages &lt;a,b&gt;      mit --check-ci: nur diese Plugin-Packages (Standard: alle geänderten)
 ///
 /// Betroffene Tests (#1353):

@@ -1,0 +1,221 @@
+﻿/// <summary>Tests von Core.CheckCi.Base: Vergleichsstand von check_ci und get_generated_files mit echtem git.</summary>
+/// <remarks>Fehlt git, enden die Tests ohne Prüfung.</remarks>
+unit Core.CheckCi.Base.Tests;
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Core.CheckCi,
+  Core.GeneratedFiles,
+  Core.CheckCi.TestSupport;
+
+type
+  [TestFixture]
+  TCheckCiBaseTests = class
+  private
+    /// <summary>Repository mit ausgechecktem Branch feature.</summary>
+    FRepo: TCheckCiRepository;
+    /// <summary>check_ci seit ASince.</summary>
+    function Check(const ASince: string): TCheckCiResult;
+    /// <summary>get_generated_files seit ASince.</summary>
+    function Listed(const ASince: string): TGeneratedFilesResult;
+  public
+    /// <summary>Repository anlegen.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Repository löschen.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ein Wert mit Bindestrich am Anfang ist kein Stand: git läse ihn als Option und überschriebe mit
+    /// --output die genannte Datei.</summary>
+    [Test]
+    procedure OptionAsSinceIsRejected;
+    /// <summary>Unbekannter Stand: Fehler mit dem Wert statt „nichts geändert“.</summary>
+    [Test]
+    procedure UnknownSinceIsAnError;
+    /// <summary>Tag, Branch und Kurzform werden zum Commit.</summary>
+    [Test]
+    procedure SinceBecomesCommit;
+    /// <summary>Ohne since zählt der nächste Abzweig, also Prepare und nicht main-merging: Was die CI auf Prepare
+    /// erzeugt hat, ist keine eigene Änderung.</summary>
+    [Test]
+    procedure DefaultIsNearestFork;
+    /// <summary>Gleicher Abstand: Prepare geht vor, davon die höchste Version (v2.10.0 nach v2.9.0).</summary>
+    [Test]
+    procedure HighestPrepareWins;
+    /// <summary>Genannter Branch, der inzwischen weiter ist: Es zählt der Abzweig, nicht die Spitze.</summary>
+    [Test]
+    procedure NamedBranchMeansItsFork;
+    /// <summary>Branch von main-merging: Dorthin gehören erzeugte Dateien mit in den Pull Request.</summary>
+    [Test]
+    procedure MainMergingAllowsGeneratedFiles;
+    /// <summary>Auf Prepare gemeldet, auch gegenüber einem genannten Commit ab dem Abzweig; ein älterer Stand enthielte
+    /// die Commits der CI.</summary>
+    [Test]
+    procedure PrepareForbidsGeneratedFiles;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Common.Findings.Output;
+
+{ TCheckCiBaseTests }
+
+procedure TCheckCiBaseTests.Setup;
+begin
+  FRepo := TCheckCiRepository.Create;
+end;
+
+procedure TCheckCiBaseTests.TearDown;
+begin
+  FreeAndNil(FRepo);
+end;
+
+function TCheckCiBaseTests.Check(const ASince: string): TCheckCiResult;
+var
+  mRequest: TCheckCiRequest;
+begin
+  mRequest := Default(TCheckCiRequest);
+  mRequest.Folder := FRepo.Folder;
+  mRequest.Since := ASince;
+  Result := TCheckCi.Run(mRequest, FRepo.Host);
+end;
+
+function TCheckCiBaseTests.Listed(const ASince: string): TGeneratedFilesResult;
+begin
+  Result := TGeneratedFiles.Run(FRepo.Folder, ASince, FRepo.Host.Git);
+end;
+
+procedure TCheckCiBaseTests.OptionAsSinceIsRejected;
+var
+  mFile: string;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Put('opfer.txt', 'wichtig');
+  mFile := TPath.Combine(FRepo.Folder, 'opfer.txt');
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Check('--output=' + mFile).ExitCode);
+  Assert.Contains(Check('--output=' + mFile).Error, '--output=');
+  Assert.Contains(Listed(' --output=' + mFile).Error, '--output=');
+  Assert.AreEqual('wichtig', TFile.ReadAllText(mFile, TEncoding.UTF8));
+end;
+
+procedure TCheckCiBaseTests.UnknownSinceIsAnError;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  Assert.Contains(Listed('gibtesnicht').Error, 'gibtesnicht');
+  Assert.Contains(Check('gibtesnicht').Error, 'gibtesnicht');
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Check('gibtesnicht').ExitCode);
+end;
+
+procedure TCheckCiBaseTests.SinceBecomesCommit;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Git(['tag', 'v2.5.9', FRepo.Start]);
+  Assert.AreEqual(FRepo.Start, Check('v2.5.9').Base.Commit);
+  Assert.AreEqual(FRepo.Fork, Listed('HEAD~1').Base.Commit);
+  Assert.AreEqual(FRepo.Fork, Check(' ' + FRepo.Fork.Substring(0, 10) + ' ').Base.Commit);
+end;
+
+procedure TCheckCiBaseTests.DefaultIsNearestFork;
+var
+  mResult: TCheckCiResult;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  mResult := Check('');
+  Assert.AreEqual(FRepo.Fork, mResult.Base.Commit);
+  Assert.AreEqual(0, Integer(Length(mResult.Generated)));
+  Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
+  Assert.AreEqual(0, Listed('').ChangedCount);
+end;
+
+procedure TCheckCiBaseTests.HighestPrepareWins;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Git(['update-ref', 'refs/remotes/origin/Prepare/v2.9.0', FRepo.Fork]);
+  FRepo.Git(['update-ref', 'refs/remotes/origin/Prepare/v2.10.0', FRepo.Fork]);
+  Assert.AreEqual('origin/Prepare/v2.10.0', Check('').Base.Origin);
+  Assert.Contains(TCheckCi.Text(Check('')), '(origin/Prepare/v2.10.0)');
+  FRepo.Git(['checkout', '-q', 'main-merging']);
+  Assert.AreEqual('origin/Prepare/v2.10.0', Check('').Base.Origin);
+end;
+
+procedure TCheckCiBaseTests.NamedBranchMeansItsFork;
+var
+  mResult: TCheckCiResult;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.AdvancePrepare;
+  mResult := Check(TCheckCiRepository.cPrepare);
+  Assert.AreEqual(FRepo.Fork, mResult.Base.Commit);
+  Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
+  Assert.AreEqual(0, Listed('origin/' + TCheckCiRepository.cPrepare).ChangedCount);
+  Assert.AreEqual(FRepo.Fork, Check('').Base.Commit);
+end;
+
+procedure TCheckCiBaseTests.MainMergingAllowsGeneratedFiles;
+var
+  mStart: string;
+  mResult: TCheckCiResult;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Git(['checkout', '-q', 'main-merging']);
+  FRepo.Put('README.md', 'Atlas');
+  mStart := FRepo.Commit('Readme');
+  FRepo.Publish('main-merging');
+  FRepo.Git(['checkout', '-q', '-b', 'abgleich']);
+  FRepo.Put(TCheckCiRepository.cGenerated, 'Regeln 1b');
+  FRepo.Commit('Regeln');
+  mResult := Check('');
+  Assert.AreEqual(mStart, mResult.Base.Commit);
+  Assert.AreEqual(0, Integer(Length(mResult.Generated)));
+  Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
+  Assert.AreEqual(TFindingsOutput.cExitClean, Check('main-merging').ExitCode);
+  // Der Änderungsstand bleibt eine Auskunft, ein Zurücksetzen wäre hier falsch.
+  Assert.AreEqual(1, Listed('').ChangedCount);
+  Assert.DoesNotContain(TGeneratedFiles.Text(Listed('')), 'git checkout');
+end;
+
+procedure TCheckCiBaseTests.PrepareForbidsGeneratedFiles;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Put(TCheckCiRepository.cGenerated, 'Regeln von Hand');
+  FRepo.Commit('Regeln');
+  Assert.AreEqual(1, Integer(Length(Check('').Generated)));
+  Assert.AreEqual(1, Integer(Length(Check(FRepo.Fork).Generated)));
+  Assert.AreEqual(1, Integer(Length(Check('HEAD~1').Generated)));
+  Assert.AreEqual(0, Integer(Length(Check(FRepo.Start).Generated)));
+  Assert.Contains(TGeneratedFiles.Text(Listed('')), 'git checkout ' + FRepo.Fork);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCheckCiBaseTests);
+
+end.

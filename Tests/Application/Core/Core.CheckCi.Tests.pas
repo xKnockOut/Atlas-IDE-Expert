@@ -19,6 +19,12 @@ type
     FCalls: TArray<string>;
     FChecked: TArray<string>;
     FCheckFails: Boolean;
+    /// <summary>Ausgabe von git diff --name-status.</summary>
+    FStatus: string;
+    /// <summary>Ausgabe des Prüflaufs.</summary>
+    FJson: string;
+    /// <summary>Fehlertext des Prüflaufs.</summary>
+    FError: string;
     function Host: TCheckCiHost;
     function Request: TCheckCiRequest;
     procedure WriteFile(const APath, AText: string);
@@ -37,11 +43,11 @@ type
     /// <summary>Unlesbare Ausgabe des Prüflaufs: Fehler am Package.</summary>
     [Test]
     procedure UnreadableCheckOutputIsAnError;
-    /// <summary>Ganzer Lauf: Abzweig vom ersten vorhandenen Integrationsbranch, nur das betroffene Package, Skripte
-    /// nach Art der Änderung, Exit-Code 1.</summary>
+    /// <summary>Ganzer Lauf: Abzweig vom Integrationsbranch, nur das betroffene Package, Skripte nach Art der
+    /// Änderung, Exit-Code 1.</summary>
     [Test]
     procedure RunsAffectedPackagesOnly;
-    /// <summary>--since ersetzt die Suche nach dem Abzweig; --packages begrenzt die Packages.</summary>
+    /// <summary>--since nennt den Stand, dessen Abzweig zählt; --packages begrenzt die Packages.</summary>
     [Test]
     procedure SinceAndPackagesNarrowTheRun;
     /// <summary>Ohne Vergleichsstand bzw. bei gescheitertem Prüflauf Exit-Code 3 mit Grund.</summary>
@@ -74,12 +80,14 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   System.JSON,
   System.StrUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Tests.TempFolder,
   Core.CommandLine,
   Core.CheckCi.Plan;
 
@@ -123,11 +131,20 @@ begin
   FCalls := nil;
   FChecked := nil;
   FCheckFails := False;
+  FStatus := 'M'#9'Packages/Atlas.IDE.A/Source/X.pas'#10'M'#9'docs/MCP.md'#10;
+  FJson := cCheckJson;
+  FError := 'kaputt';
 end;
 
 procedure TCheckCiTests.TearDown;
 begin
-  TDirectory.Delete(FRoot, True);
+  TTestTempFolder.Remove(FRoot);
+  // DUnitX behält das Objekt: Was hier stehen bleibt, zählt der Leckmonitor.
+  FCalls := nil;
+  FChecked := nil;
+  FStatus := '';
+  FJson := '';
+  FError := '';
 end;
 
 function TCheckCiTests.Request: TCheckCiRequest;
@@ -150,15 +167,30 @@ begin
       if AArgs[0] = 'rev-parse' then
       begin
         AOutput := mSelf.FRoot + #10;
+        if AArgs[1] = '--verify' then
+        begin
+          AOutput := 'def456'#10;
+        end;
       end
       else if AArgs[0] = 'merge-base' then
       begin
-        Result := AArgs[2] = 'main-merging';
         AOutput := 'abc123'#10;
+        if AArgs[2] = 'def456' then
+        begin
+          AOutput := 'def000'#10;
+        end;
+      end
+      else if AArgs[0] = 'for-each-ref' then
+      begin
+        AOutput := 'refs/remotes/origin/main-merging'#10'refs/remotes/origin/Prepare/v2.6.0'#10'refs/heads/main'#10;
+      end
+      else if AArgs[0] = 'rev-list' then
+      begin
+        AOutput := '5'#10;
       end
       else if AArgs[0] = 'diff' then
       begin
-        AOutput := 'M'#9'Packages/Atlas.IDE.A/Source/X.pas'#10'M'#9'docs/MCP.md'#10;
+        AOutput := mSelf.FStatus;
       end
       else if AArgs[0] = 'show' then
       begin
@@ -173,8 +205,8 @@ begin
     function(const AProject: string; out AJson, AError: string): Boolean
     begin
       mSelf.FChecked := mSelf.FChecked + [ExtractFileName(AProject)];
-      AJson := cCheckJson;
-      AError := 'kaputt';
+      AJson := mSelf.FJson;
+      AError := mSelf.FError;
       Result := not mSelf.FCheckFails;
     end;
 end;
@@ -234,7 +266,7 @@ var
 begin
   mResult := TCheckCi.Run(Request, Host);
   Assert.AreEqual('', mResult.Error);
-  Assert.AreEqual('abc123', mResult.Since);
+  Assert.AreEqual('abc123', mResult.Base.Commit);
   Assert.AreEqual(1, Integer(Length(FChecked)));
   Assert.AreEqual('Atlas.IDE.A.dproj', FChecked[0]);
   Assert.AreEqual(2, mResult.NewFindings);
@@ -243,7 +275,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mResult.Scripts)));
   Assert.AreEqual('Tools/Check-PackageDependencies.ps1', mResult.Scripts[0].Script);
   Assert.AreEqual('Tools/Check-Delphi12.ps1', mResult.Scripts[1].Script);
-  Assert.IsTrue(MatchStr('merge-base HEAD origin/main-merging', FCalls));
+  Assert.IsTrue(MatchStr('merge-base HEAD refs/remotes/origin/Prepare/v2.6.0', FCalls));
   Assert.IsTrue(MatchStr('show abc123:Packages/Atlas.IDE.A/Source/X.pas', FCalls));
 end;
 
@@ -251,18 +283,15 @@ procedure TCheckCiTests.SinceAndPackagesNarrowTheRun;
 var
   mRequest: TCheckCiRequest;
   mResult: TCheckCiResult;
-  mCall: string;
 begin
   mRequest := Request;
   mRequest.Since := 'v2.5.0';
   mRequest.Packages := ['Atlas.IDE.B'];
   mResult := TCheckCi.Run(mRequest, Host);
-  Assert.AreEqual('v2.5.0', mResult.Since);
-  for mCall in FCalls do
-  begin
-    Assert.IsFalse(mCall.StartsWith('merge-base'), mCall);
-  end;
-  Assert.IsTrue(MatchStr('diff --name-status v2.5.0', FCalls));
+  Assert.AreEqual('def000', mResult.Base.Commit);
+  Assert.IsTrue(MatchStr('rev-parse --verify --quiet --end-of-options v2.5.0^{commit}', FCalls));
+  Assert.IsTrue(MatchStr('merge-base HEAD def456', FCalls));
+  Assert.IsTrue(MatchStr('diff --name-status def000', FCalls));
   // Die Änderung liegt in Atlas.IDE.A, gewählt ist nur Atlas.IDE.B.
   Assert.AreEqual(0, Integer(Length(FChecked)));
   Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
@@ -290,6 +319,10 @@ begin
   Assert.AreNotEqual('', mResult.Error);
   Assert.AreEqual(mResult.Error + sLineBreak, TCheckCi.Text(mResult));
 end;
+
+const
+  /// <summary>„Zähler“ und die Zeile mit der erzeugten Zahl in Windows-1252.</summary>
+  cAnsiPage: array[0..5] of Byte = (Ord('Z'), $E4, Ord('h'), Ord('l'), Ord('e'), Ord('r'));
 
 procedure TCheckCiTests.TextAndJsonCarryTheSameFacts;
 var
@@ -398,6 +431,12 @@ type
     Calls: TArray<string>;
     /// <summary>Antwort; nil = leere Dateiliste als JSON.</summary>
     Output: TBytes;
+    /// <summary>Ausgang der nächsten Aufrufe.</summary>
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>Exit-Code der nächsten Aufrufe.</summary>
+    ExitCode: Integer;
+    /// <summary>stderr der nächsten Aufrufe.</summary>
+    ErrorText: string;
     /// <summary>Startet nichts.</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
@@ -411,7 +450,8 @@ begin
   begin
     Output := TEncoding.UTF8.GetBytes('{"files":[]}');
   end;
-  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, Output);
+  Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, Output);
+  Result.ErrorText := ErrorText;
 end;
 
 procedure TCheckCiTests.ProcessHostStartsGitAndServer;
