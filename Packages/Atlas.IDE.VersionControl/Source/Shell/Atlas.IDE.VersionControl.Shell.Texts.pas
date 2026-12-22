@@ -43,7 +43,8 @@ type
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
     SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView,
-    LineBaseCommand, ShelveCommand, ShelfCommand, SaveSessionCommand, RestoreSessionCommand);
+    LineBaseCommand, ShelveCommand, ShelfCommand, SaveSessionCommand, RestoreSessionCommand,
+    InlineDiffCommand, RevertCommand, StageCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -182,7 +183,10 @@ const
      'Block beiseitelegen',
      'Beiseitegelegte Blöcke',
      'Sitzung des Branchs speichern',
-     'Sitzung des Branchs wiederherstellen'),
+     'Sitzung des Branchs wiederherstellen',
+     'Block auf- oder zuklappen (Inline-Diff)',
+     'Block zurücksetzen',
+     'Block stagen'),
     ('Kind',
      'Version control:',
      'Off',
@@ -304,7 +308,10 @@ const
      'Set block aside',
      'Blocks set aside',
      'Save branch session',
-     'Restore branch session'));
+     'Restore branch session',
+     'Expand or collapse block (inline diff)',
+     'Revert block',
+     'Stage block'));
 
 { TAtlasVcsShellTexts }
 

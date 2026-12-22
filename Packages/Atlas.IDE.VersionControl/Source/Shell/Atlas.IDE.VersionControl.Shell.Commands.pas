@@ -1,5 +1,6 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Arbeitskopien, Formular vergleichen,
-/// Vergleichsbasis wählen, Blöcke beiseitelegen und Sitzungen je Branch, mit ihren Menüeinträgen.</summary>
+/// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, mit
+/// ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
@@ -7,7 +8,9 @@
 /// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
 /// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
 /// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
-/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. „Block beiseitelegen“
+/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Für den Block an der Cursorzeile gibt
+/// es „Inline-Diff“ (Atlas.InlineDiff, mit editor.gitInlineDiff), „Block zurücksetzen“ (Atlas.RevertChange) und „Block
+/// stagen“ (Atlas.StageChange, mit editor.gitStageHunks; alle #898). „Block beiseitelegen“
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
 /// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
 /// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. Base fragt Befehle und Einträge bei
@@ -30,6 +33,9 @@ type
     cWorkingCopies = 'Atlas.WorkingCopies';
     cCompareForm = 'Atlas.CompareForm';
     cLineBase = 'Atlas.LineChangesBase';
+    cInlineDiff = 'Atlas.InlineDiff';
+    cRevert = 'Atlas.RevertChange';
+    cStage = 'Atlas.StageChange';
     cShelve = 'Atlas.ShelveChange';
     cShelf = 'Atlas.ShelvedChanges';
     cSaveSession = 'Atlas.SaveBranchSession';
@@ -47,6 +53,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
@@ -144,6 +151,18 @@ begin
   Result := TAtlasIdeShelf.Installed and TAtlasIdeLineChanges.Enabled;
 end;
 
+/// <summary>Der Inline-Diff zeigt, was die Änderungsmarken gefunden haben.</summary>
+function InlineDiffVisible: Boolean;
+begin
+  Result := LineBaseVisible and TAtlasIdeSettings.Current.GitInlineDiff;
+end;
+
+/// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen.</summary>
+function StageVisible: Boolean;
+begin
+  Result := LineBaseVisible and TAtlasIdeSettings.Current.GitStageHunks;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -173,6 +192,10 @@ begin
     Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
     FormCompareVisible),
     LineBaseCommand(),
+    Command(cInlineDiff, TAtlasVcsShellTextId.InlineDiffCommand, Guarded(TAtlasIdeLineChanges.InlineDiffAtCursor),
+    InlineDiffVisible),
+    Command(cRevert, TAtlasVcsShellTextId.RevertCommand, Guarded(TAtlasIdeLineChanges.RevertAtCursor), LineBaseVisible),
+    Command(cStage, TAtlasVcsShellTextId.StageCommand, Guarded(TAtlasIdeLineChanges.StageAtCursor), StageVisible),
     Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(TAtlasIdeLineChanges.ShelveAtCursor), ShelveVisible),
     Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed),
     Command(cSaveSession, TAtlasVcsShellTextId.SaveSessionCommand, Guarded(TAtlasVcsShellSessions.SaveNow),
@@ -203,6 +226,12 @@ begin
   Result := TAtlasIdeLineChanges.CursorOnChange;
 end;
 
+/// <summary>Steht der Cursor in einem geänderten Block einer Datei unter Git?</summary>
+function CursorOnGitChange(const AContext: TAtlasMenuContext): Boolean;
+begin
+  Result := CursorOnChange(AContext) and (TAtlasIdeLineChanges.VcsKind = TAtlasVcsKind.Git);
+end;
+
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
 begin
   Result := Default(TAtlasMenuEntry);
@@ -227,10 +256,11 @@ end;
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
-    AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession), AtlasEntry(cRestoreSession),
+    AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession), AtlasEntry(cRestoreSession),
     MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
     ContextEntry(cCompareForm, HasFormFile),
-    ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cShelve, CursorOnChange));
+    ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),
+    ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange));
 end;
 
 end.

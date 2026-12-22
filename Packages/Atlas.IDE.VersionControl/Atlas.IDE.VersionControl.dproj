@@ -167,12 +167,14 @@
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Head.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.pas"/>
+        <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Data.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Actions.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Paint.pas"/>
+        <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineDiff.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Markers.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LineChanges.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Branches.pas"/>

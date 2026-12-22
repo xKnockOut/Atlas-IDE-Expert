@@ -3325,6 +3325,8 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Head in '..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Head.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan in '..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows in '..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView in '..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView.Tests.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView in '..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog in '..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests.pas',

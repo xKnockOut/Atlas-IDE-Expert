@@ -28,8 +28,6 @@ type
   private
     FServices: TAtlasLineChangesServices;
     FData: TAtlasIdeLineChangesData;
-    /// <summary>Gilt der Vergleich noch und gibt es den Block AChange?</summary>
-    function Valid(AChange: Integer): Boolean;
     /// <summary>Setzt den Block AChange zurück; meldet einen Fehler. False, wenn er im Puffer bleibt.</summary>
     function Revert(AChange: Integer): Boolean;
     /// <summary>Legt den Block AChange beiseite.</summary>
@@ -39,6 +37,9 @@ type
   public
     /// <summary>Befehle zum Stand AData über die Dienste AServices; AData gehört dem Aufrufer.</summary>
     constructor Create(AData: TAtlasIdeLineChangesData; const AServices: TAtlasLineChangesServices);
+    /// <summary>Gilt der Vergleich noch und gibt es den Block AChange? Ohne Block (-1) steht das in der
+    /// Meldungsansicht.</summary>
+    function Check(AChange: Integer): Boolean;
     /// <summary>Befehle, die es jetzt für den Block AChange gibt.</summary>
     function Available(AChange: Integer): TAtlasLineActionList;
     /// <summary>Beschriftungen zu AActions.</summary>
@@ -92,8 +93,12 @@ begin
   FServices := AServices;
 end;
 
-function TAtlasLineActions.Valid(AChange: Integer): Boolean;
+function TAtlasLineActions.Check(AChange: Integer): Boolean;
 begin
+  if AChange < 0 then
+  begin
+    FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.NoChangeHere));
+  end;
   Result := FData.Fresh and (AChange >= 0) and (AChange <= High(FData.Changes));
 end;
 
@@ -124,12 +129,8 @@ end;
 
 procedure TAtlasLineActions.Run(AAction: TAtlasLineAction; AChange: Integer);
 begin
-  if AChange < 0 then
-  begin
-    FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.NoChangeHere));
-  end;
   // Nur zum Stand, den der Benutzer gesehen hat.
-  if not Valid(AChange) then
+  if not Check(AChange) then
   begin
     Exit;
   end;
