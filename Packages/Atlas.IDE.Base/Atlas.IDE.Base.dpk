@@ -467,6 +467,7 @@ contains
   Atlas.Plugin.Commands.IdeCommandKeys in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.IdeCommandKeys.pas',
   Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys in 'Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys.pas',
   Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog in 'Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.pas',
+  Atlas.IDE.Base.Commands.Hosting.KeyRows in 'Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.KeyRows.pas',
   Atlas.IDE.Base.Commands.Hosting.KeyMap in 'Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.KeyMap.pas',
   Atlas.Plugin.Commands.KeyCaptions in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.KeyCaptions.pas',
   Atlas.Plugin.Commands.Usage in '..\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Usage.pas',
