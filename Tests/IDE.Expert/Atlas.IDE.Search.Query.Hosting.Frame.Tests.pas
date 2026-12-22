@@ -48,18 +48,40 @@ type
     /// blendet sie ein und aus.</summary>
     [Test]
     procedure HelpWithoutAnswerAndOnButton;
+    /// <summary>group by (#3924): Gruppe auf- und zuklappen, eine Stelle öffnen; ohne Stellen bleibt alles.</summary>
+    [Test]
+    procedure GroupsExpandAndOpenTheirPlaces;
+    /// <summary>Beim Auf- und Zuklappen bleibt die Zeile der Gruppe gewählt; aufgeklappte Gruppen überstehen das
+    /// Sortieren.</summary>
+    [Test]
+    procedure ExpandingKeepsSelectionAndSorting;
+    /// <summary>Pfeil rechts und links klappen auf und zu, Enter öffnet.</summary>
+    [Test]
+    procedure KeysExpandAndOpen;
+    /// <summary>Ein Klick auf den Pfeil klappt um, auch als zweiter Klick eines Doppelklicks; daneben öffnet der
+    /// Doppelklick.</summary>
+    [Test]
+    procedure ClicksOnTheArrowNeverOpen;
   end;
 
 implementation
 
 uses
+  Winapi.Windows,
   System.Classes,
   System.SysUtils,
+  System.Types,
   Vcl.Controls,
+  Vcl.ComCtrls,
   Atlas.Vcl.Controls.ListView,
+  Atlas.IDE.Search.Query.Hosting.Parts,
   Atlas.IDE.Search.Query.Hosting.Texts,
   Atlas.IDE.Search.Query.Model,
   Atlas.IDE.Search.Query.Model.Tests;
+
+type
+  /// <summary>Zugriff auf die Maus- und Tastenmethoden der Ergebnisliste.</summary>
+  TResultsAccess = class(TAtlasQueryResults);
 
 function Joined(const ALines: TArray<string>): string;
 begin
@@ -287,6 +309,102 @@ begin
   Assert.IsFalse(FFrame.HelpMemo.Visible);
   FFrame.Toolbar.HelpButton.Click;
   Assert.IsTrue(FFrame.HelpMemo.Visible);
+end;
+
+procedure TAtlasCodeQueryFrameTests.GroupsExpandAndOpenTheirPlaces;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  FFrame.SetAnswer(mAnswer);
+  Assert.AreEqual('▸ Create | 3 | F := TFoo.Create; | A.pas:7'#10'▸ is | 1 | X is TFoo | C.pas:2'#10 +
+    'as | 1 | X as TFoo | D.pas:1', Joined(FFrame.ResultList.RowText));
+  Assert.IsTrue(FFrame.ResultList.Expand(0, True));
+  Assert.IsFalse(FFrame.ResultList.Expand(0, True), 'ist schon aufgeklappt');
+  Assert.AreEqual(6, Integer(FFrame.ResultList.Items.Count));
+  Assert.AreEqual('▾ Create,      F := TFoo.Create;,      Use(TFoo.Create);,      ' +
+    TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryMoreMembers, [1]) + ',▸ is,as',
+    FirstCells(FFrame.ResultList.RowText));
+  FFrame.ResultList.OpenRow(2);
+  Assert.AreEqual('C:\P\B.pas', FOpened);
+  Assert.AreEqual(20, FLine);
+  FOpened := '';
+  FFrame.ResultList.OpenRow(3);
+  Assert.AreEqual('', FOpened, 'die Zeile mit der Restzahl hat keine Stelle');
+  // Von einer Stelle aus zuklappen: Auswahl auf die Gruppe.
+  Assert.IsTrue(FFrame.ResultList.Expand(2, False));
+  Assert.AreEqual('▸ Create,▸ is,as', FirstCells(FFrame.ResultList.RowText));
+  Assert.IsFalse(FFrame.ResultList.Expand(2, True), 'ohne Stellen nichts aufzuklappen');
+  // Eine neue Antwort beginnt zugeklappt.
+  FFrame.ResultList.Expand(1, True);
+  FFrame.SetAnswer(mAnswer);
+  Assert.AreEqual(3, Integer(FFrame.ResultList.Items.Count));
+end;
+
+procedure TAtlasCodeQueryFrameTests.ExpandingKeepsSelectionAndSorting;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  FFrame.SetAnswer(mAnswer);
+  FFrame.ResultList.HandleNeeded;
+  FFrame.ResultList.Expand(0, True);
+  Assert.AreEqual(0, FFrame.ResultList.ItemIndex);
+  FFrame.ResultList.Expand(2, False);
+  Assert.AreEqual(0, FFrame.ResultList.ItemIndex, 'von einer Stelle aus auf die Gruppe');
+  Assert.AreEqual(1, FFrame.ResultList.SelCount);
+  FFrame.ResultList.Expand(0, True);
+  FFrame.ResultList.SortBy(0);
+  Assert.AreEqual('as,▾ Create', FirstCells(Copy(FFrame.ResultList.RowText, 0, 2)));
+  Assert.AreEqual(6, Integer(FFrame.ResultList.Items.Count));
+end;
+
+/// <summary>Sendet AKey an AList wie ein Tastendruck.</summary>
+procedure Press(AList: TAtlasQueryResults; AKey: Word);
+begin
+  TResultsAccess(AList).KeyDown(AKey, []);
+end;
+
+procedure TAtlasCodeQueryFrameTests.KeysExpandAndOpen;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  FFrame.SetAnswer(mAnswer);
+  FFrame.ResultList.HandleNeeded;
+  FFrame.ResultList.SelectShownIndex(0);
+  Press(FFrame.ResultList, VK_RIGHT);
+  Assert.IsTrue(FFrame.ResultList.IsExpanded(0));
+  Press(FFrame.ResultList, VK_LEFT);
+  Assert.IsFalse(FFrame.ResultList.IsExpanded(0));
+  Assert.AreEqual('', FOpened);
+  Press(FFrame.ResultList, VK_RETURN);
+  Assert.AreEqual('C:\P\A.pas', FOpened);
+end;
+
+procedure TAtlasCodeQueryFrameTests.ClicksOnTheArrowNeverOpen;
+var
+  mAnswer: TAtlasQueryAnswer;
+  mRow: TRect;
+  mList: TResultsAccess;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  FFrame.SetAnswer(mAnswer);
+  mList := TResultsAccess(FFrame.ResultList);
+  mList.HandleNeeded;
+  mList.SelectShownIndex(0);
+  mRow := mList.Items[0].DisplayRect(drLabel);
+  mList.MouseDown(mbLeft, [ssLeft], mRow.Left + 2, mRow.Top + 2);
+  Assert.IsTrue(mList.IsExpanded(0));
+  // Schneller zweiter Klick: Die VCL meldet erst DblClick, dann MouseDown mit ssDouble.
+  mList.DblClick;
+  mList.MouseDown(mbLeft, [ssLeft, ssDouble], mRow.Left + 2, mRow.Top + 2);
+  Assert.IsFalse(mList.IsExpanded(0));
+  Assert.AreEqual('', FOpened, 'der Pfeil öffnet nichts');
+  mList.MouseDown(mbLeft, [ssLeft], mRow.Left + 60, mRow.Top + 2);
+  mList.DblClick;
+  Assert.IsFalse(mList.IsExpanded(0));
+  Assert.AreEqual('C:\P\A.pas', FOpened);
 end;
 
 initialization
