@@ -40,6 +40,8 @@ type
     [Test]
     procedure UnitsThatDoNotParseSaySo;
     [Test]
+    procedure UnitsAnswerAllEntriesAsTree;
+    [Test]
     procedure UnitsRefuseBrokenArguments;
   end;
 
@@ -255,6 +257,24 @@ end;
 procedure TLspVersionCompareTests.UnitsThatDoNotParseSaySo;
 begin
   Assert.AreEqual('{"parsed":false,"unchanged":0,"changes":[]}', ComparedUnits(cUnit, 'unit ; interface (', '[]'));
+end;
+
+procedure TLspVersionCompareTests.UnitsAnswerAllEntriesAsTree;
+var
+  mArguments: TJSONArray;
+  mAnswer: string;
+begin
+  mArguments := TJsonRead.ParseArray('[{"old":"' + Encoded(cUnit) + '","new":"' +
+    Encoded(StringReplace(cUnit, 'FTimeout := 1;', 'FTimeout := 2;', [])) + '","tree":true}]');
+  try
+    mAnswer := TJsonBuild.TextAndFree(TLspVersionCompare.Units(mArguments));
+  finally
+    mArguments.Free;
+  end;
+  Assert.StartsWith('{"tree":{"parsed":true,"entries":[', mAnswer);
+  Assert.Contains(mAnswer, '"state":"changed","kind":"routine","owner":"TKasse","name":"Buchen"');
+  Assert.Contains(mAnswer, '"state":"same"', 'auch gleiche Einträge');
+  Assert.DoesNotContain(mAnswer, '"changes"');
 end;
 
 procedure TLspVersionCompareTests.UnitsRefuseBrokenArguments;
