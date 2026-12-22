@@ -13,16 +13,16 @@
 /// gilt eine Erwartung erst nach ihrer Höchstzeit, ist es TooSlow) und zuletzt das Protokoll auf Ausnahmen seit Beginn.
 /// Eine Ausnahme im Host bricht nur das Szenario ab (StepFailed).
 /// Hat ein Schritt die IDE gestört (#3926, #4013), stellt der Ablauf sie am Ende zurück, wie immer das Szenario endet:
-/// vor dem Blick ins Protokoll, damit eine Ausnahme beim Wieder-Anmelden auffällt. Den Prüfpunkt hang.max beantwortet
-/// er selbst aus seinem Takt. Ohne VCL.</remarks>
+/// vor dem Blick ins Protokoll, damit eine Ausnahme beim Wieder-Anmelden auffällt. Nach einer Taste geht es erst im
+/// nächsten Takt weiter, weil die IDE sie in ihrer Nachrichtenschleife verarbeitet. Was die Schritte tun, steht in
+/// Atlas.IDE.SelfTest.Scenarios.Actions. Ohne VCL.</remarks>
 unit Atlas.IDE.SelfTest.Scenarios.Stepper;
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.SelfTest,
-  Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.HangMeter;
+  Atlas.IDE.SelfTest.Scenarios.Actions,
+  Atlas.IDE.SelfTest.Scenarios.Contract;
 
 type
   TAtlasScenarioStepper = class
@@ -30,19 +30,27 @@ type
 {$SCOPEDENUMS ON}
     TPhase = (Gate, Open, Place, Steps, WaitStep, HoldStep, Expect, Finish, Done);
 {$SCOPEDENUMS OFF}
+    /// <summary>Das Warten auf „Atlas ist bereit“ (Phase Gate).</summary>
+    TGate = record
+      /// <summary>So geht es weiter, sobald Atlas bereit ist.</summary>
+      After: TPhase;
+      /// <summary>So lange wird höchstens gewartet.</summary>
+      TimeoutMs: Integer;
+      /// <summary>Wird gerade gewartet?</summary>
+      Waiting: Boolean;
+      /// <summary>Warum Atlas noch nicht bereit ist; '' ohne Warten.</summary>
+      Reason: string;
+      /// <summary>Lief die Höchstzeit schon einmal ab? Dann scheitern die übrigen Szenarien sofort.</summary>
+      Lost: Boolean;
+    end;
   private
     FHost: IAtlasScenarioHost;
+    /// <summary>Schritte und Prüfpunkte dieses Szenarios.</summary>
+    FActions: TAtlasScenarioActions;
     FScenario: TAtlasScenario;
     FResult: TAtlasScenarioResult;
     FPhase: TPhase;
-    FAfterGate: TPhase;
-    FWaiting: Boolean;
-    FWaitReason: string;
-    FGateLost: Boolean;
-    FReadyTimeoutMs: Integer;
-    FHang: TAtlasScenarioHangMeter;
-    /// <summary>Hat ein Schritt die IDE gestört, und sie ist noch nicht zurückgestellt?</summary>
-    FDisrupted: Boolean;
+    FGate: TGate;
     /// <summary>Beginn der Wartezeit der Phase Gate, WaitStep bzw. HoldStep (sie schließen einander aus).</summary>
     FPhaseStartMs: Int64;
     FStartMs: Int64;
@@ -71,13 +79,8 @@ type
     /// <summary>Phase HoldStep: scheitert, sobald die Bedingung des Schritts nicht gilt; False, solange sie gilt und
     /// ihre Zeit nicht um ist.</summary>
     function DoHoldStep: Boolean;
-    /// <summary>Wert des Prüfpunkts von ACondition; hang.max aus dem eigenen Takt, alle anderen aus der IDE.</summary>
-    function ReadValue(const ACondition: TAtlasScenarioCondition): TAtlasSelfTestValue;
     /// <summary>Der wartende Schritt ist erledigt: weiter mit dem nächsten.</summary>
     procedure NextStep;
-    /// <summary>Stellt die IDE zurück, wenn ein Schritt sie gestört hat (einmal je Szenario). Misslingt das, steht der
-    /// Grund in AError.</summary>
-    function RestoreOnce(out AError: string): Boolean;
     /// <summary>Phase Expect: nächste Erwartung prüfen; False, solange sie nicht gilt und die Zeit des Szenarios nicht
     /// abgelaufen ist.</summary>
     function DoExpect: Boolean;
@@ -94,8 +97,6 @@ type
     /// <summary>Szenario mit AFailure und dem Auszug aus dem Protokoll als fehlgeschlagen abschließen und die IDE
     /// zurückstellen.</summary>
     procedure FailWith(const AFailure: TAtlasScenarioFailure);
-    /// <summary>Gibt AStep an die IDE; False und der Grund in AError, wenn er nicht gelingt.</summary>
-    function Execute(const AStep: TAtlasScenarioStep; out AError: string): Boolean;
     /// <summary>Führt einen Schritt aus, auf den nicht zu warten ist; ein Fehler lässt das Szenario scheitern.
     /// </summary>
     procedure RunStep(const AStep: TAtlasScenarioStep);
@@ -114,9 +115,9 @@ type
     /// <summary>Ist das Szenario zu Ende (bestanden oder gescheitert)? Vor Start gilt es als zu Ende.</summary>
     property Done: Boolean read GetDone;
     /// <summary>Wartet das Szenario darauf, dass Atlas bereit wird? Der Grund steht in WaitReason.</summary>
-    property Waiting: Boolean read FWaiting;
+    property Waiting: Boolean read FGate.Waiting;
     /// <summary>Warum Atlas noch nicht bereit ist, in der Sprache der Oberfläche; '' ohne Warten.</summary>
-    property WaitReason: string read FWaitReason;
+    property WaitReason: string read FGate.Reason;
     /// <summary>Ergebnis des Szenarios; bis zum Ende mit dem Stand des laufenden Schritts.</summary>
     property Result: TAtlasScenarioResult read FResult;
   end;
@@ -125,9 +126,9 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Conditions,
   Atlas.IDE.SelfTest.Scenarios.Failures,
-  Atlas.IDE.SelfTest.Scenarios.Keys,
   Atlas.IDE.SelfTest.Scenarios.Paths,
   Atlas.IDE.SelfTest.Scenarios.Places;
 
@@ -136,12 +137,8 @@ const
   cOpenFailed = 'Cannot open %s: %s';
   cPlaceNotFound = 'The place is not in the file';
   cGoToFailed = 'Cannot move the caret: %s';
-  cUnknownKey = 'Unknown key combination';
   cStepFailed = 'Step %d (%s): %s';
-  cNotRestored = 'The IDE is not back in its initial state: %s';
   cTwoReasons = '%s. %s';
-  /// <summary>Schritte, nach denen die IDE zurückzustellen ist.</summary>
-  cDisrupting = [TAtlasScenarioStepKind.Unload, TAtlasScenarioStepKind.Load, TAtlasScenarioStepKind.Fault];
 
 { TAtlasScenarioStepper }
 
@@ -149,7 +146,7 @@ constructor TAtlasScenarioStepper.Create(const AHost: IAtlasScenarioHost; AReady
 begin
   inherited Create;
   FHost := AHost;
-  FReadyTimeoutMs := AReadyTimeoutMs;
+  FGate.TimeoutMs := AReadyTimeoutMs;
   FPhase := TPhase.Done;
   FStartMs := -1;
 end;
@@ -166,8 +163,8 @@ begin
   FResult.Id := AScenario.Id;
   FResult.StepCount := Length(AScenario.Steps);
   FResult.Outcome := TAtlasScenarioOutcome.Running;
-  FWaiting := False;
-  FDisrupted := False;
+  FGate.Waiting := False;
+  FActions := TAtlasScenarioActions.Create(FHost);
   FStartMs := -1;
   FStepIndex := 0;
   FExpectIndex := 0;
@@ -180,7 +177,7 @@ var
   mMoved: Boolean;
 begin
   mMoved := True;
-  FHang.Beat(FHost.NowMs);
+  FActions.Beat;
   try
     while mMoved and (FPhase <> TPhase.Done) do
     begin
@@ -222,7 +219,7 @@ begin
   begin
     FResult.Failure.Kind := TAtlasScenarioFailureKind.Aborted;
     FResult.Failure.Message := TAtlasScenarioFailures.StoppedMessage;
-    if not RestoreOnce(mError) then
+    if not FActions.Restore(mError) then
     begin
       FResult.Failure.Message := Format(cTwoReasons, [FResult.Failure.Message, mError]);
     end;
@@ -230,36 +227,9 @@ begin
   end;
 end;
 
-function TAtlasScenarioStepper.RestoreOnce(out AError: string): Boolean;
-begin
-  Result := True;
-  AError := '';
-  if FDisrupted then
-  begin
-    FDisrupted := False;
-    Result := FHost.Disruption.Restore(AError);
-    if not Result then
-    begin
-      AError := Format(cNotRestored, [AError]);
-    end;
-  end;
-end;
-
-function TAtlasScenarioStepper.ReadValue(const ACondition: TAtlasScenarioCondition): TAtlasSelfTestValue;
-begin
-  if ACondition.Probe = TAtlasScenarioHangMeter.cProbe then
-  begin
-    Result := FHang.Value(FHost.NowMs);
-  end
-  else
-  begin
-    Result := FHost.ReadProbe(ACondition.Probe, ACondition.Argument);
-  end;
-end;
-
 procedure TAtlasScenarioStepper.EnterGate(ANext: TPhase);
 begin
-  FAfterGate := ANext;
+  FGate.After := ANext;
   FPhaseStartMs := FHost.NowMs;
   FPhase := TPhase.Gate;
 end;
@@ -271,7 +241,7 @@ begin
   begin
     FResult.DurationMs := Integer(FHost.NowMs - FStartMs);
   end;
-  FWaiting := False;
+  FGate.Waiting := False;
   FPhase := TPhase.Done;
 end;
 
@@ -280,7 +250,7 @@ var
   mError: string;
 begin
   FResult.Failure := AFailure;
-  if not RestoreOnce(mError) then
+  if not FActions.Restore(mError) then
   begin
     if AFailure.Message <> '' then
     begin
@@ -306,18 +276,18 @@ begin
   Result := True;
   if FHost.IsReady(mReason) then
   begin
-    FWaiting := False;
-    FWaitReason := '';
-    FGateLost := False;
-    FPhase := FAfterGate;
+    FGate.Waiting := False;
+    FGate.Reason := '';
+    FGate.Lost := False;
+    FPhase := FGate.After;
     Exit;
   end;
-  FWaiting := True;
-  FWaitReason := mReason;
-  if FGateLost or (FHost.NowMs - FPhaseStartMs >= FReadyTimeoutMs) then
+  FGate.Waiting := True;
+  FGate.Reason := mReason;
+  if FGate.Lost or (FHost.NowMs - FPhaseStartMs >= FGate.TimeoutMs) then
   begin
     // Nach der ersten verlorenen Wartezeit scheitern die übrigen Szenarien sofort, statt je so lange zu warten.
-    FGateLost := True;
+    FGate.Lost := True;
     Fail(TAtlasScenarioFailureKind.NotReady, Format(cNotReady, [mReason]));
   end
   else
@@ -355,7 +325,7 @@ begin
   Result := True;
   FStartMs := FHost.NowMs;
   FLastStepMs := FStartMs;
-  FHang.Start(FStartMs);
+  FActions.StartClock;
   FPhase := TPhase.Steps;
   if FScenario.Place.Kind = TAtlasScenarioPlaceKind.None then
   begin
@@ -371,40 +341,11 @@ begin
   end;
 end;
 
-function TAtlasScenarioStepper.Execute(const AStep: TAtlasScenarioStep; out AError: string): Boolean;
-var
-  mKey: TAtlasScenarioKey;
-begin
-  AError := '';
-  // Vor dem Aufruf: Auch ein gescheiterter Schritt kann die Hälfte getan haben.
-  FDisrupted := FDisrupted or (AStep.Kind in cDisrupting);
-  case AStep.Kind of
-    TAtlasScenarioStepKind.Command:
-      Result := FHost.RunCommand(AStep.Command, AError);
-    TAtlasScenarioStepKind.Unload:
-      Result := FHost.Disruption.UnloadModule(AStep.Command, AStep.WholePackage, AError);
-    TAtlasScenarioStepKind.Load:
-      Result := FHost.Disruption.LoadModule(AStep.Command, AError);
-    TAtlasScenarioStepKind.Fault:
-      Result := FHost.Disruption.InjectFault(AStep.Fault, AError);
-  else
-    Result := TAtlasScenarioKeys.Parse(AStep.Command, mKey);
-    if Result then
-    begin
-      Result := FHost.PressKey(mKey, AError);
-    end
-    else
-    begin
-      AError := cUnknownKey;
-    end;
-  end;
-end;
-
 procedure TAtlasScenarioStepper.RunStep(const AStep: TAtlasScenarioStep);
 var
   mError: string;
 begin
-  if Execute(AStep, mError) then
+  if FActions.Execute(AStep, mError) then
   begin
     NextStep;
   end
@@ -439,7 +380,8 @@ begin
     TAtlasScenarioStepKind.Hold:
       FPhase := TPhase.HoldStep;
   else
-    // Eine Taste verarbeitet die IDE erst in ihrer Nachrichtenschleife: Der nächste Schritt wartet auf den nächsten Takt.
+    // Eine Taste verarbeitet die IDE erst in ihrer Nachrichtenschleife: Der nächste Schritt wartet auf den nächsten
+    // Takt.
     Result := FScenario.Steps[FStepIndex].Kind <> TAtlasScenarioStepKind.Key;
     RunStep(FScenario.Steps[FStepIndex]);
   end;
@@ -452,7 +394,7 @@ var
 begin
   Result := True;
   mStep := FScenario.Steps[FStepIndex];
-  mValue := ReadValue(mStep.Condition);
+  mValue := FActions.Read(mStep.Condition);
   if TAtlasScenarioConditions.Holds(mStep.Condition, mValue) then
   begin
     NextStep;
@@ -475,7 +417,7 @@ var
   mElapsed: Int64;
 begin
   mStep := FScenario.Steps[FStepIndex];
-  mValue := ReadValue(mStep.Condition);
+  mValue := FActions.Read(mStep.Condition);
   mElapsed := FHost.NowMs - FPhaseStartMs;
   Result := mElapsed >= mStep.ForMs;
   // Erst die Bedingung, dann die Zeit: Was während eines Hängers geschah, zählt noch.
@@ -503,7 +445,7 @@ begin
     Exit;
   end;
   mExpectation := FScenario.Expectations[FExpectIndex];
-  mValue := ReadValue(mExpectation.Condition);
+  mValue := FActions.Read(mExpectation.Condition);
   mElapsed := FHost.NowMs - FLastStepMs;
   if TAtlasScenarioConditions.Holds(mExpectation.Condition, mValue) then
   begin
@@ -531,7 +473,7 @@ var
   mLine, mError: string;
 begin
   Result := True;
-  if not RestoreOnce(mError) then
+  if not FActions.Restore(mError) then
   begin
     Fail(TAtlasScenarioFailureKind.StepFailed, mError);
     Exit;
