@@ -66,6 +66,9 @@ type
     /// <summary>Eine umbenannte Unit steht in der Nachricht mit altem und neuem Namen.</summary>
     [Test]
     procedure MovedUnitIsNamedInMessage;
+    /// <summary>Nur Zeilenenden geändert: trotzdem ein Block, sonst bliebe die Datei übrig.</summary>
+    [Test]
+    procedure OnlyLineEndsIsFormatting;
     /// <summary>Eigene Aufteilung: Titel und Blöcke bleiben, Nachricht und Abhängigkeiten rechnet Atlas.</summary>
     [Test]
     procedure ArrangeKeepsGroupsOfUser;
@@ -308,6 +311,15 @@ begin
   Assert.AreEqual(2, mGroups[1].Blocks[0]);
 end;
 
+procedure TCommitSplitTests.OnlyLineEndsIsFormatting;
+var
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  mGroups := Propose([Changed('Kasse.pas', 'unit Kasse;|end.', 'unit Kasse;|end.')]);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.IsTrue(mGroups[0].Kind = TCommitSplitKind.Formatting);
+end;
+
 procedure TCommitSplitTests.MovedUnitIsNamedInMessage;
 var
   mFile: TBreakingChangeFile;
@@ -377,7 +389,7 @@ end;
 
 procedure TCommitSplitTests.NoChangesNoGroups;
 begin
-  Assert.AreEqual(0, Integer(Length(Propose([Changed('A.pas', 'unit A;|end.', 'unit A;|end.')]))));
+  Assert.AreEqual(0, Integer(Length(Propose(nil))));
 end;
 
 procedure TCommitSplitTests.TextListsCommitsWithBlocksAndMessage;

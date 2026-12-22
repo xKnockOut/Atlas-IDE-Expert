@@ -1322,6 +1322,8 @@ Core.BreakingCommit.Tests
 Core.BreakingChange.Blocks.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Needs.Tests
+Core.CommitSplit.Protocol.Tests
+Core.CommitSplit.Source.Tests
 Core.CommitSplit.Tests
 Core.MergeRisks.Tests
 Core.CoverageMeasure.Tests

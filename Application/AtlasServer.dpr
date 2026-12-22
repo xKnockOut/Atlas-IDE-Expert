@@ -641,6 +641,8 @@ uses
   Core.BreakingChange.Search in 'Source\Core\Core.BreakingChange.Search.pas',
   Core.CommitSplit in 'Source\Core\Core.CommitSplit.pas',
   Core.CommitSplit.Needs in 'Source\Core\Core.CommitSplit.Needs.pas',
+  Core.CommitSplit.Protocol in 'Source\Core\Core.CommitSplit.Protocol.pas',
+  Core.CommitSplit.Source in 'Source\Core\Core.CommitSplit.Source.pas',
   Core.MergeRisks in 'Source\Core\Core.MergeRisks.pas',
   Core.CoverageMeasure in 'Source\Core\Core.CoverageMeasure.pas',
   Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',

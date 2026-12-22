@@ -40,7 +40,8 @@ type
     /// <summary>Zuerst die Staged Dateien im Index (HEAD gegen Index), dann die übrigen (Index gegen Platte); dieselbe
     /// Datei kann in beiden Teilen stehen.</summary>
     Files: TArray<TBreakingChangeFile>;
-    /// <summary>Blöcke aller Dateien; eine Datei ohne Zeilen ist ein Block mit 0 Zeilen.</summary>
+    /// <summary>Blöcke aller Dateien; eine Datei ohne Zeilen oder mit gleichen Zeilen (nur Zeilenenden geändert) ist
+    /// ein Block mit 0 Zeilen.</summary>
     Blocks: TArray<TBreakingChangeBlock>;
     /// <summary>So viele Dateien am Anfang stehen schon im Index.</summary>
     Staged: Integer;
@@ -252,13 +253,14 @@ begin
   Result := False;
 end;
 
-/// <summary>Steht ABlock für eine Datei ohne Zeilen?</summary>
+/// <summary>Steht ABlock für eine ganze Datei (ohne Zeilen oder nur mit anderen Zeilenenden)?</summary>
 function IsWhole(const ABlock: TBreakingChangeBlock): Boolean;
 begin
   Result := (ABlock.OldCount = 0) and (ABlock.NewCount = 0);
 end;
 
-/// <summary>Einordnung des Blocks ABlock: Doku, Datei ohne Zeilen, Formatierung, mögliche Umbenennung oder Änderung.</summary>
+/// <summary>Einordnung des Blocks ABlock: Doku, Datei ohne Zeilen, Formatierung, mögliche Umbenennung oder Änderung.
+/// </summary>
 function ClassOf(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock): TBlockClass;
 var
   mOld: TArray<string>;
@@ -274,6 +276,10 @@ begin
   if IsWhole(ABlock) then
   begin
     Result.Kind := TCommitSplitKind.Files;
+    if AFile.OldLines <> nil then
+    begin
+      Result.Kind := TCommitSplitKind.Formatting;
+    end;
     Exit;
   end;
   mOld := WordsOf(AFile.OldLines, ABlock.OldStart, ABlock.OldCount);
@@ -781,15 +787,21 @@ class function TCommitSplitInput.Create(const AFiles: TArray<TBreakingChangeFile
   AStaged: Integer): TCommitSplitInput;
 var
   mFile: Integer;
-  mWhole: TBreakingChangeBlock;
+  mBlock, mWhole: TBreakingChangeBlock;
+  mHasBlock: TArray<Boolean>;
 begin
   Result.Files := AFiles;
   Result.Staged := AStaged;
   Result.Blocks := TBreakingChangeBlocks.Split(AFiles);
+  SetLength(mHasBlock, Length(AFiles));
+  for mBlock in Result.Blocks do
+  begin
+    mHasBlock[mBlock.FileIndex] := True;
+  end;
   mWhole := Default(TBreakingChangeBlock);
   for mFile := 0 to High(AFiles) do
   begin
-    if (AFiles[mFile].OldLines = nil) and (AFiles[mFile].NewLines = nil) then
+    if not mHasBlock[mFile] then
     begin
       mWhole.FileIndex := mFile;
       Result.Blocks := Result.Blocks + [mWhole];
