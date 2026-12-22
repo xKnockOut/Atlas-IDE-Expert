@@ -1,7 +1,7 @@
 ﻿unit Core.MergeRisks.Tests;
 
 // Tests von get_merge_risks (#3637) über einen gefälschten Git-Zugang und eine einfache Prüfung: Befund nur nach dem
-// Zusammenführen mit dem Commit der Gegenseite, Befund schon auf einer Seite (nicht gemeldet), Textkonflikte (nicht
+// Zusammenführen mit dem Commit der Gegenseite (auch über weitere Namen des Befunds), Befund schon auf einer Seite (nicht gemeldet), Textkonflikte (nicht
 // geprüft), direkte Nutzer über git grep, Git älter als 2.38, kein Repository, unbekanntes Ziel, Vorgabe für das
 // Ziel, Prüfung ohne RTL, nur lesende Git-Befehle, Bericht als Text und JSON.
 
@@ -25,6 +25,8 @@ type
     FAvailable: Boolean;
     /// <summary>Die Wortsuche (-S) findet keinen Commit, nur die Suche in geänderten Zeilen (-G).</summary>
     FOnlyChangedLines: Boolean;
+    /// <summary>Related des Befunds aus Check.</summary>
+    FRelated: TArray<string>;
     function Git: TCheckCiGit;
     function Check: TMergeRiskCheck;
     function Host: TMergeRiskHost;
@@ -41,6 +43,10 @@ type
     /// nicht: der Commit kommt aus der Suche in geänderten Zeilen (-G).</summary>
     [Test]
     procedure FindsCommitThatChangedTheLine;
+    /// <summary>Nennt der Befund weitere Namen (Typ statt der Variablen an der Stelle), kommt der Commit vom ersten,
+    /// den die Gegenseite geändert hat; nach Name wird dann nicht gesucht.</summary>
+    [Test]
+    procedure FindsCommitThroughRelatedNames;
     /// <summary>Besteht der Fehler schon im Branch allein, wird er nicht gemeldet.</summary>
     [Test]
     procedure IgnoresFindingOfOneSide;
@@ -100,6 +106,8 @@ begin
   FTargets := ['main'];
   FRoot := '/repo';
   FAvailable := True;
+  FOnlyChangedLines := False;
+  FRelated := nil;
 end;
 
 /// <summary>Inhalt einer Datei je Stand: b1 = Branch, t1 = Ziel, tree1 = zusammengeführt.</summary>
@@ -180,6 +188,11 @@ begin
         AOutput := 'def5678'#9'Alt bekommt einen Parameter (#6)'#10;
         Exit;
       end;
+      if mCall = 'log -n 1 --format=%h%x09%s -G\bTKarte\b base..t1' then
+      begin
+        AOutput := 'fed9012'#9'TKarte ist jetzt ein Record (#8)'#10;
+        Exit;
+      end;
       if FixedAnswer(mCall, AOutput) then
         Exit;
       if mCall = 'version' then
@@ -203,8 +216,10 @@ end;
 function TMergeRisksTests.Check: TMergeRiskCheck;
 var
   mAvailable: Boolean;
+  mRelated: TArray<string>;
 begin
   mAvailable := FAvailable;
+  mRelated := FRelated;
   Result :=
     function(const AUnits: TArray<TMergeRiskUnit>; out AFindings: TArray<TMergeRiskFinding>): Boolean
     var
@@ -230,6 +245,7 @@ begin
           mFinding.Rule := 'unresolved-identifier';
           mFinding.Name := 'Alt';
           mFinding.Message := 'Undeklarierter Bezeichner "Alt"';
+          mFinding.Related := mRelated;
           AFindings := AFindings + [mFinding];
         end;
       end;
@@ -275,6 +291,19 @@ begin
   Assert.AreEqual(1, Integer(Length(mResult.Findings)));
   Assert.AreEqual('def5678', mResult.Findings[0].Commit);
   Assert.AreEqual('Alt bekommt einen Parameter (#6)', mResult.Findings[0].CommitTitle);
+end;
+
+procedure TMergeRisksTests.FindsCommitThroughRelatedNames;
+var
+  mResult: TMergeRiskResult;
+begin
+  FRelated := ['Fremd', 'TKarte'];
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.AreEqual(1, Integer(Length(mResult.Findings)));
+  Assert.AreEqual('fed9012', mResult.Findings[0].Commit);
+  Assert.AreEqual('TKarte ist jetzt ein Record (#8)', mResult.Findings[0].CommitTitle);
+  Assert.AreEqual(1, Called('log -n 1 --format=%h%x09%s -G\bFremd\b base..t1'));
+  Assert.AreEqual(0, Called('log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b'));
 end;
 
 procedure TMergeRisksTests.ReportsFindingOnlyAfterMerge;

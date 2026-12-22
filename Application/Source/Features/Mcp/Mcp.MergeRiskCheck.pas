@@ -29,13 +29,17 @@ implementation
 
 uses
   System.SysUtils,
-  System.Character,
+  System.StrUtils,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Semantics.UnresolvedNames,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.Chars,
+  Atlas.Text.Lines,
   Atlas.Text.Lines.Contract,
   Atlas.Text.Names,
   Mcp.Contract.TextChecks;
@@ -53,6 +57,9 @@ const
   /// unresolved-identifier kommt aus der Namensprüfung.</summary>
   cCompilerRules: array[0..6] of string = ('unresolved-type', 'argument-count-mismatch', 'overload-resolution',
     'type-mismatch', 'signature-mismatch', 'declared-not-implemented', 'implemented-not-declared');
+  /// <summary>So viele Namen je Befund nennt die Prüfung höchstens für die Suche nach dem Commit (je Name ein bis
+  /// zwei Aufrufe von git log).</summary>
+  cMaxRelated = 6;
 
 function IsCompilerRule(const ARuleId: string): Boolean;
 var
@@ -68,26 +75,69 @@ begin
   Result := False;
 end;
 
-/// <summary>Bezeichner, der in AText an APosition beginnt; '' ohne.</summary>
-function NameAt(const AText: string; const APosition: TTextPosition): string;
-var
-  mLines: TArray<string>;
-  mLine: string;
-  mEnd: Integer;
+/// <summary>Bezeichner, der in ALine hinter AOffset Zeichen beginnt; '' ohne.</summary>
+function NameAt(const ALine: string; AOffset: Integer): string;
 begin
-  Result := '';
-  mLines := AText.Replace(#13, '').Split([#10]);
-  if (APosition.Line < 0) or (APosition.Line > High(mLines)) or (APosition.Character < 0) then
+  Result := Copy(ALine, AOffset + 1, TTextChars.IdentEnd(ALine, AOffset + 1) - AOffset - 1);
+end;
+
+/// <summary>Alle Bezeichner in AText in ihrer Reihenfolge.</summary>
+function NamesIn(const AText: string): TArray<string>;
+var
+  mIndex: Integer;
+  mName: string;
+begin
+  Result := nil;
+  mIndex := 1;
+  while mIndex <= Length(AText) do
   begin
-    Exit;
+    mName := NameAt(AText, mIndex - 1);
+    if (mName <> '') and TTextChars.IsIdentStart(mName[1]) then
+    begin
+      Result := Result + [mName];
+    end;
+    Inc(mIndex, Length(mName) + 1);
   end;
-  mLine := mLines[APosition.Line];
-  mEnd := APosition.Character + 1;
-  while (mEnd <= Length(mLine)) and (mLine[mEnd].IsLetterOrDigit or (mLine[mEnd] = '_')) do
+end;
+
+/// <summary>Deklariert eine der Units AUnits im Index AState ein Symbol AName?</summary>
+function DeclaredIn(const AState: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
+  const AName: string): Boolean;
+var
+  mLocation: TSymbolLocation;
+  mUnit: TMcpMergeRiskUnit;
+begin
+  for mLocation in AState.FindSymbols(AName) do
   begin
-    Inc(mEnd);
+    for mUnit in AUnits do
+    begin
+      if SameText(mUnit.FileName, mLocation.FileName) then
+      begin
+        Exit(True);
+      end;
+    end;
   end;
-  Result := Copy(mLine, APosition.Character + 1, mEnd - APosition.Character - 1);
+  Result := False;
+end;
+
+/// <summary>Namen, deren Änderung den Treffer AFinding in AUnit ausgelöst haben kann: aus seiner Stelle, seiner Meldung
+/// (Typen) und seinen Zeilen, soweit eine der Units AUnits sie deklariert; höchstens cMaxRelated.</summary>
+function RelatedNames(const AState: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
+  const AUnit: TMcpMergeRiskUnit; const AFinding: TRuleFinding): TArray<string>;
+var
+  mLines: TTextRange;
+  mName: string;
+begin
+  Result := nil;
+  mLines := TTextRange.Create(AFinding.Range.StartPos.Line, 0, AFinding.Range.EndPos.Line, MaxInt);
+  for mName in NamesIn(TStringLiterals.TextOf(AUnit.Text, AFinding.Range)) + NamesIn(AFinding.Message) +
+    NamesIn(TStringLiterals.TextOf(AUnit.Text, mLines)) do
+  begin
+    if (Length(Result) < cMaxRelated) and not MatchText(mName, Result) and DeclaredIn(AState, AUnits, mName) then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
 end;
 
 /// <summary>Steht die Unit AUnit auch im Stand (gleiche Datei oder gleicher Unit-Name)?</summary>
@@ -135,6 +185,7 @@ end;
 
 function FindingOf(const AUnit: TMcpMergeRiskUnit; const AName: TUnresolvedName): TMcpMergeRiskFinding;
 begin
+  Result := Default(TMcpMergeRiskFinding);
   Result.Path := AUnit.Path;
   Result.Line := AName.Range.StartPos.Line + 1;
   Result.Rule := cRule;
@@ -148,19 +199,22 @@ end;
 
 function RuleFindingOf(const AUnit: TMcpMergeRiskUnit; const AFinding: TRuleFinding): TMcpMergeRiskFinding;
 begin
+  Result := Default(TMcpMergeRiskFinding);
   Result.Path := AUnit.Path;
   Result.Line := AFinding.Range.StartPos.Line + 1;
   Result.Rule := AFinding.RuleId;
-  Result.Name := NameAt(AUnit.Text, AFinding.Range.StartPos);
+  Result.Name := NameAt(TTextLines.LineAt(TTextLines.SplitLines(AUnit.Text), AFinding.Range.StartPos.Line),
+    AFinding.Range.StartPos.Character);
   Result.Message := AFinding.Message;
 end;
 
-/// <summary>Treffer der Compiler-Regeln in AUnit über den Index des Stands AState; leer ohne AScope.Checks.
-/// </summary>
-function RuleFindings(const AScope: TMcpRuleScope; const AState: ISymbolIndex; const AUnit: TMcpMergeRiskUnit):
-  TArray<TMcpMergeRiskFinding>;
+/// <summary>Treffer der Compiler-Regeln in AUnit, einer der Units AUnits, über den Index des Stands AState; leer ohne
+/// AScope.Checks.</summary>
+function RuleFindings(const AScope: TMcpRuleScope; const AState: ISymbolIndex;
+  const AUnits: TArray<TMcpMergeRiskUnit>; const AUnit: TMcpMergeRiskUnit): TArray<TMcpMergeRiskFinding>;
 var
   mFinding: TRuleFinding;
+  mResult: TMcpMergeRiskFinding;
 begin
   Result := nil;
   if AScope.Checks = nil then
@@ -172,7 +226,9 @@ begin
   begin
     if IsCompilerRule(mFinding.RuleId) then
     begin
-      Result := Result + [RuleFindingOf(AUnit, mFinding)];
+      mResult := RuleFindingOf(AUnit, mFinding);
+      mResult.Related := RelatedNames(AState, AUnits, AUnit, mFinding);
+      Result := Result + [mResult];
     end;
   end;
 end;
@@ -196,7 +252,7 @@ begin
       begin
         Result := Result + [FindingOf(mUnit, mName)];
       end;
-      Result := Result + RuleFindings(AScope, mState, mUnit);
+      Result := Result + RuleFindings(AScope, mState, AUnits, mUnit);
     end;
   finally
     mTools.Free;

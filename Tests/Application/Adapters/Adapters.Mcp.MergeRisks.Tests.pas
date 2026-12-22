@@ -1,7 +1,8 @@
 ﻿unit Adapters.Mcp.MergeRisks.Tests;
 
 // Tests von get_merge_risks (#3637) mit echtem git und der Prüfung aus Mcp, ein Test-Repository je Fall: Umbenennung
-// auf dem Ziel gegen neue Verwendung im Branch, entferntes Feld gegen neues Lesen, beide Seiten passen (kein Befund),
+// auf dem Ziel gegen neue Verwendung im Branch, entferntes Feld gegen neues Lesen, geänderter Typ (Feld mit anderem
+// Typ, Record statt Klasse) mit dem Commit, der ihn geändert hat, beide Seiten passen (kein Befund),
 // Fehler schon im Branch allein (nicht gemeldet), Textkonflikt (genannt, nicht geprüft); Arbeitskopie, Git-Index und
 // Branches sind nach dem Aufruf unverändert.
 
@@ -41,6 +42,15 @@ type
     /// Regel argument-count-mismatch mit dem Commit des Ziels.</summary>
     [Test]
     procedure ReportsSignatureChangeAgainstNewCall;
+    /// <summary>Ziel macht aus der Klasse TMarke einen Record, der Branch vergleicht eine Variable davon mit nil: ein
+    /// Befund der Regel type-mismatch mit dem Commit, der den Typ geändert hat, obwohl dessen Zeile die Variable
+    /// nicht nennt.</summary>
+    [Test]
+    procedure ReportsRecordInsteadOfClass;
+    /// <summary>Ziel ändert den Typ des Felds Wert, der Branch weist es zu: Der Commit kommt über den Namen hinter
+    /// der lokalen Variablen, an der der Befund beginnt.</summary>
+    [Test]
+    procedure ReportsChangedFieldTypeWithItsCommit;
     /// <summary>Ziel benennt um, der Branch nutzt nur, was bleibt: kein Befund.</summary>
     [Test]
     procedure ReportsNothingWhenBothSidesFit;
@@ -88,7 +98,6 @@ const
     'unit System;'#10 +
     'interface'#10 +
     'type'#10 +
-    '  Integer = -2147483648..2147483647;'#10 +
     '  TObject = class'#10 +
     '    constructor Create;'#10 +
     '  end;'#10 +
@@ -104,6 +113,8 @@ const
     '  TBox = class'#10 +
     '  public'#10 +
     '    Wert: Integer;'#10 +
+    '  end;'#10 +
+    '  TMarke = class'#10 +
     '  end;'#10 +
     'procedure Zaehle;'#10 +
     'implementation'#10 +
@@ -128,7 +139,7 @@ const
     'uses Basis;'#10 +
     'procedure Los;'#10 +
     'var'#10 +
-    '  B: TBox;'#10 +
+    '  B: TBox; M: TMarke; Z: Integer;'#10 +
     'begin'#10 +
     '  B := TBox.Create;'#10;
   cNeuTail =
@@ -275,6 +286,30 @@ begin
   end;
   Prepare('Zaehle;', 'Zaehle(A: Integer);', '  Zaehle;'#10);
   Assert.AreEqual('Src/Neu.pas:10:Zaehle|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
+end;
+
+procedure TMcpMergeRiskAdapterTests.ReportsRecordInsteadOfClass;
+var
+  mFailed: Boolean;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Prepare('TMarke = class', 'TMarke = record', '  if M <> nil then'#10'    Zaehle;'#10);
+  Assert.AreEqual('Src/Neu.pas:10:M|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
+end;
+
+procedure TMcpMergeRiskAdapterTests.ReportsChangedFieldTypeWithItsCommit;
+var
+  mFailed: Boolean;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Prepare('Wert: Integer', 'Wert: string', '  Z := B.Wert;'#10);
+  Assert.AreEqual('Src/Neu.pas:10:B|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
 end;
 
 procedure TMcpMergeRiskAdapterTests.ReportsNothingWhenBothSidesFit;

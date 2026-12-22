@@ -433,7 +433,7 @@ Compiler errors while typing, without a build.
   - classes, records or interfaces in `Write`/`Read` (like E2054, E2055; quick fix `ToString`)
 - Dispinterface declarations with an ancestor, without a GUID, with method directives such as `stdcall` or with `read`/`write` on properties (like E2228–E2231; quick fixes remove the ancestor or the directive and insert a GUID)
 - Incompatible types in assignment, call, default value and operator (`type-mismatch`, #1369, like E2008, E2009, E2010, E2015, E2033, E2089):
-  - `S := 1` with `S: string`, `'a' + 1`, `div` on `Double`, `not` on a string, an `AnsiString` passed to `var S: string`, `Integer(1.5)` or an event with a different parameter list
+  - `S := 1` with `S: string`, `'a' + 1`, `div` on `Double`, `not` on a string, a record without `class operator` with `= nil`, `<> nil` or `:= nil`, an `AnsiString` passed to `var S: string`, `Integer(1.5)` or an event with a different parameter list
   - only what is certain is reported (no aliases with `{$IFDEF}`, no overloads, no operator overloading)
   - Delphi 13 reports property accessors and `Dispose`/`New` with a length as E2008, so `property-accessor-invalid` and `dynamic-array-misuse` now report that code as well
 - These rules compare types like the compiler (#1324):

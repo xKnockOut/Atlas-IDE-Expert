@@ -51,9 +51,11 @@ type
     /// <summary>Zeile ab 1.</summary>
     Line: Integer;
     Rule: string;
-    /// <summary>Betroffener Name (für den Abgleich und die Suche nach dem Commit).</summary>
+    /// <summary>Betroffener Name (für den Abgleich, ohne Related auch für die Suche nach dem Commit).</summary>
     Name: string;
     Message: string;
+    /// <summary>Namen für die Suche nach dem Commit in dieser Reihenfolge; leer = Name.</summary>
+    Related: TArray<string>;
     Commit: string;
     CommitTitle: string;
   end;
@@ -243,6 +245,8 @@ type
     /// <summary>Jüngster Commit von ASide seit dem Abzweig nach der Auswahl APickaxe als Commit von AFinding; False
     /// ohne Treffer.</summary>
     function TakeCommit(const ASide: string; const APickaxe: TArray<string>; var AFinding: TMergeRiskFinding): Boolean;
+    /// <summary>Sucht den Commit der Gegenseite, der den ersten der Namen aus AFinding.Related (ohne: Name) geändert
+    /// hat.</summary>
     procedure FindCommit(var AFinding: TMergeRiskFinding);
     procedure Compare;
   public
@@ -481,12 +485,13 @@ end;
 
 procedure TMergeRiskRun.FindCommit(var AFinding: TMergeRiskFinding);
 var
-  mSides: TArray<string>;
-  mSide: string;
+  mSides, mNames: TArray<string>;
+  mSide, mName: string;
 begin
-  if AFinding.Name = '' then
+  mNames := AFinding.Related;
+  if (mNames = nil) and (AFinding.Name <> '') then
   begin
-    Exit;
+    mNames := [AFinding.Name];
   end;
   if Contains(FBranchChanged, AFinding.Path) and not Contains(FTargetChanged, AFinding.Path) then
   begin
@@ -502,10 +507,13 @@ begin
   end;
   for mSide in mSides do
   begin
-    if TakeCommit(mSide, TTextHistory.WordArguments(AFinding.Name), AFinding) or
-      TakeCommit(mSide, TTextHistory.ChangedLineArguments(AFinding.Name), AFinding) then
+    for mName in mNames do
     begin
-      Exit;
+      if TakeCommit(mSide, TTextHistory.WordArguments(mName), AFinding) or
+        TakeCommit(mSide, TTextHistory.ChangedLineArguments(mName), AFinding) then
+      begin
+        Exit;
+      end;
     end;
   end;
 end;

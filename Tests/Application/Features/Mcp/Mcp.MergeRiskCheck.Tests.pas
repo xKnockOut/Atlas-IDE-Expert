@@ -31,6 +31,10 @@ type
     /// andere Regeln und unresolved-identifier (schon über die Namensprüfung) nicht.</summary>
     [Test]
     procedure ReportsCompilerRuleFindings;
+    /// <summary>Ein Treffer einer Regel nennt für die Suche nach dem Commit zuerst die Namen der Stelle, dann die
+    /// der Meldung und der Zeile, nur soweit die Units des Stands sie deklarieren (nicht B, Integer).</summary>
+    [Test]
+    procedure NamesRelatedDeclarationsOfTheState;
     /// <summary>Die Regeln prüfen gegen die Kopie des Index mit den Units des Stands, mit dem Pfad relativ zum
     /// Arbeitsordner.</summary>
     [Test]
@@ -60,6 +64,8 @@ type
   public
     Index: ISymbolIndex;
     RelativePath: string;
+    /// <summary>Weitere Treffer in Nutzer.pas.</summary>
+    More: TArray<TRuleFinding>;
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
     function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
@@ -93,6 +99,7 @@ begin
     // Zeile 9 (ab 0: 8): "  Melde(1);".
     Result := [RuleFinding('argument-count-mismatch', 8, 2), RuleFinding('redundant-assigned-free', 8, 2),
       RuleFinding('unresolved-identifier', 8, 2)];
+    Result := Result + More;
   end;
 end;
 
@@ -253,6 +260,27 @@ begin
   Assert.AreEqual('argument-count-mismatch', mFindings[0].Rule);
   Assert.AreEqual('Melde', mFindings[0].Name);
   Assert.AreEqual('Meldung argument-count-mismatch', mFindings[0].Message);
+end;
+
+procedure TMcpMergeRiskCheckTests.NamesRelatedDeclarationsOfTheState;
+var
+  mFake: TFakeRuleChecks;
+  mChecks: IMcpTextChecks;
+  mFinding: TRuleFinding;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mFake := TFakeRuleChecks.Create;
+  mChecks := mFake;
+  // Zeile 11 (ab 0: 10): "  Melde(B.Wert);", Bereich "B.Wert".
+  mFinding := RuleFinding('type-mismatch', 10, 8);
+  mFinding.Range := TTextRange.Create(10, 8, 10, 14);
+  mFinding.Message := 'Inkompatible Typen: ''Integer'' und ''TBox''';
+  mFake.More := [mFinding];
+  CheckWith(NewIndex, mChecks, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings);
+  Assert.AreEqual(2, Integer(Length(mFindings)));
+  Assert.AreEqual('Melde', string.Join(',', mFindings[0].Related));
+  Assert.AreEqual('B', mFindings[1].Name);
+  Assert.AreEqual('Wert,TBox,Melde', string.Join(',', mFindings[1].Related));
 end;
 
 procedure TMcpMergeRiskCheckTests.ChecksRulesOverStateIndex;
