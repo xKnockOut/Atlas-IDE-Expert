@@ -86,8 +86,8 @@ type
 
   /// <summary>Zeile mit festen Daten, die der Besitzer über Update setzt. Die Registry hält die Zeile;
   /// die Zeile kennt die Registry nur schwach und muss vor ihr abgemeldet werden.</summary>
-  TAtlasStatusLine = class(TInterfacedObject, IAtlasStatusItem, IAtlasStatusBrief, IAtlasStatusDetach,
-    IAtlasStatusOwned)
+  TAtlasStatusLine = class(TInterfacedObject, IAtlasStatusItem, IAtlasStatusBrief, IAtlasStatusHover,
+    IAtlasStatusDetach, IAtlasStatusOwned)
   private
     FLock: TCriticalSection;
     FId: string;
@@ -96,6 +96,7 @@ type
     FSummary: string;
     FBrief: string;
     FDetail: string;
+    FHover: string;
     FState: TAtlasStatusState;
     FAction: TProc;
     FEnabled: TFunc<Boolean>;
@@ -130,6 +131,9 @@ type
     function Brief: string;
     /// <inheritdoc/>
     function Detail: string;
+    { IAtlasStatusHover }
+    /// <inheritdoc/>
+    function Hover: string;
     /// <summary>Setzt den Inhalt; meldet Changed nur, wenn sich etwas ändert. Aus jedem Thread. Ohne ABrief und
     /// ADetail sind beide leer (die Kachel zeigt dann AText).</summary>
     procedure Update(const AText: string; AState: TAtlasStatusState); overload;
@@ -138,6 +142,9 @@ type
     /// <summary>Mit Kurzform und Zusatz rechts für die Zustandskachel (#754).</summary>
     procedure Update(const AText: string; AState: TAtlasStatusState; const ASummary, ABrief,
       ADetail: string); overload;
+    /// <summary>Text im Tooltip, wenn er mehr zeigen soll als die Zeile; '' = Text der Zeile. Meldet Changed nur
+    /// bei einer Änderung. Aus jedem Thread.</summary>
+    procedure SetHover(const AText: string);
     /// <summary>Löst die Verbindung zur Registry und gibt Aktion und Schalter frei; danach meldet Update nichts
     /// mehr und die Zeile ist nicht mehr anklickbar. Die Registry ruft es beim Abgeben selbst.</summary>
     procedure Detach;
@@ -510,6 +517,30 @@ begin
   end;
 end;
 
+function TAtlasStatusLine.Hover: string;
+begin
+  Result := TTextLocked.Read<string>(FLock, FHover);
+end;
+
+procedure TAtlasStatusLine.SetHover(const AText: string);
+var
+  mDifferent: Boolean;
+  mRegistry: Pointer;
+begin
+  FLock.Enter;
+  try
+    mDifferent := FHover <> AText;
+    FHover := AText;
+    mRegistry := FRegistry;
+  finally
+    FLock.Leave;
+  end;
+  if mDifferent and (mRegistry <> nil) then
+  begin
+    IAtlasStatusRegistry(mRegistry).Changed;
+  end;
+end;
+
 procedure TAtlasStatusLine.Detach;
 begin
   // Rückrufe jetzt freigeben, solange das Modul noch geladen ist; wer die Zeile hält, erreicht es danach nicht mehr.
@@ -685,6 +716,22 @@ begin
   end;
 end;
 
+/// <summary>Text der Zeile AItem im Tooltip: ihr eigener Tooltip-Text, sonst die Zeile des Fensters.</summary>
+function HoverText(const AItem: IAtlasStatusItem): string;
+var
+  mHover: IAtlasStatusHover;
+begin
+  Result := '';
+  if Supports(AItem, IAtlasStatusHover, mHover) then
+  begin
+    Result := mHover.Hover;
+  end;
+  if Result = '' then
+  begin
+    Result := AItem.Text;
+  end;
+end;
+
 class function TAtlasStatusSummary.Tooltip(const AItems: TArray<IAtlasStatusItem>): string;
 var
   mItem: IAtlasStatusItem;
@@ -695,7 +742,7 @@ begin
   begin
     if (mItem.State <> TAtlasStatusState.Green) and (mItem.Text <> '') then
     begin
-      mLines := mLines + [mItem.Text];
+      mLines := mLines + [HoverText(mItem)];
     end;
   end;
   if Length(mLines) = 0 then

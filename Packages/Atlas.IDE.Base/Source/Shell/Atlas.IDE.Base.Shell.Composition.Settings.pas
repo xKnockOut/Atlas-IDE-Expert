@@ -46,6 +46,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Features,
   Atlas.IDE.Base.Shell.Composition.Startup,
   Atlas.IDE.Base.Shell.Composition.Stability,
+  Atlas.IDE.Base.Shell.Composition.HangGuard,
   Atlas.IDE.Base.Shell.Composition.Appearance;
 
 /// <summary>Geänderte Einstellungen an die angemeldeten Module weitergeben (#1455), z. B. debug.* des Debuggers.
@@ -111,6 +112,8 @@ begin
   TAtlasGuard.SetLogNames(TAtlasIdeSettings.Current.LogNames);
   // Stabilitätsbuch an oder aus und seine Aufbewahrung (#4016).
   ApplyStabilitySettings;
+  // Hänger-Sicherung aus (#4009): Bremsen lösen.
+  ApplyHangGuardSettings;
 end;
 
 /// <summary>Geänderte Tastenkürzel sofort neu belegen, fremde Vervollständigung melden (#494); ein Schnellschalter

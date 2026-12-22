@@ -75,7 +75,8 @@ const
   cLabelGap = 4;
   cBarGap = 2;
   cMinSegment = 2;
-  // Deckkraft der Akzentfarbe für Compilerfehler, damit sie sich von den Abschaltungen abheben.
+  // Deckkraft der Farbe für Compilerfehler (von der Abschaltung) und für Bremsungen (vom Hänger), damit sich beide
+  // von ihrem kräftigen Gegenstück abheben.
   cSoftAccent = 0.5;
 
 { TAtlasStabilityBars }
@@ -100,6 +101,8 @@ begin
       mColor := AColors.Accent;
     TStabilityKind.ServerCrash:
       mColor := AColors.Muted;
+    TStabilityKind.Brake:
+      mColor := TAtlasColorMath.Mix(AColors.Warn, AColors.Surface, cSoftAccent);
   else
     mColor := TAtlasColorMath.Mix(AColors.Accent, AColors.Surface, cSoftAccent);
   end;

@@ -37,6 +37,10 @@ type
     /// Ereignisse in dieser Zeit keine Datei.</summary>
     [Test]
     procedure StabilityLogKeepsThirtyDays;
+    /// <summary>GDI, USER und Adressraum der IDE (#4010) stehen in atlas-info.txt; ohne Messung fehlt die Zeile.
+    /// </summary>
+    [Test]
+    procedure InfoNamesHandlesOfTheIde;
     [Test]
     procedure SettingsLoseEveryPath;
     [Test]
@@ -287,6 +291,17 @@ begin
   Assert.AreEqual(mNew + #10, mItem.Text);
   Assert.IsFalse(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Versions]),
     'plugin/stability.jsonl', mItem), 'gehört zu den Logs');
+end;
+
+procedure TAtlasDiagnosticPackageTests.InfoNamesHandlesOfTheIde;
+var
+  mInput: TAtlasPackageInput;
+begin
+  mInput := PackageInput(FFolder);
+  Assert.DoesNotContain(TAtlasDiagnosticPackage.Info(mInput), 'Speicher der IDE');
+  mInput.Memory := 'GDI 9 412/10 000 · USER 2 455/10 000';
+  Assert.Contains(TAtlasDiagnosticPackage.Info(mInput),
+    'Speicher der IDE: GDI 9 412/10 000 · USER 2 455/10 000' + sLineBreak);
 end;
 
 procedure TAtlasDiagnosticPackageTests.SettingsLoseEveryPath;

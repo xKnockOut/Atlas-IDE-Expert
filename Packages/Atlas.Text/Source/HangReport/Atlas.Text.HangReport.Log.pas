@@ -41,6 +41,7 @@ const
   cAtlasActivity = 'Atlas: ';
   cInStack = 'Atlas im Aufrufstapel';
   cWindow = 'Fenster: ';
+  cMemory = 'Speicher: '; // german-ok: so steht es im Protokoll des Plugins
   cCodeInsight = 'Code Insight bisher ';
   cSummary = 'Sitzung:';
   cDeeper = #$2026 + ' ';
@@ -290,14 +291,18 @@ begin
   else if ASegment.StartsWith(cWindow) then
   begin
     FCurrent.Window := Copy(ASegment, Length(cWindow) + 1, MaxInt);
+  end
+  else if ASegment.StartsWith(cMemory) then
+  begin
+    FCurrent.Memory := Copy(ASegment, Length(cMemory) + 1, MaxInt);
   end;
 end;
 
-/// <summary>Beginnt APart ein neues Teil (Aktion, Atlas im Aufrufstapel, Fenster, Code Insight)?</summary>
+/// <summary>Beginnt APart ein neues Teil (Aktion, Atlas im Aufrufstapel, Fenster, Speicher, Code Insight)?</summary>
 function StartsSegment(const APart: string): Boolean;
 begin
   Result := APart.StartsWith(cAtlasActivity) or (APart = cInStack) or APart.StartsWith(cWindow) or
-    APart.StartsWith(cCodeInsight);
+    APart.StartsWith(cMemory) or APart.StartsWith(cCodeInsight);
 end;
 
 /// <summary>Teile hinter der Uhrzeit, getrennt durch "; ". Ein Teil ohne bekannten Anfang gehört zum vorigen (eine

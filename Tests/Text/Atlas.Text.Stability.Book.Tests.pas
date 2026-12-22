@@ -221,7 +221,8 @@ end;
 
 procedure TStabilityBookTests.EachKindHasItsName;
 const
-  cNames: array[TStabilityKind] of string = ('"crash"', '"hang"', '"trip"', '"serverCrash"', '"compilerInternal"');
+  cNames: array[TStabilityKind] of string = ('"crash"', '"hang"', '"trip"', '"serverCrash"', '"compilerInternal"',
+    '"brake"');
 var
   mKind: TStabilityKind;
   mEvent, mRead: TStabilityEvent;
