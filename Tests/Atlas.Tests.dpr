@@ -2223,6 +2223,8 @@ uses
   Atlas.IDE.Tracker.Issues.DevelopmentPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.DevelopmentPlan.pas',
   Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.TimePlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TimePlan.pas',
+  Atlas.IDE.Tracker.Issues.TimeWeek in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TimeWeek.pas',
+  Atlas.IDE.Tracker.Issues.TimeWeek.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.TimeWeek.Tests.pas',
   Atlas.IDE.Tracker.Issues.TimePlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.TimePlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.Vcs.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Vcs.Tests.pas',
   Atlas.IDE.Tracker.Issues.IssueViewRules.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueViewRules.Tests.pas',

@@ -143,6 +143,7 @@ contains
   Atlas.IDE.Tracker.Issues.CiRepository in 'Source\Issues\Atlas.IDE.Tracker.Issues.CiRepository.pas',
   Atlas.IDE.Tracker.Issues.DevelopmentPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.DevelopmentPlan.pas',
   Atlas.IDE.Tracker.Issues.TimePlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.TimePlan.pas',
+  Atlas.IDE.Tracker.Issues.TimeWeek in 'Source\Issues\Atlas.IDE.Tracker.Issues.TimeWeek.pas',
   Atlas.IDE.Tracker.Issues.BoardPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.BoardPlan.pas',
   Atlas.IDE.Tracker.Issues.StartPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.StartPlan.pas',
   Atlas.IDE.Tracker.Issues.SyncPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.SyncPlan.pas',
