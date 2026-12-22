@@ -24,6 +24,9 @@ type
     /// <summary>Der Suchtext steht in Anführungszeichen, damit Punkte keine Trenner sind.</summary>
     [Test]
     procedure MentionQueryQuotesTheText;
+    /// <summary>Suchtext für IAtlasTrackerProvider.Search: ohne Projekt, das setzt die Suche selbst davor.</summary>
+    [Test]
+    procedure MentionTextLeavesTheProjectToTheSearch;
     /// <summary>Nennungen kommen mit den ersten Kennungen; ohne Treffer fragt niemand nach Kennungen.</summary>
     [Test]
     procedure MentionsBringKeys;
@@ -141,6 +144,18 @@ begin
     TAtlasYouTrackCounts.MentionQuery(YouTrackTarget, 'Atlas.Core.Tracker.TestFetch'));
   Assert.AreEqual('project: ATL #Unresolved "a b"', TAtlasYouTrackCounts.MentionQuery(YouTrackTarget, ' "a b" '));
   Assert.AreEqual('', TAtlasYouTrackCounts.MentionQuery(YouTrackTarget, ' "" '));
+end;
+
+procedure TAtlasYouTrackCountsTests.MentionTextLeavesTheProjectToTheSearch;
+var
+  mProvider: IAtlasTrackerProvider;
+  mCounts: IAtlasTrackerIssueCounts;
+begin
+  mProvider := TAtlasYouTrackTracker.Create;
+  Assert.IsTrue(Supports(mProvider, IAtlasTrackerIssueCounts, mCounts));
+  Assert.AreEqual('#Unresolved "Atlas.Core.Unit1"', mCounts.MentionText('Atlas.Core.Unit1'));
+  Assert.AreEqual('#Unresolved "a b"', mCounts.MentionText(' "a b" '));
+  Assert.AreEqual('', mCounts.MentionText(' "" '));
 end;
 
 procedure TAtlasYouTrackCountsTests.MentionsBringKeys;

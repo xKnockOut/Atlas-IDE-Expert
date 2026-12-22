@@ -13467,6 +13467,10 @@
       "x-area": "issues",
       "x-feature": "IssueCounts",
       "x-page": "Issue-Tracker",
+      "x-quickToggle": true,
+      "x-drawing": true,
+      "x-caption": "Issue-Hinweis an der unit-Zeile",
+      "x-captionEn": "Issue hint at the unit line",
       "x-control": "Kontrollkästchen",
       "x-issue": "#2440"
     },

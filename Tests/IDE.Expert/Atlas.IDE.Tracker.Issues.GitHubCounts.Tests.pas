@@ -18,6 +18,10 @@ type
     /// <summary>Nennungen: wörtliche Suche nach offenen Issues, Kennungen aus derselben Antwort.</summary>
     [Test]
     procedure MentionsComeWithKeys;
+    /// <summary>Suchtext für IAtlasTrackerProvider.Search: ohne Repository, das setzt die Suche selbst
+    /// davor.</summary>
+    [Test]
+    procedure MentionTextLeavesTheRepositoryToTheSearch;
     /// <summary>Zu viele Anfragen, Antworten ohne Zahl und fehlender Suchtext.</summary>
     [Test]
     procedure ErrorsAreReported;
@@ -85,6 +89,18 @@ begin
   Assert.IsTrue(TAtlasGitHubCounts.CountMentions(CallOf(mTransport, 'egal'), 'A.B', 2, mCount, mError));
   Assert.AreEqual('3:#7,#9', IntToStr(mCount.Count) + ':' + string.Join(',', mCount.Keys));
   Assert.IsTrue(mFake.Calls[0].Contains('state%3Aopen%20%22A.B%22&per_page=2'), mFake.Calls[0]);
+end;
+
+procedure TAtlasGitHubCountsTests.MentionTextLeavesTheRepositoryToTheSearch;
+var
+  mProvider: IAtlasTrackerProvider;
+  mCounts: IAtlasTrackerIssueCounts;
+begin
+  mProvider := TAtlasGitHubTracker.Create;
+  Assert.IsTrue(Supports(mProvider, IAtlasTrackerIssueCounts, mCounts));
+  Assert.AreEqual('state:open "Atlas.Core.Unit1"', mCounts.MentionText('Atlas.Core.Unit1'));
+  Assert.AreEqual('state:open "a b"', mCounts.MentionText(' "a b" '));
+  Assert.AreEqual('', mCounts.MentionText(' "" '));
 end;
 
 procedure TAtlasGitHubCountsTests.ErrorsAreReported;

@@ -319,6 +319,8 @@ Atlas.IDE.Tracker.Issues.MentionList.Tests
 Atlas.IDE.Tracker.Issues.IdeMentions.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryInfo.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.IdeUnitCounts.Tests
+Atlas.IDE.Tracker.Issues.IdeUnitIssues.Tests
 Atlas.IDE.Tracker.Issues.IdeMentionList.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
@@ -2341,6 +2343,7 @@ Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
 Atlas.IDE.Tracker.Issues.GitHubCounts.Tests
+Atlas.IDE.Tracker.Issues.UnitCounts.Tests
 Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
@@ -2364,6 +2367,7 @@ Atlas.IDE.Tracker.Issues.Preview.Tests
 Atlas.IDE.Tracker.Issues.PreviewLoad.Tests
 Atlas.IDE.Tracker.Issues.Hosting.IssueTip.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BlamePulls.Tests
+Atlas.IDE.Tracker.Issues.Hosting.UnitCountTexts.Tests
 Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests

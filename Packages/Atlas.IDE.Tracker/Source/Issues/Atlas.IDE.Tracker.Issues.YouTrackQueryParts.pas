@@ -36,6 +36,8 @@ type
     /// <inheritdoc/>
     function CountMentions(const ACall: TAtlasTrackerCall; const AText: string; AMaxKeys: Integer;
       out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function MentionText(const AText: string): string;
   end;
 
 implementation
@@ -69,6 +71,11 @@ function TAtlasYouTrackQueryParts.CountMentions(const ACall: TAtlasTrackerCall; 
   AMaxKeys: Integer; out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := TAtlasYouTrackCounts.CountMentions(ACall, AText, AMaxKeys, nil, ACount, AError);
+end;
+
+function TAtlasYouTrackQueryParts.MentionText(const AText: string): string;
+begin
+  Result := TAtlasYouTrackCounts.MentionText(AText);
 end;
 
 end.

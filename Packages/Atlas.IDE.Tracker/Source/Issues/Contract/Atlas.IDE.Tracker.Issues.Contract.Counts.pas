@@ -39,6 +39,9 @@ type
     /// ersten AMaxKeys.</summary>
     function CountMentions(const ACall: TAtlasTrackerCall; const AText: string; AMaxKeys: Integer;
       out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Suchtext für IAtlasTrackerProvider.Search, der dieselben Issues findet wie CountMentions; das
+    /// Projekt setzt Search selbst davor. '' ohne Text.</summary>
+    function MentionText(const AText: string): string;
   end;
 
 implementation
