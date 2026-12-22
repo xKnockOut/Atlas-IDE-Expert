@@ -5,13 +5,17 @@
 ///   Titel des aktuellen Issues samt Kennung (leer, wenn der Aufrufer keinen kennt)
 ///   (Leerzeile)
 ///   - Kasse.Drucken: neu TBelegDrucker.Erneut, geändert TBelegDrucker.Drucke
+///   - Kasse.Beleg: umbenannt aus Kasse.Bon, geändert TBeleg.Summe
+///   - Verschoben: Kasse.Artikel, Kasse.Kunden
 ///   - Einstellungen: neu kasse.druck.kopien
 ///   - Tests: neu Kasse.Tests.Drucken (4 Tests)
 ///   - Changelog: 412-belege.md
 ///
 /// Je Unit die Symbole aus TCommitSymbols nach neu, geändert und entfernt; Felder, Konstanten, Variablen,
 /// Properties und Enum-Werte nur gezählt. Mehr als cMaxNames Namen eines Zustands werden nur gezählt. Eine Unit,
-/// die sich nur außerhalb jedes Symbols geändert hat (uses, initialization, Include-Datei), steht mit „geändert“ da;
+/// die sich nur außerhalb jedes Symbols geändert hat (uses, initialization, Include-Datei), steht mit „geändert“ da,
+/// eine gelöschte mit ihren Typen und Routinen als „entfernt“, eine umbenannte mit ihrem alten Namen. Units, die nur
+/// den Ordner gewechselt haben, stehen zusammen in einer Zeile, ihre Formulare nicht;
 /// reine Kommentar- und Leerzeilenänderungen ergeben keine Zeile. Neue Einstellungen sind neue Werte von "x-key" in
 /// geänderten Schemas (*.schema.json), neue Tests neue DUnitX-Testmethoden je Testunit, Changelog-Fragmente die
 /// Markdown-Dateien unter changelog.d. Die Wörter folgen der Sprache (TAtlasLocale); Zeilen sind durch LF getrennt.
@@ -51,7 +55,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TCommitMessageText = (Added, Changed, Removed, Form, Symbols, Members, Member, Settings, Tests, TestCount,
-    TestOne, Changelog);
+    TestOne, Changelog, Renamed, MovedUnit, Moved, FileCount);
 {$SCOPEDENUMS OFF}
 
 const
@@ -67,9 +71,15 @@ const
     (De: 'Tests'; En: 'Tests'),
     (De: '%s (%d Tests)'; En: '%s (%d tests)'),
     (De: '%s (1 Test)'; En: '%s (1 test)'),
-    (De: 'Changelog'; En: 'Changelog'));
+    (De: 'Changelog'; En: 'Changelog'),
+    (De: 'umbenannt aus %s'; En: 'renamed from %s'),
+    (De: 'verschoben'; En: 'moved'),
+    (De: 'Verschoben'; En: 'Moved'),
+    (De: '%d Dateien'; En: '%d files'));
   cStateTexts: array[TCommitSymbolState] of TCommitMessageText = (TCommitMessageText.Added,
     TCommitMessageText.Changed, TCommitMessageText.Removed);
+  /// <summary>Zustand einer Datei, zu der kein Symbol genannt wird: geändert, gelöscht.</summary>
+  cWholeStates: array[Boolean] of TCommitSymbolState = (TCommitSymbolState.Changed, TCommitSymbolState.Removed);
   cKeyField = '"x-key"';
   cSchemaSuffix = '.schema.json';
   cChangelogFolder = '/changelog.d/';
@@ -115,14 +125,39 @@ begin
   Result := string.Join(', ', mItems);
 end;
 
-/// <summary>Zeile einer Unit; '' ohne zählende Änderung.</summary>
+/// <summary>Hat AUnit nur den Ordner gewechselt?</summary>
+function OnlyMoved(const AUnit: TCommitUnit): Boolean;
+begin
+  Result := (AUnit.OldName <> '') and (AUnit.OldName = AUnit.UnitName) and (AUnit.Symbols = nil) and
+    not AUnit.WholeUnit;
+end;
+
+/// <summary>„umbenannt aus …“ bzw. „verschoben“ zu AUnit; nil ohne Umbenennung.</summary>
+function MovePart(const AUnit: TCommitUnit): TArray<string>;
+begin
+  Result := nil;
+  if (AUnit.OldName <> '') and (AUnit.OldName <> AUnit.UnitName) then
+  begin
+    Result := [cTexts[TCommitMessageText.Renamed].Fmt([AUnit.OldName])];
+  end
+  else if AUnit.OldName <> '' then
+  begin
+    Result := [cTexts[TCommitMessageText.MovedUnit].Text];
+  end;
+end;
+
+/// <summary>Zeile einer Unit; '' ohne zählende Änderung und für nur verschobene Units (OnlyMoved).</summary>
 function UnitLine(const AUnit: TCommitUnit): string;
 var
   mState: TCommitSymbolState;
   mParts: TArray<string>;
   mGroup, mName: string;
 begin
-  mParts := nil;
+  if OnlyMoved(AUnit) then
+  begin
+    Exit('');
+  end;
+  mParts := MovePart(AUnit);
   for mState := Low(TCommitSymbolState) to High(TCommitSymbolState) do
   begin
     mGroup := GroupText(AUnit, mState);
@@ -131,9 +166,10 @@ begin
       mParts := mParts + [cTexts[cStateTexts[mState]].Text + ' ' + mGroup];
     end;
   end;
-  if (mParts = nil) and AUnit.WholeUnit then
+  // Eine umbenannte Unit hat immer eine andere erste Zeile; das sagt schon der alte Name.
+  if AUnit.WholeUnit and (AUnit.Symbols = nil) and ((AUnit.OldName = '') or (AUnit.OldName = AUnit.UnitName)) then
   begin
-    mParts := [cTexts[TCommitMessageText.Changed].Text];
+    mParts := mParts + [cTexts[cStateTexts[cWholeStates[AUnit.Removed]]].Text];
   end;
   if mParts = nil then
   begin
@@ -147,36 +183,79 @@ begin
   Result := '- ' + mName + ': ' + string.Join(', ', mParts);
 end;
 
-/// <summary>Zeilen der Units unter AFiles, nach Name der Unit.</summary>
-function UnitLines(const AFiles: TArray<TCommitFile>): TArray<string>;
+/// <summary>Reihenfolge der Units: Name, dann Unit vor Formular, dann Datei; so hängt sie nicht von der Reihenfolge
+/// der Dateien ab.</summary>
+function CompareUnits(const A, B: TCommitUnit): Integer;
+begin
+  Result := CompareText(A.UnitName, B.UnitName);
+  if Result = 0 then
+  begin
+    Result := Ord(A.Form) - Ord(B.Form);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareStr(A.FileName, B.FileName);
+  end;
+end;
+
+/// <summary>Units, Formulare und Include-Dateien unter AFiles in der Reihenfolge von CompareUnits.</summary>
+function UnitsOf(const AFiles: TArray<TCommitFile>): TArray<TCommitUnit>;
 var
   mFile: TCommitFile;
   mUnit: TCommitUnit;
-  mUnits: TArray<TCommitUnit>;
-  mLine: string;
 begin
-  mUnits := nil;
+  Result := nil;
   for mFile in AFiles do
   begin
     if TCommitSymbols.TryOf(mFile, mUnit) then
     begin
-      mUnits := mUnits + [mUnit];
+      Result := Result + [mUnit];
     end;
   end;
-  TArray.Sort<TCommitUnit>(mUnits, TComparer<TCommitUnit>.Construct(
+  TArray.Sort<TCommitUnit>(Result, TComparer<TCommitUnit>.Construct(
     function(const A, B: TCommitUnit): Integer
     begin
-      Result := CompareText(A.UnitName, B.UnitName);
+      Result := CompareUnits(A, B);
     end));
+end;
+
+/// <summary>"- Überschrift: Einträge"; nil ohne Einträge.</summary>
+function ListLine(AHeading: TCommitMessageText; const APrefix: string; const AItems: TArray<string>):
+  TArray<string>;
+begin
   Result := nil;
-  for mUnit in mUnits do
+  if AItems <> nil then
+  begin
+    Result := ['- ' + cTexts[AHeading].Text + ': ' + APrefix + string.Join(', ', AItems)];
+  end;
+end;
+
+/// <summary>Zeilen der Units AUnits, danach eine für alle nur verschobenen.</summary>
+function UnitLines(const AUnits: TArray<TCommitUnit>): TArray<string>;
+var
+  mUnit: TCommitUnit;
+  mLine: string;
+  mMoved: TArray<string>;
+begin
+  Result := nil;
+  mMoved := nil;
+  for mUnit in AUnits do
   begin
     mLine := UnitLine(mUnit);
     if mLine <> '' then
     begin
       Result := Result + [mLine];
+    end
+    else if OnlyMoved(mUnit) then
+    begin
+      mMoved := mMoved + [mUnit.UnitName];
     end;
   end;
+  if Length(mMoved) > TCommitMessage.cMaxNames then
+  begin
+    mMoved := [cTexts[TCommitMessageText.FileCount].Fmt([Length(mMoved)])];
+  end;
+  Result := Result + ListLine(TCommitMessageText.Moved, '', mMoved);
 end;
 
 /// <summary>Werte von "x-key" in einem Schema, in Reihenfolge.</summary>
@@ -308,21 +387,10 @@ begin
   Result := nil;
   for mFile in AFiles do
   begin
-    if IsChangelog(mFile.FileName) then
+    if IsChangelog(mFile.FileName) and not mFile.IsRemoved then
     begin
       Result := Result + [mFile.BaseName];
     end;
-  end;
-end;
-
-/// <summary>"- Überschrift: Einträge"; nil ohne Einträge.</summary>
-function ListLine(AHeading: TCommitMessageText; const APrefix: string; const AItems: TArray<string>):
-  TArray<string>;
-begin
-  Result := nil;
-  if AItems <> nil then
-  begin
-    Result := ['- ' + cTexts[AHeading].Text + ': ' + APrefix + string.Join(', ', AItems)];
   end;
 end;
 
@@ -334,7 +402,7 @@ var
   mNew: string;
 begin
   mNew := cTexts[TCommitMessageText.Added].Text + ' ';
-  mLines := UnitLines(AFiles) + ListLine(TCommitMessageText.Settings, mNew, NewSettings(AFiles)) +
+  mLines := UnitLines(UnitsOf(AFiles)) + ListLine(TCommitMessageText.Settings, mNew, NewSettings(AFiles)) +
     ListLine(TCommitMessageText.Tests, mNew, NewTests(AFiles)) +
     ListLine(TCommitMessageText.Changelog, '', Changelogs(AFiles));
   Result := ATitle;

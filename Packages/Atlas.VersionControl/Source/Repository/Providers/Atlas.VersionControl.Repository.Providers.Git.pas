@@ -49,6 +49,11 @@
 /// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), ohne Netz:
 ///   Messages     log --no-walk=unsorted --format=… &lt;Commits&gt; --   (je 100 Commits ein Aufruf)
 ///   LineHistory  log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;
+/// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), ohne Netz: blame nennt schon den Commit im
+/// Branch, einen Merge nur, wenn er die Zeile selbst geändert hat. LineOrigin nennt dazu den Merge, der ihn brachte:
+///   log --ancestry-path --format=%H %P &lt;Commit&gt;..HEAD --
+///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil)
+///   ist der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
 ///   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=&lt;Text&gt;
 ///                --format=… --name-status -z --no-renames --max-count=N
@@ -88,7 +93,7 @@ uses
 type
   /// <summary>Zeilen- und Projektgeschichte, Branches, Tags und ignorierte Pfade von Git, Teil von
   /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory,
+  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
     IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
@@ -113,6 +118,10 @@ type
     /// <inheritdoc/>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
+    { IAtlasVcsLineOrigin }
+    /// <inheritdoc/>
+    function LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+      out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
     { IAtlasVcsHistory }
     /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
@@ -186,7 +195,7 @@ type
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
-    IAtlasVcsLineHistory,
+    IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
     IAtlasVcsConflicts, IAtlasVcsIgnored)
   public const
@@ -277,10 +286,10 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags und
-    /// IAtlasVcsIgnored.</summary>
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview,
+    /// IAtlasVcsTags und IAtlasVcsIgnored.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
-      implements IAtlasVcsLineHistory, IAtlasVcsHistory,
+      implements IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
     /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
@@ -294,6 +303,7 @@ uses
   System.Generics.Collections,
   System.IOUtils,
   System.Math,
+  System.StrUtils,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.GitParser;
@@ -1071,6 +1081,27 @@ begin
 end;
 
 { IAtlasVcsHistory (#1269) }
+
+{ IAtlasVcsLineOrigin (#2588) }
+
+function TAtlasGitHistoryPart.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+  out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
+var
+  mRelative: string;
+  mOutput: TBytes;
+begin
+  AOrigin := Default(TAtlasVcsLineOrigin);
+  if not VcsRelativePath(FRoot, AFileName, mRelative) or (ALine < 1) or not IsHash(ARevision) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := Git(['log', '--ancestry-path', '--format=' + TAtlasGitParser.cParentsFormat, ARevision + '..' + cHead,
+    '--'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    AOrigin.Merge := TAtlasGitParser.MergeOf(VcsUtf8(mOutput), ARevision);
+  end;
+end;
 
 function TAtlasGitHistoryPart.SearchLog(const AText: string; AMax: Integer;
   out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;

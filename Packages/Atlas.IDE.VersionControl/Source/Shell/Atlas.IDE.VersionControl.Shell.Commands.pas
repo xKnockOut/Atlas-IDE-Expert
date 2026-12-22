@@ -1,13 +1,15 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Formular vergleichen,
-/// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch,
-/// Merge-Risiken, Sprung und Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Commit-Nachricht,
+/// Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen,
+/// Sitzungen je Branch, Merge-Risiken, Sprung und Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
 /// auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
-/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. „Formular vergleichen …“ (#2583, Atlas.CompareForm)
-/// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
-/// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
+/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts, ebenso „Commit-Nachricht vorschlagen“ und „… mit
+/// KI-Assistent verfeinern …“ (#2587, Atlas.CommitMessage, Atlas.CommitMessageRefine, letzterer nur mit KI-Anbieter;
+/// auch im Atlas-Menü). „Formular vergleichen …“ (#2583, Atlas.CompareForm) zeigt das Fenster
+/// „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im Kontextmenü des
+/// Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
 /// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
 /// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Für den Block an der Cursorzeile
 /// gibt es „Inline-Diff“ (Atlas.InlineDiff, mit editor.gitInlineDiff), „Block zurücksetzen“ (Atlas.RevertChange) und
@@ -36,6 +38,8 @@ type
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
     cBranches = 'Atlas.Branches';
+    cCommitMessage = 'Atlas.CommitMessage';
+    cCommitRefine = 'Atlas.CommitMessageRefine';
     /// <summary>Kennung des Befehls „Merge-Risiken prüfen“.</summary>
     cCheckMergeRisks = 'Atlas.CheckMergeRisks';
     /// <summary>Kennung des Befehls „Hauptbranch zusammenführen“.</summary>
@@ -71,6 +75,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
+  Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
@@ -138,6 +143,22 @@ end;
 procedure ShowBranches;
 begin
   TAtlasIdeBranchOverview.ShowWindow;
+end;
+
+procedure SuggestCommitMessage;
+begin
+  TAtlasIdeCommitMessage.Suggest;
+end;
+
+procedure RefineCommitMessage;
+begin
+  TAtlasIdeCommitMessage.Refine;
+end;
+
+/// <summary>Verfeinern nur mit eingerichtetem KI-Anbieter.</summary>
+function RefineVisible: Boolean;
+begin
+  Result := TAtlasIdeCommitMessage.CanRefine;
 end;
 
 function BranchesVisible: Boolean;
@@ -264,6 +285,9 @@ begin
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
     WorkingCopiesVisible),
     Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible),
+    Command(cCommitMessage, TAtlasVcsShellTextId.VcsCommitMessageCommand, Guarded(SuggestCommitMessage), nil),
+    Command(cCommitRefine, TAtlasVcsShellTextId.VcsCommitRefineCommand, Guarded(RefineCommitMessage),
+      RefineVisible),
     Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
       MergeRisksVisible),
     Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch), nil),
@@ -342,7 +366,8 @@ end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
-  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
+  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCommitMessage),
+    AtlasEntry(cCommitRefine), AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
     AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
     AtlasEntry(cRestoreSession),
     BranchesViewEntry(), MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),

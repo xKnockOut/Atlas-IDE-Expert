@@ -73,6 +73,9 @@ type
     class function BlameLine(const ADisk, ABuffer: TArray<string>; ABufferLine: Integer): Integer; overload; static;
     /// <summary>Wie oben mit vorher berechneten Blöcken von der Platte zum Puffer.</summary>
     class function BlameLine(const AHunks: TArray<TTextLineHunk>; ABufferLine: Integer): Integer; overload; static;
+    /// <summary>Zeile im Stand des Repositorys zur Pufferzeile ALine; -1, wenn sie neu oder geändert ist. AChanges
+    /// kommen aus Compute.</summary>
+    class function OldLine(const AChanges: TAtlasLineChangeList; ALine: Integer): Integer; static;
     /// <summary>Abstand von ADate zu ANow (beide UTC) für „vor …“.</summary>
     class function Age(ANow, ADate: TDateTime): TAtlasAge; static;
   end;
@@ -315,6 +318,25 @@ begin
     mShift := mHunk.OldCount - mHunk.NewCount + mShift;
   end;
   Result := ABufferLine + mShift;
+end;
+
+class function TAtlasLineChanges.OldLine(const AChanges: TAtlasLineChangeList; ALine: Integer): Integer;
+var
+  mChange: TAtlasLineChange;
+begin
+  Result := ALine;
+  for mChange in AChanges do
+  begin
+    if ALine < mChange.Line then
+    begin
+      Break;
+    end;
+    if ALine < mChange.Line + mChange.Count then
+    begin
+      Exit(-1);
+    end;
+    Result := Result + Length(mChange.OldLines) - mChange.Count;
+  end;
 end;
 
 class function TAtlasLineChanges.Age(ANow, ADate: TDateTime): TAtlasAge;

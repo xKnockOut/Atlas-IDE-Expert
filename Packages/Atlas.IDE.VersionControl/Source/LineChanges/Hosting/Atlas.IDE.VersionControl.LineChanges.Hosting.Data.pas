@@ -8,7 +8,8 @@
 /// auf der Platte samt Zuordnung Platte → Puffer und ganzen Nachrichten
 /// (#1275, über TAtlasLineChangesHooks). Alles Langsame läuft über
 /// IAtlasVcsService.Run im Hintergrund; jede Arbeit merkt sich die Generation,
-/// nach Reset oder Freigabe verfällt ihr Ergebnis. Nur im Hauptthread.</remarks>
+/// nach Reset oder Freigabe verfällt ihr Ergebnis. Den Commit hinter einem
+/// Merge (#2588) fragt erst der Hover (HoverOf). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
 interface
@@ -28,7 +29,8 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Compared,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Head,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Origins;
 
 type
   /// <summary>Legt AHunk aus AFileName (Vergleichsbasis ABase wie in editor.gitGutter.base) beiseite und setzt ihn
@@ -88,6 +90,18 @@ type
     Suffix: TFunc<string, string>;
   end;
 
+  /// <summary>Commit und Text für den Hover der Zeilenhistorie.</summary>
+  TAtlasLineHover = record
+    /// <summary>Commit, der die Zeile geändert hat, auch hinter einem Merge (#2588).</summary>
+    Entry: TAtlasVcsBlameLine;
+    /// <summary>Ganze Nachricht dieses Commits, sofern geladen, sonst der Betreff.</summary>
+    Message: string;
+    /// <summary>Überschrift mit der Revision des Commits.</summary>
+    Title: string;
+    /// <summary>Autor, Datum (Ortszeit), Betreff und der übersprungene Merge.</summary>
+    Text: string;
+  end;
+
   TAtlasIdeLineChangesData = class
   private type
     /// <summary>Zeilenhistorie der Datei auf der Platte und ihre Zuordnung zum Puffer.</summary>
@@ -124,6 +138,8 @@ type
     FBlame: TBlame;
     // Ganze Nachrichten je Revision (#1275).
     FMessages: TDictionary<string, string>;
+    /// <summary>Commits hinter einem Merge (#2588); gilt für einen Stand im Repository.</summary>
+    FOrigins: IAtlasLineOrigins;
     /// <summary>Brauchen die Issues in der Zeilenhistorie die ganzen Nachrichten (Haken Wanted des Trackers)?</summary>
     function MessagesWanted: Boolean;
     /// <summary>Arbeitskopie suchen (einmal je PollMs); True, wenn es eine gibt.</summary>
@@ -144,8 +160,6 @@ type
     /// <summary>Vergleicht den Puffer im Hintergrund mit dem Stand im Repository und der Platte; ein Ergebnis einer
     /// alten Generation verfällt.</summary>
     procedure Compare;
-    /// <summary>Eintrag von blame für Zeile ADiskLine (0-basiert) der Platte; -1 ohne.</summary>
-    function EntryOf(ADiskLine: Integer): Integer;
   public
     /// <summary>Leerer Stand mit den Haken AHooks; beginnt eine neue Generation.</summary>
     constructor Create(const AHooks: TAtlasLineChangesHooks);
@@ -167,8 +181,9 @@ type
     function BlameCaption(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): string;
     /// <summary>Ganze Nachricht, sofern geladen, sonst der Betreff aus blame.</summary>
     function MessageOf(const AEntry: TAtlasVcsBlameLine): string;
-    /// <summary>Hover zum Commit: ATitle mit der Revision, AText mit Autor, Datum (Ortszeit) und Betreff.</summary>
-    class procedure DescribeCommit(const AEntry: TAtlasVcsBlameLine; out ATitle, AText: string); static;
+    /// <summary>Hover zum Eintrag AEntry von blame (vorher mit HasEntry prüfen) an Pufferzeile ALine. Der Commit
+    /// hinter einem Merge kommt beim ersten Mal später: Dann folgt AChanged im Hauptthread.</summary>
+    function HoverOf(AEntry, ALine: Integer; const AChanged: TProc): TAtlasLineHover;
     /// <summary>Gibt es den Eintrag AIndex von blame?</summary>
     function HasEntry(AIndex: Integer): Boolean;
     /// <summary>Eintrag AIndex von blame; vorher mit HasEntry prüfen.</summary>
@@ -237,18 +252,30 @@ end;
 { TAtlasIdeLineChangesData }
 
 constructor TAtlasIdeLineChangesData.Create(const AHooks: TAtlasLineChangesHooks);
+var
+  mVcs: IAtlasVcsService;
 begin
   inherited Create;
   Inc(GGeneration);
   FHooks := AHooks;
   FMessages := TDictionary<string, string>.Create;
   FHead := TAtlasLineHead.Create(HeadSources(AHooks));
+  mVcs := AHooks.Vcs;
+  FOrigins := TAtlasLineOrigins.Create(
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mVcs.Run(AWork, ADone);
+    end);
 end;
 
 destructor TAtlasIdeLineChangesData.Destroy;
 begin
   // Ergebnisse, die noch unterwegs sind, verfallen.
   Inc(GGeneration);
+  if FOrigins <> nil then
+  begin
+    FOrigins.Forget;
+  end;
   FHead.Free;
   FMessages.Free;
   inherited Destroy;
@@ -298,6 +325,7 @@ begin
   if mMarker <> FWatch.Marker then
   begin
     FWatch.Marker := mMarker;
+    FOrigins.Forget;
     FHead.Want;
     FBlame.Wanted := True;
   end;
@@ -352,6 +380,7 @@ end;
 
 procedure TAtlasIdeLineChangesData.HeadLoaded;
 begin
+  FOrigins.Forget;
   FDiff.Expire;
   FDiff.Changes := nil;
   FDiff.Staged := nil;
@@ -476,11 +505,6 @@ begin
   end;
 end;
 
-function TAtlasIdeLineChangesData.EntryOf(ADiskLine: Integer): Integer;
-begin
-  Result := FHooks.Plan.EntryOf(FBlame.Lines, ADiskLine);
-end;
-
 class function TAtlasIdeLineChangesData.Generation: Integer;
 begin
   Result := GGeneration;
@@ -500,6 +524,7 @@ begin
   FDiff := Default(TAtlasComparedLines);
   FBlame := Default(TBlame);
   FMessages.Clear;
+  FOrigins.Forget;
   if mShown then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
@@ -571,7 +596,7 @@ begin
   begin
     Exit(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameUnsaved));
   end;
-  AEntry := EntryOf(mDiskLine);
+  AEntry := FHooks.Plan.EntryOf(FBlame.Lines, mDiskLine);
   if AEntry < 0 then
   begin
     Exit;
@@ -598,10 +623,39 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLineChangesData.DescribeCommit(const AEntry: TAtlasVcsBlameLine; out ATitle, AText: string);
+function TAtlasIdeLineChangesData.HoverOf(AEntry, ALine: Integer; const AChanged: TProc): TAtlasLineHover;
+var
+  mAsk: TAtlasLineOriginAsk;
+  mOrigin: TAtlasVcsLineOrigin;
+  mNote: string;
 begin
-  ATitle := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [AEntry.Revision]);
-  AText := TAtlasLineChangesCaptions.CommitText(AEntry, TTimeZone.Local.ToLocalTime(AEntry.Date));
+  Result.Entry := Entry(AEntry);
+  Result.Message := MessageOf(Result.Entry);
+  mNote := '';
+  mAsk.Vcs := FVcs;
+  mAsk.FileName := FFileName;
+  mAsk.Revision := Result.Entry.Revision;
+  // Die Zeile im Stand der Arbeitskopie kennt nur ein Vergleich, der zum Puffer und zu dieser Basis gehört.
+  mAsk.Line := -1;
+  if Fresh and FHead.IsWorkingCopy then
+  begin
+    mAsk.Line := TAtlasLineChanges.OldLine(FDiff.Changes, ALine);
+  end;
+  if FOrigins.Find(mAsk, AChanged, mOrigin) then
+  begin
+    Result.Entry := TAtlasLineChangesCaptions.OriginEntry(Result.Entry, mOrigin);
+    if mOrigin.Revision <> '' then
+    begin
+      Result.Message := mOrigin.Message;
+    end;
+    mNote := TAtlasLineChangesCaptions.MergeNote(VcsKind, mOrigin.Merge);
+  end;
+  Result.Title := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [Result.Entry.Revision]);
+  Result.Text := TAtlasLineChangesCaptions.CommitText(Result.Entry, TTimeZone.Local.ToLocalTime(Result.Entry.Date));
+  if mNote <> '' then
+  begin
+    Result.Text := TrimRight(Result.Text) + #10#10 + mNote;
+  end;
 end;
 
 function TAtlasIdeLineChangesData.HasEntry(AIndex: Integer): Boolean;

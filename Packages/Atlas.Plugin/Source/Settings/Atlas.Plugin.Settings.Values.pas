@@ -3305,6 +3305,10 @@ type
     /// Rand, Hover mit Titel und Zustand, Strg+Klick und Befehl „Issues zu dieser Methode“; aus = Zeilenhistorie
     /// wie bisher, kein Befehl.</summary>
     property IssuesBlameLinks: Boolean read FIssueWork.IssuesBlameLinks write FIssueWork.IssuesBlameLinks;
+    /// <summary>Pull Request zum Commit in der Zeilenhistorie (#2588, issues.blame.pullRequests): Titel, Zustand,
+    /// Begründung und Issues im Hover; aus = keine Abfrage bei GitHub. Nur mit IssuesBlameLinks.</summary>
+    property IssuesBlamePullRequests: Boolean read FIssueWork.IssuesBlamePullRequests
+      write FIssueWork.IssuesBlamePullRequests;
     /// <summary>Höchstzahl durchsuchter Revisionen für „Issues zu dieser Methode“ (#1275,
     /// issues.blameLinks.maxRevisions).</summary>
     property IssuesBlameMaxRevisions: Integer read FIssueWork.IssuesBlameMaxRevisions
@@ -3450,6 +3454,11 @@ type
     /// <summary>Fenster „Atlas-Branches“ anbieten (#2586, vcs.branches.show): Stand je Branch, Umschalten und
     /// Aufräumen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
     property VcsBranchesShow: Boolean read FVcs.VcsBranchesShow write FVcs.VcsBranchesShow;
+    /// <summary>Commit-Dialog der IDE beim Öffnen mit dem Vorschlag der Commit-Nachricht füllen (#2587,
+    /// vcs.commitMessage.fillDialog), solange sein Feld leer ist oder nur das Präfix des Issues enthält. Persönlich
+    /// (Registry).</summary>
+    property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
+      write FVcs.VcsCommitMessageFillDialog;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>

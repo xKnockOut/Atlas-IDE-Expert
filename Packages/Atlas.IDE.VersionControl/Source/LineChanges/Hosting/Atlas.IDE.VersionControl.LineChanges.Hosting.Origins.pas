@@ -1,0 +1,181 @@
+﻿/// <summary>Ursprung einer Zeile hinter einem Merge für den Hover der Zeilenhistorie: einmal je Zeile im Hintergrund
+/// gefragt.</summary>
+/// <remarks>
+/// Ursprung hinter einem Merge (#2588): Welcher Commit die Zeile wirklich geändert hat und welcher Merge ihn in den
+/// Branch brachte, kostet git bzw. svn einen eigenen Lauf (SVN fragt den Server). Darum fragt nur der Hover, je Zeile
+/// einmal und immer nur eine Frage zur Zeit; Zeichnen und Vergleich warten nie darauf. Gemerkt wird im Speicher bis
+/// Forget (anderer Stand im Repository, andere Datei). Fehler gelten als „ohne Merge“: Der Hover bleibt wie ohne diese
+/// Frage. Ohne VCL und Open Tools API. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Hosting.Origins;
+
+interface
+
+uses
+  System.SysUtils,
+  System.Generics.Collections,
+  Atlas.VersionControl.Repository.Contract;
+
+type
+  /// <summary>AWork im Hintergrund, ADone danach im Hauptthread; False, wenn nichts gestartet wurde
+  /// (IAtlasVcsService.Run).</summary>
+  TAtlasLineOriginRun = reference to function(const AWork, ADone: TProc): Boolean;
+
+  /// <summary>Zeile, nach deren Ursprung der Hover fragt.</summary>
+  TAtlasLineOriginAsk = record
+    /// <summary>Arbeitskopie der Datei.</summary>
+    Vcs: IAtlasVersionControl;
+    /// <summary>Datei auf der Platte.</summary>
+    FileName: string;
+    /// <summary>Zeile im Stand des Repositorys (Git HEAD, SVN BASE), 0-basiert.</summary>
+    Line: Integer;
+    /// <summary>Revision, die blame für die Zeile nennt.</summary>
+    Revision: string;
+  end;
+
+  /// <summary>Gemerkte und laufende Fragen nach dem Ursprung einer Zeile.</summary>
+  IAtlasLineOrigins = interface
+    ['{5B1F6D0E-93A7-4C28-8E54-7D2A0C6F1B93}']
+    /// <summary>Ursprung zu AAsk; False, solange er unbekannt ist oder es keinen Merge gab. Beim ersten Mal läuft die
+    /// Frage im Hintergrund an, AChanged folgt im Hauptthread, wenn der Hover danach mehr zeigen kann.</summary>
+    function Find(const AAsk: TAtlasLineOriginAsk; const AChanged: TProc; out AOrigin: TAtlasVcsLineOrigin): Boolean;
+    /// <summary>Alles vergessen; eine laufende Antwort verfällt.</summary>
+    procedure Forget;
+  end;
+
+  TAtlasLineOrigins = class(TInterfacedObject, IAtlasLineOrigins)
+  private
+    FRun: TAtlasLineOriginRun;
+    /// <summary>Antworten je Zeile und Revision; ohne Merge ein leerer Eintrag.</summary>
+    FKnown: TDictionary<string, TAtlasVcsLineOrigin>;
+    /// <summary>Schlüssel der laufenden Frage; '' = keine.</summary>
+    FRunning: string;
+    /// <summary>Während der laufenden Frage wollte der Hover eine andere Zeile wissen.</summary>
+    FMissed: Boolean;
+    /// <summary>Wächst mit Forget; Antworten einer älteren Frage verfallen.</summary>
+    FSerial: Integer;
+    /// <summary>Fragt AAsk im Hintergrund.</summary>
+    procedure Start(const AAsk: TAtlasLineOriginAsk; const AKey: string; const AChanged: TProc);
+    /// <summary>Antwort AOrigin zu AKey merken und den Hover nachziehen, wenn er mehr zeigen kann.</summary>
+    procedure Store(const AKey: string; const AOrigin: TAtlasVcsLineOrigin; const AChanged: TProc);
+  public
+    /// <summary>ARun: Arbeit im Hintergrund.</summary>
+    constructor Create(const ARun: TAtlasLineOriginRun);
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function Find(const AAsk: TAtlasLineOriginAsk; const AChanged: TProc; out AOrigin: TAtlasVcsLineOrigin): Boolean;
+    /// <inheritdoc/>
+    procedure Forget;
+  end;
+
+implementation
+
+{ TAtlasLineOrigins }
+
+constructor TAtlasLineOrigins.Create(const ARun: TAtlasLineOriginRun);
+begin
+  inherited Create;
+  FRun := ARun;
+  FKnown := TDictionary<string, TAtlasVcsLineOrigin>.Create;
+end;
+
+destructor TAtlasLineOrigins.Destroy;
+begin
+  FKnown.Free;
+  inherited Destroy;
+end;
+
+/// <summary>Ursprung zu AAsk (Hintergrund); leer ohne Merge und bei einem Fehler.</summary>
+function LoadOrigin(const AAsk: TAtlasLineOriginAsk): TAtlasVcsLineOrigin;
+var
+  mSource: IAtlasVcsLineOrigin;
+begin
+  // Die Versionsverwaltung zählt Zeilen ab 1.
+  if not Supports(AAsk.Vcs, IAtlasVcsLineOrigin, mSource) or
+    (mSource.LineOrigin(AAsk.FileName, AAsk.Line + 1, AAsk.Revision, Result) <> TAtlasVcsOutcome.Ok) then
+  begin
+    Result := Default(TAtlasVcsLineOrigin);
+  end;
+end;
+
+/// <summary>Nennt AOrigin etwas, das blame nicht zeigt?</summary>
+function Tells(const AOrigin: TAtlasVcsLineOrigin): Boolean;
+begin
+  Result := (AOrigin.Revision <> '') or (AOrigin.Merge <> '');
+end;
+
+procedure TAtlasLineOrigins.Start(const AAsk: TAtlasLineOriginAsk; const AKey: string; const AChanged: TProc);
+var
+  mKeep: IAtlasLineOrigins;
+  mAsk: TAtlasLineOriginAsk;
+  mKey: string;
+  mChanged: TProc;
+  mSerial: Integer;
+  mOrigin: TAtlasVcsLineOrigin;
+begin
+  // Der Besitzer kann enden, während die Frage läuft: Bis zur Antwort hält mKeep dieses Objekt.
+  mKeep := Self;
+  mAsk := AAsk;
+  mKey := AKey;
+  mChanged := AChanged;
+  mSerial := FSerial;
+  mOrigin := Default(TAtlasVcsLineOrigin);
+  FMissed := False;
+  FRunning := AKey;
+  if not FRun(
+    procedure
+    begin
+      mOrigin := LoadOrigin(mAsk);
+    end,
+    procedure
+    begin
+      if (mKeep <> nil) and (mSerial = FSerial) then
+      begin
+        Store(mKey, mOrigin, mChanged);
+      end;
+    end) then
+  begin
+    FRunning := '';
+  end;
+end;
+
+procedure TAtlasLineOrigins.Store(const AKey: string; const AOrigin: TAtlasVcsLineOrigin; const AChanged: TProc);
+begin
+  FRunning := '';
+  FKnown.AddOrSetValue(AKey, AOrigin);
+  if (FMissed or Tells(AOrigin)) and Assigned(AChanged) then
+  begin
+    AChanged();
+  end;
+end;
+
+function TAtlasLineOrigins.Find(const AAsk: TAtlasLineOriginAsk; const AChanged: TProc;
+  out AOrigin: TAtlasVcsLineOrigin): Boolean;
+var
+  mKey: string;
+begin
+  mKey := AAsk.Revision + '|' + IntToStr(AAsk.Line) + '|' + AAsk.FileName;
+  if FKnown.TryGetValue(mKey, AOrigin) then
+  begin
+    Exit(Tells(AOrigin));
+  end;
+  AOrigin := Default(TAtlasVcsLineOrigin);
+  Result := False;
+  if FRunning <> '' then
+  begin
+    FMissed := FMissed or (FRunning <> mKey);
+  end
+  else if (AAsk.Line >= 0) and Supports(AAsk.Vcs, IAtlasVcsLineOrigin) then
+  begin
+    Start(AAsk, mKey, AChanged);
+  end;
+end;
+
+procedure TAtlasLineOrigins.Forget;
+begin
+  Inc(FSerial);
+  FRunning := '';
+  FMissed := False;
+  FKnown.Clear;
+end;
+
+end.

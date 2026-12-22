@@ -45,6 +45,12 @@ type
     procedure IncludeFileIsWholeFile;
     [Test]
     procedure OtherFilesAreNotMapped;
+    /// <summary>Gelöschte Unit: ihre Typen und Routinen als entfernt, Name aus dem alten Stand.</summary>
+    [Test]
+    procedure RemovedFileListsItsSymbols;
+    /// <summary>Gelöschte Unit ohne Symbole, gelöschtes Formular und gelöschte Include-Datei.</summary>
+    [Test]
+    procedure RemovedFilesWithoutPascalSymbols;
   end;
 
 implementation
@@ -223,6 +229,33 @@ var
   mUnit: TCommitUnit;
 begin
   Assert.IsFalse(TCommitSymbols.TryOf(TCommitFile.Changed('C:\Kasse\README.md', 'a', 'b'), mUnit));
+end;
+
+procedure TCommitSymbolsTests.RemovedFileListsItsSymbols;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Removed('C:\Kasse\Alt.pas', cOld), mUnit));
+  Assert.AreEqual('-TBelegDrucker', Describe(mUnit));
+  Assert.AreEqual('Kasse.Drucken', mUnit.UnitName, 'Name aus dem alten Stand');
+  Assert.IsTrue(mUnit.Removed);
+  Assert.IsFalse(mUnit.WholeUnit);
+end;
+
+procedure TCommitSymbolsTests.RemovedFilesWithoutPascalSymbols;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Removed('C:\Kasse\Kasse.Leer.pas',
+    'unit Kasse.Leer;'#10'interface'#10'implementation'#10'end.'#10), mUnit));
+  Assert.AreEqual('', Describe(mUnit));
+  Assert.IsTrue(mUnit.WholeUnit and mUnit.Removed, 'Unit ohne Symbole');
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Removed('C:\Kasse\Kasse.Drucken.dfm',
+    'object BelegForm: TBelegForm'#10'end'#10), mUnit));
+  Assert.AreEqual('-TBelegForm', Describe(mUnit));
+  Assert.IsTrue(mUnit.Form and mUnit.Removed, 'Formular');
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Removed('C:\Kasse\Defs.inc', '{$DEFINE X}'), mUnit));
+  Assert.IsTrue(mUnit.WholeUnit and mUnit.Removed, 'Include-Datei');
 end;
 
 initialization
