@@ -67,18 +67,23 @@ type
     FKnown: Boolean;
     /// <summary>Änderungen, wie zuletzt geliefert; nur zum Vergleich mit dem nächsten Takt.</summary>
     FDelivered: TAtlasLineChangeList;
+    /// <summary>Text, an dem FChanges ausgerichtet ist.</summary>
+    FText: string;
     FChanges: TAtlasLineChangeList;
     /// <summary>Im letzten Takt fehlten die Änderungen zum ersten Mal.</summary>
     FGone: Boolean;
     /// <summary>Vergisst den Stand; True, wenn es einen gab.</summary>
     function Forget: Boolean;
-    /// <summary>Übernimmt AKnown und die gelieferten Änderungen ADelivered für die Zeilen ALines.</summary>
-    procedure Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList; const ALines: TArray<string>);
+    /// <summary>Übernimmt AKnown und die gelieferten Änderungen ADelivered für den Text AText mit den Zeilen
+    /// ALines.</summary>
+    procedure Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList; const AText: string;
+      const ALines: TArray<string>);
   public
     /// <summary>Ein Takt: fragt ASource nach dem Vergleich zu AFileName; AText ist der Text, zu dem die Knoten gehören.
     /// True, wenn sich der Stand geändert hat. Ohne ASource (Marken aus) und bei einer anderen Datei verfällt der
     /// alte sofort. Leere und fehlende Änderungen gelten erst beim zweiten Takt in Folge, weil der Vergleich beim
-    /// Laden der Vergleichsbasis kurz leer ist; Änderungen zu einem Text mit anderer Zeilenzahl warten.</summary>
+    /// Laden der Vergleichsbasis kurz leer ist; Änderungen zu einem Text mit anderer Zeilenzahl warten. Ein neuer
+    /// Text richtet auch dieselben Änderungen neu aus: Der Vergleich ist oft vor den Knoten fertig.</summary>
     function Follow(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string): Boolean;
     /// <summary>Gibt es einen Vergleich, auch ohne Unterschied?</summary>
     property Known: Boolean read FKnown;
@@ -550,6 +555,20 @@ end;
 
 { TAtlasOutlineChangeFollower }
 
+/// <summary>Sind es dieselben Zeilen?</summary>
+function SameLines(const ALeft, ARight: TArray<string>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(ALeft) = Length(ARight);
+  mIndex := 0;
+  while Result and (mIndex <= High(ALeft)) do
+  begin
+    Result := ALeft[mIndex] = ARight[mIndex];
+    Inc(mIndex);
+  end;
+end;
+
 /// <summary>Nennen beide Listen dieselben Blöcke?</summary>
 function SameChanges(const ALeft, ARight: TAtlasLineChangeList): Boolean;
 var
@@ -561,7 +580,7 @@ begin
   begin
     Result := (ALeft[mIndex].Kind = ARight[mIndex].Kind) and (ALeft[mIndex].Line = ARight[mIndex].Line) and
       (ALeft[mIndex].Count = ARight[mIndex].Count) and (ALeft[mIndex].OldLine = ARight[mIndex].OldLine) and
-      (Length(ALeft[mIndex].OldLines) = Length(ARight[mIndex].OldLines));
+      SameLines(ALeft[mIndex].OldLines, ARight[mIndex].OldLines);
     Inc(mIndex);
   end;
 end;
@@ -590,10 +609,11 @@ begin
 end;
 
 procedure TAtlasOutlineChangeFollower.Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList;
-  const ALines: TArray<string>);
+  const AText: string; const ALines: TArray<string>);
 begin
   FKnown := AKnown;
   FDelivered := ADelivered;
+  FText := AText;
   FChanges := TAtlasOutlineChangePlan.Aligned(ADelivered, ALines);
 end;
 
@@ -618,7 +638,7 @@ begin
   mKnown := Ask(ASource, AFileName, mChanges, mCount);
   mGone := FGone;
   FGone := False;
-  if (mKnown = FKnown) and SameChanges(mChanges, FDelivered) then
+  if (mKnown = FKnown) and SameChanges(mChanges, FDelivered) and ((mChanges = nil) or (AText = FText)) then
   begin
     Exit;
   end;
@@ -635,7 +655,7 @@ begin
   end;
   if mReady then
   begin
-    Take(mKnown, mChanges, mLines);
+    Take(mKnown, mChanges, AText, mLines);
     Result := True;
   end;
 end;

@@ -99,6 +99,10 @@ type
     [Test]
     procedure MovesBlocksDown;
     [Test]
+    procedure MovesBlocksAgainForNewText;
+    [Test]
+    procedure MovesBlocksAgainForOtherOldLines;
+    [Test]
     procedure EmptyListOnlyAtSecondTick;
     [Test]
     procedure MissingComparisonOnlyAtSecondTick;
@@ -825,15 +829,45 @@ begin
   Assert.IsTrue(Follow('A.pas', 'a'#10'b'));
 end;
 
-procedure TAtlasOutlineChangeFollowerTests.MovesBlocksDown;
 const
-  cOld = 'p;'#10'e;'#10'x';
-  cNew = 'p;'#10'e;'#10'q;'#10'e;'#10'x';
+  /// <summary>Zwei neue Stellen: Den zweiten Block (q; und e;) meldet der Vergleich schon ab dem e; darüber.</summary>
+  cTwoBlocksOld = 'd1;'#10'p;'#10'e;'#10'x';
+  cTwoBlocksNew = 'd1;'#10'd2;'#10'p;'#10'e;'#10'q;'#10'e;'#10'x';
+
+procedure TAtlasOutlineChangeFollowerTests.MovesBlocksDown;
 begin
-  FFake.Compare('A.pas', cOld, cNew);
+  Assert.AreEqual(3, TAtlasLineChanges.Compute(TTextLines.SplitLines(cTwoBlocksOld),
+    TTextLines.SplitLines(cTwoBlocksNew))[1].Line, 'Voraussetzung: Block beginnt beim e; darüber');
+  FFake.Compare('A.pas', cTwoBlocksOld, cTwoBlocksNew);
+  Assert.IsTrue(Follow('A.pas', cTwoBlocksNew));
+  Assert.AreEqual(2, Integer(Length(FFollower.Changes)));
+  Assert.AreEqual(4, FFollower.Changes[1].Line, 'beginnt bei q;');
+  Assert.AreEqual(2, FFollower.Changes[1].Count);
+end;
+
+procedure TAtlasOutlineChangeFollowerTests.MovesBlocksAgainForNewText;
+begin
+  // Das letzte e; steht schon im Vergleich, die Gliederung hat dort noch eine leere Zeile.
+  FFake.Compare('A.pas', cTwoBlocksOld, cTwoBlocksNew);
+  Assert.IsTrue(Follow('A.pas', 'd1;'#10'd2;'#10'p;'#10'e;'#10'q;'#10#10'x'));
+  Assert.AreEqual(3, FFollower.Changes[1].Line, 'im alten Text nicht zu verschieben');
+  // Der neue Text kommt, der Vergleich bleibt derselbe.
+  Assert.IsTrue(Follow('A.pas', cTwoBlocksNew));
+  Assert.AreEqual(4, FFollower.Changes[1].Line);
+  Assert.IsFalse(Follow('A.pas', cTwoBlocksNew));
+end;
+
+procedure TAtlasOutlineChangeFollowerTests.MovesBlocksAgainForOtherOldLines;
+const
+  cNew = 'd1;'#10'd2;'#10'p;'#10'e;'#10'x';
+begin
+  // Andere Vergleichsbasis: Gelöscht ist an derselben Stelle gleich viel, aber etwas anderes.
+  FFake.Compare('A.pas', 'd1;'#10'p;'#10'e;'#10'q;'#10'e;'#10'x', cNew);
   Assert.IsTrue(Follow('A.pas', cNew));
-  Assert.AreEqual(2, FFollower.Changes[0].Line, 'beginnt bei q;, nicht beim e; darüber');
-  Assert.AreEqual(2, FFollower.Changes[0].Count);
+  Assert.AreEqual(4, FFollower.Changes[1].Line, 'hinter e;');
+  FFake.Compare('A.pas', 'd1;'#10'p;'#10'r;'#10'q;'#10'e;'#10'x', cNew);
+  Assert.IsTrue(Follow('A.pas', cNew));
+  Assert.AreEqual(3, FFollower.Changes[1].Line, 'vor e;');
 end;
 
 procedure TAtlasOutlineChangeFollowerTests.EmptyListOnlyAtSecondTick;
