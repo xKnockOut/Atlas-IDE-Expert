@@ -1688,6 +1688,7 @@ Rules.Builtin.Testing.Tests
 Rules.Builtin.TrivialAccessor.Tests
 Rules.Builtin.TypeDeclarations.Scan.Tests
 Rules.Builtin.TypeMismatch.Tests
+Rules.Builtin.TypeMismatch.Check.Tests
 Rules.Builtin.TypeMismatch.ProcShapes.Tests
 Rules.Builtin.TypeRestrictions.Symbols.Tests
 Rules.Builtin.TypeRestrictions.Tests

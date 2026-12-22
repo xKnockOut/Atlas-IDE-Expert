@@ -480,6 +480,7 @@ uses
   Rules.Builtin.TypeChecks.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.TypeChecks.Tests.pas',
   Rules.Builtin.TypeKinds.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.TypeKinds.Tests.pas',
   Rules.Builtin.TypeMismatch.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.Tests.pas',
+  Rules.Builtin.TypeMismatch.Check.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.Check.Tests.pas',
   Rules.Builtin.TypeMismatch.ProcShapes.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.TypeMismatch.ProcShapes.Tests.pas',
   Rules.Builtin.Constants.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Constants.Tests.pas',
   Rules.Builtin.Constants.Types.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Constants.Types.Tests.pas',
