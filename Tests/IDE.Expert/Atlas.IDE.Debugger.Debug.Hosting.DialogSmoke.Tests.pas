@@ -47,6 +47,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.LaunchGroups,
   Atlas.IDE.Debugger.Debug.Reattach,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,

@@ -181,6 +181,7 @@ begin
   Assert.IsTrue(mRules.KeySwallows(TAtlasCommentKey.Send));
   Assert.AreEqual('{x}', mRules.Expand('{x}', Default(TAtlasCommentValues)));
   Assert.AreEqual(1, Integer(Length(mRules.Segments('Text'))));
+  Assert.AreEqual('a'#13#10#13#10'b', mRules.WithDraft('a', 'b'));
 end;
 
 procedure TAtlasCommentEditorTests.MentionAtCaret;
