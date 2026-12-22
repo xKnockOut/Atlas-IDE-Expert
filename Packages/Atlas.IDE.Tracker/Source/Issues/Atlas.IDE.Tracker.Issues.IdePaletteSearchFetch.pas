@@ -114,6 +114,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.IDE.Tracker.Issues.RequestCancel,
   Atlas.IDE.Tracker.Issues.Views;
 
 /// <summary>Issue zur Kennung bzw. Suche nach Text; False mit AError.</summary>
@@ -316,11 +317,7 @@ procedure TAtlasIdeIssueSearchFetch.CancelRequest;
 begin
   // Die Antwort einer abgebrochenen Anfrage zählt nicht mehr (Generation).
   Inc(FGeneration);
-  if FCancel <> nil then
-  begin
-    FCancel.Cancel;
-  end;
-  FCancel := nil;
+  TAtlasRequestCancel.Drop(FCancel);
 end;
 
 procedure TAtlasIdeIssueSearchFetch.Open(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget);
