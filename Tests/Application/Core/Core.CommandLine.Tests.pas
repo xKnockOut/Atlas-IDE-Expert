@@ -92,6 +92,9 @@ type
     /// <summary>#1901: Befehl des Laufs für die Statusdatei.</summary>
     [Test]
     procedure NamesRunCommand;
+    /// <summary>#1901: Ziel des Laufs für die Statusdatei, auch bei Befehlen mit eigenem Ziel.</summary>
+    [Test]
+    procedure NamesRunTarget;
     /// <summary>#1900: AtlasMonitor bietet jeden Schalter an oder lässt ihn bewusst aus; keiner ist veraltet.
     /// </summary>
     [Test]
@@ -651,6 +654,25 @@ begin
   Assert.AreEqual('hotspots', TCommandLineOptions.Parse(['--hotspots', 'h.html']).RunCommand);
   Assert.AreEqual('mutate', TCommandLineOptions.Parse(['--mutate', 'Preise.pas', '--routine', 'Satz']).RunCommand);
   Assert.AreEqual('merge-risks', TCommandLineOptions.Parse(['--check', 'Src', '--merge-risks', 'main']).RunCommand);
+end;
+
+procedure TCommandLineOptionsTests.NamesRunTarget;
+begin
+  Assert.AreEqual('', TCommandLineOptions.Parse([]).RunTarget);
+  Assert.AreEqual('Src', TCommandLineOptions.Parse(['--check', 'Src']).RunTarget);
+  Assert.AreEqual('Kasse.dproj', TCommandLineOptions.Parse(['--build', 'Kasse.dproj']).RunTarget);
+  Assert.AreEqual('Kasse.dproj', TCommandLineOptions.Parse(['--check', 'Src', '--build', 'Kasse.dproj']).RunTarget,
+    'gebaut wird, nicht geprüft');
+  Assert.AreEqual('Src', TCommandLineOptions.Parse(['--check', 'Src', '--query', 'classes', '--build',
+    'Kasse.dproj']).RunTarget, 'die Abfrage geht vor');
+  Assert.AreEqual('Kasse.dproj', TCommandLineOptions.Parse(['--sbom', 'Kasse.dproj']).RunTarget);
+  Assert.AreEqual('Lib', TCommandLineOptions.Parse(['--doc-coverage', 'Lib']).RunTarget);
+  Assert.AreEqual('Lib', TCommandLineOptions.Parse(['--doc-serve', 'Lib']).RunTarget);
+  Assert.AreEqual('korpus.json', TCommandLineOptions.Parse(['--run-corpus', 'korpus.json']).RunTarget);
+  Assert.AreEqual('Preise.pas', TCommandLineOptions.Parse(['--mutate', 'Preise.pas', '--check',
+    'Kasse.dproj']).RunTarget);
+  Assert.AreEqual('Cov', TCommandLineOptions.Parse(['--coverage', 'Cov']).RunTarget);
+  Assert.AreEqual('Core', TCommandLineOptions.Parse(['--measure-coverage', '--area', 'Core']).RunTarget);
 end;
 
 procedure TCommandLineOptionsTests.MonitorKnowsEverySwitch;

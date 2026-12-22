@@ -497,6 +497,9 @@ type
     /// check-duplicates, metrics, todos, architecture, affected-tests, merge-risks, query, sbom, build, hotspots,
     /// write-instructions, check-instructions, check-ci; '' für LSP- und MCP-Server.</summary>
     function RunCommand: string;
+    /// <summary>Ziel eines Laufs ohne Editor für die Statusdatei (#1901): das eigene des Befehls aus RunCommand, etwa
+    /// das Projekt von --build, sonst das aus --check; '' ohne.</summary>
+    function RunTarget: string;
     /// <summary>Alle Schalter, die Parse kennt; AtlasMonitor (#1900) prüft damit, dass er jeden anbietet oder
     /// bewusst auslässt.</summary>
     class function Switches: TArray<string>; static;
@@ -582,6 +585,23 @@ end;
 const
   /// <summary>Format, das nur --rule-gaps kennt (#3933).</summary>
   cMarkdownFormat = 'markdown';
+  // Befehle aus RunCommand mit eigenem Ziel (RunTarget).
+  /// <summary>Befehl zu --doc-coverage.</summary>
+  cCommandDocCoverage = 'doc-coverage';
+  /// <summary>Befehl zu --run-corpus.</summary>
+  cCommandRunCorpus = 'run-corpus';
+  /// <summary>Befehl zu --coverage.</summary>
+  cCommandCoverage = 'coverage';
+  /// <summary>Befehl zu --measure-coverage.</summary>
+  cCommandMeasureCoverage = 'measure-coverage';
+  /// <summary>Befehl zu --sbom.</summary>
+  cCommandSbom = 'sbom';
+  /// <summary>Befehl zu --build.</summary>
+  cCommandBuild = 'build';
+  /// <summary>Befehl zu --doc-serve.</summary>
+  cCommandDocServe = 'doc-serve';
+  /// <summary>Befehl zu --mutate.</summary>
+  cCommandMutate = 'mutate';
 
 type
   /// <summary>Zeiger auf ein string-Feld; eigener Typ, weil PString nicht überall auf string zeigt.</summary>
@@ -1211,7 +1231,7 @@ begin
   end
   else if AOptions.DocCoverageTarget <> '' then
   begin
-    Result := 'doc-coverage';
+    Result := cCommandDocCoverage;
   end
   else if AOptions.LeakGapsFile <> '' then
   begin
@@ -1223,7 +1243,7 @@ begin
   end
   else if AOptions.RunCorpusFile <> '' then
   begin
-    Result := 'run-corpus';
+    Result := cCommandRunCorpus;
   end
   else if AOptions.ResolveAddress <> '' then
   begin
@@ -1231,11 +1251,11 @@ begin
   end
   else if AOptions.CoverageFolder <> '' then
   begin
-    Result := 'coverage';
+    Result := cCommandCoverage;
   end
   else if AOptions.MeasureCoverage then
   begin
-    Result := 'measure-coverage';
+    Result := cCommandMeasureCoverage;
   end
   else
   begin
@@ -1253,15 +1273,15 @@ begin
   end;
   if SbomTarget <> '' then
   begin
-    Result := 'sbom';
+    Result := cCommandSbom;
   end
   else if BuildTarget <> '' then
   begin
-    Result := 'build';
+    Result := cCommandBuild;
   end
   else if DocServeTarget <> '' then
   begin
-    Result := 'doc-serve';
+    Result := cCommandDocServe;
   end
   else if HotspotsFile <> '' then
   begin
@@ -1273,7 +1293,7 @@ begin
   end
   else if MutateFile <> '' then
   begin
-    Result := 'mutate';
+    Result := cCommandMutate;
   end
   else if CheckCi then
   begin
@@ -1299,6 +1319,26 @@ begin
   else
   begin
     Result := '';
+  end;
+end;
+
+function TCommandLineOptions.RunTarget: string;
+var
+  mCommand: string;
+  mOwn: TStringOption;
+begin
+  Result := CheckTarget;
+  mCommand := RunCommand;
+  for mOwn in TArray<TStringOption>.Create(StringOption(cCommandDocCoverage, @DocCoverageTarget),
+    StringOption(cCommandRunCorpus, @RunCorpusFile), StringOption(cCommandCoverage, @CoverageFolder),
+    StringOption(cCommandMeasureCoverage, @CoverageArea), StringOption(cCommandSbom, @SbomTarget),
+    StringOption(cCommandBuild, @BuildTarget), StringOption(cCommandDocServe, @DocServeTarget),
+    StringOption(cCommandMutate, @MutateFile)) do
+  begin
+    if mOwn.Name = mCommand then
+    begin
+      Result := mOwn.Target^;
+    end;
   end;
 end;
 

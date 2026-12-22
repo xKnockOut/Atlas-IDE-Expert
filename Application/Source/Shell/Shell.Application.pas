@@ -239,7 +239,7 @@ begin
     mKind := TServerStatusEntry.cKindMcp;
   end;
   // Das Ziel des MCP-Servers setzt TMcpShell (Ordner aus --root bzw. dem Arbeitsordner).
-  TServerActivity.Shared.Describe(mKind, AOptions.RunCommand, AOptions.CheckTarget);
+  TServerActivity.Shared.Describe(mKind, AOptions.RunCommand, AOptions.RunTarget);
   if AOptions.LogFile <> '' then
   begin
     TServerActivity.Shared.SetLogFile(ExpandFileName(AOptions.LogFile));
