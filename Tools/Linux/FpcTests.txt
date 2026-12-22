@@ -1278,6 +1278,7 @@ Mcp.CompilerMessageTools.Tests
 Mcp.RuleGapTools.Tests
 Mcp.IdeEdits.Tests
 Mcp.IdeBuilds.Tests
+Mcp.Progress.Tests
 Mcp.IdeInbox.Tests
 Mcp.IdeQuestions.Tests
 Mcp.Confirm.Tests
@@ -2373,6 +2374,13 @@ Atlas.IDE.Tests.Testing.Bisect.Tests
 Atlas.IDE.Tests.Testing.BisectGroup.Tests
 Atlas.IDE.Tests.Testing.BisectRuns.Tests
 Atlas.IDE.Tests.Testing.BisectTexts.Tests
+Atlas.IDE.Tests.Testing.BreakingResult.Tests
+Atlas.IDE.Tests.Testing.BreakingTexts.Tests
+Atlas.IDE.Tests.Testing.BreakingReport.Tests
+Atlas.IDE.Tests.Testing.BreakingRevert.Tests
+Atlas.IDE.Tests.Testing.BreakingProgress.Tests
+Atlas.IDE.Tests.Testing.BreakingRun.Tests
+Atlas.IDE.Tests.Testing.BreakingCommit.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.TestCatalog.Tests
 Atlas.IDE.Tests.Testing.Contract.PickTests.Tests
@@ -2406,6 +2414,8 @@ Atlas.IDE.Editor.Typing.GuardGhost.Tests
 Atlas.IDE.Editor.Signature.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
 Atlas.IDE.Base.Core.Session.Plan.Tests
+Atlas.IDE.Base.Core.Session.ToolClient.Tests
+Atlas.IDE.Base.Core.Session.ServerTools.Tests
 Atlas.IDE.Base.Core.Session.Sources.Tests
 Atlas.Plugin.Forms.PropertyValues.Tests
 Atlas.IDE.Base.Platform.GutterMarkPlan.Tests

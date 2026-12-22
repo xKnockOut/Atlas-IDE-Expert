@@ -42,6 +42,12 @@ type
     /// Frist cStopReaderMs; der Lese-Thread läuft ohne den Serverprozess zu Ende.</summary>
     [Test]
     procedure StopDoesNotWaitForStuckReceiver;
+    /// <summary>Ein Server mit CleanUpMs darf nach dem Ende der Eingabe aufräumen: Er wird nicht nach 2 s beendet, und
+    /// beim Schließen der IDE läuft er ohne Aufsicht weiter.</summary>
+    [Test]
+    [TestCase('ImBetrieb', 'False')]
+    [TestCase('BeimSchliessen', 'True')]
+    procedure CleaningServerIsNotKilled(AClosing: Boolean);
   end;
 
 /// <summary>Startet AExeName mit AArguments wie die IDE; AClient ist der Client der Verbindung und lebt so lange wie
@@ -58,6 +64,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
@@ -464,6 +471,45 @@ begin
   Assert.IsTrue(GetTickCount64 - mStarted < cFastMs, Format('Free brauchte %d ms', [GetTickCount64 - mStarted]));
   // Nach der Frist (2 s) beendet der Wartethread den Prozess und endet; Settle gibt ihn frei.
   Assert.IsTrue(TAtlasOverdueThreads.Settle(HInstance, 10000), 'Wartethread beendet');
+end;
+
+procedure TLspServerProcessTests.CleaningServerIsNotKilled(AClosing: Boolean);
+const
+  cCleanUpMs = 20000;
+  cDoneMs = 15000;
+  cFastMs = 2000;
+var
+  mServer: TLspServerProcess;
+  mClient: TLspClient;
+  mFileName: string;
+  mStarted, mTook: UInt64;
+  mDone: Boolean;
+begin
+  // Ein „Server“, der etwa 4 s nach dem Start als Letztes eine Datei schreibt.
+  mFileName := TPath.Combine(TPath.GetTempPath, 'atlas-cleanup-' + TGUID.NewGuid.ToString + '.txt');
+  mServer := StartLspServer(GetEnvironmentVariable('ComSpec'),
+    '/c ping -n 5 127.0.0.1 >nul & echo fertig>"' + mFileName + '"', mClient);
+  mServer.CleanUpMs := cCleanUpMs;
+  if AClosing then
+  begin
+    TAtlasShutdown.Signal;
+  end;
+  try
+    mStarted := GetTickCount64;
+    mServer.Free;
+    mTook := GetTickCount64 - mStarted;
+  finally
+    TAtlasShutdown.Reset;
+  end;
+  mDone := TTestWait.Reached(
+    function: Boolean
+    begin
+      Result := TFile.Exists(mFileName);
+    end, cDoneMs);
+  Assert.IsTrue(TAtlasOverdueThreads.Settle(HInstance, 10000), 'Wartethread beendet');
+  System.SysUtils.DeleteFile(mFileName);
+  Assert.IsTrue(mTook < cFastMs, Format('Free brauchte %d ms', [mTook]));
+  Assert.IsTrue(mDone, 'der Server lief zu Ende');
 end;
 
 /// <summary>Startet einen „Server“, der eine Zeile ausgibt und dann etwa 4 s läuft, mit AConnection als Clientseite.

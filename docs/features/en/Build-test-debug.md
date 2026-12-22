@@ -921,6 +921,33 @@ A test is green on its own and red in the full run because a test before it leav
 
 Settings: `tests.bisect`, `tests.bisect.repeats`
 
+### Find the commit that turned a test red (#3932)
+
+A test was green at the last release and is red now. Atlas halves the commits in between like `git bisect`, without touching the open files.
+
+- **Start:** *Find the breaking commit* in the command palette and in the Atlas submenu of the editor (for the test or fixture at the cursor) and in the context menu of the tree in the *Atlas tests* window (for the chosen tests). The search is for the first of the tests that was red in this session; without a red run in this session for the chosen one if it is only one. No dialog comes first: the good state is the last tag before `HEAD`.
+- **How it works:** The search runs in a server process of its own and in a working copy of its own in the temporary folder. It builds the test project for each state, only one at a time, and runs only this test. Without a command line compiler (Community, Starter) the running IDE builds; it opens the project of the working copy briefly for that.
+- **Progress:** “Step 3 of about 5 · 4 min” is shown in the status bar and at the bottom of the *Atlas tests* window, each step writes a line to the message view.
+- **Cancel:** Right-click on the status field or *Cancel test series or rest* in the context menu of the window or in the palette. Build and test run end, the working copy disappears. If the IDE is building, the search ends after that build. If you do not want to wait for that, choose *Do not wait for the clean-up* on the status field; the server then cleans up in the background.
+- **Result:** A window names commit, title and PR, the changed symbols on the call path of the test and, for each step, commit and outcome. *Go to commit* shows the changed files of the commit in the *Atlas results* window (double-click opens the place), *Compare* the differences to the commit before (the first 100 files).
+- **Without a find:** If the test was already red in the good state or that state does not build, the window offers *Choose good state …* (tag, branch or commit). If the test is green on `HEAD`, uncommitted changes are the reason; the search below is for that. If only states that do not build are left, the window names the range.
+
+Setting: `tests.breakingCommit`
+
+### Find the cause among your own changes (#4003)
+
+After a refactoring in many places a test is red. Atlas takes back change blocks in a copy until only the cause is left.
+
+- **Start:** *Find the cause among my changes* in the same places as the search for the commit. Atlas compares with `HEAD`; the saved files count.
+- **How it works:** Blocks that only compile together (declaration and call) are only taken back together. The blocks the test reaches come first. A selection that does not compile counts as unresolved. Your own files stay untouched.
+- **Progress and cancelling** work as in the search for the commit.
+- **Result:** The window shows file, line and change for each block. *Compare* shows before and after. *Revert block* first shows a preview, takes the block back in the editor and can be restored with *Undo last Atlas change*. If the file has changed since the search, it stays and Atlas says so. New and deleted files and files changed as a whole (such as `.dfm`) are not taken back; they can only be compared.
+- **Without a clear cause:** If the test is already red on `HEAD`, the window offers *Choose good state …*. If the search ends at the limit of 30 runs, it names the blocks it has narrowed the cause down to; after a cancellation they are listed in the message view.
+
+Both searches need Git and return the same result as the MCP tools `find_breaking_commit` and `find_breaking_change`.
+
+Setting: `tests.breakingChange`
+
 ### Debug to the failure (#2403)
 
 *Debug test* stops at the first statement of the method. With a `[TestCase]` of twelve cases or a test with 30 asserts you step your way to a place Atlas already knows from the report. *Debug to failure* stops right there.

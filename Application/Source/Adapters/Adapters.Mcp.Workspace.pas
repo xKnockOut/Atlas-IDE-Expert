@@ -43,6 +43,8 @@ type
     /// <inheritdoc/>
     function Ready(out AReason: string): Boolean;
     /// <inheritdoc/>
+    function WaitForIndex(ATimeoutMs: Cardinal): Boolean;
+    /// <inheritdoc/>
     function Client: string;
     /// <inheritdoc/>
     function Session: string;
@@ -119,6 +121,11 @@ end;
 function TMcpWorkspaceAdapter.Ready(out AReason: string): Boolean;
 begin
   Result := FGroup.Ready(AReason);
+end;
+
+function TMcpWorkspaceAdapter.WaitForIndex(ATimeoutMs: Cardinal): Boolean;
+begin
+  Result := FGroup.WaitForIndex(ATimeoutMs);
 end;
 
 function TMcpWorkspaceAdapter.Client: string;

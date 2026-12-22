@@ -885,6 +885,33 @@ Ein Test ist allein grün und im Gesamtlauf rot, weil ein Test davor Zustand hin
 
 Einstellungen: `tests.bisect`, `tests.bisect.repeats`
 
+### Verursachenden Commit eines roten Tests suchen (#3932)
+
+Ein Test war beim letzten Release grün und ist jetzt rot. Atlas halbiert die Commits dazwischen wie `git bisect`, ohne die geöffneten Dateien anzufassen.
+
+- **Aufruf:** *Verursachenden Commit suchen* in der Befehlspalette und im Atlas-Untermenü des Editors (für den Test bzw. die Fixture am Cursor) und im Kontextmenü des Baums im Fenster *Atlas-Tests* (für die gewählten Tests). Gesucht wird zum ersten der Tests, der in dieser Sitzung rot war; ohne roten Lauf in dieser Sitzung zum gewählten, wenn es nur einer ist. Ein Dialog davor kommt nicht: Guter Stand ist das letzte Tag vor `HEAD`.
+- **Ablauf:** Die Suche läuft in einem eigenen Serverprozess und in einer eigenen Arbeitskopie im temporären Verzeichnis. Sie baut je Stand das Testprojekt, immer nur einen auf einmal, und führt nur diesen Test aus. Ohne Kommandozeilen-Compiler (Community, Starter) baut die laufende IDE; sie öffnet das Projekt der Arbeitskopie dafür kurz.
+- **Fortschritt:** „Schritt 3 von etwa 5 · 4 min“ steht in der Statusleiste und unten im Fenster *Atlas-Tests*, je Schritt eine Zeile in der Meldungsansicht.
+- **Abbrechen:** Rechtsklick auf das Statusfeld oder *Testserie oder Rest abbrechen* im Kontextmenü des Fensters bzw. in der Palette. Bau und Testlauf enden, die Arbeitskopie verschwindet. Baut gerade die IDE, endet die Suche nach diesem Bau. Wer darauf nicht warten will, wählt am Statusfeld *Nicht auf das Aufräumen warten*; der Server räumt dann im Hintergrund auf.
+- **Ergebnis:** Ein Fenster nennt Commit, Titel und PR, die im Aufrufpfad des Tests geänderten Symbole und je Schritt Commit und Ergebnis. *Zum Commit* zeigt die geänderten Dateien des Commits im Fenster *Atlas-Ergebnisse* (Doppelklick öffnet die Stelle), *Vergleich* die Unterschiede zum Commit davor (die ersten 100 Dateien).
+- **Ohne Fund:** War der Test auf dem guten Stand schon rot oder lässt sich dieser nicht bauen, bietet das Fenster *Guten Stand wählen …* an (Tag, Branch oder Commit). Ist der Test auf `HEAD` grün, liegt es an nicht eingecheckten Änderungen; dafür gibt es die Suche darunter. Bleiben nur nicht baubare Stände übrig, nennt das Fenster den Bereich.
+
+Einstellung: `tests.breakingCommit`
+
+### Ursache unter den eigenen Änderungen suchen (#4003)
+
+Nach einem Umbau an vielen Stellen ist ein Test rot. Atlas nimmt in einer Kopie Änderungsblöcke zurück, bis nur noch die Ursache übrig ist.
+
+- **Aufruf:** *Ursache unter meinen Änderungen suchen* an denselben Stellen wie die Suche nach dem Commit. Verglichen wird mit `HEAD`; es zählt der gespeicherte Stand der Dateien.
+- **Ablauf:** Blöcke, die nur zusammen übersetzen (Deklaration und Aufruf), nimmt die Suche nur zusammen zurück. Zuerst kommen die Blöcke, die der Test erreicht. Eine Auswahl, die nicht übersetzt, zählt als unbestimmt. Die eigenen Dateien bleiben unberührt.
+- **Fortschritt und Abbrechen** wie bei der Suche nach dem Commit.
+- **Ergebnis:** Das Fenster zeigt je Block Datei, Zeile und Änderung. *Vergleichen* zeigt vorher und nachher. *Block zurücknehmen* zeigt zuerst eine Vorschau, setzt den Block im Editor zurück und lässt sich mit *Letzte Atlas-Änderung zurücknehmen* wiederherstellen. Hat sich die Datei seit der Suche geändert, bleibt sie stehen und Atlas sagt es. Neue, gelöschte und als Ganzes geänderte Dateien (etwa `.dfm`) nimmt Atlas nicht zurück; sie lassen sich nur vergleichen.
+- **Ohne eindeutige Ursache:** Ist der Test schon auf `HEAD` rot, bietet das Fenster *Guten Stand wählen …* an. Endet die Suche an der Grenze von 30 Läufen, nennt sie die Blöcke, auf die sie die Ursache bis dahin eingegrenzt hat; nach dem Abbrechen stehen sie in der Meldungsansicht.
+
+Beide Suchen brauchen Git und liefern dasselbe Ergebnis wie die MCP-Werkzeuge `find_breaking_commit` und `find_breaking_change`.
+
+Einstellung: `tests.breakingChange`
+
 ### Debuggen bis zum Fehlschlag (#2403)
 
 *Test debuggen* hält an der ersten Anweisung der Methode. Bei einem `[TestCase]` mit zwölf Fällen oder einem Test mit 30 Asserts steppt man sich bis zu einer Stelle, die Atlas aus dem Bericht schon kennt. *Debuggen bis zum Fehlschlag* hält gleich dort.

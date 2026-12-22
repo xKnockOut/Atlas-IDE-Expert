@@ -14,6 +14,10 @@ type
   public
     [Test]
     procedure EnsureReportsStillLoading;
+    /// <summary>Die Suchen nach dem Verursacher warten, bis geladen ist, bis zum Zeitlimit oder bis zum Abbruch.
+    /// </summary>
+    [Test]
+    procedure PatientToolsWaitUntilCancelled;
     [Test]
     procedure ClientWaitsForLoad;
     [Test]
@@ -35,12 +39,24 @@ uses
   System.SysUtils,
   System.SyncObjs,
   System.JSON,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
+  Mcp.Progress,
   Mcp.Server,
   Shell.Mcp.Loading;
 
 type
+  /// <summary>Token einer schon abgebrochenen Anfrage.</summary>
+  TCancelledToken = class(TInterfacedObject, IJsonRpcCancellationToken)
+  public
+    /// <inheritdoc/>
+    function IsCancellationRequested: Boolean;
+    /// <inheritdoc/>
+    procedure ThrowIfCancellationRequested;
+  end;
+
   /// <summary>Was die Testläufe sehen: Zahl der Ladevorgänge und die an die Gruppe gegebenen Clients.</summary>
   TLoadProbe = class
   public
@@ -50,6 +66,16 @@ type
     constructor Create;
     destructor Destroy; override;
   end;
+
+function TCancelledToken.IsCancellationRequested: Boolean;
+begin
+  Result := True;
+end;
+
+procedure TCancelledToken.ThrowIfCancellationRequested;
+begin
+  raise EJsonRpcRequestCancelled.Create;
+end;
 
 constructor TLoadProbe.Create;
 begin
@@ -120,6 +146,75 @@ begin
       mProbe.Gate.SetEvent;
       Assert.IsTrue(mLoading.WaitLoaded(5000), 'nach der Freigabe fertig');
       mLoading.Ensure(0);
+    finally
+      mProbe.Gate.SetEvent;
+      mLoading.Free;
+    end;
+  finally
+    mProbe.Free;
+  end;
+end;
+
+/// <summary>Token einer Anfrage, deren Client nicht mehr da ist.</summary>
+function OrphanedToken: IJsonRpcCancellationToken;
+var
+  mSource: TJsonRpcCancellation;
+begin
+  mSource := TJsonRpcCancellation.Create;
+  Result := mSource;
+  mSource.Orphan;
+end;
+
+/// <summary>ALoading.EnsureFor für das Werkzeug AName in einem Aufruf, dessen Client Fortschritt hören will.</summary>
+procedure EnsureWithProgress(ALoading: TMcpLoading; const AName: string; const AToken: IJsonRpcCancellationToken);
+var
+  mParams: TJSONValue;
+begin
+  mParams := TJSONObject.ParseJSONValue('{"_meta":{"progressToken":1}}');
+  try
+    TMcpProgress.During(mParams,
+      procedure
+      begin
+        ALoading.EnsureFor(AName, AToken);
+      end);
+  finally
+    mParams.Free;
+  end;
+end;
+
+procedure TMcpLoadingTests.PatientToolsWaitUntilCancelled;
+var
+  mProbe: TLoadProbe;
+  mLoading: TMcpLoading;
+  mToken, mGone: IJsonRpcCancellationToken;
+begin
+  mToken := TCancelledToken.Create;
+  mGone := OrphanedToken;
+  mProbe := TLoadProbe.Create;
+  try
+    mLoading := TMcpLoading.Create(BlockingLoad(mProbe), RecordClient(mProbe), NewLogger());
+    try
+      mLoading.Start;
+      Assert.WillRaise(
+        procedure
+        begin
+          EnsureWithProgress(mLoading, 'find_breaking_change', mToken);
+        end, EJsonRpcRequestCancelled);
+      Assert.WillRaise(
+        procedure
+        begin
+          EnsureWithProgress(mLoading, 'find_breaking_change', mGone);
+        end, EJsonRpcRequestCancelled, 'Client weg');
+      Assert.WillRaise(
+        procedure
+        begin
+          mLoading.EnsurePatiently(nil, 50);
+        end, EMcpToolError);
+      mProbe.Gate.SetEvent;
+      mLoading.EnsurePatiently(nil, 5000);
+      Assert.IsTrue(mLoading.WaitLoaded(0));
+      EnsureWithProgress(mLoading, 'find_breaking_commit', mToken);
+      mLoading.EnsureFor('suche', nil);
     finally
       mProbe.Gate.SetEvent;
       mLoading.Free;

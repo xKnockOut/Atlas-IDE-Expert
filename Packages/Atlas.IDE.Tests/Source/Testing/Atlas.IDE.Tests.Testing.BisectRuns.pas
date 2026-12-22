@@ -45,6 +45,9 @@ type
     FRuns: TArray<TRun>;
     /// <summary>Kommt AName in ANames vor?</summary>
     class function Listed(const ANames: TArray<string>; const AName: string): Boolean; static;
+    /// <summary>Der erste Name in ANames, der AName ist oder darunter liegt (Test einer Unit oder Fixture, Fall einer
+    /// Methode); '' ohne.</summary>
+    class function FirstBelow(const ANames: TArray<string>; const AName: string): string; static;
     /// <summary>Letzter Index von AName in ANames; -1 ohne.</summary>
     class function IndexOfName(const ANames: TArray<string>; const AName: string): Integer; static;
   public
@@ -54,7 +57,8 @@ type
     /// <summary>Vorgänger und Nachfolger von ATarget in dem gemerkten Lauf von AProject, in dem er rot war und die
     /// meisten Tests vor ihm liefen (bei Gleichstand der jüngste). False ohne solchen Lauf.</summary>
     function Find(const AProject, ATarget: string; out ACandidates: TAtlasBisectCandidates): Boolean;
-    /// <summary>Der erste der Namen ANames, der in einem gemerkten Lauf von AProject rot war; '' ohne.</summary>
+    /// <summary>Voller Name des ersten roten Tests aus den gemerkten Läufen von AProject, den ANames nennt: Tests,
+    /// Methoden mit Fällen, Fixtures oder Units; '' ohne.</summary>
     function FirstFailed(const AProject: string; const ANames: TArray<string>): string;
     /// <summary>Ergebnis von ATarget in ARun: Fehlschlag und Fehler sind rot.</summary>
     class function VerdictOf(const ARun: TTestRunResult; const ATarget: string): TAtlasBisectVerdict; static;
@@ -141,18 +145,39 @@ begin
   end;
 end;
 
-function TAtlasTestBisectRuns.FirstFailed(const AProject: string; const ANames: TArray<string>): string;
+class function TAtlasTestBisectRuns.FirstBelow(const ANames: TArray<string>; const AName: string): string;
 var
   mName: string;
-  mCandidates: TAtlasBisectCandidates;
 begin
   Result := '';
   for mName in ANames do
   begin
-    if Find(AProject, mName, mCandidates) then
+    // Benannte Fälle heißen „Methode.Fall“, Fälle ohne eigenen Namen „Methode(1,2)“.
+    if (mName = AName) or mName.StartsWith(AName + '.') or mName.StartsWith(AName + '(') then
     begin
-      Result := mName;
-      Break;
+      Exit(mName);
+    end;
+  end;
+end;
+
+function TAtlasTestBisectRuns.FirstFailed(const AProject: string; const ANames: TArray<string>): string;
+var
+  mName: string;
+  mIndex: Integer;
+begin
+  Result := '';
+  for mName in ANames do
+  begin
+    for mIndex := High(FRuns) downto 0 do
+    begin
+      if SameText(FRuns[mIndex].Project, AProject) then
+      begin
+        Result := FirstBelow(FRuns[mIndex].Failed, mName);
+      end;
+      if Result <> '' then
+      begin
+        Exit;
+      end;
     end;
   end;
 end;

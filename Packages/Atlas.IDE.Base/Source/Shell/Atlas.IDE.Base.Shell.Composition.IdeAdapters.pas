@@ -21,6 +21,7 @@ uses
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
 /// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
+/// Werkzeuge des Servers für Module (ProvideServerTools, #3932), die
 /// Dienste der Optionsseiten (ProvideSettingsServices, #3093), dazu die Adapter der Probleme
 /// (InstallProblemsAdapters, InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem ersten Lesen der
 /// Einstellungen.</summary>
@@ -61,6 +62,7 @@ uses
   Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
+  Atlas.IDE.Base.Shell.Composition.ServerTools,
   Atlas.IDE.Base.Shell.Composition.SettingsServices,
   Atlas.IDE.Base.Shell.Composition.WorkspaceEdits,
   Atlas.Plugin.Editor.Contract;
@@ -79,6 +81,7 @@ begin
       Result := TAtlasIdeEditSurface.Create(AView);
     end;
   ProvideBaseContracts;
+  ProvideServerTools;
   ProvideSettingsServices;
   InstallProblemsAdapters;
   InstallProblemsHelp;
@@ -87,6 +90,7 @@ end;
 procedure RevokeIdeAdapters;
 begin
   RevokeSettingsServices;
+  RevokeServerTools;
   RevokeBaseContracts;
   RevokeWorkspaceEdits;
 end;

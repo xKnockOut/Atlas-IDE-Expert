@@ -18,9 +18,10 @@ uses
 /// <summary>Abgeschaltete Werkzeuge: mcp.disabledTools und die Werkzeuge abgeschalteter Funktionen (#227).</summary>
 function DisabledTools(const ASettings: TServerSettings): TArray<string>;
 /// <summary>Werkzeuge, Sicherheit (#99), Konventionen und das Nachladen vor jedem Werkzeugaufruf; davor
-/// AEnsureLoaded (#3099: wartet auf das Laden der Projektgruppe oder wirft EMcpToolError).</summary>
+/// AEnsureLoaded mit dem Namen des Werkzeugs (#3099: wartet auf das Laden der Projektgruppe oder wirft
+/// EMcpToolError).</summary>
 procedure ConfigureServer(AServer: TMcpServer; const AServices: TMcpServices; ARestricted: Boolean;
-  const ALogger: ILogger; const AEnsureLoaded: TProc);
+  const ALogger: ILogger; const AEnsureLoaded: TProc<string>);
 /// <summary>Prompts und Ressourcenvorlagen (#1357), abschaltbar mit mcp.prompts.</summary>
 function NewPrompts(AServer: TMcpServer; const AServices: TMcpServices): TMcpPrompts;
 
@@ -120,26 +121,27 @@ end;
 
 /// <summary>Vor jedem Werkzeugaufruf auf das Laden der Gruppe warten (#3099) und geänderte Projektdateien
 /// nachladen (#48).</summary>
-function BeforeToolCallOf(const AServices: TMcpServices; const ALogger: ILogger; const AEnsureLoaded: TProc): TProc;
+function BeforeToolCallOf(const AServices: TMcpServices; const ALogger: ILogger;
+  const AEnsureLoaded: TProc<string>): TProc<string>;
 var
   mServices: TMcpServices;
   mLogger: ILogger;
   mAllFiles: TFunc<TArray<string>>;
-  mEnsureLoaded: TProc;
+  mEnsureLoaded: TProc<string>;
 begin
   mServices := AServices;
   mLogger := ALogger;
   mAllFiles := AServices.AllFiles();
   mEnsureLoaded := AEnsureLoaded;
   Result :=
-    procedure
+    procedure(AName: string)
     var
       mChanges: TArray<TFileChange>;
       mFileSystem: IIndexFileSystem;
     begin
       if Assigned(mEnsureLoaded) then
       begin
-        mEnsureLoaded();
+        mEnsureLoaded(AName);
       end;
       // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben wird nie freigegeben (#117).
       mFileSystem := TDiskIndexFileSystem.Create;
@@ -155,12 +157,13 @@ begin
 end;
 
 const
-  /// <summary>Werkzeuge ohne Symbolindex: Sie laufen auch, solange er leer ist.</summary>
-  cWithoutIndex: array[0..24] of string = ('get_server_status', 'search_atlas_docs', 'ask_user', 'get_last_build',
+  /// <summary>Werkzeuge ohne Symbolindex: Sie laufen auch, solange er leer ist (find_breaking_change wartet selbst auf
+  /// den vollständigen).</summary>
+  cWithoutIndex: array[0..25] of string = ('get_server_status', 'search_atlas_docs', 'ask_user', 'get_last_build',
     'get_last_tests', 'get_ide_context', 'get_current_issue', 'get_profile', 'analyze_report', 'resolve_address',
     'explain_compiler_message', 'build_project', 'run_tests', 'debug_start', 'debug_continue', 'debug_step',
     'debug_state', 'debug_stop', 'debug_evaluate', 'set_breakpoint', 'remove_breakpoint', 'get_mutants',
-    'get_last_selftest', 'run_corpus', 'find_breaking_commit');
+    'get_last_selftest', 'run_corpus', 'find_breaking_commit', 'find_breaking_change');
 
 /// <summary>Vor Werkzeugen, die den Index brauchen: kurz auf die ersten Units warten, sonst eine klare Meldung mit
 /// Grund statt leerer Ergebnisse („0 Units“).</summary>
@@ -209,7 +212,7 @@ begin
 end;
 
 procedure ConfigureServer(AServer: TMcpServer; const AServices: TMcpServices; ARestricted: Boolean;
-  const ALogger: ILogger; const AEnsureLoaded: TProc);
+  const ALogger: ILogger; const AEnsureLoaded: TProc<string>);
 var
   mContext: TMcpToolContext;
 begin

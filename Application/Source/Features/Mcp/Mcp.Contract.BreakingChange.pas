@@ -29,6 +29,8 @@ type
     Probe: TMcpTestStateProbe;
     /// <summary>Abbruchwunsch des Aufrufs; nil = kein Abbruch.</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Beginn eines Baus: seine Nummer ab 1 und die geschätzte Zahl; nil = niemand hört zu.</summary>
+    Progress: TProc<Integer, Integer>;
     /// <summary>Dauer eines Baus für die Schätzung; 0 = unbekannt.</summary>
     StepSeconds: Integer;
   end;
