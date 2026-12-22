@@ -1,8 +1,8 @@
 ﻿/// <summary>Bremsen der Designer-Leiste und ihrer andockbaren Fenster als Vertrag des Features.</summary>
 /// <remarks>
-/// Takte des Designers für die Hänger-Sicherung (#4009): Die Shell des Moduls legt je Funktion eine Bremse an, meldet sie
-/// bei Base an und reicht diesen Satz an die Leiste weiter. Die Fenster stellen ihren Zeitgeber vor jedem Durchgang auf
-/// den geltenden Takt.</remarks>
+/// Takte des Designers für die Hänger-Sicherung (#4009): Die Shell des Moduls legt je Funktion eine Bremse an, meldet
+/// sie bei Base an und reicht diesen Satz an die Leiste weiter. Leiste und Fenster stellen ihren Zeitgeber vor jedem
+/// Durchgang auf den geltenden Takt.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Throttles;
 
 interface

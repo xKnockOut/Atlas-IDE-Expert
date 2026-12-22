@@ -32,6 +32,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.Throttles,
+  Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Measure,
   Atlas.IDE.Designer.Forms.Hosting.NameSuggest,
@@ -86,10 +87,10 @@ begin
   FResize := TAtlasIdeResizePreview.Create(AOnMessage);
   FScale := TAtlasIdeScalePreview.Create(AOnMessage);
   FNames := TAtlasIdeNameSuggest.Create(AOnMessage);
-  FStructure := TAtlasIdeStructure.Create(AOnMessage, AThrottles.Structure);
+  FStructure := TAtlasIdeStructure.Create(AOnMessage, TAtlasDesignerPulse.Create(AThrottles.Structure));
   FBindings := TAtlasIdeDataBindings.Create;
   FExtract := TAtlasIdeExtractFrame.Create(AOnMessage);
-  FEvents := TAtlasIdeEventMap.Create(AOnMessage, AThrottles.EventMap);
+  FEvents := TAtlasIdeEventMap.Create(AOnMessage, TAtlasDesignerPulse.Create(AThrottles.EventMap));
 end;
 
 destructor TAtlasIdeDesignerViews.Destroy;

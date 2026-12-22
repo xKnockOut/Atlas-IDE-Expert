@@ -268,6 +268,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.Vcl.Theme.Service;
 
 type
@@ -387,6 +388,8 @@ end;
 
 constructor TAtlasDialog.CreateDialog(AOwner: TComponent; const ACaption: string; AWidth96: Integer);
 begin
+  // Vor dem ersten Handle des Dialogs (#4010). Die Klasse, nicht der Titel: Der kann eine Unit nennen.
+  TAtlasHandleEvents.Opening(TAtlasHandleOwner.Window, ClassName);
   inherited CreateNew(AOwner);
   Caption := ACaption;
   BorderStyle := bsDialog;
@@ -405,9 +408,13 @@ begin
 end;
 
 destructor TAtlasDialog.Destroy;
+var
+  mName: string;
 begin
+  mName := ClassName;
   TAtlasUiTheme.Unsubscribe(Self);
   inherited;
+  TAtlasHandleEvents.Closed(TAtlasHandleOwner.Window, mName);
 end;
 
 class function TAtlasDialog.TextWidth(AFont: TFont; const AText: string): Integer;

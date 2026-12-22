@@ -88,7 +88,7 @@ end;
 /// <summary>Belegter Adressraum der IDE in MB; 0, wenn die Abfrage scheitert.</summary>
 function UsedAddressSpaceMb: Integer;
 begin
-  Result := Integer(TAtlasAddressSpace.Measure.UsedMb);
+  Result := Integer(TAtlasAddressSpace.Usage.UsedMb);
 end;
 
 procedure StartStability;

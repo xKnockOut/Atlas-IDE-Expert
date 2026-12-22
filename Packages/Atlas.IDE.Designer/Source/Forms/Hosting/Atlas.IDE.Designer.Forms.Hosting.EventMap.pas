@@ -31,13 +31,11 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.ExtCtrls,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
-  Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
-  Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
+  Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.EventFrame;
 
 type
@@ -46,9 +44,8 @@ type
     cId = 'eventMap';
   private
     FOnMessage: TProc<string>;
-    FTimer: TTimer;
-    /// <summary>Takt des Zeitgebers, nach Hängern länger (#4009).</summary>
-    FThrottle: IAtlasThrottle;
+    /// <summary>Takt des Fensters; schreibt den Formulartext nur nach einer Meldung des Designers.</summary>
+    FPulse: TAtlasDesignerPulse;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund).</summary>
     FShown: Boolean;
     FFormFile: string;
@@ -57,12 +54,9 @@ type
     /// <summary>Formulartext und Unit-Text beim letzten Füllen.</summary>
     FDfm: string;
     FUnit: string;
-    /// <summary>Meldungen des Designers: Formulartext nur bei neuem Stand schreiben.</summary>
-    FChanges: TAtlasDesignerChanges;
     FRows: TArray<TAtlasEventRow>;
-    /// <summary>Takt: liest das Formular neu, solange das Fenster sichtbar ist.</summary>
-    procedure Tick(Sender: TObject);
-    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen.</summary>
+    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen: liest das Formular neu, solange das Fenster sichtbar
+    /// ist.</summary>
     procedure Follow;
     /// <summary>Die Liste wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
@@ -87,8 +81,8 @@ type
     /// <summary>Entfernt die Zuweisungen des Handlers der Zeile ARow.</summary>
     procedure Remove(const ARow: TAtlasEventRow);
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottle: Takt des Fensters.</summary>
-    constructor Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; APulse: Takt, gehört dem Fenster.</summary>
+    constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf der Designer-Leiste; leer, wenn abgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
@@ -199,16 +193,12 @@ end;
 
 { TAtlasIdeEventMap }
 
-constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
+constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
 begin
   inherited Create;
-  FThrottle := AThrottle;
+  FPulse := APulse;
+  FPulse.OnTick := Follow;
   FOnMessage := AOnMessage;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := FThrottle.TickMs;
-  FTimer.OnTimer := Tick;
-  FChanges := TAtlasDesignerChanges.Create;
   OnHostFrame :=
     procedure
     begin
@@ -229,20 +219,10 @@ begin
   begin
     HostFrame.OnPainted := nil;
   end;
-  if FTimer <> nil then
-  begin
-    FTimer.Enabled := False;
-  end;
+  FPulse.Enabled := False;
   FreeAndNil(Host);
-  FTimer.Free;
-  FChanges.Free;
+  FPulse.Free;
   inherited Destroy;
-end;
-
-procedure TAtlasIdeEventMap.Tick(Sender: TObject);
-begin
-  FTimer.Interval := FThrottle.TickMs;
-  TAtlasGuard.Run(TAtlasFeature.EventMap, Follow);
 end;
 
 procedure TAtlasIdeEventMap.Follow;
@@ -251,7 +231,7 @@ begin
   begin
     // Nicht zu sehen: ruhen, bis die Liste wieder gezeichnet wird. Nur eine versteckte Form ist geschlossen (X,
     // Desktop-Wechsel); ein Reiter im Hintergrund oder eine eingeklappte Leiste bleibt offen.
-    FTimer.Enabled := False;
+    FPulse.Enabled := False;
     FShown := (Host <> nil) and (Host.Form <> nil) and Host.Form.Visible;
     Exit;
   end;
@@ -261,7 +241,7 @@ end;
 
 procedure TAtlasIdeEventMap.Painted;
 begin
-  FTimer.Enabled := True;
+  FPulse.Enabled := True;
 end;
 
 procedure TAtlasIdeEventMap.FrameArrived;
@@ -275,14 +255,14 @@ begin
   FShown := True;
   FDfm := '';
   FUnit := '';
-  FChanges.Reset;
+  FPulse.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
-  FTimer.Enabled := True;
+  FPulse.Enabled := True;
 end;
 
 procedure TAtlasIdeEventMap.Reload(AForce: Boolean);
 begin
-  TAtlasGuard.Run(TAtlasFeature.EventMap,
+  FPulse.Run(
     procedure
     begin
       ReadForm(AForce);
@@ -304,7 +284,7 @@ begin
   mUnit := TAtlasFormsServices.CurrentText(mFile);
   mSameForm := SameText(mFile, FFormFile);
   // Formulartext schreiben (TWriter über alle Komponenten) nur bei Bedarf.
-  if FChanges.Due(mFile.ToLower, FThrottle.Stretched(cFullMs)) or AForce then
+  if FPulse.Due(mFile.ToLower, cFullMs) or AForce then
   begin
     mDfm := TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor));
   end
@@ -538,7 +518,7 @@ begin
   begin
     Host.Hide;
     FShown := False;
-    FTimer.Enabled := False;
+    FPulse.Enabled := False;
     Exit;
   end;
   if Host = nil then
@@ -552,7 +532,7 @@ begin
     ApplyTheme;
     Reload(True);
   end;
-  FTimer.Enabled := FShown;
+  FPulse.Enabled := FShown;
 end;
 
 procedure TAtlasIdeEventMap.Present;
@@ -578,7 +558,7 @@ begin
   begin
     Host.Hide;
     FShown := False;
-    FTimer.Enabled := False;
+    FPulse.Enabled := False;
   end;
 end;
 

@@ -13,7 +13,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.IDE.Base.Core.Diagnostics.HangGuard;
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict;
 
 type
   /// <summary>Wirkung der Knöpfe; alle laufen im Hauptthread.</summary>

@@ -41,7 +41,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.ActivityBar.Contract,
-  Atlas.IDE.Designer.Forms.Contract.Throttles,
+  Atlas.IDE.Designer.Forms.Hosting.Commands,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -50,8 +50,10 @@ type
     THooks = record
       /// <summary>Zeile in der Meldungsansicht.</summary>
       Message: TProc<string>;
-      /// <summary>Takte der Leiste und ihrer Fenster (#4009).</summary>
-      Throttles: TAtlasDesignerThrottles;
+      /// <summary>Geltender Takt der Leiste in ms, nach Hängern länger (#4009).</summary>
+      TickMs: TFunc<Integer>;
+      /// <summary>Legt die Werkzeuge und Fenster der Leiste an; gehört danach der Leiste.</summary>
+      NewCommands: TFunc<TProc<string>, TAtlasIdeDesignerCommands>;
     end;
   private class var
     FState: TAtlasEditorBarState;
@@ -99,7 +101,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Search,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Commands,
   Atlas.IDE.Designer.Forms.Hosting.Views,
   Atlas.IDE.Designer.Forms.Hosting.NonVisualAction,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
@@ -252,11 +253,11 @@ begin
   FHost.Placement.DockTop;
   FHost.Placement.ShowIn := TAtlasEditorBarView.Designer;
   FAlignMenu := TPopupMenu.Create(nil);
-  FCommands := TAtlasIdeDesignerCommands.Create(
+  FCommands := TAtlasIdeDesignerBar.FHooks.NewCommands(
     procedure(AText: string)
     begin
       Say(AText);
-    end, TAtlasIdeDesignerBar.FHooks.Throttles);
+    end);
   FTabOrder := TAtlasIdeDesignerTabOrder.Create(
     procedure(AText: string)
     begin
@@ -264,7 +265,7 @@ begin
     end);
   FKeyClient := TSearchKeyClient.Create(cKeyPriority);
   FTimer := TTimer.Create(nil);
-  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.Throttles.Bar.TickMs;
+  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.TickMs();
   FTimer.OnTimer := Tick;
   // Takt nur bei offenem Formular-Designer, sonst liefe er immer, auch auf der Willkommensseite.
   FOpen := TAtlasDesignerOpenWatch.Create(OpenChanged);
@@ -303,7 +304,7 @@ end;
 procedure TDesignerBarState.Tick(Sender: TObject);
 begin
   // Nach Hängern gebremst (#4009): der nächste Takt kommt später.
-  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.Throttles.Bar.TickMs;
+  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.TickMs();
   // Sicherung ausgelöst: Leisten weg, bis die Funktion wieder eingeschaltet ist.
   if not FHost.Guard then
   begin

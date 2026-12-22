@@ -1,16 +1,16 @@
 ﻿/// <summary>Hänger-Sicherung je Funktion: zählt Hänger des Hauptthreads, bremst erst und schaltet dann ab.</summary>
 /// <remarks>
-/// Hänger-Sicherung (#4009), ohne VCL und Windows. Der Einfrier-Wächter (#501) nennt je Hänger die Funktion, die für ihn
-/// einsteht (TAtlasHang.Feature); Arbeit der IDE, modale Dialoge und fremder Code zählen nicht.
-/// - Erster und zweiter Hänger ab der Schwelle innerhalb von cWindowMinutes: Die Funktion verlängert ihren Takt
+/// Hänger-Sicherung (#4009), ohne VCL und Windows. Der Einfrier-Wächter (#501) nennt je Hänger die Funktion, die für
+/// ihn einsteht (TAtlasHang.Feature); Arbeit der IDE, modale Dialoge und fremder Code zählen nicht.
+/// - Erster und zweiter Hänger ab der Schwelle innerhalb von zehn Minuten: Die Funktion verlängert ihren Takt
 ///   (IAtlasThrottle). Ohne diesen Vertrag wird nur gezählt.
 /// - Dritter Hänger: Die Funktion ist bis zum Neustart abgeschaltet, über dieselbe Sicherung wie nach Ausnahmen (#493).
 /// - Die Bremse bleibt nach Ablauf des Zeitfensters bestehen, bis der Benutzer „Normaler Takt“ wählt (Release); ein
 ///   späterer Hänger lockert sie nicht.
 /// - Schaltet der Benutzer eine abgeschaltete Funktion an anderer Stelle wieder ein, beginnt ihre Zählung neu.
 /// - Paused: Während die IDE übersetzt, belegt der Compiler den Hauptthread; dann zählt nichts.
-/// Uhr ist der Zeitpunkt des Hängers. Die Bremse wird bei jedem Hänger neu gesucht, damit nach dem Abmelden eines Moduls
-/// kein Verweis auf sie bleibt. Nur im Hauptthread.</remarks>
+/// Uhr ist der Zeitpunkt des Hängers. Die Bremse wird bei jedem Hänger neu gesucht, damit nach dem Abmelden eines
+/// Moduls kein Verweis auf sie bleibt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Core.Diagnostics.HangGuard;
 
 interface
@@ -19,35 +19,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.IDE.Base.Foundation.Throttle;
+  Atlas.IDE.Base.Foundation.Throttle,
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Folge eines gezählten Hängers: nur gezählt, gebremst, abgeschaltet.</summary>
-  TAtlasHangStage = (Counted, Braked, SwitchedOff);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Urteil der Sicherung über einen gezählten Hänger.</summary>
-  TAtlasHangVerdict = record
-    Feature: TAtlasFeature;
-    Stage: TAtlasHangStage;
-    /// <summary>Dauer der Hänger im Zeitfenster in ms, ältester zuerst.</summary>
-    Durations: TArray<Int64>;
-    /// <summary>Zeitpunkt des letzten Hängers.</summary>
-    At: TDateTime;
-    /// <summary>Normaler Takt in ms; 0 ohne Bremse.</summary>
-    NormalMs: Integer;
-    /// <summary>Geltender, verlängerter Takt in ms; 0 ohne Bremse.</summary>
-    SlowMs: Integer;
-    /// <summary>Berichte des Wächters zu diesen Hängern (Zwischenablage).</summary>
-    Stacks: string;
-    /// <summary>Zahl der Hänger im Zeitfenster.</summary>
-    function Count: Integer;
-  end;
-
-  /// <summary>Nimmt ein Urteil an (Benachrichtigung, Stabilitätsbuch).</summary>
-  TAtlasHangVerdictProc = reference to procedure(const AVerdict: TAtlasHangVerdict);
-
   /// <summary>Was die Sicherung von der IDE braucht; setzt die Kompositionswurzel.</summary>
   TAtlasHangGuardHost = record
     /// <summary>diagnostics.hangGuard.</summary>
@@ -62,11 +37,6 @@ type
 
   /// <summary>Hänger-Sicherung je Funktion.</summary>
   TAtlasHangGuard = class
-  public const
-    /// <summary>Beim so vielten Hänger wird abgeschaltet.</summary>
-    cLimit = 3;
-    /// <summary>Zeitfenster der Zählung in Minuten.</summary>
-    cWindowMinutes = 10;
   private type
     /// <summary>Ein gezählter Hänger.</summary>
     TEntry = record
@@ -120,13 +90,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts;
 
-{ TAtlasHangVerdict }
-
-function TAtlasHangVerdict.Count: Integer;
-begin
-  Result := Length(Durations);
-end;
-
 { TAtlasHangGuard }
 
 constructor TAtlasHangGuard.Create(const AHost: TAtlasHangGuardHost);
@@ -148,7 +111,7 @@ begin
   mRecent := nil;
   for mEntry in FStates[AHang.Feature].Entries do
   begin
-    if SecondsBetween(AHang.At, mEntry.At) < cWindowMinutes * SecsPerMin then
+    if SecondsBetween(AHang.At, mEntry.At) < TAtlasHangVerdict.cWindowMinutes * SecsPerMin then
     begin
       mRecent := mRecent + [mEntry];
     end;
@@ -229,7 +192,7 @@ begin
   end;
   Add(AHang, AReport);
   mVerdict := Verdict(AHang.Feature);
-  if mVerdict.Count < cLimit then
+  if mVerdict.Count < TAtlasHangVerdict.cLimit then
   begin
     Brake(mVerdict);
   end

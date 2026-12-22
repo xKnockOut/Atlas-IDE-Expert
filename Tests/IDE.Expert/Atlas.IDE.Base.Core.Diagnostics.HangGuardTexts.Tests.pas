@@ -6,7 +6,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Language,
-  Atlas.IDE.Base.Core.Diagnostics.HangGuard;
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict;
 
 type
   [TestFixture]

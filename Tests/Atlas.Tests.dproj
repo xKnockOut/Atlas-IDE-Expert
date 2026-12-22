@@ -1325,9 +1325,15 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.Throttle.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.HangGuard.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.HandleTrace.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.GuiHandlesTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.GuiHandles.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.HangVerdict.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.HangGuard.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.HandleTrace.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.GuiHandles.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.KnownPackages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.ModuleHosting.Tests.pas"/>
@@ -1580,6 +1586,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.RunningFeature.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GuiHandles.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.MainThread.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Processes\Atlas.Plugin.Processes.OutputLines.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Shutdown.pas"/>
@@ -1655,6 +1662,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Lsp.CrashCases.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Guard.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.RunningFeature.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.GuiHandles.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.LogRedaction.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.MainThread.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Processes.OutputLines.Tests.pas"/>

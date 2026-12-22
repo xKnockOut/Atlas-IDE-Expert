@@ -8,7 +8,7 @@ unit Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts;
 interface
 
 uses
-  Atlas.IDE.Base.Core.Diagnostics.HangGuard;
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict;
 
 type
 {$SCOPEDENUMS ON}
@@ -140,10 +140,10 @@ begin
     Result := Fmt(TAtlasHangGuardTextId.OffText, [Durations(AVerdict), mName,
       FormatDateTime('hh":"nn', AVerdict.At), AThresholdMs]);
   end
-  else if AVerdict.Count < TAtlasHangGuard.cLimit - 1 then
+  else if AVerdict.Count < TAtlasHangVerdict.cLimit - 1 then
   begin
     Result := Fmt(TAtlasHangGuardTextId.BrakedFirst, [LastDuration(AVerdict), mName, AVerdict.NormalMs,
-      AVerdict.SlowMs, TAtlasHangGuard.cWindowMinutes, AThresholdMs]);
+      AVerdict.SlowMs, TAtlasHangVerdict.cWindowMinutes, AThresholdMs]);
   end
   else
   begin
@@ -176,8 +176,8 @@ begin
   else
     mResult := cLogCounted;
   end;
-  Result := Format(cLogLine, [TAtlasGuard.FeatureName(AVerdict.Feature), AVerdict.Count, TAtlasHangGuard.cLimit,
-    Durations(AVerdict), TAtlasHangGuard.cWindowMinutes]) + mResult;
+  Result := Format(cLogLine, [TAtlasGuard.FeatureName(AVerdict.Feature), AVerdict.Count, TAtlasHangVerdict.cLimit,
+    Durations(AVerdict), TAtlasHangVerdict.cWindowMinutes]) + mResult;
 end;
 
 initialization

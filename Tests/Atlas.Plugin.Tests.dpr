@@ -65,6 +65,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas',
   Atlas.Plugin.Diagnostics.RunningFeature in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.RunningFeature.pas',
   Atlas.Plugin.Diagnostics.Guard in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas',
+  Atlas.Plugin.Diagnostics.GuiHandles in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GuiHandles.pas',
   Atlas.Plugin.Diagnostics.LogRedaction in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LogRedaction.pas',
   Atlas.Plugin.Diagnostics.MainThread in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.MainThread.pas',
   Atlas.Plugin.Diagnostics.ModuleLoad in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoad.pas',

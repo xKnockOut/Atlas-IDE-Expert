@@ -125,6 +125,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.RunningFeature,
+  Atlas.IDE.Base.Platform.Diagnostics.GuiHandles,
   Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
   Atlas.IDE.Base.Platform.Diagnostics.PluginTimings,
   System.Diagnostics,
@@ -268,6 +269,8 @@ begin
       AHang.HasFeature := TAtlasRunningFeature.Current(AHang.Feature);
       AHang.Window := ForegroundWindowKind;
       FOwner.Capture;
+      // Nach dem Abzug: Der Stapel soll den Augenblick der Schwelle zeigen.
+      AHang.Handles := TAtlasIdeGuiHandles.Measure;
     end;
   end;
 end;

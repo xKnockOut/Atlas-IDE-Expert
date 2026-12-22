@@ -55,6 +55,7 @@ uses
   Atlas.IDE.Designer.Shell.Texts,
   Atlas.IDE.Designer.Shell.Throttles,
   Atlas.IDE.Designer.Forms.Contract.Throttles,
+  Atlas.IDE.Designer.Forms.Hosting.Commands,
   Atlas.IDE.Designer.Adapters.FormLocate,
   Atlas.IDE.Designer.Adapters.Module;
 
@@ -69,13 +70,26 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
+/// <summary>Geltender Takt der Leiste.</summary>
+function DesignerBarTickMs: Integer;
+begin
+  Result := GThrottles.Bar.TickMs;
+end;
+
+/// <summary>Werkzeuge und Fenster der Leiste mit ihren Takten.</summary>
+function NewDesignerCommands(AOnMessage: TProc<string>): TAtlasIdeDesignerCommands;
+begin
+  Result := TAtlasIdeDesignerCommands.Create(AOnMessage, GThrottles);
+end;
+
 procedure StartDesignerBar;
 var
   mHooks: TAtlasIdeDesignerBar.THooks;
 begin
   mHooks := Default(TAtlasIdeDesignerBar.THooks);
   mHooks.Message := ShowMessage;
-  mHooks.Throttles := GThrottles;
+  mHooks.TickMs := DesignerBarTickMs;
+  mHooks.NewCommands := NewDesignerCommands;
   TAtlasIdeDesignerBar.Install(mHooks);
   GBarStarted := True;
 end;

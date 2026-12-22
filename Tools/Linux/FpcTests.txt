@@ -376,6 +376,7 @@ Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
 Atlas.Plugin.Diagnostics.RunningFeature.Tests
+Atlas.Plugin.Diagnostics.GuiHandles.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
 Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
@@ -1961,6 +1962,8 @@ Atlas.IDE.Base.Core.Diagnostics.Stability.Tests
 Atlas.IDE.Base.Core.Diagnostics.Throttle.Tests
 Atlas.IDE.Base.Core.Diagnostics.HangGuard.Tests
 Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice.Tests
+Atlas.IDE.Base.Core.Diagnostics.HandleTrace.Tests
+Atlas.IDE.Base.Core.Diagnostics.GuiHandles.Tests
 Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests

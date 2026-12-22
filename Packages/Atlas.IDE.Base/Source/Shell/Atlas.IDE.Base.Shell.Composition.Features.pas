@@ -47,6 +47,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Base.Shell.Composition.Background,
+  Atlas.IDE.Base.Shell.Composition.GuiHandles,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.ActivityBar,
@@ -72,7 +73,7 @@ begin
   Result := (ALevel = TAtlasSafeLevel.Normal) or TAtlasIdeSettings.Current.CheckOnSave;
 end;
 
-/// <summary>Manager, Zusammenfassungen, Compile-Ereignisse, Wächter, Prüfung beim Speichern, Befehle,
+/// <summary>Manager, Zusammenfassungen, Compile-Ereignisse, Wächter, Speicheranzeige, Prüfung beim Speichern, Befehle,
 /// Projektdatei, Umbenennen von Units und Hinweis „Prüfregeln sind aus“.</summary>
 procedure StartCheckOnSaveWithKeys;
 begin
@@ -87,6 +88,8 @@ begin
     StopProjectSummaries);
   Features.AddWanted('Compile', CompileWanted, CompileStarted, RegisterCompileEvents, UnregisterCompileEvents);
   Features.Add('Watchdog', TAtlasSafeLevel.Normal, WatchdogStarted, StartWatchdog, StopWatchdog);
+  // Speicher der IDE (#4010): auch abgesichert, liest nur Zähler von Windows.
+  Features.Add('GuiHandles', TAtlasSafeLevel.Safe, GuiHandlesStarted, StartGuiHandles, StopGuiHandles);
   Features.AddWanted('CheckOnSave',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin

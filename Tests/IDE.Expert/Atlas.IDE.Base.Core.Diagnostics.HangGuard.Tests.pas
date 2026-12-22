@@ -10,6 +10,7 @@ uses
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Base.Foundation.Throttle,
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict,
   Atlas.IDE.Base.Core.Diagnostics.HangGuard;
 
 type

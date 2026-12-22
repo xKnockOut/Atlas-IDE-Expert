@@ -49,19 +49,17 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
-  Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Controls,
   Vcl.Forms,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
-  Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Designer.Forms.Hosting.PaletteImages,
-  Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
+  Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.StructureHide;
 
 type
@@ -71,9 +69,8 @@ type
   private
     FOnMessage: TProc<string>;
     FHost: TAtlasIdeDockWindow;
-    FTimer: TTimer;
-    /// <summary>Takt des Zeitgebers, nach Hängern länger (#4009).</summary>
-    FThrottle: IAtlasThrottle;
+    /// <summary>Takt des Fensters; rechnet die Kennung nur nach einer Meldung des Designers.</summary>
+    FPulse: TAtlasDesignerPulse;
     FPalette: TAtlasPaletteImages;
     FMenu: TPopupMenu;
     FMenuComponent: string;
@@ -82,8 +79,6 @@ type
     FFilter: string;
     FByKind: Boolean;
     FHide: TAtlasIdeStructureHide;
-    /// <summary>Meldungen des Designers: Kennung nur bei neuem Stand rechnen.</summary>
-    FChanges: TAtlasDesignerChanges;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund): Symbole auf der Formularfläche
     /// folgen designer.structureHideOnForm.</summary>
     FOpen: Boolean;
@@ -104,9 +99,7 @@ type
     procedure Wire(AFrame: TAtlasStructureFrame);
     /// <summary>Setzt ein schwebendes Fenster an seine Stelle.</summary>
     procedure Place;
-    /// <summary>Takt: folgt Sichtbarkeit, Formular und Auswahl.</summary>
-    procedure Tick(Sender: TObject);
-    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen.</summary>
+    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen: folgt Sichtbarkeit, Formular und Auswahl.</summary>
     procedure Follow;
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
@@ -130,8 +123,8 @@ type
     /// <summary>Legt die in der Palette gewählte Komponente an einer freien Stelle des Formulars an.</summary>
     procedure Drop;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottle: Takt des Fensters.</summary>
-    constructor Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; APulse: Takt, gehört dem Fenster.</summary>
+    constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
@@ -296,17 +289,13 @@ end;
 
 { TAtlasIdeStructure }
 
-constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>; const AThrottle: IAtlasThrottle);
+constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
 begin
   inherited Create;
-  FThrottle := AThrottle;
+  FPulse := APulse;
+  FPulse.OnTick := Follow;
   FOnMessage := AOnMessage;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := FThrottle.TickMs;
-  FTimer.OnTimer := Tick;
   FHide := TAtlasIdeStructureHide.Create(AOnMessage);
-  FChanges := TAtlasDesignerChanges.Create;
   FPalette := TAtlasPaletteImages.Create;
   FMenu := TPopupMenu.Create(nil);
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
@@ -317,9 +306,9 @@ destructor TAtlasIdeStructure.Destroy;
 var
   mFrame: TAtlasStructureFrame;
 begin
-  FTimer.Enabled := False;
+  FPulse.Enabled := False;
   CloseWindow;
-  FTimer.Enabled := False;
+  FPulse.Enabled := False;
   // Letzter Versuch, ausgeblendete Symbole zurückzugeben; ohne fertigen Designer bleibt es dabei.
   if FHide <> nil then
   begin
@@ -339,11 +328,10 @@ begin
     mFrame.ShowNodes(nil, nil);
   end;
   FreeAndNil(FHost);
-  FTimer.Free;
+  FPulse.Free;
   FMenu.Free;
   FPalette.Free;
   FHide.Free;
-  FChanges.Free;
   inherited Destroy;
 end;
 
@@ -378,9 +366,9 @@ begin
   end;
   Wire(Frame);
   FSignature := '';
-  FChanges.Reset;
+  FPulse.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
-  FTimer.Enabled := True;
+  FPulse.Enabled := True;
 end;
 
 function TAtlasIdeStructure.Open: Boolean;
@@ -399,13 +387,13 @@ begin
   end;
   Wire(Frame);
   FSignature := '';
-  FChanges.Reset;
+  FPulse.Reset;
   Fill(True);
 end;
 
 procedure TAtlasIdeStructure.CloseWindow;
 begin
-  FTimer.Enabled := False;
+  FPulse.Enabled := False;
   SetOpen(False);
   if TAtlasIdeDockWindow.IsShown(FHost) then
   begin
@@ -423,7 +411,7 @@ begin
   FHide.Want(AOpen and TAtlasSettings.Current.DesignerStructureHideOnForm);
   if FHide.Pending then
   begin
-    FTimer.Enabled := True;
+    FPulse.Enabled := True;
   end;
 end;
 
@@ -501,12 +489,6 @@ begin
   mForm.SetBounds(mEdit.Right - mWidth, mEdit.Top, mWidth, mEdit.Height);
 end;
 
-procedure TAtlasIdeStructure.Tick(Sender: TObject);
-begin
-  FTimer.Interval := FThrottle.TickMs;
-  TAtlasGuard.Run(TAtlasFeature.FormStructure, Follow);
-end;
-
 procedure TAtlasIdeStructure.Follow;
 begin
   if (FHost = nil) or not FHost.Shown then
@@ -516,12 +498,12 @@ begin
     // Ein- oder Ausblenden hält den Takt wach.
     SetOpen((FHost <> nil) and (FHost.Form <> nil) and FHost.Form.Visible);
     FHide.Apply(False);
-    FTimer.Enabled := FHide.Pending;
+    FPulse.Enabled := FHide.Pending;
     Exit;
   end;
   SetOpen(True);
   FHide.Apply(False);
-  if FChanges.Due(DesignerRootKey, FThrottle.Stretched(cFullMs)) then
+  if FPulse.Due(DesignerRootKey, cFullMs) then
   begin
     FillTree(False);
   end;
@@ -530,7 +512,7 @@ end;
 
 procedure TAtlasIdeStructure.Painted;
 begin
-  FTimer.Enabled := True;
+  FPulse.Enabled := True;
 end;
 
 function TAtlasIdeStructure.Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
@@ -583,7 +565,7 @@ end;
 
 procedure TAtlasIdeStructure.Fill(AForce: Boolean);
 begin
-  TAtlasGuard.Run(TAtlasFeature.FormStructure,
+  FPulse.Run(
     procedure
     begin
       FillTree(AForce);
@@ -796,7 +778,7 @@ begin
   else if Open then
   begin
     SetOpen(True);
-    FTimer.Enabled := True;
+    FPulse.Enabled := True;
   end;
 end;
 

@@ -42,8 +42,7 @@ uses
   Atlas.Plugin.Problems.UnitSummary,
   Atlas.IDE.Base.Platform.Problems.Painter,
   Atlas.IDE.Base.Platform.Problems.MessageList,
-  Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Base.Foundation.Throttle;
+  Atlas.Plugin.Diagnostics.Deadline;
 
 type
   /// <summary>Sitzung, auf Wunsch gestartet; nil, wenn keine läuft bzw. der Start scheitert.</summary>
@@ -70,8 +69,8 @@ type
     FPainter: TAtlasProblemsPainter;
     FList: TAtlasProblemsList;
     FTimer: TTimer;
-    /// <summary>Verlängert den Takt nach Hängern (#4009).</summary>
-    FThrottle: IAtlasThrottle;
+    /// <summary>Abstand in ms im geltenden Takt: nach Hängern länger (#4009).</summary>
+    FStretched: TFunc<Integer, Integer>;
     FPaintedVersion: Integer;
     FListedVersion: Integer;
     // Stand des Schalters ProblemsMessageList beim letzten Aufbau der Liste.
@@ -103,10 +102,10 @@ type
     /// <summary>Letzte Prüfung des laufenden Controllers; ohne Controller leer.</summary>
     class function GetLastCheck: TAtlasProblemsCheck; static;
   public
-    /// <summary>Controller, der über ASession beim Server fragt und an ALog protokolliert, im Takt AThrottle; die Adapter
-    /// müssen gesetzt sein.</summary>
+    /// <summary>Controller, der über ASession beim Server fragt und an ALog protokolliert; AStretched verlängert den
+    /// Takt nach Hängern. Die Adapter müssen gesetzt sein.</summary>
     constructor Create(const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc;
-      const AThrottle: IAtlasThrottle);
+      const AStretched: TFunc<Integer, Integer>);
     destructor Destroy; override;
     /// <summary>Holen anhalten (Teil 1); danach die Verbindung schließen und WaitShutdown aufrufen.</summary>
     procedure BeginShutdown;
@@ -172,7 +171,7 @@ begin
   FollowDebugging;
   FFlow.Tick(TAtlasSettings.Current);
   // Kürzere Verzögerung als der Takt: öfter nachsehen; nach Hängern gebremst (#4009).
-  FTimer.Interval := FThrottle.Stretched(FFlow.TickMs);
+  FTimer.Interval := FStretched(FFlow.TickMs);
   Publish;
   TAtlasIdePathTrace.Follow(PathProblemsAt);
   TAtlasIdeUnitSummary.Follow(UnitSummaryOf);
@@ -269,14 +268,14 @@ begin
 end;
 
 constructor TAtlasProblemsController.Create(const ASession: TAtlasProblemsSessionFunc;
-  const ALog: TAtlasProblemsLogProc; const AThrottle: IAtlasThrottle);
+  const ALog: TAtlasProblemsLogProc; const AStretched: TFunc<Integer, Integer>);
 begin
   inherited Create;
   if not (Assigned(FServerFactory) and Assigned(FEditorsFactory)) then
   begin
     raise EInvalidOpException.Create(cNoAdapters);
   end;
-  FThrottle := AThrottle;
+  FStretched := AStretched;
   FServer := FServerFactory(ASession, DeliverDocument, DeliverWorkspace, ALog);
   FFlow := TAtlasProblemsFlow.Create(FServer, FEditorsFactory(), ALog);
   CurrentController := Self;

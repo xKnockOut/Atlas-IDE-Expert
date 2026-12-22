@@ -9,7 +9,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.IDE.Base.Core.Diagnostics.HangGuard,
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict,
   Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice;
 
 type

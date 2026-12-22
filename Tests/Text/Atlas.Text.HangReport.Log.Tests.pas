@@ -15,6 +15,9 @@ type
   public
     [Test]
     procedure ReadsHangWithActivityAndFrames;
+    /// <summary>Speicherstand der IDE (#4010) als eigener Teil, nicht als Rest des Fensters.</summary>
+    [Test]
+    procedure ReadsHandlesOfTheIde;
     [Test]
     procedure ReadsHangInStackWithoutActivity;
     [Test]
@@ -82,6 +85,17 @@ begin
   Assert.AreEqual('Atlas.IDE.Editor370.bpl+1234', mLog.Hangs[0].Frames[0]);
   Assert.AreEqual('coreide290.bpl+FF', mLog.Hangs[0].Frames[1]);
   Assert.AreEqual('', mLog.Hangs[0].Deeper);
+end;
+
+procedure THangLogTests.ReadsHandlesOfTheIde;
+var
+  mLog: THangLog;
+begin
+  mLog := THangLogReader.Parse(cMenuHang + '; Speicher: GDI 9 412/10 000 · USER 2 455/10 000; ' +
+    'Code Insight bisher 3-mal, 120 ms');
+  Assert.AreEqual(1, Integer(Length(mLog.Hangs)));
+  Assert.AreEqual('Editorfenster', mLog.Hangs[0].Window);
+  Assert.AreEqual('GDI 9 412/10 000 · USER 2 455/10 000', mLog.Hangs[0].Memory);
 end;
 
 procedure THangLogTests.ReadsHangInStackWithoutActivity;

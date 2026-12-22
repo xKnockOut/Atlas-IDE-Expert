@@ -61,7 +61,11 @@ begin
     procedure(const AMessage: string)
     begin
       mDiagnose(AMessage);
-    end, mThrottle);
+    end,
+    function(AMs: Integer): Integer
+    begin
+      Result := mThrottle.Stretched(AMs);
+    end);
   Result.ProblemsAt :=
     function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
     begin
