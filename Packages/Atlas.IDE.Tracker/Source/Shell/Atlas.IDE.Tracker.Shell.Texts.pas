@@ -57,7 +57,12 @@ type
     SettingsIssuesConnectionReviewStates, SettingsIssuesReviewBuild, SettingsIssuesReviewComment,
     SettingsIssuesIdeColors, SettingsIssuesStatusState, SettingsIssuesSprintOnStart, SettingsIssuesSprintAsk,
     SettingsIssuesSprintAlways, SettingsIssuesSprintNever, SettingsIssuesFlowMap, SettingsIssuesFlowMapDays,
-    SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors);
+    SettingsIssuesFlowMapStuckDays, SettingsIssuesShareWithAssistants, SettingsIssuesDebugKnownErrors,
+    SettingsIssuesMentions, SettingsIssuesMentionsComments, SettingsIssuesMentionsMinimumKind,
+    SettingsIssuesMentionUnit, SettingsIssuesMentionSymbol, SettingsIssuesMentionLine,
+    SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto,
+    SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
+    SettingsIssuesFinishCheckTimeout);
 
   TAtlasOptionsStrings = class
   public
@@ -68,7 +73,8 @@ type
   end;
 
   TAtlasCommandsTextId = (AttachCommand, BoardCommand, BoardViewMenu, FlowCommand, FlowViewMenu, BlameIssuesCommand,
-    IssuePreviewCommand, TimeOpenCommand, MenuGroupTracker, ActivityIssues, ModuleName);
+    IssuePreviewCommand, TimeOpenCommand, MenuGroupTracker, ActivityIssues, ModuleName,
+    MentionsCommand);
 
   TAtlasCommandsStrings = class
   public
@@ -260,7 +266,19 @@ const
      'Zeitraum der Ablauf-Karte in Tagen',
      '„Liegt lange“ ab so vielen Tagen',
      'Begonnenes Issue für KI-Assistenten bereitstellen (get_current_issue)',
-     'Beim Exception-Halt bekannte Fehler aus dem Tracker zeigen'),
+     'Beim Exception-Halt bekannte Fehler aus dem Tracker zeigen',
+     'Offene Issues, die eine Unit nennen, im Editor zeigen (Leiste, Marken, Befehl)',
+     'Auch Kommentare der offenen Issues durchsuchen',
+     'Marken am Zeilenende bei:',
+     'jeder Nennung der Unit',
+     'genannten Klassen und Methoden',
+     'genannten Zeilen',
+     'Punkte der Checkliste mit Tests verknüpfen und deren Ergebnis zeigen',
+     'Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken',
+     'Vor dem Beenden prüfen: Checkliste, Tests und Befunde',
+     'Letzte Ergebnisse der betroffenen Tests zeigen',
+     'Neue Befunde in geänderten Zeilen zeigen',
+     'Zeitlimit der Prüfung in Sekunden'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -437,7 +455,19 @@ const
      'Flow map period in days',
      '“Stuck” after this many days',
      'Share the started issue with AI assistants (get_current_issue)',
-     'Show known errors from the tracker when the debugger stops at an exception'));
+     'Show known errors from the tracker when the debugger stops at an exception',
+     'Show open issues that mention a unit in the editor (bar, marks, command)',
+     'Search the comments of open issues, too',
+     'Marks at the line end for:',
+     'every mention of the unit',
+     'mentioned classes and methods',
+     'mentioned lines',
+     'Link checklist items to tests and show their results',
+     'Tick covered items after a test run without asking',
+     'Check before finishing: checklist, tests and findings',
+     'Show the last results of the affected tests',
+     'Show new findings in changed lines',
+     'Time limit of the check in seconds'));
 
 { TAtlasOptionsStrings }
 
@@ -463,7 +493,8 @@ const
      'Offene Zeitbuchungen …',
      'Issue-Tracker',
      'Issues',
-     'Issue-Tracker'),
+     'Issue-Tracker',
+     'Offene Issues zu dieser Unit'),
     ('Attach to issue …',
      'Board',
      'Board',
@@ -474,7 +505,8 @@ const
      'Pending time entries …',
      'Issue tracker',
      'Issues',
-     'Issue tracker'));
+     'Issue tracker',
+     'Open issues for this unit'));
 
 { TAtlasCommandsStrings }
 

@@ -24,6 +24,10 @@
 ///   Umschalt+Rechtsklick lässt das Kontextmenü der IDE offen.
 /// - issues.codeLinks aus oder Atlas aus: keine Unterstreichung, kein Hover,
 ///   keine Abfrage.
+/// - issues.mentions an (#2139): Hinter dem Kopf einer Klasse oder Methode, die
+///   ein offenes Issue nennt, stehen dessen Marken
+///   (Atlas.IDE.Tracker.Issues.Hosting.MentionMarks); Hover, Strg+Klick und Menü
+///   gelten für sie wie für Kennungen, auch mit issues.codeLinks aus.
 /// Gesichert über TAtlasFeature.IssueLinks (#493). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
 
@@ -42,59 +46,13 @@ uses
   Vcl.Menus,
   ToolsAPI,
   ToolsAPI.Editor,
-  Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
-  Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Tracker.Issues.Contract.Blame,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions,
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
 
 type
-  /// <summary>Tracker des aktiven Projekts; False ohne.</summary>
-  TAtlasCodeLinksTargetHook = reference to function(out ATarget: TAtlasTrackerTarget): Boolean;
-  TAtlasCodeLinksIssueHook = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string);
-
-  /// <summary>Zeile AId der Ergebnisliste AList angeklickt bzw. doppelt angeklickt.</summary>
-  TAtlasCodeLinksListAction = reference to procedure(AList, AId: Integer);
-  /// <summary>Liste AList mit Titel und Issues im Ergebnisfenster zeigen.</summary>
-  TAtlasCodeLinksShowIssues = reference to procedure(const ATitle: string; AList: Integer;
-    const AIssues: TArray<TAtlasResultIssue>);
-  /// <summary>Text der Zeile AId in der Liste AList ersetzen.</summary>
-  TAtlasCodeLinksIssueText = reference to procedure(AList, AId: Integer; const AText: string);
-  /// <summary>Klick und Doppelklick der Issue-Liste anmelden; nil löst.</summary>
-  TAtlasCodeLinksIssueActions = reference to procedure(const AOpen, ACommit: TAtlasCodeLinksListAction);
-
-  /// <summary>Was die Kennungen von „Meine Issues“ brauchen; die Komposition setzt es (kein Zyklus
-  /// Tracker ↔ Welcome).</summary>
-  TAtlasCodeLinksHooks = record
-    Target: TAtlasCodeLinksTargetHook;
-    /// <summary>issues.commitPattern.</summary>
-    CommitPattern: TFunc<string>;
-    /// <summary>Erkennung der Kennungen; nil = keine Erkennung.</summary>
-    Rules: IAtlasCodeLinkRules;
-    /// <summary>Auswertung der Zeilenhistorie; nil = keine Issues in der Zeilenhistorie.</summary>
-    BlameRules: IAtlasBlameRules;
-    /// <summary>Kurzabfrage (Zwischenspeicher der Vorschau, Abfrage im Hintergrund); liefert nil ohne.</summary>
-    Lookups: TFunc<IAtlasIssueLookups>;
-    /// <summary>Pull Requests zu einem Commit (#2588); liefert nil mit issues.blame.pullRequests = aus.</summary>
-    CommitPulls: TFunc<IAtlasCommitPulls>;
-    /// <summary>issues.preview an: Strg+Klick öffnet die Vorschau (sonst den Browser).</summary>
-    PreviewActive: TFunc<Boolean>;
-    /// <summary>Vorschau bzw. Browser (issues.preview).</summary>
-    Show: TAtlasCodeLinksIssueHook;
-    Browse: TAtlasCodeLinksIssueHook;
-    /// <summary>„Beginnen“ wie in „Meine Issues“.</summary>
-    Start: TAtlasCodeLinksIssueHook;
-    CanStart: TFunc<Boolean>;
-    /// <summary>Änderungsmarken im Editor (Zeilenhistorie, #1905); liefert nil ohne.</summary>
-    LineChanges: TFunc<IAtlasLineChanges>;
-    /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275); nil = ohne Fenster.</summary>
-    ShowIssues: TAtlasCodeLinksShowIssues;
-    SetIssueText: TAtlasCodeLinksIssueText;
-    IssueActions: TAtlasCodeLinksIssueActions;
-  end;
-
   TAtlasIdeCodeLinks = class
   private const
     cTickMs = 150;
@@ -115,6 +73,10 @@ type
       Lines: TArray<string>;
       States: TArray<TAtlasCodeLinkState>;
       TabWidth: Integer;
+      /// <summary>issues.codeLinks: Kennungen im Text unterstreichen.</summary>
+      Links: Boolean;
+      /// <summary>Offene Issues für die Marken; nil ohne.</summary>
+      Mentions: IAtlasIssueMentions;
     end;
   private class var
     FInstance: TAtlasIdeCodeLinks;
@@ -137,8 +99,10 @@ type
     // Gefundene Kennungen je Zeile (0-basiert) des Stands; gezeichnete je Zeile des Editors.
     FMatches: TDictionary<Integer, TArray<TAtlasIssueKeyMatch>>;
     FHits: TDictionary<Integer, TArray<TAtlasCodeLinkHit>>;
-    /// <summary>Ist die Funktion eingeschaltet und eingerichtet?</summary>
+    /// <summary>Ist die Funktion eingeschaltet und eingerichtet (Kennungen oder Marken)?</summary>
     function Active: Boolean;
+    /// <summary>Offene Issues für die Marken; nil, wenn issues.mentions aus ist.</summary>
+    function Mentions: IAtlasIssueMentions;
     /// <summary>Werden in der aktuellen Datei Kennungen markiert?</summary>
     function Shown: Boolean;
     /// <summary>Takt: Zustand nachführen.</summary>
@@ -177,8 +141,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.MentionMarks,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -275,18 +239,26 @@ begin
   inherited Destroy;
 end;
 
+/// <summary>issues.codeLinks an?</summary>
+function LinksOn: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesCodeLinks;
+end;
+
+function TAtlasIdeCodeLinks.Mentions: IAtlasIssueMentions;
+begin
+  Result := nil;
+  if Assigned(FHooks.Mentions) then
+  begin
+    Result := FHooks.Mentions();
+  end;
+end;
+
 function TAtlasIdeCodeLinks.Active: Boolean;
-var
-  mSettings: TAtlasPluginSettings;
 begin
   Result := (FIndex >= 0) and Assigned(FHooks.Target) and (FHooks.Rules <> nil) and
     not TAtlasGuard.Disabled(TAtlasFeature.IssueLinks);
-  if not Result then
-  begin
-    Exit;
-  end;
-  mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.IssuesCodeLinks;
+  Result := Result and TAtlasSettings.Current.Enabled and (LinksOn or (Mentions <> nil));
 end;
 
 function TAtlasIdeCodeLinks.Shown: Boolean;
@@ -333,8 +305,19 @@ begin
   end;
 end;
 
+/// <summary>Schlüssel des Stands AKey, ergänzt um den Schalter der Kennungen und den Stempel der Marken.</summary>
+function StateKey(const AKey: string; ALinks: Boolean; const AMentions: IAtlasIssueMentions): string;
+begin
+  Result := AKey + '|' + BoolToStr(ALinks);
+  if AMentions <> nil then
+  begin
+    Result := Result + '|' + IntToStr(AMentions.Stamp);
+  end;
+end;
+
 procedure TAtlasIdeCodeLinks.Update;
 var
+  mMentions: IAtlasIssueMentions;
   mView: IOTAEditView;
   mSnapshot: TAtlasEditorSnapshot;
   mTarget: TAtlasTrackerTarget;
@@ -356,7 +339,8 @@ begin
   begin
     mCommit := FHooks.CommitPattern();
   end;
-  mKey := FHooks.Rules.PatternKey(mTarget, mCommit);
+  mMentions := Mentions;
+  mKey := StateKey(FHooks.Rules.PatternKey(mTarget, mCommit), LinksOn, mMentions);
   mSnapshot := TAtlasEditorSnapshots.Get(mView);
   if FHooks.Rules.Unchanged(mSnapshot.Version, mSnapshot.FileName, mKey, FState.Version, FState.FileName,
     FState.PatternKey) then
@@ -374,6 +358,8 @@ begin
   FState.Lines := TTextLines.SplitLines(mSnapshot.Text);
   FState.States := FHooks.Rules.States(FState.Lines);
   FState.TabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
+  FState.Links := LinksOn;
+  FState.Mentions := mMentions;
   FMatches.Clear;
   FHits.Clear;
   TAtlasIdeEditorRefresh.RepaintTop;
@@ -385,7 +371,11 @@ begin
   begin
     Exit;
   end;
-  Result := FHooks.Rules.LineMatches(FState.Pattern, FState.Lines[ALine], FState.States[ALine], FState.Commit);
+  Result := nil;
+  if FState.Links then
+  begin
+    Result := FHooks.Rules.LineMatches(FState.Pattern, FState.Lines[ALine], FState.States[ALine], FState.Commit);
+  end;
   FMatches.Add(ALine, Result);
 end;
 
@@ -407,10 +397,30 @@ begin
   end;
 end;
 
+/// <summary>Marken der offenen Issues hinter Zeile ALine zeichnen; Ergebnis: die gezeichneten Kennungen.</summary>
+function PaintMentions(AOwner: TAtlasIdeCodeLinks; const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+  ALine: Integer): TArray<TAtlasCodeLinkHit>;
+var
+  mKeys: TArray<string>;
+begin
+  Result := nil;
+  // In einem mehrzeiligen Kommentar steht kein Kopf.
+  if (AOwner.FState.Mentions = nil) or (AOwner.FState.States[ALine] <> TAtlasCodeLinkState.Code) then
+  begin
+    Exit;
+  end;
+  mKeys := AOwner.FState.Mentions.KeysAt(AOwner.FState.FileName, AOwner.FState.Lines[ALine]);
+  if mKeys <> nil then
+  begin
+    Result := TAtlasMentionMarks.Paint(AOwner, ARect, AContext, AOwner.FState.Lines[ALine], mKeys);
+  end;
+end;
+
 procedure TAtlasIdeCodeLinks.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mMatches: TArray<TAtlasIssueKeyMatch>;
+  mHits: TArray<TAtlasCodeLinkHit>;
   mLine: Integer;
 begin
   if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or (FState.FileName = '') or
@@ -435,11 +445,15 @@ begin
     begin
       Exit;
     end;
+    mHits := PaintMentions(Self, Rect, Context, mLine);
     mMatches := MatchesOf(mLine);
     if Length(mMatches) > 0 then
     begin
-      FHits.AddOrSetValue(Context.EditorLineNum, TAtlasCodeLinkPainter.Paint(Rect, Context, FState.Lines[mLine],
-        mMatches, FState.TabWidth));
+      mHits := mHits + TAtlasCodeLinkPainter.Paint(Rect, Context, FState.Lines[mLine], mMatches, FState.TabWidth);
+    end;
+    if mHits <> nil then
+    begin
+      FHits.AddOrSetValue(Context.EditorLineNum, mHits);
     end;
   except
     // Zeichnen darf die IDE nie stören.

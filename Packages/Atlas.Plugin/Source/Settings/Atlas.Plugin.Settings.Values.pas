@@ -195,6 +195,9 @@ type
     cMaxIssuesTimeRounding = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesTimeRounding;
     cMinIssuesNotifyMinutes = Atlas.Plugin.Settings.Values.Issues.cMinIssuesNotifyMinutes;
     cDefaultIssuesNotifyMinutes = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesNotifyMinutes;
+    cMinIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMinIssuesFinishCheckSeconds;
+    cMaxIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesFinishCheckSeconds;
+    cDefaultIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesFinishCheckSeconds;
     cDefaultIssuesAiSummaryComments = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesAiSummaryComments;
     cIssuesNotifyAssigned = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyAssigned;
     cIssuesNotifyAssignedOrCreated = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyAssignedOrCreated;
@@ -202,6 +205,9 @@ type
     cIssuesSprintAsk = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAsk;
     cIssuesSprintAlways = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAlways;
     cIssuesSprintNever = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintNever;
+    cIssuesMentionUnit = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionUnit;
+    cIssuesMentionSymbol = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionSymbol;
+    cIssuesMentionLine = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionLine;
     cIssuesGitHubStateProject = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateProject;
     cIssuesGitHubStateLabel = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateLabel;
     cBeginEndAlways = Atlas.Plugin.Settings.Values.Editor.cBeginEndAlways;
@@ -1216,6 +1222,12 @@ type
     /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
     /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
     property BuildTwinTrigger: string read FBuild.BuildTwinTrigger write FBuild.BuildTwinTrigger;
+    /// <summary>Der Zwilling baut eine Kopie des Arbeitsstands samt ungespeicherten Puffern (build.twin.snapshot);
+    /// aus = den Stand auf der Platte im Arbeitsordner.</summary>
+    property BuildTwinSnapshot: Boolean read FBuild.BuildTwinSnapshot write FBuild.BuildTwinSnapshot;
+    /// <summary>Testprojekte, die nach ihrem Bau im Zwilling laufen (build.twin.tests): Namen ohne Endung, auch mit *,
+    /// durch Komma getrennt; leer = keine.</summary>
+    property BuildTwinTests: string read FBuild.BuildTwinTests write FBuild.BuildTwinTests;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -3533,6 +3545,22 @@ type
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
       write FIssueWork.IssuesPreviewChecklists;
+    /// <summary>issues.checklistTests: Punkte der Checkliste mit Tests verknüpfen (#2644).</summary>
+    property IssuesChecklistTests: Boolean read FIssueWork.IssuesChecklistTests write FIssueWork.IssuesChecklistTests;
+    /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
+    property IssuesChecklistTestsAutoCheck: Boolean read FIssueWork.IssuesChecklistTestsAutoCheck
+      write FIssueWork.IssuesChecklistTestsAutoCheck;
+    /// <summary>issues.finishCheck: Prüfung vor dem Beenden eines Issues (#2053).</summary>
+    property IssuesFinishCheck: Boolean read FIssueWork.IssuesFinishCheck write FIssueWork.IssuesFinishCheck;
+    /// <summary>issues.finishCheck.tests: Ergebnisse der betroffenen Tests (#2053).</summary>
+    property IssuesFinishCheckTests: Boolean read FIssueWork.IssuesFinishCheckTests
+      write FIssueWork.IssuesFinishCheckTests;
+    /// <summary>issues.finishCheck.findings: neue Befunde in geänderten Zeilen (#2053).</summary>
+    property IssuesFinishCheckFindings: Boolean read FIssueWork.IssuesFinishCheckFindings
+      write FIssueWork.IssuesFinishCheckFindings;
+    /// <summary>issues.finishCheck.timeoutSeconds: Zeitlimit der Prüfung (#2053, 5–120).</summary>
+    property IssuesFinishCheckTimeoutSeconds: Integer read FIssueWork.IssuesFinishCheckTimeoutSeconds
+      write FIssueWork.IssuesFinishCheckTimeoutSeconds;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     property IssuesChecklistStatus: Boolean read FIssueWork.IssuesChecklistStatus
@@ -3551,6 +3579,16 @@ type
     /// <summary>Beim Beginnen in den laufenden Sprint des Boards aufnehmen (#2128, issues.sprintOnStart):
     /// IssuesSprintAsk (Vorgabe), IssuesSprintAlways oder IssuesSprintNever.</summary>
     property IssuesSprintOnStart: string read FIssueWork.IssuesSprintOnStart write FIssueWork.IssuesSprintOnStart;
+    /// <summary>Offene Issues, die eine Unit nennen (#2139, issues.mentions): Leiste und Marken im Editor, Befehl
+    /// „Offene Issues zu dieser Unit“; aus = keine Abfrage, kein Befehl.</summary>
+    property IssuesMentions: Boolean read FIssueWork.IssuesMentions write FIssueWork.IssuesMentions;
+    /// <summary>Auch Kommentare nach Nennungen durchsuchen (#2139, issues.mentions.comments).</summary>
+    property IssuesMentionsComments: Boolean read FIssueWork.IssuesMentionsComments
+      write FIssueWork.IssuesMentionsComments;
+    /// <summary>Genauigkeit, ab der eine Zeile eine Marke bekommt (#2139, issues.mentions.minimumKind):
+    /// cIssuesMentionUnit, cIssuesMentionSymbol (Vorgabe) oder cIssuesMentionLine.</summary>
+    property IssuesMentionsMinimumKind: string read FIssueWork.IssuesMentionsMinimumKind
+      write FIssueWork.IssuesMentionsMinimumKind;
     /// <summary>Verknüpfungen der Vorschau als Baum (#1279, issues.preview.links): hängt ab von, blockiert,
     /// Unteraufgaben mit Fortschritt, eingeklappt Duplikate und „bezieht sich auf“; dazu „Unteraufgabe anlegen …“
     /// und „Verknüpfen …“. Aus = flache Liste wie in #1264.</summary>

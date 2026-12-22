@@ -77,11 +77,20 @@ type
   TTextReplace = reference to function(const ATemporary, ATarget: string): Boolean;
 
   TTextFiles = class
+  public const
+    /// <summary>FILE_ATTRIBUTE_REPARSE_POINT bzw. faSymLink; der Name faSymLink gäbe W1002.</summary>
+    cLinkAttribute = $400;
+    /// <summary>Merkmale für FindFirst, mit denen auch Verknüpfungen als solche erscheinen; unter Linux folgt die Suche
+    /// ihnen sonst.</summary>
+    cAnyEntry = faAnyFile or cLinkAttribute;
   public
+    /// <summary>Ist der mit cAnyEntry gefundene Eintrag AEntry eine Verknüpfung (Junction, Symlink)? Platzhalter eines
+    /// Cloud-Ordners (OneDrive) tragen unter Windows dasselbe Merkmal und sind keine.</summary>
+    class function IsLink(const AEntry: TSearchRec): Boolean; static;
     /// <summary>Löscht AFileName, wenn es sie gibt; Dateifehler (gesperrt, keine Rechte) bleiben still.</summary>
     class procedure DeleteQuietly(const AFileName: string); static;
-    /// <summary>Löscht den Ordner AFolder mit Inhalt, wenn es ihn gibt. False bei einem Dateifehler (gesperrt,
-    /// keine Rechte); andere Fehler gehen weiter.</summary>
+    /// <summary>Löscht den Ordner AFolder mit Inhalt, wenn es ihn gibt; von Verknüpfungen auf Ordner nur die
+    /// Verknüpfung. False bei einem Dateifehler (gesperrt, keine Rechte); andere Fehler gehen weiter.</summary>
     class function DeleteFolder(const AFolder: string): Boolean; static;
     /// <summary>Letzte Änderung der Datei oder des Ordners APath in UTC. False (AUtc 0), wenn es ihn nicht gibt
     /// oder er gerade gelöscht oder gesperrt ist.</summary>
@@ -572,13 +581,79 @@ begin
   end;
 end;
 
+class function TTextFiles.IsLink(const AEntry: TSearchRec): Boolean;
+{$IFDEF MSWINDOWS}
+const
+  /// <summary>IO_REPARSE_TAG_SYMLINK (Winapi.Windows ist hier tabu).</summary>
+  cSymlinkTag = Cardinal($A000000C);
+  /// <summary>IO_REPARSE_TAG_MOUNT_POINT: Junction oder eingehängtes Laufwerk.</summary>
+  cMountPointTag = Cardinal($A0000003);
+{$ENDIF}
+begin
+  Result := (AEntry.Attr and cLinkAttribute) <> 0;
+{$IFDEF MSWINDOWS}
+  // Bewusst nur für Windows (FindData): W1002 hier ohne Aussage.
+  {$WARN SYMBOL_PLATFORM OFF}
+  Result := Result and ((AEntry.FindData.dwReserved0 = cSymlinkTag) or
+    (AEntry.FindData.dwReserved0 = cMountPointTag));
+  {$WARN SYMBOL_PLATFORM DEFAULT}
+{$ENDIF}
+end;
+
+/// <summary>Entfernt die Verknüpfung AFileName auf einen Ordner; das Ziel bleibt.</summary>
+function RemoveFolderLink(const AFileName: string): Boolean;
+begin
+{$IFDEF MSWINDOWS}
+  Result := RemoveDir(AFileName);
+{$ELSE}
+  Result := System.SysUtils.DeleteFile(AFileName);
+{$ENDIF}
+end;
+
+/// <summary>Entfernt alle Verknüpfungen auf Ordner unter AFolder; False, wenn eine bleibt.</summary>
+function RemoveFolderLinks(const AFolder: string): Boolean;
+var
+  mSearch: TSearchRec;
+  mEntry: string;
+begin
+  Result := True;
+  if FindFirst(IncludeTrailingPathDelimiter(AFolder) + '*', TTextFiles.cAnyEntry, mSearch) <> 0 then
+  begin
+    Exit;
+  end;
+  try
+    repeat
+      mEntry := IncludeTrailingPathDelimiter(AFolder) + mSearch.Name;
+      if ((mSearch.Attr and faDirectory) = 0) or (mSearch.Name = '.') or (mSearch.Name = '..') then
+      begin
+        Continue;
+      end;
+      if TTextFiles.IsLink(mSearch) then
+      begin
+        Result := RemoveFolderLink(mEntry) and Result;
+      end
+      else
+      begin
+        Result := RemoveFolderLinks(mEntry) and Result;
+      end;
+    until FindNext(mSearch) <> 0;
+  finally
+    FindClose(mSearch);
+  end;
+end;
+
 class function TTextFiles.DeleteFolder(const AFolder: string): Boolean;
 begin
   Result := True;
   try
     if TDirectory.Exists(AFolder) then
     begin
-      TDirectory.Delete(AFolder, True);
+      // Delphis TDirectory.Delete folgt Verknüpfungen und löschte den Inhalt ihres Ziels.
+      Result := RemoveFolderLinks(AFolder);
+      if Result then
+      begin
+        TDirectory.Delete(AFolder, True);
+      end;
     end;
   except
     on E: Exception do

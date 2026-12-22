@@ -70,6 +70,13 @@ Back to the [README](../../../README.md)
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
   - the state from the cache follows the link, e.g. "#42 (open)"; Atlas loads unknown ones after the issue itself, one after another, 20 at most
 - Checklists (`- [ ]`) can be ticked right in the preview, with progress "3/5" in the header and the status field (`issues.preview.checklists`, `issues.checklistStatus`)
+- Link checklist items to tests (`issues.checklistTests`, with the Tests module):
+  - right-click an item: "Link to test…" (window "Choose tests" with a search) or "Link test at cursor"
+  - a chip per test behind the item shows its last result (green, red, not run); a click goes to the test, a double-click runs it
+  - once all tests of an open item are green: "1 item is now covered by tests · Check it off", on request without asking after a run of these tests (`issues.checklistTests.autoCheck`, off by default)
+  - a ticked item with a red test gets a mark and stays ticked
+  - "Finish" names items without a test and with a red test but does not hold you up
+  - the links are kept on this computer only; if an item is no longer in the description, its link is shown as orphaned and can be removed
 - Dependencies and subtasks as a tree (`issues.preview.links`):
   - depends on, blocks, subtasks with progress 2/3
   - create a subtask or add a link right from the preview
@@ -98,6 +105,14 @@ Back to the [README](../../../README.md)
   - Atlas asks only on hover, in the background and once per commit; it asks again only while a pull request is open (at most daily) or while there is none yet (daily, weekly or monthly, depending on the age of the commit). Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
   - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`. If `origin` is a fork, pull requests known only to the original repository are missing.
 - Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn:mergeinfo`), with Git the merge commit that brought the commit into the branch
+- Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
+  - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
+  - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
+  - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
+  - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
+  - the issues are fetched in the background at most once an hour and with “Query tracker now” in “My issues”; Atlas remembers only key, title and the places mentioned, not the text of the issues
+  - a line number without a commit is not assigned to a method because it refers to an old state; a permalink points to the method that was at that line in its commit
 
 ### Create, start, finish
 
@@ -120,6 +135,18 @@ Back to the [README](../../../README.md)
     - paths, user and computer names: anonymize with the rules of the error reports, library paths of Delphi stay
     - GitHub form: empty required fields appear in the hints, their captions in the warning color
     - "Create" is always possible, Ctrl+Z undoes what a button changed
+- "End" first checks whether the issue is done (`issues.finishCheck`), in the window "End #1926":
+  - **Checklist:** done and total, open items in their own words
+  - **Affected tests** of the changed units with their last result (`issues.finishCheck.tests`); "Run now" runs exactly these, with several test projects those of the next one per click
+    - results from before the last change do not count as passed, not even if an old test program ran afterwards without a build (`tests.buildFirst` off); tests with `[Ignore]` do not count at all
+    - the window names changed units that belong to no open project; no tests are known for them
+  - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
+  - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
+  - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says
+  - the window names unsaved source files of the working copy; tests and findings then do not count as checked
+  - the state at the time of opening is checked; after changing more files, open the window again
+  - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
+  - "End" when everything checked is green, otherwise "End anyway"; "End without check" is offered as long as something is missing or red
 - With `issues.syncState`:
   - "Start" sets state, assignee and a comment in the tracker
   - "Finish" opens a dialog with target state, comment ({branch}, {commits}, {pr}) and hand-over
@@ -542,6 +569,7 @@ Commit 2 of 2: Change to Till.Print
   - memory per area (symbols, usages, library units, syntax trees, open documents, rest) as bars against the budget with the hint “usages are being offloaded”
   - the 10 slowest units and rules of the last check run
   - the slowest requests, queue and cache hits
+  - below the last check run what the findings cache contributed (#3957): files taken over, checked with project-wide rules only and checked completely, with the reasons for the complete check in brackets (new, changed, used unit changed, suppression, differing project-wide findings)
 - Double-click opens the unit or the rule settings.
 - It reads the status the status lines fetch every 5 s anyway and only while visible.
 - Buttons:

@@ -2,8 +2,10 @@
 
 // Reichweite der Regeln für den Befund-Cache (#3957, Rules.Scopes): Kennungen der projektweiten Regeln gibt es im
 // Katalog, Regeln mit IRuleCrossFile gelten als projektweit, und ein Wächter belegt für jede eingebaute Regel, dass
-// sie unit-lokal sein darf: Liest ihre Datei (oder eine Hilfsdatei unter Builtin/Internals, die sie einbindet) etwas
-// außerhalb der eigenen Unit und ihrer uses-Hülle, muss sie in der Liste stehen.
+// sie unit-lokal sein darf: Liest ihre Datei (oder eine Hilfsdatei der Regeln, die sie einbindet) etwas
+// außerhalb der eigenen Unit und des sichtbaren Teils ihrer uses-Hülle, muss sie in der Liste stehen. Dazu zählt, was der Index aus fremden Rümpfen ableitet (ParamOwnership, InlineRefs). Ein zweiter Wächter belegt für jede
+// projektweite Regel, die nicht als „liest Rümpfe“ (TRuleReach.Bodies) gilt, dass sie keine fremden Rümpfe liest;
+// Regeln, die nur Projekt-, Formular- oder Include-Dateien lesen, stehen mit Grund in cNoBodies.
 
 interface
 
@@ -28,60 +30,191 @@ type
     /// Liste der projektweiten Regeln.</summary>
     [Test]
     procedure RulesReadingTheProjectAreProjectWide;
+    [Test]
+    procedure ReachOfRules;
+    [Test]
+    procedure BodyRulesAreProjectWide;
+    /// <summary>Wächter: Jede projektweite Regel, deren Datei fremde Rümpfe lesen kann, hat die Reichweite Bodies oder
+    /// steht mit Grund in cNoBodies.</summary>
+    [Test]
+    procedure RulesReadingBodiesReachBodies;
+    /// <summary>cNoBodies enthält nur Regeln, die ohne den Eintrag auffielen.</summary>
+    [Test]
+    procedure ReasonsAreNeeded;
+    /// <summary>Auswahl für den Befund-Cache: Regeln ab einer Reichweite, dazu die, die neue Namen vorgeben.</summary>
+    [Test]
+    procedure RulesFromKeepsNameGivers;
+    [Test]
+    procedure FindingsFromSelectsByReach;
+    /// <summary>Was beim Treffer im Befund-Cache neu rechnet; None = alle Regeln.</summary>
+    [Test]
+    procedure ReachAtFollowsTheHit;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.IOUtils,
   System.Generics.Collections,
   Atlas.Tests.Files,
   Rules.Contract,
   Rules.Catalog,
   Rules.Builtin,
-  Rules.Scopes;
+  Rules.Scopes,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Checks.Contract;
 
 const
   /// <summary>Zugriffe, deren Ergebnis von Units außerhalb der uses-Hülle oder von weiteren Dateien abhängt: globale
-  /// Abfragen des Index, Dateien und Ordner, projektweite Dienste des Kontexts. Bewusst grob (lieber zu viel).
-  /// </summary>
-  cProjectReads: array[0..17] of string = ('.Descendants(', 'UsageCount(', 'UsageFiles(', 'UsagesCounted(',
+  /// Abfragen des Index, Dateien und Ordner, projektweite Dienste des Kontexts, aus Rümpfen abgeleitete Angaben des
+  /// Index. Bewusst grob (lieber zu viel).</summary>
+  cProjectReads: array[0..20] of string = ('.Descendants(', 'UsageCount(', 'UsageFiles(', 'UsagesCounted(',
     'UnavailableUnits', 'Index.Units', 'FindFile(', 'FindSymbols(', 'HasSymbol(', 'ReadFile(', 'FileExists(',
-    'FolderExists(', 'ListUnits(', 'ProjectFiles', 'NameFacts', '.Naming', '.Queries', 'IRuleCrossFile');
+    'FolderExists(', 'ListUnits(', 'ProjectFiles', 'NameFacts', '.Naming', '.Queries', 'IRuleCrossFile', 'ParamOwnership',
+    'TCallOwnership', 'InlineRefs');
+  /// <summary>Zugriffe, deren Ergebnis von den Rümpfen anderer Units abhängen kann: Verwendungen im Index und Texte
+  /// anderer Dateien. Bewusst grob; Ausnahmen mit Grund in cNoBodies.</summary>
+  cBodyReads: array[0..12] of string = ('UsageCount(', 'UsageFiles(', 'UsagesCounted(', '.Usages', 'Index.Units',
+    '.ReadFile', 'ReadFile(', '.ReadText(', 'NameIn(', '.Queries.Execute', 'IRuleCrossFile', 'LocalRoutines',
+    '.Patterns');
 
 type
-  /// <summary>Quelltexte der Regeln unter Application/Source/Features/Rules (Builtin und Internals).</summary>
+  /// <summary>Grund, aus dem eine Regel trotz eines Zugriffs aus cBodyReads keine fremden Rümpfe liest.</summary>
+  TNoBodyReason = record
+    /// <summary>Kennung der Regel.</summary>
+    Id: string;
+    /// <summary>Was sie stattdessen liest.</summary>
+    Reason: string;
+  end;
+
+const
+  /// <summary>Projektweite Regeln mit einem Zugriff aus cBodyReads, die keine fremden Rümpfe lesen.</summary>
+  cNoBodies: array[0..67] of TNoBodyReason = (
+    (Id: 'license-not-allowed'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'license-review'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'component-known-vulnerability'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'project-files-out-of-sync'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'search-path-invalid'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'release-build-events'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'project-output-shared'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'release-config-debug'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'project-source-layout'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'package-kind-mismatch'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'undefined-conditional'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'form-autocreate-and-manual'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'self-free-in-event-handler'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'dfm-reference-unit-missing'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'unused-declaration'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'unused-uses'; Reason: 'uses-Listen und Programme, keine Rümpfe von Units'),
+    (Id: 'unused-unit'; Reason: 'uses-Listen und Programme, keine Rümpfe von Units'),
+    (Id: 'uses-only-in-implementation'; Reason: 'uses-Listen und Programme, keine Rümpfe von Units'),
+    (Id: 'uses-cycle'; Reason: 'uses-Listen und Programme, keine Rümpfe von Units'),
+    (Id: 'project-unit-not-listed'; Reason: 'uses-Listen und Programme, keine Rümpfe von Units'),
+    (Id: 'project-unit-orphan'; Reason: 'uses-Listen und Programme, keine Rümpfe von Units'),
+    (Id: 'interface-not-implemented'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'declared-not-implemented'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'signature-mismatch'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'implemented-not-declared'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'typed-constant-modified'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'default-parameter-invalid'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'compiler-directive-invalid'; Reason: 'Include-Dateien der Unit'),
+    (Id: 'unit-name-mismatch'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'unit-name-conflict'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'text-after-final-end'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'exports-invalid'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'implicit-variants-unit'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'compiler-hints'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'control-char'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'bidi-control'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'invisible-char'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'confusable-identifier'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'file-encoding-unsupported'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'component-palette-icon'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'form-resource-missing'; Reason: 'die eigene Datei und ihre Ressourcen'),
+    (Id: 'project-form-comment'; Reason: 'Formularressourcen, Formulare und Direktiven der Units'),
+    (Id: 'project-define-scope'; Reason: 'Formularressourcen, Formulare und Direktiven der Units'),
+    (Id: 'inherited-form-handler-without-inherited'; Reason: 'Formularressourcen, Formulare und Direktiven der Units'),
+    (Id: 'pair-without-finally'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'thread-vcl-access'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'lock-without-finally'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'exception-freed'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'except-handler-order'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'reraise-outside-handler'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'reraise-exception-object';
+     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'exception-in-destructor'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'generic-exception-raised';
+     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'inherited-constructor-after-try';
+     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'hides-virtual'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'destroy-without-override';
+     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'component-create-without-override';
+     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'virtual-instead-of-override';
+     Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'string-concat-in-loop'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'loop-invariant-call'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'missing-begin-update'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'setlength-in-loop'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
+    (Id: 'self-assignment'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),
+    (Id: 'ifthen-side-effect'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),
+    (Id: 'assert-side-effect'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),
+    (Id: 'for-high-to-low'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),
+    (Id: 'exception-not-raised'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'));
+
+const
+  /// <summary>Anfänge der Unit-Namen (klein) unter Features/Rules, deren Zugriffe der Wächter nicht den Regeln
+  /// zurechnet: Vertrag, Katalog und Dienste nennen sie nur; Rules.Derived fragt den ganzen Index allein nach
+  /// Routinen mit noreturn, und die stehen im Schlüssel jeder Unit (TLinterFindingsKeys).</summary>
+  cFramework: array[0..10] of string = ('rules.contract', 'rules.catalog', 'rules.providers.', 'rules.derived',
+    'rules.engine', 'rules.checker', 'rules.checkcontext', 'rules.scopes', 'rules.goldencorpus', 'rules.registry',
+    'rules.codeactions');
+
+type
+  /// <summary>Quelltexte der Regeln und ihrer Hilfs-Units unter Application/Source/Features/Rules.</summary>
   TRuleSources = class
   private
+    FTokens: TArray<string>;
     FTexts: TDictionary<string, string>;
     FReads: TDictionary<string, Boolean>;
+    /// <summary>Nimmt die Units aus AFolder auf, außer denen aus cFramework.</summary>
     procedure AddFolder(const AFolder: string);
-    /// <summary>True, wenn AText einen der Zugriffe aus cProjectReads enthält.</summary>
-    class function ReadsDirectly(const AText: string): Boolean; static;
+    /// <summary>True, wenn AText einen der gesuchten Zugriffe enthält.</summary>
+    function ReadsDirectly(const AText: string): Boolean;
     /// <summary>True, wenn AText die Unit AUnitName in einer uses-Liste nennt (Name, dann Komma, Semikolon oder
     /// Zeilenende).</summary>
     class function Names(const AText, AUnitName: string): Boolean; static;
   public
-    constructor Create;
+    /// <summary>Quelltexte, in denen ATokens (cProjectReads oder cBodyReads) gesucht werden.</summary>
+    constructor Create(const ATokens: array of string);
     destructor Destroy; override;
-    /// <summary>True, wenn die Unit AUnitName selbst oder eine eingebundene Hilfs-Unit das Projekt liest; True auch,
-    /// wenn es die Datei nicht gibt (nicht belegbar).</summary>
-    function ReadsProject(const AUnitName: string): Boolean;
+    /// <summary>True, wenn die Unit AUnitName selbst oder eine eingebundene Hilfs-Unit einen der Zugriffe enthält;
+    /// True auch, wenn es die Datei nicht gibt (nicht belegbar).</summary>
+    function Reads(const AUnitName: string): Boolean;
     function Found: Boolean;
   end;
 
-constructor TRuleSources.Create;
+constructor TRuleSources.Create(const ATokens: array of string);
 var
-  mRoot: string;
+  mRoot, mToken: string;
 begin
   inherited Create;
+  for mToken in ATokens do
+  begin
+    FTokens := FTokens + [mToken];
+  end;
   FTexts := TDictionary<string, string>.Create;
   FReads := TDictionary<string, Boolean>.Create;
   mRoot := TTestData.Path(TPath.Combine('..', TPath.Combine('Application', TPath.Combine('Source',
     TPath.Combine('Features', 'Rules')))));
   if mRoot <> '' then
   begin
+    AddFolder(mRoot);
     AddFolder(TPath.Combine(mRoot, 'Builtin'));
     AddFolder(TPath.Combine(mRoot, 'Internals'));
   end;
@@ -94,9 +227,21 @@ begin
   inherited Destroy;
 end;
 
+/// <summary>True, wenn die Unit AUnitName (klein) mit einem Eintrag aus cFramework beginnt.</summary>
+function IsFramework(const AUnitName: string): Boolean;
+var
+  mStart: string;
+begin
+  Result := False;
+  for mStart in cFramework do
+  begin
+    Result := Result or StartsStr(mStart, AUnitName);
+  end;
+end;
+
 procedure TRuleSources.AddFolder(const AFolder: string);
 var
-  mFileName: string;
+  mFileName, mUnitName: string;
 begin
   if not TDirectory.Exists(AFolder) then
   begin
@@ -104,8 +249,11 @@ begin
   end;
   for mFileName in TDirectory.GetFiles(AFolder, '*.pas') do
   begin
-    FTexts.AddOrSetValue(LowerCase(ChangeFileExt(ExtractFileName(mFileName), '')),
-      TFile.ReadAllText(mFileName, TEncoding.UTF8));
+    mUnitName := LowerCase(ChangeFileExt(ExtractFileName(mFileName), ''));
+    if not IsFramework(mUnitName) then
+    begin
+      FTexts.AddOrSetValue(mUnitName, TFile.ReadAllText(mFileName, TEncoding.UTF8));
+    end;
   end;
 end;
 
@@ -114,11 +262,11 @@ begin
   Result := FTexts.Count > 0;
 end;
 
-class function TRuleSources.ReadsDirectly(const AText: string): Boolean;
+function TRuleSources.ReadsDirectly(const AText: string): Boolean;
 var
   mRead: string;
 begin
-  for mRead in cProjectReads do
+  for mRead in FTokens do
   begin
     if Pos(mRead, AText) > 0 then
     begin
@@ -137,7 +285,7 @@ begin
     (Pos(AUnitName + #13, mLower) > 0) or (Pos(AUnitName + #10, mLower) > 0);
 end;
 
-function TRuleSources.ReadsProject(const AUnitName: string): Boolean;
+function TRuleSources.Reads(const AUnitName: string): Boolean;
 var
   mKey, mText: string;
   mPair: TPair<string, string>;
@@ -154,7 +302,7 @@ begin
   Result := ReadsDirectly(mText);
   if not Result then
   begin
-    // Eine Ebene Hilfs-Units: die Zugriffe der eingebundenen Units unter Builtin und Internals zählen mit.
+    // Eine Ebene Hilfs-Units: die Zugriffe der eingebundenen Units zählen mit.
     for mPair in FTexts do
     begin
       if (mPair.Key <> mKey) and Names(mText, mPair.Key) and ReadsDirectly(mPair.Value) then
@@ -222,7 +370,7 @@ var
   mRule: IRule;
   mMissing: string;
 begin
-  mSources := TRuleSources.Create;
+  mSources := TRuleSources.Create(cProjectReads);
   try
     if not mSources.Found then
     begin
@@ -232,7 +380,7 @@ begin
     mMissing := '';
     for mRule in BuiltinRules do
     begin
-      if mSources.ReadsProject((mRule as TObject).UnitName) and not TRuleScopes.IsProject(mRule.Descriptor.Id) then
+      if mSources.Reads((mRule as TObject).UnitName) and not TRuleScopes.IsProject(mRule.Descriptor.Id) then
       begin
         mMissing := mMissing + ' ' + LowerCase(mRule.Descriptor.Id);
       end;
@@ -241,6 +389,152 @@ begin
   finally
     mSources.Free;
   end;
+end;
+
+procedure TRuleScopesTests.ReachOfRules;
+begin
+  Assert.AreEqual(Ord(TRuleReach.Hull), Ord(TRuleScopes.ReachOf('empty-except')));
+  Assert.AreEqual(Ord(TRuleReach.Declarations), Ord(TRuleScopes.ReachOf('Deprecated-Symbol')));
+  Assert.AreEqual(Ord(TRuleReach.Bodies), Ord(TRuleScopes.ReachOf('Unused-Public-Member')));
+  Assert.AreEqual(Ord(TRuleReach.Bodies), Ord(TRuleScopes.ReachOf('query:leer')), 'gespeicherte Abfrage');
+end;
+
+procedure TRuleScopesTests.BodyRulesAreProjectWide;
+var
+  mId: string;
+begin
+  Assert.IsTrue(Length(TRuleScopes.BodyIds) > 0);
+  for mId in TRuleScopes.BodyIds do
+  begin
+    Assert.IsTrue(IndexStr(mId, TRuleScopes.ProjectIds) >= 0, mId);
+  end;
+end;
+
+/// <summary>Grund aus cNoBodies zur Regel AId; '' ohne.</summary>
+function NoBodyReasonOf(const AId: string): string;
+var
+  mReason: TNoBodyReason;
+begin
+  Result := '';
+  for mReason in cNoBodies do
+  begin
+    if SameText(mReason.Id, AId) then
+    begin
+      Result := mReason.Reason;
+    end;
+  end;
+end;
+
+/// <summary>Kennungen (klein, sortiert) der eingebauten projektweiten Regeln ohne die Reichweite Bodies, deren Datei
+/// fremde Rümpfe lesen kann.</summary>
+function SuspectsOf(ASources: TRuleSources): TArray<string>;
+var
+  mRule: IRule;
+begin
+  Result := nil;
+  for mRule in BuiltinRules do
+  begin
+    if (TRuleScopes.ReachOf(mRule.Descriptor.Id) = TRuleReach.Declarations) and
+      ASources.Reads((mRule as TObject).UnitName) then
+    begin
+      Result := Result + [LowerCase(mRule.Descriptor.Id)];
+    end;
+  end;
+end;
+
+procedure TRuleScopesTests.RulesReadingBodiesReachBodies;
+var
+  mSources: TRuleSources;
+  mId, mMissing: string;
+begin
+  mSources := TRuleSources.Create(cBodyReads);
+  try
+    mMissing := '';
+    if mSources.Found then
+    begin
+      for mId in SuspectsOf(mSources) do
+      begin
+        if NoBodyReasonOf(mId) = '' then
+        begin
+          mMissing := mMissing + ' ' + mId;
+        end;
+      end;
+    end;
+    Assert.AreEqual('', mMissing, 'Regeln, die fremde Rümpfe lesen können, gehören in cBodyIds (TRuleScopes)');
+  finally
+    mSources.Free;
+  end;
+end;
+
+procedure TRuleScopesTests.ReasonsAreNeeded;
+var
+  mSources: TRuleSources;
+  mReason: TNoBodyReason;
+  mSuspects: TArray<string>;
+  mExtra: string;
+begin
+  mSources := TRuleSources.Create(cBodyReads);
+  try
+    mExtra := '';
+    if mSources.Found then
+    begin
+      mSuspects := SuspectsOf(mSources);
+      for mReason in cNoBodies do
+      begin
+        if IndexStr(mReason.Id, mSuspects) < 0 then
+        begin
+          mExtra := mExtra + ' ' + mReason.Id;
+        end;
+      end;
+    end;
+    Assert.AreEqual('', mExtra, 'cNoBodies nennt Regeln, die kein Wächter meldet');
+  finally
+    mSources.Free;
+  end;
+end;
+
+procedure TRuleScopesTests.RulesFromKeepsNameGivers;
+var
+  mRule: IRule;
+  mNames: IRuleNewNames;
+  mBodies, mGivers: Integer;
+begin
+  mBodies := 0;
+  mGivers := 0;
+  for mRule in TRuleScopes.RulesFrom(TRuleReach.Bodies, BuiltinRules) do
+  begin
+    if TRuleScopes.ReachOf(mRule.Descriptor.Id) = TRuleReach.Bodies then
+    begin
+      Inc(mBodies);
+    end
+    else
+    begin
+      Assert.IsTrue(Supports(mRule, IRuleNewNames, mNames), mRule.Descriptor.Id);
+      Inc(mGivers);
+    end;
+  end;
+  Assert.AreEqual(Integer(Length(TRuleScopes.BodyIds)), mBodies);
+  Assert.IsTrue(mGivers > 0, 'Regeln mit neuen Namen laufen mit');
+end;
+
+procedure TRuleScopesTests.FindingsFromSelectsByReach;
+var
+  mAll: TArray<TRuleFinding>;
+begin
+  SetLength(mAll, 3);
+  mAll[0].RuleId := 'empty-except';
+  mAll[1].RuleId := 'deprecated-symbol';
+  mAll[2].RuleId := 'unused-public-member';
+  Assert.AreEqual(3, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Hull, mAll))));
+  Assert.AreEqual(2, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Declarations, mAll))));
+  Assert.AreEqual('unused-public-member', TRuleScopes.FindingsFrom(TRuleReach.Bodies, mAll)[0].RuleId);
+end;
+
+procedure TRuleScopesTests.ReachAtFollowsTheHit;
+begin
+  Assert.AreEqual(Ord(TRuleReach.Hull), Ord(TRuleScopes.ReachAt(TFindingsCacheHit.None)));
+  Assert.AreEqual(Ord(TRuleReach.Declarations), Ord(TRuleScopes.ReachAt(TFindingsCacheHit.UnitOnly)));
+  Assert.AreEqual(Ord(TRuleReach.Bodies), Ord(TRuleScopes.ReachAt(TFindingsCacheHit.BodiesOnly)));
 end;
 
 end.

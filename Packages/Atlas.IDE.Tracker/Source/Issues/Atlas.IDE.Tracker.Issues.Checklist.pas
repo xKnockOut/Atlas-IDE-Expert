@@ -41,6 +41,10 @@ type
     /// Punkt mit genau AItem.LineText mehr hat: Die Beschreibung wurde inzwischen geändert.</summary>
     class function Toggle(const AText: string; const AItem: TAtlasChecklistItem; out AResult: string): Boolean;
       static;
+    /// <summary>Kästchen aller AItems in AText umschalten (#2644). False (AResult = AText) ohne Punkte und, wenn sich
+    /// auch nur einer davon geändert hat.</summary>
+    class function ToggleAll(const AText: string; const AItems: TArray<TAtlasChecklistItem>; out AResult: string):
+      Boolean; static;
     /// <summary>"- [ ] AItemText" unter dem letzten Punkt anhängen. False (AResult = AText) ohne Punkte oder ohne
     /// Text; Zeilenumbrüche im Text werden Leerzeichen.</summary>
     class function Append(const AText, AItemText: string; out AResult: string): Boolean; static;
@@ -205,6 +209,30 @@ begin
     AResult[mAt] := ' ';
   end;
   Result := True;
+end;
+
+class function TAtlasTrackerChecklist.ToggleAll(const AText: string; const AItems: TArray<TAtlasChecklistItem>;
+  out AResult: string): Boolean;
+var
+  mItem: TAtlasChecklistItem;
+  mText, mNext: string;
+begin
+  AResult := AText;
+  mText := AText;
+  Result := Length(AItems) > 0;
+  for mItem in AItems do
+  begin
+    // Nur das Zeichen im Kästchen ändert sich: Die Zeilen der übrigen Punkte bleiben gültig.
+    if not Toggle(mText, mItem, mNext) then
+    begin
+      Exit(False);
+    end;
+    mText := mNext;
+  end;
+  if Result then
+  begin
+    AResult := mText;
+  end;
 end;
 
 class function TAtlasTrackerChecklist.Append(const AText, AItemText: string; out AResult: string): Boolean;

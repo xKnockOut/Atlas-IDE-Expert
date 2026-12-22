@@ -7419,6 +7419,28 @@
       "x-issue": "#2303",
       "x-parent": "build.twin.enabled"
     },
+    "BuildTwinSnapshot": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.twin.snapshot",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Bau-Zwilling: Kopie des Arbeitsstands bauen",
+      "x-captionEn": "Build twin: build a copy of the working state",
+      "x-control": "Kontrollkästchen",
+      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; die Ausgaben des Arbeitsordners bleiben unberührt, und man kann während des Baus weiterschreiben. Aus = der Stand auf der Platte im Arbeitsordner",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
+    "BuildTwinTests": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.tests",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",
@@ -13235,6 +13257,71 @@
       "x-page": "Issue-Tracker",
       "x-issue": "#1273"
     },
+    "IssuesChecklistTests": {
+      "type": "boolean",
+      "default": true,
+      "description": "Punkte der Checkliste im Fenster „Atlas-Issue“ mit Tests verknüpfen (issues.checklistTests): Hinter dem Punkt stehen die Tests mit ihrem letzten Ergebnis; ein Klick springt zum Test, ein Doppelklick führt ihn aus. Sind alle Tests eines Punkts grün, bietet das Fenster an, ihn abzuhaken. Die Verknüpfungen liegen nur auf diesem Rechner. Braucht das Modul Tests und issues.preview.checklists",
+      "x-key": "issues.checklistTests",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2644"
+    },
+    "IssuesChecklistTestsAutoCheck": {
+      "type": "boolean",
+      "default": false,
+      "description": "Punkte, deren verknüpfte Tests alle grün sind, nach einem Lauf mit mindestens einem dieser Tests ohne Rückfrage abhaken (issues.checklistTests.autoCheck). Gilt für das gerade gezeigte Issue; geschrieben wird nur, wenn sich die Beschreibung im Tracker nicht geändert hat",
+      "x-key": "issues.checklistTests.autoCheck",
+      "x-parent": "issues.checklistTests",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2644"
+    },
+    "IssuesFinishCheck": {
+      "type": "boolean",
+      "default": true,
+      "description": "Vor dem Beenden eines Issues prüfen (issues.finishCheck): „Beenden“ zeigt zuerst die offenen Punkte der Checkliste, das letzte Ergebnis der betroffenen Tests und neue Atlas-Befunde in geänderten Zeilen. Der Dialog sperrt nichts: „Trotzdem beenden“ und „Ohne Prüfung beenden“ gibt es immer. Atlas startet dabei keine Tests und keinen Build. Ohne geht „Beenden“ gleich weiter.",
+      "x-key": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2053"
+    },
+    "IssuesFinishCheckTests": {
+      "type": "boolean",
+      "default": true,
+      "description": "Beim Beenden die letzten Ergebnisse der betroffenen Tests zeigen (issues.finishCheck.tests), mit „Jetzt laufen lassen“. Braucht das Modul Tests; ohne steht dort „nicht geprüft“.",
+      "x-key": "issues.finishCheck.tests",
+      "x-parent": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2053"
+    },
+    "IssuesFinishCheckFindings": {
+      "type": "boolean",
+      "default": true,
+      "description": "Beim Beenden neue Atlas-Befunde in geänderten Zeilen zeigen (issues.finishCheck.findings), verglichen mit dem Abzweig vom Zweig aus issues.branchBase; bei SVN nur mit dem letzten übertragenen Stand. Ein Klick springt zur Stelle.",
+      "x-key": "issues.finishCheck.findings",
+      "x-parent": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2053"
+    },
+    "IssuesFinishCheckTimeoutSeconds": {
+      "type": "integer",
+      "default": 20,
+      "minimum": 5,
+      "maximum": 120,
+      "description": "Sekunden, nach denen die Prüfung beim Beenden endet (issues.finishCheck.timeoutSeconds); was bis dahin fehlt, steht als „nicht geprüft“ im Dialog.",
+      "x-key": "issues.finishCheck.timeoutSeconds",
+      "x-parent": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-issue": "#2053"
+    },
     "IssuesChecklistStatus": {
       "type": "boolean",
       "default": true,
@@ -13288,6 +13375,42 @@
       "x-page": "Issue-Tracker",
       "x-control": "Auswahl",
       "x-issue": "#2128"
+    },
+    "IssuesMentions": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offene Issues, die eine Unit nennen (Name der Unit, Klasse, Methode, „Datei.pas:120“ oder Permalink): Leiste über dem Editor mit „Anzeigen“ und „Für diese Unit ausblenden“, Marken mit der Kennung am Zeilenende und der Befehl „Offene Issues zu dieser Unit“. Atlas holt dafür höchstens stündlich im Hintergrund die offenen Issues des Projekts und merkt sich nur die genannten Stellen, nicht den Text. Aus: keine Abfrage, keine Leiste, kein Befehl.",
+      "x-key": "issues.mentions",
+      "x-area": "issues",
+      "x-feature": "IssueMentions",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2139"
+    },
+    "IssuesMentionsComments": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offene Issues zu einer Unit: auch die Kommentare durchsuchen. Aus: nur Titel und Beschreibung.",
+      "x-key": "issues.mentions.comments",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2139"
+    },
+    "IssuesMentionsMinimumKind": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "symbol",
+        "line"
+      ],
+      "default": "symbol",
+      "description": "Offene Issues zu einer Unit: welche Nennung eine Marke am Zeilenende bekommt. unit = auch der bloße Name der Unit (Marke am Kopf der Unit), symbol = Klassen und Methoden, line = nur Methoden, von denen das Issue eine Zeile nennt. Leiste und Befehl zählen immer alle Nennungen.",
+      "x-key": "issues.mentions.minimumKind",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Auswahl",
+      "x-issue": "#2139"
     },
     "IssuesPreviewLinks": {
       "type": "boolean",

@@ -50,9 +50,12 @@ uses
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.IDE.Tracker.Issues.KnownErrorSearch,
+  Atlas.IDE.Tracker.Issues.TrackerAccess,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
+  Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.IssueTests,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.Services;
@@ -98,15 +101,8 @@ end;
 
 // Im Hintergrund-Thread: Token aus dem Anmeldespeicher, ohne Dialog; ohne Token kein Transport (kein Netz).
 function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
-var
-  mAccess: IAtlasTrackerAccess;
 begin
-  Result := nil;
-  mAccess := GAccess;
-  if mAccess <> nil then
-  begin
-    Result := mAccess.Transport(AProvider, ATarget);
-  end;
+  Result := TAtlasTrackerAccess.TransportOver(GAccess, AProvider, ATarget);
 end;
 
 function CredentialsOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean;
@@ -160,6 +156,15 @@ begin
   TAtlasOptionsRegistration.ShowSetting(cSettingQueries);
 end;
 
+/// <summary>„Jetzt abfragen“ holt auch die offenen Issues zu den Units (#2139) neu.</summary>
+procedure RequeryMentions;
+begin
+  if TAtlasTrackerShellMentions.Current <> nil then
+  begin
+    TAtlasTrackerShellMentions.Current.Expire;
+  end;
+end;
+
 function CreateIssues: TAtlasIdeIssues;
 var
   mHooks: TAtlasIdeIssuesHooks;
@@ -174,6 +179,8 @@ begin
   mHooks.AssignProject := AssignProject;
   mHooks.EditQueries := EditQueries;
   mHooks.CommentAssist := TAtlasTrackerAdapters.CommentAssist();
+  mHooks.Requeried := RequeryMentions;
+  mHooks.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
   Result.Context.Hooks := mHooks;
 end;
 
@@ -214,12 +221,16 @@ begin
   begin
     GTiles := GTiles + [TAtlasTrackerAdapters.ProvideReview(AScope, GIssues.Services.Tracking.Review)];
   end;
+  // Tests zu den Punkten der Checkliste (#2644) und Prüfung beim Beenden (#2053): Ende der Läufe, Kommen und Gehen
+  // des Moduls Tests.
+  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Tests, GIssues.Services.Finish.TestsFinished);
 end;
 
 procedure StopIssues;
 var
   mIndex: Integer;
 begin
+  TAtlasTrackerShellIssueTests.Stop;
   // Zuerst Kacheln und „Issue anlegen“: Die Seite gibt ihre Ansichten frei, solange die Quelle noch läuft.
   for mIndex := High(GTiles) downto 0 do
   begin

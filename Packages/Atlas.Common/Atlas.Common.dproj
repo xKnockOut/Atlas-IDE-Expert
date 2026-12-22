@@ -163,6 +163,7 @@
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.Anonymizer.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.BugReport.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CheckMemory.pas"/>
+        <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CheckCache.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.CheckProfile.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerPackage.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ShutdownRest.pas"/>
@@ -223,6 +224,7 @@
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.OrderedRun.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.FindingsJson.pas"/>
         <DCCReference Include="Source\Checks\Atlas.Common.Checks.FindingsCache.pas"/>
+        <DCCReference Include="Source\Checks\Atlas.Common.Checks.FindingsReuse.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Suppressions.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.BulkFix.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Filter.pas"/>

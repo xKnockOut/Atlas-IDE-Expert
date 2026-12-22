@@ -47,12 +47,12 @@ type
     procedure RunAsJson;
     [Test]
     procedure DependentsOfFindsUsesAndIncludes;
-    /// <summary>Projektstufe startet die Prüfung, das Ende desselben Aufbaus nicht noch einmal.</summary>
+    /// <summary>Befund-Cache (#3957): Beginn vor der ersten Datei, Ende mit der Nummer desselben Laufs.</summary>
     [Test]
-    procedure IndexGateRechecksOncePerBuild;
-    /// <summary>Ohne Projektstufe (abgebrochen, Projekt entfernt) startet das Ende die Prüfung.</summary>
+    procedure RunEventsFrameTheFiles;
+    /// <summary>Einzelne Dateien (Affected) sind kein ganzer Lauf: kein Beginn.</summary>
     [Test]
-    procedure IndexGateRechecksAtEndWithoutProjectStage;
+    procedure AffectedFilesStartNoRun;
     /// <summary>#1356: Zeitprofil des Laufs; eine Unit mit zwei Versuchen zählt mit beiden.</summary>
     [Test]
     procedure ProfileListsSlowestUnits;
@@ -152,6 +152,10 @@ type
     function Collect: TJSONArray;
     function Ids: TDictionary<string, string>;
     function Logged: string;
+    /// <summary>Hängt AText an die Meldungen (unter Lock).</summary>
+    procedure Note(const AText: string);
+    /// <summary>Schreibt Beginn und Ende der Läufe und jede Datei in die Meldungen.</summary>
+    procedure NoteRuns;
   end;
 
 { TFixture }
@@ -434,6 +438,36 @@ begin
   finally
     TMonitor.Exit(Lock);
   end;
+end;
+
+procedure TFixture.Note(const AText: string);
+begin
+  TMonitor.Enter(Lock);
+  try
+    Lines.Add(AText);
+  finally
+    TMonitor.Exit(Lock);
+  end;
+end;
+
+procedure TFixture.NoteRuns;
+begin
+  Check.OnLog := nil;
+  Check.RunStarted :=
+    procedure(ARun: Integer)
+    begin
+      Note('+' + IntToStr(ARun));
+    end;
+  Check.BeforeFile :=
+    procedure
+    begin
+      Note('Datei');
+    end;
+  Check.RunFinished :=
+    procedure(ARun: Integer)
+    begin
+      Note('-' + IntToStr(ARun));
+    end;
 end;
 
 function UriOf(AReport: TJSONValue): string;
@@ -962,41 +996,53 @@ begin
   Assert.AreEqual(0, Integer(Length(mFound)));
 end;
 
-procedure TLspWorkspaceCheckTests.IndexGateRechecksOncePerBuild;
+
+procedure TLspWorkspaceCheckTests.RunEventsFrameTheFiles;
 var
-  mGate: TWorkspaceCheckIndexGate;
+  mFixture: TFixture;
 begin
-  mGate := TWorkspaceCheckIndexGate.Create;
+  mFixture := TFixture.Create;
   try
-    mGate.IndexStarted;
-    Assert.IsTrue(mGate.Recheck(True), 'Projektstufe');
-    Assert.IsFalse(mGate.Recheck(False), 'Ende desselben Aufbaus');
-    Assert.IsFalse(mGate.Recheck(False), 'Ende eines weiteren Projekts der Gruppe');
-    // Nächster Aufbau (Gruppenwechsel, neuer Projektkontext): wieder einmal.
-    mGate.IndexStarted;
-    Assert.IsTrue(mGate.Recheck(True));
-    Assert.IsFalse(mGate.Recheck(False));
+    mFixture.NoteRuns;
+    mFixture.Check.Want;
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'erster Lauf');
+    // Das Ende kommt nach dem Freigeben der Sperre.
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.Logged.Contains('-1');
+      end, 2000), 'Ende gemeldet');
+    mFixture.Check.Start(True);
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'zweiter Lauf');
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.Logged.Contains('-2');
+      end, 2000), 'zweites Ende gemeldet');
+    Assert.AreEqual('+1 Datei Datei Datei -1 +2 Datei Datei Datei -2',
+      string.Join(' ', mFixture.Logged.Split([#13, #10], TStringSplitOptions.ExcludeEmpty)));
   finally
-    mGate.Free;
+    mFixture.Free;
   end;
 end;
 
-procedure TLspWorkspaceCheckTests.IndexGateRechecksAtEndWithoutProjectStage;
+procedure TLspWorkspaceCheckTests.AffectedFilesStartNoRun;
 var
-  mGate: TWorkspaceCheckIndexGate;
+  mFixture: TFixture;
 begin
-  mGate := TWorkspaceCheckIndexGate.Create;
+  mFixture := TFixture.Create;
   try
-    mGate.IndexStarted;
-    Assert.IsTrue(mGate.Recheck(False), 'erstes Ende');
-    Assert.IsFalse(mGate.Recheck(False), 'zweites Ende');
-    // Eine Projektstufe startet immer: Ihr Index ist neuer als jeder frühere Lauf.
-    Assert.IsTrue(mGate.Recheck(True));
+    mFixture.Check.Want;
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'erster Lauf');
+    mFixture.NoteRuns;
+    mFixture.Check.Affected(TArray<string>.Create(cFileA), False);
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'geänderte Datei');
+    Assert.AreEqual(4, mFixture.Check.Computed);
+    Assert.DoesNotContain(mFixture.Logged, '+');
   finally
-    mGate.Free;
+    mFixture.Free;
   end;
 end;
-
 
 procedure TLspWorkspaceCheckTests.ProfileListsSlowestUnits;
 var

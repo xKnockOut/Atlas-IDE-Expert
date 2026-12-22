@@ -346,9 +346,9 @@ var
 begin
   if FCandidates = nil then
   begin
-    FCandidates := TPublicMemberFiles.Create(FContext.Index, FFiles);
+    FCandidates := TPublicMemberFiles.Create(FFiles);
   end;
-  if not FCandidates.Candidates([AName], mPlaces) then
+  if not FCandidates.Candidates(FContext.Index, [AName], mPlaces) then
   begin
     Exit(FFiles);
   end;

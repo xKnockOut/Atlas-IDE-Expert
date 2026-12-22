@@ -24,6 +24,8 @@ type
     FServer: TMcpServer;
     FStarted: Boolean;
     FLanguage: TTextLanguage;
+    /// <summary>Hält Server und Dienste an und gibt sie frei.</summary>
+    procedure Stop;
   public
     constructor Create;
     destructor Destroy; override;
@@ -34,6 +36,8 @@ type
     /// <summary>Dienste, Server über ConfigureServer (ARestricted), Laden der Gruppe mit den globalen Einstellungen
     /// AGlobalSettings (JSON wie settings.json) und Warten auf den Index.</summary>
     procedure Start(ARestricted: Boolean = False; const AGlobalSettings: string = '');
+    /// <summary>Neuer Server auf demselben Ordner samt Index-Cache, wie nach einem Neustart.</summary>
+    procedure Restart;
     /// <summary>Text der Antwort von AName mit AArguments (JSON); AIsError aus isError.</summary>
     function Call(const AName, AArguments: string; out AIsError: Boolean): string;
     /// <summary>Text der Antwort; der Aufruf muss gelingen.</summary>
@@ -122,14 +126,27 @@ begin
   WriteFile('Lager.pas', LagerText);
 end;
 
-destructor TTestMcpProject.Destroy;
+procedure TTestMcpProject.Stop;
 begin
   if FStarted then
   begin
     FServices.Group.Stop;
-    FServer.Free;
+    FreeAndNil(FServer);
     FServices.Free;
+    FServices := Default(TMcpServices);
+    FStarted := False;
   end;
+end;
+
+procedure TTestMcpProject.Restart;
+begin
+  Stop;
+  Start;
+end;
+
+destructor TTestMcpProject.Destroy;
+begin
+  Stop;
   FLogger := nil;
   // Die Ordnerlisten teilen alle Arbeitsbereiche des Prozesses; je Testordner bliebe sonst ein Eintrag stehen.
   TSharedUnitListings.Clear;

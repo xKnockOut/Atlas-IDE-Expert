@@ -74,6 +74,8 @@ type
     /// und Laden.</summary>
     [Test]
     procedure TwinTriggerOption;
+    [Test]
+    procedure TwinSnapshotOption;
     /// <summary>Laufendes Programm vor dem Build beenden (#551): build.stopRunningProgram mit Vorgabe ask,
     /// Normalisieren, Speichern und Laden.</summary>
     [Test]
@@ -677,6 +679,21 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.AreEqual('commit', mLoaded.BuildTwinTrigger, 'gespeichert und geladen');
+end;
+
+procedure TAtlasBuildDebugSettingsTests.TwinSnapshotOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildTwinSnapshot, 'standardmäßig aus einer Kopie des Arbeitsstands');
+  mSettings.BuildTwinSnapshot := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildTwinSnapshot, 'gespeichert und geladen');
 end;
 
 procedure TAtlasBuildDebugSettingsTests.VersionInfoOptions;

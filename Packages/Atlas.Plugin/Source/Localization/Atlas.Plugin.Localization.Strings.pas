@@ -199,6 +199,8 @@ type
     /// <summary>„vom Compiler bestätigt (E2035)“ (#1024); ohne AShowCode bzw. ohne Code nur „vom Compiler
     /// bestätigt“.</summary>
     class function CompilerConfirmed(const ACode: string; AShowCode: Boolean): string; static;
+    /// <summary>Ganze Zahl mit Tausendertrennung der aktuellen Sprache: „8.914“ bzw. „8,914“.</summary>
+    class function Grouped(AValue: Int64): string; static;
     /// <summary>Sprache aller Plugin-Texte (TAtlasTextLanguage.Current).</summary>
     class property Language: TAtlasLanguage read GetLanguage write SetLanguage;
   end;
@@ -873,6 +875,17 @@ begin
   begin
     Result := Text(TAtlasTextId.ProblemsCompilerConfirmed);
   end;
+end;
+
+class function TAtlasStrings.Grouped(AValue: Int64): string;
+const
+  cSeparators: array[TAtlasLanguage] of Char = ('.', ',');
+var
+  mSettings: TFormatSettings;
+begin
+  mSettings := TFormatSettings.Invariant;
+  mSettings.ThousandSeparator := cSeparators[Language];
+  Result := FormatFloat('#,##0', AValue, mSettings);
 end;
 
 initialization

@@ -50,6 +50,10 @@ type
     /// </summary>
     [Test]
     procedure BelowLeftAndShownCaption;
+    /// <summary>OuterHeight zählt oberen und unteren Rand nur mit AlignWithMargins und Verborgenes gar nicht.
+    /// </summary>
+    [Test]
+    procedure OuterHeightCountsMarginsAndSkipsHidden;
     /// <summary>CanFocusNow: ohne Fenster bzw. bei gesperrtem Formular False (CanFocus allein sagt dort True),
     /// gezeigt und freigegeben True.</summary>
     [Test]
@@ -79,6 +83,9 @@ const
   cOldHeight = 10;
   cNewHeight = 25;
   cOffScreen = 10000;
+  cMarginAside = 7;
+  cMarginTop = 2;
+  cMarginBottom = 4;
 
 { TAtlasControlsTests }
 
@@ -343,6 +350,24 @@ begin
     Assert.AreEqual('', TAtlasControls.ShownCaption(mLabel));
   finally
     mForm.Free;
+  end;
+end;
+
+procedure TAtlasControlsTests.OuterHeightCountsMarginsAndSkipsHidden;
+var
+  mPanel: TPanel;
+begin
+  mPanel := TPanel.Create(nil);
+  try
+    mPanel.Height := cNewHeight;
+    mPanel.Margins.SetBounds(cMarginAside, cMarginTop, cMarginAside, cMarginBottom);
+    Assert.AreEqual(cNewHeight, TAtlasControls.OuterHeight(mPanel), 'Rand gilt nicht');
+    mPanel.AlignWithMargins := True;
+    Assert.AreEqual(cNewHeight + cMarginTop + cMarginBottom, TAtlasControls.OuterHeight(mPanel), 'mit Rand');
+    mPanel.Visible := False;
+    Assert.AreEqual(0, TAtlasControls.OuterHeight(mPanel), 'verborgen');
+  finally
+    mPanel.Free;
   end;
 end;
 

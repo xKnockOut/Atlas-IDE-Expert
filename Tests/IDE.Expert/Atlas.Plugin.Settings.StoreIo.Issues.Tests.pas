@@ -44,6 +44,9 @@ type
     procedure IssuesGitHubStateOptions;
     [Test]
     procedure IssuesGitHubPullRequestOptions;
+    /// <summary>issues.finishCheck.timeoutSeconds (#2053): Vorgabe, Grenzen, Laden und Speichern.</summary>
+    [Test]
+    procedure IssuesFinishCheckTimeout;
     [Test]
     procedure IssuesTimeOptions;
     /// <summary>Kommentar-Editor (#1278): Schalter und Textbausteine mit Vorgaben, Normalisieren und
@@ -492,6 +495,18 @@ begin
   Assert.AreEqual(TAtlasPluginSettings.cIssuesStartRemember,
     TAtlasMyIssues.StartName(TAtlasIssueStart.Remember));
 end;
+/// <summary>Checkliste samt Tests (#2644) und Prüfung beim Beenden (#2053): Vorgaben.</summary>
+procedure AssertIssueChecklistDefaults(const ASettings: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ASettings.IssuesPreviewChecklists);
+  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
+  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
+  Assert.IsTrue(ASettings.IssuesFinishCheck, 'Prüfung beim Beenden an');
+  Assert.IsTrue(ASettings.IssuesFinishCheckTests, 'Abschnitt Tests an');
+  Assert.IsTrue(ASettings.IssuesFinishCheckFindings, 'Abschnitt Befunde an');
+  Assert.IsTrue(ASettings.IssuesChecklistStatus);
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
@@ -525,8 +540,10 @@ begin
   Assert.IsTrue(ASettings.IssuesBlameLinks);
   Assert.IsTrue(ASettings.IssuesBlamePullRequests);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
-  Assert.IsTrue(ASettings.IssuesPreviewChecklists);
-  Assert.IsTrue(ASettings.IssuesChecklistStatus);
+  Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
+  Assert.IsFalse(ASettings.IssuesMentionsComments);
+  Assert.AreEqual('symbol', ASettings.IssuesMentionsMinimumKind);
+  AssertIssueChecklistDefaults(ASettings);
   Assert.IsTrue(ASettings.IssuesShareWithAssistants, 'begonnenes Issue für KI-Assistenten (#2051) an');
   Assert.IsTrue(ASettings.IssuesDebugKnownErrors, 'bekannte Fehler beim Exception-Halt (#2460) an');
   Assert.IsTrue(ASettings.IssuesStatusState, 'Zustand im Statusfeld (#2124) an');
@@ -637,6 +654,31 @@ begin
   Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
 end;
 
+/// <summary>Fenster Atlas-Issue: alle Werte von der Vorgabe abweichend setzen.</summary>
+procedure SetIssueWindowOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesPreview := False;
+  ASettings.IssuesPreviewIssueLinks := False;
+  ASettings.IssuesPreviewComments := False;
+  ASettings.IssuesCodeLinks := False;
+  ASettings.IssuesPreviewChecklists := False;
+  ASettings.IssuesChecklistTests := False;
+  ASettings.IssuesChecklistTestsAutoCheck := True;
+  ASettings.IssuesFinishCheck := False;
+  ASettings.IssuesFinishCheckTests := False;
+  ASettings.IssuesFinishCheckFindings := False;
+  ASettings.IssuesChecklistStatus := False;
+  ASettings.IssuesShareWithAssistants := False;
+end;
+
+/// <summary>Offene Issues zur Unit (#2139): von der Vorgabe abweichend setzen.</summary>
+procedure SetIssueMentionOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesMentions := True;
+  ASettings.IssuesMentionsComments := True;
+  ASettings.IssuesMentionsMinimumKind := 'LINE';
+end;
+
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -663,14 +705,9 @@ begin
   ASettings.IssuesBranchBase := 'trunk';
   ASettings.IssuesCommitPattern := '{kennung}: ';
   ASettings.TrackerLogin := False;
-  ASettings.IssuesPreview := False;
-  ASettings.IssuesPreviewIssueLinks := False;
-  ASettings.IssuesPreviewComments := False;
-  ASettings.IssuesCodeLinks := False;
+  SetIssueWindowOptions(ASettings);
   SetBlameOptions(ASettings);
-  ASettings.IssuesPreviewChecklists := False;
-  ASettings.IssuesChecklistStatus := False;
-  ASettings.IssuesShareWithAssistants := False;
+  SetIssueMentionOptions(ASettings);
   ASettings.IssuesDebugKnownErrors := False;
   ASettings.IssuesStatusState := False;
   ASettings.IssuesSprintOnStart := 'ALWAYS';
@@ -698,6 +735,32 @@ begin
   ASettings.IssuesAttachMaxImageWidth := 1280;
   ASettings.IssuesAttachRaiseProgram := False;
 end;
+
+/// <summary>Fenster Atlas-Issue: gespeicherte Werte gelesen.</summary>
+procedure AssertIssueWindowLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsFalse(ALoaded.IssuesPreview);
+  Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
+  Assert.IsFalse(ALoaded.IssuesPreviewComments);
+  Assert.IsFalse(ALoaded.IssuesCodeLinks);
+  Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
+  Assert.IsFalse(ALoaded.IssuesChecklistTests);
+  Assert.IsTrue(ALoaded.IssuesChecklistTestsAutoCheck);
+  Assert.IsFalse(ALoaded.IssuesFinishCheck);
+  Assert.IsFalse(ALoaded.IssuesFinishCheckTests);
+  Assert.IsFalse(ALoaded.IssuesFinishCheckFindings);
+  Assert.IsFalse(ALoaded.IssuesChecklistStatus);
+  Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
+end;
+
+/// <summary>Offene Issues zur Unit (#2139): gespeicherte Werte gelesen.</summary>
+procedure AssertIssueMentionsLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ALoaded.IssuesMentions);
+  Assert.IsTrue(ALoaded.IssuesMentionsComments);
+  Assert.AreEqual('line', ALoaded.IssuesMentionsMinimumKind, 'auf den bekannten Wert gebracht');
+end;
+
 /// <summary>Meine Issues: gespeicherte Werte gelesen.</summary>
 procedure AssertIssuesLoaded(const ALoaded: TAtlasPluginSettings);
 begin
@@ -723,15 +786,10 @@ begin
   Assert.AreEqual('trunk', ALoaded.IssuesBranchBase);
   Assert.AreEqual('{kennung}: ', ALoaded.IssuesCommitPattern);
   Assert.IsFalse(ALoaded.TrackerLogin);
-  Assert.IsFalse(ALoaded.IssuesPreview);
-  Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
-  Assert.IsFalse(ALoaded.IssuesPreviewComments);
-  Assert.IsFalse(ALoaded.IssuesCodeLinks);
+  AssertIssueWindowLoaded(ALoaded);
   AssertBlameLoaded(ALoaded);
+  AssertIssueMentionsLoaded(ALoaded);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
-  Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
-  Assert.IsFalse(ALoaded.IssuesChecklistStatus);
-  Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);
   Assert.IsFalse(ALoaded.IssuesStatusState);
   Assert.AreEqual('always', ALoaded.IssuesSprintOnStart, 'auf den bekannten Wert gebracht');
@@ -959,6 +1017,27 @@ begin
   Assert.AreEqual('{closes}', mLoaded.IssuesGitHubPrBody);
   Assert.IsTrue(mLoaded.IssuesGitHubPrDraft);
 end;
+procedure TAtlasIssueSettingsTests.IssuesFinishCheckTimeout;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual(TAtlasPluginSettings.cDefaultIssuesFinishCheckSeconds, mSettings.IssuesFinishCheckTimeoutSeconds);
+  mSettings.IssuesFinishCheckTimeoutSeconds := 0;
+  mSettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinIssuesFinishCheckSeconds, mSettings.IssuesFinishCheckTimeoutSeconds);
+  mSettings.IssuesFinishCheckTimeoutSeconds := 500;
+  mSettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxIssuesFinishCheckSeconds, mSettings.IssuesFinishCheckTimeoutSeconds);
+  mSettings.IssuesFinishCheckTimeoutSeconds := 45;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual(45, mLoaded.IssuesFinishCheckTimeoutSeconds);
+end;
+
 procedure TAtlasIssueSettingsTests.IssuesTimeOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

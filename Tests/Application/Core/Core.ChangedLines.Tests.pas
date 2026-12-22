@@ -18,6 +18,13 @@ type
     procedure UncommittedComparesWithHead;
     [Test]
     procedure BranchUsesMergeBaseWithMainAndUncommitted;
+    /// <summary>Ein eigener Zweig ersetzt main (#2053).</summary>
+    [Test]
+    procedure BranchUsesTheRequestedRef;
+    /// <summary>Ist der Abzweig der letzte übertragene Stand, sagt die Antwort es; bei anderen Basen nie (#2053).
+    /// </summary>
+    [Test]
+    procedure BranchWithoutOwnCommitsIsNamed;
     [Test]
     procedure BranchWithoutUncommitted;
     [Test]
@@ -119,6 +126,40 @@ begin
     Assert.IsTrue(mChanges.LoadedUncommitted);
     Assert.IsTrue(TChangedBase.Branch = mAnswer.Base);
     Assert.AreEqual('main', mAnswer.Ref);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreChangedLinesTests.BranchUsesTheRequestedRef;
+var
+  mChanges: TVcsChangesFake;
+  mQuery: TCoreChangedQuery;
+  mAnswer: TChangedLinesAnswer;
+begin
+  mQuery := Query(TChangedBase.Branch, 0, True);
+  mQuery.Ref := 'develop';
+  mChanges := TVcsChangesFake.Create(False);
+  try
+    mAnswer := TCoreChangedLines.Determine(mChanges, mQuery, cNow);
+    Assert.AreEqual('develop', mChanges.LoadedRef);
+    Assert.IsTrue(mChanges.LoadedMergeBase);
+    Assert.AreEqual('develop', mAnswer.Ref);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreChangedLinesTests.BranchWithoutOwnCommitsIsNamed;
+var
+  mChanges: TVcsChangesFake;
+begin
+  mChanges := TVcsChangesFake.Create(False);
+  try
+    Assert.IsFalse(TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow).AtHead);
+    mChanges.AtHead := True;
+    Assert.IsTrue(TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow).AtHead);
+    Assert.IsFalse(TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, True), cNow).AtHead);
   finally
     mChanges.Free;
   end;

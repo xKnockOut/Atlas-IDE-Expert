@@ -29,6 +29,8 @@ type
     procedure BuildTasks;
     /// <summary>Baut die Einstellungen zu gemerkten Ständen und langsamen Builds.</summary>
     procedure BuildSnapshots;
+    /// <summary>Baut die Einstellungen des Bau-Zwillings (#2303).</summary>
+    procedure BuildTwin;
   protected
     procedure BuildRows; override;
   public
@@ -124,16 +126,7 @@ begin
   Switch('build.checkDcus', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsCheckDcus));
   // Alle Kombinationen bauen (#553).
   Line('build.matrix', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildMatrix));
-  // Bau-Zwilling (#2303).
-  Switch('build.twin.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinEnabled));
-  Line('build.twin.script', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinScript));
-  Line('build.twin.targets', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTargets));
-  // Reihenfolge wie cBuildTwinTriggerNames.
-  Choice('build.twin.trigger', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTrigger),
-    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerManual),
-    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerCommit),
-    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerIdle)],
-    [cBuildTwinTriggerNames[0], cBuildTwinTriggerNames[1], cBuildTwinTriggerNames[2]]);
+  BuildTwin;
   // Versionsinfo aller Konfigurationen (#790); Reihenfolge wie cVersionAutoIncrementNames.
   Switch('dialogs.versionInfo', TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.SettingsWindow));
   Choice('dialogs.versionInfo.autoIncrement',
@@ -241,6 +234,21 @@ begin
   end;
   Choice('build.onOpenPlatform', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsOpenBuildPlatform), mPlatforms,
     mPlatforms);
+end;
+
+procedure TAtlasBuildSettingsSection.BuildTwin;
+begin
+  Switch('build.twin.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinEnabled));
+  Line('build.twin.script', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinScript));
+  Line('build.twin.targets', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTargets));
+  // Reihenfolge wie cBuildTwinTriggerNames.
+  Choice('build.twin.trigger', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTrigger),
+    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerManual),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerCommit),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTriggerIdle)],
+    [cBuildTwinTriggerNames[0], cBuildTwinTriggerNames[1], cBuildTwinTriggerNames[2]]);
+  Switch('build.twin.snapshot', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinSnapshot));
+  Line('build.twin.tests', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTests));
 end;
 
 procedure TAtlasBuildSettingsSection.BuildSnapshots;

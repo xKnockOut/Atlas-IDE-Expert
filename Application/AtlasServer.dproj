@@ -297,6 +297,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Verdicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Files.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PublicMembers.Area.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Published.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Recursion.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Registration.Compiler.pas"/>
@@ -548,6 +549,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.TestUnits.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Workspaces.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Settings.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.ProjectFindings.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.RuleContext.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Ide.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Mcp.pas"/>
@@ -659,6 +661,8 @@
         <DCCReference Include="Source\Core\Core.Linter.IndexCoverage.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsCache.pas"/>
+        <DCCReference Include="Source\Core\Core.FindingsCache.pas"/>
+        <DCCReference Include="Source\Core\Core.ProjectFindings.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.LibraryNames.pas"/>
@@ -1115,6 +1119,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ProjectOptionSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitSources.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.MentionNames.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ConditionalOverview.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas"/>
