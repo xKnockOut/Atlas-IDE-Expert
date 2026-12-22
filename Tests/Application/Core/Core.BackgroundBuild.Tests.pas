@@ -103,6 +103,9 @@ type
     procedure WithoutPowerShellNamesIt;
     [Test]
     procedure WithoutAnyWayNamesTheReason;
+    /// <summary>Fehlt Delphi ganz, nennt der Grund die Version, nicht Starter Edition oder zweite IDE.</summary>
+    [Test]
+    procedure MissingInstallationIsNamed;
     [Test]
     procedure OtherFilesAreRefused;
     [Test]
@@ -262,6 +265,12 @@ end;
 function OneVersion: TArray<string>;
 begin
   Result := [cVersion];
+end;
+
+/// <summary>Kein Delphi installiert.</summary>
+function NoVersion: TArray<string>;
+begin
+  Result := nil;
 end;
 
 /// <summary>Erzeuger der Installation unter ARoot.</summary>
@@ -763,6 +772,26 @@ begin
   Assert.Contains(FReport.Error, 'Build-Ide.ps1');
   Assert.AreEqual(0, Integer(Length(GScene.Calls)), 'ohne dcc32.exe auch kein Probelauf');
   Assert.Contains(FEmitted, '{"error":');
+end;
+
+procedure TCoreBackgroundBuildTests.MissingInstallationIsNamed;
+begin
+  AddProject('App', '');
+  FRequest.Target := PathOf('App.dproj');
+  FHost.Factories.InstalledVersions := NoVersion;
+  FSettings.DelphiVersion := '23.0';
+  Run;
+  Assert.Contains(FReport.Error, 'Delphi 12');
+  Assert.DoesNotContain(FReport.Error, 'Starter');
+  FRequest.Wish := TTwinWish.Compiler;
+  Run;
+  Assert.Contains(FReport.Error, 'Delphi 12');
+  Assert.DoesNotContain(FReport.Error, 'build.twin.way', 'auch eine zweite IDE gibt es nicht');
+  // Mit abgeschaltetem Compiler bleibt das der Grund.
+  FSettings.Compiler.Backend := TCompilerBackendSetting.Off;
+  Run;
+  Assert.Contains(FReport.Error, 'compiler.backend');
+  Assert.AreEqual(0, Integer(Length(GScene.Calls)));
 end;
 
 procedure TCoreBackgroundBuildTests.OtherFilesAreRefused;

@@ -83,6 +83,7 @@ uses
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,
@@ -95,7 +96,8 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked, NoFolder);
+  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked, NoFolder,
+    NoInstallation);
 
 {$SCOPEDENUMS OFF}
 
@@ -110,7 +112,9 @@ const
     (De: 'Keine PowerShell gefunden; die zweite IDE startet Tools\Build-Ide.ps1';
     En: 'No PowerShell found; Tools\Build-Ide.ps1 starts the second IDE'),
     (De: '%s wird gerade schon gebaut (%s ist gesperrt)'; En: '%s is already being built (%s is locked)'),
-    (De: 'Der Ordner %s lässt sich nicht beschreiben: %s'; En: 'The folder %s cannot be written: %s'));
+    (De: 'Der Ordner %s lässt sich nicht beschreiben: %s'; En: 'The folder %s cannot be written: %s'),
+    (De: 'Keine nutzbare Installation von %s gefunden (Version aus delphiVersion, sonst aus dem Projekt)';
+    En: 'No usable installation of %s found (version from delphiVersion, otherwise from the project)'));
 
   /// <summary>Endung einer Projektgruppe.</summary>
   cGroupExtension = '.groupproj';
@@ -387,15 +391,24 @@ end;
 function TBuildJob.ChooseWay: TTwinWayChoice;
 var
   mEdition: TCompilerEdition;
+  mNeedsCompiler: Boolean;
 begin
   // Wer die zweite IDE oder gar keinen Compiler will, braucht keinen Probelauf.
   mEdition := TCompilerEdition.Unknown;
-  if (FRequest.Wish <> TTwinWish.SecondIde) and (FSettings.Compiler.Backend <> TCompilerBackendSetting.Off) then
+  mNeedsCompiler := (FRequest.Wish <> TTwinWish.SecondIde) and
+    (FSettings.Compiler.Backend <> TCompilerBackendSetting.Off);
+  if mNeedsCompiler then
   begin
     mEdition := Edition;
   end;
   Result := TTwinWays.ChooseWished(FRequest.Wish, TCompilerBackends.Choose(FSettings.Compiler.Backend, mEdition),
     mEdition, (FRequest.Script <> '') and TFile.Exists(FRequest.Script));
+  if mNeedsCompiler and (Result.Way = TTwinWay.None) and (FInstallation.BdsRoot = '') then
+  begin
+    // Der Grund zu Missing nennte die Starter Edition und riete zur zweiten IDE; ohne Delphi hilft beides nicht.
+    Result.Reason := cTexts[TBackgroundBuildText.NoInstallation].Fmt([
+      TDelphiVersions.ProductName(FInstallation.Version)]);
+  end;
 end;
 
 function TBuildJob.Needed(const AProject: string): TArray<string>;
