@@ -3113,6 +3113,7 @@ uses
   Atlas.Plugin.Outline.Model in '..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas',
   Atlas.Plugin.Outline.Model.Tests in 'IDE.Expert\Atlas.Plugin.Outline.Model.Tests.pas',
   Atlas.Core.Outline.TestSupport in 'IDE.Expert\Atlas.Core.Outline.TestSupport.pas',
+  Atlas.IDE.Editor.Outline.TestSupport in 'IDE.Expert\Atlas.IDE.Editor.Outline.TestSupport.pas',
   Atlas.IDE.Editor.Outline.Hosting.Frame in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.pas' {AtlasOutlineFrame: TFrame},
   Atlas.IDE.Editor.Outline.Hosting.Frame.Parts in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Parts.pas',
   Atlas.IDE.Editor.Outline.Hosting.Frame.Rows in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Rows.pas',

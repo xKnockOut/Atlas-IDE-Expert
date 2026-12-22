@@ -12,6 +12,8 @@
 ///   implementation-Teil gehören zu keinem Eintrag.
 /// - MovedDown rückt die Blöcke vorher an die Grenzen der Methoden: Ein Zeilenvergleich darf eine neue Methode auch
 ///   vom „end;“ der Methode darüber bis zu ihrem „begin“ melden, dann wären beide geändert statt eine neu.
+/// - TAtlasOutlineChangeFollower fragt den Vergleich im Takt der Gliederung, weil es keine Meldung über einen neuen
+///   gibt, und sagt, wann er sich geändert hat.
 /// - Own nennt die Treffer für den Filter „Nur geänderte“: bei Typen nur, was nicht schon ein Mitglied zeigt.</remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.ChangePlan;
 
@@ -20,6 +22,7 @@ interface
 uses
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
 
 type
@@ -55,12 +58,39 @@ type
     class function SameRows(const ALeft, ARight: TAtlasOutlineChangeSet; AOnlyChanged: Boolean): Boolean; static;
   end;
 
+  /// <summary>Letzter Vergleichsstand der gezeigten Datei; leer (Default) ohne.</summary>
+  TAtlasOutlineChangeFollower = record
+  private
+    FFileName: string;
+    FKnown: Boolean;
+    /// <summary>Änderungen, wie zuletzt geliefert; nur zum Vergleich mit dem nächsten Takt.</summary>
+    FDelivered: TAtlasLineChangeList;
+    FChanges: TAtlasLineChangeList;
+    /// <summary>Im letzten Takt fehlten die Änderungen zum ersten Mal.</summary>
+    FGone: Boolean;
+    /// <summary>Vergisst den Stand; True, wenn es einen gab.</summary>
+    function Forget: Boolean;
+    /// <summary>Übernimmt AKnown und die gelieferten Änderungen ADelivered für die Zeilen ALines.</summary>
+    procedure Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList; const ALines: TArray<string>);
+  public
+    /// <summary>Ein Takt: fragt ASource nach dem Vergleich zu AFileName; AText ist der Text, zu dem die Knoten gehören.
+    /// True, wenn sich der Stand geändert hat. Ohne ASource (Marken aus) und bei einer anderen Datei verfällt der
+    /// alte sofort. Leere und fehlende Änderungen gelten erst beim zweiten Takt in Folge, weil der Vergleich beim
+    /// Laden der Vergleichsbasis kurz leer ist; Änderungen zu einem Text mit anderer Zeilenzahl warten.</summary>
+    function Follow(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string): Boolean;
+    /// <summary>Gibt es einen Vergleich, auch ohne Unterschied?</summary>
+    property Known: Boolean read FKnown;
+    /// <summary>Änderungen für TAtlasOutlineChangePlan.Build (MovedDown).</summary>
+    property Changes: TAtlasLineChangeList read FChanges;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   System.Math,
   System.Generics.Collections,
+  Atlas.Text.Lines,
   Atlas.IDE.Editor.Outline.Hosting.Texts;
 
 const
@@ -476,6 +506,98 @@ begin
     Result := (ALeft.Deleted[mIndex] = ARight.Deleted[mIndex]) and (not AOnlyChanged or
       (ALeft.Own[mIndex] = ARight.Own[mIndex]));
     Inc(mIndex);
+  end;
+end;
+
+{ TAtlasOutlineChangeFollower }
+
+/// <summary>Nennen beide Listen dieselben Blöcke?</summary>
+function SameChanges(const ALeft, ARight: TAtlasLineChangeList): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(ALeft) = Length(ARight);
+  mIndex := 0;
+  while Result and (mIndex <= High(ALeft)) do
+  begin
+    Result := (ALeft[mIndex].Kind = ARight[mIndex].Kind) and (ALeft[mIndex].Line = ARight[mIndex].Line) and
+      (ALeft[mIndex].Count = ARight[mIndex].Count) and (ALeft[mIndex].OldLine = ARight[mIndex].OldLine) and
+      (Length(ALeft[mIndex].OldLines) = Length(ARight[mIndex].OldLines));
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Vergleich von ASource zu AFileName; False ohne angemeldete Marken oder ohne Vergleich, AChanges ist dann
+/// leer.</summary>
+function Ask(const ASource: IAtlasLineChangesLookup; const AFileName: string; out AChanges: TAtlasLineChangeList;
+  out ALineCount: Integer): Boolean;
+var
+  mMarks: IAtlasLineChanges;
+begin
+  AChanges := nil;
+  ALineCount := 0;
+  mMarks := ASource.Current;
+  Result := (mMarks <> nil) and mMarks.Snapshot(AFileName, AChanges, ALineCount);
+  if not Result then
+  begin
+    AChanges := nil;
+  end;
+end;
+
+function TAtlasOutlineChangeFollower.Forget: Boolean;
+begin
+  Result := FKnown;
+  Self := Default(TAtlasOutlineChangeFollower);
+end;
+
+procedure TAtlasOutlineChangeFollower.Take(AKnown: Boolean; const ADelivered: TAtlasLineChangeList;
+  const ALines: TArray<string>);
+begin
+  FKnown := AKnown;
+  FDelivered := ADelivered;
+  FChanges := TAtlasOutlineChangePlan.MovedDown(ADelivered, ALines);
+end;
+
+function TAtlasOutlineChangeFollower.Follow(const ASource: IAtlasLineChangesLookup; const AFileName,
+  AText: string): Boolean;
+var
+  mChanges: TAtlasLineChangeList;
+  mLines: TArray<string>;
+  mCount: Integer;
+  mKnown, mGone, mReady: Boolean;
+begin
+  Result := False;
+  if (ASource = nil) or not SameText(AFileName, FFileName) then
+  begin
+    Result := Forget;
+    FFileName := AFileName;
+  end;
+  if ASource = nil then
+  begin
+    Exit;
+  end;
+  mKnown := Ask(ASource, AFileName, mChanges, mCount);
+  mGone := FGone;
+  FGone := False;
+  if (mKnown = FKnown) and SameChanges(mChanges, FDelivered) then
+  begin
+    Exit;
+  end;
+  mLines := nil;
+  if mChanges = nil then
+  begin
+    FGone := not mGone;
+    mReady := mGone;
+  end
+  else
+  begin
+    mLines := TTextLines.SplitLines(AText);
+    mReady := Length(mLines) = mCount;
+  end;
+  if mReady then
+  begin
+    Take(mKnown, mChanges, mLines);
+    Result := True;
   end;
 end;
 

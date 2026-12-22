@@ -3321,6 +3321,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Outline.TestSupport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.pas">
             <Form>AtlasOutlineFrame</Form>
             <FormType>dfm</FormType>
