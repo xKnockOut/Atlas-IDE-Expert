@@ -32,6 +32,8 @@ type
     [Test]
     procedure RearrangedSplitUsesRememberedState;
     [Test]
+    procedure NeedNamesEarlierGroup;
+    [Test]
     procedure ChangedFilesGiveFreshProposal;
     [Test]
     procedure LongBlockIsCut;
@@ -124,9 +126,10 @@ begin
     Assert.AreEqual(9, TJsonRead.Int(mBlock, 'newStart'));
     Assert.AreEqual('Warte', TJsonRead.Text(mBlock, 'symbol'));
     Assert.AreEqual('-  Sleep(1);'#10'+  Sleep(cFrist);', TJsonRead.Text(mBlock, 'text'));
-    Assert.AreEqual(2, Integer(TJsonRead.Items(mAnswer, 'groups').Count));
+    // Konstante und Verwendung gehören zusammen.
+    Assert.AreEqual(1, Integer(TJsonRead.Items(mAnswer, 'groups').Count));
     Assert.AreEqual('change', TJsonRead.Text(TJsonRead.Objects(mAnswer, 'groups')[0], 'kind'));
-    Assert.AreEqual(0, TJsonRead.Int(TJsonRead.Objects(TJsonRead.Objects(mAnswer, 'groups')[1], 'needs')[0], 'group'));
+    Assert.AreEqual(2, Integer(TJsonRead.Items(TJsonRead.Objects(mAnswer, 'groups')[0], 'blocks').Count));
   finally
     mAnswer.Free;
   end;
@@ -150,6 +153,20 @@ begin
     mNeed := TJsonRead.Objects(mGroups[0], 'needs')[0];
     Assert.AreEqual(1, TJsonRead.Int(mNeed, 'group'));
     Assert.AreEqual('cFrist', TJsonRead.Text(mNeed, 'name'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TCommitSplitProtocolTests.NeedNamesEarlierGroup;
+var
+  mAnswer: TJSONObject;
+begin
+  Ask('').Free;
+  mAnswer := Ask(', "stamp": "s1", "groups": [{"kind": "change", "title": "Frist", "blocks": [0]}, ' +
+    '{"kind": "change", "title": "Frist nutzen", "blocks": [1]}]');
+  try
+    Assert.AreEqual(0, TJsonRead.Int(TJsonRead.Objects(TJsonRead.Objects(mAnswer, 'groups')[1], 'needs')[0], 'group'));
   finally
     mAnswer.Free;
   end;
