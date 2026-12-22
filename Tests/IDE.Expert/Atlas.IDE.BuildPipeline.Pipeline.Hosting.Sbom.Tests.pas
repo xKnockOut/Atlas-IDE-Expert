@@ -19,6 +19,9 @@ type
     procedure ReadsProblemsOfTheAnswer;
     [Test]
     procedure UnknownKindIsSkipped;
+    /// <summary>Schwachstellen und der ausgebliebene Abgleich (#3616) tragen ihre Meldung in detail.</summary>
+    [Test]
+    procedure VulnerabilitiesCarryTheirText;
     [Test]
     procedure ErrorOrGarbageIsNoAnswer;
     [Test]
@@ -110,6 +113,21 @@ begin
   Assert.IsTrue(TAtlasIdeSbom.TryKind('licenseMissing', mKind));
   Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.LicenseMissing, mKind);
   Assert.IsFalse(TAtlasIdeSbom.TryKind('', mKind));
+end;
+
+procedure TAtlasIdeSbomTests.VulnerabilitiesCarryTheirText;
+var
+  mAnswer: TAtlasSbomAnswer;
+begin
+  Assert.IsTrue(TAtlasIdeSbom.AnswerOfText('{"components":2,"problems":[{"kind":"vulnerability",' +
+    '"component":"libeay32.dll","detail":"libeay32.dll: CVE-2023-0286","file":"C:\\P\\Kasse.dpr","line":7},' +
+    '{"kind":"vulnerabilitiesUnchecked","detail":"kein Netz"}]}', mAnswer));
+  Assert.AreEqual(2, Integer(Length(mAnswer.Problems)));
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.Vulnerability, mAnswer.Problems[0].Kind);
+  Assert.AreEqual('libeay32.dll: CVE-2023-0286', mAnswer.Problems[0].Detail);
+  Assert.AreEqual(7, mAnswer.Problems[0].Line);
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.VulnerabilitiesUnchecked, mAnswer.Problems[1].Kind);
+  Assert.AreEqual('kein Netz', mAnswer.Problems[1].Detail);
 end;
 
 procedure TAtlasIdeSbomTests.ErrorOrGarbageIsNoAnswer;

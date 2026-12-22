@@ -63,6 +63,9 @@ type
     /// <summary>Auswahl durch AValue ersetzen; ACaret dahinter.</summary>
     function Insert(const AText: string; ASelStart, ASelLength: Integer; const AValue: string;
       out ACaret: Integer): string;
+    /// <summary>Text des Felds mit dem Entwurf ADraft als eigenem Absatz dahinter (#3336); unverändert, wenn er
+    /// schon darin steht.</summary>
+    function WithDraft(const AText, ADraft: string): string;
     /// <summary>AMarker um die Auswahl setzen bzw. entfernen; AStart/ALength: neue Auswahl.</summary>
     function ToggleInline(const AText: string; ASelStart, ASelLength: Integer; const AMarker: string;
       out AStart, ALength: Integer): string;

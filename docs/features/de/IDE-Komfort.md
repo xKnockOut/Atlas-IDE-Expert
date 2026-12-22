@@ -23,6 +23,11 @@ Zurück zum [README](../../../README_DE.md)
 - „Vorschlagen …“ findet Arbeitskopien dort, wo Atlas schon war: Arbeitskopie der Zeile, svn:externals bzw. Submodule, Projekte der Gruppe und bei GitHub die zuletzt geöffneten Projekte mit passendem origin, auch Worktrees (`issues.suggestPaths`)
 - Klappliste „Projekt: … ▾“ in „Meine Issues“: „Automatisch“ (nach dem Delphi-Projekt) oder ein festes Tracker-Projekt, unabhängig vom geöffneten Ordner (`issues.projectPicker`, gemerkt in `issues.welcomeProject`)
 - „Alle Tracker-Projekte“: eine Gruppe je Tracker-Projekt mit Trefferzahl, höchstens `issues.allProjects.perGroup` Zeilen, eine Abfrage für alle, Hinweis nur bei der Gruppe ohne Zugang (`issues.allProjects`)
+- „Alle zusammen“ (`issues.allTogether`): eine Liste über alle Tracker-Projekte und Verbindungen
+  - je Zeile eine Marke für die Quelle; „Beginnen“, Vorschau und Browser gelten dem Projekt der Zeile
+  - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Typ) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
+  - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
+  - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 
 ### Abfragen
 
@@ -38,6 +43,10 @@ Zurück zum [README](../../../README_DE.md)
 - im andockbaren Fenster *Atlas-Issue* (`issues.preview`: Klick auf ein Issue in „Meine Issues“ oder *Issue anzeigen …*)
 - mit Beschreibung als Markdown, Feldern, Kommentaren, Anhängen, verknüpften Issues, Zurück/Vor
 - 7 Tage Zwischenspeicher ohne Netz
+- Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
+  - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
+  - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
+  - dahinter der Zustand aus dem Zwischenspeicher, z. B. „#42 (offen)“; unbekannte lädt Atlas nach dem Issue nacheinander nach, höchstens 20
 - Checklisten (`- [ ]`) zum Abhaken direkt in der Vorschau mit Fortschritt „3/5“ in Kopfzeile und Statusfeld (`issues.preview.checklists`, `issues.checklistStatus`)
 - Abhängigkeiten und Unteraufgaben als Baum (`issues.preview.links`):
   - hängt ab von, blockiert
@@ -132,6 +141,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - genutzte Übergänge zwischen den Zuständen mit Anzahl, mittlere Verweildauer je Zustand, offene und eigene Issues
   - Liste „Liegt lange“: Issues, die länger als `issues.flowMap.stuckDays` Tage im selben Zustand stehen
   - Zeitraum `issues.flowMap.days` (7–365 Tage)
+  - *Als Markdown kopieren* legt Zustände, Übergänge und „Liegt lange“ als Tabellen samt Stand der Daten in die Zwischenablage, das Kontextmenü auch als JSON
 
 ### Suche in der Befehlspalette
 
@@ -242,6 +252,20 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 - Pull bekommt ein Untermenü „mit/ohne Externals“.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
+
+### Merge-Konflikte auflösen (#1892)
+
+Enthält eine Datei Konfliktblöcke von Git oder SVN (Zwei- oder Dreiwege), zeigt der Editor sie farbig: die eigene Fassung grün, die andere blau, Basis und Marken grau, passend zum hellen oder dunklen Thema.
+
+- Hinter der ersten Marke jedes Blocks stehen die Knöpfe **Meine**, **Andere**, **Beide** und **Vergleichen**. Eine Wahl ist ein Rückgängig-Schritt.
+- *Vergleichen* zeigt beide Fassungen nebeneinander, bei Dreiwege-Marken dazwischen die Basis; auch dort lässt sich eine Fassung übernehmen.
+- Die Atlas-Statusleiste zeigt „2 Konflikte“ für alle Dateien der Projektgruppe, die laut `git status` bzw. `svn status` im Konflikt stehen. Ein Klick springt zum nächsten Block, reihum durch alle Dateien, ein Rechtsklick zeigt die Liste der Dateien. Projektdateien (`.dproj`, `.groupproj`) zählen mit, der Sprung lässt sie aus: Die IDE zeigt sie nicht als Text, die Liste nennt die Zeile.
+- Befehlspalette: „Nächster Merge-Konflikt“ (`Atlas.NextConflict`) und „Merge-Konflikte …“ (`Atlas.MergeConflicts`), beide auch auf eine Taste legbar.
+- Nach dem letzten Block einer Datei fragt Atlas, ob es sie speichern und als gelöst markieren soll (`git add` bzw. `svn resolve --accept working`; SVN räumt dabei `.mine` und `.rNNN` weg). `vcs.conflicts.markResolved`: fragen, nie, immer.
+- Öffnet die IDE eine Unit, deren Formular (`.dfm`, `.fmx`) noch Marken enthält, zeigt Atlas das Formular als Text am ersten Block, mit denselben Farben und Knöpfen. Danach lädt es der Designer wieder (Alt+F12).
+- Kompilieren und Erzeugen halten an, solange Units, Formulare oder der Projektquelltext vollständige Blöcke enthalten; das Meldungsfenster nennt jede Stelle mit Sprung (`vcs.conflicts.blockBuild`).
+
+Einstellungen (Seite *Versionsverwaltung*): `vcs.conflicts.enabled`, `vcs.conflicts.blockBuild`, `vcs.conflicts.markResolved`. Ausgeschaltet oder ohne das Modul Versionsverwaltung bleibt die Prüfregel `merge-conflict-marker` mit ihren Schnellkorrekturen aktiv.
 
 <a id="window-atlasbranches"></a>
 ### Branch-Übersicht und Aufräumen (#2586, `vcs.branches.show`)
@@ -383,13 +407,30 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 | Reiter | Inhalt |
 |---|---|
 | *Hauptthread* | wie sehr Atlas die IDE in den letzten 60 s belegt hat, eigene Zeit je Funktion (Aufrufe, Summe, Mittel, Maximum, Aufrufe ab der Schwelle, Anteil) und die letzten 200 langsamen Aufrufe mit der laufenden Atlas-Aktion; Kontextmenü *Nur X zeigen*, *bis zum Neustart ausschalten*, *Zeile kopieren* |
+| *Hauptthread je Modul* | je Modul von Atlas (Package) die Zeit im Hauptthread in den letzten 60 s, die Spitzen ab 50 ms und der häufigste Eintrag; ab dem elften Modul eine Sammelzeile, darunter die Zeit von Atlas insgesamt. Klick auf eine Überschrift sortiert, Doppelklick zeigt die Einträge des Moduls seit Start (Aufrufe, Summe, Mittel, Maximum) |
 | *Server* | jede Anfrage mit Anzahl, Mittel, Maximum, wie oft der Hauptthread wartete und wie lange im Mittel, Zeitüberschreitungen, Abbrüchen und Fehlern |
 | *Hintergrund* | Arbeitszeit jeder Quelle der Vervollständigung im Arbeitsthread und wie oft sie zu langsam war |
 | *Hänger* | die Meldungen des Einfrier-Wächters der Sitzung und ob Atlas beteiligt war |
 | *Vervollständigung* | das bisherige Fenster |
+| *Stabilität* | der Verlauf aus dem Stabilitätsbuch (#4016, siehe unten): Balken je Tag, Tabelle je Version, Ereignisse des gewählten Tags |
 
 - *Anhalten*, *Zurücksetzen* und *Bericht kopieren* (ohne Quelltext und Dateinamen)
 - Ausgeschaltet läuft kein Messpunkt
+- *Hauptthread je Modul* (#3925, `diagnostics.mainThreadByModule`, Vorgabe an) misst eigenständig, auch ohne Diagnosemodus, damit ein Diagnosepaket die Minuten vor einem Hänger zeigt:
+  - ein Eintrag ist ein Timer, ein Notifier, ein Befehl, ein eingereihter Aufruf oder eine Serverantwort; sein Name ist die Methode, die ihn anlegt. Ruft ein Modul in ein anderes, zählt die Zeit nur dort
+  - Zeit in modalen Dialogen und in Aufrufen der IDE zählt nicht; offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus die Plugin-Zeiten misst, sonst nennt die Zeile mit der Gesamtzeit, dass sie mitzählen. Öffnet ein modaler Dialog einen zweiten, zählt dessen Zeit mit
+  - Timer und Rückrufe der IDE, die nicht durch die Fehlersicherung von Atlas laufen, fehlen; Rückrufe, die der Kern umhüllt, zählen für `Atlas.IDE.Base`
+  - nach dem Abmelden eines Moduls verschwindet es aus der Tabelle
+  - *Anhalten* hält auch diesen Reiter an (gemessen wird weiter), *Zurücksetzen* beginnt auch seine Messung neu
+
+Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `diagnosticMode.pluginTimings` nicht:
+
+- Filter nach Zeitraum (7, 30 oder 90 Tage), Version und Ereignisart; sie wirken sofort
+- je Tag ein gestapelter Balken der Ereignisarten, senkrechte Linien an den Versionsgrenzen; ein Klick wählt den Tag
+- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version
+- *Ereignisse am …*: Enter kopiert die Einzelheiten, Strg+C die Zeile, ein Doppelklick auf einen Hänger zeigt ihn im Reiter *Hänger*, solange er dort noch steht
+- *Bericht kopieren* kopiert die Auswertung samt den gewählten Filtern, *Verlauf leeren …* löscht alle Ereignisse nach einer Rückfrage
+- Im schmalen Fenster stehen die Reiter in mehreren Zeilen; die Tabelle *Je Version* behält die Breite ihrer Zahlen und rollt waagerecht (auch mit ← und →)
 
 <a id="analyze-diagnostic-package"></a>
 ## Diagnosepaket auswerten (#3636)
@@ -401,6 +442,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - Der Abschnitt „Nicht in Atlas lösbar“ sammelt die Ursachen in IDE und Umgebung; Einträge ohne Atlas-Aufrufer bekommen einen Hinweis, wie man sie eingrenzt.
 - Die Urteile stammen aus `known-hangs.json`, die jeder Release neben `AtlasServer` mitbringt (Quelle `Setup/known-hangs.json`, Schema `schemas/known-hangs.schema.json`, geprüft von `Tools/Check-KnownHangs.ps1`). Ist die Datei kaputt oder fehlt, läuft die Auswertung ohne Urteile und nennt den Grund.
 - Routinen in Atlas-Rahmen erkennt die Auswertung nur mit den Symbolen der Version des Pakets (Map-Datei, Argumente `map`, `exe` oder `project`); ohne sie ordnet sie nach Aktion und Modul zu und sagt es.
+- Enthält das Paket `main-thread.json` (#3925), folgt der Abschnitt „Hauptthread je Modul“ mit den zehn teuersten Modulen der letzten 60 s.
 - Die Ausgabe enthält nichts, was nicht schon im Paket steht: keine Fensternamen, Pfade oder Benutzernamen (#1478).
 - Eine neue bekannte Ursache ergänzt man in `Setup/known-hangs.json`: `id`, `origin` (`atlas`, `ide`, `environment`), woran man sie erkennt (`activity`, `routines`, `module`), `issue`, `fixedIn` (nur bei `atlas`) und Titel und Erklärung auf Deutsch und Englisch; bei mehreren Treffern gilt der erste Eintrag.
 
@@ -413,6 +455,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - eine wiederholt fehlerhafte Funktion wird einzeln abgeschaltet (mit Benachrichtigung zum Wiedereinschalten), die übrigen laufen weiter
 - Serverabstürze stehen mit Ursache (Exit-Code, stderr) im Protokoll, und ein Server, der zweimal gleich abstürzt, wird nicht in einer Schleife neu gestartet
 - abgesicherter Start nach einem Absturz (ein langsamer Start ist keiner: Statt beim nächsten Start Funktionen abzuschalten, nennt Atlas, wie lange es den Start aufgehalten hat und welche seiner Teile am längsten brauchten; eine IDE mit `ATLAS_NO_SESSION_MARKER=1`, etwa eine per Skript gestartete Bau-IDE, zählt weder selbst als Absturz noch wertet sie Abstürze anderer aus)
+- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
 - eigene Datendateien (Favoriten, Verläufe, Lesezeichen, Notizen …) werden in einem Schritt ersetzt, eine beschädigte liegt danach als `.defekt` daneben statt still überschrieben zu werden
 - Fehlerbericht zum Anhängen
 - Anonyme Diagnose (#1478): Protokolle von Plugin und Server, Fehlerbericht, Status, Diagnosepaket und `--timings` nennen Projekte, Units, Pfade, Benutzer und Meldungen nur als `name#N`, `datei#N`, `text#N`; Klarnamen nur nach ausdrücklicher Wahl (`diagnostics.log.names`, „Fehlerbericht anonymisieren“ aus, `--log-names`), im Paket vermerkt. Vor dem Speichern zeigt Atlas jede Datei des Pakets.

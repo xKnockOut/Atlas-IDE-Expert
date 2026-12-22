@@ -33,6 +33,10 @@
 ///             der Aufrufer.)
 /// Holen (IAtlasVcsUpdate, #764):
 ///   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
+/// Merge-Konflikte (IAtlasVcsConflicts, #1892), ohne Netz:
+///   MarkResolved   add -- :(literal)&lt;Pfad&gt;
+///   ConflictMarker ChangeMarker und der Zeitstempel von .git/index (kein Prozess): Dort stehen die Dateien im
+///                  Konflikt, und merge, add und merge --abort schreiben ihn neu.
 /// Branch für ein Issue (IAtlasVcsBranching, #765), ohne Netz:
 ///   BranchExists       for-each-ref --format=%(refname) refs/heads/&lt;Name&gt;
 ///   RemoteBranchExists for-each-ref --format=%(refname) refs/remotes/origin/&lt;Name&gt;
@@ -47,8 +51,8 @@
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), ohne Netz: blame nennt schon den Commit im
 /// Branch, einen Merge nur, wenn er die Zeile selbst geändert hat. LineOrigin nennt dazu den Merge, der ihn brachte:
 ///   log --ancestry-path --format=%H %P &lt;Commit&gt;..HEAD --
-///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil) ist
-///   der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
+///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil)
+///   ist der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
 ///   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=&lt;Text&gt;
 ///                --format=… --name-status -z --no-renames --max-count=N
@@ -157,9 +161,10 @@ type
     function Fetch(const ARemote: string): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Vergleichsbasis und Staging-Bereich von Git (#898), Teil von TAtlasGitVersionControl: Wurzel und
-  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles)
+  /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
+  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles,
+    IAtlasVcsConflicts)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -195,13 +200,18 @@ type
     function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function RenamedFrom(const AFileName, AOldRevision, ANewRevision: string; out AOldName: string): TAtlasVcsOutcome;
+    { IAtlasVcsConflicts }
+    /// <inheritdoc/>
+    function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function ConflictMarker: string;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
-    IAtlasVcsChangedFiles, IAtlasVcsCommitSplit)
+    IAtlasVcsChangedFiles, IAtlasVcsCommitSplit, IAtlasVcsConflicts)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -289,9 +299,9 @@ type
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags;
-    /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
+    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts;
     /// <summary>IAtlasVcsCommitSplit.</summary>
     property CommitSplitPart: TAtlasGitCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
@@ -1503,6 +1513,31 @@ end;
 function TAtlasGitComparisonPart.StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
 begin
   Result := ShowFile(FCommand, FRoot, AFileName, '', AContent);
+end;
+
+function TAtlasGitComparisonPart.MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+var
+  mRelative: string;
+  mOutput: TBytes;
+begin
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    // Ohne (literal) läse Git eckige Klammern als Muster: „A[1].pas“ nähme A1.pas mit auf.
+    Result := RunGit(FCommand, ['add', '--', ':(literal)' + mRelative], mOutput);
+  end;
+end;
+
+function TAtlasGitComparisonPart.ConflictMarker: string;
+var
+  mDir: string;
+begin
+  Result := (Controller as IAtlasVersionControl).ChangeMarker;
+  mDir := TAtlasGitVersionControl.GitDir(FRoot);
+  if mDir <> '' then
+  begin
+    Result := Result + '|' + Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
+  end;
 end;
 
 function TAtlasGitComparisonPart.StagePatch(const APatch: TBytes): TAtlasVcsOutcome;

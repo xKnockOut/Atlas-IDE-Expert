@@ -452,7 +452,7 @@ var
   mCached: TArray<TRuleFinding>;
   mHit: TFindingsCacheHit;
 begin
-  if FFindingsCache = nil then
+  if (FFindingsCache = nil) or not FFindingsCache.Covers(AFileName) then
   begin
     Exit(RunRules(FRules, AFileName, ARelativePath, AText, ASource, AScopes));
   end;

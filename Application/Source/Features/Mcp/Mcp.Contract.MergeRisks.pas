@@ -16,8 +16,10 @@ type
     Root: string;
     /// <summary>Eigener Branch; '' = aktueller.</summary>
     Branch: string;
-    /// <summary>Ziel; '' = Vorgabe des Hosts.</summary>
+    /// <summary>Ziel; '' = Vorgabe des Hosts (Hauptbranch aus Projects, sonst origin/HEAD, main, master).</summary>
     Target: string;
+    /// <summary>Zuordnungen aus vcs.projects der Einstellungen (JSON-Liste); '' = keine.</summary>
+    Projects: string;
     /// <summary>Ebenen der Nutzer geänderter Units.</summary>
     Depth: Integer;
     /// <summary>Antwort als JSON statt als Text.</summary>
@@ -26,8 +28,11 @@ type
 
   /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text.</summary>
   TMcpMergeRiskUnit = record
+    /// <summary>Pfad relativ zur Wurzel mit „/“.</summary>
     Path: string;
+    /// <summary>Vollständiger Dateiname in der Arbeitskopie.</summary>
     FileName: string;
+    /// <summary>Text im Stand, ohne BOM.</summary>
     Text: string;
   end;
 
@@ -37,8 +42,11 @@ type
     Path: string;
     /// <summary>Zeile ab 1.</summary>
     Line: Integer;
+    /// <summary>Kennung der Prüfregel.</summary>
     Rule: string;
+    /// <summary>Betroffener Name.</summary>
     Name: string;
+    /// <summary>Meldung der Regel.</summary>
     Message: string;
     /// <summary>Namen aus den Units des Stands, deren Änderung den Befund ausgelöst haben kann, in der Reihenfolge der
     /// Suche nach dem Commit; leer = Name.</summary>
@@ -49,6 +57,7 @@ type
   TMcpMergeRiskCheck = reference to function(const AUnits: TArray<TMcpMergeRiskUnit>;
     out AFindings: TArray<TMcpMergeRiskFinding>): Boolean;
 
+  /// <summary>get_merge_risks im Host: Git, Vergleich der Stände und Bericht.</summary>
   IMcpMergeRisks = interface
     ['{8B3E1D52-6A4C-4F97-B2D8-1C5E9A7F3B64}']
     /// <summary>Bericht der Prüfung mit ACheck je Stand; AFailed bei einem Fehler des Laufs (kein Repository,

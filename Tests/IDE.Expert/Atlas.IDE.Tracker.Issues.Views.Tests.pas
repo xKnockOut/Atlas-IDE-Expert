@@ -118,7 +118,7 @@ begin
   mPrompts.Warn('Warnung');
   Assert.IsFalse(mPrompts.AskText('Titel', 'Frage', mValue));
   Assert.AreEqual('alt', mValue, 'ohne Dialog bleibt der Wert');
-  Assert.IsFalse(mPrompts.AskCiLogin('ci', mUser, mToken));
+  Assert.IsFalse(mPrompts.AskCiLogin('ci', True, mUser, mToken));
   Assert.IsFalse(mPrompts.AskToken('Titel', 'Token', mToken));
   Assert.IsFalse(mPrompts.CopyText('Text'));
 end;

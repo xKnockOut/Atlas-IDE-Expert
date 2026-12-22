@@ -27,6 +27,9 @@
        Testprojekt läuft ohne Laufzeit-Packages. Sie gehören mit ihren Tests
        in Tests/Atlas.Plugin.Tests.dpr (Laufzeit-Packages rtl;vcl;designide, sonst
        gilt Rule 4 gleich); dessen dproj muss designide als Laufzeit-Package nennen.
+    7. Jede öffentliche Prozedur einer Fixture trägt [Test], [TestCase], [Setup], [TearDown], … oder wird in der Unit
+       aufgerufen (#3990). Ohne [Test] übersetzt der Test, läuft aber nie, und niemand merkt es. Eine Hilfsmethode, die
+       nur andere Units aufrufen, gehört in eine Klasse ohne [TestFixture].
 
     IDE- und UI-Units (Packages/Atlas.IDE.*/Source/IDE, .../UI) brauchen die
     laufende IDE bzw. ein Fenster; ihre Logik gehört in den Kern (Core) und wird
@@ -163,11 +166,66 @@ if (-not [regex]::IsMatch($plugin.Dproj, '<DCC_UsePackage>[^<]*\bdesignide\b[^<]
     $problems += 'Tests/Atlas.Plugin.Tests.dproj: DCC_UsePackage nennt designide nicht (Laufzeit-Packages rtl;vcl;designide, #3536)'
 }
 
+# Testmethoden, die nie laufen (#3990): öffentliche Prozedur einer Fixture ohne Testattribut, die in der Unit niemand
+# aufruft (Hilfsmethoden der Tests rufen die Tests selbst auf). Ein anderes Attribut wie [Category] allein zählt nicht.
+$declaration = '(?i)' + (@(
+    '(?<attribute>\[[^\]]*\])'
+    '(?<type>\w+)\s*=\s*(?:packed\s+)?(?:class|record|object|interface)\b(?!\s+of\b)(?<forward>\s*(?:\([^)]*\))?\s*;)?'
+    '\b(?<visibility>private|protected|public|published)\b'
+    '\b(?<end>end)\b'
+    '\bprocedure\s+(?<method>\w+)\s*(?:\([^)]*\))?\s*;(?<fixed>\s*(?:override|virtual)\b)?'
+) -join '|')
+
+function Get-SilentTests([string] $Text) {
+    # Kommentare und Texte weg: Ein Name in der Beschreibung ist kein Aufruf.
+    $plain = [regex]::Replace($Text, "(?s)'(?:[^'\r\n]|'')*'|\{.*?\}|\(\*.*?\*\)|//[^\n]*", ' ')
+    if ($plain -notmatch 'TestFixture') { return }
+    $interface = [regex]::Split($plain, '(?im)^implementation\b')[0]
+    # Offene Typen, innen zuletzt: Ein Record in einer Fixture beendet sie nicht.
+    $types = [Collections.Generic.Stack[object]]::new()
+    $fixture = $false
+    $marked = $false
+    foreach ($match in [regex]::Matches($interface, $declaration)) {
+        if ($match.Groups['attribute'].Success) {
+            if ($match.Value -match '\bTestFixture\b') { $fixture = $true }
+            if ($match.Value -match '\b(Test|\w*TestCase\w*|Setup\w*|TearDown\w*)\b') { $marked = $true }
+            continue
+        }
+        if ($match.Groups['type'].Success) {
+            $class = $match.Groups['type'].Value
+            if (-not $match.Groups['forward'].Success) {
+                $registered = $fixture -or $plain -match "RegisterTestFixture\s*\(\s*$class\b"
+                $types.Push(@{ Name = $class; Fixture = $registered; Public = $true })
+            }
+            $fixture = $false
+        } elseif ($match.Groups['visibility'].Success) {
+            if ($types.Count -gt 0) { $types.Peek().Public = $match.Value -in 'public', 'published' }
+        } elseif ($match.Groups['end'].Success) {
+            if ($types.Count -gt 0) { [void]$types.Pop() }
+        } elseif ($types.Count -gt 0 -and $types.Peek().Fixture -and $types.Peek().Public -and -not $marked -and
+            -not $match.Groups['fixed'].Success) {
+            $name = $match.Groups['method'].Value
+            $all = [regex]::Matches($plain, "\b$name\b", 'IgnoreCase').Count
+            $declared = [regex]::Matches($plain, "\bprocedure\s+(?:[\w.]+\.)?$name\b", 'IgnoreCase').Count
+            if ($all -eq $declared) { "$($types.Peek().Name).$name" }
+        }
+        $marked = $false
+    }
+}
+
+foreach ($file in $testFiles) {
+    $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
+    foreach ($method in Get-SilentTests ([IO.File]::ReadAllText($file.FullName))) {
+        $problems += "${relative}: $method hat kein [Test] und läuft nie (#3990)"
+    }
+}
+
 if ($problems.Count -gt 0) {
     Write-Host 'Fehlende Tests (#415):' -ForegroundColor Red
     $problems | Sort-Object | ForEach-Object { Write-Host "  $_" }
     exit 1
 }
 
-Write-Host 'Jede Testunit liegt im richtigen Testprojekt und die Testprojekte sind vollständig (Units mit Logik prüft unit-without-test).' -ForegroundColor Green
+Write-Host ('Jede Testunit liegt im richtigen Testprojekt, die Testprojekte sind vollständig und jeder Test läuft ' +
+    '(Units mit Logik prüft unit-without-test).') -ForegroundColor Green
 exit 0

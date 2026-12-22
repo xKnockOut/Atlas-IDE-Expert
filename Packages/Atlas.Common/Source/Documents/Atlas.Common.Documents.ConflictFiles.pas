@@ -29,7 +29,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Documents.ConflictMarkers,
+  Atlas.Text.ConflictMarkers,
   Atlas.Common.Documents.FileEncoding;
 
 const

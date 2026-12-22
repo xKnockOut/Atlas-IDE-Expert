@@ -117,8 +117,8 @@ type
     procedure RunTool(ATool: TAtlasIssueTool);
     /// <summary>Teil APart des Inhalts angeklickt.</summary>
     procedure RunPart(APart: TAtlasIssuePart; ASender: TObject);
-    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) melden nach dem Klick.
-    /// </summary>
+    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) und Issue-Kennungen
+    /// (#2645) melden nach dem Klick.</summary>
     procedure LinkOpened(const AUrl: string);
     /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
     function DevelopmentActive: Boolean;
@@ -177,8 +177,6 @@ type
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <summary>Regeln der Ansicht.</summary>
-    function Rules: IAtlasIssueViewRules;
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
     procedure SetMonoFont(AValue: TFont);
     /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
@@ -196,6 +194,8 @@ type
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <inheritdoc/>
     procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <inheritdoc/>
+    procedure AddCommentDraft(const ADraft: string);
     /// <inheritdoc/>
     function DevelopmentView: IAtlasIssueDevelopmentView;
     /// <inheritdoc/>
@@ -414,7 +414,12 @@ var
 begin
   if (FSections.Rules = nil) or not FSections.Rules.TaskIndexOf(AUrl, mTask) then
   begin
-    if Assigned(FModel^.Events.OpenUrl) then
+    if (FSections.Rules <> nil) and FSections.Rules.IsIssueLink(AUrl) then
+    begin
+      // Das andere Issue ersetzt den Inhalt samt dem Text des Klicks: nicht im Klick.
+      FDeferred.OpenUrl(AUrl);
+    end
+    else if Assigned(FModel^.Events.OpenUrl) then
     begin
       FModel^.Events.OpenUrl(AUrl);
     end;
@@ -544,7 +549,9 @@ var
 begin
   // Anderes Issue: ältere Kommentare wieder eingeklappt, oben anfangen. Dasselbe frisch geladen (auch nach dem
   // Zwischenspeicher): Bildlauf bleibt, z. B. an der Checkliste (#1273).
-  mSame := FView.State.HasDetails and SameText(FView.State.Details.Key, ADetails.Key);
+  // „#42“ gibt es in jedem Repository (#2645): Auch die Seite muss gleich sein.
+  mSame := FView.State.HasDetails and SameText(FView.State.Details.Key, ADetails.Key) and
+    SameText(FView.State.Details.Page, ADetails.Page);
   mPosition := 0;
   if mSame then
   begin
@@ -604,6 +611,11 @@ begin
   FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
 end;
 
+procedure TAtlasIssueFrame.AddCommentDraft(const ADraft: string);
+begin
+  FChrome.AddCommentDraft(ADraft);
+end;
+
 procedure TAtlasIssueFrame.CommentDone(const AError: string);
 begin
   SetFlag(TAtlasIssueFlag.CommentSending, False);
@@ -654,11 +666,6 @@ begin
   begin
     FChrome.Parts.Comment.Rules := nil;
   end;
-end;
-
-function TAtlasIssueFrame.Rules: IAtlasIssueViewRules;
-begin
-  Result := FSections.Rules;
 end;
 
 procedure TAtlasIssueFrame.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);

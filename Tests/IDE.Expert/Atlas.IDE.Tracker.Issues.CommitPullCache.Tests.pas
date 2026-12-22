@@ -258,7 +258,8 @@ begin
   Assert.AreEqual(1, Integer(Length(mFiles)));
   // Das Aufräumen der Issue-Vorschau fasst diese Dateien nicht an.
   Assert.AreEqual('commits', ExtractFileName(ExtractFileDir(mFiles[0])));
-  Assert.AreEqual(TAtlasTrackerIssueCache.TrackerId(Target), ExtractFileName(ExtractFileDir(ExtractFileDir(mFiles[0]))));
+  Assert.AreEqual(TAtlasTrackerIssueCache.TrackerId(Target),
+    ExtractFileName(ExtractFileDir(ExtractFileDir(mFiles[0]))));
 end;
 
 procedure TAtlasCommitPullCacheTests.WorksWithoutFolder;

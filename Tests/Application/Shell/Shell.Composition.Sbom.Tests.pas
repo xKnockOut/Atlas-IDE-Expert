@@ -7,13 +7,17 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Tests.SbomDiskProject;
+  Atlas.Tests.SbomDiskProject,
+  Core.Sbom;
 
 type
   [TestFixture]
   TShellSbomTests = class
   private
     FProject: TSbomDiskProject;
+    FRunners: Integer;
+    /// <summary>Der Host, wie die Shell ihn zusammensetzt.</summary>
+    function Host: TCoreSbomHost;
   public
     [Setup]
     procedure Setup;
@@ -26,10 +30,10 @@ type
     /// <summary>Mit diesem Host entsteht die Stückliste eines Projekts auf der Platte.</summary>
     [Test]
     procedure HostBuildsSbomOfProjectOnDisk;
-    /// <summary>Der Host bringt den Netzzugriff für --vulnerabilities mit (curl, #3616); erzeugen startet nichts.
-    /// </summary>
+    /// <summary>Der Host bringt Netzzugriff und Zwischenspeicher für den Abgleich mit OSV.dev mit (#3616); den
+    /// Prozessläufer verlangt er erst, wenn der Netzzugriff gebraucht wird.</summary>
     [Test]
-    procedure HostBringsNetworkAccess;
+    procedure HostBringsNetworkAccessAndCache;
   end;
 
 implementation
@@ -38,11 +42,23 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
-  Core.Sbom,
+  Atlas.VersionControl.Repository.Contract,
+  Core.Workspace.Setup,
   Shell.Composition.Sbom;
+
+function TShellSbomTests.Host: TCoreSbomHost;
+begin
+  Result := TShellSbom.Host(Default(TCoreWorkspaceFactories),
+    function: IAtlasVcsRunner
+    begin
+      Inc(FRunners);
+      Result := nil;
+    end);
+end;
 
 procedure TShellSbomTests.Setup;
 begin
+  FRunners := 0;
   FProject := TSbomDiskProject.Create;
 end;
 
@@ -56,7 +72,7 @@ var
   mHost: TCoreSbomHost;
   mFiles: ISbomFiles;
 begin
-  mHost := TShellSbom.Host;
+  mHost := Host;
   Assert.IsTrue(Assigned(mHost.Files));
   Assert.IsFalse(Assigned(mHost.Clock), 'ohne Uhr: die des Rechners');
   mFiles := mHost.Files();
@@ -66,13 +82,21 @@ begin
   mFiles := nil;
 end;
 
-procedure TShellSbomTests.HostBringsNetworkAccess;
+procedure TShellSbomTests.HostBringsNetworkAccessAndCache;
 var
   mHost: TCoreSbomHost;
+  mResponse, mError: string;
 begin
-  mHost := TShellSbom.Host;
-  Assert.IsTrue(Assigned(mHost.Http));
-  Assert.IsNotNull(mHost.Http());
+  mHost := Host;
+  Assert.IsNotNull(mHost.Http);
+  Assert.IsTrue(Assigned(mHost.Repository));
+  Assert.AreEqual(0, FRunners);
+  Assert.AreEqual(Ord(TSbomHttpOutcome.Unreachable), Ord(mHost.Http.Post('', '', 1, mResponse, mError)),
+    'ohne Prozessläufer');
+  Assert.AreEqual(1, FRunners);
+  mHost.Http.Post('', '', 1, mResponse, mError);
+  Assert.AreEqual(1, FRunners, 'der Ausfall ist gemerkt');
+  Assert.IsNotNull(mHost.Cache());
 end;
 
 procedure TShellSbomTests.HostBuildsSbomOfProjectOnDisk;
@@ -84,7 +108,7 @@ begin
   mRequest := Default(TCoreSbomRequest);
   mRequest.Target := FProject.ProjectFile;
   mRequest.DryRun := True;
-  Assert.IsTrue(TCoreSbom.Run(mRequest, TServerSettings.Default, TShellSbom.Host, mEntries, mError), mError);
+  Assert.IsTrue(TCoreSbom.Run(mRequest, TServerSettings.Default, Host, mEntries, mError), mError);
   Assert.AreEqual(1, Integer(Length(mEntries)));
   Assert.AreEqual('Kasse', mEntries[0].Document.Root.Name);
   Assert.IsTrue(mEntries[0].Document.Timestamp > 0, 'Zeitstempel der Uhr des Rechners');

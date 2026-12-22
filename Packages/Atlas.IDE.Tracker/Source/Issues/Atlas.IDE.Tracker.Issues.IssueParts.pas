@@ -2,7 +2,7 @@
 /// Entwicklung.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
-/// für den Hover (#1265), Checklisten (#1273), Verknüpfungen (#1279), Bilder
+/// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273), Verknüpfungen (#1279), Bilder
 /// und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
 /// „Zusammenfassen“ mit KI (#2462).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
@@ -22,6 +22,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueSummary,
+  Atlas.IDE.Tracker.Issues.IssueTextLinks,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
@@ -32,6 +34,8 @@ type
     Comments: TAtlasIssueCommentHooks;
     /// <summary>Projektdatei des aktuellen Projekts für den Reiter „Entwicklung“ ('' ohne).</summary>
     Project: TFunc<string>;
+    /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
+    LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Issue neu laden (Checkliste nach einem abgewiesenen Abhaken).</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
@@ -43,6 +47,7 @@ type
     FContext: TAtlasIdeIssueContext;
     FLookups: TAtlasIdeIssueLookups;
     FCommitPulls: IAtlasCommitPulls;
+    FTextLinks: TAtlasIdeIssueTextLinks;
     FChecklists: TAtlasIdeIssueChecklists;
     FLinkWrites: TAtlasIdeIssueLinkWrites;
     FMedia: TAtlasIdeIssueMedia;
@@ -67,6 +72,8 @@ type
     property Lookups: TAtlasIdeIssueLookups read FLookups;
     /// <summary>Pull Requests zu einem Commit für die Zeilenhistorie (#2588).</summary>
     property CommitPulls: IAtlasCommitPulls read FCommitPulls;
+    /// <summary>Issue-Kennungen in Beschreibung und Kommentaren (#2645).</summary>
+    property TextLinks: TAtlasIdeIssueTextLinks read FTextLinks;
     /// <summary>Checklisten.</summary>
     property Checklists: TAtlasIdeIssueChecklists read FChecklists;
     /// <summary>Verknüpfungen schreiben.</summary>
@@ -103,6 +110,7 @@ begin
   FContext := TAtlasIdeIssueContext.Create(AOwner, AHooks.Provider, AHooks.Transport, ACacheFolder);
   FLookups := TAtlasIdeIssueLookups.Create(FContext);
   CreateCommitPulls(ACacheFolder);
+  FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
@@ -125,6 +133,7 @@ begin
   FLinkWrites.Free;
   FChecklists.Free;
   FCommitPulls := nil;
+  FTextLinks.Free;
   FLookups.Free;
   FContext.Free;
   inherited;

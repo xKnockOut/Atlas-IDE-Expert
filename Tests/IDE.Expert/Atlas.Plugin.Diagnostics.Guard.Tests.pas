@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Diagnostics.Guard.Tests;
+﻿/// <summary>Absturzsicherheit (#493): Schutz, Sicherung, Protokoll.</summary>
+unit Atlas.Plugin.Diagnostics.Guard.Tests;
 
 interface
 
@@ -605,15 +606,16 @@ procedure TAtlasGuardTests.TripReportsFeatureAndMessage;
 var
   mIndex, mCalls: Integer;
   mTripped: TAtlasFeature;
-  mMessage: string;
+  mClass, mMessage: string;
 begin
   mCalls := 0;
   mTripped := TAtlasFeature.Completion;
   TAtlasGuard.OnTripped :=
-    procedure(AFeature: TAtlasFeature; const AMessage: string)
+    procedure(AFeature: TAtlasFeature; const AClassName, AMessage: string)
     begin
       Inc(mCalls);
       mTripped := AFeature;
+      mClass := AClassName;
       mMessage := AMessage;
     end;
   try
@@ -623,6 +625,7 @@ begin
     end;
     Assert.AreEqual(1, mCalls, 'einmal beim Auslösen');
     Assert.AreEqual<TAtlasFeature>(TAtlasFeature.Outline, mTripped);
+    Assert.AreEqual('Exception', mClass, 'Klasse der Ausnahme (#4016): ohne Namen aus der Meldung');
     Assert.AreEqual('Fehler 3', mMessage);
     TAtlasGuard.Run(TAtlasFeature.Outline,
       procedure
@@ -634,6 +637,7 @@ begin
     Assert.IsFalse(TAtlasGuard.Disabled(TAtlasFeature.StickyScroll), 'Sticky Scroll läuft weiter');
   finally
     TAtlasGuard.OnTripped := nil;
+    mClass := '';
     mMessage := '';
   end;
 end;
@@ -676,6 +680,7 @@ begin
   Assert.AreEqual('Code-Abfragen', TAtlasGuard.FeatureName(TAtlasFeature.Query));
   Assert.AreEqual('Hotspots', TAtlasGuard.FeatureName(TAtlasFeature.Hotspots));
   Assert.AreEqual('Designer-Leiste', TAtlasGuard.FeatureName(TAtlasFeature.DesignerBar));
+  Assert.AreEqual('Merge-Konflikte', TAtlasGuard.FeatureName(TAtlasFeature.Conflicts));
 end;
 
 procedure TAtlasGuardTests.SlowProviderLogsOncePerInterval;

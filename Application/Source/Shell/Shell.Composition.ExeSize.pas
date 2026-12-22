@@ -1,7 +1,7 @@
 ﻿/// <summary>Komposition der Größe der exe nach Units: meldet atlas.server.exeSize an.</summary>
 /// <remarks>
 /// Komposition der Größe der exe nach Units (#559): meldet den Befehl atlas.server.exeSize an. Den Host der
-/// Stückliste (Delphi-Installation, Dateizugriff) reicht TShellSbom.Host; die Einstellungen kommen vom Arbeitsbereich
+/// Stückliste (Delphi-Installation, Dateizugriff) reicht TShellPlatformAdapters.SbomHost; die Einstellungen kommen vom Arbeitsbereich
 /// zur Projektdatei.</remarks>
 unit Shell.Composition.ExeSize;
 
@@ -33,7 +33,7 @@ uses
   Lsp.Contract,
   Lsp.ExeSize,
   Shell.Composition.RuntimeFiles,
-  Shell.Composition.Sbom;
+  Shell.Composition.Platform;
 
 {$SCOPEDENUMS ON}
 
@@ -57,7 +57,7 @@ begin
     end,
     function: TCoreSbomHost
     begin
-      Result := TShellSbom.Host;
+      Result := TShellPlatformAdapters.SbomHost;
     end);
 end;
 

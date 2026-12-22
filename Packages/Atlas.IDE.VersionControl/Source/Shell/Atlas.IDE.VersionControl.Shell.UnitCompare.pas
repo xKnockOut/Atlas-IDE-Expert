@@ -21,6 +21,10 @@ type
     class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService); static;
     /// <summary>Hält ihn an und gibt das Fenster frei.</summary>
     class procedure Stop; static;
+    /// <summary>Übernimmt geänderte Einstellungen.</summary>
+    class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
+    class procedure ThemeChanged; static;
   end;
 
 implementation
@@ -167,6 +171,16 @@ end;
 class procedure TAtlasVcsShellUnitCompare.Stop;
 begin
   TAtlasIdeUnitCompare.Uninstall;
+end;
+
+class procedure TAtlasVcsShellUnitCompare.ApplySettings;
+begin
+  TAtlasIdeUnitCompare.ApplySettings;
+end;
+
+class procedure TAtlasVcsShellUnitCompare.ThemeChanged;
+begin
+  TAtlasIdeUnitCompare.ThemeChanged;
 end;
 
 end.

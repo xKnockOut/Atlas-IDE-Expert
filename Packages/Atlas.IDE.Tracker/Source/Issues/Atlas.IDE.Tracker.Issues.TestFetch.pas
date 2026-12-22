@@ -4,7 +4,8 @@
 /// IDE (Atlas.IDE.Tracker.Issues.IdeTestResults) ruft nur noch Zusammenfassungen, .atlas, Hintergrundarbeiter und
 /// Kachel:
 /// - Ob überhaupt gefragt wird (welcomePage.tests und welcomePage.tests.ci, Zugang vorhanden).
-/// - Job eines Projekts aus dem Abschnitt ci von .atlas (ohne Anbieter die Vorgabe der Einstellungen).
+/// - Job eines Projekts aus dem Abschnitt ci von .atlas (ohne Anbieter die Vorgabe der Einstellungen), bei GitHub und
+///   GitLab ergänzt um das Repository der Arbeitskopie (#1435).
 /// - Welche Projekte gefragt werden (eingerichtet, nicht schon in Abfrage, nur ein Projekt bzw. ein Server) und dass
 ///   derselbe Job nur einmal gefragt wird.</remarks>
 unit Atlas.IDE.Tracker.Issues.TestFetch;
@@ -28,9 +29,15 @@ type
     /// <summary>Wird beim Build-Server gefragt? Nur mit Kachel (ATests), welcomePage.tests.ci (ACi) und Zugang.
     /// </summary>
     class function Fetches(AStarted, ATests, ACi, AHasAccess: Boolean): Boolean; static;
-    /// <summary>Job aus dem Abschnitt ci von .atlas für ABranch; ohne Anbieter ADefaultProvider, ohne Adresse kein
-    /// Job.</summary>
-    class function JobOf(const ACi: TAtlasTeamCi; const ADefaultProvider, ABranch: string): TAtlasCiJob; static;
+    /// <summary>Job aus dem Abschnitt ci von .atlas für ABranch; ohne Anbieter ADefaultProvider. Bei GitHub und
+    /// GitLab ergänzt AOriginUrl (origin der Arbeitskopie) Adresse und Repository (#1435); ohne Adresse kein Job.
+    /// </summary>
+    class function JobOf(const ACi: TAtlasTeamCi; const ADefaultProvider, ABranch, AOriginUrl: string): TAtlasCiJob;
+      static;
+    /// <summary>Wie JobOf mit „origin“ der Git-Arbeitskopie, in der das Projekt AProject liegt; .git/config wird nur
+    /// gelesen, wenn ACi etwas fehlt.</summary>
+    class function JobOfProject(const ACi: TAtlasTeamCi; const ADefaultProvider, ABranch, AProject: string):
+      TAtlasCiJob; static;
     /// <summary>Job ohne Server.</summary>
     class function NoJob: TAtlasCiJob; static;
     /// <summary>AItem fragen? Eingerichtet und nicht schon in Abfrage; AOnly: nur dieses Projekt, AServer: nur Jobs
@@ -46,29 +53,39 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.CiRepository,
+  Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 class function TAtlasTestFetchPlan.Fetches(AStarted, ATests, ACi, AHasAccess: Boolean): Boolean;
 begin
   Result := AStarted and ATests and ACi and AHasAccess;
 end;
 
-class function TAtlasTestFetchPlan.JobOf(const ACi: TAtlasTeamCi; const ADefaultProvider,
-  ABranch: string): TAtlasCiJob;
+class function TAtlasTestFetchPlan.JobOf(const ACi: TAtlasTeamCi; const ADefaultProvider, ABranch,
+  AOriginUrl: string): TAtlasCiJob;
 var
-  mProvider: string;
+  mCi: TAtlasTeamCi;
 begin
   Result := NoJob;
-  if ACi.Url = '' then
+  mCi := TAtlasCiRepository.Completed(ACi, ADefaultProvider, AOriginUrl);
+  if mCi.Url <> '' then
   begin
-    Exit;
+    Result := TAtlasCiJob.Create(mCi.Provider, mCi.Url, mCi.Job, mCi.Multibranch, ABranch);
   end;
-  mProvider := ACi.Provider;
-  if mProvider = '' then
+end;
+
+class function TAtlasTestFetchPlan.JobOfProject(const ACi: TAtlasTeamCi; const ADefaultProvider, ABranch,
+  AProject: string): TAtlasCiJob;
+var
+  mOrigin: string;
+begin
+  mOrigin := '';
+  if TAtlasCiRepository.NeedsOrigin(ACi, ADefaultProvider) then
   begin
-    mProvider := ADefaultProvider;
+    mOrigin := TAtlasTrackerPathSuggestions.OriginOfFolder(ExtractFileDir(AProject));
   end;
-  Result := TAtlasCiJob.Create(mProvider, ACi.Url, ACi.Job, ACi.Multibranch, ABranch);
+  Result := JobOf(ACi, ADefaultProvider, ABranch, mOrigin);
 end;
 
 class function TAtlasTestFetchPlan.NoJob: TAtlasCiJob;

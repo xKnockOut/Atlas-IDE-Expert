@@ -654,6 +654,22 @@ type
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
   end;
 
+  /// <summary>Merge-Konflikte abschließen (#1892). Git und SVN bieten diese Schnittstelle zusätzlich zu
+  /// IAtlasVersionControl (Supports), die leere Umsetzung nicht. Welche Dateien in Konflikt stehen, sagt
+  /// IAtlasVersionControl.Changes (TAtlasVcsChangeKind.Conflicted). MarkResolved startet einen Prozess ohne Netz:
+  /// nur aus einem Hintergrund-Thread aufrufen, mit Zeitlimit.</summary>
+  IAtlasVcsConflicts = interface
+    ['{A6C1F0D8-52B7-4E39-9D14-7E83B5F2C06A}']
+    /// <summary>Markiert AFileName (vollständiger Pfad) mit dem Inhalt der Arbeitskopie als gelöst (Git: add, SVN:
+    /// resolve --accept working, das auch .mine und .rNNN entfernt). Ändert die Datei nicht; Failed außerhalb der
+    /// Arbeitskopie.</summary>
+    function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+    /// <summary>Marke aus den Verwaltungsdateien, ohne Prozess: ändert sich, sobald Konflikte entstehen, gelöst oder
+    /// mit dem Merge verworfen werden. IAtlasVersionControl.ChangeMarker tut das bei Git nicht: HEAD und die Branches
+    /// bleiben dabei stehen.</summary>
+    function ConflictMarker: string;
+  end;
+
   /// <summary>Herkunft von Zeilen über Commits (#1275). Git, SVN und die leere Umsetzung bieten diese Schnittstelle
   /// zusätzlich zu IAtlasVersionControl (Supports). Jede Methode der Git- und SVN-Umsetzung startet einen Prozess
   /// (SVN spricht dabei mit dem Server): nur aus einem Hintergrund-Thread aufrufen. Die leere Umsetzung liefert

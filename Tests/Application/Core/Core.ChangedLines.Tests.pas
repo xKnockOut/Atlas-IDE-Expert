@@ -43,30 +43,8 @@ uses
   System.Math,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.History.ChangedLinesReport,
-  Core.ChangedLines,
-  Core.VersionControlChanges;
-
-type
-  /// <summary>Statt git oder svn: merkt sich, wie Load gerufen wurde, und liefert feste Zeilen.</summary>
-  TStubChanges = class(TVcsChanges)
-  private
-    FSvn: Boolean;
-  public
-    LoadedRef: string;
-    LoadedMergeBase: Boolean;
-    LoadedDefaultBase: Boolean;
-    LoadedUncommitted: Boolean;
-    LoadedLines: Boolean;
-    BeforeDays: Integer;
-    BeforeNow: TDateTime;
-    constructor Create(ASvn: Boolean);
-    procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
-      override;
-    function Name: string; override;
-    function HeadRef: string; override;
-    function HasMergeBase: Boolean; override;
-    function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
-  end;
+  Atlas.Tests.VcsChangesFake,
+  Core.ChangedLines;
 
 const
   cNow = 46000.5;
@@ -77,63 +55,23 @@ begin
   Result.Last := ALast;
 end;
 
-{ TStubChanges }
-
-constructor TStubChanges.Create(ASvn: Boolean);
-begin
-  inherited Create(nil, '');
-  FSvn := ASvn;
-end;
-
-procedure TStubChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
+/// <summary>Nachgestellte Änderungen von Git bzw. SVN (ASvn): zwei Quelltexte und eine Dokumentation.</summary>
+function StubChanges(ASvn: Boolean): TVcsChangesFake;
 var
+  mLines: TArray<TChangedLines>;
   mFile: TChangedLines;
 begin
-  LoadedRef := ARef;
-  LoadedMergeBase := AMergeBase;
-  LoadedDefaultBase := ADefaultBase;
-  LoadedUncommitted := AIncludeUncommitted;
-  LoadedLines := AWithLines;
-  FRepoRoot := 'C:\Repo';
-  FLines := nil;
+  mLines := nil;
   mFile := Default(TChangedLines);
   mFile.Path := 'Src/A.pas';
   mFile.Spans := TArray<TLineSpan>.Create(Span(3, 4));
-  FLines := FLines + [mFile];
+  mLines := mLines + [mFile];
   mFile.Path := 'Doku/Lies.md';
-  FLines := FLines + [mFile];
+  mLines := mLines + [mFile];
   mFile.Path := 'Neu.pas';
-  FLines := FLines + [mFile];
-end;
-
-function TStubChanges.Name: string;
-begin
-  Result := 'Git';
-  if FSvn then
-  begin
-    Result := 'SVN';
-  end;
-end;
-
-function TStubChanges.HeadRef: string;
-begin
-  Result := 'HEAD';
-  if FSvn then
-  begin
-    Result := 'BASE';
-  end;
-end;
-
-function TStubChanges.HasMergeBase: Boolean;
-begin
-  Result := not FSvn;
-end;
-
-function TStubChanges.RefBefore(ADays: Integer; ANow: TDateTime): string;
-begin
-  BeforeDays := ADays;
-  BeforeNow := ANow;
-  Result := 'vor' + IntToStr(ADays);
+  mLines := mLines + [mFile];
+  Result := TVcsChangesFake.Create(ASvn);
+  Result.SetChanges('C:\Repo', nil, mLines);
 end;
 
 function Query(ABase: TChangedBase; ADays: Integer; AUncommitted: Boolean): TCoreChangedQuery;
@@ -148,10 +86,10 @@ end;
 
 procedure TCoreChangedLinesTests.UncommittedComparesWithHead;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, False), cNow);
     // Nicht Übertragenes gehört bei dieser Basis immer dazu, auch wenn die Anfrage es nicht verlangt.
@@ -169,10 +107,10 @@ end;
 
 procedure TCoreChangedLinesTests.BranchUsesMergeBaseWithMainAndUncommitted;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow);
     Assert.AreEqual('main', mChanges.LoadedRef);
@@ -188,9 +126,9 @@ end;
 
 procedure TCoreChangedLinesTests.BranchWithoutUncommitted;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, False), cNow);
     Assert.IsFalse(mChanges.LoadedUncommitted);
@@ -201,10 +139,10 @@ end;
 
 procedure TCoreChangedLinesTests.DaysUseTheCommitBeforeTheDay;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Days, 14, True), cNow);
     Assert.AreEqual(14, mChanges.BeforeDays);
@@ -222,10 +160,10 @@ end;
 
 procedure TCoreChangedLinesTests.SvnUncommittedComparesWithBase;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(True);
+  mChanges := StubChanges(True);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, True), cNow);
     Assert.AreEqual('BASE', mChanges.LoadedRef);
@@ -240,10 +178,10 @@ end;
 
 procedure TCoreChangedLinesTests.SvnHasNoBranchSoUncommittedApplies;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(True);
+  mChanges := StubChanges(True);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow);
     Assert.AreEqual('BASE', mChanges.LoadedRef);
@@ -257,10 +195,10 @@ end;
 
 procedure TCoreChangedLinesTests.SvnDaysUseTheDateRevision;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(True);
+  mChanges := StubChanges(True);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Days, 30, True), cNow);
     Assert.AreEqual('vor30', mChanges.LoadedRef);
@@ -273,10 +211,10 @@ end;
 
 procedure TCoreChangedLinesTests.OnlySourcesAreReported;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow);
     Assert.AreEqual(2, Integer(Length(mAnswer.Files)));
@@ -290,9 +228,9 @@ end;
 
 procedure TCoreChangedLinesTests.DaysAreLimited;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Days, 0, True), cNow);
     Assert.AreEqual(1, mChanges.BeforeDays);
@@ -305,10 +243,10 @@ end;
 
 procedure TCoreChangedLinesTests.AnswerNamesRepositoryAndSystem;
 var
-  mChanges: TStubChanges;
+  mChanges: TVcsChangesFake;
   mAnswer: TChangedLinesAnswer;
 begin
-  mChanges := TStubChanges.Create(False);
+  mChanges := StubChanges(False);
   try
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, True), cNow);
     Assert.AreEqual('Git', mAnswer.Vcs);

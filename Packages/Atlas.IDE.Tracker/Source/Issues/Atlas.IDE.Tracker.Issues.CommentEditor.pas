@@ -88,6 +88,8 @@ type
     function Insert(const AText: string; ASelStart, ASelLength: Integer; const AValue: string;
       out ACaret: Integer): string;
     /// <inheritdoc/>
+    function WithDraft(const AText, ADraft: string): string;
+    /// <inheritdoc/>
     function ToggleInline(const AText: string; ASelStart, ASelLength: Integer; const AMarker: string;
       out AStart, ALength: Integer): string;
     /// <inheritdoc/>
@@ -200,6 +202,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.HandoffPlan,
   Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.IDE.Tracker.Issues.CommentKeyPlan;
 
@@ -799,6 +802,11 @@ function TAtlasCommentRules.Insert(const AText: string; ASelStart, ASelLength: I
   out ACaret: Integer): string;
 begin
   Result := TAtlasCommentEditing.Insert(AText, ASelStart, ASelLength, AValue, ACaret);
+end;
+
+function TAtlasCommentRules.WithDraft(const AText, ADraft: string): string;
+begin
+  Result := TAtlasHandoffPlan.WithDraft(AText, ADraft);
 end;
 
 function TAtlasCommentRules.ToggleInline(const AText: string; ASelStart, ASelLength: Integer; const AMarker: string;

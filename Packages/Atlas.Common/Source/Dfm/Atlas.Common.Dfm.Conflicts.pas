@@ -9,7 +9,7 @@ unit Atlas.Common.Dfm.Conflicts;
 interface
 
 uses
-  Atlas.Common.Documents.ConflictMarkers;
+  Atlas.Text.ConflictMarkers.Contract;
 
 type
   TDfmConflicts = class
@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Text.ConflictMarkers,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser;
 

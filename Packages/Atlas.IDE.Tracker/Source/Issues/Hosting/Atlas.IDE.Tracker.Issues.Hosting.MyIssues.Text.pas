@@ -37,6 +37,9 @@ type
     class function NotConfiguredFooter(const AView: TAtlasIssuesView): string; static;
     /// <summary>Was „Beginnen“ tut; '' ohne Issues.</summary>
     class function StartFooter(const AView: TAtlasIssuesView): string; static;
+    /// <summary>Hinweis zur Zeile AIndex von AView (schon mit ihren Angaben, ForRow): Kennung und Titel, Quelle,
+    /// neue Änderungen.</summary>
+    class function RowHint(const AView: TAtlasIssuesView; AIndex: Integer): string; static;
   public const
     /// <summary>Vor dem Titel des Bereichs, solange ein Issue einen Punkt trägt.</summary>
     cUnseenMark = '● ';
@@ -48,6 +51,9 @@ type
   public
     /// <summary>Zeile über der Liste: Stand, Fehler, „Stand vom …“; '' bei frischem Stand.</summary>
     class function StatusText(const AView: TAtlasIssuesView): string; static;
+    /// <summary>Text zur leeren Liste; '' solange Zeilen, Gruppen oder bei „Alle zusammen“ (#2645) nur Hinweise
+    /// der Quellen da sind.</summary>
+    class function EmptyText(const AView: TAtlasIssuesView): string; static;
     /// <summary>„Gefiltert: „Sprint 12“, meine offen · alle zeigen“; '' ohne Filter (#1277).</summary>
     class function FilterText(const AView: TAtlasIssuesView): string; static;
     /// <summary>Fußzeile: Hinweis, sonst aktuelles Issue außerhalb der Liste, sonst was „Beginnen“ tut.</summary>
@@ -140,14 +146,16 @@ end;
 
 class function TAtlasTrackerIssuesText.ActiveFooter(const AView: TAtlasIssuesView; out AText: string): Boolean;
 var
-  mItem: TAtlasTrackerIssue;
+  mIndex: Integer;
 begin
-  // Aktuelles Issue, das die Liste nicht zeigt (z. B. schon geschlossen oder anderer Bearbeiter).
+  // Aktuelles Issue, das die Liste nicht zeigt (z. B. schon geschlossen oder anderer Bearbeiter). Bei „Alle
+  // zusammen“ (#2645) zählt nur eine Zeile, in deren Projekt es das aktuelle ist.
   AText := '';
   Result := AView.Active.Active;
-  for mItem in AView.Items do
+  for mIndex := 0 to High(AView.Items) do
   begin
-    Result := Result and not SameText(mItem.Key, AView.Active.Key);
+    Result := Result and not (SameText(AView.Items[mIndex].Key, AView.Active.Key) and
+      SameText(AView.ForRow(mIndex).Active.Key, AView.Active.Key));
   end;
   if Result then
   begin
@@ -218,9 +226,9 @@ begin
     begin
       mParts := [TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQuerying)];
     end
-    else if (Length(AView.Items) = 0) and (Length(AView.Groups) = 0) then
+    else
     begin
-      mParts := [TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesEmpty)];
+      mParts := [EmptyText(AView)];
     end;
   end;
   if AView.Querying and (AView.Status in [TAtlasIssuesStatus.Failed, TAtlasIssuesStatus.Stale]) then
@@ -228,6 +236,27 @@ begin
     mParts := mParts + [TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQuerying)];
   end;
   Result := JoinParts(mParts);
+end;
+
+class function TAtlasTrackerIssuesText.EmptyText(const AView: TAtlasIssuesView): string;
+var
+  mGroups: Integer;
+begin
+  Result := '';
+  // Ein Hinweis ersetzt den Text nur, wenn keine Quelle eine Liste geliefert hat.
+  mGroups := Length(AView.Groups);
+  if AView.Together.Active and (mGroups < Length(AView.Together.Origins)) then
+  begin
+    mGroups := 0;
+  end;
+  if (Length(AView.Items) = 0) and (mGroups = 0) then
+  begin
+    Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesEmpty);
+    if AView.Together.Filter.OpenOnly or AView.Together.Filter.MineOnly or (AView.Together.Filter.LabelName <> '') then
+    begin
+      Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesTogetherEmpty);
+    end;
+  end;
 end;
 
 class function TAtlasTrackerIssuesText.FilterText(const AView: TAtlasIssuesView): string;
@@ -319,7 +348,12 @@ end;
 
 class function TAtlasTrackerIssuesText.GroupCaption(const AGroup: TAtlasIssuesGroup): string;
 begin
-  Result := Format(cQueryCaptionCount, [AGroup.Caption, AGroup.Total], TFormatSettings.Invariant);
+  // Hinweis einer Quelle bei „Alle zusammen“ (#2645): ohne Anzahl.
+  Result := AGroup.Caption;
+  if AGroup.Total >= 0 then
+  begin
+    Result := Format(cQueryCaptionCount, [AGroup.Caption, AGroup.Total], TFormatSettings.Invariant);
+  end;
 end;
 
 class function TAtlasTrackerIssuesText.GroupNote(const AGroup: TAtlasIssuesGroup): string;
@@ -432,6 +466,22 @@ begin
   end;
 end;
 
+class function TAtlasTrackerIssuesText.RowHint(const AView: TAtlasIssuesView; AIndex: Integer): string;
+var
+  mOrigin: TAtlasIssuesOrigin;
+begin
+  Result := AView.Items[AIndex].Key + ' ' + AView.Items[AIndex].Title;
+  if AView.Together.OriginOf(AIndex, mOrigin) then
+  begin
+    Result := Result + sLineBreak + TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssuesTogetherSource,
+      [mOrigin.Caption]);
+  end;
+  if AView.IsUnseen(AView.Items[AIndex].Key) then
+  begin
+    Result := Result + sLineBreak + TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyUnseenHint);
+  end;
+end;
+
 class function TAtlasTrackerIssuesText.HintAt(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
   const AHit: TAtlasIssuesHit): string;
 begin
@@ -448,15 +498,9 @@ begin
     TAtlasIssuesHitKind.PullRequest:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHintPullRequest);
     TAtlasIssuesHitKind.Start:
-      Result := StartHint(ARules, AView, AView.Items[AHit.Index]);
+      Result := StartHint(ARules, AView.ForRow(AHit.Index), AView.Items[AHit.Index]);
     TAtlasIssuesHitKind.Row:
-      begin
-        Result := AView.Items[AHit.Index].Key + ' ' + AView.Items[AHit.Index].Title;
-        if AView.IsUnseen(AView.Items[AHit.Index].Key) then
-        begin
-          Result := Result + sLineBreak + TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyUnseenHint);
-        end;
-      end;
+      Result := RowHint(AView.ForRow(AHit.Index), AHit.Index);
     TAtlasIssuesHitKind.Assign:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHintAssign);
     TAtlasIssuesHitKind.Filter:

@@ -279,8 +279,8 @@ var
   mInput: TCommitSplitInput;
   mGroups: TArray<TCommitSplitGroup>;
 begin
-  mInput := TCommitSplitInput.Create([Changed('A.pas', 'unit A;|interface|const cA = 1;|end.', 'unit A;|interface|const cA = 2;|end.'),
-    Changed('Logo.png', '', '')], 0);
+  mInput := TCommitSplitInput.Create([Changed('A.pas', 'unit A;|interface|const cA = 1;|end.',
+    'unit A;|interface|const cA = 2;|end.'), Changed('Logo.png', '', '')], 0);
   Assert.AreEqual(2, Integer(Length(mInput.Blocks)));
   mGroups := TCommitSplit.Propose(mInput);
   Assert.AreEqual(1, Integer(Length(mGroups)));
@@ -430,7 +430,8 @@ end;
 
 procedure TCommitSplitTests.TextWithoutGroups;
 begin
-  Assert.AreEqual('Keine Änderungen.', TCommitSplit.Text(nil, Default(TCommitSplitInput), '')); // german-ok: erwarteter Text
+  Assert.AreEqual('Keine Änderungen.', // german-ok: erwarteter Text
+    TCommitSplit.Text(nil, Default(TCommitSplitInput), ''));
 end;
 
 initialization

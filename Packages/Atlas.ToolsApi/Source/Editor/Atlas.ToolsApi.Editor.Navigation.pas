@@ -28,6 +28,10 @@ type
     /// <summary>Zeigt AFileName (öffnet sie nur, wenn sie noch nicht offen ist) und setzt den Cursor auf
     /// ALine/ACharacter (0-basiert).</summary>
     class procedure GoToLocation(const AFileName: string; ALine, ACharacter: Integer); static;
+    /// <summary>Zeigt die Formulardatei AFileName als Text und setzt den Cursor an den Anfang von ALine (0-basiert).
+    /// Anders als GoToLocation bittet es die IDE auch dann darum, wenn nur ihre Unit offen ist. False, wenn die IDE
+    /// keinen Texteditor für sie öffnet.</summary>
+    class function ShowFormText(const AFileName: string; ALine: Integer): Boolean; static;
     /// <summary>GoToLocation nach einem Klick in den Text des Editors: erst, wenn die linke Maustaste wieder oben
     /// ist, danach eine Markierung verwerfen. Solange sie gedrückt ist, zieht der Editor ab der Klickstelle eine
     /// Markierung bis zur Sprungstelle auf. AThen läuft nach dem Sprung, geschützt über AFeature; nur aus Base
@@ -282,14 +286,53 @@ begin
   end;
 end;
 
+/// <summary>Texteditor der Formulardatei AFileName, wenn die IDE sie schon als Text zeigt; nil sonst.</summary>
+function FormTextEditor(const AFileName: string): IOTASourceEditor;
+var
+  mModules: IOTAModuleServices;
+  mModule: IOTAModule;
+begin
+  Result := nil;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    Exit;
+  end;
+  mModule := mModules.FindModule(AFileName);
+  if mModule = nil then
+  begin
+    mModule := FormOwnerModule(mModules, AFileName);
+  end;
+  if mModule <> nil then
+  begin
+    Result := SourceEditorOf(mModule, AFileName);
+  end;
+end;
+
+/// <summary>AEditor nach vorn holen und den Cursor auf ALine/ACharacter (0-basiert) setzen.</summary>
+procedure ShowAt(const AEditor: IOTASourceEditor; ALine, ACharacter: Integer);
+var
+  mView: IOTAEditView;
+  mCursor: TOTAEditPos;
+begin
+  AEditor.Show;
+  if AEditor.EditViewCount = 0 then
+  begin
+    Exit;
+  end;
+  mView := AEditor.EditViews[0];
+  mCursor.Line := ALine + 1;
+  mCursor.Col := ACharacter + 1;
+  mView.CursorPos := mCursor;
+  mView.MoveViewToCursor;
+  mView.Paint;
+end;
+
 { TAtlasIdeNavigation }
 
 class procedure TAtlasIdeNavigation.GoToLocation(const AFileName: string; ALine, ACharacter: Integer);
 var
   mModule: IOTAModule;
   mEditor: IOTASourceEditor;
-  mView: IOTAEditView;
-  mCursor: TOTAEditPos;
 begin
   // Schon offen: nur den Reiter zeigen und springen.
   mModule := OpenModule(AFileName);
@@ -303,17 +346,25 @@ begin
     ShowFormDesigner(mModule, AFileName);
     Exit;
   end;
-  mEditor.Show;
-  if mEditor.EditViewCount = 0 then
+  ShowAt(mEditor, ALine, ACharacter);
+end;
+
+class function TAtlasIdeNavigation.ShowFormText(const AFileName: string; ALine: Integer): Boolean;
+var
+  mActions: IOTAActionServices;
+  mEditor: IOTASourceEditor;
+begin
+  mEditor := FormTextEditor(AFileName);
+  if (mEditor = nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) then
   begin
-    Exit;
+    OpenFile(mActions, AFileName);
+    mEditor := FormTextEditor(AFileName);
   end;
-  mView := mEditor.EditViews[0];
-  mCursor.Line := ALine + 1;
-  mCursor.Col := ACharacter + 1;
-  mView.CursorPos := mCursor;
-  mView.MoveViewToCursor;
-  mView.Paint;
+  Result := mEditor <> nil;
+  if Result then
+  begin
+    ShowAt(mEditor, ALine, 0);
+  end;
 end;
 
 class procedure TAtlasIdeNavigation.JumpAfterClick(AFeature: TAtlasFeature; const AFileName: string; ALine,

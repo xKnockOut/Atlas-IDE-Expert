@@ -29,6 +29,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Beschreibung des Werkzeugs und seiner Parameter, Meldungen.</summary>
   TMcpMergeRisksText = (Tool, Target, Branch, Depth, Format, DepthRange);
 {$SCOPEDENUMS OFF}
 
@@ -50,8 +51,10 @@ const
     'target, newly used in the branch), with the commit of the other side that ' +
     'changed the name. Text conflicts are named, their units are not checked. Without the RTL in the index only ' +
     'the text conflicts.'),
-    (De: 'Ziel der Zusammenführung (Branch, Tag, Commit); leer = origin/HEAD, sonst main oder master';
-    En: 'Target of the merge (branch, tag, commit); empty = origin/HEAD, else main or master'),
+    (De: 'Ziel der Zusammenführung (Branch, Tag, Commit); leer = Hauptbranch des Projekts aus vcs.projects, sonst ' +
+    'origin/HEAD, main oder master';
+    En: 'Target of the merge (branch, tag, commit); empty = main branch of the project from vcs.projects, else ' +
+    'origin/HEAD, main or master'),
     (De: 'Eigener Branch; leer = aktueller Branch'; En: 'Own branch; empty = current branch'),
     (De: 'Ebenen der Nutzer geänderter Units, die mitgeprüft werden (0 bis 3, Vorgabe 1)';
     En: 'Levels of users of changed units that are checked as well (0 to 3, default 1)'),
@@ -75,6 +78,10 @@ begin
     raise EMcpToolError.Create(cTexts[TMcpMergeRisksText.DepthRange].Fmt(['depth', 0, cMaxDepth]));
   end;
   Result.Json := TextFormatOf(AArguments) = 'json';
+  if Assigned(AContext.Workspace) then
+  begin
+    Result.Projects := AContext.Workspace.Settings.VcsProjects;
+  end;
 end;
 
 /// <summary>Prüfregeln und Einstellungen für die Compiler-Regeln; ohne Prüfregeln oder Arbeitsbereich nur die
@@ -91,10 +98,15 @@ begin
   end;
 end;
 
+/// <summary>get_merge_risks: Bericht, bei einem Fehler des Laufs EMcpToolError.</summary>
 function ToolGetMergeRisks(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFailed: Boolean;
 begin
+  if Assigned(AContext.Workspace) then
+  begin
+    AContext.Code.Namespaces := AContext.Workspace.Namespaces;
+  end;
   Result := AContext.Adapters.MergeRisks.Run(QueryOf(AContext, AArguments),
     TMcpMergeRiskChecks.CheckOf(AContext.Code, AContext.Index, RuleScopeOf(AContext)), mFailed);
   if mFailed then

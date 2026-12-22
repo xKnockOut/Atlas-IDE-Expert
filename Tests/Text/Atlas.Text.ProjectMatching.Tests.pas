@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Projects.Matching.Tests;
+﻿unit Atlas.Text.ProjectMatching.Tests;
 
 // Gemeinsame Auflösung „Gilt für“ (#1261, #1286) ohne Dateien: Art der Zeile,
 // Pfadvergleich (Groß-/Kleinschreibung, „/“, Laufwerk, UNC), Reihenfolge für
@@ -39,7 +39,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.Matching;
+  Atlas.Text.ProjectMatching;
 
 const
   cKasseFolder = 'C:\Projekte\Kasse';
@@ -75,6 +75,7 @@ begin
   Assert.AreEqual('c:\projekte\kasse', TAtlasProjectMatching.NormalizedPath(' C:/Projekte//Kasse\ '));
   Assert.AreEqual('\\server\freigabe\kasse', TAtlasProjectMatching.NormalizedPath('\\Server\Freigabe\\Kasse\'));
   Assert.AreEqual('c:', TAtlasProjectMatching.NormalizedPath('C:\'), 'Laufwerk ohne Trenner');
+  Assert.AreEqual('c:\übung\größe', TAtlasProjectMatching.NormalizedPath('C:\ÜBUNG\GRÖßE'), 'Umlaute');
   Assert.AreEqual<TAtlasProjectMatch>(TAtlasProjectMatch.Folder,
     TAtlasProjectMatching.Matches('\\SERVER\freigabe', '\\server\Freigabe\Kasse\Kasse.dproj', ''), 'UNC');
   Assert.AreEqual<TAtlasProjectMatch>(TAtlasProjectMatch.Project,

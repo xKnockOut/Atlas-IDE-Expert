@@ -59,34 +59,37 @@ type
     Provider: TAtlasIssuePreviewProviderHook;
     Transport: TAtlasIssuePreviewTransportHook;
     Credentials: TAtlasIssuePreviewCredentialsHook;
-    /// <summary>„Beginnen“ wie in „Meine Issues“.</summary>
-    Start: TProc<TAtlasTrackerIssue>;
-    /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“).</summary>
-    CanStart: TFunc<Boolean>;
+    /// <summary>„Beginnen“ wie in „Meine Issues“, im Projekt mit dem Tracker des Issues.</summary>
+    Start: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
+    /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“); nicht bei Issues aus einem
+    /// Tracker ohne gezeigtes Projekt.</summary>
+    CanStart: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Tools › Optionen › Atlas › Issue-Tracker.</summary>
     Settings: TProc;
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
     CanWrite: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Die Kennung ist das aktuelle Issue (#1266).</summary>
-    IsActive: TFunc<string, Boolean>;
+    IsActive: TFunc<TAtlasTrackerTarget, string, Boolean>;
     /// <summary>„Beenden …“ für das aktuelle Issue (#1266).</summary>
-    EndIssue: TProc<string>;
+    EndIssue: TProc<TAtlasTrackerTarget, string>;
     /// <summary>„Prüfen …“ zeigen (#2126): Zustand des Issues in issues.reviewStates, nicht das aktuelle.
     /// </summary>
     CanReview: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, Boolean>;
     /// <summary>„Prüfen …“ für das gezeigte Issue (#2126).</summary>
-    Review: TProc<TAtlasTrackerIssue>;
+    Review: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
     Comment: TAtlasIssuePreviewCommentHook;
     CommentAssist: TAtlasIssuePreviewAssistHook;
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
     /// </summary>
     CommentSent: TAtlasIssuePreviewSentHook;
-    /// <summary>Projektdatei des aktuellen Projekts für den Reiter „Entwicklung“ ('' ohne).</summary>
-    Project: TFunc<string>;
+    /// <summary>Projektdatei für den Reiter „Entwicklung“ zu einem Issue dieses Trackers ('' ohne).</summary>
+    Project: TFunc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
     Attach: TProc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ zeigen (issues.attach).</summary>
     CanAttach: TFunc<Boolean>;
+    /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
+    LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
   end;
 
   TAtlasIdeIssuePreview = class(TInterfacedObject)
@@ -103,6 +106,9 @@ type
     procedure Fix(AFix: TAtlasIssueFix);
     /// <summary>Zurück, Vor, Aktualisieren, Abbrechen, Schließen und Browser.</summary>
     procedure AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Laden des Issues, Zustände der Kennungen im Text (#2645) und Suche im Reiter „Entwicklung“
+    /// abbrechen.</summary>
+    procedure CancelLoading;
     /// <summary>„Prüfen …“ (#2126) für das gezeigte Issue.</summary>
     procedure AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Beginnen, Beenden, Kennung kopieren und Anhängen.</summary>
@@ -111,6 +117,9 @@ type
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Kommentar, Checkliste (#1273) und Verknüpfungen (#1279) schreiben.</summary>
     procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Link im Text öffnen: Issue-Kennung (#2645) im Fenster, ohne Zugang zu ihrem Tracker im Browser;
+    /// andere Adressen im Browser.</summary>
+    procedure OpenUrl(const AUrl: string);
     /// <summary>Lesezugriff für Lookups.</summary>
     function GetLookups: TAtlasIdeIssueLookups;
     /// <summary>Lesezugriff für CommitPulls.</summary>
@@ -143,6 +152,11 @@ type
     procedure UpdateWrite;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Wie Show, mit ADraft als Entwurf im Kommentarfeld (#3336); ASent, wenn der Kommentar gesendet ist.
+    /// </summary>
+    procedure ShowComment(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string; const ASent: TProc);
+    /// <summary>Rückmeldungen von ShowComment vergessen (Modulregel 3).</summary>
+    procedure ForgetComments;
     /// <summary>Verknüpftes Issue zeigen: im Fenster, wenn es im selben Tracker liegt und die Vorschau an ist,
     /// sonst im Browser.</summary>
     procedure ShowLink(const ATarget: TAtlasTrackerTarget; const ALink: TAtlasTrackerLink);
@@ -165,8 +179,29 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.IssueTextLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Views;
+
+/// <summary>Verlinkt Issue-Kennungen über ALinks, solange AKeep lebt; eigene Routine, damit die anonyme Methode
+/// nur ihre Argumente fängt.</summary>
+function TextLinker(const AKeep: IInterface; ALinks: TAtlasIdeIssueTextLinks): TAtlasIssueTextLinker;
+var
+  mKeep: IInterface;
+begin
+  mKeep := AKeep;
+  Result :=
+    function(const ASegments: TArray<TAtlasMarkdownSegment>): TArray<TAtlasMarkdownSegment>
+    begin
+      Result := ASegments;
+      if mKeep <> nil then
+      begin
+        Result := ALinks.Linked(ASegments);
+      end;
+    end;
+end;
 
 { TAtlasIdeIssuePreview }
 
@@ -231,6 +266,7 @@ begin
   mHooks := Default(TAtlasIssuePartsHooks);
   mHooks.Provider := FHooks.Provider;
   mHooks.Transport := FHooks.Transport;
+  mHooks.LinkTargets := FHooks.LinkTargets;
   mHooks.Comments.CanWrite := FHooks.CanWrite;
   mHooks.Comments.IsActive := FHooks.IsActive;
   mHooks.Comments.Comment := FHooks.Comment;
@@ -241,9 +277,9 @@ begin
     function: string
     begin
       Result := '';
-      if Assigned(mOwner.FHooks.Project) then
+      if Assigned(mOwner.FHooks.Project) and (mOwner.FParts <> nil) then
       begin
-        Result := mOwner.FHooks.Project();
+        Result := mOwner.FHooks.Project(mOwner.FParts.Context.Current.Target);
       end;
     end;
   mHooks.Reload :=
@@ -295,19 +331,17 @@ begin
     begin
       if mKeep <> nil then
       begin
-        mOwner.FLoad.CancelLoad;
-        mOwner.FParts.Development.Cancel;
+        mOwner.CancelLoading;
       end;
     end;
   AEvents.Hidden :=
     procedure
     begin
-      // Fenster geschlossen: Laden und Bilder abbrechen.
+      // Fenster geschlossen: auch die Bilder abbrechen.
       if mKeep <> nil then
       begin
-        mOwner.FLoad.CancelLoad;
+        mOwner.CancelLoading;
         mOwner.FParts.Media.Cancel;
-        mOwner.FParts.Development.Cancel;
       end;
     end;
   AEvents.Browse :=
@@ -318,6 +352,13 @@ begin
         mOwner.Fix(TAtlasIssueFix.Browser);
       end;
     end;
+end;
+
+procedure TAtlasIdeIssuePreview.CancelLoading;
+begin
+  FLoad.CancelLoad;
+  FParts.TextLinks.Cancel;
+  FParts.Development.Cancel;
 end;
 
 procedure TAtlasIdeIssuePreview.AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -335,7 +376,7 @@ begin
       mView := mOwner.FParts.Context.View;
       if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Review) then
       begin
-        mOwner.FHooks.Review(mView.State.Details.Issue);
+        mOwner.FHooks.Review(mOwner.FParts.Context.Shown.Target, mView.State.Details.Issue);
       end;
     end;
 end;
@@ -355,15 +396,18 @@ begin
       mView := mOwner.FParts.Context.View;
       if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Start) then
       begin
-        mOwner.FHooks.Start(mView.State.Details.Issue);
+        mOwner.FHooks.Start(mOwner.FParts.Context.Shown.Target, mView.State.Details.Issue);
       end;
     end;
   AEvents.Finish :=
     procedure
+    var
+      mCurrent: TAtlasIssueHistoryEntry;
     begin
       if (mKeep <> nil) and mOwner.FParts.Context.HasCurrent and Assigned(mOwner.FHooks.EndIssue) then
       begin
-        mOwner.FHooks.EndIssue(mOwner.FParts.Context.Current.Key);
+        mCurrent := mOwner.FParts.Context.Current;
+        mOwner.FHooks.EndIssue(mCurrent.Target, mCurrent.Key);
       end;
     end;
   AEvents.CopyKey :=
@@ -429,8 +473,10 @@ begin
   AEvents.OpenUrl :=
     procedure(AUrl: string)
     begin
-      // Braucht den Besitzer nicht; nach dem Abmelden öffnet die leere Shell nichts mehr.
-      TAtlasIssuePreview.Browse(AUrl);
+      if mKeep <> nil then
+      begin
+        mOwner.OpenUrl(AUrl);
+      end;
     end;
   AEvents.Images :=
     procedure(AUrls: TArray<string>)
@@ -440,6 +486,32 @@ begin
         mOwner.FParts.Media.LoadImages(AUrls);
       end;
     end;
+end;
+
+procedure TAtlasIdeIssuePreview.OpenUrl(const AUrl: string);
+var
+  mLink: TAtlasIssueTextLink;
+  mProvider: IAtlasTrackerProvider;
+begin
+  if not TAtlasIssueTextLinks.IsIssue(AUrl) then
+  begin
+    // Nach dem Abmelden öffnet die leere Shell nichts mehr.
+    TAtlasIssuePreview.Browse(AUrl);
+    Exit;
+  end;
+  if not FParts.Context.Started or not FParts.TextLinks.Resolve(AUrl, mLink) then
+  begin
+    Exit;
+  end;
+  mProvider := FParts.Context.ProviderOf(mLink.Target);
+  if FParts.Context.TransportOf(mProvider, mLink.Target) <> nil then
+  begin
+    Show(mLink.Target, mLink.Key);
+  end
+  else
+  begin
+    TAtlasIssuePreview.BrowseIssue(mProvider, mLink.Target, mLink.Key);
+  end;
 end;
 
 procedure TAtlasIdeIssuePreview.AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -498,7 +570,7 @@ var
 begin
   mKeep := Self;
   FParts.Comments.Unbind;
-  AView.SetRules(TAtlasIssueViewRules.Create);
+  AView.SetRules(TAtlasIssueViewRules.Create(TextLinker(Self, FParts.TextLinks)));
   mEvents := Default(TAtlasIssueViewEvents);
   AddMoveEvents(mKeep, mEvents);
   AddIssueEvents(mKeep, mEvents);
@@ -585,6 +657,7 @@ begin
   FParts.Development.Stop;
   FLoad.ReleaseThreads(True);
   // Rückrufe des Editors nicht mehr aufrufen.
+  FParts.TextLinks.Stop;
   FParts.Lookups.Clear;
   FParts.Comments.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
@@ -668,6 +741,22 @@ begin
   begin
     mView.RevealChecklist;
   end;
+end;
+
+procedure TAtlasIdeIssuePreview.ShowComment(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string;
+  const ASent: TProc);
+begin
+  if FParts.Context.Started and Active then
+  begin
+    // Zuerst der Entwurf: Show setzt ihn, sobald das Feld an das Issue gebunden ist.
+    FParts.Comments.AddDraft(ATarget, AKey, ADraft, ASent);
+    Show(ATarget, AKey);
+  end;
+end;
+
+procedure TAtlasIdeIssuePreview.ForgetComments;
+begin
+  FParts.Comments.ForgetDrafts;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowLink(const ATarget: TAtlasTrackerTarget; const ALink: TAtlasTrackerLink);

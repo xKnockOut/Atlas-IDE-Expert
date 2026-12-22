@@ -26,6 +26,10 @@ type
   TAtlasNoteBookChanger = reference to function(const AProject: string; const AChange: TAtlasNoteBookChange;
     const ASelectId: string): Boolean;
 
+  /// <summary>Datei und Zeile (0-basiert) für einen Befehl: nach Rechtsklick in die Rinne die angeklickte Zeile, sonst
+  /// die der Schreibmarke; False mit Meldung.</summary>
+  TAtlasNoteTarget = reference to function(out AFileName: string; out ALine: Integer): Boolean;
+
   /// <summary>Was die Befehle vom Dienst der Notizen brauchen.</summary>
   TAtlasNoteActionHooks = record
     /// <summary>Notizbuch eines Projekts.</summary>
@@ -34,6 +38,8 @@ type
     Change: TAtlasNoteBookChanger;
     /// <summary>Projekt, dessen Notizen die Liste zeigt; '' ohne Liste.</summary>
     ListProject: TFunc<string>;
+    /// <summary>Stelle für die Befehle zum Weitergeben (#3336).</summary>
+    Target: TAtlasNoteTarget;
   end;
 
   /// <summary>Mögliches Ziel einer verwaisten Notiz.</summary>

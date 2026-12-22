@@ -33,6 +33,7 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.LineChanges,
@@ -46,7 +47,7 @@ uses
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.UnitCompare,
-  Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
+  Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -105,6 +106,8 @@ begin
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
   // Leiste über erzeugten Dateien (#3855).
   TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
+  // Merge-Konflikte im Editor (#1892).
+  TAtlasIdeConflicts.Install(ConflictServices(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
 end;
 
@@ -112,6 +115,7 @@ procedure StopVcs;
 begin
   GStarted := False;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
+  TAtlasIdeConflicts.Uninstall;
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
@@ -148,7 +152,8 @@ begin
       TAtlasIdeGeneratedFiles.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
       TAtlasVcsShellCommits.ApplySettings;
-      TAtlasIdeUnitCompare.ApplySettings;
+      TAtlasVcsShellUnitCompare.ApplySettings;
+      TAtlasIdeConflicts.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
@@ -157,7 +162,8 @@ begin
       TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
       TAtlasVcsShellCommits.ThemeChanged;
-      TAtlasIdeUnitCompare.ThemeChanged;
+      TAtlasVcsShellUnitCompare.ThemeChanged;
+      TAtlasIdeConflicts.ThemeChanged;
     end;
 end;
 

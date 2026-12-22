@@ -57,7 +57,8 @@ type
     /// <summary>Hält den Ablauf an und räumt auf.</summary>
     [TearDown]
     procedure TearDown;
-    /// <summary>Ohne Commit-Dialog kommt der Vorschlag in die Zwischenablage; die erste Zeile kommt vom Issue.</summary>
+    /// <summary>Ohne Commit-Dialog kommt der Vorschlag in die Zwischenablage; die erste Zeile kommt vom
+    /// Issue.</summary>
     [Test]
     procedure SuggestCopiesWithoutDialog;
     /// <summary>Ein Feld, das nur das Präfix enthält, wird gefüllt; die Schreibmarke steht am Ende der ersten Zeile.

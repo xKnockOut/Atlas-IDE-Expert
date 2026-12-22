@@ -14,7 +14,8 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasSvnMergeTraceTests = class
   public
-    /// <summary>Ziel des Merges, übernommene Revisionen mit Autor, Nachricht und Dateien; Ordner zählen nicht.</summary>
+    /// <summary>Ziel des Merges, übernommene Revisionen mit Autor, Nachricht und Dateien; Ordner zählen
+    /// nicht.</summary>
     [Test]
     procedure ReadsMergedRevisions;
     /// <summary>Gewöhnlicher Commit und zurückgenommene Revisionen: nichts übernommen.</summary>
@@ -25,8 +26,8 @@ type
     procedure ReadsNestedMerge;
     [Test]
     procedure MissingRevisionIsRejected;
-    /// <summary>Dieselbe Datei im Branch mit der letzten Revision, die sie geändert hat; gleichnamige in anderen Ordnern
-    /// und die auf trunk zählen nicht.</summary>
+    /// <summary>Dieselbe Datei im Branch mit der letzten Revision, die sie geändert hat; gleichnamige in anderen
+    /// Ordnern und die auf trunk zählen nicht.</summary>
     [Test]
     procedure FindsFileInBranch;
     [Test]
