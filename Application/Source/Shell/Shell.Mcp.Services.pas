@@ -63,6 +63,9 @@ type
     /// <summary>Adapter der Werkzeuge: Prozesse, Versionsverwaltung, Git-Verzeichnis; ohne Prüfung von Texten.
     /// </summary>
     class function HostAdapters: TMcpHostAdapters; static;
+    /// <summary>Codewerkzeuge über den Index von AGroup für den Ordner ARoot, wie Code, für einen Lauf ohne die
+    /// übrigen Dienste (--merge-risks, #3637); gehört dem Aufrufer.</summary>
+    class function CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools; static;
     /// <summary>Wie HostAdapters mit der Prüfung von Texten und find_unused_code über Projekt, Symbole und Index
     /// aus AGroup.</summary>
     class function GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters; static;
@@ -542,6 +545,11 @@ begin
   Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
     TLinterShell.GitTool));
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
+end;
+
+class function TMcpServices.CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools;
+begin
+  Result := NewCodeTools(AGroup.Index, AGroup, ARoot);
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

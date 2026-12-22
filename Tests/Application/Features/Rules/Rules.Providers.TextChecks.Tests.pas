@@ -23,6 +23,9 @@ type
     /// <summary>CheckOver prüft gegen den übergebenen Index statt gegen den des Projekts (#3637).</summary>
     [Test]
     procedure ChecksOverGivenIndex;
+    /// <summary>CheckOver prüft nur die genannten Regeln; ohne Auswahl alle (#3637).</summary>
+    [Test]
+    procedure ChecksOnlyGivenRules;
   end;
 
 implementation
@@ -176,8 +179,23 @@ begin
   mChecks := TRuleTextChecksProvider.Create(BuiltinRules, mProject, nil);
   Assert.IsFalse(HasRule(mChecks.Check('C:\P\Nutzer.pas', 'Nutzer.pas', cRuf, TServerSettings.Default),
     'argument-count-mismatch'));
-  Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A, B: Integer'), 'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf,
+  Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A, B: Integer'), nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf,
     TServerSettings.Default), 'argument-count-mismatch'));
+end;
+
+procedure TRuleTextChecksProviderTests.ChecksOnlyGivenRules;
+var
+  mChecks: IRuleTextChecks;
+  mAll, mSome: TArray<TRuleFinding>;
+begin
+  mChecks := TRuleTextChecksProvider.Create(BuiltinRules, nil, nil);
+  mAll := mChecks.CheckOver(IndexWith('A: Integer'), nil, 'C:\P\U.pas', 'U.pas', cAssignedFree, TServerSettings.Default);
+  mSome := mChecks.CheckOver(IndexWith('A: Integer'), ['Argument-Count-Mismatch'], 'C:\P\U.pas', 'U.pas', cAssignedFree,
+    TServerSettings.Default);
+  Assert.IsTrue(HasRule(mAll, 'redundant-assigned-free'));
+  Assert.IsFalse(HasRule(mSome, 'redundant-assigned-free'));
+  Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A, B: Integer'), ['Argument-Count-Mismatch'],
+    'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf, TServerSettings.Default), 'argument-count-mismatch'));
 end;
 
 initialization

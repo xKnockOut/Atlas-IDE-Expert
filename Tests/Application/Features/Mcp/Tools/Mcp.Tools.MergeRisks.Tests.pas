@@ -19,6 +19,10 @@ type
     procedure PassesArgumentsWithDefaults;
     [Test]
     procedure PassesAllArguments;
+    /// <summary>Die Zuordnungen aus vcs.projects gehen mit, damit der Host den Hauptbranch des Projekts findet.
+    /// </summary>
+    [Test]
+    procedure PassesProjectsOfSettings;
     /// <summary>depth außerhalb 0..3 und unbekanntes Format: Fehler, der Host wird nicht gefragt.</summary>
     [Test]
     procedure RejectsBadDepthAndFormat;
@@ -32,12 +36,15 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Mcp.Server,
   Mcp.CodeTools,
   Mcp.Tools.Context,
   Mcp.Contract.MergeRisks,
+  Mcp.Contract.Workspace,
+  Atlas.Tests.McpWorkspace,
   Mcp.Tools.MergeRisks;
 
 type
@@ -64,8 +71,10 @@ begin
   Result := 'Antwort';
 end;
 
-/// <summary>Ruft get_merge_risks mit AArguments (JSON-Text) auf; False bei einem Fehler des Werkzeugs.</summary>
-function Invoke(const AFake: TFakeMergeRisks; const AArguments: string; out AText: string): Boolean;
+/// <summary>Ruft get_merge_risks mit AArguments (JSON-Text) im Arbeitsbereich AWorkspace (nil = keiner) auf; False bei
+/// einem Fehler des Werkzeugs.</summary>
+function InvokeIn(const AWorkspace: IMcpWorkspace; const AFake: TFakeMergeRisks; const AArguments: string;
+  out AText: string): Boolean;
 var
   mServer: TMcpServer;
   mContext: TMcpToolContext;
@@ -79,6 +88,7 @@ begin
     mContext.Server := mServer;
     mContext.Root := '/repo';
     mContext.Index := mIndex;
+    mContext.Workspace := AWorkspace;
     mContext.Code := TMcpCodeTools.Create(mIndex, nil, nil);
     try
       mContext.Adapters.MergeRisks := AFake;
@@ -97,6 +107,29 @@ begin
   end;
 end;
 
+function Invoke(const AFake: TFakeMergeRisks; const AArguments: string; out AText: string): Boolean;
+begin
+  Result := InvokeIn(nil, AFake, AArguments, AText);
+end;
+
+procedure TMcpMergeRisksToolTests.PassesProjectsOfSettings;
+var
+  mFake: TFakeMergeRisks;
+  mKeep: IMcpMergeRisks;
+  mWorkspace: IMcpWorkspace;
+  mSettings: TServerSettings;
+  mText: string;
+begin
+  mFake := TFakeMergeRisks.Create;
+  mKeep := mFake;
+  mSettings := TServerSettings.Default;
+  mSettings.VcsProjects := '[{"match": "/repo", "mainBranch": "develop"}]';
+  mWorkspace := TFakeMcpWorkspace.Create(mSettings);
+  Assert.IsTrue(InvokeIn(mWorkspace, mFake, '{}', mText), mText);
+  Assert.AreEqual(mSettings.VcsProjects, mFake.Query.Projects);
+  mSettings := Default(TServerSettings);
+end;
+
 procedure TMcpMergeRisksToolTests.PassesArgumentsWithDefaults;
 var
   mFake: TFakeMergeRisks;
@@ -111,6 +144,7 @@ begin
   Assert.AreEqual('/repo', mFake.Query.Root);
   Assert.AreEqual('', mFake.Query.Branch);
   Assert.AreEqual('', mFake.Query.Target);
+  Assert.AreEqual('', mFake.Query.Projects, 'ohne Arbeitsbereich keine Einstellungen');
   Assert.AreEqual(1, mFake.Query.Depth);
   Assert.IsFalse(mFake.Query.Json);
   Assert.IsFalse(mFake.CheckResult, 'leerer Index ohne System: Prüfung nicht aussagekräftig');

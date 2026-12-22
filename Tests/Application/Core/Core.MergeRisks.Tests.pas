@@ -3,8 +3,8 @@
 // Tests von get_merge_risks (#3637) über einen gefälschten Git-Zugang und eine einfache Prüfung: Befund nur nach dem
 // Zusammenführen mit dem Commit der Gegenseite (auch über weitere Namen des Befunds), Befund schon auf einer Seite
 // (nicht gemeldet), Textkonflikte (nicht geprüft), direkte Nutzer über git grep, Git älter als 2.38, kein
-// Repository, unbekanntes Ziel, Vorgabe für das Ziel, Prüfung ohne RTL, nur lesende Git-Befehle, Bericht als Text und
-// JSON.
+// Repository, unbekanntes Ziel, Vorgabe für das Ziel (Hauptbranch des Projekts, sonst der erste vorhandene), Prüfung
+// ohne RTL, nur lesende Git-Befehle, Bericht als Text und JSON.
 
 interface
 
@@ -33,6 +33,7 @@ type
     function Host: TMergeRiskHost;
     function Request: TMergeRiskRequest;
     function Called(const APrefix: string): Integer;
+    function TargetWithMainBranch(const ATarget: string): string;
   public
     [Setup]
     procedure Setup;
@@ -74,6 +75,13 @@ type
     /// <summary>Ohne target: der erste vorhandene Kandidat (origin/HEAD, main, master).</summary>
     [Test]
     procedure DefaultTargetIsFirstExistingCandidate;
+    /// <summary>Ohne target zuerst der Hauptbranch des Projekts, auf dem Server vor dem lokalen; gibt es ihn nicht,
+    /// die übrigen Kandidaten. Ein angegebenes Ziel hat Vorrang.</summary>
+    [Test]
+    procedure MainBranchOfProjectIsDefaultTarget;
+    /// <summary>Kein Kandidat vorhanden: Fehler mit allen versuchten Namen.</summary>
+    [Test]
+    procedure NoTargetNamesTheCandidates;
     /// <summary>Prüfung ohne RTL: Hinweis im Bericht, keine Befunde.</summary>
     [Test]
     procedure UnavailableCheckIsNamed;
@@ -457,6 +465,45 @@ begin
   mResult := TMergeRisks.Run(mRequest, Host);
   Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, mResult.Status, mResult.Error);
   Assert.AreEqual('main', mResult.Target);
+end;
+
+/// <summary>Ziel eines Laufs mit dem Hauptbranch develop, ohne bzw. mit angegebenem Ziel ATarget.</summary>
+function TMergeRisksTests.TargetWithMainBranch(const ATarget: string): string;
+var
+  mRequest: TMergeRiskRequest;
+  mResult: TMergeRiskResult;
+begin
+  mRequest := Request;
+  mRequest.Target := ATarget;
+  mRequest.MainBranch := 'develop';
+  mResult := TMergeRisks.Run(mRequest, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, mResult.Status, mResult.Error);
+  Result := mResult.Target;
+end;
+
+procedure TMergeRisksTests.MainBranchOfProjectIsDefaultTarget;
+begin
+  FTargets := ['origin/HEAD', 'develop', 'origin/develop', 'main'];
+  Assert.AreEqual('origin/develop', TargetWithMainBranch(''));
+  Assert.AreEqual('main', TargetWithMainBranch('main'));
+  FTargets := ['origin/HEAD', 'develop'];
+  Assert.AreEqual('develop', TargetWithMainBranch(''));
+  FTargets := ['origin/HEAD', 'main'];
+  Assert.AreEqual('origin/HEAD', TargetWithMainBranch(''));
+end;
+
+procedure TMergeRisksTests.NoTargetNamesTheCandidates;
+var
+  mRequest: TMergeRiskRequest;
+  mResult: TMergeRiskResult;
+begin
+  FTargets := nil;
+  mRequest := Request;
+  mRequest.Target := '';
+  mRequest.MainBranch := 'develop';
+  mResult := TMergeRisks.Run(mRequest, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
+  Assert.Contains(mResult.Error, 'origin/develop, develop, origin/HEAD, main, master');
 end;
 
 procedure TMergeRisksTests.UnavailableCheckIsNamed;

@@ -88,6 +88,7 @@ contains
   Atlas.Text.SelfTestFile in 'Source\TestResults\Atlas.Text.SelfTestFile.pas',
   Atlas.Text.IdeContext in 'Source\IdeContext\Atlas.Text.IdeContext.pas',
   Atlas.Text.AssistantOrigin in 'Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas',
+  Atlas.Text.ProjectMatching in 'Source\ProjectMatching\Atlas.Text.ProjectMatching.pas',
   Atlas.Text.Xml in 'Source\Xml\Atlas.Text.Xml.pas',
   Atlas.Text.Coverage in 'Source\Coverage\Atlas.Text.Coverage.pas',
   Atlas.Text.MapFile in 'Source\MapFile\Atlas.Text.MapFile.pas',

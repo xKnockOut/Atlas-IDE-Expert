@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Projects.Matching.Tests;
+﻿unit Atlas.Text.ProjectMatching.Tests;
 
 // Gemeinsame Auflösung „Gilt für“ (#1261, #1286) ohne Dateien: Art der Zeile,
 // Pfadvergleich (Groß-/Kleinschreibung, „/“, Laufwerk, UNC), Reihenfolge für
@@ -39,7 +39,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.Matching;
+  Atlas.Text.ProjectMatching;
 
 const
   cKasseFolder = 'C:\Projekte\Kasse';

@@ -1,12 +1,13 @@
-﻿/// <summary>MCP-Werkzeug get_merge_risks: Fehler, die erst beim Zusammenführen zweier Branches entstehen.</summary>
+﻿/// <summary>get_merge_risks und --merge-risks: Fehler, die erst beim Zusammenführen zweier Branches
+/// entstehen.</summary>
 /// <remarks>
-/// Host-Rolle Core: MCP-Werkzeug get_merge_risks (#3637). Findet Fehler, die erst beim Zusammenführen zweier Branches
-/// entstehen, ohne Textkonflikt: Probe-Zusammenführung mit git merge-tree --write-tree (Git ab 2.38), ohne
-/// Arbeitskopie,
-/// Index oder Branches anzufassen. Geprüft werden die Units, die eine der beiden Seiten seit dem Abzweig geändert hat,
-/// und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und im zusammengeführten Stand; gemeldet wird nur, was
-/// auf keiner Spitze allein auftritt, mit dem jüngsten Commit der Gegenseite, der den Namen geändert hat. Units mit
-/// Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch nicht (ohne die Unit sagt die Prüfung nichts).
+/// Host-Rolle Core: MCP-Werkzeug get_merge_risks und Kommandozeile --merge-risks (#3637). Findet Fehler, die erst beim
+/// Zusammenführen zweier Branches entstehen, ohne Textkonflikt: Probe-Zusammenführung mit git merge-tree --write-tree
+/// (Git ab 2.38), ohne Arbeitskopie, Index oder Branches anzufassen. Geprüft werden die Units, die eine der beiden
+/// Seiten seit dem Abzweig geändert hat, und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und im
+/// zusammengeführten Stand; gemeldet wird nur, was auf keiner Spitze allein auftritt, mit dem jüngsten Commit der
+/// Gegenseite, der den Namen geändert hat. Units mit Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch
+/// nicht (ohne die Unit sagt die Prüfung nichts).
 /// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über denselben Runner wie check_ci (TCheckCiGit,
 /// ProcessGit nimmt auch Exit-Code 1 an), nur lesende Befehle:
 ///   git version                                                Version (ab 2.38)
@@ -39,8 +40,11 @@ type
 
   /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text ohne BOM.</summary>
   TMergeRiskUnit = record
+    /// <summary>Pfad relativ zur Wurzel mit „/“.</summary>
     Path: string;
+    /// <summary>Vollständiger Dateiname in der Arbeitskopie.</summary>
     FileName: string;
+    /// <summary>Text im Stand, ohne BOM.</summary>
     Text: string;
   end;
 
@@ -50,13 +54,17 @@ type
     Path: string;
     /// <summary>Zeile ab 1.</summary>
     Line: Integer;
+    /// <summary>Kennung der Prüfregel.</summary>
     Rule: string;
     /// <summary>Betroffener Name (für den Abgleich, ohne Related auch für die Suche nach dem Commit).</summary>
     Name: string;
+    /// <summary>Meldung der Regel.</summary>
     Message: string;
     /// <summary>Namen für die Suche nach dem Commit in dieser Reihenfolge; leer = Name.</summary>
     Related: TArray<string>;
+    /// <summary>Kurzer Commit der Gegenseite; leer = nicht gefunden.</summary>
     Commit: string;
+    /// <summary>Erste Zeile seiner Nachricht.</summary>
     CommitTitle: string;
   end;
 
@@ -67,28 +75,42 @@ type
 
   /// <summary>Was die Suche von außen braucht.</summary>
   TMergeRiskHost = record
+    /// <summary>Startet Git im Ordner des Repositorys.</summary>
     Git: TCheckCiGit;
+    /// <summary>Prüft die Units eines Stands zusammen; nil = nur Textkonflikte.</summary>
     Check: TMergeRiskCheck;
   end;
 
+  /// <summary>Was geprüft wird: Repository, Branch, Ziel und Tiefe.</summary>
   TMergeRiskRequest = record
     /// <summary>Ordner im Repository.</summary>
     Folder: string;
     /// <summary>Eigener Branch; '' = aktueller (HEAD).</summary>
     Branch: string;
-    /// <summary>Ziel; '' = erster vorhandener von origin/HEAD, main, master.</summary>
+    /// <summary>Ziel; '' = MainBranch, sonst der erste vorhandene von origin/HEAD, main, master.</summary>
     Target: string;
+    /// <summary>Hauptbranch des Projekts (vcs.projects) als Vorgabe für das Ziel, origin/&lt;MainBranch&gt; vor dem
+    /// lokalen Branch; '' = unbekannt.</summary>
+    MainBranch: string;
     /// <summary>Ebenen der Nutzer geänderter Units (0 bis 3).</summary>
     Depth: Integer;
   end;
 
+  /// <summary>Ergebnis eines Laufs für Text und JSON.</summary>
   TMergeRiskResult = record
+    /// <summary>Ist die Prüfung gelaufen?</summary>
     Status: TMergeRiskStatus;
+    /// <summary>Name des eigenen Branches; ohne Branch der kurze Commit.</summary>
     Branch: string;
+    /// <summary>Name des Ziels, wie Git ihn gefunden hat.</summary>
     Target: string;
+    /// <summary>Commit des Abzweigs (merge-base).</summary>
     Base: string;
+    /// <summary>Verwendete Ebenen der Nutzer.</summary>
     Depth: Integer;
+    /// <summary>Commits des Branches seit dem Abzweig.</summary>
     BranchCommits: Integer;
+    /// <summary>Commits des Ziels seit dem Abzweig.</summary>
     TargetCommits: Integer;
     /// <summary>Dateien mit Textkonflikt (alle Arten).</summary>
     Conflicts: TArray<string>;
@@ -96,16 +118,22 @@ type
     Checked: TArray<string>;
     /// <summary>Befunde nur im zusammengeführten Stand.</summary>
     Findings: TArray<TMergeRiskFinding>;
+    /// <summary>False, wenn nur Textkonflikte geprüft sind (Index ohne die Unit System).</summary>
     CheckAvailable: Boolean;
+    /// <summary>Dauer des Laufs.</summary>
     Milliseconds: Int64;
     /// <summary>Ausgabe von git version bei OldGit.</summary>
     GitVersion: string;
+    /// <summary>Meldung bei Failed.</summary>
     Error: string;
   end;
 
+  /// <summary>Prüfung auf Merge-Risiken und ihr Bericht.</summary>
   TMergeRisks = class
   public const
+    /// <summary>Größte Zahl der Ebenen.</summary>
     cMaxDepth = 3;
+    /// <summary>So viele Units prüft ein Lauf höchstens.</summary>
     cMaxUnits = 200;
   public
     /// <summary>Prüft nach ARequest; Fehler stehen im Ergebnis (Status Failed), nie als Ausnahme.</summary>
@@ -137,6 +165,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Texte des Berichts.</summary>
   TMergeRiskText = (Header, NoConflicts, Conflicts, NoFindings, Findings, Commit, Checked, NoCheck, OldGit,
     NoRepository, UnknownRef, NoTarget, NoBase, GitFailed);
 {$SCOPEDENUMS OFF}
@@ -160,13 +189,11 @@ const
     En: 'get_merge_risks needs Git 2.38 or later (git merge-tree --write-tree); found: %s. Update Git.'),
     (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
     (De: 'Unbekannter Stand: %s'; En: 'Unknown revision: %s'),
-    (De: 'Kein Ziel gefunden (origin/HEAD, main, master); target angeben.';
-    En: 'No target found (origin/HEAD, main, master); pass target.'),
+    (De: 'Kein Ziel gefunden (%s); das Ziel angeben.'; En: 'No target found (%s); pass the target.'),
     (De: '%s und %s haben keinen gemeinsamen Abzweig.'; En: '%s and %s have no common branch point.'),
     (De: 'git %s gescheitert: %s'; En: 'git %s failed: %s'));
 
   cStatusNames: array[TMergeRiskStatus] of string = ('done', 'oldGit', 'failed');
-  cTargetCandidates: array[0..2] of string = ('origin/HEAD', 'main', 'master');
   cMinMajor = 2;
   cMinMinor = 38;
   cGitTimeoutMs = 2 * 60 * 1000;
@@ -189,6 +216,17 @@ begin
   end;
 end;
 
+/// <summary>Stände, die ohne angegebenes Ziel der Reihe nach versucht werden.</summary>
+function TargetCandidates(const AMainBranch: string): TArray<string>;
+begin
+  Result := nil;
+  if AMainBranch <> '' then
+  begin
+    Result := ['origin/' + AMainBranch, AMainBranch];
+  end;
+  Result := Result + ['origin/HEAD', 'main', 'master'];
+end;
+
 /// <summary>Unit-Name aus einem Pfad mit "/": Dateiname ohne .pas.</summary>
 function UnitNameOf(const APath: string): string;
 begin
@@ -202,6 +240,7 @@ begin
   Result := LowerCase(AFinding.Path + #9 + AFinding.Rule + #9 + AFinding.Name + #9 + AFinding.Message);
 end;
 
+/// <summary>Steht AItem in AItems (Groß-/Kleinschreibung zählt)?</summary>
 function Contains(const AItems: TArray<string>; const AItem: string): Boolean;
 var
   mItem: string;
@@ -231,16 +270,27 @@ type
     FResult: TMergeRiskResult;
     /// <summary>Erste Zeile der Ausgabe; '' bei einem Fehler.</summary>
     function FirstLine(const AArgs: TArray<string>): string;
+    /// <summary>Status Failed mit der Meldung AText; immer False.</summary>
     function Fail(AText: TMergeRiskText; const AArgs: array of const): Boolean;
+    /// <summary>Kann Git merge-tree --write-tree? Sonst Status OldGit.</summary>
     function CheckVersion: Boolean;
+    /// <summary>Wurzel des Repositorys, Name und Commit des Branches.</summary>
     function ResolveBranch: Boolean;
+    /// <summary>Name und Commit des Ziels, ohne Angabe nach den Vorgaben.</summary>
     function ResolveTarget: Boolean;
+    /// <summary>Abzweig und Zahl der Commits je Seite.</summary>
     function ResolveBase: Boolean;
+    /// <summary>Probe-Zusammenführung: Baum und Textkonflikte.</summary>
     function ProbeMerge: Boolean;
+    /// <summary>Dateien, die ARev seit dem Abzweig geändert hat.</summary>
     function ChangedOn(const ARev: string; out AChanged: TArray<string>): Boolean;
+    /// <summary>Ergänzt ASet um die Units, die seine Units im zusammengeführten Baum verwenden.</summary>
     procedure AddUsers(ASet: TList<string>);
+    /// <summary>Units für die Prüfung: geänderte beider Seiten und ihre Nutzer, ohne die mit Textkonflikt.</summary>
     procedure CollectUnits;
+    /// <summary>Texte der zu prüfenden Units im Stand ARev; fehlende entfallen.</summary>
     function UnitsAt(const ARev: string): TArray<TMergeRiskUnit>;
+    /// <summary>Befunde im Stand ARev; False, wenn die Prüfung nicht aussagekräftig ist.</summary>
     function FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
     /// <summary>Jüngster Commit von ASide seit dem Abzweig nach der Auswahl APickaxe als Commit von AFinding; False
     /// ohne Treffer.</summary>
@@ -248,9 +298,12 @@ type
     /// <summary>Sucht den Commit der Gegenseite, der den ersten der Namen aus AFinding.Related (ohne: Name) geändert
     /// hat.</summary>
     procedure FindCommit(var AFinding: TMergeRiskFinding);
+    /// <summary>Behält die Befunde, die nur der zusammengeführte Stand hat, und sucht ihre Commits.</summary>
     procedure Compare;
   public
+    /// <summary>Lauf nach ARequest mit Git und Prüfung aus AHost.</summary>
     constructor Create(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost);
+    /// <summary>Führt alle Schritte aus, bis einer scheitert.</summary>
     function Execute: TMergeRiskResult;
   end;
 
@@ -318,6 +371,7 @@ end;
 
 function TMergeRiskRun.ResolveTarget: Boolean;
 var
+  mCandidates: TArray<string>;
   mCandidate: string;
 begin
   FResult.Target := Trim(FRequest.Target);
@@ -326,7 +380,8 @@ begin
     FTargetRev := FirstLine(['rev-parse', '--verify', '--quiet', FResult.Target + '^{commit}']);
     Exit((FTargetRev <> '') or Fail(TMergeRiskText.UnknownRef, [FResult.Target]));
   end;
-  for mCandidate in cTargetCandidates do
+  mCandidates := TargetCandidates(Trim(FRequest.MainBranch));
+  for mCandidate in mCandidates do
   begin
     FTargetRev := FirstLine(['rev-parse', '--verify', '--quiet', mCandidate + '^{commit}']);
     if FTargetRev <> '' then
@@ -335,7 +390,7 @@ begin
       Exit(True);
     end;
   end;
-  Result := Fail(TMergeRiskText.NoTarget, []);
+  Result := Fail(TMergeRiskText.NoTarget, [string.Join(', ', mCandidates)]);
 end;
 
 function TMergeRiskRun.ResolveBase: Boolean;
@@ -652,6 +707,7 @@ begin
   end;
 end;
 
+/// <summary>Befunde als JSON-Liste.</summary>
 function FindingsJson(const AFindings: TArray<TMergeRiskFinding>): TJSONArray;
 var
   mFinding: TMergeRiskFinding;
