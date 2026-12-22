@@ -349,19 +349,19 @@ end;
 function Spell(AChar: Char): string;
 begin
   case AChar of
-    #$E4:
+    #$00E4:
       Result := 'ae';
-    #$F6:
+    #$00F6:
       Result := 'oe';
-    #$FC:
+    #$00FC:
       Result := 'ue';
-    #$C4:
+    #$00C4:
       Result := 'Ae';
-    #$D6:
+    #$00D6:
       Result := 'Oe';
-    #$DC:
+    #$00DC:
       Result := 'Ue';
-    #$DF:
+    #$00DF:
       Result := 'ss';
   else
     Result := '';

@@ -164,7 +164,7 @@ begin
   Assert.AreEqual('edtPrivat', mNames[2][1]);
   Assert.AreEqual('LabelFax', TAtlasDuplicateRow.NameFor('Label1', 'Fax', 0), 'ohne Präfix');
   Assert.AreEqual('edtAdresse2', TAtlasDuplicateRow.NameFor('edtAdresse1', 'Adresse 2', 1));
-  Assert.AreEqual('edtZurueck', TAtlasDuplicateRow.NameFor('edtWeiter', 'zur' + #$FC + 'ck', 0), 'Umlaut');
+  Assert.AreEqual('edtZurueck', TAtlasDuplicateRow.NameFor('edtWeiter', 'zur' + #$00FC + 'ck', 0), 'Umlaut');
   Assert.AreEqual('', TAtlasDuplicateRow.PrefixOf('Edit1'));
   Assert.AreEqual('lbl', TAtlasDuplicateRow.PrefixOf('lblTelefon'));
 end;

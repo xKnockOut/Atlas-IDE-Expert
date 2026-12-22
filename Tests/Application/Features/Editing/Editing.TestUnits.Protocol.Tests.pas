@@ -286,14 +286,14 @@ begin
   mActions := FTestUnits.Actions(TDocumentUris.FromPath(cKundenFile), 9);
   try
     Assert.AreEqual(2, Integer(Length(mActions)));
-    Assert.AreEqual('Testfall f' + #$FC + 'r TKunde.Speichern anlegen', mActions[0].GetValue<string>('title'));
+    Assert.AreEqual('Testfall f' + #$00FC + 'r TKunde.Speichern anlegen', mActions[0].GetValue<string>('title'));
     mChanges := mActions[0].GetValue<TJSONArray>('edit.documentChanges');
     Assert.AreEqual(4, Integer(mChanges.Count));
     mText := FirstNewText(Find(mChanges, TDocumentUris.FromPath('C:\P\Tests\Kunden.Tests.pas')));
     Assert.IsTrue(Pos('procedure TKundeTests.TestSpeichern;'#13#10'begin'#13#10, mText) > 0, mText);
     Assert.IsTrue(Pos('  FSubject.Speichern;', mText) > 0, mText);
     Assert.IsTrue(Pos('  FSubject := TKunde.Create;', mText) > 0, mText);
-    Assert.AreEqual('DUnitX-Testunit f' + #$FC + 'r TKunde anlegen', mActions[1].GetValue<string>('title'));
+    Assert.AreEqual('DUnitX-Testunit f' + #$00FC + 'r TKunde anlegen', mActions[1].GetValue<string>('title'));
   finally
     TJsonRpcTestSupport.FreeAll(mActions);
   end;

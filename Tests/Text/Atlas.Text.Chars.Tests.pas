@@ -47,7 +47,7 @@ begin
   Assert.IsTrue(TTextChars.IsIdentChar('_'));
   Assert.IsTrue(TTextChars.IsIdentChar('7'));
   Assert.IsTrue(TTextChars.IsIdentChar(#$00C4));
-  Assert.IsTrue(TTextChars.IsIdentChar(#128));
+  Assert.IsTrue(TTextChars.IsIdentChar(#$0080));
   Assert.IsFalse(TTextChars.IsIdentChar('.'));
   Assert.IsFalse(TTextChars.IsIdentChar(' '));
   Assert.IsFalse(TTextChars.IsIdentChar('$'));

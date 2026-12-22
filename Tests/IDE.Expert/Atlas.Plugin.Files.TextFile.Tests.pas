@@ -157,10 +157,10 @@ begin
   try
     mFileName := TPath.Combine(mFolder, 'A.dproj');
     TFile.WriteAllBytes(mFileName, TBytes.Create($61, $C3, $A4, $0D, $0A, $62, $0D, $0A));
-    Assert.AreEqual('a'#$E4#13#10'b'#13#10, TAtlasTextFile.LoadText(mFileName));
+    Assert.AreEqual('a'#$00E4#13#10'b'#13#10, TAtlasTextFile.LoadText(mFileName));
     mLines := TAtlasTextFile.LoadLines(mFileName);
     Assert.AreEqual(2, Integer(Length(mLines)));
-    Assert.AreEqual('a'#$E4, mLines[0]);
+    Assert.AreEqual('a'#$00E4, mLines[0]);
     Assert.AreEqual('b', mLines[1]);
   finally
     TDirectory.Delete(mFolder, True);
