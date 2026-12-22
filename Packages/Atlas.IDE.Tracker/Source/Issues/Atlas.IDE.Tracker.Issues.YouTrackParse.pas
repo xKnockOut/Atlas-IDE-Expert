@@ -526,6 +526,8 @@ begin
       Result := AType.StartsWith('state');
     TAtlasTrackerValueKind.UserFields:
       Result := AType.StartsWith('user');
+    TAtlasTrackerValueKind.VersionFields:
+      Result := AType.StartsWith('version');
   else
     Result := False;
   end;
