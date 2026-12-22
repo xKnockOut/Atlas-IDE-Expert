@@ -165,6 +165,7 @@
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Analysis.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Render.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Package.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.MainThread.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Book.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Summary.pas"/>
