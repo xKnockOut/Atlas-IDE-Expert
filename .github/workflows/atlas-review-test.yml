@@ -20,6 +20,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Wie in den Beispielen der Head des Pull Requests; von Hand (workflow_dispatch) leer, also der Branch.
+          ref: ${{ github.event.pull_request.head.sha }}
       - id: atlas
         uses: ./.github/actions/setup-atlas
       - id: review

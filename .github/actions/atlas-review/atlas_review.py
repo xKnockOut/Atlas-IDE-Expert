@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -191,6 +192,19 @@ def _warn(text):
     print('::warning title=atlas-review::' + text.replace('\n', ' '))
 
 
+def warn_about_checkout(commit, folder='.'):
+    """Warnt, wenn in folder nicht der Head des Pull Requests ausgecheckt ist. Der Standard-Checkout ist der
+    Merge-Commit: Hat der Zielbranch dieselbe Datei weiter oben geändert, passen die Zeilen der Befunde nicht zum Diff,
+    und Kommentare fehlen oder sitzen falsch."""
+    try:
+        result = subprocess.run(['git', '-C', folder, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    except OSError:
+        return
+    if result.returncode == 0 and result.stdout.strip() != commit:
+        _warn('The checked out commit is not the head of the pull request, so line numbers may not match the diff. '
+              'Check it out with actions/checkout and ref: ${{ github.event.pull_request.head.sha }}')
+
+
 def post_review(github, pr, commit, findings, max_comments):
     """Legt den Review an; gibt (Selection, gepostet) zurück, None als Selection ohne lesbaren Diff. Fehler der API
     werden zur Warnung. Scheitert erst das Anlegen (Pull Request aus einem Fork), bleibt die Auswahl erhalten."""
@@ -230,6 +244,8 @@ def parse_args(argv):
 def main(argv=None):
     args = parse_args(argv)
     findings = new_findings(load_sarif(args.sarif))
+    if args.pr and args.commit:
+        warn_about_checkout(args.commit)
     if args.pr and args.repository:
         github = GitHub(args.api_url, args.repository, os.environ.get('ATLAS_REVIEW_TOKEN', ''))
         selection, posted = post_review(github, args.pr, args.commit, findings, args.max_comments)

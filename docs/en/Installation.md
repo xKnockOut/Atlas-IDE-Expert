@@ -92,7 +92,7 @@ In GitHub Actions the `setup-atlas` action downloads the matching `AtlasServer.e
 - run: AtlasServer.exe --check App.dproj --format github --index-cache "${{ steps.atlas.outputs.index-cache }}"
 ```
 
-The `atlas-review` action (#107) posts new findings as review comments on the changed lines of a pull request: it checks with `--changed origin/<base branch> --changed-lines`, takes from the SARIF only findings that are not in the baseline, and comments only on lines that are part of the diff. Comments already posted are not repeated on later pushes; `max-comments` (default 50) caps their number, the job summary counts all new findings. `fail-on` (`error`, `warning`, `never`) decides the result of the step. The comments go through the REST API (pull request reviews), not Code Scanning: `upload-sarif` needs GitHub Advanced Security for private repositories. Without write access (pull request from a fork) there is only a warning. Full example: [github-action-review.yml](../Beispiele/github-action-review.yml).
+The `atlas-review` action (#107) posts new findings as review comments on the changed lines of a pull request: it checks with `--changed origin/<base branch> --changed-lines`, takes from the SARIF only findings that are not in the baseline, and comments only on lines that are part of the diff. Comments already posted are not repeated on later pushes; `max-comments` (default 50) caps their number, the job summary counts all new findings. `fail-on` (`error`, `warning`, `never`) decides the result of the step. The comments go through the REST API (pull request reviews), not Code Scanning: `upload-sarif` needs GitHub Advanced Security for private repositories. Without write access (pull request from a fork) there is only a warning and the summary. Set `ref` of the checkout to the head of the pull request: the default is the merge commit, and its line numbers do not match the diff once the base branch has moved on in the same file; the action then warns. Full example: [github-action-review.yml](../Beispiele/github-action-review.yml).
 
 ```yaml
 permissions:
@@ -101,6 +101,7 @@ permissions:
 steps:
   - uses: actions/checkout@v4
     with:
+      ref: ${{ github.event.pull_request.head.sha }}  # line numbers of the diff, not of the merge commit
       fetch-depth: 0     # merge base for --changed
   - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
   - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/atlas-review@v2.6.0

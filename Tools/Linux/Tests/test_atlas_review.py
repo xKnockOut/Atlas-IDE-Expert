@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 import unittest.mock
@@ -262,6 +263,38 @@ class PostReviewTests(unittest.TestCase):
         self.assertIn('| Outside the diff | 1 |', text)
 
 
+class CheckoutTests(unittest.TestCase):
+    """Der Standard-Checkout ist der Merge-Commit; seine Zeilennummern passen nicht zum Diff des Pull Requests."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = folder.name
+
+    def git(self, *args):
+        return subprocess.run(['git', '-C', self.root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                               *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def warning(self, commit):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ar.warn_about_checkout(commit, self.root)
+        return out.getvalue()
+
+    def test_other_commit_than_the_head_warns(self):
+        self.git('init', '-q')
+        self.git('commit', '-q', '--allow-empty', '-m', 'Head')
+        head = self.git('rev-parse', 'HEAD')
+        self.assertEqual('', self.warning(head))
+        self.git('commit', '-q', '--allow-empty', '-m', 'Merge')
+        text = self.warning(head)
+        self.assertTrue(text.startswith('::warning'))
+        self.assertIn('ref: ${{ github.event.pull_request.head.sha }}', text)
+
+    def test_folder_without_git_says_nothing(self):
+        self.assertEqual('', self.warning('abc123'))
+
+
 class PagesTests(unittest.TestCase):
     def test_reads_until_a_page_is_not_full(self):
         github = ar.GitHub('https://api.example.invalid/', 'o/r', '')
@@ -288,8 +321,11 @@ class MainTests(unittest.TestCase):
             json.dump(sarif(result(level='error')), f)
 
     def run_main(self, *args):
-        with redirect_stdout(io.StringIO()):
-            return ar.main(['--sarif', self.sarif, '--summary-file', self.summary, '--repository', 'o/r', *args])
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = ar.main(['--sarif', self.sarif, '--summary-file', self.summary, '--repository', 'o/r', *args])
+        self.output = out.getvalue()
+        return code
 
     def test_new_error_fails_the_step(self):
         self.assertEqual(1, self.run_main('--fail-on', 'error'))
@@ -310,6 +346,7 @@ class MainTests(unittest.TestCase):
         with unittest.mock.patch.object(ar, 'GitHub', return_value=github) as create:
             code = self.run_main('--pr', '7', '--commit', 'abc123', '--api-url', 'https://api.example.invalid')
         self.assertEqual(1, code)
+        self.assertIn('::warning', self.output)
         self.assertEqual(('https://api.example.invalid', 'o/r'), create.call_args.args[:2])
         self.assertEqual('abc123', github.posts[0][2]['commit_id'])
 
