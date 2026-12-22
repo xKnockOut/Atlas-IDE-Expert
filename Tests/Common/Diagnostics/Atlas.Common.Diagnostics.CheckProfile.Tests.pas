@@ -40,6 +40,9 @@ type
     /// <summary>Zähler des Befund-Caches (#3957) in Markdown und JSON; ein neuer Lauf beginnt bei null.</summary>
     [Test]
     procedure CacheResultsAreCounted;
+    /// <summary>CacheCounted zählt beim Profiler des Threads und tut ohne ihn nichts.</summary>
+    [Test]
+    procedure CacheResultsReachAttachedProfiler;
     [Test]
     procedure TicksConvertWithoutOverflow;
   end;
@@ -392,6 +395,32 @@ begin
     Assert.AreEqual(2, (mJson.GetValue('cache') as TJSONObject).GetValue<Integer>('reused'));
   finally
     mJson.Free;
+  end;
+end;
+
+procedure TCheckProfileTests.CacheResultsReachAttachedProfiler;
+var
+  mProfiler, mPrevious: TCheckProfiler;
+  mCache: TCheckCacheCounts;
+begin
+  mProfiler := TCheckProfiler.Create;
+  try
+    mProfiler.BeginRun(Now);
+    mPrevious := TCheckProfiler.Attach(nil);
+    try
+      TCheckProfiler.CacheCounted(TCheckCacheResult.Reused);
+      TCheckProfiler.Attach(mProfiler);
+      TCheckProfiler.CacheCounted(TCheckCacheResult.Reused);
+      TCheckProfiler.CacheCounted(TCheckCacheResult.FileChanged);
+    finally
+      TCheckProfiler.Attach(mPrevious);
+    end;
+    mCache := mProfiler.Snapshot(TCheckRunProfile.cTop).Cache;
+    Assert.AreEqual(2, mCache.Total);
+    Assert.AreEqual(1, mCache.Files[TCheckCacheResult.Reused]);
+    Assert.AreEqual(1, mCache.Files[TCheckCacheResult.FileChanged]);
+  finally
+    mProfiler.Free;
   end;
 end;
 

@@ -8,6 +8,9 @@ unit Atlas.Plugin.Status.Strings;
 
 interface
 
+uses
+  Atlas.Plugin.Status.Server;
+
 {$SCOPEDENUMS ON}
 
 type
@@ -24,7 +27,9 @@ type
     AssistantsNotCounting, AssistantsConspicuous, AssistantsUnknown, AssistantsCell, AssistantsNoValue,
     AssistantsDecimal, AssistantsColumnAssistant, AssistantsColumnName, AssistantsColumnCalls, AssistantsColumnErrors,
     AssistantsColumnMedian, AssistantsColumnLongest, AssistantsColumnResponse, AssistantsColumnLargest,
-    AssistantsColumnLastFailed, AssistantsSelect, AssistantsLastFailed, AssistantsNoFailure);
+    AssistantsColumnLastFailed, AssistantsSelect, AssistantsLastFailed, AssistantsNoFailure, ServerFindingsCache,
+    ServerCheckedNew, ServerCheckedChanged, ServerCheckedUsedUnit, ServerCheckedSuppressions,
+    ServerCheckedProjectFindings);
 
   TAtlasStatusStrings = class
   public
@@ -32,6 +37,9 @@ type
     class function Text(AId: TAtlasStatusTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasStatusTextId; const AArgs: array of const): string; static;
+    /// <summary>Zeile zum Befund-Cache ACache: übernommene, teilweise und ganz geprüfte Dateien, dahinter die Gründe,
+    /// die vorkamen; '' ohne Befund-Cache.</summary>
+    class function FindingsCache(const ACache: TAtlasServerFindingsCache): string; static;
   end;
 
 implementation
@@ -105,7 +113,13 @@ const
      'Letzter fehlgeschlagener Aufruf',
      'Eine Zeile wählen, um den letzten fehlgeschlagenen Aufruf ganz zu sehen.',
      '%s · letzter fehlgeschlagener Aufruf: %s',
-     '%s: noch kein fehlgeschlagener Aufruf.'),
+     '%s: noch kein fehlgeschlagener Aufruf.',
+     'Befund-Cache: %d Dateien übernommen · %d nur mit projektweiten Regeln geprüft · %d ganz geprüft',
+     'neu %d',
+     'geändert %d',
+     'verwendete Unit geändert %d',
+     'mit Unterdrückungen %d',
+     'projektweite Befunde anders %d'),
     ('Atlas server',
      'The Atlas server is not running.',
      'Waiting for the server status …',
@@ -168,7 +182,13 @@ const
      'Last failed call',
      'Select a row to see the full last failed call.',
      '%s · last failed call: %s',
-     '%s: no failed call yet.'));
+     '%s: no failed call yet.',
+     'Findings cache: %d files taken over · %d checked only with project-wide rules · %d checked completely',
+     'new %d',
+     'changed %d',
+     'used unit changed %d',
+     'with suppressions %d',
+     'project-wide findings differ %d'));
 
 { TAtlasStatusStrings }
 
@@ -180,6 +200,39 @@ end;
 class function TAtlasStatusStrings.Fmt(AId: TAtlasStatusTextId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
+end;
+
+class function TAtlasStatusStrings.FindingsCache(const ACache: TAtlasServerFindingsCache): string;
+const
+  cReasonIds: array[TAtlasServerCheckReason] of TAtlasStatusTextId = (TAtlasStatusTextId.ServerCheckedNew,
+    TAtlasStatusTextId.ServerCheckedChanged, TAtlasStatusTextId.ServerCheckedUsedUnit,
+    TAtlasStatusTextId.ServerCheckedSuppressions, TAtlasStatusTextId.ServerCheckedProjectFindings);
+var
+  mReason: TAtlasServerCheckReason;
+  mReasons: TArray<string>;
+  mCount: Integer;
+begin
+  Result := '';
+  if not ACache.Known then
+  begin
+    Exit;
+  end;
+  mCount := 0;
+  SetLength(mReasons, Length(ACache.Reasons));
+  for mReason := Low(TAtlasServerCheckReason) to High(TAtlasServerCheckReason) do
+  begin
+    if ACache.Reasons[mReason] > 0 then
+    begin
+      mReasons[mCount] := Fmt(cReasonIds[mReason], [ACache.Reasons[mReason]]);
+      Inc(mCount);
+    end;
+  end;
+  SetLength(mReasons, mCount);
+  Result := Fmt(TAtlasStatusTextId.ServerFindingsCache, [ACache.Reused, ACache.ProjectRules, ACache.Checked]);
+  if mCount > 0 then
+  begin
+    Result := Result + ' (' + string.Join(', ', mReasons) + ')';
+  end;
 end;
 
 end.

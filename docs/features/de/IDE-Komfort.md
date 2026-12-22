@@ -349,6 +349,7 @@ Aufruf: *Atlas › Hilfe und Diagnose*, Befehl `Atlas.ServerStatus`, Klick auf d
 - Prozess, Version, Laufzeit, Zustand (lädt, bereit, prüft) und Neustarts der Sitzung
 - Speicher je Bereich (Symbole, Verwendungen, Bibliotheks-Units, Syntaxbäume, offene Dokumente, Rest) als Balken gegen das Budget mit dem Hinweis „Verwendungen werden ausgelagert“
 - die 10 langsamsten Units und Regeln des letzten Prüflaufs, die langsamsten Anfragen, Warteschlange und Cache-Treffer
+- unter dem letzten Prüflauf, was der Befund-Cache beigetragen hat (#3957): übernommene, nur mit projektweiten Regeln und ganz geprüfte Dateien, in Klammern die Gründe für die ganze Prüfung (neu, geändert, verwendete Unit geändert, Unterdrückung, abweichende projektweite Befunde)
 - Doppelklick öffnet die Unit bzw. die Regeleinstellungen.
 - Es liest den Status, den die Statuszeilen ohnehin alle 5 s holen, und nur, solange es zu sehen ist.
 - *Aktualisieren* fragt sofort, *Index neu aufbauen*.

@@ -21,6 +21,9 @@ type
     procedure UnitsOfIgnoresCaseAndListsAllUnits;
     [Test]
     procedure ReplaceDropsOldState;
+    /// <summary>Kurztext (#3957): '' ohne Typen, unabhängig von der Reihenfolge, anders bei anderen Typen.</summary>
+    [Test]
+    procedure FingerprintFollowsTheTypes;
     [Test]
     procedure NotificationReplacesAndReports;
   end;
@@ -111,6 +114,28 @@ begin
     mCatalog.Free;
   end;
   mUnits := nil;
+end;
+
+procedure TIdeTypeCatalogTests.FingerprintFollowsTheTypes;
+var
+  mCatalog: TIdeTypeCatalog;
+  mFirst: string;
+begin
+  mCatalog := TIdeTypeCatalog.Create;
+  try
+    Assert.AreEqual('', mCatalog.Fingerprint);
+    Replaced(mCatalog, '{"units":[{"unit":"A","types":["TA","TB"]},{"unit":"C","types":["TC"]}]}');
+    mFirst := mCatalog.Fingerprint;
+    Assert.AreNotEqual('', mFirst);
+    Replaced(mCatalog, '{"units":[{"unit":"C","types":["TC"]},{"unit":"A","types":["TB","TA"]}]}');
+    Assert.AreEqual(mFirst, mCatalog.Fingerprint, 'andere Reihenfolge');
+    Replaced(mCatalog, '{"units":[{"unit":"A","types":["TA","TB"]},{"unit":"D","types":["TC"]}]}');
+    Assert.AreNotEqual(mFirst, mCatalog.Fingerprint, 'andere Unit');
+    Replaced(mCatalog, 'null');
+    Assert.AreEqual('', mCatalog.Fingerprint);
+  finally
+    mCatalog.Free;
+  end;
 end;
 
 procedure TIdeTypeCatalogTests.ReplaceDropsOldState;

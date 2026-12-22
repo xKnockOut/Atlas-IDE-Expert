@@ -17,12 +17,14 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Platform.Server,
+  Core.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
   Shell.Composition.Configuration,
   Shell.Composition.Folders,
   Shell.Composition.RuleContext,
+  Shell.Composition.ProjectFindings,
   Shell.Composition.Sources,
   Shell.Composition.Directives,
   Shell.Composition.FileOptions;
@@ -44,6 +46,8 @@ type
     IdeProject: TShellFoldersIdeProjectFunc;
     /// <summary>Typen der laufenden IDE (atlas/ideTypes).</summary>
     IdeTypes: TShellFoldersIdeTypesFunc;
+    /// <summary>Kurztext zu den Typen der IDE; ändert sich mit ihnen.</summary>
+    IdeTypesKey: TProjectFindingsText;
     /// <summary>Text einer Ersatz-Unit der IDE ("atlas-ide:…"); False für andere Pfade.</summary>
     IdeText: TShellFoldersReadText;
     Selection: TShellFoldersSelectionFunc;
@@ -68,6 +72,7 @@ type
     FSettings: TShellSettings;
     FConfiguration: TShellConfiguration;
     FFolders: TShellFolders;
+    FFindings: ICoreProjectFindings;
     FRuleContext: TShellRuleContext;
     FSources: TShellSources;
     FDirectives: TShellDirectives;
@@ -80,6 +85,8 @@ type
     function FoldersServices: TShellFoldersServices;
     /// <summary>Dienste für den Regelkontext.</summary>
     function RuleContextServices: TShellRuleContextServices;
+    /// <summary>Dienste für den Befund-Cache der Projektprüfung.</summary>
+    function FindingsServices: TShellProjectFindingsServices;
     /// <summary>Dienste für die Quellen.</summary>
     function SourcesServices: TShellSourcesServices;
     /// <summary>Noch nicht gesehene Projektdateien von AWorkspace, mit excludeTests ohne Testunits.</summary>
@@ -115,6 +122,8 @@ type
     property Configuration: TShellConfiguration read FConfiguration;
     /// <summary>Ordner und Projekte der Arbeitsbereiche.</summary>
     property Folders: TShellFolders read FFolders;
+    /// <summary>Befund-Cache der Projektprüfung (#3957).</summary>
+    property Findings: ICoreProjectFindings read FFindings;
     /// <summary>Kontext der Prüfregeln.</summary>
     property RuleContext: TShellRuleContext read FRuleContext;
     /// <summary>Quellen für Prüfung, Metriken und Abfragen.</summary>
@@ -147,6 +156,7 @@ begin
     end);
   FConfiguration := TShellConfiguration.Create(ConfigurationServices);
   FFolders := TShellFolders.Create(FoldersServices);
+  FFindings := TShellProjectFindings.NewStore(FindingsServices);
   FRuleContext := TShellRuleContext.Create(RuleContextServices);
   FSources := TShellSources.Create(SourcesServices);
   FDirectives := TShellDirectives.Create(FWorkspaces, FSettings);
@@ -159,6 +169,7 @@ begin
   FreeAndNil(FDirectives);
   FreeAndNil(FSources);
   FreeAndNil(FRuleContext);
+  FFindings := nil;
   FreeAndNil(FSettings);
   FreeAndNil(FWorkspaces);
   // Nach den Ordnern: Ihre Index-Threads sind beendet und abgemeldet.
@@ -227,6 +238,21 @@ begin
   Result.EnsureUnit := FFolders.EnsureUnitFunc();
   Result.ReadText := ReadText;
   Result.IsOpen := IsOpen;
+  Result.Findings := FFindings;
+end;
+
+function TShellCore.FindingsServices: TShellProjectFindingsServices;
+begin
+  Result := Default(TShellProjectFindingsServices);
+  Result.Logger := FServices.Logger;
+  Result.Source := TShellProjectFindingsSource.OfRegistry(FWorkspaces);
+  Result.Index :=
+    function: ISymbolIndex
+    begin
+      Result := FServices.Index();
+    end;
+  Result.IdeTypesKey := FServices.IdeTypesKey;
+  Result.ReadText := ReadText;
 end;
 
 function TShellCore.SourcesServices: TShellSourcesServices;

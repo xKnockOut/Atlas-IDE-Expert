@@ -16,8 +16,13 @@ type
   private
     FRegistry: TShellWorkspaceRegistry;
     FVisited: Integer;
+    /// <summary>Stand des Registers bei den Ereignissen des Index.</summary>
+    FStages: string;
+    FIndexed: Boolean;
     function NewWorkspace(const ARoot, AName, AProjectFile, AOrigin: string): TCoreWorkspace;
     procedure CountVisited(const AWorkspaces: TArray<TCoreWorkspace>);
+    /// <summary>Hängt AStage mit ProjectIndexPending und IndexPending an FStages.</summary>
+    procedure NoteStage(const AStage: string);
   public
     [Setup]
     procedure Setup;
@@ -42,6 +47,10 @@ type
     /// <summary>Nach Hold und Release gibt FreeWhenUnused sofort frei; Visit sieht alle.</summary>
     [Test]
     procedure HoldReleaseAndVisit;
+    /// <summary>Nach der Projektstufe ist der Index noch nicht fertig: Die Regeln prüfen bis zum Ende des Aufbaus ohne
+    /// ihn, so lange wartet auch die Projektprüfung.</summary>
+    [Test]
+    procedure IndexPendingUntilTheEndOfTheBuild;
   end;
 
 implementation
@@ -55,7 +64,13 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.StreamTransport,
   Core.Workspace.Setup,
+  Atlas.Tests.TempFolder,
+  Atlas.Tests.Wait,
   Shell.Composition.Platform;
+
+const
+  cProjectText = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>' +
+    '<MainSource>P.dpr</MainSource></PropertyGroup></Project>';
 
 function NoText(const AFileName: string; out AText: string): Boolean;
 begin
@@ -101,11 +116,20 @@ begin
   mServices.ReadText := NoText;
   FRegistry := TShellWorkspaceRegistry.Create(mServices);
   FVisited := 0;
+  FStages := '';
+  FIndexed := False;
 end;
 
 procedure TShellWorkspaceRegistryTests.TearDown;
 begin
   FreeAndNil(FRegistry);
+  FStages := '';
+end;
+
+procedure TShellWorkspaceRegistryTests.NoteStage(const AStage: string);
+begin
+  FStages := FStages + AStage + ' ' + BoolToStr(FRegistry.ProjectIndexPending, True) + ' ' +
+    BoolToStr(FRegistry.IndexPending, True) + ';';
 end;
 
 procedure TShellWorkspaceRegistryTests.EmptyRegistry;
@@ -207,6 +231,43 @@ begin
   Assert.AreEqual(1, Integer(Length(FRegistry.Extract('o', mRemaining))));
   FRegistry.FreeWhenUnused(mWorkspace);
   Assert.AreEqual(1, Integer(Length(mRemaining)));
+end;
+
+procedure TShellWorkspaceRegistryTests.IndexPendingUntilTheEndOfTheBuild;
+var
+  mFolder: string;
+  mWorkspace: TCoreWorkspace;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Registry-' + Copy(TGUID.NewGuid.ToString, 2, 8));
+  ForceDirectories(mFolder);
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'P.dproj'), cProjectText);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'P.dpr'), 'program P; begin end.');
+    mWorkspace := NewWorkspace(mFolder, 'p', TPath.Combine(mFolder, 'P.dproj'), '');
+    mWorkspace.Setup.CacheRoot := TPath.Combine(mFolder, 'cache');
+    FRegistry.Add(mWorkspace);
+    mWorkspace.Events.OnProjectReady :=
+      procedure
+      begin
+        NoteStage('Projekt');
+      end;
+    mWorkspace.Events.OnIndexFinished :=
+      procedure
+      begin
+        NoteStage('Ende');
+        FIndexed := True;
+      end;
+    mWorkspace.Load;
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := FIndexed;
+      end, 10000), 'Index fertig');
+    Assert.AreEqual('Projekt False True;Ende False False;', FStages);
+  finally
+    FreeAndNil(FRegistry);
+    TTestTempFolder.Remove(mFolder);
+  end;
 end;
 
 initialization

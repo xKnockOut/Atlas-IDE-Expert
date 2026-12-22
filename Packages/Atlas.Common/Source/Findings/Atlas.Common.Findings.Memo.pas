@@ -10,6 +10,9 @@
 /// - TryGet: nur bei genau demselben Text. Ändern sich Einstellungen oder Index, prüft die Diagnose die offenen
 ///   Dokumente ohnehin neu (RefreshLater) und ersetzt den Eintrag; bis dahin zeigen Glühbirne und Diagnose
 ///   denselben Stand.
+/// - Expire: sagt, dass sich Einstellungen, Index oder andere Dateien geändert haben. Obtain rechnet danach neu, auch
+///   wenn der Text der Datei gleich blieb; TryGet und Await liefern den alten Eintrag, bis der neue da ist. Ein Lauf,
+///   der bei Expire schon rechnet, zählt zum alten Stand.
 /// - Obtain: Je Datei und Text rechnet nur ein Lauf (#1761). Diagnose und Glühbirne warten auf einen laufenden
 ///   Lauf am selben Text, statt die Regeln daneben noch einmal zu rechnen; bei großen Units liefen sonst je
 ///   Cursorbewegung weitere volle Läufe parallel (Speicher, CPU, Zeitlimit).
@@ -57,6 +60,9 @@ type
     /// beendet das Warten mit ERuleCheckCancelled.</summary>
     function Await(const AFileName, AText: string; const ACancelled: TRuleCancelled;
       out AFindings: TArray<TRuleFinding>): Boolean;
+    /// <summary>Einstellungen, Index oder andere Dateien haben sich geändert: Obtain rechnet jede Datei beim nächsten
+    /// Mal neu; TryGet und Await liefern bis dahin die alten Treffer.</summary>
+    procedure Expire;
   end;
 
   TRuleFindingsMemo = class(TInterfacedObject, IRuleFindingsMemo)
@@ -73,11 +79,16 @@ type
       /// <summary>Die Datei war beim Ablegen geöffnet: fällt erst heraus, wenn kein ungeöffneter Eintrag mehr da ist.
       /// </summary>
       Open: Boolean;
+      /// <summary>FEpoch zu Beginn des Laufs, der die Treffer gerechnet hat.</summary>
+      Epoch: Integer;
     end;
   private
     FLock: TObject;
     FEntries: TDictionary<string, TEntry>;
     FClock: Int64;
+    /// <summary>Steigt mit Expire; Einträge mit kleinerer Nummer gelten für Obtain nicht mehr. Nur unter FLock.
+    /// </summary>
+    FEpoch: Integer;
     /// <summary>Laufende Läufe: Schlüssel der Datei -> Text. Unter FLock; Release weckt Wartende mit PulseAll.
     /// </summary>
     FRunning: TDictionary<string, string>;
@@ -88,10 +99,16 @@ type
     procedure DropOldest;
     /// <summary>Ältester Eintrag mit Open = AOpen; '' ohne.</summary>
     function OldestKey(AOpen: Boolean): string;
+    /// <summary>True, wenn der Eintrag zu AKey aus der Zeit vor dem letzten Expire stammt; nur unter FLock.</summary>
+    function IsExpired(const AKey: string): Boolean;
+    /// <summary>FEpoch unter der Sperre gelesen.</summary>
+    function CurrentEpoch: Integer;
+    /// <summary>Legt AFindings für AFileName und AText ab, gerechnet zum Stand AEpoch.</summary>
+    procedure Keep(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>; AEpoch: Integer);
     /// <summary>Abgelegte Treffer zu AKey und AText; nur unter FLock.</summary>
     function Lookup(const AKey, AText: string; out AFindings: TArray<TRuleFinding>): Boolean;
-    /// <summary>True: Der Aufrufer rechnet AKey/AText jetzt selbst. False mit ACached: abgelegte Treffer. False
-    /// ohne: Ein anderer Lauf rechnet denselben Text.</summary>
+    /// <summary>True: Der Aufrufer rechnet AKey/AText jetzt selbst. False mit ACached: abgelegte, noch gültige
+    /// Treffer. False ohne: Ein anderer Lauf rechnet denselben Text.</summary>
     function Claim(const AKey, AText: string; out AFindings: TArray<TRuleFinding>; out ACached: Boolean): Boolean;
     /// <summary>Beendet den vermerkten Lauf zu AKey, wenn er noch zu AText gehört, und weckt alle Wartenden; ein
     /// neuerer Lauf mit anderem Text bleibt vermerkt.</summary>
@@ -103,6 +120,8 @@ type
     /// anderen.</summary>
     constructor CreateForOpenFiles(const AIsOpen: TRuleFindingsOpenFile);
     destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Expire;
     /// <inheritdoc/>
     procedure Put(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>);
     /// <inheritdoc/>
@@ -172,6 +191,33 @@ begin
   FEntries.Remove(mOldest);
 end;
 
+function TRuleFindingsMemo.IsExpired(const AKey: string): Boolean;
+var
+  mEntry: TEntry;
+begin
+  Result := FEntries.TryGetValue(AKey, mEntry) and (mEntry.Epoch <> FEpoch);
+end;
+
+procedure TRuleFindingsMemo.Expire;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Inc(FEpoch);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TRuleFindingsMemo.CurrentEpoch: Integer;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Result := FEpoch;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
 function TRuleFindingsMemo.Lookup(const AKey, AText: string; out AFindings: TArray<TRuleFinding>): Boolean;
 var
   mEntry: TEntry;
@@ -194,7 +240,7 @@ var
 begin
   System.TMonitor.Enter(FLock);
   try
-    ACached := Lookup(AKey, AText, AFindings);
+    ACached := not IsExpired(AKey) and Lookup(AKey, AText, AFindings);
     Result := not ACached and not (FRunning.TryGetValue(AKey, mText) and (mText = AText));
     if Result then
     begin
@@ -224,6 +270,12 @@ begin
 end;
 
 procedure TRuleFindingsMemo.Put(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>);
+begin
+  Keep(AFileName, AText, AFindings, CurrentEpoch);
+end;
+
+procedure TRuleFindingsMemo.Keep(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>;
+  AEpoch: Integer);
 var
   mKey: string;
   mEntry: TEntry;
@@ -231,6 +283,7 @@ begin
   mKey := AnsiUpperCase(AFileName);
   mEntry.Text := AText;
   mEntry.Findings := Copy(AFindings);
+  mEntry.Epoch := AEpoch;
   // Außerhalb der Sperre fragen: AIsOpen darf die Sperre des Dokumentspeichers nehmen.
   mEntry.Open := Assigned(FIsOpen) and FIsOpen(AFileName);
   System.TMonitor.Enter(FLock);
@@ -261,12 +314,14 @@ function TRuleFindingsMemo.Obtain(const AFileName, AText: string; const ARun: TR
   const ACancelled: TRuleCancelled): TArray<TRuleFinding>;
 var
   mKey: string;
+  mEpoch: Integer;
   mCached, mClaimed: Boolean;
 begin
   mKey := AnsiUpperCase(AFileName);
   repeat
     System.TMonitor.Enter(FLock);
     try
+      mEpoch := FEpoch;
       mClaimed := Claim(mKey, AText, Result, mCached);
       if not mClaimed and not mCached then
       begin
@@ -289,7 +344,7 @@ begin
   until mClaimed;
   try
     Result := ARun();
-    Put(AFileName, AText, Result);
+    Keep(AFileName, AText, Result, mEpoch);
   finally
     Release(mKey, AText);
   end;

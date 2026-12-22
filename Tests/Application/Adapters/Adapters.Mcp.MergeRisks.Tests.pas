@@ -124,8 +124,8 @@ begin
     mQuery.Json := True;
     Result := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.CreateVcsRunner(True, nil),
       FRepository.GitTool)).Run(mQuery, TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(
-      TMcpTextChecksAdapter.Create(TRuleTextChecksProvider.Create(BuiltinRules, nil, nil)), TServerSettings.Default,
-      FRepository.Folder)), AFailed);
+      TMcpTextChecksAdapter.Create(TRuleTextChecksProvider.Create(BuiltinRules, nil, nil), nil),
+      TServerSettings.Default, FRepository.Folder)), AFailed);
   finally
     mCode.Free;
   end;

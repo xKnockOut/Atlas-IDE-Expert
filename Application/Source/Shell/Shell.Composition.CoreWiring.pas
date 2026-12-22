@@ -47,6 +47,7 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Configuration.Contract,
   Core.CrashCases,
+  Core.ProjectFindings,
   Adapters.Checks.IdeTypes,
   Shell.Composition.FileChanges,
   Shell.Composition.Folders,
@@ -164,6 +165,16 @@ begin
     end;
 end;
 
+/// <summary>Kurztext zu den Typen aus der IDE für den Befund-Cache.</summary>
+function IdeTypesKeyOf(AParts: TShellParts): TProjectFindingsText;
+begin
+  Result :=
+    function: string
+    begin
+      Result := AParts.IdeArea.Ide.Types.Catalog.Fingerprint;
+    end;
+end;
+
 /// <summary>Text der Ersatz-Units der IDE; vor der Teilwurzel Index und nach dem Freigeben keiner.</summary>
 function IdeTextOf(AParts: TShellParts): TShellFoldersReadText;
 begin
@@ -213,6 +224,7 @@ begin
       Result := AParts.IdeArea.Ide.Project;
     end;
   Result.IdeTypes := IdeTypesOf(AParts);
+  Result.IdeTypesKey := IdeTypesKeyOf(AParts);
   Result.IdeText := IdeTextOf(AParts);
   Result.Selection :=
     function: TProjectSelection

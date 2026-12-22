@@ -150,6 +150,9 @@ type
     class function Attach(AProfiler: TCheckProfiler): TCheckProfiler; static;
     /// <summary>Von der Regel-Engine: Laufzeit einer Regel an den Profiler des Threads; ohne ihn nichts.</summary>
     class procedure RuleTimed(const ARuleId: string; AMicroseconds: Int64); static;
+    /// <summary>Vom Befund-Cache (#3957): Ergebnis AResult einer Datei an den Profiler des Threads; ohne ihn
+    /// nichts.</summary>
+    class procedure CacheCounted(AResult: TCheckCacheResult); static;
     /// <summary>Mikrosekunden aus Ticks von TStopwatch.</summary>
     class function TicksToMicroseconds(ATicks, AFrequency: Int64): Int64; static;
   end;
@@ -628,6 +631,17 @@ begin
   if mProfiler <> nil then
   begin
     mProfiler.AddRule(ARuleId, AMicroseconds);
+  end;
+end;
+
+class procedure TCheckProfiler.CacheCounted(AResult: TCheckCacheResult);
+var
+  mProfiler: TCheckProfiler;
+begin
+  mProfiler := CurrentProfiler;
+  if mProfiler <> nil then
+  begin
+    mProfiler.AddCacheResult(AResult);
   end;
 end;
 

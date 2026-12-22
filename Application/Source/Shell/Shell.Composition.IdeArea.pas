@@ -159,9 +159,9 @@ var
   mDiagnostics: TShellDiagnosticsArea;
 begin
   mDiagnostics := FServices.Diagnostics();
-  if (mDiagnostics <> nil) and (mDiagnostics.Pull <> nil) then
+  if mDiagnostics <> nil then
   begin
-    mDiagnostics.Pull.Check.Affected(AFiles, True);
+    mDiagnostics.Affected(AFiles);
   end;
 end;
 
