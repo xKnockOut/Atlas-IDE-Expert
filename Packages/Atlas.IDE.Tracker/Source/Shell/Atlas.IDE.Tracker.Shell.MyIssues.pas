@@ -180,6 +180,7 @@ begin
   mHooks.EditQueries := EditQueries;
   mHooks.CommentAssist := TAtlasTrackerAdapters.CommentAssist();
   mHooks.Requeried := RequeryMentions;
+  mHooks.RightsRead := TAtlasIdeNewIssue.RightsRead;
   mHooks.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
   Result.Context.Hooks := mHooks;
 end;

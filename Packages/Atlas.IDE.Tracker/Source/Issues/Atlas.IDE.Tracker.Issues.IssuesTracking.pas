@@ -90,7 +90,8 @@ var
 begin
   mOwner := Self;
   FreeAndNil(FTime);
-  FTime := TAtlasIdeTrackerTime.Create(FSync, AHooks.Provider, AHooks.Report, TAtlasTimeFile.DefaultPath);
+  FTime := TAtlasIdeTrackerTime.Create(FSync, AHooks.Provider, AHooks.Rights, AHooks.Report,
+    TAtlasTimeFile.DefaultPath);
   FTimeRef := FTime;
   // Die Zeit zeigt das Feld des Zustands (#2124) mit an.
   FTime.OnStatus :=

@@ -41,13 +41,18 @@ type
     procedure SimilarTextNamesKeyTitleAndState;
     [Test]
     procedure HintsKnowProjectVersionAndRoots;
+    /// <summary>#2437: „Anlegen“ braucht das Recht im gewählten Projekt, nicht im Projekt des Trackers.</summary>
+    [Test]
+    procedure LockNamesChosenProject;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
@@ -275,6 +280,19 @@ begin
   Assert.AreEqual('#812 Zugriffsverletzung beim Schließen', mSimilar.Text);
   mSimilar.State := 'open';
   Assert.AreEqual('#812 Zugriffsverletzung beim Schließen (open)', mSimilar.Text);
+end;
+
+procedure TAtlasNewIssuePlanTests.LockNamesChosenProject;
+var
+  mTarget: TAtlasTrackerTarget;
+  mRights: IAtlasTrackerRights;
+begin
+  mTarget := TAtlasTrackerTarget.Create('youtrack', 'https://yt.firma.local', 'KASSE', '');
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.CreateIssue]);
+  Assert.AreEqual('CreateIssue@KASSE', TAtlasNewIssuePlan.LockOf(mRights, mTarget));
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.Comment]);
+  Assert.AreEqual('', TAtlasNewIssuePlan.LockOf(mRights, mTarget), 'andere Rechte zählen nicht');
+  Assert.AreEqual('', TAtlasNewIssuePlan.LockOf(nil, mTarget), 'unbekannt');
 end;
 
 initialization

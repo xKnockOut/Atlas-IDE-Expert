@@ -160,7 +160,7 @@ type
 
   TAtlasTimeMessageId = (TimeStatusPaused, TimeStatusHint, TimeMenuPause, TimeMenuResume, TimeMenuReset,
     TimeMenuCorrect, TimeMenuBook, TimeMenuOpen, TimeResetConfirm, TimeCorrectCaption, TimeCorrectPrompt,
-    TimeCorrectInvalid, TimeBookComment, TimeBookDone, TimeFileFailed);
+    TimeCorrectInvalid, TimeBookComment, TimeBookDone, TimeBookLocked, TimeFileFailed);
 
   TAtlasTimeMessages = class
   public
@@ -951,6 +951,7 @@ const
      '„%s“ ist keine gültige Dauer.',
      'Aufwand: %s',
      'Atlas: %s auf %s gebucht.',
+     'Atlas: %s auf %s nicht gebucht: %s. Die Zeit bleibt unter „Offene Zeitbuchungen …“.',
      'Atlas: Zeiterfassung nicht gespeichert (%s gesperrt oder unlesbar).'),
     ('%s (paused)',
      'Tracked time for %s: %s. Click: pause, reset, correct, log',
@@ -966,6 +967,7 @@ const
      '"%s" is not a valid duration.',
      'Effort: %s',
      'Atlas: logged %s on %s.',
+     'Atlas: %s on %s not logged: %s. The time stays under "Pending time entries …".',
      'Atlas: time not saved (%s is locked or unreadable).'));
 
 { TAtlasTimeMessages }

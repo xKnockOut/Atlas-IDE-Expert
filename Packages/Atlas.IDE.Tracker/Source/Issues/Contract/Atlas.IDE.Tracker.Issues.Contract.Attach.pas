@@ -76,6 +76,14 @@ type
   /// lesbar ist.</summary>
   TAtlasAttachLogRead = reference to function(const AFileName: string; ALines: Integer; out AText: string): Boolean;
 
+  /// <summary>Was am gewählten Issue gesperrt ist (#2437), je mit dem Grund; '' = erlaubt bzw. unbekannt.</summary>
+  TAtlasAttachLocks = record
+    /// <summary>Warum keine Dateien hinausgehen dürfen.</summary>
+    Files: string;
+    /// <summary>Warum kein Kommentar hinausgehen darf.</summary>
+    Comment: string;
+  end;
+
   /// <summary>Was die Steuerung dem Dialog „An Issue anhängen“ mitgibt; die Quellen der IDE (Prozess, Formular,
   /// Debug-Notiz, Exceptions) sammelt der Dialog selbst.</summary>
   TAtlasAttachAsk = record
@@ -102,6 +110,11 @@ type
     /// <summary>Datei mit dem zugeordneten Programm öffnen.</summary>
     OpenFile: TProc<string>;
     Temp: IAtlasAttachTemp;
+    /// <summary>Was am Issue mit dieser Kennung gesperrt ist (#2437); nil = nie etwas.</summary>
+    LocksOf: TFunc<string, TAtlasAttachLocks>;
+    /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437); mit nil endet das. nil = die
+    /// Rechte ändern sich nicht, solange der Dialog offen ist.</summary>
+    Watch: TProc<TProc>;
   end;
 
   /// <summary>Antwort nach „Senden“.</summary>
