@@ -15,7 +15,7 @@ type
     HeadingWorkingCopy, HeadingBranch, HeadingRevision, ColComponent, ColChange, ColOld, ColNew, KindAdded,
     KindRemoved, KindRenamed, KindMoved, KindTypeChanged, Positions, DataChanged, DataOnly, NoChanges, OneChange,
     ManyChanges, PositionsJoined, InheritedNote, Before, After, Keys, NoForm, NameMissing, Loading, NoVcs, NoServer,
-    NoAnswer, NoVersion, NoMatch, NotSelected, TimedOut, LoginNeeded);
+    NoAnswer, NoVersion, NoMatch, NotSelected, TimedOut, LoginNeeded, Unreadable);
 
   /// <summary>Ansichtstexte des Formularvergleichs.</summary>
   TAtlasFormCompareTexts = class
@@ -62,7 +62,8 @@ const
      '1 Änderung',
      '%d Änderungen',
      '%d Positionszeilen zusammengefasst',
-     'Geerbte Komponenten (inherited) speichern nur Abweichungen vom Vorfahr: Verglichen werden die gespeicherten Werte.',
+     'Geerbte Komponenten (inherited) speichern nur Abweichungen vom Vorfahr: Verglichen werden die gespeicherten ' +
+       'Werte.',
      'Vorher:',
      'Nachher:',
      'Enter im Designer zeigen bzw. Positionen aufklappen · Strg+T Textvergleich · F5 aktualisieren',
@@ -76,7 +77,8 @@ const
      'Keine Änderung passt zur Suche.',
      'Die Komponente %s ließ sich im Designer nicht zeigen.',
      'Die Versionsverwaltung hat nicht rechtzeitig geantwortet.',
-     'Der Server verlangt Zugangsdaten. Anmelden können Sie sich in den Optionen auf der Seite Versionsverwaltung.'),
+     'Der Server verlangt Zugangsdaten. Anmelden können Sie sich in den Optionen auf der Seite Versionsverwaltung.',
+     'Eine der beiden Fassungen lässt sich nicht als Formular lesen. „Textvergleich …“ zeigt die Unterschiede.'),
     ('Atlas form compare',
      'Text compare …',
      'Refresh',
@@ -119,7 +121,8 @@ const
      'No change matches the search.',
      'The component %s could not be shown in the designer.',
      'Version control did not answer in time.',
-     'The server asks for credentials. You can sign in on the Version control page of the options.'));
+     'The server asks for credentials. You can sign in on the Version control page of the options.',
+     'One of the two versions cannot be read as a form. “Text compare …” shows the differences.'));
 
 { TAtlasFormCompareTexts }
 
