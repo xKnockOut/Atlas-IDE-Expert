@@ -1,0 +1,2 @@
+﻿### Neu
+- Fenster „Atlas-Vergleich“ (#2055, `vcs.structuredDiff`): „Mit HEAD vergleichen (nach Methoden)“ vergleicht die Unit im Editor mit dem letzten Commit oder dem Abzweigpunkt des Branchs nach uses, Klassen und Methoden, mit Git und SVN. Verschobenes zählt nicht als Änderung und lässt sich ausblenden (`vcs.structuredDiff.hideMoved`); rechts stehen nur die Zeilen des gewählten Eintrags. Lässt sich ein Stand nicht zerlegen, gilt der Vergleich nach Zeilen.

@@ -293,6 +293,20 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
+<a id="window-atlasunitcompare"></a>
+### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
+
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+
+- Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
+- Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert mit Zeilenzahl vorher und nachher, neu, entfernt, verschoben mit Richtung, umbenannt?). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.
+- „Nur Änderungen“ blendet gleiche Einträge aus, „Verschobene ausblenden“ die nur verschobenen (Vorgabe aus `vcs.structuredDiff.hideMoved`).
+- Rechts stehen nur die Zeilen des gewählten Eintrags, entfernte und neue farbig, lange gleiche Strecken zusammengefasst. Strg+C kopiert die markierten Zeilen, F7 und F8 springen zur vorigen und nächsten Änderung, F5 liest neu. Enter, Doppelklick oder „Zur Stelle“ öffnet den Eintrag im Editor.
+- Lässt sich ein Stand nicht zerlegen oder läuft der Atlas-Server nicht, zeigt Atlas den Vergleich der ganzen Unit nach Zeilen und nennt den Grund.
+- Ungespeicherte Änderungen im Editor zählen mit.
+
+Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl und Fenster ein, `vcs.structuredDiff.hideMoved` (Vorgabe an) lässt nur Verschobenes beim Öffnen weg.
+
 <a id="window-atlascommitsplit"></a>
 ### Änderungen in Commits aufteilen (#2589, `vcs.commitSplit`) *(experimentell)*
 
