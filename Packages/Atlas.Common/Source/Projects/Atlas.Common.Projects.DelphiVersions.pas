@@ -30,6 +30,9 @@ type
     class function BdsForProjectVersion(const AProjectVersion: string): string; static;
     /// <summary>Produktname, z. B. "Delphi 12" für "23.0"; sonst "BDS 23.0".</summary>
     class function ProductName(const ABdsVersion: string): string; static;
+    /// <summary>Produktnummer zu einer Angabe wie in "delphiVersion": "13" für "37.0" und "13"; Unbekanntes bleibt.
+    /// </summary>
+    class function ProductNumber(const AVersion: string): string; static;
     /// <summary>Ist ABdsVersion unter AInstalled (Zahlenvergleich, "23" = "23.0")?</summary>
     class function IsInstalled(const ABdsVersion: string; const AInstalled: TArray<string>): Boolean; static;
     /// <summary>Neueste BDS-Version, die Atlas kennt (z. B. "37.0" für Delphi 13).</summary>
@@ -149,6 +152,20 @@ begin
     end;
   end;
   Result := 'BDS ' + ABdsVersion;
+end;
+
+class function TDelphiVersions.ProductNumber(const AVersion: string): string;
+const
+  cPrefix = 'Delphi ';
+var
+  mName: string;
+begin
+  Result := Trim(AVersion);
+  mName := ProductName(BdsVersionOf(Result));
+  if mName.StartsWith(cPrefix) then
+  begin
+    Result := mName.Substring(Length(cPrefix));
+  end;
 end;
 
 class function TDelphiVersions.IsInstalled(const ABdsVersion: string; const AInstalled: TArray<string>): Boolean;

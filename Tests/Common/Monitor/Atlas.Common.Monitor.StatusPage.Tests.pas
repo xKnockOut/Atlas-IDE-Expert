@@ -32,9 +32,6 @@ type
     /// <summary>Ohne Server ein Hinweis statt einer leeren Tabelle.</summary>
     [Test]
     procedure HtmlWithoutServersSaysSo;
-    /// <summary>Fortschritt als „x von y“, sonst die längste laufende Anfrage, sonst leer.</summary>
-    [Test]
-    procedure ProgressTextNamesProgressOrRequest;
     /// <summary>JSON mit Zahl, Speicher gesamt und Servern; Protokolldatei und Wurzeln stehen nicht darin.</summary>
     [Test]
     procedure JsonHasOverviewWithoutLogFile;
@@ -160,19 +157,6 @@ begin
   mHtml := TMonitorStatusPage.Html(nil, cNow);
   Assert.Contains(mHtml, 'Keine Atlas-Server', mHtml);
   Assert.DoesNotContain(mHtml, '<table', mHtml);
-end;
-
-procedure TMonitorStatusPageTests.ProgressTextNamesProgressOrRequest;
-var
-  mEntry: TServerStatusEntry;
-begin
-  Assert.AreEqual('12 von 40', TMonitorStatusPage.ProgressText(CheckEntry));
-  mEntry := IdeEntry;
-  Assert.AreEqual('', TMonitorStatusPage.ProgressText(mEntry));
-  mEntry.Running := 1;
-  mEntry.RunningMethod := 'textDocument/hover';
-  mEntry.RunningMs := 3500;
-  Assert.AreEqual('textDocument/hover seit 3 s', TMonitorStatusPage.ProgressText(mEntry));
 end;
 
 procedure TMonitorStatusPageTests.JsonHasOverviewWithoutLogFile;

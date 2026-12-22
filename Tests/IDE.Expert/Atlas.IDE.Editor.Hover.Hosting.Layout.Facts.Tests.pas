@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests;
 
-// Tests der Zusatzabschnitte im Hover-Satz: Typargumente (#2566), verdrahtete Handler (#2592) und „Kann auslösen“
-// (#2598), jeweils aus der Antwort des Servers (TAtlasHoverData.FromHover) gelesen und mit den Messwerten aus
+// Tests der Zusatzabschnitte im Hover-Satz: Typargumente (#2566), Wirkungen (#3928), verdrahtete Handler (#2592) und
+// „Kann auslösen“ (#2598), jeweils aus der Antwort des Servers (TAtlasHoverData.FromHover) gelesen und mit den Messwerten aus
 // Atlas.IDE.Editor.Hover.Hosting.Layout.TestSupport gesetzt.
 
 interface
@@ -32,6 +32,15 @@ type
     /// <summary>Ereignis ohne Belegung: der Hinweis statt einer leeren Liste.</summary>
     [Test]
     procedure EventWithoutHandler;
+    /// <summary>atlas.effects: Text des Servers und die führende Stelle als Sprungziel.</summary>
+    [Test]
+    procedure ReadsEffectsWithLeadSite;
+    /// <summary>Ohne Fundort bleibt nur die Zeile; ein Index außerhalb der Liste zählt nicht.</summary>
+    [Test]
+    procedure EffectsWithoutPlace;
+    /// <summary>Zeilen „Wirkungen“ und „Erste Stelle“ zwischen Deklaration und den übrigen Abschnitten.</summary>
+    [Test]
+    procedure EffectsRowsWithJump;
     /// <summary>Kann auslösen: Überschrift mit Tiefe, Klassen als Verweise, Weg und Grenzen.</summary>
     [Test]
     procedure RaisesSection;
@@ -60,6 +69,10 @@ const
     '{"class":"EFOpenError","origin":"library","path":["TFileStream.Create","ReadText","Load"],"line":0},' +
     '{"class":"EConfig","origin":"raise","file":"C:\\P\\Parser.pas","line":411}],"virtualCalls":2,' +
     '"methodPointers":1}';
+
+  cEffects = '"effects":{"summary":"blockiert (Warten: Sleep) · kein VCL","depth":4,"sites":[' +
+    '{"kind":"thread","call":"TTask.Run","file":"C:\\P\\Main.pas","line":7},' +
+    '{"kind":"wait","call":"Sleep","file":"C:\\P\\Cache.pas","line":143}],"lead":1}';
 
 function DataOf(const AFields: string): TAtlasHoverData;
 var
@@ -182,6 +195,48 @@ begin
   Assert.IsTrue(HoverItemOf(mLayout, 'Verdrahtet:') >= 0);
   Assert.IsTrue(HoverItemOf(mLayout, 'Handler') >= 0, 'Hinweis „kein Handler“');
   Assert.AreEqual('', JumpHits(mLayout));
+end;
+
+procedure THoverLayoutFactsTests.ReadsEffectsWithLeadSite;
+var
+  mData: TAtlasHoverData;
+begin
+  mData := DataOf(',' + cEffects);
+  Assert.IsTrue(mData.Facts.HasEffects);
+  Assert.AreEqual('blockiert (Warten: Sleep) · kein VCL', mData.Facts.Effects.Summary);
+  Assert.AreEqual('Cache.pas:144', mData.Facts.Effects.Place);
+  Assert.AreEqual(0, mData.Facts.Effects.Jump);
+  Assert.AreEqual(1, Integer(Length(mData.Facts.Jumps)));
+  Assert.AreEqual('Sleep', mData.Facts.Jumps[0].Name);
+  Assert.AreEqual(143, mData.Facts.Jumps[0].Line);
+  mData := Default(TAtlasHoverData);
+end;
+
+procedure THoverLayoutFactsTests.EffectsWithoutPlace;
+var
+  mData: TAtlasHoverData;
+begin
+  mData := DataOf(',"effects":{"summary":"startet Threads (TTask.Run)","sites":[{"kind":"thread"}],"lead":0}');
+  Assert.IsTrue(mData.Facts.HasEffects);
+  Assert.AreEqual('', mData.Facts.Effects.Place);
+  Assert.AreEqual(-1, mData.Facts.Effects.Jump);
+  mData := DataOf(',"effects":{"summary":"x","sites":[{"file":"C:\\P\\A.pas","line":1}],"lead":5}');
+  Assert.AreEqual(-1, mData.Facts.Effects.Jump);
+  mData := DataOf('');
+  Assert.IsFalse(mData.Facts.HasEffects);
+  mData := Default(TAtlasHoverData);
+end;
+
+procedure THoverLayoutFactsTests.EffectsRowsWithJump;
+var
+  mLayout: TAtlasHoverLayout;
+begin
+  mLayout := LayoutOf(',' + cEffects);
+  Assert.IsTrue(HoverItemOf(mLayout, 'Wirkungen: ') >= 0);
+  Assert.IsTrue(HoverItemOf(mLayout, 'blockiert ') > HoverItemOf(mLayout, 'Wirkungen: '));
+  Assert.IsTrue(HoverItemOf(mLayout, 'Erste Stelle: ') >= 0);
+  Assert.IsTrue(HoverItemOf(mLayout, 'Cache.pas:144') > HoverItemOf(mLayout, 'Erste Stelle: '));
+  Assert.AreEqual('0,', JumpHits(mLayout), 'nur die Fundstelle ist ein Verweis');
 end;
 
 procedure THoverLayoutFactsTests.RaisesSection;

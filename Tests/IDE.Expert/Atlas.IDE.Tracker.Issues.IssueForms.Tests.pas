@@ -62,6 +62,9 @@ type
     procedure PrefillPutsCodeIntoRenderedTextarea;
     [Test]
     procedure PrefillKeepsTemplateDefaults;
+    /// <summary>Mit einem Stapel (#2643) steht im Codeblock der Stapel ohne Markdown, sonst der Befund.</summary>
+    [Test]
+    procedure StackReplacesFindingInRenderedTextarea;
     [Test]
     procedure LinkFieldsSkipCheckboxes;
     [Test]
@@ -351,6 +354,19 @@ begin
   Assert.AreEqual('Unit1.pas, Zeile 3' + #10#10 + 'X := 1;', mAnswers[4].Text,
     'ohne Zuordnung ins erste textarea mit render');
   Assert.AreEqual('', mAnswers[1].Text);
+end;
+
+procedure TAtlasIssueFormsTests.StackReplacesFindingInRenderedTextarea;
+begin
+  FFacts.Finding := '**EKasse**: leer';
+  FFacts.Stack := 'EKasse: leer' + #13#10 + '0045A1B2 Kasse.exe';
+  Assert.AreEqual('EKasse: leer' + #10 + '0045A1B2 Kasse.exe', TAtlasIssueForms.Expand('{log}', FFacts, True));
+  Assert.AreEqual('**EKasse**: leer', TAtlasIssueForms.Expand('{log}', FFacts, False));
+  Assert.AreEqual('EKasse: leer' + #10 + '0045A1B2 Kasse.exe', TAtlasIssueForms.Expand('{stack}', FFacts, True));
+  Assert.AreEqual('```text' + #10 + 'EKasse: leer' + #10 + '0045A1B2 Kasse.exe' + #10 + '```',
+    TAtlasIssueForms.Expand('{stack}', FFacts, False), 'ohne Codeblock der Vorlage ein eigener');
+  FFacts.Stack := '';
+  Assert.AreEqual('', TAtlasIssueForms.Expand('{stack}', FFacts, False));
 end;
 
 procedure TAtlasIssueFormsTests.PrefillKeepsTemplateDefaults;

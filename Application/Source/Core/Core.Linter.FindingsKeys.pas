@@ -1,7 +1,8 @@
 ﻿/// <summary>Schlüssel des Befund-Caches für --check: was eine Unit außer ihrem Text sieht, und der Stand des
 /// Projekts.</summary>
 /// <remarks>
-/// Host-Rolle Core: Schlüssel des Befund-Caches (#3957, Teil 2) aus dem Symbolindex.
+/// Host-Rolle Core: Schlüssel des Befund-Caches (#3957, Teil 2) aus dem Symbolindex; dieselben Schlüssel nimmt die
+/// Zählung der Auflösungsgüte (#3958, Core.IndexResolutionStatus).
 /// - UnitKey: Ein Eintrag gilt für die unit-lokalen Regeln, solange gleich sind: der Text der Unit, ihre
 ///   Formulardatei (.dfm/.fmx), ihre Include-Dateien und für jede Unit ihrer uses-Hülle deren sichtbarer Teil
 ///   (TInterfaceChanges.VisibleKey: Text bis vor implementation, bei inline/Generics mit implementation), deren
@@ -53,13 +54,21 @@ type
     /// </summary>
     function HullOf(AGraph: TUsesGraph; ANode: Integer; const AUnits: TDictionary<string, TUnitIndex>;
       AVisible: TDictionary<Integer, string>): string;
+    /// <summary>Füllt FInputs für jede Projekt-Unit aus AUnits (Bibliotheks-Units zählen nicht); ANamespaces für
+    /// uses-Namen ohne Präfix.</summary>
     procedure AddInputs(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
+    /// <summary>Setzt FProjectKey und FLibraryKey aus Datei und Hash der Units, bei Projekt-Units auch aus dem Stand
+    /// ihrer Include-Dateien; unabhängig von der Reihenfolge in AUnits.</summary>
     procedure AddTotals(const AUnits: TArray<TUnitIndex>);
   public
     /// <summary>Schlüssel für die Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix.</summary>
     constructor Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
       const AReader: TLinterTextReader; const AStamp: TLinterFileStamp);
     destructor Destroy; override;
+    /// <summary>Stand der Datei AFileName auf der Platte: Größe und Zeitstempel; '' ohne Datei.</summary>
+    class function DiskStamp(const AFileName: string): string; static;
+    /// <summary>DiskStamp als TLinterFileStamp.</summary>
+    class function DiskStamps: TLinterFileStamp; static;
     /// <summary>Schlüssel der unit-lokalen Eingaben der Datei AFileName mit dem Inhalt AText. Threadsicher.</summary>
     function UnitKey(const AFileName, AText: string): string;
     /// <summary>Stand aller Projekt-Units für die projektweiten Regeln.</summary>
@@ -72,6 +81,7 @@ implementation
 
 uses
   System.Classes,
+  System.IOUtils,
   System.Hash,
   Atlas.Common.Architecture.InterfaceChange;
 
@@ -95,6 +105,25 @@ destructor TLinterFindingsKeys.Destroy;
 begin
   FInputs.Free;
   inherited Destroy;
+end;
+
+class function TLinterFindingsKeys.DiskStamp(const AFileName: string): string;
+begin
+  Result := '';
+  if TFile.Exists(AFileName) then
+  begin
+    Result := Format('%d|%s', [TFile.GetSize(AFileName),
+      FormatDateTime('yyyymmddhhnnsszzz', TFile.GetLastWriteTimeUtc(AFileName))]);
+  end;
+end;
+
+class function TLinterFindingsKeys.DiskStamps: TLinterFileStamp;
+begin
+  Result :=
+    function(const AFileName: string): string
+    begin
+      Result := DiskStamp(AFileName);
+    end;
 end;
 
 class function TLinterFindingsKeys.PathKey(const AFileName: string): string;

@@ -43,6 +43,7 @@ uses
   Atlas.IDE.BuildPipeline.Shell.Checks,
   Atlas.IDE.BuildPipeline.Shell.Sbom,
   Atlas.IDE.BuildPipeline.Shell.DeliveryPage,
+  Atlas.IDE.BuildPipeline.Shell.BuildEvents,
   Atlas.IDE.BuildPipeline.Shell.SourceInfo,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Builds,
@@ -174,6 +175,18 @@ begin
     end;
   Result.CheckDeliveryCaption :=
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.CommandDelivery);
+  Result.ShowBuildEvents :=
+    procedure
+    begin
+      TAtlasPipelineBuildEvents.Show;
+    end;
+  Result.ShowBuildEventsVisible :=
+    function: Boolean
+    begin
+      Result := TAtlasPipelineBuildEvents.Visible;
+    end;
+  Result.ShowBuildEventsCaption :=
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.CommandBuildEvents);
   Result.CreateSourceInfoCaption :=
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.CommandSourceInfo);
   Result.CheckReleaseCaption := TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.ReleaseCheckCommand);

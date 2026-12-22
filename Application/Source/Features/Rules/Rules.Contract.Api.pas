@@ -349,6 +349,11 @@ type
     /// Arbeitsordner) für Regeln, overrides und Ausschlüsse aus ASettings.</summary>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
+    /// Stand, get_merge_risks #3637). Nachladen, Antworten zum Index und Gedächtnis der Regeln gehören zum Index des
+    /// Projekts und entfallen.</summary>
+    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+      const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <summary>Korrekturen und Unterdrückungen der Treffer in ARange samt try/finally um Create-Zuweisungen der
     /// Startzeile (#42), geprüft wie Check.</summary>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;

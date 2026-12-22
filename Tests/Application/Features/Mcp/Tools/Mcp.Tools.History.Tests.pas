@@ -190,6 +190,7 @@ begin
         'enum').ToJSON);
       Assert.IsNotNull(mProperties.GetValue('path'));
       Assert.IsNotNull(mProperties.GetValue('ignoreCase'));
+      Assert.AreEqual('boolean', mProperties.GetValue<TJSONObject>('firstParent').GetValue<string>('type'));
     finally
       mListed.Free;
     end;

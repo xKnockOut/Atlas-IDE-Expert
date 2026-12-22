@@ -3,9 +3,9 @@
 /// <remarks>
 /// Antwort der Suche im Verlauf (#2289): Markdown mit einer Zeile je Commit (Vorkommen +n / −m, Kennung, Datum,
 /// Autor, erste Zeile der Nachricht), bei der Suche über das ganze Repository darunter die Dateien, dazu „Zuletzt
-/// entfernt“ und eine erreichte Grenze; JSON mit denselben Angaben. Ohne Treffer oder wenn git scheitert ein
-/// Hinweis. Die Zeilen sind verkettet statt mit Format gebaut: Free Pascal verliert in %s-Argumenten Zeichen wie
-/// "−" (wie Atlas.Common.History.Report).</remarks>
+/// entfernt“, eine erreichte Grenze mit der Zahl der geprüften Commits und ein flacher Klon; JSON mit denselben
+/// Angaben. Ohne Treffer oder wenn git scheitert ein Hinweis. Die Zeilen sind verkettet statt mit Format gebaut:
+/// Free Pascal verliert in %s-Argumenten Zeichen wie "−" (wie Atlas.Common.History.Report).</remarks>
 unit Atlas.Common.History.TextReport;
 
 interface
@@ -23,11 +23,11 @@ type
     class function Answer(const AVcs: ITextHistoryVcs; const AQuery: TTextHistoryQuery; AJson: Boolean): string;
       static;
     /// <summary>Antwort als Text: je Commit eine Zeile (ohne Pfad in der Anfrage auch die Dateien), danach der letzte
-    /// Commit, der den Text entfernte, und ein Hinweis bei erreichter Grenze. Ohne Commits nur ein Satz.</summary>
-    class function Markdown(const AQuery: TTextHistoryQuery; const ACommits: TArray<TTextHistoryCommit>): string;
-      static;
-    /// <summary>AFailed: git ist gescheitert (ACommits leer).</summary>
-    class function Json(const AQuery: TTextHistoryQuery; const ACommits: TArray<TTextHistoryCommit>;
+    /// Commit, der den Text entfernte, und Hinweise auf ein vorzeitiges Ende und einen flachen Klon. Ohne Commits ein
+    /// Satz mit diesen Hinweisen.</summary>
+    class function Markdown(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult): string; static;
+    /// <summary>AFailed: git ist gescheitert (AResult leer). "start" und "checked" setzen die Suche fort.</summary>
+    class function Json(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
       AFailed: Boolean): string; static;
     /// <summary>Hinweis ohne Git; AReason sagt warum.</summary>
     class function NoVcs(const AText, AReason: string): string; static;
@@ -48,8 +48,8 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TTextReportText = (Word, Regex, IgnoreCase, InPath, Repository, Commits, OneCommit, Moved, LastRemoved, Limit,
-    NoCommits, Failed, NoVcs);
+  TTextReportText = (Word, Regex, IgnoreCase, FirstParent, InPath, Repository, Commits, OneCommit, Moved, LastRemoved,
+    Limit, TimeLimit, Cancelled, Shallow, NoCommits, Failed, NoVcs);
 
 {$SCOPEDENUMS OFF}
 
@@ -58,19 +58,25 @@ const
     (De: 'ganzes Wort'; En: 'whole word'),
     (De: 'Regex'; En: 'regex'),
     (De: 'ohne Groß/klein'; En: 'ignoring case'),
+    (De: 'erste Elternlinie'; En: 'first parent'),
     (De: 'in '; En: 'in '),
     (De: 'im ganzen Repository'; En: 'in the whole repository'),
     (De: ' Commits'; En: ' commits'),
     (De: '1 Commit'; En: '1 commit'),
     (De: '(verschoben)'; En: '(moved)'),
     (De: 'Zuletzt entfernt: '; En: 'Last removed: '),
-    (De: 'Grenze erreicht: höchstens %d Commits (limit); ältere fehlen.';
-     En: 'Limit reached: at most %d commits (limit); older ones are missing.'),
+    (De: 'Grenze erreicht: höchstens %d Commits (limit); %d von %d Commits geprüft, ältere fehlen.';
+     En: 'Limit reached: at most %d commits (limit); %d of %d commits checked, older ones are missing.'),
+    (De: 'Abgebrochen nach %d s (Zeitlimit, vcs.timeoutSeconds): %d von %d Commits geprüft, ältere fehlen.';
+     En: 'Stopped after %d s (time limit, vcs.timeoutSeconds): %d of %d commits checked, older ones are missing.'),
+    (De: 'Abgebrochen nach %d s: %d von %d Commits geprüft, ältere fehlen.';
+     En: 'Cancelled after %d s: %d of %d commits checked, older ones are missing.'),
+    (De: 'Flacher Klon: Commits vor seiner Grenze fehlen (git fetch --unshallow holt sie).';
+     En: 'Shallow clone: commits before its boundary are missing (git fetch --unshallow fetches them).'),
     (De: 'Kein Commit, in dem sich die Zahl der Vorkommen geändert hat: ';
      En: 'No commit changed the number of occurrences of '),
-    (De: 'Suche im Verlauf gescheitert: git fehlt, ist gescheitert oder hat das Zeitlimit (vcs.timeoutSeconds) ' +
-     'überschritten.';
-     En: 'Search in the history failed: git is missing, failed or exceeded the time limit (vcs.timeoutSeconds).'),
+    (De: 'Suche im Verlauf gescheitert: git fehlt oder ist gescheitert.';
+     En: 'Search in the history failed: git is missing or failed.'),
     (De: 'Die Suche im Verlauf braucht ein Git-Repository.'; En: 'The search in the history needs a Git repository.'));
 
 function ShortRevision(const ARevision: string): string;
@@ -123,6 +129,10 @@ begin
   begin
     mKinds := mKinds + [cTexts[TTextReportText.IgnoreCase].Text];
   end;
+  if AQuery.FirstParent then
+  begin
+    mKinds := mKinds + [cTexts[TTextReportText.FirstParent].Text];
+  end;
   Result := '"' + AQuery.Text + '"';
   if Length(mKinds) > 0 then
   begin
@@ -169,6 +179,31 @@ begin
   Result := '    ' + string.Join(', ', mParts);
 end;
 
+/// <summary>Hinweise auf ein vorzeitiges Ende und einen flachen Klon, je mit einer Leerzeile davor.</summary>
+function NotesText(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult): string;
+const
+  cBreak = #10#10;
+var
+  mSeconds: Integer;
+begin
+  Result := '';
+  mSeconds := Integer(AResult.ElapsedMs div 1000);
+  case AResult.Stop of
+    TTextHistoryStop.None:
+      ;
+    TTextHistoryStop.Limit:
+      Result := cBreak + cTexts[TTextReportText.Limit].Fmt([AQuery.Limit, AResult.Checked, AResult.Total]);
+    TTextHistoryStop.TimeLimit:
+      Result := cBreak + cTexts[TTextReportText.TimeLimit].Fmt([mSeconds, AResult.Checked, AResult.Total]);
+    TTextHistoryStop.Cancelled:
+      Result := cBreak + cTexts[TTextReportText.Cancelled].Fmt([mSeconds, AResult.Checked, AResult.Total]);
+  end;
+  if AResult.Shallow then
+  begin
+    Result := Result + cBreak + cTexts[TTextReportText.Shallow].Text;
+  end;
+end;
+
 { TTextHistoryReport }
 
 class function TTextHistoryReport.ModeKey(AMode: TTextHistoryMode): string;
@@ -190,20 +225,20 @@ begin
 end;
 
 class function TTextHistoryReport.Markdown(const AQuery: TTextHistoryQuery;
-  const ACommits: TArray<TTextHistoryCommit>): string;
+  const AResult: TTextHistoryResult): string;
 var
   mBuilder: TStringBuilder;
   mCommit: TTextHistoryCommit;
   mLast: Integer;
 begin
-  if Length(ACommits) = 0 then
+  if Length(AResult.Commits) = 0 then
   begin
-    Exit(cTexts[TTextReportText.NoCommits].Text + '"' + AQuery.Text + '"');
+    Exit(cTexts[TTextReportText.NoCommits].Text + '"' + AQuery.Text + '"' + NotesText(AQuery, AResult));
   end;
   mBuilder := TStringBuilder.Create;
   try
-    mBuilder.Append(HeaderText(AQuery, Length(ACommits)));
-    for mCommit in ACommits do
+    mBuilder.Append(HeaderText(AQuery, Length(AResult.Commits)));
+    for mCommit in AResult.Commits do
     begin
       mBuilder.Append(#10).Append(CommitLine(mCommit).TrimRight);
       if AQuery.Path = '' then
@@ -211,17 +246,14 @@ begin
         mBuilder.Append(#10).Append(FilesLine(mCommit));
       end;
     end;
-    mLast := TTextHistory.LastRemoved(ACommits);
+    mLast := TTextHistory.LastRemoved(AResult.Commits);
     if mLast >= 0 then
     begin
-      mBuilder.Append(#10#10).Append(cTexts[TTextReportText.LastRemoved].Text +
-        ShortRevision(ACommits[mLast].Revision) +
-        ' (' + DateText(ACommits[mLast].Date) + ') ' + ACommits[mLast].Summary);
+      mCommit := AResult.Commits[mLast];
+      mBuilder.Append(#10#10).Append(cTexts[TTextReportText.LastRemoved].Text + ShortRevision(mCommit.Revision) +
+        ' (' + DateText(mCommit.Date) + ') ' + mCommit.Summary);
     end;
-    if Length(ACommits) >= AQuery.Limit then
-    begin
-      mBuilder.Append(#10#10).Append(cTexts[TTextReportText.Limit].Fmt([AQuery.Limit]));
-    end;
+    mBuilder.Append(NotesText(AQuery, AResult));
     Result := mBuilder.ToString;
   finally
     mBuilder.Free;
@@ -254,7 +286,7 @@ begin
   end;
 end;
 
-class function TTextHistoryReport.Json(const AQuery: TTextHistoryQuery; const ACommits: TArray<TTextHistoryCommit>;
+class function TTextHistoryReport.Json(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
   AFailed: Boolean): string;
 var
   mRoot: TJSONObject;
@@ -268,19 +300,26 @@ begin
     mRoot.AddPair('text', AQuery.Text);
     mRoot.AddPair('mode', ModeKey(AQuery.Mode));
     mRoot.AddPair('ignoreCase', TJSONBool.Create(AQuery.IgnoreCase));
+    TJsonBuild.AddFlag(mRoot, 'firstParent', AQuery.FirstParent);
     mRoot.AddPair('path', AQuery.Path);
-    mRoot.AddPair('count', TJSONNumber.Create(Length(ACommits)));
+    mRoot.AddPair('count', TJSONNumber.Create(Length(AResult.Commits)));
     mRoot.AddPair('limit', TJSONNumber.Create(AQuery.Limit));
-    mRoot.AddPair('complete', TJSONBool.Create(not AFailed and (Length(ACommits) < AQuery.Limit)));
+    mRoot.AddPair('complete', TJSONBool.Create(not AFailed and (AResult.Stop = TTextHistoryStop.None)));
+    TJsonBuild.AddText(mRoot, 'stop', TSymbolHistory.StopKey(AResult.Stop));
+    TJsonBuild.AddText(mRoot, 'start', AResult.Start);
+    mRoot.AddPair('checked', TJSONNumber.Create(AResult.Checked));
+    mRoot.AddPair('total', TJSONNumber.Create(AResult.Total));
+    TJsonBuild.AddNumber(mRoot, 'elapsedMs', AResult.ElapsedMs);
+    TJsonBuild.AddFlag(mRoot, 'shallow', AResult.Shallow);
     TJsonBuild.AddFlag(mRoot, 'failed', AFailed);
-    mLast := TTextHistory.LastRemoved(ACommits);
+    mLast := TTextHistory.LastRemoved(AResult.Commits);
     if mLast >= 0 then
     begin
-      mRoot.AddPair('lastRemoved', ACommits[mLast].Revision);
+      mRoot.AddPair('lastRemoved', AResult.Commits[mLast].Revision);
     end;
     mCommits := TJSONArray.Create;
     mRoot.AddPair('commits', mCommits);
-    for mCommit in ACommits do
+    for mCommit in AResult.Commits do
     begin
       mCommits.AddElement(CommitJson(mCommit));
     end;
@@ -293,17 +332,13 @@ end;
 class function TTextHistoryReport.Answer(const AVcs: ITextHistoryVcs; const AQuery: TTextHistoryQuery;
   AJson: Boolean): string;
 var
-  mCommits: TArray<TTextHistoryCommit>;
+  mResult: TTextHistoryResult;
   mFailed: Boolean;
 begin
-  mFailed := not AVcs.TextLog(AQuery, mCommits);
-  if mFailed then
-  begin
-    mCommits := nil;
-  end;
+  mFailed := not AVcs.TextLog(AQuery, mResult);
   if AJson then
   begin
-    Result := TTextHistoryReport.Json(AQuery, mCommits, mFailed);
+    Result := TTextHistoryReport.Json(AQuery, mResult, mFailed);
   end
   else if mFailed then
   begin
@@ -311,7 +346,7 @@ begin
   end
   else
   begin
-    Result := TTextHistoryReport.Markdown(AQuery, mCommits);
+    Result := TTextHistoryReport.Markdown(AQuery, mResult);
   end;
 end;
 
