@@ -70,6 +70,8 @@ type
     /// <summary>Ist AClassName eine Klasse? Records, Arrays und Interfaces der Datei bzw. des Index und bekannte
     /// Records der RTL nicht; unbekannte Namen gelten als Klasse.</summary>
     function IsClass(const AClassName: string): Boolean;
+    /// <summary>Steht der Typ ATypeName in dieser Datei?</summary>
+    function IsDeclaredHere(const ATypeName: string): Boolean;
     /// <summary>Bleibt das von ACall erzeugte Objekt ohne Besitzer?</summary>
     function IsLost(const ACall: TConstructorCall): Boolean;
     /// <summary>Ist AClassName sicher eine Klasse (Vorfahren bis TObject bekannt oder bekannte RTL-Klasse)?</summary>
@@ -371,6 +373,11 @@ begin
   Result := (Result or InList(AClassName, cRtlClasses)) and not InList(AClassName, cNoObjectTypes);
 end;
 
+function TOwnerlessObjects.IsDeclaredHere(const ATypeName: string): Boolean;
+begin
+  Result := TRoutineBody.TypeBody(FRoot, ATypeName) <> nil;
+end;
+
 /// <summary>Art der Klasse über die Vorfahren in Datei und Index; Unknown, wenn die Kette vor TObject abbricht.
 /// </summary>
 function KindOf(const AObjects: TOwnerlessObjects; const AClassName: string): TLocalClassKind;
@@ -515,7 +522,8 @@ begin
 end;
 
 /// <summary>Ist AValue ein Aufruf einer Funktion, die ein neues Objekt liefert? Funktionen der Datei unqualifiziert
-/// oder über Self bzw. einen Typnamen, Funktionen aus factories als Name, Klasse.Name oder Unit.Name.</summary>
+/// oder über Self bzw. einen Typ der Datei (ein fremder Typ kann eine gleichnamige Funktion haben), Funktionen aus
+/// factories als Name, Klasse.Name oder Unit.Name.</summary>
 function TLocalObjectScan.FactoryCall(AValue: TSyntaxNode; out AName: string): Boolean;
 var
   mCallee: TSyntaxNode;
@@ -547,7 +555,8 @@ begin
       Exit(True);
     end;
   end;
-  Result := ((mCallee.Kind = TSyntaxKind.Identifier) or SameText(mPrefix, 'Self') or LooksLikeType(mPrefix)) and
+  Result := ((mCallee.Kind = TSyntaxKind.Identifier) or SameText(mPrefix, 'Self') or
+    FObjects.IsDeclaredHere(mPrefix)) and
     FFactories.TryGetValue(LowerCase(mCallee.Name), mFactory) and mFactory;
 end;
 
