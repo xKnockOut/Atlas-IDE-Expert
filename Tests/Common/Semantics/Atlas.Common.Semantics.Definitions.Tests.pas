@@ -32,6 +32,10 @@ type
     procedure DefinitionCrossesUnits;
     [Test]
     procedure UnitNameJumpsToFileStart;
+    /// <summary>Jedes Ziel nennt seine Unit und seinen umgebenden Typ; nur Unit-Namen meinen die ganze Unit, lokale
+    /// Namen keine.</summary>
+    [Test]
+    procedure TargetsNameTheirUnit;
     [Test]
     procedure LocalVariableAndUnknownName;
     [Test]
@@ -204,6 +208,24 @@ begin
   Assert.AreEqual('C:\P\Werkzeug.pas', mTargets[0].FileName);
   Assert.AreEqual(0, mTargets[0].SelectionRange.StartPos.Line);
   Assert.AreEqual(0, mTargets[0].SelectionRange.StartPos.Character);
+end;
+
+procedure TDefinitionsTests.TargetsNameTheirUnit;
+var
+  mTarget: TDefinitionTarget;
+begin
+  mTarget := TargetsAt('Werkzeug;', 1, True)[0];
+  Assert.AreEqual('Werkzeug', mTarget.UnitName);
+  Assert.IsTrue(mTarget.IsWholeUnit);
+  mTarget := TargetsAt('Rechne;', 1, True)[0];
+  Assert.AreEqual('Werkzeug', mTarget.UnitName);
+  Assert.IsFalse(mTarget.IsWholeUnit);
+  Assert.AreEqual('', mTarget.Container, 'Routine der Unit');
+  Assert.AreEqual('Haupt', TargetsAt('Baz;', 2, True)[0].UnitName);
+  Assert.AreEqual('TFoo', TargetsAt('Baz;', 2, True)[0].Container);
+  mTarget := TargetsAt('Wert :=', 1, True)[0];
+  Assert.AreEqual('', mTarget.UnitName);
+  Assert.IsFalse(mTarget.IsWholeUnit);
 end;
 
 procedure TDefinitionsTests.LocalVariableAndUnknownName;

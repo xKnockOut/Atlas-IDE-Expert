@@ -1,11 +1,13 @@
 ﻿unit Core.Linter.ExportScip.Tests;
 
 // Tests von --export-scip (#3959): Ordner als Ziel schreibt eine SCIP-Datei mit Metadaten, einem Dokument je Unit
-// und den Symbolnamen; Befehl export-scip auf der Befehlszeile; ohne beschreibbare Zieldatei Exit-Code 3.
+// und den Symbolnamen; Befehl export-scip auf der Befehlszeile; ohne beschreibbare Zieldatei Exit-Code 3; mit einem
+// und mit mehreren Arbeitsthreads dieselben Bytes.
 
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework;
 
 type
@@ -15,6 +17,10 @@ type
     FFolder: string;
     FOutput: string;
     function Run(const AOutput: string): Integer;
+    /// <summary>Bytes des Exports mit AThreads Arbeitsthreads.</summary>
+    function ExportWith(AThreads: Integer): TBytes;
+    /// <summary>Schreibt AText als Src\AName.</summary>
+    procedure WriteSource(const AName, AText: string);
   public
     [Setup]
     procedure Setup;
@@ -24,6 +30,10 @@ type
     /// Dokumente und das Symbol der Methode.</summary>
     [Test]
     procedure WritesIndexOfFolder;
+    /// <summary>Viele Units, die sich gegenseitig, eine Include-Datei und unbekannte Units nennen: mit einem und mit
+    /// vier Threads dieselben Bytes, auch beim zweiten Lauf.</summary>
+    [Test]
+    procedure SameBytesWithAnyThreadCount;
     /// <summary>--export-scip mit Datei: Befehl export-scip ohne Warnung.</summary>
     [Test]
     procedure CommandLineKnowsSwitch;
@@ -35,7 +45,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   Atlas.Tests.Files,
   Core.CommandLine,
@@ -56,8 +65,13 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasExportScip' + IntToStr(Random(1000000)));
   TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Src'));
   FOutput := TPath.Combine(FFolder, 'atlas.scip');
-  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'Werkzeug.pas'), cWerkzeug);
-  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'Haupt.pas'), cHaupt);
+  WriteSource('Werkzeug.pas', cWerkzeug);
+  WriteSource('Haupt.pas', cHaupt);
+end;
+
+procedure TLinterExportScipTests.WriteSource(const AName, AText: string);
+begin
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + AName), AText);
 end;
 
 procedure TLinterExportScipTests.TearDown;
@@ -72,6 +86,44 @@ function TLinterExportScipTests.Run(const AOutput: string): Integer;
 begin
   Result := TLinterShell.ExportScip(TCommandLineOptions.Parse(['--export-scip', AOutput, '--check',
     TPath.Combine(FFolder, 'Src'), '--index-cache', TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache')]));
+end;
+
+function TLinterExportScipTests.ExportWith(AThreads: Integer): TBytes;
+begin
+  Assert.AreEqual(0, TLinterShell.ExportScip(TCommandLineOptions.Parse(['--export-scip', FOutput, '--check',
+    TPath.Combine(FFolder, 'Src'), '--threads', IntToStr(AThreads), '--index-cache',
+    TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache')])));
+  Result := TFile.ReadAllBytes(FOutput);
+end;
+
+procedure TLinterExportScipTests.SameBytesWithAnyThreadCount;
+const
+  cUnits = 24;
+var
+  mIndex, mRun: Integer;
+  mOne, mFour: TBytes;
+begin
+  WriteSource('Werte.inc', '  cGrenze = 5;'#13#10);
+  for mIndex := 1 to cUnits do
+  begin
+    // Jede Unit nutzt die nächste, schreibt die unbekannte Unit anders, bindet dieselbe Include-Datei ein und
+    // überschreibt eine Methode, die zugleich ein Interface umsetzt.
+    WriteSource(Format('Teil%d.pas', [mIndex]), Format('unit Teil%0:d;'#13#10'interface'#13#10 +
+      'uses Werkzeug, %2:s;'#13#10'type'#13#10'  ITeil%0:d = interface'#13#10'    procedure Lauf;'#13#10 +
+      '  end;'#13#10'  TTeil%0:d<T> = class(TRechner, ITeil%0:d)'#13#10'    FWert: T;'#13#10 +
+      '    procedure Lauf; virtual;'#13#10'  end;'#13#10'  TNeu%0:d = class(TTeil%0:d<Byte>)'#13#10 +
+      '    procedure Lauf; override;'#13#10'  end;'#13#10'const'#13#10'{$I Werte.inc}'#13#10'implementation'#13#10 +
+      'uses Teil%1:d;'#13#10'procedure TTeil%0:d<T>.Lauf;'#13#10'begin'#13#10'  Summe(cGrenze, Teil%1:d.cGrenze);' +
+      #13#10'end;'#13#10'end.'#13#10, [mIndex, mIndex mod cUnits + 1, Format('Fremd.%s', [Copy('DINGding',
+      1 + 4 * (mIndex mod 2), 4)])]));
+  end;
+  mOne := ExportWith(1);
+  for mRun := 1 to 2 do
+  begin
+    mFour := ExportWith(4);
+    Assert.AreEqual<Integer>(Length(mOne), Length(mFour));
+    Assert.IsTrue(CompareMem(@mOne[0], @mFour[0], Length(mOne)), 'andere Bytes mit vier Threads');
+  end;
 end;
 
 procedure TLinterExportScipTests.WritesIndexOfFolder;
