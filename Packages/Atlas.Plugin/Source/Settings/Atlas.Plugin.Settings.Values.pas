@@ -3358,6 +3358,11 @@ type
     /// <summary>Fenster „Atlas-Branches“ anbieten (#2586, vcs.branches.show): Stand je Branch, Umschalten und
     /// Aufräumen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
     property VcsBranchesShow: Boolean read FVcs.VcsBranchesShow write FVcs.VcsBranchesShow;
+    /// <summary>Commit-Dialog der IDE beim Öffnen mit dem Vorschlag der Commit-Nachricht füllen (#2587,
+    /// vcs.commitMessage.fillDialog), solange sein Feld leer ist oder nur das Präfix des Issues enthält. Persönlich
+    /// (Registry).</summary>
+    property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
+      write FVcs.VcsCommitMessageFillDialog;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>

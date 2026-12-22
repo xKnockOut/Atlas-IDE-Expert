@@ -247,6 +247,28 @@ begin
   Assert.IsFalse(mLoaded.VcsBranchesShow);
   Assert.IsTrue(mLoaded.BranchesWindowPlaced);
 end;
+
+/// <summary>#2587: vcs.commitMessage.fillDialog, ab Werk aus, nur in der Registry.</summary>
+procedure VcsCommitMessageFill;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsFalse(mSettings.VcsCommitMessageFillDialog, 'Vorgabe aus');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsCommitMessageFillDialog := True;
+  mSettings.Save(mStore);
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitMessageFillDialog', 0));
+  Assert.IsFalse(mRouted.Text.Contains('commitMessage'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.VcsCommitMessageFillDialog);
+end;
+
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
 procedure VcsBranchSvnOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -346,6 +368,7 @@ begin
   VcsToolSettingsGoToGlobalFile;
   VcsProjectsAndBranchConfirm;
   VcsBranchesWindow;
+  VcsCommitMessageFill;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;

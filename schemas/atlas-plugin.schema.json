@@ -12463,6 +12463,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2586"
     },
+    "VcsCommitMessageFillDialog": {
+      "type": "boolean",
+      "default": false,
+      "description": "Commit-Dialog der IDE beim Öffnen mit einem Vorschlag aus den geänderten Klassen, Methoden, Einstellungen und Tests füllen, die erste Zeile mit dem Titel des aktuellen Issues. Nur, solange das Feld leer ist oder nur das Präfix des Issues enthält. Der Befehl „Commit-Nachricht vorschlagen“ geht unabhängig davon.",
+      "x-key": "vcs.commitMessage.fillDialog",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2587"
+    },
     "VcsBranchSvnLocation": {
       "type": "string",
       "default": "{projektwurzel}/branches/{name}",

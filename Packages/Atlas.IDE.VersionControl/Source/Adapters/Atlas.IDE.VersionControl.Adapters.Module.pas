@@ -26,6 +26,8 @@ type
     /// <summary>Fenster „Atlas-Branches“ nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).
     /// </summary>
     ApplyBranches: TProc;
+    /// <summary>Füllen des Commit-Dialogs (#2587) nach neuen Einstellungen (nur bei laufendem Teil).</summary>
+    ApplyCommitMessage: TProc;
     BranchesThemeChanged: TProc;
   end;
 
@@ -95,11 +97,12 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507) und Branch-Übersicht (#2586): nur, solange der Teil läuft.
+  // Änderungsmarken (#507), Branch-Übersicht (#2586) und Commit-Dialog (#2587): nur, solange der Teil läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyLineChanges();
     FHooks.ApplyBranches();
+    FHooks.ApplyCommitMessage();
   end;
 end;
 

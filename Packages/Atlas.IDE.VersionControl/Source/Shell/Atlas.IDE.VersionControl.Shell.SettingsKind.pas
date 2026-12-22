@@ -75,6 +75,11 @@ begin
     TAtlasVcsShellTextId.SettingsVcsProviderSvn, TAtlasVcsShellTextId.SettingsVcsProviderOff],
     TArray<string>.Create('auto', 'git', 'svn', 'off'));
   FVcsProvider.Width := FVcsProvider.ScaleValue(cProviderWidth);
+  // Vorschlag der Commit-Nachricht (#2587).
+  AddTitle(TAtlasVcsShellTextId.SettingsVcsCommitTitle);
+  Host.AddSwitch('vcs.commitMessage.fillDialog',
+    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitFillDialog));
+  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitHint));
 end;
 
 procedure TAtlasSettingsVcsPart.WindowReady;

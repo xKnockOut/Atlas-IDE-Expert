@@ -75,6 +75,10 @@ type
     /// <summary>Fenster „Atlas-Branches“ anbieten (#2586, vcs.branches.show): Stand je Branch, Umschalten und
     /// Aufräumen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
     VcsBranchesShow: Boolean;
+    /// <summary>Commit-Dialog der IDE beim Öffnen mit dem Vorschlag der Commit-Nachricht füllen (#2587,
+    /// vcs.commitMessage.fillDialog), solange sein Feld leer ist oder nur das Präfix des Issues enthält. Persönlich
+    /// (Registry).</summary>
+    VcsCommitMessageFillDialog: Boolean;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>
@@ -126,6 +130,7 @@ begin
   Result.VcsExternalsUpdate := 'with';
   Result.VcsBranchConfirm := True;
   Result.VcsBranchesShow := True;
+  Result.VcsCommitMessageFillDialog := False;
   Result.VcsBranchGitBase := 'remote';
   Result.VcsBranchGitPush := 'later';
   Result.VcsBranchGitUncommitted := 'carry';
@@ -204,6 +209,7 @@ begin
   AIo.Text('VcsExternalsUpdate', VcsExternalsUpdate);
   AIo.Flag('VcsBranchConfirm', VcsBranchConfirm);
   AIo.Flag('VcsBranchesShow', VcsBranchesShow);
+  AIo.Flag('VcsCommitMessageFillDialog', VcsCommitMessageFillDialog);
   AIo.Text('VcsBranchGitBase', VcsBranchGitBase);
   AIo.Text('VcsBranchGitPush', VcsBranchGitPush);
   AIo.Text('VcsBranchGitUncommitted', VcsBranchGitUncommitted);

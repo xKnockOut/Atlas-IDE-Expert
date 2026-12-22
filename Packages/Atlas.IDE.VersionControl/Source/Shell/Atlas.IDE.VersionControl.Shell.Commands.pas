@@ -1,12 +1,13 @@
-﻿/// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung: „Branch anlegen …“, „Branches anzeigen“ und
-/// „Arbeitskopien“ für das aktive Projekt.</summary>
+﻿/// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung: „Branch anlegen …“, „Branches anzeigen“,
+/// „Arbeitskopien“ und „Commit-Nachricht vorschlagen“ für das aktive Projekt.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit
-/// vcs.branches.show; auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies,
-/// sichtbar mit vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem
-/// Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht
-/// sie nichts mehr (Regel 3).</remarks>
+/// vcs.branches.show; auch im Atlas-Menü und unter Ansicht › Atlas), „Arbeitskopien“ (#1292, Atlas.WorkingCopies,
+/// sichtbar mit vcs.externals.show) sowie „Commit-Nachricht vorschlagen“ und „… mit KI-Assistent verfeinern …“ (#2587,
+/// Atlas.CommitMessage, Atlas.CommitMessageRefine, letzterer nur mit KI-Anbieter; auch im Atlas-Menü) für die
+/// Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der Palette bzw. des Menüs
+/// (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -21,6 +22,8 @@ type
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
     cBranches = 'Atlas.Branches';
+    cCommitMessage = 'Atlas.CommitMessage';
+    cCommitRefine = 'Atlas.CommitMessageRefine';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -36,6 +39,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
+  Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -96,6 +100,22 @@ begin
   TAtlasIdeBranchOverview.ShowWindow;
 end;
 
+procedure SuggestCommitMessage;
+begin
+  TAtlasIdeCommitMessage.Suggest;
+end;
+
+procedure RefineCommitMessage;
+begin
+  TAtlasIdeCommitMessage.Refine;
+end;
+
+/// <summary>Verfeinern nur mit eingerichtetem KI-Anbieter.</summary>
+function RefineVisible: Boolean;
+begin
+  Result := TAtlasIdeCommitMessage.CanRefine;
+end;
+
 function BranchesVisible: Boolean;
 begin
   Result := TAtlasIdeBranchOverview.Enabled;
@@ -128,6 +148,15 @@ begin
   Result.Visible := AVisible;
 end;
 
+/// <summary>Befehl AId im Atlas-Menü, Abschnitt des Moduls.</summary>
+function AtlasMenuEntry(const AId: string): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := AId;
+  Result.Place := TAtlasMenuPlace.AtlasMenu;
+  Result.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
+end;
+
 { TAtlasVcsCommands }
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
@@ -136,23 +165,21 @@ begin
     Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
       WorkingCopiesVisible),
-    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible)];
+    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible),
+    Command(cCommitMessage, TAtlasVcsShellTextId.VcsCommitMessageCommand, Guarded(SuggestCommitMessage), nil),
+    Command(cCommitRefine, TAtlasVcsShellTextId.VcsCommitRefineCommand, Guarded(RefineCommitMessage),
+      RefineVisible)];
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 var
-  mEntry: TAtlasMenuEntry;
+  mView: TAtlasMenuEntry;
 begin
-  SetLength(Result, 2);
-  mEntry := Default(TAtlasMenuEntry);
-  mEntry.CommandId := cBranches;
-  mEntry.Place := TAtlasMenuPlace.AtlasMenu;
-  mEntry.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
-  Result[0] := mEntry;
-  mEntry.Section := '';
-  mEntry.Place := TAtlasMenuPlace.ViewMenu;
-  mEntry.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
-  Result[1] := mEntry;
+  mView := Default(TAtlasMenuEntry);
+  mView.CommandId := cBranches;
+  mView.Place := TAtlasMenuPlace.ViewMenu;
+  mView.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
+  Result := [AtlasMenuEntry(cBranches), AtlasMenuEntry(cCommitMessage), AtlasMenuEntry(cCommitRefine), mView];
 end;
 
 end.

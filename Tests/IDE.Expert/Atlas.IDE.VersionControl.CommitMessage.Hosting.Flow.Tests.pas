@@ -74,7 +74,8 @@ type
     /// <summary>Der Takt füllt einen neuen Commit-Dialog einmal und nur mit der Einstellung.</summary>
     [Test]
     procedure TickFillsNewDialogOnce;
-    /// <summary>Getippt oder geschlossen, bevor die Antwort da ist: nichts wird eingetragen oder kopiert.</summary>
+    /// <summary>Getippt, geschlossen oder ein anderer Dialog, bevor die Antwort da ist: nichts wird eingetragen oder
+    /// kopiert.</summary>
     [Test]
     procedure TickDropsLateAnswer;
     /// <summary>Nach dem Anhalten kommt keine Antwort mehr an.</summary>
@@ -341,6 +342,10 @@ begin
   AnswerSuggestion;
   Assert.AreEqual('schon getippt', FMemo.Text);
   OpenDialog('');
+  TAtlasIdeCommitMessage.Tick;
+  OpenDialog('');
+  AnswerSuggestion;
+  Assert.AreEqual('', FMemo.Text, 'anderer Dialog');
   TAtlasIdeCommitMessage.Tick;
   FMemo := nil;
   FreeAndNil(FForm);
