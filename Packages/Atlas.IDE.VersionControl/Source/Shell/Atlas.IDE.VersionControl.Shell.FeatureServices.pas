@@ -4,8 +4,9 @@
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
 /// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
 /// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
-/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Nur
-/// die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
+/// Commit-Nachricht hat ihre eigene Unit (Shell.CommitMessageServices). Nur die Shell ruft sie. Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -28,6 +29,10 @@ type
   private class var
     FLogins: TAtlasVcsLoginWatch;
   public
+    /// <summary>Beitrag zu AIID vom ersten laufenden Modul; nil, solange keines einen hat.</summary>
+    class function FirstActive(const AIID: TGUID): IInterface; static;
+    /// <summary>Projektdatei des aktiven Projekts in einer Arbeitskopie; '' ohne.</summary>
+    class function SummaryProject: string; static;
     /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für TAtlasIdeVcsCore.</summary>
     class function Backend: TAtlasIdeVcsBackend; static;
     /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
@@ -103,16 +108,10 @@ end;
 
 /// <summary>Issues zu Branches aus dem ersten aktiven Tracker; nil, solange keiner läuft.</summary>
 function BranchIssues: IAtlasBranchIssues;
-var
-  mItem: IInterface;
 begin
-  Result := nil;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBranchIssues) do
+  if not Supports(TAtlasVcsFeatureServices.FirstActive(IAtlasBranchIssues), IAtlasBranchIssues, Result) then
   begin
-    if Result = nil then
-    begin
-      Result := mItem as IAtlasBranchIssues;
-    end;
+    Result := nil;
   end;
 end;
 
@@ -126,6 +125,23 @@ begin
 end;
 
 { TAtlasVcsFeatureServices }
+
+class function TAtlasVcsFeatureServices.FirstActive(const AIID: TGUID): IInterface;
+var
+  mItems: TArray<IInterface>;
+begin
+  Result := nil;
+  mItems := TAtlasModuleContributions.Active(AtlasModuleRegistry, AIID);
+  if Length(mItems) > 0 then
+  begin
+    Result := mItems[0];
+  end;
+end;
+
+class function TAtlasVcsFeatureServices.SummaryProject: string;
+begin
+  Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
+end;
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
 begin
@@ -199,7 +215,7 @@ begin
   Result.ActiveProject :=
     function: string
     begin
-      Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
+      Result := TAtlasVcsFeatureServices.SummaryProject;
     end;
   Result.Issues := BranchIssues;
   Result.Changed := RefreshSummary;

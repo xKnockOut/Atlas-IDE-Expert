@@ -63,6 +63,8 @@ type
     /// <summary>Format für git log -L (#1275): RS, Hash, Autor, Zeit (Unix), ganze Nachricht, je mit US
     /// abgeschlossen; danach folgt der Unterschied.</summary>
     cLineLogFormat = '%x1e%H%x1f%an%x1f%ct%x1f%B%x1f';
+    /// <summary>Format für git log --ancestry-path (#2588): Hash und Eltern, durch Leerzeichen getrennt.</summary>
+    cParentsFormat = '%H %P';
     /// <summary>Format für die Nachrichten zu Commits (#1275): RS, Hash, US, ganze Nachricht.</summary>
     cMessageFormat = '%x1e%H%x1f%B';
     /// <summary>Format für git log --name-status -z (#1269): RS, Hash, Zeit (Unix), Autor, ganze Nachricht.</summary>
@@ -96,6 +98,10 @@ type
     class function ParseLineLog(const AText: string): TArray<TAtlasVcsLineCommit>; static;
     /// <summary>Ausgabe von git log --no-walk mit MessageFormat (#1275).</summary>
     class function ParseMessages(const AText: string): TArray<TAtlasVcsRevisionMessage>; static;
+    /// <summary>Merge, der den Commit ARevision auf die Hauptlinie brachte, aus der Ausgabe von git log --ancestry-path
+    /// ARevision..HEAD im Format cParentsFormat (#2588): von HEAD aus immer zum ersten Elternteil, solange er ARevision
+    /// enthält. '', wenn ARevision selbst auf der Hauptlinie liegt.</summary>
+    class function MergeOf(const AText, ARevision: string): string; static;
   end;
 
 implementation
@@ -1129,6 +1135,47 @@ begin
     AItem.Author := FCommits[mCommit].Author;
     AItem.Date := FCommits[mCommit].Date;
     AItem.Summary := FCommits[mCommit].Summary;
+  end;
+end;
+
+class function TAtlasGitParser.MergeOf(const AText, ARevision: string): string;
+var
+  mFirstParents: TDictionary<string, string>;
+  mLine, mParent: string;
+  mParts: TArray<string>;
+begin
+  Result := '';
+  mFirstParents := TDictionary<string, string>.Create;
+  try
+    for mLine in AText.Split([#10]) do
+    begin
+      mParts := Trim(mLine).Split([' '], TStringSplitOptions.ExcludeEmpty);
+      if Length(mParts) > 1 then
+      begin
+        mFirstParents.AddOrSetValue(mParts[0], mParts[1]);
+        // HEAD steht zuerst.
+        if Result = '' then
+        begin
+          Result := mParts[0];
+        end;
+      end;
+    end;
+    if Result = '' then
+    begin
+      Exit;
+    end;
+    mParent := mFirstParents[Result];
+    while mFirstParents.ContainsKey(mParent) do
+    begin
+      Result := mParent;
+      mParent := mFirstParents[Result];
+    end;
+    if StartsText(ARevision, mParent) then
+    begin
+      Result := '';
+    end;
+  finally
+    mFirstParents.Free;
   end;
 end;
 

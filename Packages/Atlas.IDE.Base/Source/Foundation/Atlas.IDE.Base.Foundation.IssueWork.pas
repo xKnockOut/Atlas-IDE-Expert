@@ -58,6 +58,24 @@ type
     function IssuesOf(const AProject: string; const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
   end;
 
+  /// <summary>Aktives Issue für die Commit-Nachricht (#2587).</summary>
+  TAtlasCommitIssue = record
+    /// <summary>Kennung wie im Tracker: "#753" (GitHub), "ATL-123" (YouTrack).</summary>
+    Key: string;
+    /// <summary>Titel; '' unbekannt.</summary>
+    Title: string;
+    /// <summary>Präfix der Commit-Nachricht nach issues.commitPattern ("#753: "); '' ohne Muster.</summary>
+    Prefix: string;
+  end;
+
+  /// <summary>Stellt der Tracker bereit: aktives Issue für den Vorschlag der Commit-Nachricht (#2587).</summary>
+  IAtlasCommitIssue = interface
+    ['{9D3F6B21-58CE-4A07-B1E4-26C07A95D8F3}']
+    /// <summary>Aktives Issue des Projekts bzw. der Projektgruppe AProject wie IAtlasIssueWorkSource.ActiveIssue, dazu
+    /// der Präfix; False ohne.</summary>
+    function CommitIssue(const AProject: string; out AIssue: TAtlasCommitIssue): Boolean;
+  end;
+
   /// <summary>Stellt die Willkommensseite bereit: Arbeitsstand je Issue sichern und wiederherstellen.</summary>
   IAtlasIssueWork = interface
     ['{5F8A2C61-3B7E-4D90-A6E4-9C02B1D87F35}']

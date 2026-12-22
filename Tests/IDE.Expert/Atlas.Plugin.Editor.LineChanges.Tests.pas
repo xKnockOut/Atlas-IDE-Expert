@@ -28,6 +28,9 @@ type
     procedure RevertAtEndOfBuffer;
     [Test]
     procedure BlameLineFollowsUnsavedEdits;
+    /// <summary>Zeile im Repository trotz Zeilen, die davor neu, gelöscht oder geändert sind (#2588).</summary>
+    [Test]
+    procedure OldLineFollowsChanges;
     [Test]
     procedure AgeInUnits;
   end;
@@ -206,6 +209,22 @@ begin
   Assert.AreEqual(1, TAtlasLineChanges.BlameLine(mDisk, mBuffer, 2));
   Assert.AreEqual(-1, TAtlasLineChanges.BlameLine(mDisk, mBuffer, 3), 'ungespeichert geändert');
   Assert.AreEqual(2, TAtlasLineChanges.BlameLine(mDisk, mDisk, 2), 'gleich');
+end;
+
+procedure TAtlasLineChangesTests.OldLineFollowsChanges;
+var
+  mChanges: TAtlasLineChangeList;
+begin
+  // a, neu, b2 (geändert), d (c gelöscht), e
+  mChanges := TAtlasLineChanges.Compute(TArray<string>.Create('a', 'b', 'x', 'c', 'd', 'e'),
+    TArray<string>.Create('a', 'neu', 'b', 'x2', 'd', 'e'));
+  Assert.AreEqual(0, TAtlasLineChanges.OldLine(mChanges, 0));
+  Assert.AreEqual(-1, TAtlasLineChanges.OldLine(mChanges, 1), 'neu');
+  Assert.AreEqual(1, TAtlasLineChanges.OldLine(mChanges, 2));
+  Assert.AreEqual(-1, TAtlasLineChanges.OldLine(mChanges, 3), 'geändert');
+  Assert.AreEqual(4, TAtlasLineChanges.OldLine(mChanges, 4));
+  Assert.AreEqual(5, TAtlasLineChanges.OldLine(mChanges, 5));
+  Assert.AreEqual(7, TAtlasLineChanges.OldLine(nil, 7), 'ohne Änderungen');
 end;
 
 procedure TAtlasLineChangesTests.AgeInUnits;

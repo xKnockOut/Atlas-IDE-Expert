@@ -533,6 +533,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Baselines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Overviews.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.SearchCommands.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.CommitCommands.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Analysis.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Navigation.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Completion.pas"/>
@@ -727,6 +728,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="Source\Core\Core.VersionControlChanges.pas"/>
+        <DCCReference Include="Source\Core\Core.VersionControlFolders.pas"/>
         <DCCReference Include="Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="Source\Core\Core.ChangedLines.pas"/>
@@ -742,6 +744,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnParser.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnMerge.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.LineTrace.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Tools.pas"/>
@@ -1020,6 +1023,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupOrder.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.HistorySearch.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.CommitMessage.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupAffected.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>

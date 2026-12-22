@@ -8,15 +8,17 @@
 #
 #   <AtlasServer>  Programm (Standard: Output/Linux64/Bin/AtlasServer, sonst AtlasServer aus PATH)
 #   --seit <Ref>   Pull Request: nur die seit <Ref> geänderten Dateien prüfen (--units). Der Symbolindex umfasst
-#                  trotzdem das ganze Projekt, die Treffer einer Datei sind dieselben wie im vollen Lauf. Treffer, die
-#                  in unveränderten Dateien erst durch das Zusammenspiel entstehen, zeigt der volle Lauf nach dem Merge.
-#                  Ändern sich atlas.json oder eine der beiden Baselines, wird alles geprüft.
+#                  trotzdem das ganze Projekt, die Treffer einer Datei sind dieselben wie im vollen Lauf. Dazu kommen
+#                  Units, die durch geänderte Testunits einen Test gewinnen oder verlieren (Units-WithChangedTests.py,
+#                  #4258); in ihnen zählt nur unit-without-test, andere Treffer nennt das Protokoll als „nicht
+#                  gewertet“. Was sonst in unveränderten Dateien durch das Zusammenspiel entsteht, zeigt der volle Lauf
+#                  nach dem Merge. Ändern sich atlas.json oder eine der beiden Baselines, wird alles geprüft.
 #   --index-cache <Ordner>  Ordner der Index-Caches, an jeden AtlasServer-Aufruf weitergereicht
 #
 # Nicht --changed: Eine geänderte Projektdatei (.dpr, .dproj, .dpk) wählt dort alle Dateien aus.
 #
-# Ergebnis: Exit-Code 0 ohne neue Treffer, 1 mit neuen Treffern, 3 bei einem Fehler des Laufs oder wenn eine geänderte
-# Unit im Bericht fehlt.
+# Ergebnis: Exit-Code 0 ohne neue Treffer, 1 mit neuen Treffern, 3 bei einem Fehler des Laufs oder wenn eine
+# ausgewählte Unit im Bericht fehlt.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -50,12 +52,17 @@ cd "$ROOT"
 
 # Gelöschte Dateien zählen nicht: Es gibt nichts mehr zu prüfen.
 : > "$WORK/geaendert.txt"
+: > "$WORK/tests.txt"
 if [[ -n "$SEIT" ]]; then
   git -c core.quotepath=off diff --name-only "$SEIT" HEAD > "$WORK/alle.txt"
   if grep -qE '^(atlas\.json|(Application|Packages/Atlas\.Common)/atlas-baseline-ci\.json)$' "$WORK/alle.txt"; then
     SEIT=""
   else
     git -c core.quotepath=off diff --name-only --diff-filter=d "$SEIT" HEAD > "$WORK/geaendert.txt"
+    if ! python3 -I Tools/Linux/Units-WithChangedTests.py "$SEIT" > "$WORK/tests.txt"; then
+      echo "Units mit geänderten Tests nicht ermittelt" >&2
+      exit 3
+    fi
   fi
 fi
 
@@ -63,7 +70,7 @@ FAILED=0
 for TARGET in Application Packages/Atlas.Common; do
   UNITS=()
   if [[ -n "$SEIT" ]]; then
-    AUSWAHL="$(sed -n "s|^$TARGET/||p" "$WORK/geaendert.txt" | paste -sd, -)"
+    AUSWAHL="$(sed -n "s|^$TARGET/||p" "$WORK/geaendert.txt" "$WORK/tests.txt" | sort -u | paste -sd, -)"
     if [[ -z "$AUSWAHL" ]]; then
       echo "$TARGET: keine geänderten Dateien"
       continue
@@ -79,27 +86,34 @@ for TARGET in Application Packages/Atlas.Common; do
     FAILED=3
     continue
   fi
-  python3 -I - "$REPORT" "$TARGET" "$WORK/geaendert.txt" <<'PY' || CODE=$?
+  python3 -I - "$REPORT" "$TARGET" "$WORK/geaendert.txt" "$WORK/tests.txt" <<'PY' || CODE=$?
 import json, sys
 data = json.load(open(sys.argv[1], encoding='utf-8'))
 target = sys.argv[2]
-changed = [line.rstrip('\n') for line in open(sys.argv[3], encoding='utf-8')]
+changed, tested = ({line.rstrip('\n') for line in open(name, encoding='utf-8')} for name in sys.argv[3:5])
 checked = set()
 count = 0
+ignored = []
 for item in data['files']:
     path = item['path'].replace(chr(92), '/')
     if not path.startswith(target + '/'):
         path = f'{target}/{path}'
     checked.add(path)
     for finding in item['findings']:
-        count += 1
         line = finding['range']['start']['line'] + 1
+        if path in tested - changed and finding['rule'] != 'unit-without-test':
+            ignored.append(f"{finding['rule']} in {path[len(target) + 1:]}, Zeile {line}")
+            continue
+        count += 1
         print(f"::error file={path},line={line}::{finding['rule']}: {finding['message']}")
+if ignored:
+    print(f"{target}: {len(ignored)} Treffer in Dateien, die der Pull Request nicht ändert, nicht gewertet: "
+          + '; '.join(ignored))
 print(f"{target}: {count} neue Treffer in {data['summary']['files']} Dateien")
-# Ohne diese Probe wäre der Lauf grün, wenn --units eine geänderte Unit nicht auswählt.
-missing = [path for path in changed if path.startswith(target + '/') and path.endswith('.pas') and path not in checked]
+# Ohne diese Probe wäre der Lauf grün, wenn --units eine ausgewählte Unit nicht findet.
+missing = sorted(path for path in (changed | tested) - checked if path.startswith(target + '/') and path.endswith('.pas'))
 for path in missing:
-    print(f'{path}: geändert, aber nicht geprüft', file=sys.stderr)
+    print(f'{path}: ausgewählt, aber nicht geprüft', file=sys.stderr)
 sys.exit(3 if missing else 1 if count else 0)
 PY
   if [[ "$CODE" -gt "$FAILED" ]]; then

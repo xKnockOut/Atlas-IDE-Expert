@@ -7,6 +7,7 @@
 ///   svn info --xml        Wurzel der Arbeitskopie, Pfad im Repository, Revision
 ///   svn status --xml      geänderte, neue und unversionierte Dateien
 ///   svn blame --xml       Zeilenherkunft
+///   svn log -g -v --xml   Merge mit den übernommenen Revisionen als Einträge im Eintrag (#2588)
 ///   svn log --xml         Revisionen mit Autor, Zeit und Nachricht (#1275)
 /// Nur „svn log --diff“ (#1275) gibt es nicht als XML: Je Revision eine Zeile
 /// aus 72 „-“, der Kopf „r12 | autor | zeit | 3 lines“ (die Anzahl der
@@ -52,6 +53,23 @@ type
     Patch: TArray<string>;
   end;
 
+  /// <summary>Übernommene Revision eines Merges (#2588).</summary>
+  TAtlasSvnMerged = record
+    /// <summary>Revision, Autor, Zeit und Nachricht.</summary>
+    Commit: TAtlasVcsLineCommit;
+    /// <summary>Geänderte Dateien als Pfade im Repository ("/branches/x/src/A.pas").</summary>
+    Files: TArray<string>;
+  end;
+
+  /// <summary>Merge aus svn log -g (#2588).</summary>
+  TAtlasSvnMergeLog = record
+    /// <summary>Pfade im Repository, deren Eigenschaften der Merge geändert hat; darunter der, in den er übernommen hat
+    /// (svn:mergeinfo).</summary>
+    Targets: TArray<string>;
+    /// <summary>Übernommene Revisionen, auch die eines Merges im Branch; ohne zurückgenommene.</summary>
+    Merged: TArray<TAtlasSvnMerged>;
+  end;
+
   TAtlasSvnParser = class
   public const
     /// <summary>Trennzeile vor jeder Revision in svn log.</summary>
@@ -68,6 +86,9 @@ type
     class function ParseIgnored(const AText: string): TArray<string>; static;
     /// <summary>Ausgabe von "svn blame --xml".</summary>
     class function ParseBlame(const AText: string): TArray<TAtlasVcsBlameLine>; static;
+    /// <summary>Ausgabe von "svn log -g -v --xml -c &lt;Revision&gt;" (#2588): der Merge mit allem, was er übernommen
+    /// hat; Merged ist leer, wenn die Revision kein Merge ist.</summary>
+    class function ParseMergeLog(const AText: string): TAtlasSvnMergeLog; static;
     /// <summary>Art aus wc-status item und props; False für Einträge ohne Änderung.</summary>
     class function KindOf(const AItem, AProps: string; out AKind: TAtlasVcsChangeKind): Boolean; static;
     /// <summary>Ausgabe von "svn log --xml" (#1275): Revision, Autor, Zeit und Nachricht, ohne Patch.</summary>
@@ -242,7 +263,11 @@ type
   strict private
     FRoot, FPath: string;
     FInEntry: Boolean;
-    procedure AddChange(const AItem, AProps: string);
+    /// <summary>Nimmt den Eintrag FPath mit dem Stand AItem (Eigenschaften AProps) auf; AMovedFrom ist der bisherige
+    /// Pfad nach svn move, sonst ''.</summary>
+    procedure AddChange(const AItem, AProps, AMovedFrom: string);
+    /// <summary>APath aus der Ausgabe als vollständiger Pfad.</summary>
+    function Full(const APath: string): string;
   strict protected
     procedure OnStart; override;
     procedure OnEnd; override;
@@ -307,6 +332,30 @@ type
     FLines: TArray<TAtlasVcsBlameLine>;
   public
     property Lines: TArray<TAtlasVcsBlameLine> read FLines;
+  end;
+
+  /// <summary>Liest svn log -g -v --xml mit verschachtelten Einträgen (#2588). Pfade und Nachricht eines Eintrags
+  /// stehen vor den Einträgen darin; gelesen wird deshalb immer in den zuletzt begonnenen.</summary>
+  TSvnMergeScan = class(TSvnXmlScan)
+  strict private
+    /// <summary>Tiefe der offenen Einträge; der äußere ist der Merge.</summary>
+    FDepth: Integer;
+    /// <summary>Der zuletzt begonnene Eintrag ist eine übernommene Revision.</summary>
+    FInMerged: Boolean;
+    /// <summary>Art des offenen Pfads und ob sich Eigenschaften geändert haben.</summary>
+    FIsFile, FHasProps: Boolean;
+    FLog: TAtlasSvnMergeLog;
+    /// <summary>Beginnt einen Eintrag.</summary>
+    procedure StartEntry;
+    /// <summary>Pfad APath des Merges bzw. der übernommenen Revision.</summary>
+    procedure AddPath(const APath: string);
+  strict protected
+    procedure OnStart; override;
+    procedure OnEnd; override;
+    procedure OnText; override;
+  public
+    /// <summary>Gelesener Merge.</summary>
+    property Log: TAtlasSvnMergeLog read FLog;
   end;
 
   TSvnLineLogScan = class(TSvnXmlScan)
@@ -471,7 +520,7 @@ begin
     begin
       FIgnored := FIgnored + [FPath.Replace('\', '/')];
     end;
-    AddChange(FReader.Attr('item'), FReader.Attr('props'));
+    AddChange(FReader.Attr('item'), FReader.Attr('props'), FReader.Attr('moved-from'));
     // Nur der erste wc-status je Eintrag; repos-status (mit --show-updates) folgt getrennt.
     FInEntry := False;
   end;
@@ -485,7 +534,20 @@ begin
   end;
 end;
 
-procedure TSvnStatusScan.AddChange(const AItem, AProps: string);
+function TSvnStatusScan.Full(const APath: string): string;
+begin
+  // Absolute Pfade (bei absolutem Ziel) bleiben, relative gelten unter der Wurzel.
+  if IsAbsolutePath(APath) then
+  begin
+    Result := VcsNormalizeDir(APath);
+  end
+  else
+  begin
+    Result := VcsFullPath(FRoot, APath);
+  end;
+end;
+
+procedure TSvnStatusScan.AddChange(const AItem, AProps, AMovedFrom: string);
 var
   mChange: TAtlasVcsChange;
   mKind: TAtlasVcsChangeKind;
@@ -494,16 +556,12 @@ begin
   begin
     Exit;
   end;
-  // Absolute Pfade (bei absolutem Ziel) bleiben, relative gelten unter der Wurzel.
-  if IsAbsolutePath(FPath) then
-  begin
-    mChange.Path := VcsNormalizeDir(FPath);
-  end
-  else
-  begin
-    mChange.Path := VcsFullPath(FRoot, FPath);
-  end;
+  mChange.Path := Full(FPath);
   mChange.OldPath := '';
+  if AMovedFrom <> '' then
+  begin
+    mChange.OldPath := Full(AMovedFrom);
+  end;
   mChange.Kind := mKind;
   mChange.Staged := False;
   mChange.Unstaged := True;
@@ -766,6 +824,102 @@ begin
   end;
 end;
 
+{ TSvnMergeScan }
+
+procedure TSvnMergeScan.OnStart;
+begin
+  if FReader.Name = 'logentry' then
+  begin
+    StartEntry;
+  end
+  else
+  begin
+    if FReader.Name = 'path' then
+    begin
+      FIsFile := FReader.Attr('kind') <> 'dir';
+      FHasProps := FReader.Attr('prop-mods') = 'true';
+    end;
+    KeepElement;
+  end;
+end;
+
+procedure TSvnMergeScan.OnEnd;
+begin
+  FElement := '';
+  if FReader.Name = 'logentry' then
+  begin
+    Dec(FDepth);
+    FInMerged := False;
+  end;
+end;
+
+procedure TSvnMergeScan.StartEntry;
+var
+  mItem: TAtlasSvnMerged;
+begin
+  FInMerged := (FDepth > 0) and (FReader.Attr('reverse-merge') <> 'true');
+  if FInMerged then
+  begin
+    mItem := Default(TAtlasSvnMerged);
+    mItem.Commit.Revision := FReader.Attr('revision');
+    if mItem.Commit.Revision = '' then
+    begin
+      raise EAtlasVcsParse.Create(cLogRevisionMissing);
+    end;
+    FLog.Merged := FLog.Merged + [mItem];
+  end;
+  if not FReader.EmptyElement then
+  begin
+    Inc(FDepth);
+  end;
+end;
+
+procedure TSvnMergeScan.AddPath(const APath: string);
+var
+  mLast: Integer;
+begin
+  if FInMerged then
+  begin
+    mLast := High(FLog.Merged);
+    if FIsFile then
+    begin
+      FLog.Merged[mLast].Files := FLog.Merged[mLast].Files + [APath];
+    end;
+  end
+  else if (FDepth = 1) and (FLog.Merged = nil) and FHasProps then
+  begin
+    FLog.Targets := FLog.Targets + [APath];
+  end;
+end;
+
+procedure TSvnMergeScan.OnText;
+var
+  mDate: TDateTime;
+  mLast: Integer;
+begin
+  if FElement = 'path' then
+  begin
+    AddPath(Trim(FReader.Value));
+  end;
+  if not FInMerged then
+  begin
+    Exit;
+  end;
+  mLast := High(FLog.Merged);
+  if FElement = 'author' then
+  begin
+    FLog.Merged[mLast].Commit.Author := FReader.Value;
+  end
+  else if (FElement = 'date') and VcsParseIsoDate(FReader.Value, mDate) then
+  begin
+    FLog.Merged[mLast].Commit.Date := mDate;
+  end
+  else if FElement = 'msg' then
+  begin
+    FLog.Merged[mLast].Commit.Message := TrimRight(FReader.Value);
+  end;
+end;
+
 { TSvnLineLogScan }
 
 procedure TSvnLineLogScan.OnStart;
@@ -1016,6 +1170,19 @@ begin
   try
     mScan.Run(AText);
     Result := mScan.Lines;
+  finally
+    mScan.Free;
+  end;
+end;
+
+class function TAtlasSvnParser.ParseMergeLog(const AText: string): TAtlasSvnMergeLog;
+var
+  mScan: TSvnMergeScan;
+begin
+  mScan := TSvnMergeScan.Create;
+  try
+    mScan.Run(AText);
+    Result := mScan.Log;
   finally
     mScan.Free;
   end;

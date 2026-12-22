@@ -18,6 +18,9 @@ type
     procedure SvnBranchFromRepositoryPath;
     [Test]
     procedure SvnStatusReadsChanges;
+    /// <summary>#2587: bisheriger Pfad nach svn move, auch bei absoluten Pfaden; ohne ihn ''.</summary>
+    [Test]
+    procedure SvnStatusReadsMovedFrom;
     [Test]
     procedure SvnBlameReadsLines;
     [Test]
@@ -82,6 +85,18 @@ begin
   Assert.AreEqual<TAtlasVcsChangeKind>(TAtlasVcsChangeKind.Deleted, mChanges[4].Kind, 'leeres wc-status-Element');
   Assert.AreEqual<TAtlasVcsChangeKind>(TAtlasVcsChangeKind.Missing, mChanges[5].Kind);
   Assert.AreEqual(0, Integer(Length(TAtlasSvnParser.ParseStatus('<status><target path="."></target></status>', Root))));
+end;
+procedure TAtlasVcsSvnParserTests.SvnStatusReadsMovedFrom;
+var
+  mChanges: TArray<TAtlasVcsChange>;
+begin
+  mChanges := TAtlasSvnParser.ParseStatus('<status><target path="."><entry path="Alt"><wc-status item="deleted" ' +
+    'moved-to="Neu"/></entry><entry path="Neu"><wc-status item="added" copied="true" moved-from="Alt/Tief"/></entry>' +
+    '<entry path="C:/K/A.pas"><wc-status item="added" moved-from="C:/K/B.pas"/></entry></target></status>', Root);
+  Assert.AreEqual(3, Integer(Length(mChanges)));
+  Assert.AreEqual('', mChanges[0].OldPath);
+  Assert.AreEqual(Under('Alt/Tief'), mChanges[1].OldPath);
+  Assert.AreEqual(VcsNormalizeDir('C:/K/B.pas'), mChanges[2].OldPath);
 end;
 procedure TAtlasVcsSvnParserTests.SvnBlameReadsLines;
 var

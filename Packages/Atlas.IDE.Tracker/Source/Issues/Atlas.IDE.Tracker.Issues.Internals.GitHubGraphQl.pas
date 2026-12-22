@@ -32,6 +32,8 @@ type
     /// <summary>Inhalt eines POST: {"query": AQuery, "variables": {Name: Wert, …}} aus Paaren in AVariables.
     /// </summary>
     class function Body(const AQuery: string; const AVariables: array of string): string; static;
+    /// <summary>Owner und Name aus "owner/repo", wie die Abfragen sie als Variablen brauchen.</summary>
+    class procedure SplitProject(const AProject: string; out AOwner, AName: string); static;
     /// <summary>Fehler einer GraphQL-Antwort mit Status 200 ("errors"); None ohne. AMessage: erster Text.</summary>
     class function Error(const AJson: string; out AMessage: string): TAtlasCiFetchError; static;
     /// <summary>Anfrage ABody an AUrl; True nur mit Antwort 200 ohne "errors".</summary>
@@ -100,6 +102,15 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+class procedure TAtlasGitHubGraphQl.SplitProject(const AProject: string; out AOwner, AName: string);
+var
+  mAt: Integer;
+begin
+  mAt := Pos('/', AProject);
+  AOwner := Copy(AProject, 1, mAt - 1);
+  AName := Copy(AProject, mAt + 1, MaxInt);
 end;
 
 class function TAtlasGitHubGraphQl.Error(const AJson: string; out AMessage: string): TAtlasCiFetchError;
