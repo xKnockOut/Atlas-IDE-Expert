@@ -265,6 +265,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueHints.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.AttachPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteSearchPlan.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteAssistTexts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteAssistPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CodeLinkPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TextLinks.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TextStates.pas"/>
@@ -369,6 +371,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteAssist.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Parts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Services.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Windows.pas"/>
