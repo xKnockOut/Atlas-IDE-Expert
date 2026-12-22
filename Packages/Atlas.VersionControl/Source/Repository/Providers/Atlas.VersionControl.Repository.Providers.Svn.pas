@@ -150,8 +150,8 @@ type
   end;
 
   /// <summary>Zeilen- und Projektgeschichte von SVN.</summary>
-  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
-    IAtlasVcsBranchOverview)
+  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
+    IAtlasVcsHistory, IAtlasVcsBranchOverview)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = 100;
@@ -216,6 +216,13 @@ type
     function CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions; out AFolder: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Fetch(const ARemote: string): TAtlasVcsOutcome;
   end;
 
   /// <summary>Vergleichsbasis von SVN (#898, #2583).</summary>
@@ -299,13 +306,6 @@ type
     /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
-    /// <inheritdoc/>
-    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
     /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
@@ -336,7 +336,7 @@ type
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
       implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals;
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
-    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory,
+    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsIncoming, IAtlasVcsLineHistory,
       IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview;
     /// <summary>IAtlasVcsComparison.</summary>
     property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart implements IAtlasVcsComparison;
@@ -608,25 +608,7 @@ begin
   Result := TAtlasVcsOutcome.Failed;
 end;
 
-function TAtlasSvnVersionControl.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-begin
-  ARevision := '';
-  Result := TAtlasVcsOutcome.Ok;
-end;
-
-function TAtlasSvnVersionControl.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-begin
-  ACommits := nil;
-  Result := TAtlasVcsOutcome.Ok;
-end;
-
 { IAtlasVcsUpdate (#764) }
-
-function TAtlasSvnVersionControl.Fetch(const ARemote: string): TAtlasVcsOutcome;
-begin
-  Result := TAtlasVcsOutcome.Ok;
-end;
 
 { IAtlasVcsBranching (#765) }
 
@@ -1234,6 +1216,24 @@ begin
     on EAtlasVcsParse do
       Result := TAtlasVcsOutcome.Failed;
   end;
+end;
+
+function TAtlasSvnHistoryPart.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+begin
+  ARevision := '';
+  Result := TAtlasVcsOutcome.Ok;
+end;
+
+function TAtlasSvnHistoryPart.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+begin
+  ACommits := nil;
+  Result := TAtlasVcsOutcome.Ok;
+end;
+
+function TAtlasSvnHistoryPart.Fetch(const ARemote: string): TAtlasVcsOutcome;
+begin
+  Result := TAtlasVcsOutcome.Ok;
 end;
 
 function TAtlasSvnHistoryPart.Messages(const AFileName: string; const ARevisions: TArray<string>;

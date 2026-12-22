@@ -76,6 +76,12 @@ const
   cBatch = 50;
   /// <summary>Felder vor dem Pfad in der Ausgabe von diff-tree --raw.</summary>
   cRawFields = 5;
+  /// <summary>Feld einer solchen Zeile mit dem neuen Blob (ab 0).</summary>
+  cNewHashField = 3;
+  /// <summary>Nachrichten der beiden Commits, die den Stand vor dem Aufteilen sichern; sie stehen nur in der Sicherung.
+  /// </summary>
+  cIndexMessage = 'Atlas: index before splitting commits';
+  cTreeMessage = 'Atlas: working tree before splitting commits';
 
 type
   /// <summary>Aufrufe von git, die bei einem Fehler EAtlasVcsSplitStopped auslösen.</summary>
@@ -134,7 +140,7 @@ type
     function HasLines: Boolean;
   end;
 
-  /// <summary>Ein Lauf von Apply.</summary>
+  /// <summary>Legt die Commits eines Plans mit git an, ohne Dateien im Arbeitsverzeichnis zu ändern.</summary>
   TSplitRun = class(TAtlasVcsSplitRun)
   private
     FGit: TGitCalls;
@@ -282,6 +288,16 @@ begin
   end;
 end;
 
+/// <summary>Legt die Sperrdatei ALock an; False, wenn ein anderer Lauf von git sie hält.</summary>
+function TryLock(const ALock: string): Boolean;
+begin
+  Result := not FileExists(ALock);
+  if Result then
+  begin
+    TFile.WriteAllBytes(ALock, nil);
+  end;
+end;
+
 procedure TGitCalls.RestoreIndex(const ASource: string);
 var
   mIndex, mLock: string;
@@ -290,16 +306,15 @@ begin
   mIndex := TPath.Combine(FGitDir, cIndexFile);
   mLock := TPath.Combine(FGitDir, cIndexLock);
   mTry := 0;
-  while FileExists(mLock) and (mTry < cLockTries) do
+  while not TryLock(mLock) do
   begin
-    Sleep(cLockWaitMs);
     Inc(mTry);
+    if mTry > cLockTries then
+    begin
+      raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Busy, cIndexLock);
+    end;
+    Sleep(cLockWaitMs);
   end;
-  if FileExists(mLock) then
-  begin
-    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Busy, cIndexLock);
-  end;
-  TFile.WriteAllBytes(mLock, nil);
   try
     if FileExists(ASource) then
     begin
@@ -381,9 +396,9 @@ procedure TSplitRun.Backup;
 var
   mIndex, mBackup: string;
 begin
-  mIndex := FGit.Line(['commit-tree', FIndexTree, '-p', FHead, '-m', 'Atlas: index before splitting commits']);
+  mIndex := FGit.Line(['commit-tree', FIndexTree, '-p', FHead, '-m', cIndexMessage]);
   mBackup := FGit.Line(['commit-tree', FBackupTree, '-p', FHead, '-p', mIndex, '-m',
-    'Atlas: working tree before splitting commits']);
+    cTreeMessage]);
   FGit.Run(['update-ref', cAtlasVcsSplitBackupRef, mBackup]);
   FBackedUp := True;
 end;
@@ -408,7 +423,7 @@ begin
         mEntry.OldMode := mFields[0];
         mEntry.NewMode := mFields[1];
         mEntry.OldHash := mFields[2];
-        mEntry.NewHash := mFields[3];
+        mEntry.NewHash := mFields[cNewHashField];
         Result.AddOrSetValue(mParts[mIndex + 1], mEntry);
       end;
       Inc(mIndex, 2);
