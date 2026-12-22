@@ -93,6 +93,7 @@ uses
   Atlas.IDE.Tests.Shell.Cases,
   Atlas.IDE.Tests.Testing.Affected,
   Atlas.IDE.Tests.Shell.Explorer,
+  Atlas.IDE.Tests.Shell.Breaking,
   Atlas.IDE.Tests.Shell.Measuring,
   Atlas.IDE.Tests.Shell.Coverage,
   Atlas.IDE.Tests.Shell.Results,
@@ -214,7 +215,7 @@ begin
   // Einzelner Test ausführen bzw. debuggen (#585), auch aus dem Kontextmenü und der Lens.
   GDebugger := TAtlasIdeTestDebugger.Create(GTests);
   // Serien (#1782), Benchmarks (#2622) und Spuren (#2625): Läufe im Hintergrund über den Läufer.
-  StartMeasuring(GTests, GOutput, GDebugger);
+  StartMeasuring(GScope, GTests, GOutput, GDebugger);
   // Wackelnde Tests (#1773), Fenster „Atlas-Tests“ (#1776), Testlisten (#2167) und Teststand (#1777); das Fenster
   // hängt sich als OnReported an, die wackelnden Tests reichen den Lauf an die langsamsten Tests weiter.
   StartExplorer(GScope, GTests, GDebugger, MeasuringMenu, StaleKeys(), ResultsReported());
@@ -361,6 +362,17 @@ begin
   Result.Description := TAtlasTestsShellTexts.Text(ADescription);
 end;
 
+/// <summary>Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen: sichtbar mit
+/// tests.breakingCommit bzw. tests.breakingChange.</summary>
+function BreakingCommands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    ViewCommand('Atlas.FindBreakingCommit', TAtlasTestsHostingTextId.BreakingCommitCommand, FindBreakingCommit,
+      BreakingCommitVisible),
+    ViewCommand('Atlas.FindBreakingChange', TAtlasTestsHostingTextId.BreakingChangeCommand, FindBreakingChange,
+      BreakingChangeVisible)];
+end;
+
 /// <summary>Befehle des Moduls (Palette, Menüs, Kontextmenüs).</summary>
 function ModuleCommands: TArray<TAtlasModuleCommand>;
 begin
@@ -440,7 +452,7 @@ begin
     Command('Atlas.CancelMutation', TAtlasTestsShellTextId.MutationCancelCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, CancelMutation), MutationRunning)];
   // Steckbrief eines Tests (#2627): „Was läuft durch diesen Test?“, sichtbar mit TestRun.
-  Result := Result + [TestProfileCommand, PatchCommand, MutantSuggestCommand];
+  Result := Result + BreakingCommands + [TestProfileCommand, PatchCommand, MutantSuggestCommand];
   // Testlisten (#2167): je Liste ein Befehl, mit tests.lists.
   Result := Result + ListCommands;
 end;

@@ -3,11 +3,12 @@
 // Fälschung für die Sitzung zum Server (TLspSession): Der Client antwortet auf jede Anfrage sofort mit einer festen
 // JSON-RPC-Antwort und merkt sich die letzte Anfrage. So lassen sich Dienste prüfen, die einen Serverbefehl über
 // ExecuteCommand schicken (Versionskonstante, Lieferumfang, SBOM), ohne Server und ohne Windows. Benachrichtigungen
-// (Abgleich des Editortexts) nimmt sie still an.
+// (Abgleich des Editortexts) nimmt sie still an. Dazu die Zeilen eines Servers mit zeilenweisem Protokoll (MCP).
 
 interface
 
 uses
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session;
 
@@ -26,6 +27,13 @@ type
     /// <summary>Die letzte Anfrage des Dienstes als JSON.</summary>
     property Sent: string read FSent;
     property Session: TLspSession read FSession;
+  end;
+
+  /// <summary>Server mit einer Nachricht je Zeile.</summary>
+  TAtlasServerLines = class
+  public
+    /// <summary>Gibt AConnection die Zeile ALine des Servers.</summary>
+    class procedure Send(const AConnection: IAtlasLspConnection; const ALine: string); static;
   end;
 
 implementation
@@ -86,6 +94,16 @@ begin
   FSession.Free;
   FClient.Free;
   inherited;
+end;
+
+{ TAtlasServerLines }
+
+class procedure TAtlasServerLines.Send(const AConnection: IAtlasLspConnection; const ALine: string);
+var
+  mBytes: TBytes;
+begin
+  mBytes := TEncoding.UTF8.GetBytes(ALine + #10);
+  AConnection.Receive(mBytes, Length(mBytes));
 end;
 
 end.

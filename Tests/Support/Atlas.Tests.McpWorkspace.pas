@@ -32,6 +32,8 @@ type
     function ProjectFiles: TArray<string>;
     function AllFiles: TArray<string>;
     function Ready(out AReason: string): Boolean;
+    /// <inheritdoc/>
+    function WaitForIndex(ATimeoutMs: Cardinal): Boolean;
     function Client: string;
     function Session: string;
     function Index: ISymbolIndex;
@@ -102,6 +104,11 @@ end;
 function TFakeMcpWorkspace.Ready(out AReason: string): Boolean;
 begin
   AReason := '';
+  Result := True;
+end;
+
+function TFakeMcpWorkspace.WaitForIndex(ATimeoutMs: Cardinal): Boolean;
+begin
   Result := True;
 end;
 

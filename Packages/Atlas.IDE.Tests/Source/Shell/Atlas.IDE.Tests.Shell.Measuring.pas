@@ -7,13 +7,15 @@
 /// - die Befehle „Test am Cursor N-mal ausführen“, „Tests der Klasse in zufälliger Reihenfolge ausführen“, „Mit dieser
 ///   Reihenfolge erneut ausführen“, „Testserie abbrechen“, „Benchmark messen“, „Tests mit Spurensuche ausführen“ und
 ///   „Verursacher des Fehlschlags suchen“ (#2400) mit ihrer Sichtbarkeit; die Suche selbst legt
-///   Atlas.IDE.Tests.Shell.Results an,
+///   Atlas.IDE.Tests.Shell.Results an, die nach dem verursachenden Commit und Block (#3932, #4003)
+///   Atlas.IDE.Tests.Shell.Breaking,
 /// - ihre Ergebnisse an der Testmarke der Lens (MeasuringCompareHooks).</remarks>
 unit Atlas.IDE.Tests.Shell.Measuring;
 
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.Debug,
@@ -24,9 +26,10 @@ uses
 /// <summary>Abbruchwunsch der Serien für den Prozessläufer (TAtlasTestsShellRuns.Process); beim ersten Aufruf
 /// angelegt, vor StartMeasuring. Der Läufer hält ihn, solange er lebt.</summary>
 function MeasuringStop: TAtlasIdeTestStop;
-/// <summary>Serien, Benchmarks, Spuren, die Suche nach dem Verursacher (#2400) und ihre Einträge im Fenster anlegen;
-/// ATests, AOutput und ADebugger leben länger; nach StartResults.</summary>
-procedure StartMeasuring(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput; ADebugger: TAtlasIdeTestDebugger);
+/// <summary>Serien, Benchmarks, Spuren, die Suchen nach Verursacher (#2400), Commit (#3932) und Block (#4003) und ihre
+/// Einträge im Fenster anlegen; AScope, ATests, AOutput und ADebugger leben länger; nach StartResults.</summary>
+procedure StartMeasuring(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput;
+  ADebugger: TAtlasIdeTestDebugger);
 /// <summary>Spuren, Benchmarks und Serien freigeben; nach Fenster und Lens, die auf sie zeigen, vor dem Läufer, dessen
 /// Ende sie erwarten.</summary>
 procedure StopMeasuring;
@@ -39,7 +42,7 @@ procedure MeasuringCompareHooks(var AHooks: TAtlasTestCompareHooks);
 function SeriesVisible: Boolean;
 /// <summary>Ist „Erneut mischen“ sichtbar (eine gemischte Serie lässt sich wiederholen)?</summary>
 function ShuffleAgainVisible: Boolean;
-/// <summary>Ist „Serie abbrechen“ sichtbar: Serie, Suche nach dem Verursacher oder Rest eines geteilten Laufs
+/// <summary>Ist „Serie abbrechen“ sichtbar: Serie, eine der Suchen oder Rest eines geteilten Laufs
 /// läuft?</summary>
 function CancelSeriesVisible: Boolean;
 /// <summary>Ist „Verursacher suchen“ sichtbar (tests.bisect an)?</summary>
@@ -50,8 +53,7 @@ procedure RepeatTest;
 procedure ShuffleTests;
 /// <summary>Letzte gemischte Serie in neuer Reihenfolge wiederholen.</summary>
 procedure ShuffleTestsAgain;
-/// <summary>Abbrechen, was gerade läuft: Rest eines geteilten Laufs, Suche nach dem Verursacher oder die
-/// Serie.</summary>
+/// <summary>Abbrechen, was gerade läuft: Rest eines geteilten Laufs, eine der Suchen oder die Serie.</summary>
 procedure CancelSeries;
 /// <summary>Ist „Benchmark messen“ sichtbar (Benchmark an der Schreibmarke, keine Messung im Gange)?</summary>
 function BenchmarkVisible: Boolean;
@@ -73,6 +75,7 @@ uses
   Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
   Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.TracesRun,
+  Atlas.IDE.Tests.Shell.Breaking,
   Atlas.IDE.Tests.Shell.Results;
 
 var
@@ -97,7 +100,8 @@ begin
   Result := GStop;
 end;
 
-procedure StartMeasuring(ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput; ADebugger: TAtlasIdeTestDebugger);
+procedure StartMeasuring(const AScope: IAtlasModuleScope; ATests: TAtlasIdeTests; AOutput: TAtlasIdeTestsOutput;
+  ADebugger: TAtlasIdeTestDebugger);
 begin
   GTests := ATests;
   // Tests N-mal bzw. in zufälliger Reihenfolge (#1782): Läufe im Hintergrund über den Läufer.
@@ -109,13 +113,16 @@ begin
     TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTraceRegistry.Create));
   // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400): stille Läufe mit demselben Abbruchwunsch.
   StartBisect(ATests, AOutput, MeasuringStop, ADebugger);
-  GMenu := TAtlasIdeExplorerSeries.Create(ATests, GSeries, GBenchmark, GTraces, Bisect());
+  // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen: in einem Serverprozess.
+  StartBreaking(AScope, ATests, ADebugger);
+  GMenu := TAtlasIdeExplorerSeries.Create(ATests, GSeries, GBenchmark, GTraces, Bisect(), BreakingSearch());
 end;
 
 procedure StopMeasuring;
 begin
   // Einträge, Spuren, Messungen, dann die Serie, die ihr Ende meldet; der Läufer hält den Abbruchwunsch selbst weiter.
   FreeAndNil(GMenu);
+  StopBreaking;
   StopBisect;
   FreeAndNil(GTraces);
   FreeAndNil(GBenchmark);
@@ -154,7 +161,8 @@ end;
 function CancelSeriesVisible: Boolean;
 begin
   // Der Rest eines geteilten Laufs (#2401) lässt sich über denselben Befehl abbrechen.
-  Result := SeriesVisible and (GSeries.Running or BisectRunning or GTests.Report.RestPending);
+  Result := SeriesVisible and (GSeries.Running or BisectRunning or BreakingRunning or
+    GTests.Report.RestPending);
 end;
 
 function FindCulpritVisible: Boolean;
@@ -195,6 +203,10 @@ begin
   else if BisectRunning then
   begin
     CancelBisect;
+  end
+  else if BreakingRunning then
+  begin
+    CancelBreaking;
   end
   else if GSeries <> nil then
   begin

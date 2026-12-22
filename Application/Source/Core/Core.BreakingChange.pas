@@ -77,8 +77,14 @@ type
     Reachable: TBreakingChangeReachable;
     /// <summary>Deklarierte Namen je Unit für die Kopplung; nil = gröber koppeln.</summary>
     Exported: TBreakingChangeExports;
+    /// <summary>Wartet höchstens so viele Millisekunden, bis der Index für Reachable und Exported vollständig ist (ein
+    /// frisch gestarteter Server liest ihn erst); False: noch nicht. nil = vollständig.</summary>
+    WaitIndex: TFunc<Cardinal, Boolean>;
     /// <summary>Abbruchwunsch; nil = kein Abbruch.</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Beginn eines Laufs: seine Nummer ab 1 und die geschätzte Zahl der Läufe; nil = niemand hört zu.
+    /// </summary>
+    Progress: TProc<Integer, Integer>;
   end;
 
   /// <summary>Ein Lauf: wie viele Blöcke zurückgenommen waren und was herauskam.</summary>
@@ -104,7 +110,8 @@ type
     OldLines: TArray<string>;
     /// <summary>Zeilen jetzt; nil bei Dateien ohne lesbaren Text.</summary>
     NewLines: TArray<string>;
-    /// <summary>Nur als Ganzes geändert (Daten, Kodierung, Zeilenenden).</summary>
+    /// <summary>Als Ganzes geändert: Daten, Kodierung oder Zeilenenden (dann ohne Zeilen), neue oder gelöschte Datei
+    /// (Zeilen nur auf einer Seite).</summary>
     Whole: Boolean;
   end;
 
@@ -173,7 +180,7 @@ type
   /// <summary>Texte des Berichts.</summary>
   TBreakingChangeText = (Cause, DryRun, NoChanges, NotRed, NotBuildable, Flaky, BaseNotGreen, BaseNotBuildable,
     RunLimit, Cancelled, Narrowed, Unavailable, NoRepository, UnknownBase, CopyFailed, Runs, Step, Green, Red,
-    Unresolved, Duration, More, Whole);
+    Unresolved, Duration, More, Whole, NewFile, DeletedFile);
 {$SCOPEDENUMS OFF}
 
 const
@@ -212,7 +219,9 @@ const
     En: 'Estimated duration: %s (based on the last build of the test project).'),
     (De: '… %d weitere Zeilen'; En: '… %d more lines'),
     (De: 'Datei als Ganzes geändert (Daten, Kodierung oder Zeilenenden)';
-    En: 'file changed as a whole (data, encoding or line endings)'));
+    En: 'file changed as a whole (data, encoding or line endings)'),
+    (De: 'Datei neu'; En: 'new file'),
+    (De: 'Datei gelöscht'; En: 'file deleted'));
 
   /// <summary>Namen der Ausgänge in JSON.</summary>
   cStatusNames: array[TBreakingChangeStatus] of string = ('found', 'dryRun', 'noChanges', 'notRed', 'flaky',
@@ -228,6 +237,10 @@ const
     TBreakingChangeStatus.BaseNotGreen, TBreakingChangeStatus.RunLimit, TBreakingChangeStatus.Cancelled);
   /// <summary>Vorzeitiges Ende; die Ursache kann eingegrenzt sein.</summary>
   cUnfinished = [TBreakingChangeStatus.RunLimit, TBreakingChangeStatus.Cancelled];
+  /// <summary>Höchste Wartezeit auf den Index in Millisekunden (5 Minuten: große Gruppen ohne Cache).</summary>
+  cIndexWaitMs = 300000;
+  /// <summary>So lange wartet ein Stück davon in Millisekunden; dazwischen zählt der Abbruchwunsch.</summary>
+  cIndexStepMs = 100;
   /// <summary>Vorgabe des Ausgangsstands.</summary>
   cHead = 'HEAD';
   /// <summary>Millisekunden je Sekunde.</summary>
@@ -265,6 +278,9 @@ type
     function Fail(const AError: string): Boolean;
     /// <summary>Will der Aufrufer abbrechen?</summary>
     function IsCancelled: Boolean;
+    /// <summary>Wartet bis zu cIndexWaitMs, bis der Index vollständig ist oder der Benutzer abbricht; danach gilt, was
+    /// da ist.</summary>
+    procedure AwaitIndex;
     /// <summary>Wurzel des Repositorys und Ausgangsstand; False mit Fehler.</summary>
     function Resolve: Boolean;
     /// <summary>Legt die Arbeitskopie an, zerlegt, koppelt und wählt vor; False mit Fehler.</summary>
@@ -327,6 +343,19 @@ end;
 function TBreakingChangeRunner.IsCancelled: Boolean;
 begin
   Result := Assigned(FHost.Cancelled) and FHost.Cancelled();
+end;
+
+procedure TBreakingChangeRunner.AwaitIndex;
+var
+  mWatch: TStopwatch;
+  mReady: Boolean;
+begin
+  mReady := not Assigned(FHost.WaitIndex);
+  mWatch := TStopwatch.StartNew;
+  while not mReady and not IsCancelled and (mWatch.ElapsedMilliseconds < cIndexWaitMs) do
+  begin
+    mReady := FHost.WaitIndex(cIndexStepMs);
+  end;
 end;
 
 function TBreakingChangeRunner.Resolve: Boolean;
@@ -396,6 +425,7 @@ begin
   begin
     Exit;
   end;
+  AwaitIndex;
   FGroups := TBreakingChangeBlocks.Couple(FCopy.Files, FCopy.Blocks, FHost.Exported);
   FCandidates := Preselected;
   FReport.Groups := Length(FCandidates);
@@ -460,6 +490,10 @@ begin
   mStep := Default(TBreakingChangeStep);
   mKey := KeyOf(mSelection, mStep.Reverted);
   mWatch := TStopwatch.StartNew;
+  if Assigned(FHost.Progress) then
+  begin
+    FHost.Progress(Length(FReport.Steps) + 1, Max(Length(FReport.Steps) + 1, FReport.EstimatedRuns));
+  end;
   FCopy.Apply(mSelection);
   mState.Root := FRoot;
   mState.Folder := FCopy.Folder;
@@ -509,8 +543,10 @@ begin
   Result := Default(TBreakingChangePlace);
   Result.FileName := mFile.Path;
   Result.Line := mBlock.NewStart + 1;
-  Result.Whole := mFile.Whole;
-  if not mFile.Whole then
+  // Eine neue bzw. gelöschte Datei: Zeilen zu ersetzen nimmt sie nicht zurück.
+  Result.Whole := mFile.Whole or (mFile.OldLines = nil) or (mFile.NewLines = nil);
+  // Daten haben statt ihrer Zeilen eine leere: So bleibt erkennbar, ob die Datei neu, gelöscht oder geändert ist.
+  if not mFile.Whole or (mFile.OldLines = nil) or (mFile.NewLines = nil) then
   begin
     Result.OldLines := Copy(mFile.OldLines, mBlock.OldStart, mBlock.OldCount);
     Result.NewLines := Copy(mFile.NewLines, mBlock.NewStart, mBlock.NewCount);
@@ -679,6 +715,23 @@ begin
   end;
 end;
 
+/// <summary>Was mit der ganzen Datei von APlace geschah.</summary>
+function WholeText(const APlace: TBreakingChangePlace): string;
+begin
+  if (APlace.OldLines = nil) = (APlace.NewLines = nil) then
+  begin
+    Result := cTexts[TBreakingChangeText.Whole].Text;
+  end
+  else if APlace.OldLines = nil then
+  begin
+    Result := cTexts[TBreakingChangeText.NewFile].Text;
+  end
+  else
+  begin
+    Result := cTexts[TBreakingChangeText.DeletedFile].Text;
+  end;
+end;
+
 /// <summary>Stellen mit Datei, Zeile und Vergleich.</summary>
 procedure AddPlaces(ATarget: TStrings; const APlaces: TArray<TBreakingChangePlace>);
 var
@@ -689,10 +742,14 @@ begin
     ATarget.Add(Format('  %s:%d', [mPlace.FileName, mPlace.Line]));
     if mPlace.Whole then
     begin
-      ATarget.Add('  ' + cTexts[TBreakingChangeText.Whole].Text);
+      ATarget.Add('  ' + WholeText(mPlace));
     end;
-    AddSide(ATarget, '-', mPlace.OldLines);
-    AddSide(ATarget, '+', mPlace.NewLines);
+    // Daten haben keinen lesbaren Text.
+    if string.Join('', mPlace.OldLines + mPlace.NewLines) <> '' then
+    begin
+      AddSide(ATarget, '-', mPlace.OldLines);
+      AddSide(ATarget, '+', mPlace.NewLines);
+    end;
   end;
 end;
 

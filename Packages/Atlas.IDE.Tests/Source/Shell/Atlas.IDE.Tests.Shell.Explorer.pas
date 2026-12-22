@@ -50,6 +50,9 @@ function ExplorerVisible: Boolean;
 procedure ShowExplorer;
 /// <summary>Fenster „Atlas-Tests“ als Eintrag der Aktivitätsleisten (#3055).</summary>
 function ExplorerActivityItem: IAtlasActivityItem;
+/// <summary>Zeile AText einer laufenden Suche (#3932, #4003) unten im Fenster „Atlas-Tests“; '' = wieder der Stand der
+/// Tests. Nichts ohne Fenster.</summary>
+procedure ShowExplorerNote(const AText: string);
 /// <summary>Befehl „Wackelnde Tests zeigen“ sichtbar: zusätzlich tests.flaky.</summary>
 function FlakyVisible: Boolean;
 /// <summary>Befehl „Wackelnde Tests zeigen“: Fenster mit dem Filter „wackelt“ zeigen.</summary>
@@ -76,6 +79,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
+  Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.ExplorerController,
@@ -156,6 +160,14 @@ end;
 procedure ShowAll;
 begin
   GExplorer.Show(False);
+end;
+
+procedure ShowExplorerNote(const AText: string);
+begin
+  if GExplorer <> nil then
+  begin
+    GExplorer.ShowNote(AText);
+  end;
 end;
 
 /// <summary>Fenster „Atlas-Tests“ nur mit wackelnden Tests (#1773).</summary>
@@ -298,7 +310,11 @@ procedure ExplorerThemeChanged;
 begin
   if GExplorer <> nil then
   begin
-    TAtlasGuard.Run(TAtlasFeature.Build, TAtlasIdeTestExplorer.ThemeChanged);
+    TAtlasGuard.Run(TAtlasFeature.Build,
+      procedure
+      begin
+        TAtlasTestsHost.ExplorerWindow.ApplyTheme;
+      end);
   end;
 end;
 

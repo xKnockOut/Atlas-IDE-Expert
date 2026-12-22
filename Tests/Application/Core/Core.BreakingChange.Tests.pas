@@ -52,6 +52,9 @@ type
     /// </summary>
     [Test]
     procedure FindsCause;
+    /// <summary>Jeder begonnene Lauf mit seiner Nummer und der geschätzten Zahl, die nie kleiner ist.</summary>
+    [Test]
+    procedure ReportsProgressPerRun;
     /// <summary>dryRun zählt und schätzt, ohne zu bauen.</summary>
     [Test]
     procedure DryRunCountsAndEstimates;
@@ -70,6 +73,12 @@ type
     /// <summary>Was den Test nicht erreicht, bleibt in jedem Lauf stehen.</summary>
     [Test]
     procedure UnreachableChangesStay;
+    /// <summary>Vorauswahl und Kopplung warten, bis der Index vollständig ist.</summary>
+    [Test]
+    procedure WaitsForIndexBeforeSelecting;
+    /// <summary>Abbrechen beendet auch das Warten auf den Index; gebaut wird nichts.</summary>
+    [Test]
+    procedure CancelEndsIndexWait;
     /// <summary>Vorauswahl zu eng: Die Suche beginnt mit allen Änderungen neu und wiederholt den jetzigen Stand
     /// nicht.</summary>
     [Test]
@@ -95,6 +104,15 @@ type
     /// <summary>JSON mit Status, Zahlen, Ursache und Läufen.</summary>
     [Test]
     procedure JsonNamesCauseAndRuns;
+    /// <summary>Neue und gelöschte Dateien gelten als Ganzes geändert; ihre Zeilen stehen trotzdem im Ergebnis.
+    /// </summary>
+    [Test]
+    [TestCase('Neu', 'True')]
+    [TestCase('Geloescht', 'False')]
+    procedure NewAndDeletedFilesCountAsWhole(ANew: Boolean);
+    /// <summary>Auch bei Daten ohne lesbaren Text sagt das Ergebnis, dass die Datei neu ist.</summary>
+    [Test]
+    procedure NewDataFileIsNamedNew;
     /// <summary>Lange Blöcke kürzt der Text, das JSON nicht.</summary>
     [Test]
     procedure TextShortensLongBlocks;
@@ -116,6 +134,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Rtti,
   Core.BreakingChange.Blocks;
 
@@ -258,6 +277,26 @@ begin
     TBreakingChanges.Text(mReport).Contains('  Quelle/A.pas:6'#10'  - b := 2;'#10'  + b := 20;'));
 end;
 
+procedure TBreakingChangeTests.ReportsProgressPerRun;
+var
+  mHost: TBreakingChangeHost;
+  mReport: TBreakingChangeReport;
+  mReported: Integer;
+begin
+  mReported := 0;
+  mHost := Host;
+  mHost.Progress :=
+    procedure(AStep, APlanned: Integer)
+    begin
+      Inc(mReported);
+      Assert.AreEqual(mReported, AStep);
+      Assert.IsTrue(APlanned >= AStep, 'Schätzung');
+    end;
+  mReport := TBreakingChanges.Run(Request, mHost);
+  Assert.AreEqual(Integer(Length(mReport.Steps)), mReported);
+  Assert.IsTrue(mReported > 1);
+end;
+
 procedure TBreakingChangeTests.DryRunCountsAndEstimates;
 var
   mRequest: TBreakingChangeRequest;
@@ -344,6 +383,55 @@ begin
   end;
 end;
 
+procedure TBreakingChangeTests.WaitsForIndexBeforeSelecting;
+var
+  mHost: TBreakingChangeHost;
+  mAsked, mAskedBefore: Integer;
+begin
+  mAsked := 0;
+  mAskedBefore := 0;
+  mHost := Host;
+  mHost.WaitIndex :=
+    function(ATimeoutMs: Cardinal): Boolean
+    begin
+      Inc(mAsked);
+      Result := mAsked > 2;
+    end;
+  mHost.Reachable :=
+    function(const ARoot: string; const AFiles: TArray<TBreakingChangeFile>;
+      const ABlocks: TArray<TBreakingChangeBlock>; const ATests: TArray<string>;
+      const ACancelled: TFunc<Boolean>): TArray<string>
+    begin
+      Result := nil;
+      mAskedBefore := mAsked;
+    end;
+  Assert.AreEqual('Found', StatusName(TBreakingChanges.Run(Request, mHost).Status));
+  Assert.AreEqual(3, mAskedBefore);
+end;
+
+procedure TBreakingChangeTests.CancelEndsIndexWait;
+var
+  mHost: TBreakingChangeHost;
+  mAsked: Integer;
+begin
+  mAsked := 0;
+  mHost := Host;
+  mHost.WaitIndex :=
+    function(ATimeoutMs: Cardinal): Boolean
+    begin
+      Inc(mAsked);
+      Result := False;
+    end;
+  mHost.Cancelled :=
+    function: Boolean
+    begin
+      Result := mAsked > 1;
+    end;
+  Assert.AreEqual('Cancelled', StatusName(TBreakingChanges.Run(Request, mHost).Status));
+  Assert.AreEqual(2, mAsked);
+  Assert.AreEqual(0, Integer(Length(FRuns)));
+end;
+
 procedure TBreakingChangeTests.WidensTooNarrowPreselection;
 var
   mReport: TBreakingChangeReport;
@@ -423,6 +511,46 @@ begin
   Assert.Contains(mJson, '"old":["b := 2;"]');
   Assert.Contains(mJson, '"new":["b := 20;"]');
   Assert.Contains(mJson, '"outcome":"red","detail":"erwartet 2"');
+end;
+
+procedure TBreakingChangeTests.NewAndDeletedFilesCountAsWhole(ANew: Boolean);
+var
+  mReport: TBreakingChangeReport;
+begin
+  FreeAndNil(FGit);
+  FGit := TFakeWorktreeGit.Create;
+  if ANew then
+  begin
+    FGit.AddNew(cUnitPath, TEncoding.UTF8.GetBytes(cNew));
+  end
+  else
+  begin
+    FGit.Remove(cUnitPath, cOld);
+    FScript := [TBreakingChangeOutcome.Red, TBreakingChangeOutcome.Red];
+  end;
+  mReport := Run;
+  Assert.AreEqual('Found', StatusName(mReport.Status));
+  Assert.IsTrue(mReport.Places[0].Whole);
+  // Sieben Zeilen und die leere hinter dem letzten Zeilenende.
+  Assert.AreEqual(Ord(ANew) * 8, Integer(Length(mReport.Places[0].NewLines)));
+  Assert.AreEqual(Ord(not ANew) * 8, Integer(Length(mReport.Places[0].OldLines)));
+  Assert.Contains(TBreakingChanges.Json(mReport), '"wholeFile":true');
+  Assert.Contains(TBreakingChanges.Text(mReport), IfThen(ANew, 'Datei neu', 'Datei gelöscht'));
+end;
+
+procedure TBreakingChangeTests.NewDataFileIsNamedNew;
+var
+  mReport: TBreakingChangeReport;
+begin
+  FreeAndNil(FGit);
+  FGit := TFakeWorktreeGit.Create;
+  FGit.AddNew('Data/Rates.json', TEncoding.UTF8.GetBytes('{"rate":19}'));
+  FScript := [TBreakingChangeOutcome.Red, TBreakingChangeOutcome.Red];
+  mReport := Run;
+  Assert.AreEqual('Found', StatusName(mReport.Status));
+  Assert.Contains(TBreakingChanges.Text(mReport).Replace(#13, ''), 'Rates.json:1'#10'  Datei neu');
+  Assert.DoesNotContain(TBreakingChanges.Text(mReport), '  + ');
+  Assert.Contains(TBreakingChanges.Json(mReport).Replace(' ', ''), '"old":[],"new":[""],"wholeFile":true');
 end;
 
 procedure TBreakingChangeTests.TextShortensLongBlocks;

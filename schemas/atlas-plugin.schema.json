@@ -2480,6 +2480,32 @@
       "x-captionEn": "Runs per step",
       "x-issue": "#2400"
     },
+    "TestsBreakingCommit": {
+      "description": "„Verursachenden Commit suchen“ (Palette, Kontextmenü des Fensters „Atlas-Tests“): sucht zu einem roten Test durch Halbieren den Commit, der ihn rot gemacht hat, zwischen dem letzten Tag und dem jetzigen Stand. Gebaut wird in einer eigenen Arbeitskopie; die eigenen Dateien bleiben unberührt. Fortschritt in der Statuszeile und im Fenster, Ergebnis mit „Zum Commit“ und „Vergleich“. Nur mit Git.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.breakingCommit",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Verursachenden Commit eines roten Tests suchen",
+      "x-captionEn": "Find the commit that broke a test",
+      "x-issue": "#3932"
+    },
+    "TestsBreakingChange": {
+      "description": "„Ursache unter meinen Änderungen suchen“ (Palette, Kontextmenü des Fensters „Atlas-Tests“): sucht unter den nicht eingecheckten Änderungen den Block, der einen Test rot macht. Gebaut wird in einer eigenen Arbeitskopie; es zählt der gespeicherte Stand der Dateien. Ergebnis mit „Vergleichen“ und „Block zurücknehmen“ (rückgängig machbar). Nur mit Git.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "tests.breakingChange",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-parent": "tests.run",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Ursache unter den eigenen Änderungen suchen",
+      "x-captionEn": "Find the cause among your own changes",
+      "x-issue": "#4003"
+    },
     "TestsWindow": {
       "description": "Andockbares Fenster „Atlas-Tests“ (Ansicht › Atlas, Atlas-Menü, Befehlspalette) mit allen Tests des Testprojekts: Baum Testunit › Fixture › Test › Fall mit Stand (grün, rot, gelb, grau für nicht gelaufen bzw. veraltet), Zählern und Dauer, Filtern, Suche und Mehrfachauswahl zum Ausführen oder Debuggen; unten Meldung, erwartet, erhalten und Stacktrace mit anklickbaren Zeilen. Aus: kein Menüeintrag, das Fenster wird nicht wiederhergestellt.",
       "type": "boolean",

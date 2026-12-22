@@ -22,6 +22,8 @@ type
     function Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
       out AResponse: TJSONObject): TJsonRpcOutgoingOutcome;
     /// <inheritdoc/>
+    procedure Notify(const AMethod: string; AParams: TJSONValue);
+    /// <inheritdoc/>
     procedure CloseAll;
   end;
 
@@ -51,6 +53,11 @@ begin
     AResponse := TJSONObject.ParseJSONValue(FResponse) as TJSONObject;
   end;
   Result := FOutcome;
+end;
+
+procedure TFixedOutgoing.Notify(const AMethod: string; AParams: TJSONValue);
+begin
+  AParams.Free;
 end;
 
 procedure TFixedOutgoing.CloseAll;

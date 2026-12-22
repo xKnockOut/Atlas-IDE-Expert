@@ -325,6 +325,10 @@ type
     /// <summary>Läufe je Schritt der Suche (#2400, tests.bisect.repeats), cMinTestsBisectRepeats bis
     /// cMaxTestsBisectRepeats.</summary>
     TestsBisectRepeats: Integer;
+    /// <summary>Befehl „Verursachenden Commit suchen“ (#3932, tests.breakingCommit).</summary>
+    TestsBreakingCommit: Boolean;
+    /// <summary>Befehl „Ursache unter meinen Änderungen suchen“ (#4003, tests.breakingChange).</summary>
+    TestsBreakingChange: Boolean;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>
@@ -1092,6 +1096,8 @@ begin
   TestsSlowdownMinMs := cDefaultTestsSlowdownMinMs;
   TestsBisect := True;
   TestsBisectRepeats := cDefaultTestsBisectRepeats;
+  TestsBreakingCommit := True;
+  TestsBreakingChange := True;
   TestsMutation := False;
   TestsMutationMarks := True;
   TestsMutationSuggest := True;
@@ -1148,6 +1154,8 @@ begin
   AIo.Number('TestsSlowdownMinMs', TestsSlowdownMinMs);
   AIo.Flag('TestsBisect', TestsBisect);
   AIo.Number('TestsBisectRepeats', TestsBisectRepeats);
+  AIo.Flag('TestsBreakingCommit', TestsBreakingCommit);
+  AIo.Flag('TestsBreakingChange', TestsBreakingChange);
   AIo.Flag('TestsMutation', TestsMutation);
   AIo.Flag('TestsMutationMarks', TestsMutationMarks);
   AIo.Flag('TestsMutationSuggest', TestsMutationSuggest);
