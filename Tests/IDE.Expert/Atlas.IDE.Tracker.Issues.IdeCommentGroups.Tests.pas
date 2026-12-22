@@ -50,6 +50,10 @@ type
     /// <summary>Das zweite Feld fragt nicht erneut, nach cFreshMs schon.</summary>
     [Test]
     procedure KeepsGroupsForAWhile;
+    /// <summary>Ohne Recht auf die Gruppen hat jedes Projekt sein eigenes Team, auch im Speicher: Es zählt das
+    /// Projekt aus der Kennung, nicht das des Ziels.</summary>
+    [Test]
+    procedure KeepsTeamsApartByIssueProject;
     /// <summary>Ein Fehler wird nicht gemerkt.</summary>
     [Test]
     procedure ErrorIsAskedAgain;
@@ -192,6 +196,26 @@ begin
   FNow := FNow + 1;
   Assert.AreEqual(3, Integer(Length(Shown.Rows)));
   Assert.AreEqual(2, Integer(Length(FServer.Calls)));
+end;
+
+procedure TAtlasIdeCommentGroupsTests.KeepsTeamsApartByIssueProject;
+var
+  mOther: IAtlasAudienceChoice;
+begin
+  FServer := TFakeTransport.Create;
+  FTransport := FServer;
+  FServer.Answer(cServer + '/api/groups', 403, '');
+  FServer.Answer(cServer + '/api/admin/projects/ATL?', 200, '{"team":{"id":"9-1","name":"Nur Entwicklung"}}');
+  FServer.Answer(cServer + '/api/admin/projects/OPS?', 200, '{"team":{"id":"9-2","name":"OPS Team"}}');
+  Assert.AreEqual('9-1', Shown.Audience.Group.Id);
+  mOther := FService.Choice(YouTrackTarget, 'OPS-5');
+  mOther.Watch(nil);
+  Assert.AreEqual(2, Integer(Length(mOther.Rows)), 'für alle und das Team von OPS');
+  mOther.Select(1);
+  Assert.AreEqual('9-2', mOther.Audience.Group.Id);
+  Assert.AreEqual(4, Integer(Length(FServer.Calls)), 'je Projekt Gruppen und Team');
+  Assert.AreEqual('9-1', Shown.Audience.Group.Id);
+  Assert.AreEqual(4, Integer(Length(FServer.Calls)), 'ATL steht noch im Speicher');
 end;
 
 procedure TAtlasIdeCommentGroupsTests.ErrorIsAskedAgain;

@@ -2,9 +2,10 @@
 /// <remarks>
 /// - Gruppen: GET /api/groups?fields=id,name,allUsersGroup nennt die Gruppen, die der Benutzer sehen darf. Das braucht
 ///   „Gruppen lesen“ oder „Projekt bearbeiten“; ohne antwortet YouTrack mit 403. Dann bleibt das Team des Projekts
-///   (/api/admin/projects/&lt;Kürzel&gt;?fields=team(id,name), ab YouTrack 2026.1). Kennt der Server auch das nicht,
-///   ist die Liste leer und kein Fehler: Zur Wahl stehen dann die Gruppen, die schon an Kommentaren stehen. Eine Liste
-///   genau der wählbaren Gruppen gibt es in der Schnittstelle nicht. 401 heißt „nicht angemeldet“ und ist ein Fehler.
+///   (/api/admin/projects/&lt;Kürzel&gt;?fields=team(id,name), ab YouTrack 2026.1), beim Schreiben das des Projekts
+///   aus der Kennung. Kennt der Server auch das nicht, ist die Liste leer und kein Fehler: Zur Wahl stehen dann die
+///   Gruppen, die schon an Kommentaren stehen. Eine Liste genau der wählbaren Gruppen gibt es in der Schnittstelle
+///   nicht. 401 heißt „nicht angemeldet“ und ist ein Fehler.
 /// - Schreiben: Ein Befehl kann die Sichtbarkeit nicht setzen (die Gruppen sind dort schreibgeschützt). Ein
 ///   beschränkter Kommentar geht deshalb einzeln über …/comments hinaus, vor der Änderung wie bei Übergängen und bei
 ///   GitHub: Scheitert er, bleibt das Issue unverändert.
@@ -34,9 +35,9 @@ type
     /// <summary>Siehe IAtlasTrackerCommentGroups.CommentGroups.</summary>
     class function Groups(const ACall: TAtlasTrackerCall; out AGroups: TArray<TAtlasCommentGroup>;
       out AError: TAtlasCiFetchError): Boolean; static;
-    /// <summary>AResolved ist AAudience mit der Kennung der Gruppe; False mit AFailure, wenn es sie nicht gibt oder das
-    /// Lesen scheitert.</summary>
-    class function Resolve(const ACall: TAtlasTrackerCall; const AAudience: TAtlasCommentAudience;
+    /// <summary>AResolved ist AAudience für AKey mit der Kennung der Gruppe; False mit AFailure, wenn es sie nicht gibt
+    /// oder das Lesen scheitert.</summary>
+    class function Resolve(const ACall: TAtlasTrackerCall; const AKey: string; const AAudience: TAtlasCommentAudience;
       out AResolved: TAtlasCommentAudience; out AFailure: TAtlasTrackerWriteResult): Boolean; static;
     /// <summary>AChange auf AKey anwenden, den Kommentar nur für AChange.Audience sichtbar.</summary>
     class function Apply(const ACall: TAtlasTrackerCall; const AKey: string;
@@ -140,10 +141,11 @@ begin
   Result := mRead.Succeeded;
 end;
 
-class function TAtlasYouTrackComments.Resolve(const ACall: TAtlasTrackerCall;
+class function TAtlasYouTrackComments.Resolve(const ACall: TAtlasTrackerCall; const AKey: string;
   const AAudience: TAtlasCommentAudience; out AResolved: TAtlasCommentAudience;
   out AFailure: TAtlasTrackerWriteResult): Boolean;
 var
+  mCall: TAtlasTrackerCall;
   mGroups: TArray<TAtlasCommentGroup>;
   mGroup: TAtlasCommentGroup;
 begin
@@ -153,7 +155,9 @@ begin
   begin
     Exit(True);
   end;
-  AFailure := ReadGroups(ACall, mGroups);
+  mCall := ACall;
+  mCall.Target := TAtlasYouTrackApi.TargetOfKey(ACall.Target, AKey);
+  AFailure := ReadGroups(mCall, mGroups);
   if not AFailure.Succeeded then
   begin
     Exit(False);
@@ -183,7 +187,7 @@ begin
     Exit(TAtlasYouTrackApi.ApplyChange(ACall.Target, ACall.Transport, AKey, AChange, ACall.TimeoutMs));
   end;
   mWatch := TStopwatch.StartNew;
-  if not Resolve(ACall, AChange.Audience, mAudience, Result) then
+  if not Resolve(ACall, AKey, AChange.Audience, mAudience, Result) then
   begin
     Exit;
   end;

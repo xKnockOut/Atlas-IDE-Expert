@@ -1012,7 +1012,7 @@ begin
   begin
     mTransport := nil;
   end;
-  if not TAtlasYouTrackComments.Resolve(TAtlasTrackerCall.Create(ATarget, mTransport, ATimeoutMs),
+  if not TAtlasYouTrackComments.Resolve(TAtlasTrackerCall.Create(ATarget, mTransport, ATimeoutMs), ANote.Key,
     AudienceFor(ATarget, ANote.Key, ANote.Audience), mAudience, Result) then
   begin
     Exit;

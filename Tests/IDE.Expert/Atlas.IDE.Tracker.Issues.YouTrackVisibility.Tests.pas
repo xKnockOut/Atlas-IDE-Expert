@@ -130,6 +130,15 @@ type
     /// <summary>Lassen sich die Gruppen nicht lesen, wird nichts geschrieben und der Fehler gemeldet.</summary>
     [Test]
     procedure UnreadGroupsWriteNothing;
+    /// <summary>Darf der Benutzer die Gruppen nicht lesen, zählt das Team des Projekts aus der Kennung, nicht das des
+    /// Ziels (Verknüpfung in ein anderes Projekt, Verbindung ohne Projekt).</summary>
+    [Test]
+    [TestCase('anderes Projekt', 'ATL')]
+    [TestCase('ohne Projekt', '')]
+    procedure TeamOfIssueProjectCounts(const AProject: string);
+    /// <summary>Eine Kennung ohne Projekt lässt das Projekt des Ziels stehen.</summary>
+    [Test]
+    procedure KeyWithoutProjectKeepsTarget;
     /// <summary>Scheitert der Kommentar, bleibt das Issue unverändert.</summary>
     [Test]
     procedure FailedCommentStopsChange;
@@ -468,6 +477,29 @@ begin
   Assert.IsFalse(mResult.Succeeded);
   Assert.AreEqual(Ord(TAtlasCiFetchError.Server), Ord(mResult.Error));
   Assert.AreEqual(0, Integer(Length(FServer.Bodies)));
+end;
+
+procedure TAtlasYouTrackAudienceTests.TeamOfIssueProjectCounts(const AProject: string);
+var
+  mCall: TAtlasTrackerCall;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 403, '');
+  FServer.Answer('GET', cServer + '/api/admin/projects/ATL?fields=team', 200,
+    '{"team":{"id":"9-1","name":"ATL Team"}}');
+  FServer.Answer('GET', cServer + '/api/admin/projects/OPS?fields=team', 200,
+    '{"team":{"id":"9-2","name":"OPS Team"}}');
+  FServer.Answer('POST', cServer, 200, '{}');
+  mCall := Call;
+  mCall.Target.Project := AProject;
+  Assert.AreEqual('', TAtlasYouTrackComments.Apply(mCall, 'OPS-5',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'OPS Team')))).MissingGroup);
+  CheckGroup(FServer.Bodies[0], 'intern', '9-2');
+end;
+
+procedure TAtlasYouTrackAudienceTests.KeyWithoutProjectKeepsTarget;
+begin
+  Assert.AreEqual('OPS', TAtlasYouTrackApi.TargetOfKey(YouTrackTarget, 'OPS-5').Project);
+  Assert.AreEqual('ATL', TAtlasYouTrackApi.TargetOfKey(YouTrackTarget, '7').Project);
 end;
 
 procedure TAtlasYouTrackAudienceTests.FailedCommentStopsChange;
