@@ -2270,6 +2270,8 @@ uses
   Atlas.IDE.Tracker.Issues.VersionsPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionsPlan.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionsLoad.pas',
   Atlas.IDE.Tracker.Issues.VersionsQuery in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionsQuery.pas',
+  Atlas.IDE.Tracker.Issues.IdeVersions in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IdeVersions.pas',
+  Atlas.IDE.Tracker.Issues.IdeVersions.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IdeVersions.Tests.pas',
   Atlas.IDE.Tracker.Issues.VersionsQuery.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsQuery.Tests.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsLoad.TestSupport.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsLoad.Tests.pas',

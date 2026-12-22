@@ -88,6 +88,9 @@ type
     class function AccessOf(const AProvider: string): IAtlasTrackerVersions; static;
     /// <summary>Was AProvider hat, solange noch kein Stand es sagt: GitHub Meilensteine, sonst Versionen.</summary>
     class function KindOf(const AProvider: string): TAtlasTrackerVersionKind; static;
+    /// <summary>Seite zu allen Versionen von ATarget: GitHub die Meilensteine, YouTrack die Suche des Projekts (eine
+    /// Seite nur mit Versionen hat es nicht); '' ohne Projekt.</summary>
+    class function PageOf(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Neu fragen? Der letzte Versuch (ATriedTick; 0 = keiner) und der Stand AState müssen beide älter als
     /// ADueMinutes sein: So fragt nach einem Fehler niemand sofort wieder und mit frischer Datei niemand neu. Ein
     /// Stand aus der Zukunft ist alt. ANowMs und ANow (UTC) sind jetzt.</summary>
@@ -117,9 +120,11 @@ uses
   System.JSON,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
+  Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.SprintLoad,
   Atlas.IDE.Tracker.Issues.GitHubVersions,
+  Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackVersions;
 
 const
@@ -290,6 +295,23 @@ begin
   if SameText(AProvider, TAtlasTrackerTarget.cGitHub) then
   begin
     Result := TAtlasTrackerVersionKind.Milestone;
+  end;
+end;
+
+class function TAtlasTrackerVersionLoad.PageOf(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := '';
+  if (ATarget.Server = '') or (Trim(ATarget.Project) = '') then
+  begin
+    Exit;
+  end;
+  if KindOf(ATarget.Provider) = TAtlasTrackerVersionKind.Milestone then
+  begin
+    Result := ATarget.Server + '/' + TTextUris.PercentEncode(Trim(ATarget.Project)) + '/milestones';
+  end
+  else
+  begin
+    Result := ATarget.Url + '/issues?q=' + TTextUris.PercentEncode(TAtlasYouTrackFlow.ProjectQuery(ATarget));
   end;
 end;
 

@@ -60,6 +60,8 @@ type
     procedure ExceptionIsANetworkError;
     [Test]
     procedure AccessKnowsBothTrackers;
+    [Test]
+    procedure PageNamesTheProject;
   end;
 
 implementation
@@ -417,6 +419,16 @@ begin
     TAtlasTrackerVersionLoad.KindOf(TAtlasTrackerTarget.cGitHub));
   Assert.AreEqual<TAtlasTrackerVersionKind>(TAtlasTrackerVersionKind.Version,
     TAtlasTrackerVersionLoad.KindOf(TAtlasTrackerTarget.cYouTrack));
+end;
+
+procedure TAtlasTrackerVersionsLoadTests.PageNamesTheProject;
+begin
+  Assert.AreEqual('https://firma.youtrack.cloud/issues?q=project%3A%20ATL', TAtlasTrackerVersionLoad.PageOf(FTarget));
+  Assert.AreEqual('https://github.com/firma/kasse/milestones', TAtlasTrackerVersionLoad.PageOf(
+    TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'firma/kasse', '')));
+  FTarget.Project := ' ';
+  Assert.AreEqual('', TAtlasTrackerVersionLoad.PageOf(FTarget));
+  Assert.AreEqual('', TAtlasTrackerVersionLoad.PageOf(TAtlasTrackerTarget.Create('', '', '', '')));
 end;
 
 initialization
