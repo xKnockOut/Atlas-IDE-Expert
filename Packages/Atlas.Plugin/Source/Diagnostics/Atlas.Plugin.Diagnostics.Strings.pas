@@ -50,11 +50,11 @@ type
     StabilityKindServer, StabilityKindCompiler, StabilityKindBrake, StabilityPerVersion, StabilityColVersion,
     StabilityColDays, StabilityColCrashes, StabilityColHangs, StabilityColTrips, StabilityColServer,
     StabilityColCompiler, StabilityEventsOn, StabilityColKind, StabilityColCause, StabilityColValue, StabilityKeys,
-    StabilityEmpty, StabilityOff, StabilityLoading, StabilityNoMatch, StabilityDayEmpty, StabilityMarkerHint, StabilityHangGone,
-    StabilityReadError, StabilityDamagedOne, StabilityDamagedMany, StabilityEventsOne, StabilityEventsMany,
-    StabilityVersionsOne, StabilityVersionsMany, StabilityStatus, StabilityCrashCause, StabilityCrashFeature,
-    StabilityNoAtlas, StabilityNoCause, StabilityAddressSpace, StabilityRestarts, StabilityThreshold, StabilityDetail,
-    StabilitySessionStart, StabilitySelection, StabilityClearError);
+    StabilityEmpty, StabilityOff, StabilityLoading, StabilityNoMatch, StabilityDayEmpty, StabilityMarkerHint,
+    StabilityHangGone, StabilityReadError, StabilityDamagedOne, StabilityDamagedMany, StabilityEventsOne,
+    StabilityEventsMany, StabilityVersionsOne, StabilityVersionsMany, StabilityStatus, StabilityCrashCause,
+    StabilityCrashFeature, StabilityNoAtlas, StabilityNoCause, StabilityAddressSpace, StabilityRestarts,
+    StabilityThreshold, StabilityDetail, StabilitySessionStart, StabilitySelection, StabilityClearError);
 
   TAtlasDiagnosticsStrings = class
   public
