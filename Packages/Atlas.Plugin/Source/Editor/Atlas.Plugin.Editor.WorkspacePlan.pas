@@ -63,6 +63,9 @@ type
     CreatedEdits: Integer;
     /// <summary>"Datei.pas: Grund" oder ''.</summary>
     Error: string;
+    /// <summary>Alle Änderungen des Plans in der Reihenfolge des Schreibens: neue Dateien, AEdited (vorhandene
+    /// Dateien vorher und nachher), entfernte. Einträge ohne Dateinamen fehlen.</summary>
+    function Changes(const AEdited: TArray<TAtlasFileChange>): TArray<TAtlasFileChange>;
   end;
 
   TAtlasEditPlanner = class
@@ -177,6 +180,31 @@ end;
 function Failure(const AFileName, AReason: string): string;
 begin
   Result := Format('%s: %s', [ExtractFileName(AFileName), AReason]);
+end;
+
+{ TAtlasEditPlan }
+
+function TAtlasEditPlan.Changes(const AEdited: TArray<TAtlasFileChange>): TArray<TAtlasFileChange>;
+var
+  mPlanned: TAtlasPlannedOperation;
+  mChange: TAtlasFileChange;
+begin
+  Result := nil;
+  for mPlanned in Creates do
+  begin
+    Result := Result + [TAtlasFileChange.Created(mPlanned.FileName, mPlanned.Project, mPlanned.Content)];
+  end;
+  for mChange in AEdited do
+  begin
+    if mChange.FileName <> '' then
+    begin
+      Result := Result + [mChange];
+    end;
+  end;
+  for mPlanned in Removes do
+  begin
+    Result := Result + [TAtlasFileChange.Deleted(mPlanned.FileName, mPlanned.Project, mPlanned.Content)];
+  end;
 end;
 
 { TAtlasUnopenedPolicies }
