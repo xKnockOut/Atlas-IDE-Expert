@@ -29,7 +29,9 @@ type
     FBeat: TAtlasDesignerBeat;
     /// <summary>Ereignis des Zeitgebers.</summary>
     procedure TimerTick(ASender: TObject);
+    /// <summary>Läuft der Zeitgeber?</summary>
     function GetEnabled: Boolean;
+    /// <summary>Hält den Zeitgeber an oder lässt ihn weiterlaufen.</summary>
     procedure SetEnabled(AValue: Boolean);
   public
     /// <summary>Ruhender Takt mit der Bremse AThrottle.</summary>
