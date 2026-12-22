@@ -66,15 +66,26 @@ type
     /// <summary>Generischer Typtext AText der Deklaration ADeclaration, lokale und geschachtelte Typen darin
     /// eindeutig (QualifiedName): In der Unit des generischen Typs kann derselbe Name etwas anderes heißen.</summary>
     function QualifiedText(const ADeclaration: TResolvedSymbol; const AText: string): string;
-    /// <summary>Name ATypeName mit AArity Typparametern an ADeclaration: geschachtelte Typen mit Unit und umgebendem
-    /// Typ, lokale (und solche in generischen Typen) mit cUnnamed davor, andere unverändert.</summary>
+    /// <summary>Name ATypeName mit AArity Typparametern an ADeclaration: geschachtelte Typen (auch TFoo.TItem) mit
+    /// Unit und umgebendem Typ, lokale (und solche in generischen Typen) mit cUnnamed davor, andere
+    /// unverändert.</summary>
     function QualifiedName(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer): string;
+    /// <summary>AText mit eingesetzten Typargumenten ABindings; darin steht cUnnamed vor jedem Namen ohne Unit: Er
+    /// galt an einer anderen Stelle und darf hier nicht nachgeschlagen werden.</summary>
+    function Substituted(const AText: string; const ABindings: TArray<string>): string;
+    /// <summary>Typ mit dem Namen TFoo.TItem ohne Unit davor, wie ihn ADeclaration meint; TFoo darf auch ein Alias
+    /// oder ein Nachfahre des umgebenden Typs sein.</summary>
+    function RelativeType(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer;
+      out AType: TResolvedSymbol): Boolean;
     /// <summary>MemberNestedType bzw. LocalNestedType für einen Typ mit AArity Typparametern (0 = beliebig).</summary>
     function NestedTypeFor(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer;
       out AType: TResolvedSymbol): Boolean;
     /// <summary>Geschachtelter Typ ATypeName im Bereich des Typs AContainer aus AUnit, von innen nach außen: je Stufe
     /// erst die eigenen, dann die geerbten. AMember selbst zählt nicht.</summary>
     function NestedInScope(const AUnit: TUnitIndex; const AContainer: string; const AMember: TResolvedSymbol;
+      const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Eine Stufe von NestedInScope: nur AContainer mit seinen Vorfahren.</summary>
+    function NestedInType(const AUnit: TUnitIndex; const AContainer: string; const AMember: TResolvedSymbol;
       const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
     /// <summary>Geschachtelte Typen, die der Typ AContainer aus AUnit mit den Typargumenten ABindings erbt, vom
     /// nächsten Vorfahren an.</summary>
@@ -314,6 +325,7 @@ begin
   // gleichnamigen Typ der Unit.
   Result := ((FLocals <> nil) and FLocals.LocalType(AResolved, AText, AType)) or
     MemberNestedType(AResolved, AText, AType) or LocalNestedType(AResolved, AText, AType) or
+    RelativeType(AResolved, AText, 0, AType) or
     FLookup.ResolveTypeText(AText, AFromUnit, AWithImplementation, AType);
 end;
 
@@ -334,6 +346,51 @@ begin
     end;
     Result := Result + '<' + string.Join(',', mArgList) + '>';
   end;
+end;
+
+function TResolverTyping.Substituted(const AText: string; const ABindings: TArray<string>): string;
+var
+  mBindings: TArray<string>;
+  mBinding, mIndex, mStart: Integer;
+  mChain, mText: string;
+begin
+  mBindings := Copy(ABindings);
+  for mBinding := 0 to High(mBindings) do
+  begin
+    mText := mBindings[mBinding];
+    mIndex := Pos('=', mText) + 1;
+    mBindings[mBinding] := Copy(mText, 1, mIndex - 1);
+    while mIndex <= Length(mText) do
+    begin
+      mStart := mIndex;
+      while (mIndex <= Length(mText)) and TResolverText.IsChainChar(mText[mIndex]) do
+      begin
+        Inc(mIndex);
+      end;
+      mChain := Copy(mText, mStart, mIndex - mStart);
+      if (mChain <> '') and not FUnits.StartsWithUnit(mChain) then
+      begin
+        mChain := cUnnamed + mChain;
+      end;
+      mBindings[mBinding] := mBindings[mBinding] + mChain + Copy(mText, mIndex, 1);
+      Inc(mIndex);
+    end;
+  end;
+  Result := TResolverText.Substitute(AText, mBindings);
+end;
+
+function TResolverTyping.RelativeType(const ADeclaration: TResolvedSymbol; const ATypeName: string;
+  AArity: Integer; out AType: TResolvedSymbol): Boolean;
+var
+  mDot: Integer;
+  mStart, mOuter: TResolvedSymbol;
+  mUnit: TUnitIndex;
+begin
+  mDot := LastDelimiter('.', ATypeName);
+  Result := (mDot > 1) and not FUnits.StartsWithUnit(ATypeName) and
+    DeclaredTypeOf(ADeclaration, Copy(ATypeName, 1, mDot - 1), mStart) and FollowAliases(mStart, mOuter) and
+    not mOuter.Builtin and FUnits.UnitOf(mOuter, mUnit) and
+    NestedInType(mUnit, mOuter.QualifiedName, mOuter, Copy(ATypeName, mDot + 1, MaxInt), AArity, AType);
 end;
 
 /// <summary>Ist einer der Typen des Pfads AContainer (TAussen.TInnen) aus AUnit generisch?</summary>
@@ -367,7 +424,8 @@ begin
   begin
     Result := cUnnamed + ATypeName;
   end
-  else if NestedTypeFor(ADeclaration, ATypeName, AArity, mType) and FUnits.UnitOf(mType, mUnit) then
+  else if (NestedTypeFor(ADeclaration, ATypeName, AArity, mType) or
+    RelativeType(ADeclaration, ATypeName, AArity, mType)) and FUnits.UnitOf(mType, mUnit) then
   begin
     // TKiste<T>.TItem hat ohne die Typargumente von TKiste keinen eindeutigen Namen.
     Result := cUnnamed + ATypeName;
@@ -391,8 +449,7 @@ begin
     (mDepth < cMaxDepth) do
   begin
     // Eigene Variable: der out-Parameter würde mCurrent.TypeName vor dem Aufruf leeren.
-    mText := TResolverText.Substitute(TResolverText.FullType(mCurrent.TypeName, mCurrent.TypeArgs),
-      mCurrent.Bindings);
+    mText := Substituted(TResolverText.FullType(mCurrent.TypeName, mCurrent.TypeArgs), mCurrent.Bindings);
     if not FUnits.UnitOf(mCurrent, mFromUnit) or
       not ResolveDeclared(mCurrent, mText, mFromUnit, SeesImplementation(mCurrent, mFromUnit), mNext) then
     begin
@@ -503,7 +560,7 @@ begin
   end;
   if Length(AType.Ancestors) > 0 then
   begin
-    mName := TResolverText.Substitute(AType.AncestorText(0), AType.Bindings);
+    mName := Substituted(AType.AncestorText(0), AType.Bindings);
   end
   else if (AType.SymbolKind = TIndexSymbolKind.ClassType) and not SameText(AType.Name, 'TObject') then
   begin
@@ -521,7 +578,9 @@ begin
   // Die Sichtbarkeit des implementation-Teils gehört zum Schlüssel: Der Cache überdauert ResolveTypeFrom
   //, dort ist Current eine andere Unit.
   mWithImplementation := SeesImplementation(AType, mFromUnit);
-  mKey := UpperCase(mFromUnit.FileName + '|' + AType.QualifiedName + '|' + mName) + '|' +
+  // Ein geschachtelter Vorfahr (TBlatt = class(TKnoten) in TBaum<T>) erbt die Typargumente, ohne sie zu nennen.
+  mKey := UpperCase(mFromUnit.FileName + '|' + AType.QualifiedName + '|' + mName + '|' +
+    string.Join(',', AType.Bindings)) + '|' +
     BoolToStr(mWithImplementation, True);
   if FAncestors.TryGetValue(mKey, AAncestor) then
   begin
@@ -908,29 +967,37 @@ function TResolverTyping.NestedInScope(const AUnit: TUnitIndex; const AContainer
   const AMember: TResolvedSymbol; const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
 var
   mContainer: string;
+begin
+  Result := False;
+  mContainer := AContainer;
+  while not Result and (mContainer <> '') do
+  begin
+    Result := NestedInType(AUnit, mContainer, AMember, ATypeName, AArity, AType);
+    mContainer := Copy(mContainer, 1, LastDelimiter('.', mContainer) - 1);
+  end;
+end;
+
+function TResolverTyping.NestedInType(const AUnit: TUnitIndex; const AContainer: string;
+  const AMember: TResolvedSymbol; const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
+var
   mInherited: TResolvedSymbol;
   mPosition: Integer;
 begin
-  mContainer := AContainer;
-  while mContainer <> '' do
+  mPosition := NestedPosition(AUnit, AContainer, ATypeName, AArity, AMember);
+  if mPosition >= 0 then
   begin
-    mPosition := NestedPosition(AUnit, mContainer, ATypeName, AArity, AMember);
-    if mPosition >= 0 then
+    AType := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]);
+    AType.Bindings := AMember.Bindings;
+    Exit(True);
+  end;
+  // Der Bereich einer Klasse umfasst ihre Vorfahren.
+  for mInherited in InheritedTypes(AUnit, AContainer, AMember.Bindings) do
+  begin
+    if SameText(mInherited.Name, ATypeName) and HasArity(mInherited.TypeParams, AArity) then
     begin
-      AType := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]);
-      AType.Bindings := AMember.Bindings;
+      AType := mInherited;
       Exit(True);
     end;
-    // Der Bereich einer Klasse umfasst ihre Vorfahren.
-    for mInherited in InheritedTypes(AUnit, mContainer, AMember.Bindings) do
-    begin
-      if SameText(mInherited.Name, ATypeName) and HasArity(mInherited.TypeParams, AArity) then
-      begin
-        AType := mInherited;
-        Exit(True);
-      end;
-    end;
-    mContainer := Copy(mContainer, 1, LastDelimiter('.', mContainer) - 1);
   end;
   Result := False;
 end;

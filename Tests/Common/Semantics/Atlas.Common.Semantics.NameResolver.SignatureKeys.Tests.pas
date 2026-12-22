@@ -42,6 +42,9 @@ type
     /// Methode ohne: auch innerhalb von TArray&lt;…&gt; derselbe Schlüssel (#3927).</summary>
     [Test]
     procedure NestedTypesLoseTheirContainer;
+    /// <summary>Umlaute gehören zum Namen, wie im Lexer: Stückliste.TTeil ist TTeil (#3927).</summary>
+    [Test]
+    procedure PrefixesWithUmlautAreEqual;
   end;
 
 implementation
@@ -150,6 +153,18 @@ procedure TResolverSignatureKeysTests.NestedTypesLoseTheirContainer;
 begin
   Assert.AreEqual(KeyOf('TF.Setze', nil), KeyOf('TE.Setze', ['T=Eigen.TF.TItem']));
   Assert.AreNotEqual(KeyOf('TF.Setze', nil), KeyOf('TE.Setze', ['T=Eigen.TWert']));
+end;
+
+procedure TResolverSignatureKeysTests.PrefixesWithUmlautAreEqual;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText('unit Stückliste;'#10'interface'#10'type'#10 +
+    '  TTeil = class'#10'  end;'#10'  TA = class'#10 +
+    '    procedure Setze(A: Stückliste.TTeil; B: TArray<Stückliste.TTeil>);'#10'  end;'#10 +
+    '  TB = class'#10'    procedure Setze(A: TTeil; B: TArray<TTeil>);'#10'  end;'#10'implementation'#10'end.',
+    'C:\P\Stückliste.pas', nil));
+  Assert.IsTrue(FIndex.FindUnit('Stückliste', FUnit));
+  Assert.AreEqual(KeyOf('TB.Setze', nil), KeyOf('TA.Setze', nil));
+  Assert.AreEqual('TArray<TTeil>', TResolverUnqualify.TypeText(FIndex, 'TArray<Stückliste.TTeil>', ''));
 end;
 
 initialization

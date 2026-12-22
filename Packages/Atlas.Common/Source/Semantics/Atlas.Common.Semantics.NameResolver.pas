@@ -182,6 +182,9 @@ type
     /// <summary>Ist AName der Anfang eines Unit-Namens im Bereich (Atlas in Atlas.Core.Foo.Bar, Winapi in
     /// Winapi.Windows.TextOut)? Nach PinTree bzw. Resolve gültig.</summary>
     function IsUnitPrefix(const AName: string): Boolean;
+    /// <summary>Beginnt der Typname AChain mit einer Unit (Haupt.TFoo.TItem)? Dann meint er überall dasselbe; TItem
+    /// und TFoo.TItem hängen von der Stelle ab. Nach PinTree bzw. Resolve gültig.</summary>
+    function StartsWithUnit(const AChain: string): Boolean;
     /// <summary>Bricht die Vorfahrenkette der umgebenden Klasse an einem unbekannten Typ ab (Unit nicht im
     /// Index)? Dann kann ein Name geerbt sein (ClientWidth aus TControl). Nach PinTree bzw. Resolve gültig.</summary>
     function HasUnknownAncestor: Boolean;
@@ -416,6 +419,11 @@ end;
 function TNameResolver.IsUnitPrefix(const AName: string): Boolean;
 begin
   Result := FCore.Units.IsUnitPrefix(AName);
+end;
+
+function TNameResolver.StartsWithUnit(const AChain: string): Boolean;
+begin
+  Result := FCore.Units.StartsWithUnit(AChain);
 end;
 
 function TNameResolver.HasUnknownAncestor: Boolean;

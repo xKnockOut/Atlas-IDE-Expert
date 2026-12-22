@@ -57,6 +57,10 @@ type
     FOperators: TDictionary<string, Boolean>;
     /// <summary>Hat der Record AType einen class operator? AKnown False, wenn seine Unit nicht im Index ist.</summary>
     function HasOperators(const AType: TResolvedSymbol; out AKnown: Boolean): Boolean;
+    /// <summary>Setzt ABindings in den Typtext AText einen Namen ohne Unit ein, der kein eingebauter Typ ist? Das ist
+    /// ein lokaler Typ, einer aus einem generischen Typ, ein Typparameter oder ein unbekannter: An der Deklaration,
+    /// zu der AText gehört, kann derselbe Name etwas anderes heißen.</summary>
+    function HasForeignName(const AText: string; const ABindings: TArray<string>): Boolean;
     /// <summary>Knoten der Deklaration von ASymbol in dieser Datei; nil ohne und bei Schleifenvariablen.</summary>
     function DeclarationOf(const ASymbol: TResolvedSymbol): TSyntaxNode;
     /// <summary>Typtext einer Deklaration ohne Typnamen: aus dem Baum (lokal) oder dem Kopf im Index; '' ohne.
@@ -164,36 +168,6 @@ begin
   if StartsText('packed ', Result) then
   begin
     Result := Trim(Copy(Result, 8, MaxInt));
-  end;
-end;
-
-/// <summary>Setzt ABindings in den Typtext AText einen Namen ohne Unit ein, der kein eingebauter Typ ist? Das ist ein
-/// lokaler Typ, einer aus einem generischen Typ, ein Typparameter oder ein unbekannter: An der Deklaration, zu der
-/// AText gehört, kann derselbe Name etwas anderes heißen.</summary>
-function HasForeignName(const AText: string; const ABindings: TArray<string>): Boolean;
-var
-  mToken: TPascalToken;
-  mBound: TArray<TPascalToken>;
-  mText: string;
-  mIndex: Integer;
-begin
-  Result := False;
-  for mToken in CodeTokens(AText) do
-  begin
-    mText := TResolverText.Substitute(mToken.Text, ABindings);
-    if mText = mToken.Text then
-    begin
-      Continue;
-    end;
-    mBound := CodeTokens(mText);
-    for mIndex := 0 to High(mBound) do
-    begin
-      Result := Result or ((mBound[mIndex].Kind = TPascalTokenKind.Identifier) and
-        ((mIndex = 0) or not mBound[mIndex - 1].IsSymbol('.')) and
-        ((mIndex = High(mBound)) or not mBound[mIndex + 1].IsSymbol('.')) and
-        not SameText(mBound[mIndex].Text, 'TArray') and
-        not TLspConditionTypes.OfBuiltin(mBound[mIndex].Text).Known);
-    end;
   end;
 end;
 
@@ -367,6 +341,40 @@ begin
     end;
   end;
   FOperators.Add(mKey, Result);
+end;
+
+function TLspConditionTypes.HasForeignName(const AText: string; const ABindings: TArray<string>): Boolean;
+var
+  mToken: TPascalToken;
+  mBound: TArray<TPascalToken>;
+  mText, mChain: string;
+  mIndex: Integer;
+begin
+  Result := False;
+  for mToken in CodeTokens(AText) do
+  begin
+    mText := TResolverText.Substitute(mToken.Text, ABindings);
+    if mText = mToken.Text then
+    begin
+      Continue;
+    end;
+    mBound := CodeTokens(mText);
+    mChain := '';
+    for mIndex := 0 to High(mBound) do
+    begin
+      if (mBound[mIndex].Kind = TPascalTokenKind.Identifier) or mBound[mIndex].IsSymbol('.') then
+      begin
+        mChain := mChain + mBound[mIndex].Text;
+      end;
+      if (mChain <> '') and ((mIndex = High(mBound)) or not ((mBound[mIndex + 1].Kind = TPascalTokenKind.Identifier) or
+        mBound[mIndex + 1].IsSymbol('.'))) then
+      begin
+        Result := Result or not (SameText(mChain, 'TArray') or OfBuiltin(mChain).Known or
+          FResolver.StartsWithUnit(mChain));
+        mChain := '';
+      end;
+    end;
+  end;
 end;
 
 function TLspConditionTypes.DeclarationOf(const ASymbol: TResolvedSymbol): TSyntaxNode;

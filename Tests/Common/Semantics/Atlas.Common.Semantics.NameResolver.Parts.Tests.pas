@@ -60,6 +60,17 @@ type
     /// wenn die Unit von TListe ein anderes TItem hat (#3927).</summary>
     [Test]
     procedure TypingKeepsNestedTypeArguments;
+    /// <summary>TBaum&lt;Integer&gt; und TBaum&lt;TKunde&gt;: Der geschachtelte Vorfahr trägt die Typargumente der
+    /// gefragten Instanz, nicht die der ersten (#3927).</summary>
+    [Test]
+    procedure TypingKeepsInstancesApart;
+    /// <summary>Ein Typargument ohne eindeutigen Namen nimmt auch beim Vorfahren und beim Alias keinen gleichnamigen
+    /// Typ der fremden Unit an (#3927).</summary>
+    [Test]
+    procedure TypingKeepsUnnamedArgumentsOfAncestors;
+    /// <summary>TFoo.TItem ohne Unit davor, auch geerbt, über einen Alias und als Typargument (#3927).</summary>
+    [Test]
+    procedure TypingFindsTypesBehindTheirContainer;
     /// <summary>Unvollständiger Code beim Tippen: ein Vorfahr, der über die eigene Klasse führt.</summary>
     [Test]
     procedure TypingEndsForCircularAncestors;
@@ -413,13 +424,81 @@ begin
   Assert.AreEqual('Liste.TListe|T=TItem', TypeOfName('L'));
 end;
 
+procedure TResolverPartsTests.TypingKeepsInstancesApart;
+var
+  mName, mActual: string;
+  mBlatt, mType: TResolvedSymbol;
+  mOrder: TArray<string>;
+begin
+  for mActual in TArray<string>.Create('FZahlen,FKunden', 'FKunden,FZahlen') do
+  begin
+    OpenMain('unit Haupt;'#10'interface'#10'type'#10'  TKunde = class'#10'  end;'#10'  TBaum<T> = class'#10'  type'#10 +
+      '    TKnoten = class'#10'      Wert: T;'#10'    end;'#10'    TBlatt = class(TKnoten)'#10'    end;'#10 +
+      '  public'#10'    FBlatt: TBlatt;'#10'  end;'#10'  TFoo = class'#10'    FZahlen: TBaum<Integer>;'#10 +
+      '    FKunden: TBaum<TKunde>;'#10'  end;'#10'implementation'#10'begin'#10'  {M}'#10'end.' + mActual);
+    mOrder := nil;
+    for mName in mActual.Split([',']) do
+    begin
+      Assert.IsTrue(FCore.Lookup.ResolveTypeName('TFoo', FCore.Place.Current, True, mType));
+      Assert.IsTrue(FCore.Typing.TypeOf(FCore.Members.FindMembers(mType, mName)[0], mBlatt), mName);
+      Assert.IsTrue(FCore.Typing.TypeOf(FCore.Members.FindMembers(mBlatt, 'FBlatt')[0], mType), mName);
+      Assert.IsTrue(FCore.Typing.TypeOf(FCore.Members.FindMembers(mType, 'Wert')[0], mBlatt), mName);
+      mOrder := mOrder + [mName + '=' + mBlatt.Name];
+    end;
+    Assert.AreEqual(mActual.Replace('FZahlen', 'FZahlen=Integer').Replace('FKunden', 'FKunden=TKunde'),
+      string.Join(',', mOrder));
+  end;
+end;
+
+procedure TResolverPartsTests.TypingKeepsUnnamedArgumentsOfAncestors;
+var
+  mFields, mType: TResolvedSymbol;
+  mMembers: TArray<TResolvedSymbol>;
+  mName: string;
+begin
+  AddUnit('C:\P\Liste.pas', 'unit Liste;'#10'interface'#10'type'#10'  TItem = class'#10'  end;'#10 +
+    '  TListe<T> = class'#10'    Erster: T;'#10'  end;'#10'  TObjListe<T> = class(TListe<T>)'#10'  end;'#10 +
+    '  TAlias<T> = TListe<T>;'#10'implementation'#10'end.');
+  OpenMain('unit Haupt;'#10'interface'#10'uses Liste;'#10'type'#10'  TKiste<U> = class'#10'  type'#10 +
+    '    TItem = class'#10'    end;'#10'  public'#10'    FErbe: TObjListe<TItem>;'#10'    FAlias: TAlias<TItem>;'#10 +
+    '  end;'#10'implementation'#10'begin'#10'  {M}'#10'end.');
+  Assert.IsTrue(FCore.Lookup.ResolveTypeName('TKiste', FCore.Place.Current, True, mFields));
+  for mName in TArray<string>.Create('FErbe', 'FAlias') do
+  begin
+    Assert.IsTrue(FCore.Typing.TypeOf(FCore.Members.FindMembers(mFields, mName)[0], mType), mName);
+    mMembers := FCore.Members.FindMembers(mType, 'Erster');
+    Assert.AreEqual(1, Integer(Length(mMembers)), mName);
+    Assert.AreEqual('T=TItem', string.Join('|', mMembers[0].Bindings), mName);
+  end;
+end;
+
+procedure TResolverPartsTests.TypingFindsTypesBehindTheirContainer;
+begin
+  AddUnit('C:\P\Liste.pas', 'unit Liste;'#10'interface'#10'type'#10'  TFoo = class'#10'  type'#10 +
+    '    TItem = class'#10'    end;'#10'  end;'#10'  TListe<T> = class'#10'  end;'#10'implementation'#10'end.');
+  OpenMain('unit Haupt;'#10'interface'#10'uses Liste;'#10'type'#10'  TFoo = class'#10'  type'#10'    TItem = class'#10 +
+    '    end;'#10'  end;'#10'  TErbe = class(TFoo)'#10'  end;'#10'  TName = TErbe;'#10'  TBar = class'#10 +
+    '    FItem: TFoo.TItem;'#10'    FErbe: TErbe.TItem;'#10'    FName: TName.TItem;'#10 +
+    '    FFremd: Liste.TFoo.TItem;'#10'    FListe: TListe<TFoo.TItem>;'#10'    FFehlt: TFoo.TFehlt;'#10 +
+    '  end;'#10'implementation'#10'procedure Lauf(A: TFoo.TItem);'#10'begin'#10'  {M}'#10'end;'#10'end.');
+  Assert.AreEqual('Haupt.TFoo.TItem', TypeOfName('TBar.FItem'));
+  Assert.AreEqual('Haupt.TFoo.TItem', TypeOfName('TBar.FErbe'));
+  Assert.AreEqual('Haupt.TFoo.TItem', TypeOfName('TBar.FName'));
+  Assert.AreEqual('Liste.TFoo.TItem', TypeOfName('TBar.FFremd'));
+  Assert.AreEqual('Haupt.TFoo.TItem', TypeOfName('A'));
+  Assert.AreEqual('Liste.TListe|T=Haupt.TFoo.TItem', TypeOfName('TBar.FListe'));
+  Assert.AreEqual('', TypeOfName('TBar.FFehlt'));
+end;
+
 procedure TResolverPartsTests.TypingEndsForCircularAncestors;
 begin
   OpenMain('unit Haupt;'#10'interface'#10'uses Basis;'#10'type'#10'  TFoo = class(TFoo.TAlias)'#10'  type'#10 +
     '    TAlias = TBasis;'#10'  public'#10'    FItem: TBasis;'#10'  end;'#10'  TA = class(TB)'#10'    FA: TFehlt;'#10 +
-    '  end;'#10'  TB = class(TA)'#10'  end;'#10'implementation'#10'begin'#10'  {M}'#10'end.');
+    '  end;'#10'  TB = class(TA)'#10'  end;'#10 +
+    '  TC = class(TC.TFehlt)'#10'    FC: TC.TFehlt;'#10'  end;'#10'implementation'#10'begin'#10'  {M}'#10'end.');
   Assert.AreEqual('Basis.TBasis', TypeOfName('TFoo.FItem'));
   Assert.AreEqual('', TypeOfName('TA.FA'));
+  Assert.AreEqual('', TypeOfName('TC.FC'));
 end;
 
 procedure TResolverPartsTests.MembersIncludeInheritedOnes;

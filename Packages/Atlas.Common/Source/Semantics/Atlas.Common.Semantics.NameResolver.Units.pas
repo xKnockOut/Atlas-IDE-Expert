@@ -95,6 +95,8 @@ type
     function FindUnitRef(const AName: string; out AUnit: PUnitIndex): Boolean;
     /// <summary>Unit als Qualifizierer in einem Ausdruck (A.B.C): nachgeladen nur, wenn sie in uses steht.</summary>
     function FindQualifierUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Beginnt die Punktkette AChain mit dem Namen einer Unit (FindQualifierUnit)? False ohne Punkt.</summary>
+    function StartsWithUnit(const AChain: string): Boolean;
     /// <summary>Unit, in der AResolved deklariert ist.</summary>
     function UnitOf(const AResolved: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
     /// <summary>Units aus uses von AUnit, höchste Priorität zuerst (implementation, dann interface, jeweils von
@@ -389,6 +391,20 @@ begin
   end;
   FQualifierAnswers.Add(mKey, mAnswer);
   Result := mAnswer.Found;
+end;
+
+function TResolverUnits.StartsWithUnit(const AChain: string): Boolean;
+var
+  mDot: Integer;
+  mUnit: TUnitIndex;
+begin
+  Result := False;
+  mDot := Pos('.', AChain);
+  while not Result and (mDot > 0) do
+  begin
+    Result := FindQualifierUnit(Copy(AChain, 1, mDot - 1), mUnit);
+    mDot := Pos('.', AChain, mDot + 1);
+  end;
 end;
 
 function TResolverUnits.UnitOf(const AResolved: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;

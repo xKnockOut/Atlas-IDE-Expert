@@ -113,6 +113,16 @@ type
     /// <summary>Ein Kommentar oder eine Direktive in A.B ändert nicht, wessen Mitglied B ist.</summary>
     [Test]
     procedure CommentsInsideMemberAccess;
+    /// <summary>FZahlen und FPreds sind TBaum mit verschiedenen Typargumenten: Der Vorfahr von TBlatt gehört zur
+    /// jeweiligen Instanz.</summary>
+    [Test]
+    procedure InstancesOfGenericTypesStayApart;
+    /// <summary>FListe: TObjListe&lt;TEintrag&gt; mit einem TEintrag, das nur an seiner Stelle eindeutig ist, und
+    /// einem anderen in der Unit der Liste.</summary>
+    [Test]
+    procedure TypeArgumentsOfAncestorsStayUnknown;
+    [Test]
+    procedure TypesBehindTheirContainer;
   end;
 
 implementation
@@ -882,6 +892,51 @@ begin
   ExpectIn(TArray<string>.Create(cPunkt), cHauptText, 'call', ['FP.Breite = 1', 'FP^.Breite = 1', 'FQ.Breite = 1',
     'FP.Hoehe = 1', 'FP^.Hoehe = 1']);
   ExpectIn(TArray<string>.Create(cPunkt), cHauptText, '', ['FP.X = 1', 'FQ.X = 1']);
+end;
+
+procedure TLspConditionSafetyTests.InstancesOfGenericTypesStayApart;
+const
+  cHauptText = 'unit Haupt;'#10'interface'#10'type'#10'  TPred = reference to function: Boolean;'#10 +
+    '  TBaum<T> = class'#10'  type'#10'    TKnoten = class'#10'      Wert: T;'#10'    end;'#10 +
+    '    TBlatt = class(TKnoten)'#10'    end;'#10'  public'#10'    FBlatt: TBlatt;'#10'  end;'#10'  TFoo = class'#10 +
+    '    FZahlen: TBaum<Integer>;'#10'    FPreds: TBaum<TPred>;'#10'    procedure Lauf;'#10'  end;'#10 +
+    'implementation'#10'procedure TFoo.Lauf;'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(nil, cHauptText, 'call', ['(FZahlen.FBlatt.Wert = 1) and FPreds.FBlatt.Wert', 'FPreds.FBlatt.Wert']);
+  ExpectIn(nil, cHauptText, '', ['FZahlen.FBlatt.Wert = 1']);
+end;
+
+procedure TLspConditionSafetyTests.TypeArgumentsOfAncestorsStayUnknown;
+const
+  cListe = 'unit Basis;'#10'interface'#10'type'#10'  TEintrag = record'#10'    Wert: Integer;'#10'  end;'#10 +
+    '  TWeg = class'#10'  type'#10'    TEintrag = record'#10'      Wert: Integer;'#10'    end;'#10'  end;'#10 +
+    '  TListe<T> = class'#10'    Erster: T;'#10'    Alle: TArray<T>;'#10'  end;'#10 +
+    '  TObjListe<T> = class(TListe<T>)'#10'  end;'#10'  TAlias<T> = TListe<T>;'#10'implementation'#10'end.'#10;
+  cHauptText = 'unit Haupt;'#10'interface'#10'uses NichtDa;'#10'type'#10'  TKarte<U> = class'#10'  type'#10 +
+    '    TEintrag = record'#10'    private'#10'      function GetWert: Integer;'#10'    public'#10 +
+    '      property Wert: Integer read GetWert;'#10'    end;'#10'  public'#10 +
+    '    FListe: Basis.TObjListe<TEintrag>;'#10'    FAlias: Basis.TAlias<TEintrag>;'#10 +
+    '    FFremd: Basis.TObjListe<TWeg.TEintrag>;'#10'    FZahlen: Basis.TObjListe<Integer>;'#10 +
+    '    FAliasZahlen: Basis.TAlias<Integer>;'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10 +
+    'procedure TKarte<U>.Lauf;'#10'type'#10'  TEintrag = record'#10'    Zahl: Integer;'#10'  end;'#10'var'#10 +
+    '  L: Basis.TObjListe<TEintrag>;'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(TArray<string>.Create(cListe), cHauptText, 'unknown', ['FListe.Erster.Wert = 1',
+    'FListe.Alle[0].Wert = 1', 'FAlias.Erster.Wert = 1', 'FFremd.Erster.Wert = 1', 'L.Erster.Wert = 1']);
+  ExpectIn(TArray<string>.Create(cListe), cHauptText, '', ['FZahlen.Erster = 1', 'FZahlen.Alle[0] = 1',
+    'FAliasZahlen.Erster = 1', 'FListe = nil']);
+end;
+
+procedure TLspConditionSafetyTests.TypesBehindTheirContainer;
+const
+  cHauptText = 'unit Haupt;'#10'interface'#10'type'#10'  TFoo = class'#10'  public type'#10'    TArt = (Auf, Zu);'#10 +
+    '    TItem = record'#10'      Zahl: Integer;'#10'    private'#10'      function GetWert: Integer;'#10 +
+    '    public'#10'      property Wert: Integer read GetWert;'#10'    end;'#10'  end;'#10'implementation'#10 +
+    'procedure Lauf(const A: TFoo.TItem; const B: array of TFoo.TItem; C: TFoo.TArt);'#10'var'#10 +
+    '  L: TFoo.TItem;'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(nil, cHauptText, '', ['A.Zahl = 1', 'B[0].Zahl = 1', 'L.Zahl = 1', 'C = TFoo.TArt.Auf']);
+  ExpectIn(nil, cHauptText, 'getter', ['A.Wert = 1', 'B[0].Wert = 1', 'L.Wert = 1']);
 end;
 
 procedure TLspConditionSafetyTests.CommentsInsideMemberAccess;

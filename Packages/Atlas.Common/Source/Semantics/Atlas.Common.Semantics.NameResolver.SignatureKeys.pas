@@ -46,9 +46,11 @@ implementation
 uses
   System.SysUtils;
 
-const
-  cIdentifierStart: TSysCharSet = ['A'..'Z', 'a'..'z', '_', '&'];
-  cIdentifierChars: TSysCharSet = ['A'..'Z', 'a'..'z', '_', '0'..'9', '.', '&'];
+/// <summary>Kann eine Punktkette mit AC anfangen?</summary>
+function StartsChain(AC: Char): Boolean;
+begin
+  Result := TResolverText.IsChainChar(AC) and not CharInSet(AC, ['0'..'9', '.']);
+end;
 
 /// <summary>Typtext AText, jede Punktkette darin auf ihren letzten Namen gekürzt.</summary>
 function WithoutQualifiers(const AText: string): string;
@@ -60,7 +62,7 @@ begin
   while mIndex <= Length(AText) do
   begin
     mStart := mIndex;
-    while (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cIdentifierChars) do
+    while (mIndex <= Length(AText)) and TResolverText.IsChainChar(AText[mIndex]) do
     begin
       Inc(mIndex);
     end;
@@ -96,10 +98,10 @@ begin
   mIndex := 1;
   while mIndex <= Length(AText) do
   begin
-    if CharInSet(AText[mIndex], cIdentifierStart) then
+    if StartsChain(AText[mIndex]) then
     begin
       mStart := mIndex;
-      while (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cIdentifierChars) do
+      while (mIndex <= Length(AText)) and TResolverText.IsChainChar(AText[mIndex]) do
       begin
         Inc(mIndex);
       end;
@@ -161,10 +163,10 @@ function IsNameChain(const AText: string): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := (AText <> '') and CharInSet(AText[1], cIdentifierStart);
+  Result := (AText <> '') and StartsChain(AText[1]);
   for mIndex := 2 to Length(AText) do
   begin
-    Result := Result and CharInSet(AText[mIndex], cIdentifierChars);
+    Result := Result and TResolverText.IsChainChar(AText[mIndex]);
   end;
 end;
 
