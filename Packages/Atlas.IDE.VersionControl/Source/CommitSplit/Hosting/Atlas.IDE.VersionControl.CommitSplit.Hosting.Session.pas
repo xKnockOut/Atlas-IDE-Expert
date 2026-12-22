@@ -2,7 +2,7 @@
 /// zurücknehmen; ohne Open Tools API.</summary>
 /// <remarks>
 /// - Load fragt den Server nach dem Vorschlag zum aktiven Projekt und im Hintergrund, ob sich das letzte Aufteilen noch
-///   zurücknehmen lässt. Jedes Laden zählt FRun weiter; Antworten von davor verfallen.
+///   zurücknehmen lässt. Jedes Laden zählt RunCount weiter; Antworten von davor verfallen.
 /// - Jede Änderung steht sofort im Fenster. Nachrichten und Abhängigkeiten rechnet danach der Server neu; bis dahin ist
 ///   „Commits anlegen“ gesperrt. Es läuft höchstens eine Anfrage: Ändert sich inzwischen etwas, verfällt ihre Antwort,
 ///   und es folgt eine neue.
@@ -17,8 +17,10 @@ interface
 
 uses
   System.SysUtils,
+  Vcl.Forms,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
+  Atlas.ToolsApi.Windows.DockSession,
   Atlas.IDE.VersionControl.CommitSplit.Contract,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame,
@@ -28,9 +30,6 @@ type
   /// <summary>Fragt den Server mit den Argumenten AArguments; ADone bekommt die Antwort, '' ohne. False: kein Server.
   /// </summary>
   TAtlasCommitSplitAsk = reference to function(const AArguments: string; const ADone: TProc<string>): Boolean;
-
-  /// <summary>AWork im Hintergrund, ADone danach im Hauptthread; False, wenn nichts gestartet wurde.</summary>
-  TAtlasCommitSplitRun = reference to function(const AWork, ADone: TProc): Boolean;
 
   /// <summary>Was der Ablauf von außen bekommt (aus der Shell).</summary>
   TAtlasCommitSplitServices = record
@@ -42,7 +41,7 @@ type
     /// <summary>Anfrage an den Server.</summary>
     Ask: TAtlasCommitSplitAsk;
     /// <summary>Arbeit im Hintergrund.</summary>
-    Run: TAtlasCommitSplitRun;
+    Run: TAtlasDockRun;
     /// <summary>Verteiler der Arbeitskopie zu einem Ordner; nil ohne. Nur im Hintergrund.</summary>
     Open: TFunc<string, IAtlasVcsCommitSplit>;
     /// <summary>Projektdatei des aktiven Projekts; '' ohne.</summary>
@@ -56,12 +55,8 @@ type
   end;
 
   /// <summary>Zugang zum laufenden Ablauf.</summary>
-  IAtlasCommitSplitSession = interface
+  IAtlasCommitSplitSession = interface(IAtlasDockSession)
     ['{6D0C2F5A-91B4-4E73-8A2C-7F3E15B9D064}']
-    /// <summary>Verbindet den neuen Frame AFrame mit dem Ablauf und zeigt den Stand.</summary>
-    procedure Wire(AFrame: TAtlasCommitSplitFrame);
-    /// <summary>Hört auf: löst den Frame, spätere Ergebnisse verfallen.</summary>
-    procedure Close;
     /// <summary>Neuer Vorschlag für das aktive Projekt.</summary>
     procedure Load;
     /// <summary>Beim Zeigen des Fensters: Eine Aufteilung desselben Projekts bleibt und wird geprüft, sonst Load.
@@ -72,12 +67,9 @@ type
   end;
 
   /// <summary>Ablauf des Fensters; lebt, bis das letzte Ergebnis aus dem Hintergrund da ist.</summary>
-  TAtlasCommitSplitSession = class(TInterfacedObject, IAtlasCommitSplitSession)
+  TAtlasCommitSplitSession = class(TAtlasDockSession, IAtlasDockSession, IAtlasCommitSplitSession)
   private
     FServices: TAtlasCommitSplitServices;
-    FClosed: Boolean;
-    /// <summary>Zählt jedes Laden; Ergebnisse von davor verfallen.</summary>
-    FRun: Integer;
     /// <summary>Eine Anfrage an den Server läuft.</summary>
     FAsking: Boolean;
     /// <summary>Seit der laufenden Anfrage hat sich die Aufteilung geändert.</summary>
@@ -91,10 +83,6 @@ type
     FView: TAtlasCommitSplitView;
     { IAtlasCommitSplitSession }
     /// <inheritdoc/>
-    procedure Wire(AFrame: TAtlasCommitSplitFrame);
-    /// <inheritdoc/>
-    procedure Close;
-    /// <inheritdoc/>
     procedure Load;
     /// <inheritdoc/>
     procedure Refresh;
@@ -104,8 +92,6 @@ type
     function Frame: TAtlasCommitSplitFrame;
     /// <summary>Rückrufe des Fensters.</summary>
     function Handlers: TAtlasCommitSplitHandlers;
-    /// <summary>Gilt ein Ergebnis aus dem Lauf ARun noch?</summary>
-    function Current(ARun: Integer): Boolean;
     /// <summary>Ist gerade eine Datei der Arbeitskopie im Editor geändert und nicht gespeichert?</summary>
     function HasUnsaved: Boolean;
     /// <summary>Meldung über dem Baum.</summary>
@@ -141,6 +127,13 @@ type
     procedure Word(AGroup: Integer; const AText: string);
     /// <summary>Block ABlock im Editor zeigen.</summary>
     procedure OpenBlock(ABlock: Integer);
+  protected
+    /// <inheritdoc/>
+    function CurrentFrame: TCustomFrame; override;
+    /// <inheritdoc/>
+    procedure Attach(AFrame: TCustomFrame); override;
+    /// <inheritdoc/>
+    procedure Detach(AFrame: TCustomFrame); override;
   public
     /// <summary>Ablauf mit den Diensten AServices, noch ohne Fenster.</summary>
     constructor Create(const AServices: TAtlasCommitSplitServices);
@@ -179,36 +172,29 @@ begin
   FServices := AServices;
 end;
 
-procedure TAtlasCommitSplitSession.Wire(AFrame: TAtlasCommitSplitFrame);
+function TAtlasCommitSplitSession.CurrentFrame: TCustomFrame;
 begin
-  if not FClosed then
-  begin
-    AFrame.Bind(Handlers);
-    Show;
-  end;
+  Result := FServices.Frame();
 end;
 
-procedure TAtlasCommitSplitSession.Close;
-var
-  mFrame: TAtlasCommitSplitFrame;
+procedure TAtlasCommitSplitSession.Attach(AFrame: TCustomFrame);
 begin
-  mFrame := Frame;
-  FClosed := True;
-  Inc(FRun);
-  if mFrame <> nil then
+  TAtlasCommitSplitFrame(AFrame).Bind(Handlers);
+  Show;
+end;
+
+procedure TAtlasCommitSplitSession.Detach(AFrame: TCustomFrame);
+begin
+  if AFrame <> nil then
   begin
-    mFrame.Unbind;
+    TAtlasCommitSplitFrame(AFrame).Unbind;
   end;
   FServices := Default(TAtlasCommitSplitServices);
 end;
 
 function TAtlasCommitSplitSession.Frame: TAtlasCommitSplitFrame;
 begin
-  Result := nil;
-  if not FClosed then
-  begin
-    Result := FServices.Frame();
-  end;
+  Result := TAtlasCommitSplitFrame(LiveFrame);
 end;
 
 function TAtlasCommitSplitSession.Handlers: TAtlasCommitSplitHandlers;
@@ -256,11 +242,6 @@ begin
     end;
 end;
 
-function TAtlasCommitSplitSession.Current(ARun: Integer): Boolean;
-begin
-  Result := not FClosed and (ARun = FRun);
-end;
-
 function TAtlasCommitSplitSession.HasUnsaved: Boolean;
 var
   mRoot, mFile: string;
@@ -304,7 +285,7 @@ end;
 
 procedure TAtlasCommitSplitSession.EnsureData;
 begin
-  if FRun = 0 then
+  if RunCount = 0 then
   begin
     Load;
   end;
@@ -338,7 +319,7 @@ begin
   begin
     Exit;
   end;
-  Inc(FRun);
+  NextRun;
   FAsking := False;
   FAskAgain := False;
   FUnsaved := False;
@@ -369,7 +350,7 @@ begin
     Exit;
   end;
   mKeep := Self;
-  mRun := FRun;
+  mRun := RunCount;
   FAsking := True;
   if FServices.Ask(FServices.Plan.Arguments(TLspUris.FromPath(FProject), FView.Data),
     procedure(AAnswer: string)
@@ -491,7 +472,7 @@ var
 begin
   mKeep := Self;
   mDone := ADone;
-  mRun := FRun;
+  mRun := RunCount;
   Result := FServices.Run(AWork,
     procedure
     begin

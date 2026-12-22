@@ -107,8 +107,12 @@ type
     /// </summary>
     procedure MatchKind(ATypes: Boolean);
     procedure MatchTypes;
+    /// <summary>Teile von AParts, die am Durchgang für ATypes teilnehmen und noch frei sind; AIndexes: ihre
+    /// Stellen.</summary>
+    function FreeParts(const AParts: TArray<TStructuredPart>; ATypes, AOld: Boolean;
+      out AIndexes: TArray<Integer>): TArray<TMatchPart>;
     /// <summary>Typen von AParts ohne Gegenstück (AMatched), die Mitglieder haben, samt allen darin: je Teil der
-    /// äußerste solche Typ oder -1.</summary>
+    /// äußerste solche Typ oder -1. Eine Vorwärtsdeklaration sammelt nichts.</summary>
     class function Folded(const AParts: TArray<TStructuredPart>; const AMatched: TArray<Boolean>): TArray<Integer>;
       static;
     /// <summary>Reihe, in der ein Stück von APart steht; '' ohne.</summary>
@@ -117,7 +121,10 @@ type
     procedure FindMoves;
     procedure MoveRow(ARow: TList<TRowItem>);
     class function LinesOf(const APart: TStructuredPart): TArray<TStructuredLines>; static;
-    /// <summary>Zeilen des Typs AIndex mit allen Rümpfen der Teile, die AFolded ihm zuschlägt.</summary>
+    /// <summary>Zeilen von APart; ein Typ steht von der Überschrift bis end da.</summary>
+    class function BlocksOf(const APart: TStructuredPart): TArray<TStructuredLines>; static;
+    /// <summary>Zeilen des Typs AIndex, dahinter die der Teile, die AFolded ihm zuschlägt und die nicht in ihm stehen
+    /// (Rümpfe, Vorwärtsdeklaration, Fassung in einem anderen Zweig).</summary>
     class function FoldedLines(const AParts: TArray<TStructuredPart>; const AFolded: TArray<Integer>;
       AIndex: Integer): TArray<TStructuredLines>; static;
     function NodeOfNew(AIndex: Integer): TStructuredNode;
@@ -158,6 +165,18 @@ end;
 function Matchable(const APart: TStructuredPart; ATypes: Boolean): Boolean;
 begin
   Result := ((APart.Kind = TStructuredPartKind.TypeDecl) = ATypes) and not IsEmpty(APart);
+end;
+
+/// <summary>Stehen die Zeilen ALines in einem Typ aus ATypes?</summary>
+function Inside(ATypes: TList<TStructuredLines>; const ALines: TStructuredLines): Boolean;
+var
+  mType: TStructuredLines;
+begin
+  Result := False;
+  for mType in ATypes do
+  begin
+    Result := Result or ((ALines.First >= mType.First) and (ALines.Last <= mType.Last));
+  end;
 end;
 
 { TTreeBuilder }
@@ -234,6 +253,41 @@ begin
   end;
 end;
 
+function TTreeBuilder.FreeParts(const AParts: TArray<TStructuredPart>; ATypes, AOld: Boolean;
+  out AIndexes: TArray<Integer>): TArray<TMatchPart>;
+var
+  mIndex, mCount: Integer;
+  mOwnerKey: string;
+  mTaken: Boolean;
+begin
+  Result := nil;
+  AIndexes := nil;
+  SetLength(Result, Length(AParts));
+  SetLength(AIndexes, Length(AParts));
+  mCount := 0;
+  for mIndex := 0 to High(AParts) do
+  begin
+    mOwnerKey := AParts[mIndex].OwnerKey;
+    if AOld then
+    begin
+      mOwnerKey := Translated(mOwnerKey);
+      mTaken := FTaken[mIndex];
+    end
+    else
+    begin
+      mTaken := FMatches[mIndex].Old >= 0;
+    end;
+    if not mTaken and Matchable(AParts[mIndex], ATypes) then
+    begin
+      Result[mCount] := MatchPartOf(AParts[mIndex], mOwnerKey);
+      AIndexes[mCount] := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+  SetLength(AIndexes, mCount);
+end;
+
 procedure TTreeBuilder.MatchKind(ATypes: Boolean);
 var
   mOldParts, mNewParts: TArray<TMatchPart>;
@@ -241,26 +295,8 @@ var
   mFound: TArray<TPartMatch>;
   mIndex: Integer;
 begin
-  mOldParts := nil;
-  mOldIndexes := nil;
-  for mIndex := 0 to High(FOld) do
-  begin
-    if not FTaken[mIndex] and Matchable(FOld[mIndex], ATypes) then
-    begin
-      mOldParts := mOldParts + [MatchPartOf(FOld[mIndex], Translated(FOld[mIndex].OwnerKey))];
-      mOldIndexes := mOldIndexes + [mIndex];
-    end;
-  end;
-  mNewParts := nil;
-  mNewIndexes := nil;
-  for mIndex := 0 to High(FNew) do
-  begin
-    if (FMatches[mIndex].Old < 0) and Matchable(FNew[mIndex], ATypes) then
-    begin
-      mNewParts := mNewParts + [MatchPartOf(FNew[mIndex], FNew[mIndex].OwnerKey)];
-      mNewIndexes := mNewIndexes + [mIndex];
-    end;
-  end;
+  mOldParts := FreeParts(FOld, ATypes, True, mOldIndexes);
+  mNewParts := FreeParts(FNew, ATypes, False, mNewIndexes);
   mFound := TPartMatching.Match(mOldParts, mNewParts);
   for mIndex := 0 to High(mFound) do
   begin
@@ -304,9 +340,19 @@ begin
   try
     for mIndex := 0 to High(AParts) do
     begin
-      if (AParts[mIndex].Kind = TStructuredPartKind.TypeDecl) and not AMatched[mIndex] then
+      // Eine Vorwärtsdeklaration hat einen Namen; ihre Klasse kommt noch.
+      if (AParts[mIndex].Kind = TStructuredPartKind.TypeDecl) and (AParts[mIndex].Name = '') then
       begin
-        mTypes.TryAdd(AParts[mIndex].OwnerKey, mIndex);
+        mType := mIndex;
+        if AMatched[mIndex] then
+        begin
+          // Den Typ gibt es in beiden Ständen: Was darin neu ist, steht für sich.
+          mType := -1;
+        end;
+        if (mType < 0) or not mTypes.ContainsKey(AParts[mIndex].OwnerKey) then
+        begin
+          mTypes.AddOrSetValue(AParts[mIndex].OwnerKey, mType);
+        end;
       end;
     end;
     for mIndex := 0 to High(AParts) do
@@ -315,7 +361,7 @@ begin
       mOwner := AParts[mIndex].OwnerKey;
       while mOwner <> '' do
       begin
-        if mTypes.TryGetValue(mOwner, mType) and not AMatched[mIndex] then
+        if mTypes.TryGetValue(mOwner, mType) and (mType >= 0) and not AMatched[mIndex] then
         begin
           Result[mIndex] := mType;
         end;
@@ -454,31 +500,53 @@ begin
   end;
 end;
 
+class function TTreeBuilder.BlocksOf(const APart: TStructuredPart): TArray<TStructuredLines>;
+begin
+  Result := LinesOf(APart);
+  if APart.Kind = TStructuredPartKind.TypeDecl then
+  begin
+    SetLength(Result, 1);
+    Result[0].First := APart.FirstLine;
+    Result[0].Last := APart.LastLine;
+  end;
+end;
+
 class function TTreeBuilder.FoldedLines(const AParts: TArray<TStructuredPart>; const AFolded: TArray<Integer>;
   AIndex: Integer): TArray<TStructuredLines>;
 var
-  mIndex: Integer;
-  mPiece: TStructuredPiece;
+  mFound, mTypes: TList<TStructuredLines>;
   mLines: TStructuredLines;
+  mIndex: Integer;
 begin
-  mLines.First := AParts[AIndex].FirstLine;
-  mLines.Last := AParts[AIndex].LastLine;
-  Result := [mLines];
-  for mIndex := 0 to High(AParts) do
-  begin
-    if AFolded[mIndex] <> AIndex then
+  mTypes := nil;
+  mFound := TList<TStructuredLines>.Create;
+  try
+    mTypes := TList<TStructuredLines>.Create;
+    mFound.AddRange(BlocksOf(AParts[AIndex]));
+    mTypes.AddRange(mFound.ToArray);
+    for mIndex := 0 to High(AParts) do
     begin
-      Continue;
-    end;
-    for mPiece in AParts[mIndex].Pieces do
-    begin
-      if mPiece.IsBody then
+      if (AFolded[mIndex] <> AIndex) or (mIndex = AIndex) then
       begin
-        mLines.First := mPiece.FirstLine;
-        mLines.Last := mPiece.LastLine;
-        Result := Result + [mLines];
+        Continue;
+      end;
+      for mLines in BlocksOf(AParts[mIndex]) do
+      begin
+        if Inside(mTypes, mLines) then
+        begin
+          Continue;
+        end;
+        mFound.Add(mLines);
+        if AParts[mIndex].Kind = TStructuredPartKind.TypeDecl then
+        begin
+          mTypes.Add(mLines);
+        end;
       end;
     end;
+    Result := mFound.ToArray;
+  finally
+    mTypes.Free;
+    mFound.Free;
   end;
 end;
 
@@ -487,8 +555,12 @@ procedure TTreeBuilder.Compared(const AOld, ANew: TStructuredPart; const AMatch:
 begin
   if Translated(AOld.OwnerKey) <> ANew.OwnerKey then
   begin
-    // Der Typ davor ist ein anderer, nicht nur umbenannt.
-    ANode.OldName := AOld.Owner + '.' + AOld.Name;
+    // Der Typ davor ist ein anderer, nicht nur umbenannt; eine freie Routine hat keinen.
+    ANode.OldName := AOld.Name;
+    if AOld.Owner <> '' then
+    begin
+      ANode.OldName := AOld.Owner + '.' + AOld.Name;
+    end;
   end
   else if AOld.Name <> ANew.Name then
   begin
@@ -610,9 +682,10 @@ end;
 
 { TStructuredTree }
 
-/// <summary>Zerlegt AText; False mit der Zeile des Fehlers, wenn er sich weder aus allen noch aus den aktiven Zweigen
-/// lesen lässt.</summary>
-function Decompose(const AText: string; out AParts: TArray<TStructuredPart>; out AFailedLine: Integer): Boolean;
+/// <summary>Zerlegt AText, gelesen aus allen bzw. nur aus den aktiven Zweigen (AActive); False mit der Zeile des
+/// Fehlers, wenn er sich so nicht lesen lässt.</summary>
+function Decompose(const AText: string; AActive: Boolean; out AParts: TArray<TStructuredPart>;
+  out AFailedLine: Integer): Boolean;
 var
   mTree: TSyntaxTree;
 begin
@@ -623,13 +696,15 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Parse(AText);
+  if AActive then
+  begin
+    mTree := TSyntaxTreeCache.ParseFile('', AText);
+  end
+  else
+  begin
+    mTree := TSyntaxTreeCache.Parse(AText);
+  end;
   try
-    if Length(mTree.Diagnostics) > 0 then
-    begin
-      FreeAndNil(mTree);
-      mTree := TSyntaxTreeCache.ParseFile('', AText);
-    end;
     Result := Length(mTree.Diagnostics) = 0;
     if Result then
     begin
@@ -648,10 +723,18 @@ class function TStructuredTree.Compare(const AOldText, ANewText: string): TStruc
 var
   mOld, mNew: TArray<TStructuredPart>;
   mBuilder: TTreeBuilder;
+  mActive: Boolean;
 begin
   Result := Default(TStructuredTreeResult);
-  Result.OldFailed := not Decompose(AOldText, mOld, Result.FailedLine);
-  Result.Parsed := not Result.OldFailed and Decompose(ANewText, mNew, Result.FailedLine);
+  for mActive := False to True do
+  begin
+    // Beide Seiten aus denselben Zweigen: Sonst fehlte auf einer, was nur im inaktiven Zweig steht.
+    if not Result.Parsed then
+    begin
+      Result.OldFailed := not Decompose(AOldText, mActive, mOld, Result.FailedLine);
+      Result.Parsed := not Result.OldFailed and Decompose(ANewText, mActive, mNew, Result.FailedLine);
+    end;
+  end;
   if not Result.Parsed then
   begin
     Exit;

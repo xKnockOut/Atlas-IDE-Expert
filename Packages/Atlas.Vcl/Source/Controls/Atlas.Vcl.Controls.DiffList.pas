@@ -90,7 +90,6 @@ implementation
 uses
   System.Types,
   System.Math,
-  Vcl.Clipbrd,
   Vcl.Graphics,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Controls.Helpers,
@@ -342,14 +341,8 @@ begin
 end;
 
 procedure TAtlasDiffList.CopySelection;
-var
-  mText: string;
 begin
-  mText := SelectedText;
-  if mText <> '' then
-  begin
-    Clipboard.AsText := mText;
-  end;
+  TAtlasControls.CopyText(SelectedText);
 end;
 
 procedure TAtlasDiffList.DblClick;

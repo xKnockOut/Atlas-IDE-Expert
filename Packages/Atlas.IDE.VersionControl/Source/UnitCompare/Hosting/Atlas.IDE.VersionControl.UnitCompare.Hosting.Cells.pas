@@ -160,6 +160,18 @@ begin
   end;
 end;
 
+/// <summary>Ist kein Eintrag gezählt?</summary>
+function NothingCounted(const ACounts: TAtlasCompareCounts): Boolean;
+var
+  mCount: Integer;
+begin
+  Result := True;
+  for mCount in ACounts do
+  begin
+    Result := Result and (mCount = 0);
+  end;
+end;
+
 /// <summary>Zahlen aus ACounts in Worten; ohne AAll nur die, die nicht 0 sind.</summary>
 function CountTexts(const ACounts: TAtlasCompareCounts; AAll: Boolean): TArray<string>;
 const
@@ -179,6 +191,14 @@ begin
       Append(Result, F(cIds[mIndex], [ACounts[cOrder[mIndex]]]));
     end;
   end;
+end;
+
+/// <summary>Neue und entfallene Zeilen aus ATotals in Worten.</summary>
+function LineTexts(const ATotals: TAtlasCompareTotals): TArray<string>;
+begin
+  Result := nil;
+  Append(Result, F(TAtlasUnitCompareTextId.LinesAdded, [ATotals.LinesAdded]));
+  Append(Result, F(TAtlasUnitCompareTextId.LinesRemoved, [ATotals.LinesRemoved]));
 end;
 
 { Units }
@@ -352,10 +372,18 @@ begin
   end;
   if AView.LinesOnly then
   begin
-    Exit(F(TAtlasUnitCompareTextId.LinesAdded, [AView.Totals.LinesAdded]) + cDot +
-      F(TAtlasUnitCompareTextId.LinesRemoved, [AView.Totals.LinesRemoved]));
+    Exit(string.Join(cDot, LineTexts(AView.Totals)));
   end;
-  mParts := CountTexts(AView.Totals.States, True);
+  mParts := nil;
+  if AView.Totals.LinesAdded + AView.Totals.LinesRemoved > 0 then
+  begin
+    // Units, die der Server nicht zerlegt hat, stehen nur mit ihren Zeilen da.
+    mParts := LineTexts(AView.Totals);
+  end;
+  if (mParts = nil) or not NothingCounted(AView.Totals.States) then
+  begin
+    mParts := CountTexts(AView.Totals.States, True) + mParts;
+  end;
   if AView.Totals.NewUnits > 0 then
   begin
     Append(mParts, TAtlasUnitCompareTexts.Counted(TAtlasUnitCompareTextId.CountNewUnitOne,
@@ -395,6 +423,12 @@ begin
   end;
 end;
 
+/// <summary>Zeilen von AText ohne ihre Enden: Git liefert LF, Editor und Platte haben CRLF.</summary>
+function Unended(const AText: string): string;
+begin
+  Result := AText.Replace(#13#10, #10).Replace(#13, #10);
+end;
+
 /// <summary>Leertext der einzigen Unit AUnit, wenn der Baum keine Zeile hat.</summary>
 function UnitEmptyText(const AUnit: TAtlasCompareUnit): string;
 var
@@ -415,7 +449,7 @@ begin
     Result := TAtlasUnitCompareTexts.Counted(TAtlasUnitCompareTextId.EmptyMovedOne,
       TAtlasUnitCompareTextId.EmptyMoved, mMoved);
   end
-  else if AUnit.OldText <> AUnit.NewText then
+  else if Unended(AUnit.OldText) <> Unended(AUnit.NewText) then
   begin
     Result := T(TAtlasUnitCompareTextId.EmptySpace);
   end;

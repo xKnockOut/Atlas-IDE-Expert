@@ -363,9 +363,9 @@ Till: receipts can be printed again (#412)
 "Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
 
 - Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
-- The tree on the left: unit, class, entry with its state (changed with line count before and after, new, removed, moved with direction, renamed?). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
+- The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
 - "Changes only" hides equal entries, "Hide moved" those that only moved (default from `vcs.structuredDiff.hideMoved`).
-- On the right are only the lines of the selected entry, removed and new ones colored, long equal stretches folded. Ctrl+C copies the selected lines, F7 and F8 jump to the previous and next change, F5 reads again. Enter, double-click or "Go to" opens the entry in the editor.
+- On the right are only the lines of the selected entry, removed and new ones colored, with its position before and after above them. The comparison of the whole unit leaves out long equal stretches. Ctrl+C copies the selected lines, F7 and F8 jump to the previous and next change, F5 reads again. Enter, double-click or "Go to code" opens the entry in the editor.
 - If a version cannot be parsed or the Atlas server is not running, Atlas shows the whole unit compared by lines and names the reason.
 - Unsaved changes in the editor count.
 

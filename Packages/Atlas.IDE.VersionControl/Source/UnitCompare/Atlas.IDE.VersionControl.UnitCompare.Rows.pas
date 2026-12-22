@@ -117,7 +117,8 @@ begin
         mKnown.AddOrSetValue(mKey, mAt);
         Inc(mCount);
       end;
-      if IsOwner(mEntries[mIndex]) then
+      // Gibt es den Typ in zwei Zweigen von $IFDEF, steht der zweite unter dem ersten.
+      if IsOwner(mEntries[mIndex]) and (Result[mAt].Own < 0) then
       begin
         Result[mAt].Own := mIndex;
       end

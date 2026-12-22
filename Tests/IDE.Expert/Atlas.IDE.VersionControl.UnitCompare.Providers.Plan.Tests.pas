@@ -52,6 +52,10 @@ type
     /// <summary>Rechts stehen die Zeilen der geänderten Klasse selbst, sonst die ihrer sichtbaren Mitglieder.</summary>
     [Test]
     procedure RowsNameShownEntries;
+    /// <summary>Zwei Typen gleichen Namens (Zweige von $IFDEF): Der zweite steht unter dem ersten, nichts geht
+    /// verloren.</summary>
+    [Test]
+    procedure RowsKeepSecondTypeOfSameName;
     /// <summary>Zählung je Zustand, dazu neue, entfernte und noch nicht verglichene Units.</summary>
     [Test]
     procedure TotalsCountStatesAndUnits;
@@ -258,6 +262,21 @@ begin
   Assert.AreEqual(-1, mRows[0].Entry);
 end;
 
+procedure TAtlasUnitComparePlanTests.RowsKeepSecondTypeOfSameName;
+var
+  mFilter: TAtlasCompareFilter;
+  mRows: TArray<TAtlasCompareRow>;
+begin
+  mFilter := Default(TAtlasCompareFilter);
+  mFilter.OnlyChanges := True;
+  mRows := FPlan.Rows([UnitWith(cClass.Replace('same', 'changed') + ',' + cClass)], False, mFilter);
+  Assert.AreEqual(1, Integer(Length(mRows)));
+  Assert.AreEqual(0, mRows[0].Entry);
+  mRows := FPlan.Rows([UnitWith(cClass + ',' + cClass.Replace('same', 'changed'))], False, mFilter);
+  Assert.AreEqual(2, Integer(Length(mRows)));
+  Assert.AreEqual(1, mRows[1].Entry);
+end;
+
 procedure TAtlasUnitComparePlanTests.TotalsCountStatesAndUnits;
 var
   mNew, mRemoved, mLines: TAtlasCompareUnit;
@@ -265,6 +284,7 @@ var
 begin
   mNew := Default(TAtlasCompareUnit);
   mNew.Kind := TAtlasCompareUnitKind.NewUnit;
+  mNew.LinesAdded := 40;
   mRemoved := Default(TAtlasCompareUnit);
   mRemoved.Kind := TAtlasCompareUnitKind.RemovedUnit;
   mLines := Default(TAtlasCompareUnit);

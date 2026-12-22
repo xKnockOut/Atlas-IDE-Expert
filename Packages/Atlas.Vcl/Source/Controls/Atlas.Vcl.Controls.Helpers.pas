@@ -58,6 +58,13 @@ type
     /// <summary>Data des gewählten Knotens von ATree als Zahl (Index in die Zeilen des Besitzers); -1 ohne Auswahl.
     /// </summary>
     class function SelectedIndex(ATree: TTreeView): Integer; static;
+    /// <summary>Data von ANode als Index in ACount Zeilen des Besitzers; -1 ohne Knoten oder hinter der letzten Zeile
+    /// (der Baum wird gerade neu gefüllt).</summary>
+    class function RowIndex(ANode: TTreeNode; ACount: Integer): Integer; static;
+    /// <summary>AText in die Zwischenablage; ein leerer Text lässt sie, wie sie ist.</summary>
+    class procedure CopyText(const AText: string); static;
+    /// <summary>Ruft AHandler, wenn er gesetzt ist (Rückruf eines Fensters an seinen Ablauf).</summary>
+    class procedure Call(const AHandler: TProc); static;
     /// <summary>Bildschirmpunkt unter der linken unteren Ecke von AControl (dort klappt ein Menü auf).</summary>
     class function BelowLeft(AControl: TControl): TPoint; static;
     /// <summary>Caption von ALabel, wenn es sichtbar ist; sonst ''.</summary>
@@ -75,6 +82,7 @@ implementation
 
 uses
   Winapi.Windows,
+  Vcl.Clipbrd,
   Vcl.Forms;
 
 { TAtlasControls }
@@ -171,6 +179,31 @@ begin
   if ATree.Selected <> nil then
   begin
     Result := Integer(NativeInt(ATree.Selected.Data));
+  end;
+end;
+
+class function TAtlasControls.RowIndex(ANode: TTreeNode; ACount: Integer): Integer;
+begin
+  Result := -1;
+  if (ANode <> nil) and (NativeInt(ANode.Data) < ACount) then
+  begin
+    Result := Integer(NativeInt(ANode.Data));
+  end;
+end;
+
+class procedure TAtlasControls.CopyText(const AText: string);
+begin
+  if AText <> '' then
+  begin
+    Clipboard.AsText := AText;
+  end;
+end;
+
+class procedure TAtlasControls.Call(const AHandler: TProc);
+begin
+  if Assigned(AHandler) then
+  begin
+    AHandler();
   end;
 end;
 

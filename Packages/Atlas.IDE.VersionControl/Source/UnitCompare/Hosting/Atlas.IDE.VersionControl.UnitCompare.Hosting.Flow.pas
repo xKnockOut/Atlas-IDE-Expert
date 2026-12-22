@@ -52,6 +52,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Windows.DockSession,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts;
 
@@ -101,7 +102,7 @@ begin
     end, TAtlasUnitCompareFrame,
     procedure(AFrame: TCustomFrame)
     begin
-      FSession.Wire(TAtlasUnitCompareFrame(AFrame));
+      FSession.Wire(AFrame);
       // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch die Unit offen).
       TAtlasMainThread.ForceQueue(TAtlasFeature.UnitCompare, FillRestored);
     end);
@@ -109,12 +110,8 @@ end;
 
 class procedure TAtlasIdeUnitCompare.Uninstall;
 begin
-  if FSession <> nil then
-  begin
-    FSession.Close;
-    FSession := nil;
-  end;
-  FreeAndNil(FDock);
+  TAtlasDockSession.Release(FSession, FDock);
+  FSession := nil;
 end;
 
 class function TAtlasIdeUnitCompare.Reveal: Boolean;
@@ -164,10 +161,7 @@ end;
 
 class procedure TAtlasIdeUnitCompare.ThemeChanged;
 begin
-  if FDock <> nil then
-  begin
-    FDock.ApplyTheme;
-  end;
+  TAtlasDockSession.ApplyTheme(FDock);
 end;
 
 class function TAtlasIdeUnitCompare.Enabled: Boolean;

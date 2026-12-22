@@ -45,9 +45,18 @@ type
     /// <summary>Die alte Seite einer umbenannten Unit steht unter ihrem früheren Namen.</summary>
     [Test]
     procedure RenamedUnitReadsOldName;
-    /// <summary>Eine neue Unit fragt nicht nach dem alten Stand, eine fehlende Datei ist entfernt.</summary>
+    /// <summary>Eine neue Unit fragt nicht nach dem alten Stand; eine Datei, die von der Platte gelöscht wurde, ist
+    /// entfernt.</summary>
     [Test]
     procedure MissingSides;
+    /// <summary>Fehlt eine Seite, die es laut der Liste geben muss, ist die Unit unlesbar statt neu oder
+    /// entfernt.</summary>
+    [Test]
+    procedure KnownSidesMustBeReadable;
+    /// <summary>Umbenannt und noch nicht übertragen bzw. im Commit selbst: Die alte Seite steht unter dem früheren
+    /// Namen.</summary>
+    [Test]
+    procedure RenamedUnitIsNotNew;
     /// <summary>Ohne Arbeitskopie, ohne Abzweigpunkt und auf dem Trunk gibt es keinen Vergleich.</summary>
     [Test]
     procedure NoStandNoUnits;
@@ -249,13 +258,62 @@ begin
   Assert.AreEqual<Integer>(0, Length(FRunner.Calls), 'neu: kein Aufruf');
   Assert.AreEqual(Ord(TAtlasCompareUnitKind.NewUnit), Ord(mUnit.Kind));
   FRunner.Answer('show', 'unit Foo;');
-  mUnit := Default(TAtlasCompareUnit);
-  mUnit.FileName := Under('src/Foo.pas');
-  mUnit := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, '');
+  mUnit := FStands.Read(Query(TAtlasCompareSource.LastCommit)).Units[0];
   Assert.AreEqual(Ord(TAtlasCompareUnitKind.RemovedUnit), Ord(mUnit.Kind), 'nicht auf der Platte');
   mUnit.Kind := TAtlasCompareUnitKind.NewUnit;
   mUnit := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, '');
   Assert.AreEqual(Ord(TAtlasCompareProgress.Unreadable), Ord(mUnit.Progress), 'weder alt noch neu');
+end;
+
+procedure TAtlasUnitCompareStandsTests.KnownSidesMustBeReadable;
+var
+  mUnit, mRead: TAtlasCompareUnit;
+begin
+  Open(False);
+  mUnit := Default(TAtlasCompareUnit);
+  mUnit.FileName := Under('src/Foo.pas');
+  FRunner.Answer('show', 'unit Foo;');
+  mRead := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, '');
+  Assert.AreEqual(Ord(TAtlasCompareProgress.Unreadable), Ord(mRead.Progress), 'nicht auf der Platte');
+  Open(False);
+  FRunner.Fail('show');
+  mRead := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, 'unit Foo;');
+  Assert.AreEqual(Ord(TAtlasCompareProgress.Unreadable), Ord(mRead.Progress), 'kein alter Stand');
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.Both), Ord(mRead.Kind));
+  mUnit.Kind := TAtlasCompareUnitKind.RemovedUnit;
+  mRead := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, '');
+  Assert.AreEqual(Ord(TAtlasCompareProgress.Unreadable), Ord(mRead.Progress), 'entfernt');
+end;
+
+procedure TAtlasUnitCompareStandsTests.RenamedUnitIsNotNew;
+const
+  cRenamed = 'R097'#0'src/Alt.pas'#0'src/Foo.pas'#0;
+var
+  mQuery: TAtlasCompareQuery;
+  mUnit: TAtlasCompareUnit;
+begin
+  Open(False);
+  FRunner.Fail('HEAD:src/Foo.pas');
+  FRunner.Answer('HEAD:src/Alt.pas', 'unit Alt;');
+  FRunner.Answer('diff', cRenamed);
+  mQuery := Query(TAtlasCompareSource.LastCommit);
+  mQuery.NewText := 'unit Foo;';
+  mUnit := FStands.Read(mQuery).Units[0];
+  Assert.AreEqual('unit Alt; > unit Foo;', mUnit.OldText + ' > ' + mUnit.NewText);
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.Both), Ord(mUnit.Kind));
+  Assert.AreEqual(Under('src/Alt.pas'), mUnit.OldFileName);
+  Open(False);
+  FRunner.Answer('^1', cPoint + #10);
+  FRunner.Answer('rev-parse', cCommit + #10);
+  FRunner.Fail(cPoint + ':src/Foo.pas');
+  FRunner.Answer(cPoint + ':src/Alt.pas', 'davor');
+  FRunner.Answer('--diff-filter=R ' + cPoint + ' ' + cCommit, cRenamed);
+  FRunner.Answer('show ' + cCommit, 'danach');
+  mQuery := Query(TAtlasCompareSource.Commit);
+  mQuery.Revision := cCommit;
+  mUnit := FStands.Read(mQuery).Units[0];
+  Assert.AreEqual('davor > danach', mUnit.OldText + ' > ' + mUnit.NewText);
+  Assert.AreEqual(Under('src/Alt.pas'), mUnit.OldFileName);
 end;
 
 procedure TAtlasUnitCompareStandsTests.NoStandNoUnits;

@@ -165,7 +165,8 @@ type
     RemovedUnits: Integer;
     /// <summary>Units, die noch nicht verglichen sind.</summary>
     Waiting: Integer;
-    /// <summary>Neue und entfallene Zeilen der Units, die nur nach Zeilen verglichen werden.</summary>
+    /// <summary>Neue und entfallene Zeilen der Units, die es in beiden Ständen gibt und die nur nach Zeilen
+    /// verglichen werden.</summary>
     LinesAdded: Integer;
     LinesRemoved: Integer;
   end;
@@ -198,7 +199,7 @@ type
     /// <summary>Stände zu AQuery; bei BranchPoint nur die Liste der Units.</summary>
     function Read(const AQuery: TAtlasCompareQuery): TAtlasCompareReading;
     /// <summary>AUnit mit beiden Texten: alt aus dem Stand AReading.Stand, neu AEditorText bzw. ohne ihn von der
-    /// Platte. Fehlt eine Seite, obwohl es sie geben müsste, Unreadable.</summary>
+    /// Platte. Fehlt eine Seite, die es laut AUnit.Kind gibt, Unreadable.</summary>
     function ReadUnit(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
       const AEditorText: string): TAtlasCompareUnit;
   end;

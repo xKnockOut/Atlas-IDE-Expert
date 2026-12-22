@@ -34,6 +34,10 @@ type
     /// <summary>Branch neben dem Trunk des Projekts, Datei mit ihrem Pfad unter dem Branch.</summary>
     [Test]
     procedure SvnReadsOtherBranch;
+    /// <summary>Eine Datei, deren Löschung schon übertragen ist, kennt die Arbeitskopie nicht mehr: Atlas liest sie
+    /// unter der Adresse des Branches.</summary>
+    [Test]
+    procedure SvnReadsFileDeletedInBranch;
     /// <summary>Gelöschter Branch und Repository ohne trunk und branches: Failed.</summary>
     [Test]
     procedure SvnMissingBranchHasNoStand;
@@ -260,6 +264,29 @@ begin
   Assert.AreEqual('unit A;', TEncoding.UTF8.GetString(mContent));
   Assert.AreEqual('cat ^/Kasse/trunk/src/A.pas@57 --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
   AssertNoStand(SvnVcs(mRunnerRef), 'branch:-x', '');
+end;
+
+procedure TAtlasVcsComparisonTests.SvnReadsFileDeletedInBranch;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Fail('cat -r 41 src/Weg.pas@');
+  mRunner.Answer('relative-url .', '^/Kasse/branches/x'#10);
+  mRunner.Answer('cat ^/', 'unit Weg;');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, SvnVcs(mRunnerRef).ContentAt(Under('src/Weg.pas'),
+    TAtlasVcsBaseStand.Make('41', ''), mContent));
+  Assert.AreEqual('unit Weg;', TEncoding.UTF8.GetString(mContent));
+  Assert.AreEqual('cat ^/Kasse/branches/x/src/Weg.pas@41 --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Fail('cat');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, SvnVcs(mRunnerRef).ContentAt(Under('src/Weg.pas'),
+    TAtlasVcsBaseStand.Make('', ''), mContent));
+  Assert.AreEqual<Integer>(1, Length(mRunner.Calls), 'BASE steht in der Arbeitskopie');
 end;
 
 procedure TAtlasVcsComparisonTests.SvnMissingBranchHasNoStand;

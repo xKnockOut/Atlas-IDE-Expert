@@ -1,7 +1,7 @@
 ﻿/// <summary>Ablauf des Fensters „Atlas-Vergleich“ (#2055): Stände lesen, vom Server vergleichen lassen, zeigen; ohne
 /// Open Tools API.</summary>
 /// <remarks>
-/// - Compare liest die Stände im Hintergrund, danach fragt es den Server nach dem Vergleich. Jeder Aufruf zählt FRun
+/// - Compare liest die Stände im Hintergrund, danach fragt es den Server nach dem Vergleich. Jeder Aufruf zählt RunCount
 ///   weiter; Ergebnisse von davor verfallen.
 /// - Beim Branch stehen zuerst die Namen der geänderten Units da. Ihre Texte liest und vergleicht der Ablauf eine nach
 ///   der anderen und zeigt den Stand höchstens jede Sekunde, weil jedes Mal der Baum neu entsteht.
@@ -15,7 +15,9 @@ interface
 
 uses
   System.SysUtils,
+  Vcl.Forms,
   System.Diagnostics,
+  Atlas.ToolsApi.Windows.DockSession,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame;
@@ -24,9 +26,6 @@ type
   /// <summary>Fragt den Server mit den Argumenten AArguments; ADone bekommt die Antwort, '' ohne. False: kein Server.
   /// </summary>
   TAtlasUnitCompareAsk = reference to function(const AArguments: string; const ADone: TProc<string>): Boolean;
-
-  /// <summary>AWork im Hintergrund, ADone danach im Hauptthread; False, wenn nichts gestartet wurde.</summary>
-  TAtlasUnitCompareRun = reference to function(const AWork, ADone: TProc): Boolean;
 
   /// <summary>Was der Ablauf von außen bekommt (aus der Shell).</summary>
   TAtlasUnitCompareServices = record
@@ -39,7 +38,7 @@ type
     /// <summary>Anfrage an den Server.</summary>
     Ask: TAtlasUnitCompareAsk;
     /// <summary>Arbeit im Hintergrund.</summary>
-    Run: TAtlasUnitCompareRun;
+    Run: TAtlasDockRun;
     /// <summary>Unit im Editor; '' ohne oder bei einer anderen Datei.</summary>
     ActiveUnit: TFunc<string>;
     /// <summary>Projektdatei des aktiven Projekts in einer Arbeitskopie; '' ohne.</summary>
@@ -53,12 +52,8 @@ type
   end;
 
   /// <summary>Zugang zum laufenden Ablauf.</summary>
-  IAtlasUnitCompareSession = interface
+  IAtlasUnitCompareSession = interface(IAtlasDockSession)
     ['{A2E8D7C1-5B34-4F60-9C1E-83D06B7F45A9}']
-    /// <summary>Verbindet den neuen Frame AFrame mit dem Ablauf und zeigt den Stand.</summary>
-    procedure Wire(AFrame: TAtlasUnitCompareFrame);
-    /// <summary>Hört auf: löst den Frame, spätere Ergebnisse verfallen.</summary>
-    procedure Close;
     /// <summary>Vergleicht die Stände zu AQuery.</summary>
     procedure Compare(const AQuery: TAtlasCompareQuery);
     /// <summary>Unit im Editor gegen den letzten Commit.</summary>
@@ -70,12 +65,9 @@ type
   end;
 
   /// <summary>Ablauf des Fensters; lebt, bis das letzte Ergebnis aus dem Hintergrund da ist.</summary>
-  TAtlasUnitCompareSession = class(TInterfacedObject, IAtlasUnitCompareSession)
+  TAtlasUnitCompareSession = class(TAtlasDockSession, IAtlasDockSession, IAtlasUnitCompareSession)
   private
     FServices: TAtlasUnitCompareServices;
-    FClosed: Boolean;
-    /// <summary>Zählt jeden Vergleich; Ergebnisse von davor verfallen.</summary>
-    FRun: Integer;
     /// <summary>Einstellung „Verschobene ausblenden“, wie zuletzt übernommen.</summary>
     FHideMoved: Boolean;
     /// <summary>Stände in Arbeit; gezeigt wird FView.Reading.</summary>
@@ -85,10 +77,6 @@ type
     /// <summary>Gezeigter Stand.</summary>
     FView: TAtlasUnitCompareView;
     { IAtlasUnitCompareSession }
-    /// <inheritdoc/>
-    procedure Wire(AFrame: TAtlasUnitCompareFrame);
-    /// <inheritdoc/>
-    procedure Close;
     /// <inheritdoc/>
     procedure Compare(const AQuery: TAtlasCompareQuery);
     /// <inheritdoc/>
@@ -101,8 +89,6 @@ type
     function Frame: TAtlasUnitCompareFrame;
     /// <summary>Rückrufe des Fensters.</summary>
     function Handlers: TAtlasUnitCompareHandlers;
-    /// <summary>Gilt ein Ergebnis aus dem Lauf ARun noch?</summary>
-    function Current(ARun: Integer): Boolean;
     /// <summary>Stand zeigen.</summary>
     procedure Show;
     /// <summary>Zeilen und Zählung zu FView neu bestimmen und zeigen.</summary>
@@ -129,6 +115,13 @@ type
     procedure Measured(AIndex: Integer; const AUnit: TAtlasCompareUnit);
     /// <summary>FReading zeigen.</summary>
     procedure Publish;
+  protected
+    /// <inheritdoc/>
+    function CurrentFrame: TCustomFrame; override;
+    /// <inheritdoc/>
+    procedure Attach(AFrame: TCustomFrame); override;
+    /// <inheritdoc/>
+    procedure Detach(AFrame: TCustomFrame); override;
   public
     /// <summary>Ablauf mit den Diensten AServices, noch ohne Fenster; AHideMoved: Einstellung „Verschobene
     /// ausblenden“.</summary>
@@ -157,36 +150,29 @@ begin
   FView.Filter.HideMoved := AHideMoved;
 end;
 
-procedure TAtlasUnitCompareSession.Wire(AFrame: TAtlasUnitCompareFrame);
+function TAtlasUnitCompareSession.CurrentFrame: TCustomFrame;
 begin
-  if not FClosed then
-  begin
-    AFrame.Bind(Handlers);
-    Show;
-  end;
+  Result := FServices.Frame();
 end;
 
-procedure TAtlasUnitCompareSession.Close;
-var
-  mFrame: TAtlasUnitCompareFrame;
+procedure TAtlasUnitCompareSession.Attach(AFrame: TCustomFrame);
 begin
-  mFrame := Frame;
-  FClosed := True;
-  Inc(FRun);
-  if mFrame <> nil then
+  TAtlasUnitCompareFrame(AFrame).Bind(Handlers);
+  Show;
+end;
+
+procedure TAtlasUnitCompareSession.Detach(AFrame: TCustomFrame);
+begin
+  if AFrame <> nil then
   begin
-    mFrame.Unbind;
+    TAtlasUnitCompareFrame(AFrame).Unbind;
   end;
   FServices := Default(TAtlasUnitCompareServices);
 end;
 
 function TAtlasUnitCompareSession.Frame: TAtlasUnitCompareFrame;
 begin
-  Result := nil;
-  if not FClosed then
-  begin
-    Result := FServices.Frame();
-  end;
+  Result := TAtlasUnitCompareFrame(LiveFrame);
 end;
 
 function TAtlasUnitCompareSession.Handlers: TAtlasUnitCompareHandlers;
@@ -225,11 +211,6 @@ begin
     end;
 end;
 
-function TAtlasUnitCompareSession.Current(ARun: Integer): Boolean;
-begin
-  Result := not FClosed and (ARun = FRun);
-end;
-
 procedure TAtlasUnitCompareSession.Show;
 var
   mFrame: TAtlasUnitCompareFrame;
@@ -260,7 +241,7 @@ end;
 
 procedure TAtlasUnitCompareSession.EnsureData;
 begin
-  if FRun = 0 then
+  if RunCount = 0 then
   begin
     CompareActive;
   end;
@@ -351,7 +332,7 @@ var
 begin
   mKeep := Self;
   mDone := ADone;
-  mRun := FRun;
+  mRun := RunCount;
   Result := FServices.Run(AWork,
     procedure
     begin
@@ -369,7 +350,7 @@ var
   mReading: TAtlasCompareReading;
   mStamp: string;
 begin
-  Inc(FRun);
+  NextRun;
   mStamp := FView.Stamp;
   mQuery := AQuery;
   FView.Query := mQuery;
@@ -455,18 +436,21 @@ procedure TAtlasUnitCompareSession.ReadTexts(AIndex: Integer);
 var
   mStands: IAtlasUnitCompareStands;
   mReading: TAtlasCompareReading;
-  mUnit: TAtlasCompareUnit;
+  mAsked, mUnit: TAtlasCompareUnit;
   mText: string;
 begin
   mStands := FServices.Stands;
-  mUnit := FReading.Units[AIndex];
+  mAsked := FReading.Units[AIndex];
+  // Scheitert das Lesen mit einer Ausnahme, bleibt es dabei.
+  mUnit := mAsked;
+  mUnit.Progress := TAtlasCompareProgress.Unreadable;
   mReading := FReading;
   mReading.Units := nil;
   mText := FServices.EditorText(mUnit.FileName);
   if not Work(
     procedure
     begin
-      mUnit := mStands.ReadUnit(mReading, mUnit, mText);
+      mUnit := mStands.ReadUnit(mReading, mAsked, mText);
     end,
     procedure
     begin
@@ -481,7 +465,6 @@ begin
       end;
     end) then
   begin
-    mUnit.Progress := TAtlasCompareProgress.Unreadable;
     Measured(AIndex, mUnit);
   end;
 end;
@@ -493,8 +476,14 @@ var
   mRun: Integer;
 begin
   mKeep := Self;
-  mRun := FRun;
+  mRun := RunCount;
   mUnit := FReading.Units[AIndex];
+  if mUnit.Kind <> TAtlasCompareUnitKind.Both then
+  begin
+    // Eine neue oder entfernte Unit hat nichts, womit der Server sie vergleichen könnte.
+    Measured(AIndex, FServices.Plan.ByLines(mUnit, TAtlasCompareReason.None));
+    Exit;
+  end;
   if not FServices.Ask(FServices.Plan.Arguments(mUnit),
     procedure(AAnswer: string)
     begin

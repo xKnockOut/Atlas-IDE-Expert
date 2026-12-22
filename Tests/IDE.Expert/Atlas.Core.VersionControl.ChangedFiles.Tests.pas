@@ -23,6 +23,9 @@ type
     /// <summary>SVN ohne Stand vergleicht mit BASE; nur Zahlen gelten als Revision.</summary>
     [Test]
     procedure SvnDefaultsToBase;
+    /// <summary>Früherer Name nach einer Umbenennung zwischen zwei Ständen; SVN kennt keinen.</summary>
+    [Test]
+    procedure NamesOldFileOfRename;
     /// <summary>Ein gescheiterter oder unlesbarer Aufruf liefert keine halbe Liste.</summary>
     [Test]
     procedure FailureHasNoFiles;
@@ -135,6 +138,34 @@ begin
   Assert.AreEqual('diff --summarize --xml -r BASE . --non-interactive', mRunner.Calls[0]);
   Assert.AreEqual('', Since(mVcs, '3:HEAD', TAtlasVcsOutcome.Failed));
   Assert.AreEqual<Integer>(2, Length(mRunner.Calls));
+end;
+
+procedure TAtlasVcsChangedFilesTests.NamesOldFileOfRename;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+  mFiles: IAtlasVcsChangedFiles;
+  mOld: string;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe');
+  mRunner.Answer('diff', 'R100'#0'X.pas'#0'Y.pas'#0'R092'#0'Alt.pas'#0'Neu.pas'#0);
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsChangedFiles, mFiles));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mFiles.RenamedFrom(Under('Neu.pas'), 'a41', 'b52', mOld));
+  Assert.AreEqual(Under('Alt.pas'), mOld);
+  Assert.AreEqual(cGitPrefix + 'diff --name-status -z -M --diff-filter=R a41 b52 --', mRunner.Calls[0]);
+  mFiles.RenamedFrom(Under('Alt.pas'), '', '', mOld);
+  Assert.AreEqual('', mOld);
+  Assert.AreEqual(cGitPrefix + 'diff --name-status -z -M --diff-filter=R HEAD --', mRunner.Calls[1]);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mFiles.RenamedFrom(Under('Neu.pas'), 'a41', '--output=x',
+    mOld));
+  mFiles := nil;
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunner, 'svn.exe');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsChangedFiles, mFiles));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mFiles.RenamedFrom(Under('Neu.pas'), '3', '4', mOld));
+  Assert.AreEqual('', mOld);
+  Assert.AreEqual<Integer>(0, Length(mRunner.Calls));
 end;
 
 procedure TAtlasVcsChangedFilesTests.FailureHasNoFiles;

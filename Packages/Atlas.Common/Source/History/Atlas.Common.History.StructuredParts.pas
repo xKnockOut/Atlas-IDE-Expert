@@ -46,7 +46,8 @@ type
     Owner: string;
     /// <summary>Owner als Teil des Schlüssels: klein geschrieben, Typparameter als Zahl.</summary>
     OwnerKey: string;
-    /// <summary>Anzeigename ohne Owner: „Toggle(string, TItem)“, „FA, FB“; bei Typen und beim Rest leer.</summary>
+    /// <summary>Anzeigename ohne Owner: „Toggle(string, TItem)“, „FA, FB“; bei Typen und beim Rest leer, bei einer
+    /// Vorwärtsdeklaration cForwardName.</summary>
     Name: string;
     /// <summary>Name ohne Parameter und Typparameter für die Zuordnung bei geänderter Signatur, klein geschrieben;
     /// leer, wenn es keine gibt.</summary>
@@ -99,6 +100,8 @@ const
   /// <summary>Token einer Sichtbarkeit: gehört zu keinem Teil und zählt nicht.</summary>
   cIgnored = -2;
   cLine = #10;
+  /// <summary>Schlüssel und Anzeigename einer Vorwärtsdeklaration (TFoo = class;).</summary>
+  cForwardName = 'forward';
   /// <summary>Schlüssel in der Unit: Art, Typ davor, Name.</summary>
   cKeyFormat = '%d|%s|%s';
   cClass = 'class';
@@ -633,11 +636,11 @@ begin
   mKey := '';
   if (mType <> nil) and (mType.Kind = TSyntaxKind.ForwardType) then
   begin
-    mKey := 'forward';
+    mKey := cForwardName;
   end;
   mFirst := Leading(AStart);
   mLast := Trailing(LastToken(ANode));
-  mIndex := NewPart(TStructuredPartKind.TypeDecl, mScope, '', mKey);
+  mIndex := NewPart(TStructuredPartKind.TypeDecl, mScope, mKey, mKey);
   mPart := FParts[mIndex];
   mPart.ShortName := FTokens[mName.FirstToken].Text.ToLower;
   mPart.Content := NodeText(ANode);

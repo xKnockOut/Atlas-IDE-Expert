@@ -23,6 +23,8 @@ type
     Query: TAtlasCompareQuery;
     /// <summary>Gelesene Units mit dem Text aus dem Editor, z. B. „U1.pas=neu|“.</summary>
     ReadUnits: string;
+    /// <summary>ReadUnit scheitert mit einer Ausnahme.</summary>
+    Broken: Boolean;
     function Read(const AQuery: TAtlasCompareQuery): TAtlasCompareReading;
     function ReadUnit(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
       const AEditorText: string): TAtlasCompareUnit;
@@ -86,6 +88,12 @@ type
     /// <summary>Beim Branch werden die Units eine nach der anderen gelesen und verglichen.</summary>
     [Test]
     procedure BranchComparesUnitsInTurn;
+    /// <summary>Scheitert das Lesen einer Unit im Hintergrund, steht das da statt „unverändert“.</summary>
+    [Test]
+    procedure FailedUnitIsNotSame;
+    /// <summary>Neue und entfernte Units brauchen keinen Server und zeigen keine Einträge.</summary>
+    [Test]
+    procedure NewUnitNeedsNoServer;
     /// <summary>„Aktualisieren“ lässt den alten Vergleich stehen, bis der neue da ist.</summary>
     [Test]
     procedure RefreshKeepsOldUntilDone;
@@ -135,6 +143,10 @@ function TFakeCompareStands.ReadUnit(const AReading: TAtlasCompareReading; const
   const AEditorText: string): TAtlasCompareUnit;
 begin
   ReadUnits := ReadUnits + ExtractFileName(AUnit.FileName) + '=' + AEditorText + '|';
+  if Broken then
+  begin
+    raise EConvertError.Create('Kodierung');
+  end;
   Result := AUnit;
   Result.OldText := 'a'#10'b';
   Result.NewText := 'b'#10'B'#10'a';
@@ -162,7 +174,13 @@ begin
     function(const AWork, ADone: TProc): Boolean
     begin
       Result := True;
-      AWork();
+      try
+        AWork();
+      except
+        // Wie TAtlasBackgroundJobs: Eine Ausnahme im Hintergrund hält das Ergebnis nicht auf.
+        on EConvertError do
+          Result := True;
+      end;
       if FHold then
       begin
         FHeld := ADone;
@@ -347,6 +365,26 @@ begin
   Reply;
   Assert.AreEqual(5, Integer(FFrame.Tree.Items.Count));
   Assert.DoesNotContain(FFrame.StatusLabel.Caption, 'noch verglichen');
+end;
+
+procedure TAtlasUnitCompareSessionTests.FailedUnitIsNotSame;
+begin
+  FStands.Broken := True;
+  FFrame.BaseBox.ItemIndex := 1;
+  FFrame.BaseBox.OnChange(FFrame.BaseBox);
+  Assert.AreEqual(0, FAskCount);
+  Assert.Contains(FFrame.Tree.Items[0].Text, 'nicht lesbar');
+end;
+
+procedure TAtlasUnitCompareSessionTests.NewUnitNeedsNoServer;
+begin
+  FStands.Reading.Units[0].Kind := TAtlasCompareUnitKind.NewUnit;
+  FFrame.BaseBox.ItemIndex := 1;
+  FFrame.BaseBox.OnChange(FFrame.BaseBox);
+  Assert.AreEqual(0, FAskCount);
+  Assert.AreEqual(1, Integer(FFrame.Tree.Items.Count));
+  Assert.Contains(FFrame.Tree.Items[0].Text, 'neue Unit');
+  Assert.IsTrue(Length(FFrame.Lines.Lines) > 0);
 end;
 
 procedure TAtlasUnitCompareSessionTests.RefreshKeepsOldUntilDone;

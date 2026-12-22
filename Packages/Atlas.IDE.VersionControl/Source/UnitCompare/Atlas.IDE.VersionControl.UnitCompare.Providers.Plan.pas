@@ -204,8 +204,12 @@ begin
     Inc(Result.NewUnits, Ord(mUnit.Kind = TAtlasCompareUnitKind.NewUnit));
     Inc(Result.RemovedUnits, Ord(mUnit.Kind = TAtlasCompareUnitKind.RemovedUnit));
     Inc(Result.Waiting, Ord(mUnit.Progress = TAtlasCompareProgress.Waiting));
-    Inc(Result.LinesAdded, mUnit.LinesAdded);
-    Inc(Result.LinesRemoved, mUnit.LinesRemoved);
+    if mUnit.Kind = TAtlasCompareUnitKind.Both then
+    begin
+      // Neue und entfernte Units zählen als Unit, nicht nach Zeilen.
+      Inc(Result.LinesAdded, mUnit.LinesAdded);
+      Inc(Result.LinesRemoved, mUnit.LinesRemoved);
+    end;
   end;
 end;
 

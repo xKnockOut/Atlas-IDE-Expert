@@ -67,6 +67,7 @@
 ///   ContentAt    show &lt;Commit&gt;:&lt;Pfad&gt;
 /// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), ohne Netz:
 ///   ChangesSince diff --name-status -z -M &lt;Commit&gt; --, dann ls-files -z --others --exclude-standard
+///   RenamedFrom  diff --name-status -z -M --diff-filter=R &lt;alt&gt; [&lt;neu&gt;] --
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
@@ -170,6 +171,10 @@ type
     function BranchCommit(const AName: string; out ACommit: string): TAtlasVcsOutcome;
     /// <summary>Gemeinsamer Vorgänger von HEAD und dem Hauptbranch AMainBranch ('' = main, sonst master).</summary>
     function BranchPoint(const AMainBranch: string; out ACommit: string): TAtlasVcsOutcome;
+    /// <summary>Geänderte Dateien zwischen den Ständen AStands (einer: gegen die Arbeitskopie), Umbenennungen
+    /// erkannt; AOptions kommt vor die Stände.</summary>
+    function NameStatus(const AStands, AOptions: TArray<string>;
+      out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
   public
     /// <summary>Teil des Ganzen AController mit dessen Wurzel ARoot und Befehl ACommand (gehört dem Ganzen).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; ACommand: TAtlasVcsCommand);
@@ -188,6 +193,8 @@ type
     { IAtlasVcsChangedFiles }
     /// <inheritdoc/>
     function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function RenamedFrom(const AFileName, AOldRevision, ANewRevision: string; out AOldName: string): TAtlasVcsOutcome;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
@@ -1527,38 +1534,56 @@ begin
   end;
 end;
 
+function TAtlasGitComparisonPart.NameStatus(const AStands, AOptions: TArray<string>;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+var
+  mStand: string;
+  mOutput: TBytes;
+begin
+  AChanges := nil;
+  for mStand in AStands do
+  begin
+    if not SafeName(mStand) then
+    begin
+      Exit(TAtlasVcsOutcome.Failed);
+    end;
+  end;
+  Result := RunGit(FCommand, TArray<string>.Create('diff', '--name-status', '-z', '-M') + AOptions + AStands +
+    TArray<string>.Create('--'), mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    AChanges := TAtlasGitParser.ParseNameStatus(VcsUtf8(mOutput), FRoot);
+  except
+    on EAtlasVcsParse do
+      Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
 function TAtlasGitComparisonPart.ChangesSince(const ARevision: string;
   out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
 var
-  mRevision, mPath: string;
+  mPath: string;
   mOutput: TBytes;
+  mFound: TArray<TAtlasVcsChange>;
   mChanges: TList<TAtlasVcsChange>;
   mChange: TAtlasVcsChange;
 begin
   AChanges := nil;
-  mRevision := RevisionOrHead(ARevision);
-  if not SafeName(mRevision) then
+  Result := NameStatus(TArray<string>.Create(RevisionOrHead(ARevision)), nil, mFound);
+  if Result = TAtlasVcsOutcome.Ok then
   begin
-    Exit(TAtlasVcsOutcome.Failed);
+    Result := RunGit(FCommand, ['ls-files', '-z', '--others', '--exclude-standard'], mOutput);
   end;
-  Result := RunGit(FCommand, ['diff', '--name-status', '-z', '-M', mRevision, '--'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   mChanges := TList<TAtlasVcsChange>.Create;
   try
-    try
-      mChanges.AddRange(TAtlasGitParser.ParseNameStatus(VcsUtf8(mOutput), FRoot));
-    except
-      on EAtlasVcsParse do
-        Exit(TAtlasVcsOutcome.Failed);
-    end;
-    Result := RunGit(FCommand, ['ls-files', '-z', '--others', '--exclude-standard'], mOutput);
-    if Result <> TAtlasVcsOutcome.Ok then
-    begin
-      Exit;
-    end;
+    mChanges.AddRange(mFound);
     mChange := Default(TAtlasVcsChange);
     mChange.Kind := TAtlasVcsChangeKind.Untracked;
     mChange.Unstaged := True;
@@ -1570,6 +1595,29 @@ begin
     AChanges := mChanges.ToArray;
   finally
     mChanges.Free;
+  end;
+end;
+
+function TAtlasGitComparisonPart.RenamedFrom(const AFileName, AOldRevision, ANewRevision: string;
+  out AOldName: string): TAtlasVcsOutcome;
+var
+  mStands: TArray<string>;
+  mChanges: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+begin
+  AOldName := '';
+  mStands := TArray<string>.Create(RevisionOrHead(AOldRevision));
+  if ANewRevision <> '' then
+  begin
+    mStands := mStands + TArray<string>.Create(ANewRevision);
+  end;
+  Result := NameStatus(mStands, TArray<string>.Create('--diff-filter=R'), mChanges);
+  for mChange in mChanges do
+  begin
+    if SameFileName(mChange.Path, AFileName) then
+    begin
+      AOldName := mChange.OldPath;
+    end;
   end;
 end;
 

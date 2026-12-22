@@ -49,6 +49,13 @@ type
     [Test]
     procedure NewAndRemovedClassesAreOneEntry;
     /// <summary>Gleicher Text, andere Sichtbarkeit: geändert, mit altem Ort.</summary>
+    /// <summary>Eine Vorwärtsdeklaration ist ein eigener Eintrag und verdeckt weder die Klasse noch ihre
+    /// Mitglieder.</summary>
+    [Test]
+    procedure ForwardDeclarationIsItsOwnEntry;
+    /// <summary>Eine neue Klasse zeigt auch ihre Vorwärtsdeklaration und die Fassung im anderen Zweig.</summary>
+    [Test]
+    procedure NewClassShowsAllItsLines;
     [Test]
     procedure VisibilityIsAChange;
     [Test]
@@ -67,6 +74,12 @@ type
     /// <summary>Fehler nur in einem inaktiven Zweig: verglichen wird, was der Compiler liest.</summary>
     [Test]
     procedure BrokenInactiveBranchIsNoObstacle;
+    /// <summary>Lässt sich nur ein Stand nicht aus allen Zweigen lesen, gelten für beide die aktiven.</summary>
+    [Test]
+    procedure BothSidesReadTheSameBranches;
+    /// <summary>Wird eine freie Routine zur Methode, steht ihr alter Name ohne Punkt da.</summary>
+    [Test]
+    procedure OldNameOfFreeRoutineHasNoDot;
   end;
 
 implementation
@@ -279,6 +292,43 @@ begin
   Assert.AreEqual('alt 4-8 10-13 neu', LinesOf('TOne'));
 end;
 
+procedure TStructuredTreeTests.ForwardDeclarationIsItsOwnEntry;
+const
+  cForward = '  TFoo = class;';
+var
+  mOld, mNew: TArray<string>;
+begin
+  mOld := ClassOf('TFoo', ['    procedure A;']);
+  mNew := ClassOf('TFoo', ['    procedure A;', '    FB: Integer;']);
+  Insert(cForward, mNew, 1);
+  FTree := TStructuredTree.Compare(UnitOf(mOld, []), UnitOf(mNew, []));
+  Assert.AreEqual('added TFoo.forward; added TFoo.FB', Changes);
+  Assert.AreEqual('alt neu 4-4', LinesOf('TFoo.forward'));
+  // Zweite Fassung der Klasse in einem anderen Zweig: Die Mitglieder der ersten bleiben bei ihr.
+  FTree := TStructuredTree.Compare(UnitOf(mOld, []), UnitOf(['type', '{$IFDEF X}', '  TFoo = class',
+    '    procedure A;', '    FB: Integer;', '  end;', '{$ELSE}', '  TFoo = class', '    FC: Integer;', '  end;',
+    '{$ENDIF}'], []));
+  Assert.AreEqual('added TFoo.FB; added TFoo; added TFoo.FC; changed *', Changes);
+  Insert(cForward, mOld, 1);
+  FTree := TStructuredTree.Compare(UnitOf(mOld, []), UnitOf(ClassOf('TFoo', ['    procedure A;']), []));
+  Assert.AreEqual('removed TFoo.forward', Changes);
+end;
+
+procedure TStructuredTreeTests.NewClassShowsAllItsLines;
+var
+  mNew: TArray<string>;
+begin
+  mNew := ClassOf('TFoo', ['    procedure A;']);
+  Insert('  TFoo = class;', mNew, 1);
+  FTree := TStructuredTree.Compare('', UnitOf(mNew, Short('procedure TFoo.A;', 'X;')));
+  Assert.AreEqual('added TFoo; added *', Changes);
+  Assert.AreEqual('alt neu 5-7 4-4 9-12', LinesOf('TFoo'));
+  FTree := TStructuredTree.Compare('', UnitOf(['type', '{$IFDEF X}', '  TFoo = class', '    FA: Integer;', '  end;',
+    '{$ELSE}', '  TFoo = class', '    FB: Integer;', '  end;', '{$ENDIF}'], []));
+  Assert.AreEqual('added TFoo; added *', Changes);
+  Assert.AreEqual('alt neu 5-7 9-11', LinesOf('TFoo'));
+end;
+
 procedure TStructuredTreeTests.VisibilityIsAChange;
 begin
   CompareClass(['  private', '    procedure A;', '    procedure B;', '    procedure C;'], [], ['  private',
@@ -347,6 +397,24 @@ begin
     UnitOf(['procedure A;'], ['{$IFDEF NIE}', 'hier steht wieder keins', '{$ENDIF}'] + Short('procedure A;', 'Y;')));
   Assert.IsTrue(FTree.Parsed);
   Assert.AreEqual('changed A; changed *', Changes);
+end;
+
+procedure TStructuredTreeTests.BothSidesReadTheSameBranches;
+var
+  mOther: TArray<string>;
+begin
+  mOther := ['{$IFDEF NIE}'] + Short('procedure Other;', 'Y;') + ['{$ENDIF}'];
+  FTree := TStructuredTree.Compare(UnitOf([], mOther + Short('procedure A;', 'X;')),
+    UnitOf([], mOther + Short('procedure A;', '{$IFDEF NIE} if B then begin {$ELSE} if C then begin {$ENDIF} X; end;')));
+  Assert.IsTrue(FTree.Parsed);
+  Assert.DoesNotContain(Changes, 'Other');
+end;
+
+procedure TStructuredTreeTests.OldNameOfFreeRoutineHasNoDot;
+begin
+  FTree := TStructuredTree.Compare(UnitOf(ClassOf('TFoo', ['    FA: Integer;']), Body('procedure Save;')),
+    UnitOf(ClassOf('TFoo', ['    FA: Integer;', '    procedure Save;']), Body('procedure TFoo.Save;')));
+  Assert.AreEqual('renamed TFoo.Save (Save implementation)', Changes);
 end;
 
 initialization

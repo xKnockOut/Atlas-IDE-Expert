@@ -282,7 +282,7 @@ end;
 procedure TStructuredPartsTests.ForwardClassIsItsOwnPart;
 begin
   Collect(UnitOf(['type', '  TFoo = class;', '  TBar = class', '    F: TFoo;', '  end;', '  TFoo = class(TBar);'], []));
-  Assert.AreEqual('TFoo, TBar, TBar.F, TFoo', Names);
+  Assert.AreEqual('TFoo.forward, TBar, TBar.F, TFoo', Names);
   Assert.AreNotEqual(FParts[0].Key, FParts[3].Key);
   Assert.AreEqual(' 8-8', Where('TFoo').Replace('interface', '').Replace('4-4', '8-8'));
 end;

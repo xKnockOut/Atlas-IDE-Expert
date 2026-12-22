@@ -29,8 +29,17 @@ type
     /// <summary>AQuery.FileName gegen den letzten Commit.</summary>
     procedure ReadLastCommit(const AQuery: TAtlasCompareQuery; var AReading: TAtlasCompareReading);
     /// <summary>AQuery.FileName im Commit AQuery.Revision gegen den Stand davor.</summary>
-    procedure ReadCommit(const AQuery: TAtlasCompareQuery; const AComparison: IAtlasVcsComparison;
-      var AReading: TAtlasCompareReading);
+    procedure ReadCommit(const AQuery: TAtlasCompareQuery; const AVcs: IAtlasVersionControl;
+      const AComparison: IAtlasVcsComparison; var AReading: TAtlasCompareReading);
+    /// <summary>Alte Seite von AUnit aus dem Stand AStand; fehlt sie dort, unter dem Namen vor der Umbenennung bis zum
+    /// Stand ANew ('' = Arbeitskopie).</summary>
+    class function ReadOld(const AVcs: IAtlasVersionControl; const AComparison: IAtlasVcsComparison;
+      const AStand: TAtlasVcsBaseStand; const ANew: string; var AUnit: TAtlasCompareUnit;
+      out AFound: Boolean): TAtlasVcsOutcome; static;
+    /// <summary>AUnit mit beiden Texten. Mit AKnown stimmt AUnit.Kind, und eine fehlende Seite ist ein Fehler; sonst
+    /// ergibt sich die Art daraus.</summary>
+    function ReadSides(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
+      const AEditorText: string; AKnown: Boolean): TAtlasCompareUnit;
     /// <summary>Geänderte Units seit dem Abzweigpunkt.</summary>
     procedure ReadBranch(const AQuery: TAtlasCompareQuery; const AVcs: IAtlasVersionControl;
       const AComparison: IAtlasVcsComparison; var AReading: TAtlasCompareReading);
@@ -56,16 +65,17 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.VersionControl.Repository.Contract.ChangedFiles;
 
-/// <summary>AFileName von der Platte; False, wenn die Datei fehlt oder sich nicht lesen lässt.</summary>
-function ReadDisk(const AFileName: string; out AText: string): Boolean;
+/// <summary>AFileName von der Platte; AFound sagt, ob es die Datei gibt. False, wenn sie sich nicht lesen
+/// lässt.</summary>
+function ReadDisk(const AFileName: string; out AText: string; out AFound: Boolean): Boolean;
 begin
   AText := '';
-  Result := False;
+  Result := True;
+  AFound := TFile.Exists(AFileName);
   try
-    if TFile.Exists(AFileName) then
+    if AFound then
     begin
       AText := TAtlasTextFile.Decode(TFile.ReadAllBytes(AFileName)).Text;
-      Result := True;
     end;
   except
     on EInOutError do
@@ -92,6 +102,19 @@ begin
   begin
     // Der Stand selbst ist aufgelöst: Dann fehlt dort nur die Datei.
     Result := TAtlasVcsOutcome.Ok;
+  end;
+end;
+
+/// <summary>Früherer Name von AFileName vor der Umbenennung zwischen AOld und ANew ('' = Arbeitskopie); ''
+/// ohne.</summary>
+function OldNameOf(const AVcs: IAtlasVersionControl; const AFileName, AOld, ANew: string): string;
+var
+  mFiles: IAtlasVcsChangedFiles;
+begin
+  Result := '';
+  if Supports(AVcs, IAtlasVcsChangedFiles, mFiles) then
+  begin
+    mFiles.RenamedFrom(AFileName, AOld, ANew, Result);
   end;
 end;
 
@@ -228,7 +251,7 @@ begin
     TAtlasCompareSource.BranchPoint:
       ReadBranch(AQuery, mVcs, mComparison, Result);
     TAtlasCompareSource.Commit:
-      ReadCommit(AQuery, mComparison, Result);
+      ReadCommit(AQuery, mVcs, mComparison, Result);
   else
     Result.Outcome := mComparison.ResolveBase(TAtlasVcsBase.Make(TAtlasVcsBaseKind.WorkingCopy, ''), '',
       Result.Stand);
@@ -245,11 +268,35 @@ begin
   begin
     mUnit := Default(TAtlasCompareUnit);
     mUnit.FileName := AQuery.FileName;
-    AReading.Units := TArray<TAtlasCompareUnit>.Create(ReadUnit(AReading, mUnit, AQuery.NewText));
+    AReading.Units := TArray<TAtlasCompareUnit>.Create(ReadSides(AReading, mUnit, AQuery.NewText, False));
   end;
 end;
 
-procedure TAtlasUnitCompareStands.ReadCommit(const AQuery: TAtlasCompareQuery;
+class function TAtlasUnitCompareStands.ReadOld(const AVcs: IAtlasVersionControl;
+  const AComparison: IAtlasVcsComparison; const AStand: TAtlasVcsBaseStand; const ANew: string;
+  var AUnit: TAtlasCompareUnit; out AFound: Boolean): TAtlasVcsOutcome;
+var
+  mName: string;
+begin
+  mName := AUnit.OldFileName;
+  if mName = '' then
+  begin
+    mName := AUnit.FileName;
+  end;
+  Result := ReadStand(AComparison, mName, AStand, AUnit.OldText, AFound);
+  if (Result <> TAtlasVcsOutcome.Ok) or AFound or (AUnit.OldFileName <> '') then
+  begin
+    Exit;
+  end;
+  mName := OldNameOf(AVcs, AUnit.FileName, AStand.Revision, ANew);
+  if mName <> '' then
+  begin
+    AUnit.OldFileName := mName;
+    Result := ReadStand(AComparison, mName, AStand, AUnit.OldText, AFound);
+  end;
+end;
+
+procedure TAtlasUnitCompareStands.ReadCommit(const AQuery: TAtlasCompareQuery; const AVcs: IAtlasVersionControl;
   const AComparison: IAtlasVcsComparison; var AReading: TAtlasCompareReading);
 var
   mNew: TAtlasVcsBaseStand;
@@ -272,7 +319,7 @@ begin
     TAtlasVcsOutcome.Ok) then
   begin
     AReading.OldRevision := ShortOf(AReading.Kind, AReading.Stand.Revision);
-    AReading.Outcome := ReadStand(AComparison, AQuery.FileName, AReading.Stand, mUnit.OldText, mOldFound);
+    AReading.Outcome := ReadOld(AVcs, AComparison, AReading.Stand, mNew.Revision, mUnit, mOldFound);
   end;
   if AReading.Outcome = TAtlasVcsOutcome.Ok then
   begin
@@ -306,35 +353,38 @@ end;
 
 function TAtlasUnitCompareStands.ReadUnit(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
   const AEditorText: string): TAtlasCompareUnit;
+begin
+  Result := ReadSides(AReading, AUnit, AEditorText, True);
+end;
+
+function TAtlasUnitCompareStands.ReadSides(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
+  const AEditorText: string; AKnown: Boolean): TAtlasCompareUnit;
 var
   mVcs: IAtlasVersionControl;
   mComparison: IAtlasVcsComparison;
-  mOldName: string;
-  mOldFound, mNewFound: Boolean;
+  mOldFound, mNewFound, mReadable: Boolean;
 begin
   Result := AUnit;
+  mReadable := True;
   mOldFound := False;
   if AUnit.Kind <> TAtlasCompareUnitKind.NewUnit then
   begin
-    mOldName := AUnit.OldFileName;
-    if mOldName = '' then
-    begin
-      mOldName := AUnit.FileName;
-    end;
-    if not Comparison(AUnit.FileName, mVcs, mComparison) or (ReadStand(mComparison, mOldName, AReading.Stand,
-      Result.OldText, mOldFound) <> TAtlasVcsOutcome.Ok) then
-    begin
-      Result.Progress := TAtlasCompareProgress.Unreadable;
-      Exit;
-    end;
+    mReadable := Comparison(AUnit.FileName, mVcs, mComparison) and (ReadOld(mVcs, mComparison, AReading.Stand, '',
+      Result, mOldFound) = TAtlasVcsOutcome.Ok);
   end;
   mNewFound := False;
-  if AUnit.Kind <> TAtlasCompareUnitKind.RemovedUnit then
+  if mReadable and (AUnit.Kind <> TAtlasCompareUnitKind.RemovedUnit) then
   begin
     Result.NewText := AEditorText;
-    mNewFound := (AEditorText <> '') or ReadDisk(AUnit.FileName, Result.NewText);
+    mNewFound := AEditorText <> '';
+    mReadable := mNewFound or ReadDisk(AUnit.FileName, Result.NewText, mNewFound);
   end;
   SetSides(Result, mOldFound, mNewFound);
+  if not mReadable or (AKnown and (Result.Kind <> AUnit.Kind)) then
+  begin
+    Result.Kind := AUnit.Kind;
+    Result.Progress := TAtlasCompareProgress.Unreadable;
+  end;
 end;
 
 end.

@@ -290,12 +290,18 @@ begin
     TAtlasUnitCompareCells.Note(FView.Reading.Units[0]));
   FView.Query.Source := TAtlasCompareSource.BranchPoint;
   Assert.IsFalse(FView.LinesOnly, 'im Branch steht die Unit im Baum');
+  Assert.AreEqual('14 Zeilen neu · 9 Zeilen entfernt', TAtlasUnitCompareCells.Status(FView), 'kein Eintrag gezählt');
+  FView.Totals.States[TAtlasCompareState.Changed] := 1;
+  Assert.AreEqual('1 geändert · 0 verschoben · 0 neu · 0 entfernt · 14 Zeilen neu · 9 Zeilen entfernt',
+    TAtlasUnitCompareCells.Status(FView));
 end;
 
 procedure TAtlasUnitCompareCellsTests.EmptyTextOfUnit;
 begin
-  Assert.AreEqual('Die Unit ist unverändert.', TAtlasUnitCompareCells.EmptyText(FView));
-  FView.Reading.Units[0].NewText := ' ';
+  FView.Reading.Units[0].OldText := 'a'#10'b'#10;
+  FView.Reading.Units[0].NewText := 'a'#13#10'b'#13#10;
+  Assert.AreEqual('Die Unit ist unverändert.', TAtlasUnitCompareCells.EmptyText(FView), 'nur andere Zeilenenden');
+  FView.Reading.Units[0].NewText := 'a '#13#10'b'#13#10;
   Assert.AreEqual('An der Unit hat sich nur Leerraum geändert.', TAtlasUnitCompareCells.EmptyText(FView));
   FView.Reading.Units[0].Entries := TArray<TAtlasCompareEntry>.Create(Method(TAtlasCompareState.Moved));
   Assert.AreEqual('1 Eintrag ist nur verschoben. Ohne „Verschobene ausblenden“ steht er hier.',

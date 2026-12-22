@@ -77,7 +77,8 @@
 ///                revision ^/&lt;Projekt&gt;/branches/&lt;Name&gt;@HEAD (bzw. trunk);
 ///                Abzweigpunkt: log --stop-on-copy -q --xml -r 1:HEAD -l 1
 ///                ^/&lt;Pfad&gt;@HEAD (erste Revision des Branchs = Kopie)
-///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;
+///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;;
+///                dasselbe unter dem eigenen Branch, wenn die Arbeitskopie die Datei nicht mehr kennt
 /// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), mit dem Server:
 ///   ChangesSince diff --summarize --xml -r &lt;Revision&gt; . (gegen die Arbeitskopie), dann status --xml .
 ///                für die unversionierten Dateien
@@ -250,6 +251,9 @@ type
     function BranchStand(const AName: string; out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <summary>Revision, in der der aktuelle Branch kopiert wurde; auf dem Trunk ''.</summary>
     function CopyRevision(out ARevision: string): TAtlasVcsOutcome;
+    /// <summary>Inhalt von AFileName in ARevision, wenn ihre Löschung schon übertragen ist: Die Arbeitskopie kennt sie
+    /// dann nicht mehr, wohl aber ihre Adresse im Repository.</summary>
+    function CatForgotten(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
   public
     /// <summary>Teil des Ganzen AController; AScope wie dort (gefragter Ordner, '' = Wurzel).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -264,6 +268,8 @@ type
     { IAtlasVcsChangedFiles }
     /// <inheritdoc/>
     function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function RenamedFrom(const AFileName, AOldRevision, ANewRevision: string; out AOldName: string): TAtlasVcsOutcome;
   end;
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
@@ -1815,6 +1821,27 @@ begin
   end;
 end;
 
+function TAtlasSvnComparisonPart.CatForgotten(const AFileName, ARevision: string;
+  out AContent: TBytes): TAtlasVcsOutcome;
+var
+  mRelative, mPath: string;
+begin
+  AContent := nil;
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    Result := SvnRelativeUrl(FCommand, '.', mPath);
+  end;
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    if mPath <> '' then
+    begin
+      mPath := mPath + '/';
+    end;
+    Result := Remote(['cat', '^/' + mPath + mRelative + '@' + ARevision], AContent);
+  end;
+end;
+
 function TAtlasSvnComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
   out AContent: TBytes): TAtlasVcsOutcome;
 var
@@ -1823,7 +1850,12 @@ var
 begin
   if AStand.Path = '' then
   begin
-    Exit(CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent));
+    Result := CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent);
+    if (Result = TAtlasVcsOutcome.Failed) and (AStand.Revision <> '') then
+    begin
+      Result := CatForgotten(AFileName, AStand.Revision, AContent);
+    end;
+    Exit;
   end;
   AContent := nil;
   Result := TAtlasVcsOutcome.Failed;
@@ -1886,6 +1918,13 @@ begin
       AChanges := AChanges + [mChange];
     end;
   end;
+end;
+
+function TAtlasSvnComparisonPart.RenamedFrom(const AFileName, AOldRevision, ANewRevision: string;
+  out AOldName: string): TAtlasVcsOutcome;
+begin
+  AOldName := '';
+  Result := TAtlasVcsOutcome.Ok;
 end;
 
 end.

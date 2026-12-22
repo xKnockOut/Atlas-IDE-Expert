@@ -37,6 +37,15 @@ type
     /// <summary>SelectedIndex liest Data des gewählten Knotens; ohne Auswahl -1.</summary>
     [Test]
     procedure SelectedIndexReadsNodeData;
+    /// <summary>RowIndex nimmt Data nur als Zeile, die es gibt; ohne Knoten -1.</summary>
+    [Test]
+    procedure RowIndexStaysInRange;
+    /// <summary>CopyText lässt die Zwischenablage bei leerem Text, wie sie ist.</summary>
+    [Test]
+    procedure CopyTextSkipsEmptyText;
+    /// <summary>Call ruft einen gesetzten Rückruf und übergeht einen fehlenden.</summary>
+    [Test]
+    procedure CallSkipsMissingHandler;
     /// <summary>BelowLeft liegt unter der linken unteren Ecke; ShownCaption nur für sichtbare Beschriftungen.
     /// </summary>
     [Test]
@@ -58,6 +67,7 @@ uses
   System.Classes,
   System.SysUtils,
   System.Types,
+  Vcl.Clipbrd,
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
@@ -266,6 +276,47 @@ begin
   finally
     mForm.Free;
   end;
+end;
+
+procedure TAtlasControlsTests.RowIndexStaysInRange;
+var
+  mForm: TForm;
+  mTree: TTreeView;
+  mNode: TTreeNode;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mTree := TTreeView.Create(mForm);
+    mTree.Parent := mForm;
+    mNode := mTree.Items.Add(nil, 'Zeile');
+    mNode.Data := Pointer(cSomeRow);
+    Assert.AreEqual(-1, TAtlasControls.RowIndex(nil, cSomeRow));
+    Assert.AreEqual(-1, TAtlasControls.RowIndex(mNode, cSomeRow));
+    Assert.AreEqual(cSomeRow, TAtlasControls.RowIndex(mNode, cSomeRow + 1));
+  finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasControlsTests.CopyTextSkipsEmptyText;
+begin
+  TAtlasControls.CopyText('Zeile');
+  TAtlasControls.CopyText('');
+  Assert.AreEqual('Zeile', Clipboard.AsText);
+end;
+
+procedure TAtlasControlsTests.CallSkipsMissingHandler;
+var
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  TAtlasControls.Call(nil);
+  TAtlasControls.Call(
+    procedure
+    begin
+      Inc(mCalls);
+    end);
+  Assert.AreEqual(1, mCalls);
 end;
 
 procedure TAtlasControlsTests.BelowLeftAndShownCaption;
