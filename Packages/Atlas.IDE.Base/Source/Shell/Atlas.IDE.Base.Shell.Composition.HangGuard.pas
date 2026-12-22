@@ -68,7 +68,8 @@ begin
     procedure(AFeature: TAtlasFeature)
     begin
       ReleaseFeature(AFeature);
-      TAtlasGuard.Log(TAtlasGuard.FeatureName(AFeature) + ': aus der Benachrichtigung wieder im normalen Takt');
+      TAtlasGuard.Log(TAtlasGuard.FeatureName(AFeature)
+        + ': aus der Benachrichtigung wieder im normalen Takt'); // german-ok: Protokollzeile
     end;
   Result.ShowThreshold :=
     procedure
@@ -80,7 +81,8 @@ begin
     begin
       ReleaseFeature(AFeature);
       TAtlasGuard.Enable(AFeature);
-      TAtlasGuard.Log(TAtlasGuard.FeatureName(AFeature) + ': aus der Benachrichtigung wieder eingeschaltet');
+      TAtlasGuard.Log(TAtlasGuard.FeatureName(AFeature)
+        + ': aus der Benachrichtigung wieder eingeschaltet'); // german-ok: Protokollzeile
     end;
 end;
 

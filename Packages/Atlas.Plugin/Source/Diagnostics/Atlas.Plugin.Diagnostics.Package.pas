@@ -335,7 +335,7 @@ const
   cInfoIde = 'RAD Studio ';
   cInfoPlatform = 'Plattform ';
   cInfoCreated = 'Erstellt ';
-  cInfoMemory = 'Speicher der IDE: ';
+  cInfoMemory = 'Speicher der IDE: '; // german-ok: Info-Datei im Paket
   // Kürzere Namen kämen in zu vielen gewöhnlichen Wörtern vor.
   cMinIdentityLength = 3;
   cHttps = 'https://';
