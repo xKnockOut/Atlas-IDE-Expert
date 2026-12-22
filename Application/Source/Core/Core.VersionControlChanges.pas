@@ -212,7 +212,7 @@ begin
     // git bzw. svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
     on E: ECompilerError do
     begin
-      raise EVcsChanges.Create(E.Message);
+      Exception.RaiseOuterException(EVcsChanges.Create(E.Message));
     end;
   end;
   if ACheck and (AExitCode <> 0) then
