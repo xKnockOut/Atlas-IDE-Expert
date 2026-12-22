@@ -160,8 +160,9 @@ Back to the [README](../../../README.md)
 - With `issues.timeTracking` Atlas tracks working time per issue:
   - status field "ATL-123 · 1:25"
   - idle time stops the clock
-  - pause, correct, *Open time bookings…*
+  - pause, correct, *Pending time entries …*
   - offers to book it as a YouTrack work item when finishing (rounded, work type, text from the commits; GitHub as a comment)
+  - with YouTrack, *Pending time entries …* shows the time already logged per issue, work type and day in the tab "This week" (`issues.timeWeek`); it is loaded only there and never stored
 
 <a id="window-atlasboard"></a>
 ### Board and sprint

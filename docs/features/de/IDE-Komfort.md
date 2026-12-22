@@ -150,6 +150,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Statusfeld „ATL-123 · 1:25“
   - Leerlauf hält an, Pause, Korrigieren, *Offene Zeitbuchungen …*
 - bietet beim Beenden an, sie in YouTrack als Work Item zu buchen (gerundet, Arbeitstyp, Text aus den Commits; GitHub als Kommentar)
+- bei YouTrack zeigt *Offene Zeitbuchungen …* im Reiter „Diese Woche“ die schon gebuchte Zeit je Issue, Arbeitstyp und Tag (`issues.timeWeek`); geladen wird erst dort, gespeichert nichts
 
 <a id="window-atlasboard"></a>
 ### Board und Sprint
