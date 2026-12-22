@@ -19,8 +19,9 @@ In Atlas style instead of Help Insight:
   - below it “First site” as a link to the first place found (file and line)
   - library calls are classified from a fixed list (`TFile.*`, `TDirectory.*`, `LoadFromFile`/`SaveToFile`, `Sleep`, `WaitFor`, `THTTPClient.*`, `TIdHTTP.*`, `CreateProcess`, `ShellExecute`, `TTask.Run`, `TThread.CreateAnonymousThread` …); constructors of TThread descendants count as starting a thread
   - code in anonymous methods does not count (`TTask.Run(procedure …)` does not run in the caller)
-  - limits: virtual calls, calls through interfaces and method pointers are not guessed; then, and when the analysis stops after 250 routines or 200 ms, the line says “incomplete” and never “no VCL”
-  - shown in the hover of the language server (LSP, Markdown and plain text) and through MCP in `get_declaration`; the Atlas tooltip in the IDE does not show the line yet (#3928)
+  - virtual calls and calls through interfaces: Atlas follows up to 8 implementations from the index and puts “possibly” in front, with the implementation in the path (“possibly blocks (file I/O via IStore.Load → TFileStore.Load → TFile.ReadAllBytes)”); a certain place wins over a possible one, `inherited` counts as certain
+  - limits: method pointers are not guessed; then, when an implementation stays open (library, no body, more than 8), and when the analysis stops after 250 routines or 200 ms, the line says “incomplete” and never “no VCL”
+  - shown in the Atlas tooltip below the declaration (a click on the first site jumps there), in the hover of the language server (LSP, Markdown and plain text) and through MCP in `get_declaration`
 - over event properties the wired handlers from form and code, in the Atlas tooltip with the handler as a jump to its body (#2592, `hints.eventBindings`)
 - symbols in `{$IFDEF}` with their origin
 - actions (go to, usages, copy declaration, help)

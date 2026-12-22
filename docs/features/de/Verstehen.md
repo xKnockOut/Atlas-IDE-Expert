@@ -20,8 +20,9 @@ Zurück zum [README](../../../README_DE.md)
   - darunter „Erste Stelle“ als Link zur ersten gefundenen Stelle (Datei und Zeile)
   - Aufrufe der Bibliothek ordnet eine feste Liste ein (`TFile.*`, `TDirectory.*`, `LoadFromFile`/`SaveToFile`, `Sleep`, `WaitFor`, `THTTPClient.*`, `TIdHTTP.*`, `CreateProcess`, `ShellExecute`, `TTask.Run`, `TThread.CreateAnonymousThread` …), Konstruktoren von TThread-Nachfahren gelten als Thread-Start
   - Code in anonymen Methoden zählt nicht (`TTask.Run(procedure …)` läuft nicht im Aufrufer)
-  - Grenzen: virtuelle Aufrufe, Aufrufe über Interfaces und Methodenzeiger werden nicht geraten; dann, und wenn die Analyse nach 250 Routinen oder 200 ms abbricht, steht „unvollständig“ und nie „kein VCL“
-  - zu sehen im Hover des Sprachservers (LSP, Markdown und Klartext) und über MCP in `get_declaration`; der Atlas-Tooltip in der IDE zeigt die Zeile noch nicht (#3928)
+  - virtuelle Aufrufe und Aufrufe über Interfaces: Atlas verfolgt bis zu 8 Umsetzungen aus dem Index und schreibt „möglicherweise“ davor, mit der Umsetzung im Weg („möglicherweise blockiert (Datei-IO über IStore.Load → TFileStore.Load → TFile.ReadAllBytes)“); eine sichere Stelle geht einer möglichen vor, `inherited` gilt als sicher
+  - Grenzen: Methodenzeiger werden nicht geraten; dann, wenn eine Umsetzung offen bleibt (Bibliothek, kein Rumpf, mehr als 8), und wenn die Analyse nach 250 Routinen oder 200 ms abbricht, steht „unvollständig“ und nie „kein VCL“
+  - zu sehen im Atlas-Tooltip unter der Deklaration (ein Klick auf die erste Stelle springt dorthin), im Hover des Sprachservers (LSP, Markdown und Klartext) und über MCP in `get_declaration`
 - über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code, im Atlas-Tooltip mit dem Handler als Sprung zum Rumpf (#2592, `hints.eventBindings`)
 - Symbole in `{$IFDEF}` mit ihrer Herkunft
 - Aktionen (Gehe zu, Verwendungen, Deklaration kopieren, Hilfe)

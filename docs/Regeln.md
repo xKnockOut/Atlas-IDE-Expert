@@ -12,7 +12,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Exceptions](#gruppe-exceptions) | 9 |
 | [Threads](#gruppe-threads) | 19 |
 | [Datenbank](#gruppe-database) | 7 |
-| [Compiler vorab](#gruppe-compiler) | 101 |
+| [Compiler vorab](#gruppe-compiler) | 102 |
 | [Robustheit und Muster](#gruppe-robustness) | 16 |
 | [Migration](#gruppe-migration) | 7 |
 | [Performance](#gruppe-performance) | 7 |
@@ -196,6 +196,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | Regel | Name | Kategorie | Schweregrad |
 |---|---|---|---|
 | [`syntax`](#syntax) | Syntaxfehler | Bug | Fehler |
+| [`merge-conflict-marker`](#merge-conflict-marker) | Ungelöster Merge-Konflikt | Bug | Fehler |
 | [`language-feature`](#language-feature) | Sprachmerkmal einer neueren Delphi-Version | Bug | Warnung |
 | [`asm-invalid`](#asm-invalid) | Ungültige Anweisung im Inline-Assembler | Bug | Fehler |
 | [`for-high-to-low`](#for-high-to-low) | for-Schleife zählt mit to abwärts | Bug | Warnung |
@@ -564,6 +565,31 @@ if Gueltig then
   Speichern
 else
   Verwerfen;
+```
+
+<a id="merge-conflict-marker"></a>
+### merge-conflict-marker
+
+**Ungelöster Merge-Konflikt** · Bug · Fehler · Gruppe Compiler vorab
+
+Git und SVN schreiben beide Fassungen in die Datei, wenn ein Merge oder Update sie nicht zusammenführen kann, getrennt durch Marken (<<<<<<<, bei Dreiwege ||||||| mit der gemeinsamen Basis, =======, >>>>>>>). Der Compiler bricht an der ersten Marke ab. Atlas meldet je Block einen Fehler über den ganzen Bereich und blendet Folgefehler darin aus; für den Rest der Unit liest der Parser die eigene Fassung, damit Gliederung, Hover und Vervollständigung weiter gehen. Schnellkorrekturen: meine, die andere oder beide Fassungen nehmen (eigene zuerst, ohne Basis); keine davon läuft ohne Rückfrage. Eine einzelne Marke ohne vollständigen Block hat keine Schnellkorrektur. In --check und get_diagnostics gilt die Regel auch für Formulare (.dfm, .fmx), Includes und Projektdateien neben den Units.
+
+Stufe A (Parser genügt).
+
+Mit Treffer:
+
+```pascal
+<<<<<<< HEAD
+Timeout := 30;
+=======
+Timeout := 60;
+>>>>>>> feature/network
+```
+
+Richtig:
+
+```pascal
+Timeout := 60;
 ```
 
 <a id="language-feature"></a>
@@ -4018,7 +4044,7 @@ Richtig:
 
 **Build-Ereignis nicht portabel oder ungeprüft** · Code Smell · Warnung · Gruppe Packages und Tests
 
-Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent, PreLinkEvent, PostBuildEvent) kopieren Dateien, erzeugen Ressourcen oder signieren; ihre Fehler fallen erst auf einem anderen Rechner oder im Release-Bau auf. Ausgewertet je Konfiguration und Plattform mit Vererbung (Basiskonfiguration, Konfiguration, Plattformgruppen), wie der DprojReader sie liest; Makros, die die .dproj nicht setzt ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)), bleiben stehen. Gemeldete Fälle (Option cases): absolute-path: ein Laufwerkspfad (C:\Tools) oder UNC-Pfad (\\server\freigabe) außerhalb des Projektordners; Makros, relative Pfade und Pfade im Projektordner sind in Ordnung. single-configuration: Von den Konfigurationen aus Option configurations (Vorgabe Debug und Release) steht ein Ereignis je Plattform nur in einigen; unterschiedliche Befehle zählen nicht. unchecked-command: copy, xcopy, del, erase, move oder robocopy, deren Ergebnis niemand prüft: Die nächste Zeile wertet errorlevel nicht aus, die Zeile hat kein ||, und es ist nicht der letzte Befehl des Ereignisses (dessen Rückgabewert bricht den Bau ab). Mit <Ereignis>IgnoreExitCode true oder <Ereignis>CancelOnError false in der .dproj zählt auch der letzte Befehl. Die Erkennung ungeprüfter Befehle ist eine Heuristik; Batch-Logik über mehrere Zeilen bleibt im Zweifel still. Eine Meldung nennt die Ebene, auf der das Ereignis steht (Projekt, Konfiguration, Plattform), und kommt je Ebene einmal, am Projektnamen der .dpr bzw. .dpk. Option ignore: Muster (* und ?) für bewusst lokale Ereignisse, als Konfiguration|Plattform|Ereignis (z. B. Debug|*|PostBuildEvent) oder nur der Name des Ereignisses.
+Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent, PreLinkEvent, PostBuildEvent) kopieren Dateien, erzeugen Ressourcen oder signieren; ihre Fehler fallen erst auf einem anderen Rechner oder im Release-Bau auf. Ausgewertet je Konfiguration und Plattform mit Vererbung (Basiskonfiguration, Konfiguration, Plattformgruppen), wie der DprojReader sie liest; Makros, die die .dproj nicht setzt ($(OUTPUTPATH), $(PROJECTDIR), $(BDS)), bleiben stehen. Gemeldete Fälle (Option cases): absolute-path: ein Laufwerkspfad (C:\Tools) oder UNC-Pfad (\\server\freigabe) außerhalb des Projektordners; Makros, relative Pfade und Pfade im Projektordner sind in Ordnung. single-configuration: Von den Konfigurationen aus Option configurations (Vorgabe Debug und Release) steht ein Ereignis je Plattform nur in einigen; unterschiedliche Befehle zählen nicht. unchecked-command: copy, xcopy, del, erase, move oder robocopy, deren Ergebnis niemand prüft: Weder die Zeile selbst noch die nächste wertet errorlevel aus, die Zeile hat kein ||, und es ist nicht der letzte Befehl des Ereignisses (dessen Rückgabewert bricht den Bau ab). Mit <Ereignis>IgnoreExitCode true oder <Ereignis>CancelOnError false in der .dproj zählt auch der letzte Befehl. Die Erkennung ungeprüfter Befehle ist eine Heuristik; Batch-Logik über mehrere Zeilen bleibt im Zweifel still. Eine Meldung nennt die Ebene, auf der das Ereignis steht (Projekt, Konfiguration, Plattform), und kommt je Ebene einmal, am Projektnamen der .dpr bzw. .dpk. Option ignore: Muster (* und ?) für bewusst lokale Ereignisse, als Konfiguration|Plattform|Ereignis (z. B. Debug|*|PostBuildEvent) oder nur der Name des Ereignisses.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
@@ -10719,7 +10745,7 @@ if Liste.Count > 0 then
 
 **Inkompatible Typen** · Bug · Fehler · Gruppe Compiler vorab
 
-Zuweisung, Argument, var-Parameter, Operator, Typumwandlung oder prozeduraler Typ mit unverträglichen Typen, beide sicher bekannt: Integer := 'abc', ein Klassenparameter mit Standardwert 0, ein statisches Array := nil, eine Prozedur ohne Ergebnis als Wert, string + Integer oder [1] + ['a'] (wie E2010); ein Operator, der für einen Operanden nicht definiert ist, etwa string - Char, Double div 2, not 'a' oder X is Integer (wie E2015); ein var-Argument mit anderem Typ als der Parameter, etwa Byte für Integer (wie E2033); Byte(S) eines langen Strings und die Umwandlung einer Gleitkommazahl in einen Ordinaltyp (wie E2089); Inc/Dec mit einer Gleitkommazahl oder einem String als Schrittweite und Ptr(S) (wie E2008); eine Routine mit anderer Parameterliste für einen prozeduralen Typ bzw. eine Methode für einen Typ ohne of object und umgekehrt (wie E2009); von überladenen Routinen passt keine zum prozeduralen Typ (wie E2010); eine Routine für eine Methodenreferenz (reference to, auch generisch wie TFunc<string, TArray<string>>), deren Parameter in Zahl, const/var/out oder Typ abweichen, als Zuweisung oder Argument, ebenso eine anonyme Methode wie procedure(const S: string) für TProc<string> (wie E2010); eine parameterlose Funktion, deren Ergebnis genau den prozeduralen Typ des Ziels hat, ohne () zugewiesen oder übergeben (wie E2010: Delphi nimmt die Funktion selbst), auch als Argument einer Variablen, eines Felds oder einer Property von prozeduralem Typ (FOnTree(A, Refresh)). TProc, TFunc und TPredicate aus System.SysUtils kennt die Regel auch ohne Quelltext der RTL im Index, wenn die Unit System.SysUtils einbindet und keine fremde Unit dahinter den Typ verdecken kann. Wie bei dcc hat Result den Typ aus dem interface-Teil, und von zwei Deklarationen desselben lokalen Namens gilt die letzte. Gemeldet nur, wenn beide Seiten sicher bekannt sind und ihre Deklarationen immer mit der Stelle übersetzt werden; Records (class operator Implicit), Variant, Zeiger, Teilbereiche, Generics, überladene Routinen und with-Blöcke bleiben still. Korrektur nur für die Funktion ohne (): () ergänzen. Sonst keine Korrektur: Welche Seite falsch ist, weiß nur der Entwickler.
+Zuweisung, Argument, var-Parameter, Operator, Typumwandlung oder prozeduraler Typ mit unverträglichen Typen, beide sicher bekannt: Integer := 'abc', ein Klassenparameter mit Standardwert 0, ein statisches Array := nil, ein Record ohne class operator := nil, eine Prozedur ohne Ergebnis als Wert, string + Integer oder [1] + ['a'] (wie E2010); ein Operator, der für einen Operanden nicht definiert ist, etwa string - Char, Double div 2, not 'a', X is Integer oder ein Record ohne class operator <> nil (wie E2015); ein var-Argument mit anderem Typ als der Parameter, etwa Byte für Integer (wie E2033); Byte(S) eines langen Strings und die Umwandlung einer Gleitkommazahl in einen Ordinaltyp (wie E2089); Inc/Dec mit einer Gleitkommazahl oder einem String als Schrittweite und Ptr(S) (wie E2008); eine Routine mit anderer Parameterliste für einen prozeduralen Typ bzw. eine Methode für einen Typ ohne of object und umgekehrt (wie E2009); von überladenen Routinen passt keine zum prozeduralen Typ (wie E2010); eine Routine für eine Methodenreferenz (reference to, auch generisch wie TFunc<string, TArray<string>>), deren Parameter in Zahl, const/var/out oder Typ abweichen, als Zuweisung oder Argument, ebenso eine anonyme Methode wie procedure(const S: string) für TProc<string> (wie E2010); eine parameterlose Funktion, deren Ergebnis genau den prozeduralen Typ des Ziels hat, ohne () zugewiesen oder übergeben (wie E2010: Delphi nimmt die Funktion selbst), auch als Argument einer Variablen, eines Felds oder einer Property von prozeduralem Typ (FOnTree(A, Refresh)). TProc, TFunc und TPredicate aus System.SysUtils kennt die Regel auch ohne Quelltext der RTL im Index, wenn die Unit System.SysUtils einbindet und keine fremde Unit dahinter den Typ verdecken kann. Wie bei dcc hat Result den Typ aus dem interface-Teil, und von zwei Deklarationen desselben lokalen Namens gilt die letzte. Gemeldet nur, wenn beide Seiten sicher bekannt sind und ihre Deklarationen immer mit der Stelle übersetzt werden; Records mit class operator, Variant, Zeiger, Teilbereiche, Generics, überladene Routinen und with-Blöcke bleiben still. Korrektur nur für die Funktion ohne (): () ergänzen. Sonst keine Korrektur: Welche Seite falsch ist, weiß nur der Entwickler.
 
 Entspricht der Compilermeldung `E2010`, `E2008`, `E2009`, `E2015`, `E2033`, `E2089`.
 

@@ -21,8 +21,9 @@
 /// den Features als TAtlasMarksBase, die Fenster und Dialoge als
 /// IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
 /// Die TODO-Liste (Atlas.IDE.Bookmarks.Shell.Todos) fragt den Server
-/// über TAtlasIdeHost; seine Antwort erreicht das Modul nur, solange es
-/// angemeldet ist (Regel 3).
+/// über TAtlasIdeHost, ebenso „Nach … umziehen“ verwaister Notizen
+/// (Atlas.IDE.Bookmarks.Shell.NoteMoves, #3334); seine Antwort erreicht das
+/// Modul nur, solange es angemeldet ist (Regel 3).
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
 /// Modulklasse in Atlas.IDE.Bookmarks.Adapters.Module, Befehle, Menü und Tasten in
@@ -78,6 +79,8 @@ procedure NeedMarks;
 begin
   if GAccess = nil then
   begin
+    // Vor dem ersten Lesen: Wurzeln der IDE und des Bibliothekspfads für $(Name) in Pfaden (#3337).
+    UseIdePathRoots;
     GAccess := TAtlasMarksAccess.Create(BookmarksBaseServices.CurrentText);
   end;
   if GIde = nil then
@@ -97,7 +100,7 @@ end;
 procedure StartNotes;
 begin
   NeedMarks;
-  TAtlasIdeNotes.Start(BookmarksBaseServices, GIde, BaseResultsItems);
+  TAtlasIdeNotes.Start(NotesBaseServices(GScope), GIde, BaseResultsItems);
   GNotesStarted := True;
 end;
 

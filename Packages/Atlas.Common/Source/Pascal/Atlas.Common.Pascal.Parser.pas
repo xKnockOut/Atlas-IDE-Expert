@@ -108,6 +108,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
+  Atlas.Common.Pascal.ConflictSyntax,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser.Cursor,
   Atlas.Common.Pascal.Parser.Expressions,
@@ -143,6 +144,8 @@ type
     FInCaseItem: Boolean;
     /// <summary>Bereiche ohne Diagnosen (QuietDiagnosticsIn).</summary>
     FQuiet: TArray<TTextRange>;
+    /// <summary>Meldungen zu ungelösten Merge-Konflikten (ReportConflicts); stehen vor den Syntaxfehlern.</summary>
+    FConflicts: TArray<TSyntaxDiagnostic>;
     function ParseFile: TSyntaxNode;
     procedure ParseUnit(ANode: TSyntaxNode);
     procedure ParseProgram(ANode: TSyntaxNode);
@@ -200,9 +203,12 @@ type
     function ParseAnonymousMethod: TSyntaxNode; override;
   public
     function Run: TSyntaxTree;
-    /// <summary>Verwirft nach dem Lauf die Diagnosen in ARanges: Zweige, die nur vielleicht gelten (#3133).
+    /// <summary>Verwirft nach dem Lauf auch die Diagnosen in ARanges: Zweige, die nur vielleicht gelten (#3133).
     /// </summary>
     procedure QuietDiagnosticsIn(const ARanges: TArray<TTextRange>);
+    /// <summary>Meldet die Merge-Konflikte von ASource vor den Syntaxfehlern und verwirft die Folgefehler in ihren
+    /// Blöcken (#1892).</summary>
+    procedure ReportConflicts(const ASource: TConflictSyntax);
   end;
 
 /// <summary>Bedeutungstragende Token je aufgelöstem {$I} der Hauptdatei (#3139).</summary>
@@ -1255,22 +1261,31 @@ begin
       FDiagnostics.Delete(mIndex);
     end;
   end;
-  Result := TSyntaxTree.Create(mRoot, FAllTokens, FDiagnostics.ToArray);
+  Result := TSyntaxTree.Create(mRoot, FAllTokens, FConflicts + FDiagnostics.ToArray);
 end;
 
 procedure TParser.QuietDiagnosticsIn(const ARanges: TArray<TTextRange>);
 begin
-  FQuiet := ARanges;
+  FQuiet := FQuiet + ARanges;
+end;
+
+procedure TParser.ReportConflicts(const ASource: TConflictSyntax);
+begin
+  FConflicts := ASource.Diagnostics;
+  QuietDiagnosticsIn(ASource.Ranges);
 end;
 
 { TPascalParser }
 
 class function TPascalParser.Parse(const AText: string; const ACancellation: IPascalCancellation): TSyntaxTree;
 var
+  mSource: TConflictSyntax;
   mParser: TParser;
 begin
-  mParser := TParser.Create(AText, ACancellation);
+  mSource := TConflictSyntax.Read(AText);
+  mParser := TParser.Create(mSource.Text, ACancellation);
   try
+    mParser.ReportConflicts(mSource);
     Result := mParser.Run;
   finally
     mParser.Free;
@@ -1303,6 +1318,7 @@ end;
 class function TPascalParser.ParseActive(const AText: string; const AOptions: TPreprocessorOptions;
   const ACancellation: IPascalCancellation; out AProcessed: TPreprocessorResult): TSyntaxTree;
 var
+  mSource: TConflictSyntax;
   mParser: TParser;
 begin
   AProcessed := Default(TPreprocessorResult);
@@ -1314,12 +1330,14 @@ begin
   end
   else
   begin
-    AProcessed := TPascalPreprocessor.Process(AText, AOptions);
+    mSource := TConflictSyntax.Read(AText);
+    AProcessed := TPascalPreprocessor.Process(mSource.Text, AOptions);
     // Code aus {$I} steht an der Stelle der Direktive im Tokenstrom (#3139); Meldungen dazu fallen auf das {$I}
     // und gehören zur eingebundenen Datei.
-    mParser := TParser.Create(AText, ACancellation, TPascalPreprocessor.MainInactive(AProcessed),
+    mParser := TParser.Create(mSource.Text, ACancellation, TPascalPreprocessor.MainInactive(AProcessed),
       IncludedCode(AProcessed));
     try
+      mParser.ReportConflicts(mSource);
       mParser.QuietDiagnosticsIn(TPascalPreprocessor.MainUncertain(AProcessed) +
         TPascalPreprocessor.MainIncludes(AProcessed));
       Result := mParser.Run;
@@ -1341,6 +1359,7 @@ class function TPascalParser.ActiveDiagnostics(const AText: string; const AOptio
   out ADiagnostics: TArray<TSyntaxDiagnostic>): Boolean;
 var
   mSkip, mQuiet: TArray<TTextRange>;
+  mSource: TConflictSyntax;
   mParser: TParser;
   mTree: TSyntaxTree;
   mProcessed: TPreprocessorResult;
@@ -1351,15 +1370,17 @@ begin
   begin
     Exit(False);
   end;
-  mProcessed := TPascalPreprocessor.Process(AText, AOptions);
+  mSource := TConflictSyntax.Read(AText);
+  mProcessed := TPascalPreprocessor.Process(mSource.Text, AOptions);
   mSkip := TPascalPreprocessor.MainInactive(mProcessed);
   mQuiet := TPascalPreprocessor.MainUncertain(mProcessed) + TPascalPreprocessor.MainIncludes(mProcessed);
   if (mSkip = nil) and (mQuiet = nil) then
   begin
     Exit(False);
   end;
-  mParser := TParser.Create(AText, nil, mSkip, IncludedCode(mProcessed));
+  mParser := TParser.Create(mSource.Text, nil, mSkip, IncludedCode(mProcessed));
   try
+    mParser.ReportConflicts(mSource);
     mParser.QuietDiagnosticsIn(mQuiet);
     mTree := mParser.Run;
     try

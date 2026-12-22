@@ -74,6 +74,11 @@ type
     [Test]
     procedure LocationNamesFileLineAndMethod;
     /// <summary>„Gehe zu Lesezeichen…“: unscharfe Suche der Befehlspalette über Name und Ort.</summary>
+    /// <summary>#3337: Gleichnamige Dateien sind in der Spalte „Datei“ unterscheidbar.</summary>
+    [Test]
+    procedure ViewsLabelSameNamedFilesWithFolder;
+    [Test]
+    procedure ViewNamesUnknownVariable;
     [Test]
     procedure PaletteFindsByNameAndLocation;
   end;
@@ -158,6 +163,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.Ids,
+  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Text.Json,
   Atlas.Tests.TempFolder;
 
@@ -665,8 +671,36 @@ begin
   mList := TAtlasBookmarkList.Create(cKundeProject);
   mList.Add(cKundeFile, Join(Code), 18, 'Rundung', 0);
   mList.Add(cKundeFile, Join(Code), 5, 'Klasse', 0);
-  Assert.AreEqual('Kunde.pas:19 › TKunde.Runde', TAtlasBookmarks.Location(mList.Bookmarks[0]));
-  Assert.AreEqual('Kunde.pas:6', TAtlasBookmarks.Location(mList.Bookmarks[1]));
+  Assert.AreEqual(cKundeFile + ':19 › TKunde.Runde', TAtlasBookmarks.Location(mList.Bookmarks[0]));
+  Assert.AreEqual(cKundeFile + ':6', TAtlasBookmarks.Location(mList.Bookmarks[1]));
+end;
+
+procedure TAtlasBookmarkListTests.ViewsLabelSameNamedFilesWithFolder;
+var
+  mList: TAtlasBookmarkList;
+  mViews: TArray<TAtlasBookmarkView>;
+begin
+  mList := TAtlasBookmarkList.Create(cKundeProject);
+  mList.Add('C:\Projekte\Neu\Kunde.pas', Join(Code), 18, 'Rundung', 0);
+  mList.Add('C:\Projekte\Alt\Kunde.pas', Join(Code), 5, 'Klasse', 0);
+  mList.Add('C:\Projekte\Alt\Lager.pas', Join(Code), 5, 'Lager', 0);
+  mViews := mList.Views;
+  Assert.AreEqual('Neu\Kunde.pas', mViews[0].FileLabel);
+  Assert.AreEqual('Alt\Kunde.pas', mViews[1].FileLabel);
+  Assert.AreEqual('Lager.pas', mViews[2].FileLabel);
+  Assert.AreEqual(1, Integer(Length(mList.Filter('neu\kunde'))), 'Filter findet die Spalte „Datei“');
+end;
+
+procedure TAtlasBookmarkListTests.ViewNamesUnknownVariable;
+var
+  mList: TAtlasBookmarkList;
+begin
+  TAtlasMarkPaths.Use(nil);
+  mList := TAtlasBookmarkList.Create(cKundeProject);
+  mList.Add('$(SPRING)\Source\Spring.pas', Join(Code), 5, 'Lib', 0);
+  Assert.AreEqual('', mList.Views[0].LostReason, 'gefunden');
+  mList.Bookmarks[0].Lost := True;
+  Assert.IsTrue(mList.Views[0].LostReason.Contains('$(SPRING)'), mList.Views[0].LostReason);
 end;
 
 procedure TAtlasBookmarkListTests.PaletteFindsByNameAndLocation;
@@ -726,14 +760,14 @@ end;
 procedure TAtlasBookmarkStorageTests.Setup;
 begin
   // Ohne Variablen aus der Umgebung: jeder Test setzt seine eigenen.
-  TAtlasBookmarks.UsePathVariables(nil);
+  TAtlasMarkPaths.Use(nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasBookmarks' + IntToStr(Random(1000000)));
   ForceDirectories(TPath.Combine(FFolder, 'Source'));
 end;
 
 procedure TAtlasBookmarkStorageTests.TearDown;
 begin
-  TAtlasBookmarks.UsePathVariables(nil);
+  TAtlasMarkPaths.Use(nil);
   TTestTempFolder.Remove(FFolder);
 end;
 
@@ -789,13 +823,13 @@ var
   mList, mBack: TAtlasBookmarkList;
   mJson: string;
 begin
-  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', BdsRoot('23.0')));
+  TAtlasMarkPaths.Use(PathVariable('BDS', BdsRoot('23.0')));
   mList := TAtlasBookmarkList.Create(Project);
   mList.Add(TPath.Combine(BdsRoot('23.0'), TPath.Combine('source', 'Kunde.pas')), Join(Code), 18, 'VCL', 0);
   mJson := TAtlasBookmarks.ToJson(mList, IncludeTrailingPathDelimiter(FFolder));
   Assert.AreEqual('$(BDS)/source/Kunde.pas', StoredFileOf(mJson));
   // Andere Delphi-Version: dieselbe Datei unter der neuen Wurzel.
-  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', IncludeTrailingPathDelimiter(BdsRoot('37.0'))));
+  TAtlasMarkPaths.Use(PathVariable('BDS', IncludeTrailingPathDelimiter(BdsRoot('37.0'))));
   Assert.IsTrue(TAtlasBookmarks.Parse(mJson, IncludeTrailingPathDelimiter(FFolder), mBack));
   Assert.AreEqual(TPath.Combine(BdsRoot('37.0'), TPath.Combine('source', 'Kunde.pas')), mBack.Bookmarks[0].FileName);
   Assert.IsFalse(mBack.Bookmarks[0].Lost);
@@ -805,7 +839,7 @@ procedure TAtlasBookmarkStorageTests.ProjectFilesStayRelativeUnderVariable;
 var
   mList: TAtlasBookmarkList;
 begin
-  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', FFolder));
+  TAtlasMarkPaths.Use(PathVariable('BDS', FFolder));
   mList := TAtlasBookmarkList.Create(Project);
   mList.Add(UnitFile, Join(Code), 18, 'Rundung', 0);
   Assert.AreEqual('Source/Kunde.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList,
@@ -818,7 +852,7 @@ var
   mFile: string;
 begin
   mFile := TPath.Combine(BdsRoot('23.0'), TPath.Combine('source', 'Kunde.pas'));
-  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', BdsRoot('23.0')));
+  TAtlasMarkPaths.Use(PathVariable('BDS', BdsRoot('23.0')));
   Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "VCL", "file": "' +
     StringReplace(mFile, '', '/', [rfReplaceAll]) + '", "line": 3}]}', IncludeTrailingPathDelimiter(FFolder), mList));
   Assert.AreEqual(1, Integer(mList.Count));
@@ -832,7 +866,7 @@ procedure TAtlasBookmarkStorageTests.UnknownVariableIsLostAndKept;
 var
   mList: TAtlasBookmarkList;
 begin
-  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', BdsRoot('37.0')));
+  TAtlasMarkPaths.Use(PathVariable('BDS', BdsRoot('37.0')));
   Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "Lib", ' +
     '"file": "$(SPRING)/Source/Spring.pas", "line": 3}]}', IncludeTrailingPathDelimiter(FFolder), mList));
   Assert.AreEqual(1, Integer(mList.Count), 'nichts wird gelöscht');

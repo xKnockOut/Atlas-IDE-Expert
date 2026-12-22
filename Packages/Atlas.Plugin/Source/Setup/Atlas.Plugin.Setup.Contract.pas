@@ -27,6 +27,9 @@ type
     /// <summary>Bericht aller Index-Lücken holen und im Editor öffnen (#2993, „Ganze Liste“); im Hintergrund, True,
     /// wenn der Server den Befehl angenommen hat.</summary>
     function ShowIndexGaps: Boolean;
+    /// <summary>Bericht zur Auflösung je Unit holen und im Editor öffnen (#3958, Klick auf „Auflösung“); im
+    /// Hintergrund, True, wenn der Server den Befehl angenommen hat.</summary>
+    function ShowResolution: Boolean;
   end;
 
 implementation

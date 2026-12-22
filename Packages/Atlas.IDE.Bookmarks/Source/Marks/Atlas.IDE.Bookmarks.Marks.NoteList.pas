@@ -6,7 +6,8 @@
 /// Vertrag von Base, #1455), damit das Ergebnisfenster die Notizen nicht kennen muss. Je Datei eine
 /// Gruppe „Kunde.pas (2)“ mit Einträgen „42: Titel“, verwaiste am Ende als
 /// „Verwaist (1)“ mit „Kunde.pas, Zeile 42: Titel“; fällige Notizen (#2553) vorn als „Fällig (1)“ mit
-/// „Kunde.pas, Zeile 42: Titel“.</remarks>
+/// „Kunde.pas, Zeile 42: Titel“. Dateien stehen mit gekürztem Pfad (#3337, TAtlasMarkPaths.Short); eine Notiz, deren
+/// Zeile fehlt, trägt „· Zeile geändert“ (#3334).</remarks>
 unit Atlas.IDE.Bookmarks.Marks.NoteList;
 
 interface
@@ -21,9 +22,10 @@ type
     /// <summary>Besitzer der Liste im Ergebnisfenster.</summary>
     cOwner = 'notes';
   public
-    /// <summary>Gruppe: "Kunde.pas (2)", "Verwaist (1)" bzw. "Fällig (1)".</summary>
+    /// <summary>Gruppe: "C:\P\Kunde.pas (2)", "Verwaist (1)" bzw. "Fällig (1)".</summary>
     class function GroupText(const AGroup: TAtlasNoteGroup): string; static;
-    /// <summary>Eintrag: "42: Titel" bzw. mit Datei (verwaist, fällig) "Kunde.pas, Zeile 42: Titel".</summary>
+    /// <summary>Eintrag: "42: Titel" bzw. mit Datei (verwaist, fällig) "C:\P\Kunde.pas, Zeile 42: Titel"; dahinter
+    /// "· Zeile geändert", bis die Zeile bestätigt ist.</summary>
     class function NoteText(const ANote: TAtlasNote; AWithFile: Boolean): string; static;
     /// <summary>Liste für das Ergebnisfenster; ASelectId: diese Notiz wählen ('' = die erste).</summary>
     class function Build(const ATitle: string; const AGroups: TArray<TAtlasNoteGroup>; const ASelectId: string;
@@ -34,6 +36,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.IDE.Bookmarks.Marks.Texts;
 
 { TAtlasNotesList }
@@ -50,7 +53,7 @@ begin
   end
   else
   begin
-    Result := Format('%s (%d)', [ExtractFileName(AGroup.FileName), Length(AGroup.Notes)]);
+    Result := Format('%s (%d)', [TAtlasMarkPaths.Short(AGroup.FileName), Length(AGroup.Notes)]);
   end;
 end;
 
@@ -59,12 +62,15 @@ begin
   if AWithFile then
   begin
     Result := Format(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesOrphanEntry),
-      [ExtractFileName(ANote.FileName),
-      ANote.Line + 1, ANote.Title]);
+      [TAtlasMarkPaths.Short(ANote.FileName), ANote.Line + 1, ANote.Title]);
   end
   else
   begin
     Result := Format('%d: %s', [ANote.Line + 1, ANote.Title]);
+  end;
+  if ANote.LineChanged and not ANote.Orphaned then
+  begin
+    Result := Result + ' · ' + TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesLineChanged);
   end;
 end;
 

@@ -1,0 +1,2 @@
+﻿### Neu
+- AtlasMonitor zeigt im Reiter „Server“ über der Liste die Übersicht der Statusseite (Zahl der Server, Speicher gesamt, schlechtester Zustand) und je Server die Spalte „Stand“ (Fortschritt oder längste laufende Anfrage). Der Port der Statusseite (`server.statusPort`) ist ein Zahlenfeld auf der Optionsseite „Robustheit“ und steht nicht mehr zusätzlich unter „Weitere globale Einstellungen“ (#1902)
