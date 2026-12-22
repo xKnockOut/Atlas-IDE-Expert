@@ -464,6 +464,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NoticeText.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.QueryAssist.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsConnections.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsGeneral.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsProjects.pas"/>

@@ -3,6 +3,7 @@
 /// Tabelle Abfragen der Seite Issue-Tracker (#1262): benannte
 /// Abfragen mit Verbindung und Tracker-Projekt, „Bearbeiten …“ öffnet den
 /// Dialog mit Vorlagen und „Testen“ (#1263, Atlas.IDE.Tracker.Shell.QueryDialog).
+/// Das Feld „Abfrage“ hilft hier wie dort beim Tippen (#2438).
 /// Darunter die Schalter der Klappliste und von „Issue anlegen …“ (#1268).
 /// Die Zeilen und alle Prüfungen hält TAtlasTrackerQueryTable.</remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsQueries;
@@ -14,6 +15,9 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
   Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Shell.SettingsRows,
@@ -61,6 +65,12 @@ type
     FAnchor: TWinControl;
     /// <summary>Zeilen und Prüfungen der Abfragen.</summary>
     function Table: TAtlasTrackerQueryTable;
+    /// <summary>Hilfe beim Tippen; nil ohne Haken oder ausgeschaltet.</summary>
+    function Assist: IAtlasQueryAssist;
+    /// <summary>Tracker der gewählten Abfrage; False ohne Verbindung.</summary>
+    function TargetOfRow(out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Feld „Abfrage“ mit Hilfe beim Tippen anlegen (noch ohne Zeile).</summary>
+    function NewQueryEdit: TAtlasQueryEdit;
     /// <summary>Überschrift und Liste der Abfragen anlegen.</summary>
     procedure BuildList;
     /// <summary>Felder der gewählten Abfrage anlegen.</summary>
@@ -109,6 +119,7 @@ uses
   Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Shell.QueryDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
@@ -135,6 +146,27 @@ begin
   Result := FTables.Queries;
 end;
 
+function TAtlasTrackerQueriesPart.Assist: IAtlasQueryAssist;
+begin
+  Result := nil;
+  if Assigned(FHooks.OnQueryAssist) then
+  begin
+    Result := FHooks.OnQueryAssist();
+  end;
+end;
+
+function TAtlasTrackerQueriesPart.TargetOfRow(out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := TAtlasTrackerShellQueryAssist.TargetOf(FTables.Connections.Rows, Table.SelectedRow, ATarget);
+end;
+
+function TAtlasTrackerQueriesPart.NewQueryEdit: TAtlasQueryEdit;
+begin
+  Result := TAtlasQueryEdit.Create(FRows.Owner);
+  Result.OnChange := TextChange;
+  Result.OnTarget := TargetOfRow;
+end;
+
 procedure TAtlasTrackerQueriesPart.BuildList;
 begin
   FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueries));
@@ -154,7 +186,7 @@ begin
   FView.Name := FRows.NewEdit(NameChange);
   FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryName), FView.Name,
     TRows.cFieldWidth), FAnchor);
-  FView.Text := FRows.NewEdit(TextChange);
+  FView.Text := NewQueryEdit;
   FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQuery), FView.Text,
     TRows.cWideWidth), FAnchor);
   FView.Connection := TAtlasChoiceBox.Create(FRows.Owner);
@@ -284,6 +316,8 @@ begin
   finally
     FFilling := False;
   end;
+  // Je Zeile neu gefragt: Die Einstellung kann sich geändert haben, während die Seite offen ist.
+  (FView.Text as TAtlasQueryEdit).Assist := Assist;
   FView.Note.Caption := '';
   if mEditable then
   begin
@@ -402,7 +436,8 @@ begin
   end
   else
   begin
-    mOk := TAtlasTrackerQueryDialog.Execute(mQuery, FTables.Connections.Rows, Table.Taken, FHooks.OnQueryTest);
+    mOk := TAtlasTrackerQueryDialog.Execute(mQuery, FTables.Connections.Rows, Table.Taken, FHooks.OnQueryTest,
+      Assist);
   end;
   if mOk then
   begin

@@ -74,11 +74,15 @@ type
     /// <summary>Solange die Antwort zum Text aussteht, stört keine Frage nach dem Ersatz.</summary>
     [Test]
     procedure ReplacementWaitsForTheAnswer;
+    /// <summary>Ohne Verbindung kommt nie eine Antwort: Nach der Zeitgrenze gilt keine mehr als ausstehend.</summary>
+    [Test]
+    procedure WaitingEndsWithoutAnswer;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Core.Tracker.TestSupport;
 
 const
@@ -248,6 +252,27 @@ begin
   FFake.Held := False;
   Assert.AreEqual('Offen', FRequests.Replacement(mPlace), 'danach');
   Assert.IsFalse(FRequests.Waiting);
+end;
+
+procedure TAtlasQueryEditRequestsTests.WaitingEndsWithoutAnswer;
+var
+  mNow: UInt64;
+begin
+  mNow := 0;
+  TAtlasTicks.SetClock(
+    function: UInt64
+    begin
+      Result := mNow;
+    end);
+  try
+    FFake.Held := True;
+    TypeText('Status: Of');
+    Assert.IsTrue(FRequests.Waiting);
+    mNow := TAtlasQueryEditRequests.cPatienceMs;
+    Assert.IsFalse(FRequests.Waiting);
+  finally
+    TAtlasTicks.SetClock(nil);
+  end;
 end;
 
 initialization

@@ -46,6 +46,7 @@ requires
 
 contains
   Atlas.IDE.Tracker.Shell.QueryDialog in 'Source\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.pas',
+  Atlas.IDE.Tracker.Shell.QueryAssist in 'Source\Shell\Atlas.IDE.Tracker.Shell.QueryAssist.pas',
   Atlas.IDE.Tracker.Shell.SettingsRows in 'Source\Shell\Atlas.IDE.Tracker.Shell.SettingsRows.pas',
   Atlas.IDE.Tracker.Shell.SettingsConnections in 'Source\Shell\Atlas.IDE.Tracker.Shell.SettingsConnections.pas',
   Atlas.IDE.Tracker.Shell.SettingsProjects in 'Source\Shell\Atlas.IDE.Tracker.Shell.SettingsProjects.pas',

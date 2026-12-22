@@ -28,6 +28,8 @@ type
     Questions: string;
     /// <summary>Projekte der gefragten Tracker, je mit Semikolon.</summary>
     Projects: string;
+    /// <summary>Zuletzt gefragter Tracker.</summary>
+    LastTarget: TAtlasTrackerTarget;
     /// <summary>Anzahl der Abbrüche.</summary>
     Cancels: Integer;
     /// <summary>Antworten zurückhalten, bis Release kommt.</summary>
@@ -102,6 +104,7 @@ procedure TFakeQueryAssist.Ask(const ATarget: TAtlasTrackerTarget; const AText: 
 begin
   Questions := Questions + Format('%s^%d;', [AText, ACaret]);
   Projects := Projects + ATarget.Project + ';';
+  LastTarget := ATarget;
   if Held then
   begin
     SetLength(FWaiting, Length(FWaiting) + 1);
