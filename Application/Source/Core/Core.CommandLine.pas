@@ -579,6 +579,10 @@ begin
   AOptions.Warnings := AOptions.Warnings + [mWarning];
 end;
 
+const
+  /// <summary>Format, das nur --rule-gaps kennt (#3933).</summary>
+  cMarkdownFormat = 'markdown';
+
 type
   /// <summary>Zeiger auf ein string-Feld; eigener Typ, weil PString nicht überall auf string zeigt.</summary>
   PStringField = ^string;
@@ -728,8 +732,9 @@ begin
     AOptions.FormatDiff := False;
   end
   // dunitx und fpclist gibt es nur für --affected-tests (#1353, #4053), csv nur für --query (#1351); dort wird der
-  // Wert geprüft.
-  else if not SameText(AValue, 'dunitx') and not SameText(AValue, 'fpclist') and not SameText(AValue, 'csv') then
+  // Wert geprüft. Über markdown entscheidet CheckMarkdown.
+  else if not SameText(AValue, 'dunitx') and not SameText(AValue, 'fpclist') and not SameText(AValue, 'csv') and
+    not SameText(AValue, cMarkdownFormat) then
   begin
     AddWarning(AOptions, TCommandLineWarningKind.Format, AValue);
   end;
@@ -1078,6 +1083,16 @@ begin
   end;
 end;
 
+/// <summary>Warnt vor --format markdown ohne --rule-gaps: Andere Befehle geben dann text aus. Erst nach allen
+/// Parametern, --rule-gaps darf auch dahinter stehen.</summary>
+procedure CheckMarkdown(var AOptions: TCommandLineOptions);
+begin
+  if SameText(AOptions.FormatText, cMarkdownFormat) and (AOptions.RuleGapsFile = '') then
+  begin
+    AddWarning(AOptions, TCommandLineWarningKind.Format, AOptions.FormatText);
+  end;
+end;
+
 class function TCommandLineOptions.Parse(const AArgs: TArray<string>): TCommandLineOptions;
 var
   mReader: TArgReader;
@@ -1100,6 +1115,7 @@ begin
     end;
   end;
   CheckLocale(Result);
+  CheckMarkdown(Result);
   // Mit --affected-tests gilt --include-uncommitted für dessen Basis, nicht als --changed.
   if (Result.IncludeUncommitted or Result.ChangedLines) and (Result.ChangedRef = '') and not Result.AffectedTests then
   begin

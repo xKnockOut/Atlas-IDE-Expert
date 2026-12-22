@@ -78,6 +78,9 @@ type
     /// <summary>#1355: --replay nennt anfrage.json eines Absturzfalls.</summary>
     [Test]
     procedure ReadsSuppressionPatterns;
+    /// <summary>#3933: markdown gibt es nur mit --rule-gaps, dort ohne Warnung in jeder Reihenfolge.</summary>
+    [Test]
+    procedure MarkdownBelongsToRuleGaps;
     [Test]
     procedure ReadsReplayFile;
     /// <summary>#1352: Sammelkorrektur.</summary>
@@ -412,6 +415,20 @@ begin
   Assert.AreEqual(Ord(TFindingsFormat.Text), Ord(mOptions.CheckFormat));
   Assert.AreEqual(Ord(TRuleSeverity.Default), Ord(mOptions.MinSeverity));
   Assert.AreEqual('', mOptions.CheckTarget);
+end;
+
+procedure TCommandLineOptionsTests.MarkdownBelongsToRuleGaps;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--rule-gaps', 'dcc.txt', '--format', 'markdown']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  Assert.AreEqual('markdown', mOptions.FormatText);
+  mOptions := TCommandLineOptions.Parse(['--format=Markdown', '--check', 'Src', '--rule-gaps', 'dcc.txt']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--format', 'markdown']);
+  Assert.AreEqual(1, Integer(Length(mOptions.Warnings)), 'die Prüfung gibt text aus');
+  Assert.Contains(mOptions.Warnings[0].Text, 'markdown');
 end;
 
 procedure TCommandLineOptionsTests.ReadsChangedArguments;
