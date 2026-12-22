@@ -1,11 +1,10 @@
-﻿/// <summary>Das Skript des Bau-Zwillings als eigener Prozess: starten, Fortschritt und Ergebnis lesen, beenden.
-/// </summary>
+﻿/// <summary>AtlasServer --build als eigener Prozess: starten, Fortschritt und Ergebnis lesen, beenden.</summary>
 /// <remarks>
-/// Skriptprozess des Bau-Zwillings (#2303): pwsh (sonst Windows PowerShell) mit Tools\Build-Ide.ps1. stdout (das
-/// Ergebnis) und stderr (der Fortschritt, je Zeile ein JSON-Objekt) gehen je in eine temporäre Datei; Poll fragt ab, ob
-/// Neues dazukam und ob der Prozess fertig ist. Beendet wird nur der eigene Prozessbaum (taskkill /T auf die
-/// Prozessnummer des Skripts), nie eine andere IDE. Das Ende meldet Poll erst, wenn auch taskkill fertig ist: Ein neuer
-/// Lauf träfe sonst auf die Bau-IDE des alten. Es läuft höchstens ein Prozess. Nur im Hauptthread.</remarks>
+/// Bauprozess des Bau-Zwillings (#2303): der AtlasServer des Plugins mit --build. stdout (das Ergebnis) und stderr (der
+/// Fortschritt, je Zeile ein JSON-Objekt) gehen je in eine temporäre Datei; Poll fragt ab, ob Neues dazukam und ob der
+/// Prozess fertig ist. Beendet wird nur der eigene Prozessbaum (taskkill /T auf die Prozessnummer des Servers), nie
+/// eine andere IDE. Das Ende meldet Poll erst, wenn auch taskkill fertig ist: Ein neuer Lauf träfe sonst auf MSBuild
+/// oder die Bau-IDE des alten. Es läuft höchstens ein Prozess. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.TwinProcess;
 
 interface
@@ -15,18 +14,17 @@ uses
   Atlas.IDE.Build.Twin.Contract;
 
 type
-  /// <summary>Der eine Skriptprozess des Bau-Zwillings.</summary>
+  /// <summary>Der eine Bauprozess des Bau-Zwillings.</summary>
   TAtlasBuildShellTwinProcess = class
   public
-    /// <summary>Startet das Skript mit AArguments im Ordner AFolder; das Ende kommt über ADone aus Poll. False mit
-    /// AReason, wenn keine PowerShell startet.</summary>
+    /// <summary>Startet den Server mit AArguments im Ordner AFolder; das Ende kommt über ADone aus Poll. False mit
+    /// AReason, wenn er nicht startet.</summary>
     class function Run(const AFolder, AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean;
       static;
-    /// <summary>Gibt neuen Fortschritt an AProgress (alles, was das Skript seit seinem Start gemeldet hat) und ruft
+    /// <summary>Gibt neuen Fortschritt an AProgress (alles, was der Server seit seinem Start gemeldet hat) und ruft
     /// nach dem Ende des Prozesses ADone aus Run. Nichts, solange keiner läuft.</summary>
     class procedure Poll(const AProgress: TProc<string>); static;
-    /// <summary>Beendet den Prozessbaum des Skripts samt der Bau-IDE, die es gestartet hat; das Ende meldet Poll.
-    /// </summary>
+    /// <summary>Beendet den Prozessbaum des Servers samt MSBuild bzw. der Bau-IDE; das Ende meldet Poll.</summary>
     class procedure Kill; static;
     /// <summary>Vergisst den Prozess und löscht seine Dateien; ADone aus Run kommt nicht mehr.</summary>
     class procedure Release; static;
@@ -37,8 +35,11 @@ implementation
 uses
   Winapi.Windows,
   System.IOUtils,
+  Atlas.Text.CommandLine,
   Atlas.WinBase.Process,
-  Atlas.Plugin.Files.TextFile;
+  Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Localization.Language,
+  Atlas.IDE.Base.Core.Session.Paths;
 
 type
   /// <summary>Temporäre Datei, in die der Prozess eine seiner Ausgaben schreibt.</summary>
@@ -76,8 +77,8 @@ type
   end;
 
 const
-  /// <summary>PowerShell-Programme in der Reihenfolge, in der sie versucht werden.</summary>
-  cShells: array[0..1] of string = ('pwsh.exe', 'powershell.exe');
+  /// <summary>Sprache der Gründe und Meldungen des Servers.</summary>
+  cArgLocale = ' --locale ';
   /// <summary>Beendet einen Prozess samt allem, was er gestartet hat.</summary>
   cKillCommand = 'taskkill.exe /T /F /PID ';
 
@@ -129,27 +130,27 @@ begin
   Name := '';
 end;
 
-/// <summary>Startet die erste vorhandene PowerShell mit AArguments; False mit dem Grund der letzten.</summary>
+/// <summary>Startet den Server mit AArguments in der Sprache der Oberfläche; False mit dem Grund und seinem Pfad.
+/// </summary>
 function Launch(const AFolder, AArguments: string; out AReason: string): Boolean;
 var
   mInfo: TProcessInformation;
-  mShell: string;
+  mServer, mLspArguments: string;
 begin
   AReason := '';
-  for mShell in cShells do
+  // Die Argumente aus den Optionen gelten dem Sprachserver, nicht diesem Lauf.
+  mServer := TAtlasCodeInsightPaths.ServerPath(mLspArguments);
+  Result := TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create(mServer, TTextCommandLine.Quote(mServer) + ' ' +
+    AArguments + cArgLocale + TAtlasTextLanguage.Code, AFolder, 0, GProcess.Output.Handle, GProcess.Progress.Handle),
+    mInfo);
+  if not Result then
   begin
-    Result := TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create('', mShell + ' ' + AArguments, AFolder, 0,
-      GProcess.Output.Handle, GProcess.Progress.Handle), mInfo);
-    if Result then
-    begin
-      CloseHandle(mInfo.hThread);
-      GProcess.Handle := mInfo.hProcess;
-      GProcess.Pid := mInfo.dwProcessId;
-      Exit;
-    end;
-    AReason := SysErrorMessage(GetLastError);
+    AReason := SysErrorMessage(GetLastError) + ' (' + mServer + ')';
+    Exit;
   end;
-  Result := False;
+  CloseHandle(mInfo.hThread);
+  GProcess.Handle := mInfo.hProcess;
+  GProcess.Pid := mInfo.dwProcessId;
 end;
 
 { TAtlasBuildShellTwinProcess }

@@ -79,6 +79,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.IDE.Build.Twin.Hosting.Format,
   Atlas.Tests.MatrixRows;
 
@@ -133,6 +134,7 @@ end;
 
 procedure TAtlasTwinFormatTests.HeadNamesProjectStateAndProfile;
 begin
+  FState.Way := TAtlasTwinWay.SecondIde;
   FState.Revision := cHash;
   FState.Changed := 3;
   FState.Unsaved := 1;
@@ -145,24 +147,25 @@ begin
   FState.Changed := 0;
   FState.Revision := '4711';
   Assert.AreEqual('Atlas.groupproj · Stand 4711 · Profil AtlasBuild', TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
+  FState.Way := TAtlasTwinWay.Compiler;
+  Assert.AreEqual('Atlas.groupproj · Stand 4711 · MSBuild', TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
 end;
 
 procedure TAtlasTwinFormatTests.HeadWithoutRunSaysNotBuilt;
 begin
   FState.StartedAt := 0;
   FState.FinishedAt := 0;
-  Assert.AreEqual('Atlas.groupproj · noch nicht gebaut · Profil AtlasBuild',
-    TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
+  Assert.AreEqual('Atlas.groupproj · noch nicht gebaut', TAtlasTwinFormat.Head(FState, 'AtlasBuild'),
+    'womit gebaut wird, steht noch nicht fest');
   FState.Project := '';
-  Assert.AreEqual('kein Projekt geöffnet · Profil AtlasBuild', TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
+  Assert.AreEqual('kein Projekt geöffnet', TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
 end;
 
 procedure TAtlasTwinFormatTests.HeadWithoutRevisionNamesTheSavedState;
 begin
-  Assert.AreEqual('Atlas.groupproj · gespeicherter Stand · Profil AtlasBuild',
-    TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
+  Assert.AreEqual('Atlas.groupproj · gespeicherter Stand', TAtlasTwinFormat.Head(FState, 'AtlasBuild'));
   FState.Phase := TAtlasTwinPhase.Copying;
-  Assert.AreEqual('Atlas.groupproj · Profil AtlasBuild', TAtlasTwinFormat.Head(FState, 'AtlasBuild'),
+  Assert.AreEqual('Atlas.groupproj', TAtlasTwinFormat.Head(FState, 'AtlasBuild'),
     'beim Kopieren steht der Stand noch nicht fest');
 end;
 

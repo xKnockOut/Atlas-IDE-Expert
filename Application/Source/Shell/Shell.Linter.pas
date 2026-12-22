@@ -129,6 +129,10 @@ type
     /// Zieldatei; Zusammenfassung auf stdout. Exit-Code 0; 3 bei Aufruffehlern, unlesbarem Projekt und nicht
     /// schreibbarem Ziel.</summary>
     class function Sbom(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--build (#2303): Projekt oder Projektgruppe im Hintergrund bauen, mit MSBuild oder in einer zweiten
+    /// IDE. Exit-Code 0; 1, wenn ein Projekt nicht gebaut wurde; 3 bei Aufruffehlern, ohne möglichen Weg und bei einem
+    /// Abbruch.</summary>
+    class function Build(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--doc-serve (#2429): Doku des Ziels als Webseiten an 127.0.0.1 bis Strg+C; Exit-Code 3 bei
     /// Aufruffehlern oder belegtem Port.</summary>
     class function DocServe(const AOptions: TCommandLineOptions): Integer; static;
@@ -171,6 +175,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Compiler.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Index.CacheDirectory,
   Atlas.VersionControl.Repository.Contract,
@@ -182,6 +187,7 @@ uses
   Core.Linter.DocCoverage,
   Core.Linter.DocServe,
   Core.Linter.Sbom,
+  Core.Linter.Build,
   Core.Linter.LeakGaps,
   Core.Linter.RuleGaps,
   Core.Linter.Corpus,
@@ -215,6 +221,7 @@ uses
   Core.Bootstrap,
   Core.VersionControlChanges,
   Core.WorkspaceGroup,
+  Shell.Composition.BackgroundBuild,
   Shell.Composition.Platform,
   Shell.Composition.Instructions,
   Shell.Composition.CheckRefactorings;
@@ -236,6 +243,12 @@ begin
   mLogger := TLogger.Create;
   Result := mLogger;
   mLogger.AddSink(TStreamLogSink.Create(TStdStreams.CreateError, True), TLogLevel.Warning);
+end;
+
+/// <summary>Prozessläufer der Plattform.</summary>
+function NewCompilerProcess: ICompilerProcess;
+begin
+  Result := TProcessRunner.Create;
 end;
 
 /// <summary>Gruppe über AConfigRoot mit AIndex. Als anonyme Methode statt TCoreBootstrap.ReadSourceText: Free
@@ -389,6 +402,12 @@ end;
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterSbom.Run(AOptions, TShellPlatformAdapters.SbomHost);
+end;
+
+class function TLinterShell.Build(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterBuild.Run(AOptions, TShellBackgroundBuild.Host(TShellPlatformAdapters.WorkspaceFactories,
+    NewCompilerProcess, ErrorLogger));
 end;
 
 class function TLinterShell.DocServe(const AOptions: TCommandLineOptions): Integer;

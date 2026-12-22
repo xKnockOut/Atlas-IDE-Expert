@@ -1,23 +1,24 @@
 ﻿/// <summary>Vertrag des Bau-Zwillings: was der Ablauf von der IDE braucht, als Methodenreferenzen.</summary>
 /// <remarks>
 /// Vertrag des Bau-Zwillings (#2303): was der Ablauf von der IDE braucht, als Methodenreferenzen, und der Stand eines
-/// Laufs für Statusfeld und Fenster. Die Shell setzt den Prozess (Skript Tools/Build-Ide.ps1), das Statusfeld und das
-/// Fenster zusammen, Tests nehmen Fälschungen.</remarks>
+/// Laufs für Statusfeld und Fenster. Die Shell setzt den Prozess (AtlasServer --build), das Statusfeld und das Fenster
+/// zusammen, Tests nehmen Fälschungen.</remarks>
 unit Atlas.IDE.Build.Twin.Contract;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix;
+  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin;
 
 type
-  /// <summary>Ende eines Laufs des Skripts: AOutput = stdout (JSON), AExitCode, AError &lt;&gt; '' = gar nicht gelaufen
+  /// <summary>Ende eines Laufs des Servers: AOutput = stdout (JSON), AExitCode, AError &lt;&gt; '' = gar nicht gelaufen
   /// oder abgebrochen (Grund).</summary>
   TAtlasTwinDone = reference to procedure(const AOutput: string; AExitCode: Integer; const AError: string);
 
-  /// <summary>Startet pwsh mit AArguments; False mit Grund, wenn nichts startet; sonst kommt das Ende über
-    /// ADone.</summary>
+  /// <summary>Startet AtlasServer mit AArguments; False mit Grund, wenn nichts startet; sonst kommt das Ende über
+  /// ADone.</summary>
   TAtlasTwinRun = reference to function(const AArguments: string; const ADone: TAtlasTwinDone;
     out AReason: string): Boolean;
 
@@ -37,6 +38,8 @@ type
     Changed: Integer;
     /// <summary>Davon ungespeichert.</summary>
     Unsaved: Integer;
+    /// <summary>Weg des Baus; Unknown, solange der Server keinen gemeldet hat.</summary>
+    Way: TAtlasTwinWay;
     /// <summary>Was gerade läuft; Idle = nichts.</summary>
     Phase: TAtlasTwinPhase;
     /// <summary>Laufendes Projekt; '' beim Kopieren und zu Beginn eines Ziels.</summary>
@@ -51,7 +54,7 @@ type
     Targets: Integer;
     /// <summary>Fertige Projekte über alle Ziele.</summary>
     Done: Integer;
-    /// <summary>Projekte über alle Ziele; 0, solange das Skript keine nennt.</summary>
+    /// <summary>Projekte über alle Ziele; 0, solange der Server keine nennt.</summary>
     Total: Integer;
     /// <summary>Beginn des Laufs; 0 = noch keiner in dieser Sitzung.</summary>
     StartedAt: TDateTime;
@@ -71,7 +74,7 @@ type
 
   /// <summary>Woraus der Lauf baut: eine Kopie des Arbeitsstands oder der Arbeitsordner selbst.</summary>
   TAtlasTwinPrepared = record
-    /// <summary>Gruppe oder Projekt, das die zweite IDE öffnet.</summary>
+    /// <summary>Gruppe oder Projekt, das gebaut wird.</summary>
     Project: string;
     /// <summary>Wurzel des Originals; '' = gebaut wird ohne Kopie.</summary>
     Root: string;
@@ -105,7 +108,9 @@ type
   TAtlasTwinServices = record
     /// <summary>Gruppe oder Projekt, das gebaut wird; '' ohne.</summary>
     Project: TFunc<string>;
-    /// <summary>Pfad von Build-Ide.ps1; '' = nicht gefunden.</summary>
+    /// <summary>Einstellung build.twin.way.</summary>
+    Way: TFunc<string>;
+    /// <summary>Pfad von Build-Ide.ps1 für die zweite IDE; '' = nicht gefunden.</summary>
     Script: TFunc<string>;
     /// <summary>Einstellung build.twin.targets.</summary>
     Targets: TFunc<string>;
@@ -113,12 +118,14 @@ type
     Busy: TFunc<Boolean>;
     /// <summary>Kopiert den Arbeitsstand vor dem ersten Ziel; nil = im Arbeitsordner bauen.</summary>
     Prepare: TAtlasTwinPrepare;
+    /// <summary>Baut ein Ziel.</summary>
     Run: TAtlasTwinRun;
     /// <summary>Einstellung build.twin.tests: Testprojekte, die nach ihrem Bau laufen.</summary>
     Tests: TFunc<string>;
     /// <summary>Führt ein Testprogramm aus; nil = keine Tests.</summary>
     Test: TAtlasTwinTest;
-    /// <summary>Beendet Vorbereitung, Testlauf bzw. Prozess samt der Bau-IDE (nur den eigenen Prozessbaum).
+    /// <summary>Beendet Vorbereitung, Testlauf bzw. Prozess samt allem, was er gestartet hat (nur den eigenen
+    /// Prozessbaum).
     /// </summary>
     Stop: TProc;
     /// <summary>Hört jede Änderung am Stand des Laufs; nil = niemand.</summary>

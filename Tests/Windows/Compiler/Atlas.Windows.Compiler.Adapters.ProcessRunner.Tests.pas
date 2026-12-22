@@ -19,6 +19,9 @@ type
     /// weiter.</summary>
     [Test]
     procedure CancelEndsWholeTree;
+    /// <summary>LowPriority startet den Prozess mit der Priorität „niedriger als normal“.</summary>
+    [Test]
+    procedure LowPriorityRunsBelowNormal;
     /// <summary>Utf8Output liest UTF-8, sonst gilt der ANSI-Zeichensatz des Systems.</summary>
     [Test]
     procedure ReadsUtf8WhenAsked;
@@ -119,6 +122,27 @@ begin
   mRequest.Arguments := ['/c', 'ping -n 30 127.0.0.1'];
   mRequest.WholeTree := True;
   CheckCancelEnds(mRequest);
+end;
+
+procedure TProcessRunnerTests.LowPriorityRunsBelowNormal;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mText: string;
+begin
+  mRunner := TProcessRunner.Create;
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := TPath.Combine(GetEnvironmentVariable('SystemRoot'),
+    'System32\WindowsPowerShell\v1.0\powershell.exe');
+  mRequest.Arguments := ['-NoProfile', '-Command', '[Diagnostics.Process]::GetCurrentProcess().PriorityClass'];
+  mRequest.LowPriority := True;
+  mText := '';
+  mRunner.Run(mRequest,
+    procedure(const ALine: string)
+    begin
+      mText := mText + ALine;
+    end);
+  Assert.AreEqual('BelowNormal', Trim(mText));
 end;
 
 procedure TProcessRunnerTests.ReadsUtf8WhenAsked;

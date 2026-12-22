@@ -47,6 +47,9 @@ type
     /// <summary>WholeTree: Stürzt der Prozess selbst ab, endet auch, was er gestartet hat.</summary>
     [Test]
     procedure CrashStopsWholeTree;
+    /// <summary>LowPriority gilt auch für alles, was der Prozess startet.</summary>
+    [Test]
+    procedure LowPriorityIsInherited;
     /// <summary>Nach Cancel startet Run keinen Prozess mehr, sondern meldet sofort ECompilerCancelled, auch beim
     /// zweiten Aufruf und für ein Programm, das es nicht gibt (kein Startfehler).</summary>
     [Test]
@@ -236,6 +239,36 @@ begin
   finally
     mStatus.Free;
   end;
+end;
+
+procedure TLinuxProcessRunnerTests.LowPriorityIsInherited;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mLines, mNormal: string;
+begin
+  // nice ohne Befehl gibt die eigene Priorität aus.
+  Assert.AreEqual(0, Shell('nice', '', mNormal));
+  mRunner := TProcessRunner.Create;
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := '/bin/sh';
+  mRequest.Arguments := ['-c', 'nice; exit 0'];
+  mRequest.LowPriority := True;
+  mLines := '';
+  Assert.AreEqual(0, mRunner.Run(mRequest,
+    procedure(const ALine: string)
+    begin
+      mLines := mLines + ALine;
+    end));
+  Assert.IsTrue(StrToInt(mLines) > StrToInt(mNormal.Replace('|', '')), mLines);
+  mRequest.WholeTree := True;
+  mLines := '';
+  mRunner.Run(mRequest,
+    procedure(const ALine: string)
+    begin
+      mLines := mLines + ALine;
+    end);
+  Assert.IsTrue(StrToInt(mLines) > StrToInt(mNormal.Replace('|', '')), 'auch mit eigener Gruppe: ' + mLines);
 end;
 
 procedure TLinuxProcessRunnerTests.CrashStopsWholeTree;

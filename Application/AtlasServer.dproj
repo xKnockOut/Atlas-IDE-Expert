@@ -591,6 +591,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.Stdio.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.AffectedTests.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Sbom.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.BackgroundBuild.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.ExeSize.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CoveredBy.pas"/>
@@ -689,6 +690,7 @@
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.Build.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.TestCoverage.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.Plan.pas"/>
@@ -718,6 +720,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Corpus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.CorpusJob.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
+        <DCCReference Include="Source\Core\Core.BackgroundBuild.pas"/>
         <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Vulnerabilities.pas"/>

@@ -269,6 +269,8 @@ begin
     Assert.AreEqual('', EditOf(mPage, 'BuildTwinTests').Text, 'standardmäßig keine Tests');
     EditOf(mPage, 'BuildTwinTests').Text := ' *.Tests ';
     ChoiceOf(mPage, 'BuildTwinTrigger').Choice := 2;
+    Assert.AreEqual(0, ChoiceOf(mPage, 'BuildTwinWay').Choice, 'standardmäßig der Compiler, sonst die zweite IDE');
+    ChoiceOf(mPage, 'BuildTwinWay').Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.BuildTwinEnabled);
@@ -276,6 +278,7 @@ begin
     Assert.AreEqual('Win64/Debug', mSaved.BuildTwinTargets);
     Assert.AreEqual('*.Tests', mSaved.BuildTwinTests);
     Assert.AreEqual('idle', mSaved.BuildTwinTrigger);
+    Assert.AreEqual('compiler', mSaved.BuildTwinWay);
     Assert.IsFalse(mSaved.BuildTwinSnapshot);
   finally
     mPage.Free;

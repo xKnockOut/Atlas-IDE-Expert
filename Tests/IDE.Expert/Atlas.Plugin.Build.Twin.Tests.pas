@@ -39,7 +39,12 @@ type
     [Test]
     procedure WithoutProjectListNoProgress;
     [Test]
-    procedure ProgressCarriesTheErrorOfTheScript;
+    procedure ProgressCarriesTheErrorOfTheBuild;
+    /// <summary>Gemerkt wird die letzte Zeile, die kein Fortschritt ist.</summary>
+    [Test]
+    procedure ProgressKeepsOtherText;
+    [Test]
+    procedure ProgressNamesTheWay;
     [Test]
     procedure OnlyASavedGroupIsBuilt;
   end;
@@ -51,6 +56,7 @@ uses
   System.IOUtils,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.Twin;
 
 const
@@ -94,18 +100,15 @@ end;
 procedure TAtlasTwinTests.ArgumentsNameProjectTargetAndMode;
 var
   mTarget: TAtlasTwinTarget;
-  mArgs: string;
 begin
   mTarget := Default(TAtlasTwinTarget);
   mTarget.Platform := 'Win64';
   mTarget.Config := 'Debug';
-  mArgs := TAtlasBuildTwin.Arguments('C:\T\Build-Ide.ps1', 'C:\G\A B.groupproj', mTarget, 'make');
-  Assert.IsTrue(mArgs.Contains('-File C:\T\Build-Ide.ps1'), mArgs);
-  Assert.IsTrue(mArgs.Contains('-Project "C:\G\A B.groupproj"'), mArgs);
-  Assert.IsTrue(mArgs.Contains('-Platform Win64 -Configuration Debug -Mode make'), mArgs);
-  Assert.IsTrue(mArgs.EndsWith('-ContinueOnError -Json'), mArgs);
-  mTarget.Config := '';
-  Assert.IsFalse(TAtlasBuildTwin.Arguments('s.ps1', 'p', mTarget, 'make').Contains('-Configuration'));
+  Assert.AreEqual('--build "C:\G\A B.groupproj" --format json --build-mode make --build-way auto ' +
+    '--build-script C:\T\Build-Ide.ps1 --platform Win64 --config Debug',
+    TAtlasBuildTwin.Arguments('C:\G\A B.groupproj', mTarget, 'auto', 'C:\T\Build-Ide.ps1'));
+  Assert.AreEqual('--build A.dproj --format json --build-mode make --build-way compiler',
+    TAtlasBuildTwin.Arguments('A.dproj', Default(TAtlasTwinTarget), 'compiler', ''), 'nur, was es gibt');
 end;
 
 procedure TAtlasTwinTests.ResultBecomesOneRowPerStep;
@@ -176,14 +179,13 @@ end;
 
 procedure TAtlasTwinTests.ProgressStartsWithAllProjectsWaiting;
 var
-  mError: string;
   mTarget: TAtlasTwinTarget;
   mRows: TArray<TAtlasMatrixRow>;
 begin
   mTarget := Default(TAtlasTwinTarget);
   mTarget.Platform := 'Win64';
   mTarget.Config := 'Debug';
-  mRows := TAtlasBuildTwin.ParseProgress(cProjects, mTarget, mError);
+  mRows := TAtlasBuildTwin.ParseProgress(cProjects, mTarget).Rows;
   Assert.AreEqual(2, Integer(Length(mRows)));
   Assert.AreEqual('C:\G\A.dproj', mRows[0].Combo.Project);
   Assert.AreEqual('Win64', mRows[0].Combo.Platform);
@@ -194,20 +196,18 @@ end;
 
 procedure TAtlasTwinTests.ProgressMarksTheProjectBeingBuilt;
 var
-  mError: string;
   mRows: TArray<TAtlasMatrixRow>;
 begin
-  mRows := TAtlasBuildTwin.ParseProgress(cProjects + cBuildingA, Default(TAtlasTwinTarget), mError);
+  mRows := TAtlasBuildTwin.ParseProgress(cProjects + cBuildingA, Default(TAtlasTwinTarget)).Rows;
   Assert.AreEqual(Ord(TAtlasMatrixState.Building), Ord(mRows[0].State));
   Assert.AreEqual(Ord(TAtlasMatrixState.Pending), Ord(mRows[1].State));
 end;
 
 procedure TAtlasTwinTests.ProgressTakesOverFinishedSteps;
 var
-  mError: string;
   mRows: TArray<TAtlasMatrixRow>;
 begin
-  mRows := TAtlasBuildTwin.ParseProgress(cProjects + cBuildingA + cStepA, Default(TAtlasTwinTarget), mError);
+  mRows := TAtlasBuildTwin.ParseProgress(cProjects + cBuildingA + cStepA, Default(TAtlasTwinTarget)).Rows;
   Assert.AreEqual(2, Integer(Length(mRows)));
   Assert.AreEqual(Ord(TAtlasMatrixState.Failed), Ord(mRows[0].State));
   Assert.AreEqual(1, mRows[0].Errors);
@@ -217,31 +217,49 @@ end;
 
 procedure TAtlasTwinTests.ProgressIgnoresOtherTextAndHalfLines;
 var
-  mError: string;
   mRows: TArray<TAtlasMatrixRow>;
 begin
   mRows := TAtlasBuildTwin.ParseProgress('WARNUNG: irgendwas' + #10 + cProjects + '{"building":"C:\\G\\A.dp',
-    Default(TAtlasTwinTarget), mError);
+    Default(TAtlasTwinTarget)).Rows;
   Assert.AreEqual(2, Integer(Length(mRows)));
   Assert.AreEqual(Ord(TAtlasMatrixState.Pending), Ord(mRows[0].State));
 end;
 
 procedure TAtlasTwinTests.WithoutProjectListNoProgress;
 var
-  mError: string;
+  mProgress: TAtlasTwinProgress;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasBuildTwin.ParseProgress('', Default(TAtlasTwinTarget), mError))));
-  Assert.AreEqual(0, Integer(Length(TAtlasBuildTwin.ParseProgress('Fehler', Default(TAtlasTwinTarget), mError))));
-  Assert.AreEqual('', mError);
+  Assert.AreEqual(0, Integer(Length(TAtlasBuildTwin.ParseProgress('', Default(TAtlasTwinTarget)).Rows)));
+  mProgress := TAtlasBuildTwin.ParseProgress('Fehler', Default(TAtlasTwinTarget));
+  Assert.AreEqual(0, Integer(Length(mProgress.Rows)));
+  Assert.AreEqual('', mProgress.Error);
+  Assert.AreEqual(Ord(TAtlasTwinWay.Unknown), Ord(mProgress.Way));
 end;
 
-procedure TAtlasTwinTests.ProgressCarriesTheErrorOfTheScript;
-var
-  mError: string;
+procedure TAtlasTwinTests.ProgressCarriesTheErrorOfTheBuild;
 begin
-  TAtlasBuildTwin.ParseProgress(cProjects + '{"error":"Die Bau-IDE hat sich beendet."}'#10, Default(TAtlasTwinTarget),
-    mError);
-  Assert.AreEqual('Die Bau-IDE hat sich beendet.', mError);
+  Assert.AreEqual('Die Bau-IDE hat sich beendet.', TAtlasBuildTwin.ParseProgress(cProjects +
+    '{"error":"Die Bau-IDE hat sich beendet."}'#10, Default(TAtlasTwinTarget)).Error);
+end;
+
+procedure TAtlasTwinTests.ProgressKeepsOtherText;
+var
+  mProgress: TAtlasTwinProgress;
+begin
+  mProgress := TAtlasBuildTwin.ParseProgress('atlas.json: unbekannt'#13#10'Runtime error 217'#13#10 +
+    '{"way":"ide"}'#10#10, Default(TAtlasTwinTarget));
+  Assert.AreEqual('Runtime error 217', mProgress.Text);
+  Assert.AreEqual('', mProgress.Error);
+end;
+
+procedure TAtlasTwinTests.ProgressNamesTheWay;
+begin
+  Assert.AreEqual(Ord(TAtlasTwinWay.Compiler), Ord(TAtlasBuildTwin.ParseProgress('{"way":"compiler"}'#10 + cProjects,
+    Default(TAtlasTwinTarget)).Way), 'die Zeile danach lässt ihn stehen');
+  Assert.AreEqual(Ord(TAtlasTwinWay.SecondIde), Ord(TAtlasBuildTwin.ParseProgress('{"way":"ide"}',
+    Default(TAtlasTwinTarget)).Way));
+  Assert.AreEqual(Ord(TAtlasTwinWay.Unknown), Ord(TAtlasBuildTwin.ParseProgress('{"way":"anders"}',
+    Default(TAtlasTwinTarget)).Way));
 end;
 
 procedure TAtlasTwinTests.OnlyASavedGroupIsBuilt;
