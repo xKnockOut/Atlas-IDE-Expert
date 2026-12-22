@@ -18,6 +18,8 @@
 ///   mit Titel und Werten (Setup.OnBrowse).
 /// - Fehler (#2643, Setup.Bug): Typ und Vorlage für Fehler sind vorgewählt, solange dort nichts steht; ähnliche
 ///   Issues kommen über Setup.OnSimilar nach und stehen in der Zeile „Ähnlich“ über dem Stand.
+/// - Hinweise zu einem Fehlerbericht (#2646, Setup.HintRules): Zeilen unter der Beschreibung, die der Eingabe verzögert
+///   folgen (TAtlasNewIssueHintFlow). Sie sperren „Anlegen“ nie; ihre Knöpfe ändern den Text, Strg+Z holt ihn zurück.
 /// - Gesendet wird nur mit „Anlegen“. Das Netz macht der Aufrufer im
 ///   Hintergrund (OnLoad für die Listen, OnSend für das Anlegen); die
 ///   Ergebnisse kommen im Hauptthread. Ist der Dialog dann schon zu, verfallen
@@ -33,6 +35,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Types,
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
@@ -41,9 +44,11 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssueHints,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueHints,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar;
 
 type
@@ -63,6 +68,11 @@ type
   TAtlasNewIssueLayout = class
   private
     FForm: TForm;
+    /// <summary>So viel Höhe fehlt dem Fenster, weil es sonst über den Bildschirm hinausginge.</summary>
+    FMissing: Integer;
+    /// <summary>Gewachsenes Fenster auf dem Bildschirm halten: hochrücken, sonst auf Kosten des freien Bereichs
+    /// niedriger machen.</summary>
+    procedure KeepOnScreen;
   protected
     /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
@@ -79,6 +89,9 @@ type
     /// <summary>Höhe einer Zeile ändern (0 = ausgeblendet, ihre Steuerelemente unsichtbar); das Fenster wächst bzw.
     /// schrumpft mit.</summary>
     procedure Resize(ARow: TWinControl; AHeight: Integer);
+    /// <summary>Lage ABounds in der Arbeitsfläche AArea: ragt sie unten hinaus, höher gerückt (nicht über den oberen
+    /// Rand), dann niedriger.</summary>
+    class function InArea(const ABounds, AArea: TRect): TRect; static;
     /// <summary>Formular.</summary>
     property Form: TForm read FForm;
   end;
@@ -93,8 +106,9 @@ type
     FIncludeCode: TCheckBox;
     FCode: TMemo;
     FFormPanel: TAtlasNewIssueFormPanel;
+    FHintRow: TAtlasNewIssueHintRow;
   public
-    /// <summary>Baut den Bereich als Zeile im Formular von ALayout.</summary>
+    /// <summary>Baut den Bereich als Zeile im Formular von ALayout, darunter die noch leeren „Hinweise“.</summary>
     constructor CreateIn(ALayout: TAtlasNewIssueLayout);
     /// <summary>Formular statt Beschreibung zeigen (bzw. zurück).</summary>
     procedure ShowFormPanel(AShow: Boolean);
@@ -108,6 +122,8 @@ type
     property CodeMemo: TMemo read FCode;
     /// <summary>Felder der Issue-Vorlage.</summary>
     property FormPanel: TAtlasNewIssueFormPanel read FFormPanel;
+    /// <summary>Zeilen „Hinweise“ unter diesem Bereich (#2646); Höhe 0 ohne.</summary>
+    property HintRow: TAtlasNewIssueHintRow read FHintRow;
   end;
 
   /// <summary>Leiste unten mit „Im Browser fortsetzen“, „Anlegen“ und „Abbrechen“.</summary>
@@ -196,9 +212,30 @@ type
     property Buttons: TAtlasNewIssueButtons read FButtons;
   end;
 
+  /// <summary>Hinweise zu einem Fehlerbericht (#2646): sammelt die Eingaben, zeigt die Zeilen und führt ihre Knöpfe
+  /// aus. Ohne Setup.HintRules untätig.</summary>
+  TAtlasNewIssueHintFlow = class
+  private
+    FDialog: TAtlasNewIssueDialog;
+    /// <summary>Was gerade in den Feldern steht.</summary>
+    function Input: TAtlasNewIssueHintInput;
+    /// <summary>Seit der letzten Eingabe ist Ruhe: Hinweise und Markierungen erneuern.</summary>
+    procedure Due(Sender: TObject);
+    /// <summary>Gilt AHint für AInput noch? Dann mit dem jetzigen Stand (Zeile, Einzelheit).</summary>
+    function Current(const AInput: TAtlasNewIssueHintInput; var AHint: TAtlasNewIssueHint): Boolean;
+    /// <summary>Knopf zu AHint: Text ändern bzw. zur leeren Stelle gehen. Die Zeilen folgen verzögert.</summary>
+    procedure Fix(const AHint: TAtlasNewIssueHint);
+  public
+    /// <summary>Hinweise von ADialog; ihm gehört auch dieses Objekt.</summary>
+    constructor Create(ADialog: TAtlasNewIssueDialog);
+    /// <summary>Eine Eingabe hat sich geändert.</summary>
+    procedure Restart;
+  end;
+
   TAtlasNewIssueDialog = class(TAtlasDialog)
   private
     FParts: TAtlasNewIssueParts;
+    FHints: TAtlasNewIssueHintFlow;
     FSetup: TAtlasNewIssueSetup;
     FFields: TAtlasNewIssueFields;
     FResult: TAtlasNewIssueResult;
@@ -213,7 +250,7 @@ type
     FFormIndex: Integer;
     /// <summary>Vorbelegung aus FSetup in die Felder und Ereignisse verbinden.</summary>
     procedure ApplySetup;
-    /// <summary>Eingabe geändert: Anlegen nur mit Tracker und Titel.</summary>
+    /// <summary>Eingabe geändert: Anlegen nur mit Tracker und Titel, Hinweise verzögert erneuern.</summary>
     procedure Changed(Sender: TObject);
     /// <summary>Anderer Tracker gewählt.</summary>
     procedure TrackerChange(Sender: TObject);
@@ -238,9 +275,6 @@ type
     procedure LoadSimilar(const ATarget: TAtlasTrackerTarget);
     /// <summary>Titel, Beschreibung bzw. Formular für die Vorlage AIndex (-1 = leeres Issue).</summary>
     procedure ApplyTemplate(AIndex: Integer);
-    /// <summary>Was vor dem Senden fehlt (Pflichtfeld, falscher Feldwert, nicht darstellbare Vorlage); '' = nichts.
-    /// </summary>
-    function Problem: string;
   protected
     procedure DoShow; override;
   public
@@ -406,7 +440,7 @@ end;
 
 procedure TAtlasNewIssueLayout.Resize(ARow: TWinControl; AHeight: Integer);
 var
-  mDelta, mIndex: Integer;
+  mDelta, mIndex, mBack: Integer;
 begin
   mDelta := AHeight - ARow.Height;
   // Die Feldzeilen blenden ihre Steuerelemente selbst ein und aus.
@@ -421,20 +455,63 @@ begin
   begin
     Exit;
   end;
+  ARow.Height := AHeight;
   // Erst die Mindesthöhe senken bzw. danach heben, damit die Grenze das Fenster nicht festhält.
   if mDelta < 0 then
   begin
+    // Beim Schrumpfen bekommt der freie Bereich zuerst zurück, was ihm der Bildschirm nahm.
+    mBack := Min(FMissing, -mDelta);
+    Dec(FMissing, mBack);
+    Inc(mDelta, mBack);
     FForm.Constraints.MinHeight := Max(0, FForm.Constraints.MinHeight + mDelta);
   end;
-  ARow.Height := AHeight;
   FForm.ClientHeight := FForm.ClientHeight + mDelta;
   if (mDelta > 0) and (FForm.Constraints.MinHeight > 0) then
   begin
     FForm.Constraints.MinHeight := FForm.Constraints.MinHeight + mDelta;
+    KeepOnScreen;
   end;
 end;
 
+class function TAtlasNewIssueLayout.InArea(const ABounds, AArea: TRect): TRect;
+begin
+  Result := ABounds;
+  if Result.Bottom > AArea.Bottom then
+  begin
+    Result.Offset(0, Min(0, Max(AArea.Top - Result.Top, AArea.Bottom - Result.Bottom)));
+    Result.Bottom := AArea.Bottom;
+  end;
+end;
+
+procedure TAtlasNewIssueLayout.KeepOnScreen;
+var
+  mBounds: TRect;
+  mMissing: Integer;
+begin
+  // Vor dem Zeigen steht die Lage noch nicht fest.
+  if not FForm.Showing then
+  begin
+    Exit;
+  end;
+  mBounds := InArea(FForm.BoundsRect, FForm.Monitor.WorkareaRect);
+  mMissing := FForm.Height - mBounds.Height;
+  Inc(FMissing, mMissing);
+  FForm.Constraints.MinHeight := FForm.Constraints.MinHeight - mMissing;
+  FForm.BoundsRect := mBounds;
+end;
+
 { TAtlasNewIssueContent }
+
+/// <summary>Leere Zeilen „Hinweise“ in AForm unter dem bisher Untersten.</summary>
+function NewHintRow(AForm: TForm): TAtlasNewIssueHintRow;
+begin
+  Result := TAtlasNewIssueHintRow.Create(AForm);
+  Result.Top := NextTop(AForm);
+  Result.Height := 0;
+  Result.Align := alTop;
+  Result.Parent := AForm;
+  Result.BevelOuter := bvNone;
+end;
 
 constructor TAtlasNewIssueContent.CreateIn(ALayout: TAtlasNewIssueLayout);
 var
@@ -474,6 +551,7 @@ begin
     ALayout.Scaled(cGap), ALayout.Scaled(cControlTop));
   FFormPanel.Align := alClient;
   FFormPanel.Parent := Self;
+  FHintRow := NewHintRow(mForm);
 end;
 
 procedure TAtlasNewIssueContent.ShowFormPanel(AShow: Boolean);
@@ -607,6 +685,118 @@ begin
   FForm.Constraints.MinHeight := FForm.Height;
 end;
 
+{ TAtlasNewIssueHintFlow }
+
+constructor TAtlasNewIssueHintFlow.Create(ADialog: TAtlasNewIssueDialog);
+begin
+  inherited Create;
+  FDialog := ADialog;
+  FDialog.Parts.Content.HintRow.OnDue := Due;
+  FDialog.Parts.Content.HintRow.OnFix := Fix;
+end;
+
+procedure TAtlasNewIssueHintFlow.Restart;
+begin
+  if FDialog.FSetup.HintRules <> nil then
+  begin
+    FDialog.Parts.Content.HintRow.Restart;
+  end;
+end;
+
+function TAtlasNewIssueHintFlow.Input: TAtlasNewIssueHintInput;
+begin
+  Result := Default(TAtlasNewIssueHintInput);
+  FDialog.Target(Result.Target);
+  Result.IssueType := Trim(FDialog.Parts.TypeBox.Text);
+  Result.Text := TAtlasUndoableText.Get(FDialog.Parts.Content.DescriptionMemo);
+  Result.UsesForm := FDialog.CurrentForm(Result.Form) and not Result.Form.IsMarkdown;
+  if Result.UsesForm then
+  begin
+    Result.Answers := FDialog.Parts.Content.FormPanel.Answers;
+  end;
+  Result.Mappings := FDialog.FSetup.Mappings;
+  Result.Facts := FDialog.FSetup.HintFacts;
+end;
+
+procedure TAtlasNewIssueHintFlow.Due(Sender: TObject);
+var
+  mParts: TAtlasNewIssueParts;
+  mHints: TArray<TAtlasNewIssueHint>;
+  mHint: TAtlasNewIssueHint;
+  mEmpty: TArray<string>;
+begin
+  mParts := FDialog.Parts;
+  mHints := FDialog.FSetup.HintRules.Hints(Input);
+  mEmpty := nil;
+  for mHint in mHints do
+  begin
+    if mHint.Kind = TAtlasNewIssueHintKind.FieldEmpty then
+    begin
+      mEmpty := mEmpty + [mHint.Detail];
+    end;
+  end;
+  mParts.Content.FormPanel.MarkEmpty(mEmpty);
+  if mParts.Content.HintRow.Accept(mHints) then
+  begin
+    mParts.Resize(mParts.Content.HintRow, mParts.Content.HintRow.NeededHeight);
+    mParts.Content.HintRow.Rebuild(mParts.Scaled(cGap + cLabelWidth));
+  end;
+end;
+
+function TAtlasNewIssueHintFlow.Current(const AInput: TAtlasNewIssueHintInput; var AHint: TAtlasNewIssueHint): Boolean;
+var
+  mHint: TAtlasNewIssueHint;
+begin
+  Result := False;
+  for mHint in FDialog.FSetup.HintRules.Hints(AInput) do
+  begin
+    Result := (mHint.Kind = AHint.Kind) and
+      ((mHint.Kind <> TAtlasNewIssueHintKind.FieldEmpty) or (mHint.Detail = AHint.Detail));
+    if Result then
+    begin
+      AHint := mHint;
+      Break;
+    end;
+  end;
+end;
+
+procedure TAtlasNewIssueHintFlow.Fix(const AHint: TAtlasNewIssueHint);
+var
+  mContent: TAtlasNewIssueContent;
+  mInput, mFixed: TAtlasNewIssueHintInput;
+  mHint: TAtlasNewIssueHint;
+begin
+  mContent := FDialog.Parts.Content;
+  mInput := Input;
+  mHint := AHint;
+  // Die Zeilen folgen dem Text verzögert: Schon behoben (Doppelklick, von Hand), dann nichts tun.
+  if not Current(mInput, mHint) then
+  begin
+    Exit;
+  end;
+  if mHint.Kind = TAtlasNewIssueHintKind.FieldEmpty then
+  begin
+    mContent.FormPanel.FocusCaption(mHint.Detail);
+    Exit;
+  end;
+  mFixed := FDialog.FSetup.HintRules.Fixed(mInput, mHint.Kind);
+  if mFixed.UsesForm then
+  begin
+    mContent.FormPanel.ChangeTexts(mFixed.Answers);
+    Exit;
+  end;
+  TAtlasUndoableText.Replace(mContent.DescriptionMemo, mFixed.Text);
+  if mHint.IsEmptySection then
+  begin
+    // Die Zeile unter der Überschrift; mHint.Line zählt ab 1.
+    TAtlasUndoableText.GoToLine(mContent.DescriptionMemo, mHint.Line);
+  end
+  else
+  begin
+    TAtlasUndoableText.Focus(mContent.DescriptionMemo);
+  end;
+end;
+
 { TAtlasNewIssueDialog }
 
 constructor TAtlasNewIssueDialog.CreateDialog(AOwner: TComponent; const ASetup: TAtlasNewIssueSetup;
@@ -627,6 +817,7 @@ begin
   BorderIcons := [biSystemMenu];
   OnCloseQuery := FormCloseQuery;
   FParts := TAtlasNewIssueParts.Create(Self);
+  FHints := TAtlasNewIssueHintFlow.Create(Self);
   FParts.Buttons.CancelButton.OnClick := CancelClick;
   FParts.Buttons.CreateButton.OnClick := CreateClick;
   FParts.Buttons.BrowseButton.OnClick := BrowseClick;
@@ -646,6 +837,7 @@ begin
   FFields := TAtlasNewIssueFields.Empty;
   FResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
   // Die Steuerelemente gehören dem Formular; hier geht nur die Hülle.
+  FreeAndNil(FHints);
   FreeAndNil(FParts);
   inherited Destroy;
 end;
@@ -691,6 +883,9 @@ begin
   FParts.TemplateBox.OnChange := TemplateChange;
   FParts.TitleEdit.OnChange := Changed;
   FParts.ProjectEdit.OnChange := Changed;
+  FParts.TypeBox.OnChange := Changed;
+  FParts.Content.DescriptionMemo.OnChange := Changed;
+  FParts.Content.FormPanel.OnInput := Changed;
   FParts.Content.IncludeCodeBox.OnClick := Changed;
   FParts.AssignToMeBox.OnClick := Changed;
   if FSetup.Title = '' then
@@ -716,6 +911,7 @@ begin
     SameText(mTarget.Provider, TAtlasTrackerTarget.cGitHub) and Assigned(FSetup.OnBrowse);
   FParts.Content.CodeMemo.Enabled := FParts.Content.IncludeCodeBox.Checked;
   FParts.AssigneeBox.Enabled := not FParts.AssignToMeBox.Checked;
+  FHints.Restart;
   if not FSending and (Length(FSetup.Trackers) = 0) then
   begin
     FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTracker);
@@ -754,6 +950,40 @@ begin
   end;
 end;
 
+/// <summary>Was in ADialog vor dem Senden fehlt (Pflichtfeld, falscher Feldwert, nicht darstellbare Vorlage);
+/// '' = nichts.</summary>
+function ProblemOf(ADialog: TAtlasNewIssueDialog; const ARules: IAtlasNewIssueRules): string;
+var
+  mForm: TAtlasIssueForm;
+  mMissing: TArray<string>;
+  mInvalid: string;
+begin
+  Result := '';
+  if ADialog.CurrentForm(mForm) and mForm.Unsupported then
+  begin
+    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnsupported));
+  end;
+  if ADialog.CurrentForm(mForm) then
+  begin
+    mMissing := ARules.Missing(mForm, ADialog.Parts.Content.FormPanel.Answers);
+    if Length(mMissing) = 1 then
+    begin
+      ADialog.Parts.Content.FormPanel.FocusCaption(mMissing[0]);
+      Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequired, [mMissing[0]]));
+    end;
+    if Length(mMissing) > 1 then
+    begin
+      ADialog.Parts.Content.FormPanel.FocusCaption(mMissing[0]);
+      Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequiredMany, [string.Join(', ', mMissing)]));
+    end;
+  end;
+  mInvalid := ADialog.Parts.FieldRows.InvalidField(ARules);
+  if mInvalid <> '' then
+  begin
+    Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueFieldInvalid, [mInvalid]);
+  end;
+end;
+
 procedure TAtlasNewIssueDialog.CreateClick(Sender: TObject);
 var
   mTarget: TAtlasTrackerTarget;
@@ -771,7 +1001,7 @@ begin
     Exit;
   end;
   // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := Problem;
+  mProblem := ProblemOf(Self, FSetup.Rules);
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;
@@ -989,38 +1219,6 @@ begin
   FParts.Content.FormPanel.ShowForm(mForm, FSetup.Rules.Prefill(mForm, FSetup.Mappings, mFacts),
     FParts.Content.FormWidth, TemplateNote(mForm));
   Changed(nil);
-end;
-
-function TAtlasNewIssueDialog.Problem: string;
-var
-  mForm: TAtlasIssueForm;
-  mMissing: TArray<string>;
-  mInvalid: string;
-begin
-  Result := '';
-  if CurrentForm(mForm) and mForm.Unsupported then
-  begin
-    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueUnsupported));
-  end;
-  if CurrentForm(mForm) then
-  begin
-    mMissing := FSetup.Rules.Missing(mForm, FParts.Content.FormPanel.Answers);
-    if Length(mMissing) = 1 then
-    begin
-      FParts.Content.FormPanel.FocusCaption(mMissing[0]);
-      Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequired, [mMissing[0]]));
-    end;
-    if Length(mMissing) > 1 then
-    begin
-      FParts.Content.FormPanel.FocusCaption(mMissing[0]);
-      Exit(TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueRequiredMany, [string.Join(', ', mMissing)]));
-    end;
-  end;
-  mInvalid := FParts.FieldRows.InvalidField(FSetup.Rules);
-  if mInvalid <> '' then
-  begin
-    Result := TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.NewIssueFieldInvalid, [mInvalid]);
-  end;
 end;
 
 function TAtlasNewIssueDialog.Target(out ATarget: TAtlasTrackerTarget): Boolean;
