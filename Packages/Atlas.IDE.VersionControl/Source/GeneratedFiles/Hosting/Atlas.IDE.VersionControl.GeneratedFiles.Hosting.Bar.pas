@@ -27,6 +27,7 @@ type
     CodeEdits: IAtlasCodeEdits;
   end;
 
+  /// <summary>Zeigt die Leiste über erzeugten Dateien und führt ihre Knöpfe aus.</summary>
   TAtlasIdeGeneratedFiles = class
   private class var
     FState: TObject;
@@ -108,6 +109,7 @@ type
   public
     /// <summary>Beginnt sofort zu beobachten.</summary>
     constructor Create(const AServices: TAtlasGeneratedFilesServices);
+    /// <summary>Nimmt die Leisten weg; ein laufendes Verwerfen meldet sich nicht mehr.</summary>
     destructor Destroy; override;
     /// <summary>Farben der Leisten neu.</summary>
     procedure ApplyTheme;

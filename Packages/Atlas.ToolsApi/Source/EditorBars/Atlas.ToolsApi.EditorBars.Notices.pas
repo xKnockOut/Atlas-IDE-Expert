@@ -57,6 +57,7 @@ type
   public
     /// <summary>AName steht im Protokoll; AFeature ist die Sicherung der Leisten. Beginnt sofort.</summary>
     constructor Create(const AName: string; AFeature: TAtlasFeature; const AHooks: TAtlasNoticeHooks);
+    /// <summary>Hält den Takt an und nimmt alle Leisten weg.</summary>
     destructor Destroy; override;
     /// <summary>Farben neu holen und an alle Leisten geben.</summary>
     procedure ApplyTheme;

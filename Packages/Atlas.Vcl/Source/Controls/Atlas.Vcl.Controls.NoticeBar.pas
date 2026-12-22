@@ -27,10 +27,15 @@ type
     /// <summary>Teile nach Inhalt und Größe anordnen; ohne Fenster (Text messen) später.</summary>
     procedure PlaceParts;
   protected
+    /// <inheritdoc/>
     function PartAt(AX, AY: Integer): Integer; override;
+    /// <inheritdoc/>
     function PartHint(APart: Integer): string; override;
+    /// <inheritdoc/>
     procedure PartClicked(APart: Integer; AShift: TShiftState; AX, AY: Integer); override;
+    /// <inheritdoc/>
     procedure Paint; override;
+    /// <inheritdoc/>
     procedure Resize; override;
   public
     /// <summary>Inhalt AView zeigen; bei gleichem Inhalt geschieht nichts.</summary>

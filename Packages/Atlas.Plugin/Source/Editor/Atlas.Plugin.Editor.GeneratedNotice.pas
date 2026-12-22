@@ -30,6 +30,7 @@ type
     function Command: string;
   end;
 
+  /// <summary>Findet zu einer Datei das Skript, das sie erzeugt, und den Aufruf dafür.</summary>
   TAtlasGeneratedNotices = class
   public
     /// <summary>Liste der erzeugten Dateien unter ARoot (vollständiger Pfad).</summary>

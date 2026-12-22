@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Editor.GeneratedNotice.Tests;
+﻿/// <summary>Tests der Zuordnung erzeugter Dateien zu ihrem Skript (#3855).</summary>
+unit Atlas.Plugin.Editor.GeneratedNotice.Tests;
 
 // Hinweis über erzeugten Dateien (#3855): Datei der Liste finden, Skript und Befehl nennen, gemischte und fremde
 // Dateien auslassen.
@@ -9,9 +10,11 @@ uses
   DUnitX.TestFramework;
 
 type
+  /// <summary>Tests von TAtlasGeneratedNotices.</summary>
   [TestFixture]
   TAtlasGeneratedNoticeTests = class
   public
+    /// <summary>Zu einer erzeugten Datei gehört das Skript aus der Liste.</summary>
     [Test]
     procedure FindsTheScriptOfAGeneratedFile;
     /// <summary>Dateinamen unter Windows: andere Schreibung und "\" passen auch.</summary>
@@ -21,8 +24,10 @@ type
     /// ungültige Liste ergeben keinen Hinweis.</summary>
     [Test]
     procedure SkipsMixedAndForeignFiles;
+    /// <summary>Der Aufruf nennt das Programm, das das Skript ausführt.</summary>
     [Test]
     procedure CommandNamesTheInterpreter;
+    /// <summary>Die Liste liegt unter dem Stammordner des Repositorys.</summary>
     [Test]
     procedure TableLiesUnderTheRoot;
     /// <summary>Verwerfen (Akzeptanzkriterium): Der Puffer bekommt den Stand des Repositorys, seine Zeilenenden
@@ -53,6 +58,7 @@ begin
   Result := ('/repo/' + APath).Replace('/', PathDelim);
 end;
 
+/// <summary>Stammordner des gedachten Repositorys.</summary>
 function Root: string;
 begin
   Result := Local('').TrimRight([PathDelim]);

@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Editor.NoticeBar.Tests;
+﻿/// <summary>Tests von Inhalt und Aufteilung der Hinweisleisten im Editor (#3855).</summary>
+unit Atlas.Plugin.Editor.NoticeBar.Tests;
 
 // Hinweisleiste ohne Steuerelement (#3855): Lage der Knöpfe und des Texts, Treffer, Tooltips und Vergleich zweier
 // Inhalte.
@@ -9,6 +10,7 @@ uses
   DUnitX.TestFramework;
 
 type
+  /// <summary>Tests von TAtlasNoticeView und TAtlasNoticeLayout.</summary>
   [TestFixture]
   TAtlasNoticeBarTests = class
   public
@@ -21,10 +23,13 @@ type
     /// <summary>Ohne Knöpfe reicht der Text bis zum Rand.</summary>
     [Test]
     procedure TextFillsTheBarWithoutButtons;
+    /// <summary>Ein Klick trifft nur in einem Knopf.</summary>
     [Test]
     procedure HitsOnlyInsideAButton;
+    /// <summary>Der Hinweis gehört zum Teil unter der Maus.</summary>
     [Test]
     procedure HintsNameThePart;
+    /// <summary>Same vergleicht den ganzen Inhalt.</summary>
     [Test]
     procedure SameComparesTheWholeContent;
   end;
@@ -39,6 +44,7 @@ uses
 const
   cCharWidth = 10;
 
+/// <summary>Leiste mit Text und zwei Knöpfen.</summary>
 function View: TAtlasNoticeView;
 begin
   Result := Default(TAtlasNoticeView);
@@ -47,6 +53,7 @@ begin
   Result.Buttons := [TAtlasNoticeButton.Create('Copy', 'Copy hint'), TAtlasNoticeButton.Create('Discard', '')];
 end;
 
+/// <summary>Aufteilung von AView bei der Breite AWidth.</summary>
 function Layout(const AView: TAtlasNoticeView; AWidth: Integer): TAtlasNoticeLayout;
 var
   mMetrics: TAtlasNoticeMetrics;
@@ -63,6 +70,7 @@ begin
     end);
 end;
 
+/// <summary>ARect als Text; leer = nicht gezeigt.</summary>
 function Shown(const ARect: TRect): string;
 begin
   Result := Format('%d,%d-%d,%d', [ARect.Left, ARect.Top, ARect.Right, ARect.Bottom]);

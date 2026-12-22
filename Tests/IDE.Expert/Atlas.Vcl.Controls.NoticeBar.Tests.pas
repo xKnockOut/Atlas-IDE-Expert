@@ -18,8 +18,10 @@ type
     FBar: TAtlasNoticeBar;
     FClicks: string;
   public
+    /// <summary>Legt Formular und Leiste an.</summary>
     [Setup]
     procedure SetUp;
+    /// <summary>Gibt sie frei.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Knöpfe stehen in der Reihenfolge des Inhalts in der Leiste; die Höhe bleibt eine Zeile.</summary>
