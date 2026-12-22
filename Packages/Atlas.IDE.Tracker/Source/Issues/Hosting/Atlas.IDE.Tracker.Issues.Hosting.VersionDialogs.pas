@@ -320,10 +320,15 @@ var
   mItem: TListItem;
   mIndex: Integer;
 begin
-  FTarget.Items.Clear;
-  for mTarget in FAsk.Targets do
-  begin
-    FTarget.Items.Add(TargetText(mTarget));
+  FTarget.Items.BeginUpdate;
+  try
+    FTarget.Items.Clear;
+    for mTarget in FAsk.Targets do
+    begin
+      FTarget.Items.Add(TargetText(mTarget));
+    end;
+  finally
+    FTarget.Items.EndUpdate;
   end;
   FTarget.ItemIndex := FPlace;
   FFilling := True;

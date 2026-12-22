@@ -219,7 +219,7 @@ begin
   FAsk.Kind := TAtlasTrackerVersionKind.Milestone;
   FAsk.Commands := nil;
   Build;
-  Assert.IsTrue(FDialog.Command = nil, 'keine Vorschau');
+  Assert.IsFalse(Assigned(FDialog.Command), 'keine Vorschau');
   Assert.DoesNotContain(Labels, 'Befehl');
   Assert.DoesNotContain(Labels, 'Andere Versionen');
   FDialog.Target.ItemIndex := 1;
@@ -285,7 +285,7 @@ var
 begin
   Build;
   Assert.AreEqual(FDialog.ScaleValue(TAtlasTrackerVersionMoveDialog.cDialogWidth), Integer(FDialog.ClientWidth));
-  Assert.IsTrue(FDialog.BorderStyle = bsSizeable, 'größer zu ziehen');
+  Assert.AreEqual<TFormBorderStyle>(bsSizeable, FDialog.BorderStyle, 'größer zu ziehen');
   Assert.IsTrue(FDialog.Constraints.MinWidth >= Integer(FDialog.ClientWidth), 'nicht schmaler');
   mNeeded := TAtlasDialog.TextWidth(FDialog.Font, '3 Issues verschieben');
   FDialog.List.Items[0].Checked := False;
