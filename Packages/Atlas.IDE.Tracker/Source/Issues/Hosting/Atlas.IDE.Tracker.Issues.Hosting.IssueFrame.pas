@@ -549,7 +549,9 @@ var
 begin
   // Anderes Issue: ältere Kommentare wieder eingeklappt, oben anfangen. Dasselbe frisch geladen (auch nach dem
   // Zwischenspeicher): Bildlauf bleibt, z. B. an der Checkliste (#1273).
-  mSame := FView.State.HasDetails and SameText(FView.State.Details.Key, ADetails.Key);
+  // „#42“ gibt es in jedem Repository (#2645): Auch die Seite muss gleich sein.
+  mSame := FView.State.HasDetails and SameText(FView.State.Details.Key, ADetails.Key) and
+    SameText(FView.State.Details.Page, ADetails.Page);
   mPosition := 0;
   if mSame then
   begin

@@ -64,6 +64,10 @@ type
     /// <summary>Projekt der Zeile mit AIssue in AView bei „Alle Tracker-Projekte“ bzw. „Alle zusammen“; '' ohne.
     /// Kennung, Titel und letzte Änderung müssen gleich sein: „#12“ kann es in zwei Repositorys geben.</summary>
     class function ProjectOfRow(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string; static;
+    /// <summary>Erstes Projekt aus AProjects, dessen Tracker (gleicher Index in ATargets) ATarget ist: gleiche
+    /// Verbindung und gleiches Tracker-Projekt, die Abfrage zählt nicht; '' ohne.</summary>
+    class function ProjectOfTracker(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
+      const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Gilt ein Stand für AOwner (gesetzt) im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
     class function SameProject(const AOwner, AProject: string): Boolean; static;
     /// <summary>Filter der Sprint-Kachel (ACaption, gesetzt in AFilterProject) für AProject?</summary>
@@ -76,6 +80,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesMerge;
 
@@ -321,6 +326,28 @@ begin
   if mGroup >= 0 then
   begin
     Result := AView.Groups[mGroup].Project;
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.ProjectOfTracker(const AProjects: TArray<string>;
+  const ATargets: TArray<TAtlasTrackerTarget>; const ATarget: TAtlasTrackerTarget): string;
+var
+  mConnection: string;
+  mIndex: Integer;
+begin
+  Result := '';
+  mConnection := TAtlasTrackerNotify.ConnectionId(ATarget);
+  if mConnection = '' then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(AProjects) do
+  begin
+    if SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), mConnection) and
+      SameText(ATargets[mIndex].Project, ATarget.Project) then
+    begin
+      Exit(AProjects[mIndex]);
+    end;
   end;
 end;
 

@@ -34,7 +34,8 @@ type
     /// </summary>
     constructor Create(ALookups: TAtlasIdeIssueLookups; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
     destructor Destroy; override;
-    /// <summary>Issue AEntry wird gezeigt: Schalter und Tracker lesen, Wartendes des vorigen verwerfen.</summary>
+    /// <summary>Der Text zu AEntry wird gezeigt: Schalter und Tracker lesen, Wartendes des vorigen verwerfen.
+    /// </summary>
     procedure Select(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>ASegments mit Links und Zuständen; aus: unverändert.</summary>
     function Linked(const ASegments: TArray<TAtlasMarkdownSegment>): TArray<TAtlasMarkdownSegment>;
@@ -42,6 +43,8 @@ type
     procedure Load(const ADetails: TAtlasTrackerDetails);
     /// <summary>Tracker und Kennung zum Ziel AUrl eines Links; False bei anderen Adressen.</summary>
     function Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
+    /// <summary>Nachladen beenden: anderes Issue gewählt, „Abbrechen“ oder Fenster geschlossen.</summary>
+    procedure Cancel;
     /// <summary>Nachladen beenden und den Hook lösen (Anhalten).</summary>
     procedure Stop;
   end;
@@ -140,9 +143,14 @@ begin
   Result := TAtlasIssueTextLinks.Resolve(AUrl, FScope, ALink);
 end;
 
-procedure TAtlasIdeIssueTextLinks.Stop;
+procedure TAtlasIdeIssueTextLinks.Cancel;
 begin
   FStates.Cancel;
+end;
+
+procedure TAtlasIdeIssueTextLinks.Stop;
+begin
+  Cancel;
   FTargets := nil;
 end;
 

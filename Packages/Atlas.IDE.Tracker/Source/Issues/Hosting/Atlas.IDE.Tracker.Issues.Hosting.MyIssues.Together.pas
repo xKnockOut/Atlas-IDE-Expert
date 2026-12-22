@@ -32,6 +32,9 @@ type
     FFilterMenu: TPopupMenu;
     FOrderMenu: TPopupMenu;
     FTogether: TAtlasIssuesTogether;
+    /// <summary>Labels im Menü „Filter“ (Tag = Index). Eigene Liste: Eine Antwort kann FTogether ändern, während das
+    /// Menü offen ist.</summary>
+    FMenuLabels: TArray<string>;
     FOnChange: TAtlasIssuesTogetherChange;
     /// <summary>Beschriftung mit Klick AClick an der Seite AAlign anlegen.</summary>
     function AddLabel(AAlign: TAlign; AHint: TAtlasMyIssuesTextId; const AClick: TNotifyEvent): TLabel;
@@ -45,8 +48,12 @@ type
     procedure OpenClick(Sender: TObject);
     /// <summary>„Mir zugewiesen“ umschalten.</summary>
     procedure MineClick(Sender: TObject);
-    /// <summary>Label gewählt (Tag = Index, -1 = alle).</summary>
+    /// <summary>Label gewählt (Tag = Index in FMenuLabels, -1 = alle).</summary>
     procedure LabelNameClick(Sender: TObject);
+    /// <summary>Labels der gezeigten Issues, dazu das gewählte, auch wenn es keines mehr trägt.</summary>
+    function LabelsOffered: TArray<string>;
+    /// <summary>Labels ans Menü „Filter“ anhängen; ohne Labels nichts.</summary>
+    procedure AddLabelItems;
     /// <summary>Sortierung gewählt (Tag = Wert).</summary>
     procedure OrderClick(Sender: TObject);
     /// <summary>Sortierung AOrder und Filter AFilter melden.</summary>
@@ -191,9 +198,9 @@ begin
   mFilter := FTogether.Filter;
   mFilter.LabelName := '';
   mIndex := TMenuItem(Sender).Tag;
-  if (mIndex >= 0) and (mIndex <= High(FTogether.Labels)) then
+  if (mIndex >= 0) and (mIndex <= High(FMenuLabels)) then
   begin
-    mFilter.LabelName := FTogether.Labels[mIndex];
+    mFilter.LabelName := FMenuLabels[mIndex];
   end;
   Change(FTogether.Order, mFilter);
 end;
@@ -223,7 +230,6 @@ end;
 procedure TAtlasIssuesTogetherBar.FillFilter;
 var
   mItem: TMenuItem;
-  mIndex: Integer;
   mMine: TAtlasMyIssuesTextId;
 begin
   FFilterMenu.Items.Clear;
@@ -237,7 +243,35 @@ begin
   mItem := AddItem(FFilterMenu, TAtlasMyIssuesStrings.Text(mMine), 0, MineClick);
   mItem.Checked := FTogether.Filter.MineOnly;
   mItem.Enabled := FTogether.KnowsMe or FTogether.Filter.MineOnly;
-  if Length(FTogether.Labels) = 0 then
+  AddLabelItems;
+end;
+
+function TAtlasIssuesTogetherBar.LabelsOffered: TArray<string>;
+var
+  mLabel: string;
+begin
+  Result := Copy(FTogether.Labels);
+  if FTogether.Filter.LabelName = '' then
+  begin
+    Exit;
+  end;
+  for mLabel in Result do
+  begin
+    if SameText(mLabel, FTogether.Filter.LabelName) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := Result + [FTogether.Filter.LabelName];
+end;
+
+procedure TAtlasIssuesTogetherBar.AddLabelItems;
+var
+  mItem: TMenuItem;
+  mIndex: Integer;
+begin
+  FMenuLabels := LabelsOffered;
+  if Length(FMenuLabels) = 0 then
   begin
     Exit;
   end;
@@ -246,11 +280,11 @@ begin
     LabelNameClick);
   mItem.RadioItem := True;
   mItem.Checked := FTogether.Filter.LabelName = '';
-  for mIndex := 0 to High(FTogether.Labels) do
+  for mIndex := 0 to High(FMenuLabels) do
   begin
-    mItem := AddItem(FFilterMenu, FTogether.Labels[mIndex].Replace('&', '&&'), mIndex, LabelNameClick);
+    mItem := AddItem(FFilterMenu, FMenuLabels[mIndex].Replace('&', '&&'), mIndex, LabelNameClick);
     mItem.RadioItem := True;
-    mItem.Checked := SameText(FTogether.Labels[mIndex], FTogether.Filter.LabelName);
+    mItem.Checked := SameText(FMenuLabels[mIndex], FTogether.Filter.LabelName);
   end;
 end;
 

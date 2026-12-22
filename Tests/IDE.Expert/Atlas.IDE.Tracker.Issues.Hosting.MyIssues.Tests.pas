@@ -57,6 +57,10 @@ type
     /// <summary>#2645: Beschriftungen und Menüs „Filter“ und „Sortierung“; die Wahl erreicht die Quelle.</summary>
     [Test]
     procedure TogetherBar;
+    /// <summary>#2645: Kommt eine Antwort, während das Menü „Filter“ offen ist, gilt das angeklickte Label; ein
+    /// gewähltes Label ohne Treffer bleibt abwählbar.</summary>
+    [Test]
+    procedure TogetherLabelsChange;
     /// <summary>#2645: Texte der gemeinsamen Liste, Hinweise der Quellen und Angaben je Quelle.</summary>
     [Test]
     procedure TogetherTexts;
@@ -891,6 +895,49 @@ begin
   Assert.AreEqual('together:0 False False ', AFake.Calls[0]);
   Assert.AreEqual('together:0 True False welcome', AFake.Calls[1]);
   Assert.AreEqual('together:2 True False ', AFake.Calls[2]);
+end;
+
+procedure TAtlasTrackerIssuesViewTests.TogetherLabelsChange;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mBar: TAtlasIssuesTogetherBar;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFake.FView := TogetherSample;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Source := mSource;
+    mBar := mFrame.Queries.Together;
+    mBar.FillFilter;
+    // Während das Menü offen ist, kommt „bug“ dazu.
+    mFake.FView.Together.Labels := ['bug', 'plugin', 'welcome'];
+    mFrame.UpdateContent;
+    mFake.Calls := nil;
+    mBar.FilterMenu.Items[5].Click;
+    CheckSynchronize;
+    Assert.AreEqual('together:0 True False welcome', mFake.Calls[0]);
+    // Kein Issue trägt das gewählte Label mehr.
+    mFake.FView.Together.Labels := nil;
+    mFake.FView.Together.Filter.LabelName := 'welcome';
+    mFrame.UpdateContent;
+    mBar.FillFilter;
+    Assert.AreEqual(5, Integer(mBar.FilterMenu.Items.Count), 'Linie, „Alle Labels“ und das gewählte');
+    Assert.IsTrue(mBar.FilterMenu.Items[4].Checked);
+    mFake.Calls := nil;
+    mBar.FilterMenu.Items[3].Click;
+    CheckSynchronize;
+    Assert.AreEqual('together:0 True False ', mFake.Calls[0]);
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
 end;
 
 procedure TAtlasTrackerIssuesViewTests.TogetherBar;

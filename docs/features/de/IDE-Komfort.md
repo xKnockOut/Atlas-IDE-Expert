@@ -26,6 +26,7 @@ Zurück zum [README](../../../README_DE.md)
 - „Alle zusammen“ (`issues.allTogether`): eine Liste über alle Tracker-Projekte und Verbindungen
   - je Zeile eine Marke für die Quelle; „Beginnen“, Vorschau und Browser gelten dem Projekt der Zeile
   - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Typ) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
+  - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 
 ### Abfragen

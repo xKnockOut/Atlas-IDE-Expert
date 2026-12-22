@@ -33,6 +33,10 @@ type
     procedure MarksNameConnectionOrProject;
     [Test]
     procedure ProjectOfRowFindsSource;
+    /// <summary>„Beginnen“ in der Vorschau: nur das Projekt mit demselben Tracker, nie das zufällig gewählte.
+    /// </summary>
+    [Test]
+    procedure ProjectOfTrackerFindsOwner;
     [Test]
     procedure ProjectBoundState;
     [Test]
@@ -312,6 +316,29 @@ begin
   mView := TAtlasMyIssuesPlan.AllView(Default(TAtlasIssuesView), TArray<TAtlasIssuesGroupView>.Create(
     Group('A', TArray<string>.Create('A-1'), nil, False), Group('B', TArray<string>.Create('B-1'), nil, False)), 5);
   Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.ProjectOfRow(mView, mView.Items[1]), '„Alle Tracker-Projekte“');
+end;
+
+procedure TAtlasMyIssuesPlanTests.ProjectOfTrackerFindsOwner;
+const
+  cServer = 'https://github.com';
+var
+  mProjects: TArray<string>;
+  mTargets: TArray<TAtlasTrackerTarget>;
+begin
+  mProjects := TArray<string>.Create('A.dproj', 'B.dproj', 'C.dproj');
+  mTargets := TArray<TAtlasTrackerTarget>.Create(TAtlasTrackerTarget.Create('github', cServer, 'o/code', 'is:open'),
+    TAtlasTrackerTarget.Create('github', cServer, 'o/doku', ''),
+    TAtlasTrackerTarget.Create('youtrack', 'https://tracker.example', 'KASSE', ''));
+  Assert.AreEqual('A.dproj', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('github', cServer, 'o/code', '')), 'die Abfrage zählt nicht');
+  Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('github', cServer, 'O/Doku', '')));
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('github', cServer, 'o/fremd', '')), 'fremdes Repository');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('youtrack', 'https://andere.example', 'KASSE', '')), 'anderer Server');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, TArray<TAtlasTrackerTarget>.Create(
+    Default(TAtlasTrackerTarget)), Default(TAtlasTrackerTarget)), 'ohne Tracker');
 end;
 
 procedure TAtlasMyIssuesPlanTests.ProjectBoundState;

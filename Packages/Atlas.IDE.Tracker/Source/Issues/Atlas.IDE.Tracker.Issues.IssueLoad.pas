@@ -33,7 +33,7 @@ type
   /// <summary>Schalter aus „Meine Issues“ für das gezeigte Issue.</summary>
   TAtlasIssueLoadHooks = record
     /// <summary>„Beginnen“ möglich.</summary>
-    CanStart: TFunc<Boolean>;
+    CanStart: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>„Anhängen …“ zeigen.</summary>
     CanAttach: TFunc<Boolean>;
     /// <summary>„Prüfen …“ zeigen (#2126).</summary>
@@ -83,7 +83,7 @@ type
     procedure Load(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Gezeigtes Issue aus dem Zwischenspeicher zeigen (neuer Frame).</summary>
     procedure ShowCurrent;
-    /// <summary>Schalter aus den Hooks: „Beginnen“ und „Anhängen …“.</summary>
+    /// <summary>Schalter aus den Hooks, die nicht am Issue hängen: „Anhängen …“.</summary>
     procedure ApplyHookFlags(AView: IAtlasIssueView);
     /// <summary>Laufende Abfrage abbrechen, wartenden Wunsch vergessen.</summary>
     procedure CancelLoad;
@@ -191,10 +191,15 @@ begin
   if mContext.HasCurrent then
   begin
     mProvider := mContext.ProviderOf(mContext.Current.Target);
+    // Kennungen im Text und „Beginnen“ gelten für den Tracker des gezeigten Textes (#2645).
+    mContext.Shown := mContext.Current;
+    FParts.TextLinks.Select(mContext.Shown);
   end;
   mLinks := TAtlasSettings.Current.IssuesPreviewLinks;
   AView.SetFlag(TAtlasIssueFlag.LinksAsTree, mLinks);
   AView.SetFlag(TAtlasIssueFlag.CanWriteLinks, mLinks and Supports(mProvider, IAtlasTrackerLinkWriter));
+  AView.SetFlag(TAtlasIssueFlag.CanStart, mContext.HasCurrent and Assigned(FHooks.CanStart) and
+    FHooks.CanStart(mContext.Current.Target));
   AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
   AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
@@ -205,10 +210,6 @@ end;
 
 procedure TAtlasIdeIssueLoad.ApplyHookFlags(AView: IAtlasIssueView);
 begin
-  if Assigned(FHooks.CanStart) then
-  begin
-    AView.SetFlag(TAtlasIssueFlag.CanStart, FHooks.CanStart());
-  end;
   AView.SetFlag(TAtlasIssueFlag.CanAttach, Assigned(FHooks.CanAttach) and FHooks.CanAttach());
 end;
 
@@ -375,7 +376,7 @@ begin
   AGeneration := mContext.Select(AEntry);
   FParts.Comments.UpdateWrite;
   FParts.Development.Select(AEntry.Target, AEntry.Key);
-  FParts.TextLinks.Select(AEntry);
+  FParts.TextLinks.Cancel;
   UpdateHistory;
   ShowCached(AEntry);
   mProvider := mContext.ProviderOf(AEntry.Target);

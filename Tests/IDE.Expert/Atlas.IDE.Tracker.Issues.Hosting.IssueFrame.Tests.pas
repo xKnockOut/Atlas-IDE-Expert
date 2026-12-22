@@ -40,6 +40,10 @@ type
     /// </summary>
     [Test]
     procedure AnchorExpandsAndMarksComment;
+    /// <summary>#2645: „#42“ aus einem anderen Repository ist ein anderes Issue: oben anfangen, ältere Kommentare
+    /// eingeklappt.</summary>
+    [Test]
+    procedure SameKeyOfOtherTrackerStartsFresh;
     [Test]
     procedure LoadingErrorAndHistory;
     [Test]
@@ -381,6 +385,31 @@ begin
     // Gefunden: Ein erneutes Laden springt nicht noch einmal.
     mFrame.ShowDetails(mDetails, cNow, '', False);
     Assert.AreEqual(Integer(-1), mFrame.Content.AnchorComment);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.SameKeyOfOtherTrackerStartsFresh;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mDetails := Sample(TAtlasIssuePreview.cShownComments + 2);
+    mDetails.Page := 'https://github.com/o/code/issues/42';
+    mFrame.SetAnchor(mDetails.Comments[1].Created);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsTrue(mFrame.GetState.CommentsExpanded);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsTrue(mFrame.GetState.CommentsExpanded, 'dasselbe Issue frisch geladen');
+    mDetails.Page := 'https://github.com/o/doku/issues/42';
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsFalse(mFrame.GetState.CommentsExpanded, 'anderes Repository');
   finally
     mHost.Free;
   end;

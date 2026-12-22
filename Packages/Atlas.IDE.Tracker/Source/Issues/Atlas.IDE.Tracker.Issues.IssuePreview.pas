@@ -58,30 +58,31 @@ type
     Provider: TAtlasIssuePreviewProviderHook;
     Transport: TAtlasIssuePreviewTransportHook;
     Credentials: TAtlasIssuePreviewCredentialsHook;
-    /// <summary>„Beginnen“ wie in „Meine Issues“.</summary>
-    Start: TProc<TAtlasTrackerIssue>;
-    /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“).</summary>
-    CanStart: TFunc<Boolean>;
+    /// <summary>„Beginnen“ wie in „Meine Issues“, im Projekt mit dem Tracker des Issues.</summary>
+    Start: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
+    /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“); nicht bei Issues aus einem
+    /// Tracker ohne gezeigtes Projekt.</summary>
+    CanStart: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Tools › Optionen › Atlas › Issue-Tracker.</summary>
     Settings: TProc;
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
     CanWrite: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Die Kennung ist das aktuelle Issue (#1266).</summary>
-    IsActive: TFunc<string, Boolean>;
+    IsActive: TFunc<TAtlasTrackerTarget, string, Boolean>;
     /// <summary>„Beenden …“ für das aktuelle Issue (#1266).</summary>
-    EndIssue: TProc<string>;
+    EndIssue: TProc<TAtlasTrackerTarget, string>;
     /// <summary>„Prüfen …“ zeigen (#2126): Zustand des Issues in issues.reviewStates, nicht das aktuelle.
     /// </summary>
     CanReview: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, Boolean>;
     /// <summary>„Prüfen …“ für das gezeigte Issue (#2126).</summary>
-    Review: TProc<TAtlasTrackerIssue>;
+    Review: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
     Comment: TAtlasIssuePreviewCommentHook;
     CommentAssist: TAtlasIssuePreviewAssistHook;
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
     /// </summary>
     CommentSent: TAtlasIssuePreviewSentHook;
-    /// <summary>Projektdatei des aktuellen Projekts für den Reiter „Entwicklung“ ('' ohne).</summary>
-    Project: TFunc<string>;
+    /// <summary>Projektdatei für den Reiter „Entwicklung“ zu einem Issue dieses Trackers ('' ohne).</summary>
+    Project: TFunc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
     Attach: TProc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ zeigen (issues.attach).</summary>
@@ -104,6 +105,9 @@ type
     procedure Fix(AFix: TAtlasIssueFix);
     /// <summary>Zurück, Vor, Aktualisieren, Abbrechen, Schließen und Browser.</summary>
     procedure AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Laden des Issues, Zustände der Kennungen im Text (#2645) und Suche im Reiter „Entwicklung“
+    /// abbrechen.</summary>
+    procedure CancelLoading;
     /// <summary>„Prüfen …“ (#2126) für das gezeigte Issue.</summary>
     procedure AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Beginnen, Beenden, Kennung kopieren und Anhängen.</summary>
@@ -258,9 +262,9 @@ begin
     function: string
     begin
       Result := '';
-      if Assigned(mOwner.FHooks.Project) then
+      if Assigned(mOwner.FHooks.Project) and (mOwner.FParts <> nil) then
       begin
-        Result := mOwner.FHooks.Project();
+        Result := mOwner.FHooks.Project(mOwner.FParts.Context.Current.Target);
       end;
     end;
   mHooks.Reload :=
@@ -312,19 +316,17 @@ begin
     begin
       if mKeep <> nil then
       begin
-        mOwner.FLoad.CancelLoad;
-        mOwner.FParts.Development.Cancel;
+        mOwner.CancelLoading;
       end;
     end;
   AEvents.Hidden :=
     procedure
     begin
-      // Fenster geschlossen: Laden und Bilder abbrechen.
+      // Fenster geschlossen: auch die Bilder abbrechen.
       if mKeep <> nil then
       begin
-        mOwner.FLoad.CancelLoad;
+        mOwner.CancelLoading;
         mOwner.FParts.Media.Cancel;
-        mOwner.FParts.Development.Cancel;
       end;
     end;
   AEvents.Browse :=
@@ -335,6 +337,13 @@ begin
         mOwner.Fix(TAtlasIssueFix.Browser);
       end;
     end;
+end;
+
+procedure TAtlasIdeIssuePreview.CancelLoading;
+begin
+  FLoad.CancelLoad;
+  FParts.TextLinks.Cancel;
+  FParts.Development.Cancel;
 end;
 
 procedure TAtlasIdeIssuePreview.AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -352,7 +361,7 @@ begin
       mView := mOwner.FParts.Context.View;
       if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Review) then
       begin
-        mOwner.FHooks.Review(mView.State.Details.Issue);
+        mOwner.FHooks.Review(mOwner.FParts.Context.Shown.Target, mView.State.Details.Issue);
       end;
     end;
 end;
@@ -372,15 +381,18 @@ begin
       mView := mOwner.FParts.Context.View;
       if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Start) then
       begin
-        mOwner.FHooks.Start(mView.State.Details.Issue);
+        mOwner.FHooks.Start(mOwner.FParts.Context.Shown.Target, mView.State.Details.Issue);
       end;
     end;
   AEvents.Finish :=
     procedure
+    var
+      mCurrent: TAtlasIssueHistoryEntry;
     begin
       if (mKeep <> nil) and mOwner.FParts.Context.HasCurrent and Assigned(mOwner.FHooks.EndIssue) then
       begin
-        mOwner.FHooks.EndIssue(mOwner.FParts.Context.Current.Key);
+        mCurrent := mOwner.FParts.Context.Current;
+        mOwner.FHooks.EndIssue(mCurrent.Target, mCurrent.Key);
       end;
     end;
   AEvents.CopyKey :=

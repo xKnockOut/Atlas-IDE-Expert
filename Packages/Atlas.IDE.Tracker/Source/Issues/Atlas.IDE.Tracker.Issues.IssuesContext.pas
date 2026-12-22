@@ -172,6 +172,13 @@ type
     /// <summary>Bei „Alle“: AProject gilt als CurrentProject (Zeile, die „Beginnen“ bzw. die Vorschau bedient).
     /// </summary>
     procedure Focus(const AProject: string);
+    /// <summary>Gezeigtes Projekt, dessen Tracker ATarget ist, zuerst CurrentProject; '' ohne (Issue aus einem
+    /// fremden Repository).</summary>
+    function ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
+    function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
+    function ActiveKeyOf(const AProject: string): string;
     /// <summary>Art der Versionsverwaltung für AProject: in eigenen Arbeitskopien (#1926) deren, sonst aus der
     /// Projekt-Zusammenfassung.</summary>
     function VcsKindOf(const AProject: string): TAtlasVcsKind;
@@ -288,6 +295,7 @@ uses
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Projects,
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -614,6 +622,52 @@ begin
   FFocus := AProject;
 end;
 
+function TAtlasIdeIssuesSelection.ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+var
+  mProjects: TArray<string>;
+  mTargets: TArray<TAtlasTrackerTarget>;
+  mIndex: Integer;
+begin
+  mProjects := TArray<string>.Create(CurrentProject) + Projects;
+  SetLength(mTargets, Length(mProjects));
+  for mIndex := 0 to High(mProjects) do
+  begin
+    mTargets[mIndex] := FOwner.TargetOf(mProjects[mIndex]);
+  end;
+  Result := TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets, ATarget);
+end;
+
+function TAtlasIdeIssuesSelection.FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mProject: string;
+begin
+  mProject := ProjectOf(ATarget);
+  Result := mProject <> '';
+  if Result then
+  begin
+    Focus(mProject);
+  end;
+end;
+
+function TAtlasIdeIssuesSelection.ActiveKeyOf(const AProject: string): string;
+var
+  mTarget: TAtlasTrackerTarget;
+  mCurrent: TAtlasActiveIssue;
+begin
+  Result := '';
+  if AProject = '' then
+  begin
+    Exit;
+  end;
+  mTarget := FOwner.TargetOf(AProject);
+  mCurrent := TAtlasMyIssues.Effective(FOwner.StateOf(AProject), mTarget.Provider, mTarget.Project,
+    FOwner.BranchOf(AProject));
+  if mCurrent.Active then
+  begin
+    Result := mCurrent.Key;
+  end;
+end;
+
 function TAtlasIdeIssuesSelection.VcsKindOf(const AProject: string): TAtlasVcsKind;
 var
   mHead: TAtlasTrackerWorkingHead;
@@ -834,23 +888,8 @@ begin
 end;
 
 function TAtlasIdeIssuesContext.ActiveKey: string;
-var
-  mProject: string;
-  mTarget: TAtlasTrackerTarget;
-  mCurrent: TAtlasActiveIssue;
 begin
-  Result := '';
-  mProject := FSelection.CurrentProject;
-  if mProject = '' then
-  begin
-    Exit;
-  end;
-  mTarget := TargetOf(mProject);
-  mCurrent := TAtlasMyIssues.Effective(StateOf(mProject), mTarget.Provider, mTarget.Project, BranchOf(mProject));
-  if mCurrent.Active then
-  begin
-    Result := mCurrent.Key;
-  end;
+  Result := FSelection.ActiveKeyOf(FSelection.CurrentProject);
 end;
 
 function TAtlasIdeIssuesContext.ActiveTarget(out ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;

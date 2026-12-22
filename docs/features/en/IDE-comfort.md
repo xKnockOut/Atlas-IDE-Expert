@@ -45,6 +45,7 @@ Back to the [README](../../../README.md)
 - "All together" (`issues.allTogether`): one list across all tracker projects and connections
   - each row carries a mark for its source; "Start", preview and browser act on the row's own project
   - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
+  - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
 
 ### Queries
