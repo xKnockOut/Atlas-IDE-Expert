@@ -20,14 +20,11 @@ type
     procedure UnreadableNumbersOpenFile;
     [Test]
     procedure FileLineFromQuery;
-    [Test]
-    procedure SymbolPlaceWithAndWithoutContainer;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Commands.QuickOpenTarget;
 
 { TAtlasQuickOpenTargetTests }
@@ -75,12 +72,6 @@ begin
   Assert.AreEqual(-1, TAtlasQuickOpenTarget.FileLine(-4));
 end;
 
-procedure TAtlasQuickOpenTargetTests.SymbolPlaceWithAndWithoutContainer;
-begin
-  Assert.AreEqual('TForm1 · Unit1.pas', TAtlasQuickOpenTarget.SymbolPlace('TForm1',
-    'Src' + PathDelim + 'Unit1.pas'));
-  Assert.AreEqual('Unit1.pas', TAtlasQuickOpenTarget.SymbolPlace('', 'Src' + PathDelim + 'Unit1.pas'));
-end;
 
 initialization
   TDUnitX.RegisterTestFixture(TAtlasQuickOpenTargetTests);

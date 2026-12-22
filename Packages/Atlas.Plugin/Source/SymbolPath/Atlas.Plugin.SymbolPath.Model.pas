@@ -23,7 +23,8 @@ interface
 uses
   System.Generics.Collections,
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.Plugin.Lsp.Contract;
 
 type
   TAtlasSymbolPathNode = record
@@ -119,6 +120,9 @@ type
       static;
     /// <summary>„Container.Name“ bzw. Name ohne Container.</summary>
     class function QualifiedName(const AName, AContainer: string): string; static;
+    /// <summary>Vorschläge für „Von“ und „Nach“ aus den Treffern ASymbols der Symbolsuche; ohne die Namen nur aus dem
+    /// Namensindex der Bibliothek (#4020), denn der Weg läuft über den Index und fände sie nicht.</summary>
+    class function Suggestions(const ASymbols: TArray<TAtlasSymbol>): TArray<string>; static;
   end;
 
 implementation
@@ -415,6 +419,20 @@ end;
 class function TAtlasSymbolPathCommands.QualifiedName(const AName, AContainer: string): string;
 begin
   Result := TTextNames.Qualified(AContainer, AName);
+end;
+
+class function TAtlasSymbolPathCommands.Suggestions(const ASymbols: TArray<TAtlasSymbol>): TArray<string>;
+var
+  mSymbol: TAtlasSymbol;
+begin
+  Result := nil;
+  for mSymbol in ASymbols do
+  begin
+    if not mSymbol.Library_ then
+    begin
+      Result := Result + [QualifiedName(mSymbol.Name, mSymbol.Container)];
+    end;
+  end;
 end;
 
 end.

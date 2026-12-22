@@ -2,7 +2,7 @@
 /// Steuerelemente.</summary>
 /// <remarks>
 /// Spalten und Zeilen der Tabellen im Diagnose-Fenster (Reiter Hauptthread,
-/// Server, Hintergrund, Hänger), ohne Steuerelemente: macht aus den geordneten
+/// Hauptthread je Modul, Server, Hintergrund, Hänger), ohne Steuerelemente: macht aus den geordneten
 /// Werten von TAtlasPluginRows die Zellen von TAtlasDiagnosticGrid. Werte ab
 /// der Schwelle stehen in Warnfarbe, ab dem Zehnfachen in Fehlerfarbe;
 /// Zeitüberschreitungen und zu langsame Quellen in Warnfarbe, Fehler und
@@ -15,6 +15,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
+  Atlas.Plugin.Diagnostics.ModuleLoad,
+  Atlas.Plugin.Diagnostics.ModuleLoadView,
   Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 type
@@ -47,12 +49,23 @@ type
     class function Sources(const ASources: TArray<TAtlasSourceTiming>): TArray<TAtlasGridRow>; static;
     /// <summary>Zeilen der Hänger AHangs.</summary>
     class function Hangs(const AHangs: TArray<TAtlasHangEntry>): TArray<TAtlasGridRow>; static;
+    /// <summary>Spalten der Tabelle der Module (#3925), in der Reihenfolge von TAtlasModuleLoadColumn; Fenster und
+    /// Schwelle aus ASnapshot, ein Pfeil zeigt die Sortierung nach ASort.</summary>
+    class function ModuleColumns(const ASnapshot: TAtlasModuleLoadSnapshot; ASort: TAtlasModuleLoadColumn;
+      ADescending: Boolean): TArray<TAtlasGridColumn>; static;
+    /// <summary>Zeilen der Module ARows, Spitzen markiert.</summary>
+    class function Modules(const ARows: TArray<TAtlasModuleLoadRow>): TArray<TAtlasGridRow>; static;
+    /// <summary>Spalten der Tabelle der Einträge eines Moduls.</summary>
+    class function EntryColumns: TArray<TAtlasGridColumn>; static;
+    /// <summary>Zeilen der Einträge AEntries; ein Maximum ab ASlowUs µs ist markiert.</summary>
+    class function Entries(const AEntries: TArray<TAtlasEntryLoad>; ASlowUs: Int64): TArray<TAtlasGridRow>; static;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.ModuleLoadReport,
   Atlas.Plugin.Diagnostics.Strings;
 
 const
@@ -99,6 +112,19 @@ const
   cHangColumnWidths: array[0..3] of Integer = (0, 96, 80, 110);
   cHangColumnRight: array[0..3] of Boolean = (False, False, True, True);
   cHangDurationColumn = 2;
+  /// <summary>Module: Modul, Zeit im Fenster, Spitzen, häufigster Eintrag.</summary>
+  cModuleColumnWidths: array[TAtlasModuleLoadColumn] of Integer = (0, 120, 130, 280);
+  cModuleColumnRight: array[TAtlasModuleLoadColumn] of Boolean = (False, True, True, False);
+  /// <summary>Pfeil an der Überschrift der sortierten Spalte: aufsteigend, absteigend.</summary>
+  cSortMarks: array[Boolean] of string = (' ▲', ' ▼');
+  /// <summary>Einträge eines Moduls: Eintrag, Aufrufe, Summe, Mittel, Maximum.</summary>
+  cEntryColumnIds: array[0..4] of TAtlasDiagnosticsTextId = (TAtlasDiagnosticsTextId.DiagColEntry,
+    TAtlasDiagnosticsTextId.DiagColCalls, TAtlasDiagnosticsTextId.DiagColTotal, TAtlasDiagnosticsTextId.DiagColMean,
+    TAtlasDiagnosticsTextId.DiagColMax);
+  cEntryColumnWidths: array[0..4] of Integer = (0, 64, 80, 72, 72);
+  cEntryColumnRight: array[0..4] of Boolean = (False, True, True, True, True);
+  cEntryMaxColumn = 4;
+  cUsPerMs = 1000;
 
 function Plain(ACount: Integer): TArray<TAtlasGridMark>;
 var
@@ -293,6 +319,84 @@ begin
       TAtlasPluginRows.Clock(AHangs[mIndex].At), IntToStr(AHangs[mIndex].DurationMs), mWithAtlas);
     Result[mIndex].Marks := Plain(Length(cHangColumnIds));
     Result[mIndex].Marks[cHangDurationColumn] := TAtlasGridMark.Bad;
+    Result[mIndex].Bar := -1;
+  end;
+end;
+
+/// <summary>Überschrift der Spalte AColumn der Module, ohne Sortierpfeil.</summary>
+function ModuleCaption(const ASnapshot: TAtlasModuleLoadSnapshot; AColumn: TAtlasModuleLoadColumn): string;
+begin
+  case AColumn of
+    TAtlasModuleLoadColumn.Window:
+      Result := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.DiagColWindowMs, [ASnapshot.WindowSeconds]);
+    TAtlasModuleLoadColumn.Slow:
+      Result := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.DiagColPeaks, [ASnapshot.SlowUs div cUsPerMs]);
+    TAtlasModuleLoadColumn.Frequent:
+      Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagColFrequent);
+  else
+    Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagColModule);
+  end;
+end;
+
+class function TAtlasPluginGridRows.ModuleColumns(const ASnapshot: TAtlasModuleLoadSnapshot;
+  ASort: TAtlasModuleLoadColumn; ADescending: Boolean): TArray<TAtlasGridColumn>;
+var
+  mColumn: TAtlasModuleLoadColumn;
+  mCaption: string;
+begin
+  Result := nil;
+  SetLength(Result, Ord(High(TAtlasModuleLoadColumn)) + 1);
+  for mColumn := Low(TAtlasModuleLoadColumn) to High(TAtlasModuleLoadColumn) do
+  begin
+    mCaption := ModuleCaption(ASnapshot, mColumn);
+    if mColumn = ASort then
+    begin
+      mCaption := mCaption + cSortMarks[ADescending];
+    end;
+    Result[Ord(mColumn)] := TAtlasGridColumn.Make(mCaption, cModuleColumnWidths[mColumn],
+      cModuleColumnRight[mColumn]);
+  end;
+end;
+
+class function TAtlasPluginGridRows.Modules(const ARows: TArray<TAtlasModuleLoadRow>): TArray<TAtlasGridRow>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ARows));
+  for mIndex := 0 to High(ARows) do
+  begin
+    Result[mIndex].Cells := TArray<string>.Create(TAtlasModuleLoadReport.RowCaption(ARows[mIndex]),
+      TAtlasPluginRows.Ms(ARows[mIndex].Window.TotalUs / cUsPerMs), IntToStr(ARows[mIndex].Window.Slow),
+      TextOrDash(TAtlasModuleLoadReport.FrequentText(ARows[mIndex])));
+    Result[mIndex].Marks := Plain(Length(Result[mIndex].Cells));
+    Result[mIndex].Marks[Ord(TAtlasModuleLoadColumn.Slow)] := WarnIf(ARows[mIndex].Window.Slow > 0,
+      TAtlasGridMark.Warn);
+    Result[mIndex].Bar := -1;
+  end;
+end;
+
+class function TAtlasPluginGridRows.EntryColumns: TArray<TAtlasGridColumn>;
+begin
+  Result := Columns(cEntryColumnIds, cEntryColumnWidths, cEntryColumnRight);
+end;
+
+class function TAtlasPluginGridRows.Entries(const AEntries: TArray<TAtlasEntryLoad>;
+  ASlowUs: Int64): TArray<TAtlasGridRow>;
+var
+  mIndex: Integer;
+  mEntry: TAtlasEntryLoad;
+begin
+  Result := nil;
+  SetLength(Result, Length(AEntries));
+  for mIndex := 0 to High(AEntries) do
+  begin
+    mEntry := AEntries[mIndex];
+    Result[mIndex].Cells := TArray<string>.Create(mEntry.Name, IntToStr(mEntry.Calls),
+      TAtlasPluginRows.Ms(mEntry.TotalUs / cUsPerMs), TAtlasPluginRows.Ms(mEntry.TotalUs / (cUsPerMs * mEntry.Calls)),
+      TAtlasPluginRows.Ms(mEntry.MaxUs / cUsPerMs));
+    Result[mIndex].Marks := Plain(Length(cEntryColumnIds));
+    Result[mIndex].Marks[cEntryMaxColumn] := Mark(mEntry.MaxUs / cUsPerMs, Integer(ASlowUs div cUsPerMs));
     Result[mIndex].Bar := -1;
   end;
 end;

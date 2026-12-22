@@ -32,6 +32,7 @@ type
     /// <summary>Weitere Einträge des Moduls (FList.Menu) samt Trennlinien und ihre Aktionen; Tag des Eintrags ist der
     /// Index der Aktion.</summary>
     FExtraItems: TArray<TMenuItem>;
+    /// <summary>Weitere Einträge des Kontextmenüs zum gewählten Eintrag.</summary>
     FExtraCommands: TArray<TAtlasResultsItemCommand>;
     /// <summary>Fügt einen Eintrag mit ACaption vor „Löschen“ ein.</summary>
     procedure InsertExtra(const ACaption: string; ATag: Integer);

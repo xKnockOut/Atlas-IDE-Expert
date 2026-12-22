@@ -359,6 +359,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Text.LogMarks,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Reporting,
@@ -1238,18 +1239,27 @@ begin
 end;
 
 function RunGuarded(AFeature: TAtlasFeature; const AProc: TProc): Boolean;
+var
+  mTick: TAtlasModuleTick;
 begin
+  mTick.Measured := False;
   try
-    AProc();
-    Result := True;
-  except
-    on E: EAbort do
-      Result := False;
-    on E: Exception do
-    begin
-      TAtlasGuard.Report(AFeature, E);
-      Result := False;
+    try
+      // Im Schutz: Auch ein Fehler der Messung erreicht die IDE nicht.
+      TAtlasModuleTime.Start(AProc, mTick);
+      AProc();
+      Result := True;
+    except
+      on E: EAbort do
+        Result := False;
+      on E: Exception do
+      begin
+        TAtlasGuard.Report(AFeature, E);
+        Result := False;
+      end;
     end;
+  finally
+    TAtlasModuleTime.Stop(mTick);
   end;
 end;
 
@@ -1300,8 +1310,10 @@ class procedure TAtlasGuard.RunIde(const AProc: TProc);
 var
   mTiming: TAtlasGuardTiming;
   mDepth: Integer;
+  mTick: TAtlasModuleTick;
 begin
   mDepth := TRunningStack.Enter(TRunningStack.cIde);
+  TAtlasModuleTime.StartIde(mTick);
   try
     mTiming := FTiming;
     if mTiming = nil then
@@ -1316,6 +1328,7 @@ begin
       mTiming.ModalEnd;
     end;
   finally
+    TAtlasModuleTime.Stop(mTick);
     TRunningStack.Leave(mDepth);
   end;
 end;

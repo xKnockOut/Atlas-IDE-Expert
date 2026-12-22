@@ -151,6 +151,9 @@ type
     /// MSBuild-Namen (MSBuildProjectDirectory, MSBuildProjectName, MSBuildProjectFullPath,
     /// MSBuildThisFileDirectory, MSBuildProjectDirectoryNoRoot) für die Projektdatei AProject.</summary>
     procedure AddProject(const AProject, APlatform, AConfig: string);
+    /// <summary>OUTPUTDIR (mit „\“ am Ende), OUTPUTPATH, OUTPUTFILENAME, OUTPUTNAME und OUTPUTEXT für die
+    /// Ausgabedatei ATarget (EXE, DLL, BPL) wie in den Build-Ereignissen der IDE; '' ändert nichts.</summary>
+    procedure AddOutput(const ATarget: string);
     /// <summary>Gesetzter Wert, sonst der der Umgebung; '' = unbekannt.</summary>
     function Value(const AName: string): string;
     /// <summary>Value als Funktion für ExpandPath (mit einer Kopie der Werte).</summary>
@@ -318,10 +321,53 @@ begin
   AddDefault('BDSINCLUDE', mBds + '\include');
 end;
 
+/// <summary>Zerlegt AFileName an „\“ bzw. „/“ in Ordner (ohne Trenner am Ende) und Dateiname und nennt den Namen
+/// ohne Endung.</summary>
+procedure SplitFileName(const AFileName: string; out AFolder, AName, ABaseName: string);
+var
+  mIndex: Integer;
+begin
+  AFolder := '';
+  AName := Trim(AFileName);
+  for mIndex := Length(AName) downto 1 do
+  begin
+    if CharInSet(AName[mIndex], ['\', '/']) then
+    begin
+      AFolder := Copy(AName, 1, mIndex - 1);
+      AName := Copy(AName, mIndex + 1, MaxInt);
+      Break;
+    end;
+  end;
+  ABaseName := AName;
+  for mIndex := Length(ABaseName) downto 1 do
+  begin
+    if ABaseName[mIndex] = '.' then
+    begin
+      ABaseName := Copy(ABaseName, 1, mIndex - 1);
+      Break;
+    end;
+  end;
+end;
+
+procedure TAtlasPathMacros.AddOutput(const ATarget: string);
+var
+  mFolder, mFileName, mName: string;
+begin
+  if Trim(ATarget) = '' then
+  begin
+    Exit;
+  end;
+  SplitFileName(ATarget, mFolder, mFileName, mName);
+  Add('OUTPUTDIR', mFolder + '\');
+  Add('OUTPUTPATH', Trim(ATarget));
+  Add('OUTPUTFILENAME', mFileName);
+  Add('OUTPUTNAME', mName);
+  Add('OUTPUTEXT', Copy(mFileName, Length(mName) + 1, MaxInt));
+end;
+
 procedure TAtlasPathMacros.AddProject(const AProject, APlatform, AConfig: string);
 var
   mFolder, mFileName, mName, mNoRoot: string;
-  mIndex: Integer;
 begin
   Add('Platform', APlatform);
   Add('Config', AConfig);
@@ -329,26 +375,7 @@ begin
   begin
     Exit;
   end;
-  mFolder := '';
-  mFileName := Trim(AProject);
-  for mIndex := Length(mFileName) downto 1 do
-  begin
-    if CharInSet(mFileName[mIndex], ['\', '/']) then
-    begin
-      mFolder := Copy(mFileName, 1, mIndex - 1);
-      mFileName := Copy(mFileName, mIndex + 1, MaxInt);
-      Break;
-    end;
-  end;
-  mName := mFileName;
-  for mIndex := Length(mName) downto 1 do
-  begin
-    if mName[mIndex] = '.' then
-    begin
-      mName := Copy(mName, 1, mIndex - 1);
-      Break;
-    end;
-  end;
+  SplitFileName(AProject, mFolder, mFileName, mName);
   // ProjectDir wie bei MSBuild ohne abschließenden Trenner; Combine verträgt doppelte „\“.
   Add('ProjectDir', mFolder);
   Add('ProjectPath', mFolder);

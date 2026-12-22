@@ -36,6 +36,21 @@ type
     procedure RuleThatDoesNotFireKeepsText;
     [Test]
     procedure ReportsRoutineAndFinding;
+    /// <summary>Compilermeldung (#3933): Der Fall behält die ganze Routine der Meldung, verliert fremden Code und Namen
+    /// und nennt Zeile und Bedeutung der Meldung.</summary>
+    [Test]
+    procedure CompilerMessageKeepsItsRoutine;
+    /// <summary>Was die Routine der Meldung aufruft, bleibt deklariert: Mit E2003 brächte der Compiler die Meldung
+    /// nicht mehr.</summary>
+    [Test]
+    procedure CompilerMessageKeepsCalledRoutine;
+    /// <summary>Compilermeldung in einer Zeile ohne Quelltext: kein Fall.</summary>
+    [Test]
+    procedure CompilerMessageWithoutSiteKeepsText;
+    /// <summary>Seit dem Bau verschoben: Die Quellzeile findet die Stelle wieder; steht sie nicht mehr oder nicht
+    /// eindeutig da, gibt es keinen Fall statt eines falschen.</summary>
+    [Test]
+    procedure CompilerMessageFollowsItsSourceLine;
   end;
 
 implementation
@@ -75,6 +90,7 @@ const
     '  mNamen: TArray<string>;'#10'begin'#10'  for mIndex := 0 to AListe.Count - 1 do'#10'  begin'#10 +
     '    SetLength(mNamen, Length(mNamen) + 1);'#10'    mNamen[High(mNamen)] := AListe[mIndex];'#10'  end;'#10 +
     'end;'#10;
+  cCallsOther = 'procedure Sammeln;'#10'var'#10'  mWert: Integer;'#10'begin'#10'  mWert := 1;'#10'  Fremd;'#10'end;'#10;
   cFormat = 'function Betrag(AWert: Double): string;'#10'begin'#10'  Result := Format(''%.2f'', [AWert]);'#10'end;'#10;
   cLock = 'procedure Sperren(ALock: TObject);'#10'begin'#10'  TMonitor.Enter(ALock);'#10'  Writeln(''x'');'#10 +
     '  TMonitor.Exit(ALock);'#10'end;'#10;
@@ -96,7 +112,25 @@ begin
   Result.AddUnit(mUnit);
 end;
 
-function Contexts: TRuleContextProvider;
+/// <summary>Index wie LibraryIndex, dazu System und System.Classes: Erst damit gelten Namen als nicht deklariert.
+/// </summary>
+function CompleteIndex: ISymbolIndex;
+var
+  mName: string;
+  mUnit: TUnitIndex;
+begin
+  Result := LibraryIndex;
+  for mName in TArray<string>.Create('System', 'System.Classes') do
+  begin
+    mUnit := TIndexExtractor.ExtractText('unit ' + mName + ';'#10'interface'#10'implementation'#10'end.',
+      mName + '.pas', nil);
+    mUnit.Library_ := True;
+    Result.AddUnit(mUnit);
+  end;
+end;
+
+/// <summary>Umfeld mit allen Regeln und AIndex als Bibliothek.</summary>
+function ContextsWith(const AIndex: ISymbolIndex): TRuleContextProvider;
 begin
   Result :=
     function(const AUri: string; out AContext: TRuleCheckContext): Boolean
@@ -104,10 +138,15 @@ begin
       AContext := Default(TRuleCheckContext);
       AContext.Rules := BuiltinRules;
       AContext.Settings := TServerSettings.Default;
-      AContext.Services.Index := LibraryIndex;
+      AContext.Services.Index := AIndex;
       AContext.RelativePath := 'Src\' + ExtractFileName(TDocumentUris.ToPath(AUri));
       Result := True;
     end;
+end;
+
+function Contexts: TRuleContextProvider;
+begin
+  Result := ContextsWith(LibraryIndex);
 end;
 
 function Reader(const AText: string): TDocumentReadText;
@@ -144,6 +183,16 @@ begin
   mText := cHead + ABody + cTail;
   mProvider := TRuleMinimalCaseProvider.Create(Contexts(), Reader(mText));
   Result := mProvider.Build(Request(ARuleId, LineOf(mText, AMark), ANeutralize), AAnswer, AError);
+end;
+
+/// <summary>Fall zu ARequest in der Unit mit ABody zwischen Kopf und fremdem Code.</summary>
+function BuildRequest(const ABody: string; const ARequest: TRuleMinimalCaseRequest;
+  out AAnswer: TRuleMinimalCaseAnswer; out AError: string): Boolean;
+var
+  mProvider: IRuleMinimalCase;
+begin
+  mProvider := TRuleMinimalCaseProvider.Create(Contexts(), Reader(cHead + ABody + cTail));
+  Result := mProvider.Build(ARequest, AAnswer, AError);
 end;
 
 /// <summary>Der Fall zu ABody: Die Regel schlägt an, der fremde Code ist weg, der Fall ist kürzer.</summary>
@@ -256,6 +305,73 @@ begin
   Assert.IsTrue(mAnswer.FindingLine >= 0);
   Assert.IsTrue(mAnswer.FindingLine < mAnswer.Lines);
   Assert.IsTrue(mAnswer.OriginalLines > mAnswer.Lines);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageKeepsItsRoutine;
+var
+  mRequest: TRuleMinimalCaseRequest;
+  mAnswer: TRuleMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := Request('', LineOf(cHead + cSetLength + cTail, 'mNamen[High'), True);
+  mRequest.Code := 'E2010';
+  Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
+  Assert.IsTrue(mAnswer.FiresStill, mAnswer.Text);
+  Assert.IsTrue(mAnswer.Lines < mAnswer.OriginalLines, mAnswer.Text);
+  Assert.Contains(mAnswer.Text, 'SetLength(', 'Routine der Meldung');
+  Assert.IsFalse(Pos('Erhoehen', mAnswer.Text) > 0, 'fremde Methode im Fall:'#10 + mAnswer.Text);
+  Assert.IsFalse(Pos('mNamen', mAnswer.Text) > 0, 'Name des Projekts im Fall:'#10 + mAnswer.Text);
+  Assert.Contains(mAnswer.Text.Split([#10])[mAnswer.FindingLine], '[High(');
+  Assert.IsNotEmpty(mAnswer.FindingMessage);
+  Assert.AreEqual('Sammeln', mAnswer.Routine);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageKeepsCalledRoutine;
+var
+  mProvider: IRuleMinimalCase;
+  mRequest: TRuleMinimalCaseRequest;
+  mAnswer: TRuleMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := Request('', LineOf(cHead + cCallsOther + cTail, 'mWert := 1'), False);
+  mRequest.Code := 'H2077';
+  mProvider := TRuleMinimalCaseProvider.Create(ContextsWith(CompleteIndex), Reader(cHead + cCallsOther + cTail));
+  Assert.IsTrue(mProvider.Build(mRequest, mAnswer, mError), mError);
+  Assert.IsTrue(mAnswer.FiresStill, mAnswer.Text);
+  Assert.Contains(mAnswer.Text, 'procedure Fremd;', 'Sammeln ruft Fremd auf');
+  Assert.IsFalse(Pos('Summe', mAnswer.Text) > 0, 'fremde Routine im Fall:'#10 + mAnswer.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageWithoutSiteKeepsText;
+var
+  mRequest: TRuleMinimalCaseRequest;
+  mAnswer: TRuleMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := Request('', 1, True);
+  mRequest.Code := 'E2010';
+  Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
+  Assert.IsFalse(mAnswer.FiresStill);
+  Assert.AreEqual(cHead + cSetLength + cTail, mAnswer.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageFollowsItsSourceLine;
+var
+  mRequest: TRuleMinimalCaseRequest;
+  mAnswer: TRuleMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := Request('', 1, True);
+  mRequest.Code := 'E2010';
+  mRequest.Snippet := 'SetLength(mNamen, Length(mNamen) + 1);';
+  Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
+  Assert.IsTrue(mAnswer.FiresStill, mAnswer.Text);
+  Assert.AreEqual('Sammeln', mAnswer.Routine);
+  mRequest.Line := LineOf(cHead + cSetLength + cTail, 'mNamen[High');
+  mRequest.Snippet := 'Entfernt(mNamen);';
+  Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
+  Assert.IsFalse(mAnswer.FiresStill, 'die Zeile steht nicht mehr da');
+  Assert.AreEqual(cHead + cSetLength + cTail, mAnswer.Text);
 end;
 
 initialization

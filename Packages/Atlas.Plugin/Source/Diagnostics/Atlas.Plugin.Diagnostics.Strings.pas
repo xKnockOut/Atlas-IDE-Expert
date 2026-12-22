@@ -43,7 +43,8 @@ type
     HangEvalNothing, HangEvalIssues, HangEvalCopy, PackageLoadsTitle, PackageLoadsColumnPackage, PackageLoadsColumnMs,
     PackageLoadsColumnTypical, PackageLoadsColumnNote, PackageLoadsEstimated, PackageLoadsOutlier, PackageLoadsSummary,
     PackageLoadsMethod, PackageLoadsHowTo, PackageLoadsNone, PackageLoadsOff, PackageLoadsCopy, PackageLoadsClose,
-    PackageLoadsReportHeading);
+    PackageLoadsReportHeading, DiagTabModules, DiagColModule, DiagColWindowMs, DiagColPeaks, DiagColFrequent,
+    DiagColEntry, DiagModuleEntries, DiagModuleHint, DiagModulesOff);
 
   TAtlasDiagnosticsStrings = class
   public
@@ -259,7 +260,16 @@ const
      'Die Messung ist aus (Einstellung diagnostics.packageLoadTimes).',
      'Kopieren',
      'Schließen',
-     'Ladezeit der Packages'),
+     'Ladezeit der Packages',
+     'Hauptthread je Modul',
+     'Modul',
+     'letzte %d s (ms)',
+     'Spitzen ab %d ms',
+     'häufigster Eintrag',
+     'Eintrag',
+     'Einträge von %s seit Start',
+     'Doppelklick auf ein Modul zeigt seine Einträge.',
+     'Die Messung je Modul ist aus (Einstellung diagnostics.mainThreadByModule).'),
     ('No command-line compiler',
      'RAD Studio without a command-line compiler detected (Starter or Community). Builds for AI assistants run ' +
        'through the IDE; project tasks using dcc or MSBuild do not run here.',
@@ -458,7 +468,16 @@ const
      'Measuring is off (setting diagnostics.packageLoadTimes).',
      'Copy',
      'Close',
-     'Package load times'));
+     'Package load times',
+     'Main thread per module',
+     'Module',
+     'last %d s (ms)',
+     'Peaks from %d ms',
+     'most frequent entry',
+     'Entry',
+     'Entries of %s since start',
+     'Double-click a module to see its entries.',
+     'Measuring per module is off (setting diagnostics.mainThreadByModule).'));
 
 { TAtlasDiagnosticsStrings }
 

@@ -280,6 +280,8 @@ Atlas.IDE.Tracker.Issues.FlowMap.Tests
 Atlas.IDE.Tracker.Issues.FlowReport.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests
 Atlas.IDE.Tracker.Issues.Internals.CiReports.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiTestArchive.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiAuthorization.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
 Atlas.IDE.Tracker.Issues.IssueCache.Tests
@@ -312,6 +314,8 @@ Atlas.IDE.Tracker.Issues.SettingsTables.Tests
 Atlas.IDE.Tracker.Issues.Sprint.Tests
 Atlas.IDE.Tracker.Issues.StartPlan.Tests
 Atlas.IDE.Tracker.Issues.TestFetch.Tests
+Atlas.IDE.Tracker.Issues.CiRepository.Tests
+Atlas.IDE.Tracker.Issues.Access.Tests
 Atlas.IDE.Tracker.Issues.TimeLog.Tests
 Atlas.IDE.Tracker.Issues.TimeStore.Tests
 Atlas.IDE.Tracker.Issues.Workflow.Tests
@@ -340,6 +344,7 @@ Atlas.Plugin.Commands.ShortcutTable.Tests
 Atlas.Plugin.Commands.ShortcutTips.Tests
 # Atlas.Plugin.Diagnostics
 Atlas.Plugin.Diagnostics.BugReport.Tests
+Atlas.Plugin.Diagnostics.CodeOwner.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
@@ -347,6 +352,8 @@ Atlas.Plugin.Diagnostics.Hangs.Tests
 Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests
+Atlas.Plugin.Diagnostics.ModuleLoadView.Tests
+Atlas.Plugin.Diagnostics.ModuleTime.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
@@ -717,6 +724,7 @@ Shell.Composition.Core.Tests
 Shell.Composition.CoreWiring.Tests
 Shell.Composition.CoveredBy.Tests
 Shell.Composition.DfmPropertyRules.Tests
+Shell.Composition.RuleGaps.Tests
 Shell.Composition.DiagnosticsArea.Tests
 Shell.Composition.Directives.Tests
 Shell.Composition.DocumentEvents.Tests
@@ -811,6 +819,7 @@ Atlas.Text.HangReport.Known.Tests
 Atlas.Text.HangReport.Analysis.Tests
 Atlas.Text.HangReport.Render.Tests
 Atlas.Text.HangReport.Package.Tests
+Atlas.Text.HangReport.MainThread.Tests
 Atlas.Text.Stability.Book.Tests
 Atlas.Text.Stability.Summary.Tests
 Atlas.Text.Stability.Render.Tests
@@ -1089,6 +1098,7 @@ Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
+Lsp.RuleGaps.Tests
 Lsp.RuleExample.Tests
 Rules.InstructionFiles.Tests
 Rules.Instructions.Tests
@@ -1328,6 +1338,7 @@ Core.Linter.IndexVerify.Tests
 Core.Linter.FindingsCache.Tests
 Core.Linter.FindingsKeys.Tests
 Core.IndexGapStatus.Tests
+Core.LibraryNames.Tests
 Core.IndexResolutionStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
@@ -1644,6 +1655,7 @@ Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Compiler.BulkFix.Tests
 Atlas.Common.Compiler.RuleGaps.Tests
 Atlas.Common.Compiler.RuleGapReport.Tests
+Atlas.Common.Compiler.RuleGapScan.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
 Atlas.Common.Configuration.RuleOverlay.Tests
 Atlas.Common.Findings.Output.Tests
@@ -2041,6 +2053,11 @@ Atlas.IDE.Build.Components.Hosting.Csv.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests
 Atlas.IDE.Build.DeprecatedUsages.View.Tests
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts.Tests
+Atlas.IDE.Build.RuleGaps.View.Tests
+Atlas.IDE.Build.RuleGaps.Compare.Tests
+Atlas.IDE.Build.RuleGaps.Adapters.Listener.Tests
+Atlas.IDE.Build.RuleGaps.Hosting.Layout.Tests
+Atlas.IDE.Build.RuleGaps.Hosting.Texts.Tests
 Atlas.IDE.Build.RuntimeFiles.View.Tests
 Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.ExeSize.View.Tests
@@ -2378,6 +2395,9 @@ Atlas.IDE.Debugger.Debug.KnownErrors.Tests
 Atlas.IDE.Debugger.Debug.ProfilerFlow.Tests
 Atlas.IDE.Debugger.Debug.MethodGroupFlow.Tests
 Atlas.IDE.Debugger.Debug.EventLogFlow.Tests
+Atlas.IDE.Debugger.Debug.EventSites.Tests
+Atlas.IDE.Debugger.Debug.LogTail.Tests
+Atlas.IDE.Debugger.Debug.Hosting.LogReader.Tests
 Atlas.IDE.Debugger.Debug.PinsFlow.Tests
 Atlas.IDE.Debugger.Debug.EditValueFlow.Tests
 Atlas.IDE.Debugger.Debug.CallStackFlow.Tests
@@ -2439,6 +2459,7 @@ Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.MinimalCase.Site.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
 Atlas.Common.Findings.BaselineReport.Tests
 Lsp.ConfigurationProtocol.Tests
@@ -2605,6 +2626,7 @@ Atlas.Plugin.Diagnostics.ThreadList.Tests
 Atlas.Plugin.Lsp.BackgroundRequest.Tests
 Atlas.Plugin.Projects.Summary.Tests
 Atlas.Plugin.StartProfiles.Store.Tests
+Atlas.Plugin.StartProfiles.LogFiles.Tests
 Shell.Composition.ChangedLines.Tests
 Atlas.IDE.Welcome.Page.Setup.Tests
 Atlas.IDE.Tracker.Issues.MyIssues.Tests

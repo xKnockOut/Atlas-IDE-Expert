@@ -21,6 +21,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Contract.EventSites,
+  Atlas.IDE.Debugger.Debug.Contract.LogTail,
   Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 type
@@ -54,6 +56,10 @@ type
   TAtlasDebugOpenedFilesSlot = TAtlasDebugLogic<TAtlasDebugOpenedFilesLogic>;
   /// <summary>Logik: EventLog.</summary>
   TAtlasDebugEventLogSlot = TAtlasDebugLogic<TAtlasDebugEventLogLogic>;
+  /// <summary>Logik: Ausgabestellen im Ereignisprotokoll (#4002).</summary>
+  TAtlasDebugEventSitesSlot = TAtlasDebugLogic<TAtlasDebugEventSitesLogic>;
+  /// <summary>Logik: Logdateien im Ereignisprotokoll mitlesen (#4002).</summary>
+  TAtlasDebugLogTailSlot = TAtlasDebugLogic<TAtlasDebugLogTailLogic>;
   /// <summary>Logik: AccessViolation.</summary>
   TAtlasDebugAccessViolationSlot = TAtlasDebugLogic<TAtlasDebugAccessViolationLogic>;
 

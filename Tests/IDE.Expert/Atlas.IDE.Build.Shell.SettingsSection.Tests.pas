@@ -79,6 +79,7 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'BuildSwitchesInStatusBar').Checked);
     Assert.IsTrue(CheckOf(mPage, 'BuildDimFollowUpErrors').Checked, 'Folgefehler abschwächen standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'BuildErrorInsightCheck').Checked, 'Error-Insight-Vergleich standardmäßig an');
+    Assert.IsTrue(CheckOf(mPage, 'BuildRuleGaps').Checked, 'Regellücken sammeln standardmäßig an (#3933)');
     Assert.IsTrue(CheckOf(mPage, 'BuildInternalErrorHelp').Checked, 'Hilfe bei internen Fehlern standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'BuildInterfaceChangeCost').Checked, 'Kosten einer Änderung standardmäßig an');
     Assert.IsTrue(CheckOf(mPage, 'StartProfiles').Checked, 'Startprofile standardmäßig an');
@@ -88,6 +89,7 @@ begin
     CheckOf(mPage, 'BuildSwitchesInStatusBar').Checked := True;
     CheckOf(mPage, 'BuildDimFollowUpErrors').Checked := False;
     CheckOf(mPage, 'BuildErrorInsightCheck').Checked := False;
+    CheckOf(mPage, 'BuildRuleGaps').Checked := False;
     CheckOf(mPage, 'BuildInternalErrorHelp').Checked := False;
     CheckOf(mPage, 'BuildInterfaceChangeCost').Checked := False;
     CheckOf(mPage, 'StartProfiles').Checked := False;
@@ -99,6 +101,7 @@ begin
     Assert.IsTrue(mSaved.BuildSwitchesInStatusBar);
     Assert.IsFalse(mSaved.BuildDimFollowUpErrors);
     Assert.IsFalse(mSaved.BuildErrorInsightCheck);
+    Assert.IsFalse(mSaved.BuildRuleGaps);
     Assert.IsFalse(mSaved.BuildInternalErrorHelp);
     Assert.IsFalse(mSaved.BuildInterfaceChangeCost);
     Assert.IsFalse(mSaved.StartProfiles);

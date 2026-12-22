@@ -16,7 +16,8 @@ type
   TAtlasStartEditTextId = (
     Title, Header, ColumnName, ColumnSource, ColumnBefore, ColumnAfter, SourceTeam, SourcePersonal, Empty,
     ButtonNew, ButtonCopy, ButtonDelete, ButtonOpenTeam, OpenTeamBlocked, LabelName, LabelParameters,
-    LabelWorkingDir, LabelHost, LabelEnvironment, LabelBefore, LabelAfter, NoTask, MissingEntry, NoteTeam,
+    LabelWorkingDir, LabelHost, LabelEnvironment, LabelBefore, LabelAfter, LabelLogFiles, HintLogFiles, NoTask,
+    MissingEntry, NoteTeam,
     NoteBeforeMissing, NoteAfterMissing, ProblemEmptyName, ProblemDuplicateName, ProblemBadEnvironment, Keys, Save,
     Cancel, NewName, CopyFormat);
 
@@ -59,6 +60,8 @@ const
      'Umgebung',
      'Vor dem Start',
      'Nach dem Ende',
+     'Logdateien',
+     'Pfade mit „;“ getrennt, etwa $(OUTPUTDIR)log\app.log. Das Ereignisprotokoll liest sie beim Debuggen mit.',
      '(keine)',
      '%s (nicht gefunden)',
      'Dieses Profil steht in der .atlas des Projekts und lässt sich hier nur lesen. Zum Ändern die Datei öffnen.',
@@ -93,6 +96,8 @@ const
      'Environment',
      'Before start',
      'After end',
+     'Log files',
+     'Paths separated by “;”, e.g. $(OUTPUTDIR)log\app.log. The event log reads them while debugging.',
      '(none)',
      '%s (not found)',
      'This profile is in the project''s .atlas and is read-only here. Open the file to change it.',
@@ -143,6 +148,8 @@ begin
   Result.LabelEnvironment := Text(TAtlasStartEditTextId.LabelEnvironment);
   Result.LabelBefore := Text(TAtlasStartEditTextId.LabelBefore);
   Result.LabelAfter := Text(TAtlasStartEditTextId.LabelAfter);
+  Result.LabelLogFiles := Text(TAtlasStartEditTextId.LabelLogFiles);
+  Result.HintLogFiles := Text(TAtlasStartEditTextId.HintLogFiles);
   Result.NoTask := Text(TAtlasStartEditTextId.NoTask);
   Result.MissingEntry := Text(TAtlasStartEditTextId.MissingEntry);
   Result.NoteTeam := Text(TAtlasStartEditTextId.NoteTeam);

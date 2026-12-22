@@ -43,6 +43,8 @@ type
     /// <summary>Caches bis Format 11 direkt in der Wurzel.</summary>
     cLegacyPattern = 'index-*.json';
     cCachePattern = '*.atlasidx';
+    /// <summary>Namensindex der Bibliothek (#4020), alle Formate und Plattformen.</summary>
+    cNamesPattern = '*.atlasnames';
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
     /// <summary>Gemeinsame Caches der Suchpfad-Units (Speicher bei Projektgruppen).</summary>
@@ -126,13 +128,13 @@ type
     /// <summary>True, wenn die Datei oder der Ordner existiert oder sein Laufwerk gerade fehlt (dann ist nichts
     /// entschieden).</summary>
     class function OriginExists(const APath: string): Boolean; static;
-    /// <summary>Löscht alle nicht gesperrten Caches; liefert die Anzahl.</summary>
+    /// <summary>Löscht alle nicht gesperrten Caches und den Namensindex der Bibliothek; liefert die Anzahl.</summary>
     class function Clear(const ARoot: string): Integer; static;
     /// <summary>Löscht die genannten Caches samt Sperrdatei, wenn keine andere Instanz sie hält.</summary>
     class function Remove(const AFiles: TArray<string>): Integer; static;
     /// <summary>Größe der vorhandenen Dateien in Byte.</summary>
     class function SizeOf(const AFiles: TArray<string>): Int64; static;
-    /// <summary>Größe aller Index-Caches unter ARoot in Byte.</summary>
+    /// <summary>Größe aller Index-Caches unter ARoot samt Namensindex der Bibliothek in Byte.</summary>
     class function TotalSize(const ARoot: string): Int64; static;
   end;
 
@@ -403,6 +405,20 @@ begin
   if TDirectory.Exists(mFolder) then
   begin
     Result := Result + TDirectory.GetFiles(mFolder, TIndexCacheDirectory.cCachePattern, TSearchOption.soAllDirectories);
+  end;
+end;
+
+/// <summary>Cache-Dateien des Namensindex der Bibliothek (#4020) unter ARoot. Das Aufräumen nach Größe, Alter und
+/// Projekt kennt sie nicht: Alle Projekte teilen sie, und sie sind klein.</summary>
+function NameFiles(const ARoot: string): TArray<string>;
+var
+  mFolder: string;
+begin
+  Result := nil;
+  mFolder := TPath.Combine(ARoot, TIndexCacheDirectory.cIndexFolder);
+  if TDirectory.Exists(mFolder) then
+  begin
+    Result := TDirectory.GetFiles(mFolder, TIndexCacheDirectory.cNamesPattern, TSearchOption.soAllDirectories);
   end;
 end;
 
@@ -756,11 +772,19 @@ end;
 class function TIndexCacheDirectory.Clear(const ARoot: string): Integer;
 var
   mInfo: TCacheFileInfo;
+  mFileName: string;
 begin
   Result := 0;
   for mInfo in ListCaches(ARoot) do
   begin
     if not mInfo.Locked and RemoveCache(mInfo.FileName) then
+    begin
+      Inc(Result);
+    end;
+  end;
+  for mFileName in NameFiles(ARoot) do
+  begin
+    if System.SysUtils.DeleteFile(mFileName) then
     begin
       Inc(Result);
     end;
@@ -797,7 +821,7 @@ end;
 
 class function TIndexCacheDirectory.TotalSize(const ARoot: string): Int64;
 begin
-  Result := SizeOf(CacheFiles(ARoot));
+  Result := SizeOf(CacheFiles(ARoot)) + SizeOf(NameFiles(ARoot));
 end;
 
 end.

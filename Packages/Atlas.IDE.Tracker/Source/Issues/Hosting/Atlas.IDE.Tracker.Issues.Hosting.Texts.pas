@@ -87,7 +87,8 @@ type
 
   TAtlasFlowTextId = (FlowCaption, FlowRefresh, FlowLoading, FlowSummary, FlowTruncated, FlowEmpty, FlowAverage,
     FlowNoAverage, FlowOpen, FlowMine, FlowStuckMark, FlowEnd, FlowStuckTitle, FlowStuckFilter, FlowNoStuck,
-    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore);
+    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore,
+    FlowCopyMarkdown, FlowCopyJson);
 
   TAtlasFlowStrings = class
   public
@@ -227,9 +228,10 @@ type
     WelcomeTestsCiNotFound, WelcomeTestsCiQuerying, WelcomeTestsLocalGreenServerRed, WelcomeTestsLocalRedServerGreen,
     WelcomeTestsEmpty, WelcomeTestsRerun, WelcomeTestsDebug, WelcomeTestsBrowse, WelcomeTestsServerTag,
     WelcomeTestsHintLocal, WelcomeTestsHintJob, WelcomeTestsHintAttempt, WelcomeTestsHintClick,
-    WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser, CiLoginToken,
-    WelcomeTestsCiTimeout, WelcomeTestsCiServerError, WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried,
-    WelcomeTestsCiUnreachable, WelcomeTestsStale, WelcomeTestsSlowest, CiLoginCommand);
+    WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser,
+    CiLoginUserOptional, CiLoginToken, WelcomeTestsCiTimeout, WelcomeTestsCiServerError,
+    WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried, WelcomeTestsCiUnreachable, WelcomeTestsStale,
+    WelcomeTestsSlowest, CiLoginCommand);
 
   TAtlasTestResultsStrings = class
   public
@@ -748,7 +750,9 @@ const
      'seit',
      'Zuständig',
      '%d Tagen',
-     'über %d Tagen'),
+     'über %d Tagen',
+     'Als Markdown kopieren',
+     'Als JSON kopieren'),
     ('Atlas Flow',
      'Refresh',
      'Loading…',
@@ -770,7 +774,9 @@ const
      'Since',
      'Assignee',
      '%d days',
-     'over %d days'));
+     'over %d days',
+     'Copy as Markdown',
+     'Copy as JSON'));
 
 { TAtlasFlowStrings }
 
@@ -1507,6 +1513,7 @@ const
      'Testergebnisse: Test nicht gefunden: %s',
      'Build-Server %s',
      'Benutzer:',
+     'Benutzer (leer bei einem Zugriffstoken):',
      'API-Token (beide Felder leer = Zugang entfernen):',
      'keine Antwort in 5 s',
      'Antwort nicht lesbar',
@@ -1555,6 +1562,7 @@ const
      'Test results: test not found: %s',
      'Build server %s',
      'User:',
+     'User (empty with an access token):',
      'API token (both fields empty = remove access):',
      'no answer within 5 s',
      'answer not readable',
