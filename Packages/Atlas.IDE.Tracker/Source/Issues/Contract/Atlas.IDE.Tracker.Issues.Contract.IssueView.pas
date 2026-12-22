@@ -192,6 +192,9 @@ type
     procedure CommentDone(const AError: string);
     /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer.</summary>
     procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <summary>ADraft als eigenen Absatz hinter den Text im Kommentarfeld setzen (#3336), auch solange das Issue noch
+    /// lädt; gesendet wird erst mit „Senden“.</summary>
+    procedure AddCommentDraft(const ADraft: string);
     /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
     /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
