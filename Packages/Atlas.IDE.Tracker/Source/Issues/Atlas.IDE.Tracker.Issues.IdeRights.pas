@@ -87,6 +87,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.NotifyPlan;
 
+const
+  cLogAborted = 'Rechte im Tracker: Lesen mit %s abgebrochen'; // german-ok: Protokollzeile
+  cLogUnreadable = 'Rechte im Tracker: nicht lesbar, alles gilt als erlaubt'; // german-ok: Protokollzeile
+  cLogRead = 'Rechte im Tracker: gelesen für %d Projekte'; // german-ok: Protokollzeile
+
 /// <summary>Leser der Rechte beim Anbieter AProvider; nil, wenn er keine nennt.</summary>
 function ReaderOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerRightsReader;
 begin
@@ -194,7 +199,7 @@ begin
         on E: Exception do
         begin
           // Nur die Klasse, nie die Meldung: Sie könnte eine Adresse nennen.
-          TAtlasGuard.Log(Format('Rechte im Tracker: Lesen mit %s abgebrochen', [E.ClassName]));
+          TAtlasGuard.Log(Format(cLogAborted, [E.ClassName]));
         end;
       end;
     end,
@@ -217,11 +222,11 @@ begin
   if not ASucceeded then
   begin
     FCache.Failed(AId, FHooks.Ticks());
-    TAtlasGuard.Log('Rechte im Tracker: nicht lesbar, alles gilt als erlaubt');
+    TAtlasGuard.Log(cLogUnreadable);
     Exit;
   end;
   FCache.Loaded(AId, ARights, FHooks.Ticks());
-  TAtlasGuard.Log(Format('Rechte im Tracker: gelesen für %d Projekte', [Integer(Length(ARights.Projects))]));
+  TAtlasGuard.Log(Format(cLogRead, [Integer(Length(ARights.Projects))]));
   FHooks.Changed();
 end;
 
