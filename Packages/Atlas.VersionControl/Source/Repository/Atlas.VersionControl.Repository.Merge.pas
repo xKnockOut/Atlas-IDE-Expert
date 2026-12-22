@@ -5,10 +5,11 @@
 /// auf Wunsch holt es vorher den Stand vom Server. Run führt nur zusammen, wenn beide noch dort stehen und die
 /// Arbeitskopie keine geänderten Dateien hat (unversionierte stören nicht):
 ///   merge --ff --commit --no-squash --no-edit --quiet -m &lt;Nachricht&gt; &lt;Commit&gt;
-/// Zusammengeführt wird genau der Commit aus dem Ziel, also der geprüfte. Was danach gilt, liest Run immer aus dem Repository, nie nur aus dem Exit-Code: Lehnt Git ab, nimmt merge --abort
-/// den Versuch zurück. Bleiben trotzdem Änderungen zurück (Vorspulen an einer gesperrten Datei gescheitert), heißt
-/// das Ergebnis Unfinished, nie Rejected. Merged gilt nur, wenn der neue Stand im selben Branch den Hauptbranch
-/// enthält. Einen Merge, den jemand anders begonnen hat, rührt Run nicht an.
+/// Zusammengeführt wird genau der Commit aus dem Ziel, also der geprüfte. Was danach gilt, liest Run immer aus dem
+/// Repository, nie nur aus dem Exit-Code: Lehnt Git ab, nimmt merge --abort den Versuch zurück. Bleiben trotzdem
+/// Änderungen zurück (Vorspulen an einer gesperrten Datei gescheitert), heißt das Ergebnis Unfinished, nie Rejected.
+/// Merged gilt nur, wenn der neue Stand im selben Branch den Hauptbranch enthält. Einen Merge, den jemand anders
+/// begonnen hat, rührt Run nicht an.
 /// Startet Prozesse: nur im Hintergrund. Endet die IDE währenddessen, endet auch Git, wie bei Pull und
 /// Branchwechsel; was davon übrig bleibt, zeigt erst git status.
 /// </remarks>
