@@ -342,7 +342,7 @@ Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
 Zeigt einen geänderten Block an seiner Stelle im Editor statt in einem Fenster daneben, unter Git und SVN gleich.
 
 - Ein Klick auf die Änderungsmarke klappt den Block auf: Der alte Stand steht direkt am Block, die neuen Zeilen sind hinterlegt, geänderte Wörter auf beiden Seiten kräftiger (bei sehr großen Blöcken nur die Zeilen).
-- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
+- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Nach Methoden vergleichen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
 - Es ist immer nur ein Block offen. Er folgt dem Bildlauf und schließt mit Esc, mit einem Klick auf dieselbe Marke oder sobald sich der Text ändert.
 - *Block auf- oder zuklappen*, *Block zurücksetzen* und *Block stagen* gelten für den Block am Cursor und stehen in der Befehlspalette; Auf- und Zuklappen auch unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors. Eigene Tasten legt das Fenster *Atlas – Tastenkürzel* fest (`keys.commands`).
 - Aus (`editor.gitInlineDiff`): Der Klick öffnet wie bisher das kleine Fenster zum alten Stand.
@@ -450,6 +450,22 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Umbenannte Units nennen den alten Namen („Kasse.Beleg: umbenannt aus Kasse.Drucken“), in einen anderen Ordner verschobene und dabei geänderte stehen als „verschoben“ da. Nur verschobene Dateien kommen in eine gemeinsame Zeile („Verschoben: Eins, Zwei“), ab neun als Anzahl. Das gilt für `git mv` und `svn move`, auch von ganzen Ordnern.
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
+
+<a id="window-atlasunitcompare"></a>
+### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
+
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+
+- Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
+- Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.
+- „Nur Änderungen“ blendet gleiche Einträge aus, „Verschobene ausblenden“ die nur verschobenen (Vorgabe aus `vcs.structuredDiff.hideMoved`).
+- Rechts stehen nur die Zeilen des gewählten Eintrags, entfernte und neue farbig, darüber seine Lage vorher und nachher. Der Vergleich der ganzen Unit lässt lange gleiche Strecken weg. Strg+C kopiert die markierten Zeilen, F7 und F8 springen zur vorigen und nächsten Änderung, F5 liest neu. Enter, Doppelklick oder „Zur Stelle“ öffnet den Eintrag im Editor.
+- Lässt sich ein Stand nicht zerlegen oder läuft der Atlas-Server nicht, zeigt Atlas den Vergleich der ganzen Unit nach Zeilen und nennt den Grund.
+- Ungespeicherte Änderungen im Editor zählen mit.
+- *Nach Methoden vergleichen* steht auch am Block der Änderungsmarken, solange sie gegen den letzten Commit vergleichen, und unter dem Commit der Zeilenhistorie; dort zeigt es die Unit vor und nach diesem Commit.
+- Wo die IDE Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*), steht „Atlas-Vergleich“ als Betrachter zur Auswahl und vergleicht die beiden gewählten Fassungen.
+
+Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl, Fenster, *Nach Methoden vergleichen* und den Betrachter ein, `vcs.structuredDiff.hideMoved` (Vorgabe an) lässt nur Verschobenes beim Öffnen weg.
 
 <a id="window-atlascommitsplit"></a>
 ### Änderungen in Commits aufteilen (#2589, `vcs.commitSplit`) *(experimentell)*

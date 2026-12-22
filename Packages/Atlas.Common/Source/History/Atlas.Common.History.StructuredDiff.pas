@@ -21,6 +21,7 @@ unit Atlas.Common.History.StructuredDiff;
 interface
 
 uses
+  Atlas.Common.History.PartMatching,
   Atlas.Common.Pascal.DeclarationParts;
 
 type
@@ -69,7 +70,7 @@ type
   TStructuredDiff = class
   public const
     /// <summary>Ab dieser Ähnlichkeit der Rümpfe gilt ein entfernter und ein neuer Teil als umbenannt.</summary>
-    cRenameSimilarity = 0.8;
+    cRenameSimilarity = TPartMatching.cRenameSimilarity;
   public
     /// <summary>Vergleicht AOldText mit ANewText (zwei Stände derselben Unit).</summary>
     class function Compare(const AOldText, ANewText: string): TStructuredDiffResult; static;
@@ -80,8 +81,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.History.Similarity,
-  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.History.StructuredParts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache;
 
@@ -100,21 +100,16 @@ type
   private
     FOld: TArray<TComparedPart>;
     FNew: TArray<TComparedPart>;
-    /// <summary>Je Teil des neuen Stands der Index im alten; -1 ohne.</summary>
-    FOldOfNew: TArray<Integer>;
+    /// <summary>Je Teil des neuen Stands sein Gegenstück im alten.</summary>
+    FMatches: TArray<TPartMatch>;
     /// <summary>Je Teil des alten Stands, ob er einem neuen zugeordnet ist.</summary>
     FOldMatched: TArray<Boolean>;
-    /// <summary>Je Teil des neuen Stands, ob er an anderer Stelle steht als im alten.</summary>
-    FRelocated: TArray<Boolean>;
-    /// <summary>Je Teil des neuen Stands die Ähnlichkeit zu seinem umbenannten Vorgänger; 0 ohne.</summary>
-    FSimilarity: TArray<Double>;
+    /// <summary>Je Teil des neuen Stands seine Lage gegenüber dem alten.</summary>
+    FMoves: TArray<TPartMove>;
     class function Decompose(const AText: string; out AParts: TArray<TComparedPart>): Boolean; static;
     class function KeyOf(const AText: string; const APart: TDeclarationPart): string; static;
     class function ParamTypes(const AHeader: string): string; static;
-    class function Normalize(const AText: string): string; static;
-    procedure MatchKeys;
-    procedure MarkRelocated;
-    procedure MatchRenames;
+    procedure Match;
     function EntryOfNew(AIndex: Integer): TStructuredEntry;
     function EntryOfOld(AIndex: Integer): TStructuredEntry;
   public
@@ -148,7 +143,6 @@ end;
 class function TStructuredMatcher.ParamTypes(const AHeader: string): string;
 var
   mOpen, mIndex, mDepth: Integer;
-  mParameter: TSignatureParameter;
 begin
   Result := '';
   mOpen := Pos('(', AHeader);
@@ -170,14 +164,8 @@ begin
     end;
     Inc(mIndex);
   end;
-  for mParameter in TPascalSignatures.ParseParameters(Copy(AHeader, mOpen + 1, mIndex - mOpen - 1)) do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ',';
-    end;
-    Result := Result + mParameter.TypeName.ToLower.Replace(' ', '', [rfReplaceAll]);
-  end;
+  Result := string.Join(',', TStructuredParts.ParamTypes(Copy(AHeader, mOpen + 1, mIndex - mOpen - 1)))
+    .ToLower.Replace(' ', '', [rfReplaceAll]);
 end;
 
 class function TStructuredMatcher.KeyOf(const AText: string; const APart: TDeclarationPart): string;
@@ -202,19 +190,6 @@ begin
     mParams := '(' + ParamTypes(Copy(AText, APart.DeclOffset + 1, APart.HeaderEndOffset - APart.DeclOffset)) + ')';
   end;
   Result := Format('%d|%s|%s%s', [Ord(APart.Kind), mSection, APart.Name.ToLower, mParams]);
-end;
-
-class function TStructuredMatcher.Normalize(const AText: string): string;
-var
-  mLines: TArray<string>;
-  mIndex: Integer;
-begin
-  mLines := AText.Replace(#13#10, #10, [rfReplaceAll]).Replace(#13, #10, [rfReplaceAll]).Split([#10]);
-  for mIndex := 0 to High(mLines) do
-  begin
-    mLines[mIndex] := mLines[mIndex].TrimRight;
-  end;
-  Result := string.Join(#10, mLines).TrimRight;
 end;
 
 class function TStructuredMatcher.Decompose(const AText: string; out AParts: TArray<TComparedPart>): Boolean;
@@ -255,145 +230,46 @@ begin
       AParts[mIndex].Side.EndLine := mParts[mIndex].EndLine;
       AParts[mIndex].Side.Text := Copy(AText, mParts[mIndex].StartOffset + 1,
         mParts[mIndex].EndOffset - mParts[mIndex].StartOffset);
-      AParts[mIndex].Normalized := Normalize(AParts[mIndex].Side.Text);
+      AParts[mIndex].Normalized := TStructuredParts.Normalize(AParts[mIndex].Side.Text);
     end;
   finally
     mSeen.Free;
   end;
 end;
 
-procedure TStructuredMatcher.MatchKeys;
+/// <summary>Teile AParts für die Zuordnung; umbenannt gilt nur unter Teilen derselben Art.</summary>
+function MatchPartsOf(const AParts: TArray<TComparedPart>): TArray<TMatchPart>;
 var
-  mOldIndex: TDictionary<string, Integer>;
-  mIndex, mFound: Integer;
+  mIndex: Integer;
 begin
-  SetLength(FOldOfNew, Length(FNew));
-  SetLength(FOldMatched, Length(FOld));
-  mOldIndex := TDictionary<string, Integer>.Create;
-  try
-    for mIndex := 0 to High(FOld) do
-    begin
-      mOldIndex.AddOrSetValue(FOld[mIndex].Key, mIndex);
-    end;
-    for mIndex := 0 to High(FNew) do
-    begin
-      if not mOldIndex.TryGetValue(FNew[mIndex].Key, mFound) then
-      begin
-        mFound := -1;
-      end
-      else
-      begin
-        FOldMatched[mFound] := True;
-      end;
-      FOldOfNew[mIndex] := mFound;
-    end;
-  finally
-    mOldIndex.Free;
+  Result := nil;
+  SetLength(Result, Length(AParts));
+  for mIndex := 0 to High(AParts) do
+  begin
+    Result[mIndex] := Default(TMatchPart);
+    Result[mIndex].Key := AParts[mIndex].Key;
+    Result[mIndex].Group := Ord(AParts[mIndex].Part.Kind);
+    Result[mIndex].Body := AParts[mIndex].Side.Text;
   end;
 end;
 
-procedure TStructuredMatcher.MarkRelocated;
+procedure TStructuredMatcher.Match;
 var
-  mTails, mPrevious, mNewOfTail: TArray<Integer>;
-  mIndex, mLength, mLow, mHigh, mMiddle, mOld: Integer;
+  mOldIndexes: TArray<Integer>;
+  mIndex: Integer;
 begin
-  // Längste aufsteigende Folge der alten Indizes in neuer Reihenfolge (Patience): wer dazugehört, blieb stehen.
-  SetLength(FRelocated, Length(FNew));
-  SetLength(mTails, Length(FNew) + 1);
-  SetLength(mNewOfTail, Length(FNew) + 1);
-  SetLength(mPrevious, Length(FNew));
-  mLength := 0;
+  FMatches := TPartMatching.Match(MatchPartsOf(FOld), MatchPartsOf(FNew));
+  SetLength(FOldMatched, Length(FOld));
+  SetLength(mOldIndexes, Length(FNew));
   for mIndex := 0 to High(FNew) do
   begin
-    mOld := FOldOfNew[mIndex];
-    if mOld < 0 then
+    mOldIndexes[mIndex] := FMatches[mIndex].Old;
+    if FMatches[mIndex].Old >= 0 then
     begin
-      Continue;
-    end;
-    FRelocated[mIndex] := True;
-    mLow := 1;
-    mHigh := mLength;
-    while mLow <= mHigh do
-    begin
-      mMiddle := (mLow + mHigh) div 2;
-      if mTails[mMiddle] < mOld then
-      begin
-        mLow := mMiddle + 1;
-      end
-      else
-      begin
-        mHigh := mMiddle - 1;
-      end;
-    end;
-    mPrevious[mIndex] := -1;
-    if mLow > 1 then
-    begin
-      mPrevious[mIndex] := mNewOfTail[mLow - 1];
-    end;
-    mTails[mLow] := mOld;
-    mNewOfTail[mLow] := mIndex;
-    if mLow > mLength then
-    begin
-      mLength := mLow;
+      FOldMatched[FMatches[mIndex].Old] := True;
     end;
   end;
-  if mLength = 0 then
-  begin
-    Exit;
-  end;
-  mIndex := mNewOfTail[mLength];
-  while mIndex >= 0 do
-  begin
-    FRelocated[mIndex] := False;
-    mIndex := mPrevious[mIndex];
-  end;
-end;
-
-procedure TStructuredMatcher.MatchRenames;
-var
-  mShapes: TArray<TArray<string>>;
-  mNew, mOld, mBest: Integer;
-  mShape: TArray<string>;
-  mScore, mBestScore: Double;
-begin
-  SetLength(FSimilarity, Length(FNew));
-  SetLength(mShapes, Length(FOld));
-  for mOld := 0 to High(FOld) do
-  begin
-    if not FOldMatched[mOld] then
-    begin
-      mShapes[mOld] := TSymbolSimilarity.Shape(FOld[mOld].Side.Text);
-    end;
-  end;
-  for mNew := 0 to High(FNew) do
-  begin
-    if FOldOfNew[mNew] >= 0 then
-    begin
-      Continue;
-    end;
-    mShape := TSymbolSimilarity.Shape(FNew[mNew].Side.Text);
-    mBest := -1;
-    mBestScore := TStructuredDiff.cRenameSimilarity;
-    for mOld := 0 to High(FOld) do
-    begin
-      if FOldMatched[mOld] or (FOld[mOld].Part.Kind <> FNew[mNew].Part.Kind) then
-      begin
-        Continue;
-      end;
-      mScore := TSymbolSimilarity.Compare(mShapes[mOld], mShape);
-      if mScore >= mBestScore then
-      begin
-        mBest := mOld;
-        mBestScore := mScore;
-      end;
-    end;
-    if mBest >= 0 then
-    begin
-      FOldMatched[mBest] := True;
-      FOldOfNew[mNew] := mBest;
-      FSimilarity[mNew] := mBestScore;
-    end;
-  end;
+  FMoves := TPartMatching.Moves(mOldIndexes);
 end;
 
 function TStructuredMatcher.EntryOfNew(AIndex: Integer): TStructuredEntry;
@@ -407,7 +283,7 @@ begin
   Result.Key := FNew[AIndex].Key;
   Result.HasNew := True;
   Result.NewSide := FNew[AIndex].Side;
-  mOld := FOldOfNew[AIndex];
+  mOld := FMatches[AIndex].Old;
   if mOld < 0 then
   begin
     Result.State := TStructuredState.Added;
@@ -415,8 +291,8 @@ begin
   end;
   Result.HasOld := True;
   Result.OldSide := FOld[mOld].Side;
-  Result.Relocated := FRelocated[AIndex];
-  Result.Similarity := FSimilarity[AIndex];
+  Result.Relocated := FMoves[AIndex] <> TPartMove.Stayed;
+  Result.Similarity := FMatches[AIndex].Similarity;
   if Result.Similarity > 0 then
   begin
     Result.State := TStructuredState.Renamed;
@@ -457,9 +333,7 @@ begin
   begin
     Exit;
   end;
-  MatchKeys;
-  MatchRenames;
-  MarkRelocated;
+  Match;
   SetLength(AEntries, Length(FNew) + Length(FOld));
   mCount := 0;
   for mIndex := 0 to High(FNew) do

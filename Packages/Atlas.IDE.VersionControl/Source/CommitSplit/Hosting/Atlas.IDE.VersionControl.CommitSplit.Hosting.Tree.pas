@@ -376,15 +376,7 @@ end;
 
 function TAtlasCommitSplitTree.RowOf(ANode: TTreeNode): Integer;
 begin
-  Result := -1;
-  if ANode <> nil then
-  begin
-    Result := Integer(NativeInt(ANode.Data));
-  end;
-  if Result > High(FRows) then
-  begin
-    Result := -1;
-  end;
+  Result := TAtlasControls.RowIndex(ANode, Length(FRows));
 end;
 
 function TAtlasCommitSplitTree.SelectedRows: TArray<TAtlasSplitRow>;

@@ -81,7 +81,11 @@
 ///                revision ^/&lt;Projekt&gt;/branches/&lt;Name&gt;@HEAD (bzw. trunk);
 ///                Abzweigpunkt: log --stop-on-copy -q --xml -r 1:HEAD -l 1
 ///                ^/&lt;Pfad&gt;@HEAD (erste Revision des Branchs = Kopie)
-///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;
+///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;;
+///                dasselbe unter dem eigenen Branch, wenn die Arbeitskopie die Datei nicht mehr kennt
+/// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), mit dem Server:
+///   ChangesSince diff --summarize --xml -r &lt;Revision&gt; . (gegen die Arbeitskopie), dann status --xml .
+///                für die unversionierten Dateien
 /// Änderungen auf Änderungslisten verteilen (IAtlasVcsCommitSplit, #2589), ohne Server:
 /// Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.
 /// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
@@ -96,6 +100,7 @@ uses
   Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Internals.SvnMerge,
   Atlas.VersionControl.Repository.Internals.SvnParser,
   Atlas.VersionControl.Repository.Providers.Svn.CommitSplit,
@@ -247,7 +252,7 @@ type
   end;
 
   /// <summary>Vergleichsbasis von SVN (#898, #2583).</summary>
-  TAtlasSvnComparisonPart = class(TAtlasSvnPart, IAtlasVcsComparison)
+  TAtlasSvnComparisonPart = class(TAtlasSvnPart, IAtlasVcsComparison, IAtlasVcsChangedFiles)
   private
     FScope: string;
     /// <summary>svn mit dem Server: LoginNeeded statt Failed bei fehlender Anmeldung.</summary>
@@ -258,6 +263,10 @@ type
     function BranchStand(const AName: string; out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <summary>Revision, in der der aktuelle Branch kopiert wurde; auf dem Trunk ''.</summary>
     function CopyRevision(out ARevision: string): TAtlasVcsOutcome;
+    /// <summary>Inhalt von AFileName in ARevision, wenn ihre Löschung schon übertragen ist: Die Arbeitskopie kennt sie
+    /// dann nicht mehr, wohl aber ihre Adresse im Repository.</summary>
+    function CatForgotten(const AFileName, ARevision: string; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
   public
     /// <summary>Teil des Ganzen AController; AScope wie dort (gefragter Ordner, '' = Wurzel).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -269,12 +278,18 @@ type
     /// <inheritdoc/>
     function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
       out AFound: Boolean): TAtlasVcsOutcome;
+    { IAtlasVcsChangedFiles }
+    /// <inheritdoc/>
+    function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function RenamedFrom(const AFileName, AOldRevision, ANewRevision: string; out AOldName: string): TAtlasVcsOutcome;
   end;
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals,
     IAtlasVcsConflicts, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsCommitSplit, IAtlasVcsIgnored)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsChangedFiles, IAtlasVcsCommitSplit,
+    IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = TAtlasSvnHistoryPart.cMessageBatch;
@@ -362,7 +377,8 @@ type
     property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsIncoming, IAtlasVcsLineHistory,
       IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview;
     /// <summary>IAtlasVcsComparison.</summary>
-    property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart implements IAtlasVcsComparison;
+    property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart
+      implements IAtlasVcsComparison, IAtlasVcsChangedFiles;
     /// <summary>IAtlasVcsCommitSplit.</summary>
     property CommitSplitPart: TAtlasSvnCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
@@ -1864,6 +1880,29 @@ begin
   end;
 end;
 
+function TAtlasSvnComparisonPart.CatForgotten(const AFileName, ARevision: string; out AContent: TBytes;
+  out AFound: Boolean): TAtlasVcsOutcome;
+var
+  mRelative, mPath: string;
+begin
+  AContent := nil;
+  AFound := False;
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    Result := SvnRelativeUrl(FCommand, '.', mPath);
+  end;
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    if mPath <> '' then
+    begin
+      mPath := mPath + '/';
+    end;
+    Result := FCommand.RunSvnCat(['cat', '^/' + mPath + mRelative + '@' + ARevision, '--non-interactive'], AContent,
+      AFound);
+  end;
+end;
+
 function TAtlasSvnComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
   out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
 var
@@ -1872,7 +1911,12 @@ var
 begin
   if AStand.Path = '' then
   begin
-    Exit(CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent, AFound));
+    Result := CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent, AFound);
+    if (Result = TAtlasVcsOutcome.Ok) and not AFound and (AStand.Revision <> '') then
+    begin
+      Result := CatForgotten(AFileName, AStand.Revision, AContent, AFound);
+    end;
+    Exit;
   end;
   AContent := nil;
   AFound := False;
@@ -1891,6 +1935,58 @@ begin
     Result := FCommand.RunSvnCat(['cat', '^/' + AStand.Path + mPath.Substring(Length(mPrefix)) + '@' +
       AStand.Revision, '--non-interactive'], AContent, AFound);
   end;
+end;
+
+function TAtlasSvnComparisonPart.ChangesSince(const ARevision: string;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+const
+  cBase = 'BASE';
+var
+  mRevision: string;
+  mNumber: Integer;
+  mOutput: TBytes;
+  mLocal: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+begin
+  AChanges := nil;
+  mRevision := cBase;
+  if ARevision <> '' then
+  begin
+    if not TryStrToInt(ARevision, mNumber) then
+    begin
+      Exit(TAtlasVcsOutcome.Failed);
+    end;
+    mRevision := IntToStr(mNumber);
+  end;
+  Result := Remote(['diff', '--summarize', '--xml', '-r', mRevision, '.'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := ReadStatus(FCommand, FRoot, ['.'], mLocal);
+  end;
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    AChanges := TAtlasSvnParser.ParseSummary(VcsUtf8(mOutput), FRoot);
+  except
+    on EAtlasVcsParse do
+      Exit(TAtlasVcsOutcome.Failed);
+  end;
+  for mChange in mLocal do
+  begin
+    if mChange.Kind = TAtlasVcsChangeKind.Untracked then
+    begin
+      AChanges := AChanges + [mChange];
+    end;
+  end;
+end;
+
+function TAtlasSvnComparisonPart.RenamedFrom(const AFileName, AOldRevision, ANewRevision: string;
+  out AOldName: string): TAtlasVcsOutcome;
+begin
+  AOldName := '';
+  Result := TAtlasVcsOutcome.Ok;
 end;
 
 end.

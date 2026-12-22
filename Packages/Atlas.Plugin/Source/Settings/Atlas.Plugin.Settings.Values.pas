@@ -3462,6 +3462,13 @@ type
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;
+    /// <summary>Fenster „Atlas-Vergleich“ (#2055, vcs.structuredDiff): zwei Stände einer Unit nach Klassen und Methoden
+    /// vergleichen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
+    property VcsStructuredDiff: Boolean read FVcs.VcsStructuredDiff write FVcs.VcsStructuredDiff;
+    /// <summary>„Verschobene ausblenden“ im Fenster „Atlas-Vergleich“ ab Werk an (#2055,
+    /// vcs.structuredDiff.hideMoved). Persönlich (Registry).</summary>
+    property VcsStructuredDiffHideMoved: Boolean read FVcs.VcsStructuredDiffHideMoved
+      write FVcs.VcsStructuredDiffHideMoved;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>

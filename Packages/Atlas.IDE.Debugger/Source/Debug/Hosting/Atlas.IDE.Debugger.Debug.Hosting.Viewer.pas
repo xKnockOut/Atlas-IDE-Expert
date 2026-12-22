@@ -122,7 +122,7 @@ uses
   System.Types,
   Atlas.Vcl.Controls.ListView.Sort,
   System.Math,
-  Vcl.Clipbrd,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
@@ -397,14 +397,8 @@ begin
 end;
 
 procedure TAtlasDebugViewer.CopyClick(Sender: TObject);
-var
-  mText: string;
 begin
-  mText := SelectedText;
-  if mText <> '' then
-  begin
-    Clipboard.AsText := mText;
-  end;
+  TAtlasControls.CopyText(SelectedText);
 end;
 
 procedure TAtlasDebugViewer.ViewerClose(Sender: TObject; var AAction: TCloseAction);

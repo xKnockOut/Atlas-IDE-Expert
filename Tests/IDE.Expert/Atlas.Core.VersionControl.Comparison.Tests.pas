@@ -37,6 +37,10 @@ type
     /// <summary>Branch neben dem Trunk des Projekts, Datei mit ihrem Pfad unter dem Branch.</summary>
     [Test]
     procedure SvnReadsOtherBranch;
+    /// <summary>Eine Datei, deren Löschung schon übertragen ist, kennt die Arbeitskopie nicht mehr: Atlas liest sie
+    /// unter der Adresse des Branches.</summary>
+    [Test]
+    procedure SvnReadsFileDeletedInBranch;
     /// <summary>Nur die Kennung für einen fehlenden Pfad heißt „neu“; ein Server, der nicht antwortet, nicht.</summary>
     [Test]
     [TestCase('Warning', 'svn: warning: W160013: path not found|svn: E200009: Could not cat all targets,Ok')]
@@ -318,6 +322,32 @@ begin
   Assert.AreEqual('unit A;', TEncoding.UTF8.GetString(mContent));
   Assert.AreEqual('cat ^/Kasse/trunk/src/A.pas@57 --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
   AssertNoStand(SvnVcs(mRunnerRef), 'branch:-x', '');
+end;
+
+procedure TAtlasVcsComparisonTests.SvnReadsFileDeletedInBranch;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+  mFound: Boolean;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.FailWith('cat -r 41 src/Weg.pas@', 'svn: E155010: The node was not found');
+  mRunner.Answer('relative-url .', '^/Kasse/branches/x'#10);
+  mRunner.Answer('cat ^/', 'unit Weg;');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, SvnVcs(mRunnerRef).ContentAt(Under('src/Weg.pas'),
+    TAtlasVcsBaseStand.Make('41', ''), mContent, mFound));
+  Assert.IsTrue(mFound);
+  Assert.AreEqual('unit Weg;', TEncoding.UTF8.GetString(mContent));
+  Assert.AreEqual('cat ^/Kasse/branches/x/src/Weg.pas@41 --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.FailWith('cat', 'svn: E155010: The node was not found');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, SvnVcs(mRunnerRef).ContentAt(Under('src/Weg.pas'),
+    TAtlasVcsBaseStand.Make('', ''), mContent, mFound));
+  Assert.IsFalse(mFound);
+  Assert.AreEqual<Integer>(1, Length(mRunner.Calls), 'BASE steht in der Arbeitskopie');
 end;
 
 procedure TAtlasVcsComparisonTests.SvnMissingBranchHasNoStand;
