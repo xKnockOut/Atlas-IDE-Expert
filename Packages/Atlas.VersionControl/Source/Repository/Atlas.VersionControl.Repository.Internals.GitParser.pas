@@ -118,6 +118,7 @@ const
   /// <summary>Felder eines Eintrags von git status --porcelain=v2 (durch Leerzeichen getrennt): XY bei allen,
   /// Pfad bei "1", Kennung der Umbenennung (Xscore) und Pfad bei "2", Pfad bei "u".</summary>
   cStatusXY = 1;
+  cStatusSubmodule = 2;
   cStatusChangedPath = 8;
   cStatusMoveScore = 8;
   cStatusMovedPath = 9;
@@ -268,6 +269,19 @@ begin
   Result.Kind := AKind;
   Result.Staged := (Length(AXY) >= 1) and (AXY[1] <> '.');
   Result.Unstaged := (Length(AXY) >= 2) and (AXY[2] <> '.');
+  Result.DirtySubmodule := False;
+end;
+
+/// <summary>Eintrag "1 XY sub mH mI mW hH hI path". sub ist "N..." oder "SCMU": C mit neuem Commit, M und U mit
+/// geänderten bzw. neuen Dateien im Submodul.</summary>
+function ReadChanged(const ARoot, AEntry: string): TAtlasVcsChange;
+var
+  mXY, mSubmodule: string;
+begin
+  mXY := Field(AEntry, cStatusXY, False);
+  mSubmodule := Field(AEntry, cStatusSubmodule, False);
+  Result := MakeChange(ARoot, Field(AEntry, cStatusChangedPath, True), TAtlasGitParser.KindOf(mXY), mXY);
+  Result.DirtySubmodule := mSubmodule.StartsWith('S.') and (mSubmodule <> 'S...');
 end;
 
 procedure ReadAheadBehind(const AValue: string; var AHead: TAtlasVcsHead);
@@ -371,9 +385,7 @@ begin
       '#':
         ReadStatusHeader(mEntry, AHead);
       '1':
-        // 1 XY sub mH mI mW hH hI path
-        AChanges := AChanges + [MakeChange(ARoot, Field(mEntry, cStatusChangedPath, True),
-          KindOf(Field(mEntry, cStatusXY, False)), Field(mEntry, cStatusXY, False))];
+        AChanges := AChanges + [ReadChanged(ARoot, mEntry)];
       '2':
         AChanges := AChanges + [ReadMoved(ARoot, mEntry, mEntries, mIndex)];
       'u':

@@ -519,6 +519,9 @@ Atlas.ToolsApi.Windows.DockPlan.Tests
 # Atlas.VersionControl.Repository
 Atlas.VersionControl.Repository.BranchNames.Tests
 Atlas.VersionControl.Repository.BranchCleanup.Tests
+Atlas.VersionControl.Repository.CommitSplit.Tests
+Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests
+Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
@@ -1407,6 +1410,9 @@ Core.SearchDuration.Tests
 Core.TemporaryWorktree.Tests
 Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
+Core.CommitSplit.Needs.Tests
+Core.CommitSplit.Protocol.Tests
+Core.CommitSplit.Source.Tests
 Core.CommitSplit.Tests
 Core.MergeRisks.Tests
 Core.VcsProjects.Tests
@@ -2831,6 +2837,9 @@ Atlas.IDE.Editor.Adapters.EditorMenu.Tests
 Atlas.IDE.Editor.Adapters.EditorCommands.Tests
 Atlas.IDE.Editor.Adapters.ElementHiding.Tests
 Atlas.IDE.Editor.Adapters.EditorKeys.Tests
+Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests
+Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests
 Atlas.Common.Documents.Providers.DocumentStore.Tests
 Atlas.Common.Index.Builder.Tests
 Atlas.Common.Index.CacheHousekeeping.Tests

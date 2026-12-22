@@ -20,7 +20,7 @@ type
   private
     /// <summary>Sprache vor dem Test.</summary>
     FSaved: TTextLanguage;
-    /// <summary>Gruppen zu AFiles (Blöcke über TBreakingChangeBlocks.Split).</summary>
+    /// <summary>Gruppen zu AFiles (nichts davon gestagt).</summary>
     function Propose(const AFiles: TArray<TBreakingChangeFile>): TArray<TCommitSplitGroup>;
   public
     [Setup]
@@ -54,12 +54,41 @@ type
     /// <summary>Die Nachricht einer späteren Gruppe sieht die Umbenennung davor schon als gegeben.</summary>
     [Test]
     procedure MessageBuildsOnEarlierGroups;
+    /// <summary>Eine gelöschte Unit ist ein Block, gehört zu ihrer Verwendung und steht in der Nachricht.</summary>
+    [Test]
+    procedure RemovedUnitIsPartOfItsChange;
+    /// <summary>Dateien ohne Zeilen (Bilder, nur verschoben) gehören zur einzigen Änderung, sonst zusammen in eine
+    /// eigene Gruppe.</summary>
+    [Test]
+    procedure WholeFilesJoinOnlyChangeOrShareGroup;
+    /// <summary>Schon Gestagtes ist die erste Gruppe und wird nicht weiter zerlegt.</summary>
+    [Test]
+    procedure StagedFilesAreFirstGroup;
+    /// <summary>Eine umbenannte Unit steht in der Nachricht mit altem und neuem Namen.</summary>
+    [Test]
+    procedure MovedUnitIsNamedInMessage;
+    /// <summary>Nur Zeilenenden geändert: trotzdem ein Block, sonst bliebe die Datei übrig.</summary>
+    [Test]
+    procedure OnlyLineEndsIsFormatting;
+    /// <summary>Eigene Aufteilung: Titel und Blöcke bleiben, Nachricht und Abhängigkeiten rechnet Atlas.</summary>
+    [Test]
+    procedure ArrangeKeepsGroupsOfUser;
+    /// <summary>Die feste Gruppe „Schon ausgewählt“ bleibt in einer eigenen Aufteilung vorn, ihre Blöcke auch.
+    /// </summary>
+    [Test]
+    procedure ArrangeKeepsStagedGroup;
+    /// <summary>Eine Aufteilung muss jeden Block höchstens einmal und nur vorhandene nennen.</summary>
+    [Test]
+    procedure ArrangeRejectsUnknownAndDoubleBlocks;
     /// <summary>Ohne Änderungen gibt es keine Gruppe.</summary>
     [Test]
     procedure NoChangesNoGroups;
     /// <summary>Der Text nennt je Commit Titel, Grund, Blöcke relativ zum Wurzelordner und die Nachricht.</summary>
     [Test]
     procedure TextListsCommitsWithBlocksAndMessage;
+    /// <summary>Der Text warnt vor einem Bezeichner, den erst ein späterer Commit einführt.</summary>
+    [Test]
+    procedure TextNamesNeededGroup;
     /// <summary>Ohne Gruppen sagt der Text, dass es keine Änderungen gibt.</summary>
     [Test]
     procedure TextWithoutGroups;
@@ -68,22 +97,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
-
-/// <summary>Geänderte Datei APath; die Zeilen der Stände sind durch | getrennt, '' = Datei fehlt dort.</summary>
-function Changed(const APath, AOld, ANew: string): TBreakingChangeFile;
-begin
-  Result := Default(TBreakingChangeFile);
-  Result.Path := APath;
-  if AOld <> '' then
-  begin
-    Result.OldLines := AOld.Split(['|']);
-  end;
-  if ANew <> '' then
-  begin
-    Result.NewLines := ANew.Split(['|']);
-  end;
-end;
+  System.SysUtils,
+  Atlas.Tests.ChangedFile;
 
 /// <summary>Unit A mit der Konstante cTimeout und einer Verwendung, umbenannt in cTimeoutMs.</summary>
 function RenamedConstant: TBreakingChangeFile;
@@ -118,7 +133,7 @@ end;
 
 function TCommitSplitTests.Propose(const AFiles: TArray<TBreakingChangeFile>): TArray<TCommitSplitGroup>;
 begin
-  Result := TCommitSplit.Propose(AFiles, TBreakingChangeBlocks.Split(AFiles));
+  Result := TCommitSplit.Propose(TCommitSplitInput.Create(AFiles, 0));
 end;
 
 procedure TCommitSplitTests.RenameAcrossFilesIsOneGroup;
@@ -233,20 +248,143 @@ begin
   Assert.DoesNotContain(mGroups[1].Message, 'Warte');
 end;
 
+procedure TCommitSplitTests.RemovedUnitIsPartOfItsChange;
+var
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  mGroups := Propose([Changed('Alt.pas', 'unit Alt;|interface|type|  TAlt = class end;|implementation|end.', ''),
+    Changed('Neu.pas', 'unit Neu;|interface|uses Alt;|var X: TAlt;|implementation|end.',
+    'unit Neu;|interface|implementation|end.')]);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.AreEqual(2, Integer(Length(mGroups[0].Blocks)));
+  Assert.Contains(mGroups[0].Message, #10'- Alt: ');
+end;
+
+procedure TCommitSplitTests.WholeFilesJoinOnlyChangeOrShareGroup;
+var
+  mInput: TCommitSplitInput;
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  mInput := TCommitSplitInput.Create([Changed('A.pas', 'unit A;|interface|const cA = 1;|end.',
+    'unit A;|interface|const cA = 2;|end.'), Changed('Logo.png', '', '')], 0);
+  Assert.AreEqual(2, Integer(Length(mInput.Blocks)));
+  mGroups := TCommitSplit.Propose(mInput);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.AreEqual(2, Integer(Length(mGroups[0].Blocks)));
+  mGroups := Propose([Changed('Logo.png', '', ''), Changed('Alt.ico', '', '')]);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.IsTrue(mGroups[0].Kind = TCommitSplitKind.Files);
+  Assert.AreEqual(2, Integer(Length(mGroups[0].Blocks)));
+end;
+
+procedure TCommitSplitTests.StagedFilesAreFirstGroup;
+var
+  mFiles: TArray<TBreakingChangeFile>;
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  // Dieselbe Datei: erst HEAD → Index, dann Index → Platte.
+  mFiles := [Changed('A.pas', 'unit A;|interface|const cA = 1;|const cB = 1;|end.',
+    'unit A;|interface|const cA = 2;|const cB = 1;|end.'),
+    Changed('B.pas', 'unit B;|interface|  const cC = 1;|end.', 'unit B;|interface|const cC = 1;|end.'),
+    Changed('A.pas', 'unit A;|interface|const cA = 2;|const cB = 1;|end.',
+    'unit A;|interface|const cA = 2;|const cB = 2;|end.')];
+  mGroups := TCommitSplit.Propose(TCommitSplitInput.Create(mFiles, 2));
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.IsTrue(mGroups[0].Kind = TCommitSplitKind.Staged);
+  Assert.AreEqual(2, Integer(Length(mGroups[0].Blocks)));
+  Assert.AreEqual('Schon ausgewählt', mGroups[0].Title); // german-ok: erwarteter Text
+  Assert.IsTrue(mGroups[1].Kind = TCommitSplitKind.Change);
+  Assert.AreEqual(2, mGroups[1].Blocks[0]);
+end;
+
+procedure TCommitSplitTests.OnlyLineEndsIsFormatting;
+var
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  mGroups := Propose([Changed('Kasse.pas', 'unit Kasse;|end.', 'unit Kasse;|end.')]);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.IsTrue(mGroups[0].Kind = TCommitSplitKind.Formatting);
+end;
+
+procedure TCommitSplitTests.MovedUnitIsNamedInMessage;
+var
+  mFile: TBreakingChangeFile;
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  mFile := Changed('Neu.pas', '', '');
+  mFile.OldPath := 'Alt.pas';
+  mGroups := Propose([mFile]);
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.Contains(mGroups[0].Message, '- Verschoben: Neu'); // german-ok: erwarteter Text
+end;
+
+procedure TCommitSplitTests.ArrangeKeepsGroupsOfUser;
+var
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  SetLength(mGroups, 2);
+  mGroups[0].Title := 'Warten';
+  mGroups[0].Blocks := [1, 2];
+  mGroups[1].Title := 'Name';
+  mGroups[1].Blocks := [0];
+  mGroups := TCommitSplit.Arrange(TCommitSplitInput.Create([RenamedConstant, RenamedUseAndFix], 0), mGroups);
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.StartsWith('Warten'#10, mGroups[0].Message);
+  Assert.Contains(mGroups[0].Message, 'Kasse.Drucken');
+  Assert.StartsWith('Name'#10, mGroups[1].Message);
+  Assert.AreEqual(1, Integer(Length(mGroups[0].Needs)));
+  Assert.AreEqual('cTimeoutMs', mGroups[0].Needs[0].Name);
+  Assert.AreEqual(1, mGroups[0].Needs[0].Group);
+end;
+
+procedure TCommitSplitTests.ArrangeKeepsStagedGroup;
+var
+  mInput: TCommitSplitInput;
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  mInput := TCommitSplitInput.Create([RenamedConstant, RenamedUseAndFix], 1);
+  SetLength(mGroups, 1);
+  mGroups[0].Title := 'Rest';
+  mGroups[0].Blocks := [0, 1, 2];
+  mGroups := TCommitSplit.Arrange(mInput, mGroups);
+  Assert.AreEqual(2, Integer(Length(mGroups)), 'fehlt sie, kommt sie dazu');
+  Assert.IsTrue(mGroups[0].Kind = TCommitSplitKind.Staged);
+  Assert.AreEqual(1, Integer(Length(mGroups[0].Blocks)));
+  Assert.AreEqual(2, Integer(Length(mGroups[1].Blocks)));
+  mGroups[0].Title := 'Vorab';
+  mGroups[0].Blocks := nil;
+  mGroups := TCommitSplit.Arrange(mInput, mGroups);
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.StartsWith('Vorab'#10, mGroups[0].Message);
+  Assert.AreEqual(1, Integer(Length(mGroups[0].Blocks)));
+end;
+
+procedure TCommitSplitTests.ArrangeRejectsUnknownAndDoubleBlocks;
+var
+  mGroups: TArray<TCommitSplitGroup>;
+begin
+  SetLength(mGroups, 2);
+  mGroups[0].Blocks := [0, 7];
+  mGroups[1].Blocks := [1, 0, -1];
+  mGroups := TCommitSplit.Arrange(TCommitSplitInput.Create([RenamedConstant, RenamedUseAndFix], 0), mGroups);
+  Assert.AreEqual(1, Integer(Length(mGroups[0].Blocks)));
+  Assert.AreEqual(0, mGroups[0].Blocks[0]);
+  Assert.AreEqual(1, Integer(Length(mGroups[1].Blocks)));
+  Assert.AreEqual(1, mGroups[1].Blocks[0]);
+end;
+
 procedure TCommitSplitTests.NoChangesNoGroups;
 begin
-  Assert.AreEqual(0, Integer(Length(Propose([Changed('A.pas', 'unit A;|end.', 'unit A;|end.')]))));
+  Assert.AreEqual(0, Integer(Length(Propose(nil))));
 end;
 
 procedure TCommitSplitTests.TextListsCommitsWithBlocksAndMessage;
 var
-  mFiles: TArray<TBreakingChangeFile>;
-  mBlocks: TArray<TBreakingChangeBlock>;
+  mInput: TCommitSplitInput;
   mText: string;
 begin
-  mFiles := [RenamedConstant, RenamedUseAndFix];
-  mBlocks := TBreakingChangeBlocks.Split(mFiles);
-  mText := TCommitSplit.Text(TCommitSplit.Propose(mFiles, mBlocks), mFiles, mBlocks, 'src');
+  mInput := TCommitSplitInput.Create([RenamedConstant, RenamedUseAndFix], 0);
+  mText := TCommitSplit.Text(TCommitSplit.Propose(mInput), mInput, 'src');
   // german-ok: erwarteter Text auf Deutsch
   Assert.StartsWith('Vorgeschlagene Commits: 2, übernommen wird nichts.'#10#10, mText);
   Assert.Contains(mText, 'Commit 1 von 2: Umbenennung cTimeout → cTimeoutMs'#10); // german-ok: erwarteter Text
@@ -257,9 +395,29 @@ begin
   Assert.Contains(mText, #10'- Kasse.Konst: ');
 end;
 
+procedure TCommitSplitTests.TextNamesNeededGroup;
+var
+  mInput: TCommitSplitInput;
+  mGroups: TArray<TCommitSplitGroup>;
+  mText: string;
+begin
+  mInput := TCommitSplitInput.Create([RenamedConstant, RenamedUseAndFix], 0);
+  SetLength(mGroups, 2);
+  mGroups[0].Blocks := [1, 2];
+  mGroups[1].Blocks := [0];
+  mText := TCommitSplit.Text(TCommitSplit.Arrange(mInput, mGroups), mInput, 'src');
+  // german-ok: erwarteter Text auf Deutsch
+  Assert.Contains(mText, 'Achtung: verwendet cTimeoutMs, eingeführt erst in Commit 2'#10);
+  mGroups[0].Blocks := [0];
+  mGroups[1].Blocks := [1, 2];
+  mText := TCommitSplit.Text(TCommitSplit.Arrange(mInput, mGroups), mInput, 'src');
+  Assert.Contains(mText, 'Verwendet cTimeoutMs aus Commit 1'#10); // german-ok: erwarteter Text
+end;
+
 procedure TCommitSplitTests.TextWithoutGroups;
 begin
-  Assert.AreEqual('Keine Änderungen.', TCommitSplit.Text(nil, nil, nil, '')); // german-ok: erwarteter Text
+  Assert.AreEqual('Keine Änderungen.', // german-ok: erwarteter Text
+    TCommitSplit.Text(nil, Default(TCommitSplitInput), ''));
 end;
 
 initialization
