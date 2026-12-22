@@ -746,6 +746,7 @@ Shell.Composition.AffectedTests.Tests
 Shell.Composition.Analysis.Tests
 Shell.Composition.AnalysisArea.Tests
 Shell.Composition.Baselines.Tests
+Shell.Composition.ChangesCheck.Tests
 Shell.Composition.Capabilities.Tests
 Shell.Composition.ClientStart.Tests
 Shell.Composition.CodeActions.Tests
@@ -1143,6 +1144,7 @@ Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
+Lsp.ChangesCheck.Tests
 Lsp.RuleGaps.Tests
 Lsp.RuleExample.Tests
 Rules.InstructionFiles.Tests

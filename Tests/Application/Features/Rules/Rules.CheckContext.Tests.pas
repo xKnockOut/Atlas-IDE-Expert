@@ -17,6 +17,9 @@ type
     /// <summary>Unit-Name aus dem relativen Pfad, Dateiname und Live erreichen die Regel.</summary>
     [Test]
     procedure PassesContextToRules;
+    /// <summary>Projekt und Dienste des Umfelds für eine Prüfung wie bei --check (#2585).</summary>
+    [Test]
+    procedure ProjectTakesTheContext;
     [Test]
     procedure SharedFindingsFillMemo;
     [Test]
@@ -54,6 +57,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Memo,
   Atlas.Common.Checks.Contract,
+  Atlas.Common.Checks.Memory,
+  Atlas.Common.Projects.Contract.Group,
   Rules.Contract,
   Rules.CheckContext,
   Atlas.Common.Findings.Contract;
@@ -319,6 +324,26 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual('echo', mFindings[0].RuleId);
   Assert.AreEqual('Haupt|C:\P\Quelle\Haupt.pas|True', mFindings[0].Message);
+end;
+
+procedure TRuleCheckContextTests.ProjectTakesTheContext;
+var
+  mContext: TRuleCheckContext;
+  mProject: TCheckProject;
+begin
+  mContext := Default(TRuleCheckContext);
+  mContext.Application := TApplicationKind.Console;
+  mContext.ProjectName := 'Dienst';
+  mContext.AutoCreateForms := ['Form1'];
+  mContext.ProjectMainSource := 'C:\P\Dienst.dpr';
+  mContext.Services.Memory := TCheckRunMemory.Create;
+  mProject := mContext.Project('C:\P\Haupt.pas');
+  Assert.AreEqual('C:\P\Haupt.pas', mProject.FileName);
+  Assert.AreEqual(Ord(TApplicationKind.Console), Ord(mProject.Application));
+  Assert.AreEqual('Dienst', mProject.Name);
+  Assert.AreEqual('Form1', mProject.AutoCreateForms[0]);
+  Assert.AreEqual('C:\P\Dienst.dpr', mProject.ProjectMainSource);
+  Assert.IsTrue(mProject.Services.Memory = mContext.Services.Memory);
 end;
 
 procedure TRuleCheckContextTests.SharedFindingsFillMemo;

@@ -790,6 +790,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.BulkFix.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DeprecatedUsages.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.RulePreview.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ChangesCheck.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.RuleGaps.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerExplain.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.CompilerBulkFix.Tests.pas"/>
@@ -5128,6 +5129,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.RulePreview.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ChangesCheck.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.RuleGaps.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
@@ -5484,6 +5486,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.MethodBreakpoints.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Profiler.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Baselines.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ChangesCheck.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Overviews.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.SearchCommands.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Analysis.pas"/>
@@ -5646,6 +5649,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.Refactorings.TestSupport.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.TestSupport.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Baselines.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.ChangesCheck.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Overviews.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.SearchCommands.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Analysis.Tests.pas"/>

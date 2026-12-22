@@ -531,6 +531,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.MethodBreakpoints.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Profiler.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Baselines.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.ChangesCheck.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Overviews.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.SearchCommands.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Analysis.pas"/>
@@ -1057,6 +1058,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ChangesCheck.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RuleGaps.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
