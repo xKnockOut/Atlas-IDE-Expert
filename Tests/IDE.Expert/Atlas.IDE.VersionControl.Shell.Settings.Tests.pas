@@ -177,6 +177,9 @@ begin
   Assert.AreEqual(2, GSection.Kind.VcsProviderChoice.Choice, 'svn');
   Assert.AreEqual('D:\Tools\svn.exe', GSection.Tools.VcsPath(TAtlasVcsKind.Svn).Text);
   Assert.AreEqual('45', EditOf(APage, 'VcsTimeoutSeconds').Text);
+  // #3954: Betrachter „Atlas (Struktur)“.
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsStructureView')));
+  Assert.IsTrue(CheckOf(APage, 'VcsStructureView').Checked);
   // #1288: Dialog „Branch anlegen“ bei „Beginnen“, Unterknoten vcs.branches (Schema).
   Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(CheckOf(APage, 'VcsBranchConfirm')));
   Assert.IsTrue(CheckOf(APage, 'VcsBranchConfirm').Checked);
@@ -281,6 +284,7 @@ begin
   GSection.Kind.VcsProviderChoice.Choice := 1;
   GSection.Tools.VcsPath(TAtlasVcsKind.Git).Text := '  D:\Git\git.exe ';
   EditOf(APage, 'VcsTimeoutSeconds').Text := '120';
+  CheckOf(APage, 'VcsStructureView').Checked := False;
   CheckOf(APage, 'VcsBranchConfirm').Checked := False;
   CheckOf(APage, 'VcsGeneratedFiles').Checked := False;
   CheckOf(APage, 'VcsBranchesShow').Checked := False;
@@ -336,6 +340,7 @@ begin
   Assert.AreEqual('D:\Git\git.exe', ASaved.VcsGitPath);
   Assert.AreEqual('D:\Tools\svn.exe', ASaved.VcsSvnPath);
   Assert.AreEqual(120, ASaved.VcsTimeoutSeconds);
+  Assert.IsFalse(ASaved.VcsStructureView);
 end;
 procedure TAtlasSettingsPageVcsTests.VcsPageLocatesChecksAndShowsProject;
 var

@@ -21,6 +21,8 @@ type
     [Test]
     procedure NextAndPreviousWrap;
     [Test]
+    procedure NextFromADeletionAtTheEnd;
+    [Test]
     procedure RevertRestoresOldText;
     [Test]
     procedure RevertAtEndOfBuffer;
@@ -133,6 +135,20 @@ begin
   Assert.IsTrue(TAtlasLineChanges.Next(mChanges, 1, 8, False, mTarget));
   Assert.AreEqual(6, mTarget, 'rückwärts reihum');
   Assert.IsFalse(TAtlasLineChanges.Next(nil, 3, 8, True, mTarget));
+end;
+
+procedure TAtlasLineChangesTests.NextFromADeletionAtTheEnd;
+var
+  mChanges: TAtlasLineChangeList;
+  mTarget: Integer;
+begin
+  // Zeile 1 geändert, die letzte gelöscht: Ihr Block beginnt hinter der letzten Zeile.
+  mChanges := TAtlasLineChanges.Compute(['0', '1', '2', '3', 'weg'], ['0', 'x', '2', '3']);
+  Assert.AreEqual(4, mChanges[1].Line);
+  Assert.IsTrue(TAtlasLineChanges.Next(mChanges, mChanges[1].Line, 4, False, mTarget));
+  Assert.AreEqual(1, mTarget, 'vorige');
+  Assert.IsTrue(TAtlasLineChanges.Next(mChanges, mChanges[1].Line, 4, True, mTarget));
+  Assert.AreEqual(1, mTarget, 'nächste, reihum');
 end;
 
 procedure TAtlasLineChangesTests.RevertRestoresOldText;

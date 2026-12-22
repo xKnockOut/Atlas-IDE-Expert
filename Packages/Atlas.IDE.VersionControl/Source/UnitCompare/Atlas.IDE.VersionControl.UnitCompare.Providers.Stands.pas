@@ -92,16 +92,10 @@ var
   mContent: TBytes;
 begin
   AText := '';
-  Result := AComparison.ContentAt(AFileName, AStand, mContent);
-  AFound := Result = TAtlasVcsOutcome.Ok;
+  Result := AComparison.ContentAt(AFileName, AStand, mContent, AFound);
   if AFound then
   begin
     AText := TAtlasTextFile.Decode(mContent).Text;
-  end
-  else if Result = TAtlasVcsOutcome.Failed then
-  begin
-    // Der Stand selbst ist aufgelöst: Dann fehlt dort nur die Datei.
-    Result := TAtlasVcsOutcome.Ok;
   end;
 end;
 

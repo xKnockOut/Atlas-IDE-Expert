@@ -320,7 +320,88 @@ Settings (page *Version control*): `vcs.conflicts.enabled`, `vcs.conflicts.block
 
 ### Change marks
 
-- **Change marks** in the gutter against Git HEAD or SVN BASE
+- **Change marks** in the gutter against Git HEAD or SVN BASE, or against a chosen comparison base
+
+#### Comparison base of the change marks (#898, `editor.gitGutter.base`)
+
+What the change marks compare with, the same for Git and SVN:
+
+| Base | Git | SVN |
+|---|---|---|
+| Last version of the working copy (default) | `HEAD` | `BASE` |
+| Latest version in the repository | `@{upstream}` | `HEAD` |
+| Other branch | name of the branch | name of the branch |
+| Branch point from the main branch | `merge-base` | copy point of the branch |
+
+- The command *Compare change marks with …* names the current base and asks for another one. It is in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only in files with change marks.
+- The choice applies to the open project group and is kept after a restart (`%LOCALAPPDATA%\Atlas\compare-base.json`). `editor.gitGutter.base` (page *Editor*) applies to all others. Atlas reads the main branch from `vcs.projects` or the `.atlas`.
+- With another base, the window with the old text names it in its title, for example “Version: Branch point from "main"”; *Revert* takes the text from that base. The marks in the overview bar and the minimap follow.
+- With SVN, Atlas looks for the other branch under `branches` next to `trunk`; another place from `vcs.branch.svn.location` does not apply here.
+- If the base does not exist (branch deleted, no upstream) or the server does not answer, Atlas says so once and compares with the working copy. A file that did not exist in the base is completely green.
+
+#### Old text above the code (#898, `editor.gitInlineDiff`)
+
+Shows a changed block in its place in the editor instead of in a window next to it, the same for Git and SVN.
+
+- A click on the change mark expands the block: the old text is right at the block, the new lines have a background, changed words are stronger on both sides (in very large blocks only the lines).
+- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
+- Only one block is open at a time. It follows scrolling and closes with Esc, with a click on the same mark or as soon as the text changes.
+- *Expand or collapse block*, *Revert block* and *Stage block* apply to the block at the cursor and are in the command palette; expanding and collapsing also under *Atlas › Version control* and in the context menu of the editor. The window *Atlas – Keyboard shortcuts* assigns your own keys (`keys.commands`).
+- Off (`editor.gitInlineDiff`): the click opens the small window with the old text as before.
+
+#### Stage a block (#898, `editor.gitStageHunks`)
+
+Adds a single block to the staging area of Git; source and file stay as they are.
+
+- *Stage block* is at the expanded block, in the small window with the old text, in the command palette and in the context menu of the editor.
+- Atlas adds the text in the editor, also when it is not saved yet. A block that is already staged has a dashed mark.
+- If the staging area already has something else at the same place, Atlas leaves it as it is and names the reason in the Messages view.
+- It only works while the change marks compare with the working copy. SVN has no staging area; the command is missing there.
+
+#### Set a block aside (#898, `editor.shelveHunks`)
+
+Takes a changed block out of the source and keeps it, the same for Git and SVN.
+
+- *Set aside* is next to *Revert* at the expanded block. *Set block aside* is also in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only inside a changed block. The block leaves the source as one undo step and only after it has been saved.
+- The window *Atlas Set Aside* (*Blocks set aside*) lists the blocks of the open project group with method, place, time and name; below are the comparison base, the revision and the lines.
+- *Apply again* inserts the block, also when lines have been added above it. If the surrounding lines have changed, Atlas opens the comparison between the source now and the block and changes nothing.
+- *Bring back* (Ctrl+Z) undoes the last *Discard* or *Apply again* in the list, until the IDE restarts.
+- The blocks are `.patch` files in `%LOCALAPPDATA%\Atlas\Beiseite`, one folder per project group, and survive a restart. With the function switched off they stay there.
+
+#### Open files per branch (#513, `vcs.sessionPerBranch`)
+
+Atlas remembers per project group and branch which files are open and restores them after a switch of the branch, the same for Git and SVN (`svn switch`).
+
+| Value | After the switch |
+|---|---|
+| `ask` (default) | A notice offers *Restore*, *Not now* and *Always automatically*; it does not block your work. |
+| `auto` | Atlas restores the session without asking. |
+| `off` | Atlas remembers nothing; existing sessions stay where they are. |
+
+- A session holds the files in the order of the tabs, the active file, cursor, topmost visible line and folded regions.
+- What counts is the state before the switch, also when another program switches the branch. A project group that opens on another branch than last time counts as a switch, too. A short visit in which you open and close nothing does not overwrite a saved session.
+- The notice appears as soon as the IDE is in front. While a dialog is open or the IDE compiles, Atlas waits before it restores.
+- Restoring closes other unmodified files. Modified files, files never saved and project files stay open. Files that are already open keep the place of their tab. Atlas skips what does not exist in the new branch or cannot be opened, and tells how many files that are. It opens the source of a project only if the project is in the project group.
+- *Save branch session* and *Restore branch session* are in the command palette and under *Atlas › Version control*.
+- The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none. If the same project group is open in two IDEs, the session saved last counts.
+
+### Differences by structure (#3954, `vcs.structureView`)
+
+<a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:
+
+```text
+~  TKasse.Buchen               changed (+12 −4)
+→  TKasse.ParseBon             moved to Kasse.Bon.pas, body unchanged
+✎  FTimeout → FTimeoutMs       renamed only, 7 places
++  TKasse.Storno               added
+4 changes · 18 unchanged, hidden
+```
+
+- Below the list: the line difference of the selected element only; for an identifier replaced everywhere, its places with line numbers.
+- Enter or double-click shows the place in the editor, “Line compare …” (Ctrl+T) both versions of the whole file.
+- Atlas says “moved to …” only when comparing the working copy with HEAD or BASE: only then it is certain which other units belong to the same change (at most 50). For backups and older versions the element is listed as removed.
+- If a version cannot be read because of a syntax error, if it is not Delphi source, or if the Atlas server is not running, the window names the reason and shows the line compare below.
+- The comparison runs in the background on the Atlas server; the IDE does not wait for it.
 
 ### Bar above generated files (#3855, `vcs.generatedFiles`)
 

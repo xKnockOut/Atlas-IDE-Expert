@@ -79,6 +79,8 @@ type
     FExecutable: string;
     FWorkingDir: string;
     FTimeoutMs: Cardinal;
+    /// <summary>Startet das Programm mit AArguments; False ohne Programm.</summary>
+    function Start(const AArguments: TArray<string>; out AAnswer: TAtlasVcsRunResult): Boolean;
   public
     /// <summary>Vorgabe für das Zeitlimit eines Aufrufs.</summary>
     const cDefaultTimeoutMs = 15000;
@@ -94,6 +96,9 @@ type
     /// <summary>Wie Run für einen Aufruf, der mit dem Server spricht (fetch, pull, push, svn update): LoginNeeded,
     /// wenn die Anmeldung fehlt (#1287; AKind wählt die Fehlerkennungen von git bzw. svn).</summary>
     function RunRemote(AKind: TAtlasVcsKind; const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>Wie RunRemote für "svn cat": Ok mit AFound False, wenn es die Datei in dieser Revision nicht
+    /// gibt.</summary>
+    function RunSvnCat(const AArguments: TArray<string>; out AOutput: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
     /// <summary>Vollständiger Pfad des Programms; '' = nicht installiert.</summary>
     property Executable: string read FExecutable;
     /// <summary>Arbeitsverzeichnis jedes Aufrufs.</summary>
@@ -419,13 +424,22 @@ begin
   FTimeoutMs := ATimeoutMs;
 end;
 
+function TAtlasVcsCommand.Start(const AArguments: TArray<string>; out AAnswer: TAtlasVcsRunResult): Boolean;
+begin
+  AAnswer := Default(TAtlasVcsRunResult);
+  Result := (FExecutable <> '') and (FRunner <> nil);
+  if Result then
+  begin
+    AAnswer := FRunner.Run(FExecutable, AArguments, FWorkingDir, FTimeoutMs);
+  end;
+end;
+
 function TAtlasVcsCommand.Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
 begin
-  if (FExecutable = '') or (FRunner = nil) then
+  if not Start(AArguments, Result) then
   begin
-    Exit(TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing, 0, nil));
+    Result.Outcome := TAtlasVcsOutcome.ToolMissing;
   end;
-  Result := FRunner.Run(FExecutable, AArguments, FWorkingDir, FTimeoutMs);
 end;
 
 function TAtlasVcsCommand.Run(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
@@ -433,7 +447,10 @@ var
   mAnswer: TAtlasVcsRunResult;
 begin
   AOutput := nil;
-  mAnswer := Answer(AArguments);
+  if not Start(AArguments, mAnswer) then
+  begin
+    Exit(TAtlasVcsOutcome.ToolMissing);
+  end;
   Result := mAnswer.Outcome;
   if (Result = TAtlasVcsOutcome.Ok) and (mAnswer.ExitCode <> 0) then
   begin
@@ -451,11 +468,37 @@ var
   mAnswer: TAtlasVcsRunResult;
 begin
   AOutput := nil;
-  mAnswer := Answer(AArguments);
+  if not Start(AArguments, mAnswer) then
+  begin
+    Exit(TAtlasVcsOutcome.ToolMissing);
+  end;
   Result := TAtlasVcsServerAccess.OutcomeOf(AKind, mAnswer);
   if Result = TAtlasVcsOutcome.Ok then
   begin
     AOutput := mAnswer.Output;
+  end;
+end;
+
+function TAtlasVcsCommand.RunSvnCat(const AArguments: TArray<string>; out AOutput: TBytes;
+  out AFound: Boolean): TAtlasVcsOutcome;
+var
+  mAnswer: TAtlasVcsRunResult;
+begin
+  AOutput := nil;
+  AFound := False;
+  if not Start(AArguments, mAnswer) then
+  begin
+    Exit(TAtlasVcsOutcome.ToolMissing);
+  end;
+  Result := TAtlasVcsServerAccess.OutcomeOf(TAtlasVcsKind.Svn, mAnswer);
+  AFound := Result = TAtlasVcsOutcome.Ok;
+  if AFound then
+  begin
+    AOutput := mAnswer.Output;
+  end
+  else if (Result = TAtlasVcsOutcome.Failed) and TAtlasVcsServerAccess.SvnPathMissing(mAnswer) then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
   end;
 end;
 

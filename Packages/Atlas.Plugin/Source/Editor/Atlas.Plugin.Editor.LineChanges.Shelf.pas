@@ -18,6 +18,7 @@ unit Atlas.Plugin.Editor.LineChanges.Shelf;
 interface
 
 uses
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges;
 
 type
@@ -33,18 +34,7 @@ type
 {$SCOPEDENUMS OFF}
 
   /// <summary>Beiseitegelegter Block mit Umgebung.</summary>
-  TAtlasShelvedHunk = record
-    /// <summary>Erste Zeile des Blocks im Puffer beim Beiseitelegen (bei einer Löschung die Zeile danach).</summary>
-    Line: Integer;
-    /// <summary>Kontextzeilen über dem Block.</summary>
-    Before: TArray<string>;
-    /// <summary>Kontextzeilen unter dem Block.</summary>
-    After: TArray<string>;
-    /// <summary>Stand der Basis; steht nach dem Beiseitelegen im Puffer.</summary>
-    OldLines: TArray<string>;
-    /// <summary>Beiseitegelegte Zeilen des Puffers.</summary>
-    NewLines: TArray<string>;
-  end;
+  TAtlasShelvedHunk = Atlas.Plugin.Editor.Contract.TAtlasShelvedHunk;
 
   TAtlasHunkShelf = class
   public
