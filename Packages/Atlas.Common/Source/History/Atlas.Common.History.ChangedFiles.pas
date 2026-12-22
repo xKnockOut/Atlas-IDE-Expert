@@ -119,6 +119,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Diff,
+  Atlas.Text.Diff.Linear,
   Atlas.Text.Lines,
   Atlas.Text.Uris;
 
@@ -824,7 +825,8 @@ var
 begin
   Result := Default(TChangedLines);
   Result.Path := APath;
-  for mHunk in TTextDiff.Hunks(TTextLines.SplitLikeStrings(AOld), TTextLines.SplitLikeStrings(ANew)) do
+  // Nicht TTextDiff.Hunks: In einer großen Datei gälte alles zwischen erster und letzter Änderung als geändert.
+  for mHunk in TTextLinearDiff.Hunks(TTextLines.SplitLikeStrings(AOld), TTextLines.SplitLikeStrings(ANew)) do
   begin
     // Wie im Kopf "@@ +c,d @@": ohne neue Zeilen die Zeile davor, sonst die erste neue.
     AddHunk(Result, mHunk.NewStart + Ord(mHunk.NewCount > 0), mHunk.NewCount);

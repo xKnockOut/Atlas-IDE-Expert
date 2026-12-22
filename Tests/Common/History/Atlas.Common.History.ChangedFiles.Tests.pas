@@ -47,6 +47,9 @@ type
     procedure LinesBetweenTexts;
     [Test]
     procedure LinesBetweenIgnoresLineEndings;
+    /// <summary>In einer großen Datei bleiben die Zeilen zwischen zwei Änderungen unverändert.</summary>
+    [Test]
+    procedure LinesBetweenKeepsDistantChangesApart;
   end;
 
 implementation
@@ -314,6 +317,30 @@ begin
   mLines := TChangedFiles.LinesBetween('A.pas', 'z1'#10'z2', 'z1'#13#10'z2'#13#10);
   Assert.AreEqual(0, Integer(Length(mLines.Spans)));
   Assert.AreEqual(0, Integer(Length(mLines.Gaps)));
+end;
+
+procedure TChangedFilesTests.LinesBetweenKeepsDistantChangesApart;
+const
+  cCount = 5000;
+var
+  mOld, mNew: TArray<string>;
+  mIndex: Integer;
+  mLines: TChangedLines;
+begin
+  SetLength(mOld, cCount);
+  for mIndex := 0 to High(mOld) do
+  begin
+    mOld[mIndex] := '  Zeile' + IntToStr(mIndex) + ';';
+  end;
+  mNew := Copy(mOld);
+  mNew[9] := '  neu;';
+  mNew[4900] := '  auch neu;';
+  mLines := TChangedFiles.LinesBetween('A.pas', string.Join(#10, mOld), string.Join(#10, mNew));
+  Assert.AreEqual(2, Integer(Length(mLines.Spans)));
+  Assert.IsTrue(mLines.Contains(9));
+  Assert.IsFalse(mLines.Contains(10));
+  Assert.IsFalse(mLines.Contains(4899));
+  Assert.IsTrue(mLines.Contains(4900));
 end;
 
 initialization

@@ -839,6 +839,7 @@ Atlas.Text.DebugDisplay.Tests
 Atlas.Text.Defines.Tests
 Atlas.Text.AppData.Tests
 Atlas.Text.Diff.Tests
+Atlas.Text.Diff.Linear.Tests
 Atlas.Text.Encoding.Tests
 Atlas.Text.Entities.Tests
 Atlas.Text.Fuzzy.Tests
