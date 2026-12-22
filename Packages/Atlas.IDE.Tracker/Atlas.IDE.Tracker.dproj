@@ -264,6 +264,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TextStates.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.BlamePlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SprintLoad.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.VersionsPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NotifyPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TestFetch.pas"/>
@@ -447,6 +448,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsWorkflow.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SprintTile.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SprintView.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Versions.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TestResults.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TestResultsView.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TileView.pas"/>
