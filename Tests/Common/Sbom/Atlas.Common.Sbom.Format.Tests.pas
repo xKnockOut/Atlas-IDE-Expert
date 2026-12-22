@@ -57,6 +57,10 @@ type
     procedure LicenseIsLinkedToPackage;
     [Test]
     procedure ExpressionAndPurlAreWritten;
+    /// <summary>W-10: Jede LicenseRef-Kennung ist im Dokument einmal definiert, und der Ausdruck verweist darauf.
+    /// </summary>
+    [Test]
+    procedure LicenseRefIsDefinedOnce;
   end;
 
   [TestFixture]
@@ -613,6 +617,64 @@ begin
       end;
       Assert.IsTrue(mFound);
       Assert.IsNotNull(ElementOfType(mGraph, 'expandedlicensing_CustomLicense'));
+    finally
+      mDocument.Free;
+    end;
+  finally
+    mFixture.Free;
+  end;
+end;
+
+/// <summary>spdxId der CustomLicense AName; '' ohne. ACount: wie viele es gibt.</summary>
+function CustomLicenseId(AGraph: TJSONArray; const AName: string; out ACount: Integer): string;
+var
+  mItem: TJSONValue;
+begin
+  Result := '';
+  ACount := 0;
+  for mItem in AGraph do
+  begin
+    if (TJSONObject(mItem).GetValue<string>('type') = 'expandedlicensing_CustomLicense') and
+      (TJSONObject(mItem).GetValue<string>('name') = AName) then
+    begin
+      Result := TJSONObject(mItem).GetValue<string>('spdxId');
+      Inc(ACount);
+    end;
+  end;
+end;
+
+procedure TSbomSpdxTests.LicenseRefIsDefinedOnce;
+var
+  mDocument: TJSONObject;
+  mFixture: TSbomFixture;
+  mGraph: TJSONArray;
+  mItem: TJSONValue;
+  mEntry: TJSONObject;
+  mId: string;
+  mCount, mExpressions: Integer;
+begin
+  mFixture := TSbomFixture.Create;
+  try
+    mFixture.Inputs.Settings := [EntryOf('C:\Komponenten\Spring4D\**', 'LicenseRef-Firma OR MPL-1.1', ''),
+      EntryOf('C:\Komponenten\Jedi\**', 'LicenseRef-Firma', '')];
+    mGraph := SpdxGraph(mFixture, mDocument);
+    try
+      mId := CustomLicenseId(mGraph, 'LicenseRef-Firma', mCount);
+      Assert.AreEqual(1, mCount, 'einmal definiert');
+      mExpressions := 0;
+      for mItem in mGraph do
+      begin
+        if (TJSONObject(mItem).GetValue<string>('type') = 'simplelicensing_LicenseExpression') and
+          TJSONObject(mItem).GetValue<string>('simplelicensing_licenseExpression').Contains('LicenseRef-') then
+        begin
+          Inc(mExpressions);
+          mEntry := FirstOf(TJSONObject(mItem), 'simplelicensing_customIdToUri');
+          Assert.AreEqual('DictionaryEntry', mEntry.GetValue<string>('type'));
+          Assert.AreEqual('LicenseRef-Firma', mEntry.GetValue<string>('key'));
+          Assert.AreEqual(mId, mEntry.GetValue<string>('value'));
+        end;
+      end;
+      Assert.AreEqual(2, mExpressions, 'beide Ausdrücke verweisen darauf');
     finally
       mDocument.Free;
     end;

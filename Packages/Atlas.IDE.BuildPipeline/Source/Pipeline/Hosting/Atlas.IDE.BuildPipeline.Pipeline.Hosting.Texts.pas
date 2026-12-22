@@ -41,7 +41,8 @@ type
     DeliveryBlockedShort, DeliveryBlockedShortByBranch, DeliveryOverridden, DeliveryBlockReason,
     OverrideTitleDelivery, OverrideSourceDelivery, StepSdk, StepFiles, StepSdkPassed, StepFilesPassed,
     ReleaseIssueSbomVersion, ReleaseIssueSbomLicense, ReleaseIssueSbomDenied, ReleaseIssueSbomReview,
-    ReleaseSbomWritten, ReleaseSbomFailed, ReleaseSbomNoServer);
+    ReleaseSbomWritten, ReleaseSbomFailed, ReleaseSbomNoServer, ReleaseIssueBuildEventPath,
+    ReleaseIssueBuildEventUnchecked, ReleaseIssueBuildEventConfiguration);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -198,7 +199,10 @@ const
      'Stückliste: Die Lizenz %1:s von %0:s ist vor dem Ausliefern zu prüfen (sbom.licenses.review: %2:s) (%3:s, %4:s).',
      'Stückliste geschrieben: %s (%d Komponenten, %s).',
      'Stückliste nicht geschrieben: %s',
-     'Stückliste: Kein Atlas-Server, die Prüfung sbom entfällt.'),
+     'Stückliste: Kein Atlas-Server, die Prüfung sbom entfällt.',
+     '%s: absoluter Pfad ''%s'' außerhalb des Projekts. Ändern: Projekt › Optionen › Erzeugen › Build-Ereignisse (%s, %s).',
+     '%s: Fehler von %s in Zeile %d wird nicht geprüft (etwa if errorlevel 1 exit 1 dahinter). Ändern: Projekt › Optionen › Erzeugen › Build-Ereignisse (%s, %s).',
+     '%s steht nur in %s, nicht in %s (%s). Ändern: Projekt › Optionen › Erzeugen › Build-Ereignisse.'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -334,7 +338,10 @@ const
      'Bill of materials: The license %1:s of %0:s needs review before delivery (sbom.licenses.review: %2:s) (%3:s, %4:s).',
      'Bill of materials written: %s (%d components, %s).',
      'Bill of materials not written: %s',
-     'Bill of materials: No Atlas server, the check sbom is skipped.'));
+     'Bill of materials: No Atlas server, the check sbom is skipped.',
+     '%s: absolute path ''%s'' outside the project. Change: Project › Options › Building › Build Events (%s, %s).',
+     '%s: the error of %s in line %d is not checked (e.g. if errorlevel 1 exit 1 after it). Change: Project › Options › Building › Build Events (%s, %s).',
+     '%s is set only in %s, not in %s (%s). Change: Project › Options › Building › Build Events.'));
 
 { TAtlasBuildPipelineTexts }
 

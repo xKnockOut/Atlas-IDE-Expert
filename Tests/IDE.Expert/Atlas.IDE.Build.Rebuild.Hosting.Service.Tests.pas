@@ -69,6 +69,9 @@ type
     procedure DeclinedAdviceIsNotAskedAgain;
     [Test]
     procedure BackgroundAndOrderedBuildsAreLeftAlone;
+    /// <summary>Erzeugen übersetzt ohnehin alles: kein Abbruch, keine Rückfrage, nichts gelöscht.</summary>
+    [Test]
+    procedure FullBuildIsNeverCancelled;
     [Test]
     procedure SuccessfulBuildStoresTheState;
     [Test]
@@ -416,6 +419,23 @@ begin
   mProject := Project;
   mProject.Kind := TAtlasCompileKind.Check;
   Assert.IsFalse(FService.CancelCompile(mProject, mReason));
+  Assert.AreEqual(0, Integer(FDeleted.Count));
+end;
+
+procedure TAtlasRebuildServiceTests.FullBuildIsNeverCancelled;
+var
+  mProject: TAtlasCompileProject;
+  mReason: string;
+begin
+  Prepare(cUnits);
+  mProject := Project;
+  mProject.Kind := TAtlasCompileKind.Build;
+  Assert.IsFalse(FService.CancelCompile(mProject, mReason));
+  FMode := TAtlasRebuildMode.Always;
+  Assert.IsFalse(FService.CancelCompile(mProject, mReason));
+  FService.CompileCancelled(mProject);
+  RunDeferred;
+  Assert.AreEqual(0, FAsked);
   Assert.AreEqual(0, Integer(FDeleted.Count));
 end;
 

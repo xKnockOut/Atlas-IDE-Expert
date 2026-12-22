@@ -18,7 +18,7 @@ type
     [Test]
     procedure ParsesVersionFile;
     [Test]
-    procedure DueAtMostOncePerDay;
+    procedure DueAtMostEveryTwelveHours;
     [Test]
     procedure RequestCarriesOnlyAtlasAndIdeVersion;
     [Test]
@@ -119,14 +119,14 @@ begin
   Assert.AreEqual('', mRelease.Version);
 end;
 
-procedure TAtlasUpdatesTests.DueAtMostOncePerDay;
+procedure TAtlasUpdatesTests.DueAtMostEveryTwelveHours;
 var
   mLast: TDateTime;
 begin
   mLast := EncodeDateTime(2026, 10, 14, 9, 0, 0, 0);
   Assert.IsTrue(TAtlasUpdates.IsDue(0, mLast), 'noch nie');
-  Assert.IsFalse(TAtlasUpdates.IsDue(mLast, IncHour(mLast, 23)));
-  Assert.IsTrue(TAtlasUpdates.IsDue(mLast, IncHour(mLast, 24)));
+  Assert.IsFalse(TAtlasUpdates.IsDue(mLast, IncHour(mLast, 11)));
+  Assert.IsTrue(TAtlasUpdates.IsDue(mLast, IncHour(mLast, 12)));
   Assert.IsTrue(TAtlasUpdates.IsDue(mLast, IncHour(mLast, -2)), 'Uhr zurückgestellt');
 end;
 

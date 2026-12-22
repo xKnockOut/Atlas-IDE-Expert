@@ -3,11 +3,11 @@
 /// <remarks>
 /// Liest das Diagnosepaket von „Problem melden“ (#766) für die Auswertung der Hänger (#3636): eine ZIP-Datei mit
 /// plugin/atlas.log (Protokoll des Plugins), atlas-diagnosemodus.txt (letzte Diagnosedaten mit dem Bericht der
-/// Plugin-Zeiten) und atlas-info.txt (Version von Atlas); andere Dateien (Einstellungen, Serverlogs) bleiben
-/// unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein (atlas.log, ein kopierter Bericht). Die Dateien
-/// werden an ihrem Namen erkannt, gleich in welchem Ordner. Ein Fehler liefert einen Grund in Problem, keine
-/// Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und Plugin (Knopf „Auswerten“) dieselben Dateien
-/// lesen.</remarks>
+/// Plugin-Zeiten), atlas-info.txt (Version von Atlas) und stability.jsonl (Stabilitätsbuch, #4016); andere
+/// Dateien (Einstellungen, Serverlogs) bleiben unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein
+/// (atlas.log, ein kopierter Bericht). Die Dateien werden an ihrem Namen erkannt, gleich in welchem Ordner. Ein
+/// Fehler liefert einen Grund in Problem, keine Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und
+/// Plugin (Knopf „Auswerten“) dieselben Dateien lesen.</remarks>
 unit Atlas.Text.HangReport.Package;
 
 interface
@@ -25,6 +25,9 @@ type
     cReportFileName = 'atlas-diagnosemodus.txt';
     /// <summary>Versionen von Atlas, IDE und Windows.</summary>
     cInfoFileName = 'atlas-info.txt';
+    /// <summary>Stabilitätsbuch (#4016): kommt in die Auswertung als Abschnitt je Version, zählt aber nicht als
+    /// Protokoll.</summary>
+    cStabilityFileName = 'stability.jsonl';
     /// <summary>Größe, über der eine Datei im Paket nicht gelesen wird.</summary>
     cMaxFileSize = 32 * 1024 * 1024;
   public
@@ -87,15 +90,15 @@ begin
   AResult.Sources[High(AResult.Sources)] := AName;
 end;
 
-/// <summary>Ist AName eine der drei Dateien, die die Auswertung liest?</summary>
+/// <summary>Ist AName eine der Dateien, die die Auswertung liest?</summary>
 function IsPackageFile(const AName: string): Boolean;
 begin
   Result := SameText(AName, THangPackage.cLogFileName) or SameText(AName, THangPackage.cReportFileName) or
-    SameText(AName, THangPackage.cInfoFileName);
+    SameText(AName, THangPackage.cInfoFileName) or SameText(AName, THangPackage.cStabilityFileName);
 end;
 
-/// <summary>Nimmt die Datei AName (eine der drei) mit ihrem Inhalt ins Ergebnis auf. True, wenn es ein Protokoll
-/// oder ein Bericht war (atlas-info.txt zählt nicht: Sie hat keine Hänger).</summary>
+/// <summary>Nimmt die Datei AName (eine der gelesenen) mit ihrem Inhalt ins Ergebnis auf. True, wenn es ein
+/// Protokoll oder ein Bericht war (atlas-info.txt und stability.jsonl zählen nicht: Sie haben keine Hänger).</summary>
 function TakeFile(const AName: string; const AContent: TBytes; var AResult: THangPackageResult): Boolean;
 begin
   Result := False;
@@ -103,6 +106,10 @@ begin
   if SameText(BaseName(AName), THangPackage.cInfoFileName) then
   begin
     AResult.Version := VersionOf(THangPackage.DecodeText(AContent));
+  end
+  else if SameText(BaseName(AName), THangPackage.cStabilityFileName) then
+  begin
+    AResult.Stability := THangPackage.DecodeText(AContent);
   end
   else
   begin

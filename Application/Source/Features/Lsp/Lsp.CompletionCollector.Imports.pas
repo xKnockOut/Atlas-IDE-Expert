@@ -1,8 +1,10 @@
 ﻿/// <summary>Vorschläge aus nicht eingebundenen Units für den Sammler der Vervollständigung: Symbole über den
-/// Namensindex (#180, #617), Typen aus den IDE-Packages, mit uses-Eintrag beim Übernehmen.</summary>
+/// Namensindex (#180, #617), Typen aus den IDE-Packages, Namen der Bibliothek (#4020), mit uses-Eintrag beim
+/// Übernehmen.</summary>
 /// <remarks>
 /// Vorschläge aus nicht eingebundenen Units für den Sammler der Vervollständigung: Symbole über den Namensindex
-/// (#180, #617), Typen aus den Packages der IDE und Mitglieder von Helpern (#456), jeweils mit uses-Eintrag.</remarks>
+/// (#180, #617), Typen aus den Packages der IDE, Mitglieder von Helpern (#456) und Namen aus dem leichten
+/// Namensindex der Bibliothek (#4020), jeweils mit uses-Eintrag.</remarks>
 unit Lsp.CompletionCollector.Imports;
 
 interface
@@ -29,6 +31,11 @@ procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<
 /// <summary>Eintrag für den IDE-Typ AType; AUsed: seine Unit steht schon im uses. False, wenn er nicht passt.
 /// </summary>
 function AddIdeType(ACollector: TCompletionCollectorCore; const AType: TIdeTypeEntry; AUsed: Boolean): Boolean;
+
+/// <summary>Namen aus dem Namensindex der Bibliothek ANames (#4020): nur Units, die weder eingebunden noch die eigene
+/// sind, nur Namen, die noch nicht in der Liste stehen (Index und Typen der IDE gehen vor), mit uses-Eintrag.
+/// </summary>
+procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames);
 
 /// <summary>Stufe des ersten Typs aus ATypes, den AHelper erweitert; -1 ohne.</summary>
 function HelperDepth(const AHelper: TIndexSymbol; const ATypes: TArray<TResolvedSymbol>): Integer;
@@ -212,6 +219,122 @@ begin
         Exit;
       end;
       if AddImport(ACollector, mUnitInfo, mSymbol, mEdit) then
+      begin
+        Inc(mAdded);
+        if mAdded >= cCompletionMaxImportItems then
+        begin
+          ACollector.ImportsCapped := True;
+          Exit;
+        end;
+      end;
+    end;
+  finally
+    mScan.Known.Free;
+  end;
+end;
+
+type
+  /// <summary>Suche im Namensindex der Bibliothek (#4020), wie TImportScan.</summary>
+  TLibraryImportScan = record
+    Collector: TCompletionCollectorCore;
+    Names: TLibraryNames;
+    QueryMask: UInt64;
+    Used: TArray<string>;
+    Own: string;
+    // Je Unit: 0 = noch nicht geprüft, 1 = überspringen, 2 = vorschlagen.
+    UnitState: TArray<Byte>;
+    Known: TDictionary<string, Boolean>;
+    // Kein uses-Eintrag möglich (keine uses-Liste an dieser Stelle): keine weiteren Vorschläge (wie AddImports).
+    Blocked: Boolean;
+    /// <summary>Kann AEntry passen (Zeichenmaske) und gehört er zu einer Unit, die nicht eingebunden ist?</summary>
+    function Candidate(const AEntry: TLibraryNameEntry): Boolean;
+    /// <summary>Soll AName erscheinen (neu, Art, Treffer)?</summary>
+    function Wants(const AName: TLibraryName): Boolean;
+    /// <summary>Eintrag für AName aus AUnit; False, wenn er nicht passt oder kein uses-Eintrag möglich ist.</summary>
+    function Add(const AUnit: TLibraryNameUnit; const AName: TLibraryName): Boolean;
+  end;
+
+function TLibraryImportScan.Candidate(const AEntry: TLibraryNameEntry): Boolean;
+var
+  mUnitName: string;
+begin
+  if not TImportNameIndex.MayMatch(AEntry.Mask, QueryMask) then
+  begin
+    Exit(False);
+  end;
+  if UnitState[AEntry.UnitPos] = 0 then
+  begin
+    mUnitName := Names.Units[AEntry.UnitPos].UnitName;
+    UnitState[AEntry.UnitPos] := 2;
+    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) or
+      TPascalUses.IsUsed(Used, mUnitName, ['System']) or not Collector.UnitFits(mUnitName) then
+    begin
+      UnitState[AEntry.UnitPos] := 1;
+    end;
+  end;
+  Result := UnitState[AEntry.UnitPos] = 2;
+end;
+
+function TLibraryImportScan.Wants(const AName: TLibraryName): Boolean;
+begin
+  Result := not Known.ContainsKey(UpperCase(AName.Name)) and KindAllowed(Collector, AName.Kind) and
+    (MatchScore(AName.Name, Collector.Context.Prefix, Collector.Request.Matching) <> TFuzzyMatch.cNoMatch);
+end;
+
+function TLibraryImportScan.Add(const AUnit: TLibraryNameUnit; const AName: TLibraryName): Boolean;
+var
+  mEdit: TTextEdit;
+  mMember: TResolvedSymbol;
+begin
+  // Fest #13#10 wie bei AddImports.
+  if not TPascalUsesEdits.AddUnit(Collector.Request.Tree.Tokens, Collector.Context.Offset, AUnit.UnitName, #13#10,
+    mEdit) then
+  begin
+    Blocked := True;
+    Exit(False);
+  end;
+  mMember := Default(TResolvedSymbol);
+  mMember.Name := AName.Name;
+  mMember.SymbolKind := AName.Kind;
+  mMember.FileName := AUnit.FileName;
+  mMember.SelectionRange.StartPos.Line := AName.Line;
+  // Die Zahl der Parameter steht nicht im Namensindex; Klammern bekommt, wessen Kopf welche hat.
+  if Pos('(', AName.Signature) > 0 then
+  begin
+    mMember.MaxArgs := 1;
+  end;
+  Result := Collector.Add(AName.Name, AUnit.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
+    CompletionKindOf(AName.Kind), cPenaltyLibraryName, mMember, [mEdit]);
+  if Result then
+  begin
+    Known.AddOrSetValue(UpperCase(AName.Name), True);
+  end;
+end;
+
+procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames);
+var
+  mScan: TLibraryImportScan;
+  mEntry: TLibraryNameEntry;
+  mAdded: Integer;
+begin
+  mScan := Default(TLibraryImportScan);
+  mScan.Collector := ACollector;
+  mScan.Names := ANames;
+  mScan.Known := KnownNames(ACollector);
+  try
+    mScan.Used := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
+    mScan.Own := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
+    mScan.QueryMask := TImportNameIndex.MaskOf(ACollector.Context.Prefix);
+    SetLength(mScan.UnitState, Length(ANames.Units));
+    mAdded := 0;
+    for mEntry in ANames.Entries do
+    begin
+      if mScan.Blocked then
+      begin
+        Exit;
+      end;
+      if mScan.Candidate(mEntry) and mScan.Wants(ANames.Units[mEntry.UnitPos].Names[mEntry.NamePos]) and
+        mScan.Add(ANames.Units[mEntry.UnitPos], ANames.Units[mEntry.UnitPos].Names[mEntry.NamePos]) then
       begin
         Inc(mAdded);
         if mAdded >= cCompletionMaxImportItems then
