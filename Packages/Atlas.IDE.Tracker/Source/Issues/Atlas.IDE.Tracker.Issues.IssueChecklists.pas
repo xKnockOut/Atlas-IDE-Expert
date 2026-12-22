@@ -248,9 +248,9 @@ begin
   LogWritten(mContext.ProviderOf(AEntry.Target), AResult);
   if AResult.Applied and mContext.Cache.Get(AEntry.Target, AEntry.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
-    // Der geschriebene Text ist der neue Stand, auch fürs Statusfeld.
+    // Der geschriebene Text ist der neue Stand, auch fürs Statusfeld; der Stern stammt weiter aus der Abfrage (#2435).
     mDetails.Description := AResult.Text;
-    mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
+    mDetails.Edited(TAtlasIdeIssueContext.NowUtc);
     mContext.Cache.Put(AEntry.Target, mDetails);
   end;
   if AResult.Denied then
@@ -368,8 +368,6 @@ end;
 
 procedure Prefetched(AOwner: TAtlasIdeIssueChecklists; const AEntry: TAtlasIssueHistoryEntry; ASucceeded: Boolean;
   const ADetails: TAtlasTrackerDetails);
-var
-  mDetails: TAtlasTrackerDetails;
 begin
   AOwner.FPrefetching := False;
   AOwner.FContext.ReleaseThreads(False);
@@ -377,9 +375,7 @@ begin
   begin
     Exit;
   end;
-  mDetails := ADetails;
-  mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
-  AOwner.FContext.Cache.Put(AEntry.Target, mDetails);
+  AOwner.FContext.Cache.Put(AEntry.Target, ADetails);
 end;
 
 /// <summary>Auffrischen im Hintergrund; das Ergebnis über Prefetched im Hauptthread.</summary>
@@ -391,12 +387,15 @@ var
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
   mComments: Boolean;
+  mStarted: TDateTime;
 begin
   mKeep := AOwner.FContext.Keep;
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  // Wie beim Laden des Fensters: Stand ist der Beginn der Abfrage.
+  mStarted := TAtlasIdeIssueContext.NowUtc;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
     procedure
     var
@@ -416,6 +415,7 @@ begin
           TAtlasGuard.Log('Issue-Vorschau: Details mit ' + E.ClassName + ' abgebrochen'); // german-ok Protokoll
         end;
       end;
+      mResult.Fetched := mStarted;
       mTransport := nil;
       if TAtlasShutdown.Signalled then
       begin

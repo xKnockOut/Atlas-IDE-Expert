@@ -38,6 +38,10 @@ type
     /// <summary>Der Stern (#2435) übersteht das Speichern, auch „unbekannt“.</summary>
     [Test]
     procedure KeepsStar;
+    /// <summary>Selbst geändert (Checkliste) gilt der Stand als neu, der Stern aber weiter ab seiner Abfrage; auch nach
+    /// dem Weg durch die Datei und nach einer zweiten Änderung.</summary>
+    [Test]
+    procedure EditKeepsAgeOfStar;
   end;
 
 implementation
@@ -291,6 +295,23 @@ begin
     mCache.Free;
   end;
   Assert.IsFalse(TDirectory.Exists(FFolder));
+end;
+
+procedure TAtlasTrackerIssueCacheTests.EditKeepsAgeOfStar;
+var
+  mDetails, mRead: TAtlasTrackerDetails;
+begin
+  mDetails := Sample('ATL-1', cNow - 2);
+  Assert.AreEqual(Double(cNow - 2), Double(mDetails.StarFetched), 1E-7, 'Stern und Stand aus einer Abfrage');
+  mDetails.Edited(cNow - 1);
+  mDetails.Edited(cNow);
+  Assert.AreEqual(Double(cNow), Double(mDetails.Fetched), 1E-7);
+  Assert.AreEqual(Double(cNow - 2), Double(mDetails.StarFetched), 1E-7);
+
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(mDetails), mRead));
+  Assert.AreEqual(Double(cNow - 2), Double(mRead.StarFetched), 1E-5);
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(Sample('ATL-1', cNow)), mRead));
+  Assert.AreEqual(Double(mRead.Fetched), Double(mRead.StarFetched), 'ohne eigene Änderung');
 end;
 
 procedure TAtlasTrackerIssueCacheTests.KeepsStar;

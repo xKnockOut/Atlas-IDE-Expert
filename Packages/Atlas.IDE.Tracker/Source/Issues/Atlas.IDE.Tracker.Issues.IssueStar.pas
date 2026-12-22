@@ -71,7 +71,7 @@ end;
 
 function TAtlasIdeIssueStar.AskFor(const ADetails: TAtlasTrackerDetails): TAtlasTrackerStarAsk;
 begin
-  Result := TAtlasTrackerStarAsk.ForIssue(FContext.Shown.Target, ADetails.Issue, ADetails.Fetched);
+  Result := TAtlasTrackerStarAsk.ForIssue(FContext.Shown.Target, ADetails.Issue, ADetails.StarFetched);
 end;
 
 procedure TAtlasIdeIssueStar.Apply(const AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails);

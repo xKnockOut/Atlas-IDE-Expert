@@ -74,6 +74,14 @@ type
     /// Auftrag. </summary>
     [Test]
     procedure OtherAccessForgetsStars;
+    /// <summary>Auch der Stern aus Liste und Zwischenspeicher gehört nach dem Wechsel zum alten Benutzer: Bis zur
+    /// nächsten Abfrage ist er unbekannt, und Umschalten setzt ihn.</summary>
+    [Test]
+    procedure OtherAccessForgetsQueriedStar;
+    /// <summary>Liste und Fenster fragen dasselbe Issue mit verschiedenen Abfragen und Projekten: Stand und laufendes
+    /// Schreiben gelten für beide.</summary>
+    [Test]
+    procedure SameIssueInEveryQuery;
     /// <summary>Nach Stop meldet ein laufender Auftrag nichts mehr, und es gibt keinen Stern.</summary>
     [Test]
     procedure NothingAfterStop;
@@ -319,6 +327,38 @@ begin
   Assert.IsFalse(FService.StateOf(mAsk).Starred, 'Antwort für den alten Benutzer');
   Assert.IsFalse(FService.StateOf(mAsk).Busy);
   Assert.AreEqual(2, Integer(Length(FResults)), 'der Aufrufer erfährt es trotzdem');
+end;
+
+procedure TAtlasIdeStarsTests.OtherAccessForgetsQueriedStar;
+var
+  mAsk: TAtlasTrackerStarAsk;
+begin
+  mAsk := Ask(TAtlasTrackerStar.Starred);
+  FNow := FNow + cMinute;
+  FService.AccessChanged;
+  Assert.IsFalse(FService.StateOf(mAsk).Starred, 'Stern des alten Benutzers');
+  FNow := FNow + cMinute;
+  Assert.IsTrue(FService.StateOf(Ask(TAtlasTrackerStar.Starred)).Starred, 'Abfrage des neuen Benutzers');
+  Toggle(mAsk);
+  Assert.IsTrue(FServer.Bodies[0].Contains('"query":"star"'), FServer.Bodies[0]);
+  Assert.IsTrue(FService.StateOf(mAsk).Starred);
+end;
+
+procedure TAtlasIdeStarsTests.SameIssueInEveryQuery;
+var
+  mWindow, mList: TAtlasTrackerStarAsk;
+begin
+  mWindow := Ask(TAtlasTrackerStar.Starred);
+  mWindow.Target.Query := 'for: me';
+  mList := Ask(TAtlasTrackerStar.Starred);
+  mList.Target.Query := 'has: star';
+  mList.Target.Project := '';
+  FJobs.Delayed := True;
+  Toggle(mList);
+  Assert.IsTrue(FService.StateOf(mWindow).Busy, 'schreibt gerade');
+  FJobs.Deliver(0);
+  Assert.IsFalse(FService.StateOf(mWindow).Busy);
+  Assert.IsFalse(FService.StateOf(mWindow).Starred, 'in der Liste entfernt');
 end;
 
 procedure TAtlasIdeStarsTests.NothingAfterStop;

@@ -301,6 +301,7 @@ begin
   ADetails.Description := ARoot.GetValue<string>('description', '');
   ADetails.CommentsLoaded := ARoot.GetValue<Boolean>('commentsLoaded', False);
   ADetails.Fetched := TJsonRead.IsoTime(ARoot, 'fetched', True);
+  ADetails.StarAt := TJsonRead.IsoTime(ARoot, 'starAt', True);
 end;
 
 { TAtlasTrackerIssueCache }
@@ -474,6 +475,7 @@ begin
     mRoot.AddPair('attachments', AttachmentsJson(ADetails.Attachments));
     mRoot.AddPair('links', LinksJson(ADetails.Links));
     mRoot.AddPair('fetched', TJsonBuild.IsoTime(ADetails.Fetched));
+    TJsonBuild.AddText(mRoot, 'starAt', TJsonBuild.IsoTime(ADetails.StarAt));
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;

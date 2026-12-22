@@ -344,8 +344,16 @@ type
     Links: TArray<TAtlasTrackerLink>;
     /// <summary>Zeitpunkt der Abfrage (UTC); für „Stand vom …“.</summary>
     Fetched: TDateTime;
+    /// <summary>Zeitpunkt der Abfrage, aus der der Stern stammt (UTC), wenn der Stand seither selbst geändert wurde
+    /// (Edited); 0 = Fetched.</summary>
+    StarAt: TDateTime;
     /// <summary>Leere Details ohne Labels, Kommentare und Anhänge.</summary>
     class function Empty: TAtlasTrackerDetails; static;
+    /// <summary>Zeitpunkt der Abfrage, aus der der Stern stammt (UTC).</summary>
+    function StarFetched: TDateTime;
+    /// <summary>Atlas hat selbst etwas geändert (Checkliste): Der Stand gilt ab ANow (UTC), der Stern bleibt so alt
+    /// wie seine Abfrage.</summary>
+    procedure Edited(ANow: TDateTime);
     /// <summary>Für die Liste „Meine Issues“: Kennung, Titel und Felder.</summary>
     function Issue: TAtlasTrackerIssue;
     /// <summary>Anhang mit dem Namen AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
@@ -1285,6 +1293,21 @@ begin
   Result.Assignee := Assignee;
   Result.Author := Author;
   Result.Star := Star;
+end;
+
+function TAtlasTrackerDetails.StarFetched: TDateTime;
+begin
+  Result := StarAt;
+  if Result <= 0 then
+  begin
+    Result := Fetched;
+  end;
+end;
+
+procedure TAtlasTrackerDetails.Edited(ANow: TDateTime);
+begin
+  StarAt := StarFetched;
+  Fetched := ANow;
 end;
 
 function TAtlasTrackerDetails.AttachmentIndex(const AName: string): Integer;

@@ -45,6 +45,8 @@ type
     FKeep: IAtlasIssueView;
     /// <summary>Zeigt AKey bei YouTrack, geladen um AFetched, wie nach dem Laden.</summary>
     procedure ShowIssue(const AKey: string; AFetched: TDateTime);
+    /// <summary>Zeigt ADetails wie nach dem Laden.</summary>
+    procedure ShowDetails(const ADetails: TAtlasTrackerDetails);
   public
     /// <summary>Offenes Fenster, der Tracker kennt den Stern.</summary>
     [Setup]
@@ -56,6 +58,9 @@ type
     /// weiter.</summary>
     [Test]
     procedure ShowsTheStateOfTheIssue;
+    /// <summary>Nach einer eigenen Änderung am Issue fragt es weiter mit dem Alter des Sterns.</summary>
+    [Test]
+    procedure AsksWithTheAgeOfTheStar;
     /// <summary>Nach dem Umschalten (auch aus der Liste) zeigt Update den neuen Stand; ohne Issue geschieht nichts.
     /// </summary>
     [Test]
@@ -148,18 +153,24 @@ end;
 procedure TAtlasIdeIssueStarTests.ShowIssue(const AKey: string; AFetched: TDateTime);
 var
   mDetails: TAtlasTrackerDetails;
-  mEntry: TAtlasIssueHistoryEntry;
 begin
-  mEntry := TAtlasIssueHistoryEntry.Create(YouTrackTarget, AKey);
   mDetails := TAtlasTrackerDetails.Empty;
   mDetails.Key := AKey;
   mDetails.Author := 'anna';
   mDetails.Star := TAtlasTrackerStar.Starred;
   mDetails.Fetched := AFetched;
+  ShowDetails(mDetails);
+end;
+
+procedure TAtlasIdeIssueStarTests.ShowDetails(const ADetails: TAtlasTrackerDetails);
+var
+  mEntry: TAtlasIssueHistoryEntry;
+begin
+  mEntry := TAtlasIssueHistoryEntry.Create(YouTrackTarget, ADetails.Key);
   FContext.Select(mEntry);
   FContext.Shown := mEntry;
-  FStar.Apply(FKeep, mDetails);
-  FKeep.ShowDetails(mDetails, 0, '', False);
+  FStar.Apply(FKeep, ADetails);
+  FKeep.ShowDetails(ADetails, 0, '', False);
 end;
 
 procedure TAtlasIdeIssueStarTests.ShowsTheStateOfTheIssue;
@@ -174,6 +185,18 @@ begin
   Assert.AreEqual(Double(45000), Double(FAsked.Fetched), 0.0001);
   Assert.IsTrue(FKeep.State.Star.Available and FKeep.State.Star.Starred);
   Assert.AreEqual('Kein Recht', FKeep.State.Star.Lock);
+end;
+
+procedure TAtlasIdeIssueStarTests.AsksWithTheAgeOfTheStar;
+var
+  mDetails: TAtlasTrackerDetails;
+begin
+  mDetails := TAtlasTrackerDetails.Empty;
+  mDetails.Key := 'ATL-12';
+  mDetails.Fetched := 45000;
+  mDetails.Edited(45001);
+  ShowDetails(mDetails);
+  Assert.AreEqual(Double(45000), Double(FAsked.Fetched), 0.0001);
 end;
 
 procedure TAtlasIdeIssueStarTests.UpdateFollowsTheService;

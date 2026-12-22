@@ -65,6 +65,8 @@ type
     FBusy: TList<string>;
     /// <summary>Zählt die Wechsel des Zugangs; ein Auftrag aus der Zeit davor merkt sich nichts.</summary>
     FAccess: Integer;
+    /// <summary>Letzter Wechsel des Zugangs (UTC); ältere Abfragen nennen den Stern des alten Benutzers.</summary>
+    FAccessAt: TDateTime;
     /// <summary>Grund, warum der Benutzer AAsk nicht beobachten darf: weder kommentieren noch bearbeiten; '' = frei.
     /// </summary>
     function LockOf(const AAsk: TAtlasTrackerStarAsk): string;
@@ -83,8 +85,8 @@ type
     destructor Destroy; override;
     /// <summary>Löst die Hooks: Laufendes meldet nichts mehr.</summary>
     procedure Stop;
-    /// <summary>Anderer Zugang (Token): Die gemerkten Sterne gehören zum alten Benutzer und gelten nicht mehr, auch
-    /// nicht die aus laufenden Aufträgen.</summary>
+    /// <summary>Anderer Zugang (Token): Die Sterne gehören zum alten Benutzer und gelten nicht mehr, weder gemerkte
+    /// noch die aus laufenden Aufträgen und älteren Abfragen.</summary>
     procedure AccessChanged;
     /// <summary>Stand für AAsk.</summary>
     function StateOf(const AAsk: TAtlasTrackerStarAsk): TAtlasTrackerStarState;
@@ -99,6 +101,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.Rights;
 
 const
@@ -116,10 +119,12 @@ begin
   end;
 end;
 
-/// <summary>Schlüssel eines Issues über alle Verbindungen.</summary>
+/// <summary>Schlüssel eines Issues über alle Verbindungen, gleich mit welcher Abfrage es kam. Das Projekt zählt nur, wo
+/// die Kennung allein nicht eindeutig ist.</summary>
 function IdOf(const AAsk: TAtlasTrackerStarAsk): string;
 begin
-  Result := AAsk.Target.Key + #9 + UpperCase(Trim(AAsk.Key));
+  Result := TAtlasTrackerNotify.ConnectionId(AAsk.Target) + #9 + LowerCase(TAtlasTrackerNotify.UnseenProject(
+    AAsk.Target)) + #9 + UpperCase(Trim(AAsk.Key));
 end;
 
 /// <summary>Im Hintergrund: Stern von AAsk über ATransport schreiben; eine Ausnahme gilt als Netzfehler.</summary>
@@ -184,6 +189,10 @@ procedure TAtlasIdeStars.AccessChanged;
 begin
   Inc(FAccess);
   FKnown.Clear;
+  if Assigned(FHooks.Now) then
+  begin
+    FAccessAt := FHooks.Now();
+  end;
 end;
 
 function TAtlasIdeStars.LockOf(const AAsk: TAtlasTrackerStarAsk): string;
@@ -210,7 +219,7 @@ begin
     Exit;
   end;
   Result.Available := True;
-  Result.Starred := AAsk.Star = TAtlasTrackerStar.Starred;
+  Result.Starred := (AAsk.Star = TAtlasTrackerStar.Starred) and (AAsk.Fetched >= FAccessAt);
   if FKnown.TryGetValue(IdOf(AAsk), mKnown) and (mKnown.Changed >= AAsk.Fetched) then
   begin
     Result.Starred := mKnown.Star = TAtlasTrackerStar.Starred;
