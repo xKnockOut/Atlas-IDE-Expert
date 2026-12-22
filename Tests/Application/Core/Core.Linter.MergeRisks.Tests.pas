@@ -1,13 +1,15 @@
 ﻿unit Core.Linter.MergeRisks.Tests;
 
 // Tests von --merge-risks (#3637) über einen gefälschten Lauf: Ziel, Branch und Tiefe der Befehlszeile kommen als
-// Anfrage an, ungültige Tiefe wird abgelehnt, Exit-Codes je Ausgang, Ausgabe als Text und JSON.
+// Anfrage an, ebenso der Hauptbranch aus vcs.projects; ungültige Tiefe und unbekanntes Format werden abgelehnt,
+// Exit-Codes je Ausgang, Ausgabe als Text und JSON.
 
 interface
 
 uses
   DUnitX.TestFramework,
   Core.MergeRisks,
+  Core.Linter.Host,
   Core.Linter.MergeRisks;
 
 type
@@ -19,6 +21,10 @@ type
     FCalls: Integer;
     FRequest: TMergeRiskRequest;
     FResult: TMergeRiskResult;
+    /// <summary>Persönliche Einstellungen des Arbeitsbereichs als JSON; '' ohne.</summary>
+    FPersonal: string;
+    /// <summary>Host der Kommandozeile, dessen Arbeitsbereich dazu FPersonal kennt.</summary>
+    function Host: TCoreLinterHost;
     /// <summary>Gefälschter Lauf: merkt sich die Anfrage und liefert FResult.</summary>
     function FakeRun: TLinterMergeRiskRun;
     /// <summary>Exit-Code von --merge-risks mit AArguments über den leeren Testordner; Ausgabe in FOutput.</summary>
@@ -38,11 +44,18 @@ type
     /// <summary>Ohne Angaben: Ziel und Branch leer, Tiefe 1.</summary>
     [Test]
     procedure DefaultsWithoutValues;
+    /// <summary>Der Hauptbranch des Ordners aus vcs.projects (persönliche Einstellungen) geht in die Anfrage.</summary>
+    [Test]
+    procedure PassesMainBranchOfProject;
+    /// <summary>Unbekanntes oder hier nicht mögliches --format: Exit-Code 3 ohne Lauf und Ausgabe, damit die CI kein
+    /// grünes Ergebnis ohne Bericht bekommt.</summary>
+    [Test]
+    procedure RejectsUnknownFormat;
     /// <summary>--depth außerhalb 0 bis 3 oder keine Zahl: Exit-Code 3 ohne Lauf.</summary>
     [Test]
     procedure RejectsBadDepth;
     /// <summary>0 nur, wenn alles passt; 1 bei neuen Fehlern oder Textkonflikten; 3, wenn die Prüfung nicht möglich
-    /// war (ohne RTL, Git zu alt, Fehler).</summary>
+    /// war (ohne RTL, zu viele Units, Git zu alt, Fehler).</summary>
     [Test]
     procedure ExitCodeFollowsResult;
     /// <summary>Text mit den Befunden bzw. mit --format json das JSON des Werkzeugs, je in --output.</summary>
@@ -60,6 +73,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Common.Index.Contract,
   Atlas.Tests.Files,
   Core.CommandLine,
   Core.WorkspaceGroup,
@@ -103,8 +117,23 @@ begin
   RemoveLinterRun(FFolder, FOutput);
   FFolder := '';
   FOutput := '';
+  FPersonal := '';
   FRequest := Default(TMergeRiskRequest);
   FResult := Default(TMergeRiskResult);
+end;
+
+function TLinterMergeRisksTests.Host: TCoreLinterHost;
+var
+  mNewGroup: TCoreLinterGroupFactory;
+begin
+  Result := TLinterShell.Host;
+  mNewGroup := Result.NewGroup;
+  Result.NewGroup :=
+    function(const AConfigRoot: string; const AIndex: ISymbolIndex): TCoreWorkspaceGroup
+    begin
+      Result := mNewGroup(AConfigRoot, AIndex);
+      Result.Main.Configuration.SetEditorSettings(FPersonal);
+    end;
 end;
 
 function TLinterMergeRisksTests.FakeRun: TLinterMergeRiskRun;
@@ -122,7 +151,7 @@ end;
 function TLinterMergeRisksTests.Run(const AArguments: TArray<string>): Integer;
 begin
   Result := TLinterMergeRisks.Run(TCommandLineOptions.Parse(AArguments + TArray<string>.Create('--output', FOutput,
-    '--index-cache', TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache'))), TLinterShell.Host, FakeRun());
+    '--index-cache', TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache'))), Host, FakeRun());
 end;
 
 function TLinterMergeRisksTests.OutputText: string;
@@ -165,6 +194,27 @@ begin
   Assert.AreEqual(1, FRequest.Depth);
 end;
 
+procedure TLinterMergeRisksTests.PassesMainBranchOfProject;
+begin
+  // vcs.projects gilt nur persönlich; in atlas.json wirkt der Schlüssel nicht.
+  FPersonal := Format('{"vcs": {"projects": [{"match": %s, "mainBranch": "develop"}]}}', [TJsonText.Quote(FFolder)]);
+  Assert.AreEqual(0, Run(['--merge-risks', '--check', FFolder]));
+  Assert.AreEqual('develop', FRequest.MainBranch);
+  Assert.AreEqual('', FRequest.Target);
+end;
+
+procedure TLinterMergeRisksTests.RejectsUnknownFormat;
+begin
+  Assert.AreEqual(3, Run(['--merge-risks', '--check', FFolder, '--format', 'jsn']));
+  Assert.AreEqual(3, Run(['--merge-risks', '--check', FFolder, '--format', 'sarif']));
+  Assert.AreEqual(3, Run(['--merge-risks', '--check', FFolder, '--format', 'diff']));
+  Assert.AreEqual(0, FCalls);
+  Assert.IsFalse(TFile.Exists(FOutput));
+  Assert.AreEqual(0, Run(['--merge-risks', '--check', FFolder, '--format', 'text']));
+  Assert.AreEqual(0, Run(['--merge-risks', '--check', FFolder, '--format', 'JSON']));
+  Assert.AreEqual(2, FCalls);
+end;
+
 procedure TLinterMergeRisksTests.RejectsBadDepth;
 begin
   Assert.AreEqual(3, Run(['--merge-risks', '--depth', '4', '--check', FFolder]));
@@ -189,6 +239,11 @@ begin
   mResult := CleanResult;
   mResult.CheckAvailable := False;
   Assert.AreEqual(3, TLinterMergeRisks.ExitCodeOf(mResult), 'ohne RTL');
+  mResult := CleanResult;
+  mResult.Omitted := 7;
+  Assert.AreEqual(3, TLinterMergeRisks.ExitCodeOf(mResult), 'nicht alle Units geprüft');
+  mResult.Findings := [FindingOf('Neu.pas')];
+  Assert.AreEqual(1, TLinterMergeRisks.ExitCodeOf(mResult), 'neuer Fehler, nicht alle Units geprüft');
   mResult := CleanResult;
   mResult.Status := TMergeRiskStatus.OldGit;
   Assert.AreEqual(3, TLinterMergeRisks.ExitCodeOf(mResult), 'Git zu alt');
