@@ -438,7 +438,7 @@ begin
     function(const AProject: string): TArray<TAtlasIssueTestLinks>
     begin
       Result := mContext.StateOf(AProject).Tests;
-    end, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+    end, TAtlasChecklistTestStore.TrackerOf(ATarget), AKey);
   if Result = '' then
   begin
     Result := WorkProject(ATarget);
@@ -459,7 +459,7 @@ begin
   if mProject <> '' then
   begin
     Result := TAtlasChecklistTestStore.LinksOf(Context.StateOf(mProject).Tests,
-      TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+      TAtlasChecklistTestStore.TrackerOf(ATarget), AKey);
   end;
 end;
 
@@ -473,7 +473,7 @@ begin
   if mProject <> '' then
   begin
     mState := Context.StateOf(mProject);
-    TAtlasChecklistTestStore.Put(mState.Tests, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey, ALinks);
+    TAtlasChecklistTestStore.Put(mState.Tests, TAtlasChecklistTestStore.TrackerOf(ATarget), AKey, ALinks);
     Context.SaveState(mProject, mState);
   end;
 end;
