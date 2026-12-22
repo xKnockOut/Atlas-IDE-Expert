@@ -1,4 +1,4 @@
-﻿object AtlasFormCompareFrame: TAtlasFormCompareFrame
+object AtlasListDetailsFrame: TAtlasListDetailsFrame
   Left = 0
   Top = 0
   Width = 480

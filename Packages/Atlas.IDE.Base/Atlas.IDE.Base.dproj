@@ -224,6 +224,11 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.HiddenQuery.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.FillFrame.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.ListDetailsFrame.pas">
+            <Form>AtlasListDetailsFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.Symbol.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas"/>

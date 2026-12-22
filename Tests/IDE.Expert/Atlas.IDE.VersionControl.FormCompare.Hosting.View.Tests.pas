@@ -53,9 +53,9 @@ type
     [Test]
     procedure HeadingNamesFileAndBase;
     [Test]
-    procedure DetailsGiveWayBeforeTheList;
-    [Test]
     procedure RowIsFoundAgainAfterRefresh;
+    [Test]
+    procedure EveryRowHasItsOwnKey;
     [Test]
     procedure FailureNamesTheReason;
   end;
@@ -64,6 +64,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
@@ -316,23 +317,35 @@ begin
     TAtlasFormCompareView.Heading(TPath.Combine('Kasse', 'KundenFrame.dfm'), TAtlasVcsBase.FromText('revision:42')));
 end;
 
-procedure TAtlasFormCompareViewTests.DetailsGiveWayBeforeTheList;
-begin
-  Assert.AreEqual(120, TAtlasFormCompareView.DetailsHeight(500));
-  Assert.AreEqual(80, TAtlasFormCompareView.DetailsHeight(180));
-  Assert.AreEqual(60, TAtlasFormCompareView.DetailsHeight(90));
-end;
-
 procedure TAtlasFormCompareViewTests.RowIsFoundAgainAfterRefresh;
 var
-  mRows: TAtlasFormCompareRows;
+  mClosed: TAtlasFormCompareRows;
+  mOpen: TAtlasFormCompareRows;
 begin
-  mRows := TAtlasFormCompareView.Rows(Changes, nil, '');
-  Assert.AreEqual(3, TAtlasFormCompareView.IndexOf(mRows, mRows[3]));
+  mClosed := TAtlasFormCompareView.Rows(Changes, nil, '');
+  mOpen := TAtlasFormCompareView.Rows(Changes, ['pnlOben'], '');
   // Aufgeklappt rutscht die Zeile um die Positionen nach unten.
-  Assert.AreEqual(5, TAtlasFormCompareView.IndexOf(TAtlasFormCompareView.Rows(Changes, ['pnlOben'], ''), mRows[3]));
-  Assert.AreEqual(2, TAtlasFormCompareView.IndexOf(TAtlasFormCompareView.Rows(Changes, ['pnlOben'], ''), mRows[2]));
-  Assert.AreEqual(-1, TAtlasFormCompareView.IndexOf(nil, mRows[3]));
+  Assert.AreEqual(TAtlasFormCompareView.Key(mClosed[3]), TAtlasFormCompareView.Key(mOpen[5]));
+  Assert.AreEqual(TAtlasFormCompareView.Key(mClosed[2]), TAtlasFormCompareView.Key(mOpen[2]));
+end;
+
+procedure TAtlasFormCompareViewTests.EveryRowHasItsOwnKey;
+var
+  mRow: TAtlasFormCompareRow;
+  mKeys: TStringList;
+begin
+  mKeys := TStringList.Create;
+  try
+    mKeys.Sorted := True;
+    mKeys.Duplicates := dupError;
+    for mRow in TAtlasFormCompareView.Rows(Changes, ['pnlOben'], '') do
+    begin
+      mKeys.Add(TAtlasFormCompareView.Key(mRow));
+    end;
+    Assert.AreEqual(Integer(Length(TAtlasFormCompareView.Rows(Changes, ['pnlOben'], ''))), Integer(mKeys.Count));
+  finally
+    mKeys.Free;
+  end;
 end;
 
 procedure TAtlasFormCompareViewTests.FailureNamesTheReason;

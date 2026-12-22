@@ -119,6 +119,8 @@ type
     function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl veraltete Versionszweige des Projekts.</summary>
     function RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl zwei Fassungen eines Formulars vergleichen.</summary>
+    function RunCompareForms(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Symbole von außen für das Projekt AProject; ohne geladenes Projekt keine.</summary>
     function ExternalConditionalsOf(const AProject: string): TArray<string>;
     /// <summary>Einstellungen des Arbeitsbereichs, der AProject geladen hat; sonst die Vorgaben.</summary>
@@ -605,6 +607,11 @@ begin
   Result := TObsoleteBranchesProtocol.Run(AArguments, mSources);
 end;
 
+function TShellServerCommands.RunCompareForms(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := TLspVersionCompare.Forms(AArguments);
+end;
+
 function TShellServerCommands.RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
 var
   mSources: TLspConditionalSources;
@@ -723,7 +730,7 @@ begin
   // Veraltete Versionszweige des Projekts (#574).
   ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
   // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
-  ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, TLspVersionCompare.Forms);
+  ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, RunCompareForms);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);
