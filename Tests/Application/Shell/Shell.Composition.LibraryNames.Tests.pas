@@ -1,8 +1,8 @@
-﻿unit Shell.Composition.LibraryNames.Tests;
-
-// Unit-Dateien und Namensindex der Bibliothek für die Anfragen des Editors (#4019, #4020): Der Aufbau beginnt nach
-// dem Index auch ohne Anfrage, vorher und bei abgeschalteter Einstellung nicht, und ein Laufwerk, das nicht
-// antwortet, hält keine Anfrage auf. Die Units liegen in einem Testordner, der Unit-Dateikatalog ist gefälscht.
+﻿/// <summary>Unit-Dateien und Namensindex der Bibliothek für die Anfragen des Editors (#4019, #4020): Der Aufbau beginnt
+/// nach dem Index auch ohne Anfrage, vorher und bei abgeschalteter Einstellung nicht, und ein Laufwerk, das nicht
+/// antwortet, hält keine Anfrage auf. Die Units liegen in einem Testordner, der Unit-Dateikatalog ist
+/// gefälscht.</summary>
+unit Shell.Composition.LibraryNames.Tests;
 
 interface
 
@@ -13,11 +13,15 @@ uses
   Shell.Composition.LibraryNames;
 
 type
+  /// <summary>Aufbau und Abfrage über TShellLibraryNames mit gefälschtem Katalog.</summary>
   [TestFixture]
   TShellLibraryNamesTests = class
   private
+    /// <summary>Testordner mit den Units.</summary>
     FFolder: string;
+    /// <summary>Prüfling.</summary>
     FNames: TShellLibraryNames;
+    /// <summary>Arbeitsbereich, den WorkspaceOf liefert.</summary>
     FWorkspace: TShellLibraryWorkspace;
     /// <summary>Gibt das Lesen des Katalogs frei.</summary>
     FRelease: TEvent;
@@ -26,20 +30,28 @@ type
     /// <summary>Namen im fertigen Namensindex, mit Komma getrennt.</summary>
     function FoundNames(const AUri: string): string;
   public
+    /// <summary>Legt Testordner, Units, Arbeitsbereich und Prüfling an.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Gibt den Prüfling frei und löscht den Testordner.</summary>
     [TearDown]
     procedure TearDown;
+    /// <summary>Nach dem Symbolindex beginnt der Aufbau von selbst.</summary>
     [Test]
     procedure IndexFinishedBuildsWithoutRequest;
+    /// <summary>Solange der Symbolindex lädt, startet auch eine Anfrage keinen Aufbau.</summary>
     [Test]
     procedure RequestBuildsOnlyAfterTheIndex;
+    /// <summary>Mit index.libraryNames = false bleibt der Namensindex leer.</summary>
     [Test]
     procedure SwitchedOffStaysEmpty;
+    /// <summary>Die Unit-Dateien der uses-Vervollständigung stammen aus dem Katalog.</summary>
     [Test]
     procedure UnitFilesComeFromTheCatalog;
+    /// <summary>Antwortet ein Laufwerk nicht, kommt die Anfrage nach kurzer Wartezeit leer zurück.</summary>
     [Test]
     procedure SilentDriveBlocksNoRequest;
+    /// <summary>Ohne Arbeitsbereich gibt es weder Unit-Dateien noch Namen.</summary>
     [Test]
     procedure WithoutWorkspaceNothing;
   end;
@@ -64,7 +76,9 @@ type
   public
     /// <summary>Units in AFolder; ARelease gibt das Lesen frei.</summary>
     constructor Create(const AFolder: string; ARelease: TEvent);
+    /// <inheritdoc/>
     function TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
+    /// <inheritdoc/>
     procedure ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
   end;
 
