@@ -165,16 +165,6 @@ const
 
 {$SCOPEDENUMS OFF}
 
-function FileStampText(const AFileName: string): string;
-begin
-  Result := '';
-  if TFile.Exists(AFileName) then
-  begin
-    Result := Format('%d|%s', [TFile.GetSize(AFileName),
-      FormatDateTime('yyyymmddhhnnsszzz', TFile.GetLastWriteTimeUtc(AFileName))]);
-  end;
-end;
-
 /// <summary>Stand der Delphi-Dateien unter AFolder, ohne versteckte Ordner (.git, .svn) und ohne __history:
 /// Projektdateien nach AProjectFiles, Quelldateien nach ASources.</summary>
 procedure AddFolderStamps(const AFolder, ARoot: string; AProjectFiles, ASources: TStrings);
@@ -185,11 +175,11 @@ begin
   begin
     if MatchText(ExtractFileExt(mName), cProjectExtensions) or MatchText(ExtractFileName(mName), cStampedNames) then
     begin
-      AProjectFiles.Add(ExtractRelativePath(ARoot, mName) + '|' + FileStampText(mName));
+      AProjectFiles.Add(ExtractRelativePath(ARoot, mName) + '|' + TLinterFindingsKeys.DiskStamp(mName));
     end
     else if MatchText(ExtractFileExt(mName), cSourceExtensions) then
     begin
-      ASources.Add(ExtractRelativePath(ARoot, mName) + '|' + FileStampText(mName));
+      ASources.Add(ExtractRelativePath(ARoot, mName) + '|' + TLinterFindingsKeys.DiskStamp(mName));
     end;
   end;
   for mName in TDirectory.GetDirectories(AFolder) do
@@ -211,10 +201,7 @@ begin
     begin
       Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
     end,
-    function(const AFileName: string): string
-    begin
-      Result := FileStampText(AFileName);
-    end);
+    TLinterFindingsKeys.DiskStamps());
 end;
 
 /// <summary>Server und Einstellungen des Laufs.</summary>
@@ -223,7 +210,7 @@ var
   mConfigText: string;
 begin
   AParts.Add('format|' + IntToStr(TFindingsCache.cFormatVersion));
-  AParts.Add('version|' + TAtlasVersion.cVersion + '|' + FileStampText(ParamStr(0)));
+  AParts.Add('version|' + TAtlasVersion.cVersion + '|' + TLinterFindingsKeys.DiskStamp(ParamStr(0)));
   AParts.Add('language|' + TAtlasLocale.Code(TAtlasLocale.Language));
   AParts.Add('delphi|' + string.Join(',', ARun.InstalledVersions));
   AParts.Add('profile|' + ARun.Settings.Profile);
