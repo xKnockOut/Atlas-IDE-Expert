@@ -160,6 +160,9 @@ begin
   Assert.AreSame(AVcs, SheetOf(GSection.Tools.VcsPath(TAtlasVcsKind.Git)));
   Assert.AreSame(AVcs, SheetOf(GSection.Tools.VcsPath(TAtlasVcsKind.Svn)));
   Assert.AreSame(AVcs, SheetOf(EditOf(APage, 'VcsTimeoutSeconds')));
+  // #2587: Commit-Dialog füllen, ab Werk aus.
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsCommitMessageFillDialog')));
+  Assert.IsFalse(CheckOf(APage, 'VcsCommitMessageFillDialog').Checked);
   Assert.AreSame(AVcs, SheetOf(GSection.Project.VcsProjectInfo));
   Assert.AreEqual(2, GSection.Kind.VcsProviderChoice.Choice, 'svn');
   Assert.AreEqual('D:\Tools\svn.exe', GSection.Tools.VcsPath(TAtlasVcsKind.Svn).Text);
@@ -278,6 +281,7 @@ begin
   CheckOf(APage, 'VcsBranchConfirm').Checked := False;
   CheckOf(APage, 'VcsGeneratedFiles').Checked := False;
   CheckOf(APage, 'VcsBranchesShow').Checked := False;
+  CheckOf(APage, 'VcsCommitMessageFillDialog').Checked := True;
   EditOf(APage, 'VcsBranchSvnLocation').Text := '^/branches/{kennung}';
   GSection.Branch.VcsBranchSvnSource.Choice := 1;
   GSection.Branch.VcsBranchSvnAfter.Choice := 1;
@@ -315,6 +319,7 @@ begin
   Assert.IsFalse(ASaved.VcsMergeRisks);
   Assert.IsFalse(ASaved.VcsGeneratedFiles);
   Assert.IsFalse(ASaved.VcsBranchesShow);
+  Assert.IsTrue(ASaved.VcsCommitMessageFillDialog);
   Assert.AreEqual('^/branches/{kennung}', ASaved.VcsBranchSvnLocation);
   Assert.AreEqual('workingCopy', ASaved.VcsBranchSvnSource);
   Assert.AreEqual('checkout', ASaved.VcsBranchSvnAfter);

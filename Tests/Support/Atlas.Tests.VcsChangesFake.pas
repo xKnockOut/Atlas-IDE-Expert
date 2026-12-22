@@ -45,11 +45,24 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract;
+
+/// <summary>Zugriff ohne git und svn: Load der Testhilfe startet nichts.</summary>
+function NoAccess: TCoreVcsAccess;
+begin
+  Result := Default(TCoreVcsAccess);
+  Result.Open :=
+    function(const AWorkingCopy: TAtlasVcsWorkingCopy; const ARunner: IAtlasVcsRunner; const AExecutable: string;
+      ATimeoutMs: Cardinal): IAtlasVersionControl
+    begin
+      Result := nil;
+    end;
+end;
 
 constructor TVcsChangesFake.Create(ASvn: Boolean);
 begin
-  inherited Create(nil, '');
+  inherited Create(NoAccess, '', Default(TAtlasVcsWorkingCopy), '', 0);
   FSvn := ASvn;
 end;
 

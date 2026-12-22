@@ -56,6 +56,9 @@ type
     /// </summary>
     class function Decide(const AFacts: TAtlasGitHubBranchFacts; const ABranch: string;
       out ALink: TAtlasTrackerBranchLink): Boolean; static;
+    /// <summary>"owner/repo" aus AOriginUrl (https, ssh, git@), wenn sie auf den Server von ATarget zeigt; sonst ''.
+    /// </summary>
+    class function RepositoryOf(const ATarget: TAtlasTrackerTarget; const AOriginUrl: string): string; static;
     /// <summary>AOriginUrl zeigt auf Server und Repository ("owner/repo") von ATarget.</summary>
     class function SameRepository(const ATarget: TAtlasTrackerTarget; const AOriginUrl: string): Boolean; static;
     /// <summary>Verknüpften Branch finden oder ABranch von ABase anlegen (siehe Kopf der Unit).</summary>
@@ -231,17 +234,18 @@ begin
   end;
 end;
 
-class function TAtlasGitHubLinkedBranches.SameRepository(const ATarget: TAtlasTrackerTarget;
-  const AOriginUrl: string): Boolean;
+/// <summary>Teil von AOriginUrl hinter dem Rechner von ATarget, ohne „/“ und „.git“ am Ende; '' bei einem anderen
+/// Rechner.</summary>
+function PathAtHost(const ATarget: TAtlasTrackerTarget; const AOriginUrl: string): string;
 var
   mUrl, mHost, mRest: string;
   mAt: Integer;
 begin
-  Result := False;
+  Result := '';
   mUrl := Trim(AOriginUrl);
   mHost := HostOf(ATarget.Server);
   mAt := Pos(mHost, LowerCase(mUrl));
-  if (mHost = '') or (ATarget.Project = '') or (mAt = 0) then
+  if (mHost = '') or (mAt = 0) then
   begin
     Exit;
   end;
@@ -255,17 +259,31 @@ begin
   begin
     Delete(mRest, Length(mRest) - Length(cGitSuffix) + 1, Length(cGitSuffix));
   end;
-  Result := EndsText('/' + ATarget.Project, mRest) or EndsText(':' + ATarget.Project, mRest);
+  Result := mRest;
 end;
 
-/// <summary>Owner und Name aus "owner/repo".</summary>
-procedure SplitProject(const AProject: string; out AOwner, AName: string);
+class function TAtlasGitHubLinkedBranches.RepositoryOf(const ATarget: TAtlasTrackerTarget;
+  const AOriginUrl: string): string;
+const
+  cOwnerAndName = 2;
 var
-  mAt: Integer;
+  mParts: TArray<string>;
+  mCount: Integer;
 begin
-  mAt := Pos('/', AProject);
-  AOwner := Copy(AProject, 1, mAt - 1);
-  AName := Copy(AProject, mAt + 1, MaxInt);
+  Result := '';
+  mParts := PathAtHost(ATarget, AOriginUrl).Split(['/', ':'], TStringSplitOptions.ExcludeEmpty);
+  mCount := Length(mParts);
+  // Davor darf der Port stehen (ssh://git@host:22/owner/repo).
+  if mCount >= cOwnerAndName then
+  begin
+    Result := mParts[mCount - cOwnerAndName] + '/' + mParts[mCount - 1];
+  end;
+end;
+
+class function TAtlasGitHubLinkedBranches.SameRepository(const ATarget: TAtlasTrackerTarget;
+  const AOriginUrl: string): Boolean;
+begin
+  Result := (ATarget.Project <> '') and SameText(RepositoryOf(ATarget, AOriginUrl), ATarget.Project);
 end;
 
 class function TAtlasGitHubLinkedBranches.Link(const ACall: TAtlasTrackerCall; const ASend: IAtlasCiSend;
@@ -282,7 +300,7 @@ begin
   begin
     Exit(TAtlasTrackerBranchLink.Failure(TAtlasCiFetchError.NotConfigured, ''));
   end;
-  SplitProject(ACall.Target.Project, mOwner, mName);
+  TAtlasGitHubGraphQl.SplitProject(ACall.Target.Project, mOwner, mName);
   if not TAtlasGitHubGraphQl.Query(ASend, mUrl, TAtlasGitHubGraphQl.Body(FactsQuery(mNumber), ['owner', mOwner,
     'name', mName, 'base', cRefPrefix + ABase, 'branch', cRefPrefix + ABranch]), ACall.TimeoutMs, mReply) then
   begin
@@ -320,7 +338,7 @@ begin
   begin
     Exit;
   end;
-  SplitProject(ACall.Target.Project, mOwner, mName);
+  TAtlasGitHubGraphQl.SplitProject(ACall.Target.Project, mOwner, mName);
   Result := TAtlasGitHubGraphQl.Query(ASend, mUrl, TAtlasGitHubGraphQl.Body(LinkedQuery(mNumber), ['owner', mOwner,
     'name', mName]), ACall.TimeoutMs, mReply) and ParseFacts(mReply.Text, mFacts);
   AError := mReply.Error;

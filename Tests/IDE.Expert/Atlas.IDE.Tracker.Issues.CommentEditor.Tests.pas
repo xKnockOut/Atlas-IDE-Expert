@@ -93,39 +93,8 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
-
-type
-  /// <summary>Transport mit einer festen Antwort; merkt die Adressen.</summary>
-  TUsersTransport = class(TInterfacedObject, IAtlasCiTransport)
-  private
-    FStatus: Integer;
-    FText: string;
-  public
-    Calls: TArray<string>;
-    constructor Create(AStatus: Integer; const AText: string);
-    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
-  end;
-
-{ TUsersTransport }
-
-constructor TUsersTransport.Create(AStatus: Integer; const AText: string);
-begin
-  inherited Create;
-  FStatus := AStatus;
-  FText := AText;
-end;
-
-function TUsersTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
-begin
-  Calls := Calls + [AUrl];
-  AStatus := FStatus;
-  AText := FText;
-  AError := TAtlasCiFetchError.None;
-  Result := True;
-end;
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.Core.Tracker.TestSupport;
 
 function GitHubTarget: TAtlasTrackerTarget;
 begin
@@ -545,7 +514,7 @@ procedure TAtlasCommentEditorTests.YouTrackUsers;
 var
   mUsers: TArray<TAtlasTrackerUser>;
   mUrl: string;
-  mTransport: TUsersTransport;
+  mTransport: TFixedTransport;
   mTransportRef: IAtlasCiTransport;
   mPeople: IAtlasTrackerPeople;
   mError: TAtlasCiFetchError;
@@ -560,7 +529,7 @@ begin
   Assert.AreEqual('anna,mail', Logins(mUsers), 'gesperrte und ohne Login fallen weg');
   Assert.AreEqual('Anna Berger', mUsers[0].Name);
   Assert.IsFalse(TAtlasYouTrackParse.ParseUserList('{"login":"anna"}', mUsers), 'keine Liste');
-  mTransport := TUsersTransport.Create(200, '[{"login":"mail","fullName":"Max Mail"},' +
+  mTransport := TFixedTransport.Create(200, '[{"login":"mail","fullName":"Max Mail"},' +
     '{"login":"anna","fullName":"Anna Berger"}]');
   mTransportRef := mTransport;
   Assert.IsTrue(Supports(TAtlasYouTrackTracker.Create as IAtlasTrackerProvider, IAtlasTrackerPeople, mPeople));
@@ -574,7 +543,7 @@ end;
 procedure TAtlasCommentEditorTests.GitHubUsers;
 var
   mUsers: TArray<TAtlasTrackerUser>;
-  mTransport: TUsersTransport;
+  mTransport: TFixedTransport;
   mTransportRef: IAtlasCiTransport;
   mPeople: IAtlasTrackerPeople;
   mError: TAtlasCiFetchError;
@@ -584,7 +553,7 @@ begin
   Assert.IsTrue(TAtlasGitHubParse.ParseUsers('[{"login":"octocat"},{"login":"anna-b"},{"id":3}]', mUsers));
   Assert.AreEqual('octocat,anna-b', Logins(mUsers));
   Assert.AreEqual('', mUsers[0].Name, 'GitHub liefert hier keinen Namen');
-  mTransport := TUsersTransport.Create(200, '[{"login":"octocat"},{"login":"anna-b"},{"login":"banana"}]');
+  mTransport := TFixedTransport.Create(200, '[{"login":"octocat"},{"login":"anna-b"},{"login":"banana"}]');
   mTransportRef := mTransport;
   Assert.IsTrue(Supports(TAtlasGitHubTracker.Create as IAtlasTrackerProvider, IAtlasTrackerPeople, mPeople));
   Assert.IsTrue(mPeople.Users(TAtlasTrackerCall.Create(GitHubTarget, mTransportRef, 1000), 'an', 8, mUsers, mError));

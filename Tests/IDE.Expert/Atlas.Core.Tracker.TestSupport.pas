@@ -20,6 +20,21 @@ type
       out AError: TAtlasCiFetchError): Boolean;
   end;
 
+  /// <summary>Transport mit einer festen Antwort; merkt die gefragten Adressen.</summary>
+  TFixedTransport = class(TInterfacedObject, IAtlasCiTransport)
+  private
+    FStatus: Integer;
+    FText: string;
+  public
+    /// <summary>Gefragte Adressen.</summary>
+    Calls: TArray<string>;
+    /// <summary>Antwortet immer mit AStatus und AText.</summary>
+    constructor Create(AStatus: Integer; const AText: string);
+    /// <inheritdoc/>
+    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   /// <summary>Transport mit festen Antworten je Adressanfang; zählt die Aufrufe.</summary>
   TFakeTransport = class(TInterfacedObject, IAtlasCiTransport)
   private
@@ -123,6 +138,25 @@ function TNotFoundTransport.Get(const AUrl: string; ATimeoutMs: Integer; out ASt
 begin
   AStatus := 404;
   AText := '';
+  AError := TAtlasCiFetchError.None;
+  Result := True;
+end;
+
+{ TFixedTransport }
+
+constructor TFixedTransport.Create(AStatus: Integer; const AText: string);
+begin
+  inherited Create;
+  FStatus := AStatus;
+  FText := AText;
+end;
+
+function TFixedTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Calls := Calls + [AUrl];
+  AStatus := FStatus;
+  AText := FText;
   AError := TAtlasCiFetchError.None;
   Result := True;
 end;

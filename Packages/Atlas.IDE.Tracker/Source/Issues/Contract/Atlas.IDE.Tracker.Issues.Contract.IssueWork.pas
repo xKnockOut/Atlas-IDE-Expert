@@ -19,6 +19,8 @@ type
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
     /// <summary>Issue je Branch aus ABranches (#2586), in derselben Reihenfolge; leer ohne Kennung im Namen.</summary>
     function IssuesOf(const AProject: string; const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+    /// <summary>Aktives Issue mit dem Präfix der Commit-Nachricht (#2587); False ohne.</summary>
+    function CommitIssue(const AProject: string; out AIssue: TAtlasCommitIssue): Boolean;
   end;
 
 implementation

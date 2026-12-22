@@ -53,6 +53,7 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
@@ -103,6 +104,8 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
+  // Commit-Nachricht (#2587).
+  TAtlasVcsShellCommits.Start(GScope, mVcs);
   // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
   TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
   // Fenster „Atlas-Formularvergleich“ (#2583).
@@ -116,6 +119,7 @@ begin
   TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasVcsShellEditorFeatures.Stop;
+  TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasVcsMergeRisksPart.Stop;
@@ -185,6 +189,7 @@ begin
     begin
       TAtlasVcsShellEditorFeatures.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
+      TAtlasVcsShellCommits.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
@@ -243,7 +248,7 @@ begin
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
   // Merge-Risiken (#3637): Der Tracker meldet das Ende eines Issues.
   TAtlasVcsMergeRisksPart.Provide(GScope);
-  // Befehle des Moduls (#1905, #2583, #2586, #898, #513, #1892, #3637) mit ihren Menüeinträgen.
+  // Befehle des Moduls (#1905, #2583, #2586, #2587, #898, #513, #1892, #3637) mit ihren Menüeinträgen.
   mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);

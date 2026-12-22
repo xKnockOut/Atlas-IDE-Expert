@@ -73,6 +73,9 @@ type
     procedure RemoveAttach;
     /// <summary>Takt: mit Präfix den Commit-Dialog füllen, seltener auch das Statusfeld nachziehen.</summary>
     procedure WatchTick;
+    /// <summary>Präfix für den Commit-Dialog: zum aktiven Projekt der IDE wie der Vorschlag der Versionsverwaltung
+    /// (#2587), damit beide dasselbe Issue nennen; hat es keines, das der Kachel.</summary>
+    function DialogPrefix: string;
     /// <summary>Commit-Präfix in den Commit-Dialog einsetzen.</summary>
     procedure FillCommitDialog;
     /// <summary>Commit-Präfix im Git-Ordner von AProject nachführen.</summary>
@@ -120,10 +123,14 @@ type
 implementation
 
 uses
+  Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.CommitHook,
+  Atlas.IDE.Tracker.Issues.CommitIssue,
+  Atlas.IDE.Tracker.Issues.IssueWorkLink,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.Plugin.Settings.Access,
@@ -351,19 +358,31 @@ begin
     end);
 end;
 
+function TAtlasIdeIssuesStatus.DialogPrefix: string;
+var
+  mProject: string;
+  mIssue: TAtlasIssueWorkIssue;
+begin
+  Result := FPrefix;
+  mProject := TAtlasIdeFiles.ActiveProjectFile;
+  if (mProject <> '') and TAtlasTrackerIssueWorkLink.ActiveOf(FContext, mProject, mIssue) then
+  begin
+    Result := TAtlasTrackerCommitIssue.Make(mIssue, FServices.Options.CommitPattern).Prefix;
+  end;
+end;
+
 procedure TAtlasIdeIssuesStatus.FillCommitDialog;
 var
-  mPrefix: string;
   mEdit: TFunc<string, string>;
 begin
   if FPrefix = '' then
   begin
     Exit;
   end;
-  mPrefix := FPrefix;
+  // Das Projekt erst fragen, wenn wirklich ein Commit-Dialog offen ist.
   mEdit := function(AText: string): string
     begin
-      Result := TAtlasTrackerNaming.Prefixed(AText, mPrefix);
+      Result := TAtlasTrackerNaming.Prefixed(AText, DialogPrefix);
     end;
   if TAtlasTrackerViews.Host.EditCommitMessage(mEdit) then
   begin

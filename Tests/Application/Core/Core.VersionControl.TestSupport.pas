@@ -16,6 +16,12 @@ function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const A
 /// <summary>Legt in AFolder ein Git-Repository für den Benutzer AUser an (ohne CRLF-Umwandlung und Signatur).
 /// </summary>
 procedure InitGit(const ARunner: IAtlasVcsRunner; const AGit, AFolder, AUser: string);
+/// <summary>svnadmin neben ASvn; '' ohne ASvn oder ohne die Datei.</summary>
+function SvnAdminOf(const ASvn: string): string;
+/// <summary>Legt die SVN-Ablage ARepository mit trunk an und checkt trunk nach AWorkingCopy aus; svn läuft in
+/// AFolder.</summary>
+procedure CreateSvnWorkingCopy(const ARunner: IAtlasVcsRunner; const ASvn, AFolder, ARepository,
+  AWorkingCopy: string);
 /// <summary>Löscht AFolder samt Inhalt; Fehler beim Löschen werden übergangen.</summary>
 procedure RemoveFolder(const AFolder: string);
 /// <summary>Räumt nach Linter-Läufen in AFolder auf: den Ordner, die Ausgabedatei AOutput daneben und die gemerkten
@@ -52,6 +58,35 @@ begin
   Exec(ARunner, AGit, ['config', 'user.email', 'test@example.org'], AFolder);
   Exec(ARunner, AGit, ['config', 'core.autocrlf', 'false'], AFolder);
   Exec(ARunner, AGit, ['config', 'commit.gpgsign', 'false'], AFolder);
+end;
+
+function SvnAdminOf(const ASvn: string): string;
+begin
+  Result := '';
+  if ASvn <> '' then
+  begin
+    Result := TPath.Combine(ExtractFilePath(ASvn), 'svnadmin' + ExtractFileExt(ASvn));
+    if not TFile.Exists(Result) then
+    begin
+      Result := '';
+    end;
+  end;
+end;
+
+procedure CreateSvnWorkingCopy(const ARunner: IAtlasVcsRunner; const ASvn, AFolder, ARepository,
+  AWorkingCopy: string);
+var
+  mUrl: string;
+begin
+  Exec(ARunner, SvnAdminOf(ASvn), ['create', ARepository], AFolder);
+  mUrl := 'file:///' + StringReplace(ARepository, '\', '/', [rfReplaceAll]);
+  if mUrl.StartsWith('file:////') then
+  begin
+    mUrl := 'file://' + Copy(mUrl, 9, MaxInt);
+  end;
+  Exec(ARunner, ASvn, ['mkdir', '-q', '-m', 'Ablage', mUrl + '/trunk', '--non-interactive', '--username', 'atlas'],
+    AFolder);
+  Exec(ARunner, ASvn, ['checkout', '-q', mUrl + '/trunk', AWorkingCopy, '--non-interactive'], AFolder);
 end;
 
 procedure RemoveFolder(const AFolder: string);

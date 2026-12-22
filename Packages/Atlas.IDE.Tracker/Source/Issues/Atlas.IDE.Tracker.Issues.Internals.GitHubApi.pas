@@ -47,6 +47,8 @@ type
       static;
     /// <summary>Adresse der offenen Pull Requests; '' ohne Server oder Repository.</summary>
     class function PullsUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Ist ASha ein Git-Hash (nur Hexziffern, gültige Länge)?</summary>
+    class function SafeSha(const ASha: string): Boolean; static;
     /// <summary>Adresse der Check Runs zum Commit ASha; '' ohne Server, Repository oder gültigen Hash.</summary>
     class function CheckRunsUrl(const ATarget: TAtlasTrackerTarget; const ASha: string): string; static;
     /// <summary>Adresse des kombinierten Status zum Commit ASha; '' ohne Server, Repository oder gültigen
@@ -211,7 +213,7 @@ begin
     '&sort=updated&order=desc';
 end;
 
-function SafeSha(const ASha: string): Boolean;
+class function TAtlasGitHubApi.SafeSha(const ASha: string): Boolean;
 var
   mIndex: Integer;
 begin

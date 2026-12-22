@@ -76,6 +76,12 @@ Zurück zum [README](../../../README_DE.md)
   - zeigt die Kennungen der Commit-Nachricht, ihr Hover Titel und Zustand je Kennung
   - Strg+Klick öffnet die Vorschau
   - *Issues zu dieser Methode* listet alle Issues, deren Commits die Methode (bzw. Unit) am Cursor geändert haben, mit Anzahl der Commits und Unterschied
+- Pull Request zum Commit im Hover der Zeilenhistorie (`issues.blame.pullRequests`, ab 2.6.0, nur GitHub):
+  - nennt Nummer, Titel und Zustand (offen, Entwurf, gemergt, geschlossen); ein Klick öffnet ihn im Browser, *Begründung anzeigen …* seinen Text in der Issue-Vorschau
+  - Issues, die der Pull Request schließt („Closes #412“ im Text oder bei GitHub unter „Development“ verknüpft), stehen mit Titel und Zustand darunter
+  - Atlas fragt erst beim Überfahren, im Hintergrund und je Commit einmal; erneut nur, solange ein Pull Request offen ist (höchstens täglich) oder es noch keinen gibt (je nach Alter des Commits täglich, wöchentlich oder monatlich). Ohne Netz, ohne Token oder an der Grenze der API bleibt der Hover wie ohne diese Funktion.
+  - Mit YouTrack als Tracker braucht es zusätzlich eine Verbindung zu GitHub; das Repository liest Atlas aus `origin`. Ist `origin` ein Fork, fehlen Pull Requests, die nur das ursprüngliche Repository kennt.
+- Hinter einem Merge zeigt der Hover den Commit, der die Zeile wirklich geändert hat, und nennt den Merge („Merge r48302 übersprungen“, ab 2.6.0): bei SVN über die Merge-Verfolgung (`svn:mergeinfo`), bei Git den Merge-Commit, der den Commit in den Branch gebracht hat
 - Offene Issues, die eine Unit nennen (`issues.mentions`, Vorgabe aus; GitHub und YouTrack):
   - gesucht wird in Titel und Beschreibung, auf Wunsch auch in Kommentaren (`issues.mentions.comments`), nach dem Namen der Unit, nach `TKlasse` und `TKlasse.Methode`, nach `Datei.pas:120` und nach Permalinks auf Zeilen (mit Commit; ein Verweis auf einen Branch zählt wie `Datei.pas:120`)
   - es zählen nur Units des Projekts und Klassen, die der Server genau einer dieser Units zuordnet; dafür muss der Atlas-Server laufen; eine gleichnamige Datei außerhalb des Projekts bleibt ohne Leiste und Marken
@@ -413,7 +419,14 @@ Was gilt:
 
 ### Commit-Nachricht vorschlagen (#2587)
 
-Das MCP-Werkzeug `suggest_commit_message` schlägt ohne KI eine Commit-Nachricht aus den nicht übertragenen Änderungen vor (Git: Index, Arbeitsverzeichnis und neue Dateien gegenüber HEAD; SVN: gegenüber BASE samt unversionierter Dateien), für Git und SVN im selben Aufbau:
+„Commit-Nachricht vorschlagen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*) oder in der Befehlspalette schlägt für das aktive Projekt eine Commit-Nachricht aus den nicht übertragenen Änderungen vor, ohne KI. Die erste Zeile nennt das aktuelle Issue mit Präfix (`issues.commitPattern`) und Titel, darunter stehen die geänderten Symbole.
+
+- Ist der Commit-Dialog der IDE offen und sein Feld leer oder nur mit dem Präfix des Issues gefüllt, trägt Atlas den Vorschlag dort ein, sonst kommt er in die Zwischenablage. Vorhandener Text wird nie ersetzt. Die Meldungsansicht sagt, wo der Vorschlag steht.
+- „Commit-Dialog der IDE mit dem Vorschlag füllen“ (`vcs.commitMessage.fillDialog`, ab Werk aus) füllt das Feld unter denselben Bedingungen schon beim Öffnen des Dialogs.
+- „Commit-Nachricht mit KI-Assistent verfeinern …“ zeigt den Text des Commit-Dialogs bzw. den Vorschlag in einem eigenen Dialog. Erst „Verfeinern“ schickt diesen Text an den eingerichteten Anbieter, erst „Übernehmen“ ersetzt ihn. Quelltext und Diff gehen nicht mit. Passt das Projekt oder eine der geänderten Dateien zu `assistants.exclude`, geht nichts hinaus, und der Dialog nennt die Datei. Ohne Anbieter fehlt der Befehl.
+- Die Open Tools API nennt das Projekt eines Commit-Dialogs nicht. Der Vorschlag gilt deshalb immer für das aktive Projekt und nimmt alle Änderungen seiner Arbeitskopie auf, auch im Dialog abgewählte Dateien.
+
+Das MCP-Werkzeug `suggest_commit_message` liefert denselben Vorschlag (Git: Index, Arbeitsverzeichnis und neue Dateien gegenüber HEAD; SVN: gegenüber BASE samt unversionierter Dateien und Ordner), für Git und SVN im selben Aufbau:
 
 ```text
 Kasse: Belege lassen sich erneut drucken (#412)
@@ -425,13 +438,12 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Changelog: 412-belege.md
 ```
 
-- Erste Zeile: der übergebene Titel (`title`, etwa Titel und Kennung des aktuellen Issues), sonst leer zum Ausfüllen.
+- Erste Zeile: in der IDE das aktuelle Issue, beim Werkzeug der übergebene Titel (`title`), sonst leer zum Ausfüllen.
 - Je Unit die neuen, geänderten und entfernten Klassen, Methoden und Routinen; Felder, Konstanten, Variablen und Properties nur gezählt („2 Felder/Konstanten“), mehr als acht Namen je Zustand ebenso („geändert 14 Symbole“). Mitglieder einer neuen oder entfernten Klasse stehen nicht einzeln da.
 - „Geändert“ ordnet die geänderten Zeilen den Symbolen zu wie *Betroffene Tests* (#1353); Leerzeilen, Kommentare und Einrückung zählen nicht. Eine Änderung außerhalb jedes Symbols (uses, initialization) ergibt „Unit: geändert“, eine `.dfm`/`.fmx` die Formularklasse („Kasse.Main (Formular): geändert TMainForm“), eine `.inc` die Datei.
+- Umbenannte Units nennen den alten Namen („Kasse.Beleg: umbenannt aus Kasse.Drucken“), in einen anderen Ordner verschobene und dabei geänderte stehen als „verschoben“ da. Nur verschobene Dateien kommen in eine gemeinsame Zeile („Verschoben: Eins, Zwei“), ab neun als Anzahl. Das gilt für `git mv` und `svn move`, auch von ganzen Ordnern.
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
-
-Noch nicht: der Befehl „Commit-Nachricht vorschlagen“ in Palette und Atlas-Menü, das Füllen des Commit-Dialogs der IDE (`vcs.commitMessage.fillDialog`), „Mit KI-Assistent verfeinern“ und entfernte Units (gelöschte Dateien).
 
 ### Änderungen in Commits aufteilen (#2589, Vorschlag)
 

@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
 
 type
   TAtlasTrackerCodeLinkHooks = class
@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.CodeLinkPlan,
   Atlas.IDE.Tracker.Issues.BlameLinks,
@@ -88,6 +89,23 @@ begin
     function: Boolean
     begin
       Result := TAtlasIdeIssuePreview.Active;
+    end;
+end;
+
+/// <summary>Pull Requests zu einem Commit (#2588), solange issues.blame.pullRequests an ist.</summary>
+procedure AddCommitPulls(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<TAtlasIdeIssues>);
+begin
+  AHooks.CommitPulls :=
+    function: IAtlasCommitPulls
+    var
+      mIssues: TAtlasIdeIssues;
+    begin
+      Result := nil;
+      mIssues := ASession();
+      if TAtlasSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) and (mIssues.Services.Preview <> nil) then
+      begin
+        Result := mIssues.Services.Preview.CommitPulls;
+      end;
     end;
 end;
 
@@ -148,6 +166,7 @@ begin
       Result := TAtlasTrackerShellMentions.Current;
     end;
   AddLookups(Result, ASession);
+  AddCommitPulls(Result, ASession);
   AddActions(Result, ASession);
   AddResults(Result);
 end;
