@@ -155,9 +155,9 @@ type
       TAtlasChangesCheckResult;
     /// <summary>Clean oder Findings zum fertigen AResult; Idle, wenn keine Datei geprüft wurde.</summary>
     function StatusOf(const AResult: TAtlasChangesCheckResult): TAtlasChangesCheckStatus;
-    /// <summary>Liest der Server den Text von AFileName? Nur dann gehört ein ungespeicherter Stand in die Anfrage.
-    /// </summary>
-    function NeedsText(const AFileName: string): Boolean;
+    /// <summary>Ungespeicherte Dateien aus AModified, deren Text in die Anfrage gehört: Quelltexte und Formulare, die
+    /// der Server nicht schon mit ASynced kennt.</summary>
+    function Unsent(const AModified, ASynced: TArray<string>): TArray<string>;
     /// <summary>Liegt AFileName in der geprüften Arbeitskopie?</summary>
     function Covers(const AResult: TAtlasChangesCheckResult; const AFileName: string): Boolean;
     /// <summary>Größe und Schreibzeit aller Dateien von AResult als Vergleichstext; '' ohne Dateien. Liest die Platte:

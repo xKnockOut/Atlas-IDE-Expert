@@ -44,7 +44,10 @@ type
     /// <summary>Texte braucht der Server von Units, Include-Dateien und Formularen, nicht von .dproj oder .md.
     /// </summary>
     [Test]
-    procedure NeedsTextOfSourcesAndForms;
+    procedure UnsentAreSourcesAndForms;
+    /// <summary>Was der Server schon kennt, geht nicht noch einmal mit.</summary>
+    [Test]
+    procedure UnsentLeavesOutSynced;
     /// <summary>Zur Arbeitskopie gehört, was unter der Wurzel liegt, gleich mit welchem Trenner.</summary>
     [Test]
     procedure CoversFilesBelowRoot;
@@ -190,15 +193,21 @@ begin
     TAtlasChangesCheckSeverity.Hint)])).State = TAtlasChangesCheckState.Idle, 'nur nicht geprüfte');
 end;
 
-procedure TAtlasChangesCheckPlanTests.NeedsTextOfSourcesAndForms;
+procedure TAtlasChangesCheckPlanTests.UnsentAreSourcesAndForms;
 begin
-  Assert.IsTrue(FPlan.NeedsText('C:\Kasse\Kasse.PAS'), '.pas');
-  Assert.IsTrue(FPlan.NeedsText('C:\Kasse\Kasse.dpr'), '.dpr');
-  Assert.IsTrue(FPlan.NeedsText('C:\Kasse\Schalter.inc'), '.inc');
-  Assert.IsTrue(FPlan.NeedsText('C:\Kasse\Maske.dfm'), '.dfm');
-  Assert.IsTrue(FPlan.NeedsText('C:\Kasse\Maske.fmx'), '.fmx');
-  Assert.IsFalse(FPlan.NeedsText('C:\Kasse\Kasse.dproj'), '.dproj');
-  Assert.IsFalse(FPlan.NeedsText('C:\Kasse\LIESMICH.md'), '.md');
+  Assert.AreEqual('C:\Kasse\Kasse.PAS|C:\Kasse\Kasse.dpr|C:\Kasse\Schalter.inc|C:\Kasse\Maske.dfm|C:\Kasse\Maske.fmx',
+    string.Join('|', FPlan.Unsent(TArray<string>.Create('C:\Kasse\Kasse.PAS', 'C:\Kasse\Kasse.dproj',
+    'C:\Kasse\Kasse.dpr', 'C:\Kasse\Schalter.inc', 'C:\Kasse\LIESMICH.md', 'C:\Kasse\Maske.dfm',
+    'C:\Kasse\Maske.fmx'), nil)));
+end;
+
+procedure TAtlasChangesCheckPlanTests.UnsentLeavesOutSynced;
+begin
+  Assert.AreEqual('C:\Kasse\Bon.pas', string.Join('|', FPlan.Unsent(
+    TArray<string>.Create('C:\Kasse\Kasse.pas', 'C:\Kasse\Bon.pas'),
+    TArray<string>.Create('C:\Kasse\Lager.pas', 'C:\Kasse\Kasse.pas'))));
+  Assert.AreEqual(0, Integer(Length(FPlan.Unsent(nil, TArray<string>.Create('C:\Kasse\Kasse.pas')))),
+    'nichts ungespeichert');
 end;
 
 procedure TAtlasChangesCheckPlanTests.CoversFilesBelowRoot;

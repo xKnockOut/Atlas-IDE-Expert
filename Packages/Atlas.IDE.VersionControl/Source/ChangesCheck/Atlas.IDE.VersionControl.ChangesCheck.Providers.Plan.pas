@@ -26,7 +26,7 @@ type
     /// <inheritdoc/>
     function StatusOf(const AResult: TAtlasChangesCheckResult): TAtlasChangesCheckStatus;
     /// <inheritdoc/>
-    function NeedsText(const AFileName: string): Boolean;
+    function Unsent(const AModified, ASynced: TArray<string>): TArray<string>;
     /// <inheritdoc/>
     function Covers(const AResult: TAtlasChangesCheckResult; const AFileName: string): Boolean;
     /// <inheritdoc/>
@@ -57,6 +57,28 @@ begin
   begin
     Result := Format('%d:%s', [mFound.Size, FormatDateTime('yyyymmddhhnnsszzz', mFound.TimeStamp)]);
     System.SysUtils.FindClose(mFound);
+  end;
+end;
+
+/// <summary>Liest der Server den Text von AFileName? Projektdateien (.dproj) und anderes liest er nur von der Platte.
+/// </summary>
+function NeedsText(const AFileName: string): Boolean;
+var
+  mExtension: string;
+begin
+  mExtension := ExtractFileExt(AFileName);
+  Result := TAtlasSourceFiles.IsPascal(AFileName) or SameText(mExtension, '.dfm') or SameText(mExtension, '.fmx');
+end;
+
+/// <summary>Steht AFileName in AFiles?</summary>
+function InList(const AFileName: string; const AFiles: TArray<string>): Boolean;
+var
+  mFileName: string;
+begin
+  Result := False;
+  for mFileName in AFiles do
+  begin
+    Result := Result or SameFileName(mFileName, AFileName);
   end;
 end;
 
@@ -117,12 +139,18 @@ begin
   end;
 end;
 
-function TAtlasChangesCheckPlan.NeedsText(const AFileName: string): Boolean;
+function TAtlasChangesCheckPlan.Unsent(const AModified, ASynced: TArray<string>): TArray<string>;
 var
-  mExtension: string;
+  mFileName: string;
 begin
-  mExtension := ExtractFileExt(AFileName);
-  Result := TAtlasSourceFiles.IsPascal(AFileName) or SameText(mExtension, '.dfm') or SameText(mExtension, '.fmx');
+  Result := nil;
+  for mFileName in AModified do
+  begin
+    if NeedsText(mFileName) and not InList(mFileName, ASynced) then
+    begin
+      Result := Result + [mFileName];
+    end;
+  end;
 end;
 
 function TAtlasChangesCheckPlan.Covers(const AResult: TAtlasChangesCheckResult; const AFileName: string): Boolean;
