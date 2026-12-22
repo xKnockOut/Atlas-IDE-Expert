@@ -176,6 +176,7 @@ Back to the [README](../../../README.md)
   - click opens the preview, double-click starts the issue
 - A *Sprint* section on the start page (`welcomePage.sprint`):
   - current sprint with days left, own numbers, "team left" and a burndown
+  - with YouTrack the burndown follows the report of the sprint, so it also drops when issues are removed or estimates are reduced (`issues.sprint.report`); Atlas only reads the report and calculates the line itself without one
   - compared with the previous sprint plus the velocity of the last three sprints
   - clicking the numbers filters "My issues"
 
