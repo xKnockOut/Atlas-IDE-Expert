@@ -278,6 +278,24 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
 - **Change marks** in the gutter against Git HEAD or SVN BASE
 
+### Differences by structure (#3954, `vcs.structureView`)
+
+<a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:
+
+```text
+~  TKasse.Buchen               changed (+12 −4)
+→  TKasse.ParseBon             moved to Kasse.Bon.pas, body unchanged
+✎  FTimeout → FTimeoutMs       renamed only, 7 places
++  TKasse.Storno               added
+4 changes · 18 unchanged, hidden
+```
+
+- Below the list: the line difference of the selected element only; for an identifier replaced everywhere, its places with line numbers.
+- Enter or double-click shows the place in the editor, “Line compare …” (Ctrl+T) both versions of the whole file.
+- Atlas says “moved to …” only when comparing the working copy with HEAD or BASE: only then it is certain which other units belong to the same change (at most 50). For backups and older versions the element is listed as removed.
+- If a version cannot be read because of a syntax error, if it is not Delphi source, or if the Atlas server is not running, the window names the reason and shows the line compare below.
+- The comparison runs in the background on the Atlas server; the IDE does not wait for it.
+
 ### Branch overview and cleanup (#2586, groundwork)
 
 Groundwork for the "Branches" window; the window itself follows. Already settled:

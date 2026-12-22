@@ -12389,6 +12389,16 @@
       "x-control": "Zahl (1–300)",
       "x-issue": "#1285"
     },
+    "VcsStructureView": {
+      "type": "boolean",
+      "default": true,
+      "description": "Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten: zeigt Änderungen je Klasse und Methode (geändert, neu, entfernt, verschoben, umbenannt) statt Zeile für Zeile, darunter den Zeilenunterschied nur des gewählten Elements. Aus = nur die Betrachter der IDE.",
+      "x-key": "vcs.structureView",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen Betrachter „Atlas (Struktur)“",
+      "x-issue": "#3954"
+    },
     "VcsProjects": {
       "type": "array",
       "default": [],

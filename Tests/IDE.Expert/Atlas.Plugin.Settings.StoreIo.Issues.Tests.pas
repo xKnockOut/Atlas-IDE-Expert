@@ -314,6 +314,21 @@ begin
   mLoaded.Load(AStore);
   Assert.AreEqual('with', mLoaded.VcsExternalsUpdate);
 end;
+/// <summary>#3954: vcs.structureView in der Registry.</summary>
+procedure VcsStructureViewOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsStructureView);
+  mSettings.VcsStructureView := False;
+  mSettings.Save(AStore);
+  Assert.AreEqual(0, ARegistry.ReadInteger('VcsStructureView', 1));
+  Assert.IsFalse(ARouted.Text.Contains('structureView'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsStructureView);
+end;
 procedure TAtlasIssueSettingsTests.VcsSettingsGoToGlobalFile;
 var
   mRegistry, mStore: IAtlasSettingsStore;
@@ -327,6 +342,7 @@ begin
   VcsBranchSvnOptions(mRegistry, mStore, mRouted);
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
+  VcsStructureViewOption(mRegistry, mStore, mRouted);
 end;
 /// <summary>Meine Issues (#765): Vorgaben für Meldungen, Anhängen und die Namen des Beginnens.</summary>
 procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);

@@ -179,6 +179,7 @@ uses
   Atlas.ToolsApi.Theme.Symbol.Tests in 'Plugin\Atlas.ToolsApi.Theme.Symbol.Tests.pas',
   Atlas.ToolsApi.Windows.DockWindow.Tests in 'Plugin\Atlas.ToolsApi.Windows.DockWindow.Tests.pas',
   Atlas.ToolsApi.Windows.FrameDock.Tests in 'Plugin\Atlas.ToolsApi.Windows.FrameDock.Tests.pas',
+  Atlas.ToolsApi.Files.DiffViewer.Tests in 'Plugin\Atlas.ToolsApi.Files.DiffViewer.Tests.pas',
   Atlas.ToolsApi.Windows.Messages.Tests in 'Plugin\Atlas.ToolsApi.Windows.Messages.Tests.pas';
 
 // Atlas-Symbol (#751) für die Tests des Symbols.

@@ -3278,6 +3278,9 @@ type
     property VcsSvnPath: string read FVcs.VcsSvnPath write FVcs.VcsSvnPath;
     /// <summary>Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285, vcs.timeoutSeconds, 1–300).</summary>
     property VcsTimeoutSeconds: Integer read FVcs.VcsTimeoutSeconds write FVcs.VcsTimeoutSeconds;
+    /// <summary>Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954, vcs.structureView). Persönlich (Registry).
+    /// </summary>
+    property VcsStructureView: Boolean read FVcs.VcsStructureView write FVcs.VcsStructureView;
     /// <summary>Persönliche Art und Hauptbranch je Delphi-Projekt (#1286, vcs.projects) als JSON-Liste mit match,
     /// provider und mainBranch; liegt in settings.json, gelesen mit TAtlasVcsProjects. '[]' = keine.</summary>
     property VcsProjects: string read FVcs.VcsProjects write FVcs.VcsProjects;

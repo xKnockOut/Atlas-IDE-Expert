@@ -121,6 +121,12 @@
         <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas"/>
         <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas"/>
         <DCCReference Include="Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Service.pas"/>
+        <DCCReference Include="Source\StructureView\Atlas.IDE.VersionControl.StructureView.Contract.pas"/>
+        <DCCReference Include="Source\StructureView\Atlas.IDE.VersionControl.StructureView.Units.pas"/>
+        <DCCReference Include="Source\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.View.pas"/>
+        <DCCReference Include="Source\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.Frame.pas"/>
+        <DCCReference Include="Source\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.Service.pas"/>
         <DCCReference Include="Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Flow.pas"/>
@@ -141,6 +147,7 @@
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Markers.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LineChanges.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FormCompare.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.StructureView.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commands.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.VersionControl.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Service.pas"/>

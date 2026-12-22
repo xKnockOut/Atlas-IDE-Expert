@@ -223,6 +223,24 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
+### Unterschiede nach Struktur (#3954, `vcs.structureView`)
+
+<a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:
+
+```text
+~  TKasse.Buchen               geändert (+12 −4)
+→  TKasse.ParseBon             verschoben nach Kasse.Bon.pas, Rumpf gleich
+✎  FTimeout → FTimeoutMs       nur umbenannt, 7 Stellen
++  TKasse.Storno               neu
+4 Änderungen · 18 unverändert, ausgeblendet
+```
+
+- Unten steht der Zeilenunterschied nur des gewählten Elements, bei einem überall ersetzten Bezeichner die Stellen mit Zeilennummer.
+- Enter oder Doppelklick zeigt die Stelle im Editor, „Zeilenvergleich …“ (Strg+T) beide Stände der ganzen Datei.
+- „Verschoben nach …“ nennt Atlas nur beim Vergleich der Arbeitskopie mit HEAD bzw. BASE: Nur dann steht fest, welche anderen Units zur selben Änderung gehören (höchstens 50). Bei Sicherungen und älteren Fassungen steht das Element als entfernt.
+- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es kein Delphi-Quelltext oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
+- Der Vergleich läuft im Hintergrund auf dem Atlas-Server; die IDE wartet nicht darauf.
+
 ### Branch-Übersicht und Aufräumen (#2586, Grundlage)
 
 Grundlage für das Fenster „Branches“; das Fenster selbst folgt. Was bereits feststeht:

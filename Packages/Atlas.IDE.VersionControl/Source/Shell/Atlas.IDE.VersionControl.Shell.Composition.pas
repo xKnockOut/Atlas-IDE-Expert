@@ -10,6 +10,8 @@
 ///   IAtlasVcsDialogs (Atlas.IDE.Base.Foundation.VersionControl) bei
 ///   TAtlasIdeVcs (Base) ein, Stop nimmt beides zurück und hält den
 ///   Hintergrundlauf an (Regel 3);
+/// - den Teil „VcsStructureView“: Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954), abschaltbar mit
+///   vcs.structureView;
 /// - die Befehle und Menüeinträge des Moduls, darunter „Formular vergleichen …“ (#2583);
 /// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
 /// Serverbefehle (Index neu aufbauen nach einem Branch mit geänderten
@@ -37,8 +39,11 @@ uses
   Atlas.IDE.VersionControl.Shell.LineChanges,
   Atlas.IDE.VersionControl.Shell.FormCompare,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.Shell.StructureView,
+  Atlas.IDE.VersionControl.StructureView.Hosting.Service,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
@@ -119,6 +124,30 @@ begin
   Result := GStarted;
 end;
 
+/// <summary>Betrachter „Atlas (Struktur)“ (#3954): nur im normalen Betrieb und solange er eingeschaltet ist.</summary>
+function StructureViewWanted(ALevel: TAtlasSafeLevel): Boolean;
+begin
+  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.VcsStructureView;
+end;
+
+/// <summary>Ist der Betrachter angemeldet?</summary>
+function StructureViewStarted: Boolean;
+begin
+  Result := TAtlasIdeStructureView.Installed;
+end;
+
+/// <summary>Betrachter und Fenster anmelden.</summary>
+procedure StartStructureView;
+begin
+  TAtlasVcsShellStructureView.Start(GScope, TAtlasVcsServiceAdapter.Create);
+end;
+
+/// <summary>Betrachter und Fenster abmelden.</summary>
+procedure StopStructureView;
+begin
+  TAtlasVcsShellStructureView.Stop;
+end;
+
 { Anmeldung }
 
 function ModuleHooks: TAtlasVcsModuleHooks;
@@ -140,12 +169,16 @@ begin
     begin
       TAtlasIdeLineChanges.ThemeChanged;
       TAtlasIdeFormCompare.ThemeChanged;
+      TAtlasIdeStructureView.ThemeChanged;
     end;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
 begin
-  Result := [TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs)];
+  Result := TArray<IAtlasFeaturePart>.Create(
+    TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs),
+    TAtlasFeaturePart.When('VcsStructureView', StructureViewWanted, StructureViewStarted,
+      StartStructureView, StopStructureView));
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

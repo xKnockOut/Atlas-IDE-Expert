@@ -213,6 +213,7 @@ contains
   Atlas.ToolsApi.EditorBars.Order in '..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Order.pas',
   Atlas.ToolsApi.EditorBars.Placement in '..\Atlas.ToolsApi\Source\EditorBars\Atlas.ToolsApi.EditorBars.Placement.pas',
   Atlas.ToolsApi.Files.OpenWatch in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas',
+  Atlas.ToolsApi.Files.DiffViewer in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.DiffViewer.pas',
   Atlas.ToolsApi.Files.ProjectOptions in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptions.pas',
   Atlas.ToolsApi.Files.ProjectOptionsPage in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectOptionsPage.pas',
   Atlas.ToolsApi.Files.ProjectPaths in '..\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.ProjectPaths.pas',

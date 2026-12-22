@@ -42,7 +42,7 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand);
+    SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView);
 
   TAtlasVcsShellTexts = class
   public
@@ -175,7 +175,8 @@ const
      'Konsole offen – nach dem Schließen prüft Atlas erneut.',
      'keine Arbeitskopie im Ordner',
      'Versionsverwaltung',
-     'Formular vergleichen …'),
+     'Formular vergleichen …',
+     'Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten'),
     ('Kind',
      'Version control:',
      'Off',
@@ -291,7 +292,8 @@ const
      'Console open – Atlas checks again after it is closed.',
      'no working copy in the folder',
      'Version control',
-     'Compare form …'));
+     'Compare form …',
+     'Offer the viewer “Atlas (structure)” for differences in the IDE history'));
 
 { TAtlasVcsShellTexts }
 
