@@ -5,8 +5,8 @@
 /// git bzw. svn fehlt. Alle Aufrufe kehren sofort ohne Prozess zurück und
 /// liefern keine Versionsangaben, nie einen Fehler; Outcome sagt, warum. Das
 /// gilt auch für IAtlasVcsLocalWork (#762), IAtlasVcsIncoming (#755) und
-/// IAtlasVcsUpdate (#764), IAtlasVcsBranching (#765), IAtlasVcsLineHistory (#1275) und
-/// IAtlasVcsHistory (#1269).
+/// IAtlasVcsUpdate (#764), IAtlasVcsBranching (#765), IAtlasVcsLineHistory (#1275),
+/// IAtlasVcsHistory (#1269) und IAtlasVcsComparison (#898).
 /// Ein Null-Objekt ist ein Newable und liegt deshalb im Root des Features: Auch Atlas.IDE.Base.Core.VersionControl
 /// legt es ohne Modul an, Providers erzeugt weiter nur die Composition.</remarks>
 unit Atlas.VersionControl.Repository.Null;
@@ -15,11 +15,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison;
 
 type
   TAtlasNullVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
-    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsLineHistory, IAtlasVcsHistory)
+    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsComparison)
   private
     FOutcome: TAtlasVcsOutcome;
   public
@@ -107,6 +108,13 @@ type
       out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
+      out AContent: TBytes): TAtlasVcsOutcome;
+    { IAtlasVcsComparison }
+    /// <inheritdoc/>
+    function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
+      out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
       out AContent: TBytes): TAtlasVcsOutcome;
     /// <summary>Grund der leeren Umsetzung, den jeder Aufruf liefert.</summary>
     property Outcome: TAtlasVcsOutcome read FOutcome;
@@ -333,6 +341,20 @@ end;
 
 function TAtlasNullVersionControl.ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile;
   ABefore: Boolean; out AContent: TBytes): TAtlasVcsOutcome;
+begin
+  AContent := nil;
+  Result := FOutcome;
+end;
+
+function TAtlasNullVersionControl.ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
+  out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
+begin
+  AStand := TAtlasVcsBaseStand.Make('', '');
+  Result := FOutcome;
+end;
+
+function TAtlasNullVersionControl.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
+  out AContent: TBytes): TAtlasVcsOutcome;
 begin
   AContent := nil;
   Result := FOutcome;

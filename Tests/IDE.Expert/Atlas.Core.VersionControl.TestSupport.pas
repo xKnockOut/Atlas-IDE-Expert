@@ -9,7 +9,44 @@ uses
   DUnitX.TestFramework,
   Atlas.VersionControl.Repository.Contract;
 
+const
+  cHash1 = '1979e3d795214220705682d5b0b63c8f3b7e66d7';
+  cHash2 = '35b70b0b58543816b60892fa1b872449fdc3886b';
+  // Aufgezeichnet mit git 2.43: log --all --fixed-strings --regexp-ignore-case --grep=atl-12
+  // --format=%x1e%H%x00%ct%x00%an%x00%B --name-status -z --no-renames (neuester zuerst).
+  cGitHistorySample =
+    #$1E'28358feaf94440dbfe2fcc3aa2cb742e2d972f37'#0'1761603600'#0'Marco B'#0'ATL-12: weiter'#10#0#10 +
+    'M'#0'A.pas'#0'A'#0'Neu.pas'#0'D'#0'src/B.pas'#0 +
+    #$1E'7637c6cf53522335c876c98aef9a32861d4dc147'#0'1761600000'#0'Marco B'#0'ATL-12 Erster Stand'#10#10 +
+    'Zweite Zeile'#10#0#10'A'#0'A.pas'#0'A'#0'src/B.pas'#0;
+
 type
+  /// <summary>Prozessläufer-Ersatz: antwortet nach einem Teil der Befehlszeile (erster passender Eintrag), sonst
+  /// leer mit Exit-Code 0.</summary>
+  TVcsPartRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  private
+    FCalls: TArray<string>;
+    FInputs: TArray<string>;
+    FParts: TArray<string>;
+    FAnswers: TArray<TBytes>;
+    FExitCodes: TArray<Integer>;
+    procedure Add(const APart: string; const ABytes: TBytes; AExitCode: Integer);
+  public
+    /// <summary>Ausgabe AText (UTF-8) für Befehlszeilen, die APart enthalten.</summary>
+    procedure Answer(const APart, AText: string); overload;
+    /// <summary>Ausgabe ABytes für Befehlszeilen, die APart enthalten.</summary>
+    procedure Answer(const APart: string; const ABytes: TBytes); overload;
+    /// <summary>Exit-Code 1 für Befehlszeilen, die APart enthalten.</summary>
+    procedure Fail(const APart: string);
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <summary>Befehlszeilen in der Reihenfolge der Aufrufe.</summary>
+    property Calls: TArray<string> read FCalls;
+    /// <summary>Je Aufruf der Inhalt der Datei im letzten Argument (UTF-8), '' ohne Datei.</summary>
+    property Inputs: TArray<string> read FInputs;
+  end;
+
   /// <summary>Antwortet je Unterbefehl (erstes Argument, das nicht mit "-" beginnt und nicht auf -c folgt); eine
   /// Antwort für „Unterbefehl Ziel“ (letztes Argument ohne "-") gilt vor der für den Unterbefehl allein.</summary>
   TFakeRunner = class(TInterfacedObject, IAtlasVcsRunner)
@@ -35,22 +72,8 @@ type
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
-const
-  cHash1 = '1979e3d795214220705682d5b0b63c8f3b7e66d7';
-  cHash2 = '35b70b0b58543816b60892fa1b872449fdc3886b';
-  // Aufgezeichnet mit git 2.43: log --all --fixed-strings --regexp-ignore-case --grep=atl-12
-  // --format=%x1e%H%x00%ct%x00%an%x00%B --name-status -z --no-renames (neuester zuerst).
-  cGitHistorySample =
-    #$1E'28358feaf94440dbfe2fcc3aa2cb742e2d972f37'#0'1761603600'#0'Marco B'#0'ATL-12: weiter'#10#0#10 +
-    'M'#0'A.pas'#0'A'#0'Neu.pas'#0'D'#0'src/B.pas'#0 +
-    #$1E'7637c6cf53522335c876c98aef9a32861d4dc147'#0'1761600000'#0'Marco B'#0'ATL-12 Erster Stand'#10#10 +
-    'Zweite Zeile'#10#0#10'A'#0'A.pas'#0'A'#0'src/B.pas'#0;
-
 /// <summary>Wurzel der Arbeitskopie für die Plattform.</summary>
 function Root: string;
-
-/// <summary>AText als UTF-8 ohne BOM.</summary>
-function Utf8Bytes(const AText: string): TBytes;
 
 /// <summary>Voller Pfad zu ARelative unter Root.</summary>
 function Under(const ARelative: string): string;
@@ -247,15 +270,14 @@ const
     '</list>'#10 +
     '</lists>'#10;
 
+/// <summary>AText als UTF-8 ohne BOM.</summary>
+function Utf8Bytes(const AText: string): TBytes;
+
 implementation
 
 uses
+  System.IOUtils,
   Atlas.Tests.Files;
-
-function Root: string;
-begin
-  Result := TTestData.ProjectRoot('Kunde');
-end;
 
 function Utf8Bytes(const AText: string): TBytes;
 begin
@@ -365,6 +387,82 @@ begin
       Result := TAtlasVcsRunResult.Make(FailOutcomes[mIndex], 1, nil);
     end;
   end;
+end;
+
+{ TVcsPartRunner }
+
+procedure TVcsPartRunner.Add(const APart: string; const ABytes: TBytes; AExitCode: Integer);
+begin
+  FParts := FParts + [APart];
+  SetLength(FAnswers, Length(FAnswers) + 1);
+  FAnswers[High(FAnswers)] := ABytes;
+  FExitCodes := FExitCodes + [AExitCode];
+end;
+
+procedure TVcsPartRunner.Answer(const APart, AText: string);
+begin
+  Add(APart, TEncoding.UTF8.GetBytes(AText), 0);
+end;
+
+procedure TVcsPartRunner.Answer(const APart: string; const ABytes: TBytes);
+begin
+  Add(APart, ABytes, 0);
+end;
+
+procedure TVcsPartRunner.Fail(const APart: string);
+begin
+  Add(APart, nil, 1);
+end;
+
+function TVcsPartRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mIndex: Integer;
+  mLine, mInput: string;
+begin
+  mLine := string.Join(' ', AArguments);
+  mInput := '';
+  if (Length(AArguments) > 0) and FileExists(AArguments[High(AArguments)]) then
+  begin
+    mInput := TEncoding.UTF8.GetString(TFile.ReadAllBytes(AArguments[High(AArguments)]));
+  end;
+  FCalls := FCalls + [mLine];
+  FInputs := FInputs + [mInput];
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, nil);
+  for mIndex := 0 to High(FParts) do
+  begin
+    if Pos(FParts[mIndex], mLine) > 0 then
+    begin
+      Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, FExitCodes[mIndex], FAnswers[mIndex]);
+      Break;
+    end;
+  end;
+end;
+
+function Root: string;
+begin
+  Result := TTestData.ProjectRoot('Kunde');
+end;
+
+function Under(const ARelative: string): string;
+begin
+  Result := Root + PathDelim + StringReplace(ARelative, '/', PathDelim, [rfReplaceAll]);
+end;
+
+function GitStatusSample: string;
+begin
+  // Aufgezeichnet mit git 2.43: "git status --porcelain=v2 --branch -z --untracked-files=all" nach
+  // git mv B.pas C.pas, Änderung an A.pas, gelöschter Datei mit Umlaut und Leerzeichen und zwei neuen Dateien.
+  Result :=
+    '# branch.oid ' + cHash1 + #0 +
+    '# branch.head main' + #0 +
+    '1 .M N... 100644 100644 100644 ' + cHash2 + ' ' + cHash2 + ' A.pas' + #0 +
+    '2 R. N... 100644 100644 100644 587be6b4c3f93f93c489c0111bba5596147a26cb ' +
+    '587be6b4c3f93f93c489c0111bba5596147a26cb R100 C.pas' + #0 + 'B.pas' + #0 +
+    '1 .D N... 100644 100644 000000 975fbec8256d3e8a3797e7a3611380f27c49f4ac ' +
+    '975fbec8256d3e8a3797e7a3611380f27c49f4ac ' + #$00DC + ' m.pas' + #0 +
+    '? Neu.pas' + #0 +
+    '? sub/Q.pas' + #0;
 end;
 
 end.
