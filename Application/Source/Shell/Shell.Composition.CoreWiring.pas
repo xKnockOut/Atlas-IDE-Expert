@@ -281,13 +281,18 @@ begin
     begin
       Result := (AParts.Connection <> nil) and AParts.Connection.Queue(AWork);
     end;
-  // Danach fragt die IDE-Seite nach den Mitgliedern der Units ohne Quelltext.
+  // Danach fragt die IDE-Seite nach den Mitgliedern der Units ohne Quelltext, und der Namensindex der Bibliothek
+  // wird aufgebaut.
   Result.IndexFinished :=
     procedure
     begin
       if AParts.IdeArea <> nil then
       begin
         AParts.IdeArea.Ide.IndexFinished;
+      end;
+      if AParts.CodeArea <> nil then
+      begin
+        AParts.CodeArea.IndexFinished;
       end;
     end;
 end;

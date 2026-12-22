@@ -39,6 +39,13 @@ Einstellung: `build.summary`
 - Ampel: in Ordnung, Hinweis (unveränderte Version, fehlende Symbolgrößen, ohne DPI-Unterstützung), Verstoß, unbekannt (nicht lesbar) und aus
 - `buildPipeline.delivery.checks` schaltet Punkte ein oder ab: `release, version, manifest, icon, resources, deployment`; nur die genannten gelten, `-icon` schaltet einen Punkt ab, leer = alle
 
+### Build-Ereignisse im Blick
+
+- der Befehl „Build-Ereignisse anzeigen“ (`buildPipeline.buildEvents`, Vorgabe an) zeigt Pre-Build-, Pre-Link- und Post-Build-Ereignis des aktiven Projekts in der aktiven Konfiguration und Plattform im Meldungsfenster, ohne zu bauen (#3950)
+- die Befehle stehen so da, wie die IDE sie auswertet; bietet die IDE das nicht an, kommen sie aus den Projektoptionen, die letzte Zeile nennt die Quelle
+- darunter die Befunde wie im Release-Wächter: absoluter Pfad außerhalb des Projektordners, Dateibefehl ohne Fehlerprüfung, Ereignis nur in einer der Konfigurationen; verglichen wird mit Debug, in Debug mit der Release-Konfiguration
+- ein Hinweis steht am Ereignis, wenn ein Fehler den Build nicht abbricht
+
 ### Quelltextstand als Include-Datei
 
 - mit `build.sourceInfo` schreibt Atlas vor `make` und `build` die Datei `<Projekt>.BuildInfo.inc` neben die `.dproj` (nicht für Hintergrundprüfungen, Syntaxprüfung und Aufträge von KI-Assistenten; Name in `build.sourceInfo.file`) (#2628)

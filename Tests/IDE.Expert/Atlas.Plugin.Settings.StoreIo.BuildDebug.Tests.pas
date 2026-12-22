@@ -50,6 +50,10 @@ type
     /// Trimmen, Speichern und Laden.</summary>
     [Test]
     procedure DeliveryPageOptions;
+    /// <summary>Abschnitt „Build-Ereignisse“ (#3950): buildPipeline.buildEvents (Vorgabe an), Speichern und Laden.
+    /// </summary>
+    [Test]
+    procedure BuildEventsViewOption;
     /// <summary>Stufe der Prüfung je Branch (#2634): build.gateByBranch mit Vorgabe (leer), Normalisieren, Speichern
     /// und Laden.</summary>
     [Test]
@@ -882,6 +886,21 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.DebugCaptureConsole);
+end;
+
+procedure TAtlasBuildDebugSettingsTests.BuildEventsViewOption;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.BuildEventsView, 'Vorgabe an');
+  mSettings.BuildEventsView := False;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.BuildEventsView, 'gespeichert und geladen');
 end;
 
 procedure TAtlasBuildDebugSettingsTests.DeliveryPageOptions;

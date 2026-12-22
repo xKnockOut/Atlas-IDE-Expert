@@ -2,8 +2,8 @@
 /// <remarks>
 /// Anmeldung der eingebauten Prüfregeln für Compiler und Quelltext (Fallen, die dcc anders liest als gemeint, Hinweise
 /// des
-/// Compilers, Delphi-Semantik, Zeilenumbrüche, Migration nach Win64 und Unicode, Zeichen im Quelltext, unsicherer Code,
-/// Assembler). Rules.Builtin ruft die Registration-Units
+/// Compilers, Delphi-Semantik, Zeilenumbrüche, Merge-Konflikte, Migration nach Win64 und Unicode, Zeichen im
+/// Quelltext, unsicherer Code, Assembler). Rules.Builtin ruft die Registration-Units
 /// nacheinander auf; eine je Thema.
 /// </remarks>
 unit Rules.Builtin.Registration.Compiler;
@@ -27,6 +27,7 @@ uses
   Rules.Builtin.DelphiSemantics,
   Rules.Builtin.InactiveBranches,
   Rules.Builtin.LineBreaks,
+  Rules.Builtin.MergeConflicts,
   Rules.Builtin.Migration,
   Rules.Builtin.Unicode,
   Rules.Builtin.UnsafeCode,
@@ -42,6 +43,7 @@ begin
   RegisterDelphiSemanticsRules(ARegistry);
   RegisterInactiveBranchRules(ARegistry);
   RegisterLineBreakRules(ARegistry);
+  RegisterMergeConflictRules(ARegistry);
   RegisterMigrationRules(ARegistry);
   RegisterUnicodeRules(ARegistry);
   RegisterUnsafeCodeRules(ARegistry);

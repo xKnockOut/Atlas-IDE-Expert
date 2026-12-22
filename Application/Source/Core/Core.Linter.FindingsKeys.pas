@@ -53,7 +53,11 @@ type
     /// </summary>
     function HullOf(AGraph: TUsesGraph; ANode: Integer; const AUnits: TDictionary<string, TUnitIndex>;
       AVisible: TDictionary<Integer, string>): string;
+    /// <summary>Füllt FInputs für jede Projekt-Unit aus AUnits (Bibliotheks-Units zählen nicht); ANamespaces für
+    /// uses-Namen ohne Präfix.</summary>
     procedure AddInputs(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
+    /// <summary>Setzt FProjectKey und FLibraryKey aus Datei und Hash der Units, bei Projekt-Units auch aus dem Stand
+    /// ihrer Include-Dateien; unabhängig von der Reihenfolge in AUnits.</summary>
     procedure AddTotals(const AUnits: TArray<TUnitIndex>);
   public
     /// <summary>Schlüssel für die Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix.</summary>

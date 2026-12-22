@@ -3,7 +3,8 @@
 /// <remarks>
 /// Ordnerlisten der Unit-Suche (#1016, #2624): je Ordner die Units, die er enthält, getrennt nach .pas und .dcu. Der
 /// Ordner wird einmal gelesen und dann aus dem Speicher beantwortet; Ordner mit offenem Makro bleiben leer. Die Klasse
-/// ist threadsicher.</remarks>
+/// ist threadsicher; gelesen wird außerhalb der Sperre, damit ein langsames Netzlaufwerk Fragen nach anderen Ordnern
+/// nicht aufhält (#4019).</remarks>
 unit Atlas.Common.Projects.UnitListings;
 
 interface
@@ -29,8 +30,11 @@ type
     FLock: TObject;
     // Ordner (klein) -> Unit-Name (klein) -> Dateien. Unter FLock.
     FListings: TObjectDictionary<string, TDictionary<string, TUnitListedFiles>>;
-    /// <summary>Unit-Dateien in AFolder nach Unit-Name, beim ersten Zugriff gelesen und gemerkt; leer für Ordner mit
-    /// offenem Makro. Gehört der Klasse.</summary>
+    /// <summary>Unit-Dateien in AFolder nach Unit-Name, frisch gelesen; leer für Ordner mit offenem Makro. Der
+    /// Aufrufer übernimmt das Objekt.</summary>
+    function ReadFolder(const AFolder: string): TDictionary<string, TUnitListedFiles>;
+    /// <summary>Unit-Dateien in AFolder nach Unit-Name, beim ersten Zugriff gelesen und gemerkt. Gehört der Klasse.
+    /// </summary>
     function Listing(const AFolder: string): TDictionary<string, TUnitListedFiles>;
   public
     /// <summary>AListFiles liefert die Dateien eines Ordners (vollständige Pfade, mindestens .pas und .dcu); nil =
@@ -105,9 +109,29 @@ begin
   ANames.AddOrSetValue(mKey, mListed);
 end;
 
+function TUnitFolderListings.ReadFolder(const AFolder: string): TDictionary<string, TUnitListedFiles>;
+var
+  mFileName: string;
+begin
+  Result := TDictionary<string, TUnitListedFiles>.Create;
+  try
+    if Assigned(FListFiles) and not HasOpenMacro(AFolder) then
+    begin
+      for mFileName in FListFiles(AFolder) do
+      begin
+        AddListed(Result, mFileName);
+      end;
+    end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 function TUnitFolderListings.Listing(const AFolder: string): TDictionary<string, TUnitListedFiles>;
 var
-  mKey, mFileName: string;
+  mKey: string;
+  mRead: TDictionary<string, TUnitListedFiles>;
 begin
   mKey := TTextNames.FolderKey(AFolder);
   TMonitor.Enter(FLock);
@@ -116,14 +140,21 @@ begin
     begin
       Exit;
     end;
-    Result := TDictionary<string, TUnitListedFiles>.Create;
-    FListings.Add(mKey, Result);
-    if Assigned(FListFiles) and not HasOpenMacro(AFolder) then
+  finally
+    TMonitor.Exit(FLock);
+  end;
+  mRead := ReadFolder(AFolder);
+  TMonitor.Enter(FLock);
+  try
+    // Lasen zwei Threads denselben Ordner, gilt die erste Liste: Ein anderer Aufrufer kann sie schon benutzen.
+    if FListings.TryGetValue(mKey, Result) then
     begin
-      for mFileName in FListFiles(AFolder) do
-      begin
-        AddListed(Result, mFileName);
-      end;
+      mRead.Free;
+    end
+    else
+    begin
+      Result := mRead;
+      FListings.Add(mKey, Result);
     end;
   finally
     TMonitor.Exit(FLock);
