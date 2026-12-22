@@ -224,6 +224,7 @@ procedure TLinterBuildTests.TextIsTheDefault;
 begin
   Assert.AreEqual(TFindingsOutput.cExitClean, Run([]));
   Assert.Contains(TFile.ReadAllText(FOutput), 'OK    App (4 s)');
+  Assert.IsTrue(TFile.ReadAllText(FOutput).EndsWith(sLineBreak), 'die nächste Zeile der Konsole beginnt neu');
 end;
 
 procedure TLinterBuildTests.FailedProjectExitsWithOne;

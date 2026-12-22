@@ -122,7 +122,7 @@ begin
   end
   else
   begin
-    TLinterOutput.Write(AOptions, AReport.Text);
+    TLinterOutput.Write(AOptions, AReport.Text + sLineBreak);
   end;
   Result := TFindingsOutput.cExitClean;
   if not AReport.Ok then

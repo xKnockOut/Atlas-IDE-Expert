@@ -1986,7 +1986,6 @@ uses
   Atlas.IDE.Tracker.Issues.ChecklistTestLinks in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.ChecklistTestLinks.pas',
   Atlas.IDE.Tracker.Issues.ChecklistTestFlow in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.ChecklistTestFlow.pas',
   Atlas.IDE.Tracker.Issues.IssueChecklists in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueChecklists.pas',
-  Atlas.IDE.Tracker.Issues.IssueContext in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueContext.pas',
   Atlas.IDE.Tracker.Issues.IssueTests in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueTests.pas',
   Atlas.IDE.Tracker.Issues.ChecklistTestStore in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.ChecklistTestStore.pas',
   Atlas.IDE.Tracker.Issues.ChecklistTestChips in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.ChecklistTestChips.pas',
