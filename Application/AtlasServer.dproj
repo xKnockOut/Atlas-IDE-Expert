@@ -548,6 +548,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.TestUnits.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Workspaces.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Settings.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.ProjectFindings.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.RuleContext.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Ide.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Mcp.pas"/>
@@ -659,6 +660,8 @@
         <DCCReference Include="Source\Core\Core.Linter.IndexCoverage.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsCache.pas"/>
+        <DCCReference Include="Source\Core\Core.FindingsCache.pas"/>
+        <DCCReference Include="Source\Core\Core.ProjectFindings.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.LibraryNames.pas"/>

@@ -4,7 +4,8 @@
 /// Was eine Prüfung einer Datei vom Host bekommt: Projekt der Datei, Dienste des Arbeitsbereichs (Symbolindex,
 /// Unit-Suche, Projekte der Gruppe, Abfragen) und die Typen der laufenden IDE. Der Arbeitsbereich füllt sie, die
 /// Prüfregeln lesen sie; so kennt der Host die Regeln nicht und die Regeln nicht den Arbeitsbereich. Was die Regeln
-/// für Korrekturen von Refactorings brauchen, steht in Atlas.Common.Checks.Contract.Refactorings.</remarks>
+/// für Korrekturen von Refactorings brauchen, steht in Atlas.Common.Checks.Contract.Refactorings. Dazu die Ablage der
+/// Befunde über Läufe hinweg (IFindingsStore, #3957), die der Host den Prüfregeln stellt.</remarks>
 unit Atlas.Common.Checks.Contract;
 
 interface
@@ -12,6 +13,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Licenses.Contract,
   Atlas.Common.Query.Contract,
   Atlas.Common.Sbom.Contract,
@@ -29,10 +31,34 @@ type
     Declarations,
     /// <summary>Auch die Rümpfe anderer Units.</summary>
     Bodies);
+
+  /// <summary>Was ein Eintrag im Cache für eine Datei taugt; jede Stufe schließt die vorigen ein.</summary>
+  TFindingsCacheHit = (
+    /// <summary>Ganz prüfen.</summary>
+    None,
+    /// <summary>Die unit-lokalen Befunde gelten, die projektweiten Regeln rechnen neu.</summary>
+    UnitOnly,
+    /// <summary>Nur die Regeln, die fremde Rümpfe lesen, rechnen neu.</summary>
+    BodiesOnly,
+    /// <summary>Alle Befunde gelten.</summary>
+    Complete);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Reichweite der Regel mit der Kennung ARuleId.</summary>
   TRuleReachOf = reference to function(const ARuleId: string): TRuleReach;
+
+  /// <summary>Prüft eine Datei: bei None mit allen Regeln, sonst nur mit denen, die bei AHit neu rechnen, und liefert
+  /// nur deren Befunde.</summary>
+  TFindingsRun = reference to function(AHit: TFindingsCacheHit): TArray<TRuleFinding>;
+
+  /// <summary>Ablage der Befunde über Läufe hinweg (Befund-Cache, #3957), vom Host gestellt. Die Prüfregeln wissen, wie
+  /// sie eine Datei ganz oder nur mit einem Teil der Regeln prüfen (TFindingsRun), der Host, was noch gilt.</summary>
+  IFindingsStore = interface
+    ['{3D8B61F4-5A27-4C9E-B1D0-7E42A96C38F5}']
+    /// <summary>Befunde der Datei AFileName (absolut) mit dem Inhalt AText: aus der Ablage, solange sie gelten, sonst
+    /// mit ARun gerechnet und aufgenommen. Ausnahmen aus ARun gehen durch. Threadsicher.</summary>
+    function Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+  end;
 
   /// <summary>Typen, die die laufende IDE aus ihren geladenen Packages kennt (RTTI der BPLs, über
   /// RegisterComponents angemeldete Komponenten), auch ohne Quelltext. unresolved-type und unresolved-identifier

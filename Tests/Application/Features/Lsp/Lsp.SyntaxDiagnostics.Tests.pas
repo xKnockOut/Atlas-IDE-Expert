@@ -52,6 +52,14 @@ type
     procedure PublishesWithin200MsAfterLastChange;
     [Test]
     procedure RefreshLaterBundlesCalls;
+    /// <summary>Beim Beenden fällt eine gebündelte Neuprüfung weg, und spätere Meldungen des Index bleiben ohne
+    /// Wirkung.</summary>
+    [Test]
+    procedure StopRefreshDropsPendingAndLaterCalls;
+    /// <summary>OnRefresh kommt mit und ohne Pull-Modus, und zwar vor der Neuprüfung: Gemerkte Befunde müssen dann
+    /// schon ungültig sein.</summary>
+    [Test]
+    procedure RefreshIsReportedBeforeTheCheck;
     [Test]
     procedure BuildsParamsForSnapshot;
     [Test]
@@ -373,6 +381,34 @@ begin
   end;
 end;
 
+procedure TLspSyntaxDiagnosticsTests.RefreshIsReportedBeforeTheCheck;
+var
+  mDiagnostics: TLspSyntaxDiagnostics;
+  mCalls: string;
+begin
+  mCalls := '';
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders);
+  try
+    mDiagnostics.OnRefresh :=
+      procedure
+      begin
+        mCalls := mCalls + 'refresh;';
+      end;
+    mDiagnostics.OnPullChanged :=
+      procedure
+      begin
+        mCalls := mCalls + 'pull;';
+      end;
+    mDiagnostics.Refresh;
+    Assert.AreEqual('refresh;', mCalls, 'ohne Pull-Modus');
+    mDiagnostics.PullMode := True;
+    mDiagnostics.Refresh;
+    Assert.AreEqual('refresh;refresh;pull;', mCalls, 'mit Pull-Modus');
+  finally
+    mDiagnostics.Free;
+  end;
+end;
+
 procedure TLspSyntaxDiagnosticsTests.RefreshLaterBundlesCalls;
 var
   mDiagnostics: TLspSyntaxDiagnostics;
@@ -397,6 +433,30 @@ begin
     // lsp-ignore: dunitx-fixed-sleep -- wartet die Verzögerung der Aktualisierung ab
     Sleep(TLspSyntaxDiagnostics.cRefreshDelayMs + 500);
     Assert.AreEqual(1, TInterlocked.CompareExchange(mCalls, 0, 0));
+  finally
+    mDiagnostics.Free;
+  end;
+end;
+
+procedure TLspSyntaxDiagnosticsTests.StopRefreshDropsPendingAndLaterCalls;
+var
+  mDiagnostics: TLspSyntaxDiagnostics;
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders);
+  try
+    mDiagnostics.OnRefresh :=
+      procedure
+      begin
+        TInterlocked.Increment(mCalls);
+      end;
+    mDiagnostics.RefreshLater;
+    mDiagnostics.StopRefresh;
+    mDiagnostics.RefreshLater;
+    // lsp-ignore: dunitx-fixed-sleep -- wartet die Verzögerung der Aktualisierung ab
+    Sleep(TLspSyntaxDiagnostics.cRefreshDelayMs + 300);
+    Assert.AreEqual(0, TInterlocked.CompareExchange(mCalls, 0, 0));
   finally
     mDiagnostics.Free;
   end;

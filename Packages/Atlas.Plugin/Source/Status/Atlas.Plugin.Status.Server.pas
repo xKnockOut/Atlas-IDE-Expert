@@ -27,6 +27,9 @@ type
   TAtlasServerState = (Unknown, Loading, Ready, Checking);
   /// <summary>Speicherbereiche in der Reihenfolge des Fensters.</summary>
   TAtlasServerMemoryPart = (Symbols, Usages, LibraryUnits, TreeCache, Documents, Packages, Rest);
+  /// <summary>Warum die Projektprüfung eine Datei ganz geprüft hat: noch nicht im Befund-Cache, geändert, verwendete
+  /// Unit geändert, Projekt geändert und Unterdrückungen in der Datei, projektweite Befunde anders.</summary>
+  TAtlasServerCheckReason = (New, Changed, UsedUnitChanged, Suppressions, ProjectFindings);
 {$SCOPEDENUMS OFF}
 
   TAtlasServerSlowUnit = record
@@ -49,6 +52,20 @@ type
     AverageMs: Double;
     MaxMs: Double;
     Failed: Integer;
+  end;
+
+  /// <summary>Was der Befund-Cache dem Prüflauf gebracht hat (#3957), in Dateien.</summary>
+  TAtlasServerFindingsCache = record
+    /// <summary>Befunde übernommen, nichts geprüft.</summary>
+    Reused: Integer;
+    /// <summary>Nur die projektweiten Regeln neu gerechnet.</summary>
+    ProjectRules: Integer;
+    /// <summary>Ganz geprüft.</summary>
+    Checked: Integer;
+    /// <summary>Ganz geprüfte Dateien je Grund.</summary>
+    Reasons: array[TAtlasServerCheckReason] of Integer;
+    /// <summary>False ohne gezählte Datei: Lauf ohne Befund-Cache oder älterer Server.</summary>
+    function Known: Boolean;
   end;
 
   TAtlasServerSnapshot = record
@@ -78,6 +95,8 @@ type
     CheckStarted: TDateTime;
     CheckDurationMs: Int64;
     CheckUnits: Integer;
+    /// <summary>Befund-Cache des Laufs.</summary>
+    CheckCache: TAtlasServerFindingsCache;
     SlowUnits: TArray<TAtlasServerSlowUnit>;
     SlowRules: TArray<TAtlasServerSlowRule>;
     /// <summary>Die langsamsten Anfragen (Maximum absteigend, bei Gleichstand nach Methode), höchstens
@@ -151,6 +170,36 @@ begin
   end;
 end;
 
+/// <summary>Schlüssel checkRun.cache; fehlt er oder ist er null, bleibt alles 0.</summary>
+function FindingsCacheOf(ACache: TJSONObject): TAtlasServerFindingsCache;
+const
+  cReasonKeys: array[TAtlasServerCheckReason] of string = ('new', 'changed', 'usedUnitChanged', 'suppressions',
+    'projectFindings');
+var
+  mChecked: TJSONObject;
+  mReason: TAtlasServerCheckReason;
+begin
+  Result := Default(TAtlasServerFindingsCache);
+  if ACache = nil then
+  begin
+    Exit;
+  end;
+  Result.Reused := Integer(TJsonRead.Int64Or(ACache, 'reused', 0));
+  // Der Server trennt noch nach Regeln, die fremde Rümpfe lesen; für das Fenster ist das dasselbe.
+  Result.ProjectRules := Integer(TJsonRead.Int64Or(ACache, 'bodyRules', 0) +
+    TJsonRead.Int64Or(ACache, 'projectRules', 0));
+  mChecked := TJsonRead.Obj(ACache, 'checked');
+  if mChecked = nil then
+  begin
+    Exit;
+  end;
+  Result.Checked := Integer(TJsonRead.Int64Or(mChecked, 'total', 0));
+  for mReason := Low(TAtlasServerCheckReason) to High(TAtlasServerCheckReason) do
+  begin
+    Result.Reasons[mReason] := Integer(TJsonRead.Int64Or(mChecked, cReasonKeys[mReason], 0));
+  end;
+end;
+
 procedure ReadCheckRun(var ASnapshot: TAtlasServerSnapshot; ARun: TJSONObject);
 var
   mItems: TJSONArray;
@@ -171,6 +220,7 @@ begin
   end;
   ASnapshot.CheckDurationMs := TJsonRead.Int64Or(ARun, 'durationMs', 0);
   ASnapshot.CheckUnits := Integer(TJsonRead.Int64Or(ARun, 'units', 0));
+  ASnapshot.CheckCache := FindingsCacheOf(TJsonRead.Obj(ARun, 'cache'));
   mItems := TJsonRead.Items(ARun, 'slowUnits');
   if mItems <> nil then
   begin
@@ -294,6 +344,13 @@ begin
   ASnapshot.CheckWaiting := Integer(TJsonRead.Int64Or(AQueue, 'checkWaiting', 0));
   ASnapshot.CheckRunning := Integer(TJsonRead.Int64Or(AQueue, 'checkRunning', 0));
   ASnapshot.OldestWaitMs := TJsonRead.Int64Or(AQueue, 'oldestWaitMs', 0);
+end;
+
+{ TAtlasServerFindingsCache }
+
+function TAtlasServerFindingsCache.Known: Boolean;
+begin
+  Result := Reused + ProjectRules + Checked > 0;
 end;
 
 { TAtlasServerSnapshot }

@@ -22,7 +22,9 @@ unit Rules.Scopes;
 interface
 
 uses
-  Atlas.Common.Checks.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Checks.Contract,
+  Rules.Contract;
 
 type
   TRuleScopes = record
@@ -35,6 +37,16 @@ type
     class function BodyIds: TArray<string>; static;
     /// <summary>Reichweite der Regel ARuleId (Groß-/Kleinschreibung egal).</summary>
     class function ReachOf(const ARuleId: string): TRuleReach; static;
+    /// <summary>Ab welcher Reichweite Regeln beim Treffer AHit im Befund-Cache neu rechnen; Hull (alle) bei None.
+    /// </summary>
+    class function ReachAt(AHit: TFindingsCacheHit): TRuleReach; static;
+    /// <summary>Die Regeln aus ARules ab der Reichweite AReach, dazu die, die neue Namen vorgeben (IRuleNewNames):
+    /// Korrekturen tragen so dieselben Namen wie in der Prüfung mit allen Regeln. Befunde danach mit FindingsFrom
+    /// auswählen.</summary>
+    class function RulesFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TArray<IRule>; static;
+    /// <summary>Die Befunde aus AFindings, deren Regel mindestens die Reichweite AReach hat.</summary>
+    class function FindingsFrom(AReach: TRuleReach; const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
+      static;
   end;
 
 implementation
@@ -152,6 +164,48 @@ begin
   if IndexStr(mId, cProjectIds) >= 0 then
   begin
     Result := TRuleReach.Declarations;
+  end;
+end;
+
+class function TRuleScopes.ReachAt(AHit: TFindingsCacheHit): TRuleReach;
+begin
+  case AHit of
+    TFindingsCacheHit.BodiesOnly:
+      Result := TRuleReach.Bodies;
+    TFindingsCacheHit.UnitOnly:
+      Result := TRuleReach.Declarations;
+  else
+    Result := TRuleReach.Hull;
+  end;
+end;
+
+class function TRuleScopes.RulesFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TArray<IRule>;
+var
+  mRule: IRule;
+  mNames: IRuleNewNames;
+begin
+  Result := nil;
+  for mRule in ARules do
+  begin
+    if (ReachOf(mRule.Descriptor.Id) >= AReach) or Supports(mRule, IRuleNewNames, mNames) then
+    begin
+      Result := Result + [mRule];
+    end;
+  end;
+end;
+
+class function TRuleScopes.FindingsFrom(AReach: TRuleReach; const AFindings: TArray<TRuleFinding>):
+  TArray<TRuleFinding>;
+var
+  mFinding: TRuleFinding;
+begin
+  Result := nil;
+  for mFinding in AFindings do
+  begin
+    if ReachOf(mFinding.RuleId) >= AReach then
+    begin
+      Result := Result + [mFinding];
+    end;
   end;
 end;
 

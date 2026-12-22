@@ -109,7 +109,7 @@ begin
   AServices.Recheck :=
     procedure
     begin
-      AParts.DiagnosticsArea.Pull.Changed;
+      AParts.DiagnosticsArea.Recheck;
     end;
   AServices.ForgetLibraryNames :=
     procedure

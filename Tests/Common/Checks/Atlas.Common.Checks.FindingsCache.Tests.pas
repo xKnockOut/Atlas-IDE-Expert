@@ -23,6 +23,13 @@ type
     [Test]
     procedure FileLiesBesideIndexCache;
     [Test]
+    procedure ProjectFileIsSeparate;
+    /// <summary>get_diagnostics im MCP-Modus hat eine dritte Datei.</summary>
+    [Test]
+    procedure McpFileIsSeparate;
+    [Test]
+    procedure ClearedCacheIsWritten;
+    [Test]
     procedure KeyFollowsText;
     [Test]
     procedure SavedEntryComesBack;
@@ -103,6 +110,52 @@ end;
 procedure TFindingsCacheTests.FileLiesBesideIndexCache;
 begin
   Assert.AreEqual(TPath.Combine(FFolder, Format('findings-%d.atlasidx', [TFindingsCache.cFormatVersion])), CacheFile);
+end;
+
+procedure TFindingsCacheTests.McpFileIsSeparate;
+begin
+  Assert.AreEqual(TPath.Combine(FFolder, Format('mcp-findings-%d.atlasidx', [TFindingsCache.cFormatVersion])),
+    TFindingsCache.McpFileBeside(TPath.Combine(FFolder, 'index-43.atlasidx')));
+end;
+
+procedure TFindingsCacheTests.ProjectFileIsSeparate;
+var
+  mFile, mOlder: string;
+  mCache: TFindingsCache;
+begin
+  mFile := TFindingsCache.ProjectFileBeside(TPath.Combine(FFolder, 'index-43.atlasidx'));
+  Assert.AreEqual(TPath.Combine(FFolder, Format('project-findings-%d.atlasidx', [TFindingsCache.cFormatVersion])),
+    mFile);
+  mOlder := TPath.Combine(FFolder, 'project-findings-1.atlasidx');
+  TFile.WriteAllText(mOlder, '');
+  TFile.WriteAllText(TPath.Combine(FFolder, 'findings-1.atlasidx'), '');
+  mCache := TFindingsCache.Create('lauf');
+  try
+    mCache.Put('U.pas', Entry(nil));
+    Assert.IsTrue(mCache.Save(mFile));
+  finally
+    mCache.Free;
+  end;
+  Assert.IsFalse(TFile.Exists(mOlder), 'älteres Format derselben Datei');
+  Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'findings-1.atlasidx')), 'Cache von --check bleibt');
+end;
+
+procedure TFindingsCacheTests.ClearedCacheIsWritten;
+var
+  mCache: TFindingsCache;
+begin
+  mCache := TFindingsCache.Create('lauf');
+  try
+    mCache.Put('U.pas', Entry(nil));
+    Assert.IsTrue(mCache.Save(CacheFile));
+    mCache.Clear;
+    Assert.AreEqual(0, mCache.Count);
+    Assert.IsTrue(mCache.Save(CacheFile));
+    Assert.IsTrue(mCache.Load(CacheFile));
+    Assert.AreEqual(0, mCache.Count);
+  finally
+    mCache.Free;
+  end;
 end;
 
 procedure TFindingsCacheTests.KeyFollowsText;

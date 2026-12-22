@@ -24,6 +24,7 @@ type
   private
     FDelay: Cardinal;
     FPending: TDictionary<string, TPending>;
+    /// <summary>Nach Stop: Neue Aktionen fallen weg.</summary>
     FStopping: Boolean;
     /// <summary>Eine Aktion läuft gerade (unter der Sperre von FPending).</summary>
     FRunning: Boolean;
@@ -43,10 +44,13 @@ type
     /// <summary>Verwirft geplante Aktionen und wartet auf eine laufende.</summary>
     destructor Destroy; override;
     /// <summary>Plant AAction für AKey nach der Verzögerung; ersetzt eine wartende Aktion desselben Schlüssels. Ohne
-    /// Thread (Verzögerung 0) sofort im Aufrufer.</summary>
+    /// Thread (Verzögerung 0) sofort im Aufrufer. Nach Stop ohne Wirkung.</summary>
     procedure Schedule(const AKey: string; const AAction: TProc);
     /// <summary>Verwirft die geplante Aktion des Schlüssels, eine laufende nicht.</summary>
     procedure Cancel(const AKey: string);
+    /// <summary>Verwirft geplante Aktionen, wartet auf eine laufende und nimmt danach keine mehr an. Nicht aus einer
+    /// Aktion heraus rufen.</summary>
+    procedure Stop;
     /// <summary>Wartet, bis nichts mehr geplant ist und keine Aktion läuft (#177: Messung erst in Ruhe).
     /// False, wenn das nicht innerhalb von ATimeoutMs geschieht.</summary>
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
@@ -76,21 +80,26 @@ end;
 
 destructor TDebouncer.Destroy;
 begin
-  if FThread <> nil then
-  begin
-    TMonitor.Enter(FPending);
-    try
-      FStopping := True;
-      FPending.Clear;
-      TMonitor.PulseAll(FPending);
-    finally
-      TMonitor.Exit(FPending);
-    end;
-    FThread.WaitFor;
-    FThread.Free;
-  end;
+  Stop;
   FPending.Free;
   inherited;
+end;
+
+procedure TDebouncer.Stop;
+begin
+  TMonitor.Enter(FPending);
+  try
+    FStopping := True;
+    FPending.Clear;
+    TMonitor.PulseAll(FPending);
+  finally
+    TMonitor.Exit(FPending);
+  end;
+  if FThread <> nil then
+  begin
+    FThread.WaitFor;
+    FreeAndNil(FThread);
+  end;
 end;
 
 procedure TDebouncer.Execute;
@@ -179,17 +188,23 @@ procedure TDebouncer.Schedule(const AKey: string; const AAction: TProc);
 var
   mPending: TPending;
 begin
-  if FThread = nil then
+  if FDelay = 0 then
   begin
-    RunAction(AAction);
+    if not FStopping then
+    begin
+      RunAction(AAction);
+    end;
     Exit;
   end;
   mPending.Due := TThread.GetTickCount64 + FDelay;
   mPending.Action := AAction;
   TMonitor.Enter(FPending);
   try
-    FPending.AddOrSetValue(AKey, mPending);
-    TMonitor.PulseAll(FPending);
+    if not FStopping then
+    begin
+      FPending.AddOrSetValue(AKey, mPending);
+      TMonitor.PulseAll(FPending);
+    end;
   finally
     TMonitor.Exit(FPending);
   end;

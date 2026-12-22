@@ -87,6 +87,10 @@ type
     procedure BodyChangeKeepsDeclarationRules;
     [Test]
     procedure DeclarationChangeRunsDeclarationRules;
+    /// <summary>Eine übersetzte Unit ohne Quelltext im Suchpfad ist neu: Regeln wie uses-unit-not-found rechnen in
+    /// allen Units neu.</summary>
+    [Test]
+    procedure CompiledUnitRunsDeclarationRules;
     [Test]
     procedure BodyChangeRechecksPlacesInOtherUnits;
     [Test]
@@ -279,7 +283,7 @@ end;
 procedure TLinterFindingsCacheTests.ChangedUnitIsCheckedAgain;
 begin
   CheckAndTamper;
-  TFile.WriteAllText(Path('Sauber/Gut.pas'), cCleanUnit + '// geaendert'#13#10);
+  Change('Sauber/Gut.pas', cCleanUnit + '// geaendert'#13#10);
   Run([]);
   // Lauf.dpr sieht von Gut nur den interface-Teil, der gleich blieb: Sein Eintrag gilt weiter (Teil 2).
   Assert.AreEqual('', UnitsWith(cFake));
@@ -290,7 +294,7 @@ procedure TLinterFindingsCacheTests.ChangedSettingsInvalidateCache;
 begin
   TFile.WriteAllText(Path('Sauber/atlas.json'), '{}');
   CheckAndTamper;
-  TFile.WriteAllText(Path('Sauber/atlas.json'), '{ }');
+  Change('Sauber/atlas.json', '{ }');
   Run([]);
   Assert.DoesNotContain(OutputText, cFake);
 end;
@@ -384,7 +388,7 @@ procedure TLinterFindingsCacheTests.ImplementationChangeChecksOnlyThatUnit;
 begin
   AddHullUnits;
   CheckAndTamper;
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('Fremd,Gut,Mitte', UnitsWith(cFake), 'nur Basis neu geprüft');
 end;
@@ -393,7 +397,7 @@ procedure TLinterFindingsCacheTests.InterfaceChangeChecksDependentUnits;
 begin
   AddHullUnits;
   CheckAndTamper;
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'procedure Run;'#13#10'implementation',
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'procedure Run;'#13#10'implementation',
     'procedure Run;'#13#10'procedure Halt2;'#13#10'implementation', []));
   Run([]);
   Assert.AreEqual('Fremd,Gut', UnitsWith(cFake), 'Basis und Mitte (verwendet Basis) neu geprüft');
@@ -411,7 +415,7 @@ procedure TLinterFindingsCacheTests.ProjectRulesRunAfterAnyChange;
 begin
   AddHullUnits;
   CheckAndTamperWith(cFakeProjectFinding);
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('', UnitsWith(cFake), 'projektweite Regeln rechnen für jede Unit neu');
 end;
@@ -420,7 +424,7 @@ procedure TLinterFindingsCacheTests.BodyChangeKeepsDeclarationRules;
 begin
   AddHullUnits;
   CheckAndTamperWith(Format(cFakeDeclarationFinding, ['']));
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('Fremd,Gut,Mitte', UnitsWith(cFake), 'nur die geänderte Unit rechnet neu');
 end;
@@ -429,10 +433,28 @@ procedure TLinterFindingsCacheTests.DeclarationChangeRunsDeclarationRules;
 begin
   AddHullUnits;
   CheckAndTamperWith(Format(cFakeDeclarationFinding, ['']));
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'procedure Run;'#13#10'implementation',
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'procedure Run;'#13#10'implementation',
     'procedure Run;'#13#10'procedure Halt2;'#13#10'implementation', []));
   Run([]);
   Assert.AreEqual('', UnitsWith(cFake), 'auch Fremd und Gut, die Basis nicht verwenden');
+end;
+
+procedure TLinterFindingsCacheTests.CompiledUnitRunsDeclarationRules;
+begin
+  AddHullUnits;
+  TFile.WriteAllText(Path('Sauber/Lauf.dproj'), StringReplace(TFile.ReadAllText(Path('Sauber/Lauf.dproj'),
+    TEncoding.UTF8),
+    '<MainSource>Lauf.dpr</MainSource>',
+    '<MainSource>Lauf.dpr</MainSource><DCC_UnitSearchPath>lib</DCC_UnitSearchPath>', []));
+  ForceDirectories(Path('Sauber/lib'));
+  CheckAndTamperWith(Format(cFakeDeclarationFinding, ['']));
+  Run([]);
+  Assert.AreEqual('Basis,Fremd,Gut,Mitte', UnitsWith(cFake), 'ohne Änderung');
+  TFile.WriteAllText(Path('Sauber/lib/Fertig.dcu'), 'dcu');
+  // Wie ein neuer Prozess: Der Lauf merkt sich die Dateien der Suchordner.
+  TSharedUnitListings.Clear;
+  Run([]);
+  Assert.AreEqual('', UnitsWith(cFake));
 end;
 
 procedure TLinterFindingsCacheTests.BodyChangeRechecksPlacesInOtherUnits;
@@ -440,7 +462,7 @@ begin
   AddHullUnits;
   CheckAndTamperWith(Format(cFakeDeclarationFinding,
     ['{"file":"Basis.pas","range":[6,2,6,9],"message":"Stelle"}']));
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('', UnitsWith(cFake), 'Die Stelle in Basis kann sich verschoben haben');
 end;
@@ -451,7 +473,7 @@ var
 begin
   AddHullUnits;
   Run([]);
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   mTimings := Path('zeiten.md');
   Run(['--timings', mTimings]);
   // Lauf.dpr und vier Units: Basis geändert, bei den übrigen rechnen nur die Regeln für fremde Rümpfe.
@@ -492,7 +514,7 @@ begin
   TFile.WriteAllText(Path('Sauber/Fremd.pas'), StringReplace(cFremd, 'implementation',
     'implementation'#13#10'// lsp-ignore: empty-except', []));
   CheckAndTamper;
-  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Change('Sauber/Basis.pas', StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('Gut,Mitte', UnitsWith(cFake), 'Fremd mit Unterdrückung ganz neu geprüft');
 end;

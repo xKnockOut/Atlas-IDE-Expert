@@ -76,6 +76,8 @@ implementation
 uses
   System.IOUtils,
   Shell.Composition.Mcp,
+  Shell.Composition.ProjectFindings,
+  Core.ProjectFindings,
   Rules.Checker,
   Mcp.Contract.DeadCode,
   Atlas.Common.Index.SymbolIndex,
@@ -367,6 +369,24 @@ begin
     end;
 end;
 
+/// <summary>Befund-Cache für get_diagnostics ohne Datei (#3957) über die Projekte von AGroup; in eigener Routine wie
+/// CheckProjectOf.</summary>
+function FindingsOf(AGroup: TCoreWorkspaceGroup): ICoreProjectFindings;
+var
+  mServices: TShellProjectFindingsServices;
+begin
+  mServices := Default(TShellProjectFindingsServices);
+  mServices.Logger := AGroup.Logger;
+  mServices.Source := TShellProjectFindingsSource.OfGroup(AGroup);
+  mServices.Index :=
+    function: ISymbolIndex
+    begin
+      Result := AGroup.Index;
+    end;
+  mServices.ReadText := ReadSourceText;
+  Result := TShellProjectFindings.NewStore(mServices);
+end;
+
 /// <summary>Neuer Lauf von find_unused_code mit Index, Projekten und Namensräumen von AGroup beim Aufruf; in
 /// eigener Routine, damit die anonyme Methode nur AGroup einfängt.</summary>
 function DeadCodeOf(AGroup: TCoreWorkspaceGroup): TMcpDeadCodeFunc;
@@ -567,7 +587,7 @@ class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHost
 begin
   Result := HostAdapters;
   Result.TextChecks := TMcpComposition.TextChecks(CheckProjectOf(AGroup),
-    CheckSourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup)));
+    CheckSourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup)), FindingsOf(AGroup));
   Result.DeadCode := DeadCodeOf(AGroup);
 end;
 

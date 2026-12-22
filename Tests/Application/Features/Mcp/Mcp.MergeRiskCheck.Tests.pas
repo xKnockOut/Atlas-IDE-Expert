@@ -69,6 +69,10 @@ type
     More: TArray<TRuleFinding>;
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    function BeginProject: Integer;
+    function CheckInProject(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
+      TArray<TRuleFinding>;
+    procedure EndProject(ARun: Integer);
     function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
       AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
@@ -87,6 +91,21 @@ function TFakeRuleChecks.Check(const AFileName, ARelativePath, AText: string;
   const ASettings: TServerSettings): TArray<TRuleFinding>;
 begin
   Result := nil;
+end;
+
+function TFakeRuleChecks.BeginProject: Integer;
+begin
+  Result := 0;
+end;
+
+function TFakeRuleChecks.CheckInProject(const AFileName, ARelativePath, AText: string;
+  const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := Check(AFileName, ARelativePath, AText, ASettings);
+end;
+
+procedure TFakeRuleChecks.EndProject(ARun: Integer);
+begin
 end;
 
 function TFakeRuleChecks.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName,

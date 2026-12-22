@@ -131,6 +131,7 @@ type
     FPullMode: Boolean;
     FOnPullChanged: TProc;
     FOnPullFilesChanged: TProc<TArray<string>>;
+    FOnRefresh: TProc;
     /// <summary>Reagiert auf Öffnen und Ändern mit einer verzögerten Prüfung und schickt beim Schließen leere
     /// Diagnosen; JSON-Dateien und der Pull-Modus bleiben außen vor.</summary>
     procedure HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
@@ -188,6 +189,9 @@ type
     /// <summary>Wie Refresh, aber gebündelt: Mehrere Aufrufe innerhalb von RefreshDelayMs
     /// lösen eine Neuprüfung aus. Bei ADelayMs = 0 im Konstruktor sofort.</summary>
     procedure RefreshLater;
+    /// <summary>Beenden: verwirft eine gebündelte Neuprüfung oder wartet auf die laufende; danach hat RefreshLater
+    /// keine Wirkung mehr. Erst dann darf fort sein, wen OnRefresh und OnPullChanged erreichen.</summary>
+    procedure StopRefresh;
     /// <summary>Meldet die Compilermeldungen zu AFileNames neu: geöffnete Dokumente
     /// werden neu geprüft, für andere gehen nur die Compilermeldungen hinaus.</summary>
     procedure RefreshFiles(const AFileNames: TArray<string>);
@@ -196,6 +200,9 @@ type
     /// <summary>Der Client holt Diagnosen selbst ab (#82): nichts senden, bei Änderungen
     /// stattdessen OnPullChanged aufrufen.</summary>
     property PullMode: Boolean read FPullMode write FPullMode;
+    /// <summary>Alle Dokumente gelten als veraltet (Refresh), in beiden Modi vor der neuen Prüfung: Gemerkte Treffer
+    /// unveränderter Texte gelten nicht mehr.</summary>
+    property OnRefresh: TProc read FOnRefresh write FOnRefresh;
     /// <summary>Im Pull-Modus statt Senden: Die Befunde haben sich geändert, der Client soll sie neu holen.</summary>
     property OnPullChanged: TProc read FOnPullChanged write FOnPullChanged;
     /// <summary>Im Pull-Modus statt OnPullChanged bei RefreshFiles: nur diese Dateien sind betroffen (#1247).
@@ -725,6 +732,10 @@ procedure TLspSyntaxDiagnostics.Refresh;
 var
   mDocument: ITextDocument;
 begin
+  if Assigned(FOnRefresh) then
+  begin
+    FOnRefresh();
+  end;
   if FPullMode then
   begin
     if Assigned(FOnPullChanged) then
@@ -749,6 +760,11 @@ begin
     begin
       Refresh;
     end);
+end;
+
+procedure TLspSyntaxDiagnostics.StopRefresh;
+begin
+  FRefreshDebouncer.Stop;
 end;
 
 procedure TLspSyntaxDiagnostics.RefreshFiles(const AFileNames: TArray<string>);

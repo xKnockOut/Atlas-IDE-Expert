@@ -13,7 +13,8 @@
 /// nur ein Rumpf, gilt der Befund weiter, die Stelle darunter kann sich aber verschoben haben. Ein Eintrag mit solchen
 /// Stellen einer Regel, die bei BodiesOnly nicht neu rechnet, taugt deshalb nur UnitOnly.
 /// Liefern die neu gerechneten Regeln dieselben Befunde wie im Cache, bleibt der ganze Eintrag; sonst prüft der
-/// Aufrufer die Datei ganz. Dateien mit Unterdrückungen prüft er immer ganz (RechecksAlone).</remarks>
+/// Aufrufer die Datei ganz. Dateien mit Unterdrückungen prüft er immer ganz (RechecksAlone).
+/// Stufen (TFindingsCacheHit) und Ablage (IFindingsStore) stehen in Atlas.Common.Checks.Contract.</remarks>
 unit Atlas.Common.Checks.FindingsReuse;
 
 interface
@@ -24,19 +25,7 @@ uses
   Atlas.Common.Checks.FindingsCache;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Was ein Eintrag im Cache für eine Datei taugt; jede Stufe schließt die vorigen ein.</summary>
-  TFindingsCacheHit = (
-    /// <summary>Ganz prüfen.</summary>
-    None,
-    /// <summary>Die unit-lokalen Befunde gelten, die projektweiten Regeln rechnen neu.</summary>
-    UnitOnly,
-    /// <summary>Nur die Regeln, die fremde Rümpfe lesen, rechnen neu.</summary>
-    BodiesOnly,
-    /// <summary>Alle Befunde gelten.</summary>
-    Complete);
-{$SCOPEDENUMS OFF}
-
+  /// <summary>Entscheidet, was Einträge des Befund-Caches noch taugen und welche Regeln dafür neu rechnen.</summary>
   TFindingsReuse = record
   public
     /// <summary>Was AEntry für die Datei AFileName (absolut) zum Stand ANow taugt; AReachOf nil = jede Regel liest
