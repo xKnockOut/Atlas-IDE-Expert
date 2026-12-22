@@ -41,6 +41,10 @@ type
     [Test]
     procedure DetailsListOnlyKnownValues;
     [Test]
+    procedure CrashDetailsShowTheSessionStartInLocalTime;
+    [Test]
+    procedure SelectionNamesPeriodVersionAndKind;
+    [Test]
     procedure VersionNamesAreNewestFirstAndUnique;
     [Test]
     procedure ManyHangsDependsOnTheDays;
@@ -213,6 +217,34 @@ begin
     TAtlasStabilityView.Details(Event(TStabilityKind.Crash, '2.5.0'), cOffset));
 end;
 
+procedure TAtlasStabilityViewTests.CrashDetailsShowTheSessionStartInLocalTime;
+var
+  mEvent: TStabilityEvent;
+  mText: string;
+begin
+  mEvent := Event(TStabilityKind.Crash, '2.5.0');
+  mEvent.Detail := '2026-12-14T23:15:00.000Z';
+  mText := TAtlasStabilityView.Details(mEvent, cOffset);
+  Assert.IsTrue(mText.Contains('Sitzung begann: 15.12.2026 00:15:00'), mText);
+  Assert.IsFalse(mText.Contains('2026-12-14T'), mText);
+  mEvent.Detail := 'unbekannt';
+  mText := TAtlasStabilityView.Details(mEvent, cOffset);
+  Assert.IsTrue(mText.Contains('Einzelheit: unbekannt'), mText);
+end;
+
+procedure TAtlasStabilityViewTests.SelectionNamesPeriodVersionAndKind;
+var
+  mFilter: TStabilityFilter;
+begin
+  mFilter := Default(TStabilityFilter);
+  mFilter.Days := 30;
+  Assert.AreEqual('Auswahl: 30 Tage · Alle Versionen · Alle Ereignisse', TAtlasStabilityView.Selection(mFilter));
+  mFilter.Days := 7;
+  mFilter.Version := '2.6.0';
+  mFilter.Kinds := [TStabilityKind.Hang, TStabilityKind.Trip];
+  Assert.AreEqual('Auswahl: 7 Tage · 2.6.0 · Hänger, Abschaltung', TAtlasStabilityView.Selection(mFilter));
+end;
+
 procedure TAtlasStabilityViewTests.VersionNamesAreNewestFirstAndUnique;
 var
   mNames: TArray<string>;
@@ -275,6 +307,8 @@ begin
   Assert.AreEqual('4 beschädigte Zeilen im Stabilitätsbuch übersprungen.', TAtlasStabilityView.Problem(mContent));
   mContent.Error := 'Zugriff verweigert';
   Assert.AreEqual('Stabilitätsbuch nicht lesbar: Zugriff verweigert', TAtlasStabilityView.Problem(mContent));
+  mContent.ClearFailed := True;
+  Assert.AreEqual('Stabilitätsbuch nicht geleert: Zugriff verweigert', TAtlasStabilityView.Problem(mContent));
 end;
 
 procedure TAtlasStabilityViewTests.HangIndexFindsTheSameHang;

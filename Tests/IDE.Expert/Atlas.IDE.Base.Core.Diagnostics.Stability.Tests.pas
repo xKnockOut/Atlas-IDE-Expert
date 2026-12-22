@@ -65,6 +65,8 @@ type
     procedure ReadReportsWhyTheBookIsUnreadable;
     [Test]
     procedure ClearEmptiesTheBookBeforeItAnswers;
+    [Test]
+    procedure FailedClearNamesTheReason;
   end;
 
 implementation
@@ -522,6 +524,29 @@ begin
   Assert.AreEqual(Int64(0), mContent.SizeBytes);
   Assert.AreEqual(0, Integer(Length(mContent.Read.Events)));
   Assert.AreEqual(Int64(0), TFile.GetSize(FileName));
+end;
+
+procedure TAtlasStabilityRecorderTests.FailedClearNamesTheReason;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mContent: TAtlasStabilityContent;
+  mBlocker: TFileStream;
+begin
+  // Eine andere Anwendung hält die Datei fest.
+  mBlocker := TFileStream.Create(FileName, fmCreate or fmShareExclusive);
+  try
+    mRecorder := NewRecorder;
+    mRecorder.Clear(
+      procedure(const AContent: TAtlasStabilityContent)
+      begin
+        mContent := AContent;
+      end);
+    Finish(mRecorder);
+  finally
+    mBlocker.Free;
+  end;
+  Assert.IsTrue(mContent.ClearFailed);
+  Assert.AreNotEqual('', mContent.Error);
 end;
 
 initialization

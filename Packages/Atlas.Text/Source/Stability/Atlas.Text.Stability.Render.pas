@@ -11,8 +11,9 @@ type
   TStabilityRender = class
   public
     /// <summary>Überschrift, Tabelle je Version (älteste zuerst) und Zeile mit Zahl der Ereignisse und
-    /// übersprungenen Zeilen; ohne Ereignisse ein Satz statt der Tabelle. Tage in UTC.</summary>
-    class function Section(const ARead: TStabilityRead; AEnglish: Boolean): string; static;
+    /// übersprungenen Zeilen; ohne Ereignisse ein Satz statt der Tabelle. Tage in UTC, mit AUtcOffset (Abstand der
+    /// Ortszeit zu UTC in Tagen) in Ortszeit.</summary>
+    class function Section(const ARead: TStabilityRead; AEnglish: Boolean; AUtcOffset: TDateTime = 0): string; static;
   end;
 
 implementation
@@ -86,7 +87,8 @@ end;
 
 { TStabilityRender }
 
-class function TStabilityRender.Section(const ARead: TStabilityRead; AEnglish: Boolean): string;
+class function TStabilityRender.Section(const ARead: TStabilityRead; AEnglish: Boolean; AUtcOffset: TDateTime):
+  string;
 var
   mLines: TStringList;
   mVersion: TStabilityVersion;
@@ -103,7 +105,7 @@ begin
     begin
       mLines.Add(Say(AEnglish, TStabilityTextId.Header));
       mLines.Add(Say(AEnglish, TStabilityTextId.Rule));
-      for mVersion in TStabilitySummary.Versions(ARead.Events, 0) do
+      for mVersion in TStabilitySummary.Versions(ARead.Events, AUtcOffset) do
       begin
         mLines.Add(RowOf(mVersion, AEnglish));
       end;

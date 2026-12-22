@@ -51,7 +51,8 @@ type
     StabilityOff, StabilityLoading, StabilityNoMatch, StabilityDayEmpty, StabilityMarkerHint, StabilityHangGone,
     StabilityReadError, StabilityDamagedOne, StabilityDamagedMany, StabilityEventsOne, StabilityEventsMany,
     StabilityVersionsOne, StabilityVersionsMany, StabilityStatus, StabilityCrashCause, StabilityCrashFeature,
-    StabilityNoAtlas, StabilityNoCause, StabilityAddressSpace, StabilityRestarts, StabilityThreshold, StabilityDetail);
+    StabilityNoAtlas, StabilityNoCause, StabilityAddressSpace, StabilityRestarts, StabilityThreshold, StabilityDetail,
+    StabilitySessionStart, StabilitySelection, StabilityClearError);
 
   TAtlasDiagnosticsStrings = class
   public
@@ -317,7 +318,10 @@ const
      'Adressraum %s GB',
      '%d Neustarts',
      '%s (Schwelle %d ms)',
-     'Einzelheit'),
+     'Einzelheit',
+     'Sitzung begann',
+     'Auswahl: %s',
+     'Stabilitätsbuch nicht geleert: %s'),
     ('No command-line compiler',
      'RAD Studio without a command-line compiler detected (Starter or Community). Builds for AI assistants run ' +
        'through the IDE; project tasks using dcc or MSBuild do not run here.',
@@ -565,7 +569,10 @@ const
      'Address space %s GB',
      '%d restarts',
      '%s (threshold %d ms)',
-     'Detail'));
+     'Detail',
+     'Session started',
+     'Selection: %s',
+     'Stability log not cleared: %s'));
 
 { TAtlasDiagnosticsStrings }
 

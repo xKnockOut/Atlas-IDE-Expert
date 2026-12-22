@@ -197,20 +197,17 @@ begin
 end;
 
 /// <summary>Stand des Buchs von AHost, bei AClear nach dem Leeren; nennt den Grund, wenn es nicht zu leeren oder zu
-/// lesen war.</summary>
+/// lesen war. Ein nicht geleertes Buch wird nicht noch gelesen: Der Reiter behält, was er zeigt.</summary>
 function ContentOf(const AHost: TAtlasStabilityHost; AClear: Boolean): TAtlasStabilityContent;
 var
-  mText, mError: string;
+  mText: string;
 begin
   Result := Default(TAtlasStabilityContent);
-  mError := '';
-  if AClear then
+  mText := '';
+  Result.ClearFailed := AClear and not TStabilityBook.Clear(AHost.FileName, Result.Error);
+  if not Result.ClearFailed then
   begin
-    TStabilityBook.Clear(AHost.FileName, mError);
-  end;
-  if TStabilityBook.ReadText(AHost.FileName, mText, Result.Error) then
-  begin
-    Result.Error := mError;
+    TStabilityBook.ReadText(AHost.FileName, mText, Result.Error);
   end;
   Result.Read := TStabilityBook.Parse(mText);
   Result.SizeBytes := TEncoding.UTF8.GetByteCount(mText);

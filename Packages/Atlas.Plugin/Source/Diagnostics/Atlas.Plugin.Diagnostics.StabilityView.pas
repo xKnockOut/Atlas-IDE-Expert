@@ -19,8 +19,11 @@ type
     Read: TStabilityRead;
     /// <summary>Größe der Datei.</summary>
     SizeBytes: Int64;
-    /// <summary>Grund, aus dem das Buch nicht zu lesen war; '' = gelesen.</summary>
+    /// <summary>Grund, aus dem das Buch nicht zu lesen bzw. (ClearFailed) nicht zu leeren war; '' = gelesen.
+    /// </summary>
     Error: string;
+    /// <summary>True = Error gilt dem Leeren; gelesen wurde dann nicht.</summary>
+    ClearFailed: Boolean;
     /// <summary>Zeitpunkt des Lesens in Ortszeit.</summary>
     ReadAt: TDateTime;
     /// <summary>Abstand der Ortszeit zu UTC in Tagen.</summary>
@@ -57,7 +60,9 @@ type
     /// <summary>Statuszeile zu den gezeigten Ereignissen AShown der letzten ADays Tage.</summary>
     class function Status(const AContent: TAtlasStabilityContent; const AShown: TArray<TStabilityEvent>;
       ADays: Integer): string; static;
-    /// <summary>Meldungszeile: Lesefehler oder übersprungene Zeilen; '' ohne.</summary>
+    /// <summary>Filter AFilter in einer Zeile für den kopierten Bericht: Zeitraum, Version und Arten.</summary>
+    class function Selection(const AFilter: TStabilityFilter): string; static;
+    /// <summary>Meldungszeile: nicht zu lesen, nicht zu leeren oder übersprungene Zeilen; '' ohne.</summary>
     class function Problem(const AContent: TAtlasStabilityContent): string; static;
     /// <summary>Index des Hängers AEvent in AHangs (Reiter „Hänger“, nur laufende Messung); -1, wenn er dort nicht
     /// steht oder AEvent kein Hänger ist.</summary>
@@ -155,6 +160,28 @@ begin
   Result := TAtlasDiagnosticsStrings.Text(AId) + ': ' + AValue;
 end;
 
+/// <summary>Tag mit Jahr und Uhrzeit mit Sekunden von ATimeUtc in Ortszeit.</summary>
+function FullTime(ATimeUtc, AUtcOffset: TDateTime): string;
+begin
+  Result := FormatDateTime('dd.mm.yyyy hh":"nn":"ss', ATimeUtc + AUtcOffset);
+end;
+
+/// <summary>Zeile zu AEvent.Detail: bei einem Absturz der Beginn der Sitzung in Ortszeit, sonst der Text selbst.
+/// </summary>
+function EventDetail(const AEvent: TStabilityEvent; AUtcOffset: TDateTime): string;
+var
+  mStarted: TDateTime;
+begin
+  if (AEvent.Kind = TStabilityKind.Crash) and TryISO8601ToDate(AEvent.Detail, mStarted, True) then
+  begin
+    Result := DetailLine(TAtlasDiagnosticsTextId.StabilitySessionStart, FullTime(mStarted, AUtcOffset));
+  end
+  else
+  begin
+    Result := DetailLine(TAtlasDiagnosticsTextId.StabilityDetail, AEvent.Detail);
+  end;
+end;
+
 { TAtlasStabilityView }
 
 class function TAtlasStabilityView.KindText(AKind: TStabilityKind): string;
@@ -217,13 +244,12 @@ var
   mValue: string;
 begin
   mLines := TArray<string>.Create(KindText(AEvent.Kind) + ': ' + Cause(AEvent),
-    DetailLine(TAtlasDiagnosticsTextId.DiagColTime, FormatDateTime('dd.mm.yyyy hh":"nn":"ss',
-    AEvent.TimeUtc + AUtcOffset)), DetailLine(TAtlasDiagnosticsTextId.StabilityColVersion, AEvent.AtlasVersion +
-    ' · ' + AEvent.DelphiVersion));
+    DetailLine(TAtlasDiagnosticsTextId.DiagColTime, FullTime(AEvent.TimeUtc, AUtcOffset)),
+    DetailLine(TAtlasDiagnosticsTextId.StabilityColVersion, AEvent.AtlasVersion + ' · ' + AEvent.DelphiVersion));
   // Steht die Einzelheit schon als Ursache in der ersten Zeile, käme sie doppelt.
   if (AEvent.Detail <> '') and (Pos(AEvent.Detail, Cause(AEvent)) = 0) then
   begin
-    mLines := mLines + TArray<string>.Create(DetailLine(TAtlasDiagnosticsTextId.StabilityDetail, AEvent.Detail));
+    mLines := mLines + TArray<string>.Create(EventDetail(AEvent, AUtcOffset));
   end;
   mValue := Value(AEvent);
   if AEvent.ThresholdMs > 0 then
@@ -276,10 +302,30 @@ begin
     TimeText(AContent.ReadAt, 0)]);
 end;
 
+class function TAtlasStabilityView.Selection(const AFilter: TStabilityFilter): string;
+var
+  mKind: TStabilityKind;
+  mKinds: TArray<string>;
+begin
+  mKinds := nil;
+  for mKind in AFilter.Kinds do
+  begin
+    mKinds := mKinds + TArray<string>.Create(KindText(mKind));
+  end;
+  Result := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.StabilitySelection, [string.Join(' · ',
+    TArray<string>.Create(TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.StabilityPeriod, [AFilter.Days]),
+    FirstOf(AFilter.Version, '', TAtlasDiagnosticsTextId.StabilityAllVersions),
+    FirstOf(string.Join(', ', mKinds), '', TAtlasDiagnosticsTextId.StabilityAllKinds)))]);
+end;
+
 class function TAtlasStabilityView.Problem(const AContent: TAtlasStabilityContent): string;
 begin
   Result := '';
-  if AContent.Error <> '' then
+  if AContent.ClearFailed then
+  begin
+    Result := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.StabilityClearError, [AContent.Error]);
+  end
+  else if AContent.Error <> '' then
   begin
     Result := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.StabilityReadError, [AContent.Error]);
   end

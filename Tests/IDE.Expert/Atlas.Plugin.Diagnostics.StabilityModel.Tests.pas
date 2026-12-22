@@ -48,9 +48,15 @@ type
     [Test]
     procedure ReportCoversTheSelection;
     [Test]
+    procedure ReportCountsDaysLikeTheTab;
+    [Test]
+    procedure ReadErrorKeepsWhatIsShown;
+    [Test]
     procedure EmptyTextFollowsTheState;
     [Test]
     procedure ReadErrorIsNotCalledEmpty;
+    [Test]
+    procedure FailedClearIsAnError;
     [Test]
     procedure NoticeComesBeforeProblemBeforeRecording;
     [Test]
@@ -216,11 +222,38 @@ begin
     FModel.SetVersion('2.6.0');
     Assert.Contains(FModel.Report, '| 2.6.0 · Delphi 13 | 1 | 0 | 0 | 1 | 0 | 0 |');
     Assert.DoesNotContain(FModel.Report, '2.5.0');
+    Assert.IsTrue(FModel.Report.EndsWith('Auswahl: 30 Tage · 2.6.0 · Alle Ereignisse'), FModel.Report);
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.Contains(FModel.Report, 'Stability per version');
   finally
     TAtlasStrings.Language := mSaved;
   end;
+end;
+
+procedure TAtlasStabilityModelTests.ReportCountsDaysLikeTheTab;
+begin
+  // 15.12., 00:30 und 10:40 Ortszeit; in UTC liegt der erste Hänger noch am 14.12.
+  FModel.Load(TStabilitySample.Content(TArray<TStabilityEvent>.Create(
+    TStabilitySample.Event(1 + 610 / MinsPerDay, TStabilityKind.Hang, '2.6.0'),
+    TStabilitySample.Event(1, TStabilityKind.Hang, '2.6.0'))));
+  Assert.AreEqual(1, FModel.Versions[0].Days);
+  Assert.IsTrue(FModel.Report.Contains('| 2.6.0 · Delphi 13 | 1 | 0 |'), FModel.Report);
+end;
+
+procedure TAtlasStabilityModelTests.ReadErrorKeepsWhatIsShown;
+var
+  mContent: TAtlasStabilityContent;
+begin
+  FModel.Load(TStabilitySample.Filled);
+  mContent := TStabilitySample.Content(nil);
+  mContent.Error := 'EFOpenError';
+  FModel.Load(mContent);
+  Assert.AreEqual<TAtlasStabilityState>(TAtlasStabilityState.Filled, FModel.State);
+  Assert.AreEqual(4, Integer(Length(FModel.Shown)));
+  Assert.IsTrue(FModel.Note('', True).Text.Contains('EFOpenError'));
+  FModel.Load(TStabilitySample.Content(nil));
+  Assert.AreEqual<TAtlasStabilityState>(TAtlasStabilityState.Empty, FModel.State, 'wieder lesbar und geleert');
+  Assert.AreEqual('', FModel.Note('', True).Text);
 end;
 
 procedure TAtlasStabilityModelTests.EmptyTextFollowsTheState;
@@ -241,6 +274,20 @@ begin
   FModel.Load(mContent);
   Assert.AreEqual('', FModel.EmptyText, '„Noch keine Ereignisse“ wäre falsch');
   Assert.IsTrue(FModel.Note('', True).Text.Contains('EFOpenError'));
+  Assert.AreEqual(Ord(TAtlasSignalKind.Error), Ord(FModel.Note('', True).Kind));
+end;
+
+procedure TAtlasStabilityModelTests.FailedClearIsAnError;
+var
+  mContent: TAtlasStabilityContent;
+begin
+  FModel.Load(TStabilitySample.Filled);
+  mContent := TStabilitySample.Content(nil);
+  mContent.Error := 'EFOpenError';
+  mContent.ClearFailed := True;
+  FModel.Load(mContent);
+  Assert.AreEqual(4, Integer(Length(FModel.Shown)), 'nicht geleert');
+  Assert.AreEqual(TAtlasStabilityView.Problem(mContent), FModel.Note('', True).Text);
   Assert.AreEqual(Ord(TAtlasSignalKind.Error), Ord(FModel.Note('', True).Kind));
 end;
 

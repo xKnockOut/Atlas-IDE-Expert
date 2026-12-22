@@ -49,7 +49,8 @@ type
   public
     /// <summary>Leerer Stand im Zustand Loading mit dem Filter der Vorgabe.</summary>
     constructor Create;
-    /// <summary>Neuer Stand; der Filter bleibt, außer die gewählte Version kommt nicht mehr vor.</summary>
+    /// <summary>Neuer Stand; der Filter bleibt, außer die gewählte Version kommt nicht mehr vor. War das Buch nicht
+    /// zu lesen oder nicht zu leeren, bleiben die gezeigten Ereignisse stehen und nur der Grund kommt dazu.</summary>
     procedure Load(const AContent: TAtlasStabilityContent);
     /// <summary>Zeigt die letzten ADays Tage.</summary>
     procedure SetPeriod(ADays: Integer);
@@ -61,7 +62,8 @@ type
     procedure SelectDay(AIndex: Integer);
     /// <summary>Gewählter Tag in Ortszeit; 0 ohne Tage.</summary>
     function SelectedDay: TDateTime;
-    /// <summary>Kennzahlen der gezeigten Ereignisse als Markdown (Bericht kopieren).</summary>
+    /// <summary>Kennzahlen der gezeigten Ereignisse als Markdown, Tage wie im Reiter in Ortszeit, darunter der
+    /// Filter (Bericht kopieren).</summary>
     function Report: string;
     /// <summary>Text anstelle von Balken und Tabellen, solange es keine Ereignisse zu zeigen gibt. '' mit Ereignissen
     /// und nach einem Lesefehler: Den Grund nennt dann die Meldungszeile.</summary>
@@ -158,6 +160,12 @@ end;
 
 procedure TAtlasStabilityModel.Load(const AContent: TAtlasStabilityContent);
 begin
+  if (AContent.Error <> '') and (FState = TAtlasStabilityState.Filled) then
+  begin
+    FContent.Error := AContent.Error;
+    FContent.ClearFailed := AContent.ClearFailed;
+    Exit;
+  end;
   FContent := AContent;
   FVersionNames := TAtlasStabilityView.VersionNames(AContent.Read.Events);
   if IndexStr(FFilter.Version, FVersionNames) < 0 then
@@ -251,7 +259,8 @@ var
 begin
   mRead.Events := FShown;
   mRead.Skipped := FContent.Read.Skipped;
-  Result := TStabilityRender.Section(mRead, TAtlasStrings.Language = TAtlasLanguage.English);
+  Result := TStabilityRender.Section(mRead, TAtlasStrings.Language = TAtlasLanguage.English, FContent.UtcOffset) +
+    sLineBreak + sLineBreak + TAtlasStabilityView.Selection(FFilter);
 end;
 
 end.
