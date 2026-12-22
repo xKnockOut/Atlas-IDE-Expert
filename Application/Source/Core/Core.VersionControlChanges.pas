@@ -26,7 +26,10 @@
 /// Revision laufen hier:
 ///   svn diff --summarize -r &lt;Rev&gt;              --diff &lt;Rev&gt; bzw. --changed &lt;Rev&gt;
 ///   svn diff [-r &lt;Rev&gt;]                        geänderte Zeilen
-/// --include-uncommitted nimmt bei SVN die unversionierten Dateien ("?") dazu.</remarks>
+/// --include-uncommitted nimmt bei SVN die unversionierten Dateien ("?") dazu.
+///
+/// Files nennt, was zu prüfen ist; Changes alle Änderungen mit ihrer Art, auch
+/// gelöschte (#2585). EVcsChanges.Reason sagt, warum es keine Änderungen gibt.</remarks>
 unit Core.VersionControlChanges;
 
 interface
@@ -35,10 +38,25 @@ uses
   System.SysUtils,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
+  Atlas.Common.Hotspots.Contract,
   Atlas.VersionControl.Repository.Contract;
 
 type
-  EVcsChanges = class(Exception);
+{$SCOPEDENUMS ON}
+  /// <summary>Warum sich keine Änderungen ermitteln lassen (#2585): NoWorkingCopy = keine Arbeitskopie nach
+  /// vcs.provider, ToolMissing = git bzw. svn fehlt oder lässt sich nicht starten, Failed = alles andere.</summary>
+  TVcsFailure = (Failed, NoWorkingCopy, ToolMissing);
+{$SCOPEDENUMS OFF}
+
+  EVcsChanges = class(Exception)
+  private
+    FReason: TVcsFailure;
+  public
+    /// <summary>Ausnahme mit der Meldung AMessage und dem Grund AReason; Create allein bedeutet Failed.</summary>
+    constructor CreateFor(AReason: TVcsFailure; const AMessage: string);
+    /// <summary>Grund für Aufrufer, die ihn unterscheiden.</summary>
+    property Reason: TVcsFailure read FReason;
+  end;
 
   /// <summary>Öffnet die gemeinsame Umsetzung der Versionsverwaltung (Atlas.Core.VersionControl) für eine
   /// Arbeitskopie.</summary>
@@ -61,13 +79,22 @@ type
   protected
     FRepoRoot: string;
     FFiles: TArray<string>;
+    FChanges: TArray<THotspotFileChange>;
     FLines: TArray<TChangedLines>;
     /// <summary>Verglichener Stand nach Load: Commit bei Git, Revision (BASE) bei SVN (#2587).</summary>
     FBase: string;
     /// <summary>Startet AExecutable; mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
-    /// <summary>Neue Dateien gelten als vollständig geändert.</summary>
+    /// <summary>Wie Run; mit AUtf8 ist die Ausgabe UTF-8 (Zeilen, die nicht dazu passen, ANSI).</summary>
+    function RunAs(const AExecutable: string; const AArguments: TArray<string>; ACheck, AUtf8: Boolean;
+      out AExitCode: Integer): TArray<string>;
+    /// <summary>Dateiinhalt als Ausgabe von AExecutable (git show, svn cat), Zeilen mit #10 verbunden und ohne BOM;
+    /// False, wenn der Aufruf scheitert.</summary>
+    function Content(const AExecutable: string; const AArguments: TArray<string>; out AText: string): Boolean;
+    /// <summary>Nimmt die Änderung an APath (relativ zur Wurzel, bei Renamed mit AOldPath) in Changes auf.</summary>
+    procedure AddChange(const APath, AOldPath: string; AKind: THotspotChangeKind);
+    /// <summary>Neue Dateien gelten als vollständig geändert; auch in Changes.</summary>
     procedure AddWholeFile(const APath: string);
   public
     /// <summary>Prozessläufer AProcess im Arbeitsordner AWorkingDir.</summary>
@@ -111,6 +138,10 @@ type
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
     property Files: TArray<string> read FFiles;
+    /// <summary>Alle Änderungen mit ihrer Art (#2585), Pfade vollständig: über Files hinaus gelöschte Dateien, bei
+    /// SVN auch solche im Konflikt; umbenannte mit altem Pfad (SVN nennt sie als neu und gelöscht). SVN gegen eine
+    /// Revision: dieselben Dateien wie Files, alle als Modified.</summary>
+    property Changes: TArray<THotspotFileChange> read FChanges;
     /// <summary>Geänderte Zeilen je Datei.</summary>
     property Lines: TArray<TChangedLines> read FLines;
   end;
@@ -183,6 +214,14 @@ const
     (De: 'Keine Merge-Base mit %s'; En: 'No merge base with %s'),
     (De: 'svn status ist fehlgeschlagen (%s)'; En: 'svn status failed (%s)'));
 
+{ EVcsChanges }
+
+constructor EVcsChanges.CreateFor(AReason: TVcsFailure; const AMessage: string);
+begin
+  inherited Create(AMessage);
+  FReason := AReason;
+end;
+
 { TVcsChanges }
 
 constructor TVcsChanges.Create(const AProcess: ICompilerProcess; const AWorkingDir: string);
@@ -194,6 +233,12 @@ end;
 
 function TVcsChanges.Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
   out AExitCode: Integer): TArray<string>;
+begin
+  Result := RunAs(AExecutable, AArguments, ACheck, False, AExitCode);
+end;
+
+function TVcsChanges.RunAs(const AExecutable: string; const AArguments: TArray<string>; ACheck, AUtf8: Boolean;
+  out AExitCode: Integer): TArray<string>;
 var
   mRequest: TCompilerRequest;
   mOutput: TArray<string>;
@@ -202,6 +247,7 @@ begin
   mRequest.Executable := FindProgram(AExecutable);
   mRequest.Arguments := AArguments;
   mRequest.WorkingDir := FWorkingDir;
+  mRequest.Utf8Output := AUtf8;
   mOutput := nil;
   try
     AExitCode := FProcess.Run(mRequest,
@@ -217,7 +263,7 @@ begin
     // git bzw. svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
     on E: ECompilerError do
     begin
-      Exception.RaiseOuterException(EVcsChanges.Create(E.Message));
+      Exception.RaiseOuterException(EVcsChanges.CreateFor(TVcsFailure.ToolMissing, E.Message));
     end;
   end;
   if ACheck and (AExitCode <> 0) then
@@ -228,17 +274,44 @@ begin
   Result := mOutput;
 end;
 
-procedure TVcsChanges.AddWholeFile(const APath: string);
+function TVcsChanges.Content(const AExecutable: string; const AArguments: TArray<string>; out AText: string): Boolean;
+const
+  cBom = #$FEFF;
 var
-  mWhole: TLineSpan;
-  mItem: TChangedLines;
+  mExitCode: Integer;
+  mOutput: TArray<string>;
+begin
+  mOutput := RunAs(AExecutable, AArguments, False, True, mExitCode);
+  Result := mExitCode = 0;
+  AText := '';
+  if Result then
+  begin
+    AText := string.Join(#10, mOutput);
+  end;
+  if (AText <> '') and (AText[1] = cBom) then
+  begin
+    Delete(AText, 1, 1);
+  end;
+end;
+
+procedure TVcsChanges.AddChange(const APath, AOldPath: string; AKind: THotspotChangeKind);
+var
+  mOldPath: string;
+begin
+  mOldPath := '';
+  if AOldPath <> '' then
+  begin
+    mOldPath := TChangedFiles.FullPath(FRepoRoot, AOldPath);
+  end;
+  FChanges := FChanges + [THotspotFileChange.Make(TChangedFiles.FullPath(FRepoRoot, APath), mOldPath, AKind, -1,
+    -1)];
+end;
+
+procedure TVcsChanges.AddWholeFile(const APath: string);
 begin
   FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, APath)];
-  mWhole.First := 0;
-  mWhole.Last := MaxInt;
-  mItem.Path := APath;
-  mItem.Spans := [mWhole];
-  FLines := FLines + [mItem];
+  FLines := FLines + [TChangedFiles.WholeFile(APath)];
+  AddChange(APath, '', THotspotChangeKind.Added);
 end;
 
 class function TVcsChanges.Detect(const AAccess: TCoreVcsAccess; const AWorkingDir, AProvider: string): TVcsChanges;
@@ -262,7 +335,7 @@ begin
   mProvider := AtlasVcsProviderOf(AProvider);
   if mProvider = TAtlasVcsProvider.Off then
   begin
-    raise EVcsChanges.Create('Versionsverwaltung abgeschaltet (vcs.provider = off)');
+    raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy, 'Versionsverwaltung abgeschaltet (vcs.provider = off)');
   end;
   mWorkingCopy := TAtlasVcsDetection.Find(AWorkingDir, mProvider);
   case mWorkingCopy.Kind of
@@ -273,19 +346,20 @@ begin
         mSvnExe := ToolFor(TAtlasVcsKind.Svn, ASvnPath);
         if mSvnExe = '' then
         begin
-          raise EVcsChanges.Create(cTexts[TVcsChangesText.NoSvn].Fmt([AWorkingDir]));
+          raise EVcsChanges.CreateFor(TVcsFailure.ToolMissing, cTexts[TVcsChangesText.NoSvn].Fmt([AWorkingDir]));
         end;
         Result := TSvnChanges.Create(AAccess, AWorkingDir, mWorkingCopy, mSvnExe, mTimeoutMs * 4);
       end;
   else
     if mProvider = TAtlasVcsProvider.Auto then
     begin
-      raise EVcsChanges.Create(cTexts[TVcsChangesText.NoWorkingCopy].Fmt([AWorkingDir]));
+      raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy,
+        cTexts[TVcsChangesText.NoWorkingCopy].Fmt([AWorkingDir]));
     end
     else
     begin
-      raise EVcsChanges.Create(cTexts[TVcsChangesText.NoProviderCopy].Fmt([AWorkingDir,
-        AtlasVcsProviderText(mProvider)]));
+      raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy,
+        cTexts[TVcsChangesText.NoProviderCopy].Fmt([AWorkingDir, AtlasVcsProviderText(mProvider)]));
     end;
   end;
 end;
@@ -305,8 +379,8 @@ begin
   end;
   if mLocation.Source = TAtlasVcsToolSource.ConfiguredMissing then
   begin
-    raise EVcsChanges.Create(cTexts[TVcsChangesText.NotFound].Fmt([TAtlasVcsTools.ProgramName(AKind),
-      mLocation.Configured,
+    raise EVcsChanges.CreateFor(TVcsFailure.ToolMissing,
+      cTexts[TVcsChangesText.NotFound].Fmt([TAtlasVcsTools.ProgramName(AKind), mLocation.Configured,
       TAtlasVcsTools.ProgramName(AKind)]));
   end;
   Result := mLocation.Executable;
@@ -355,11 +429,12 @@ procedure TGitChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AInclud
 var
   mOutput, mRange: TArray<string>;
   mRef, mPath: string;
+  mChange: THotspotFileChange;
 begin
   mOutput := Git(['rev-parse', '--show-toplevel']);
   if Length(mOutput) = 0 then
   begin
-    raise EVcsChanges.Create(cTexts[TVcsChangesText.NoGit].Text);
+    raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy, cTexts[TVcsChangesText.NoGit].Text);
   end;
   FRepoRoot := ExcludeTrailingPathDelimiter(StringReplace(Trim(mOutput[0]), '/', PathDelim, [rfReplaceAll]));
   mRef := ARef;
@@ -383,9 +458,14 @@ begin
     mRange := [mRef, 'HEAD'];
   end;
   FFiles := nil;
-  for mPath in TChangedFiles.ParseNameStatus(Git(['diff', '--name-status', '-M', '--no-color'] + mRange)) do
+  FChanges := nil;
+  for mChange in TChangedFiles.ParseChanges(Git(['diff', '--name-status', '-M', '--no-color'] + mRange)) do
   begin
-    FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mPath)];
+    AddChange(mChange.Path, mChange.OldPath, mChange.Kind);
+    if mChange.Kind <> THotspotChangeKind.Deleted then
+    begin
+      FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mChange.Path)];
+    end;
   end;
   FLines := nil;
   if AWithLines then
@@ -442,8 +522,6 @@ end;
 
 function TGitChanges.BaseText(const AFileName: string; out AText: string): Boolean;
 var
-  mExitCode: Integer;
-  mOutput: TArray<string>;
   mPath, mGit: string;
 begin
   // git show braucht den Pfad relativ zur Wurzel mit "/".
@@ -454,13 +532,7 @@ begin
   begin
     mGit := 'git';
   end;
-  mOutput := Run(mGit, ['show', FBase + ':' + mPath], False, mExitCode);
-  Result := mExitCode = 0;
-  AText := '';
-  if Result then
-  begin
-    AText := string.Join(#10, mOutput);
-  end;
+  Result := Content(mGit, ['show', FBase + ':' + mPath], AText);
 end;
 
 function TGitChanges.Git(const AArguments: TArray<string>): TArray<string>;
@@ -523,17 +595,8 @@ begin
 end;
 
 function TSvnChanges.BaseText(const AFileName: string; out AText: string): Boolean;
-var
-  mExitCode: Integer;
-  mOutput: TArray<string>;
 begin
-  mOutput := Run(FSvn, ['--non-interactive', 'cat', '-r', FBase, AFileName], False, mExitCode);
-  Result := mExitCode = 0;
-  AText := '';
-  if Result then
-  begin
-    AText := string.Join(#10, mOutput);
-  end;
+  Result := Content(FSvn, ['--non-interactive', 'cat', '-r', FBase, AFileName], AText);
 end;
 
 // Geänderte Dateien zum Prüfen: A, M und R; gelöschte und fehlende Dateien gibt es nicht zu prüfen.
@@ -548,6 +611,29 @@ begin
     begin
       Result := Result + [mChange.Path];
     end;
+  end;
+end;
+
+// Versionierte Änderungen aus svn status mit ihrer Art; fehlende Dateien sind gelöscht, umbenannte nennt svn als neu
+// und gelöscht.
+function StatusChanges(const AChanges: TArray<TAtlasVcsChange>): TArray<THotspotFileChange>;
+var
+  mChange: TAtlasVcsChange;
+  mKind: THotspotChangeKind;
+begin
+  Result := nil;
+  for mChange in AChanges do
+  begin
+    mKind := THotspotChangeKind.Modified;
+    case mChange.Kind of
+      TAtlasVcsChangeKind.Untracked:
+        Continue;
+      TAtlasVcsChangeKind.Added:
+        mKind := THotspotChangeKind.Added;
+      TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Missing:
+        mKind := THotspotChangeKind.Deleted;
+    end;
+    Result := Result + [THotspotFileChange.Make(mChange.Path, '', mKind, -1, -1)];
   end;
 end;
 
@@ -579,6 +665,7 @@ begin
   // Pfade relativ zur Wurzel: svn läuft dort.
   FWorkingDir := FRepoRoot;
   FFiles := nil;
+  FChanges := nil;
   FLines := nil;
   mChanges := nil;
   if ADefaultBase or AIncludeUncommitted then
@@ -599,6 +686,7 @@ begin
   if ADefaultBase then
   begin
     FFiles := CheckedPaths(mChanges);
+    FChanges := StatusChanges(mChanges);
   end
   else
   begin
@@ -606,6 +694,7 @@ begin
     for mPath in TChangedFiles.ParseSvnSummarize(Svn(TArray<string>.Create('diff', '--summarize') + mRange)) do
     begin
       FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mPath)];
+      AddChange(mPath, '', THotspotChangeKind.Modified);
     end;
   end;
   if AWithLines then

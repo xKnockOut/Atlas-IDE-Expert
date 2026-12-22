@@ -4,13 +4,16 @@
 /// Auswahl der zu prüfenden Dateien für --changed und --diff (#157). Die Unit
 /// wertet nur Text aus; Git bzw. SVN (#276) startet die Shell.
 ///   ParseNameStatus  Ausgabe von "git diff --name-status": umbenannte Dateien
-///                    unter neuem Namen, gelöschte werden ignoriert.
+///                    unter neuem Namen, gelöschte werden ignoriert. ParseChanges
+///                    liefert daraus alle Änderungen mit ihrer Art (#2585).
 ///   ParseHunks       Ausgabe von "git diff -U0": geänderte Zeilen je Datei,
 ///                    dazu die Stellen, an denen nur Zeilen entfernt wurden
 ///                    (Gaps, für betroffene Tests #1353; ParseSvnDiff ebenso).
 ///   Select           geänderte Units, Units zu geänderten DFMs/FMXs und zu
 ///                    geänderten Include-Dateien; Projekt- und Konfigurations-
-///                    dateien wählen alles.
+///                    dateien (Widening) wählen alles, außer mit SelectAffected (#2585).
+///   LinesBetween     geänderte Zeilen zwischen zwei Texten, für Puffer, die git
+///                    bzw. svn nicht kennt (#2585).
 ///   ParseSvnStatus, ParseSvnSummarize, ParseSvnDiff  dasselbe für SVN: "svn status",
 ///                    "svn diff --summarize" und "svn diff" mit Kontextzeilen.
 /// Pfade aus Git sind relativ zur Wurzel des Repositorys und mit "/" getrennt.
@@ -22,7 +25,8 @@ unit Atlas.Common.History.ChangedFiles;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Hotspots.Contract;
 
 type
   /// <summary>Geänderte Zeilen einer Datei, 0-basiert und einschließlich.</summary>
@@ -49,6 +53,9 @@ type
   public
     /// <summary>Pfade aus "git diff --name-status": A, C, M, R (neuer Name), T; D wird ignoriert.</summary>
     class function ParseNameStatus(const ALines: TArray<string>): TArray<string>; static;
+    /// <summary>Alle Änderungen aus "git diff --name-status" (#2585): D als Deleted, R als Renamed mit altem Pfad, C als
+    /// Added (die Vorlage ist unverändert), M und T als Modified; Zeilenzahlen unbekannt.</summary>
+    class function ParseChanges(const ALines: TArray<string>): TArray<THotspotFileChange>; static;
     /// <summary>Geänderte Zeilen je Datei aus "git diff -U0".</summary>
     class function ParseHunks(const ALines: TArray<string>): TArray<TChangedLines>; static;
     /// <summary>Pfade aus "svn status": A, M, R; mit AUnversioned auch "?" (neue Dateien).</summary>
@@ -63,9 +70,21 @@ type
     /// AChanged (vollständige Pfade) zu prüfen ist.</summary>
     class function Select(const AChanged, ACandidates: TArray<string>;
       const AIncludeNamesOf: TIncludeNamesOf): TArray<string>; static;
+    /// <summary>Wie Select nur mit den betroffenen Dateien: Eine geänderte Projekt- oder Konfigurationsdatei wählt nicht
+    /// alle (#2585).</summary>
+    class function SelectAffected(const AChanged, ACandidates: TArray<string>;
+      const AIncludeNamesOf: TIncludeNamesOf): TArray<string>; static;
+    /// <summary>Dateien aus AChanged, wegen derer Select alle Kandidaten wählt: .dproj, .dpk, .dpr und atlas.json.
+    /// </summary>
+    class function Widening(const AChanged: TArray<string>): TArray<string>; static;
     /// <summary>Geänderte Zeilen zu AFullPath; False, wenn die Datei keine Hunks hat.</summary>
     class function LinesOf(const AChanges: TArray<TChangedLines>; const ARepoRoot, AFullPath: string;
       out ALines: TChangedLines): Boolean; static;
+    /// <summary>Geänderte Zeilen der neuen Fassung ANew gegenüber AOld (#2585); Zeilenenden und ein Umbruch am
+    /// Dateiende zählen nicht. APath wie in TChangedLines.Path.</summary>
+    class function LinesBetween(const APath, AOld, ANew: string): TChangedLines; static;
+    /// <summary>Alle Zeilen von APath als geändert, für neue Dateien.</summary>
+    class function WholeFile(const APath: string): TChangedLines; static;
     /// <summary>Pfad aus Git ohne Anführungszeichen; "\303\244" wird zu "ä".</summary>
     class function UnquotePath(const APath: string): string; static;
     /// <summary>Vollständiger Pfad zu einem Git-Pfad unterhalb von ARepoRoot.</summary>
@@ -76,6 +95,8 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.Diff,
+  Atlas.Text.Lines,
   Atlas.Text.Uris;
 
 { TChangedLines }
@@ -96,33 +117,84 @@ end;
 
 { TChangedFiles }
 
-class function TChangedFiles.ParseNameStatus(const ALines: TArray<string>): TArray<string>;
+/// <summary>Art zum Status AStatus einer Zeile; False bei unbekanntem Status. AMoved: Es folgen alter und neuer
+/// Pfad.</summary>
+function ChangeKindOf(AStatus: Char; out AKind: THotspotChangeKind; out AMoved: Boolean): Boolean;
+begin
+  AKind := THotspotChangeKind.Modified;
+  AMoved := CharInSet(AStatus, ['R', 'C']);
+  Result := True;
+  case AStatus of
+    'A', 'C':
+      AKind := THotspotChangeKind.Added;
+    'D':
+      AKind := THotspotChangeKind.Deleted;
+    'R':
+      AKind := THotspotChangeKind.Renamed;
+    'M', 'T':
+      AKind := THotspotChangeKind.Modified;
+  else
+    Result := False;
+  end;
+end;
+
+/// <summary>Änderung aus einer Zeile von "git diff --name-status"; False bei anderen Zeilen.</summary>
+function ChangeOfLine(const ALine: string; out AChange: THotspotFileChange): Boolean;
 var
-  mLine, mStatus, mRest: string;
   mTab: Integer;
+  mPath, mOldPath: string;
+  mKind: THotspotChangeKind;
+  mMoved: Boolean;
+begin
+  AChange := Default(THotspotFileChange);
+  // "M<Tab>Pfad", "R087<Tab>Alt<Tab>Neu"
+  mTab := Pos(#9, ALine);
+  Result := (mTab >= 2) and ChangeKindOf(UpCase(ALine[1]), mKind, mMoved);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mPath := Copy(ALine, mTab + 1, MaxInt);
+  mOldPath := '';
+  if mMoved then
+  begin
+    mTab := Pos(#9, mPath);
+    if (mTab > 0) and (mKind = THotspotChangeKind.Renamed) then
+    begin
+      mOldPath := TChangedFiles.UnquotePath(Copy(mPath, 1, mTab - 1));
+    end;
+    Result := mTab > 0;
+    mPath := Copy(mPath, mTab + 1, MaxInt);
+  end;
+  Result := Result and (mPath <> '');
+  AChange := THotspotFileChange.Make(TChangedFiles.UnquotePath(mPath), mOldPath, mKind, -1, -1);
+end;
+
+class function TChangedFiles.ParseChanges(const ALines: TArray<string>): TArray<THotspotFileChange>;
+var
+  mLine: string;
+  mChange: THotspotFileChange;
 begin
   Result := nil;
   for mLine in ALines do
   begin
-    // "M<Tab>Pfad", "R087<Tab>Alt<Tab>Neu"
-    mTab := Pos(#9, mLine);
-    if mTab < 2 then
+    if ChangeOfLine(mLine, mChange) then
     begin
-      Continue;
+      Result := Result + [mChange];
     end;
-    mStatus := UpperCase(Copy(mLine, 1, 1));
-    mRest := Copy(mLine, mTab + 1, MaxInt);
-    if (mStatus = 'R') or (mStatus = 'C') then
+  end;
+end;
+
+class function TChangedFiles.ParseNameStatus(const ALines: TArray<string>): TArray<string>;
+var
+  mChange: THotspotFileChange;
+begin
+  Result := nil;
+  for mChange in ParseChanges(ALines) do
+  begin
+    if mChange.Kind <> THotspotChangeKind.Deleted then
     begin
-      mTab := Pos(#9, mRest);
-      if mTab > 0 then
-      begin
-        Result := Result + [UnquotePath(Copy(mRest, mTab + 1, MaxInt))];
-      end;
-    end
-    else if ((mStatus = 'A') or (mStatus = 'M') or (mStatus = 'T')) and (mRest <> '') then
-    begin
-      Result := Result + [UnquotePath(mRest)];
+      Result := Result + [mChange.Path];
     end;
   end;
 end;
@@ -657,7 +729,31 @@ begin
   end;
 end;
 
+class function TChangedFiles.Widening(const AChanged: TArray<string>): TArray<string>;
+var
+  mChanged: string;
+begin
+  Result := nil;
+  for mChanged in AChanged do
+  begin
+    if ChangesAll(mChanged) then
+    begin
+      Result := Result + [mChanged];
+    end;
+  end;
+end;
+
 class function TChangedFiles.Select(const AChanged, ACandidates: TArray<string>;
+  const AIncludeNamesOf: TIncludeNamesOf): TArray<string>;
+begin
+  if Length(Widening(AChanged)) > 0 then
+  begin
+    Exit(Copy(ACandidates));
+  end;
+  Result := SelectAffected(AChanged, ACandidates, AIncludeNamesOf);
+end;
+
+class function TChangedFiles.SelectAffected(const AChanged, ACandidates: TArray<string>;
   const AIncludeNamesOf: TIncludeNamesOf): TArray<string>;
 var
   mChanged: string;
@@ -669,10 +765,6 @@ begin
   mIncludes := nil;
   for mChanged in AChanged do
   begin
-    if ChangesAll(mChanged) then
-    begin
-      Exit(Copy(ACandidates));
-    end;
     if SameText(ExtractFileExt(mChanged), '.inc') then
     begin
       mIncludes := mIncludes + [mChanged];
@@ -708,6 +800,30 @@ begin
   end;
   ALines := Default(TChangedLines);
   Result := False;
+end;
+
+class function TChangedFiles.LinesBetween(const APath, AOld, ANew: string): TChangedLines;
+var
+  mHunk: TTextLineHunk;
+begin
+  Result := Default(TChangedLines);
+  Result.Path := APath;
+  for mHunk in TTextDiff.Hunks(TTextLines.SplitLikeStrings(AOld), TTextLines.SplitLikeStrings(ANew)) do
+  begin
+    // Wie im Kopf "@@ +c,d @@": ohne neue Zeilen die Zeile davor, sonst die erste neue.
+    AddHunk(Result, mHunk.NewStart + Ord(mHunk.NewCount > 0), mHunk.NewCount);
+  end;
+end;
+
+class function TChangedFiles.WholeFile(const APath: string): TChangedLines;
+var
+  mWhole: TLineSpan;
+begin
+  Result := Default(TChangedLines);
+  Result.Path := APath;
+  mWhole.First := 0;
+  mWhole.Last := MaxInt;
+  Result.Spans := [mWhole];
 end;
 
 end.

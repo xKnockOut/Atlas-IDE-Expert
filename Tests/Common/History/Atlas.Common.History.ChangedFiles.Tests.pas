@@ -33,12 +33,28 @@ type
     procedure SvnDiffCountsOnlyAddedLines;
     [Test]
     procedure GitAndSvnAgreeOnGaps;
+    /// <summary>Alle Änderungen mit ihrer Art, auch gelöschte und der alte Pfad einer umbenannten Datei (#2585).
+    /// </summary>
+    [Test]
+    procedure ChangesNameTheirKind;
+    /// <summary>Projekt- und Konfigurationsdateien weiten die Auswahl aus; SelectAffected bleibt bei den betroffenen
+    /// Dateien (#2585).</summary>
+    [Test]
+    procedure WideningNamesProjectFiles;
+    [Test]
+    procedure AffectedSelectionIgnoresWidening;
+    /// <summary>Zeilen aus zwei Texten wie aus "git diff -U0" (#2585).</summary>
+    [Test]
+    procedure LinesBetweenTexts;
+    [Test]
+    procedure LinesBetweenIgnoresLineEndings;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.ChangedFiles;
 
 function P(const APath: string): string;
@@ -218,6 +234,82 @@ begin
   Assert.AreEqual(1, Integer(Length(mSvn[0].Gaps)));
   Assert.AreEqual(1, mSvn[0].Gaps[0]);
   Assert.AreEqual(1, TChangedFiles.ParseHunks(['+++ b/Src/A.pas', '@@ -2,2 +1,0 @@'])[0].Gaps[0]);
+end;
+
+procedure TChangedFilesTests.ChangesNameTheirKind;
+var
+  mChanges: TArray<THotspotFileChange>;
+begin
+  mChanges := TChangedFiles.ParseChanges(['M'#9'Src/Kunden.pas', 'R087'#9'Src/Alt.pas'#9'"Src/N\303\266u.pas"',
+    'D'#9'Src/Weg.pas', 'A'#9'Src/Form1.dfm', 'C100'#9'Src/A.pas'#9'Src/B.pas', 'T'#9'Src/Link.pas',
+    'warning: irgendwas', 'R100'#9'ohne neuen Namen']);
+  Assert.AreEqual(6, Integer(Length(mChanges)));
+  Assert.AreEqual(Ord(THotspotChangeKind.Modified), Ord(mChanges[0].Kind));
+  Assert.AreEqual('Src/Kunden.pas', mChanges[0].Path);
+  Assert.AreEqual(Ord(THotspotChangeKind.Renamed), Ord(mChanges[1].Kind));
+  Assert.AreEqual('Src/Alt.pas', mChanges[1].OldPath);
+  Assert.AreEqual('Src/N'#$00F6'u.pas', mChanges[1].Path);
+  Assert.AreEqual(Ord(THotspotChangeKind.Deleted), Ord(mChanges[2].Kind));
+  Assert.AreEqual('Src/Weg.pas', mChanges[2].Path);
+  Assert.AreEqual(Ord(THotspotChangeKind.Added), Ord(mChanges[3].Kind));
+  // Eine Kopie ist für die Prüfung eine neue Datei, ihre Vorlage hat sich nicht geändert.
+  Assert.AreEqual(Ord(THotspotChangeKind.Added), Ord(mChanges[4].Kind));
+  Assert.AreEqual('Src/B.pas', mChanges[4].Path);
+  Assert.AreEqual('', mChanges[4].OldPath);
+  Assert.AreEqual(Ord(THotspotChangeKind.Modified), Ord(mChanges[5].Kind));
+end;
+
+procedure TChangedFilesTests.WideningNamesProjectFiles;
+var
+  mWidening: TArray<string>;
+begin
+  mWidening := TChangedFiles.Widening([P('Src/A.pas'), P('Kasse.dproj'), P('Pakete/K.dpk'), P('Kasse.dpr'),
+    P('atlas.json'), P('docs/X.md'), P('Src/A.dfm')]);
+  Assert.AreEqual(4, Integer(Length(mWidening)));
+  Assert.AreEqual(P('Kasse.dproj'), mWidening[0]);
+  Assert.AreEqual(P('Pakete/K.dpk'), mWidening[1]);
+  Assert.AreEqual(P('Kasse.dpr'), mWidening[2]);
+  Assert.AreEqual(P('atlas.json'), mWidening[3]);
+  Assert.AreEqual(0, Integer(Length(TChangedFiles.Widening([P('Src/A.pas')]))));
+end;
+
+procedure TChangedFilesTests.AffectedSelectionIgnoresWidening;
+var
+  mSelected: TArray<string>;
+begin
+  // Die geänderte .dpk selbst gehört dazu, die übrigen Units nicht.
+  mSelected := TChangedFiles.SelectAffected([P('Projekt.dproj'), P('K.dpk'), P('A.dfm')],
+    [P('A.pas'), P('B.pas'), P('K.dpk')], nil);
+  Assert.AreEqual(2, Integer(Length(mSelected)));
+  Assert.AreEqual(P('A.pas'), mSelected[0]);
+  Assert.AreEqual(P('K.dpk'), mSelected[1]);
+end;
+
+procedure TChangedFilesTests.LinesBetweenTexts;
+var
+  mLines: TChangedLines;
+begin
+  // Zeile 3 ersetzt, nach Zeile 4 eine neue, Zeile 6 entfernt.
+  mLines := TChangedFiles.LinesBetween('Src/A.pas', 'z1'#10'z2'#10'z3'#10'z4'#10'z5'#10'z6'#10'z7'#10,
+    'z1'#10'z2'#10'neu3'#10'z4'#10'neu'#10'z5'#10'z7'#10);
+  Assert.AreEqual('Src/A.pas', mLines.Path);
+  Assert.AreEqual(2, Integer(Length(mLines.Spans)));
+  Assert.AreEqual(2, mLines.Spans[0].First);
+  Assert.AreEqual(2, mLines.Spans[0].Last);
+  Assert.AreEqual(4, mLines.Spans[1].First);
+  Assert.AreEqual(4, mLines.Spans[1].Last);
+  Assert.AreEqual(1, Integer(Length(mLines.Gaps)));
+  Assert.AreEqual(6, mLines.Gaps[0]);
+end;
+
+procedure TChangedFilesTests.LinesBetweenIgnoresLineEndings;
+var
+  mLines: TChangedLines;
+begin
+  // git show liefert Zeilen ohne #13 und ohne Umbruch am Ende, der Editor beides.
+  mLines := TChangedFiles.LinesBetween('A.pas', 'z1'#10'z2', 'z1'#13#10'z2'#13#10);
+  Assert.AreEqual(0, Integer(Length(mLines.Spans)));
+  Assert.AreEqual(0, Integer(Length(mLines.Gaps)));
 end;
 
 initialization
