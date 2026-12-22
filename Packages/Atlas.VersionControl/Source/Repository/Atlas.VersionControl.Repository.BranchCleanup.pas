@@ -6,7 +6,7 @@
 /// Hintergrund; die Ausgaben liest sie wieder ein.
 /// Git (lokal, ohne Server):
 ///   for-each-ref --format=&lt;cGitRefFormat&gt; refs/heads refs/remotes
-///     Branch, Spitze, Zeit, aktueller Branch, Upstream „gone“
+///     Branch, Spitze, Zeit, aktueller Branch, Upstream „gone“, Autor
 ///   worktree list --porcelain           Worktrees (nie still gelöscht)
 ///   rev-list --left-right --count &lt;Basis&gt;...&lt;Ref&gt; --   voraus/zurück
 ///   merge-tree --write-tree --no-messages &lt;Basis&gt; &lt;Ref&gt; und
@@ -33,50 +33,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract;
-
-{$SCOPEDENUMS ON}
-type
-  /// <summary>Stand eines Branchs gegenüber der Basis. Contained: alle Commits liegen in der Basis. Equivalent: die
-  /// Commits fehlen, ihr Inhalt steckt aber in der Basis (Squash- oder Rebase-Merge). Unmerged: Commits fehlen.
-  /// Unknown: nicht ermittelt.</summary>
-  TAtlasVcsBranchMergeState = (Unknown, Contained, Equivalent, Unmerged);
-
-  /// <summary>Warum ein Branch nicht gelöscht wird; None = löschbar.</summary>
-  TAtlasVcsCleanupBlock = (None, Current, Main, Worktree, Unmerged, Unknown, Equivalent, RemoteNotIncluded,
-    UnsafeName);
-{$SCOPEDENUMS OFF}
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches,
+  Atlas.VersionControl.Repository.WorkingCopies;
 
 type
-
-  /// <summary>Ein Branch der Übersicht.</summary>
-  TAtlasVcsBranchStatus = record
-    /// <summary>Git: Kurzname ("feature/x" bzw. "origin/feature/x"). SVN: Name unter dem Ort der Branches.
-    /// </summary>
-    Name: string;
-    /// <summary>Git: Name ohne Remote. SVN: wie Name.</summary>
-    LocalName: string;
-    /// <summary>Git: Remote-Branch (refs/remotes). SVN: immer True (liegt auf dem Server).</summary>
-    Remote: Boolean;
-    /// <summary>Git: Remote eines entfernten Branchs ("origin"); sonst ''.</summary>
-    RemoteName: string;
-    /// <summary>Die Arbeitskopie steht auf diesem Branch.</summary>
-    Current: Boolean;
-    /// <summary>Git: der verfolgte Branch ist auf dem Server gelöscht (nur ein Hinweis, nie Grund zum Löschen).
-    /// </summary>
-    Gone: Boolean;
-    /// <summary>Ordner eines anderen Worktrees bzw. einer Arbeitskopie auf diesem Branch; '' ohne.</summary>
-    Worktree: string;
-    /// <summary>Git: Hash der Spitze. SVN: letzte Revision.</summary>
-    Tip: string;
-    /// <summary>Zeitpunkt des letzten Commits (UTC); 0 unbekannt.</summary>
-    TipDate: TDateTime;
-    /// <summary>Commits bzw. Revisionen voraus und zurück gegenüber der Basis; -1 unbekannt.</summary>
-    Ahead: Integer;
-    Behind: Integer;
-    State: TAtlasVcsBranchMergeState;
-  end;
-
   /// <summary>Eintrag aus git worktree list --porcelain.</summary>
   TAtlasVcsWorktree = record
     Path: string;
@@ -84,27 +45,12 @@ type
     Branch: string;
   end;
 
-  /// <summary>Auswahl zum Löschen samt Optionen.</summary>
-  TAtlasVcsCleanupRequest = record
-    Kind: TAtlasVcsKind;
-    /// <summary>Gewählte Branches.</summary>
-    Branches: TArray<TAtlasVcsBranchStatus>;
-    /// <summary>Hauptbranch (Git: Kurzname ohne Remote, SVN: Name des Hauptbranchs), nie löschbar.</summary>
-    Main: string;
-    /// <summary>Git: „Entfernte auch“.</summary>
-    IncludeRemote: Boolean;
-    /// <summary>Git: eigene Bestätigung für gleichwertig enthaltene Branches (git branch -D).</summary>
-    ConfirmEquivalent: Boolean;
-    /// <summary>SVN: Ort der Branches ohne "^/" (SvnBranchesFolder).</summary>
-    SvnFolder: string;
-    /// <summary>SVN: Nachricht für svn delete mit {name}; '' = "Branch &lt;Name&gt;".</summary>
-    Message: string;
-  end;
-
   TAtlasVcsBranchCleanup = class
   public const
-    /// <summary>Format für git for-each-ref: voller Name, Spitze, Zeit (Unix), Upstream-Stand, "*" für HEAD.</summary>
-    cGitRefFormat = '%(refname)%00%(objectname)%00%(committerdate:unix)%00%(upstream:track,nobracket)%00%(HEAD)';
+    /// <summary>Format für git for-each-ref: voller Name, Spitze, Zeit (Unix), Upstream-Stand, "*" für HEAD,
+    /// Autor.</summary>
+    cGitRefFormat = '%(refname)%00%(objectname)%00%(committerdate:unix)%00%(upstream:track,nobracket)%00%(HEAD)' +
+      '%00%(authorname)';
   public
     /// <summary>Argumente für git for-each-ref mit cGitRefFormat.</summary>
     class function GitRefsArguments: TArray<string>; static;
@@ -118,6 +64,17 @@ type
     /// </summary>
     class procedure ApplyWorktrees(var ABranches: TArray<TAtlasVcsBranchStatus>;
       const AWorktrees: TArray<TAtlasVcsWorktree>; const ARoot: string); static;
+    /// <summary>Lokale Branches, deren Commits alle im aktuellen liegen.</summary>
+    class function GitInHeadArguments: TArray<string>; static;
+    /// <summary>InHead nach AText setzen (Ausgabe zu GitInHeadArguments).</summary>
+    class procedure ApplyInHead(var ABranches: TArray<TAtlasVcsBranchStatus>; const AText: string); static;
+    /// <summary>SVN: Name des Branchs unter dem Ort AFolder, in dem APath liegt (beide ohne "^/"); '' außerhalb.
+    /// </summary>
+    class function SvnNameUnder(const AFolder, APath: string): string; static;
+    /// <summary>SVN: Branches unter AFolder, die eine andere Arbeitskopie aus ACopies als deren Wurzel zeigt
+    /// (Externals), bekommen deren Ordner.</summary>
+    class procedure ApplyWorkingCopies(var ABranches: TArray<TAtlasVcsBranchStatus>; const AFolder: string;
+      const ACopies: TArray<TAtlasVcsWorkingCopyRow>); static;
     /// <summary>Argumente für git rev-list --left-right --count ABase...&lt;Ref von ABranch&gt;; leer bei
     /// unsicheren Namen. Auswerten mit TAtlasGitParser.ParseDistance.</summary>
     class function GitDistanceArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus)
@@ -165,12 +122,13 @@ const
   cHeads = 'refs/heads/';
   cRemotes = 'refs/remotes/';
   /// <summary>Felder je Zeile von cGitRefFormat.</summary>
-  cRefFields = 5;
+  cRefFields = 6;
   cFieldName = 0;
   cFieldTip = 1;
   cFieldDate = 2;
   cFieldTrack = 3;
   cFieldHead = 4;
+  cFieldAuthor = 5;
   cWorktree = 'worktree ';
   cWorktreeBranch = 'branch ';
   /// <summary>Befehle der Wiederherstellungsliste: SVN Quelle, Ziel, Name; Git push Remote, Spitze, Name; Git
@@ -269,6 +227,7 @@ begin
     end;
     ABranch.Current := Trim(mFields[cFieldHead]) = '*';
     ABranch.Gone := Trim(mFields[cFieldTrack]) = 'gone';
+    ABranch.Author := Trim(mFields[cFieldAuthor]);
   end;
 end;
 
@@ -277,23 +236,42 @@ begin
   Result := SameFileName(VcsNormalizeDir(A), VcsNormalizeDir(B));
 end;
 
+/// <summary>Ist ABranch der Hauptbranch oder die Basis des Vergleichs? Die Basis liegt immer ganz in sich selbst
+/// und sähe sonst löschbar aus.</summary>
+function IsBase(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest): Boolean;
+begin
+  Result := SameText(ABranch.LocalName, ARequest.Main) or SameText(ABranch.Name, ARequest.Base);
+  if not Result and (ARequest.Kind = TAtlasVcsKind.Svn) then
+  begin
+    Result := ('/' + ARequest.Base).EndsWith('/' + ABranch.Name, True);
+  end;
+end;
+
+/// <summary>Git: Löscht nur git branch -D diesen lokalen Branch? -d vergleicht mit dem aktuellen Branch; was dort fehlt,
+/// ist trotzdem gefahrlos, sobald es in der Basis steckt.</summary>
+function NeedsForce(const ABranch: TAtlasVcsBranchStatus; AKind: TAtlasVcsKind): Boolean;
+begin
+  Result := (AKind = TAtlasVcsKind.Git) and not ABranch.Remote and not ABranch.InHead and
+    (ABranch.State in [TAtlasVcsBranchMergeState.Contained, TAtlasVcsBranchMergeState.Equivalent]);
+end;
+
 /// <summary>Sperre aus dem Stand gegenüber der Basis und den Optionen.</summary>
 function StateBlock(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest)
   : TAtlasVcsCleanupBlock;
 begin
   Result := TAtlasVcsCleanupBlock.None;
-  case ABranch.State of
-    TAtlasVcsBranchMergeState.Contained:
-      Result := TAtlasVcsCleanupBlock.None;
-    TAtlasVcsBranchMergeState.Unknown:
-      Result := TAtlasVcsCleanupBlock.Unknown;
-    TAtlasVcsBranchMergeState.Unmerged:
-      Result := TAtlasVcsCleanupBlock.Unmerged;
-    TAtlasVcsBranchMergeState.Equivalent:
-      if not ARequest.ConfirmEquivalent then
-      begin
-        Result := TAtlasVcsCleanupBlock.Equivalent;
-      end;
+  if ABranch.State = TAtlasVcsBranchMergeState.Unknown then
+  begin
+    Result := TAtlasVcsCleanupBlock.Unknown;
+  end
+  else if ABranch.State = TAtlasVcsBranchMergeState.Unmerged then
+  begin
+    Result := TAtlasVcsCleanupBlock.Unmerged;
+  end
+  else if not ARequest.ConfirmEquivalent and ((ABranch.State = TAtlasVcsBranchMergeState.Equivalent) or
+    NeedsForce(ABranch, ARequest.Kind)) then
+  begin
+    Result := TAtlasVcsCleanupBlock.Equivalent;
   end;
   if (Result = TAtlasVcsCleanupBlock.None) and (ARequest.Kind = TAtlasVcsKind.Git) and ABranch.Remote and
     not ARequest.IncludeRemote then
@@ -351,9 +329,9 @@ begin
     Result := TAtlasVcsBranchStep.Make(['push', ABranch.RemoteName, '--delete', cHeads + ABranch.LocalName], True,
       True);
   end
-  else if ABranch.State = TAtlasVcsBranchMergeState.Equivalent then
+  else if NeedsForce(ABranch, ARequest.Kind) then
   begin
-    // Nur mit eigener Bestätigung (ConfirmEquivalent): git branch -d lehnt nicht ganz enthaltene ab.
+    // Nur mit eigener Bestätigung (ConfirmEquivalent): git branch -d lehnt ab, was nicht im aktuellen Branch liegt.
     Result := TAtlasVcsBranchStep.Make(['branch', '-D', ABranch.LocalName], False, False);
   end
   else
@@ -449,6 +427,63 @@ begin
       if (mWorktree.Branch = ABranches[mIndex].LocalName) and not SameFolder(mWorktree.Path, ARoot) then
       begin
         ABranches[mIndex].Worktree := mWorktree.Path;
+      end;
+    end;
+  end;
+end;
+
+class function TAtlasVcsBranchCleanup.GitInHeadArguments: TArray<string>;
+begin
+  Result := ['for-each-ref', '--merged=HEAD', '--format=%(refname)', 'refs/heads'];
+end;
+
+class procedure TAtlasVcsBranchCleanup.ApplyInHead(var ABranches: TArray<TAtlasVcsBranchStatus>; const AText: string);
+var
+  mIndex: Integer;
+  mRef: string;
+begin
+  for mRef in NonEmptyLines(AText) do
+  begin
+    for mIndex := 0 to High(ABranches) do
+    begin
+      if not ABranches[mIndex].Remote and (mRef = cHeads + ABranches[mIndex].LocalName) then
+      begin
+        ABranches[mIndex].InHead := True;
+      end;
+    end;
+  end;
+end;
+
+class function TAtlasVcsBranchCleanup.SvnNameUnder(const AFolder, APath: string): string;
+var
+  mSlash: Integer;
+begin
+  Result := '';
+  if SameText(Copy(APath, 1, Length(AFolder) + 1), AFolder + '/') then
+  begin
+    Result := Copy(APath, Length(AFolder) + 2, MaxInt);
+    mSlash := Pos('/', Result);
+    if mSlash > 0 then
+    begin
+      Result := Copy(Result, 1, mSlash - 1);
+    end;
+  end;
+end;
+
+class procedure TAtlasVcsBranchCleanup.ApplyWorkingCopies(var ABranches: TArray<TAtlasVcsBranchStatus>;
+  const AFolder: string; const ACopies: TArray<TAtlasVcsWorkingCopyRow>);
+var
+  mIndex: Integer;
+  mCopy: TAtlasVcsWorkingCopyRow;
+begin
+  for mCopy in ACopies do
+  begin
+    for mIndex := 0 to High(ABranches) do
+    begin
+      if (mCopy.Kind <> TAtlasVcsWorkingCopyKind.Main) and
+        SameText(ABranches[mIndex].Name, SvnNameUnder(AFolder, mCopy.RepositoryPath)) then
+      begin
+        ABranches[mIndex].Worktree := mCopy.Folder;
       end;
     end;
   end;
@@ -576,7 +611,7 @@ begin
   begin
     Result := TAtlasVcsCleanupBlock.Current;
   end
-  else if SameText(ABranch.LocalName, ARequest.Main) then
+  else if IsBase(ABranch, ARequest) then
   begin
     Result := TAtlasVcsCleanupBlock.Main;
   end

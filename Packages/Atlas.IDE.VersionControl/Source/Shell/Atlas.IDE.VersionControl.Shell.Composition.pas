@@ -39,6 +39,7 @@ uses
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
@@ -88,6 +89,8 @@ begin
   TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
   TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
+  // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
+  TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
@@ -101,6 +104,7 @@ begin
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeLineChanges.Uninstall;
+  TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
@@ -134,6 +138,16 @@ begin
     begin
       TAtlasIdeLineChanges.ThemeChanged;
     end;
+  Result.ApplyBranches :=
+    procedure
+    begin
+      TAtlasIdeBranchOverview.ApplySettings;
+    end;
+  Result.BranchesThemeChanged :=
+    procedure
+    begin
+      TAtlasIdeBranchOverview.ThemeChanged;
+    end;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
@@ -147,7 +161,7 @@ function RegisterModule: Boolean;
 var
   mRegistry: IAtlasModuleRegistry;
   mModule: TAtlasVcsModule;
-  mRef: IInterface;
+  mRef, mCommands: IInterface;
   mPart: IAtlasFeaturePart;
 begin
   Result := False;
@@ -167,8 +181,10 @@ begin
   // Vertrag in der Registry (#1903): Beiträge anderer Module zum Optionsdialog (Branches zu Issues des Trackers)
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
-  // Befehle „Branch anlegen …“ und „Arbeitskopien“ (#1905).
-  GScope.Provide(IAtlasCommandSource, TAtlasVcsCommands.Create as IAtlasCommandSource);
+  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905) und „Branches anzeigen“ (#2586, mit Menüeinträgen).
+  mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
+  GScope.Provide(IAtlasCommandSource, mCommands);
+  GScope.Provide(IAtlasMenuSource, mCommands);
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
   GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeVcsSettings.Create as IAtlasSettingsSectionProvider);
   // Nach dem Speichern der Optionen (#1905) und beim Wechsel des Themas.

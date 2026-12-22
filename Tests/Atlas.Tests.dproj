@@ -2097,6 +2097,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.PreviewLoad.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueWork.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BranchIssues.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.BranchIssues.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.AiSummary.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.AiSummary.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.AiSummary.Tests.pas"/>
@@ -3378,6 +3380,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Install.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Updates.Install.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas"/>
@@ -3486,6 +3489,7 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Pull.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Contract.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Null.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.Branches.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnLayout.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnExternals.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.WorkingCopies.Tests.pas"/>
@@ -3507,6 +3511,24 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Providers.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.pas">
+            <Form>AtlasBranchOverviewFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Consent.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Selection.pas"/>

@@ -6,7 +6,34 @@ interface
 
 uses
   System.SysUtils,
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.VersionControl.Repository.Contract;
+
+type
+  /// <summary>Antwortet je Unterbefehl (erstes Argument, das nicht mit "-" beginnt und nicht auf -c folgt); eine
+  /// Antwort für „Unterbefehl Ziel“ (letztes Argument ohne "-") gilt vor der für den Unterbefehl allein.</summary>
+  TFakeRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public
+    Calls: TArray<string>;
+    WorkingDirs: TArray<string>;
+    /// <summary>Programm und Zeitlimit je Aufruf (#1290).</summary>
+    Executables: TArray<string>;
+    Timeouts: TArray<Cardinal>;
+    Commands: TArray<string>;
+    Answers: TArray<string>;
+    ExitCode: Integer;
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>stderr jeder Antwort (#1287).</summary>
+    ErrorText: string;
+    /// <summary>Befehle, die scheitern, und ihr Ergebnis (#2586).</summary>
+    FailCommands: TArray<string>;
+    FailOutcomes: TArray<TAtlasVcsOutcome>;
+    procedure Answer(const ACommand, AText: string);
+    /// <summary>ACommand ("push" oder mit Ziel "branch feature/x") endet mit AOutcome statt einer Antwort.</summary>
+    procedure Fail(const ACommand: string; AOutcome: TAtlasVcsOutcome);
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
 
 const
   cHash1 = '1979e3d795214220705682d5b0b63c8f3b7e66d7';
@@ -21,6 +48,9 @@ const
 
 /// <summary>Wurzel der Arbeitskopie für die Plattform.</summary>
 function Root: string;
+
+/// <summary>AText als UTF-8 ohne BOM.</summary>
+function Utf8Bytes(const AText: string): TBytes;
 
 /// <summary>Voller Pfad zu ARelative unter Root.</summary>
 function Under(const ARelative: string): string;
@@ -227,6 +257,11 @@ begin
   Result := TTestData.ProjectRoot('Kunde');
 end;
 
+function Utf8Bytes(const AText: string): TBytes;
+begin
+  Result := TEncoding.UTF8.GetBytes(AText);
+end;
+
 function Under(const ARelative: string): string;
 begin
   Result := Root + PathDelim + StringReplace(ARelative, '/', PathDelim, [rfReplaceAll]);
@@ -246,6 +281,83 @@ begin
     '975fbec8256d3e8a3797e7a3611380f27c49f4ac ' + #$00DC + ' m.pas' + #0 +
     '? Neu.pas' + #0 +
     '? sub/Q.pas' + #0;
+end;
+
+{ TFakeRunner }
+
+procedure TFakeRunner.Answer(const ACommand, AText: string);
+begin
+  Commands := Commands + [ACommand];
+  Answers := Answers + [AText];
+end;
+
+procedure TFakeRunner.Fail(const ACommand: string; AOutcome: TAtlasVcsOutcome);
+begin
+  FailCommands := FailCommands + [ACommand];
+  FailOutcomes := FailOutcomes + [AOutcome];
+end;
+
+function TFakeRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mIndex: Integer;
+  mCommand, mTarget: string;
+  mAfterC: Boolean;
+begin
+  Calls := Calls + [string.Join(' ', AArguments)];
+  WorkingDirs := WorkingDirs + [AWorkingDir];
+  Executables := Executables + [AExecutable];
+  Timeouts := Timeouts + [ATimeoutMs];
+  mCommand := '';
+  mAfterC := False;
+  for mIndex := 0 to High(AArguments) do
+  begin
+    if mAfterC then
+    begin
+      mAfterC := False;
+    end
+    else if AArguments[mIndex] = '-c' then
+    begin
+      mAfterC := True;
+    end
+    else if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      mCommand := AArguments[mIndex];
+      Break;
+    end;
+  end;
+  Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, nil);
+  Result.ErrorText := ErrorText;
+  for mIndex := 0 to High(Commands) do
+  begin
+    if Commands[mIndex] = mCommand then
+    begin
+      Result.Output := Utf8Bytes(Answers[mIndex]);
+    end;
+  end;
+  mTarget := '';
+  for mIndex := High(AArguments) downto 0 do
+  begin
+    if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      mTarget := AArguments[mIndex];
+      Break;
+    end;
+  end;
+  for mIndex := 0 to High(Commands) do
+  begin
+    if Commands[mIndex] = mCommand + ' ' + mTarget then
+    begin
+      Result.Output := Utf8Bytes(Answers[mIndex]);
+    end;
+  end;
+  for mIndex := 0 to High(FailCommands) do
+  begin
+    if (FailCommands[mIndex] = mCommand) or (FailCommands[mIndex] = mCommand + ' ' + mTarget) then
+    begin
+      Result := TAtlasVcsRunResult.Make(FailOutcomes[mIndex], 1, nil);
+    end;
+  end;
 end;
 
 end.

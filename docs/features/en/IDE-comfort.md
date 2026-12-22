@@ -278,9 +278,19 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
 - **Change marks** in the gutter against Git HEAD or SVN BASE
 
-### Branch overview and cleanup (#2586, groundwork)
+### Branch overview and cleanup (#2586, `vcs.branches.show`)
 
-Groundwork for the "Branches" window; the window itself follows. Already settled:
+"Show branches" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Branches* opens the dockable window "Atlas Branches" with the branches of the active project, Git and SVN.
+
+- For each branch the list shows its state, ahead and behind against the *base* (default: main branch), last commit, author and issue. The list appears first, state and distance follow branch by branch in the background. *Show* and the search field narrow it down.
+- "Switch" (Enter, double-click) changes to the branch; with local changes Atlas asks first. For a remote Git branch without a local one, the local branch is created with its upstream.
+- "Delete merged …" (Ctrl+G) and "Delete selected …" (Del) first show a dialog with every command. "Remote ones too" and `git branch -D` for equivalent branches are separate check boxes there, off by default; with SVN the dialog has the commit message.
+- Before deleting, Atlas appends the last tips with the command to restore them to `Atlas\deleted-branches.txt` below `%LOCALAPPDATA%` (context menu "Open restore list"). If the file cannot be written, nothing is deleted.
+- SVN: the list shows the folder of the branches, trunk is not part of it; switching back to trunk happens outside the window.
+
+Setting: `vcs.branches.show` (on by default) hides command and window.
+
+The rules:
 
 - Git: local and remote branches with tip, current branch and deleted upstream ("gone", a hint only), worktrees from `git worktree list` with their folder.
 - State of each branch against the base: ahead/behind (`git rev-list --left-right --count`), "fully contained" (no commit ahead), "equivalent" (squash or rebase merge: `git merge-tree --write-tree` yields the base's tree) or "not merged".

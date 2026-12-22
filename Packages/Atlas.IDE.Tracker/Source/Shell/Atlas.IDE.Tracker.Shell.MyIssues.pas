@@ -168,6 +168,8 @@ begin
 end;
 
 procedure StartIssues(const AScope: IAtlasModuleScope);
+var
+  mIssueWork: IInterface;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome;
@@ -178,8 +180,10 @@ begin
   TAtlasIdeNewIssue.Start(GIssues, NewIssueMessage);
   GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GIssues);
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
-  GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource,
-    TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource)];
+  mIssueWork := TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource;
+  // Dasselbe je Branch (#2586) für das Fenster „Atlas-Branches“ der Versionsverwaltung.
+  GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource, mIssueWork),
+    AScope.Provide(IAtlasBranchIssues, mIssueWork)];
   // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
   GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
     TAtlasNewIssueEntry.Create);

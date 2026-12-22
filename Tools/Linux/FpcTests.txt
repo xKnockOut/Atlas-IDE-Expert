@@ -481,6 +481,7 @@ Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
 Atlas.VersionControl.Repository.Contract.Tests
 Atlas.VersionControl.Repository.Null.Tests
+Atlas.VersionControl.Repository.Providers.Branches.Tests
 Atlas.VersionControl.Repository.ServerCheck.Tests
 Atlas.VersionControl.Repository.ToolCheck.Tests
 Atlas.VersionControl.Repository.WorkingCopies.Tests
@@ -1925,6 +1926,7 @@ Atlas.IDE.Designer.Forms.DuplicateRow.Tests
 Atlas.IDE.Designer.Forms.Magnifier.Tests
 Atlas.IDE.Designer.Forms.SelectionSets.Tests
 Atlas.IDE.Tracker.Issues.IssueWork.Tests
+Atlas.IDE.Tracker.Issues.BranchIssues.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests
@@ -2122,6 +2124,10 @@ Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
+Atlas.IDE.VersionControl.BranchOverview.Plan.Tests
+Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests
+Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests

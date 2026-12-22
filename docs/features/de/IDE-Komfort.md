@@ -223,9 +223,19 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
-### Branch-Übersicht und Aufräumen (#2586, Grundlage)
+### Branch-Übersicht und Aufräumen (#2586, `vcs.branches.show`)
 
-Grundlage für das Fenster „Branches“; das Fenster selbst folgt. Was bereits feststeht:
+„Branches anzeigen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Branches* öffnet das andockbare Fenster „Atlas-Branches“ mit den Branches des aktiven Projekts, Git und SVN.
+
+- Die Liste nennt je Branch Stand, voraus und zurück gegenüber der *Basis* (Vorgabe: Hauptbranch), letzten Commit, Autor und Issue. Zuerst steht die Liste, Stand und Abstand folgen Branch für Branch im Hintergrund. *Anzeige* und Suchfeld grenzen ein.
+- „Umschalten“ (Enter, Doppelklick) wechselt auf den Branch; bei lokalen Änderungen fragt Atlas vorher. Zu einem entfernten Git-Branch ohne lokalen entsteht dabei der lokale mit Upstream.
+- „Gemergte löschen …“ (Strg+G) und „Auswahl löschen …“ (Entf) zeigen zuerst einen Dialog mit allen Befehlen. „Entfernte auch“ und `git branch -D` für gleichwertig enthaltene Branches sind darin eigene, ausgeschaltete Häkchen; bei SVN steht dort die Commit-Nachricht.
+- Vor dem Löschen hängt Atlas die letzten Stände mit dem Befehl zum Wiederherstellen an die Datei `Atlas\deleted-branches.txt` unter `%LOCALAPPDATA%` an (Kontextmenü „Wiederherstellungsliste öffnen“). Lässt sie sich nicht schreiben, wird nichts gelöscht.
+- SVN: Die Liste zeigt den Ordner der Branches, der Trunk steht nicht darin; zurück auf den Trunk geht es außerhalb des Fensters.
+
+Einstellung: `vcs.branches.show` (Vorgabe an) blendet Befehl und Fenster aus.
+
+Was gilt:
 
 - Git: lokale und entfernte Branches mit Spitze, aktuellem Branch und gelöschtem Upstream („gone“, nur ein Hinweis), Worktrees aus `git worktree list` mit Ordner.
 - Stand je Branch gegenüber der Basis: voraus/zurück (`git rev-list --left-right --count`), „ganz enthalten“ (kein Commit voraus), „gleichwertig enthalten“ (Squash- oder Rebase-Merge: `git merge-tree --write-tree` ergibt den Baum der Basis) oder „nicht gemergt“.

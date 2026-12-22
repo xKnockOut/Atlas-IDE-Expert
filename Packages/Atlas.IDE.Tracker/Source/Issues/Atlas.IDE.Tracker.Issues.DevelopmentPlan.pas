@@ -41,6 +41,8 @@ type
       const ATarget: TAtlasTrackerTarget; const AKey: string): Boolean; static;
     /// <summary>Basis-Branches zum Vergleich: issues.branchBase, sonst main, master.</summary>
     class function Bases(const ABranchBase: string): TArray<string>; static;
+    /// <summary>SVN: Hauptbranch zum Vergleich: issues.branchBase, sonst trunk.</summary>
+    class function SvnBase(const ABranchBase: string): string; static;
     /// <summary>Fehler, wenn der Tracker gar nicht abgefragt werden kann (ohne Anbieter bzw. Token); None sonst.
     /// </summary>
     class function Unreachable(AHasProvider, AHasTransport: Boolean): TAtlasCiFetchError; static;
@@ -71,7 +73,6 @@ end;
 
 class function TAtlasIssueDevelopmentPlan.Bases(const ABranchBase: string): TArray<string>;
 begin
-  // SVN vergleicht nicht (Distance = -1); trunk liegt nicht unter ^/branches.
   if Trim(ABranchBase) <> '' then
   begin
     Result := TArray<string>.Create(Trim(ABranchBase));
@@ -79,6 +80,17 @@ begin
   else
   begin
     Result := TArray<string>.Create('main', 'master');
+  end;
+end;
+
+class function TAtlasIssueDevelopmentPlan.SvnBase(const ABranchBase: string): string;
+const
+  cTrunk = 'trunk';
+begin
+  Result := Trim(ABranchBase);
+  if Result = '' then
+  begin
+    Result := cTrunk;
   end;
 end;
 

@@ -76,8 +76,8 @@ type
     /// <summary>Ausgabe von "svn log --xml -v"; ARelativeUrl: Pfad der Arbeitskopie im Repository (ohne "^/"),
     /// ARoot ihre Wurzel. Dateien außerhalb der Arbeitskopie behalten nur RepositoryPath.</summary>
     class function ParseLog(const AText, ARoot, ARelativeUrl: string): TArray<TAtlasVcsLogEntry>; overload; static;
-    /// <summary>Ausgabe von "svn list --xml": Einträge mit Name und letztem Commit; ACurrent ist der Branch der
-    /// Arbeitskopie (wie BranchOf, z. B. "branches/x").</summary>
+    /// <summary>Ausgabe von "svn list --xml": Einträge mit Name und letztem Commit; ACurrent ist der Name des
+    /// Branchs, auf dem die Arbeitskopie steht ('' außerhalb).</summary>
     class function ParseList(const AText, ACurrent: string): TArray<TAtlasVcsRef>; static;
     /// <summary>Vollständiger Pfad in der Arbeitskopie zu ARepositoryPath; '' außerhalb (siehe Kopf der Unit).
     /// </summary>
@@ -638,6 +638,10 @@ begin
     // Nur Ordner sind Branches.
     FInEntry := (FReader.Attr('kind') = 'dir') and not FReader.EmptyElement;
   end
+  else if (FReader.Name = 'commit') and FInEntry then
+  begin
+    FRef.Revision := FReader.Attr('revision');
+  end
   else
   begin
     KeepElement;
@@ -652,7 +656,7 @@ begin
     if FRef.Name <> '' then
     begin
       FRef.LocalName := FRef.Name;
-      FRef.Current := SameText('branches/' + FRef.Name, FCurrent);
+      FRef.Current := SameText(FRef.Name, FCurrent);
       FRefs := FRefs + [FRef];
     end;
   end;
@@ -670,6 +674,10 @@ begin
   if FElement = 'name' then
   begin
     FRef.Name := Trim(FReader.Value);
+  end
+  else if FElement = 'author' then
+  begin
+    FRef.Author := Trim(FReader.Value);
   end
   else if (FElement = 'date') and VcsParseIsoDate(FReader.Value, mDate) then
   begin

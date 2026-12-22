@@ -1,0 +1,730 @@
+﻿/// <summary>Ablauf des Fensters „Atlas-Branches“ in der IDE (#2586): lesen, messen, umschalten und löschen.</summary>
+/// <remarks>
+/// - ShowWindow zeigt das Fenster und liest die Branches des aktiven Projekts im Hintergrund (IAtlasVcsService.Run).
+///   Zuerst steht die Liste, dann folgen Abstand und Stand Branch für Branch. Jedes neue Lesen zählt FGeneration
+///   weiter; spätere Ergebnisse des alten verfallen.
+/// - Umschalten zählt vorher die lokalen Änderungen und fragt, wenn es welche gibt.
+/// - Löschen zeigt immer erst den Dialog mit den Befehlen. Danach kommen die letzten Stände in die
+///   Wiederherstellungsliste (Hosting.RestoreFile); lässt sie sich nicht schreiben, wird nichts gelöscht.
+/// - vcs.branches.show aus schließt das Fenster.
+/// Was gilt, entscheidet IAtlasBranchOverviewPlan. Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall
+/// erreicht nichts mehr das Fenster. Nur im Hauptthread; Protokoll ohne Namen.</remarks>
+unit Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.IDE.VersionControl.BranchOverview.Contract;
+
+type
+  /// <summary>Was die Branch-Übersicht von außen bekommt (aus der Shell).</summary>
+  TAtlasBranchOverviewServices = record
+    Plan: IAtlasBranchOverviewPlan;
+    /// <summary>Arbeitskopie je Ordner, Meldungen und Arbeit im Hintergrund.</summary>
+    Vcs: IAtlasVcsService;
+    /// <summary>Das größere aus dem übergebenen Mindestwert und dem eingestellten Zeitlimit.</summary>
+    AtLeast: TFunc<Cardinal, Cardinal>;
+    /// <summary>SVN-Vorgaben für ein Projekt (Ort der Branches).</summary>
+    SvnOptions: TFunc<string, TAtlasVcsSvnBranchOptions>;
+    /// <summary>Projektdatei des aktiven Projekts; '' ohne.</summary>
+    ActiveProject: TFunc<string>;
+    /// <summary>Issue zu einem Branch; nil ohne Tracker. Wird bei jedem Lesen neu gefragt, weil Module kommen und
+    /// gehen.</summary>
+    Issues: TFunc<IAtlasBranchIssues>;
+    /// <summary>Die Arbeitskopie des Projekts hat sich geändert (Bereich „Projekte“ neu abfragen).</summary>
+    Changed: TProc<string>;
+  end;
+
+  /// <summary>Fenster „Atlas-Branches“ von außen: anhalten, zeigen, Einstellungen und Thema.</summary>
+  TAtlasIdeBranchOverview = class
+  private class var
+    FState: IInterface;
+  public
+    /// <summary>Startet den Ablauf mit den Diensten aus der Shell und meldet das Fenster bei der IDE an.</summary>
+    class procedure Install(const AServices: TAtlasBranchOverviewServices); static;
+    /// <summary>Hält den Ablauf an und gibt das Fenster frei; Ergebnisse, die noch unterwegs sind, verfallen.</summary>
+    class procedure Uninstall; static;
+    /// <summary>Fenster zeigen und die Branches lesen; nichts, solange vcs.branches.show aus ist.</summary>
+    class procedure ShowWindow; static;
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
+    class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
+    class procedure ThemeChanged; static;
+    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
+    class function Enabled: Boolean; static;
+  end;
+
+implementation
+
+uses
+  Winapi.Windows,
+  Winapi.ShellAPI,
+  System.UITypes,
+  Vcl.Controls,
+  Vcl.Dialogs,
+  Vcl.Forms,
+  Atlas.VersionControl.Repository.BranchCleanup,
+  Atlas.VersionControl.Repository.BranchPlan,
+  Atlas.VersionControl.Repository.Contract.Branches,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Files.Service,
+  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Window;
+
+const
+  /// <summary>Zeitlimit je lokalem Aufruf (Git, svn info) in ms; vcs.timeoutSeconds, wenn größer.</summary>
+  cLocalTimeoutMs = 10000;
+  /// <summary>Zeitlimit für Aufrufe mit dem Server (svn, git push) und das Umschalten in ms.</summary>
+  cServerTimeoutMs = 120000;
+
+type
+  /// <summary>Zugang zum laufenden Ablauf hinter FState.</summary>
+  IBranchOverviewState = interface
+    ['{B7C0E3D9-52A8-4B1E-9F46-0D83A6C5E217}']
+    /// <summary>Hört auf: löst das Fenster, spätere Ergebnisse verfallen.</summary>
+    procedure Close;
+    /// <summary>Liest die Branches des aktiven Projekts neu; nichts, solange umgeschaltet oder gelöscht wird (danach
+    /// liest der Ablauf selbst neu).</summary>
+    procedure Load;
+    /// <summary>Liest, wenn seit dem Start noch nicht gelesen wurde.</summary>
+    procedure EnsureData;
+  end;
+
+  /// <summary>Ablauf des Fensters; lebt, bis das letzte Ergebnis aus dem Hintergrund da ist.</summary>
+  TBranchOverviewState = class(TInterfacedObject, IBranchOverviewState)
+  private
+    FServices: TAtlasBranchOverviewServices;
+    FClosed: Boolean;
+    /// <summary>Umschalten oder Löschen läuft.</summary>
+    FBusy: Boolean;
+    /// <summary>Zählt jedes Lesen; Ergebnisse eines älteren verfallen.</summary>
+    FGeneration: Integer;
+    FProject: string;
+    FOptions: TAtlasVcsSvnBranchOptions;
+    /// <summary>Gewählte Basis; '' = Hauptbranch.</summary>
+    FBase: string;
+    FData: TAtlasBranchOverviewData;
+    { IBranchOverviewState }
+    procedure Close;
+    procedure Load;
+    procedure EnsureData;
+    /// <summary>Gilt ein Ergebnis des Lesens AGeneration noch?</summary>
+    function Current(AGeneration: Integer): Boolean;
+    /// <summary>Frame des Fensters; nil ohne Fenster oder nach Close.</summary>
+    function Frame: TAtlasBranchOverviewFrame;
+    /// <summary>Name des Projekts für die Statuszeile.</summary>
+    function ProjectName: string;
+    /// <summary>Zeitlimit: mindestens AMinimumMs, sonst das eingestellte.</summary>
+    function Timeout(AMinimumMs: Cardinal): Cardinal;
+    /// <summary>Arbeitskopie des Projekts für den Hintergrund; AServer: mit dem längeren Zeitlimit.</summary>
+    function Opener(AServer: Boolean): TFunc<IAtlasVersionControl>;
+    /// <summary>Startet AWork und danach ADone, wenn das Lesen von jetzt dann noch gilt. Ohne laufenden Dienst steht
+    /// der Hinweis „keine Arbeitskopie“ im Fenster.</summary>
+    procedure Run(const AWork, ADone: TProc);
+    /// <summary>Umschalten oder Löschen beginnt bzw. endet; laufende Messungen verfallen beim Beginn.</summary>
+    procedure SetBusy(ABusy: Boolean);
+    /// <summary>Neuen Frame mit den Rückrufen verbinden.</summary>
+    procedure Wire(AFrame: TAtlasBranchOverviewFrame);
+    /// <summary>Issue je Branch vom Tracker holen; ohne Tracker keine.</summary>
+    procedure ReadIssues;
+    /// <summary>Gelesene Daten zeigen und mit dem Messen beginnen.</summary>
+    procedure ShowData(const AData: TAtlasBranchOverviewData);
+    /// <summary>Misst den Branch AIndex und danach die folgenden.</summary>
+    procedure Measure(AIndex: Integer);
+    /// <summary>Basis gewechselt: Stand aller Branches neu ermitteln.</summary>
+    procedure ChangeBase(const ABase: string);
+    /// <summary>Lokale Änderungen zählen, gegebenenfalls fragen und auf den Branch AIndex umschalten.</summary>
+    procedure Switch(AIndex: Integer);
+    /// <summary>Umschalten ohne weitere Frage.</summary>
+    procedure SwitchNow(const ABranch: TAtlasVcsBranchStatus);
+    /// <summary>Dialog, Wiederherstellungsliste und Löschen der Branches AIndexes.</summary>
+    procedure Delete(const AIndexes: TArray<Integer>);
+    /// <summary>Bestätigten Auftrag ARequest ausführen und melden.</summary>
+    procedure DeleteNow(const ARequest: TAtlasVcsCleanupRequest; const AFile: string);
+    /// <summary>Nach Umschalten oder Löschen: melden, Knöpfe freigeben und neu lesen.</summary>
+    procedure Finish(const AMessage: string);
+    /// <summary>Wiederherstellungsliste mit dem Programm für .txt öffnen.</summary>
+    procedure OpenRestoreList;
+  public
+    /// <summary>Verbindet das Fenster mit den Diensten AServices.</summary>
+    constructor Create(const AServices: TAtlasBranchOverviewServices);
+  end;
+
+/// <summary>Führt AProc geschützt aus; Fehler gehen ins Protokoll.</summary>
+procedure Guarded(const AProc: TProc);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Branches, AProc);
+end;
+
+/// <summary>Ja/Nein-Frage AText im Thema der IDE; vorgewählt ist „Nein“.</summary>
+function Confirmed(const AText: string): Boolean;
+var
+  mDialog: TForm;
+begin
+  mDialog := CreateMessageDialog(AText, mtConfirmation, [mbYes, mbNo], mbNo);
+  try
+    TAtlasIdeDockWindow.ApplyIdeTheme(mDialog);
+    mDialog.Position := poMainFormCenter;
+    Result := mDialog.ShowModal = mrYes;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+{ TBranchOverviewState }
+
+constructor TBranchOverviewState.Create(const AServices: TAtlasBranchOverviewServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
+procedure TBranchOverviewState.Close;
+var
+  mFrame: TAtlasBranchOverviewFrame;
+begin
+  mFrame := Frame;
+  FClosed := True;
+  Inc(FGeneration);
+  TAtlasIdeBranchesWindow.OnFrame := nil;
+  if mFrame <> nil then
+  begin
+    mFrame.Unbind;
+  end;
+  FServices := Default(TAtlasBranchOverviewServices);
+end;
+
+function TBranchOverviewState.Current(AGeneration: Integer): Boolean;
+begin
+  Result := not FClosed and (AGeneration = FGeneration);
+end;
+
+function TBranchOverviewState.Frame: TAtlasBranchOverviewFrame;
+begin
+  Result := nil;
+  if not FClosed then
+  begin
+    Result := TAtlasIdeBranchesWindow.ExistingFrame;
+  end;
+end;
+
+function TBranchOverviewState.ProjectName: string;
+begin
+  Result := ChangeFileExt(ExtractFileName(FProject), '');
+end;
+
+function TBranchOverviewState.Timeout(AMinimumMs: Cardinal): Cardinal;
+begin
+  Result := AMinimumMs;
+  if Assigned(FServices.AtLeast) then
+  begin
+    Result := FServices.AtLeast(AMinimumMs);
+  end;
+end;
+
+function TBranchOverviewState.Opener(AServer: Boolean): TFunc<IAtlasVersionControl>;
+var
+  mVcs: IAtlasVcsService;
+  mFolder: string;
+  mTimeoutMs: Cardinal;
+begin
+  // Nur eigene Kopien einfangen: Der Hintergrund liest keine Felder.
+  mVcs := FServices.Vcs;
+  mFolder := ExtractFileDir(FProject);
+  mTimeoutMs := Timeout(cLocalTimeoutMs);
+  if AServer or (FData.Kind = TAtlasVcsKind.Svn) then
+  begin
+    mTimeoutMs := Timeout(cServerTimeoutMs);
+  end;
+  Result :=
+    function: IAtlasVersionControl
+    begin
+      Result := mVcs.ForFolder(mFolder, mTimeoutMs);
+    end;
+end;
+
+procedure TBranchOverviewState.Run(const AWork, ADone: TProc);
+var
+  mKeep: IInterface;
+  mDone: TProc;
+  mGeneration: Integer;
+begin
+  mKeep := Self;
+  mDone := ADone;
+  mGeneration := FGeneration;
+  if not FServices.Vcs.Run(AWork,
+    procedure
+    begin
+      if (mKeep <> nil) and Current(mGeneration) then
+      begin
+        Guarded(mDone);
+      end;
+    end) and (Frame <> nil) then
+  begin
+    SetBusy(False);
+    Frame.ShowNotice(ProjectName, TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.NoVcs));
+  end;
+end;
+
+procedure TBranchOverviewState.SetBusy(ABusy: Boolean);
+begin
+  FBusy := ABusy;
+  if ABusy then
+  begin
+    Inc(FGeneration);
+  end;
+  if Frame <> nil then
+  begin
+    Frame.SetBusy(ABusy);
+  end;
+end;
+
+procedure TBranchOverviewState.Wire(AFrame: TAtlasBranchOverviewFrame);
+var
+  mHandlers: TAtlasBranchOverviewHandlers;
+begin
+  mHandlers := Default(TAtlasBranchOverviewHandlers);
+  mHandlers.Refresh :=
+    procedure
+    begin
+      Guarded(Load);
+    end;
+  mHandlers.BaseChanged :=
+    procedure(ABase: string)
+    begin
+      Guarded(
+        procedure
+        begin
+          ChangeBase(ABase);
+        end);
+    end;
+  mHandlers.Switch :=
+    procedure(AIndex: Integer)
+    begin
+      Guarded(
+        procedure
+        begin
+          Switch(AIndex);
+        end);
+    end;
+  mHandlers.Delete :=
+    procedure(AIndexes: TArray<Integer>)
+    begin
+      Guarded(
+        procedure
+        begin
+          Delete(AIndexes);
+        end);
+    end;
+  mHandlers.OpenRestoreList :=
+    procedure
+    begin
+      Guarded(OpenRestoreList);
+    end;
+  AFrame.Bind(FServices.Plan, mHandlers);
+end;
+
+procedure TBranchOverviewState.EnsureData;
+begin
+  if FGeneration = 0 then
+  begin
+    Load;
+  end;
+end;
+
+procedure TBranchOverviewState.Load;
+var
+  mProject, mConfigured, mBase: string;
+  mPlan: IAtlasBranchOverviewPlan;
+  mOpen: TFunc<IAtlasVersionControl>;
+  mOptions: TAtlasVcsSvnBranchOptions;
+  mData: TAtlasBranchOverviewData;
+begin
+  if (Frame = nil) or FBusy then
+  begin
+    Exit;
+  end;
+  mProject := FServices.ActiveProject();
+  Inc(FGeneration);
+  if not SameText(mProject, FProject) or (Length(FData.Branches) = 0) then
+  begin
+    FBase := '';
+    FData := Default(TAtlasBranchOverviewData);
+    FProject := mProject;
+    Frame.ShowNotice(ProjectName, TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.Loading));
+  end;
+  if mProject = '' then
+  begin
+    Frame.ShowNotice('', TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.NoVcs));
+    Exit;
+  end;
+  FOptions := FServices.SvnOptions(mProject);
+  mConfigured := FServices.Vcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject));
+  mBase := FBase;
+  mPlan := FServices.Plan;
+  mOptions := FOptions;
+  mOpen := Opener(True);
+  mData := Default(TAtlasBranchOverviewData);
+  // Arbeit und Ergebnis teilen sich mData; das Ergebnis kommt erst nach der Arbeit.
+  Run(
+    procedure
+    begin
+      mData := mPlan.Read(mOpen(), mOptions, mConfigured, mBase);
+    end,
+    procedure
+    begin
+      ShowData(mData);
+    end);
+end;
+
+procedure TBranchOverviewState.ReadIssues;
+var
+  mIssues: IAtlasBranchIssues;
+  mNames: TArray<string>;
+  mIndex: Integer;
+begin
+  FData.Issues := nil;
+  mIssues := FServices.Issues();
+  if mIssues <> nil then
+  begin
+    SetLength(mNames, Length(FData.Branches));
+    for mIndex := 0 to High(mNames) do
+    begin
+      mNames[mIndex] := FData.Branches[mIndex].LocalName;
+    end;
+    FData.Issues := mIssues.IssuesOf(FProject, mNames);
+  end;
+end;
+
+procedure TBranchOverviewState.ShowData(const AData: TAtlasBranchOverviewData);
+begin
+  FData := AData;
+  TAtlasGuard.Log(Format('Branches: %s, %d, %s', [AtlasVcsKindName(FData.Kind), Length(FData.Branches),
+    AtlasVcsOutcomeName(FData.Outcome)]));
+  if Frame = nil then
+  begin
+    Exit;
+  end;
+  if FData.Outcome <> TAtlasVcsOutcome.Ok then
+  begin
+    Frame.ShowNotice(ProjectName, TAtlasBranchOverviewCells.Notice(FData));
+    Exit;
+  end;
+  ReadIssues;
+  Frame.SetData(FData, ProjectName, Length(FData.Branches) > 0);
+  Measure(0);
+end;
+
+procedure TBranchOverviewState.Measure(AIndex: Integer);
+var
+  mPlan: IAtlasBranchOverviewPlan;
+  mOpen: TFunc<IAtlasVersionControl>;
+  mOptions: TAtlasVcsSvnBranchOptions;
+  mData: TAtlasBranchOverviewData;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  if AIndex > High(FData.Branches) then
+  begin
+    // Zustände, die der Tracker seit dem Lesen im Hintergrund nachgefragt hat.
+    ReadIssues;
+    Frame.SetIssues(FData.Issues);
+    Exit;
+  end;
+  mPlan := FServices.Plan;
+  mOptions := FOptions;
+  mOpen := Opener(False);
+  // Eigene Kopie für den Hintergrund: Das Fenster liest FData weiter.
+  mData := FData;
+  mData.Branches := Copy(FData.Branches);
+  mBranch := mData.Branches[AIndex];
+  Run(
+    procedure
+    begin
+      mBranch := mPlan.Measure(mOpen(), mOptions, mData, AIndex);
+    end,
+    procedure
+    begin
+      FData.Branches[AIndex] := mBranch;
+      if Frame <> nil then
+      begin
+        Frame.SetBranch(AIndex, mBranch, AIndex < High(FData.Branches));
+        Measure(AIndex + 1);
+      end;
+    end);
+end;
+
+procedure TBranchOverviewState.ChangeBase(const ABase: string);
+var
+  mIndex: Integer;
+begin
+  if FBusy or (ABase = '') or (ABase = FData.Base) then
+  begin
+    Exit;
+  end;
+  Inc(FGeneration);
+  FBase := ABase;
+  FData.Base := ABase;
+  for mIndex := 0 to High(FData.Branches) do
+  begin
+    FData.Branches[mIndex].Ahead := -1;
+    FData.Branches[mIndex].Behind := -1;
+    FData.Branches[mIndex].State := TAtlasVcsBranchMergeState.Unknown;
+  end;
+  if Frame <> nil then
+  begin
+    Frame.SetData(FData, ProjectName, True);
+    Measure(0);
+  end;
+end;
+
+procedure TBranchOverviewState.Switch(AIndex: Integer);
+var
+  mOpen: TFunc<IAtlasVersionControl>;
+  mBranch: TAtlasVcsBranchStatus;
+  mCount: Integer;
+begin
+  if FBusy or not FServices.Plan.CanSwitch(FData, AIndex) then
+  begin
+    Exit;
+  end;
+  mBranch := FData.Branches[AIndex];
+  mOpen := Opener(False);
+  mCount := 0;
+  SetBusy(True);
+  Run(
+    procedure
+    var
+      mVcs: IAtlasVersionControl;
+      mChanges: TArray<TAtlasVcsChange>;
+    begin
+      mVcs := mOpen();
+      if (mVcs <> nil) and (mVcs.Changes(mChanges) = TAtlasVcsOutcome.Ok) then
+      begin
+        mCount := TAtlasVcsBranchPlan.LocalChanges(mChanges);
+      end;
+    end,
+    procedure
+    begin
+      if (mCount = 0) or Confirmed(TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAsk,
+        [mBranch.LocalName, mCount])) then
+      begin
+        SwitchNow(mBranch);
+      end
+      else
+      begin
+        Finish('');
+      end;
+    end);
+end;
+
+procedure TBranchOverviewState.SwitchNow(const ABranch: TAtlasVcsBranchStatus);
+var
+  mPlan: IAtlasBranchOverviewPlan;
+  mOpen: TFunc<IAtlasVersionControl>;
+  mOptions: TAtlasVcsSvnBranchOptions;
+  mBranch: TAtlasVcsBranchStatus;
+  mOutcome: TAtlasVcsOutcome;
+begin
+  mPlan := FServices.Plan;
+  mOptions := FOptions;
+  mBranch := ABranch;
+  mOutcome := TAtlasVcsOutcome.Failed;
+  mOpen := Opener(True);
+  Run(
+    procedure
+    begin
+      mOutcome := mPlan.Switch(mOpen(), mOptions, mBranch);
+    end,
+    procedure
+    begin
+      TAtlasGuard.Log('Branches: umschalten, ' + AtlasVcsOutcomeName(mOutcome));
+      if mOutcome = TAtlasVcsOutcome.Ok then
+      begin
+        Finish(TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchDone, [mBranch.LocalName]));
+      end
+      else
+      begin
+        Finish(TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchFailed, [mBranch.LocalName,
+          TAtlasBranchOverviewCells.Reason(FData.Kind, mOutcome)]));
+      end;
+    end);
+end;
+
+procedure TBranchOverviewState.Delete(const AIndexes: TArray<Integer>);
+var
+  mRequest: TAtlasVcsCleanupRequest;
+  mFile: string;
+begin
+  if FBusy or (Length(AIndexes) = 0) or
+    not TAtlasBranchDeleteDialog.Execute(FServices.Plan, FData, AIndexes, mRequest) then
+  begin
+    Exit;
+  end;
+  mFile := TAtlasBranchRestoreFile.DefaultFile;
+  if TAtlasBranchRestoreFile.Append(mFile, FServices.Plan.RestoreText(mRequest, FData.Root, Now)) then
+  begin
+    DeleteNow(mRequest, mFile);
+  end
+  else
+  begin
+    FServices.Vcs.Report(TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.RestoreFailed, [mFile]));
+  end;
+end;
+
+procedure TBranchOverviewState.DeleteNow(const ARequest: TAtlasVcsCleanupRequest; const AFile: string);
+var
+  mPlan: IAtlasBranchOverviewPlan;
+  mOpen: TFunc<IAtlasVersionControl>;
+  mSteps: TArray<TAtlasVcsBranchStep>;
+  mRun: TAtlasBranchDeleteRun;
+  mKind: TAtlasVcsKind;
+  mFile: string;
+begin
+  mPlan := FServices.Plan;
+  mSteps := TAtlasVcsBranchCleanup.DeleteSteps(ARequest);
+  mKind := ARequest.Kind;
+  mFile := AFile;
+  mRun := Default(TAtlasBranchDeleteRun);
+  mOpen := Opener(True);
+  SetBusy(True);
+  Run(
+    procedure
+    var
+      mBranching: IAtlasVcsBranching;
+    begin
+      if not Supports(mOpen(), IAtlasVcsBranching, mBranching) then
+      begin
+        mBranching := nil;
+      end;
+      mRun := mPlan.Run(mBranching, mSteps);
+    end,
+    procedure
+    begin
+      TAtlasGuard.Log(Format('Branches: %d entfernt, %d gescheitert, %s', [mRun.Deleted, Length(mRun.Failed),
+        AtlasVcsOutcomeName(mRun.Reason)]));
+      Finish(TAtlasBranchOverviewCells.DeleteMessage(mKind, mRun, mFile));
+    end);
+end;
+
+procedure TBranchOverviewState.Finish(const AMessage: string);
+begin
+  if AMessage <> '' then
+  begin
+    FServices.Vcs.Report(AMessage);
+    FServices.Changed(FProject);
+  end;
+  SetBusy(False);
+  Load;
+end;
+
+procedure TBranchOverviewState.OpenRestoreList;
+var
+  mFile: string;
+begin
+  mFile := TAtlasBranchRestoreFile.DefaultFile;
+  if FileExists(mFile) then
+  begin
+    ShellExecute(0, 'open', PChar(mFile), nil, nil, SW_SHOWNORMAL);
+  end
+  else
+  begin
+    FServices.Vcs.Report(TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.RestoreMissing));
+  end;
+end;
+
+{ TAtlasIdeBranchOverview }
+
+/// <summary>Füllt ein Fenster, das die IDE mit ihrem Desktop wieder gezeigt hat.</summary>
+procedure FillRestored;
+var
+  mState: IBranchOverviewState;
+begin
+  if TAtlasIdeBranchOverview.Enabled and TAtlasIdeBranchesWindow.Visible and
+    Supports(TAtlasIdeBranchOverview.FState, IBranchOverviewState, mState) then
+  begin
+    mState.EnsureData;
+  end;
+end;
+
+/// <summary>Verbindet AState mit neuen und schon vorhandenen Frames des Fensters.</summary>
+procedure Connect(AState: TBranchOverviewState);
+begin
+  TAtlasIdeBranchesWindow.OnFrame :=
+    procedure(AFrame: TAtlasBranchOverviewFrame)
+    begin
+      AState.Wire(AFrame);
+      // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
+      TAtlasMainThread.ForceQueue(TAtlasFeature.Branches, FillRestored);
+    end;
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt.
+  TAtlasIdeBranchesWindow.Prepare;
+  if TAtlasIdeBranchesWindow.ExistingFrame <> nil then
+  begin
+    AState.Wire(TAtlasIdeBranchesWindow.ExistingFrame);
+  end;
+end;
+
+class procedure TAtlasIdeBranchOverview.Install(const AServices: TAtlasBranchOverviewServices);
+var
+  mState: TBranchOverviewState;
+begin
+  Uninstall;
+  mState := TBranchOverviewState.Create(AServices);
+  FState := mState;
+  Connect(mState);
+end;
+
+class procedure TAtlasIdeBranchOverview.Uninstall;
+var
+  mState: IBranchOverviewState;
+begin
+  if Supports(FState, IBranchOverviewState, mState) then
+  begin
+    mState.Close;
+  end;
+  FState := nil;
+  TAtlasIdeBranchesWindow.Release;
+end;
+
+class procedure TAtlasIdeBranchOverview.ShowWindow;
+var
+  mState: IBranchOverviewState;
+begin
+  if Enabled and Supports(FState, IBranchOverviewState, mState) and (TAtlasIdeBranchesWindow.Show <> nil) then
+  begin
+    mState.Load;
+    TAtlasIdeBranchesWindow.ExistingFrame.FocusList;
+  end;
+end;
+
+class procedure TAtlasIdeBranchOverview.ApplySettings;
+begin
+  if not Enabled then
+  begin
+    TAtlasIdeBranchesWindow.Hide;
+  end;
+end;
+
+class procedure TAtlasIdeBranchOverview.ThemeChanged;
+begin
+  TAtlasIdeBranchesWindow.ApplyTheme;
+end;
+
+class function TAtlasIdeBranchOverview.Enabled: Boolean;
+begin
+  Result := TAtlasSettings.Current.VcsBranchesShow and not TAtlasGuard.Disabled(TAtlasFeature.Branches);
+end;
+
+end.
