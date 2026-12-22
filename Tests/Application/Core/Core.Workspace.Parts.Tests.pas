@@ -116,8 +116,11 @@ type
   /// <summary>Installation mit eigenen Ordnern je Plattform.</summary>
   TPlatformLibraryPaths = class(TInterfacedObject, ILibraryPathProvider)
   public
+    /// <inheritdoc/>
     function LibraryPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
     function BrowsingPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
     function Variables: TArray<TPair<string, string>>;
   end;
 

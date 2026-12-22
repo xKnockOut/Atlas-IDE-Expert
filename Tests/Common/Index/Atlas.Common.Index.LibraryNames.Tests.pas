@@ -1,8 +1,8 @@
-﻿unit Atlas.Common.Index.LibraryNames.Tests;
-
-// Tests für den Abgleich des Namensindex der Bibliothek mit den Dateien (#4020): neue und geänderte Units lesen,
-// unveränderte aus dem bekannten Stand übernehmen, fehlende weglassen, Abbruch; Schnappschuss mit Zeichenmasken und
-// Suche nach einem Namen. Das Dateisystem ist gefälscht. Dazu der Wächter, wer die Namen überhaupt sieht.
+﻿/// <summary>Tests für den Abgleich des Namensindex der Bibliothek mit den Dateien (#4020): neue und geänderte Units
+/// lesen, unveränderte aus dem bekannten Stand übernehmen, fehlende weglassen, Abbruch; Schnappschuss mit Zeichenmasken
+/// und Suche nach einem Namen. Das Dateisystem ist gefälscht. Dazu der Wächter, wer die Namen überhaupt
+/// sieht.</summary>
+unit Atlas.Common.Index.LibraryNames.Tests;
 
 interface
 
@@ -12,10 +12,13 @@ uses
   Atlas.Common.Index.LibraryNames;
 
 type
+  /// <summary>Abgleich mit den Dateien, Schnappschuss und Suche.</summary>
   [TestFixture]
   TLibraryNamesTests = class
   private
+    /// <summary>Zahl der gelesenen Units.</summary>
     FReads: Integer;
+    /// <summary>Zeitstempel aller Units.</summary>
     FStamp: TDateTime;
     /// <summary>Dateizugriff: U1.pas bis U3.pas mit je einer Routine R1 bis R3, Zeitstempel FStamp; Lesen zählt
     /// FReads.</summary>
@@ -25,16 +28,22 @@ type
     /// <summary>Quelle mit den Unit-Dateien AUnits, ohne Symbole und Cache-Datei.</summary>
     function SourceOf(const AUnits: array of string): TLibraryNameSource;
   public
+    /// <summary>Setzt Zähler und Zeitstempel zurück.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Unbekannte Units werden gelesen.</summary>
     [Test]
     procedure RefreshReadsNewUnits;
+    /// <summary>Units mit gleicher Änderungszeit und Größe werden nicht noch einmal gelesen.</summary>
     [Test]
     procedure RefreshKeepsUnchangedUnits;
+    /// <summary>Eine andere Änderungszeit liest die Unit neu.</summary>
     [Test]
     procedure RefreshRereadsChangedUnits;
+    /// <summary>Fehlende Dateien entfallen und zählen als fehlend.</summary>
     [Test]
     procedure RefreshSkipsMissingFiles;
+    /// <summary>Nach einem Abbruch wird keine weitere Unit gelesen.</summary>
     [Test]
     procedure RefreshStopsWhenCancelled;
     /// <summary>Include-Dateien findet der Aufbau in den Ordnern aller Units; jede liest er einmal.</summary>
@@ -43,6 +52,7 @@ type
     /// <summary>Helfer aller Units, die aus RTL und VCL zuerst.</summary>
     [Test]
     procedure SnapshotListsHelpers;
+    /// <summary>Der Schnappschuss enthält jeden Namen mit seiner Zeichenmaske.</summary>
     [Test]
     procedure SnapshotListsEveryNameWithMask;
     /// <summary>Units aus RTL, VCL und FMX stehen vor denen fremder Komponenten.</summary>
@@ -55,8 +65,10 @@ type
     /// ihn.</summary>
     [Test]
     procedure OnlyKnownUnitsSeeLibraryNames;
+    /// <summary>Der Schlüssel ändert sich mit der Dateiliste und ist ohne Dateien leer.</summary>
     [Test]
     procedure KeyFollowsTheFiles;
+    /// <summary>Projekt-Units und Units nur als .dcu gehören nicht zum Namensindex.</summary>
     [Test]
     procedure FilesOfTakesLibrarySourcesOnly;
   end;

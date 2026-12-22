@@ -20,6 +20,7 @@ uses
   Atlas.Common.Index.Contract;
 
 type
+  /// <summary>Schreibt und liest die Cache-Datei als Text.</summary>
   TLibraryNameCache = record
   public const
     /// <summary>Formatversion; höher bei jeder Änderung an Format oder Lesen der Namen.</summary>

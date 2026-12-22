@@ -1,7 +1,7 @@
-﻿unit Atlas.Common.Index.LibraryNameCache.Tests;
-
-// Tests für die Cache-Datei des Namensindex der Bibliothek (#4020): Units mit Stand und Namen kommen unverändert
-// zurück; fremdes Format, kaputte Zeilen und leerer Text gelten als kein Cache; Ablage je Delphi-Version.
+﻿/// <summary>Tests für die Cache-Datei des Namensindex der Bibliothek (#4020): Units mit Stand und Namen kommen
+/// unverändert zurück; fremdes Format, kaputte Zeilen und leerer Text gelten als kein Cache; Ablage je
+/// Delphi-Version.</summary>
+unit Atlas.Common.Index.LibraryNameCache.Tests;
 
 interface
 
@@ -10,24 +10,32 @@ uses
   Atlas.Common.Index.Contract;
 
 type
+  /// <summary>Schreiben und Lesen der Cache-Datei.</summary>
   [TestFixture]
   TLibraryNameCacheTests = class
   private
     /// <summary>Zwei Units, die zweite mit Routine (Signatur) und Konstante.</summary>
     function SampleUnits: TArray<TLibraryNameUnit>;
   public
+    /// <summary>Units mit Stand, Namen, Zeilen und Signaturen kommen unverändert zurück.</summary>
     [Test]
     procedure RoundTripKeepsUnitsAndNames;
+    /// <summary>Helfer mit Zieltyp und Mitgliedern kommen unverändert zurück.</summary>
     [Test]
     procedure RoundTripKeepsHelpers;
+    /// <summary>Eine Datei mit anderer Formatnummer gilt nicht.</summary>
     [Test]
     procedure OtherFormatIsNoCache;
+    /// <summary>Eine unlesbare Zeile verwirft die ganze Datei.</summary>
     [Test]
     procedure BrokenLineIsNoCache;
+    /// <summary>Leerer Text ist kein Cache.</summary>
     [Test]
     procedure EmptyTextIsNoCache;
+    /// <summary>Eine Byte-Order-Markierung am Anfang stört nicht.</summary>
     [Test]
     procedure ByteOrderMarkIsIgnored;
+    /// <summary>Die Datei liegt im Bibliotheksordner der Delphi-Version.</summary>
     [Test]
     procedure FileLiesInLibraryFolderOfVersion;
     /// <summary>Die Kopfzeile nennt die Zahl der Units und Namen, ohne dass die Datei ganz gelesen wird.</summary>

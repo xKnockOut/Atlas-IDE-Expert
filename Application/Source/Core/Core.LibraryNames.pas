@@ -13,6 +13,7 @@ uses
   Core.Workspace;
 
 type
+  /// <summary>Wertet den Arbeitsbereich für den Namensindex der Bibliothek aus; ohne eigenen Zustand.</summary>
   TCoreLibraryNames = class
   public
     /// <summary>Off oder Covered, wenn ASettings keinen Namensindex braucht, sonst Pending.</summary>

@@ -1,9 +1,8 @@
-﻿unit Atlas.Common.Index.LibraryNameStore.Tests;
-
-// Tests für den Aufbau des Namensindex der Bibliothek im Hintergrund (#4020): Die Anfrage wartet nie, der erste
-// Aufbau schreibt den Cache, ein zweiter Start liest nur ihn, eine andere Dateiliste baut neu und übernimmt
-// Unverändertes, Aufbau erst auf Freigabe. Dazu die Messung mit vielen synthetischen Units (Benchmark).
-// Dateisystem und Cache-Datei liegen im Speicher.
+﻿/// <summary>Tests für den Aufbau des Namensindex der Bibliothek im Hintergrund (#4020): Die Anfrage wartet nie, der
+/// erste Aufbau schreibt den Cache, ein zweiter Start liest nur ihn, eine andere Dateiliste baut neu und übernimmt
+/// Unverändertes, Aufbau erst auf Freigabe. Dazu die Messung mit vielen synthetischen Units (Benchmark). Dateisystem
+/// und Cache-Datei liegen im Speicher.</summary>
+unit Atlas.Common.Index.LibraryNameStore.Tests;
 
 interface
 
@@ -16,12 +15,15 @@ uses
   Atlas.Common.Index.LibraryNameStore;
 
 type
+  /// <summary>Aufbau im Hintergrund mit Dateien im Speicher.</summary>
   [TestFixture]
   TLibraryNameStoreTests = class
   private
     // Dateiname -> Text; auch die Cache-Datei.
     FFiles: TDictionary<string, string>;
+    /// <summary>Zahl der gelesenen .pas-Dateien.</summary>
     FSourceReads: Integer;
+    /// <summary>Zeilen für das Protokoll.</summary>
     FLog: string;
     /// <summary>Speicher über FFiles; Lesen einer .pas zählt FSourceReads.</summary>
     function SetupOf: TLibraryNameStoreSetup;
@@ -32,16 +34,22 @@ type
     /// <summary>Namensindex nach fertigem Aufbau aus ASource.</summary>
     function Built(AStore: TLibraryNameStore; const ASource: TLibraryNameSource): TLibraryNames; overload;
   public
+    /// <summary>Leert Dateien, Zähler und Protokoll.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Gibt die Dateien frei.</summary>
     [TearDown]
     procedure TearDown;
+    /// <summary>Die erste Anfrage kommt sofort leer zurück und startet den Aufbau.</summary>
     [Test]
     procedure FirstRequestStartsBuildWithoutWaiting;
+    /// <summary>Ohne Freigabe startet eine Anfrage keinen Aufbau.</summary>
     [Test]
     procedure NoBuildUntilAllowed;
+    /// <summary>Ein zweiter Start liest keine Unit, nur die Cache-Datei.</summary>
     [Test]
     procedure SecondStartReadsOnlyTheCache;
+    /// <summary>Eine andere Dateiliste baut neu auf und liest nur die neuen Units.</summary>
     [Test]
     procedure OtherFilesRebuildAndKeepUnchanged;
     /// <summary>Andere Symbole, andere bedingte Zweige: Nichts aus dem Stand der vorigen Plattform gilt weiter.</summary>
@@ -51,6 +59,7 @@ type
     /// gespeichert ist.</summary>
     [Test]
     procedure ForgetReadsEverythingAgain;
+    /// <summary>Messung: 4000 Units mit 204.000 Namen, erster Aufbau und Start aus dem Cache.</summary>
     [Test]
     [Category('Benchmark')]
     procedure ThousandsOfUnitsStayFastAndSmall;

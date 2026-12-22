@@ -64,6 +64,7 @@ type
     Cancelled: Boolean;
   end;
 
+  /// <summary>Abgleich mit den Dateien, Schnappschuss und Suche; ohne eigenen Zustand.</summary>
   TLibraryNameIndex = record
   public
     /// <summary>Units zu ASource.Files: aus AKnown (mit denselben Symbolen gelesen) übernommen, wenn Änderungszeit und

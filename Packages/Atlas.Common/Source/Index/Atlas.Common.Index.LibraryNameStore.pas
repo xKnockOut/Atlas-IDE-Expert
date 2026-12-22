@@ -37,6 +37,7 @@ type
     Log: TLibraryNameLog;
   end;
 
+  /// <summary>Fertiger Stand und höchstens ein laufender Aufbau; threadsicher.</summary>
   TLibraryNameStore = class
   private
     FSetup: TLibraryNameStoreSetup;

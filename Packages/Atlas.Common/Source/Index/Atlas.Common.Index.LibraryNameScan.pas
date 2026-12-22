@@ -22,6 +22,7 @@ uses
   Atlas.Common.Pascal.Contract;
 
 type
+  /// <summary>Liest Namen und Helfer aus dem Text einer Unit.</summary>
   TLibraryNameScan = record
   public
     /// <summary>Namen auf oberster Ebene und Helfer im interface-Teil des Unit-Textes AText in Reihenfolge (nur Names

@@ -34,6 +34,7 @@ type
   TShellServerSetProjectProc = reference to procedure(const AScope, AProject: string);
   TShellServerRetryFunc = reference to function(const AUri: string): Integer;
   TShellServerRecheckProc = reference to procedure;
+  /// <summary>Meldet, dass die Cache-Dateien gelöscht sind.</summary>
   TShellServerForgetProc = reference to procedure;
   TShellServerReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
 

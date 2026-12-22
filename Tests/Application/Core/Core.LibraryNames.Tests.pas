@@ -1,7 +1,6 @@
-﻿unit Core.LibraryNames.Tests;
-
-// Tests des Namensindex der Bibliothek (#4020) je Arbeitsbereich: Stand aus den Einstellungen und Zahlen aus der
-// Kopfzeile der Cache-Datei.
+﻿/// <summary>Tests des Namensindex der Bibliothek (#4020) je Arbeitsbereich: Stand aus den Einstellungen und Zahlen aus
+/// der Kopfzeile der Cache-Datei.</summary>
+unit Core.LibraryNames.Tests;
 
 interface
 
@@ -10,15 +9,19 @@ uses
   Atlas.Common.Configuration.Contract;
 
 type
+  /// <summary>Stand des Namensindex aus Einstellungen und Cache-Datei.</summary>
   [TestFixture]
   TCoreLibraryNamesTests = class
   private
+    /// <summary>Testordner für die Cache-Datei.</summary>
     FFolder: string;
     /// <summary>Einstellungen mit index.libraryNames und index.libraryPaths.</summary>
     function SettingsOf(ANames, APaths: Boolean): TServerSettings;
   public
+    /// <summary>Legt den Testordner an.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Löscht den Testordner.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Aus, vom vollen Index abgedeckt oder gewünscht.</summary>

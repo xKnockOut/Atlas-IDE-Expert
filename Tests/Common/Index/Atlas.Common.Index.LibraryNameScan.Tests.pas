@@ -1,7 +1,7 @@
-﻿unit Atlas.Common.Index.LibraryNameScan.Tests;
-
-// Tests für das schnelle Lesen der interface-Namen einer Bibliotheks-Unit (#4020): Typen, Routinen, Konstanten,
-// Variablen und Enum-Werte auf oberster Ebene; keine Mitglieder, nichts aus dem implementation-Teil.
+﻿/// <summary>Tests für das schnelle Lesen der interface-Namen einer Bibliotheks-Unit (#4020): Typen, Routinen,
+/// Konstanten, Variablen und Enum-Werte auf oberster Ebene; keine Mitglieder, nichts aus dem
+/// implementation-Teil.</summary>
+unit Atlas.Common.Index.LibraryNameScan.Tests;
 
 interface
 
@@ -11,6 +11,7 @@ uses
   Atlas.Common.Pascal.Contract;
 
 type
+  /// <summary>Lesen des interface-Teils ohne Parser.</summary>
   [TestFixture]
   TLibraryNameScanTests = class
   private
@@ -22,22 +23,31 @@ type
     /// <summary>Helfer aus dem interface-Teil als "Name>Ziel:Art:Mitglied,…", durch Leerzeichen getrennt.</summary>
     function HelpersOf(const AInterface: string): string;
   public
+    /// <summary>Typen, Konstanten, Variablen und Routinen mit ihrer Art.</summary>
     [Test]
     procedure ReadsSectionsOfTheInterfacePart;
+    /// <summary>Ab implementation zählt nichts mehr.</summary>
     [Test]
     procedure StopsAtImplementation;
+    /// <summary>Mitglieder von Klassen, Records und Interfaces sind keine Namen der Unit.</summary>
     [Test]
     procedure SkipsMembersOfStructuredTypes;
+    /// <summary>Vorwärtsdeklaration und class(TBasis); haben keinen Rumpf, der folgende Typ zählt.</summary>
     [Test]
     procedure ForwardAndShortClassesHaveNoBody;
+    /// <summary>Enum-Werte zählen, unter {$SCOPEDENUMS ON} nicht.</summary>
     [Test]
     procedure EnumValuesUnlessScoped;
+    /// <summary>Direktiven hinter einer Routine (overload, stdcall) sind keine Namen.</summary>
     [Test]
     procedure RoutineDirectivesAreNoNames;
+    /// <summary>Prozedurale Typen, auch mit of object, bleiben Typen.</summary>
     [Test]
     procedure ProceduralTypesStayTypes;
+    /// <summary>Generische Typen stehen ohne ihre Typparameter.</summary>
     [Test]
     procedure GenericTypesWithoutParameters;
+    /// <summary>Ohne Symbole gilt nur der erste Zweig einer Bedingung.</summary>
     [Test]
     procedure OnlyFirstConditionalBranch;
     /// <summary>Mit Symbolen gilt der Zweig, den der Compiler nähme, auch verschachtelt und ohne passenden Zweig.
@@ -53,8 +63,10 @@ type
     /// <summary>Öffentliche Mitglieder eines Helfers mit Zieltyp; private, Felder und innere Typen nicht.</summary>
     [Test]
     procedure ReadsHelperMembers;
+    /// <summary>Zu einer Routine gehören Kopf in einer Zeile und Zeilennummer.</summary>
     [Test]
     procedure RoutineSignatureAndLine;
+    /// <summary>Klammern im Wert einer typisierten Konstanten beenden sie nicht.</summary>
     [Test]
     procedure TypedConstantsWithParentheses;
   end;

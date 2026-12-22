@@ -37,6 +37,7 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
+    /// <inheritdoc/>
     function LibraryNames: TLibraryNameStage;
   end;
 
