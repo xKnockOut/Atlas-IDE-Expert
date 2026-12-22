@@ -71,6 +71,7 @@ type
     FReadFile: TConfigurationFileReader;
     FLock: TObject;
     FSettings: TServerSettings;
+    FSettingsKey: string;
     FRootPath: string;
     FConfigRoot: string;
     FFiles: TConfigurationFiles;
@@ -85,8 +86,9 @@ type
     /// und, wenn es die Datei dieses Arbeitsbereichs ist, ihren Text übernehmen; beim Schließen wieder von der Platte
     /// lesen. Andere Dateien bleiben unbeachtet.</summary>
     procedure HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
-    /// <summary>Übernimmt ASettings unter der Sperre und meldet sie an OnChanged (außerhalb der Sperre).</summary>
-    procedure Apply(const ASettings: TServerSettings);
+    /// <summary>Übernimmt ASettings mit dem Schlüssel AKey unter der Sperre und meldet sie an OnChanged (außerhalb der
+    /// Sperre).</summary>
+    procedure Apply(const ASettings: TServerSettings; const AKey: string);
     /// <summary>Reicht die Meldungen zu AUri an den Melder weiter; ohne Melder geschieht nichts. AVersion -1 für eine
     /// Datei, die nicht im Editor offen ist.</summary>
     procedure Publish(const AUri: string; AVersion: Integer; const AIssues: TArray<TConfigurationIssue>);
@@ -100,6 +102,8 @@ type
     function IsWorkspaceFile(const AUri: string): Boolean;
     /// <summary>Kopie der aktuellen Einstellungen unter der Sperre.</summary>
     function GetSettings: TServerSettings;
+    /// <summary>SettingsKey unter der Sperre.</summary>
+    function GetSettingsKey: string;
   public
     /// <summary>APublish darf nil sein: Dann bleiben Fehler ungemeldet.</summary>
     constructor Create(const AStore: IDocumentStore; const APublish: TConfigurationIssuesPublisher;
@@ -128,6 +132,9 @@ type
     procedure LoadWorkspace(const ARootPath, AGlobalText: string); overload;
     /// <summary>Aktuelle Einstellungen (Kopie, threadsicher).</summary>
     property Settings: TServerSettings read GetSettings;
+    /// <summary>Hash über die Texte, aus denen Settings entstand (threadsicher): Gleicher Schlüssel heißt gleiche
+    /// Einstellungen (Laufschlüssel des Befund-Caches, #3957).</summary>
+    property SettingsKey: string read GetSettingsKey;
     /// <summary>Wurzelordner des Arbeitsbereichs aus dem letzten LoadWorkspace; '' davor.</summary>
     property RootPath: string read FRootPath;
     /// <summary>Ordner der atlas.json, sonst die Wurzel: Basis der Pfade aus "exclude". Projekte einer Gruppe haben
@@ -147,6 +154,7 @@ type
 implementation
 
 uses
+  System.Hash,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes;
@@ -188,12 +196,23 @@ begin
   end;
 end;
 
+function TWorkspaceConfiguration.GetSettingsKey: string;
+begin
+  TMonitor.Enter(FLock);
+  try
+    Result := FSettingsKey;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
 procedure TWorkspaceConfiguration.Recompute;
 var
   mIgnored: TArray<TConfigurationIssue>;
 begin
-  // Die Meldungen zur Datei sind schon veröffentlicht.
-  Apply(TConfigurationScopes.Settings(FTexts.Global, FTexts.Editor, FTexts.Workspace, mIgnored));
+  // Die Meldungen zur Datei sind schon veröffentlicht. #0 trennt die Texte eindeutig.
+  Apply(TConfigurationScopes.Settings(FTexts.Global, FTexts.Editor, FTexts.Workspace, mIgnored),
+    THashSHA2.GetHashString(FTexts.Global + #0 + FTexts.Editor + #0 + FTexts.Workspace));
 end;
 
 procedure TWorkspaceConfiguration.HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
@@ -229,11 +248,12 @@ begin
   end;
 end;
 
-procedure TWorkspaceConfiguration.Apply(const ASettings: TServerSettings);
+procedure TWorkspaceConfiguration.Apply(const ASettings: TServerSettings; const AKey: string);
 begin
   TMonitor.Enter(FLock);
   try
     FSettings := ASettings;
+    FSettingsKey := AKey;
   finally
     TMonitor.Exit(FLock);
   end;

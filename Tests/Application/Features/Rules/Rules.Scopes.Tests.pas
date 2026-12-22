@@ -41,6 +41,14 @@ type
     /// <summary>cNoBodies enthält nur Regeln, die ohne den Eintrag auffielen.</summary>
     [Test]
     procedure ReasonsAreNeeded;
+    /// <summary>Auswahl für den Befund-Cache: Regeln ab einer Reichweite, dazu die, die neue Namen vorgeben.</summary>
+    [Test]
+    procedure RulesFromKeepsNameGivers;
+    [Test]
+    procedure FindingsFromSelectsByReach;
+    /// <summary>Was beim Treffer im Befund-Cache neu rechnet; None = alle Regeln.</summary>
+    [Test]
+    procedure ReachAtFollowsTheHit;
   end;
 
 implementation
@@ -55,6 +63,7 @@ uses
   Rules.Catalog,
   Rules.Builtin,
   Rules.Scopes,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Checks.Contract;
 
 const
@@ -482,6 +491,50 @@ begin
   finally
     mSources.Free;
   end;
+end;
+
+procedure TRuleScopesTests.RulesFromKeepsNameGivers;
+var
+  mRule: IRule;
+  mNames: IRuleNewNames;
+  mBodies, mGivers: Integer;
+begin
+  mBodies := 0;
+  mGivers := 0;
+  for mRule in TRuleScopes.RulesFrom(TRuleReach.Bodies, BuiltinRules) do
+  begin
+    if TRuleScopes.ReachOf(mRule.Descriptor.Id) = TRuleReach.Bodies then
+    begin
+      Inc(mBodies);
+    end
+    else
+    begin
+      Assert.IsTrue(Supports(mRule, IRuleNewNames, mNames), mRule.Descriptor.Id);
+      Inc(mGivers);
+    end;
+  end;
+  Assert.AreEqual(Integer(Length(TRuleScopes.BodyIds)), mBodies);
+  Assert.IsTrue(mGivers > 0, 'Regeln mit neuen Namen laufen mit');
+end;
+
+procedure TRuleScopesTests.FindingsFromSelectsByReach;
+var
+  mAll: TArray<TRuleFinding>;
+begin
+  SetLength(mAll, 3);
+  mAll[0].RuleId := 'empty-except';
+  mAll[1].RuleId := 'deprecated-symbol';
+  mAll[2].RuleId := 'unused-public-member';
+  Assert.AreEqual(3, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Hull, mAll))));
+  Assert.AreEqual(2, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Declarations, mAll))));
+  Assert.AreEqual('unused-public-member', TRuleScopes.FindingsFrom(TRuleReach.Bodies, mAll)[0].RuleId);
+end;
+
+procedure TRuleScopesTests.ReachAtFollowsTheHit;
+begin
+  Assert.AreEqual(Ord(TRuleReach.Hull), Ord(TRuleScopes.ReachAt(TFindingsCacheHit.None)));
+  Assert.AreEqual(Ord(TRuleReach.Declarations), Ord(TRuleScopes.ReachAt(TFindingsCacheHit.UnitOnly)));
+  Assert.AreEqual(Ord(TRuleReach.Bodies), Ord(TRuleScopes.ReachAt(TFindingsCacheHit.BodiesOnly)));
 end;
 
 end.

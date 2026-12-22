@@ -23,7 +23,10 @@
 ///   aus Rümpfen ableitet und an der Deklaration führt (Besitz der Parameter, Verweise von inline-Routinen),
 ///   Formular- und Include-Dateien. Solange er gleich ist, gelten auch die Befunde der projektweiten Regeln, die
 ///   keine fremden Rümpfe lesen (Rules.Scopes).
-/// - LibraryKey: Inhalt der Bibliotheks-Units (RTL, VCL, Suchpfade); steht im Laufschlüssel, ändert sich selten.
+/// - Bibliotheks-Units (RTL, VCL, Bibliothekspfad) zählen mit ihrem ganzen Inhalt, weil sie sich selten ändern: im
+///   Schlüssel jeder Unit, die sie direkt, über ihre Hülle oder über interface-uses der Bibliothek erreicht, und
+///   zusammen in ProjectKey und DeclarationsKey. Unbenutzte zählen nicht: Der Server lädt den Rest der Bibliothek erst,
+///   wenn die Prüfung schon läuft.
 /// Lesen und Stempeln übernimmt der Aufrufer (Datei auf der Platte bzw. Speicher im Test). UnitKey ist threadsicher:
 /// Es liest nur die im Konstruktor berechneten Teile und stempelt die eigenen Formular- und Ressourcendateien.</remarks>
 unit Core.Linter.FindingsKeys;
@@ -43,6 +46,26 @@ type
   /// <summary>Stand der Datei AFileName als Text (z. B. Größe und Zeitstempel); '' ohne Datei.</summary>
   TLinterFileStamp = reference to function(const AFileName: string): string;
 
+  /// <summary>Stand der Bibliotheks-Units, die Projekt-Units über uses erreichen.</summary>
+  TLinterLibraryReach = class
+  private
+    FGraph: TUsesGraph;
+    /// <summary>Knoten einer Bibliotheks-Unit → Hash über sie und alles, was sie über interface-uses erreicht.
+    /// </summary>
+    FHashes: TDictionary<Integer, string>;
+    /// <summary>Hash der Bibliotheks-Unit ANode samt ihrer interface-uses; je Unit einmal gerechnet.</summary>
+    function HashOf(ANode: Integer): string;
+  public
+    /// <summary>Graph über alle Units AUnits mit der Bibliothek; ANamespaces für uses-Namen ohne Präfix.</summary>
+    constructor Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
+    destructor Destroy; override;
+    /// <summary>Stand der Bibliotheks-Units, die die Datei AFileName in den Abschnitten ASections verwendet; '' ohne.
+    /// </summary>
+    function UsedBy(const AFileName: string; ASections: TUsesSections): string;
+    /// <summary>Stand aller bisher mit UsedBy erreichten Bibliotheks-Units.</summary>
+    function Total: string;
+  end;
+
   TLinterFindingsKeys = class
   private
     FReader: TLinterTextReader;
@@ -50,11 +73,14 @@ type
     /// <summary>Datei (PathKey) → Teile des Schlüssels außer Text und eigener Formulardatei: Include-Dateien,
     /// Routinen mit noreturn und Hülle.</summary>
     FInputs: TDictionary<string, string>;
+    /// <summary>Datei (PathKey) → Hash ihres Inhalts im Index (Projekt-Units).</summary>
+    FHashes: TDictionary<string, string>;
     /// <summary>Datei (PathKey) → Schlüssel ihres sichtbaren Teils; nur während des Konstruktors gefüllt.</summary>
     FInterfaces: TDictionary<string, TInterfaceKeys>;
+    /// <summary>Erreichte Bibliotheks-Units; nur während des Konstruktors.</summary>
+    FLibrary: TLinterLibraryReach;
     FProjectKey: string;
     FDeclarationsKey: string;
-    FLibraryKey: string;
     /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“.</summary>
     class function PathKey(const AFileName: string): string; static;
     /// <summary>Stand der Formulardateien (.dfm, .fmx) neben AFileName.</summary>
@@ -63,14 +89,18 @@ type
     /// Pfad; „*“ steht für den Namen der Unit. Dazu die .rc gleichen Namens, aus der die IDE die .res erzeugt, und bei
     /// einem Namen ohne .res die Datei mit dieser Endung (compiler-directive-invalid fragt nach beiden).</summary>
     function ResourceStamps(const AFileName, AText: string): string;
-    /// <summary>Stand der Include-Dateien von AUnit.</summary>
+    /// <summary>Stand der Include-Dateien von AUnit: jetzt und beim Einlesen in den Index. Weichen sie ab, rechnen die
+    /// Regeln noch mit der alten Fassung; der Schlüssel gilt dann nur, bis der Index nachzieht.</summary>
     function IncludeStamps(const AUnit: TUnitIndex): string;
-    /// <summary>Schlüssel des sichtbaren Teils der Datei AFileName, je Datei einmal gelesen; ist sie nicht lesbar,
-    /// steht der Hash AHash aus dem Index dafür, damit eine Änderung trotzdem auffällt.</summary>
+    /// <summary>Schlüssel des sichtbaren Teils der Datei AFileName, je Datei einmal gelesen. Ist sie nicht lesbar oder
+    /// ihr Inhalt ein anderer als im Index, steht der Hash AHash aus dem Index dafür: Die Regeln rechnen mit der
+    /// Fassung im Index, ihre Befunde dürfen nicht unter dem neuen Inhalt stehen. Ohne AHash (Index aus Texten im
+    /// Speicher) zählt der gelesene Text.</summary>
     function InterfaceOf(const AFileName, AHash: string): TInterfaceKeys;
     /// <summary>Was AUnit deklariert, ohne Rümpfe (DeclarationsKey).</summary>
     function DeclarationsOf(const AUnit: TUnitIndex): string;
-    /// <summary>Was andere Units vom Knoten ANode sehen: sichtbarer Teil, Include- und Formulardateien.</summary>
+    /// <summary>Was andere Units vom Knoten ANode sehen: sichtbarer Teil, Include- und Formulardateien und die
+    /// Bibliotheks-Units seiner interface-uses.</summary>
     function VisibleOf(AGraph: TUsesGraph; ANode: Integer; const AUnits: TDictionary<string, TUnitIndex>): string;
     /// <summary>Hash über das, was ANode von seiner Hülle sieht; AVisible: bereits berechnete Teile je Knoten.
     /// </summary>
@@ -79,9 +109,9 @@ type
     /// <summary>Füllt FInputs für jede Projekt-Unit aus AUnits (Bibliotheks-Units zählen nicht); ANamespaces für
     /// uses-Namen ohne Präfix.</summary>
     procedure AddInputs(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
-    /// <summary>Setzt FProjectKey und FLibraryKey aus Datei und Hash der Units und FDeclarationsKey aus dem, was die
-    /// Projekt-Units deklarieren, bei Projekt-Units dazu aus dem Stand ihrer Formular- und Include-Dateien; unabhängig
-    /// von der Reihenfolge in AUnits.</summary>
+    /// <summary>Setzt FProjectKey aus Datei und Hash der Projekt-Units und FDeclarationsKey aus dem, was sie
+    /// deklarieren, beide mit dem Stand ihrer Formular- und Include-Dateien und dem der Bibliotheks-Units, die AddInputs
+    /// erreicht hat; unabhängig von der Reihenfolge in AUnits.</summary>
     procedure AddTotals(const AUnits: TArray<TUnitIndex>);
   public
     /// <summary>Schlüssel für die Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix.</summary>
@@ -100,12 +130,13 @@ type
     /// <summary>True, wenn AFileName eine Projekt-Unit des Index ist; ihre Deklarationen stehen in DeclarationsKey.
     /// </summary>
     function Knows(const AFileName: string): Boolean;
+    /// <summary>False, wenn der Index die Datei AFileName mit einem anderen Inhalt als AText kennt, z. B. gleich nach
+    /// dem Speichern: Befunde aus Text und Index passen dann nicht zusammen. Threadsicher.</summary>
+    function Covers(const AFileName, AText: string): Boolean;
     /// <summary>Stand aller Projekt-Units für die projektweiten Regeln.</summary>
     property ProjectKey: string read FProjectKey;
     /// <summary>Stand der Deklarationen aller Projekt-Units, ohne Rümpfe.</summary>
     property DeclarationsKey: string read FDeclarationsKey;
-    /// <summary>Stand der Bibliotheks-Units für den Laufschlüssel.</summary>
-    property LibraryKey: string read FLibraryKey;
   end;
 
 implementation
@@ -116,6 +147,7 @@ uses
   System.IOUtils,
   System.Hash,
   System.RegularExpressions,
+  Atlas.Common.Index.Cache,
   Atlas.Common.Projects.Paths;
 
 const
@@ -276,6 +308,89 @@ begin
   end;
 end;
 
+{ TLinterLibraryReach }
+
+constructor TLinterLibraryReach.Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
+var
+  mOptions: TUsesGraphOptions;
+begin
+  inherited Create;
+  mOptions := TUsesGraphOptions.Default;
+  mOptions.IncludeLibrary := True;
+  mOptions.Namespaces := ANamespaces;
+  FGraph := TUsesGraph.Create(AUnits, mOptions);
+  FHashes := TDictionary<Integer, string>.Create;
+end;
+
+destructor TLinterLibraryReach.Destroy;
+begin
+  FHashes.Free;
+  FGraph.Free;
+  inherited Destroy;
+end;
+
+function TLinterLibraryReach.HashOf(ANode: Integer): string;
+var
+  mNode: TUsesNode;
+  mOther: Integer;
+  mText: string;
+begin
+  if FHashes.TryGetValue(ANode, Result) then
+  begin
+    Exit;
+  end;
+  mNode := FGraph.Node(ANode);
+  mText := mNode.UnitName + '|' + mNode.Hash;
+  // Gilt, falls die interface-uses im Kreis laufen (ungültiger Quelltext); sonst ersetzt ihn der Hash unten.
+  FHashes.Add(ANode, mText);
+  for mOther in FGraph.DirectDependencies(ANode, cInterfaceUsesOnly) do
+  begin
+    if FGraph.Node(mOther).Library_ then
+    begin
+      mText := mText + '|' + HashOf(mOther);
+    end;
+  end;
+  Result := THashSHA2.GetHashString(mText);
+  FHashes.AddOrSetValue(ANode, Result);
+end;
+
+function TLinterLibraryReach.UsedBy(const AFileName: string; ASections: TUsesSections): string;
+var
+  mNode, mOther: Integer;
+begin
+  Result := '';
+  mNode := FGraph.IndexOfFile(AFileName);
+  if mNode < 0 then
+  begin
+    Exit;
+  end;
+  for mOther in FGraph.DirectDependencies(mNode, ASections) do
+  begin
+    if FGraph.Node(mOther).Library_ then
+    begin
+      Result := Result + '|' + HashOf(mOther);
+    end;
+  end;
+end;
+
+function TLinterLibraryReach.Total: string;
+var
+  mHashes: TStringList;
+  mHash: string;
+begin
+  mHashes := TStringList.Create;
+  try
+    for mHash in FHashes.Values do
+    begin
+      mHashes.Add(mHash);
+    end;
+    mHashes.Sort;
+    Result := THashSHA2.GetHashString(mHashes.Text);
+  finally
+    mHashes.Free;
+  end;
+end;
+
 { TLinterFindingsKeys }
 
 constructor TLinterFindingsKeys.Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
@@ -285,16 +400,21 @@ begin
   FReader := AReader;
   FStamp := AStamp;
   FInputs := TDictionary<string, string>.Create;
+  FHashes := TDictionary<string, string>.Create;
   FInterfaces := TDictionary<string, TInterfaceKeys>.Create;
-  AddTotals(AUnits);
+  FLibrary := TLinterLibraryReach.Create(AUnits, ANamespaces);
   AddInputs(AUnits, ANamespaces);
+  AddTotals(AUnits);
   // Nur zum Aufbau: Danach fragt UnitKey nur noch die fertigen Teile.
+  FreeAndNil(FLibrary);
   FreeAndNil(FInterfaces);
 end;
 
 destructor TLinterFindingsKeys.Destroy;
 begin
+  FLibrary.Free;
   FInterfaces.Free;
+  FHashes.Free;
   FInputs.Free;
   inherited Destroy;
 end;
@@ -356,11 +476,16 @@ end;
 function TLinterFindingsKeys.IncludeStamps(const AUnit: TUnitIndex): string;
 var
   mInclude: string;
+  mStamp: Int64;
 begin
   Result := '';
   for mInclude in AUnit.Includes do
   begin
     Result := Result + '|' + mInclude + '=' + FStamp(mInclude);
+  end;
+  for mStamp in AUnit.IncludeStamps do
+  begin
+    Result := Result + '|' + IntToStr(mStamp);
   end;
 end;
 
@@ -372,7 +497,7 @@ begin
   begin
     Exit;
   end;
-  if FReader(AFileName, mText) then
+  if FReader(AFileName, mText) and ((AHash = '') or (TIndexCache.HashOf(mText) = AHash)) then
   begin
     Result := TInterfaceChanges.KeysOf(mText);
   end
@@ -405,21 +530,16 @@ end;
 
 procedure TLinterFindingsKeys.AddTotals(const AUnits: TArray<TUnitIndex>);
 var
-  mProject, mDeclarations, mLibrary: TStringList;
+  mProject, mDeclarations: TStringList;
   mUnit: TUnitIndex;
   mStamps: string;
 begin
   mProject := TStringList.Create;
   mDeclarations := TStringList.Create;
-  mLibrary := TStringList.Create;
   try
     for mUnit in AUnits do
     begin
-      if mUnit.Library_ then
-      begin
-        mLibrary.Add(mUnit.FileName + '|' + mUnit.Hash);
-      end
-      else
+      if not mUnit.Library_ then
       begin
         mStamps := FormStamps(mUnit.FileName) + IncludeStamps(mUnit);
         mProject.Add(mUnit.FileName + '|' + mUnit.Hash + mStamps);
@@ -429,12 +549,11 @@ begin
     // Die Reihenfolge des Index ist nicht zugesichert.
     mProject.Sort;
     mDeclarations.Sort;
-    mLibrary.Sort;
+    mProject.Add(FLibrary.Total);
+    mDeclarations.Add(FLibrary.Total);
     FProjectKey := THashSHA2.GetHashString(mProject.Text);
     FDeclarationsKey := THashSHA2.GetHashString(mDeclarations.Text);
-    FLibraryKey := THashSHA2.GetHashString(mLibrary.Text);
   finally
-    mLibrary.Free;
     mDeclarations.Free;
     mProject.Free;
   end;
@@ -447,7 +566,8 @@ var
   mUnit: TUnitIndex;
 begin
   mNode := AGraph.Node(ANode);
-  Result := mNode.UnitName + '|' + InterfaceOf(mNode.FileName, mNode.Hash).Visible + FormStamps(mNode.FileName);
+  Result := mNode.UnitName + '|' + InterfaceOf(mNode.FileName, mNode.Hash).Visible + FormStamps(mNode.FileName) +
+    '|library:' + FLibrary.UsedBy(mNode.FileName, cInterfaceUsesOnly);
   if AUnits.TryGetValue(PathKey(mNode.FileName), mUnit) then
   begin
     Result := Result + IncludeStamps(mUnit);
@@ -501,6 +621,7 @@ begin
       if not mUnit.Library_ then
       begin
         mUnits.AddOrSetValue(PathKey(mUnit.FileName), mUnit);
+        FHashes.AddOrSetValue(PathKey(mUnit.FileName), mUnit.Hash);
       end;
     end;
     for mUnit in mUnits.Values do
@@ -508,8 +629,8 @@ begin
       mNode := mGraph.IndexOfFile(mUnit.FileName);
       if mNode >= 0 then
       begin
-        FInputs.AddOrSetValue(PathKey(mUnit.FileName), IncludeStamps(mUnit) + mNoReturns + '|hull:' +
-          HullOf(mGraph, mNode, mUnits, mVisible));
+        FInputs.AddOrSetValue(PathKey(mUnit.FileName), IncludeStamps(mUnit) + mNoReturns + '|library:' +
+          FLibrary.UsedBy(mUnit.FileName, cAllUsesSections) + '|hull:' + HullOf(mGraph, mNode, mUnits, mVisible));
       end;
     end;
   finally
@@ -534,6 +655,13 @@ end;
 function TLinterFindingsKeys.Knows(const AFileName: string): Boolean;
 begin
   Result := FInputs.ContainsKey(PathKey(AFileName));
+end;
+
+function TLinterFindingsKeys.Covers(const AFileName, AText: string): Boolean;
+var
+  mHash: string;
+begin
+  Result := not FHashes.TryGetValue(PathKey(AFileName), mHash) or (mHash = TIndexCache.HashOf(AText));
 end;
 
 class function TLinterFindingsKeys.OwnPart(const AUnitKey: string): string;

@@ -450,6 +450,7 @@ Not yet: window with moving blocks, creating the commits with backup and undo, w
   - memory per area (symbols, usages, library units, syntax trees, open documents, rest) as bars against the budget with the hint “usages are being offloaded”
   - the 10 slowest units and rules of the last check run
   - the slowest requests, queue and cache hits
+  - below the last check run what the findings cache contributed (#3957): files taken over, checked with project-wide rules only and checked completely, with the reasons for the complete check in brackets (new, changed, used unit changed, suppression, differing project-wide findings)
 - Double-click opens the unit or the rule settings.
 - It reads the status the status lines fetch every 5 s anyway and only while visible.
 - Buttons:

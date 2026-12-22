@@ -70,6 +70,8 @@ type
   /// <summary>Anonymes Kennzeichen einer Datei für das Log, nie Pfad oder Name.</summary>
   TWorkspaceCheckLabel = reference to function(const AFileName: string): string;
   TWorkspaceCheckLog = reference to procedure(const AMessage: string);
+  /// <summary>Beginn oder Ende des ganzen Laufs mit der Nummer ARun (steigend, je Start eine).</summary>
+  TWorkspaceCheckRunEvent = reference to procedure(ARun: Integer);
 
   /// <summary>Stand des Laufs für Statusleiste und Diagnoselog.</summary>
   TWorkspaceCheckRun = record
@@ -145,6 +147,9 @@ type
       Dependents: TWorkspaceCheckDependents;
       FileLabel: TWorkspaceCheckLabel;
       Log: TWorkspaceCheckLog;
+      RunStarted: TWorkspaceCheckRunEvent;
+      RunFinished: TWorkspaceCheckRunEvent;
+      BeforeFile: TProc;
       FileLimitMs: Cardinal;
     end;
 
@@ -234,6 +239,8 @@ type
       RunComputed: Integer;
       Computed: Integer;
       Skipped: Integer;
+      /// <summary>Nummer des letzten Start, dessen Dateien in der Schlange stehen oder standen.</summary>
+      StartNumber: Integer;
       // Zeitprofil des Laufs (#1356); sperrt selbst.
       Profiler: TCheckProfiler;
       /// <summary>Eine Datei kommt hinzu; ohne aktiven Lauf beginnt einer.</summary>
@@ -282,6 +289,8 @@ type
       /// <summary>Wartet unter der Sperre einen Takt; bei leerer Schlange ohne laufende Datei beendet es den Lauf und
       /// liefert die Logzeile.</summary>
       function WaitLocked: string;
+      /// <summary>Der Lauf mit der Nummer ARun ist fertig: Logzeile AMessage, dann RunFinished.</summary>
+      procedure Finished(const AMessage: string; ARun: Integer);
       /// <summary>Prüft die Datei von AEntry und speichert die Befunde; Ausnahmen gehen an Fail.</summary>
       procedure Process(const AEntry: TEntry);
       /// <summary>URI, Zeitstempel und Text zu AEntry; False für geöffnete, fehlende, unveränderte (nicht erzwungene)
@@ -325,6 +334,8 @@ type
     FThreads: Integer;
     FStarted: Boolean;
     FStopping: Boolean;
+    // Nummer des letzten Start (RunStarted).
+    FStarts: Integer;
     // Steigt bei jeder Änderung, die Wartende sehen sollen.
     FChange: Integer;
     FSchedule: TSchedule;
@@ -399,6 +410,14 @@ type
     property FileLabel: TWorkspaceCheckLabel read FHooks.FileLabel write FHooks.FileLabel;
     /// <summary>Ziel der Logzeilen der Projektprüfung; ohne Zuweisung kein Log.</summary>
     property OnLog: TWorkspaceCheckLog read FHooks.Log write FHooks.Log;
+    /// <summary>Ein ganzer Lauf beginnt (Start), bevor seine Dateien in die Schlange kommen; im Thread des Aufrufers.
+    /// </summary>
+    property RunStarted: TWorkspaceCheckRunEvent read FHooks.RunStarted write FHooks.RunStarted;
+    /// <summary>Alle Dateien sind geprüft; ARun nennt den letzten ganzen Lauf, auch wenn danach nur einzelne Dateien
+    /// dazukamen. Im Prüfthread, nicht beim Beenden mitten im Lauf.</summary>
+    property RunFinished: TWorkspaceCheckRunEvent read FHooks.RunFinished write FHooks.RunFinished;
+    /// <summary>Vor der Prüfung jeder Datei im Prüfthread; zählt nicht zu ihrer Frist (Befund-Cache, #3957).</summary>
+    property BeforeFile: TProc read FHooks.BeforeFile write FHooks.BeforeFile;
     /// <summary>Frist je Datei beim ersten Versuch in ms (Vorgabe cDefaultFileLimitMs); zu langsame Dateien kommen am
     /// Ende ohne Frist dran.</summary>
     property FileLimitMs: Cardinal read FHooks.FileLimitMs write FHooks.FileLimitMs;
@@ -415,27 +434,9 @@ type
     property Skipped: Integer read FProgress.Skipped;
   end;
 
-  /// <summary>Entscheidet, wann ein Indexaufbau die Projektprüfung neu startet. Nach der Projektstufe sind alle
-  /// Units indiziert, die das Projekt über uses erreicht; die Prüfung läuft ab da. Das Ende des Aufbaus
-  /// (Suchpfade, Bibliothek) startet sie nur, wenn die Projektstufe es nicht schon getan hat. Begänne
-  /// der Lauf am Ende erzwungen von vorn, verwürfe er alles, was er während der Bibliotheksstufe geprüft
-  /// hat (gemessen: 630 Units in 3 Minuten). Threadsicher.</summary>
-  TWorkspaceCheckIndexGate = class
-  private
-    // 1, sobald dieser Aufbau die Prüfung neu gestartet hat.
-    FStarted: Integer;
-  public
-    /// <summary>Ein neuer Indexaufbau beginnt.</summary>
-    procedure IndexStarted;
-    /// <summary>True, wenn die Prüfung jetzt neu starten soll: immer nach der Projektstufe, am Ende des
-    /// Aufbaus nur, wenn die Projektstufe sie nicht gestartet hat.</summary>
-    function Recheck(AProjectStage: Boolean): Boolean;
-  end;
-
 implementation
 
 uses
-  System.SyncObjs,
   Atlas.Common.Diagnostics.StackGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.TextDocument,
@@ -1010,6 +1011,7 @@ function TLspWorkspaceCheck.TWorker.NextEntry(out AEntry: TEntry): Boolean;
 var
   mBusy: Boolean;
   mReason, mShown, mFinished: string;
+  mRun: Integer;
 begin
   while True do
   begin
@@ -1038,13 +1040,23 @@ begin
         Exit(True);
       end;
       mFinished := WaitLocked;
+      mRun := FOwner.FProgress.StartNumber;
     finally
       TMonitor.Exit(FOwner.FLock);
     end;
     if mFinished <> '' then
     begin
-      Log(mFinished);
+      Finished(mFinished, mRun);
     end;
+  end;
+end;
+
+procedure TLspWorkspaceCheck.TWorker.Finished(const AMessage: string; ARun: Integer);
+begin
+  Log(AMessage);
+  if Assigned(FOwner.FHooks.RunFinished) then
+  begin
+    FOwner.FHooks.RunFinished(ARun);
   end;
 end;
 
@@ -1080,6 +1092,10 @@ begin
     Exit;
   end;
   try
+    if Assigned(FOwner.FHooks.BeforeFile) then
+    begin
+      FOwner.FHooks.BeforeFile();
+    end;
     mItems := Diagnose(AEntry, mUri, mText);
   except
     on E: Exception do
@@ -1381,6 +1397,7 @@ procedure TLspWorkspaceCheck.Start(AForce: Boolean);
 var
   mFiles: TArray<string>;
   mFileName: string;
+  mRun: Integer;
 begin
   if not Assigned(FHooks.Files) then
   begin
@@ -1392,11 +1409,18 @@ begin
     begin
       Exit;
     end;
+    Inc(FStarts);
+    mRun := FStarts;
   finally
     TMonitor.Exit(FLock);
   end;
   // Außerhalb der Sperre: Der Anbieter sperrt selbst (Arbeitsbereiche).
   mFiles := FHooks.Files();
+  // Vor dem Einreihen: Der erste Prüfthread nimmt sofort eine Datei.
+  if Assigned(FHooks.RunStarted) then
+  begin
+    FHooks.RunStarted(mRun);
+  end;
   TMonitor.Enter(FLock);
   try
     // Erzwungen: Der Lauf beginnt von vorn, damit Fortschritt und Ende stimmen. Die laufende Datei bricht ab;
@@ -1405,6 +1429,10 @@ begin
     begin
       FSchedule.Restart;
       FProgress.Run.Active := False;
+    end;
+    if mRun > FProgress.StartNumber then
+    begin
+      FProgress.StartNumber := mRun;
     end;
     FSchedule.ClearProject;
     for mFileName in mFiles do
@@ -1691,23 +1719,6 @@ begin
       Result := Result + [mUnit.FileName];
     end;
   end;
-end;
-
-{ TWorkspaceCheckIndexGate }
-
-procedure TWorkspaceCheckIndexGate.IndexStarted;
-begin
-  TInterlocked.Exchange(FStarted, 0);
-end;
-
-function TWorkspaceCheckIndexGate.Recheck(AProjectStage: Boolean): Boolean;
-begin
-  if AProjectStage then
-  begin
-    TInterlocked.Exchange(FStarted, 1);
-    Exit(True);
-  end;
-  Result := TInterlocked.Exchange(FStarted, 1) = 0;
 end;
 
 initialization

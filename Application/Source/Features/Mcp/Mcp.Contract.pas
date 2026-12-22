@@ -21,6 +21,8 @@ type
     Settings: TServerSettings;
     /// <summary>Arbeitsordner; Pfade im Bericht stehen relativ dazu.</summary>
     Root: string;
+    /// <summary>Die Dateien gehören zu einem Lauf über das ganze Projekt (IMcpTextChecks.BeginProject).</summary>
+    InProject: Boolean;
     /// <summary>Scope, der über AChecks prüft; nil für Werkzeuge, die keine Texte prüfen (find_unused_code).
     /// </summary>
     class function Checking(const AChecks: IMcpTextChecks; const ASettings: TServerSettings;
