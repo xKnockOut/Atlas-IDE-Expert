@@ -1224,6 +1224,8 @@
         <DCCReference Include="Application\Features\Editing\Editing.TemplateContext.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.StepTargets.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.EnclosingConditions.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ConditionTypes.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.ConditionSafety.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DebugVariables.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.DebugScope.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.RoutineParameters.Tests.pas"/>
@@ -5410,6 +5412,8 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BreakpointCheck.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MethodBreakpoints.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.EnclosingConditions.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ConditionTypes.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ConditionSafety.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DebugVariables.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.DebugScope.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.RoutineParameters.pas"/>

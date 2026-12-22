@@ -1118,6 +1118,8 @@ uses
   Lsp.BreakpointCheck in 'Source\Features\Lsp\Lsp.BreakpointCheck.pas',
   Lsp.MethodBreakpoints in 'Source\Features\Lsp\Lsp.MethodBreakpoints.pas',
   Lsp.EnclosingConditions in 'Source\Features\Lsp\Lsp.EnclosingConditions.pas',
+  Lsp.ConditionTypes in 'Source\Features\Lsp\Lsp.ConditionTypes.pas',
+  Lsp.ConditionSafety in 'Source\Features\Lsp\Lsp.ConditionSafety.pas',
   Lsp.DebugVariables in 'Source\Features\Lsp\Lsp.DebugVariables.pas',
   Lsp.DebugScope in 'Source\Features\Lsp\Lsp.DebugScope.pas',
   Lsp.RoutineParameters in 'Source\Features\Lsp\Lsp.RoutineParameters.pas',

@@ -1218,6 +1218,8 @@ Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests
 Atlas.Common.Index.DocWiki.Tests
 Lsp.EnclosingConditions.Tests
+Lsp.ConditionTypes.Tests
+Lsp.ConditionSafety.Tests
 Lsp.DebugVariables.Tests
 Lsp.DebugScope.Tests
 Lsp.UpcomingConditions.Tests
