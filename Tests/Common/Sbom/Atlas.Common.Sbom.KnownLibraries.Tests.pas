@@ -71,6 +71,12 @@ type
     /// <summary>Eine Hauptversion über MaxInt gibt keine Kennung statt einer Ausnahme.</summary>
     [Test]
     procedure HugePostgresVersionIsNoVersion;
+    /// <summary>MySQL 5.1, PostgreSQL 9.2 und die Zwischenfassungen von MySQL stehen in der Tabelle.</summary>
+    [Test]
+    procedure OldAndInterimBranchesAreEndOfLife;
+    /// <summary>Älter als der älteste Eintrag des Produkts: Lebensende spätestens seit dessen Tag.</summary>
+    [Test]
+    procedure OlderThanTheTableIsEndOfLife;
   end;
 
 implementation
@@ -301,6 +307,32 @@ var
   mPackage: TSbomPackageId;
 begin
   Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libpq.dll', '20191220100000.1'), nil, mPackage));
+end;
+
+procedure TSbomKnownLibrariesTests.OldAndInterimBranchesAreEndOfLife;
+var
+  mNow: TDateTime;
+begin
+  mNow := EncodeDate(2026, 12, 15);
+  Assert.AreEqual('MySQL 5.1', EndOfLifeAt('libmysql.dll', '5.1.73.0', mNow).Branch);
+  Assert.AreEqual('MySQL 8.2', EndOfLifeAt('libmysql.dll', '8.2.0', mNow).Branch);
+  Assert.AreEqual('MySQL 9.1', EndOfLifeAt('libmysql.dll', '9.1.0', mNow).Branch);
+  Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '8.4.3', mNow).Branch, 'mit Updates');
+  Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '9.7.1', mNow).Branch, 'mit Updates');
+  Assert.AreEqual('PostgreSQL 9.2', EndOfLifeAt('libpq.dll', '9.2.24', mNow).Branch);
+end;
+
+procedure TSbomKnownLibrariesTests.OlderThanTheTableIsEndOfLife;
+var
+  mEnd: TSbomEndOfLife;
+begin
+  mEnd := EndOfLifeAt('libmysql.dll', '4.1.22.0', EncodeDate(2026, 12, 15));
+  Assert.AreEqual('MySQL 4.1', mEnd.Branch);
+  Assert.AreEqual('2012-01-01', FormatDateTime('yyyy-mm-dd', mEnd.Since));
+  Assert.AreEqual('PostgreSQL 7.4', EndOfLifeAt('libpq.dll', '7.4.30', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('OpenSSL 0.9.7', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2015, 1, 1)).Branch, 'Tag des ältesten Eintrags');
+  Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '6.1.11.0', EncodeDate(2026, 12, 15)).Branch, 'nicht älter');
 end;
 
 end.
