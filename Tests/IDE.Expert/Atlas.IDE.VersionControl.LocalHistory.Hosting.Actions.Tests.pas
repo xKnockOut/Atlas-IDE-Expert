@@ -61,6 +61,8 @@ type
     FInsideEdit: Boolean;
     /// <summary>Dienste für Leser und Befehle.</summary>
     function Services: TAtlasLocalHistoryWindowServices;
+    /// <summary>Trägt in AServices ein, was der Benutzer antwortet und was der Editor tut.</summary>
+    procedure AddAnswers(var AServices: TAtlasLocalHistoryWindowServices);
     /// <summary>Hängt ALine an FLog.</summary>
     procedure Log(const ALine: string);
     /// <summary>Text der Datei AFileName: Puffer vor Platte, '' ohne.</summary>
@@ -251,7 +253,12 @@ begin
     begin
       Result := FJournal;
     end;
-  Result.Confirm :=
+  AddAnswers(Result);
+end;
+
+procedure TAtlasLocalHistoryActionsTests.AddAnswers(var AServices: TAtlasLocalHistoryWindowServices);
+begin
+  AServices.Confirm :=
     function(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean
     begin
       Log('Vorschau ' + ATitle);
@@ -262,7 +269,7 @@ begin
       end;
       Result := FConfirmed;
     end;
-  Result.Apply :=
+  AServices.Apply :=
     function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AAction: string): string
     begin
       Log(AAction);
@@ -278,17 +285,17 @@ begin
         ApplyEdit(AEdit);
       end;
     end;
-  Result.Compare :=
+  AServices.Compare :=
     procedure(const ATitle, AOld, ANew: string)
     begin
       Log(ATitle + ': ' + AOld + ' > ' + ANew);
     end;
-  Result.AskName :=
+  AServices.AskName :=
     function: string
     begin
       Result := FName;
     end;
-  Result.Ask :=
+  AServices.Ask :=
     function(AQuestion: string): Boolean
     begin
       Log('Frage ' + AQuestion.Substring(0, AQuestion.IndexOf('(')).Trim);

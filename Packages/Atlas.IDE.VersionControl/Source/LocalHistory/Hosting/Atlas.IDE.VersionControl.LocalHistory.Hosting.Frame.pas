@@ -743,16 +743,17 @@ end;
 procedure UpdateNotice(AFrame: TAtlasLocalHistoryFrame);
 var
   mText: string;
-  mColor: TColor;
 begin
   mText := TAtlasLocalHistoryCells.Notice(AFrame.FData.View);
-  mColor := clWindowText;
+  AFrame.FParts.Notice.Caption := mText;
   if TAtlasLocalHistoryCells.NoticeIsBad(AFrame.FData.View) then
   begin
-    mColor := TAtlasUiTheme.TextColor(TAtlasSignalKind.Error);
+    TAtlasUiTheme.UseFontColor(AFrame.FParts.Notice, TAtlasUiTheme.TextColor(TAtlasSignalKind.Error));
+  end
+  else
+  begin
+    TAtlasUiTheme.UseFontColor(AFrame.FParts.Notice, clWindowText);
   end;
-  AFrame.FParts.Notice.Caption := mText;
-  TAtlasUiTheme.UseFontColor(AFrame.FParts.Notice, mColor);
   if (mText <> '') and not AFrame.FParts.Notice.Visible then
   begin
     AFrame.FParts.Notice.Top := AFrame.FParts.Filters.Top + AFrame.FParts.Filters.Height + 1;
