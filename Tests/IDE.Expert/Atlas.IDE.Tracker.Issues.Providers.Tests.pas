@@ -147,6 +147,10 @@ type
     procedure YouTrackLinksGerman;
     [Test]
     procedure YouTrackLinkTypes;
+    /// <summary>Beschriftungen für die Suche: übersetzt vor englisch, jede einmal, auch bei vertauschten Seiten.
+    /// </summary>
+    [Test]
+    procedure YouTrackLinkPhrases;
     [Test]
     procedure YouTrackCreateSubtaskRequests;
     [Test]
@@ -1133,6 +1137,26 @@ begin
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issueLinkTypes?fields=' +
     'id%2Cname%2ClocalizedName%2CsourceToTarget%2ClocalizedSourceToTarget%2CtargetToSource%2C' +
     'localizedTargetToSource%2Caggregation', TAtlasYouTrackApi.LinkTypesUrl(YouTrackTarget));
+end;
+
+procedure TAtlasTrackerLinkProviderTests.YouTrackLinkPhrases;
+
+  function Phrases(const AJson: string; AKind: TAtlasTrackerLinkKind): string;
+  begin
+    Result := string.Join('|', TAtlasYouTrackParse.ParseLinkPhrases(AJson, AKind));
+  end;
+
+begin
+  Assert.AreEqual('depends on', Phrases(Fixture('YouTrack', 'issue-link-types.json'), TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('ist abhängig von|depends on', Phrases('[{"id":"80-0","name":"Relates","sourceToTarget":"relates to"},' +
+    '{"id":"80-1","name":"Depend","sourceToTarget":"is required for","targetToSource":"depends on",' +
+    '"localizedSourceToTarget":"ist erforderlich für","localizedTargetToSource":"ist abhängig von"}]',
+    TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('depends on', Phrases('[{"id":"81-2","name":"Blocker","sourceToTarget":"depends on",' +
+    '"targetToSource":"is required for","localizedSourceToTarget":"Depends on","localizedTargetToSource":null}]',
+    TAtlasTrackerLinkKind.DependsOn).ToLower, 'vertauschte Seiten, gleicher Text');
+  Assert.AreEqual('', Phrases('[{"id":"80-0","name":"Relates"}]', TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('', Phrases('<html>', TAtlasTrackerLinkKind.DependsOn));
 end;
 
 procedure TAtlasTrackerLinkProviderTests.YouTrackCreateSubtaskRequests;

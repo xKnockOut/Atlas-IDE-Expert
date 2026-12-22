@@ -1959,6 +1959,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssuePages in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.IssuePages.pas',
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.pas',
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackVersions in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackVersions.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackVersions.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackVersions.Tests.pas',
   Atlas.IDE.Tracker.Issues.EndPull in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas',
   Atlas.IDE.Tracker.Issues.Providers.YouTrack in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.YouTrack.pas',
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkflow.pas',

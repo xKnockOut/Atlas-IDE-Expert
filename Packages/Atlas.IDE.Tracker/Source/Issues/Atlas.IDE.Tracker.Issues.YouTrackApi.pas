@@ -112,6 +112,9 @@ type
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string;
       out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
+    class function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Adresse der VCS-Änderungen eines Issues (#1269); '' bei ungültiger Kennung oder ohne Server.
     /// </summary>
     class function VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
@@ -360,8 +363,8 @@ begin
     TTextUris.PercentEncode('login,fullName,banned') + '&$top=' + IntToStr(mLimit);
 end;
 
-/// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
-function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+class function TAtlasYouTrackApi.PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+  ATimeoutMs: Integer): TAtlasTrackerWriteResult;
 var
   mResponse: TAtlasCiResponse;
 begin
@@ -370,10 +373,10 @@ begin
   begin
     Exit(TAtlasTrackerWriteResult.Failed(mResponse.Error, 0, ''));
   end;
-  if (mResponse.Status < TAtlasYouTrackApi.cStatusOkFirst) or (mResponse.Status > TAtlasYouTrackApi.cStatusOkLast) then
+  if (mResponse.Status < cStatusOkFirst) or (mResponse.Status > cStatusOkLast) then
   begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasYouTrackApi.ErrorOfStatus(mResponse.Status), mResponse.Status,
-      TAtlasYouTrackApi.ErrorMessage(mResponse.Text));
+    Result := TAtlasTrackerWriteResult.Failed(ErrorOfStatus(mResponse.Status), mResponse.Status,
+      ErrorMessage(mResponse.Text));
   end;
 end;
 
@@ -399,7 +402,8 @@ begin
   Result := TAtlasYouTrackApi.ApplyChange(ATarget, ATransport, AKey, mBefore, ATimeoutMs);
   if Result.Succeeded then
   begin
-    Result := PostJson(ASend, mUrl, TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
+    Result := TAtlasYouTrackApi.PostJson(ASend, mUrl,
+      TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
       TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs));
   end;
 end;
