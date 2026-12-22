@@ -257,6 +257,10 @@ type
     /// <summary>Der Tracker hat gezählt (#2440); sonst stammen die Zahlen aus Listen mit höchstens
     /// cAtlasIssuesMaxItems Zeilen, und eine volle Liste heißt „10+“.</summary>
     QueryCountsExact: Boolean;
+    /// <summary>Zusätzlicher Filter der gewählten Abfrage (#2438); '' ohne.</summary>
+    Extra: string;
+    /// <summary>Zusätzlich filtern ist möglich: ein Projekt, nicht „Alle“.</summary>
+    CanNarrow: Boolean;
     /// <summary>Gesendete Abfrage (bei der Vorgabe die des Anbieters) für die Fußzeile.</summary>
     QueryText: string;
     /// <summary>Klappliste zeigen (issues.queryPicker).</summary>

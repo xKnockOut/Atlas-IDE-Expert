@@ -314,6 +314,7 @@ Atlas.IDE.Tracker.Issues.MentionProgress.Tests
 Atlas.IDE.Tracker.Issues.MentionLoad.Tests
 Atlas.IDE.Tracker.Issues.MentionList.Tests
 Atlas.IDE.Tracker.Issues.IdeMentions.Tests
+Atlas.IDE.Tracker.Issues.IdeQueryInfo.Tests
 Atlas.IDE.Tracker.Issues.IdeMentionList.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
@@ -334,6 +335,8 @@ Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests
 Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
 Atlas.IDE.Tracker.Issues.Providers.Tests
 Atlas.IDE.Tracker.Issues.Queries.Tests
+Atlas.IDE.Tracker.Issues.QueryNarrowing.Tests
+Atlas.IDE.Tracker.Issues.QueryInfo.Tests
 Atlas.IDE.Tracker.Issues.SavedQueryBook.Tests
 Atlas.IDE.Tracker.Issues.QueryTest.Tests
 Atlas.IDE.Tracker.Issues.Reopened.Tests

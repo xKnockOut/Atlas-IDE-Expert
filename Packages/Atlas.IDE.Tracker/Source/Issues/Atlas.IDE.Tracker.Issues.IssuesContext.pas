@@ -23,6 +23,7 @@ uses
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
+  Atlas.IDE.Tracker.Issues.SavedQueryBook,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -88,6 +89,14 @@ type
     Issues: TArray<TAtlasTrackerIssue>;
   end;
 
+  /// <summary>Zusätzlicher Filter der gewählten Abfrage (#2438): nur für Project.</summary>
+  TAtlasIssuesExtraFilter = record
+    /// <summary>Projekt, für das er gilt.</summary>
+    Project: string;
+    /// <summary>Suchtext in der Sprache des Trackers; '' ohne.</summary>
+    Text: string;
+  end;
+
   /// <summary>Was die Teile beim Besitzer TAtlasIdeIssues auslösen.</summary>
   IAtlasIdeIssuesActions = interface
     ['{6B0F2C1E-4D7A-4E59-9A3B-2F8C5D1E7A40}']
@@ -147,6 +156,10 @@ type
     FFocus: string;
     FOrder: TAtlasMergeOrder;
     FFilter: TAtlasMergeFilter;
+    /// <summary>Gespeicherte Suchen je Verbindung (#2439).</summary>
+    FSaved: TAtlasSavedQueryBook;
+    /// <summary>Zusätzlicher Filter (#2438); gilt, bis die IDE endet.</summary>
+    FExtra: TAtlasIssuesExtraFilter;
   public
     /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
@@ -197,10 +210,20 @@ type
     function OwnHeadOf(const AProject: string; out AHead: TAtlasTrackerWorkingHead): Boolean;
     /// <summary>Wahl des Tracker-Projekts (#1927) in die Ansicht.</summary>
     procedure AddChoices(var AView: TAtlasIssuesView);
+    /// <summary>ACached (Tracker und eigene Abfragen von AProject) um die gespeicherten Suchen ergänzen, die Wahl aus
+    /// AState treffen und den zusätzlichen Filter anwenden.</summary>
+    procedure Complete(const AProject: string; const AState: TAtlasIssuesState;
+      var ACached: TAtlasIssuesCachedTarget);
+    /// <summary>Gewählte Abfrage des gezeigten Projekts zusätzlich auf AText eingrenzen; '' hebt es auf.</summary>
+    procedure Narrow(const AText: string);
+    /// <summary>Zusätzlicher Filter für AProject; '' ohne und bei „Alle“.</summary>
+    function ExtraOf(const AProject: string): string;
     /// <summary>Sortierung von „Alle zusammen“; Vorgabe zuletzt geändert.</summary>
     property Order: TAtlasMergeOrder read FOrder;
     /// <summary>Filter von „Alle zusammen“; Vorgabe nur offene.</summary>
     property Filter: TAtlasMergeFilter read FFilter;
+    /// <summary>Gespeicherte Suchen je Verbindung.</summary>
+    property Saved: TAtlasSavedQueryBook read FSaved;
   end;
 
   TAtlasIdeIssuesContext = class
@@ -302,6 +325,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.QueryNarrowing,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -478,6 +502,7 @@ begin
   FOrder := TAtlasMergeOrder.Updated;
   FFilter := TAtlasMergeFilter.None;
   FFilter.OpenOnly := True;
+  FSaved := TAtlasSavedQueryBook.Create(TAtlasIdeIssuesTargets.IssuesFolder);
   mOwner := AOwner;
   FHeads := TAtlasIdeTrackerWorkingCopies.CreateHeads(
     procedure
@@ -491,6 +516,7 @@ begin
   // Eine laufende Abfrage hält den Zwischenspeicher, meldet aber nichts mehr.
   FHeads.Stop;
   FHeads := nil;
+  FSaved.Free;
   inherited;
 end;
 
@@ -761,6 +787,39 @@ begin
   end;
 end;
 
+function TAtlasIdeIssuesSelection.ExtraOf(const AProject: string): string;
+begin
+  Result := '';
+  if (FExtra.Text <> '') and TAtlasMyIssuesPlan.SameProject(FExtra.Project, AProject) and not AllMode then
+  begin
+    Result := FExtra.Text;
+  end;
+end;
+
+procedure TAtlasIdeIssuesSelection.Narrow(const AText: string);
+begin
+  FExtra.Project := CurrentProject;
+  FExtra.Text := Trim(AText);
+  FOwner.ForgetTarget(FExtra.Project);
+  FOwner.Changed;
+end;
+
+procedure TAtlasIdeIssuesSelection.Complete(const AProject: string; const AState: TAtlasIssuesState;
+  var ACached: TAtlasIssuesCachedTarget);
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasSettings.Current;
+  // Ohne Klappliste gäbe es keine Stelle, an der eine gespeicherte Suche zu wählen ist.
+  if mSettings.IssuesSavedQueries and mSettings.IssuesQueryPicker then
+  begin
+    ACached.Queries := TAtlasTrackerQueries.WithSaved(ACached.Queries, FSaved.QueriesOf(ACached.Target));
+  end;
+  TAtlasIdeIssuesTargets.ChooseQuery(ACached, AState);
+  ACached.Target.Query := TAtlasQueryNarrowing.Narrowed(FOwner.ProviderOf(ACached.Target.Provider), ACached.Target,
+    ExtraOf(AProject));
+end;
+
 { TAtlasIdeIssuesContext }
 
 constructor TAtlasIdeIssuesContext.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
@@ -819,7 +878,7 @@ begin
     Exit;
   end;
   Result := TAtlasIdeIssuesTargets.Resolve(AProject);
-  TAtlasIdeIssuesTargets.ChooseQuery(Result, StateOf(AProject));
+  FSelection.Complete(AProject, StateOf(AProject), Result);
   Result.Tick := GetTickCount64;
   FTargets.AddOrSetValue(mKey, Result);
 end;

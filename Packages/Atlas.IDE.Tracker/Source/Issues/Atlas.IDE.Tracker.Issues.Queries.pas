@@ -56,6 +56,11 @@ type
     /// <summary>AOwn und dahinter die gespeicherten Suchen ASaved; ohne AOwn (kein Tracker) leer.</summary>
     class function WithSaved(const AOwn: TArray<TAtlasTrackerQuery>; const ASaved: TArray<TAtlasSavedQuery>):
       TArray<TAtlasTrackerQuery>; static;
+    /// <summary>AItems, dazu die Vorgabe aus AAvailable (Builtin, „Mir zugewiesen“) als eigene Abfrage mit dem Text
+    /// ASentText: Die erste übernommene Suche verdrängte sie sonst. Ohne Vorgabe in AAvailable bleibt AItems.
+    /// </summary>
+    class function KeepBuiltin(const AItems, AAvailable: TArray<TAtlasTrackerQuery>; const AConnection,
+      ASentText: string): TArray<TAtlasTrackerQuery>; static;
     /// <summary>AItems mit der gespeicherten Suche ASaved als eigener Abfrage der Verbindung AConnection (AAdded);
     /// ein vergebener Name bekommt eine Zahl. Gibt es dieselbe Abfrage dort schon, bleibt AItems und AAdded ist
     /// die vorhandene.</summary>
@@ -242,13 +247,40 @@ begin
   end;
 end;
 
+/// <summary>AName bzw. mit Zahl dahinter, sodass keine Abfrage in AItems so heißt.</summary>
+function FreeName(const AItems: TArray<TAtlasTrackerQuery>; const AName: string): string;
+var
+  mNumber: Integer;
+begin
+  Result := AName;
+  mNumber := 1;
+  while TAtlasTrackerQueries.IndexOfName(AItems, Result) >= 0 do
+  begin
+    Inc(mNumber);
+    Result := Format('%s (%d)', [AName, mNumber], TFormatSettings.Invariant);
+  end;
+end;
+
+class function TAtlasTrackerQueries.KeepBuiltin(const AItems, AAvailable: TArray<TAtlasTrackerQuery>;
+  const AConnection, ASentText: string): TArray<TAtlasTrackerQuery>;
+var
+  mItem: TAtlasTrackerQuery;
+begin
+  Result := Copy(AItems);
+  for mItem in AAvailable do
+  begin
+    if mItem.Builtin and (ASentText <> '') then
+    begin
+      Result := Result + [TAtlasTrackerQuery.Create(FreeName(Result, mItem.Name), ASentText, AConnection, '')];
+    end;
+  end;
+end;
+
 class function TAtlasTrackerQueries.TakeOver(const AItems: TArray<TAtlasTrackerQuery>;
   const ASaved: TAtlasTrackerQuery; const AConnection: string; out AAdded: TAtlasTrackerQuery):
   TArray<TAtlasTrackerQuery>;
 var
   mItem: TAtlasTrackerQuery;
-  mName: string;
-  mNumber: Integer;
 begin
   Result := Copy(AItems);
   for mItem in AItems do
@@ -259,14 +291,7 @@ begin
       Exit;
     end;
   end;
-  mName := ASaved.Name;
-  mNumber := 1;
-  while IndexOfName(AItems, mName) >= 0 do
-  begin
-    Inc(mNumber);
-    mName := Format('%s (%d)', [ASaved.Name, mNumber], TFormatSettings.Invariant);
-  end;
-  AAdded := TAtlasTrackerQuery.Create(mName, ASaved.Query, AConnection, '');
+  AAdded := TAtlasTrackerQuery.Create(FreeName(AItems, ASaved.Name), ASaved.Query, AConnection, '');
   Result := Result + [AAdded];
 end;
 

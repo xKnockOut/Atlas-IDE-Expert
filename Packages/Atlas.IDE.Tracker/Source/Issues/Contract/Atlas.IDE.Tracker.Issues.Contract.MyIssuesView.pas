@@ -34,6 +34,17 @@ type
     function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
   end;
 
+  /// <summary>Was die Klappliste „Abfrage“ über die Wahl hinaus kann (#2438, #2439).</summary>
+  IAtlasIssuesTools = interface
+    ['{4C8E1B73-A2D9-4F05-B6E4-9D17C3A85F20}']
+    /// <summary>Im Tracker gespeicherte Suche AKey (TAtlasTrackerQuery.Key) als eigene Abfrage in issues.queries
+    /// übernehmen; ist sie gewählt, gilt danach die eigene. Der Hinweis unter der Liste nennt das Ergebnis.</summary>
+    procedure TakeOver(const AKey: string);
+    /// <summary>Die gewählte Abfrage zusätzlich auf AText eingrenzen und gleich fragen; '' hebt es auf. Gilt für das
+    /// gezeigte Projekt, bis die IDE endet.</summary>
+    procedure Narrow(const AText: string);
+  end;
+
   IAtlasIssuesSource = interface(IAtlasShownSource)
     /// <summary>Was die Kachel jetzt zeigt.</summary>
     ['{8D3F6A21-5C4B-4E97-A1D8-2B7E9C05F364}']
@@ -59,8 +70,8 @@ type
     procedure EndActive;
     /// <summary>„zuordnen …“ (#1261): Seite Issue-Tracker mit einer Zeile für das Projekt öffnen.</summary>
     procedure AssignProject;
-    /// <summary>Abfrage AName für das Projekt wählen und gleich abfragen (#1262).</summary>
-    procedure SelectQuery(const AName: string);
+    /// <summary>Abfrage AKey (TAtlasTrackerQuery.Key) für das Projekt wählen und gleich abfragen (#1262).</summary>
+    procedure SelectQuery(const AKey: string);
     /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditQueries;
     /// <summary>Filter der Sprint-Kachel aufheben (#1277): wieder alle meine Issues.</summary>
@@ -74,6 +85,8 @@ type
     procedure EditProjects;
     /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126).</summary>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
+    /// <summary>Gespeicherte Suchen übernehmen und zusätzlich filtern; nie nil.</summary>
+    function Tools: IAtlasIssuesTools;
   end;
 
 implementation

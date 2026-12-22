@@ -20,6 +20,9 @@
 ///   issues.queryPicker aus die erste. Ein Wechsel fragt gleich ab; die
 ///   Trefferzahl je Abfrage bleibt für die Klappliste stehen.
 ///   „Abfragen bearbeiten …“ öffnet die Seite Issue-Tracker (OnEditQueries).
+///   Dahinter stehen die in YouTrack gespeicherten Suchen (#2439,
+///   issues.savedQueries); Tools übernimmt sie in issues.queries und grenzt
+///   die gewählte Abfrage zusätzlich ein (#2438).
 /// - Abfrage nur mit welcomePage.issues (Vorgabe aus; sonst kein Netz), beim
 ///   Anzeigen, höchstens alle 10 Minuten (gemerkt im Abschnitt "issues" der
 ///   Projekt-Zusammenfassung), im Hintergrund mit 5 s. Ohne Token im
@@ -195,7 +198,7 @@ type
     /// <inheritdoc/>
     procedure AssignProject;
     /// <inheritdoc/>
-    procedure SelectQuery(const AName: string);
+    procedure SelectQuery(const AKey: string);
     /// <inheritdoc/>
     procedure EditQueries;
     /// <inheritdoc/>
@@ -208,6 +211,8 @@ type
     procedure EditProjects;
     /// <inheritdoc/>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
+    /// <inheritdoc/>
+    function Tools: IAtlasIssuesTools;
     /// <summary>Projekt, Tracker, Zustand und Hooks der Komposition.</summary>
     property Context: TAtlasIdeIssuesContext read FContext;
     /// <summary>Vorschau, Board, Sprint, Zeiterfassung, Palettensuche, Meldungen, Anhängen.</summary>
@@ -223,7 +228,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
-  Atlas.IDE.Tracker.Issues.Templates,
+  Atlas.IDE.Tracker.Issues.QueryNarrowing,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Vcs,
@@ -235,20 +240,6 @@ uses
 const
   cRowActions: array[TAtlasIssueAction] of TAtlasIssueRowAction = (TAtlasIssueRowAction.Continue,
     TAtlasIssueRowAction.Dismiss, TAtlasIssueRowAction.Reason, TAtlasIssueRowAction.Review);
-
-/// <summary>Fußzeile: die gesendete Abfrage, bei der Vorgabe die des Anbieters.</summary>
-function QueryTextOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): string;
-begin
-  Result := ATarget.Query;
-  if (Result = '') and (AProvider <> nil) and ATarget.Configured then
-  begin
-    Result := TAtlasTrackerTemplates.DefaultQuery(AProvider.Name, ATarget.Language);
-  end;
-  if (Result = '') and (AProvider <> nil) and ATarget.Configured then
-  begin
-    Result := AProvider.DefaultQuery;
-  end;
-end;
 
 /// <summary>Bei „Alle Tracker-Projekte“ und „Alle zusammen“: das Projekt der Zeile AIssue gilt für die folgende
 /// Aktion.</summary>
@@ -442,7 +433,10 @@ begin
   Result.QueryIndex := mCached.QueryIndex;
   Result.QueryCounts := TAtlasMyIssues.QueryCounts(FContext.StateOf(AProject), mCached.Queries);
   Result.Picker := TAtlasSettings.Current.IssuesQueryPicker;
-  Result.QueryText := QueryTextOf(mProvider, mTarget);
+  Result.QueryCountsExact := TAtlasSettings.Current.IssuesCountsQueries and FContext.StateOf(AProject).CountsExact;
+  Result.QueryText := TAtlasQueryNarrowing.SentText(mProvider, mTarget);
+  Result.Extra := FContext.Selection.ExtraOf(AProject);
+  Result.CanNarrow := mTarget.Configured and not FContext.Selection.AllMode;
   Result.Querying := TAtlasMyIssuesPlan.SameProject(FContext.QueryProject, AProject);
   Result.Starting := FContext.StartProject <> '';
   if SameText(FContext.Notice.Project, AProject) then
@@ -557,9 +551,14 @@ begin
   FQuery.AssignProject;
 end;
 
-procedure TAtlasIdeIssues.SelectQuery(const AName: string);
+procedure TAtlasIdeIssues.SelectQuery(const AKey: string);
 begin
-  FQuery.SelectQuery(AName);
+  FQuery.SelectQuery(AKey);
+end;
+
+function TAtlasIdeIssues.Tools: IAtlasIssuesTools;
+begin
+  Result := FQuery.Tools;
 end;
 
 procedure TAtlasIdeIssues.EditQueries;

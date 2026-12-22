@@ -126,6 +126,9 @@ type
     function CountOf(const AName: string): Integer;
     /// <summary>Anzahl ACount der Abfrage AName merken; ohne Namen nichts.</summary>
     procedure SetCount(const AName: string; ACount: Integer);
+    /// <summary>Die Liste der Abfrage AKey hat ALength Zeilen: Trefferzahl merken. Eine volle Liste ist nur ein
+    /// Teil der Treffer und ersetzt keine größere gezählte Zahl (#2440).</summary>
+    procedure ListCounted(const AKey: string; ALength: Integer);
     /// <summary>Gezählte Trefferzahlen ACounts der Abfragen AQueries (gleicher Index; -1 = unbekannt, die alte
     /// bleibt); Zahlen anderer Abfragen entfallen. Ganz ohne Zahl ändert sich nichts.</summary>
     procedure KeepCounts(const AQueries: TArray<TAtlasTrackerQuery>; const ACounts: TArray<Integer>);
@@ -692,6 +695,20 @@ begin
   mCount.Name := Trim(AName);
   mCount.Count := ACount;
   Counts := Counts + [mCount];
+end;
+
+procedure TAtlasIssuesState.ListCounted(const AKey: string; ALength: Integer);
+begin
+  // Eigene Kopie: Der gespeicherte Zustand teilt sich sonst dieses Array.
+  Counts := Copy(Counts);
+  if CountsExact and (ALength >= TAtlasMyIssues.cMaxItems) then
+  begin
+    SetCount(AKey, Max(CountOf(AKey), ALength));
+  end
+  else
+  begin
+    SetCount(AKey, ALength);
+  end;
 end;
 
 procedure TAtlasIssuesState.KeepCounts(const AQueries: TArray<TAtlasTrackerQuery>; const ACounts: TArray<Integer>);

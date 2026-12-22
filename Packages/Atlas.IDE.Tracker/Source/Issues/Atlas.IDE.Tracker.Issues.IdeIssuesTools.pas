@@ -1,0 +1,125 @@
+﻿/// <summary>Gespeicherte Suchen übernehmen und zusätzlich filtern, für die Klappliste von „Meine Issues“.</summary>
+/// <remarks>
+/// Neben der Quelle der Kachel (Atlas.IDE.Tracker.Issues.IdeMyIssues), damit
+/// diese nicht mit jeder Fähigkeit wächst (#2438, #2439). Übernehmen schreibt
+/// die Einstellung issues.queries wie die Tabelle „Abfragen“ der Seite
+/// Issue-Tracker; der zusätzliche Filter bleibt nur im Speicher. Alles im
+/// Hauptthread, nach Stop wirkungslos.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeIssuesTools;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.IssuesContext;
+
+type
+  /// <summary>Umsetzung über Kontext und Einstellungen.</summary>
+  TAtlasIdeIssuesTools = class(TInterfacedObject, IAtlasIssuesTools)
+  private
+    /// <summary>Kontext der Sitzung; gehört dem Aufrufer.</summary>
+    FContext: TAtlasIdeIssuesContext;
+    /// <summary>Fällige Listen abfragen.</summary>
+    FFetch: TProc;
+  public
+    /// <summary>Werkzeuge über AContext; AFetch fragt nach einer Änderung die fälligen Listen.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc);
+    /// <inheritdoc/>
+    procedure TakeOver(const AKey: string);
+    /// <inheritdoc/>
+    procedure Narrow(const AText: string);
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.QueryNarrowing,
+  Atlas.IDE.Tracker.Issues.Texts;
+
+/// <summary>Suchtext der Vorgabe („Mir zugewiesen“) beim Tracker ATarget.</summary>
+function BuiltinText(AContext: TAtlasIdeIssuesContext; const ATarget: TAtlasTrackerTarget): string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  mTarget.Query := '';
+  Result := TAtlasQueryNarrowing.SentText(AContext.ProviderOf(mTarget.Provider), mTarget);
+end;
+
+{ TAtlasIdeIssuesTools }
+
+constructor TAtlasIdeIssuesTools.Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc);
+begin
+  inherited Create;
+  FContext := AContext;
+  FFetch := AFetch;
+end;
+
+procedure TAtlasIdeIssuesTools.TakeOver(const AKey: string);
+const
+  cNotices: array[Boolean] of TAtlasMyIssuesMessageId = (TAtlasMyIssuesMessageId.IssuesQueryKnown,
+    TAtlasMyIssuesMessageId.IssuesQueryTaken);
+var
+  mProject: string;
+  mCached: TAtlasIssuesCachedTarget;
+  mIndex: Integer;
+  mSettings: TAtlasPluginSettings;
+  mOwn, mItems: TArray<TAtlasTrackerQuery>;
+  mAdded: TAtlasTrackerQuery;
+  mState: TAtlasIssuesState;
+begin
+  if not FContext.Started then
+  begin
+    Exit;
+  end;
+  mProject := FContext.Selection.CurrentProject;
+  mCached := FContext.CachedTargetOf(mProject);
+  mIndex := TAtlasTrackerQueries.IndexOfKey(mCached.Queries, AKey);
+  if (mIndex < 0) or not mCached.Queries[mIndex].IsSaved then
+  begin
+    Exit;
+  end;
+  // Gespeicherter Stand, nicht der geltende: Eine .atlas darf nicht in die Einstellungen des Benutzers geraten.
+  mSettings := TAtlasSettings.Stored;
+  mOwn := TAtlasTrackerQueries.Read(mSettings.IssuesQueries);
+  mItems := TAtlasTrackerQueries.KeepBuiltin(mOwn, mCached.Queries, mCached.Connection,
+    BuiltinText(FContext, mCached.Target));
+  mItems := TAtlasTrackerQueries.TakeOver(mItems, mCached.Queries[mIndex], mCached.Connection, mAdded);
+  if Length(mItems) > Length(mOwn) then
+  begin
+    mSettings.IssuesQueries := TAtlasTrackerQueries.ToJson(mItems);
+    TAtlasSettings.Update(mSettings);
+  end;
+  FContext.Notice := TAtlasIssuesNotice.Create(mProject, TAtlasMyIssuesMessages.Fmt(
+    cNotices[Length(mItems) > Length(mOwn)], [mAdded.Name]), False);
+  for mProject in FContext.Selection.Projects do
+  begin
+    mState := FContext.StateOf(mProject);
+    if SameText(mState.Selected, AKey) then
+    begin
+      mState.Selected := mAdded.Key;
+      FContext.SaveState(mProject, mState);
+    end;
+  end;
+  FContext.ForgetTargets;
+  FContext.Changed;
+  FFetch();
+end;
+
+procedure TAtlasIdeIssuesTools.Narrow(const AText: string);
+begin
+  if FContext.Started and (Trim(AText) <> FContext.Selection.ExtraOf(FContext.Selection.CurrentProject)) then
+  begin
+    FContext.Selection.Narrow(AText);
+    FFetch();
+  end;
+end;
+
+end.

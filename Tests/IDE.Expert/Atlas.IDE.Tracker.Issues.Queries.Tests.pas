@@ -57,6 +57,13 @@ type
     /// <summary>Gezählte Trefferzahlen (#2440) ersetzen die alten und bleiben als gezählt gemerkt.</summary>
     [Test]
     procedure CountedNumbersSurviveSummary;
+    /// <summary>Die erste übernommene Suche verdrängt „Mir zugewiesen“ nicht: Die Vorgabe wird eine eigene Abfrage.
+    /// </summary>
+    [Test]
+    procedure TakeOverKeepsBuiltin;
+    /// <summary>Eine volle Liste ersetzt keine größere gezählte Zahl, eine kurze schon.</summary>
+    [Test]
+    procedure FullListKeepsCountedNumber;
   end;
 
 implementation
@@ -336,6 +343,38 @@ begin
   mState.KeepCounts(mAll, TArray<Integer>.Create(-1, -1, -1));
   Assert.IsTrue(mState.CountsExact, 'nichts gezählt ändert nichts');
   mAll := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.TakeOverKeepsBuiltin;
+var
+  mOwn, mShown: TArray<TAtlasTrackerQuery>;
+begin
+  mOwn := TAtlasTrackerQueries.Read('[{"name": "Mir zugewiesen", "query": "a", "connection": "Andere"}]');
+  mShown := TArray<TAtlasTrackerQuery>.Create(TAtlasTrackerQuery.Fallback('Mir zugewiesen'));
+  Assert.AreEqual('[{"name": "Mir zugewiesen", "query": "a", "connection": "Andere"}, ' +
+    '{"name": "Mir zugewiesen (2)", "query": "for: me", "connection": "Firma"}]',
+    TAtlasTrackerQueries.ToJson(TAtlasTrackerQueries.KeepBuiltin(mOwn, mShown, 'Firma', 'for: me')));
+  Assert.AreEqual(1, Integer(Length(TAtlasTrackerQueries.KeepBuiltin(mOwn, mOwn, 'Firma', 'for: me'))),
+    'eigene Abfragen sichtbar: nichts zu retten');
+  mOwn := nil;
+  mShown := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.FullListKeepsCountedNumber;
+var
+  mState, mOld: TAtlasIssuesState;
+begin
+  mState := TAtlasIssuesState.Empty;
+  mState.ListCounted('A', TAtlasMyIssues.cMaxItems);
+  Assert.AreEqual(TAtlasMyIssues.cMaxItems, mState.CountOf('A'), 'ohne Zählen gilt die Liste');
+  mState.KeepCounts(TArray<TAtlasTrackerQuery>.Create(TAtlasTrackerQuery.Create('A', 'a', '', '')),
+    TArray<Integer>.Create(29));
+  mOld := mState;
+  mState.ListCounted('A', TAtlasMyIssues.cMaxItems);
+  Assert.AreEqual(29, mState.CountOf('A'));
+  mState.ListCounted('A', 3);
+  Assert.AreEqual(3, mState.CountOf('A'), 'eine kurze Liste ist vollständig und jünger');
+  Assert.AreEqual(29, mOld.CountOf('A'), 'eigene Kopie');
 end;
 
 initialization

@@ -22,7 +22,8 @@
 /// „Kein Tracker für dieses Projekt – zuordnen …“ (AssignProject).
 /// Abfragen (#1262): rechts in der ersten Zeile die Klappliste „Mir zugewiesen
 /// (3) ▾“ mit den passenden Abfragen samt Trefferzahl der letzten Abfrage und
-/// „Abfragen bearbeiten …“ (issues.queryPicker aus: keine Klappliste). Unter
+/// „Abfragen bearbeiten …“ (issues.queryPicker aus: keine Klappliste);
+/// gespeicherte Suchen des Trackers stehen dahinter (TAtlasIssuesQueryMenu). Unter
 /// der Fußzeile eine Zeile mit Verbindung, Tracker-Projekt und der gesendeten
 /// Abfrage. Links in derselben Zeile die Klappliste „Projekt: … ▾“ (#1927,
 /// TAtlasTrackerProjectPicker). Bei „Alle Tracker-Projekte“ (#1928) steht vor
@@ -58,6 +59,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Vcl.Theme.Canvas,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryMenu,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
   Atlas.IDE.Tracker.Issues.Hosting.TileView,
@@ -223,15 +225,16 @@ type
     FOwner: TAtlasTrackerIssuesView;
     FBar: TPanel;
     FLabel: TLabel;
-    FMenu: TPopupMenu;
+    /// <summary>Klappliste: eigene Abfragen und gespeicherte Suchen.</summary>
+    FMenu: TAtlasIssuesQueryMenu;
     FProjects: TAtlasTrackerProjectPicker;
     FTogether: TAtlasIssuesTogetherBar;
     /// <summary>Klick auf die Beschriftung: Menü der Abfragen öffnen.</summary>
     procedure LabelClick(Sender: TObject);
-    /// <summary>Abfrage gewählt.</summary>
-    procedure ItemClick(Sender: TObject);
-    /// <summary>Abfragen bearbeiten.</summary>
-    procedure EditClick(Sender: TObject);
+    /// <summary>Was die Einträge der Klappliste bei der Quelle auslösen.</summary>
+    function MenuActions: TAtlasIssuesQueryActions;
+    /// <summary>Menü der Abfragen.</summary>
+    function GetMenu: TPopupMenu;
     /// <summary>Sortierung AOrder und Filter AFilter für „Alle zusammen“ an die Quelle geben.</summary>
     procedure TogetherChanged(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
   public
@@ -240,8 +243,8 @@ type
     destructor Destroy; override;
     /// <summary>Sichtbarkeit und Beschriftung nach dem Stand der Ansicht.</summary>
     procedure Update;
-    /// <summary>Klappliste füllen (auch für Tests): passende Abfragen, die gewählte mit Haken, dann
-    /// „Abfragen bearbeiten …“.</summary>
+    /// <summary>Klappliste füllen (auch für Tests): passende Abfragen, die gewählte mit Haken, gespeicherte Suchen
+    /// des Trackers (#2439), dann „Abfragen bearbeiten …“.</summary>
     procedure Fill;
     /// <summary>Höhe der sichtbaren Zeilen über der Liste.</summary>
     function Height: Integer;
@@ -250,7 +253,7 @@ type
     /// <summary>Beschriftung der Abfrage.</summary>
     property QueryLabel: TLabel read FLabel;
     /// <summary>Menü der Abfragen.</summary>
-    property QueryMenu: TPopupMenu read FMenu;
+    property QueryMenu: TPopupMenu read GetMenu;
     /// <summary>Klappliste „Tracker-Projekt“ (#1927) links in derselben Zeile.</summary>
     property Projects: TAtlasTrackerProjectPicker read FProjects;
     /// <summary>Zeile „Filter“ und „Sortierung“ bei „Alle zusammen“ (#2645).</summary>
@@ -1160,8 +1163,9 @@ begin
   FBar.ParentBackground := True;
   FBar.Height := AOwner.ScaleValue(TAtlasTrackerIssuesView.cStatusHeight);
   FBar.Visible := False;
-  FMenu := TPopupMenu.Create(AOwner);
+  FMenu := TAtlasIssuesQueryMenu.Create(AOwner, MenuActions);
   FLabel := TLabel.Create(AOwner);
+  FLabel.ShowAccelChar := False;
   FLabel.Parent := FBar;
   FLabel.Align := alRight;
   FLabel.AlignWithMargins := True;
@@ -1201,6 +1205,7 @@ begin
   // Beschriftungen und Menüs gehören der Ansicht (Owner).
   FTogether.Free;
   FProjects.Free;
+  FMenu.Free;
   inherited Destroy;
 end;
 
@@ -1232,33 +1237,43 @@ end;
 procedure TAtlasTrackerIssuesQueries.LabelClick(Sender: TObject);
 begin
   Fill;
-  TAtlasMenus.PopupBelow(FMenu, FLabel);
+  TAtlasMenus.PopupBelow(FMenu.Menu, FLabel);
 end;
 
-procedure TAtlasTrackerIssuesQueries.ItemClick(Sender: TObject);
-var
-  mName: string;
-  mIndex: Integer;
+function TAtlasTrackerIssuesQueries.GetMenu: TPopupMenu;
 begin
-  mIndex := TMenuItem(Sender).Tag;
-  if (mIndex >= 0) and (mIndex <= High(FOwner.View.Queries)) then
-  begin
-    mName := FOwner.View.Queries[mIndex].Name;
-    FOwner.Send(
-      procedure(const ASource: IAtlasIssuesSource)
-      begin
-        ASource.SelectQuery(mName);
-      end);
-  end;
+  Result := FMenu.Menu;
 end;
 
-procedure TAtlasTrackerIssuesQueries.EditClick(Sender: TObject);
+function TAtlasTrackerIssuesQueries.MenuActions: TAtlasIssuesQueryActions;
 begin
-  FOwner.Send(
-    procedure(const ASource: IAtlasIssuesSource)
+  Result.Select :=
+    procedure(AKey: string)
     begin
-      ASource.EditQueries;
-    end);
+      FOwner.Send(
+        procedure(const ASource: IAtlasIssuesSource)
+        begin
+          ASource.SelectQuery(AKey);
+        end);
+    end;
+  Result.TakeOver :=
+    procedure(AKey: string)
+    begin
+      FOwner.Send(
+        procedure(const ASource: IAtlasIssuesSource)
+        begin
+          ASource.Tools.TakeOver(AKey);
+        end);
+    end;
+  Result.Edit :=
+    procedure
+    begin
+      FOwner.Send(
+        procedure(const ASource: IAtlasIssuesSource)
+        begin
+          ASource.EditQueries;
+        end);
+    end;
 end;
 
 procedure TAtlasTrackerIssuesQueries.Update;
@@ -1279,41 +1294,14 @@ begin
     begin
       mCount := mView.QueryCounts[mView.QueryIndex];
     end;
-    FLabel.Caption := TAtlasTrackerIssuesText.QueryCaption(mView.Queries[mView.QueryIndex].Name, mCount) + ' ' +
-      #$25BE;
+    FLabel.Caption := TAtlasTrackerIssuesText.QueryCaption(mView.Queries[mView.QueryIndex].Name, mCount,
+      mView.QueryCountsExact) + ' ' + #$25BE;
   end;
 end;
 
 procedure TAtlasTrackerIssuesQueries.Fill;
-var
-  mView: TAtlasIssuesView;
-  mIndex, mCount: Integer;
-  mItem: TMenuItem;
 begin
-  mView := FOwner.View;
-  FMenu.Items.Clear;
-  for mIndex := 0 to High(mView.Queries) do
-  begin
-    mCount := -1;
-    if mIndex <= High(mView.QueryCounts) then
-    begin
-      mCount := mView.QueryCounts[mIndex];
-    end;
-    mItem := TMenuItem.Create(FMenu);
-    mItem.Caption := TAtlasTrackerIssuesText.QueryCaption(mView.Queries[mIndex].Name, mCount);
-    mItem.RadioItem := True;
-    mItem.Checked := mIndex = mView.QueryIndex;
-    mItem.Tag := mIndex;
-    mItem.OnClick := ItemClick;
-    FMenu.Items.Add(mItem);
-  end;
-  mItem := TMenuItem.Create(FMenu);
-  mItem.Caption := cMenuLine;
-  FMenu.Items.Add(mItem);
-  mItem := TMenuItem.Create(FMenu);
-  mItem.Caption := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueriesEdit);
-  mItem.OnClick := EditClick;
-  FMenu.Items.Add(mItem);
+  FMenu.Fill(FOwner.View);
 end;
 
 { TAtlasTrackerIssuesView }
