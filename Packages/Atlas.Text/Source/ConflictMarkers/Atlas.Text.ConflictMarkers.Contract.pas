@@ -14,19 +14,19 @@ type
 
   /// <summary>Ein vollständiger Konfliktblock; Zeilen 0-basiert, Seiten ohne Zeilenumbruch.</summary>
   TConflictBlock = record
-    /// <summary>Zeile von "<<<<<<<".</summary>
+    /// <summary>Zeile der Anfangsmarke (sieben Kleiner-Zeichen).</summary>
     StartLine: Integer;
-    /// <summary>Zeile von "|||||||"; -1 ohne Basis (Zweiwege).</summary>
+    /// <summary>Zeile der Basismarke (sieben senkrechte Striche); -1 ohne Basis (Zweiwege).</summary>
     BaseLine: Integer;
-    /// <summary>Zeile von "=======".</summary>
+    /// <summary>Zeile der Trennmarke (sieben Gleichheitszeichen).</summary>
     SeparatorLine: Integer;
-    /// <summary>Zeile von ">>>>>>>".</summary>
+    /// <summary>Zeile der Endmarke (sieben Größer-Zeichen).</summary>
     EndLine: Integer;
-    /// <summary>Bezeichnung hinter "<<<<<<<".</summary>
+    /// <summary>Bezeichnung hinter der Anfangsmarke.</summary>
     MineLabel: string;
-    /// <summary>Bezeichnung hinter "|||||||".</summary>
+    /// <summary>Bezeichnung hinter der Basismarke.</summary>
     BaseLabel: string;
-    /// <summary>Bezeichnung hinter ">>>>>>>".</summary>
+    /// <summary>Bezeichnung hinter der Endmarke.</summary>
     TheirsLabel: string;
     /// <summary>Zeilen der eigenen Fassung.</summary>
     Mine: TArray<string>;
