@@ -259,7 +259,7 @@ begin
       Result := ReadTestText(AFileName, AText);
     end;
   Result.Calls :=
-    function(const ALocation: TSymbolLocation; AIncoming: Boolean): TArray<TQueryCall>
+    function(const ALocation: TSymbolLocation; AIncoming: Boolean; const AFiles: TArray<string>): TArray<TQueryCall>
     begin
       Result := TestCalls(ALocation, AIncoming);
     end;

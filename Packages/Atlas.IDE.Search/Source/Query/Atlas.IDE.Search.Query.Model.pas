@@ -38,6 +38,9 @@ type
     /// <summary>Sortiert nach Spalte AColumn; bei Gleichstand nach Pfad, Zeile, Spalte und Reihenfolge des Servers.
     /// </summary>
     procedure Sort(AColumn: Integer; ADescending: Boolean);
+    /// <summary>Gezeigte Zeilen: je Treffer eine, dahinter die Stellen der Gruppen, deren Order in AExpanded steht;
+    /// hat der Server sie gekürzt, folgt eine Zeile mit Hidden.</summary>
+    function Lines(const AExpanded: TArray<Integer>): TArray<TAtlasQueryLine>;
     /// <summary>Wie TQueryOutput.Csv des Servers: Semikolon, Kopfzeile mit path und inferred.</summary>
     function Csv: string;
     /// <summary>Spalte AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
@@ -88,8 +91,10 @@ type
   public const
     cMethod = cAtlasQueryMethod;
     cCatalogMethod = cAtlasQueryCatalogMethod;
+    /// <summary>So viele Stellen je Gruppe holt das Fenster zum Aufklappen (group by, #3924).</summary>
+    cGroupMembers = 200;
   public
-    /// <summary>{"uri", "query", "limit", "format": "json"} für atlas/query.</summary>
+    /// <summary>{"uri", "query", "limit", "members", "format": "json"} für atlas/query.</summary>
     class function Params(const AUri, AQuery: string; ALimit: Integer): string; static;
     /// <summary>{"uri"} für atlas/queryCatalog.</summary>
     class function CatalogParams(const AUri: string): string; static;
@@ -102,6 +107,9 @@ type
     function ParseAnswer(const AJson: string; out AAnswer: TAtlasQueryAnswer): Boolean;
     /// <inheritdoc/>
     procedure SortAnswer(var AAnswer: TAtlasQueryAnswer; AColumn: Integer; ADescending: Boolean);
+    /// <inheritdoc/>
+    function VisibleLines(const AAnswer: TAtlasQueryAnswer; const AExpanded: TArray<Integer>):
+      TArray<TAtlasQueryLine>;
     /// <inheritdoc/>
     function AnswerCsv(const AAnswer: TAtlasQueryAnswer): string;
     /// <inheritdoc/>
@@ -222,6 +230,32 @@ begin
   end;
 end;
 
+/// <summary>Stellen einer Gruppe aus "members"; nil ohne.</summary>
+function MembersOf(AItems: TJSONArray): TArray<TAtlasQueryMember>;
+var
+  mIndex: Integer;
+  mItem: TJSONObject;
+begin
+  Result := nil;
+  if AItems = nil then
+  begin
+    Exit;
+  end;
+  SetLength(Result, AItems.Count);
+  for mIndex := 0 to AItems.Count - 1 do
+  begin
+    if AItems.Items[mIndex] is TJSONObject then
+    begin
+      mItem := TJSONObject(AItems.Items[mIndex]);
+      Result[mIndex].FileName := StringOf(mItem, 'file');
+      Result[mIndex].Path := StringOf(mItem, 'path');
+      Result[mIndex].Line := Integer(TJsonRead.Int64Or(mItem, 'line', 0));
+      Result[mIndex].Character := Integer(TJsonRead.Int64Or(mItem, 'character', 0));
+      Result[mIndex].Text := StringOf(mItem, 'text');
+    end;
+  end;
+end;
+
 /// <summary>Zeile der Antwort; Zellen in der Reihenfolge von AColumns.</summary>
 function RowOf(AItem: TJSONValue; AOrder: Integer; const AColumns: TArray<string>): TAtlasQueryRow;
 var
@@ -241,6 +275,7 @@ begin
   Result.Character := Integer(TJsonRead.Int64Or(mObject, 'character', 0));
   Result.Inferred := TJsonRead.Flag(mObject, 'inferred');
   Result.InferredDetail := StringOf(mObject, 'inferredDetail');
+  Result.Members := MembersOf(TJsonRead.Items(mObject, 'members'));
   mValues := TJsonRead.Obj(mObject, 'values');
   SetLength(Result.Cells, Length(AColumns));
   if mValues <> nil then
@@ -374,6 +409,63 @@ end;
 procedure TAtlasQueryAnswerHelper.Sort(AColumn: Integer; ADescending: Boolean);
 begin
   TArray.Sort<TAtlasQueryRow>(Rows, RowComparer(AColumn, ADescending));
+end;
+
+/// <summary>Hängt die Stellen von ARow (Nummer ARowIndex) an ALines, bei einer gekürzten Gruppe dazu die Zeile mit
+/// der Zahl der fehlenden; ACountColumn ist die Spalte count.</summary>
+procedure AddMemberLines(ALines: TList<TAtlasQueryLine>; const ARow: TAtlasQueryRow; ARowIndex, ACountColumn: Integer);
+var
+  mLine: TAtlasQueryLine;
+  mMember: Integer;
+begin
+  mLine := Default(TAtlasQueryLine);
+  mLine.Row := ARowIndex;
+  mLine.Expanded := True;
+  for mMember := 0 to High(ARow.Members) do
+  begin
+    mLine.Member := mMember;
+    ALines.Add(mLine);
+  end;
+  if (ARow.Members <> nil) and (ACountColumn >= 0) and (ACountColumn <= High(ARow.Cells)) then
+  begin
+    mLine.Member := Length(ARow.Members);
+    mLine.Hidden := Integer(ARow.Cells[ACountColumn].Number) - Length(ARow.Members);
+    if mLine.Hidden > 0 then
+    begin
+      ALines.Add(mLine);
+    end;
+  end;
+end;
+
+function TAtlasQueryAnswerHelper.Lines(const AExpanded: TArray<Integer>): TArray<TAtlasQueryLine>;
+var
+  mLines: TList<TAtlasQueryLine>;
+  mLine: TAtlasQueryLine;
+  mRow, mOrder, mCountColumn: Integer;
+begin
+  mCountColumn := ColumnOf('count');
+  mLine := Default(TAtlasQueryLine);
+  mLine.Member := -1;
+  mLines := TList<TAtlasQueryLine>.Create;
+  try
+    for mRow := 0 to High(Rows) do
+    begin
+      mLine.Row := mRow;
+      mLine.Expanded := False;
+      for mOrder in AExpanded do
+      begin
+        mLine.Expanded := mLine.Expanded or (mOrder = Rows[mRow].Order);
+      end;
+      mLines.Add(mLine);
+      if mLine.Expanded then
+      begin
+        AddMemberLines(mLines, Rows[mRow], mRow, mCountColumn);
+      end;
+    end;
+    Result := mLines.ToArray;
+  finally
+    mLines.Free;
+  end;
 end;
 
 function TAtlasQueryAnswerHelper.ColumnOf(const AName: string): Integer;
@@ -694,8 +786,8 @@ end;
 function SuggestAfterWord(const ALast: string; var AList: TSuggestionList): Boolean;
 const
   // Wort, nach dem genau ein Schlüsselwort folgt.
-  cWords: array[0..3] of string = ('order', 'asc', 'desc', 'has');
-  cNext: array[0..3] of string = ('by', 'limit', 'limit', 'attribute');
+  cWords: array[0..4] of string = ('group', 'order', 'asc', 'desc', 'has');
+  cNext: array[0..4] of string = ('by', 'by', 'limit', 'limit', 'attribute');
 var
   mIndex: Integer;
 begin
@@ -726,20 +818,68 @@ begin
   Result := False;
 end;
 
+/// <summary>Feld hinter group by in AWords; '' ohne.</summary>
+function GroupFieldOf(const AWords: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 2 to High(AWords) do
+  begin
+    if (AWords[mIndex - 2] = 'group') and (AWords[mIndex - 1] = 'by') then
+    begin
+      Result := AWords[mIndex];
+    end;
+  end;
+end;
+
+/// <summary>Regeln hinter group by und order by; True, wenn eine gegriffen hat. Nach group by sortiert order by nur
+/// nach dem Feld der Gruppe oder count.</summary>
+function SuggestAfterBy(const AWords: TArray<string>; const AEntity: TAtlasQueryEntity; var AList: TSuggestionList):
+  Boolean;
+var
+  mLast: Integer;
+  mGroup: string;
+begin
+  mLast := High(AWords);
+  mGroup := GroupFieldOf(AWords);
+  Result := True;
+  if (AWords[mLast] = 'by') and (mGroup <> '') then
+  begin
+    AList.AddKeywords([mGroup, 'count']);
+  end
+  else if AWords[mLast] = 'by' then
+  begin
+    AList.AddFields(AEntity.Fields);
+  end
+  else if (mLast < 2) or (AWords[mLast - 1] <> 'by') then
+  begin
+    Result := False;
+  end
+  else if AWords[mLast - 2] = 'group' then
+  begin
+    AList.AddKeywords(['order', 'limit']);
+  end
+  else
+  begin
+    AList.AddKeywords(['asc', 'desc', 'limit']);
+  end;
+end;
+
 /// <summary>Regeln in einer Abfrage über AEntity (erstes Wort).</summary>
 procedure SuggestForEntity(const AWords: TArray<string>; const AEntity: TAtlasQueryEntity;
   var AList: TSuggestionList);
 var
   mLast: string;
 begin
+  if SuggestAfterBy(AWords, AEntity, AList) then
+  begin
+    Exit;
+  end;
   mLast := AWords[High(AWords)];
-  if mLast = 'by' then
+  if Length(AWords) = 1 then
   begin
-    AList.AddFields(AEntity.Fields);
-  end
-  else if Length(AWords) = 1 then
-  begin
-    AList.AddKeywords(['where', 'order', 'limit']);
+    AList.AddKeywords(['where', 'group', 'order', 'limit']);
   end
   else if MatchStr(mLast, ['where', 'and', 'or', 'not', '(']) then
   begin
@@ -762,7 +902,7 @@ begin
   else
   begin
     // Nach einem Wert: Verknüpfung, Sortierung, Grenze.
-    AList.AddKeywords(['and', 'or', 'order', 'limit']);
+    AList.AddKeywords(['and', 'or', 'group', 'order', 'limit']);
   end;
 end;
 
@@ -910,6 +1050,7 @@ begin
     mParams.AddPair('uri', AUri);
     mParams.AddPair('query', AQuery);
     mParams.AddPair('limit', TJSONNumber.Create(ALimit));
+    mParams.AddPair('members', TJSONNumber.Create(cGroupMembers));
     mParams.AddPair('format', 'json');
     Result := mParams.ToJSON([]);
   finally
@@ -1003,6 +1144,12 @@ end;
 procedure TAtlasQueryModel.SortAnswer(var AAnswer: TAtlasQueryAnswer; AColumn: Integer; ADescending: Boolean);
 begin
   AAnswer.Sort(AColumn, ADescending);
+end;
+
+function TAtlasQueryModel.VisibleLines(const AAnswer: TAtlasQueryAnswer; const AExpanded: TArray<Integer>):
+  TArray<TAtlasQueryLine>;
+begin
+  Result := AAnswer.Lines(AExpanded);
 end;
 
 function TAtlasQueryModel.AnswerCsv(const AAnswer: TAtlasQueryAnswer): string;

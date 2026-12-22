@@ -33,6 +33,10 @@ type
     procedure PackageHasNoUserMachineOrProjectPath;
     [Test]
     procedure PluginLogKeepsLastLines;
+    /// <summary>Stabilitätsbuch (#4016): die letzten 30 Tage vor der Erstellung, nur mit dem Teil Logs; ohne
+    /// Ereignisse in dieser Zeit keine Datei.</summary>
+    [Test]
+    procedure StabilityLogKeepsThirtyDays;
     [Test]
     procedure SettingsLoseEveryPath;
     [Test]
@@ -259,6 +263,30 @@ begin
   Assert.AreEqual(TAtlasDiagnosticPackage.cPluginLogLines, Integer(Length(mLines)));
   Assert.AreEqual('Zeile 6', mLines[0], 'die letzten Zeilen');
   Assert.AreEqual('Zeile ' + IntToStr(TAtlasDiagnosticPackage.cPluginLogLines + 5), mLines[High(mLines)]);
+end;
+
+procedure TAtlasDiagnosticPackageTests.StabilityLogKeepsThirtyDays;
+var
+  mInput: TAtlasPackageInput;
+  mItem: TAtlasPackageFile;
+  mOld, mNew: string;
+begin
+  mOld := '{"t":"2026-09-10T08:00:00.000Z","kind":"crash","atlas":"2.5.0","delphi":"Delphi 13"}';
+  mNew := '{"t":"2026-10-01T08:00:00.000Z","kind":"crash","atlas":"2.6.0","delphi":"Delphi 13"}';
+  mInput := PackageInput(FFolder);
+  mInput.StabilityLog := TPath.Combine(FFolder, 'stability.jsonl');
+  mInput.CreatedUtc := EncodeDate(2026, 10, 15) + EncodeTime(10, 30, 0, 0);
+  Assert.IsFalse(Find(TAtlasDiagnosticPackage.Build(mInput, TAtlasDiagnosticPackage.cAllParts),
+    'plugin/stability.jsonl', mItem), 'ohne Buch keine Datei');
+  TFile.WriteAllText(mInput.StabilityLog, mOld + #10, TEncoding.ASCII);
+  Assert.IsFalse(Find(TAtlasDiagnosticPackage.Build(mInput, TAtlasDiagnosticPackage.cAllParts),
+    'plugin/stability.jsonl', mItem), 'nur Altes: keine leere Datei');
+  TFile.WriteAllText(mInput.StabilityLog, mOld + #10 + mNew + #10, TEncoding.ASCII);
+  Assert.IsTrue(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Logs]),
+    'plugin/stability.jsonl', mItem));
+  Assert.AreEqual(mNew + #10, mItem.Text);
+  Assert.IsFalse(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Versions]),
+    'plugin/stability.jsonl', mItem), 'gehört zu den Logs');
 end;
 
 procedure TAtlasDiagnosticPackageTests.SettingsLoseEveryPath;

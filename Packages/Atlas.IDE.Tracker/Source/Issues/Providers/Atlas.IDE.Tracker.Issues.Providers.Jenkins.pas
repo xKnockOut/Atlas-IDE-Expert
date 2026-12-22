@@ -30,7 +30,7 @@ uses
 type
   TAtlasJenkinsProvider = class(TInterfacedObject, IAtlasCiProvider)
   public const
-    cProviderName = 'jenkins';
+    cProviderName = TAtlasCiJob.cJenkins;
     /// <summary>Höchstens so viele Zeichen einer Fehlermeldung werden gespeichert.</summary>
     cMaxMessage = TAtlasCiReports.cMaxMessage;
   public
@@ -55,7 +55,9 @@ type
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
-    function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+    function BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
+    /// <inheritdoc/>
+    function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
   end;
 
 implementation
@@ -375,17 +377,22 @@ begin
   AError := TAtlasCiFetchError.None;
 end;
 
-function TAtlasJenkinsProvider.BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+function TAtlasJenkinsProvider.BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
 begin
   Result := JobUrl(AJob);
-  if (Result <> '') and (ANumber > 0) then
+  if (Result <> '') and (ABuild.Number > 0) then
   begin
-    Result := Result + '/' + IntToStr(ANumber) + '/';
+    Result := Result + '/' + IntToStr(ABuild.Number) + '/';
   end
   else
   begin
     Result := '';
   end;
+end;
+
+function TAtlasJenkinsProvider.Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
+begin
+  Result := TAtlasCiLogin.Create(TAtlasCiLoginKind.UserAndToken, AJob.Server);
 end;
 
 end.

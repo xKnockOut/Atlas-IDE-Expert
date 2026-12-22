@@ -1,17 +1,10 @@
 ﻿# Testunits ohne Windows-Bezug, die unter FPC noch nicht laufen (#3140, Schritt 3): Einheit, Grund, Einzelheit.
-# Stand 16.12.2026 (#3990), je Testunit übersetzt und ausgeführt (Test-Fpc.sh mit einer Teilliste, das Testprogramm mit dem
-# Unit-Namen als Argument). Gründe: Windows-Pfadsemantik und Windows-Dateisperren (der Test prüft Windows-Verhalten, unter
-# Linux gilt bewusst das Linux-Verhalten) und Laufzeit. Behoben in #3990 (Rest): Uris, RotatingFileStream, ExitWatch, Guard,
-# LogRedaction, Setup.Checklist.
+# Stand 22.12.2026 (#3990), je Testunit übersetzt und ausgeführt (Test-Fpc.sh mit einer Teilliste, das Testprogramm mit dem
+# Unit-Namen als Argument). Einziger Grund ist die Laufzeit. Windows-Pfade in Testdaten schreibt TTestData.Native in der Form
+# des Systems; Tests mit Zeitgrenze stehen in einer eigenen Unit, damit die übrigen Tests ihres Themas hier laufen.
 # Units wie Core.AffectedTests oder Mcp.LastTests sind keine Testunits (ohne [TestFixture]) und gehören in keine Liste.
 # Eine Unit kommt nach FpcTests.txt, sobald sie unter FPC grün ist; diese Liste prüft kein Werkzeug.
 
-Atlas.Common.Documents.Providers.DocumentStore.Tests	Windows-Pfadsemantik	FindsDocumentUnderOtherSpelling: Groß-/Kleinschreibung von Laufwerkspfaden gleich, unter Linux bewusst nicht
-Atlas.Common.Index.Builder.Tests	Windows-Pfadsemantik	Testdaten unter C:\P und C:\Lib: 5 Fälle (ChangedIncludeReindexesUnit, CachedIncludeUnitReusedUntilIncludeChanges, ConcurrentEnsureUnitParsesOnce, IndexesSearchAndLibraryStages, SkipsUnitIndexedUnderOtherName); am 16.12.2026 ohne Absturz
-Atlas.Common.Index.CacheHousekeeping.Tests	Windows-Dateisperren	FailedReplaceLeavesNoRemains: fmShareExclusive verhindert unter Linux das Ersetzen nicht (flock ist nur beratend)
-Atlas.Common.Pascal.IncludeFiles.Tests	Windows-Pfadsemantik	Testdaten mit C:\P\…; TPath.Combine setzt unter Linux /, die Erwartungen haben \ (8 Fälle)
-Atlas.Common.Pascal.Parser.Robustness.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms; unter FPC (-O1, Bereichsprüfung) 86 bis 104 ms, davon BuildSymbols allein etwa 80 ms (System.JSON-Ersatz); die Grenze bleibt, der Test läuft unter Delphi
-Atlas.Plugin.Build.Messages.Tests	Windows-Pfadsemantik	ResolvesFileNamesWithoutPath: Abgleich von Dateinamen über C:\-Pfade und Groß-/Kleinschreibung
+Atlas.Common.Pascal.Parser.Speed.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms; unter FPC (-O1, Bereichsprüfung) 86 bis 104 ms, davon BuildSymbols allein etwa 80 ms (System.JSON-Ersatz); die Grenze bleibt, der Test läuft unter Delphi
 Atlas.Plugin.Completion.Budget.Tests	Laufzeit	Filters5000EntriesWithin12ms und Orders5000EntriesWithRestWithin16ms: Zeitgrenzen 12 und 16 ms; unter FPC (-O1, Bereichsprüfung) schnellster von 40 Läufen 15,8 bis 21,7 ms bzw. 22,8 bis 40,0 ms (17.12.2026, lokal und CI). Laut callgrind entfällt der Großteil auf TList<Integer>.Sort mit dem Vergleich TRanker.Compare (generisches QuickSort und Comparer-Hülle von FPC) und auf TCharHelper.IsDigit in TTextFuzzy.IsWordStart. Das Plugin wird nur mit Delphi übersetzt; die Grenzen bleiben, der Test läuft unter Delphi
-Atlas.Plugin.Files.WatchedChanges.Tests	Windows-Pfadsemantik	RootsPreferGitWorkingTree: C:\-Pfade, Ordner nach Groß-/Kleinschreibung zusammengefasst
 Rules.Builtin.Tests	Laufzeit	AllRulesHandleDeepTrees: Absturz (Signal 11) im 128-KB-Stapel von TSmallStack. Die Rekursion ist begrenzt (cMaxDepth 64 in TypeMismatch.Check und ExpressionTypes), aber FPC legt größere Rahmen an: TExpressionTypes.TypeNode 3,6 KB, je Ebene TypeNode/TypeBinary/TypeOperation 6 KB (gemessen mit gdb), dazu 0,9 KB je Ebene in TypeMismatch.Check; Abbruch nach 13 + 49 Ebenen. Die Stapelgrenze des Tests bleibt

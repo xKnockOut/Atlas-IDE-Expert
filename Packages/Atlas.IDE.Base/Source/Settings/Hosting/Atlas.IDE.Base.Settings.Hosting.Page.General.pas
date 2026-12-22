@@ -360,6 +360,11 @@ begin
   // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
   BindCheck('DiagnosticsHangAnalysis',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsHangAnalysis)));
+  // Stabilitätsbuch (#4016).
+  BindCheck('DiagnosticsStabilityLog',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsStabilityLog)));
+  BindText('DiagnosticsStabilityDays',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsStabilityDays)));
   // Fenster „Atlas-Server“ (#1356).
   BindCheck('ServerStatusWindow',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsServerStatusWindow)));

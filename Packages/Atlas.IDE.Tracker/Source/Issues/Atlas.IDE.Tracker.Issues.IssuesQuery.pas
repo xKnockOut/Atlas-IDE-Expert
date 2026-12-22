@@ -8,6 +8,8 @@
 /// (#1262), „Abfragen bearbeiten …“ und „zuordnen …“ (#1261).
 /// Bei „Alle Tracker-Projekte“ (#1928) kommen die Projekte nacheinander dran:
 /// je Fetch das erste fällige; „Jetzt abfragen“ fragt jedes einmal.
+/// Für „Mir zugewiesen“ (#2645) fragt es einmal je Verbindung den Anmeldenamen,
+/// solange die Meldungen (#1271) ihn nicht kennen.
 /// Protokoll anonym: Anbieter, Anzahl bzw. Fehlerart.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssuesQuery;
 
@@ -31,6 +33,11 @@ type
     Target: TAtlasTrackerTarget;
     Provider: IAtlasTrackerProvider;
     Transports: TAtlasTrackerTransportHook;
+    /// <summary>Nach der Liste den Anmeldenamen fragen: „Mir zugewiesen“ (#2645) braucht ihn, und er ist noch
+    /// unbekannt.</summary>
+    AsksLogin: Boolean;
+    /// <summary>Gefragter Anmeldename; '' = nicht gefragt oder ohne Antwort.</summary>
+    Me: string;
     Succeeded: Boolean;
     Issues: TArray<TAtlasTrackerIssue>;
     Error: TAtlasCiFetchError;
@@ -91,6 +98,8 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Projects,
+  Atlas.IDE.Tracker.Issues.NotifyPlan,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -119,6 +128,10 @@ begin
     begin
       Succeeded := Provider.Fetch(Target, mTransport, TAtlasMyIssues.cFetchTimeoutMs, TAtlasMyIssues.cMaxItems,
         Issues, Error);
+      if Succeeded and AsksLogin then
+      begin
+        Me := TAtlasNotifyPlan.AskLogin('', Provider.ProbeUrl(Target), mTransport);
+      end;
     end
     else
     begin
@@ -215,6 +228,8 @@ begin
   begin
     AJob.Provider := FContext.ProviderOf(AJob.Target.Provider);
     Result := AJob.Provider <> nil;
+    AJob.AsksLogin := FContext.Selection.AllMode and TAtlasSettings.Current.IssuesAllTogether and
+      (FServices.Notify <> nil) and (FServices.Notify.LoginOf(AJob.Target) = '');
   end;
 end;
 
@@ -235,6 +250,10 @@ begin
   // Kennungen oder Titel.
   if AJob.Succeeded then
   begin
+    if FServices.Notify <> nil then
+    begin
+      FServices.Notify.KeepLogin(AJob.Target, AJob.Me);
+    end;
     mState.SetCount(AJob.QueryName, Length(AJob.Issues));
     // Wieder geöffnete Issues (#2127): erledigt beendete, die jetzt offen in der Liste stehen.
     if FServices.Reopened <> nil then

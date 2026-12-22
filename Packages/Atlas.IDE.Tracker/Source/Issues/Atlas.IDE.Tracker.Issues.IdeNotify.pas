@@ -159,6 +159,9 @@ type
     procedure Seen(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Mein Anmeldename bei ATarget, wie die Meldungen ihn kennen; '' vor der ersten Abfrage.</summary>
     function LoginOf(const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Anmeldename AMe bei ATarget merken, auch ohne issues.notify: von „Meine Issues“ gefragt (#2645).
+    /// </summary>
+    procedure KeepLogin(const ATarget: TAtlasTrackerTarget; const AMe: string);
     /// <summary>issues.notify an?</summary>
     class function Active: Boolean; static;
   end;
@@ -523,9 +526,6 @@ function PollJob(const AJob: TAtlasIdeIssueNotify.TJob;
   const ATransport: TAtlasIssuePreviewTransportHook): TAtlasIdeIssueNotify.TOutcome;
 var
   mTransport: IAtlasCiTransport;
-  mStatus: Integer;
-  mText: string;
-  mIgnored: TAtlasCiFetchError;
 begin
   Result := Default(TAtlasIdeIssueNotify.TOutcome);
   Result.Job := AJob;
@@ -540,12 +540,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasNotifyPlan.AsksLogin(Result.Job.Poll.Me, AJob.Provider.ProbeUrl(AJob.Target)) and
-    mTransport.Get(AJob.Provider.ProbeUrl(AJob.Target), TAtlasTrackerNotify.cTimeoutMs, mStatus, mText,
-    mIgnored) and (mStatus = TAtlasHttpStatus.cOk) then
-  begin
-    Result.Job.Poll.Me := TAtlasTrackerNotify.LoginOf(mText);
-  end;
+  Result.Job.Poll.Me := TAtlasNotifyPlan.AskLogin(Result.Job.Poll.Me, AJob.Provider.ProbeUrl(AJob.Target), mTransport);
   Result.Succeeded := AJob.Provider.Changes(AJob.Target, mTransport, TAtlasTrackerNotify.cTimeoutMs,
     Result.Job.Poll, Result.Changes, Result.Error);
 end;
@@ -728,6 +723,19 @@ begin
   if FFile.Find(TAtlasTrackerNotify.ConnectionId(ATarget), mConnection) then
   begin
     Result := mConnection.Me;
+  end;
+end;
+
+procedure TAtlasIdeIssueNotify.KeepLogin(const ATarget: TAtlasTrackerTarget; const AMe: string);
+begin
+  if not FStarted then
+  begin
+    Exit;
+  end;
+  EnsureLoaded;
+  if TAtlasNotifyPlan.KeepLogin(FFile, ATarget, AMe, NowUtc) then
+  begin
+    SaveFile;
   end;
 end;
 

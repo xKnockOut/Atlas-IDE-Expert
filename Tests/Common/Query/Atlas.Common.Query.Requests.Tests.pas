@@ -16,6 +16,9 @@ type
     procedure RequestAnswersJsonRows;
     [Test]
     procedure RequestReportsErrorWithColumn;
+    /// <summary>"members" liefert bei group by die Stellen je Gruppe, ohne die Angabe keine (#3924).</summary>
+    [Test]
+    procedure RequestMembersListGroupedPlaces;
     [Test]
     procedure DisabledAnswersEnabledFalse;
     [Test]
@@ -159,6 +162,39 @@ begin
     try
       Assert.AreEqual(15, mAnswer.GetValue<Integer>('data.error.column'));
       Assert.AreEqual('methods', mAnswer.GetValue<string>('data.error.suggestion'));
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mQuery.Free;
+  end;
+end;
+
+procedure TQueryRequestsTests.RequestMembersListGroupedPlaces;
+const
+  cQuery = '{"query": "classes group by unit"%s}';
+var
+  mQuery: TQueryRequests;
+  mAnswer, mRow, mMember: TJSONObject;
+begin
+  mQuery := NewQuery('{}');
+  try
+    mAnswer := Ask(mQuery, Format(cQuery, [', "members": 1']));
+    try
+      mRow := mAnswer.GetValue<TJSONArray>('data.rows').Items[0] as TJSONObject;
+      Assert.AreEqual(1, Integer(mRow.GetValue<TJSONArray>('members').Count));
+      mMember := mRow.GetValue<TJSONArray>('members').Items[0] as TJSONObject;
+      Assert.AreEqual(mRow.GetValue<string>('path'), mMember.GetValue<string>('path'));
+      Assert.AreEqual(mRow.GetValue<Integer>('line'), mMember.GetValue<Integer>('line'));
+      Assert.AreEqual(mRow.GetValue<string>('values.example'), mMember.GetValue<string>('text'));
+    finally
+      mAnswer.Free;
+    end;
+    // Dieselbe Abfrage ohne members kommt nicht aus dem Speicher der ersten.
+    mAnswer := Ask(mQuery, Format(cQuery, ['']));
+    try
+      mRow := mAnswer.GetValue<TJSONArray>('data.rows').Items[0] as TJSONObject;
+      Assert.IsNull(mRow.GetValue('members'));
     finally
       mAnswer.Free;
     end;

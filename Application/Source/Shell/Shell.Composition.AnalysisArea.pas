@@ -12,6 +12,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Findings.Output,
   Lsp.SignatureHelp,
   Lsp.SyntaxDiagnostics,
   Atlas.Common.Semantics.Impact,
@@ -73,6 +74,10 @@ type
     function MeaningSynonyms(AUri: string): TArray<string>;
     /// <summary>deployment.required der Einstellungen zu AProjectFile (#2659) als JSON-Objekt-Text.</summary>
     function RequiredFiles(const AProjectFile: string): string;
+    /// <summary>Fehlende Begleitänderungen der nicht eingecheckten Änderungen zum Projekt AProjectFile (#3921);
+    /// False mit AReason, wenn die Versionsverwaltung keine Änderungen nennen kann.</summary>
+    function MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string):
+      Boolean;
     /// <summary>Dienste für die Baselines.</summary>
     function BaselineServices: TShellBaselineServices;
     /// <summary>Dienste für die betroffenen Tests.</summary>
@@ -103,6 +108,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
+  Core.CoChange,
   Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
@@ -219,6 +225,7 @@ begin
   Result.ReadText := ReadText;
   Result.MeaningSynonyms := MeaningSynonyms;
   Result.RequiredFiles := RequiredFiles;
+  Result.CoChange := MissingCoChanges;
   Result.Indexing :=
     function: Boolean
     begin
@@ -227,8 +234,24 @@ begin
 end;
 
 function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;
+var
+  mRoot: string;
 begin
-  Result := FCore.Settings.SettingsFor(AProjectFile).DeploymentRequired;
+  Result := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot).DeploymentRequired;
+end;
+
+function TShellAnalysisArea.MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>;
+  out AReason: string): Boolean;
+var
+  mSettings: TServerSettings;
+  mRoot: string;
+begin
+  AFiles := nil;
+  AReason := '';
+  mSettings := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot);
+  // Ohne Arbeitsbereich gibt es keine atlas.json und damit keine Regeln.
+  Result := (mRoot = '') or TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess, mSettings, mRoot, AFiles,
+    AReason);
 end;
 
 function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;

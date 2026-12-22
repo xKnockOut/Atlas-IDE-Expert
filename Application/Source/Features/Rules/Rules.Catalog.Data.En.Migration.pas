@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Migration, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnMigration: array[0..79] of string = (
+  cCatalogLinesEnMigration: array[0..90] of string = (
     '{',
     '      "id": "obsolete-version-branch",',
     '      "name": "Obsolete version branch",',
@@ -115,6 +115,24 @@ const
     'her argument is an Ansi type for sure.",',
     '      "bad": "MessageBoxA(0, PAnsiChar(AnsiString(Text)), ''Atlas'', MB_OK);",',
     '      "good": "MessageBox(0, PChar(Text), ''Atlas'', MB_OK);",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "codepage-char-constant",',
+    '      "name": "Character constant depends on the code page",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "migration",',
+    '      "description": "Unicode migration (#4192): character constants above 127 written with two hex digits (#$E4) or in decimal (#228). Without {$HIGHCHARUNICODE ON} dcc reads them as AnsiChar and con' +
+    'verts them to WideChar through the ANSI code page of the machine that compiles: under code page 1252 #$E4 is an ä, under 936 or 1251 another character, or the same one for several constants (W1063, du' +
+    'plicate case labels E2030). Four hex digits (#$00E4) make a WideChar that is the same everywhere. Also reported for UTF8String, which dcc fills through the code page. Silent in strings, comments and i' +
+    'nactive branches, with {$HIGHCHARUNICODE ON} in the file, before Delphi 2009, at range bounds (#$80..#$FF), in Ord(...), Byte(...) and other integer conversions, and where an AnsiChar is meant: in set' +
+    's and indexes (C in [#$E4], CharInSet), in AnsiChar(...), AnsiString(...) and RawByteString(...), in a statement or declaration naming AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar or TS' +
+    'ysCharSet, and where the assignment target, case selector or comparison partner surely has an Ansi type. Quick fix: the four-digit form with the character of code page 1252 (#$E4 to #$00E4, #$80 to #$' +
+    '20AC); safe (also for --fix) only when the target, selector or comparison partner is surely string, Char or WideChar, otherwise medium confidence. A {$HIGHCHARUNICODE ON} in an include file is not see' +
+    'n.",',
+    '      "bad": "case C of #$E4: Result := ''ae''; end;",',
+    '      "good": "case C of #$00E4: Result := ''ae''; end;",',
     '      "safeFix": false',
     '    }');
 

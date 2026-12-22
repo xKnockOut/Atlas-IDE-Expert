@@ -40,6 +40,10 @@ type
     /// </summary>
     [Test]
     procedure AnchorExpandsAndMarksComment;
+    /// <summary>#2645: „#42“ aus einem anderen Repository ist ein anderes Issue: oben anfangen, ältere Kommentare
+    /// eingeklappt.</summary>
+    [Test]
+    procedure SameKeyOfOtherTrackerStartsFresh;
     [Test]
     procedure LoadingErrorAndHistory;
     [Test]
@@ -88,6 +92,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
+  System.Classes,
   Vcl.Forms,
   Vcl.Controls,
   Vcl.ComCtrls,
@@ -381,6 +386,31 @@ begin
     // Gefunden: Ein erneutes Laden springt nicht noch einmal.
     mFrame.ShowDetails(mDetails, cNow, '', False);
     Assert.AreEqual(Integer(-1), mFrame.Content.AnchorComment);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.SameKeyOfOtherTrackerStartsFresh;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mDetails := Sample(TAtlasIssuePreview.cShownComments + 2);
+    mDetails.Page := 'https://github.com/o/code/issues/42';
+    mFrame.SetAnchor(mDetails.Comments[1].Created);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsTrue(mFrame.GetState.CommentsExpanded);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsTrue(mFrame.GetState.CommentsExpanded, 'dasselbe Issue frisch geladen');
+    mDetails.Page := 'https://github.com/o/doku/issues/42';
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsFalse(mFrame.GetState.CommentsExpanded, 'anderes Repository');
   finally
     mHost.Free;
   end;
@@ -890,45 +920,60 @@ begin
   end;
 end;
 
+/// <summary>Ereignisse des Inhalts; jedes trägt seinen Aufruf als Zeile in ALog ein.</summary>
+function LoggedEvents(ALog: TStrings): TAtlasIssueViewEvents;
+begin
+  Result := Default(TAtlasIssueViewEvents);
+  Result.OpenLink :=
+    procedure(ALink: TAtlasTrackerLink)
+    begin
+      ALog.Add('Link ' + ALink.Key);
+    end;
+  Result.OpenUrl :=
+    procedure(AUrl: string)
+    begin
+      ALog.Add('Kennung ' + AUrl);
+    end;
+  Result.ToggleTask :=
+    procedure(AIndex: Integer)
+    begin
+      ALog.Add('Kästchen ' + IntToStr(AIndex));
+    end;
+  Result.AddTask :=
+    procedure
+    begin
+      ALog.Add('Punkt');
+    end;
+  Result.Summarize :=
+    procedure
+    begin
+      ALog.Add('Zusammenfassen');
+    end;
+end;
+
 procedure TAtlasIssueFrameTests.DeferredRunsInOrderOnce;
+const
+  cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Zusammenfassen;';
 var
   mHost: TForm;
   mDeferred: TAtlasIssueDeferred;
   mEvents: TAtlasIssueViewEvents;
   mLink: TAtlasTrackerLink;
-  mLog: string;
+  mLog: TStringList;
   mRebuild: TProc;
 begin
-  mLog := '';
-  mHost := TForm.CreateNew(nil);
+  mHost := nil;
+  mLog := TStringList.Create;
   try
+    mLog.LineBreak := ';';
+    mHost := TForm.CreateNew(nil);
     // Ohne Fenster bleibt die Nachricht aus; Run führt aus, was gemerkt ist.
     mDeferred := TAtlasIssueDeferred.Create(mHost, cWM_ATLAS_ISSUE_DEFERRED);
-    mEvents := Default(TAtlasIssueViewEvents);
-    mEvents.OpenLink :=
-      procedure(ALink: TAtlasTrackerLink)
-      begin
-        mLog := mLog + 'Link ' + ALink.Key + ';';
-      end;
-    mEvents.ToggleTask :=
-      procedure(AIndex: Integer)
-      begin
-        mLog := mLog + 'Kästchen ' + IntToStr(AIndex) + ';';
-      end;
-    mEvents.AddTask :=
-      procedure
-      begin
-        mLog := mLog + 'Punkt;';
-      end;
-    mEvents.Summarize :=
-      procedure
-      begin
-        mLog := mLog + 'Zusammenfassen;';
-      end;
+    mEvents := LoggedEvents(mLog);
     mRebuild :=
       procedure
       begin
-        mLog := mLog + 'Neuaufbau;';
+        mLog.Add('Neuaufbau');
       end;
     mLink := Default(TAtlasTrackerLink);
     mLink.Key := 'ATL-7';
@@ -936,15 +981,17 @@ begin
     mDeferred.AddTask;
     mDeferred.ToggleTask(2);
     mDeferred.OpenLink(mLink);
+    mDeferred.OpenUrl('atlas-issue:#42');
     mDeferred.Rebuild;
     mDeferred.Run(mEvents, mRebuild);
-    Assert.AreEqual('Neuaufbau;Link ATL-7;Kästchen 2;Punkt;Zusammenfassen;', mLog);
+    Assert.AreEqual(cDeferredLog, mLog.Text);
     mDeferred.Run(mEvents, mRebuild);
-    Assert.AreEqual('Neuaufbau;Link ATL-7;Kästchen 2;Punkt;Zusammenfassen;', mLog, 'nur einmal');
+    Assert.AreEqual(cDeferredLog, mLog.Text, 'nur einmal');
   finally
-    mHost.Free;
     mEvents := Default(TAtlasIssueViewEvents);
     mRebuild := nil;
+    mHost.Free;
+    mLog.Free;
   end;
 end;
 

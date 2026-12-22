@@ -93,8 +93,8 @@ type
     procedure Compare(const AItem: TAtlasTestFailureItem);
     /// <summary>Testprojekt der Zeile ARow öffnen.</summary>
     procedure OpenProject(const ARow: TAtlasTestRow);
-    /// <summary>Seite des Builds ANumber; nur Web-Adressen aus der eingetragenen Adresse.</summary>
-    procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);
+    /// <summary>Seite des Builds ABuild; nur Web-Adressen aus der eingetragenen Adresse.</summary>
+    procedure OpenBuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild);
     /// <summary>Job aus der .atlas von AProject ohne Branch (Zugang hinterlegen).</summary>
     function JobOfProject(const AProject: string): TAtlasCiJob;
   end;
