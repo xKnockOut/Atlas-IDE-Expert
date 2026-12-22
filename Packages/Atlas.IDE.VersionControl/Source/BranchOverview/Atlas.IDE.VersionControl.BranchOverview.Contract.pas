@@ -99,8 +99,8 @@ type
     /// </summary>
     function Read(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const AConfigured, ABase: string): TAtlasBranchOverviewData;
-    /// <summary>Branch AIndex mit Abstand und Stand gegenüber der Basis; ohne Ergebnis Unknown. Startet Prozesse: nur im
-    /// Hintergrund.</summary>
+    /// <summary>Branch AIndex mit Abstand und Stand gegenüber der Basis; ohne Ergebnis Unknown. Startet Prozesse: nur
+    /// im Hintergrund.</summary>
     function Measure(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsBranchStatus;
     /// <summary>Schaltet auf ABranch um; aus einem entfernten Git-Branch wird der lokale gleichen Namens. Startet

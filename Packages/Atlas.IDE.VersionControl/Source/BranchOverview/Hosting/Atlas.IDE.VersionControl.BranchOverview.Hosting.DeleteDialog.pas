@@ -1,9 +1,9 @@
 ﻿/// <summary>Dialog „Branches löschen“ (#2586): Haken für entfernte und mit -D zu löschende Branches, Nachricht für SVN
 /// und die Befehle im Klartext.</summary>
 /// <remarks>
-/// Gelöscht wird erst nach „Löschen“ und genau das, was die Vorschau zeigt; jeder Haken rechnet sie neu. Der Fokus steht
-/// anfangs auf „Abbrechen“, die Eingabetaste löscht also nichts aus Versehen. Ein Haken ohne passende Branches entfällt.
-/// Reine VCL; Auftrag und Befehle rechnen IAtlasBranchOverviewPlan und TAtlasVcsBranchCleanup.</remarks>
+/// Gelöscht wird erst nach „Löschen“ und genau das, was die Vorschau zeigt; jeder Haken rechnet sie neu. Der Fokus
+/// steht anfangs auf „Abbrechen“, die Eingabetaste löscht also nichts aus Versehen. Ein Haken ohne passende Branches
+/// entfällt. Reine VCL; Auftrag und Befehle rechnen IAtlasBranchOverviewPlan und TAtlasVcsBranchCleanup.</remarks>
 unit Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog;
 
 interface

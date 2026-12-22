@@ -298,7 +298,8 @@ procedure TAtlasBranchOverviewPlanTests.SelectionAddsRemoteCounterpart;
 begin
   Assert.AreEqual('1,6', Text(TAtlasBranchOverviewPlan.Selected(SampleBranches, [cMerged])));
   Assert.AreEqual('6', Text(TAtlasBranchOverviewPlan.Selected(SampleBranches, [cRemoteMerged])), 'nur der entfernte');
-  Assert.AreEqual('1,6', Text(TAtlasBranchOverviewPlan.Selected(SampleBranches, [cMerged, cRemoteMerged])), 'keiner doppelt');
+  Assert.AreEqual('1,6', Text(TAtlasBranchOverviewPlan.Selected(SampleBranches, [cMerged, cRemoteMerged])),
+    'keiner doppelt');
   Assert.AreEqual('2', Text(TAtlasBranchOverviewPlan.Selected(SampleBranches, [cMain, cSquash, cOpen, cWorktree])),
     'gesperrte entfallen');
 end;

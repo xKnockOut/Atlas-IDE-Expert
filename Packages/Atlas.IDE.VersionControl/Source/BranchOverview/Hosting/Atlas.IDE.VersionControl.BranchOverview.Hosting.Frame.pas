@@ -3,10 +3,11 @@
 /// <remarks>
 /// Oben „Umschalten“, „Gemergte löschen …“, „Auswahl löschen …“ und „Aktualisieren“, darunter Basis, Anzeige und Suche
 /// (beide Zeilen brechen bei schmalem Fenster um), dann die Liste mit Mehrfachauswahl. Doppelklick oder Enter schaltet
-/// um. Die Tasten stehen als Kürzel im Kontextmenü der Liste, weil die IDE sonst ihre eigenen vorzieht. Was gezeigt wird
-/// und was erlaubt ist, entscheidet IAtlasBranchOverviewPlan, die Texte liefert Hosting.Cells; ausgeführt wird über die
-/// Rückrufe (Hosting.Flow). Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt.
-/// Auswahllisten und Liste halten ihre Einträge im Fenster: gefüllt wird erst mit Fenster (CreateWnd).</remarks>
+/// um. Die Tasten stehen als Kürzel im Kontextmenü der Liste, weil die IDE sonst ihre eigenen vorzieht. Was gezeigt
+/// wird und was erlaubt ist, entscheidet IAtlasBranchOverviewPlan, die Texte liefert Hosting.Cells; ausgeführt wird
+/// über die Rückrufe (Hosting.Flow). Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
+/// verlangt. Auswahllisten und Liste halten ihre Einträge im Fenster: gefüllt wird erst mit Fenster
+/// (CreateWnd).</remarks>
 unit Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame;
 
 interface
@@ -255,7 +256,8 @@ begin
 end;
 
 /// <summary>Auswahlliste mit AWidth96 logischen Pixeln in AParent.</summary>
-function NewCombo(AFrame: TBranchFrame; AParent: TWinControl; AWidth96: Integer; const AChange: TNotifyEvent): TComboBox;
+function NewCombo(AFrame: TBranchFrame; AParent: TWinControl; AWidth96: Integer;
+  const AChange: TNotifyEvent): TComboBox;
 begin
   Result := TComboBox.Create(AFrame);
   Result.Style := csDropDownList;
