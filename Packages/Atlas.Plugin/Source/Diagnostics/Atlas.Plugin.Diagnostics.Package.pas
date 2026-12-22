@@ -73,7 +73,12 @@ type
     Identity: TArray<string>;
     /// <summary>atlas.log mit Klarnamen geschrieben (diagnostics.log.names, #1478).</summary>
     PluginLogNames: Boolean;
+    /// <summary>Stabilitätsbuch (#4016, stability.jsonl); '' ohne.</summary>
+    StabilityLog: string;
+    /// <summary>Zeit der Erstellung in Ortszeit.</summary>
     Created: TDateTime;
+    /// <summary>Zeit der Erstellung in UTC, für die letzten 30 Tage des Stabilitätsbuchs.</summary>
+    CreatedUtc: TDateTime;
   end;
 
   TAtlasDiagnosticPackage = class
@@ -85,6 +90,8 @@ type
     cServerFolder = 'server';
     /// <summary>So viele Zeilen aus atlas.log.</summary>
     cPluginLogLines = 2000;
+    /// <summary>So viele Tage aus dem Stabilitätsbuch (#4016).</summary>
+    cStabilityDays = 30;
     cZipPrefix = 'Atlas-Diagnose-';
     cPathValue = '<pfad>';
     cAllParts = [TAtlasPackagePart.Logs, TAtlasPackagePart.Versions, TAtlasPackagePart.Settings,
@@ -148,7 +155,8 @@ uses
   System.Zip,
   System.StrUtils,
   Atlas.Plugin.Diagnostics.BugReport,
-  Atlas.Text.Anonymize;
+  Atlas.Text.Anonymize,
+  Atlas.Text.Stability.Book;
 
 { TAtlasPackageFile }
 
@@ -359,12 +367,71 @@ begin
   ABuilder.Append(sLineBreak).Append(sLineBreak);
 end;
 
+/// <summary>atlas.log von AInput, gekürzt und anonymisiert; leer ohne Datei.</summary>
+function PluginLogFile(const AInput: TAtlasPackageInput): TAtlasPackageFiles;
+var
+  mBuilder: TStringBuilder;
+  mLine: string;
+begin
+  Result := nil;
+  if not FileExists(AInput.PluginLog) then
+  begin
+    Exit;
+  end;
+  mBuilder := TStringBuilder.Create;
+  try
+    for mLine in LastLines(ReadText(AInput.PluginLog), TAtlasDiagnosticPackage.cPluginLogLines) do
+    begin
+      mBuilder.Append(TAtlasDiagnosticPackage.AnonymizeLog(mLine, AInput.Roots, AInput.Identity)).Append(sLineBreak);
+    end;
+    Result := [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cPluginFolder + '/' +
+      ExtractFileName(AInput.PluginLog), TAtlasPackagePart.Logs, mBuilder.ToString)];
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+/// <summary>Die letzten Tage des Stabilitätsbuchs (#4016) von AInput; leer ohne Ereignisse in dieser Zeit.</summary>
+function StabilityFile(const AInput: TAtlasPackageInput): TAtlasPackageFiles;
+var
+  mText, mError: string;
+begin
+  Result := nil;
+  // Nicht lesbar: Das Paket entsteht trotzdem, nur ohne das Buch.
+  if (AInput.StabilityLog = '') or not TStabilityBook.ReadText(AInput.StabilityLog, mText, mError) then
+  begin
+    Exit;
+  end;
+  mText := TStabilityBook.Recent(mText, AInput.CreatedUtc, TAtlasDiagnosticPackage.cStabilityDays);
+  if mText <> '' then
+  begin
+    Result := [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cPluginFolder + '/' + TStabilityBook.cFileName,
+      TAtlasPackagePart.Logs, TAtlasDiagnosticPackage.Anonymize(mText, AInput.Roots, AInput.Identity))];
+  end;
+end;
+
+/// <summary>Protokoll des Plugins, Stabilitätsbuch und Diagnoselogs des Servers von AInput.</summary>
+function LogFiles(const AInput: TAtlasPackageInput): TAtlasPackageFiles;
+var
+  mFileName: string;
+begin
+  Result := PluginLogFile(AInput) + StabilityFile(AInput);
+  for mFileName in AInput.ServerLogs do
+  begin
+    if FileExists(mFileName) then
+    begin
+      Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cServerFolder + '/' +
+        ExtractFileName(mFileName), TAtlasPackagePart.Logs,
+        TAtlasDiagnosticPackage.Anonymize(ReadText(mFileName), AInput.Roots, AInput.Identity))];
+    end;
+  end;
+end;
+
 class function TAtlasDiagnosticPackage.Build(const AInput: TAtlasPackageInput;
   AParts: TAtlasPackageParts): TAtlasPackageFiles;
 var
   mFiles: TAtlasPackageFiles;
-  mFileName, mText, mLine: string;
-  mBuilder: TStringBuilder;
+  mText: string;
 begin
   mFiles := nil;
   if TAtlasPackagePart.Versions in AParts then
@@ -380,29 +447,7 @@ begin
   end;
   if TAtlasPackagePart.Logs in AParts then
   begin
-    if FileExists(AInput.PluginLog) then
-    begin
-      mBuilder := TStringBuilder.Create;
-      try
-        for mLine in LastLines(ReadText(AInput.PluginLog), cPluginLogLines) do
-        begin
-          mBuilder.Append(AnonymizeLog(mLine, AInput.Roots, AInput.Identity)).Append(sLineBreak);
-        end;
-        mText := mBuilder.ToString;
-      finally
-        mBuilder.Free;
-      end;
-      mFiles := mFiles + [TAtlasPackageFile.Create(cPluginFolder + '/' + ExtractFileName(AInput.PluginLog),
-        TAtlasPackagePart.Logs, mText)];
-    end;
-    for mFileName in AInput.ServerLogs do
-    begin
-      if FileExists(mFileName) then
-      begin
-        mFiles := mFiles + [TAtlasPackageFile.Create(cServerFolder + '/' + ExtractFileName(mFileName),
-          TAtlasPackagePart.Logs, Anonymize(ReadText(mFileName), AInput.Roots, AInput.Identity))];
-      end;
-    end;
+    mFiles := mFiles + LogFiles(AInput);
   end;
   if (TAtlasPackagePart.LastData in AParts) and FileExists(AInput.LastDataFile) then
   begin

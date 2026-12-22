@@ -53,13 +53,23 @@ type
     procedure CompactRemovesOldEventsOnce;
     [Test]
     procedure LoadOfMissingFileIsEmpty;
+    /// <summary>Ein abgerissenes Zeichen (ungültiges UTF-8) kostet nur seine Zeile: Delphis TEncoding.UTF8 wirft dabei
+    /// für den ganzen Text.</summary>
+    [Test]
+    procedure InvalidBytesCostOnlyTheirLine;
+    [Test]
+    procedure ReadTextOfMissingFileIsEmptyWithoutError;
+    [Test]
+    procedure DefaultFileLiesInTheLocalAtlasFolder;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
+  Atlas.Text.AppData,
   Atlas.Text.LogMarks,
   Atlas.Text.Stability.Contract,
   Atlas.Text.Stability.Book,
@@ -92,6 +102,49 @@ begin
 end;
 
 { TStabilityBookTests }
+
+procedure TStabilityBookTests.InvalidBytesCostOnlyTheirLine;
+const
+  // Erstes Byte von „ä“ ohne das zweite.
+  cTornChar: array[0..0] of Byte = ($C3);
+var
+  mStream: TFileStream;
+  mError: string;
+  mRead: TStabilityRead;
+begin
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow - 100), mError), mError);
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow), mError), mError);
+  mStream := TFileStream.Create(FileName, fmOpenReadWrite);
+  try
+    // In die Version der ersten Zeile: Das JSON bliebe mit einem Ersatzzeichen gültig.
+    mStream.Position := Pos('2.5.0', TStabilityBook.LineOf(HangEvent(cNow - 100))) - 1;
+    mStream.WriteBuffer(cTornChar[0], 1);
+  finally
+    mStream.Free;
+  end;
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(1, Integer(Length(mRead.Events)));
+  Assert.AreEqual(1, mRead.Skipped);
+  Assert.IsTrue(TStabilityBook.Compact(FileName, cNow, 90), 'Aufräumen entfernt die beschädigte Zeile');
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(1, Integer(Length(mRead.Events)));
+  Assert.AreEqual(0, mRead.Skipped);
+end;
+
+procedure TStabilityBookTests.ReadTextOfMissingFileIsEmptyWithoutError;
+var
+  mText, mError: string;
+begin
+  mText := 'alt';
+  Assert.IsTrue(TStabilityBook.ReadText(FileName, mText, mError), 'noch kein Buch ist kein Fehler');
+  Assert.AreEqual('', mText);
+  Assert.AreEqual('', mError);
+end;
+
+procedure TStabilityBookTests.DefaultFileLiesInTheLocalAtlasFolder;
+begin
+  Assert.AreEqual(TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'stability.jsonl'), TStabilityBook.DefaultFile);
+end;
 
 procedure TStabilityBookTests.Setup;
 begin

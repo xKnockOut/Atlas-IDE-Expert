@@ -38,6 +38,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Shell.Composition.Features,
   Atlas.IDE.Base.Shell.Composition.Settings,
   Atlas.IDE.Base.Shell.Composition.Services,
@@ -45,13 +46,14 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Platform.StructureSwitch;
 
-/// <summary>Sicherung, Protokoll, Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol: vor allen Teilen.
-/// </summary>
+/// <summary>Sicherung, Protokoll, Stabilitätsbuch (#4016), Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol:
+/// vor allen Teilen.</summary>
 procedure InstallFoundation;
 begin
   TAtlasTimeLimit.LimitMs := TAtlasIdeSettings.Current.ProviderTimeLimitMs;
   // Klarnamen in atlas.log nur ausdrücklich (#1478, diagnostics.log.names).
   TAtlasGuard.SetLogNames(TAtlasIdeSettings.Current.LogNames);
+  StartStability;
   TAtlasGuard.OnWarning := GuardWarning;
   TAtlasGuard.OnTripped := GuardTripped;
   // Scheitert ein Befehl des Benutzers, die Meldungsansicht nach vorn: Wer sie geschlossen hat, sähe sonst nichts.
@@ -223,6 +225,9 @@ var
   mSettled: Boolean;
 begin
   mSettled := False;
+  // Nach allen Quellen, vor dem Warten auf überfällige Threads: Der Schreiber darf sein letztes Ereignis noch
+  // schreiben.
+  ATeardown.Step('Stability', StopStability);
   // Arbeiter, die nicht in der Zeit enden, gehen an TAtlasOverdueThreads; der nächste Schritt wartet auf sie.
   ATeardown.Step('Threads',
     procedure

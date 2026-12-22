@@ -52,8 +52,9 @@ function StatusJson: string;
 procedure ShowServerWindow;
 /// <summary>Ausgelöste Sicherung (#493) als Eintrag in der Benachrichtigungszentrale mit „Wieder einschalten“ und
 /// „Protokoll öffnen“ (atlas.log mit Stacktrace): Der Fehler soll auffallen und behoben werden, statt still eine
-/// Funktion zu kosten. Aus jedem Thread; die Aktionen laufen im Hauptthread.</summary>
-procedure GuardTripped(AFeature: TAtlasFeature; const AMessage: string);
+/// Funktion zu kosten. Dazu das Stabilitätsbuch (#4016), nur mit der Klasse der Ausnahme. Aus jedem Thread; die
+/// Aktionen laufen im Hauptthread.</summary>
+procedure GuardTripped(AFeature: TAtlasFeature; const AClassName, AMessage: string);
 /// <summary>Schritt 4 der Abmeldung eines Moduls (TAtlasModuleHost.OnModuleReleased), solange sein Code geladen
 /// ist: Aktionen und Beobachter der Benachrichtigungen, Statuszeilen samt Beobachtern und Zusatzfelder, deren Code
 /// im Package AModule liegt, lösen. Sonst hielte Base sie bis zum eigenen Abbau und gäbe sie erst nach dem Entladen
@@ -88,6 +89,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Core.Host;
 
 const
@@ -436,11 +438,12 @@ begin
   FreeAndNil(QuickTogglesInstance);
 end;
 
-procedure GuardTripped(AFeature: TAtlasFeature; const AMessage: string);
+procedure GuardTripped(AFeature: TAtlasFeature; const AClassName, AMessage: string);
 var
   mFeature: TAtlasFeature;
   mEnable, mLog: TAtlasNotificationAction;
 begin
+  RecordTrip(AFeature, AClassName);
   mFeature := AFeature;
   mEnable.Caption := TAtlasCodeInsightStrings.Text(TAtlasCodeInsightTextId.FuseTrippedEnable);
   mEnable.Run :=

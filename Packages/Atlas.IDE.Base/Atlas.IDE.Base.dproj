@@ -390,6 +390,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Session.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Startup.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Stability.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Status.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Tools.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas"/>
@@ -764,6 +765,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.MouseHistory.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice.pas"/>
         <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.SafeMode.pas"/>
+        <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Stability.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Edition.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Strings.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.AddressSpace.pas"/>

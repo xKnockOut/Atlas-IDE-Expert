@@ -1829,6 +1829,7 @@ Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests
+Atlas.IDE.Base.Core.Diagnostics.Stability.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Plugin.EditorLines.CodeClip.Tests

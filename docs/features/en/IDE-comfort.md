@@ -414,6 +414,11 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - Safe start after a crash
   - a slow IDE start is not a crash: instead of switching features off next time, Atlas names how long it held up the start and which of its parts took longest
   - an IDE started with `ATLAS_NO_SESSION_MARKER=1`, such as a build IDE a script starts, neither counts as a crash itself nor evaluates crashes of other IDEs
+- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
+  - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
+  - project, unit and file names never go into it, nothing is sent
+  - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along
+  - crashes of sessions with `ATLAS_NO_SESSION_MARKER=1` are missing
 - Its own data files (favorites, histories, bookmarks, notes …) are replaced in one step, and a damaged one is kept next to it as `.defekt` instead of being silently overwritten
 - Bug report to attach
 - Anonymous diagnostics (#1478): plugin and server logs, bug report, status, diagnostic package and `--timings` name projects, units, paths, users and messages only as `name#N`, `datei#N`, `text#N`; real names only by explicit choice (`diagnostics.log.names`, “Anonymize bug reports” off, `--log-names`), noted in the package. Before saving, Atlas shows every file of the package.

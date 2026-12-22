@@ -113,7 +113,7 @@ type
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
-    SettingsDiagnosticsHangAnalysis);
+    SettingsDiagnosticsHangAnalysis, SettingsDiagnosticsStabilityLog, SettingsDiagnosticsStabilityDays);
 
   TAtlasSettingsStrings = class
   public
@@ -567,7 +567,9 @@ const
      'Zurückhalten betrifft',
      'Nur Hinweise',
      'Hinweise und Warnungen',
-     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)'),
+     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
+     'Stabilitätsbuch führen (Abstürze, Hänger, Abschaltungen; nur auf diesem Rechner)',
+     'Stabilitätsbuch aufbewahren (Tage):'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -1003,7 +1005,9 @@ const
      'Holding back covers',
      'Hints only',
      'Hints and warnings',
-     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)'));
+     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
+     'Keep a stability log (crashes, hangs, switched-off features; on this computer only)',
+     'Keep the stability log (days):'));
 
 { TAtlasSettingsStrings }
 

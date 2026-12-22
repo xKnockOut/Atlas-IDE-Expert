@@ -27,7 +27,8 @@ type
   TAtlasCodeInsightCrashes = class(TAtlasCodeInsightCommands)
   protected
     /// <summary>Der Server endete von selbst (Lese-Thread): Ursache, Laufzeit und letzte Anfrage
-    /// ins Protokoll, Ursache ins Statusfeld; nach zwei gleichen Abstürzen anhalten (ServerHeld).</summary>
+    /// ins Protokoll, Ursache an OnServerCrash (#4016) und ins Statusfeld; nach zwei gleichen Abstürzen anhalten
+    /// (ServerHeld).</summary>
     procedure ServerEnded(const AInfo: TLspCloseInfo); override;
     /// <summary>Hauptthread: Statusfeld und Benachrichtigung mit Neustart und Fehlerbericht.</summary>
     procedure ServerHeld(ACode: Cardinal);
@@ -87,6 +88,10 @@ begin
   // atlas.log für den Fehlerbericht, das Diagnoseprotokoll für den zeitlichen Zusammenhang mit den Aufrufen.
   TAtlasGuard.Log(mLine);
   Report(mLine);
+  if Assigned(FOnServerCrash) then
+  begin
+    FOnServerCrash(TAtlasServerExits.Describe(mCode));
+  end;
   mContinues := FCrashes.Crashed(mCode);
   if not mContinues then
   begin
