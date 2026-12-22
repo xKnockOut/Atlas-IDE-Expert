@@ -314,6 +314,7 @@ Atlas.IDE.Tracker.Issues.MentionProgress.Tests
 Atlas.IDE.Tracker.Issues.MentionLoad.Tests
 Atlas.IDE.Tracker.Issues.MentionList.Tests
 Atlas.IDE.Tracker.Issues.IdeMentions.Tests
+Atlas.IDE.Tracker.Issues.IdeQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.IdeMentionList.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
