@@ -294,6 +294,7 @@ var
   mColumn: Integer;
 begin
   Result.Wnd := AContext.EditControl.Handle;
+  Result.EditorLine := AContext.EditorLineNum;
   Result.Line := ALine;
   Result.TopRow := AContext.EditView.TopRow;
   mColumn := TTextColumns.DisplayColumn(FLines[FCondition.Line], FCondition.Character,
@@ -335,7 +336,7 @@ begin
     else if TAtlasDebugLineEnd.Matches(Context, FLines[mLine]) then
     begin
       FRowHeight := Rect.Height;
-      mMoved := FPainted.Put(Context.EditorLineNum, PaintedLine(Rect, Context, mLine));
+      mMoved := FPainted.Put(PaintedLine(Rect, Context, mLine));
     end
     else
     begin

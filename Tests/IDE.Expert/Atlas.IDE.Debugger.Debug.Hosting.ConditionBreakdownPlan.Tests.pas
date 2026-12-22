@@ -181,12 +181,13 @@ var
   mLine: TAtlasConditionLine;
 begin
   mLine.Wnd := AWnd;
+  mLine.EditorLine := ARow;
   mLine.Line := ALine;
   mLine.TopRow := ATopRow;
   mLine.Left := 50;
   mLine.Top := (ARow - ATopRow) * 20;
   mLine.Bottom := mLine.Top + 20;
-  Result := FLines.Put(ARow, mLine);
+  Result := FLines.Put(mLine);
 end;
 
 procedure TAtlasConditionLinesTests.Paint(ALine, ARow: Integer);

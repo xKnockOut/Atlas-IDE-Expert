@@ -45,6 +45,8 @@ type
   TAtlasConditionLine = record
     /// <summary>Fenster des Editors.</summary>
     Wnd: THandle;
+    /// <summary>Zeile des Editors; eingeklappte Zeilen zählt er nicht mit.</summary>
+    EditorLine: Integer;
     /// <summary>Zeile im Puffer (ab 0).</summary>
     Line: Integer;
     /// <summary>Oberste Zeile des Editors beim Zeichnen.</summary>
@@ -55,24 +57,24 @@ type
     Top: Integer;
     /// <summary>Unterkante der Zeile.</summary>
     Bottom: Integer;
-    /// <summary>Steht die Zeile an derselben Stelle wie AOther?</summary>
+    /// <summary>Steht die Zeile an derselben Stelle wie AOther? Beide gehören zur selben Editorzeile.</summary>
     function SameAs(const AOther: TAtlasConditionLine): Boolean;
   end;
 
   /// <summary>Gezeichnete Zeilen der Bedingung je Editor und Editorzeile.</summary>
   TAtlasConditionLines = class
   private
-    /// <summary>Schlüssel aus KeyOf.</summary>
-    FItems: TDictionary<Int64, TAtlasConditionLine>;
-    /// <summary>Schlüssel der Editorzeile AEditorLine im Fenster AWnd.</summary>
-    class function KeyOf(AWnd: THandle; AEditorLine: Integer): Int64; static;
+    /// <summary>Höchstens so viele, wie Zeilen der Bedingung zu sehen sind.</summary>
+    FItems: TList<TAtlasConditionLine>;
+    /// <summary>Stelle der Editorzeile AEditorLine von AWnd in FItems; -1 ohne.</summary>
+    function IndexOf(AWnd: THandle; AEditorLine: Integer): Integer;
   public
     /// <summary>Ohne Zeilen.</summary>
     constructor Create;
     /// <inheritdoc/>
     destructor Destroy; override;
-    /// <summary>Merkt ALine als Editorzeile AEditorLine; False, wenn sie dort schon so stand.</summary>
-    function Put(AEditorLine: Integer; const ALine: TAtlasConditionLine): Boolean;
+    /// <summary>Merkt ALine; False, wenn sie in ihrer Editorzeile schon so stand.</summary>
+    function Put(const ALine: TAtlasConditionLine): Boolean;
     /// <summary>In der Editorzeile AEditorLine von AWnd steht keine Zeile der Bedingung (mehr); False, wenn dort auch
     /// vorher keine stand.</summary>
     function Remove(AWnd: THandle; AEditorLine: Integer): Boolean;
@@ -106,8 +108,8 @@ uses
 
 function TAtlasConditionLine.SameAs(const AOther: TAtlasConditionLine): Boolean;
 begin
-  Result := (Wnd = AOther.Wnd) and (Line = AOther.Line) and (TopRow = AOther.TopRow) and (Left = AOther.Left) and
-    (Top = AOther.Top) and (Bottom = AOther.Bottom);
+  Result := (Line = AOther.Line) and (TopRow = AOther.TopRow) and (Left = AOther.Left) and (Top = AOther.Top) and
+    (Bottom = AOther.Bottom);
 end;
 
 { TAtlasConditionLines }
@@ -115,7 +117,7 @@ end;
 constructor TAtlasConditionLines.Create;
 begin
   inherited Create;
-  FItems := TDictionary<Int64, TAtlasConditionLine>.Create;
+  FItems := TList<TAtlasConditionLine>.Create;
 end;
 
 destructor TAtlasConditionLines.Destroy;
@@ -124,31 +126,40 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasConditionLines.KeyOf(AWnd: THandle; AEditorLine: Integer): Int64;
-const
-  cLineBits = 32;
+function TAtlasConditionLines.IndexOf(AWnd: THandle; AEditorLine: Integer): Integer;
 begin
-  // Fensterhandles haben auch unter Win64 nur 32 gültige Bit.
-  Result := (Int64(AWnd and High(Cardinal)) shl cLineBits) or Cardinal(AEditorLine);
+  Result := FItems.Count - 1;
+  while (Result >= 0) and ((FItems[Result].Wnd <> AWnd) or (FItems[Result].EditorLine <> AEditorLine)) do
+  begin
+    Dec(Result);
+  end;
 end;
 
-function TAtlasConditionLines.Put(AEditorLine: Integer; const ALine: TAtlasConditionLine): Boolean;
+function TAtlasConditionLines.Put(const ALine: TAtlasConditionLine): Boolean;
 var
-  mOld: TAtlasConditionLine;
+  mIndex: Integer;
 begin
-  Result := not FItems.TryGetValue(KeyOf(ALine.Wnd, AEditorLine), mOld) or not mOld.SameAs(ALine);
-  if Result then
+  mIndex := IndexOf(ALine.Wnd, ALine.EditorLine);
+  Result := (mIndex < 0) or not FItems[mIndex].SameAs(ALine);
+  if mIndex < 0 then
   begin
-    FItems.AddOrSetValue(KeyOf(ALine.Wnd, AEditorLine), ALine);
+    FItems.Add(ALine);
+  end
+  else
+  begin
+    FItems[mIndex] := ALine;
   end;
 end;
 
 function TAtlasConditionLines.Remove(AWnd: THandle; AEditorLine: Integer): Boolean;
+var
+  mIndex: Integer;
 begin
-  Result := FItems.ContainsKey(KeyOf(AWnd, AEditorLine));
+  mIndex := IndexOf(AWnd, AEditorLine);
+  Result := mIndex >= 0;
   if Result then
   begin
-    FItems.Remove(KeyOf(AWnd, AEditorLine));
+    FItems.Delete(mIndex);
   end;
 end;
 
@@ -165,7 +176,7 @@ begin
   AArea := Default(TRect);
   Result := False;
   mTop := AHeight;
-  for mLine in FItems.Values do
+  for mLine in FItems do
   begin
     if (mLine.Wnd = AWnd) and (mLine.TopRow = ATopRow) then
     begin

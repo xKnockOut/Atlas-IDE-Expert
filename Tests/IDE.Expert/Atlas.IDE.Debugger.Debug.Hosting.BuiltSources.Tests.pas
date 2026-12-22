@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests;
 
 // Tests für den Quelltext beim Start der Debug-Sitzung (#3927): gleich, seitdem geändert, seitdem gespeichert,
-// beim Start noch ungespeichert.
+// beim Start noch ungespeichert, nie gespeichert. Den Zeitpunkt des Speicherns liest die Unit von der Platte; die Datei
+// der Tests entsteht jetzt, die Sitzung beginnt davor oder danach.
 
 interface
 
@@ -15,8 +16,9 @@ type
   TAtlasBuiltSourcesTests = class
   private
     FSources: TAtlasBuiltSources;
-    /// <summary>Gilt AText noch als gebaut? AMinutes ist der Zeitpunkt des Speicherns nach dem Start.</summary>
-    function Unchanged(const AText: string; AModified: Boolean; AMinutes: Integer): Boolean;
+    FFileName: string;
+    /// <summary>Neue Sitzung, seit deren Beginn AMinutes vergangen sind; negativ: Sie beginnt erst noch.</summary>
+    procedure StartAgo(AMinutes: Integer);
   public
     [Setup]
     procedure Setup;
@@ -31,6 +33,8 @@ type
     [Test]
     procedure UnsavedAtTheStart;
     [Test]
+    procedure NeverSaved;
+    [Test]
     procedure NextSessionForgets;
   end;
 
@@ -38,10 +42,10 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.DateUtils;
 
 const
-  cFile = 'C:\Src\Kunden.pas';
   cText = 'if A > 0 then';
 
 { TAtlasBuiltSourcesTests }
@@ -49,50 +53,66 @@ const
 procedure TAtlasBuiltSourcesTests.Setup;
 begin
   FSources := TAtlasBuiltSources.Create;
-  FSources.Start(EncodeDate(2026, 12, 1));
+  FFileName := TPath.GetTempFileName;
+  TFile.WriteAllText(FFileName, cText);
 end;
 
 procedure TAtlasBuiltSourcesTests.TearDown;
 begin
   FreeAndNil(FSources);
+  DeleteFile(FFileName);
+  FFileName := '';
 end;
 
-function TAtlasBuiltSourcesTests.Unchanged(const AText: string; AModified: Boolean; AMinutes: Integer): Boolean;
+procedure TAtlasBuiltSourcesTests.StartAgo(AMinutes: Integer);
 begin
-  Result := FSources.Unchanged(cFile, AText, AModified, IncMinute(EncodeDate(2026, 12, 1), AMinutes));
+  FSources.Start(IncMinute(Now, -AMinutes));
 end;
 
 procedure TAtlasBuiltSourcesTests.SavedBeforeTheStart;
 begin
-  Assert.IsTrue(Unchanged(cText, False, -5));
+  StartAgo(-5);
+  Assert.IsTrue(FSources.Unchanged(FFileName, cText, False));
 end;
 
 procedure TAtlasBuiltSourcesTests.ModifiedSinceTheStart;
 begin
-  Assert.IsFalse(Unchanged(cText, True, -5));
+  StartAgo(-5);
+  Assert.IsFalse(FSources.Unchanged(FFileName, cText, True));
 end;
 
 procedure TAtlasBuiltSourcesTests.SavedSinceTheStart;
 begin
-  Assert.IsFalse(Unchanged(cText, False, 5));
+  StartAgo(5);
+  Assert.IsFalse(FSources.Unchanged(FFileName, cText, False));
 end;
 
 procedure TAtlasBuiltSourcesTests.UnsavedAtTheStart;
 begin
   // Die IDE baut aus dem Editor: Dieser Text ist der gebaute, gespeichert oder nicht.
-  FSources.Add('c:\src\KUNDEN.pas', cText);
-  Assert.IsTrue(Unchanged(cText, True, -5));
-  Assert.IsTrue(Unchanged(cText, False, 5));
-  Assert.IsFalse(Unchanged(cText + ' // neu', True, -5));
-  Assert.IsFalse(Unchanged(cText + ' // neu', False, -5));
+  StartAgo(5);
+  FSources.Add(FFileName.ToUpper, cText);
+  Assert.IsTrue(FSources.Unchanged(FFileName, cText, True));
+  Assert.IsTrue(FSources.Unchanged(FFileName, cText, False));
+  Assert.IsFalse(FSources.Unchanged(FFileName, cText + ' // neu', True));
+  Assert.IsFalse(FSources.Unchanged(FFileName, cText + ' // neu', False));
+end;
+
+procedure TAtlasBuiltSourcesTests.NeverSaved;
+begin
+  StartAgo(5);
+  DeleteFile(FFileName);
+  Assert.IsTrue(FSources.Unchanged(FFileName, cText, False));
+  Assert.IsFalse(FSources.Unchanged(FFileName, cText, True));
 end;
 
 procedure TAtlasBuiltSourcesTests.NextSessionForgets;
 begin
-  FSources.Add(cFile, cText);
-  FSources.Start(IncMinute(EncodeDate(2026, 12, 1), 10));
-  Assert.IsFalse(Unchanged(cText, True, -5));
-  Assert.IsTrue(Unchanged(cText + ' // neu', False, 5));
+  StartAgo(5);
+  FSources.Add(FFileName, cText);
+  StartAgo(-5);
+  Assert.IsFalse(FSources.Unchanged(FFileName, cText, True));
+  Assert.IsTrue(FSources.Unchanged(FFileName, cText + ' // neu', False));
 end;
 
 initialization

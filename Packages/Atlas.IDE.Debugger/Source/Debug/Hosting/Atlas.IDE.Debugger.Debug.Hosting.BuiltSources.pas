@@ -31,9 +31,9 @@ type
     procedure Start(AAt: TDateTime);
     /// <summary>AFileName war beim Start ungespeichert und hatte den Inhalt AText.</summary>
     procedure Add(const AFileName, AText: string);
-    /// <summary>Ist AText in AFileName noch der gebaute Quelltext? AModified: Der Editor hat ungespeicherte Änderungen;
-    /// ASavedAt: Zeitpunkt des letzten Speicherns.</summary>
-    function Unchanged(const AFileName, AText: string; AModified: Boolean; ASavedAt: TDateTime): Boolean;
+    /// <summary>Ist AText in AFileName noch der gebaute Quelltext? AModified: Der Editor hat ungespeicherte
+    /// Änderungen. Wann die Datei gespeichert wurde, liest die Methode von der Platte.</summary>
+    function Unchanged(const AFileName, AText: string; AModified: Boolean): Boolean;
   end;
 
 implementation
@@ -71,10 +71,10 @@ begin
   FTexts.AddOrSetValue(KeyOf(AFileName), AText);
 end;
 
-function TAtlasBuiltSources.Unchanged(const AFileName, AText: string; AModified: Boolean;
-  ASavedAt: TDateTime): Boolean;
+function TAtlasBuiltSources.Unchanged(const AFileName, AText: string; AModified: Boolean): Boolean;
 var
   mBuilt: string;
+  mSavedAt: TDateTime;
 begin
   if FTexts.TryGetValue(KeyOf(AFileName), mBuilt) then
   begin
@@ -82,7 +82,7 @@ begin
   end
   else
   begin
-    Result := not AModified and (ASavedAt <= FStartedAt);
+    Result := not AModified and not (FileAge(AFileName, mSavedAt) and (mSavedAt > FStartedAt));
   end;
 end;
 

@@ -256,15 +256,7 @@ end;
 procedure TAtlasIdeDebugWhyHere.SessionStopped;
 begin
   Drop;
-  if not Enabled then
-  begin
-    Exit;
-  end;
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
-  if ReadLocation then
-  begin
-    Ask;
-  end;
+  BeginStop(Enabled);
 end;
 
 procedure TAtlasIdeDebugWhyHere.SessionResumed;

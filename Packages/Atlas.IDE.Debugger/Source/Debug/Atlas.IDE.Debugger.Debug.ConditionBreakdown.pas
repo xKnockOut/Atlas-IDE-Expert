@@ -618,6 +618,7 @@ begin
       end;
     TAtlasConditionRowState.Pending:
       Result.Outcome := cPending;
+    TAtlasConditionRowState.Open, TAtlasConditionRowState.More: ;
   end;
 end;
 

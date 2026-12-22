@@ -148,15 +148,6 @@ const
   /// <summary>Wartezeit zwischen zwei Versuchen, den Ausführungspunkt zu lesen: so viele Takte.</summary>
   cLocationTicks = 5;
 
-/// <summary>Zeitpunkt, zu dem AFileName zuletzt gespeichert wurde; 0 ohne Datei.</summary>
-function SavedAt(const AFileName: string): TDateTime;
-begin
-  if not FileAge(AFileName, Result) then
-  begin
-    Result := 0;
-  end;
-end;
-
 { TAtlasIdeDebugConditionBreakdown }
 
 constructor TAtlasIdeDebugConditionBreakdown.Create(const ASession: TAtlasWhyHereSessionFunc;
@@ -228,15 +219,7 @@ end;
 procedure TAtlasIdeDebugConditionBreakdown.SessionStopped;
 begin
   Drop;
-  if not Enabled then
-  begin
-    Exit;
-  end;
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
-  if ReadLocation then
-  begin
-    Ask;
-  end;
+  BeginStop(Enabled);
 end;
 
 procedure TAtlasIdeDebugConditionBreakdown.SessionResumed;
@@ -282,7 +265,7 @@ begin
   FText := TAtlasEditorBuffer.Text(mBuffer);
   FLines := FText.Split([#13#10, #10]);
   // Seit dem Start geändert: Die Zeile nennt vielleicht eine andere Bedingung als das laufende Programm.
-  Result := FBuilt.Unchanged(FFileName, FText, mBuffer.IsModified, SavedAt(FFileName));
+  Result := FBuilt.Unchanged(FFileName, FText, mBuffer.IsModified);
   if not Result then
   begin
     FProgress.Phase := TAtlasStopPhase.Idle;
@@ -479,6 +462,7 @@ begin
     Exit;
   end;
   case AAction of
+    TAtlasConditionAction.None: ;
     TAtlasConditionAction.Fold:
       begin
         FCollapsed := not FCollapsed;
