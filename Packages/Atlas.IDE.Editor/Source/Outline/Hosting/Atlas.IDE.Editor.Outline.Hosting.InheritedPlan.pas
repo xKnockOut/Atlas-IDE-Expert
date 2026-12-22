@@ -55,8 +55,8 @@ type
 
 {$SCOPEDENUMS ON}
   /// <summary>Group: „geerbt von …“; Member: geerbtes Mitglied; Open: abstrakt und nicht überschrieben;
-  /// Overridden: hier überschrieben; Missing: Vorfahr nicht gefunden.</summary>
-  TAtlasOutlineExtraStyle = (Group, Member, Open, Overridden, Missing);
+  /// Overridden: hier überschrieben; Missing: Vorfahr nicht gefunden; Deleted: „Zeilen gelöscht“ (#2576).</summary>
+  TAtlasOutlineExtraStyle = (Group, Member, Open, Overridden, Missing, Deleted);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Beschreibung einer Zeile ohne eigenen Knoten (Art Extra).</summary>

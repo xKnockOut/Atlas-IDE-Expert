@@ -146,6 +146,7 @@ Atlas.IDE.Base.Core.GhostSuggestions.Tests
 Atlas.IDE.Base.Core.LineChanges.Tests
 Atlas.IDE.Base.Core.ModuleHosting.Tests
 Atlas.IDE.Base.Core.Modules.Answer.Tests
+Atlas.IDE.Base.Core.Modules.Cycle.Tests
 Atlas.IDE.Base.Core.Modules.FeatureParts.Tests
 Atlas.IDE.Base.Core.Modules.KnownPackages.Tests
 Atlas.IDE.Base.Core.Modules.Watch.Tests
@@ -388,6 +389,11 @@ Atlas.Plugin.Diagnostics.ModuleLoad.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadView.Tests
 Atlas.Plugin.Diagnostics.ModuleTime.Tests
+Atlas.Plugin.Diagnostics.LateCalls.Tests
+Atlas.Plugin.Diagnostics.FaultPoints.Tests
+Atlas.IDE.Base.Core.Diagnostics.FaultFeed.Tests
+Atlas.IDE.Base.Core.Diagnostics.ServerFault.Tests
+Atlas.Plugin.Lsp.StallConnection.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
 Atlas.Plugin.Diagnostics.GridLayout.Tests
@@ -1896,6 +1902,7 @@ Atlas.Plugin.Outline.Breadcrumbs.Tests
 Atlas.Plugin.Outline.Model.Tests
 Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests
+Atlas.IDE.Editor.Outline.Hosting.ChangePlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.MemberPlan.Tests
 Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.Tests
@@ -2732,11 +2739,15 @@ Core.Workspace.IndexGaps.Tests
 Rules.IndexDependency.Tests
 Rules.Scopes.Tests
 Atlas.IDE.SelfTest.Scenarios.Conditions.Tests
+Atlas.IDE.SelfTest.Scenarios.Modules.Tests
+Atlas.IDE.SelfTest.Scenarios.Stepper.Tests
+Atlas.IDE.SelfTest.Scenarios.HangMeter.Tests
 Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
+Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests
 Atlas.IDE.SelfTest.Scenarios.Runner.Tests
 Atlas.IDE.SelfTest.Scenarios.Paths.Tests
 Atlas.IDE.SelfTest.Scenarios.Failures.Tests
@@ -2744,6 +2755,9 @@ Atlas.IDE.SelfTest.Scenarios.Keys.Tests
 Atlas.IDE.SelfTest.Adapters.LogTail.Tests
 Atlas.IDE.SelfTest.Adapters.Probes.Tests
 Atlas.IDE.SelfTest.Adapters.Readiness.Tests
+Atlas.IDE.SelfTest.Adapters.FaultPlan.Tests
+Atlas.IDE.SelfTest.Adapters.Disruption.Tests
+Atlas.IDE.SelfTest.Adapters.PackageSwitch.Tests
 Atlas.IDE.SelfTest.Adapters.Folders.Tests
 Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests
 Atlas.IDE.SelfTest.Shell.Sets.Tests
@@ -2778,6 +2792,7 @@ Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests
 Atlas.IDE.Base.Adapters.SelfTestProblems.Tests
+Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests
 Lsp.UnitSearch.Tests
 Atlas.IDE.Welcome.Page.Providers.Rules.Tests
 Atlas.IDE.Welcome.Page.Saved.Tests

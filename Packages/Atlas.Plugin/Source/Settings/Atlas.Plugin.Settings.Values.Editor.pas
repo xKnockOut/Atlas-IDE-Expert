@@ -516,6 +516,9 @@ type
     /// <summary>Mitglieder in der Gliederung durch Ziehen und Strg+Alt+↑/↓ umordnen (#2373, outline.dragMembers).
     /// </summary>
     OutlineDragMembers: Boolean;
+    /// <summary>Punkt vor neuen und geänderten Einträgen und Filter „Nur geänderte“ (#2576, outline.changeMarks).
+    /// </summary>
+    OutlineChangeMarks: Boolean;
     /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
     /// 'fallback' oder 'off'.</summary>
     OutlineStructureView: string;
@@ -1329,6 +1332,7 @@ begin
   Result.OutlineConditions := True;
   Result.OutlineInherited := False;
   Result.OutlineDragMembers := True;
+  Result.OutlineChangeMarks := True;
   Result.OutlineStructureView := 'fallback';
   Result.OutlineStructureViewFindings := True;
   Result.SearchEnabled := True;
@@ -1376,6 +1380,7 @@ begin
   AIo.Flag('OutlineConditions', OutlineConditions);
   AIo.Flag('OutlineInherited', OutlineInherited);
   AIo.Flag('OutlineDragMembers', OutlineDragMembers);
+  AIo.Flag('OutlineChangeMarks', OutlineChangeMarks);
   AIo.Text('OutlineStructureView', OutlineStructureView);
   AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
 end;

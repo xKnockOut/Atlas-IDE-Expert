@@ -29,6 +29,9 @@ type
     /// <summary>Wie RepaintAfterMismatch; bei True ARepaint nach dem laufenden Zeichnen einreihen (höchstens ein
     /// Eintrag wartet). ARepaint fängt kein Objekt ein, damit nach dem Abbau nichts mehr erreicht wird.</summary>
     procedure Mismatched(const ARepaint: TThreadProcedure);
+    /// <summary>Beim Start der Klammerpaare: Ein Neuzeichnen, das noch wartete, als das Modul abgemeldet wurde, ist
+    /// verworfen und meldet sich nicht mehr zurück (#3926).</summary>
+    class procedure Reset; static;
   end;
 
 implementation
@@ -40,6 +43,11 @@ uses
 var
   /// <summary>Ein nachgeholtes Neuzeichnen steht schon in der Warteschlange.</summary>
   GPending: Boolean;
+
+class procedure TAtlasPairsCatchUp.Reset;
+begin
+  GPending := False;
+end;
 
 procedure TAtlasPairsCatchUp.Analyzed;
 begin
