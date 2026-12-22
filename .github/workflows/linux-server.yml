@@ -194,8 +194,9 @@ jobs:
 
       - name: Index-Regeln über Application und Atlas.Common
         # Wie die Plugin-Packages (B-01), Einzelheiten in Tools/Linux/Check-IndexRules.sh. Im Pull Request nur die
-        # geänderten Dateien (Treffer in unveränderten Dateien, die erst durch das Zusammenspiel entstehen, zählt der Lauf
-        # nach dem Merge); ändert er atlas.json oder eine der beiden Baselines, alle.
+        # geänderten Dateien und die Units, deren Tests er ändert (übrige Treffer in unveränderten Dateien, die erst durch
+        # das Zusammenspiel entstehen, zählt der Lauf nach dem Merge); ändert er atlas.json oder eine der beiden
+        # Baselines, alle.
         # Der Index-Cache dieses Teils (eigener Schlüssel über strategy.job-index) hält die Laufzeit klein.
         if: matrix.teil == 'kern'
         run: |

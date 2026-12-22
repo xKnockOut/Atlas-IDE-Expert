@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Check-IndexRules.sh')
+TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+SCRIPTS = ('Check-IndexRules.sh', 'Units-WithChangedTests.py', 'Convert-ForFpc.py')
 
 # Falscher Server: legt den Aufruf ab und meldet die vorbereiteten Treffer des Ziels; --units wählt wie beim echten
 # Server über den Pfad relativ zum Ziel aus, welche Dateien geprüft werden.
@@ -36,7 +37,8 @@ class CheckIndexRulesTests(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.root = os.path.join(self.folder.name, 'repo')
         os.makedirs(os.path.join(self.root, 'Tools', 'Linux'))
-        shutil.copy(SCRIPT, os.path.join(self.root, 'Tools', 'Linux'))
+        for script in SCRIPTS:
+            shutil.copy(os.path.join(TOOLS, script), os.path.join(self.root, 'Tools', 'Linux'))
         self.server = os.path.join(self.folder.name, 'AtlasServer')
         with open(self.server, 'w', encoding='utf-8') as f:
             f.write(SERVER)
@@ -122,6 +124,41 @@ class CheckIndexRulesTests(unittest.TestCase):
         result = self.run_script('--seit', 'HEAD^1')
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual({}, self.calls())
+
+    def test_unit_that_lost_its_test_is_checked_too(self):
+        # #4258: PR 4233 änderte nur die Testunit; der Treffer steht an der Unit und fiel erst nach dem Merge auf.
+        self.write('Tests/X.Tests.pas', 'unit X.Tests; interface uses A, B; implementation end.')
+        self.commit()
+        self.write('Tests/X.Tests.pas', 'unit X.Tests; interface uses A; implementation end.')
+        self.commit()
+        self.findings('Application', {'Source/A.pas': ['unit-without-test'], 'Source/B.pas': ['unit-without-test']})
+        result = self.run_script('--seit', 'HEAD^1')
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertEqual(['Source/B.pas'], self.units('Application'))
+        self.assertIn('::error file=Application/Source/B.pas,line=5::unit-without-test: Text', result.stdout)
+        self.assertNotIn('Packages/Atlas.Common', self.calls())
+
+    def test_other_findings_there_are_named_but_do_not_count(self):
+        self.write('Tests/X.Tests.pas', 'unit X.Tests; interface uses B; implementation end.')
+        self.write('Application/Source/A.pas', 'neu')
+        self.commit()
+        self.findings('Application', {'Source/A.pas': [], 'Source/B.pas': ['with-statement']})
+        result = self.run_script('--seit', 'HEAD^1')
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(['Source/A.pas', 'Source/B.pas'], self.units('Application'))
+        self.assertNotIn('::error', result.stdout)
+        self.assertIn('Application: 1 Treffer in Dateien, die der Pull Request nicht ändert, nicht gewertet: '
+                      'with-statement in Source/B.pas, Zeile 5', result.stdout)
+
+    def test_every_finding_counts_in_a_changed_unit_with_changed_tests(self):
+        self.write('Tests/X.Tests.pas', 'unit X.Tests; interface uses B; implementation end.')
+        self.write('Application/Source/B.pas', 'neu')
+        self.commit()
+        self.findings('Application', {'Source/A.pas': [], 'Source/B.pas': ['with-statement']})
+        result = self.run_script('--seit', 'HEAD^1')
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertEqual(['Source/B.pas'], self.units('Application'))
+        self.assertNotIn('nicht gewertet', result.stdout)
 
     def test_changed_settings_or_baseline_check_everything(self):
         for path in ('atlas.json', 'Application/atlas-baseline-ci.json', 'Packages/Atlas.Common/atlas-baseline-ci.json'):

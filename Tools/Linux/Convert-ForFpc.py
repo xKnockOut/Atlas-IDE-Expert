@@ -196,8 +196,14 @@ def linux_branches(text):
 
 
 def uses_of(text):
+    """Units der uses-Klauseln im Linux-Bau."""
+    return all_uses_of(linux_branches(text))
+
+
+def all_uses_of(text):
+    """Units der uses-Klauseln aus allen Zweigen von {$IFDEF}."""
     names = []
-    for m in USES.finditer(mask(linux_branches(text))):
+    for m in USES.finditer(mask(text)):
         body = re.sub(r"\{\$[^}]*\}", ' ', m.group(1))
         for part in body.split(','):
             p = part.strip().split()
