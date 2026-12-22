@@ -1,0 +1,241 @@
+﻿/// <summary>Pull Requests zu einem Commit für den Hover: Repository finden, im Hintergrund fragen, merken.</summary>
+/// <remarks>
+/// Pull Requests zu einem Commit für den Hover der Zeilenhistorie (#2588):
+/// View liest den Zwischenspeicher und stößt höchstens eine Abfrage je Commit
+/// an. Alles Fremde (Netz, Hintergrund, Uhr, Verbindungen, origin) kommt über
+/// TAtlasCommitPullHooks. Fehler bleiben still: Der Hover zeigt dann, was er
+/// ohne diese Abfrage zeigt. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.CommitPulls;
+
+interface
+
+uses
+  System.SysUtils,
+  System.Generics.Collections,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.CommitPullCache;
+
+type
+  /// <summary>Fragt die Pull Requests zu ACommit im Repository ATarget ab; läuft im Hintergrund.</summary>
+  TAtlasCommitPullFetch = reference to function(const ATarget: TAtlasTrackerTarget; const ACommit: string;
+    out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread (nicht mehr nach dem Anhalten); False, wenn nichts
+  /// startet.</summary>
+  TAtlasCommitPullRun = reference to function(const AWork, ADone: TProc): Boolean;
+
+  /// <summary>Was die Abfrage von außen braucht; alle gesetzt.</summary>
+  TAtlasCommitPullHooks = record
+    /// <summary>Abfrage beim Anbieter.</summary>
+    Fetch: TAtlasCommitPullFetch;
+    /// <summary>Hintergrund.</summary>
+    Run: TAtlasCommitPullRun;
+    /// <summary>Jetzt in UTC.</summary>
+    Now: TFunc<TDateTime>;
+    /// <summary>Eingetragene Verbindungen zu Trackern.</summary>
+    Connections: TFunc<TArray<TAtlasTrackerConnection>>;
+    /// <summary>URL von origin zu einem Ordner; '' ohne.</summary>
+    Origin: TFunc<string, string>;
+  end;
+
+  /// <summary>Pull Requests zu einem Commit mit Zwischenspeicher.</summary>
+  TAtlasIdeCommitPulls = class(TInterfacedObject, IAtlasCommitPulls)
+  public const
+    /// <summary>So viele Sekunden gilt das gelesene origin eines Ordners.</summary>
+    cOriginSeconds = 60;
+  private type
+    /// <summary>Laufende Abfrage.</summary>
+    TJob = record
+      /// <summary>Repository.</summary>
+      Target: TAtlasTrackerTarget;
+      /// <summary>Ganzer Hash.</summary>
+      Commit: string;
+      /// <summary>Zeit des Commits (UTC).</summary>
+      Date: TDateTime;
+      /// <summary>Schlüssel in FRunning.</summary>
+      Id: string;
+      /// <summary>Meldung an den Hover.</summary>
+      Changed: TProc;
+    end;
+    /// <summary>Ergebnis einer Abfrage.</summary>
+    TAnswer = record
+      /// <summary>Kam eine Antwort?</summary>
+      Ok: Boolean;
+      /// <summary>Fehler ohne Antwort.</summary>
+      Error: TAtlasCiFetchError;
+      /// <summary>Pull Requests zum Commit.</summary>
+      Pulls: TArray<TAtlasCommitPull>;
+    end;
+  private
+    FHooks: TAtlasCommitPullHooks;
+    FFolder: string;
+    FCache: TAtlasCommitPullCache;
+    FRunning: TList<string>;
+    FPruned: Boolean;
+    FOriginFolder: string;
+    FOrigin: string;
+    FOriginAt: TDateTime;
+    /// <summary>URL von origin zu AFolder, höchstens cOriginSeconds alt.</summary>
+    function OriginOf(const AFolder: string): string;
+    /// <summary>AFetch zu AJob ausführen (Hintergrund); eine Ausnahme zählt als Fehler des Netzes.</summary>
+    class function Fetched(const AFetch: TAtlasCommitPullFetch; const AJob: TJob): TAnswer; static;
+    /// <summary>AAnswer zu AJob merken und bei Neuem melden.</summary>
+    procedure Finished(const AJob: TJob; const AAnswer: TAnswer);
+    /// <summary>AJob im Hintergrund starten; False, wenn nichts startet.</summary>
+    function Start(const AJob: TJob): Boolean;
+    /// <summary>Abfrage zu AAsk im Repository ATarget anstoßen, wenn sie fällig ist und nicht schon läuft.</summary>
+    procedure Ask(const AAsk: TAtlasCommitPullAsk; const ATarget: TAtlasTrackerTarget; const AChanged: TProc);
+  public
+    /// <summary>AFolder: Ordner des Zwischenspeichers; '' = nur im Speicher.</summary>
+    constructor Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string);
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function View(const AAsk: TAtlasCommitPullAsk; const AChanged: TProc): TAtlasCommitPullView;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Tracker.Issues.CommitPullPlan,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls;
+
+const
+  cSecondsPerDay = 24 * 60 * 60;
+
+{ TAtlasIdeCommitPulls }
+
+constructor TAtlasIdeCommitPulls.Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string);
+begin
+  inherited Create;
+  FHooks := AHooks;
+  FFolder := AFolder;
+  FCache := TAtlasCommitPullCache.Create(AFolder);
+  FRunning := TList<string>.Create;
+end;
+
+destructor TAtlasIdeCommitPulls.Destroy;
+begin
+  FRunning.Free;
+  FCache.Free;
+  inherited;
+end;
+
+function TAtlasIdeCommitPulls.OriginOf(const AFolder: string): string;
+var
+  mNow: TDateTime;
+begin
+  mNow := FHooks.Now();
+  if not SameText(AFolder, FOriginFolder) or (Abs(mNow - FOriginAt) * cSecondsPerDay >= cOriginSeconds) then
+  begin
+    FOrigin := FHooks.Origin(AFolder);
+    FOriginFolder := AFolder;
+    FOriginAt := mNow;
+  end;
+  Result := FOrigin;
+end;
+
+class function TAtlasIdeCommitPulls.Fetched(const AFetch: TAtlasCommitPullFetch; const AJob: TJob): TAnswer;
+begin
+  Result := Default(TAnswer);
+  try
+    Result.Ok := AFetch(AJob.Target, AJob.Commit, Result.Pulls, Result.Error);
+  except
+    // Kein Dialog, kein Fehler im Hover: wie ohne Netz.
+    on Exception do
+    begin
+      Result.Ok := False;
+      Result.Error := TAtlasCiFetchError.Network;
+    end;
+  end;
+end;
+
+procedure TAtlasIdeCommitPulls.Finished(const AJob: TJob; const AAnswer: TAnswer);
+var
+  mBefore: TArray<TAtlasCommitPull>;
+begin
+  FRunning.Remove(AJob.Id);
+  if not AAnswer.Ok then
+  begin
+    FCache.Failed(AJob.Target, AJob.Commit, AAnswer.Error, FHooks.Now());
+    Exit;
+  end;
+  FCache.Get(AJob.Target, AJob.Commit, mBefore);
+  FCache.Put(AJob.Target, AJob.Commit, AJob.Date, FHooks.Now(), AAnswer.Pulls);
+  if (Length(mBefore) > 0) or (Length(AAnswer.Pulls) > 0) then
+  begin
+    AJob.Changed();
+  end;
+end;
+
+function TAtlasIdeCommitPulls.Start(const AJob: TJob): Boolean;
+var
+  mKeep: IAtlasCommitPulls;
+  mJob: TJob;
+  mFetch: TAtlasCommitPullFetch;
+  mAnswer: TAnswer;
+  mPrune: string;
+  mNow: TDateTime;
+begin
+  // Der Hintergrund hält das Objekt; nach dem Anhalten kommt nur die Meldung nicht mehr.
+  mKeep := Self;
+  mJob := AJob;
+  mFetch := FHooks.Fetch;
+  mAnswer := Default(TAnswer);
+  mNow := FHooks.Now();
+  mPrune := '';
+  if not FPruned then
+  begin
+    mPrune := FFolder;
+  end;
+  Result := FHooks.Run(
+    procedure
+    begin
+      TAtlasCommitPullCache.Prune(mPrune, mNow);
+      mAnswer := Fetched(mFetch, mJob);
+    end,
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        Finished(mJob, mAnswer);
+      end;
+    end);
+  FPruned := FPruned or Result;
+end;
+
+procedure TAtlasIdeCommitPulls.Ask(const AAsk: TAtlasCommitPullAsk; const ATarget: TAtlasTrackerTarget;
+  const AChanged: TProc);
+var
+  mJob: TJob;
+begin
+  mJob.Target := ATarget;
+  mJob.Commit := AAsk.Commit;
+  mJob.Date := AAsk.Date;
+  mJob.Id := LowerCase(ATarget.Key + '|' + AAsk.Commit);
+  mJob.Changed := AChanged;
+  if FRunning.Contains(mJob.Id) or not FCache.Due(ATarget, AAsk.Commit, FHooks.Now()) then
+  begin
+    Exit;
+  end;
+  FRunning.Add(mJob.Id);
+  if not Start(mJob) then
+  begin
+    FRunning.Remove(mJob.Id);
+  end;
+end;
+
+function TAtlasIdeCommitPulls.View(const AAsk: TAtlasCommitPullAsk; const AChanged: TProc): TAtlasCommitPullView;
+begin
+  Result := Default(TAtlasCommitPullView);
+  if TAtlasCommitPullPlan.TargetFor(AAsk.Target, FHooks.Connections(), OriginOf(AAsk.Folder), Result.Target) and
+    (TAtlasGitHubCommitPulls.Url(Result.Target, AAsk.Commit) <> '') then
+  begin
+    Ask(AAsk, Result.Target, AChanged);
+    FCache.Get(Result.Target, AAsk.Commit, Result.Pulls);
+  end;
+  Result.Keys := TAtlasCommitPullPlan.Keys(AAsk.Pattern, AAsk.Keys, Result.Target, Result.Pulls);
+end;
+
+end.

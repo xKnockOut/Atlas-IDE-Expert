@@ -106,6 +106,7 @@
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.CiHttp.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Ci.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.CodeLinks.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.CommitPulls.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.CiAddresses.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.Jenkins.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.CiReports.pas"/>
@@ -129,6 +130,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Checklist.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.ChecklistTestLinks.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CodeLinks.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommitPullPlan.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommitPulls.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommentKeyPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommentEditor.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.CommentAssist.pas"/>
@@ -160,6 +163,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubJson.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubParse.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueCache.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommitPullCache.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Links.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Mentions.pas"/>
@@ -201,6 +205,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.LinkedStart.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.YouTrack.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkflow.pas"/>

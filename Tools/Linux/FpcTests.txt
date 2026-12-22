@@ -272,6 +272,8 @@ Atlas.IDE.Tracker.Issues.Board.Tests
 Atlas.IDE.Tracker.Issues.Checklist.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestLinks.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
+Atlas.IDE.Tracker.Issues.CommitPullPlan.Tests
+Atlas.IDE.Tracker.Issues.CommitPulls.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FinishCheck.Tests
@@ -282,6 +284,7 @@ Atlas.IDE.Tracker.Issues.Internals.CiReports.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
 Atlas.IDE.Tracker.Issues.IssueCache.Tests
+Atlas.IDE.Tracker.Issues.CommitPullCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.IDE.Tracker.Issues.Markdown.Tests
 Atlas.IDE.Tracker.Issues.Mentions.Tests
@@ -2173,6 +2176,7 @@ Atlas.IDE.Tracker.Issues.Internals.FormYaml.Tests
 Atlas.IDE.Tracker.Issues.IssueForms.Tests
 Atlas.IDE.Tracker.Issues.NewIssueGitHub.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.Tests
+Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests

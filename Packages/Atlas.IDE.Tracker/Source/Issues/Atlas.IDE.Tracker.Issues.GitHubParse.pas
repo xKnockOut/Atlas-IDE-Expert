@@ -63,6 +63,9 @@ type
     /// <summary>Reiter „Entwicklung“ (#1269): PullMentions oder „#N“ als eigenes Stück im Titel („Vorschau (#753)“).
     /// </summary>
     class function PullRefersTo(const APull: TAtlasGitHubPull; ANumber: Integer): Boolean; static;
+    /// <summary>Steht in AText vor Stelle AIndex (ab 1) ein Schließwort („closes #12“, „Fixes: owner/repo#12“)?
+    /// </summary>
+    class function ClosedAt(const AText: string; AIndex: Integer): Boolean; static;
     /// <summary>Zustand für den Reiter „Entwicklung“.</summary>
     class function PullState(const APull: TAtlasGitHubPull): TAtlasTrackerPullState; static;
     /// <summary>Antwort von /check-runs zusammengefasst: rot, sobald einer fehlschlug; gelb, solange einer läuft;
@@ -329,6 +332,11 @@ const
     'resolved');
 begin
   Result := (AWord <> '') and (IndexStr(AWord, cWords) >= 0);
+end;
+
+class function TAtlasGitHubParse.ClosedAt(const AText: string; AIndex: Integer): Boolean;
+begin
+  Result := (AIndex > 0) and (AIndex <= Length(AText)) and IsClosingWord(WordBefore(LowerCase(AText), AIndex));
 end;
 
 /// <summary>„close(s|d)“, „fix(es|ed)“ oder „resolve(s|d)“, optional „:“, dann „#N“ ohne weitere Ziffer.</summary>
