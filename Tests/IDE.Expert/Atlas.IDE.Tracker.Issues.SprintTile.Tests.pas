@@ -104,7 +104,8 @@ type
     /// Kachel dessen Zwischenspeicher.</summary>
     [Test]
     procedure OtherTrackerStartsFromItsCache;
-    /// <summary>Ohne Vergleich wartet die Kachel nach einem Fehlschlag, auch mit Bericht und ohne Token.</summary>
+    /// <summary>Ohne Vergleich wartet die Kachel nach einem Fehlschlag die zehn Minuten ab, auch mit gewünschtem
+    /// Bericht.</summary>
     [Test]
     procedure FailureWaitsForTheNextTurn;
     /// <summary>Nach einem Fehlschlag fragt die Kachel mit neuen Einstellungen gleich wieder: Sie können ihn beheben.
