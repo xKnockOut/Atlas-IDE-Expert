@@ -110,12 +110,12 @@ const
 var
   mBefore, mState: TKeyboardState;
 begin
-  Win32Check(GetKeyboardState(mBefore));
+  Assert.IsTrue(GetKeyboardState(mBefore), 'Tastenzustand gelesen');
   mState := mBefore;
   mState[VK_SHIFT] := 0;
   mState[VK_MENU] := 0;
   mState[VK_CONTROL] := cPressed;
-  Win32Check(SetKeyboardState(mState));
+  Assert.IsTrue(SetKeyboardState(mState), 'Tastenzustand gesetzt');
   try
     AControl.Perform(CN_KEYDOWN, Ord(AKey), 0);
   finally
@@ -170,6 +170,9 @@ begin
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
   FForm.HandleNeeded;
+  // Die VCL prüft Kürzel eines Kontextmenüs nur mit WindowHandle. In der IDE ist das Application.Handle; das
+  // Testprogramm ist eine Konsole und hat keins.
+  FFrame.List.PopupMenu.WindowHandle := FForm.Handle;
   FFrame.HandleNeeded;
   FRefreshed := 0;
   FCompleted := 0;

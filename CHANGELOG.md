@@ -6,6 +6,13 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.3] - 2026-12-22
+
+### Behoben
+- Atlas Components: Strg+S in der Liste speichert die Stückliste (#3618). Bisher nahm die IDE die Taste vorher als „Datei speichern“. „Stückliste speichern …“ steht jetzt mit diesem Kürzel auch im Kontextmenü der Liste; außerhalb der Liste speichert Strg+S weiter die Datei.
+- Atlas.IDE.Designer und andere Packages übersetzen auch unter einer anderen Windows-Codepage als 1252 (#4192): Zeichenkonstanten über 127 stehen vierstellig (`#$00E4` statt `#$E4`), sonst las dcc sie als AnsiChar der Codepage (W1063, E2030 „Duplicate case label“). `Tools/Check-Delphi12.ps1` lehnt die zweistellige Form ab.
+- Hotspots blieben mit SVN immer leer: Atlas fand in der Ausgabe von `svn log` keine geänderten Dateien, weil svn nach dem Elementnamen eine neue Zeile beginnt.
+
 ## [2.5.2] - 2026-12-18
 
 ### Geändert

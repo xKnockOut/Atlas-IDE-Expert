@@ -314,6 +314,12 @@ begin
   begin
     raise EInvalidOperation.Create('Zeitzone 1899');
   end;
+  // Ebenso die Nachbarjahre: Um den Jahreswechsel rechnen Tests mit Tagen vor oder nach heute (216 Byte im Test der
+  // Sprint-Kachel ab dem 22. Dezember).
+  if (DateToISO8601(IncYear(Now, -1), False) = '') or (DateToISO8601(IncYear(Now, 1), False) = '') then
+  begin
+    raise EInvalidOperation.Create('Zeitzone der Nachbarjahre');
+  end;
   mJson := TJSONObject.ParseJSONValue('{"a":{"b":true}}');
   try
     if not mJson.GetValue<Boolean>('a.b') then
