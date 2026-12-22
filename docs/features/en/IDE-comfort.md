@@ -226,6 +226,7 @@ Notifications about my issues (`issues.notify`):
 - new comments, assignments and state changes in the notification center
 - "Open" jumps to the new comment
 - a dot in "My issues" until opened
+- history (#3743, `issues.notify.historyDays`, default 30 days, at most 365): each notification stays as an entry of its own, read or unread, also after a restart of the IDE; "Open" only marks it as read; 0 = only for this session
 
 ### Attach to issue
 
@@ -584,8 +585,14 @@ Commit 2 of 2: Change to Till.Print
 |---|---|
 | **Command palette** for all Atlas commands | Ctrl+Shift+P |
 | **Atlas status field** with index progress and quick switches | Ctrl+Shift+Alt+A |
-| **Notification centre**: collects messages from builds, checks and the server | Ctrl+Shift+Alt+N |
+| **Notification centre**: collects messages from builds, checks, the server and the issue tracker | Ctrl+Shift+Alt+N |
 | **Find selection** | F3 or Shift+F3 |
+
+Notification centre:
+
+- filter by source and by "All", "Unread", "Read"; unread entries have a dot and a bold title
+- "Mark as read" on the entry, "Mark all as read" and "Clear list" for the selected source; for "Issues" the header also shows how long the notifications stay
+- for "Issues" and "All sources" "Clear list" also deletes the stored history of the issues
 
 <a id="window-atlasserverstatus"></a>
 ### Atlas server window (#1356, `server.statusWindow`)

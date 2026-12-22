@@ -127,7 +127,7 @@ type
     IssuesProjectTogether,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
-    WelcomeIssuesFollowFailed);
+    WelcomeIssuesFollowFailed, IssueNotifyQuote);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -743,7 +743,8 @@ const
      'Weitere Arbeitskopie %s: andere Versionsverwaltung als die Haupt-Arbeitskopie, nicht mitverzweigt.',
      'Weitere Arbeitskopie %s: lokale Änderungen, nicht umgeschaltet.',
      'Weitere Arbeitskopie %s: keine Arbeitskopie gefunden.',
-     'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).'),
+     'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).',
+     '„%s“'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -807,7 +808,8 @@ const
      'Further working copy %s: different version control than the main working copy, not branched.',
      'Further working copy %s: local changes, not switched.',
      'Further working copy %s: no working copy found.',
-     'Further working copy %s: branch %s not created (%s).'));
+     'Further working copy %s: branch %s not created (%s).',
+     '“%s”'));
 
 { TAtlasMyIssuesMessages }
 

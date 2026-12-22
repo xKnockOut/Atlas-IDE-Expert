@@ -145,6 +145,8 @@ contains
   Atlas.IDE.Tracker.Issues.SprintLoad in 'Source\Issues\Atlas.IDE.Tracker.Issues.SprintLoad.pas',
   Atlas.IDE.Tracker.Issues.CommentPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas',
   Atlas.IDE.Tracker.Issues.NotifyPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.NotifyPlan.pas',
+  Atlas.IDE.Tracker.Issues.NotifyHistory in 'Source\Issues\Atlas.IDE.Tracker.Issues.NotifyHistory.pas',
+  Atlas.IDE.Tracker.Issues.IdeNotifyHistory in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdeNotifyHistory.pas',
   Atlas.IDE.Tracker.Issues.TestFetch in 'Source\Issues\Atlas.IDE.Tracker.Issues.TestFetch.pas',
   Atlas.IDE.Tracker.Issues.CiRepository in 'Source\Issues\Atlas.IDE.Tracker.Issues.CiRepository.pas',
   Atlas.IDE.Tracker.Issues.DevelopmentPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.DevelopmentPlan.pas',

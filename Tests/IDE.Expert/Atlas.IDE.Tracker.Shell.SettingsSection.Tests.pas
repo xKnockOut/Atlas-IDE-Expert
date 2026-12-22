@@ -162,6 +162,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyScope));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Attach), 'Anhängen (#1276)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.AttachLogFiles));
@@ -896,6 +897,7 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
+  Assert.AreEqual('30', ASection.General.View.NotifyHistoryDays.Text);
   Assert.AreEqual(1, ASection.General.View.NotifyScope.Choice);
   Assert.IsTrue(ASection.General.View.Attach.Checked);
   Assert.AreEqual('', ASection.General.View.AttachLogFiles.Text);
@@ -940,6 +942,7 @@ begin
   ASection.General.View.PreviewDevelopment.Checked := False;
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
+  ASection.General.View.NotifyHistoryDays.Text := ' 0 ';
   ASection.General.View.NotifyScope.Choice := 2;
 end;
 
@@ -983,6 +986,7 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
   Assert.AreEqual('watched', ASaved.IssuesNotifyScope);
 end;
 
@@ -1019,6 +1023,7 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
   Assert.AreEqual(2, ASection.General.View.NotifyScope.Choice);
+  Assert.AreEqual('0', ASection.General.View.NotifyHistoryDays.Text);
 end;
 
 procedure TTrackerSettingsSectionTests.SettingsRoundTrip;
