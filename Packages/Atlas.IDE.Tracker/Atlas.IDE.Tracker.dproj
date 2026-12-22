@@ -149,6 +149,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommitHook.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CurrentIssuePlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrors.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.BugDraft.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Connections.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Contract.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Files.pas"/>
@@ -290,6 +291,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrorSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueWork.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.KnownErrors.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueDrafts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesQuery.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueStart.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeLinkedStart.pas"/>
@@ -370,6 +372,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NoticeText.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsConnections.pas"/>

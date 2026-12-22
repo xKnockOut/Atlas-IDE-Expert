@@ -1456,11 +1456,12 @@ Settings: `debug.closeOpenedFiles`, `debug.previewTab`
 ## Debug: leak and crash reports (#74)
 
 - Copy a report, then Atlas > “Paste crash or leak report …” (also in the command palette): Atlas reads FastMM logs (FullDebugMode), the `ReportMemoryLeaksOnShutdown` message, reports from madExcept, EurekaLog 6/7 and JclDebug, and an exception message on its own (“Access violation at address … in module …”)
-- The message view shows the call stack of the crashed thread and the other threads, or the stack of each leak group (same class, same stack); lines in the project jump to the source on double-click
+- The tab “Atlas runtime report” of the message view shows the call stack of the crashed thread and the other threads, or the stack of each leak group (same class, same stack); lines in the project jump to the source on double-click
 - The editor shows diagnostics at the locations: a warning at the creation site of each leak group (“Leak: TStringList × 2 (40 bytes) is created here”), for a crash a warning at the crash site and hints at the other own lines of the stack; the source is the tool (FastMM, madExcept, …)
 - Stack lines without debug information are resolved through the map file next to the EXE of the Debug configuration (linker option “Map file: Detailed”); if the map does not match the EXE (different entry point or code size), Atlas says so
 - “Remove runtime report markers” removes the diagnostics again; a new report replaces the old one
 - AI assistants get the same analysis as the MCP tools `analyze_report` and `resolve_address`
+- “Create issue …” (#2643, `issues.create.fromCrash`): below the stack of the crashed thread and below each leak group with a location in the project, a double-click opens the “Create issue” dialog with a prefilled bug issue (see [IDE comfort](IDE-comfort.md#create-start-finish)). The line exists only while the issue tracker module is running; the tab follows at once when it comes or goes.
 - Issue draft (#2643): `analyze_report` with `issueDraft: true` also returns the title and Markdown of a bug issue – exception class, topmost own routine and message without addresses and paths in the title, the own frames as `File.pas:line`, the full stack folded, Atlas version and a template for steps, expected and actual; paths, user and computer names are left out
 
 ## Debug: reattach to process
@@ -1611,7 +1612,7 @@ Settings: `debug.exceptionRules` (default on); rules with a message also need `d
 ### Known errors from the issue tracker (#2460)
 
 - When the debugger stops at an exception, the issue tracker module looks for matching issues in the background: class and topmost own method, class and words of the message, method only (numbers, addresses, paths and quoted text do not count).
-- The exception bar shows up to four hits with state and assignee, resolved ones as “occurred again?”, plus “Open issue”, “Add as comment” (exception, own call stack, location, branch) or “Reopen …” and “New issue …” (prefilled).
+- The exception bar shows up to four hits with state and assignee, resolved ones as “occurred again?”, plus “Open issue”, “Add as comment” (exception, own call stack, location, branch) or “Reopen …” and “New issue …” (prefilled bug issue with the whole stack, `issues.create.fromCrash`).
 - The result is kept per signature for the session; the debugger never waits for the tracker. Without the issue tracker module the bar stays as before.
 
 Setting: `issues.debugKnownErrors` (default on)
