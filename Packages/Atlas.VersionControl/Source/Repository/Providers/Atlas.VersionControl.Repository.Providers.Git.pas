@@ -1075,8 +1075,8 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['log', '--first-parent', '--ancestry-path', '--reverse', '--format=%H %P', ARevision + '..' + cHead,
-    '--'], mOutput);
+  Result := Git(['log', '--first-parent', '--ancestry-path', '--reverse',
+    '--format=' + TAtlasGitParser.cParentsFormat, ARevision + '..' + cHead, '--'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
