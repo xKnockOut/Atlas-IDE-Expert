@@ -28,8 +28,7 @@ uses
   Atlas.Common.JsonRpc.ServerStatus,
   Atlas.Common.Semantics.ResolutionCoverage,
   Atlas.Common.Semantics.ResolutionCoverage.Memory,
-  Core.DocBrowser.TreeJob,
-  Core.Linter.FindingsKeys;
+  Core.DocBrowser.TreeJob;
 
 type
   /// <summary>Womit gezählt wird und wo das Gedächtnis liegt.</summary>
@@ -118,7 +117,8 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Gaps,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Semantics.ResolutionCoverage.Report;
+  Atlas.Common.Semantics.ResolutionCoverage.Report,
+  Core.Linter.FindingsKeys;
 
 type
 {$SCOPEDENUMS ON}

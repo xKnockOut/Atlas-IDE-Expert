@@ -5,9 +5,9 @@
 /// Damit nach einem Indexaufbau trotzdem nur zählt, was sich geändert hat, merkt sich dieses Gedächtnis je Unit die
 /// Zahlen und einen Schlüssel ihrer Eingaben. Den Schlüssel bildet der Aufrufer (Text, sichtbarer Teil der uses-Hülle,
 /// Bibliothek, Defines).
-/// - Ablage neben dem Index-Cache des Projekts (resolution-&lt;Format&gt;.atlasidx im selben Ordner): Die Endung ist die
-///   der Index-Caches, damit gelten Aufräumen, „Index löschen“ und --clear-cache auch dafür. Schreiben darf nur, wer
-///   die Sperre des Index-Caches hält.
+/// - Ablage neben dem Index-Cache des Projekts (resolution-&lt;Format&gt;.atlasidx im selben Ordner): Die Endung ist
+///   die der Index-Caches, damit gelten Aufräumen, „Index löschen“ und --clear-cache auch dafür. Schreiben darf nur,
+///   wer die Sperre des Index-Caches hält.
 /// - Format 1: JSON {"format", "units": [{"unit", "file", "key", "counts": [usages, sure, uncertain, unresolved,
 ///   Gründe in der Reihenfolge von TResolutionReason]}]}. Eine beschädigte oder fremde Datei ergibt ein leeres
 ///   Gedächtnis, ohne Meldung.
