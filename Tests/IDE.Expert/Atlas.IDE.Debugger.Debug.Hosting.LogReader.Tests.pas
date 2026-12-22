@@ -24,17 +24,26 @@ type
     procedure KeepsTheNewestLines;
     [Test]
     procedure ReadsWithoutFinishAndFreeStopsIt;
+    /// <summary>Ein Fehler beim Lesen beendet den Thread; was bis dahin kam, bleibt abholbar.</summary>
+    [Test]
+    procedure ErrorEndsReadingAndKeepsTheLines;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.IDE.Debugger.Debug.Contract.LogTail,
   Atlas.IDE.Debugger.Debug.Hosting.LogReader;
 
+const
+  /// <summary>Gruppe, bei der TFakeTail nicht lesen kann.</summary>
+  cBroken = '!';
+
 type
-  /// <summary>Logdatei, deren Zeilen feststehen: je Aufruf von Poll eine Gruppe.</summary>
+  /// <summary>Logdatei, deren Zeilen feststehen: je Aufruf von Poll eine Gruppe; bei der Gruppe cBroken scheitert das
+  /// Lesen.</summary>
   TFakeTail = class(TInterfacedObject, IAtlasLogTail)
   private
     FParts: TArray<string>;
@@ -69,6 +78,10 @@ begin
   begin
     ALines := TArray<string>.Create('nicht gestartet');
   end;
+  if (FNext < Length(FParts)) and (FParts[FNext] = cBroken) then
+  begin
+    raise EReadError.Create('gestört');
+  end;
   if FNext < Length(FParts) then
   begin
     ALines := ALines + FParts[FNext].Split(['|']);
@@ -91,10 +104,10 @@ begin
   Result := 'C:\Logs\app.log';
 end;
 
-/// <summary>Liest ATails bis zum Ende und liefert den Thread, der dann beendet ist.</summary>
-function FinishedReader(const ATails: TArray<IAtlasLogTail>): TAtlasIdeLogReader;
+/// <summary>Liest ATail bis zum Ende und liefert den Thread, der dann beendet ist.</summary>
+function FinishedReader(const ATail: IAtlasLogTail): TAtlasIdeLogReader;
 begin
-  Result := TAtlasIdeLogReader.Create(ATails);
+  Result := TAtlasIdeLogReader.Create(ATail);
   Result.Finish;
   Result.WaitFor;
 end;
@@ -111,7 +124,7 @@ procedure TAtlasIdeLogReaderTests.FinishReadsTheRest;
 var
   mReader: TAtlasIdeLogReader;
 begin
-  mReader := FinishedReader(TArray<IAtlasLogTail>.Create(Tail(TArray<string>.Create('a|b', 'c'), 'd')));
+  mReader := FinishedReader(Tail(TArray<string>.Create('a|b', 'c'), 'd'));
   try
     Assert.IsTrue(mReader.Finished);
     Assert.AreEqual('a|b|c|d', string.Join('|', mReader.TakeLines));
@@ -124,10 +137,9 @@ procedure TAtlasIdeLogReaderTests.StartsBeforeReading;
 var
   mReader: TAtlasIdeLogReader;
 begin
-  mReader := FinishedReader(TArray<IAtlasLogTail>.Create(Tail(TArray<string>.Create('a')),
-    Tail(TArray<string>.Create('b'))));
+  mReader := FinishedReader(Tail(TArray<string>.Create('a')));
   try
-    Assert.AreEqual('a|b', string.Join('|', mReader.TakeLines));
+    Assert.AreEqual('a', string.Join('|', mReader.TakeLines), 'nicht „nicht gestartet“');
   finally
     mReader.Free;
   end;
@@ -137,7 +149,7 @@ procedure TAtlasIdeLogReaderTests.TakeLinesEmptiesTheList;
 var
   mReader: TAtlasIdeLogReader;
 begin
-  mReader := FinishedReader(TArray<IAtlasLogTail>.Create(Tail(TArray<string>.Create('a'))));
+  mReader := FinishedReader(Tail(TArray<string>.Create('a')));
   try
     mReader.TakeLines;
     Assert.AreEqual('', string.Join('|', mReader.TakeLines));
@@ -150,7 +162,7 @@ procedure TAtlasIdeLogReaderTests.BlankLinesAreLeftOut;
 var
   mReader: TAtlasIdeLogReader;
 begin
-  mReader := FinishedReader(TArray<IAtlasLogTail>.Create(Tail(TArray<string>.Create('a||  |b'))));
+  mReader := FinishedReader(Tail(TArray<string>.Create('a||  |b')));
   try
     Assert.AreEqual('a|b', string.Join('|', mReader.TakeLines));
   finally
@@ -170,7 +182,7 @@ begin
   begin
     mLines[mIndex] := IntToStr(mIndex);
   end;
-  mReader := FinishedReader(TArray<IAtlasLogTail>.Create(Tail(TArray<string>.Create(string.Join('|', mLines)))));
+  mReader := FinishedReader(Tail(TArray<string>.Create(string.Join('|', mLines))));
   try
     mLines := mReader.TakeLines;
     Assert.AreEqual(TAtlasIdeLogReader.cMaxWaiting, Integer(Length(mLines)));
@@ -186,7 +198,7 @@ var
   mLines: TArray<string>;
   mTries: Integer;
 begin
-  mReader := TAtlasIdeLogReader.Create(TArray<IAtlasLogTail>.Create(Tail(TArray<string>.Create('a'))));
+  mReader := TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('a')));
   try
     mLines := nil;
     mTries := 0;
@@ -200,6 +212,20 @@ begin
     Assert.IsFalse(mReader.Finished, 'läuft bis zum Ende des Programms');
   finally
     // Ohne Finish: bricht das Warten ab.
+    mReader.Free;
+  end;
+end;
+
+procedure TAtlasIdeLogReaderTests.ErrorEndsReadingAndKeepsTheLines;
+var
+  mReader: TAtlasIdeLogReader;
+begin
+  mReader := TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('a|b', cBroken, 'c'), 'd'));
+  try
+    mReader.WaitFor;
+    Assert.IsTrue(mReader.Finished, 'auch ohne Finish');
+    Assert.AreEqual('a|b', string.Join('|', mReader.TakeLines));
+  finally
     mReader.Free;
   end;
 end;

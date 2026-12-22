@@ -25,12 +25,16 @@ type
     cMaxLines = 50;
     /// <summary>Stellen je Text höchstens.</summary>
     cLimit = 5;
+    /// <summary>So viele Texte warten höchstens auf eine Anfrage; darüber fallen die ältesten weg, sie sind nicht mehr
+    /// zu sehen.</summary>
+    cMaxWanted = 200;
     /// <summary>So viele Texte bleiben gemerkt; darüber beginnt der Zwischenspeicher neu.</summary>
     cMaxTexts = 5000;
   private
     /// <summary>Eigene Ausgabe-Routinen aus den Einstellungen.</summary>
     FRoutines: TArray<string>;
-    /// <summary>Text → gefundene Stellen; leer, wenn der Server keine kennt.</summary>
+    /// <summary>Text → gefundene Stellen; leer, wenn der Server keine kennt. Steht der Text auch in FWanted, sind sie
+    /// vorläufig.</summary>
     FKnown: TDictionary<string, TArray<TAtlasEventSite>>;
     /// <summary>Vorgemerkte Texte, zuletzt gesehene am Ende.</summary>
     FWanted: TList<string>;
@@ -38,9 +42,9 @@ type
     FPending: TArray<string>;
     /// <summary>Kennung der letzten Anfrage.</summary>
     FId: Integer;
-    /// <summary>Übernimmt die Stellen der Antwortzeile AItem zu einem Text der laufenden Anfrage; True, wenn es welche
-    /// gibt.</summary>
-    function AcceptLine(AItem: TJSONObject): Boolean;
+    /// <summary>Übernimmt die Stellen der Antwortzeile AItem zu einem Text der laufenden Anfrage; „keine Stelle“ nur,
+    /// wenn die Antwort endgültig ist (AComplete). True, wenn sich die Stellen geändert haben können.</summary>
+    function AcceptLine(AItem: TJSONObject; AComplete: Boolean): Boolean;
   public
     /// <summary>Leerer Zwischenspeicher ohne eigene Routinen.</summary>
     constructor Create;
@@ -55,7 +59,7 @@ type
     /// <inheritdoc/>
     function NextRequest(out ARequest: TAtlasEventSiteRequest): Boolean;
     /// <inheritdoc/>
-    function Accept(AId: Integer; const AJson: string): Boolean;
+    function Accept(AId: Integer; const AJson: string): TAtlasEventSiteAnswer;
     /// <inheritdoc/>
     procedure Clear;
     /// <summary>Text, nach dem der Server gefragt wird: erste nicht leere Zeile ohne Leerraum am Rand, bei der Art
@@ -67,6 +71,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Math,
   System.StrUtils,
   System.RegularExpressions,
   Atlas.Text.Json,
@@ -192,12 +197,18 @@ var
   mText: string;
 begin
   mText := TextOf(AEntry);
+  // „Wort.Wort“ im Text (Servername, Datei ohne Zeile, Unit.Routine) ist nur vielleicht ein Sprungziel.
   Result := (mText <> '') and not FKnown.ContainsKey(mText) and not MatchStr(mText, FPending) and
-    (AForce or (TAtlasEventJump.Find(AEntry.Text).Kind = TAtlasEventJumpKind.None));
-  if Result then
+    (AForce or (TAtlasEventJump.Find(AEntry.Text).Kind <> TAtlasEventJumpKind.FileLine));
+  if not Result then
   begin
-    FWanted.Remove(mText);
-    FWanted.Add(mText);
+    Exit;
+  end;
+  FWanted.Remove(mText);
+  FWanted.Add(mText);
+  if FWanted.Count > cMaxWanted then
+  begin
+    FWanted.DeleteRange(0, FWanted.Count - cMaxWanted);
   end;
 end;
 
@@ -205,6 +216,7 @@ function TAtlasEventSites.NextRequest(out ARequest: TAtlasEventSiteRequest): Boo
 var
   mItem: TJSONObject;
   mArguments: TJSONArray;
+  mFirst: Integer;
 begin
   ARequest := Default(TAtlasEventSiteRequest);
   Result := (FPending = nil) and (FWanted.Count > 0);
@@ -212,12 +224,9 @@ begin
   begin
     Exit;
   end;
-  if FWanted.Count > cMaxLines then
-  begin
-    FWanted.DeleteRange(0, FWanted.Count - cMaxLines);
-  end;
-  FPending := FWanted.ToArray;
-  FWanted.Clear;
+  mFirst := Max(0, FWanted.Count - cMaxLines);
+  FPending := Copy(FWanted.ToArray, mFirst, cMaxLines);
+  FWanted.DeleteRange(mFirst, Length(FPending));
   Inc(FId);
   ARequest.Id := FId;
   mItem := TJSONObject.Create;
@@ -229,26 +238,29 @@ begin
   ARequest.ArgumentsJson := TJsonBuild.TextAndFree(mArguments);
 end;
 
-function TAtlasEventSites.AcceptLine(AItem: TJSONObject): Boolean;
+function TAtlasEventSites.AcceptLine(AItem: TJSONObject; AComplete: Boolean): Boolean;
 var
   mText: string;
   mSites: TArray<TAtlasEventSite>;
 begin
   mText := TJsonRead.Text(AItem, 'text');
   mSites := SitesOf(TJsonRead.Objects(AItem, 'matches'));
-  Result := MatchStr(mText, FPending) and (mSites <> nil);
-  if MatchStr(mText, FPending) then
+  Result := False;
+  if MatchStr(mText, FPending) and (AComplete or (mSites <> nil)) then
   begin
+    // Auch eine vorläufige Stelle, die es doch nicht ist, muss aus der Liste.
+    Result := (mSites <> nil) or FKnown.ContainsKey(mText);
     FKnown.AddOrSetValue(mText, mSites);
   end;
 end;
 
-function TAtlasEventSites.Accept(AId: Integer; const AJson: string): Boolean;
+function TAtlasEventSites.Accept(AId: Integer; const AJson: string): TAtlasEventSiteAnswer;
 var
   mRoot, mItem: TJSONObject;
 begin
-  Result := False;
-  if (AId <> FId) or (FPending = nil) then
+  Result := Default(TAtlasEventSiteAnswer);
+  Result.Current := (AId = FId) and (FPending <> nil);
+  if not Result.Current then
   begin
     Exit;
   end;
@@ -258,16 +270,19 @@ begin
   end;
   mRoot := TJsonRead.ParseObject(AJson);
   try
-    // Ohne gelesene Units baut der Server seinen Index noch: „keine Stelle“ wäre voreilig.
-    if (mRoot <> nil) and (TJsonRead.Int(mRoot, 'units') > 0) then
+    // Ohne gelesene Units oder mit halbem Index wäre „keine Stelle“ voreilig.
+    Result.Complete := (TJsonRead.Int(mRoot, 'units') > 0) and not TJsonRead.Flag(mRoot, 'indexing');
+    for mItem in TJsonRead.Objects(mRoot, 'lines') do
     begin
-      for mItem in TJsonRead.Objects(mRoot, 'lines') do
-      begin
-        Result := AcceptLine(mItem) or Result;
-      end;
+      Result.Changed := AcceptLine(mItem, Result.Complete) or Result.Changed;
     end;
   finally
     mRoot.Free;
+  end;
+  if not Result.Complete then
+  begin
+    // Vorn: Was inzwischen zu sehen ist, geht vor.
+    FWanted.InsertRange(0, FPending);
   end;
   FPending := nil;
 end;

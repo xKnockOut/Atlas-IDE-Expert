@@ -249,11 +249,12 @@ begin
   TAtlasIdeDebugEventLog.AddEntry(TAtlasEventKind.Process, '',
     TAtlasEventLogStrings.Fmt(TAtlasEventLogTextId.DebugEventLogSessionStarted,
     [ExtractFileName(TAtlasIdeDebugSession.LaunchProject)]));
-  TAtlasIdeDebugEventLog.StartLogFiles;
   Watch;
   // Nur Zeilen ab jetzt; was das Fenster der IDE davor hatte, gehört zu früheren Läufen.
   GMirror.StartSession(TAtlasIdeDebugEventLog.FServices.Log);
   TAtlasIdeDebugEventLog.FTimer.Enabled := True;
+  // Zuletzt: Scheitert es (Profildatei, Makros), läuft das übrige Protokoll trotzdem.
+  TAtlasIdeDebugEventLog.StartLogFiles;
 end;
 
 procedure TAtlasIdeDebugEventLog.TListener.DebugEnded;
@@ -631,6 +632,12 @@ var
   mSession: TLspSession;
 begin
   mJump := TAtlasDebugEventLogSlot.Get.EventJumpFind(AEntry.Text);
+  // „Datei.pas(123)“ nennt die Stelle selbst; „Unit.Routine“ im Text ist nur eine Vermutung.
+  if (mJump.Kind = TAtlasEventJumpKind.Symbol) and TAtlasIdeEventLogSites.Shown(AEntry) then
+  begin
+    TAtlasIdeEventLogSites.Open(AEntry);
+    Exit;
+  end;
   mSession := nil;
   if (mJump.Kind = TAtlasEventJumpKind.Symbol) and Assigned(FServices.Session) then
   begin
@@ -640,7 +647,6 @@ begin
   begin
     Exit;
   end;
-  // „Datei.pas(123)“ nennt die Stelle selbst; „Unit.Routine“ im Text ist nur eine Vermutung.
   if (mJump.Kind <> TAtlasEventJumpKind.FileLine) and TAtlasIdeEventLogSites.CanOpen(AEntry) then
   begin
     TAtlasIdeEventLogSites.Open(AEntry);

@@ -1364,9 +1364,10 @@ Einstellung: `debug.objectMarks`
 
 **Spalte „Stelle“** (#4002): Nennt eine Ausgabe oder eine Zeile aus einer Logdatei keine Stelle selbst, sucht der Atlas-Server im Projekt den Aufruf, der den Text schreibt, auch wenn er mit `Format` oder `+` zusammengesetzt ist.
 
-- Doppelklick springt zur Stelle; gibt es mehrere gleich gute, steht „2 Stellen ▾“ da und der Doppelklick zeigt sie mit ihrer Quelltextzeile zur Auswahl
+- Doppelklick springt zur Stelle, auch wenn der Text eine Routine nennt; gibt es mehrere gleich gute, steht „2 Stellen ▾“ da und der Doppelklick zeigt sie mit ihrer Quelltextzeile zur Auswahl
 - gleicher Text geht vor Mustern mit Platzhaltern
 - Gesucht wird nur zu sichtbaren Zeilen, höchstens eine Anfrage gleichzeitig; gleiche Texte fragt Atlas einmal je Sitzung
+- Liest der Server das Projekt noch ein oder läuft er nicht, fragt Atlas alle fünf Sekunden noch einmal; bis dahin ist eine Stelle vorläufig
 - `OutputDebugString` gilt immer; eigene Logger nennt `debug.eventLog.outputRoutines`, etwa `TLogger.Info; TLogger.Warn; Log`
 
 **Logdateien mitlesen** (#4002): Der Knopf „Logdatei mitlesen …“ der Leiste öffnet die Liste der Logdateien zum aktiven Startprofil, ohne Profil zum Projekt.
@@ -1375,7 +1376,7 @@ Einstellung: `debug.objectMarks`
 - Profile der `.atlas` nennen die Dateien im Schlüssel `logFiles`, etwa `"logFiles": ["Logs\\app.log"]`; dort sind nur relative Pfade und Makros erlaubt
 - gelesen wird ab dem Start der Sitzung und nur, was seitdem dazukommt; jede Zeile steht mit der Art „Log“ im Protokoll und hat Filter, Farben und die Spalte „Stelle“ wie die Ausgaben
 - eine Datei, die es noch nicht gibt, liest Atlas ab ihrem Entstehen; nach Rotation oder Neuanlage geht es am Anfang der neuen Datei weiter
-- die Datei wird nur kurz und geteilt geöffnet, das Programm kann weiter schreiben, umbenennen und löschen; gelesen wird in einem eigenen Thread
+- die Datei wird nur kurz und geteilt geöffnet, das Programm kann weiter schreiben, umbenennen und löschen, außer es öffnet sie exklusiv; jede Datei liest ein eigener Thread, eine hängende Netzwerkdatei hält die anderen nicht auf
 - Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen
 
 Einstellungen: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`

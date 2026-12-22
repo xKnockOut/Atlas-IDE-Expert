@@ -1391,9 +1391,10 @@ Settings: `debug.breakpointSetPerBranch`
 
 **“Site” column** (#4002): when debug output or a line from a log file does not name a place itself, the Atlas server searches the project for the call that writes the text, even if it is built with `Format` or `+`.
 
-- Double-click jumps to the site; with several equally good ones it shows “2 sites ▾” and the double-click lists them with their source lines
+- Double-click jumps to the site, even if the text names a routine; with several equally good ones it shows “2 sites ▾” and the double-click lists them with their source lines
 - Equal text wins over patterns with placeholders
 - Atlas asks only for visible lines, one request at a time; equal texts are asked once per session
+- While the server is still reading the project or is not running, Atlas asks again every five seconds; until then a site is provisional
 - `OutputDebugString` always counts; name your own loggers in `debug.eventLog.outputRoutines`, for example `TLogger.Info; TLogger.Warn; Log`
 
 **Follow log files** (#4002): the button “Follow log file …” in the bar opens the list of log files for the active start profile, without a profile for the project.
@@ -1402,7 +1403,7 @@ Settings: `debug.breakpointSetPerBranch`
 - Profiles in `.atlas` name the files in the key `logFiles`, for example `"logFiles": ["Logs\\app.log"]`; only relative paths and macros are allowed there
 - Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
 - A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
-- The file is opened briefly and shared, so the program can go on writing, renaming and deleting it; reading runs in its own thread
+- The file is opened briefly and shared, so the program can go on writing, renaming and deleting it unless it opens the file exclusively; each file has its own reading thread, so a stuck network file does not hold up the others
 - Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
 
 Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`

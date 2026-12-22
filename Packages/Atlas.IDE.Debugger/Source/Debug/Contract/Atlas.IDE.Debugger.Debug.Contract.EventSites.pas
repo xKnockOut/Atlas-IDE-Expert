@@ -37,6 +37,17 @@ type
     ArgumentsJson: string;
   end;
 
+  /// <summary>Was eine Antwort des Servers gebracht hat.</summary>
+  TAtlasEventSiteAnswer = record
+    /// <summary>Sie gehört zur laufenden Anfrage; eine überholte ändert nichts.</summary>
+    Current: Boolean;
+    /// <summary>Stellen sind dazugekommen oder anders: Die Liste muss neu gezeichnet werden.</summary>
+    Changed: Boolean;
+    /// <summary>Endgültig. False ohne Antwort und solange der Server seinen Index aufbaut; die Texte sind dann wieder
+    /// vorgemerkt.</summary>
+    Complete: Boolean;
+  end;
+
   /// <summary>Zwischenspeicher der Ausgabestellen je Text; höchstens eine Anfrage ist unterwegs.</summary>
   IAtlasEventSites = interface
     ['{5B0C1E7A-9D42-4F16-8A3E-6C27F1D9B048}']
@@ -45,15 +56,15 @@ type
     procedure SetRoutines(const ARoutines: string);
     /// <summary>Stellen zu AEntry, gleiche Texte zuerst; False, solange der Server nicht geantwortet hat.</summary>
     function TryGet(const AEntry: TAtlasEventEntry; out ASites: TArray<TAtlasEventSite>): Boolean;
-    /// <summary>Merkt den Text von AEntry für die nächste Anfrage vor. AForce auch bei einem eigenen Sprungziel im
-    /// Text. False, wenn es nichts zu fragen gibt (andere Art, leer, schon bekannt).</summary>
+    /// <summary>Merkt den Text von AEntry für die nächste Anfrage vor. AForce auch, wenn der Text selbst Datei und
+    /// Zeile nennt. False, wenn es nichts zu fragen gibt (andere Art, leer, schon bekannt).</summary>
     function Want(const AEntry: TAtlasEventEntry; AForce: Boolean): Boolean;
-    /// <summary>Anfrage zu den zuletzt vorgemerkten Texten; ältere fallen weg (nicht mehr zu sehen). False ohne
-    /// Texte oder solange eine Anfrage läuft.</summary>
+    /// <summary>Anfrage zu den zuletzt vorgemerkten Texten; ältere kommen in die nächste. False ohne Texte oder
+    /// solange eine Anfrage läuft.</summary>
     function NextRequest(out ARequest: TAtlasEventSiteRequest): Boolean;
-    /// <summary>Antwort AJson zur Anfrage AId übernehmen; '' = keine Antwort, die Texte bleiben unbekannt. True, wenn
-    /// Stellen dazugekommen sind.</summary>
-    function Accept(AId: Integer; const AJson: string): Boolean;
+    /// <summary>Antwort AJson zur Anfrage AId übernehmen; '' = keine Antwort. Ohne Antwort und solange der Server
+    /// seinen Index aufbaut, merkt sie die Texte wieder vor.</summary>
+    function Accept(AId: Integer; const AJson: string): TAtlasEventSiteAnswer;
     /// <summary>Vergisst alle Stellen, Vormerkungen und die laufende Anfrage.</summary>
     procedure Clear;
   end;

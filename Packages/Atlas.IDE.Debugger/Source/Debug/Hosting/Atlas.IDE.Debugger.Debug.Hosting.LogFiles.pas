@@ -1,9 +1,9 @@
 ﻿/// <summary>Logdateien des Startprofils im Ereignisprotokoll: Mitlesen starten, Zeilen abholen, Liste bearbeiten.
 /// </summary>
 /// <remarks>
-/// Logdateien des Startprofils im Ereignisprotokoll (#4002): Beim Start der Sitzung liest ein Thread
-/// (TAtlasIdeLogReader) die Dateien des aktiven Profils ab ihrem Ende mit, nach dem Ende noch den Rest. Makros wie in
-/// den Projektoptionen, dazu OUTPUTDIR und OUTPUTPATH der Ausgabedatei. Ohne eingetragene Datei läuft nichts. Nur im
+/// Logdateien des Startprofils im Ereignisprotokoll (#4002): Beim Start der Sitzung liest je Datei des aktiven Profils
+/// ein Thread (TAtlasIdeLogReader) ab ihrem Ende mit, nach dem Ende der Sitzung noch den Rest. Makros wie in den
+/// Projektoptionen, dazu OUTPUTDIR und OUTPUTPATH der Ausgabedatei. Ohne eingetragene Datei läuft nichts. Nur im
 /// Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.LogFiles;
 
@@ -18,11 +18,11 @@ type
   /// <summary>Liest die Logdateien des Startprofils während der Debug-Sitzung mit.</summary>
   TAtlasIdeDebugLogFiles = class
   private class var
-    /// <summary>Lesende Threads: der dieser Sitzung und frühere, die ihren Rest noch lesen.</summary>
+    /// <summary>Lesende Threads: je Datei dieser Sitzung einer und frühere, die ihren Rest noch lesen.</summary>
     FReaders: TObjectList<TAtlasIdeLogReader>;
   public
     /// <summary>Liest ab jetzt die Logdateien zum Projekt der Sitzung mit; liefert je Datei eine Meldung für das
-    /// Protokoll. Läuft schon ein Thread, liest er nur noch seinen Rest.</summary>
+    /// Protokoll. Threads, die schon laufen, lesen nur noch ihren Rest.</summary>
     class function StartSession: TArray<string>; static;
     /// <summary>Die Sitzung ist beendet: den Rest noch lesen.</summary>
     class procedure EndSession; static;
@@ -135,7 +135,6 @@ class function TAtlasIdeDebugLogFiles.StartSession: TArray<string>;
 var
   mProject: string;
   mFile: TAtlasStartLogFile;
-  mTails: TArray<IAtlasLogTail>;
 begin
   Result := nil;
   EndSession;
@@ -144,22 +143,17 @@ begin
   begin
     Exit;
   end;
-  mTails := nil;
+  if FReaders = nil then
+  begin
+    FReaders := TObjectList<TAtlasIdeLogReader>.Create(True);
+  end;
   for mFile in TAtlasStartLogFiles.Resolve(ListOf(mProject), MacrosOf(mProject)) do
   begin
     Result := Result + [StartText(mFile)];
     if mFile.FileName <> '' then
     begin
-      mTails := mTails + [NewTail(mFile.FileName)];
+      FReaders.Add(TAtlasIdeLogReader.Create(NewTail(mFile.FileName)));
     end;
-  end;
-  if mTails <> nil then
-  begin
-    if FReaders = nil then
-    begin
-      FReaders := TObjectList<TAtlasIdeLogReader>.Create(True);
-    end;
-    FReaders.Add(TAtlasIdeLogReader.Create(mTails));
   end;
 end;
 

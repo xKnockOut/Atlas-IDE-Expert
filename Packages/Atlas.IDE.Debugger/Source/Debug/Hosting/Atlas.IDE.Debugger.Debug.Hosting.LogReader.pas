@@ -1,9 +1,9 @@
-﻿/// <summary>Thread, der Logdateien während einer Debug-Sitzung mitliest und die neuen Zeilen bereithält.</summary>
+﻿/// <summary>Thread, der eine Logdatei während einer Debug-Sitzung mitliest und die neuen Zeilen bereithält.</summary>
 /// <remarks>
-/// Lesender Thread zum Mitlesen von Logdateien (#4002): fragt alle cPollMs jede Datei nach neuen Zeilen
-/// (IAtlasLogTail) und legt sie in eine gesperrte Liste, die der Hauptthread mit TakeLines leert. So hält ein langsames
-/// Netzlaufwerk die IDE nicht an. Finish liest nach dem Ende des Programms noch, was da ist, und beendet den Thread.
-/// </remarks>
+/// Lesender Thread zum Mitlesen einer Logdatei (#4002): fragt sie alle cPollMs nach neuen Zeilen (IAtlasLogTail) und
+/// legt sie in eine gesperrte Liste, die der Hauptthread mit TakeLines leert. So hält ein langsames Netzlaufwerk weder
+/// die IDE noch die anderen Logdateien an, und ein Lesefehler beendet nur das Mitlesen dieser Datei. Finish liest nach
+/// dem Ende des Programms noch, was da ist, und beendet den Thread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.LogReader;
 
 interface
@@ -15,16 +15,16 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.LogTail;
 
 type
-  /// <summary>Thread, der mehrere Logdateien abfragt und neue Zeilen sammelt.</summary>
+  /// <summary>Thread, der eine Logdatei abfragt und neue Zeilen sammelt.</summary>
   TAtlasIdeLogReader = class(TThread)
   public const
-    /// <summary>Abstand, in dem die Dateien gelesen werden.</summary>
+    /// <summary>Abstand, in dem die Datei gelesen wird.</summary>
     cPollMs = 500;
     /// <summary>So viele Zeilen warten höchstens auf den Hauptthread; die ältesten fallen weg.</summary>
     cMaxWaiting = 20000;
   private
-    /// <summary>Eine Leseposition je Datei; nur im Thread benutzt.</summary>
-    FTails: TArray<IAtlasLogTail>;
+    /// <summary>Die Datei mit ihrer Leseposition; nur im Thread benutzt.</summary>
+    FTail: IAtlasLogTail;
     /// <summary>Schützt FLines.</summary>
     FLock: TCriticalSection;
     /// <summary>Gelesene Zeilen, noch nicht abgeholt.</summary>
@@ -35,18 +35,16 @@ type
     FFinishing: Boolean;
     /// <summary>Legt ALines für den Hauptthread bereit; leere Zeilen zählen nicht.</summary>
     procedure Append(const ALines: TArray<string>);
-    /// <summary>Liest jede Datei einmal; True, wenn eine sofort weitere Zeilen hat.</summary>
-    function PollAll: Boolean;
     /// <summary>Liest bis zum Finish bzw. Terminate.</summary>
     procedure Read;
   protected
-    /// <summary>Fragt die Dateien ab, bis Finish oder Terminate kommt.</summary>
+    /// <summary>Fragt die Datei ab, bis Finish oder Terminate kommt oder das Lesen scheitert.</summary>
     procedure Execute; override;
     /// <summary>Weckt den Thread, damit er sofort endet.</summary>
     procedure TerminatedSet; override;
   public
-    /// <summary>Liest ATails ab ihrem jetzigen Ende mit.</summary>
-    constructor Create(const ATails: TArray<IAtlasLogTail>);
+    /// <summary>Liest ATail ab ihrem jetzigen Ende mit.</summary>
+    constructor Create(const ATail: IAtlasLogTail);
     /// <summary>Bricht das Lesen ab und wartet auf den Thread.</summary>
     destructor Destroy; override;
     /// <summary>Das Programm ist beendet: den Rest lesen, dann endet der Thread (Finished).</summary>
@@ -63,9 +61,9 @@ uses
 
 { TAtlasIdeLogReader }
 
-constructor TAtlasIdeLogReader.Create(const ATails: TArray<IAtlasLogTail>);
+constructor TAtlasIdeLogReader.Create(const ATail: IAtlasLogTail);
 begin
-  FTails := ATails;
+  FTail := ATail;
   FLock := TCriticalSection.Create;
   FLines := TList<string>.Create;
   FWake := TEvent.Create(nil, False, False, '');
@@ -130,54 +128,33 @@ begin
   end;
 end;
 
-function TAtlasIdeLogReader.PollAll: Boolean;
-var
-  mTail: IAtlasLogTail;
-  mLines: TArray<string>;
-begin
-  Result := False;
-  for mTail in FTails do
-  begin
-    if not Terminated then
-    begin
-      Result := mTail.Poll(mLines) or Result;
-      Append(mLines);
-    end;
-  end;
-end;
-
 procedure TAtlasIdeLogReader.Read;
 var
-  mTail: IAtlasLogTail;
+  mLines: TArray<string>;
   mLast, mMore: Boolean;
 begin
-  for mTail in FTails do
-  begin
-    mTail.Start;
-  end;
+  FTail.Start;
   mLast := False;
   while not Terminated and not mLast do
   begin
     // Vor dem Lesen gemerkt: Was bis zum Ende des Programms geschrieben wurde, kommt so noch mit.
     mLast := FFinishing;
-    // Bis jede Datei zu Ende gelesen ist.
+    // Bis die Datei zu Ende gelesen ist.
     repeat
-      mMore := PollAll;
+      mMore := FTail.Poll(mLines);
+      Append(mLines);
     until Terminated or not mMore;
     if not mLast then
     begin
       FWake.WaitFor(cPollMs);
     end;
   end;
-  for mTail in FTails do
-  begin
-    Append(mTail.Flush);
-  end;
+  Append(FTail.Flush);
 end;
 
 procedure TAtlasIdeLogReader.Execute;
 begin
-  // Ein Fehler beim Lesen wird protokolliert; das Fenster zeigt dann nur bis dahin.
+  // Ein Fehler beim Lesen wird protokolliert; das Fenster zeigt diese Datei dann nur bis dahin.
   try
     Read;
   except

@@ -28,7 +28,8 @@ type
   public const
     /// <summary>So lange sammelt der Zeitgeber sichtbare Texte vor einer Anfrage.</summary>
     cDelayMs = 300;
-    /// <summary>Pause nach einer Anfrage ohne Antwort (Server aus oder beschäftigt).</summary>
+    /// <summary>Pause nach einer Anfrage ohne endgültige Antwort (Server aus, beschäftigt oder noch beim Index).
+    /// </summary>
     cRetryMs = 5000;
     /// <summary>Die erste Anfrage liest alle Projekt-Units.</summary>
     cTimeoutMs = 60000;
@@ -65,14 +66,16 @@ type
     FWaitingSince: UInt64;
     /// <summary>Startet den Zeitgeber, wenn er nicht schon läuft.</summary>
     class procedure Schedule; static;
-    /// <summary>Schickt die vorgemerkten Texte an den Server, wenn keine Anfrage läuft.</summary>
+    /// <summary>Schickt die vorgemerkten Texte an den Server, wenn keine Anfrage läuft; bei verborgenem Fenster erst,
+    /// wenn es wieder zu sehen ist.</summary>
     class procedure AskServer; static;
     /// <summary>Empfänger für die Antwort zur Anfrage AId von ASites; nach Release wirkungslos.</summary>
     class function Receiver(const ASites: IAtlasEventSites; AId: Integer): TProc<string>; static;
     /// <summary>Übernimmt die Antwort AJson zur Anfrage AId ('' = keine) und zeichnet neue Stellen.</summary>
     class procedure Answered(AId: Integer; const AJson: string); static;
-    /// <summary>Beendet ein wartendes Open nach einer Antwort (AAnswered) bzw. ohne.</summary>
-    class procedure FinishWaiting(AAnswered: Boolean); static;
+    /// <summary>Beendet ein wartendes Open, wenn seine Stelle bekannt ist, sonst mit dem Hinweis ANotFound ('' = weiter
+    /// warten, der Text war noch nicht in der Anfrage).</summary>
+    class procedure FinishWaiting(const ANotFound: string); static;
     /// <summary>Springt zur einzigen Stelle, zeigt das Menü bei mehreren, meldet, wenn es keine gibt.</summary>
     class procedure Choose(const ASites: TArray<TAtlasEventSite>); static;
     /// <summary>Menü mit ASites und Vorschau der Quelltextzeilen am gewählten Eintrag.</summary>
@@ -91,6 +94,8 @@ type
     /// <summary>Text der Spalte zu AEntry: '', „Unit:Zeile“ oder „n Stellen ▾“; merkt unbekannte Texte vor.
     /// </summary>
     class function CellText(const AEntry: TAtlasEventEntry): string; static;
+    /// <summary>Zeigt die Spalte zu AEntry eine Stelle?</summary>
+    class function Shown(const AEntry: TAtlasEventEntry): Boolean; static;
     /// <summary>Kann AEntry eine Ausgabestelle haben (Spalte an, vom Programm ausgegebener Text)?</summary>
     class function CanOpen(const AEntry: TAtlasEventEntry): Boolean; static;
     /// <summary>Springt zur Ausgabestelle von AEntry; ist sie unbekannt, fragt es den Server zuerst.</summary>
@@ -234,6 +239,13 @@ begin
   end;
 end;
 
+class function TAtlasIdeEventLogSites.Shown(const AEntry: TAtlasEventEntry): Boolean;
+var
+  mSites: TArray<TAtlasEventSite>;
+begin
+  Result := Enabled and FSites.TryGet(AEntry, mSites) and (mSites <> nil);
+end;
+
 class function TAtlasIdeEventLogSites.CanOpen(const AEntry: TAtlasEventEntry): Boolean;
 begin
   Result := Enabled and (AEntry.Kind in cAtlasEventSiteKinds);
@@ -271,7 +283,8 @@ var
   mRequest: TAtlasEventSiteRequest;
 begin
   FTimer.Enabled := False;
-  if not FSites.NextRequest(mRequest) then
+  // Verborgen fragt niemand; wieder zu sehen zeichnet die Liste ihre Zeilen und merkt sie neu vor.
+  if not TAtlasIdeDebugEventLogWindow.Visible or not FSites.NextRequest(mRequest) then
   begin
     Exit;
   end;
@@ -296,23 +309,36 @@ end;
 class procedure TAtlasIdeEventLogSites.Answered(AId: Integer; const AJson: string);
 var
   mFrame: TAtlasDebugEventLogFrame;
+  mAnswer: TAtlasEventSiteAnswer;
+  mNotFound: string;
 begin
+  mAnswer := FSites.Accept(AId, AJson);
+  if not mAnswer.Current then
+  begin
+    Exit;
+  end;
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
-  if FSites.Accept(AId, AJson) and (mFrame <> nil) then
+  if mAnswer.Changed and (mFrame <> nil) then
   begin
     mFrame.RedrawSites;
   end;
+  mNotFound := '';
   FTimer.Interval := cDelayMs;
-  if AJson = '' then
+  if not mAnswer.Complete then
   begin
     FTimer.Interval := cRetryMs;
+    mNotFound := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSiteIndexing);
+    if AJson = '' then
+    begin
+      mNotFound := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSiteNoServer);
+    end;
   end;
-  // Texte, die während der Anfrage dazugekommen sind.
+  // Texte, die noch warten oder während der Anfrage dazugekommen sind.
   Schedule;
-  FinishWaiting(AJson <> '');
+  FinishWaiting(mNotFound);
 end;
 
-class procedure TAtlasIdeEventLogSites.FinishWaiting(AAnswered: Boolean);
+class procedure TAtlasIdeEventLogSites.FinishWaiting(const ANotFound: string);
 var
   mSites: TArray<TAtlasEventSite>;
   mInTime: Boolean;
@@ -330,12 +356,12 @@ begin
       Choose(mSites);
     end;
   end
-  else if not AAnswered then
+  else if ANotFound <> '' then
   begin
     FWaitingSince := 0;
-    if Assigned(FMessage) then
+    if mInTime and Assigned(FMessage) then
     begin
-      FMessage(TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSiteNoServer));
+      FMessage(ANotFound);
     end;
   end;
 end;

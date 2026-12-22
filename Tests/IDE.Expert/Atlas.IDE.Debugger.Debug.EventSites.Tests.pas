@@ -24,15 +24,26 @@ type
     /// <summary>Von mehreren Mustern zählen nur die Stellen mit dem Muster des besten Treffers.</summary>
     [Test]
     procedure KeepsOnlySitesOfBestPattern;
-    /// <summary>Eigenes Sprungziel, andere Art, leerer Text: nichts zu fragen; erzwungen trotz Sprungziel.</summary>
+    /// <summary>Datei mit Zeile, andere Art, leerer Text: nichts zu fragen; erzwungen trotz Datei mit Zeile.</summary>
     [Test]
     procedure SkipsLinesWithOwnTarget;
-    /// <summary>Höchstens eine Anfrage unterwegs, höchstens fünfzig Texte, die zuletzt vorgemerkten.</summary>
+    /// <summary>„Wort.Wort“ im Text (Servername, Datei) ist kein Grund, nicht zu fragen.</summary>
+    [Test]
+    procedure AsksForLinesWithDottedWords;
+    /// <summary>Höchstens eine Anfrage unterwegs, höchstens fünfzig Texte, die zuletzt vorgemerkten; der Rest folgt.
+    /// </summary>
     [Test]
     procedure OneRequestWithNewestTexts;
-    /// <summary>Ohne Antwort oder ohne gelesene Units bleibt der Text offen und wird wieder gefragt.</summary>
+    /// <summary>Wer schnell blättert, füllt keine endlose Liste: Die ältesten Vormerkungen fallen weg.</summary>
+    [Test]
+    procedure OldestWaitingTextsAreDropped;
+    /// <summary>Ohne Antwort oder ohne gelesene Units wird der Text von selbst wieder gefragt.</summary>
     [Test]
     procedure FailedRequestAsksAgain;
+    /// <summary>Solange der Server den Index aufbaut, gelten Stellen nur vorläufig und werden noch einmal gefragt.
+    /// </summary>
+    [Test]
+    procedure AnswerFromGrowingIndexIsProvisional;
     /// <summary>Nach Clear bleibt die Antwort der alten Anfrage wirkungslos.</summary>
     [Test]
     procedure OutdatedAnswerIsIgnored;
@@ -97,6 +108,16 @@ var
 begin
   Assert.IsTrue(ASites.Want(Entry(AText), False), AText);
   Assert.IsTrue(ASites.NextRequest(mRequest), AText);
+  Result := ASites.Accept(mRequest.Id, AJson).Changed;
+end;
+
+/// <summary>Beantwortet die nächste Anfrage mit AJson; sie muss genau nach AText fragen.</summary>
+function Reply(const ASites: IAtlasEventSites; const AText, AJson: string): TAtlasEventSiteAnswer;
+var
+  mRequest: TAtlasEventSiteRequest;
+begin
+  Assert.IsTrue(ASites.NextRequest(mRequest), 'von selbst wieder gefragt: ' + AText);
+  Assert.IsTrue(mRequest.ArgumentsJson.StartsWith('[{"text":"' + AText + '",'), mRequest.ArgumentsJson);
   Result := ASites.Accept(mRequest.Id, AJson);
 end;
 
@@ -165,10 +186,19 @@ var
 begin
   mSites := TAtlasEventSites.Create;
   Assert.IsFalse(mSites.Want(Entry('Fehler in Main.pas(12)'), False), 'Datei und Zeile');
-  Assert.IsFalse(mSites.Want(Entry('Kunden.TKunde.Lies ruft'), False), 'Symbol');
   Assert.IsFalse(mSites.Want(Entry('   '), True), 'leer');
   Assert.IsFalse(mSites.Want(TAtlasEventEntry.Create(0, TAtlasEventKind.Module, '', 'x.dll geladen'), True), 'Modul');
-  Assert.IsTrue(mSites.Want(Entry('Kunden.TKunde.Lies ruft'), True), 'erzwungen');
+  Assert.IsTrue(mSites.Want(Entry('Fehler in Main.pas(12)'), True), 'erzwungen');
+end;
+
+procedure TAtlasEventSitesTests.AsksForLinesWithDottedWords;
+var
+  mSites: IAtlasEventSites;
+begin
+  mSites := TAtlasEventSites.Create;
+  Assert.IsTrue(mSites.Want(Entry('Verbindung zu fb.firma.local getrennt'), False), 'Servername');
+  Assert.IsTrue(mSites.Want(Entry('kunden.fdb geöffnet'), False), 'Datei ohne Zeile');
+  Assert.IsTrue(mSites.Want(Entry('Kunden.TKunde.Lies ruft'), False), 'Symbol');
 end;
 
 procedure TAtlasEventSitesTests.OneRequestWithNewestTexts;
@@ -185,27 +215,82 @@ begin
   Assert.IsTrue(mSites.Want(Entry('Zeile 3'), False), 'noch einmal gesehen: wieder vorn');
   Assert.IsTrue(mSites.NextRequest(mFirst));
   Assert.IsTrue(mFirst.ArgumentsJson.Contains('Zeile 52\nZeile 3"'), 'zuletzt vorgemerkte am Ende');
-  Assert.IsFalse(mFirst.ArgumentsJson.Contains('Zeile 1\n'), 'älteste fallen weg');
-  Assert.IsFalse(mFirst.ArgumentsJson.Contains('Zeile 2\n'), 'älteste fallen weg');
+  Assert.IsFalse(mFirst.ArgumentsJson.Contains('Zeile 1\n'), 'älteste später');
+  Assert.IsFalse(mFirst.ArgumentsJson.Contains('Zeile 2\n'), 'älteste später');
   Assert.IsFalse(mSites.Want(Entry('Zeile 52'), False), 'schon gefragt');
   Assert.IsTrue(mSites.Want(Entry('neu'), False));
   Assert.IsFalse(mSites.NextRequest(mSecond), 'eine Anfrage läuft');
   mSites.Accept(mFirst.Id, Answer('Zeile 52', ''));
   Assert.IsTrue(mSites.NextRequest(mSecond));
-  Assert.AreEqual('[{"text":"neu","limit":5,"outputRoutines":[]}]', mSecond.ArgumentsJson);
+  Assert.AreEqual('[{"text":"Zeile 1\nZeile 2\nneu","limit":5,"outputRoutines":[]}]', mSecond.ArgumentsJson);
+end;
+
+procedure TAtlasEventSitesTests.OldestWaitingTextsAreDropped;
+var
+  mSites: IAtlasEventSites;
+  mRequest: TAtlasEventSiteRequest;
+  mIndex, mRequests: Integer;
+begin
+  mSites := TAtlasEventSites.Create;
+  for mIndex := 0 to TAtlasEventSites.cMaxWanted do
+  begin
+    mSites.Want(Entry('Zeile ' + IntToStr(mIndex) + '.'), False);
+  end;
+  mRequests := 0;
+  while mSites.NextRequest(mRequest) do
+  begin
+    Inc(mRequests);
+    Assert.IsFalse(mRequest.ArgumentsJson.Contains('Zeile 0.'), 'die älteste');
+    mSites.Accept(mRequest.Id, Answer('Zeile 1.', ''));
+  end;
+  Assert.AreEqual(TAtlasEventSites.cMaxWanted div TAtlasEventSites.cMaxLines, mRequests);
 end;
 
 procedure TAtlasEventSitesTests.FailedRequestAsksAgain;
 var
   mSites: IAtlasEventSites;
   mFound: TArray<TAtlasEventSite>;
+  mRequest: TAtlasEventSiteRequest;
+  mAnswer: TAtlasEventSiteAnswer;
 begin
   mSites := TAtlasEventSites.Create;
-  Assert.IsFalse(Learn(mSites, 'Hallo', ''));
+  mSites.Want(Entry('Hallo'), False);
+  mAnswer := Reply(mSites, 'Hallo', '');
+  Assert.IsTrue(mAnswer.Current);
+  Assert.IsFalse(mAnswer.Complete, 'keine Antwort');
   Assert.IsFalse(mSites.TryGet(Entry('Hallo'), mFound), 'keine Antwort');
-  Assert.IsFalse(Learn(mSites, 'Hallo', '{"units":0,"patterns":0,"lines":[{"text":"Hallo","matches":[]}]}'));
+  mAnswer := Reply(mSites, 'Hallo', '{"units":0,"patterns":0,"lines":[{"text":"Hallo","matches":[]}]}');
+  Assert.IsFalse(mAnswer.Complete, 'Index noch leer');
   Assert.IsFalse(mSites.TryGet(Entry('Hallo'), mFound), 'Index noch leer');
-  Assert.IsTrue(Learn(mSites, 'Hallo', Answer('Hallo', Match('Hallo', 'A.pas', 1))));
+  mAnswer := Reply(mSites, 'Hallo', Answer('Hallo', Match('Hallo', 'A.pas', 1)));
+  Assert.IsTrue(mAnswer.Changed);
+  Assert.IsTrue(mAnswer.Complete);
+  Assert.IsFalse(mSites.NextRequest(mRequest), 'beantwortet');
+end;
+
+procedure TAtlasEventSitesTests.AnswerFromGrowingIndexIsProvisional;
+const
+  cGrowing = '{"units":2,"patterns":9,"indexing":true,"lines":[{"text":"Hallo","matches":[%s]}]}';
+var
+  mSites: IAtlasEventSites;
+  mFound: TArray<TAtlasEventSite>;
+  mAnswer: TAtlasEventSiteAnswer;
+begin
+  mSites := TAtlasEventSites.Create;
+  mSites.Want(Entry('Hallo'), False);
+  mAnswer := Reply(mSites, 'Hallo', Format(cGrowing, ['']));
+  Assert.IsFalse(mAnswer.Changed);
+  Assert.IsFalse(mAnswer.Complete);
+  Assert.IsFalse(mSites.TryGet(Entry('Hallo'), mFound), '„keine Stelle“ wäre voreilig');
+  mAnswer := Reply(mSites, 'Hallo', Format(cGrowing, [Match('%s', 'A.pas', 1)]));
+  Assert.IsTrue(mAnswer.Changed, 'schon zeigen');
+  Assert.IsTrue(mSites.TryGet(Entry('Hallo'), mFound));
+  Assert.AreEqual('A:2', mFound[0].Place);
+  mAnswer := Reply(mSites, 'Hallo', Answer('Hallo', Match('Hallo', 'B.pas', 7)));
+  Assert.IsTrue(mAnswer.Changed);
+  Assert.IsTrue(mAnswer.Complete);
+  Assert.IsTrue(mSites.TryGet(Entry('Hallo'), mFound));
+  Assert.AreEqual('B:8', mFound[0].Place, 'die bessere Stelle aus dem ganzen Projekt');
 end;
 
 procedure TAtlasEventSitesTests.OutdatedAnswerIsIgnored;
@@ -220,9 +305,9 @@ begin
   mSites.Clear;
   mSites.Want(Entry('Hallo'), False);
   Assert.IsTrue(mSites.NextRequest(mNew), 'Clear vergisst die laufende Anfrage');
-  Assert.IsFalse(mSites.Accept(mOld.Id, Answer('Hallo', Match('Hallo', 'Alt.pas', 1))));
+  Assert.IsFalse(mSites.Accept(mOld.Id, Answer('Hallo', Match('Hallo', 'Alt.pas', 1))).Current);
   Assert.IsFalse(mSites.TryGet(Entry('Hallo'), mFound));
-  Assert.IsTrue(mSites.Accept(mNew.Id, Answer('Hallo', Match('Hallo', 'Neu.pas', 1))));
+  Assert.IsTrue(mSites.Accept(mNew.Id, Answer('Hallo', Match('Hallo', 'Neu.pas', 1))).Changed);
   Assert.IsTrue(mSites.TryGet(Entry('Hallo'), mFound));
   Assert.AreEqual('Neu:2', mFound[0].Place);
 end;

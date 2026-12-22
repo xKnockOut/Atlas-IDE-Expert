@@ -18,6 +18,8 @@ type
     FBytes: TBytes;
     /// <summary>Die Datei fehlt oder ist gesperrt.</summary>
     FMissing: Boolean;
+    /// <summary>Die Datei nennt ihre Länge, liefert aber keine Bytes (Netzlaufwerk hakt).</summary>
+    FUnreadable: Boolean;
     /// <summary>Mitlesen der Datei aus FBytes, noch nicht gestartet.</summary>
     function NewTail: IAtlasLogTail;
     /// <summary>Hängt AText in UTF-8 an.</summary>
@@ -48,6 +50,8 @@ type
     [Test]
     procedure LockedFileContinuesWhereItWas;
     [Test]
+    procedure UnreadableFileIsNotTakenForANewOne;
+    [Test]
     procedure DetectsUtf8AndCodePagePerLine;
     [Test]
     procedure LargeGrowthComesInParts;
@@ -63,12 +67,35 @@ const
   cFileName = 'C:\Log\kasse.log';
   cWesternCodePage = 1252;
 
+type
+  /// <summary>Leere Datei, die eine andere Länge nennt.</summary>
+  TClaimingStream = class(TBytesStream)
+  private
+    FClaimed: Int64;
+  protected
+    function GetSize: Int64; override;
+  public
+    constructor Create(AClaimed: Int64);
+  end;
+
+constructor TClaimingStream.Create(AClaimed: Int64);
+begin
+  inherited Create(nil);
+  FClaimed := AClaimed;
+end;
+
+function TClaimingStream.GetSize: Int64;
+begin
+  Result := FClaimed;
+end;
+
 { TAtlasLogTailTests }
 
 procedure TAtlasLogTailTests.Setup;
 begin
   FBytes := nil;
   FMissing := False;
+  FUnreadable := False;
 end;
 
 procedure TAtlasLogTailTests.TearDown;
@@ -83,7 +110,11 @@ begin
     begin
       Assert.AreEqual(cFileName, AFileName);
       Result := nil;
-      if not FMissing then
+      if FUnreadable then
+      begin
+        Result := TClaimingStream.Create(Length(FBytes));
+      end
+      else if not FMissing then
       begin
         Result := TBytesStream.Create(FBytes);
       end;
@@ -195,6 +226,22 @@ begin
   Assert.AreEqual('', Lines(mTail));
   Replace('neu'#10);
   Assert.AreEqual('letzte Worte|neu', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.UnreadableFileIsNotTakenForANewOne;
+var
+  mTail: IAtlasLogTail;
+  mLines: TArray<string>;
+begin
+  Append('gestern'#10);
+  mTail := NewTail;
+  mTail.Start;
+  FUnreadable := True;
+  Assert.IsFalse(mTail.Poll(mLines));
+  Assert.AreEqual(0, Integer(Length(mLines)));
+  FUnreadable := False;
+  Append('heute'#10);
+  Assert.AreEqual('heute', Lines(mTail), 'nicht noch einmal von vorn');
 end;
 
 procedure TAtlasLogTailTests.LockedFileContinuesWhereItWas;

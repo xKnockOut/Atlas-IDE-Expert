@@ -42,8 +42,9 @@ type
     FFirstLine: Boolean;
     /// <summary>Beginnt am Anfang der Datei neu.</summary>
     procedure Restart;
-    /// <summary>Ist AStream noch die Datei, die bis FPosition gelesen ist?</summary>
-    function Continues(AStream: TStream): Boolean;
+    /// <summary>Liest aus AStream mit ASize Bytes die Marke vor FPosition nach AMark. False, wenn die Datei sie nicht
+    /// hergibt, obwohl sie lang genug ist (gerade nicht lesbar).</summary>
+    function TryReadMark(AStream: TStream; ASize: Int64; out AMark: TBytes): Boolean;
     /// <summary>Merkt die letzten Bytes aus FMark und den ACount Bytes in ABytes.</summary>
     procedure Remember(const ABytes: TBytes; ACount: Integer);
   public
@@ -143,10 +144,15 @@ begin
   end;
 end;
 
-function TAtlasLogTail.Continues(AStream: TStream): Boolean;
+function TAtlasLogTail.TryReadMark(AStream: TStream; ASize: Int64; out AMark: TBytes): Boolean;
 begin
-  Result := (AStream.Size >= FPosition) and
-    SameBytes(FMark, ReadAt(AStream, FPosition - Length(FMark), Length(FMark)));
+  AMark := nil;
+  Result := True;
+  if ASize >= FPosition then
+  begin
+    AMark := ReadAt(AStream, FPosition - Length(FMark), Length(FMark));
+    Result := Length(AMark) = Length(FMark);
+  end;
 end;
 
 procedure TAtlasLogTail.Remember(const ABytes: TBytes; ACount: Integer);
@@ -161,7 +167,8 @@ end;
 function TAtlasLogTail.Poll(out ALines: TArray<string>): Boolean;
 var
   mStream: TStream;
-  mBytes: TBytes;
+  mSize: Int64;
+  mMark, mBytes: TBytes;
   mNew: TArray<string>;
 begin
   Result := False;
@@ -172,15 +179,21 @@ begin
     Exit;
   end;
   try
-    if not Continues(mStream) then
+    // Einmal gefragt: Die Datei kann während des Lesens wachsen oder geleert werden.
+    mSize := mStream.Size;
+    if not TryReadMark(mStream, mSize, mMark) then
+    begin
+      Exit;
+    end;
+    if (mSize < FPosition) or not SameBytes(FMark, mMark) then
     begin
       // Rotiert oder neu angelegt: Was von der alten Datei noch angefangen war, ist jetzt vollständig.
       ALines := Flush;
       Restart;
     end;
-    mBytes := ReadAt(mStream, FPosition, Min(cMaxBytes, mStream.Size - FPosition));
+    mBytes := ReadAt(mStream, FPosition, Max(0, Min(cMaxBytes, mSize - FPosition)));
     Inc(FPosition, Length(mBytes));
-    Result := (mBytes <> nil) and (mStream.Size > FPosition);
+    Result := (mBytes <> nil) and (mSize > FPosition);
   finally
     mStream.Free;
   end;

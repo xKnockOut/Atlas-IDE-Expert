@@ -19,6 +19,7 @@ type
     DebugEventLogSessionStarted, DebugEventLogSessionEnded, DebugEventLogModuleLoaded, DebugEventLogModuleUnloaded,
     DebugEventLogThreadStarted, DebugEventLogThreadEnded, DebugEventLogSaved,
     DebugEventLogColumnSite, DebugEventLogSites, DebugEventLogNoSite, DebugEventLogSiteNoServer,
+    DebugEventLogSiteIndexing,
     DebugEventLogKindLog, LogFilesButton, LogFilesTitle, LogFilesProfile, LogFilesNoProfile, LogFilesTeam,
     LogFilesHint, LogFilesUnknownMacro, LogFilesChoose, LogFilesFileTypes, LogFilesSave, LogFilesCancel,
     LogFilesFollowing, LogFilesSkipped, LogFilesNoProject, LogFilesNotSaved);
@@ -75,6 +76,7 @@ const
      '%d Stellen ▾',
      'Atlas: Keine Ausgabestelle zu dieser Zeile gefunden. Eigene Ausgabe-Routinen: Einstellungen, Debuggen.',
      'Atlas: Ausgabestelle nicht gesucht, der Server läuft nicht.',
+     'Atlas: Ausgabestelle noch nicht gefunden, der Server liest das Projekt noch ein.',
      'Log',
      'Logdatei mitlesen …',
      'Atlas: Logdateien mitlesen',
@@ -127,6 +129,7 @@ const
      '%d sites ▾',
      'Atlas: No code found that writes this line. Own output routines: settings, Debugging.',
      'Atlas: Output site not searched, the server is not running.',
+     'Atlas: Output site not found yet, the server is still reading the project.',
      'Log',
      'Follow log file …',
      'Atlas: Follow log files',
