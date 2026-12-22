@@ -424,7 +424,6 @@ Atlas.Plugin.Problems.Refresh.Tests
 Atlas.Plugin.Problems.ScopeProjects.Tests
 # Atlas.Plugin.Projects
 Atlas.Plugin.Projects.Contract.Tests
-Atlas.Plugin.Projects.Matching.Tests
 Atlas.Plugin.Projects.UnitRename.Tests
 Atlas.Plugin.Projects.VersionControl.Tests
 # Atlas.Plugin.Registration
@@ -839,6 +838,7 @@ Atlas.Text.TestRunFile.Tests
 Atlas.Text.SelfTestFile.Tests
 Atlas.Text.IdeContext.Tests
 Atlas.Text.AssistantOrigin.Tests
+Atlas.Text.ProjectMatching.Tests
 Atlas.Text.Xml.Tests
 Atlas.Text.Coverage.Tests
 Atlas.Text.UpdateRun.Tests
@@ -1341,6 +1341,8 @@ Core.BreakingChange.Blocks.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Tests
 Core.MergeRisks.Tests
+Core.VcsProjects.Tests
+Core.Linter.MergeRisks.Tests
 Core.CoverageMeasure.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.RuleGaps.Tests
@@ -2475,6 +2477,7 @@ Shell.Composition.Refactorings.Editing.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.StatusPage.Tests
+Shell.Composition.MergeRisks.Tests
 Shell.Composition.SearchCommands.Tests
 Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests

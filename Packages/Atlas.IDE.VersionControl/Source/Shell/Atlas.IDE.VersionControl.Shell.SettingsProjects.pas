@@ -244,7 +244,7 @@ uses
   System.StrUtils,
   Vcl.Graphics,
   Vcl.Dialogs,
-  Atlas.Plugin.Projects.Matching,
+  Atlas.Text.ProjectMatching,
   Atlas.IDE.VersionControl.Shell.SettingsKind,
   Atlas.IDE.VersionControl.Shell.SettingsProject,
   Atlas.Vcl.Theme.Service,

@@ -35,8 +35,8 @@ type
     /// der Meldung und der Zeile, nur soweit die Units des Stands sie deklarieren (nicht B, Integer).</summary>
     [Test]
     procedure NamesRelatedDeclarationsOfTheState;
-    /// <summary>Die Regeln prüfen gegen die Kopie des Index mit den Units des Stands, mit dem Pfad relativ zum
-    /// Arbeitsordner.</summary>
+    /// <summary>Nur die Compiler-Regeln prüfen, gegen die Kopie des Index mit den Units des Stands und mit dem Pfad
+    /// relativ zum Arbeitsordner.</summary>
     [Test]
     procedure ChecksRulesOverStateIndex;
   end;
@@ -64,12 +64,13 @@ type
   public
     Index: ISymbolIndex;
     RelativePath: string;
+    Rules: TArray<string>;
     /// <summary>Weitere Treffer in Nutzer.pas.</summary>
     More: TArray<TRuleFinding>;
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
   end;
@@ -88,14 +89,15 @@ begin
   Result := nil;
 end;
 
-function TFakeRuleChecks.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-  const ASettings: TServerSettings): TArray<TRuleFinding>;
+function TFakeRuleChecks.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName,
+  ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
 begin
   Result := nil;
   if ARelativePath = 'Nutzer.pas' then
   begin
     Index := AIndex;
     RelativePath := ARelativePath;
+    Rules := ARules;
     // Zeile 9 (ab 0: 8): "  Melde(1);".
     Result := [RuleFinding('argument-count-mismatch', 8, 2), RuleFinding('redundant-assigned-free', 8, 2),
       RuleFinding('unresolved-identifier', 8, 2)];
@@ -294,6 +296,7 @@ begin
   mChecks := mFake;
   CheckWith(NewIndex, mChecks, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings);
   Assert.AreEqual('Nutzer.pas', mFake.RelativePath);
+  Assert.Contains(string.Join(',', mFake.Rules), 'type-mismatch');
   Assert.IsNotNull(mFake.Index);
   Assert.IsTrue(mFake.Index.FindFile('/repo/Nutzer.pas', mUnit));
 end;
