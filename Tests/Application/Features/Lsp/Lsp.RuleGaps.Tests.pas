@@ -93,6 +93,11 @@ type
     /// <summary>Ohne Aktion, mit unbekannter Aktion und collect ohne Meldungen: InvalidParams.</summary>
     [Test]
     procedure WrongArgumentsAreInvalidParams;
+    /// <summary>20000 gespeicherte Lücken eines Codes: list, remove und add enden vor der Zeitgrenze einer Anfrage
+    /// (10 s).</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure TwentyThousandGapsStayFast;
   end;
 
 implementation
@@ -100,8 +105,11 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.Diagnostics,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapReport,
   Atlas.Tests.RuleGapSample,
   Lsp.Baseline;
 
@@ -289,7 +297,7 @@ begin
     Assert.AreEqual('neu', TJsonRead.Text(mGroup, 'example'));
     Assert.AreEqual('13', TJsonRead.Text(mGroup, 'delphi'));
     Assert.AreEqual(Double(FNow), Double(TJsonRead.IsoTime(mGroup, 'last', True)), 0.0001);
-    Assert.Contains(TJsonRead.Text(mGroup, 'draft'), '## E9999: neu');
+    Assert.Contains(TJsonRead.Text(mGroup, 'draft'), '## E9999: `neu`');
     mSite := TJsonRead.Objects(mGroup, 'sites')[0];
     Assert.AreEqual('C:\Src\Main.pas', TJsonRead.Text(mSite, 'file'));
     Assert.AreEqual(3, TJsonRead.Int(mSite, 'line'));
@@ -466,6 +474,57 @@ begin
         Assert.AreEqual(Integer(TJsonRpcErrorCode.cInvalidParams), E.Code, mArguments);
       end;
     end;
+  end;
+end;
+
+/// <summary>Speicher mit ACount Lücken zu W1036 in 100 Dateien.</summary>
+function LargeStore(ACount: Integer): string;
+var
+  mGaps: TArray<TRuleGap>;
+  mIndex: Integer;
+begin
+  SetLength(mGaps, ACount);
+  for mIndex := 0 to High(mGaps) do
+  begin
+    mGaps[mIndex].Code := 'W1036';
+    mGaps[mIndex].Text := Format('Variable ''mValue%d'' might not have been initialized', [mIndex]);
+    mGaps[mIndex].FileName := Format('C:\Src\Unit%d.pas', [mIndex mod 100]);
+    mGaps[mIndex].Line := mIndex div 100 + 1;
+    mGaps[mIndex].Snippet := 'Inc(mValue);';
+    mGaps[mIndex].DelphiVersion := '13';
+    mGaps[mIndex].Date := 46000.25;
+  end;
+  Result := TRuleGapReport.Json(mGaps);
+end;
+
+procedure TLspRuleGapsTests.TwentyThousandGapsStayFast;
+const
+  cGaps = 20000;
+  cMessages = 200;
+  // Großzügig für langsame Rechner; mit quadratischem Aufbau dauerten die drei Anfragen über 100 s.
+  cLimitMs = 15000;
+var
+  mAdd: TStringBuilder;
+  mWatch: TStopwatch;
+  mIndex: Integer;
+begin
+  FFiles.Add(cStore, LargeStore(cGaps));
+  mAdd := TStringBuilder.Create('[{"action": "add", "messages": [');
+  try
+    for mIndex := 1 to cMessages do
+    begin
+      mAdd.AppendFormat('{"code": "W1036", "message": "a", "file": "C:\\Src\\Main.pas", "line": %d},', [mIndex]);
+    end;
+    mAdd.Length := mAdd.Length - 1;
+    mAdd.Append(']}]');
+    mWatch := TStopwatch.StartNew;
+    Assert.AreEqual(Format('W1036:%d', [cGaps]), Codes(cList));
+    Assert.AreEqual(Format('W1036:%d', [cGaps - 1]), Codes('[{"action": "remove", "code": "W1036", ' +
+      '"file": "C:\\Src\\Unit0.pas", "line": 1, "message": "Variable ''mValue0'' might not have been initialized"}]'));
+    Assert.AreEqual(Format('W1036:%d', [cGaps + cMessages - 1]), Codes(mAdd.ToString));
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  finally
+    mAdd.Free;
   end;
 end;
 

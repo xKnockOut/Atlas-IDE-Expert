@@ -73,6 +73,10 @@ type
     procedure SelectionSurvivesReload;
     [Test]
     procedure ClearAsksFirst;
+    /// <summary>Ist die Liste nicht zu lesen (Zeitgrenze, defekter Speicher), lässt sich der Speicher trotzdem
+    /// leeren.</summary>
+    [Test]
+    procedure ClearWorksAfterFailedList;
     /// <summary>Nur eine Anfrage an den Speicher zugleich, sonst zeigt der Dialog einen überholten Stand: Endet
     /// währenddessen ein Bau, liest er danach neu.</summary>
     [Test]
@@ -352,6 +356,17 @@ begin
   FConfirm := True;
   FDialog.View.ClearButton.Click;
   Assert.AreEqual('[{"action":"clear"}]', FArguments);
+end;
+
+procedure TAtlasRuleGapDialogTests.ClearWorksAfterFailedList;
+begin
+  Load('');
+  Assert.IsTrue(FDialog.View.ClearButton.Enabled, 'nach einer gescheiterten Liste');
+  FConfirm := True;
+  FDialog.View.ClearButton.Click;
+  Assert.AreEqual('[{"action":"clear"}]', FArguments);
+  Answer(cEmpty);
+  Assert.IsFalse(FDialog.View.ClearButton.Enabled, 'leer: nichts zu löschen');
 end;
 
 procedure TAtlasRuleGapDialogTests.ReloadWaitsForTheOpenRequest;

@@ -325,17 +325,11 @@ end;
 function TLspRuleGaps.Add(const AArguments: TJSONObject): TJSONObject;
 var
   mGaps, mNew: TArray<TRuleGap>;
-  mGap: TRuleGap;
 begin
   mNew := TRuleGapScan.Unconditional(RequestOf(AArguments));
   System.TMonitor.Enter(GStoreLock);
   try
-    mGaps := Stored;
-    for mGap in mNew do
-    begin
-      mGaps := TRuleGaps.Without(mGaps, mGap);
-    end;
-    mGaps := mGaps + mNew;
+    mGaps := TRuleGaps.Without(Stored, mNew) + mNew;
     Save(mGaps);
   finally
     System.TMonitor.Exit(GStoreLock);
@@ -359,7 +353,7 @@ begin
   end;
   System.TMonitor.Enter(GStoreLock);
   try
-    mGaps := TRuleGaps.Without(Stored, mSite);
+    mGaps := TRuleGaps.Without(Stored, TArray<TRuleGap>.Create(mSite));
     Save(mGaps);
   finally
     System.TMonitor.Exit(GStoreLock);
