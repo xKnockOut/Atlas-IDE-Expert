@@ -2,7 +2,8 @@
 /// <remarks>
 /// Gesetzte Doku in voller Höhe (Beschreibung, Kommentar, Vorschau des
 /// Kommentar-Editors, #1264): Links, Auswahl mit Strg+C und Kästchen von
-/// Checklisten (#1273, TaskHint/TasksLocked). Eigene Unit, damit Issue-Ansicht
+/// Checklisten (#1273, Hints/TasksLocked) mit den Marken ihrer Tests und
+/// Rechtsklick auf einen Punkt (#2644, Hints/OnTaskMenu). Eigene Unit, damit Issue-Ansicht
 /// und Kommentar-Editor sie nutzen, ohne sich gegenseitig einzubinden (#1450).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.DocBox;
 
@@ -11,6 +12,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   Winapi.Messages,
   Vcl.Controls,
   Vcl.Graphics,
@@ -20,6 +22,20 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
+  /// <summary>Kontextmenü des Checklisten-Punkts ATask an der Bildschirmposition APoint verlangt; False ohne eigenes
+  /// Menü. Gezeigt wird es erst nach dem Aufruf: Solange es offen ist, kann die Fläche ersetzt werden.</summary>
+  TAtlasIssueTaskMenu = reference to function(ATask: Integer; const APoint: TPoint): Boolean;
+
+  /// <summary>Tooltips der Checkliste.</summary>
+  TAtlasIssueTaskHints = record
+    /// <summary>Über einem Kästchen.</summary>
+    Task: string;
+    /// <summary>Über der Marke eines Tests (#2644), mit %s für seinen vollen Namen.</summary>
+    Test: string;
+    /// <summary>Über der Marke „kein Test“.</summary>
+    NoTest: string;
+  end;
+
   /// <summary>Eine gesetzte Doku in voller Höhe (Beschreibung bzw. Kommentar).</summary>
   TAtlasIssueDocBox = class(TCustomControl)
   private
@@ -30,14 +46,22 @@ type
     FBuiltWidth: Integer;
     FOnLink: TProc<string>;
     FRules: IAtlasIssueViewRules;
-    FTaskHint: string;
+    FHints: TAtlasIssueTaskHints;
     FTasksLocked: Boolean;
+    FOnTaskMenu: TAtlasIssueTaskMenu;
     /// <summary>Index AIndex des Kästchens zum Ziel ATarget; False ohne.</summary>
     function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
     /// <summary>Doku für eine geänderte Breite neu setzen.</summary>
     procedure Rebuild;
     /// <summary>Liegt an AX, AY ein Kästchen?</summary>
     function TaskAt(AX, AY: Integer): Boolean;
+    /// <summary>Nummer des Checklisten-Punkts, zu dem die Stelle AY gehört, auch neben dem Kästchen; -1 ohne.
+    /// </summary>
+    function TaskOfLine(AY: Integer): Integer;
+    /// <summary>Tooltip zum Link ALink (Kästchen bzw. Marke eines Tests); '' ohne.</summary>
+    function HintOf(ALink: Integer): string;
+    /// <summary>Tooltip auf AText umstellen, wenn er sich ändert.</summary>
+    procedure ChangeHint(const AText: string);
     /// <summary>Pfeiltasten selbst behandeln.</summary>
     procedure WMGetDlgCode(var AMessage: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
@@ -50,6 +74,8 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    /// <summary>Rechtsklick auf einen Checklisten-Punkt zeigt sein Menü (#2644), sonst das des Fensters.</summary>
+    procedure DoContextPopup(MousePos: TPoint; var Handled: Boolean); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -65,11 +91,12 @@ type
     property OnLink: TProc<string> read FOnLink write FOnLink;
     /// <summary>Erkennt die Kästchen der Checkliste; ohne gibt es keine.</summary>
     property Rules: IAtlasIssueViewRules read FRules write FRules;
-    /// <summary>Tooltip über einem Kästchen; TasksLocked: Kästchen nur lesend (Pfeil statt Hand, kein Klick).
-    /// </summary>
-    property TaskHint: string read FTaskHint write FTaskHint;
-    /// <summary>Kästchen gesperrt?</summary>
+    /// <summary>Tooltips über Kästchen und Marken.</summary>
+    property Hints: TAtlasIssueTaskHints read FHints write FHints;
+    /// <summary>Kästchen nur lesend (Pfeil statt Hand, kein Klick)?</summary>
     property TasksLocked: Boolean read FTasksLocked write FTasksLocked;
+    /// <summary>Kontextmenü eines Checklisten-Punkts; nil ohne.</summary>
+    property OnTaskMenu: TAtlasIssueTaskMenu read FOnTaskMenu write FOnTaskMenu;
   end;
 
 implementation
@@ -82,7 +109,9 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Documentation.Layout,
-  Atlas.Plugin.Documentation.Typeset;
+  Atlas.Plugin.Documentation.Typeset,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Hosting.DocTasks;
 
 const
   /// <summary>Höhe vor dem ersten Inhalt (96 dpi); danach richtet sie sich nach dem Text.</summary>
@@ -189,45 +218,96 @@ begin
     Exit;
   end;
   mLink := FView.LinkAt(X, Y);
-  // Kästchen (#1273): Tooltip, nur lesend mit Pfeil.
-  if (mLink >= 0) and TaskAt(X, Y) then
+  ChangeHint(HintOf(mLink));
+  if mLink < 0 then
   begin
-    if Hint <> FTaskHint then
-    begin
-      Hint := FTaskHint;
-      Application.CancelHint;
-    end;
-    ShowHint := FTaskHint <> '';
-    if FTasksLocked then
-    begin
-      Cursor := crArrow;
-      mLink := -1;
-    end
-    else
-    begin
-      Cursor := crHandPoint;
-    end;
+    Cursor := crIBeam;
+  end
+  else if FTasksLocked and TaskAt(X, Y) then
+  begin
+    // Kästchen nur lesend (#1273): Pfeil statt Hand.
+    Cursor := crArrow;
+    mLink := -1;
   end
   else
   begin
-    if Hint <> '' then
-    begin
-      Hint := '';
-      Application.CancelHint;
-    end;
-    if mLink >= 0 then
-    begin
-      Cursor := crHandPoint;
-    end
-    else
-    begin
-      Cursor := crIBeam;
-    end;
+    Cursor := crHandPoint;
   end;
   if mLink <> FView.HotLink then
   begin
     FView.HotLink := mLink;
     Invalidate;
+  end;
+end;
+
+function TAtlasIssueDocBox.HintOf(ALink: Integer): string;
+var
+  mIndex: Integer;
+  mMark: TAtlasChecklistTestMark;
+  mUrl: string;
+begin
+  Result := '';
+  if (ALink < 0) or (FRules = nil) or (FView.Link(ALink).Kind <> TAtlasDocLinkKind.Url) then
+  begin
+    Exit;
+  end;
+  mUrl := FView.Link(ALink).Url;
+  if TaskIndexOf(mUrl, mIndex) then
+  begin
+    Result := FHints.Task;
+  end
+  else if FRules.TestMarkOf(mUrl, mMark) then
+  begin
+    Result := FHints.NoTest;
+    if mMark.Test <> '' then
+    begin
+      Result := Format(FHints.Test, [mMark.Test]);
+    end;
+  end;
+end;
+
+procedure TAtlasIssueDocBox.ChangeHint(const AText: string);
+begin
+  if Hint <> AText then
+  begin
+    Hint := AText;
+    Application.CancelHint;
+  end;
+  ShowHint := AText <> '';
+end;
+
+function TAtlasIssueDocBox.TaskOfLine(AY: Integer): Integer;
+var
+  mLink: Integer;
+begin
+  Result := -1;
+  mLink := TAtlasDocTaskLines.TaskLinkOf(FView.Layout, FView.Layout.LineAt(AY + FView.Scroll),
+    function(ATarget: string): Boolean
+    var
+      mIndex: Integer;
+    begin
+      Result := TaskIndexOf(ATarget, mIndex);
+    end);
+  if (mLink >= 0) and not TaskIndexOf(FView.Link(mLink).Url, Result) then
+  begin
+    Result := -1;
+  end;
+end;
+
+procedure TAtlasIssueDocBox.DoContextPopup(MousePos: TPoint; var Handled: Boolean);
+var
+  mTask: Integer;
+begin
+  inherited DoContextPopup(MousePos, Handled);
+  // Von der Tastatur kommt (-1, -1): dann das Menü des Fensters.
+  if Handled or not Assigned(FOnTaskMenu) or (MousePos.Y < 0) then
+  begin
+    Exit;
+  end;
+  mTask := TaskOfLine(MousePos.Y);
+  if mTask >= 0 then
+  begin
+    Handled := FOnTaskMenu(mTask, ClientToScreen(MousePos));
   end;
 end;
 

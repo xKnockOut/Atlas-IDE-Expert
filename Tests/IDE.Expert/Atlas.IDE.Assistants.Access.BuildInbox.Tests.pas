@@ -134,6 +134,7 @@ begin
   mReport.Project.Kind := TAtlasCompileKind.Make;
   mReport.Project.Configuration := 'Debug';
   mReport.Project.Platform := 'Win32';
+  mReport.Project.OutputFile := 'C:\P\Bin\App.exe';
   mReport.Succeeded := False;
   mReport.DurationMs := 1200;
   mReport.FinishedAt := EncodeDate(2026, 10, 16) + EncodeTime(10, 0, 0, 0);
@@ -148,6 +149,8 @@ begin
     Assert.AreEqual('make', mBuild.GetValue('kind').Value);
     Assert.AreEqual('Debug', mBuild.GetValue('configuration').Value);
     Assert.AreEqual('Win32', mBuild.GetValue('platform').Value);
+    Assert.IsNotNull(mBuild.GetValue('output'), 'gebaute Datei');
+    Assert.AreEqual('C:\P\Bin\App.exe', mBuild.GetValue('output').Value);
     Assert.IsFalse((mBuild.GetValue('success') as TJSONBool).AsBoolean);
     Assert.AreEqual('1200', mBuild.GetValue('durationMs').Value);
     Assert.IsTrue(mBuild.GetValue('finishedAt').Value.StartsWith('2026-10-16T10:00:00'),

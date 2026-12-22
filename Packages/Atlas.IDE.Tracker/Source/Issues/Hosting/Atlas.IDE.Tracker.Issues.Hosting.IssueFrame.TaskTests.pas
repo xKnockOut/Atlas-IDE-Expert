@@ -1,0 +1,373 @@
+﻿/// <summary>Checkliste im Fenster „Atlas-Issue“: Kästchen, Marken ihrer Tests, Zeilen darunter und Menü.</summary>
+/// <remarks>
+/// Checkliste der Beschreibung im Fenster „Atlas-Issue“ (#1273) mit ihren Tests (#2644). Hinter jedem Punkt stehen
+/// Marken seiner Tests: Ein Klick springt zum Test, ein Doppelklick führt ihn aus; deshalb wartet der Sprung die
+/// Doppelklickzeit ab. „kein Test“ öffnet die Auswahl. Rechtsklick auf einen Punkt zeigt sein Menü: je verknüpftem
+/// Test ein Untermenü (Zum Test, Ausführen, Verknüpfung lösen), darunter „Mit Test verknüpfen …“ und „Test am Cursor
+/// verknüpfen“. Unter der Beschreibung stehen belegte Punkte zum Abhaken und verwaiste Verknüpfungen.
+/// Alles wird nur als Wunsch gemeldet; der Ablauf liegt in Atlas.IDE.Tracker.Issues.ChecklistTestFlow.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests;
+
+interface
+
+uses
+  System.SysUtils,
+  System.Classes,
+  System.Types,
+  Vcl.ExtCtrls,
+  Vcl.Menus,
+  Vcl.StdCtrls,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Hosting.DocBox,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout;
+
+type
+  /// <summary>Checkliste der Beschreibung; übersetzt Klicks auf Marken und das Menü eines Punkts in Wünsche. Gehört
+  /// den Abschnitten des Fensters.</summary>
+  TAtlasIssueTaskTests = class(TComponent, IAtlasIssueChecklistView)
+  private
+    FLayout: TAtlasIssueLayout;
+    FShown: TAtlasChecklistTestsShown;
+    /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
+    FBox: TAtlasIssueDocBox;
+    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
+    FReveal: Boolean;
+    FOnSend: TProc<TAtlasChecklistTestRequest>;
+    FOnRebuild: TProc;
+    FOnDefer: TProc<TProc>;
+    /// <summary>Läuft vom ersten Klick auf eine Marke bis zum Ende der Doppelklickzeit.</summary>
+    FTimer: TTimer;
+    /// <summary>Sprung zum Test des ersten Klicks, gültig, solange FTimer läuft.</summary>
+    FPending: TAtlasChecklistTestRequest;
+    FMenu: TPopupMenu;
+    /// <summary>Zeilen „Verknüpfung lösen“ in der Reihenfolge der verwaisten Verknüpfungen.</summary>
+    FUnlinks: TArray<TLabel>;
+    /// <summary>Wünsche der Menüeinträge; Tag = Platz.</summary>
+    FRequests: TArray<TAtlasChecklistTestRequest>;
+    /// <summary>Wunsch ARequest melden.</summary>
+    procedure Send(const ARequest: TAtlasChecklistTestRequest);
+    /// <summary>Doppelklickzeit vorbei: Es war ein einfacher Klick.</summary>
+    procedure TimerFired(Sender: TObject);
+    /// <summary>Eintrag ACaption unter AParent, der ARequest meldet.</summary>
+    function AddItem(AParent: TMenuItem; const ACaption: string; const ARequest: TAtlasChecklistTestRequest):
+      TMenuItem;
+    /// <summary>Untermenü des Tests ATest am Punkt AItem.</summary>
+    procedure AddTest(const AItem: TAtlasChecklistItemRef; const ATest: TAtlasLinkedTest);
+    /// <summary>Menüeintrag gewählt.</summary>
+    procedure MenuClick(Sender: TObject);
+    /// <summary>Punkt ATask des gezeigten Berichts; False ohne Tests (Einstellung, Modul) oder ohne den Punkt.
+    /// </summary>
+    function TryItem(ATask: Integer; out AItem: TAtlasChecklistItemTests): Boolean;
+  public
+    /// <summary>Teil von AOwner; Zeilen unter der Beschreibung entstehen über ALayout.</summary>
+    constructor Create(AOwner: TComponent; ALayout: TAtlasIssueLayout); reintroduce;
+    destructor Destroy; override;
+    /// <summary>Stand der Tests AShown übernehmen und zeigen, wenn sich dadurch etwas Sichtbares ändert.</summary>
+    procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
+    /// <summary>Stand der Tests vergessen (anderes oder kein Issue).</summary>
+    procedure Reset;
+    /// <inheritdoc/>
+    procedure Reveal;
+    /// <summary>Der Inhalt steht: einen offenen Wunsch aus Reveal erfüllen.</summary>
+    procedure ContentShown;
+    /// <summary>Der Inhalt wird abgeräumt.</summary>
+    procedure Clear;
+    /// <summary>Kästchen, Marken und Menü in ADoc vorbereiten; AReadOnly: nur lesend.</summary>
+    procedure Prepare(ADoc: TAtlasIssueDocBox; AReadOnly: Boolean);
+    /// <summary>Zeilen unter der Beschreibung: verwaiste Verknüpfungen lösen und, ohne AReadOnly, belegte Punkte
+    /// abhaken; Ergebnis ist die Zeile zum Abhaken, nil ohne.</summary>
+    function AddLines(AReadOnly: Boolean): TLabel;
+    /// <summary>Punkt der verwaisten Verknüpfung zur Zeile ASender aus AddLines; ohne Wortlaut, wenn es keine ist.
+    /// </summary>
+    function OrphanOf(ASender: TObject): TAtlasChecklistItemRef;
+    /// <summary>Klick auf die Marke AMark; der zweite auf dieselbe innerhalb der Doppelklickzeit führt den Test aus.
+    /// </summary>
+    procedure ClickMark(const AMark: TAtlasChecklistTestMark);
+    /// <summary>Menü für den Punkt ATask füllen; False, wenn er keines hat.</summary>
+    function PrepareMenu(ATask: Integer): Boolean;
+    /// <summary>Menü des Punkts ATask nach dem laufenden Rechtsklick an der Bildschirmposition APoint zeigen; False,
+    /// wenn er keines hat. Nicht im Klick: Ist das Menü offen, kann ein Testlauf den Inhalt samt der angeklickten
+    /// Fläche ersetzen.</summary>
+    function PopupLater(ATask: Integer; const APoint: TPoint): Boolean;
+    /// <summary>Menü des zuletzt vorbereiteten Punkts.</summary>
+    property Menu: TPopupMenu read FMenu;
+    /// <summary>Gezeigter Stand der Tests.</summary>
+    property Shown: TAtlasChecklistTestsShown read FShown;
+    /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
+    property Box: TAtlasIssueDocBox read FBox;
+    /// <summary>Bekommt die Wünsche.</summary>
+    property OnSend: TProc<TAtlasChecklistTestRequest> read FOnSend write FOnSend;
+    /// <summary>Den Inhalt an derselben Stelle neu aufbauen.</summary>
+    property OnRebuild: TProc read FOnRebuild write FOnRebuild;
+    /// <summary>Führt etwas nach dem laufenden Klick aus.</summary>
+    property OnDefer: TProc<TProc> read FOnDefer write FOnDefer;
+  end;
+
+implementation
+
+uses
+  Winapi.Windows,
+  Atlas.Plugin.Calls.Optional,
+  Atlas.Vcl.Controls.Menus,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+
+{ TAtlasIssueTaskTests }
+
+constructor TAtlasIssueTaskTests.Create(AOwner: TComponent; ALayout: TAtlasIssueLayout);
+begin
+  inherited Create(AOwner);
+  FLayout := ALayout;
+  FTimer := TTimer.Create(Self);
+  FTimer.Enabled := False;
+  FTimer.OnTimer := TimerFired;
+  FMenu := TPopupMenu.Create(Self);
+end;
+
+destructor TAtlasIssueTaskTests.Destroy;
+begin
+  FTimer.Enabled := False;
+  FOnSend := nil;
+  FOnRebuild := nil;
+  FOnDefer := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasIssueTaskTests.ShowTests(const AShown: TAtlasChecklistTestsShown);
+var
+  mVisible: Boolean;
+begin
+  // Ohne Verknüpfungen ändert sich nichts Sichtbares (nur das Menü): kein Neuaufbau.
+  mVisible := FShown.Report.AnyLink or AShown.Report.AnyLink;
+  FShown := AShown;
+  if mVisible then
+  begin
+    TAtlasCalls.Call(FOnRebuild);
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.Reset;
+begin
+  FShown := Default(TAtlasChecklistTestsShown);
+end;
+
+procedure TAtlasIssueTaskTests.Reveal;
+begin
+  FReveal := True;
+  ContentShown;
+end;
+
+procedure TAtlasIssueTaskTests.ContentShown;
+begin
+  if FReveal and (FBox <> nil) then
+  begin
+    FReveal := False;
+    FLayout.ScrollToControl(FBox);
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.Clear;
+begin
+  FBox := nil;
+  FUnlinks := nil;
+end;
+
+procedure TAtlasIssueTaskTests.Prepare(ADoc: TAtlasIssueDocBox; AReadOnly: Boolean);
+var
+  mHints: TAtlasIssueTaskHints;
+begin
+  mHints.Task := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistToggleHint);
+  if AReadOnly then
+  begin
+    mHints.Task := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly);
+  end;
+  mHints.Test := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsHint);
+  mHints.NoTest := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsNoneHint);
+  ADoc.Hints := mHints;
+  ADoc.TasksLocked := AReadOnly;
+  ADoc.OnTaskMenu :=
+    function(ATask: Integer; const APoint: TPoint): Boolean
+    begin
+      Result := PopupLater(ATask, APoint);
+    end;
+  if (FBox = nil) and ADoc.HasTasks then
+  begin
+    FBox := ADoc;
+  end;
+end;
+
+function TAtlasIssueTaskTests.AddLines(AReadOnly: Boolean): TLabel;
+var
+  mCount: Integer;
+  mText: string;
+  mOrphan: TAtlasChecklistTestLink;
+  mUnlink: TLabel;
+begin
+  Result := nil;
+  mCount := FShown.Report.CoveredCount;
+  if (mCount > 0) and not AReadOnly then
+  begin
+    mText := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsCoveredOne);
+    if mCount > 1 then
+    begin
+      mText := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueTestsCovered, [mCount]);
+    end;
+    Result := FLayout.AddLinkText(mText, TAtlasIssuePart.CheckCovered);
+  end;
+  for mOrphan in FShown.Report.Orphans do
+  begin
+    FLayout.AddMuted(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueTestsOrphan, [mOrphan.ItemText,
+      string.Join(', ', mOrphan.Tests)]), False);
+    mUnlink := FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink),
+      TAtlasIssuePart.UnlinkOrphan);
+    mUnlink.Hint := mOrphan.ItemText;
+    mUnlink.ShowHint := True;
+    FUnlinks := FUnlinks + [mUnlink];
+  end;
+end;
+
+function TAtlasIssueTaskTests.OrphanOf(ASender: TObject): TAtlasChecklistItemRef;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TAtlasChecklistItemRef);
+  for mIndex := 0 to High(FUnlinks) do
+  begin
+    if FUnlinks[mIndex] = ASender then
+    begin
+      Result := FShown.Report.Orphans[mIndex].Ref;
+    end;
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.Send(const ARequest: TAtlasChecklistTestRequest);
+begin
+  if Assigned(FOnSend) then
+  begin
+    FOnSend(ARequest);
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.TimerFired(Sender: TObject);
+begin
+  FTimer.Enabled := False;
+  Send(FPending);
+end;
+
+function TAtlasIssueTaskTests.TryItem(ATask: Integer; out AItem: TAtlasChecklistItemTests): Boolean;
+begin
+  AItem := Default(TAtlasChecklistItemTests);
+  Result := FShown.Available and (ATask >= 0) and (ATask < Length(FShown.Report.Items));
+  if Result then
+  begin
+    AItem := FShown.Report.Items[ATask];
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.ClickMark(const AMark: TAtlasChecklistTestMark);
+var
+  mItem: TAtlasChecklistItemTests;
+  mSecond: Boolean;
+begin
+  mSecond := FTimer.Enabled and (FPending.Test = AMark.Test);
+  FTimer.Enabled := False;
+  if not TryItem(AMark.Item, mItem) then
+  begin
+    Exit;
+  end;
+  if AMark.Test = '' then
+  begin
+    Send(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, mItem.Ref, ''));
+  end
+  else if mSecond then
+  begin
+    Send(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, mItem.Ref, AMark.Test));
+  end
+  else
+  begin
+    FPending := TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, mItem.Ref, AMark.Test);
+    FTimer.Interval := GetDoubleClickTime;
+    FTimer.Enabled := True;
+  end;
+end;
+
+function TAtlasIssueTaskTests.AddItem(AParent: TMenuItem; const ACaption: string;
+  const ARequest: TAtlasChecklistTestRequest): TMenuItem;
+begin
+  Result := TAtlasMenus.Add(FMenu, AParent, ACaption, Length(FRequests), MenuClick);
+  SetLength(FRequests, Length(FRequests) + 1);
+  FRequests[High(FRequests)] := ARequest;
+end;
+
+procedure TAtlasIssueTaskTests.AddTest(const AItem: TAtlasChecklistItemRef; const ATest: TAtlasLinkedTest);
+var
+  mTest: TMenuItem;
+begin
+  mTest := TAtlasMenus.Add(FMenu, FMenu.Items, ATest.Name, 0, nil);
+  AddItem(mTest, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsGoTo),
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, AItem, ATest.Name)).Default := True;
+  AddItem(mTest, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsRun),
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, AItem, ATest.Name));
+  AddItem(mTest, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink),
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink, AItem, ATest.Name));
+end;
+
+procedure TAtlasIssueTaskTests.MenuClick(Sender: TObject);
+var
+  mIndex: Integer;
+begin
+  mIndex := (Sender as TMenuItem).Tag;
+  if mIndex < Length(FRequests) then
+  begin
+    Send(FRequests[mIndex]);
+  end;
+end;
+
+function TAtlasIssueTaskTests.PrepareMenu(ATask: Integer): Boolean;
+var
+  mItem: TAtlasChecklistItemTests;
+  mTest: TAtlasLinkedTest;
+begin
+  FMenu.Items.Clear;
+  FRequests := nil;
+  Result := TryItem(ATask, mItem);
+  if not Result then
+  begin
+    Exit;
+  end;
+  for mTest in mItem.Tests do
+  begin
+    AddTest(mItem.Ref, mTest);
+  end;
+  if FMenu.Items.Count > 0 then
+  begin
+    FMenu.Items.NewBottomLine;
+  end;
+  AddItem(FMenu.Items, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsPick),
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, mItem.Ref, ''));
+  AddItem(FMenu.Items, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsAtCursor),
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.AtCursor, mItem.Ref, ''));
+end;
+
+function TAtlasIssueTaskTests.PopupLater(ATask: Integer; const APoint: TPoint): Boolean;
+var
+  mItem: TAtlasChecklistItemTests;
+  mPoint: TPoint;
+begin
+  Result := TryItem(ATask, mItem) and Assigned(FOnDefer);
+  if Result then
+  begin
+    mPoint := APoint;
+    FOnDefer(
+      procedure
+      begin
+        if PrepareMenu(ATask) then
+        begin
+          FMenu.Popup(mPoint.X, mPoint.Y);
+        end;
+      end);
+  end;
+end;
+
+end.

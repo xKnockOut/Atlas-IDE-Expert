@@ -20,7 +20,9 @@
 ///   Events.ToggleTask (die IDE-Schicht schreibt zurück), darunter „Punkt
 ///   hinzufügen …“ (Events.AddTask); ohne Schreibrecht nur lesend mit Tooltip;
 ///   mit Checklists = False als Text wie geschrieben. In Kommentaren nur
-///   Kästchen ohne Klick.
+///   Kästchen ohne Klick. Hinter den Punkten die Marken ihrer Tests (#2644,
+///   ChecklistView.ShowTests): Klick, Doppelklick und Rechtsklick auf den
+///   Punkt melden Events.TaskTest (TAtlasIssueTaskTests).
 ///   Kommentare (n): je Kommentar eine Karte, neueste unten, ältere hinter
 ///   „12 ältere Kommentare“.
 ///   Aus einer Meldung (#1271, SetAnchor) öffnet der Inhalt am ersten neuen
@@ -57,7 +59,8 @@
 /// Aufteilung: Der Frame hält Zustand und Schalter und entscheidet, was ein Klick
 /// bewirkt. Die festen Steuerelemente baut TAtlasIssueChrome (.Chrome), den Inhalt
 /// TAtlasIssueSections (.Sections) über TAtlasIssueLayout (.Layout); Wünsche nach
-/// dem Klick merkt TAtlasIssueDeferred (.Deferred).</remarks>
+/// dem Klick merkt TAtlasIssueDeferred (.Deferred), die Checkliste mit
+/// Klick und Menü ihrer Tests führt TAtlasIssueTaskTests (.TaskTests).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
 
 interface
@@ -105,6 +108,13 @@ type
     /// <summary>Klick in der Karte der Zusammenfassung (#2462): Unit öffnen, neu fragen, als Kommentar übernehmen.
     /// </summary>
     procedure RunSummaryPart(APart: TAtlasIssuePart; ASender: TObject);
+    /// <summary>Klick unter der Checkliste: Punkt hinzufügen (#1273), belegte Punkte abhaken oder verwaiste
+    /// Verknüpfung lösen (#2644).</summary>
+    procedure RunTaskPart(APart: TAtlasIssuePart; ASender: TObject);
+    /// <summary>Kästchen ATask melden, wenn die Checkliste geschrieben werden darf.</summary>
+    procedure ToggleTask(ATask: Integer);
+    /// <summary>Darf die Checkliste gerade geschrieben werden (Schreibrecht, nicht schon beim Speichern)?</summary>
+    function CanWriteTasks: Boolean;
   public
     /// <summary>AModel: Zustand, Schalter und Ereignisse des Frames (lebt mit ihm).</summary>
     constructor Create(AModel: PAtlasIssueFrameModel);
@@ -117,8 +127,8 @@ type
     procedure RunTool(ATool: TAtlasIssueTool);
     /// <summary>Teil APart des Inhalts angeklickt.</summary>
     procedure RunPart(APart: TAtlasIssuePart; ASender: TObject);
-    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273) und Issue-Kennungen
-    /// (#2645) melden nach dem Klick.</summary>
+    /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273), Marken ihrer Tests (#2644)
+    /// und Issue-Kennungen (#2645) melden nach dem Klick.</summary>
     procedure LinkOpened(const AUrl: string);
     /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
     function DevelopmentActive: Boolean;
@@ -132,8 +142,9 @@ type
     FDeferred: TAtlasIssueDeferred;
     FClicks: TAtlasIssueFrameClicks;
     FView: TAtlasIssueFrameModel;
-    /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen.</summary>
-    procedure Rebuild;
+    /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen. AInPlace: der Bildlauf bleibt, ohne Issue
+    /// geschieht nichts.</summary>
+    procedure Rebuild(AInPlace: Boolean);
     /// <summary>Feste Steuerelemente.</summary>
     function GetParts: TAtlasIssueFrameParts;
     /// <summary>Inhalt des gezeigten Issues.</summary>
@@ -169,8 +180,9 @@ type
     procedure CommentDone(const AError: string);
     /// <summary>Beschreibung nach dem Zurückschreiben (#1273): neu setzen, Bildlauf bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
-    /// <summary>Zur Checkliste blättern (Klick im Statusfeld, #1273); gilt auch für den nächsten Inhalt.</summary>
-    procedure RevealChecklist;
+    /// <summary>Checkliste der Beschreibung; Blättern (Klick im Statusfeld, #1273) gilt auch für den nächsten Inhalt.
+    /// </summary>
+    function ChecklistView: IAtlasIssueChecklistView;
     /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Schalter AFlag setzen und sofort anwenden.</summary>
@@ -211,12 +223,14 @@ type
 implementation
 
 uses
+  System.Types,
   System.Win.ComObj,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Tracker.Issues.Contract.AiSummary;
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 
 {$R *.dfm}
 
@@ -374,14 +388,8 @@ begin
         FModel^.State.CommentsExpanded := True;
         FDeferred.Rebuild;
       end;
-    TAtlasIssuePart.AddTask:
-      begin
-        // Der Dialog und das Neuzeichnen kommen nach dem Klick: Das Label gehört zum Inhalt.
-        if FModel^.Flags * [TAtlasIssueFlag.ChecklistBusy, TAtlasIssueFlag.ChecklistReadOnly] = [] then
-        begin
-          FDeferred.AddTask;
-        end;
-      end;
+    TAtlasIssuePart.AddTask, TAtlasIssuePart.CheckCovered, TAtlasIssuePart.UnlinkOrphan:
+      RunTaskPart(APart, ASender);
     TAtlasIssuePart.Image:
       TAtlasIssueImageWindow.Enlarge(ASender as TAtlasIssueImageBox);
     TAtlasIssuePart.Attachment:
@@ -408,27 +416,65 @@ begin
   end;
 end;
 
+procedure TAtlasIssueFrameClicks.RunTaskPart(APart: TAtlasIssuePart; ASender: TObject);
+begin
+  // Dialog und Neuzeichnen kommen nach dem Klick: Das Label gehört zum Inhalt.
+  if APart = TAtlasIssuePart.UnlinkOrphan then
+  begin
+    FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink,
+      FSections.TaskTests.OrphanOf(ASender), ''));
+  end
+  else if CanWriteTasks then
+  begin
+    if APart = TAtlasIssuePart.AddTask then
+    begin
+      FDeferred.AddTask;
+    end
+    else
+    begin
+      FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.CheckCovered,
+        Default(TAtlasChecklistItemRef), ''));
+    end;
+  end;
+end;
+
+function TAtlasIssueFrameClicks.CanWriteTasks: Boolean;
+begin
+  Result := FModel^.Flags * [TAtlasIssueFlag.ChecklistReadOnly, TAtlasIssueFlag.ChecklistBusy] = [];
+end;
+
+procedure TAtlasIssueFrameClicks.ToggleTask(ATask: Integer);
+begin
+  if (TAtlasIssueFlag.Checklists in FModel^.Flags) and CanWriteTasks then
+  begin
+    // Das Zurückschreiben baut den Inhalt neu: nicht im Klick.
+    FDeferred.ToggleTask(ATask);
+  end;
+end;
+
 procedure TAtlasIssueFrameClicks.LinkOpened(const AUrl: string);
 var
   mTask: Integer;
+  mMark: TAtlasChecklistTestMark;
+  mRules: IAtlasIssueViewRules;
 begin
-  if (FSections.Rules = nil) or not FSections.Rules.TaskIndexOf(AUrl, mTask) then
+  mRules := FSections.Rules;
+  if (mRules <> nil) and mRules.TaskIndexOf(AUrl, mTask) then
   begin
-    if (FSections.Rules <> nil) and FSections.Rules.IsIssueLink(AUrl) then
-    begin
-      // Das andere Issue ersetzt den Inhalt samt dem Text des Klicks: nicht im Klick.
-      FDeferred.OpenUrl(AUrl);
-    end
-    else if Assigned(FModel^.Events.OpenUrl) then
-    begin
-      FModel^.Events.OpenUrl(AUrl);
-    end;
+    ToggleTask(mTask);
   end
-  else if (TAtlasIssueFlag.Checklists in FModel^.Flags) and
-    (FModel^.Flags * [TAtlasIssueFlag.ChecklistReadOnly, TAtlasIssueFlag.ChecklistBusy] = []) then
+  else if (mRules <> nil) and mRules.TestMarkOf(AUrl, mMark) then
   begin
-    // Das Zurückschreiben baut den Inhalt neu: nicht im Klick.
-    FDeferred.ToggleTask(mTask);
+    FSections.TaskTests.ClickMark(mMark);
+  end
+  else if (mRules <> nil) and mRules.IsIssueLink(AUrl) then
+  begin
+    // Das andere Issue ersetzt den Inhalt samt dem Text des Klicks: nicht im Klick.
+    FDeferred.OpenUrl(AUrl);
+  end
+  else if Assigned(FModel^.Events.OpenUrl) then
+  begin
+    FModel^.Events.OpenUrl(AUrl);
   end;
 end;
 
@@ -455,6 +501,21 @@ begin
   FChrome := TAtlasIssueChrome.Create(Self, FClicks.ControlClick);
   FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, FClicks.ControlClick, LinkHandler(FClicks));
   FDeferred := TAtlasIssueDeferred.Create(Self, cWM_ATLAS_ISSUE_DEFERRED);
+  FSections.TaskTests.OnRebuild :=
+    procedure
+    begin
+      Rebuild(True);
+    end;
+  FSections.TaskTests.OnSend :=
+    procedure(ARequest: TAtlasChecklistTestRequest)
+    begin
+      FDeferred.TaskTest(ARequest);
+    end;
+  FSections.TaskTests.OnDefer :=
+    procedure(AShow: TProc)
+    begin
+      FDeferred.TaskMenu(AShow);
+    end;
   FClicks.Attach(FChrome, FSections, FDeferred);
   FChrome.UpdateButtons(False, FView.Flags);
 end;
@@ -492,17 +553,31 @@ begin
   Result := FSections.Content;
 end;
 
-
-procedure TAtlasIssueFrame.Rebuild;
+procedure TAtlasIssueFrame.Rebuild(AInPlace: Boolean);
 var
   mUrls: TArray<string>;
+  mPosition: Integer;
 begin
+  if AInPlace and not FView.State.HasDetails then
+  begin
+    Exit;
+  end;
+  mPosition := FChrome.Parts.Scroll.VertScrollBar.Position;
   FChrome.Parts.Scroll.DisableAlign;
   try
     FChrome.Parts.Empty.Visible := not FView.State.HasDetails;
     FSections.Build(FView.State, FView.Flags);
   finally
     FChrome.Parts.Scroll.EnableAlign;
+  end;
+  if AInPlace then
+  begin
+    FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
+    // Solange niemand weitergeblättert hat, bleibt der Kommentar aus einer Meldung oben.
+    if (FView.State.Revealed <> 0) and (mPosition = FView.State.RevealedAt) and FSections.RevealAnchor then
+    begin
+      FView.State.RevealedAt := FChrome.Parts.Scroll.VertScrollBar.Position;
+    end;
   end;
   mUrls := FSections.ImageUrls;
   if (Length(mUrls) > 0) and Assigned(FView.Events.Images) then
@@ -516,7 +591,7 @@ begin
   FDeferred.Run(FView.Events,
     procedure
     begin
-      Rebuild;
+      Rebuild(False);
     end);
 end;
 
@@ -531,8 +606,9 @@ procedure TAtlasIssueFrame.ShowEmpty;
 begin
   FView.State.HasDetails := False;
   FView.State.Details := TAtlasTrackerDetails.Empty;
+  FSections.TaskTests.Reset;
   FChrome.HideStatus;
-  Rebuild;
+  Rebuild(False);
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
@@ -560,20 +636,21 @@ begin
   else
   begin
     FView.State.CommentsExpanded := False;
+    FSections.TaskTests.Reset;
   end;
   FView.State.Details := ADetails;
   FView.State.HasDetails := True;
   FView.State.Now := ANow;
   FView.State.CommentsOff := ACommentsOff;
+  FView.State.Revealed := 0;
   FChrome.ShowStatusLine(AStale, AStale <> '');
-  Rebuild;
+  Rebuild(False);
   FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
-  if FView.State.RevealTasks and FSections.ScrollToTasks then
-  begin
-    FView.State.RevealTasks := False;
-  end;
+  FSections.TaskTests.ContentShown;
   if FSections.RevealAnchor then
   begin
+    FView.State.Revealed := FView.State.Anchor;
+    FView.State.RevealedAt := FChrome.Parts.Scroll.VertScrollBar.Position;
     FView.State.Anchor := 0;
   end;
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
@@ -598,17 +675,9 @@ begin
 end;
 
 procedure TAtlasIssueFrame.ShowSummary(const AShown: TAtlasIssueSummaryShown);
-var
-  mPosition: Integer;
 begin
   FView.State.Summary := AShown;
-  if not FView.State.HasDetails then
-  begin
-    Exit;
-  end;
-  mPosition := FChrome.Parts.Scroll.VertScrollBar.Position;
-  Rebuild;
-  FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
+  Rebuild(True);
 end;
 
 procedure TAtlasIssueFrame.AddCommentDraft(const ADraft: string);
@@ -623,26 +692,17 @@ begin
 end;
 
 procedure TAtlasIssueFrame.ReplaceDescription(const AText: string);
-var
-  mPosition: Integer;
 begin
-  if not FView.State.HasDetails then
+  if FView.State.HasDetails then
   begin
-    Exit;
+    FView.State.Details.Description := AText;
+    Rebuild(True);
   end;
-  mPosition := FChrome.Parts.Scroll.VertScrollBar.Position;
-  FView.State.Details.Description := AText;
-  Rebuild;
-  FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
 end;
 
-procedure TAtlasIssueFrame.RevealChecklist;
+function TAtlasIssueFrame.ChecklistView: IAtlasIssueChecklistView;
 begin
-  FView.State.RevealTasks := True;
-  if FView.State.HasDetails and FSections.ScrollToTasks then
-  begin
-    FView.State.RevealTasks := False;
-  end;
+  Result := FSections.TaskTests;
 end;
 
 procedure TAtlasIssueFrame.ApplyColors(const AColors: TAtlasColors);
@@ -651,7 +711,7 @@ begin
   FSections.Layout.Colors := AColors;
   if FView.State.HasDetails then
   begin
-    Rebuild;
+    Rebuild(False);
   end;
 end;
 
@@ -686,7 +746,7 @@ begin
       begin
         if mChanged and FView.State.HasDetails then
         begin
-          Rebuild;
+          Rebuild(False);
         end;
       end;
     TAtlasIssueFlag.ChecklistBusy:
@@ -718,7 +778,7 @@ begin
   FChrome.Parts.Comment.Preview.Mono := AValue;
   if FView.State.HasDetails then
   begin
-    Rebuild;
+    Rebuild(False);
   end;
 end;
 

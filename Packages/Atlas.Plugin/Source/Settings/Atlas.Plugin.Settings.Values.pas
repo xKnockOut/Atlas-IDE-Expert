@@ -1216,6 +1216,12 @@ type
     /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
     /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
     property BuildTwinTrigger: string read FBuild.BuildTwinTrigger write FBuild.BuildTwinTrigger;
+    /// <summary>Der Zwilling baut eine Kopie des Arbeitsstands samt ungespeicherten Puffern (build.twin.snapshot);
+    /// aus = den Stand auf der Platte im Arbeitsordner.</summary>
+    property BuildTwinSnapshot: Boolean read FBuild.BuildTwinSnapshot write FBuild.BuildTwinSnapshot;
+    /// <summary>Testprojekte, die nach ihrem Bau im Zwilling laufen (build.twin.tests): Namen ohne Endung, auch mit *,
+    /// durch Komma getrennt; leer = keine.</summary>
+    property BuildTwinTests: string read FBuild.BuildTwinTests write FBuild.BuildTwinTests;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -3500,6 +3506,11 @@ type
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
       write FIssueWork.IssuesPreviewChecklists;
+    /// <summary>issues.checklistTests: Punkte der Checkliste mit Tests verknüpfen (#2644).</summary>
+    property IssuesChecklistTests: Boolean read FIssueWork.IssuesChecklistTests write FIssueWork.IssuesChecklistTests;
+    /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
+    property IssuesChecklistTestsAutoCheck: Boolean read FIssueWork.IssuesChecklistTestsAutoCheck
+      write FIssueWork.IssuesChecklistTestsAutoCheck;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     property IssuesChecklistStatus: Boolean read FIssueWork.IssuesChecklistStatus

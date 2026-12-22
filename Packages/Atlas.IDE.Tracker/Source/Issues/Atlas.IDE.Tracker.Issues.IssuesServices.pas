@@ -104,6 +104,11 @@ uses
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.IssueState,
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.IssueCache,
+  Atlas.IDE.Tracker.Issues.ChecklistTestStore,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.Plugin.Commands.Palette;
@@ -158,6 +163,17 @@ type
     function ActiveTarget: TAtlasTrackerTarget;
     /// <summary>Aktuelles Issue des Projekts mit dem Tracker aus ActiveTarget; '' ohne.</summary>
     function ActiveKey: string;
+    /// <summary>Tests der Projektgruppe (#2644); nil ohne Modul Tests oder ohne Projekt, in dessen Zusammenfassung
+    /// die Verknüpfungen stehen.</summary>
+    function TestCatalog: IAtlasTestCatalog;
+    /// <summary>Projekt, bei dem die Verknüpfungen von AKey mit Tests stehen: eines, das schon welche hat, sonst das
+    /// mit dem Tracker ATarget, sonst das aktuelle. So hängen sie nicht am gerade aktiven Projekt.</summary>
+    function TestProject(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <summary>Gemerkte Verknüpfungen von AKey mit Tests (#2644).</summary>
+    function TestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string): TArray<TAtlasChecklistTestLink>;
+    /// <summary>Verknüpfungen von AKey mit Tests beim aktuellen Projekt merken (#2644).</summary>
+    procedure SaveTestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string;
+      const ALinks: TArray<TAtlasChecklistTestLink>);
   end;
 
 { TAtlasIssuesLink }
@@ -416,6 +432,69 @@ begin
   end;
 end;
 
+function TAtlasIssuesLink.TestCatalog: IAtlasTestCatalog;
+begin
+  Result := nil;
+  if (Keep <> nil) and (Context.Selection.CurrentProject <> '') and Assigned(Context.Hooks.TestCatalog) then
+  begin
+    Result := Context.Hooks.TestCatalog();
+  end;
+end;
+
+function TAtlasIssuesLink.TestProject(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+var
+  mContext: TAtlasIdeIssuesContext;
+begin
+  Result := '';
+  if Keep = nil then
+  begin
+    Exit;
+  end;
+  mContext := Context;
+  Result := TAtlasChecklistTestStore.HomeOf(mContext.Selection.Known,
+    function(const AProject: string): TArray<TAtlasIssueTestLinks>
+    begin
+      Result := mContext.StateOf(AProject).Tests;
+    end, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+  if Result = '' then
+  begin
+    Result := WorkProject(ATarget);
+  end;
+  if Result = '' then
+  begin
+    Result := mContext.Selection.CurrentProject;
+  end;
+end;
+
+function TAtlasIssuesLink.TestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string):
+  TArray<TAtlasChecklistTestLink>;
+var
+  mProject: string;
+begin
+  Result := nil;
+  mProject := TestProject(ATarget, AKey);
+  if mProject <> '' then
+  begin
+    Result := TAtlasChecklistTestStore.LinksOf(Context.StateOf(mProject).Tests,
+      TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+  end;
+end;
+
+procedure TAtlasIssuesLink.SaveTestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const ALinks: TArray<TAtlasChecklistTestLink>);
+var
+  mProject: string;
+  mState: TAtlasIssuesState;
+begin
+  mProject := TestProject(ATarget, AKey);
+  if mProject <> '' then
+  begin
+    mState := Context.StateOf(mProject);
+    TAtlasChecklistTestStore.Put(mState.Tests, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey, ALinks);
+    Context.SaveState(mProject, mState);
+  end;
+end;
+
 { Hooks der Dienste }
 
 function CommentHooks(const ALink: TAtlasIssuesLink): TAtlasCommentAssistHooks;
@@ -489,6 +568,15 @@ begin
     function(const ATarget: TAtlasTrackerTarget; const AKey, AField: string): IAtlasCommentAssist
     begin
       Result := mLink.Assist(ATarget, AKey, AField);
+    end;
+  Result.EndNotes :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): TArray<string>
+    begin
+      Result := nil;
+      if (mLink.Keep <> nil) and (mLink.Services.FPreview <> nil) then
+      begin
+        Result := mLink.Services.FPreview.Tests.EndNotes(ATarget, AKey);
+      end;
     end;
 end;
 
@@ -617,12 +705,36 @@ begin
     end;
 end;
 
+/// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
+procedure PreviewTestHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Tests.Catalog :=
+    function: IAtlasTestCatalog
+    begin
+      Result := mLink.TestCatalog;
+    end;
+  AHooks.Tests.Links :=
+    function(ATarget: TAtlasTrackerTarget; AKey: string): TArray<TAtlasChecklistTestLink>
+    begin
+      Result := mLink.TestLinks(ATarget, AKey);
+    end;
+  AHooks.Tests.Save :=
+    procedure(ATarget: TAtlasTrackerTarget; AKey: string; ALinks: TArray<TAtlasChecklistTestLink>)
+    begin
+      mLink.SaveTestLinks(ATarget, AKey, ALinks);
+    end;
+end;
+
 function PreviewHooks(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks;
 begin
   Result := Default(TAtlasIssuePreviewHooks);
   PreviewAccessHooks(ALink, Result);
   PreviewWorkHooks(ALink, Result);
   PreviewReviewHooks(ALink, Result);
+  PreviewTestHooks(ALink, Result);
 end;
 
 function BoardHooks(const ALink: TAtlasIssuesLink): TAtlasBoardHooks;
@@ -1149,10 +1261,11 @@ end;
 
 procedure TAtlasIdeIssuesServices.Refresh;
 begin
-  // issues.syncState: Kommentarfeld und „Beenden …“ der Vorschau.
+  // issues.syncState: Kommentarfeld und „Beenden …“ der Vorschau; issues.checklistTests: Marken der Punkte.
   if FPreview <> nil then
   begin
     FPreview.UpdateWrite;
+    FPreview.Tests.Refresh;
   end;
   // issues.board aus: Fenster „Atlas-Board“ zu.
   if FBoard <> nil then

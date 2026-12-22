@@ -7419,6 +7419,28 @@
       "x-issue": "#2303",
       "x-parent": "build.twin.enabled"
     },
+    "BuildTwinSnapshot": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.twin.snapshot",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Bau-Zwilling: Kopie des Arbeitsstands bauen",
+      "x-captionEn": "Build twin: build a copy of the working state",
+      "x-control": "Kontrollkästchen",
+      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; die Ausgaben des Arbeitsordners bleiben unberührt, und man kann während des Baus weiterschreiben. Aus = der Stand auf der Platte im Arbeitsordner",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
+    "BuildTwinTests": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.tests",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",
@@ -13103,6 +13125,27 @@
       "x-area": "issues",
       "x-page": "Issue-Tracker",
       "x-issue": "#1273"
+    },
+    "IssuesChecklistTests": {
+      "type": "boolean",
+      "default": true,
+      "description": "Punkte der Checkliste im Fenster „Atlas-Issue“ mit Tests verknüpfen (issues.checklistTests): Hinter dem Punkt stehen die Tests mit ihrem letzten Ergebnis; ein Klick springt zum Test, ein Doppelklick führt ihn aus. Sind alle Tests eines Punkts grün, bietet das Fenster an, ihn abzuhaken. Die Verknüpfungen liegen nur auf diesem Rechner. Braucht das Modul Tests und issues.preview.checklists",
+      "x-key": "issues.checklistTests",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2644"
+    },
+    "IssuesChecklistTestsAutoCheck": {
+      "type": "boolean",
+      "default": false,
+      "description": "Punkte, deren verknüpfte Tests alle grün sind, nach einem Lauf mit mindestens einem dieser Tests ohne Rückfrage abhaken (issues.checklistTests.autoCheck). Gilt für das gerade gezeigte Issue; geschrieben wird nur, wenn sich die Beschreibung im Tracker nicht geändert hat",
+      "x-key": "issues.checklistTests.autoCheck",
+      "x-parent": "issues.checklistTests",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2644"
     },
     "IssuesChecklistStatus": {
       "type": "boolean",

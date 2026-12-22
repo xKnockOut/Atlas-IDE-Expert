@@ -25,7 +25,10 @@ type
     [Test]
     procedure ProjectCheckGivesOnlyProjectFindings;
     [Test]
-    procedure ProjectRulesFromScopes;
+    procedure ReachFromScopes;
+    /// <summary>Dasselbe für die Prüfung nur mit den Regeln, die fremde Rümpfe lesen (Teil 4).</summary>
+    [Test]
+    procedure BodyCheckGivesOnlyBodyFindings;
   end;
 
 implementation
@@ -49,6 +52,12 @@ const
     'end;'#13#10'end.'#13#10;
   cEmptyExcept = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10 +
     '  try'#13#10'    P;'#13#10'  except'#13#10'  end;'#13#10'end;'#13#10'end.'#13#10;
+
+  /// <summary>Unit mit Befunden von field-not-freed (liest fremde Rümpfe) und self-assignment.</summary>
+  cFieldLeak = 'unit U;'#13#10'interface'#13#10'type'#13#10'  TFoo = class'#13#10'  private'#13#10 +
+    '    FItem: TObject;'#13#10'  public'#13#10'    constructor Create;'#13#10'  end;'#13#10'implementation'#13#10 +
+    'constructor TFoo.Create;'#13#10'var'#13#10'  A: Integer;'#13#10'begin'#13#10'  A := 1;'#13#10'  A := A;'#13#10 +
+    '  FItem := TObject.Create;'#13#10'end;'#13#10'end.'#13#10;
 
 function HasRule(const AFindings: TArray<TRuleFinding>; const ARuleId: string): Boolean;
 var
@@ -133,7 +142,7 @@ begin
   mExpected := 0;
   for mFinding in mAll do
   begin
-    if mRules.IsProjectRule(mFinding.RuleId) then
+    if mRules.ReachOf(mFinding.RuleId) <> TRuleReach.Hull then
     begin
       Inc(mExpected);
       Assert.IsTrue(HasRule(mProject, mFinding.RuleId), mFinding.RuleId);
@@ -143,13 +152,27 @@ begin
   Assert.AreEqual(mExpected, Integer(Length(mProject)));
 end;
 
-procedure TShellLinterRulesTests.ProjectRulesFromScopes;
+procedure TShellLinterRulesTests.ReachFromScopes;
 var
   mRules: TCoreLinterRules;
 begin
   mRules := TShellLinterRules.Create;
-  Assert.IsTrue(mRules.IsProjectRule('unused-public-member'));
-  Assert.IsFalse(mRules.IsProjectRule('empty-except'));
+  Assert.IsTrue(mRules.ReachOf('unused-public-member') = TRuleReach.Bodies);
+  Assert.IsTrue(mRules.ReachOf('deprecated-symbol') = TRuleReach.Declarations);
+  Assert.IsTrue(mRules.ReachOf('empty-except') = TRuleReach.Hull);
+end;
+
+procedure TShellLinterRulesTests.BodyCheckGivesOnlyBodyFindings;
+var
+  mRules: TCoreLinterRules;
+  mAll, mBodies: TArray<TRuleFinding>;
+begin
+  mRules := TShellLinterRules.Create;
+  mAll := FindingsOf(mRules.CheckAll, cFieldLeak);
+  mBodies := FindingsOf(mRules.CheckBodies, cFieldLeak);
+  Assert.IsTrue(HasRule(mAll, 'field-not-freed') and HasRule(mAll, 'self-assignment'));
+  Assert.IsTrue(HasRule(mBodies, 'field-not-freed'), 'liest Verwendungen in fremden Rümpfen');
+  Assert.IsFalse(HasRule(mBodies, 'self-assignment'), 'liest nur Deklarationen');
 end;
 
 initialization

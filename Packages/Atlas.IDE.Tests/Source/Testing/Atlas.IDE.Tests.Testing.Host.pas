@@ -199,7 +199,8 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.LeakSetup,
-  Atlas.IDE.Tests.Testing.Contract.Lists;
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.PickTests;
 
 { TAtlasTestsNoIde }
 
@@ -261,6 +262,7 @@ type
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
     function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    function PickTests(var APick: TAtlasTestPickList): Boolean;
     function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
     procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
       const AChosen: TProc<Integer>);
@@ -482,6 +484,11 @@ begin
 end;
 
 function TAtlasTestsNoDialogs.ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+begin
+  Result := False;
+end;
+
+function TAtlasTestsNoDialogs.PickTests(var APick: TAtlasTestPickList): Boolean;
 begin
   Result := False;
 end;

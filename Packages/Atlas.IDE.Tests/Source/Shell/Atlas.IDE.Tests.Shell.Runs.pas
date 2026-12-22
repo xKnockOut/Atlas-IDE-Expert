@@ -33,8 +33,8 @@ type
   public
     /// <summary>Methodenreferenzen für TAtlasTestsRuns über AParts.</summary>
     class function Hooks(const AParts: TAtlasTestsRunParts): TAtlasTestsRunsHooks; static;
-    /// <summary>Läufe über AParts als IAtlasBuildVerdictListener, IAtlasFollowsSaves, IAtlasTestRunner und (Vertrag
-    /// zwischen Modulen) IAtlasTestsSource in AScope bereitstellen.</summary>
+    /// <summary>Läufe über AParts als IAtlasBuildVerdictListener, IAtlasFollowsSaves, IAtlasTestRunner und (Verträge
+    /// zwischen Modulen) IAtlasTestsSource und IAtlasTestCatalog (#2644) in AScope bereitstellen.</summary>
     class procedure ProvideIn(const AScope: IAtlasModuleScope; const AParts: TAtlasTestsRunParts); static;
     /// <summary>Prozessläufer der Versionsverwaltung für das Testprogramm; bricht auch ab, wenn eine Serie
     /// abgebrochen wird (AStop, #1782).</summary>
@@ -49,6 +49,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Foundation.Tests,
+  Atlas.IDE.Tests.Testing.Adapters.Catalog,
   Atlas.IDE.Tests.Testing.Texts;
 
 function BuildEvaluatedHook(const AParts: TAtlasTestsRunParts): TAtlasTestsBuildEvaluatedProc;
@@ -221,6 +222,7 @@ begin
   AScope.Provide(IAtlasFollowsSaves, mRuns);
   AScope.Provide(IAtlasTestRunner, mRuns);
   AScope.Provide(IAtlasTestsSource, mRuns);
+  AScope.Provide(IAtlasTestCatalog, TAtlasIdeTestCatalog.Create(AParts.Tests) as IAtlasTestCatalog);
 end;
 
 end.

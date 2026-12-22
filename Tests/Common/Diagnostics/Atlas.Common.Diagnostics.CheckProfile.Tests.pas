@@ -37,6 +37,9 @@ type
     procedure MarkdownEmptyBeforeFirstRun;
     [Test]
     procedure TimingsReportAsMarkdownAndJson;
+    /// <summary>Zähler des Befund-Caches (#3957) in Markdown und JSON; ein neuer Lauf beginnt bei null.</summary>
+    [Test]
+    procedure CacheResultsAreCounted;
     [Test]
     procedure TicksConvertWithoutOverflow;
   end;
@@ -51,6 +54,7 @@ uses
   Rules.Contract,
   Rules.Checker,
   Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.Diagnostics.CheckCache,
   Atlas.Tests.RuleAssert;
 
 { TCheckProfileTests }
@@ -361,6 +365,34 @@ begin
   Assert.IsFalse(TCheckTimings.IsJsonFile(''));
   mTimings.IndexMs := -1;
   Assert.IsTrue(mTimings.ToMarkdown.Contains('keiner (--no-index)'));
+end;
+
+procedure TCheckProfileTests.CacheResultsAreCounted;
+var
+  mProfiler: TCheckProfiler;
+  mProfile: TCheckRunProfile;
+  mJson: TJSONObject;
+begin
+  mProfiler := TCheckProfiler.Create;
+  try
+    mProfiler.BeginRun(Now);
+    mProfiler.AddCacheResult(TCheckCacheResult.Reused);
+    mProfiler.AddCacheResult(TCheckCacheResult.Reused);
+    mProfiler.AddCacheResult(TCheckCacheResult.NewFile);
+    mProfile := mProfiler.Snapshot(TCheckRunProfile.cTop);
+    mProfiler.BeginRun(Now);
+    Assert.AreEqual(0, mProfiler.Snapshot(TCheckRunProfile.cTop).Cache.Total);
+    Assert.DoesNotContain(mProfiler.Snapshot(TCheckRunProfile.cTop).ToMarkdown, 'Befund-Cache');
+  finally
+    mProfiler.Free;
+  end;
+  Assert.Contains(mProfile.ToMarkdown, 'Befund-Cache: 2 von 3 Dateien');
+  mJson := mProfile.ToJson;
+  try
+    Assert.AreEqual(2, (mJson.GetValue('cache') as TJSONObject).GetValue<Integer>('reused'));
+  finally
+    mJson.Free;
+  end;
 end;
 
 procedure TCheckProfileTests.TicksConvertWithoutOverflow;

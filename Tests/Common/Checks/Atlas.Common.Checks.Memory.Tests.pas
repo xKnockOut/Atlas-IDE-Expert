@@ -3,7 +3,9 @@
 // Gedächtnis der Prüfregeln (TCheckMemory): Ein Wert kommt mit demselben
 // Fingerabdruck wieder, mit einem anderen nicht; ohne Fingerabdruck wird nichts
 // gemerkt; über der Höchstzahl fällt der am längsten ungenutzte weg; Ablegen
-// ersetzt einen vorhandenen Wert.
+// ersetzt einen vorhandenen Wert. Das Gedächtnis eines Laufs (TCheckRunMemory,
+// #3957) hält je Schlüssel so viele Werte, wie abgelegt wurden, und sagt den
+// Regeln, dass keine Datei wiederkommt.
 
 interface
 
@@ -24,6 +26,12 @@ type
     procedure OldestFallsAwayAboveMaximum;
     [Test]
     procedure KeepReplacesValue;
+    [Test]
+    procedure RunMemoryKeepsOneValuePerThread;
+    [Test]
+    procedure RunMemoryIgnoresOtherFingerprint;
+    [Test]
+    procedure OnlyRunMemoryChecksFilesOnce;
     /// <summary>P-07: Ein gemeinsamer Wert entsteht einmal und wird nicht verdrängt.</summary>
     [Test]
     procedure SharedValueIsCreatedOnceAndStays;
@@ -123,6 +131,43 @@ begin
   Assert.AreEqual('neu', TextOf(mHold.Take('a', 'f2')));
 end;
 
+procedure TCheckMemoryKeepTests.RunMemoryKeepsOneValuePerThread;
+var
+  mMemory: ICheckMemory;
+begin
+  mMemory := TCheckRunMemory.Create;
+  // Zwei Threads fanden nichts vor, bauten je einen Wert und legen ihn ab: Beide bleiben.
+  mMemory.Keep('namen', 'f', Note('eins'));
+  mMemory.Keep('namen', 'f', Note('zwei'));
+  Assert.AreEqual('zwei', TextOf(mMemory.Take('namen', 'f')));
+  Assert.AreEqual('eins', TextOf(mMemory.Take('namen', 'f')));
+  Assert.AreEqual('', TextOf(mMemory.Take('namen', 'f')));
+  // Nicht abgeholte Werte gibt das Gedächtnis frei.
+  mMemory.Keep('namen', 'f', Note('drei'));
+end;
+
+procedure TCheckMemoryKeepTests.RunMemoryIgnoresOtherFingerprint;
+var
+  mMemory: ICheckMemory;
+begin
+  mMemory := TCheckRunMemory.Create;
+  mMemory.Keep('namen', 'f1', Note('eins'));
+  mMemory.Keep('namen', '', Note('ohne'));
+  Assert.AreEqual('', TextOf(mMemory.Take('namen', 'f2')));
+  Assert.AreEqual('', TextOf(mMemory.Take('namen', '')));
+  Assert.AreEqual('eins', TextOf(mMemory.Take('namen', 'f1')));
+end;
+
+procedure TCheckMemoryKeepTests.OnlyRunMemoryChecksFilesOnce;
+var
+  mMemory: ICheckMemory;
+begin
+  mMemory := TCheckMemory.Create;
+  Assert.IsTrue(mMemory.ChecksFilesAgain);
+  mMemory := TCheckRunMemory.Create;
+  Assert.IsFalse(mMemory.ChecksFilesAgain);
+end;
+
 procedure TCheckMemoryKeepTests.SharedValueIsCreatedOnceAndStays;
 var
   mMemory: TCheckMemory;
@@ -146,6 +191,8 @@ begin
   Assert.AreSame(mFirst, mHold.Shared('namen', mCreate));
   Assert.AreEqual(1, mCreated);
   Assert.AreEqual(1, Integer(mMemory.Count), 'zählt nicht zu den verdrängbaren Werten');
+  mHold := TCheckRunMemory.Create;
+  Assert.AreSame(mHold.Shared('namen', mCreate), mHold.Shared('namen', mCreate), 'auch im Lauf über alle Dateien');
 end;
 
 initialization
