@@ -874,6 +874,7 @@ Atlas.Common.Dfm.FormFiles.Tests
 Atlas.Common.Dfm.FormModel.Tests
 Atlas.Common.Dfm.Tests
 Atlas.Common.Diagnostics.CheckMemory.Tests
+Atlas.Common.Diagnostics.CheckCache.Tests
 Atlas.Common.Diagnostics.CheckProfile.Tests
 Atlas.Common.Diagnostics.CrashCase.Tests
 Atlas.Common.Diagnostics.ServerPackage.Tests
@@ -1059,6 +1060,7 @@ Atlas.Common.Checks.Memory.Tests
 Atlas.Common.Checks.OrderedRun.Tests
 Atlas.Common.Checks.FindingsJson.Tests
 Atlas.Common.Checks.FindingsCache.Tests
+Atlas.Common.Checks.FindingsReuse.Tests
 Atlas.Common.Index.UnitFrameworks.Tests
 Atlas.Common.Index.Verification.Tests
 Atlas.Common.Index.Accesses.Tests
@@ -1569,6 +1571,7 @@ Rules.Builtin.Performance.LinearLookup.Tests
 Rules.Builtin.Performance.Tests
 Rules.Builtin.PublicMembers.Verdicts.Tests
 Rules.Builtin.PublicMembers.Files.Tests
+Rules.Builtin.PublicMembers.Area.Tests
 Rules.Builtin.Properties.Shapes.Tests
 Rules.Builtin.RtlPatterns.Tests
 Rules.Builtin.RtlTypePatterns.Tokens.Tests

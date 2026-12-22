@@ -19,6 +19,20 @@ uses
   Atlas.Common.Checks.Contract.Refactorings;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Was eine Regel außer der geprüften Unit liest (#3957); jede Stufe schließt die vorigen ein.</summary>
+  TRuleReach = (
+    /// <summary>Nur die Unit, ihre Formulardatei und den sichtbaren Teil ihrer uses-Hülle.</summary>
+    Hull,
+    /// <summary>Was die Units des Projekts deklarieren, und Projekt-, Formular- und Include-Dateien.</summary>
+    Declarations,
+    /// <summary>Auch die Rümpfe anderer Units.</summary>
+    Bodies);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Reichweite der Regel mit der Kennung ARuleId.</summary>
+  TRuleReachOf = reference to function(const ARuleId: string): TRuleReach;
+
   /// <summary>Typen, die die laufende IDE aus ihren geladenen Packages kennt (RTTI der BPLs, über
   /// RegisterComponents angemeldete Komponenten), auch ohne Quelltext. unresolved-type und unresolved-identifier
   /// schweigen für einen solchen Typ, wenn seine Unit im uses steht. nil = ohne IDE (Linter, MCP).</summary>
@@ -40,6 +54,10 @@ type
     /// <summary>Legt AValue zu AKey mit AFingerprint ab und übernimmt den Besitz; ein vorhandener Wert wird
     /// freigegeben. Ohne Fingerabdruck ('') wird AValue gleich freigegeben.</summary>
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
+    /// <summary>True, wenn sich auch Antworten zu einer einzelnen geprüften Datei lohnen, weil der Host sie wieder prüft
+    /// (Editor). False in einem Lauf, der jede Datei einmal prüft (--check): Dort lohnt nur, was mehrere Dateien
+    /// brauchen, und die Regel spart sich den Fingerabdruck.</summary>
+    function ChecksFilesAgain: Boolean;
     /// <summary>Der gemeinsame Wert zu AKey; beim ersten Mal legt ACreate ihn an. Er bleibt im Gedächtnis, gehört ihm
     /// bis zum Ende und wird nie verdrängt: Alle Prüfungen nutzen ihn gleichzeitig, er muss also threadsicher sein
     /// und seine Größe selbst begrenzen.</summary>

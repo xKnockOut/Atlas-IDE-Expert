@@ -10,23 +10,23 @@
 /// - Projektdateien unter dem Ziel (.dpr, .dpk, .dproj, .groupproj, .optset, atlas.json, .editorconfig) mit Größe und
 ///   Zeitstempel: Sie bestimmen Defines, Auto-Create-Formulare und Package-Zugehörigkeit;
 /// - Inhalt der Bibliotheks-Units im Index.
-/// Schlüssel je Datei (Teil 2, Core.Linter.FindingsKeys): Text, Formular- und Include-Dateien und der sichtbare Teil
-/// der uses-Hülle. Stand des Projekts: Inhalt aller Projekt-Units und Stand aller .pas, .inc, .dfm und .fmx unter dem
-/// Ziel.
+/// Stand je Datei (TFindingsCacheState, Core.Linter.FindingsKeys): Schlüssel der Datei (Text, Formular- und
+/// Include-Dateien, sichtbarer Teil der uses-Hülle), Stand des Projekts (Inhalt aller Projekt-Units und Stand aller
+/// .pas, .inc, .dfm und .fmx unter dem Ziel) und Stand der Deklarationen (dasselbe ohne die Rümpfe der
+/// Projekt-Units).
 ///
-/// Treffer (Lookup):
-/// - Complete: Schlüssel der Datei und Stand des Projekts gleich, alle Befunde kommen aus dem Cache.
-/// - UnitOnly: nur der Schlüssel der Datei gleich. Die unit-lokalen Befunde gelten; die projektweiten Regeln
-///   (Rules.Scopes) rechnen für die Datei neu. Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst
-///   prüft der Lauf die Datei ganz. Enthält die Datei Unterdrückungen (lsp-ignore, /ignore), prüft er sie ganz: Ob
-///   eine Unterdrückung etwas bewirkt, hängt dann auch von den projektweiten Regeln ab (unused-suppression).
-/// - None: Datei, Formular oder Hülle geändert; der Lauf prüft die Datei ganz.
+/// Was ein Eintrag zum jetzigen Stand taugt, entscheidet Atlas.Common.Checks.FindingsReuse: Complete übernimmt alle
+/// Befunde, UnitOnly und BodiesOnly lassen die Regeln neu rechnen, die mehr als die Hülle bzw. fremde Rümpfe lesen
+/// (Rules.Scopes). Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst prüft der Lauf die Datei
+/// ganz, ebenso eine Datei mit Unterdrückungen (lsp-ignore, /ignore): Ob eine Unterdrückung etwas bewirkt, hängt auch
+/// von den projektweiten Regeln ab (unused-suppression).
 /// Die Baseline steht nicht im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
 /// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
 /// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
 /// --verify-findings-cache: eine gleichmäßig verteilte Stichprobe der Dateien prüft trotz Treffer neu; jede
-/// Abweichung (Regel und Zeile; bei UnitOnly nur die unit-lokalen Befunde) steht auf stderr, der Lauf nimmt das
-/// frische Ergebnis und endet mit mindestens 1.
+/// Abweichung (Regel und Zeile; bei UnitOnly und BodiesOnly nur die Befunde, die der Lauf ohne Stichprobe übernähme)
+/// steht auf stderr, der Lauf nimmt das frische Ergebnis und endet mit mindestens 1.
+/// Was aus jeder Datei wurde, zählt der Lauf mit --timings (Atlas.Common.Diagnostics.CheckCache).
 /// </remarks>
 unit Core.Linter.FindingsCache;
 
@@ -38,7 +38,10 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
+  Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
+  Atlas.Common.Checks.FindingsReuse,
+  Atlas.Common.Diagnostics.CheckCache,
   Core.CommandLine,
   Core.WorkspaceGroup,
   Core.Linter.FindingsKeys;
@@ -54,73 +57,72 @@ type
     InstalledVersions: TArray<string>;
     /// <summary>Zahl der geprüften Dateien (Abstand der Stichprobe).</summary>
     FileCount: Integer;
-    /// <summary>True für die Kennung einer projektweiten Regel (Rules.Scopes).</summary>
-    IsProjectRule: TFunc<string, Boolean>;
+    /// <summary>Reichweite der Regeln (Rules.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
+    ReachOf: TRuleReachOf;
   end;
 
-{$SCOPEDENUMS ON}
-  /// <summary>Was ein Eintrag im Cache für eine Datei taugt.</summary>
-  TFindingsCacheHit = (
-    /// <summary>Kein Eintrag oder Datei, Formular bzw. Hülle geändert: ganz prüfen.</summary>
-    None,
-    /// <summary>Die unit-lokalen Befunde gelten, die projektweiten Regeln rechnen neu.</summary>
-    UnitOnly,
-    /// <summary>Alle Befunde gelten.</summary>
-    Complete);
-{$SCOPEDENUMS OFF}
+  /// <summary>Was der Cache zu einer Datei weiß.</summary>
+  TLinterFindingsLookup = record
+    /// <summary>Was der Eintrag zum jetzigen Stand taugt.</summary>
+    Hit: TFindingsCacheHit;
+    /// <summary>Befunde und Bereiche des Eintrags; ohne Treffer leer.</summary>
+    Findings: TArray<TRuleFinding>;
+    /// <summary>Bereiche für die Baseline zu Findings.</summary>
+    Scopes: TFindingScopes;
+    /// <summary>Warum es bei None keinen Treffer gibt: neu, geändert oder Hülle geändert.</summary>
+    Miss: TCheckCacheResult;
+  end;
 
   TLinterFindingsCache = class
   private
     FCache: TFindingsCache;
     FKeys: TLinterFindingsKeys;
-    FProjectKey: string;
-    FIsProjectRule: TFunc<string, Boolean>;
+    /// <summary>Stand von Projekt und Deklarationen; der Schlüssel kommt je Datei dazu.</summary>
+    FState: TFindingsCacheState;
+    FReachOf: TRuleReachOf;
     FFileName: string;
     FWrites: Boolean;
     FVerifyStep: Integer;
     FVerifyLeft: Integer;
     FDeviations: TList<string>;
     /// <summary>Cache zum Laufschlüssel ARunKey aus der Datei AFileName mit den Schlüsseln AKeys (gehen in den
-    /// Besitz über) und dem Stand des Projekts AProjectKey; AWrites: am Ende zurückschreiben.</summary>
-    constructor Create(const ARunKey, AProjectKey, AFileName: string; AKeys: TLinterFindingsKeys; AWrites: Boolean;
-      const AIsProjectRule: TFunc<string, Boolean>);
+    /// Besitz über) und dem Stand AState des Projekts; AWrites: am Ende zurückschreiben.</summary>
+    constructor Create(const ARunKey, AFileName: string; const AState: TFindingsCacheState;
+      AKeys: TLinterFindingsKeys; AWrites: Boolean; const AReachOf: TRuleReachOf);
     /// <summary>Stichprobe: ASample der AFileCount Dateien werden trotz Treffer im Cache geprüft und
     /// verglichen.</summary>
     procedure SetSample(ASample, AFileCount: Integer);
     /// <summary>Laufschlüssel aus Server, Einstellungen, Bibliotheks-Units (AKeys) und Projektdateien unter ARun.Root;
-    /// AProjectKey: Stand der Projekt-Units und der Quelldateien unter ARun.Root.</summary>
+    /// AState: Stand der Projekt-Units und der Quelldateien unter ARun.Root, noch ohne Schlüssel.</summary>
     class function RunKeys(AKeys: TLinterFindingsKeys; const ARun: TLinterFindingsCacheRun;
-      out AProjectKey: string): string; static;
-    /// <summary>Schlüssel der Datei AFileName mit dem Inhalt AText.</summary>
-    function UnitKey(const AFileName, AText: string): string;
-    /// <summary>Die Befunde projektweiter Regeln aus AFindings bzw. (AProject = False) die übrigen.</summary>
-    function PartOf(const AFindings: TArray<TRuleFinding>; AProject: Boolean): TArray<TRuleFinding>;
+      out AState: TFindingsCacheState): string; static;
+    /// <summary>Stand der Datei AFileName mit dem Inhalt AText.</summary>
+    function StateOf(const AFileName, AText: string): TFindingsCacheState;
   public
     destructor Destroy; override;
     /// <summary>Cache des Laufs oder nil, wenn er aus ist (--no-findings-cache, check.cache, ohne Index).
     /// </summary>
     class function Open(const AOptions: TCommandLineOptions; AGroup: TCoreWorkspaceGroup;
       const ARun: TLinterFindingsCacheRun): TLinterFindingsCache; static;
-    /// <summary>Befunde und Bereiche der Datei AFileName (relativ APath) mit dem Inhalt AText aus dem Cache und was
-    /// sie taugen. Threadsicher.</summary>
-    function Lookup(const APath, AFileName, AText: string; out AFindings: TArray<TRuleFinding>;
-      out AScopes: TFindingScopes): TFindingsCacheHit;
-    /// <summary>True, wenn bei UnitOnly die projektweiten Regeln allein neu rechnen dürfen: AText enthält keine
-    /// Unterdrückung (lsp-ignore, /ignore), deren Wirkung von ihnen abhängen könnte.</summary>
-    class function RechecksAlone(const AText: string): Boolean; static;
-    /// <summary>True, wenn AFresh (Befunde der projektweiten Regeln) denen in ACached gleicht.</summary>
-    function SameProjectFindings(const ACached, AFresh: TArray<TRuleFinding>): Boolean;
-    /// <summary>True, wenn die Datei AIndex trotz Treffer neu geprüft wird (--verify-findings-cache). Threadsicher.
+    /// <summary>Was der Cache zur Datei AFileName (relativ APath) mit dem Inhalt AText weiß. Threadsicher.</summary>
+    function Lookup(const APath, AFileName, AText: string): TLinterFindingsLookup;
+    /// <summary>True, wenn AFresh (Befunde der beim Treffer ALookup neu gerechneten Regeln) denen im Cache gleicht.
     /// </summary>
-    function Verifies(AIndex: Integer): Boolean;
+    function SameRechecked(const ALookup: TLinterFindingsLookup; const AFresh: TArray<TRuleFinding>): Boolean;
+    /// <summary>True, wenn die Datei AIndex mit dem Inhalt AText trotz des Treffers ALookup neu geprüft wird
+    /// (--verify-findings-cache). Hat sich das Projekt geändert, zählt eine Datei mit Unterdrückungen nicht zur
+    /// Stichprobe: Ob eine Unterdrückung wirkt, hängt auch von projektweiten Regeln ab, und der Lauf prüft sie dann
+    /// ohnehin ganz. Threadsicher.</summary>
+    function Verifies(AIndex: Integer; const ALookup: TLinterFindingsLookup; const AText: string): Boolean;
     /// <summary>Nimmt das Ergebnis der Datei AFileName (relativ APath) mit dem Inhalt AText zum jetzigen Stand des
     /// Projekts auf. Threadsicher.</summary>
     procedure Store(const APath, AFileName, AText: string; const AFindings: TArray<TRuleFinding>;
       const AScopes: TFindingScopes);
-    /// <summary>Vergleicht den Treffer ACached (Art AHit; bei UnitOnly nur die unit-lokalen Befunde) mit dem frischen
-    /// Ergebnis AFresh; eine Abweichung wird vermerkt. Nimmt das frische Ergebnis auf. Threadsicher.</summary>
-    procedure Compare(const APath, AFileName, AText: string; AHit: TFindingsCacheHit;
-      const ACached, AFresh: TArray<TRuleFinding>; const AScopes: TFindingScopes);
+    /// <summary>Vergleicht den Treffer ALookup mit dem frischen Ergebnis AFresh, ohne die Befunde der Regeln, die bei
+    /// ihm ohnehin neu rechnen; eine Abweichung wird vermerkt. Nimmt das frische Ergebnis auf. Threadsicher.
+    /// </summary>
+    procedure Compare(const APath, AFileName, AText: string; const ALookup: TLinterFindingsLookup;
+      const AFresh: TArray<TRuleFinding>; const AScopes: TFindingScopes);
     /// <summary>Schreibt den Cache (nur mit Sperre) und meldet die Abweichungen auf stderr; liefert ihre Zahl.
     /// </summary>
     function Finish: Integer;
@@ -137,7 +139,6 @@ uses
   Atlas.Text.Product.Version,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Suppressions,
   Atlas.Common.Checks.FindingsJson,
   Core.Bootstrap,
   Core.Linter.Output,
@@ -160,33 +161,79 @@ const
   cStampedNames: array[0..1] of string = ('atlas.json', '.editorconfig');
   /// <summary>Endungen der Quelldateien unter dem Ziel, deren Stand im Stand des Projekts steht.</summary>
   cSourceExtensions: array[0..3] of string = ('.pas', '.inc', '.dfm', '.fmx');
-  /// <summary>Schnellbefehl, der eine Regel in der nächsten Zeile unterdrückt (slash-command, #297).</summary>
-  cSlashIgnore = '/ignore';
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Stand der Delphi-Dateien unter AFolder, ohne versteckte Ordner (.git, .svn) und ohne __history:
-/// Projektdateien nach AProjectFiles, Quelldateien nach ASources.</summary>
-procedure AddFolderStamps(const AFolder, ARoot: string; AProjectFiles, ASources: TStrings);
+type
+  /// <summary>Zeilen, aus denen die Schlüssel eines Laufs entstehen.</summary>
+  TRunParts = class
+  private
+    /// <summary>Laufschlüssel: Server, Einstellungen, Bibliotheks-Units, Projektdateien.</summary>
+    FRun: TStringList;
+    /// <summary>Stand des Projekts: Inhalt aller Units und Stand aller Quelldateien.</summary>
+    FProject: TStringList;
+    /// <summary>Stand der Deklarationen: wie FProject, ohne die Rümpfe der Projekt-Units.</summary>
+    FDeclarations: TStringList;
+  public
+    /// <summary>Ohne Zeilen.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Stand der Delphi-Dateien unter AFolder, ohne versteckte Ordner (.git, .svn) und ohne __history:
+    /// Projektdateien in den Laufschlüssel, Quelldateien in den Stand des Projekts und der Deklarationen, Namen
+    /// relativ zu ARoot. Die Rümpfe der Units, die AKeys kennt, zählen nicht zu den Deklarationen.</summary>
+    procedure AddFolder(const AFolder, ARoot: string; AKeys: TLinterFindingsKeys);
+    /// <summary>Hash über ALines; die Reihenfolge der Ordnerliste ist nicht zugesichert, deshalb sortiert.</summary>
+    class function HashOf(ALines: TStringList): string; static;
+  end;
+
+constructor TRunParts.Create;
+begin
+  inherited Create;
+  FRun := TStringList.Create;
+  FProject := TStringList.Create;
+  FDeclarations := TStringList.Create;
+end;
+
+destructor TRunParts.Destroy;
+begin
+  FDeclarations.Free;
+  FProject.Free;
+  FRun.Free;
+  inherited Destroy;
+end;
+
+class function TRunParts.HashOf(ALines: TStringList): string;
+begin
+  ALines.Sort;
+  Result := THashSHA2.GetHashString(ALines.Text);
+end;
+
+procedure TRunParts.AddFolder(const AFolder, ARoot: string; AKeys: TLinterFindingsKeys);
 var
-  mName: string;
+  mName, mStamp: string;
 begin
   for mName in TDirectory.GetFiles(AFolder) do
   begin
+    mStamp := ExtractRelativePath(ARoot, mName) + '|' + TLinterFindingsKeys.DiskStamp(mName);
     if MatchText(ExtractFileExt(mName), cProjectExtensions) or MatchText(ExtractFileName(mName), cStampedNames) then
     begin
-      AProjectFiles.Add(ExtractRelativePath(ARoot, mName) + '|' + TLinterFindingsKeys.DiskStamp(mName));
+      FRun.Add(mStamp);
     end
     else if MatchText(ExtractFileExt(mName), cSourceExtensions) then
     begin
-      ASources.Add(ExtractRelativePath(ARoot, mName) + '|' + TLinterFindingsKeys.DiskStamp(mName));
+      FProject.Add(mStamp);
+      if AKeys.Knows(mName) then
+      begin
+        mStamp := ExtractRelativePath(ARoot, mName);
+      end;
+      FDeclarations.Add(mStamp);
     end;
   end;
   for mName in TDirectory.GetDirectories(AFolder) do
   begin
     if not StartsStr('.', ExtractFileName(mName)) and not StartsText('__', ExtractFileName(mName)) then
     begin
-      AddFolderStamps(mName, ARoot, AProjectFiles, ASources);
+      AddFolder(mName, ARoot, AKeys);
     end;
   end;
 end;
@@ -222,14 +269,14 @@ end;
 
 { TLinterFindingsCache }
 
-constructor TLinterFindingsCache.Create(const ARunKey, AProjectKey, AFileName: string; AKeys: TLinterFindingsKeys;
-  AWrites: Boolean; const AIsProjectRule: TFunc<string, Boolean>);
+constructor TLinterFindingsCache.Create(const ARunKey, AFileName: string; const AState: TFindingsCacheState;
+  AKeys: TLinterFindingsKeys; AWrites: Boolean; const AReachOf: TRuleReachOf);
 begin
   inherited Create;
   FCache := TFindingsCache.Create(ARunKey);
   FKeys := AKeys;
-  FProjectKey := AProjectKey;
-  FIsProjectRule := AIsProjectRule;
+  FState := AState;
+  FReachOf := AReachOf;
   FFileName := AFileName;
   FWrites := AWrites;
   FDeviations := TList<string>.Create;
@@ -255,28 +302,25 @@ begin
 end;
 
 class function TLinterFindingsCache.RunKeys(AKeys: TLinterFindingsKeys; const ARun: TLinterFindingsCacheRun;
-  out AProjectKey: string): string;
+  out AState: TFindingsCacheState): string;
 var
-  mParts, mSources: TStringList;
+  mParts: TRunParts;
 begin
-  mParts := TStringList.Create;
-  mSources := TStringList.Create;
+  mParts := TRunParts.Create;
   try
-    AddServer(ARun, mParts);
-    mParts.Add('library|' + AKeys.LibraryKey);
-    mSources.Add('units|' + AKeys.ProjectKey);
+    AddServer(ARun, mParts.FRun);
+    mParts.FRun.Add('library|' + AKeys.LibraryKey);
+    mParts.FProject.Add('units|' + AKeys.ProjectKey);
+    mParts.FDeclarations.Add('units|' + AKeys.DeclarationsKey);
     if (ARun.Root <> '') and TDirectory.Exists(ARun.Root) then
     begin
-      AddFolderStamps(ExcludeTrailingPathDelimiter(ARun.Root), IncludeTrailingPathDelimiter(ARun.Root), mParts,
-        mSources);
+      mParts.AddFolder(ExcludeTrailingPathDelimiter(ARun.Root), IncludeTrailingPathDelimiter(ARun.Root), AKeys);
     end;
-    // Die Reihenfolge der Ordnerliste ist nicht zugesichert.
-    mParts.Sort;
-    mSources.Sort;
-    Result := THashSHA2.GetHashString(mParts.Text);
-    AProjectKey := THashSHA2.GetHashString(mSources.Text);
+    Result := TRunParts.HashOf(mParts.FRun);
+    AState := Default(TFindingsCacheState);
+    AState.Project := TRunParts.HashOf(mParts.FProject);
+    AState.Declarations := TRunParts.HashOf(mParts.FDeclarations);
   finally
-    mSources.Free;
     mParts.Free;
   end;
 end;
@@ -284,7 +328,8 @@ end;
 class function TLinterFindingsCache.Open(const AOptions: TCommandLineOptions; AGroup: TCoreWorkspaceGroup;
   const ARun: TLinterFindingsCacheRun): TLinterFindingsCache;
 var
-  mIndexFile, mRunKey, mProjectKey: string;
+  mIndexFile, mRunKey: string;
+  mState: TFindingsCacheState;
   mKeys: TLinterFindingsKeys;
 begin
   Result := nil;
@@ -299,93 +344,90 @@ begin
   end;
   mKeys := KeysOf(AGroup);
   try
-    mRunKey := RunKeys(mKeys, ARun, mProjectKey);
+    mRunKey := RunKeys(mKeys, ARun, mState);
   except
     mKeys.Free;
     raise;
   end;
-  Result := TLinterFindingsCache.Create(mRunKey, mProjectKey, TFindingsCache.FileBeside(mIndexFile), mKeys,
-    AGroup.Main.Cache.Writes, ARun.IsProjectRule);
+  Result := TLinterFindingsCache.Create(mRunKey, TFindingsCache.FileBeside(mIndexFile), mState, mKeys,
+    AGroup.Main.Cache.Writes, ARun.ReachOf);
   Result.SetSample(AOptions.VerifyFindingsCache, ARun.FileCount);
 end;
 
-function TLinterFindingsCache.UnitKey(const AFileName, AText: string): string;
+function TLinterFindingsCache.StateOf(const AFileName, AText: string): TFindingsCacheState;
 begin
-  Result := FKeys.UnitKey(AFileName, AText);
+  Result := FState;
+  Result.Key := FKeys.UnitKey(AFileName, AText);
 end;
 
-function TLinterFindingsCache.PartOf(const AFindings: TArray<TRuleFinding>; AProject: Boolean): TArray<TRuleFinding>;
-var
-  mFinding: TRuleFinding;
+/// <summary>Warum ein Eintrag mit dem Schlüssel AOld ('' = keiner) für den Schlüssel ANew nicht gilt.</summary>
+function MissOf(const AOld, ANew: string): TCheckCacheResult;
 begin
-  Result := nil;
-  for mFinding in AFindings do
+  Result := TCheckCacheResult.UsedUnitChanged;
+  if AOld = '' then
   begin
-    // Ohne Angabe gilt jede Regel als projektweit: Dann rechnet bei UnitOnly alles neu.
-    if (not Assigned(FIsProjectRule) or FIsProjectRule(mFinding.RuleId)) = AProject then
-    begin
-      Result := Result + [mFinding];
-    end;
+    Result := TCheckCacheResult.NewFile;
+  end
+  else if TLinterFindingsKeys.OwnPart(AOld) <> TLinterFindingsKeys.OwnPart(ANew) then
+  begin
+    Result := TCheckCacheResult.FileChanged;
   end;
 end;
 
-function TLinterFindingsCache.Lookup(const APath, AFileName, AText: string; out AFindings: TArray<TRuleFinding>;
-  out AScopes: TFindingScopes): TFindingsCacheHit;
+function TLinterFindingsCache.Lookup(const APath, AFileName, AText: string): TLinterFindingsLookup;
 var
-  mProjectKey: string;
+  mEntry: TFindingsCacheEntry;
+  mNow: TFindingsCacheState;
 begin
-  Result := TFindingsCacheHit.None;
-  if FCache.TryGet(APath, UnitKey(AFileName, AText), AFindings, AScopes, mProjectKey) then
+  Result := Default(TLinterFindingsLookup);
+  mNow := StateOf(AFileName, AText);
+  // Ohne Eintrag ist er leer: Dann passt auch der Schlüssel nicht.
+  FCache.TryGet(APath, mEntry);
+  Result.Hit := TFindingsReuse.HitOf(AFileName, mEntry, mNow, FReachOf);
+  Result.Miss := MissOf(mEntry.State.Key, mNow.Key);
+  Result.Scopes := mEntry.Scopes;
+  if Result.Hit <> TFindingsCacheHit.None then
   begin
-    Result := TFindingsCacheHit.UnitOnly;
-    if mProjectKey = FProjectKey then
-    begin
-      Result := TFindingsCacheHit.Complete;
-    end;
+    Result.Findings := mEntry.Findings;
   end;
 end;
 
-class function TLinterFindingsCache.RechecksAlone(const AText: string): Boolean;
+function TLinterFindingsCache.SameRechecked(const ALookup: TLinterFindingsLookup;
+  const AFresh: TArray<TRuleFinding>): Boolean;
 begin
-  Result := not ContainsText(AText, TSuppressions.LineMarker) and not ContainsText(AText, TSuppressions.FileMarker) and
-    not ContainsText(AText, cSlashIgnore);
+  Result := TFindingsReuse.SameRechecked(ALookup.Findings, AFresh, ALookup.Hit, FReachOf);
 end;
 
-function TLinterFindingsCache.SameProjectFindings(const ACached, AFresh: TArray<TRuleFinding>): Boolean;
-var
-  mCached: TArray<TRuleFinding>;
+function TLinterFindingsCache.Verifies(AIndex: Integer; const ALookup: TLinterFindingsLookup;
+  const AText: string): Boolean;
 begin
-  mCached := PartOf(ACached, True);
-  // Meist gleich und in derselben Reihenfolge: Feldvergleich statt JSON (Teil 3); sonst ohne Reihenfolge.
-  Result := TFindingsJson.SameInOrder(mCached, AFresh) or (Length(TFindingsJson.Differences(mCached, AFresh)) = 0);
-end;
-
-function TLinterFindingsCache.Verifies(AIndex: Integer): Boolean;
-begin
-  Result := (FVerifyLeft > 0) and (AIndex mod FVerifyStep = 0) and (TInterlocked.Decrement(FVerifyLeft) >= 0);
+  Result := (ALookup.Hit = TFindingsCacheHit.Complete) or ((ALookup.Hit <> TFindingsCacheHit.None) and
+    TFindingsReuse.RechecksAlone(AText));
+  Result := Result and (FVerifyLeft > 0) and (AIndex mod FVerifyStep = 0) and
+    (TInterlocked.Decrement(FVerifyLeft) >= 0);
 end;
 
 procedure TLinterFindingsCache.Store(const APath, AFileName, AText: string; const AFindings: TArray<TRuleFinding>;
   const AScopes: TFindingScopes);
+var
+  mEntry: TFindingsCacheEntry;
 begin
-  FCache.Put(APath, UnitKey(AFileName, AText), FProjectKey, AFindings, AScopes);
+  mEntry := Default(TFindingsCacheEntry);
+  mEntry.State := StateOf(AFileName, AText);
+  mEntry.Findings := AFindings;
+  mEntry.Scopes := AScopes;
+  FCache.Put(APath, mEntry);
 end;
 
-procedure TLinterFindingsCache.Compare(const APath, AFileName, AText: string; AHit: TFindingsCacheHit;
-  const ACached, AFresh: TArray<TRuleFinding>; const AScopes: TFindingScopes);
+procedure TLinterFindingsCache.Compare(const APath, AFileName, AText: string; const ALookup: TLinterFindingsLookup;
+  const AFresh: TArray<TRuleFinding>; const AScopes: TFindingScopes);
 var
   mDifferences: TArray<string>;
 begin
   Store(APath, AFileName, AText, AFresh, AScopes);
-  // Bei UnitOnly dürfen die projektweiten Befunde abweichen: Das Projekt hat sich seitdem geändert.
-  if AHit = TFindingsCacheHit.UnitOnly then
-  begin
-    mDifferences := TFindingsJson.Differences(PartOf(ACached, False), PartOf(AFresh, False));
-  end
-  else
-  begin
-    mDifferences := TFindingsJson.Differences(ACached, AFresh);
-  end;
+  // Befunde der Regeln, die bei diesem Treffer neu rechnen, dürfen abweichen: Das Projekt hat sich geändert.
+  mDifferences := TFindingsJson.Differences(TFindingsReuse.PartOf(ALookup.Findings, ALookup.Hit, False, FReachOf),
+    TFindingsReuse.PartOf(AFresh, ALookup.Hit, False, FReachOf));
   if Length(mDifferences) = 0 then
   begin
     Exit;

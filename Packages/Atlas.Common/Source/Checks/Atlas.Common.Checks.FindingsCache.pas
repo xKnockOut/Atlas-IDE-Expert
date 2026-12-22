@@ -9,14 +9,15 @@
 /// - Laufschlüssel: Alles, was für alle Dateien gleich ist (Server, Einstellungen, Stand des Projekts), bildet der
 ///   Aufrufer zu einem Text. Passt er nicht zu dem der Datei, gilt der ganze Cache als leer.
 /// - Schlüssel je Datei: bildet der Aufrufer (Teil 1: SHA-256 des Inhalts, KeyOf; Teil 2 dazu Formulardatei und
-///   interface-Teil der uses-Hülle). Ein Eintrag gilt nur mit gleichem Pfad und Schlüssel.
-/// - Stand des Projekts je Eintrag (Teil 2): der Schlüssel, unter dem die Befunde der projektweiten Regeln galten;
-///   der Aufrufer entscheidet, ob sie neu rechnen.
-/// - Format 3 (Teil 3): JSON {"format", "run", "units": [{"path", "key", "project", "scopes", "findings"}],
-///   "texts"}, Befunde wie TFindingsJson mit Texttabelle: Ganze Dateitexte, die Korrekturen als Basis tragen (etwa
-///   die .dproj bei project-form-comment in jeder Formular-Unit), stehen nur einmal in "texts". Im Projekt mit 800
-///   Formularen schrumpft die Datei so von 34 MB auf unter 1 MB. Eine beschädigte oder fremde Datei ergibt einen
-///   leeren Cache, ohne Meldung; Dateien älterer Formate daneben entfernt Save.
+///   interface-Teil der uses-Hülle). Er vergleicht ihn auch: Der Cache gibt den Eintrag zum Pfad zurück.
+/// - Stand des Projekts (Teil 2) und der Deklarationen (Teil 4) je Eintrag: die Schlüssel, unter denen die Befunde der
+///   projektweiten Regeln galten; der Aufrufer entscheidet, welche davon neu rechnen.
+/// - Format 4 (Teil 4; Texttabelle seit Teil 3): JSON {"format", "run", "units": [{"path", "key", "project",
+///   "declarations", "scopes", "findings"}], "texts"}, Befunde wie TFindingsJson mit Texttabelle: Ganze Dateitexte,
+///   die Korrekturen als Basis tragen (etwa die .dproj bei project-form-comment in jeder Formular-Unit), stehen nur
+///   einmal in "texts". Im Projekt mit 800 Formularen schrumpft die Datei so von 34 MB auf unter 1 MB. Eine
+///   beschädigte oder fremde Datei ergibt einen leeren Cache, ohne Meldung; Dateien älterer Formate daneben entfernt
+///   Save.
 /// Threadsicher: TryGet und Put rufen die Arbeitsthreads der Prüfung (#2952).</remarks>
 unit Atlas.Common.Checks.FindingsCache;
 
@@ -29,19 +30,29 @@ uses
   Atlas.Common.Findings.Scopes;
 
 type
+  /// <summary>Wovon das Ergebnis einer Datei abhängt.</summary>
+  TFindingsCacheState = record
+    /// <summary>Schlüssel der Datei: ihr Text und was die unit-lokalen Regeln sonst sehen.</summary>
+    Key: string;
+    /// <summary>Stand des ganzen Projekts.</summary>
+    Project: string;
+    /// <summary>Stand der Deklarationen des Projekts, ohne Rümpfe.</summary>
+    Declarations: string;
+  end;
+
+  /// <summary>Ergebnis einer Datei im Befund-Cache mit allem, wovon es abhängt.</summary>
+  TFindingsCacheEntry = record
+    State: TFindingsCacheState;
+    Findings: TArray<TRuleFinding>;
+    Scopes: TFindingScopes;
+  end;
+
   TFindingsCache = class
   public const
-    cFormatVersion = 3;
-  private type
-    TEntry = record
-      Key: string;
-      ProjectKey: string;
-      Findings: TArray<TRuleFinding>;
-      Scopes: TFindingScopes;
-    end;
+    cFormatVersion = 4;
   private
     FRunKey: string;
-    FEntries: TDictionary<string, TEntry>;
+    FEntries: TDictionary<string, TFindingsCacheEntry>;
     FChanged: Boolean;
     /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“, damit Schreibweise und Trenner nicht
     /// zählen.</summary>
@@ -68,14 +79,10 @@ type
     /// <summary>Schreibt den Cache nach AFileName, wenn Put ihn seit dem Laden geändert hat, und entfernt Dateien
     /// älterer Formate daneben; False, wenn das Schreiben scheitert.</summary>
     function Save(const AFileName: string): Boolean;
-    /// <summary>Befunde, Bereiche und Stand des Projekts (AProjectKey) der Datei APath, wenn ein Eintrag mit dem
-    /// Schlüssel AKey besteht.</summary>
-    function TryGet(const APath, AKey: string; out AFindings: TArray<TRuleFinding>; out AScopes: TFindingScopes;
-      out AProjectKey: string): Boolean;
-    /// <summary>Nimmt das Ergebnis der Datei APath mit dem Schlüssel AKey und dem Stand des Projekts AProjectKey auf
-    /// oder ersetzt es.</summary>
-    procedure Put(const APath, AKey, AProjectKey: string; const AFindings: TArray<TRuleFinding>;
-      const AScopes: TFindingScopes);
+    /// <summary>Eintrag der Datei APath, gleich mit welchem Schlüssel; False (leerer Eintrag) ohne.</summary>
+    function TryGet(const APath: string; out AEntry: TFindingsCacheEntry): Boolean;
+    /// <summary>Nimmt das Ergebnis AEntry der Datei APath auf oder ersetzt es.</summary>
+    procedure Put(const APath: string; const AEntry: TFindingsCacheEntry);
     /// <summary>Zahl der Einträge.</summary>
     function Count: Integer;
   end;
@@ -94,7 +101,7 @@ uses
 const
   cUnits = 'units';
   cTexts = 'texts';
-  /// <summary>Name der Datei mit Formatversion (findings-3.atlasidx).</summary>
+  /// <summary>Name der Datei mit Formatversion (findings-4.atlasidx).</summary>
   cFileName = 'findings-%d.atlasidx';
 
 { TFindingsCache }
@@ -103,7 +110,7 @@ constructor TFindingsCache.Create(const ARunKey: string);
 begin
   inherited Create;
   FRunKey := ARunKey;
-  FEntries := TDictionary<string, TEntry>.Create;
+  FEntries := TDictionary<string, TFindingsCacheEntry>.Create;
 end;
 
 destructor TFindingsCache.Destroy;
@@ -130,7 +137,7 @@ end;
 function TFindingsCache.ReadUnits(const AJson: string): Boolean;
 var
   mRoot, mItem: TJSONObject;
-  mEntry: TEntry;
+  mEntry: TFindingsCacheEntry;
   mTexts: TArray<string>;
 begin
   mRoot := TJsonRead.ParseObject(AJson);
@@ -139,7 +146,7 @@ begin
       (TJsonRead.Text(mRoot, 'run') = FRunKey);
     if Result then
     begin
-      // Ohne Tabelle lasen die Befunde ihre Texte aus sich selbst; Format 3 schreibt sie immer.
+      // Ohne Tabelle lasen die Befunde ihre Texte aus sich selbst; seit Format 3 steht sie immer da.
       mTexts := TJsonRead.Strings(mRoot, cTexts);
       Result := mTexts <> nil;
     end;
@@ -149,8 +156,9 @@ begin
     end;
     for mItem in TJsonRead.Objects(mRoot, cUnits) do
     begin
-      mEntry.Key := TJsonRead.Text(mItem, 'key');
-      mEntry.ProjectKey := TJsonRead.Text(mItem, 'project');
+      mEntry.State.Key := TJsonRead.Text(mItem, 'key');
+      mEntry.State.Project := TJsonRead.Text(mItem, 'project');
+      mEntry.State.Declarations := TJsonRead.Text(mItem, 'declarations');
       mEntry.Findings := TFindingsJson.FindingsOf(TJsonRead.Items(mItem, 'findings'), mTexts);
       mEntry.Scopes := TFindingsJson.ScopesOf(TJsonRead.Obj(mItem, 'scopes'));
       FEntries.AddOrSetValue(PathKey(TJsonRead.Text(mItem, 'path')), mEntry);
@@ -200,7 +208,7 @@ function TFindingsCache.Json: string;
 var
   mRoot, mItem: TJSONObject;
   mUnits: TJSONArray;
-  mPair: TPair<string, TEntry>;
+  mPair: TPair<string, TFindingsCacheEntry>;
   mTexts: TFindingsTexts;
 begin
   mRoot := TJSONObject.Create;
@@ -216,8 +224,9 @@ begin
     begin
       mItem := TJSONObject.Create;
       TJsonBuild.AddText(mItem, 'path', mPair.Key);
-      TJsonBuild.AddText(mItem, 'key', mPair.Value.Key);
-      TJsonBuild.AddText(mItem, 'project', mPair.Value.ProjectKey);
+      TJsonBuild.AddText(mItem, 'key', mPair.Value.State.Key);
+      TJsonBuild.AddText(mItem, 'project', mPair.Value.State.Project);
+      TJsonBuild.AddText(mItem, 'declarations', mPair.Value.State.Declarations);
       mItem.AddPair('scopes', TFindingsJson.ScopesToJson(mPair.Value.Scopes));
       mItem.AddPair('findings', TFindingsJson.FindingsToJson(mPair.Value.Findings, mTexts));
       mUnits.AddElement(mItem);
@@ -270,40 +279,26 @@ begin
   end;
 end;
 
-function TFindingsCache.TryGet(const APath, AKey: string; out AFindings: TArray<TRuleFinding>;
-  out AScopes: TFindingScopes; out AProjectKey: string): Boolean;
-var
-  mEntry: TEntry;
+function TFindingsCache.TryGet(const APath: string; out AEntry: TFindingsCacheEntry): Boolean;
 begin
-  AFindings := nil;
-  AProjectKey := '';
-  AScopes := TFindingScopes.FromTree(nil);
   TMonitor.Enter(FEntries);
   try
-    Result := FEntries.TryGetValue(PathKey(APath), mEntry) and (mEntry.Key = AKey);
+    Result := FEntries.TryGetValue(PathKey(APath), AEntry);
   finally
     TMonitor.Exit(FEntries);
   end;
-  if Result then
+  if not Result then
   begin
-    AFindings := mEntry.Findings;
-    AScopes := mEntry.Scopes;
-    AProjectKey := mEntry.ProjectKey;
+    AEntry := Default(TFindingsCacheEntry);
+    AEntry.Scopes := TFindingScopes.FromTree(nil);
   end;
 end;
 
-procedure TFindingsCache.Put(const APath, AKey, AProjectKey: string; const AFindings: TArray<TRuleFinding>;
-  const AScopes: TFindingScopes);
-var
-  mEntry: TEntry;
+procedure TFindingsCache.Put(const APath: string; const AEntry: TFindingsCacheEntry);
 begin
-  mEntry.Key := AKey;
-  mEntry.ProjectKey := AProjectKey;
-  mEntry.Findings := AFindings;
-  mEntry.Scopes := AScopes;
   TMonitor.Enter(FEntries);
   try
-    FEntries.AddOrSetValue(PathKey(APath), mEntry);
+    FEntries.AddOrSetValue(PathKey(APath), AEntry);
     FChanged := True;
   finally
     TMonitor.Exit(FEntries);

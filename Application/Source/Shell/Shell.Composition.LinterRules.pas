@@ -1,8 +1,8 @@
 ﻿/// <summary>Verdrahtung der Prüfregeln für den Linter-Modus.</summary>
 /// <remarks>
 /// Verdrahtung der Prüfregeln für den Linter-Modus: TCoreLinterRules (Core.Linter.Host) mit den eingebauten Regeln,
-/// TFileChecker, dem Regelkatalog und den gespeicherten Abfragen. Für den Befund-Cache (#3957) dazu die Prüfung nur
-/// mit den projektweiten Regeln aus Rules.Scopes.</remarks>
+/// TFileChecker, dem Regelkatalog und den gespeicherten Abfragen. Für den Befund-Cache (#3957) dazu die Prüfungen nur
+/// mit den projektweiten Regeln und nur mit denen, die fremde Rümpfe lesen (Rules.Scopes).</remarks>
 unit Shell.Composition.LinterRules;
 
 interface
@@ -47,8 +47,8 @@ begin
     end;
 end;
 
-/// <summary>Nur die Befunde projektweiter Regeln aus ACheck.</summary>
-function ProjectFindingsOf(const ACheck: TCoreLinterCheckText): TCoreLinterCheckText;
+/// <summary>Nur die Befunde der Regeln ab der Reichweite AReach aus ACheck.</summary>
+function FindingsFrom(AReach: TRuleReach; const ACheck: TCoreLinterCheckText): TCoreLinterCheckText;
 begin
   Result :=
     function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
@@ -59,7 +59,7 @@ begin
       Result := nil;
       for mFinding in ACheck(ASettings, ARelativePath, AText, AProject, ASource, AScopes) do
       begin
-        if TRuleScopes.IsProject(mFinding.RuleId) then
+        if TRuleScopes.ReachOf(mFinding.RuleId) >= AReach then
         begin
           Result := Result + [mFinding];
         end;
@@ -67,10 +67,10 @@ begin
     end;
 end;
 
-/// <summary>Prüfung mit den projektweiten Regeln aus ARules. Regeln, die neue Namen vorgeben (IRuleNewNames), laufen
-/// mit, damit Korrekturen dieselben Namen tragen wie in der Prüfung mit allen Regeln; ihre Befunde fallen weg.
-/// </summary>
-function ProjectCheckOf(const ARules: TArray<IRule>): TCoreLinterCheckText;
+/// <summary>Prüfung mit den Regeln aus ARules ab der Reichweite AReach. Regeln, die neue Namen vorgeben
+/// (IRuleNewNames), laufen mit, damit Korrekturen dieselben Namen tragen wie in der Prüfung mit allen Regeln; ihre
+/// Befunde fallen weg.</summary>
+function CheckFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TCoreLinterCheckText;
 var
   mRules: TArray<IRule>;
   mRule: IRule;
@@ -79,12 +79,12 @@ begin
   mRules := nil;
   for mRule in ARules do
   begin
-    if TRuleScopes.IsProject(mRule.Descriptor.Id) or Supports(mRule, IRuleNewNames, mNames) then
+    if (TRuleScopes.ReachOf(mRule.Descriptor.Id) >= AReach) or Supports(mRule, IRuleNewNames, mNames) then
     begin
       mRules := mRules + [mRule];
     end;
   end;
-  Result := ProjectFindingsOf(CheckWith(mRules));
+  Result := FindingsFrom(AReach, CheckWith(mRules));
 end;
 
 function FixCheckOf(const ARules: TArray<IRule>): TCoreLinterFixCheck;
@@ -140,11 +140,12 @@ begin
   mRules := BuiltinRules;
   Result := Default(TCoreLinterRules);
   Result.CheckAll := CheckWith(mRules);
-  Result.CheckProject := ProjectCheckOf(mRules);
-  Result.IsProjectRule :=
-    function(ARuleId: string): Boolean
+  Result.CheckProject := CheckFrom(TRuleReach.Declarations, mRules);
+  Result.CheckBodies := CheckFrom(TRuleReach.Bodies, mRules);
+  Result.ReachOf :=
+    function(const ARuleId: string): TRuleReach
     begin
-      Result := TRuleScopes.IsProject(ARuleId);
+      Result := TRuleScopes.ReachOf(ARuleId);
     end;
   Result.FixCheck := FixCheckOf(mRules);
   Result.SafeFixRules := SafeFixRules;

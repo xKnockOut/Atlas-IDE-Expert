@@ -30,7 +30,8 @@ uses
   System.SysUtils,
   System.JSON,
   System.SyncObjs,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Common.Diagnostics.CheckCache;
 
 type
   TCheckProfileUnit = record
@@ -69,6 +70,8 @@ type
     RuleMs: Double;
     SlowUnits: TArray<TCheckProfileUnit>;
     SlowRules: TArray<TCheckProfileRule>;
+    /// <summary>Was der Befund-Cache gebracht hat (#3957); ohne gezählte Dateien lief er nicht.</summary>
+    Cache: TCheckCacheCounts;
     /// <summary>Kopie mit umgewandelten Unit-Namen und ohne Pfade.</summary>
     function Anonymized(const AName: TCheckProfileNameFunc): TCheckRunProfile;
     /// <summary>Der Aufrufer übernimmt das Objekt.</summary>
@@ -124,6 +127,7 @@ type
     // Schlüssel: Datei ohne Groß-/Kleinschreibung.
     FUnits: TDictionary<string, TUnitEntry>;
     FRules: TDictionary<string, TRuleEntry>;
+    FCache: TCheckCacheCounts;
   public
     /// <summary>Profiler ohne Lauf.</summary>
     constructor Create;
@@ -136,6 +140,8 @@ type
     procedure AddUnit(const AFileName: string; AMicroseconds: Int64);
     /// <summary>Laufzeit einer Regel; Aufrufe und Mikrosekunden addieren sich je Regel.</summary>
     procedure AddRule(const ARuleId: string; AMicroseconds: Int64);
+    /// <summary>Eine Datei mit dem Ergebnis AResult des Befund-Caches (#3957).</summary>
+    procedure AddCacheResult(AResult: TCheckCacheResult);
     /// <summary>Stand mit den ACount langsamsten Units und Regeln; ARunningMs: Dauer eines laufenden Laufs.</summary>
     function Snapshot(ACount: Integer; ARunningMs: Int64): TCheckRunProfile; overload;
     /// <summary>Wie oben für einen abgeschlossenen Lauf (ARunningMs = -1).</summary>
@@ -231,6 +237,10 @@ begin
   Result.AddPair('units', TJSONNumber.Create(Units));
   Result.AddPair('unitMs', TJSONNumber.Create(UnitMs));
   Result.AddPair('ruleMs', TJSONNumber.Create(RuleMs));
+  if Cache.Total > 0 then
+  begin
+    Result.AddPair('cache', Cache.ToJson);
+  end;
   mItems := TJSONArray.Create;
   for mUnit in SlowUnits do
   begin
@@ -282,6 +292,10 @@ begin
     end;
     mBuilder.Append(Format(' (Summe Units %s ms, Summe Regeln %s ms)', [MsText(UnitMs), MsText(RuleMs)]));
     mBuilder.Append(#10);
+    if Cache.Total > 0 then
+    begin
+      mBuilder.Append(#10).Append(Cache.ToMarkdown);
+    end;
     if Length(SlowUnits) > 0 then
     begin
       mBuilder.Append(#10).Append(cTexts[TCheckProfileText.SlowestUnitsMs].Text).Append(#10);
@@ -425,6 +439,7 @@ begin
     FDurationMs := 0;
     FUnits.Clear;
     FRules.Clear;
+    FCache := Default(TCheckCacheCounts);
   finally
     FLock.Leave;
   end;
@@ -474,6 +489,16 @@ begin
     Inc(mEntry.Microseconds, AMicroseconds);
     Inc(mEntry.Calls);
     FRules.AddOrSetValue(ARuleId, mEntry);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TCheckProfiler.AddCacheResult(AResult: TCheckCacheResult);
+begin
+  FLock.Enter;
+  try
+    Inc(FCache.Files[AResult]);
   finally
     FLock.Leave;
   end;
@@ -557,6 +582,7 @@ begin
         Result.DurationMs := ARunningMs;
       end;
       Result.Units := FUnits.Count;
+      Result.Cache := FCache;
       for mUnitPair in FUnits do
       begin
         mUnit.FileName := mUnitPair.Value.FileName;
