@@ -8,7 +8,9 @@
 ///   „zuordnen …“.
 /// - Keine eigene Abfrage-Schleife: geladen wird beim Anzeigen des Bereichs
 ///   und nach jeder Abfrage von „Meine Issues“, höchstens alle 10 Minuten
-///   (DueMinutes von „Meine Issues“); „Jetzt abfragen“ lädt sofort. Im
+///   (DueMinutes von „Meine Issues“); „Jetzt abfragen“ lädt sofort, nach
+///   einem Fehlschlag auch das nächste Anzeigen mit geänderten Einstellungen
+///   (sie können ihn beheben). Im
 ///   Hintergrund (TAtlasBackgroundJobs) mit 15 s für alles zusammen: aktueller
 ///   Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays), mit
 ///   issues.sprint.report und Diagramm der Burndown-Bericht des Sprints

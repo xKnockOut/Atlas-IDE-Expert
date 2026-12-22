@@ -88,7 +88,9 @@
 ///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
 /// - Nur lesende Fähigkeiten vom Vorfahren TAtlasYouTrackReads: der Bericht
 ///   zum Sprint (#2441, IAtlasTrackerSprintReports), siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackReports.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackReports, und die eigenen Zeitbuchungen
+///   (#2441, IAtlasTrackerTimeReader), siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackWorkItems.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
