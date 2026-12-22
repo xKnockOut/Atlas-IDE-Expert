@@ -198,6 +198,10 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.NameIndex.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.NameFacts.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.LibraryUnits.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.LibraryNameScan.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.LibraryNameCache.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.LibraryNames.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.LibraryNameStore.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Cache.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheHousekeeping.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Memory.pas"/>

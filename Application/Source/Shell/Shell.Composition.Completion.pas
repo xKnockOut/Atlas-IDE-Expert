@@ -61,6 +61,8 @@ type
     IdeTypesFor: TCompletionIdeTypesFunc;
     /// <summary>Unit-Dateien der Pfade des Projekts für den uses-Abschnitt (#4019).</summary>
     UnitFilesFor: TCompletionUnitFilesFunc;
+    /// <summary>Namensindex der Bibliothek zum Dokument (#4020).</summary>
+    LibraryNamesFor: TCompletionLibraryNamesFunc;
     /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579).</summary>
     FormatRoutinesFor: TFormatRoutinesFunc;
   end;
@@ -213,6 +215,7 @@ begin
   FCompletion.Hooks.NamingFor := FServices.NamingFor;
   FCompletion.Hooks.IdeTypesFor := FServices.IdeTypesFor;
   FCompletion.Hooks.UnitFilesFor := FServices.UnitFilesFor;
+  FCompletion.Hooks.LibraryNamesFor := FServices.LibraryNamesFor;
   FCompletion.Hooks.FormatRoutinesFor := FServices.FormatRoutinesFor;
   FCompletion.Hooks.HintsFor := FServices.HintsFor;
   FCompletion.Hooks.DocCommentsFor := FServices.DocCommentsFor;

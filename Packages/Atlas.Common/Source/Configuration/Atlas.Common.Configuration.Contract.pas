@@ -1029,6 +1029,10 @@ type
     IndexProjectGroup: Boolean;
     IndexSearchPaths: Boolean;
     IndexLibraryPaths: Boolean;
+    /// <summary>Leichter Namensindex der Bibliothek (#4020): Namen aus dem interface-Teil aller Units der
+    /// Bibliotheks- und Browsing-Pfade für die Vervollständigung mit uses-Eintrag; entfällt bei IndexLibraryPaths.
+    /// </summary>
+    IndexLibraryNames: Boolean;
     /// <summary>Verwendungen der Bezeichner in Projekt-Units mit indizieren (#492, für #470).</summary>
     IndexUsages: Boolean;
     /// <summary>Lücken im Index auswerten (#2993): fehlende Units aus uses im Status des Servers, Hinweis bei
@@ -1717,6 +1721,7 @@ begin
   ASettings.IndexSearchPaths := True;
   // Bibliothekspfade ganz zu indizieren dauert bei großen Installationen Minuten; nur auf Wunsch.
   ASettings.IndexLibraryPaths := False;
+  ASettings.IndexLibraryNames := True;
   ASettings.IndexUsages := True;
   ASettings.IndexCoverage := True;
   ASettings.IndexExclude := nil;

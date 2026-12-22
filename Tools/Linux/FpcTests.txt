@@ -41,6 +41,10 @@ Atlas.Common.Index.Extractor.Patterns.Tests
 Atlas.Common.Index.Files.Tests
 Atlas.Common.Index.IdeProject.Tests
 Atlas.Common.Index.LibraryUnits.Tests
+Atlas.Common.Index.LibraryNameScan.Tests
+Atlas.Common.Index.LibraryNameCache.Tests
+Atlas.Common.Index.LibraryNames.Tests
+Atlas.Common.Index.LibraryNameStore.Tests
 Atlas.Common.Index.Memory.Tests
 Atlas.Common.Index.NameFacts.Tests
 Atlas.Common.Index.NameIndex.Tests
