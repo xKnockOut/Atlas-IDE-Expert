@@ -98,20 +98,17 @@ uses
   System.DateUtils,
   System.IOUtils,
   System.StrUtils,
-  Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Product.Version,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Root,
   Atlas.Common.Sbom.Vulnerabilities,
   Core.Bootstrap,
-  Core.Workspace.Listings;
+  Core.ProjectInstallation;
 
 {$SCOPEDENUMS ON}
 
@@ -145,12 +142,11 @@ type
     FSettings: TServerSettings;
     FHost: TCoreSbomHost;
     FIsGroup: Boolean;
-    FInstallation: ILibraryPathProvider;
-    FVersion: string;
+    /// <summary>Installation zum gerade bearbeiteten Projekt.</summary>
+    FInstallation: TProjectInstallation;
     FConfig: string;
     FPlatform: string;
     function ReadProject(const AFile: string): TProjectInfo;
-    procedure ChooseInstallation(const AProjectFile: string);
     function ChooseTarget(const AProjectFile: string; out AError: string): Boolean;
     function InputsFor(const AProjectFile: string; const AGroup: TArray<string>): TSbomInputs;
     function MacroVariables: TArray<TPair<string, string>>;
@@ -343,42 +339,8 @@ begin
 end;
 
 function TSbomJob.ReadProject(const AFile: string): TProjectInfo;
-var
-  mOptions: TDprojOptions;
 begin
-  mOptions := Default(TDprojOptions);
-  mOptions.Config := FConfig;
-  mOptions.Platform := FPlatform;
-  mOptions.FileExists := TCoreFileAccess.ExistsFunc();
-  if FInstallation <> nil then
-  begin
-    mOptions.Variables := FInstallation.Variables;
-  end;
-  Result := TDprojReader.Load(AFile, mOptions);
-end;
-
-procedure TSbomJob.ChooseInstallation(const AProjectFile: string);
-var
-  mInstalled: TArray<string>;
-  mMissing: Boolean;
-begin
-  FInstallation := nil;
-  mInstalled := FHost.Factories.Versions;
-  FVersion := TDelphiVersions.Choose(FSettings.DelphiVersion,
-    TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile)), mInstalled, mMissing);
-  if not TDelphiVersions.IsInstalled(FVersion, mInstalled) then
-  begin
-    Exit;
-  end;
-  try
-    FInstallation := FHost.Factories.InstallationOf(FVersion);
-  except
-    // Ohne lesbare Installation bleiben Fundort und Namen der Units; Version und Wurzel der Installation fehlen.
-    on EProjectError do
-    begin
-      FInstallation := nil;
-    end;
-  end;
+  Result := FInstallation.ReadProject(AFile, FConfig, FPlatform);
 end;
 
 /// <summary>Konfiguration und Plattform: wie angegeben, sonst Release und Win32, wenn das Projekt sie hat, sonst
@@ -406,7 +368,8 @@ end;
 
 function TSbomJob.Prepare(const AProjectFile: string; out AError: string): Boolean;
 begin
-  ChooseInstallation(AProjectFile);
+  // Ohne lesbare Installation bleiben Fundort und Namen der Units; Version und Wurzel der Installation fehlen.
+  FInstallation := TProjectInstallation.Choose(AProjectFile, FSettings.DelphiVersion, FHost.Factories);
   Result := ChooseTarget(AProjectFile, AError);
 end;
 
@@ -416,14 +379,14 @@ var
 begin
   Result := Default(TSbomInputs);
   Result.Project := ReadProject(AProjectFile);
-  Result.Defines := TIndexProjectFiles.Defines(Result.Project, FVersion);
-  Result.LibraryDefines := TIndexProjectFiles.LibraryDefines(Result.Project, FVersion);
-  if FInstallation <> nil then
+  Result.Defines := TIndexProjectFiles.Defines(Result.Project, FInstallation.Version);
+  Result.LibraryDefines := TIndexProjectFiles.LibraryDefines(Result.Project, FInstallation.Version);
+  if FInstallation.Paths <> nil then
   begin
-    Result.LibraryPaths := FInstallation.LibraryPaths(Result.Project.Platform) +
-      FInstallation.BrowsingPaths(Result.Project.Platform);
-    Result.BdsRoot := TCompilerCommandLine.BdsRoot(FInstallation.Variables);
-    Result.BdsVersion := FVersion;
+    Result.LibraryPaths := FInstallation.Paths.LibraryPaths(Result.Project.Platform) +
+      FInstallation.Paths.BrowsingPaths(Result.Project.Platform);
+    Result.BdsRoot := FInstallation.BdsRoot;
+    Result.BdsVersion := FInstallation.Version;
   end;
   for mOther in AGroup do
   begin
@@ -452,20 +415,20 @@ var
   mKnown: Boolean;
 begin
   Result := nil;
-  if FInstallation <> nil then
+  if FInstallation.Paths <> nil then
   begin
-    Result := FInstallation.Variables;
+    Result := FInstallation.Paths.Variables;
   end;
   mKnown := False;
   for mPair in Result do
   begin
     mKnown := mKnown or SameText(mPair.Key, cCatalogRepository);
   end;
-  if (FVersion <> '') and not mKnown then
+  if (FInstallation.Version <> '') and not mKnown then
   begin
     Result := Result + [TPair<string, string>.Create(cCatalogRepository,
       IncludeTrailingPathDelimiter(TPath.GetDocumentsPath) + 'Embarcadero' + PathDelim + 'Studio' + PathDelim +
-      FVersion + PathDelim + 'CatalogRepository')];
+      FInstallation.Version + PathDelim + 'CatalogRepository')];
   end;
 end;
 

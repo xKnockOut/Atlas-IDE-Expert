@@ -1,4 +1,5 @@
-﻿unit Atlas.IDE.Assistants.Access.BuildInbox.Tests;
+﻿/// <summary>Tests von Atlas.IDE.Assistants.Access.BuildInbox.</summary>
+unit Atlas.IDE.Assistants.Access.BuildInbox.Tests;
 
 // Tests für den Eingang der Builds von Claude Code (#261) ohne IDE: Auftrag
 // lesen und übernehmen, Antwort im Format von get_last_build schreiben.
@@ -21,12 +22,18 @@ type
     procedure TearDown;
     [Test]
     procedure ReadsRequest;
+    /// <summary>"temporary" fehlt bei älteren Servern: dann bleibt das Projekt offen (#3932).</summary>
+    [Test]
+    procedure ReadsTemporary;
     [Test]
     procedure RejectsBrokenRequests;
     [Test]
     procedure WritesBuildLikeTheServer;
     [Test]
     procedure WritesRefusal;
+    /// <summary>Beschäftigt: wie eine Ablehnung, dazu "busy", damit der Server später erneut fragt (#3932).</summary>
+    [Test]
+    procedure WritesBusy;
     [Test]
     procedure TakesAndAnswersOnce;
     [Test]
@@ -95,6 +102,18 @@ begin
   Assert.IsTrue(TAtlasBuildInbox.ParseRequest('{"project": "C:\\P\\App.dproj", "mode": "CHECK"}', Texts, mRequest,
     mReason));
   Assert.AreEqual(Ord(TAtlasCompileKind.Check), Ord(mRequest.Kind));
+end;
+
+procedure TAtlasBuildInboxTests.ReadsTemporary;
+var
+  mRequest: TAtlasBuildRequest;
+  mReason: string;
+begin
+  Assert.IsTrue(TAtlasBuildInbox.ParseRequest('{"project": "C:\\P\\App.dproj", "temporary": true}', Texts, mRequest,
+    mReason), mReason);
+  Assert.IsTrue(mRequest.Temporary);
+  Assert.IsTrue(TAtlasBuildInbox.ParseRequest('{"project": "C:\\P\\App.dproj"}', Texts, mRequest, mReason), mReason);
+  Assert.IsFalse(mRequest.Temporary);
 end;
 
 procedure TAtlasBuildInboxTests.RejectsBrokenRequests;
@@ -167,6 +186,23 @@ begin
     Assert.AreEqual('E2003', mFirst.GetValue('code').Value);
     Assert.AreEqual('warning', (mItems.Items[1] as TJSONObject).GetValue('severity').Value);
   finally
+    mValue.Free;
+  end;
+end;
+
+procedure TAtlasBuildInboxTests.WritesBusy;
+var
+  mValue, mRefusal: TJSONValue;
+begin
+  mValue := TJSONObject.ParseJSONValue(TAtlasBuildInbox.BusyText('In der IDE läuft der Debugger'));
+  mRefusal := TJSONObject.ParseJSONValue(TAtlasBuildInbox.RefusalText('nein'));
+  try
+    Assert.IsFalse((TJSONObject(mValue).GetValue('ok') as TJSONBool).AsBoolean);
+    Assert.IsTrue((TJSONObject(mValue).GetValue('busy') as TJSONBool).AsBoolean);
+    Assert.AreEqual('In der IDE läuft der Debugger', TJSONObject(mValue).GetValue('reason').Value);
+    Assert.IsTrue(TJSONObject(mRefusal).GetValue('busy') = nil, 'eine Ablehnung ist endgültig');
+  finally
+    mRefusal.Free;
     mValue.Free;
   end;
 end;

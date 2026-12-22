@@ -8,6 +8,10 @@ unit Mcp.Contract.BreakingCommit;
 
 interface
 
+uses
+  System.SysUtils,
+  Mcp.Contract.TestStates;
+
 type
   /// <summary>Anfrage aus den Argumenten von find_breaking_commit.</summary>
   TMcpBreakingCommitQuery = record
@@ -27,8 +31,15 @@ type
     DryRun: Boolean;
     /// <summary>Antwort als JSON statt als Text.</summary>
     Json: Boolean;
+    /// <summary>Baut und testet einen Stand; nil: nur dryRun möglich.</summary>
+    Probe: TMcpTestStateProbe;
+    /// <summary>Abbruchwunsch des Aufrufs; nil = kein Abbruch.</summary>
+    Cancelled: TFunc<Boolean>;
+    /// <summary>Dauer eines Baus für die Schätzung; 0 = unbekannt.</summary>
+    StepSeconds: Integer;
   end;
 
+  /// <summary>Suche nach dem brechenden Commit, wie die MCP-Werkzeuge sie brauchen.</summary>
   IMcpBreakingCommits = interface
     ['{5D2A9C41-7E3B-4F86-A1C0-8B6E2D4F9A37}']
     /// <summary>Bericht der Suche; AFailed bei einem Fehler des Laufs (kein Repository, unbekannter Stand).</summary>

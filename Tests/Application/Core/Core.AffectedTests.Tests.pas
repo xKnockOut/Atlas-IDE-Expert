@@ -1,4 +1,5 @@
-﻿unit Core.AffectedTests.Tests;
+﻿/// <summary>Tests von Core.AffectedTests.</summary>
+unit Core.AffectedTests.Tests;
 
 // Tests für die Host-Rolle der betroffenen Tests (#1353): Testprogramme unter den Projektdateien, Testunits aus
 // Muster und uses, Abschalten über tests.affected. Die Zuordnung und Verfolgung testet
@@ -22,6 +23,15 @@ type
     /// <summary>#1775: Tests beim Speichern zählen nur die gespeicherten Dateien.</summary>
     [Test]
     procedure OnlyFilesKeepsTheSavedOnes;
+    /// <summary>Gesucht ist ein Test mit demselben Namen, aus der gesuchten Fixture oder zum gesuchten Testfall, ohne
+    /// Rücksicht auf Groß-/Kleinschreibung; ein gemeinsamer Anfang genügt nicht.</summary>
+    [Test]
+    [TestCase('Gleich', 'U.F.M,u.f.m,True')]
+    [TestCase('Fixture', 'U.F.M,U.F,True')]
+    [TestCase('Testfall', 'U.F.M,U.F.M.Null,True')]
+    [TestCase('GleicherAnfang', 'U.F.Mehr,U.F.M,False')]
+    [TestCase('Anderer', 'U.F.M,U.G.M,False')]
+    procedure IsWantedMatchesTestFixtureAndCase(const ATest, AWanted: string; AExpected: Boolean);
     /// <summary>#1775: SinceCommit vergleicht ohne eigene Basis mit HEAD; eine eigene Basis gilt weiter.</summary>
     [Test]
     procedure SinceCommitComparesWithHead;
@@ -145,6 +155,12 @@ function Input(const AFileName: string): TAffectedInput;
 begin
   Result := Default(TAffectedInput);
   Result.FileName := AFileName;
+end;
+
+procedure TCoreAffectedTestsTests.IsWantedMatchesTestFixtureAndCase(const ATest, AWanted: string;
+  AExpected: Boolean);
+begin
+  Assert.AreEqual(AExpected, TCoreAffectedTests.IsWanted(ATest, ['X.Y', AWanted]));
 end;
 
 procedure TCoreAffectedTestsTests.OnlyFilesKeepsTheSavedOnes;
