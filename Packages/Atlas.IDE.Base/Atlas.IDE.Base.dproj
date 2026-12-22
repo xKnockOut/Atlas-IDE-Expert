@@ -146,6 +146,7 @@
         <DCCReference Include="..\Atlas.Text\Source\TestResults\Atlas.Text.SelfTestFile.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IdeContext\Atlas.Text.IdeContext.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\ProjectMatching\Atlas.Text.ProjectMatching.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Xml\Atlas.Text.Xml.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Coverage\Atlas.Text.Coverage.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\MapFile\Atlas.Text.MapFile.pas"/>
@@ -867,7 +868,6 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Sections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.Summary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VcsSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Model.pas"/>
