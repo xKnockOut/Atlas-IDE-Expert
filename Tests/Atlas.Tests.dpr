@@ -1679,6 +1679,8 @@ uses
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests.pas',
   Atlas.IDE.Editor.Outline.Hosting.CallPlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests.pas',
+  Atlas.IDE.Editor.Outline.Hosting.ChangePlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.ChangePlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.Tests.pas',
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests.pas',
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas',
