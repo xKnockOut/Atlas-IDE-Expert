@@ -141,6 +141,10 @@ type
     /// der Dialog die Breite selbst; das Fenster entsteht dann noch nicht im Konstruktor.</summary>
     constructor CreateDialog(AOwner: TComponent; const ACaption: string; AWidth96: Integer);
     destructor Destroy; override;
+    /// <summary>Meldet die Zeit im Dialog an (#4009): Ein Hänger darin gehört nicht der Funktion, die ihn öffnete.
+    /// Application.OnModalBegin kommt nur beim äußersten Dialog, dieser hier auch bei einem aus einem anderen heraus.
+    /// </summary>
+    function ShowModal: Integer; override;
     /// <summary>Zeile ohne Rahmen mit Höhe AHeight96 (logische Pixel) unter dem bisher Untersten.</summary>
     function AddRow(AHeight96: Integer): TPanel;
     /// <summary>Liste mit Höhe AHeight96 unter dem bisher Untersten, seitlich Rand wie die Zeilen, oben ATopGap96
@@ -269,6 +273,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.GuiHandles,
+  Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.Vcl.Theme.Service;
 
 type
@@ -415,6 +420,16 @@ begin
   TAtlasUiTheme.Unsubscribe(Self);
   inherited;
   TAtlasHandleEvents.Closed(TAtlasHandleOwner.Window, mName);
+end;
+
+function TAtlasDialog.ShowModal: Integer;
+begin
+  TAtlasRunningFeature.ModalBegin;
+  try
+    Result := inherited ShowModal;
+  finally
+    TAtlasRunningFeature.ModalEnd;
+  end;
 end;
 
 class function TAtlasDialog.TextWidth(AFont: TFont; const AText: string): Integer;

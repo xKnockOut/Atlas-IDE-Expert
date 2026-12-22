@@ -160,13 +160,11 @@ end;
 procedure TWatchdogCompilePause.GroupStarted(AKind: TAtlasCompileKind);
 begin
   FWatchdog.SetCompiling(True);
-  PauseHangGuard(True);
 end;
 
 procedure TWatchdogCompilePause.GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
 begin
   FWatchdog.SetCompiling(False);
-  PauseHangGuard(False);
 end;
 
 procedure StartWatchdog;

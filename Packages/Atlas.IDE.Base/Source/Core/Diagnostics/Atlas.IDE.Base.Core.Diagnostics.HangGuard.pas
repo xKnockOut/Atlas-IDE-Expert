@@ -8,7 +8,7 @@
 /// - Die Bremse bleibt nach Ablauf des Zeitfensters bestehen, bis der Benutzer „Normaler Takt“ wählt (Release); ein
 ///   späterer Hänger lockert sie nicht.
 /// - Schaltet der Benutzer eine abgeschaltete Funktion an anderer Stelle wieder ein, beginnt ihre Zählung neu.
-/// - Paused: Während die IDE übersetzt, belegt der Compiler den Hauptthread; dann zählt nichts.
+/// - Während die IDE übersetzt, belegt der Compiler den Hauptthread; der Wächter meldet dann keine Hänger.
 /// Uhr ist der Zeitpunkt des Hängers. Die Bremse wird bei jedem Hänger neu gesucht, damit nach dem Abmelden eines
 /// Moduls kein Verweis auf sie bleibt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Core.Diagnostics.HangGuard;
@@ -55,8 +55,7 @@ type
   private
     FHost: TAtlasHangGuardHost;
     FStates: array[TAtlasFeature] of TState;
-    FPaused: Boolean;
-    /// <summary>Zählt AHang? Einstellung, Pause, laufende Funktion und Schwelle.</summary>
+    /// <summary>Zählt AHang? Einstellung, laufende Funktion und Schwelle.</summary>
     function Counts(const AHang: TAtlasHang): Boolean;
     /// <summary>Nimmt den Hänger zum Stand seiner Funktion; Einträge vor dem Zeitfenster fallen weg.</summary>
     procedure Add(const AHang: TAtlasHang; const AReport: string);
@@ -78,8 +77,6 @@ type
     procedure Release(AFeature: TAtlasFeature);
     /// <summary>Release für alle Funktionen (Einstellung aus, Abbau).</summary>
     procedure ReleaseAll;
-    /// <summary>Die IDE übersetzt gerade; Hänger zählen nicht.</summary>
-    property Paused: Boolean read FPaused write FPaused;
   end;
 
 implementation
@@ -100,7 +97,7 @@ end;
 
 function TAtlasHangGuard.Counts(const AHang: TAtlasHang): Boolean;
 begin
-  Result := AHang.HasFeature and not FPaused and FHost.Enabled() and (AHang.DurationMs >= FHost.ThresholdMs());
+  Result := AHang.HasFeature and FHost.Enabled() and (AHang.DurationMs >= FHost.ThresholdMs());
 end;
 
 procedure TAtlasHangGuard.Add(const AHang: TAtlasHang; const AReport: string);

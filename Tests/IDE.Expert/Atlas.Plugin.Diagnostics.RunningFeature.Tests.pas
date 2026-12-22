@@ -39,6 +39,9 @@ type
     procedure FeatureInsideTheDialogCounts;
     [Test]
     procedure FeatureRunsAgainAfterTheDialog;
+    /// <summary>Ein zweiter Dialog aus dem ersten heraus: Auch dann gehört die Zeit keiner Funktion.</summary>
+    [Test]
+    procedure NestedDialogBelongsToNoFeature;
     /// <summary>Endet ein Dialog, den niemand gemeldet hat, bleibt die laufende Funktion stehen.</summary>
     [Test]
     procedure UnmatchedModalEndChangesNothing;
@@ -174,6 +177,30 @@ begin
     end);
   Assert.IsTrue(FHasFeature);
   Assert.AreEqual<TAtlasFeature>(TAtlasFeature.EditorCommands, FFeature);
+end;
+
+procedure TAtlasRunningFeatureTests.NestedDialogBelongsToNoFeature;
+begin
+  TAtlasGuard.Run(TAtlasFeature.Menu,
+    procedure
+    begin
+      // Den äußeren Dialog melden Anwendung und Dialogklasse, den inneren nur die Dialogklasse.
+      TAtlasRunningFeature.ModalBegin;
+      TAtlasRunningFeature.ModalBegin;
+      TAtlasGuard.Run(TAtlasFeature.Settings,
+        procedure
+        begin
+          LookInDialog;
+        end);
+      Assert.IsFalse(FHasFeature, 'im inneren Dialog');
+      TAtlasRunningFeature.ModalEnd;
+      Look;
+      Assert.IsFalse(FHasFeature, 'wieder im äußeren');
+      TAtlasRunningFeature.ModalEnd;
+      Look;
+      Assert.IsTrue(FHasFeature, 'nach beiden');
+    end);
+  Assert.AreEqual(Ord(TAtlasFeature.Menu), Ord(FFeature));
 end;
 
 initialization

@@ -62,9 +62,6 @@ type
     /// eine Aktion oder ein Atlas-Rahmen im Stapel steht.</summary>
     [Test]
     procedure HangsWithoutFeatureNeverCount;
-    /// <summary>Während die IDE übersetzt, zählt nichts.</summary>
-    [Test]
-    procedure PausedGuardCountsNothing;
     [Test]
     procedure SwitchedOffSettingCountsNothing;
     [Test]
@@ -287,16 +284,6 @@ begin
   end;
   Assert.IsTrue(FVerdicts = nil);
   Assert.IsTrue(TAtlasGuard.DisabledSet = []);
-end;
-
-procedure TAtlasHangGuardTests.PausedGuardCountsNothing;
-begin
-  FGuard.Paused := True;
-  Hang(TAtlasFeature.DesignerBar, cHangMs);
-  Assert.IsTrue(FVerdicts = nil);
-  FGuard.Paused := False;
-  Hang(TAtlasFeature.DesignerBar, cHangMs);
-  Assert.AreEqual(1, Last.Count);
 end;
 
 procedure TAtlasHangGuardTests.SwitchedOffSettingCountsNothing;

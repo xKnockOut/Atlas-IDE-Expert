@@ -71,7 +71,8 @@ type
   TAtlasHandleEvents = class
   private
     class var FOnEvent: TAtlasHandleEvent;
-    /// <summary>Reicht die Meldung weiter; ein Fehler des Zuhörers bleibt hier (Absturzsicherung).</summary>
+    /// <summary>Reicht die Meldung weiter. Ein Fehler des Zuhörers bleibt hier und steht nur im Protokoll: Er schaltet
+    /// keine Funktion ab, und die Meldung läuft auch bei abgeschaltetem Statusfeld.</summary>
     class procedure Notify(AOwner: TAtlasHandleOwner; const AName: string; AOpening: Boolean); static;
   public
     /// <summary>Vor dem Anlegen des Fensters bzw. beim Anmelden des Moduls AName.</summary>
@@ -86,7 +87,6 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
@@ -97,6 +97,7 @@ const
   cLogHandles = 'GDI %s/%s · USER %s/%s';
   cLogBounded = ' · Adressraum %s/%s GB'; // german-ok: Protokollzeile
   cLogUnbounded = ' · Adressraum %s GB'; // german-ok: Protokollzeile
+  cLogFailed = 'Handles von %s nicht gemessen: %s'; // german-ok: Protokollzeile
 
 /// <summary>Trennzeichen der Sprache: deutsch Leerzeichen und Komma, englisch Komma und Punkt.</summary>
 function Separators(AEnglish: Boolean): TFormatSettings;
@@ -202,19 +203,20 @@ end;
 class procedure TAtlasHandleEvents.Notify(AOwner: TAtlasHandleOwner; const AName: string; AOpening: Boolean);
 var
   mEvent: TAtlasHandleEvent;
-  mName: string;
 begin
   mEvent := FOnEvent;
   if not Assigned(mEvent) then
   begin
     Exit;
   end;
-  mName := AName;
-  TAtlasGuard.Run(TAtlasFeature.Status,
-    procedure
+  try
+    mEvent(AOwner, AName, AOpening);
+  except
+    on E: Exception do
     begin
-      mEvent(AOwner, mName, AOpening);
-    end);
+      TAtlasGuard.Log(Format(cLogFailed, [AName, TAtlasGuard.ErrorText(E)]));
+    end;
+  end;
 end;
 
 class procedure TAtlasHandleEvents.Opening(AOwner: TAtlasHandleOwner; const AName: string);

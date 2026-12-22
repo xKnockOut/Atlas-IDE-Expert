@@ -68,7 +68,7 @@ begin
   Result := -1;
 end;
 
-/// <summary>Zählt AEvent in die Spalten von AVersion.</summary>
+/// <summary>Zählt AEvent in die Spalten von AVersion; eine Bremsung (Brake) hat keine Spalte.</summary>
 procedure CountInto(var AVersion: TStabilityVersion; const AEvent: TStabilityEvent);
 begin
   case AEvent.Kind of

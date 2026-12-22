@@ -125,6 +125,9 @@ type
     TopModule: string;
     /// <summary>Atlas-Rahmen des längsten Hängers der Gruppe; ohne Symbole "Modul+Offset".</summary>
     Frames: TArray<string>;
+    /// <summary>GDI- und USER-Objekte sowie Adressraum während des längsten Hängers (#4010), wie im Protokoll; ''
+    /// unbekannt.</summary>
+    Memory: string;
     Count: Integer;
     TotalMs: Int64;
     MaxMs: Integer;

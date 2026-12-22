@@ -2,9 +2,8 @@
 /// </summary>
 /// <remarks>
 /// Gemeinsamer Takt der Fenster „Atlas-Struktur“ und „Ereignis-Karte“ (#4009), die dem offenen Formular folgen:
-/// - Jeder Durchgang läuft über TAtlasGuard unter der Funktion der Bremse. So nennt der Einfrier-Wächter bei einem
-///   Hänger das Fenster, und ein Fehler schaltet nur diese Funktion ab. Run schützt genauso, was das Fenster außerhalb
-///   des Takts am Formular liest.
+/// - Den Durchgang führt Beat aus (geschützt; abgeschaltet nur das Aufräumen des Fensters). Auch abgeschaltet läuft der
+///   Zeitgeber weiter: So folgt das Fenster dem Formular wieder, sobald die Funktion eingeschaltet ist.
 /// - Vor jedem Durchgang gilt der Takt der Bremse; Due streckt auch den Abstand, nach dem das Formular ohne Meldung des
 ///   Designers neu gelesen wird.
 /// - Ohne Meldung des Designers (TAtlasDesignerChanges) ist nichts fällig.
@@ -14,9 +13,9 @@ unit Atlas.IDE.Designer.Forms.Hosting.Pulse;
 interface
 
 uses
-  System.SysUtils,
   Vcl.ExtCtrls,
   Atlas.IDE.Base.Foundation.Throttle,
+  Atlas.IDE.Designer.Forms.Hosting.Beat,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
 
 type
@@ -27,7 +26,7 @@ type
     FTimer: TTimer;
     /// <summary>Meldungen des Designers.</summary>
     FChanges: TAtlasDesignerChanges;
-    FOnTick: TProc;
+    FBeat: TAtlasDesignerBeat;
     /// <summary>Ereignis des Zeitgebers.</summary>
     procedure TimerTick(ASender: TObject);
     function GetEnabled: Boolean;
@@ -36,8 +35,6 @@ type
     /// <summary>Ruhender Takt mit der Bremse AThrottle.</summary>
     constructor Create(const AThrottle: IAtlasThrottle);
     destructor Destroy; override;
-    /// <summary>Führt ABody geschützt unter der Funktion der Bremse aus.</summary>
-    procedure Run(const ABody: TProc);
     /// <summary>Fällig für das Formular AKey: neues Formular, Meldung des Designers seit dem letzten Mal oder AFullMs
     /// vergangen (gebremst später).</summary>
     function Due(const AKey: string; AFullMs: Integer): Boolean;
@@ -45,14 +42,11 @@ type
     procedure Reset;
     /// <summary>Läuft der Zeitgeber?</summary>
     property Enabled: Boolean read GetEnabled write SetEnabled;
-    /// <summary>Ein Durchgang; geschützt gerufen.</summary>
-    property OnTick: TProc read FOnTick write FOnTick;
+    /// <summary>Der Durchgang: seine Ereignisse und der Schutz für Arbeit außerhalb des Takts.</summary>
+    property Beat: TAtlasDesignerBeat read FBeat;
   end;
 
 implementation
-
-uses
-  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasDesignerPulse }
 
@@ -60,6 +54,7 @@ constructor TAtlasDesignerPulse.Create(const AThrottle: IAtlasThrottle);
 begin
   inherited Create;
   FThrottle := AThrottle;
+  FBeat := TAtlasDesignerBeat.Create(AThrottle);
   FChanges := TAtlasDesignerChanges.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -71,18 +66,14 @@ destructor TAtlasDesignerPulse.Destroy;
 begin
   FTimer.Free;
   FChanges.Free;
+  FBeat.Free;
   inherited Destroy;
 end;
 
 procedure TAtlasDesignerPulse.TimerTick(ASender: TObject);
 begin
   FTimer.Interval := FThrottle.TickMs;
-  Run(FOnTick);
-end;
-
-procedure TAtlasDesignerPulse.Run(const ABody: TProc);
-begin
-  TAtlasGuard.Run(FThrottle.Feature, ABody);
+  FBeat.Tick;
 end;
 
 function TAtlasDesignerPulse.Due(const AKey: string; AFullMs: Integer): Boolean;

@@ -248,6 +248,7 @@ contains
   Atlas.IDE.Designer.Forms.Hosting.Usages in 'Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Usages.pas',
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch in 'Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.OpenWatch.pas',
   Atlas.IDE.Designer.Forms.Hosting.Pulse in 'Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Pulse.pas',
+  Atlas.IDE.Designer.Forms.Hosting.Beat in 'Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Beat.pas',
   Atlas.IDE.Designer.Forms.Hosting.NonVisualAction in 'Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.NonVisualAction.pas',
   Atlas.IDE.Designer.Forms.Hosting.DesktopLayout in 'Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.DesktopLayout.pas',
   Atlas.IDE.Designer.Forms.Contract.StoredButtons in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StoredButtons.pas',

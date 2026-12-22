@@ -14,6 +14,7 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict,
   Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
   Atlas.IDE.Base.Core.SafeMode;
 
@@ -33,9 +34,9 @@ procedure RecordHang(const AHang: TAtlasHang; AThresholdMs: Integer);
 /// <summary>Die Sicherung hat AFeature abgeschaltet (#493); AClassName = Klasse der Ausnahme. Aus jedem Thread.
 /// </summary>
 procedure RecordTrip(AFeature: TAtlasFeature; const AClassName: string);
-/// <summary>Die Hänger-Sicherung (#4009) hat AFeature gebremst oder abgeschaltet, Grund AReason; Hauptthread.
-/// </summary>
-procedure RecordHangTrip(AFeature: TAtlasFeature; const AReason: string);
+/// <summary>Folge eines Hängers in der Hänger-Sicherung (#4009): eine Bremsung oder eine Abschaltung; nur gezählte
+/// Hänger stehen schon über RecordHang im Buch. Hauptthread.</summary>
+procedure RecordHangStage(const AVerdict: TAtlasHangVerdict);
 /// <summary>Der Server endete von selbst mit der Ursache ACause. Aus jedem Thread; ohne const, damit sie zu
 /// TProc&lt;string&gt; passt.</summary>
 procedure RecordServerCrash(ACause: string);
@@ -54,6 +55,7 @@ uses
   Atlas.Plugin.Updates.Check,
   Atlas.Text.Stability.Book,
   Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
   Atlas.IDE.Base.Platform.Diagnostics.AddressSpace;
 
@@ -171,9 +173,21 @@ begin
   end;
 end;
 
-procedure RecordHangTrip(AFeature: TAtlasFeature; const AReason: string);
+procedure RecordHangStage(const AVerdict: TAtlasHangVerdict);
+var
+  mFeature: string;
 begin
-  RecordTrip(AFeature, AReason);
+  if RecorderInstance = nil then
+  begin
+    Exit;
+  end;
+  mFeature := TAtlasGuard.FeatureName(AVerdict.Feature);
+  case AVerdict.Stage of
+    TAtlasHangStage.Braked:
+      RecorderInstance.Brake(mFeature, TAtlasHangGuardTexts.Reason(AVerdict));
+    TAtlasHangStage.SwitchedOff:
+      RecorderInstance.Trip(mFeature, TAtlasHangGuardTexts.Reason(AVerdict));
+  end;
 end;
 
 procedure RecordServerCrash(ACause: string);

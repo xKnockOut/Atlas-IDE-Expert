@@ -32,6 +32,7 @@ unit Atlas.IDE.Base.Platform.Problems.Controller;
 interface
 
 uses
+  System.SysUtils,
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Problems.Contract,
@@ -140,7 +141,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Problems.Plan,
   Atlas.Plugin.Problems.Switches,

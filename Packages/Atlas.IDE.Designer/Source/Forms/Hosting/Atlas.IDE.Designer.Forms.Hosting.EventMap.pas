@@ -197,7 +197,7 @@ constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>; APulse: TA
 begin
   inherited Create;
   FPulse := APulse;
-  FPulse.OnTick := Follow;
+  FPulse.Beat.OnTick := Follow;
   FOnMessage := AOnMessage;
   OnHostFrame :=
     procedure
@@ -262,7 +262,7 @@ end;
 
 procedure TAtlasIdeEventMap.Reload(AForce: Boolean);
 begin
-  FPulse.Run(
+  FPulse.Beat.Run(
     procedure
     begin
       ReadForm(AForce);

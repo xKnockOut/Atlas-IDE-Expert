@@ -258,6 +258,7 @@
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Usages.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.OpenWatch.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Pulse.pas"/>
+        <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Beat.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.NonVisualAction.pas"/>
         <DCCReference Include="Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.DesktopLayout.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StoredButtons.pas"/>

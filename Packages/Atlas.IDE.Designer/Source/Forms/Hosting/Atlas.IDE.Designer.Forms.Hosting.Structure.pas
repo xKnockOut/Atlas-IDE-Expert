@@ -101,6 +101,9 @@ type
     procedure Place;
     /// <summary>Ein Durchgang des Takts, geschützt aufgerufen: folgt Sichtbarkeit, Formular und Auswahl.</summary>
     procedure Follow;
+    /// <summary>Ein Durchgang bei abgeschalteter Funktion (#4009): gibt auf der Formularfläche ausgeblendete Symbole
+    /// zurück. Solange das Fenster zu sehen ist, läuft der Takt weiter und folgt nach dem Einschalten wieder.</summary>
+    procedure Rest;
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
     /// <summary>Einträge der Komponenten von ARoot.</summary>
@@ -293,7 +296,8 @@ constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>; APulse: T
 begin
   inherited Create;
   FPulse := APulse;
-  FPulse.OnTick := Follow;
+  FPulse.Beat.OnTick := Follow;
+  FPulse.Beat.OnSwitchedOff := Rest;
   FOnMessage := AOnMessage;
   FHide := TAtlasIdeStructureHide.Create(AOnMessage);
   FPalette := TAtlasPaletteImages.Create;
@@ -510,6 +514,13 @@ begin
   SyncSelection;
 end;
 
+procedure TAtlasIdeStructure.Rest;
+begin
+  SetOpen(False);
+  FHide.Apply(False);
+  FPulse.Enabled := FHide.Pending or ((FHost <> nil) and FHost.Shown);
+end;
+
 procedure TAtlasIdeStructure.Painted;
 begin
   FPulse.Enabled := True;
@@ -565,7 +576,7 @@ end;
 
 procedure TAtlasIdeStructure.Fill(AForce: Boolean);
 begin
-  FPulse.Run(
+  FPulse.Beat.Run(
     procedure
     begin
       FillTree(AForce);

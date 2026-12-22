@@ -59,6 +59,10 @@ type
     /// <summary>Ein Fehler beim Messen darf das Fenster nicht verhindern.</summary>
     [Test]
     procedure FailureOfTheListenerStaysInside;
+    /// <summary>Mit abgeschaltetem Statusfeld läuft ein Befehl, der ein Fenster öffnet, ohne die Warnung, er laufe
+    /// nicht; die Beobachtung läuft weiter.</summary>
+    [Test]
+    procedure SwitchedOffStatusFieldWarnsNoCommand;
   end;
 
 implementation
@@ -246,6 +250,31 @@ begin
   Listen;
   FThrow := True;
   TAtlasHandleEvents.Opening(TAtlasHandleOwner.Window, 'TAtlasDialog');
+  Assert.AreEqual(1, Integer(Length(FEvents)));
+end;
+
+procedure TAtlasHandleEventsTests.SwitchedOffStatusFieldWarnsNoCommand;
+var
+  mWarned: Boolean;
+begin
+  Listen;
+  mWarned := False;
+  TAtlasGuard.Fuse.Trip(TAtlasFeature.Status);
+  TAtlasCommandScope.OnFailed :=
+    procedure
+    begin
+      mWarned := True;
+    end;
+  try
+    TAtlasCommandScope.Run(TAtlasFeature.Menu, 'Dialog öffnen',
+      procedure
+      begin
+        TAtlasHandleEvents.Opening(TAtlasHandleOwner.Window, 'TAtlasDialog');
+      end);
+  finally
+    TAtlasCommandScope.OnFailed := nil;
+  end;
+  Assert.IsFalse(mWarned);
   Assert.AreEqual(1, Integer(Length(FEvents)));
 end;
 

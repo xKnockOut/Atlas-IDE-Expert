@@ -6791,6 +6791,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.FormLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Shell\Atlas.IDE.Designer.Shell.SettingsSection.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Shell\Atlas.IDE.Designer.Shell.Throttles.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Beat.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Shell\Atlas.IDE.Designer.Shell.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Shell\Atlas.IDE.Bookmarks.Shell.SettingsSection.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Shell.SettingsSection.Tests.pas"/>
@@ -6804,6 +6805,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Shell.Throttles.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Beat.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Measure.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Measure.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Measure.Tests.pas"/>

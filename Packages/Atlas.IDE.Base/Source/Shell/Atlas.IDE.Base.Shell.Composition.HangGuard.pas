@@ -21,8 +21,6 @@ procedure StopHangGuard;
 procedure ApplyHangGuardSettings;
 /// <summary>Beendeter Hänger AHang mit seinem Bericht AReport; Hauptthread.</summary>
 procedure GuardHang(const AHang: TAtlasHang; const AReport: string);
-/// <summary>Die IDE übersetzt (AOn) bzw. ist fertig: Dazwischen zählt kein Hänger.</summary>
-procedure PauseHangGuard(AOn: Boolean);
 
 implementation
 
@@ -93,7 +91,7 @@ begin
   begin
     Exit;
   end;
-  RecordHangTrip(AVerdict.Feature, TAtlasHangGuardTexts.Reason(AVerdict));
+  RecordHangStage(AVerdict);
   TAtlasHangGuardNotice.Show(TAtlasNotificationCenter.Default, AVerdict,
     TAtlasIdeSettings.Current.DiagnosticsHangGuardThresholdMs, NoticeSteps);
   if AVerdict.Stage = TAtlasHangStage.SwitchedOff then
@@ -153,14 +151,6 @@ begin
   if GuardInstance <> nil then
   begin
     GuardInstance.Hang(AHang, AReport);
-  end;
-end;
-
-procedure PauseHangGuard(AOn: Boolean);
-begin
-  if GuardInstance <> nil then
-  begin
-    GuardInstance.Paused := AOn;
   end;
 end;
 

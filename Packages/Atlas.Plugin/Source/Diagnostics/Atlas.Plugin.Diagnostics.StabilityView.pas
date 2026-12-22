@@ -85,7 +85,8 @@ uses
 const
   cKindIds: array[TStabilityKind] of TAtlasDiagnosticsTextId = (TAtlasDiagnosticsTextId.StabilityKindCrash,
     TAtlasDiagnosticsTextId.StabilityKindHang, TAtlasDiagnosticsTextId.StabilityKindTrip,
-    TAtlasDiagnosticsTextId.StabilityKindServer, TAtlasDiagnosticsTextId.StabilityKindCompiler);
+    TAtlasDiagnosticsTextId.StabilityKindServer, TAtlasDiagnosticsTextId.StabilityKindCompiler,
+    TAtlasDiagnosticsTextId.StabilityKindBrake);
   cNoValue = '–';
   cKilobyte = 1024;
   cMsPerSecond = 1000;
@@ -204,7 +205,7 @@ begin
       end;
     TStabilityKind.Hang:
       Result := FirstOf(AEvent.Feature, AEvent.Detail, TAtlasDiagnosticsTextId.StabilityNoAtlas);
-    TStabilityKind.Trip:
+    TStabilityKind.Trip, TStabilityKind.Brake:
       Result := FirstOf(TripCause(AEvent), '', TAtlasDiagnosticsTextId.StabilityNoCause);
   else
     Result := FirstOf(AEvent.Detail, AEvent.Feature, TAtlasDiagnosticsTextId.StabilityNoCause);
