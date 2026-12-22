@@ -82,6 +82,9 @@ type
     /// <summary>Wie Unregister mit ARegistry (nil: Base ist abgebaut) und ALog für die Fehler des Abbaus.</summary>
     class procedure UnregisterFrom(const ARegistry: IAtlasModuleRegistry; var AScope: IAtlasModuleScope;
       const AId: string; AInstance: HMODULE; const ARelease: TProc; const ALog: TProc<string>); static;
+    /// <summary>Meldet Modul AId bei ARegistry ab, wenn sein eigener Weg (Unregister) gescheitert ist: Die Registry
+    /// stoppt es und löst alles aus seinem Scope. Fehler dabei stehen im Protokoll.</summary>
+    class procedure Withdraw(const ARegistry: IAtlasModuleRegistry; const AId: string); static;
     /// <summary>Einträge in den Hauptthread verfallen mit ihrem Modul: Die Registry meldet Ab- und Anmelden mit
     /// dem Handle des Packages an TAtlasMainThread (CloseModule, OpenModule); beim Abmelden übergibt
     /// TAtlasTimeLimit.ReleaseModule hängende Arbeiter mit Code des Moduls an TAtlasOverdueThreads. Base ruft das
@@ -193,19 +196,33 @@ begin
   UnregisterFrom(AtlasModuleRegistry, AScope, AId, AInstance, ARelease, mLog);
 end;
 
+/// <summary>Meldet AId bei ARegistry ab; Fehler gehen an ALog.</summary>
+procedure UnregisterAt(const ARegistry: IAtlasModuleRegistry; const AId: string; const ALog: TProc<string>);
+var
+  mFailure: string;
+begin
+  for mFailure in ARegistry.UnregisterModule(AId) do
+  begin
+    ALog(Format(cLogUnregisterFailed, [AId, mFailure], TFormatSettings.Invariant));
+  end;
+end;
+
+class procedure TAtlasModuleHost.Withdraw(const ARegistry: IAtlasModuleRegistry; const AId: string);
+var
+  mLog: TProc<string>;
+begin
+  mLog := LogToGuard;
+  UnregisterAt(ARegistry, AId, mLog);
+end;
+
 /// <summary>Schritte 1 bis 3 der Abmeldung (siehe Unit-Kopf); AScope ist zugewiesen.</summary>
 procedure ReleaseScope(const ARegistry: IAtlasModuleRegistry; var AScope: IAtlasModuleScope; const AId: string;
   const ARelease: TProc; const ALog: TProc<string>);
-var
-  mFailure: string;
 begin
   AScope := nil;
   if ARegistry <> nil then
   begin
-    for mFailure in ARegistry.UnregisterModule(AId) do
-    begin
-      ALog(Format(cLogUnregisterFailed, [AId, mFailure], TFormatSettings.Invariant));
-    end;
+    UnregisterAt(ARegistry, AId, ALog);
   end;
   if Assigned(ARelease) then
   begin

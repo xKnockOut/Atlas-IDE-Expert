@@ -194,7 +194,11 @@ begin
     begin
       Result := FRegistry;
     end;
-  FCycle := TAtlasModuleCycle.Create(mSource);
+  FCycle := TAtlasModuleCycle.Create(mSource,
+    procedure(AModuleId: string)
+    begin
+      FRegistry.UnregisterModule(AModuleId);
+    end);
 end;
 
 procedure TModuleCycleTests.TearDown;

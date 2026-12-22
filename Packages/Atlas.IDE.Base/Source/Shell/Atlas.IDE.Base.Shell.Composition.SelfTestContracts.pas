@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Base.Adapters.SelfTestRecovery,
   Atlas.IDE.Base.Core.Diagnostics.FaultFeed,
   Atlas.IDE.Base.Core.Diagnostics.ServerFault,
+  Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.Cycle,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Shell.Adapters.SelfTest,
@@ -46,6 +47,16 @@ begin
     begin
       Result := AtlasModuleRegistryInstance;
     end;
+end;
+
+/// <summary>Ab- und Anmelden der Module in der laufenden IDE.</summary>
+function NewModuleCycle: IAtlasModuleCycle;
+begin
+  Result := TAtlasModuleCycle.Create(RegistrySource(),
+    procedure(AModuleId: string)
+    begin
+      TAtlasModuleHost.Withdraw(AtlasModuleRegistry, AModuleId);
+    end);
 end;
 
 /// <summary>Teile der laufenden IDE für die Prüfpunkte der Notfallpfade; AServer weiß, ob der Server neu gestartet
@@ -101,7 +112,7 @@ var
   mCycle: IAtlasModuleCycle;
   mServer: IAtlasServerFault;
 begin
-  mCycle := TAtlasModuleCycle.Create(RegistrySource());
+  mCycle := NewModuleCycle;
   mServer := NewServerFault;
   Result := TArray<IAtlasRegistration>.Create(
     AtlasModuleRegistry.Provide(IAtlasSelfTestSource, ProblemsSelfTestSource),

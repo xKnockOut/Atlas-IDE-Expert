@@ -48,6 +48,8 @@ type
     end;
   private
     FRegistry: TFunc<TAtlasModuleRegistry>;
+    /// <summary>Meldet ein Modul (Kennung) bei der Registry ab, wenn sein eigener Weg gescheitert ist.</summary>
+    FWithdraw: TProc<string>;
     FRecords: TDictionary<string, TRecord>;
     /// <summary>Führt ABody zum Modul AModuleId aus; bei einem Fehler Failed und eine Zeile im Protokoll.</summary>
     function Guarded(const AModuleId: string; const ABody: TFunc<Boolean>): TAtlasModuleStep;
@@ -55,8 +57,9 @@ type
     /// beobachtet sein Package weiter.</summary>
     procedure TakeBack(const AModuleId: string; const AEntry: TAtlasModuleEntry);
   public
-    /// <summary>ARegistry: die Registry von Base, bei jedem Aufruf neu gelesen; nil nach ihrem Abbau.</summary>
-    constructor Create(const ARegistry: TFunc<TAtlasModuleRegistry>);
+    /// <summary>ARegistry: die Registry von Base, bei jedem Aufruf neu gelesen; nil nach ihrem Abbau. AWithdraw:
+    /// meldet das Modul mit dieser Kennung bei der Registry ab, wenn sein eigener Weg gescheitert ist.</summary>
+    constructor Create(const ARegistry: TFunc<TAtlasModuleRegistry>; const AWithdraw: TProc<string>);
     destructor Destroy; override;
     /// <inheritdoc/>
     function Modules: TArray<string>;
@@ -173,10 +176,12 @@ end;
 
 { TAtlasModuleCycle }
 
-constructor TAtlasModuleCycle.Create(const ARegistry: TFunc<TAtlasModuleRegistry>);
+constructor TAtlasModuleCycle.Create(const ARegistry: TFunc<TAtlasModuleRegistry>;
+  const AWithdraw: TProc<string>);
 begin
   inherited Create;
   FRegistry := ARegistry;
+  FWithdraw := AWithdraw;
   FRecords := TDictionary<string, TRecord>.Create;
 end;
 
@@ -205,7 +210,6 @@ end;
 procedure TAtlasModuleCycle.TakeBack(const AModuleId: string; const AEntry: TAtlasModuleEntry);
 var
   mRecord: TRecord;
-  mFailure: string;
 begin
   Guarded(AModuleId,
     function: Boolean
@@ -216,10 +220,7 @@ begin
   if IsLoaded(AModuleId) then
   begin
     // Der eigene Weg des Moduls reicht nicht: Die Registry löst alles, was über seinen Scope angemeldet ist.
-    for mFailure in FRegistry().UnregisterModule(AModuleId) do
-    begin
-      TAtlasGuard.Log(Format(cLogFailed, [AModuleId, mFailure], TFormatSettings.Invariant));
-    end;
+    FWithdraw(AModuleId);
   end;
   if FRecords.TryGetValue(AModuleId, mRecord) then
   begin
