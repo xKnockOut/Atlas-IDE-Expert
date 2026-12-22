@@ -7,7 +7,10 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Checks.Contract,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
+  Rules.CheckContext,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
   Shell.Composition.RuleContext;
@@ -20,8 +23,13 @@ type
     FSettings: TShellSettings;
     FRuleContext: TShellRuleContext;
     FIndex: ISymbolIndex;
+    FStore: IFindingsStore;
+    /// <summary>Im Editor geöffnete Datei; '' = keine.</summary>
+    FOpen: string;
     function ReadForm(const AFileName: string; out AText: string): Boolean;
     function NoUnit(const AUnitName: string): Boolean;
+    /// <summary>Umfeld der Datei AFileName.</summary>
+    function ContextOf(const AFileName: string): TRuleCheckContext;
   public
     [Setup]
     procedure Setup;
@@ -33,18 +41,33 @@ type
     /// <summary>Die Prüfung im Editor behält die Regeln, solange ruleChecks.enabled an ist.</summary>
     [Test]
     procedure LiveContextKeepsRules;
+    /// <summary>Befund-Cache der Projektprüfung (#3957) nur für nicht geöffnete Dateien.</summary>
+    [Test]
+    procedure StoreOnlyForClosedFiles;
+    /// <summary>Ohne Index schweigen Regeln: Ihre Befunde gehören nicht in den Cache.</summary>
+    [Test]
+    procedure NoStoreWithoutIndex;
+    /// <summary>Nach Expire rechnet dieselbe Datei mit demselben Text neu.</summary>
+    [Test]
+    procedure ExpireDropsKeptFindings;
+  end;
+
+  /// <summary>Ablage, die immer rechnet.</summary>
+  TPlainStore = class(TInterfacedObject, IFindingsStore)
+  public
+    function Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Findings.Memo,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Query.Contract,
   Atlas.Common.Architecture.UsesService,
-  Atlas.Common.Documents.Uris,
-  Rules.CheckContext;
+  Atlas.Common.Documents.Uris;
 
 function NoSelection(const AOrigin: string): string;
 begin
@@ -61,7 +84,19 @@ begin
   Result := '';
 end;
 
+{ TPlainStore }
+
+function TPlainStore.Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+begin
+  Result := ARun(TFindingsCacheHit.None);
+end;
+
 { TShellRuleContextTests }
+
+function TShellRuleContextTests.ContextOf(const AFileName: string): TRuleCheckContext;
+begin
+  Assert.IsTrue(FRuleContext.RuleContextFor(TDocumentUris.FromPath(AFileName), Result));
+end;
 
 function TShellRuleContextTests.ReadForm(const AFileName: string; out AText: string): Boolean;
 begin
@@ -82,7 +117,6 @@ procedure TShellRuleContextTests.Setup;
 var
   mRegistry: TShellWorkspaceRegistryServices;
   mServices: TShellRuleContextServices;
-  mIndex: ISymbolIndex;
 begin
   mRegistry := Default(TShellWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
@@ -92,7 +126,6 @@ begin
   FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
   FSettings := TShellSettings.Create(FRegistry, NoLanguage);
   FIndex := TSymbolIndex.Create;
-  mIndex := FIndex;
   mServices := Default(TShellRuleContextServices);
   mServices.Logger := TLogger.Create;
   mServices.Workspaces := FRegistry;
@@ -100,7 +133,7 @@ begin
   mServices.Index :=
     function: ISymbolIndex
     begin
-      Result := mIndex;
+      Result := FIndex;
     end;
   mServices.UsesGraph :=
     function: TUsesGraphService
@@ -114,6 +147,14 @@ begin
     end;
   mServices.EnsureUnit := NoUnit;
   mServices.ReadText := ReadForm;
+  FStore := TPlainStore.Create;
+  FOpen := '';
+  mServices.Findings := FStore;
+  mServices.IsOpen :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := SameText(AFileName, FOpen);
+    end;
   FRuleContext := TShellRuleContext.Create(mServices);
 end;
 
@@ -123,6 +164,8 @@ begin
   FreeAndNil(FSettings);
   FreeAndNil(FRegistry);
   FIndex := nil;
+  FStore := nil;
+  FOpen := '';
 end;
 
 procedure TShellRuleContextTests.ContextWithoutWorkspace;
@@ -147,6 +190,46 @@ var
 begin
   Assert.IsTrue(FRuleContext.LiveRuleContextFor(TDocumentUris.FromPath(ExpandFileName('Unit1.pas')), mContext));
   Assert.IsTrue(Length(mContext.Rules) > 0);
+end;
+
+procedure TShellRuleContextTests.StoreOnlyForClosedFiles;
+var
+  mFileName: string;
+begin
+  mFileName := ExpandFileName('Unit1.pas');
+  Assert.AreSame(FStore, ContextOf(mFileName).Store, 'nicht geöffnet');
+  FOpen := mFileName;
+  Assert.IsNull(ContextOf(mFileName).Store, 'geöffnet');
+end;
+
+procedure TShellRuleContextTests.NoStoreWithoutIndex;
+begin
+  FIndex := nil;
+  Assert.IsNull(ContextOf(ExpandFileName('Unit1.pas')).Store);
+end;
+
+procedure TShellRuleContextTests.ExpireDropsKeptFindings;
+var
+  mFileName: string;
+  mMemo: IRuleFindingsMemo;
+  mRuns: Integer;
+  mRun: TRuleFindingsRun;
+begin
+  mFileName := ExpandFileName('Unit1.pas');
+  mMemo := ContextOf(mFileName).Memo;
+  mRuns := 0;
+  mRun :=
+    function: TArray<TRuleFinding>
+    begin
+      Inc(mRuns);
+      Result := nil;
+    end;
+  mMemo.Obtain(mFileName, 'unit Unit1;', mRun, nil);
+  mMemo.Obtain(mFileName, 'unit Unit1;', mRun, nil);
+  Assert.AreEqual(1, mRuns, 'gemerkt');
+  FRuleContext.Expire;
+  mMemo.Obtain(mFileName, 'unit Unit1;', mRun, nil);
+  Assert.AreEqual(2, mRuns, 'nach Expire neu');
 end;
 
 initialization

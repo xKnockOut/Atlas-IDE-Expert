@@ -82,6 +82,8 @@ type
     /// <summary>Ausgabe von "svn status --xml"; relative Pfade gelten unter ARoot. Unveränderte, ignorierte
     /// und externe Einträge entfallen.</summary>
     class function ParseStatus(const AText, ARoot: string): TArray<TAtlasVcsChange>; static;
+    /// <summary>Ignorierte Einträge aus "svn status --xml --no-ignore" (#2303), wie svn sie nennt, mit "/".</summary>
+    class function ParseIgnored(const AText: string): TArray<string>; static;
     /// <summary>Ausgabe von "svn blame --xml".</summary>
     class function ParseBlame(const AText: string): TArray<TAtlasVcsBlameLine>; static;
     /// <summary>Ausgabe von "svn log -g -v --xml -c &lt;Revision&gt;" (#2588): der Merge mit allem, was er übernommen
@@ -271,9 +273,13 @@ type
     procedure OnEnd; override;
   strict private
     FChanges: TArray<TAtlasVcsChange>;
+    /// <summary>Pfade der ignorierten Einträge mit "/".</summary>
+    FIgnored: TArray<string>;
   public
     constructor Create(const ARoot: string);
     property Changes: TArray<TAtlasVcsChange> read FChanges;
+    /// <summary>Pfade der ignorierten Einträge mit "/" (nur mit --no-ignore).</summary>
+    property Ignored: TArray<string> read FIgnored;
   end;
 
   TSvnLogScan = class(TSvnXmlScan)
@@ -510,6 +516,10 @@ begin
   end
   else if (FReader.Name = 'wc-status') and FInEntry then
   begin
+    if FReader.Attr('item') = 'ignored' then
+    begin
+      FIgnored := FIgnored + [FPath.Replace('\', '/')];
+    end;
     AddChange(FReader.Attr('item'), FReader.Attr('props'), FReader.Attr('moved-from'));
     // Nur der erste wc-status je Eintrag; repos-status (mit --show-updates) folgt getrennt.
     FInEntry := False;
@@ -1134,6 +1144,19 @@ begin
   try
     mScan.Run(AText);
     Result := mScan.Changes;
+  finally
+    mScan.Free;
+  end;
+end;
+
+class function TAtlasSvnParser.ParseIgnored(const AText: string): TArray<string>;
+var
+  mScan: TSvnStatusScan;
+begin
+  mScan := TSvnStatusScan.Create('');
+  try
+    mScan.Run(AText);
+    Result := mScan.Ignored;
   finally
     mScan.Free;
   end;

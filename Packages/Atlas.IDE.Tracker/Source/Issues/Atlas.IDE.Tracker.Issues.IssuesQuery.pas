@@ -350,6 +350,10 @@ begin
       begin
         FServices.Sprint.IssuesFetched(True);
       end;
+      if Assigned(FContext.Hooks.Requeried) then
+      begin
+        FContext.Hooks.Requeried();
+      end;
     end);
 end;
 

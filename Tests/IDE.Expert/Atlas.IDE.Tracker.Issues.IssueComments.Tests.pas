@@ -86,7 +86,7 @@ type
     procedure BindComment(const AAssist: IAtlasCommentAssist);
     procedure AddCommentDraft(const ADraft: string);
     procedure ReplaceDescription(const AText: string);
-    procedure RevealChecklist;
+    function ChecklistView: IAtlasIssueChecklistView;
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     function StatusText: string;
@@ -174,9 +174,10 @@ begin
   // ohne Bedeutung für das Kommentarfeld
 end;
 
-procedure TFakeIssueView.RevealChecklist;
+function TFakeIssueView.ChecklistView: IAtlasIssueChecklistView;
 begin
   // ohne Bedeutung für das Kommentarfeld
+  Result := nil;
 end;
 
 procedure TFakeIssueView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);

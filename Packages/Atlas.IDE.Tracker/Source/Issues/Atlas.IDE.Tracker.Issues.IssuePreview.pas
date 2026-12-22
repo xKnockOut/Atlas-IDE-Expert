@@ -17,7 +17,8 @@
 /// - issues.preview.comments aus: Kommentare werden nicht abgefragt.
 /// - Teile (Atlas.IDE.Tracker.Issues.IssueParts): gemeinsamer Stand TAtlasIdeIssueContext, Kurzabfrage für den Hover
 ///   TAtlasIdeIssueLookups (Lookups, #1265), Checklisten und Statusfeld
-///   TAtlasIdeIssueChecklists (Checklists, #1273), Verknüpfungen
+///   TAtlasIdeIssueChecklists (Checklists, #1273), Tests zu ihren Punkten
+///   TAtlasIdeIssueTests (Tests, #2644), Verknüpfungen
 ///   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
 ///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Zusammenfassen mit KI
 ///   TAtlasIdeIssueSummary (#2462).
@@ -44,6 +45,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
+  Atlas.IDE.Tracker.Issues.IssueTests,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueParts,
@@ -90,6 +92,8 @@ type
     CanAttach: TFunc<Boolean>;
     /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
+    /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
+    Tests: TAtlasIssueTestHooks;
   end;
 
   TAtlasIdeIssuePreview = class(TInterfacedObject)
@@ -126,6 +130,8 @@ type
     function GetCommitPulls: IAtlasCommitPulls;
     /// <summary>Lesezugriff für Checklists.</summary>
     function GetChecklists: TAtlasIdeIssueChecklists;
+    /// <summary>Lesezugriff für Tests.</summary>
+    function GetTests: TAtlasIdeIssueTests;
     /// <summary>Lesezugriff für LinkWrites.</summary>
     function GetLinkWrites: TAtlasIdeIssueLinkWrites;
   public
@@ -170,6 +176,8 @@ type
     property CommitPulls: IAtlasCommitPulls read GetCommitPulls;
     /// <summary>Fortschritt und Auffrischen der Checklisten fürs Statusfeld (#1273).</summary>
     property Checklists: TAtlasIdeIssueChecklists read GetChecklists;
+    /// <summary>Tests zu den Punkten der Checkliste (#2644): Marken im Fenster und Hinweise beim Beenden.</summary>
+    property Tests: TAtlasIdeIssueTests read GetTests;
     /// <summary>Verknüpfungen, auch die Prüfung vor „Beginnen“ (#1279).</summary>
     property LinkWrites: TAtlasIdeIssueLinkWrites read GetLinkWrites;
   end;
@@ -251,6 +259,11 @@ begin
   Result := FParts.Checklists;
 end;
 
+function TAtlasIdeIssuePreview.GetTests: TAtlasIdeIssueTests;
+begin
+  Result := FParts.Tests;
+end;
+
 function TAtlasIdeIssuePreview.GetLinkWrites: TAtlasIdeIssueLinkWrites;
 begin
   Result := FParts.LinkWrites;
@@ -267,6 +280,7 @@ begin
   mHooks.Provider := FHooks.Provider;
   mHooks.Transport := FHooks.Transport;
   mHooks.LinkTargets := FHooks.LinkTargets;
+  mHooks.Tests := FHooks.Tests;
   mHooks.Comments.CanWrite := FHooks.CanWrite;
   mHooks.Comments.IsActive := FHooks.IsActive;
   mHooks.Comments.Comment := FHooks.Comment;
@@ -577,6 +591,7 @@ begin
   AddReviewEvent(mKeep, mEvents);
   AddOpenEvents(mKeep, mEvents);
   AddWriteEvents(mKeep, mEvents);
+  FParts.Tests.AddEvents(mKeep, mEvents);
   FParts.Summary.AddEvents(mKeep, mEvents);
   AView.Events := mEvents;
   FParts.Development.Wire(AView);
@@ -662,6 +677,7 @@ begin
   FParts.Comments.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
   FParts.Summary.Stop;
+  FParts.Tests.Stop;
   TAtlasTrackerViews.Issue.Release;
   FLoad.Stop;
   FHooks := Default(TAtlasIssuePreviewHooks);
@@ -739,7 +755,7 @@ begin
   mView := FParts.Context.View;
   if mView <> nil then
   begin
-    mView.RevealChecklist;
+    mView.ChecklistView.Reveal;
   end;
 end;
 

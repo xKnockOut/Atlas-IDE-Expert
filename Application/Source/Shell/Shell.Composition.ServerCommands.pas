@@ -119,6 +119,8 @@ type
     function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl alle Fundorte der Units, die das Projekt verwendet.</summary>
     function RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Antwort von atlas.server.mentionNames über alle geladenen Projekte (#2139).</summary>
+    function RunMentionNames(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl bedingte Symbole des Projekts.</summary>
     function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl veraltete Versionszweige des Projekts.</summary>
@@ -180,6 +182,7 @@ uses
   Shell.Composition.Platform,
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
+  Lsp.MentionNames,
   Lsp.ConditionalOverview,
   Lsp.VersionCompare,
   Editing.ObsoleteBranches.Protocol,
@@ -568,6 +571,27 @@ begin
   Result := TLspUnitSources.Run(AArguments, mFind);
 end;
 
+function TShellServerCommands.RunMentionNames(const AArguments: TJSONArray): TJSONValue;
+var
+  mWorkspace: TCoreWorkspace;
+  mIndexes: TArray<ISymbolIndex>;
+  mComplete: Boolean;
+  mReason: string;
+begin
+  mIndexes := nil;
+  mComplete := True;
+  // Auch Arbeitsbereiche ohne Projektdatei zählen für mComplete: Ihr Projekt wird noch gesucht oder geladen.
+  for mWorkspace in FServices.Workspaces('') do
+  begin
+    mComplete := mComplete and mWorkspace.RuleReady(mReason);
+    if mWorkspace.State.ProjectFileName <> '' then
+    begin
+      mIndexes := mIndexes + [mWorkspace.Index];
+    end;
+  end;
+  Result := TLspMentionNames.Run(AArguments, mIndexes, mComplete and (mIndexes <> nil));
+end;
+
 function TShellServerCommands.SettingsOf(const AProject: string): TServerSettings;
 var
   mWorkspace: TCoreWorkspace;
@@ -738,6 +762,8 @@ begin
   ACommands.RegisterConcurrent(TLspProjectOptionSearch.cCommand, RunProjectOptionSearch);
   // Suchpfad-Doktor (#2624).
   ACommands.RegisterConcurrent(TLspUnitSources.cCommand, RunUnitSources);
+  // Namen aus Issue-Texten den Units des Projekts zuordnen (#2139).
+  ACommands.RegisterConcurrent(TLspMentionNames.cCommand, RunMentionNames);
   // Bedingte Symbole des Projekts (#572).
   ACommands.RegisterConcurrent(TLspConditionalOverview.cCommand, RunConditionalSymbols);
   // Veraltete Versionszweige des Projekts (#574).

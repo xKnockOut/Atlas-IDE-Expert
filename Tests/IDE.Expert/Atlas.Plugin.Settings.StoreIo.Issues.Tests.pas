@@ -495,7 +495,12 @@ begin
   Assert.IsTrue(ASettings.IssuesBlameLinks);
   Assert.IsTrue(ASettings.IssuesBlamePullRequests);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
+  Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
+  Assert.IsFalse(ASettings.IssuesMentionsComments);
+  Assert.AreEqual('symbol', ASettings.IssuesMentionsMinimumKind);
   Assert.IsTrue(ASettings.IssuesPreviewChecklists);
+  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
+  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
   Assert.IsTrue(ASettings.IssuesShareWithAssistants, 'begonnenes Issue für KI-Assistenten (#2051) an');
   Assert.IsTrue(ASettings.IssuesDebugKnownErrors, 'bekannte Fehler beim Exception-Halt (#2460) an');
@@ -607,6 +612,28 @@ begin
   Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
 end;
 
+/// <summary>Fenster Atlas-Issue: alle Werte von der Vorgabe abweichend setzen.</summary>
+procedure SetIssueWindowOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesPreview := False;
+  ASettings.IssuesPreviewIssueLinks := False;
+  ASettings.IssuesPreviewComments := False;
+  ASettings.IssuesCodeLinks := False;
+  ASettings.IssuesPreviewChecklists := False;
+  ASettings.IssuesChecklistTests := False;
+  ASettings.IssuesChecklistTestsAutoCheck := True;
+  ASettings.IssuesChecklistStatus := False;
+  ASettings.IssuesShareWithAssistants := False;
+end;
+
+/// <summary>Offene Issues zur Unit (#2139): von der Vorgabe abweichend setzen.</summary>
+procedure SetIssueMentionOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesMentions := True;
+  ASettings.IssuesMentionsComments := True;
+  ASettings.IssuesMentionsMinimumKind := 'LINE';
+end;
+
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -633,14 +660,9 @@ begin
   ASettings.IssuesBranchBase := 'trunk';
   ASettings.IssuesCommitPattern := '{kennung}: ';
   ASettings.TrackerLogin := False;
-  ASettings.IssuesPreview := False;
-  ASettings.IssuesPreviewIssueLinks := False;
-  ASettings.IssuesPreviewComments := False;
-  ASettings.IssuesCodeLinks := False;
+  SetIssueWindowOptions(ASettings);
   SetBlameOptions(ASettings);
-  ASettings.IssuesPreviewChecklists := False;
-  ASettings.IssuesChecklistStatus := False;
-  ASettings.IssuesShareWithAssistants := False;
+  SetIssueMentionOptions(ASettings);
   ASettings.IssuesDebugKnownErrors := False;
   ASettings.IssuesStatusState := False;
   ASettings.IssuesSprintOnStart := 'ALWAYS';
@@ -668,6 +690,29 @@ begin
   ASettings.IssuesAttachMaxImageWidth := 1280;
   ASettings.IssuesAttachRaiseProgram := False;
 end;
+
+/// <summary>Fenster Atlas-Issue: gespeicherte Werte gelesen.</summary>
+procedure AssertIssueWindowLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsFalse(ALoaded.IssuesPreview);
+  Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
+  Assert.IsFalse(ALoaded.IssuesPreviewComments);
+  Assert.IsFalse(ALoaded.IssuesCodeLinks);
+  Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
+  Assert.IsFalse(ALoaded.IssuesChecklistTests);
+  Assert.IsTrue(ALoaded.IssuesChecklistTestsAutoCheck);
+  Assert.IsFalse(ALoaded.IssuesChecklistStatus);
+  Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
+end;
+
+/// <summary>Offene Issues zur Unit (#2139): gespeicherte Werte gelesen.</summary>
+procedure AssertIssueMentionsLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ALoaded.IssuesMentions);
+  Assert.IsTrue(ALoaded.IssuesMentionsComments);
+  Assert.AreEqual('line', ALoaded.IssuesMentionsMinimumKind, 'auf den bekannten Wert gebracht');
+end;
+
 /// <summary>Meine Issues: gespeicherte Werte gelesen.</summary>
 procedure AssertIssuesLoaded(const ALoaded: TAtlasPluginSettings);
 begin
@@ -693,15 +738,10 @@ begin
   Assert.AreEqual('trunk', ALoaded.IssuesBranchBase);
   Assert.AreEqual('{kennung}: ', ALoaded.IssuesCommitPattern);
   Assert.IsFalse(ALoaded.TrackerLogin);
-  Assert.IsFalse(ALoaded.IssuesPreview);
-  Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
-  Assert.IsFalse(ALoaded.IssuesPreviewComments);
-  Assert.IsFalse(ALoaded.IssuesCodeLinks);
+  AssertIssueWindowLoaded(ALoaded);
   AssertBlameLoaded(ALoaded);
+  AssertIssueMentionsLoaded(ALoaded);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
-  Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
-  Assert.IsFalse(ALoaded.IssuesChecklistStatus);
-  Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);
   Assert.IsFalse(ALoaded.IssuesStatusState);
   Assert.AreEqual('always', ALoaded.IssuesSprintOnStart, 'auf den bekannten Wert gebracht');

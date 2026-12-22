@@ -45,7 +45,9 @@ type
     IssueSummaryRunning, IssueSummaryStale, IssueSummaryAgain, IssueSummaryFailed, IssueSummaryAsComment,
     IssueSummaryFooter, SettingsIssuesPathsFound, SettingsIssuesPathsNone, SettingsIssuesProjectConnection,
     SettingsIssuesProjectProject, IssuePreviewErrorToken, IssuePreviewErrorNetwork, IssuePreviewErrorTimeout,
-    IssuePreviewErrorInvalid);
+    IssuePreviewErrorInvalid, IssueTestsNone, IssueTestsNoneHint, IssueTestsHint, IssueTestsCoveredOne,
+    IssueTestsCovered, IssueTestsOrphan, IssueTestsUnlink, IssueTestsPick, IssueTestsAtCursor, IssueTestsGoTo,
+    IssueTestsRun);
 
   TAtlasIssueStrings = class
   public
@@ -259,6 +261,18 @@ type
     class function Fmt(AId: TAtlasGitHubTextId; const AArgs: array of const): string; static;
   end;
 
+  /// <summary>Texte der Leiste „Offene Issues nennen diese Unit“ (#2139).</summary>
+  TAtlasMentionBarTextId = (BarOne, BarMany, ShowButton, ShowHint, HideButton, HideHint);
+
+  /// <summary>Liest die Texte der Leiste in der Sprache der Oberfläche.</summary>
+  TAtlasMentionBarStrings = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasMentionBarTextId): string; static;
+    /// <summary>Text der Leiste für ACount Issues; AList nennt sie.</summary>
+    class function BarText(ACount: Integer; const AList: string): string; static;
+  end;
+
 implementation
 
 uses
@@ -410,7 +424,18 @@ const
      'Kein Zugang zum Tracker oder Token abgelehnt.',
      'Tracker nicht erreichbar.',
      'Keine Antwort innerhalb von 10 s.',
-     'Unerwartete Antwort des Trackers.'),
+     'Unerwartete Antwort des Trackers.',
+     'kein Test',
+     'Klick wählt Tests für diesen Punkt',
+     '%s: Klick springt zum Test, Doppelklick führt ihn aus',
+     '1 Punkt ist jetzt durch Tests belegt · Abhaken',
+     '%d Punkte sind jetzt durch Tests belegt · Abhaken',
+     'Verwaiste Verknüpfung, der Punkt „%s“ steht nicht mehr in der Beschreibung: %s',
+     'Verknüpfung lösen',
+     'Mit Test verknüpfen …',
+     'Test am Cursor verknüpfen',
+     'Zum Test',
+     'Ausführen'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -554,7 +579,18 @@ const
      'No access to the tracker or token rejected.',
      'Tracker unreachable.',
      'No answer within 10 s.',
-     'Unexpected answer from the tracker.'));
+     'Unexpected answer from the tracker.',
+     'no test',
+     'Click picks tests for this item',
+     '%s: click goes to the test, double-click runs it',
+     '1 item is now covered by tests · Check it off',
+     '%d items are now covered by tests · Check them off',
+     'Orphaned link, the item “%s” is no longer in the description: %s',
+     'Remove link',
+     'Link to test…',
+     'Link test at cursor',
+     'Go to test',
+     'Run'));
 
 { TAtlasIssueStrings }
 
@@ -1671,6 +1707,40 @@ end;
 class function TAtlasGitHubStrings.Fmt(AId: TAtlasGitHubTextId; const AArgs: array of const): string;
 begin
   Result := Format(cGitHubTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cMentionBarTexts: array[TAtlasLanguage, TAtlasMentionBarTextId] of string = (
+    ('%d offenes Issue nennt diese Unit: %s',
+     '%d offene Issues nennen diese Unit: %s',
+     'Anzeigen',
+     'Issues und ihre Stellen im Ergebnisfenster zeigen',
+     'Für diese Unit ausblenden',
+     'Leiste für diese Unit nicht mehr zeigen; der Befehl „Offene Issues zu dieser Unit“ blendet sie wieder ein'),
+    ('%d open issue mentions this unit: %s',
+     '%d open issues mention this unit: %s',
+     'Show',
+     'Show the issues and the places they mention in the results window',
+     'Hide for this unit',
+     'Do not show the bar for this unit any more; the command “Open issues for this unit” brings it back'));
+
+{ TAtlasMentionBarStrings }
+
+class function TAtlasMentionBarStrings.Text(AId: TAtlasMentionBarTextId): string;
+begin
+  Result := cMentionBarTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasMentionBarStrings.BarText(ACount: Integer; const AList: string): string;
+begin
+  if ACount = 1 then
+  begin
+    Result := Format(Text(TAtlasMentionBarTextId.BarOne), [ACount, AList]);
+  end
+  else
+  begin
+    Result := Format(Text(TAtlasMentionBarTextId.BarMany), [ACount, AList]);
+  end;
 end;
 
 end.

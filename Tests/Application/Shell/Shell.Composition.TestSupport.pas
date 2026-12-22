@@ -8,12 +8,26 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Lsp.SyntaxDiagnostics,
   Shell.Composition.Core,
   Shell.Composition.Parts,
   Shell.Composition.Workspaces,
   Shell.Composition.LeakSetup;
 
 type
+  /// <summary>Zählt die Neuprüfungen einer Syntaxprüfung; lebt mindestens so lange wie sie.</summary>
+  TRefreshCounter = class
+  private
+    FCount: Integer;
+  public
+    /// <summary>Hängt sich an OnRefresh von ASyntax.</summary>
+    constructor Create(ASyntax: TLspSyntaxDiagnostics);
+    /// <summary>Bisherige Neuprüfungen.</summary>
+    function Count: Integer;
+    /// <summary>Wartet, bis es ACount Neuprüfungen sind; gebündelte kommen nach cRefreshDelayMs.</summary>
+    function Reached(ACount: Integer): Boolean;
+  end;
+
   TShellTest = record
   public
     /// <summary>Verdrahtet alle Teile wie der Start des Servers.</summary>
@@ -32,11 +46,13 @@ implementation
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   Atlas.Common.Logging.Providers.Logger,
   Shell.Composition.ProtocolWiring,
   Shell.Composition.FeatureWiring,
   Shell.Composition.CoreWiring,
-  Shell.Composition.CommandWiring;
+  Shell.Composition.CommandWiring,
+  Atlas.Tests.Wait;
 
 function NoText(const AFileName: string; out AText: string): Boolean;
 begin
@@ -52,6 +68,32 @@ end;
 function NoActive: string;
 begin
   Result := '';
+end;
+
+{ TRefreshCounter }
+
+constructor TRefreshCounter.Create(ASyntax: TLspSyntaxDiagnostics);
+begin
+  inherited Create;
+  ASyntax.OnRefresh :=
+    procedure
+    begin
+      TInterlocked.Increment(FCount);
+    end;
+end;
+
+function TRefreshCounter.Count: Integer;
+begin
+  Result := TInterlocked.CompareExchange(FCount, 0, 0);
+end;
+
+function TRefreshCounter.Reached(ACount: Integer): Boolean;
+begin
+  Result := TTestWait.Reached(
+    function: Boolean
+    begin
+      Result := Count = ACount;
+    end, TLspSyntaxDiagnostics.cRefreshDelayMs + 3000);
 end;
 
 { TShellTest }

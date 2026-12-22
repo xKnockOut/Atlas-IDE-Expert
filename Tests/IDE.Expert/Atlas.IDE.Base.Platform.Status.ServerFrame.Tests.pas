@@ -121,6 +121,12 @@ begin
     Assert.IsTrue(string(mFrame.Header.Caption).EndsWith(': 2'), mFrame.Header.Caption);
     Assert.IsTrue(string(mFrame.QueueLine.Caption).Contains('90 %'), mFrame.QueueLine.Caption);
     Assert.IsTrue(string(mFrame.CheckRunLine.Caption).Contains('3 Units'), mFrame.CheckRunLine.Caption);
+    Assert.IsFalse(string(mFrame.CheckRunLine.Caption).Contains('Befund-Cache'), 'Lauf ohne Befund-Cache');
+    mSnapshot := Sample;
+    mSnapshot.CheckCache.Reused := 2;
+    mFrame.SetSnapshot(mSnapshot, True, 2);
+    Assert.IsTrue(string(mFrame.CheckRunLine.Caption).Contains(sLineBreak + 'Befund-Cache: 2 Dateien'),
+      mFrame.CheckRunLine.Caption);
     Assert.IsTrue(mFrame.Buttons.RebuildButton.Enabled);
   finally
     mHost.Free;

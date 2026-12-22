@@ -86,6 +86,7 @@ end;
 procedure TAtlasIdeIssuesTracking.CreateTime(const AHooks: TAtlasIdeIssueStateHooks);
 var
   mOwner: TAtlasIdeIssuesTracking;
+  mHooks: TAtlasIdeTrackerTimeHooks;
 begin
   mOwner := Self;
   FreeAndNil(FTime);
@@ -100,7 +101,7 @@ begin
         mOwner.FIssueState.TimeChanged(AField);
       end;
     end;
-  FSync.TimeText :=
+  mHooks.Text :=
     function(const AKey: string): string
     begin
       Result := '';
@@ -110,7 +111,7 @@ begin
       end;
     end;
   // Zeit im Beenden-Dialog (#2123).
-  FSync.TimeSeconds :=
+  mHooks.Seconds :=
     function(const AKey: string): Int64
     begin
       Result := 0;
@@ -119,7 +120,7 @@ begin
         Result := mOwner.FTime.Seconds(AKey);
       end;
     end;
-  FSync.TimeBooked :=
+  mHooks.Booked :=
     procedure(const AKey: string; ASeconds: Int64)
     begin
       if mOwner.FTime <> nil then
@@ -127,6 +128,7 @@ begin
         mOwner.FTime.Booked(AKey, ASeconds);
       end;
     end;
+  FSync.Time := mHooks;
 end;
 
 procedure TAtlasIdeIssuesTracking.Start(const AHooks: TAtlasIdeIssueStateHooks);
@@ -134,6 +136,7 @@ begin
   FreeAndNil(FSync);
   FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report);
   FSync.CommentAssist := AHooks.Assist;
+  FSync.EndNotes := AHooks.EndNotes;
   FreeAndNil(FIssueState);
   FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks);
   CreateTime(AHooks);

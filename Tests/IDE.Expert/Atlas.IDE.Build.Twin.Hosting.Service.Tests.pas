@@ -30,8 +30,27 @@ type
     FFinishedRows: TArray<TAtlasMatrixRow>;
     FFinishedCount: Integer;
     FFinishedCancelled: Boolean;
+    /// <summary>Mit Vorbereitung (Kopie des Arbeitsstands) bauen?</summary>
+    FPreparing: Boolean;
+    FPrepares: TList<TAtlasTwinPreparedProc>;
+    /// <summary>Jeder gemeldete Stand.</summary>
+    FStates: TList<TAtlasTwinRunState>;
+    /// <summary>Einstellung build.twin.tests.</summary>
+    FTestSetting: string;
+    FTested: TList<TAtlasMatrixRow>;
+    FTestDones: TList<TAtlasTwinTested>;
     procedure Make;
     function Services: TAtlasTwinServices;
+    /// <summary>Der eigene Build ist zu Ende und bleibt es für ATicks Takte.</summary>
+    procedure OwnBuildEnds(ATicks: Integer = 3);
+    /// <summary>Dienst mit Vorbereitung.</summary>
+    procedure MakePreparing;
+    /// <summary>Vorbereitung: Kopie von „original“ in „kopie“.</summary>
+    function Prepared: TAtlasTwinPrepared;
+    /// <summary>Ein Ziel mit Tests nach dem Bau; ASetting = build.twin.tests.</summary>
+    procedure MakeTesting(const ASetting: string);
+    /// <summary>Ergebniszeile des Testlaufs zu ABuilt mit APassed von zehn Tests.</summary>
+    function TestRow(const ABuilt: TAtlasMatrixRow; APassed: Integer): TAtlasMatrixRow;
   public
     [Setup]
     procedure SetUp;
@@ -42,7 +61,15 @@ type
     [Test]
     procedure RefusesWithoutScript;
     [Test]
-    procedure RefusesWhileOwnIdeBuilds;
+    procedure WaitsWhileOwnIdeBuilds;
+    [Test]
+    procedure GapBetweenTwoProjectsIsNotTheEnd;
+    [Test]
+    procedure WaitsBeforeEveryTarget;
+    [Test]
+    procedure CancelWhileWaitingEndsTheRun;
+    [Test]
+    procedure RetriggerWhileWaitingPreparesAgain;
     [Test]
     procedure RunsTargetsOneAfterAnother;
     [Test]
@@ -58,27 +85,73 @@ type
     [Test]
     procedure SecondStartWhileRunningIsRefused;
     [Test]
-    procedure RetriggerStartsAnAutomaticRun;
-    [Test]
-    procedure ManualStartIsNotAutomatic;
+    procedure RetriggerStartsARun;
     [Test]
     procedure RetriggerWhileRunningRestarts;
     [Test]
     procedure CancelAfterRetriggerDoesNotRestart;
     [Test]
-    procedure RetriggerRefusedWhileOwnIdeBuilds;
+    procedure RetriggerWaitsWhileOwnIdeBuilds;
+    [Test]
+    procedure BuildsTheCopyAndNamesTheOriginal;
+    [Test]
+    procedure PreparationShowsStepAndNote;
+    [Test]
+    procedure PreparationErrorEndsTheRun;
+    [Test]
+    procedure CancelWhilePreparingStartsNothing;
+    [Test]
+    procedure RetriggerWhilePreparingPreparesAgain;
+    [Test]
+    procedure LatePreparationAfterFreeIsIgnored;
+    [Test]
+    procedure TestsRunAfterTheirTarget;
+    [Test]
+    procedure SelectedProjectsAreTestedOneAfterAnother;
+    [Test]
+    procedure FailedBuildRunsNoTests;
+    [Test]
+    procedure WithoutSettingNoTests;
+    [Test]
+    procedure TestRowNamesTheOriginal;
+    [Test]
+    procedure CancelWhileTestingEndsTheRun;
+    [Test]
+    procedure RetriggerWhileTestingStartsOver;
+    [Test]
+    procedure LateTestAnswerAfterFreeIsIgnored;
+    [Test]
+    procedure ScriptProgressShowsTheRunningProject;
+    [Test]
+    procedure ScriptErrorExplainsTheMissingResult;
+    [Test]
+    procedure RefusalIsPartOfTheState;
+    [Test]
+    procedure RunningTestsAreShown;
+    [Test]
+    procedure CancelledRunKeepsFinishedProjects;
   end;
 
 implementation
 
 const
   cOk = '{"steps":[{"project":"C:\\G\\A.dproj","ok":true,"seconds":1,"messages":[]}]}';
+  /// <summary>Ein Package und zwei Testprojekte, alle gebaut.</summary>
+  cWithTests = '{"steps":[{"project":"A.dproj","ok":true,"seconds":1,"output":"A.bpl","messages":[]},' +
+    '{"project":"A.Tests.dproj","ok":true,"seconds":1,"output":"A.Tests.exe","messages":[]},' +
+    '{"project":"B.Tests.dproj","ok":true,"seconds":1,"output":"B.Tests.exe","messages":[]}]}';
 
 procedure TAtlasTwinServiceTests.SetUp;
 begin
   FCalls := TList<string>.Create;
   FDones := TList<TAtlasTwinDone>.Create;
   FMessages := TList<string>.Create;
+  FPrepares := TList<TAtlasTwinPreparedProc>.Create;
+  FStates := TList<TAtlasTwinRunState>.Create;
+  FTested := TList<TAtlasMatrixRow>.Create;
+  FTestDones := TList<TAtlasTwinTested>.Create;
+  FTestSetting := '';
+  FPreparing := False;
   FProject := 'C:\G\Atlas.groupproj';
   FScript := 'C:\T\Build-Ide.ps1';
   FTargets := 'Win64/Debug, Win32/Debug';
@@ -96,6 +169,11 @@ begin
   FreeAndNil(FCalls);
   FreeAndNil(FDones);
   FreeAndNil(FMessages);
+  FreeAndNil(FPrepares);
+  FreeAndNil(FStates);
+  FreeAndNil(FTested);
+  FreeAndNil(FTestDones);
+  FTestSetting := '';
   FProject := '';
   FScript := '';
   FTargets := '';
@@ -121,14 +199,33 @@ begin
         FDones.Add(ADone);
       end;
     end;
-  Result.Stop := procedure begin Inc(FStopped); end;
-  Result.Finished :=
-    procedure(const ARows: TArray<TAtlasMatrixRow>; ACancelled: Boolean)
+  if FPreparing then
+  begin
+    Result.Prepare :=
+      procedure(const AProject: string; const ADone: TAtlasTwinPreparedProc)
+      begin
+        FPrepares.Add(ADone);
+      end;
+  end;
+  Result.Changed :=
+    procedure(const AState: TAtlasTwinRunState)
     begin
-      FFinishedRows := ARows;
-      FFinishedCancelled := ACancelled;
-      Inc(FFinishedCount);
+      FStates.Add(AState);
+      if (AState.Phase = TAtlasTwinPhase.Idle) and (Length(AState.Rows) > 0) then
+      begin
+        FFinishedRows := AState.Rows;
+        FFinishedCancelled := AState.Cancelled;
+        Inc(FFinishedCount);
+      end;
     end;
+  Result.Tests := function: string begin Result := FTestSetting; end;
+  Result.Test :=
+    procedure(const ABuilt: TAtlasMatrixRow; const ADone: TAtlasTwinTested)
+    begin
+      FTested.Add(ABuilt);
+      FTestDones.Add(ADone);
+    end;
+  Result.Stop := procedure begin Inc(FStopped); end;
   Result.Message := procedure(AText: string) begin FMessages.Add(AText); end;
 end;
 
@@ -136,6 +233,49 @@ procedure TAtlasTwinServiceTests.Make;
 begin
   FreeAndNil(FService);
   FService := TAtlasTwinService.Create(Services);
+end;
+
+procedure TAtlasTwinServiceTests.OwnBuildEnds(ATicks: Integer);
+var
+  mTick: Integer;
+begin
+  FBusy := False;
+  for mTick := 1 to ATicks do
+  begin
+    FService.Tick;
+  end;
+end;
+
+procedure TAtlasTwinServiceTests.MakePreparing;
+begin
+  FPreparing := True;
+  FTargets := 'Win64/Debug';
+  Make;
+end;
+
+function TAtlasTwinServiceTests.Prepared: TAtlasTwinPrepared;
+begin
+  Result := Default(TAtlasTwinPrepared);
+  Result.Project := 'kopie' + PathDelim + 'Atlas.groupproj';
+  Result.Root := 'original';
+  Result.Copy := 'kopie';
+end;
+
+procedure TAtlasTwinServiceTests.MakeTesting(const ASetting: string);
+begin
+  FTestSetting := ASetting;
+  FTargets := 'Win64/Debug';
+  Make;
+end;
+
+function TAtlasTwinServiceTests.TestRow(const ABuilt: TAtlasMatrixRow; APassed: Integer): TAtlasMatrixRow;
+begin
+  Result := Default(TAtlasMatrixRow);
+  Result.Combo := ABuilt.Combo;
+  Result.IsTestRun := True;
+  Result.State := TAtlasMatrixState.Succeeded;
+  Result.TestsPassed := APassed;
+  Result.TestsTotal := 10;
 end;
 
 procedure TAtlasTwinServiceTests.RefusesWithoutProject;
@@ -154,11 +294,71 @@ begin
   Assert.IsFalse(FService.Running);
 end;
 
-procedure TAtlasTwinServiceTests.RefusesWhileOwnIdeBuilds;
+procedure TAtlasTwinServiceTests.WaitsWhileOwnIdeBuilds;
 begin
   FBusy := True;
-  Assert.IsFalse(FService.Start);
+  Assert.IsTrue(FService.Start);
+  Assert.AreEqual(0, Integer(FCalls.Count), 'nie zwei Bauten gleichzeitig');
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Waiting), Ord(FService.State.Phase));
+  FService.Tick;
+  FService.Tick;
   Assert.AreEqual(0, Integer(FCalls.Count));
+  Assert.AreEqual(2, Integer(FMessages.Count), 'Beginn und einmal der Grund, nicht jeder Takt');
+  OwnBuildEnds;
+  Assert.AreEqual(1, Integer(FCalls.Count));
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Target), Ord(FService.State.Phase));
+  FService.Tick;
+  Assert.AreEqual(1, Integer(FCalls.Count), 'das Ziel läuft schon');
+end;
+
+procedure TAtlasTwinServiceTests.GapBetweenTwoProjectsIsNotTheEnd;
+begin
+  FBusy := True;
+  FService.Start;
+  OwnBuildEnds(2);
+  FBusy := True;
+  FService.Tick;
+  OwnBuildEnds(2);
+  Assert.AreEqual(0, Integer(FCalls.Count), 'die Gruppe baut noch');
+  OwnBuildEnds(1);
+  Assert.AreEqual(1, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.WaitsBeforeEveryTarget;
+begin
+  Assert.IsTrue(FService.Start);
+  FBusy := True;
+  FDones[0](cOk, 0, '');
+  Assert.AreEqual(1, Integer(FCalls.Count), 'der eigene Build begann während des ersten Ziels');
+  Assert.AreEqual('Win32/Debug', FService.State.StepTarget);
+  OwnBuildEnds;
+  Assert.AreEqual(2, Integer(FCalls.Count));
+  Assert.IsTrue(FCalls[1].Contains('-Platform Win32'), FCalls[1]);
+end;
+
+procedure TAtlasTwinServiceTests.CancelWhileWaitingEndsTheRun;
+begin
+  FBusy := True;
+  FService.Start;
+  FService.Cancel;
+  Assert.IsFalse(FService.Running, 'es läuft nichts, dessen Ende noch käme');
+  Assert.IsTrue(FService.State.Cancelled);
+  OwnBuildEnds;
+  Assert.AreEqual(0, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerWhileWaitingPreparesAgain;
+begin
+  MakePreparing;
+  FBusy := True;
+  FService.Start;
+  FPrepares[0](Prepared);
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Waiting), Ord(FService.State.Phase));
+  FService.Retrigger;
+  Assert.AreEqual(2, Integer(FPrepares.Count), 'der neue Stand wird kopiert');
+  FBusy := False;
+  FPrepares[1](Prepared);
+  Assert.AreEqual(1, Integer(FCalls.Count));
 end;
 
 procedure TAtlasTwinServiceTests.RunsTargetsOneAfterAnother;
@@ -240,21 +440,11 @@ begin
   Assert.AreEqual(1, Integer(FCalls.Count));
 end;
 
-procedure TAtlasTwinServiceTests.RetriggerStartsAnAutomaticRun;
+procedure TAtlasTwinServiceTests.RetriggerStartsARun;
 begin
   FService.Retrigger;
   Assert.IsTrue(FService.Running);
-  Assert.IsTrue(FService.Automatic);
   Assert.AreEqual(1, Integer(FCalls.Count));
-end;
-
-procedure TAtlasTwinServiceTests.ManualStartIsNotAutomatic;
-begin
-  FService.Retrigger;
-  FDones[0](cOk, 0, '');
-  FDones[1](cOk, 0, '');
-  Assert.IsTrue(FService.Start);
-  Assert.IsFalse(FService.Automatic);
 end;
 
 procedure TAtlasTwinServiceTests.RetriggerWhileRunningRestarts;
@@ -265,7 +455,6 @@ begin
   FDones[0]('', 1, 'abgebrochen');
   Assert.AreEqual(0, FFinishedCount, 'kein Ergebnis des abgebrochenen Laufs');
   Assert.IsTrue(FService.Running, 'neu gestartet');
-  Assert.IsTrue(FService.Automatic);
   Assert.AreEqual(2, Integer(FCalls.Count));
   Assert.IsTrue(FCalls[1].Contains('-Platform Win64'), 'wieder vom ersten Ziel an');
   FDones[1](cOk, 0, '');
@@ -284,12 +473,274 @@ begin
   Assert.AreEqual(1, Integer(FCalls.Count));
 end;
 
-procedure TAtlasTwinServiceTests.RetriggerRefusedWhileOwnIdeBuilds;
+procedure TAtlasTwinServiceTests.RetriggerWaitsWhileOwnIdeBuilds;
 begin
   FBusy := True;
   FService.Retrigger;
+  Assert.IsTrue(FService.Running);
+  Assert.AreEqual(0, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.BuildsTheCopyAndNamesTheOriginal;
+var
+  mCopy, mOriginal: string;
+begin
+  mCopy := 'kopie' + PathDelim + 'S' + PathDelim;
+  mOriginal := 'original' + PathDelim + 'S' + PathDelim;
+  MakePreparing;
+  Assert.IsTrue(FService.Start);
+  Assert.AreEqual(0, Integer(FCalls.Count), 'erst die Kopie, dann der Bau');
+  FPrepares[0](Prepared);
+  Assert.IsTrue(FCalls[0].Contains('-Project ' + Prepared.Project), FCalls[0]);
+  FDones[0](('{"steps":[{"project":"' + mCopy + 'App.dproj","ok":false,"seconds":1,"messages":[' +
+    '{"file":"' + mCopy + 'A.pas","line":3,"severity":"error","text":"x"},' +
+    '{"file":"fremd.pas","line":1,"severity":"error","text":"y"}]}]}').Replace('\', '\\'), 0, '');
+  Assert.AreEqual(mOriginal + 'A.pas', FFinishedRows[0].Messages[0].FileName, 'ein Klick öffnet das Original');
+  Assert.AreEqual('fremd.pas', FFinishedRows[0].Messages[1].FileName);
+end;
+
+procedure TAtlasTwinServiceTests.PreparationShowsStepAndNote;
+var
+  mPrepared: TAtlasTwinPrepared;
+begin
+  MakePreparing;
+  FService.Start;
+  Assert.AreEqual(1, Integer(FStates.Count));
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Copying), Ord(FStates[0].Phase));
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  mPrepared := Prepared;
+  mPrepared.Note := 'zwei Dateien kopiert';
+  FPrepares[0](mPrepared);
+  Assert.AreEqual('zwei Dateien kopiert', FMessages[1]);
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Target), Ord(FStates[1].Phase));
+  Assert.AreEqual('Win64/Debug', FStates[1].StepTarget);
+end;
+
+procedure TAtlasTwinServiceTests.PreparationErrorEndsTheRun;
+var
+  mPrepared: TAtlasTwinPrepared;
+begin
+  MakePreparing;
+  FService.Start;
+  mPrepared := Prepared;
+  mPrepared.Error := 'A.pas: gesperrt';
+  FPrepares[0](mPrepared);
   Assert.IsFalse(FService.Running);
   Assert.AreEqual(0, Integer(FCalls.Count));
+  Assert.AreEqual(0, FFinishedCount);
+  Assert.AreEqual(2, Integer(FMessages.Count), 'nur der Grund, keine zweite Meldung über einen Abbruch');
+  Assert.AreEqual('A.pas: gesperrt', FMessages[1]);
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Idle), Ord(FStates.Last.Phase));
+  Assert.AreEqual('A.pas: gesperrt', FStates.Last.Error);
+end;
+
+procedure TAtlasTwinServiceTests.CancelWhilePreparingStartsNothing;
+begin
+  MakePreparing;
+  FService.Start;
+  FService.Cancel;
+  Assert.AreEqual(1, FStopped);
+  Assert.IsTrue(FService.Running, 'bis die Kopie endet');
+  FPrepares[0](Prepared);
+  Assert.IsFalse(FService.Running);
+  Assert.AreEqual(0, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerWhilePreparingPreparesAgain;
+begin
+  MakePreparing;
+  FService.Start;
+  FService.Retrigger;
+  FPrepares[0](Prepared);
+  Assert.AreEqual(2, Integer(FPrepares.Count));
+  Assert.AreEqual(0, Integer(FCalls.Count));
+  FPrepares[1](Prepared);
+  Assert.AreEqual(1, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.LatePreparationAfterFreeIsIgnored;
+var
+  mDone: TAtlasTwinPreparedProc;
+begin
+  MakePreparing;
+  FService.Start;
+  mDone := FPrepares[0];
+  FreeAndNil(FService);
+  mDone(Prepared);
+  Assert.AreEqual(0, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.TestsRunAfterTheirTarget;
+begin
+  MakeTesting('A.Tests');
+  FTargets := 'Win64/Debug, Win32/Debug';
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  Assert.AreEqual(1, Integer(FTested.Count));
+  Assert.AreEqual('A.Tests.exe', FTested[0].Output);
+  Assert.AreEqual(1, Integer(FCalls.Count), 'das nächste Ziel wartet auf die Tests');
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Tests), Ord(FStates.Last.Phase));
+  Assert.AreEqual('A.Tests', FStates.Last.Step);
+  FTestDones[0](TestRow(FTested[0], 10));
+  Assert.AreEqual(2, Integer(FCalls.Count));
+  Assert.Contains(FMessages.Last, '10');
+  FDones[1](cOk, 0, '');
+  Assert.AreEqual(5, Integer(Length(FFinishedRows)), 'drei Projekte, ein Testlauf, das zweite Ziel');
+  Assert.IsTrue(FFinishedRows[3].IsTestRun);
+  Assert.Contains(FMessages.Last, '4', 'die Schlussmeldung zählt nur gebaute Projekte');
+end;
+
+procedure TAtlasTwinServiceTests.SelectedProjectsAreTestedOneAfterAnother;
+begin
+  MakeTesting('*.Tests');
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  Assert.AreEqual(1, Integer(FTested.Count));
+  FTestDones[0](TestRow(FTested[0], 10));
+  Assert.AreEqual(2, Integer(FTested.Count));
+  Assert.AreEqual('B.Tests.dproj', FTested[1].Combo.Project);
+  Assert.AreEqual(0, FFinishedCount);
+  FTestDones[1](TestRow(FTested[1], 9));
+  Assert.AreEqual(1, FFinishedCount);
+  Assert.IsFalse(FService.Running);
+end;
+
+procedure TAtlasTwinServiceTests.FailedBuildRunsNoTests;
+begin
+  MakeTesting('*.Tests');
+  FService.Start;
+  FDones[0](string(cWithTests).Replace('"ok":true', '"ok":false'), 0, '');
+  Assert.AreEqual(0, Integer(FTested.Count), 'ein altes Testprogramm sagt nichts über diesen Stand');
+  Assert.AreEqual(1, FFinishedCount);
+end;
+
+procedure TAtlasTwinServiceTests.WithoutSettingNoTests;
+begin
+  MakeTesting('');
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  Assert.AreEqual(0, Integer(FTested.Count));
+  Assert.AreEqual(1, FFinishedCount);
+end;
+
+procedure TAtlasTwinServiceTests.TestRowNamesTheOriginal;
+var
+  mRow: TAtlasMatrixRow;
+begin
+  MakePreparing;
+  FTestSetting := 'A.Tests';
+  FService.Start;
+  FPrepares[0](Prepared);
+  FDones[0](string(cWithTests).Replace('"A.Tests.', '"kopie' + PathDelim + 'A.Tests.').Replace('\', '\\'), 0, '');
+  Assert.AreEqual('kopie' + PathDelim + 'A.Tests.dproj', FTested[0].Combo.Project, 'das Programm liegt in der Kopie');
+  mRow := TestRow(FTested[0], 9);
+  SetLength(mRow.Messages, 1);
+  mRow.Messages[0].FileName := 'kopie' + PathDelim + 'A.Tests.pas';
+  FTestDones[0](mRow);
+  Assert.AreEqual('original' + PathDelim + 'A.Tests.pas', FFinishedRows[3].Messages[0].FileName);
+  Assert.AreEqual('original' + PathDelim + 'A.Tests.dproj', FFinishedRows[3].Combo.Project);
+  Assert.AreEqual('original' + PathDelim + 'A.Tests.dproj', FFinishedRows[1].Combo.Project);
+end;
+
+procedure TAtlasTwinServiceTests.CancelWhileTestingEndsTheRun;
+begin
+  MakeTesting('*.Tests');
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  FService.Cancel;
+  Assert.AreEqual(1, FStopped);
+  FTestDones[0](TestRow(FTested[0], 0));
+  Assert.IsFalse(FService.Running);
+  Assert.IsTrue(FFinishedCancelled);
+  Assert.AreEqual(1, Integer(FTested.Count), 'kein zweiter Testlauf');
+  Assert.AreEqual(4, Integer(Length(FFinishedRows)));
+  Assert.AreEqual(Ord(TAtlasMatrixState.Cancelled), Ord(FFinishedRows[3].State));
+  Assert.AreEqual(0, FFinishedRows[3].TestsTotal, 'das Ergebnis des abgebrochenen Testlaufs gilt nicht');
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerWhileTestingStartsOver;
+begin
+  MakeTesting('*.Tests');
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  FService.Retrigger;
+  FTestDones[0](TestRow(FTested[0], 0));
+  Assert.AreEqual(2, Integer(FCalls.Count));
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Target), Ord(FStates.Last.Phase), 'der neue Lauf hat begonnen');
+  Assert.AreEqual(0, Integer(Length(FStates.Last.Rows)), 'ohne Zeilen des abgebrochenen');
+  FDones[1](cOk, 0, '');
+  Assert.AreEqual(1, Integer(FTested.Count), 'die wartenden Testläufe des alten Laufs sind vergessen');
+  Assert.IsFalse(FFinishedCancelled);
+end;
+
+procedure TAtlasTwinServiceTests.LateTestAnswerAfterFreeIsIgnored;
+var
+  mDone: TAtlasTwinTested;
+begin
+  MakeTesting('A.Tests');
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  mDone := FTestDones[0];
+  FreeAndNil(FService);
+  mDone(TestRow(FTested[0], 10));
+  Assert.AreEqual(0, FFinishedCount);
+end;
+
+procedure TAtlasTwinServiceTests.ScriptProgressShowsTheRunningProject;
+begin
+  FService.Start;
+  FService.TakeProgress('{"projects":["A.dproj","B.dproj"]}'#10'{"building":"A.dproj"}'#10);
+  Assert.AreEqual(Ord(TAtlasTwinPhase.Project), Ord(FService.State.Phase));
+  Assert.AreEqual('A', FService.State.Step);
+  Assert.AreEqual(4, FService.State.Total, 'zwei Projekte in zwei Zielen');
+  FDones[0](cOk, 0, '');
+  Assert.AreEqual(1, Integer(Length(FService.State.Rows)), 'das Ergebnis ersetzt den Fortschritt');
+end;
+
+procedure TAtlasTwinServiceTests.ScriptErrorExplainsTheMissingResult;
+begin
+  FTargets := 'Win64/Debug';
+  FService.Start;
+  FService.TakeProgress('{"projects":["A.dproj"]}'#10'{"error":"Die Bau-IDE hat sich beendet."}'#10);
+  FDones[0]('', 1, '');
+  Assert.Contains(FMessages[1], 'Die Bau-IDE hat sich beendet.');
+  Assert.AreEqual('Die Bau-IDE hat sich beendet.', FService.State.Error);
+  Assert.AreEqual(1, Integer(Length(FFinishedRows)));
+  Assert.AreEqual(Ord(TAtlasMatrixState.NotBuilt), Ord(FFinishedRows[0].State));
+end;
+
+procedure TAtlasTwinServiceTests.RefusalIsPartOfTheState;
+begin
+  FScript := '';
+  Assert.IsFalse(FService.Start);
+  Assert.AreEqual(FMessages[0], FStates.Last.Error);
+  FScript := 'C:\T\Build-Ide.ps1';
+  Assert.IsTrue(FService.Start);
+  Assert.AreEqual('', FStates.Last.Error);
+  Assert.IsFalse(FService.Start, 'läuft schon');
+  Assert.AreEqual('', FStates.Last.Error, 'der laufende Lauf hat keinen Fehler');
+end;
+
+procedure TAtlasTwinServiceTests.RunningTestsAreShown;
+begin
+  MakeTesting('A.Tests');
+  FService.Start;
+  FDones[0](cWithTests, 0, '');
+  Assert.AreEqual(4, Integer(Length(FService.State.Rows)));
+  Assert.IsTrue(FService.State.Rows[3].IsTestRun);
+  Assert.AreEqual(Ord(TAtlasMatrixState.Building), Ord(FService.State.Rows[3].State));
+end;
+
+procedure TAtlasTwinServiceTests.CancelledRunKeepsFinishedProjects;
+begin
+  FService.Start;
+  FService.TakeProgress('{"projects":["A.dproj","B.dproj"]}'#10 +
+    '{"step":{"project":"A.dproj","ok":true,"seconds":1,"messages":[]}}'#10'{"building":"B.dproj"}'#10);
+  FService.Cancel;
+  FDones[0]('', 1, 'abgebrochen');
+  Assert.AreEqual(1, FFinishedCount);
+  Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(FFinishedRows[0].State));
+  Assert.AreEqual(Ord(TAtlasMatrixState.Cancelled), Ord(FFinishedRows[1].State));
 end;
 
 initialization

@@ -2,7 +2,8 @@
 /// Ergebnisfenster.</summary>
 /// <remarks>
 /// Haken der Issue-Kennungen im Code (#1265) und der Zeilenhistorie (#1275), Rolle Shell: alles über „Meine Issues“
-/// (Tracker wie dort, Zwischenspeicher der Vorschau), Änderungsmarken und Ergebnisfenster von Base. Ohne
+/// (Tracker wie dort, Zwischenspeicher der Vorschau), Änderungsmarken und Ergebnisfenster von Base, offene Issues für
+/// die Marken (#2139) aus Atlas.IDE.Tracker.Shell.Mentions. Ohne
 /// „Meine Issues“ wirkungslos.</remarks>
 unit Atlas.IDE.Tracker.Shell.CodeLinkHooks;
 
@@ -32,34 +33,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.CodeLinkPlan,
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssueLookups,
-  Atlas.IDE.Tracker.Issues.IssuePreview;
-
-/// <summary>Klick und Doppelklick der Issue-Liste im Ergebnisfenster (#1275) an AOpen bzw. ACommit; nil löst.
-/// </summary>
-procedure ResultsIssueActions(const AOpen, ACommit: TAtlasCodeLinksListAction);
-begin
-  TAtlasIdeResultsWindow.OnIssueOpen := nil;
-  TAtlasIdeResultsWindow.OnIssueCommit := nil;
-  if Assigned(AOpen) then
-  begin
-    TAtlasIdeResultsWindow.OnIssueOpen :=
-      procedure(AList, AId: Integer)
-      begin
-        AOpen(AList, AId);
-      end;
-  end;
-  if Assigned(ACommit) then
-  begin
-    TAtlasIdeResultsWindow.OnIssueCommit :=
-      procedure(AList, AId: Integer)
-      begin
-        ACommit(AList, AId);
-      end;
-  end;
-end;
+  Atlas.IDE.Tracker.Issues.IssuePreview,
+  Atlas.IDE.Tracker.Shell.IssueLists,
+  Atlas.IDE.Tracker.Shell.Mentions;
 
 /// <summary>Ergebnisfenster für „Issues zu dieser Methode“ (#1275).</summary>
 procedure AddResults(var AHooks: TAtlasCodeLinksHooks);
@@ -77,7 +57,7 @@ begin
   AHooks.IssueActions :=
     procedure(const AOpen, ACommit: TAtlasCodeLinksListAction)
     begin
-      ResultsIssueActions(AOpen, ACommit);
+      TAtlasTrackerIssueLists.Use(TAtlasIssueListOwner.Blame, AOpen, ACommit);
     end;
 end;
 
@@ -179,6 +159,11 @@ begin
     function: IAtlasLineChanges
     begin
       Result := TAtlasLineChangeMarks.Current;
+    end;
+  Result.Mentions :=
+    function: IAtlasIssueMentions
+    begin
+      Result := TAtlasTrackerShellMentions.Current;
     end;
   AddLookups(Result, ASession);
   AddCommitPulls(Result, ASession);

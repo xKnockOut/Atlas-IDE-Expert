@@ -91,6 +91,8 @@ type
     class function ParseIncoming(const AText, ARoot: string): TArray<TAtlasVcsIncomingCommit>; static;
     /// <summary>Ausgabe von git remote: ein Name je Zeile.</summary>
     class function ParseLines(const AText: string): TArray<string>; static;
+    /// <summary>Pfade aus git ls-files -z (#2303), Ordner ohne "/" am Ende.</summary>
+    class function ParsePaths(const AText: string): TArray<string>; static;
     /// <summary>Ausgabe von git log -L mit LineLogFormat (#1275): Commits mit ganzer Nachricht und dem Unterschied
     /// des Bereichs.</summary>
     class function ParseLineLog(const AText: string): TArray<TAtlasVcsLineCommit>; static;
@@ -885,6 +887,20 @@ begin
   for mLine in NonEmptyLines(AText) do
   begin
     Result := Result + [Trim(mLine)];
+  end;
+end;
+
+class function TAtlasGitParser.ParsePaths(const AText: string): TArray<string>;
+var
+  mPath: string;
+begin
+  Result := nil;
+  for mPath in AText.Split([#0]) do
+  begin
+    if mPath <> '' then
+    begin
+      Result := Result + [mPath.TrimRight(['/'])];
+    end;
   end;
 end;
 

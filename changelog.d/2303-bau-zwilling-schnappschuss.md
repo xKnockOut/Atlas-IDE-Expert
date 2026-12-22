@@ -1,0 +1,16 @@
+﻿### Neu
+- Bau-Zwilling, Kopie des Arbeitsstands (#2303): Vor dem ersten Ziel gleicht Atlas eine Kopie der Arbeitskopie unter `%LOCALAPPDATA%\Atlas\twin` ab und lässt die zweite IDE dort bauen. Ungespeicherte Texte aus Editor und Designer sind dabei, der Arbeitsordner und seine Ausgaben bleiben unberührt, und man kann während des Baus weiterschreiben. Kopiert wird nur, was sich seit dem letzten Lauf geändert hat; ignorierte Ordner bleiben weg. Nennt das Projekt einen Pfad, der in der Kopie nicht gilt, baut der Zwilling im Arbeitsordner und nennt ihn. Meldungen und Sprünge zeigen auf die Dateien im Arbeitsordner. Abschaltbar mit `build.twin.snapshot` (Optionen › Compiler).
+- Bau-Zwilling, Tests nach dem Bau (#2303): `build.twin.tests` (z. B. `*.Tests`, Vorgabe leer) nennt die Testprojekte, deren DUnitX-Programme nach einem Bau ohne Fehler im Hintergrund laufen. Jeder Lauf wird eine eigene Zeile, jeder rote Test eine Meldung mit Sprung zu seiner Methode. Den Pfad des Programms kennt erst das neue Plugin der Bau-IDE: einmal `Tools/Build-Ide.ps1 -Setup` ausführen.
+- Bau-Zwilling, andockbares Fenster „Atlas-Bau-Zwilling“ (#2303) statt des Dialogs am Ende: oben je Projekt und Plattform eine Zeile, darunter die Meldungen der gewählten; während des Laufs Schritt, Dauer und Fortschritt, danach Zeit und Summe. Filter „Nur Auffälliges“, Suche nach Projekt oder Meldung, F5 baut, Enter springt in der eigenen IDE zur Stelle, Strg+C kopiert die Meldungen. Öffnen über das Statusfeld, *Ansicht › Atlas* oder den neuen Befehl „Bau-Zwilling“ (`Atlas.BuildTwinWindow`).
+
+### Geändert
+- Bau-Zwilling (#2303): Läuft in der eigenen IDE ein Build, wartet der Zwilling vor jedem Ziel auf sein Ende, statt den Start abzulehnen. Eine nie gespeicherte Projektgruppe zählt nicht mehr, dann baut er das aktive Projekt. Je Registry-Profil baut nur eine Bau-IDE, und in ihr selbst ruhen die Auslöser.
+- Bau-Zwilling (#2303): Ein Klick auf das Statusfeld öffnet jetzt immer das Fenster; abbrechen lässt sich der Lauf dort oder mit dem Befehl „Bau-Zwilling starten …“. Fertige Projekte bleiben nach einem Abbruch mit ihrem Ergebnis stehen.
+- `Tools/Build-Ide.ps1 -Json` meldet den Fortschritt je Projekt auf stderr und schreibt JSON nur aus ASCII-Zeichen, damit Umlaute in Pfaden und Meldungen unabhängig von der Codepage ankommen (#2303).
+- `Tools/Build-Ide.ps1` nennt je Projekt die gebaute Datei (`output`) und überspringt mit `-ContinueOnError` Projekte, die laut `.groupproj` von einem gescheiterten abhängen (`skipped`), statt an ihnen Folgefehler zu melden (#2303).
+
+### Behoben
+- Ordner löschen: Atlas entfernt von Verknüpfungen auf Ordner nur noch die Verknüpfung, nicht den Inhalt ihres Ziels (#2303).
+
+### Tests
+- Kopie des Arbeitsstands auf echten Dateien (nur Geändertes, Puffer vor Datei, gelöschte Quellen, Ausgaben, Abbruch, gesperrte Dateien, alte Kopien, Worktree, Verknüpfungen, feste Pfade), Vorbereitung mit und ohne Versionsverwaltung, Ablauf mit Vorbereitung und Warten auf den eigenen Build, ignorierte Pfade aus Git und SVN, Auswahl und Ablauf der Tests nach dem Bau mit gefälschtem Prozess, übersprungene Projekte und die Einstellungen `build.twin.snapshot` und `build.twin.tests`; Stand des Laufs aus dem Fortschritt, Texte, Filter und Aufteilung des Fensters sowie das Fenster selbst (Auswahl, Tasten, kleine Höhe) (#2303).

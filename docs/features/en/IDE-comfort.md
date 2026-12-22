@@ -70,6 +70,13 @@ Back to the [README](../../../README.md)
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
   - the state from the cache follows the link, e.g. "#42 (open)"; Atlas loads unknown ones after the issue itself, one after another, 20 at most
 - Checklists (`- [ ]`) can be ticked right in the preview, with progress "3/5" in the header and the status field (`issues.preview.checklists`, `issues.checklistStatus`)
+- Link checklist items to tests (`issues.checklistTests`, with the Tests module):
+  - right-click an item: "Link to test…" (window "Choose tests" with a search) or "Link test at cursor"
+  - a chip per test behind the item shows its last result (green, red, not run); a click goes to the test, a double-click runs it
+  - once all tests of an open item are green: "1 item is now covered by tests · Check it off", on request without asking after a run of these tests (`issues.checklistTests.autoCheck`, off by default)
+  - a ticked item with a red test gets a mark and stays ticked
+  - "Finish" names items without a test and with a red test but does not hold you up
+  - the links are kept on this computer only; if an item is no longer in the description, its link is shown as orphaned and can be removed
 - Dependencies and subtasks as a tree (`issues.preview.links`):
   - depends on, blocks, subtasks with progress 2/3
   - create a subtask or add a link right from the preview
@@ -98,6 +105,14 @@ Back to the [README](../../../README.md)
   - Atlas asks only on hover, in the background and once per commit; it asks again only while a pull request is open (at most daily) or while there is none yet (daily, weekly or monthly, depending on the age of the commit). Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
   - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`. If `origin` is a fork, pull requests known only to the original repository are missing.
 - Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn:mergeinfo`), with Git the merge commit that brought the commit into the branch
+- Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
+  - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
+  - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
+  - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
+  - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
+  - the issues are fetched in the background at most once an hour and with “Query tracker now” in “My issues”; Atlas remembers only key, title and the places mentioned, not the text of the issues
+  - a line number without a commit is not assigned to a method because it refers to an old state; a permalink points to the method that was at that line in its commit
 
 ### Create, start, finish
 
@@ -514,6 +529,7 @@ Not yet: window with moving blocks, creating the commits with backup and undo, w
   - memory per area (symbols, usages, library units, syntax trees, open documents, rest) as bars against the budget with the hint “usages are being offloaded”
   - the 10 slowest units and rules of the last check run
   - the slowest requests, queue and cache hits
+  - below the last check run what the findings cache contributed (#3957): files taken over, checked with project-wide rules only and checked completely, with the reasons for the complete check in brackets (new, changed, used unit changed, suppression, differing project-wide findings)
 - Double-click opens the unit or the rule settings.
 - It reads the status the status lines fetch every 5 s anyway and only while visible.
 - Buttons:

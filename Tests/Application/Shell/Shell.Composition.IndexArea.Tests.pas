@@ -11,7 +11,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Shell.Composition.Core,
-  Shell.Composition.IndexArea;
+  Shell.Composition.DiagnosticsArea,
+  Shell.Composition.IndexArea,
+  Shell.Composition.TestSupport;
 
 type
   [TestFixture]
@@ -21,11 +23,17 @@ type
     FCore: TShellCore;
     FDispatcher: TJsonRpcDispatcher;
     FArea: TShellIndexArea;
+    /// <summary>Diagnosen zum Index; nil wie beim Beenden.</summary>
+    FDiagnostics: TShellDiagnosticsArea;
+    /// <summary>Neuprüfungen von FDiagnostics; nil ohne.</summary>
+    FRefreshes: TRefreshCounter;
     FProjectStarts: Integer;
     FNamespaceCalls: Integer;
     FRootCalls: Integer;
     FQueued: Integer;
     function NewServices: TShellIndexAreaServices;
+    /// <summary>Legt Diagnosen an, die ihre Neuprüfungen in FRefreshes zählen.</summary>
+    procedure CreateDiagnostics;
   public
     [Setup]
     procedure Setup;
@@ -40,6 +48,13 @@ type
     /// <summary>Eine fertige Stufe reiht die neue Prüfung der Konfigurationen in die Nachrichtenschleife ein.</summary>
     [Test]
     procedure IndexStageDoneQueuesRevalidation;
+    /// <summary>Nach der Projektstufe und nach dem Ende des Aufbaus wird neu geprüft: Erst am Ende prüfen die Regeln
+    /// mit Index, bis dahin schweigen sie.</summary>
+    [Test]
+    procedure BothIndexStagesRefreshTheChecks;
+    /// <summary>Beim Beenden endet der Index nach den Prüfungen: Seine Meldungen bleiben dann ohne Wirkung.</summary>
+    [Test]
+    procedure StagesAfterTheChecksAreIgnored;
   end;
 
 implementation
@@ -50,8 +65,7 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Pascal.Preprocessor,
-  Shell.Composition.DiagnosticsArea;
+  Atlas.Common.Pascal.Preprocessor;
 
 function NoIndex: ISymbolIndex;
 begin
@@ -82,7 +96,7 @@ begin
   Result.Diagnostics :=
     function: TShellDiagnosticsArea
     begin
-      Result := nil;
+      Result := FDiagnostics;
     end;
   Result.Anonymizer :=
     function: ILogAnonymizer
@@ -112,6 +126,23 @@ begin
     end;
 end;
 
+procedure TShellIndexAreaTests.CreateDiagnostics;
+var
+  mServices: TShellDiagnosticsAreaServices;
+begin
+  mServices := Default(TShellDiagnosticsAreaServices);
+  mServices.Logger := TLogger.Create;
+  mServices.Dispatcher := FDispatcher;
+  mServices.Documents := FDocuments;
+  mServices.Core :=
+    function: TShellCore
+    begin
+      Result := FCore;
+    end;
+  FDiagnostics := TShellDiagnosticsArea.Create(mServices);
+  FRefreshes := TRefreshCounter.Create(FDiagnostics.Syntax);
+end;
+
 procedure TShellIndexAreaTests.Setup;
 var
   mCoreServices: TShellCoreServices;
@@ -136,6 +167,8 @@ procedure TShellIndexAreaTests.TearDown;
 begin
   // Declared(X) hält den Index; ohne Abmelden lebte er bis zum Programmende.
   TPascalPreprocessor.SetDeclaredProvider(nil);
+  FreeAndNil(FDiagnostics);
+  FreeAndNil(FRefreshes);
   FreeAndNil(FArea);
   FreeAndNil(FDispatcher);
   FDocuments := nil;
@@ -161,6 +194,26 @@ procedure TShellIndexAreaTests.IndexStageDoneQueuesRevalidation;
 begin
   FArea.IndexStageDone(True);
   Assert.AreEqual(1, FQueued);
+end;
+
+procedure TShellIndexAreaTests.BothIndexStagesRefreshTheChecks;
+begin
+  CreateDiagnostics;
+  FArea.IndexStageDone(True);
+  Assert.IsTrue(FRefreshes.Reached(1), 'Projektstufe');
+  FArea.IndexStageDone(False);
+  Assert.IsTrue(FRefreshes.Reached(2), 'Ende des Aufbaus');
+end;
+
+procedure TShellIndexAreaTests.StagesAfterTheChecksAreIgnored;
+begin
+  CreateDiagnostics;
+  FDiagnostics.FreeChecks;
+  FArea.ProjectLoaded;
+  FArea.IndexStageDone(True);
+  FArea.IndexStageDone(False);
+  Assert.AreEqual(0, FRefreshes.Count);
+  Assert.AreEqual(2, FQueued, 'die Konfigurationen prüft die Nachrichtenschleife weiter');
 end;
 
 initialization

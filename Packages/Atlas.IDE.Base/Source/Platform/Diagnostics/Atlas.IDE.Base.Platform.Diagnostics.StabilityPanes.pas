@@ -92,8 +92,6 @@ type
     procedure RowResize(Sender: TObject);
     /// <summary>Teiler gezogen: Höhe merken.</summary>
     procedure SplitterMoved(Sender: TObject);
-    /// <summary>Höhe von AControl samt Rand; 0, wenn es verborgen ist.</summary>
-    function OuterHeight(AControl: TControl): Integer;
     /// <summary>Höhe der Zeilen über dem Teiler, die ihre Höhe selbst bestimmen, und der Ränder des Balkens.</summary>
     function FixedHeight: Integer;
     /// <summary>Platz für die Teile bei der aktuellen Größe des Inhalts.</summary>
@@ -132,6 +130,7 @@ implementation
 uses
   Winapi.Windows,
   System.Types,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.SplitPane,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityRows;
 
@@ -340,28 +339,15 @@ begin
   FParts.Events.SetColors(AColors);
 end;
 
-function TAtlasStabilityPanes.OuterHeight(AControl: TControl): Integer;
-begin
-  Result := 0;
-  if AControl.Visible then
-  begin
-    Result := AControl.Height;
-    if AControl.AlignWithMargins then
-    begin
-      Inc(Result, AControl.Margins.Top + AControl.Margins.Bottom);
-    end;
-  end;
-end;
-
 function TAtlasStabilityPanes.FixedHeight: Integer;
 var
   mRow: TControl;
 begin
-  Result := OuterHeight(FParts.Bars) - FParts.Bars.Height;
+  Result := TAtlasControls.OuterHeight(FParts.Bars) - FParts.Bars.Height;
   for mRow in TArray<TControl>.Create(FParts.Commands, FParts.Filter, FParts.Note, FParts.VersionsTitle,
     FParts.Status, FParts.Keys) do
   begin
-    Inc(Result, OuterHeight(mRow));
+    Inc(Result, TAtlasControls.OuterHeight(mRow));
   end;
 end;
 

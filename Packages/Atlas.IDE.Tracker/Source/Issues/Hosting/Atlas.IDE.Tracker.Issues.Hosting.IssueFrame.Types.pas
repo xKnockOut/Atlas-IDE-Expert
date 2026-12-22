@@ -34,7 +34,10 @@ type
   TAtlasIssuePart = (Title, Older, AddTask, Image, Attachment, Link, LinkTree, CreateSubtask, AddLink,
     /// <summary>Zusammenfassung (#2462): Unit öffnen (Hint = Pfad), neu zusammenfassen, als Kommentar übernehmen.
     /// </summary>
-    SummaryUnit, SummaryAgain, SummaryComment);
+    SummaryUnit, SummaryAgain, SummaryComment,
+    /// <summary>Tests der Checkliste (#2644): belegte Punkte abhaken, verwaiste Verknüpfung lösen (Hint = Punkt).
+    /// </summary>
+    CheckCovered, UnlinkOrphan);
   {$SCOPEDENUMS OFF}
 
 const
@@ -109,6 +112,8 @@ type
     TaskBox: TAtlasIssueDocBox;
     /// <summary>„Punkt hinzufügen …“; nil ohne Checkliste, ohne Schreibrecht oder ohne Checklists.</summary>
     AddTask: TLabel;
+    /// <summary>„2 Punkte sind jetzt durch Tests belegt · Abhaken“ (#2644); nil ohne belegte offene Punkte.</summary>
+    Covered: TLabel;
     /// <summary>Kopf des hervorgehobenen Kommentars (#1271).</summary>
     AnchorLabel: TLabel;
     /// <summary>Hervorgehobener Kommentar (Index in Details.Comments); -1 ohne.</summary>

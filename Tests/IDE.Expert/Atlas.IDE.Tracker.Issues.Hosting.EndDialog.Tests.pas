@@ -63,6 +63,9 @@ type
     /// <summary>Status im Projekt (#2134): eigene Zeile statt des Zustands, Grund bei fehlender Option.</summary>
     [Test]
     procedure ProjectStatusInOwnLine;
+    /// <summary>Hinweise (#2644) stehen über den Schritten, der Dialog wird höher und sendet trotzdem.</summary>
+    [Test]
+    procedure NotesAboveSteps;
   end;
 
 implementation
@@ -423,6 +426,34 @@ begin
     Assert.AreEqual(0, mPlan.Time.Minutes);
   finally
     mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.NotesAboveSteps;
+var
+  mPlain, mDialog: TAtlasTrackerEndDialog;
+  mRequest: TAtlasTrackerEndRequest;
+  mPlan: TAtlasTrackerEndPlan;
+begin
+  mPlain := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    Assert.AreEqual(0, Integer(Length(mPlain.Parts.Notes)));
+    mRequest := EndRequest(0);
+    mRequest.Notes := TArray<string>.Create('Punkte mit rotem Test: „A“', 'Punkte ohne Test: „B“');
+    mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
+    try
+      Assert.AreEqual(2, Integer(Length(mDialog.Parts.Notes)));
+      Assert.AreEqual('Punkte mit rotem Test: „A“', mDialog.Parts.Notes[0].Caption);
+      Assert.IsTrue(mDialog.Parts.Notes[0].Top < mDialog.Parts.Notes[1].Top, 'Reihenfolge');
+      Assert.IsTrue(mDialog.Parts.Notes[1].Top < mDialog.Parts.Steps.Parent.Top, 'über den Schritten');
+      Assert.IsTrue(mDialog.ClientHeight > mPlain.ClientHeight, 'Platz für die Hinweise');
+      Assert.IsTrue(mDialog.Parts.Send.Enabled, 'hält nichts auf');
+      Assert.IsTrue(mDialog.Plan(mPlan));
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mPlain.Free;
   end;
 end;
 

@@ -4,7 +4,8 @@
 /// Was die Prüfregeln für ein Dokument brauchen (Regeln, Einstellungen, Baseline, Dienste, Umfeld der Datei)
 /// und der Lauf der Regeln darüber, mit dem gemeinsamen Speicher der Treffer (Atlas.Common.Findings.Memo).
 /// Die Komposition baut das Umfeld je Dokument; Diagnose, Code-Aktionen, Baselines und die Befehle des
-/// Sprachservers rechnen damit dieselben Treffer.
+/// Sprachservers rechnen damit dieselben Treffer. Für die Dateien der Projektprüfung setzt sie dazu den Befund-Cache
+/// (Store).
 /// </remarks>
 unit Rules.CheckContext;
 
@@ -61,6 +62,9 @@ type
     /// <summary>Zuletzt gerechnete Treffer je Datei und Text: Die Diagnose legt ab, die Code-Aktion liest
     /// (2.0-stable); nil = keine.</summary>
     Memo: IRuleFindingsMemo;
+    /// <summary>Befund-Cache des Hosts (#3957): SharedFindings übernimmt daraus, was noch gilt, und rechnet sonst alle
+    /// oder nur die betroffenen Regeln; nil = immer alle.</summary>
+    Store: IFindingsStore;
     /// <summary>Zwischenstand vor den Regeln, die andere Dateien lesen (TRuleEngine.Run); nil = keiner. Nur der
     /// eigene Lauf meldet ihn, nicht das Warten auf einen fremden im Memo.</summary>
     Interim: TRuleInterim;
@@ -107,6 +111,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Scopes,
   Rules.Engine,
+  Rules.Scopes,
   Rules.Trees;
 
 { TRuleCheckContext }
@@ -143,13 +148,49 @@ begin
   Result := TRuleEngine.Run(Rules, Settings, RuleContext(AText, ATree), Interim);
 end;
 
-/// <summary>Lauf der Prüfregeln für Obtain.</summary>
+/// <summary>Treffer der Regeln, die beim Treffer AHit im Befund-Cache neu rechnen; None = alle.</summary>
+function FindingsFor(AHit: TFindingsCacheHit; const AText: string; ATree: TSyntaxTree;
+  const AContext: TRuleCheckContext): TArray<TRuleFinding>;
+var
+  mPart: TRuleCheckContext;
+  mReach: TRuleReach;
+begin
+  if AHit = TFindingsCacheHit.None then
+  begin
+    Exit(AContext.Findings(AText, ATree));
+  end;
+  mReach := TRuleScopes.ReachAt(AHit);
+  mPart := AContext;
+  mPart.Rules := TRuleScopes.RulesFrom(mReach, AContext.Rules);
+  // Ein Zwischenstand nur mit einem Teil der Regeln sähe aus, als wären die übrigen Befunde behoben.
+  mPart.Interim := nil;
+  Result := TRuleScopes.FindingsFrom(mReach, mPart.Findings(AText, ATree));
+end;
+
+/// <summary>Lauf der Prüfregeln für den Befund-Cache.</summary>
+function StoreRun(const AText: string; ATree: TSyntaxTree; const AContext: TRuleCheckContext): TFindingsRun;
+begin
+  Result :=
+    function(AHit: TFindingsCacheHit): TArray<TRuleFinding>
+    begin
+      Result := FindingsFor(AHit, AText, ATree, AContext);
+    end;
+end;
+
+/// <summary>Lauf der Prüfregeln für das Memo, über den Befund-Cache, wenn es einen gibt.</summary>
 function RuleRun(const AText: string; ATree: TSyntaxTree; const AContext: TRuleCheckContext): TRuleFindingsRun;
 begin
   Result :=
     function: TArray<TRuleFinding>
     begin
-      Result := AContext.Findings(AText, ATree);
+      if AContext.Store = nil then
+      begin
+        Result := AContext.Findings(AText, ATree);
+      end
+      else
+      begin
+        Result := AContext.Store.Obtain(AContext.FileName, AText, StoreRun(AText, ATree, AContext));
+      end;
     end;
 end;
 

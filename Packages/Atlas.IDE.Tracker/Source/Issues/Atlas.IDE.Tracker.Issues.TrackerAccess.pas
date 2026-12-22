@@ -39,6 +39,12 @@ type
     function RemoveToken(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <inheritdoc/>
     function Transport(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
+    /// <summary>Transport über AAccess ohne Dialog, auch im Hintergrund; nil ohne Zugang oder Token (kein Netz).
+    /// </summary>
+    /// <remarks>AAccess als Wert: Der Aufrufer reicht seine Variable herein, die der Hauptthread beim Entladen
+    /// leert; die eigene Kopie hält den Zugang bis zum Ende.</remarks>
+    class function TransportOver(AAccess: IAtlasTrackerAccess; const AProvider: IAtlasTrackerProvider;
+      const ATarget: TAtlasTrackerTarget): IAtlasCiTransport; static;
   end;
 
 implementation
@@ -169,6 +175,16 @@ begin
     Result := FParts.Transports.Bearer(AProvider.ApiServer(ATarget), mToken);
   end;
   WipeToken(mToken);
+end;
+
+class function TAtlasTrackerAccess.TransportOver(AAccess: IAtlasTrackerAccess;
+  const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
+begin
+  Result := nil;
+  if AAccess <> nil then
+  begin
+    Result := AAccess.Transport(AProvider, ATarget);
+  end;
 end;
 
 end.

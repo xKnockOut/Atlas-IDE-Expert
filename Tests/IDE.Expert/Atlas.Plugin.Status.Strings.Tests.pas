@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Befund-Cache (#3957): nur die Gründe, die vorkamen; '' ohne Cache.</summary>
+    [Test]
+    procedure FindingsCacheNamesTheReasons;
   end;
 
 implementation
@@ -22,6 +25,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.Plugin.Status.Server,
   Atlas.Plugin.Status.Strings;
 
 { TAtlasStatusStringsTests }
@@ -48,6 +52,30 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.AreEqual(Ord(High(TAtlasStatusTextId)) + 1, mCount, 'jede Id geprüft');
+end;
+
+procedure TAtlasStatusStringsTests.FindingsCacheNamesTheReasons;
+var
+  mCache: TAtlasServerFindingsCache;
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mCache := Default(TAtlasServerFindingsCache);
+    Assert.AreEqual('', TAtlasStatusStrings.FindingsCache(mCache), 'ohne Cache');
+    mCache.Reused := 780;
+    Assert.AreEqual('Befund-Cache: 780 Dateien übernommen · 0 nur mit projektweiten Regeln geprüft · 0 ganz geprüft',
+      TAtlasStatusStrings.FindingsCache(mCache));
+    mCache.ProjectRules := 7;
+    mCache.Checked := 3;
+    mCache.Reasons[TAtlasServerCheckReason.Changed] := 1;
+    mCache.Reasons[TAtlasServerCheckReason.UsedUnitChanged] := 2;
+    Assert.AreEqual('Befund-Cache: 780 Dateien übernommen · 7 nur mit projektweiten Regeln geprüft · 3 ganz geprüft ' +
+      '(geändert 1, verwendete Unit geändert 2)', TAtlasStatusStrings.FindingsCache(mCache));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 procedure TAtlasStatusStringsTests.FollowsLanguageOfBase;

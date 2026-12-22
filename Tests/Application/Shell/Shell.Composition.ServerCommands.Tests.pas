@@ -20,11 +20,16 @@ type
     FCompiled: TArray<string>;
     FRetried: string;
     FRechecks: Integer;
+    /// <summary>Arbeitsbereiche des Servers; leer in den meisten Tests.</summary>
+    FWorkspaces: TArray<TCoreWorkspace>;
     function NewServices: TShellServerCommandServices;
     function Execute(const ACommand: string; AArguments: TJSONArray): TJSONValue;
     procedure Logged(const AText: string);
     function Compile(const AFileName: string; out AChoice: TCompilerBackendChoice): Boolean;
-    function NoWorkspaces(const AUri: string): TArray<TCoreWorkspace>;
+    /// <summary>FWorkspaces für jede Datei.</summary>
+    function Workspaces(const AUri: string): TArray<TCoreWorkspace>;
+    /// <summary>Antwort „complete“ von atlas.server.mentionNames für AWorkspaces.</summary>
+    function NamesComplete(const AWorkspaces: TArray<TCoreWorkspace>): Boolean;
     function Retry(const AUri: string): Integer;
     procedure Recheck;
   public
@@ -45,12 +50,24 @@ type
     /// </summary>
     [Test]
     procedure RetryAndRecheck;
+    /// <summary>atlas.server.mentionNames (#2139): vollständig erst, wenn kein Arbeitsbereich mehr lädt; auch einer
+    /// ohne Projektdatei zählt.</summary>
+    [Test]
+    procedure MentionNamesWaitForEveryWorkspace;
   end;
 
 implementation
 
 uses
+  System.Classes,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  Atlas.Text.Json,
+  Atlas.Common.Documents.Providers.DocumentStore,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.Logging.Providers.Logger,
+  Core.Workspace.Setup,
+  Shell.Composition.Platform,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
@@ -63,6 +80,7 @@ uses
   Lsp.ProjectOptionSearch,
   Lsp.PullDiagnostics,
   Lsp.FormFiles,
+  Lsp.MentionNames,
   Core.CrashCases;
 
 type
@@ -121,7 +139,7 @@ begin
   Result := Default(TShellServerCommandServices);
   Result.Logger := TCollectingLogger.Create(Logged);
   Result.Compile := Compile;
-  Result.Workspaces := NoWorkspaces;
+  Result.Workspaces := Workspaces;
   Result.RetryCrashCase := Retry;
   Result.Recheck := Recheck;
   Result.ActiveProject :=
@@ -164,9 +182,32 @@ begin
   Result := False;
 end;
 
-function TShellServerCommandsTests.NoWorkspaces(const AUri: string): TArray<TCoreWorkspace>;
+function TShellServerCommandsTests.Workspaces(const AUri: string): TArray<TCoreWorkspace>;
 begin
-  Result := nil;
+  Result := FWorkspaces;
+end;
+
+function TShellServerCommandsTests.NamesComplete(const AWorkspaces: TArray<TCoreWorkspace>): Boolean;
+var
+  mAnswer: TJSONValue;
+begin
+  FWorkspaces := AWorkspaces;
+  mAnswer := Execute(TLspMentionNames.cCommand, TJSONArray.Create);
+  try
+    Result := TJsonRead.Flag(mAnswer as TJSONObject, 'complete');
+  finally
+    mAnswer.Free;
+    FWorkspaces := nil;
+  end;
+end;
+
+/// <summary>Arbeitsbereich AName ohne Dateien; AReady: Der Server hat entschieden, nichts zu laden.</summary>
+function NewWorkspace(const AName: string; AReady: Boolean): TCoreWorkspace;
+begin
+  Result := TCoreWorkspace.Create('', AName, TCoreWorkspaceServices.Create(TDocumentStore.Create,
+    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+  Result.State.WithoutProject := AReady;
 end;
 
 function TShellServerCommandsTests.Retry(const AUri: string): Integer;
@@ -184,6 +225,7 @@ procedure TShellServerCommandsTests.TearDown;
 begin
   FLog := nil;
   FCompiled := nil;
+  FWorkspaces := nil;
   FRetried := '';
 end;
 
@@ -284,6 +326,26 @@ begin
   Execute(TLspPullDiagnostics.cRecheckCommand, TJSONArray.Create).Free;
   Assert.AreEqual(1, FRechecks);
   Assert.AreEqual('Alle Dateien werden neu geprüft', FLog[0]);
+end;
+
+procedure TShellServerCommandsTests.MentionNamesWaitForEveryWorkspace;
+var
+  mReady, mLoading: TCoreWorkspace;
+begin
+  mLoading := nil;
+  mReady := NewWorkspace('Kasse', True);
+  try
+    mReady.Setup.ProjectFile := 'C:/P/Kasse.dproj';
+    mLoading := NewWorkspace('Lager', False);
+    Assert.IsFalse(NamesComplete(nil), 'ohne Projekt');
+    Assert.IsTrue(NamesComplete([mReady]));
+    Assert.IsFalse(NamesComplete([mReady, mLoading]), 'das zweite Projekt lädt noch');
+    mReady.State.Starting := True;
+    Assert.IsFalse(NamesComplete([mReady]), 'der Aufbau beginnt gerade');
+  finally
+    mLoading.Free;
+    mReady.Free;
+  end;
 end;
 
 initialization
