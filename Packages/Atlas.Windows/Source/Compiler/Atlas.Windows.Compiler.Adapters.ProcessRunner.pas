@@ -151,7 +151,7 @@ begin
   mLaunch.Hidden := True;
   if AJob <> nil then
   begin
-    mLaunch.Flags := CREATE_SUSPENDED;
+    mLaunch.Flags := mLaunch.Flags or CREATE_SUSPENDED;
   end;
   if not TAtlasProcessLauncher.Launch(mLaunch, AProcessInfo) then
   begin

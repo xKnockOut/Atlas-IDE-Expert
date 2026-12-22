@@ -78,7 +78,6 @@ var
   mJob: TAtlasProcessJob;
   mProcess: THandle;
 begin
-  mProcess := 0;
   mJob := TAtlasProcessJob.Create;
   try
     mProcess := StartIn(mJob);
