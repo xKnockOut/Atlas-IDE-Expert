@@ -18,6 +18,9 @@ type
     procedure PlaceBetweenDetailsAndRest;
     [Test]
     procedure PlaceScalesSizes;
+    /// <summary>Der Nebenbereich gibt zuerst nach, der Hauptinhalt behält seine Mindestgröße.</summary>
+    [Test]
+    procedure SideSizeYieldsFirst;
   end;
 
 implementation
@@ -94,6 +97,16 @@ begin
   finally
     mForm.Free;
   end;
+end;
+
+procedure TAtlasSplitPaneTests.SideSizeYieldsFirst;
+begin
+  Assert.AreEqual(120, TAtlasSplitPane.SideSize(500, 120, 100, 60));
+  Assert.AreEqual(80, TAtlasSplitPane.SideSize(180, 120, 100, 60));
+  Assert.AreEqual(60, TAtlasSplitPane.SideSize(500, 10, 100, 60), 'nie unter dem Mindestmaß, solange Platz ist');
+  Assert.AreEqual(30, TAtlasSplitPane.SideSize(80, 120, 100, 60), 'zu wenig für beide: im Verhältnis');
+  Assert.AreEqual(0, TAtlasSplitPane.SideSize(0, 120, 100, 60));
+  Assert.AreEqual(0, TAtlasSplitPane.SideSize(-5, 120, 100, 60));
 end;
 
 end.

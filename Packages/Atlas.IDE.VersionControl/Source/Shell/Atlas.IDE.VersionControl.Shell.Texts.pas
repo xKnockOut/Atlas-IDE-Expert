@@ -26,6 +26,7 @@ type
     VcsBranchCommand, SettingsVcsBranchTitle, SettingsVcsBranchConfirm, SettingsVcsBranchHint,
     VcsBranchesCommand, SettingsVcsBranchesShow, VcsCommitMessageCommand, VcsCommitRefineCommand,
     SettingsVcsCommitTitle, SettingsVcsCommitFillDialog, SettingsVcsCommitHint,
+    VcsCommitSplitCommand, SettingsVcsCommitSplitTitle, SettingsVcsCommitSplit, SettingsVcsCommitSplitHint,
     SettingsVcsBranchSvnTitle, SettingsVcsBranchSvnLocation, SettingsVcsBranchSvnLocationHint,
     SettingsVcsBranchSvnSource, SettingsVcsBranchSvnSourceHead, SettingsVcsBranchSvnSourceWorkingCopy,
     SettingsVcsBranchSvnAfter, SettingsVcsBranchSvnFolder, SettingsVcsBranchSvnMessage,
@@ -129,6 +130,11 @@ const
      'Commit-Dialog der IDE mit dem Vorschlag füllen',
      'Nur in ein leeres Feld oder hinter das Präfix des Issues. Der Vorschlag nennt je Unit die geänderten ' +
        'Klassen und Methoden und beruht auf dem aktiven Projekt.',
+     'Änderungen in Commits aufteilen',
+     'Commits aufteilen',
+     'Fenster „Atlas-Commits aufteilen“ anbieten',
+     'Ordnet die nicht übertragenen Änderungen nach Zusammenhang zu mehreren Commits, unter SVN zu Änderungslisten. ' +
+       'Angelegt wird erst auf Klick, „Rückgängig“ stellt den Stand davor wieder her.',
      'SVN',
      'Ablageort:',
      '{projektwurzel} ist der Ordner über trunk bzw. branches im Pfad der Arbeitskopie (^/Kasse/trunk → ^/Kasse). ^/branches/{name} legt wie früher an der Wurzel des Repositorys an. Platzhalter: {name}, {kennung}.',
@@ -277,6 +283,11 @@ const
      'Fill the commit dialog of the IDE with the suggestion',
      'Only into an empty field or after the prefix of the issue. The suggestion lists the changed classes and ' +
        'methods per unit and is based on the active project.',
+     'Split changes into commits',
+     'Split into commits',
+     'Offer the window “Atlas Split Commits”',
+     'Sorts the uncommitted changes by context into several commits, with SVN into changelists. Nothing is created ' +
+       'before you click, “Undo” restores the state before.',
      'SVN',
      'Location:',
      '{projektwurzel} is the folder above trunk or branches in the working copy path (^/Kasse/trunk → ^/Kasse). ^/branches/{name} creates at the repository root as before. Placeholders: {name}, {kennung}.',

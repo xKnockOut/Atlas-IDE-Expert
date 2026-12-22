@@ -12834,6 +12834,17 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2587"
     },
+    "VcsCommitSplit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Fenster „Atlas-Commits aufteilen“ anbieten (experimentell): Atlas ordnet die nicht übertragenen Änderungen nach Symbol, Umbenennung, Leerraum und Tests zu Gruppen und schlägt je Gruppe eine Commit-Nachricht vor. Blöcke lassen sich verschieben, Gruppen umbenennen und umsortieren; eine Warnung nennt Bezeichner aus einer späteren Gruppe. „Commits anlegen“ legt unter Git genau diese Commits an, unter SVN Änderungslisten je Datei; „Rückgängig“ stellt den Stand davor wieder her. Aus = kein Befehl, kein Menüeintrag, kein Fenster.",
+      "x-key": "vcs.commitSplit",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-experimental": true,
+      "x-issue": "#2589"
+    },
     "VcsBranchSvnLocation": {
       "type": "string",
       "default": "{projektwurzel}/branches/{name}",

@@ -269,6 +269,9 @@ type
     Staged: Boolean;
     /// <summary>Git: Änderung steht (auch) nur im Arbeitsverzeichnis. SVN: immer True.</summary>
     Unstaged: Boolean;
+    /// <summary>Git: Submodul, in dem nur Dateien geändert oder neu sind; sein Commit ist derselbe, "git add" nähme
+    /// also nichts auf. SVN: immer False.</summary>
+    DirtySubmodule: Boolean;
   end;
 
   /// <summary>Herkunft einer Zeile (blame).</summary>
