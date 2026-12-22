@@ -201,11 +201,6 @@ type
     /// <summary>Gefragter Ordner unter der Wurzel ('' = Wurzel, #3410). Branch-Ordner und Pfad werden je Aufruf
     /// neu gelesen: switch ändert sie.</summary>
     FScope: string;
-    /// <summary>svn mit --non-interactive in der Wurzel.</summary>
-    function Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
-    /// <summary>Ort für AName nach AOptions (#1290); Failed ohne auflösbaren Ort.</summary>
-    function BranchLocation(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
-      out APath: string): TAtlasVcsOutcome;
   public
     /// <summary>ARoot: Ordner mit .svn. AExecutable: vollständiger Pfad von svn ('' = nicht installiert).
     /// AScope: gefragter Ordner unter ARoot (#3410, '' = Wurzel).</summary>
@@ -322,9 +317,15 @@ begin
   FCommand := ACommand;
 end;
 
+/// <summary>svn mit --non-interactive in der Wurzel.</summary>
+function RunSvn(ACommand: TAtlasVcsCommand; const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+begin
+  Result := ACommand.Run(AArguments + ['--non-interactive'], AOutput);
+end;
+
 function TAtlasSvnPart.Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
 begin
-  Result := FCommand.Run(AArguments + ['--non-interactive'], AOutput);
+  Result := RunSvn(FCommand, AArguments, AOutput);
 end;
 
 { TAtlasSvnVersionControl }
@@ -363,41 +364,6 @@ begin
   inherited;
 end;
 
-function TAtlasSvnVersionControl.Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
-begin
-  Result := FCommand.Run(AArguments + ['--non-interactive'], AOutput);
-end;
-
-function TAtlasSvnVersionControl.BranchLocation(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
-  out APath: string): TAtlasVcsOutcome;
-var
-  mUrl: string;
-begin
-  APath := '';
-  if not VcsSafeBranchName(AName) or not TAtlasSvnLayout.ValidPattern(AOptions.Location) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  mUrl := '';
-  // Die Projektwurzel nur, wenn das Muster sie braucht (ein fester Ort wie ^/branches/{name} ohne Aufruf).
-  if TAtlasSvnLayout.NeedsRoot(AOptions.Location) then
-  begin
-    Result := RepositoryPath(mUrl);
-    if Result <> TAtlasVcsOutcome.Ok then
-    begin
-      Exit;
-    end;
-  end;
-  if TAtlasSvnLayout.Resolve(AOptions, mUrl, AName, APath) then
-  begin
-    Result := TAtlasVcsOutcome.Ok;
-  end
-  else
-  begin
-    Result := TAtlasVcsOutcome.Failed;
-  end;
-end;
-
 function TAtlasSvnVersionControl.Kind: TAtlasVcsKind;
 begin
   Result := TAtlasVcsKind.Svn;
@@ -415,7 +381,7 @@ var
   mInfo: TAtlasSvnInfo;
 begin
   AHead := TAtlasVcsHead.Empty;
-  Result := Svn(['info', '--xml', '.'], mOutput);
+  Result := RunSvn(FCommand, ['info', '--xml', '.'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -438,7 +404,7 @@ var
   mOutput: TBytes;
 begin
   AChanges := nil;
-  Result := Svn(['status', '--xml', '.'], mOutput);
+  Result := RunSvn(FCommand, ['status', '--xml', '.'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -471,7 +437,7 @@ begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
   // "@" am Ende: ein "@" im Dateinamen wäre sonst eine Peg-Revision.
-  Result := ACommand.Run(['cat', '-r', mRevision, mRelative + '@', '--non-interactive'], AContent);
+  Result := RunSvn(ACommand, ['cat', '-r', mRevision, mRelative + '@'], AContent);
 end;
 
 function TAtlasSvnVersionControl.FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
@@ -490,7 +456,7 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Svn(['blame', '--xml', mRelative + '@'], mOutput);
+  Result := RunSvn(FCommand, ['blame', '--xml', mRelative + '@'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -596,82 +562,13 @@ begin
   Result := FWorkingCopyPart.Update(False);
 end;
 
-function TAtlasSvnVersionControl.BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
-begin
-  Result := BranchExists(AName, TAtlasVcsSvnBranchOptions.Legacy, AExists);
-end;
-
-function TAtlasSvnVersionControl.BranchExists(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
-  out AExists: Boolean): TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
-  mPath: string;
-begin
-  AExists := False;
-  Result := BranchLocation(AName, AOptions, mPath);
-  if Result <> TAtlasVcsOutcome.Ok then
-  begin
-    Exit;
-  end;
-  // "@" am Ende: ein "@" im Namen ist dann keine Revision.
-  Result := Svn(['info', '^/' + mPath + '@'], mOutput);
-  AExists := Result = TAtlasVcsOutcome.Ok;
-  // Fehlt der Branch, endet svn mit Fehler; das ist die Antwort, kein Fehler.
-  if Result = TAtlasVcsOutcome.Failed then
-  begin
-    Result := TAtlasVcsOutcome.Ok;
-  end;
-end;
-
-function TAtlasSvnVersionControl.RemoteBranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
-begin
-  // SVN hält keinen lokalen Stand des Servers.
-  AExists := False;
-  Result := TAtlasVcsOutcome.Ok;
-end;
-
-function TAtlasSvnVersionControl.ServerRevision(const APath: string; out ARevision: string): TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
-begin
-  ARevision := '';
-  if not VcsSafeBranchName(APath) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  Result := FCommand.RunRemote(TAtlasVcsKind.Svn, ['info', '--show-item', 'revision', '--non-interactive',
-    '^/' + APath + '@'], mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
-  begin
-    Exit;
-  end;
-  ARevision := Trim(VcsUtf8(mOutput));
-  if (ARevision = '') or (StrToIntDef(ARevision, -1) < 0) then
-  begin
-    ARevision := '';
-    Result := TAtlasVcsOutcome.Failed;
-  end;
-end;
-
-function TAtlasSvnVersionControl.HasExternals(out AHas: Boolean): TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
-begin
-  AHas := False;
-  Result := Svn(['propget', 'svn:externals', '-R', '.'], mOutput);
-  if Result = TAtlasVcsOutcome.Ok then
-  begin
-    AHas := Trim(VcsUtf8(mOutput)) <> '';
-  end;
-end;
-
 /// <summary>Pfad von ATarget im Repository ohne "^/" ('' = Wurzel des Repositorys).</summary>
 function SvnRelativeUrl(ACommand: TAtlasVcsCommand; const ATarget: string; out APath: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
   APath := '';
-  Result := ACommand.Run(['info', '--show-item', 'relative-url', ATarget, '--non-interactive'], mOutput);
+  Result := RunSvn(ACommand, ['info', '--show-item', 'relative-url', ATarget], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -717,6 +614,107 @@ begin
   begin
     ADir := ARoot;
     Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+/// <summary>Ort für AName nach AOptions (#1290) in der Arbeitskopie ARoot mit dem gefragten Ordner AScope; Failed
+/// ohne auflösbaren Ort.</summary>
+function SvnBranchLocation(ACommand: TAtlasVcsCommand; const ARoot, AScope, AName: string;
+  const AOptions: TAtlasVcsSvnBranchOptions; out APath: string): TAtlasVcsOutcome;
+var
+  mDir, mUrl: string;
+begin
+  APath := '';
+  if not VcsSafeBranchName(AName) or not TAtlasSvnLayout.ValidPattern(AOptions.Location) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  mUrl := '';
+  // Die Projektwurzel nur, wenn das Muster sie braucht (ein fester Ort wie ^/branches/{name} ohne Aufruf).
+  if TAtlasSvnLayout.NeedsRoot(AOptions.Location) then
+  begin
+    Result := SvnBranchTarget(ACommand, ARoot, AScope, mDir, mUrl);
+    if Result <> TAtlasVcsOutcome.Ok then
+    begin
+      Exit;
+    end;
+  end;
+  if TAtlasSvnLayout.Resolve(AOptions, mUrl, AName, APath) then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end
+  else
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasSvnVersionControl.BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
+begin
+  Result := BranchExists(AName, TAtlasVcsSvnBranchOptions.Legacy, AExists);
+end;
+
+function TAtlasSvnVersionControl.BranchExists(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out AExists: Boolean): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+  mPath: string;
+begin
+  AExists := False;
+  Result := SvnBranchLocation(FCommand, FRoot, FScope, AName, AOptions, mPath);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  // "@" am Ende: ein "@" im Namen ist dann keine Revision.
+  Result := RunSvn(FCommand, ['info', '^/' + mPath + '@'], mOutput);
+  AExists := Result = TAtlasVcsOutcome.Ok;
+  // Fehlt der Branch, endet svn mit Fehler; das ist die Antwort, kein Fehler.
+  if Result = TAtlasVcsOutcome.Failed then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
+end;
+
+function TAtlasSvnVersionControl.RemoteBranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
+begin
+  // SVN hält keinen lokalen Stand des Servers.
+  AExists := False;
+  Result := TAtlasVcsOutcome.Ok;
+end;
+
+function TAtlasSvnVersionControl.ServerRevision(const APath: string; out ARevision: string): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ARevision := '';
+  if not VcsSafeBranchName(APath) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := FCommand.RunRemote(TAtlasVcsKind.Svn, ['info', '--show-item', 'revision', '--non-interactive',
+    '^/' + APath + '@'], mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  ARevision := Trim(VcsUtf8(mOutput));
+  if (ARevision = '') or (StrToIntDef(ARevision, -1) < 0) then
+  begin
+    ARevision := '';
+    Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasSvnVersionControl.HasExternals(out AHas: Boolean): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  AHas := False;
+  Result := RunSvn(FCommand, ['propget', 'svn:externals', '-R', '.'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    AHas := Trim(VcsUtf8(mOutput)) <> '';
   end;
 end;
 
@@ -814,7 +812,7 @@ begin
       Exit;
     end;
   end;
-  Result := BranchLocation(AName, AOptions, mPath);
+  Result := SvnBranchLocation(FCommand, FRoot, FScope, AName, AOptions, mPath);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -1387,6 +1385,8 @@ begin
   AStand := TAtlasVcsBaseStand.Make('', '');
   Result := TAtlasVcsOutcome.Ok;
   case ABase.Kind of
+    TAtlasVcsBaseKind.WorkingCopy:
+      ; // BASE: der leere Stand.
     TAtlasVcsBaseKind.Upstream:
       AStand.Revision := 'HEAD';
     TAtlasVcsBaseKind.Branch:

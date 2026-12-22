@@ -156,16 +156,10 @@ type
     FComparisonPart: TAtlasGitComparisonPart;
     /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
-    /// <summary>git mit dem Server: ohne Rückfrage nach Zugangsdaten, LoginNeeded statt Failed bei fehlender
-    /// Anmeldung.</summary>
-    function GitRemote(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>git status --porcelain=v2 als Head und Änderungen; AUntracked nimmt unversionierte Dateien mit. Failed
     /// bei unlesbarer Ausgabe.</summary>
     function Status(AUntracked: Boolean; out AHead: TAtlasVcsHead;
       out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
-    /// <summary>Gibt es den Ref ARef mit vollem Namen (z. B. refs/heads/main)? Fehlt er, Ok mit AExists
-    /// False.</summary>
-    function RefExists(const ARef: string; out AExists: Boolean): TAtlasVcsOutcome;
   public
     /// <summary>ARoot: Ordner mit .git. AExecutable: vollständiger Pfad von git ('' = nicht installiert).</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
@@ -272,6 +266,8 @@ const
   cLocalRefs = 'refs/heads/';
   cRemoteRefs = 'refs/remotes/';
   cOriginRefs = 'refs/remotes/origin/';
+  /// <summary>Trennt Hash und Ref in der Antwort; in Ref-Namen nicht erlaubt.</summary>
+  cRefSeparator = ':';
 
 function ReadSmallFile(const AFileName: string): string;
 var
@@ -348,11 +344,14 @@ begin
   inherited;
 end;
 
-function TAtlasGitVersionControl.GitRemote(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+/// <summary>git mit dem Server: ohne Rückfrage nach Zugangsdaten, LoginNeeded statt Failed bei fehlender
+/// Anmeldung.</summary>
+function RunGitRemote(ACommand: TAtlasVcsCommand; const AArguments: TArray<string>;
+  out AOutput: TBytes): TAtlasVcsOutcome;
 begin
   // Mit dem Server (#1287): fehlt die Anmeldung, LoginNeeded statt Failed. Nie nachfragen: kein Fenster des
   // Credential Managers, kein Kennwortprogramm (dazu die Umgebung des Prozessläufers).
-  Result := FCommand.RunRemote(TAtlasVcsKind.Git, ['--no-optional-locks', '-c', 'core.quotepath=off', '-c',
+  Result := ACommand.RunRemote(TAtlasVcsKind.Git, ['--no-optional-locks', '-c', 'core.quotepath=off', '-c',
     'color.ui=false', '-c', 'credential.interactive=never', '-c', 'core.askPass='] + AArguments, AOutput);
 end;
 
@@ -418,14 +417,16 @@ end;
 
 { TAtlasGitVersionControl }
 
-function TAtlasGitVersionControl.RefExists(const ARef: string; out AExists: Boolean): TAtlasVcsOutcome;
+/// <summary>Gibt es den Ref ARef mit vollem Namen (z. B. refs/heads/main)? Fehlt er, Ok mit AExists False.
+/// </summary>
+function RefExists(ACommand: TAtlasVcsCommand; const ARef: string; out AExists: Boolean): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
   mLine: string;
 begin
   AExists := False;
   // for-each-ref mit vollem Namen: genau dieser Ref oder nichts; nie ein Fehler, wenn er fehlt.
-  Result := Git(['for-each-ref', '--format=%(refname)', ARef], mOutput);
+  Result := RunGit(ACommand, ['for-each-ref', '--format=%(refname)', ARef], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -464,7 +465,8 @@ begin
   Result := Status(True, mIgnored, AChanges);
 end;
 
-/// <summary>git show &lt;ARevision&gt;:&lt;Pfad&gt; für AFileName unter ARoot; ARevision '' = Staging-Bereich.</summary>
+/// <summary>git show &lt;ARevision&gt;:&lt;Pfad&gt; für AFileName unter ARoot; ARevision '' = Staging-Bereich.
+/// </summary>
 function ShowFile(ACommand: TAtlasVcsCommand; const ARoot, AFileName, ARevision: string;
   out AContent: TBytes): TAtlasVcsOutcome;
 var
@@ -799,7 +801,7 @@ begin
     mArguments := mArguments + ['--set-upstream'];
   end;
   mArguments := mArguments + [ARemote, 'refs/heads/' + ABranch + ':' + ARemoteRef];
-  Result := GitRemote(mArguments, mOutput);
+  Result := RunGitRemote(FCommand, mArguments, mOutput);
 end;
 
 function TAtlasGitVersionControl.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
@@ -894,7 +896,7 @@ begin
   begin
     mArguments := mArguments + [ARemote];
   end;
-  Result := GitRemote(mArguments, mOutput);
+  Result := RunGitRemote(FCommand, mArguments, mOutput);
 end;
 
 function TAtlasGitVersionControl.Pull: TAtlasVcsOutcome;
@@ -902,7 +904,7 @@ var
   mOutput: TBytes;
 begin
   // Nur vorwärts: kein Merge-Commit, kein Rebase; weicht der Branch ab, endet git mit Fehler.
-  Result := GitRemote(['pull', '--ff-only', '--no-rebase', '--quiet'], mOutput);
+  Result := RunGitRemote(FCommand, ['pull', '--ff-only', '--no-rebase', '--quiet'], mOutput);
 end;
 
 function TAtlasGitVersionControl.BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
@@ -912,7 +914,7 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := RefExists('refs/heads/' + AName, AExists);
+  Result := RefExists(FCommand, cLocalRefs + AName, AExists);
 end;
 
 function TAtlasGitVersionControl.BranchExists(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
@@ -928,7 +930,7 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := RefExists('refs/remotes/origin/' + AName, AExists);
+  Result := RefExists(FCommand, cOriginRefs + AName, AExists);
 end;
 
 function TAtlasGitVersionControl.ServerRevision(const APath: string; out ARevision: string): TAtlasVcsOutcome;
@@ -960,7 +962,7 @@ begin
   end;
   if AStep.Remote then
   begin
-    Result := GitRemote(AStep.Arguments, mOutput);
+    Result := RunGitRemote(FCommand, AStep.Arguments, mOutput);
   end
   else
   begin
@@ -1209,7 +1211,8 @@ var
 begin
   ACommit := '';
   // Fehlende Refs sind kein Fehler: git nennt nur die vorhandenen, auch solche unter dem Namen.
-  Result := RunGit(FCommand, ['for-each-ref', '--format=%(objectname) %(refname)'] + ARefs, mOutput);
+  Result := RunGit(FCommand, ['for-each-ref', '--format=%(objectname)' + cRefSeparator + '%(refname)'] + ARefs,
+    mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -1219,7 +1222,7 @@ begin
   begin
     for mLine in mLines do
     begin
-      if (ACommit = '') and mLine.EndsWith(' ' + mRef) then
+      if (ACommit = '') and mLine.EndsWith(cRefSeparator + mRef) then
       begin
         ACommit := mLine.Substring(0, Length(mLine) - Length(mRef) - 1);
       end;
@@ -1292,6 +1295,8 @@ begin
   AStand := TAtlasVcsBaseStand.Make('', '');
   Result := TAtlasVcsOutcome.Ok;
   case ABase.Kind of
+    TAtlasVcsBaseKind.WorkingCopy:
+      ; // HEAD: der leere Stand.
     TAtlasVcsBaseKind.Upstream:
       Result := OneLine(['rev-parse', '--verify', '--quiet', '@{upstream}^{commit}'], AStand.Revision);
     TAtlasVcsBaseKind.Branch:

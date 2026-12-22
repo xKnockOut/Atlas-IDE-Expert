@@ -67,7 +67,7 @@ uses
 
 const
   cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
-  cRefs = 'for-each-ref --format=%(objectname) %(refname) ';
+  cRefs = 'for-each-ref --format=%(objectname):%(refname) ';
   // svn log --stop-on-copy -q --xml -r 1:HEAD -l 1 ^/Kasse/branches/x@HEAD
   cSvnCopyLog = '<?xml version="1.0" encoding="UTF-8"?>'#10'<log>'#10'<logentry'#10'   revision="17">'#10 +
     '<author>marco</author>'#10'<date>2026-12-22T05:03:06.811862Z</date>'#10'</logentry>'#10'</log>'#10;
@@ -137,8 +137,8 @@ begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
   // Ein Muster trifft auch Branches darunter (feature/x/y): nur der genaue Name zählt.
-  mRunner.Answer('for-each-ref', cHash2 + ' refs/remotes/origin/feature/x'#10 + 'ffff refs/heads/feature/x/y'#10 +
-    cHash1 + ' refs/heads/feature/x'#10);
+  mRunner.Answer('for-each-ref', cHash2 + ':refs/remotes/origin/feature/x'#10 + 'ffff:refs/heads/feature/x/y'#10 +
+    cHash1 + ':refs/heads/feature/x'#10);
   AssertStand(GitVcs(mRunnerRef), 'branch:feature/x', '', cHash1, '');
   Assert.AreEqual(cGitPrefix + cRefs + 'refs/heads/feature/x refs/remotes/feature/x refs/remotes/origin/feature/x',
     mRunner.Calls[0]);
@@ -152,7 +152,7 @@ var
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
-  mRunner.Answer('for-each-ref', cHash2 + ' refs/remotes/origin/feature/x'#10);
+  mRunner.Answer('for-each-ref', cHash2 + ':refs/remotes/origin/feature/x'#10);
   AssertStand(GitVcs(mRunnerRef), 'branch:feature/x', '', cHash2, '');
   AssertStand(GitVcs(mRunnerRef), 'branch:origin/feature/x', '', cHash2, '');
 end;
@@ -181,7 +181,7 @@ var
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
-  mRunner.Answer('for-each-ref', 'aaaa refs/heads/entwicklung'#10 + cHash2 + ' refs/remotes/origin/entwicklung'#10);
+  mRunner.Answer('for-each-ref', 'aaaa:refs/heads/entwicklung'#10 + cHash2 + ':refs/remotes/origin/entwicklung'#10);
   mRunner.Answer('merge-base', cHash1 + #10);
   AssertStand(GitVcs(mRunnerRef), 'branchPoint', 'entwicklung', cHash1, '');
   Assert.AreEqual(cGitPrefix + cRefs + 'refs/remotes/origin/entwicklung refs/heads/entwicklung', mRunner.Calls[0]);
@@ -195,7 +195,7 @@ var
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
-  mRunner.Answer('for-each-ref', cHash2 + ' refs/heads/master'#10);
+  mRunner.Answer('for-each-ref', cHash2 + ':refs/heads/master'#10);
   mRunner.Answer('merge-base', cHash1 + #10);
   AssertStand(GitVcs(mRunnerRef), 'branchPoint', '', cHash1, '');
   Assert.AreEqual(cGitPrefix + cRefs + 'refs/remotes/origin/main refs/heads/main refs/remotes/origin/master ' +
