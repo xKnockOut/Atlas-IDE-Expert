@@ -1,8 +1,9 @@
-﻿/// <summary>Verträge der Prüfung beim Beenden eines Issues: Ergebnis, Befund und Dialog.</summary>
+﻿/// <summary>Verträge der Prüfung beim Beenden eines Issues: Ergebnis, Befund, Vermutung und Dialog.</summary>
 /// <remarks>
-/// Verträge der Prüfung beim Beenden eines Issues (#2053): das Ergebnis mit seinen drei Abschnitten, der Befund in
-/// einer geänderten Zeile und der Dialog, der beides zeigt. Bewertet wird in Atlas.IDE.Tracker.Issues.FinishCheck,
-/// gesammelt in Atlas.IDE.Tracker.Issues.FinishRun, gezeigt in Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.</remarks>
+/// Verträge der Prüfung beim Beenden eines Issues (#2053): das Ergebnis mit seinen drei festen Abschnitten und der
+/// Einschätzung des KI-Anbieters, der Befund in einer geänderten Zeile und der Dialog, der alles zeigt. Bewertet wird
+/// in Atlas.IDE.Tracker.Issues.FinishCheck, gesammelt in Atlas.IDE.Tracker.Issues.FinishRun, gezeigt in
+/// Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.FinishCheck;
 
 interface
@@ -13,8 +14,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Bewertung eines Abschnitts: in Ordnung, Warnung, läuft noch, nicht (vollständig) geprüft,
-  /// abgeschaltet.</summary>
-  TAtlasFinishState = (Ok, Warning, Running, NotChecked, Off);
+  /// abgeschaltet, Vermutung (wertet nichts).</summary>
+  TAtlasFinishState = (Ok, Warning, Running, NotChecked, Off, Guess);
   /// <summary>Gesamturteil: Prüfung aus, läuft noch, alles grün („Beenden“) oder Warnungen („Trotzdem beenden“).
   /// </summary>
   TAtlasFinishVerdict = (Disabled, Running, Passed, Warnings);
@@ -36,6 +37,22 @@ type
     class function Create(const ARuleId, AMessage, AFileName: string; ALine: Integer): TAtlasFinishFinding; static;
     /// <summary>„metric-method-length Methode hat 70 Zeilen (IssueStart.pas:212)“.</summary>
     function Text: string;
+  end;
+
+  /// <summary>Vermutung des KI-Anbieters zu einem Punkt der Checkliste.</summary>
+  TAtlasFinishGuess = record
+    /// <summary>Wortlaut des Punkts.</summary>
+    Item: string;
+    /// <summary>Voller Pfad der Datei, die ihn belegen soll; '' = nicht erkennbar.</summary>
+    FileName: string;
+    /// <summary>Zeile ab 1; 0 = nicht erkennbar.</summary>
+    Line: Integer;
+    /// <summary>Kurzer Grund des Modells; '' ohne.</summary>
+    Why: string;
+    /// <summary>Punkt AItem, nicht erkennbar.</summary>
+    class function Create(const AItem: string): TAtlasFinishGuess; static;
+    /// <summary>Nennt die Vermutung eine Stelle?</summary>
+    function Covered: Boolean;
   end;
 
   /// <summary>Ein Abschnitt des Dialogs.</summary>
@@ -72,7 +89,13 @@ type
     Findings: TAtlasFinishSection;
     /// <summary>Die Befunde zu Findings.Lines, in derselben Reihenfolge.</summary>
     Found: TArray<TAtlasFinishFinding>;
-    /// <summary>Titel und Abschnitte zeilenweise (CRLF); bei Complete eine Zeile; '' bei Disabled.</summary>
+    /// <summary>Abschnitt Einschätzung des KI-Anbieters; Off = nicht zeigen. Er zählt weder für das Urteil noch für
+    /// Complete.</summary>
+    Guess: TAtlasFinishSection;
+    /// <summary>Die Vermutungen zu Guess.Lines, in derselben Reihenfolge.</summary>
+    Guesses: TArray<TAtlasFinishGuess>;
+    /// <summary>Titel und Abschnitte zeilenweise (CRLF); bei Complete eine Zeile statt der festen Prüfungen; '' bei
+    /// Disabled.</summary>
     function Text: string;
   end;
 
@@ -81,8 +104,9 @@ type
     /// <summary>„Jetzt laufen lassen“: betroffene Tests starten; der Dialog bleibt offen. nil: ohne diesen Knopf.
     /// </summary>
     RunTests: TProc;
-    /// <summary>Klick auf einen Befund: zur Stelle springen; der Dialog bleibt offen.</summary>
-    OpenFinding: TProc<TAtlasFinishFinding>;
+    /// <summary>Klick auf einen Befund oder eine Vermutung mit Stelle: zu Datei und Zeile (ab 1) springen; der Dialog
+    /// bleibt offen.</summary>
+    OpenPlace: TProc<string, Integer>;
     /// <summary>Der Dialog ist zu, genau einmal; mit der Antwort (Schließen und Esc = Cancel).</summary>
     Closed: TProc<TAtlasFinishDecision>;
   end;
@@ -133,6 +157,19 @@ begin
   Result := Format('%s (%s:%d)', [Result, Copy(FileName, LastDelimiter('\/', FileName) + 1, MaxInt), Line]);
 end;
 
+{ TAtlasFinishGuess }
+
+class function TAtlasFinishGuess.Create(const AItem: string): TAtlasFinishGuess;
+begin
+  Result := Default(TAtlasFinishGuess);
+  Result.Item := AItem;
+end;
+
+function TAtlasFinishGuess.Covered: Boolean;
+begin
+  Result := FileName <> '';
+end;
+
 { TAtlasFinishSection }
 
 function TAtlasFinishSection.Green: Boolean;
@@ -166,6 +203,10 @@ begin
   begin
     Result := string.Join(cBreak, [Caption, Checklist.Title + ': ' + Checklist.Detail,
       Tests.Title + ': ' + Tests.Detail, Findings.Title + ': ' + Findings.Detail]);
+  end;
+  if Guess.State <> TAtlasFinishState.Off then
+  begin
+    Result := Result + cBreak + Guess.Title + ': ' + Guess.Detail;
   end;
 end;
 

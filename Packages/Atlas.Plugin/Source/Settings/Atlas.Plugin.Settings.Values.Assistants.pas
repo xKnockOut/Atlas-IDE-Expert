@@ -70,6 +70,9 @@ type
     AssistantsIdeProviderName: string;
     /// <summary>Eigenen Anbieter bei Smart CodeInsight der IDE anmelden (assistants.registerInIde, #2745).</summary>
     AssistantsRegisterInIde: Boolean;
+    /// <summary>Checkliste beim Beenden eines Issues vom KI-Anbieter einschätzen lassen (assistants.finishCheck,
+    /// #2053).</summary>
+    AssistantsFinishCheck: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginAssistantsSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -101,6 +104,7 @@ begin
   Result.AssistantsIdeProvider := False;
   Result.AssistantsIdeProviderName := '';
   Result.AssistantsRegisterInIde := False;
+  Result.AssistantsFinishCheck := False;
 end;
 
 procedure TAtlasPluginAssistantsSettings.Normalize;
@@ -142,6 +146,7 @@ begin
   AIo.Flag('AssistantsIdeProvider', AssistantsIdeProvider);
   AIo.Text('AssistantsIdeProviderName', AssistantsIdeProviderName);
   AIo.Flag('AssistantsRegisterInIde', AssistantsRegisterInIde);
+  AIo.Flag('AssistantsFinishCheck', AssistantsFinishCheck);
 end;
 
 end.

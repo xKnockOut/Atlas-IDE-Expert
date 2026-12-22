@@ -43,6 +43,8 @@ type
     [Test]
     procedure ExcludedFileGoesNowhere;
     [Test]
+    procedure TellsWhichFilesMayGoOut;
+    [Test]
     procedure CancelReachesTheRightSource;
     [Test]
     procedure AnswerComesBackOnce;
@@ -152,6 +154,15 @@ begin
   Assert.AreEqual(0, FIde.AskCount + FOwn.AskCount);
   Assert.IsTrue(FSource.Ask(Request('C:\Projekt\Offen\Main.pas'), Remember()) > 0);
   Assert.AreEqual(1, FIde.AskCount);
+end;
+
+procedure TAtlasAiTextSourceTests.TellsWhichFilesMayGoOut;
+begin
+  Assert.IsFalse(FSource.Shareable('C:\Projekt\Geheim\Schluessel.pas'), 'ausgenommen');
+  Assert.IsTrue(FSource.Shareable('C:\Projekt\Offen\Main.pas'));
+  FExclude := '';
+  Assert.IsTrue(FSource.Shareable('C:\Projekt\Geheim\Schluessel.pas'), 'Einstellung frisch gelesen');
+  Assert.AreEqual(0, FIde.AskCount + FOwn.AskCount, 'fragt niemanden');
 end;
 
 procedure TAtlasAiTextSourceTests.CancelReachesTheRightSource;

@@ -303,16 +303,19 @@ begin
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.IsFalse(CheckOf(mPage, 'AssistantsIdeProvider').Checked, 'Anbieter der IDE standardmäßig aus');
     Assert.IsFalse(CheckOf(mPage, 'AssistantsRegisterInIde').Checked, 'Anmelden bei der IDE standardmäßig aus');
+    Assert.IsFalse(CheckOf(mPage, 'AssistantsFinishCheck').Checked, 'ohne Zustimmung geht nichts hinaus');
     Assert.AreEqual(0, ChoiceOf(mPage, 'AssistantsTextSource').Choice, 'Vorgabe ide');
     Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsIdeProvider')));
     CheckOf(mPage, 'AssistantsIdeProvider').Checked := True;
     CheckOf(mPage, 'AssistantsRegisterInIde').Checked := True;
+    CheckOf(mPage, 'AssistantsFinishCheck').Checked := True;
     ChoiceOf(mPage, 'AssistantsTextSource').Choice := 1;
     EditOf(mPage, 'AssistantsIdeProviderName').Text := 'OpenAI';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.AssistantsIdeProvider);
     Assert.IsTrue(mSaved.AssistantsRegisterInIde);
+    Assert.IsTrue(mSaved.AssistantsFinishCheck);
     Assert.AreEqual('own', mSaved.AssistantsTextSource);
     Assert.AreEqual('OpenAI', mSaved.AssistantsIdeProviderName);
   finally

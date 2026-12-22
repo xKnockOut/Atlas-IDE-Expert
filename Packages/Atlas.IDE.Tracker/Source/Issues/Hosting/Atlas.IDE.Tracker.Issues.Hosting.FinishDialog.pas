@@ -5,6 +5,8 @@
 /// ShowResult; bewertet ist er schon (Atlas.IDE.Tracker.Issues.Contract.FinishCheck).
 /// - Je Abschnitt eine Zeile mit Zeichen, Überschrift und Stand; offene Punkte der Checkliste und Befunde stehen
 ///   darunter in einer Liste. Doppelklick oder Enter springt zum Befund, der Dialog bleibt offen.
+/// - Die Einschätzung des KI-Anbieters steht zuletzt und mit „?“: Sie ist eine Vermutung, ändert weder Urteil noch
+///   Knöpfe und kommt auch dann noch, wenn sonst alles grün ist. Nennt sie eine Stelle, springt ihre Zeile dorthin.
 /// - „Jetzt laufen lassen“ startet die betroffenen Tests; es ist frei, wenn welche rot sind oder fehlen.
 /// - Alles grün: nur eine Zeile, „Beenden“ ist vorausgewählt. Bei Warnungen heißt der Knopf „Trotzdem beenden“ und
 ///   ist nicht vorausgewählt: Enter in einer Liste beendet nichts. Solange die Prüfung läuft, ist er gesperrt.
@@ -36,6 +38,9 @@ type
     OpenItems: TAtlasListBox;
     /// <summary>Befunde in geänderten Zeilen.</summary>
     FindingList: TAtlasListBox;
+    /// <summary>Zeile der Einschätzung und ihre Punkte.</summary>
+    Guess: TAtlasNoteLabel;
+    GuessList: TAtlasListBox;
     /// <summary>„Jetzt laufen lassen“.</summary>
     Run: TButton;
     /// <summary>„Abbrechen“, „Ohne Prüfung beenden“ und „Trotzdem beenden“ bzw. „Beenden“.</summary>
@@ -49,11 +54,19 @@ type
     cDialogWidth = 560;
     /// <summary>So viele Zeilen zeigt eine Liste ohne Rollen.</summary>
     cVisibleLines = 6;
+  private type
+    /// <summary>Stelle, zu der eine Listenzeile springt.</summary>
+    TPlace = record
+      /// <summary>Voller Pfad; '' = keine Stelle.</summary>
+      FileName: string;
+      /// <summary>Zeile ab 1.</summary>
+      Line: Integer;
+    end;
   private
     FParts: TAtlasFinishDialogParts;
     FEvents: TAtlasFinishDialogEvents;
-    /// <summary>Befunde zu den Zeilen von FParts.FindingList.</summary>
-    FFound: TArray<TAtlasFinishFinding>;
+    /// <summary>Stellen zu den Zeilen von FParts.FindingList und FParts.GuessList.</summary>
+    FFound, FGuessed: TArray<TPlace>;
     /// <summary>Antwort beim Schließen.</summary>
     FDecision: TAtlasFinishDecision;
     FOnGone: TProc;
@@ -61,8 +74,8 @@ type
     function AddLine: TAtlasNoteLabel;
     /// <summary>Knopf „Jetzt laufen lassen“ in der Zeile der Tests anlegen.</summary>
     procedure AddRun(AVisible: Boolean);
-    /// <summary>Liste der Befunde anlegen.</summary>
-    procedure AddFindingList;
+    /// <summary>Liste anlegen, deren Zeilen zu einer Stelle springen.</summary>
+    function AddPlaceList: TAtlasListBox;
     /// <summary>Knöpfe unten anlegen.</summary>
     procedure AddButtons;
     /// <summary>Text AText mit der Farbe zu AState in ALabel zeigen.</summary>
@@ -70,6 +83,8 @@ type
     /// <summary>Zeilen ALines in AList zeigen; ohne Zeilen verschwindet sie. Gleiche Zeilen bleiben unberührt.
     /// </summary>
     procedure ShowLines(AList: TAtlasListBox; const ALines: TArray<string>);
+    /// <summary>Die Stellen von AResult zu den Zeilen der beiden Listen merken.</summary>
+    procedure KeepPlaces(const AResult: TAtlasFinishResult);
     /// <summary>Knöpfe nach dem Urteil AVerdict beschriften und freigeben. Ist es erstmals grün, ist „Beenden“
     /// vorausgewählt, ist es das nicht mehr, wieder „Abbrechen“.</summary>
     procedure ShowButtons(AVerdict: TAtlasFinishVerdict);
@@ -85,10 +100,10 @@ type
     procedure SkipClick(Sender: TObject);
     /// <summary>„Trotzdem beenden“ bzw. „Beenden“.</summary>
     procedure FinishClick(Sender: TObject);
-    /// <summary>Doppelklick: zum gewählten Befund springen.</summary>
-    procedure FindingDblClick(Sender: TObject);
-    /// <summary>Enter: zum gewählten Befund springen.</summary>
-    procedure FindingKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick: zur Stelle der gewählten Zeile springen.</summary>
+    procedure PlaceDblClick(Sender: TObject);
+    /// <summary>Enter: zur Stelle der gewählten Zeile springen.</summary>
+    procedure PlaceKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Dialog verbergen, freigeben und die Antwort melden.</summary>
     procedure DialogClose(Sender: TObject; var Action: TCloseAction);
     /// <summary>Antwort genau einmal melden; danach sind die Ereignisse gelöst.</summary>
@@ -148,11 +163,12 @@ const
   /// <summary>Rahmen einer Liste oben und unten zusammen, Abstand unter ihrem Text rechts.</summary>
   cListFrame = 6;
   cListPadding = 12;
-  /// <summary>Zeichen vor den Abschnitten: in Ordnung, Warnung, läuft, nicht geprüft, abgeschaltet.</summary>
-  cMarks: array[TAtlasFinishState] of string = ('✓', '✗', '…', '–', '–');
+  /// <summary>Zeichen vor den Abschnitten: in Ordnung, Warnung, läuft, nicht geprüft, abgeschaltet, Vermutung.
+  /// </summary>
+  cMarks: array[TAtlasFinishState] of string = ('✓', '✗', '…', '–', '–', '?');
   /// <summary>Farbe je Stand.</summary>
   cKinds: array[TAtlasFinishState] of TAtlasSignalKind = (TAtlasSignalKind.Info, TAtlasSignalKind.Warn,
-    TAtlasSignalKind.Info, TAtlasSignalKind.Warn, TAtlasSignalKind.Info);
+    TAtlasSignalKind.Info, TAtlasSignalKind.Warn, TAtlasSignalKind.Info, TAtlasSignalKind.Info);
 
 { TAtlasTrackerFinishDialog }
 
@@ -169,7 +185,9 @@ begin
   FParts.Tests := AddLine;
   AddRun(Assigned(AEvents.RunTests));
   FParts.Findings := AddLine;
-  AddFindingList;
+  FParts.FindingList := AddPlaceList;
+  FParts.Guess := AddLine;
+  FParts.GuessList := AddPlaceList;
   AddButtons;
   ActiveControl := FParts.Cancel;
   ShowResult(AResult);
@@ -208,13 +226,13 @@ begin
   FParts.Run.OnClick := RunClick;
 end;
 
-procedure TAtlasTrackerFinishDialog.AddFindingList;
+function TAtlasTrackerFinishDialog.AddPlaceList: TAtlasListBox;
 begin
-  FParts.FindingList := AddList(cListLine, 0);
-  FParts.FindingList.Hint := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerFinishJump);
-  FParts.FindingList.ShowHint := True;
-  FParts.FindingList.OnDblClick := FindingDblClick;
-  FParts.FindingList.OnKeyDown := FindingKeyDown;
+  Result := AddList(cListLine, 0);
+  Result.Hint := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerFinishJump);
+  Result.ShowHint := True;
+  Result.OnDblClick := PlaceDblClick;
+  Result.OnKeyDown := PlaceKeyDown;
 end;
 
 procedure TAtlasTrackerFinishDialog.AddButtons;
@@ -351,10 +369,30 @@ begin
   end;
 end;
 
+procedure TAtlasTrackerFinishDialog.KeepPlaces(const AResult: TAtlasFinishResult);
+var
+  mIndex: Integer;
+begin
+  FFound := nil;
+  SetLength(FFound, Length(AResult.Found));
+  for mIndex := 0 to High(FFound) do
+  begin
+    FFound[mIndex].FileName := AResult.Found[mIndex].FileName;
+    FFound[mIndex].Line := AResult.Found[mIndex].Line;
+  end;
+  FGuessed := nil;
+  SetLength(FGuessed, Length(AResult.Guesses));
+  for mIndex := 0 to High(FGuessed) do
+  begin
+    FGuessed[mIndex].FileName := AResult.Guesses[mIndex].FileName;
+    FGuessed[mIndex].Line := AResult.Guesses[mIndex].Line;
+  end;
+end;
+
 procedure TAtlasTrackerFinishDialog.ShowResult(const AResult: TAtlasFinishResult);
 begin
   Caption := AResult.Caption;
-  FFound := AResult.Found;
+  KeepPlaces(AResult);
   FParts.Summary.Parent.Visible := AResult.Summary <> '';
   if AResult.Verdict = TAtlasFinishVerdict.Passed then
   begin
@@ -367,11 +405,14 @@ begin
   FParts.Checklist.Parent.Visible := not AResult.Complete;
   FParts.Tests.Parent.Visible := not AResult.Complete;
   FParts.Findings.Parent.Visible := not AResult.Complete;
+  FParts.Guess.Parent.Visible := AResult.Guess.State <> TAtlasFinishState.Off;
   ShowLine(FParts.Checklist, SectionText(AResult.Checklist), AResult.Checklist.State);
   ShowLine(FParts.Tests, SectionText(AResult.Tests), AResult.Tests.State);
   ShowLine(FParts.Findings, SectionText(AResult.Findings), AResult.Findings.State);
   ShowLines(FParts.OpenItems, AResult.Checklist.Lines);
   ShowLines(FParts.FindingList, AResult.Findings.Lines);
+  ShowLine(FParts.Guess, SectionText(AResult.Guess), AResult.Guess.State);
+  ShowLines(FParts.GuessList, AResult.Guess.Lines);
   FParts.Run.Enabled := AResult.Tests.State = TAtlasFinishState.Warning;
   ShowButtons(AResult.Verdict);
   Arrange;
@@ -406,23 +447,34 @@ begin
   Decide(TAtlasFinishDecision.Finish);
 end;
 
-procedure TAtlasTrackerFinishDialog.FindingDblClick(Sender: TObject);
+procedure TAtlasTrackerFinishDialog.PlaceDblClick(Sender: TObject);
 var
+  mPlaces: TArray<TPlace>;
   mIndex: Integer;
 begin
+  mPlaces := FFound;
   mIndex := FParts.FindingList.ItemIndex;
-  if (mIndex >= 0) and (mIndex < Length(FFound)) and Assigned(FEvents.OpenFinding) then
+  if Sender = FParts.GuessList then
   begin
-    FEvents.OpenFinding(FFound[mIndex]);
+    mPlaces := FGuessed;
+    mIndex := FParts.GuessList.ItemIndex;
+  end;
+  if (mIndex < 0) or (mIndex >= Length(mPlaces)) then
+  begin
+    Exit;
+  end;
+  if (mPlaces[mIndex].FileName <> '') and Assigned(FEvents.OpenPlace) then
+  begin
+    FEvents.OpenPlace(mPlaces[mIndex].FileName, mPlaces[mIndex].Line);
   end;
 end;
 
-procedure TAtlasTrackerFinishDialog.FindingKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+procedure TAtlasTrackerFinishDialog.PlaceKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   if Key = VK_RETURN then
   begin
     Key := 0;
-    FindingDblClick(Sender);
+    PlaceDblClick(Sender);
   end;
 end;
 
