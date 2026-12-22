@@ -90,6 +90,7 @@ Was den Anbieter nutzt:
 
 - **KI-Schattentext** (#1922, `assistants.inlineSuggestions`, Vorgabe aus): Passt nach Enter kein gelernter Vorschlag, fragt Atlas den Anbieter. Mit geht der Ausschnitt um die Schreibmarke (`assistants.contextLines`) und die Köpfe der Klasse aus dem Index; Dateien aus `assistants.exclude` gehen nie hinaus, `assistants.dailyLimit` begrenzt die Anfragen je Tag. Ein Vorschlag erscheint nur, wenn der Server ihn geprüft hat (keine neuen Syntaxfehler, nur bekannte Bezeichner). Tab übernimmt, Esc verwirft.
 - **Issue zusammenfassen** (#2462, `issues.aiSummary`): „Zusammenfassen“ im Fenster „Atlas-Issue“ zeigt Stand, offene Fragen (mit wem), nächsten Schritt und die betroffenen Units als Links in den Editor. Vor dem ersten Senden je Tracker-Verbindung kommt ein Hinweis; die Zusammenfassung bleibt je Issue gespeichert und gilt als veraltet, sobald sich das Issue ändert. „Als Kommentar übernehmen“ füllt nur das Kommentarfeld.
+- **Checkliste einschätzen** (#2053, `assistants.finishCheck`, Vorgabe aus): Beim Beenden eines Issues vermutet der Anbieter je Punkt der Checkliste, welche geänderte Stelle ihn belegt. Es gehen die Punkte, die Namen der geänderten Units und Methoden und die geänderten Zeilen in gekürzter Form hinaus, nie Dateien aus `assistants.exclude`; Näheres unter „Issue-Tracker“ in [IDE-Komfort](IDE-Komfort.md).
 
 ## Verbundene IDE für Kommandozeilen-Assistenten (#2377)
 

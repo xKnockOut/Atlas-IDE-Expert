@@ -31,8 +31,8 @@ type
     Task: string;
     /// <summary>Höchstens so viele Tokens Antwort.</summary>
     MaxTokens: Integer;
-    /// <summary>Datei, aus der der Inhalt stammt; '' ohne Dateibezug. Passt sie zu assistants.exclude, geht nichts
-    /// hinaus (Failed).</summary>
+    /// <summary>Datei, aus der der Inhalt stammt; '' ohne Dateibezug oder aus mehreren (dann vorher Shareable).
+    /// Passt sie zu assistants.exclude, geht nichts hinaus (Failed).</summary>
     FileName: string;
     /// <summary>Weitere Dateien, deren Namen oder Symbole im Inhalt stehen; für jede gilt assistants.exclude wie für
     /// FileName. nil ohne.</summary>
@@ -56,6 +56,10 @@ type
     function Ready: Boolean;
     /// <summary>Anbieter und Modell für den Hinweis vor dem Senden ("Anthropic-API, Modell …").</summary>
     function ProviderName: string;
+    /// <summary>Darf Inhalt der Datei AFileName (voller Pfad) an den Anbieter? False, wenn sie zu assistants.exclude
+    /// passt. Für Anfragen aus mehreren Dateien, die FileName nicht nennen kann (#2053): vorher je Datei fragen und
+    /// Ausgenommenes weglassen.</summary>
+    function Shareable(const AFileName: string): Boolean;
     /// <summary>Anfrage im Hintergrund; Ergebnis über ADone im Hauptthread. Ergebnis: Ticket für Cancel (&gt; 0).
     /// </summary>
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;

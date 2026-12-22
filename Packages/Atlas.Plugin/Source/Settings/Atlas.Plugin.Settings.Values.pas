@@ -3465,6 +3465,10 @@ type
     /// (#1289, vcs.branch.git.worktreeFolder).</summary>
     property VcsBranchGitWorktreeFolder: string read FVcs.VcsBranchGitWorktreeFolder
       write FVcs.VcsBranchGitWorktreeFolder;
+    /// <summary>Git: Fehler suchen, die erst beim Zusammenführen mit dem Hauptbranch entstehen (#3637,
+    /// vcs.mergeRisks): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues; aus = zusammenführen
+    /// ohne Prüfung. Persönlich (Registry).</summary>
+    property VcsMergeRisks: Boolean read FVcs.VcsMergeRisks write FVcs.VcsMergeRisks;
     /// <summary>Tracker beim Beginnen und Beenden nachführen (#1266, issues.syncState): Zustand, Zuweisung und
     /// Kommentar beim Beginnen, Dialog „… beenden“ mit Zielzustand und Kommentar, Kommentarfeld in der Vorschau;
     /// aus = „Beginnen“ und „Beenden“ ändern im Tracker nichts.</summary>
@@ -3775,6 +3779,10 @@ type
     /// <summary>Eigenen Anbieter bei Smart CodeInsight der IDE anmelden (assistants.registerInIde, #2745).</summary>
     property AssistantsRegisterInIde: Boolean read FAssistants.AssistantsRegisterInIde
       write FAssistants.AssistantsRegisterInIde;
+    /// <summary>Checkliste beim Beenden eines Issues vom KI-Anbieter einschätzen lassen (assistants.finishCheck,
+    /// #2053).</summary>
+    property AssistantsFinishCheck: Boolean read FAssistants.AssistantsFinishCheck
+      write FAssistants.AssistantsFinishCheck;
   end;
 
 implementation

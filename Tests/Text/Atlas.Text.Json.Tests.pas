@@ -102,6 +102,9 @@ type
     procedure ParseGivesValueOrNil;
     [Test]
     procedure ParseObjectOnlyForObjects;
+    /// <summary>Ein Objekt mit Text oder Codeblock darum wird gefunden; ohne gültiges Objekt nil.</summary>
+    [Test]
+    procedure ParseObjectWithinText;
     [Test]
     procedure ParseObjectOrEmptyNeverNil;
     [Test]
@@ -474,6 +477,23 @@ begin
   finally
     mObject.Free;
   end;
+end;
+
+procedure TJsonReadTests.ParseObjectWithinText;
+var
+  mObject: TJSONObject;
+begin
+  mObject := TJsonRead.ParseObjectWithin('Antwort:'#10'```json'#10'{"a": {"b": "}"}}'#10'```'#10'Ende');
+  try
+    Assert.IsNotNull(mObject);
+    Assert.AreEqual('}', TJsonRead.Text(TJsonRead.Obj(mObject, 'a'), 'b'));
+  finally
+    mObject.Free;
+  end;
+  Assert.IsNull(TJsonRead.ParseObjectWithin(''));
+  Assert.IsNull(TJsonRead.ParseObjectWithin('ohne Klammern'));
+  Assert.IsNull(TJsonRead.ParseObjectWithin('} verkehrt {'));
+  Assert.IsNull(TJsonRead.ParseObjectWithin('{"a": 1} und {"b": 2}'), 'zwei Objekte');
 end;
 
 procedure TJsonReadTests.ParseObjectOrEmptyNeverNil;

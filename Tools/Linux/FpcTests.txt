@@ -285,9 +285,12 @@ Atlas.IDE.Tracker.Issues.CommitPulls.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FinishCheck.Tests
+Atlas.IDE.Tracker.Issues.FinishExcerpt.Tests
+Atlas.IDE.Tracker.Issues.FinishGuess.Tests
 Atlas.IDE.Tracker.Issues.FinishRequests.Tests
 Atlas.IDE.Tracker.Issues.FinishTests.Tests
 Atlas.IDE.Tracker.Issues.FinishFiles.Tests
+Atlas.IDE.Tracker.Issues.FinishGuessRun.Tests
 Atlas.IDE.Tracker.Issues.FinishRun.Tests
 Atlas.IDE.Tracker.Issues.IssueFinish.Tests
 Atlas.IDE.Tracker.Issues.FlowMap.Tests
@@ -522,6 +525,7 @@ Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
 Atlas.VersionControl.Repository.Internals.SvnMerge.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
+Atlas.VersionControl.Repository.Merge.Tests
 Atlas.VersionControl.Repository.Contract.Tests
 Atlas.VersionControl.Repository.Contract.Comparison.Tests
 Atlas.VersionControl.Repository.Null.Tests
@@ -1694,6 +1698,7 @@ Rules.Builtin.Testing.Tests
 Rules.Builtin.TrivialAccessor.Tests
 Rules.Builtin.TypeDeclarations.Scan.Tests
 Rules.Builtin.TypeMismatch.Tests
+Rules.Builtin.TypeMismatch.Check.Tests
 Rules.Builtin.TypeMismatch.ProcShapes.Tests
 Rules.Builtin.TypeRestrictions.Symbols.Tests
 Rules.Builtin.TypeRestrictions.Tests
@@ -2044,6 +2049,7 @@ Atlas.IDE.Designer.Forms.DuplicateRow.Tests
 Atlas.IDE.Designer.Forms.Magnifier.Tests
 Atlas.IDE.Designer.Forms.SelectionSets.Tests
 Atlas.IDE.Tracker.Issues.IssueWork.Tests
+Atlas.IDE.Tracker.Issues.MergeRisksLink.Tests
 Atlas.IDE.Tracker.Issues.BranchIssues.Tests
 Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
@@ -2252,6 +2258,10 @@ Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
+Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.Tests
+Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.MergeRisks.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests

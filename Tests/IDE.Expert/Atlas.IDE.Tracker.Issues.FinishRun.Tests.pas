@@ -8,9 +8,12 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   DUnitX.TestFramework,
+  Atlas.Tests.AiTextFake,
   Atlas.Tests.TestCatalogFake,
+  Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tracker.Issues.FinishCheck,
+  Atlas.IDE.Tracker.Issues.FinishGuessRun,
   Atlas.IDE.Tracker.Issues.FinishRun,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.Plugin.Localization.Language;
@@ -51,11 +54,20 @@ type
     FSubject: TAtlasFinishSubject;
     FUnsaved: TArray<string>;
     FChanges: Integer;
+    /// <summary>KI-Anbieter und die Referenz, die ihn in die Quellen reicht; ohne sie keine Einschätzung.</summary>
+    FAi: TAtlasFakeAiText;
+    FKeepAi: IAtlasAiText;
+    /// <summary>Zeitlimits in der Reihenfolge, in der sie begannen.</summary>
+    FLimits: TArray<TProc>;
     FRun: IAtlasFinishRun;
     /// <summary>Statt eines Zeitgebers: merkt sich ATick je Abstand, der Test löst ihn aus.</summary>
     function KeepTick(AIntervalMs: Integer; ATick: TProc): IInterface;
     /// <summary>Quellen, die in FAsked, FTick und FDescribe landen.</summary>
     function Hooks: TAtlasFinishRunHooks;
+    /// <summary>KI-Anbieter und Dateien; der Hintergrund arbeitet sofort.</summary>
+    function GuessSources: TAtlasFinishGuessSources;
+    /// <summary>Ab jetzt gibt es einen bereiten KI-Anbieter.</summary>
+    procedure ProvideAi;
     /// <summary>Prüfung mit AOptions beginnen.</summary>
     procedure Start(const AOptions: TAtlasFinishOptions);
     /// <summary>Die AIndex-te Anfrage mit AJson beantworten.</summary>
@@ -148,6 +160,21 @@ type
     /// <summary>Abgeschaltete Abschnitte fragen nichts.</summary>
     [Test]
     procedure SwitchedOffSectionsAskNothing;
+    /// <summary>Beschreibung und geänderte Zeilen gehen auch an die Einschätzung; ihr Ergebnis steht im Stand und
+    /// lässt das Urteil, wie es ist.</summary>
+    [Test]
+    procedure GuessJoinsTheResult;
+    /// <summary>Sind Tests und Befunde abgeschaltet, fragt die Prüfung die geänderten Zeilen für die Einschätzung.
+    /// </summary>
+    [Test]
+    procedure GuessNeedsTheLinesAlone;
+    /// <summary>Kommen die geänderten Zeilen nicht, entfällt die Einschätzung; ihr eigenes Zeitlimit überlebt das der
+    /// Prüfung.</summary>
+    [Test]
+    procedure GuessHasItsOwnTimeLimit;
+    /// <summary>Anhalten bricht auch die Anfrage beim Anbieter ab.</summary>
+    [Test]
+    procedure StopCancelsTheGuess;
     /// <summary>Nach einem Testlauf gelten die neuen Ergebnisse.</summary>
     [Test]
     procedure TestRunRefreshesCounts;
@@ -190,6 +217,9 @@ begin
   FUnsaved := nil;
   FChanges := 0;
   FInterval := 0;
+  FAi := nil;
+  FKeepAi := nil;
+  FLimits := nil;
 end;
 
 procedure TAtlasFinishRunTests.TearDown;
@@ -202,6 +232,9 @@ begin
   FTick := nil;
   FRetry := nil;
   FDescribe := nil;
+  FLimits := nil;
+  FAi := nil;
+  FKeepAi := nil;
   FCatalog := nil;
   FKeep := nil;
   FSubject := Default(TAtlasFinishSubject);
@@ -220,12 +253,47 @@ begin
   begin
     FInterval := AIntervalMs;
     FTick := ATick;
+    SetLength(FLimits, Length(FLimits) + 1);
+    FLimits[High(FLimits)] := ATick;
   end;
   Result := TInterfacedObject.Create;
 end;
 
+procedure TAtlasFinishRunTests.ProvideAi;
+begin
+  FAi := TAtlasFakeAiText.Create(True, 'Probe-KI');
+  FKeepAi := FAi;
+end;
+
+function TAtlasFinishRunTests.GuessSources: TAtlasFinishGuessSources;
+begin
+  Result := Default(TAtlasFinishGuessSources);
+  if FKeepAi = nil then
+  begin
+    Exit;
+  end;
+  Result.Ai :=
+    function: IAtlasAiText
+    begin
+      Result := FKeepAi;
+    end;
+  Result.Background :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      AWork();
+      ADone();
+      Result := True;
+    end;
+  Result.Load :=
+    function(AFileName: string): string
+    begin
+      Result := 'Kasse(1);';
+    end;
+end;
+
 function TAtlasFinishRunTests.Hooks: TAtlasFinishRunHooks;
 begin
+  Result.Guess := GuessSources;
   Result.Request :=
     function(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
       const ADone: TProc<string>): Boolean
@@ -615,6 +683,74 @@ begin
   Assert.AreEqual(Integer(5000), FInterval, 'mindestens 5 Sekunden');
   FDescribe(True, '');
   Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(FRun.Outcome.Verdict)));
+end;
+
+procedure TAtlasFinishRunTests.GuessJoinsTheResult;
+var
+  mOutcome: TAtlasFinishResult;
+begin
+  ProvideAi;
+  StartWith(ChangedJson(1));
+  Assert.AreEqual(Integer(0), FAi.AskCount, 'ohne Beschreibung keine Frage');
+  FDescribe(True, '- [x] Kasse');
+  Assert.AreEqual(Integer(1), FAi.AskCount);
+  Answer(1, cNoTests);
+  Answer(2, cClean);
+  mOutcome := FRun.Outcome;
+  Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(mOutcome.Verdict)), 'wartet auf niemanden');
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Running)), Integer(Ord(mOutcome.Guess.State)));
+  FChanges := 0;
+  FAi.Complete(1, TAtlasAiTextStatus.Ok, '{"items":[{"n":1,"covered":true,"file":"A1.pas","line":1,"why":""}]}');
+  Assert.AreEqual(Integer(1), FChanges);
+  mOutcome := FRun.Outcome;
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Guess)), Integer(Ord(mOutcome.Guess.State)));
+  Assert.AreEqual(Integer(1), Integer(Length(mOutcome.Guesses)));
+  Assert.IsTrue(mOutcome.Guesses[0].Covered);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(mOutcome.Verdict)));
+end;
+
+procedure TAtlasFinishRunTests.GuessNeedsTheLinesAlone;
+var
+  mOptions: TAtlasFinishOptions;
+begin
+  ProvideAi;
+  mOptions := TAtlasFinishOptions.Defaults;
+  mOptions.Tests := False;
+  mOptions.Findings := False;
+  Start(mOptions);
+  Assert.AreEqual(Integer(1), Integer(FAsked.Count));
+  FDescribe(True, '- [ ] Kasse');
+  Answer(0, ChangedJson(1));
+  Assert.AreEqual(Integer(1), Integer(FAsked.Count), 'nur die geänderten Zeilen');
+  Assert.AreEqual(Integer(1), FAi.AskCount);
+end;
+
+procedure TAtlasFinishRunTests.GuessHasItsOwnTimeLimit;
+begin
+  ProvideAi;
+  Start(TAtlasFinishOptions.Defaults);
+  FDescribe(True, '- [ ] Kasse');
+  FLimits[0]();
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.NotChecked)), Integer(Ord(FRun.Outcome.Guess.State)), 'Zeilen fehlen');
+  FRun.Stop;
+  FLimits := nil;
+  StartWith(ChangedJson(1));
+  FDescribe(True, '- [ ] Kasse');
+  Assert.AreEqual(Integer(2), Integer(Length(FLimits)), 'zweites Zeitlimit');
+  FLimits[0]();
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Running)), Integer(Ord(FRun.Outcome.Guess.State)), 'fragt noch');
+  FLimits[1]();
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.NotChecked)), Integer(Ord(FRun.Outcome.Guess.State)));
+  Assert.IsTrue(FAi.WasCancelled(1));
+end;
+
+procedure TAtlasFinishRunTests.StopCancelsTheGuess;
+begin
+  ProvideAi;
+  StartWith(ChangedJson(1));
+  FDescribe(True, '- [ ] Kasse');
+  FRun.Stop;
+  Assert.IsTrue(FAi.WasCancelled(1));
 end;
 
 procedure TAtlasFinishRunTests.TestRunRefreshesCounts;

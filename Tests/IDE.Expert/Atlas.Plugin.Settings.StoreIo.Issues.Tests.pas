@@ -369,6 +369,21 @@ begin
   mLoaded.Load(AStore);
   Assert.AreEqual('with', mLoaded.VcsExternalsUpdate);
 end;
+/// <summary>#3637: vcs.mergeRisks in der Registry, Vorgabe an.</summary>
+procedure VcsMergeRisksOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsMergeRisks);
+  mSettings.VcsMergeRisks := False;
+  mSettings.Save(AStore);
+  Assert.AreEqual(0, ARegistry.ReadInteger('VcsMergeRisks', 1));
+  Assert.IsFalse(ARouted.Text.Contains('mergeRisks'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsMergeRisks);
+end;
 /// <summary>#3954: vcs.structureView in der Registry.</summary>
 procedure VcsStructureViewOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -445,6 +460,7 @@ begin
   VcsBranchSvnOptions(mRegistry, mStore, mRouted);
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
+  VcsMergeRisksOption(mRegistry, mStore, mRouted);
   VcsStructureViewOption(mRegistry, mStore, mRouted);
   VcsSessionPerBranchOption(mRegistry, mStore, mRouted);
   VcsConflictOptions(mRegistry, mStore, mRouted);
