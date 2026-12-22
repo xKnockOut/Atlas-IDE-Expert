@@ -14,6 +14,9 @@ type
   public
     [Test]
     procedure RoundTripKeepsEverything;
+    /// <summary>Ohne Stand des Codes (ältere Ablage) bleibt er unbekannt.</summary>
+    [Test]
+    procedure BuiltAtMayBeMissing;
     [Test]
     procedure OptionalFieldsStayAway;
     [Test]
@@ -51,6 +54,7 @@ begin
   Result.Configuration := 'Debug';
   Result.Platform := 'Win64';
   Result.FinishedAtUtc := EncodeDateTime(2026, 11, 16, 10, 42, 5, 0);
+  Result.BuiltAtUtc := EncodeDateTime(2026, 11, 16, 10, 39, 0, 0);
   Result.DurationMs := 138000;
   Result.Filter := ['Demo.Tests.TRechner'];
   mUnit.Name := 'Demo.Tests';
@@ -81,6 +85,7 @@ begin
   Assert.AreEqual('Win64', mRun.Platform);
   Assert.IsTrue(Abs(EncodeDateTime(2026, 11, 16, 10, 42, 5, 0) - mRun.FinishedAtUtc) < 1 / SecsPerDay);
   Assert.IsTrue(mRun.FinishedAtLocal > 0);
+  Assert.AreEqual(EncodeDateTime(2026, 11, 16, 10, 39, 0, 0), mRun.BuiltAtUtc, 1 / SecsPerDay);
   Assert.AreEqual(Int64(138000), mRun.DurationMs);
   Assert.AreEqual(1, Integer(Length(mRun.Filter)));
   Assert.AreEqual('C:\P\Demo.Tests.pas', mRun.UnitFileOf('demo.tests'));
@@ -97,6 +102,17 @@ begin
   Assert.AreEqual(2, Integer(Length(mRun.Cases[0].Log)));
   Assert.AreEqual(Int64(72), mRun.Cases[1].Test.LeakBytes);
   Assert.AreEqual(Ord(TTestOutcome.Passed), Ord(mRun.Cases[1].Test.Outcome));
+end;
+
+procedure TTestRunFileTests.BuiltAtMayBeMissing;
+var
+  mSource, mRun: TTestRunFile;
+begin
+  mSource := Sample;
+  mSource.BuiltAtUtc := 0;
+  Assert.IsFalse(TTestRunFiles.ToJson(mSource).Contains('builtAt'));
+  Assert.IsTrue(TTestRunFiles.Parse(TTestRunFiles.ToJson(mSource), mRun));
+  Assert.AreEqual(0.0, Double(mRun.BuiltAtUtc), 0.0001);
 end;
 
 procedure TTestRunFileTests.OptionalFieldsStayAway;

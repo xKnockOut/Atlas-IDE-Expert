@@ -98,6 +98,10 @@ begin
     mBase := '';
   end;
   Result.Base := TChangedLinesReport.BaseOf(mBase);
+  if not AParams.TryGetValue<string>('ref', Result.Ref) then
+  begin
+    Result.Ref := '';
+  end;
   if not AParams.TryGetValue<Integer>('days', Result.Days) then
   begin
     Result.Days := cDefaultDays;

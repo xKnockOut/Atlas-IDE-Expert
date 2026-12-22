@@ -183,20 +183,11 @@ begin
   end;
 end;
 
-/// <summary>Zahl AValue als AName; 0 fehlt.</summary>
-procedure AddCount(AObject: TJSONObject; const AName: string; AValue: Integer);
-begin
-  if AValue > 0 then
-  begin
-    TJsonBuild.AddNumber(AObject, AName, AValue);
-  end;
-end;
-
 /// <summary>Zeilen von ASide ab 1 als AFrom und ATo.</summary>
 procedure AddLines(AObject: TJSONObject; const ASide: TStructuredSide; const AFrom, ATo: string);
 begin
-  AddCount(AObject, AFrom, ASide.StartLine + 1);
-  AddCount(AObject, ATo, ASide.EndLine + 1);
+  TJsonBuild.AddNumber(AObject, AFrom, ASide.StartLine + 1);
+  TJsonBuild.AddNumber(AObject, ATo, ASide.EndLine + 1);
 end;
 
 /// <summary>Zeile der Antwort zu AChange aus AChanges; leere Texte, 0 und false fehlen.</summary>
@@ -207,18 +198,18 @@ begin
   Result := TJSONObject.Create;
   TJsonBuild.AddText(Result, 'kind', cUnitKinds[AChange.Kind]);
   TJsonBuild.AddText(Result, 'name', AChange.Name);
-  AddCount(Result, 'added', AChange.AddedLines);
-  AddCount(Result, 'removed', AChange.RemovedLines);
+  TJsonBuild.AddNumber(Result, 'added', AChange.AddedLines);
+  TJsonBuild.AddNumber(Result, 'removed', AChange.RemovedLines);
   TJsonBuild.AddText(Result, 'targetUnit', AChange.TargetUnit);
   TJsonBuild.AddText(Result, 'targetName', AChange.TargetName);
   if AChange.TargetUnit <> '' then
   begin
-    AddCount(Result, 'targetLine', AChange.TargetLine + 1);
+    TJsonBuild.AddNumber(Result, 'targetLine', AChange.TargetLine + 1);
   end;
   TJsonBuild.AddFlag(Result, 'bodyChanged', AChange.BodyChanged);
   TJsonBuild.AddText(Result, 'oldName', AChange.OldIdentifier);
   TJsonBuild.AddText(Result, 'newName', AChange.NewIdentifier);
-  AddCount(Result, 'places', AChange.Places);
+  TJsonBuild.AddNumber(Result, 'places', AChange.Places);
   if AChange.EntryIndex < 0 then
   begin
     Exit;

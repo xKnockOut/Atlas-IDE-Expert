@@ -1,0 +1,191 @@
+﻿/// <summary>Prüfung beim Beenden in der IDE: Einstellungen, Quellen, Dialog und Befehle zum Ablauf.</summary>
+/// <remarks>
+/// Prüfung beim Beenden eines Issues (#2053) in der IDE. Der Ablauf (Atlas.IDE.Tracker.Issues.IssueFinish) kennt
+/// weder IDE noch Tracker; von hier bekommt er
+/// - die Einstellungen issues.finishCheck*,
+/// - die Quellen: Beschreibung über die Vorschau, Testliste aus dem Kontext (TAtlasIdeIssuesHooks), Anfragen an den
+///   Server (TAtlasTrackerViews.Services) und den Takt der IDE,
+/// - den Dialog (TAtlasTrackerViews.Finish) und den Sprung zum Befund.
+/// Geprüft wird die Arbeitskopie des Issues; liegt das aktive Projekt woanders, bleiben Tests und Befunde ungeprüft.
+/// Hauptthread. Protokoll ohne Kennung oder Pfad.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeFinish;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.FinishCheck,
+  Atlas.IDE.Tracker.Issues.FinishRun,
+  Atlas.IDE.Tracker.Issues.IssueFinish,
+  Atlas.IDE.Tracker.Issues.IssuesContext;
+
+type
+  /// <summary>Beschreibung von AKey bei ATarget holen; ADone im Hauptthread mit „gibt es“ und Text.</summary>
+  TAtlasFinishDescribe = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string;
+    const ADone: TProc<Boolean, string>);
+
+  /// <summary>Prüfung beim Beenden für „Meine Issues“.</summary>
+  TAtlasIdeIssueFinish = class
+  private
+    FContext: TAtlasIdeIssuesContext;
+    FDescribe: TAtlasFinishDescribe;
+    FFinish: IAtlasIssueFinish;
+    /// <summary>Einstellungen issues.finishCheck*.</summary>
+    class function Options: TAtlasFinishOptions; static;
+    /// <summary>Issue AKey in der Arbeitskopie von AProject.</summary>
+    class function SubjectOf(const AProject, AKey: string): TAtlasFinishSubject; static;
+    /// <summary>Beschreibung von AKey im Tracker von AProject.</summary>
+    function Describer(const AProject, AKey: string): TProc<TProc<Boolean, string>>;
+    /// <summary>Quellen, Dialog und Befehle für ASubject in AProject.</summary>
+    function Hooks(const AProject: string; const ASubject: TAtlasFinishSubject): TAtlasIssueFinishHooks;
+    /// <summary>Zweige, von denen der Branch des Issues in AProject abgezweigt sein kann.</summary>
+    class function BasesOf(const AProject: string): TArray<string>; static;
+  public
+    /// <summary>AContext lebt bis Stop; ADescribe holt die Beschreibung.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; const ADescribe: TAtlasFinishDescribe);
+    /// <summary>Hält an.</summary>
+    destructor Destroy; override;
+    /// <summary>Prüfung von AKey in AProject mit Dialog beginnen; AEnding beendet das Issue, wenn der Benutzer es will.
+    /// False = keine Prüfung: Der Aufrufer beendet wie bisher.</summary>
+    function Check(const AProject, AKey: string; const AEnding: TAtlasFinishEnding): Boolean;
+    /// <summary>Ein Testlauf ist zu Ende.</summary>
+    procedure TestsFinished;
+    /// <summary>Dialog schließen; danach wirkungslos.</summary>
+    procedure Stop;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Files,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
+  Atlas.IDE.Tracker.Issues.Review,
+  Atlas.IDE.Tracker.Issues.Vcs,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.WorkingCopies;
+
+const
+  /// <summary>vcs.branch.git.base: Neue Branches zweigen vom Stand auf dem Server ab.</summary>
+  cBaseRemote = 'remote';
+  cLogCheck = 'Meine Issues: Prüfung beim Beenden begonnen'; // german-ok: Diagnoseprotokoll
+
+{ TAtlasIdeIssueFinish }
+
+constructor TAtlasIdeIssueFinish.Create(AContext: TAtlasIdeIssuesContext; const ADescribe: TAtlasFinishDescribe);
+begin
+  inherited Create;
+  FContext := AContext;
+  FDescribe := ADescribe;
+  FFinish := TAtlasIssueFinish.Create;
+end;
+
+destructor TAtlasIdeIssueFinish.Destroy;
+begin
+  Stop;
+  inherited;
+end;
+
+class function TAtlasIdeIssueFinish.Options: TAtlasFinishOptions;
+begin
+  Result.Enabled := TAtlasSettings.Current.IssuesFinishCheck;
+  Result.Tests := TAtlasSettings.Current.IssuesFinishCheckTests;
+  Result.Findings := TAtlasSettings.Current.IssuesFinishCheckFindings;
+  Result.TimeoutSeconds := TAtlasSettings.Current.IssuesFinishCheckTimeoutSeconds;
+end;
+
+class function TAtlasIdeIssueFinish.BasesOf(const AProject: string): TArray<string>;
+begin
+  Result := TAtlasFinishSubject.BasesOf(TAtlasSettings.Current.IssuesBranchBase,
+    TAtlasTrackerVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject)),
+    TAtlasSettings.Current.VcsBranchGitBase = cBaseRemote);
+end;
+
+class function TAtlasIdeIssueFinish.SubjectOf(const AProject, AKey: string): TAtlasFinishSubject;
+var
+  mBuilt: string;
+begin
+  mBuilt := TAtlasTrackerReview.BuildProject(AProject, TAtlasIdeFiles.ActiveProjectFile);
+  Result := TAtlasFinishSubject.Create(AKey, TAtlasFinishSubject.ProjectIn(mBuilt,
+    TAtlasIdeTrackerWorkingCopies.FolderOf(AProject)), BasesOf(AProject));
+end;
+
+function TAtlasIdeIssueFinish.Describer(const AProject, AKey: string): TProc<TProc<Boolean, string>>;
+var
+  mDescribe: TAtlasFinishDescribe;
+  mTarget: TAtlasTrackerTarget;
+  mKey: string;
+begin
+  mDescribe := FDescribe;
+  mTarget := FContext.TargetOf(AProject);
+  mKey := AKey;
+  Result :=
+    procedure(ADone: TProc<Boolean, string>)
+    begin
+      mDescribe(mTarget, mKey, ADone);
+    end;
+end;
+
+/// <summary>Letzte Änderung der Datei AFileName (UTC); 0, wenn es sie nicht gibt.</summary>
+function SavedUtc(AFileName: string): TDateTime;
+begin
+  if not TTextFiles.LastWriteUtc(AFileName, Result) then
+  begin
+    Result := 0;
+  end;
+end;
+
+function TAtlasIdeIssueFinish.Hooks(const AProject: string;
+  const ASubject: TAtlasFinishSubject): TAtlasIssueFinishHooks;
+begin
+  Result := Default(TAtlasIssueFinishHooks);
+  Result.Sources.Request := TAtlasTrackerViews.Services.ServerRequest;
+  Result.Sources.Tests.Catalog := FContext.Hooks.TestCatalog;
+  Result.Sources.Tests.SavedUtc := SavedUtc;
+  Result.Sources.Describe := Describer(AProject, ASubject.Key);
+  Result.Sources.Unsaved := TAtlasTrackerViews.Services.UnsavedFiles;
+  Result.Sources.StartTicker :=
+    function(AIntervalMs: Integer; ATick: TProc): IInterface
+    begin
+      Result := TAtlasTrackerViews.Host.StartTicker(AIntervalMs, ATick);
+    end;
+  Result.Dialogs := TAtlasTrackerViews.Finish;
+  Result.Notice :=
+    procedure(AText: string)
+    begin
+      FContext.Messages.Say(AText);
+    end;
+  Result.OpenFinding :=
+    procedure(AFinding: TAtlasFinishFinding)
+    begin
+      TAtlasIdeNavigation.GoToLocation(AFinding.FileName, AFinding.Line - 1, 0);
+    end;
+end;
+
+function TAtlasIdeIssueFinish.Check(const AProject, AKey: string; const AEnding: TAtlasFinishEnding): Boolean;
+var
+  mSubject: TAtlasFinishSubject;
+begin
+  mSubject := SubjectOf(AProject, AKey);
+  Result := FFinish.Check(mSubject, Options, Hooks(AProject, mSubject), AEnding);
+  if Result then
+  begin
+    TAtlasGuard.Log(cLogCheck);
+  end;
+end;
+
+procedure TAtlasIdeIssueFinish.TestsFinished;
+begin
+  FFinish.TestsFinished;
+end;
+
+procedure TAtlasIdeIssueFinish.Stop;
+begin
+  FFinish.Stop;
+end;
+
+end.

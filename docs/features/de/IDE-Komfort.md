@@ -115,6 +115,18 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
 
 ### Beginnen, Beenden, Kommentieren
 
+- „Beenden“ prüft zuerst, ob das Issue fertig ist (`issues.finishCheck`), im Fenster „#1926 beenden“:
+  - **Checkliste:** erledigt und gesamt, offene Punkte im Wortlaut
+  - **Betroffene Tests** zu den geänderten Units mit dem letzten Ergebnis (`issues.finishCheck.tests`); „Jetzt laufen lassen“ führt genau diese aus, bei mehreren Testprojekten je Klick die des nächsten
+    - Ergebnisse von vor der letzten Änderung zählen nicht als grün, auch nicht, wenn danach ein altes Testprogramm ohne Build lief (`tests.buildFirst` aus); Tests mit `[Ignore]` zählen gar nicht
+    - geänderte Units, die in keinem offenen Projekt liegen, nennt das Fenster; zu ihnen sind keine Tests bekannt
+  - **Befunde in geänderten Zeilen** gegen den Abzweigpunkt des Branches, Doppelklick springt zur Stelle (`issues.finishCheck.findings`)
+  - verglichen wird mit `issues.branchBase`, ohne Angabe mit dem Hauptzweig des Projekts, sonst mit main bzw. master; zweigen neue Branches vom Stand auf dem Server ab (`vcs.branch.git.base`), zählt zuerst dieser
+  - bei SVN und auf einem Branch ohne eigene Commits zählen nur nicht übertragene Änderungen, das steht dabei
+  - ungespeicherte Quelltexte der Arbeitskopie nennt das Fenster; Tests und Befunde gelten dann nicht als geprüft
+  - geprüft wird der Stand beim Öffnen; wer danach weitere Dateien ändert, öffnet das Fenster neu
+  - die Prüfung läuft im Hintergrund, die IDE bleibt bedienbar; was nach `issues.finishCheck.timeoutSeconds` (20 s) fehlt, steht als „nicht geprüft“ da
+  - „Beenden“, wenn alles Geprüfte grün ist, sonst „Trotzdem beenden“; „Ohne Prüfung beenden“ geht, solange etwas fehlt oder rot ist
 - mit `issues.syncState`:
   - „Beginnen“ setzt Zustand, Zuweisung und Kommentar im Tracker.
   - „Beenden“ öffnet einen Dialog mit Zielzustand, Kommentar ({branch}, {commits}, {pr}) und Übergabe.

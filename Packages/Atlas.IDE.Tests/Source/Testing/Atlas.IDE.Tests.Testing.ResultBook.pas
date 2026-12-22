@@ -4,6 +4,7 @@
 /// Das Ergebnisbuch der Testläufe einer Sitzung (#69, #2397), ohne VCL und Open Tools API, auch unter FPC prüfbar:
 /// - Die Ergebnisse je Test (voller Name) aller Läufe, für Code Lens, Fenster „Atlas-Tests“ und Probleme: Ein Lauf
 ///   einzelner Tests lässt die übrigen stehen, ein neues Ergebnis ersetzt das alte.
+/// - Der Stand des Codes im Testprogramm, aus dem ein Ergebnis stammt (#2053): Spätere Änderungen kennt es nicht.
 /// - Die hängenden Tests je Testprojekt (Atlas.IDE.Tests.Testing.Hang): Ein Test hängt, bis er ein Ergebnis hat; ein
 ///   Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
 /// - Die zuletzt fehlgeschlagenen Tests je Testprojekt für „Fehlgeschlagene erneut ausführen“.
@@ -33,15 +34,19 @@ type
     /// <summary>Dauer des letzten Laufs aller Tests je Testprojekt (Schlüssel klein) in dieser Sitzung, in
     /// Millisekunden (#2401).</summary>
     FTotals: TDictionary<string, Int64>;
+    /// <summary>Stand des Codes (UTC) je Test (voller Name klein), aus dem sein Ergebnis stammt (#2053).</summary>
+    FBuilt: TDictionary<string, TDateTime>;
     /// <summary>Tests aus ACases haben ein Ergebnis: Sie hängen nicht mehr.</summary>
     procedure ForgetAnswered(const AKey: string; const ACases: TArray<TTestCaseResult>);
   public
     /// <summary>Leeres Ergebnisbuch anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Ergebnisse ACases eines Laufs im Testprojekt AProject übernehmen; ein Test mit Ergebnis hängt nicht
-    /// mehr.</summary>
-    procedure Merge(const AProject: string; const ACases: TArray<TTestCaseResult>);
+    /// <summary>Ergebnisse ACases eines Laufs im Testprojekt AProject übernehmen, dessen Testprogramm den Code
+    /// von ABuiltUtc enthält; ein Test mit Ergebnis hängt nicht mehr.</summary>
+    procedure Merge(const AProject: string; const ACases: TArray<TTestCaseResult>; ABuiltUtc: TDateTime);
+    /// <summary>Stand des Codes (UTC), aus dem das Ergebnis des Tests von ACase stammt; 0 ohne Ergebnis.</summary>
+    function BuiltUtc(const ACase: TTestCaseResult): TDateTime;
     /// <summary>Ein Lauf im Testprojekt AProject endete mit dem Hänger AHung, die Ergebnisse vor ihm sind ACases (noch
     /// nicht übernommen): Hänger, die ACases beantworten, fallen weg, AHung kommt dazu.</summary>
     procedure NoteHung(const AProject: string; const ACases: TArray<TTestCaseResult>; const AHung: TAtlasTestHung);
@@ -68,9 +73,10 @@ type
 
 implementation
 
-function KeyOf(const AProject: string): string;
+/// <summary>Schlüssel eines Testprojekts bzw. Testnamens AName: Die Schreibweise zählt nicht.</summary>
+function KeyOf(const AName: string): string;
 begin
-  Result := AnsiLowerCase(AProject);
+  Result := AnsiLowerCase(AName);
 end;
 
 constructor TAtlasTestResultBook.Create;
@@ -79,6 +85,7 @@ begin
   FFailed := TDictionary<string, TArray<string>>.Create;
   FHungs := TDictionary<string, TArray<TAtlasTestHung>>.Create;
   FTotals := TDictionary<string, Int64>.Create;
+  FBuilt := TDictionary<string, TDateTime>.Create;
 end;
 
 destructor TAtlasTestResultBook.Destroy;
@@ -86,6 +93,7 @@ begin
   FFailed.Free;
   FHungs.Free;
   FTotals.Free;
+  FBuilt.Free;
   inherited Destroy;
 end;
 
@@ -100,10 +108,24 @@ begin
   end;
 end;
 
-procedure TAtlasTestResultBook.Merge(const AProject: string; const ACases: TArray<TTestCaseResult>);
+procedure TAtlasTestResultBook.Merge(const AProject: string; const ACases: TArray<TTestCaseResult>;
+  ABuiltUtc: TDateTime);
+var
+  mCase: TTestCaseResult;
 begin
   FCases := TAtlasTestRun.Merged(FCases, ACases);
+  for mCase in ACases do
+  begin
+    FBuilt.AddOrSetValue(KeyOf(mCase.FullName), ABuiltUtc);
+  end;
   ForgetAnswered(KeyOf(AProject), ACases);
+end;
+
+function TAtlasTestResultBook.BuiltUtc(const ACase: TTestCaseResult): TDateTime;
+begin
+  // TryGetValue setzt den Wert ohne Schlüssel in Delphi auf 0, unter FPC lässt es ihn stehen.
+  Result := 0;
+  FBuilt.TryGetValue(KeyOf(ACase.FullName), Result);
 end;
 
 procedure TAtlasTestResultBook.NoteHung(const AProject: string; const ACases: TArray<TTestCaseResult>;

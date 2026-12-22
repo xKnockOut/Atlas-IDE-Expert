@@ -149,6 +149,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistStatus));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistTests));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistTestsAuto));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.FinishCheck));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewLinks), 'Verknüpfungen (#1279)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.WarnBlocked));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Board));
@@ -875,6 +876,10 @@ begin
   Assert.IsTrue(ASection.General.View.ChecklistStatus.Checked);
   Assert.IsTrue(ASection.General.View.ChecklistTests.Checked);
   Assert.IsFalse(ASection.General.View.ChecklistTestsAuto.Checked, 'Abhaken nur auf Klick');
+  Assert.IsTrue(ASection.General.View.FinishCheck.Checked);
+  Assert.IsTrue(ASection.General.View.FinishCheckTests.Checked);
+  Assert.IsTrue(ASection.General.View.FinishCheckFindings.Checked);
+  Assert.AreEqual('20', ASection.General.View.FinishCheckTimeout.Text);
   Assert.IsTrue(ASection.General.View.StatusState.Checked);
   Assert.AreEqual(0, ASection.General.View.SprintOnStart.Choice, 'Sprint beim Beginnen: fragen');
   Assert.IsTrue(ASection.General.View.PreviewLinks.Checked);
@@ -916,6 +921,8 @@ begin
   ASection.General.View.ChecklistStatus.Checked := False;
   ASection.General.View.ChecklistTests.Checked := False;
   ASection.General.View.ChecklistTestsAuto.Checked := True;
+  ASection.General.View.FinishCheckFindings.Checked := False;
+  ASection.General.View.FinishCheckTimeout.Text := ' 30 ';
   ASection.General.View.StatusState.Checked := False;
   ASection.General.View.SprintOnStart.Choice := 2;
   ASection.General.View.PreviewLinks.Checked := False;
@@ -955,6 +962,9 @@ begin
   Assert.IsFalse(ASaved.IssuesChecklistStatus);
   Assert.IsFalse(ASaved.IssuesChecklistTests);
   Assert.IsTrue(ASaved.IssuesChecklistTestsAutoCheck);
+  Assert.IsTrue(ASaved.IssuesFinishCheck);
+  Assert.IsFalse(ASaved.IssuesFinishCheckFindings);
+  Assert.AreEqual(30, ASaved.IssuesFinishCheckTimeoutSeconds);
   Assert.IsFalse(ASaved.IssuesStatusState);
   Assert.AreEqual('never', ASaved.IssuesSprintOnStart);
   Assert.IsFalse(ASaved.IssuesPreviewLinks);

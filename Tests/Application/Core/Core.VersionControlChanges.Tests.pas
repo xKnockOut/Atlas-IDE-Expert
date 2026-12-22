@@ -44,6 +44,9 @@ type
     procedure GitComparesWithHead;
     [Test]
     procedure GitUsesMergeBase;
+    /// <summary>Der Abzweig ist der letzte Commit selbst, wenn der Zweig nichts Eigenes hat (#2053).</summary>
+    [Test]
+    procedure GitKnowsWhenTheBaseIsHead;
     [Test]
     procedure GitWithUncommittedAndLines;
     [Test]
@@ -433,6 +436,29 @@ begin
     Assert.AreEqual('git ' + cGitPrefix + 'diff --name-status -M --no-color abc123 HEAD', mProcess.Calls[2]);
     Assert.AreEqual(1, Integer(Length(mChanges.Files)));
     Assert.AreEqual(InFolder(FFolder, 'A.pas'), mChanges.Files[0]);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.GitKnowsWhenTheBaseIsHead;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['abc123']);
+  mProcess.Answer(cGitPrefix + 'merge-base develop HEAD', ['def456']);
+  mProcess.Answer(cGitPrefix + 'rev-parse HEAD', ['abc123 ']);
+  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  try
+    mChanges.Load('main', True, False, False, False);
+    Assert.IsTrue(mChanges.BaseIsHead);
+    mChanges.Load('develop', True, False, False, False);
+    Assert.IsFalse(mChanges.BaseIsHead);
   finally
     mChanges.Free;
   end;

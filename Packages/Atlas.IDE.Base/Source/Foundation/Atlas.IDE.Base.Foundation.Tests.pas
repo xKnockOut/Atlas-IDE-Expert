@@ -69,6 +69,16 @@ type
     /// <summary>War der Test im letzten beendeten Lauf dieser Sitzung dabei? Je Name ein Eintrag in derselben
     /// Reihenfolge; übersprungene Tests zählen nicht.</summary>
     function RanLast(const ANames: TArray<string>): TArray<Boolean>;
+    /// <summary>Stammt der Stand aus StatesOf aus einem Testprogramm mit dem Code von ASinceUtc (UTC) oder später
+    /// (#2053)? Je Name ein Eintrag in derselben Reihenfolge; ohne Ergebnis nein.</summary>
+    function BuiltSince(const ANames: TArray<string>; ASinceUtc: TDateTime): TArray<Boolean>;
+    /// <summary>Testmethoden zu ANames (#2053): Ein Name ohne Methode (Unit.Fixture) steht für alle Methoden der
+    /// Fixture in den offenen Testprojekten, jeder andere für sich, auch ein unbekannter. Tests mit [Ignore] fallen
+    /// weg: Sie laufen nie.</summary>
+    function MethodsOf(const ANames: TArray<string>): TArray<string>;
+    /// <summary>Alle Testmethoden der offenen Testprojekte ohne die mit [Ignore] (#2053); leer ohne Testprojekt.
+    /// </summary>
+    function AllMethods: TArray<string>;
     /// <summary>Voller Name des Tests an der Schreibmarke im oberen Editor; False ohne Testmethode dort.</summary>
     function AtCursor(out AFullName: string): Boolean;
     /// <summary>Tests der offenen Testprojekte zur Wahl zeigen, mit Suche und Mehrfachauswahl; ACaption nennt, wofür.
@@ -80,6 +90,10 @@ type
     /// <summary>Test AFullName bauen und ausführen; das Ergebnis meldet IAtlasTestsListener. False mit Grund.
     /// </summary>
     function RunTest(const AFullName: string; out AReason: string): Boolean;
+    /// <summary>Tests ANames (Namen für --run) bauen und ausführen (#2053), nil = alle; das Ergebnis meldet
+    /// IAtlasTestsListener. AFileName ist eine Datei ihres Testprojekts, '' = der Benutzer wählt es, wenn mehrere offen
+    /// sind. False mit Grund.</summary>
+    function RunTests(const AFileName: string; const ANames: TArray<string>; out AReason: string): Boolean;
   end;
 
   /// <summary>Hört auf das Ende eines Testlaufs (Hauptthread).</summary>
