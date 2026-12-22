@@ -45,6 +45,25 @@ type
     /// <summary>Das Lebensende gilt erst ab seinem Tag; Fassungen mit Updates und SQLite haben keins.</summary>
     [Test]
     procedure EndOfLifeDependsOnTheDate;
+    /// <summary>Eine DLL aus sbom.knownLibraries: Tag aus dem Muster, Version aus der Datei.</summary>
+    [Test]
+    procedure SettingNamesFurtherLibraries;
+    /// <summary>Ein eigener Eintrag geht der mitgelieferten Tabelle vor, auch wenn die Datei keine Version hat.
+    /// </summary>
+    [Test]
+    procedure SettingGoesBeforeTheTable;
+    /// <summary>OpenSSL ordnet OSV.dev in allen Fassungen ungenau zu, die übrigen Bibliotheken genau.</summary>
+    [Test]
+    procedure OpenSslIsImprecise;
+    /// <summary>Zusätze hinter der Version (Leerzeichen, - und +) zählen nicht zur Fassung.</summary>
+    [Test]
+    procedure VersionSuffixesAreCut;
+    /// <summary>Eine zweistellige Version einer eigenen DLL bleibt zweistellig (Tag v1.3).</summary>
+    [Test]
+    procedure TwoPartVersionsAreKept;
+    /// <summary>Das @ eines npm-Bereichs ist keine Version, ein @ hinter dem letzten / schon.</summary>
+    [Test]
+    procedure ScopeInThePurlIsNoVersion;
   end;
 
 implementation
@@ -52,6 +71,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
   Atlas.Common.Sbom.KnownLibraries;
 
@@ -66,7 +86,7 @@ end;
 
 function PackageOf(const AComponent: TSbomComponent): TSbomPackageId;
 begin
-  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(AComponent, Result), AComponent.Name + ' ' + AComponent.Version);
+  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(AComponent, nil, Result), AComponent.Name + ' ' + AComponent.Version);
 end;
 
 /// <summary>Kennung als "Repository|Tag|Produkt Version" für knappe Vergleiche.</summary>
@@ -153,13 +173,13 @@ var
   mPackage: TSbomPackageId;
   mLibrary: TSbomComponent;
 begin
-  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('midas.dll', '27.0.0.0'), mPackage));
-  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', ''), mPackage));
-  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('sqlite3.dll', 'unbekannt'), mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('midas.dll', '27.0.0.0'), nil, mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', ''), nil, mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('sqlite3.dll', 'unbekannt'), nil, mPackage));
   mLibrary := RuntimeLibrary('SynEdit', '');
   mLibrary.Kind := TSbomComponentKind.Library_;
   mLibrary.Purl := 'pkg:github/pyscripter/synedit';
-  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(mLibrary, mPackage), 'Package-URL ohne Version');
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(mLibrary, nil, mPackage), 'Package-URL ohne Version');
 end;
 
 procedure TSbomKnownLibrariesTests.OpenSsl102IsEndOfLife;
@@ -176,10 +196,86 @@ begin
   Assert.AreEqual('', EndOfLifeAt('libcrypto-3.dll', '3.0.7', EncodeDate(2026, 9, 7)).Branch);
   Assert.AreEqual('OpenSSL 3.0', EndOfLifeAt('libcrypto-3.dll', '3.0.7', EncodeDate(2026, 9, 8)).Branch);
   Assert.AreEqual('', EndOfLifeAt('libcrypto-3.dll', '3.5.1', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('OpenSSL 3.6', EndOfLifeAt('libcrypto-3.dll', '3.6.0', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('MySQL 8.0', EndOfLifeAt('libmysql.dll', '8.0.36', EncodeDate(2026, 12, 15)).Branch);
   Assert.AreEqual('', EndOfLifeAt('sqlite3.dll', '3.7.1', EncodeDate(2026, 12, 15)).Branch);
   Assert.AreEqual('MySQL 5.7', EndOfLifeAt('libmysql.dll', '5.7.30', EncodeDate(2026, 12, 15)).Branch);
   Assert.AreEqual('PostgreSQL 12', EndOfLifeAt('libpq.dll', '12.5', EncodeDate(2026, 12, 15)).Branch);
   Assert.AreEqual('', EndOfLifeAt('libpq.dll', '16.2', EncodeDate(2026, 12, 15)).Branch);
+end;
+
+/// <summary>Eigene DLL AMask mit dem Tag ATag.</summary>
+function SettingOf(const AMask, ATag: string): TSbomKnownLibrarySetting;
+begin
+  Result := Default(TSbomKnownLibrarySetting);
+  Result.FileMask := AMask;
+  Result.Product := 'zlib';
+  Result.Repository := 'https://github.com/madler/zlib';
+  Result.Tag := ATag;
+end;
+
+procedure TSbomKnownLibrariesTests.SettingNamesFurtherLibraries;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('ZLIB1.dll', '1.3.1.0'),
+    [SettingOf('zlib*.dll', 'v{version}')], mPackage));
+  Assert.AreEqual('https://github.com/madler/zlib@v1.3.1', mPackage.Key);
+  Assert.AreEqual('zlib 1.3.1', mPackage.Product + ' ' + mPackage.Version);
+  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('zlib1.dll', '1, 2, 11, 4'),
+    [SettingOf('zlib1.dll', 'R{major}_{minor}_{patch}_{build}')], mPackage));
+  Assert.AreEqual('R1_2_11_4', mPackage.Tag);
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('zlibwapi.dll', '1.3.1'),
+    [SettingOf('zlib1.dll', 'v{version}')], mPackage), 'andere Datei');
+end;
+
+procedure TSbomKnownLibrariesTests.SettingGoesBeforeTheTable;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('sqlite3.dll', '3.45.1.0'),
+    [SettingOf('sqlite3.dll', 'v{version}')], mPackage));
+  Assert.AreEqual('https://github.com/madler/zlib@v3.45.1', mPackage.Key);
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('sqlite3.dll', ''),
+    [SettingOf('sqlite3.dll', 'v{version}')], mPackage), 'ohne Version keine Kennung');
+end;
+
+procedure TSbomKnownLibrariesTests.OpenSslIsImprecise;
+begin
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2.21')).Imprecise);
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libssl-1_1.dll', '1.1.1.11')).Imprecise);
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7.0')).Imprecise);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1.0')).Imprecise);
+end;
+
+procedure TSbomKnownLibrariesTests.VersionSuffixesAreCut;
+begin
+  Assert.AreEqual('3.45.1', PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1 (abc)')).Version);
+  Assert.AreEqual('OpenSSL_1_0_2u', PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2u-fips')).Tag);
+  Assert.AreEqual('openssl-3.0.7', PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7+quic')).Tag);
+end;
+
+procedure TSbomKnownLibrariesTests.TwoPartVersionsAreKept;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.IsTrue(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('zlib1.dll', '1.3'),
+    [SettingOf('zlib*.dll', 'v{version}')], mPackage));
+  Assert.AreEqual('v1.3', mPackage.Tag);
+end;
+
+procedure TSbomKnownLibrariesTests.ScopeInThePurlIsNoVersion;
+var
+  mLibrary: TSbomComponent;
+begin
+  mLibrary := Default(TSbomComponent);
+  mLibrary.Kind := TSbomComponentKind.Library_;
+  mLibrary.Name := 'core';
+  mLibrary.Version := '17.0.1';
+  mLibrary.Purl := 'pkg:npm/@angular/core';
+  Assert.AreEqual('pkg:npm/@angular/core@17.0.1', PackageOf(mLibrary).Purl);
+  mLibrary.Purl := 'pkg:npm/@angular/core@16.0.0?arch=x@y/z';
+  Assert.AreEqual('pkg:npm/@angular/core@16.0.0?arch=x@y/z', PackageOf(mLibrary).Purl);
 end;
 
 end.

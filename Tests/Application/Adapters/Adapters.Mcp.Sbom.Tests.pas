@@ -40,6 +40,9 @@ type
     /// <summary>Ziel fehlt oder Konfiguration unbekannt: Grund in AError, kein Text.</summary>
     [Test]
     procedure GivesReasonForUnknownTargetOrConfiguration;
+    /// <summary>Mit sbom.vulnerabilities osv enthält die Antwort den Abgleich, als Text und in JSON.</summary>
+    [Test]
+    procedure VulnerabilitiesFollowTheSetting;
   end;
 
 implementation
@@ -50,6 +53,7 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
+  Atlas.Tests.FakeOsv,
   Atlas.Tests.McpWorkspace,
   Mcp.Contract.Workspace,
   Adapters.Mcp.Sbom,
@@ -183,6 +187,27 @@ begin
   Assert.IsFalse(Build(mQuery, mText, mError));
   Assert.Contains(mError, 'Gibts');
   Assert.AreEqual('', mText);
+end;
+
+/// <summary>Host mit gespieltem Netzzugriff auf OSV.dev (#3616).</summary>
+function OsvHost: TCoreSbomHost;
+begin
+  Result := TFakeOsv.Host(TRecordingHttp.Create);
+end;
+
+procedure TMcpSbomAdapterTests.VulnerabilitiesFollowTheSetting;
+var
+  mWorkspace: IMcpWorkspace;
+  mSbom: IMcpSbom;
+  mText, mError: string;
+begin
+  mWorkspace := TFakeMcpWorkspace.Create(TFakeOsv.SpringSettings(FProject));
+  mSbom := TMcpSbomAdapter.New(mWorkspace, OsvHost);
+  Assert.IsTrue(mSbom.Build(Query, mText, mError), mError);
+  Assert.Contains(mText, 'Geprüft: 1 von ');
+  Assert.Contains(mText, '"vulnerabilities": {');
+  Assert.IsTrue(Build(Query, mText, mError), mError);
+  Assert.DoesNotContain(mText, 'Geprüft: ');
 end;
 
 initialization

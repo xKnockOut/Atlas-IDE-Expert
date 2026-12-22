@@ -56,6 +56,18 @@ type
     /// <summary>Der Stand ändert sich mit sbom.components und sbom.licenses.</summary>
     [Test]
     procedure FingerprintFollowsTheSettings;
+    /// <summary>Vulnerable nennt nur Komponenten mit Treffern, mit dem kurzen Zeitlimit der Prüfung; mit
+    /// sbom.vulnerabilities off fragt es nicht (#3616).</summary>
+    [Test]
+    procedure VulnerableListsOnlyFindings;
+    /// <summary>Bleibt eine Antwort aus, steht das im Protokoll (stderr); die Regel selbst meldet nur Treffer.
+    /// </summary>
+    [Test]
+    procedure MissingAnswersAreLogged;
+    /// <summary>Ohne Netzzugriff (LSP, MCP) gelten nur gemerkte Antworten; das ist kein Ausfall und steht nicht im
+    /// Protokoll.</summary>
+    [Test]
+    procedure WithoutNetworkNothingIsLogged;
   end;
 
 implementation
@@ -63,9 +75,14 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Licenses.Contract,
+  Atlas.Common.Logging.Contract,
+  Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Sbom.Contract,
+  Atlas.Tests.FakeOsv,
   Adapters.Sbom.Files,
-  Core.Sbom.Libraries;
+  Core.Sbom.Libraries,
+  Core.Sbom.Vulnerabilities;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -230,6 +247,70 @@ var
 begin
   mLibraries := TCoreSbomLibraries.Create(TServerSettings.Default, Host);
   Assert.AreEqual(0, Integer(Length(mLibraries.Incomplete(FProject.Path('gibt-es-nicht.dpr')))));
+end;
+
+procedure TCoreSbomLibrariesTests.VulnerableListsOnlyFindings;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mLibraries: ICheckLibraries;
+  mSettings: TServerSettings;
+  mFound: TArray<TSbomComponentCheck>;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  mSettings := TFakeOsv.SpringSettings(FProject);
+  mLibraries := TCoreSbomLibraries.Create(mSettings, TFakeOsv.Host(mHold));
+  Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(FProject.SourceFile))), 'ohne Treffer');
+  mHttp.Say('spring', TFakeOsv.cSpringHit);
+  mFound := mLibraries.Vulnerable(FProject.SourceFile);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.AreEqual('Spring', mFound[0].Component);
+  Assert.IsTrue(mFound[0].Place.EndsWith('Spring'), mFound[0].Place);
+  Assert.IsTrue(mHttp.Timeouts[0] <= TCoreSbomVulnerabilities.cCheckTimeoutSeconds * MSecsPerSec);
+  mSettings.SbomVulnerabilities := TSbomVulnerabilitySource.Off;
+  mLibraries := TCoreSbomLibraries.Create(mSettings, TFakeOsv.Host(mHold));
+  Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(FProject.SourceFile))), 'ausgeschaltet');
+  Assert.AreEqual(2, Integer(mHttp.Timeouts.Count));
+  mFound := nil;
+end;
+
+/// <summary>Vulnerable für das Projekt AProject mit dem Netzzugriff AHttp; liefert, was im Protokoll steht.</summary>
+function LogOf(AProject: TSbomDiskProject; const AHttp: ISbomHttp): string;
+var
+  mLoggerObject: TLogger;
+  mLogger: ILogger;
+  mSink: TRecentLogSink;
+  mSinkHold: ILogSink;
+  mLibraries: ICheckLibraries;
+begin
+  mLoggerObject := TLogger.Create;
+  mLogger := mLoggerObject;
+  mSink := TRecentLogSink.Create;
+  mSinkHold := mSink;
+  mLoggerObject.AddSink(mSinkHold, TLogLevel.Warning);
+  mLibraries := TCoreSbomLibraries.Create(TFakeOsv.SpringSettings(AProject), TFakeOsv.Host(AHttp), mLogger);
+  Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(AProject.SourceFile))));
+  Result := string.Join(#10, mSink.Lines);
+end;
+
+procedure TCoreSbomLibrariesTests.MissingAnswersAreLogged;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mLog: string;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  mHttp.Failure := 'kein Netz';
+  mLog := LogOf(FProject, mHold);
+  Assert.Contains(mLog, '1 Komponente(n) nicht mit OSV.dev abgeglichen');
+  Assert.Contains(mLog, 'OSV.dev nicht erreichbar: kein Netz');
+end;
+
+procedure TCoreSbomLibrariesTests.WithoutNetworkNothingIsLogged;
+begin
+  Assert.AreEqual('', LogOf(FProject, nil));
 end;
 
 initialization

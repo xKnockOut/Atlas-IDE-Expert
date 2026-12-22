@@ -2,18 +2,19 @@
 /// IDE, vor dem Build geprüft, danach neben die exe geschrieben.</summary>
 /// <remarks>
 /// Befehl atlas.server.sbom (#3617): Stückliste eines Projekts (.dproj) für den Release-Build der IDE. Das Plugin ruft
-/// ihn vor dem Build ohne Schreiben, um Bibliotheken ohne Version oder Lizenz und Lizenzverstöße zu melden, und nach
-/// dem
-/// Build mit Schreiben, damit die Stückliste neben der exe liegt. Argument:
+/// ihn vor dem Build ohne Schreiben, um Bibliotheken ohne Version oder Lizenz, Lizenzverstöße und bekannte
+/// Schwachstellen (#3616, nur mit sbom.vulnerabilities osv) zu melden, und nach dem Build mit Schreiben, damit die
+/// Stückliste neben der exe liegt. Argument:
 ///   [{ "project": Pfad oder URI der .dproj, "config": "Release", "platform": "Win32",
 ///      "format": "cyclonedx" | "spdx", "write": true | false }]
 /// Antwort:
 ///   { format: "CycloneDX 1.6", components: Anzahl, file: Zieldatei, written: true | false,
-///     problems: [{ kind, component, license, licenseId, pattern, file, line }] }
-/// kind: versionMissing, licenseMissing, licenseDenied, licenseReview. file und line nennen den ersten Eintrag im uses
-/// des Programms (.dpr bzw. .dpk), der eine Unit der Bibliothek nennt; ohne so einen Eintrag (die Bibliothek kommt
-/// über eine andere Unit) sind sie leer bzw. 0. Die Stückliste bildet Core.Sbom, die Befunde
-/// Atlas.Common.Sbom.Problems.</remarks>
+///     problems: [{ kind, component, license, licenseId, pattern, detail, file, line }] }
+/// kind: versionMissing, licenseMissing, licenseDenied, licenseReview, vulnerability (detail ist die ganze Meldung),
+/// vulnerabilitiesUnchecked (detail ist der Grund, ohne component). file und line nennen den ersten Eintrag im uses
+/// des Programms (.dpr bzw. .dpk), der eine Unit der Bibliothek bzw. die Unit nennt, die die Laufzeitdatei lädt; ohne
+/// so einen Eintrag (die Bibliothek kommt über eine andere Unit) sind sie leer bzw. 0. Die Stückliste bildet Core.Sbom,
+/// die Befunde Atlas.Common.Sbom.Problems.</remarks>
 unit Lsp.ProjectSbom;
 
 interface
@@ -65,7 +66,7 @@ const
     (De: 'Es wurde kein Projekt angegeben.'; En: 'No project was given.'),
     (De: 'Unbekanntes Format "%s" (cyclonedx oder spdx).'; En: 'Unknown format "%s" (cyclonedx or spdx).'));
   cKindNames: array[TSbomProblemKind] of string = ('versionMissing', 'licenseMissing', 'licenseDenied',
-    'licenseReview');
+    'licenseReview', 'vulnerability', 'vulnerabilitiesUnchecked');
   cProgramExtensions: array[0..1] of string = ('.dpr', '.dpk');
 
 {$SCOPEDENUMS OFF}
@@ -135,6 +136,20 @@ begin
   end;
 end;
 
+/// <summary>Units, an deren uses-Eintrag AProblem steht: die, die die Laufzeitdatei lädt, sonst die der Bibliothek.
+/// </summary>
+function NamesOf(const AProblem: TSbomProblem; const ADocument: TSbomDocument): TArray<string>;
+begin
+  if AProblem.LoadedBy <> '' then
+  begin
+    Result := [AProblem.LoadedBy];
+  end
+  else
+  begin
+    Result := UnitNamesIn(ADocument, AProblem.Folder);
+  end;
+end;
+
 function ProblemJson(const AProblem: TSbomProblem; const ADocument: TSbomDocument; const AProgramFile,
   AProgramText: string): TJSONObject;
 var
@@ -145,7 +160,7 @@ begin
   mFile := '';
   if AProgramFile <> '' then
   begin
-    mLine := TLspProjectSbom.UsesLine(AProgramText, UnitNamesIn(ADocument, AProblem.Folder));
+    mLine := TLspProjectSbom.UsesLine(AProgramText, NamesOf(AProblem, ADocument));
     if mLine > 0 then
     begin
       mFile := AProgramFile;
@@ -157,6 +172,7 @@ begin
   Result.AddPair('license', AProblem.License);
   Result.AddPair('licenseId', AProblem.LicenseId);
   Result.AddPair('pattern', AProblem.Pattern);
+  Result.AddPair('detail', AProblem.Detail);
   Result.AddPair('file', mFile);
   Result.AddPair('line', TJSONNumber.Create(mLine));
 end;

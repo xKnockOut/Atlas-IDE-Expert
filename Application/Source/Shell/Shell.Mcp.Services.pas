@@ -109,7 +109,6 @@ uses
   Core.CoverageMeasure,
   Core.CheckCi,
   Shell.Linter,
-  Shell.Composition.Sbom,
   Core.Sbom,
   Atlas.Common.Checks.Contract;
 
@@ -125,7 +124,7 @@ end;
 
 function SbomHost: TCoreSbomHost;
 begin
-  Result := TShellSbom.Host;
+  Result := TShellPlatformAdapters.SbomHost;
 end;
 
 function GitDirOf(AFolder: string): string;
