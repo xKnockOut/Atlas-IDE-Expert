@@ -11,6 +11,10 @@
 ///   - unknown: alles, was die Namensauflösung nicht sicher kennt: unbekannter Name oder Typ, Property ohne
 ///     feststellbares read, Typparameter, ein Name, den eine Unit oder ein Vorfahr ohne Quelltext verdecken kann,
 ///     und jeder Name eines with-Objekts (der Auswerter des Debuggers kennt den Bereich von with nicht).
+///     Ausnahme Typnamen: Dass eine Unit ohne Quelltext sie verdecken kann, prüft die Unit nicht (uses Basis, Fremd:
+///     beide haben TPunkt, bei Fremd ist X ein Getter; FPunkt.X gilt dann als safe). Sonst wäre hinter einer einzigen
+///     .dcu in uses fast jedes Feld unknown. Vertretbar, weil das Plugin ohne Klick immer mit abgeschalteten
+///     Seiteneffekten auswertet.
 /// Erlaubt sind Variablen, Felder, Konstanten, Properties mit Feld, Elemente von Arrays und Strings, Ziele von
 /// Zeigern, Operatoren auf solchen Werten, die Standardfunktionen aus cIntrinsics und Typumwandlungen. Ein Ausdruck
 /// ist sicher, wenn alle seine Teile es sind.</remarks>
@@ -20,6 +24,7 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Lsp.ConditionTypes;
@@ -118,6 +123,9 @@ type
     /// <summary>Kann der Bezeichner ANode etwas anderes meinen als ASymbol: ein Mitglied eines with-Objekts oder eines
     /// Vorfahren ohne Quelltext, eine Deklaration in einer Unit ohne Quelltext?</summary>
     function IsHidden(ANode: TSyntaxNode; const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Steht in A.B.C vor dem Namen an ANamePos ein Kommentar oder eine Direktive? Die Namensauflösung sieht
+    /// die Kette davor dann nicht und nähme das gleichnamige Mitglied der eigenen Klasse.</summary>
+    function IsInterrupted(ANode: TSyntaxNode; const ANamePos: TTextPosition): Boolean;
     /// <summary>Durchsucht Delphi vor der Unit von ASymbol eine Unit, die nicht im Index steht?</summary>
     function UnknownUnitBefore(const ASymbol: TResolvedSymbol): Boolean;
     /// <summary>Liest die uses-Listen der Datei in Suchreihenfolge (implementation vor interface, hinten vor vorn).
@@ -136,8 +144,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ExpressionText,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.StepCalls,
@@ -182,6 +190,12 @@ var
 begin
   mNode := TSyntaxNodes.Unparen(ANode);
   Result := (mNode.Kind = TSyntaxKind.Literal) and SameText(mNode.Name, 'nil');
+end;
+
+/// <summary>Ist ANode das, was in A(B) vor der Klammer steht?</summary>
+function IsCallTarget(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Parent <> nil) and (ANode.Parent.Kind = TSyntaxKind.Call) and (ANode.Parent[0] = ANode);
 end;
 
 { TLspConditionVerdict }
@@ -364,7 +378,9 @@ begin
     Exit(ReadSelf(ANode));
   end;
   mSymbol := FResolver.Resolve(FTree, FFileName, ANode.StartPos);
-  if not mSymbol.Found and FTypes.OfBuiltin(ANode.Name).Known then
+  // Currency(X) wandelt um; Currency allein kann auch die Property eines Vorfahren ohne Quelltext sein.
+  if not mSymbol.Found and FTypes.OfBuiltin(ANode.Name).Known and
+    (IsCallTarget(ANode) or not IsHidden(ANode, mSymbol)) then
   begin
     Result := ConstantOf(FTypes.OfBuiltin(ANode.Name));
     Result.Role := rlType;
@@ -457,7 +473,7 @@ var
   mType: TLspValueType;
 begin
   Result := TResolvedSymbol.Empty;
-  if TStepCalls.NamePosition(ANode, mPosition) then
+  if TStepCalls.NamePosition(ANode, mPosition) and not IsInterrupted(ANode, mPosition) then
   begin
     Result := FResolver.Resolve(FTree, FFileName, mPosition);
   end;
@@ -727,9 +743,31 @@ end;
 function TLspConditionSafety.IsHidden(ANode: TSyntaxNode; const ASymbol: TResolvedSymbol): Boolean;
 var
   mWith: TResolvedWithMember;
+  mSymbol: TResolvedSymbol;
 begin
+  mSymbol := ASymbol;
+  if (mSymbol.SymbolKind = TIndexSymbolKind.EnumMember) and (Pos('.', mSymbol.Container) = 0) then
+  begin
+    // Container ist die Aufzählung, der Name gilt aber auf Unit-Ebene; nur in einer Klasse geschachtelte Werte gehen
+    // ihren Vorfahren vor.
+    mSymbol.Container := '';
+  end;
   Result := FResolver.Queries.WithMember(FTree, FFileName, ANode.Name, ANode.StartOffset, mWith) or mWith.Unknown or
-    FResolver.MayBeHiddenMember(FTree, FFileName, ANode, ASymbol) or UnknownUnitBefore(ASymbol);
+    FResolver.MayBeHiddenMember(FTree, FFileName, ANode, mSymbol) or UnknownUnitBefore(ASymbol);
+end;
+
+function TLspConditionSafety.IsInterrupted(ANode: TSyntaxNode; const ANamePos: TTextPosition): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  mIndex := FTree.FirstTokenFrom(ANode.StartOffset);
+  while not Result and (mIndex <= High(FTree.Tokens)) and (FTree.Tokens[mIndex].Offset < ANode.EndOffset) and
+    not (FTree.Tokens[mIndex].StartPos = ANamePos) do
+  begin
+    Result := FTree.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive];
+    Inc(mIndex);
+  end;
 end;
 
 function TLspConditionSafety.UnknownUnitBefore(const ASymbol: TResolvedSymbol): Boolean;

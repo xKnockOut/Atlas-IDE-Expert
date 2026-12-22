@@ -21,6 +21,12 @@ type
     function VerdictOf(const ASource: string; ALine: Integer): string;
     /// <summary>VerdictOf für die Bedingung AExpression an der Marke AMark (@@, ## oder %%) von Haupt.</summary>
     function VerdictAt(const AMark, AExpression: string): string;
+    /// <summary>Urteil über AExpression an der Marke @@ in AHaupt (Unit Haupt), das neben AUnits (je ein Quelltext)
+    /// als Einziges im Index steht.</summary>
+    function VerdictIn(const AUnits: TArray<string>; const AHaupt, AExpression: string): string;
+    /// <summary>Erwartet AVerdict (VerdictIn) für jeden Ausdruck aus AExpressions.</summary>
+    procedure ExpectIn(const AUnits: TArray<string>; const AHaupt, AVerdict: string;
+      const AExpressions: TArray<string>);
     /// <summary>Erwartet AVerdict für jeden Ausdruck in der Methode TKind.Lauf.</summary>
     procedure Expect(const AVerdict: string; const AExpressions: TArray<string>);
   public
@@ -78,6 +84,35 @@ type
     procedure UnknownUnitMayHideGlobals;
     [Test]
     procedure OtherExpressionsAreUnknown;
+    /// <summary>Eine Deklaration im interface-Teil sieht die uses und Typen des implementation-Teils nicht.</summary>
+    [Test]
+    procedure InterfaceDeclarationsIgnoreImplementationTypes;
+    /// <summary>Alias und Vorfahr im interface-Teil: wie bei Feldern.</summary>
+    [Test]
+    procedure InterfaceAliasesAndAncestorsIgnoreImplementationTypes;
+    /// <summary>Geschachtelter oder lokaler Typ als Typargument, gleichnamige Typen in der Unit des generischen Typs
+    /// und in der eigenen.</summary>
+    [Test]
+    procedure NestedTypeArgumentsKeepTheirMeaning;
+    /// <summary>Ein Typargument, das die eigene Unit nicht kennt, meint nicht den gleichnamigen Typ der Unit des
+    /// generischen Typs.</summary>
+    [Test]
+    procedure UnknownTypeArgumentsStayUnknown;
+    /// <summary>for var X in in einer anonymen Methode hat nicht den Typ der Inline-Variablen um sie herum.</summary>
+    [Test]
+    procedure LoopVariablesInsideInitializers;
+    /// <summary>Ein geschachtelter Typ des Vorfahren geht dem gleichnamigen der Unit vor.</summary>
+    [Test]
+    procedure InheritedNestedTypesGoFirst;
+    /// <summary>Eingebaute Typnamen und Aufzählungswerte kann ein Vorfahr ohne Quelltext verdecken.</summary>
+    [Test]
+    procedure BuiltinNamesMayBeHiddenMembers;
+    /// <summary>P.X mit einem Zeiger aus einer anderen Unit sieht die Helfer der eigenen.</summary>
+    [Test]
+    procedure HelpersBehindForeignPointers;
+    /// <summary>Ein Kommentar oder eine Direktive in A.B ändert nicht, wessen Mitglied B ist.</summary>
+    [Test]
+    procedure CommentsInsideMemberAccess;
   end;
 
 implementation
@@ -209,6 +244,16 @@ const
     'function Hole(A: Integer): TBasis;'#10 +
     'implementation'#10 +
     'end.'#10;
+
+  /// <summary>TWert mit Getter und Klassenoperator und TStamm mit Getter.</summary>
+  cMitte = 'unit Mitte;'#10'interface'#10'type'#10'  TWert = record'#10'  private'#10 +
+    '    function GetZahl: Integer;'#10'  public'#10'    property Zahl: Integer read GetZahl;'#10 +
+    '    class operator Equal(const A, B: TWert): Boolean;'#10'  end;'#10'  TStamm = class'#10'  private'#10 +
+    '    function GetHoehe: Integer;'#10'  public'#10'    property Hoehe: Integer read GetHoehe;'#10'  end;'#10 +
+    'implementation'#10'end.'#10;
+  /// <summary>Gleichnamige Typen, die nur Speicher sind.</summary>
+  cWerte = 'unit Werte;'#10'interface'#10'type'#10'  TWert = record'#10'    Zahl: Integer;'#10'  end;'#10 +
+    '  TStamm = class'#10'    Hoehe: Integer;'#10'  end;'#10'implementation'#10'end.'#10;
 
   cHaupt =
     'unit Haupt;'#10 +
@@ -347,10 +392,10 @@ begin
     .Replace('%%', 'True');
 end;
 
-/// <summary>Zeile (ab 0) der Marke AMark in cHaupt.</summary>
-function LineOfMark(const AMark: string): Integer;
+/// <summary>Zeile (ab 0) der Marke AMark in ASource.</summary>
+function LineOfMark(const ASource, AMark: string): Integer;
 begin
-  Result := Integer(Length(cHaupt.Substring(0, cHaupt.IndexOf(AMark)).Split([#10]))) - 1;
+  Result := Integer(Length(ASource.Substring(0, ASource.IndexOf(AMark)).Split([#10]))) - 1;
 end;
 
 { TLspConditionSafetyTests }
@@ -401,7 +446,7 @@ end;
 
 function TLspConditionSafetyTests.VerdictAt(const AMark, AExpression: string): string;
 begin
-  Result := VerdictOf(SourceWith(AMark, AExpression), LineOfMark(AMark));
+  Result := VerdictOf(SourceWith(AMark, AExpression), LineOfMark(cHaupt, AMark));
 end;
 
 procedure TLspConditionSafetyTests.Expect(const AVerdict: string; const AExpressions: TArray<string>);
@@ -411,6 +456,31 @@ begin
   for mExpression in AExpressions do
   begin
     Assert.AreEqual(AVerdict, VerdictAt('@@', mExpression), mExpression);
+  end;
+end;
+
+function TLspConditionSafetyTests.VerdictIn(const AUnits: TArray<string>; const AHaupt, AExpression: string): string;
+var
+  mUnit, mName: string;
+begin
+  FIndex := TSymbolIndex.Create;
+  for mUnit in AUnits do
+  begin
+    mName := mUnit.Substring(5, mUnit.IndexOf(';') - 5);
+    FIndex.AddUnit(TIndexExtractor.ExtractText(mUnit, 'C:\P\' + mName + '.pas', nil));
+  end;
+  FIndex.AddUnit(TIndexExtractor.ExtractText(AHaupt.Replace('@@', 'True'), cHauptFile, nil));
+  Result := VerdictOf(AHaupt.Replace('@@', AExpression), LineOfMark(AHaupt, '@@'));
+end;
+
+procedure TLspConditionSafetyTests.ExpectIn(const AUnits: TArray<string>; const AHaupt, AVerdict: string;
+  const AExpressions: TArray<string>);
+var
+  mExpression: string;
+begin
+  for mExpression in AExpressions do
+  begin
+    Assert.AreEqual(AVerdict, VerdictIn(AUnits, AHaupt, mExpression), mExpression);
   end;
 end;
 
@@ -638,9 +708,9 @@ begin
   Expect('', ['GBasis = nil']);
   // Eine Unit ohne Quelltext hinter Basis kann eine Funktion GBasis haben.
   Assert.AreEqual('unknown', VerdictOf(SourceWith('@@', 'GBasis = nil').Replace('uses Basis;', 'uses Basis, NichtDa;'),
-    LineOfMark('@@')));
+    LineOfMark(cHaupt, '@@')));
   Assert.AreEqual('', VerdictOf(SourceWith('@@', 'GBasis = nil').Replace('uses Basis;', 'uses NichtDa, Basis;'),
-    LineOfMark('@@')), 'Basis steht weiter hinten und geht vor');
+    LineOfMark(cHaupt, '@@')), 'Basis steht weiter hinten und geht vor');
 end;
 
 procedure TLspConditionSafetyTests.OtherExpressionsAreUnknown;
@@ -648,6 +718,183 @@ begin
   Expect('unknown', ['(if Ergebnis then I else Frei) = 1', 'I = {$I Teil.inc}']);
   // Mitglieder lokaler Records führt der Index nicht.
   Expect('unknown', ['L.Innen = 1', 'LLokale[0].Innen = 1']);
+end;
+
+procedure TLspConditionSafetyTests.InterfaceDeclarationsIgnoreImplementationTypes;
+const
+  cUses = 'unit Haupt;'#10'interface'#10'uses Mitte;'#10'type'#10'  TFeld = class'#10 +
+    '    FW: TWert;'#10'    FA: array of TWert;'#10'    FT: TArray<TWert>;'#10'    FP: ^TWert;'#10 +
+    '    procedure Lauf;'#10'  end;'#10'var'#10'  GA: array of TWert;'#10'implementation'#10;
+  cRest = 'var'#10'  GI: array of TWert;'#10'procedure TFeld.Lauf;'#10'var'#10'  L: array of TWert;'#10'begin'#10 +
+    '  if @@ then ;'#10'end;'#10'end.'#10;
+var
+  mUnits: TArray<string>;
+  mHaupt: string;
+begin
+  mUnits := TArray<string>.Create(cMitte, cWerte);
+  for mHaupt in TArray<string>.Create(cUses + 'uses Werte;'#10 + cRest,
+    cUses + 'type'#10'  TWert = record'#10'    Zahl: Integer;'#10'  end;'#10 + cRest) do
+  begin
+    ExpectIn(mUnits, mHaupt, 'getter', ['FW.Zahl = 1', 'FA[0].Zahl = 1', 'FT[0].Zahl = 1', 'FP.Zahl = 1',
+      'FP^.Zahl = 1', 'GA[0].Zahl = 1']);
+    ExpectIn(mUnits, mHaupt, 'operator', ['FA[0] = FA[0]', 'FP^ = FW']);
+    // Im implementation-Teil gilt der andere Typ.
+    ExpectIn(mUnits, mHaupt, '', ['GI[0].Zahl = 1', 'L[0].Zahl = 1']);
+  end;
+end;
+
+procedure TLspConditionSafetyTests.InterfaceAliasesAndAncestorsIgnoreImplementationTypes;
+const
+  cHauptText = 'unit Haupt;'#10'interface'#10'uses Mitte;'#10'type'#10'  TName = TWert;'#10 +
+    '  TNamen = array of TWert;'#10'  TErbe = class(TStamm)'#10'    FN: TName;'#10'    FL: TNamen;'#10 +
+    '    procedure Lauf(AErbe: TErbe);'#10'  end;'#10'implementation'#10'uses Werte;'#10 +
+    'procedure TErbe.Lauf(AErbe: TErbe);'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(TArray<string>.Create(cMitte, cWerte), cHauptText, 'getter', ['FN.Zahl = 1', 'FL[0].Zahl = 1',
+    'AErbe.Hoehe = 1', 'Self.Hoehe = 1', 'Hoehe = 1']);
+  ExpectIn(TArray<string>.Create(cMitte, cWerte), cHauptText, 'operator', ['FN = FN']);
+end;
+
+procedure TLspConditionSafetyTests.NestedTypeArgumentsKeepTheirMeaning;
+const
+  cListe = 'unit Basis;'#10'interface'#10'type'#10'  TListe<T> = class'#10'  public'#10'  type'#10 +
+    '    TItem = record'#10'      Wert: Integer;'#10'    end;'#10'  private'#10'    FItems: TArray<T>;'#10 +
+    '    FErster: T;'#10'  public'#10'    property List: TArray<T> read FItems;'#10 +
+    '    property Erster: T read FErster;'#10'  end;'#10'  TEintrag = record'#10'    Wert: Integer;'#10'  end;'#10 +
+    'implementation'#10'end.'#10;
+  cGetter = ' = record'#10'    private'#10'      function GetWert: Integer;'#10'    public'#10 +
+    '      property Wert: Integer read GetWert;'#10'      class operator Equal(const A, B: %s): Boolean;'#10 +
+    '    end;'#10;
+  cHauptText = 'unit Haupt;'#10'interface'#10'uses Basis;'#10'type'#10'%s  TFoo = class'#10'  public'#10 +
+    '  type'#10'    TItem%s    TEintrag%s    TPaar<U> = record'#10'      Wert: U;'#10'    end;'#10'  private'#10 +
+    '    FListe: TListe<TItem>;'#10'    FEintraege: TListe<TEintrag>;'#10'    FTief: TListe<TListe<TItem>>;'#10 +
+    '    FPaar: TPaar<TEintrag>;'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10'procedure TFoo.Lauf;'#10 +
+    'type'#10'  TLokal = record'#10'    Wert: Integer;'#10'  end;'#10'var'#10'  L: TListe<TItem>;'#10 +
+    '  LLokal: TListe<TLokal>;'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+  cEigene = '  TEintrag = record'#10'    Wert: Integer;'#10'  end;'#10'  TItem = TEintrag;'#10 +
+    '  TLokal = TEintrag;'#10'  TPaar<U> = record'#10'    Wert: Integer;'#10'  end;'#10;
+var
+  mOwn, mHaupt: string;
+begin
+  // Ohne und mit gleichnamigen Typen auf der Ebene der eigenen Unit.
+  for mOwn in TArray<string>.Create('', cEigene) do
+  begin
+    mHaupt := Format(cHauptText, [mOwn, Format(cGetter, ['TItem']), Format(cGetter, ['TEintrag'])]);
+    ExpectIn(TArray<string>.Create(cListe), mHaupt, 'getter', ['FListe.List[0].Wert = 1', 'FListe.Erster.Wert = 1',
+      'FEintraege.List[0].Wert = 1', 'FEintraege.Erster.Wert = 1', 'L.Erster.Wert = 1', 'L.List[0].Wert = 1',
+      'FTief.Erster.Erster.Wert = 1', 'FPaar.Wert.Wert = 1']);
+    ExpectIn(TArray<string>.Create(cListe), mHaupt, 'operator', ['FListe.Erster = FListe.Erster',
+      'FEintraege.List[0] = FEintraege.Erster']);
+    // Mitglieder lokaler Records führt der Index nicht.
+    ExpectIn(TArray<string>.Create(cListe), mHaupt, 'unknown', ['LLokal.Erster.Wert = 1', 'LLokal.List[0].Wert = 1']);
+  end;
+end;
+
+procedure TLspConditionSafetyTests.UnknownTypeArgumentsStayUnknown;
+const
+  cListe = 'unit Basis;'#10'interface'#10'type'#10'  TFremd = record'#10'    Wert: Integer;'#10'  end;'#10 +
+    '  TListe<T> = class'#10'    Erster: T;'#10'    Alle: array of T;'#10'  end;'#10'implementation'#10'end.'#10;
+  cHauptText = 'unit Haupt;'#10'interface'#10'uses NichtDa;'#10'type'#10'  TFoo = class'#10 +
+    '    FListe: Basis.TListe<TFremd>;'#10'    FZahlen: Basis.TListe<Integer>;'#10 +
+    '    FFelder: Basis.TListe<TArray<Integer>>;'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10 +
+    'procedure TFoo.Lauf;'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(TArray<string>.Create(cListe), cHauptText, 'unknown', ['FListe.Erster.Wert = 1', 'FListe.Alle[0].Wert = 1']);
+  ExpectIn(TArray<string>.Create(cListe), cHauptText, '', ['FListe = nil', 'FZahlen.Erster = 1', 'FZahlen.Alle[0] = 1',
+    'FFelder.Erster[0] = 1']);
+end;
+
+procedure TLspConditionSafetyTests.LoopVariablesInsideInitializers;
+const
+  cHauptText = 'unit Haupt;'#10'interface'#10'type'#10'  TWert = record'#10'    Zahl: Integer;'#10 +
+    '    class operator Equal(const A, B: TWert): Boolean;'#10'  end;'#10'  TKunde = class'#10'  end;'#10 +
+    '  TPred = reference to function: Boolean;'#10'  TFoo = class'#10'    FWerte: array of TWert;'#10 +
+    '    FPreds: array of TPred;'#10'    procedure Lauf;'#10'  end;'#10'function Pruefe(const A: TPred): Boolean;'#10 +
+    'implementation'#10'procedure TFoo.Lauf;'#10'begin'#10'  %s Pruefe('#10'    function: Boolean'#10'    begin'#10 +
+    '      for var I := 0 to 3 do'#10'      for var W in FWerte do'#10'      for var T: TWert in FWerte do'#10 +
+    '      for var mOk in FPreds do'#10'      for var P in FPreds do'#10'        if @@ then Exit(True);'#10 +
+    '    end);'#10'end;'#10'end.'#10;
+var
+  mStart, mHaupt: string;
+begin
+  for mStart in TArray<string>.Create('var mOk: Boolean :=', 'var K: TKunde :=', 'const cOk: Boolean =', 'Pruefe :=') do
+  begin
+    mHaupt := Format(cHauptText, [mStart]);
+    ExpectIn(nil, mHaupt, 'unknown', ['P', 'W = 5', 'mOk', 'P = nil']);
+    ExpectIn(nil, mHaupt, 'operator', ['T = T']);
+    ExpectIn(nil, mHaupt, '', ['I = 1', 'T.Zahl = 1']);
+  end;
+end;
+
+procedure TLspConditionSafetyTests.InheritedNestedTypesGoFirst;
+const
+  cStamm = 'unit Basis;'#10'interface'#10'type'#10'  TItem = record'#10'    Wert: Integer;'#10'  end;'#10 +
+    '  TGeheim = record'#10'    Wert: Integer;'#10'  end;'#10'  TBasis = class'#10'  private'#10'  type'#10 +
+    '    TGeheim = class'#10'    end;'#10'  public'#10'  type'#10'    TItem = record'#10'    private'#10 +
+    '      function GetWert: Integer;'#10'    public'#10'      property Wert: Integer read GetWert;'#10 +
+    '      class operator Equal(const A, B: TItem): Boolean;'#10'    end;'#10'  end;'#10 +
+    '  TZwischen = class(TBasis)'#10'  end;'#10'implementation'#10'end.'#10;
+  cHauptText = 'unit Haupt;'#10'interface'#10'uses Basis;'#10'type'#10'  TFoo = class(TZwischen)'#10 +
+    '    FItem: TItem;'#10'    FItems: array of TItem;'#10'    FItems2: TArray<TItem>;'#10'    FP2: ^TItem;'#10 +
+    '    FGeheim: TGeheim;'#10'    procedure Lauf(A: TItem; const B: array of TItem);'#10'  end;'#10 +
+    '  TAussen = class(TBasis)'#10'  type'#10'    TInnen = class'#10'      FTief: TItem;'#10'    end;'#10 +
+    '  public'#10'    FInnen: TInnen;'#10'  end;'#10'  TFrei = class'#10'    FItem: TItem;'#10'  end;'#10 +
+    'implementation'#10'procedure TFoo.Lauf(A: TItem; const B: array of TItem);'#10'var'#10'  L: TItem;'#10 +
+    '  LL: array of TItem;'#10'  LAussen: TAussen;'#10'  LFrei: TFrei;'#10'begin'#10'  if @@ then ;'#10'end;'#10 +
+    'end.'#10;
+begin
+  ExpectIn(TArray<string>.Create(cStamm), cHauptText, 'getter', ['FItem.Wert = 1', 'FItems[0].Wert = 1',
+    'FItems2[0].Wert = 1', 'FP2.Wert = 1', 'A.Wert = 1', 'B[0].Wert = 1', 'L.Wert = 1', 'LL[0].Wert = 1',
+    'LAussen.FInnen.FTief.Wert = 1']);
+  ExpectIn(TArray<string>.Create(cStamm), cHauptText, 'operator', ['FItem = FItem', 'L = A']);
+  // Private Typen einer anderen Unit zählen nicht, ebenso wenig die Vorfahren anderer Klassen.
+  ExpectIn(TArray<string>.Create(cStamm), cHauptText, '', ['FGeheim.Wert = 1', 'LFrei.FItem.Wert = 1']);
+end;
+
+procedure TLspConditionSafetyTests.BuiltinNamesMayBeHiddenMembers;
+const
+  cHauptText = 'unit Haupt;'#10'interface'#10'type'#10'  TArt = (Offen, Zu);'#10'  TFremd = class(TNichtDa)'#10 +
+    '  type'#10'    TLage = (Oben, Unten);'#10'  public'#10'    FArt: TArt;'#10'    FLage: TLage;'#10 +
+    '    procedure Lauf(AFeld: Byte);'#10'  end;'#10'  TEigen = class'#10'    FArt: TArt;'#10 +
+    '    FFremd: TNichtDa;'#10'    procedure Lauf(AFeld: Byte);'#10'  end;'#10'implementation'#10 +
+    '%s(AFeld: Byte);'#10'begin'#10'  %s if @@ then ;'#10'end;'#10'end.'#10;
+var
+  mFremd, mWith: string;
+begin
+  mFremd := Format(cHauptText, ['procedure TFremd.Lauf', '']);
+  mWith := Format(cHauptText, ['procedure TEigen.Lauf', 'with FFremd do']);
+  ExpectIn(nil, mFremd, 'unknown', ['Currency', 'Currency = 5', 'Word = AFeld', 'Offen', 'FArt = Offen']);
+  ExpectIn(nil, mWith, 'unknown', ['Currency = 5', 'Offen']);
+  // Ziel einer Umwandlung ist immer der Typ; Werte einer Aufzählung der eigenen Klasse gehen Vorfahren vor.
+  ExpectIn(nil, mFremd, '', ['Byte(AFeld) = 1', 'FLage = Oben', 'FArt = TArt.Offen']);
+  ExpectIn(nil, Format(cHauptText, ['procedure TEigen.Lauf', '']), '', ['FArt = Offen', 'Word(AFeld) = 1']);
+end;
+
+procedure TLspConditionSafetyTests.HelpersBehindForeignPointers;
+const
+  cPunkt = 'unit Basis;'#10'interface'#10'type'#10'  TPunkt = record'#10'    Breite: Integer;'#10'    X: Integer;'#10 +
+    '  end;'#10'  PPunkt = ^TPunkt;'#10'implementation'#10'end.'#10;
+  cHauptText = 'unit Haupt;'#10'interface'#10'uses Basis;'#10'type'#10'  TPunktHelfer = record helper for TPunkt'#10 +
+    '    function Breite: Integer;'#10'    function Hoehe: Integer;'#10'  end;'#10'  TFoo = class'#10 +
+    '    FP: PPunkt;'#10'    FQ: ^TPunkt;'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10 +
+    'procedure TFoo.Lauf;'#10'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(TArray<string>.Create(cPunkt), cHauptText, 'call', ['FP.Breite = 1', 'FP^.Breite = 1', 'FQ.Breite = 1',
+    'FP.Hoehe = 1', 'FP^.Hoehe = 1']);
+  ExpectIn(TArray<string>.Create(cPunkt), cHauptText, '', ['FP.X = 1', 'FQ.X = 1']);
+end;
+
+procedure TLspConditionSafetyTests.CommentsInsideMemberAccess;
+const
+  cHauptText = 'unit Haupt;'#10'interface'#10'type'#10'  TKunde = class'#10'    Name: string;'#10 +
+    '    function Aktiv: Boolean;'#10'  end;'#10'  THalter = class'#10'    FKunde: TKunde;'#10'  end;'#10 +
+    '  TFoo = class'#10'    Aktiv: Boolean;'#10'    Zahl: Boolean;'#10'    FEigen: TFoo;'#10'    FKunde: TKunde;'#10 +
+    '    FHalter: THalter;'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10'procedure TFoo.Lauf;'#10 +
+    'begin'#10'  if @@ then ;'#10'end;'#10'end.'#10;
+begin
+  ExpectIn(nil, cHauptText, 'call', ['FKunde.{x}Aktiv', 'FKunde. // der Kunde'#10'  Aktiv', 'FHalter.{x}FKunde.Aktiv',
+    'FHalter.FKunde.{$R-}Aktiv', 'FKunde{x}.Aktiv']);
+  ExpectIn(nil, cHauptText, '', ['FKunde.{x}Name = ''a''', 'FHalter.{x}FKunde.(*y*)Name = ''a''', 'FEigen.{x}Aktiv']);
 end;
 
 end.

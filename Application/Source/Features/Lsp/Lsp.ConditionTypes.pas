@@ -7,8 +7,9 @@
 ///   - Benannte Typen löst die Namensauflösung auf (Aliase verfolgt, Typargumente eingesetzt).
 ///   - Typen ohne Namen (array of X, ^X, record … end) stehen im Index nur im Kopf der Deklaration, bei lokalen
 ///     Namen im Syntaxbaum. Das Element wird erst aufgelöst, wenn der Ausdruck es braucht, und zwar dort, wo die
-///     Deklaration steht: lokale Typen, geschachtelte Typen, dann die Unit.
-///   - Typparameter bleiben unbekannt, auch wenn die Unit einen gleichnamigen Typ hat.
+///     Deklaration steht: lokale Typen, geschachtelte Typen (auch geerbte), dann die Unit in ihrem Abschnitt.
+///   - Typparameter bleiben unbekannt, auch wenn die Unit einen gleichnamigen Typ hat, ebenso ein Typargument, das
+///     nur an seiner eigenen Stelle eindeutig ist (HasForeignName).
 /// Alles, was nicht sicher feststeht, hat die Art Unknown.</remarks>
 unit Lsp.ConditionTypes;
 
@@ -56,7 +57,7 @@ type
     FOperators: TDictionary<string, Boolean>;
     /// <summary>Hat der Record AType einen class operator? AKnown False, wenn seine Unit nicht im Index ist.</summary>
     function HasOperators(const AType: TResolvedSymbol; out AKnown: Boolean): Boolean;
-    /// <summary>Knoten der Deklaration von ASymbol in dieser Datei; nil ohne.</summary>
+    /// <summary>Knoten der Deklaration von ASymbol in dieser Datei; nil ohne und bei Schleifenvariablen.</summary>
     function DeclarationOf(const ASymbol: TResolvedSymbol): TSyntaxNode;
     /// <summary>Typtext einer Deklaration ohne Typnamen: aus dem Baum (lokal) oder dem Kopf im Index; '' ohne.
     /// </summary>
@@ -66,9 +67,6 @@ type
     /// <summary>Typ mit dem Namen ATypeText (auch mit Typargumenten), wie er an der Deklaration AOwner gilt.
     /// </summary>
     function OfName(const ATypeText: string; const AOwner: TResolvedSymbol): TLspValueType;
-    /// <summary>Typ mit Namen, der an der Deklaration AOwner gilt: lokaler, geschachtelter, dann Typ der Unit.
-    /// </summary>
-    function NamedType(const AName: string; const AOwner: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
     /// <summary>Ist AName ein Typparameter an der Stelle des Ausdrucks, des Typs, zu dem AOwner gehört, oder von
     /// AOwner selbst?</summary>
     function IsTypeParameter(const AName: string; const AOwner: TResolvedSymbol): Boolean;
@@ -112,6 +110,10 @@ const
   /// <summary>Deklarationen, an denen ein Name mit seinem Typ steht.</summary>
   cDeclarationNodes = [TSyntaxKind.VarDecl, TSyntaxKind.ConstDecl, TSyntaxKind.TypeDecl, TSyntaxKind.Parameter,
     TSyntaxKind.Field, TSyntaxKind.InlineVar, TSyntaxKind.InlineConst];
+  /// <summary>Knoten, über die hinaus keine Deklaration mehr gemeint ist: for var X in … nennt keinen Typ, die
+  /// Inline-Variable, in deren Zuweisung die Schleife steht, einen anderen.</summary>
+  cDeclarationLimits = [TSyntaxKind.AnonymousMethod, TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement,
+    TSyntaxKind.RoutineDecl];
 
 { TLspValueType }
 
@@ -162,6 +164,36 @@ begin
   if StartsText('packed ', Result) then
   begin
     Result := Trim(Copy(Result, 8, MaxInt));
+  end;
+end;
+
+/// <summary>Setzt ABindings in den Typtext AText einen Namen ohne Unit ein, der kein eingebauter Typ ist? Das ist ein
+/// lokaler Typ, einer aus einem generischen Typ, ein Typparameter oder ein unbekannter: An der Deklaration, zu der
+/// AText gehört, kann derselbe Name etwas anderes heißen.</summary>
+function HasForeignName(const AText: string; const ABindings: TArray<string>): Boolean;
+var
+  mToken: TPascalToken;
+  mBound: TArray<TPascalToken>;
+  mText: string;
+  mIndex: Integer;
+begin
+  Result := False;
+  for mToken in CodeTokens(AText) do
+  begin
+    mText := TResolverText.Substitute(mToken.Text, ABindings);
+    if mText = mToken.Text then
+    begin
+      Continue;
+    end;
+    mBound := CodeTokens(mText);
+    for mIndex := 0 to High(mBound) do
+    begin
+      Result := Result or ((mBound[mIndex].Kind = TPascalTokenKind.Identifier) and
+        ((mIndex = 0) or not mBound[mIndex - 1].IsSymbol('.')) and
+        ((mIndex = High(mBound)) or not mBound[mIndex + 1].IsSymbol('.')) and
+        not SameText(mBound[mIndex].Text, 'TArray') and
+        not TLspConditionTypes.OfBuiltin(mBound[mIndex].Text).Known);
+    end;
   end;
 end;
 
@@ -348,9 +380,13 @@ begin
     Exit;
   end;
   Result := FTree.InnermostAt(FTree.Tokens[mToken].Offset);
-  while (Result <> nil) and not (Result.Kind in cDeclarationNodes) do
+  while (Result <> nil) and not (Result.Kind in cDeclarationNodes + cDeclarationLimits) do
   begin
     Result := Result.Parent;
+  end;
+  if (Result <> nil) and (Result.Kind in cDeclarationLimits) then
+  begin
+    Result := nil;
   end;
 end;
 
@@ -431,28 +467,6 @@ begin
   end;
 end;
 
-function TLspConditionTypes.NamedType(const AName: string; const AOwner: TResolvedSymbol;
-  out AType: TResolvedSymbol): Boolean;
-var
-  mUnit: TUnitIndex;
-  mNode: TSyntaxNode;
-begin
-  AType := TResolvedSymbol.Empty;
-  if (AOwner.Kind = TResolvedKind.Local) and (Pos('<', AName) = 0) then
-  begin
-    // Lokale Deklaration: so auflösen, wie der Name an ihr steht (lokale Typen, Typparameter, umgebende Klasse).
-    mNode := DeclarationOf(AOwner);
-    if mNode <> nil then
-    begin
-      AType := FResolver.ResolveChain(FTree, FFileName, AName.Split(['.']), mNode.EndOffset);
-    end;
-    Result := AType.IsType and not AType.IsTypeParameter;
-    Exit;
-  end;
-  Result := ((AOwner.Container <> '') and FResolver.MemberNestedType(AOwner, AName, AType)) or
-    (FResolver.DeclaringUnit(AOwner, mUnit) and FResolver.ResolveTypeTextFrom(mUnit, AName, AType));
-end;
-
 function TLspConditionTypes.OfName(const ATypeText: string; const AOwner: TResolvedSymbol): TLspValueType;
 var
   mType: TResolvedSymbol;
@@ -467,14 +481,9 @@ begin
   begin
     Exit(OfText('array of ' + mArgs, AOwner));
   end;
-  if NamedType(ATypeText, AOwner, mType) then
+  if FResolver.DeclaredTypeOf(AOwner, ATypeText, mType) then
   begin
     Result := OfType(mType);
-  end
-  else if mType.Found then
-  begin
-    // Der Name meint etwas anderes als einen Typ oder einen Typparameter.
-    Result := TLspValueType.Unknown;
   end
   else
   begin
@@ -491,7 +500,8 @@ begin
   mText := WithoutModifiers(TResolverText.Substitute(ATypeText, AOwner.Bindings));
   mTokens := CodeTokens(mText);
   // Der Index kürzt lange Köpfe mit „…“: Dann fehlt womöglich das Entscheidende.
-  if (Length(mTokens) = 0) or EndsStr('…', mText) or (FDepth > cMaxDepth) then
+  if (Length(mTokens) = 0) or EndsStr('…', mText) or (FDepth > cMaxDepth) or
+    HasForeignName(ATypeText, AOwner.Bindings) then
   begin
     Exit;
   end;
@@ -574,6 +584,10 @@ var
 begin
   if ASymbol.TypeName <> '' then
   begin
+    if HasForeignName(TResolverText.FullType(ASymbol.TypeName, ASymbol.TypeArgs), ASymbol.Bindings) then
+    begin
+      Exit(TLspValueType.Unknown);
+    end;
     mText := TResolverText.Substitute(ASymbol.TypeName, ASymbol.Bindings);
     if not SameText(TResolverText.LastPart(mText), 'TArray') and not IsTypeParameter(mText, ASymbol) and
       FResolver.TypeOf(ASymbol, mType) then
