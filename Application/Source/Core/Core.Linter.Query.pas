@@ -213,7 +213,7 @@ var
 begin
   Result := nil;
   LoadProjects;
-  if TLinterFiles.ReadText(AFileName, mText) then
+  if Assigned(Sources) and TLinterFiles.ReadText(AFileName, mText) then
   begin
     mFindings := Scope.Filter.Apply(Host.Rules.CheckAll(Scope.Settings, TLinterFiles.RulePathOf(RulesRoot, AFileName,
       ExtractRelativePath(IncludeTrailingPathDelimiter(Root), AFileName)), mText,
