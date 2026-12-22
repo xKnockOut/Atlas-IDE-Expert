@@ -42,8 +42,9 @@ procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANam
 /// <summary>Stufe des ersten Typs aus ATypes, zu dem der Zieltyp ATarget eines Helfers passt; -1 ohne.</summary>
 function HelperDepth(const ATarget: string; const ATypes: TArray<TResolvedSymbol>): Integer;
 
-/// <summary>Units, die keinen uses-Eintrag brauchen: die eigene und die eingebundenen, auch über die Namespaces des
-/// Projekts und ANamespaces. Je Anfrage einmal bilden; der Aufrufer gibt die Menge frei.</summary>
+/// <summary>Units, die keinen uses-Eintrag brauchen: die eigene, die eingebundenen, auch über die Namespaces des
+/// Projekts und ANamespaces, sowie System und SysInit. Je Anfrage einmal bilden; der Aufrufer gibt die Menge frei.
+/// </summary>
 function ProvidedUnits(ACollector: TCompletionCollectorCore; const ANamespaces: TArray<string>): TUsedUnitSet;
 
 /// <summary>Mitglieder des Helpers AHelperName aus AUnitInfo mit dem uses-Eintrag AEdit, Stufe ADepth.</summary>

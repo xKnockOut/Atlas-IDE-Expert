@@ -21,7 +21,7 @@ type
     procedure ReadsReferencesWithPositions;
     [Test]
     procedure KnowsUnitsWithoutNamespace;
-    /// <summary>Die Menge antwortet wie IsUsed; aufgenommene Namen gehören dazu.</summary>
+    /// <summary>Die Menge antwortet wie IsUsed; aufgenommene Namen, System und SysInit gehören dazu.</summary>
     [Test]
     procedure UsedUnitSetAnswersLikeIsUsed;
     [Test]
@@ -175,6 +175,7 @@ begin
   mSet := TUsedUnitSet.Create(nil, nil);
   try
     Assert.IsFalse(mSet.Contains('System.SysUtils'));
+    Assert.IsTrue(mSet.Contains('SYSTEM') and mSet.Contains('SysInit'), 'immer eingebunden');
   finally
     mSet.Free;
   end;

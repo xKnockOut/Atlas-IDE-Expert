@@ -65,6 +65,9 @@ type
     procedure FileUnitsJoinIndexUnitsWithoutDuplicates;
     [Test]
     procedure FileUnitsSkipUsedAndOwnUnits;
+    /// <summary>System und SysInit bindet der Compiler immer ein; als Einträge in uses taugen sie nicht.</summary>
+    [Test]
+    procedure ImplicitUnitsAreNotOffered;
     [Test]
     procedure CompiledOnlyFileUnitHasNoDetail;
     [Test]
@@ -473,6 +476,19 @@ begin
   Assert.IsFalse((' ' + ItemNames(mItems) + ' ').Contains(' System.SysUtils '), 'schon eingebunden');
   mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'Hau', []), ', Hau');
   Assert.AreEqual('', ItemNames(mItems), 'die eigene Unit');
+end;
+
+procedure TCompletionUsesTests.ImplicitUnitsAreNotOffered;
+var
+  mItems: TCompletionItems;
+begin
+  AddFile('System', cBds + 'sys\System.pas', True);
+  AddFile('SysInit', cBds + 'sys\SysInit.pas', True);
+  AddUnit('unit System;'#10'interface'#10'implementation'#10'end.', cBds + 'sys\System.pas', True);
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'Sys', []), ', Sys');
+  Assert.AreEqual(0, CountItems(mItems, 'System'));
+  Assert.AreEqual(0, CountItems(mItems, 'SysInit'));
+  Assert.AreEqual(1, CountItems(mItems, 'System.Classes'));
 end;
 
 procedure TCompletionUsesTests.CompiledOnlyFileUnitHasNoDetail;

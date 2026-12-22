@@ -662,7 +662,7 @@ type
     Request: TCompletionRequest;
     Prefix: string;
     Site: TUsesSite;
-    // Units aus Site.Here samt eigener Unit und aus Site.Other, auch über die Namespaces.
+    // Units aus Site.Here samt eigener Unit und aus Site.Other, auch über die Namespaces, dazu System und SysInit.
     Here, Other: TUsedUnitSet;
     Namespaces, HiddenUnits: TArray<string>;
     Own: string;
