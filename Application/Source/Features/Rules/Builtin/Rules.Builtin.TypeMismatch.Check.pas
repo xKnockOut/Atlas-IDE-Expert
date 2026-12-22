@@ -29,6 +29,8 @@ type
     FTypes: TExpressionTypes;
     FLocal: TUnitIndex;
     FValues: TDictionary<TSyntaxNode, TValueType>;
+    /// <summary>Gemerkte Antworten von IsPlainRecord je Datei und Typ.</summary>
+    FPlainRecords: TDictionary<string, Boolean>;
     FDepth: Integer;
     /// <summary>Ist ACallee eine eingebaute Routine des Compilers?</summary>
     function IsIntrinsic(ACallee: TSyntaxNode): Boolean;
@@ -39,6 +41,9 @@ type
     function HiddenMember(ANode: TSyntaxNode; const ASymbol: TResolvedSymbol): Boolean;
     /// <summary>Haben alle Überladungen von ACallee denselben Ergebnistyp?</summary>
     function SameResultType(ACallee: TSyntaxNode): Boolean;
+    /// <summary>Ist der Record AType nicht generisch und ohne class operator (keine Umwandlung, kein eigener
+    /// Vergleich)?</summary>
+    function IsPlainRecord(const AType: TResolvedSymbol): Boolean;
     /// <summary>Wert eines Ausdrucks vom Typ AType, über die Alias-Kette verfolgt.</summary>
     function ValueOfType(const AType: TResolvedSymbol): TValueType;
     function DeclaredShort(const ASymbol: TResolvedSymbol): Boolean;
@@ -274,10 +279,12 @@ begin
     mOptions);
   FLocal := FScope.Resolver.ExtractedUnit(AContext.Tree, FScope.FileName);
   FValues := TDictionary<TSyntaxNode, TValueType>.Create;
+  FPlainRecords := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TTypeMismatchCheck.Destroy;
 begin
+  FPlainRecords.Free;
   FValues.Free;
   FTypes.Free;
   FScope.Free;
@@ -429,6 +436,34 @@ begin
   Result := True;
 end;
 
+function TTypeMismatchCheck.IsPlainRecord(const AType: TResolvedSymbol): Boolean;
+var
+  mUnit: TUnitIndex;
+  mName, mKey: string;
+  mIndex: Integer;
+begin
+  mName := AType.QualifiedName;
+  mKey := LowerCase(AType.FileName + '|' + mName);
+  if FPlainRecords.TryGetValue(mKey, Result) then
+  begin
+    Exit;
+  end;
+  Result := (AType.TypeParams = '') and FScope.Resolver.DeclaringUnit(AType, mUnit);
+  if Result then
+  begin
+    for mIndex := 0 to High(mUnit.Symbols) do
+    begin
+      if SameText(mUnit.Symbols[mIndex].Container, mName) and
+        StartsText('class operator', mUnit.Symbols[mIndex].Signature) then
+      begin
+        Result := False;
+        Break;
+      end;
+    end;
+  end;
+  FPlainRecords.AddOrSetValue(mKey, Result);
+end;
+
 function TTypeMismatchCheck.ValueOfType(const AType: TResolvedSymbol): TValueType;
 
   /// <summary>Nächstes Glied der Alias-Kette hinter ACurrent mit dem Rumpf ABody (auch eingebaut ohne System im
@@ -512,8 +547,13 @@ begin
       Result := TValueType.Create(AType.Name, TExpressionCategory.Other, TValueKind.Enum);
     TIndexSymbolKind.TypeAlias:
       Result := AliasValue;
+    TIndexSymbolKind.RecordType:
+      if IsPlainRecord(AType) then
+      begin
+        Result := TValueType.Create(AType.Name, TExpressionCategory.Other, TValueKind.PlainRecord);
+      end;
   else
-    // Records, Objekte, Helfer: offen.
+    // Records mit class operator, Objekte, Helfer: offen.
   end;
 end;
 

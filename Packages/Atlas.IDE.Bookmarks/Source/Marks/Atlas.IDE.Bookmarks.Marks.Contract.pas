@@ -104,9 +104,14 @@ type
     Line: Integer;
     /// <summary>Zeilentext des Ankers (normalisiert).</summary>
     Preview: string;
-    /// <summary>„Datei.pas:12 › TKlasse.Methode“.</summary>
+    /// <summary>Ort mit gekürztem Pfad (#3337): „$(BDS)\…\vcl\Vcl.Controls.pas:12 › TWinControl.CreateWnd“.</summary>
     Location: string;
+    /// <summary>Spalte „Datei“: Dateiname, bei gleichnamigen Dateien der Liste mit dem unterscheidenden Ordner davor.
+    /// </summary>
+    FileLabel: string;
     Lost: Boolean;
+    /// <summary>Grund für „nicht gefunden“ („Variable $(X) unbekannt“); '' ohne bekannten Grund.</summary>
+    LostReason: string;
     /// <summary>Kennung der Gruppe (#2557); '' ohne Gruppe.</summary>
     Group: string;
     /// <summary>Name der Gruppe; '' ohne Gruppe.</summary>
@@ -136,6 +141,8 @@ type
     /// <summary>„Zeile geändert“ (#3334): Die Zeile fehlt, die Notiz steht in ihrer Methode an Kopfzeile plus
     /// Abstand.</summary>
     LineChanged: Boolean;
+    /// <summary>Ort mit gekürztem Pfad und Methode (#3337) wie bei Lesezeichen.</summary>
+    Location: string;
   end;
 
   /// <summary>Eintrag der Palette „Gehe zu Lesezeichen…“.</summary>
@@ -175,6 +182,11 @@ type
   TAtlasMarksElementPainted = reference to procedure(const AFileName: string; ALine: Integer;
     const ALineText: string; const ARect: TRect; ATopRow, ALineHeight: Integer);
 
+  /// <summary>Sucht über den Symbolindex des Servers die Dateien, die die Klasse der Methode AMethod („TKunde.Runde“)
+  /// bzw. die freie Routine AMethod deklarieren (#3334); ADone im Hauptthread. False ohne laufenden Server (dann ohne
+  /// ADone).</summary>
+  TAtlasMarksFindMethod = reference to function(const AMethod: string; const ADone: TProc<TArray<string>>): Boolean;
+
   /// <summary>Dienste von Base für das Feature; die Shell setzt sie beim Start und nimmt sie beim Stopp zurück.
   /// </summary>
   TAtlasMarksBase = record
@@ -203,6 +215,8 @@ type
     BranchCheck: TAtlasNoteBranchCheck;
     /// <summary>Projekt einer Datei für die Ablage der Code-Rundgänge (#2551).</summary>
     ProjectOf: TAtlasMarksProjectOf;
+    /// <summary>Dateien zur Methode einer verwaisten Notiz (#3334); nil ohne Server.</summary>
+    FindMethod: TAtlasMarksFindMethod;
   end;
 
   /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im

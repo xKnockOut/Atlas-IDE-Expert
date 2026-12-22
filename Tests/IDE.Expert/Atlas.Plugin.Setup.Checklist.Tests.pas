@@ -67,6 +67,10 @@ type
     /// <summary>#2993: „indexGaps“ aus atlas.server.status; ohne den Schlüssel sind die Lücken nicht erhoben.</summary>
     [Test]
     procedure StatusParsesIndexGaps;
+    /// <summary>#3958: „indexResolution“ aus atlas.server.status; ohne den Schlüssel, ohne Verwendungen oder wenn alles
+    /// eindeutig ist, gibt es nichts zu zeigen.</summary>
+    [Test]
+    procedure StatusParsesResolution;
     /// <summary>Antwort von atlas.server.indexCoverage: der Bericht; '' bei leerer oder kaputter Antwort.</summary>
     [Test]
     procedure IndexCoverageAnswerGivesMarkdown;
@@ -95,6 +99,9 @@ type
     procedure FixesCallTheEnvironment;
     [Test]
     procedure VersionOnlyOnChange;
+    /// <summary>#3958: Die Auflösung kommt aus dem letzten Stand und zählt nicht als Punkt der Prüfliste.</summary>
+    [Test]
+    procedure ResolutionFollowsTheSnapshot;
   end;
 
 implementation
@@ -666,6 +673,26 @@ begin
   Assert.AreEqual(1, mStatus.WithLiveProgress(nil).GapCount);
 end;
 
+procedure TAtlasSetupChecklistTests.StatusParsesResolution;
+var
+  mResolution: TAtlasSetupResolution;
+begin
+  mResolution := TAtlasSetupServerStatus.Parse('{"units":42,"indexResolution":{"usages":1000,"sure":967,' +
+    '"uncertain":3,"unresolved":30,"sharePermille":967,"stale":false}}').Resolution;
+  Assert.IsTrue(mResolution.HasOpen);
+  Assert.AreEqual(96, mResolution.Percent, 'abgerundet');
+  Assert.AreEqual(33, Integer(mResolution.Open));
+  // Fast alles eindeutig: nie 100 %, solange etwas offen ist.
+  mResolution := TAtlasSetupServerStatus.Parse('{"indexResolution":{"usages":100000,"sure":99999,"uncertain":0,' +
+    '"unresolved":1,"sharePermille":999}}').Resolution;
+  Assert.AreEqual(99, mResolution.Percent);
+  Assert.IsTrue(mResolution.HasOpen);
+  Assert.IsFalse(TAtlasSetupServerStatus.Parse('{"indexResolution":{"usages":10,"sure":10,"uncertain":0,' +
+    '"unresolved":0,"sharePermille":1000}}').Resolution.HasOpen);
+  Assert.IsFalse(TAtlasSetupServerStatus.Parse('{"indexResolution":{"usages":0}}').Resolution.HasOpen);
+  Assert.IsFalse(TAtlasSetupServerStatus.Parse('{"units":42}').Resolution.HasOpen);
+end;
+
 procedure TAtlasSetupChecklistTests.StatusParsesIndexingPerWorkspace;
 var
   mStatus, mLive: TAtlasSetupServerStatus;
@@ -797,6 +824,8 @@ type
     ErrorInsight: Boolean;
     KeysOpened: Integer;
     GapsShown: Integer;
+    ResolutionShown: Integer;
+    Resolution: TAtlasSetupResolution;
     function Snapshot: TAtlasSetupInput;
     /// <summary>Snapshot als Funktionsreferenz für den Controller. Über eine anonyme Funktion statt
     /// "Create(..., mFake.Snapshot)": FPC trunk ruft eine in eine Funktionsreferenz umgewandelte Methode mit
@@ -809,6 +838,7 @@ type
     function SetErrorInsight(AEnabled: Boolean): Boolean;
     procedure OpenKeyConflicts;
     function ShowIndexGaps: Boolean;
+    function ShowResolution: Boolean;
   end;
 
 { TFakeEnvironment }
@@ -816,6 +846,7 @@ type
 function TFakeEnvironment.Snapshot: TAtlasSetupInput;
 begin
   Result := GoodInput;
+  Result.Status.Resolution := Resolution;
   Result.ErrorInsight := ErrorInsight;
   // Ohne gespeicherten Pfad kein Server (außer dem mitgelieferten); mit Pfad läuft er erst nach dem (Neu-)Start.
   Result.ServerFound := (Path <> '') or (Bundled <> '');
@@ -887,6 +918,12 @@ end;
 function TFakeEnvironment.ShowIndexGaps: Boolean;
 begin
   Inc(GapsShown);
+  Result := True;
+end;
+
+function TFakeEnvironment.ShowResolution: Boolean;
+begin
+  Inc(ResolutionShown);
   Result := True;
 end;
 
@@ -998,6 +1035,34 @@ begin
     Assert.IsTrue(mFake.ErrorInsight);
     Assert.IsTrue(mController.Apply(TAtlasSetupFix.ShowIndexGaps));
     Assert.AreEqual(1, mFake.GapsShown);
+    Assert.IsTrue(mController.ShowResolution);
+    Assert.AreEqual(1, mFake.ResolutionShown);
+  finally
+    mController.Free;
+  end;
+end;
+
+procedure TAtlasSetupControllerTests.ResolutionFollowsTheSnapshot;
+var
+  mFake: TFakeEnvironment;
+  mEnvironment: IAtlasSetupEnvironment;
+  mController: TAtlasSetupController;
+  mDone, mTotal, mBefore: Integer;
+begin
+  mFake := TFakeEnvironment.Create;
+  mEnvironment := mFake;
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  try
+    Assert.IsFalse(mController.Resolution.HasOpen, 'vor der ersten Prüfung');
+    mController.Refresh;
+    mController.Progress(mDone, mBefore);
+    mFake.Resolution.Usages := 200;
+    mFake.Resolution.Open := 50;
+    mFake.Resolution.Percent := 75;
+    mController.Refresh;
+    mController.Progress(mDone, mTotal);
+    Assert.AreEqual(75, mController.Resolution.Percent);
+    Assert.AreEqual(mBefore, mTotal, 'kein eigener Punkt');
   finally
     mController.Free;
   end;

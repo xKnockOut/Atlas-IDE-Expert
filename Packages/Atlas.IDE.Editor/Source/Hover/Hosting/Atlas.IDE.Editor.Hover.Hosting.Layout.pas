@@ -1262,6 +1262,7 @@ begin
   Header;
   Declaration;
   Bindings;
+  Effects;
   Description;
   EventBindings;
   Raises;

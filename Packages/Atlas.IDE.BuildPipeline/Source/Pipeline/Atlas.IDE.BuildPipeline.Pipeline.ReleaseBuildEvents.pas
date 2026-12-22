@@ -9,7 +9,9 @@
 /// - BuildEventUnchecked: copy, xcopy, del, erase, move oder robocopy ohne Fehlerprüfung, mit Zeile im Ereignis.
 /// - BuildEventConfiguration: Das Ereignis steht nur in der geprüften Konfiguration oder nur in Debug (dieselbe
 ///   Plattform); unterschiedliche Befehle zählen nicht. Ohne Konfiguration Debug oder beim Build von Debug selbst
-///   kein Vergleich.</remarks>
+///   kein Vergleich.
+/// Der Abschnitt „Build-Ereignisse“ (….Pipeline.BuildEventsPage) prüft mit EventFindings einzelne Ereignisse und
+/// vergleicht in Debug mit der Release-Konfiguration.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents;
 
 interface
@@ -27,6 +29,10 @@ type
     /// <summary>Befunde zu den Build-Ereignissen von AOptions in der Reihenfolge der Ereignisse: je Ereignis Pfade,
     /// ungeprüfte Befehle, dann der Vergleich mit Debug.</summary>
     class function Findings(const AOptions: TAtlasReleaseOptions): TAtlasReleaseFindings; static;
+    /// <summary>Befunde zu einem Ereignis des Projekts AProject (.dproj) in der Konfiguration AConfiguration: Pfade,
+    /// ungeprüfte Befehle, dann der Vergleich mit AOther ('' = ohne Vergleich).</summary>
+    class function EventFindings(const AEvent: TAtlasReleaseBuildEvent; const AProject, AConfiguration,
+      AOther: string): TAtlasReleaseFindings; static;
   end;
 
 implementation
@@ -52,36 +58,43 @@ begin
   Result := Copy(AProject, 1, LastDelimiter('\/', AProject) - 1);
 end;
 
-/// <summary>Wird der Vergleich mit Debug gebraucht (Debug vorhanden, Build nicht von Debug)?</summary>
-function ComparesWithDebug(const AOptions: TAtlasReleaseOptions): Boolean;
+/// <summary>Vergleichskonfiguration des Release-Wächters: Debug, wenn vorhanden und nicht selbst gebaut; sonst ''.
+/// </summary>
+function GuardOther(const AOptions: TAtlasReleaseOptions): string;
 begin
-  Result := AOptions.HasDebugConfiguration and not SameText(AOptions.Configuration,
-    TAtlasReleaseOptions.cDebugConfiguration);
+  Result := '';
+  if AOptions.HasDebugConfiguration and not SameText(AOptions.Configuration,
+    TAtlasReleaseOptions.cDebugConfiguration) then
+  begin
+    Result := TAtlasReleaseOptions.cDebugConfiguration;
+  end;
 end;
 
-/// <summary>Befund, wenn AEvent nur in einer der beiden Konfigurationen steht; sonst False.</summary>
-function ConfigurationFinding(const AOptions: TAtlasReleaseOptions; const AEvent: TAtlasReleaseBuildEvent;
-  out AFinding: TAtlasReleaseFinding): Boolean;
+/// <summary>Befund, wenn AEvent nur in einer der Konfigurationen AConfiguration und AOther steht; leer, wenn in
+/// beiden oder keiner, und ohne AOther.</summary>
+function ConfigurationFindings(const AEvent: TAtlasReleaseBuildEvent; const AConfiguration,
+  AOther: string): TAtlasReleaseFindings;
 var
-  mInRelease: Boolean;
+  mHere: Boolean;
+  mItem: TAtlasReleaseFinding;
 begin
-  mInRelease := Trim(AEvent.Command) <> '';
-  Result := ComparesWithDebug(AOptions) and (mInRelease <> (Trim(AEvent.DebugCommand) <> ''));
-  if not Result then
+  Result := nil;
+  mHere := Trim(AEvent.Command) <> '';
+  if (AOther = '') or (mHere = (Trim(AEvent.OtherCommand) <> '')) then
   begin
     Exit;
   end;
-  if mInRelease then
+  if mHere then
   begin
-    AFinding := EventFinding(TAtlasReleaseIssue.BuildEventConfiguration, AEvent, AOptions.Configuration);
-    AFinding.Detail := TAtlasReleaseOptions.cDebugConfiguration;
+    mItem := EventFinding(TAtlasReleaseIssue.BuildEventConfiguration, AEvent, AConfiguration);
+    mItem.Detail := AOther;
   end
   else
   begin
-    AFinding := EventFinding(TAtlasReleaseIssue.BuildEventConfiguration, AEvent,
-      TAtlasReleaseOptions.cDebugConfiguration);
-    AFinding.Detail := AOptions.Configuration;
+    mItem := EventFinding(TAtlasReleaseIssue.BuildEventConfiguration, AEvent, AOther);
+    mItem.Detail := AConfiguration;
   end;
+  Result := [mItem];
 end;
 
 /// <summary>Befunde im Befehl von AEvent: Pfade außerhalb von AFolder und ungeprüfte Dateibefehle.</summary>
@@ -112,19 +125,18 @@ end;
 class function TAtlasReleaseBuildEvents.Findings(const AOptions: TAtlasReleaseOptions): TAtlasReleaseFindings;
 var
   mEvent: TAtlasReleaseBuildEvent;
-  mItem: TAtlasReleaseFinding;
-  mFolder: string;
 begin
   Result := nil;
-  mFolder := ProjectFolder(AOptions.Project);
   for mEvent in AOptions.BuildEvents do
   begin
-    Result := Result + CommandFindings(mEvent, mFolder);
-    if ConfigurationFinding(AOptions, mEvent, mItem) then
-    begin
-      Result := Result + [mItem];
-    end;
+    Result := Result + EventFindings(mEvent, AOptions.Project, AOptions.Configuration, GuardOther(AOptions));
   end;
+end;
+
+class function TAtlasReleaseBuildEvents.EventFindings(const AEvent: TAtlasReleaseBuildEvent; const AProject,
+  AConfiguration, AOther: string): TAtlasReleaseFindings;
+begin
+  Result := CommandFindings(AEvent, ProjectFolder(AProject)) + ConfigurationFindings(AEvent, AConfiguration, AOther);
 end;
 
 end.

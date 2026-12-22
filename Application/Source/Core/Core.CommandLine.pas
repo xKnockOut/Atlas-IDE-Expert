@@ -136,6 +136,7 @@
 ///   --fail-on &lt;Prozent&gt;   mit --doc-coverage Untergrenze (z. B. 80): darunter Exit-Code 1
 ///   --doc-visibility &lt;S&gt;  mit --doc-coverage gezählte Sichtbarkeit: published, public (Standard), protected
 ///                         (jeweils mit den sichtbareren) oder all (jede Sichtbarkeit, #4023)
+///   --doc-limit &lt;Zahl&gt;    mit --doc-coverage Höchstzahl der Lücken im Bericht (Standard 20); 0 = alle (#4023)
 /// Leck-Rückspiel (#3840):
 ///   --leak-gaps &lt;Bericht&gt; Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1): ordnet die Stapel den Create-Stellen
 ///   im
@@ -340,6 +341,9 @@ type
     DocCoverageTarget: string;
     /// <summary>--doc-visibility: Sichtbarkeit für --doc-coverage wie angegeben (#4023); '' = public.</summary>
     DocVisibilityText: string;
+    /// <summary>--doc-limit: Höchstzahl der Lücken im Bericht von --doc-coverage wie angegeben (#4023);
+    /// '' = 20.</summary>
+    DocLimitText: string;
     /// <summary>--leak-gaps: Leckbericht des Leck-Rückspiels (#3840); '' = keiner.</summary>
     LeakGapsFile: string;
     /// <summary>--rule-gaps: Compilerausgabe für die Regellücken (#3933); '' = keine.</summary>
@@ -815,7 +819,7 @@ begin
     StringOption('--export-scip', @AOptions.ExportScipFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
-    StringOption('--doc-visibility', @AOptions.DocVisibilityText),
+    StringOption('--doc-visibility', @AOptions.DocVisibilityText), StringOption('--doc-limit', @AOptions.DocLimitText),
     StringOption('--rule-gaps', @AOptions.RuleGapsFile), StringOption('--rule-gaps-store', @AOptions.RuleGapsStore),
     StringOption('--run-corpus', @AOptions.RunCorpusFile),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),

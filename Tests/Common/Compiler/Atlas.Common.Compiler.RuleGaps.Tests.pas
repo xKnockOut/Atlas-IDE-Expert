@@ -15,6 +15,9 @@ type
     /// <summary>Meldung mit Regel, aber ohne Befund: Lücke mit Stelle, Ausschnitt, Version und Datum.</summary>
     [Test]
     procedure MessageWithoutFindingIsGap;
+    /// <summary>Die Lücke nennt die Produktnummer, auch wenn der Bau die BDS-Version angibt.</summary>
+    [Test]
+    procedure DelphiVersionIsProductNumber;
     /// <summary>Befund einer zugeordneten Regel im Zeilenfenster derselben Datei deckt die Meldung.</summary>
     [Test]
     procedure FindingOfMappedRuleCoversMessage;
@@ -99,6 +102,12 @@ begin
   Assert.AreEqual('Foo(Bar);', mGaps[0].Snippet);
   Assert.AreEqual('12', mGaps[0].DelphiVersion);
   Assert.AreEqual(Double(cNow), Double(mGaps[0].Date), 0.0001);
+end;
+
+procedure TRuleGapsTests.DelphiVersionIsProductNumber;
+begin
+  Assert.AreEqual('13', TRuleGaps.Compare([Explanation('E9999', 'C:\Src\Main.pas', 12, nil)], nil, '37.0',
+    cNow)[0].DelphiVersion);
 end;
 
 procedure TRuleGapsTests.FindingOfMappedRuleCoversMessage;

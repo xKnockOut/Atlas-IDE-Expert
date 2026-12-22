@@ -100,9 +100,9 @@ type
     property DiagramAllowed: Boolean read FDiagramAllowed write SetDiagramAllowed;
     /// <summary>Zeigt gerade das Aufrufdiagramm statt des Baums.</summary>
     property ShowsDiagram: Boolean read GetShowsDiagram write SetShowsDiagram;
-    /// <summary>Gehört die Datei zu einem Projekt der Gruppe („Nur Projekt-Units“)? nil: alle.</summary>
-    // lsp-ignore: write-only-property -- reicht nur an das Diagramm weiter
-    property IsProjectFile: TFunc<string, Boolean> write SetIsProjectFile;
+    /// <summary>Gehört die Datei zu einem Projekt der Gruppe („Nur Projekt-Units“)? nil: alle. Nur schreibbar, der
+    /// Wert liegt im Diagramm.</summary>
+    property IsProjectFile: TFunc<string, Boolean> write SetIsProjectFile; // lsp-ignore: write-only-property
     /// <summary>Gezeigte Richtung.</summary>
     property Direction: TAtlasHierarchyDirection read FDirection;
     /// <summary>Steuerelemente des Diagramms.</summary>

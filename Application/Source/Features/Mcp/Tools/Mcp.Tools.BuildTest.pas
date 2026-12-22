@@ -11,7 +11,7 @@ uses
   Mcp.Tools.Context;
 
 /// <summary>Meldet get_last_build, get_last_tests, build_project, run_tests, get_profile, get_mutants,
-/// suggest_test_cases, explain_compiler_message und get_last_selftest an.</summary>
+/// suggest_test_cases, explain_compiler_message, find_rule_gaps und get_last_selftest an.</summary>
 procedure RegisterBuildTestTools(const AContext: TMcpToolContext);
 
 implementation
@@ -32,6 +32,7 @@ begin
   AddGetMutants(AContext);
   AddSuggestTestCases(AContext);
   AddExplainCompilerMessage(AContext);
+  AddFindRuleGaps(AContext);
   AddGetLastSelfTest(AContext);
 end;
 

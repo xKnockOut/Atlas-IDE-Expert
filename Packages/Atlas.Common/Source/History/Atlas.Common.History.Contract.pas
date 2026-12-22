@@ -152,6 +152,19 @@ type
     Path: string;
     /// <summary>Höchstzahl der Commits (1–200).</summary>
     Limit: Integer;
+    /// <summary>Nur die erste Elternlinie: Ein Merge zählt mit seinem Unterschied zum Hauptzweig („seit welchem
+    /// Pull Request“) statt der Commits des Branchs.</summary>
+    FirstParent: Boolean;
+    /// <summary>Commit, ab dem die Suche rückwärts läuft; '' = heutiger Stand. Zum Fortsetzen Start des Ergebnisses.
+    /// </summary>
+    Start: string;
+    /// <summary>So viele Commits ab Start sind schon geprüft; zum Fortsetzen Checked des Ergebnisses.</summary>
+    Skip: Integer;
+    /// <summary>Zeitgrenze in ms, danach kommt das bisherige Ergebnis; 0 = nur das Zeitlimit der
+    /// Versionsverwaltung. Ein Stück der Suche wird immer fertig.</summary>
+    TimeLimitMs: Integer;
+    /// <summary>Abbruch durch den Client; nil = nie.</summary>
+    Cancelled: TFunc<Boolean>;
   end;
 
   /// <summary>Vorkommen des Suchtexts, die ein Commit in einer Datei hinzugefügt bzw. entfernt hat.</summary>
@@ -179,14 +192,37 @@ type
     function Moved: Boolean;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Warum die Suche im Verlauf vor dem ältesten Commit endete: None = alle geprüft.</summary>
+  TTextHistoryStop = (None, Limit, TimeLimit, Cancelled);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Ergebnis der Suche im Verlauf, auch ein Teil davon (Stop).</summary>
+  TTextHistoryResult = record
+    /// <summary>Treffer, neueste zuerst.</summary>
+    Commits: TArray<TTextHistoryCommit>;
+    /// <summary>Commit, ab dem gesucht wurde; '' ohne Commit.</summary>
+    Start: string;
+    /// <summary>Geprüfte Commits ab Start, samt den übersprungenen der Anfrage.</summary>
+    Checked: Integer;
+    /// <summary>Commits ab Start, die zur Anfrage gehören (ohne Merges bzw. erste Elternlinie, bei einem Pfad nur
+    /// dessen Commits).</summary>
+    Total: Integer;
+    ElapsedMs: Int64;
+    Stop: TTextHistoryStop;
+    /// <summary>Flacher Klon: Commits vor seiner Grenze fehlen.</summary>
+    Shallow: Boolean;
+  end;
+
   /// <summary>Versionsverwaltung der Suche im Verlauf (#2289); nur Git (git log -S bzw. -G). Die Umsetzung des
-  /// Hosts bietet sie zusätzlich zu ISymbolHistoryVcs an (Supports). Startet einen Prozess: nur aus einem
-  /// Arbeitsthread aufrufen.</summary>
+  /// Hosts bietet sie zusätzlich zu ISymbolHistoryVcs an (Supports). Startet Prozesse: nur aus einem Arbeitsthread
+  /// aufrufen.</summary>
   ITextHistoryVcs = interface
     ['{7C3E9A14-5B2D-4F81-9E60-2A8D4C1B7F35}']
-    /// <summary>Commits zu AQuery, neueste zuerst, mit den Vorkommen je Datei. False ohne Git, bei ungültiger
-    /// Anfrage oder wenn git scheitert bzw. das Zeitlimit überschreitet.</summary>
-    function TextLog(const AQuery: TTextHistoryQuery; out ACommits: TArray<TTextHistoryCommit>): Boolean;
+    /// <summary>Commits zu AQuery, neueste zuerst, mit den Vorkommen je Datei; an einer Grenze oder nach einem
+    /// Abbruch die bis dahin gefundenen (AResult.Stop). False ohne Git, bei ungültiger Anfrage oder wenn git
+    /// scheitert.</summary>
+    function TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
   end;
 
   TSymbolHistory = record
@@ -194,7 +230,9 @@ type
     /// <summary>"changed", "introduced", "renamed", "moved".</summary>
     class function EventKey(AKind: TSymbolEventKind): string; static;
     /// <summary>"", "limit", "timeLimit", "cancelled", "hops", "noHistory", "failed".</summary>
-    class function StopKey(AStop: TSymbolHistoryStop): string; static;
+    class function StopKey(AStop: TSymbolHistoryStop): string; overload; static;
+    /// <summary>"", "limit", "timeLimit", "cancelled".</summary>
+    class function StopKey(AStop: TTextHistoryStop): string; overload; static;
   end;
 
 implementation
@@ -260,6 +298,21 @@ begin
       Result := 'failed';
   else
     Result := '';
+  end;
+end;
+
+class function TSymbolHistory.StopKey(AStop: TTextHistoryStop): string;
+begin
+  Result := '';
+  case AStop of
+    TTextHistoryStop.None:
+      ;
+    TTextHistoryStop.Limit:
+      Result := StopKey(TSymbolHistoryStop.Limit);
+    TTextHistoryStop.TimeLimit:
+      Result := StopKey(TSymbolHistoryStop.TimeLimit);
+    TTextHistoryStop.Cancelled:
+      Result := StopKey(TSymbolHistoryStop.Cancelled);
   end;
 end;
 

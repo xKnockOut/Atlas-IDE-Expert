@@ -66,8 +66,15 @@ Zurück zum [README](../../../README_DE.md)
 - „Issue anlegen …“ aus dem Editor (Auswahl bzw. TODO unter dem Cursor, Fundstelle, Methode, Branch, Codeausschnitt als eigenes Häkchen) und aus Befunden der Atlas-Prüfung
 - mit Vorschau vor dem Senden
 - danach `// TODO ATL-130: …` im Code, Kennung in der Zwischenablage
+- Fehler-Issue aus einem Absturz- oder Leckbericht und aus der Exception-Leiste (#2643):
+  - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, ohne Adressen, Zahlen und Pfade
+  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt; der volle Stapel eingeklappt
+  - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (`build.sourceInfo`) geht vor dem der Arbeitskopie
+  - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
+  - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
+  - Zeile „Ähnlich:“ mit bis zu drei Issues zu derselben Exception-Klasse und Routine; die Suche läuft im Hintergrund, ein Klick öffnet das Issue
 
-Einstellungen: `issues.create`, `issues.create.includeCode`
+Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`
 
 ### Beginnen, Beenden, Kommentieren
 

@@ -48,7 +48,8 @@ type
   end;
 
   /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
-  /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Texte zum Ergebnis.</summary>
+  /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Vorwahl für Fehler über
+  /// TAtlasBugDrafts, Texte zum Ergebnis.</summary>
   TAtlasNewIssueRules = class(TInterfacedObject, IAtlasNewIssueRules)
   public
     /// <inheritdoc/>
@@ -72,6 +73,10 @@ type
     function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
     /// <inheritdoc/>
     function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+    /// <inheritdoc/>
+    function BugType(const ATypes: TArray<string>): string;
+    /// <inheritdoc/>
+    function BugForm(const AForms: TArray<TAtlasIssueForm>): Integer;
     /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
     class function ResultTextOf(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
       static;
@@ -83,6 +88,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
@@ -283,6 +289,16 @@ begin
   else
     Result := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreachable);
   end;
+end;
+
+function TAtlasNewIssueRules.BugType(const ATypes: TArray<string>): string;
+begin
+  Result := TAtlasBugDrafts.BugTypeOf(ATypes);
+end;
+
+function TAtlasNewIssueRules.BugForm(const AForms: TArray<TAtlasIssueForm>): Integer;
+begin
+  Result := TAtlasBugDrafts.BugFormOf(AForms);
 end;
 
 end.
