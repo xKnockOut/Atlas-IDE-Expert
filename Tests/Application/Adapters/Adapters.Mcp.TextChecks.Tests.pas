@@ -16,6 +16,9 @@ type
     procedure PassesArgumentsAndFindings;
     [Test]
     procedure PassesActions;
+    /// <summary>CheckOver reicht den Index und die Treffer durch (#3637).</summary>
+    [Test]
+    procedure PassesIndexOfCheckOver;
   end;
 
 implementation
@@ -25,6 +28,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
   Mcp.Contract.TextChecks,
   Rules.Contract.Api,
   Adapters.Mcp.TextChecks;
@@ -38,8 +43,11 @@ type
     Text: string;
     Project: string;
     StartLine: Integer;
+    Index: ISymbolIndex;
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+      const ASettings: TServerSettings): TArray<TRuleFinding>;
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
   end;
@@ -55,6 +63,13 @@ begin
   Result[0] := Default(TRuleFinding);
   Result[0].RuleId := 'fake-rule';
   Result[0].Message := 'Treffer';
+end;
+
+function TFakeTextChecks.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+  const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Index := AIndex;
+  Result := Check(AFileName, ARelativePath, AText, ASettings);
 end;
 
 function TFakeTextChecks.Actions(const AFileName, ARelativePath, AText: string;
@@ -108,6 +123,25 @@ begin
   Assert.AreEqual(3, mFake.StartLine);
   Assert.AreEqual(1, Integer(Length(mActions)));
   Assert.AreEqual('Korrektur', mActions[0].Title);
+end;
+
+procedure TMcpTextChecksAdapterTests.PassesIndexOfCheckOver;
+var
+  mFake: TFakeTextChecks;
+  mRules: IRuleTextChecks;
+  mAdapter: IMcpTextChecks;
+  mIndex: ISymbolIndex;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFake := TFakeTextChecks.Create;
+  mRules := mFake;
+  mAdapter := TMcpTextChecksAdapter.Create(mRules);
+  mIndex := TSymbolIndex.Create;
+  mFindings := mAdapter.CheckOver(mIndex, 'C:\P\U.pas', 'U.pas', 'unit U;', TServerSettings.Default);
+  Assert.IsTrue(mFake.Index = mIndex);
+  Assert.AreEqual('U.pas', mFake.RelativePath);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('fake-rule', mFindings[0].RuleId);
 end;
 
 initialization

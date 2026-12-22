@@ -192,6 +192,9 @@ type
     /// <summary>Meldung der Prüfungen am fertigen Baum (Pascal.SyntaxChecks): Der Baum ist an der Stelle
     /// vollständig, Regeln dürfen ihm dort trauen.</summary>
     TreeIntact: Boolean;
+    /// <summary>Ungelöster Merge-Konflikt (#1892): StartPos bis EndPos umfassen den ganzen Block, der Baum enthält
+    /// dessen eigene Fassung. Als Befund meldet ihn die Regel merge-conflict-marker, nicht syntax.</summary>
+    Conflict: Boolean;
   end;
 
   /// <summary>Ergebnis des Parsers. Besitzt alle Knoten.</summary>
@@ -245,6 +248,9 @@ type
     /// <summary>Codezeilen der Datei bis zum Ende der Wurzel (abschließendes end.) wie CodeLines; 0 ohne Wurzel. Das
     /// misst metric-unit-length, und „Unit aufteilen“ vergleicht es mit derselben Grenze (#4158).</summary>
     function UnitCodeLines: Integer;
+    /// <summary>Bereiche der ungelösten Merge-Konflikte in Dateireihenfolge (#1892); nil ohne. Dort steht im Baum die
+    /// eigene Fassung.</summary>
+    function ConflictRanges: TArray<TTextRange>;
     /// <summary>Bezeichner, auf dem APosition steht oder direkt hinter dem sie steht (Cursor am Wortende); -1 ohne
     /// Bezeichner und für C in ^C (#862). Binär gesucht (#1323).</summary>
     function IdentifierAt(const APosition: TTextPosition): Integer;
@@ -769,6 +775,20 @@ begin
     if Result and (AToken.Offset >= mSkip.StartOffset) and (AToken.Offset < mSkip.EndOffset) then
     begin
       Result := False;
+    end;
+  end;
+end;
+
+function TSyntaxTree.ConflictRanges: TArray<TTextRange>;
+var
+  mDiagnostic: TSyntaxDiagnostic;
+begin
+  Result := nil;
+  for mDiagnostic in FDiagnostics do
+  begin
+    if mDiagnostic.Conflict then
+    begin
+      Result := Result + [TTextRange.Create(mDiagnostic.StartPos, mDiagnostic.EndPos)];
     end;
   end;
 end;

@@ -8,7 +8,9 @@
 ///   UnknownVariable nennt eine Variable, die sich nicht auflösen lässt.
 /// - Shorten kürzt lange Pfade für die Anzeige in der Mitte: Wurzel (Laufwerk, \\Rechner\Freigabe oder
 ///   $(Name)) und erster Ordner vorn, „…“, so viele Ordner vor dem Dateinamen wie passen, etwa
-///   C:\Projekte\…\Core\Atlas.Core.Notes.Store.pas oder $(BDS)\…\vcl\Vcl.Controls.pas.</remarks>
+///   C:\Projekte\…\Core\Atlas.Core.Notes.Store.pas oder $(BDS)\…\vcl\Vcl.Controls.pas.
+/// - Distinguish stellt gleichnamigen Dateien einer Liste den nächsten Ordner voran, der sie unterscheidet, etwa
+///   vcl\Vcl.Controls.pas; liegen gleiche Ordner dazwischen, Haupt\…\Vcl.Controls.pas.</remarks>
 unit Atlas.Text.PortablePaths;
 
 interface
@@ -44,6 +46,10 @@ type
     /// Wurzel), „…“ und so viele Ordner vor dem Dateinamen wie passen; passt nicht einmal der Dateiname, „…“ und das
     /// Ende. Kürzere Pfade und AMaxLength unter 4 lassen APath unverändert.</summary>
     class function Shorten(const APath: string; AMaxLength: Integer): string; static;
+    /// <summary>Je Pfad aus APaths der Dateiname, bei gleichnamigen Dateien mit dem nächsten Ordner davor, der sie von
+    /// allen anderen unterscheidet („…“ für gleiche Ordner dazwischen). Verglichen wird ohne Rücksicht auf Groß- und
+    /// Kleinschreibung und Trenner; dieselbe Datei mehrfach zählt einmal.</summary>
+    class function Distinguish(const APaths: TArray<string>): TArray<string>; static;
   end;
 
 implementation
@@ -311,6 +317,76 @@ begin
   else
   begin
     Result := ExpandFileName(IncludeTrailingPathDelimiter(AFolder) + mPath);
+  end;
+end;
+
+/// <summary>Zahl gleicher Teile von A und B vom Ende her, ohne Rücksicht auf Groß- und Kleinschreibung.</summary>
+function EqualTail(const A, B: TArray<string>): Integer;
+begin
+  Result := 0;
+  while (Result < Length(A)) and (Result < Length(B)) and SameText(A[High(A) - Result], B[High(B) - Result]) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+/// <summary>So viele Teile vom Ende des Pfads AIndex aus APaths (an "\" zerlegt) unterscheiden ihn von allen
+/// anderen; 1 = der Dateiname reicht.</summary>
+function DistinctTail(const APaths: TArray<TArray<string>>; AIndex: Integer): Integer;
+var
+  mParts, mOther: TArray<string>;
+  mEqual: Integer;
+begin
+  Result := 1;
+  mParts := APaths[AIndex];
+  for mOther in APaths do
+  begin
+    mEqual := EqualTail(mParts, mOther);
+    // Dieselbe Datei (auch der Eintrag selbst) unterscheidet nichts.
+    if (mEqual >= Result) and not ((mEqual = Length(mParts)) and (mEqual = Length(mOther))) then
+    begin
+      Result := mEqual + 1;
+    end;
+  end;
+  if Result > Length(mParts) then
+  begin
+    Result := Length(mParts);
+  end;
+end;
+
+class function TPortablePaths.Distinguish(const APaths: TArray<string>): TArray<string>;
+var
+  mPaths: TArray<TArray<string>>;
+  mParts: TArray<string>;
+  mIndex, mCount: Integer;
+  mSeparator: string;
+begin
+  Result := nil;
+  SetLength(mPaths, Length(APaths));
+  for mIndex := 0 to High(APaths) do
+  begin
+    mPaths[mIndex] := Unified(APaths[mIndex]).Split(['\']);
+  end;
+  SetLength(Result, Length(APaths));
+  for mIndex := 0 to High(APaths) do
+  begin
+    if APaths[mIndex] = '' then
+    begin
+      Continue;
+    end;
+    mParts := mPaths[mIndex];
+    mCount := DistinctTail(mPaths, mIndex);
+    Result[mIndex] := mParts[High(mParts)];
+    if mCount = 1 then
+    begin
+      Continue;
+    end;
+    mSeparator := PartsOf(APaths[mIndex]).Separator;
+    if mCount > 2 then
+    begin
+      Result[mIndex] := cEllipsis + mSeparator + Result[mIndex];
+    end;
+    Result[mIndex] := mParts[Length(mParts) - mCount] + mSeparator + Result[mIndex];
   end;
 end;
 

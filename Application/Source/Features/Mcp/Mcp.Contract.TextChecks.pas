@@ -1,8 +1,9 @@
 ﻿/// <summary>Was die prüfenden MCP-Werkzeuge vom Server brauchen: die Prüfregeln über einen Text.</summary>
 /// <remarks>
 /// Was get_diagnostics, hook_check, check_code, apply_code_action und explain_finding vom Server brauchen: die
-/// Prüfregeln über einen Text. Der Host verbindet es mit Rules (Adapters.Mcp.TextChecks) und bindet dabei Regeln,
-/// Projekt und Symbole je Datei; die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+/// Prüfregeln über einen Text, get_merge_risks (#3637) auch gegen eine Kopie des Index. Der Host verbindet es mit
+/// Rules (Adapters.Mcp.TextChecks) und bindet dabei Regeln, Projekt und Symbole je Datei; die MCP-Werkzeuge kennen
+/// nur diese Unit.</remarks>
 unit Mcp.Contract.TextChecks;
 
 interface
@@ -11,7 +12,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.CodeActions.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Contract;
 
 type
   IMcpTextChecks = interface
@@ -21,6 +23,10 @@ type
     /// </summary>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
+    /// Stand, get_merge_risks #3637).</summary>
+    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+      const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <summary>Korrekturen und Unterdrückungen der Treffer in ARange samt try/finally um Create-Zuweisungen der
     /// Startzeile (#42), geprüft wie Check.</summary>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;

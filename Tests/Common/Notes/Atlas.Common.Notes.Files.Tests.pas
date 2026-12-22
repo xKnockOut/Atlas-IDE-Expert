@@ -30,6 +30,9 @@ type
     /// </summary>
     [Test]
     procedure ParseBookmarksResolvesPaths;
+    /// <summary>#3337: Variablen des Bibliothekspfads kommen mit der Umgebung der IDE zum Server.</summary>
+    [Test]
+    procedure ParseBookmarksKnowsEnvironment;
     /// <summary>Nur Notizbücher, deren Projekt unter der Wurzel liegt; der Ordner bleibt unverändert.</summary>
     [Test]
     procedure ReadNoteBooksKeepsProjectsUnderRoot;
@@ -134,6 +137,18 @@ begin
   Assert.IsTrue(mMarks[2].Orphaned, 'unbekannte Variable');
   Assert.AreEqual(0, Integer(Length(TCodeMarkFiles.ParseBookmarks('{"format":3,"bookmarks":[]}', FFolder, nil,
     False))));
+end;
+
+procedure TCodeMarkFilesTests.ParseBookmarksKnowsEnvironment;
+var
+  mMarks: TArray<TCodeMark>;
+begin
+  // PATH gibt es unter Windows und Linux.
+  mMarks := TCodeMarkFiles.ParseBookmarks('{"format":2,"bookmarks":[' +
+    '{"id":"b1","name":"Lib","file":"$(PATH)/a.pas","line":1}]}', FFolder, nil, True);
+  Assert.AreEqual(1, Integer(Length(mMarks)));
+  Assert.IsFalse(mMarks[0].Orphaned);
+  Assert.IsFalse(mMarks[0].FileName.Contains('$('), mMarks[0].FileName);
 end;
 
 procedure TCodeMarkFilesTests.ReadNoteBooksKeepsProjectsUnderRoot;

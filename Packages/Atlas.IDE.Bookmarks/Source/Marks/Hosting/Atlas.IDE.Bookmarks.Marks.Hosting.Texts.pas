@@ -23,7 +23,8 @@ type
     BookmarkGroupsMenuRemoveDone, BookmarkGroupsMenuDelete, NotesTipRemind, NotesTipDue, NotesDialogRemind,
     NotesRemindNone, NotesRemindDate, NotesRemindIssue, NotesRemindMerged, NotesRemindValueHint, TourBarPrevious,
     TourBarNext, TourBarEarlier, TourBarEdit, TourBarRemove, TourBarClose, TourBarPreviousHint, TourBarNextHint,
-    TourBarEarlierHint, TourBarEditHint, TourBarRemoveHint, TourBarCloseHint, TourDialogTitle);
+    TourBarEarlierHint, TourBarEditHint, TourBarRemoveHint, TourBarCloseHint, TourDialogTitle,
+    NotesTipLineChanged);
 
   TAtlasMarksViewTexts = class
   public
@@ -109,7 +110,8 @@ const
      'Erklärtext dieses Schritts ändern',
      'Diesen Schritt aus dem Rundgang entfernen',
      'Rundgang beenden (Esc)',
-     'Code-Rundgang'),
+     'Code-Rundgang',
+     'Zeile geändert'),
     ('Note – %s, line %d',
      'Only for you: the note is not part of the source and never committed. Ctrl+Enter saves.',
      'Save',
@@ -178,7 +180,8 @@ const
      'Change the explanation of this step',
      'Remove this step from the tour',
      'End the tour (Esc)',
-     'Code tour'));
+     'Code tour',
+     'Line changed'));
 
 { TAtlasMarksViewTexts }
 

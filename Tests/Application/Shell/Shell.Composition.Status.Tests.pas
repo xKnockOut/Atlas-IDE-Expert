@@ -32,6 +32,9 @@ type
     procedure CompilerStatus(var AStatus: TServerStatus);
     procedure CheckStatus(var AStatus: TServerStatus; out AQueue: TWorkspaceCheckQueue);
     function IndexQueue: TIndexSchedulerQueue;
+    /// <summary>Antwort des Befehls atlas.server.indexCoverage von AReports als JSON-Text; ASection '' = ohne
+    /// Argument.</summary>
+    function AnswerOf(AReports: TShellStatusReports; const ASection: string): string;
     /// <summary>Markdown des Befehls atlas.server.indexCoverage von AReports.</summary>
     function ReportOf(AReports: TShellStatusReports): string;
   public
@@ -55,6 +58,10 @@ type
     /// "indexResolution", nach der Zählung mit.</summary>
     [Test]
     procedure StatusCountsResolutionInTheBackground;
+    /// <summary>atlas.server.indexCoverage mit section=resolution (#3958): erst "pending", nach der Zählung die Units
+    /// mit unaufgelösten Verwendungen; auch ohne index.coverage und mit dem Text eines geöffneten Dokuments.</summary>
+    [Test]
+    procedure IndexCoverageCommandReportsResolution;
   end;
 
 implementation
@@ -68,6 +75,9 @@ uses
   Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Atlas.Text.Json,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.JsonRpc.Statistics,
   Atlas.Common.JsonRpc.TracingTransport,
@@ -192,7 +202,7 @@ begin
   Result := Default(TIndexSchedulerQueue);
 end;
 
-function TShellStatusReportsTests.ReportOf(AReports: TShellStatusReports): string;
+function TShellStatusReportsTests.AnswerOf(AReports: TShellStatusReports; const ASection: string): string;
 var
   mCommands: TLspCommands;
   mArguments: TJSONArray;
@@ -203,17 +213,33 @@ begin
   try
     mCommands := TLspCommands.Create;
     mArguments := TJSONArray.Create;
+    if ASection <> '' then
+    begin
+      mArguments.AddElement(TJSONObject.Create.AddPair('section', ASection));
+    end;
     AReports.RegisterCommands(mCommands);
     mAnswer := mCommands.Execute(TShellStatusReports.cIndexCoverageCommand, mArguments);
     try
       Assert.IsTrue(mAnswer is TJSONObject);
-      Result := TJSONObject(mAnswer).GetValue<string>('markdown', '');
+      Result := mAnswer.ToJSON([]);
     finally
       mAnswer.Free;
     end;
   finally
     mArguments.Free;
     mCommands.Free;
+  end;
+end;
+
+function TShellStatusReportsTests.ReportOf(AReports: TShellStatusReports): string;
+var
+  mAnswer: TJSONObject;
+begin
+  mAnswer := TJsonRead.ParseObjectOrEmpty(AnswerOf(AReports, ''));
+  try
+    Result := TJsonRead.Text(mAnswer, 'markdown');
+  finally
+    mAnswer.Free;
   end;
 end;
 
@@ -352,6 +378,18 @@ begin
   Assert.IsFalse(Pos('`Ganz`', mText) > 0, mText);
 end;
 
+const
+  cSampleFile = 'C:\X\Offen.pas';
+  /// <summary>V, Lauf und Machwas; Machwas am Variant löst nicht auf.</summary>
+  cSampleText = 'unit Offen;'#10'interface'#10'implementation'#10'procedure Lauf(V: Variant);'#10'begin'#10 +
+    '  V.Machwas;'#10'  Lauf(V);'#10'end;'#10'end.';
+
+/// <summary>Projekt-Unit Offen für den Index.</summary>
+function SampleUnit: TUnitIndex;
+begin
+  Result := TIndexExtractor.ExtractText(cSampleText, cSampleFile, nil);
+end;
+
 /// <summary>Hat der Status von AReports den Schlüssel "indexResolution"?</summary>
 function HasResolution(AReports: TShellStatusReports): Boolean;
 var
@@ -387,6 +425,7 @@ begin
     begin
       Result := False;
     end;
+  mServices.Index.AddUnit(SampleUnit);
   mReports := nil;
   try
     mReports := TShellStatusReports.Create(mServices);
@@ -402,6 +441,36 @@ begin
     mReports.Free;
     mWorkspace.Free;
   end;
+end;
+
+procedure TShellStatusReportsTests.IndexCoverageCommandReportsResolution;
+const
+  cMaxWaitMs = 30000;
+  cStepMs = 20;
+var
+  mServices: TShellStatusServices;
+  mReports: TShellStatusReports;
+  mAnswer: string;
+  mWaited: Integer;
+begin
+  mServices := NewServices;
+  mServices.Index.AddUnit(SampleUnit);
+  // Nur geöffnet, nicht auf der Platte.
+  mServices.Documents.Open(TDocumentUris.FromPath(cSampleFile), 'pascal', 1, cSampleText);
+  mReports := TShellStatusReports.Create(mServices);
+  try
+    Assert.IsTrue(Pos('"state":"pending"', AnswerOf(mReports, 'resolution')) > 0);
+    mWaited := 0;
+    repeat
+      Sleep(cStepMs);
+      Inc(mWaited, cStepMs);
+      mAnswer := AnswerOf(mReports, 'resolution');
+    until (Pos('"state":"fresh"', mAnswer) > 0) or (mWaited >= cMaxWaitMs);
+  finally
+    mReports.Free;
+  end;
+  Assert.IsTrue(Pos('"state":"fresh"', mAnswer) > 0, mAnswer);
+  Assert.IsTrue(Pos('`Offen`', mAnswer) > 0, mAnswer);
 end;
 
 initialization

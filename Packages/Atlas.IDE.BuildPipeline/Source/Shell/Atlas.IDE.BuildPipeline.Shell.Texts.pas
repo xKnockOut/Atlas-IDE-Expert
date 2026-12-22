@@ -27,7 +27,8 @@ type
     SettingsBuildSourceInfo, SettingsBuildSourceInfoFile, SettingsBuildSourceInfoKey, SettingsBuildSourceInfoIncrement,
     CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject, SettingsBuildDelivery,
     SettingsBuildDeliveryChecks, CommandDelivery, SettingsReleaseCheckSbom, SettingsReleaseSbom,
-    SettingsReleaseSbomAfter, SettingsReleaseSbomFormat, SettingsReleaseCheckBuildEvents);
+    SettingsReleaseSbomAfter, SettingsReleaseSbomFormat, SettingsReleaseCheckBuildEvents,
+    SettingsBuildEventsView, CommandBuildEvents);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -106,7 +107,9 @@ const
      'Stückliste (SBOM) schreiben (build.sbom)',
      'nach jedem erfolgreichen Release-Build',
      'Format der Stückliste (build.sbomFormat)',
-     'Build-Ereignisse: absolute Pfade, ungeprüfte Dateibefehle, nur in Release oder nur in Debug'),
+     'Build-Ereignisse: absolute Pfade, ungeprüfte Dateibefehle, nur in Release oder nur in Debug',
+     'Befehl „Build-Ereignisse anzeigen“ anbieten (buildPipeline.buildEvents)',
+     'Build-Ereignisse anzeigen'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -168,7 +171,9 @@ const
      'Write the bill of materials (SBOM) (build.sbom)',
      'after every successful Release build',
      'Format of the bill of materials (build.sbomFormat)',
-     'Build events: absolute paths, unchecked file commands, only in Release or only in Debug'));
+     'Build events: absolute paths, unchecked file commands, only in Release or only in Debug',
+     'Offer the “Show build events” command (buildPipeline.buildEvents)',
+     'Show build events'));
 
 { TAtlasBuildPipelineShellTexts }
 

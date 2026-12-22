@@ -72,6 +72,8 @@ type
     /// <summary>Daten des Laufs.</summary>
     property Source: TScipExportSource read FSource;
   public
+    /// <summary>Export über die Daten aus ASource; Dokumente entstehen erst je Unit in Document.
+    /// Bibliotheks-Units und Dateien außerhalb von ASource.Files gelten als extern.</summary>
     constructor Create(const ASource: TScipExportSource);
     destructor Destroy; override;
     /// <summary>Dokument der Unit AUnit; False, wenn ihre Datei nicht lesbar ist.</summary>
