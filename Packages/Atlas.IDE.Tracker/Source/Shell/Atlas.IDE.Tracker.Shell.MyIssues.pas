@@ -166,7 +166,7 @@ begin
   mHooks := Default(TAtlasIdeIssuesHooks);
   mHooks.Provider := ProviderOf;
   mHooks.Transport := TAtlasTrackerShellLink.Transport;
-  mHooks.Credentials := TAtlasTrackerShellLink.EnterToken;
+  mHooks.Credentials := CredentialsOf;
   mHooks.TimeStatus := TimeStatus;
   mHooks.Settings := ShowTrackerSettings;
   mHooks.AssignProject := AssignProject;
