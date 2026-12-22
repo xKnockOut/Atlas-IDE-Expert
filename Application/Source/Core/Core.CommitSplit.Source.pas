@@ -45,7 +45,6 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.VersionControl.Repository.Contract.Staging,
-  Core.Bootstrap,
   Core.BreakingChange.Blocks;
 
 type
@@ -75,13 +74,35 @@ type
     HasOld: Boolean;
     /// <summary>Gibt es den neuen Stand?</summary>
     HasNew: Boolean;
+    /// <summary>Lassen sich die Zeilen nicht als Bytes teilen (UTF-16)? Dann zählt die Datei als Ganzes.</summary>
+    Whole: Boolean;
   end;
 
-/// <summary>Datei zu ATexts: Zeilen je vorhandenem Stand, ohne Zeilen, wenn einer davon binär ist.</summary>
+/// <summary>Endet eine Zeile von AText nur mit CR? Beim Anlegen der Commits zählen Zeilen bis zum LF.</summary>
+function HasLoneCr(const AText: string): Boolean;
+var
+  mPos: Integer;
+begin
+  mPos := AText.IndexOf(#13);
+  while (mPos >= 0) and (mPos + 1 < Length(AText)) and (AText.Chars[mPos + 1] = #10) do
+  begin
+    mPos := AText.IndexOf(#13, mPos + 1);
+  end;
+  Result := mPos >= 0;
+end;
+
+/// <summary>Zählt eine Datei mit dem Inhalt AText nur als Ganzes?</summary>
+function HasNoLines(const AText: string): Boolean;
+begin
+  Result := (Pos(#0, AText) > 0) or HasLoneCr(AText);
+end;
+
+/// <summary>Datei zu ATexts: Zeilen je vorhandenem Stand, ohne Zeilen, wenn einer davon nur als Ganzes zählt (binär,
+/// UTF-16, einzelne CR).</summary>
 function FileOf(const ATexts: TSplitTexts): TBreakingChangeFile;
 begin
   Result := ATexts.Entry;
-  if (Pos(#0, ATexts.Old) > 0) or (Pos(#0, ATexts.New) > 0) then
+  if ATexts.Whole or HasNoLines(ATexts.Old) or HasNoLines(ATexts.New) then
   begin
     Exit;
   end;
@@ -114,30 +135,48 @@ begin
   Result := mHash.HashAsString;
 end;
 
-/// <summary>ABytes der Datei AFileName als Text, dekodiert wie die Datei auf der Platte.</summary>
-function Decoded(const AFileName: string; const ABytes: TBytes): string;
+/// <summary>ABytes der Datei AFileName als Text, dekodiert wie die Datei auf der Platte; bei UTF-16 wird AWhole True.
+/// </summary>
+function Decoded(const AFileName: string; const ABytes: TBytes; var AWhole: Boolean): string;
 var
   mFormat: TFileFormat;
 begin
   Result := TFileEncoding.DecodeWithCodePage(ABytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+  if mFormat.Encoding in [TFileEncodingKind.Utf16LE, TFileEncodingKind.Utf16BE] then
+  begin
+    AWhole := True;
+  end;
 end;
 
 /// <summary>Stand der Datei AFileName in HEAD.</summary>
-function HeadText(const AVcs: IAtlasVersionControl; const AFileName: string; out AText: string): Boolean;
+function HeadText(const AVcs: IAtlasVersionControl; const AFileName: string; out AText: string;
+  var AWhole: Boolean): Boolean;
 var
   mBytes: TBytes;
 begin
   Result := AVcs.FileAt(AFileName, '', mBytes) = TAtlasVcsOutcome.Ok;
-  AText := Decoded(AFileName, mBytes);
+  AText := Decoded(AFileName, mBytes, AWhole);
 end;
 
 /// <summary>Stand der Datei AFileName im Index.</summary>
-function IndexText(const AStaging: IAtlasVcsStaging; const AFileName: string; out AText: string): Boolean;
+function IndexText(const AStaging: IAtlasVcsStaging; const AFileName: string; out AText: string;
+  var AWhole: Boolean): Boolean;
 var
   mBytes: TBytes;
 begin
   Result := AStaging.StagedContent(AFileName, mBytes) = TAtlasVcsOutcome.Ok;
-  AText := Decoded(AFileName, mBytes);
+  AText := Decoded(AFileName, mBytes, AWhole);
+end;
+
+/// <summary>Stand der Datei AFileName auf der Platte; False ohne die Datei.</summary>
+function DiskText(const AFileName: string; out AText: string; var AWhole: Boolean): Boolean;
+begin
+  Result := FileExists(AFileName);
+  AText := '';
+  if Result then
+  begin
+    AText := Decoded(AFileName, TFileEncoding.ReadAllBytes(AFileName), AWhole);
+  end;
 end;
 
 /// <summary>AOldPath, sonst APath.</summary>
@@ -161,8 +200,8 @@ begin
     Result.Entry.OldPath := AChange.OldPath;
   end;
   // Eine Kopie ist neu, ihre Vorlage bleibt stehen.
-  Result.HasOld := HeadText(AVcs, PathBefore(AChange.Path, Result.Entry.OldPath), Result.Old);
-  Result.HasNew := IndexText(AStaging, AChange.Path, Result.New);
+  Result.HasOld := HeadText(AVcs, PathBefore(AChange.Path, Result.Entry.OldPath), Result.Old, Result.Whole);
+  Result.HasNew := IndexText(AStaging, AChange.Path, Result.New, Result.Whole);
 end;
 
 /// <summary>Übriger Teil von AChange: Index gegen Platte.</summary>
@@ -176,8 +215,8 @@ begin
     Result.Entry.OldPath := AChange.OldPath;
   end;
   Result.HasOld := (AChange.Kind <> TAtlasVcsChangeKind.Untracked) and
-    IndexText(AStaging, PathBefore(AChange.Path, Result.Entry.OldPath), Result.Old);
-  Result.HasNew := TCoreBootstrap.ReadSourceText(AChange.Path, Result.New);
+    IndexText(AStaging, PathBefore(AChange.Path, Result.Entry.OldPath), Result.Old, Result.Whole);
+  Result.HasNew := DiskText(AChange.Path, Result.New, Result.Whole);
 end;
 
 /// <summary>Änderungen von Git; AStaged zählt die Dateien im Index am Anfang.</summary>
@@ -238,7 +277,7 @@ begin
     mTexts.HasOld := (mItem.Kind <> TChangedFileKind.Added) and
       AChanges.BaseText(PathBefore(mItem.Path, mTexts.Entry.OldPath), mTexts.Old);
     mTexts.HasNew := (mItem.Kind <> TChangedFileKind.Removed) and
-      TCoreBootstrap.ReadSourceText(mItem.Path, mTexts.New);
+      DiskText(mItem.Path, mTexts.New, mTexts.Whole);
     Result := Result + [mTexts];
   end;
 end;

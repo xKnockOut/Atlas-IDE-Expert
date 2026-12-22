@@ -67,6 +67,7 @@
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
+/// Commits aufteilen (IAtlasVcsCommitSplit, #2589): Atlas.VersionControl.Repository.Providers.Git.CommitSplit.
 /// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
 /// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
 /// Submodulen ist .git eine Datei mit "gitdir: …".</remarks>
@@ -78,8 +79,10 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Contract.Staging,
+  Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -174,7 +177,8 @@ type
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
+    IAtlasVcsCommitSplit)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -183,6 +187,7 @@ type
     FCommand: TAtlasVcsCommand;
     FHistoryPart: TAtlasGitHistoryPart;
     FComparisonPart: TAtlasGitComparisonPart;
+    FCommitSplitPart: TAtlasGitCommitSplitPart;
     /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>git status --porcelain=v2 als Head und Änderungen; AUntracked nimmt unversionierte Dateien mit. Failed
@@ -271,6 +276,8 @@ type
     /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
       implements IAtlasVcsComparison, IAtlasVcsStaging;
+    /// <summary>IAtlasVcsCommitSplit.</summary>
+    property CommitSplitPart: TAtlasGitCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
 
 implementation
@@ -361,6 +368,7 @@ begin
   FCommand := TAtlasVcsCommand.Create(ARunner, AExecutable, FRoot, ATimeoutMs);
   FHistoryPart := TAtlasGitHistoryPart.Create(Self, FRoot, FCommand);
   FComparisonPart := TAtlasGitComparisonPart.Create(Self, FRoot, FCommand);
+  FCommitSplitPart := TAtlasGitCommitSplitPart.Create(Self, FRoot, GitDir(FRoot), ARunner, AExecutable);
 end;
 
 constructor TAtlasGitVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -371,6 +379,7 @@ end;
 
 destructor TAtlasGitVersionControl.Destroy;
 begin
+  FreeAndNil(FCommitSplitPart);
   FreeAndNil(FComparisonPart);
   FreeAndNil(FHistoryPart);
   FCommand.Free;

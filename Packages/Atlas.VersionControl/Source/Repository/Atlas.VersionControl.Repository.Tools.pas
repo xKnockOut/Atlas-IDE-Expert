@@ -86,6 +86,9 @@ type
     /// ATimeoutMs, gestartet über ARunner.</summary>
     constructor Create(const ARunner: IAtlasVcsRunner; const AExecutable, AWorkingDir: string;
       ATimeoutMs: Cardinal);
+    /// <summary>Startet das Programm und liefert die ganze Antwort samt Exit-Code und stderr; ToolMissing ohne
+    /// Programm.</summary>
+    function Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
     /// <summary>Startet das Programm; Outcome Failed bei Exit-Code ungleich 0, ToolMissing ohne Programm.</summary>
     function Run(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>Wie Run für einen Aufruf, der mit dem Server spricht (fetch, pull, push, svn update): LoginNeeded,
@@ -393,16 +396,21 @@ begin
   FTimeoutMs := ATimeoutMs;
 end;
 
+function TAtlasVcsCommand.Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
+begin
+  if (FExecutable = '') or (FRunner = nil) then
+  begin
+    Exit(TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing, 0, nil));
+  end;
+  Result := FRunner.Run(FExecutable, AArguments, FWorkingDir, FTimeoutMs);
+end;
+
 function TAtlasVcsCommand.Run(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
 var
   mAnswer: TAtlasVcsRunResult;
 begin
   AOutput := nil;
-  if (FExecutable = '') or (FRunner = nil) then
-  begin
-    Exit(TAtlasVcsOutcome.ToolMissing);
-  end;
-  mAnswer := FRunner.Run(FExecutable, AArguments, FWorkingDir, FTimeoutMs);
+  mAnswer := Answer(AArguments);
   Result := mAnswer.Outcome;
   if (Result = TAtlasVcsOutcome.Ok) and (mAnswer.ExitCode <> 0) then
   begin
@@ -420,11 +428,7 @@ var
   mAnswer: TAtlasVcsRunResult;
 begin
   AOutput := nil;
-  if (FExecutable = '') or (FRunner = nil) then
-  begin
-    Exit(TAtlasVcsOutcome.ToolMissing);
-  end;
-  mAnswer := FRunner.Run(FExecutable, AArguments, FWorkingDir, FTimeoutMs);
+  mAnswer := Answer(AArguments);
   Result := TAtlasVcsServerAccess.OutcomeOf(AKind, mAnswer);
   if Result = TAtlasVcsOutcome.Ok then
   begin

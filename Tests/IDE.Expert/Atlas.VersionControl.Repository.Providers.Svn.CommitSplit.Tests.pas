@@ -1,0 +1,302 @@
+﻿unit Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests;
+
+// Änderungen auf Änderungslisten verteilen und zurücknehmen mit echtem svn (#2589): Datei mit Blöcken für zwei Commits,
+// umbenannte, nicht versionierte und schon eingeordnete Dateien, zweiter Lauf, Fehler mitten im Lauf. Fehlt svn, enden
+// die Tests ohne Prüfung.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.CommitSplit;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.VersionControl')]
+  TAtlasSvnCommitSplitTests = class
+  private
+    FFolder: string;
+    FWorkingCopy: string;
+    FSvn: string;
+    FRunner: IAtlasVcsRunner;
+    FSplit: IAtlasVcsCommitSplit;
+    FPlan: TAtlasVcsSplitPlan;
+    function Svn(const AArguments: TArray<string>): string;
+    procedure Write(const AName, AText: string);
+    /// <summary>Nimmt AName mit je einem Block für die Commits ACommits in den Plan auf.</summary>
+    procedure Plan(const AName, AOldName: string; const ACommits: TArray<Integer>);
+    /// <summary>Überträgt vier Dateien und ändert sie; Notiz.txt ist neu und nicht versioniert.</summary>
+    procedure ChangeFiles;
+    /// <summary>Listen und ihre Dateien, je Zeile "Liste|Datei", sortiert: svn nennt sie in beliebiger Folge.
+    /// </summary>
+    function Lists: string;
+    function Apply(AProblem: TAtlasVcsSplitProblem): TAtlasVcsSplitResult;
+    procedure ExpectUndo(AProblem: TAtlasVcsSplitProblem);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure FilesGoToListsAndBack;
+    /// <summary>Eine eigene Liste des Benutzers und eine nicht versionierte Datei bleiben, wie sie sind.</summary>
+    [Test]
+    procedure ForeignListsAndNewFilesStayOut;
+    [Test]
+    procedure SecondRunReplacesLists;
+    [Test]
+    procedure RevertedFileIsRefused;
+    [Test]
+    procedure FailureRestoresFormerLists;
+    [Test]
+    procedure ListNames;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  System.Generics.Collections,
+  Atlas.Core.VersionControl.TestSupport,
+  Atlas.VersionControl.Repository.Internals.SvnParser,
+  Atlas.VersionControl.Repository.Providers.Svn,
+  Atlas.VersionControl.Repository.Providers.Svn.CommitSplit,
+  Core.VersionControl.TestSupport,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform;
+
+{ TAtlasSvnCommitSplitTests }
+
+function TAtlasSvnCommitSplitTests.Svn(const AArguments: TArray<string>): string;
+begin
+  Result := Exec(FRunner, FSvn, AArguments, FWorkingCopy);
+end;
+
+procedure TAtlasSvnCommitSplitTests.Write(const AName, AText: string);
+begin
+  TFile.WriteAllBytes(TPath.Combine(FWorkingCopy, AName), TEncoding.UTF8.GetBytes(AText));
+end;
+
+procedure TAtlasSvnCommitSplitTests.Setup;
+begin
+  FPlan := Default(TAtlasVcsSplitPlan);
+  FSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  if SvnAdminOf(FSvn) = '' then
+  begin
+    FSvn := '';
+    Exit;
+  end;
+  FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Split-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  ForceDirectories(FFolder);
+  FWorkingCopy := TPath.Combine(FFolder, 'wc');
+  FRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  CreateSvnWorkingCopy(FRunner, FSvn, FFolder, TPath.Combine(FFolder, 'ablage'), FWorkingCopy);
+  FSplit := TAtlasSvnVersionControl.Create(FWorkingCopy, FRunner, FSvn) as IAtlasVcsCommitSplit;
+end;
+
+procedure TAtlasSvnCommitSplitTests.TearDown;
+begin
+  FSplit := nil;
+  FRunner := nil;
+  if FFolder <> '' then
+  begin
+    RemoveFolder(FFolder);
+  end;
+  FFolder := '';
+  FWorkingCopy := '';
+  FSvn := '';
+  FPlan := Default(TAtlasVcsSplitPlan);
+end;
+
+procedure TAtlasSvnCommitSplitTests.Plan(const AName, AOldName: string; const ACommits: TArray<Integer>);
+var
+  mFile: TAtlasVcsSplitFile;
+  mIndex: Integer;
+begin
+  mFile := Default(TAtlasVcsSplitFile);
+  mFile.Path := TPath.Combine(FWorkingCopy, AName);
+  if AOldName <> '' then
+  begin
+    mFile.OldPath := TPath.Combine(FWorkingCopy, AOldName);
+  end;
+  SetLength(mFile.Blocks, Length(ACommits));
+  for mIndex := 0 to High(ACommits) do
+  begin
+    mFile.Blocks[mIndex].Commit := ACommits[mIndex];
+  end;
+  FPlan.Files := FPlan.Files + [mFile];
+end;
+
+procedure TAtlasSvnCommitSplitTests.ChangeFiles;
+begin
+  Write('Kasse.pas', 'unit Kasse;'#10);
+  Write('a@2.pas', 'unit a;'#10);
+  Write('Alt.pas', 'unit Alt;'#10);
+  Write('Eigen.pas', 'unit Eigen;'#10);
+  Svn(['add', '-q', 'Kasse.pas', 'a@2.pas@', 'Alt.pas', 'Eigen.pas']);
+  Svn(['commit', '-q', '-m', 'Start', '--username', 'atlas']);
+  Svn(['update', '-q']);
+  Write('Kasse.pas', 'unit KASSE;'#10);
+  Write('a@2.pas', 'unit A;'#10);
+  Write('Eigen.pas', 'unit EIGEN;'#10);
+  Svn(['move', '-q', 'Alt.pas', 'Laden.pas']);
+  Write('Notiz.txt', 'neu'#10);
+  Svn(['changelist', '-q', 'Meine', 'Eigen.pas']);
+  FPlan.Messages := ['Zweite zuerst'#10'Rest', 'Laden'];
+  Plan('Kasse.pas', '', [1, 0]);
+  Plan('a@2.pas', '', [1]);
+  Plan('Laden.pas', 'Alt.pas', [1]);
+end;
+
+function TAtlasSvnCommitSplitTests.Lists: string;
+var
+  mPath: TAtlasSvnListedPath;
+  mLines: TArray<string>;
+begin
+  mLines := nil;
+  for mPath in TAtlasSvnParser.ParseChangeLists(Svn(['status', '--xml']), FWorkingCopy) do
+  begin
+    if mPath.ChangeList <> '' then
+    begin
+      mLines := mLines + [mPath.ChangeList + '|' + ExtractFileName(mPath.Path)];
+    end;
+  end;
+  TArray.Sort<string>(mLines);
+  Result := string.Join(#10, mLines);
+end;
+
+function TAtlasSvnCommitSplitTests.Apply(AProblem: TAtlasVcsSplitProblem): TAtlasVcsSplitResult;
+begin
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.Apply(FPlan, Result));
+  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, Result.Problem, Result.Details);
+end;
+
+procedure TAtlasSvnCommitSplitTests.ExpectUndo(AProblem: TAtlasVcsSplitProblem);
+var
+  mState, mDone: TAtlasVcsSplitProblem;
+begin
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.UndoState(mState));
+  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mState);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.Undo(mDone));
+  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mDone);
+end;
+
+procedure TAtlasSvnCommitSplitTests.FilesGoToListsAndBack;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ExpectUndo(TAtlasVcsSplitProblem.Nothing);
+  ChangeFiles;
+  mResult := Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('Atlas 1: Zweite zuerst,Atlas 2: Laden', string.Join(',', mResult.Commits));
+  Assert.AreEqual('Atlas 1: Zweite zuerst|Kasse.pas'#10'Atlas 2: Laden|Alt.pas'#10'Atlas 2: Laden|Laden.pas'#10 +
+    'Atlas 2: Laden|a@2.pas'#10'Meine|Eigen.pas', Lists);
+  ExpectUndo(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('Meine|Eigen.pas', Lists);
+end;
+
+procedure TAtlasSvnCommitSplitTests.ForeignListsAndNewFilesStayOut;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeFiles;
+  FPlan.Files := nil;
+  FPlan.Messages := ['Alles'];
+  ForceDirectories(TPath.Combine(FWorkingCopy, 'neu'));
+  Write('neu/Tief.txt', 'neu'#10);
+  Plan('Eigen.pas', '', [0]);
+  Plan('Notiz.txt', '', [0]);
+  Plan('neu' + PathDelim + 'Tief.txt', '', [0]);
+  Plan('Kasse.pas', '', [TAtlasVcsSplitBlock.cNoCommit]);
+  mResult := Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(3, Integer(Length(mResult.Skipped)));
+  Assert.AreEqual('Tief.txt', ExtractFileName(mResult.Skipped[2]));
+  Assert.AreEqual(0, Integer(Length(mResult.Commits)));
+  Assert.AreEqual('Meine|Eigen.pas', Lists);
+end;
+
+procedure TAtlasSvnCommitSplitTests.SecondRunReplacesLists;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeFiles;
+  Apply(TAtlasVcsSplitProblem.None);
+  FPlan.Files := nil;
+  FPlan.Messages := ['Nur Kasse'];
+  Plan('Kasse.pas', '', [0]);
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('Atlas 1: Nur Kasse|Kasse.pas'#10'Meine|Eigen.pas', Lists);
+end;
+
+procedure TAtlasSvnCommitSplitTests.RevertedFileIsRefused;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeFiles;
+  Svn(['revert', '-q', 'Kasse.pas']);
+  mResult := Apply(TAtlasVcsSplitProblem.Changed);
+  Assert.AreEqual(-1, mResult.FailedCommit);
+  Assert.AreEqual('Meine|Eigen.pas', Lists);
+end;
+
+procedure TAtlasSvnCommitSplitTests.FailureRestoresFormerLists;
+const
+  cStatus = '<status><target path="."><entry path="A.pas"><wc-status item="modified"/></entry></target>' +
+    '<changelist name="Atlas 1: Vorher"><entry path="B.pas"><wc-status item="modified"/></entry></changelist></status>';
+var
+  mRunner: TVcsPartRunner;
+  mKeep: IAtlasVcsRunner;
+  mSplit: IAtlasVcsCommitSplit;
+  mPlan: TAtlasVcsSplitPlan;
+  mResult: TAtlasVcsSplitResult;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mKeep := mRunner;
+  mRunner.Answer('status', cStatus);
+  mRunner.Fail('Atlas 1: Neu');
+  mPlan := Default(TAtlasVcsSplitPlan);
+  mPlan.Messages := ['Neu'];
+  SetLength(mPlan.Files, 1);
+  mPlan.Files[0].Path := Under('A.pas');
+  SetLength(mPlan.Files[0].Blocks, 1);
+  mSplit := TAtlasSvnVersionControl.Create(Root, mKeep, 'svn') as IAtlasVcsCommitSplit;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mSplit.Apply(mPlan, mResult));
+  Assert.AreEqual<TAtlasVcsSplitProblem>(TAtlasVcsSplitProblem.Rejected, mResult.Problem);
+  Assert.AreEqual(0, mResult.FailedCommit);
+  Assert.AreEqual(0, Integer(Length(mResult.Commits)));
+  Assert.AreEqual(5, Integer(Length(mRunner.Calls)));
+  Assert.EndsWith('--remove B.pas@', mRunner.Calls[1]);
+  Assert.EndsWith('--remove A.pas@', mRunner.Calls[3]);
+  Assert.EndsWith('Atlas 1: Vorher B.pas@', mRunner.Calls[4]);
+end;
+
+procedure TAtlasSvnCommitSplitTests.ListNames;
+begin
+  Assert.AreEqual('Atlas 3: Titel', TAtlasSvnCommitSplitPart.ListName(2, 'Titel '#10#10'Text'));
+  Assert.AreEqual('Atlas 1:', Trim(TAtlasSvnCommitSplitPart.ListName(0, '')));
+  Assert.AreEqual(TAtlasSvnCommitSplitPart.cMaxTitle + Integer(Length('Atlas 1: ')),
+    Integer(Length(TAtlasSvnCommitSplitPart.ListName(0, StringOfChar(Char('x'), 200)))));
+  Assert.IsTrue(TAtlasSvnCommitSplitPart.IsOwnList('Atlas 12: Titel'));
+  Assert.IsFalse(TAtlasSvnCommitSplitPart.IsOwnList('Atlas: Titel'));
+  Assert.IsFalse(TAtlasSvnCommitSplitPart.IsOwnList('Atlas neu: Titel'));
+  Assert.IsFalse(TAtlasSvnCommitSplitPart.IsOwnList('Meine'));
+  Assert.IsFalse(TAtlasSvnCommitSplitPart.IsOwnList(''));
+end;
+
+end.

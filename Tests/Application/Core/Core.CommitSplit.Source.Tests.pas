@@ -38,6 +38,9 @@ type
     procedure NewDeletedAndBinaryFiles;
     [Test]
     procedure OnlyLineEndsIsWholeBlock;
+    /// <summary>UTF-16 und Zeilen, die nur mit CR enden, lassen sich nicht zeilenweise auf Commits verteilen.</summary>
+    [Test]
+    procedure FilesWithoutByteLinesAreWhole;
     [Test]
     procedure RenamedInIndexKeepsOldPath;
     [Test]
@@ -195,6 +198,23 @@ begin
   Assert.AreEqual(1, Integer(Length(mState.Input.Blocks)));
   Assert.AreEqual(0, mState.Input.Blocks[0].NewCount);
   Assert.AreEqual(2, Integer(Length(mState.Input.Files[0].NewLines)));
+end;
+
+procedure TCommitSplitSourceTests.FilesWithoutByteLinesAreWhole;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Alt.pas', 'unit Alt;'#13'// neu'#13#10'end.'#10);
+  TFile.WriteAllBytes(TPath.Combine(FFolder, 'Breit.pas'), TEncoding.Unicode.GetPreamble +
+    TEncoding.Unicode.GetBytes('unit Breit;'#13#10'end.'#13#10));
+  mState := Load;
+  Assert.AreEqual(2, Integer(Length(mState.Input.Blocks)));
+  Assert.AreEqual(0, mState.Input.Blocks[0].NewCount);
+  Assert.AreEqual(0, mState.Input.Blocks[1].NewCount);
 end;
 
 procedure TCommitSplitSourceTests.RenamedInIndexKeepsOldPath;

@@ -38,6 +38,16 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
+  /// <summary>Ein Eintrag aus svn status mit seiner Änderungsliste (#2589).</summary>
+  TAtlasSvnListedPath = record
+    /// <summary>Vollständiger Pfad.</summary>
+    Path: string;
+    /// <summary>Name der Änderungsliste; '' ohne.</summary>
+    ChangeList: string;
+    /// <summary>Kennt svn die Datei (auch neu, gelöscht oder verschoben)?</summary>
+    Versioned: Boolean;
+  end;
+
   TAtlasSvnInfo = record
     /// <summary>Wurzel der Arbeitskopie (wcroot-abspath).</summary>
     Root: string;
@@ -66,6 +76,9 @@ type
     /// <summary>Ausgabe von "svn status --xml"; relative Pfade gelten unter ARoot. Unveränderte, ignorierte
     /// und externe Einträge entfallen.</summary>
     class function ParseStatus(const AText, ARoot: string): TArray<TAtlasVcsChange>; static;
+    /// <summary>Alle Einträge aus svn status --xml mit ihrer Änderungsliste (#2589), auch unveränderte Dateien, die nur
+    /// wegen ihrer Liste genannt werden.</summary>
+    class function ParseChangeLists(const AText, ARoot: string): TArray<TAtlasSvnListedPath>; static;
     /// <summary>Ausgabe von "svn blame --xml".</summary>
     class function ParseBlame(const AText: string): TArray<TAtlasVcsBlameLine>; static;
     /// <summary>Ausgabe von "svn blame -g --xml" (#2588): Ursprung der Zeile ALine mit Revision, Autor, Zeit und Pfad,
@@ -249,8 +262,6 @@ type
     /// <summary>Nimmt den Eintrag FPath mit dem Stand AItem (Eigenschaften AProps) auf; AMovedFrom ist der bisherige
     /// Pfad nach svn move, sonst ''.</summary>
     procedure AddChange(const AItem, AProps, AMovedFrom: string);
-    /// <summary>APath aus der Ausgabe als vollständiger Pfad.</summary>
-    function Full(const APath: string): string;
   strict protected
     procedure OnStart; override;
     procedure OnEnd; override;
@@ -259,6 +270,21 @@ type
   public
     constructor Create(const ARoot: string);
     property Changes: TArray<TAtlasVcsChange> read FChanges;
+  end;
+
+  /// <summary>Einträge und Änderungslisten aus svn status --xml.</summary>
+  TSvnChangeListScan = class(TSvnXmlScan)
+  strict private
+    FRoot, FPath, FChangeList: string;
+    FPaths: TArray<TAtlasSvnListedPath>;
+  strict protected
+    procedure OnStart; override;
+    procedure OnEnd; override;
+  public
+    /// <summary>Leser für eine Ausgabe, deren Pfade unter ARoot gelten.</summary>
+    constructor Create(const ARoot: string);
+    /// <summary>Gelesene Einträge.</summary>
+    property Paths: TArray<TAtlasSvnListedPath> read FPaths;
   end;
 
   TSvnLogScan = class(TSvnXmlScan)
@@ -504,7 +530,8 @@ begin
   end;
 end;
 
-function TSvnStatusScan.Full(const APath: string): string;
+/// <summary>APath aus der Ausgabe von svn in der Wurzel ARoot als vollständiger Pfad.</summary>
+function FullSvnPath(const ARoot, APath: string): string;
 begin
   // Absolute Pfade (bei absolutem Ziel) bleiben, relative gelten unter der Wurzel.
   if IsAbsolutePath(APath) then
@@ -513,7 +540,7 @@ begin
   end
   else
   begin
-    Result := VcsFullPath(FRoot, APath);
+    Result := VcsFullPath(ARoot, APath);
   end;
 end;
 
@@ -526,16 +553,56 @@ begin
   begin
     Exit;
   end;
-  mChange.Path := Full(FPath);
+  mChange.Path := FullSvnPath(FRoot, FPath);
   mChange.OldPath := '';
   if AMovedFrom <> '' then
   begin
-    mChange.OldPath := Full(AMovedFrom);
+    mChange.OldPath := FullSvnPath(FRoot, AMovedFrom);
   end;
   mChange.Kind := mKind;
   mChange.Staged := False;
   mChange.Unstaged := True;
   FChanges := FChanges + [mChange];
+end;
+
+{ TSvnChangeListScan }
+
+constructor TSvnChangeListScan.Create(const ARoot: string);
+begin
+  inherited Create;
+  FRoot := ARoot;
+end;
+
+procedure TSvnChangeListScan.OnStart;
+const
+  cNotVersioned: array[0..3] of string = ('unversioned', 'ignored', 'none', 'external');
+var
+  mPath: TAtlasSvnListedPath;
+begin
+  if FReader.Name = 'changelist' then
+  begin
+    FChangeList := FReader.Attr('name');
+  end
+  else if FReader.Name = 'entry' then
+  begin
+    FPath := FReader.Attr('path');
+  end
+  else if (FReader.Name = 'wc-status') and (FPath <> '') then
+  begin
+    mPath.Path := FullSvnPath(FRoot, FPath);
+    mPath.ChangeList := FChangeList;
+    mPath.Versioned := IndexStr(FReader.Attr('item'), cNotVersioned) < 0;
+    FPaths := FPaths + [mPath];
+    FPath := '';
+  end;
+end;
+
+procedure TSvnChangeListScan.OnEnd;
+begin
+  if FReader.Name = 'changelist' then
+  begin
+    FChangeList := '';
+  end;
 end;
 
 { TSvnLogScan }
@@ -1077,6 +1144,19 @@ begin
     end;
   end;
   Result := string.Join('/', mParts);
+end;
+
+class function TAtlasSvnParser.ParseChangeLists(const AText, ARoot: string): TArray<TAtlasSvnListedPath>;
+var
+  mScan: TSvnChangeListScan;
+begin
+  mScan := TSvnChangeListScan.Create(ARoot);
+  try
+    mScan.Run(AText);
+    Result := mScan.Paths;
+  finally
+    mScan.Free;
+  end;
 end;
 
 class function TAtlasSvnParser.ParseStatus(const AText, ARoot: string): TArray<TAtlasVcsChange>;

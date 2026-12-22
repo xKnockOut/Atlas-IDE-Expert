@@ -1,0 +1,105 @@
+﻿/// <summary>Nicht übertragene Änderungen auf mehrere Commits bzw. Änderungslisten verteilen und zurücknehmen (#2589).
+/// </summary>
+/// <remarks>
+/// Ohne VCL und Open Tools API. Der Plan nennt je geänderter Datei alle Änderungsblöcke und zu jedem den Commit; er
+/// kommt aus dem Vorschlag des Servers (atlas.server.commitSplit) und dem, was der Benutzer daran geändert hat. Git legt
+/// Commits an, SVN Änderungslisten je Datei. Dateien im Arbeitsverzeichnis ändert keine der Methoden.</remarks>
+unit Atlas.VersionControl.Repository.Contract.CommitSplit;
+
+interface
+
+uses
+  Atlas.VersionControl.Repository.Contract;
+
+type
+  /// <summary>Ein Änderungsblock: im Ausgangsstand (Git: Index, SVN: BASE) ab OldStart OldCount Zeilen, auf der Platte
+  /// ab NewStart NewCount Zeilen, 0-basiert.</summary>
+  TAtlasVcsSplitBlock = record
+    /// <summary>Erste Zeile im Ausgangsstand.</summary>
+    OldStart: Integer;
+    /// <summary>Zeilen im Ausgangsstand.</summary>
+    OldCount: Integer;
+    /// <summary>Erste Zeile auf der Platte.</summary>
+    NewStart: Integer;
+    /// <summary>Zeilen auf der Platte.</summary>
+    NewCount: Integer;
+    /// <summary>Index des Commits; cNoCommit: bleibt übrig.</summary>
+    Commit: Integer;
+  public const
+    /// <summary>Der Block wird nicht übernommen.</summary>
+    cNoCommit = -1;
+  end;
+
+  /// <summary>Eine geänderte Datei mit allen Blöcken, aufsteigend. Eine Datei ohne Zeilen (binär, nur Zeilenenden) hat
+  /// einen Block mit 0 Zeilen.</summary>
+  TAtlasVcsSplitFile = record
+    /// <summary>Vollständiger Pfad.</summary>
+    Path: string;
+    /// <summary>Bisheriger vollständiger Pfad einer umbenannten Datei, sonst ''.</summary>
+    OldPath: string;
+    /// <summary>Alle Blöcke der Datei.</summary>
+    Blocks: TArray<TAtlasVcsSplitBlock>;
+  end;
+
+  /// <summary>Verteilung der Änderungen.</summary>
+  TAtlasVcsSplitPlan = record
+    /// <summary>Nachrichten der Commits in ihrer Reihenfolge, Zeilen durch LF getrennt.</summary>
+    Messages: TArray<string>;
+    /// <summary>Der erste Commit ist der Index, wie er ist (nur Git); er hat keine Blöcke in Files.</summary>
+    StagedFirst: Boolean;
+    /// <summary>Geänderte Dateien gegenüber dem Index bzw. BASE.</summary>
+    Files: TArray<TAtlasVcsSplitFile>;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Warum nichts angelegt bzw. zurückgenommen wurde. None: gelungen. Changed: Die Dateien passen nicht mehr
+  /// zum Plan. Busy: Merge, Rebase oder ein anderer Vorgang läuft. NoCommit: Das Repository hat noch keinen Commit.
+  /// Rejected: git bzw. svn hat abgelehnt, etwa ein Hook. HookChanged: Ein Hook hat den Inhalt eines Commits geändert.
+  /// NotRestored: abgelehnt, und auch der alte Stand ließ sich nicht wiederherstellen; er steht in der Sicherung.
+  /// NotLatest: Seit dem Aufteilen gibt es einen neueren Commit. Published: Ein Commit ist schon übertragen.
+  /// IndexChanged: Seit dem Aufteilen wurde etwas ausgewählt (git add). Nothing: Es gibt nichts zurückzunehmen.
+  /// </summary>
+  TAtlasVcsSplitProblem = (None, Changed, Busy, NoCommit, Rejected, HookChanged, NotRestored, NotLatest, Published,
+    IndexChanged, Nothing);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Ergebnis von Apply.</summary>
+  TAtlasVcsSplitResult = record
+    /// <summary>Git: Hashes der neuen Commits. SVN: Namen der Änderungslisten. Leer mit Problem.</summary>
+    Commits: TArray<string>;
+    /// <summary>Grund, wenn nichts angelegt wurde; dann ist außer bei NotRestored alles wie vorher.</summary>
+    Problem: TAtlasVcsSplitProblem;
+    /// <summary>Index des Commits, an dem es scheiterte; -1 ohne.</summary>
+    FailedCommit: Integer;
+    /// <summary>Meldung von git bzw. svn bei Rejected; kann Pfade enthalten, gehört nie ins Protokoll.</summary>
+    Details: string;
+    /// <summary>SVN: Dateien, die außen vor blieben: nicht versioniert oder schon in einer eigenen Änderungsliste.
+    /// Vollständige Pfade.</summary>
+    Skipped: TArray<string>;
+  end;
+
+  /// <summary>Verteilen und zurücknehmen. Git und SVN bieten diese Schnittstelle zusätzlich zu IAtlasVersionControl
+  /// (Supports). Jede Methode startet Prozesse, Apply auch Hooks: nur aus einem Hintergrund-Thread aufrufen. Outcome ist
+  /// nur dann nicht Ok, wenn git bzw. svn fehlt oder nicht antwortet; alles andere steht im Problem.</summary>
+  IAtlasVcsCommitSplit = interface
+    ['{4F1B7A92-3C5E-4D0B-A6F8-9E27D1C3B054}']
+    /// <summary>Legt die Commits bzw. Änderungslisten zu APlan an. Git sichert vorher Index und Arbeitsverzeichnis
+    /// samt neuer Dateien unter cAtlasVcsSplitBackupRef und stellt nach einem Fehler HEAD und Index wieder her.</summary>
+    function Apply(const APlan: TAtlasVcsSplitPlan; out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
+    /// <summary>Ob sich das letzte Aufteilen zurücknehmen lässt: None, sonst der Grund.</summary>
+    function UndoState(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+    /// <summary>Nimmt das letzte Aufteilen zurück. Git: HEAD und Index wie vorher, nur unter den Bedingungen von
+    /// UndoState. SVN: entfernt die angelegten Änderungslisten.</summary>
+    function Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+  end;
+
+const
+  /// <summary>Sicherung von Git: Commit mit dem Arbeitsverzeichnis samt neuer Dateien, Eltern sind HEAD und der Index
+  /// von vorher. Nur in dieser Arbeitskopie sichtbar.</summary>
+  cAtlasVcsSplitBackupRef = 'refs/worktree/atlas/split-backup';
+  /// <summary>Letzter Commit des Aufteilens.</summary>
+  cAtlasVcsSplitResultRef = 'refs/worktree/atlas/split-result';
+
+implementation
+
+end.

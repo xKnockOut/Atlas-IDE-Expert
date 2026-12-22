@@ -78,6 +78,8 @@
 ///                Abzweigpunkt: log --stop-on-copy -q --xml -r 1:HEAD -l 1
 ///                ^/&lt;Pfad&gt;@HEAD (erste Revision des Branchs = Kopie)
 ///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;
+/// Änderungen auf Änderungslisten verteilen (IAtlasVcsCommitSplit, #2589), ohne Server:
+/// Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.
 /// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
 /// svn switch schreiben die Datenbank.</remarks>
 unit Atlas.VersionControl.Repository.Providers.Svn;
@@ -88,8 +90,10 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Internals.SvnParser,
+  Atlas.VersionControl.Repository.Providers.Svn.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -240,7 +244,7 @@ type
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsCommitSplit)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = TAtlasSvnHistoryPart.cMessageBatch;
@@ -251,6 +255,7 @@ type
     FWorkingCopyPart: TAtlasSvnWorkingCopyPart;
     FHistoryPart: TAtlasSvnHistoryPart;
     FComparisonPart: TAtlasSvnComparisonPart;
+    FCommitSplitPart: TAtlasSvnCommitSplitPart;
     /// <summary>Gefragter Ordner unter der Wurzel ('' = Wurzel, #3410). Branch-Ordner und Pfad werden je Aufruf
     /// neu gelesen: switch ändert sie.</summary>
     FScope: string;
@@ -333,6 +338,8 @@ type
       IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview;
     /// <summary>IAtlasVcsComparison.</summary>
     property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart implements IAtlasVcsComparison;
+    /// <summary>IAtlasVcsCommitSplit.</summary>
+    property CommitSplitPart: TAtlasSvnCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
 
 implementation
@@ -403,6 +410,7 @@ begin
   FWorkingCopyPart := TAtlasSvnWorkingCopyPart.Create(Self, FRoot, FRunner, FCommand);
   FHistoryPart := TAtlasSvnHistoryPart.Create(Self, FRoot, FScope, FRunner, FCommand);
   FComparisonPart := TAtlasSvnComparisonPart.Create(Self, FRoot, FRunner, FCommand, FScope);
+  FCommitSplitPart := TAtlasSvnCommitSplitPart.Create(Self, FRoot, FRunner, AExecutable);
 end;
 
 constructor TAtlasSvnVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -413,6 +421,7 @@ end;
 
 destructor TAtlasSvnVersionControl.Destroy;
 begin
+  FreeAndNil(FCommitSplitPart);
   FreeAndNil(FComparisonPart);
   FreeAndNil(FHistoryPart);
   FreeAndNil(FWorkingCopyPart);
