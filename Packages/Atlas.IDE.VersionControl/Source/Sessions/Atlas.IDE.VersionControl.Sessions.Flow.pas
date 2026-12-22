@@ -10,6 +10,8 @@
 /// - Ein losgelöster HEAD (Rebase, Bisect) speichert, ist aber kein Branch: Wer auf denselben Branch zurückkommt, wird
 ///   nicht gefragt.
 /// - Ein Stand ohne offene Dateien ersetzt keine gespeicherte Sitzung.
+/// - Ein kurzer Abstecher auch nicht: Wer das Angebot nicht beantwortet und im Branch keine Datei öffnet oder schließt,
+///   hat dort noch die Dateien des vorigen Branchs offen.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Flow;
 
@@ -46,6 +48,10 @@ type
     FSeen: TAtlasBranchSession;
     FConfirmed: TAtlasBranchSession;
     FDetached: Boolean;
+    /// <summary>Angebot steht, der Benutzer hat noch nicht geantwortet.</summary>
+    FOffered: Boolean;
+    /// <summary>Stand des Editors beim Angebot.</summary>
+    FArrived: TAtlasBranchSession;
     /// <summary>Speichert den bestätigten Stand unter dem jetzigen Branch und vergisst ihn; ohne offene Dateien bleibt
     /// die gespeicherte Sitzung.</summary>
     procedure SaveConfirmed;
@@ -84,6 +90,20 @@ type
   end;
 
 implementation
+
+/// <summary>Sind in A und B dieselben Dateien in derselben Reihenfolge offen?</summary>
+function SameFiles(const A, B: TAtlasBranchSessionFiles): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(A) = Length(B);
+  mIndex := 0;
+  while Result and (mIndex < Length(A)) do
+  begin
+    Result := SameText(A[mIndex].FileName, B[mIndex].FileName);
+    Inc(mIndex);
+  end;
+end;
 
 { TAtlasBranchSessionFlow }
 
@@ -140,6 +160,7 @@ begin
   FGroup := '';
   FBranch := '';
   FDetached := False;
+  FOffered := False;
 end;
 
 procedure TAtlasBranchSessionFlow.SaveNow;
@@ -157,6 +178,7 @@ begin
   end
   else if Save(mSession) then
   begin
+    FOffered := False;
     Tell(TAtlasBranchSessionNewsKind.Saved, Length(mSession.Files), 0);
   end
   else
@@ -194,8 +216,11 @@ begin
 end;
 
 procedure TAtlasBranchSessionFlow.SaveConfirmed;
+var
+  mWorked: Boolean;
 begin
-  if (FConfirmed.Files <> nil) and TAtlasBranchSessionPlan.ShouldSave(FServices.Mode(), True, FBranch) then
+  mWorked := (FConfirmed.Files <> nil) and not (FOffered and SameFiles(FConfirmed.Files, FArrived.Files));
+  if mWorked and TAtlasBranchSessionPlan.ShouldSave(FServices.Mode(), True, FBranch) then
   begin
     // Scheitert das Speichern, steht es im Protokoll; der Wechsel geht weiter.
     Save(FConfirmed);
@@ -213,13 +238,18 @@ begin
   mOld := FBranch;
   SaveConfirmed;
   FBranch := ABranch;
+  FOffered := False;
   mHave := TryLoad(mSession, mMissing);
   case TAtlasBranchSessionPlan.OnSwitch(FServices.Mode(), True, mOld, ABranch, mHave) of
     TAtlasBranchSessionAction.None:
       // Aus oder keine Sitzung: Der Editor bleibt, wie er ist.
       Exit;
     TAtlasBranchSessionAction.Ask:
-      Tell(TAtlasBranchSessionNewsKind.Offer, Length(mSession.Files), mMissing);
+      begin
+        FOffered := True;
+        FArrived := FSeen;
+        Tell(TAtlasBranchSessionNewsKind.Offer, Length(mSession.Files), mMissing);
+      end;
     TAtlasBranchSessionAction.Restore:
       Apply(mSession, mMissing);
   end;
@@ -242,6 +272,7 @@ end;
 
 procedure TAtlasBranchSessionFlow.Apply(const ASession: TAtlasBranchSession; AMissing: Integer);
 begin
+  FOffered := False;
   FServices.Restore(ASession);
   Tell(TAtlasBranchSessionNewsKind.Restored, Length(ASession.Files), AMissing);
 end;

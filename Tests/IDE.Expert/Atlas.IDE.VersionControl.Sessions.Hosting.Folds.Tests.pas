@@ -46,6 +46,16 @@ type
     /// <summary>Jede Datei hat ihre Faltungen, ohne Groß-/Kleinschreibung im Namen.</summary>
     [Test]
     procedure FilesAreSeparate;
+    /// <summary>Wiederhergestellte Faltungen warten, bis die Datei zu sehen ist, und gelten so lange als ihr
+    /// Stand.</summary>
+    [Test]
+    procedure ExpectedFoldsWaitForTheirFile;
+    /// <summary>Eine Datei ohne Faltungen wartet auf nichts.</summary>
+    [Test]
+    procedure NothingToExpect;
+    /// <summary>Eine neue Wiederherstellung ersetzt, was noch wartet.</summary>
+    [Test]
+    procedure ForgetDropsWhatWaits;
   end;
 
 implementation
@@ -133,6 +143,34 @@ begin
   FFolds.Seen('C:\App\B.pas', 100, [2, 10]);
   Assert.AreEqual('1', Known('c:\app\a.PAS', 100));
   Assert.AreEqual('2', Known('C:\App\B.pas', 100));
+end;
+
+procedure TAtlasBranchSessionFoldsTests.ExpectedFoldsWaitForTheirFile;
+begin
+  FFolds.Seen('A.pas', 100, [1, 2, 3, 4]);
+  FFolds.Expect('A.pas', [7, 20]);
+  Assert.IsTrue(FFolds.Waiting);
+  Assert.AreEqual('7,20', Known('a.pas', 101), 'noch nicht gefaltet, aber der Stand der Sitzung');
+  Assert.AreEqual(2, Integer(Length(FFolds.Take('a.pas'))));
+  Assert.IsFalse(FFolds.Waiting);
+  Assert.AreEqual(0, Integer(Length(FFolds.Take('A.pas'))), 'nur einmal');
+  Assert.AreEqual('', Known('A.pas', 100), 'jetzt zählt wieder, was zu sehen ist');
+end;
+
+procedure TAtlasBranchSessionFoldsTests.NothingToExpect;
+begin
+  FFolds.Expect('A.pas', nil);
+  Assert.IsFalse(FFolds.Waiting);
+end;
+
+procedure TAtlasBranchSessionFoldsTests.ForgetDropsWhatWaits;
+begin
+  FFolds.Seen('B.pas', 100, [1, 2, 20]);
+  FFolds.Expect('A.pas', [7]);
+  FFolds.ForgetExpected;
+  Assert.IsFalse(FFolds.Waiting);
+  Assert.AreEqual('', Known('A.pas', 100));
+  Assert.AreEqual('2', Known('B.pas', 100), 'Gesehenes bleibt');
 end;
 
 initialization

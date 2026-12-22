@@ -3,7 +3,9 @@
 /// Faltungen der Arbeitssitzung je Branch (#513): Die Open Tools API meldet gefaltete Bereiche nicht. Der Editor nennt
 /// aber je sichtbarer Bildschirmzeile die Zeile der Datei; springt die Nummer, liegt dazwischen ein gefalteter Bereich,
 /// und die Zeile vor dem Sprung ist seine erste. Außerhalb des sichtbaren Bereichs gilt, was zuletzt zu sehen war.
-/// Ändert sich die Zeilenzahl, stimmen die Nummern nicht mehr: Dann zählt nur, was jetzt zu sehen ist.</remarks>
+/// Ändert sich die Zeilenzahl, stimmen die Nummern nicht mehr: Dann zählt nur, was jetzt zu sehen ist.
+/// Falten kann die IDE eine Datei erst, wenn sie zu sehen ist. Bis dahin merkt sich Expect, was eine wiederhergestellte
+/// Sitzung vorgibt.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Hosting.Folds;
 
 interface
@@ -22,6 +24,7 @@ type
     end;
   private
     FFiles: TDictionary<string, TKnown>;
+    FExpected: TDictionary<string, TArray<Integer>>;
   public
     /// <summary>Noch keine Datei gesehen.</summary>
     constructor Create;
@@ -32,6 +35,15 @@ type
     /// <summary>Erste Zeilen der gefalteten Bereiche von AFileName, aufsteigend; leer, wenn keine bekannt sind oder die
     /// Datei nicht mehr ALineCount Zeilen hat.</summary>
     function FoldsOf(const AFileName: string; ALineCount: Integer): TArray<Integer>;
+    /// <summary>AFileName wurde mit einer Sitzung geöffnet, deren gefaltete Bereiche in den Zeilen AFolds beginnen. Bis
+    /// Take gelten sie als Stand der Datei; ohne AFolds wartet nichts.</summary>
+    procedure Expect(const AFileName: string; const AFolds: TArray<Integer>);
+    /// <summary>Wartende Faltungen von AFileName; danach wartet für die Datei nichts mehr.</summary>
+    function Take(const AFileName: string): TArray<Integer>;
+    /// <summary>Vergisst alles, was noch wartet.</summary>
+    procedure ForgetExpected;
+    /// <summary>Wartet eine Datei darauf, gefaltet zu werden?</summary>
+    function Waiting: Boolean;
   end;
 
 implementation
@@ -66,10 +78,12 @@ constructor TAtlasBranchSessionFolds.Create;
 begin
   inherited Create;
   FFiles := TDictionary<string, TKnown>.Create;
+  FExpected := TDictionary<string, TArray<Integer>>.Create;
 end;
 
 destructor TAtlasBranchSessionFolds.Destroy;
 begin
+  FExpected.Free;
   FFiles.Free;
   inherited Destroy;
 end;
@@ -107,10 +121,43 @@ var
   mKnown: TKnown;
 begin
   Result := nil;
-  if FFiles.TryGetValue(KeyOf(AFileName), mKnown) and (mKnown.LineCount = ALineCount) then
+  if FExpected.ContainsKey(KeyOf(AFileName)) then
+  begin
+    Result := Copy(FExpected[KeyOf(AFileName)]);
+  end
+  else if FFiles.TryGetValue(KeyOf(AFileName), mKnown) and (mKnown.LineCount = ALineCount) then
   begin
     Result := Copy(mKnown.Folds);
   end;
+end;
+
+procedure TAtlasBranchSessionFolds.Expect(const AFileName: string; const AFolds: TArray<Integer>);
+begin
+  FExpected.Remove(KeyOf(AFileName));
+  if AFolds <> nil then
+  begin
+    FExpected.Add(KeyOf(AFileName), Copy(AFolds));
+  end;
+end;
+
+function TAtlasBranchSessionFolds.Take(const AFileName: string): TArray<Integer>;
+begin
+  Result := nil;
+  if FExpected.ContainsKey(KeyOf(AFileName)) then
+  begin
+    Result := FExpected[KeyOf(AFileName)];
+    FExpected.Remove(KeyOf(AFileName));
+  end;
+end;
+
+procedure TAtlasBranchSessionFolds.ForgetExpected;
+begin
+  FExpected.Clear;
+end;
+
+function TAtlasBranchSessionFolds.Waiting: Boolean;
+begin
+  Result := FExpected.Count > 0;
 end;
 
 end.

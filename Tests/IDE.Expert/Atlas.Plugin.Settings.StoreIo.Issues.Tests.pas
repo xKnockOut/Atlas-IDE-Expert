@@ -329,6 +329,27 @@ begin
   mLoaded.Load(AStore);
   Assert.IsFalse(mLoaded.VcsStructureView);
 end;
+/// <summary>#513: vcs.sessionPerBranch in der Registry, Vorgabe ask, Unbekanntes wird zur Vorgabe.</summary>
+procedure VcsSessionPerBranchOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('ask', mSettings.VcsSessionPerBranch);
+  mSettings.VcsSessionPerBranch := 'auto';
+  mSettings.Save(AStore);
+  Assert.AreEqual('auto', ARegistry.ReadString('VcsSessionPerBranch', ''));
+  Assert.IsFalse(ARouted.Text.Contains('sessionPerBranch'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(AStore);
+  Assert.AreEqual('auto', mLoaded.VcsSessionPerBranch);
+  ARegistry.WriteString('VcsSessionPerBranch', ' OFF ');
+  mLoaded.Load(AStore);
+  Assert.AreEqual('off', mLoaded.VcsSessionPerBranch);
+  ARegistry.WriteString('VcsSessionPerBranch', 'immer');
+  mLoaded.Load(AStore);
+  Assert.AreEqual('ask', mLoaded.VcsSessionPerBranch, 'unbekannt = Vorgabe');
+end;
 procedure TAtlasIssueSettingsTests.VcsSettingsGoToGlobalFile;
 var
   mRegistry, mStore: IAtlasSettingsStore;
@@ -343,6 +364,7 @@ begin
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
   VcsStructureViewOption(mRegistry, mStore, mRouted);
+  VcsSessionPerBranchOption(mRegistry, mStore, mRouted);
 end;
 /// <summary>Meine Issues (#765): Vorgaben für Meldungen, Anhängen und die Namen des Beginnens.</summary>
 procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);

@@ -43,6 +43,9 @@ type
     /// <summary>Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954, vcs.structureView). Persönlich (Registry).
     /// </summary>
     VcsStructureView: Boolean;
+    /// <summary>Offene Dateien je Branch merken (#513, vcs.sessionPerBranch): off, ask (nach einem Branch-Wechsel fragen)
+    /// oder auto (ohne Frage wiederherstellen). Persönlich (Registry).</summary>
+    VcsSessionPerBranch: string;
     /// <summary>Persönliche Art und Hauptbranch je Delphi-Projekt (#1286, vcs.projects) als JSON-Liste mit match,
     /// provider und mainBranch; liegt in settings.json, gelesen mit TAtlasVcsProjects. '[]' = keine.</summary>
     VcsProjects: string;
@@ -114,6 +117,7 @@ begin
   Result.VcsSvnPath := '';
   Result.VcsTimeoutSeconds := cDefaultVcsTimeoutSeconds;
   Result.VcsStructureView := True;
+  Result.VcsSessionPerBranch := 'ask';
   Result.VcsProjects := '[]';
   Result.VcsBranchSvnLocation := cDefaultVcsBranchSvnLocation;
   Result.VcsBranchSvnSource := 'head';
@@ -143,6 +147,8 @@ begin
   begin
     VcsTimeoutSeconds := cDefaultVcsTimeoutSeconds;
   end;
+  // Vorgabe zuerst: Unbekanntes fragt nach.
+  VcsSessionPerBranch := Choice(VcsSessionPerBranch, ['ask', 'off', 'auto']);
   VcsProjects := Trim(VcsProjects);
   if VcsProjects = '' then
   begin
@@ -192,6 +198,7 @@ begin
   AIo.Text('VcsSvnPath', VcsSvnPath);
   AIo.Number('VcsTimeoutSeconds', VcsTimeoutSeconds);
   AIo.Flag('VcsStructureView', VcsStructureView);
+  AIo.Text('VcsSessionPerBranch', VcsSessionPerBranch);
   AIo.Text('VcsProjects', VcsProjects);
   AIo.Text('VcsBranchSvnLocation', VcsBranchSvnLocation);
   AIo.Text('VcsBranchSvnSource', VcsBranchSvnSource);

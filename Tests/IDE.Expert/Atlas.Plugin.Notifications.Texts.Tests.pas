@@ -48,6 +48,8 @@ begin
     TAtlasNotificationTexts.SourceCaption('unitRename'));
   Assert.AreEqual(TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsSourceRuleChecks),
     TAtlasNotificationTexts.SourceCaption('ruleChecks'), 'Modulschalter (#1454)');
+  Assert.AreEqual(TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsSourceBranchSession),
+    TAtlasNotificationTexts.SourceCaption('branchSession'), 'Sitzung je Branch (#513)');
   Assert.AreEqual('tracker', TAtlasNotificationTexts.SourceCaption('tracker'), 'unbekannt: Kennung');
   mDay := EncodeDateTime(2026, 10, 16, 14, 3, 0, 0);
   Assert.AreEqual('14:03', TAtlasNotificationTexts.TimeText(mDay, IncHour(mDay, 2)));

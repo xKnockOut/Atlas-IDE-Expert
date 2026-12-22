@@ -115,7 +115,8 @@ type
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
-    SettingsDiagnosticsHangAnalysis);
+    SettingsDiagnosticsHangAnalysis, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
+    SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto);
 
   TAtlasSettingsStrings = class
   public
@@ -574,7 +575,11 @@ const
      'Zurückhalten betrifft',
      'Nur Hinweise',
      'Hinweise und Warnungen',
-     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)'),
+     'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
+     'Offene Dateien je Branch merken:',
+     'Aus',
+     'Nach einem Wechsel fragen',
+     'Immer wiederherstellen'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -1015,7 +1020,11 @@ const
      'Holding back covers',
      'Hints only',
      'Hints and warnings',
-     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)'));
+     '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
+     'Remember open files per branch:',
+     'Off',
+     'Ask after a switch',
+     'Always restore'));
 
 { TAtlasSettingsStrings }
 

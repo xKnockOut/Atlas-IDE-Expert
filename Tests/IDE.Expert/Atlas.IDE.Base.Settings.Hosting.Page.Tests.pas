@@ -20,6 +20,9 @@ type
     procedure IndexSectionRoundTripsAndRunsCommands;
     [Test]
     procedure StatusFieldRoundTrips;
+    /// <summary>Arbeitssitzung je Branch (#513): aus, fragen, immer; Vorgabe fragen.</summary>
+    [Test]
+    procedure SessionPerBranchRoundTrips;
     [Test]
     procedure ShortcutTipsRoundTrip;
     /// <summary>Benachrichtigungszentrale (#601): Schalter, Höchstzahl und Verhalten je Quelle auf dem Reiter
@@ -346,6 +349,30 @@ begin
     Assert.AreEqual('doubleClick', mSaved.StatusFieldToggles);
     Assert.AreEqual('menu', mSaved.IndexProgressPlace);
     Assert.AreEqual('atlas.file, atlas.index', mSaved.StatusFieldHidden);
+  finally
+    mPage.Free;
+  end;
+end;
+procedure TAtlasSettingsPageTests.SessionPerBranchRoundTrips;
+var
+  mPage: TAtlasSettingsPage;
+  mSettings, mSaved: TAtlasPluginSettings;
+begin
+  // #513: Auswahl aus, fragen, immer; Vorgabe fragen.
+  mSettings := TAtlasPluginSettings.Defaults;
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(mSettings);
+    Assert.AreEqual(1, mPage.Part<TAtlasSettingsGeneralPart>.SessionPerBranch.Choice, 'Vorgabe fragen');
+    mSettings.VcsSessionPerBranch := 'auto';
+    mPage.LoadFrom(mSettings);
+    Assert.AreEqual(2, mPage.Part<TAtlasSettingsGeneralPart>.SessionPerBranch.Choice, 'immer');
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('auto', mSaved.VcsSessionPerBranch);
+    mPage.Part<TAtlasSettingsGeneralPart>.SessionPerBranch.Choice := 0;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('off', mSaved.VcsSessionPerBranch);
   finally
     mPage.Free;
   end;

@@ -108,6 +108,15 @@ type
     /// <summary>Bei losgelöstem HEAD gehört der Stand zu keinem Branch: Beide Befehle sagen das.</summary>
     [Test]
     procedure CommandsNeedABranch;
+    /// <summary>Kurzer Abstecher ohne Antwort auf das Angebot: Die Sitzung des Branchs bleibt, wie sie war.</summary>
+    [Test]
+    procedure ShortVisitKeepsTheOfferedSession;
+    /// <summary>Wer im Branch andere Dateien öffnet, ersetzt damit dessen Sitzung.</summary>
+    [Test]
+    procedure WorkReplacesTheOfferedSession;
+    /// <summary>Nach dem Wiederherstellen zählt wieder jeder Stand.</summary>
+    [Test]
+    procedure RestoredSessionIsSavedAgain;
     /// <summary>Befehl wiederherstellen: fehlende Dateien zählen, die übrigen öffnen.</summary>
     [Test]
     procedure RestoreNowSkipsMissingFiles;
@@ -486,6 +495,44 @@ begin
   Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.NoBranch);
   Assert.AreEqual('A.pas', FStore.FilesOf(cGroup, 'main'));
   Assert.AreEqual('', FRestored);
+end;
+
+procedure TAtlasBranchSessionFlowTests.ShortVisitKeepsTheOfferedSession;
+begin
+  Store('feature/x', 'X.pas,Y.pas');
+  FOpen := 'A.pas';
+  Tick('main');
+  Tick('feature/x');
+  Tick('feature/x');
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('X.pas,Y.pas', FStore.FilesOf(cGroup, 'feature/x'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.WorkReplacesTheOfferedSession;
+begin
+  Store('feature/x', 'X.pas,Y.pas');
+  FOpen := 'A.pas';
+  Tick('main');
+  Tick('feature/x');
+  Tick('feature/x');
+  FOpen := 'A.pas,N.pas';
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('A.pas,N.pas', FStore.FilesOf(cGroup, 'feature/x'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.RestoredSessionIsSavedAgain;
+begin
+  Store('feature/x', 'X.pas,Y.pas');
+  FOpen := 'A.pas';
+  Tick('main');
+  Tick('feature/x');
+  Tick('feature/x');
+  FFlow.RestoreNow;
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('A.pas', FStore.FilesOf(cGroup, 'feature/x'), 'nach Ja gilt der Stand des Editors');
 end;
 
 procedure TAtlasBranchSessionFlowTests.RestoreNowSkipsMissingFiles;

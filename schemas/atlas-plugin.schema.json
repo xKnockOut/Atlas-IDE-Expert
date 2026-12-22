@@ -12422,6 +12422,31 @@
       "x-control": "Kontrollkästchen Betrachter „Atlas (Struktur)“",
       "x-issue": "#3954"
     },
+    "VcsSessionPerBranch": {
+      "description": "Offene Dateien je Branch merken: Atlas speichert beim Branch-Wechsel (auch „svn switch“) die offenen Dateien mit Reihenfolge, Cursor, oberster Zeile und gefalteten Bereichen und stellt sie nach der Rückkehr auf den Branch wieder her. off = aus, ask = Hinweis mit „Wiederherstellen“, „Nicht jetzt“ und „Immer automatisch“, auto = ohne Frage. Geänderte Dateien und Projektdateien bleiben offen. Die Sitzungen liegen unter %LOCALAPPDATA%\\Atlas\\Sessions.",
+      "type": "string",
+      "enum": [
+        "off",
+        "ask",
+        "auto"
+      ],
+      "default": "ask",
+      "x-key": "vcs.sessionPerBranch",
+      "x-area": "vcs",
+      "x-page": "Allgemein",
+      "x-control": "Auswahl",
+      "x-caption": "Offene Dateien je Branch merken",
+      "x-captionEn": "Remember open files per branch",
+      "x-keywords": [
+        "Sitzung",
+        "Reiter",
+        "Branch-Wechsel",
+        "session",
+        "tabs",
+        "switch branch"
+      ],
+      "x-issue": "#513"
+    },
     "VcsProjects": {
       "type": "array",
       "default": [],

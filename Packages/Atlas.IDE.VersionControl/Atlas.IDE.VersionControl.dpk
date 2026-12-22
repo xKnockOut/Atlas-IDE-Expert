@@ -62,6 +62,8 @@ contains
   Atlas.IDE.VersionControl.Sessions.Providers.Store in 'Source\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.Store.pas',
   Atlas.IDE.VersionControl.Sessions.Flow in 'Source\Sessions\Atlas.IDE.VersionControl.Sessions.Flow.pas',
   Atlas.IDE.VersionControl.Sessions.Hosting.Folds in 'Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Folds.pas',
+  Atlas.IDE.VersionControl.Sessions.Hosting.Texts in 'Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Texts.pas',
+  Atlas.IDE.VersionControl.Sessions.Hosting.Notice in 'Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Notice.pas',
   Atlas.IDE.VersionControl.Branching.Providers.Plan in 'Source\Branching\Atlas.IDE.VersionControl.Branching.Providers.Plan.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Texts in 'Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Captions in 'Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Captions.pas',

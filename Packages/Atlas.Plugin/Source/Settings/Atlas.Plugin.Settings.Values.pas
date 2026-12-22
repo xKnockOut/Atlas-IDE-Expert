@@ -3285,6 +3285,9 @@ type
     /// <summary>Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954, vcs.structureView). Persönlich (Registry).
     /// </summary>
     property VcsStructureView: Boolean read FVcs.VcsStructureView write FVcs.VcsStructureView;
+    /// <summary>Offene Dateien je Branch merken (#513, vcs.sessionPerBranch): off, ask (nach einem Branch-Wechsel fragen)
+    /// oder auto (ohne Frage wiederherstellen). Persönlich (Registry).</summary>
+    property VcsSessionPerBranch: string read FVcs.VcsSessionPerBranch write FVcs.VcsSessionPerBranch;
     /// <summary>Persönliche Art und Hauptbranch je Delphi-Projekt (#1286, vcs.projects) als JSON-Liste mit match,
     /// provider und mainBranch; liegt in settings.json, gelesen mit TAtlasVcsProjects. '[]' = keine.</summary>
     property VcsProjects: string read FVcs.VcsProjects write FVcs.VcsProjects;
