@@ -4,6 +4,7 @@
 /// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter):
 ///   [Board ▾] [Sprint ▾] [Nur meine|Alle] [Suchen …] [Aktualisieren]
 ///   (Stand vom … bzw. Fehler, Verschieben …)
+///   ▾ Versionen (TAtlasTrackerVersionsPanel, nur mit Versionen im Tracker)
 ///   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
 ///   ┃ATL-123   ⛔ 3/5 MB
 ///   ┃Titel in zwei
@@ -48,6 +49,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
+  Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.Vcl.Controls.BarCustomizer;
@@ -147,6 +149,7 @@ type
     Search: TEdit;
     Refresh: TButton;
     Status: TLabel;
+    Versions: TAtlasTrackerVersionsPanel;
     Scroll: TScrollBox;
     View: TAtlasBoardView;
     Empty: TLabel;
@@ -182,6 +185,8 @@ type
   TAtlasBoardStatus = class
   private
     FLabel: TLabel;
+    /// <summary>Was unter der Statuszeile steht.</summary>
+    FBelow: TControl;
     /// <summary>Text der Steuerung.</summary>
     FText: string;
     /// <summary>Gezeigter Grund einer Sperre; '' = FText ist zu sehen.</summary>
@@ -189,8 +194,8 @@ type
     /// <summary>AText im Label; '' blendet es aus.</summary>
     procedure Display(const AText: string);
   public
-    /// <summary>Statuszeile im Label ALabel; es gehört dem Frame.</summary>
-    constructor Create(ALabel: TLabel);
+    /// <summary>Statuszeile im Label ALabel, direkt über ABelow; beide gehören dem Frame.</summary>
+    constructor Create(ALabel: TLabel; ABelow: TControl);
     /// <summary>Text der Steuerung; '' = keine Zeile.</summary>
     procedure Show(const AText: string);
     /// <summary>Grund AReason einer Sperre zeigen; False ohne ('' = frei).</summary>
@@ -254,6 +259,9 @@ type
     procedure ScrollResize(Sender: TObject);
     /// <summary>Fenster aus- oder eingeblendet; Verstecken gilt wie Schließen.</summary>
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
+  protected
+    procedure CreateWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -300,14 +308,10 @@ type
     function GetSnapshot: TAtlasBoardSnapshot;
     /// <inheritdoc/>
     function GetHasSnapshot: Boolean;
-    /// <summary>Alle Karten ohne Regeln (vor SetRules).</summary>
-    class function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>; static;
     /// <summary>Nur eigene Karten?</summary>
     property OnlyMine: Boolean read FBoard.OnlyMine;
     /// <summary>Steuerelemente des Frames.</summary>
     property Parts: TAtlasBoardFrameParts read FParts;
-    /// <summary>Ereignisse des Frames.</summary>
-    property Events: TAtlasBoardFrameEvents read FEvents write FEvents;
   end;
 
 implementation
@@ -778,15 +782,21 @@ end;
 
 { TAtlasBoardStatus }
 
-constructor TAtlasBoardStatus.Create(ALabel: TLabel);
+constructor TAtlasBoardStatus.Create(ALabel: TLabel; ABelow: TControl);
 begin
   inherited Create;
   FLabel := ALabel;
+  FBelow := ABelow;
 end;
 
 procedure TAtlasBoardStatus.Display(const AText: string);
 begin
   FLabel.Caption := AText;
+  if (AText <> '') and not FLabel.Visible then
+  begin
+    // Knapp über FBelow, sonst käme die Statuszeile darunter zu stehen.
+    FLabel.Top := FBelow.Top - 1;
+  end;
   FLabel.Visible := AText <> '';
 end;
 
@@ -916,7 +926,7 @@ procedure TAtlasBoardCardMenu.ItemClick(Sender: TObject);
 var
   mEvents: TAtlasBoardFrameEvents;
 begin
-  mEvents := FFrame.Events;
+  mEvents := FFrame.FEvents;
   case TBoardMenu(TMenuItem(Sender).Tag) of
     TBoardMenu.Start:
       FireCard(mEvents.Start, FCard);
@@ -1070,6 +1080,11 @@ begin
   TAtlasControlScaling.SetMargins(FParts.Status, cStatusMargin, 2, cStatusMargin, 2);
   FParts.Status.Visible := False;
   FParts.Status.Top := FParts.Head.Top + FParts.Head.Height + 1;
+  FParts.Versions := TAtlasTrackerVersionsPanel.Create(Self);
+  FParts.Versions.Visible := False;
+  FParts.Versions.Top := FParts.Status.Top + FParts.Status.Height + 1;
+  FParts.Versions.Align := alTop;
+  FParts.Versions.Parent := Self;
   FParts.Scroll := TScrollBox.Create(Self);
   FParts.Scroll.Parent := Self;
   FParts.Scroll.Align := alClient;
@@ -1088,7 +1103,7 @@ begin
   FParts.Empty.Visible := False;
 end;
 
-/// <summary>Leiste anpassen (#3546): Kopfleiste; „Nur meine“ ausgeblendet zeigt alle Karten.</summary>
+/// <summary>Leiste anpassen (#3546): Kopfleiste und Versionen; „Nur meine“ ausgeblendet zeigt alle Karten.</summary>
 procedure CustomizeBoardBar(AFrame: TFrame; const AParts: TAtlasBoardFrameParts; AChoices: TAtlasBoardChoices;
   const AButtonClick: TNotifyEvent);
 var
@@ -1128,6 +1143,7 @@ begin
     end);
   mBars.EndGroup;
   mBars.AddControl('refresh', AParts.Refresh);
+  AParts.Versions.JoinBars(mBars);
   mBars.AddBars([AParts.Head]);
   mBars.AttachMenu(AParts.Scroll);
   mBars.AttachMenu(AParts.Empty);
@@ -1141,7 +1157,7 @@ begin
   FBoard.OnlyMine := True;
   AddHead;
   AddBody;
-  FStatus := TAtlasBoardStatus.Create(FParts.Status);
+  FStatus := TAtlasBoardStatus.Create(FParts.Status, FParts.Versions);
   FChoices := TAtlasBoardChoices.Create(FParts.Boards, FParts.Sprints);
   FCardMenu := TAtlasBoardCardMenu.Create(Self);
   CustomizeBoardBar(Self, FParts, FChoices, ButtonClick);
@@ -1179,9 +1195,27 @@ begin
   end;
 end;
 
+procedure TAtlasBoardFrame.CreateWnd;
+begin
+  inherited CreateWnd;
+  // Hier und nicht erst beim Erscheinen: Danach legte die VCL dem Abschnitt kein Fenster mehr an.
+  FParts.Versions.Arrange;
+end;
+
+procedure TAtlasBoardFrame.Resize;
+begin
+  inherited Resize;
+  // Erst nach dem Ausrichten: Dann steht die neue Breite fest, und die VCL übernimmt die Höhe.
+  if FParts.Versions <> nil then
+  begin
+    FParts.Versions.FitTo(Height);
+  end;
+end;
+
 procedure TAtlasBoardFrame.CMShowingChanged(var AMessage: TMessage);
 begin
   inherited;
+  FParts.Versions.ParentShowing;
   // Das X versteckt die Form samt Frame: wie Schließen.
   if not Showing and Assigned(FEvents.Hidden) then
   begin
@@ -1191,6 +1225,8 @@ end;
 
 procedure TAtlasBoardFrame.ShowVersions(const ASource: IAtlasTrackerVersionsSource);
 begin
+  FParts.Versions.Source := ASource;
+  FParts.Versions.Arrange;
 end;
 
 procedure TAtlasBoardFrame.SetRules(const ARules: IAtlasBoardRules);
@@ -1219,7 +1255,8 @@ begin
   Result := FBoard.HasSnapshot;
 end;
 
-class function TAtlasBoardFrame.AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>;
+/// <summary>Alle Karten ohne Regeln (vor SetRules).</summary>
+function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>;
 var
   mIndex: Integer;
 begin
@@ -1237,6 +1274,7 @@ begin
   FParts.Scroll.ParentBackground := False;
   FParts.Empty.Font.Color := ToColor(AColors.Muted);
   FParts.Status.Font.Color := ToColor(AColors.Muted);
+  FParts.Versions.SetColors(AColors);
   FParts.View.Invalidate;
 end;
 
@@ -1393,7 +1431,7 @@ function TAtlasBoardFrame.VisibleCards: TArray<Integer>;
 begin
   if FParts.View.Rules = nil then
   begin
-    Result := TAtlasBoardFrame.AllCards(FBoard.Snapshot);
+    Result := AllCards(FBoard.Snapshot);
     Exit;
   end;
   Result := FParts.View.Rules.Visible(FBoard.Snapshot, FBoard.OnlyMine, FParts.Search.Text);

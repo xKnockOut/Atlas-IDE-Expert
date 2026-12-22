@@ -3,7 +3,8 @@
 // Tests des Fensters „Atlas-Board“ (#1272) ohne IDE: Farben aus "#rrggbb",
 // Filter „Nur meine“ im Frame, sofortiges Verschieben mit Rücksprung,
 // Beschriftung der Spalten und der Dialog „Verschieben“; Sperren der Karten ohne
-// Recht im Tracker (#2437). Die Anordnung prüft
+// Recht im Tracker (#2437); Lage, Höhe und Sichtbarkeit des Abschnitts
+// „Versionen“. Die Anordnung prüft
 // Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests.
 
 interface
@@ -12,8 +13,13 @@ uses
   System.Types,
   System.Classes,
   Vcl.Forms,
+  Vcl.Menus,
   DUnitX.TestFramework,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardFrame,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
+  Atlas.Tests.TrackerVersions;
 
 type
   [TestFixture]
@@ -130,6 +136,65 @@ type
     /// <summary>Neuer Stand und Hinweis ohne Board vergessen die Sperren: Die Nummern gelten nicht mehr.</summary>
     [Test]
     procedure NewSnapshotForgetsLocks;
+
+  /// <summary>Abschnitt „Versionen“ zwischen Statuszeile und Karten.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasBoardVersionsTests = class
+  private
+    FLanguage: TAtlasLanguage;
+    FHost: TForm;
+    FFrame: TAtlasBoardFrame;
+    FBars: TAtlasBarCustomizer;
+    FHidden: string;
+    FFake: TFakeTrackerVersions;
+    FSource: IAtlasTrackerVersionsSource;
+    /// <summary>Frame ohne Fenster; „Leiste anpassen“ merkt sich die Wahl in FHidden.</summary>
+    procedure NewFrame;
+    /// <summary>Frame ins Formular hängen, dessen Fenster da, aber nicht sichtbar ist.</summary>
+    procedure Host;
+    /// <summary>Stand AView melden.</summary>
+    procedure Show(const AView: TAtlasTrackerVersionsView);
+    /// <summary>Eintrag „Versionen“ in „Leiste anpassen“.</summary>
+    function MenuItem: TMenuItem;
+    /// <summary>Prüft die Reihenfolge von oben: Kopfleiste, Statuszeile (nur bei AStatus zu sehen), Versionen,
+    /// Karten.</summary>
+    procedure CheckOrder(AStatus: Boolean);
+    /// <summary>AValue logische Pixel in Bildschirmpixeln.</summary>
+    function Px(AValue: Integer): Integer;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ohne Quelle, beim Laden und nach nil bleibt das Board, wie es ist.</summary>
+    [Test]
+    procedure NoSectionWithoutContent;
+    /// <summary>Von oben: Kopfleiste, Statuszeile, Versionen, Karten; auch wenn der Status geht und
+    /// wiederkommt.</summary>
+    [Test]
+    procedure SitsBelowStatus;
+    /// <summary>Höchstens 40 % der Fensterhöhe, ein niedriges Fenster zeigt nur den Kopf.</summary>
+    [Test]
+    procedure HeightFollowsWindow;
+    /// <summary>„Leiste anpassen“ blendet den Abschnitt aus und an derselben Stelle wieder ein.</summary>
+    [Test]
+    procedure CustomizeBar;
+    /// <summary>Ausgeblendet bleibt der Abschnitt auch bei neuem Stand weg und lädt nichts.</summary>
+    [Test]
+    procedure HiddenStaysHidden;
+    /// <summary>Die Quelle hört erst vom sichtbaren Fenster, und je Anzeige einmal.</summary>
+    [Test]
+    procedure AsksWhenVisible;
+    /// <summary>Stand schon vor dem Fenster: kein Fehler, mit dem Fenster ist der Abschnitt da.</summary>
+    [Test]
+    procedure ContentBeforeWindow;
+    /// <summary>Farben des Fensters erreichen den Abschnitt.</summary>
+    [Test]
+    procedure ColorsReachSection;
+    /// <summary>Klick auf eine Version geht an die Quelle; das geschlossene Fenster hält sie nicht fest.</summary>
+    [Test]
+    procedure ReleasesSource;
   end;
 
 implementation
@@ -139,12 +204,14 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Graphics,
-  Vcl.Menus,
+  Atlas.Plugin.Style.Palette,
+  Atlas.Tests.MenuItems,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
-  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.VersionRows,
+  Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.IDE.Tracker.Issues.Contract.Board;
@@ -614,6 +681,237 @@ begin
   Lock(cStart);
   FFrame.ShowNotice('Kein Tracker');
   Assert.AreEqual('', FFrame.Parts.View.LockOf(0).Change);
+
+{ TAtlasBoardVersionsTests }
+
+procedure TAtlasBoardVersionsTests.Setup;
+begin
+  FLanguage := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  TAtlasTrackerVersionsPanel.Fold := TAtlasTrackerVersionsFold.Auto;
+  FHidden := '';
+  FFake := TFakeTrackerVersions.Create;
+  FSource := FFake;
+  FHost := TForm.CreateNew(nil);
+  FHost.SetBounds(-20000, -20000, FHost.ScaleValue(800), FHost.ScaleValue(900));
+  NewFrame;
+end;
+
+procedure TAtlasBoardVersionsTests.TearDown;
+begin
+  FreeAndNil(FFrame);
+  FreeAndNil(FHost);
+  FBars := nil;
+  FSource := nil;
+  FFake := nil;
+  FHidden := '';
+  TAtlasTrackerVersionsPanel.Fold := TAtlasTrackerVersionsFold.Auto;
+  TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasBoardVersionsTests.NewFrame;
+var
+  mStore: TAtlasBarStore;
+  mIndex: Integer;
+begin
+  FFrame := TAtlasBoardFrame.Create(nil);
+  for mIndex := 0 to FFrame.ComponentCount - 1 do
+  begin
+    if FFrame.Components[mIndex] is TAtlasBarCustomizer then
+    begin
+      FBars := TAtlasBarCustomizer(FFrame.Components[mIndex]);
+    end;
+  end;
+  mStore.Load :=
+    function: string
+    begin
+      Result := FHidden;
+    end;
+  mStore.Save :=
+    procedure(AText: string)
+    begin
+      FHidden := AText;
+    end;
+  FBars.SetStore(mStore);
+  FBars.Load;
+end;
+
+procedure TAtlasBoardVersionsTests.Host;
+begin
+  FFrame.Align := alClient;
+  FFrame.Parent := FHost;
+  FFrame.HandleNeeded;
+end;
+
+procedure TAtlasBoardVersionsTests.Show(const AView: TAtlasTrackerVersionsView);
+begin
+  FFake.Shows := AView;
+  FFrame.ShowVersions(FSource);
+end;
+
+function TAtlasBoardVersionsTests.MenuItem: TMenuItem;
+begin
+  Result := TAtlasTestMenus.ItemOf(FBars.BarMenu.Items[0], 'Versionen');
+  Assert.IsNotNull(Result);
+end;
+
+function TAtlasBoardVersionsTests.Px(AValue: Integer): Integer;
+begin
+  Result := FFrame.ScaleValue(AValue);
+end;
+
+procedure TAtlasBoardVersionsTests.CheckOrder(AStatus: Boolean);
+var
+  mParts: TAtlasBoardFrameParts;
+begin
+  mParts := FFrame.Parts;
+  Assert.AreEqual(AStatus, mParts.Status.Visible);
+  Assert.IsTrue(mParts.Versions.Visible);
+  Assert.IsTrue(mParts.Versions.Top >= mParts.Head.Top + mParts.Head.Height, 'unter der Kopfleiste');
+  if AStatus then
+  begin
+    Assert.IsTrue(mParts.Status.Top >= mParts.Head.Top + mParts.Head.Height, 'Status unter der Kopfleiste');
+    Assert.IsTrue(mParts.Versions.Top >= mParts.Status.Top + mParts.Status.Height, 'Versionen unter dem Status');
+  end;
+  Assert.AreEqual(mParts.Versions.Top + mParts.Versions.Height, mParts.Scroll.Top, 'darunter die Karten');
+end;
+
+procedure TAtlasBoardVersionsTests.NoSectionWithoutContent;
+var
+  mShows: TAtlasTrackerVersionsView;
+  mTop: Integer;
+begin
+  Host;
+  mTop := FFrame.Parts.Scroll.Top;
+  Assert.IsFalse(FFrame.Parts.Versions.Visible);
+  mShows := Default(TAtlasTrackerVersionsView);
+  mShows.Status := TAtlasTrackerVersionsStatus.Loading;
+  Show(mShows);
+  Assert.IsFalse(FFrame.Parts.Versions.Visible);
+  Assert.IsFalse(MenuItem.Enabled, 'gibt es gerade nicht');
+  Show(TTestVersions.Many(2));
+  Assert.IsTrue(FFrame.Parts.Versions.Visible);
+  Assert.IsTrue(MenuItem.Enabled);
+  FFrame.ShowVersions(nil);
+  Assert.IsFalse(FFrame.Parts.Versions.Visible);
+  Assert.AreEqual(mTop, FFrame.Parts.Scroll.Top);
+end;
+
+procedure TAtlasBoardVersionsTests.SitsBelowStatus;
+begin
+  Host;
+  // Erst sichtbar bricht die Kopfleiste um.
+  FHost.Show;
+  FFrame.SetStatus('Stand vom 28.10.');
+  Show(TTestVersions.Many(2));
+  CheckOrder(True);
+  FFrame.SetStatus('');
+  CheckOrder(False);
+  // Schmal steht die Kopfleiste in mehreren Zeilen und der Status tiefer als später die Versionen.
+  FHost.ClientWidth := Px(250);
+  FFrame.SetStatus('Lädt …');
+  CheckOrder(True);
+  FFrame.SetStatus('');
+  FHost.ClientWidth := Px(800);
+  FFrame.SetStatus('Lädt …');
+  CheckOrder(True);
+  Show(TTestVersions.Many(3));
+  CheckOrder(True);
+  Assert.AreEqual(Px(22) + 3 * Px(26) + Px(24), FFrame.Parts.Versions.Height);
+end;
+
+procedure TAtlasBoardVersionsTests.HeightFollowsWindow;
+begin
+  Host;
+  Show(TTestVersions.Many(8));
+  Assert.AreEqual(Px(22) + 4 * Px(26) + Px(24), FFrame.Parts.Versions.Height, 'vier Zeilen');
+  FHost.ClientHeight := Px(300);
+  Assert.AreEqual(Px(300) * 40 div 100, FFrame.Parts.Versions.Height);
+  CheckOrder(False);
+  FHost.ClientHeight := Px(259);
+  Assert.AreEqual(Px(22), FFrame.Parts.Versions.Height, 'nur der Kopf');
+  CheckOrder(False);
+  FHost.ClientHeight := Px(800);
+  FHost.ClientWidth := Px(300);
+  Assert.AreEqual(Px(22) + 4 * Px(42) + FFrame.Parts.Versions.Commands.Height, FFrame.Parts.Versions.Height,
+    'schmal zweizeilig');
+  CheckOrder(False);
+end;
+
+procedure TAtlasBoardVersionsTests.CustomizeBar;
+begin
+  Host;
+  FFrame.SetStatus('Stand vom 28.10.');
+  Show(TTestVersions.Many(2));
+  Assert.IsTrue(MenuItem.Checked);
+  MenuItem.Click;
+  Assert.IsFalse(FFrame.Parts.Versions.Visible);
+  Assert.AreEqual('versions', FHidden);
+  MenuItem.Click;
+  Assert.AreEqual('', FHidden);
+  CheckOrder(True);
+end;
+
+procedure TAtlasBoardVersionsTests.HiddenStaysHidden;
+begin
+  FHidden := 'versions';
+  FBars.Load;
+  Host;
+  FHost.Show;
+  Show(TTestVersions.Many(2));
+  Assert.IsFalse(FFrame.Parts.Versions.Visible);
+  Assert.AreEqual('', FFake.TakeCalls);
+  MenuItem.Click;
+  Assert.IsTrue(FFrame.Parts.Versions.Visible);
+  Assert.AreEqual('shown', FFake.TakeCalls, 'wieder eingeblendet');
+end;
+
+procedure TAtlasBoardVersionsTests.AsksWhenVisible;
+begin
+  Host;
+  Show(Default(TAtlasTrackerVersionsView));
+  Assert.AreEqual('', FFake.TakeCalls, 'die IDE legt das Fenster auch versteckt an');
+  FHost.Show;
+  Assert.AreEqual('shown', FFake.TakeCalls);
+  Show(TTestVersions.Many(2));
+  Assert.AreEqual('', FFake.TakeCalls);
+  Assert.IsTrue(FFrame.Parts.Versions.Showing);
+  FFrame.Visible := False;
+  FFrame.Visible := True;
+  Assert.AreEqual('shown', FFake.TakeCalls, 'nach dem Verstecken wieder');
+end;
+
+procedure TAtlasBoardVersionsTests.ContentBeforeWindow;
+begin
+  Show(TTestVersions.Many(2));
+  Assert.IsFalse(FFrame.HandleAllocated);
+  Assert.IsFalse(FFrame.Parts.Versions.Visible);
+  FFrame.Align := alClient;
+  FFrame.Parent := FHost;
+  FHost.Show;
+  CheckOrder(False);
+  Assert.IsTrue(FFrame.Parts.Versions.Showing);
+  Assert.AreEqual(Px(22) + 2 * Px(26) + Px(24), FFrame.Parts.Versions.Height);
+end;
+
+procedure TAtlasBoardVersionsTests.ColorsReachSection;
+begin
+  FFrame.ApplyColors(TAtlasColors.Dark);
+  Assert.AreEqual(Integer(TColor(TAtlasColors.Dark.Text)), Integer(FFrame.Parts.Versions.Head.Font.Color));
+  Assert.AreEqual(Integer(TColor(TAtlasColors.Dark.Surface)), Integer(FFrame.Parts.Versions.Scroll.Color));
+end;
+
+procedure TAtlasBoardVersionsTests.ReleasesSource;
+var
+  mRows: TAtlasTrackerVersionRowsView;
+begin
+  Host;
+  Show(TTestVersions.Many(2));
+  mRows := FFrame.Parts.Versions.Rows;
+  mRows.ClickAt(mRows.HitTest(Px(20), Px(10), mRows.Width));
+  Assert.AreEqual('open id-v1', FFake.TakeCalls);
+  FreeAndNil(FFrame);
+  Assert.AreEqual(1, Integer(FFake.RefCount), 'nur der Test hält die Quelle');
 end;
 
 end.
