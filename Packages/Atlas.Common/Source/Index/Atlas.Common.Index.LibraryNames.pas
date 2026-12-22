@@ -200,7 +200,8 @@ begin
   end;
 end;
 
-/// <summary>Liest AFile über AIo zu AUnit (ohne Stamp und Size), bedingte Zweige nach ASource; False, wenn die Datei fehlt oder nicht lesbar ist.</summary>
+/// <summary>Liest AFile über AIo zu AUnit (ohne Stamp und Size), bedingte Zweige nach ASource; False,
+/// wenn die Datei fehlt oder nicht lesbar ist.</summary>
 function ReadUnit(const AFile: TLibraryNameFile; const AIo: TLibraryNameIo; const ASource: TPascalSource;
   out AUnit: TLibraryNameUnit): Boolean;
 var

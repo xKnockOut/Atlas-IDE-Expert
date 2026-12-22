@@ -2,7 +2,8 @@
 /// Delphi-Version und Plattform gemeinsam für alle Projekte.</summary>
 /// <remarks>
 /// Cache des Namensindex der Bibliothek (#4020) unter &lt;Wurzel&gt;\Index\&lt;IDE-Version&gt;\Bibliothek\
-/// namen-&lt;Format&gt;-&lt;Plattform&gt;.atlasnames (die Plattform bestimmt die bedingten Zweige), neben den Bibliotheks-Caches des vollen Index, aber mit eigener Endung: Aufräumen
+/// namen-&lt;Format&gt;-&lt;Plattform&gt;.atlasnames (die Plattform bestimmt die bedingten Zweige), neben den
+/// Bibliotheks-Caches des vollen Index, aber mit eigener Endung: Aufräumen
 /// und Verwaist-Prüfung der Index-Caches (*.atlasidx, projekt.txt) erfassen ihn nicht; „Index löschen“ nimmt ihn mit.
 /// Format: Zeilen mit Tabulator getrennt, LF als Zeilenende.
 /// - Kopf: atlas-library-names, Formatversion, Zahl der Units, Zahl der Namen.

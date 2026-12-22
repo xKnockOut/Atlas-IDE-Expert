@@ -113,6 +113,9 @@ begin
   mStage := TCoreLibraryNames.StageFrom(SettingsOf(True, False), mFileName);
   Assert.AreEqual(Ord(TLibraryNameState.Pending), Ord(mStage.State), 'altes Format');
   Assert.AreEqual(0, mStage.Units);
+  TFile.WriteAllBytes(mFileName, TBytes.Create($C3, $28, $FF, $0A));
+  mStage := TCoreLibraryNames.StageFrom(SettingsOf(True, False), mFileName);
+  Assert.AreEqual(Ord(TLibraryNameState.Pending), Ord(mStage.State), 'beschädigte Kopfzeile');
 end;
 
 procedure TCoreLibraryNamesTests.SwitchedOffIgnoresTheCache;

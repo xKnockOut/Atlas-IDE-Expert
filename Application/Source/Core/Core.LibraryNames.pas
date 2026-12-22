@@ -78,7 +78,15 @@ begin
   end;
   if mEnd < mCount then
   begin
-    Result := TEncoding.UTF8.GetString(mBytes, 0, mEnd);
+    try
+      Result := TEncoding.UTF8.GetString(mBytes, 0, mEnd);
+    except
+      // Beschädigte Datei: Delphi wirft bei ungültigem UTF-8, FPC ersetzt die Zeichen.
+      on EEncodingError do
+      begin
+        Result := '';
+      end;
+    end;
   end;
 end;
 
