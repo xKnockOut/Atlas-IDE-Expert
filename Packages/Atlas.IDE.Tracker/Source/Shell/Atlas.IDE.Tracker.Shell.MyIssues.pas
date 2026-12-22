@@ -55,10 +55,10 @@ uses
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.IssueTests,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Welcome,
-  Atlas.IDE.Tracker.Issues.Contract.Services;
+  Atlas.IDE.Tracker.Issues.Contract.Welcome;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -156,13 +156,14 @@ begin
   TAtlasOptionsRegistration.ShowSetting(cSettingQueries);
 end;
 
-/// <summary>„Jetzt abfragen“ holt auch die offenen Issues zu den Units (#2139) neu.</summary>
+/// <summary>„Jetzt abfragen“ holt auch die offenen Issues zu den Units (#2139) und ihre Zahlen (#2440) neu.</summary>
 procedure RequeryMentions;
 begin
   if TAtlasTrackerShellMentions.Current <> nil then
   begin
     TAtlasTrackerShellMentions.Current.Expire;
   end;
+  TAtlasTrackerShellIssueCounts.Expire;
 end;
 
 function CreateIssues: TAtlasIdeIssues;
