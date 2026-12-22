@@ -62,6 +62,13 @@ type
     /// <summary>Die Linie des Vorsprints beginnt am selben Wert wie die Ist-Linie.</summary>
     [Test]
     procedure PreviousIsRescaled;
+    /// <summary>Der Sprint wurde erst nach dem ersten Tag gefüllt: Ideallinie und Vorsprint beginnen beim ersten Wert
+    /// über 0, die Ist-Linie bleibt die des Berichts.</summary>
+    [Test]
+    procedure EmptyStartTakesFirstWork;
+    /// <summary>Im Bericht ist nie etwas zu tun, etwa ohne Schätzungen: eigene Rechnung.</summary>
+    [Test]
+    procedure NothingToDoKeepsOwn;
     /// <summary>Alle Zahlen außer den Linien bleiben die der Karten.</summary>
     [Test]
     procedure NumbersStayFromCards;
@@ -123,6 +130,22 @@ end;
 function ViewAt(ANow: TDateTime): TAtlasSprintView;
 begin
   Result := TAtlasTrackerSprint.View(Snapshot, TAtlasSprintCalendar.WorkWeek, ANow, nil);
+end;
+
+/// <summary>Kachel am Freitag, 31.10., mit einem Vorsprint von zwei Tagen, in dem je Tag die Hälfte fertig wurde.
+/// </summary>
+function ViewWithPrevious: TAtlasSprintView;
+var
+  mPrevious: TAtlasSprintSummary;
+begin
+  mPrevious := Default(TAtlasSprintSummary);
+  mPrevious.Id := 's0';
+  mPrevious.Name := 'Sprint 0';
+  mPrevious.Days := 2;
+  mPrevious.Total := 4;
+  mPrevious.Done := TArray<Double>.Create(0, 2, 4);
+  Result := TAtlasTrackerSprint.View(Snapshot, TAtlasSprintCalendar.WorkWeek, DayOf(31, 10) + 0.5,
+    TArray<TAtlasSprintSummary>.Create(mPrevious));
 end;
 
 /// <summary>Bericht zu Board b1 und Sprint s1: AValues je Kalendertag ab AFirst.</summary>
@@ -279,17 +302,8 @@ begin
 end;
 
 procedure TAtlasSprintReportTests.PreviousIsRescaled;
-var
-  mPrevious: TAtlasSprintSummary;
 begin
-  mPrevious := Default(TAtlasSprintSummary);
-  mPrevious.Id := 's0';
-  mPrevious.Name := 'Sprint 0';
-  mPrevious.Days := 2;
-  mPrevious.Total := 4;
-  mPrevious.Done := TArray<Double>.Create(0, 2, 4);
-  FView := TAtlasTrackerSprint.View(Snapshot, TAtlasSprintCalendar.WorkWeek, DayOf(31, 10) + 0.5,
-    TArray<TAtlasSprintSummary>.Create(mPrevious));
+  FView := ViewWithPrevious;
   Assert.AreEqual(Double(10), FView.Previous[0], cDelta);
   Assert.AreEqual(Double(5), FView.Previous[5], cDelta);
   Assert.IsTrue(TAtlasSprintReportCurve.Apply(FView, ReportOf(DayOf(27, 10), [12, 11, 9], False)));
@@ -297,6 +311,22 @@ begin
   Assert.AreEqual(Double(6), FView.Previous[5], cDelta);
   Assert.AreEqual(Double(0), FView.Previous[10], cDelta);
   Assert.AreEqual(Double(2), FView.PreviousDone, cDelta, 'Zahl des Vorsprints bleibt');
+end;
+
+procedure TAtlasSprintReportTests.EmptyStartTakesFirstWork;
+begin
+  FView := ViewWithPrevious;
+  Assert.IsTrue(TAtlasSprintReportCurve.Apply(FView, ReportOf(DayOf(27, 10), [0, 12, 12, 11, 9], False)));
+  ExpectActual([0, 0, 12, 12, 11, 9]);
+  Assert.AreEqual(Double(12), FView.Ideal[0], cDelta);
+  Assert.AreEqual(Double(6), FView.Ideal[5], cDelta);
+  Assert.AreEqual(Double(12), FView.Previous[0], cDelta);
+  Assert.AreEqual(Double(6), FView.Previous[5], cDelta);
+end;
+
+procedure TAtlasSprintReportTests.NothingToDoKeepsOwn;
+begin
+  ExpectOwn(ReportOf(DayOf(27, 10), [0, 0, 0, 0, 0], False), 'nur Nullen');
 end;
 
 procedure TAtlasSprintReportTests.NumbersStayFromCards;

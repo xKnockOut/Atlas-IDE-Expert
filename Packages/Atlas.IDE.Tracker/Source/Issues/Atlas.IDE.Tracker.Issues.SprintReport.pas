@@ -69,6 +69,22 @@ begin
   Result := Min(ALeft, ARight) >= TAtlasSprintReportCurve.cMinJoinRatio * Max(ALeft, ARight);
 end;
 
+/// <summary>Ausgangswert der Ideallinie: der erste Wert von AActual über 0. Nicht jedes Team füllt den Sprint schon am
+/// ersten Tag. 0, wenn keiner darüber liegt.</summary>
+function StartOf(const AActual: TArray<Double>): Double;
+var
+  mValue: Double;
+begin
+  Result := 0;
+  for mValue in AActual do
+  begin
+    if mValue > 0 then
+    begin
+      Exit(mValue);
+    end;
+  end;
+end;
+
 /// <summary>AValues in einer neuen Liste, jeder Wert mal AFactor.</summary>
 function Multiplied(const AValues: TArray<Double>; AFactor: Double): TArray<Double>;
 var
@@ -108,6 +124,7 @@ class function TAtlasSprintReportCurve.Apply(var AView: TAtlasSprintView; const 
 var
   mUsable, mReach, mDay: Integer;
   mActual: TArray<Double>;
+  mStart: Double;
 begin
   mUsable := Length(AReport.Points);
   if AReport.Outdated then
@@ -138,11 +155,18 @@ begin
   begin
     mActual[mDay] := ValueAt(AView, AReport, mDay);
   end;
+  // Nie etwas zu tun: Dem Bericht fehlen die Schätzungen oder seine Abfrage trifft keine Karte.
+  mStart := StartOf(mActual);
+  Result := mStart > 0;
+  if not Result then
+  begin
+    Exit;
+  end;
   AView.Actual := mActual;
-  AView.Ideal := TAtlasTrackerSprint.Ideal(mActual[0], AView.DayCount);
+  AView.Ideal := TAtlasTrackerSprint.Ideal(mStart, AView.DayCount);
   if AView.HasPrevious and (AView.Total > 0) then
   begin
-    AView.Previous := Multiplied(AView.Previous, mActual[0] / AView.Total);
+    AView.Previous := Multiplied(AView.Previous, mStart / AView.Total);
   end;
   AView.FromReport := True;
 end;

@@ -52,7 +52,7 @@ type
     Velocity: TArray<Double>;
     VelocityNames: TArray<string>;
     /// <summary>Die Ist-Linie stammt ganz oder bis zu einem früheren Tag aus dem Bericht des Trackers; Ideal und
-    /// Previous beginnen dann bei seinem ersten Wert. Alle übrigen Zahlen bleiben die der Karten.</summary>
+    /// Previous beginnen dann bei seinem ersten Wert über 0. Alle übrigen Zahlen bleiben die der Karten.</summary>
     FromReport: Boolean;
     Fetched: TDateTime;
   end;
