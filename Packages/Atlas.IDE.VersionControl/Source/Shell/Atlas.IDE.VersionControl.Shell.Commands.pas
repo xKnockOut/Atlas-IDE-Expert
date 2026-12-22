@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Commit-Nachricht,
 /// Commits aufteilen, Unit nach Methoden vergleichen, Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke
-/// aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, Merge-Risiken, Sprung und Liste zu
-/// Merge-Konflikten, mit ihren Menüeinträgen.</summary>
+/// aufklappen, zurücksetzen, stagen und beiseitelegen, lokaler Verlauf, Sitzungen je Branch, Merge-Risiken, Sprung und
+/// Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
@@ -19,8 +19,10 @@
 /// gibt es „Inline-Diff“ (Atlas.InlineDiff, mit editor.gitInlineDiff), „Block zurücksetzen“ (Atlas.RevertChange) und
 /// „Block stagen“ (Atlas.StageChange, mit editor.gitStageHunks; alle #898). „Block beiseitelegen“
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
-/// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
-/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. „Nächster Merge-Konflikt“
+/// editor.shelveHunks; „Lokalen Verlauf anzeigen“ (#4005, Atlas.LocalHistory; auch im Atlas-Menü und unter Ansicht ›
+/// Atlas) bleibt auch bei abgeschaltetem Verlauf sichtbar, das Fenster nennt dann den Grund; „Sitzung des Branchs
+/// speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession, Atlas.RestoreBranchSession, #513) gibt es, solange
+/// vcs.sessionPerBranch nicht off ist. „Nächster Merge-Konflikt“
 /// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892) sind mit vcs.conflicts.enabled sichtbar,
 /// „Merge-Risiken prüfen“ (Atlas.CheckMergeRisks, #3637) mit vcs.mergeRisks; „Hauptbranch zusammenführen“
 /// (Atlas.MergeMainBranch) prüft damit vorher.
@@ -58,6 +60,8 @@ type
     cStage = 'Atlas.StageChange';
     cShelve = 'Atlas.ShelveChange';
     cShelf = 'Atlas.ShelvedChanges';
+    /// <summary>Kennung des Befehls „Lokalen Verlauf anzeigen“.</summary>
+    cLocalHistory = 'Atlas.LocalHistory';
     cSaveSession = 'Atlas.SaveBranchSession';
     cRestoreSession = 'Atlas.RestoreBranchSession';
     /// <summary>Kennung des Befehls „Nächster Merge-Konflikt“.</summary>
@@ -84,6 +88,7 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
@@ -187,6 +192,16 @@ end;
 function CompareVisible: Boolean;
 begin
   Result := TAtlasIdeUnitCompare.Enabled;
+end;
+
+procedure ShowLocalHistory;
+begin
+  TAtlasIdeLocalHistory.ShowWindow;
+end;
+
+function LocalHistoryWindowVisible: Boolean;
+begin
+  Result := TAtlasIdeLocalHistory.Enabled;
 end;
 
 /// <summary>Verfeinern nur mit eingerichtetem KI-Anbieter.</summary>
@@ -337,6 +352,8 @@ begin
     Command(cStage, TAtlasVcsShellTextId.StageCommand, Guarded(TAtlasIdeLineChanges.StageAtCursor), StageVisible),
     Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(TAtlasIdeLineChanges.ShelveAtCursor), ShelveVisible),
     Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed),
+    Command(cLocalHistory, TAtlasVcsShellTextId.VcsLocalHistoryCommand, Guarded(ShowLocalHistory),
+      LocalHistoryWindowVisible),
     Command(cSaveSession, TAtlasVcsShellTextId.SaveSessionCommand, Guarded(TAtlasVcsShellSessions.SaveNow),
     TAtlasVcsShellSessions.Started),
     Command(cRestoreSession, TAtlasVcsShellTextId.RestoreSessionCommand, Guarded(TAtlasVcsShellSessions.RestoreNow),
@@ -405,13 +422,14 @@ function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCommitMessage),
     AtlasEntry(cCommitRefine), AtlasEntry(cCommitSplit), AtlasEntry(cCompareUnit), AtlasEntry(cCompareForm),
-    AtlasEntry(cLineBase),
+    AtlasEntry(cLocalHistory), AtlasEntry(cLineBase),
     AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
     AtlasEntry(cRestoreSession),
     ViewEntry(cBranches, TAtlasVcsShellTextId.SettingsVcsBranchTitle),
     ViewEntry(cCommitSplit, TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle),
     ViewEntry(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle),
     MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
+    ViewEntry(cLocalHistory, TAtlasVcsShellTextId.VcsLocalHistoryWindow),
     ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),
     ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange));

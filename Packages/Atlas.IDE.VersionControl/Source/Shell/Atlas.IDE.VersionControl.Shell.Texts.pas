@@ -53,7 +53,7 @@ type
     InlineDiffCommand, RevertCommand, StageCommand, SettingsVcsGeneratedFiles, SettingsVcsConflictsTitle,
     SettingsVcsConflictsEnabled, SettingsVcsConflictsBlockBuild, SettingsVcsConflictsMarkResolved,
     SettingsVcsConflictsAsk, SettingsVcsConflictsNever, SettingsVcsConflictsAlways, SettingsVcsConflictsHint,
-    VcsNextConflictCommand, VcsConflictFilesCommand);
+    VcsNextConflictCommand, VcsConflictFilesCommand, VcsLocalHistoryCommand, VcsLocalHistoryWindow);
 
   TAtlasVcsShellTexts = class
   public
@@ -229,7 +229,9 @@ const
      'Immer',
      'Als gelöst markieren speichert die Datei und führt git add bzw. svn resolve --accept working aus. Die Prüfregel merge-conflict-marker meldet Konflikte auch, wenn die Anzeige aus ist.',
      'Nächster Merge-Konflikt',
-     'Merge-Konflikte …'),
+     'Merge-Konflikte …',
+     'Lokalen Verlauf anzeigen',
+     'Lokaler Verlauf'),
     ('Kind',
      'Version control:',
      'Off',
@@ -388,7 +390,9 @@ const
      'Always',
      'Marking as resolved saves the file and runs git add or svn resolve --accept working. The rule merge-conflict-marker reports conflicts even when the display is off.',
      'Next merge conflict',
-     'Merge conflicts …'));
+     'Merge conflicts …',
+     'Show local history',
+     'Local history'));
 
 { TAtlasVcsShellTexts }
 
