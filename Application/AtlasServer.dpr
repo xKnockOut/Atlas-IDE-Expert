@@ -679,6 +679,7 @@ uses
   Core.ExeSize in 'Source\Core\Core.ExeSize.pas',
   Core.Linter.Fix in 'Source\Core\Core.Linter.Fix.pas',
   Core.Linter.Check in 'Source\Core\Core.Linter.Check.pas',
+  Core.Linter.FileCheck in 'Source\Core\Core.Linter.FileCheck.pas',
   Core.Linter.Reports in 'Source\Core\Core.Linter.Reports.pas',
   Adapters.Editing.SlashHost in 'Source\Adapters\Adapters.Editing.SlashHost.pas',
   Adapters.Lsp.MinimalCase in 'Source\Adapters\Adapters.Lsp.MinimalCase.pas',

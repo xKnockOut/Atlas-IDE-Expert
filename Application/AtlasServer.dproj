@@ -724,6 +724,7 @@
         <DCCReference Include="Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.FileCheck.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="Source\Core\Core.VersionControlChanges.pas"/>

@@ -5760,12 +5760,14 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Check.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.FileCheck.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Fix.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.AffectedTests.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Changes.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.FileCheck.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Build.Tests.pas"/>

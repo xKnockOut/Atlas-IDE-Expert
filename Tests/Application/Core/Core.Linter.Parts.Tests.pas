@@ -29,6 +29,10 @@ type
     /// <summary>atlas.json wird nach oben bis zum Stamm des Repositorys gesucht.</summary>
     [Test]
     procedure ConfigFileFoundUpToRepositoryRoot;
+    /// <summary>Read liest dieselben Einstellungen wie Load, lässt aber die Statusdatei in Ruhe (#2585): Im laufenden
+    /// Server gilt deren Schalter aus dem Arbeitsbereich.</summary>
+    [Test]
+    procedure ReadSettingsLeavesTheStatusFileAlone;
     /// <summary>--profile vor profile.cli vor profile; Filter aus der Befehlszeile; --source-root gewinnt.</summary>
     [Test]
     procedure ProfileFilterAndSourceRoot;
@@ -94,6 +98,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Query.Contract,
   Core.CommandLine,
   Core.Linter.Host,
@@ -176,6 +181,24 @@ begin
   TDirectory.CreateDirectory(Path('Repo\A\.git'));
   Assert.AreEqual(TPath.Combine(Path('Repo\A\B'), cConfigurationFileName),
     TLinterSettings.ConfigFileOf(Path('Repo\A\B')));
+end;
+
+procedure TLinterPartsTests.ReadSettingsLeavesTheStatusFileAlone;
+var
+  mBefore: Boolean;
+begin
+  WriteFile(cConfigurationFileName, '{"profile": "strict"}');
+  mBefore := TServerActivity.Shared.Enabled;
+  try
+    TServerActivity.Shared.Enabled := False;
+    Assert.AreEqual('strict', TLinterSettings.Read(FFolder).Profile);
+    Assert.IsFalse(TServerActivity.Shared.Enabled);
+    // Load nimmt server.statusFile, ohne Angabe an.
+    Assert.AreEqual('strict', TLinterSettings.Load(FFolder).Profile);
+    Assert.IsTrue(TServerActivity.Shared.Enabled);
+  finally
+    TServerActivity.Shared.Enabled := mBefore;
+  end;
 end;
 
 procedure TLinterPartsTests.ProfileFilterAndSourceRoot;
