@@ -148,6 +148,7 @@ contains
   Atlas.IDE.Tracker.Issues.SprintLoad in 'Source\Issues\Atlas.IDE.Tracker.Issues.SprintLoad.pas',
   Atlas.IDE.Tracker.Issues.VersionsPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.VersionsPlan.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad in 'Source\Issues\Atlas.IDE.Tracker.Issues.VersionsLoad.pas',
+  Atlas.IDE.Tracker.Issues.VersionsQuery in 'Source\Issues\Atlas.IDE.Tracker.Issues.VersionsQuery.pas',
   Atlas.IDE.Tracker.Issues.VersionRelease in 'Source\Issues\Atlas.IDE.Tracker.Issues.VersionRelease.pas',
   Atlas.IDE.Tracker.Issues.CommentPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas',
   Atlas.IDE.Tracker.Issues.NotifyPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.NotifyPlan.pas',
