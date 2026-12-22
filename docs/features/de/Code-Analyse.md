@@ -165,7 +165,7 @@ Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regelopt
 
 ## Prüfregeln
 
-**418 Prüfregeln** in vier Kategorien: 274 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**419 Prüfregeln** in vier Kategorien: 275 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
@@ -511,6 +511,7 @@ Compilerfehler schon beim Tippen, ohne Build.
 
 - `Register`-Routinen von Packages, die Arbeit starten (Timer, Threads, Formulare, `Sleep`, auch über Hilfsroutinen, die nur von dort aufgerufen werden), statt nur anzumelden (`register-does-work`)
 - öffentliche Methoden von Notifiern, Wizards und Tastaturbindungen, aus denen eine Ausnahme ohne Schutzroutine oder `try … except` die IDE erreicht (`ota-entry-without-guard`, Schutzroutinen einstellbar, mit Korrektur)
+- Hook-Prozeduren (`SetWindowsHookEx`) und ersetzte Fensterprozeduren (`SetWindowLongPtr` mit `GWLP_WNDPROC`, `WindowProc :=` eines fremden Steuerelements) ohne Exception-Grenze, ohne Weiterleitung (`CallNextHookEx`, alte Fensterprozedur) oder ohne `UnhookWindowsHookEx` bzw. Zurücksetzen beim Abbau (`windows-hook-unsafe`, #4011, Optionen `guards` und `teardown`, mit Korrektur für die Grenze)
 - Threads, die mit `Queue` am eigenen Thread einreihen, ohne dass jemand die Einträge mit `RemoveQueuedEvents` entfernt (`queue-without-remove`, mit Korrektur)
 
 ### Sicherheit

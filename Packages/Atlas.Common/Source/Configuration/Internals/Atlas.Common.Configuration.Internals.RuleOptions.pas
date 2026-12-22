@@ -131,7 +131,7 @@ const
     'checkReturns', 'checkFree', 'allowFirstElement', 'implementation', 'managedFields', 'frameworkMembers',
     'ignoreStrictPrivate', 'allowExceptionUse', 'expressions', 'partial');
   /// <summary>Optionen von Prüfregeln, die eine Liste von Texten sein müssen (#909).</summary>
-  cStringListRuleOptions: array[0..71] of string = ('countNames', 'mutatingMethods', 'ignoreMethods', 'ignoreTypes',
+  cStringListRuleOptions: array[0..72] of string = ('countNames', 'mutatingMethods', 'ignoreMethods', 'ignoreTypes',
     'methods', 'allowIn', 'functions', 'sources', 'ignore', 'assertPatterns', 'selfRegistering', 'swallow', 'calls',
     'allowTables', 'types', 'allowProperties', 'threadSafeTypes', 'switchConstants', 'namePatterns', 'kinds',
     'statements', 'disabledChecks', 'componentClasses', 'visibilities', 'memberKinds', 'projectKinds',
@@ -141,7 +141,7 @@ const
     'interfaces', 'workCalls', 'workClasses', 'entries', 'reporters', 'domainPackages', 'frameworks', 'known',
     'directions', 'knownEdges', 'paths', 'cases', 'units', 'packages', 'configurations', 'settings',
     'needsWindow', 'ioCalls', 'entryPoints', 'nilSources', 'ignoreSymbols', 'tests', 'testProject', 'wrapperClasses',
-    'callbacks', 'modalCalls', 'deferrers');
+    'callbacks', 'modalCalls', 'deferrers', 'teardown');
   /// <summary>Erlaubte Einträge von entryPoints bei blocking-call-in-main-thread (#3635).</summary>
   cEntryPointKinds: array[0..4] of string = ('handlers', 'forms', 'timers', 'paint', 'notifiers');
   /// <summary>Erlaubte Einträge von kinds bei deprecated-symbol (#1018).</summary>

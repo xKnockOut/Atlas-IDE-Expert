@@ -43,7 +43,7 @@ type
     FindImplementationsLine, FindImplementationsColumn, FindImplementationsIncludeBody, FindImplementationsFormat,
     FindValueTool, FindValueValue, FindValueSystemColors, FindValueUnit,
     SearchMeaningTool, SearchMeaningQuery, SearchMeaningLimit, SearchMeaningFormat, SearchMeaningUnavailable,
-    FindOutputTool, FindOutputText, FindOutputUnit, FindOutputLimit);
+    FindOutputTool, FindOutputText, FindOutputUnit, FindOutputLimit, FindOutputRoutines);
 {$SCOPEDENUMS OFF}
 
 const
@@ -184,7 +184,13 @@ const
     En: 'Output as the program wrote it; several lines each on their own (at most 50)'),
     (De: 'Nur Units, deren Dateiname diesen Text enthält'; En: 'Only units whose file name contains this text'),
     (De: 'Höchstens so viele Muster je Zeile (Vorgabe 5, höchstens 50)';
-    En: 'At most this many patterns per line (default 5, at most 50)'));
+    En: 'At most this many patterns per line (default 5, at most 50)'),
+    (De: 'Nur Ausgabestellen (#4002): Muster, die OutputDebugString oder einer dieser Routinen übergeben werden ' +
+    '(z. B. ["TLogger.Warn", "Log"], verglichen nach dem letzten Namensteil; [] = nur OutputDebugString), mit ' +
+    'Aufruf, Routine und „gleicher Text“ zuerst';
+    En: 'Output sites only (#4002): patterns passed to OutputDebugString or to one of these routines (e.g. ' +
+    '["TLogger.Warn", "Log"], compared by the last name part; [] = OutputDebugString only), with call, routine ' +
+    'and "equal text" first'));
 
 function ToolFindSymbol(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
@@ -527,10 +533,12 @@ begin
     SchemaWith('{"type":"object","properties":{' +
       '"text":{"type":"string","description":%s},' +
       '"unit":{"type":"string","description":%s},' +
-      '"limit":{"type":"integer","minimum":1,"maximum":50,"description":%s}},"required":["text"]}',
+      '"limit":{"type":"integer","minimum":1,"maximum":50,"description":%s},' +
+      '"outputRoutines":{"type":"array","items":{"type":"string"},"description":%s}},"required":["text"]}',
       [cTexts[TMcpNavigationText.FindOutputText].Text,
       cTexts[TMcpNavigationText.FindOutputUnit].Text,
-      cTexts[TMcpNavigationText.FindOutputLimit].Text]),
+      cTexts[TMcpNavigationText.FindOutputLimit].Text,
+      cTexts[TMcpNavigationText.FindOutputRoutines].Text]),
     ContextTool(AContext, ToolFindOutputSource));
 end;
 

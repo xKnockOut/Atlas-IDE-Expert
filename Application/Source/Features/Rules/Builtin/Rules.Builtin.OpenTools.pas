@@ -17,6 +17,10 @@
 ///   register-does-work        Register startet Arbeit statt nur anzumelden (#2752; Unit OpenTools.Register).
 ///   modal-in-ide-callback     modaler Dialog oder ProcessMessages mitten in einem IDE-Ereignis, auch über
 ///                             Aufrufketten in andere Units (#4012; Unit OpenTools.ModalInCallback, dort registriert).
+///   windows-hook-unsafe       Hook- oder Fensterprozedur ohne Exception-Grenze, ohne Weiterleitung (CallNextHookEx,
+///                             alte Fensterprozedur) oder ohne Abbau (#4011; Unit OpenTools.WindowsHook, dort
+///                             registriert; die Bewertung "kann werfen" teilt sie über OpenTools.ThrowRisk mit
+///                             ota-entry-without-guard).
 /// </remarks>
 unit Rules.Builtin.OpenTools;
 

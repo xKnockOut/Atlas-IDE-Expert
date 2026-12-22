@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 
 # Regeln, die für das ganze Repository gelten und deshalb aus der Wurzel kommen.
 $SharedRules = @('architecture-role-import', 'architecture-contract-content', 'forbidden-symbol', 'catch-all-without-raise',
-    'ota-entry-without-guard', 'register-does-work')
+    'ota-entry-without-guard', 'register-does-work', 'windows-hook-unsafe')
 
 function Read-Json([string] $Path) {
     return Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable

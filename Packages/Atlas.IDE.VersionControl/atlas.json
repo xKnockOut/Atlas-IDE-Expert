@@ -284,6 +284,11 @@
         "RegisterModule",
         "*.RegisterModule"
       ]
+    },
+    "windows-hook-unsafe": {
+      "teardown": [
+        "TAtlasWndProcHook.Release"
+      ]
     }
   }
 }

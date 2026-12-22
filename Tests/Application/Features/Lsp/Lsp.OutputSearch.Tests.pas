@@ -1,7 +1,8 @@
 ﻿unit Lsp.OutputSearch.Tests;
 
 // Tests des Befehls atlas.server.findOutputSource (#2613): Zeilen und Grenze aus den Argumenten, Antwort je Zeile
-// mit Muster, Stelle, Werten und anderer Sprache, Dienst erst beim ersten Aufruf.
+// mit Muster, Stelle, Werten und anderer Sprache, Dienst erst beim ersten Aufruf; mit outputRoutines nur
+// Ausgabestellen samt Aufruf, Routine und gleichem Text (#4002).
 
 interface
 
@@ -19,8 +20,11 @@ type
     FTexts: TDictionary<string, string>;
     FReads: Integer;
     function NewSearch: TLspOutputSearch;
-    /// <summary>Antwort von ASearch auf den eingefügten Text AText als JSON-Text.</summary>
-    function Find(ASearch: TLspOutputSearch; const AText: string): string;
+    /// <summary>Zweite Unit mit einem Logger-Aufruf und einer Zuweisung desselben Texts.</summary>
+    procedure AddDataUnit;
+    /// <summary>Antwort von ASearch auf den eingefügten Text AText als JSON-Text; ARoutines: Argument
+    /// outputRoutines als JSON-Text ('' = ohne).</summary>
+    function Find(ASearch: TLspOutputSearch; const AText: string; const ARoutines: string = ''): string;
   public
     [Setup]
     procedure Setup;
@@ -32,6 +36,10 @@ type
     procedure AnswerPerLine;
     [Test]
     procedure ReadsUnitsOnlyWhenAsked;
+    [Test]
+    procedure RequestReadsOutputRoutines;
+    [Test]
+    procedure SitesNameCallAndRoutine;
   end;
 
 implementation
@@ -39,6 +47,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.SymbolIndex;
 
 const
@@ -49,6 +58,16 @@ const
     '  cTexts: array[0..0] of TAtlasText = ('#10 +
     '    (De: ''Zeitgrenze von %d s erreicht, Lauf abgebrochen.''; En: ''Time limit of %d s reached, run aborted.''));'#10 +
     'implementation'#10 +
+    'end.'#10;
+  cDataUnit =
+    'unit uData;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'procedure TData.Connect;'#10 +
+    'begin'#10 +
+    '  FLog.Warn(Format(''Verbindung zu %s getrennt, neuer Versuch in %d s'', [FServer, 5]));'#10 +
+    '  S := ''Verbindung zu %s getrennt, neuer Versuch in %d s'';'#10 +
+    'end;'#10 +
     'end.'#10;
 
 { TLspOutputSearchTests }
@@ -66,6 +85,23 @@ begin
   mUnit.Stamp := 1;
   FIndex.AddUnit(mUnit);
   FTexts.Add(mUnit.FileName, cUnit);
+end;
+
+procedure TLspOutputSearchTests.AddDataUnit;
+var
+  mUnit: TUnitIndex;
+begin
+  mUnit := Default(TUnitIndex);
+  mUnit.UnitName := 'uData';
+  mUnit.FileName := '/p/uData.pas';
+  mUnit.Stamp := 1;
+  SetLength(mUnit.Symbols, 1);
+  mUnit.Symbols[0].Name := 'Connect';
+  mUnit.Symbols[0].Container := 'TData';
+  mUnit.Symbols[0].Kind := TIndexSymbolKind.Method;
+  mUnit.Symbols[0].Range := TTextRange.Create(3, 0, 7, 4);
+  FIndex.AddUnit(mUnit);
+  FTexts.Add(mUnit.FileName, cDataUnit);
 end;
 
 procedure TLspOutputSearchTests.TearDown;
@@ -90,7 +126,7 @@ begin
     end);
 end;
 
-function TLspOutputSearchTests.Find(ASearch: TLspOutputSearch; const AText: string): string;
+function TLspOutputSearchTests.Find(ASearch: TLspOutputSearch; const AText, ARoutines: string): string;
 var
   mArguments: TJSONArray;
   mArgument: TJSONObject;
@@ -100,6 +136,10 @@ begin
   try
     mArgument := TJSONObject.Create;
     mArgument.AddPair('text', AText);
+    if ARoutines <> '' then
+    begin
+      mArgument.AddPair('outputRoutines', TJSONObject.ParseJSONValue(ARoutines));
+    end;
     mArguments.AddElement(mArgument);
     mAnswer := ASearch.Execute(mArguments);
     try
@@ -167,6 +207,43 @@ begin
   finally
     mSearch.Free;
   end;
+end;
+
+procedure TLspOutputSearchTests.RequestReadsOutputRoutines;
+var
+  mArguments: TJSONArray;
+  mRequest: TLspOutputRequest;
+begin
+  mArguments := TJSONArray.Create;
+  try
+    mArguments.AddElement(TJSONObject.ParseJSONValue('{"text": "a", "outputRoutines": [" TLogger.Warn ", "", 3]}'));
+    mRequest := TLspOutputRequest.From(mArguments);
+    Assert.IsTrue(mRequest.Sites);
+    Assert.AreEqual(1, Integer(Length(mRequest.OutputRoutines)));
+    Assert.AreEqual('TLogger.Warn', mRequest.OutputRoutines[0]);
+  finally
+    mArguments.Free;
+  end;
+  Assert.IsFalse(TLspOutputRequest.From(nil).Sites, 'ohne outputRoutines alle Muster wie bisher');
+end;
+
+procedure TLspOutputSearchTests.SitesNameCallAndRoutine;
+var
+  mSearch: TLspOutputSearch;
+  mWith, mWithout: string;
+begin
+  AddDataUnit;
+  mSearch := NewSearch;
+  try
+    mWith := Find(mSearch, 'Verbindung zu FB getrennt, neuer Versuch in 5 s', '["TLogger.Warn"]');
+    mWithout := Find(mSearch, 'Verbindung zu FB getrennt, neuer Versuch in 5 s', '[]');
+  finally
+    mSearch.Free;
+  end;
+  Assert.IsTrue(mWith.Contains('"file":"/p/uData.pas","line":5,'), mWith);
+  Assert.IsTrue(mWith.Contains('"call":"FLog.Warn","routine":"TData.Connect","exact":false'), mWith);
+  Assert.IsFalse(mWith.Contains('"line":6'), 'Zuweisung ist keine Ausgabestelle: ' + mWith);
+  Assert.IsTrue(mWithout.Contains('"matches":[]'), 'TLogger.Warn nicht eingetragen: ' + mWithout);
 end;
 
 initialization
