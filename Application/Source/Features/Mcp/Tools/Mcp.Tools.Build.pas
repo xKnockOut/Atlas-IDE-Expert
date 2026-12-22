@@ -374,6 +374,7 @@ begin
   mRequest.ReadText := WorkspaceReader(AContext.Root);
   mRequest.Rules := TMcpCompilerMessageTools.RulesPort(AContext.Adapters.RuleDocs);
   mRequest.ProjectTraps := ProjectTrapsOf(AContext, mRequest.Messages).Traps;
+  mRequest.OffRules := TMcpRuleGapTools.OffRules(AContext.Adapters.RuleDocs, AContext.Workspace.Settings);
   mRequest.DelphiVersion := TMcpArgs.OptionalString(AArguments, 'delphiVersion');
   if mRequest.DelphiVersion = '' then
   begin

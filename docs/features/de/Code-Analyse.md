@@ -165,7 +165,7 @@ Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regelopt
 
 ## Prüfregeln
 
-**420 Prüfregeln** in vier Kategorien: 276 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**421 Prüfregeln** in vier Kategorien: 277 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
@@ -436,6 +436,7 @@ Compilerfehler schon beim Tippen, ohne Build.
 
 #### Sprachversion, Plattform und unsicherer Code
 
+- Zeichenkonstanten über 127 mit zwei Hexziffern oder dezimal (`#$E4`, `#228`), deren Zeichen von der Codepage des übersetzenden Rechners abhängt (wie W1063, doppelte case-Marken E2030; `codepage-char-constant`, #4192, Korrektur auf `#$00E4`, sicher bei Ziel string oder Char); still mit `{$HIGHCHARUNICODE ON}`, an Bereichsgrenzen, in `Ord(…)` und wo ein AnsiChar gemeint ist
 - Sprachmerkmale, die die älteste unterstützte Delphi-Version des Projekts noch nicht kennt (If-Ausdruck, `is not`, `not in`, Inline-Variable, mehrzeiliger String …; `language-feature`):
   - Maßstab ist `minDelphiVersion` in atlas.json, etwa `"12"` für Code, den Delphi 12 und 13 übersetzen müssen.
   - Code-Aktionen und Schnellbefehle erzeugen solche Merkmale dann nicht.

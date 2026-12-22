@@ -25,7 +25,10 @@
 /// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): Mit build.gateOverride gibt es das
 ///   stille Übergehen nicht mehr. Blockiert die Prüfung einen Build des Benutzers, merkt der Teilnehmer die Frage vor
 ///   und stellt sie über OnBlocked, nachdem die IDE den Abbruch gemeldet hat. Eine Erlaubnis (Grants) lässt den
-///   nächsten Build des Projekts mit dem Ausgang Overridden laufen; sie endet mit diesem Build.</remarks>
+///   nächsten Build des Projekts mit dem Ausgang Overridden laufen; sie endet mit diesem Build.
+/// - Fehlende Begleitänderungen (#3921, build.gateCoChange, Atlas.IDE.BuildPipeline.Pipeline.CoChange): nach den Units
+///   mit der Restzeit des Zeitlimits, auch wenn keine Unit geändert ist (Begleitänderungen betreffen auch Doku und
+///   Projektdateien). Schweregrad Fehler zählt wie jeder andere Fehler, alles andere ist nur eine Meldung.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
 interface
@@ -39,6 +42,7 @@ uses
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.CoChange,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
@@ -53,6 +57,8 @@ type
     /// <summary>build.gateOverride (#2639): Ein blockierter Build wird nach dem Abbruch zur Frage, das stille
     /// Übergehen entfällt.</summary>
     OverrideOffered: Boolean;
+    /// <summary>build.gateCoChange (#3921): auch fehlende Begleitänderungen prüfen.</summary>
+    CoChange: Boolean;
     /// <summary>Einstellungen aus build.gate (Text) und dem Zeitlimit ATimeoutMs (auf den erlaubten Bereich begrenzt);
     /// Stufe ohne Branch-Zuordnung.</summary>
     class function Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings; static;
@@ -60,6 +66,8 @@ type
     function WithLevel(const ALevel: TAtlasGateLevel): TAtlasGateSettings;
     /// <summary>Dieselben Einstellungen mit build.gateOverride = AOffered.</summary>
     function WithOverride(AOffered: Boolean): TAtlasGateSettings;
+    /// <summary>Dieselben Einstellungen mit build.gateCoChange = AChecked.</summary>
+    function WithCoChange(AChecked: Boolean): TAtlasGateSettings;
   end;
 
   /// <summary>Units eines Projekts zum Zeitpunkt des Compiles; AOutputTime = Änderungszeit der Ausgabedatei, 0 ohne.
@@ -123,6 +131,10 @@ type
       TimedOut: Boolean;
       NotifyTimeout: Boolean;
       Outcome: TAtlasGateOutcome;
+      /// <summary>Beginn der Prüfung nach der Uhr des Teilnehmers (ms).</summary>
+      StartedAt: Int64;
+      /// <summary>Begleitänderungen, die nur gemeldet werden, und ob ihre Prüfung ausfiel (#3921).</summary>
+      CoChange: TAtlasGateCoChangeInfo;
     end;
   private
     FSettings: TAtlasGateSettingsFunc;
@@ -145,6 +157,10 @@ type
     FGrants: TAtlasGateOverrideGrants;
     FOnBlocked: TAtlasGateOverrideAskProc;
     FTicket: TAtlasGateOverrideTicket;
+    /// <summary>Prüfung der Begleitänderungen (#3921), im Besitz; nil = keine.</summary>
+    FCoChange: TAtlasGateCoChange;
+    /// <summary>Prüfung der Begleitänderungen setzen; die bisherige wird freigegeben.</summary>
+    procedure SetCoChange(AValue: TAtlasGateCoChange);
     /// <summary>Jetzt in Millisekunden nach der Uhr des Teilnehmers (in Tests ersetzbar).</summary>
     function Now_: Int64;
     /// <summary>Index des vorgemerkten Stands zum Projekt AFileName; -1 ohne.</summary>
@@ -157,6 +173,10 @@ type
     /// TimedOut.</summary>
     function RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
       const AUnits: TAtlasGateUnits): TGateRun;
+    /// <summary>Fehlende Begleitänderungen in der Restzeit des Zeitlimits dazunehmen (#3921); nach überschrittenem
+    /// Zeitlimit nicht.</summary>
+    procedure RunCoChange(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
+      var ARun: TGateRun);
     function BlockOutcome(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
       const AKey: string): TAtlasGateOutcome;
     function Decide(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
@@ -186,6 +206,9 @@ type
     /// <summary>Wer die Frage „Build blockiert“ stellt, sobald die IDE den Abbruch gemeldet hat (#2639); ohne ihn
     /// bleibt es beim Abbruch.</summary>
     property OnBlocked: TAtlasGateOverrideAskProc read FOnBlocked write FOnBlocked;
+    /// <summary>Prüfung der Begleitänderungen (#3921); gehört dem Teilnehmer. Ohne sie prüft er nur die Units.
+    /// </summary>
+    property CoChange: TAtlasGateCoChange read FCoChange write SetCoChange;
   end;
 
 implementation
@@ -197,6 +220,7 @@ uses
 
 class function TAtlasGateSettings.Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings;
 begin
+  Result := Default(TAtlasGateSettings);
   Result.Gate := TAtlasBuildPipelineSettings.GateOf(AGate);
   Result.TimeoutMs := EnsureRange(ATimeoutMs, TAtlasBuildGateCheck.cMinTimeoutMs, TAtlasBuildGateCheck.cMaxTimeoutMs);
   Result.Level := TAtlasGateBranches.Resolve(nil, '', Result.Gate);
@@ -213,6 +237,12 @@ function TAtlasGateSettings.WithOverride(AOffered: Boolean): TAtlasGateSettings;
 begin
   Result := Self;
   Result.OverrideOffered := AOffered;
+end;
+
+function TAtlasGateSettings.WithCoChange(AChecked: Boolean): TAtlasGateSettings;
+begin
+  Result := Self;
+  Result.CoChange := AChecked;
 end;
 
 { TAtlasBuildGateCheck }
@@ -291,9 +321,19 @@ end;
 
 destructor TAtlasBuildGateParticipant.Destroy;
 begin
+  FCoChange.Free;
   FPending.Free;
   FRemembered.Free;
   inherited;
+end;
+
+procedure TAtlasBuildGateParticipant.SetCoChange(AValue: TAtlasGateCoChange);
+begin
+  if AValue <> FCoChange then
+  begin
+    FCoChange.Free;
+    FCoChange := AValue;
+  end;
 end;
 
 function TAtlasBuildGateParticipant.CancelCompile(const AProject: TAtlasCompileProject;
@@ -319,11 +359,8 @@ begin
   end;
   RememberPending(AProject.FileName, mUnits);
   mChanged := TAtlasBuildGateCheck.Changed(mUnits, RememberedOf(AProject.FileName), mOutputTime);
-  if Length(mChanged) = 0 then
-  begin
-    Exit;
-  end;
   mRun := RunChecks(mSettings, mChanged, mUnits);
+  RunCoChange(AProject, mSettings, mRun);
   mReported := Decide(AProject, mSettings, mRun);
   NoteRun(mRun);
   if not mReported then
@@ -353,10 +390,12 @@ end;
 
 procedure TAtlasBuildGateParticipant.NoteRun(const ARun: TGateRun);
 begin
-  FInfo.Ran := True;
+  // Ohne geänderte Unit lief die Prüfung nur, wenn die Begleitänderungen einen Fehler ergaben.
+  FInfo.Ran := (ARun.Checked > 0) or ARun.TimedOut or (Length(ARun.Findings) > 0);
   FInfo.Outcome := ARun.Outcome;
   FInfo.Findings := ARun.Findings;
   FInfo.CheckedUnits := ARun.Checked;
+  FInfo.CoChange := ARun.CoChange;
 end;
 
 function TAtlasBuildGateParticipant.StepReport(const AProject: TAtlasCompileProject; ARan: Boolean;
@@ -521,17 +560,17 @@ end;
 function TAtlasBuildGateParticipant.RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
   const AUnits: TAtlasGateUnits): TGateRun;
 var
-  mStarted, mRemaining: Int64;
+  mRemaining: Int64;
   mFileName: string;
   mProblems: TArray<TAtlasProblem>;
 begin
   Result := Default(TGateRun);
-  mStarted := Now_;
+  Result.StartedAt := Now_;
   for mFileName in AChanged do
   begin
-    mRemaining := ASettings.TimeoutMs - (Now_ - mStarted);
+    mRemaining := ASettings.TimeoutMs - (Now_ - Result.StartedAt);
     if (mRemaining <= 0) or not FCheck(mFileName, Integer(mRemaining), mProblems) or
-      (Now_ - mStarted > ASettings.TimeoutMs) then
+      (Now_ - Result.StartedAt > ASettings.TimeoutMs) then
     begin
       Result.TimedOut := True;
       Break;
@@ -539,6 +578,16 @@ begin
     Inc(Result.Checked);
     Result.Stamps := Result.Stamps + UnitStamps(AUnits, mFileName);
     Result.Findings := Result.Findings + CountedFindings(mFileName, mProblems);
+  end;
+end;
+
+procedure TAtlasBuildGateParticipant.RunCoChange(const AProject: TAtlasCompileProject;
+  const ASettings: TAtlasGateSettings; var ARun: TGateRun);
+begin
+  if (FCoChange <> nil) and ASettings.CoChange and not ARun.TimedOut then
+  begin
+    ARun.Findings := ARun.Findings + FCoChange.Check(AProject,
+      Integer(ASettings.TimeoutMs - (Now_ - ARun.StartedAt)), ARun.CoChange);
   end;
 end;
 

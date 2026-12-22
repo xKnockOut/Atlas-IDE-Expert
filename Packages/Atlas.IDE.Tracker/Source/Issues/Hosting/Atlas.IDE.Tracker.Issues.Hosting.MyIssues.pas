@@ -35,6 +35,9 @@
 ///            (wieder offen) (In Bearbeitung)
 ///            Jana, vor 20 min: „Lesezeichen fehlen.“
 ///            [Weiterarbeiten auf issue/ATL-2052] [Gelesen]
+/// „Alle zusammen“ (#2645): eine Liste über alle Tracker-Projekte; der erste Chip nennt die Quelle, darüber steht
+/// die Zeile mit Filter und Sortierung (TAtlasIssuesTogetherBar), Hinweise der Quellen stehen unter der Liste. Was
+/// je Projekt verschieden ist (aktuelles Issue, Punkt, Prüfzustände, „Beginnen“), kommt über View.ForRow.
 /// Daten und Aktionen kommen über IAtlasIssuesSource aus der IDE-Schicht;
 /// Aktionen gehen über die Nachrichtenschleife, weil die Quelle den Bereich
 /// daraufhin neu füllt.</remarks>
@@ -55,6 +58,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Vcl.Theme.Canvas,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
   Atlas.IDE.Tracker.Issues.Hosting.TileView,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
@@ -221,12 +225,15 @@ type
     FLabel: TLabel;
     FMenu: TPopupMenu;
     FProjects: TAtlasTrackerProjectPicker;
+    FTogether: TAtlasIssuesTogetherBar;
     /// <summary>Klick auf die Beschriftung: Menü der Abfragen öffnen.</summary>
     procedure LabelClick(Sender: TObject);
     /// <summary>Abfrage gewählt.</summary>
     procedure ItemClick(Sender: TObject);
     /// <summary>Abfragen bearbeiten.</summary>
     procedure EditClick(Sender: TObject);
+    /// <summary>Sortierung AOrder und Filter AFilter für „Alle zusammen“ an die Quelle geben.</summary>
+    procedure TogetherChanged(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
   public
     /// <summary>Wahl der Abfrage im Bereich AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerIssuesView);
@@ -236,6 +243,8 @@ type
     /// <summary>Klappliste füllen (auch für Tests): passende Abfragen, die gewählte mit Haken, dann
     /// „Abfragen bearbeiten …“.</summary>
     procedure Fill;
+    /// <summary>Höhe der sichtbaren Zeilen über der Liste.</summary>
+    function Height: Integer;
     /// <summary>Zeile über der Liste.</summary>
     property Bar: TPanel read FBar;
     /// <summary>Beschriftung der Abfrage.</summary>
@@ -244,6 +253,8 @@ type
     property QueryMenu: TPopupMenu read FMenu;
     /// <summary>Klappliste „Tracker-Projekt“ (#1927) links in derselben Zeile.</summary>
     property Projects: TAtlasTrackerProjectPicker read FProjects;
+    /// <summary>Zeile „Filter“ und „Sortierung“ bei „Alle zusammen“ (#2645).</summary>
+    property Together: TAtlasIssuesTogetherBar read FTogether;
   end;
 
   /// <summary>Aktion der Quelle, nach dem eigenen Ereignis ausgeführt.</summary>
@@ -479,7 +490,7 @@ begin
   FKeyRects[AIndex] := Rect(mLeft, ATop, Min(mLeft + ACanvas.TextWidth(mKey), ALimit), ATop + mLine);
   ACanvas.TextRect(FKeyRects[AIndex], mLeft, ATop + Scaled(1), mKey);
   // Neue Änderungen seit dem letzten Öffnen (#1271): Punkt im Rand vor der Kennung.
-  if FOwner.View.IsUnseen(mKey) then
+  if FOwner.View.ForRow(AIndex).IsUnseen(mKey) then
   begin
     mDot := Scaled(TAtlasTrackerIssuesView.cUnseenDot);
     ACanvas.Brush.Style := bsSolid;
@@ -494,6 +505,8 @@ end;
 procedure TAtlasTrackerIssuesPainter.PaintChips(ACanvas: TCanvas; AIndex: Integer;
   const ALine: TAtlasIssuesChipLine);
 var
+  mView: TAtlasIssuesView;
+  mOrigin: TAtlasIssuesOrigin;
   mItem: TAtlasTrackerIssue;
   mLine: TAtlasIssuesChipLine;
   mField, mText: string;
@@ -501,17 +514,23 @@ var
   mReopen: TAtlasTrackerReopen;
 begin
   // Zweite Zeile: Felder als Chips mit Rahmen, dann der Pull Request mit CI-Ampel.
-  mItem := FOwner.View.Items[AIndex];
+  mView := FOwner.View.ForRow(AIndex);
+  mItem := mView.Items[AIndex];
   mLine := ALine;
   ACanvas.Font.Size := FOwner.Font.Size - 1;
   FPullRects[AIndex] := TRect.Empty;
-  // Wieder geöffnet (#2127): Marke zuerst.
-  if FOwner.View.ReopenOf(mItem.Key, mReopen) then
+  // „Alle zusammen“ (#2645): zuerst die Quelle.
+  if mView.Together.OriginOf(AIndex, mOrigin) and (mOrigin.Mark <> '') then
+  begin
+    PaintChip(mLine, mOrigin.Mark, TAtlasUiTheme.SystemColor(FOwner, clHotLight), False, mChip);
+  end;
+  // Wieder geöffnet (#2127): Marke vor den Feldern.
+  if mView.ReopenOf(mItem.Key, mReopen) then
   begin
     PaintChip(mLine, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopened),
       TAtlasTrackerIssuesText.cYellowColor, True, mChip);
   end;
-  if SameText(mItem.Key, FOwner.View.Active.Key) then
+  if SameText(mItem.Key, mView.Active.Key) then
   begin
     PaintChip(mLine, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesActive),
       TAtlasUiTheme.SystemColor(FOwner, clHighlight), True, mChip);
@@ -531,12 +550,14 @@ end;
 
 procedure TAtlasTrackerIssuesPainter.PaintRow(ACanvas: TCanvas; AIndex: Integer);
 var
+  mView: TAtlasIssuesView;
   mItem: TAtlasTrackerIssue;
   mTop, mLeft, mLimit, mRight, mLine: Integer;
   mChips: TAtlasIssuesChipLine;
   mReopen: TAtlasTrackerReopen;
 begin
-  mItem := FOwner.View.Items[AIndex];
+  mView := FOwner.View.ForRow(AIndex);
+  mItem := mView.Items[AIndex];
   mTop := RowTop(AIndex);
   mLeft := Scaled(TAtlasTrackerIssuesView.cIndent);
   mRight := FOwner.PaintBox.Width - mLeft;
@@ -557,7 +578,7 @@ begin
   // Titel, abgeschnitten.
   ACanvas.Font.Assign(FOwner.Font);
   ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clWindowText);
-  if SameText(mItem.Key, FOwner.View.Active.Key) then
+  if SameText(mItem.Key, mView.Active.Key) then
   begin
     ACanvas.Font.Style := [fsBold];
   end;
@@ -575,7 +596,7 @@ begin
   FReasonRects[AIndex] := TRect.Empty;
   FContinueRects[AIndex] := TRect.Empty;
   FDismissRects[AIndex] := TRect.Empty;
-  if FOwner.View.ReopenOf(mItem.Key, mReopen) then
+  if mView.ReopenOf(mItem.Key, mReopen) then
   begin
     PaintReopened(ACanvas, AIndex, mLeft, mTop + mLine + Scaled(TAtlasTrackerIssuesView.cChipLineHeight), mLimit,
       mReopen);
@@ -922,6 +943,7 @@ end;
 
 function TAtlasTrackerIssuesPainter.RowHeight(AIndex: Integer): Integer;
 var
+  mView: TAtlasIssuesView;
   mItem: TAtlasTrackerIssue;
   mReopen: TAtlasTrackerReopen;
   mReopened: Boolean;
@@ -929,10 +951,12 @@ begin
   Result := 2 * Scaled(TAtlasTrackerIssuesView.cRowPadding) + Scaled(TAtlasTrackerIssuesView.cLineHeight);
   if (AIndex >= 0) and (AIndex <= High(FOwner.View.Items)) then
   begin
-    mItem := FOwner.View.Items[AIndex];
-    mReopened := FOwner.View.ReopenOf(mItem.Key, mReopen);
-    if (Length(FOwner.Fields(mItem)) > 0) or (mItem.PullRequest.Number > 0) or
-      SameText(mItem.Key, FOwner.View.Active.Key) or mReopened then
+    mView := FOwner.View.ForRow(AIndex);
+    mItem := mView.Items[AIndex];
+    mReopened := mView.ReopenOf(mItem.Key, mReopen);
+    // „Alle zusammen“ (#2645): jede Zeile nennt ihre Quelle.
+    if mView.Together.Active or (Length(FOwner.Fields(mItem)) > 0) or (mItem.PullRequest.Number > 0) or
+      SameText(mItem.Key, mView.Active.Key) or mReopened then
     begin
       Inc(Result, Scaled(TAtlasTrackerIssuesView.cChipLineHeight));
     end;
@@ -1034,7 +1058,7 @@ var
 begin
   mPosition := FOwner.PaintBox.ScreenToClient(FMenu.PopupPoint);
   FMenuRow := FOwner.HitTest(mPosition.X, mPosition.Y).Index;
-  mView := FOwner.View;
+  mView := FOwner.View.ForRow(FMenuRow);
   mHasItem := MenuIssue(mItem);
   mBranching := (mView.VcsKind = TAtlasVcsKind.Git) or (mView.VcsKind = TAtlasVcsKind.Svn);
   mConfigured := mView.Status <> TAtlasIssuesStatus.NotConfigured;
@@ -1051,7 +1075,8 @@ begin
   FQueryItem.Visible := mConfigured;
   FQueryItem.Enabled := not mView.Querying;
   FCredentialsItem.Visible := mConfigured and (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials;
-  FEndItem.Visible := mView.Active.Active;
+  // „Beenden“ gilt dem Issue des gezeigten Projekts, auch bei „Alle zusammen“.
+  FEndItem.Visible := FOwner.View.Active.Active;
 end;
 
 procedure TAtlasTrackerIssuesMenu.PreviewClick(Sender: TObject);
@@ -1164,13 +1189,44 @@ begin
           ASource.EditProjects;
         end);
     end);
+  FTogether := TAtlasIssuesTogetherBar.Create(AOwner, AOwner,
+    procedure(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter)
+    begin
+      TogetherChanged(AOrder, AFilter);
+    end);
 end;
 
 destructor TAtlasTrackerIssuesQueries.Destroy;
 begin
-  // Beschriftung und Menü gehören der Ansicht (Owner).
+  // Beschriftungen und Menüs gehören der Ansicht (Owner).
+  FTogether.Free;
   FProjects.Free;
   inherited Destroy;
+end;
+
+procedure TAtlasTrackerIssuesQueries.TogetherChanged(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
+var
+  mFilter: TAtlasMergeFilter;
+begin
+  mFilter := AFilter;
+  FOwner.Send(
+    procedure(const ASource: IAtlasIssuesSource)
+    begin
+      ASource.SelectTogether(AOrder, mFilter);
+    end);
+end;
+
+function TAtlasTrackerIssuesQueries.Height: Integer;
+begin
+  Result := 0;
+  if FBar.Visible then
+  begin
+    Inc(Result, FBar.Height);
+  end;
+  if FTogether.Bar.Visible then
+  begin
+    Inc(Result, FTogether.Bar.Height);
+  end;
 end;
 
 procedure TAtlasTrackerIssuesQueries.LabelClick(Sender: TObject);
@@ -1214,6 +1270,7 @@ begin
   FLabel.Visible := TAtlasTrackerIssuesText.ShowsQueryPicker(mView);
   FProjects.Update(mView, FOwner.HasWindow);
   FBar.Visible := FLabel.Visible or FProjects.Visible;
+  FTogether.Update(mView, FBar, FOwner.HasWindow);
   // Die Beschriftung misst ihren Text: erst mit Fenster (CreateWnd holt UpdateContent nach).
   if FLabel.Visible and FOwner.HasWindow then
   begin
@@ -1302,7 +1359,7 @@ end;
 function TAtlasTrackerIssuesView.Reviews(AIndex: Integer): Boolean;
 begin
   Result := (FRules <> nil) and (AIndex >= 0) and (AIndex < Length(FView.Items)) and
-    FRules.Reviews(FView, FView.Items[AIndex]);
+    FRules.Reviews(FView.ForRow(AIndex), FView.Items[AIndex]);
 end;
 
 function TAtlasTrackerIssuesView.Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
@@ -1316,11 +1373,7 @@ end;
 
 function TAtlasTrackerIssuesView.BodyHeight: Integer;
 begin
-  Result := FPainter.Height;
-  if FQueries.Bar.Visible then
-  begin
-    Inc(Result, FQueries.Bar.Height);
-  end;
+  Result := FPainter.Height + FQueries.Height;
 end;
 
 procedure TAtlasTrackerIssuesView.UpdateContent;
@@ -1422,7 +1475,7 @@ begin
   else if (AHit.Kind = TAtlasIssuesHitKind.Start) and CanStart and
     not Reviews(AHit.Index) then
   begin
-    mMode := FView.Options.Start;
+    mMode := FView.ForRow(AHit.Index).Options.Start;
     SendIssue(AHit.Index,
       procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
       begin

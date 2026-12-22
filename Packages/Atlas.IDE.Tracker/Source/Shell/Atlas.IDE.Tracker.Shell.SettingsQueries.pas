@@ -36,6 +36,8 @@ type
     ProjectPicker: TCheckBox;
     AllProjects: TCheckBox;
     AllProjectsPerGroup: TEdit;
+    /// <summary>„Alle zusammen“ (#2645): eine Liste über alle Quellen.</summary>
+    AllTogether: TCheckBox;
     CreateIssue: TCheckBox;
     CreateIncludeCode: TCheckBox;
     /// <summary>GitHub-Issue-Vorlagen im Dialog (#2137).</summary>
@@ -194,6 +196,8 @@ begin
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesAllProjects));
   FView.AllProjectsPerGroup := FRows.AddNumber('issues.allProjects.perGroup',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesAllProjectsPerGroup));
+  FView.AllTogether := FRows.AddCheck('issues.allTogether',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesAllTogether));
   // „Issue anlegen …“ im Editor und bei Befunden (#1268).
   FView.CreateIssue := FRows.AddCheck('issues.create',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreate));

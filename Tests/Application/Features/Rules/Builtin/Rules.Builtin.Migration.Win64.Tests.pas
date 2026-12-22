@@ -417,7 +417,7 @@ begin
   mRegistry := TRuleRegistry.Create;
   try
     RegisterMigrationRules(mRegistry);
-    Assert.AreEqual(6, Integer(Length(mRegistry.Rules)));
+    Assert.AreEqual(7, Integer(Length(mRegistry.Rules)));
     Assert.IsTrue(mRegistry.Find(cAsmWithoutWin64RuleId, mRule));
   finally
     mRegistry.Free;

@@ -16,6 +16,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -28,6 +29,13 @@ type
     /// <summary>Anmeldenamen vor der Abfrage holen: noch unbekannt (AMe '') und der Anbieter nennt eine Adresse dafür.
     /// </summary>
     class function AsksLogin(const AMe, AProbeUrl: string): Boolean; static;
+    /// <summary>Anmeldename: AMe, sonst über ATransport bei AProbeUrl gefragt (im Hintergrund rufen); '' = weiter
+    /// unbekannt.</summary>
+    class function AskLogin(const AMe, AProbeUrl: string; const ATransport: IAtlasCiTransport): string; static;
+    /// <summary>Anmeldenamen AMe an der Verbindung von ATarget in AFile merken; eine neue Verbindung beginnt zum
+    /// Zeitpunkt ANow. True, wenn sich AFile geändert hat.</summary>
+    class function KeepLogin(var AFile: TAtlasTrackerNotifyFile; const ATarget: TAtlasTrackerTarget;
+      const AMe: string; ANow: TDateTime): Boolean; static;
     /// <summary>Fehler melden? AFirst: erster Fehlschlag seit dem letzten Erfolg; abgebrochen meldet nie.</summary>
     class function ReportsError(AFirst: Boolean; AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>issues.notify AEnabled gegenüber dem Stand in AFile geändert? Dann gilt für jede Verbindung „ab
@@ -69,6 +77,40 @@ end;
 class function TAtlasNotifyPlan.AsksLogin(const AMe, AProbeUrl: string): Boolean;
 begin
   Result := (AMe = '') and (AProbeUrl <> '');
+end;
+
+class function TAtlasNotifyPlan.AskLogin(const AMe, AProbeUrl: string; const ATransport: IAtlasCiTransport): string;
+var
+  mStatus: Integer;
+  mText: string;
+  mIgnored: TAtlasCiFetchError;
+begin
+  Result := AMe;
+  if AsksLogin(AMe, AProbeUrl) and
+    ATransport.Get(AProbeUrl, TAtlasTrackerNotify.cTimeoutMs, mStatus, mText, mIgnored) and
+    (mStatus = TAtlasHttpStatus.cOk) then
+  begin
+    Result := TAtlasTrackerNotify.LoginOf(mText);
+  end;
+end;
+
+class function TAtlasNotifyPlan.KeepLogin(var AFile: TAtlasTrackerNotifyFile; const ATarget: TAtlasTrackerTarget;
+  const AMe: string; ANow: TDateTime): Boolean;
+var
+  mId: string;
+  mConnection: TAtlasTrackerNotifyConnection;
+begin
+  mId := TAtlasTrackerNotify.ConnectionId(ATarget);
+  if not AFile.Find(mId, mConnection) then
+  begin
+    mConnection := TAtlasTrackerNotifyConnection.Create(mId, ANow);
+  end;
+  Result := (mId <> '') and (AMe <> '') and (mConnection.Me <> AMe);
+  if Result then
+  begin
+    mConnection.Me := AMe;
+    AFile.Put(mConnection);
+  end;
 end;
 
 class function TAtlasNotifyPlan.ReportsError(AFirst: Boolean; AError: TAtlasCiFetchError): Boolean;

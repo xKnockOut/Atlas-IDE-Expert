@@ -39,51 +39,10 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Outgoing,
+  Atlas.Tests.OutgoingFake,
   Mcp.IdeQuestions,
   Atlas.Text.AssistantOrigin,
   Mcp.Confirm;
-
-type
-  /// <summary>Antwortet auf jede Anfrage mit AOutcome und, bei Answered, mit AResponse.</summary>
-  TFixedOutgoing = class(TInterfacedObject, IJsonRpcOutgoing)
-  private
-    FOutcome: TJsonRpcOutgoingOutcome;
-    FResponse: string;
-  public
-    constructor Create(AOutcome: TJsonRpcOutgoingOutcome; const AResponse: string);
-    function Observe(AMessage: TJSONObject): Boolean;
-    function Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
-      out AResponse: TJSONObject): TJsonRpcOutgoingOutcome;
-    procedure CloseAll;
-  end;
-
-constructor TFixedOutgoing.Create(AOutcome: TJsonRpcOutgoingOutcome; const AResponse: string);
-begin
-  inherited Create;
-  FOutcome := AOutcome;
-  FResponse := AResponse;
-end;
-
-function TFixedOutgoing.Observe(AMessage: TJSONObject): Boolean;
-begin
-  Result := False;
-end;
-
-function TFixedOutgoing.Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
-  out AResponse: TJSONObject): TJsonRpcOutgoingOutcome;
-begin
-  AParams.Free;
-  AResponse := nil;
-  if FOutcome = TJsonRpcOutgoingOutcome.Answered then
-  begin
-    AResponse := TJSONObject.ParseJSONValue(FResponse) as TJSONObject;
-  end;
-  Result := FOutcome;
-end;
-
-procedure TFixedOutgoing.CloseAll;
-begin
-end;
 
 /// <summary>Fragefunktion, die AOutcome mit AAnswer liefert und ACalls hochzählt.</summary>
 function Fixed(AOutcome: TMcpQuestionOutcome; const AAnswer: string; ACalls: PInteger): TMcpAskFunc;

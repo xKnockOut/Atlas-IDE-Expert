@@ -68,6 +68,7 @@ uses
   Atlas.IDE.Base.Shell.Adapters.BuildNotifications,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Registration.Contract;
 
@@ -378,8 +379,8 @@ begin
     TAtlasCompilerMessages.ToJson(AMessages, AProject.FileName, AProject.Platform, ASucceeded, AProject.Background));
 end;
 
-/// <summary>Compilermeldungen aus dem Reiter „Build“ (#528): Zusammenfassung, Module, Bewertung und Server.
-/// </summary>
+/// <summary>Compilermeldungen aus dem Reiter „Build“ (#528): Zusammenfassung, Stabilitätsbuch (#4016), Module,
+/// Bewertung und Server.</summary>
 procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
   ASucceeded: Boolean; const AInfo: string; AReadable: Boolean);
 var
@@ -388,6 +389,7 @@ var
 begin
   mMessages := TAtlasCompilerMessages.Resolve(AMessages, AProject.FileName, KnownFiles(AProject.FileName));
   RecordBuild(mMessages, AProject, ASucceeded, AReadable);
+  RecordCompilerErrors(mMessages);
   // Gelesene Meldungen an die Module, etwa die Builds auf Auftrag (#261) der Build-Pipeline.
   for mFailure in TAtlasBuildPipeline.MessagesRead(mMessages, AProject) do
   begin

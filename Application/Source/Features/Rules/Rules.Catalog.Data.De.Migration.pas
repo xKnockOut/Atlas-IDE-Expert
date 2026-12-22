@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Migration, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDeMigration: array[0..34] of string = (
+  cCatalogLinesDeMigration: array[0..39] of string = (
     '{',
     '      "id": "obsolete-version-branch",',
     '      "name": "Veralteter Versionszweig",',
@@ -71,6 +71,18 @@ const
     'erloren. Die Funktion ohne A nimmt den string unverändert. Mischungen von AnsiString und string (string-conversion, W1057/W1058) und PChar auf AnsiString (suspicious-string-pointer-cast, W1044) sind e' +
     'igene Regeln. Still in inaktiven Zweigen, mit {$H-} und vor Delphi 2009. Korrektur: Funktion ohne A mit PChar(S); angeboten, wenn die Funktion nicht aufgelöst ist oder aus einer Winapi-Unit stammt und' +
     ' kein anderes Argument sicher ein Ansi-Typ ist."',
+    '    },',
+    '{',
+    '      "id": "codepage-char-constant",',
+    '      "name": "Zeichenkonstante hängt von der Codepage ab",',
+    '      "description": "Umstellung auf Unicode (#4192): Zeichenkonstanten über 127 mit zwei Hexziffern (#$E4) oder dezimal (#228). Ohne {$HIGHCHARUNICODE ON} liest dcc sie als AnsiChar und wandelt sie ü' +
+    'ber die ANSI-Codepage des übersetzenden Rechners in ein WideChar um: unter Codepage 1252 ist #$E4 ein ä, unter 936 oder 1251 ein anderes Zeichen oder dasselbe für mehrere Konstanten (W1063, doppelte c' +
+    'ase-Marken E2030). Mit vier Hexziffern (#$00E4) ist die Konstante ein WideChar, überall gleich. Auch gemeldet bei UTF8String, das dcc über die Codepage füllt. Still in Strings, Kommentaren und inaktiv' +
+    'en Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen und' +
+    ' Indizes (C in [#$E4], CharInSet), in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCha' +
+    'rSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat. Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20A' +
+    'C); sicher (auch für --fix) nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Re' +
+    'gel nicht."',
     '    }');
 
 implementation

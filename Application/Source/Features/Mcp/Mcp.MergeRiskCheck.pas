@@ -16,6 +16,7 @@ uses
   Mcp.CodeTools;
 
 type
+  /// <summary>Baut die Prüfung je Stand.</summary>
   TMcpMergeRiskChecks = class
   public
     /// <summary>Prüfung über ACode und den gespeicherten Stand AIndex, die Compiler-Regeln über AScope.Checks (nil =
@@ -44,6 +45,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Meldungen der Namensprüfung.</summary>
   TMergeRiskCheckText = (Undeclared);
 {$SCOPEDENUMS OFF}
 
@@ -59,18 +61,16 @@ const
   /// zwei Aufrufe von git log).</summary>
   cMaxRelated = 6;
 
-function IsCompilerRule(const ARuleId: string): Boolean;
+/// <summary>cCompilerRules als dynamisches Array für IMcpTextChecks.CheckOver.</summary>
+function CompilerRules: TArray<string>;
 var
-  mRule: string;
+  mIndex: Integer;
 begin
-  for mRule in cCompilerRules do
+  SetLength(Result, Length(cCompilerRules));
+  for mIndex := 0 to High(cCompilerRules) do
   begin
-    if mRule = ARuleId then
-    begin
-      Exit(True);
-    end;
+    Result[mIndex] := cCompilerRules[mIndex];
   end;
-  Result := False;
 end;
 
 /// <summary>Bezeichner, der in ALine hinter AOffset Zeichen beginnt; '' ohne.</summary>
@@ -181,6 +181,7 @@ begin
   end;
 end;
 
+/// <summary>Befund zu einem nicht auflösbaren Namen in AUnit.</summary>
 function FindingOf(const AUnit: TMcpMergeRiskUnit; const AName: TUnresolvedName): TMcpMergeRiskFinding;
 begin
   Result := Default(TMcpMergeRiskFinding);
@@ -195,6 +196,7 @@ begin
   end;
 end;
 
+/// <summary>Befund zu einem Treffer der Compiler-Regeln in AUnit; Name ist der Bezeichner an seiner Stelle.</summary>
 function RuleFindingOf(const AUnit: TMcpMergeRiskUnit; const AFinding: TRuleFinding): TMcpMergeRiskFinding;
 begin
   Result := Default(TMcpMergeRiskFinding);
@@ -219,10 +221,11 @@ begin
   begin
     Exit;
   end;
-  for mFinding in AScope.Checks.CheckOver(AState, AUnit.FileName, TTextNames.RelativeTo(AScope.Root,
-    AUnit.FileName), AUnit.Text, AScope.Settings) do
+  for mFinding in AScope.Checks.CheckOver(AState, CompilerRules, AUnit.FileName,
+    TTextNames.RelativeTo(AScope.Root, AUnit.FileName), AUnit.Text, AScope.Settings) do
   begin
-    if IsCompilerRule(mFinding.RuleId) then
+    // Syntaxfehler und Sprachmerkmale meldet CheckOver auch bei einer Auswahl der Regeln.
+    if MatchText(mFinding.RuleId, cCompilerRules) then
     begin
       mResult := RuleFindingOf(AUnit, mFinding);
       mResult.Related := RelatedNames(AState, AUnits, AUnit, mFinding);

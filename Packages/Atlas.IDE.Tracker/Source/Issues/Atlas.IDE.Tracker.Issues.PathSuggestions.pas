@@ -65,7 +65,7 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.RegularExpressions,
-  Atlas.Plugin.Projects.Matching,
+  Atlas.Text.ProjectMatching,
   Atlas.IDE.Tracker.Issues.Projects;
 
 const

@@ -59,6 +59,21 @@ type
     procedure SharedCatalogIsReadOnce;
     [Test]
     procedure ReadsCompilerCodes;
+    /// <summary>Häufige Meldungen, die eine Regel schon beim Tippen bringt, stehen in deren "compilerCodes": Ohne den
+    /// Eintrag gälten sie als Regellücke (#3933).</summary>
+    [Test]
+    [TestCase('Ergebnis fehlt', 'W1035,result-not-set')]
+    [TestCase('nicht initialisiert', 'W1036,possibly-uninitialized')]
+    [TestCase('Variable unbenutzt', 'H2164,unused-local')]
+    [TestCase('Zuweisung unbenutzt', 'H2077,unused-assignment')]
+    [TestCase('verdeckt virtuelle', 'W1010,hides-virtual')]
+    [TestCase('implizit importiert', 'W1033,implicit-package-import')]
+    [TestCase('System.Variants', 'W1040,implicit-variants-unit')]
+    [TestCase('nicht implementiert', 'E2065,declared-not-implemented')]
+    [TestCase('Typ vor Deklaration', 'E2003,type-used-before-declaration')]
+    [TestCase('Operator', 'E2015,operator-precedence')]
+    [TestCase('Assembler', 'E1025,asm-without-win64')]
+    procedure CommonMessagesNameTheirRule(const ACode, ARuleId: string);
     [Test]
     procedure ReadsOverriddenBy;
     /// <summary>#1352: sichere Sammelkorrektur.</summary>
@@ -448,6 +463,14 @@ begin
   Assert.AreSame(TRuleCatalog.Shared, TRuleCatalog.Shared);
   Assert.IsTrue(TRuleCatalog.Shared.TryFind('empty-except', mEntry));
   Assert.AreEqual(Ord(TRuleGroup.Exceptions), Ord(mEntry.Group));
+end;
+
+procedure TRuleCatalogTests.CommonMessagesNameTheirRule(const ACode, ARuleId: string);
+var
+  mEntry: TRuleCatalogEntry;
+begin
+  Assert.IsTrue(TRuleCatalog.Shared.TryFind(ARuleId, mEntry), ARuleId);
+  Assert.IsTrue(IndexText(ACode, mEntry.CompilerCodes) >= 0, ACode + ' fehlt bei ' + ARuleId);
 end;
 
 procedure TRuleCatalogTests.ReadsCompilerCodes;

@@ -18,6 +18,10 @@ type
   public
     [Test]
     procedure MarkerRoundTrips;
+    /// <summary>IDE und zuletzt fehlerhafte Funktion (#4016) stehen in der Marke; eine Marke älterer Fassungen ohne
+    /// beides bleibt lesbar.</summary>
+    [Test]
+    procedure MarkerKeepsIdeAndLastFailure;
     [Test]
     procedure NoMarkerStartsNormal;
     [Test]
@@ -110,6 +114,24 @@ begin
   Assert.AreEqual(0, mLoaded.FailureCount('Problems'));
   Assert.IsFalse(TAtlasSessionMarker.FromJson('kaputt', mLoaded));
   Assert.IsFalse(TAtlasSessionMarker.FromJson('{}', mLoaded));
+end;
+
+procedure TAtlasSafeModeTests.MarkerKeepsIdeAndLastFailure;
+var
+  mMarker, mLoaded: TAtlasSessionMarker;
+begin
+  mMarker := TAtlasSessionMarker.Create(4711, '2.6.0', EncodeDateTime(2026, 12, 22, 8, 0, 0, 0));
+  Assert.AreEqual('', mMarker.LastFailure, 'noch kein Fehler');
+  mMarker.Delphi := 'Delphi 13';
+  mMarker.AddFailure('Pairs');
+  mMarker.AddFailure('Hover');
+  mMarker.AddFailure('Pairs');
+  Assert.IsTrue(TAtlasSessionMarker.FromJson(mMarker.ToJson, mLoaded));
+  Assert.AreEqual('Delphi 13', mLoaded.Delphi);
+  Assert.AreEqual('Pairs', mLoaded.LastFailure, 'der letzte, nicht der häufigste oder erste');
+  Assert.IsTrue(TAtlasSessionMarker.FromJson('{"processId":1,"version":"2.5.0"}', mLoaded));
+  Assert.AreEqual('', mLoaded.Delphi);
+  Assert.AreEqual('', mLoaded.LastFailure);
 end;
 
 procedure TAtlasSafeModeTests.NoMarkerStartsNormal;

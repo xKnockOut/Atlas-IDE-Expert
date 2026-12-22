@@ -40,6 +40,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.NoteActions,
+  Atlas.IDE.Bookmarks.Marks.NoteHandoff,
   Atlas.IDE.Bookmarks.Marks.NoteService,
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.QuickService,
@@ -62,6 +63,18 @@ var
 function NotesVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.Notes;
+end;
+
+/// <summary>„Notiz: Issue anlegen …“ (#3336) nur mit einem Tracker, der für das Projekt eingerichtet ist.</summary>
+function NoteIssueVisible: Boolean;
+begin
+  Result := NotesVisible and TAtlasIdeNoteHandoff.CanCreateIssue;
+end;
+
+/// <summary>„Notiz: Als Kommentar an Issue …“ (#3336) nur, wenn Atlas im Tracker schreiben darf.</summary>
+function NoteCommentVisible: Boolean;
+begin
+  Result := NotesVisible and TAtlasIdeNoteHandoff.CanComment;
 end;
 
 function BookmarksNamedVisible: Boolean;
@@ -303,6 +316,21 @@ begin
       NotesVisible)];
 end;
 
+/// <summary>Notiz an der Zeile weitergeben (#3336): als TODO, Issue oder Kommentar.</summary>
+function NoteHandoffCommands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    Command(TAtlasFeature.Notes, 'Atlas.NoteTodo',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteTodoCommand), TAtlasIdeNoteHandoff.TodoAtCursor,
+      NotesVisible),
+    Command(TAtlasFeature.Notes, 'Atlas.NoteIssue',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteIssueCommand),
+      TAtlasIdeNoteHandoff.IssueAtCursor, NoteIssueVisible),
+    Command(TAtlasFeature.Notes, 'Atlas.NoteComment',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteCommentCommand),
+      TAtlasIdeNoteHandoff.CommentAtCursor, NoteCommentVisible)];
+end;
+
 function Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
@@ -362,7 +390,7 @@ begin
     Command(TAtlasFeature.Palette, 'Atlas.TodoListFilter',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoFilterCommand), GFilterTodos,
       TodoListVisible)];
-  Result := Result + NoteAnchorCommands + TourCommands;
+  Result := Result + NoteAnchorCommands + NoteHandoffCommands + TourCommands;
 end;
 
 function MenuEntries: TArray<TAtlasMenuEntry>;
@@ -370,6 +398,9 @@ begin
   Result := [
     // Atlas-Menü: Notizen (#545), Trennlinie, benannte (#622) und schnelle Lesezeichen (#1104).
     NotesMenuEntry('Atlas.NoteAdd'),
+    NotesMenuEntry('Atlas.NoteTodo'),
+    NotesMenuEntry('Atlas.NoteIssue'),
+    NotesMenuEntry('Atlas.NoteComment'),
     NotesMenuEntry('Atlas.NoteDelete'),
     NotesMenuEntry('Atlas.NoteList'),
     NotesMenuEntry('Atlas.NoteConfirm'),
@@ -400,6 +431,9 @@ begin
     // Spalte der schnellen Lesezeichen hat ihr eigenes Menü. Eigenes Untermenü, sonst wird das Kontextmenü höher
     // als der Bildschirm.
     NotesContextEntry('Atlas.NoteAdd'),
+    NotesContextEntry('Atlas.NoteTodo'),
+    NotesContextEntry('Atlas.NoteIssue'),
+    NotesContextEntry('Atlas.NoteComment'),
     NotesContextEntry('Atlas.NoteDelete'),
     NotesContextEntry('Atlas.NoteList'),
     NotesContextEntry('-'),

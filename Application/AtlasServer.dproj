@@ -235,6 +235,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.CodePageChar.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Win64.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Naming.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas"/>
@@ -588,7 +589,9 @@
         <DCCReference Include="Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.StatusPage.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.MergeRisks.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.RuleGaps.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LeakSetup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Instructions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LinterRules.pas"/>
@@ -674,6 +677,7 @@
         <DCCReference Include="Source\Core\Core.Linter.FileFormat.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.TestCoverage.pas"/>
@@ -686,6 +690,7 @@
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
+        <DCCReference Include="Source\Core\Core.VcsProjects.pas"/>
         <DCCReference Include="Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.RuleGaps.pas"/>
@@ -702,6 +707,7 @@
         <DCCReference Include="Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="Source\Core\Core.ChangedLines.pas"/>
+        <DCCReference Include="Source\Core\Core.CoChange.pas"/>
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
@@ -1003,6 +1009,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.ValueSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ConstantValue.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.LoadedLibraries.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.CoChange.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.OutputSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.Architecture.pas"/>
@@ -1021,6 +1028,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.RuleGaps.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RuleExample.pas"/>

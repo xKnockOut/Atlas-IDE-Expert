@@ -32,7 +32,7 @@ type
   TAtlasFlowMessageId = (FlowOffline, FlowNoTracker, FlowReportTitle, FlowReportSummary, FlowReportTruncated,
     FlowReportEmpty, FlowReportStates, FlowReportStateHeader, FlowReportEnd, FlowReportTransitions,
     FlowReportTransitionHeader, FlowReportBack, FlowReportStuck, FlowReportStuckHeader, FlowReportNoStuck,
-    FlowReportDays, FlowReportDaysBefore);
+    FlowReportDays, FlowReportDaysBefore, FlowReportFetched, FlowCopied, FlowCopyFailed);
 
   TAtlasFlowMessages = class
   public
@@ -40,6 +40,8 @@ type
     class function Text(AId: TAtlasFlowMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasFlowMessageId; const AArgs: array of const): string; static;
+    /// <summary>Statuszeile nach dem Kopieren: AStatus („Stand vom …“) bleibt vor der Meldung stehen.</summary>
+    class function CopyStatus(const AStatus: string; ACopied: Boolean): string; static;
   end;
 
   TAtlasIssueMessageId = (IssuePreviewStale, IssuePreviewStaleOffline, IssueLinkWorking, IssueSubtaskCreated,
@@ -115,6 +117,7 @@ type
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
     WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
     TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved, WelcomeIssuesQueryDefault, IssuesProjectAll,
+    IssuesProjectTogether,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
     WelcomeIssuesFollowFailed);
@@ -137,7 +140,7 @@ type
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
-    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, WelcomeTestsFailed, WelcomeTestsAllPassed,
+    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, CiTokenTitle, WelcomeTestsFailed, WelcomeTestsAllPassed,
     WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable, WelcomeTestsBuildAborted,
     WelcomeTestsBuildNotBuilt, WelcomeTestsBuildUnknown, WelcomeTestsBrowse);
 
@@ -305,7 +308,10 @@ const
      '| Kennung | Titel | Zustand | seit | Zuständig |',
      'nichts',
      '%d Tagen',
-     'über %d Tagen'),
+     'über %d Tagen',
+     ' · Stand vom %s',
+     'In die Zwischenablage kopiert.',
+     'Nicht kopiert: Die Zwischenablage ist gerade belegt.'),
     ('As of %s · %s',
      'The flow map needs YouTrack with a project key.',
      'Atlas Flow · %s',
@@ -322,7 +328,10 @@ const
      '| Key | Title | State | Since | Assignee |',
      'none',
      '%d days',
-     'over %d days'));
+     'over %d days',
+     ' · as of %s',
+     'Copied to the clipboard.',
+     'Not copied: the clipboard is in use.'));
 
 { TAtlasFlowMessages }
 
@@ -334,6 +343,19 @@ end;
 class function TAtlasFlowMessages.Fmt(AId: TAtlasFlowMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cFlowMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasFlowMessages.CopyStatus(const AStatus: string; ACopied: Boolean): string;
+begin
+  Result := Text(TAtlasFlowMessageId.FlowCopyFailed);
+  if ACopied then
+  begin
+    Result := Text(TAtlasFlowMessageId.FlowCopied);
+  end;
+  if AStatus <> '' then
+  begin
+    Result := AStatus + ' · ' + Result;
+  end;
 end;
 
 const
@@ -668,6 +690,7 @@ const
      'Issue-Tracker: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Mir zugewiesen',
      'Alle Tracker-Projekte',
+     'Alle zusammen',
      'Weitere Arbeitskopie %s: Branch %s angelegt.',
      'Weitere Arbeitskopie %s: auf Branch %s umgeschaltet.',
      'Weitere Arbeitskopie %s: Branch %s nach %s ausgecheckt.',
@@ -729,6 +752,7 @@ const
      'Issue tracker: access removed from the Windows Credential Manager.',
      'Assigned to me',
      'All tracker projects',
+     'All together',
      'Further working copy %s: branch %s created.',
      'Further working copy %s: switched to branch %s.',
      'Further working copy %s: branch %s checked out to %s.',
@@ -791,6 +815,7 @@ const
      'Build-Server: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Build-Server: Der Anmeldespeicher von Windows hat den Zugang nicht übernommen.',
      'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).',
+     'Build-Server %s',
      '%d fehlgeschlagen',
      'alle %d ok',
      'erfolgreich',
@@ -807,6 +832,7 @@ const
      'Build server: access removed from the Windows Credential Manager.',
      'Build server: the Windows Credential Manager did not accept the access.',
      'Build server: enter user and API token (both empty removes the access).',
+     'Build server %s',
      '%d failed',
      'all %d passed',
      'succeeded',

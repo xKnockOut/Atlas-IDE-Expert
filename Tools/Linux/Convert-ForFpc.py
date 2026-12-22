@@ -63,6 +63,7 @@ MAP = {
     'system.generics.collections': 'Generics.Collections', 'system.generics.defaults': 'Generics.Defaults',
     'system.rtti': 'Rtti', 'system.variants': 'Variants', 'system.zlib': 'ZStream',
     'system.masks': 'Masks', 'system.ioutils': 'AtlasIOUtils', 'system.widestrutils': 'SysUtils', 'system.ansistrings': 'SysUtils',
+    'system.zip': 'AtlasZip',
 }
 # Units ohne Gegenstück, deren Inhalt FPC in anderen Units mitbringt.
 DROP = {'system.timespan', 'system.uitypes'}
