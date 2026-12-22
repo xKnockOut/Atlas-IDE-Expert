@@ -2,14 +2,15 @@
 /// Meldungen.</summary>
 /// <remarks>
 /// Dienste von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Sprint-Kachel (#1277),
+/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Kacheln (Sprint, #1277),
 /// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
 /// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
 /// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124) und die
 /// Prüfung beim Beenden (#2053). Alle mit Anbieter und Transport aus
 /// dem Kontext; ihre Hooks halten den Besitzer (TAtlasIssuesLink.Keep), Stop
 /// löst den Ring. Die Arbeit am aktuellen Issue (Nachführen, Zeit, Statusfeld,
-/// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking.</remarks>
+/// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking, die Kacheln in
+/// Atlas.IDE.Tracker.Issues.IssuesTiles.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssuesServices;
 
 interface
@@ -24,7 +25,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeFlowMap,
   Atlas.IDE.Tracker.Issues.IdePaletteSearch,
   Atlas.IDE.Tracker.Issues.IdeCommentAssist,
-  Atlas.IDE.Tracker.Issues.SprintTile,
+  Atlas.IDE.Tracker.Issues.IssuesTiles,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
   Atlas.IDE.Tracker.Issues.IssuesTracking,
@@ -38,7 +39,7 @@ type
     FPreview: TAtlasIdeIssuePreview;
     FBoard: TAtlasIdeBoard;
     FFlowMap: TAtlasIdeFlowMap;
-    FSprint: TAtlasIdeSprint;
+    FTiles: TAtlasIdeIssuesTiles;
     FTracking: TAtlasIdeIssuesTracking;
     FSearch: TAtlasIdeIssueSearch;
     FSearchRef: IInterface;
@@ -82,8 +83,8 @@ type
     property Board: TAtlasIdeBoard read FBoard;
     /// <summary>Steuerung des Fensters „Atlas-Ablauf“.</summary>
     property FlowMap: TAtlasIdeFlowMap read FFlowMap;
-    /// <summary>Sprint-Kachel (#1277; nil vor Start bzw. nach Stop).</summary>
-    property Sprint: TAtlasIdeSprint read FSprint;
+    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277).</summary>
+    property Tiles: TAtlasIdeIssuesTiles read FTiles;
     /// <summary>Tracker nachführen, Zeiterfassung, Statusfeld und „Prüfen“ (#1266, #1267, #2124, #2126).</summary>
     property Tracking: TAtlasIdeIssuesTracking read FTracking;
     /// <summary>Quelle der Befehlspalette für Issues (#1270); nil vor Start bzw. nach Stop.</summary>
@@ -130,9 +131,6 @@ type
       IAtlasCiTransport;
     procedure Report(const AText: string);
     function Project: string;
-    /// <summary>Projekt der Sprint-Kachel: bei „Alle Tracker-Projekte“ (#1928) '', die Kachel kennt nur ein Board.
-    /// </summary>
-    function BoardProject: string;
     /// <summary>Projekt, dessen Arbeitskopie Branches und Commits zu Issues von ATarget nennt: das mit diesem
     /// Tracker, sonst das aktuelle; bei GitHub nur das erste, denn „#42“ gilt nur im eigenen Repository.</summary>
     function WorkProject(const ATarget: TAtlasTrackerTarget): string;
@@ -223,15 +221,6 @@ function TAtlasIssuesLink.Project: string;
 begin
   Result := '';
   if Keep <> nil then
-  begin
-    Result := Context.Selection.CurrentProject;
-  end;
-end;
-
-function TAtlasIssuesLink.BoardProject: string;
-begin
-  Result := '';
-  if (Keep <> nil) and not Context.Selection.AllMode then
   begin
     Result := Context.Selection.CurrentProject;
   end;
@@ -414,10 +403,7 @@ begin
   begin
     Services.FBoard.Refresh;
   end;
-  if Services.FSprint <> nil then
-  begin
-    Services.FSprint.IssuesFetched(True);
-  end;
+  Services.FTiles.IssuesFetched(True);
 end;
 
 function TAtlasIssuesLink.ActiveTarget: TAtlasTrackerTarget;
@@ -872,63 +858,17 @@ begin
     end;
 end;
 
-function SprintHooks(const ALink: TAtlasIssuesLink): TAtlasSprintHooks;
+/// <summary>Zeigt das Board für die Kacheln; eigene Routine, damit die Methodenreferenz nur ALink hält.</summary>
+function OpenBoardHook(const ALink: TAtlasIssuesLink): TProc;
 var
   mLink: TAtlasIssuesLink;
 begin
   mLink := ALink;
-  Result := Default(TAtlasSprintHooks);
-  Result.Provider :=
-    function(const AName: string): IAtlasTrackerProvider
-    begin
-      Result := mLink.Provider(AName);
-    end;
-  Result.Transport :=
-    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
-    begin
-      Result := mLink.Transport(AProvider, ATarget);
-    end;
-  Result.Project :=
-    function: string
-    begin
-      Result := mLink.BoardProject;
-    end;
-  Result.Target :=
-    function(AProject: string): TAtlasTrackerTarget
-    begin
-      Result := TAtlasTrackerTarget.Create('', '', '', '');
-      if mLink.Keep <> nil then
-      begin
-        Result := mLink.Context.TargetOf(AProject);
-      end;
-    end;
-  Result.OpenBoard :=
+  Result :=
     procedure
     begin
       mLink.OpenBoard;
     end;
-  Result.Filter :=
-    procedure(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>)
-    begin
-      if (mLink.Keep <> nil) and (mLink.Context.Actions <> nil) then
-      begin
-        mLink.Context.Actions.SetFilter(ACaption, AIssues);
-      end;
-    end;
-  Result.CanAssign :=
-    function: Boolean
-    begin
-      Result := (mLink.Keep <> nil) and mLink.Context.CanAssign;
-    end;
-  Result.Assign :=
-    procedure
-    begin
-      if (mLink.Keep <> nil) and (mLink.Context.Actions <> nil) then
-      begin
-        mLink.Context.Actions.AssignProject;
-      end;
-    end;
-  Result.Welcome := ALink.Context.Welcome;
 end;
 
 /// <summary>AHooks mit den Übergängen des aktuellen Issues (#2124) für die Palette.</summary>
@@ -1184,12 +1124,7 @@ begin
     DropRef(AServices, AServices.FFlowMap);
   end;
   AServices.FFlowMap := nil;
-  if AServices.FSprint <> nil then
-  begin
-    AServices.FSprint.Stop;
-    DropRef(AServices, AServices.FSprint);
-  end;
-  AServices.FSprint := nil;
+  AServices.FTiles.Stop;
   AServices.FTracking.Release;
 end;
 
@@ -1231,10 +1166,12 @@ begin
   inherited Create;
   FContext := AContext;
   FTracking := TAtlasIdeIssuesTracking.Create(AContext);
+  FTiles := TAtlasIdeIssuesTiles.Create(AContext);
 end;
 
 destructor TAtlasIdeIssuesServices.Destroy;
 begin
+  FTiles.Free;
   FTracking.Free;
   inherited;
 end;
@@ -1265,6 +1202,7 @@ begin
   FPreview := TAtlasIdeIssuePreview.Create(PreviewHooks(mLink), mFolder);
   KeepRef(FRefs, FPreview);
   FPreview.Start;
+  FTiles.Start(mFolder, OpenBoardHook(mLink));
   FreeAndNil(FBoard);
   FBoard := TAtlasIdeBoard.Create(BoardHooks(mLink), mFolder);
   KeepRef(FRefs, FBoard);
@@ -1273,10 +1211,6 @@ begin
   FFlowMap := TAtlasIdeFlowMap.Create(FlowMapHooks(mLink), mFolder);
   KeepRef(FRefs, FFlowMap);
   FFlowMap.Start;
-  FreeAndNil(FSprint);
-  FSprint := TAtlasIdeSprint.Create(SprintHooks(mLink), mFolder);
-  KeepRef(FRefs, FSprint);
-  FSprint.Start;
   FreeAndNil(FSearch);
   FSearch := TAtlasIdeIssueSearch.Create(StateSearchHooks(mLink, SearchHooks(mLink)));
   FSearchRef := FSearch;
@@ -1320,10 +1254,7 @@ begin
     FFlowMap.UpdateSettings;
   end;
   // welcomePage.sprint, issues.sprint.*, anderes Projekt.
-  if FSprint <> nil then
-  begin
-    FSprint.Refresh;
-  end;
+  FTiles.Refresh;
   // issues.notify umgeschaltet, Abstand oder Umfang geändert.
   if FNotify <> nil then
   begin
