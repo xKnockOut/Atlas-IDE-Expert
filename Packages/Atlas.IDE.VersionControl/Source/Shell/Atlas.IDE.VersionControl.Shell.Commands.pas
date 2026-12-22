@@ -10,8 +10,9 @@
 /// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. „Block beiseitelegen“
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
 /// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
-/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs
-/// (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
+/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. Base fragt Befehle und Einträge bei
+/// jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
+/// erreicht sie nichts mehr (Regel 3).
 /// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
@@ -227,7 +228,8 @@ function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
     AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession), AtlasEntry(cRestoreSession),
-    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu), ContextEntry(cCompareForm, HasFormFile),
+    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
+    ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cShelve, CursorOnChange));
 end;
 
