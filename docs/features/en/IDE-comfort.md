@@ -138,6 +138,7 @@ Back to the [README](../../../README.md)
   - used transitions between states with counts, average time per state, open and own issues
   - list "Stuck": issues that stayed in the same state longer than `issues.flowMap.stuckDays` days
   - period `issues.flowMap.days` (7–365 days)
+  - *Copy as Markdown* puts states, transitions and "Stuck" on the clipboard as tables with the time of the data, the context menu also as JSON
 
 ### Search from the command palette
 

@@ -107,6 +107,7 @@ uses
   Atlas.Plugin.Settings.ProblemsUpdate in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsUpdate.pas',
   Atlas.Plugin.Settings.Reassigned in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Reassigned.pas',
   Atlas.Plugin.Settings.StatusBarItems in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas',
+  Atlas.Plugin.CiBuild.Contract in '..\Packages\Atlas.Plugin\Source\CiBuild\Atlas.Plugin.CiBuild.Contract.pas',
   Atlas.Plugin.Settings.TeamFile in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.pas',
   Atlas.Plugin.Settings.TeamFile.Reader in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.TeamFile.Reader.pas',
   Atlas.Plugin.Settings.ToolbarItems in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ToolbarItems.pas',

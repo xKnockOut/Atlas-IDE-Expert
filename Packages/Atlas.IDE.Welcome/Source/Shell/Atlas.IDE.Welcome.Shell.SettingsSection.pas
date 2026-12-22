@@ -231,6 +231,7 @@ uses
   Vcl.Dialogs,
   Atlas.IDE.Welcome.Page.Trends,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets;
@@ -478,15 +479,14 @@ end;
 
 procedure TAtlasWelcomeSettingsSection.BuildTests;
 begin
-  // Bereich „Testergebnisse“ (#763): lokal und vom Build-Server; Anbieter bisher nur Jenkins.
+  // Bereich „Testergebnisse“ (#763): lokal und vom Build-Server; Anbieter mit ihren Produktnamen (#1435).
   FTiles.Tests := Check('welcomePage.tests', TAtlasWelcomeShellTextId.SettingsWelcomeTests);
   FTiles.TestsMaxFailures := Number('welcomePage.tests.maxFailures',
     TAtlasWelcomeShellTextId.SettingsWelcomeTestsMaxFailures);
   FTiles.TestsCi := Check('welcomePage.tests.ci', TAtlasWelcomeShellTextId.SettingsWelcomeTestsCi);
   FTiles.TestsCiProvider := FHost.AddChoice('welcomePage.tests.ci.provider',
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiProvider),
-    TArray<string>.Create(TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiJenkins)),
-    TArray<string>.Create('jenkins')) as TAtlasChoiceBox;
+    TAtlasCiJob.ProviderCaptions, TAtlasCiJob.Providers) as TAtlasChoiceBox;
   FTiles.TestsCiInterval := Number('welcomePage.tests.ci.intervalMinutes',
     TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiInterval);
   FTiles.TestsCiNotify := Check('welcomePage.tests.ci.notify', TAtlasWelcomeShellTextId.SettingsWelcomeTestsCiNotify);

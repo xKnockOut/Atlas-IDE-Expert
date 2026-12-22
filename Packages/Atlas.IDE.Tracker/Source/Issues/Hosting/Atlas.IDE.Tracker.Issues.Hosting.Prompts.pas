@@ -21,7 +21,7 @@ type
     /// <inheritdoc/>
     function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
     /// <inheritdoc/>
-    function AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
+    function AskCiLogin(const AServer: string; AUserOptional: Boolean; var AUser, AToken: string): Boolean;
     /// <inheritdoc/>
     function AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
     /// <inheritdoc/>
@@ -60,9 +60,10 @@ begin
   Result := InputQuery(ACaption, APrompt, AValue);
 end;
 
-function TAtlasTrackerPrompts.AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
+function TAtlasTrackerPrompts.AskCiLogin(const AServer: string; AUserOptional: Boolean; var AUser, AToken: string):
+  Boolean;
 begin
-  Result := TAtlasCiLoginPrompt.Ask(AServer, AUser, AToken);
+  Result := TAtlasCiLoginPrompt.Ask(AServer, AUserOptional, AUser, AToken);
 end;
 
 function TAtlasTrackerPrompts.AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
