@@ -94,6 +94,9 @@ type
     procedure BrowseAndAssign;
     [Test]
     procedure StopDropsEverything;
+    /// <summary>Stop bei offener Rückfrage: „Ja“ markiert nichts mehr und meldet nichts.</summary>
+    [Test]
+    procedure StopDuringTheQuestion;
   end;
 
   /// <summary>Schreibtisch des Benutzers: merkt sich Meldungen, Menü, Browser und Filter; antwortet „Nein“.</summary>
@@ -102,6 +105,7 @@ type
     FLog: string;
     FEntries: TAtlasTrackerMenuEntries;
     FElsewhere: Boolean;
+    FOnRisk: TProc;
   public
     procedure Add(const AText: string);
     { IAtlasTrackerPrompts }
@@ -125,6 +129,8 @@ type
     property Entries: TAtlasTrackerMenuEntries read FEntries;
     /// <summary>„Meine Issues“ zeigt ein anderes Projekt.</summary>
     property Elsewhere: Boolean read FElsewhere write FElsewhere;
+    /// <summary>Läuft bei der Rückfrage vor dem Markieren, danach „Ja“; nil = „Nein“.</summary>
+    property OnRisk: TProc read FOnRisk write FOnRisk;
   end;
 
 implementation
@@ -200,7 +206,11 @@ end;
 
 function TVersionDesk.ConfirmRisk(const AText: string): Boolean;
 begin
-  Result := False;
+  Result := Assigned(FOnRisk);
+  if Result then
+  begin
+    FOnRisk();
+  end;
 end;
 
 procedure TVersionDesk.Inform(const AText: string);
@@ -291,6 +301,7 @@ begin
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   TAtlasTrackerFiles.Uninstall;
   FDesk.FEntries := nil;
+  FDesk.OnRisk := nil;
   FDesk := nil;
   FDeskRef := nil;
   FRights := nil;
@@ -715,6 +726,9 @@ begin
   TAtlasTextLanguage.Current := TAtlasLanguage.English;
   FVersions.Refresh;
   Assert.AreEqual('Titel|', FDesk.TakeLog, 'andere Sprache');
+  FBench.Target := TAtlasTrackerTarget.Create('github', '', 'firma/atlas', '');
+  FVersions.Refresh;
+  Assert.AreEqual('Titel|', FDesk.TakeLog, 'Meilensteine statt Versionen');
   FBench.Inactive := True;
   FVersions.Refresh;
   Assert.AreEqual('Titel|', FDesk.TakeLog, 'ausgeschaltet');
@@ -767,6 +781,23 @@ begin
   Assert.AreEqual(mChanges, FBench.Changes);
   Assert.AreEqual(1, FBench.Access.Loads);
   Assert.AreEqual<TAtlasTrackerVersionsStatus>(TAtlasTrackerVersionsStatus.NoProject, FVersions.View.Status);
+end;
+
+procedure TAtlasIdeVersionsTests.StopDuringTheQuestion;
+var
+  mVersions: TAtlasIdeVersions;
+begin
+  Show;
+  mVersions := FVersions;
+  FDesk.OnRisk :=
+    procedure
+    begin
+      mVersions.Stop;
+    end;
+  FVersions.Release('75-1');
+  CheckSynchronize(50);
+  Assert.AreEqual('', FDesk.TakeLog);
+  Assert.AreEqual(0, FBench.Access.Marks);
 end;
 
 initialization

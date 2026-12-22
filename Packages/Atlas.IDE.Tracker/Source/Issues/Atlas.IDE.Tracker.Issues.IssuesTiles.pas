@@ -307,8 +307,8 @@ begin
     end;
 end;
 
-/// <summary>Hooks der Kachel „Versionen“ ohne Rights und Updated: Projekt aus „Meine Issues“, Meldungen an die Willkommensseite.
-/// </summary>
+/// <summary>Hooks der Kachel „Versionen“ ohne Rights und Updated: Projekt aus „Meine Issues“, Meldungen an die
+/// Willkommensseite.</summary>
 function TileVersionHooks(AContext: TAtlasIdeIssuesContext): TAtlasTrackerVersionHooks;
 var
   mLink: TAtlasTilesLink;

@@ -26,6 +26,8 @@ type
     FError: TAtlasCiFetchError;
     /// <summary>Zahl der Abfragen.</summary>
     FLoads: Integer;
+    /// <summary>Zahl der Aufrufe von MarkReleased.</summary>
+    FMarks: Integer;
     /// <summary>Letzter Auftrag an Load.</summary>
     FRequest: TAtlasTrackerVersionRequest;
     /// <summary>Läuft bei jeder Abfrage; nil ohne.</summary>
@@ -56,6 +58,8 @@ type
     property Error: TAtlasCiFetchError read FError write FError;
     /// <summary>Zahl der Abfragen.</summary>
     property Loads: Integer read FLoads;
+    /// <summary>So oft sollte eine Version markiert werden.</summary>
+    property Marks: Integer read FMarks;
     /// <summary>Letzter Auftrag an Load.</summary>
     property Request: TAtlasTrackerVersionRequest read FRequest;
     /// <summary>Läuft bei jeder Abfrage im Hintergrund; nil ohne.</summary>
@@ -187,6 +191,7 @@ end;
 function TTrackerVersions.MarkReleased(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;
   const AVersion: TAtlasTrackerVersion): TAtlasTrackerWriteResult;
 begin
+  Inc(FMarks);
   Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
 end;
 

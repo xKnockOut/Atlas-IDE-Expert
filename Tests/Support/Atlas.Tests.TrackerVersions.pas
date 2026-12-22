@@ -1,4 +1,5 @@
-﻿/// <summary>Versionen aus dem Tracker für Tests: eine Quelle, die sich ihre Aufrufe merkt, und fertige Zeilen.</summary>
+﻿/// <summary>Versionen aus dem Tracker für Tests: eine Quelle, die sich ihre Aufrufe merkt, und fertige
+/// Zeilen.</summary>
 unit Atlas.Tests.TrackerVersions;
 
 interface

@@ -224,7 +224,8 @@ type
     class function Fmt(AId: TAtlasSprintTextId; const AArgs: array of const): string; static;
   end;
 
-  /// <summary>Texte von Kachel, Board-Abschnitt und Dialog der Versionen; DayShort und DayLong sind Datumsformate.</summary>
+  /// <summary>Texte von Kachel, Board-Abschnitt und Dialog der Versionen; DayShort und DayLong sind
+  /// Datumsformate.</summary>
   TAtlasVersionTextId = (Title, TitleMilestones, OpenCount, OpenCountOne, BlockedCount, BlockedAtLeast, BlockedShort,
     NoDate, DayShort, DayLong, MoreVersions, MoreVersionsOne, MoreMilestones, MoreMilestonesOne, Cancel, NoProject,
     NoTracker, NoField, NoVersions, NoMilestones, Loading, Stale, HintDue, HintCounts, HintCountsAtLeast,

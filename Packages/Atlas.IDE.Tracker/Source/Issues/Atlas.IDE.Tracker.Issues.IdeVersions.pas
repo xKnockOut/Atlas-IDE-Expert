@@ -100,12 +100,14 @@ type
     /// <summary>Abfrage der offenen Issues einer Version.</summary>
     FOpen: TAtlasBoardLoadRun;
     FOpenCancel: IAtlasCiCancel;
-    /// <summary>Sprache und Schalter, mit denen InfoChanged zuletzt gemeldet wurde.</summary>
+    /// <summary>Sprache, Schalter und Art, mit denen InfoChanged zuletzt gemeldet wurde.</summary>
     FInfo: string;
     /// <summary>Neu zeichnen lassen.</summary>
     procedure Changed;
     /// <summary>Titel oder Schalter geändert: melden.</summary>
     procedure UpdateInfo;
+    /// <summary>Versionen oder Meilensteine: Art des gezeigten Projekts.</summary>
+    function Kind: TAtlasTrackerVersionKind;
     /// <summary>Atlas hat im Projekt FReleaseTarget geschrieben.</summary>
     procedure Written;
     /// <summary>Version AId des gezeigten Projekts ATarget; False, wenn es sie nicht (mehr) gibt.</summary>
@@ -344,12 +346,24 @@ begin
   TAtlasCalls.Call(FHooks.Query.Changed);
 end;
 
+function TAtlasIdeVersions.Kind: TAtlasTrackerVersionKind;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  Result := TAtlasTrackerVersionKind.Version;
+  if FQuery.Current(mTarget) then
+  begin
+    Result := TAtlasTrackerVersionLoad.KindOf(mTarget.Provider);
+  end;
+end;
+
 procedure TAtlasIdeVersions.UpdateInfo;
 var
   mInfo: string;
 begin
-  // Den Titel bildet die Ansicht; er hängt nur an der Sprache.
-  mInfo := Format('%d/%d', [Ord(TAtlasStrings.Language), Ord(FQuery.Active)], TFormatSettings.Invariant);
+  // Den Titel bildet die Ansicht aus Sprache und Art.
+  mInfo := Format('%d/%d/%d', [Ord(TAtlasStrings.Language), Ord(FQuery.Active), Ord(Kind)],
+    TFormatSettings.Invariant);
   if (mInfo <> FInfo) and Assigned(FHooks.InfoChanged) then
   begin
     FInfo := mInfo;

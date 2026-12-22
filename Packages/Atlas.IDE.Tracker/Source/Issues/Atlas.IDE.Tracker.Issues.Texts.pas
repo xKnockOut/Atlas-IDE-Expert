@@ -147,7 +147,8 @@ type
     class function TileText(const AView: TAtlasIssuesView): string; static;
   end;
 
-  /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues verschieben.</summary>
+  /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues
+  /// verschieben.</summary>
   TAtlasVersionMessageId = (ReleaseCaption, CloseCaption, MoveCaption, MoveCaptionOne, MenuOpen, MenuBrowse,
     ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
     CloseOpenOnly, CloseOpenOnlyOne, Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne, MovePartly,
