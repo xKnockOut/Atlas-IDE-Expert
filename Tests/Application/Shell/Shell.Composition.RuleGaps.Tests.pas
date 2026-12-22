@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Rules.CheckContext,
-  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Index.Contract,
   Shell.Composition.RuleGaps;
 
 type
@@ -17,7 +17,10 @@ type
   private
     FFolder: string;
     FRulesOn: Boolean;
-    /// <summary>Umfeld mit der Regel empty-except, bei FRulesOn = False ohne Regeln.</summary>
+    FRuleOff: Boolean;
+    FIndex: ISymbolIndex;
+    /// <summary>Umfeld mit der Regel empty-except und dem Index FIndex; bei FRulesOn = False ohne Regeln, bei FRuleOff
+    /// mit ausgeschalteter Regel.</summary>
     function RuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
     function Services: TShellRuleGapServices;
   public
@@ -31,6 +34,22 @@ type
     /// <summary>Prüfung aus oder andere Dateiart: keine Befunde und False.</summary>
     [Test]
     procedure NoFindingsWithoutRules;
+    /// <summary>Projekte oder Index laden noch: False, denn Regeln über mehrere Units schweigen so lange.</summary>
+    [Test]
+    procedure NoFindingsBeforeIndexIsComplete;
+    /// <summary>Syntaxfehler des Parsers zählen als Befund der Regel syntax; dcc meldet sie als E2029 und Ähnliches.
+    /// </summary>
+    [Test]
+    procedure SyntaxErrorIsFinding;
+    /// <summary>Im Projekt ausgeschaltete Regeln stehen in OffRules.</summary>
+    [Test]
+    procedure SwitchedOffRuleIsNamed;
+    /// <summary>Lässt sich der Speicher nicht schreiben, nennt die Antwort die Datei.</summary>
+    [Test]
+    procedure WriteFailureNamesStore;
+    /// <summary>Der Befehl läuft nebenläufig: Ein Abgleich hält keine Eingabe auf.</summary>
+    [Test]
+    procedure CommandRunsConcurrently;
     /// <summary>collect legt den Speicher an, list liest ihn wieder.</summary>
     [Test]
     procedure StoreSurvivesRuns;
@@ -48,6 +67,9 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Compiler.RuleGapScan,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Index.SymbolIndex,
   Rules.Builtin,
   Lsp.Commands,
   Lsp.RuleGaps,
@@ -55,6 +77,7 @@ uses
   Atlas.Tests.TempFolder;
 
 const
+  cRule = 'empty-except';
   cSource = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10'  try'#13#10 +
     '    Beep;'#13#10'  except'#13#10'  end;'#13#10'end;'#13#10'end.';
 
@@ -71,10 +94,13 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-rulegaps-' + IntToStr(Random(MaxInt)));
   ForceDirectories(FFolder);
   FRulesOn := True;
+  FRuleOff := False;
+  FIndex := TSymbolIndex.Create;
 end;
 
 procedure TShellRuleGapsTests.TearDown;
 begin
+  FIndex := nil;
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
 end;
@@ -83,9 +109,16 @@ function TShellRuleGapsTests.RuleContextFor(const AUri: string; out AContext: TR
 begin
   AContext := Default(TRuleCheckContext);
   AContext.RelativePath := 'U.pas';
+  AContext.Services.Index := FIndex;
+  if FRuleOff then
+  begin
+    SetLength(AContext.Settings.Rules, 1);
+    AContext.Settings.Rules[0].Id := cRule;
+    AContext.Settings.Rules[0].Severity := TRuleSeverity.Off;
+  end;
   if FRulesOn then
   begin
-    AContext.Rules := TShellDfmPropertyRules.RulesWithId(BuiltinRules, 'empty-except');
+    AContext.Rules := TShellDfmPropertyRules.RulesWithId(BuiltinRules, cRule);
   end;
   Result := True;
 end;
@@ -101,22 +134,90 @@ end;
 
 procedure TShellRuleGapsTests.FindingsStartAtLineOne;
 var
-  mFindings: TArray<TRuleGapFinding>;
+  mCheck: TRuleGapCheck;
 begin
-  Assert.IsTrue(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mFindings));
-  Assert.AreEqual(1, Integer(Length(mFindings)));
-  Assert.AreEqual('empty-except', mFindings[0].RuleId);
-  Assert.AreEqual('C:\Src\U.pas', mFindings[0].FileName);
-  Assert.AreEqual(8, mFindings[0].Line);
+  Assert.IsTrue(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mCheck));
+  Assert.AreEqual(1, Integer(Length(mCheck.Findings)));
+  Assert.AreEqual(cRule, mCheck.Findings[0].RuleId);
+  Assert.AreEqual('C:\Src\U.pas', mCheck.Findings[0].FileName);
+  Assert.AreEqual(8, mCheck.Findings[0].Line);
 end;
 
 procedure TShellRuleGapsTests.NoFindingsWithoutRules;
 var
-  mFindings: TArray<TRuleGapFinding>;
+  mCheck: TRuleGapCheck;
 begin
-  Assert.IsFalse(TShellRuleGaps.Findings(Services, 'C:\Src\U.rc', cSource, mFindings), 'Ressource');
+  Assert.IsFalse(TShellRuleGaps.Findings(Services, 'C:\Src\U.rc', cSource, mCheck), 'Ressource');
   FRulesOn := False;
-  Assert.IsFalse(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mFindings), 'Prüfung aus');
+  Assert.IsFalse(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mCheck), 'Prüfung aus');
+end;
+
+procedure TShellRuleGapsTests.NoFindingsBeforeIndexIsComplete;
+var
+  mCheck: TRuleGapCheck;
+begin
+  FIndex := nil;
+  Assert.IsFalse(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mCheck));
+end;
+
+procedure TShellRuleGapsTests.SyntaxErrorIsFinding;
+var
+  mCheck: TRuleGapCheck;
+begin
+  Assert.IsTrue(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas',
+    'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10'  if then'#13#10 +
+    'end;'#13#10'end.', mCheck));
+  Assert.IsTrue(Length(mCheck.Findings) > 0);
+  Assert.AreEqual('syntax', mCheck.Findings[0].RuleId);
+  Assert.AreEqual(6, mCheck.Findings[0].Line);
+end;
+
+procedure TShellRuleGapsTests.SwitchedOffRuleIsNamed;
+var
+  mCheck: TRuleGapCheck;
+begin
+  Assert.IsTrue(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mCheck));
+  Assert.AreEqual(0, Integer(Length(mCheck.OffRules)), 'an');
+  FRuleOff := True;
+  Assert.IsTrue(TShellRuleGaps.Findings(Services, 'C:\Src\U.pas', cSource, mCheck));
+  Assert.AreEqual(1, Integer(Length(mCheck.OffRules)), 'aus');
+  Assert.AreEqual(cRule, mCheck.OffRules[0]);
+end;
+
+procedure TShellRuleGapsTests.WriteFailureNamesStore;
+var
+  mServices: TShellRuleGapServices;
+  mArguments: TJSONArray;
+  mAnswer: TJSONObject;
+begin
+  mServices := Services;
+  // Ein Ordner lässt sich nicht als Datei schreiben.
+  mServices.StoreFile := TPath.Combine(FFolder, 'ordner');
+  ForceDirectories(mServices.StoreFile);
+  mArguments := TJsonRead.ParseArray('[{"action": "clear"}]');
+  try
+    mAnswer := TShellRuleGaps.Run(mServices, mArguments) as TJSONObject;
+    try
+      Assert.Contains(TJsonRead.Text(mAnswer, 'error'), mServices.StoreFile);
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArguments.Free;
+  end;
+end;
+
+procedure TShellRuleGapsTests.CommandRunsConcurrently;
+var
+  mCommands: TLspCommands;
+begin
+  mCommands := TLspCommands.Create;
+  try
+    TShellRuleGaps.Attach(mCommands, Services);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspRuleGaps.cCommand));
+  finally
+    mCommands.Free;
+  end;
 end;
 
 procedure TShellRuleGapsTests.StoreSurvivesRuns;

@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   System.Generics.Collections,
   System.JSON,
-  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapScan,
   Lsp.RuleGaps;
 
 type
@@ -21,10 +21,12 @@ type
     FRulesOn: Boolean;
     FNow: TDateTime;
     FMaxMilliseconds: Integer;
+    /// <summary>Der Speicher lässt sich nicht schreiben.</summary>
+    FReadOnly: Boolean;
     /// <summary>Quelltexte unter C:\Src; andere Ordner liegen außerhalb des Arbeitsordners.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Befund type-mismatch in Zeile 2 jeder Datei; False ohne Regeln.</summary>
-    function Findings(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+    function Findings(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean;
     function StoreExists(const AFileName: string): Boolean;
     function ReadStore(const AFileName: string; out AText: string): Boolean;
     procedure WriteStore(const AFileName, AText: string);
@@ -57,6 +59,10 @@ type
     /// <summary>Große Bauten: from und date setzen den Lauf fort, der Bau zählt einmal.</summary>
     [Test]
     procedure CollectContinuesInParts;
+    /// <summary>Deckt inzwischen eine Regel die Meldung, verschwindet ihre alte Lücke mit dem nächsten Bau; was der
+    /// Lauf nicht vergleicht, bleibt.</summary>
+    [Test]
+    procedure CollectDropsGapCoveredNow;
     /// <summary>remove löscht eine Stelle bzw. alle eines Codes.</summary>
     [Test]
     procedure RemoveDropsSiteOrCode;
@@ -70,6 +76,15 @@ type
     /// <summary>Ein unlesbarer Speicher wird beiseitegelegt, nicht überschrieben.</summary>
     [Test]
     procedure BrokenStoreIsSetAside;
+    /// <summary>Lässt sich der Speicher nicht schreiben, nennt die Antwort auf remove und clear den Grund: Den Fehler
+    /// eines Befehls sieht der Dialog der IDE nicht.</summary>
+    [Test]
+    [TestCase('remove', '[{"action": "remove"@ "code": "E9999"}]')]
+    [TestCase('clear', '[{"action": "clear"}]')]
+    procedure WriteFailureIsNamed(const AArguments: string);
+    /// <summary>Der Abgleich nach einem Bau scheitert dann als Befehl: Sonst hält ihn die IDE für fertig.</summary>
+    [Test]
+    procedure CollectFailsWithoutStore;
     /// <summary>Ohne Aktion, mit unbekannter Aktion und collect ohne Meldungen: InvalidParams.</summary>
     [Test]
     procedure WrongArgumentsAreInvalidParams;
@@ -101,6 +116,7 @@ begin
   FRulesOn := True;
   FNow := 46000.5;
   FMaxMilliseconds := 0;
+  FReadOnly := False;
 end;
 
 procedure TLspRuleGapsTests.TearDown;
@@ -114,13 +130,13 @@ begin
   Result := AFileName.StartsWith('C:\Src\', True);
 end;
 
-function TLspRuleGapsTests.Findings(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+function TLspRuleGapsTests.Findings(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean;
 begin
   if FMaxMilliseconds > 0 then
   begin
     Sleep(4 * FMaxMilliseconds);
   end;
-  AFindings := TRuleGapSample.Mismatch(AFileName);
+  ACheck := TRuleGapSample.Mismatch(AFileName);
   Result := FRulesOn;
 end;
 
@@ -136,6 +152,10 @@ end;
 
 procedure TLspRuleGapsTests.WriteStore(const AFileName, AText: string);
 begin
+  if FReadOnly then
+  begin
+    raise EInOutError.Create('schreibgeschützt');
+  end;
   FFiles.AddOrSetValue(AFileName, AText);
 end;
 
@@ -313,6 +333,21 @@ begin
   end;
 end;
 
+procedure TLspRuleGapsTests.CollectDropsGapCoveredNow;
+const
+  cMismatch = '[{"action": "%s", "messages": [' +
+    '{"code": "E2010", "message": "a", "file": "C:\\Src\\Main.pas", "line": %d}]}]';
+begin
+  Perform(Format(cMismatch, ['collect', 9]));
+  Assert.AreEqual('E2010:1', Codes(cList), 'ohne Befund');
+  FRulesOn := False;
+  Perform(Format(cMismatch, ['collect', 2]));
+  Assert.AreEqual('E2010:1', Codes(cList), 'ungeprüft');
+  FRulesOn := True;
+  Perform(Format(cMismatch, ['collect', 2]));
+  Assert.AreEqual('', Codes(cList), 'gedeckt');
+end;
+
 procedure TLspRuleGapsTests.RemoveDropsSiteOrCode;
 begin
   Perform('[{"action": "collect", "messages": [' +
@@ -352,6 +387,39 @@ begin
   Perform(cCollect);
   Assert.AreEqual('{"format": 1, "gaps": [', FFiles[cStore + '.defekt']);
   Assert.AreEqual('E9999:1', Codes(cList));
+end;
+
+procedure TLspRuleGapsTests.WriteFailureIsNamed(const AArguments: string);
+var
+  mAnswer: TJSONObject;
+begin
+  Perform(cCollect);
+  FReadOnly := True;
+  mAnswer := Run(AArguments.Replace('@', ','));
+  try
+    Assert.AreEqual('schreibgeschützt', TJsonRead.Text(mAnswer, 'error'));
+    Assert.IsNull(TJsonRead.Value(mAnswer, 'groups'), 'keine Liste');
+  finally
+    mAnswer.Free;
+  end;
+  Assert.AreEqual('E9999:1', Codes(cList), 'der Speicher bleibt, wie er war');
+end;
+
+procedure TLspRuleGapsTests.CollectFailsWithoutStore;
+var
+  mMessage: string;
+begin
+  FReadOnly := True;
+  mMessage := '';
+  try
+    Perform(cCollect);
+  except
+    on E: EInOutError do
+    begin
+      mMessage := E.Message;
+    end;
+  end;
+  Assert.AreEqual('schreibgeschützt', mMessage);
 end;
 
 procedure TLspRuleGapsTests.WrongArgumentsAreInvalidParams;

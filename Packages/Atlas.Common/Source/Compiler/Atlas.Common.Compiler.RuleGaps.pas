@@ -6,14 +6,17 @@
 /// ohne Pfad, ohne Groß- und Kleinschreibung) von einer Regel stammt, die die Meldung vorwegnimmt
 /// (TCompilerExplanation.Rules: Fallen und "compilerCodes" des Regelkatalogs, dieselbe Abbildung wie
 /// explain_compiler_message), und höchstens cLineWindow Zeilen von der Meldung entfernt liegt; ist die Stelle seit
-/// dem Bau verschoben (LineNow), zählt auch die neue Zeile. Codes ohne Regel sind immer Lücken. Keine Lücken:
-/// Folgefehler, Meldungen ohne Datei und die Codes in cExemptCodes, aus denen nie eine Regel werden kann (fehlende
-/// Dateien, Units und Packages im Suchpfad, Ausgabe nicht schreibbar).
+/// dem Bau verschoben (LineNow), zählt auch die neue Zeile. W1035 setzt dcc an das Ende der Funktion, Atlas an ihren
+/// Kopf: Dort zählt auch der Kopf (RoutineLine). W1201 bis W1208 nennen gar nicht die Zeile des Kommentars; hier deckt
+/// jeder Befund der Regel in der Datei. Codes ohne Regel sind immer Lücken. Keine Lücken: Folgefehler, Meldungen ohne
+/// Datei und die Codes in cExemptCodes, aus denen nie eine Regel werden kann (fehlende Dateien, Units und Packages im
+/// Suchpfad, Ausgabe nicht schreibbar, Fehler in einer anderen Unit).
 ///
 /// Der Speicher hält Lücken cKeepDays Tage. Meldet ein neuer Bau einen Code in einer Datei, ersetzen seine Lücken alle
-/// gespeicherten desselben Codes in dieser Datei (Merge): Sonst zählte eine Meldung nach jeder verschobenen Zeile noch
-/// einmal. Groups fasst je Code zusammen (Dialog „Atlas-Regellücken“). Datumsangaben in UTC. Die Unit liest weder
-/// Dateien noch sendet sie etwas; Befunde und Erklärungen liefert der Aufrufer.</remarks>
+/// gespeicherten desselben Codes in dieser Datei (Merge), auch wenn jetzt eine Regel die Meldung deckt: Sonst zählte
+/// eine Meldung nach jeder verschobenen Zeile noch einmal, und erledigte Lücken blieben stehen. Groups fasst je Code
+/// zusammen (Dialog „Atlas-Regellücken“). Datumsangaben in UTC. Die Unit liest weder Dateien noch sendet sie etwas;
+/// Befunde und Erklärungen liefert der Aufrufer.</remarks>
 unit Atlas.Common.Compiler.RuleGaps;
 
 interface
@@ -34,8 +37,10 @@ type
     Code: string;
     Text: string;
     FileName: string;
+    /// <summary>Zeile der Stelle beim Abgleich: die der Meldung oder, wenn sie seit dem Bau verschoben war, die neue.
+    /// </summary>
     Line: Integer;
-    /// <summary>Text der Zeile der Meldung ohne Einrückung; '' ohne Quelltext.</summary>
+    /// <summary>Text dieser Zeile ohne Einrückung; '' ohne Quelltext.</summary>
     Snippet: string;
     /// <summary>Delphi-Version des Baus als Produktnummer, z. B. "13"; '' = unbekannt.</summary>
     DelphiVersion: string;
@@ -51,6 +56,12 @@ type
     Example: string;
     /// <summary>Die Lücken, die jüngste zuerst.</summary>
     Gaps: TArray<TRuleGap>;
+  end;
+
+  /// <summary>Ein Code in einer Datei: So viel ersetzt ein neuer Bau im Speicher.</summary>
+  TRuleGapFileCode = record
+    Code: string;
+    FileName: string;
   end;
 
   TRuleGaps = class
@@ -69,9 +80,14 @@ type
     /// <summary>Kann ein Befund AExplanation decken? Nur mit Regel, mit Datei und ohne Vorgänger; sonst braucht
     /// Compare die Befunde der Datei nicht.</summary>
     class function NeedsFindings(const AExplanation: TCompilerExplanation): Boolean; static;
+    /// <summary>Codes und Dateien der Meldungen, die Compare mit den Befunden vergleicht, gedeckt oder nicht; je Code
+    /// und Datei ein Eintrag.</summary>
+    class function Compared(const AExplanations: TArray<TCompilerExplanation>): TArray<TRuleGapFileCode>; static;
     /// <summary>AStored ohne die Lücken, die älter als cKeepDays Tage vor ANow (UTC) sind, und ohne die, deren Code
-    /// ANew in derselben Datei nennt; dahinter ANew.</summary>
-    class function Merge(const AStored, ANew: TArray<TRuleGap>; ANow: TDateTime): TArray<TRuleGap>; static;
+    /// ACompared oder ANew in derselben Datei nennt; dahinter ANew. ACompared (Compared des Baus) nimmt so auch Lücken
+    /// mit, die inzwischen eine Regel deckt.</summary>
+    class function Merge(const AStored, ANew: TArray<TRuleGap>; const ACompared: TArray<TRuleGapFileCode>;
+      ANow: TDateTime): TArray<TRuleGap>; static;
     /// <summary>AGaps ohne die Lücke an der Stelle ASite (Code, Datei, Zeile und Text); ohne Datei in ASite ohne alle
     /// Lücken des Codes.</summary>
     class function Without(const AGaps: TArray<TRuleGap>; const ASite: TRuleGap): TArray<TRuleGap>; static;
@@ -83,6 +99,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -91,8 +108,11 @@ uses
 
 const
   // Fehlende Dateien, Units oder Pakete im Suchpfad und nicht schreibbare Ausgabe: Sache der Umgebung, nie einer
-  // Prüfregel.
-  cExemptCodes: array[0..5] of string = ('F1026', 'F1027', 'F2039', 'F2613', 'E1026', 'E2202');
+  // Prüfregel. F2063 sagt nur, dass eine benutzte Unit nicht übersetzt; deren Fehler hat eine eigene Meldung.
+  cExemptCodes: array[0..6] of string = ('F1026', 'F1027', 'F2039', 'F2063', 'F2613', 'E1026', 'E2202');
+  // Meldungen zu XML-Kommentaren: dcc nennt eine Zeile irgendwo hinter der Deklaration, oft hinter dem Dateiende
+  // (Tests/Compilermeldungen, Fälle W1204 bis W1208).
+  cFileWideCodes: array[0..7] of string = ('W1201', 'W1202', 'W1203', 'W1204', 'W1205', 'W1206', 'W1207', 'W1208');
 
 type
   /// <summary>Zeilen der Befunde je Datei und Regel ("datei|regel", klein).</summary>
@@ -104,29 +124,15 @@ begin
 end;
 
 /// <summary>Schlüssel für Code und Datei (voller Pfad).</summary>
-function FileKey(const AGap: TRuleGap): string;
+function FileKey(const ACode, AFileName: string): string;
 begin
-  Result := LowerCase(AGap.Code + '|' + AGap.FileName);
+  Result := LowerCase(ACode + '|' + AFileName);
 end;
 
 /// <summary>Schlüssel für die Stelle: Code, Datei, Zeile und Text.</summary>
 function SiteKey(const AGap: TRuleGap): string;
 begin
-  Result := Format('%s|%d|%s', [FileKey(AGap), AGap.Line, AGap.Text]);
-end;
-
-function IsExempt(const ACode: string): Boolean;
-var
-  mCode: string;
-begin
-  Result := False;
-  for mCode in cExemptCodes do
-  begin
-    if SameText(mCode, ACode) then
-    begin
-      Exit(True);
-    end;
-  end;
+  Result := Format('%s|%d|%s', [FileKey(AGap.Code, AGap.FileName), AGap.Line, AGap.Text]);
 end;
 
 function LinesOf(const AFindings: TArray<TRuleGapFinding>): TFindingLines;
@@ -148,19 +154,23 @@ begin
   end;
 end;
 
-/// <summary>Liegt eine der ALines höchstens cLineWindow von ALine oder (wenn > 0) ALineNow entfernt?</summary>
-function NearAny(ALines: TList<Integer>; ALine, ALineNow: Integer): Boolean;
+/// <summary>Liegt ALine höchstens cLineWindow Zeilen von AAnchor entfernt? AAnchor 0 = keiner.</summary>
+function IsNear(ALine, AAnchor: Integer): Boolean;
+begin
+  Result := (AAnchor > 0) and (Abs(ALine - AAnchor) <= TRuleGaps.cLineWindow);
+end;
+
+/// <summary>Deckt ein Befund in einer der ALines die Meldung: an ihrer Zeile, an der verschobenen oder am Kopf ihrer
+/// Funktion; bei Codes ohne brauchbare Zeile jeder.</summary>
+function CoversAny(ALines: TList<Integer>; const AExplanation: TCompilerExplanation): Boolean;
 var
   mLine: Integer;
 begin
-  Result := False;
+  Result := MatchText(AExplanation.Message.Code, cFileWideCodes);
   for mLine in ALines do
   begin
-    if (Abs(mLine - ALine) <= TRuleGaps.cLineWindow) or
-      ((ALineNow > 0) and (Abs(mLine - ALineNow) <= TRuleGaps.cLineWindow)) then
-    begin
-      Exit(True);
-    end;
+    Result := Result or IsNear(mLine, AExplanation.Message.Line) or IsNear(mLine, AExplanation.LineNow) or
+      IsNear(mLine, AExplanation.RoutineLine);
   end;
 end;
 
@@ -173,7 +183,7 @@ begin
   for mRule in AExplanation.Rules do
   begin
     if AFindings.TryGetValue(FindingKey(AExplanation.Message.FileName, mRule), mLines) and
-      NearAny(mLines, AExplanation.Message.Line, AExplanation.LineNow) then
+      CoversAny(mLines, AExplanation) then
     begin
       Exit(True);
     end;
@@ -183,9 +193,8 @@ end;
 function IsCandidate(const AExplanation: TCompilerExplanation): Boolean;
 begin
   Result := (AExplanation.Message.FileName <> '') and (AExplanation.FollowUpOf = '') and
-    not IsExempt(AExplanation.Message.Code);
+    not MatchText(AExplanation.Message.Code, cExemptCodes);
 end;
-
 
 /// <summary>Neueste zuerst.</summary>
 procedure SortByDate(var AGaps: TArray<TRuleGap>);
@@ -257,6 +266,10 @@ begin
   Result.Text := AExplanation.Message.Text;
   Result.FileName := AExplanation.Message.FileName;
   Result.Line := AExplanation.Message.Line;
+  if AExplanation.LineNow > 0 then
+  begin
+    Result.Line := AExplanation.LineNow;
+  end;
   Result.Snippet := AExplanation.SourceLine;
   Result.DelphiVersion := TDelphiVersions.ProductNumber(ADelphiVersion);
   Result.Date := ADate;
@@ -267,27 +280,56 @@ begin
   Result := IsCandidate(AExplanation) and (AExplanation.Rules <> nil);
 end;
 
-class function TRuleGaps.Merge(const AStored, ANew: TArray<TRuleGap>; ANow: TDateTime): TArray<TRuleGap>;
+class function TRuleGaps.Compared(const AExplanations: TArray<TCompilerExplanation>): TArray<TRuleGapFileCode>;
 var
-  mNewFiles: TDictionary<string, Boolean>;
+  mKeys: TDictionary<string, Boolean>;
+  mExplanation: TCompilerExplanation;
+  mFileCode: TRuleGapFileCode;
+begin
+  Result := nil;
+  mKeys := TDictionary<string, Boolean>.Create;
+  try
+    for mExplanation in AExplanations do
+    begin
+      mFileCode.Code := mExplanation.Message.Code;
+      mFileCode.FileName := mExplanation.Message.FileName;
+      if IsCandidate(mExplanation) and mKeys.TryAdd(FileKey(mFileCode.Code, mFileCode.FileName), True) then
+      begin
+        Result := Result + [mFileCode];
+      end;
+    end;
+  finally
+    mKeys.Free;
+  end;
+end;
+
+class function TRuleGaps.Merge(const AStored, ANew: TArray<TRuleGap>; const ACompared: TArray<TRuleGapFileCode>;
+  ANow: TDateTime): TArray<TRuleGap>;
+var
+  mReplaced: TDictionary<string, Boolean>;
+  mFileCode: TRuleGapFileCode;
   mGap: TRuleGap;
 begin
   Result := nil;
-  mNewFiles := TDictionary<string, Boolean>.Create;
+  mReplaced := TDictionary<string, Boolean>.Create;
   try
+    for mFileCode in ACompared do
+    begin
+      mReplaced.AddOrSetValue(FileKey(mFileCode.Code, mFileCode.FileName), True);
+    end;
     for mGap in ANew do
     begin
-      mNewFiles.AddOrSetValue(FileKey(mGap), True);
+      mReplaced.AddOrSetValue(FileKey(mGap.Code, mGap.FileName), True);
     end;
     for mGap in AStored do
     begin
-      if (mGap.Date >= ANow - cKeepDays) and not mNewFiles.ContainsKey(FileKey(mGap)) then
+      if (mGap.Date >= ANow - cKeepDays) and not mReplaced.ContainsKey(FileKey(mGap.Code, mGap.FileName)) then
       begin
         Result := Result + [mGap];
       end;
     end;
   finally
-    mNewFiles.Free;
+    mReplaced.Free;
   end;
   Result := Result + ANew;
 end;

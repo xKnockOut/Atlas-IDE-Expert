@@ -42,6 +42,12 @@ type
     procedure SelectionSurvivesNewList;
     [Test]
     procedure EmptyListHasNoSelection;
+    /// <summary>Nach Entf bleibt die Auswahl an ihrem Platz: die nächste Zeile, am Ende die davor.</summary>
+    [Test]
+    procedure RemovedRowSelectsItsNeighbour;
+    /// <summary>Klick neben die Zeilen: Ohne Auswahl bleibt weder Quellzeile noch Knopf stehen.</summary>
+    [Test]
+    procedure DeselectingIsReported;
     [Test]
     procedure KeysReportJumpAndRemove;
     /// <summary>Unter der Mindesthöhe rollt der Inhalt, statt Flächen abzuschneiden.</summary>
@@ -89,6 +95,40 @@ begin
   SetLength(Result.Groups, 2);
   Result.Groups[Ord(AReversed)] := mWarning;
   Result.Groups[1 - Ord(AReversed)] := mError;
+end;
+
+/// <summary>Drei Codes mit je einer Stelle; ohne den Code AWithout.</summary>
+function ThreeCodes(const AWithout: string): TAtlasRuleGapList;
+var
+  mCode: string;
+begin
+  Result := Default(TAtlasRuleGapList);
+  for mCode in TArray<string>.Create('E2003', 'H2077', 'W1036') do
+  begin
+    if mCode <> AWithout then
+    begin
+      Result.Groups := Result.Groups + [GroupOf(mCode, TArray<TAtlasRuleGapSite>.Create(
+        SiteOf('C:\P\A.pas', 1, 'M', 'X;')))];
+    end;
+  end;
+end;
+
+/// <summary>Ein Code mit drei Stellen in den Zeilen 1 bis 3; ohne die Zeile AWithout.</summary>
+function ThreeSites(AWithout: Integer): TAtlasRuleGapList;
+var
+  mSites: TArray<TAtlasRuleGapSite>;
+  mLine: Integer;
+begin
+  mSites := nil;
+  for mLine := 1 to 3 do
+  begin
+    if mLine <> AWithout then
+    begin
+      mSites := mSites + [SiteOf('C:\P\A.pas', mLine, 'M', 'X;')];
+    end;
+  end;
+  Result := Default(TAtlasRuleGapList);
+  Result.Groups := TArray<TAtlasRuleGapGroup>.Create(GroupOf('W1036', mSites));
 end;
 
 { TAtlasRuleGapListsTests }
@@ -207,6 +247,47 @@ begin
   Assert.IsFalse(FLists.SelectedGroup(mGroup));
   Assert.IsFalse(FLists.SelectedSite(mSite));
   Assert.AreEqual(0, Integer(FLists.View.Sites.Items.Count));
+  Assert.AreEqual('', FLists.View.Snippet.Text);
+end;
+
+procedure TAtlasRuleGapListsTests.RemovedRowSelectsItsNeighbour;
+var
+  mGroup: TAtlasRuleGapGroup;
+  mSite: TAtlasRuleGapSite;
+begin
+  FLists.ShowList(ThreeCodes(''));
+  FLists.SelectGroup(1);
+  FLists.ShowList(ThreeCodes('H2077'));
+  Assert.IsTrue(FLists.SelectedGroup(mGroup));
+  Assert.AreEqual('W1036', mGroup.Code, 'der nächste Code');
+  FLists.ShowList(ThreeCodes('W1036'));
+  Assert.IsTrue(FLists.SelectedGroup(mGroup));
+  Assert.AreEqual('E2003', mGroup.Code, 'am Ende der davor');
+  FLists.ShowList(ThreeSites(0));
+  FLists.SelectSite(1);
+  FLists.ShowList(ThreeSites(2));
+  Assert.IsTrue(FLists.SelectedSite(mSite));
+  Assert.AreEqual(3, mSite.Line, 'die nächste Stelle');
+  FLists.ShowList(ThreeSites(3));
+  Assert.IsTrue(FLists.SelectedSite(mSite));
+  Assert.AreEqual(1, mSite.Line, 'am Ende die davor');
+end;
+
+procedure TAtlasRuleGapListsTests.DeselectingIsReported;
+var
+  mSite: TAtlasRuleGapSite;
+begin
+  FLists.ShowList(Sample(False));
+  FChanges := 0;
+  FLists.View.Sites.Selected := nil;
+  Assert.IsTrue(FChanges > 0, 'Stelle abgewählt');
+  Assert.IsFalse(FLists.SelectedSite(mSite));
+  Assert.AreEqual('', FLists.View.Snippet.Text);
+  FLists.SelectSite(0);
+  FChanges := 0;
+  FLists.View.Groups.Selected := nil;
+  Assert.IsTrue(FChanges > 0, 'Code abgewählt');
+  Assert.AreEqual(0, Integer(FLists.View.Sites.Items.Count), 'ohne Code keine Stellen');
   Assert.AreEqual('', FLists.View.Snippet.Text);
 end;
 

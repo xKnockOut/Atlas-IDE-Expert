@@ -4,7 +4,8 @@
 /// Mittelteil des Dialogs „Atlas-Regellücken“ (#3933), reine VCL. Gruppen je Compilercode (Fehler fett in der
 /// Fehlerfarbe, Warnungen in der Warnfarbe), darunter die Stellen der gewählten Gruppe und die Quellzeile mit
 /// markiertem Namen. Die Höhen rechnet TAtlasRuleGapLayout; unter der Mindestgröße rollt der Inhalt. Eine neue Liste
-/// behält die Auswahl. Springen und Entfernen meldet die Fläche nur (Events); ausführen lässt es der Dialog.</remarks>
+/// behält die Auswahl; fehlt die gewählte Zeile, gilt ihre Nachbarin. Springen und Entfernen meldet die Fläche nur
+/// (Events); ausführen lässt es der Dialog.</remarks>
 unit Atlas.IDE.Build.RuleGaps.Hosting.Lists;
 
 interface
@@ -67,9 +68,13 @@ type
     procedure FillSites;
     /// <summary>Quellzeile der gewählten Stelle, mit dem Namen aus der Meldung markiert.</summary>
     procedure ShowSnippet;
-    /// <summary>Andere Gruppe gewählt: ihre Stellen zeigen.</summary>
+    /// <summary>Gewählte Gruppe und danach ihre Nachbarn, die nächsten zuerst; leer ohne Auswahl.</summary>
+    function NearbyGroups: TArray<TAtlasRuleGapGroup>;
+    /// <summary>Gewählte Stelle und danach ihre Nachbarn, die nächsten zuerst; leer ohne Auswahl.</summary>
+    function NearbySites: TArray<TAtlasRuleGapSite>;
+    /// <summary>Andere Gruppe gewählt oder abgewählt: ihre Stellen zeigen.</summary>
     procedure GroupSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
-    /// <summary>Andere Stelle gewählt: ihre Quellzeile zeigen.</summary>
+    /// <summary>Andere Stelle gewählt oder abgewählt: ihre Quellzeile zeigen.</summary>
     procedure SiteSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
     /// <summary>Entf in den Gruppen entfernt den ganzen Code.</summary>
     procedure GroupKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
@@ -90,7 +95,8 @@ type
     /// <summary>Leere Fläche, die AParent füllt; AMark nennt den Teil der Quellzeile zum Markieren.</summary>
     constructor CreateLists(AOwner: TComponent; AParent: TWinControl; const AMark: TAtlasRuleGapMark;
       const AEvents: TAtlasRuleGapListEvents);
-    /// <summary>Zeigt AList; Gruppe und Stelle bleiben gewählt, sonst die ersten.</summary>
+    /// <summary>Zeigt AList; Gruppe und Stelle bleiben gewählt. Ist eine davon weg, folgt ihre nächste Nachbarin, ohne
+    /// Auswahl die erste Zeile.</summary>
     procedure ShowList(const AList: TAtlasRuleGapList);
     /// <summary>Gruppe AIndex wählen; die Stellen darunter folgen.</summary>
     procedure SelectGroup(AIndex: Integer);
@@ -180,32 +186,64 @@ begin
   end;
 end;
 
-/// <summary>Zeile der Gruppe ACode in AList; sonst 0.</summary>
-function GroupIndexOf(const AList: TAtlasRuleGapList; const ACode: string): Integer;
+/// <summary>Datenzeilen von AList in der gezeigten Reihenfolge: die gewählte, die danach, dann die davor (die nächste
+/// zuerst); leer ohne Auswahl.</summary>
+function RowsFromSelection(AList: TAtlasListView): TArray<Integer>;
 var
+  mSelected, mCount, mIndex: Integer;
+begin
+  Result := nil;
+  if AList.Selected = nil then
+  begin
+    Exit;
+  end;
+  mSelected := AList.Selected.Index;
+  mCount := AList.Items.Count;
+  SetLength(Result, mCount);
+  for mIndex := mSelected to mCount - 1 do
+  begin
+    Result[mIndex - mSelected] := AList.RowOf(AList.Items[mIndex]);
+  end;
+  for mIndex := 0 to mSelected - 1 do
+  begin
+    Result[mCount - 1 - mIndex] := AList.RowOf(AList.Items[mIndex]);
+  end;
+end;
+
+/// <summary>Zeile der ersten Gruppe aus AWanted, die AList noch hat; sonst 0.</summary>
+function GroupIndexOf(const AList: TAtlasRuleGapList; const AWanted: TArray<TAtlasRuleGapGroup>): Integer;
+var
+  mWanted: TAtlasRuleGapGroup;
   mIndex: Integer;
 begin
   Result := 0;
-  for mIndex := 0 to High(AList.Groups) do
+  for mWanted in AWanted do
   begin
-    if AList.Groups[mIndex].Code = ACode then
+    for mIndex := 0 to High(AList.Groups) do
     begin
-      Exit(mIndex);
+      if AList.Groups[mIndex].Code = mWanted.Code then
+      begin
+        Exit(mIndex);
+      end;
     end;
   end;
 end;
 
-/// <summary>Zeile der Stelle ASite in AGroup; sonst 0.</summary>
-function SiteIndexOf(const AGroup: TAtlasRuleGapGroup; const ASite: TAtlasRuleGapSite): Integer;
+/// <summary>Zeile der ersten Stelle aus AWanted, die AGroup noch hat; sonst 0.</summary>
+function SiteIndexOf(const AGroup: TAtlasRuleGapGroup; const AWanted: TArray<TAtlasRuleGapSite>): Integer;
 var
+  mWanted: TAtlasRuleGapSite;
   mIndex: Integer;
 begin
   Result := 0;
-  for mIndex := 0 to High(AGroup.Sites) do
+  for mWanted in AWanted do
   begin
-    if SameText(AGroup.Sites[mIndex].FileName, ASite.FileName) and (AGroup.Sites[mIndex].Line = ASite.Line) then
+    for mIndex := 0 to High(AGroup.Sites) do
     begin
-      Exit(mIndex);
+      if SameText(AGroup.Sites[mIndex].FileName, mWanted.FileName) and (AGroup.Sites[mIndex].Line = mWanted.Line) then
+      begin
+        Exit(mIndex);
+      end;
     end;
   end;
 end;
@@ -338,26 +376,54 @@ end;
 
 { Inhalt }
 
-procedure TAtlasRuleGapLists.ShowList(const AList: TAtlasRuleGapList);
+function TAtlasRuleGapLists.NearbyGroups: TArray<TAtlasRuleGapGroup>;
+var
+  mRows: TArray<Integer>;
+  mIndex: Integer;
+begin
+  mRows := RowsFromSelection(FView.Groups);
+  Result := nil;
+  SetLength(Result, Length(mRows));
+  for mIndex := 0 to High(mRows) do
+  begin
+    Result[mIndex] := FList.Groups[mRows[mIndex]];
+  end;
+end;
+
+function TAtlasRuleGapLists.NearbySites: TArray<TAtlasRuleGapSite>;
 var
   mGroup: TAtlasRuleGapGroup;
-  mSite: TAtlasRuleGapSite;
+  mRows: TArray<Integer>;
+  mIndex: Integer;
 begin
-  // Auswahl vor dem Neuaufbau; ohne bleibt es bei der ersten Zeile.
+  Result := nil;
   if not SelectedGroup(mGroup) then
   begin
-    mGroup := Default(TAtlasRuleGapGroup);
+    Exit;
   end;
-  if not SelectedSite(mSite) then
+  mRows := RowsFromSelection(FView.Sites);
+  SetLength(Result, Length(mRows));
+  for mIndex := 0 to High(mRows) do
   begin
-    mSite := Default(TAtlasRuleGapSite);
+    Result[mIndex] := mGroup.Sites[mRows[mIndex]];
   end;
+end;
+
+procedure TAtlasRuleGapLists.ShowList(const AList: TAtlasRuleGapList);
+var
+  mGroups: TArray<TAtlasRuleGapGroup>;
+  mSites: TArray<TAtlasRuleGapSite>;
+  mGroup: TAtlasRuleGapGroup;
+begin
+  // Auswahl vor dem Neuaufbau.
+  mGroups := NearbyGroups;
+  mSites := NearbySites;
   FList := AList;
   FillGroups;
-  SelectGroup(GroupIndexOf(FList, mGroup.Code));
+  SelectGroup(GroupIndexOf(FList, mGroups));
   if SelectedGroup(mGroup) then
   begin
-    SelectSite(SiteIndexOf(mGroup, mSite));
+    SelectSite(SiteIndexOf(mGroup, mSites));
   end;
 end;
 
@@ -367,6 +433,7 @@ var
   mItem: TListItem;
   mLast: string;
 begin
+  FFilling := True;
   FView.Groups.Items.BeginUpdate;
   try
     FView.Groups.Items.Clear;
@@ -388,6 +455,7 @@ begin
     FView.Groups.Items.EndUpdate;
     FView.Groups.Resort;
     FView.Groups.FitColumns;
+    FFilling := False;
   end;
 end;
 
@@ -488,7 +556,8 @@ end;
 
 procedure TAtlasRuleGapLists.GroupSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
 begin
-  if ASelected and not FFilling then
+  // Auch das Abwählen (Klick neben die Zeilen): Die Knöpfe des Dialogs gelten der Auswahl.
+  if not FFilling then
   begin
     FillSites;
     SelectSite(0);
@@ -497,7 +566,7 @@ end;
 
 procedure TAtlasRuleGapLists.SiteSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
 begin
-  if ASelected and not FFilling then
+  if not FFilling then
   begin
     ShowSnippet;
     FEvents.Changed();

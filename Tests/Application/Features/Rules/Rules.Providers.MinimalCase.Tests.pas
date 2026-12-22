@@ -47,6 +47,10 @@ type
     /// <summary>Compilermeldung in einer Zeile ohne Quelltext: kein Fall.</summary>
     [Test]
     procedure CompilerMessageWithoutSiteKeepsText;
+    /// <summary>Seit dem Bau verschoben: Die Quellzeile findet die Stelle wieder; steht sie nicht mehr oder nicht
+    /// eindeutig da, gibt es keinen Fall statt eines falschen.</summary>
+    [Test]
+    procedure CompilerMessageFollowsItsSourceLine;
   end;
 
 implementation
@@ -348,6 +352,25 @@ begin
   mRequest.Code := 'E2010';
   Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
   Assert.IsFalse(mAnswer.FiresStill);
+  Assert.AreEqual(cHead + cSetLength + cTail, mAnswer.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageFollowsItsSourceLine;
+var
+  mRequest: TRuleMinimalCaseRequest;
+  mAnswer: TRuleMinimalCaseAnswer;
+  mError: string;
+begin
+  mRequest := Request('', 1, True);
+  mRequest.Code := 'E2010';
+  mRequest.Snippet := 'SetLength(mNamen, Length(mNamen) + 1);';
+  Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
+  Assert.IsTrue(mAnswer.FiresStill, mAnswer.Text);
+  Assert.AreEqual('Sammeln', mAnswer.Routine);
+  mRequest.Line := LineOf(cHead + cSetLength + cTail, 'mNamen[High');
+  mRequest.Snippet := 'Entfernt(mNamen);';
+  Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
+  Assert.IsFalse(mAnswer.FiresStill, 'die Zeile steht nicht mehr da');
   Assert.AreEqual(cHead + cSetLength + cTail, mAnswer.Text);
 end;
 

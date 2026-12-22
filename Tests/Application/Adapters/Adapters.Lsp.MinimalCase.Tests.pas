@@ -113,6 +113,9 @@ begin
   Assert.IsTrue(Adapter.Build(mRequest, mAnswer, mError), mError);
   Assert.IsTrue(mAnswer.FiresStill, mAnswer.Text);
   Assert.AreEqual('Weg', mAnswer.Routine);
+  mRequest.Snippet := 'steht nicht mehr da;';
+  Assert.IsTrue(Adapter.Build(mRequest, mAnswer, mError), mError);
+  Assert.IsFalse(mAnswer.FiresStill, 'die Quellzeile geht mit');
 end;
 
 procedure TLspMinimalCaseAdapterTests.WrapOfNilIsNil;

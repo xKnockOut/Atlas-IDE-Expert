@@ -14,6 +14,8 @@
 ///   (firesStill false); das Plugin zeigt das und bietet ihn nicht als Minimalfall an.
 ///   Mit "code": Nummer einer Compilermeldung (E2010) statt "rule" behält der Fall die Routine an "line" und was sie
 ///   braucht. firesStill sagt dann nur, dass sie noch dasteht; ob der Compiler sie dort meldet, zeigt erst ein Bau.
+///   "snippet" (optional): Quellzeile an "line", wie sie bei der Meldung dastand. Steht sie jetzt woanders, gilt die
+///   neue Zeile; steht sie nicht mehr oder nur noch an mehreren anderen Stellen da, gibt es keinen Fall.
 /// Den Fall baut der Host über ILspMinimalCase (die Prüfregeln, mit dem Text des Editors); nichts verlässt den
 /// Rechner, schreiben tut der Befehl nicht. Tests ohne Platte und Server.</remarks>
 unit Lsp.MinimalCase;
@@ -84,6 +86,7 @@ begin
   Result.FileName := TDocumentUris.PathOrSelf(Trim(mArguments.GetValue<string>('file', '')));
   Result.RuleId := Trim(mArguments.GetValue<string>('rule', ''));
   Result.Code := Trim(mArguments.GetValue<string>('code', ''));
+  Result.Snippet := mArguments.GetValue<string>('snippet', '');
   Result.Line := mArguments.GetValue<Integer>('line', 0);
   Result.Character := mArguments.GetValue<Integer>('character', 0);
   Result.Neutralize := mArguments.GetValue<Boolean>('neutralize', True);

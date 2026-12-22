@@ -8,7 +8,9 @@
 ///     Lücke.
 ///   - Dateien, die ReadText nicht liefert (außerhalb des Arbeitsordners, z. B. RTL), werden nur gezählt (Skipped):
 ///     Ohne Prüfung wäre jede Meldung dort eine Lücke.
-///   - Laufen für eine Datei keine Regeln, zählen ihre Meldungen mit Regel als Unchecked und sind keine Lücken.
+///   - Laufen für eine Datei keine Regeln oder sind alle Regeln zu einer Meldung ausgeschaltet, zählen ihre Meldungen
+///     mit Regel als Unchecked und sind keine Lücken: Atlas könnte sie melden, soll es hier aber nicht.
+/// Compared nennt, was verglichen ist, auch gedeckte Meldungen: Damit ersetzt TRuleGaps.Merge alte Lücken.
 /// Große Bauten laufen in Abschnitten: FirstFile und MaxMilliseconds begrenzen einen Lauf, NextFile und Files sagen,
 /// wo es weitergeht. Die Meldungen einer Datei gehören immer zu einem Abschnitt. Meldungen ohne Datei zählen nicht.
 /// Die Unit liest selbst nichts.</remarks>
@@ -23,10 +25,16 @@ uses
   Atlas.Common.Compiler.RuleGaps;
 
 type
-  /// <summary>Befunde der Prüfregeln im Text AText der Datei AFileName, Zeile ab 1; False = für die Datei laufen keine
-  /// Regeln.</summary>
-  TRuleGapFindingsFunc = reference to function(const AFileName, AText: string;
-    out AFindings: TArray<TRuleGapFinding>): Boolean;
+  /// <summary>Ergebnis der Prüfregeln zu einer Datei.</summary>
+  TRuleGapCheck = record
+    /// <summary>Befunde, Zeile ab 1.</summary>
+    Findings: TArray<TRuleGapFinding>;
+    /// <summary>Kennungen der Regeln, die für die Datei ausgeschaltet sind.</summary>
+    OffRules: TArray<string>;
+  end;
+
+  /// <summary>Prüft den Text AText der Datei AFileName; False = für die Datei laufen keine Regeln.</summary>
+  TRuleGapFindingsFunc = reference to function(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean;
 
   TRuleGapScanRequest = record
     /// <summary>Meldungen des Baus mit vollem Pfad; Line ab 1.</summary>
@@ -50,9 +58,11 @@ type
 
   TRuleGapScanResult = record
     Gaps: TArray<TRuleGap>;
+    /// <summary>Codes und Dateien der in diesem Lauf verglichenen Meldungen, gedeckt oder nicht.</summary>
+    Compared: TArray<TRuleGapFileCode>;
     /// <summary>Meldungen dieses Laufs zu Dateien, die sich nicht lesen lassen.</summary>
     Skipped: Integer;
-    /// <summary>Meldungen dieses Laufs mit Regel in Dateien, für die keine Regeln laufen.</summary>
+    /// <summary>Meldungen dieses Laufs mit Regel, von deren Regeln in der Datei keine läuft.</summary>
     Unchecked: Integer;
     /// <summary>Nächste Datei; gleich Files = fertig.</summary>
     NextFile: Integer;
@@ -74,6 +84,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
+  System.Math,
   System.Diagnostics,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts;
@@ -134,6 +146,7 @@ var
   mExplain: TCompilerExplainRequest;
 begin
   mExplain := TCompilerExplainRequest.Create(AFile.Messages, TAtlasLocale.Language);
+  mExplain.WithoutFixes := True;
   mExplain.Rules := ARequest.Rules;
   mExplain.ProjectTraps := ARequest.ProjectTraps;
   mExplain.ReadText :=
@@ -145,15 +158,41 @@ begin
   Result := TCompilerExplainer.Explain(mExplain);
 end;
 
-/// <summary>AExplanations ohne die, deren Lücke erst die Befunde der Datei zeigen.</summary>
-function WithoutRules(const AExplanations: TArray<TCompilerExplanation>): TArray<TCompilerExplanation>;
+/// <summary>Kann ein Befund eine der AExplanations decken? Sonst braucht die Datei keine Prüfung.</summary>
+function NeedCheck(const AExplanations: TArray<TCompilerExplanation>): Boolean;
+var
+  mExplanation: TCompilerExplanation;
+begin
+  Result := False;
+  for mExplanation in AExplanations do
+  begin
+    Result := Result or TRuleGaps.NeedsFindings(mExplanation);
+  end;
+end;
+
+/// <summary>Steht eine der Regeln ARules nicht in AOffRules?</summary>
+function AnyOn(const ARules, AOffRules: TArray<string>): Boolean;
+var
+  mRule: string;
+begin
+  Result := False;
+  for mRule in ARules do
+  begin
+    Result := Result or not MatchText(mRule, AOffRules);
+  end;
+end;
+
+/// <summary>AExplanations, zu denen sich sagen lässt, ob ein Befund sie deckt: ohne Regel immer, sonst nur, wenn die
+/// Datei geprüft ist (AChecked) und eine ihrer Regeln nicht in AOffRules steht.</summary>
+function Comparable(const AExplanations: TArray<TCompilerExplanation>; AChecked: Boolean;
+  const AOffRules: TArray<string>): TArray<TCompilerExplanation>;
 var
   mExplanation: TCompilerExplanation;
 begin
   Result := nil;
   for mExplanation in AExplanations do
   begin
-    if not TRuleGaps.NeedsFindings(mExplanation) then
+    if not TRuleGaps.NeedsFindings(mExplanation) or (AChecked and AnyOn(mExplanation.Rules, AOffRules)) then
     begin
       Result := Result + [mExplanation];
     end;
@@ -164,8 +203,9 @@ end;
 procedure ScanFile(const ARequest: TRuleGapScanRequest; const AFile: TFileMessages; var AResult: TRuleGapScanResult);
 var
   mText: string;
-  mExplanations, mUnmapped: TArray<TCompilerExplanation>;
-  mFindings: TArray<TRuleGapFinding>;
+  mExplanations, mComparable: TArray<TCompilerExplanation>;
+  mCheck: TRuleGapCheck;
+  mChecked: Boolean;
 begin
   if not TryRead(ARequest, AFile.FileName, mText) then
   begin
@@ -173,15 +213,13 @@ begin
     Exit;
   end;
   mExplanations := Explained(ARequest, AFile, mText);
-  mUnmapped := WithoutRules(mExplanations);
-  mFindings := nil;
-  if (Length(mUnmapped) < Length(mExplanations)) and not ARequest.Findings(AFile.FileName, mText, mFindings) then
-  begin
-    Inc(AResult.Unchecked, Length(mExplanations) - Length(mUnmapped));
-    mFindings := nil;
-    mExplanations := mUnmapped;
-  end;
-  AResult.Gaps := AResult.Gaps + TRuleGaps.Compare(mExplanations, mFindings, ARequest.DelphiVersion, ARequest.Date);
+  mCheck := Default(TRuleGapCheck);
+  mChecked := NeedCheck(mExplanations) and ARequest.Findings(AFile.FileName, mText, mCheck);
+  mComparable := Comparable(mExplanations, mChecked, mCheck.OffRules);
+  Inc(AResult.Unchecked, Length(mExplanations) - Length(mComparable));
+  AResult.Compared := AResult.Compared + TRuleGaps.Compared(mComparable);
+  AResult.Gaps := AResult.Gaps + TRuleGaps.Compare(mComparable, mCheck.Findings, ARequest.DelphiVersion,
+    ARequest.Date);
 end;
 
 { TRuleGapScan }
@@ -195,7 +233,7 @@ begin
   mFiles := ByFile(ARequest.Messages);
   mWatch := TStopwatch.StartNew;
   Result.Files := Length(mFiles);
-  Result.NextFile := ARequest.FirstFile;
+  Result.NextFile := EnsureRange(ARequest.FirstFile, 0, Result.Files);
   while Result.NextFile < Result.Files do
   begin
     ScanFile(ARequest, mFiles[Result.NextFile], Result);

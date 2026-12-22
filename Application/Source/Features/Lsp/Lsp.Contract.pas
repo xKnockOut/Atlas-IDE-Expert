@@ -358,6 +358,8 @@ type
     RuleId: string;
     /// <summary>Nummer der Compilermeldung; gilt nur ohne RuleId.</summary>
     Code: string;
+    /// <summary>Quellzeile an Line bei der Meldung; findet die Stelle nach einer Änderung wieder. '' ohne.</summary>
+    Snippet: string;
     Line: Integer;
     Character: Integer;
     Neutralize: Boolean;

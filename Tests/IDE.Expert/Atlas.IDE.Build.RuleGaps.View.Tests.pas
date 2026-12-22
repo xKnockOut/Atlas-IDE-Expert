@@ -29,6 +29,8 @@ type
     [Test]
     procedure EmptyStoreIsAValidList;
     [Test]
+    procedure ErrorIsNoList;
+    [Test]
     procedure RemoveNamesSiteOrWholeCode;
     /// <summary>Der Minimalfall zählt Zeilen ab 0, die Lücken ab 1.</summary>
     [Test]
@@ -181,6 +183,14 @@ begin
   Assert.AreEqual(0, Integer(Length(mList.Groups)));
 end;
 
+procedure TAtlasRuleGapViewTests.ErrorIsNoList;
+var
+  mList: TAtlasRuleGapList;
+begin
+  Assert.IsFalse(TAtlasRuleGapView.ReadList('{"error":"schreibgesch\u00FCtzt"}', mList));
+  Assert.AreEqual('schreibgeschützt', mList.Error);
+end;
+
 procedure TAtlasRuleGapViewTests.RemoveNamesSiteOrWholeCode;
 begin
   Assert.AreEqual('[{"action":"remove","code":"W1036","file":"A.pas","line":7,"message":"M"}]',
@@ -192,9 +202,14 @@ begin
 end;
 
 procedure TAtlasRuleGapViewTests.CaseArgumentsCountLinesFromZero;
+var
+  mSite: TAtlasRuleGapSite;
 begin
-  Assert.AreEqual('[{"file":"A.pas","code":"W1036","line":6}]',
-    TAtlasRuleGapView.CaseArguments('W1036', Site('A.pas', 7)));
+  mSite := Site('A.pas', 7);
+  Assert.AreEqual('[{"file":"A.pas","code":"W1036","line":6}]', TAtlasRuleGapView.CaseArguments('W1036', mSite));
+  mSite.Snippet := 'X := Y;';
+  Assert.AreEqual('[{"file":"A.pas","code":"W1036","line":6,"snippet":"X := Y;"}]',
+    TAtlasRuleGapView.CaseArguments('W1036', mSite), 'findet eine verschobene Zeile wieder');
 end;
 
 procedure TAtlasRuleGapViewTests.ReadsCase;

@@ -17,10 +17,11 @@ type
   private
     FChecked: TArray<string>;
     FRulesOn: Boolean;
+    FOffRules: TArray<string>;
     /// <summary>Quelltexte unter C:\Src; andere Ordner liegen außerhalb.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Merkt die geprüfte Datei; Befund in Zeile 2 jeder Datei, ohne Regeln False.</summary>
-    function Findings(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+    function Findings(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean;
     function Request(const AMessages: TArray<TCompilerExplainMessage>): TRuleGapScanRequest;
   public
     [Setup]
@@ -41,12 +42,22 @@ type
     /// </summary>
     [Test]
     procedure WithoutRulesMessagesStayUnchecked;
+    /// <summary>Sind alle Regeln zu einer Meldung ausgeschaltet, zählt sie als ungeprüft; Atlas könnte sie ja melden.
+    /// </summary>
+    [Test]
+    procedure MessageOfSwitchedOffRuleStaysUnchecked;
+    /// <summary>Compared nennt auch gedeckte Meldungen, übersprungene und ungeprüfte nicht.</summary>
+    [Test]
+    procedure ComparedNamesCoveredMessages;
     /// <summary>Eine Datei wird je Lauf höchstens einmal geprüft.</summary>
     [Test]
     procedure FileIsCheckedOnce;
     /// <summary>Ab FirstFile: nur die Meldungen der übrigen Dateien.</summary>
     [Test]
     procedure ScanContinuesAtFirstFile;
+    /// <summary>FirstFile unter 0 oder hinter der letzten Datei: von vorn bzw. fertig.</summary>
+    [Test]
+    procedure FirstFileOutOfRangeIsHarmless;
     /// <summary>Zeitgrenze: mindestens eine Datei, dann nennt NextFile die nächste.</summary>
     [Test]
     procedure TimeLimitEndsAfterOneFile;
@@ -78,12 +89,14 @@ end;
 procedure TRuleGapScanTests.Setup;
 begin
   FChecked := nil;
+  FOffRules := nil;
   FRulesOn := True;
 end;
 
 procedure TRuleGapScanTests.TearDown;
 begin
   FChecked := nil;
+  FOffRules := nil;
 end;
 
 function TRuleGapScanTests.ReadText(const AFileName: string; out AText: string): Boolean;
@@ -96,14 +109,15 @@ begin
   end;
 end;
 
-function TRuleGapScanTests.Findings(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+function TRuleGapScanTests.Findings(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean;
 begin
   FChecked := FChecked + [AFileName];
-  AFindings := nil;
+  ACheck := Default(TRuleGapCheck);
   Result := FRulesOn;
   if Result then
   begin
-    AFindings := TRuleGapSample.Mismatch(AFileName);
+    ACheck := TRuleGapSample.Mismatch(AFileName);
+    ACheck.OffRules := FOffRules;
   end;
 end;
 
@@ -162,6 +176,34 @@ begin
   Assert.AreEqual('E9999', mResult.Gaps[0].Code);
 end;
 
+procedure TRuleGapScanTests.MessageOfSwitchedOffRuleStaysUnchecked;
+var
+  mResult: TRuleGapScanResult;
+begin
+  FOffRules := [TRuleGapSample.cRule];
+  mResult := TRuleGapScan.Run(Request([Message('E2010', cOther, 9), Message('E9999', cOther, 3)]));
+  Assert.AreEqual(1, mResult.Unchecked);
+  Assert.AreEqual(1, Integer(Length(mResult.Gaps)));
+  Assert.AreEqual('E9999', mResult.Gaps[0].Code);
+  FOffRules := ['line-length'];
+  mResult := TRuleGapScan.Run(Request([Message('E2010', cOther, 9)]));
+  Assert.AreEqual(0, mResult.Unchecked, 'andere Regel aus');
+  Assert.AreEqual(1, Integer(Length(mResult.Gaps)), 'andere Regel aus');
+end;
+
+procedure TRuleGapScanTests.ComparedNamesCoveredMessages;
+var
+  mResult: TRuleGapScanResult;
+begin
+  mResult := TRuleGapScan.Run(Request([Message('E2010', cMain, 2), Message('E9999', 'C:\Delphi\System.pas', 3)]));
+  Assert.AreEqual(1, Integer(Length(mResult.Compared)));
+  Assert.AreEqual('E2010', mResult.Compared[0].Code);
+  Assert.AreEqual(cMain, mResult.Compared[0].FileName);
+  FRulesOn := False;
+  mResult := TRuleGapScan.Run(Request([Message('E2010', cMain, 2)]));
+  Assert.AreEqual(0, Integer(Length(mResult.Compared)), 'ungeprüft');
+end;
+
 procedure TRuleGapScanTests.FileIsCheckedOnce;
 begin
   TRuleGapScan.Run(Request([Message('E2010', cMain, 2), Message('E2010', cOther, 2),
@@ -185,6 +227,17 @@ begin
   Assert.AreEqual(2, mResult.NextFile);
 end;
 
+procedure TRuleGapScanTests.FirstFileOutOfRangeIsHarmless;
+var
+  mRequest: TRuleGapScanRequest;
+begin
+  mRequest := Request([Message('E9999', cMain, 2)]);
+  mRequest.FirstFile := -3;
+  Assert.AreEqual(1, Integer(Length(TRuleGapScan.Run(mRequest).Gaps)));
+  mRequest.FirstFile := 7;
+  Assert.AreEqual(1, TRuleGapScan.Run(mRequest).NextFile, 'fertig');
+end;
+
 procedure TRuleGapScanTests.TimeLimitEndsAfterOneFile;
 var
   mRequest: TRuleGapScanRequest;
@@ -193,9 +246,9 @@ begin
   mRequest := Request([Message('E2010', cMain, 3), Message('E2010', cOther, 3)]);
   mRequest.MaxMilliseconds := 5;
   mRequest.Findings :=
-    function(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean
+    function(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean
     begin
-      AFindings := nil;
+      ACheck := Default(TRuleGapCheck);
       Sleep(20);
       Result := True;
     end;

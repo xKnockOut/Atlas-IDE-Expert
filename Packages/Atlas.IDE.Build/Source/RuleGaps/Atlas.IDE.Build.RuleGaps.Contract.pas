@@ -53,6 +53,8 @@ type
     Count: Integer;
     Builds: Integer;
     Groups: TArray<TAtlasRuleGapGroup>;
+    /// <summary>Grund, aus dem der Server den Speicher nicht lesen oder schreiben konnte; '' ohne.</summary>
+    Error: string;
   end;
 
   /// <summary>Antwort auf einen Abschnitt des Abgleichs.</summary>
@@ -82,7 +84,8 @@ type
   TAtlasRuleGapRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
 
-  /// <summary>Antwort von "list", "remove" und "clear" lesen; False bei leerer oder unlesbarer Antwort.</summary>
+  /// <summary>Antwort von "list", "remove" und "clear" lesen; False bei leerer oder unlesbarer Antwort und bei einem
+  /// Fehler des Speichers (AList.Error nennt den Grund).</summary>
   TAtlasRuleGapReadList = reference to function(const AText: string; out AList: TAtlasRuleGapList): Boolean;
 
   /// <summary>Antwort des Minimalfalls lesen; False bei leerer oder unlesbarer Antwort.</summary>

@@ -195,10 +195,11 @@ var
 begin
   mFake := TFakeMinimalCase.Create;
   mHold := mFake;
-  mAnswer := Execute(mHold, '[{"file": "C:\\P\\U.pas", "code": " E2010 ", "line": 4}]');
+  mAnswer := Execute(mHold, '[{"file": "C:\\P\\U.pas", "code": " E2010 ", "line": 4, "snippet": "X := Y;"}]');
   mAnswer.Free;
   Assert.AreEqual('E2010', mFake.Request.Code);
   Assert.AreEqual('', mFake.Request.RuleId);
+  Assert.AreEqual('X := Y;', mFake.Request.Snippet);
   Assert.AreEqual(4, mFake.Request.Line);
 end;
 

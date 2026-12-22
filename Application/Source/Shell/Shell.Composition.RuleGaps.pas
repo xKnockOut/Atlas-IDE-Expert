@@ -2,8 +2,10 @@
 /// <remarks>
 /// Befehl atlas.server.ruleGaps (#3933) der Komposition: gibt TLspRuleGaps Quelltexte, Befunde, Regeln, die Fallen des
 /// Projekts und den Speicher. Die Befunde sind die der Editor-Prüfung am selben Text (Memo): Nach einem Bau liegen sie
-/// für offene Dateien meist schon vor. Ist die Prüfung aus (ruleChecks.enabled), gibt es keine Befunde, und die
-/// Meldungen bleiben ungeprüft. Ins Log gehen nur Zahlen.</remarks>
+/// für offene Dateien meist schon vor. Dazu kommen die Syntaxfehler des Parsers. Ist die Prüfung aus
+/// (ruleChecks.enabled) oder laden Projekte oder Index noch, bleiben die Meldungen ungeprüft: Ohne Index schweigen die
+/// Regeln über mehrere Units, und jede ihrer Meldungen sähe wie eine Lücke aus. Der Befehl läuft nebenläufig. Ins Log
+/// gehen nur Zahlen.</remarks>
 unit Shell.Composition.RuleGaps;
 
 interface
@@ -12,7 +14,7 @@ uses
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapScan,
   Lsp.Commands,
   Lsp.CompilerExplain,
   Shell.Composition.Baselines;
@@ -36,10 +38,11 @@ type
     class procedure Attach(ACommands: TLspCommands; const AServices: TShellRuleGapServices); static;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
     class function Run(const AServices: TShellRuleGapServices; const AArguments: TJSONArray): TJSONValue; static;
-    /// <summary>Befunde der Editor-Prüfung in AText der Datei AFileName, Zeile ab 1; False, wenn für sie keine Regeln
-    /// laufen oder sie keine Unit und kein Projekt ist.</summary>
+    /// <summary>Befunde der Editor-Prüfung und Syntaxfehler in AText der Datei AFileName samt den Regeln, die für sie
+    /// aus sind; False, wenn für sie keine Regeln laufen, Projekte oder Index noch laden oder sie keine Unit und kein
+    /// Projekt ist.</summary>
     class function Findings(const AServices: TShellRuleGapServices; const AFileName, AText: string;
-      out AFindings: TArray<TRuleGapFinding>): Boolean; static;
+      out ACheck: TRuleGapCheck): Boolean; static;
   end;
 
 implementation
@@ -50,13 +53,16 @@ uses
   System.DateUtils,
   System.Diagnostics,
   Atlas.Text.Json,
-  Atlas.Common.Compiler.RuleGapScan,
+  Atlas.Common.Compiler.RuleGaps,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.CheckContext,
+  Rules.Checker,
+  Rules.Contract,
+  Rules.Engine,
   Mcp.CompilerMessageTools,
   Lsp.RuleGaps,
   Shell.Composition.Mcp;
@@ -81,9 +87,9 @@ const
 function FindingsOf(const AServices: TShellRuleGapServices): TRuleGapFindingsFunc;
 begin
   Result :=
-    function(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean
+    function(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean
     begin
-      Result := TShellRuleGaps.Findings(AServices, AFileName, AText, AFindings);
+      Result := TShellRuleGaps.Findings(AServices, AFileName, AText, ACheck);
     end;
 end;
 
@@ -105,6 +111,44 @@ begin
   Result.MaxMilliseconds := cMaxMilliseconds;
 end;
 
+/// <summary>Kennungen der Regeln aus AContext und der Syntaxprüfung, die für seine Datei nicht laufen.</summary>
+function OffRulesOf(const AContext: TRuleCheckContext): TArray<string>;
+var
+  mIds: TArray<string>;
+  mRule: IRule;
+  mId, mUnitName: string;
+begin
+  mIds := TArray<string>.Create(cSyntaxRuleId);
+  for mRule in AContext.Rules do
+  begin
+    mIds := mIds + [mRule.Descriptor.Id];
+  end;
+  Result := nil;
+  mUnitName := ChangeFileExt(ExtractFileName(AContext.FileName), '');
+  for mId in mIds do
+  begin
+    if not TRuleEngine.RuleOn(mId, AContext.Settings, AContext.RelativePath, mUnitName) then
+    begin
+      Result := Result + [mId];
+    end;
+  end;
+end;
+
+/// <summary>AFindings der Datei AFileName für den Abgleich, Zeile ab 1.</summary>
+function GapFindings(const AFileName: string; const AFindings: TArray<TRuleFinding>): TArray<TRuleGapFinding>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AFindings));
+  for mIndex := 0 to High(AFindings) do
+  begin
+    Result[mIndex].FileName := AFileName;
+    Result[mIndex].Line := AFindings[mIndex].Range.StartPos.Line + 1;
+    Result[mIndex].RuleId := AFindings[mIndex].RuleId;
+  end;
+end;
+
 { TShellRuleGaps }
 
 class procedure TShellRuleGaps.Attach(ACommands: TLspCommands; const AServices: TShellRuleGapServices);
@@ -112,7 +156,7 @@ var
   mServices: TShellRuleGapServices;
 begin
   mServices := AServices;
-  ACommands.Register(TLspRuleGaps.cCommand,
+  ACommands.RegisterConcurrent(TLspRuleGaps.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := Run(mServices, AArguments);
@@ -143,32 +187,27 @@ begin
 end;
 
 class function TShellRuleGaps.Findings(const AServices: TShellRuleGapServices; const AFileName, AText: string;
-  out AFindings: TArray<TRuleGapFinding>): Boolean;
+  out ACheck: TRuleGapCheck): Boolean;
 var
   mContext: TRuleCheckContext;
   mTree: TSyntaxTree;
-  mFinding: TRuleFinding;
-  mGapFinding: TRuleGapFinding;
 begin
-  AFindings := nil;
+  ACheck := Default(TRuleGapCheck);
   Result := MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr', '.dpk']) and
-    AServices.RuleContextFor(TDocumentUris.FromPath(AFileName), mContext) and (mContext.Rules <> nil);
+    AServices.RuleContextFor(TDocumentUris.FromPath(AFileName), mContext) and (mContext.Rules <> nil) and
+    (mContext.Services.Index <> nil);
   if not Result then
   begin
     Exit;
   end;
   mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
   try
-    for mFinding in mContext.SharedFindings(AText, mTree, nil) do
-    begin
-      mGapFinding.FileName := AFileName;
-      mGapFinding.Line := mFinding.Range.StartPos.Line + 1;
-      mGapFinding.RuleId := mFinding.RuleId;
-      AFindings := AFindings + [mGapFinding];
-    end;
+    ACheck.Findings := GapFindings(AFileName, TFileChecker.SyntaxFindings(mTree.Diagnostics, mContext.Settings) +
+      mContext.SharedFindings(AText, mTree, nil));
   finally
     mTree.Free;
   end;
+  ACheck.OffRules := OffRulesOf(mContext);
 end;
 
 initialization

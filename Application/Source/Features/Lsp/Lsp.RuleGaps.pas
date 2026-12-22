@@ -7,8 +7,9 @@
 ///     "line", "column"}, …] (ab 1), "delphiVersion": "37.0" (optional). Der Lauf endet nach MaxMilliseconds, damit
 ///     der Server zwischendurch andere Anfragen beantwortet; die Antwort {"new", "skipped", "unchecked", "count",
 ///     "next", "files", "date"} sagt mit "next" &lt; "files", dass er mit "from": next und demselben "date" weitergeht.
-///     "skipped" zählt Meldungen außerhalb des Arbeitsordners (RTL), "unchecked" solche in Dateien, für die keine
-///     Prüfregeln laufen (Atlas-Prüfung aus): Sie sind nicht verglichen. Beide gelten für diesen Lauf.
+///     "skipped" zählt Meldungen außerhalb des Arbeitsordners (RTL), "unchecked" solche, deren Regeln in der Datei
+///     nicht laufen (Atlas-Prüfung aus, Regel aus, Projekte oder Index laden noch): Sie sind nicht verglichen. Beide
+///     gelten für diesen Lauf.
 ///   "add": Meldungen ohne Vergleich festhalten, auch solche außerhalb des Arbeitsordners (Argumente wie bei
 ///     "collect", Antwort wie bei "list").
 ///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "sites": [{"file",
@@ -16,10 +17,11 @@
 ///     die Zahl der Bauten hinter den Lücken.
 ///   "remove": die Lücken von "code", mit "file", "line" und "message" nur diese Stelle; Antwort wie bei "list".
 ///   "clear": alle löschen; Antwort wie bei "list".
-/// Zahlen, die 0 sind, fehlen in den Antworten.
+/// Zahlen, die 0 sind, fehlen in den Antworten. Lässt sich der Speicher nicht lesen oder schreiben, ist die Antwort
+/// {"error": Grund}, damit der Dialog ihn zeigt; "collect" scheitert dann als Befehl.
 /// Der Speicher ist die Datei StoreFile (TRuleGapReport.Json, dasselbe Format wie --rule-gaps-store), Einträge bleiben
-/// 90 Tage. Ist sie unlesbar, kommt sie beiseite (.defekt). Nichts wird gesendet. Prüfung, Quelltexte, Dateizugriffe
-/// und Uhr kommen vom Host (Tests ohne Platte und Server).</remarks>
+/// 90 Tage; Zugriffe laufen nacheinander (GStoreLock). Ist sie unlesbar, kommt sie beiseite (.defekt). Nichts wird
+/// gesendet. Prüfung, Quelltexte, Dateizugriffe und Uhr kommen vom Host (Tests ohne Platte und Server).</remarks>
 unit Lsp.RuleGaps;
 
 interface
@@ -58,10 +60,10 @@ type
     cCommand = 'atlas.server.ruleGaps';
   private
     FServices: TLspRuleGapServices;
-    /// <summary>Gespeicherte Lücken. Einen unlesbaren Speicher legt es beiseite; geht das nicht, EJsonRpcError, damit
-    /// ihn nichts überschreibt.</summary>
+    /// <summary>Gespeicherte Lücken; nur unter GStoreLock. Einen unlesbaren Speicher legt es beiseite; geht das nicht,
+    /// EInOutError, damit ihn nichts überschreibt.</summary>
     function Stored: TArray<TRuleGap>;
-    /// <summary>Ersetzt den Speicher durch AGaps.</summary>
+    /// <summary>Ersetzt den Speicher durch AGaps; nur unter GStoreLock.</summary>
     procedure Save(const AGaps: TArray<TRuleGap>);
     /// <summary>Abgleich zu "messages", "delphiVersion" und "date"; EJsonRpcError ohne Meldungen.</summary>
     function RequestOf(const AArguments: TJSONObject): TRuleGapScanRequest;
@@ -73,6 +75,8 @@ type
     function Remove(const AArguments: TJSONObject): TJSONObject;
     /// <summary>„clear“: den Speicher leeren.</summary>
     function Clear: TJSONObject;
+    /// <summary>„list“: die gespeicherten Lücken.</summary>
+    function List: TJSONObject;
   public
     /// <summary>Befehl über die Dienste AServices; der Record wird kopiert.</summary>
     constructor Create(const AServices: TLspRuleGapServices);
@@ -88,6 +92,7 @@ uses
   // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.Locked,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.TrapCatalog,
@@ -109,6 +114,11 @@ const
     (De: 'Der Speicher der Regellücken %s ist unlesbar und lässt sich nicht beiseitelegen';
     En: 'The store of the rule gaps %s is unreadable and cannot be set aside'));
   cActionNames: array[TRuleGapsAction] of string = ('collect', 'add', 'list', 'remove', 'clear');
+
+var
+  /// <summary>Sperrt Lesen, Ändern und Schreiben des Speichers: Der Befehl läuft nebenläufig, und ein Abgleich in
+  /// Abschnitten darf ein „remove“ dazwischen nicht überschreiben. Der Abgleich selbst läuft ohne Sperre.</summary>
+  GStoreLock: TObject;
 
 function WrongArguments: EJsonRpcError;
 begin
@@ -240,8 +250,7 @@ begin
   end;
   if not FServices.Files.SetAside(FServices.StoreFile, mAside) then
   begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError,
-      cTexts[TRuleGapsText.StoreUnreadable].Fmt([FServices.StoreFile]));
+    raise EInOutError.Create(cTexts[TRuleGapsText.StoreUnreadable].Fmt([FServices.StoreFile]));
   end;
 end;
 
@@ -279,12 +288,17 @@ begin
   mRequest.FirstFile := TJsonRead.IntOr(AArguments, 'from', 0);
   mRequest.MaxMilliseconds := FServices.MaxMilliseconds;
   mScan := TRuleGapScan.Run(mRequest);
-  mStored := Stored;
-  mGaps := TRuleGaps.Merge(mStored, mScan.Gaps, FServices.Now());
-  // Ein Bau ohne Lücken schreibt nur, wenn alte Einträge ablaufen.
-  if (mScan.Gaps <> nil) or (Length(mGaps) <> Length(mStored)) then
-  begin
-    Save(mGaps);
+  System.TMonitor.Enter(GStoreLock);
+  try
+    mStored := Stored;
+    mGaps := TRuleGaps.Merge(mStored, mScan.Gaps, mScan.Compared, FServices.Now());
+    // Ein Bau ohne Lücken schreibt nur, wenn alte Einträge ablaufen oder jetzt gedeckt sind.
+    if (mScan.Gaps <> nil) or (Length(mGaps) <> Length(mStored)) then
+    begin
+      Save(mGaps);
+    end;
+  finally
+    System.TMonitor.Exit(GStoreLock);
   end;
   Result := TJSONObject.Create;
   TJsonBuild.AddNumber(Result, 'new', Length(mScan.Gaps));
@@ -302,13 +316,18 @@ var
   mGap: TRuleGap;
 begin
   mNew := TRuleGapScan.Unconditional(RequestOf(AArguments));
-  mGaps := Stored;
-  for mGap in mNew do
-  begin
-    mGaps := TRuleGaps.Without(mGaps, mGap);
+  System.TMonitor.Enter(GStoreLock);
+  try
+    mGaps := Stored;
+    for mGap in mNew do
+    begin
+      mGaps := TRuleGaps.Without(mGaps, mGap);
+    end;
+    mGaps := mGaps + mNew;
+    Save(mGaps);
+  finally
+    System.TMonitor.Exit(GStoreLock);
   end;
-  mGaps := mGaps + mNew;
-  Save(mGaps);
   Result := ListJson(mGaps);
 end;
 
@@ -326,37 +345,82 @@ begin
   begin
     raise WrongArguments;
   end;
-  mGaps := TRuleGaps.Without(Stored, mSite);
-  Save(mGaps);
+  System.TMonitor.Enter(GStoreLock);
+  try
+    mGaps := TRuleGaps.Without(Stored, mSite);
+    Save(mGaps);
+  finally
+    System.TMonitor.Exit(GStoreLock);
+  end;
   Result := ListJson(mGaps);
 end;
 
 function TLspRuleGaps.Clear: TJSONObject;
 begin
-  Save(nil);
+  System.TMonitor.Enter(GStoreLock);
+  try
+    Save(nil);
+  finally
+    System.TMonitor.Exit(GStoreLock);
+  end;
   Result := ListJson(nil);
+end;
+
+function TLspRuleGaps.List: TJSONObject;
+var
+  mGaps: TArray<TRuleGap>;
+begin
+  // Auch das Lesen: Einen unlesbaren Speicher legt es beiseite.
+  System.TMonitor.Enter(GStoreLock);
+  try
+    mGaps := Stored;
+  finally
+    System.TMonitor.Exit(GStoreLock);
+  end;
+  Result := ListJson(mGaps);
 end;
 
 function TLspRuleGaps.Execute(const AArguments: TJSONArray): TJSONValue;
 var
   mArguments: TJSONObject;
+  mAction: TRuleGapsAction;
+  mError: TJSONObject;
 begin
   mArguments := ArgumentsOf(AArguments);
-  case ActionOf(mArguments) of
-    TRuleGapsAction.Collect:
-      Result := Collect(mArguments);
-    TRuleGapsAction.Add:
-      Result := Add(mArguments);
-    TRuleGapsAction.Remove:
-      Result := Remove(mArguments);
-    TRuleGapsAction.Clear:
-      Result := Clear;
-  else
-    Result := ListJson(Stored);
+  mAction := ActionOf(mArguments);
+  try
+    case mAction of
+      TRuleGapsAction.Collect:
+        Result := Collect(mArguments);
+      TRuleGapsAction.Add:
+        Result := Add(mArguments);
+      TRuleGapsAction.Remove:
+        Result := Remove(mArguments);
+      TRuleGapsAction.Clear:
+        Result := Clear;
+    else
+      Result := List;
+    end;
+  except
+    // Den Text eines gescheiterten Befehls bekommt der Dialog nicht; nach einem Bau genügt, dass er gescheitert ist.
+    on E: EInOutError do
+    begin
+      if mAction = TRuleGapsAction.Collect then
+      begin
+        raise;
+      end;
+      mError := TJSONObject.Create;
+      mError.AddPair('error', E.Message);
+      Result := mError;
+    end;
   end;
 end;
 
 initialization
+  GStoreLock := TAtlasSharedLock.New;
   TAtlasTextTables.Add('Lsp.RuleGaps', cTexts);
+
+finalization
+  FreeAndNil(GStoreLock);
 
 end.

@@ -17,7 +17,9 @@ interface
 uses
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.TrapCatalog,
+  Atlas.Common.Configuration.Contract,
   Mcp.Contract,
+  Mcp.Contract.RuleDocs,
   Mcp.IndexTools;
 
 type
@@ -35,6 +37,9 @@ type
     /// <summary>Fallen des Projekts (compiler.trapCatalog); ihre Regeln decken Meldungen wie die der eingebauten.
     /// </summary>
     ProjectTraps: TArray<TProjectTrap>;
+    /// <summary>Im Projekt ausgeschaltete Regeln (TMcpRuleGapTools.OffRules): Was nur sie melden, ist keine Lücke.
+    /// </summary>
+    OffRules: TArray<string>;
     /// <summary>Delphi-Version des Baus für die neuen Lücken; '' = unbekannt.</summary>
     DelphiVersion: string;
     /// <summary>text (Vorgabe bei ''), json oder markdown.</summary>
@@ -48,6 +53,8 @@ type
     /// <summary>Antwort des Werkzeugs im Format ARequest.Format; EMcpToolError ohne Meldungen und Speicher oder bei
     /// unbekanntem Format.</summary>
     class function Answer(const ARequest: TMcpRuleGapRequest): string; static;
+    /// <summary>Regeln aus ARuleDocs, die unter ASettings ausgeschaltet sind; nil ohne ARuleDocs.</summary>
+    class function OffRules(const ARuleDocs: IMcpRuleDocs; const ASettings: TServerSettings): TArray<string>; static;
   end;
 
 implementation
@@ -67,7 +74,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TRuleGapToolsText = (NoInput, Formats, Outside);
+  TRuleGapToolsText = (NoInput, Formats, Outside, Unchecked);
   TRuleGapFormat = (Text, Json, Markdown);
 
 {$SCOPEDENUMS OFF}
@@ -78,7 +85,9 @@ const
     En: 'No input: give messages (messages of the build) or store (store of the rule gaps).'),
     (De: '"format" ist text, json oder markdown'; En: '"format" is text, json or markdown'),
     (De: '%d Meldungen außerhalb des Arbeitsordners (z. B. RTL) nicht verglichen.';
-    En: '%d messages outside the working folder (e.g. RTL) not compared.'));
+    En: '%d messages outside the working folder (e.g. RTL) not compared.'),
+    (De: '%d Meldungen nicht verglichen: Ihre Regeln sind im Projekt aus, oder die Datei ist ausgeschlossen (exclude).';
+    En: '%d messages not compared: their rules are off in the project, or the file is excluded (exclude).'));
   cFormatNames: array[TRuleGapFormat] of string = ('text', 'json', 'markdown');
 
 function FormatOf(const AText: string): TRuleGapFormat;
@@ -142,6 +151,7 @@ var
   mScan: TRuleGapScanRequest;
   mScope: TMcpRuleScope;
   mReadText: TMcpReadText;
+  mOffRules: TArray<string>;
 begin
   mScan := Default(TRuleGapScanRequest);
   mScan.Messages := RootedMessages(ARequest);
@@ -157,11 +167,17 @@ begin
   mScan.DelphiVersion := ARequest.DelphiVersion;
   mScan.Date := ARequest.Now;
   mScope := ARequest.Scope;
+  mOffRules := ARequest.OffRules;
   mScan.Findings :=
-    function(const AFileName, AText: string; out AFindings: TArray<TRuleGapFinding>): Boolean
+    function(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean
     begin
-      AFindings := FindingsOf(mScope, AFileName, AText);
-      Result := True;
+      ACheck := Default(TRuleGapCheck);
+      ACheck.OffRules := mOffRules;
+      Result := not mScope.Settings.IsExcluded(TTextNames.RelativeTo(mScope.Root, AFileName));
+      if Result then
+      begin
+        ACheck.Findings := FindingsOf(mScope, AFileName, AText);
+      end;
     end;
   Result := TRuleGapScan.Run(mScan);
 end;
@@ -185,6 +201,16 @@ begin
   end;
 end;
 
+/// <summary>Absatz mit der Zahl nicht verglichener Meldungen; '' bei 0.</summary>
+function Note(AText: TRuleGapToolsText; ACount: Integer): string;
+begin
+  Result := '';
+  if ACount > 0 then
+  begin
+    Result := sLineBreak + cTexts[AText].Fmt([ACount]) + sLineBreak;
+  end;
+end;
+
 { TMcpRuleGapTools }
 
 class function TMcpRuleGapTools.Answer(const ARequest: TMcpRuleGapRequest): string;
@@ -202,12 +228,32 @@ begin
   mGaps := mScan.Gaps;
   if ARequest.StoreText <> '' then
   begin
-    mGaps := TRuleGaps.Merge(TRuleGapReport.Parse(ARequest.StoreText), mGaps, ARequest.Now);
+    mGaps := TRuleGaps.Merge(TRuleGapReport.Parse(ARequest.StoreText), mGaps, mScan.Compared, ARequest.Now);
   end;
   Result := Rendered(mFormat, mGaps);
-  if (mFormat <> TRuleGapFormat.Json) and (mScan.Skipped > 0) then
+  if mFormat <> TRuleGapFormat.Json then
   begin
-    Result := TrimRight(Result) + sLineBreak + sLineBreak + cTexts[TRuleGapToolsText.Outside].Fmt([mScan.Skipped]);
+    Result := Result + Note(TRuleGapToolsText.Outside, mScan.Skipped) +
+      Note(TRuleGapToolsText.Unchecked, mScan.Unchecked);
+  end;
+end;
+
+class function TMcpRuleGapTools.OffRules(const ARuleDocs: IMcpRuleDocs; const ASettings: TServerSettings):
+  TArray<string>;
+var
+  mRule: TFindingRuleInfo;
+begin
+  Result := nil;
+  if ARuleDocs = nil then
+  begin
+    Exit;
+  end;
+  for mRule in ARuleDocs.Rules(TAtlasLocale.Code(TTextLanguage.English)) do
+  begin
+    if ARuleDocs.State(mRule.Id, ASettings).Severity = TRuleSeverity.Off then
+    begin
+      Result := Result + [mRule.Id];
+    end;
   end;
 end;
 

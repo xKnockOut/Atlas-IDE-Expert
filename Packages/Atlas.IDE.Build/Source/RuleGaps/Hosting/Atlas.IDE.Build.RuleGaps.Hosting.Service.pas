@@ -15,6 +15,7 @@ interface
 
 uses
   Atlas.IDE.Build.RuleGaps.Contract,
+  Atlas.IDE.Build.RuleGaps.Hosting.CaseDialog,
   Atlas.IDE.Build.RuleGaps.Hosting.Dialog;
 
 type
@@ -24,6 +25,8 @@ type
     FInstalled: Boolean;
     /// <summary>Offener Dialog; nil ohne.</summary>
     FDialog: TAtlasRuleGapDialog;
+    /// <summary>Offener Minimalfall über FDialog; nil ohne.</summary>
+    FCaseDialog: TAtlasRuleGapCaseDialog;
   private
     /// <summary>Zeigt den Fall nach dem Rückruf des Servers, wenn der Dialog dann noch offen ist.</summary>
     class procedure QueueCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase); static;
@@ -32,7 +35,7 @@ type
   public
     /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasRuleGapServices); static;
-    /// <summary>Schließt einen offenen Dialog und vergisst die Dienste.</summary>
+    /// <summary>Schließt offene Dialoge und vergisst die Dienste.</summary>
     class procedure Uninstall; static;
     /// <summary>Sind Dienste angemeldet?</summary>
     class function Installed: Boolean; static;
@@ -49,7 +52,6 @@ uses
   System.UITypes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Build.RuleGaps.Hosting.CaseDialog,
   Atlas.IDE.Build.RuleGaps.Hosting.Texts;
 
 { TAtlasIdeRuleGaps }
@@ -64,6 +66,11 @@ class procedure TAtlasIdeRuleGaps.Uninstall;
 begin
   FInstalled := False;
   FServices := Default(TAtlasRuleGapServices);
+  // Von innen nach außen: Der Dialog darunter endet erst, wenn der Minimalfall zu ist.
+  if FCaseDialog <> nil then
+  begin
+    FCaseDialog.ModalResult := mrCancel;
+  end;
   if FDialog <> nil then
   begin
     FDialog.ModalResult := mrCancel;
@@ -118,8 +125,10 @@ var
 begin
   mDialog := TAtlasRuleGapCaseDialog.CreateDialog(FDialog, AGroup, ACase, FServices);
   try
+    FCaseDialog := mDialog;
     mDialog.ShowModal;
   finally
+    FCaseDialog := nil;
     mDialog.Free;
   end;
 end;

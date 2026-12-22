@@ -10,7 +10,8 @@
 ///   - Kommentar-Ausschlüsse, Baseline, Formulardatei und Nachbardateien der Unit gelten nicht; der Fall ist eine
 ///     eigene Datei.
 ///   - Zu einer Compilermeldung ohne Befund (#3933) gibt es keine Regel, die anschlägt. Dort heißt die Prüfung "steht
-///     die Stelle der Meldung noch unverändert da?" (TMinimalCaseSite).
+///     die Stelle der Meldung noch unverändert da?" (TMinimalCaseSite). Mit der Quellzeile der Meldung findet die
+///     Anfrage ihre Stelle auch wieder, wenn seit dem Bau Zeilen dazukamen oder wegfielen.
 /// Umfeld und Text der Datei kommen wie bei der Sammelkorrektur vom Host (TRuleContextProvider, Editor vor Platte).
 /// </remarks>
 unit Rules.Providers.MinimalCase;
@@ -40,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.Anchors.Line,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Configuration.Contract,
@@ -79,6 +81,8 @@ const
 
   /// <summary>Dateiname des Falls im eigenen Index.</summary>
   cCaseFile = '__atlas_minimal_case__.pas';
+  /// <summary>Zeile, die es in keiner Datei gibt: Die Stelle fehlt, der Fall bleibt aus.</summary>
+  cNoLine = -1;
   /// <summary>Regel „Nicht deklarierter Bezeichner“ (E2003).</summary>
   cUndeclaredRule = 'unresolved-identifier';
 
@@ -543,6 +547,26 @@ begin
     end;
 end;
 
+/// <summary>ARequest mit der Zeile, an der ihre Quellzeile jetzt in AText steht; cNoLine, wenn sie fehlt oder nur noch
+/// an mehreren anderen Stellen steht. Ohne Quellzeile unverändert.</summary>
+function Relocated(const ARequest: TRuleMinimalCaseRequest; const AText: string): TRuleMinimalCaseRequest;
+var
+  mAnchor: TAtlasLineAnchor;
+begin
+  Result := ARequest;
+  if ARequest.Snippet = '' then
+  begin
+    Exit;
+  end;
+  mAnchor := Default(TAtlasLineAnchor);
+  mAnchor.Line := ARequest.Line;
+  mAnchor.Text := TAtlasLineAnchors.Normalize(ARequest.Snippet);
+  if TAtlasLineAnchors.Locate(TAtlasLineAnchors.Lines(AText), mAnchor, Result.Line) = TAtlasLineMatch.Orphaned then
+  begin
+    Result.Line := cNoLine;
+  end;
+end;
+
 /// <summary>Anfrage ARequest als Optionen des Verkleinerns; AAnswer.Routine ist die Routine des Befunds.</summary>
 function OptionsOf(const ARequest: TRuleMinimalCaseRequest; const AText: string;
   var AAnswer: TRuleMinimalCaseAnswer): TMinimalCaseOptions;
@@ -599,6 +623,7 @@ function TRuleMinimalCaseProvider.Build(const ARequest: TRuleMinimalCaseRequest;
   out AAnswer: TRuleMinimalCaseAnswer; out AError: string): Boolean;
 var
   mContext: TRuleCheckContext;
+  mRequest: TRuleMinimalCaseRequest;
   mText: string;
   mChecker: TCaseChecker;
 begin
@@ -614,13 +639,14 @@ begin
     AError := cTexts[TMinimalCaseText.Unreadable].Text;
     Exit;
   end;
-  mChecker := CheckerOf(mContext, ARequest, mText, AError);
+  mRequest := Relocated(ARequest, mText);
+  mChecker := CheckerOf(mContext, mRequest, mText, AError);
   if mChecker = nil then
   begin
     Exit;
   end;
   try
-    FillAnswer(Reduce(mText, mContext, FRead, mChecker, OptionsOf(ARequest, mText, AAnswer)), mChecker, AAnswer);
+    FillAnswer(Reduce(mText, mContext, FRead, mChecker, OptionsOf(mRequest, mText, AAnswer)), mChecker, AAnswer);
   finally
     mChecker.Free;
   end;

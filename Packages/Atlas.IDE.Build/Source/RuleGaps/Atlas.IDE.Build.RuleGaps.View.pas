@@ -224,6 +224,7 @@ begin
     Result := TJsonRead.Items(mAnswer, 'groups') <> nil;
     AList.Count := TJsonRead.Int(mAnswer, 'count');
     AList.Builds := TJsonRead.Int(mAnswer, 'builds');
+    AList.Error := TJsonRead.Text(mAnswer, 'error');
     mGroups := TJsonRead.Objects(mAnswer, 'groups');
     SetLength(AList.Groups, Length(mGroups));
     for mIndex := 0 to High(mGroups) do
@@ -247,6 +248,8 @@ begin
   begin
     TJsonBuild.AddNumber(mOptions, 'line', ASite.Line - 1);
   end;
+  // Seit dem Bau können Zeilen dazugekommen sein: Der Server sucht die Quellzeile.
+  TJsonBuild.AddText(mOptions, 'snippet', ASite.Snippet);
   Result := TJsonBuild.TextAndFree(mArguments);
 end;
 

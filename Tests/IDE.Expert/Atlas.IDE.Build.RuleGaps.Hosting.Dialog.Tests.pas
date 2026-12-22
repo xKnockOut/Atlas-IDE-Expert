@@ -32,6 +32,10 @@ type
     FSaved: TSize;
     /// <summary>Antwort auf die Frage vor dem Leeren.</summary>
     FConfirm: Boolean;
+    /// <summary>Während der Frage endet ein Bau.</summary>
+    FReloadOnConfirm: Boolean;
+    /// <summary>Zahl der Anfragen an den Server.</summary>
+    FRequests: Integer;
     FCaseText: string;
     function Services: TAtlasRuleGapServices;
     /// <summary>Beantwortet die letzte Anfrage.</summary>
@@ -66,6 +70,16 @@ type
     procedure SelectionSurvivesReload;
     [Test]
     procedure ClearAsksFirst;
+    /// <summary>Nur eine Anfrage an den Speicher zugleich, sonst zeigt der Dialog einen überholten Stand: Endet
+    /// währenddessen ein Bau, liest er danach neu.</summary>
+    [Test]
+    procedure ReloadWaitsForTheOpenRequest;
+    /// <summary>Endet ein Bau, während die Frage offen ist, geht das bestätigte Leeren nicht verloren.</summary>
+    [Test]
+    procedure ConfirmedClearWaitsForTheOpenRequest;
+    /// <summary>Der Server konnte den Speicher nicht schreiben: Der Dialog nennt den Grund, die Liste bleibt.</summary>
+    [Test]
+    procedure ServerErrorIsShown;
     [Test]
     procedure CopiesTheDraft;
     [Test]
@@ -109,6 +123,8 @@ begin
   FServerRuns := True;
   FState := TAtlasRuleGapState.Done;
   FConfirm := True;
+  FReloadOnConfirm := False;
+  FRequests := 0;
   FJumpLine := 0;
   FSaved := TSize.Create(0, 0);
   FDialog := TAtlasRuleGapDialog.CreateDialog(nil, Services);
@@ -133,6 +149,7 @@ begin
   Result.Run :=
     function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
     begin
+      Inc(FRequests);
       FCommand := ACommand;
       FArguments := AArgumentsJson;
       FAnswer := ADone;
@@ -167,6 +184,10 @@ begin
   Result.Confirm :=
     function(AQuestion: string): Boolean
     begin
+      if FReloadOnConfirm then
+      begin
+        FDialog.Reload;
+      end;
       Result := FConfirm;
     end;
 end;
@@ -317,6 +338,47 @@ begin
   FConfirm := True;
   FDialog.View.ClearButton.Click;
   Assert.AreEqual('[{"action":"clear"}]', FArguments);
+end;
+
+procedure TAtlasRuleGapDialogTests.ReloadWaitsForTheOpenRequest;
+begin
+  Load(cList);
+  FDialog.RemoveSelected(False);
+  Assert.AreEqual(2, FRequests);
+  FDialog.Reload;
+  FDialog.Reload;
+  Assert.AreEqual(2, FRequests, 'erst die Antwort auf das Entfernen');
+  Answer(cShorter);
+  Assert.AreEqual(3, FRequests, 'danach einmal neu lesen');
+  Assert.IsTrue(FArguments.Contains('"action":"list"'), FArguments);
+  Assert.IsTrue(FDialog.Busy);
+  Answer(cEmpty);
+  Assert.AreEqual(3, FRequests);
+  Assert.IsFalse(FDialog.Busy);
+  Assert.IsTrue(FDialog.View.Empty.Visible, 'der jüngste Stand');
+end;
+
+procedure TAtlasRuleGapDialogTests.ConfirmedClearWaitsForTheOpenRequest;
+begin
+  Load(cList);
+  FReloadOnConfirm := True;
+  FDialog.View.ClearButton.Click;
+  Assert.IsTrue(FArguments.Contains('"action":"list"'), FArguments);
+  Answer(cList);
+  Assert.AreEqual('[{"action":"clear"}]', FArguments);
+  Answer(cEmpty);
+  Assert.IsFalse(FDialog.Busy);
+  Assert.IsTrue(FDialog.View.Empty.Visible);
+end;
+
+procedure TAtlasRuleGapDialogTests.ServerErrorIsShown;
+begin
+  Load(cList);
+  FDialog.RemoveSelected(False);
+  Answer('{"error":"regelluecken.json nicht geschrieben"}');
+  Assert.AreEqual('regelluecken.json nicht geschrieben', string(FDialog.View.Note.Caption));
+  Assert.AreEqual(2, Integer(FDialog.Lists.View.Groups.Items.Count));
+  Assert.IsTrue(FDialog.View.CaseButton.Enabled, 'die Knöpfe gelten wieder');
 end;
 
 procedure TAtlasRuleGapDialogTests.CopiesTheDraft;

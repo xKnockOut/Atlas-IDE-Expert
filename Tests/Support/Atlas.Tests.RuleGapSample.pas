@@ -7,22 +7,21 @@ interface
 
 uses
   Atlas.Common.Compiler.Explain,
-  Atlas.Common.Compiler.RuleGaps;
+  Atlas.Common.Compiler.RuleGapScan;
 
 type
   TRuleGapSample = record
+  public const
+    cRule = 'type-mismatch';
   public
     /// <summary>Regelkatalog. Als Funktion, die eine Closure liefert: Free Pascal bricht ab, wenn eine Methode aus
     /// einer anderen Unit als Referenz geht.</summary>
     class function Rules: TCompilerExplainRules; static;
-    /// <summary>Befund der Regel type-mismatch in Zeile 2 von AFileName.</summary>
-    class function Mismatch(const AFileName: string): TArray<TRuleGapFinding>; static;
+    /// <summary>Prüfung von AFileName mit einem Befund der Regel type-mismatch in Zeile 2.</summary>
+    class function Mismatch(const AFileName: string): TRuleGapCheck; static;
   end;
 
 implementation
-
-const
-  cRule = 'type-mismatch';
 
 { TRuleGapSample }
 
@@ -39,13 +38,13 @@ begin
     end;
 end;
 
-class function TRuleGapSample.Mismatch(const AFileName: string): TArray<TRuleGapFinding>;
+class function TRuleGapSample.Mismatch(const AFileName: string): TRuleGapCheck;
 begin
-  Result := nil;
-  SetLength(Result, 1);
-  Result[0].FileName := AFileName;
-  Result[0].Line := 2;
-  Result[0].RuleId := cRule;
+  Result := Default(TRuleGapCheck);
+  SetLength(Result.Findings, 1);
+  Result.Findings[0].FileName := AFileName;
+  Result.Findings[0].Line := 2;
+  Result.Findings[0].RuleId := cRule;
 end;
 
 end.

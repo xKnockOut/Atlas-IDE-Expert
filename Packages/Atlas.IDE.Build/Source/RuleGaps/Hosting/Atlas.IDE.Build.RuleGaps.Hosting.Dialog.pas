@@ -6,8 +6,9 @@
 /// - Codes, Stellen und Quellzeile (TAtlasRuleGapLists).
 /// - „Minimalfall erzeugen …“ (Server), „Als Issue-Entwurf kopieren“, „Leeren“, „Schließen“.
 /// Enter in den Stellen springt, Entf entfernt eine Stelle bzw. alle Stellen eines Codes, Esc schließt. Lesen,
-/// Entfernen und Leeren laufen im Hintergrund; solange sind die Knöpfe gesperrt. Antworten nach dem Schließen finden
-/// den Dialog nicht mehr (Ticket). Die Größe merkt sich die Shell (SaveSize). Der Dialog sendet nichts.</remarks>
+/// Entfernen und Leeren laufen im Hintergrund, eines nach dem anderen; solange sind die Knöpfe gesperrt. Antworten
+/// nach dem Schließen finden den Dialog nicht mehr (Ticket). Die Größe merkt sich die Shell (SaveSize). Der Dialog
+/// sendet nichts.</remarks>
 unit Atlas.IDE.Build.RuleGaps.Hosting.Dialog;
 
 interface
@@ -62,6 +63,11 @@ type
     /// <summary>Anfragen an den Server ohne Antwort: Nach einem Bau lädt der Dialog neu, auch während ein Minimalfall
     /// entsteht.</summary>
     FPending: Integer;
+    /// <summary>Auf die Liste wartet schon eine Anfrage. Der Server arbeitet nebenläufig: Eine zweite dürfte er zuerst
+    /// beantworten, der Dialog zeigte dann einen überholten Stand.</summary>
+    FListPending: Boolean;
+    /// <summary>Argumente der Anfrage, die nach der offenen folgt; '' ohne.</summary>
+    FNextList: string;
     /// <summary>Listen und Leertext anlegen.</summary>
     procedure BuildMiddle;
     /// <summary>Knopfzeile anlegen.</summary>
@@ -74,17 +80,20 @@ type
     /// <summary>Zeile oben: Zahl der Lücken und Stand des Abgleichs.</summary>
     procedure ShowSummary;
     /// <summary>Die Anfrage ging nicht: Grund anstelle der leeren Listen, sonst in der Zeile oben.</summary>
-    procedure ShowFailure(AId: TAtlasRuleGapTextId);
+    procedure ShowFailure(const AReason: string);
     /// <summary>Knöpfe nach Auswahl und offenen Anfragen freigeben oder sperren.</summary>
     procedure UpdateButtons;
     /// <summary>Steht noch eine Antwort des Servers aus?</summary>
     function IsBusy: Boolean;
     /// <summary>Anfrage gestellt (1) oder beantwortet (-1).</summary>
     procedure Await(ARequests: Integer);
-    /// <summary>„list“, „remove“ oder „clear“ an den Server; die Antwort ersetzt die Listen.</summary>
+    /// <summary>„list“, „remove“ oder „clear“ an den Server; die Antwort ersetzt die Listen. Ist schon eine Anfrage
+    /// offen, folgt diese danach.</summary>
     procedure RequestList(const AArguments: string);
-    /// <summary>Antwort auf RequestList: Listen neu füllen; ist AText unlesbar, bleibt der alte Stand.</summary>
+    /// <summary>Antwort auf RequestList: zeigen und die wartende Anfrage stellen.</summary>
     procedure ListArrived(const AText: string);
+    /// <summary>Listen aus AText neu füllen; ist er unlesbar oder nennt einen Fehler, bleibt der alte Stand.</summary>
+    procedure ShowAnswer(const AText: string);
     /// <summary>Minimalfall zu AGroup ist da: zeigen oder sagen, warum es keinen gibt.</summary>
     procedure CaseArrived(const AGroup: TAtlasRuleGapGroup; const AText: string);
     /// <summary>Enter gehört in den Stellen dem Sprung, sonst dem Vorgabeknopf.</summary>
@@ -322,16 +331,16 @@ begin
   FView.Note.ShowNote(Trim(mText), mKind);
 end;
 
-procedure TAtlasRuleGapDialog.ShowFailure(AId: TAtlasRuleGapTextId);
+procedure TAtlasRuleGapDialog.ShowFailure(const AReason: string);
 begin
   if FLists.List.Groups = nil then
   begin
-    FView.Empty.Caption := DialogText(AId);
+    FView.Empty.Caption := AReason;
     FView.Empty.ShowIf(True);
   end
   else
   begin
-    FView.Note.ShowNote(DialogText(AId), TAtlasSignalKind.Error);
+    FView.Note.ShowNote(AReason, TAtlasSignalKind.Error);
   end;
 end;
 
@@ -360,28 +369,57 @@ end;
 
 procedure TAtlasRuleGapDialog.Reload;
 begin
-  RequestList(FServices.Logic.ListArguments());
+  // Eine wartende Anfrage liest den Stand ohnehin neu.
+  if FNextList = '' then
+  begin
+    RequestList(FServices.Logic.ListArguments());
+  end;
 end;
 
 procedure TAtlasRuleGapDialog.RequestList(const AArguments: string);
 begin
+  if FListPending then
+  begin
+    FNextList := AArguments;
+    Exit;
+  end;
+  FListPending := True;
   Await(1);
   if not FServices.Run(FServices.Logic.Command, AArguments, cListTimeoutMs, ListAnswer(FTicket, FTicketKeep)) then
   begin
+    FListPending := False;
     Await(-1);
-    ShowFailure(TAtlasRuleGapTextId.NoServer);
+    ShowFailure(DialogText(TAtlasRuleGapTextId.NoServer));
   end;
 end;
 
 procedure TAtlasRuleGapDialog.ListArrived(const AText: string);
 var
+  mNext: string;
+begin
+  FListPending := False;
+  Await(-1);
+  ShowAnswer(AText);
+  if FNextList <> '' then
+  begin
+    mNext := FNextList;
+    FNextList := '';
+    RequestList(mNext);
+  end;
+end;
+
+procedure TAtlasRuleGapDialog.ShowAnswer(const AText: string);
+var
   mList: TAtlasRuleGapList;
   mFirst: Boolean;
 begin
-  Await(-1);
   if not FServices.Logic.ReadList(AText, mList) then
   begin
-    ShowFailure(TAtlasRuleGapTextId.NoAnswer);
+    if mList.Error = '' then
+    begin
+      mList.Error := DialogText(TAtlasRuleGapTextId.NoAnswer);
+    end;
+    ShowFailure(mList.Error);
     Exit;
   end;
   mFirst := (FLists.List.Groups = nil) and (mList.Groups <> nil);
@@ -454,7 +492,7 @@ begin
     CaseAnswer(FTicket, FTicketKeep, mGroup)) then
   begin
     Await(-1);
-    ShowFailure(TAtlasRuleGapTextId.NoServer);
+    ShowFailure(DialogText(TAtlasRuleGapTextId.NoServer));
   end;
 end;
 

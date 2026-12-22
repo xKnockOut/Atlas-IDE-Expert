@@ -389,6 +389,9 @@ type
     RuleId: string;
     /// <summary>Nummer der Compilermeldung, z. B. E2010; gilt nur ohne RuleId.</summary>
     Code: string;
+    /// <summary>Quellzeile an Line, wie sie bei der Meldung dastand; steht sie jetzt woanders, gilt die neue Zeile. ''
+    /// = Line gilt ungeprüft.</summary>
+    Snippet: string;
     /// <summary>Stelle des Befunds bzw. der Meldung, ab 0.</summary>
     Line: Integer;
     Character: Integer;
