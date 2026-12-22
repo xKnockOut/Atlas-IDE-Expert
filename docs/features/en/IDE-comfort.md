@@ -304,7 +304,7 @@ If a file contains conflict blocks from Git or SVN (two-way or three-way), the e
 
 - After the first marker of each block there are the buttons **Mine**, **Theirs**, **Both** and **Compare**. Each choice is one undo step.
 - *Compare* shows both versions side by side, with the base in between for three-way markers; you can take a version there as well.
-- The Atlas status bar shows “2 conflicts” for all files of the project group that are in conflict according to `git status` or `svn status`. A click jumps to the next block, in turn through all files, a right-click shows the list of files.
+- The Atlas status bar shows “2 conflicts” for all files of the project group that are in conflict according to `git status` or `svn status`. A click jumps to the next block, in turn through all files, a right-click shows the list of files. Project files (`.dproj`, `.groupproj`) count as well, but the jump skips them: the IDE does not show them as text, the list names the line.
 - Command palette: “Next merge conflict” (`Atlas.NextConflict`) and “Merge conflicts …” (`Atlas.MergeConflicts`); both can be assigned to a key.
 - After the last block of a file Atlas asks whether to save it and mark it as resolved (`git add` or `svn resolve --accept working`; SVN removes `.mine` and `.rNNN` in doing so). `vcs.conflicts.markResolved`: ask, never, always.
 - When the IDE opens a unit whose form (`.dfm`, `.fmx`) still contains markers, Atlas shows the form as text at the first block, with the same colors and buttons. Afterwards the designer loads it again (Alt+F12).

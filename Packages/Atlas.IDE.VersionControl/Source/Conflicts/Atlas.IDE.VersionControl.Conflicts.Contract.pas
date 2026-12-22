@@ -109,7 +109,8 @@ type
       const ABlocks: TArray<TConflictBlock>): TArray<TAtlasConflictFile>;
     /// <summary>Zahl der Blöcke in AFiles.</summary>
     function Count(const AFiles: TArray<TAtlasConflictFile>): Integer;
-    /// <summary>Nächster Block hinter Zeile ALine von AFileName, reihum durch AFiles; False ohne Blöcke.</summary>
+    /// <summary>Nächster Block hinter Zeile ALine von AFileName, reihum durch AFiles; False ohne Blöcke.
+    /// Projektdateien (.dproj, .groupproj) zählen nicht: Die IDE zeigt sie nicht als Text.</summary>
     function Next(const AFiles: TArray<TAtlasConflictFile>; const AFileName: string; ALine: Integer;
       out ASpot: TAtlasConflictSpot): Boolean;
     /// <summary>Erste Zeile (0-basiert) in AText mit einer Marke, die zu keinem vollständigen Block gehört (etwa weil

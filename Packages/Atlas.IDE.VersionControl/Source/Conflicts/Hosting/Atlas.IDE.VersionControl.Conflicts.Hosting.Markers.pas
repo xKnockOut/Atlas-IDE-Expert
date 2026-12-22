@@ -17,6 +17,7 @@ unit Atlas.IDE.VersionControl.Conflicts.Hosting.Markers;
 interface
 
 uses
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Files,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
@@ -27,6 +28,8 @@ type
     FState: TObject;
     /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
+    /// <summary>Stand des zuletzt freigegebenen Zustands.</summary>
+    FMemory: TAtlasConflictMemory;
   public
     /// <summary>AServices: Entscheidungen und Dienste von Base (aus der Shell).</summary>
     class procedure Install(const AServices: TAtlasConflictServices); static;
@@ -72,7 +75,6 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Contract,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Actions,
   Atlas.IDE.VersionControl.Conflicts.Hosting.BuildStop,
-  Atlas.IDE.VersionControl.Conflicts.Hosting.Files,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Forms,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts;
 
@@ -189,6 +191,8 @@ type
     destructor Destroy; override;
     /// <summary>Aktionen der Knöpfe und Befehle.</summary>
     property Actions: TAtlasIdeConflictActions read FActions;
+    /// <summary>Dateien mit Konflikt und Statusfeld.</summary>
+    property Files: TAtlasIdeConflictFiles read FFiles;
   end;
 
 /// <summary>Farbe der Seite APart zum Hintergrund ABack.</summary>
@@ -311,8 +315,12 @@ begin
   begin
     mServices.RemoveEditorEventsNotifier(FIndex);
   end;
-  FEvents.OnEditorPaintLine := nil;
-  FEvents.OnEditorMouseDown := nil;
+  // nil, wenn der Konstruktor vorher gescheitert ist: Sonst verdeckte dieser Fehler seinen.
+  if FEvents <> nil then
+  begin
+    FEvents.OnEditorPaintLine := nil;
+    FEvents.OnEditorMouseDown := nil;
+  end;
   FEventsRef := nil;
 end;
 
@@ -395,6 +403,7 @@ procedure TConflictsState.RunClick;
 var
   mView: IOTAEditView;
   mClick: TPendingClick;
+  mFileName: string;
 begin
   if GetAsyncKeyState(VK_LBUTTON) < 0 then
   begin
@@ -413,7 +422,9 @@ begin
   begin
     mView.Block.Reset;
   end;
-  FActions.Press(FFileName, mClick.Line, mClick.Button);
+  // Eigene Variable: Solange der Vergleich offen ist, läuft der Zeitgeber weiter und kann FFileName ersetzen.
+  mFileName := FFileName;
+  FActions.Press(mFileName, mClick.Line, mClick.Button);
 end;
 
 procedure TConflictsState.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
@@ -570,16 +581,25 @@ class procedure TAtlasIdeConflicts.Uninstall;
 begin
   FreeAndNil(FState);
   FServices := Default(TAtlasConflictServices);
+  FMemory := Default(TAtlasConflictMemory);
 end;
 
 class procedure TAtlasIdeConflicts.ApplySettings;
+var
+  mState: TConflictsState;
 begin
   // Aus: kein Zeitgeber, kein Prozess, nichts gezeichnet, kein Halt vor dem Build. An: neu, damit auch Sprache und
   // Versionsverwaltung sofort gelten.
+  if FState <> nil then
+  begin
+    FMemory := TConflictsState(FState).Files.Memory;
+  end;
   FreeAndNil(FState);
   if Wanted then
   begin
-    FState := TConflictsState.Create(FServices);
+    mState := TConflictsState.Create(FServices);
+    FState := mState;
+    mState.Files.Recall(FMemory);
   end;
 end;
 

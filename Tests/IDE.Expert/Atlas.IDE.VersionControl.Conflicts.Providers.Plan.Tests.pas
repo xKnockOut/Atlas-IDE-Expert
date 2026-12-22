@@ -246,6 +246,13 @@ begin
   Assert.AreEqual('A.pas:2', Target('A.pas', 2), 'einziger Block');
   mFiles := [FileWith('B.pas', nil)];
   Assert.AreEqual('-', Target('B.pas', 0));
+  // Projektdateien zeigt die IDE nicht als Text: Der Sprung endete im Projektquelltext, und von dort begänne die
+  // Runde von vorn.
+  mFiles := [FileWith('P.dproj', [40]), FileWith('G.GROUPPROJ', [7]), FileWith('U.pas', [3])];
+  Assert.AreEqual('U.pas:3', Target('P.dpr', 40));
+  Assert.AreEqual('U.pas:3', Target('U.pas', 3));
+  mFiles := [FileWith('P.dproj', [40])];
+  Assert.AreEqual('-', Target('P.dpr', 0), 'nur die Projektdatei');
 end;
 
 procedure TAtlasConflictPlanTests.OffersResolvingAfterTheLastBlock;

@@ -253,7 +253,7 @@ Enthält eine Datei Konfliktblöcke von Git oder SVN (Zwei- oder Dreiwege), zeig
 
 - Hinter der ersten Marke jedes Blocks stehen die Knöpfe **Meine**, **Andere**, **Beide** und **Vergleichen**. Eine Wahl ist ein Rückgängig-Schritt.
 - *Vergleichen* zeigt beide Fassungen nebeneinander, bei Dreiwege-Marken dazwischen die Basis; auch dort lässt sich eine Fassung übernehmen.
-- Die Atlas-Statusleiste zeigt „2 Konflikte“ für alle Dateien der Projektgruppe, die laut `git status` bzw. `svn status` im Konflikt stehen. Ein Klick springt zum nächsten Block, reihum durch alle Dateien, ein Rechtsklick zeigt die Liste der Dateien.
+- Die Atlas-Statusleiste zeigt „2 Konflikte“ für alle Dateien der Projektgruppe, die laut `git status` bzw. `svn status` im Konflikt stehen. Ein Klick springt zum nächsten Block, reihum durch alle Dateien, ein Rechtsklick zeigt die Liste der Dateien. Projektdateien (`.dproj`, `.groupproj`) zählen mit, der Sprung lässt sie aus: Die IDE zeigt sie nicht als Text, die Liste nennt die Zeile.
 - Befehlspalette: „Nächster Merge-Konflikt“ (`Atlas.NextConflict`) und „Merge-Konflikte …“ (`Atlas.MergeConflicts`), beide auch auf eine Taste legbar.
 - Nach dem letzten Block einer Datei fragt Atlas, ob es sie speichern und als gelöst markieren soll (`git add` bzw. `svn resolve --accept working`; SVN räumt dabei `.mine` und `.rNNN` weg). `vcs.conflicts.markResolved`: fragen, nie, immer.
 - Öffnet die IDE eine Unit, deren Formular (`.dfm`, `.fmx`) noch Marken enthält, zeigt Atlas das Formular als Text am ersten Block, mit denselben Farben und Knöpfen. Danach lädt es der Designer wieder (Alt+F12).
