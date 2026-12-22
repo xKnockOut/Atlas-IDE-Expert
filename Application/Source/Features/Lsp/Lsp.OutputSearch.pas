@@ -8,7 +8,8 @@
 /// Argument: {"text": "Zeile 1\nZeile 2", "limit": 5}; je nicht leerer Zeile (höchstens cMaxLines) die besten
 /// limit Muster.
 /// Antwort: {"units", "patterns", "lines": [{"text", "matches": [{"pattern", "file", "line", "character",
-/// "values", "partner", "call", "routine", "exact"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0.
+/// "values", "partner", "call", "routine", "exact"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0. Solange
+/// der Index des Projekts entsteht, dazu "indexing": true: Units können noch fehlen.
 /// Ausgabestellen für das Ereignisprotokoll (#4002): Mit "outputRoutines": ["TLogger.Warn", "Log"] (auch leer)
 /// zählen nur Muster, die OutputDebugString oder einer dieser Routinen übergeben werden
 /// (TOutputSources.FindSites); "call" ist der Aufruf, "routine" die Routine um die Stelle, "exact" ein gleicher
@@ -39,6 +40,10 @@ type
     class function From(const AArguments: TJSONArray): TLspOutputRequest; static;
   end;
 
+  /// <summary>True, solange der Index eines Projekts entsteht.</summary>
+  TLspOutputIndexing = reference to function: Boolean;
+
+  /// <summary>Befehl atlas.server.findOutputSource.</summary>
   TLspOutputSearch = class
   public const
     cCommand = 'atlas.server.findOutputSource';
@@ -48,14 +53,17 @@ type
   private
     FIndex: ISymbolIndex;
     FReadText: TDocumentReadText;
+    /// <summary>Entsteht der Index noch? nil = nie.</summary>
+    FIndexing: TLspOutputIndexing;
     FLock: TObject;
     FService: TOutputSourceService;
     /// <summary>Dienst, beim ersten Aufruf angelegt.</summary>
     function Service: TOutputSourceService;
   public
-    /// <summary>Befehl über AIndex und AReadText (Dateien lesen); der Suchdienst entsteht beim ersten Bedarf unter der
-    /// eigenen Sperre.</summary>
-    constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
+    /// <summary>Befehl über AIndex und AReadText (Dateien lesen); AIndexing sagt, ob der Index noch entsteht (nil =
+    /// nie). Der Suchdienst entsteht beim ersten Bedarf unter der eigenen Sperre.</summary>
+    constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
+      const AIndexing: TLspOutputIndexing);
     destructor Destroy; override;
     /// <summary>Führt den Befehl aus; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
@@ -110,11 +118,13 @@ end;
 
 { TLspOutputSearch }
 
-constructor TLspOutputSearch.Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
+constructor TLspOutputSearch.Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
+  const AIndexing: TLspOutputIndexing);
 begin
   inherited Create;
   FIndex := AIndex;
   FReadText := AReadText;
+  FIndexing := AIndexing;
   FLock := TAtlasSharedLock.New;
 end;
 
@@ -144,8 +154,12 @@ var
   mRequest: TLspOutputRequest;
   mMatches: TArray<TArray<TOutputMatch>>;
   mUnits, mPatterns: Integer;
+  mIndexing: Boolean;
+  mAnswer: TJSONObject;
 begin
   mRequest := TLspOutputRequest.From(AArguments);
+  // Vor der Suche gefragt: Wird der Index währenddessen fertig, fehlen ihr trotzdem Units.
+  mIndexing := Assigned(FIndexing) and FIndexing();
   mUnits := 0;
   mPatterns := 0;
   mMatches := nil;
@@ -157,7 +171,12 @@ begin
   begin
     mMatches := Service.Find(mRequest.Lines, '', mUnits, mPatterns);
   end;
-  Result := AnswerJson(mRequest.Lines, mMatches, mRequest.Limit, mUnits, mPatterns);
+  mAnswer := AnswerJson(mRequest.Lines, mMatches, mRequest.Limit, mUnits, mPatterns);
+  if mIndexing then
+  begin
+    mAnswer.AddPair('indexing', TJSONBool.Create(True));
+  end;
+  Result := mAnswer;
 end;
 
 class function TLspOutputSearch.AnswerJson(const ALines: TArray<string>;

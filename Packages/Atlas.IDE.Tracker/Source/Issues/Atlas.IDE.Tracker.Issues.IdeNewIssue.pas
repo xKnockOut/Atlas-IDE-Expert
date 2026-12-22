@@ -506,7 +506,20 @@ begin
   end;
 end;
 
-function NewSetup(const AProject: string): TAtlasNewIssueSetup;
+/// <summary>Version des aktiven Projekts, wenn AProject es ist; sonst '' (die Projektoptionen anderer Projekte liest
+/// Atlas dafür nicht).</summary>
+function VersionOf(const AProject: string): string;
+begin
+  Result := '';
+  if (AProject <> '') and SameText(AProject, IdeProject) and
+    Assigned(TAtlasTrackerViews.Services.ProjectVersion) then
+  begin
+    Result := TAtlasTrackerViews.Services.ProjectVersion();
+  end;
+end;
+
+/// <summary>Vorbelegung für das Projekt AProject; ARoot ist die Arbeitskopie ('' unbekannt).</summary>
+function NewSetup(const AProject, ARoot: string): TAtlasNewIssueSetup;
 begin
   Result := TAtlasNewIssueSetup.Empty;
   DialogProject := AProject;
@@ -517,6 +530,13 @@ begin
   Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasSettings.Current.IssuesGitHubTemplateFields,
     TeamFields(AProject));
   Result.Rules := TAtlasNewIssueRules.Create;
+  // Fehlerberichte vor dem Anlegen prüfen (#2646).
+  if TAtlasSettings.Current.IssuesCreateBugCheck then
+  begin
+    TAtlasNewIssuePlan.AddHints(Result, AProject, VersionOf(AProject), ARoot);
+    Result.HintFacts.English := TAtlasTextLanguage.IsEnglish;
+    Result.HintFacts.Identity := TAtlasLogRedactor.EnvironmentIdentity;
+  end;
   Result.OnBrowse :=
     procedure(AUrl: string)
     begin
@@ -531,7 +551,7 @@ var
   mFacts: TAtlasBugDraftFacts;
   mPlace: TAtlasNewIssuePlace;
 begin
-  mSetup := NewSetup(ASource.Project);
+  mSetup := NewSetup(ASource.Project, AHead.Root);
   mFacts := Default(TAtlasBugDraftFacts);
   mFacts.English := TAtlasTextLanguage.IsEnglish;
   mFacts.Identity := TAtlasLogRedactor.EnvironmentIdentity;
@@ -606,7 +626,7 @@ begin
       mFull := mContext;
       mFull.Branch := AHead.Branch;
       mFull.Commit := AHead.Commit;
-      mSetup := NewSetup(mProject);
+      mSetup := NewSetup(mProject, AHead.Root);
       mSetup.Title := TAtlasNewIssues.TitleOf(mFull);
       mSetup.Description := TAtlasNewIssues.DescriptionOf(mFull, Labels);
       mSetup.Code := TAtlasNewIssues.CodeOf(mFull);
@@ -643,7 +663,7 @@ begin
       mContext := TAtlasNewIssueContext.Empty;
       mContext.Branch := AHead.Branch;
       mContext.Commit := AHead.Commit;
-      mSetup := NewSetup(mProject);
+      mSetup := NewSetup(mProject, AHead.Root);
       mSetup.Title := TAtlasNewIssues.TitleOfFindings(mFindings, Labels);
       mSetup.Description := TAtlasNewIssues.DescriptionOfFindings(mFindings, mContext, Labels);
       mSetup.Code := TAtlasNewIssues.CodeOfFindings(mFindings);
@@ -676,7 +696,7 @@ begin
     var
       mSetup: TAtlasNewIssueSetup;
     begin
-      mSetup := NewSetup(mProject);
+      mSetup := NewSetup(mProject, '');
       mSetup.Title := mTitle;
       mSetup.Description := mDescription;
       ShowDialogWithFiles(mSetup, mFiles);

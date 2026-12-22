@@ -130,6 +130,8 @@ type
     function UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
     /// <summary>Namensindex der Bibliothek zu AUri aus FLibraryNames, wie UnitFilesFor.</summary>
     function LibraryNamesFor(const AUri: string): TLibraryNames;
+    /// <summary>Namensindex der Bibliothek des Projekts, das ohne Datei gilt, für die Symbolsuche.</summary>
+    function PreferredLibraryNames: TLibraryNames;
   public
     /// <summary>Legt Testunits, Navigation, Refactorings, Vervollständigung und Code-Aktionen an und meldet sie an
     /// AServices.Dispatcher an; ACore und AServices.Editing müssen bestehen.</summary>
@@ -139,6 +141,9 @@ type
     /// <summary>Der Symbolindex ist aufgebaut: Unit-Dateien und Namensindex der Bibliothek folgen im Hintergrund.
     /// </summary>
     procedure IndexFinished;
+    /// <summary>„Index löschen“ entfernt gleich die Cache-Dateien: Der Namensindex der Bibliothek wird mit dem
+    /// nächsten Aufbau des Symbolindex neu gelesen.</summary>
+    procedure ForgetLibraryNames;
     /// <summary>uses-Kontext von AUri aus den Code-Aktionen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;
     /// <summary>Testunits.</summary>
@@ -158,7 +163,7 @@ implementation
 uses
   System.SysUtils,
   Adapters.Lsp.CompanionFiles,
-  Atlas.Common.Index.LibraryNameCache,
+  Core.LibraryNames,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -301,6 +306,7 @@ begin
   Result.ReadText := ReadText;
   Result.ProjectFiles := ProjectFiles;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
+  Result.LibraryNames := PreferredLibraryNames;
   Result.DelphiVersionFor :=
     function(const AUri: string): string
     begin
@@ -496,6 +502,7 @@ begin
     end;
   Result.WorkspaceOf := CodeActionWorkspaceOf;
   Result.UnitFileOf := UsesUnitFileFunc(FCore.Workspaces);
+  Result.LibraryNamesFor := LibraryNamesFor;
   Result.SlashHost := FServices.Editing.SlashHost;
 end;
 
@@ -638,7 +645,6 @@ end;
 function TShellCodeArea.LibraryWorkspaceOf(const AUri: string): TShellLibraryWorkspace;
 var
   mWorkspace: TCoreWorkspace;
-  mSettings: TServerSettings;
 begin
   Result := Default(TShellLibraryWorkspace);
   System.TMonitor.Enter(FCore.Workspaces.Lock);
@@ -656,14 +662,18 @@ begin
     begin
       Exit;
     end;
-    mSettings := mWorkspace.Configuration.Settings;
-    Result.CacheFile := TLibraryNameCache.FileFor(mWorkspace.Setup.CacheRoot, mWorkspace.State.DelphiVersion);
-    // Mit index.libraryPaths enthält der volle Index schon alle Namen der Bibliothek.
-    Result.NamesEnabled := mSettings.IndexLibraryNames and not mSettings.IndexLibraryPaths;
+    Result.Defines := TCoreLibraryNames.DefinesOf(mWorkspace);
+    Result.CacheFile := TCoreLibraryNames.CacheFileOf(mWorkspace, Result.Defines);
+    Result.NamesEnabled := TCoreLibraryNames.StateOf(mWorkspace.Configuration.Settings) = TLibraryNameState.Pending;
     Result.IndexReady := mWorkspace.IndexLoading < 0;
   finally
     System.TMonitor.Exit(FCore.Workspaces.Lock);
   end;
+end;
+
+procedure TShellCodeArea.ForgetLibraryNames;
+begin
+  FLibraryNames.Forget;
 end;
 
 function TShellCodeArea.UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
@@ -674,6 +684,11 @@ end;
 function TShellCodeArea.LibraryNamesFor(const AUri: string): TLibraryNames;
 begin
   Result := FLibraryNames.NamesFor(AUri);
+end;
+
+function TShellCodeArea.PreferredLibraryNames: TLibraryNames;
+begin
+  Result := LibraryNamesFor('');
 end;
 
 procedure TShellCodeArea.IndexFinished;

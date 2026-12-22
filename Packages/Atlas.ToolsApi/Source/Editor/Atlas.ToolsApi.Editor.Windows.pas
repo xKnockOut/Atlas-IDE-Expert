@@ -29,6 +29,8 @@ type
     class function EditorOf(const AWindow: INTAEditWindow): TWinControl; static;
     /// <summary>Editor-Steuerelement des Editorfensters, in dem AControl liegt; nil ohne.</summary>
     class function EditorIn(AControl: TControl): TWinControl; static;
+    /// <summary>Vorderstes Editorfenster; nil ohne.</summary>
+    class function TopWindow: INTAEditWindow; static;
     /// <summary>Editor des vordersten Editorfensters; nil ohne.</summary>
     class function TopEditor: TWinControl; static;
     /// <summary>Fokus an den Editor des Fensters, in dem AControl liegt (Leiste schließen, Esc).</summary>
@@ -101,15 +103,20 @@ begin
   end;
 end;
 
-class function TAtlasIdeEditorWindows.TopEditor: TWinControl;
+class function TAtlasIdeEditorWindows.TopWindow: INTAEditWindow;
 var
   mServices: INTAEditorServices;
 begin
   Result := nil;
   if Supports(BorlandIDEServices, INTAEditorServices, mServices) then
   begin
-    Result := EditorOf(mServices.TopEditWindow);
+    Result := mServices.TopEditWindow;
   end;
+end;
+
+class function TAtlasIdeEditorWindows.TopEditor: TWinControl;
+begin
+  Result := EditorOf(TopWindow);
 end;
 
 class procedure TAtlasIdeEditorWindows.FocusEditor(AControl: TControl);

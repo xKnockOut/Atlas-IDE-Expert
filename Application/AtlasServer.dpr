@@ -609,6 +609,7 @@ uses
   Core.Linter.FindingsCache in 'Source\Core\Core.Linter.FindingsCache.pas',
   Core.Linter.FindingsKeys in 'Source\Core\Core.Linter.FindingsKeys.pas',
   Core.IndexGapStatus in 'Source\Core\Core.IndexGapStatus.pas',
+  Core.LibraryNames in 'Source\Core\Core.LibraryNames.pas',
   Core.IndexResolutionStatus in 'Source\Core\Core.IndexResolutionStatus.pas',
   Core.Linter.Baseline in 'Source\Core\Core.Linter.Baseline.pas',
   Core.Linter.Architecture in 'Source\Core\Core.Linter.Architecture.pas',

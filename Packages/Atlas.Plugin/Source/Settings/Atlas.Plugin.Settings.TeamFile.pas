@@ -119,6 +119,9 @@ type
     Before: string;
     /// <summary>Name einer Projektaufgabe, die nach dem Ende des Programms läuft (#2300); '' = keine.</summary>
     After: string;
+    /// <summary>Logdateien des Programms, die das Ereignisprotokoll beim Debuggen mitliest (#4002), relativ zur
+    /// Projektdatei oder mit Makro ($(OUTPUTDIR)…).</summary>
+    LogFiles: TArray<string>;
   end;
 
   /// <summary>Build-Server des Projekts (#763); Benutzer und Token im Anmeldespeicher von Windows.</summary>

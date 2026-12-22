@@ -227,6 +227,8 @@ type
     /// <summary>„Issue anlegen …“ aus Exceptions, Absturz- und Leckberichten (#2643, issues.create.fromCrash).
     /// </summary>
     IssuesCreateFromCrash: Boolean;
+    /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
+    IssuesCreateBugCheck: Boolean;
     /// <summary>Zeit für das aktuelle Issue erfassen und Buchen anbieten (#1267, issues.timeTracking); aus = weder
     /// Anzeige noch Datei noch Dialog.</summary>
     IssuesTimeTracking: Boolean;
@@ -567,6 +569,7 @@ begin
   Result.IssuesCreateIncludeCode := True;
   Result.IssuesCreateTemplates := True;
   Result.IssuesCreateFromCrash := True;
+  Result.IssuesCreateBugCheck := True;
   Result.IssuesTimeTracking := False;
   Result.IssuesIdleMinutes := cDefaultIssuesIdleMinutes;
   Result.IssuesTimeRounding := cDefaultIssuesTimeRounding;
@@ -640,6 +643,7 @@ begin
   AIo.Flag('IssuesCreateIncludeCode', IssuesCreateIncludeCode);
   AIo.Flag('IssuesCreateTemplates', IssuesCreateTemplates);
   AIo.Flag('IssuesCreateFromCrash', IssuesCreateFromCrash);
+  AIo.Flag('IssuesCreateBugCheck', IssuesCreateBugCheck);
   AIo.Flag('IssuesTimeTracking', IssuesTimeTracking);
   AIo.Number('IssuesIdleMinutes', IssuesIdleMinutes);
   AIo.Number('IssuesTimeRounding', IssuesTimeRounding);

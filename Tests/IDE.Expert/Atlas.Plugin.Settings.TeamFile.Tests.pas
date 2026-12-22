@@ -50,6 +50,9 @@ type
     /// <summary>Startprofile (#2300): before und after sind Text; ein Profil mit falschem Typ entfällt.</summary>
     [Test]
     procedure ReportsWrongTypesOfBeforeAndAfter;
+    /// <summary>Logdateien eines Startprofils (#4002): nur Pfade im Repository oder mit Makro.</summary>
+    [Test]
+    procedure ReadsLogFilesOfStartProfiles;
     [Test]
     procedure MergeKeepsTeamFirst;
     [Test]
@@ -359,6 +362,20 @@ begin
   Assert.AreEqual('Gut', mTeam.StartProfiles[0].Name);
   Assert.AreEqual('Reset', mTeam.StartProfiles[0].Before);
   Assert.AreEqual('', mTeam.StartProfiles[0].After, 'leer = keine Aufgabe');
+end;
+
+procedure TAtlasTeamFileTests.ReadsLogFilesOfStartProfiles;
+var
+  mTeam: TAtlasTeamSettings;
+begin
+  mTeam := Parsed('{"version": 1, "startProfiles": ['#13#10 +
+    '  {"name": "Gut", "logFiles": ["$(OUTPUTDIR)\\kasse.log", " log/b.log "]},'#13#10 +
+    '  {"name": "Fest", "logFiles": ["C:\\Log\\a.log"]},'#13#10 +
+    '  {"name": "Text", "logFiles": "a.log"}]}');
+  Assert.AreEqual(1, Integer(Length(mTeam.StartProfiles)), 'Profile mit Fehlern entfallen');
+  Assert.AreEqual('$(OUTPUTDIR)\kasse.log|log/b.log', string.Join('|', mTeam.StartProfiles[0].LogFiles));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.AbsolutePath, 'startProfiles[Fest].logFiles[0]'));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.WrongType, 'startProfiles[Text].logFiles'));
 end;
 
 procedure TAtlasTeamFileTests.ReportsUnknownKeysWrongTypesAndVersion;

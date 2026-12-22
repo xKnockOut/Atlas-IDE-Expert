@@ -33,6 +33,10 @@ type
     /// <summary>Basen der Reihe nach: ABranchBase (issues.branchBase, ausdrücklich), sonst AMainBranch (Hauptbranch
     /// des Projekts, #1286), sonst geraten: ASvn trunk, Git main und master.</summary>
     class function Bases(ASvn: Boolean; const ABranchBase, AMainBranch: string): TArray<string>; static;
+    /// <summary>Revisionen, unter denen der Stand des Integrationsbranches zu finden ist, der Reihe nach (#3855):
+    /// unter Git je Basis (Bases) zuerst der Stand auf dem Server (origin/…), dann der lokale Branch; unter SVN nur
+    /// '' (BASE), weil ein Branch dort ein anderer Pfad ist.</summary>
+    class function MainRevisions(ASvn: Boolean; const AMainBranch: string): TArray<string>; static;
   end;
 
 implementation
@@ -89,6 +93,30 @@ begin
   else
   begin
     Result := TArray<string>.Create(cGitBase, cGitBaseFallback);
+  end;
+end;
+
+class function TAtlasVcsBranchNames.MainRevisions(ASvn: Boolean; const AMainBranch: string): TArray<string>;
+const
+  cRemote = 'origin/';
+var
+  mBase: string;
+begin
+  if ASvn then
+  begin
+    Exit(TArray<string>.Create(''));
+  end;
+  Result := nil;
+  for mBase in Bases(False, '', AMainBranch) do
+  begin
+    if mBase.StartsWith(cRemote) then
+    begin
+      Result := Result + TArray<string>.Create(mBase);
+    end
+    else
+    begin
+      Result := Result + TArray<string>.Create(cRemote + mBase, mBase);
+    end;
   end;
 end;
 

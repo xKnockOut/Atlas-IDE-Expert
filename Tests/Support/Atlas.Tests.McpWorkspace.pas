@@ -39,6 +39,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
+    /// <inheritdoc/>
+    function LibraryNames: TLibraryNameStage;
     /// <summary>Dateien des ganzen Arbeitsbereichs; ohne Angabe keine.</summary>
     property Files: TArray<string> read FFiles write FFiles;
     /// <summary>Dateien des aktiven Projekts; ohne Angabe keine.</summary>
@@ -138,6 +140,11 @@ end;
 function TFakeMcpWorkspace.UnitLookup: IUnitLookup;
 begin
   Result := nil;
+end;
+
+function TFakeMcpWorkspace.LibraryNames: TLibraryNameStage;
+begin
+  Result := Default(TLibraryNameStage);
 end;
 
 end.

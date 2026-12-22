@@ -30,6 +30,8 @@ type
   TShellStatusCompilerProc = reference to procedure(var AStatus: TServerStatus);
   TShellStatusCheckProc = reference to procedure(var AStatus: TServerStatus; out AQueue: TWorkspaceCheckQueue);
   TShellStatusIndexQueueFunc = reference to function: TIndexSchedulerQueue;
+  /// <summary>Stand des Namensindex der Bibliothek (#4020).</summary>
+  TShellStatusLibraryNamesFunc = reference to function: TLibraryNameStage;
 
   /// <summary>Was Status, Fehlerbericht und Diagnosepaket von der Komposition brauchen.</summary>
   TShellStatusServices = record
@@ -54,6 +56,9 @@ type
     /// <summary>Profil des Prüflaufs in AStatus und dessen Warteschlange.</summary>
     CheckStatus: TShellStatusCheckProc;
     IndexQueue: TShellStatusIndexQueueFunc;
+    /// <summary>Stand des Namensindex der Bibliothek (#4020) im Projekt, das ohne Datei gilt; nil = ohne Angabe.
+    /// </summary>
+    LibraryNames: TShellStatusLibraryNamesFunc;
   end;
 
 implementation

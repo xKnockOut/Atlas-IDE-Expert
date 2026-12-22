@@ -15,7 +15,8 @@ uses
   Atlas.Plugin.IssueDrafts.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssueHints;
 
 type
 {$SCOPEDENUMS ON}
@@ -282,6 +283,11 @@ type
     OnBrowse: TProc<string>;
     /// <summary>Vorlagen, Beschreibung und Texte zum Ergebnis; nie nil, wenn der Dialog öffnet.</summary>
     Rules: IAtlasNewIssueRules;
+    /// <summary>Hinweise zu einem Fehlerbericht (#2646); nil = keine Zeilen „Hinweise“ (issues.create.bugCheck aus).
+    /// </summary>
+    HintRules: IAtlasNewIssueHintRules;
+    /// <summary>Versionen, Wurzeln und Namen für HintRules.</summary>
+    HintFacts: TAtlasNewIssueHintFacts;
     /// <summary>Leere Vorbelegung ohne Tracker; Code mitnehmen ist an.</summary>
     class function Empty: TAtlasNewIssueSetup; static;
   end;

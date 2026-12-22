@@ -344,6 +344,7 @@ begin
       mSymbol.Name := mEntry.GetValue<string>('name', '');
       mSymbol.Container := mEntry.GetValue<string>('containerName', '');
       mSymbol.Kind := mEntry.GetValue<Integer>('kind', 0);
+      mSymbol.Library_ := mEntry.GetValue<Boolean>('atlasLibrary', False);
       mLocation := mEntry.GetValue('location');
       mLocations := LocationsOf(mLocation);
       if (mSymbol.Name = '') or (Length(mLocations) = 0) then
