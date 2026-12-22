@@ -35,6 +35,8 @@ type
     TimeRounding: TEdit;
     PreviewChecklists: TCheckBox;
     ChecklistStatus: TCheckBox;
+    ChecklistTests: TCheckBox;
+    ChecklistTestsAuto: TCheckBox;
     ShareWithAssistants: TCheckBox;
     DebugKnownErrors: TCheckBox;
     StatusState: TCheckBox;
@@ -152,6 +154,10 @@ begin
   // Checklisten (#1273): in der Vorschau unter deren Hauptschalter, das Statusfeld eigenständig.
   FView.PreviewChecklists := Check('issues.preview.checklists', TAtlasOptionsTextId.SettingsIssuesPreviewChecklists);
   FView.ChecklistStatus := Check('issues.checklistStatus', TAtlasOptionsTextId.SettingsIssuesChecklistStatus);
+  // Tests zu den Punkten der Checkliste (#2644): Hauptschalter, darunter das Abhaken ohne Rückfrage.
+  FView.ChecklistTests := Check('issues.checklistTests', TAtlasOptionsTextId.SettingsIssuesChecklistTests);
+  FView.ChecklistTestsAuto := Check('issues.checklistTests.autoCheck',
+    TAtlasOptionsTextId.SettingsIssuesChecklistTestsAuto);
   // Zustand des aktuellen Issues im Statusfeld (#2124).
   FView.StatusState := Check('issues.statusState', TAtlasOptionsTextId.SettingsIssuesStatusState);
   // Begonnenes Issue für KI-Assistenten (#2051).

@@ -272,6 +272,10 @@ Atlas.IDE.Tracker.Issues.Attach.Tests
 Atlas.IDE.Tracker.Issues.Board.Tests
 Atlas.IDE.Tracker.Issues.Checklist.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestLinks.Tests
+Atlas.IDE.Tracker.Issues.ChecklistTestFlow.Tests
+Atlas.IDE.Tracker.Issues.IssueTests.Tests
+Atlas.IDE.Tracker.Issues.ChecklistTestStore.Tests
+Atlas.IDE.Tracker.Issues.ChecklistTestChips.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
@@ -2188,6 +2192,7 @@ Atlas.IDE.Tests.Testing.Compare.Tests
 Atlas.IDE.Tracker.Issues.Contract.Transitions.Tests
 Atlas.IDE.Tracker.Issues.CommentKeyPlan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests
+Atlas.IDE.Tracker.Issues.Hosting.DocTasks.Tests
 Atlas.IDE.Tracker.Issues.EndSteps.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubProjects.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches.Tests

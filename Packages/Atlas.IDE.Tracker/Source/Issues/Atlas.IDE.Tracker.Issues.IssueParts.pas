@@ -1,9 +1,9 @@
-﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten, Verknüpfungen, Bilder, Kommentare,
-/// Entwicklung.</summary>
+﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten und ihre Tests, Verknüpfungen,
+/// Bilder, Kommentare, Entwicklung.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
-/// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273), Verknüpfungen (#1279), Bilder
-/// und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
+/// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
+/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
 /// „Zusammenfassen“ mit KI (#2462).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
+  Atlas.IDE.Tracker.Issues.IssueTests,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
@@ -35,6 +36,8 @@ type
     Project: TFunc<string>;
     /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
+    /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
+    Tests: TAtlasIssueTestHooks;
     /// <summary>Issue neu laden (Checkliste nach einem abgewiesenen Abhaken).</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
@@ -47,6 +50,7 @@ type
     FLookups: TAtlasIdeIssueLookups;
     FTextLinks: TAtlasIdeIssueTextLinks;
     FChecklists: TAtlasIdeIssueChecklists;
+    FTests: TAtlasIdeIssueTests;
     FLinkWrites: TAtlasIdeIssueLinkWrites;
     FMedia: TAtlasIdeIssueMedia;
     FComments: TAtlasIdeIssueComments;
@@ -70,6 +74,8 @@ type
     property TextLinks: TAtlasIdeIssueTextLinks read FTextLinks;
     /// <summary>Checklisten.</summary>
     property Checklists: TAtlasIdeIssueChecklists read FChecklists;
+    /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
+    property Tests: TAtlasIdeIssueTests read FTests;
     /// <summary>Verknüpfungen schreiben.</summary>
     property LinkWrites: TAtlasIdeIssueLinkWrites read FLinkWrites;
     /// <summary>Bilder und Anhänge.</summary>
@@ -99,6 +105,7 @@ begin
   FLookups := TAtlasIdeIssueLookups.Create(FContext);
   FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
+  FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, AHooks.Tests);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
@@ -118,6 +125,7 @@ begin
   FComments.Free;
   FMedia.Free;
   FLinkWrites.Free;
+  FTests.Free;
   FChecklists.Free;
   FTextLinks.Free;
   FLookups.Free;

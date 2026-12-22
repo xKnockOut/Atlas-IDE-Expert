@@ -45,12 +45,26 @@ type
     procedure JsonRoundTrip;
     [Test]
     procedure JsonToleratesGarbage;
+    /// <summary>Jeder verknüpfte Test steht einmal in der Liste für die Abfrage der Zustände.</summary>
+    [Test]
+    procedure NamesOfListsEveryTestOnce;
+    /// <summary>Die Wahl im Fenster „Tests wählen“ ersetzt die Tests des Punkts; leer löst alle.</summary>
+    [Test]
+    procedure AssignReplacesTheTestsOfAnItem;
+    /// <summary>Lösen ohne Test entfernt die ganze Verknüpfung (verwaiste).</summary>
+    [Test]
+    procedure UnlinkWithoutTestRemovesTheItem;
+    /// <summary>Belegt sind nur offene Punkte, deren Tests alle grün sind.</summary>
+    [Test]
+    procedure CoveredListsOpenItemsWithPassedTests;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.JSON,
+  Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
@@ -266,10 +280,17 @@ end;
 procedure TAtlasChecklistTestLinksTests.JsonRoundTrip;
 var
   mLinks: TArray<TAtlasChecklistTestLink>;
+  mEntry: TJSONObject;
 begin
-  mLinks := TAtlasChecklistTestLinks.FromJson(TAtlasChecklistTestLinks.ToJson(
-    TArray<TAtlasChecklistTestLink>.Create(LinkOf('Zeitgrenze "einstellbar"', TArray<string>.Create(cTimeout,
-    cHang)), LinkOf('zwei', TArray<string>.Create(cPartial)))));
+  mEntry := TJSONObject.Create;
+  try
+    TAtlasChecklistTestLinks.WriteJson(mEntry, TArray<TAtlasChecklistTestLink>.Create(
+      LinkOf('Zeitgrenze "einstellbar"', TArray<string>.Create(cTimeout, cHang)),
+      LinkOf('zwei', TArray<string>.Create(cPartial))));
+    mLinks := TAtlasChecklistTestLinks.ReadJson(mEntry);
+  finally
+    mEntry.Free;
+  end;
   Assert.AreEqual(Integer(2), Integer(Length(mLinks)));
   Assert.AreEqual('Zeitgrenze "einstellbar"', mLinks[0].ItemText);
   Assert.AreEqual(Integer(2), Integer(Length(mLinks[0].Tests)));
@@ -278,12 +299,73 @@ begin
 end;
 
 procedure TAtlasChecklistTestLinksTests.JsonToleratesGarbage;
+var
+  mEntry: TJSONObject;
 begin
-  Assert.AreEqual(Integer(0), Integer(Length(TAtlasChecklistTestLinks.FromJson(''))));
-  Assert.AreEqual(Integer(0), Integer(Length(TAtlasChecklistTestLinks.FromJson('{kaputt'))));
-  Assert.AreEqual(Integer(1), Integer(Length(TAtlasChecklistTestLinks.FromJson(
-    '{"links":[{"item":"eins","tests":["a"]},{"item":"","tests":["b"]},{"item":"zwei","tests":[]},7]}'))),
-    'leere Punkte und Punkte ohne Tests entfallen');
+  Assert.AreEqual(Integer(0), Integer(Length(TAtlasChecklistTestLinks.ReadJson(nil))));
+  mEntry := TJsonRead.ParseObject('{"links":7}');
+  try
+    Assert.AreEqual(Integer(0), Integer(Length(TAtlasChecklistTestLinks.ReadJson(mEntry))));
+  finally
+    mEntry.Free;
+  end;
+  mEntry := TJsonRead.ParseObject(
+    '{"links":[{"item":"eins","tests":["a"]},{"item":"","tests":["b"]},{"item":"zwei","tests":[]},7]}');
+  try
+    Assert.AreEqual(Integer(1), Integer(Length(TAtlasChecklistTestLinks.ReadJson(mEntry))),
+      'leere Punkte und Punkte ohne Tests entfallen');
+  finally
+    mEntry.Free;
+  end;
+end;
+
+procedure TAtlasChecklistTestLinksTests.NamesOfListsEveryTestOnce;
+begin
+  Assert.AreEqual('A.T.X|A.T.Y', string.Join('|', TAtlasChecklistTestLinks.NamesOf(
+    TArray<TAtlasChecklistTestLink>.Create(LinkOf('eins', TArray<string>.Create('A.T.X', 'A.T.Y')),
+    LinkOf('zwei', TArray<string>.Create('a.t.x'))))));
+end;
+
+procedure TAtlasChecklistTestLinksTests.AssignReplacesTheTestsOfAnItem;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+begin
+  mLinks := TAtlasChecklistTestLinks.Assign(nil, 'eins', TArray<string>.Create('A.T.X', 'A.T.Y'));
+  mLinks := TAtlasChecklistTestLinks.Assign(mLinks, 'Eins', TArray<string>.Create('A.T.Z'));
+  Assert.AreEqual(Integer(1), Integer(Length(mLinks)));
+  Assert.AreEqual('A.T.Z', string.Join('|', mLinks[0].Tests));
+  mLinks := TAtlasChecklistTestLinks.Assign(mLinks, 'eins', nil);
+  Assert.AreEqual(Integer(0), Integer(Length(mLinks)));
+end;
+
+procedure TAtlasChecklistTestLinksTests.UnlinkWithoutTestRemovesTheItem;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+begin
+  mLinks := TAtlasChecklistTestLinks.Unlink(TArray<TAtlasChecklistTestLink>.Create(
+    LinkOf('eins', TArray<string>.Create('A.T.X', 'A.T.Y')), LinkOf('zwei', TArray<string>.Create('A.T.X'))),
+    'eins', '');
+  Assert.AreEqual(Integer(1), Integer(Length(mLinks)));
+  Assert.AreEqual('zwei', mLinks[0].ItemText);
+end;
+
+procedure TAtlasChecklistTestLinksTests.CoveredListsOpenItemsWithPassedTests;
+var
+  mCovered: TArray<TAtlasChecklistItem>;
+  mStates: TArray<TAtlasLinkedTest>;
+begin
+  SetLength(mStates, 2);
+  mStates[0].Name := 'A.T.X';
+  mStates[0].State := TAtlasLinkedTestState.Passed;
+  mStates[1].Name := 'A.T.Y';
+  mStates[1].State := TAtlasLinkedTestState.Failed;
+  mCovered := TAtlasChecklistTestLinks.Covered(TAtlasChecklistTestLinks.Evaluate(
+    TAtlasTrackerChecklist.Items('- [ ] eins'#10'- [x] zwei'#10'- [ ] drei'#10'- [ ] vier'),
+    TArray<TAtlasChecklistTestLink>.Create(LinkOf('eins', TArray<string>.Create('A.T.X')),
+    LinkOf('zwei', TArray<string>.Create('A.T.X')), LinkOf('drei', TArray<string>.Create('A.T.X', 'A.T.Y'))),
+    mStates, True));
+  Assert.AreEqual(Integer(1), Integer(Length(mCovered)));
+  Assert.AreEqual('eins', mCovered[0].Text);
 end;
 
 end.

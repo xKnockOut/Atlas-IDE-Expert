@@ -24,6 +24,7 @@ unit Atlas.IDE.Tracker.Issues.ChecklistTestLinks;
 interface
 
 uses
+  System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 
@@ -72,7 +73,11 @@ type
     /// <summary>Test ATest mit dem Punkt AItemText verknüpfen; ohne Punkt- oder Testnamen unverändert.</summary>
     class function Link(const ALinks: TArray<TAtlasChecklistTestLink>; const AItemText,
       ATest: string): TArray<TAtlasChecklistTestLink>; static;
-    /// <summary>Verknüpfung von ATest mit dem Punkt AItemText lösen; ein Punkt ohne Tests fällt weg.</summary>
+    /// <summary>Tests des Punkts AItemText durch ATests ersetzen; ohne Tests fällt er weg.</summary>
+    class function Assign(const ALinks: TArray<TAtlasChecklistTestLink>; const AItemText: string;
+      const ATests: TArray<string>): TArray<TAtlasChecklistTestLink>; static;
+    /// <summary>Verknüpfung von ATest mit dem Punkt AItemText lösen, ohne ATest alle; ein Punkt ohne Tests fällt weg.
+    /// </summary>
     class function Unlink(const ALinks: TArray<TAtlasChecklistTestLink>; const AItemText,
       ATest: string): TArray<TAtlasChecklistTestLink>; static;
     /// <summary>ALinks mit dem aktuellen Wortlaut der wiedererkannten Punkte AItems; verwaiste bleiben, wie sie
@@ -84,12 +89,20 @@ type
     class function Evaluate(const AItems: TArray<TAtlasChecklistItem>;
       const ALinks: TArray<TAtlasChecklistTestLink>; const AStates: TArray<TAtlasLinkedTest>;
       AAutoCheck: Boolean): TAtlasChecklistTestsReport; static;
+    /// <summary>Tests des Punkts AItemText; leer ohne Verknüpfung.</summary>
+    class function TestsOf(const ALinks: TArray<TAtlasChecklistTestLink>; const AItemText: string): TArray<string>;
+      static;
+    /// <summary>Alle verknüpften Tests, jeder einmal.</summary>
+    class function NamesOf(const ALinks: TArray<TAtlasChecklistTestLink>): TArray<string>; static;
+    /// <summary>Offene Punkte aus AReport, deren Tests alle grün sind: Sie lassen sich abhaken.</summary>
+    class function Covered(const AReport: TAtlasChecklistTestsReport): TArray<TAtlasChecklistItem>; static;
     /// <summary>Hinweis für den Beenden-Dialog aus AReport.</summary>
     class function EndNotice(const AReport: TAtlasChecklistTestsReport): TAtlasChecklistEndNotice; static;
-    /// <summary>Speicherform: {"links":[{"item":…,"tests":[…]}]}.</summary>
-    class function ToJson(const ALinks: TArray<TAtlasChecklistTestLink>): string; static;
-    /// <summary>Verknüpfungen aus der Speicherform; Ungültiges, leere Punkte und Punkte ohne Tests entfallen.</summary>
-    class function FromJson(const AJson: string): TArray<TAtlasChecklistTestLink>; static;
+    /// <summary>Schreibt ALinks in AEntry: "links":[{"item":…,"tests":[…]}].</summary>
+    class procedure WriteJson(AEntry: TJSONObject; const ALinks: TArray<TAtlasChecklistTestLink>); static;
+    /// <summary>Verknüpfungen aus AEntry (nil erlaubt); Ungültiges, leere Punkte und Punkte ohne Tests entfallen.
+    /// </summary>
+    class function ReadJson(AEntry: TJSONObject): TArray<TAtlasChecklistTestLink>; static;
   end;
 
 implementation
@@ -97,7 +110,6 @@ implementation
 uses
   System.SysUtils,
   System.Character,
-  System.JSON,
   Atlas.Text.Json;
 
 { TAtlasChecklistTestLinks }
@@ -350,6 +362,63 @@ begin
   end;
 end;
 
+class function TAtlasChecklistTestLinks.Assign(const ALinks: TArray<TAtlasChecklistTestLink>; const AItemText: string;
+  const ATests: TArray<string>): TArray<TAtlasChecklistTestLink>;
+var
+  mTest: string;
+begin
+  Result := Unlink(ALinks, AItemText, '');
+  for mTest in ATests do
+  begin
+    Result := Link(Result, AItemText, mTest);
+  end;
+end;
+
+class function TAtlasChecklistTestLinks.TestsOf(const ALinks: TArray<TAtlasChecklistTestLink>;
+  const AItemText: string): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  mIndex := IndexOfLink(ALinks, AItemText);
+  if mIndex >= 0 then
+  begin
+    Result := ALinks[mIndex].Tests;
+  end;
+end;
+
+class function TAtlasChecklistTestLinks.NamesOf(const ALinks: TArray<TAtlasChecklistTestLink>): TArray<string>;
+var
+  mLink: TAtlasChecklistTestLink;
+  mTest: string;
+begin
+  Result := nil;
+  for mLink in ALinks do
+  begin
+    for mTest in mLink.Tests do
+    begin
+      if IndexOfText(Result, mTest) < 0 then
+      begin
+        Result := Result + [mTest];
+      end;
+    end;
+  end;
+end;
+
+class function TAtlasChecklistTestLinks.Covered(const AReport: TAtlasChecklistTestsReport): TArray<TAtlasChecklistItem>;
+var
+  mItem: TAtlasChecklistItemTests;
+begin
+  Result := nil;
+  for mItem in AReport.Items do
+  begin
+    if mItem.Action in [TAtlasChecklistTestAction.OfferCheck, TAtlasChecklistTestAction.Check] then
+    begin
+      Result := Result + [mItem.Item];
+    end;
+  end;
+end;
+
 class function TAtlasChecklistTestLinks.Unlink(const ALinks: TArray<TAtlasChecklistTestLink>; const AItemText,
   ATest: string): TArray<TAtlasChecklistTestLink>;
 var
@@ -367,7 +436,7 @@ begin
     Result[mIndex].Tests := Copy(Result[mIndex].Tests);
     Delete(Result[mIndex].Tests, mTest, 1);
   end;
-  if Length(Result[mIndex].Tests) = 0 then
+  if (Trim(ATest) = '') or (Length(Result[mIndex].Tests) = 0) then
   begin
     Delete(Result, mIndex, 1);
   end;
@@ -440,52 +509,42 @@ begin
   end;
 end;
 
-class function TAtlasChecklistTestLinks.ToJson(const ALinks: TArray<TAtlasChecklistTestLink>): string;
+class procedure TAtlasChecklistTestLinks.WriteJson(AEntry: TJSONObject;
+  const ALinks: TArray<TAtlasChecklistTestLink>);
 var
-  mRoot, mItem: TJSONObject;
+  mItem: TJSONObject;
   mList: TJSONArray;
   mLink: TAtlasChecklistTestLink;
 begin
-  mRoot := TJSONObject.Create;
-  try
-    mList := TJSONArray.Create;
-    mRoot.AddPair(cLinksKey, mList);
-    for mLink in ALinks do
-    begin
-      mItem := TJSONObject.Create;
-      mList.AddElement(mItem);
-      TJsonBuild.AddText(mItem, cItemKey, mLink.ItemText);
-      mItem.AddPair(cTestsKey, TJsonBuild.Strings(mLink.Tests));
-    end;
-    Result := mRoot.ToJSON;
-  finally
-    mRoot.Free;
+  mList := TJSONArray.Create;
+  AEntry.AddPair(cLinksKey, mList);
+  for mLink in ALinks do
+  begin
+    mItem := TJSONObject.Create;
+    mList.AddElement(mItem);
+    TJsonBuild.AddText(mItem, cItemKey, mLink.ItemText);
+    mItem.AddPair(cTestsKey, TJsonBuild.Strings(mLink.Tests));
   end;
 end;
 
-class function TAtlasChecklistTestLinks.FromJson(const AJson: string): TArray<TAtlasChecklistTestLink>;
+class function TAtlasChecklistTestLinks.ReadJson(AEntry: TJSONObject): TArray<TAtlasChecklistTestLink>;
 var
-  mRoot, mItem: TJSONObject;
+  mItem: TJSONObject;
   mLink: TAtlasChecklistTestLink;
 begin
   Result := nil;
-  mRoot := TJsonRead.ParseObject(AJson);
-  if mRoot = nil then
+  if AEntry = nil then
   begin
     Exit;
   end;
-  try
-    for mItem in TJsonRead.Objects(mRoot, cLinksKey) do
+  for mItem in TJsonRead.Objects(AEntry, cLinksKey) do
+  begin
+    mLink.ItemText := TJsonRead.TrimmedText(mItem, cItemKey);
+    mLink.Tests := TJsonRead.TrimmedStrings(mItem, cTestsKey);
+    if (mLink.ItemText <> '') and (Length(mLink.Tests) > 0) then
     begin
-      mLink.ItemText := TJsonRead.TrimmedText(mItem, cItemKey);
-      mLink.Tests := TJsonRead.TrimmedStrings(mItem, cTestsKey);
-      if (mLink.ItemText <> '') and (Length(mLink.Tests) > 0) then
-      begin
-        Result := Result + [mLink];
-      end;
+      Result := Result + [mLink];
     end;
-  finally
-    mRoot.Free;
   end;
 end;
 

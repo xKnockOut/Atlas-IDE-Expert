@@ -14,6 +14,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -52,6 +53,8 @@ type
     /// <summary>Adapter der Kommentar-Hilfe auf IAtlasCommentAssist (#1278); ohne ihn bleiben die Felder einfach.
     /// </summary>
     CommentAssist: TAtlasCommentAssistAdapt;
+    /// <summary>Tests der Projektgruppe aus dem Modul Tests (#2644); nil ohne das Modul.</summary>
+    TestCatalog: TFunc<IAtlasTestCatalog>;
   end;
 
   /// <summary>Tracker eines Projekts mit Verbindung und Abfragen.</summary>

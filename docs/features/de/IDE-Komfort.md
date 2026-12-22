@@ -48,6 +48,13 @@ Zurück zum [README](../../../README_DE.md)
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
   - dahinter der Zustand aus dem Zwischenspeicher, z. B. „#42 (offen)“; unbekannte lädt Atlas nach dem Issue nacheinander nach, höchstens 20
 - Checklisten (`- [ ]`) zum Abhaken direkt in der Vorschau mit Fortschritt „3/5“ in Kopfzeile und Statusfeld (`issues.preview.checklists`, `issues.checklistStatus`)
+- Punkte der Checkliste mit Tests verknüpfen (`issues.checklistTests`, mit dem Modul Tests):
+  - Rechtsklick auf den Punkt: „Mit Test verknüpfen …“ (Fenster „Tests wählen“ mit Suche) oder „Test am Cursor verknüpfen“
+  - hinter dem Punkt eine Marke je Test mit dem letzten Stand (grün, rot, nicht gelaufen); Klick springt zum Test, Doppelklick führt ihn aus
+  - sind alle Tests eines offenen Punkts grün: „1 Punkt ist jetzt durch Tests belegt · Abhaken“, auf Wunsch ohne Rückfrage (`issues.checklistTests.autoCheck`, Vorgabe aus)
+  - ein abgehakter Punkt mit rotem Test bekommt eine Marke und bleibt abgehakt
+  - „Beenden“ nennt Punkte ohne Test und mit rotem Test, hält aber nicht auf
+  - die Verknüpfungen liegen nur auf diesem Rechner; steht ein Punkt nicht mehr in der Beschreibung, wird seine Verknüpfung als verwaist gezeigt und lässt sich lösen
 - Abhängigkeiten und Unteraufgaben als Baum (`issues.preview.links`):
   - hängt ab von, blockiert
   - Unteraufgaben mit Fortschritt 2/3

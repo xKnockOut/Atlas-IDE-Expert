@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Markdown,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
@@ -88,8 +89,6 @@ type
     CommentsOff: Boolean;
     /// <summary>Anker einer Meldung (#1271): Zeit des ersten neuen Kommentars (UTC); 0 = oben.</summary>
     Anchor: TDateTime;
-    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
-    RevealTasks: Boolean;
     /// <summary>Zusammenfassung (#2462); Kind None ohne.</summary>
     Summary: TAtlasIssueSummaryShown;
   end;
@@ -125,6 +124,9 @@ type
     ToggleTask: TProc<Integer>;
     /// <summary>„Punkt hinzufügen …“ angeklickt (#1273); nach dem Klick gemeldet.</summary>
     AddTask: TProc;
+    /// <summary>Wunsch zu den Tests der Checkliste (#2644): verknüpfen, lösen, springen, ausführen, abhaken; nach
+    /// dem Klick gemeldet.</summary>
+    TaskTest: TProc<TAtlasChecklistTestRequest>;
     /// <summary>„Unteraufgabe anlegen …“ bzw. „Verknüpfen …“ (#1279); Dialog und Senden in der IDE-Schicht.
     /// </summary>
     CreateSubtask: TProc;
@@ -154,6 +156,12 @@ type
     function Segments(const AText: string; ATasks: TAtlasMarkdownTasks): TArray<TAtlasMarkdownSegment>;
     /// <summary>Ziel eines Checklistenpunkts im Text: Nummer des Punkts; False für andere Ziele.</summary>
     function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+    /// <summary>ASegments mit den Marken der Tests hinter den Punkten der Checkliste (#2644); ANoTest steht an
+    /// Punkten ohne Test.</summary>
+    function TaskTests(const ASegments: TArray<TAtlasMarkdownSegment>; const AReport: TAtlasChecklistTestsReport;
+      const ANoTest: string): TArray<TAtlasMarkdownSegment>;
+    /// <summary>Marke eines Tests (#2644) zum Ziel ATarget; False für andere Ziele.</summary>
+    function TestMarkOf(const ATarget: string; out AMark: TAtlasChecklistTestMark): Boolean;
     /// <summary>Ist ATarget das Ziel einer verlinkten Issue-Kennung im Text (#2645)?</summary>
     function IsIssueLink(const ATarget: string): Boolean;
     /// <summary>Fortschritt der Checklisten in AText.</summary>
@@ -168,6 +176,15 @@ type
     function SummaryAsComment(const ASummary: TAtlasIssueSummary; const AHeads: TAtlasIssueSummaryHeads): string;
     /// <summary>Entscheidungen des Kommentarfelds im Fenster.</summary>
     function Comment: IAtlasCommentRules;
+  end;
+
+  /// <summary>Checkliste der Beschreibung im Fenster „Atlas-Issue“.</summary>
+  IAtlasIssueChecklistView = interface
+    ['{70A347C8-B0DA-4C6A-84A5-7ADB3DECDDC3}']
+    /// <summary>Tests zu den Punkten (#2644) zeigen; die Bildlaufposition bleibt.</summary>
+    procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
+    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
+    procedure Reveal;
   end;
 
   /// <summary>Inhalt des Fensters „Atlas-Issue“.</summary>
@@ -199,8 +216,8 @@ type
     procedure AddCommentDraft(const ADraft: string);
     /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
-    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
-    procedure RevealChecklist;
+    /// <summary>Checkliste der Beschreibung.</summary>
+    function ChecklistView: IAtlasIssueChecklistView;
     /// <summary>Schalter AFlag setzen bzw. löschen.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>

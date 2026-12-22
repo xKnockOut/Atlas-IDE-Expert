@@ -2,10 +2,9 @@
 /// <remarks>
 /// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
 /// Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der Checkliste melden
-/// und „Punkt hinzufügen …“ melden (#1273) und „Neu zusammenfassen“ melden (#2462). Sie ersetzen den Inhalt samt
-/// dem Steuerelement des Klicks; deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run
-/// ausführen. Mit dem Fenster
-/// verfällt die Nachricht.</remarks>
+/// und „Punkt hinzufügen …“ melden (#1273), Wünsche zu Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden
+/// (#2462). Sie ersetzen den Inhalt samt dem Steuerelement des Klicks; deshalb merken, eine Nachricht an das Fenster
+/// schicken und in deren Handler mit Run ausführen. Mit dem Fenster verfällt die Nachricht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
 
 interface
@@ -15,6 +14,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
@@ -31,10 +31,15 @@ type
     FTask: Integer;
     FAddTask: Boolean;
     FSummarize: Boolean;
+    /// <summary>Wunsch zu einem Test der Checkliste (#2644), gültig mit FHasTaskTest.</summary>
+    FTaskTest: TAtlasChecklistTestRequest;
+    FHasTaskTest: Boolean;
     /// <summary>Nachricht schicken; ohne Fenster bleibt der Wunsch bis zur nächsten.</summary>
     procedure Post;
     /// <summary>Gemerktes Issue (Verknüpfung bzw. Kennung im Text) an AEvents melden und vergessen.</summary>
     procedure RunOpen(const AEvents: TAtlasIssueViewEvents);
+    /// <summary>Gemerkte Wünsche zur Checkliste an AEvents melden und vergessen.</summary>
+    procedure RunTasks(const AEvents: TAtlasIssueViewEvents);
   public
     /// <summary>Wünsche über die Nachricht AMessage an das Fenster AWindow.</summary>
     constructor Create(AWindow: TWinControl; AMessage: Cardinal); reintroduce;
@@ -48,6 +53,8 @@ type
     procedure ToggleTask(AIndex: Integer);
     /// <summary>„Punkt hinzufügen …“ melden (Events.AddTask).</summary>
     procedure AddTask;
+    /// <summary>Wunsch ARequest zu einem Test der Checkliste melden (Events.TaskTest, #2644).</summary>
+    procedure TaskTest(const ARequest: TAtlasChecklistTestRequest);
     /// <summary>„Neu zusammenfassen“ melden (Events.Summarize, #2462).</summary>
     procedure Summarize;
     /// <summary>Gemerkte Wünsche ausführen und vergessen: erst ARebuild, dann die Meldungen an AEvents.</summary>
@@ -108,6 +115,13 @@ begin
   Post;
 end;
 
+procedure TAtlasIssueDeferred.TaskTest(const ARequest: TAtlasChecklistTestRequest);
+begin
+  FTaskTest := ARequest;
+  FHasTaskTest := True;
+  Post;
+end;
+
 procedure TAtlasIssueDeferred.Summarize;
 begin
   FSummarize := True;
@@ -134,16 +148,12 @@ begin
   end;
 end;
 
-procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
+procedure TAtlasIssueDeferred.RunTasks(const AEvents: TAtlasIssueViewEvents);
 var
   mTask: Integer;
+  mRequest: TAtlasChecklistTestRequest;
+  mHasRequest: Boolean;
 begin
-  if FRebuild then
-  begin
-    FRebuild := False;
-    ARebuild();
-  end;
-  RunOpen(AEvents);
   mTask := FTask;
   FTask := -1;
   if (mTask >= 0) and Assigned(AEvents.ToggleTask) then
@@ -155,6 +165,25 @@ begin
     AEvents.AddTask();
   end;
   FAddTask := False;
+  // Vor dem Aufruf vergessen: „Tests wählen“ ist modal und lässt Nachrichten zu.
+  mRequest := FTaskTest;
+  mHasRequest := FHasTaskTest;
+  FHasTaskTest := False;
+  if mHasRequest and Assigned(AEvents.TaskTest) then
+  begin
+    AEvents.TaskTest(mRequest);
+  end;
+end;
+
+procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
+begin
+  if FRebuild then
+  begin
+    FRebuild := False;
+    ARebuild();
+  end;
+  RunOpen(AEvents);
+  RunTasks(AEvents);
   if FSummarize and Assigned(AEvents.Summarize) then
   begin
     AEvents.Summarize();

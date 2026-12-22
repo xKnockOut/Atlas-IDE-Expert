@@ -3,11 +3,13 @@
 /// Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“ (#1264), abgelegt über TAtlasIssueLayout:
 ///   Kopf als Karte: Kennung (mit Fortschritt der Checkliste, #1273), Titel, Abzeichen;
 ///   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
-///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, „Punkt hinzufügen …“);
+///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, dahinter ihre Tests (#2644),
+///   „Punkt hinzufügen …“);
 ///   Kommentare als Karten, ältere eingeklappt, der Anker einer Meldung (#1271) hervorgehoben;
 ///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
 /// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
-/// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zu Anker und Checkliste.</remarks>
+/// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests.
+/// </remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections;
 
 interface
@@ -23,6 +25,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Markdown,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -39,10 +42,9 @@ type
     FState: TAtlasIssueViewState;
     FFlags: TAtlasIssueFlags;
     FRules: IAtlasIssueViewRules;
+    FTaskTests: TAtlasIssueTaskTests;
     /// <summary>Doku-Feld für ASegment anlegen.</summary>
     function AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
-    /// <summary>Kästchen der Checkliste in ADoc vorbereiten.</summary>
-    procedure PrepareTasks(ADoc: TAtlasIssueDocBox);
     /// <summary>Bild für ASegment anlegen.</summary>
     procedure AddImage(const ASegment: TAtlasMarkdownSegment);
     /// <summary>Markdown AText als Doku und Bilder anlegen.</summary>
@@ -103,14 +105,14 @@ type
     /// <summary>Kopf des hervorgehobenen Kommentars oben ins Bild; True, wenn er der gesuchte ist (nicht nur der
     /// letzte als Ersatz): Dann hat der Anker seinen Zweck erfüllt.</summary>
     function RevealAnchor: Boolean;
-    /// <summary>Zur Checkliste blättern; False ohne Checkliste.</summary>
-    function ScrollToTasks: Boolean;
     /// <summary>Inhalt des gezeigten Issues.</summary>
     property Content: TAtlasIssueFrameContent read FContent;
     /// <summary>Ablage.</summary>
     property Layout: TAtlasIssueLayout read FLayout;
     /// <summary>Entscheidungen der Ansicht; ohne baut Build keinen Inhalt.</summary>
     property Rules: IAtlasIssueViewRules read FRules write FRules;
+    /// <summary>Checkliste der Beschreibung mit ihren Tests (#2644).</summary>
+    property TaskTests: TAtlasIssueTaskTests read FTaskTests;
   end;
 
 implementation
@@ -210,6 +212,7 @@ constructor TAtlasIssueSections.Create(AOwner: TComponent; ABox: TScrollBox; AOn
 begin
   inherited Create(AOwner);
   FLayout := TAtlasIssueLayout.Create(AOwner, ABox, AOnClick);
+  FTaskTests := TAtlasIssueTaskTests.Create(Self, FLayout);
   FOnLink := AOnLink;
   FContent.Images := TList<TAtlasIssueImageBox>.Create;
   FContent.Docs := TList<TAtlasIssueDocBox>.Create;
@@ -233,6 +236,7 @@ var
   mDocs: TList<TAtlasIssueDocBox>;
 begin
   FLayout.Clear;
+  FTaskTests.Clear;
   mImages := FContent.Images;
   mDocs := FContent.Docs;
   mImages.Clear;
@@ -252,27 +256,6 @@ begin
   Result.OnLink := FOnLink;
   Result.Rules := FRules;
   FContent.Docs.Add(Result);
-end;
-
-/// <summary>Kästchen der Beschreibung: lesend mit Tooltip oder anklickbar; die erste Fläche merken.</summary>
-procedure TAtlasIssueSections.PrepareTasks(ADoc: TAtlasIssueDocBox);
-var
-  mReadOnly: Boolean;
-begin
-  mReadOnly := TAtlasIssueFlag.ChecklistReadOnly in FFlags;
-  ADoc.TasksLocked := mReadOnly;
-  if mReadOnly then
-  begin
-    ADoc.TaskHint := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly);
-  end
-  else
-  begin
-    ADoc.TaskHint := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistToggleHint);
-  end;
-  if (FContent.TaskBox = nil) and ADoc.HasTasks then
-  begin
-    FContent.TaskBox := ADoc;
-  end;
 end;
 
 /// <summary>Bild als Vorschau; relative Namen (YouTrack) sind Anhänge.</summary>
@@ -297,9 +280,16 @@ end;
 procedure TAtlasIssueSections.AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks);
 var
   mSegment: TAtlasMarkdownSegment;
+  mSegments: TArray<TAtlasMarkdownSegment>;
   mDoc: TAtlasIssueDocBox;
 begin
-  for mSegment in FRules.Segments(AText, ATasks) do
+  mSegments := FRules.Segments(AText, ATasks);
+  if ATasks = TAtlasMarkdownTasks.Clickable then
+  begin
+    mSegments := FRules.TaskTests(mSegments, FTaskTests.Shown.Report,
+      TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsNone));
+  end;
+  for mSegment in mSegments do
   begin
     if mSegment.Kind <> TAtlasMarkdownSegmentKind.Doc then
     begin
@@ -310,7 +300,7 @@ begin
       mDoc := AddDocBox(mSegment);
       if ATasks = TAtlasMarkdownTasks.Clickable then
       begin
-        PrepareTasks(mDoc);
+        FTaskTests.Prepare(mDoc, TAtlasIssueFlag.ChecklistReadOnly in FFlags);
       end;
     end;
   end;
@@ -464,6 +454,11 @@ begin
   else
   begin
     AddMarkdown(FState.Details.Description, mTasks);
+  end;
+  if TAtlasIssueFlag.Checklists in FFlags then
+  begin
+    FContent.TaskBox := FTaskTests.Box;
+    FContent.Covered := FTaskTests.AddLines(TAtlasIssueFlag.ChecklistReadOnly in FFlags);
   end;
   if AProgress.Any and not (TAtlasIssueFlag.ChecklistReadOnly in FFlags) then
   begin
@@ -876,15 +871,6 @@ begin
   end;
   FLayout.ScrollTo(FContent.AnchorLabel);
   Result := FRules.IsNew(FState.Details.Comments[FContent.AnchorComment], FState.Anchor);
-end;
-
-function TAtlasIssueSections.ScrollToTasks: Boolean;
-begin
-  Result := FContent.TaskBox <> nil;
-  if Result then
-  begin
-    FLayout.ScrollToControl(FContent.TaskBox);
-  end;
 end;
 
 end.

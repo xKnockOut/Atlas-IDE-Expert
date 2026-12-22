@@ -382,6 +382,8 @@ begin
   Assert.IsTrue(ASettings.IssuesBlameLinks);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
   Assert.IsTrue(ASettings.IssuesPreviewChecklists);
+  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
+  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
   Assert.IsTrue(ASettings.IssuesShareWithAssistants, 'begonnenes Issue für KI-Assistenten (#2051) an');
   Assert.IsTrue(ASettings.IssuesDebugKnownErrors, 'bekannte Fehler beim Exception-Halt (#2460) an');
@@ -509,6 +511,8 @@ begin
   ASettings.IssuesBlameLinks := False;
   ASettings.IssuesBlameMaxRevisions := 75;
   ASettings.IssuesPreviewChecklists := False;
+  ASettings.IssuesChecklistTests := False;
+  ASettings.IssuesChecklistTestsAutoCheck := True;
   ASettings.IssuesChecklistStatus := False;
   ASettings.IssuesShareWithAssistants := False;
   ASettings.IssuesDebugKnownErrors := False;
@@ -571,6 +575,8 @@ begin
   Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
+  Assert.IsFalse(ALoaded.IssuesChecklistTests);
+  Assert.IsTrue(ALoaded.IssuesChecklistTestsAutoCheck);
   Assert.IsFalse(ALoaded.IssuesChecklistStatus);
   Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);
