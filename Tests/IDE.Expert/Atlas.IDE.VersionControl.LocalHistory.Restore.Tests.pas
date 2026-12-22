@@ -37,8 +37,6 @@ type
     function Skipped: string;
     /// <summary>Dateien von FRestore.Bases, mit Komma getrennt.</summary>
     function Touched: string;
-    /// <summary>Bytes als Hexadezimalzahl, für lesbare Meldungen.</summary>
-    class function Hex(const ABytes: TBytes): string; static;
   public
     [Setup]
     procedure Setup;
@@ -101,7 +99,9 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.VersionControl.LocalHistory.Restore;
+  Atlas.IDE.VersionControl.LocalHistory.Restore,
+  Atlas.Tests.Files,
+  Atlas.Tests.LocalHistoryAccess;
 
 const
   /// <summary>„grün“ und Zeilenumbruch in Windows-1252.</summary>
@@ -154,12 +154,8 @@ begin
 end;
 
 procedure TAtlasLocalHistoryRestorePlanTests.AddBuffer(const AName, AText: string);
-var
-  mBuffer: TAtlasLocalHistoryBuffer;
 begin
-  mBuffer.FileName := FFolder.PathOf(AName);
-  mBuffer.Text := AText;
-  FBuffers := FBuffers + [mBuffer];
+  TLocalHistoryBuffers.Add(FBuffers, FFolder, AName, AText);
 end;
 
 procedure TAtlasLocalHistoryRestorePlanTests.Plan(AEntryId: Integer; const AName: string);
@@ -249,17 +245,6 @@ begin
   Result := Result.Substring(1);
 end;
 
-class function TAtlasLocalHistoryRestorePlanTests.Hex(const ABytes: TBytes): string;
-var
-  mByte: Byte;
-begin
-  Result := '';
-  for mByte in ABytes do
-  begin
-    Result := Result + IntToHex(mByte, 2);
-  end;
-end;
-
 procedure TAtlasLocalHistoryRestorePlanTests.TextComesBack;
 var
   mFirst: Integer;
@@ -293,7 +278,7 @@ begin
   mFirst := SaveBytes('A.pas', mBytes, 1);
   Save('A.pas', 'rot'#13#10'blau'#13#10'weiß'#13#10, 2);
   Plan(mFirst);
-  Assert.AreEqual(Hex(mBytes), Hex(Restored('A.pas')));
+  Assert.AreEqual(TTestData.Hex(mBytes), TTestData.Hex(Restored('A.pas')));
 end;
 
 procedure TAtlasLocalHistoryRestorePlanTests.BomOfNowStays;
@@ -303,8 +288,8 @@ begin
   mFirst := Save('A.pas', 'grün'#13#10, 1);
   SaveBytes('A.pas', TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('rot'#13#10), 2);
   Plan(mFirst);
-  Assert.AreEqual(Hex(TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('grün'#13#10)),
-    Hex(Restored('A.pas')));
+  Assert.AreEqual(TTestData.Hex(TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('grün'#13#10)),
+    TTestData.Hex(Restored('A.pas')));
 end;
 
 procedure TAtlasLocalHistoryRestorePlanTests.LineBreaksOfNowStay;
@@ -348,7 +333,7 @@ begin
   Assert.AreEqual(1, Integer(Length(FRestore.Edit.Operations)));
   Assert.AreEqual('A.pas', Touched);
   Assert.AreEqual('grün'#13#10, RestoredText('Src/A.pas'));
-  Assert.AreEqual(Hex(BytesOf(cGreenAnsi)), Hex(Restored('Src/A.pas')));
+  Assert.AreEqual(TTestData.Hex(BytesOf(cGreenAnsi)), TTestData.Hex(Restored('Src/A.pas')));
 end;
 
 procedure TAtlasLocalHistoryRestorePlanTests.DeletedEmptyFileComesBack;

@@ -27,7 +27,7 @@ type
     class function Text(AId: TAtlasLocalHistoryTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasLocalHistoryTextId; const AArgs: array of const): string; static;
-    /// <summary>AOne bei genau einem Stück, sonst AMany mit der Zahl ACount.</summary>
+    /// <summary>Anzahl mit Wort: „1 Stand“ mit AOne, sonst „3 Stände“ mit AMany.</summary>
     class function Counted(AOne, AMany: TAtlasLocalHistoryTextId; ACount: Integer): string; static;
   end;
 
@@ -35,6 +35,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Numbers,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -73,12 +74,12 @@ const
      'vor Rücknahme',
      'vor Rücknahme auf %s',
      'Marke',
-     '1 Stand',
-     '%d Stände',
-     '1 Marke',
-     '%d Marken',
-     '1 Tag',
-     '%d Tage',
+     'Stand',
+     'Stände',
+     'Marke',
+     'Marken',
+     'Tag',
+     'Tage',
      'Ordner %s',
      'Dateien des Stands %s',
      'Dateien des Stands',
@@ -168,12 +169,12 @@ const
      'before restore',
      'before restore to %s',
      'Mark',
-     '1 version',
-     '%d versions',
-     '1 mark',
-     '%d marks',
-     '1 day',
-     '%d days',
+     'version',
+     'versions',
+     'mark',
+     'marks',
+     'day',
+     'days',
      'Folder %s',
      'Files of %s',
      'Files of the selected version',
@@ -244,14 +245,7 @@ end;
 
 class function TAtlasLocalHistoryTexts.Counted(AOne, AMany: TAtlasLocalHistoryTextId; ACount: Integer): string;
 begin
-  if ACount = 1 then
-  begin
-    Result := Text(AOne);
-  end
-  else
-  begin
-    Result := Fmt(AMany, [ACount]);
-  end;
+  Result := TTextNumbers.Counted(ACount, Text(AOne), Text(AMany));
 end;
 
 end.

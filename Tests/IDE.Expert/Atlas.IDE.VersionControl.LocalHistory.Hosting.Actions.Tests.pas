@@ -346,12 +346,8 @@ begin
 end;
 
 procedure TAtlasLocalHistoryActionsTests.OpenBuffer(const AName, AText: string);
-var
-  mBuffer: TAtlasLocalHistoryBuffer;
 begin
-  mBuffer.FileName := FFolder.PathOf(AName);
-  mBuffer.Text := AText;
-  FBuffers := FBuffers + [mBuffer];
+  TLocalHistoryBuffers.Add(FBuffers, FFolder, AName, AText);
 end;
 
 procedure TAtlasLocalHistoryActionsTests.ApplyEdit(const AEdit: TLspWorkspaceEdit);

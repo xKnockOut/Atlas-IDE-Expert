@@ -91,7 +91,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.TypInfo,
-  Atlas.IDE.VersionControl.LocalHistory.Plan;
+  Atlas.IDE.VersionControl.LocalHistory.Plan,
+  Atlas.Tests.LocalHistoryAccess;
 
 const
   cMinutesPerDay = 24 * 60;
@@ -148,12 +149,8 @@ begin
 end;
 
 procedure TAtlasLocalHistoryPlanTests.AddBuffer(const AName, AText: string);
-var
-  mBuffer: TAtlasLocalHistoryBuffer;
 begin
-  mBuffer.FileName := FFolder.PathOf(AName);
-  mBuffer.Text := AText;
-  FBuffers := FBuffers + [mBuffer];
+  TLocalHistoryBuffers.Add(FBuffers, FFolder, AName, AText);
 end;
 
 function TAtlasLocalHistoryPlanTests.Rows(AEntryId: Integer): TArray<TAtlasLocalHistoryFileRow>;

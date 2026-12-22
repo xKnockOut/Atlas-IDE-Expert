@@ -9,9 +9,18 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract,
+  Atlas.Tests.LocalHistoryFolder;
 
 type
+  /// <summary>Offene Puffer eines Tests.</summary>
+  TLocalHistoryBuffers = class
+  public
+    /// <summary>Hängt den Puffer der Datei AName aus AFolder mit dem Text AText an ABuffers.</summary>
+    class procedure Add(var ABuffers: TArray<TAtlasLocalHistoryBuffer>; AFolder: TLocalHistoryFolder;
+      const AName, AText: string); static;
+  end;
+
   /// <summary>Zugang mit einer Schlange, die der Test abarbeitet.</summary>
   TLocalHistoryAccessDouble = class(TInterfacedObject, IAtlasLocalHistoryAccess)
   private type
@@ -68,6 +77,18 @@ const
   cListener = 1;
   /// <summary>So viele Aufträge laufen in einem Drain höchstens; mehr wäre eine Endlosschleife.</summary>
   cMaxSteps = 1000;
+
+{ TLocalHistoryBuffers }
+
+class procedure TLocalHistoryBuffers.Add(var ABuffers: TArray<TAtlasLocalHistoryBuffer>;
+  AFolder: TLocalHistoryFolder; const AName, AText: string);
+var
+  mBuffer: TAtlasLocalHistoryBuffer;
+begin
+  mBuffer.FileName := AFolder.PathOf(AName);
+  mBuffer.Text := AText;
+  ABuffers := ABuffers + [mBuffer];
+end;
 
 { TLocalHistoryAccessDouble }
 
