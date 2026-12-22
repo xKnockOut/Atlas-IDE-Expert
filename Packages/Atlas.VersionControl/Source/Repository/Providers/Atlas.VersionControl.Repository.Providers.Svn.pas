@@ -1271,7 +1271,7 @@ begin
   AFolder := '';
   Result := SvnBranchTarget(FCommand, FRoot, FScope, mDir, APath);
   // An der Wurzel des Repositorys (Pfad leer) gilt weiter ein Ort, der mit "^/" beginnt.
-  if (Result in [TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed]) then
+  if Result in [TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed] then
   begin
     Result := TAtlasVcsOutcome.Failed;
     if TAtlasVcsBranchCleanup.SvnBranchesFolder(AOptions.Location, APath, AFolder) then

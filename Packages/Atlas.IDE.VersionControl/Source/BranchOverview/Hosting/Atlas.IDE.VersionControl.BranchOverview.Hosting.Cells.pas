@@ -54,8 +54,6 @@ uses
 const
   /// <summary>Trenner zwischen den Teilen eines Stands.</summary>
   cSeparator = ' · ';
-  /// <summary>Zeit des letzten Commits; so sortiert die Spalte auch als Text richtig.</summary>
-  cTimeFormat = 'yyyy"-"mm"-"dd hh":"nn';
 
 /// <summary>Name des Programms zu AKind.</summary>
 function ToolName(AKind: TAtlasVcsKind): string;
@@ -132,13 +130,14 @@ begin
   end;
 end;
 
-/// <summary>Zeit AUtc in der Zeitzone des Rechners; '' unbekannt.</summary>
+/// <summary>Zeit AUtc in der Zeitzone des Rechners, so sortiert die Spalte auch als Text richtig; '' unbekannt.
+/// </summary>
 function TimeCell(AUtc: TDateTime): string;
 begin
   Result := '';
   if AUtc > 0 then
   begin
-    Result := FormatDateTime(cTimeFormat, TTimeZone.Local.ToLocalTime(AUtc));
+    Result := FormatDateTime('yyyy"-"mm"-"dd hh":"nn', TTimeZone.Local.ToLocalTime(AUtc));
   end;
 end;
 

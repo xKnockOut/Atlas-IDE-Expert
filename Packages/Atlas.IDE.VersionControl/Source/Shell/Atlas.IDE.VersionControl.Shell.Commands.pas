@@ -132,11 +132,11 @@ end;
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
-  SetLength(Result, 3);
-  Result[0] := Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil);
-  Result[1] := Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
-    WorkingCopiesVisible);
-  Result[2] := Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible);
+  Result := [
+    Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
+    Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
+      WorkingCopiesVisible),
+    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible)];
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;

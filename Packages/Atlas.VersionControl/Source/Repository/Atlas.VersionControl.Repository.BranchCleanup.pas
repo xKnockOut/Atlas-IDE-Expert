@@ -247,8 +247,8 @@ begin
   end;
 end;
 
-/// <summary>Git: Löscht nur git branch -D diesen lokalen Branch? -d vergleicht mit dem aktuellen Branch; was dort fehlt,
-/// ist trotzdem gefahrlos, sobald es in der Basis steckt.</summary>
+/// <summary>Git: Löscht nur git branch -D diesen lokalen Branch? -d vergleicht mit dem aktuellen Branch; was dort
+/// fehlt, ist trotzdem gefahrlos, sobald es in der Basis steckt.</summary>
 function NeedsForce(const ABranch: TAtlasVcsBranchStatus; AKind: TAtlasVcsKind): Boolean;
 begin
   Result := (AKind = TAtlasVcsKind.Git) and not ABranch.Remote and not ABranch.InHead and

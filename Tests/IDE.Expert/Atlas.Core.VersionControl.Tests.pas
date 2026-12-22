@@ -1598,7 +1598,8 @@ begin
   mVcs := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.Disabled);
   Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mHistory.SearchLog('ATL-12', 50, mEntries));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
   Assert.AreEqual(3, Integer(Length(ARunner.Calls)), 'die leere Umsetzung startet keinen Prozess');
 end;
 
@@ -1628,7 +1629,8 @@ begin
   Assert.AreEqual(2, Integer(Length(mEntries)));
   Assert.AreEqual(cPrefix + 'log --all --fixed-strings --regexp-ignore-case --grep=ATL-12 ' +
     '--format=%x1e%H%x00%ct%x00%an%x00%B --name-status -z --no-renames --max-count=200', mRunner.Calls[0]);
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
   Assert.AreEqual(cPrefix + 'for-each-ref --format=%(refname)%00%(committerdate:unix)%00%(HEAD) refs/heads refs/remotes',
     mRunner.Calls[1]);
   Assert.AreEqual(1, Integer(Length(mRefs)));
@@ -1739,7 +1741,8 @@ begin
     mLineHistory.Messages(Under('A.pas'), [cHash1, cHash2], mMessages), 'Messages');
   Assert.AreEqual(0, Integer(Length(mMessages)));
   Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs), 'AllBranches');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs), 'AllBranches');
   Assert.AreEqual(0, Integer(Length(mRefs)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.Distance('feature/x', 'main',
     TAtlasVcsSvnBranchOptions.Default, mAhead, mBehind));

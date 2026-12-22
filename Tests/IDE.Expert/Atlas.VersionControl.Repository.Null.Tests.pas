@@ -156,7 +156,8 @@ begin
   Assert.IsTrue(Supports(mLineHistory, IAtlasVcsHistory, mHistory));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.NoWorkingCopy, mHistory.SearchLog('ATL-1', 10, mEntries));
   Assert.AreEqual(0, Integer(Length(mEntries)));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.NoWorkingCopy, mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.NoWorkingCopy,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
   Assert.AreEqual(0, Integer(Length(mRefs)));
   mAhead := 3;
   mBehind := 4;
