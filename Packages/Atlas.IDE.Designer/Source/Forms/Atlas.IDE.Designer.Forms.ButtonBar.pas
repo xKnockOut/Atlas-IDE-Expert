@@ -89,9 +89,9 @@ end;
 function Fold(const AText: string): string;
 begin
   Result := LowerCase(AText);
-  Result := StringReplace(Result, #$C4, #$E4, [rfReplaceAll]);
-  Result := StringReplace(Result, #$D6, #$F6, [rfReplaceAll]);
-  Result := StringReplace(Result, #$DC, #$FC, [rfReplaceAll]);
+  Result := StringReplace(Result, #$00C4, #$00E4, [rfReplaceAll]);
+  Result := StringReplace(Result, #$00D6, #$00F6, [rfReplaceAll]);
+  Result := StringReplace(Result, #$00DC, #$00FC, [rfReplaceAll]);
 end;
 
 function HasTerm(const ATerms, AText: string): Boolean;

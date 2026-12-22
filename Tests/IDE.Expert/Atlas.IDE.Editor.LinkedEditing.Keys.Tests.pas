@@ -82,7 +82,7 @@ begin
   Assert.AreEqual(Ord(TAtlasLinkedCharStep.Insert), CharStep('a', False));
   Assert.AreEqual(Ord(TAtlasLinkedCharStep.Insert), CharStep('_', False));
   Assert.AreEqual(Ord(TAtlasLinkedCharStep.Insert), CharStep('7', False));
-  Assert.AreEqual(Ord(TAtlasLinkedCharStep.Insert), CharStep(#$E4, False), 'Umlaute gehören zum Bezeichner');
+  Assert.AreEqual(Ord(TAtlasLinkedCharStep.Insert), CharStep(#$00E4, False), 'Umlaute gehören zum Bezeichner');
 end;
 
 procedure TAtlasLinkedKeysTests.OtherCharsFinish;
