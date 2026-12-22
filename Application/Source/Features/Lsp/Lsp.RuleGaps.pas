@@ -241,7 +241,6 @@ function TLspRuleGaps.Stored: TArray<TRuleGap>;
 var
   mText: string;
   mAside: string;
-  mFound: Boolean;
 begin
   Result := nil;
   if not FServices.Files.Exists(FServices.StoreFile) then
@@ -249,17 +248,17 @@ begin
     Exit;
   end;
   try
-    mFound := FServices.Files.Read(FServices.StoreFile, mText);
+    if FServices.Files.Read(FServices.StoreFile, mText) and (TJsonRead.FormatOf(mText) = TRuleGapReport.cFormat) then
+    begin
+      Exit(TRuleGapReport.Parse(mText));
+    end;
   except
     // Ein anderer Prozess hält die Datei: Der Inhalt ist in Ordnung, also nicht beiseitelegen.
     on E: EStreamError do
     begin
-      raise EInOutError.Create(cTexts[TRuleGapsText.StoreNotRead].Fmt([FServices.StoreFile, E.Message]));
+      Exception.RaiseOuterException(EInOutError.Create(cTexts[TRuleGapsText.StoreNotRead].Fmt([FServices.StoreFile,
+        E.Message])));
     end;
-  end;
-  if mFound and (TJsonRead.FormatOf(mText) = TRuleGapReport.cFormat) then
-  begin
-    Exit(TRuleGapReport.Parse(mText));
   end;
   if not FServices.Files.SetAside(FServices.StoreFile, mAside) then
   begin
