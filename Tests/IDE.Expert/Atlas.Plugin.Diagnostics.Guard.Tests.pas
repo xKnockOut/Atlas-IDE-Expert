@@ -676,6 +676,7 @@ begin
   Assert.AreEqual('Gelernte Vorschläge', TAtlasGuard.FeatureName(TAtlasFeature.LearnedSuggestions));
   Assert.AreEqual('Issue-Kennungen', TAtlasGuard.FeatureName(TAtlasFeature.IssueLinks));
   Assert.AreEqual('Issues in der Zeilenhistorie', TAtlasGuard.FeatureName(TAtlasFeature.BlameIssues));
+  Assert.AreEqual('Offene Issues zur Unit', TAtlasGuard.FeatureName(TAtlasFeature.IssueMentions));
   Assert.AreEqual('Code-Abfragen', TAtlasGuard.FeatureName(TAtlasFeature.Query));
   Assert.AreEqual('Hotspots', TAtlasGuard.FeatureName(TAtlasFeature.Hotspots));
   Assert.AreEqual('Designer-Leiste', TAtlasGuard.FeatureName(TAtlasFeature.DesignerBar));

@@ -34,6 +34,9 @@ type
     TopRow: Integer;
     Rect: TRect;
     Match: TAtlasIssueKeyMatch;
+    /// <summary>Kennung AMatch in der gerade gezeichneten Zeile von AContext, gezeichnet in ARect.</summary>
+    class function Create(const AContext: INTACodeEditorPaintContext; const ARect: TRect;
+      const AMatch: TAtlasIssueKeyMatch): TAtlasCodeLinkHit; static;
   end;
 
   /// <summary>Unterstreicht die Kennungen einer Zeile des Editors.</summary>
@@ -110,7 +113,18 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh;
 
-{ TAtlasCodeLinkPainter }
+{ TAtlasCodeLinkHit }
+
+class function TAtlasCodeLinkHit.Create(const AContext: INTACodeEditorPaintContext; const ARect: TRect;
+  const AMatch: TAtlasIssueKeyMatch): TAtlasCodeLinkHit;
+begin
+  Result.Wnd := AContext.EditControl.Handle;
+  Result.FileName := AContext.FileName;
+  Result.Line := AContext.LogicalLineNum - 1;
+  Result.TopRow := AContext.EditView.TopRow;
+  Result.Rect := ARect;
+  Result.Match := AMatch;
+end;
 
 /// <summary>Gepunktet wie die Links des Editors: jeder zweite Pixel von AFrom bis vor ATo.</summary>
 procedure DotLine(ADC: HDC; AFrom, ATo, AY: Integer; AColor: COLORREF);
@@ -136,7 +150,6 @@ var
   mColor: COLORREF;
   mDC: HDC;
   mSaved: Integer;
-  mHit: TAtlasCodeLinkHit;
 begin
   Result := nil;
   mBack := TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1);
@@ -153,14 +166,8 @@ begin
       mLast := AContext.EditorState.GetCharacterPosPx(
         TLspSession.IndexToColumn(AText, mMatch.Character + mMatch.Length, ATabWidth), AContext.EditorLineNum);
       DotLine(mDC, mFirst.Left, mLast.Left, ARect.Bottom - 2, mColor);
-      mHit := Default(TAtlasCodeLinkHit);
-      mHit.Wnd := AContext.EditControl.Handle;
-      mHit.FileName := AContext.FileName;
-      mHit.Line := AContext.LogicalLineNum - 1;
-      mHit.TopRow := AContext.EditView.TopRow;
-      mHit.Rect := TRect.Create(mFirst.Left, ARect.Top, Max(mLast.Left, mFirst.Left + 1), ARect.Bottom);
-      mHit.Match := mMatch;
-      Result := Result + [mHit];
+      Result := Result + [TAtlasCodeLinkHit.Create(AContext,
+        TRect.Create(mFirst.Left, ARect.Top, Max(mLast.Left, mFirst.Left + 1), ARect.Bottom), mMatch)];
     end;
   finally
     RestoreDC(mDC, mSaved);

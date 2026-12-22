@@ -1055,6 +1055,7 @@ uses
   Lsp.Contract.Sbom in 'Source\Features\Lsp\Lsp.Contract.Sbom.pas',
   Lsp.ProjectOptionSearch in 'Source\Features\Lsp\Lsp.ProjectOptionSearch.pas',
   Lsp.UnitSources in 'Source\Features\Lsp\Lsp.UnitSources.pas',
+  Lsp.MentionNames in 'Source\Features\Lsp\Lsp.MentionNames.pas',
   Lsp.ConditionalOverview in 'Source\Features\Lsp\Lsp.ConditionalOverview.pas',
   Lsp.Internals.Debouncer in 'Source\Features\Lsp\Internals\Lsp.Internals.Debouncer.pas',
   Lsp.Internals.FormCache in 'Source\Features\Lsp\Internals\Lsp.Internals.FormCache.pas',

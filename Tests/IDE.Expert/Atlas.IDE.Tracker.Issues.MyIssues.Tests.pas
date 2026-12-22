@@ -44,6 +44,9 @@ type
     procedure FieldsOfGitHubAndYouTrack;
     [Test]
     procedure SectionRoundTripKeepsOtherFields;
+    /// <summary>Ausgeblendete Leisten je Unit (#2139) überstehen Schreiben und Lesen.</summary>
+    [Test]
+    procedure HiddenMentionsRoundTrip;
     /// <summary>„Beginnen“: anlegen von main, sonst master; vorhandenen Branch auschecken; Fehler.</summary>
     [Test]
     procedure ExecuteGit;
@@ -584,6 +587,21 @@ begin
   Assert.AreEqual('In Progress', mFields[0]);
   Assert.AreEqual('Major', mFields[1]);
   Assert.AreEqual('Sprint 42', mFields[2]);
+end;
+
+procedure TAtlasMyIssuesTests.HiddenMentionsRoundTrip;
+var
+  mState, mBack: TAtlasIssuesState;
+begin
+  mState := TAtlasIssuesState.Empty;
+  Assert.IsFalse(mState.MentionHidden('Shop.Kasse'));
+  Assert.IsTrue(mState.HideMention('Shop.Kasse', True));
+  Assert.IsFalse(mState.HideMention('shop.kasse', True), 'schon ausgeblendet');
+  Assert.IsTrue(mState.HideMention('Shop.Lager', True));
+  Assert.IsTrue(TAtlasMyIssues.FromJson(TAtlasMyIssues.ToJson(mState), mBack));
+  Assert.IsTrue(mBack.MentionHidden('SHOP.KASSE'));
+  Assert.IsTrue(mBack.HideMention('Shop.Kasse', False));
+  Assert.AreEqual('Shop.Lager', string.Join(',', mBack.MentionsHidden));
 end;
 
 procedure TAtlasMyIssuesTests.SectionRoundTripKeepsOtherFields;
