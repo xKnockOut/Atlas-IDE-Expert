@@ -710,10 +710,12 @@ begin
     ARequest.Position.Line, mStop);
 end;
 
-/// <summary>Units des Index nach Namen sortiert.</summary>
+/// <summary>Kopie der Units des Index, nach Namen sortiert.</summary>
 function SortedUnits(const AIndex: ISymbolIndex): TArray<TUnitIndex>;
 begin
-  Result := AIndex.Units;
+  // Eigene Kopie: Der Index gibt seinen geteilten Stand heraus, in den der Namensindex Stellen merkt und den andere
+  // Threads gleichzeitig lesen.
+  Result := Copy(AIndex.Units);
   TArray.Sort<TUnitIndex>(Result, TComparer<TUnitIndex>.Construct(
     function(const ALeft, ARight: TUnitIndex): Integer
     begin
