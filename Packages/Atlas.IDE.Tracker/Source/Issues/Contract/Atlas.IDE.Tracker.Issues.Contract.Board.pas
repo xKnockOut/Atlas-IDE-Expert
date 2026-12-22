@@ -115,6 +115,15 @@ type
     function Issue: TAtlasTrackerIssue;
   end;
 
+  /// <summary>Sperre einer Karte, weil im Tracker ein Recht fehlt (#2437): der Grund je Aktion, '' = frei. Nicht zu
+  /// verwechseln mit TAtlasBoardCard.Locked („hängt ab von“).</summary>
+  TAtlasBoardCardLock = record
+    /// <summary>Ziehen, „Mir zuweisen“ und „Prüfen …“.</summary>
+    Change: string;
+    /// <summary>„Beginnen“.</summary>
+    Start: string;
+  end;
+
   /// <summary>Stand eines Boards zu einem Zeitpunkt.</summary>
   TAtlasBoardSnapshot = record
   public const
@@ -269,6 +278,9 @@ type
     procedure SetActiveKey(const AKey: string);
     /// <summary>Ziehen erlaubt (Verbindung und Schreibweg da).</summary>
     procedure SetCanDrag(AValue: Boolean);
+    /// <summary>Sperren der Karten des gezeigten Stands ohne Recht (#2437), je Karte in ihrer Reihenfolge; nil = alles
+    /// frei. SetSnapshot und ShowNotice vergessen sie.</summary>
+    procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
     /// <summary>Umschalter „Nur meine“/„Alle“ ohne OnlyMine-Ereignis.</summary>
     procedure SetOnlyMine(AValue: Boolean);
     /// <summary>Karte mit dem Index AIndex im gezeigten Stand.</summary>

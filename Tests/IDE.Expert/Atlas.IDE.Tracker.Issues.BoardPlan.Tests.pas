@@ -2,12 +2,16 @@
 
 // Entscheidungen des Fensters „Atlas-Board“ (#1272, #1967) ohne Fenster: Anzeige nach dem Laden, Grund je
 // Fehler, Karten aus anderen Repositories, Prüfung vor dem Ziehen, Übergänge in der Fehlermeldung und
-// Aktualisieren, Wiederfinden nach der Rückfrage und Stand des Ladens.
+// Aktualisieren, Wiederfinden nach der Rückfrage und Stand des Ladens, Sperren der Karten ohne Recht (#2437).
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.BoardPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport;
 
 type
   [TestFixture]
@@ -43,14 +47,64 @@ type
     procedure LoadRunCountsOnlyLatestAnswer;
   end;
 
+  /// <summary>Sperren der Karten ohne Recht im Tracker (#2437).</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasBoardLockTests = class
+  strict private
+    /// <summary>Sprache vor dem Test.</summary>
+    FSaved: TAtlasLanguage;
+    /// <summary>Feste Rechte.</summary>
+    FRights: TBoardTestRights;
+    /// <summary>Rechte, Verbindung und Sperre von „Beginnen“ des Boards; hält FRights.</summary>
+    FSource: TAtlasBoardLockSource;
+    /// <summary>So oft wurde nach der Sperre von „Beginnen“ gefragt.</summary>
+    FStartAsks: Integer;
+    /// <summary>„Beginnen“ mit dem Grund AReason sperren.</summary>
+    procedure LockStart(const AReason: string);
+    /// <summary>Sperre der Karte AKey, angelegt von AAuthor.</summary>
+    function LockOf(const AKey, AAuthor: string): TAtlasBoardCardLock;
+  public
+    /// <summary>Deutsch, in ATL fehlt „Issue bearbeiten“, „Beginnen“ ist frei.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Sprache zurück, Rechte frei.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ohne „Issue bearbeiten“ ist die Karte mit Grund gesperrt, mit dem Recht wieder frei.</summary>
+    [Test]
+    procedure MissingRightLocksAndReleases;
+    /// <summary>Ohne Dienst (nil) ist nichts gesperrt.</summary>
+    [Test]
+    procedure WithoutServiceNothingIsLocked;
+    /// <summary>Nur eigene Issues: an fremden gesperrt, an eigenen und bei unbekanntem Verfasser frei.</summary>
+    [Test]
+    procedure OwnIssuesStayFree;
+    /// <summary>GitHub Projects v2 hat eigene Rechte: Karten mit Eintrag im Projekt sind nie gesperrt.</summary>
+    [Test]
+    procedure ProjectItemsAreNeverLocked;
+    /// <summary>Karten aus einem anderen Repository: Die Rechte des eigenen sagen dazu nichts.</summary>
+    [Test]
+    procedure ForeignCardsAreNeverLocked;
+    /// <summary>„Beginnen“ ist nur gesperrt, wenn es den Tracker nachführt; sonst bleibt es lokal und frei.</summary>
+    [Test]
+    procedure StartFollowsItsOwnLock;
+    /// <summary>Eine Sperre je Karte in ihrer Reihenfolge; nach „Beginnen“ wird je Grund nur einmal gefragt.</summary>
+    [Test]
+    procedure LocksPerCardAskStartOnce;
+    /// <summary>Ziehen ohne Recht: abgelehnt mit eigenem Grund, ohne Verbindung geht deren Grund vor.</summary>
+    [Test]
+    procedure MoveCheckWithoutRight;
+  end;
+
 implementation
 
 uses
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.BoardPlan,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Board;
 
 function PlanCard(const AKey, AState: string): TAtlasBoardCard;
 begin
@@ -157,18 +211,18 @@ var
 begin
   mSnapshot := PlanSnapshot;
   Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.Locked)),
-    Integer(Ord(TAtlasBoardPlan.MoveCheck(False, True, mSnapshot, 0, 1))), 'ohne Verbindung');
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(False, True, True, mSnapshot, 0, 1))), 'ohne Verbindung');
   Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.Locked)),
-    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, False, mSnapshot, 0, 1))), 'ohne Schreibweg');
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, False, True, mSnapshot, 0, 1))), 'ohne Schreibweg');
   Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.Allowed)),
-    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, mSnapshot, 0, 1))));
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, True, mSnapshot, 0, 1))));
   Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.NotAllowed)),
-    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, mSnapshot, 0, 2))), 'kein Übergang nach Erledigt');
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, True, mSnapshot, 0, 2))), 'kein Übergang nach Erledigt');
   Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.Refused)),
-    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, mSnapshot, 0, 0))), 'gleiche Spalte, ohne Meldung');
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, True, mSnapshot, 0, 0))), 'gleiche Spalte, ohne Meldung');
   mSnapshot.Cards[0].Workflow.Transitions := nil;
   Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.NoTransition)),
-    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, mSnapshot, 0, 1))));
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, True, mSnapshot, 0, 1))));
 end;
 
 procedure TAtlasBoardPlanTests.TransitionsOnlyWhenRejectedUnderStateMachine;
@@ -252,7 +306,150 @@ begin
   Assert.AreEqual(mSecond, mRun.Generation);
 end;
 
+{ TAtlasBoardLockTests }
+
+procedure TAtlasBoardLockTests.Setup;
+begin
+  FSaved := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  FStartAsks := 0;
+  FRights := TBoardTestRights.Create(ReadOnlyRights);
+  FSource := Default(TAtlasBoardLockSource);
+  FSource.Rights := FRights;
+  FSource.Target := YouTrackTarget;
+  LockStart('');
+end;
+
+procedure TAtlasBoardLockTests.TearDown;
+begin
+  TAtlasStrings.Language := FSaved;
+  FRights := nil;
+  FSource := Default(TAtlasBoardLockSource);
+end;
+
+procedure TAtlasBoardLockTests.LockStart(const AReason: string);
+var
+  mReason: string;
+begin
+  mReason := AReason;
+  FSource.StartLock :=
+    function(AIssue: TAtlasTrackerIssue): string
+    begin
+      Inc(FStartAsks);
+      Result := mReason;
+    end;
+end;
+
+function TAtlasBoardLockTests.LockOf(const AKey, AAuthor: string): TAtlasBoardCardLock;
+var
+  mCard: TAtlasBoardCard;
+begin
+  mCard := PlanCard(AKey, 'Offen');
+  mCard.Author := AAuthor;
+  Result := TAtlasBoardPlan.CardLock(FSource, mCard);
+end;
+
+procedure TAtlasBoardLockTests.MissingRightLocksAndReleases;
+begin
+  Assert.AreEqual('Kein Recht „Issue bearbeiten“ in ATL', LockOf('ATL-1', '').Change);
+  Assert.AreEqual('', LockOf('WEB-1', '').Change, 'anderes Projekt: unbekannt');
+  FRights.Rights := TAtlasTrackerRights.Unknown;
+  Assert.AreEqual('', LockOf('ATL-1', '').Change, 'wieder frei');
+end;
+
+procedure TAtlasBoardLockTests.WithoutServiceNothingIsLocked;
+begin
+  FSource.Rights := nil;
+  FSource.StartLock := nil;
+  Assert.AreEqual('', LockOf('ATL-1', '').Change);
+  Assert.AreEqual('', LockOf('ATL-1', '').Start);
+end;
+
+procedure TAtlasBoardLockTests.OwnIssuesStayFree;
+begin
+  FRights.Rights := OwnIssuesRights;
+  Assert.AreNotEqual('', LockOf('ATL-1', 'anna').Change, 'fremdes Issue');
+  Assert.AreEqual('', LockOf('ATL-1', 'marco').Change, 'eigenes Issue');
+  Assert.AreEqual('', LockOf('ATL-1', '').Change, 'Verfasser unbekannt');
+end;
+
+procedure TAtlasBoardLockTests.ProjectItemsAreNeverLocked;
+var
+  mCard: TAtlasBoardCard;
+  mLock: TAtlasBoardCardLock;
+begin
+  LockStart('gesperrt');
+  mCard := PlanCard('ATL-1', 'Offen');
+  mCard.ItemId := 'PVTI_1';
+  mLock := TAtlasBoardPlan.CardLock(FSource, mCard);
+  Assert.AreEqual('', mLock.Change);
+  Assert.AreEqual('', mLock.Start);
+end;
+
+procedure TAtlasBoardLockTests.ForeignCardsAreNeverLocked;
+var
+  mLock: TAtlasBoardCardLock;
+begin
+  LockStart('gesperrt');
+  FSource.Target := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'ATL', '');
+  Assert.AreNotEqual('', LockOf('#12', '').Change, 'eigenes Repository');
+  mLock := LockOf('owner/repo#12', '');
+  Assert.AreEqual('', mLock.Change);
+  Assert.AreEqual('', mLock.Start);
+end;
+
+procedure TAtlasBoardLockTests.StartFollowsItsOwnLock;
+begin
+  Assert.AreEqual('', LockOf('ATL-1', '').Start, 'lokal und frei');
+  LockStart('gesperrt');
+  Assert.AreEqual('gesperrt', LockOf('ATL-1', '').Start);
+  FRights.Rights := TAtlasTrackerRights.Unknown;
+  FStartAsks := 0;
+  Assert.AreEqual('', LockOf('ATL-1', '').Start, 'mit Recht frei');
+  Assert.AreEqual(0, FStartAsks, 'mit Recht nicht gefragt');
+  FRights.Rights := ReadOnlyRights;
+  FSource.StartLock := nil;
+  Assert.AreEqual('', LockOf('ATL-1', '').Start, 'ohne Frage frei');
+end;
+
+procedure TAtlasBoardLockTests.LocksPerCardAskStartOnce;
+var
+  mCards: TArray<TAtlasBoardCard>;
+  mLocks: TArray<TAtlasBoardCardLock>;
+begin
+  LockStart('gesperrt');
+  mCards := TArray<TAtlasBoardCard>.Create(PlanCard('ATL-1', ''), PlanCard('WEB-2', ''), PlanCard('ATL-3', ''),
+    PlanCard('ATL-4', ''));
+  mCards[3].ItemId := 'PVTI_4';
+  mLocks := TAtlasBoardPlan.CardLocks(FSource, mCards);
+  Assert.AreEqual(4, Integer(Length(mLocks)));
+  Assert.AreEqual('Kein Recht „Issue bearbeiten“ in ATL', mLocks[0].Change);
+  Assert.AreEqual('gesperrt', mLocks[0].Start);
+  Assert.AreEqual('', mLocks[1].Change);
+  Assert.AreEqual('', mLocks[1].Start);
+  Assert.AreEqual(mLocks[0].Change, mLocks[2].Change);
+  Assert.AreEqual('gesperrt', mLocks[2].Start);
+  Assert.AreEqual('', mLocks[3].Change);
+  Assert.AreEqual(1, FStartAsks, 'gleicher Grund: einmal fragen');
+  FRights.Rights := TAtlasTrackerRights.Unknown;
+  Assert.AreEqual('', TAtlasBoardPlan.CardLocks(FSource, mCards)[0].Change, 'wieder frei');
+end;
+
+procedure TAtlasBoardLockTests.MoveCheckWithoutRight;
+var
+  mSnapshot: TAtlasBoardSnapshot;
+begin
+  mSnapshot := PlanSnapshot;
+  Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.NoRight)),
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, False, mSnapshot, 0, 1))));
+  Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.NoRight)),
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(True, True, False, mSnapshot, 0, 2))), 'vor dem Workflow');
+  Assert.AreEqual(Integer(Ord(TAtlasBoardMoveCheck.Locked)),
+    Integer(Ord(TAtlasBoardPlan.MoveCheck(False, True, False, mSnapshot, 0, 1))), 'ohne Verbindung');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasBoardPlanTests);
+  TDUnitX.RegisterTestFixture(TAtlasBoardLockTests);
 
 end.
