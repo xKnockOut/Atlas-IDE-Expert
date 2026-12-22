@@ -85,6 +85,7 @@ uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Core.Modules.Registry;
@@ -223,12 +224,14 @@ begin
     procedure(AHandle: NativeUInt)
     begin
       TAtlasMainThread.CloseModule(AHandle);
+      TAtlasModuleTime.CloseModule(AHandle);
       TAtlasTimeLimit.ReleaseModule(AHandle);
     end;
   TAtlasModuleRegistry.OnModuleOpened :=
     procedure(AHandle: NativeUInt)
     begin
       TAtlasMainThread.OpenModule(AHandle);
+      TAtlasModuleTime.OpenModule(AHandle);
     end;
 end;
 

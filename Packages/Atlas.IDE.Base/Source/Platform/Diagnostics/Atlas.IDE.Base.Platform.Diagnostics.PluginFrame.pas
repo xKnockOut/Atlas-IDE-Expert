@@ -2,16 +2,19 @@
 /// Fußzeile.</summary>
 /// <remarks>
 /// Inhalt des Fensters „Atlas-Diagnose“, reine VCL: oben die
-/// Reiter Hauptthread, Server, Hintergrund, Hänger und Vervollständigung,
-/// darunter für die vier Reiter des Plugins die Leiste mit Belegung, Schwelle
-/// und Knöpfen (TAtlasDiagnosticBar) und unten die Fußzeile „Messung seit …“.
+/// Reiter Hauptthread, Hauptthread je Modul, Server, Hintergrund, Hänger und
+/// Vervollständigung, darunter für die Reiter des Plugins die Leiste mit
+/// Belegung, Schwelle und Knöpfen (TAtlasDiagnosticBar) und unten die Fußzeile
+/// „Messung seit …“.
 /// - Hauptthread: TAtlasMainThreadPage.
+/// - Hauptthread je Modul (#3925): TAtlasModulePage mit eigener Messung, eigenem
+///   Schalter und eigener Fußzeile; sie läuft auch ohne die Messung des Plugins.
 /// - Server, Hintergrund, Hänger: je eine Tabelle (TAtlasTablePage); unter den
 ///   Hängern der Knopf „Auswerten“ (#3636, AnalyzeButton), den die Einstellung
 ///   diagnostics.hangAnalysis ein- und ausblendet (ShowAnalyze).
 /// - Vervollständigung: der bisherige Inhalt (TAtlasTimingFrame, #479) mit
 ///   eigenen Knöpfen.
-/// Ist die Messung des Plugins aus, zeigen die vier Reiter nur einen Hinweis.
+/// Ist die Messung des Plugins aus, zeigen ihre vier Reiter nur einen Hinweis.
 /// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
 /// Ressource verlangt; aufgebaut wird im Code.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
@@ -31,6 +34,7 @@ uses
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
   Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage,
+  Atlas.IDE.Base.Platform.Diagnostics.ModulePage,
   Atlas.IDE.Base.Platform.Diagnostics.TimingFrame;
 
 type
@@ -41,6 +45,7 @@ type
     FFooter: TLabel;
     FOffNote: TLabel;
     FMain: TAtlasMainThreadPage;
+    FModules: TAtlasModulePage;
     FServer: TAtlasTablePage;
     FBackground: TAtlasTablePage;
     FHangs: TAtlasTablePage;
@@ -84,6 +89,8 @@ type
     property Bar: TAtlasDiagnosticBar read FBar;
     /// <summary>Reiter „Hauptthread“.</summary>
     property MainThread: TAtlasMainThreadPage read FMain;
+    /// <summary>Reiter „Hauptthread je Modul“.</summary>
+    property Modules: TAtlasModulePage read FModules;
     /// <summary>Reiter „Server“.</summary>
     property Server: TAtlasTablePage read FServer;
     /// <summary>Reiter „Hintergrund“.</summary>
@@ -138,6 +145,8 @@ begin
   FOffNote.Caption := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagPluginOff);
   FMain := TAtlasMainThreadPage.Create(Self);
   Place(FMain);
+  FModules := TAtlasModulePage.Create(Self);
+  Place(FModules);
   FServer := TAtlasTablePage.CreatePage(Self, False);
   FServer.Grid.SetColumns(TAtlasPluginGridRows.RequestColumns);
   Place(FServer);
@@ -167,6 +176,8 @@ begin
   case APage of
     TAtlasDiagnosticPage.MainThread:
       Result := FMain;
+    TAtlasDiagnosticPage.Modules:
+      Result := FModules;
     TAtlasDiagnosticPage.Server:
       Result := FServer;
     TAtlasDiagnosticPage.Background:
@@ -209,9 +220,10 @@ var
   mPage: TAtlasDiagnosticPage;
   mPluginPage: Boolean;
 begin
-  mPluginPage := FTabs.Active <> TAtlasDiagnosticPage.Completion;
-  // Leiste und Fußzeile gehören den Reitern des Plugins; die Vervollständigung hat eigene Knöpfe.
-  FBar.Visible := mPluginPage and FPluginOn;
+  mPluginPage := not (FTabs.Active in [TAtlasDiagnosticPage.Modules, TAtlasDiagnosticPage.Completion]);
+  // Leiste und Fußzeile gehören den Reitern des Plugins; die Vervollständigung hat eigene Knöpfe, die Module eine
+  // eigene Fußzeile.
+  FBar.Visible := FPluginOn and (FTabs.Active <> TAtlasDiagnosticPage.Completion);
   FFooter.Visible := mPluginPage and FPluginOn;
   FOffNote.Visible := mPluginPage and not FPluginOn;
   for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
@@ -259,6 +271,7 @@ begin
   FTabs.Colors := AColors;
   FBar.SetColors(AColors);
   FMain.SetColors(AColors);
+  FModules.SetColors(AColors);
   FServer.Grid.SetColors(AColors);
   FBackground.Grid.SetColors(AColors);
   FHangs.Grid.SetColors(AColors);
