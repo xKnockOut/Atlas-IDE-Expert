@@ -88,6 +88,9 @@ type
     /// <summary>Auch nach einem Fehlschlag fällt auf, dass Projekte fehlen.</summary>
     [Test]
     procedure ScriptDyingAfterFailureIsAnAbort;
+    /// <summary>Exit-Code 0, aber ein angekündigtes Projekt ohne Ergebnis: Abbruch statt „alles gebaut“.</summary>
+    [Test]
+    procedure ScriptWithoutAllResultsIsAnAbort;
     /// <summary>Ältere Fassungen des Skripts melden erst am Ende.</summary>
     [Test]
     procedure ScriptWithoutProgressIsRead;
@@ -717,6 +720,18 @@ begin
   GScene.ScriptExit := 1;
   Run;
   Assert.AreEqual('Prozess beendet', FReport.Error);
+end;
+
+procedure TCoreBackgroundBuildTests.ScriptWithoutAllResultsIsAnAbort;
+begin
+  WantIde;
+  GScene.Script := ['{"projects":["A.dproj","B.dproj"]}', '{"step":{"project":"A.dproj","ok":true,"seconds":4}}'];
+  Run;
+  Assert.IsFalse(FReport.Ok);
+  Assert.Contains(FReport.Error, 'Build-Ide.ps1');
+  GScene.Script := GScene.Script + ['{"step":{"project":"B.dproj","ok":true,"seconds":4}}'];
+  Run;
+  Assert.IsTrue(FReport.Ok, FReport.Error);
 end;
 
 procedure TCoreBackgroundBuildTests.ScriptWithoutProgressIsRead;

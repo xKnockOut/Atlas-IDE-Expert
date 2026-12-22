@@ -97,7 +97,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked, NoFolder,
-    NoInstallation);
+    NoInstallation, ResultsMissing);
 
 {$SCOPEDENUMS OFF}
 
@@ -114,7 +114,9 @@ const
     (De: '%s wird gerade schon gebaut (%s ist gesperrt)'; En: '%s is already being built (%s is locked)'),
     (De: 'Der Ordner %s lässt sich nicht beschreiben: %s'; En: 'The folder %s cannot be written: %s'),
     (De: 'Keine nutzbare Installation von %s gefunden (Version aus delphiVersion, sonst aus dem Projekt)';
-    En: 'No usable installation of %s found (version from delphiVersion, otherwise from the project)'));
+    En: 'No usable installation of %s found (version from delphiVersion, otherwise from the project)'),
+    (De: '%s meldete Ergebnisse für nur %d Projekte, angekündigt waren mehr';
+    En: '%s reported results for only %d projects but had announced more'));
 
   /// <summary>Endung einer Projektgruppe.</summary>
   cGroupExtension = '.groupproj';
@@ -197,6 +199,9 @@ type
     function LastWords(const ALog: TArray<string>; AExitCode: Integer): string;
     /// <summary>Weg 2: Tools/Build-Ide.ps1.</summary>
     procedure BuildInSecondIde;
+    /// <summary>Bricht ab, wenn das Skript mit dem Exit-Code AExitCode endete, ohne dass die gemeldeten Schritte den
+    /// ganzen Lauf zeigen; ohne Grund sähe er vollständig aus.</summary>
+    procedure JudgeScript(AExitCode: Integer);
     /// <summary>Aufruf des Skripts.</summary>
     function ScriptRequest: TCompilerRequest;
     /// <summary>Merkt eine Zeile der Konsole.</summary>
@@ -643,10 +648,23 @@ begin
   begin
     FReport.TakeResult(string.Join(#10, FConsole));
   end;
-  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte; ohne Grund sähe er vollständig aus.
-  if (FReport.Error = '') and ((FReport.Count = 0) or ((mExitCode <> 0) and (FReport.Ok or not FReport.Complete))) then
+  if FReport.Error = '' then
   begin
-    FReport.Fail(LastWords(nil, mExitCode));
+    JudgeScript(mExitCode);
+  end;
+end;
+
+procedure TBuildJob.JudgeScript(AExitCode: Integer);
+begin
+  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte.
+  if (FReport.Count = 0) or ((AExitCode <> 0) and (FReport.Ok or not FReport.Complete)) then
+  begin
+    FReport.Fail(LastWords(nil, AExitCode));
+  end
+  else if not FReport.Complete then
+  begin
+    // Ein eigenes Skript kann mit 0 enden, obwohl angekündigte Projekte fehlen.
+    FReport.Fail(cTexts[TBackgroundBuildText.ResultsMissing].Fmt([FRequest.Script, FReport.Count]));
   end;
 end;
 
