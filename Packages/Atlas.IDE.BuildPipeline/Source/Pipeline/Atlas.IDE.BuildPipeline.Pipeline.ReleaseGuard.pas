@@ -75,6 +75,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
@@ -116,12 +117,13 @@ type
       'release-stack-frames', 'release-assertions', 'release-range-checks', 'release-overflow-checks',
       'release-optimization', 'release-debug-dcus', 'release-runtime-packages', 'release-memory-leaks',
       'release-debug-units', 'release-version-info', 'release-version-matches', 'release-output-folder',
-      'release-dpi-aware', 'release-map-file', 'release-sbom');
+      'release-dpi-aware', 'release-map-file', 'release-sbom', cReleaseBuildEventsRule);
     /// <summary>Name der Option in den Projektoptionen je Verstoß (für Meldung und Protokoll).</summary>
     cOptionNames: array[TAtlasReleaseIssue] of string = ('DCC_Define', 'DCC_DebugInformation', 'DCC_DebugInfoInExe',
       'DCC_GenerateStackFrames', 'DCC_AssertionsAtRuntime', 'DCC_RangeChecking', 'DCC_IntegerOverflowCheck',
       'DCC_Optimize', 'DCC_DebugDCUs', 'UsePackages', 'ReportMemoryLeaksOnShutdown', 'uses', 'VerInfo_IncludeVerInfo',
-      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile', 'build.sbom');
+      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile', 'build.sbom',
+      'BuildEvents', 'BuildEvents', 'BuildEvents');
     /// <summary>DPI-Modus, der als bewusst gilt, und der Name der Vorlage der IDE für das Manifest (#2642).</summary>
     cPerMonitorV2 = 'PerMonitorV2';
     cDefaultManifest = 'default_app.manifest';

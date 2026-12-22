@@ -43,6 +43,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.BuildEvents,
   Atlas.Text.Wildcards,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
@@ -71,152 +72,21 @@ const
 {$SCOPEDENUMS OFF}
 
 const
-  cEvents: array[0..2] of string = ('PreBuildEvent', 'PreLinkEvent', 'PostBuildEvent');
   cCaseAbsolutePath = 'absolute-path';
   cCaseSingleConfiguration = 'single-configuration';
   cCaseUncheckedCommand = 'unchecked-command';
-  /// <summary>Befehle, deren Fehler sonst unbemerkt bleibt (Datei fehlt, Bau trotzdem grün).</summary>
-  cFileCommands: array[0..5] of string = ('copy', 'xcopy', 'del', 'erase', 'move', 'robocopy');
-  /// <summary>Zeichen vor einem Pfad: Anfang eines Arguments.</summary>
-  cPathStarts = [' ', #9, '"', '''', '=', '(', ',', ';', '<', '>'];
-  /// <summary>Länge von "C:\" bzw. "\\s".</summary>
-  cPathPrefixLength = 3;
-
-/// <summary>Beginnt an AIndex von AText ein Laufwerkspfad ("C:\", "C:/") oder ein UNC-Pfad ("\\server")?</summary>
-function IsAbsoluteAt(const AText: string; AIndex: Integer): Boolean;
-var
-  mFirst: Char;
-begin
-  if (AIndex + cPathPrefixLength - 1 > Length(AText)) or ((AIndex > 1) and not CharInSet(AText[AIndex - 1],
-    cPathStarts)) then
-  begin
-    Exit(False);
-  end;
-  mFirst := AText[AIndex];
-  if CharInSet(mFirst, ['A'..'Z', 'a'..'z']) and (AText[AIndex + 1] = ':') then
-  begin
-    Exit(CharInSet(AText[AIndex + 2], ['\', '/']));
-  end;
-  Result := (mFirst = '\') and (AText[AIndex + 1] = '\') and CharInSet(AText[AIndex + 2],
-    ['A'..'Z', 'a'..'z', '0'..'9']);
-end;
-
-/// <summary>Der Pfad ab AIndex von AText: in Anführungszeichen bis zum schließenden, sonst bis zum Leerraum.
-/// </summary>
-function PathAt(const AText: string; AIndex: Integer): string;
-var
-  mEnd: Integer;
-  mQuoted: Boolean;
-begin
-  mQuoted := (AIndex > 1) and (AText[AIndex - 1] = '"');
-  mEnd := AIndex;
-  while (mEnd <= Length(AText)) and (AText[mEnd] <> '"') and (mQuoted or not CharInSet(AText[mEnd],
-    [' ', #9, #13, #10])) do
-  begin
-    Inc(mEnd);
-  end;
-  Result := Copy(AText, AIndex, mEnd - AIndex);
-end;
 
 /// <summary>Absolute Pfade im Befehl ACommand außerhalb des Ordners AFolder.</summary>
 function ForeignPaths(const ACommand, AFolder: string): TArray<string>;
 var
-  mIndex: Integer;
   mPath: string;
 begin
   Result := nil;
-  for mIndex := 1 to Length(ACommand) do
+  for mPath in TBuildEventScan.AbsolutePaths(ACommand) do
   begin
-    if not IsAbsoluteAt(ACommand, mIndex) then
-    begin
-      Continue;
-    end;
-    mPath := PathAt(ACommand, mIndex);
     if TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(AFolder, mPath)) then
     begin
       Result := Result + [mPath];
-    end;
-  end;
-end;
-
-/// <summary>Leerzeile, rem- oder ::-Kommentar?</summary>
-function IsBlankLine(const ALine: string): Boolean;
-begin
-  Result := (ALine = '') or StartsStr('::', ALine) or SameText(ALine, 'rem') or StartsText('rem ', ALine);
-end;
-
-/// <summary>Befehlswort der Zeile ALine in Kleinschreibung, ohne führendes @ und ohne .exe.</summary>
-function CommandWord(const ALine: string): string;
-var
-  mEnd: Integer;
-begin
-  Result := LowerCase(ALine);
-  if StartsStr('@', Result) then
-  begin
-    Result := TrimLeft(Copy(Result, 2, MaxInt));
-  end;
-  mEnd := Pos(' ', Result);
-  if mEnd > 0 then
-  begin
-    Result := Copy(Result, 1, mEnd - 1);
-  end;
-  if EndsStr('.exe', Result) then
-  begin
-    Result := Copy(Result, 1, Length(Result) - Length('.exe'));
-  end;
-end;
-
-/// <summary>Index der nächsten Zeile mit Befehl nach AIndex in ALines; -1 ohne.</summary>
-function NextCommand(const ALines: TArray<string>; AIndex: Integer): Integer;
-begin
-  Result := AIndex + 1;
-  while (Result <= High(ALines)) and IsBlankLine(ALines[Result]) do
-  begin
-    Inc(Result);
-  end;
-  if Result > High(ALines) then
-  begin
-    Result := -1;
-  end;
-end;
-
-/// <summary>Ist der Befehl in Zeile AIndex von ALines ungeprüft? ALastCounts: Der Rückgabewert des letzten Befehls
-/// bricht den Bau nicht ab.</summary>
-function IsUnchecked(const ALines: TArray<string>; AIndex: Integer; ALastCounts: Boolean): Boolean;
-var
-  mNext: Integer;
-begin
-  if Pos('||', ALines[AIndex]) > 0 then
-  begin
-    Exit(False);
-  end;
-  mNext := NextCommand(ALines, AIndex);
-  if mNext < 0 then
-  begin
-    Exit(ALastCounts);
-  end;
-  Result := not ContainsText(ALines[mNext], 'errorlevel');
-end;
-
-/// <summary>Ungeprüfte Dateibefehle in ACommand als Befehlswort und Zeile (ab 1).</summary>
-function UncheckedCommands(const ACommand: string; ALastCounts: Boolean): TArray<TPair<string, Integer>>;
-var
-  mLines: TArray<string>;
-  mIndex: Integer;
-  mWord: string;
-begin
-  Result := nil;
-  mLines := StringReplace(ACommand, #13, '', [rfReplaceAll]).Split([#10]);
-  for mIndex := 0 to High(mLines) do
-  begin
-    mLines[mIndex] := Trim(mLines[mIndex]);
-  end;
-  for mIndex := 0 to High(mLines) do
-  begin
-    mWord := CommandWord(mLines[mIndex]);
-    if (IndexStr(mWord, cFileCommands) >= 0) and IsUnchecked(mLines, mIndex, ALastCounts) then
-    begin
-      Result := Result + [TPair<string, Integer>.Create(mWord, mIndex + 1)];
     end;
   end;
 end;
@@ -240,8 +110,8 @@ end;
 /// CancelOnError false)?</summary>
 function IgnoresExitCode(const AProject: TProjectInfo; const AEvent: string): Boolean;
 begin
-  Result := SameText(Trim(TProjectPaths.PropertyOf(AProject, AEvent + 'IgnoreExitCode')), 'true') or
-    SameText(Trim(TProjectPaths.PropertyOf(AProject, AEvent + 'CancelOnError')), 'false');
+  Result := TBuildEventScan.IgnoresExitCode(TProjectPaths.PropertyOf(AProject, AEvent +
+    TBuildEventScan.cIgnoreExitCode), TProjectPaths.PropertyOf(AProject, AEvent + TBuildEventScan.cCancelOnError));
 end;
 
 type
@@ -308,7 +178,7 @@ end;
 procedure TBuildEventCheck.CheckTarget(const AProject: TProjectInfo; const AEvent: string);
 var
   mCommand, mOrigin, mPath: string;
-  mCommandLine: TPair<string, Integer>;
+  mCommandLine: TBuildEventCommand;
 begin
   mCommand := Trim(TProjectPaths.PropertyOf(AProject, AEvent));
   if (mCommand = '') or Ignored(AProject, AEvent) then
@@ -325,9 +195,9 @@ begin
   end;
   if Enabled(cCaseUncheckedCommand) then
   begin
-    for mCommandLine in UncheckedCommands(mCommand, IgnoresExitCode(AProject, AEvent)) do
+    for mCommandLine in TBuildEventScan.UncheckedCommands(mCommand, IgnoresExitCode(AProject, AEvent)) do
     begin
-      Add(cTexts[TBuildEventText.Unchecked].Fmt([AEvent, mOrigin, mCommandLine.Key, mCommandLine.Value]));
+      Add(cTexts[TBuildEventText.Unchecked].Fmt([AEvent, mOrigin, mCommandLine.Name, mCommandLine.Line]));
     end;
   end;
 end;
@@ -377,7 +247,7 @@ var
 begin
   mByKey := TDictionary<string, string>.Create;
   try
-    for mEvent in cEvents do
+    for mEvent in TBuildEventScan.cEvents do
     begin
       for mPlatform in AProject.Platforms do
       begin
@@ -431,8 +301,8 @@ begin
     Exit;
   end;
   mCheck := Default(TBuildEventCheck);
-  mCheck.Targets := ReadBuildTargets(mProjectFile, mProjectText, TArray<string>.Create(cEvents[0], cEvents[1],
-    cEvents[2]));
+  mCheck.Targets := ReadBuildTargets(mProjectFile, mProjectText, TArray<string>.Create(TBuildEventScan.cEvents[0],
+    TBuildEventScan.cEvents[1], TBuildEventScan.cEvents[2]));
   mCheck.Folder := TProjectPaths.DirectoryOf(mProjectFile);
   mCheck.Cases := TRuleOptions.Strings(AContext.Options, 'cases', TArray<string>.Create(cCaseAbsolutePath,
     cCaseSingleConfiguration, cCaseUncheckedCommand));
@@ -443,7 +313,7 @@ begin
   try
     for mTarget in mCheck.Targets do
     begin
-      for mEvent in cEvents do
+      for mEvent in TBuildEventScan.cEvents do
       begin
         mCheck.CheckTarget(mTarget, mEvent);
       end;

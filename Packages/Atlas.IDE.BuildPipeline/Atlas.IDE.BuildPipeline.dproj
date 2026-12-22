@@ -111,6 +111,7 @@
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Compare.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource.pas"/>
+        <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.Gate.pas"/>
         <DCCReference Include="Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.GateOverride.pas"/>
