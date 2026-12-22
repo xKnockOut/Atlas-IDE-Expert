@@ -294,6 +294,8 @@ function TAtlasStartProfileFlow.SaveCurrent(const AProject, AName: string): TAtl
 var
   mOptions: TAtlasStartOptions;
   mState: TAtlasStartProfileState;
+  mProfile: TAtlasStartProfile;
+  mIndex: Integer;
 begin
   if Trim(AName) = '' then
   begin
@@ -307,7 +309,16 @@ begin
   end;
   Result := TAtlasStartProfileResult.Make(TAtlasStartProfileOutcome.Saved, Trim(AName));
   mState := TAtlasStartProfiles.Load(FAccess.Folder, AProject);
-  TAtlasStartProfiles.PutPersonal(mState, TAtlasStartProfiles.ProfileFromOptions(AName, mOptions));
+  mProfile := TAtlasStartProfiles.ProfileFromOptions(AName, mOptions);
+  mIndex := mState.IndexOf(mProfile.Name);
+  if mIndex >= 0 then
+  begin
+    // Diese Angaben kennen die Startoptionen der IDE nicht.
+    mProfile.Before := mState.Profiles[mIndex].Before;
+    mProfile.After := mState.Profiles[mIndex].After;
+    mProfile.LogFiles := mState.Profiles[mIndex].LogFiles;
+  end;
+  TAtlasStartProfiles.PutPersonal(mState, mProfile);
   Save(mState, Result);
 end;
 

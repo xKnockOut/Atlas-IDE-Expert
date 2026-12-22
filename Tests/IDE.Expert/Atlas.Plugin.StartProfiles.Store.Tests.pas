@@ -239,6 +239,8 @@ begin
   mItem.Environment := TAtlasStartProfiles.DecodeEnvironment('MODUS=test;LEER=');
   mItem.Before := 'Testdaten laden';
   mItem.After := 'Protokolle "einsammeln"';
+  mItem.LogFiles := TArray<string>.Create('$(OUTPUTDIR)\kasse.log', 'C:\Log\b.log');
+  mState.LogFiles := TArray<string>.Create('ohne "Profil".log');
   mState.Profiles := [mItem, Profile('Zweites', '')];
   mState.HasOriginal := True;
   mState.Original.Parameters := '-alt';
@@ -260,6 +262,11 @@ begin
   Assert.AreEqual('Protokolle "einsammeln"', mBack.Profiles[0].After);
   Assert.AreEqual('', mBack.Profiles[1].Before);
   Assert.AreEqual('', mBack.Profiles[1].After);
+  // Logdateien (#4002) je Profil und ohne Profil; ohne Logdatei steht kein Schlüssel in der Datei.
+  Assert.AreEqual('$(OUTPUTDIR)\kasse.log|C:\Log\b.log', string.Join('|', mBack.Profiles[0].LogFiles));
+  Assert.AreEqual(0, Integer(Length(mBack.Profiles[1].LogFiles)));
+  Assert.AreEqual('ohne "Profil".log', string.Join('|', mBack.LogFiles));
+  Assert.DoesNotContain(TAtlasStartProfiles.ToJson(TAtlasStartProfiles.Empty(cProject)), 'logFiles');
   Assert.IsTrue(mBack.HasOriginal);
   Assert.AreEqual('-alt', mBack.Original.Parameters);
   Assert.AreEqual('A=1;$(Debugger_EnvVars)', mBack.Original.Environment);

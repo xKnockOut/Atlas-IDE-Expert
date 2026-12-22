@@ -2379,6 +2379,9 @@ Atlas.IDE.Debugger.Debug.KnownErrors.Tests
 Atlas.IDE.Debugger.Debug.ProfilerFlow.Tests
 Atlas.IDE.Debugger.Debug.MethodGroupFlow.Tests
 Atlas.IDE.Debugger.Debug.EventLogFlow.Tests
+Atlas.IDE.Debugger.Debug.EventSites.Tests
+Atlas.IDE.Debugger.Debug.LogTail.Tests
+Atlas.IDE.Debugger.Debug.Hosting.LogReader.Tests
 Atlas.IDE.Debugger.Debug.PinsFlow.Tests
 Atlas.IDE.Debugger.Debug.EditValueFlow.Tests
 Atlas.IDE.Debugger.Debug.CallStackFlow.Tests
@@ -2604,6 +2607,7 @@ Atlas.Plugin.Diagnostics.ThreadList.Tests
 Atlas.Plugin.Lsp.BackgroundRequest.Tests
 Atlas.Plugin.Projects.Summary.Tests
 Atlas.Plugin.StartProfiles.Store.Tests
+Atlas.Plugin.StartProfiles.LogFiles.Tests
 Shell.Composition.ChangedLines.Tests
 Atlas.IDE.Welcome.Page.Setup.Tests
 Atlas.IDE.Tracker.Issues.MyIssues.Tests

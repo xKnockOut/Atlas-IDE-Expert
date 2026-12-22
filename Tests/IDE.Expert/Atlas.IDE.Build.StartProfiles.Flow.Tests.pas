@@ -44,6 +44,8 @@ type
     [Test]
     procedure SaveCurrentAddsPersonalProfile;
     [Test]
+    procedure SaveCurrentKeepsWhatTheIdeDoesNotKnow;
+    [Test]
     procedure ReplacePersonalKeepsProfilesHiddenByTeamAndFollowsActive;
     [Test]
     procedure StatusNamesActiveAndMissingProfile;
@@ -264,6 +266,35 @@ begin
     Assert.AreEqual('-vorher', mEntries[1].Profile.Parameters);
     Assert.AreEqual('', mFlow.ActiveName(cProject), 'erst Activate macht es aktiv');
     Assert.AreEqual(0, Integer(Length(mFlow.Profiles(''))), 'ohne Projekt');
+  finally
+    mFlow.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileFlowTests.SaveCurrentKeepsWhatTheIdeDoesNotKnow;
+var
+  mFlow: TAtlasStartProfileFlow;
+  mState: TAtlasStartProfileState;
+  mProfile: TAtlasStartProfile;
+begin
+  mFlow := NewFlow;
+  try
+    mState := TAtlasStartProfiles.Load(FFolder, cProject);
+    mProfile := Default(TAtlasStartProfile);
+    mProfile.Name := 'Lokal';
+    mProfile.Parameters := '-alt';
+    mProfile.Before := 'prüfen.cmd';
+    mProfile.After := 'aufräumen.cmd';
+    mProfile.LogFiles := TArray<string>.Create('Logs\app.log');
+    TAtlasStartProfiles.PutPersonal(mState, mProfile);
+    TAtlasStartProfiles.Save(FFolder, mState);
+    mFlow.SaveCurrent(cProject, 'lokal');
+    mState := TAtlasStartProfiles.Load(FFolder, cProject);
+    Assert.AreEqual(1, Integer(Length(mState.Profiles)), 'gleichnamig: ersetzt');
+    Assert.AreEqual('-vorher', mState.Profiles[0].Parameters, 'aus den Startoptionen der IDE');
+    Assert.AreEqual('prüfen.cmd', mState.Profiles[0].Before);
+    Assert.AreEqual('aufräumen.cmd', mState.Profiles[0].After);
+    Assert.AreEqual('Logs\app.log', string.Join('|', mState.Profiles[0].LogFiles));
   finally
     mFlow.Free;
   end;

@@ -28,7 +28,8 @@ unit Atlas.WinBase.Files;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Classes;
 
 type
   TAtlasSharedRead = record
@@ -40,6 +41,10 @@ type
     /// <summary>Wie ReadAllBytes, aber ohne Ausnahme: False (ABytes leer), wenn die Datei fehlt, gesperrt oder
     /// nicht lesbar ist.</summary>
     class function TryReadAllBytes(const AFileName: string; out ABytes: TBytes): Boolean; static;
+    /// <summary>Öffnet die Datei zum Lesen und teilt Lesen, Schreiben und Löschen, damit ihr Schreiber sie weiter
+    /// öffnen und umbenennen kann (Logdateien). Freigeben schließt sie; nil, wenn sie fehlt oder gesperrt ist.
+    /// </summary>
+    class function OpenStream(const AFileName: string): TStream; static;
   end;
 
 {$SCOPEDENUMS ON}
@@ -91,13 +96,25 @@ implementation
 
 uses
   Winapi.Windows,
-  System.Classes,
   System.RTLConsts;
 
 function OpenShared(const AFileName: string): THandle;
 begin
   Result := CreateFile(PChar(AFileName), GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE,
     nil, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL or FILE_FLAG_SEQUENTIAL_SCAN, 0);
+end;
+
+type
+  /// <summary>Lesender Strom über ein eigenes Handle.</summary>
+  TSharedReadStream = class(THandleStream)
+  public
+    destructor Destroy; override;
+  end;
+
+destructor TSharedReadStream.Destroy;
+begin
+  CloseHandle(Handle);
+  inherited Destroy;
 end;
 
 /// <summary>Liest die offene Datei AHandle ganz; False (ABytes leer) bei einem Lesefehler. Schließt AHandle nicht.
@@ -492,6 +509,18 @@ begin
   if not mRead then
   begin
     raise EReadError.CreateRes(@SReadError);
+  end;
+end;
+
+class function TAtlasSharedRead.OpenStream(const AFileName: string): TStream;
+var
+  mHandle: THandle;
+begin
+  Result := nil;
+  mHandle := OpenShared(AFileName);
+  if mHandle <> INVALID_HANDLE_VALUE then
+  begin
+    Result := TSharedReadStream.Create(mHandle);
   end;
 end;
 
