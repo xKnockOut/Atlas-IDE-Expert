@@ -64,15 +64,16 @@ type
     /// <summary>Nimmt einen Stand auf und liefert seine Kennung. FileCount setzt erst CountFiles.</summary>
     class function AddEntry(var AIndex: TAtlasLocalHistoryIndex; AKind: TAtlasLocalHistoryKind; const AText: string;
       const ATimeUtc: TDateTime): Integer; static;
-    /// <summary>Nimmt AVersion der Datei AFileName auf, hinter allen, die nicht später gelten.</summary>
-    class procedure AddVersion(var AIndex: TAtlasLocalHistoryIndex; const AFileName: string;
+    /// <summary>Nimmt die Datei AFileName, die in AIndex.Files noch fehlt, ohne Version auf und liefert ihre Stelle.
+    /// </summary>
+    class function AddFile(var AIndex: TAtlasLocalHistoryIndex; const AFileName: string): Integer; static;
+    /// <summary>Nimmt AVersion der Datei mit der Stelle AFile auf, hinter allen, die nicht später gelten.</summary>
+    class procedure AddVersion(var AIndex: TAtlasLocalHistoryIndex; AFile: Integer;
       const AVersion: TAtlasLocalHistoryVersion); static;
     /// <summary>Merkt an der jüngsten Version der Datei mit der Stelle AFile die Schreibzeit ASeenUtc.</summary>
     class procedure SetSeen(var AIndex: TAtlasLocalHistoryIndex; AFile: Integer; const ASeenUtc: TDateTime); static;
     /// <summary>Setzt FileCount aller Stände.</summary>
     class procedure CountFiles(var AIndex: TAtlasLocalHistoryIndex); static;
-    /// <summary>Stelle der Datei AFileName in AIndex.Files; -1 ohne.</summary>
-    class function FindFile(const AIndex: TAtlasLocalHistoryIndex; const AFileName: string): Integer; static;
     /// <summary>Jüngste Version auf der Platte, also ohne Puffertexte; False ohne.</summary>
     class function TryNewest(const AFile: TAtlasLocalHistoryFile;
       out AVersion: TAtlasLocalHistoryVersion): Boolean; static;
@@ -311,12 +312,14 @@ var
   mAt: Integer;
 begin
   Result := Normalized(ATimeUtc);
-  for mAt := 0 to High(AIndex.Entries) do
+  mAt := FirstFrom(AIndex.Entries, Result);
+  while (mAt < Length(AIndex.Entries)) and (AIndex.Entries[mAt].TimeUtc <= Result) do
   begin
     if AIndex.Entries[mAt].TimeUtc = Result then
     begin
       Result := TimeOf(MillisecondsOf(Result) + 1);
     end;
+    Inc(mAt);
   end;
 end;
 
@@ -386,24 +389,24 @@ begin
   Result := mEntry.Id;
 end;
 
-class procedure TAtlasLocalHistoryModel.AddVersion(var AIndex: TAtlasLocalHistoryIndex; const AFileName: string;
+class function TAtlasLocalHistoryModel.AddFile(var AIndex: TAtlasLocalHistoryIndex;
+  const AFileName: string): Integer;
+begin
+  Result := Length(AIndex.Files);
+  SetLength(AIndex.Files, Result + 1);
+  AIndex.Files[Result].FileName := AFileName;
+end;
+
+class procedure TAtlasLocalHistoryModel.AddVersion(var AIndex: TAtlasLocalHistoryIndex; AFile: Integer;
   const AVersion: TAtlasLocalHistoryVersion);
 var
-  mFile: Integer;
   mVersions: TArray<TAtlasLocalHistoryVersion>;
 begin
-  mFile := FindFile(AIndex, AFileName);
-  if mFile < 0 then
-  begin
-    SetLength(AIndex.Files, Length(AIndex.Files) + 1);
-    mFile := High(AIndex.Files);
-    AIndex.Files[mFile].FileName := AFileName;
-  end;
   // Eigene Liste: Die alte kann noch jemand lesen.
-  mVersions := Copy(AIndex.Files[mFile].Versions);
+  mVersions := Copy(AIndex.Files[AFile].Versions);
   SetLength(mVersions, Length(mVersions) + 1);
   PlaceVersion(mVersions, High(mVersions), AVersion);
-  AIndex.Files[mFile].Versions := mVersions;
+  AIndex.Files[AFile].Versions := mVersions;
 end;
 
 class procedure TAtlasLocalHistoryModel.SetSeen(var AIndex: TAtlasLocalHistoryIndex; AFile: Integer;
@@ -439,16 +442,6 @@ begin
     end;
   finally
     mOwnership.Free;
-  end;
-end;
-
-class function TAtlasLocalHistoryModel.FindFile(const AIndex: TAtlasLocalHistoryIndex;
-  const AFileName: string): Integer;
-begin
-  Result := High(AIndex.Files);
-  while (Result >= 0) and not SameText(AIndex.Files[Result].FileName, AFileName) do
-  begin
-    Dec(Result);
   end;
 end;
 

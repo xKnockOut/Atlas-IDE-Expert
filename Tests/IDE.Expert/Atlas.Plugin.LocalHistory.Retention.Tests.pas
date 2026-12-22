@@ -55,6 +55,8 @@ type
     [Test]
     procedure RemainingEntriesListOnlyTheirOwnFiles;
     [Test]
+    procedure OnlyASuccessorKeepsTheTimeOfARemovedMark;
+    [Test]
     procedure BufferTextGoesWithItsMark;
     [Test]
     procedure GoneFileDisappearsWithItsLastContent;
@@ -286,6 +288,23 @@ begin
   Assert.AreEqual('3:1 4:3', Entries);
   Tidy(10 * cDay);
   Assert.AreEqual('3:1 4:3', Entries, 'zweites Aufräumen');
+end;
+
+procedure TAtlasLocalHistoryRetentionTests.OnlyASuccessorKeepsTheTimeOfARemovedMark;
+begin
+  FRules.Days := 7;
+  FSample.Version('A.pas', 1, 'a');
+  FSample.Entry(1, TAtlasLocalHistoryKind.BuildOk);
+  FSample.Version('B.pas', 29 * cDay, 'b');
+  FSample.Entry(29 * cDay, TAtlasLocalHistoryKind.Own);
+  FSample.Version('C.pas', 29 * cDay + 1, 'c');
+  FSample.Entry(29 * cDay + 1, TAtlasLocalHistoryKind.BuildOk);
+  FSample.Entry(29 * cDay + 2, TAtlasLocalHistoryKind.Saved);
+  Tidy(30 * cDay);
+  Assert.AreEqual('2:1 3:1 4:0', Entries, 'A gehörte zur entfernten Marke');
+  Assert.IsTrue(FSample.Index.Entries[0].SinceUtc = TLocalHistorySample.At(1));
+  Assert.IsTrue(FSample.Index.Entries[1].SinceUtc = 0, 'nächste Marke');
+  Assert.IsTrue(FSample.Index.Entries[2].SinceUtc = 0, 'nächster einfacher Stand');
 end;
 
 procedure TAtlasLocalHistoryRetentionTests.BufferTextGoesWithItsMark;

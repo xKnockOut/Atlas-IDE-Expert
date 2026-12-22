@@ -8,8 +8,12 @@
 ///   Version (zurückkopierte Fassung), oder sie liegt nicht nach dem letzten Stand, zu dem die Datei noch anders aussah
 ///   (dasselbe, oder ein Dateisystem mit ganzen Sekunden). Ältere Stände ändern sich so nie im Nachhinein.
 /// - Eine unbekannte Datei kann dagegen vor den letzten Stand gehören: Ihr Speichern kam nach dem Build an.
-/// - Eine Marke mit eigener Zeit (im Hintergrund gesetzt) übergeht Dateien, die danach geschrieben sind; deren
-///   Speichern meldet die IDE selbst.
+/// - Eine Marke mit eigener Zeit (im Hintergrund gesetzt) übergeht Dateien, die seitdem geschrieben sind; deren
+///   Speichern meldet die IDE selbst, sonst findet es die nächste Marke. Seitdem gelöschte fehlen erst nach der Marke:
+///   Wann eine Datei gelöscht wurde, zeigt nur die Schreibzeit ihres Ordners.
+/// - Eine unbekannte Datei ist beim ersten Blick keine Änderung, außer eine frühere Marke hat einen anderen Puffertext
+///   von ihr: Dann ist sie seitdem geändert.
+/// - Liegt der letzte Stand nach jetzt, ist die Uhr zurückgestellt. Neues kommt dann gleich hinter ihn.
 /// - Der Stempel aus Schreibzeit und Größe wird vor dem Lesen genommen: Schreibt jemand dazwischen, passt er beim
 ///   nächsten Mal nicht, und die Datei wird noch einmal gelesen.
 /// - Fehlt der ganze Ordner (abgezogenes Laufwerk), gilt keine Datei als gelöscht.
@@ -20,6 +24,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.LocalHistory.Contents,
   Atlas.Plugin.LocalHistory.Filter;
@@ -57,25 +62,41 @@ type
     /// <summary>Ablage der Inhalte; gehört dem Aufrufer.</summary>
     FContents: TAtlasLocalHistoryContents;
     FFilter: TAtlasLocalHistoryFilter;
-    /// <summary>Zeit, zu der eine Änderung auffällt: die der Marke, sonst jetzt.</summary>
+    /// <summary>Stelle jeder Datei in FIndex.Files unter ihrem Namen in Kleinbuchstaben: Bei tausenden Dateien wäre
+    /// eine Suche durch die Liste je Datei zu langsam.</summary>
+    FPlaces: TDictionary<string, Integer>;
+    /// <summary>Zeit, zu der eine Änderung auffällt: die der Marke, sonst jetzt; nach einer zurückgestellten Uhr gleich
+    /// hinter dem letzten Stand.</summary>
     FFoundUtc: TDateTime;
     FChanged: Boolean;
+    /// <summary>Stelle der Datei AFileName in FIndex.Files; -1 ohne.</summary>
+    function FindFile(const AFileName: string): Integer;
+    /// <summary>Kommt die Marke erst nach ihrer Zeit an? Dann kann sich seitdem etwas geändert haben.</summary>
+    function IsLate: Boolean;
     /// <summary>Jüngste Version der Datei AFileName auf der Platte; False, wenn der Verlauf keine kennt.</summary>
     function TryKnown(const AFileName: string; out AVersion: TAtlasLocalHistoryVersion): Boolean;
-    /// <summary>Zeit, ab der ein neuer Zustand der Datei AFileName mit der Schreibzeit AWriteUtc gilt.</summary>
-    function StartOf(const AFileName: string; const AWriteUtc: TDateTime): TDateTime;
+    /// <summary>Zeit, ab der ein neuer Zustand der Datei AFileName mit der Schreibzeit AWriteUtc gilt; AFoundUtc, wenn
+    /// die nicht stimmen kann.</summary>
+    function StartOf(const AFileName: string; const AWriteUtc, AFoundUtc: TDateTime): TDateTime;
     /// <summary>Liest den Text der Datei; False, wenn sie nicht lesbar, zu groß oder kein Text ist.</summary>
     class function TryReadText(const AFileName: string; out ABytes: TBytes): Boolean; static;
     /// <summary>Legt ABytes ab und liefert eine Version damit, noch ohne Zeiten.</summary>
     function VersionOf(const AHash: string; const ABytes: TBytes): TAtlasLocalHistoryVersion;
+    /// <summary>Hat eine Marke vor AVersion einen anderen Puffertext der Datei AFileName, von der der Verlauf sonst
+    /// nichts kennt?</summary>
+    function DiffersFromBuffer(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion): Boolean;
     /// <summary>Nimmt AVersion auf.</summary>
     procedure Add(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion);
     /// <summary>Hält die Datei AFileName fest, wenn sie anders ist als bekannt, und liefert die Zeit der neuen Version;
-    /// 0 ohne. ABaseline: Ist die Datei noch unbekannt, ist das ihr Ausgangsstand.</summary>
+    /// 0 ohne. ABaseline: Ist die Datei noch unbekannt, ist das ihr Ausgangsstand, außer nach DiffersFromBuffer.
+    /// </summary>
     function Take(const AFileName: string; const AStamp: TAtlasLocalHistoryStamp; ABaseline: Boolean): TDateTime;
     /// <summary>Wie Take für eine Datei, die nicht als gespeichert gemeldet ist: nur mit neuem Stempel und nicht, wenn
-    /// sie nach der Zeit der Marke geschrieben ist.</summary>
+    /// sie seit der Zeit der Marke geschrieben ist.</summary>
     function Refresh(const AFileName: string): TDateTime;
+    /// <summary>Kann es die fehlende Datei AFileName zur Zeit der verspäteten Marke noch gegeben haben? Ja, wenn sich
+    /// ihr Ordner seitdem geändert hat; AGoneUtc ist dann der Zeitpunkt, sonst die Zeit der Marke.</summary>
+    function IsGoneLater(const AFileName: string; out AGoneUtc: TDateTime): Boolean;
     /// <summary>Vermerkt, dass es die bekannte Datei AFileName nicht mehr gibt.</summary>
     procedure TakeDeleted(const AFileName: string);
     /// <summary>Gleicht alle bekannten Dateien mit der Platte ab.</summary>
@@ -132,6 +153,9 @@ const
   cMillisecond = 1 / MSecsPerDay;
   /// <summary>Unit und Formular eines Speicherns liegen höchstens so weit auseinander (zehn Sekunden).</summary>
   cSameSave = 10 / SecsPerDay;
+  /// <summary>Liegt der letzte Stand so weit nach jetzt, ist die Uhr zurückgestellt (eine Sekunde). Stände im selben
+  /// Augenblick weichen einander nur um Millisekunden aus.</summary>
+  cClockSetBack = 1 / SecsPerDay;
 
 { TAtlasLocalHistoryStamp }
 
@@ -167,19 +191,44 @@ end;
 
 constructor TAtlasLocalHistoryCapture.Create(const AScope: TAtlasLocalHistoryScope;
   const AIndex: TAtlasLocalHistoryIndex; AContents: TAtlasLocalHistoryContents);
+var
+  mAt: Integer;
 begin
   inherited Create;
   FScope := AScope;
   FIndex := TAtlasLocalHistoryModel.Detached(AIndex);
   FContents := AContents;
   FFilter := TAtlasLocalHistoryFilter.Create(AScope.Root, AScope.Rules);
+  FPlaces := TDictionary<string, Integer>.Create(Length(AIndex.Files));
+  for mAt := 0 to High(AIndex.Files) do
+  begin
+    FPlaces.AddOrSetValue(LowerCase(AIndex.Files[mAt].FileName), mAt);
+  end;
   FFoundUtc := AScope.NowUtc;
+  if FIndex.Entries <> nil then
+  begin
+    FFoundUtc := Max(FFoundUtc, FIndex.Entries[High(FIndex.Entries)].TimeUtc + cMillisecond);
+  end;
 end;
 
 destructor TAtlasLocalHistoryCapture.Destroy;
 begin
+  FPlaces.Free;
   FFilter.Free;
   inherited Destroy;
+end;
+
+function TAtlasLocalHistoryCapture.FindFile(const AFileName: string): Integer;
+begin
+  if not FPlaces.TryGetValue(LowerCase(AFileName), Result) then
+  begin
+    Result := -1;
+  end;
+end;
+
+function TAtlasLocalHistoryCapture.IsLate: Boolean;
+begin
+  Result := FFoundUtc < FScope.NowUtc;
 end;
 
 function TAtlasLocalHistoryCapture.TryKnown(const AFileName: string; out AVersion: TAtlasLocalHistoryVersion): Boolean;
@@ -187,16 +236,17 @@ var
   mFile: Integer;
 begin
   AVersion := Default(TAtlasLocalHistoryVersion);
-  mFile := TAtlasLocalHistoryModel.FindFile(FIndex, AFileName);
+  mFile := FindFile(AFileName);
   Result := (mFile >= 0) and TAtlasLocalHistoryModel.TryNewest(FIndex.Files[mFile], AVersion);
 end;
 
-function TAtlasLocalHistoryCapture.StartOf(const AFileName: string; const AWriteUtc: TDateTime): TDateTime;
+function TAtlasLocalHistoryCapture.StartOf(const AFileName: string;
+  const AWriteUtc, AFoundUtc: TDateTime): TDateTime;
 var
   mNewest: TAtlasLocalHistoryVersion;
   mProven: TDateTime;
 begin
-  Result := Min(AWriteUtc, FFoundUtc);
+  Result := Min(AWriteUtc, AFoundUtc);
   if TryKnown(AFileName, mNewest) then
   begin
     mProven := mNewest.ValidFrom;
@@ -206,7 +256,7 @@ begin
     end;
     if Result <= mProven then
     begin
-      Result := Max(FFoundUtc, mNewest.ValidFrom + cMillisecond);
+      Result := Max(AFoundUtc, mNewest.ValidFrom + cMillisecond);
     end;
   end;
   Result := TAtlasLocalHistoryModel.FreeTime(FIndex, Result);
@@ -226,9 +276,35 @@ begin
   Result.PackedSize := FContents.Put(AHash, ABytes);
 end;
 
-procedure TAtlasLocalHistoryCapture.Add(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion);
+function TAtlasLocalHistoryCapture.DiffersFromBuffer(const AFileName: string;
+  const AVersion: TAtlasLocalHistoryVersion): Boolean;
+var
+  mFile, mAt: Integer;
 begin
-  TAtlasLocalHistoryModel.AddVersion(FIndex, AFileName, AVersion);
+  Result := False;
+  mFile := FindFile(AFileName);
+  if mFile >= 0 then
+  begin
+    mAt := High(FIndex.Files[mFile].Versions);
+    while (mAt >= 0) and (FIndex.Files[mFile].Versions[mAt].ValidFrom > AVersion.ValidFrom) do
+    begin
+      Dec(mAt);
+    end;
+    Result := (mAt >= 0) and (FIndex.Files[mFile].Versions[mAt].Hash <> AVersion.Hash);
+  end;
+end;
+
+procedure TAtlasLocalHistoryCapture.Add(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion);
+var
+  mFile: Integer;
+begin
+  mFile := FindFile(AFileName);
+  if mFile < 0 then
+  begin
+    mFile := TAtlasLocalHistoryModel.AddFile(FIndex, AFileName);
+    FPlaces.Add(LowerCase(AFileName), mFile);
+  end;
+  TAtlasLocalHistoryModel.AddVersion(FIndex, mFile, AVersion);
   FChanged := True;
 end;
 
@@ -253,15 +329,15 @@ begin
     // Nur neu geschrieben: Der Stempel erspart das nächste Lesen.
     if mNewest.SeenUtc <> AStamp.WriteUtc then
     begin
-      TAtlasLocalHistoryModel.SetSeen(FIndex, TAtlasLocalHistoryModel.FindFile(FIndex, AFileName), AStamp.WriteUtc);
+      TAtlasLocalHistoryModel.SetSeen(FIndex, FindFile(AFileName), AStamp.WriteUtc);
       FChanged := True;
     end;
     Exit;
   end;
   mVersion := VersionOf(mHash, mBytes);
   mVersion.SeenUtc := AStamp.WriteUtc;
-  mVersion.ValidFrom := StartOf(AFileName, AStamp.WriteUtc);
-  mVersion.Baseline := ABaseline and not mKnown;
+  mVersion.ValidFrom := StartOf(AFileName, AStamp.WriteUtc, FFoundUtc);
+  mVersion.Baseline := ABaseline and not mKnown and not DiffersFromBuffer(AFileName, mVersion);
   Add(AFileName, mVersion);
   Result := mVersion.ValidFrom;
 end;
@@ -275,7 +351,7 @@ begin
   Result := 0;
   mStamp := TAtlasLocalHistoryStamp.Look(AFileName);
   // Eine Zeit nach jetzt sagt nur, dass die Uhr der Datei vorgeht.
-  mLater := (mStamp.WriteUtc > FFoundUtc) and (mStamp.WriteUtc <= FScope.NowUtc);
+  mLater := IsLate and (mStamp.WriteUtc >= FFoundUtc) and (mStamp.WriteUtc <= FScope.NowUtc);
   if not mLater and (not TryKnown(AFileName, mNewest) or (mNewest.SeenUtc <> mStamp.WriteUtc) or
     (mNewest.Size <> mStamp.Size)) then
   begin
@@ -283,15 +359,49 @@ begin
   end;
 end;
 
+function TAtlasLocalHistoryCapture.IsGoneLater(const AFileName: string; out AGoneUtc: TDateTime): Boolean;
+var
+  mFolder: string;
+  mChangedUtc: TDateTime;
+begin
+  AGoneUtc := FFoundUtc;
+  Result := False;
+  if IsLate then
+  begin
+    mFolder := ExtractFileDir(AFileName);
+    // Mit dem Ordner gelöscht: Dann ist der darüber geändert.
+    while (Length(mFolder) > Length(FScope.Root)) and not TDirectory.Exists(mFolder) do
+    begin
+      mFolder := ExtractFileDir(mFolder);
+    end;
+    if not TTextFiles.LastWriteUtc(mFolder, mChangedUtc) then
+    begin
+      mChangedUtc := FScope.NowUtc;
+    end;
+    mChangedUtc := TAtlasLocalHistoryModel.Normalized(mChangedUtc);
+    Result := mChangedUtc >= FFoundUtc;
+    if Result then
+    begin
+      AGoneUtc := Max(FFoundUtc + cMillisecond, Min(mChangedUtc, FScope.NowUtc));
+    end;
+  end;
+end;
+
 procedure TAtlasLocalHistoryCapture.TakeDeleted(const AFileName: string);
 var
   mNewest, mVersion: TAtlasLocalHistoryVersion;
+  mGoneUtc, mFoundUtc: TDateTime;
 begin
   if TryKnown(AFileName, mNewest) and not mNewest.Deleted then
   begin
+    mFoundUtc := FFoundUtc;
+    if IsGoneLater(AFileName, mGoneUtc) then
+    begin
+      mFoundUtc := FScope.NowUtc;
+    end;
     mVersion := Default(TAtlasLocalHistoryVersion);
     mVersion.Deleted := True;
-    mVersion.ValidFrom := StartOf(AFileName, FFoundUtc);
+    mVersion.ValidFrom := StartOf(AFileName, mGoneUtc, mFoundUtc);
     Add(AFileName, mVersion);
   end;
 end;
@@ -345,7 +455,7 @@ var
   mFile, mAt: Integer;
 begin
   Result := TAtlasTextFile.TryReadAllBytes(AFileName, ABytes);
-  mFile := TAtlasLocalHistoryModel.FindFile(FIndex, AFileName);
+  mFile := FindFile(AFileName);
   if not Result and (mFile >= 0) then
   begin
     mAt := High(FIndex.Files[mFile].Versions);
@@ -403,7 +513,7 @@ begin
     Exit;
   end;
   mHash := TTextHashes.Sha256(mBytes);
-  mFile := TAtlasLocalHistoryModel.FindFile(FIndex, mName);
+  mFile := FindFile(mName);
   if (mFile < 0) or not TAtlasLocalHistoryModel.TryVersionAt(FIndex.Files[mFile], FFoundUtc, mVersion) or
     (mVersion.Hash <> mHash) then
   begin
@@ -424,15 +534,20 @@ end;
 function TAtlasLocalHistoryCapture.Accepted(const AFileNames: TArray<string>): TArray<string>;
 var
   mName: string;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(AFileNames));
+  mCount := 0;
   for mName in AFileNames do
   begin
     if FFilter.Accepts(mName) then
     begin
-      Result := Result + [mName.Replace('/', PathDelim)];
+      Result[mCount] := mName.Replace('/', PathDelim);
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 function TAtlasLocalHistoryCapture.RefreshAll(const AFileNames: TArray<string>): TDateTime;
@@ -489,7 +604,8 @@ function TAtlasLocalHistoryCapture.Mark(const AMark: TAtlasLocalHistoryMark): In
 var
   mBuffer: TAtlasLocalHistoryBuffer;
 begin
-  if AMark.TimeUtc <> 0 then
+  // Nach einer zurückgestellten Uhr läge auch das Ereignis vor Ständen, die es vor ihm gab.
+  if (AMark.TimeUtc <> 0) and (FFoundUtc - FScope.NowUtc < cClockSetBack) then
   begin
     FFoundUtc := AMark.TimeUtc;
   end;
