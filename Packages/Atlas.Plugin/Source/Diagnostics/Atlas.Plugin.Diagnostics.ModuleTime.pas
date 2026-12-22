@@ -75,8 +75,11 @@ type
     FNestedUs: Int64;
     /// <summary>Zählt jeden Neubeginn der Messung.</summary>
     FGeneration: Integer;
-    /// <summary>Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.</summary>
-    function SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
+    /// <summary>Setzt ASpot auf den Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.
+    /// </summary>
+    procedure FindSpot(AAddress: NativeUInt; const AReference; out ASpot: TAtlasModuleSpot);
+    /// <summary>Der Eintrag von ATick.Spot beginnt; der Besitzer steht schon darin und wird nicht kopiert.</summary>
+    procedure StartTick(var ATick: TAtlasModuleTick);
     /// <summary>Codeadressen von AHandle vergessen.</summary>
     procedure DropSpots(AHandle: NativeUInt);
     /// <summary>Läuft die Messung?</summary>
@@ -230,17 +233,17 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasModuleClock.SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
+procedure TAtlasModuleClock.FindSpot(AAddress: NativeUInt; const AReference; out ASpot: TAtlasModuleSpot);
 begin
-  if FSpots.TryGetValue(AAddress, Result) then
+  if FSpots.TryGetValue(AAddress, ASpot) then
   begin
     Exit;
   end;
-  Result := Default(TAtlasModuleSpot);
-  Result.Handle := TAtlasCodeOwner.ModuleOf(AReference);
-  Result.Module := FNameOf(Result.Handle);
-  Result.Entry := TAtlasCodeOwner.EntryName(AReference);
-  FSpots.Add(AAddress, Result);
+  ASpot := Default(TAtlasModuleSpot);
+  ASpot.Handle := TAtlasCodeOwner.ModuleOf(AReference);
+  ASpot.Module := FNameOf(ASpot.Handle);
+  ASpot.Entry := TAtlasCodeOwner.EntryName(AReference);
+  FSpots.Add(AAddress, ASpot);
 end;
 
 procedure TAtlasModuleClock.DropSpots(AHandle: NativeUInt);
@@ -264,23 +267,29 @@ begin
   mAddress := TAtlasCodeOwner.CodeOf(AReference);
   if mAddress <> 0 then
   begin
-    StartSpot(SpotOf(mAddress, AReference), ATick);
+    FindSpot(mAddress, AReference, ATick.Spot);
+    StartTick(ATick);
   end;
 end;
 
 procedure TAtlasModuleClock.StartSpot(const ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
 begin
+  ATick.Spot := ASpot;
+  StartTick(ATick);
+end;
+
+procedure TAtlasModuleClock.StartTick(var ATick: TAtlasModuleTick);
+begin
   // Im Eintrag desselben Moduls beginnt kein neuer; seine Zeit gehört schon dazu.
-  ATick.Measured := (ASpot.Module = '') or (ASpot.Module <> FRunning);
+  ATick.Measured := (ATick.Spot.Module = '') or (ATick.Spot.Module <> FRunning);
   if not ATick.Measured then
   begin
     Exit;
   end;
   ATick.Generation := FGeneration;
-  ATick.Spot := ASpot;
   ATick.OuterModule := FRunning;
   ATick.OuterNestedUs := FNestedUs;
-  FRunning := ASpot.Module;
+  FRunning := ATick.Spot.Module;
   FNestedUs := 0;
   ATick.StartUs := FClock();
 end;

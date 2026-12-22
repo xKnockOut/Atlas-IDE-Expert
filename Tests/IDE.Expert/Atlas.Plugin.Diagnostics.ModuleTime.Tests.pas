@@ -108,12 +108,11 @@ type
 implementation
 
 uses
-  System.Math,
   System.Classes,
-  System.Diagnostics,
   Atlas.Plugin.Diagnostics.CodeOwner,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Tests.Benchmark;
 
 const
   cMs = 1000;
@@ -466,40 +465,41 @@ begin
   end;
 end;
 
-/// <summary>Kosten eines Eintrags in µs, gemessen über AEntries Einträge.</summary>
-function CostUs(const AReference: TProc; AEntries: Integer): Double;
+/// <summary>Beginnt und beendet AEntries Einträge von AReference.</summary>
+procedure RunEntries(const AReference: TProc; AEntries: Integer);
 var
-  mWatch: TStopwatch;
   mTick: TAtlasModuleTick;
   mIndex: Integer;
 begin
-  mWatch := TStopwatch.StartNew;
   for mIndex := 1 to AEntries do
   begin
     TAtlasModuleTime.Start(AReference, mTick);
     TAtlasModuleTime.Stop(mTick);
   end;
-  Result := mWatch.Elapsed.TotalMilliseconds * cMs / AEntries;
 end;
 
 procedure TAtlasModuleTimeTests.EntryCostsLessThanAMicrosecond;
 const
-  cEntries = 40000;
-  cRounds = 5;
+  cEntries = 1000;
+  // 1 µs je Eintrag.
+  cBudgetMs = cEntries / cMs;
+  cMaxRuns = 500;
 var
   mReference: TProc;
-  mBest: Double;
-  mRound, mCount: Integer;
+  mBench: TTestBenchmark;
+  mCount: Integer;
 begin
-  // Die schnellste Runde: Andere Prozesse auf dem Rechner machen eine Runde nur langsamer.
+  // Viele kurze Läufe, der schnellste zählt: Einen Lauf von einer Millisekunde unterbricht der Scheduler auch unter
+  // Last selten, und der Takt des Rechners wechselt zwischen den Läufen.
   mReference := Counting(@mCount);
-  mBest := CostUs(mReference, cEntries);
-  for mRound := 2 to cRounds do
-  begin
-    mBest := Min(mBest, CostUs(mReference, cEntries));
-  end;
-  Assert.AreEqual(cRounds * cEntries, Calls);
-  Assert.IsTrue(mBest < 1, Format('%.3f µs je Eintrag', [mBest]));
+  mBench := TTestBenchmark.Measure(cBudgetMs, cMaxRuns,
+    procedure
+    begin
+      RunEntries(mReference, cEntries);
+    end);
+  Assert.AreEqual(mBench.Runs * cEntries, Calls);
+  Assert.IsTrue(mBench.Within(cBudgetMs),
+    Format('%.3f µs je Eintrag, schnellster von %d Läufen', [mBench.BestMs * cMs / cEntries, mBench.Runs]));
 end;
 
 procedure TAtlasModuleTimeTests.GuardRunIsAnEntry;
