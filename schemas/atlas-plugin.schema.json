@@ -10908,6 +10908,26 @@
       "x-captionEn": "Compare change marks with",
       "x-issue": "#898"
     },
+    "GitInlineDiff": {
+      "description": "Klick auf eine Änderungsmarke öffnet den alten Stand über dem Code: ersetzte und gelöschte Zeilen rot, geänderte Wörter kräftiger, die neuen Zeilen im Editor hervorgehoben. Dazu Zurücksetzen, Beiseitelegen, Block stagen und der Sprung zum nächsten Block. Der Text im Editor verschiebt sich nicht. Aus = das kleine Fenster mit dem alten Stand.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.gitInlineDiff",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen „Klick auf eine Änderungsmarke zeigt den alten Stand über dem Code“",
+      "x-issue": "#898"
+    },
+    "GitStageHunks": {
+      "description": "Einzelne geänderte Blöcke in den Staging-Bereich von Git aufnehmen („Block stagen“). Der Text im Editor und die Datei bleiben, wie sie sind; schon gestagte Blöcke zeigen eine gestrichelte Marke. Nur, solange die Änderungsmarken mit der Arbeitskopie vergleichen; SVN kennt keinen Staging-Bereich. Aus = kein Befehl und keine gestrichelte Marke.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.gitStageHunks",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen „Einzelne Blöcke in den Staging-Bereich aufnehmen (Git)“",
+      "x-issue": "#898"
+    },
     "ShelveHunks": {
       "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
       "type": "boolean",

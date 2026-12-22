@@ -1,10 +1,12 @@
-﻿/// <summary>Befehle zu einem Block der Änderungsmarken: Zurücksetzen und Beiseitelegen.</summary>
+﻿/// <summary>Befehle zu einem Block der Änderungsmarken: Zurücksetzen, Beiseitelegen und Stagen.</summary>
 /// <remarks>
 /// Befehle zu einem Block der Änderungsmarken (#507, #898), für das Fenster „alter Stand“ und die Befehle am Cursor:
 /// - Revert setzt den Block auf den Stand der Vergleichsbasis zurück, als ein Rückgängig-Schritt im Puffer (#397).
 /// - Shelve hält ihn samt Umgebung fest und gibt ihn der Ablage „Beiseitegelegt“; sie setzt ihn über Revert zurück,
 ///   sobald er gespeichert ist. Ohne Ablage (editor.shelveHunks aus) gibt es den Befehl nicht.
-/// Beides gilt nur, solange der Vergleich zum Text im Puffer passt. Nur im Hauptthread.</remarks>
+/// - Stage nimmt den Block, so wie er im Editor steht, im Hintergrund in den Staging-Bereich auf (nur Git, nur
+///   gegenüber der Arbeitskopie; editor.gitStageHunks).
+/// Alles gilt nur, solange der Vergleich zum Text im Puffer passt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.Actions;
 
 interface
@@ -15,7 +17,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Was sich mit einem Block tun lässt, in der Reihenfolge der Anzeige.</summary>
-  TAtlasLineAction = (Revert, Shelve);
+  TAtlasLineAction = (Revert, Shelve, Stage);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Angebotene Befehle, in der Reihenfolge der Anzeige.</summary>
@@ -32,11 +34,13 @@ type
     function Revert(AChange: Integer): Boolean;
     /// <summary>Legt den Block AChange beiseite.</summary>
     procedure Shelve(AChange: Integer);
+    /// <summary>Nimmt den Block AChange in den Staging-Bereich auf; meldet, wenn das nicht geht.</summary>
+    procedure Stage(AChange: Integer);
   public
     /// <summary>Befehle zum Stand AData über die Dienste AServices; AData gehört dem Aufrufer.</summary>
     constructor Create(AData: TAtlasIdeLineChangesData; const AServices: TAtlasLineChangesServices);
-    /// <summary>Befehle, die es jetzt gibt.</summary>
-    function Available: TAtlasLineActionList;
+    /// <summary>Befehle, die es jetzt für den Block AChange gibt.</summary>
+    function Available(AChange: Integer): TAtlasLineActionList;
     /// <summary>Beschriftungen zu AActions.</summary>
     class function Captions(const AActions: TAtlasLineActionList): TArray<string>; static;
     /// <summary>Führt AAction für den Block AChange aus; ohne Block (-1) eine Zeile in der Meldungsansicht,
@@ -50,18 +54,34 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Edits,
   Atlas.Plugin.Editor.LineChanges.Shelf,
   Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
 
 const
   /// <summary>So viele Zeilen Umgebung je Seite hält ein beiseitegelegter Block fest, wie git.</summary>
   cContext = 3;
   cCaptions: array[TAtlasLineAction] of TAtlasVcsLineChangesTextId = (TAtlasVcsLineChangesTextId.ChangeRevert,
-    TAtlasVcsLineChangesTextId.ChangeShelve);
+    TAtlasVcsLineChangesTextId.ChangeShelve, TAtlasVcsLineChangesTextId.ChangeStage);
+
+  /// <summary>Meldungen, wenn der Block nicht neu im Staging-Bereich steht; Erfolg zeigen die Marken.</summary>
+  cStageReports: array[TAtlasStageOutcome.UpToDate..TAtlasStageOutcome.Failed] of TAtlasVcsLineChangesTextId = (
+    TAtlasVcsLineChangesTextId.StageUpToDate, TAtlasVcsLineChangesTextId.StageUnencodable,
+    TAtlasVcsLineChangesTextId.StageFailed);
+
+/// <summary>Meldet mit AMessage, wenn AOutcome nicht heißt, dass der Block neu im Staging-Bereich steht.</summary>
+procedure ReportStage(AOutcome: TAtlasStageOutcome; const AMessage: TProc<string>);
+begin
+  if AOutcome <> TAtlasStageOutcome.Staged then
+  begin
+    AMessage(TAtlasVcsLineChangesTexts.Text(cStageReports[AOutcome]));
+  end;
+end;
 
 { TAtlasLineActions }
 
@@ -77,12 +97,16 @@ begin
   Result := FData.Fresh and (AChange >= 0) and (AChange <= High(FData.Changes));
 end;
 
-function TAtlasLineActions.Available: TAtlasLineActionList;
+function TAtlasLineActions.Available(AChange: Integer): TAtlasLineActionList;
 begin
   Result := TAtlasLineActionList.Create(TAtlasLineAction.Revert);
   if Assigned(FServices.Shelf.Ready) and FServices.Shelf.Ready() then
   begin
     Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.Shelve);
+  end;
+  if FData.Stageable(AChange) then
+  begin
+    Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.Stage);
   end;
 end;
 
@@ -114,6 +138,8 @@ begin
       Revert(AChange);
     TAtlasLineAction.Shelve:
       Shelve(AChange);
+    TAtlasLineAction.Stage:
+      Stage(AChange);
   end;
 end;
 
@@ -141,6 +167,54 @@ begin
     begin
       Result := Revert(AChange);
     end);
+end;
+
+procedure TAtlasLineActions.Stage(AChange: Integer);
+var
+  mServices: TAtlasLineChangesServices;
+  mData: TAtlasIdeLineChangesData;
+  mVcs: IAtlasVersionControl;
+  mFileName: string;
+  mLines: TArray<string>;
+  mChange: TAtlasLineChange;
+  mGen: Integer;
+  mOutcome: TAtlasStageOutcome;
+begin
+  if FData.Staged(AChange) then
+  begin
+    ReportStage(TAtlasStageOutcome.UpToDate, FServices.Message);
+    Exit;
+  end;
+  if not FData.Stageable(AChange) then
+  begin
+    FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.StageNotHere));
+    Exit;
+  end;
+  mServices := FServices;
+  mData := FData;
+  mVcs := FData.Vcs;
+  mFileName := FData.FileName;
+  mLines := FData.Lines;
+  mChange := FData.Changes[AChange];
+  mGen := TAtlasIdeLineChangesData.Generation;
+  mOutcome := TAtlasStageOutcome.Failed;
+  if not mServices.Vcs.Run(
+    procedure
+    begin
+      mOutcome := mServices.Staging.Stage(mVcs, mFileName, mLines, mChange.Line, mChange.Count);
+    end,
+    procedure
+    begin
+      ReportStage(mOutcome, mServices.Message);
+      // Gleiche Generation: Der Stand lebt noch und gilt für dieselbe Datei.
+      if mGen = TAtlasIdeLineChangesData.Generation then
+      begin
+        mData.Head.Want;
+      end;
+    end) then
+  begin
+    ReportStage(TAtlasStageOutcome.Failed, FServices.Message);
+  end;
 end;
 
 function TAtlasLineActions.ChangeAt(ALine: Integer): Integer;

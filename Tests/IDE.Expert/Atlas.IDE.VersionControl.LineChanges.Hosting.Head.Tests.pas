@@ -11,6 +11,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
 
 type
@@ -27,6 +28,9 @@ type
     /// <summary>Wartendes Ergebnis; Finish holt es nach.</summary>
     FPending: TProc;
     FStarts: Boolean;
+    FStagingEnabled: Boolean;
+    /// <summary>Inhalt im Staging-Bereich; nil ohne.</summary>
+    FStagedContent: TBytes;
     function Sources: TAtlasLineHeadSources;
     procedure Load;
     procedure Finish;
@@ -58,6 +62,15 @@ type
     procedure FixedBaseDoesNotAge(const ABase: string);
     [Test]
     procedure UnchangedStandIsNotReportedAgain;
+    [Test]
+    [TestCase('Git', 'workingCopy,True,True,eins')]
+    [TestCase('SwitchedOff', 'workingCopy,False,True,')]
+    [TestCase('NotInTheIndex', 'workingCopy,True,False,')]
+    [TestCase('OtherBase', 'branch:develop,True,True,')]
+    procedure StagedLinesOnlyForTheWorkingCopy(const ABase: string; AEnabled, AStaged: Boolean;
+      const AExpected: string);
+    [Test]
+    procedure ChangedStagingAreaIsReported;
   end;
 
 implementation
@@ -80,6 +93,50 @@ type
     function Read(const AVcs: IAtlasVersionControl; const AFileName: string; const ABase: TAtlasVcsBase;
       const AMainBranch: string): TAtlasLineStand;
   end;
+
+  /// <summary>Staging-Bereich mit festem Inhalt.</summary>
+  TFixedStaging = class(TInterfacedObject, IAtlasLineStaging)
+  private
+    FTests: TAtlasLineHeadTests;
+  public
+    constructor Create(ATests: TAtlasLineHeadTests);
+    function Enabled: Boolean;
+    function Marker(const AVcs: IAtlasVersionControl): string;
+    function StagedContent(const AVcs: IAtlasVersionControl; const AFileName: string; out AContent: TBytes): Boolean;
+    function Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ALines: TArray<string>;
+      ALine, ACount: Integer): TAtlasStageOutcome;
+  end;
+
+{ TFixedStaging }
+
+constructor TFixedStaging.Create(ATests: TAtlasLineHeadTests);
+begin
+  inherited Create;
+  FTests := ATests;
+end;
+
+function TFixedStaging.Enabled: Boolean;
+begin
+  Result := FTests.FStagingEnabled;
+end;
+
+function TFixedStaging.Marker(const AVcs: IAtlasVersionControl): string;
+begin
+  Result := '';
+end;
+
+function TFixedStaging.StagedContent(const AVcs: IAtlasVersionControl; const AFileName: string;
+  out AContent: TBytes): Boolean;
+begin
+  AContent := FTests.FStagedContent;
+  Result := AContent <> nil;
+end;
+
+function TFixedStaging.Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ALines: TArray<string>;
+  ALine, ACount: Integer): TAtlasStageOutcome;
+begin
+  Result := TAtlasStageOutcome.Failed;
+end;
 
 { TFixedComparison }
 
@@ -121,6 +178,8 @@ begin
   FLoaded := 0;
   FPending := nil;
   FStarts := True;
+  FStagingEnabled := True;
+  FStagedContent := nil;
   FStand := Default(TAtlasLineStand);
   FStand.Outcome := TAtlasVcsOutcome.Ok;
   FStand.Content := TEncoding.UTF8.GetBytes('eins'#10'zwei');
@@ -132,6 +191,7 @@ begin
   FreeAndNil(FHead);
   FPending := nil;
   FMissing := nil;
+  FStagedContent := nil;
   FBase := '';
   FStand := Default(TAtlasLineStand);
   TAtlasStrings.Language := FLanguage;
@@ -140,6 +200,7 @@ end;
 function TAtlasLineHeadTests.Sources: TAtlasLineHeadSources;
 begin
   Result.Comparison := TFixedComparison.Create(Self);
+  Result.Staging := TFixedStaging.Create(Self);
   Result.Run :=
     function(const AWork, ADone: TProc): Boolean
     begin
@@ -298,6 +359,43 @@ begin
   Load;
   Finish;
   Assert.AreEqual(3, FLoaded, 'in der Basis gelöscht');
+end;
+
+procedure TAtlasLineHeadTests.StagedLinesOnlyForTheWorkingCopy(const ABase: string; AEnabled, AStaged: Boolean;
+  const AExpected: string);
+begin
+  FBase := ABase;
+  FStagingEnabled := AEnabled;
+  if AStaged then
+  begin
+    FStagedContent := TEncoding.UTF8.GetBytes('eins');
+  end;
+  Load;
+  Finish;
+  Assert.AreEqual(AExpected <> '', FHead.HasIndex);
+  Assert.AreEqual(AExpected, string.Join('|', FHead.IndexLines));
+  FHead.Reset;
+  Assert.IsFalse(FHead.HasIndex, 'nach Reset');
+end;
+
+procedure TAtlasLineHeadTests.ChangedStagingAreaIsReported;
+begin
+  FBase := 'workingCopy';
+  FStagedContent := TEncoding.UTF8.GetBytes('eins');
+  Load;
+  Finish;
+  Load;
+  Finish;
+  Assert.AreEqual(1, FLoaded, 'unverändert');
+  FStagedContent := TEncoding.UTF8.GetBytes('eins'#10'neu');
+  Load;
+  Finish;
+  Assert.AreEqual(2, FLoaded);
+  // Datei aus dem Staging-Bereich genommen.
+  FStagedContent := nil;
+  Load;
+  Finish;
+  Assert.AreEqual(3, FLoaded);
 end;
 
 initialization

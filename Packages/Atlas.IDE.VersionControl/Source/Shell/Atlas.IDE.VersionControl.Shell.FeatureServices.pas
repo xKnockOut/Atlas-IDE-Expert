@@ -50,10 +50,12 @@ uses
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
+  Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
@@ -77,6 +79,12 @@ begin
   begin
     Result := mItems[0];
   end;
+end;
+
+/// <summary>Einstellung editor.gitStageHunks.</summary>
+function StageHunks: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.GitStageHunks;
 end;
 
 { TAtlasVcsFeatureServices }
@@ -158,6 +166,7 @@ begin
   Result.Plan := TAtlasLineChangesPlanProvider.Create;
   Result.Vcs := AVcs;
   Result.Comparison := AComparison;
+  Result.Staging := TAtlasLineStagingProvider.Create(StageHunks);
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := CodeEdits;
   Result.Shelf.Ready := TAtlasIdeShelf.Installed;

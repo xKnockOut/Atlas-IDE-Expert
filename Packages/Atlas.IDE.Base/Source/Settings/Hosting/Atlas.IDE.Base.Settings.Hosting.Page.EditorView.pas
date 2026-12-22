@@ -152,6 +152,8 @@ begin
   ShowBases;
   BindKey('NextChangeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.NextChangeCommand)));
   BindKey('PreviousChangeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.PreviousChangeCommand)));
+  BindCheck('GitInlineDiff', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitInlineDiff)));
+  BindCheck('GitStageHunks', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitStageHunks)));
   BindCheck('ShelveHunks', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsShelveHunks)));
   BindCheck('GitBlame', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitBlame)));
 end;

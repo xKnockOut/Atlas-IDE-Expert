@@ -264,6 +264,7 @@ begin
   Result.Plan := TAtlasIdeLineChanges.FServices.Plan;
   Result.Vcs := TAtlasIdeLineChanges.FServices.Vcs;
   Result.Comparison := TAtlasIdeLineChanges.FServices.Comparison;
+  Result.Staging := TAtlasIdeLineChanges.FServices.Staging;
   Result.Message := TAtlasIdeLineChanges.FServices.Message;
   Result.Wanted :=
     function: Boolean
@@ -457,7 +458,7 @@ var
   mActions: TAtlasLineActionList;
 begin
   mGen := TAtlasIdeLineChangesData.Generation;
-  mActions := FActions.Available;
+  mActions := FActions.Available(AChange);
   FTip.OnLink :=
     procedure(AIndex: Integer)
     var
@@ -595,18 +596,19 @@ var
   mRow: TMarkRow;
   mLineText: string;
 begin
+  mRow.Change := AChange;
+  if (ADeleted >= 0) and (AMark = TAtlasLineMark.None) then
+  begin
+    mRow.Change := ADeleted;
+  end;
   mMarks.Mark := AMark;
+  mMarks.Staged := FData.Staged(mRow.Change);
   mMarks.Deleted := ADeleted >= 0;
   mMarks.AtEnd := (ADeleted >= 0) and (FData.Changes[ADeleted].Line >= Length(FData.Lines));
   mMarks.BarWidth := Plan.BarWidth(ARect.Height);
   mMarks.DeletedSize := Plan.DeletedSize(ARect.Height);
   mBar := TAtlasLineChangesPaint.PaintMarks(AContext.Canvas.Handle, ARect,
     TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Left + 1, ARect.Top + 1), mMarks);
-  mRow.Change := AChange;
-  if (ADeleted >= 0) and (AMark = TAtlasLineMark.None) then
-  begin
-    mRow.Change := ADeleted;
-  end;
   mRow.FileName := AContext.FileName;
   mRow.Line := AContext.LogicalLineNum - 1;
   // Etwas breiter als gezeichnet, damit der Klick leicht trifft.

@@ -2724,6 +2724,10 @@ type
     property GitGutterBase: string read FEditorTyping.GitGutterBase write FEditorTyping.GitGutterBase;
     /// <summary>Blöcke der Änderungsmarken beiseitelegen (#898, editor.shelveHunks).</summary>
     property ShelveHunks: Boolean read FEditorTyping.ShelveHunks write FEditorTyping.ShelveHunks;
+    /// <summary>Alter Stand einer Änderung über dem Code (#898, editor.gitInlineDiff).</summary>
+    property GitInlineDiff: Boolean read FEditorTyping.GitInlineDiff write FEditorTyping.GitInlineDiff;
+    /// <summary>Einzelne Blöcke stagen (#898, editor.gitStageHunks).</summary>
+    property GitStageHunks: Boolean read FEditorTyping.GitStageHunks write FEditorTyping.GitStageHunks;
     /// <summary>Zeilenhistorie am Ende der Cursorzeile (#507, editor.gitBlame).</summary>
     property GitBlame: Boolean read FEditorTyping.GitBlame write FEditorTyping.GitBlame;
     /// <summary>Atlas-Spalte in der Zeilenleiste (#768, editor.gutterColumn).</summary>

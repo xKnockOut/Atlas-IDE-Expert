@@ -26,6 +26,7 @@ uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.VersionControl.LineChanges.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
 
 type
@@ -50,6 +51,8 @@ type
     Vcs: IAtlasVcsService;
     /// <summary>Gewählte Vergleichsbasis und der Stand einer Datei darin (#898).</summary>
     Comparison: IAtlasLineComparison;
+    /// <summary>„Block stagen“ (#898).</summary>
+    Staging: IAtlasLineStaging;
     /// <summary>Gezeichnete Elemente und ihr Ausblenden per .atlas (#628).</summary>
     Elements: IAtlasEditorElements;
     /// <summary>„Zurücksetzen“ in den Puffer (#397).</summary>
@@ -72,6 +75,8 @@ type
     Vcs: IAtlasVcsService;
     /// <summary>Gewählte Vergleichsbasis und der Stand einer Datei darin (#898).</summary>
     Comparison: IAtlasLineComparison;
+    /// <summary>Staging-Bereich („Block stagen“, #898).</summary>
+    Staging: IAtlasLineStaging;
     /// <summary>Eine Zeile in der Meldungsansicht (die gewählte Basis gibt es nicht).</summary>
     Message: TProc<string>;
     /// <summary>Ganze Nachrichten laden? (Hauptthread)</summary>
@@ -91,6 +96,8 @@ type
       Lines: TArray<string>;
       LineBreak: string;
       Changes: TAtlasLineChangeList;
+      /// <summary>Je Änderung: Steht sie schon im Staging-Bereich? Leer ohne Staging-Bereich.</summary>
+      Staged: TArray<Boolean>;
       Shown: Boolean;
     end;
     /// <summary>Zeilenhistorie der Datei auf der Platte und ihre Zuordnung zum Puffer.</summary>
@@ -112,6 +119,8 @@ type
     FChangedAt: UInt64;
     FPolledAt: UInt64;
     FMarker: string;
+    /// <summary>Marke des Staging-Bereichs beim letzten Lesen.</summary>
+    FStagingMarker: string;
     FDiskAge: TDateTime;
     FHead: TAtlasLineHead;
     FDiff: TDiff;
@@ -167,6 +176,13 @@ type
     function Entry(AIndex: Integer): TAtlasVcsBlameLine;
     /// <summary>Art der Arbeitskopie; None ohne.</summary>
     function VcsKind: TAtlasVcsKind;
+    /// <summary>Steht die Änderung AChange schon ganz im Staging-Bereich (#898)?</summary>
+    function Staged(AChange: Integer): Boolean;
+    /// <summary>Lässt sich die Änderung AChange stagen: Git, Vergleich mit der Arbeitskopie, eingeschaltet und noch
+    /// nicht im Staging-Bereich?</summary>
+    function Stageable(AChange: Integer): Boolean;
+    /// <summary>Arbeitskopie der beobachteten Datei; nil ohne.</summary>
+    property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Beobachtete Datei; '' vor Start.</summary>
     property FileName: string read FFileName;
     /// <summary>Änderungen des letzten Vergleichs.</summary>
@@ -189,6 +205,7 @@ uses
   System.DateUtils,
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.Editor.LineChanges.Staging,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.ToolsApi.Editor.Buffer,
@@ -210,6 +227,7 @@ var
 begin
   mVcs := AHooks.Vcs;
   Result.Comparison := AHooks.Comparison;
+  Result.Staging := AHooks.Staging;
   mMessage := AHooks.Message;
   Result.BaseMissing :=
     procedure(ABase: string)
@@ -266,6 +284,7 @@ begin
   if Result then
   begin
     FMarker := FVcs.ChangeMarker;
+    FStagingMarker := FHooks.Staging.Marker(FVcs);
     if not FileAge(FFileName, FDiskAge) then
     begin
       FDiskAge := 0;
@@ -288,6 +307,16 @@ begin
     FMarker := mMarker;
     FHead.Want;
     FBlame.Wanted := True;
+  end;
+  // git add, auch außerhalb der IDE: Was gestaged ist, zeigen die Marken anders.
+  mMarker := FHooks.Staging.Marker(FVcs);
+  if mMarker <> FStagingMarker then
+  begin
+    FStagingMarker := mMarker;
+    if FHooks.Staging.Enabled then
+    begin
+      FHead.Want;
+    end;
   end;
   // Fetch oder ein Commit auf dem Server: Die Basis kann sich bewegen, ohne dass sich die Arbeitskopie ändert.
   if FHead.Aged(FVcs.Kind, FPolledAt) then
@@ -332,6 +361,7 @@ procedure TAtlasIdeLineChangesData.HeadLoaded;
 begin
   FDiff.Text := '';
   FDiff.Changes := nil;
+  FDiff.Staged := nil;
   if not FHead.Ok and FDiff.Shown then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
@@ -413,14 +443,19 @@ end;
 
 procedure TAtlasIdeLineChangesData.Compare;
 var
-  mHead, mDisk, mLines: TArray<string>;
+  mHead, mIndex, mDisk, mLines: TArray<string>;
   mText, mLineBreak: string;
   mGen: Integer;
   mChanges: TAtlasLineChangeList;
+  mHasIndex: Boolean;
+  mStaged: TArray<Boolean>;
   mHunks: TArray<TTextLineHunk>;
 begin
   FDiff.Busy := True;
   mHead := FHead.Lines;
+  mHasIndex := FHead.HasIndex;
+  mIndex := FHead.IndexLines;
+  mStaged := nil;
   mDisk := FBlame.Disk;
   mText := FText;
   mGen := GGeneration;
@@ -433,6 +468,10 @@ begin
     begin
       mLines := TTextLines.SplitLines(mText, mLineBreak);
       mChanges := TAtlasLineChanges.Compute(mHead, mLines);
+      if mHasIndex then
+      begin
+        mStaged := TAtlasHunkStaging.StagedFlags(mIndex, mLines, mChanges);
+      end;
       if mDisk <> nil then
       begin
         mHunks := TTextDiff.Hunks(mDisk, mLines);
@@ -453,6 +492,7 @@ begin
       end;
       FDiff.LineBreak := mLineBreak;
       FDiff.Changes := mChanges;
+      FDiff.Staged := mStaged;
       FBlame.DiskHunks := mHunks;
       FDiff.Shown := True;
       TAtlasIdeEditorRefresh.RepaintTop;
@@ -482,6 +522,7 @@ begin
   FVcs := nil;
   FText := '';
   FMarker := '';
+  FStagingMarker := '';
   FDiskAge := 0;
   FHead.Reset;
   FDiff := Default(TDiff);
@@ -531,6 +572,16 @@ end;
 function TAtlasIdeLineChangesData.Fresh: Boolean;
 begin
   Result := FHooks.Plan.Fresh(FHead.Ok, FDiff.Text, FText, FDiff.Lines <> nil);
+end;
+
+function TAtlasIdeLineChangesData.Staged(AChange: Integer): Boolean;
+begin
+  Result := (AChange >= 0) and (AChange <= High(FDiff.Staged)) and FDiff.Staged[AChange];
+end;
+
+function TAtlasIdeLineChangesData.Stageable(AChange: Integer): Boolean;
+begin
+  Result := (AChange >= 0) and (AChange <= High(FDiff.Staged)) and not FDiff.Staged[AChange];
 end;
 
 function TAtlasIdeLineChangesData.BlameCaption(ABufferLine: Integer; out AEntry: Integer;

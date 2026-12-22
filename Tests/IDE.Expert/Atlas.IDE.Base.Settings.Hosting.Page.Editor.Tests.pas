@@ -319,6 +319,8 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.GitGutterBase := 'branch:develop';
   mSettings.ShelveHunks := False;
+  mSettings.GitInlineDiff := False;
+  mSettings.GitStageHunks := False;
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
@@ -326,6 +328,8 @@ begin
     mPage.SaveTo(mSaved);
     Assert.AreEqual('branch:develop', mSaved.GitGutterBase, 'unverändert');
     Assert.IsFalse(mSaved.ShelveHunks);
+    Assert.IsFalse(mSaved.GitInlineDiff);
+    Assert.IsFalse(mSaved.GitStageHunks);
     mPage.Part<TAtlasSettingsEditorViewPart>.GitGutterBase.Choice := 2;
     mPage.SaveTo(mSaved);
     Assert.AreEqual('branchPoint', mSaved.GitGutterBase);
