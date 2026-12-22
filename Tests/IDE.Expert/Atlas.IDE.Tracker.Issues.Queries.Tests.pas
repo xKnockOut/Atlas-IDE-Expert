@@ -38,6 +38,25 @@ type
     /// <summary>Abnahme: Wahl und Trefferzahl je Projekt bleiben in der Zusammenfassung (nach Neustart).</summary>
     [Test]
     procedure SelectionAndCountsSurviveSummary;
+    /// <summary>Gespeicherte Suchen (#2439) stehen hinter den eigenen Abfragen; ohne eigene hinter der Vorgabe.
+    /// </summary>
+    [Test]
+    procedure SavedQueriesFollowOwn;
+    /// <summary>Eine eigene Abfrage und eine gespeicherte Suche gleichen Namens bleiben getrennt wählbar.</summary>
+    [Test]
+    procedure SavedQueryIsChosenById;
+    /// <summary>Gespeicherte Suchen gehören dem Tracker: nie in issues.queries, nie umbenannt.</summary>
+    [Test]
+    procedure SavedQueriesAreNeverWritten;
+    /// <summary>„In Atlas übernehmen“ hängt eine eigene Abfrage mit der Verbindung an.</summary>
+    [Test]
+    procedure TakeOverAddsOwnQuery;
+    /// <summary>Übernehmen: ein vergebener Name bekommt eine Zahl, dieselbe Suche kommt kein zweites Mal.</summary>
+    [Test]
+    procedure TakeOverKeepsNamesUnique;
+    /// <summary>Gezählte Trefferzahlen (#2440) ersetzen die alten und bleiben als gezählt gemerkt.</summary>
+    [Test]
+    procedure CountedNumbersSurviveSummary;
   end;
 
 implementation
@@ -49,6 +68,7 @@ uses
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.Core.Tracker.TestSupport;
 
 const
@@ -59,6 +79,14 @@ begin
   Result := TArray<TAtlasTrackerConnection>.Create(
     TAtlasTrackerConnection.Create('Firma', 'youtrack', 'https://youtrack.firma.local'),
     TAtlasTrackerConnection.Create('GitHub', 'github', 'https://github.com'));
+end;
+
+/// <summary>Zwei gespeicherte Suchen: „Sprint“ gehört mir, „Offen“ ist geteilt.</summary>
+function SavedQueries: TArray<TAtlasSavedQuery>;
+begin
+  Result := TArray<TAtlasSavedQuery>.Create(
+    TAtlasSavedQuery.Create('12-1', 'Sprint', 'Sprint: {Aktuell}', 'marie', True),
+    TAtlasSavedQuery.Create('12-2', 'Offen', '#Unresolved', 'paul', False));
 end;
 
 { TAtlasTrackerQueriesTests }
@@ -200,6 +228,114 @@ begin
   Assert.AreEqual(2, TAtlasTrackerQueries.Choose(mQueries, mLoaded.Selected, True));
   mQueries := nil;
   mCounts := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.SavedQueriesFollowOwn;
+var
+  mOwn, mAll: TArray<TAtlasTrackerQuery>;
+begin
+  mOwn := TAtlasTrackerQueries.Read('[{"name": "Sprint", "query": "a"}]');
+  mAll := TAtlasTrackerQueries.WithSaved(mOwn, SavedQueries);
+  Assert.AreEqual(3, Integer(Length(mAll)));
+  Assert.IsFalse(mAll[0].IsSaved, 'eigene zuerst');
+  Assert.AreEqual('12-1', mAll[1].SavedId);
+  Assert.AreEqual('Sprint: {Aktuell}', mAll[1].Query);
+  Assert.IsTrue(mAll[1].Mine);
+  Assert.IsFalse(mAll[2].Mine, 'geteilt');
+  mAll := TAtlasTrackerQueries.WithSaved(TArray<TAtlasTrackerQuery>.Create(
+    TAtlasTrackerQuery.Fallback(cDefaultName)), SavedQueries);
+  Assert.IsTrue(mAll[0].Builtin, 'die Vorgabe des Anbieters bleibt wählbar');
+  Assert.AreEqual(3, Integer(Length(mAll)));
+  Assert.AreEqual(1, Integer(Length(TAtlasTrackerQueries.WithSaved(mOwn, nil))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTrackerQueries.WithSaved(nil, SavedQueries))), 'ohne Tracker nichts');
+  mOwn := nil;
+  mAll := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.SavedQueryIsChosenById;
+var
+  mAll: TArray<TAtlasTrackerQuery>;
+  mRenamed: TArray<TAtlasSavedQuery>;
+begin
+  mAll := TAtlasTrackerQueries.WithSaved(TAtlasTrackerQueries.Read('[{"name": "Sprint", "query": "a"}]'), SavedQueries);
+  Assert.AreEqual('Sprint', mAll[0].Key, 'eigene: der Name, wie bisher gemerkt');
+  Assert.AreEqual(0, TAtlasTrackerQueries.Choose(mAll, 'sprint', True));
+  Assert.AreEqual(1, TAtlasTrackerQueries.Choose(mAll, mAll[1].Key, True), 'gleicher Name, andere Abfrage');
+  Assert.AreEqual(0, TAtlasTrackerQueries.Choose(mAll, 'Offen', True), 'ein Name wählt nie eine gespeicherte Suche');
+  // Im Tracker umbenannt: Die Wahl hängt an der Kennung.
+  mRenamed := SavedQueries;
+  mRenamed[1].Name := 'Alles Offene';
+  Assert.AreEqual(2, TAtlasTrackerQueries.Choose(TAtlasTrackerQueries.WithSaved(TAtlasTrackerQueries.Read(
+    '[{"name": "Sprint", "query": "a"}]'), mRenamed), mAll[2].Key, True));
+  Assert.AreEqual(0, TAtlasTrackerQueries.Choose(TArray<TAtlasTrackerQuery>.Create(mAll[0]), mAll[2].Key, True),
+    'im Tracker gelöscht: die erste passende');
+  mAll := nil;
+  mRenamed := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.SavedQueriesAreNeverWritten;
+var
+  mAll: TArray<TAtlasTrackerQuery>;
+begin
+  mAll := TAtlasTrackerQueries.WithSaved(TAtlasTrackerQueries.Read('[{"name": "A", "query": "a"}]'), SavedQueries);
+  Assert.AreEqual('[{"name": "A", "query": "a"}]', TAtlasTrackerQueries.ToJson(mAll));
+  mAll := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.TakeOverAddsOwnQuery;
+var
+  mOwn, mTaken: TArray<TAtlasTrackerQuery>;
+  mSaved, mAdded: TAtlasTrackerQuery;
+begin
+  mOwn := TAtlasTrackerQueries.Read('[{"name": "A", "query": "a"}]');
+  mSaved := TAtlasTrackerQuery.FromSaved(SavedQueries[1]);
+  mTaken := TAtlasTrackerQueries.TakeOver(mOwn, mSaved, 'Firma', mAdded);
+  Assert.AreEqual(2, Integer(Length(mTaken)));
+  Assert.AreEqual('[{"name": "A", "query": "a"}, {"name": "Offen", "query": "#Unresolved", "connection": "Firma"}]',
+    TAtlasTrackerQueries.ToJson(mTaken));
+  Assert.IsFalse(mAdded.IsSaved, 'jetzt eine eigene');
+  Assert.AreEqual('Offen', mAdded.Key);
+  mOwn := nil;
+  mTaken := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.TakeOverKeepsNamesUnique;
+var
+  mOwn: TArray<TAtlasTrackerQuery>;
+  mSaved, mAdded: TAtlasTrackerQuery;
+begin
+  mOwn := TAtlasTrackerQueries.Read('[{"name": "offen", "query": "a"}, {"name": "Offen (2)", "query": "b"}]');
+  mSaved := TAtlasTrackerQuery.FromSaved(SavedQueries[1]);
+  mOwn := TAtlasTrackerQueries.TakeOver(mOwn, mSaved, 'Firma', mAdded);
+  Assert.AreEqual('Offen (3)', mAdded.Name);
+  Assert.AreEqual(3, Integer(Length(mOwn)));
+  mOwn := TAtlasTrackerQueries.TakeOver(mOwn, mSaved, 'firma', mAdded);
+  Assert.AreEqual(3, Integer(Length(mOwn)), 'gleiche Suche und Verbindung: schon da');
+  Assert.AreEqual('Offen (3)', mAdded.Name);
+  mOwn := TAtlasTrackerQueries.TakeOver(mOwn, mSaved, 'Werk', mAdded);
+  Assert.AreEqual(4, Integer(Length(mOwn)), 'andere Verbindung');
+  mOwn := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.CountedNumbersSurviveSummary;
+var
+  mState, mLoaded: TAtlasIssuesState;
+  mAll: TArray<TAtlasTrackerQuery>;
+begin
+  mAll := TAtlasTrackerQueries.WithSaved(TAtlasTrackerQueries.Read('[{"name": "A", "query": "a"}]'), SavedQueries);
+  mState := TAtlasIssuesState.Empty;
+  mState.SetCount('A', 7);
+  mState.SetCount('Weg', 3);
+  mState.KeepCounts(mAll, TArray<Integer>.Create(-1, 29, 0));
+  Assert.IsTrue(TAtlasMyIssues.FromJson(TAtlasMyIssues.ToJson(mState), mLoaded));
+  Assert.IsTrue(mLoaded.CountsExact);
+  Assert.AreEqual(7, mLoaded.CountOf('A'), 'unbekannt: die alte Zahl bleibt');
+  Assert.AreEqual(29, mLoaded.CountOf(mAll[1].Key));
+  Assert.AreEqual(0, mLoaded.CountOf(mAll[2].Key), 'null Treffer ist eine Zahl');
+  Assert.AreEqual(-1, mLoaded.CountOf('Weg'), 'Abfragen, die es nicht mehr gibt, entfallen');
+  mState.KeepCounts(mAll, TArray<Integer>.Create(-1, -1, -1));
+  Assert.IsTrue(mState.CountsExact, 'nichts gezählt ändert nichts');
+  mAll := nil;
 end;
 
 initialization

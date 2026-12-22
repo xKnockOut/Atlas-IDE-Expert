@@ -91,6 +91,7 @@ contains
   Atlas.IDE.Tracker.Issues.Connections in 'Source\Issues\Atlas.IDE.Tracker.Issues.Connections.pas',
   Atlas.IDE.Tracker.Issues.Projects in 'Source\Issues\Atlas.IDE.Tracker.Issues.Projects.pas',
   Atlas.IDE.Tracker.Issues.Queries in 'Source\Issues\Atlas.IDE.Tracker.Issues.Queries.pas',
+  Atlas.IDE.Tracker.Issues.SavedQueryBook in 'Source\Issues\Atlas.IDE.Tracker.Issues.SavedQueryBook.pas',
   Atlas.IDE.Tracker.Issues.SettingsTables in 'Source\Issues\Atlas.IDE.Tracker.Issues.SettingsTables.pas',
   Atlas.IDE.Tracker.Issues.Templates in 'Source\Issues\Atlas.IDE.Tracker.Issues.Templates.pas',
   Atlas.IDE.Tracker.Issues.QueryTest in 'Source\Issues\Atlas.IDE.Tracker.Issues.QueryTest.pas',

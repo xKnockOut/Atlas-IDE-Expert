@@ -17,6 +17,12 @@ type
     procedure CommonQueriesByName;
     [Test]
     procedure AllViewGroupsAndKeepsQuery;
+    /// <summary>Gezählte Trefferzahlen (#2440) aller Projekte werden addiert.</summary>
+    [Test]
+    procedure AllViewAddsCountsUp;
+    /// <summary>Gespeicherte Suchen (#2439) sind über ihre Kennung gemeinsam, nicht über den Namen.</summary>
+    [Test]
+    procedure CommonSavedQueriesById;
     [Test]
     procedure AllViewWithoutGroups;
     [Test]
@@ -51,6 +57,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 function Query(const AName: string): TAtlasTrackerQuery;
@@ -154,6 +161,46 @@ begin
     False));
   Assert.AreEqual(-1, TAtlasMyIssuesPlan.AllView(mBase, mGroups, 2).QueryIndex, 'gewählte kennt nicht jeder');
   mGroups := nil;
+end;
+
+procedure TAtlasMyIssuesPlanTests.AllViewAddsCountsUp;
+var
+  mBase, mView: TAtlasIssuesView;
+  mGroups: TArray<TAtlasIssuesGroupView>;
+begin
+  mBase := Default(TAtlasIssuesView);
+  mBase.Queries := TArray<TAtlasTrackerQuery>.Create(Query('Meine'), Query('Offen'));
+  mBase.QueryIndex := 0;
+  mGroups := TArray<TAtlasIssuesGroupView>.Create(
+    Group('A', nil, TArray<TAtlasTrackerQuery>.Create(Query('Offen'), Query('Meine')), False),
+    Group('B', nil, TArray<TAtlasTrackerQuery>.Create(Query('Meine'), Query('Offen')), False));
+  mGroups[0].View.QueryCounts := TArray<Integer>.Create(12, 3);
+  mGroups[0].View.QueryCountsExact := True;
+  mGroups[1].View.QueryCounts := TArray<Integer>.Create(4, -1);
+  mGroups[1].View.QueryCountsExact := True;
+  mView := TAtlasMyIssuesPlan.AllView(mBase, mGroups, 2);
+  Assert.IsTrue(mView.QueryCountsExact);
+  Assert.AreEqual(7, mView.QueryCounts[0], '„Meine“ in beiden Projekten');
+  Assert.AreEqual(-1, mView.QueryCounts[1], 'einem Projekt fehlt die Zahl');
+  // Nicht gezählt, sondern aus Listen mit höchstens zehn Zeilen: keine Summe.
+  mGroups[1].View.QueryCountsExact := False;
+  mView := TAtlasMyIssuesPlan.AllView(mBase, mGroups, 2);
+  Assert.IsFalse(mView.QueryCountsExact);
+  Assert.AreEqual(0, Integer(Length(mView.QueryCounts)));
+  mGroups := nil;
+end;
+
+procedure TAtlasMyIssuesPlanTests.CommonSavedQueriesById;
+var
+  mCommon: TArray<TAtlasTrackerQuery>;
+  mSaved: TAtlasTrackerQuery;
+begin
+  mSaved := TAtlasTrackerQuery.FromSaved(TAtlasSavedQuery.Create('7-1', 'Offen', 'q', 'marie', True));
+  mCommon := TAtlasMyIssuesPlan.CommonQueries(TArray<TAtlasTrackerQuery>.Create(Query('Offen'), mSaved),
+    TArray<TAtlasTrackerQuery>.Create(mSaved));
+  Assert.AreEqual(1, Integer(Length(mCommon)), 'gleicher Name reicht nicht');
+  Assert.AreEqual('7-1', mCommon[0].SavedId);
+  mCommon := nil;
 end;
 
 procedure TAtlasMyIssuesPlanTests.AllViewWithoutGroups;

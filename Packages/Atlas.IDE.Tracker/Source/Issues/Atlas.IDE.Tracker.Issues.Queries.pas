@@ -12,9 +12,12 @@
 ///   auch der Tracker aus der .atlas passt); mit Projekt nur für dieses
 ///   Tracker-Projekt. Passt keine, gilt die Vorgabe des Anbieters
 ///   („Mir zugewiesen“, Abfrage leer = IAtlasTrackerProvider.DefaultQuery).
+/// - WithSaved: dahinter die im Tracker gespeicherten Suchen (#2439), nur
+///   lesend; TakeOver macht aus einer davon eine eigene Abfrage.
 /// - Choose: die gewählte Abfrage je Projekt (gemerkt in der
-///   Projekt-Zusammenfassung); ohne Klappliste (issues.queryPicker aus) oder
-///   wenn es die gewählte nicht mehr gibt, die erste passende.
+///   Projekt-Zusammenfassung, über TAtlasTrackerQuery.Key); ohne Klappliste
+///   (issues.queryPicker aus) oder wenn es die gewählte nicht mehr gibt, die
+///   erste passende.
 /// Die Übernahme des früheren issues.query als „Standard“ liegt bei den
 /// Einstellungen (Atlas.Plugin.Settings.QueryMigration).
 /// Ohne Netz, ohne Dateizugriff.</remarks>
@@ -26,6 +29,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -33,10 +37,14 @@ type
   public
     /// <summary>Zeilen aus issues.queries; ohne Name oder Abfrage und doppelte Namen fallen weg.</summary>
     class function Read(const AJson: string): TArray<TAtlasTrackerQuery>; static;
-    /// <summary>JSON-Text für issues.queries; Vorgaben (Builtin) fallen weg.</summary>
+    /// <summary>JSON-Text für issues.queries; Vorgaben (Builtin) und gespeicherte Suchen des Trackers fallen weg.
+    /// </summary>
     class function ToJson(const AItems: TArray<TAtlasTrackerQuery>): string; static;
     /// <summary>Index der Abfrage mit dem Namen AName (ohne Groß- und Kleinschreibung); -1 ohne.</summary>
     class function IndexOfName(const AItems: TArray<TAtlasTrackerQuery>; const AName: string): Integer; static;
+    /// <summary>Index der Abfrage mit der Kennung AKey (TAtlasTrackerQuery.Key, ohne Groß- und Kleinschreibung); -1
+    /// ohne.</summary>
+    class function IndexOfKey(const AItems: TArray<TAtlasTrackerQuery>; const AKey: string): Integer; static;
     /// <summary>Gilt AQuery für ATarget mit der Verbindung AConnectionName ('' bei .atlas ohne Namen)?</summary>
     class function Applies(const AQuery: TAtlasTrackerQuery; const ATarget: TAtlasTrackerTarget;
       const AConnectionName: string; const AConnections: TArray<TAtlasTrackerConnection>): Boolean; static;
@@ -45,7 +53,15 @@ type
     class function Available(const AItems: TArray<TAtlasTrackerQuery>; const ATarget: TAtlasTrackerTarget;
       const AConnectionName: string; const AConnections: TArray<TAtlasTrackerConnection>;
       const ADefaultName: string): TArray<TAtlasTrackerQuery>; static;
-    /// <summary>Index der gewählten Abfrage ASelected in AAvailable; ohne Klappliste (APicker False) oder ohne
+    /// <summary>AOwn und dahinter die gespeicherten Suchen ASaved; ohne AOwn (kein Tracker) leer.</summary>
+    class function WithSaved(const AOwn: TArray<TAtlasTrackerQuery>; const ASaved: TArray<TAtlasSavedQuery>):
+      TArray<TAtlasTrackerQuery>; static;
+    /// <summary>AItems mit der gespeicherten Suche ASaved als eigener Abfrage der Verbindung AConnection (AAdded);
+    /// ein vergebener Name bekommt eine Zahl. Gibt es dieselbe Abfrage dort schon, bleibt AItems und AAdded ist
+    /// die vorhandene.</summary>
+    class function TakeOver(const AItems: TArray<TAtlasTrackerQuery>; const ASaved: TAtlasTrackerQuery;
+      const AConnection: string; out AAdded: TAtlasTrackerQuery): TArray<TAtlasTrackerQuery>; static;
+    /// <summary>Index der gewählten Abfrage ASelected (Key) in AAvailable; ohne Klappliste (APicker False) oder ohne
     /// Treffer 0; -1 bei leerer Liste.</summary>
     class function Choose(const AAvailable: TArray<TAtlasTrackerQuery>; const ASelected: string;
       APicker: Boolean): Integer; static;
@@ -108,7 +124,7 @@ begin
   mParts := nil;
   for mItem in AItems do
   begin
-    if mItem.Builtin then
+    if mItem.Builtin or mItem.IsSaved then
     begin
       Continue;
     end;
@@ -135,6 +151,21 @@ begin
   for mIndex := 0 to High(AItems) do
   begin
     if SameText(AItems[mIndex].Name, Trim(AName)) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+class function TAtlasTrackerQueries.IndexOfKey(const AItems: TArray<TAtlasTrackerQuery>;
+  const AKey: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AItems) do
+  begin
+    if SameText(AItems[mIndex].Key, Trim(AKey)) then
     begin
       Exit(mIndex);
     end;
@@ -195,6 +226,50 @@ begin
   end;
 end;
 
+class function TAtlasTrackerQueries.WithSaved(const AOwn: TArray<TAtlasTrackerQuery>;
+  const ASaved: TArray<TAtlasSavedQuery>): TArray<TAtlasTrackerQuery>;
+var
+  mSaved: TAtlasSavedQuery;
+begin
+  Result := Copy(AOwn);
+  if Length(AOwn) = 0 then
+  begin
+    Exit;
+  end;
+  for mSaved in ASaved do
+  begin
+    Result := Result + [TAtlasTrackerQuery.FromSaved(mSaved)];
+  end;
+end;
+
+class function TAtlasTrackerQueries.TakeOver(const AItems: TArray<TAtlasTrackerQuery>;
+  const ASaved: TAtlasTrackerQuery; const AConnection: string; out AAdded: TAtlasTrackerQuery):
+  TArray<TAtlasTrackerQuery>;
+var
+  mItem: TAtlasTrackerQuery;
+  mName: string;
+  mNumber: Integer;
+begin
+  Result := Copy(AItems);
+  for mItem in AItems do
+  begin
+    if (mItem.Query = ASaved.Query) and SameText(mItem.Connection, AConnection) and (mItem.Project = '') then
+    begin
+      AAdded := mItem;
+      Exit;
+    end;
+  end;
+  mName := ASaved.Name;
+  mNumber := 1;
+  while IndexOfName(AItems, mName) >= 0 do
+  begin
+    Inc(mNumber);
+    mName := Format('%s (%d)', [ASaved.Name, mNumber], TFormatSettings.Invariant);
+  end;
+  AAdded := TAtlasTrackerQuery.Create(mName, ASaved.Query, AConnection, '');
+  Result := Result + [AAdded];
+end;
+
 class function TAtlasTrackerQueries.Choose(const AAvailable: TArray<TAtlasTrackerQuery>; const ASelected: string;
   APicker: Boolean): Integer;
 begin
@@ -205,7 +280,7 @@ begin
   Result := -1;
   if APicker and (Trim(ASelected) <> '') then
   begin
-    Result := IndexOfName(AAvailable, ASelected);
+    Result := IndexOfKey(AAvailable, ASelected);
   end;
   if Result < 0 then
   begin

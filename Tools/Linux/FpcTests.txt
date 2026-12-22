@@ -334,6 +334,7 @@ Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests
 Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
 Atlas.IDE.Tracker.Issues.Providers.Tests
 Atlas.IDE.Tracker.Issues.Queries.Tests
+Atlas.IDE.Tracker.Issues.SavedQueryBook.Tests
 Atlas.IDE.Tracker.Issues.QueryTest.Tests
 Atlas.IDE.Tracker.Issues.Reopened.Tests
 Atlas.IDE.Tracker.Issues.Review.Tests

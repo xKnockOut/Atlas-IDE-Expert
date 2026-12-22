@@ -79,7 +79,7 @@ type
     InvalidName);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Trefferzahl der letzten Abfrage mit diesem Namen (#1262).</summary>
+  /// <summary>Trefferzahl der letzten Abfrage mit dieser Kennung (TAtlasTrackerQuery.Key, #1262).</summary>
   TAtlasIssuesQueryCount = record
     Name: string;
     Count: Integer;
@@ -104,9 +104,11 @@ type
     Hook: string;
     /// <summary>Verwaltungsordner von Git (für die Präfix-Datei des Hooks); '' ohne Git oder unbekannt.</summary>
     GitDir: string;
-    /// <summary>Name der gewählten Abfrage (#1262); '' = erste passende.</summary>
+    /// <summary>Kennung der gewählten Abfrage (TAtlasTrackerQuery.Key, #1262); '' = erste passende.</summary>
     Selected: string;
     Counts: TArray<TAtlasIssuesQueryCount>;
+    /// <summary>Counts hat der Tracker gezählt (#2440); sonst Längen von Listen mit höchstens cMaxItems.</summary>
+    CountsExact: Boolean;
     /// <summary>Mit Atlas beendete Issues und Marken „wieder offen“ (#2127).</summary>
     Ended: TArray<TAtlasTrackerEnded>;
     Reopened: TArray<TAtlasTrackerReopen>;
@@ -124,6 +126,9 @@ type
     function CountOf(const AName: string): Integer;
     /// <summary>Anzahl ACount der Abfrage AName merken; ohne Namen nichts.</summary>
     procedure SetCount(const AName: string; ACount: Integer);
+    /// <summary>Gezählte Trefferzahlen ACounts der Abfragen AQueries (gleicher Index; -1 = unbekannt, die alte
+    /// bleibt); Zahlen anderer Abfragen entfallen. Ganz ohne Zahl ändert sich nichts.</summary>
+    procedure KeepCounts(const AQueries: TArray<TAtlasTrackerQuery>; const ACounts: TArray<Integer>);
     /// <summary>Ist die Leiste für AUnitName ausgeblendet (#2139)?</summary>
     function MentionHidden(const AUnitName: string): Boolean;
     /// <summary>Leiste für AUnitName aus- bzw. einblenden; False, wenn sich nichts ändert.</summary>
@@ -689,6 +694,43 @@ begin
   Counts := Counts + [mCount];
 end;
 
+procedure TAtlasIssuesState.KeepCounts(const AQueries: TArray<TAtlasTrackerQuery>; const ACounts: TArray<Integer>);
+var
+  mIndex, mCount: Integer;
+  mKnown: Boolean;
+  mKept: TAtlasIssuesState;
+begin
+  mKnown := False;
+  for mCount in ACounts do
+  begin
+    mKnown := mKnown or (mCount >= 0);
+  end;
+  if not mKnown then
+  begin
+    Exit;
+  end;
+  // Neues Array: Der gespeicherte Zustand teilt sich sonst dieses.
+  mKept := Empty;
+  for mIndex := 0 to High(AQueries) do
+  begin
+    mCount := -1;
+    if mIndex <= High(ACounts) then
+    begin
+      mCount := ACounts[mIndex];
+    end;
+    if mCount < 0 then
+    begin
+      mCount := CountOf(AQueries[mIndex].Key);
+    end;
+    if mCount >= 0 then
+    begin
+      mKept.SetCount(AQueries[mIndex].Key, mCount);
+    end;
+  end;
+  Counts := mKept.Counts;
+  CountsExact := True;
+end;
+
 { TAtlasIssueStartResult }
 
 function TAtlasIssueStartResult.Succeeded: Boolean;
@@ -948,7 +990,7 @@ begin
   SetLength(Result, Length(AQueries));
   for mIndex := 0 to High(AQueries) do
   begin
-    Result[mIndex] := AState.CountOf(AQueries[mIndex].Name);
+    Result[mIndex] := AState.CountOf(AQueries[mIndex].Key);
   end;
 end;
 
@@ -1286,6 +1328,7 @@ begin
   if Length(AState.Counts) > 0 then
   begin
     Result.AddPair('counts', CountsJson(AState.Counts));
+    TJsonBuild.AddFlag(Result, 'countsExact', AState.CountsExact);
   end;
   TAtlasTrackerReopened.WriteJson(Result, AState.Ended, AState.Reopened);
   if Length(AState.MentionsHidden) > 0 then
@@ -1394,6 +1437,7 @@ begin
     AState.GitDir := TJsonRead.Text(ASection, 'gitDir');
     AState.Selected := TJsonRead.Text(ASection, 'selected');
     CountsOf(ASection, AState);
+    AState.CountsExact := TJsonRead.Flag(ASection, 'countsExact');
     TAtlasTrackerReopened.ReadJson(ASection, AState.Ended, AState.Reopened);
     AState.MentionsHidden := TJsonRead.Strings(ASection, 'mentionsHidden');
     AState.Tests := TAtlasChecklistTestStore.ReadJson(ASection);
