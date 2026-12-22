@@ -543,6 +543,7 @@
         <DCCReference Include="Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Similarity.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextSearch.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.TextScan.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextReport.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.CommitLinks.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredDiff.Tests.pas"/>

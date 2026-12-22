@@ -1035,6 +1035,7 @@ Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
 Atlas.Common.History.TextSearch.Tests
+Atlas.Common.History.TextScan.Tests
 Atlas.Common.History.TextReport.Tests
 Atlas.Common.History.CommitLinks.Tests
 Atlas.Common.Index.Extractor.Conditions.Tests

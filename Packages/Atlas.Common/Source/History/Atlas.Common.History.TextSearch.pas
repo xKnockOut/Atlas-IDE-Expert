@@ -3,10 +3,15 @@
 /// <remarks>
 /// Suche im Verlauf (#2289): Commits, in denen ein Text dazukam oder verschwand (git „pickaxe“).
 ///
-///   git -c core.quotepath=false log --format=&lt;TSymbolCommits.cLineLogFormat&gt; -p --unified=0 --no-ext-diff
-///       --no-color --max-count=N (-S&lt;Text&gt; | --pickaxe-regex -S\b&lt;Text&gt;\b | -G&lt;Muster&gt;)
-///       [--regexp-ignore-case]
-///       [-- &lt;Pfad&gt;]
+///   git rev-list (--no-merges | --first-parent) (HEAD | &lt;Commit&gt;) [-- &lt;Pfad&gt;]
+///   git -c core.quotepath=false log --no-walk=unsorted [--first-parent -m]
+///       --format=&lt;TSymbolCommits.cLineLogFormat&gt; -p --unified=0 --no-ext-diff --no-color
+///       (-S&lt;Text&gt; | --pickaxe-regex -S\b&lt;Text&gt;\b | -G&lt;Muster&gt;) [--regexp-ignore-case]
+///       &lt;Commits eines Stücks&gt; [-- &lt;Pfad&gt;]
+///
+/// Zuerst die Liste der Commits, dann ihr Unterschied in Stücken (TTextHistoryScan): So steht fest, wie viele
+/// Commits geprüft sind, und eine Zeitgrenze lässt das bisherige Ergebnis stehen. Merges haben ohne --first-parent
+/// keinen Unterschied, sie fallen deshalb weg; mit --first-parent zählt der Unterschied zur ersten Elternlinie (-m).
 ///
 /// Suchtext und Pfad sind je ein Argument: der Text hängt an -S bzw. -G, der Pfad steht hinter "--"; beide liest
 /// git nie als Option. Gezählt wird im Unterschied jedes Commits je Datei: Vorkommen in "+"-Zeilen sind
@@ -29,10 +34,16 @@ type
     /// <summary>Höchster Wert für TTextHistoryQuery.Limit.</summary>
     cMaxLimit = 200;
   public
-    /// <summary>Taugt AQuery für git: Text ohne Zeilenumbruch, Limit 1 bis cMaxLimit.</summary>
+    /// <summary>Taugt AQuery für git: Text ohne Zeilenumbruch, Limit 1 bis cMaxLimit, Start leer oder eine
+    /// Commit-Kennung, Skip ab 0.</summary>
     class function Valid(const AQuery: TTextHistoryQuery): Boolean; static;
-    /// <summary>Argumente für git (ohne Programm) wie im Kopf der Unit; leer bei ungültiger Anfrage.</summary>
-    class function GitArguments(const AQuery: TTextHistoryQuery): TArray<string>; static;
+    /// <summary>Argumente für git rev-list (ohne Programm): die zu prüfenden Commits, neueste zuerst; leer bei
+    /// ungültiger Anfrage.</summary>
+    class function RevisionArguments(const AQuery: TTextHistoryQuery): TArray<string>; static;
+    /// <summary>Argumente für git log (ohne Programm) über die Commits ARevisions wie im Kopf der Unit; leer bei
+    /// ungültiger Anfrage.</summary>
+    class function LogArguments(const AQuery: TTextHistoryQuery;
+      const ARevisions: TArray<string>): TArray<string>; static;
     /// <summary>Auswahl der Commits für AText als ganzes Wort: --pickaxe-regex und -S mit Wortgrenzen.</summary>
     class function WordArguments(const AText: string): TArray<string>; static;
     /// <summary>Vorkommen des Suchtexts in ALine nach Modus und Groß/klein.</summary>
@@ -60,6 +71,8 @@ uses
 const
   /// <summary>Zeichen, die in POSIX-ERE eine Bedeutung haben.</summary>
   cPosixSpecial = '.[]{}()\*+?^$|';
+  /// <summary>Option für die erste Elternlinie, in rev-list wie in log.</summary>
+  cFirstParent = '--first-parent';
 
 /// <summary>AText als wörtliches Muster in POSIX-ERE.</summary>
 function PosixEscape(const AText: string): string;
@@ -99,6 +112,32 @@ begin
   begin
     Result := Result + ['--regexp-ignore-case'];
   end;
+end;
+
+/// <summary>Einschränkung auf den Pfad der Anfrage, '--' davor, damit er nie als Option gilt; leer ohne Pfad.
+/// </summary>
+function PathArguments(const AQuery: TTextHistoryQuery): TArray<string>;
+begin
+  Result := nil;
+  if AQuery.Path <> '' then
+  begin
+    Result := TArray<string>.Create('--', AQuery.Path);
+  end;
+end;
+
+/// <summary>Ist AText leer oder nur aus Hexadezimalziffern? Bereiche, Namen und Optionen sind es nicht.</summary>
+function IsCommitIdOrEmpty(const AText: string): Boolean;
+var
+  mChar: Char;
+begin
+  for mChar in AText do
+  begin
+    if not CharInSet(mChar, ['0'..'9', 'a'..'f', 'A'..'F']) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := True;
 end;
 
 /// <summary>Muster für TRegEx zu AQuery.</summary>
@@ -233,23 +272,37 @@ end;
 class function TTextHistory.Valid(const AQuery: TTextHistoryQuery): Boolean;
 begin
   Result := (AQuery.Text <> '') and (Pos(#10, AQuery.Text) = 0) and (Pos(#13, AQuery.Text) = 0) and
-    (Pos(#0, AQuery.Text) = 0) and (AQuery.Limit >= 1) and (AQuery.Limit <= cMaxLimit);
+    (Pos(#0, AQuery.Text) = 0) and (AQuery.Limit >= 1) and (AQuery.Limit <= cMaxLimit) and (AQuery.Skip >= 0) and
+    IsCommitIdOrEmpty(AQuery.Start);
 end;
 
-class function TTextHistory.GitArguments(const AQuery: TTextHistoryQuery): TArray<string>;
+class function TTextHistory.RevisionArguments(const AQuery: TTextHistoryQuery): TArray<string>;
 begin
   Result := nil;
   if not Valid(AQuery) then
   begin
     Exit;
   end;
-  Result := TArray<string>.Create('-c', 'core.quotepath=false', 'log', '--format=' + TSymbolCommits.cLineLogFormat,
-    '-p', '--unified=0', '--no-ext-diff', '--no-color', '--max-count=' + IntToStr(AQuery.Limit));
-  Result := Result + PickaxeArguments(AQuery);
-  if AQuery.Path <> '' then
+  Result := TArray<string>.Create('rev-list', IfThen(AQuery.FirstParent, cFirstParent, '--no-merges'),
+    IfThen(AQuery.Start = '', 'HEAD', AQuery.Start));
+  Result := Result + PathArguments(AQuery);
+end;
+
+class function TTextHistory.LogArguments(const AQuery: TTextHistoryQuery;
+  const ARevisions: TArray<string>): TArray<string>;
+begin
+  Result := nil;
+  if not Valid(AQuery) then
   begin
-    Result := Result + ['--', AQuery.Path];
+    Exit;
   end;
+  Result := TArray<string>.Create('-c', 'core.quotepath=false', 'log', '--no-walk=unsorted');
+  if AQuery.FirstParent then
+  begin
+    Result := Result + TArray<string>.Create(cFirstParent, '-m');
+  end;
+  Result := Result + TArray<string>.Create('--format=' + TSymbolCommits.cLineLogFormat, '-p', '--unified=0',
+    '--no-ext-diff', '--no-color') + PickaxeArguments(AQuery) + ARevisions + PathArguments(AQuery);
 end;
 
 class function TTextHistory.WordArguments(const AText: string): TArray<string>;
