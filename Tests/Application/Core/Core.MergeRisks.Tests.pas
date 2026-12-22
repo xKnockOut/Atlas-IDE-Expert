@@ -1,9 +1,10 @@
 ﻿unit Core.MergeRisks.Tests;
 
 // Tests von get_merge_risks (#3637) über einen gefälschten Git-Zugang und eine einfache Prüfung: Befund nur nach dem
-// Zusammenführen mit dem Commit der Gegenseite (auch über weitere Namen des Befunds), Befund schon auf einer Seite (nicht gemeldet), Textkonflikte (nicht
-// geprüft), direkte Nutzer über git grep, Git älter als 2.38, kein Repository, unbekanntes Ziel, Vorgabe für das
-// Ziel, Prüfung ohne RTL, nur lesende Git-Befehle, Bericht als Text und JSON.
+// Zusammenführen mit dem Commit der Gegenseite (auch über weitere Namen des Befunds), Befund schon auf einer Seite
+// (nicht gemeldet), Textkonflikte (nicht geprüft), direkte Nutzer über git grep, Git älter als 2.38, kein
+// Repository, unbekanntes Ziel, Vorgabe für das Ziel, Prüfung ohne RTL, nur lesende Git-Befehle, Bericht als Text und
+// JSON.
 
 interface
 
