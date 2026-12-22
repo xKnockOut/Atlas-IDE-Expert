@@ -65,7 +65,8 @@ type
 
   /// <summary>Ergebnis von Apply.</summary>
   TAtlasVcsSplitResult = record
-    /// <summary>Git: Hashes der neuen Commits. SVN: Namen der Änderungslisten. Leer mit Problem.</summary>
+    /// <summary>Je Commit des Plans der Hash bzw. unter SVN der Name der Änderungsliste, dort '', wenn keine Datei
+    /// hineinkam. Leer mit Problem.</summary>
     Commits: TArray<string>;
     /// <summary>Grund, wenn nichts angelegt wurde; dann ist außer bei NotRestored alles wie vorher.</summary>
     Problem: TAtlasVcsSplitProblem;

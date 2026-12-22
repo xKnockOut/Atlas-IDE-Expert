@@ -271,13 +271,14 @@ begin
   for mCommit := 0 to High(mFiles) do
   begin
     FCurrent := mCommit;
+    mName := '';
     if mFiles[mCommit] <> nil then
     begin
       mName := TAtlasSvnCommitSplitPart.ListName(mCommit, APlan.Messages[mCommit]);
       FAdded := FAdded + mFiles[mCommit];
       Change([mName], mFiles[mCommit]);
-      AResult.Commits := AResult.Commits + [mName];
     end;
+    AResult.Commits := AResult.Commits + [mName];
   end;
 end;
 

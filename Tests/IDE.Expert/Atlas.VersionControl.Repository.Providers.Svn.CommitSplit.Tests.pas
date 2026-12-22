@@ -211,18 +211,19 @@ begin
   end;
   ChangeFiles;
   FPlan.Files := nil;
-  FPlan.Messages := ['Alles'];
+  FPlan.Messages := ['Alles', 'Laden'];
   ForceDirectories(TPath.Combine(FWorkingCopy, 'neu'));
   Write('neu/Tief.txt', 'neu'#10);
   Plan('Eigen.pas', '', [0]);
   Plan('Notiz.txt', '', [0]);
   Plan('neu' + PathDelim + 'Tief.txt', '', [0]);
   Plan('Kasse.pas', '', [TAtlasVcsSplitBlock.cNoCommit]);
+  Plan('Laden.pas', '', [1]);
   mResult := Apply(TAtlasVcsSplitProblem.None);
   Assert.AreEqual(3, Integer(Length(mResult.Skipped)));
   Assert.AreEqual('Tief.txt', ExtractFileName(mResult.Skipped[2]));
-  Assert.AreEqual(0, Integer(Length(mResult.Commits)));
-  Assert.AreEqual('Meine|Eigen.pas', Lists);
+  Assert.AreEqual(',Atlas 2: Laden', string.Join(',', mResult.Commits), 'je Commit des Plans ein Eintrag');
+  Assert.AreEqual('Atlas 2: Laden|Laden.pas'#10'Meine|Eigen.pas', Lists);
 end;
 
 procedure TAtlasSvnCommitSplitTests.SecondRunReplacesLists;

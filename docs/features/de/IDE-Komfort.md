@@ -279,9 +279,23 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
-### Änderungen in Commits aufteilen (#2589, Vorschlag)
+<a id="window-atlascommitsplit"></a>
+### Änderungen in Commits aufteilen (#2589, `vcs.commitSplit`) *(experimentell)*
 
-Mit `split: true` schlägt `suggest_commit_message` statt einer Nachricht vor, wie sich dieselben nicht übertragenen Änderungen auf mehrere Commits verteilen lassen. Übernommen wird nichts, das Staging bleibt beim Benutzer.
+„Änderungen in Commits aufteilen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Commits aufteilen* öffnet das andockbare Fenster „Atlas-Commits aufteilen“. Es ordnet die nicht übertragenen Änderungen des aktiven Projekts nach Zusammenhang zu Gruppen, aus denen auf Klick Commits werden, unter SVN Änderungslisten.
+
+- Links stehen die Gruppen in der Reihenfolge der Commits mit ihren Blöcken (Datei, Zeilen, Symbol), rechts die Nachricht der gewählten Gruppe. Was schon im Index liegt (`git add`), bildet die erste Gruppe.
+- Umsortieren: Blöcke in eine andere Gruppe ziehen oder mit „Verschieben nach“ (Strg+M), „Neue Gruppe“, Gruppen mit Strg+↑/↓ in der Reihenfolge verschieben, Entf nimmt Blöcke nicht mit auf. Enter bzw. Doppelklick zeigt den Block im Editor.
+- F2 springt in die erste Zeile der Nachricht, den Titel der Gruppe. Eine selbst geschriebene Nachricht bleibt beim Umsortieren stehen, die übrigen rechnet Atlas neu.
+- Verwendet eine Gruppe Bezeichner, die erst eine spätere Gruppe einführt oder die nicht aufgenommen sind, steht das mit ⚠ an der Gruppe und über dem Baum: Der Commit ließe sich allein nicht bauen.
+- „Commits anlegen“ legt genau die gezeigten Commits an, mit den Hooks des Repositorys. Dateien im Arbeitsverzeichnis bleiben, wie sie sind; übrig bleiben genau die nicht aufgenommenen Blöcke. Haben sich die Dateien seit dem Vorschlag geändert oder läuft ein Merge oder Rebase, legt Atlas nichts an. Lehnt ein Hook einen Commit ab, stehen HEAD und Index wieder wie davor.
+- „Rückgängig“ stellt HEAD und Index genau so wieder her, wie sie vor dem Anlegen waren, auch nach einem Neustart der IDE. Es geht, solange kein weiterer Commit dazugekommen, keiner davon übertragen und seitdem nichts ausgewählt ist. Zur Sicherheit liegt der alte Stand samt Arbeitsverzeichnis unter `refs/worktree/atlas/split-backup`.
+- SVN überträgt nur ganze Dateien. Jede Gruppe wird deshalb eine Änderungsliste „Atlas 1: …“, und eine Datei kommt mit allen Blöcken in die erste Gruppe, die einen davon enthält. Nicht versionierte Dateien und solche in eigenen Änderungslisten bleiben außen vor. Übertragen wird danach je Liste, etwa mit `svn commit --changelist`.
+- Ungespeicherte Dateien im Editor fehlen in der Aufteilung; das Fenster weist darauf hin.
+
+Einstellung: `vcs.commitSplit` (Vorgabe aus) blendet Befehl und Fenster ein.
+
+Mit `split: true` liefert das MCP-Werkzeug `suggest_commit_message` denselben Vorschlag als Text. Übernommen wird dabei nichts.
 
 ```text
 Vorgeschlagene Commits: 2, übernommen wird nichts.
@@ -305,8 +319,6 @@ Commit 2 von 2: Änderung an Kasse.Drucken
   3. **Doku und Changelog** (`*.md`, `*.txt`): bei genau einer Änderung dort hinein, sonst ein eigener Commit.
   4. **Formatierung:** Blöcke, in denen sich nur Leerraum ändert.
 - Je Commit: Titel, Grund, die Blöcke als `Pfad:Zeile` im neuen Stand und die Nachricht im Aufbau oben, verglichen mit dem Stand nach den Commits davor.
-
-Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung und Rückgängig, Warnung bei Bezeichnern aus späteren Commits, Aufteilung auf Änderungslisten unter SVN.
 
 ## Bedienung
 

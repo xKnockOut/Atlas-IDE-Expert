@@ -102,6 +102,9 @@ type
     /// <summary>Scheitert das Anlegen, bleibt die Aufteilung, und die Meldung nennt den Grund.</summary>
     [Test]
     procedure FailedApplyKeepsSplit;
+    /// <summary>Kam unter SVN keine Datei in eine Liste, bleibt die Aufteilung mit einer Warnung stehen.</summary>
+    [Test]
+    procedure NothingCreatedKeepsSplit;
     /// <summary>Lässt sich kein Hintergrund starten, sind die Knöpfe wieder frei.</summary>
     [Test]
     procedure NoWorkerUnlocks;
@@ -117,6 +120,9 @@ type
     /// <summary>Beim erneuten Zeigen bleibt die Aufteilung desselben Projekts, bei einem anderen nicht.</summary>
     [Test]
     procedure RefreshKeepsSplit;
+    /// <summary>Die Antwort eines früheren Ladens verfällt.</summary>
+    [Test]
+    procedure AnswerOfEarlierLoadExpires;
     /// <summary>Doppelklick öffnet die Datei am Block.</summary>
     [Test]
     procedure OpensBlock;
@@ -354,8 +360,11 @@ begin
   Assert.AreEqual('Nachrichten und Abhängigkeiten ließen sich nicht neu rechnen.', FFrame.NoteLabel.Caption);
   Assert.IsTrue(FFrame.ApplyButton.Enabled);
   Assert.AreEqual('Zwei', FFrame.View.Data.Groups[1].Title);
-  FServer := False;
   FFrame.TreeMenu.Items[6].Click;
+  Assert.IsFalse(FFrame.NoteLabel.Visible, 'die Warnung galt dem Stand davor');
+  Reply(cRecalculated);
+  FServer := False;
+  FFrame.TreeMenu.Items[5].Click;
   Assert.AreEqual('Nachrichten und Abhängigkeiten ließen sich nicht neu rechnen.', FFrame.NoteLabel.Caption);
 end;
 
@@ -427,6 +436,24 @@ begin
   Assert.IsTrue(FFrame.ApplyButton.Enabled);
 end;
 
+procedure TAtlasCommitSplitSessionTests.NothingCreatedKeepsSplit;
+begin
+  FSession.Load;
+  Reply(SvnSplitAnswer);
+  Reply('');
+  FSplit.Applied := Default(TAtlasVcsSplitResult);
+  FSplit.Applied.Commits := TArray<string>.Create('', '');
+  FSplit.Applied.Skipped := TArray<string>.Create('/k/A.pas', '/k/B.pas');
+  FFrame.ApplyButton.Click;
+  Assert.StartsWith('Außen vor: 2 Dateien', FFrame.NoteLabel.Caption);
+  Assert.IsTrue(FFrame.ApplyButton.Enabled);
+  Assert.IsFalse(FFrame.UndoButton.Enabled);
+  FSplit.Applied.Commits := TArray<string>.Create('', 'Atlas 2: Drei');
+  FFrame.ApplyButton.Click;
+  Assert.StartsWith('1 Änderungsliste angelegt.', FFrame.NoteLabel.Caption);
+  Assert.IsTrue(FFrame.UndoButton.Enabled);
+end;
+
 procedure TAtlasCommitSplitSessionTests.NoWorkerUnlocks;
 begin
   LoadGit;
@@ -482,6 +509,19 @@ begin
   FSession.Refresh;
   Assert.DoesNotContain(FAsked, '"groups"');
   Assert.AreEqual('Änderungen werden gelesen und gruppiert …', FFrame.EmptyNote.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.AnswerOfEarlierLoadExpires;
+var
+  mEarlier: TProc<string>;
+begin
+  FSession.Load;
+  mEarlier := FReply;
+  FProject := '/k/Lager.dproj';
+  FSession.Load;
+  mEarlier(GitSplitAnswer);
+  Assert.AreEqual('Änderungen werden gelesen und gruppiert …', FFrame.EmptyNote.Caption);
+  Assert.AreEqual(0, Integer(Length(FFrame.View.Data.Groups)));
 end;
 
 procedure TAtlasCommitSplitSessionTests.OpensBlock;

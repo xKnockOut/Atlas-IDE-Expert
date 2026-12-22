@@ -2,9 +2,10 @@
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) und das Fenster „Atlas-Branches“ (#2586) nachziehen,
-/// solange der Teil „Vcs“ der Feature-Tabelle läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition
-/// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) und die Fenster „Atlas-Branches“ (#2586) und
+/// „Atlas-Commits aufteilen“ (#2589) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle läuft. Ob er läuft und
+/// was dabei geschieht, reicht ihr die Composition (Atlas.IDE.VersionControl.Shell.Composition) als
+/// Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
 interface
@@ -26,9 +27,11 @@ type
     /// <summary>Fenster „Atlas-Branches“ nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).
     /// </summary>
     ApplyBranches: TProc;
-    /// <summary>Füllen des Commit-Dialogs (#2587) nach neuen Einstellungen (nur bei laufendem Teil).</summary>
-    ApplyCommitMessage: TProc;
     BranchesThemeChanged: TProc;
+    /// <summary>Füllen des Commit-Dialogs (#2587) und Fenster „Atlas-Commits aufteilen“ (#2589) nach neuen
+    /// Einstellungen bzw. neuem Thema (nur bei laufendem Teil).</summary>
+    ApplyCommits: TProc;
+    CommitsThemeChanged: TProc;
   end;
 
   TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme)
@@ -97,12 +100,13 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507), Branch-Übersicht (#2586) und Commit-Dialog (#2587): nur, solange der Teil läuft.
+  // Änderungsmarken (#507), Branch-Übersicht (#2586), Commit-Dialog (#2587) und „Commits aufteilen“ (#2589): nur,
+  // solange der Teil läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyLineChanges();
     FHooks.ApplyBranches();
-    FHooks.ApplyCommitMessage();
+    FHooks.ApplyCommits();
   end;
 end;
 
@@ -112,6 +116,7 @@ begin
   begin
     FHooks.LineChangesThemeChanged();
     FHooks.BranchesThemeChanged();
+    FHooks.CommitsThemeChanged();
   end;
 end;
 

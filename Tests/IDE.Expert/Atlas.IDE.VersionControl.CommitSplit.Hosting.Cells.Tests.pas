@@ -273,6 +273,8 @@ begin
     '  B.pas · 2 Blöcke'#10 +
     'Nicht aufnehmen · 0 Dateien'#10, RowText(nil));
   Assert.Contains(RowText(TArray<string>.Create('Atlas 1: Eins', 'Atlas 2: Zwei')), '✓ 1  Eins · 1 Datei'#10);
+  Assert.AreEqual('1  Eins · 1 Datei'#10'  Src/A.pas · 2 Blöcke'#10'✓ 2  Zwei · 1 Datei'#10'  B.pas · 2 Blöcke'#10,
+    RowText(TArray<string>.Create('', 'Atlas 2: Zwei')), 'in die erste Liste kam keine Datei');
 end;
 
 procedure TAtlasCommitSplitCellsTests.WholeAndRenamedFiles;
@@ -301,6 +303,8 @@ begin
     TAtlasCommitSplitCells.Status(FData, 'Kasse', nil));
   Assert.AreEqual('Kasse (Git) · 2 Commits · 1 Block übrig',
     TAtlasCommitSplitCells.Status(FData, 'Kasse', TArray<string>.Create('a', 'b')));
+  Assert.AreEqual('Kasse (Git) · 1 Commit · 1 Block übrig',
+    TAtlasCommitSplitCells.Status(FData, 'Kasse', TArray<string>.Create('', 'b')));
   FData.Files := FData.Files + [FileOf('/k/B.pas', '')];
   FData.Blocks[3].FileIndex := 2;
   Assert.Contains(TAtlasCommitSplitCells.Status(FData, 'Kasse', nil), '2 Dateien');

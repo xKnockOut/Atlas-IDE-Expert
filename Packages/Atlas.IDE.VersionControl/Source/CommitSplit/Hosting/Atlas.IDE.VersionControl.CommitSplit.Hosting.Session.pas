@@ -571,9 +571,12 @@ begin
 end;
 
 procedure TAtlasCommitSplitSession.Applied(AOutcome: TAtlasVcsOutcome; const AResult: TAtlasVcsSplitResult);
+var
+  mCreated: Integer;
 begin
-  TAtlasGuard.Log(Format('Commit split: %d of %d created, %s, problem %d', [Length(AResult.Commits),
-    Length(FView.Data.Groups), AtlasVcsOutcomeName(AOutcome), Ord(AResult.Problem)]));
+  mCreated := TAtlasCommitSplitCells.CreatedCount(AResult.Commits);
+  TAtlasGuard.Log(Format('Commit split: %d of %d created, %s, problem %d', [mCreated, Length(FView.Data.Groups),
+    AtlasVcsOutcomeName(AOutcome), Ord(AResult.Problem)]));
   FView.Busy := False;
   if AOutcome <> TAtlasVcsOutcome.Ok then
   begin
@@ -585,9 +588,13 @@ begin
   end
   else
   begin
-    FView.Commits := AResult.Commits;
-    FView.CanUndo := AResult.Commits <> nil;
-    FNote := TAtlasCommitSplitCells.CreatedNote(FView.Data.Kind, Length(AResult.Commits), AResult.Skipped);
+    // Kam unter SVN keine Datei in eine Liste, gibt es nichts zurückzunehmen, und die Aufteilung bleibt.
+    if mCreated > 0 then
+    begin
+      FView.Commits := AResult.Commits;
+      FView.CanUndo := True;
+    end;
+    FNote := TAtlasCommitSplitCells.CreatedNote(FView.Data.Kind, mCreated, AResult.Skipped);
   end;
   FServices.Changed(FProject);
   Show;

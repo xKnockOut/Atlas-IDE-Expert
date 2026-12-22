@@ -164,6 +164,9 @@ begin
   // #2587: Commit-Dialog füllen, ab Werk aus.
   Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsCommitMessageFillDialog')));
   Assert.IsFalse(CheckOf(APage, 'VcsCommitMessageFillDialog').Checked);
+  // #2589: Fenster „Atlas-Commits aufteilen“, experimentell, ab Werk aus.
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsCommitSplit')));
+  Assert.IsFalse(CheckOf(APage, 'VcsCommitSplit').Checked);
   Assert.AreSame(AVcs, SheetOf(GSection.Project.VcsProjectInfo));
   Assert.AreEqual(2, GSection.Kind.VcsProviderChoice.Choice, 'svn');
   Assert.AreEqual('D:\Tools\svn.exe', GSection.Tools.VcsPath(TAtlasVcsKind.Svn).Text);
@@ -266,6 +269,7 @@ begin
   CheckOf(APage, 'VcsBranchConfirm').Checked := False;
   CheckOf(APage, 'VcsBranchesShow').Checked := False;
   CheckOf(APage, 'VcsCommitMessageFillDialog').Checked := True;
+  CheckOf(APage, 'VcsCommitSplit').Checked := True;
   EditOf(APage, 'VcsBranchSvnLocation').Text := '^/branches/{kennung}';
   GSection.Branch.VcsBranchSvnSource.Choice := 1;
   GSection.Branch.VcsBranchSvnAfter.Choice := 1;
@@ -296,6 +300,7 @@ begin
   Assert.IsFalse(ASaved.VcsBranchConfirm);
   Assert.IsFalse(ASaved.VcsBranchesShow);
   Assert.IsTrue(ASaved.VcsCommitMessageFillDialog);
+  Assert.IsTrue(ASaved.VcsCommitSplit);
   Assert.AreEqual('^/branches/{kennung}', ASaved.VcsBranchSvnLocation);
   Assert.AreEqual('workingCopy', ASaved.VcsBranchSvnSource);
   Assert.AreEqual('checkout', ASaved.VcsBranchSvnAfter);

@@ -36,6 +36,8 @@ type
     /// <summary>Branch-Übersicht (#2586): Dienst AVcs, aktives Projekt, SVN-Vorgaben und Issues aus dem Tracker.
     /// </summary>
     class function BranchOverview(const AVcs: IAtlasVcsService): TAtlasBranchOverviewServices; static;
+    /// <summary>Liest die Zusammenfassung eines Projekts neu (Branch, Änderungen).</summary>
+    class function RefreshSummary: TProc<string>; static;
     /// <summary>Commit-Nachricht (#2587): Issue des Trackers, KI-Anbieter, Commit-Dialog der IDE und Zwischenablage;
     /// AAsk fragt den Server, gemeldet wird über AVcs.</summary>
     class function CommitMessage(const AVcs: IAtlasVcsService;
@@ -148,15 +150,6 @@ begin
   Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
 end;
 
-/// <summary>Zusammenfassung des Projekts AProject neu lesen (Branch, Änderungen).</summary>
-procedure RefreshSummary(AProject: string);
-begin
-  if TAtlasIdeProjectSummaries.Current <> nil then
-  begin
-    TAtlasIdeProjectSummaries.Current.Refresh(AProject);
-  end;
-end;
-
 { TAtlasVcsFeatureServices }
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
@@ -230,7 +223,19 @@ begin
     end;
   Result.ActiveProject := SummaryProject;
   Result.Issues := BranchIssues;
-  Result.Changed := RefreshSummary;
+  Result.Changed := RefreshSummary();
+end;
+
+class function TAtlasVcsFeatureServices.RefreshSummary: TProc<string>;
+begin
+  Result :=
+    procedure(AProject: string)
+    begin
+      if TAtlasIdeProjectSummaries.Current <> nil then
+      begin
+        TAtlasIdeProjectSummaries.Current.Refresh(AProject);
+      end;
+    end;
 end;
 
 /// <summary>Commit-Dialog der IDE, Zwischenablage und Dialog zum Verfeinern in AServices eintragen.</summary>

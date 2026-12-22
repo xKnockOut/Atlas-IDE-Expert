@@ -44,12 +44,15 @@ type
     class function Create(ALevel: TAtlasSplitNoteLevel; const AText: string): TAtlasSplitNote; static;
   end;
 
-  /// <summary>Texte zur Aufteilung. ACommits sind die angelegten Commits bzw. Änderungslisten, nil davor.</summary>
+  /// <summary>Texte zur Aufteilung. ACommits sind die angelegten Commits bzw. Änderungslisten je Gruppe, '' ohne, nil
+  /// davor.</summary>
   TAtlasCommitSplitCells = class
   public
     /// <summary>Zeilen des Baums von oben nach unten.</summary>
     class function Rows(const AData: TAtlasCommitSplitData; const ACommits: TArray<string>): TArray<TAtlasSplitRow>;
       static;
+    /// <summary>So viele Commits bzw. Änderungslisten aus ACommits gibt es wirklich.</summary>
+    class function CreatedCount(const ACommits: TArray<string>): Integer; static;
     /// <summary>Beschriftung des Knopfs „Commits anlegen“.</summary>
     class function ApplyCaption(const AData: TAtlasCommitSplitData): string; static;
     /// <summary>„Commit 3“ bzw. „Liste 3“ zur Gruppe AGroup, „Nicht aufnehmen“ bei cAtlasSplitSkipped.</summary>
@@ -208,7 +211,7 @@ begin
   begin
     Result.Text := Format('%d  %s', [AGroup + 1, AData.Groups[AGroup].Title]);
   end;
-  if (AGroup <> cAtlasSplitSkipped) and (AGroup <= High(ACommits)) then
+  if (AGroup <> cAtlasSplitSkipped) and (AGroup <= High(ACommits)) and (ACommits[AGroup] <> '') then
   begin
     Result.Text := cDone + Result.Text;
     if AData.Kind <> TAtlasVcsKind.Svn then
@@ -426,6 +429,20 @@ begin
   end;
 end;
 
+class function TAtlasCommitSplitCells.CreatedCount(const ACommits: TArray<string>): Integer;
+var
+  mCommit: string;
+begin
+  Result := 0;
+  for mCommit in ACommits do
+  begin
+    if mCommit <> '' then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
 class function TAtlasCommitSplitCells.ApplyCaption(const AData: TAtlasCommitSplitData): string;
 begin
   if AData.Groups = nil then
@@ -510,7 +527,7 @@ begin
   end
   else
   begin
-    Result := Result + cSeparator + PartCount(AData.Kind, Length(ACommits)) + cSeparator +
+    Result := Result + cSeparator + PartCount(AData.Kind, CreatedCount(ACommits)) + cSeparator +
       TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.Remaining, [BlockCount(Length(AData.Skipped))]);
   end;
 end;
