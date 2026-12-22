@@ -68,10 +68,10 @@ const
   /// <summary>Zeilenende der Dateien für cmd und MSBuild.</summary>
   cBreak = #13#10;
   /// <summary>Projekt, das MSBuild an jede Meldung hängt: " [C:\P\App.dproj]".</summary>
-  cProjectSuffix = '\s*\[[^\[\]]*\.(dproj|groupproj|proj|targets)\]$';
+  cProjectSuffix = '\s*\[[^\[\]]*\.(\w*proj|targets)\]$';
   /// <summary>Meldung von MSBuild selbst oder eines anderen Werkzeugs (rc.exe): Herkunft mit oder ohne Fundstelle,
-  /// Schweregrad, Nummer (MSBnnnn, RCnnnn) oder keine, Text.</summary>
-  cToolMessage = '^(\S.*?)(\((\d+)[\d,]*\))?\s*:\s*(error|warning)\s*([A-Z]{2,}\d+)?\s*:\s*(.+)$';
+  /// Schweregrad, Nummer (MSBnnnn, RCnnnn) oder keine (C++), Text.</summary>
+  cToolMessage = '^(\S.*?)(\((\d+)[\d,]*\))?\s*:\s*(?:fatal\s+)?(error|warning)\s*([A-Z]{2,}\d+)?\s*:\s*(.+)$';
   /// <summary>Anfang der Nummern von MSBuild.</summary>
   cToolCode = 'MSB';
   /// <summary>Datei mit den Aufgaben von MSBuild, keine Quelle des Projekts.</summary>
@@ -171,6 +171,7 @@ function TMsBuildLogReader.ReadTool(const AText: string; out ALineRead: TMsBuild
 var
   mMatch: TMatch;
   mLine: Integer;
+  mFile: string;
 begin
   ALineRead := Default(TMsBuildLine);
   mMatch := FTool.Match(AText);
@@ -187,10 +188,14 @@ begin
     end;
     ALineRead.Item.Code := UpperCase(mMatch.Groups[5].Value);
     ALineRead.Item.Text := Trim(mMatch.Groups[6].Value);
-    ALineRead.FromTool := (ALineRead.Item.Code = '') or ALineRead.Item.Code.StartsWith(cToolCode);
-    if not ALineRead.FromTool and TryStrToInt(mMatch.Groups[3].Value, mLine) then
+    mFile := Trim(mMatch.Groups[1].Value);
+    mLine := StrToIntDef(mMatch.Groups[3].Value, 0);
+    // Ohne Nummer melden auch die C++-Compiler; nur sie nennen dabei eine Quelle mit Zeile.
+    ALineRead.FromTool := ALineRead.Item.Code.StartsWith(cToolCode) or
+      (ALineRead.Item.Code = '') and ((mLine = 0) or FTargets.IsMatch(mFile));
+    if not ALineRead.FromTool and (mLine > 0) then
     begin
-      ALineRead.Item.FileName := TProjectPaths.Combine(FFolder, Trim(mMatch.Groups[1].Value));
+      ALineRead.Item.FileName := TProjectPaths.Combine(FFolder, mFile);
       ALineRead.Item.Line := mLine - 1;
     end;
   end;

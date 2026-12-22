@@ -134,7 +134,7 @@ type
     procedure ScriptProgressShowsTheRunningProject;
     [Test]
     procedure ScriptErrorExplainsTheMissingResult;
-    /// <summary>Endet der Server ohne Ergebnis, steht immer ein Grund da: letzte Zeile, sonst Exit-Code.</summary>
+    /// <summary>Endet der Server ohne Ergebnis, steht immer ein Grund da: Exit-Code und letzte Zeile.</summary>
     [Test]
     procedure SilentEndIsNeverASuccess;
     [Test]
@@ -756,7 +756,8 @@ begin
   FService.Start;
   FService.TakeProgress('{"way":"compiler"}'#10'Runtime error 217 at 00401000'#10'{"projects":["A.dproj"]}'#10);
   FDones[1]('', 217, '');
-  Assert.AreEqual('Runtime error 217 at 00401000', FService.State.Error);
+  Assert.Contains(FService.State.Error, '217)');
+  Assert.Contains(FService.State.Error, 'Runtime error 217 at 00401000');
   FService.Start;
   Assert.AreEqual('', FService.State.Error);
   FDones[2]('', 3, '');

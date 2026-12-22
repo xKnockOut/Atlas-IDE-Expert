@@ -86,6 +86,7 @@ uses
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,
+  Atlas.Text.Files,
   Core.Bootstrap,
   Core.Compiler,
   Core.Workspace.Listings;
@@ -94,7 +95,7 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked);
+  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked, NoFolder);
 
 {$SCOPEDENUMS OFF}
 
@@ -108,7 +109,8 @@ const
     (De: 'Der Bau endete ohne Meldung mit dem Exit-Code %d'; En: 'The build ended without a message, exit code %d'),
     (De: 'Keine PowerShell gefunden; die zweite IDE startet Tools\Build-Ide.ps1';
     En: 'No PowerShell found; Tools\Build-Ide.ps1 starts the second IDE'),
-    (De: '%s wird gerade schon gebaut: %s'; En: '%s is already being built: %s'));
+    (De: '%s wird gerade schon gebaut (%s ist gesperrt)'; En: '%s is already being built (%s is locked)'),
+    (De: 'Der Ordner %s lässt sich nicht beschreiben: %s'; En: 'The folder %s cannot be written: %s'));
 
   /// <summary>Endung einer Projektgruppe.</summary>
   cGroupExtension = '.groupproj';
@@ -155,7 +157,7 @@ type
     /// <summary>Ordner mit den Dateien für MSBuild zum laufenden Projekt.</summary>
     FFolder: string;
     /// <summary>Offene Sperrdatei des Auftrags; nil, solange MSBuild nicht läuft.</summary>
-    FLock: TFileStream;
+    FLock: TStream;
     /// <summary>Erst der echte Lauf zeigte, dass diese Ausgabe nicht ohne IDE übersetzt; es gibt einen anderen Weg oder
     /// keinen.</summary>
     FRefused: Boolean;
@@ -176,7 +178,7 @@ type
     /// <summary>Baut auf dem Weg AChoice; ohne Weg steht der Grund im Bericht.</summary>
     procedure Follow(const AChoice: TTwinWayChoice);
     /// <summary>Legt den Ordner des Auftrags an und sperrt ihn; False mit Grund im Bericht, wenn ihn ein anderer Lauf
-    /// hält.</summary>
+    /// hält oder er sich nicht anlegen lässt.</summary>
     function LockJob: Boolean;
     /// <summary>Weg 1: MSBuild je Projekt, bis alle fertig sind oder FRefused gilt.</summary>
     procedure BuildWithCompiler;
@@ -225,6 +227,12 @@ end;
 function FolderName(const AName, AKey: string): string;
 begin
   Result := Format('%s-%.8x', [AName, Cardinal(LowerCase(AKey).GetHashCode)]);
+end;
+
+/// <summary>Lassen sich Quellen, Ziele und Ausgabe aus der Projektdatei AProject lesen? Bei C++ nicht.</summary>
+function IsReadable(const AProject: string): Boolean;
+begin
+  Result := not SameText(TProjectPaths.Extension(AProject), cCppExtension);
 end;
 
 /// <summary>Enthält AItems einen Fehler?</summary>
@@ -315,20 +323,23 @@ begin
 end;
 
 function TBuildJob.LockJob: Boolean;
+var
+  mFile, mError: string;
+  mOpened: TTextExclusiveOpen;
 begin
   FJobFolder := TPath.Combine(TPath.Combine(FHost.TempFolder, 'Atlas'), FolderName('build',
     FRequest.Target + '|' + FRequest.Platform + '|' + FRequest.Config));
   ForceDirectories(FJobFolder);
-  try
-    FLock := TFileStream.Create(TPath.Combine(FJobFolder, cLockName), fmCreate or fmShareExclusive);
-    Result := True;
-  except
-    // EFCreateError; Free Pascal meldet eine gesperrte Datei als EFOpenError.
-    on E: EStreamError do
-    begin
-      FReport.Fail(cTexts[TBackgroundBuildText.Locked].Fmt([FRequest.Target, E.Message]));
-      Result := False;
-    end;
+  mFile := TPath.Combine(FJobFolder, cLockName);
+  mOpened := TTextFiles.OpenExclusive(mFile, True, FLock, mError);
+  Result := mOpened = TTextExclusiveOpen.Opened;
+  if mOpened = TTextExclusiveOpen.Locked then
+  begin
+    FReport.Fail(cTexts[TBackgroundBuildText.Locked].Fmt([FRequest.Target, mFile]));
+  end
+  else if not Result then
+  begin
+    FReport.Fail(cTexts[TBackgroundBuildText.NoFolder].Fmt([FJobFolder, mError]));
   end;
 end;
 
@@ -452,7 +463,7 @@ begin
     AReason := cTexts[TBackgroundBuildText.ProjectMissing].Fmt([AProject]);
     Exit(False);
   end;
-  if SameText(TProjectPaths.Extension(AProject), cCppExtension) then
+  if not IsReadable(AProject) then
   begin
     AInfo.FileName := AProject;
     AInfo.Config := FRequest.Config;
@@ -503,19 +514,23 @@ var
 begin
   Result := Default(TTwinStepResult);
   Result.Project := AProject;
-  if not ReadProject(AProject, mInfo, Result.Reason) then
-  begin
-    Exit;
-  end;
   mWatch := TStopwatch.StartNew;
   FConsole := nil;
   try
+    if not ReadProject(AProject, mInfo, Result.Reason) then
+    begin
+      Exit;
+    end;
     WriteBuildFiles(mInfo);
     mExitCode := FProcess.Run(TMsBuild.Request(FFolder, FHost.CommandShell, BdsRoot), TakeConsole);
     Result.Seconds := Round(mWatch.Elapsed.TotalSeconds);
     Judge(mInfo, mExitCode, Result);
   except
     // Eine gesperrte Datei oder ein Programm, das nicht startet, trifft nur dieses Projekt.
+    on E: EAtomicFileError do
+    begin
+      Result.Reason := cTexts[TBackgroundBuildText.NoFolder].Fmt([FFolder, E.Message]);
+    end;
     on E: Exception do
     begin
       Result.Reason := E.Message;
@@ -546,7 +561,8 @@ begin
   if AResult.Ok then
   begin
     mProgram := TProjectPaths.ExecutableOf(AInfo);
-    if TFile.Exists(mProgram) then
+    // Wohin ein C++-Projekt schreibt, steht nur in ihm selbst.
+    if IsReadable(AInfo.FileName) and TFile.Exists(mProgram) then
     begin
       AResult.Output := mProgram;
     end;

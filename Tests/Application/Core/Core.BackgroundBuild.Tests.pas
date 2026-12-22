@@ -69,6 +69,9 @@ type
     /// <summary>Lassen sich die Dateien eines Projekts nicht schreiben, baut das nächste trotzdem.</summary>
     [Test]
     procedure LockedFilesHitOnlyTheirProject;
+    /// <summary>Kein Platz für die Dateien des Laufs: der Ordner und die Ursache, nicht „wird schon gebaut“.</summary>
+    [Test]
+    procedure MissingTempFolderIsNamed;
     /// <summary>C++-Projekte gehen ungelesen an MSBuild und stehen in der Reihenfolge der Gruppe.</summary>
     [Test]
     procedure CppProjectsAreBuilt;
@@ -600,6 +603,20 @@ begin
   Assert.AreEqual('', FReport.Error);
   Assert.AreEqual(2, FReport.Count);
   Assert.IsFalse(FReport.Ok);
+  Assert.Contains(FReport.Text, ExtractFileDir(mScript), 'der Grund nennt den Ordner');
+end;
+
+procedure TCoreBackgroundBuildTests.MissingTempFolderIsNamed;
+begin
+  AddCompiler;
+  AddProject('App', '');
+  FRequest.Target := PathOf('App.dproj');
+  // Eine Datei anstelle des Ordners: Darunter lässt sich nirgends etwas anlegen.
+  FHost.TempFolder := FRequest.Target;
+  Run;
+  Assert.AreEqual('probe', string.Join(' ', GScene.Calls));
+  Assert.Contains(FReport.Error, TPath.Combine(FRequest.Target, 'Atlas'));
+  Assert.DoesNotContain(FReport.Error, 'build.lock');
 end;
 
 procedure TCoreBackgroundBuildTests.CppProjectsAreBuilt;
@@ -613,6 +630,8 @@ begin
     '<Projects Include="Kern.cbproj"/>');
   Run;
   Assert.AreEqual('probe Kern App', string.Join(' ', GScene.Calls));
+  // Eine alte EXE neben dem Projekt ist nicht das, was dieser Lauf baute.
+  TFile.WriteAllText(PathOf('Kern.exe'), 'MZ');
   FRequest.Target := PathOf('Kern.cbproj');
   FRequest.Platform := 'Win64x';
   GScene.Calls := nil;
@@ -621,6 +640,7 @@ begin
   mResponse := TFile.ReadAllText(TPath.Combine(GScene.Last.WorkingDir, TMsBuild.cResponseName), TEncoding.UTF8);
   Assert.Contains(mResponse, '"/p:Platform=Win64x"');
   Assert.DoesNotContain(mResponse, '/p:Config', 'ohne Angabe gilt die Vorgabe des Projekts');
+  Assert.DoesNotContain(FReport.Json, '"output"');
 end;
 
 procedure TCoreBackgroundBuildTests.WithoutCompilerTheScriptBuilds;

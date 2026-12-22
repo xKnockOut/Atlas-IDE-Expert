@@ -35,6 +35,9 @@ type
     /// <summary>Fehler von rc.exe behält Datei und Zeile und verdrängt „exited with code“.</summary>
     [Test]
     procedure ReadsMessagesOfOtherTools;
+    /// <summary>Die C++-Compiler melden ohne Nummer; Datei und Zeile bleiben trotzdem.</summary>
+    [Test]
+    procedure ReadsMessagesWithoutNumber;
     [Test]
     procedure ErrorOfTheTargetsFileBelongsToTheProject;
     [Test]
@@ -172,6 +175,25 @@ begin
   Assert.AreEqual(2, mItems[0].Line);
   Assert.AreEqual('RC2135', mItems[0].Code);
   Assert.AreEqual('file not found: a.ico', mItems[0].Text);
+  mItems := TMsBuild.Messages(['App.rc(3): fatal error RC1015: cannot open include file ''x.h'''], 'C:\P\App.dproj');
+  Assert.AreEqual(1, Integer(Length(mItems)));
+  Assert.AreEqual('RC1015', mItems[0].Code);
+  Assert.AreEqual(Ord(TCompilerSeverity.Error), Ord(mItems[0].Severity));
+end;
+
+procedure TMsBuildTests.ReadsMessagesWithoutNumber;
+var
+  mItems: TArray<TCompilerMessage>;
+begin
+  mItems := TMsBuild.Messages([
+    'Unit1.cpp(5,3): error : use of undeclared identifier ''x'' [C:\P\Kern.cbproj]',
+    'C:\S\CodeGear.Cpp.Targets(5): error : Aufgabe gescheitert [C:\P\Kern.cbproj]',
+    'C:\S\CodeGear.Cpp.Targets(9,1): error MSB3073: "bcc32c.exe" exited with code 1. [C:\P\Kern.cbproj]'],
+    'C:\P\Kern.cbproj');
+  Assert.AreEqual(1, Integer(Length(mItems)), 'die Zeilen der Targets sagen daneben nichts Neues');
+  Assert.AreEqual('C:\P\Unit1.cpp', mItems[0].FileName);
+  Assert.AreEqual(4, mItems[0].Line);
+  Assert.AreEqual('', mItems[0].Code);
 end;
 
 procedure TMsBuildTests.ReadsHints;

@@ -175,8 +175,8 @@ begin
   end;
 end;
 
-/// <summary>Warum ein Ziel ohne Ergebnis endete: Grund des Servers, AError, seine letzte Zeile, sonst der Exit-Code
-/// AExitCode; nie leer, sonst sähe der Lauf erfolgreich aus.</summary>
+/// <summary>Warum ein Ziel ohne Ergebnis endete: Grund des Servers, AError, sonst der Exit-Code AExitCode mit seiner
+/// letzten Zeile; nie leer, sonst sähe der Lauf erfolgreich aus.</summary>
 function ReasonFor(const AProgress: TAtlasTwinProgress; const AError: string; AExitCode: Integer): string;
 begin
   Result := AProgress.Error;
@@ -186,11 +186,8 @@ begin
   end;
   if Result = '' then
   begin
-    Result := AProgress.Text;
-  end;
-  if Result = '' then
-  begin
-    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.NoReason, [AExitCode]);
+    // Die letzte Zeile kann auch ein Hinweis zu den Einstellungen sein; der Exit-Code gehört immer dazu.
+    Result := Trim(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.NoReason, [AExitCode]) + ' ' + AProgress.Text);
   end;
 end;
 
