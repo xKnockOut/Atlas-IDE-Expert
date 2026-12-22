@@ -2172,6 +2172,7 @@ Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests
 Atlas.IDE.Tracker.Issues.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.NewIssuePlan.Tests
+Atlas.IDE.Tracker.Issues.NewIssueHints.Tests
 Atlas.IDE.Tracker.Issues.AttachPlan.Tests
 Atlas.IDE.Tracker.Issues.CodeLinkPlan.Tests
 Atlas.IDE.Tracker.Issues.BlamePlan.Tests

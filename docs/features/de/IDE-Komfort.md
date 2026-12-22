@@ -73,8 +73,15 @@ Zurück zum [README](../../../README_DE.md)
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
   - Zeile „Ähnlich:“ mit bis zu drei Issues zu derselben Exception-Klasse und Routine; die Suche läuft im Hintergrund, ein Klick öffnet das Issue
+- Fehlerbericht prüfen, bevor er hinausgeht (#2646): Zeilen „Hinweise“ unter der Beschreibung, die dem Tippen kurz verzögert folgen
+  - nur bei Fehlern: Typ bzw. Label „Bug“, „Fehler“ und ähnliche oder eine Vorlage mit diesem Namen, Typ oder Label
+  - keine Version genannt: Knopf fügt die des aktiven Projekts aus den Projektoptionen ein, die von Atlas nur im Repository von Atlas oder wenn die Vorlage `{version}` nutzt
+  - Schritte, erwartetes und tatsächliches Verhalten fehlen oder sind leer, Schritte ohne Nummern: einfügen, ausfüllen, nummerieren
+  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte, Bibliothekspfade von Delphi bleiben
+  - GitHub-Formular: leere Pflichtfelder stehen in den Hinweisen, ihre Beschriftung in der Warnfarbe
+  - „Anlegen“ bleibt immer möglich, Strg+Z nimmt die Änderung eines Knopfs zurück
 
-Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`
+Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`
 
 ### Beginnen, Beenden, Kommentieren
 

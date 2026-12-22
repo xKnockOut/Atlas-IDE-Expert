@@ -12276,6 +12276,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2643"
     },
+    "IssuesCreateBugCheck": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fehlerberichte im Dialog „Issue anlegen“ auf Vollständigkeit prüfen (Version, nummerierte Schritte, Erwartet und Tatsächlich, private Pfade und Namen, leere Pflichtfelder) und Hinweise mit Knöpfen zeigen; „Anlegen“ bleibt immer möglich.",
+      "x-key": "issues.create.bugCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2646"
+    },
     "IssuesGitHubTemplateFields": {
       "type": "string",
       "default": "version={version}; ide={ide}; log={log}",
