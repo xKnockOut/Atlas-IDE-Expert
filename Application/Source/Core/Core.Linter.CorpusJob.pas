@@ -148,10 +148,11 @@ begin
   Result := ChangeFileExt(AListFile, TLinterCorpusJob.cReportExtension);
 end;
 
-/// <summary>Fehler der Anfrage vor dem Start; '' wenn sie passt. Fragt ARequest.CheckFolder je Projekt.</summary>
+/// <summary>Fehler der Anfrage vor dem Start; '' wenn sie passt. Fragt ARequest.CheckFolder für den Ordner der Kopien
+/// und je Projekt.</summary>
 function RequestError(const ARequest: TCorpusJobRequest): string;
 var
-  mText: string;
+  mText, mFolder: string;
   mErrors: TArray<string>;
   mList: TCorpusList;
   mProject: TCorpusProject;
@@ -172,9 +173,13 @@ begin
   Result := string.Join(sLineBreak, mErrors);
   if (Result = '') and Assigned(ARequest.CheckFolder) then
   begin
+    mFolder := ExtractFileDir(ARequest.ListFile);
+    // Der Ordner der Kopien selbst: Führt er als Verknüpfung hinaus, fällt das an einer Kopie, die es noch nicht gibt,
+    // nicht auf.
+    ARequest.CheckFolder(TPath.Combine(mFolder, TLinterCorpus.cCacheFolder));
     for mProject in mList.Projects do
     begin
-      ARequest.CheckFolder(TLinterCorpus.RootOf(mProject, ExtractFileDir(ARequest.ListFile)));
+      ARequest.CheckFolder(TLinterCorpus.RootOf(mProject, mFolder));
     end;
   end;
 end;
@@ -355,13 +360,14 @@ end;
 
 function TLinterCorpusJob.Run(const ARequest: TCorpusJobRequest; out AFailed: Boolean): string;
 var
-  mStart: Boolean;
+  mStart, mChecked: Boolean;
   mNote: string;
 begin
   AFailed := False;
   mNote := '';
   mStart := not ARequest.StatusOnly and not ARequest.Cancel;
-  if mStart and (TTextLocked.ReadMonitored<TJobState>(FLock, FState) <> TJobState.Running) then
+  mChecked := mStart and (TTextLocked.ReadMonitored<TJobState>(FLock, FState) <> TJobState.Running);
+  if mChecked then
   begin
     // Liest Dateien und fragt CheckFolder: ohne Sperre.
     Result := RequestError(ARequest);
@@ -377,7 +383,7 @@ begin
     begin
       FProcess.Cancel;
     end
-    else if mStart and (FState <> TJobState.Running) then
+    else if mChecked and (FState <> TJobState.Running) then
     begin
       StartJob(ARequest);
     end

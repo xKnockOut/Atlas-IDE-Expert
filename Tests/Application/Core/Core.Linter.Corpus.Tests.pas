@@ -179,6 +179,29 @@ begin
   Assert.IsTrue(FGitCalls[0].Contains('https://github.com/IndySockets/Indy.git'), FGitCalls[0]);
 end;
 
+/// <summary>git, das AFileName und ein schreibgeschütztes Objekt anlegt und dann mitten im Kopieren endet. Eigene
+/// Routine: Sonst hielte sich der gemeinsame Rahmen der anonymen Methoden selbst fest.</summary>
+function BrokenGit(const AFileName: string): TCorpusGit;
+var
+  mFile: string;
+begin
+  mFile := AFileName;
+  Result :=
+    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    var
+      mObject: string;
+    begin
+      mObject := TPath.Combine(ExtractFileDir(mFile), TPath.Combine('.git', TPath.Combine('objects', 'halb.pack')));
+      TDirectory.CreateDirectory(ExtractFileDir(mObject));
+      TFile.WriteAllText(mFile, '');
+      TFile.WriteAllText(mObject, '');
+      {$IFDEF MSWINDOWS}
+      TFile.SetAttributes(mObject, [TFileAttribute.faReadOnly]);
+      {$ENDIF}
+      raise EAbort.Create('Prozess beendet');
+    end;
+end;
+
 procedure TLinterCorpusTests.UnfinishedCloneIsRepeated;
 var
   mProject: TCorpusProject;
@@ -188,13 +211,7 @@ begin
   mProject := ListProjects(cList)[1];
   mHalf := TPath.Combine(TLinterCorpus.RootOf(mProject, FFolder), 'halb.pas');
   mHost := Host;
-  mHost.Git :=
-    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
-    begin
-      TDirectory.CreateDirectory(ExtractFileDir(mHalf));
-      TFile.WriteAllText(mHalf, '');
-      raise EAbort.Create('Prozess beendet');
-    end;
+  mHost.Git := BrokenGit(mHalf);
   Assert.WillRaise(
     procedure
     begin

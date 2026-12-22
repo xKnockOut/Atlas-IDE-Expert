@@ -44,6 +44,9 @@ type
     /// weiter.</summary>
     [Test]
     procedure CancelStopsWholeTree;
+    /// <summary>WholeTree: Stürzt der Prozess selbst ab, endet auch, was er gestartet hat.</summary>
+    [Test]
+    procedure CrashStopsWholeTree;
     /// <summary>Nach Cancel startet Run keinen Prozess mehr, sondern meldet sofort ECompilerCancelled, auch beim
     /// zweiten Aufruf und für ein Programm, das es nicht gibt (kein Startfehler).</summary>
     [Test]
@@ -214,6 +217,53 @@ begin
   mRequest.WholeTree := True;
   mElapsed := RunCancelled(mRequest);
   Assert.IsTrue(mElapsed < 10000, IntToStr(mElapsed));
+end;
+
+/// <summary>True, solange der Prozess APid läuft; ein beendeter, noch nicht abgeholter (Zombie) zählt nicht.</summary>
+function IsRunning(const APid: string): Boolean;
+var
+  mStatus: TStringList;
+begin
+  mStatus := TStringList.Create;
+  try
+    try
+      mStatus.LoadFromFile('/proc/' + APid + '/status');
+    except
+      on EStreamError do
+        Exit(False);
+    end;
+    Result := not mStatus.Text.Contains('State:'#9'Z');
+  finally
+    mStatus.Free;
+  end;
+end;
+
+procedure TLinuxProcessRunnerTests.CrashStopsWholeTree;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mPid: string;
+  mWatch: TStopwatch;
+begin
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := '/bin/sh';
+  // Der Enkel hält die Pipe nicht offen: Run kehrt mit dem Absturz zurück. SIGKILL ist 9.
+  mRequest.Arguments := ['-c', 'sleep 30 >/dev/null 2>&1 & echo $!; kill -9 $$'];
+  mRequest.WholeTree := True;
+  mPid := '';
+  mRunner := TProcessRunner.Create;
+  Assert.AreEqual(128 + 9, mRunner.Run(mRequest,
+    procedure(const ALine: string)
+    begin
+      mPid := ALine;
+    end));
+  Assert.IsTrue(StrToIntDef(mPid, 0) > 0, mPid);
+  mWatch := TStopwatch.StartNew;
+  while IsRunning(mPid) and (mWatch.ElapsedMilliseconds < 5000) do
+  begin
+    Sleep(10);
+  end;
+  Assert.IsFalse(IsRunning(mPid), 'Enkel ' + mPid + ' läuft weiter');
 end;
 
 procedure TLinuxProcessRunnerTests.RunAfterCancelStartsNothing;

@@ -30,11 +30,17 @@ type
     /// <summary>Letzte Anfrage an den gestellten Prozess.</summary>
     FRequest: TCompilerRequest;
     FJob: TLinterCorpusJob;
+    /// <summary>Ordner, nach denen CheckFolder gefragt wurde, mit Leerzeichen.</summary>
+    FAsked: string;
     function Host: TCorpusJobHost;
     /// <summary>Anfrage zum Starten mit FList.</summary>
     function Start: TCorpusJobRequest;
     /// <summary>Antwort auf status true.</summary>
     function Status(out AFailed: Boolean): string;
+    /// <summary>Prüfung der Ordner, die sie in FAsked festhält und den Ordner ARefused ablehnt.</summary>
+    function FolderCheck(const ARefused: string): TProc<string>;
+    /// <summary>Startet mit FolderCheck(ARefused); erwartet die Ablehnung und liefert die gefragten Ordner.</summary>
+    function AskedUntil(const ARefused: string): string;
   public
     [Setup]
     procedure Setup;
@@ -58,7 +64,8 @@ type
     /// <summary>Fehlende oder ungültige Liste und fehlender Vorlauf: Meldung, kein Prozess.</summary>
     [Test]
     procedure BadRequestStartsNothing;
-    /// <summary>Ordner der Projekte prüft der Aufrufer, auch die Kopie eines Repositorys.</summary>
+    /// <summary>Ordner der Projekte prüft der Aufrufer, auch die Kopie eines Repositorys und den Ordner der Kopien.
+    /// </summary>
     [Test]
     procedure AsksForProjectFolders;
     /// <summary>Exit-Code 3: gescheitert mit den Meldungen des Laufs.</summary>
@@ -165,6 +172,7 @@ begin
   TTestData.DeleteFolder(FFolder);
   FFolder := '';
   FList := '';
+  FAsked := '';
   FCalls := nil;
   FRequest := Default(TCompilerRequest);
 end;
@@ -316,42 +324,43 @@ begin
   Assert.AreEqual(0, Integer(Length(FCalls)));
 end;
 
-procedure TLinterCorpusJobTests.AsksForProjectFolders;
+function TLinterCorpusJobTests.FolderCheck(const ARefused: string): TProc<string>;
 var
-  mFailed: Boolean;
-  mRequest: TCorpusJobRequest;
-  mAsked: string;
+  mRefused: string;
 begin
-  mAsked := '';
-  mRequest := Start;
-  mRequest.CheckFolder :=
+  mRefused := ARefused;
+  Result :=
     procedure(AFolder: string)
     begin
-      mAsked := mAsked + ExtractFileName(AFolder) + ' ';
-      raise EFileNotFoundException.Create('nicht erlaubt');
-    end;
-  Assert.WillRaise(
-    procedure
-    begin
-      FJob.Run(mRequest, mFailed);
-    end, EFileNotFoundException);
-  Assert.AreEqual('Eigen ', mAsked);
-  mAsked := '';
-  mRequest.CheckFolder :=
-    procedure(AFolder: string)
-    begin
-      mAsked := mAsked + ExtractFileName(AFolder) + ' ';
-      if AFolder.Contains(TLinterCorpus.cCacheFolder) then
+      FAsked := FAsked + ExtractFileName(AFolder) + ' ';
+      if ExtractFileName(AFolder) = mRefused then
       begin
         raise EFileNotFoundException.Create('nicht erlaubt');
       end;
     end;
+end;
+
+function TLinterCorpusJobTests.AskedUntil(const ARefused: string): string;
+var
+  mFailed: Boolean;
+  mRequest: TCorpusJobRequest;
+begin
+  FAsked := '';
+  mRequest := Start;
+  mRequest.CheckFolder := FolderCheck(ARefused);
   Assert.WillRaise(
     procedure
     begin
       FJob.Run(mRequest, mFailed);
     end, EFileNotFoundException);
-  Assert.AreEqual('Eigen Indy ', mAsked);
+  Result := FAsked;
+end;
+
+procedure TLinterCorpusJobTests.AsksForProjectFolders;
+begin
+  Assert.AreEqual('.atlas-corpus ', AskedUntil(TLinterCorpus.cCacheFolder));
+  Assert.AreEqual('.atlas-corpus Eigen ', AskedUntil('Eigen'));
+  Assert.AreEqual('.atlas-corpus Eigen Indy ', AskedUntil('Indy'));
   FJob.WaitIdle;
   Assert.AreEqual(0, Integer(Length(FCalls)));
 end;
@@ -400,7 +409,7 @@ begin
     begin
       if mBroken then
       begin
-        raise EOutOfMemory.Create('kein Prozess');
+        raise EInvalidOpException.Create('kein Prozess');
       end;
       Result := mWorking();
     end;
@@ -410,7 +419,7 @@ begin
     procedure
     begin
       FJob.Run(Start, mFailed);
-    end, EOutOfMemory);
+    end, EInvalidOpException);
   mBroken := False;
   FJob.Run(Start, mFailed);
   FJob.WaitIdle;

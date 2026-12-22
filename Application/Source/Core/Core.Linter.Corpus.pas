@@ -170,6 +170,38 @@ begin
   end;
 end;
 
+/// <summary>Löscht die unfertige Kopie ARoot; False, wenn etwas davon gesperrt ist.</summary>
+function DropUnfinished(const ARoot: string): Boolean;
+{$IFDEF MSWINDOWS}
+var
+  mObjects, mFile: string;
+{$ENDIF}
+begin
+  {$IFDEF MSWINDOWS}
+  // git legt seine Objekte schreibgeschützt an, und so löscht Windows sie nicht.
+  mObjects := TPath.Combine(ARoot, '.git\objects');
+  try
+    if TDirectory.Exists(mObjects) then
+    begin
+      for mFile in TDirectory.GetFiles(mObjects, '*', TSearchOption.soAllDirectories) do
+      begin
+        TFile.SetAttributes(mFile, [TFileAttribute.faNormal]);
+      end;
+    end;
+  except
+    on E: Exception do
+    begin
+      // Was gesperrt ist, meldet das Löschen.
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+    end;
+  end;
+  {$ENDIF}
+  Result := TTextFiles.DeleteFolder(ARoot);
+end;
+
 /// <summary>Ordner des Projekts bereitstellen: "folder" muss es geben, ein Repository wird kopiert, wenn ARoot fehlt
 /// oder unfertig ist; False mit dem Grund.</summary>
 function EnsureRoot(const AProject: TCorpusProject; const ARoot: string; const AHost: TCorpusHost;
@@ -179,7 +211,7 @@ var
 begin
   AError := '';
   mMark := ARoot + TLinterCorpus.cUnfinishedExtension;
-  if (AProject.Repo <> '') and TFile.Exists(mMark) and not TTextFiles.DeleteFolder(ARoot) then
+  if (AProject.Repo <> '') and TFile.Exists(mMark) and not DropUnfinished(ARoot) then
   begin
     AError := cTexts[TLinterCorpusText.Leftover].Fmt([ARoot]);
     Exit(False);
