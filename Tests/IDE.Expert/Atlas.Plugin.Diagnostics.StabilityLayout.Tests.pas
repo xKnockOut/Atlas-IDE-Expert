@@ -202,7 +202,8 @@ begin
   mSpace.Height := Integer(TAtlasStabilityLayout.Body(300, 380, 17, mNeeded, cPpi).cy);
   Assert.AreEqual(mNeeded, mSpace.Height);
   mHeights := TAtlasStabilityLayout.Split(mSpace, cPpi);
-  Assert.AreEqual(TAtlasStabilityLayout.cMinVersions, mSpace.Height - 220 - cSplitter - mHeights.Bars - mHeights.Events);
+  Assert.AreEqual(TAtlasStabilityLayout.cMinVersions,
+    mSpace.Height - 220 - cSplitter - mHeights.Bars - mHeights.Events);
 end;
 
 procedure TAtlasStabilityLayoutTests.ColumnsFillTheWidthWithoutGaps;

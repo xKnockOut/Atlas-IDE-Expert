@@ -4,9 +4,9 @@
 /// Von oben: Befehlszeile und Filterzeile (brechen um), Meldungszeile, Tagesbalken, Überschrift und Tabelle je
 /// Version, Statuszeile, Tastenzeile; darunter der Teiler und die Ereignisse des gewählten Tages. Ohne Ereignisse
 /// steht statt Balken und Tabellen ein Leertext. Der Inhalt ist mindestens 300 × 380 groß und so hoch, dass neben den
-/// umgebrochenen Zeilen jeder Teil seine Mindesthöhe hat; darunter rollt er (TAtlasStabilityLayout.Body). Wie viel Höhe Balken und Ereignisse bekommen, rechnet TAtlasStabilityLayout.Split;
-/// eine gezogene Höhe der Ereignisse kehrt zurück, sobald wieder Platz ist. Was die Teile zeigen und auslösen, setzt
-/// TAtlasStabilityPage.</remarks>
+/// umgebrochenen Zeilen jeder Teil seine Mindesthöhe hat; darunter rollt er (TAtlasStabilityLayout.Body). Wie viel
+/// Höhe Balken und Ereignisse bekommen, rechnet TAtlasStabilityLayout.Split; eine gezogene Höhe der Ereignisse kehrt
+/// zurück, sobald wieder Platz ist. Was die Teile zeigen und auslösen, setzt TAtlasStabilityPage.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes;
 
 interface
