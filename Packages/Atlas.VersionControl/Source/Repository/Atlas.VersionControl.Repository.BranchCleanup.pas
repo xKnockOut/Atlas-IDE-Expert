@@ -80,6 +80,11 @@ type
     /// <summary>Held der entfernten Branches setzen, deren lokales Gegenstück benutzt wird; nach ApplyWorktrees.
     /// </summary>
     class procedure ApplyHeld(var ABranches: TArray<TAtlasVcsBranchStatus>); static;
+    /// <summary>Argumente für git ls-remote mit allen Branches auf ARemote; leer bei unsicherem Namen.</summary>
+    class function GitServerArguments(const ARemote: string): TArray<string>; static;
+    /// <summary>Gone der entfernten Branches von ARemote setzen, die in AText fehlen (Ausgabe zu GitServerArguments).
+    /// </summary>
+    class procedure ApplyServer(var ABranches: TArray<TAtlasVcsBranchStatus>; const ARemote, AText: string); static;
     /// <summary>SVN: Name des Branchs unter dem Ort AFolder, in dem APath liegt (beide ohne "^/"); '' außerhalb.
     /// </summary>
     class function SvnNameUnder(const AFolder, APath: string): string; static;
@@ -87,7 +92,7 @@ type
     /// unsicheren Namen. Auswerten mit TAtlasGitParser.ParseDistance.</summary>
     class function GitDistanceArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus)
       : TArray<string>; static;
-    /// <summary>Argumente für git merge-tree --write-tree (git 2.38); leer bei unsicheren Namen.</summary>
+    /// <summary>Argumente für git merge-tree --write-tree (git 2.41); leer bei unsicheren Namen.</summary>
     class function GitMergeTreeArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus)
       : TArray<string>; static;
     /// <summary>Argumente für den Baum der Basis (rev-parse); leer bei unsicherem Namen.</summary>
@@ -104,6 +109,8 @@ type
     /// <summary>Argumente für svn mergeinfo --show-revs eligible von ASource nach ATarget (Pfade ohne "^/"); leer
     /// bei unsicheren Pfaden.</summary>
     class function SvnEligibleArguments(const ASource, ATarget: string): TArray<string>; static;
+    /// <summary>Wie SvnEligibleArguments mit den Revisionen, die ATarget schon übernommen hat.</summary>
+    class function SvnMergedArguments(const ASource, ATarget: string): TArray<string>; static;
     /// <summary>Anzahl Revisionen aus der Ausgabe von svn mergeinfo --show-revs; -1 bei unlesbarer Ausgabe.
     /// </summary>
     class function ParseEligible(const AText: string): Integer; static;
@@ -150,10 +157,15 @@ const
   cTrackAhead = 'ahead';
   /// <summary>Zeichen, die cmd, PowerShell oder Bash auch in Anführungszeichen auswerten.</summary>
   cShellActive = ['"', '%', '$', '`', '!', '\'];
+  /// <summary>Anführungszeichen, die PowerShell wie das gerade behandelt.</summary>
+  cShellQuotes: array [0 .. 2] of Char = (#$201C, #$201D, #$201E);
   /// <summary>Zeichen, die ohne Anführungszeichen stehen dürfen.</summary>
   cShellPlain = ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '/', ':'];
   cWorktree = 'worktree ';
   cWorktreeBranch = 'branch ';
+  /// <summary>Leerer Baum als Quelle der Attribute: Ein Merge-Treiber aus .gitattributes (merge=ours) ließe den
+  /// Inhalt des Branchs weg, und er sähe gleichwertig enthalten aus.</summary>
+  cNoAttributes = '--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904';
   /// <summary>Befehle der Wiederherstellungsliste: SVN Quelle, Ziel, Name; Git push Remote, Spitze, Name; Git
   /// branch Name, Spitze.</summary>
   cRestoreSvn = 'svn copy %s %s -m %s';
@@ -337,6 +349,11 @@ begin
     Result := TAtlasVcsBranchStep.Make(['delete', SvnUrl(ARequest.SvnFolder, ABranch.Name, ''), '-m',
       SvnMessage(ARequest.Message, ABranch.Name)], True, True);
   end
+  else if ABranch.Remote and ABranch.Gone then
+  begin
+    // Der Server hat ihn nicht mehr, ein push scheiterte.
+    Result := TAtlasVcsBranchStep.Make(['branch', '-d', '-r', ABranch.Name], False, False);
+  end
   else if ABranch.Remote then
   begin
     // Liegen auf dem Server inzwischen neuere Commits, lehnt git das Löschen ab.
@@ -376,6 +393,10 @@ begin
   begin
     Result := Result or CharInSet(mChar, cShellActive);
   end;
+  for mChar in cShellQuotes do
+  begin
+    Result := Result or (Pos(mChar, AText) > 0);
+  end;
 end;
 
 /// <summary>AText als ein Argument der Befehlszeile. Ohne Anführungszeichen beendet "&amp;" oder ";" im Namen den
@@ -392,14 +413,21 @@ end;
 /// <summary>Befehl, der einen gelöschten Branch wiederherstellt; '' bei Namen, die eine Shell auswerten würde.
 /// </summary>
 function RestoreCommand(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest): string;
+var
+  mPeg: string;
 begin
+  mPeg := ABranch.Peg;
+  if mPeg = '' then
+  begin
+    mPeg := ABranch.Tip;
+  end;
   if ShellActive(ARequest.SvnFolder + ABranch.Name) then
   begin
     Result := '';
   end
   else if ARequest.Kind = TAtlasVcsKind.Svn then
   begin
-    Result := Format(cRestoreSvn, [Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, ABranch.Tip)),
+    Result := Format(cRestoreSvn, [Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, mPeg)),
       Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, '')), Quoted('Restore ' + ABranch.Name)]);
   end
   else if ABranch.Remote then
@@ -565,6 +593,31 @@ begin
   end;
 end;
 
+class function TAtlasVcsBranchCleanup.GitServerArguments(const ARemote: string): TArray<string>;
+begin
+  Result := nil;
+  if SafeArgument(ARemote) then
+  begin
+    Result := ['ls-remote', '--heads', ARemote];
+  end;
+end;
+
+class procedure TAtlasVcsBranchCleanup.ApplyServer(var ABranches: TArray<TAtlasVcsBranchStatus>;
+  const ARemote, AText: string);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(ABranches) do
+  begin
+    if ABranches[mIndex].Remote and (ABranches[mIndex].RemoteName = ARemote) then
+    begin
+      // Je Zeile Hash, Tab und voller Ref.
+      ABranches[mIndex].Gone := Pos(#9 + cHeads + ABranches[mIndex].LocalName + #10, AdjustLineBreaks(AText,
+        tlbsLF) + #10) = 0;
+    end;
+  end;
+end;
+
 class function TAtlasVcsBranchCleanup.SvnNameUnder(const AFolder, APath: string): string;
 var
   mSlash: Integer;
@@ -597,7 +650,7 @@ begin
   Result := nil;
   if SafeArgument(ABase) and VcsSafeBranchName(ABranch.Name) then
   begin
-    Result := ['merge-tree', '--write-tree', '--no-messages', ABase, RefOf(ABranch)];
+    Result := [cNoAttributes, 'merge-tree', '--write-tree', '--no-messages', ABase, RefOf(ABranch)];
   end;
 end;
 
@@ -660,13 +713,25 @@ begin
   Result := TAtlasSvnLayout.Resolve(Copy(mPattern, 1, mSlash - 1), mLayout, mRoot, 'x', '', AFolder);
 end;
 
-class function TAtlasVcsBranchCleanup.SvnEligibleArguments(const ASource, ATarget: string): TArray<string>;
+/// <summary>svn mergeinfo mit den Revisionen AShow ("eligible" bzw. "merged") von ASource nach ATarget; leer bei
+/// unsicheren Namen.</summary>
+function MergeInfoArguments(const AShow, ASource, ATarget: string): TArray<string>;
 begin
   Result := nil;
   if VcsSafeBranchName(ASource) and VcsSafeBranchName(ATarget) then
   begin
-    Result := ['mergeinfo', '--show-revs', 'eligible', '^/' + ASource + '@', '^/' + ATarget + '@'];
+    Result := ['mergeinfo', '--show-revs', AShow, '^/' + ASource + '@', '^/' + ATarget + '@'];
   end;
+end;
+
+class function TAtlasVcsBranchCleanup.SvnEligibleArguments(const ASource, ATarget: string): TArray<string>;
+begin
+  Result := MergeInfoArguments('eligible', ASource, ATarget);
+end;
+
+class function TAtlasVcsBranchCleanup.SvnMergedArguments(const ASource, ATarget: string): TArray<string>;
+begin
+  Result := MergeInfoArguments('merged', ASource, ATarget);
 end;
 
 class function TAtlasVcsBranchCleanup.ParseEligible(const AText: string): Integer;
