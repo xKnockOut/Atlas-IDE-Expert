@@ -4,8 +4,9 @@
 /// Bedingung stehen (TAtlasConditionLines); gezeichnet wird dabei nichts. Das Fenster folgt ihnen und verschwindet,
 /// solange die letzte Zeile nicht zu sehen, eine andere Datei oder der Formular-Editor vorn, die IDE nicht aktiv oder
 /// ein Dialog offen ist. Davon meldet das Zeichnen nichts, deshalb sieht zusätzlich ein Takt nach. Lautet eine Zeile im
-/// Editor anders als beim Halt, meldet OnEdited es: Der Baum gehört dann nicht mehr zu ihr. Zwischen Close und Follow
-/// ist das Fenster versteckt und der Takt aus. Nur im Hauptthread verwenden.</remarks>
+/// Editor anders als beim Halt oder ist die Funktion „Debugger“ abgeschaltet, vergisst das Fenster den Halt und meldet
+/// OnOutdated: Der Baum gehört dann nicht mehr zu ihr, oder vom Weiterlaufen des Programms käme nichts mehr an.
+/// Zwischen Close und Follow ist das Fenster versteckt und der Takt aus. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPopup;
 
 interface
@@ -13,9 +14,9 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Vcl.ExtCtrls,
   ToolsAPI.Editor,
   Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan,
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView;
 
@@ -36,7 +37,8 @@ type
     FCurrent: TAtlasConditionPopup;
   private
     FWindow: TAtlasConditionWindow;
-    FPace: TAtlasIdeDebugPace;
+    /// <summary>Takt, in dem das Fenster nach dem Editor sieht (Tick).</summary>
+    FTimer: TTimer;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -55,10 +57,12 @@ type
     FEdited: Boolean;
     /// <summary>Ist Update schon eingereiht?</summary>
     FQueued: Boolean;
-    FOnEdited: TProc;
+    FOnOutdated: TProc;
     /// <summary>Fläche der sichtbaren Zeilen der Bedingung auf dem Bildschirm; False, wenn das Fenster nicht zu sehen
     /// sein darf.</summary>
     function FindArea(out AArea: TRect): Boolean;
+    /// <summary>Der Baum gilt nicht mehr: schließen und melden.</summary>
+    procedure Outdate;
     /// <summary>Zeigt, verschiebt oder versteckt das Fenster nach dem Stand des Editors.</summary>
     procedure Update;
     /// <summary>Update nach dem laufenden Ereignis.</summary>
@@ -84,10 +88,13 @@ type
     procedure Show(const ATree: TAtlasConditionTree; ACollapsed, ACanOpen: Boolean);
     /// <summary>Versteckt das Fenster und vergisst den Halt.</summary>
     procedure Close;
+    /// <summary>Ein Takt: nach dem Editor sehen; mit abgeschalteter Funktion „Debugger“ den Baum verwerfen.</summary>
+    procedure Tick(Sender: TObject);
     /// <summary>Hat Show seit dem letzten Close etwas gezeigt?</summary>
     property Ready: Boolean read FReady;
-    /// <summary>Eine Zeile der Bedingung wurde im Editor geändert; kommt nach dem Zeichnen.</summary>
-    property OnEdited: TProc read FOnEdited write FOnEdited;
+    /// <summary>Der Baum gilt nicht mehr, das Fenster ist schon geschlossen: Eine Zeile der Bedingung wurde im Editor
+    /// geändert (kommt nach dem Zeichnen), oder die Funktion „Debugger“ ist abgeschaltet.</summary>
+    property OnOutdated: TProc read FOnOutdated write FOnOutdated;
   end;
 
 implementation
@@ -133,7 +140,10 @@ begin
   FPainted := TAtlasConditionLines.Create;
   FWindow := TAtlasConditionWindow.Create(nil);
   FWindow.OnAction := AOnAction;
-  FPace := TAtlasIdeDebugPace.Create(cPaceMs, Update);
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := cPaceMs;
+  FTimer.OnTimer := Tick;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorPaintLine := PaintLine;
@@ -162,7 +172,7 @@ begin
     FEvents.OnEditorPaintLine := nil;
   end;
   FEventsRef := nil;
-  FreeAndNil(FPace);
+  FreeAndNil(FTimer);
   if FWindow <> nil then
   begin
     FWindow.OnAction := nil;
@@ -179,6 +189,7 @@ begin
   FFileName := AFileName;
   FCondition := ACondition;
   FLines := ALines;
+  FTimer.Enabled := True;
 end;
 
 procedure TAtlasConditionPopup.Show(const ATree: TAtlasConditionTree; ACollapsed, ACanOpen: Boolean);
@@ -188,13 +199,12 @@ begin
   FReady := True;
   // Andere Zeilen, andere Größe: neu aufstellen, auch an derselben Stelle.
   FArea := Default(TRect);
-  FPace.Timer.Enabled := True;
   Update;
 end;
 
 procedure TAtlasConditionPopup.Close;
 begin
-  FPace.Timer.Enabled := False;
+  FTimer.Enabled := False;
   FWindow.Clear;
   FPainted.Clear;
   FFileName := '';
@@ -237,6 +247,31 @@ begin
   end;
 end;
 
+procedure TAtlasConditionPopup.Outdate;
+begin
+  Close;
+  if Assigned(FOnOutdated) then
+  begin
+    FOnOutdated();
+  end;
+end;
+
+procedure TAtlasConditionPopup.Tick(Sender: TObject);
+begin
+  if not TAtlasGuard.Disabled(TAtlasFeature.Debugger) then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Debugger, Update);
+    Exit;
+  end;
+  try
+    // Fortsetzen und neuer Halt kommen jetzt nicht mehr an: Der Baum bliebe über dem laufenden Programm stehen.
+    Outdate;
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.Debugger, E);
+  end;
+end;
+
 procedure TAtlasConditionPopup.Update;
 var
   mArea, mRow: TRect;
@@ -244,11 +279,8 @@ begin
   FQueued := False;
   if FEdited then
   begin
-    FEdited := False;
-    if Assigned(FOnEdited) then
-    begin
-      FOnEdited();
-    end;
+    // Die Zeilen im Editor sind nicht mehr die des laufenden Programms.
+    Outdate;
     Exit;
   end;
   if not FReady then
