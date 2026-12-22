@@ -12,6 +12,8 @@
 ///   IAtlasStatusDetach: Aktion und Schalter gehören dem anmeldenden Modul, die
 ///   Zeile aber lebt weiter, solange Statusfeld oder Fenster sie halten, auch
 ///   über das Entladen des Moduls hinaus.
+/// - TAtlasOptionalStatusLine: Zeile, die nur dasteht, solange es etwas zu zeigen gibt (Index-Lücken #2993, Auflösung
+///   #3958).
 /// - ReleaseOwned beim Abmelden eines Moduls (Regel 3): nimmt die Zeilen heraus,
 ///   deren Code oder Rückrufe dem Modul gehören, auch wenn es sie selbst nie
 ///   abgemeldet hat, löst sie und meldet seine Beobachter ab.
@@ -142,6 +144,31 @@ type
     { IAtlasStatusOwned }
     /// <inheritdoc/>
     function UsesOwned(const AOwned: TAtlasOwnedCode): Boolean;
+  end;
+
+  /// <summary>Zeile, die nur im Statusfeld steht, solange es etwas zu zeigen gibt: Show meldet sie an bzw. frischt
+  /// sie auf, Hide meldet sie ab. Nur aus einem Thread; ohne Registry tut sie nichts.</summary>
+  TAtlasOptionalStatusLine = class
+  private
+    FRegistry: IAtlasStatusRegistry;
+    FId: string;
+    FOrder: Integer;
+    FAction: TProc;
+    /// <summary>Die angemeldete Zeile; nil, solange sie nicht dasteht. FItem hält sie.</summary>
+    FLine: TAtlasStatusLine;
+    FItem: IAtlasStatusItem;
+  public
+    /// <summary>Noch nicht angemeldete Zeile AId für ARegistry mit Reihenfolge AOrder und Aktion AAction.</summary>
+    constructor Create(const ARegistry: IAtlasStatusRegistry; const AId: string; AOrder: Integer;
+      const AAction: TProc);
+    /// <summary>Meldet die Zeile ab.</summary>
+    destructor Destroy; override;
+    /// <summary>Zeigt die Zeile mit Text AText, Zustand AState und Kurztext ASummary.</summary>
+    procedure Show(const AText: string; AState: TAtlasStatusState; const ASummary: string);
+    /// <summary>Nimmt die Zeile heraus; ohne Zeile nichts.</summary>
+    procedure Hide;
+    /// <summary>Steht die Zeile im Statusfeld?</summary>
+    function Visible: Boolean;
   end;
 
   TAtlasStatusSummary = class
@@ -510,6 +537,56 @@ begin
   end;
   Result := (Assigned(mAction) and AOwned(PPointer(@mAction)^)) or
     (Assigned(mEnabled) and AOwned(PPointer(@mEnabled)^));
+end;
+
+{ TAtlasOptionalStatusLine }
+
+constructor TAtlasOptionalStatusLine.Create(const ARegistry: IAtlasStatusRegistry; const AId: string;
+  AOrder: Integer; const AAction: TProc);
+begin
+  inherited Create;
+  FRegistry := ARegistry;
+  FId := AId;
+  FOrder := AOrder;
+  FAction := AAction;
+end;
+
+destructor TAtlasOptionalStatusLine.Destroy;
+begin
+  Hide;
+  inherited;
+end;
+
+procedure TAtlasOptionalStatusLine.Show(const AText: string; AState: TAtlasStatusState; const ASummary: string);
+begin
+  if FRegistry = nil then
+  begin
+    Exit;
+  end;
+  if FLine = nil then
+  begin
+    FLine := TAtlasStatusLine.Create(FRegistry, FId, FOrder, FAction);
+    FItem := FLine;
+    FRegistry.Add(FItem);
+  end;
+  FLine.Update(AText, AState, ASummary);
+end;
+
+procedure TAtlasOptionalStatusLine.Hide;
+begin
+  if FLine = nil then
+  begin
+    Exit;
+  end;
+  // Die Registry löst die Zeile beim Abgeben selbst (Detach).
+  FRegistry.Remove(FId);
+  FLine := nil;
+  FItem := nil;
+end;
+
+function TAtlasOptionalStatusLine.Visible: Boolean;
+begin
+  Result := FLine <> nil;
 end;
 
 { TAtlasStatusSummary }
