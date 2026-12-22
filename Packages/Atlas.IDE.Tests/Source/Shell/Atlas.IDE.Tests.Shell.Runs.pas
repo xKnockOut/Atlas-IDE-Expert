@@ -49,7 +49,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Tests.Testing.CatalogSource,
+  Atlas.IDE.Tests.Testing.Adapters.Catalog,
   Atlas.IDE.Tests.Testing.Texts;
 
 function BuildEvaluatedHook(const AParts: TAtlasTestsRunParts): TAtlasTestsBuildEvaluatedProc;

@@ -151,7 +151,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestCatalog.pas"/>
-        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CatalogSource.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Adapters.Catalog.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Phases.pas"/>

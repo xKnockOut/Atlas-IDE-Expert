@@ -105,7 +105,7 @@ contains
   Atlas.IDE.Tests.Testing.HangActions in 'Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas',
   Atlas.IDE.Tests.Testing.ResultBook in 'Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas',
   Atlas.IDE.Tests.Testing.TestCatalog in 'Source\Testing\Atlas.IDE.Tests.Testing.TestCatalog.pas',
-  Atlas.IDE.Tests.Testing.CatalogSource in 'Source\Testing\Atlas.IDE.Tests.Testing.CatalogSource.pas',
+  Atlas.IDE.Tests.Testing.Adapters.Catalog in 'Source\Testing\Atlas.IDE.Tests.Testing.Adapters.Catalog.pas',
   Atlas.IDE.Tests.Testing.FailedFirst in 'Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas',
   Atlas.IDE.Tests.Testing.FailureBreak in 'Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas',
   Atlas.IDE.Tests.Testing.FailureDebug in 'Source\Testing\Atlas.IDE.Tests.Testing.FailureDebug.pas',

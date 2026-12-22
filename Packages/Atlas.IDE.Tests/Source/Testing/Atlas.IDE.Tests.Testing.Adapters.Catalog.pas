@@ -8,7 +8,7 @@
 ///   was sich geändert hat.
 /// - Lauf: über den Läufer des Moduls; mit „Tests ausführen“ aus nennt RunTest den Grund.
 /// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.TestCatalog. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Tests.Testing.CatalogSource;
+unit Atlas.IDE.Tests.Testing.Adapters.Catalog;
 
 interface
 
