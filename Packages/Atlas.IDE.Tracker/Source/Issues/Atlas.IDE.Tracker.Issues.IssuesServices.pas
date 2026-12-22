@@ -104,6 +104,7 @@ uses
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.IssueState,
+  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.ChecklistTestStore,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
