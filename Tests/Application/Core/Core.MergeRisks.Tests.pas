@@ -36,6 +36,8 @@ type
   public
     [Setup]
     procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>Umbenennung auf dem Ziel gegen neue Verwendung im Branch: ein Befund, mit dem Commit des Ziels;
     /// geprüft werden die geänderten Units beider Seiten und der direkte Nutzer aus git grep.</summary>
     [Test]
@@ -111,20 +113,41 @@ begin
   FRelated := nil;
 end;
 
+procedure TMergeRisksTests.TearDown;
+begin
+  FCalls := nil;
+  FVersion := '';
+  FConflicts := '';
+  FBranchBasis := '';
+  FTargets := nil;
+  FRoot := '';
+  FRelated := nil;
+end;
+
 /// <summary>Inhalt einer Datei je Stand: b1 = Branch, t1 = Ziel, tree1 = zusammengeführt.</summary>
 function ShowText(const ASpec, ABranchBasis: string; out AText: string): Boolean;
 begin
   Result := True;
   if (ASpec = 'b1:Src/Basis.pas') then
-    AText := ABranchBasis
+  begin
+    AText := ABranchBasis;
+  end
   else if (ASpec = 't1:Src/Basis.pas') or (ASpec = 'tree1:Src/Basis.pas') then
-    AText := cBasisNew
+  begin
+    AText := cBasisNew;
+  end
   else if (ASpec = 'b1:Src/Nutzer.pas') or (ASpec = 'tree1:Src/Nutzer.pas') then
-    AText := #$FEFF + cNutzer
+  begin
+    AText := #$FEFF + cNutzer;
+  end
   else if (ASpec = 'b1:Src/Andere.pas') or (ASpec = 't1:Src/Andere.pas') or (ASpec = 'tree1:Src/Andere.pas') then
-    AText := cAndere
+  begin
+    AText := cAndere;
+  end
   else
+  begin
     Result := False;
+  end;
 end;
 
 /// <summary>Feste Antworten des gefälschten git je Aufruf; False für andere Aufrufe.</summary>
@@ -183,7 +206,9 @@ begin
       Result := True;
       AOutput := '';
       if FOnlyChangedLines and mCall.Contains(' -S') then
+      begin
         Exit;
+      end;
       if mCall = 'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1' then
       begin
         AOutput := 'def5678'#9'Alt bekommt einen Parameter (#6)'#10;
@@ -195,20 +220,30 @@ begin
         Exit;
       end;
       if FixedAnswer(mCall, AOutput) then
+      begin
         Exit;
+      end;
       if mCall = 'version' then
-        AOutput := FVersion + #10
+      begin
+        AOutput := FVersion + #10;
+      end
       else if mCall = 'rev-parse --show-toplevel' then
       begin
         AOutput := FRoot + #10;
         Result := FRoot <> '';
       end
       else if mCall.StartsWith('rev-parse --verify --quiet ') then
-        Result := TargetAnswer(mCall, FTargets, AOutput)
+      begin
+        Result := TargetAnswer(mCall, FTargets, AOutput);
+      end
       else if mCall = 'merge-tree --write-tree --name-only --no-messages b1 t1' then
-        AOutput := 'tree1'#10 + FConflicts
+      begin
+        AOutput := 'tree1'#10 + FConflicts;
+      end
       else if mCall.StartsWith('show ') then
+      begin
         Result := ShowText(AArgs[1], FBranchBasis, AOutput);
+      end;
     end;
 end;
 
@@ -257,8 +292,8 @@ end;
 function TMergeRisksTests.Host: TMergeRiskHost;
 begin
   Result := Default(TMergeRiskHost);
-  Result.Git := Git;
-  Result.Check := Check;
+  Result.Git := Git();
+  Result.Check := Check();
 end;
 
 function TMergeRisksTests.Request: TMergeRiskRequest;

@@ -40,9 +40,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
-  Atlas.Text.Lines.Contract,
-  Atlas.Text.Names,
-  Mcp.Contract.TextChecks;
+  Atlas.Text.Names;
 
 type
 {$SCOPEDENUMS ON}

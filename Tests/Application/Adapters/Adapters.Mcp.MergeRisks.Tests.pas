@@ -158,6 +158,8 @@ end;
 procedure TMcpMergeRiskAdapterTests.TearDown;
 begin
   RemoveFolder(FFolder);
+  FFolder := '';
+  FGit := '';
 end;
 
 procedure TMcpMergeRiskAdapterTests.Git(const AArguments: TArray<string>);

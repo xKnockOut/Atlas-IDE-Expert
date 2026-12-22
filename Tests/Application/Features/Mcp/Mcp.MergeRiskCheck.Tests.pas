@@ -294,7 +294,7 @@ begin
   mChecks := mFake;
   CheckWith(NewIndex, mChecks, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings);
   Assert.AreEqual('Nutzer.pas', mFake.RelativePath);
-  Assert.IsTrue(Assigned(mFake.Index));
+  Assert.IsNotNull(mFake.Index);
   Assert.IsTrue(mFake.Index.FindFile('/repo/Nutzer.pas', mUnit));
 end;
 
