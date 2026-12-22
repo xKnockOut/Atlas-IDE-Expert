@@ -25,6 +25,9 @@ type
     /// <summary>Projektgruppe (.groupproj), die der Eingang öffnet, wenn Project nicht offen ist (#1904); '' =
     /// nur das Projekt öffnen.</summary>
     Group: string;
+    /// <summary>Project nur für diesen Build öffnen und danach wieder schließen; das aktive Projekt bleibt
+    /// (#3932).</summary>
+    Temporary: Boolean;
   end;
 
   /// <summary>Ergebnis eines Builds auf Auftrag.</summary>

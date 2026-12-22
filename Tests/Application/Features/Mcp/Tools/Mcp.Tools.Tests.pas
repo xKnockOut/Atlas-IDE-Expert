@@ -1,4 +1,5 @@
-﻿unit Mcp.Tools.Tests;
+﻿/// <summary>Tests der MCP-Werkzeuge: Liste, Schemas und Aufruf.</summary>
+unit Mcp.Tools.Tests;
 
 // Aufteilung des MCP-Modus (Shell.Mcp.*): Jede Werkzeuggruppe meldet ihre Werkzeuge an, zusammen ohne doppelte
 // Namen; ContextTool reicht den Kontext durch; Dienste und Änderungen lassen sich ohne Laden anlegen; der
@@ -88,6 +89,7 @@ uses
   Mcp.Tools.FileFormat,
   Mcp.Tools.TestCoverage,
   Mcp.Tools.CheckCi,
+  Mcp.Tools.BreakingChange,
   Mcp.Tools.Corpus,
   Mcp.Tools.BreakingCommit,
   Mcp.Tools.MergeRisks,
@@ -145,7 +147,8 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 9;
-  cContextTools = 79;
+  /// <summary>Werkzeuge mit Kontext.</summary>
+  cContextTools = 80;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -265,6 +268,7 @@ begin
   Assert.AreEqual(' check_ci get_generated_files ', Joined(NamesOf(RegisterCheckCiTool)));
   Assert.AreEqual(' run_corpus ', Joined(NamesOf(RegisterCorpusTool)));
   Assert.AreEqual(' find_breaking_commit ', Joined(NamesOf(RegisterBreakingCommitTool)));
+  Assert.AreEqual(' find_breaking_change ', Joined(NamesOf(RegisterBreakingChangeTool)));
   Assert.AreEqual(' get_merge_risks ', Joined(NamesOf(RegisterMergeRisksTool)));
   Assert.AreEqual(' resolve_address analyze_report ', Joined(NamesOf(RegisterReportTools)));
 end;

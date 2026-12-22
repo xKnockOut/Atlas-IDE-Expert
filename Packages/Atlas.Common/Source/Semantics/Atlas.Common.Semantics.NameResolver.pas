@@ -58,7 +58,8 @@ uses
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Semantics.NameResolver.Core,
   Atlas.Common.Semantics.NameResolver.Candidates,
-  Atlas.Common.Semantics.NameResolver.Queries;
+  Atlas.Common.Semantics.NameResolver.Queries,
+  Atlas.Common.Semantics.NameResolver.Overrides;
 
 type
   TResolvedKind = Atlas.Common.Semantics.NameResolver.Symbols.TResolvedKind;
@@ -69,6 +70,7 @@ type
   TResolverText = Atlas.Common.Semantics.NameResolver.Symbols.TResolverText;
   TResolverCandidates = Atlas.Common.Semantics.NameResolver.Candidates.TResolverCandidates;
   TResolverQueries = Atlas.Common.Semantics.NameResolver.Queries.TResolverQueries;
+  TResolvedOverrides = Atlas.Common.Semantics.NameResolver.Overrides.TResolvedOverrides;
 
   /// <summary>Alias für Bestandsnutzer; die Deklaration steht in Atlas.Common.Index.Contract.</summary>
   TEnsureUnitFunc = Atlas.Common.Index.Contract.TEnsureUnitFunc;
@@ -137,6 +139,9 @@ type
     /// <summary>Mitglied AName von AType oder dem nächsten Vorfahren, der es deklariert, ohne Rücksicht auf die
     /// Sichtbarkeit (Doku-Vererbung, #654). Die Deklaration im Typ geht dem Rumpf vor.</summary>
     function DeclaredMember(const AType: TResolvedSymbol; const AName: string; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Unit, die ein uses-Eintrag AName meint: über die Unit-Namespaces und Aliasse, bei Bedarf nachgeladen;
+    /// False, wenn der Index sie nicht kennt.</summary>
+    function FindUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
     /// <summary>Unit, in der AResolved deklariert ist (#654).</summary>
     function DeclaringUnit(const AResolved: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
     /// <summary>Helper für den Typ ATypeName (auch eingebaute wie string), der an AOffset wirkt (#686): der
@@ -340,6 +345,11 @@ function TNameResolver.DeclaredMember(const AType: TResolvedSymbol; const AName:
   out AResult: TResolvedSymbol): Boolean;
 begin
   Result := FCore.Members.DeclaredMember(AType, TPascalLexer.PlainName(AName), AResult);
+end;
+
+function TNameResolver.FindUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
+begin
+  Result := FCore.Units.FindUnit(TPascalLexer.PlainName(AName), AUnit);
 end;
 
 function TNameResolver.DeclaringUnit(const AResolved: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;

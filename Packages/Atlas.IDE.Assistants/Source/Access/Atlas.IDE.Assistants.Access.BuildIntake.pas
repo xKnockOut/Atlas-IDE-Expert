@@ -10,8 +10,10 @@
 /// und Compilermeldungen. Fehlt das Modul, lehnt der Eingang mit Grund ab. Ist das Projekt nicht offen, öffnet der
 /// Eingang es zuvor (mit „group“ die ganze Projektgruppe, sonst zur aktuellen Gruppe hinzu, #1904): So baut auch eine
 /// frisch gestartete Bau-IDE (Tools/Build-Ide.ps1). Das gebaute Projekt wird das aktive der Gruppe (#2895): Ein
-/// folgendes debug_start ohne "project" und „Start“ des Benutzers treffen dasselbe Projekt. Ob ein nicht offenes
-/// Projekt
+/// folgendes debug_start ohne "project" und „Start“ des Benutzers treffen dasselbe Projekt. Ein Auftrag mit
+/// "temporary" (#3932, Arbeitskopie eines früheren Standes) öffnet sein Projekt nur für den Build, lässt das aktive
+/// Projekt und schließt es vor der Antwort wieder; baut oder debuggt der Benutzer gerade, antwortet der Eingang gleich
+/// mit „beschäftigt“, ohne etwas zu öffnen, und der Server fragt später erneut. Ob ein nicht offenes Projekt
 /// geöffnet werden darf, hat der MCP-Server vorher nach mcp.openProjects entschieden. Immer nur ein Auftrag zugleich;
 /// die übrigen warten, bis der Läufer frei ist (der MCP-Server zieht sie nach seiner Frist zurück). Abschaltbar über
 /// die
@@ -49,8 +51,8 @@ type
     FSignal: TAtlasFolderSignal;
     FPace: TAtlasInboxPace;
     FRequests: TFunc<IAtlasBuildRequests>;
-    FOnMessage: TAtlasBuildInboxProc;
-    FOpenProject: TAtlasAccessOpenProject;
+    /// <summary>Zugang zur IDE.</summary>
+    FServices: TAtlasAccessServices;
     FActivity: TAtlasAssistantsActivity;
     FLog: TAtlasAssistantsLog;
     /// <summary>Auftrag mit Grund ablehnen: Antwort an den MCP-Server, Eintrag im Protokoll und Meldung.</summary>
@@ -59,16 +61,19 @@ type
     /// <summary>Auftrag aus ARequestFile übernehmen und bauen; bei Pause für KI oder ungültigem Auftrag
     /// ablehnen.</summary>
     procedure Process(const ARequestFile: string);
+    /// <summary>Beantwortet den Auftrag ARequest mit „beschäftigt“, wenn er nur vorübergehend ein Projekt öffnen will
+    /// und die IDE gerade nicht bauen kann; True dann.</summary>
+    function Deferred(const ARequest: TAtlasBuildRequest; const ARequests: IAtlasBuildRequests): Boolean;
     /// <summary>Eingangsordner samt Resten eines früheren Prozesses löschen; gesperrte Dateien bleiben
     /// liegen.</summary>
     procedure Clean;
   public
     /// <summary>ARequests liefert die Builds des Moduls Build-Pipeline (nil ohne Modul). AActivity: Pause und
     /// Anzeige „KI-Assistent aktiv“ (#1906), gehört der Composition und lebt länger als jeder Build-Rückruf.
-    /// ALog: KI-Protokoll (#2049), gehört wie AActivity der Composition, darf nil sein. AOnMessage: Zeile für die
-    /// Meldungsansicht. AOpenProject öffnet das Projekt des Auftrags und macht es zum aktiven.</summary>
+    /// ALog: KI-Protokoll (#2049), gehört wie AActivity der Composition, darf nil sein. AServices: Zeile für die
+    /// Meldungsansicht (Warning) und Öffnen des Projekts eines Auftrags.</summary>
     constructor Create(const ARequests: TFunc<IAtlasBuildRequests>; AActivity: TAtlasAssistantsActivity;
-      ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc; const AOpenProject: TAtlasAccessOpenProject);
+      ALog: TAtlasAssistantsLog; const AServices: TAtlasAccessServices);
     /// <summary>Takt der Shell alle cTickMs: wartenden Auftrag übernehmen.</summary>
     procedure Tick;
     /// <summary>Ergebnis eines Builds für das Protokoll: Art, Fehler und Warnungen.</summary>
@@ -99,15 +104,13 @@ var
 { TAtlasIdeBuildInbox }
 
 constructor TAtlasIdeBuildInbox.Create(const ARequests: TFunc<IAtlasBuildRequests>;
-  AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog; const AOnMessage: TAtlasBuildInboxProc;
-  const AOpenProject: TAtlasAccessOpenProject);
+  AActivity: TAtlasAssistantsActivity; ALog: TAtlasAssistantsLog; const AServices: TAtlasAccessServices);
 begin
   inherited Create;
   FRequests := ARequests;
   FActivity := AActivity;
   FLog := ALog;
-  FOnMessage := AOnMessage;
-  FOpenProject := AOpenProject;
+  FServices := AServices;
   FFolder := TAtlasBuildInbox.Folder(TPath.Combine(TAppData.Local, 'Atlas'),
     GetCurrentProcessId);
   // Nur beim ersten Start in diesem Prozess aufräumen (Reste eines früheren Prozesses mit derselben Nummer).
@@ -244,6 +247,33 @@ begin
     end;
 end;
 
+/// <summary>Führt AClose aus (nil = nichts); ein Fehler dabei hält die Antwort auf den Auftrag nicht auf.</summary>
+procedure CloseTemporary(const AClose: TProc);
+begin
+  if not Assigned(AClose) then
+  begin
+    Exit;
+  end;
+  try
+    AClose();
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.Build, E);
+  end;
+end;
+
+/// <summary>ADone, nachdem AClose das nur für den Build geöffnete Projekt geschlossen hat: Der Server wechselt nach
+/// der Antwort den Stand der Arbeitskopie, dann darf die IDE sie nicht mehr offen haben.</summary>
+function ClosingFirst(const AClose: TProc; const ADone: TAtlasBuildDoneProc): TAtlasBuildDoneProc;
+begin
+  Result :=
+    procedure(const AReport: TAtlasBuildReport; const AError: string)
+    begin
+      CloseTemporary(AClose);
+      ADone(AReport, AError);
+    end;
+end;
+
 class function TAtlasIdeBuildInbox.ResultText(AKind: TAtlasCompileKind;
   const AMessages: TArray<TAtlasCompilerMessage>): string;
 const
@@ -261,10 +291,28 @@ begin
   begin
     FLog.Add(TAtlasAssistantsLog.PlainEntry(TAtlasAssistantsLogKind.Refused, ARequest.Project, AOrigin, AReason));
   end;
-  if Assigned(FOnMessage) then
+  if Assigned(FServices.Warning) then
   begin
-    FOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.BuildRefused,
+    FServices.Warning(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.BuildRefused,
       [TAtlasAssistantsStrings.Assistant(AOrigin), ExtractFileName(ARequest.Project), AReason]));
+  end;
+end;
+
+function TAtlasIdeBuildInbox.Deferred(const ARequest: TAtlasBuildRequest; const ARequests: IAtlasBuildRequests):
+  Boolean;
+var
+  mReason: string;
+begin
+  mReason := '';
+  if ARequest.Temporary and (ARequests <> nil) then
+  begin
+    mReason := ARequests.Obstacle;
+  end;
+  Result := mReason <> '';
+  if Result then
+  begin
+    // Ohne Protokoll und Meldung: Der Server fragt alle paar Sekunden erneut.
+    TAtlasFileInbox.Answer(FFolder, ARequest.Id, TAtlasBuildInbox.BusyText(mReason));
   end;
 end;
 
@@ -275,6 +323,8 @@ var
   mReason, mFolder: string;
   mOnMessage: TAtlasBuildInboxProc;
   mRequests: IAtlasBuildRequests;
+  mClose: TProc;
+  mDone: TAtlasBuildDoneProc;
   mStarted: Boolean;
 begin
   if not TAtlasBuildInbox.Take(ARequestFile, InboxTexts, mRequest, mOrigin, mReason) then
@@ -288,12 +338,13 @@ begin
     Exit;
   end;
   mRequests := FRequests();
-  if Assigned(FOpenProject) then
+  if Deferred(mRequest, mRequests) then
   begin
-    FOpenProject(mRequest.Project, mRequest.Group);
+    Exit;
   end;
+  mClose := FServices.OpenForBuild(mRequest);
   mFolder := FFolder;
-  mOnMessage := FOnMessage;
+  mOnMessage := FServices.Warning;
   if Assigned(mOnMessage) then
   begin
     mOnMessage(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.BuildStarted,
@@ -306,12 +357,13 @@ begin
   begin
     // Vor dem Start melden: Ein Build, der sofort scheitert, ruft BuildDone noch in Start.
     FActivity.BuildStarted(mRequest.Project, TAtlasAssistantsStrings.Display(mOrigin));
-    mStarted := mRequests.Start(mRequest, TAtlasBuildInbox.cRequestedBy,
-      BuildDone(mFolder, mRequest, mOrigin, FActivity, FLog, mOnMessage), mReason);
+    mDone := ClosingFirst(mClose, BuildDone(mFolder, mRequest, mOrigin, FActivity, FLog, mOnMessage));
+    mStarted := mRequests.Start(mRequest, TAtlasBuildInbox.cRequestedBy, mDone, mReason);
   end;
   if not mStarted then
   begin
     FActivity.BuildEnded;
+    CloseTemporary(mClose);
     Refuse(mRequest, mOrigin, mReason);
   end;
 end;

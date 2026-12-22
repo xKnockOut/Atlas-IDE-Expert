@@ -1,4 +1,5 @@
-﻿unit Mcp.IdeBuilds.Tests;
+﻿/// <summary>Tests von Mcp.IdeBuilds.</summary>
+unit Mcp.IdeBuilds.Tests;
 
 // Tests für build_project über die laufende IDE (#261). Die Rolle des Plugins
 // spielt der Warte-Rückruf: Er übernimmt den Auftrag und antwortet im Format
@@ -33,14 +34,31 @@ type
     procedure OpensProjectAfterConsent;
     [Test]
     procedure KeepsReasonWhenConsentIsMissing;
+    /// <summary>#3932: Das gleichnamige Projekt des Benutzers ist nicht das der Arbeitskopie; die IDE soll die Kopie
+    /// öffnen, und zwar die mit dem Arbeitsordner.</summary>
+    [Test]
+    procedure CopyIsNotTheProjectOfTheUser;
+    /// <summary>Ist genau die Kopie schon offen, gilt diese IDE ohne Rückfrage.</summary>
+    [Test]
+    procedure OpenCopyNeedsNoConsent;
+    /// <summary>Ohne Zustimmung bleibt das Projekt der Arbeitskopie zu, die Antwort nennt den Grund.</summary>
+    [Test]
+    procedure CopyWithoutConsentGivesReason;
     [Test]
     procedure OpenPolicyDecides;
     [Test]
     procedure AskAsksWithProjectName;
     [Test]
     procedure ReportsBuildOfThePlugin;
+    /// <summary>Bau eines Stands (#3932): Die IDE soll das Projekt danach schließen.</summary>
+    [Test]
+    procedure TemporaryBuildClosesProject;
     [Test]
     procedure ReportsRefusal;
+    /// <summary>Eine beschäftigte IDE lehnt nicht ab: Der Auftrag gilt als nicht angenommen, der Aufrufer darf später
+    /// fragen (#3932).</summary>
+    [Test]
+    procedure BusyIdeDidNotTakeTheRequest;
     [Test]
     procedure WithdrawsWhenNobodyTakesTheRequest;
     [Test]
@@ -262,6 +280,45 @@ begin
   Assert.IsTrue(Pos('Kasse', mReason) > 0, mReason);
 end;
 
+procedure TMcpIdeBuildsTests.CopyIsNotTheProjectOfTheUser;
+var
+  mPid: Cardinal;
+  mReason: string;
+begin
+  Assert.IsTrue(TMcpIdeBuilds.PickCopy([Ide(1, ['C:\Other\X.dproj'], 'C:\Other\X.dproj'),
+    Ide(2, ['C:\P\App.dproj'], 'C:\P\App.dproj')], 'C:\P', 'D:\Temp\copy\App.dproj', Consent(True), mPid, mReason),
+    mReason);
+  Assert.AreEqual(Cardinal(2), mPid);
+  // Ohne Zustimmung nicht: Vorher traf der Name das Projekt des Benutzers, ganz ohne Frage.
+  Assert.IsFalse(TMcpIdeBuilds.PickCopy([Ide(2, ['C:\P\App.dproj'], 'C:\P\App.dproj')], 'C:\P',
+    'D:\Temp\copy\App.dproj', Consent(False), mPid, mReason));
+  Assert.AreEqual('abgelehnt', mReason);
+  Assert.AreEqual(Cardinal(0), mPid);
+end;
+
+procedure TMcpIdeBuildsTests.OpenCopyNeedsNoConsent;
+var
+  mPid: Cardinal;
+  mReason: string;
+begin
+  Assert.IsTrue(TMcpIdeBuilds.PickCopy([Ide(1, ['C:\P\App.dproj'], 'C:\P\App.dproj'),
+    Ide(3, ['D:\Temp\COPY\App.dproj'], '')], 'C:\P', 'D:\Temp\copy\App.dproj', Consent(False), mPid, mReason),
+    mReason);
+  Assert.AreEqual(Cardinal(3), mPid);
+end;
+
+procedure TMcpIdeBuildsTests.CopyWithoutConsentGivesReason;
+var
+  mPid: Cardinal;
+  mReason: string;
+begin
+  Assert.IsFalse(TMcpIdeBuilds.PickCopy(nil, 'C:\P', 'D:\Temp\copy\App.dproj', Consent(True), mPid, mReason));
+  Assert.IsTrue(mReason <> '');
+  Assert.IsFalse(TMcpIdeBuilds.PickCopy([Ide(2, ['C:\P\App.dproj'], 'C:\P\App.dproj')], 'C:\P',
+    'D:\Temp\copy\App.dproj', nil, mPid, mReason));
+  Assert.IsTrue(Pos('App.dproj', mReason) > 0, mReason);
+end;
+
 procedure TMcpIdeBuildsTests.OpenPolicyDecides;
 var
   mReason: string;
@@ -316,6 +373,7 @@ begin
     // Herkunft (#2616).
     Assert.AreEqual('Assistent A', mJson.GetValue<string>('client'));
     Assert.AreEqual('3f2a', mJson.GetValue<string>('session'));
+    Assert.IsNull(mJson.FindValue('temporary'), 'gewöhnlicher Bau lässt das Projekt offen');
   finally
     mJson.Free;
   end;
@@ -326,6 +384,29 @@ begin
   Assert.AreEqual(11, mBuild.Messages[0].Line);
   Assert.AreEqual(Ord(TCompilerSeverity.Error), Ord(mBuild.Messages[0].Severity));
   Assert.AreEqual(0, Integer(Length(TDirectory.GetFiles(FInbox, '*.result.json'))), 'Antwort gelesen und gelöscht');
+end;
+
+procedure TMcpIdeBuildsTests.TemporaryBuildClosesProject;
+var
+  mRequest: TMcpIdeBuildRequest;
+begin
+  mRequest := Request('C:\P\App.dproj', 'make');
+  mRequest.Temporary := True;
+  Assert.Contains(TMcpIdeBuilds.RequestText(mRequest), '"temporary":true');
+end;
+
+procedure TMcpIdeBuildsTests.BusyIdeDidNotTakeTheRequest;
+var
+  mBuildText, mReason, mSeen: string;
+begin
+  Assert.AreEqual<TMcpIdeBuildOutcome>(TMcpIdeBuildOutcome.NotTaken,
+    TMcpIdeBuilds.Send(FInbox, Request('C:\P\App.dproj', 'make'),
+    procedure
+    begin
+      Inc(Now_, 100);
+      Plugin(FInbox, '{"ok":false,"busy":true,"reason":"In der IDE läuft der Debugger"}', mSeen);
+    end, Clock, mBuildText, mReason));
+  Assert.AreEqual('In der IDE läuft der Debugger', mReason);
 end;
 
 procedure TMcpIdeBuildsTests.ReportsRefusal;

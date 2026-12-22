@@ -21,6 +21,9 @@ type
     ['{6B1D4E27-93A5-4C08-B7F2-1E5A9C3D8F40}']
     /// <summary>Läuft gerade ein Build auf Auftrag?</summary>
     function Busy: Boolean;
+    /// <summary>Warum ein Build jetzt nicht ginge, weil der Benutzer in der IDE baut oder debuggt oder schon ein
+    /// Auftrag läuft; '' = er ginge. So kann der Auftraggeber warten, bevor er ein Projekt öffnet (#3932).</summary>
+    function Obstacle: string;
     /// <summary>Baut ARequest.Project. False mit Grund in AReason, wenn nicht gebaut wird; sonst kommt das Ergebnis
     /// über AOnDone (auch bei einem Fehler unterwegs).</summary>
     function Start(const ARequest: TAtlasBuildRequest; const ARequestedBy: string; const AOnDone: TAtlasBuildDoneProc;

@@ -569,6 +569,8 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Corpus.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.BreakingCommit.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.BreakingChange.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.CommandLineBuild.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.MergeRisks.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CoverageMeasure.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.Sbom.pas"/>
@@ -694,8 +696,16 @@
         <DCCReference Include="Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingCommit.Search.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingCommit.pas"/>
+        <DCCReference Include="Source\Core\Core.BreakingCommit.Symbols.pas"/>
+        <DCCReference Include="Source\Core\Core.ProjectInstallation.pas"/>
+        <DCCReference Include="Source\Core\Core.ProjectBuild.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Blocks.pas"/>
+        <DCCReference Include="Source\Core\Core.SearchDuration.pas"/>
+        <DCCReference Include="Source\Core\Core.TemporaryWorktree.pas"/>
+        <DCCReference Include="Source\Core\Core.BreakingChange.WorkingCopy.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="Source\Core\Core.BreakingChange.Reach.pas"/>
+        <DCCReference Include="Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Needs.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Protocol.pas"/>
@@ -1172,6 +1182,8 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Corpus.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BreakingCommit.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BreakingChange.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.TestStates.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.MergeRisks.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CoverageMeasure.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BoundaryCases.pas"/>
@@ -1217,6 +1229,8 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.StatisticsText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatusTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.TestTools.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.TestRuns.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.TestStates.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Context.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Ide.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.Services.pas"/>
@@ -1249,6 +1263,8 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Corpus.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BreakingChange.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestStates.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.MergeRisks.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestCoverage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>

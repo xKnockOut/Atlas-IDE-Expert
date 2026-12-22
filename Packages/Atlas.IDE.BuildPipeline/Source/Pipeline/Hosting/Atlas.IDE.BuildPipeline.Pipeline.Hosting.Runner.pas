@@ -89,7 +89,9 @@ type
     procedure Finish;
     /// <summary>Läuft gerade ein Prozess im Debugger der IDE?</summary>
     class function Debugging: Boolean; static;
-    function StateRefusal(const ARequest: TAtlasBuildRequest): string;
+    /// <summary>Warum die IDE gerade keinen Auftrag der Art AKind annimmt (Debugger, laufender Build); '' = sie nimmt
+    /// ihn an.</summary>
+    function StateRefusal(AKind: TAtlasCompileKind): string;
     /// <summary>Auftrag ARequest für AProject beginnen: Zustand zurücksetzen und den Zeitgeber starten.</summary>
     procedure BeginRequest(const ARequest: TAtlasBuildRequest; const AProject: IOTAProject;
       const AOnDone: TAtlasBuildDoneProc);
@@ -107,6 +109,9 @@ type
     /// das Ergebnis über AOnDone (auch bei einem Fehler unterwegs).</summary>
     function Start(const ARequest: TAtlasBuildRequest; const ARequestedBy: string; const AOnDone: TAtlasBuildDoneProc;
       out AReason: string): Boolean;
+    /// <summary>Grund, aus dem gerade kein Build ginge (fremder Build, Debugger, laufender Auftrag); '' = bereit.
+    /// </summary>
+    function Obstacle: string;
     /// <summary>Meldungen des Lesers (#528); gehören sie zum eigenen Build, gehen sie ins Ergebnis.</summary>
     procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
     /// <summary>Rückruf des laufenden Auftrags von ARequestedBy verwerfen (Auftraggeber entladen, #1906).</summary>
@@ -305,12 +310,11 @@ begin
 end;
 
 /// <summary>Grund, aus dem der Läufer gerade nicht baut; '' = bereit.</summary>
-function TAtlasIdeBuildRunner.StateRefusal(const ARequest: TAtlasBuildRequest): string;
+function TAtlasIdeBuildRunner.StateRefusal(AKind: TAtlasCompileKind): string;
 begin
   // Ein offener Fortschrittsdialog bzw. modaler Dialog zählt als fremder Build: Die Anfrage käme sonst in dessen
   // Nachrichtenschleife an, also mitten im laufenden Compileraufruf der IDE.
-  case FHooks.Refusal(FBusy, FForeignBuild or FEvents.Background or FHooks.CompilerBusy(), Debugging,
-    ARequest.Kind) of
+  case FHooks.Refusal(FBusy, FForeignBuild or FEvents.Background or FHooks.CompilerBusy(), Debugging, AKind) of
     TAtlasBuildRefusal.Busy:
       Result := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.McpRefusedBusy);
     TAtlasBuildRefusal.ForeignBuild:
@@ -322,6 +326,12 @@ begin
   else
     Result := '';
   end;
+end;
+
+function TAtlasIdeBuildRunner.Obstacle: string;
+begin
+  // Make geht immer; was bleibt, liegt am Zustand der IDE.
+  Result := StateRefusal(TAtlasCompileKind.Make);
 end;
 
 procedure TAtlasIdeBuildRunner.BeginRequest(const ARequest: TAtlasBuildRequest; const AProject: IOTAProject;
@@ -425,7 +435,7 @@ var
   mSucceeded: Boolean;
   mActivity: IInterface;
 begin
-  AReason := StateRefusal(ARequest);
+  AReason := StateRefusal(ARequest.Kind);
   if AReason = '' then
   begin
     AReason := TargetRefusal(ARequest, mProject, mConfigurations, mPlatforms);

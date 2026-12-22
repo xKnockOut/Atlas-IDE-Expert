@@ -24,6 +24,8 @@ type
     class function ToFileText(const ABuild: TIdeBuild): string; static;
     /// <summary>Liest ToFileText; False bei kaputtem Inhalt.</summary>
     class function FromFileText(const AText: string; out ABuild: TIdeBuild): Boolean; static;
+    /// <summary>Letzter Build aus der IDE zum Arbeitsordner ARoot; False, wenn keiner bekannt ist.</summary>
+    class function LastBuild(const ARoot: string; out ABuild: TIdeBuild): Boolean; static;
     /// <summary>Ergebnis von get_last_build als JSON-Text; AProject filtert (Dateiname oder Pfad, '' = alle),
     /// ARoot begrenzt die Meldungen auf den Arbeitsordner.</summary>
     class function Report(const ABuild: TIdeBuild; const ARoot, AProject: string): string; static;
@@ -37,9 +39,11 @@ uses
   Atlas.Common.Compiler.Contract,
   System.Generics.Collections,
   System.DateUtils,
+  System.IOUtils,
   System.StrUtils,
   Mcp.Paths,
   Mcp.CompilerMessageTools,
+  Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Timestamps;
 
@@ -193,6 +197,15 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+class function TMcpBuildTools.LastBuild(const ARoot: string; out ABuild: TIdeBuild): Boolean;
+var
+  mFileName: string;
+begin
+  ABuild := Default(TIdeBuild);
+  mFileName := TIndexCacheDirectory.BuildFileFor(TIndexCacheDirectory.DefaultRoot, ARoot);
+  Result := FileExists(mFileName) and FromFileText(TFile.ReadAllText(mFileName, TEncoding.UTF8), ABuild);
 end;
 
 class function TMcpBuildTools.FromFileText(const AText: string; out ABuild: TIdeBuild): Boolean;

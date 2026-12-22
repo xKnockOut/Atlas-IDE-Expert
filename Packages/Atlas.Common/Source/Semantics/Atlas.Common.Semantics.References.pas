@@ -627,7 +627,6 @@ class function TReferences.Targets(AResolver: TNameResolver; const AIndex: ISymb
   const AFileName: string; const APosition: TTextPosition): TArray<TDefinitionTarget>;
 var
   mHeaders: TParameterHeaders;
-  mTarget: TDefinitionTarget;
 begin
   if not TParameterHeaders.Find(AResolver, AIndex, ATree, AFileName, APosition, mHeaders) then
   begin
@@ -639,10 +638,7 @@ begin
   end
   else
   begin
-    mTarget.FileName := AFileName;
-    mTarget.Range := mHeaders.Declarations[0];
-    mTarget.SelectionRange := mHeaders.Declarations[0];
-    Result := [mTarget];
+    Result := [TDefinitionTarget.Create(AFileName, mHeaders.Declarations[0], mHeaders.Declarations[0])];
   end;
 end;
 
