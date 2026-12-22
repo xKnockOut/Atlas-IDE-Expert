@@ -276,6 +276,7 @@ contains
   Atlas.IDE.Tracker.Issues.IssueParts in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueParts.pas',
   Atlas.IDE.Tracker.Issues.IssueLoad in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueLoad.pas',
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinks.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks.pas',
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks.pas',
   Atlas.IDE.Tracker.Issues.Hosting.MentionMarks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MentionMarks.pas',
   Atlas.IDE.Tracker.Issues.Hosting.MentionBar in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MentionBar.pas',

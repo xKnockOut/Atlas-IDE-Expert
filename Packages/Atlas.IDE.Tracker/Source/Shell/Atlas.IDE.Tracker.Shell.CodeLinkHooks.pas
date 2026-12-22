@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
 
 type
   TAtlasTrackerCodeLinkHooks = class
