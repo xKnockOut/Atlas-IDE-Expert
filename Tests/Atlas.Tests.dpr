@@ -3589,6 +3589,7 @@ uses
   Atlas.IDE.VersionControl.StructureView.Units in '..\Packages\Atlas.IDE.VersionControl\Source\StructureView\Atlas.IDE.VersionControl.StructureView.Units.pas',
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts in '..\Packages\Atlas.IDE.VersionControl\Source\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.StructureView.Hosting.View in '..\Packages\Atlas.IDE.VersionControl\Source\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.View.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Contract in '..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Contract in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Patches in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas',
   Atlas.IDE.VersionControl.Shelf.Providers.Store in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas',
