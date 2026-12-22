@@ -420,7 +420,7 @@ begin
   for mIndex := 0 to High(FOrder.Buffers) do
   begin
     mRelative := TTextNames.RelativeTo(FOrder.Root, FOrder.Buffers[mIndex].FileName);
-    if mRelative <> FOrder.Buffers[mIndex].FileName then
+    if not SameFileName(mRelative, FOrder.Buffers[mIndex].FileName) then
     begin
       AddSource(mRelative, cBufferStamp, mIndex);
       Inc(FResult.Buffers);
@@ -734,7 +734,7 @@ var
 begin
   Result := AFileName;
   mRelative := TTextNames.RelativeTo(AFrom, AFileName);
-  if mRelative <> AFileName then
+  if not SameFileName(mRelative, AFileName) then
   begin
     Result := IncludeTrailingPathDelimiter(ATo) + mRelative;
   end;

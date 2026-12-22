@@ -86,11 +86,12 @@ end;
 
 class function TAtlasTwinTestRun.Selected(const ASetting, AProjectFile: string): Boolean;
 var
-  mName, mPattern: string;
+  mName, mList, mPattern: string;
 begin
   Result := False;
   mName := ChangeFileExt(ExtractFileName(AProjectFile), '');
-  for mPattern in TTextNames.SplitList(ASetting.Replace(#13, ',').Replace(#10, ',').Replace(';', ',')) do
+  mList := ASetting.Replace(#13#10, ',').Replace(#13, ',').Replace(#10, ',').Replace(';', ',');
+  for mPattern in TTextNames.SplitList(mList) do
   begin
     Result := Result or TTextWildcards.Match(mPattern, mName, True);
   end;

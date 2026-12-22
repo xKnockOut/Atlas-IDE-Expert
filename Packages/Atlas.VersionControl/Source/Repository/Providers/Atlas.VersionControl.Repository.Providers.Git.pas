@@ -76,8 +76,8 @@ uses
   Atlas.VersionControl.Repository.Tools;
 
 type
-  /// <summary>Zeilen- und Projektgeschichte, Tags und ignorierte Pfade von Git, Teil von TAtlasGitVersionControl: Wurzel und
-  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  /// <summary>Zeilen- und Projektgeschichte, Tags und ignorierte Pfade von Git, Teil von TAtlasGitVersionControl:
+  /// Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsTags,
     IAtlasVcsIgnored)
   public const
