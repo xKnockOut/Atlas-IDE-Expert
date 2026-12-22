@@ -1,8 +1,9 @@
 ﻿/// <summary>Was die prüfenden MCP-Werkzeuge vom Server brauchen: die Prüfregeln über einen Text.</summary>
 /// <remarks>
 /// Was get_diagnostics, hook_check, check_code, apply_code_action und explain_finding vom Server brauchen: die
-/// Prüfregeln über einen Text, get_merge_risks (#3637) auch gegen eine Kopie des Index. Der Host verbindet es mit Rules (Adapters.Mcp.TextChecks) und bindet dabei Regeln,
-/// Projekt und Symbole je Datei; die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+/// Prüfregeln über einen Text, get_merge_risks (#3637) auch gegen eine Kopie des Index. Der Host verbindet es mit
+/// Rules (Adapters.Mcp.TextChecks) und bindet dabei Regeln, Projekt und Symbole je Datei; die MCP-Werkzeuge kennen
+/// nur diese Unit.</remarks>
 unit Mcp.Contract.TextChecks;
 
 interface

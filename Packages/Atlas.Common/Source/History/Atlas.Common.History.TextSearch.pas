@@ -262,7 +262,7 @@ end;
 
 class function TTextHistory.ChangedLineArguments(const AText: string): TArray<string>;
 begin
-  Result := nil;
+  Result := ['-G\b' + PosixEscape(AText) + '\b'];
 end;
 
 class function TTextHistory.Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer;

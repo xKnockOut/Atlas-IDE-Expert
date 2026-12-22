@@ -37,11 +37,11 @@ type
     /// geprüft werden die geänderten Units beider Seiten und der direkte Nutzer aus git grep.</summary>
     [Test]
     procedure ReportsFindingOnlyAfterMerge;
-    /// <summary>Besteht der Fehler schon im Branch allein, wird er nicht gemeldet.</summary>
     /// <summary>Ändert die Gegenseite nur die Zeile mit dem Namen (Signatur), ändert sich die Zahl der Vorkommen
     /// nicht: der Commit kommt aus der Suche in geänderten Zeilen (-G).</summary>
     [Test]
     procedure FindsCommitThatChangedTheLine;
+    /// <summary>Besteht der Fehler schon im Branch allein, wird er nicht gemeldet.</summary>
     [Test]
     procedure IgnoresFindingOfOneSide;
     /// <summary>Textkonflikte werden genannt; die Unit mit Konflikt wird nicht gelesen und nicht geprüft.</summary>
