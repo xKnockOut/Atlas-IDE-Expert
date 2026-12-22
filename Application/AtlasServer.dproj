@@ -235,6 +235,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.CodePageChar.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Win64.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Naming.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas"/>

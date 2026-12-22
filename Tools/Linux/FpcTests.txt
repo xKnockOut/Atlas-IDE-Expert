@@ -1543,6 +1543,7 @@ Rules.Builtin.MemberSources.Tests
 Rules.Builtin.RoutineScans.Tests
 Rules.Builtin.MethodDirectives.Tests
 Rules.Builtin.Migration.Unicode.Tests
+Rules.Builtin.Migration.CodePageChar.Tests
 Rules.Builtin.Migration.Win64.Tests
 Rules.Builtin.Naming.Tests
 Rules.Builtin.OpenTools.Tests
