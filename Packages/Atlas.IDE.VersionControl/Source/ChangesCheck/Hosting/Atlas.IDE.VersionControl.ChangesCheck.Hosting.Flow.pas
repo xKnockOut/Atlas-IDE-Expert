@@ -58,8 +58,8 @@ type
     Work: TAtlasChangesCheckWork;
     /// <summary>Ergebnisfenster; nil ohne. Wird jedes Mal neu gefragt.</summary>
     Results: TFunc<IAtlasResultsItems>;
-    /// <summary>Hinweis mit Überschrift und Text und dem Weg zum Ergebnis.</summary>
-    Notify: TProc<string, string>;
+    /// <summary>Hinweis mit Text und dem Weg zum Ergebnis; True, wenn Fehler darunter sind.</summary>
+    Notify: TProc<string, Boolean>;
     /// <summary>Nimmt den Hinweis weg.</summary>
     Dismiss: TProc;
     /// <summary>Zeile in die Meldungsansicht.</summary>
@@ -527,8 +527,7 @@ begin
     FLookAt := 0;
     if FRun.ForCommit and (mStatus.State = TAtlasChangesCheckState.Findings) then
     begin
-      FServices.Notify(TAtlasChangesCheckTexts.Text(TAtlasChangesCheckTextId.NoticeTitle),
-        TAtlasChangesCheckCaptions.Notice(FRun.Result));
+      FServices.Notify(TAtlasChangesCheckCaptions.Notice(FRun.Result), mStatus.HasErrors);
     end;
   end;
 end;

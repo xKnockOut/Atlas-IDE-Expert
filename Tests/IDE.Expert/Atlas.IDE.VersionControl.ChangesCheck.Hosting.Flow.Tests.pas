@@ -57,6 +57,7 @@ type
     FEdits: string;
     FMarker: string;
     FNotice: string;
+    FAlarm: Boolean;
     FReport: string;
     FBeat: Boolean;
     FTicks: UInt64;
@@ -98,8 +99,10 @@ type
     property Edits: string read FEdits write FEdits;
     /// <summary>Marke der Arbeitskopie.</summary>
     property Marker: string read FMarker write FMarker;
-    /// <summary>Letzter Hinweis als „Überschrift|Text“; '' ohne bzw. weggenommen.</summary>
+    /// <summary>Text des letzten Hinweises; '' ohne bzw. weggenommen.</summary>
     property Notice: string read FNotice;
+    /// <summary>Nannte der letzte Hinweis Fehler?</summary>
+    property Alarm: Boolean read FAlarm;
     /// <summary>Letzte Meldung.</summary>
     property Report: string read FReport write FReport;
     /// <summary>Läuft der Takt?</summary>
@@ -419,9 +422,10 @@ begin
       FWorkDone := ADone;
     end;
   AServices.Notify :=
-    procedure(ATitle, AText: string)
+    procedure(AText: string; AHasErrors: Boolean)
     begin
-      FNotice := ATitle + '|' + AText;
+      FNotice := AText;
+      FAlarm := AHasErrors;
     end;
   AServices.Dismiss :=
     procedure
@@ -748,7 +752,8 @@ begin
   FIde.TickAfter(1);
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'einmal je Dialog');
   FIde.Answer(OneFileJson(FindingJson('warning')));
-  Assert.AreEqual('Änderungen vor dem Commit|Atlas meldet 1 Befund in 1 Datei.', FIde.Notice);
+  Assert.AreEqual('Atlas meldet 1 Befund in 1 Datei.', FIde.Notice);
+  Assert.IsFalse(FIde.Alarm, 'nur eine Warnung');
   Assert.AreEqual('1 Befund in Änderungen', FIde.Status);
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster über dem Dialog');
   Assert.AreEqual(1, FIde.Window.Refreshed, 'eine schon gezeigte Liste folgt');
@@ -786,7 +791,8 @@ begin
   FIde.TickAfter(1);
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'keine zweite Prüfung');
   FIde.Answer(OneFileJson(FindingJson('error')));
-  Assert.AreEqual('Änderungen vor dem Commit|Atlas meldet 1 Befund in 1 Datei.', FIde.Notice);
+  Assert.AreEqual('Atlas meldet 1 Befund in 1 Datei.', FIde.Notice);
+  Assert.IsTrue(FIde.Alarm, 'ein Fehler');
   Assert.AreEqual(1, FIde.Window.Shown, 'der Befehl zeigt sein Ergebnis');
 end;
 
