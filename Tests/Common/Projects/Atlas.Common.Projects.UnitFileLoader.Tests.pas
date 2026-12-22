@@ -1,8 +1,7 @@
-﻿unit Atlas.Common.Projects.UnitFileLoader.Tests;
-
-// Tests für das Lesen des Unit-Dateikatalogs im Hintergrund (#4019): Ein fertiger Katalog antwortet sofort, ein
-// langsamer (Netzlaufwerk) hält die Anfrage höchstens die erlaubte Zeit auf und steht danach bereit, jeder Katalog
-// wird einmal gelesen, Freigeben bricht ab. Der Katalog ist gefälscht und wartet auf ein Ereignis.
+﻿/// <summary>Tests für das Lesen des Unit-Dateikatalogs im Hintergrund (#4019): Ein fertiger Katalog antwortet sofort,
+/// ein langsamer (Netzlaufwerk) hält die Anfrage höchstens die erlaubte Zeit auf und steht danach bereit, jeder Katalog
+/// wird einmal gelesen, Freigeben bricht ab. Der Katalog ist gefälscht und wartet auf ein Ereignis.</summary>
+unit Atlas.Common.Projects.UnitFileLoader.Tests;
 
 interface
 
@@ -13,30 +12,42 @@ uses
   Atlas.Common.Projects.UnitFileLoader;
 
 type
+  /// <summary>Lesen des Katalogs im Hintergrund.</summary>
   [TestFixture]
   TUnitFileLoaderTests = class
   private
+    /// <summary>Prüfling.</summary>
     FLoader: TUnitFileLoader;
     /// <summary>Gibt das Lesen der gefälschten Kataloge frei.</summary>
     FRelease: TEvent;
+    /// <summary>Zeilen für das Protokoll.</summary>
     FLog: string;
   public
+    /// <summary>Legt Ereignis und Prüfling an.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Gibt wartende Kataloge und den Prüfling frei.</summary>
     [TearDown]
     procedure TearDown;
+    /// <summary>Ein langsamer Katalog antwortet erst leer und nach dem Lesen vollständig.</summary>
     [Test]
     procedure SlowCatalogAnswersEmptyThenReady;
+    /// <summary>Ein schneller Katalog antwortet schon der ersten Anfrage.</summary>
     [Test]
     procedure FastCatalogAnswersWithinTheWait;
+    /// <summary>Mehrere Anfragen lesen einen Katalog nur einmal.</summary>
     [Test]
     procedure CatalogIsReadOnce;
+    /// <summary>Load meldet die Dateien, sobald sie gelesen sind.</summary>
     [Test]
     procedure LoadCallsBackWithTheFiles;
+    /// <summary>Ein Fehler steht im Protokoll, der nächste Katalog wird trotzdem gelesen.</summary>
     [Test]
     procedure FailureIsLoggedAndNextCatalogStillRuns;
+    /// <summary>Freigeben bricht ein laufendes Lesen ab.</summary>
     [Test]
     procedure FreeingCancelsTheRead;
+    /// <summary>Ohne Katalog gibt es keine Dateien.</summary>
     [Test]
     procedure WithoutCatalogNothing;
   end;
@@ -58,7 +69,9 @@ type
     Cancelled: Boolean;
     /// <summary>ARelease gibt das Lesen frei; AFails wirft stattdessen.</summary>
     constructor Create(ARelease: TEvent; AFails: Boolean);
+    /// <inheritdoc/>
     function TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
+    /// <inheritdoc/>
     procedure ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
   end;
 

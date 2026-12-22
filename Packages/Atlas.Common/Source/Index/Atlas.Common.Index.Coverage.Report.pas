@@ -4,17 +4,19 @@
 /// Bericht zu den Index-Lücken (#2993) für get_index_coverage und --index-coverage.
 ///
 /// Markdown: Überschrift mit der Zahl der Lücken, die Regeln, die deshalb schweigen, die Lücken als Tabelle (nach
-/// Zahl der einbindenden Units), darunter die Units, die nur in inaktiven {$IFDEF}-Zweigen stehen, und Hinweise zur
-/// wahrscheinlichen Ursache.
+/// Zahl der einbindenden Units), darunter die Units, die nur in inaktiven {$IFDEF}-Zweigen stehen, Hinweise zur
+/// wahrscheinlichen Ursache und der Stand des Namensindex der Bibliothek (#4020).
 ///
 /// JSON (Format 1):
 ///   {"format": 1, "units": 1234, "generation": 7, "building": false, "missing": 2, "gapCount": 3,
 ///    "rules": [{"id": "unresolved-identifier", "partial": false}],
 ///    "hints": ["noRuntimeSources"],
+///    "libraryNames": {"state": "ready", "units": 9214, "names": 412000},
 ///    "gaps": [{"unit": "Vcl.Foo", "reason": "notOnPaths", "detail": "", "line": 0, "users": 14, "projectUsers": 3,
 ///              "examples": [{"unit": "Main", "section": "interface"}]}]}
 /// reason: notOnPaths, compiledOnly, excluded, parseError, inactiveBranch, building; section: interface,
-/// implementation, inactive; hints: noRuntimeSources, libraryPathsOff.</remarks>
+/// implementation, inactive; hints: noRuntimeSources, libraryPathsOff; libraryNames.state: off, covered, pending,
+/// ready (libraryNames fehlt ohne Angabe).</remarks>
 unit Atlas.Common.Index.Coverage.Report;
 
 interface
@@ -51,6 +53,7 @@ uses
   System.SysUtils,
   System.Math,
   System.JSON,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -60,7 +63,8 @@ type
   TIndexCoverageText = (Heading, HeadingNone, HeadingBuilding, QuietRules, PartialRules, GapUnit, GapReason, GapUsers,
     GapExamples, InactiveHeading, More, ReasonNotOnPaths, ReasonCompiledOnly, ReasonExcluded, ReasonParseError,
     ReasonParseErrorUnreadable, ReasonInactive, ReasonBuilding, HintNoRuntime, HintLibraryOff, UsersWithProject,
-    SectionInterface, SectionImplementation, SectionInactive, Note, NoteProject);
+    SectionInterface, SectionImplementation, SectionInactive, Note, NoteProject, NamesOff, NamesCovered, NamesPending,
+    NamesReady);
 
 {$SCOPEDENUMS OFF}
 
@@ -109,12 +113,22 @@ const
     (De: 'Im Index fehlen %d Units, die Units des Projekts einbinden; %d Prüfregeln prüfen deshalb dort nur ' +
       'teilweise (get_index_coverage).';
      En: '%d units that units of the project use are missing in the index; %d rules therefore check only in ' +
-      'part there (get_index_coverage).'));
+      'part there (get_index_coverage).'),
+    (De: 'Namensindex der Bibliothek: index.libraryNames ist aus.';
+     En: 'Library name index: index.libraryNames is off.'),
+    (De: 'Namensindex der Bibliothek: entfällt, index.libraryPaths indiziert die Bibliothek ganz.';
+     En: 'Library name index: not needed, index.libraryPaths indexes the whole library.'),
+    (De: 'Namensindex der Bibliothek: noch nicht aufgebaut.'; En: 'Library name index: not built yet.'),
+    (De: 'Namensindex der Bibliothek: %d Namen aus %d Units, nur für Vorschläge mit uses-Eintrag; die Regeln sehen ' +
+      'ihn nicht.';
+     En: 'Library name index: %d names from %d units, only for suggestions with a uses entry; the rules do not ' +
+      'see it.'));
 
   cReasonNames: array[TIndexGapReason] of string = ('notOnPaths', 'compiledOnly', 'excluded', 'parseError',
     'inactiveBranch', 'building');
   cSectionNames: array[TIndexUsesSection] of string = ('interface', 'implementation', 'inactive');
   cHintNames: array[TIndexCoverageHint] of string = ('noRuntimeSources', 'libraryPathsOff');
+  cStateNames: array[TLibraryNameState] of string = ('', 'off', 'covered', 'pending', 'ready');
 
 function Limited(ACount, ALimit: Integer): Integer;
 begin
@@ -243,6 +257,23 @@ begin
   end;
 end;
 
+/// <summary>Zeile zum Namensindex der Bibliothek; '' ohne Angabe.</summary>
+function LibraryNamesLine(const AStage: TLibraryNameStage): string;
+begin
+  case AStage.State of
+    TLibraryNameState.Off:
+      Result := cTexts[TIndexCoverageText.NamesOff].Text;
+    TLibraryNameState.Covered:
+      Result := cTexts[TIndexCoverageText.NamesCovered].Text;
+    TLibraryNameState.Pending:
+      Result := cTexts[TIndexCoverageText.NamesPending].Text;
+    TLibraryNameState.Ready:
+      Result := cTexts[TIndexCoverageText.NamesReady].Fmt([AStage.Names, AStage.Units]);
+  else
+    Result := '';
+  end;
+end;
+
 class function TIndexCoverageReport.ReasonName(AReason: TIndexGapReason): string;
 begin
   Result := cReasonNames[AReason];
@@ -324,7 +355,7 @@ begin
     Result := Result + '## ' + cTexts[TIndexCoverageText.InactiveHeading].Text + sLineBreak + sLineBreak +
       mInactive + sLineBreak;
   end;
-  Result := Result + HintLines(AResult);
+  Result := Result + HintLines(AResult) + LibraryNamesLine(AResult.LibraryNames);
   Result := TrimRight(Result) + sLineBreak;
 end;
 
@@ -355,6 +386,15 @@ begin
       Result.Add(cHintNames[mHint]);
     end;
   end;
+end;
+
+/// <summary>Stand des Namensindex der Bibliothek als JSON.</summary>
+function LibraryNamesJson(const AStage: TLibraryNameStage): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('state', cStateNames[AStage.State]);
+  Result.AddPair('units', TJSONNumber.Create(AStage.Units));
+  Result.AddPair('names', TJSONNumber.Create(AStage.Names));
 end;
 
 function ExamplesJson(const AExamples: TArray<TIndexGapUser>): TJSONArray;
@@ -406,6 +446,10 @@ begin
     mRoot.AddPair('gapCount', TJSONNumber.Create(Length(AResult.Items)));
     mRoot.AddPair('rules', RulesJson(AResult.Rules));
     mRoot.AddPair('hints', HintsJson(AResult.Hints));
+    if AResult.LibraryNames.State <> TLibraryNameState.Unknown then
+    begin
+      mRoot.AddPair('libraryNames', LibraryNamesJson(AResult.LibraryNames));
+    end;
     mRoot.AddPair('gaps', GapsJson(AResult.Items, ALimit));
     Result := mRoot.ToJSON([]);
   finally

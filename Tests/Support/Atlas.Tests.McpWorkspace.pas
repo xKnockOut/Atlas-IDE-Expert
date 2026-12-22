@@ -38,6 +38,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
+    /// <inheritdoc/>
+    function LibraryNames: TLibraryNameStage;
     /// <summary>Antwort von Namespaces; Vorgabe leer.</summary>
     property UsedNamespaces: TArray<string> read FNamespaces write FNamespaces;
   end;
@@ -135,6 +137,11 @@ end;
 function TFakeMcpWorkspace.UnitLookup: IUnitLookup;
 begin
   Result := nil;
+end;
+
+function TFakeMcpWorkspace.LibraryNames: TLibraryNameStage;
+begin
+  Result := Default(TLibraryNameStage);
 end;
 
 end.

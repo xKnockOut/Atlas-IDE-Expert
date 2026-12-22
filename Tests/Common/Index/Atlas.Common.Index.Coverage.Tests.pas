@@ -90,6 +90,10 @@ type
     procedure MarkdownIsGermanInGermanProcess;
     [Test]
     procedure JsonHasAllFields;
+    /// <summary>Der Namensindex der Bibliothek ist eine eigene Stufe mit Zahl der Units und Namen (#4020); ohne Angabe
+    /// steht nichts.</summary>
+    [Test]
+    procedure LibraryNamesAreAStageOfTheirOwn;
     [Test]
     procedure ReasonsHaveNamesAndTexts;
     [Test]
@@ -487,6 +491,32 @@ begin
   mText := TIndexCoverageReport.Markdown(Sample);
   Assert.Contains(mText, '# Index-Lücken: 2 fehlende Units (Index mit 1200 Units)');
   Assert.Contains(mText, 'auf keinem Such- oder Bibliothekspfad gefunden');
+end;
+
+procedure TIndexCoverageReportTests.LibraryNamesAreAStageOfTheirOwn;
+var
+  mResult: TIndexCoverage;
+  mValue: TJSONValue;
+begin
+  mResult := Default(TIndexCoverage);
+  Assert.DoesNotContain(TIndexCoverageReport.Markdown(mResult), 'name index');
+  Assert.DoesNotContain(TIndexCoverageReport.Json(mResult), 'libraryNames');
+  mResult.LibraryNames := TLibraryNameStage.Make(TLibraryNameState.Ready, 9214, 412000);
+  Assert.Contains(TIndexCoverageReport.Markdown(mResult), 'name index: 412000 names from 9214 units');
+  mValue := TJSONObject.ParseJSONValue(TIndexCoverageReport.Json(mResult));
+  try
+    Assert.AreEqual('ready', mValue.GetValue<string>('libraryNames.state'));
+    Assert.AreEqual(9214, mValue.GetValue<Integer>('libraryNames.units'));
+    Assert.AreEqual(412000, mValue.GetValue<Integer>('libraryNames.names'));
+  finally
+    mValue.Free;
+  end;
+  mResult.LibraryNames := TLibraryNameStage.Make(TLibraryNameState.Pending, 0, 0);
+  Assert.Contains(TIndexCoverageReport.Markdown(mResult), 'not built yet');
+  mResult.LibraryNames := TLibraryNameStage.Make(TLibraryNameState.Off, 0, 0);
+  Assert.Contains(TIndexCoverageReport.Markdown(mResult), 'index.libraryNames is off');
+  mResult.LibraryNames := TLibraryNameStage.Make(TLibraryNameState.Covered, 0, 0);
+  Assert.Contains(TIndexCoverageReport.Markdown(mResult), 'index.libraryPaths');
 end;
 
 procedure TIndexCoverageReportTests.JsonHasAllFields;

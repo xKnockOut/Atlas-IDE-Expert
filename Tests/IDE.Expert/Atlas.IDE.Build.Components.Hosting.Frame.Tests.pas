@@ -2,7 +2,7 @@
 
 // Inhalt des Fensters „Atlas Components“ (#3618): Liste mit Gruppen, Filter, Detailbereich, Statuszeile, Befehle und
 // die Zustände leer, lädt und Fehler; CSV-Export (#3886) mit Knopf, Kontextmenü, Strg+E, gezeigten Zeilen und Hinweis
-// in der Statuszeile.
+// in der Statuszeile; Strg+S in der Liste vor dem gleichen Kürzel des Fensters (in der IDE: Datei speichern).
 
 interface
 
@@ -21,9 +21,14 @@ type
     FRefreshed: Integer;
     FCompleted: Integer;
     FExported: Integer;
+    FSaved: Integer;
+    FWindowSaved: Integer;
+    procedure AddWindowSave;
     procedure DoComplete(ASender: TObject);
     procedure DoExport(ASender: TObject);
     procedure DoRefresh(ASender: TObject);
+    procedure DoSave(ASender: TObject);
+    procedure DoWindowSave(ASender: TObject);
   public
     [Setup]
     procedure SetUp;
@@ -54,6 +59,14 @@ type
     [Test]
     procedure ExportNeedsShownRows;
     [Test]
+    procedure SaveButtonAndMenuFireEvent;
+    [Test]
+    procedure CtrlSInTheListComesBeforeTheWindow;
+    [Test]
+    procedure CtrlSOutsideTheListBelongsToTheWindow;
+    [Test]
+    procedure SaveWaitsWhileLoading;
+    [Test]
     procedure ShownRowsFollowFilterAndOrder;
     [Test]
     procedure ShownRowsFollowSortedList;
@@ -64,9 +77,13 @@ type
 implementation
 
 uses
+  Winapi.Windows,
   System.SysUtils,
   System.Classes,
+  System.Actions,
+  Vcl.ActnList,
   Vcl.Controls,
+  Vcl.Menus,
   Atlas.IDE.Build.Components.Contract,
   Atlas.IDE.Build.Components.Hosting.View;
 
@@ -83,6 +100,27 @@ const
 function Sample: TAtlasComponentsSet;
 begin
   Assert.IsTrue(TAtlasComponentsView.ParseSetText(cAnswer, Result), 'Antwort lesbar');
+end;
+
+/// <summary>Strg+AKey auf dem echten Weg an AControl: Die VCL prüft mit CN_KEYDOWN zuerst die Kontextmenüs des
+/// Steuerelements und seiner Eltern, dann die Kürzel des Fensters; OnKeyDown käme erst danach.</summary>
+procedure SendCtrl(AControl: TWinControl; AKey: Char);
+const
+  cPressed = $80;
+var
+  mBefore, mState: TKeyboardState;
+begin
+  Win32Check(GetKeyboardState(mBefore));
+  mState := mBefore;
+  mState[VK_SHIFT] := 0;
+  mState[VK_MENU] := 0;
+  mState[VK_CONTROL] := cPressed;
+  Win32Check(SetKeyboardState(mState));
+  try
+    AControl.Perform(CN_KEYDOWN, Ord(AKey), 0);
+  finally
+    SetKeyboardState(mBefore);
+  end;
 end;
 
 { TAtlasComponentsFrameTests }
@@ -102,6 +140,27 @@ begin
   Inc(FRefreshed);
 end;
 
+procedure TAtlasComponentsFrameTests.DoSave(ASender: TObject);
+begin
+  Inc(FSaved);
+end;
+
+procedure TAtlasComponentsFrameTests.DoWindowSave(ASender: TObject);
+begin
+  Inc(FWindowSaved);
+end;
+
+/// <summary>Strg+S als Kürzel des Fensters, wie „Datei speichern“ der IDE.</summary>
+procedure TAtlasComponentsFrameTests.AddWindowSave;
+var
+  mAction: TAction;
+begin
+  mAction := TAction.Create(FForm);
+  mAction.ActionList := TActionList.Create(FForm);
+  mAction.ShortCut := ShortCut(Ord('S'), [ssCtrl]);
+  mAction.OnExecute := DoWindowSave;
+end;
+
 procedure TAtlasComponentsFrameTests.SetUp;
 begin
   FForm := TForm.CreateNew(nil);
@@ -115,9 +174,12 @@ begin
   FRefreshed := 0;
   FCompleted := 0;
   FExported := 0;
+  FSaved := 0;
+  FWindowSaved := 0;
   FFrame.OnComplete := DoComplete;
   FFrame.OnExportCsv := DoExport;
   FFrame.OnRefresh := DoRefresh;
+  FFrame.OnSave := DoSave;
   FFrame.SetData(Sample);
 end;
 
@@ -227,8 +289,8 @@ begin
   FFrame.ExportButton.Click;
   Assert.AreEqual(1, FExported);
   Assert.IsNotNull(FFrame.List.PopupMenu, 'Kontextmenü der Liste');
-  Assert.AreEqual(1, Integer(FFrame.List.PopupMenu.Items.Count));
-  FFrame.List.PopupMenu.Items[0].Click;
+  Assert.AreEqual(2, Integer(FFrame.List.PopupMenu.Items.Count));
+  FFrame.List.PopupMenu.Items[1].Click;
   Assert.AreEqual(2, FExported);
   mKey := Ord('E');
   FFrame.List.OnKeyDown(FFrame.List, mKey, [ssCtrl]);
@@ -241,9 +303,41 @@ begin
   FFrame.Search.Edit.Text := 'nichts davon';
   FFrame.Search.FilterNow;
   Assert.IsFalse(FFrame.ExportButton.Enabled, 'nichts gezeigt, nichts zu exportieren');
-  Assert.IsFalse(FFrame.List.PopupMenu.Items[0].Enabled);
+  Assert.IsFalse(FFrame.List.PopupMenu.Items[1].Enabled);
   FFrame.ShowState(TAtlasComponentsState.Loading, 'Stückliste wird gelesen …');
   Assert.IsFalse(FFrame.ExportButton.Enabled);
+end;
+
+procedure TAtlasComponentsFrameTests.SaveButtonAndMenuFireEvent;
+begin
+  FFrame.SaveButton.Click;
+  Assert.AreEqual(1, FSaved);
+  FFrame.List.PopupMenu.Items[0].Click;
+  Assert.AreEqual(2, FSaved);
+end;
+
+procedure TAtlasComponentsFrameTests.CtrlSInTheListComesBeforeTheWindow;
+begin
+  AddWindowSave;
+  SendCtrl(FFrame.List, 'S');
+  Assert.AreEqual(1, FSaved, 'Stückliste gespeichert');
+  Assert.AreEqual(0, FWindowSaved, 'Datei nicht gespeichert');
+end;
+
+procedure TAtlasComponentsFrameTests.CtrlSOutsideTheListBelongsToTheWindow;
+begin
+  AddWindowSave;
+  SendCtrl(FFrame.Search.Edit, 'S');
+  Assert.AreEqual(0, FSaved, 'Stückliste nicht gespeichert');
+  Assert.AreEqual(1, FWindowSaved, 'Datei gespeichert');
+end;
+
+procedure TAtlasComponentsFrameTests.SaveWaitsWhileLoading;
+begin
+  FFrame.ShowState(TAtlasComponentsState.Loading, 'Stückliste wird gelesen …');
+  Assert.IsFalse(FFrame.List.PopupMenu.Items[0].Enabled);
+  SendCtrl(FFrame.List, 'S');
+  Assert.AreEqual(0, FSaved);
 end;
 
 procedure TAtlasComponentsFrameTests.ShownRowsFollowFilterAndOrder;
