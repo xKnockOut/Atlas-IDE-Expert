@@ -262,7 +262,8 @@ var
 begin
   mPage := NewModulePage;
   try
-    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagModuleHint), mPage.EntriesCaption.Caption);
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagModuleHint),
+      mPage.EntriesCaption.Caption);
     mPage.Modules.OnOpen(mPage.Modules);
     Assert.AreEqual(0, Integer(Length(mPage.Entries.Rows)), 'ohne Wahl');
     mPage.Modules.SelectRow(1);

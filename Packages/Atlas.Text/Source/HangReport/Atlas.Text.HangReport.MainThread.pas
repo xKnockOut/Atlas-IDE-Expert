@@ -50,7 +50,8 @@ const
     (De: 'Übrige Module: %d, zusammen %s ms.'; En: 'Other modules: %d, together %s ms.'),
     (De: 'Atlas gesamt %s ms von %d s im Hauptthread.'; En: 'Atlas total %s ms of %d s on the main thread.'),
     (De: 'Kein Eintrag gemessen.'; En: 'No entry measured.'),
-    (De: 'Die Datei mit den Zeiten je Modul ist nicht lesbar.'; En: 'The file with the times per module cannot be read.'));
+    (De: 'Die Datei mit den Zeiten je Modul ist nicht lesbar.';
+     En: 'The file with the times per module cannot be read.'));
   cRule = '|---|--:|--:|--:|--:|---|---|';
   cUsPerMs = 1000;
 
