@@ -84,8 +84,8 @@ type
     function Go: Boolean;
     /// <summary>Anhalten, sobald die laufende Scheibe fertig ist.</summary>
     procedure Cancel;
-    /// <summary>Nichts mehr schreiben, auch nicht die ausstehende Antwort. Lief er noch, steht vorher in der Liste, dass
-    /// er angehalten hat.</summary>
+    /// <summary>Nichts mehr schreiben, auch nicht die ausstehende Antwort. Lief er noch, steht vorher in der Liste,
+    /// dass er angehalten hat.</summary>
     procedure Abandon;
     /// <summary>Reiter der festgehaltenen Liste; '' für den Lauf der Leiste.</summary>
     function Group: string;
