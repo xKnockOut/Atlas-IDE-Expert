@@ -163,6 +163,8 @@ begin
       begin
         Result := TAtlasNewIssueHint.EmptySection(Result.Kind, HeadingOf(AText, AFinding.Line), AFinding.Line);
       end;
+  else
+    // UnnumberedSteps, PrivateData: Art und Einzelheit genügen.
   end;
 end;
 
@@ -266,6 +268,8 @@ begin
       Result.Text := WithSection(AInput, TIssueDraftSection.Actual);
     TAtlasNewIssueHintKind.PrivateData:
       Result.Text := TBugChecks.Anonymized(AInput.Text, AInput.Facts.Roots, AInput.Facts.Identity);
+  else
+    // FieldEmpty, StepsNumbered: kein Text zum Einsetzen; das Feld füllt der Benutzer.
   end;
 end;
 
