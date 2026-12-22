@@ -2019,7 +2019,6 @@ uses
   Atlas.IDE.Tracker.Issues.CommitIssue in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommitIssue.pas',
   Atlas.IDE.Tracker.Issues.CommitIssue.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.CommitIssue.Tests.pas',
   Atlas.IDE.Tracker.Issues.HandoffPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.HandoffPlan.pas',
-  Atlas.IDE.Tracker.Issues.IssueContext in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueContext.pas',
   Atlas.IDE.Tracker.Issues.IssueComments in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueComments.pas',
   Atlas.IDE.Tracker.Issues.HandoffPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.HandoffPlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.IssueComments.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueComments.Tests.pas',
