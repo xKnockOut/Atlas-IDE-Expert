@@ -138,6 +138,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.Vcl.Theme.EditorFont;
 
 const
