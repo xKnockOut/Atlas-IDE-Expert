@@ -210,9 +210,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasTrackerModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasTrackerModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasTrackerModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasTrackerModule.cModuleId, HInstance, UnregisterModule);
 
 end.

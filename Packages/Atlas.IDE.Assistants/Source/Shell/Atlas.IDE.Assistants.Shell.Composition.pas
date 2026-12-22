@@ -174,9 +174,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasAssistantsModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasAssistantsModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasAssistantsModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasAssistantsModule.cModuleId, HInstance, UnregisterModule);
 
 end.

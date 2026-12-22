@@ -270,9 +270,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasVcsModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasVcsModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasVcsModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasVcsModule.cModuleId, HInstance, UnregisterModule);
 
 end.

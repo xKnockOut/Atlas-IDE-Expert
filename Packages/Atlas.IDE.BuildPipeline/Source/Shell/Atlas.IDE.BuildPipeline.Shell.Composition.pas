@@ -239,9 +239,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasBuildPipelineModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasBuildPipelineModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasBuildPipelineModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasBuildPipelineModule.cModuleId, HInstance, UnregisterModule);
 
 end.

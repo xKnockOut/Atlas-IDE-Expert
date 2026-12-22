@@ -81,9 +81,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasEditorModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasEditorModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasEditorModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasEditorModule.cModuleId, HInstance, UnregisterModule);
 
 end.

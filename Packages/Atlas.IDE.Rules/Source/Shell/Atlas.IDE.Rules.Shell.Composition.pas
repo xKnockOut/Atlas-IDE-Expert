@@ -248,9 +248,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasRulesModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasRulesModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasRulesModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasRulesModule.cModuleId, HInstance, UnregisterModule);
 
 end.

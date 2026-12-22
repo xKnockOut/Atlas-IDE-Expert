@@ -375,9 +375,9 @@ begin
 end;
 
 initialization
-  TAtlasModuleHost.Enter(TAtlasDesignerModule.cModuleId, RegisterModule, UnregisterModule);
+  TAtlasModuleHost.Load(TAtlasDesignerModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  TAtlasModuleHost.Leave(TAtlasDesignerModule.cModuleId, HInstance, UnregisterModule);
+  TAtlasModuleHost.Unload(TAtlasDesignerModule.cModuleId, HInstance, UnregisterModule);
 
 end.

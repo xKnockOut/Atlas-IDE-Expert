@@ -44,9 +44,9 @@ type
     function EnterModule: Boolean;
     /// <summary>Meldet das Modul ab.</summary>
     procedure LeaveModule;
-    /// <summary>EnterModule und LeaveModule über TAtlasModuleEntries.Enter.</summary>
+    /// <summary>EnterModule und LeaveModule über TAtlasModuleEntries.Load.</summary>
     procedure Enter;
-    /// <summary>TAtlasModuleEntries.Leave.</summary>
+    /// <summary>TAtlasModuleEntries.Unload.</summary>
     procedure Leave;
     /// <summary>Methode im Package des Testmoduls.</summary>
     function OwnCode: TProc;
@@ -268,7 +268,7 @@ end;
 
 procedure TModuleCycleTests.Enter;
 begin
-  TAtlasModuleEntries.Enter(cId,
+  TAtlasModuleEntries.Load(cId,
     function: Boolean
     begin
       Result := EnterModule;
@@ -281,7 +281,7 @@ end;
 
 procedure TModuleCycleTests.Leave;
 begin
-  TAtlasModuleEntries.Leave(cId, FHandle,
+  TAtlasModuleEntries.Unload(cId, FHandle,
     procedure
     begin
       LeaveModule;

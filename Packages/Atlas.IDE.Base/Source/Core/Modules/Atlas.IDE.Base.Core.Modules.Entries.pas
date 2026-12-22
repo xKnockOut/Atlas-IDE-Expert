@@ -1,10 +1,10 @@
 ﻿/// <summary>An- und Abmelden der geladenen Module als Methodenreferenzen, damit Base es in der laufenden IDE
 /// wiederholen kann.</summary>
 /// <remarks>
-/// Jedes Modul meldet sich in seiner Initialisierung über Enter an und in der Finalisierung über Leave ab (gerufen über
-/// TAtlasModuleHost). Dazwischen steht es hier mit beiden Methoden: Der Selbsttest „Entladen“ (#3926) ruft sie über
-/// IAtlasModuleCycle in der laufenden IDE. Die Referenzen gehören zum Code des Moduls und verschwinden darum vor dem
-/// Entladen seines Packages.
+/// Jedes Modul meldet sich in seiner Initialisierung über Load an und in der Finalisierung über Unload ab (gerufen
+/// über TAtlasModuleHost). Dazwischen steht es hier mit beiden Methoden: Der Selbsttest „Entladen“ (#3926) ruft sie
+/// über IAtlasModuleCycle in der laufenden IDE. Die Referenzen gehören zum Code des Moduls und verschwinden darum vor
+/// dem Entladen seines Packages.
 /// Die Liste besteht ab der Unit-Initialisierung; nach der Finalisierung von Base tun die Aufrufe nichts. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Base.Core.Modules.Entries;
@@ -39,10 +39,10 @@ type
     class constructor Create;
     class destructor Destroy;
     /// <summary>Meldet das Modul AId mit AEnter an und nimmt es auf, wenn Base es zulässt.</summary>
-    class procedure Enter(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc); static;
+    class procedure Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc); static;
     /// <summary>Vergisst das Modul AId, meldet es mit ALeave ab und beendet eine Beobachtung seines Packages AModule
     /// (HInstance).</summary>
-    class procedure Leave(const AId: string; AModule: NativeUInt; const ALeave: TProc); static;
+    class procedure Unload(const AId: string; AModule: NativeUInt; const ALeave: TProc); static;
     /// <summary>Sucht das Modul AId.</summary>
     class function Find(const AId: string; out AEntry: TAtlasModuleEntry): Boolean; static;
     /// <summary>Kennungen in der Reihenfolge des Ladens.</summary>
@@ -109,7 +109,7 @@ begin
   end;
 end;
 
-class procedure TAtlasModuleEntries.Enter(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc);
+class procedure TAtlasModuleEntries.Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc);
 var
   mEntry: TAtlasModuleEntry;
 begin
@@ -122,7 +122,7 @@ begin
   end;
 end;
 
-class procedure TAtlasModuleEntries.Leave(const AId: string; AModule: NativeUInt; const ALeave: TProc);
+class procedure TAtlasModuleEntries.Unload(const AId: string; AModule: NativeUInt; const ALeave: TProc);
 begin
   Remove(AId);
   ALeave();
