@@ -18,8 +18,8 @@ uses
 type
   {$SCOPEDENUMS ON}
   /// <summary>Stand des Abgleichs zum letzten Bau: None = noch kein Bau in dieser Sitzung, Running = läuft, Done =
-  /// verglichen, Unchecked = keine Datei verglichen (Atlas-Prüfung aus), Failed = kein Server oder keine Antwort.
-  /// </summary>
+  /// verglichen, Unchecked = keine Meldung mit Regel verglichen (Prüfung, Regel oder Datei ausgeschaltet, Index lud
+  /// noch), Failed = kein Server oder keine Antwort.</summary>
   TAtlasRuleGapState = (None, Running, Done, Unchecked, Failed);
   {$SCOPEDENUMS OFF}
 

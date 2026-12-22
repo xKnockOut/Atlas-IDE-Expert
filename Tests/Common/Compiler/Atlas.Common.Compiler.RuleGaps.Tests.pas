@@ -34,6 +34,9 @@ type
     /// deckt.</summary>
     [Test]
     procedure DocCommentMessageIsCoveredAnywhereInFile;
+    /// <summary>W1033 steht in dcc am Ende der Package-Datei.</summary>
+    [Test]
+    procedure PackageMessageIsCoveredAnywhereInFile;
     /// <summary>Die Lücke nennt die Zeile, in der die Stelle jetzt steht; dort steht auch ihr Ausschnitt.</summary>
     [Test]
     procedure MovedSiteIsStoredAtLineNow;
@@ -188,6 +191,13 @@ begin
   Assert.AreEqual(0, Integer(Length(CompareOne(mExplanation, [Finding('C:\Src\Main.pas', 12, 'xmldoc-mismatch')]))));
   Assert.AreEqual(1, Integer(Length(CompareOne(mExplanation, [Finding('C:\Src\Other.pas', 12, 'xmldoc-mismatch')]))),
     'andere Datei');
+end;
+
+procedure TRuleGapsTests.PackageMessageIsCoveredAnywhereInFile;
+begin
+  // Echte Ausgabe: dcc nennt Zeile 16 der 14 Zeilen langen .dpk, die Regel meldet am Eintrag in contains.
+  Assert.AreEqual(0, Integer(Length(CompareOne(Explanation('W1033', 'C:\Src\CmW1033.dpk', 16,
+    ['implicit-package-import']), [Finding('C:\Src\CmW1033.dpk', 12, 'implicit-package-import')]))));
 end;
 
 procedure TRuleGapsTests.MovedSiteIsStoredAtLineNow;

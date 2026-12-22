@@ -23,8 +23,7 @@ uses
   Atlas.Vcl.Controls.EmptyNote,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Build.RuleGaps.Contract,
-  Atlas.IDE.Build.RuleGaps.Hosting.Lists,
-  Atlas.IDE.Build.RuleGaps.Hosting.Texts;
+  Atlas.IDE.Build.RuleGaps.Hosting.Lists;
 
 type
   TAtlasRuleGapDialog = class;
@@ -137,7 +136,8 @@ uses
   System.Types,
   System.Math,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Build.RuleGaps.Hosting.Layout;
+  Atlas.IDE.Build.RuleGaps.Hosting.Layout,
+  Atlas.IDE.Build.RuleGaps.Hosting.Texts;
 
 const
   /// <summary>Lesen und Entfernen gehen schnell; den Minimalfall baut der Server in höchstens 20 Sekunden. Die Grenzen
@@ -442,15 +442,12 @@ var
   mGroup: TAtlasRuleGapGroup;
   mSite: TAtlasRuleGapSite;
 begin
-  if IsBusy or not FLists.SelectedGroup(mGroup) or not FLists.SelectedSite(mSite) then
+  // Ohne Datei löscht der Server alle Stellen des Codes.
+  mSite := Default(TAtlasRuleGapSite);
+  if not IsBusy and FLists.SelectedGroup(mGroup) and (AWholeGroup or FLists.SelectedSite(mSite)) then
   begin
-    Exit;
+    RequestList(FServices.Logic.RemoveArguments(mGroup.Code, mSite));
   end;
-  if AWholeGroup then
-  begin
-    mSite := Default(TAtlasRuleGapSite);
-  end;
-  RequestList(FServices.Logic.RemoveArguments(mGroup.Code, mSite));
 end;
 
 procedure TAtlasRuleGapDialog.ClearClick(Sender: TObject);

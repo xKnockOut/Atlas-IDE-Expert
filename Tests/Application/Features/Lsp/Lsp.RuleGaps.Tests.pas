@@ -23,6 +23,8 @@ type
     FMaxMilliseconds: Integer;
     /// <summary>Der Speicher lässt sich nicht schreiben.</summary>
     FReadOnly: Boolean;
+    /// <summary>Ein anderer Prozess hält den Speicher: Er lässt sich nicht lesen.</summary>
+    FLocked: Boolean;
     /// <summary>Quelltexte unter C:\Src; andere Ordner liegen außerhalb des Arbeitsordners.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Befund type-mismatch in Zeile 2 jeder Datei; False ohne Regeln.</summary>
@@ -82,6 +84,9 @@ type
     [TestCase('remove', '[{"action": "remove"@ "code": "E9999"}]')]
     [TestCase('clear', '[{"action": "clear"}]')]
     procedure WriteFailureIsNamed(const AArguments: string);
+    /// <summary>Hält ein anderer Prozess den Speicher, nennt die Antwort Datei und Grund.</summary>
+    [Test]
+    procedure ReadFailureIsNamed;
     /// <summary>Der Abgleich nach einem Bau scheitert dann als Befehl: Sonst hält ihn die IDE für fertig.</summary>
     [Test]
     procedure CollectFailsWithoutStore;
@@ -94,6 +99,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.Text.Json,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Tests.RuleGapSample,
@@ -117,6 +123,7 @@ begin
   FNow := 46000.5;
   FMaxMilliseconds := 0;
   FReadOnly := False;
+  FLocked := False;
 end;
 
 procedure TLspRuleGapsTests.TearDown;
@@ -147,6 +154,10 @@ end;
 
 function TLspRuleGapsTests.ReadStore(const AFileName: string; out AText: string): Boolean;
 begin
+  if FLocked then
+  begin
+    raise EFOpenError.CreateFmt('gesperrt', []);
+  end;
   Result := FFiles.TryGetValue(AFileName, AText);
 end;
 
@@ -403,6 +414,23 @@ begin
     mAnswer.Free;
   end;
   Assert.AreEqual('E9999:1', Codes(cList), 'der Speicher bleibt, wie er war');
+end;
+
+procedure TLspRuleGapsTests.ReadFailureIsNamed;
+var
+  mAnswer: TJSONObject;
+  mError: string;
+begin
+  Perform(cCollect);
+  FLocked := True;
+  mAnswer := Run(cList);
+  try
+    mError := TJsonRead.Text(mAnswer, 'error');
+  finally
+    mAnswer.Free;
+  end;
+  Assert.Contains(mError, cStore);
+  Assert.Contains(mError, 'gesperrt');
 end;
 
 procedure TLspRuleGapsTests.CollectFailsWithoutStore;

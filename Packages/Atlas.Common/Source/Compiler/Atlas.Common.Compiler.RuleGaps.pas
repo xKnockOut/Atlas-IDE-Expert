@@ -111,8 +111,9 @@ const
   // Prüfregel. F2063 sagt nur, dass eine benutzte Unit nicht übersetzt; deren Fehler hat eine eigene Meldung.
   cExemptCodes: array[0..6] of string = ('F1026', 'F1027', 'F2039', 'F2063', 'F2613', 'E1026', 'E2202');
   // Meldungen zu XML-Kommentaren: dcc nennt eine Zeile irgendwo hinter der Deklaration, oft hinter dem Dateiende
-  // (Tests/Compilermeldungen, Fälle W1204 bis W1208).
-  cFileWideCodes: array[0..7] of string = ('W1201', 'W1202', 'W1203', 'W1204', 'W1205', 'W1206', 'W1207', 'W1208');
+  // (Tests/Compilermeldungen, Fälle W1204 bis W1208). W1033 (implizit importierte Unit) meldet dcc am Ende der .dpk.
+  cFileWideCodes: array[0..8] of string = ('W1033', 'W1201', 'W1202', 'W1203', 'W1204', 'W1205', 'W1206', 'W1207',
+    'W1208');
 
 type
   /// <summary>Zeilen der Befunde je Datei und Regel ("datei|regel", klein).</summary>

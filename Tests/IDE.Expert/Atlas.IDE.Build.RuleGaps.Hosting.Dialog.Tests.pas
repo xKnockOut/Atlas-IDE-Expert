@@ -66,6 +66,9 @@ type
     procedure JumpsToTheSelectedSite;
     [Test]
     procedure RemovesSiteOrWholeCode;
+    /// <summary>Entf in den Codes braucht keine gewählte Stelle.</summary>
+    [Test]
+    procedure RemovesWholeCodeWithoutSite;
     [Test]
     procedure SelectionSurvivesReload;
     [Test]
@@ -312,6 +315,17 @@ begin
   Assert.IsFalse(FArguments.Contains('"file"'), 'der ganze Code: ' + FArguments);
   Answer(cEmpty);
   Assert.IsTrue(FDialog.View.Empty.Visible);
+end;
+
+procedure TAtlasRuleGapDialogTests.RemovesWholeCodeWithoutSite;
+begin
+  Load(cList);
+  FDialog.Lists.View.Sites.Selected := nil;
+  FArguments := '';
+  FDialog.RemoveSelected(False);
+  Assert.AreEqual('', FArguments, 'keine Stelle gewählt');
+  FDialog.RemoveSelected(True);
+  Assert.AreEqual('[{"action":"remove","code":"W1036"}]', FArguments);
 end;
 
 procedure TAtlasRuleGapDialogTests.SelectionSurvivesReload;

@@ -60,8 +60,8 @@ type
     cCommand = 'atlas.server.ruleGaps';
   private
     FServices: TLspRuleGapServices;
-    /// <summary>Gespeicherte Lücken; nur unter GStoreLock. Einen unlesbaren Speicher legt es beiseite; geht das nicht,
-    /// EInOutError, damit ihn nichts überschreibt.</summary>
+    /// <summary>Gespeicherte Lücken; nur unter GStoreLock. Einen beschädigten Speicher legt es beiseite; geht das nicht
+    /// oder lässt er sich nicht lesen (gesperrt), EInOutError, damit ihn nichts überschreibt.</summary>
     function Stored: TArray<TRuleGap>;
     /// <summary>Ersetzt den Speicher durch AGaps; nur unter GStoreLock.</summary>
     procedure Save(const AGaps: TArray<TRuleGap>);
@@ -88,6 +88,7 @@ type
 implementation
 
 uses
+  System.Classes,
   System.StrUtils,
   // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
@@ -102,7 +103,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TRuleGapsText = (Arguments, StoreUnreadable);
+  TRuleGapsText = (Arguments, StoreUnreadable, StoreNotRead);
   TRuleGapsAction = (Collect, Add, List, Remove, Clear);
 
 {$SCOPEDENUMS OFF}
@@ -112,7 +113,9 @@ const
     (De: 'Argumente: [{"action": "collect" oder "add" (mit "messages"), "list", "remove" (mit "code") oder "clear"}]';
     En: 'Arguments: [{"action": "collect" or "add" (with "messages"), "list", "remove" (with "code") or "clear"}]'),
     (De: 'Der Speicher der Regellücken %s ist unlesbar und lässt sich nicht beiseitelegen';
-    En: 'The store of the rule gaps %s is unreadable and cannot be set aside'));
+    En: 'The store of the rule gaps %s is unreadable and cannot be set aside'),
+    (De: 'Der Speicher der Regellücken %s lässt sich nicht lesen: %s';
+    En: 'The store of the rule gaps %s cannot be read: %s'));
   cActionNames: array[TRuleGapsAction] of string = ('collect', 'add', 'list', 'remove', 'clear');
 
 var
@@ -238,13 +241,23 @@ function TLspRuleGaps.Stored: TArray<TRuleGap>;
 var
   mText: string;
   mAside: string;
+  mFound: Boolean;
 begin
   Result := nil;
   if not FServices.Files.Exists(FServices.StoreFile) then
   begin
     Exit;
   end;
-  if FServices.Files.Read(FServices.StoreFile, mText) and (TJsonRead.FormatOf(mText) = TRuleGapReport.cFormat) then
+  try
+    mFound := FServices.Files.Read(FServices.StoreFile, mText);
+  except
+    // Ein anderer Prozess hält die Datei: Der Inhalt ist in Ordnung, also nicht beiseitelegen.
+    on E: EStreamError do
+    begin
+      raise EInOutError.Create(cTexts[TRuleGapsText.StoreNotRead].Fmt([FServices.StoreFile, E.Message]));
+    end;
+  end;
+  if mFound and (TJsonRead.FormatOf(mText) = TRuleGapReport.cFormat) then
   begin
     Exit(TRuleGapReport.Parse(mText));
   end;

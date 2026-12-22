@@ -41,7 +41,8 @@ const
        'letzten Prüflaufs; Meldungen ohne passenden Befund erscheinen hier.',
      'Vergleiche die Meldungen des letzten Baus mit den Befunden …',
      'Lese die Regellücken …',
-     'Zum letzten Bau gibt es keinen Prüflauf (Atlas-Prüfung war aus); seine Meldungen wurden nicht verglichen.',
+     'Die Meldungen des letzten Baus wurden nicht verglichen: Die Atlas-Prüfung, ihre Regel oder die Datei ist ' +
+       'ausgeschaltet, oder der Index lud noch.',
      'Der letzte Bau wurde nicht verglichen: Der Atlas-Server lief nicht oder hat nicht geantwortet.',
      'Der Atlas-Server läuft nicht.',
      'Der Atlas-Server hat nicht geantwortet.',
@@ -77,7 +78,8 @@ const
        'check; messages without a matching finding appear here.',
      'Comparing the messages of the last build with the findings …',
      'Reading the rule gaps …',
-     'There is no check for the last build (the Atlas check was off); its messages were not compared.',
+     'The messages of the last build were not compared: the Atlas check, their rule or the file is switched off, or ' +
+       'the index was still loading.',
      'The last build was not compared: the Atlas server was not running or did not answer.',
      'The Atlas server is not running.',
      'The Atlas server did not answer.',
