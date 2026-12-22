@@ -278,11 +278,13 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackApi.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParse.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackBoards.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackReports.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Queries.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryTest.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SettingsTables.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Sprint.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Sprint.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SprintReport.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Templates.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TestResults.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TestResults.pas"/>

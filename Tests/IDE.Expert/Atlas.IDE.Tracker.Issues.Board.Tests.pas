@@ -103,6 +103,9 @@ type
     /// <summary>#1277: Arbeitstage aus workTimeSettings; ohne Recht bzw. ungültig keine.</summary>
     [Test]
     procedure WorkDaysFromSettings;
+    /// <summary>Sprint-Adresse mit eigenen Feldern (#2441); die des Boards bleibt.</summary>
+    [Test]
+    procedure SprintUrlTakesFields;
   end;
 
   [TestFixture]
@@ -1286,6 +1289,17 @@ begin
   mTransport.Answer('https://firma.youtrack.cloud/api/admin', '', 403, '');
   Assert.IsFalse(mWork.WorkDays(YouTrackTarget, mKeep, 5000, mDays));
   mDays := nil;
+end;
+
+procedure TAtlasYouTrackBoardTests.SprintUrlTakesFields;
+const
+  cSprint = 'https://firma.youtrack.cloud/api/agiles/108-2/sprints/109-42?fields=';
+begin
+  Assert.AreEqual(cSprint + 'id%2Creport%28id%29', TAtlasYouTrackBoards.SprintUrl(YouTrackTarget, '108-2', '109-42',
+    'id,report(id)'));
+  Assert.AreEqual('', TAtlasYouTrackBoards.SprintUrl(YouTrackTarget, '108-2', '../x', 'id'), 'nur gültige Kennungen');
+  Assert.StartsWith(cSprint + 'id%2Cname%2Cstart%2Cfinish%2Carchived%2Cissues%28',
+    TAtlasYouTrackBoards.SprintUrl(YouTrackTarget, '108-2', '109-42'));
 end;
 
 procedure TAtlasGitHubBoardTests.ProjectPointsAndClosedAt;
