@@ -92,6 +92,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
+  System.Classes,
   Vcl.Forms,
   Vcl.Controls,
   Vcl.ComCtrls,
@@ -919,6 +920,37 @@ begin
   end;
 end;
 
+/// <summary>Ereignisse des Inhalts; jedes trägt seinen Aufruf als Zeile in ALog ein.</summary>
+function LoggedEvents(ALog: TStrings): TAtlasIssueViewEvents;
+begin
+  Result := Default(TAtlasIssueViewEvents);
+  Result.OpenLink :=
+    procedure(ALink: TAtlasTrackerLink)
+    begin
+      ALog.Add('Link ' + ALink.Key);
+    end;
+  Result.OpenUrl :=
+    procedure(AUrl: string)
+    begin
+      ALog.Add('Kennung ' + AUrl);
+    end;
+  Result.ToggleTask :=
+    procedure(AIndex: Integer)
+    begin
+      ALog.Add('Kästchen ' + IntToStr(AIndex));
+    end;
+  Result.AddTask :=
+    procedure
+    begin
+      ALog.Add('Punkt');
+    end;
+  Result.Summarize :=
+    procedure
+    begin
+      ALog.Add('Zusammenfassen');
+    end;
+end;
+
 procedure TAtlasIssueFrameTests.DeferredRunsInOrderOnce;
 const
   cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Zusammenfassen;';
@@ -927,44 +959,21 @@ var
   mDeferred: TAtlasIssueDeferred;
   mEvents: TAtlasIssueViewEvents;
   mLink: TAtlasTrackerLink;
-  mLog: string;
+  mLog: TStringList;
   mRebuild: TProc;
 begin
-  mLog := '';
-  mHost := TForm.CreateNew(nil);
+  mHost := nil;
+  mLog := TStringList.Create;
   try
+    mLog.LineBreak := ';';
+    mHost := TForm.CreateNew(nil);
     // Ohne Fenster bleibt die Nachricht aus; Run führt aus, was gemerkt ist.
     mDeferred := TAtlasIssueDeferred.Create(mHost, cWM_ATLAS_ISSUE_DEFERRED);
-    mEvents := Default(TAtlasIssueViewEvents);
-    mEvents.OpenLink :=
-      procedure(ALink: TAtlasTrackerLink)
-      begin
-        mLog := mLog + 'Link ' + ALink.Key + ';';
-      end;
-    mEvents.OpenUrl :=
-      procedure(AUrl: string)
-      begin
-        mLog := mLog + 'Kennung ' + AUrl + ';';
-      end;
-    mEvents.ToggleTask :=
-      procedure(AIndex: Integer)
-      begin
-        mLog := mLog + 'Kästchen ' + IntToStr(AIndex) + ';';
-      end;
-    mEvents.AddTask :=
-      procedure
-      begin
-        mLog := mLog + 'Punkt;';
-      end;
-    mEvents.Summarize :=
-      procedure
-      begin
-        mLog := mLog + 'Zusammenfassen;';
-      end;
+    mEvents := LoggedEvents(mLog);
     mRebuild :=
       procedure
       begin
-        mLog := mLog + 'Neuaufbau;';
+        mLog.Add('Neuaufbau');
       end;
     mLink := Default(TAtlasTrackerLink);
     mLink.Key := 'ATL-7';
@@ -975,13 +984,14 @@ begin
     mDeferred.OpenUrl('atlas-issue:#42');
     mDeferred.Rebuild;
     mDeferred.Run(mEvents, mRebuild);
-    Assert.AreEqual(cDeferredLog, mLog);
+    Assert.AreEqual(cDeferredLog, mLog.Text);
     mDeferred.Run(mEvents, mRebuild);
-    Assert.AreEqual(cDeferredLog, mLog, 'nur einmal');
+    Assert.AreEqual(cDeferredLog, mLog.Text, 'nur einmal');
   finally
-    mHost.Free;
     mEvents := Default(TAtlasIssueViewEvents);
     mRebuild := nil;
+    mHost.Free;
+    mLog.Free;
   end;
 end;
 
