@@ -29,15 +29,15 @@ uses
   Atlas.IDE.Tracker.Issues.VersionRelease;
 
 type
-  /// <summary>„Meine Issues“ im Projekt von ATarget auf AIssues beschränken, Beschriftung ACaption.</summary>
-  TAtlasTrackerVersionFilterHook = reference to procedure(const ATarget: TAtlasTrackerTarget; const ACaption: string;
+  /// <summary>„Meine Issues“ auf AIssues beschränken, Beschriftung ACaption.</summary>
+  TAtlasTrackerVersionFilterHook = reference to procedure(const ACaption: string;
     const AIssues: TArray<TAtlasTrackerIssue>);
 
   /// <summary>Was die Quelle vom Besitzer braucht; jedes Feld darf fehlen. Stop löst sie.</summary>
   TAtlasTrackerVersionHooks = record
     /// <summary>Projekt, Zugang und Schalter der Ansicht.</summary>
     Query: TAtlasTrackerVersionQueryHooks;
-    /// <summary>Kann „Meine Issues“ das Projekt filtern? nil = nein.</summary>
+    /// <summary>Zeigt „Meine Issues“ genau dieses Projekt und kann es filtern? nil = nein.</summary>
     CanFilter: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Offene Issues in „Meine Issues“ zeigen.</summary>
     Filter: TAtlasTrackerVersionFilterHook;
@@ -47,7 +47,7 @@ type
     Assign: TProc;
     /// <summary>Titel oder Schalter der Ansicht geändert.</summary>
     InfoChanged: TProc;
-    /// <summary>Atlas hat im Tracker geschrieben: alle Ansichten neu laden.</summary>
+    /// <summary>Atlas hat im Tracker geschrieben: Invalidate für jede Ansicht rufen, dann neu laden.</summary>
     Updated: TProc;
   end;
 
@@ -112,6 +112,8 @@ type
     function StepOf(const AId: string; out AStep: TAtlasTrackerVersionStep): Boolean;
     /// <summary>Version AVersion fertig zum Zeichnen.</summary>
     function RowOf(const ATarget: TAtlasTrackerTarget; const AVersion: TAtlasTrackerVersion): TAtlasTrackerVersionRow;
+    /// <summary>Lassen sich die Issues von ATarget in „Meine Issues“ zeigen?</summary>
+    function Filterable(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Laufende Abfrage offener Issues abbrechen.</summary>
     procedure CancelOpen;
     /// <summary>Offene Issues zu AStep im Hintergrund holen.</summary>
@@ -431,7 +433,6 @@ begin
   end;
   // Auch wenn inzwischen ein anderes Projekt gezeigt wird: Die Datei des geänderten ist überholt.
   FQuery.Remove(FReleaseTarget, '');
-  FQuery.Invalidate;
   if Assigned(FHooks.Updated) then
   begin
     FHooks.Updated();
@@ -556,6 +557,11 @@ begin
   end;
 end;
 
+function TAtlasIdeVersions.Filterable(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := Assigned(FHooks.Filter) and Assigned(FHooks.CanFilter) and FHooks.CanFilter(ATarget);
+end;
+
 procedure TAtlasIdeVersions.CancelOpen;
 begin
   FOpen.Next;
@@ -573,7 +579,7 @@ begin
   begin
     Exit;
   end;
-  if not Assigned(FHooks.Filter) or not Assigned(FHooks.CanFilter) or not FHooks.CanFilter(mTarget) then
+  if not Filterable(mTarget) then
   begin
     TAtlasIssuePreview.Browse(mVersion.Page);
     Exit;
@@ -657,9 +663,14 @@ begin
     TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveNoIssues,
       [AJob.Version.Name]));
   end
+  else if Filterable(mAsked) then
+  begin
+    FHooks.Filter(FilterCaption(AJob.Version, Length(AJob.Issues)), AJob.Issues);
+  end
   else
   begin
-    FHooks.Filter(mAsked, FilterCaption(AJob.Version, Length(AJob.Issues)), AJob.Issues);
+    // „Meine Issues“ zeigt inzwischen ein anderes Projekt.
+    TAtlasIssuePreview.Browse(AJob.Version.Page);
   end;
 end;
 

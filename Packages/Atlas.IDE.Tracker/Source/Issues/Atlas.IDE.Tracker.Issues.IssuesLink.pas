@@ -39,7 +39,7 @@ type
     Board: TAtlasIdeBoard;
     /// <summary>Fenster „Atlas-Ablauf“ (#2125).</summary>
     FlowMap: TAtlasIdeFlowMap;
-    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277).</summary>
+    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277, und Versionen).</summary>
     Tiles: TAtlasIdeIssuesTiles;
     /// <summary>Tracker nachführen, Zeiterfassung, Statusfeld und „Prüfen“.</summary>
     Tracking: TAtlasIdeIssuesTracking;
@@ -121,7 +121,7 @@ type
     function CanAttach: Boolean;
     /// <summary>Fenster „Atlas-Board“ zeigen.</summary>
     procedure OpenBoard;
-    /// <summary>Issues haben sich geändert: Board und Sprint neu laden.</summary>
+    /// <summary>Issues haben sich geändert: Board, Sprint und gezeigte Versionen neu laden.</summary>
     procedure Updated;
     /// <summary>Tracker des aktiven Projekts der IDE, sonst der des Bereichs.</summary>
     function ActiveTarget: TAtlasTrackerTarget;
@@ -388,7 +388,7 @@ begin
   begin
     Exit;
   end;
-  // Das Board lädt nur, wenn es sichtbar ist; der Sprint lädt sofort neu.
+  // Das Board lädt nur, wenn es sichtbar ist; Sprint und gezeigte Versionen laden sofort neu.
   if Services.Board <> nil then
   begin
     Services.Board.Refresh;

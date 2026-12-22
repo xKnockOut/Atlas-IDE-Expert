@@ -2,7 +2,7 @@
 /// Meldungen.</summary>
 /// <remarks>
 /// Dienste von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Kacheln (Sprint, #1277),
+/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Kacheln (Sprint, #1277, und Versionen, auch die im Board),
 /// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
 /// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
 /// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124), die
@@ -68,7 +68,7 @@ type
     property Board: TAtlasIdeBoard read FSet.Board;
     /// <summary>Steuerung des Fensters „Atlas-Ablauf“.</summary>
     property FlowMap: TAtlasIdeFlowMap read FSet.FlowMap;
-    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277).</summary>
+    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277, und Versionen).</summary>
     property Tiles: TAtlasIdeIssuesTiles read FSet.Tiles;
     /// <summary>Tracker nachführen, Zeiterfassung, Statusfeld und „Prüfen“ (#1266, #1267, #2124, #2126).</summary>
     property Tracking: TAtlasIdeIssuesTracking read FSet.Tracking;
@@ -250,6 +250,8 @@ begin
   FSet.Preview := TAtlasIdeIssuePreview.Create(TAtlasIssuesPreviewHooks.Build(mLink), mFolder);
   KeepRef(FRefs, FSet.Preview);
   FSet.Preview.Start;
+  // Vor dem Board: Es fragt beim Verdrahten seines Fensters nach der Quelle der Versionen.
+  FSet.Tiles.Start(mFolder, TAtlasIssuesHooks.OpenBoard(mLink), TAtlasIssuesHooks.Reload(mLink));
   FreeAndNil(FSet.Board);
   FSet.Board := TAtlasIdeBoard.Create(TAtlasIssuesHooks.Board(mLink), mFolder);
   KeepRef(FRefs, FSet.Board);
@@ -258,7 +260,6 @@ begin
   FSet.FlowMap := TAtlasIdeFlowMap.Create(TAtlasIssuesHooks.FlowMap(mLink), mFolder);
   KeepRef(FRefs, FSet.FlowMap);
   FSet.FlowMap.Start;
-  FSet.Tiles.Start(mFolder, TAtlasIssuesHooks.OpenBoard(mLink));
   FreeAndNil(FSet.Search);
   FSet.Search := TAtlasIdeIssueSearch.Create(TAtlasIssuesHooks.Search(mLink));
   FSearchRef := FSet.Search;
@@ -303,7 +304,7 @@ begin
   begin
     FSet.FlowMap.UpdateSettings;
   end;
-  // welcomePage.sprint, issues.sprint.*, anderes Projekt.
+  // welcomePage.sprint, welcomePage.versions, issues.sprint.*, issues.projects, anderes Projekt.
   FSet.Tiles.Refresh;
   // issues.notify umgeschaltet, Abstand oder Umfang geändert.
   if FSet.Notify <> nil then

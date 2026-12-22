@@ -68,11 +68,17 @@ type
     procedure ShowOpenReportsProblems;
     [Test]
     procedure ShowOpenDropsOtherProjects;
+    /// <summary>Während der Abfrage zeigt „Meine Issues“ plötzlich ein anderes Projekt.</summary>
+    [Test]
+    procedure ShowOpenNeverFiltersForeignLists;
     [Test]
     procedure MenuOffersCommands;
     /// <summary>Der Auftrag gehört zum Projekt vom Klick; gleiche Kennungen im neuen bleiben unberührt.</summary>
     [Test]
     procedure WrittenBelongsToTheClickedProject;
+    /// <summary>Auch wenn danach ein anderes Projekt gezeigt wird, gilt die Datei des geänderten nicht mehr.</summary>
+    [Test]
+    procedure MovingOutdatesTheFile;
     [Test]
     procedure ProgressIsShown;
     [Test]
@@ -88,6 +94,7 @@ type
   private
     FLog: string;
     FEntries: TAtlasTrackerMenuEntries;
+    FElsewhere: Boolean;
   public
     procedure Add(const AText: string);
     { IAtlasTrackerPrompts }
@@ -107,6 +114,8 @@ type
     /// <summary>Alles bisher Gemeldete; danach leer.</summary>
     function TakeLog: string;
     property Entries: TAtlasTrackerMenuEntries read FEntries;
+    /// <summary>„Meine Issues“ zeigt ein anderes Projekt.</summary>
+    property Elsewhere: Boolean read FElsewhere write FElsewhere;
   end;
 
 implementation
@@ -289,12 +298,12 @@ begin
   Result.CanFilter :=
     function(ATarget: TAtlasTrackerTarget): Boolean
     begin
-      Result := ATarget.Project <> 'FREMD';
+      Result := (ATarget.Project = 'ATL') and not mDesk.Elsewhere;
     end;
   Result.Filter :=
-    procedure(const ATarget: TAtlasTrackerTarget; const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>)
+    procedure(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>)
     begin
-      mDesk.Add(Format('%s: %s (%d)', [ATarget.Project, ACaption, Integer(Length(AIssues))]));
+      mDesk.Add(Format('Filter: %s (%d)', [ACaption, Integer(Length(AIssues))]));
     end;
   Result.CanAssign :=
     function: Boolean
@@ -394,6 +403,10 @@ begin
   Assert.AreEqual('', FVersions.View.ErrorText);
   FBench.Access.Error := TAtlasCiFetchError.Unauthorized;
   Check(TAtlasTrackerVersionsStatus.Failed, 'VERBORGEN');
+  FBench.Advance(1);
+  FVersions.IssuesFetched(True);
+  Assert.AreEqual<TAtlasTrackerVersionsStatus>(TAtlasTrackerVersionsStatus.Loading, FVersions.View.Status);
+  Settle;
   FBench.Access.Error := TAtlasCiFetchError.None;
   mEmpty := nil;
   FBench.Access.Snapshot := TTrackerVersions.YouTrack(mEmpty);
@@ -476,7 +489,7 @@ begin
   FVersions.ShowOpen('75-1');
   Assert.IsTrue(FVersions.View.Loading);
   Settle;
-  Assert.AreEqual('ATL: „v2“, offen (3)|', FDesk.TakeLog);
+  Assert.AreEqual('Filter: „v2“, offen (3)|', FDesk.TakeLog);
   Assert.IsTrue(FBench.Pages.Calls.Contains('project%3A%20ATL'), FBench.Pages.Calls);
   Assert.IsTrue(FBench.Pages.Calls.Contains('offen%20in%20v2'), FBench.Pages.Calls);
   FVersions.ShowOpen('unbekannt');
@@ -500,17 +513,17 @@ begin
   AnswerOpen('v4', 5);
   FVersions.ShowOpen('1');
   Settle;
-  Assert.AreEqual('ATL: v1, erste 100 von 240 (100)|', FDesk.TakeLog);
+  Assert.AreEqual('Filter: v1, erste 100 von 240 (100)|', FDesk.TakeLog);
   FVersions.ShowOpen('2');
   Settle;
-  Assert.AreEqual('ATL: „v2“, offen (100)|', FDesk.TakeLog);
+  Assert.AreEqual('Filter: „v2“, offen (100)|', FDesk.TakeLog);
   FVersions.ShowOpen('3');
   Settle;
-  Assert.AreEqual('ATL: „v3“, erste 100 offene (100)|', FDesk.TakeLog);
+  Assert.AreEqual('Filter: „v3“, erste 100 offene (100)|', FDesk.TakeLog);
   // GitHub zählt Pull Requests mit: Weniger Issues als gezählt sind trotzdem alle.
   FVersions.ShowOpen('4');
   Settle;
-  Assert.AreEqual('ATL: „v4“, offen (5)|', FDesk.TakeLog);
+  Assert.AreEqual('Filter: „v4“, offen (5)|', FDesk.TakeLog);
 end;
 
 procedure TAtlasIdeVersionsTests.ShowOpenFallsBackToTheBrowser;
@@ -564,6 +577,16 @@ begin
   Assert.AreEqual('', FDesk.TakeLog);
 end;
 
+procedure TAtlasIdeVersionsTests.ShowOpenNeverFiltersForeignLists;
+begin
+  Show;
+  AnswerOpen('v2', 3);
+  FVersions.ShowOpen('75-1');
+  FDesk.Elsewhere := True;
+  Settle;
+  Assert.AreEqual('Browser: https://firma.youtrack.cloud/issues?q=v2|', FDesk.TakeLog);
+end;
+
 procedure TAtlasIdeVersionsTests.MenuOffersCommands;
 var
   mSnapshot: TAtlasTrackerVersionSnapshot;
@@ -611,6 +634,24 @@ begin
   FVersions.Refresh;
   Settle;
   Assert.AreEqual('v4', FVersions.View.Rows[0].Name);
+end;
+
+procedure TAtlasIdeVersionsTests.MovingOutdatesTheFile;
+var
+  mHooks: TAtlasTrackerVersionReleaseHooks;
+begin
+  Show;
+  FVersions.MoveOpen('75-1');
+  mHooks := FVersions.ReleaseHooks;
+  FBench.Switch('NEU');
+  FVersions.Refresh;
+  Settle;
+  mHooks.Written();
+  FBench.Access.Snapshot := TTrackerVersions.YouTrack([TTrackerVersions.Version('75-1', 'v2', 0, 3, 0)]);
+  FBench.Switch('ATL');
+  FVersions.Refresh;
+  Settle;
+  Assert.AreEqual(0, FVersions.View.Rows[0].Counts.Open);
 end;
 
 procedure TAtlasIdeVersionsTests.ProgressIsShown;
