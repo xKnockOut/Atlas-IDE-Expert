@@ -41,7 +41,6 @@ type
     TEvents = record
       Refresh: TNotifyEvent;
       TextCompare: TNotifyEvent;
-      BranchesWanted: TNotifyEvent;
       ShowComponent: TAtlasFormChangeEvent;
     end;
     /// <summary>Stand des Frames: Änderungen, gezeigte Zeilen, aufgeklappte Komponenten, Branches der Auswahl und der
@@ -99,6 +98,9 @@ type
     procedure ShowState(AState: TAtlasFormCompareState; const AFormFile, AMessage: string);
     /// <summary>Ergebnis des Vergleichs; Auswahl und aufgeklappte Komponenten bleiben.</summary>
     procedure SetChanges(const AChanges: TAtlasFormChanges);
+    /// <summary>Ist „Branch“ gewählt, aber noch keine Liste da? Dann fragt das Fenster beim Aktualisieren danach.
+    /// </summary>
+    function NeedsBranches: Boolean;
     /// <summary>Branches für die Auswahl der Basis.</summary>
     procedure SetBranches(const ABranches: TArray<string>);
     /// <summary>Hinweis hinter der Statuszeile bis zum nächsten Ergebnis.</summary>
@@ -117,8 +119,6 @@ type
     property OnRefresh: TNotifyEvent read FEvents.Refresh write FEvents.Refresh;
     /// <summary>Zeigt beide Fassungen als Text.</summary>
     property OnTextCompare: TNotifyEvent read FEvents.TextCompare write FEvents.TextCompare;
-    /// <summary>Die Auswahl „Branch“ braucht ihre Liste.</summary>
-    property OnBranchesWanted: TNotifyEvent read FEvents.BranchesWanted write FEvents.BranchesWanted;
     /// <summary>Zeigt die Komponente der gewählten Zeile im Designer.</summary>
     property OnShowComponent: TAtlasFormChangeEvent read FEvents.ShowComponent write FEvents.ShowComponent;
   end;
@@ -326,7 +326,7 @@ begin
   end;
   Status.Caption := string.Join(cSeparator, [mStatus, FData.Notice]).Trim([' ', '·']);
   FControls.Note.Visible := mReady and TAtlasFormCompareView.HasInherited(FData.Changes);
-  FControls.TextCompare.Enabled := mReady;
+  FControls.TextCompare.Enabled := mReady or (FData.State = TAtlasFormCompareState.Unreadable);
   FControls.Refresh.Enabled := FData.State <> TAtlasFormCompareState.Loading;
 end;
 
@@ -353,6 +353,11 @@ begin
   ShowRows;
 end;
 
+function TAtlasFormCompareFrame.NeedsBranches: Boolean;
+begin
+  Result := (BaseKind = TAtlasVcsBaseKind.Branch) and (FData.Branches = nil);
+end;
+
 procedure TAtlasFormCompareFrame.SetBranches(const ABranches: TArray<string>);
 begin
   FData.Branches := ABranches;
@@ -372,10 +377,6 @@ begin
   FControls.BaseName.Visible := BaseKind <> TAtlasVcsBaseKind.WorkingCopy;
   FControls.BaseName.Text := '';
   FillBranches;
-  if (BaseKind = TAtlasVcsBaseKind.Branch) and (FData.Branches = nil) then
-  begin
-    Fire(Self, FEvents.BranchesWanted);
-  end;
   // Ohne Branch bzw. Revision nennt der Vergleich, was noch fehlt.
   Fire(Self, FEvents.Refresh);
 end;

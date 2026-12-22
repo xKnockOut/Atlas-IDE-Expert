@@ -131,7 +131,8 @@ end;
 
 procedure TAtlasFrameDockTests.HideKeepsTheFrame;
 begin
-  Deliver;
+  TForm(Deliver.Parent).Show;
+  Assert.IsTrue(FDock.Visible);
   FDock.Hide;
   Assert.IsFalse(FDock.Visible);
   Assert.IsNotNull(FDock.Frame);
@@ -144,7 +145,11 @@ var
   mFrame: TCustomFrame;
 begin
   mDock := FDock.Dock;
+  FCaption := 'Other';
   FreeAndNil(FDock);
+  // Die IDE kann das Fenster länger halten als sein Modul: Die Überschrift ist dann eine Kopie.
+  FCaption := 'Gone';
+  Assert.AreEqual('Other', mDock.GetCaption);
   mForm := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDiagnosticsFrame.Create(mForm);

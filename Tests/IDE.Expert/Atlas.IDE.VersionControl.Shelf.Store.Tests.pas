@@ -46,6 +46,11 @@ type
     procedure SameNamedGroupsStaySeparate;
     [Test]
     procedure UndoStaysInItsGroup;
+    /// <summary>Das Fenster kann noch die Liste des vorigen Projekts zeigen.</summary>
+    [Test]
+    procedure ChangesReachTheGroupOfTheEntry;
+    [Test]
+    procedure ReloadReadsTheFile;
     [Test]
     procedure UnreadableFilesAreSkipped;
     [Test]
@@ -209,6 +214,46 @@ begin
   FGroup := mGroup;
   Assert.IsTrue(FStore.Undo);
   Assert.AreEqual('a', Names);
+end;
+
+procedure TAtlasShelfStoreTests.ChangesReachTheGroupOfTheEntry;
+var
+  mGroup: string;
+  mFirst, mSecond: TAtlasShelfEntry;
+begin
+  mGroup := FGroup;
+  AddNamed('a');
+  AddNamed('b');
+  mSecond := FStore.Entries[0];
+  mFirst := FStore.Entries[1];
+  FGroup := TPath.Combine(FFolder, 'Lager.dproj');
+  // Gleiche Sekunde, gleiche Kennung: Der Eintrag der anderen Gruppe bleibt unberührt.
+  AddNamed('Lager');
+  mFirst.Name := 'neu';
+  Assert.IsTrue(FStore.Update(mFirst));
+  Assert.IsTrue(FStore.Remove(mSecond));
+  Assert.IsFalse(FStore.CanUndo);
+  Assert.AreEqual('Lager', Names);
+  FGroup := mGroup;
+  Assert.AreEqual('neu', Names);
+  Assert.IsTrue(FStore.Undo);
+  Assert.AreEqual('b,neu', Names);
+end;
+
+procedure TAtlasShelfStoreTests.ReloadReadsTheFile;
+var
+  mEntry, mNow: TAtlasShelfEntry;
+begin
+  mEntry := AddNamed('a');
+  mNow := mEntry;
+  mNow.Name := 'b';
+  FStore.Update(mNow);
+  FGroup := TPath.Combine(FFolder, 'Lager.dproj');
+  Assert.IsTrue(FStore.Reload(mEntry));
+  Assert.AreEqual('b', mEntry.Name);
+  Assert.AreEqual(mNow.Id, mEntry.Id);
+  Assert.IsTrue(FStore.Remove(mEntry));
+  Assert.IsFalse(FStore.Reload(mEntry));
 end;
 
 procedure TAtlasShelfStoreTests.UnreadableFilesAreSkipped;

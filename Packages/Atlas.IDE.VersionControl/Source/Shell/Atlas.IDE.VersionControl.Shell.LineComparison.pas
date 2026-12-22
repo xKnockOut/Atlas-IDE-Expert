@@ -34,7 +34,6 @@ uses
   System.IOUtils,
   Atlas.Text.AppData,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.LineChanges,
@@ -48,14 +47,6 @@ uses
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Shell.LineChanges;
 
-const
-  /// <summary>Name der Ablage im Protokoll.</summary>
-  cProtocolName = 'Vergleichsbasis'; // german-ok Protokoll
-
-var
-  /// <summary>Datei, die sich nicht lesen ließ und deshalb nicht überschrieben wird; '' ohne.</summary>
-  GKept: string;
-
 function StoreFile: string;
 begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'compare-base.json');
@@ -64,21 +55,6 @@ end;
 function DefaultBase: string;
 begin
   Result := TAtlasIdeSettings.Current.GitGutterBase;
-end;
-
-procedure LoadStore(AParse: TAtlasDataParse);
-begin
-  TAtlasDataFile.LoadInto(StoreFile, cProtocolName, AParse, nil, GKept);
-end;
-
-procedure SaveStore(AText: string);
-begin
-  try
-    TAtlasDataFile.WriteUnlessKept(StoreFile, GKept, AText);
-  except
-    on E: Exception do
-      TAtlasDataFile.ReportNotWritten(cProtocolName, E);
-  end;
 end;
 
 function VcsKind: TAtlasVcsKind;
@@ -107,14 +83,10 @@ begin
   mSources.DefaultBase := DefaultBase;
   mSources.MainBranch :=
     function: string
-    var
-      mProject: string;
     begin
-      mProject := TAtlasIdeFiles.ActiveProjectFile;
-      Result := mVcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject));
+      Result := TAtlasVcsShellIde.MainBranch(mVcs);
     end;
-  mSources.Load := LoadStore;
-  mSources.Save := SaveStore;
+  mSources.FileName := StoreFile;
   Result := TAtlasLineComparisonProvider.Create(mSources);
 end;
 

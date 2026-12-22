@@ -26,6 +26,8 @@ type
     [Test]
     procedure IdenticalVersionsHaveNoChanges;
     [Test]
+    procedure UnreadableVersionIsNamedInsteadOfCompared;
+    [Test]
     procedure RefusesMissingAndBrokenArguments;
     [Test]
     procedure UnitsReportChangedPartWithLines;
@@ -191,6 +193,19 @@ begin
   Assert.AreEqual('{"changes":[]}', Compared(Encoded(cForm), Encoded(cForm)));
 end;
 
+procedure TLspVersionCompareTests.UnreadableVersionIsNamedInsteadOfCompared;
+const
+  cUnreadable = '{"changes":[],"unreadable":true}';
+  cPointer = 'version https://git-lfs.github.com/spec/v1'#10'size 4711'#10;
+begin
+  // Sonst hieße es „alles neu“, „alles entfernt“ oder „keine Änderungen“, obwohl nichts verglichen wurde.
+  Assert.AreEqual(cUnreadable, Compared(Encoded(cPointer), Encoded(cForm)), 'alter Stand');
+  Assert.AreEqual(cUnreadable, Compared(Encoded(cForm), Encoded(cPointer)), 'neuer Stand');
+  Assert.AreEqual(cUnreadable, Compared(Encoded(cPointer), Encoded(cPointer + 'x')), 'beide');
+  Assert.AreEqual(cUnreadable, Compared(Encoded(cForm), Encoded('object Form1: TForm1'#13#10'  Caption ='#13#10)),
+    'abgeschnitten');
+end;
+
 procedure TLspVersionCompareTests.RefusesMissingAndBrokenArguments;
 begin
   Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, CodeOfAsk('[]'));
@@ -233,7 +248,7 @@ begin
   mAnswer := ComparedUnits(StringReplace(cUnit, 'end.', cRoutine, []), cUnit,
     '[{"file":"Kasse.Bon.pas","old":"","new":"' + Encoded(mTarget) + '"}]');
   Assert.Contains(mAnswer, '"kind":"movedToUnit","name":"Rechnen"');
-  Assert.Contains(mAnswer, '"targetUnit":"Kasse.Bon.pas","targetName":"Rechnen"');
+  Assert.Contains(mAnswer, '"targetUnit":"Kasse.Bon.pas","targetName":"Rechnen","targetLine":18');
   Assert.DoesNotContain(mAnswer, 'bodyChanged');
 end;
 

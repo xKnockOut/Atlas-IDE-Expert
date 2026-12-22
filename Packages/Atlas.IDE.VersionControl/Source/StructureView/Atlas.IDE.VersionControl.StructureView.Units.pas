@@ -22,9 +22,10 @@ type
     /// </summary>
     cMaxUnits = 50;
   public
-    /// <summary>Die anderen Units der Änderung, zu der AVersions in der Arbeitskopie AVcs gehört.</summary>
-    class function Read(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions):
-      TArray<TAtlasStructureUnit>; static;
+    /// <summary>Die anderen Units der Änderung, zu der AVersions in der Arbeitskopie AVcs gehört; leer beim Vergleich
+    /// älterer Stände. ABufferText: Text der Datei im Editor, '' wenn sie nicht offen ist.</summary>
+    class function Read(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions;
+      const ABufferText: string): TArray<TAtlasStructureUnit>; static;
   end;
 
 implementation
@@ -55,13 +56,24 @@ begin
   Result := string.Join(#10, TTextLines.SplitLines(AFirst)) = string.Join(#10, TTextLines.SplitLines(ASecond));
 end;
 
+/// <summary>Ist ANew der heutige Stand der Datei, gespeichert oder im Editor (ABufferText)?</summary>
+function IsCurrentText(const ANew: TAtlasStructureSide; const ABufferText: string): Boolean;
+var
+  mBytes: TBytes;
+begin
+  Result := TAtlasTextFile.TryReadAllBytes(ANew.FileName, mBytes) and
+    (SameLines(ANew.Text, TAtlasTextFile.Decode(mBytes).Text) or
+    ((ABufferText <> '') and SameLines(ANew.Text, ABufferText)));
+end;
+
 /// <summary>Ist AVersions der Unterschied der Arbeitskopie zum Repository?</summary>
-function IsLocalChange(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions): Boolean;
+function IsLocalChange(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions;
+  const ABufferText: string): Boolean;
 var
   mText: string;
 begin
-  Result := FileExists(AVersions.New.FileName) and RepositoryText(AVcs, AVersions.New.FileName, mText) and
-    SameLines(mText, AVersions.Old.Text);
+  Result := IsCurrentText(AVersions.New, ABufferText) and
+    RepositoryText(AVcs, AVersions.New.FileName, mText) and SameLines(mText, AVersions.Old.Text);
 end;
 
 /// <summary>Liest beide Stände der geänderten Datei AChange; False, wenn sie keine lesbare Unit mehr ist.</summary>
@@ -90,7 +102,7 @@ end;
 { TAtlasStructureUnits }
 
 class function TAtlasStructureUnits.Read(const AVcs: IAtlasVersionControl;
-  const AVersions: TAtlasStructureVersions): TArray<TAtlasStructureUnit>;
+  const AVersions: TAtlasStructureVersions; const ABufferText: string): TArray<TAtlasStructureUnit>;
 var
   mChanges: TArray<TAtlasVcsChange>;
   mChange: TAtlasVcsChange;
@@ -98,7 +110,7 @@ var
   mUnit: TAtlasStructureUnit;
 begin
   Result := nil;
-  if not IsLocalChange(AVcs, AVersions) or (AVcs.Changes(mChanges) <> TAtlasVcsOutcome.Ok) then
+  if not IsLocalChange(AVcs, AVersions, ABufferText) or (AVcs.Changes(mChanges) <> TAtlasVcsOutcome.Ok) then
   begin
     Exit;
   end;

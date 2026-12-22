@@ -10,15 +10,16 @@
 ///   Antwort {"changes": [{"kind": added, removed, renamed, moved, typeChanged, propertyAdded, propertyRemoved oder
 ///   propertyChanged, "component", "type", "object": object, inherited oder inline, "parent", "property", "old", "new",
 ///   "position": true bei reiner Position, "event": true bei Ereignissen, "data": true mit "oldSize" und "newSize" in
-///   Bytes bei Binärdaten}]}; leere Texte und false fehlen.
+///   Bytes bei Binärdaten}], "unreadable": true ohne Änderungen, wenn sich eine Fassung nicht als Formular lesen
+///   lässt}; leere Texte und false fehlen.
 /// Befehl atlas.server.compareUnits (#3954):
 ///   Argumente [{"old": Base64, "new": Base64, "units": [{"file", "old": Base64, "new": Base64}]}]; units (darf
 ///   fehlen) sind die anderen Units desselben Commits, damit „entfernt“ von „in eine andere Unit verschoben“ zu
 ///   unterscheiden ist.
 ///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "unchanged": Zahl der
 ///   unveränderten Teile, "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
-///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName" und "bodyChanged" bei
-///   movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
+///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName", "targetLine" (ab 1) und
+///   "bodyChanged" bei movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
 ///   "oldFrom"/"oldTo" und "newFrom"/"newTo" (Zeilen ab 1)}]}; leere Texte, 0 und false fehlen.
 /// Die Befehle lesen und schreiben keine Dateien.</remarks>
 unit Lsp.VersionCompare;
@@ -210,6 +211,10 @@ begin
   AddCount(Result, 'removed', AChange.RemovedLines);
   TJsonBuild.AddText(Result, 'targetUnit', AChange.TargetUnit);
   TJsonBuild.AddText(Result, 'targetName', AChange.TargetName);
+  if AChange.TargetUnit <> '' then
+  begin
+    AddCount(Result, 'targetLine', AChange.TargetLine + 1);
+  end;
   TJsonBuild.AddFlag(Result, 'bodyChanged', AChange.BodyChanged);
   TJsonBuild.AddText(Result, 'oldName', AChange.OldIdentifier);
   TJsonBuild.AddText(Result, 'newName', AChange.NewIdentifier);
@@ -240,16 +245,20 @@ var
   mOld, mNew: TBytes;
   mAnswer: TJSONObject;
   mChanges: TJSONArray;
+  mFound: TArray<TFormChange>;
   mChange: TFormChange;
+  mReadable: Boolean;
 begin
   ReadVersions(AArguments, mOld, mNew);
   mAnswer := TJSONObject.Create;
   mChanges := TJSONArray.Create;
   mAnswer.AddPair('changes', mChanges);
-  for mChange in TFormCompare.Compare(FormText(mOld), FormText(mNew)) do
+  mReadable := TFormCompare.TryCompare(FormText(mOld), FormText(mNew), mFound);
+  for mChange in mFound do
   begin
     mChanges.AddElement(FormChangeJson(mChange));
   end;
+  TJsonBuild.AddFlag(mAnswer, 'unreadable', not mReadable);
   Result := mAnswer;
 end;
 

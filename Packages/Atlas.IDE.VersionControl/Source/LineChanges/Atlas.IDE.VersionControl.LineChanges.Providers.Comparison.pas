@@ -11,7 +11,6 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
-  Atlas.Plugin.Files.DataFile,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Comparison;
 
@@ -24,10 +23,8 @@ type
     DefaultBase: TFunc<string>;
     /// <summary>Hauptbranch des aktiven Projekts; '' heißt raten.</summary>
     MainBranch: TFunc<string>;
-    /// <summary>Liest die Ablage und gibt ihren Text weiter; ohne Datei geschieht nichts.</summary>
-    Load: TProc<TAtlasDataParse>;
-    /// <summary>Schreibt den Text der Ablage.</summary>
-    Save: TProc<string>;
+    /// <summary>Datei der Ablage.</summary>
+    FileName: string;
   end;
 
   /// <summary>Vergleichsbasis der geöffneten Projektgruppe aus Ablage und Einstellung.</summary>
@@ -35,6 +32,12 @@ type
   private
     FSources: TAtlasLineComparisonSources;
     FChoices: TAtlasBaseChoices;
+    /// <summary>Darf die Ablage geschrieben werden? Nicht, wenn sie sich nicht lesen ließ.</summary>
+    FWritable: Boolean;
+    /// <summary>Liest die Ablage; lässt sie sich gerade nicht lesen, bleibt die gemerkte Wahl.</summary>
+    procedure ReadStore;
+    /// <summary>Schreibt die gemerkte Wahl; Fehler stehen im Protokoll.</summary>
+    procedure WriteStore;
     /// <summary>Gemerkte Wahl; liest die Ablage beim ersten Mal.</summary>
     function Choices: TAtlasBaseChoices;
   public
@@ -55,6 +58,13 @@ type
 
 implementation
 
+uses
+  Atlas.Plugin.Files.DataFile;
+
+const
+  /// <summary>Name der Ablage im Protokoll.</summary>
+  cProtocolName = 'Vergleichsbasis'; // german-ok Protokoll
+
 { TAtlasLineComparisonProvider }
 
 constructor TAtlasLineComparisonProvider.Create(const ASources: TAtlasLineComparisonSources);
@@ -69,16 +79,42 @@ begin
   inherited Destroy;
 end;
 
+procedure TAtlasLineComparisonProvider.ReadStore;
+var
+  mChoices: TAtlasBaseChoices;
+begin
+  mChoices := TAtlasBaseChoices.Create;
+  FWritable := TAtlasDataFile.Writable(TAtlasDataFile.Load(FSources.FileName, cProtocolName,
+    function(const AText: string): Boolean
+    begin
+      Result := mChoices.Load(AText);
+    end));
+  if FWritable or (FChoices = nil) then
+  begin
+    FChoices.Free;
+    FChoices := mChoices;
+  end
+  else
+  begin
+    mChoices.Free;
+  end;
+end;
+
+procedure TAtlasLineComparisonProvider.WriteStore;
+begin
+  try
+    TAtlasDataFile.Write(FSources.FileName, FChoices.ToText);
+  except
+    on E: Exception do
+      TAtlasDataFile.ReportNotWritten(cProtocolName, E);
+  end;
+end;
+
 function TAtlasLineComparisonProvider.Choices: TAtlasBaseChoices;
 begin
   if FChoices = nil then
   begin
-    FChoices := TAtlasBaseChoices.Create;
-    FSources.Load(
-      function(const AText: string): Boolean
-      begin
-        Result := FChoices.Load(AText);
-      end);
+    ReadStore;
   end;
   Result := FChoices;
 end;
@@ -93,10 +129,15 @@ var
   mKey: string;
 begin
   mKey := FSources.GroupKey();
-  Choices.Choose(mKey, FSources.DefaultBase(), ABase);
   if mKey <> '' then
   begin
-    FSources.Save(Choices.ToText);
+    // Eine zweite IDE kann inzwischen die Wahl einer anderen Projektgruppe geschrieben haben.
+    ReadStore;
+  end;
+  Choices.Choose(mKey, FSources.DefaultBase(), ABase);
+  if (mKey <> '') and FWritable then
+  begin
+    WriteStore;
   end;
 end;
 

@@ -26,6 +26,10 @@ type
     /// <summary>Dasselbe Objekt wie FDock, um beim Freigeben den Rückruf zu lösen.</summary>
     FDockable: TObject;
     FOnFrame: TProc<TCustomFrame>;
+    /// <summary>Frame, der schon beim Anmelden kam; nil, sobald FHost ihn kennt.</summary>
+    FEarly: TCustomFrame;
+    /// <summary>Übergibt AFrame an FHost und setzt sein Symbol.</summary>
+    procedure Adopt(AFrame: TCustomFrame);
     /// <summary>Neuer Frame der IDE: merken, Symbol und Thema setzen, Rückruf.</summary>
     procedure FrameCreated(AFrame: TCustomFrame);
   public
@@ -66,6 +70,8 @@ type
   private
     FIdentifier: string;
     FCaption: TFunc<string>;
+    /// <summary>Überschrift nach dem Lösen; vorher ''.</summary>
+    FLastCaption: string;
     FFrameClass: TCustomFrameClass;
     FOnCreated: TProc<TCustomFrame>;
   public
@@ -85,7 +91,8 @@ type
     procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
     function GetEditState: TEditState;
     function EditAction(Action: TEditAction): Boolean;
-    /// <summary>Neue Frames melden sich nicht mehr.</summary>
+    /// <summary>Neue Frames melden sich nicht mehr, die Überschrift bleibt als Text stehen: Danach ruft die IDE nichts
+    /// mehr im Modul auf.</summary>
     procedure Detach;
   end;
 
@@ -103,7 +110,11 @@ end;
 
 function TFrameDockable.GetCaption: string;
 begin
-  Result := FCaption();
+  Result := FLastCaption;
+  if Assigned(FCaption) then
+  begin
+    Result := FCaption();
+  end;
 end;
 
 function TFrameDockable.GetIdentifier: string;
@@ -172,6 +183,8 @@ end;
 
 procedure TFrameDockable.Detach;
 begin
+  FLastCaption := GetCaption;
+  FCaption := nil;
   FOnCreated := nil;
 end;
 
@@ -188,6 +201,11 @@ begin
   FDockable := mDock;
   FDock := mDock;
   FHost := TAtlasIdeDockWindow.Create(FDock, True);
+  if FEarly <> nil then
+  begin
+    Adopt(FEarly);
+    FEarly := nil;
+  end;
 end;
 
 destructor TAtlasFrameDock.Destroy;
@@ -202,13 +220,22 @@ begin
   inherited;
 end;
 
+procedure TAtlasFrameDock.Adopt(AFrame: TCustomFrame);
+begin
+  FHost.FrameCreated(AFrame);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
+end;
+
 procedure TAtlasFrameDock.FrameCreated(AFrame: TCustomFrame);
 begin
   // Beim Anmelden (Desktop laden) kann der Frame kommen, bevor der Gastgeber steht.
   if FHost <> nil then
   begin
-    FHost.FrameCreated(AFrame);
-    TAtlasIdeDockWindow.UpdateIcon(FHost);
+    Adopt(AFrame);
+  end
+  else
+  begin
+    FEarly := AFrame;
   end;
   TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
   if Assigned(FOnFrame) then

@@ -22,8 +22,10 @@ type
     FLanguage: TAtlasLanguage;
     FFlow: TAtlasShelfFlow;
     FStore: IAtlasShelfStore;
-    /// <summary>Text der einzigen Datei; '' = es gibt sie nicht.</summary>
+    /// <summary>Text der einzigen Datei.</summary>
     FText: string;
+    /// <summary>Gibt es die Datei?</summary>
+    FExists: Boolean;
     /// <summary>Protokoll der Aufrufe.</summary>
     FLog: TArray<string>;
     FEdit: TAtlasLineEdit;
@@ -32,6 +34,8 @@ type
     FStoreFails: Boolean;
     /// <summary>Wartende Antwort auf die Frage nach der Revision.</summary>
     FRevisionDone: TProc<string>;
+    /// <summary>Vergleichsbasis in der Frage nach der Revision.</summary>
+    FRevisionBase: string;
     /// <summary>Dienste, die ins Protokoll schreiben.</summary>
     function Services: TAtlasShelfServices;
     procedure Log(const AText: string);
@@ -65,6 +69,8 @@ type
     [Test]
     procedure ApplyNeedsTheFile;
     [Test]
+    procedure ApplyFillsAnEmptyFile;
+    [Test]
     procedure RenameTrimsTheName;
     [Test]
     procedure DiscardAndUndo;
@@ -83,6 +89,7 @@ type
     constructor Create(ATests: TAtlasShelfFlowTests);
     function Entries: TAtlasShelfEntries;
     function Add(var AEntry: TAtlasShelfEntry): Boolean;
+    function Reload(var AEntry: TAtlasShelfEntry): Boolean;
     function Update(const AEntry: TAtlasShelfEntry): Boolean;
     function Remove(const AEntry: TAtlasShelfEntry): Boolean;
     procedure Drop(const AEntry: TAtlasShelfEntry);
@@ -111,6 +118,15 @@ begin
     AEntry.Id := 'e1';
     FEntries := [AEntry];
     FTests.Log('store');
+  end;
+end;
+
+function TMemoryShelf.Reload(var AEntry: TAtlasShelfEntry): Boolean;
+begin
+  Result := FEntries <> nil;
+  if Result then
+  begin
+    AEntry := FEntries[0];
   end;
 end;
 
@@ -167,9 +183,10 @@ begin
   Result := Default(TAtlasShelfServices);
   Result.Store := FStore;
   Result.CurrentText :=
-    function(AFileName: string): string
+    function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := FText;
+      AText := FText;
+      Result := FExists;
     end;
   Result.MethodAt :=
     function(AFileName: string; ALine: Integer): string
@@ -177,8 +194,9 @@ begin
       Result := 'M' + IntToStr(ALine);
     end;
   Result.LoadRevision :=
-    procedure(AFileName: string; ADone: TProc<string>)
+    procedure(AFileName, ABase: string; ADone: TProc<string>)
     begin
+      FRevisionBase := ABase;
       FRevisionDone := ADone;
     end;
   Result.ApplyEdit :=
@@ -192,7 +210,7 @@ begin
     function(AFileName: string; ALine: Integer): Boolean
     begin
       Log(Format('show %d', [ALine]));
-      Result := FText <> '';
+      Result := FExists;
     end;
   Result.Compare :=
     procedure(ATitle, AOld, ANew: string)
@@ -217,6 +235,7 @@ begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   FText := 'eins'#10'zwei'#10'drei'#10'vier'#10'fünf';
+  FExists := True;
   FEditError := '';
   FAnswer := '';
   FStoreFails := False;
@@ -232,6 +251,7 @@ begin
   FRevisionDone := nil;
   FEdit := Default(TAtlasLineEdit);
   FText := '';
+  FRevisionBase := '';
   FEditError := '';
   FAnswer := '';
   FLog := nil;
@@ -300,6 +320,7 @@ begin
   mEntry.Name := 'Rabatt';
   FStore.Update(mEntry);
   FLog := nil;
+  Assert.AreEqual('upstream', FRevisionBase, 'Stand, aus dem die alten Zeilen stammen');
   FRevisionDone('r42');
   Assert.AreEqual('r42', FStore.Entries[0].Revision);
   Assert.AreEqual('Rabatt', FStore.Entries[0].Name);
@@ -372,10 +393,27 @@ end;
 procedure TAtlasShelfFlowTests.ApplyNeedsTheFile;
 begin
   Take(True);
-  FText := '';
+  FExists := False;
   Assert.AreEqual('Kasse.pas gibt es nicht mehr. Der Block bleibt in der Liste.', FFlow.Apply(FStore.Entries[0]));
   Assert.AreEqual('Kasse.pas lässt sich nicht öffnen.', FFlow.ShowPlace(FStore.Entries[0]));
   Assert.AreEqual(1, Integer(Length(FStore.Entries)));
+end;
+
+procedure TAtlasShelfFlowTests.ApplyFillsAnEmptyFile;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  // Neue Datei: Nach dem Beiseitelegen aller Zeilen ist sie leer, gibt es aber noch.
+  mEntry := Default(TAtlasShelfEntry);
+  mEntry.FileName := 'Kasse.pas';
+  mEntry.Hunk.NewLines := ['eins', 'zwei'];
+  mEntry.Hunk.After := [''];
+  FStore.Add(mEntry);
+  FText := '';
+  Assert.AreEqual('Wieder angewendet: Kasse.pas, Zeile 1. „Zurückholen“ legt den Block erneut in die Liste.',
+    FFlow.Apply(mEntry));
+  Assert.AreEqual(0, FEdit.StartLine);
+  Assert.AreEqual('eins' + sLineBreak + 'zwei' + sLineBreak, FEdit.NewText);
 end;
 
 procedure TAtlasShelfFlowTests.RenameTrimsTheName;

@@ -4,7 +4,7 @@
 /// Block beiseitelegen (#898): setzt die Dienste der Ablage (Atlas.IDE.VersionControl.Shelf.Hosting.Service) zusammen.
 /// - Die Blöcke liegen unter %LOCALAPPDATA%\Atlas\Beiseite, je Projektgruppe in einem Ordner.
 /// - Eingesetzt wird über IAtlasCodeEdits (#397), auch in Dateien, die gerade nicht offen sind.
-/// - Die Revision der Arbeitskopie holt der Dienst der Versionsverwaltung im Hintergrund.
+/// - Die Kennung der Vergleichsbasis holt der Dienst der Versionsverwaltung im Hintergrund.
 /// Abgeschaltet mit editor.shelveHunks: kein Fenster und kein Beiseitelegen; die Dateien bleiben liegen.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Shelf;
@@ -46,8 +46,10 @@ uses
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Edits,
   Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.VersionControl.LineChanges.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Contract,
@@ -81,25 +83,29 @@ begin
   Result := TAtlasShelfStoreProvider.Create(mSources);
 end;
 
-/// <summary>Jetziger Text von AFileName: Puffer, sonst Platte.</summary>
-function CurrentText(AFileName: string): string;
+/// <summary>Jetziger Text von AFileName: Puffer, sonst Platte; False, wenn es die Datei nicht gibt.</summary>
+function CurrentText(const AFileName: string; out AText: string): Boolean;
 begin
-  Result := TAtlasVcsFeatureServices.CodeEdits.CurrentText(AFileName);
+  AText := TAtlasVcsFeatureServices.CodeEdits.CurrentText(AFileName);
+  // Auch eine leere Datei nimmt einen Block auf.
+  Result := (AText <> '') or (TAtlasIdeFiles.BufferOf(AFileName) <> nil) or FileExists(AFileName);
 end;
 
 function MethodAt(AFileName: string; ALine: Integer): string;
 begin
-  Result := TAtlasMethodToggle.MethodNameAt(CurrentText(AFileName), ALine);
+  Result := TAtlasMethodToggle.MethodNameAt(TAtlasVcsFeatureServices.CodeEdits.CurrentText(AFileName), ALine);
 end;
 
-/// <summary>Holt die Revision der Arbeitskopie von AFileName im Hintergrund.</summary>
-procedure LoadRevision(AFileName: string; ADone: TProc<string>);
+/// <summary>Holt die Kennung des Stands zu AFileName und der Vergleichsbasis ABase im Hintergrund.</summary>
+procedure LoadRevision(AFileName, ABase: string; ADone: TProc<string>);
 var
   mVcs: IAtlasVersionControl;
-  mHead: TAtlasVcsHead;
-  mRevision: string;
+  mBase: TAtlasVcsBase;
+  mMainBranch, mRevision: string;
 begin
   mVcs := GVcs.ForFolder(ExtractFileDir(AFileName), 0);
+  mBase := TAtlasVcsBase.FromText(ABase);
+  mMainBranch := TAtlasVcsShellIde.MainBranch(GVcs);
   mRevision := '';
   if mVcs = nil then
   begin
@@ -108,10 +114,7 @@ begin
   GVcs.Run(
     procedure
     begin
-      if mVcs.Head(mHead) = TAtlasVcsOutcome.Ok then
-      begin
-        mRevision := mHead.ShortRevision(mVcs.Kind);
-      end;
+      mRevision := TAtlasLineStands.RevisionOf(mVcs, mBase, mMainBranch);
     end,
     procedure
     begin

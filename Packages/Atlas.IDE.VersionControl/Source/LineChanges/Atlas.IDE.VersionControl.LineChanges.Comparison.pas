@@ -46,6 +46,10 @@ type
     /// <summary>Stand von AFileName in ABase; startet Prozesse, nur im Hintergrund aufrufen.</summary>
     class function Read(const AVcs: IAtlasVersionControl; const AFileName: string; const ABase: TAtlasVcsBase;
       const AMainBranch: string): TAtlasLineStand; static;
+    /// <summary>Kurze Kennung des Stands zu ABase ("1a2b3c4", "r42"); '' wenn es ihn nicht gibt oder SVN nur „neuester
+    /// Stand“ sagt. Startet Prozesse, nur im Hintergrund aufrufen.</summary>
+    class function RevisionOf(const AVcs: IAtlasVersionControl; const ABase: TAtlasVcsBase;
+      const AMainBranch: string): string; static;
   end;
 
 implementation
@@ -54,6 +58,10 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json;
+
+const
+  /// <summary>Stand „neueste Revision im Repository“ unter SVN; welche das ist, weiß nur der Server.</summary>
+  cNewest = 'HEAD';
 
 { TAtlasBaseChoices }
 
@@ -147,7 +155,7 @@ var
   mComparison: IAtlasVcsComparison;
   mStand: TAtlasVcsBaseStand;
   mContent: TBytes;
-  mOutcome: TAtlasVcsOutcome;
+  mFound: Boolean;
 begin
   // Auch als Prüfung, ob die Datei versioniert ist: Eine neue Datei ohne Repository bekommt keine Marken.
   Result := WorkingCopyStand(AVcs, AFileName);
@@ -161,20 +169,36 @@ begin
   begin
     Exit;
   end;
-  mOutcome := mComparison.ContentAt(AFileName, mStand, mContent);
-  if mOutcome = TAtlasVcsOutcome.Failed then
+  // Server nicht erreichbar, Anmeldung nötig, Zeitlimit: Über die Basis ist nichts bekannt.
+  Result.Fallback := mComparison.ContentAt(AFileName, mStand, mContent, mFound) <> TAtlasVcsOutcome.Ok;
+  if not Result.Fallback then
   begin
-    // In der Basis gab es die Datei noch nicht.
-    Result.Content := nil;
-  end
-  else if mOutcome = TAtlasVcsOutcome.Ok then
-  begin
+    // Leer, wenn es die Datei in der Basis noch nicht gab.
     Result.Content := mContent;
-  end
-  else
+  end;
+end;
+
+class function TAtlasLineStands.RevisionOf(const AVcs: IAtlasVersionControl; const ABase: TAtlasVcsBase;
+  const AMainBranch: string): string;
+var
+  mComparison: IAtlasVcsComparison;
+  mStand: TAtlasVcsBaseStand;
+  mHead: TAtlasVcsHead;
+  mKnown: Boolean;
+begin
+  mStand := TAtlasVcsBaseStand.Make('', '');
+  mKnown := (ABase.Kind = TAtlasVcsBaseKind.WorkingCopy) or (Supports(AVcs, IAtlasVcsComparison, mComparison) and
+    (mComparison.ResolveBase(ABase, AMainBranch, mStand) = TAtlasVcsOutcome.Ok));
+  mHead := TAtlasVcsHead.Empty;
+  mHead.Revision := mStand.Revision;
+  if mKnown and (mStand.Revision = '') then
   begin
-    // Zeitlimit, Anmeldung nötig, abgebrochen: Über die Basis ist nichts bekannt.
-    Result.Fallback := True;
+    mKnown := AVcs.Head(mHead) = TAtlasVcsOutcome.Ok;
+  end;
+  Result := '';
+  if mKnown and (mHead.Revision <> cNewest) then
+  begin
+    Result := mHead.ShortRevision(AVcs.Kind);
   end;
 end;
 

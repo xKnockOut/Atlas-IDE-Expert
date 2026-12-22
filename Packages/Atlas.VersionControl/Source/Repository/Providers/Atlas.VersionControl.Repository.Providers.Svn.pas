@@ -180,8 +180,8 @@ type
     function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
       out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-      out AContent: TBytes): TAtlasVcsOutcome;
+    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
   end;
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
@@ -422,11 +422,12 @@ end;
 
 /// <summary>svn cat -r ARevision ('' = BASE) für AFileName unter ARoot.</summary>
 function CatFile(ACommand: TAtlasVcsCommand; const ARoot, AFileName, ARevision: string;
-  out AContent: TBytes): TAtlasVcsOutcome;
+  out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
 var
   mRelative, mRevision: string;
 begin
   AContent := nil;
+  AFound := False;
   mRevision := Trim(ARevision);
   if mRevision = '' then
   begin
@@ -437,12 +438,18 @@ begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
   // "@" am Ende: ein "@" im Dateinamen wäre sonst eine Peg-Revision.
-  Result := RunSvn(ACommand, ['cat', '-r', mRevision, mRelative + '@'], AContent);
+  Result := ACommand.RunSvnCat(['cat', '-r', mRevision, mRelative + '@', '--non-interactive'], AContent, AFound);
 end;
 
 function TAtlasSvnVersionControl.FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
+var
+  mFound: Boolean;
 begin
-  Result := CatFile(FCommand, FRoot, AFileName, ARevision, AContent);
+  Result := CatFile(FCommand, FRoot, AFileName, ARevision, AContent, mFound);
+  if (Result = TAtlasVcsOutcome.Ok) and not mFound then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
 end;
 
 function TAtlasSvnVersionControl.Blame(const AFileName: string;
@@ -1406,16 +1413,17 @@ begin
 end;
 
 function TAtlasSvnComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-  out AContent: TBytes): TAtlasVcsOutcome;
+  out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
 var
   mRelative, mPath, mPrefix: string;
   mDepth: Integer;
 begin
   if AStand.Path = '' then
   begin
-    Exit(CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent));
+    Exit(CatFile(FCommand, FRoot, AFileName, AStand.Revision, AContent, AFound));
   end;
   AContent := nil;
+  AFound := False;
   Result := TAtlasVcsOutcome.Failed;
   if VcsRelativePath(FRoot, AFileName, mRelative) then
   begin
@@ -1428,8 +1436,8 @@ begin
   if Result = TAtlasVcsOutcome.Ok then
   begin
     // Derselbe Pfad unter dem anderen Branch.
-    Result := Remote(['cat', '^/' + AStand.Path + mPath.Substring(Length(mPrefix)) + '@' + AStand.Revision],
-      AContent);
+    Result := FCommand.RunSvnCat(['cat', '^/' + AStand.Path + mPath.Substring(Length(mPrefix)) + '@' +
+      AStand.Revision, '--non-interactive'], AContent, AFound);
   end;
 end;
 

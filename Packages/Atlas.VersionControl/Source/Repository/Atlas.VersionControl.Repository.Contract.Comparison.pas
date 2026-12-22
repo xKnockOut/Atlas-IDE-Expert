@@ -64,10 +64,11 @@ type
     /// Hauptbranch von SVN gibt es keinen Abzweigpunkt: dort gilt der letzte Stand der Arbeitskopie.</summary>
     function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
       out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
-    /// <summary>Inhalt von AFileName (vollständiger Pfad) im Stand AStand; Failed, wenn es die Datei dort nicht
-    /// gibt.</summary>
-    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-      out AContent: TBytes): TAtlasVcsOutcome;
+    /// <summary>Inhalt von AFileName (vollständiger Pfad) im Stand AStand. Ok: AFound sagt, ob es die Datei dort
+    /// gibt (sonst ist AContent leer). Jedes andere Ergebnis: Über den Stand ist nichts bekannt (Server antwortet
+    /// nicht, Anmeldung nötig, Zeitlimit).</summary>
+    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
   end;
 
 implementation
