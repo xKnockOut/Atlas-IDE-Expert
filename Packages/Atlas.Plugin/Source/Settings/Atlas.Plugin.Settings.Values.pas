@@ -3271,6 +3271,10 @@ type
     /// <summary>Issue-Vorlagen des Repositorys im Dialog anbieten (#2137, issues.create.templates).</summary>
     property IssuesCreateTemplates: Boolean read FIssueWork.IssuesCreateTemplates
       write FIssueWork.IssuesCreateTemplates;
+    /// <summary>„Issue anlegen …“ aus Exceptions, Absturz- und Leckberichten (#2643, issues.create.fromCrash).
+    /// </summary>
+    property IssuesCreateFromCrash: Boolean read FIssueWork.IssuesCreateFromCrash
+      write FIssueWork.IssuesCreateFromCrash;
     /// <summary>Art der Versionsverwaltung (#571, vcs.provider, seit #1285 auf der Seite Versionsverwaltung):
     /// auto, git, svn oder off; liegt in settings.json, damit Plugin und Server denselben Wert lesen.</summary>
     property VcsProvider: string read FVcs.VcsProvider write FVcs.VcsProvider;
@@ -3414,7 +3418,7 @@ type
     property IssuesGitHubLinkBranch: Boolean read FIssues.IssuesGitHubLinkBranch
       write FIssues.IssuesGitHubLinkBranch;
     /// <summary>Vorbelegung der Felder einer Issue-Vorlage (#2137, issues.github.templateFields): "id=Text mit
-    /// {version}, {ide}, {code}, {finding}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
+    /// {version}, {ide}, {code}, {finding}, {stack}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
     property IssuesGitHubTemplateFields: string read FIssues.IssuesGitHubTemplateFields
       write FIssues.IssuesGitHubTemplateFields;
     /// <summary>Beenden-Dialog: Abschnitt „Pull Request anlegen“ vorab angehakt (#2136, issues.github.createPr).
