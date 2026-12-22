@@ -1,8 +1,9 @@
-﻿/// <summary>Verteilt Klicks auf Issue-Listen des Ergebnisfensters an Zeilenhistorie und Issue-Nennungen.</summary>
+﻿/// <summary>Verteilt Klicks auf Issue-Listen des Ergebnisfensters an die Teile des Moduls, die sie zeigen.</summary>
 /// <remarks>
 /// Das Ergebnisfenster kennt einen Empfänger für Klick und Doppelklick der
-/// Issue-Listen. Zwei Teile des Moduls zeigen dort Listen: „Issues zu dieser Methode“
-/// (#1275, positive Nummern) und „Offene Issues zu dieser Unit“ (#2139, negative). Rolle
+/// Issue-Listen. Drei Teile des Moduls zeigen dort Listen: „Issues zu dieser Methode“
+/// (#1275, positive Nummern), „Offene Issues zu dieser Unit“ (#2139, negative) und der
+/// Hinweis an der unit-Zeile (#2440, ab cAtlasUnitCountLists abwärts). Rolle
 /// Shell. Ohne Teil hält das Fenster keinen Rückruf des Moduls (Regel 3). Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Shell.IssueLists;
@@ -12,10 +13,15 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
 
+const
+  /// <summary>Erste Nummer der Listen des Hinweises an der unit-Zeile (#2440); sie fallen. Die Listen der
+  /// Nennungen (#2139) zählen von -1 abwärts und reichen nie so weit.</summary>
+  cAtlasUnitCountLists = -1000000;
+
 type
 {$SCOPEDENUMS ON}
   /// <summary>Teile, die Issue-Listen zeigen.</summary>
-  TAtlasIssueListOwner = (Blame, Mentions);
+  TAtlasIssueListOwner = (Blame, Mentions, UnitCounts);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Meldet die Teile am Ergebnisfenster an.</summary>
@@ -61,7 +67,11 @@ end;
 class function TAtlasTrackerIssueLists.OwnerOf(AList: Integer): TAtlasIssueListOwner;
 begin
   Result := TAtlasIssueListOwner.Blame;
-  if AList < 0 then
+  if AList <= cAtlasUnitCountLists then
+  begin
+    Result := TAtlasIssueListOwner.UnitCounts;
+  end
+  else if AList < 0 then
   begin
     Result := TAtlasIssueListOwner.Mentions;
   end;
@@ -69,10 +79,18 @@ end;
 
 class procedure TAtlasTrackerIssueLists.Use(AOwner: TAtlasIssueListOwner;
   const AOpen, ACommit: TAtlasCodeLinksListAction);
+var
+  mOwner: TAtlasIssueListOwner;
+  mUsed: Boolean;
 begin
   GOpen[AOwner] := AOpen;
   GCommit[AOwner] := ACommit;
-  if Assigned(GOpen[TAtlasIssueListOwner.Blame]) or Assigned(GOpen[TAtlasIssueListOwner.Mentions]) then
+  mUsed := False;
+  for mOwner := Low(TAtlasIssueListOwner) to High(TAtlasIssueListOwner) do
+  begin
+    mUsed := mUsed or Assigned(GOpen[mOwner]);
+  end;
+  if mUsed then
   begin
     TAtlasIdeResultsWindow.OnIssueOpen := Open;
     TAtlasIdeResultsWindow.OnIssueCommit := Commit;
