@@ -170,9 +170,9 @@ begin
 end;
 
 initialization
-  RegisterModule;
+  TAtlasModuleHost.Enter(TAtlasAssistantsModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  UnregisterModule;
+  TAtlasModuleHost.Leave(TAtlasAssistantsModule.cModuleId, HInstance, UnregisterModule);
 
 end.

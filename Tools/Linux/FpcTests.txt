@@ -146,6 +146,7 @@ Atlas.IDE.Base.Core.GhostSuggestions.Tests
 Atlas.IDE.Base.Core.LineChanges.Tests
 Atlas.IDE.Base.Core.ModuleHosting.Tests
 Atlas.IDE.Base.Core.Modules.Answer.Tests
+Atlas.IDE.Base.Core.Modules.Cycle.Tests
 Atlas.IDE.Base.Core.Modules.FeatureParts.Tests
 Atlas.IDE.Base.Core.Modules.KnownPackages.Tests
 Atlas.IDE.Base.Core.Modules.Watch.Tests

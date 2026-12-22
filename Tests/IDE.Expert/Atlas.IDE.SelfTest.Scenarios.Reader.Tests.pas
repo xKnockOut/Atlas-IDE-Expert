@@ -29,6 +29,18 @@ type
     /// <summary>Befehl, Taste und Warten mit Bedingung und eigener Zeitgrenze.</summary>
     [Test]
     procedure ReadsAllStepKinds;
+    /// <summary>Halten, Abmelden (auch mit Package) und Anmelden mit ihren Angaben.</summary>
+    [Test]
+    procedure ReadsHoldAndModuleSteps;
+    /// <summary>Jede Art Störung mit Name, Dauer und Anzahl; ohne Anzahl einmal.</summary>
+    [Test]
+    procedure ReadsEveryFault;
+    /// <summary>Halten, Module und Störungen mit fehlenden, falschen oder überzähligen Angaben.</summary>
+    [Test]
+    procedure InvalidHoldModuleAndFaultSteps;
+    /// <summary>„forEachModule“ mit und ohne Ausnahmen; ein falscher Aufbau nennt den Grund.</summary>
+    [Test]
+    procedure ReadsForEachModule;
     /// <summary>Alle Vergleiche, Argument und Höchstzeit in den Erwartungen.</summary>
     [Test]
     procedure ReadsAllCompares;
@@ -73,6 +85,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.TempFolder,
+  Atlas.IDE.Base.Foundation.FaultInjection,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Reader;
 
@@ -197,6 +210,96 @@ begin
   Assert.AreEqual(2500, mScenario.Steps[3].TimeoutMs);
 end;
 
+procedure TAtlasScenarioReaderTests.ReadsHoldAndModuleSteps;
+var
+  mScenario: TAtlasScenario;
+begin
+  mScenario := Second(WithFields('"steps":[{"hold":"module.lateCalls","argument":"atlas.notes","empty":true,' +
+    '"forMs":5000},{"unload":"atlas.notes"},{"unload":"atlas.notes","package":true},{"load":"atlas.notes"}],' +
+    cExpect));
+  Assert.AreEqual('', mScenario.Invalid);
+  Assert.AreEqual(4, Integer(Length(mScenario.Steps)));
+  Assert.IsTrue(mScenario.Steps[0].Kind = TAtlasScenarioStepKind.Hold);
+  Assert.AreEqual('module.lateCalls', mScenario.Steps[0].Condition.Probe);
+  Assert.AreEqual('atlas.notes', mScenario.Steps[0].Condition.Argument);
+  Assert.IsTrue(mScenario.Steps[0].Condition.Compare = TAtlasScenarioCompare.IsEmpty);
+  Assert.AreEqual(5000, mScenario.Steps[0].ForMs);
+  Assert.IsTrue(mScenario.Steps[1].Kind = TAtlasScenarioStepKind.Unload);
+  Assert.AreEqual('atlas.notes', mScenario.Steps[1].Command);
+  Assert.IsFalse(mScenario.Steps[1].WholePackage);
+  Assert.IsTrue(mScenario.Steps[2].WholePackage);
+  Assert.IsTrue(mScenario.Steps[3].Kind = TAtlasScenarioStepKind.Load);
+  Assert.AreEqual('atlas.notes', mScenario.Steps[3].Command);
+end;
+
+procedure TAtlasScenarioReaderTests.ReadsEveryFault;
+var
+  mScenario: TAtlasScenario;
+  mStep: TAtlasScenarioStep;
+begin
+  mScenario := Second(WithFields('"steps":[{"fault":"server.kill"},{"fault":"server.stall","ms":10000},' +
+    '{"fault":"provider.throw","name":"Hover","count":3},{"fault":"module.timerThrow","name":"DesignerBar"},' +
+    '{"fault":"module.timerStall","name":"DesignerBar","ms":2500,"count":2}],' + cExpect));
+  Assert.AreEqual('', mScenario.Invalid);
+  Assert.AreEqual(5, Integer(Length(mScenario.Steps)));
+  for mStep in mScenario.Steps do
+  begin
+    Assert.IsTrue(mStep.Kind = TAtlasScenarioStepKind.Fault);
+  end;
+  Assert.IsTrue(mScenario.Steps[0].Fault.Kind = TAtlasFaultKind.ServerKill);
+  Assert.AreEqual('server.kill', mScenario.Steps[0].Command, 'Name der Störung für Ergebnis und Fenster');
+  Assert.IsTrue(mScenario.Steps[1].Fault.Kind = TAtlasFaultKind.ServerStall);
+  Assert.AreEqual(10000, mScenario.Steps[1].Fault.Ms);
+  Assert.IsTrue(mScenario.Steps[2].Fault.Kind = TAtlasFaultKind.ProviderThrow);
+  Assert.AreEqual('Hover', mScenario.Steps[2].Fault.Name);
+  Assert.AreEqual(3, mScenario.Steps[2].Fault.Count);
+  Assert.IsTrue(mScenario.Steps[3].Fault.Kind = TAtlasFaultKind.TimerThrow);
+  Assert.AreEqual(1, mScenario.Steps[3].Fault.Count, 'ohne Anzahl einmal');
+  Assert.IsTrue(mScenario.Steps[4].Fault.Kind = TAtlasFaultKind.TimerStall);
+  Assert.AreEqual(2500, mScenario.Steps[4].Fault.Ms);
+  Assert.AreEqual(2, mScenario.Steps[4].Fault.Count);
+end;
+
+procedure TAtlasScenarioReaderTests.InvalidHoldModuleAndFaultSteps;
+begin
+  AssertInvalid(WithFields('"steps":[{"hold":"p.x","empty":true}],' + cExpect), '"forMs" is missing');
+  AssertInvalid(WithFields('"steps":[{"hold":"p.x","empty":true,"forMs":0}],' + cExpect), '"forMs" must be a whole');
+  AssertInvalid(WithFields('"steps":[{"hold":"p.x","forMs":100}],' + cExpect), 'needs exactly one of');
+  AssertInvalid(WithFields('"steps":[{"hold":"p.x","empty":true,"forMs":100,"timeoutMs":100}],' + cExpect),
+    'unknown key "timeoutMs" in a hold step');
+  AssertInvalid(WithFields('"steps":[{"unload":""}],' + cExpect), '"unload" must not be empty');
+  AssertInvalid(WithFields('"steps":[{"unload":"a","package":1}],' + cExpect), '"package" must be true or false');
+  AssertInvalid(WithFields('"steps":[{"load":"a","package":true}],' + cExpect), 'unknown key "package" in a load step');
+  AssertInvalid(WithFields('"steps":[{"fault":"server.sleep"}],' + cExpect), 'unknown fault "server.sleep"');
+  AssertInvalid(WithFields('"steps":[{"fault":"server.kill","ms":5}],' + cExpect),
+    'unknown key "ms" in a server.kill fault');
+  AssertInvalid(WithFields('"steps":[{"fault":"server.stall"}],' + cExpect), '"ms" is missing');
+  AssertInvalid(WithFields('"steps":[{"fault":"server.stall","ms":100,"name":"x"}],' + cExpect), 'unknown key "name"');
+  AssertInvalid(WithFields('"steps":[{"fault":"provider.throw"}],' + cExpect), '"name" is missing');
+  AssertInvalid(WithFields('"steps":[{"fault":"provider.throw","name":"x","count":0}],' + cExpect),
+    '"count" must be a whole number');
+  AssertInvalid(WithFields('"steps":[{"fault":"module.timerStall","name":"x"}],' + cExpect), '"ms" is missing');
+end;
+
+procedure TAtlasScenarioReaderTests.ReadsForEachModule;
+var
+  mScenario: TAtlasScenario;
+begin
+  mScenario := Second(WithFields('"forEachModule":{"exclude":["atlas.designer","atlas.editor"]},' + cExpect));
+  Assert.AreEqual('', mScenario.Invalid);
+  Assert.IsTrue(mScenario.ForEachModule);
+  Assert.AreEqual(2, Integer(Length(mScenario.ExcludedModules)));
+  Assert.AreEqual('atlas.editor', mScenario.ExcludedModules[1]);
+  mScenario := Second(WithFields('"forEachModule":{},' + cExpect));
+  Assert.IsTrue(mScenario.ForEachModule);
+  Assert.AreEqual(0, Integer(Length(mScenario.ExcludedModules)));
+  Assert.IsFalse(Second(WithFields(cExpect)).ForEachModule);
+  AssertInvalid(WithFields('"forEachModule":true,' + cExpect), '"forEachModule" must be an object');
+  AssertInvalid(WithFields('"forEachModule":{"skip":[]},' + cExpect), 'unknown key "skip" in "forEachModule"');
+  AssertInvalid(WithFields('"forEachModule":{"exclude":"a"},' + cExpect), '"exclude" must be a list of strings');
+  AssertInvalid(WithFields('"forEachModule":{"exclude":["a",1]},' + cExpect), '"exclude" must be a list of strings');
+end;
+
 procedure TAtlasScenarioReaderTests.ReadsAllCompares;
 var
   mScenario: TAtlasScenario;
@@ -210,10 +313,11 @@ begin
     '{"probe":"p.e","count":2},' +
     '{"probe":"p.f","countAtLeast":3},' +
     '{"probe":"p.g","empty":true},' +
-    '{"probe":"p.h","notEmpty":true,"argument":"File.pas","maxMs":250}]'));
+    '{"probe":"p.h","notEmpty":true,"argument":"File.pas","maxMs":250},' +
+    '{"probe":"p.i","below":500}]'));
   Assert.AreEqual('', mScenario.Invalid);
   mExpect := mScenario.Expectations;
-  Assert.AreEqual(8, Integer(Length(mExpect)));
+  Assert.AreEqual(9, Integer(Length(mExpect)));
   Assert.IsTrue(mExpect[0].Condition.Compare = TAtlasScenarioCompare.Contains);
   Assert.IsTrue(mExpect[1].Condition.Compare = TAtlasScenarioCompare.Same);
   Assert.AreEqual('b', mExpect[1].Condition.Text);
@@ -231,6 +335,8 @@ begin
   Assert.IsTrue(mExpect[7].Condition.Compare = TAtlasScenarioCompare.NotEmpty);
   Assert.AreEqual('File.pas', mExpect[7].Condition.Argument);
   Assert.AreEqual(250, mExpect[7].MaxMs);
+  Assert.IsTrue(mExpect[8].Condition.Compare = TAtlasScenarioCompare.Below);
+  Assert.AreEqual(500, mExpect[8].Condition.Number);
 end;
 
 procedure TAtlasScenarioReaderTests.ReadsPlaces;
@@ -285,7 +391,7 @@ end;
 procedure TAtlasScenarioReaderTests.InvalidStepsExpectationsAndPlaces;
 begin
   AssertInvalid(WithFields('"steps":[{"command":"a","key":"b"}],' + cExpect),
-    'exactly one of command, key, waitFor');
+    'exactly one of command, key, waitFor, hold, unload, load, fault');
   AssertInvalid(WithFields('"steps":[{}],' + cExpect), 'exactly one of command, key, waitFor');
   AssertInvalid(WithFields('"steps":[{"command":"a","argument":"b"}],' + cExpect),
     'unknown key "argument" in a command step');
@@ -419,10 +525,14 @@ begin
   Assert.IsFalse(TAtlasScenarioReader.IsValidId('a"b'));
   Assert.IsFalse(TAtlasScenarioReader.IsValidId('ä'));
   mKeys := TAtlasScenarioReader.StepKeys;
-  Assert.AreEqual(3, Integer(Length(mKeys)));
+  Assert.AreEqual(7, Integer(Length(mKeys)));
   Assert.AreEqual('command', mKeys[0]);
   Assert.AreEqual('key', mKeys[1]);
   Assert.AreEqual('waitFor', mKeys[2]);
+  Assert.AreEqual('hold', mKeys[3]);
+  Assert.AreEqual('unload', mKeys[4]);
+  Assert.AreEqual('load', mKeys[5]);
+  Assert.AreEqual('fault', mKeys[6]);
 end;
 
 initialization

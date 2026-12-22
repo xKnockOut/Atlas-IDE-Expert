@@ -1,4 +1,5 @@
-﻿/// <summary>Gemeinsame Kleinteile der Kompositions-Units der Module: Beschreibung, Zulassung und Abmelden.</summary>
+﻿/// <summary>Gemeinsame Kleinteile der Kompositions-Units der Module: Anmelden, Beschreibung, Zulassung und Abmelden.
+/// </summary>
 /// <remarks>
 /// Gemeinsame Kleinteile der Kompositions-Units der Module (#1455): die
 /// Beschreibung des Moduls (Info), die Zulassung vor dem Anmelden (Admit) und
@@ -9,6 +10,11 @@
 /// Modul (seine übersetzte cAtlasCoreContractVersion), sonst verglichen Base
 /// und Base. Ebenso seine übersetzte Produktversion (TAtlasVersion.cVersion):
 /// Weicht sie von der von Base ab, meldet sich das Modul nicht an (#2372).
+/// Enter und Leave stehen in der Initialisierung bzw. Finalisierung jeder
+/// Kompositions-Unit. Sie rufen das An- und Abmelden des Moduls und halten beide
+/// Methoden, solange das Package geladen ist (TAtlasModuleEntries): So kann der
+/// Selbsttest „Entladen“ (#3926) das Modul in der laufenden IDE ab- und wieder
+/// anmelden.
 /// Unregister hält die Reihenfolge des Abbaus an einer Stelle:
 /// 1. Scope des Moduls vergessen (danach stellt das Modul nichts mehr bereit),
 /// 2. nur solange Base läuft (Regel 5) das Modul bei der Registry abmelden:
@@ -47,6 +53,12 @@ uses
 type
   TAtlasModuleHost = class
   public
+    /// <summary>Initialisierung der Kompositions-Unit des Moduls AId: meldet es mit AEnter an und hält beide Methoden
+    /// für IAtlasModuleCycle, wenn Base das Modul zulässt.</summary>
+    class procedure Enter(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc); static;
+    /// <summary>Finalisierung der Kompositions-Unit des Moduls AId: vergisst seine Methoden, meldet es mit ALeave ab
+    /// und beendet eine Beobachtung seines Packages AInstance (das HInstance des Moduls).</summary>
+    class procedure Leave(const AId: string; AInstance: HMODULE; const ALeave: TProc); static;
     /// <summary>Beschreibung eines Moduls. AVersion und AHandle (sein HInstance) gibt das Modul, damit sie zu
     /// seinem Package gehören und nicht zu Base.</summary>
     class function Info(const AId, AName, AVersion: string; AHandle: NativeUInt; AMinLevel: TAtlasSafeLevel;
@@ -92,6 +104,7 @@ uses
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Base.Core.Modules.Registry;
 
 const
@@ -106,6 +119,16 @@ begin
 end;
 
 { TAtlasModuleHost }
+
+class procedure TAtlasModuleHost.Enter(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc);
+begin
+  TAtlasModuleEntries.Enter(AId, AEnter, ALeave);
+end;
+
+class procedure TAtlasModuleHost.Leave(const AId: string; AInstance: HMODULE; const ALeave: TProc);
+begin
+  TAtlasModuleEntries.Leave(AId, NativeUInt(AInstance), ALeave);
+end;
 
 class function TAtlasModuleHost.Info(const AId, AName, AVersion: string; AHandle: NativeUInt;
   AMinLevel: TAtlasSafeLevel; const ASwitch: string): TAtlasModuleInfo;
