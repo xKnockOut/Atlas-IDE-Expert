@@ -55,6 +55,10 @@ type
     /// <summary>Vorschau und Beenden-Dialog nutzen den Editor; CommentEdit bzw. CommentMemo ist sein Memo.</summary>
     [Test]
     procedure HostsUseEditor;
+    /// <summary>Weitergegebene Notiz (#3336): Der Entwurf kommt hinter getippten Text, nur einmal, und wird wie
+    /// getippter gesichert.</summary>
+    [Test]
+    procedure FrameTakesDraftOfNote;
   end;
 
 implementation
@@ -536,6 +540,34 @@ begin
   finally
     mDialog.Free;
   end;
+  mRef := nil;
+end;
+
+procedure TAtlasCommentEditorUiTests.FrameTakesDraftOfNote;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mAssist: TFakeAssist;
+  mRef: IAtlasCommentAssist;
+begin
+  mHost := TForm.CreateNew(nil);
+  mAssist := TFakeAssist.Create;
+  mRef := mAssist;
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mFrame.Parts.Comment.Bind(mRef);
+    mFrame.Parts.CommentEdit.Text := 'Vorweg';
+    mFrame.AddCommentDraft('Rundung prüfen'#10#10'Stelle: `Kunde.pas:43`');
+    Assert.AreEqual('Vorweg'#13#10#13#10'Rundung prüfen'#13#10#13#10'Stelle: `Kunde.pas:43`',
+      mFrame.Parts.CommentEdit.Text);
+    mFrame.AddCommentDraft('Rundung prüfen'#10#10'Stelle: `Kunde.pas:43`');
+    Assert.AreEqual('Vorweg'#13#10#13#10'Rundung prüfen'#13#10#13#10'Stelle: `Kunde.pas:43`',
+      mFrame.Parts.CommentEdit.Text, 'nicht doppelt');
+  finally
+    mHost.Free;
+  end;
+  Assert.IsTrue(mAssist.Draft.Contains('Rundung prüfen'), 'beim Schließen gesichert');
   mRef := nil;
 end;
 

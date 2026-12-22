@@ -17,6 +17,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Status.Contract;
 
@@ -186,6 +187,10 @@ type
   /// bzw. die freie Routine AMethod deklarieren (#3334); ADone im Hauptthread. False ohne laufenden Server (dann ohne
   /// ADone).</summary>
   TAtlasMarksFindMethod = reference to function(const AMethod: string; const ADone: TProc<TArray<string>>): Boolean;
+  /// <summary>Fügt ALines als ganze Zeilen vor Zeile ALine (0-basiert) von AFileName ein (#3336), im Editor als ein
+  /// Schritt zum Rückgängigmachen. '' bei Erfolg, sonst der Grund.</summary>
+  TAtlasMarksInsertLines = reference to function(const AFileName: string; ALine: Integer;
+    const ALines: TArray<string>): string;
 
   /// <summary>Dienste von Base für das Feature; die Shell setzt sie beim Start und nimmt sie beim Stopp zurück.
   /// </summary>
@@ -217,6 +222,12 @@ type
     ProjectOf: TAtlasMarksProjectOf;
     /// <summary>Dateien zur Methode einer verwaisten Notiz (#3334); nil ohne Server.</summary>
     FindMethod: TAtlasMarksFindMethod;
+    /// <summary>TODO-Kommentar einfügen (#3336).</summary>
+    InsertLines: TAtlasMarksInsertLines;
+    /// <summary>Tracker, an den Notizen gehen können (#3336); nil, solange keiner läuft.</summary>
+    Handoff: TFunc<IAtlasIssueHandoff>;
+    /// <summary>Kennung des aktiven Issues eines Projekts (#3336); '' ohne.</summary>
+    ActiveIssue: TFunc<string, string>;
   end;
 
   /// <summary>Was die Logik von der IDE braucht; Atlas.IDE.Bookmarks.Marks.Hosting.Ide erfüllt es. Nur im

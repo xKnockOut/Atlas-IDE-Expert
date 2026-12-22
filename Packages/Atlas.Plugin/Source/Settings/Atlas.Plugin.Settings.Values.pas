@@ -1220,6 +1220,10 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
+    /// <summary>Fehlende Begleitänderungen (coChange der atlas.json) in der Prüfung vor dem Compile melden
+    /// (build.gateCoChange, #3921): verglichen werden die nicht eingecheckten Änderungen; mit Schweregrad Fehler zählen
+    /// sie wie jeder Fehler für build.gate.</summary>
+    property BuildGateCoChange: Boolean read FBuild.BuildGateCoChange write FBuild.BuildGateCoChange;
     /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
@@ -2653,6 +2657,10 @@ type
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
     /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
     property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    /// <summary>Notiz nach dem Weitergeben als TODO, Issue oder Kommentar behalten (#3336, notes.keepAfterHandoff).
+    /// </summary>
+    property NotesKeepAfterHandoff: Boolean read FBookmarks.NotesKeepAfterHandoff
+      write FBookmarks.NotesKeepAfterHandoff;
     /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
     property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
       write FBookmarks.BookmarksHoverPreview;

@@ -5177,6 +5177,19 @@
       "x-captionEn": "Note reminders",
       "x-issue": "#2553"
     },
+    "NotesKeepAfterHandoff": {
+      "description": "Persönliche Notiz behalten, nachdem sie als TODO eingefügt, als Issue angelegt oder als Kommentar gesendet ist; aus: Die Notiz wird danach gelöscht.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "notes.keepAfterHandoff",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Notiz nach dem Weitergeben behalten",
+      "x-captionEn": "Keep note after handing it over",
+      "x-issue": "#3336"
+    },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
       "type": "boolean",
@@ -7375,6 +7388,17 @@
       "x-caption": "Blockierten Build einmal mit Grund übersteuern anbieten",
       "x-captionEn": "Offer to override a blocked build once, with a reason",
       "x-issue": "#2639",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildGateCoChange": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateCoChange",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Fehlende Begleitänderungen (coChange) vor dem Compile melden",
+      "x-captionEn": "Report missing accompanying changes (coChange) before the compile",
+      "x-issue": "#3921",
       "x-parent": "buildPipeline.enabled"
     },
     "BuildSdkCheck": {

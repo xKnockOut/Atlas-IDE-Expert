@@ -63,6 +63,7 @@ type
     /// oder inaktiver Zweig.</summary>
     [Test]
     procedure UsesHintsAreKeptApart;
+    [Test]
     procedure MovableUsesHaveOwnSpans;
     /// <summary>Große Units: Tausende Befunde und 30.000 Zeilen; Ändern und ForFile laufen nach jeder Änderung
     /// im Hauptthread und dürfen nicht quadratisch wachsen.</summary>
