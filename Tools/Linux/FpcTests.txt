@@ -2666,5 +2666,6 @@ Atlas.IDE.Editor.Adapters.EditorCommands.Tests
 Atlas.IDE.Editor.Adapters.ElementHiding.Tests
 Atlas.IDE.Editor.Adapters.EditorKeys.Tests
 Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests
+Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests
