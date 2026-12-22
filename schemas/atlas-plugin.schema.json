@@ -12551,6 +12551,26 @@
       "x-experimental": true,
       "x-issue": "#2589"
     },
+    "VcsStructuredDiff": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Vergleich“ anbieten: Atlas vergleicht zwei Stände einer Unit nach uses-Klauseln, Klassen und Methoden statt nach Zeilen. Was nur verschoben ist, gilt nicht als Änderung; Umbenanntes steht als „umbenannt?“ da. Gegen den letzten Commit, den Abzweigpunkt des Branchs oder zwischen zwei Ständen des Verlaufs, für Git und SVN. Aus = kein Befehl, kein Menüeintrag, kein Fenster.",
+      "x-key": "vcs.structuredDiff",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2055"
+    },
+    "VcsStructuredDiffHideMoved": {
+      "type": "boolean",
+      "default": true,
+      "description": "Im Fenster „Atlas-Vergleich“ Methoden und Klassen weglassen, die nur an einer anderen Stelle stehen. Gilt, wenn das Fenster aufgeht; dort schaltet „Verschobene ausblenden“ um.",
+      "x-key": "vcs.structuredDiff.hideMoved",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2055"
+    },
     "VcsBranchSvnLocation": {
       "type": "string",
       "default": "{projektwurzel}/branches/{name}",

@@ -50,9 +50,9 @@ type
     /// <summary>Ohne eigene Wahl rückt die Auswahl auf die erste Änderung nach.</summary>
     [Test]
     procedure UntouchedSelectionMovesOn;
-    /// <summary>Zugeklapptes bleibt beim Neuaufbau zu.</summary>
+    /// <summary>Zugeklapptes bleibt beim Neuaufbau zu, und die oberste sichtbare Zeile bleibt oben.</summary>
     [Test]
-    procedure ClosedStaysClosed;
+    procedure ClosedAndTopRowStay;
     /// <summary>F7 und F8 überspringen Gleiches und Verschobenes und halten an den Enden.</summary>
     [Test]
     procedure StepsToChanges;
@@ -278,12 +278,14 @@ begin
   Assert.AreEqual('Quux · gleich', Current);
 end;
 
-procedure TAtlasUnitCompareTreeTests.ClosedStaysClosed;
+procedure TAtlasUnitCompareTreeTests.ClosedAndTopRowStay;
 begin
   FTree.Selected := FTree.Items[cGone];
+  FTree.TopItem := FTree.Items[cGone];
   FTree.Items[cClass].Expanded := False;
   FRows.Fill(SampleCompare(1));
   Assert.StartsWith('+TFoo|', Shape);
+  Assert.AreEqual('Los · entfernt', FTree.TopItem.Text, 'Bildlauf bleibt');
 end;
 
 procedure TAtlasUnitCompareTreeTests.StepsToChanges;

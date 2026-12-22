@@ -27,6 +27,8 @@ type
     VcsBranchesCommand, SettingsVcsBranchesShow, VcsCommitMessageCommand, VcsCommitRefineCommand,
     SettingsVcsCommitTitle, SettingsVcsCommitFillDialog, SettingsVcsCommitHint,
     VcsCommitSplitCommand, SettingsVcsCommitSplitTitle, SettingsVcsCommitSplit, SettingsVcsCommitSplitHint,
+    VcsCompareCommand, SettingsVcsCompareTitle, SettingsVcsCompare, SettingsVcsCompareHideMoved,
+    SettingsVcsCompareHint,
     SettingsVcsBranchSvnTitle, SettingsVcsBranchSvnLocation, SettingsVcsBranchSvnLocationHint,
     SettingsVcsBranchSvnSource, SettingsVcsBranchSvnSourceHead, SettingsVcsBranchSvnSourceWorkingCopy,
     SettingsVcsBranchSvnAfter, SettingsVcsBranchSvnFolder, SettingsVcsBranchSvnMessage,
@@ -129,6 +131,12 @@ const
      'Fenster „Atlas-Commits aufteilen“ anbieten',
      'Ordnet die nicht übertragenen Änderungen nach Zusammenhang zu mehreren Commits, unter SVN zu Änderungslisten. ' +
        'Angelegt wird erst auf Klick, „Rückgängig“ stellt den Stand davor wieder her.',
+     'Mit HEAD vergleichen (nach Methoden)',
+     'Vergleich nach Methoden',
+     'Fenster „Atlas-Vergleich“ anbieten',
+     'Verschobene anfangs ausblenden',
+     'Vergleicht zwei Stände einer Unit nach Klassen und Methoden: Was nur umgezogen ist, gilt nicht als Änderung. ' +
+       'Gegen den letzten Commit oder den Abzweigpunkt des Branchs, für Git und SVN.',
      'SVN',
      'Ablageort:',
      '{projektwurzel} ist der Ordner über trunk bzw. branches im Pfad der Arbeitskopie (^/Kasse/trunk → ^/Kasse). ^/branches/{name} legt wie früher an der Wurzel des Repositorys an. Platzhalter: {name}, {kennung}.',
@@ -258,6 +266,12 @@ const
      'Offer the window “Atlas Split Commits”',
      'Sorts the uncommitted changes by context into several commits, with SVN into changelists. Nothing is created ' +
        'before you click, “Undo” restores the state before.',
+     'Compare with HEAD (by method)',
+     'Compare by method',
+     'Offer the window “Atlas compare”',
+     'Hide moved entries at first',
+     'Compares two versions of a unit by classes and methods: What only moved does not count as a change. Against ' +
+       'the last commit or the branch point, for Git and SVN.',
      'SVN',
      'Location:',
      '{projektwurzel} is the folder above trunk or branches in the working copy path (^/Kasse/trunk → ^/Kasse). ^/branches/{name} creates at the repository root as before. Placeholders: {name}, {kennung}.',

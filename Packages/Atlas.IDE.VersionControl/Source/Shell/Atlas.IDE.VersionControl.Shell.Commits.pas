@@ -35,7 +35,6 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
@@ -43,7 +42,8 @@ uses
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Shell.CommitMessageServices,
-  Atlas.IDE.VersionControl.Shell.FeatureServices;
+  Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.ServerAsk;
 
 const
   /// <summary>Befehl für den Vorschlag der Commit-Nachricht.</summary>
@@ -56,14 +56,6 @@ const
   /// größer.</summary>
   cApplyMs = 300000;
 
-/// <summary>Befehl ACommand nebenläufig an den laufenden Server; False, wenn er nicht läuft.</summary>
-function AskServer(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature; const ACommand, AArguments: string;
-  const ADone: TProc<string>): Boolean;
-begin
-  Result := (TAtlasIdeHost.ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(AScope, AFeature, ACommand,
-    AArguments, cServerMs, ADone);
-end;
-
 /// <summary>Anfrage der Commit-Nachricht.</summary>
 function MessageAsk(const AScope: IAtlasModuleScope): TAtlasCommitMessageAsk;
 var
@@ -73,7 +65,8 @@ begin
   Result :=
     function(const AArguments: string; const ADone: TProc<string>): Boolean
     begin
-      Result := AskServer(mScope, TAtlasFeature.CommitMessage, cMessageCommand, AArguments, ADone);
+      Result := TAtlasVcsServerAsk.Run(mScope, TAtlasFeature.CommitMessage, cMessageCommand, AArguments, cServerMs,
+        ADone);
     end;
 end;
 
@@ -86,7 +79,8 @@ begin
   Result :=
     function(const AArguments: string; const ADone: TProc<string>): Boolean
     begin
-      Result := AskServer(mScope, TAtlasFeature.CommitSplit, cSplitCommand, AArguments, ADone);
+      Result := TAtlasVcsServerAsk.Run(mScope, TAtlasFeature.CommitSplit, cSplitCommand, AArguments, cServerMs,
+        ADone);
     end;
 end;
 

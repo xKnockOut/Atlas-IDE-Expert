@@ -68,7 +68,7 @@ type
   public
     /// <summary>Leere Liste in fester Schrift mit Mehrfachauswahl.</summary>
     constructor Create(AOwner: TComponent); override;
-    /// <summary>ALines zeigen, von oben und ohne Auswahl.</summary>
+    /// <summary>ALines zeigen, von oben und ohne Auswahl; stehen sie schon da, bleibt beides, wie es ist.</summary>
     procedure ShowLines(const ALines: TArray<TAtlasDiffLine>);
     /// <summary>Zeile im neuen Stand zur Zeile mit dem Fokus; bei einer entfallenen die nächste, die es noch gibt. 0
     /// ohne.</summary>
@@ -121,6 +121,21 @@ end;
 function IsChange(const ALine: TAtlasDiffLine): Boolean;
 begin
   Result := ALine.Mark in [TAtlasDiffMark.Removed, TAtlasDiffMark.Added];
+end;
+
+/// <summary>Sind ALeft und ARight dieselben Zeilen?</summary>
+function SameLines(const ALeft, ARight: TArray<TAtlasDiffLine>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(ALeft) = Length(ARight);
+  mIndex := 0;
+  while Result and (mIndex <= High(ALeft)) do
+  begin
+    Result := (ALeft[mIndex].Mark = ARight[mIndex].Mark) and (ALeft[mIndex].OldNumber = ARight[mIndex].OldNumber) and
+      (ALeft[mIndex].NewNumber = ARight[mIndex].NewNumber) and (ALeft[mIndex].Text = ARight[mIndex].Text);
+    Inc(mIndex);
+  end;
 end;
 
 { TAtlasDiffLine }
@@ -178,6 +193,10 @@ var
   mLine: TAtlasDiffLine;
   mHighest: Integer;
 begin
+  if SameLines(ALines, FLines) then
+  begin
+    Exit;
+  end;
   FLines := ALines;
   mHighest := 0;
   for mLine in FLines do

@@ -145,6 +145,8 @@
         <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.pas"/>
         <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit.pas"/>
         <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree.pas"/>
+        <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Session.pas"/>
         <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame.pas">
             <Form>Frame</Form>
         </DCCReference>
@@ -173,7 +175,9 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.CommitMessageServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ServerAsk.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.UnitCompare.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas"/>
         <DCCReference Include="Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas"/>
         <DCCReference Include="Source\GeneratedFiles\Hosting\Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.pas"/>

@@ -19,6 +19,10 @@ type
     procedure EmptyValuesAreLeftOut;
     [Test]
     procedure BrokenSideAndLine;
+    /// <summary>Eine neue Unit hat keinen alten Stand: Alles darin ist neu, eine Klasse steht als Ganzes da; bei
+    /// einer entfernten umgekehrt.</summary>
+    [Test]
+    procedure MissingSideIsAllAddedOrRemoved;
   end;
 
 implementation
@@ -69,6 +73,17 @@ procedure TLspVersionTreeTests.BrokenSideAndLine;
 begin
   Assert.AreEqual('{"parsed":false,"side":"new","line":5}', Answer('    FA: Integer;', '    FA Integer;'));
   Assert.AreEqual('{"parsed":false,"side":"old","line":5}', Answer('    FA Integer;', '    FA: Integer;'));
+end;
+
+procedure TLspVersionTreeTests.MissingSideIsAllAddedOrRemoved;
+var
+  mAnswer: string;
+begin
+  mAnswer := TJsonBuild.TextAndFree(TLspVersionTree.Compare('', UnitOf('    FA: Integer;')));
+  Assert.Contains(mAnswer, '{"state":"added","kind":"type","owner":"TFoo","place":"interface","new":[4,6]}');
+  Assert.DoesNotContain(mAnswer, '"state":"same"');
+  mAnswer := TJsonBuild.TextAndFree(TLspVersionTree.Compare(UnitOf('    FA: Integer;'), ''));
+  Assert.Contains(mAnswer, '{"state":"removed","kind":"type","owner":"TFoo","place":"interface","old":[4,6]}');
 end;
 
 initialization

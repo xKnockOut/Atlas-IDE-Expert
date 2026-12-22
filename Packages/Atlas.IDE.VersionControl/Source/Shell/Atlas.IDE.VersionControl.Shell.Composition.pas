@@ -45,6 +45,8 @@ uses
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
+  Atlas.IDE.VersionControl.Shell.UnitCompare,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -95,6 +97,8 @@ begin
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Commit-Nachricht (#2587) und Fenster „Atlas-Commits aufteilen“ (#2589).
   TAtlasVcsShellCommits.Start(GScope, mVcs);
+  // Vergleich nach Klassen und Methoden (#2055): Fenster „Atlas-Vergleich“.
+  TAtlasVcsShellUnitCompare.Start(GScope, mVcs);
   // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
@@ -111,6 +115,7 @@ begin
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
+  TAtlasVcsShellUnitCompare.Stop;
   TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
@@ -143,6 +148,7 @@ begin
       TAtlasIdeGeneratedFiles.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
       TAtlasVcsShellCommits.ApplySettings;
+      TAtlasIdeUnitCompare.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
@@ -151,6 +157,7 @@ begin
       TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
       TAtlasVcsShellCommits.ThemeChanged;
+      TAtlasIdeUnitCompare.ThemeChanged;
     end;
 end;
 

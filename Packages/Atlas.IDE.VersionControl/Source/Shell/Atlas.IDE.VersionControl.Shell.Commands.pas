@@ -1,6 +1,6 @@
 ﻿/// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung: „Branch anlegen …“, „Branches anzeigen“,
-/// „Arbeitskopien“, „Commit-Nachricht vorschlagen“ und „Änderungen in Commits aufteilen“ für das aktive Projekt.
-/// </summary>
+/// „Arbeitskopien“, „Commit-Nachricht vorschlagen“, „Änderungen in Commits aufteilen“ und „Mit HEAD vergleichen (nach
+/// Methoden)“.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit
@@ -8,7 +8,9 @@
 /// sichtbar mit vcs.externals.show), „Commit-Nachricht vorschlagen“ und „… mit KI-Assistent verfeinern …“ (#2587,
 /// Atlas.CommitMessage, Atlas.CommitMessageRefine, letzterer nur mit KI-Anbieter; auch im Atlas-Menü) sowie
 /// „Änderungen in Commits aufteilen“ (#2589, Atlas.CommitSplit, sichtbar mit vcs.commitSplit; auch im Atlas-Menü und
-/// unter Ansicht › Atlas) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der
+/// unter Ansicht › Atlas) für die Arbeitskopie des aktiven Projekts. „Mit HEAD vergleichen (nach Methoden)“ (#2055,
+/// Atlas.CompareUnit, sichtbar mit vcs.structuredDiff; auch im Atlas-Menü) gilt der Unit im Editor, das Fenster dazu
+/// (Atlas.UnitCompare) steht unter Ansicht › Atlas. Base fragt die Befehle bei jedem Öffnen der
 /// Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts
 /// mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
@@ -28,6 +30,8 @@ type
     cCommitMessage = 'Atlas.CommitMessage';
     cCommitRefine = 'Atlas.CommitMessageRefine';
     cCommitSplit = 'Atlas.CommitSplit';
+    cCompareUnit = 'Atlas.CompareUnit';
+    cCompareWindow = 'Atlas.UnitCompare';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -45,6 +49,7 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -125,6 +130,21 @@ begin
   Result := TAtlasIdeCommitSplit.Enabled;
 end;
 
+procedure CompareUnit;
+begin
+  TAtlasIdeUnitCompare.CompareActive;
+end;
+
+procedure ShowCompare;
+begin
+  TAtlasIdeUnitCompare.ShowWindow;
+end;
+
+function CompareVisible: Boolean;
+begin
+  Result := TAtlasIdeUnitCompare.Enabled;
+end;
+
 /// <summary>Verfeinern nur mit eingerichtetem KI-Anbieter.</summary>
 function RefineVisible: Boolean;
 begin
@@ -193,14 +213,18 @@ begin
     Command(cCommitMessage, TAtlasVcsShellTextId.VcsCommitMessageCommand, Guarded(SuggestCommitMessage), nil),
     Command(cCommitRefine, TAtlasVcsShellTextId.VcsCommitRefineCommand, Guarded(RefineCommitMessage),
       RefineVisible),
-    Command(cCommitSplit, TAtlasVcsShellTextId.VcsCommitSplitCommand, Guarded(SplitChanges), SplitVisible)];
+    Command(cCommitSplit, TAtlasVcsShellTextId.VcsCommitSplitCommand, Guarded(SplitChanges), SplitVisible),
+    Command(cCompareUnit, TAtlasVcsShellTextId.VcsCompareCommand, Guarded(CompareUnit), CompareVisible),
+    Command(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle, Guarded(ShowCompare), CompareVisible)];
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := [AtlasMenuEntry(cBranches), AtlasMenuEntry(cCommitMessage), AtlasMenuEntry(cCommitRefine),
-    AtlasMenuEntry(cCommitSplit), ViewMenuEntry(cBranches, TAtlasVcsShellTextId.SettingsVcsBranchTitle),
-    ViewMenuEntry(cCommitSplit, TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle)];
+    AtlasMenuEntry(cCommitSplit), AtlasMenuEntry(cCompareUnit),
+    ViewMenuEntry(cBranches, TAtlasVcsShellTextId.SettingsVcsBranchTitle),
+    ViewMenuEntry(cCommitSplit, TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle),
+    ViewMenuEntry(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle)];
 end;
 
 end.

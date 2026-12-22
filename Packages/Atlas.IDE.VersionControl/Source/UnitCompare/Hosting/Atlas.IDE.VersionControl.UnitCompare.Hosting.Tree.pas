@@ -1,8 +1,8 @@
 ﻿/// <summary>Baum des Fensters „Atlas-Vergleich“ (#2055): Units, Klassen und ihre Mitglieder mit Zustand.</summary>
 /// <remarks>
 /// Zeigt die Zeilen aus TAtlasUnitCompareView; Data eines Knotens ist der Index seiner Zeile. Beim Neuaufbau (Filter,
-/// Aktualisieren, die nächste Unit eines Branchs ist verglichen) bleiben Auswahl und Aufklappzustand über den Schlüssel
-/// der Zeile. Hat noch niemand gewählt, steht die Auswahl auf der ersten Änderung. Von mehreren Units ist anfangs nur
+/// Aktualisieren, die nächste Unit eines Branchs ist verglichen) bleiben Auswahl, Aufklappzustand und Bildlauf über den
+/// Schlüssel der Zeile. Hat noch niemand gewählt, steht die Auswahl auf der ersten Änderung. Von mehreren Units ist anfangs nur
 /// die erste offen. Der Baum braucht zum Füllen ein Fenster.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Tree;
 
@@ -46,12 +46,20 @@ type
     FFilling: Boolean;
     /// <summary>Der Benutzer hat selbst gewählt.</summary>
     FTouched: Boolean;
+    /// <summary>Zeilen, Schlüssel und Farbtöne aus AView übernehmen.</summary>
+    procedure TakeRows(const AView: TAtlasUnitCompareView);
+    /// <summary>Knoten der Zeile ARow in ANodes wählen; -1: FirstRow.</summary>
+    procedure ShowRow(const ANodes: TArray<TTreeNode>; ARow: Integer);
     /// <summary>Knoten zu FRows mit den Texten aus AView anlegen.</summary>
     function AddNodes(const AView: TAtlasUnitCompareView): TArray<TTreeNode>;
     /// <summary>Zeilen auf- und zuklappen.</summary>
     procedure OpenNodes(const ANodes: TArray<TTreeNode>);
-    /// <summary>Zeile mit dem Schlüssel AKey wählen, sonst die erste Änderung, sonst die erste.</summary>
-    procedure Restore(const ANodes: TArray<TTreeNode>; const AKey: string);
+    /// <summary>Zeile mit dem Schlüssel AKey; -1 ohne.</summary>
+    function RowWithKey(const AKey: string): Integer;
+    /// <summary>Erste Änderung, sonst die erste Zeile.</summary>
+    function FirstRow: Integer;
+    /// <summary>Schlüssel der Zeile zu ANode; '' ohne oder solange niemand gewählt hat.</summary>
+    function KeyOf(ANode: TTreeNode): string;
     /// <summary>Index der Zeile zu ANode; -1 ohne.</summary>
     function RowOf(ANode: TTreeNode): Integer;
     /// <summary>Ist die Zeile ARow eine Änderung, zu der F7 und F8 springen?</summary>
@@ -90,7 +98,6 @@ type
 implementation
 
 uses
-  System.Math,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Theme.Service;
@@ -167,38 +174,79 @@ begin
   end;
 end;
 
-procedure TAtlasUnitCompareTree.Restore(const ANodes: TArray<TTreeNode>; const AKey: string);
+function TAtlasUnitCompareTree.RowWithKey(const AKey: string): Integer;
 var
-  mIndex, mSame, mChange: Integer;
+  mIndex: Integer;
 begin
-  mSame := -1;
-  mChange := -1;
-  for mIndex := High(FRows) downto 0 do
+  Result := -1;
+  for mIndex := High(FKeys) downto 0 do
   begin
     if FKeys[mIndex] = AKey then
     begin
-      mSame := mIndex;
+      Result := mIndex;
     end;
+  end;
+end;
+
+function TAtlasUnitCompareTree.FirstRow: Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 0;
+  for mIndex := High(FRows) downto 0 do
+  begin
     if IsChange(mIndex) then
     begin
-      mChange := mIndex;
+      Result := mIndex;
     end;
   end;
-  if mSame < 0 then
+end;
+
+procedure TAtlasUnitCompareTree.ShowRow(const ANodes: TArray<TTreeNode>; ARow: Integer);
+begin
+  if ANodes = nil then
   begin
-    mSame := Max(0, mChange);
+    Exit;
   end;
-  if ANodes <> nil then
+  if ARow >= 0 then
   begin
-    Select(ANodes[mSame]);
+    Select(ANodes[ARow]);
+  end
+  else
+  begin
+    Select(ANodes[FirstRow]);
+  end;
+end;
+
+function TAtlasUnitCompareTree.KeyOf(ANode: TTreeNode): string;
+begin
+  Result := '';
+  if FTouched and (RowOf(ANode) >= 0) then
+  begin
+    Result := FKeys[RowOf(ANode)];
+  end;
+end;
+
+procedure TAtlasUnitCompareTree.TakeRows(const AView: TAtlasUnitCompareView);
+var
+  mIndex: Integer;
+begin
+  FRows := AView.Rows;
+  FKeys := nil;
+  SetLength(FKeys, Length(FRows));
+  FTones := nil;
+  SetLength(FTones, Length(FRows));
+  for mIndex := 0 to High(FRows) do
+  begin
+    FKeys[mIndex] := TAtlasUnitCompareCells.RowKey(AView, FRows[mIndex]);
+    FTones[mIndex] := TAtlasUnitCompareCells.RowTone(AView, FRows[mIndex]);
   end;
 end;
 
 procedure TAtlasUnitCompareTree.Fill(const AView: TAtlasUnitCompareView);
 var
-  mKey: string;
+  mSelected, mTop: string;
   mNodes: TArray<TTreeNode>;
-  mIndex: Integer;
 begin
   FTree.HandleNeeded;
   if FStamp <> AView.Stamp then
@@ -207,31 +255,25 @@ begin
     FOpen.Clear;
     FStamp := AView.Stamp;
   end;
-  mKey := '';
-  mIndex := RowOf(FTree.Selected);
-  if FTouched and (mIndex >= 0) then
-  begin
-    mKey := FKeys[mIndex];
-  end;
+  mSelected := KeyOf(FTree.Selected);
+  mTop := KeyOf(FTree.TopItem);
   FFilling := True;
   FTree.Items.BeginUpdate;
   try
     FTree.Items.Clear;
-    FRows := AView.Rows;
-    FKeys := nil;
-    SetLength(FKeys, Length(FRows));
-    FTones := nil;
-    SetLength(FTones, Length(FRows));
-    for mIndex := 0 to High(FRows) do
-    begin
-      FKeys[mIndex] := TAtlasUnitCompareCells.RowKey(AView, FRows[mIndex]);
-      FTones[mIndex] := TAtlasUnitCompareCells.RowTone(AView, FRows[mIndex]);
-    end;
+    TakeRows(AView);
     mNodes := AddNodes(AView);
     OpenNodes(mNodes);
-    Restore(mNodes, mKey);
   finally
     FTree.Items.EndUpdate;
+  end;
+  try
+    ShowRow(mNodes, RowWithKey(mSelected));
+    if RowWithKey(mTop) >= 0 then
+    begin
+      FTree.TopItem := mNodes[RowWithKey(mTop)];
+    end;
+  finally
     FFilling := False;
   end;
 end;
