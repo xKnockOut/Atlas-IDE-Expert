@@ -1963,6 +1963,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackParse in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParse.pas',
   Atlas.IDE.Tracker.Issues.YouTrackBoards in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackBoards.pas',
   Atlas.IDE.Tracker.Issues.YouTrackReports in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackReports.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackReads in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackReads.pas',
   Atlas.IDE.Tracker.Issues.YouTrackReports.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackReports.Tests.pas',
   Atlas.IDE.Tracker.Issues.CommitHook in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommitHook.pas',
   Atlas.VersionControl.GitDir.Files in '..\Packages\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.Files.pas',

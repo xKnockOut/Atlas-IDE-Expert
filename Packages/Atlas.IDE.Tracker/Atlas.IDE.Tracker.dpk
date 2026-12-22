@@ -152,6 +152,7 @@ contains
   Atlas.IDE.Tracker.Issues.YouTrackParse in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParse.pas',
   Atlas.IDE.Tracker.Issues.YouTrackBoards in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackBoards.pas',
   Atlas.IDE.Tracker.Issues.YouTrackReports in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackReports.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackReads in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackReads.pas',
   Atlas.IDE.Tracker.Issues.CommitHook in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommitHook.pas',
   Atlas.IDE.Tracker.Issues.CurrentIssuePlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.CurrentIssuePlan.pas',
   Atlas.IDE.Tracker.Issues.KnownErrors in 'Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrors.pas',

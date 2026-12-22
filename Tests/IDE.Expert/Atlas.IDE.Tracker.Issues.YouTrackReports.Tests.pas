@@ -70,6 +70,10 @@ type
     /// <summary>Auch wenn YouTrack neu rechnen müsste, wird nichts gesendet, nur gelesen.</summary>
     [Test]
     procedure OnlyReads;
+    /// <summary>Der Anbieter YouTrack bietet den Bericht an und reicht die Anfrage weiter; GitHub kennt keinen.
+    /// </summary>
+    [Test]
+    procedure ProviderOffersSprintReports;
   end;
 
 implementation
@@ -82,6 +86,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.IDE.Tracker.Issues.YouTrackReports,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.Tests.Files,
   Atlas.Tests.TrackerPages;
 
@@ -415,6 +421,25 @@ begin
     Assert.AreEqual(0, mPages.Sends, mAnswer);
     Assert.AreEqual(ReferenceUrl + ' | ' + ReportUrl, mPages.Calls, mAnswer);
   end;
+end;
+
+procedure TAtlasYouTrackReportsTests.ProviderOffersSprintReports;
+var
+  mPages: TReportPages;
+  mTransport: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mReports: IAtlasTrackerSprintReports;
+begin
+  mPages := TReportPages.Create;
+  mTransport := mPages;
+  mPages.Answer(ReferenceUrl, Fixture('sprint-report-ref.json'));
+  mPages.Answer(ReportUrl, Fixture('report-burndown.json'));
+  mProvider := TAtlasYouTrackTracker.Create;
+  Assert.IsTrue(Supports(mProvider, IAtlasTrackerSprintReports, mReports));
+  Assert.IsTrue(mReports.SprintReport(RequestOf(mTransport), FReport));
+  Assert.IsTrue(FReport.Fits(cBoard, cSprint));
+  mProvider := TAtlasGitHubTracker.Create;
+  Assert.IsFalse(Supports(mProvider, IAtlasTrackerSprintReports), 'GitHub');
 end;
 
 initialization
