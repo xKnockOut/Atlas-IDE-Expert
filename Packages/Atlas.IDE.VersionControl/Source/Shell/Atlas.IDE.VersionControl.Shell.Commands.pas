@@ -1,6 +1,6 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Arbeitskopien, Formular vergleichen,
-/// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, mit
-/// ihren Menüeinträgen.</summary>
+/// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch,
+/// mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
@@ -8,9 +8,9 @@
 /// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
 /// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
 /// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
-/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Für den Block an der Cursorzeile gibt
-/// es „Inline-Diff“ (Atlas.InlineDiff, mit editor.gitInlineDiff), „Block zurücksetzen“ (Atlas.RevertChange) und „Block
-/// stagen“ (Atlas.StageChange, mit editor.gitStageHunks; alle #898). „Block beiseitelegen“
+/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Für den Block an der Cursorzeile
+/// gibt es „Inline-Diff“ (Atlas.InlineDiff, mit editor.gitInlineDiff), „Block zurücksetzen“ (Atlas.RevertChange) und
+/// „Block stagen“ (Atlas.StageChange, mit editor.gitStageHunks; alle #898). „Block beiseitelegen“
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
 /// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
 /// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. Base fragt Befehle und Einträge bei
@@ -256,7 +256,8 @@ end;
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
-    AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession), AtlasEntry(cRestoreSession),
+    AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
+    AtlasEntry(cRestoreSession),
     MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
     ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),

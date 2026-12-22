@@ -82,8 +82,8 @@ type
     /// <summary>Setzt den Block an der Cursorzeile zurück (#898); ohne Block eine Zeile in der Meldungsansicht.
     /// </summary>
     class procedure RevertAtCursor; static;
-    /// <summary>Nimmt den Block an der Cursorzeile in den Staging-Bereich auf (#898); geht das nicht, steht der Grund in
-    /// der Meldungsansicht.</summary>
+    /// <summary>Nimmt den Block an der Cursorzeile in den Staging-Bereich auf (#898); geht das nicht, steht der Grund
+    /// in der Meldungsansicht.</summary>
     class procedure StageAtCursor; static;
     /// <summary>Klappt den Block an der Cursorzeile auf oder zu (#898); ohne Block eine Zeile in der
     /// Meldungsansicht.</summary>
@@ -126,7 +126,6 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Elements,
@@ -201,9 +200,9 @@ type
     function CommitOf(AEntry, ALine: Integer): TAtlasBlameCommit;
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
-    /// <summary>Balken und Dreieck der Zeile zeichnen und die Marke für den Klick merken.</summary>
+    /// <summary>Balken und Dreieck der Zeile zeichnen; ARow bekommt die Fläche für den Klick.</summary>
     procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext; AMark: TAtlasLineMark;
-      AChange, ADeleted: Integer);
+      ADeleted: Integer; var ARow: TAtlasMarkRow);
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Zeigt die Zeile von AContext die Zeilenhistorie (Cursorzeile, aktueller Vergleich)?</summary>
@@ -212,8 +211,8 @@ type
     /// <summary>ACaption hinter das Zeilenende schreiben; liefert die belegte Fläche.</summary>
     function PaintBlame(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
       const ACaption, ALineText: string): TRect;
-    /// <summary>Marke unter X, Y, die noch dort steht (gleiche Datei, nicht gescrollt).</summary>
-    function MarkAt(AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
+    /// <summary>Marke unter X, Y im Editor AWnd, die noch dort steht (gleiche Datei, nicht gescrollt).</summary>
+    function MarkAt(AWnd: THandle; AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
     /// <summary>Cursor auf die nächste (AForward) bzw. vorige Änderung ab der Zeile AFrom (0-basiert); ein offener
     /// Inline-Diff zieht mit.</summary>
     procedure GoFrom(AFrom: Integer; AForward: Boolean);
@@ -256,11 +255,8 @@ begin
 end;
 
 function Active: Boolean;
-var
-  mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasSettings.Current;
-  Result := (Plan <> nil) and Plan.Active(mSettings.GitGutter, mSettings.GitBlame,
+  Result := (Plan <> nil) and Plan.Active(TAtlasSettings.Current.GitGutter, TAtlasSettings.Current.GitBlame,
     TAtlasGuard.Disabled(TAtlasFeature.LineChanges));
 end;
 
@@ -403,13 +399,11 @@ end;
 
 procedure TLineChangesState.Tick(Sender: TObject);
 var
-  mSettings: TAtlasPluginSettings;
   mView: IOTAEditView;
 begin
   try
-    mSettings := TAtlasSettings.Current;
-    FGutterOn := mSettings.GitGutter;
-    FBlameOn := mSettings.GitBlame;
+    FGutterOn := TAtlasSettings.Current.GitGutter;
+    FBlameOn := TAtlasSettings.Current.GitBlame;
     mView := TAtlasEditorBuffer.TopView;
     if (mView = nil) or (mView.Buffer = nil) or (mView.Buffer.FileName = '') then
     begin
@@ -583,11 +577,42 @@ begin
   Result.Line := ALine;
 end;
 
+/// <summary>Fenster des Editors, der AContext zeichnet; 0 ohne.</summary>
+function EditorWnd(const AContext: INTACodeEditorPaintContext): THandle;
+begin
+  Result := 0;
+  if AContext.EditControl <> nil then
+  begin
+    Result := AContext.EditControl.Handle;
+  end;
+end;
+
+/// <summary>Marke der Änderung AChange in der Rinnenzeile ARect von AContext.</summary>
+function RowOf(const AContext: INTACodeEditorPaintContext; const ARect: TRect; AChange: Integer): TAtlasMarkRow;
+begin
+  Result := Default(TAtlasMarkRow);
+  Result.FileName := AContext.FileName;
+  Result.Line := AContext.LogicalLineNum - 1;
+  Result.Change := AChange;
+  Result.Rect := ARect;
+  Result.TopRow := AContext.EditView.TopRow;
+  if AContext.LineState <> nil then
+  begin
+    Result.Code := AContext.LineState.CodeRect;
+  end;
+  if AContext.EditorState <> nil then
+  begin
+    Result.TextLeft := AContext.EditorState.GetCharacterPosPx(1, AContext.EditorLineNum).Left;
+  end;
+  Result.Wnd := EditorWnd(AContext);
+end;
+
 procedure TLineChangesState.PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mLine, mIndex, mDeleted: Integer;
   mMark: TAtlasLineMark;
+  mRow: TAtlasMarkRow;
 begin
   if BeforeEvent or (Stage <> High(TPaintGutterStage)) or (Context = nil) or (Context.EditView = nil) then
   begin
@@ -604,13 +629,22 @@ begin
     mDeleted := TAtlasLineChanges.DeletedAt(FData.Changes, mLine, Length(FData.Lines));
     if (mMark = TAtlasLineMark.None) and (mDeleted < 0) then
     begin
-      FRows.Remove(Context.EditorLineNum);
-    end
-    // In .atlas für diese Datei ausgeblendet (#628).
-    else if not ElementHidden(TAtlasDrawnElement.GitGutter, Context.FileName) then
-    begin
-      PaintMarks(Rect, Context, mMark, mIndex, mDeleted);
+      FRows.Remove(EditorWnd(Context), Context.EditorLineNum);
+      Exit;
     end;
+    if mMark = TAtlasLineMark.None then
+    begin
+      mIndex := mDeleted;
+    end;
+    mRow := RowOf(Context, Rect, mIndex);
+    // In .atlas für diese Datei ausgeblendet (#628): Der Inline-Diff am Cursor braucht trotzdem die Lage.
+    mRow.Hidden := ElementHidden(TAtlasDrawnElement.GitGutter, Context.FileName);
+    if not mRow.Hidden then
+    begin
+      PaintMarks(Rect, Context, mMark, mDeleted, mRow);
+    end;
+    FRows.Put(Context.EditorLineNum, mRow);
+    FInline.RowPainted(mRow);
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do
@@ -618,60 +652,31 @@ begin
   end;
 end;
 
-/// <summary>Marke der Änderung AChange in der Rinnenzeile ARect von AContext, gezeichnet als ABar.</summary>
-function RowOf(const AContext: INTACodeEditorPaintContext; const ARect, ABar: TRect;
-  AChange: Integer): TAtlasMarkRow;
-begin
-  Result := Default(TAtlasMarkRow);
-  Result.FileName := AContext.FileName;
-  Result.Line := AContext.LogicalLineNum - 1;
-  Result.Change := AChange;
-  // Etwas breiter als gezeichnet, damit der Klick leicht trifft.
-  Result.Rect := TRect.Create(ABar.Left - 2, ARect.Top, ABar.Right + 2, ARect.Bottom);
-  Result.TopRow := AContext.EditView.TopRow;
-  if AContext.LineState <> nil then
-  begin
-    Result.Code := AContext.LineState.CodeRect;
-  end;
-  Result.TextLeft := AContext.EditorState.GetCharacterPosPx(1, AContext.EditorLineNum).Left;
-  if AContext.EditControl <> nil then
-  begin
-    Result.Wnd := AContext.EditControl.Handle;
-  end;
-end;
-
 procedure TLineChangesState.PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-  AMark: TAtlasLineMark; AChange, ADeleted: Integer);
+  AMark: TAtlasLineMark; ADeleted: Integer; var ARow: TAtlasMarkRow);
 var
   mMarks: TAtlasLineMarkPaint;
   mBar: TRect;
-  mRow: TAtlasMarkRow;
   mLineText: string;
-  mChange: Integer;
 begin
-  mChange := AChange;
-  if (ADeleted >= 0) and (AMark = TAtlasLineMark.None) then
-  begin
-    mChange := ADeleted;
-  end;
   mMarks.Mark := AMark;
-  mMarks.Staged := FData.Staged(mChange);
+  mMarks.Staged := FData.Compared.InIndex(ARow.Change);
   mMarks.Deleted := ADeleted >= 0;
   mMarks.AtEnd := (ADeleted >= 0) and (FData.Changes[ADeleted].Line >= Length(FData.Lines));
   mMarks.BarWidth := Plan.BarWidth(ARect.Height);
   mMarks.DeletedSize := Plan.DeletedSize(ARect.Height);
   mBar := TAtlasLineChangesPaint.PaintMarks(AContext.Canvas.Handle, ARect,
     TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Left + 1, ARect.Top + 1), mMarks);
-  mRow := RowOf(AContext, ARect, mBar, mChange);
-  FRows.Put(AContext.EditorLineNum, mRow);
-  FInline.RowPainted(mRow);
+  // Etwas breiter als gezeichnet, damit der Klick leicht trifft.
+  ARow.Rect.Left := mBar.Left - 2;
+  ARow.Rect.Right := mBar.Right + 2;
   mLineText := '';
   if AContext.LineState <> nil then
   begin
     mLineText := AContext.LineState.Text;
   end;
   ElementPainted(TAtlasHideTarget.Create(TAtlasDrawnElement.GitGutter, AContext.FileName,
-    mRow.Line, mLineText), mRow.Rect, mRow.TopRow, ARect.Height);
+    ARow.Line, mLineText), ARow.Rect, ARow.TopRow, ARect.Height);
 end;
 
 procedure TLineChangesState.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
@@ -705,11 +710,7 @@ begin
     FBlame.Entry := mEntry;
     FBlame.Unsaved := mUnsaved;
     FBlame.Line := Context.LogicalLineNum - 1;
-    FBlame.Wnd := 0;
-    if Context.EditControl <> nil then
-    begin
-      FBlame.Wnd := Context.EditControl.Handle;
-    end;
+    FBlame.Wnd := EditorWnd(Context);
     ElementPainted(TAtlasHideTarget.Create(TAtlasDrawnElement.GitBlame, Context.FileName,
       FBlame.Line, mLineText), FBlame.Rect, FBlame.TopRow, Rect.Height);
   except
@@ -754,7 +755,7 @@ begin
   TAtlasLineTail.Finish(Self, mKey, Result.Right);
 end;
 
-function TLineChangesState.MarkAt(AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
+function TLineChangesState.MarkAt(AWnd: THandle; AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
 var
   mView: IOTAEditView;
 begin
@@ -766,7 +767,7 @@ begin
     Exit;
   end;
   // Nur, wenn die Marke noch dort steht: gleiche Datei, nicht gescrollt.
-  Result := FRows.At(AX, AY, ARow) and Plan.MarkStillThere(ARow.FileName, mView.Buffer.FileName, ARow.TopRow,
+  Result := FRows.At(AWnd, AX, AY, ARow) and Plan.MarkStillThere(ARow.FileName, mView.Buffer.FileName, ARow.TopRow,
     mView.TopRow, ARow.Change, High(FData.Changes));
 end;
 
@@ -816,7 +817,7 @@ begin
     HideTip;
     FHovering := False;
     if not Plan.OpensChange(Button = mbLeft, Shift * [ssShift, ssCtrl, ssAlt] <> [], FGutterOn,
-      FData.Fresh) or not MarkAt(X, Y, mRow) then
+      FData.Fresh) or not MarkAt(Editor.Handle, X, Y, mRow) then
     begin
       Exit;
     end;

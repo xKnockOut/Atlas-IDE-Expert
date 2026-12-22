@@ -110,7 +110,7 @@ begin
   begin
     Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.Shelve);
   end;
-  if FData.Stageable(AChange) then
+  if FData.Compared.Stageable(AChange) then
   begin
     Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.Stage);
   end;
@@ -150,7 +150,7 @@ var
   mEdit: TAtlasLineEdit;
   mError: string;
 begin
-  mEdit := TAtlasLineChanges.Revert(FData.Changes[AChange], FData.Lines, FData.LineBreak);
+  mEdit := TAtlasLineChanges.Revert(FData.Changes[AChange], FData.Lines, FData.Compared.LineBreak);
   // Ein Rückgängig-Schritt im Puffer (#397); Strg+Z stellt die Änderung wieder her.
   mError := FServices.CodeEdits.Apply(TAtlasLineEdits.InFile(FData.FileName, mEdit), TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.ChangeRevertAction)).Error;
@@ -181,12 +181,12 @@ var
   mGen: Integer;
   mOutcome: TAtlasStageOutcome;
 begin
-  if FData.Staged(AChange) then
+  if FData.Compared.InIndex(AChange) then
   begin
     ReportStage(TAtlasStageOutcome.UpToDate, FServices.Message);
     Exit;
   end;
-  if not FData.Stageable(AChange) then
+  if not FData.Compared.Stageable(AChange) then
   begin
     FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.StageNotHere));
     Exit;
@@ -195,7 +195,7 @@ begin
   mData := FData;
   mVcs := FData.Vcs;
   mFileName := FData.FileName;
-  mDiff := FData.Diff;
+  mDiff := FData.Compared.Diff;
   mGen := TAtlasIdeLineChangesData.Generation;
   mOutcome := TAtlasStageOutcome.Failed;
   if not mServices.Vcs.Run(

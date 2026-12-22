@@ -1,9 +1,9 @@
 ﻿/// <summary>Gezeichnete Marken der Rinne je Editorzeile: Treffer eines Klicks und sichtbare Zeilen eines
 /// Blocks.</summary>
 /// <remarks>
-/// Marken der Änderungen (#507) an ihrer Stelle im Editor: gemerkt beim Zeichnen, gefragt beim Klick und für die Lage des
-/// Inline-Diffs (#898). Eine Marke gilt nur, solange die oberste Zeile dieselbe ist wie beim Zeichnen; nach dem Bildlauf
-/// zeichnet die IDE jede sichtbare Zeile neu. Ohne VCL und Open Tools API. Nur im Hauptthread.</remarks>
+/// Marken der Änderungen (#507) an ihrer Stelle im Editor: gemerkt beim Zeichnen, gefragt beim Klick und für die Lage
+/// des Inline-Diffs (#898). Eine Marke gilt nur, solange die oberste Zeile dieselbe ist wie beim Zeichnen; nach dem
+/// Bildlauf zeichnet die IDE jede sichtbare Zeile neu. Ohne VCL und Open Tools API. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows;
 
 interface
@@ -30,6 +30,8 @@ type
     TextLeft: Integer;
     /// <summary>Fenster des Editors.</summary>
     Wnd: THandle;
+    /// <summary>Für die Datei ausgeblendet: nur für die Lage des Blocks, ohne Klick.</summary>
+    Hidden: Boolean;
   end;
 
   /// <summary>Sichtbare Zeilen eines Blocks im Editor.</summary>
@@ -48,26 +50,29 @@ type
     function SameAs(const AOther: TAtlasMarkBlock): Boolean;
   end;
 
-  /// <summary>Marken je Editorzeile.</summary>
+  /// <summary>Marken je Editor und Editorzeile; dieselbe Datei kann in mehreren Editoren stehen.</summary>
   TAtlasLineMarkRows = class
   private
-    FItems: TDictionary<Integer, TAtlasMarkRow>;
+    /// <summary>Schlüssel aus KeyOf.</summary>
+    FItems: TDictionary<Int64, TAtlasMarkRow>;
+    /// <summary>Schlüssel der Editorzeile AEditorLine im Fenster AWnd.</summary>
+    class function KeyOf(AWnd: THandle; AEditorLine: Integer): Int64; static;
   public
     /// <summary>Ohne Marken.</summary>
     constructor Create;
     /// <inheritdoc/>
     destructor Destroy; override;
-    /// <summary>Merkt die Marke ARow der Editorzeile AEditorLine; ersetzt die vorige.</summary>
+    /// <summary>Merkt die Marke ARow der Editorzeile AEditorLine von ARow.Wnd; ersetzt die vorige.</summary>
     procedure Put(AEditorLine: Integer; const ARow: TAtlasMarkRow);
-    /// <summary>Die Editorzeile AEditorLine hat keine Marke mehr.</summary>
-    procedure Remove(AEditorLine: Integer);
+    /// <summary>Die Editorzeile AEditorLine von AWnd hat keine Marke mehr.</summary>
+    procedure Remove(AWnd: THandle; AEditorLine: Integer);
     /// <summary>Vergisst alle Marken.</summary>
     procedure Clear;
-    /// <summary>Marke unter AX, AY; False ohne.</summary>
-    function At(AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
-    /// <summary>Sichtbare Zeilen der Änderung AChange, solange ATopRow die oberste Zeile ist; False, wenn keine im Bild
-    /// ist.</summary>
-    function Block(AChange, ATopRow: Integer; out ABlock: TAtlasMarkBlock): Boolean;
+    /// <summary>Marke unter AX, AY im Fenster AWnd; False ohne.</summary>
+    function At(AWnd: THandle; AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
+    /// <summary>Sichtbare Zeilen der Änderung AChange im Editor AWnd, solange ATopRow seine oberste Zeile ist; ohne
+    /// Marken in AWnd die eines anderen Editors. False, wenn keine im Bild ist.</summary>
+    function Block(AWnd: THandle; AChange, ATopRow: Integer; out ABlock: TAtlasMarkBlock): Boolean;
   end;
 
 implementation
@@ -89,7 +94,7 @@ end;
 constructor TAtlasLineMarkRows.Create;
 begin
   inherited Create;
-  FItems := TDictionary<Integer, TAtlasMarkRow>.Create;
+  FItems := TDictionary<Int64, TAtlasMarkRow>.Create;
 end;
 
 destructor TAtlasLineMarkRows.Destroy;
@@ -98,14 +103,22 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasLineMarkRows.Put(AEditorLine: Integer; const ARow: TAtlasMarkRow);
+class function TAtlasLineMarkRows.KeyOf(AWnd: THandle; AEditorLine: Integer): Int64;
+const
+  cLineBits = 32;
 begin
-  FItems.AddOrSetValue(AEditorLine, ARow);
+  // Fensterhandles haben auch unter Win64 nur 32 gültige Bit.
+  Result := (Int64(AWnd and High(Cardinal)) shl cLineBits) or Cardinal(AEditorLine);
 end;
 
-procedure TAtlasLineMarkRows.Remove(AEditorLine: Integer);
+procedure TAtlasLineMarkRows.Put(AEditorLine: Integer; const ARow: TAtlasMarkRow);
 begin
-  FItems.Remove(AEditorLine);
+  FItems.AddOrSetValue(KeyOf(ARow.Wnd, AEditorLine), ARow);
+end;
+
+procedure TAtlasLineMarkRows.Remove(AWnd: THandle; AEditorLine: Integer);
+begin
+  FItems.Remove(KeyOf(AWnd, AEditorLine));
 end;
 
 procedure TAtlasLineMarkRows.Clear;
@@ -113,7 +126,7 @@ begin
   FItems.Clear;
 end;
 
-function TAtlasLineMarkRows.At(AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
+function TAtlasLineMarkRows.At(AWnd: THandle; AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
 var
   mRow: TAtlasMarkRow;
 begin
@@ -121,7 +134,7 @@ begin
   Result := False;
   for mRow in FItems.Values do
   begin
-    if not Result and mRow.Rect.Contains(Point(AX, AY)) then
+    if not Result and (mRow.Wnd = AWnd) and not mRow.Hidden and mRow.Rect.Contains(Point(AX, AY)) then
     begin
       ARow := mRow;
       Result := True;
@@ -129,15 +142,25 @@ begin
   end;
 end;
 
-function TAtlasLineMarkRows.Block(AChange, ATopRow: Integer; out ABlock: TAtlasMarkBlock): Boolean;
+function TAtlasLineMarkRows.Block(AWnd: THandle; AChange, ATopRow: Integer; out ABlock: TAtlasMarkBlock): Boolean;
 var
   mRow: TAtlasMarkRow;
+  mWnd: THandle;
 begin
+  mWnd := 0;
+  for mRow in FItems.Values do
+  begin
+    if (mRow.Change = AChange) and (mRow.TopRow = ATopRow) and
+      ((mWnd = 0) or (mRow.Wnd = AWnd) or ((mWnd <> AWnd) and (mRow.Wnd < mWnd))) then
+    begin
+      mWnd := mRow.Wnd;
+    end;
+  end;
   ABlock := Default(TAtlasMarkBlock);
   Result := False;
   for mRow in FItems.Values do
   begin
-    if (mRow.Change = AChange) and (mRow.TopRow = ATopRow) then
+    if (mRow.Change = AChange) and (mRow.TopRow = ATopRow) and (mRow.Wnd = mWnd) then
     begin
       if not Result then
       begin

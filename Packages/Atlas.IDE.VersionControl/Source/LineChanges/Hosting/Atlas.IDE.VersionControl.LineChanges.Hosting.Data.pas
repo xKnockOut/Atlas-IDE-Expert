@@ -28,6 +28,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Compared,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
 
 type
@@ -90,19 +91,6 @@ type
 
   TAtlasIdeLineChangesData = class
   private type
-    /// <summary>Ergebnis des letzten Vergleichs und der Text, zu dem es gehört.</summary>
-    TDiff = record
-      Text: string;
-      Busy: Boolean;
-      /// <summary>Zeilen im Stand des Repositorys.</summary>
-      Old: TArray<string>;
-      Lines: TArray<string>;
-      LineBreak: string;
-      Changes: TAtlasLineChangeList;
-      /// <summary>Je Änderung: Steht sie schon im Staging-Bereich? Leer ohne Staging-Bereich.</summary>
-      Staged: TArray<Boolean>;
-      Shown: Boolean;
-    end;
     /// <summary>Zeilenhistorie der Datei auf der Platte und ihre Zuordnung zum Puffer.</summary>
     TBlame = record
       Lines: TArray<TAtlasVcsBlameLine>;
@@ -126,7 +114,7 @@ type
     FStagingMarker: string;
     FDiskAge: TDateTime;
     FHead: TAtlasLineHead;
-    FDiff: TDiff;
+    FDiff: TAtlasComparedLines;
     FBlame: TBlame;
     // Ganze Nachrichten je Revision (#1275).
     FMessages: TDictionary<string, string>;
@@ -166,6 +154,8 @@ type
     function Track(const AView: IOTAEditView; AGutterOn, ABlameOn: Boolean): Boolean;
     /// <summary>Gehört der letzte Vergleich zum Text im Puffer?</summary>
     function Fresh: Boolean;
+    /// <summary>Läuft der Vergleich zum selben Text neu? Bis er fertig ist, stehen die Blöcke noch dort.</summary>
+    function Pending: Boolean;
     /// <summary>Text der Randanzeige für Pufferzeile ABufferLine; AEntry: Eintrag von blame (-1 ohne), AUnsaved:
     /// Zeile nicht gespeichert.</summary>
     function BlameCaption(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): string;
@@ -179,23 +169,16 @@ type
     function Entry(AIndex: Integer): TAtlasVcsBlameLine;
     /// <summary>Art der Arbeitskopie; None ohne.</summary>
     function VcsKind: TAtlasVcsKind;
-    /// <summary>Steht die Änderung AChange schon ganz im Staging-Bereich (#898)?</summary>
-    function Staged(AChange: Integer): Boolean;
-    /// <summary>Lässt sich die Änderung AChange stagen: Git, Vergleich mit der Arbeitskopie, eingeschaltet und noch
-    /// nicht im Staging-Bereich?</summary>
-    function Stageable(AChange: Integer): Boolean;
-    /// <summary>Letzter Vergleich.</summary>
-    function Diff: TAtlasLineDiff;
     /// <summary>Arbeitskopie der beobachteten Datei; nil ohne.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Beobachtete Datei; '' vor Start.</summary>
     property FileName: string read FFileName;
+    /// <summary>Letzter Vergleich.</summary>
+    property Compared: TAtlasComparedLines read FDiff;
     /// <summary>Änderungen des letzten Vergleichs.</summary>
     property Changes: TAtlasLineChangeList read FDiff.Changes;
     /// <summary>Zeilen des Puffers beim letzten Vergleich.</summary>
     property Lines: TArray<string> read FDiff.Lines;
-    /// <summary>Zeilenende des Puffers beim letzten Vergleich.</summary>
-    property LineBreak: string read FDiff.LineBreak;
     /// <summary>Stand in der Vergleichsbasis (#898).</summary>
     property Head: TAtlasLineHead read FHead;
     /// <summary>blame ist geladen.</summary>
@@ -355,7 +338,7 @@ begin
   begin
     LoadBlame;
   end;
-  if FHooks.Plan.ComparesNow(FHead.Ok, FDiff.Busy, FText, FDiff.Text, FChangedAt,
+  if FHooks.Plan.ComparesNow(FHead.Ok, FDiff.Busy, FText, FDiff.UsableText, FChangedAt,
     TThread.GetTickCount64) then
   begin
     Compare;
@@ -364,7 +347,7 @@ end;
 
 procedure TAtlasIdeLineChangesData.HeadLoaded;
 begin
-  FDiff.Text := '';
+  FDiff.Stale := True;
   FDiff.Changes := nil;
   FDiff.Staged := nil;
   if not FHead.Ok and FDiff.Shown then
@@ -442,7 +425,7 @@ begin
     FMessages.AddOrSetValue(mMessage.Revision, mMessage.Message);
   end;
   // Zuordnung Platte → Puffer beim nächsten Vergleich neu.
-  FDiff.Text := '';
+  FDiff.Stale := True;
   FBlame.DiskHunks := nil;
 end;
 
@@ -494,6 +477,7 @@ begin
       end;
       FDiff.Busy := False;
       FDiff.Text := mText;
+      FDiff.Stale := False;
       FDiff.Old := mHead;
       FDiff.Lines := mLines;
       if mLineBreak = '' then
@@ -535,7 +519,7 @@ begin
   FStagingMarker := '';
   FDiskAge := 0;
   FHead.Reset;
-  FDiff := Default(TDiff);
+  FDiff := Default(TAtlasComparedLines);
   FBlame := Default(TBlame);
   FMessages.Clear;
   if mShown then
@@ -581,24 +565,12 @@ end;
 
 function TAtlasIdeLineChangesData.Fresh: Boolean;
 begin
-  Result := FHooks.Plan.Fresh(FHead.Ok, FDiff.Text, FText, FDiff.Lines <> nil);
+  Result := FHooks.Plan.Fresh(FHead.Ok, FDiff.UsableText, FText, FDiff.Lines <> nil);
 end;
 
-function TAtlasIdeLineChangesData.Staged(AChange: Integer): Boolean;
+function TAtlasIdeLineChangesData.Pending: Boolean;
 begin
-  Result := (AChange >= 0) and (AChange <= High(FDiff.Staged)) and FDiff.Staged[AChange];
-end;
-
-function TAtlasIdeLineChangesData.Stageable(AChange: Integer): Boolean;
-begin
-  Result := (AChange >= 0) and (AChange <= High(FDiff.Staged)) and not FDiff.Staged[AChange];
-end;
-
-function TAtlasIdeLineChangesData.Diff: TAtlasLineDiff;
-begin
-  Result.Old := FDiff.Old;
-  Result.New := FDiff.Lines;
-  Result.Changes := FDiff.Changes;
+  Result := FHead.Ok and FDiff.Pending(FText);
 end;
 
 function TAtlasIdeLineChangesData.BlameCaption(ABufferLine: Integer; out AEntry: Integer;

@@ -47,8 +47,8 @@ uses
   Atlas.Plugin.Files.EncodingDefault;
 
 const
-  /// <summary>Ergebnis, wenn der Patch steht (dann entscheidet git), schon alles da ist oder die Kodierung nicht reicht.
-  /// </summary>
+  /// <summary>Ergebnis, wenn der Patch steht (dann entscheidet git), schon alles da ist oder die Kodierung nicht
+  /// reicht.</summary>
   cOutcomes: array[TAtlasStageFit] of TAtlasStageOutcome = (TAtlasStageOutcome.Failed, TAtlasStageOutcome.UpToDate,
     TAtlasStageOutcome.Unencodable, TAtlasStageOutcome.Mixed);
 

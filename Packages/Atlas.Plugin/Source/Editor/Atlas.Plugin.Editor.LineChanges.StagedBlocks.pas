@@ -2,14 +2,14 @@
 /// <remarks>
 /// Drei Stände (#898): Repository, Puffer und Staging-Bereich. Ein Block ist der Unterschied zwischen Repository und
 /// Puffer; gesucht ist seine Stelle im Staging-Bereich und ob er dort schon steht. Ein Vergleich zwischen Puffer und
-/// Staging-Bereich genügt dafür nicht: Stehen gleiche Zeilen beieinander (Leerzeilen, "end;"), legt er dieselbe Änderung
-/// an eine andere Stelle, und der Block gälte als gestaged.
-/// - Meistens besteht der Staging-Bereich nur aus dem Repository und ganzen Blöcken. Dann sagt die Zusammensetzung genau,
-///   welche es sind (TComposition).
+/// Staging-Bereich genügt dafür nicht: Stehen gleiche Zeilen beieinander (Leerzeilen, "end;"), legt er dieselbe
+/// Änderung an eine andere Stelle, und der Block gälte als gestaged.
+/// - Meistens besteht der Staging-Bereich nur aus dem Repository und ganzen Blöcken. Dann sagt die Zusammensetzung
+///   genau, welche es sind (TComposition).
 /// - Sonst, etwa wenn ein Block nach dem Stagen weiter bearbeitet wurde, ordnet der Vergleich mit dem Repository die
 ///   Blöcke zu (TPlacement).
-/// - Enthält der Staging-Bereich an der Stelle mehr als den Block, ist die Stelle vermischt (Mixed). Dann bleibt er, wie
-///   er ist, statt etwas anderes mitzunehmen.
+/// - Enthält der Staging-Bereich an der Stelle mehr als den Block, ist die Stelle vermischt (Mixed). Dann bleibt er,
+///   wie er ist, statt etwas anderes mitzunehmen.
 /// Zeilen sind 0-basiert.</remarks>
 unit Atlas.Plugin.Editor.LineChanges.StagedBlocks;
 
@@ -124,8 +124,8 @@ begin
   end;
 end;
 
-/// <summary>Berühren sich die Bereiche ALow bis AHigh und AOtherLow bis AOtherHigh (Ende ausschließlich)? Ein leerer liegt
-/// zwischen zwei Zeilen und gehört zu beiden Nachbarn.</summary>
+/// <summary>Berühren sich die Bereiche ALow bis AHigh und AOtherLow bis AOtherHigh (Ende ausschließlich)? Ein leerer
+/// liegt zwischen zwei Zeilen und gehört zu beiden Nachbarn.</summary>
 function Touches(ALow, AHigh, AOtherLow, AOtherHigh: Integer): Boolean;
 begin
   if (ALow = AHigh) or (AOtherLow = AOtherHigh) then

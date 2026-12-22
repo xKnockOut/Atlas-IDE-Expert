@@ -29,6 +29,8 @@ type
     [Test]
     procedure TooManyLinesAreCappedInTheBiggerRoom;
     [Test]
+    procedure WindowStaysAboveTheLowerEdge;
+    [Test]
     procedure AtMostTheLimitOfLines;
     [Test]
     procedure AddedBlockShowsOnlyTheHeader;
@@ -153,6 +155,12 @@ begin
     TAtlasInlineDiffPlan.Place(Room(200, 500, 12)));
   // Ohne jeden Platz bleibt eine Zeile, vom oberen Rand an.
   CheckPlace(TRect.Create(cLeft, 0, cRight, cHeader + cRow), 1, TAtlasInlineDiffPlan.Place(Room(0, cBottom, 12)));
+end;
+
+procedure TAtlasInlineDiffPlanTests.WindowStaysAboveTheLowerEdge;
+begin
+  // Der Block beginnt unter dem Rand (die unterste Zeile ist nur angeschnitten).
+  Assert.AreEqual(cBottom, TAtlasInlineDiffPlan.Place(Room(cBottom + 40, cBottom + 60, 2)).Bounds.Bottom);
 end;
 
 procedure TAtlasInlineDiffPlanTests.AtMostTheLimitOfLines;

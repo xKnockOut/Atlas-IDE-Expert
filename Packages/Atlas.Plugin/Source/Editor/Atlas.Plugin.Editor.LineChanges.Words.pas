@@ -39,8 +39,8 @@ type
     /// Hauptthread.</summary>
     cMaxLines = 200;
   public
-    /// <summary>Geänderte Stellen von AOld nach ANew; leer, wenn eine Seite keine Zeilen hat, zu groß ist oder beide kein
-    /// Wort gemeinsam haben.</summary>
+    /// <summary>Geänderte Stellen von AOld nach ANew; leer, wenn eine Seite keine Zeilen hat, der Block zu groß ist
+    /// oder beide kein Wort gemeinsam haben.</summary>
     class function Compare(const AOld, ANew: TArray<string>): TAtlasWordChanges; static;
     /// <summary>Stellen aus ARanges in der Zeile ALine.</summary>
     class function OnLine(const ARanges: TAtlasWordRanges; ALine: Integer): TAtlasWordRanges; static;
@@ -204,6 +204,14 @@ begin
   end;
 end;
 
+/// <summary>Nahm der Vergleich alles zwischen gleichem Anfang und Ende als einen Block AHunks, weil es für den genauen
+/// Vergleich zu viel ist?</summary>
+function TooManyTokens(const AHunks: TArray<TTextLineHunk>): Boolean;
+begin
+  Result := (Length(AHunks) = 1) and
+    (Int64(AHunks[0].OldCount + 1) * (AHunks[0].NewCount + 1) > TTextDiff.cMaxCells);
+end;
+
 { TAtlasWordDiff }
 
 class function TAtlasWordDiff.Compare(const AOld, ANew: TArray<string>): TAtlasWordChanges;
@@ -220,7 +228,7 @@ begin
   mOld := Tokenize(AOld);
   mNew := Tokenize(ANew);
   mHunks := TTextDiff.Hunks(TextsOf(mOld), TextsOf(mNew));
-  if not SharesWord(mOld, mHunks) then
+  if TooManyTokens(mHunks) or not SharesWord(mOld, mHunks) then
   begin
     Exit;
   end;

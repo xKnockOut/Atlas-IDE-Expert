@@ -29,6 +29,12 @@ type
     procedure ScrollingStopsAtBothEnds;
     [Test]
     procedure NewContentStartsAtTheTop;
+    /// <summary>Kleine Schritte (Touchpad) sammeln sich, bis eine Zeile voll ist.</summary>
+    [Test]
+    procedure SmallWheelStepsAddUp;
+    /// <summary>Windows-Einstellung „eine Bildschirmseite“.</summary>
+    [Test]
+    procedure WheelByPages;
     [Test]
     procedure NoPartWithoutHeader;
   end;
@@ -36,6 +42,7 @@ type
 implementation
 
 uses
+  Winapi.Windows,
   System.Types,
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan;
 
@@ -116,6 +123,29 @@ begin
   FWindow.ScrollRows(5);
   Load(10, nil);
   Assert.AreEqual(0, FWindow.TopRow);
+end;
+
+procedure TAtlasInlineDiffWindowTests.SmallWheelStepsAddUp;
+var
+  mStep: Integer;
+begin
+  Load(20, nil);
+  Show(4);
+  for mStep := 1 to 4 do
+  begin
+    FWindow.ScrollWheel(-WHEEL_DELTA div 4, 3);
+  end;
+  Assert.AreEqual(3, FWindow.TopRow);
+  FWindow.ScrollWheel(WHEEL_DELTA, 3);
+  Assert.AreEqual(0, FWindow.TopRow);
+end;
+
+procedure TAtlasInlineDiffWindowTests.WheelByPages;
+begin
+  Load(20, nil);
+  Show(4);
+  FWindow.ScrollWheel(-WHEEL_DELTA, -1);
+  Assert.AreEqual(4, FWindow.TopRow);
 end;
 
 procedure TAtlasInlineDiffWindowTests.NoPartWithoutHeader;

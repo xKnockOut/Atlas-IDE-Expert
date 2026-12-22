@@ -3,8 +3,9 @@
 /// <remarks>
 /// Das Fenster des Inline-Diffs steht im Editor am Block, ohne ihm den Fokus zu nehmen (TAtlasPopupWindow). Die alten
 /// Zeilen stehen Spalte unter Spalte zum Text im Editor, in der Editorschrift mit Syntaxfarben auf rotem Grund,
-/// geänderte Wörter kräftiger. Die Basis und die Befehle in der Kopfzeile sind Links und melden sich mit ihrer Nummer an
-/// OnPart. Passen die Zeilen nicht hinein, rollt das Mausrad sie. Wo das Fenster steht, rechnet TAtlasInlineDiffPlan.
+/// geänderte Wörter kräftiger. Die Basis und die Befehle in der Kopfzeile sind Links und melden sich mit ihrer Nummer
+/// an OnPart. Passen die Zeilen nicht hinein, rollt das Mausrad sie. Wo das Fenster steht, rechnet
+/// TAtlasInlineDiffPlan.
 /// </remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView;
 
@@ -53,6 +54,8 @@ type
     FContent: TAtlasInlineContent;
     FTokens: TArray<TAtlasTokens>;
     FRows: Integer;
+    /// <summary>Rest des Mausrads in Zeilen mal WHEEL_DELTA.</summary>
+    FWheelRest: Integer;
     FRowHeight: Integer;
     FTextLeft: Integer;
     FTop: Integer;
@@ -69,9 +72,13 @@ type
     /// <summary>Zeichnet den Daumen, wenn nicht alle Zeilen zu sehen sind.</summary>
     procedure PaintThumb;
   protected
+    /// <inheritdoc/>
     procedure Paint; override;
+    /// <inheritdoc/>
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    /// <inheritdoc/>
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    /// <inheritdoc/>
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     /// <summary>Leeres, verstecktes Fenster.</summary>
@@ -87,6 +94,9 @@ type
     procedure ShowPlaced(const APlace: TAtlasInlinePlace; ARowHeight, ATextLeft: Integer);
     /// <summary>Rollt um ADelta Zeilen.</summary>
     procedure ScrollRows(ADelta: Integer);
+    /// <summary>Bildlauf um AWheelDelta des Mausrads bei ALines Zeilen je Raste (WHEEL_PAGESCROLL: eine Seite). Kleine
+    /// Schritte eines Touchpads sammeln sich.</summary>
+    procedure ScrollWheel(AWheelDelta, ALines: Integer);
     /// <summary>Anklickbarer Teil der Kopfzeile unter AX, AY; -1 ohne.</summary>
     function PartAt(AX, AY: Integer): Integer;
     /// <summary>Erste sichtbare Zeile des alten Stands.</summary>
@@ -99,10 +109,10 @@ implementation
 
 uses
   Winapi.Windows,
+  System.Math,
   System.UITypes,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Popup.Accessibility,
   Atlas.Vcl.Popup.Draw,
   Atlas.Vcl.Popup.Styled;
@@ -320,11 +330,25 @@ begin
   Cursor := cCursors[PartAt(X, Y) >= 0];
 end;
 
+procedure TAtlasInlineDiffWindow.ScrollWheel(AWheelDelta, ALines: Integer);
+var
+  mLines: Integer;
+begin
+  mLines := ALines;
+  if mLines < 0 then
+  begin
+    mLines := Max(1, FRows);
+  end;
+  FWheelRest := FWheelRest + AWheelDelta * mLines;
+  ScrollRows(-(FWheelRest div WHEEL_DELTA));
+  FWheelRest := FWheelRest mod WHEEL_DELTA;
+end;
+
 function TAtlasInlineDiffWindow.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
 begin
   // Auch ohne weitere Zeilen: Der Editor darunter soll nicht rollen.
   Result := True;
-  ScrollRows(-WheelDelta * Mouse.WheelScrollLines div WHEEL_DELTA);
+  ScrollWheel(WheelDelta, Mouse.WheelScrollLines);
 end;
 
 end.

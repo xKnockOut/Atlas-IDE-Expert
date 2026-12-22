@@ -35,6 +35,10 @@ type
     /// <summary>Sehr große Blöcke bleiben ohne Hervorhebung, damit das Aufklappen nicht hängt.</summary>
     [Test]
     procedure HugeBlockGivesNoRanges;
+    /// <summary>Wenige, aber lange Zeilen: Der Vergleich nimmt dann alles dazwischen als eine Stelle, das wäre
+    /// falsch.</summary>
+    [Test]
+    procedure LongLinesGiveNoRanges;
     /// <summary>Stellen einer Zeile aus der Liste des Blocks.</summary>
     [Test]
     procedure RangesOfOneLine;
@@ -44,6 +48,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Plugin.Editor.LineChanges.Words;
 
 // "Zeile:Text|Zeile:Text" der Stellen ARanges in ALines.
@@ -122,6 +127,18 @@ begin
     mNew[mIndex] := 'x := neu;';
   end;
   Check(mOld, mNew, '', '');
+end;
+
+procedure TAtlasWordDiffTests.LongLinesGiveNoRanges;
+const
+  // Wort und Leerraum: 2 × cWords Token je Seite, mehr als TTextDiff.cMaxCells im Quadrat.
+  cWords = 1200;
+var
+  mOld, mNew: string;
+begin
+  mOld := 'x ' + DupeString('alt ', cWords) + 'y';
+  mNew := 'x ' + DupeString('neu ', cWords) + 'y';
+  Check([mOld], [mNew], '', '');
 end;
 
 procedure TAtlasWordDiffTests.RangesOfOneLine;

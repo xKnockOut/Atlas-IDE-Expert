@@ -27,8 +27,8 @@ type
     /// gestaged.</summary>
     [Test]
     procedure RepeatedLineIsNotTakenForStaged;
-    /// <summary>Beliebige Auswahl ganzer Blöcke zwischen gleichen Zeilen: Der Staging-Bereich nennt genau sie, und jeder
-    /// weitere kommt allein dazu.</summary>
+    /// <summary>Beliebige Auswahl ganzer Blöcke zwischen gleichen Zeilen: Der Staging-Bereich nennt genau sie, und
+    /// jeder weitere kommt allein dazu.</summary>
     [Test]
     procedure WholeBlocksAreFoundAndTakenAlone;
     /// <summary>Zwei Leerzeilen gestaged, eine davon im Puffer wieder weg: Die andere bleibt gestaged, obwohl der

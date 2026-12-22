@@ -1,5 +1,5 @@
-﻿/// <summary>Inline-Diff der Änderungsmarken (#898): alter Stand eines Blocks an seiner Stelle im Editor, mit den Befehlen
-/// dazu.</summary>
+﻿/// <summary>Inline-Diff der Änderungsmarken (#898): alter Stand eines Blocks an seiner Stelle im Editor, mit den
+/// Befehlen dazu.</summary>
 /// <remarks>
 /// Ein Klick auf eine Marke oder der Befehl am Cursor klappt den Block auf: Der alte Stand steht in einem Fenster am
 /// Block (TAtlasInlineDiffWindow), die neuen Zeilen sind im Editor hinterlegt, geänderte Wörter auf beiden Seiten
@@ -46,7 +46,9 @@ type
     private
       FOwner: TAtlasInlineDiff;
     protected
+      /// <inheritdoc/>
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
+      /// <inheritdoc/>
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
     end;
 
@@ -70,6 +72,8 @@ type
     /// <summary>Offener Block; -1 ohne.</summary>
     FIndex: Integer;
     FChange: TAtlasLineChange;
+    /// <summary>Vergleich, aus dem FChange stammt.</summary>
+    FChanges: TAtlasLineChangeList;
     FWords: TAtlasWordChanges;
     FTabWidth: Integer;
     /// <summary>Befehle der Kopfzeile: erst die zum Block, dann FSteps.</summary>
@@ -123,6 +127,7 @@ implementation
 uses
   Winapi.Windows,
   System.Math,
+  Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
   ToolsAPI,
@@ -133,6 +138,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.PaintedLine,
   Atlas.ToolsApi.Editor.Refresh,
+  Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan,
@@ -208,7 +214,8 @@ begin
     Exit;
   end;
   FIndex := AChange;
-  FChange := FParts.Data.Changes[AChange];
+  FChanges := FParts.Data.Changes;
+  FChange := FChanges[AChange];
   FWords := TAtlasWordDiff.Compare(FChange.OldLines, Copy(FParts.Data.Lines, FChange.Line, FChange.Count));
   FTabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
   FActions := FParts.Actions.Available(AChange);
@@ -286,16 +293,23 @@ begin
   begin
     Exit;
   end;
+  // Nur der Vergleich läuft neu, etwa nach dem Speichern: Bis dahin gilt, was offen ist.
+  if FParts.Data.Pending then
+  begin
+    Result := True;
+    Exit;
+  end;
   if FParts.Data.Fresh and (FIndex <= High(FParts.Data.Changes)) then
   begin
     mChange := FParts.Data.Changes[FIndex];
     Result := (mChange.Line = FChange.Line) and (mChange.Count = FChange.Count);
     // Derselbe Vergleich hat dasselbe Array; erst nach einem neuen sind die Zeilen zu vergleichen.
-    if Result and (Pointer(mChange.OldLines) <> Pointer(FChange.OldLines)) then
+    if Result and (Pointer(FParts.Data.Changes) <> Pointer(FChanges)) then
     begin
       Result := TTextArrays.SameTexts(mChange.OldLines, FChange.OldLines);
       if Result then
       begin
+        FChanges := FParts.Data.Changes;
         FChange := mChange;
         FActions := FParts.Actions.Available(FIndex);
         FSpot := Default(TSpot);
@@ -312,6 +326,8 @@ end;
 function TAtlasInlineDiff.FindSpot(out ASpot: TSpot): Boolean;
 var
   mView: IOTAEditView;
+  mEditor: TWinControl;
+  mWnd: THandle;
   mClient: TRect;
 begin
   ASpot := Default(TSpot);
@@ -322,12 +338,20 @@ begin
   begin
     Exit;
   end;
+  mWnd := 0;
+  mEditor := TAtlasIdeEditorWindows.TopEditor;
+  if (mEditor <> nil) and mEditor.HandleAllocated then
+  begin
+    mWnd := mEditor.Handle;
+  end;
   ASpot.TopRow := mView.TopRow;
   // Vor dem Code steht vielleicht der Formular-Editor.
-  Result := FParts.Rows.Block(FIndex, ASpot.TopRow, ASpot.Block) and IsWindowVisible(ASpot.Block.Wnd) and
-    GetClientRect(ASpot.Block.Wnd, mClient);
+  Result := FParts.Rows.Block(mWnd, FIndex, ASpot.TopRow, ASpot.Block) and IsWindowVisible(ASpot.Block.Wnd) and
+    GetClientRect(ASpot.Block.Wnd, mClient) and (ASpot.Block.Top < mClient.Bottom);
   if Result then
   begin
+    // Der Editor ist vielleicht kleiner geworden, seit er die unteren Zeilen gezeichnet hat.
+    ASpot.Block.Bottom := Min(ASpot.Block.Bottom, mClient.Bottom);
     ASpot.Area := mClient;
     ASpot.Area.Left := ASpot.Block.CodeLeft;
     ASpot.Area.Right := Min(mClient.Right, ASpot.Block.CodeRight);
@@ -381,7 +405,9 @@ procedure TAtlasInlineDiff.RowPainted(const ARow: TAtlasMarkRow);
 var
   mGen: Integer;
 begin
-  if FQueued or not IsOpen or (ARow.Change <> FIndex) or (ARow.TopRow = FSpot.TopRow) then
+  // Derselbe Block in einem anderen Editor rückt das Fenster nicht.
+  if FQueued or not IsOpen or (ARow.Change <> FIndex) or (ARow.TopRow = FSpot.TopRow) or
+    ((FSpot.Block.Wnd <> 0) and (ARow.Wnd <> FSpot.Block.Wnd)) then
   begin
     Exit;
   end;

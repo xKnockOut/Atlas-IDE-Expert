@@ -111,6 +111,7 @@ contains
   Atlas.IDE.VersionControl.LineChanges.Hosting.Head in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Head.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Compared in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Compared.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog.pas',

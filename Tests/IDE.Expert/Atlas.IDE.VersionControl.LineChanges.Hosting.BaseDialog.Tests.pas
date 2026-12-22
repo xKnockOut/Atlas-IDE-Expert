@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.BaseDialog.Tests;
 
-// Dialog „Vergleichsbasis der Änderungsmarken“ (#898): Vorauswahl, Branch nur bei „Anderer Branch“, „Übernehmen“ erst mit
-// einer Basis, nachgeladene Branches lassen die Eingabe stehen.
+// Dialog „Vergleichsbasis der Änderungsmarken“ (#898): Vorauswahl, Branch nur bei „Anderer Branch“, „Übernehmen“ erst
+// mit einer Basis, nachgeladene Branches lassen die Eingabe stehen.
 
 interface
 

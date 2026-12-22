@@ -56,7 +56,8 @@ const
   /// <summary>Zeilen Umgebung wie bei git.</summary>
   cContext = 3;
   cByteOrderMark = #$FEFF;
-  /// <summary>Hängt an der letzten Zeile ohne Umbruch, damit sie sich von derselben mit Umbruch unterscheidet.</summary>
+  /// <summary>Hängt an der letzten Zeile ohne Umbruch, damit sie sich von derselben mit Umbruch
+  /// unterscheidet.</summary>
   cNoLineBreak = #0;
   /// <summary>Vermerk von git zu einer solchen Zeile.</summary>
   cNoLineBreakNote = #10'\ No newline at end of file';
@@ -141,8 +142,8 @@ begin
   end;
 end;
 
-/// <summary>Inhalt AStaged mit der Vorgabe ACodePage; ohne Vorgabe gilt reines ASCII als ANSI, denn so speichert die IDE
-/// eine Datei ohne BOM.</summary>
+/// <summary>Inhalt AStaged mit der Vorgabe ACodePage; ohne Vorgabe gilt reines ASCII als ANSI, denn so speichert die
+/// IDE eine Datei ohne BOM.</summary>
 function DecodeStaged(const AStaged: TBytes; ACodePage: Integer): TAtlasTextFileContent;
 begin
   Result := TAtlasTextFile.Decode(AStaged, ACodePage);

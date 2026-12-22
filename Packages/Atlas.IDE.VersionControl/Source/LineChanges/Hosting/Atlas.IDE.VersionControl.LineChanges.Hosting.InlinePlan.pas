@@ -56,8 +56,8 @@ type
     /// <summary>Alte Zeilen AOld mit den geänderten Stellen AMarks, Tabs auf ATabWidth aufgelöst.</summary>
     class function Lines(const AOld: TArray<string>; const AMarks: TAtlasWordRanges;
       ATabWidth: Integer): TArray<TAtlasInlineLine>; static;
-    /// <summary>Stellen aus AMarks in der Zeile AText, der Zeile ALine des Blocks, gezählt in Text mit aufgelösten Tabs:
-    /// X erstes Zeichen (0-basiert), Y hinter dem letzten.</summary>
+    /// <summary>Stellen aus AMarks in der Zeile AText, der Zeile ALine des Blocks, gezählt in Text mit aufgelösten
+    /// Tabs: X erstes Zeichen (0-basiert), Y hinter dem letzten.</summary>
     class function Spans(const AText: string; const AMarks: TAtlasWordRanges;
       ALine, ATabWidth: Integer): TArray<TPoint>; static;
     /// <summary>Lage in ARoom: bündig über dem Block (mit AtEnd darunter), ohne Platz auf der anderen Seite, sonst
@@ -139,7 +139,8 @@ begin
   begin
     mTop := ARoom.BlockBottom;
   end;
-  mTop := Max(ARoom.Area.Top, mTop);
+  // Ohne Platz auf beiden Seiten lieber über dem Block als außerhalb des Editors.
+  mTop := Max(ARoom.Area.Top, Min(mTop, ARoom.Area.Bottom - mHeight));
   Result.Bounds := TRect.Create(ARoom.Area.Left, mTop,
     Max(ARoom.Area.Right, ARoom.Area.Left + ARoom.HeaderWidth), mTop + mHeight);
 end;
