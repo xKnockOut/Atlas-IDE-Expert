@@ -629,6 +629,14 @@
       "x-page": "Allgemein",
       "x-state": true
     },
+    "BranchesWindowPlaced": {
+      "type": "boolean",
+      "default": false,
+      "x-key": "ui.branchesWindowPlaced",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-state": true
+    },
     "UnitRelationsWindowPlaced": {
       "type": "boolean",
       "default": false,
@@ -5465,6 +5473,18 @@
       "x-captionEn": "Values: system colors too",
       "description": "Mit dem Schalter „Wert“ auch Systemfarben (clBtnFace …) finden, deren Standardwert gleich ist; ihr echter Wert hängt vom Rechner ab; aus = Systemfarben zählen nicht",
       "x-issue": "#2607"
+    },
+    "SearchHistoryVcs": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "search.history.vcs",
+      "x-area": "editor",
+      "x-page": "Units suchen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Im Verlauf der Versionsverwaltung suchen",
+      "x-captionEn": "Search the version control history",
+      "description": "Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“ in der Atlas-Suchleiste: Enter listet im Reiter „Atlas-Suche“ die Commits, in denen der Suchtext dazukam oder verschwand, neueste zuerst; Doppelklick öffnet den Unterschied an der Stelle, „Zuletzt entfernt“ den des jüngsten Commits, der ihn herausgenommen hat; braucht Git, den Atlas-Server und search.resultsInMessages; aus = keine Bereiche",
+      "x-issue": "#2289"
     },
     "SearchMeaning": {
       "type": "boolean",
@@ -12581,6 +12601,17 @@
       "x-node": "vcs.branches",
       "x-control": "Kontrollkästchen",
       "x-issue": "#1288"
+    },
+    "VcsBranchesShow": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Branches“ anbieten: Stand je Branch gegen den Hauptbranch (voraus, zurück, zusammengeführt), Umschalten und Löschen nach Bestätigung, mit einer Liste zum Wiederherstellen; für Git und SVN. Aus = kein Befehl, kein Menüeintrag, kein Fenster.",
+      "x-key": "vcs.branches.show",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.branches",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2586"
     },
     "VcsBranchSvnLocation": {
       "type": "string",

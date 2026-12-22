@@ -38,8 +38,9 @@ type
     AUsesGraph: TUsesGraphService): IProjectGroupFiles;
 
   /// <summary>Dienst für die unvollständigen Bibliotheken eines Projekts (#3614) zu den Einstellungen eines
-  /// Arbeitsbereichs.</summary>
-  TCoreLibrariesFactory = reference to function(const ASettings: TServerSettings): ICheckLibraries;
+  /// Arbeitsbereichs, mit dessen Protokoll.</summary>
+  TCoreLibrariesFactory = reference to function(const ASettings: TServerSettings; const ALogger: ILogger):
+    ICheckLibraries;
 
   /// <summary>Wie ein Arbeitsbereich Fehler in seiner atlas.json an den Client meldet (bei LSP
   /// publishDiagnostics über ATransport).</summary>

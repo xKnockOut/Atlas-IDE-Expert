@@ -214,6 +214,9 @@ type
     /// <summary>Zustand: Das Fenster „Atlas-Hotspots“ wurde einmal rechts neben die Projektverwaltung gelegt
     /// (ui.hotspotsWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
     HotspotsWindowPlaced: Boolean;
+    /// <summary>Zustand: Das Fenster „Atlas-Branches“ (#2586) wurde einmal rechts neben die Projektverwaltung gelegt
+    /// (ui.branchesWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
+    BranchesWindowPlaced: Boolean;
     /// <summary>Prüfliste „Atlas-Einrichtung“ beim IDE-Start zeigen, solange nicht alles grün ist (#625,
     /// ui.setupChecklist); aus: nur auf Abruf (Menü Atlas, Befehlspalette, Statusfeld).</summary>
     SetupChecklist: Boolean;
@@ -442,6 +445,7 @@ begin
   Result.ArchitectureWindowPlaced := False;
   Result.UnitRelationsWindowPlaced := False;
   Result.HotspotsWindowPlaced := False;
+  Result.BranchesWindowPlaced := False;
   Result.SetupChecklist := True;
   Result.SetupChecklistSeen := False;
   Result.ActivityBar := False;
@@ -533,6 +537,7 @@ begin
   AIo.Flag('ArchitectureWindowPlaced', ArchitectureWindowPlaced);
   AIo.Flag('UnitRelationsWindowPlaced', UnitRelationsWindowPlaced);
   AIo.Flag('HotspotsWindowPlaced', HotspotsWindowPlaced);
+  AIo.Flag('BranchesWindowPlaced', BranchesWindowPlaced);
   AIo.Flag('SetupChecklist', SetupChecklist);
   AIo.Flag('SetupChecklistSeen', SetupChecklistSeen);
   AIo.Flag('ActivityBar', ActivityBar);

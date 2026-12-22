@@ -29,7 +29,7 @@ type
     /// <summary>Führt zwei Ebenen im Format von atlas.json zu einem JSON-Text zusammen (#227: globale
     /// Benutzerdatei unter den Editor-Einstellungen). AUpper hat je Schlüssel Vorrang; Objekte (rules,
     /// format …) werden je Schlüssel zusammengeführt, Listen ersetzt (Ausnahmen sbom.components, #3614, und
-    /// sbom.licenses.deny/review, #3615: beide verbunden, die obere vorn). Leerer oder ungültiger Text zählt als
+    /// sbom.licenses.deny/review, #3615, sowie sbom.knownLibraries, #3616: beide verbunden, die obere vorn). Leerer oder ungültiger Text zählt als
     /// nicht da.</summary>
     class function MergeText(const ALower, AUpper: string): string; static;
     /// <summary>Schweregrad aus dem Text ("off", "hint", "info", "information", "warning", "error").</summary>
@@ -281,7 +281,8 @@ const
   /// Punkten); die Einträge der oberen Ebene stehen vorn. sbom.components (#3614): Angaben zu einer Bibliothek im
   /// Projekt sollen die globalen nicht verdrängen; bei gleicher Maske gewinnt der erste Eintrag. sbom.licenses
   /// (#3615): Was global verboten ist, darf ein Projekt nicht wieder erlauben.</summary>
-  cJoinedLists: array[0..2] of string = ('sbom.components', 'sbom.licenses.deny', 'sbom.licenses.review');
+  cJoinedLists: array[0..3] of string = ('sbom.components', 'sbom.licenses.deny', 'sbom.licenses.review',
+    'sbom.knownLibraries');
 
 function IsJoinedList(const APath: string): Boolean;
 var

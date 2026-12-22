@@ -77,6 +77,10 @@ type
     /// <summary>Schalter „Wert“ (#2607): nur mit search.value, schaltet die übrigen Optionen ab.</summary>
     [Test]
     procedure ValueSwitch;
+    /// <summary>Bereiche des Verlaufs (#2289): nur mit search.history.vcs, ohne Maskenfeld; „Zuletzt entfernt“ meldet
+    /// sein Ereignis.</summary>
+    [Test]
+    procedure HistoryScopes;
     [Test]
     procedure SnippetMenuInsertsAndSwitchesRegexOn;
     [Test]
@@ -639,6 +643,44 @@ begin
     // search.multiFile aus: keine Bereiche über Dateien, also kein Feld.
     mBar.Features := TAtlasSearchBarFeatures.Create(False, False, False, True);
     Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'ohne search.multiFile');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.HistoryScopes;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mFeatures: TAtlasSearchBarFeatures;
+  mAsked: Integer;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mFeatures := TAtlasSearchBarFeatures.Create(False, False, True, True);
+    Assert.IsFalse(mFeatures.VcsHistory, 'Vorgabe der Leiste: aus');
+    mFeatures.VcsHistory := True;
+    mBar.Features := mFeatures;
+    mBar.Prepare(SampleQuery, nil, False);
+    Assert.AreEqual(7, Integer(mBar.Parts.ScopeBox.Items.Count));
+    SelectScope(mBar, TAtlasSearchScope.HistoryProject);
+    Assert.IsTrue(mBar.Query.Scope = TAtlasSearchScope.HistoryProject);
+    Assert.IsFalse(mBar.Parts.MaskFrame.Visible, 'Verlauf: kein Maskenfeld');
+    Assert.IsFalse(mBar.Parts.LastRemovedButton.Visible, 'erst mit einem Commit, der den Text entfernt hat');
+    mAsked := 0;
+    mBar.Events.OnLastRemoved :=
+      procedure
+      begin
+        Inc(mAsked);
+      end;
+    mBar.Parts.LastRemovedButton.Click;
+    Assert.AreEqual(1, mAsked);
+    // search.history.vcs aus: Bereiche weg, die Suche gilt der Unit.
+    mFeatures.VcsHistory := False;
+    mBar.Features := mFeatures;
+    Assert.AreEqual(5, Integer(mBar.Parts.ScopeBox.Items.Count));
+    Assert.IsTrue(mBar.Query.Scope = TAtlasSearchScope.UnitFile);
   finally
     mHost.Free;
   end;

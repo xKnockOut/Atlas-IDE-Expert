@@ -269,7 +269,8 @@ begin
           end;
         end;
       end;
-    TAtlasSearchScope.UnitFile, TAtlasSearchScope.Method, TAtlasSearchScope.Selection: ;
+    TAtlasSearchScope.UnitFile, TAtlasSearchScope.Method, TAtlasSearchScope.Selection,
+      TAtlasSearchScope.HistoryUnit, TAtlasSearchScope.HistoryProject: ;
   end;
 end;
 

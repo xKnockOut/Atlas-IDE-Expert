@@ -2,9 +2,9 @@
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-/// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855) und die
-/// Merge-Konflikte (#1892) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle läuft. Ob er läuft und was dabei
-/// geschieht, reicht ihr die Composition
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855), das Fenster
+/// „Atlas-Branches“ (#2586) und die Merge-Konflikte (#1892) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
+/// läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
@@ -21,9 +21,9 @@ type
     Started: TFunc<Boolean>;
     /// <summary>settings.json neu lesen (auch ohne laufenden Teil).</summary>
     Reload: TProc;
-    /// <summary>Features im Editor nach neuen Einstellungen auffrischen (nur bei laufendem Teil).</summary>
+    /// <summary>Features im Editor und Fenster nach neuen Einstellungen auffrischen (nur bei laufendem Teil).</summary>
     ApplyFeatures: TProc;
-    /// <summary>Features im Editor nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
+    /// <summary>Features im Editor und Fenster nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
     FeaturesThemeChanged: TProc;
   end;
 
@@ -93,8 +93,8 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892): nur, solange
-  // der Teil läuft.
+  // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855), Branch-Übersicht (#2586) und Merge-Konflikte
+  // (#1892): nur, solange der Teil läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyFeatures();

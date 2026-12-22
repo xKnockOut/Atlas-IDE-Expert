@@ -191,7 +191,8 @@ begin
   begin
     Changes := TAtlasVcsBranchPlan.LocalChanges(mItems);
   end;
-  if not Supports(mVcs, IAtlasVcsHistory, mHistory) or (mHistory.AllBranches(mRefs) <> TAtlasVcsOutcome.Ok) then
+  if not Supports(mVcs, IAtlasVcsHistory, mHistory) or 
+    (mHistory.AllBranches(ARequest.Svn, mRefs) <> TAtlasVcsOutcome.Ok) then
   begin
     Exit;
   end;
@@ -324,6 +325,7 @@ begin
   mFound := Default(TAtlasReviewInspection);
   mFolder := FFolder;
   mRequest := TAtlasIssueDevelopmentRequest.Create(FTarget.Provider, FTarget.Project, AIssue.Key, nil, nil);
+  mRequest.Svn := TAtlasTrackerVcs.Dialogs.SvnOptions(FProject);
   mOptions := AOptions;
   mIssue := AIssue;
   if not TAtlasTrackerVcs.Run(

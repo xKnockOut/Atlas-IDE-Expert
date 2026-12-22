@@ -88,6 +88,7 @@ uses
   Mcp.Tools.FileFormat,
   Mcp.Tools.TestCoverage,
   Mcp.Tools.CheckCi,
+  Mcp.Tools.Corpus,
   Mcp.Tools.BreakingCommit,
   Mcp.Tools.MergeRisks,
   Mcp.Tools.BuildTest,
@@ -144,7 +145,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 9;
-  cContextTools = 78;
+  cContextTools = 79;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -262,6 +263,7 @@ begin
   Assert.AreEqual(' get_sbom ', Joined(NamesOf(RegisterSbomTool)));
   Assert.AreEqual(' check_file_format ', Joined(NamesOf(RegisterFileFormatTool)));
   Assert.AreEqual(' check_ci get_generated_files ', Joined(NamesOf(RegisterCheckCiTool)));
+  Assert.AreEqual(' run_corpus ', Joined(NamesOf(RegisterCorpusTool)));
   Assert.AreEqual(' find_breaking_commit ', Joined(NamesOf(RegisterBreakingCommitTool)));
   Assert.AreEqual(' get_merge_risks ', Joined(NamesOf(RegisterMergeRisksTool)));
   Assert.AreEqual(' resolve_address analyze_report ', Joined(NamesOf(RegisterReportTools)));

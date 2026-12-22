@@ -120,6 +120,8 @@ procedure TAtlasIssueDevelopmentPlanTests.BasesFromSettingOrMainMaster;
 begin
   Assert.AreEqual('develop', string.Join(',', TAtlasIssueDevelopmentPlan.Bases(' develop ')));
   Assert.AreEqual('main,master', string.Join(',', TAtlasIssueDevelopmentPlan.Bases('  ')));
+  Assert.AreEqual('branches/2.x', TAtlasIssueDevelopmentPlan.SvnBase(' branches/2.x '));
+  Assert.AreEqual('trunk', TAtlasIssueDevelopmentPlan.SvnBase(' '), 'SVN ohne Angabe');
 end;
 
 procedure TAtlasIssueDevelopmentPlanTests.UnreachableWithoutProviderOrToken;

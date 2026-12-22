@@ -112,6 +112,7 @@ begin
   // Werte in allen Schreibweisen (#2607).
   Switch('search.value', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchValue));
   Switch('search.valueSystemColors', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchValueSystemColors));
+  Switch('search.history.vcs', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchHistoryVcs));
   Switch('search.meaning', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchMeaning));
   Switch('search.output', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchOutput));
   Switch('search.selectAll', TAtlasSearchStrings.Text(TAtlasSearchTextId.SettingsSearchSelectAll));

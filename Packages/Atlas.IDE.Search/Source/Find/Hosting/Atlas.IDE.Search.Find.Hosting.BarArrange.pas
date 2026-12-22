@@ -201,8 +201,8 @@ begin
   begin
     mToggle.Width := mToggle.FitWidth(TAtlasSearchBarBuilder.cToggleRoom);
   end;
-  mButtons := [FParts.SelectAllButton, FParts.ListButton, FParts.KeepButton, FParts.CancelButton,
-    FParts.ReplaceOneButton, FParts.ReplaceAllButton, FParts.ChooseButton];
+  mButtons := [FParts.SelectAllButton, FParts.ListButton, FParts.KeepButton, FParts.LastRemovedButton,
+    FParts.CancelButton, FParts.ReplaceOneButton, FParts.ReplaceAllButton, FParts.ChooseButton];
   for mButton in mButtons do
   begin
     mButton.Width := ACanvas.TextWidth(mButton.Caption) + FScale(TAtlasSearchBarBuilder.cButtonRoom);
