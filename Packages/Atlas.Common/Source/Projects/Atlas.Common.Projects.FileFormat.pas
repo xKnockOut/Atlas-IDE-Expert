@@ -87,6 +87,9 @@ type
   /// <summary>Ist der Pfad relativ zu TFileFormatScanOptions.Root ausgeschlossen?</summary>
   TFileFormatExcluded = reference to function(const ARelativePath: string): Boolean;
 
+  /// <summary>Grund, die Datei AFileName nicht zu korrigieren; '' ohne.</summary>
+  TFileFormatHold = reference to function(const AFileName: string): string;
+
   TFileFormatScanOptions = record
     /// <summary>Bezug der Pfade in der Ausgabe und der Ausschlüsse.</summary>
     Root: string;
@@ -97,6 +100,9 @@ type
     Formatting: TFormatStyle;
     /// <summary>Korrigierbare Befunde beheben und die Dateien schreiben.</summary>
     Fix: Boolean;
+    /// <summary>Nimmt Dateien vom Beheben aus, die gerade jemand anderem gehören (in der IDE offen); nil = keine.
+    /// </summary>
+    Hold: TFileFormatHold;
   end;
 
   /// <summary>Eine Datei mit Befund oder Fehler.</summary>
@@ -110,6 +116,8 @@ type
     Fixed: TFileFormatIssues;
     /// <summary>Fehler beim Lesen oder Schreiben; '' ohne.</summary>
     Error: string;
+    /// <summary>Grund aus TFileFormatScanOptions.Hold, warum nichts behoben wurde; '' ohne.</summary>
+    NotCorrected: string;
     /// <summary>Befunde, die nach dem Beheben noch offen sind.</summary>
     function Remaining: TFileFormatIssues;
   end;
@@ -160,8 +168,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary, Corrected, Unchecked,
-    Summary);
+  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary, Corrected, NotCorrected,
+    Unchecked, Summary);
 {$SCOPEDENUMS OFF}
 
 const
@@ -176,6 +184,7 @@ const
     (De: 'binär (Formular, UTF-16 ohne BOM oder NUL-Bytes); wird nicht korrigiert';
     En: 'binary (form, UTF-16 without a BOM or NUL bytes); not corrected'),
     (De: '%s (korrigiert)'; En: '%s (corrected)'),
+    (De: '%s: nicht korrigiert, %s'; En: '%s: not corrected, %s'),
     (De: '%s: Dateiart wird nicht geprüft'; En: '%s: file type is not checked'),
     (De: 'Dateiformat: %d Dateien geprüft, %d mit Befunden, %d korrigiert';
     En: 'File format: %d files checked, %d with findings, %d corrected'));
@@ -646,7 +655,11 @@ begin
   AEntry.Found := TFileFormatCheck.Check(mBytes, AEntry.Expectation);
   if AOptions.Fix and TFileFormatCheck.Fix(mBytes, AEntry.Expectation, mFixed) then
   begin
-    if TAtomicFile.TryWriteBytes(AEntry.FileName, mFixed, AEntry.Error) then
+    if Assigned(AOptions.Hold) then
+    begin
+      AEntry.NotCorrected := AOptions.Hold(AEntry.FileName);
+    end;
+    if (AEntry.NotCorrected = '') and TAtomicFile.TryWriteBytes(AEntry.FileName, mFixed, AEntry.Error) then
     begin
       AEntry.Fixed := AEntry.Found.Fixable;
     end;
@@ -679,7 +692,7 @@ begin
   end;
 end;
 
-/// <summary>Zeilen eines Eintrags: Fehler, dann je Befund, behobene mit Zusatz.</summary>
+/// <summary>Zeilen eines Eintrags: Fehler, Grund des Auslassens, dann je Befund, behobene mit Zusatz.</summary>
 function EntryLines(const AEntry: TFileFormatEntry): string;
 var
   mIssue: TFileFormatIssue;
@@ -689,6 +702,10 @@ begin
   if AEntry.Error <> '' then
   begin
     Result := AEntry.Path + ': ' + AEntry.Error + sLineBreak;
+  end;
+  if AEntry.NotCorrected <> '' then
+  begin
+    Result := Result + cTexts[TFileFormatText.NotCorrected].Fmt([AEntry.Path, AEntry.NotCorrected]) + sLineBreak;
   end;
   for mIssue in AEntry.Found.Issues do
   begin
@@ -753,6 +770,7 @@ begin
     mMessages := mMessages + [TFileFormatCheck.Describe(mIssue, AEntry.Found, AEntry.Expectation)];
   end;
   Result.AddPair('messages', TJsonBuild.Strings(mMessages));
+  TJsonBuild.AddText(Result, 'notCorrected', AEntry.NotCorrected);
   TJsonBuild.AddText(Result, 'error', AEntry.Error);
 end;
 
