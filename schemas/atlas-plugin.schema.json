@@ -10889,6 +10889,16 @@
       "x-captionEn": "Compare change marks with",
       "x-issue": "#898"
     },
+    "ShelveHunks": {
+      "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "editor.shelveHunks",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-control": "Kontrollkästchen „Geänderte Blöcke beiseitelegen“",
+      "x-issue": "#898"
+    },
     "GitBlame": {
       "description": "Zeilenhistorie (blame) am Ende der Cursorzeile, gedimmt: „Autor, vor 3 Tagen · Commit-Betreff“; Überfahren zeigt den vollen Commit.",
       "type": "boolean",

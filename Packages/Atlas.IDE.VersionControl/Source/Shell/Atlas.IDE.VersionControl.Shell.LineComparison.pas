@@ -45,6 +45,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.Branches,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Shell.LineChanges;
 
 const
@@ -58,19 +59,6 @@ var
 function StoreFile: string;
 begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'compare-base.json');
-end;
-
-/// <summary>Gespeicherte Projektgruppe des aktiven Projekts, sonst das Projekt; '' ohne.</summary>
-function GroupKey: string;
-var
-  mProject: string;
-begin
-  mProject := TAtlasIdeFiles.ActiveProjectFile;
-  Result := TAtlasIdeFiles.GroupOfProject(mProject);
-  if Result = '' then
-  begin
-    Result := mProject;
-  end;
 end;
 
 function DefaultBase: string;
@@ -115,7 +103,7 @@ var
   mVcs: IAtlasVcsService;
 begin
   mVcs := AVcs;
-  mSources.GroupKey := GroupKey;
+  mSources.GroupKey := TAtlasVcsShellIde.GroupKey;
   mSources.DefaultBase := DefaultBase;
   mSources.MainBranch :=
     function: string

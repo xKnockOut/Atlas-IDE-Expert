@@ -32,13 +32,11 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Files.TextDiff,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Vcl.Forms.DiffView,
-  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.DiffViewer,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.StructureView.Contract,
   Atlas.IDE.VersionControl.StructureView.Units,
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts,
@@ -83,21 +81,6 @@ begin
     begin
       mDone(mUnits);
     end);
-end;
-
-function ShowPlace(const AFileName: string; ALine: Integer): Boolean;
-begin
-  // Der neue Stand kann eine Fassung ohne Datei sein; die IDE legte sonst einen leeren Reiter an.
-  Result := FileExists(AFileName) and TAtlasIdeNavigation.ShowFile(AFileName);
-  if Result then
-  begin
-    TAtlasIdeNavigation.GoToPosition(ALine - 1, 0);
-  end;
-end;
-
-procedure CompareText(const ATitle, AOldText, ANewText: string);
-begin
-  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Lines(AOldText, ANewText));
 end;
 
 { Betrachter }
@@ -150,8 +133,8 @@ begin
   mServices := Default(TAtlasStructureServices);
   mServices.Run := RunCommand;
   mServices.LoadUnits := LoadUnits;
-  mServices.ShowPlace := ShowPlace;
-  mServices.CompareText := CompareText;
+  mServices.ShowPlace := TAtlasVcsShellIde.ShowPlace;
+  mServices.CompareText := TAtlasVcsShellIde.CompareText;
   TAtlasIdeStructureView.Install(mServices);
   RegisterViewer;
 end;

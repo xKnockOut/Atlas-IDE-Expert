@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
@@ -33,8 +34,10 @@ type
       const ARebuildIndex: TFunc<Boolean>): TAtlasVcsBranchingServices; static;
     /// <summary>Arbeitskopien: Dienst AVcs und das Zeitlimit aus den Einstellungen (AtLeast).</summary>
     class function WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices; static;
-    /// <summary>Änderungsmarken gegenüber der Vergleichsbasis AComparison; AMessage schreibt eine Zeile in die
-    /// Meldungsansicht.</summary>
+    /// <summary>Textänderungen in Puffer und Dateien (#397) von Base; nil ohne.</summary>
+    class function CodeEdits: IAtlasCodeEdits; static;
+    /// <summary>Änderungsmarken gegenüber der Vergleichsbasis AComparison, mit der Ablage „Beiseitegelegt“ (#898),
+    /// solange sie läuft; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService; const AComparison: IAtlasLineComparison;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
   end;
@@ -48,10 +51,10 @@ uses
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
-  Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
+  Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Service;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
@@ -143,6 +146,11 @@ begin
   Result.AtLeast := AtLeast();
 end;
 
+class function TAtlasVcsFeatureServices.CodeEdits: IAtlasCodeEdits;
+begin
+  Result := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
+end;
+
 class function TAtlasVcsFeatureServices.LineChanges(const AVcs: IAtlasVcsService;
   const AComparison: IAtlasLineComparison; const AMessage: TProc<string>): TAtlasLineChangesServices;
 begin
@@ -151,7 +159,9 @@ begin
   Result.Vcs := AVcs;
   Result.Comparison := AComparison;
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
-  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
+  Result.CodeEdits := CodeEdits;
+  Result.Shelf.Ready := TAtlasIdeShelf.Installed;
+  Result.Shelf.Take := TAtlasIdeShelf.Take;
   Result.Message := AMessage;
 end;
 

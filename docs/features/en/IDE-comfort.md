@@ -294,6 +294,16 @@ What the change marks compare with, the same for Git and SVN:
 - With another base, the window with the old text names it in its title, for example “Version: Branch point from "main"”; *Reset* takes the text from that base. The marks in the overview bar and the minimap follow.
 - If the base does not exist (branch deleted, no upstream) or the server does not answer, Atlas says so once and compares with the working copy. A file that did not exist in the base is completely green.
 
+#### Set a block aside (#898, `editor.shelveHunks`)
+
+Takes a changed block out of the source and keeps it, the same for Git and SVN.
+
+- *Set aside* is next to *Reset* in the window with the old text. *Set block aside* is also in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only inside a changed block. The block leaves the source as one undo step and only after it has been saved.
+- The window *Atlas Set Aside* (*Blocks set aside*) lists the blocks of the open project group with method, place, time and name; below are the comparison base, the revision and the lines.
+- *Apply again* inserts the block, also when lines have been added above it. If the surrounding lines have changed, Atlas opens the comparison between the source now and the block and changes nothing.
+- *Bring back* (Ctrl+Z) undoes the last *Discard* or *Apply again* in the list, until the IDE restarts.
+- The blocks are `.patch` files in `%LOCALAPPDATA%\Atlas\Beiseite`, one folder per project group, and survive a restart. With the function switched off they stay there.
+
 ### Differences by structure (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:

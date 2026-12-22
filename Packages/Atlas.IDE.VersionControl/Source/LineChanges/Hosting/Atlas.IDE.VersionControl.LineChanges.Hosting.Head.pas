@@ -37,6 +37,7 @@ type
     FMissingBase: string;
     FLines: TArray<string>;
     FTitle: string;
+    FBase: string;
     FOk: Boolean;
     FWanted: Boolean;
     FBusy: Boolean;
@@ -62,6 +63,9 @@ type
     property Lines: TArray<string> read FLines;
     /// <summary>Titel für den alten Stand einer Änderung, mit der Basis, wenn es nicht die Arbeitskopie ist.</summary>
     property Title: string read FTitle;
+    /// <summary>Basis, zu der der Stand gehört, wie in editor.gitGutter.base; nach einem Rückfall die Arbeitskopie.
+    /// </summary>
+    property Base: string read FBase;
     /// <summary>Der Stand ist gelesen; False ohne Arbeitskopie oder bei einem Fehler (dann keine Marken).</summary>
     property Ok: Boolean read FOk;
   end;
@@ -98,6 +102,7 @@ begin
   Inc(GRun);
   FLines := nil;
   FTitle := '';
+  FBase := '';
   FOk := False;
   FWanted := False;
   FBusy := False;
@@ -188,6 +193,7 @@ begin
     end;
   end;
   FTitle := TAtlasLineChangesCaptions.OldTitle(mShown, AKind, mMainBranch);
+  FBase := mShown.ToText;
 end;
 
 end.

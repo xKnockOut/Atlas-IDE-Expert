@@ -359,6 +359,7 @@ Atlas.Plugin.Editor.Elements.Tests
 Atlas.Text.Anchors.Line.Tests
 Atlas.Plugin.Editor.LineChanges.Tests
 Atlas.Plugin.Editor.LineChanges.Shelf.Tests
+Atlas.Plugin.Editor.LineChanges.Edits.Tests
 Atlas.Text.Anchors.Method.Tests
 Atlas.Plugin.Editor.Sections.Tests
 Atlas.Plugin.Editor.TestUnit.Tests
@@ -2122,6 +2123,10 @@ Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
+Atlas.IDE.VersionControl.Shelf.Patches.Tests
+Atlas.IDE.VersionControl.Shelf.Store.Tests
+Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests
+Atlas.IDE.VersionControl.Shelf.Hosting.Flow.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Head.Tests

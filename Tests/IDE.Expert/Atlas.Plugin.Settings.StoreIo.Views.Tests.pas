@@ -911,11 +911,13 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.GitGutter);
   Assert.AreEqual('workingCopy', mSettings.GitGutterBase, 'wie vor #898');
+  Assert.IsTrue(mSettings.ShelveHunks);
   Assert.IsFalse(mSettings.GitBlame, 'blame nur auf Wunsch');
   Assert.AreEqual($C022, mSettings.NextChangeKey, 'Strg+Alt+Bild↓');
   Assert.AreEqual($C021, mSettings.PreviousChangeKey, 'Strg+Alt+Bild↑');
   mSettings.GitGutter := False;
   mSettings.GitGutterBase := 'branch:develop';
+  mSettings.ShelveHunks := False;
   mSettings.GitBlame := True;
   mSettings.NextChangeKey := 0;
   mSettings.PreviousChangeKey := $4074;
@@ -925,6 +927,7 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.GitGutter);
   Assert.AreEqual('branch:develop', mLoaded.GitGutterBase);
+  Assert.IsFalse(mLoaded.ShelveHunks);
   Assert.IsTrue(mLoaded.GitBlame);
   Assert.AreEqual(0, mLoaded.NextChangeKey);
   Assert.AreEqual($4074, mLoaded.PreviousChangeKey);

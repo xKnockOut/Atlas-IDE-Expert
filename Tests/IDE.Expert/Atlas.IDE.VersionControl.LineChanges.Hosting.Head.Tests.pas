@@ -42,6 +42,8 @@ type
     [Test]
     procedure UnversionedFileIsNotOk;
     [Test]
+    procedure BaseIsTheOneCompared;
+    [Test]
     procedure MissingBaseIsReportedOnce;
     [Test]
     procedure ResultAfterResetExpires;
@@ -192,6 +194,18 @@ begin
   Finish;
   Assert.IsFalse(FHead.Ok);
   Assert.AreEqual(0, Integer(Length(FMissing)));
+end;
+
+procedure TAtlasLineHeadTests.BaseIsTheOneCompared;
+begin
+  Load;
+  Finish;
+  // Ein beiseitegelegter Block nennt die Basis, gegen die er sich unterschied.
+  FBase := 'branch:main';
+  Assert.AreEqual('branch:develop', FHead.Base);
+  Load;
+  Finish;
+  Assert.AreEqual('branch:main', FHead.Base);
 end;
 
 procedure TAtlasLineHeadTests.MissingBaseIsReportedOnce;

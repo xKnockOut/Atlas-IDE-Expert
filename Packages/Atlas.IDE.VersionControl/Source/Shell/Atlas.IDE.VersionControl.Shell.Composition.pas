@@ -12,6 +12,7 @@
 ///   Hintergrundlauf an (Regel 3);
 /// - den Teil „VcsStructureView“: Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954), abschaltbar mit
 ///   vcs.structureView;
+/// - den Teil „VcsShelf“: Ablage „Beiseitegelegt“ (#898), abschaltbar mit editor.shelveHunks;
 /// - die Befehle und Menüeinträge des Moduls, darunter „Formular vergleichen …“ (#2583) und „Änderungsmarken
 ///   vergleichen mit …“ (#898);
 /// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
@@ -40,6 +41,7 @@ uses
   Atlas.IDE.VersionControl.Shell.LineComparison,
   Atlas.IDE.VersionControl.Shell.FormCompare,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
   Atlas.IDE.VersionControl.StructureView.Hosting.Service,
   Atlas.IDE.Base.Core.Host,
@@ -145,6 +147,21 @@ begin
   TAtlasVcsShellStructureView.Stop;
 end;
 
+/// <summary>Ablage „Beiseitegelegt“ (#898) anmelden.</summary>
+procedure StartShelf;
+var
+  mVcs: IAtlasVcsService;
+begin
+  mVcs := TAtlasVcsServiceAdapter.Create;
+  TAtlasVcsShellShelf.Start(mVcs, TAtlasIdeHost.Messages());
+end;
+
+/// <summary>Ablage abmelden; die Dateien bleiben liegen.</summary>
+procedure StopShelf;
+begin
+  TAtlasVcsShellShelf.Stop;
+end;
+
 { Anmeldung }
 
 function ModuleHooks: TAtlasVcsModuleHooks;
@@ -167,6 +184,7 @@ begin
       TAtlasIdeLineChanges.ThemeChanged;
       TAtlasIdeFormCompare.ThemeChanged;
       TAtlasIdeStructureView.ThemeChanged;
+      TAtlasVcsShellShelf.ThemeChanged;
     end;
 end;
 
@@ -175,7 +193,9 @@ begin
   Result := TArray<IAtlasFeaturePart>.Create(
     TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs),
     TAtlasFeaturePart.When('VcsStructureView', StructureViewWanted, StructureViewStarted,
-      StartStructureView, StopStructureView));
+      StartStructureView, StopStructureView),
+    TAtlasFeaturePart.When('VcsShelf', TAtlasVcsShellShelf.Wanted, TAtlasVcsShellShelf.Started, StartShelf,
+      StopShelf));
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

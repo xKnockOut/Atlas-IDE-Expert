@@ -20,6 +20,7 @@ uses
   Atlas.Text.Diff,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Editor.LineChanges,
+  Atlas.Plugin.Editor.LineChanges.Shelf,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -28,6 +29,19 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Head;
 
 type
+  /// <summary>Legt AHunk aus AFileName (Vergleichsbasis ABase wie in editor.gitGutter.base) beiseite und setzt ihn
+  /// danach mit ARevert im Puffer zurück.</summary>
+  TAtlasLineShelveProc = reference to procedure(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
+    const ARevert: TFunc<Boolean>);
+
+  /// <summary>Ablage „Beiseitegelegt“ (#898) für die Änderungsmarken.</summary>
+  TAtlasLineShelf = record
+    /// <summary>Gibt es die Ablage gerade (editor.shelveHunks)?</summary>
+    Ready: TFunc<Boolean>;
+    /// <summary>Block beiseitelegen.</summary>
+    Take: TAtlasLineShelveProc;
+  end;
+
   /// <summary>Was das Hosting der Änderungsmarken von außen bekommt; leer (Default), solange das Feature nicht
   /// läuft.</summary>
   TAtlasLineChangesServices = record
@@ -40,7 +54,9 @@ type
     Elements: IAtlasEditorElements;
     /// <summary>„Zurücksetzen“ in den Puffer (#397).</summary>
     CodeEdits: IAtlasCodeEdits;
-    /// <summary>Eine Zeile in der Meldungsansicht (etwa, wenn Zurücksetzen scheitert).</summary>
+    /// <summary>„Beiseitelegen“ (#898).</summary>
+    Shelf: TAtlasLineShelf;
+    /// <summary>Eine Zeile in der Meldungsansicht (etwa, wenn Zurücksetzen scheitert); immer gesetzt.</summary>
     Message: TProc<string>;
   end;
 
@@ -56,10 +72,8 @@ type
     Vcs: IAtlasVcsService;
     /// <summary>Gewählte Vergleichsbasis und der Stand einer Datei darin (#898).</summary>
     Comparison: IAtlasLineComparison;
-    /// <summary>„Zurücksetzen“ in den Puffer (#397).</summary>
-    CodeEdits: IAtlasCodeEdits;
-    /// <summary>Meldung, wenn es die gewählte Basis nicht gibt; bekommt die Basis in Worten.</summary>
-    BaseMissing: TProc<string>;
+    /// <summary>Eine Zeile in der Meldungsansicht (die gewählte Basis gibt es nicht).</summary>
+    Message: TProc<string>;
     /// <summary>Ganze Nachrichten laden? (Hauptthread)</summary>
     Wanted: TFunc<Boolean>;
     /// <summary>Lader der Nachrichten; im Hauptthread geholt, läuft im Hintergrund.</summary>
@@ -145,24 +159,22 @@ type
     function BlameCaption(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): string;
     /// <summary>Ganze Nachricht, sofern geladen, sonst der Betreff aus blame.</summary>
     function MessageOf(const AEntry: TAtlasVcsBlameLine): string;
-    /// <summary>Text des Hovers zum Commit: Autor, Datum (Ortszeit) und Betreff.</summary>
-    class function CommitText(const AEntry: TAtlasVcsBlameLine): string; static;
+    /// <summary>Hover zum Commit: ATitle mit der Revision, AText mit Autor, Datum (Ortszeit) und Betreff.</summary>
+    class procedure DescribeCommit(const AEntry: TAtlasVcsBlameLine; out ATitle, AText: string); static;
     /// <summary>Gibt es den Eintrag AIndex von blame?</summary>
     function HasEntry(AIndex: Integer): Boolean;
     /// <summary>Eintrag AIndex von blame; vorher mit HasEntry prüfen.</summary>
     function Entry(AIndex: Integer): TAtlasVcsBlameLine;
     /// <summary>Art der Arbeitskopie; None ohne.</summary>
     function VcsKind: TAtlasVcsKind;
-    /// <summary>Zeilen des Puffers beim letzten Vergleich.</summary>
-    function LineCount: Integer;
-    /// <summary>Änderung AChange auf den Stand im Repository zurücksetzen (ein Rückgängig-Schritt im Puffer);
-    /// AError: fertige Zeile für die Meldungsansicht, wenn das scheitert. False, wenn der Vergleich nicht mehr
-    /// gilt.</summary>
-    function Revert(AChange: Integer; out AError: string): Boolean;
     /// <summary>Beobachtete Datei; '' vor Start.</summary>
     property FileName: string read FFileName;
     /// <summary>Änderungen des letzten Vergleichs.</summary>
     property Changes: TAtlasLineChangeList read FDiff.Changes;
+    /// <summary>Zeilen des Puffers beim letzten Vergleich.</summary>
+    property Lines: TArray<string> read FDiff.Lines;
+    /// <summary>Zeilenende des Puffers beim letzten Vergleich.</summary>
+    property LineBreak: string read FDiff.LineBreak;
     /// <summary>Stand in der Vergleichsbasis (#898).</summary>
     property Head: TAtlasLineHead read FHead;
     /// <summary>blame ist geladen.</summary>
@@ -177,10 +189,6 @@ uses
   System.DateUtils,
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
-  Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.ToolsApi.Editor.Buffer,
@@ -198,10 +206,16 @@ var
 function HeadSources(const AHooks: TAtlasLineChangesHooks): TAtlasLineHeadSources;
 var
   mVcs: IAtlasVcsService;
+  mMessage: TProc<string>;
 begin
   mVcs := AHooks.Vcs;
   Result.Comparison := AHooks.Comparison;
-  Result.BaseMissing := AHooks.BaseMissing;
+  mMessage := AHooks.Message;
+  Result.BaseMissing :=
+    procedure(ABase: string)
+    begin
+      mMessage(TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseMissing, [ABase]));
+    end;
   Result.Run :=
     function(const AWork, ADone: TProc): Boolean
     begin
@@ -561,9 +575,10 @@ begin
   end;
 end;
 
-class function TAtlasIdeLineChangesData.CommitText(const AEntry: TAtlasVcsBlameLine): string;
+class procedure TAtlasIdeLineChangesData.DescribeCommit(const AEntry: TAtlasVcsBlameLine; out ATitle, AText: string);
 begin
-  Result := TAtlasLineChangesCaptions.CommitText(AEntry, TTimeZone.Local.ToLocalTime(AEntry.Date));
+  ATitle := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [AEntry.Revision]);
+  AText := TAtlasLineChangesCaptions.CommitText(AEntry, TTimeZone.Local.ToLocalTime(AEntry.Date));
 end;
 
 function TAtlasIdeLineChangesData.HasEntry(AIndex: Integer): Boolean;
@@ -582,44 +597,6 @@ begin
   if FVcs <> nil then
   begin
     Result := FVcs.Kind;
-  end;
-end;
-
-function TAtlasIdeLineChangesData.LineCount: Integer;
-begin
-  Result := Length(FDiff.Lines);
-end;
-
-function TAtlasIdeLineChangesData.Revert(AChange: Integer; out AError: string): Boolean;
-var
-  mEdit: TLspWorkspaceEdit;
-  mFileEdits: TLspFileEdits;
-  mLineEdit: TAtlasLineEdit;
-  mTextEdit: TLspTextEdit;
-begin
-  AError := '';
-  // Nur zum Stand, den das Fenster gezeigt hat.
-  Result := Fresh and (AChange >= 0) and (AChange <= High(FDiff.Changes));
-  if not Result then
-  begin
-    Exit;
-  end;
-  mLineEdit := TAtlasLineChanges.Revert(FDiff.Changes[AChange], FDiff.Lines, FDiff.LineBreak);
-  mTextEdit := Default(TLspTextEdit);
-  mTextEdit.StartPos := TLspTextPosition.Create(mLineEdit.StartLine, mLineEdit.StartCharacter);
-  mTextEdit.EndPos := TLspTextPosition.Create(mLineEdit.EndLine, mLineEdit.EndCharacter);
-  mTextEdit.NewText := mLineEdit.NewText;
-  mFileEdits := Default(TLspFileEdits);
-  mFileEdits.FileName := FFileName;
-  mFileEdits.Edits := [mTextEdit];
-  mEdit := Default(TLspWorkspaceEdit);
-  mEdit.Files := [mFileEdits];
-  // Ein Rückgängig-Schritt im Puffer (#397); Strg+Z stellt die Änderung wieder her.
-  AError := FHooks.CodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
-    TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.ChangeRevertAction)).Error;
-  if AError <> '' then
-  begin
-    AError := TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [AError]);
   end;
 end;
 

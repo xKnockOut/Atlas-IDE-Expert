@@ -17,8 +17,8 @@
 ///   Stand der Arbeitskopie); sie steht im Titel des Fensters. Gibt es sie
 ///   nicht, meldet Atlas das einmal und nimmt die Arbeitskopie.
 /// - Klick auf eine Marke zeigt den alten Stand in einem kleinen Fenster
-///   (TAtlasTitledTip) mit „Zurücksetzen“: Die Änderung geht über
-///   IAtlasCodeEdits (#397) in den Puffer, Strg+Z nimmt sie zurück.
+///   (TAtlasTitledTip) mit „Zurücksetzen“ und „Beiseitelegen“ (#898,
+///   TAtlasLineActions); Strg+Z nimmt beides im Puffer zurück.
 /// - GoToChange springt reihum zur nächsten bzw. vorigen Änderung
 ///   (keys.nextChange, keys.previousChange).
 /// - Zeilenhistorie (editor.gitBlame): blame der Datei auf der Platte im
@@ -74,6 +74,11 @@ type
     class function VcsKind: TAtlasVcsKind; static;
     /// <summary>Thema der IDE gewechselt: oberen Editor neu zeichnen (Farben aus dem Grund der Rinne).</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Legt den Block an der Cursorzeile beiseite (#898); ohne Block eine Zeile in der Meldungsansicht.
+    /// </summary>
+    class procedure ShelveAtCursor; static;
+    /// <summary>Steht der Cursor des oberen Editors in einem Block, den es zum jetzigen Text gibt?</summary>
+    class function CursorOnChange: Boolean; static;
     /// <summary>Cursor auf die erste Zeile der nächsten (AForward) bzw. vorigen Änderung, reihum.</summary>
     class procedure GoToChange(AForward: Boolean); static;
     /// <summary>Sind die Änderungsmarken eingeschaltet (für Palette und Tastenkürzel)?</summary>
@@ -98,6 +103,7 @@ implementation
 
 uses
   Atlas.IDE.VersionControl.LineChanges.Contract,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,
   Atlas.ToolsApi.Editor.Refresh,
   System.Classes,
   System.Types,
@@ -115,7 +121,6 @@ uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.EditorLines.Tail,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
@@ -169,6 +174,7 @@ type
     FGutterOn: Boolean;
     FBlameOn: Boolean;
     FData: TAtlasIdeLineChangesData;
+    FActions: TAtlasLineActions;
     // Gezeichnete Marken je Bildschirmzeile und der Text der Historie.
     FRows: TDictionary<Integer, TMarkRow>;
     FBlame: TBlameMark;
@@ -185,7 +191,6 @@ type
     procedure ShowChange(AChange: Integer; const AScreen: TRect);
     procedure ShowCommit;
     procedure HideTip;
-    procedure RevertChange(AChange: Integer);
     function CommitOf(AEntry, ALine: Integer): TAtlasBlameCommit;
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
@@ -208,6 +213,8 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure GoToChange(AForward: Boolean);
+    /// <summary>Block an der Cursorzeile des oberen Editors; -1 ohne.</summary>
+    function ChangeAtCursor: Integer;
   end;
 
 /// <summary>Entscheidungen aus der Shell; nil, solange das Feature nicht läuft.</summary>
@@ -251,24 +258,13 @@ begin
   Result := TLineChangesState(TAtlasIdeLineChanges.FState);
 end;
 
-/// <summary>Die Basis ABase (in Worten) gibt es nicht: eine Zeile in der Meldungsansicht.</summary>
-procedure BaseMissing(ABase: string);
-begin
-  if Assigned(TAtlasIdeLineChanges.FServices.Message) then
-  begin
-    TAtlasIdeLineChanges.FServices.Message(TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseMissing,
-      [ABase]));
-  end;
-end;
-
 /// <summary>Ergänzungen der Zeilenhistorie für den Stand; lesen die Haken der Komposition erst beim Aufruf.</summary>
 function DataHooks: TAtlasLineChangesHooks;
 begin
   Result.Plan := TAtlasIdeLineChanges.FServices.Plan;
   Result.Vcs := TAtlasIdeLineChanges.FServices.Vcs;
   Result.Comparison := TAtlasIdeLineChanges.FServices.Comparison;
-  Result.CodeEdits := TAtlasIdeLineChanges.FServices.CodeEdits;
-  Result.BaseMissing := BaseMissing;
+  Result.Message := TAtlasIdeLineChanges.FServices.Message;
   Result.Wanted :=
     function: Boolean
     var
@@ -335,6 +331,7 @@ begin
   FTipChange := -1;
   FBlame.Entry := -1;
   FData := TAtlasIdeLineChangesData.Create(DataHooks());
+  FActions := TAtlasLineActions.Create(FData, TAtlasIdeLineChanges.FServices);
   FRows := TDictionary<Integer, TMarkRow>.Create;
   FFont := TAtlasEditorFont.Create([fsItalic]);
   FTip := TAtlasTitledTip.Create(nil);
@@ -374,6 +371,7 @@ begin
   FTip.Free;
   FFont.Free;
   FRows.Free;
+  FActions.Free;
   // Ergebnisse, die noch unterwegs sind, verfallen.
   FData.Free;
   TAtlasLineChangesPaint.Invalidate;
@@ -456,8 +454,10 @@ end;
 procedure TLineChangesState.ShowChange(AChange: Integer; const AScreen: TRect);
 var
   mGen: Integer;
+  mActions: TAtlasLineActionList;
 begin
   mGen := TAtlasIdeLineChangesData.Generation;
+  mActions := FActions.Available;
   FTip.OnLink :=
     procedure(AIndex: Integer)
     var
@@ -467,15 +467,14 @@ begin
       if (mState <> nil) and (mGen = TAtlasIdeLineChangesData.Generation) then
       begin
         mState.HideTip;
-        mState.RevertChange(AChange);
+        mState.FActions.Run(mActions[AIndex], AChange);
       end;
     end;
   FTipChange := AChange;
   FTipEntered := False;
   TAtlasIdeStyle.Apply(FTip, AScreen);
   FTip.ShowNote(FData.Head.Title,
-    TAtlasLineChangesPaint.OldText(FData.Changes[AChange]), [TAtlasVcsLineChangesTexts.Text(
-      TAtlasVcsLineChangesTextId.ChangeRevert)],
+    TAtlasLineChangesPaint.OldText(FData.Changes[AChange]), TAtlasLineActions.Captions(mActions),
     Point(AScreen.Right + cTipGap, AScreen.Top));
 end;
 
@@ -495,8 +494,7 @@ begin
     Exit;
   end;
   mEntry := FData.Entry(FBlame.Entry);
-  mTitle := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [mEntry.Revision]);
-  mText := TAtlasIdeLineChangesData.CommitText(mEntry);
+  TAtlasIdeLineChangesData.DescribeCommit(mEntry, mTitle, mText);
   FTipChange := -1;
   FTip.OnLink := nil;
   mLinks := nil;
@@ -539,16 +537,6 @@ begin
   end;
 end;
 
-procedure TLineChangesState.RevertChange(AChange: Integer);
-var
-  mError: string;
-begin
-  if FData.Revert(AChange, mError) and (mError <> '') and Assigned(TAtlasIdeLineChanges.FServices.Message) then
-  begin
-    TAtlasIdeLineChanges.FServices.Message(mError);
-  end;
-end;
-
 function TLineChangesState.CommitOf(AEntry, ALine: Integer): TAtlasBlameCommit;
 var
   mEntry: TAtlasVcsBlameLine;
@@ -582,7 +570,7 @@ begin
   try
     mLine := Context.LogicalLineNum - 1;
     mMark := TAtlasLineChanges.MarkAt(FData.Changes, mLine, mIndex);
-    mDeleted := TAtlasLineChanges.DeletedAt(FData.Changes, mLine, FData.LineCount);
+    mDeleted := TAtlasLineChanges.DeletedAt(FData.Changes, mLine, Length(FData.Lines));
     if (mMark = TAtlasLineMark.None) and (mDeleted < 0) then
     begin
       FRows.Remove(Context.EditorLineNum);
@@ -609,7 +597,7 @@ var
 begin
   mMarks.Mark := AMark;
   mMarks.Deleted := ADeleted >= 0;
-  mMarks.AtEnd := (ADeleted >= 0) and (FData.Changes[ADeleted].Line >= FData.LineCount);
+  mMarks.AtEnd := (ADeleted >= 0) and (FData.Changes[ADeleted].Line >= Length(FData.Lines));
   mMarks.BarWidth := Plan.BarWidth(ARect.Height);
   mMarks.DeletedSize := Plan.DeletedSize(ARect.Height);
   mBar := TAtlasLineChangesPaint.PaintMarks(AContext.Canvas.Handle, ARect,
@@ -820,9 +808,22 @@ begin
   begin
     Exit;
   end;
-  if TAtlasLineChanges.Next(FData.Changes, mView.CursorPos.Line - 1, FData.LineCount, AForward, mTarget) then
+  if TAtlasLineChanges.Next(FData.Changes, mView.CursorPos.Line - 1, Length(FData.Lines), AForward, mTarget) then
   begin
-    TAtlasLineChangesPaint.GoToLine(FData.FileName, mTarget, FData.LineCount);
+    TAtlasLineChangesPaint.GoToLine(FData.FileName, mTarget, Length(FData.Lines));
+  end;
+end;
+
+function TLineChangesState.ChangeAtCursor: Integer;
+var
+  mView: IOTAEditView;
+begin
+  Result := -1;
+  mView := TAtlasEditorBuffer.TopView;
+  if FGutterOn and (mView <> nil) and (mView.Buffer <> nil) and
+    SameText(mView.Buffer.FileName, FData.FileName) then
+  begin
+    Result := FActions.ChangeAt(mView.CursorPos.Line - 1);
   end;
 end;
 
@@ -900,6 +901,20 @@ begin
   end;
 end;
 
+class function TAtlasIdeLineChanges.CursorOnChange: Boolean;
+begin
+  Result := (FState <> nil) and (TLineChangesState(FState).ChangeAtCursor >= 0);
+end;
+
+class procedure TAtlasIdeLineChanges.ShelveAtCursor;
+begin
+  if FState <> nil then
+  begin
+    Current.HideTip;
+    Current.FActions.Run(TAtlasLineAction.Shelve, Current.ChangeAtCursor);
+  end;
+end;
+
 class function TAtlasIdeLineChanges.Enabled: Boolean;
 begin
   Result := TAtlasSettings.Current.GitGutter;
@@ -913,12 +928,12 @@ begin
   AChanges := nil;
   ALineCount := 0;
   mState := Current;
-  Result := (mState <> nil) and mState.FGutterOn and mState.FData.Head.Ok and (mState.FData.LineCount > 0) and
+  Result := (mState <> nil) and mState.FGutterOn and mState.FData.Head.Ok and (Length(mState.FData.Lines) > 0) and
     SameText(mState.FData.FileName, AFileName);
   if Result then
   begin
     AChanges := mState.FData.Changes;
-    ALineCount := mState.FData.LineCount;
+    ALineCount := Length(mState.FData.Lines);
   end;
 end;
 

@@ -14,7 +14,7 @@ type
     BlameYesterday, BlameDays, BlameMonth, BlameMonths, BlameYear, BlameYears, BlameUncommitted, BlameUnsaved,
     BlameLine, BlameCommitTitle, BlameCommitText, ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
     BaseBranch, BasePointOf, BasePoint, BaseMissing, BaseDialogTitle, BaseDialogKind, BaseDialogBranch,
-    BaseDialogScope, BaseDialogOk, BaseDialogCancel);
+    BaseDialogScope, BaseDialogOk, BaseDialogCancel, ChangeShelve, NoChangeHere);
 
   TAtlasVcsLineChangesTexts = class
   public
@@ -64,7 +64,9 @@ const
      'Branch:',
      'Gilt für die geöffnete Projektgruppe. Die Vorgabe für alle anderen steht in den Einstellungen.',
      'Übernehmen',
-     'Abbrechen'),
+     'Abbrechen',
+     'Beiseitelegen',
+     'An der Cursorzeile gibt es keinen geänderten Block.'),
     ('Version in the repository',
      'Revert',
      'Revert change',
@@ -97,7 +99,9 @@ const
      'Branch:',
      'Applies to the open project group. The default for all others is in the options.',
      'Apply',
-     'Cancel'));
+     'Cancel',
+     'Set aside',
+     'There is no changed block at the cursor line.'));
 
 { TAtlasVcsLineChangesTexts }
 

@@ -4,10 +4,10 @@
 /// Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
 /// Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
 /// Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
-/// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507), die Abschnitte einer Unit, die
-/// gezeichneten Elemente samt Ziel des Ausblendens (#628), der Umgang mit nicht geöffneten Dateien und
-/// Codeausschnitte für Vorschauen (#2560). Die
-/// Root-Units des Features führen die Typen als Alias weiter.
+/// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507, beiseitegelegt #898),
+/// die Abschnitte einer Unit, die gezeichneten Elemente samt Ziel des Ausblendens (#628), der Umgang mit
+/// nicht geöffneten Dateien und Codeausschnitte für Vorschauen (#2560). Die Root-Units des Features führen
+/// die Typen als Alias weiter.
 /// </remarks>
 unit Atlas.Plugin.Editor.Contract;
 
@@ -142,6 +142,20 @@ type
   end;
 
   TAtlasLineChangeList = TArray<TAtlasLineChange>;
+
+  /// <summary>Beiseitegelegter Block der Änderungsmarken mit Umgebung (#898).</summary>
+  TAtlasShelvedHunk = record
+    /// <summary>Erste Zeile des Blocks im Puffer beim Beiseitelegen (bei einer Löschung die Zeile danach).</summary>
+    Line: Integer;
+    /// <summary>Kontextzeilen über dem Block.</summary>
+    Before: TArray<string>;
+    /// <summary>Kontextzeilen unter dem Block.</summary>
+    After: TArray<string>;
+    /// <summary>Stand der Basis; steht nach dem Beiseitelegen im Puffer.</summary>
+    OldLines: TArray<string>;
+    /// <summary>Beiseitegelegte Zeilen des Puffers.</summary>
+    NewLines: TArray<string>;
+  end;
 
   /// <summary>Nicht geöffnete Dateien: im Editor öffnen oder auf die Platte schreiben.</summary>
   TAtlasUnopenedPolicy = (OpenInEditor, WriteToDisk);

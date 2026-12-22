@@ -1,5 +1,5 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“, „Arbeitskopien“, „Formular vergleichen …“ und
-/// „Änderungsmarken vergleichen mit …“ mit ihren Menüeinträgen.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Arbeitskopien, Formular vergleichen,
+/// Vergleichsbasis wählen und Blöcke beiseitelegen, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
@@ -7,9 +7,11 @@
 /// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
 /// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
 /// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
-/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Base fragt Befehle und Einträge
-/// bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
-/// erreicht sie nichts mehr (Regel 3).</remarks>
+/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. „Block beiseitelegen“
+/// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
+/// editor.shelveHunks. Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs
+/// (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
+/// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -26,6 +28,8 @@ type
     cWorkingCopies = 'Atlas.WorkingCopies';
     cCompareForm = 'Atlas.CompareForm';
     cLineBase = 'Atlas.LineChangesBase';
+    cShelve = 'Atlas.ShelveChange';
+    cShelf = 'Atlas.ShelvedChanges';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -45,6 +49,7 @@ uses
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
@@ -128,6 +133,12 @@ begin
   Result := TAtlasIdeLineBase.Installed and TAtlasIdeLineChanges.Enabled;
 end;
 
+/// <summary>Beiseitelegen lässt sich nur, was die Änderungsmarken zeigen.</summary>
+function ShelveVisible: Boolean;
+begin
+  Result := TAtlasIdeShelf.Installed and TAtlasIdeLineChanges.Enabled;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -156,7 +167,9 @@ begin
     WorkingCopiesVisible),
     Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
     FormCompareVisible),
-    LineBaseCommand());
+    LineBaseCommand(),
+    Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(TAtlasIdeLineChanges.ShelveAtCursor), ShelveVisible),
+    Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed));
 end;
 
 /// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
@@ -173,6 +186,12 @@ var
 begin
   Result := LineBaseVisible and TAtlasIdeLineChanges.Snapshot(AContext.FileName, mChanges, mLineCount) and
     (Length(mChanges) > 0);
+end;
+
+/// <summary>Steht der Cursor in einem geänderten Block?</summary>
+function CursorOnChange(const AContext: TAtlasMenuContext): Boolean;
+begin
+  Result := TAtlasIdeLineChanges.CursorOnChange;
 end;
 
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
@@ -199,8 +218,9 @@ end;
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
-    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), ContextEntry(cCompareForm, HasFormFile),
-    ContextEntry(cLineBase, HasChangeMarks));
+    AtlasEntry(cShelve), AtlasEntry(cShelf), MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu),
+    MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu), ContextEntry(cCompareForm, HasFormFile),
+    ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cShelve, CursorOnChange));
 end;
 
 end.

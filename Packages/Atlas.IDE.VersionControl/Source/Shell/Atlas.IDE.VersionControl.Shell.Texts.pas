@@ -43,7 +43,7 @@ type
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
     SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView,
-    LineBaseCommand);
+    LineBaseCommand, ShelveCommand, ShelfCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -178,7 +178,9 @@ const
      'Versionsverwaltung',
      'Formular vergleichen …',
      'Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten',
-     'Änderungsmarken vergleichen mit: %s …'),
+     'Änderungsmarken vergleichen mit: %s …',
+     'Block beiseitelegen',
+     'Beiseitegelegte Blöcke'),
     ('Kind',
      'Version control:',
      'Off',
@@ -296,7 +298,9 @@ const
      'Version control',
      'Compare form …',
      'Offer the viewer “Atlas (structure)” for differences in the IDE history',
-     'Compare change marks with: %s …'));
+     'Compare change marks with: %s …',
+     'Set block aside',
+     'Blocks set aside'));
 
 { TAtlasVcsShellTexts }
 
