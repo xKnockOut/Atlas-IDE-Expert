@@ -6,7 +6,8 @@ Der Selbsttest prüft Atlas in der laufenden IDE: Er öffnet eine Datei eines De
 
 - **Szenariodateien** (`Tests/Ide/Scenarios/*.json`): je Datei ein Satz von Szenarien. Aufbau und Regeln: [schemas/selftest-scenario.schema.json](../schemas/selftest-scenario.schema.json).
 - **Prüfpunkte** (`Atlas.IDE.Base.Foundation.SelfTest`, Tabelle unter „Prüfpunkte“): Ein Modul stellt über seinen Scope eine `IAtlasSelfTestSource` bereit, die lesende Prüfpunkte nennt, etwa `completion.items` (Einträge der Vervollständigung), `hover.text` oder `problems.forFile`. Ein Prüfpunkt liefert einen Text oder eine Liste, verändert nichts und meldet „noch nicht bereit“ (`Ready = False`), statt zu raten. Ohne das Modul `Atlas.IDE.SelfTest` kostet die Anmeldung einen Eintrag in der Registry und sonst nichts; zieht ein Modul sich zurück, fallen seine Prüfpunkte weg.
-- **Lesen und Abgleichen** (`Atlas.IDE.SelfTest.Scenarios`, ohne VCL, unter FPC getestet): `Reader` liest die Dateien, `Conditions` gleicht Werte mit Bedingungen ab, `Places` findet die Stelle im Text.
+- **Lesen und Abgleichen** (`Atlas.IDE.SelfTest.Scenarios`, ohne VCL, unter FPC getestet): `Reader` liest die Dateien, `Modules` macht aus einem Szenario eins je Modul, `Conditions` gleicht Werte mit Bedingungen ab, `Places` findet die Stelle im Text.
+- **Stören und Zurückstellen** (`Atlas.IDE.SelfTest.Adapters.Disruption`, `FaultPlan`, `PackageSwitch`): meldet Module ab und an, löst Störfälle aus und stellt die IDE nach jedem Szenario zurück.
 
 Der Selbsttest wartet nie auf feste Pausen, sondern auf Bedingungen: Ein Schritt `waitFor` und jede Erwartung fragen den Prüfpunkt immer wieder, bis die Bedingung gilt oder die Zeitgrenze erreicht ist.
 
@@ -41,11 +42,13 @@ Der Selbsttest wartet nie auf feste Pausen, sondern auf Bedingungen: Ein Schritt
 | Ebene | Schlüssel |
 |---|---|
 | Datei | `set` (Kennung für `ATLAS_SELFTEST`, sonst der Dateiname), `title`, `project` (relativ zum Ordner der Datei), `timeoutMs` (Vorgabe 5000), `scenarios` |
-| Szenario | `id`, `title`, `area` (Gruppe im Baum), `file` (relativ zum Projektordner), `place`, `steps`, `expect`, `project`, `timeoutMs`, `noLogException` (Vorgabe `true`), `manual`, `manualText` |
+| Szenario | `id`, `title`, `area` (Gruppe im Baum), `file` (relativ zum Projektordner), `place`, `steps`, `expect`, `project`, `timeoutMs`, `noLogException` (Vorgabe `true`), `forEachModule`, `manual`, `manualText` |
 | `place` | entweder `line` mit `column` (ab 1) oder `afterText` mit `occurrence` (ab 1) |
-| Schritt | genau einer von `command` (Atlas-Befehl), `key` (Tastenkürzel als Text), `waitFor` (Prüfpunkt; dazu `argument`, `timeoutMs` und ein Vergleich) |
+| Schritt | genau einer von `command` (Atlas-Befehl), `key` (Tastenkürzel als Text), `waitFor` (Prüfpunkt; dazu `argument`, `timeoutMs` und ein Vergleich), `hold` (Prüfpunkt; dazu `argument`, `forMs` und ein Vergleich), `unload` (Kennung eines Moduls; dazu `package`), `load` (Kennung eines Moduls), `fault` (Störung; dazu `name`, `ms`, `count`) |
 | Erwartung | `probe`, `argument`, `maxMs` und genau ein Vergleich |
-| Vergleich | `contains` (Teiltext, bei Listen je Eintrag), `equals` (Text oder Liste), `item` (ganzer Eintrag), `count`, `countAtLeast`, `empty`, `notEmpty` |
+| Vergleich | `contains` (Teiltext, bei Listen je Eintrag), `equals` (Text oder Liste), `item` (ganzer Eintrag), `count`, `countAtLeast`, `empty`, `notEmpty`, `below` (Zahl kleiner als; bei Listen die Anzahl der Einträge) |
+
+`waitFor` wartet, **bis** eine Bedingung gilt; `hold` verlangt, dass sie **die ganze Zeit** gilt: Sobald sie es nicht tut, scheitert das Szenario mit dem Wert, der sie verletzt hat. Damit prüft ein Szenario, dass etwas ausbleibt.
 
 Ein Szenario mit `"manual": true` ist ein Handschritt: Es braucht `manualText` statt `file` und `expect`; das Fenster zeigt die Anweisung und wartet auf das Urteil des Menschen.
 
@@ -108,6 +111,54 @@ Die Ansichten der Vervollständigung, des Tooltips und des Parameter-Hints melde
 
 Der Hover lässt sich nicht per Tastatur auslösen; sein Szenario ist ein Handschritt.
 
+### Prüfpunkte der Notfallpfade
+
+| Prüfpunkt | Modul | Art | Wert |
+|---|---|---|---|
+| `hang.max` | Selbsttest | Text | der längste Hänger des Hauptthreads seit Beginn des Szenarios in Millisekunden, gemessen am eigenen Takt (etwa 100 ms zählen immer mit); braucht den Einfrier-Wächter nicht |
+| `server.running` | Base | Text | `true`, wenn der Server läuft und antworten kann, sonst `false` |
+| `status.server` | Base | Text | die Zeile „Server“ des Statusfelds, in der Sprache der Oberfläche |
+| `guard.tripped` | Base | Liste | was die Sicherungen nach Fehlern oder Hängern abgeschaltet haben: `feature:<Kennung>` je Funktion, `provider:<Name>` je Datenquelle |
+| `guard.braked` | Base | Liste | Funktionen, deren Takt die Hänger-Sicherung verlängert hat, als `feature:<Kennung>` |
+| `module.lateCalls` | Base | Liste | Aufrufe, die ein abgemeldetes Modul noch erreichten, mit Weg (`queued`, `timer`, `notifier`, `answer`), Methode und Anzahl, etwa `timer TFeed.Refresh (2x)`; Argument: Kennung des Moduls |
+| `module.state` | Base | Liste | was nach dem Wieder-Anmelden anders ist als vorher (`missing part Notes`, `extra contribution {…}`, `not registered`); leer = wie vorher; Argument: Kennung des Moduls |
+
+Funktionen und Module stehen mit ihrer Kennung aus dem Quelltext, damit ein Szenario in jeder Sprache gilt.
+
+## Module ab- und wieder anmelden (`unload`, `load`)
+
+`{ "unload": "atlas.bookmarks" }` meldet ein Modul in der laufenden IDE ab, auf demselben Weg wie beim Entladen seines Packages; `load` meldet es wieder an (#3926). Der Code bleibt dabei im Speicher: Erreicht danach noch ein Zeitgeber, ein eingereihter Aufruf, ein Ereignis der IDE oder eine Serverantwort das Modul, stürzt nichts ab, sondern der Aufruf zählt und steht mit seiner Methode in `module.lateCalls`. So wird aus einer seltenen Zugriffsverletzung ein Befund mit Namen (Modulregel 3 in [Architektur.md](Architektur.md)). Fenster und `get_last_selftest` zeigen ihn als erhaltenen Wert des gescheiterten Schritts.
+
+- Ein Szenario mit `"forEachModule": {}` gilt für jedes Modul der laufenden IDE: Der Lauf macht daraus eins je Modul, mit der Kennung hinter der eigenen (`module.atlas.bookmarks`). `{module}` in Titel, Schritten und Erwartungen steht für die Kennung; `"exclude": ["atlas.help"]` nimmt Module aus. Kein Name steht im Code, ein neues Modul ist von selbst dabei.
+- Der Selbsttest selbst lässt sich nicht abmelden.
+- `{ "unload": "{module}", "package": true }` entlädt das Package wirklich (`UnloadPackage`), `load` lädt es wieder. Hält noch jemand einen Verweis auf den Code, stürzt die IDE dabei ab; dann gibt es keinen Bericht und das Skript endet mit 2. Das gehört darum nur in eigene Sätze (`unload-packages`), und nach so einem Lauf ist die IDE neu zu starten: Sie kennt das Package noch unter seinem alten Platz im Speicher. Die Liste der bekannten Packages bleibt unberührt. Hängt an einem Package noch ein anderes geladenes, meldet der Schritt „noch geladen“ und scheitert.
+
+## Störfälle (`fault`)
+
+Ein Schritt `fault` löst einen Störfall aus (#4013), damit die Notfallpfade nicht erst beim echten Ausfall zeigen, ob sie arbeiten:
+
+| `fault` | Schlüssel | Wirkung |
+|---|---|---|
+| `server.kill` | | beendet den Serverprozess hart, ohne Vorwarnung |
+| `server.stall` | `ms` | hält die Antworten des Servers ab jetzt so lange zurück |
+| `provider.throw` | `name`, `count` | die Datenquelle der Vervollständigung mit diesem Namen wirft bei ihren nächsten Aufrufen |
+| `module.timerThrow` | `name`, `count` | der geschützte Aufruf der Funktion wirft |
+| `module.timerStall` | `name`, `ms`, `count` | der geschützte Aufruf der Funktion hält den Hauptthread so lange auf |
+
+`count` (Vorgabe 1) sagt, wie viele Aufrufe es trifft. Zwischen zwei Störungen derselben Funktion liegt gut eine Sekunde, weil die Sicherungen gleiche Fehler innerhalb einer Sekunde nur einmal zählen. `name` ist bei Funktionen ihre Kennung (`TAtlasFeature`, etwa `Breadcrumbs`), bei Datenquellen der Name, unter dem die Sicherung sie führt.
+
+- Die Einhängepunkte liegen in Base (`Atlas.Plugin.Diagnostics.FaultPoints`), der Vorrat an Störungen im Modul Selbsttest (Vertrag `IAtlasFaultInjection`). Ohne das Modul, also in jedem Release, fragt niemand etwas ab: Die Einhängepunkte kosten einen Vergleich und lösen nichts aus, und `KillServer` lehnt ab.
+- Absichtliche Fehler tragen die Klasse `EAtlasInjectedFault`. Sie zählen nicht als Ausnahme im Protokoll (`noLogException`) und kommen nicht ins Stabilitätsbuch.
+
+## Zurückstellen
+
+Hat ein Szenario die IDE gestört, stellt der Lauf sie an dessen Ende zurück, auch nach einem Fehlschlag, nach *Anhalten* und nach der Zeitgrenze:
+
+1. Offene Störungen verfallen. Funktionen und Datenquellen, die seitdem abgeschaltet wurden, laufen wieder; was vorher aus war, bleibt aus. Gebremste Funktionen bekommen ihren normalen Takt zurück.
+2. Abgemeldete Module und entladene Packages kommen in umgekehrter Reihenfolge zurück.
+
+Gelingt etwas davon nicht, scheitert das Szenario mit „The IDE is not back in its initial state“ und dem Grund; das nächste läuft trotzdem.
+
 ## Demo-Projekt und Rauchtests
 
 Das Demo-Projekt liegt in `Tests/Ide/Demo` (`AtlasDemo.dproj`, eine Konsolenanwendung mit drei Units unter `Source`) und ist in `atlas.json` von der Prüfung des Repositorys ausgenommen. Es hat eine eigene `atlas.json`, damit die Befunde der IDE und der Befehlszeile (`AtlasServer --check Tests/Ide/Demo`) dieselben sind:
@@ -128,6 +179,33 @@ Der Satz `smoke` (`Tests/Ide/Scenarios/smoke.json`) hat 14 Szenarien:
 | Parameter hint | `signature.first-parameter`, `signature.second-parameter`, `signature.third-parameter` (Strg+Umschalt+Leer hinter der Klammer bzw. dem Komma; der aktive Parameter wechselt von `AValue` über `AFactor` zu `ARound`) |
 | Findings | `problems.unused-parameter`, `problems.unused-local` (gewollte Befunde), `problems.clean-unit`, `problems.clean-main` (leere Liste) |
 | Hover, Parameter hint | `hover.manual-declaration`, `signature.manual-typing` als Handschritte (Maus bzw. Tippen) |
+
+## Die Sätze `robust`, `unload` und `unload-packages`
+
+`robust` (`Tests/Ide/Scenarios/robust.json`) prüft die Notfallpfade:
+
+| Szenario | Störung | Erwartung |
+|---|---|---|
+| `server.kill` | Server stirbt, während die Vervollständigung auf ihn wartet | er startet von selbst neu, keine Funktion ist abgeschaltet, die IDE steht nie länger als 500 ms |
+| `server.after-kill` | keine | die Vervollständigung liefert nach dem Neustart wieder Einträge |
+| `server.stall` | Server antwortet vier Sekunden nicht | die IDE bleibt bedienbar (`hang.max` unter 500), danach liefert die Vervollständigung |
+| `provider.throw` | die Vorlagen der Vervollständigung werfen dreimal | nur diese Quelle ist abgeschaltet, die übrigen Einträge kommen weiter |
+| `timer.throw` | die Navigationsleiste wirft dreimal | nur sie ist abgeschaltet, die Vervollständigung arbeitet |
+| `timer.stall` | die Navigationsleiste hält die IDE dreimal 1,5 Sekunden auf | die Hänger-Sicherung schaltet nur sie ab |
+
+`timer.stall` setzt die Vorgaben der Hänger-Sicherung voraus (`diagnostics.hangGuard` an, Schwelle höchstens 1500 ms).
+
+`unload` (`Tests/Ide/Scenarios/unload.json`) meldet bei offener Vervollständigung jedes Modul ab, lässt die IDE mit Tasten und Vervollständigung fünf Sekunden weiterlaufen und meldet es wieder an: keine späten Aufrufe, derselbe Zustand wie vorher, keine Ausnahme im Protokoll. Vier weitere Szenarien tun dasselbe mit offenem Fenster eines Moduls (Lesezeichen, Haltepunkte, Tests, Architektur) und öffnen es danach wieder.
+
+`unload-packages` (`Tests/Ide/Scenarios/unload-packages.json`) entlädt und lädt je Modul das ganze Package. Diesen Satz einzeln laufen lassen und die IDE danach neu starten.
+
+Alle drei Sätze sind Handläufe: In der Cloud gibt es keine IDE. Der Test `Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests` hält sie mit dem Quelltext zusammen (lesbar, Stellen vorhanden, Prüfpunkte, Module, Befehle und Störziele bekannt). Vor einem Release in Delphi 12 und Delphi 13:
+
+```powershell
+pwsh Tools/Invoke-IdeSelfTest.ps1 -Set robust
+pwsh Tools/Invoke-IdeSelfTest.ps1 -Set unload
+pwsh Tools/Invoke-IdeSelfTest.ps1 -Set unload-packages
+```
 
 ## Lauf ohne Bedienung
 
