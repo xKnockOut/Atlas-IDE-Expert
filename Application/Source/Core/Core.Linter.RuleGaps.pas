@@ -133,6 +133,7 @@ var
   mCodeRules: TDictionary<string, TArray<string>>;
 begin
   mRequest := TCompilerExplainRequest.Create(MessagesOf(AOutputText, WorkingDirOf(ATarget)), TAtlasLocale.Language);
+  mRequest.WithoutFixes := True;
   mRequest.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -154,15 +155,18 @@ begin
   end;
 end;
 
-/// <summary>Lücken der Compilerausgabe gegen die Befunde des Ziels; False, wenn die Prüfung nicht startet.</summary>
+/// <summary>Lücken der Compilerausgabe gegen die Befunde des Ziels und was dafür verglichen ist; False, wenn die
+/// Prüfung nicht startet.</summary>
 function Analyze(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost; const ATarget: TLinterTarget;
-  const AOutputText: string; out AGaps: TArray<TRuleGap>): Boolean;
+  const AOutputText: string; out AGaps: TArray<TRuleGap>; out ACompared: TArray<TRuleGapFileCode>): Boolean;
 var
+  mExplanations: TArray<TCompilerExplanation>;
   mCheck: TLinterCheck;
   mChecked: TArray<TCheckedFile>;
   mFiles: TArray<string>;
 begin
   AGaps := nil;
+  ACompared := nil;
   mCheck := TLinterCheck.Create(AOptions, ATarget.ConfigRoot, AHost);
   try
     Result := mCheck.Collect(mChecked, mFiles);
@@ -171,8 +175,9 @@ begin
   end;
   if Result then
   begin
-    AGaps := TRuleGaps.Compare(Explanations(AOutputText, AHost, ATarget), FindingsOf(mChecked), '',
-      TTimeZone.Local.ToUniversalTime(Now));
+    mExplanations := Explanations(AOutputText, AHost, ATarget);
+    ACompared := TRuleGaps.Compared(mExplanations);
+    AGaps := TRuleGaps.Compare(mExplanations, FindingsOf(mChecked), '', TTimeZone.Local.ToUniversalTime(Now));
   end;
 end;
 
@@ -207,8 +212,10 @@ begin
   Result := TLinterSettings.Validate(AOptions) and TLinterTarget.ResolveCheck(AOptions, ATarget);
 end;
 
-/// <summary>Lücken in den Speicher aus --rule-gaps-store zusammenführen; ohne Angabe nichts.</summary>
-procedure UpdateStore(const AOptions: TCommandLineOptions; const AGaps: TArray<TRuleGap>);
+/// <summary>Führt AGaps mit dem Speicher aus --rule-gaps-store zusammen; ACompared nimmt inzwischen gedeckte Lücken
+/// mit. Ohne Angabe nichts.</summary>
+procedure UpdateStore(const AOptions: TCommandLineOptions; const AGaps: TArray<TRuleGap>;
+  const ACompared: TArray<TRuleGapFileCode>);
 var
   mStored: string;
 begin
@@ -221,7 +228,7 @@ begin
     mStored := '';
   end;
   TLinterOutput.SaveUtf8(AOptions.RuleGapsStore, TRuleGapReport.Json(TRuleGaps.Merge(TRuleGapReport.Parse(mStored),
-    AGaps, TTimeZone.Local.ToUniversalTime(Now))));
+    AGaps, ACompared, TTimeZone.Local.ToUniversalTime(Now))));
 end;
 
 function OutputOf(AFormat: TRuleGapsFormat; const AGaps: TArray<TRuleGap>): string;
@@ -250,6 +257,7 @@ var
   mTarget: TLinterTarget;
   mOutputText: string;
   mGaps: TArray<TRuleGap>;
+  mCompared: TArray<TRuleGapFileCode>;
 begin
   TLinterOutput.Warnings(AOptions);
   if not ReadFormat(AOptions, mFormat) or not ReadInputs(AOptions, mOutputText, mTarget) then
@@ -257,11 +265,11 @@ begin
     Exit(TFindingsOutput.cExitFailure);
   end;
   try
-    if not Analyze(AOptions, AHost, mTarget, mOutputText, mGaps) then
+    if not Analyze(AOptions, AHost, mTarget, mOutputText, mGaps, mCompared) then
     begin
       Exit(TFindingsOutput.cExitFailure);
     end;
-    UpdateStore(AOptions, mGaps);
+    UpdateStore(AOptions, mGaps, mCompared);
     TLinterOutput.Write(AOptions, OutputOf(mFormat, mGaps));
     Result := TFindingsOutput.cExitClean;
     if AOptions.FailOnMatch and (mGaps <> nil) then

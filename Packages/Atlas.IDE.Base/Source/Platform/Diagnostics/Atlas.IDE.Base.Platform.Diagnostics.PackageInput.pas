@@ -32,6 +32,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Export,
+  Atlas.Plugin.Diagnostics.ModuleTime,
+  Atlas.Plugin.Diagnostics.ModuleLoadReport,
   Atlas.Text.Stability.Book,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport;
 
@@ -56,6 +58,10 @@ begin
     TAtlasDiagnosticExport.cDefaultDays, Now);
   Result.SettingsJson := TAtlasIdeBugReport.SettingsJson;
   Result.LastDataFile := TAtlasDiagnosticExport.LastDataFile;
+  if TAtlasModuleTime.Enabled then
+  begin
+    Result.MainThreadJson := TAtlasModuleLoadReport.Json(TAtlasModuleTime.Snapshot);
+  end;
   Result.Roots := TAtlasIdeBugReport.ProjectRoots;
   Result.Identity := TAtlasIdeBugReport.Identity;
   Result.PluginLogNames := TAtlasSettings.Current.LogNames;

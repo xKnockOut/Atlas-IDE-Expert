@@ -2,14 +2,16 @@
 /// <remarks>
 /// Inhalt des Seitenfensters „Ereignisprotokoll“ (#580), reine VCL: oben die
 /// Art („Alle Arten“ oder eine), der Filter (Wörter oder /Ausdruck/, gemerkte
-/// Filter des Projekts in der Auswahl) und „Filter merken“, darunter die
-/// virtuelle Liste mit Zeit (relativ zum Start), Art, Thread und Text, Farben
-/// nach debug.eventLogColors. Unten die Summe bzw. der Hinweis auf einen
+/// Filter des Projekts in der Auswahl), „Filter merken“ und „Logdatei
+/// mitlesen …“ (Events.EditLogFiles, #4002), darunter die
+/// virtuelle Liste mit Zeit (relativ zum Start), Art, Thread, Text und auf
+/// Wunsch der Ausgabestelle (ShowSites, #4002), Farben nach
+/// debug.eventLogColors. Unten die Summe bzw. der Hinweis auf einen
 /// ungültigen Ausdruck. Neue Einträge rollen die Liste mit, solange keine
 /// Zeile gewählt ist.
-/// Bedienung: Doppelklick oder Enter springt zum Quelltext (OnOpen), Strg+C
-/// kopiert die Zeile. Kontextmenü: Springen, Kopieren, Als Textdatei speichern
-/// (OnSave), Gemerkten Filter entfernen (OnForgetFilter), Leeren (OnClear).
+/// Bedienung: Doppelklick oder Enter springt zum Quelltext (Events.Open), Strg+C
+/// kopiert die Zeile. Kontextmenü: Springen, Kopieren, Als Textdatei speichern,
+/// Gemerkten Filter entfernen, Leeren.
 /// Die IDE-Schicht hält das Protokoll und ruft nach Änderungen Refill. Die DFM
 /// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
 /// verlangt; aufgebaut wird im Code.</remarks>
@@ -20,6 +22,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.StdCtrls,
@@ -27,9 +30,29 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Contract.EventLog;
+  Atlas.Vcl.Controls.ListView,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
 
 type
+  /// <summary>Ereignisse des Fensters an die IDE-Schicht.</summary>
+  TAtlasEventLogEvents = record
+    /// <summary>Zur Stelle eines Eintrags springen.</summary>
+    Open: TProc<TAtlasEventEntry>;
+    /// <summary>Protokoll speichern.</summary>
+    Save: TProc;
+    /// <summary>Protokoll leeren.</summary>
+    Clear: TProc;
+    /// <summary>Filter merken.</summary>
+    RememberFilter: TProc<string>;
+    /// <summary>Filter vergessen.</summary>
+    ForgetFilter: TProc<string>;
+    /// <summary>Text der Spalte „Stelle“ zu einem sichtbaren Eintrag (#4002).</summary>
+    SiteText: TFunc<TAtlasEventEntry, string>;
+    /// <summary>Logdateien des Startprofils bearbeiten (#4002).</summary>
+    EditLogFiles: TProc;
+  end;
+
   TAtlasDebugEventLogFrame = class(TFrame)
   private type
     /// <summary>Kontextmenü der Liste: Springen, Kopieren, Speichern, gemerkten Filter entfernen, Leeren.</summary>
@@ -59,19 +82,12 @@ type
       /// <summary>Legt das Kontextmenü für AFrame an.</summary>
       constructor CreateFor(AFrame: TAtlasDebugEventLogFrame);
     end;
-    /// <summary>Ereignisse an die IDE-Schicht.</summary>
-    TEvents = record
-      Open: TProc<TAtlasEventEntry>;
-      Save: TProc;
-      Clear: TProc;
-      RememberFilter: TProc<string>;
-      ForgetFilter: TProc<string>;
-    end;
   private
     FKindBox: TComboBox;
     FFilter: TComboBox;
     FRemember: TButton;
-    FList: TListView;
+    /// <summary>Liste der Ereignisse.</summary>
+    FList: TAtlasListView;
     FEmpty: TLabel;
     FSummary: TLabel;
     FMenu: TListMenu;
@@ -80,9 +96,12 @@ type
     FSavedFilters: TArray<string>;
     /// <summary>Indizes der gezeigten Einträge im Protokoll.</summary>
     FShown: TArray<Integer>;
-    FEvents: TEvents;
-    /// <summary>Legt die Leiste mit Art, Filter und „Filter merken“ an.</summary>
+    /// <summary>Rückrufe an den Besitzer des Fensters.</summary>
+    FEvents: TAtlasEventLogEvents;
+    /// <summary>Legt die Leiste mit Art, Filter, „Filter merken“ und „Logdatei mitlesen …“ an.</summary>
     procedure CreateFilterBar;
+    /// <summary>Knopf rechts in der Leiste ABar, rechts von den bisherigen; AWidth in logischen Pixeln.</summary>
+    function NewBarButton(ABar: TPanel; AId: TAtlasEventLogTextId; AWidth: Integer; AClick: TNotifyEvent): TButton;
     /// <summary>Legt die Liste an.</summary>
     procedure CreateList;
     /// <summary>Füllt die Auswahl der Arten und behält die Wahl.</summary>
@@ -95,6 +114,8 @@ type
     procedure FilterChange(Sender: TObject);
     /// <summary>Merkt den aktuellen Filter.</summary>
     procedure RememberClick(Sender: TObject);
+    /// <summary>Öffnet den Dialog zu den Logdateien.</summary>
+    procedure LogFilesClick(Sender: TObject);
     /// <summary>Ist der aktuelle Filter gemerkt?</summary>
     function HasSavedFilter: Boolean;
     /// <summary>Füllt den Listeneintrag Item aus dem Protokoll.</summary>
@@ -129,29 +150,27 @@ type
     procedure OpenSelected;
     /// <summary>Kopiert den Text des gewählten Eintrags.</summary>
     procedure CopySelected;
-    /// <summary>Zur Stelle eines Eintrags springen.</summary>
-    property OnOpen: TProc<TAtlasEventEntry> read FEvents.Open write FEvents.Open;
-    /// <summary>Protokoll speichern.</summary>
-    property OnSave: TProc read FEvents.Save write FEvents.Save;
-    /// <summary>Protokoll leeren.</summary>
-    property OnClear: TProc read FEvents.Clear write FEvents.Clear;
-    /// <summary>Filter merken.</summary>
-    property OnRememberFilter: TProc<string> read FEvents.RememberFilter write FEvents.RememberFilter;
-    /// <summary>Filter vergessen.</summary>
-    property OnForgetFilter: TProc<string> read FEvents.ForgetFilter write FEvents.ForgetFilter;
+    /// <summary>Spalte „Stelle“ zeigen oder entfernen (debug.eventLog.findOutputSite).</summary>
+    procedure ShowSites(AVisible: Boolean);
+    /// <summary>Neue Ausgabestellen sind bekannt: Zeilen neu zeichnen.</summary>
+    procedure RedrawSites;
+    /// <summary>Bildschirmpunkt für ein Menü zum gewählten Eintrag: der Mauszeiger, wenn er darauf steht, sonst unter
+    /// der Zeile.</summary>
+    function SelectedPoint: TPoint;
+    /// <summary>Ereignisse an die IDE-Schicht.</summary>
+    property Events: TAtlasEventLogEvents read FEvents write FEvents;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.EventSites,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Clipbrd,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.Vcl.Controls.EmptyNote,
   Atlas.Vcl.Controls.StatusLine,
-  Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
@@ -163,14 +182,26 @@ const
   cBarHeight = 30;
   cKindBoxWidth = 120;
   cRememberWidth = 100;
+  /// <summary>Schaltfläche „Logdatei mitlesen …“.</summary>
+  cLogFilesWidth = 140;
   cTimeWidth = 80;
   cKindWidth = 80;
   cThreadWidth = 60;
-  cTextWidth = 520;
+  /// <summary>Kleinste Breite der Spalte „Text“, die den Rest der Liste füllt.</summary>
+  cTextMinWidth = 320;
+  /// <summary>Spalte „Stelle“.</summary>
+  cSiteWidth = 150;
+  // Einzug eines Menüs unter der gewählten Zeile.
+  cMenuIndent = 16;
+  // Spalten: Zeit, Art, Thread, Text, Stelle.
+  cTextColumn = 3;
+  /// <summary>Index der Spalte „Stelle“.</summary>
+  cSiteColumn = 4;
   cKindTexts: array[TAtlasEventKind] of TAtlasEventLogTextId = (TAtlasEventLogTextId.DebugEventLogKindOutput,
     TAtlasEventLogTextId.DebugEventLogKindBreakpoint, TAtlasEventLogTextId.DebugEventLogKindModule,
     TAtlasEventLogTextId.DebugEventLogKindThread, TAtlasEventLogTextId.DebugEventLogKindProcess,
-    TAtlasEventLogTextId.DebugEventLogKindLogpoint, TAtlasEventLogTextId.DebugEventLogKindOther);
+    TAtlasEventLogTextId.DebugEventLogKindLogpoint, TAtlasEventLogTextId.DebugEventLogKindLog,
+    TAtlasEventLogTextId.DebugEventLogKindOther);
 
 /// <summary>Name der Art für die Anzeige.</summary>
 function KindCaption(AKind: TAtlasEventKind): string;
@@ -232,13 +263,8 @@ begin
   FKindBox.Width := MulDiv(cKindBoxWidth, CurrentPPI, 96);
   FKindBox.OnChange := FilterChange;
 
-  FRemember := TButton.Create(Self);
-  FRemember.Parent := mTop;
-  FRemember.Align := alRight;
-  FRemember.AlignWithMargins := True;
-  FRemember.Caption := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogRememberFilter);
-  FRemember.Width := MulDiv(cRememberWidth, CurrentPPI, 96);
-  FRemember.OnClick := RememberClick;
+  FRemember := NewBarButton(mTop, TAtlasEventLogTextId.DebugEventLogRememberFilter, cRememberWidth, RememberClick);
+  NewBarButton(mTop, TAtlasEventLogTextId.LogFilesButton, cLogFilesWidth, LogFilesClick);
 
   FFilter := TComboBox.Create(Self);
   FFilter.Parent := mTop;
@@ -247,6 +273,20 @@ begin
   FFilter.Style := csDropDown;
   FFilter.TextHint := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogFilterHint);
   FFilter.OnChange := FilterChange;
+end;
+
+function TAtlasDebugEventLogFrame.NewBarButton(ABar: TPanel; AId: TAtlasEventLogTextId; AWidth: Integer;
+  AClick: TNotifyEvent): TButton;
+begin
+  Result := TButton.Create(Self);
+  Result.Width := MulDiv(AWidth, CurrentPPI, 96);
+  // Ohne Fenster richtet die VCL erst später aus, bei alRight nach Left: jeder Knopf rechts von den bisherigen.
+  Result.Left := ABar.Width + ABar.ControlCount * Result.Width;
+  Result.AlignWithMargins := True;
+  Result.Align := alRight;
+  Result.Parent := ABar;
+  Result.Caption := TAtlasEventLogStrings.Text(AId);
+  Result.OnClick := AClick;
 end;
 
 { TAtlasDebugEventLogFrame.TListMenu }
@@ -277,7 +317,8 @@ begin
   mHas := FFrame.TrySelected(mEntry);
   mAny := (FFrame.FLog <> nil) and (FFrame.FLog.Count > 0);
   FOpenItem.Enabled := mHas
-    and (TAtlasDebugEventLogSlot.Get.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None);
+    and ((TAtlasDebugEventLogSlot.Get.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None)
+    or ((FFrame.FList.Columns.Count > cSiteColumn) and (mEntry.Kind in cAtlasEventSiteKinds)));
   FCopyItem.Enabled := mHas;
   FSaveItem.Enabled := mAny;
   FForgetItem.Visible := FFrame.HasSavedFilter;
@@ -341,7 +382,8 @@ begin
   TAtlasListView.AddColumnTo(FList,
     TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogColumnThread), cThreadWidth);
   TAtlasListView.AddColumnTo(FList,
-    TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogColumnText), cTextWidth);
+    TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogColumnText), cTextMinWidth);
+  FList.FillColumn(cTextColumn, cTextMinWidth);
   FList.OnData := ListData;
   FList.OnDblClick := ListDblClick;
   FList.OnKeyDown := ListKeyDown;
@@ -425,6 +467,14 @@ begin
   end;
 end;
 
+procedure TAtlasDebugEventLogFrame.LogFilesClick(Sender: TObject);
+begin
+  if Assigned(FEvents.EditLogFiles) then
+  begin
+    FEvents.EditLogFiles();
+  end;
+end;
+
 function TAtlasDebugEventLogFrame.HasSavedFilter: Boolean;
 var
   mFilter: string;
@@ -438,6 +488,7 @@ end;
 
 procedure TAtlasDebugEventLogFrame.ListData(Sender: TObject; Item: TListItem);
 var
+  mEntry: TAtlasEventEntry;
   mTexts: TArray<string>;
   mPart: Integer;
 begin
@@ -445,11 +496,16 @@ begin
   begin
     Exit;
   end;
-  mTexts := Cells(FLog[FShown[Item.Index]]);
+  mEntry := FLog[FShown[Item.Index]];
+  mTexts := Cells(mEntry);
   Item.Caption := mTexts[0];
   for mPart := 1 to High(mTexts) do
   begin
     Item.SubItems.Add(mTexts[mPart]);
+  end;
+  if (FList.Columns.Count > cSiteColumn) and Assigned(FEvents.SiteText) then
+  begin
+    Item.SubItems.Add(FEvents.SiteText(mEntry));
   end;
 end;
 
@@ -533,6 +589,7 @@ begin
     mTotal := FLog.Count;
   end;
   FList.Items.Count := Length(FShown);
+  FList.FitColumns;
   ListView_SetItemState(FList.Handle, -1, 0, LVIS_SELECTED);
   for mIndex := 0 to High(FShown) do
   begin
@@ -615,6 +672,46 @@ begin
   if TrySelected(mEntry) then
   begin
     Clipboard.AsText := mEntry.Text;
+  end;
+end;
+
+procedure TAtlasDebugEventLogFrame.ShowSites(AVisible: Boolean);
+begin
+  if AVisible = (FList.Columns.Count > cSiteColumn) then
+  begin
+    Exit;
+  end;
+  if AVisible then
+  begin
+    FList.AddColumn(TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogColumnSite), cSiteWidth);
+  end
+  else
+  begin
+    FList.Columns.Delete(cSiteColumn);
+  end;
+  FList.FitColumns;
+  RedrawSites;
+end;
+
+procedure TAtlasDebugEventLogFrame.RedrawSites;
+begin
+  // Die virtuelle Liste holt die Texte sichtbarer Zeilen beim Zeichnen neu.
+  FList.Invalidate;
+end;
+
+function TAtlasDebugEventLogFrame.SelectedPoint: TPoint;
+var
+  mRow: TRect;
+begin
+  Result := Mouse.CursorPos;
+  if FList.Selected = nil then
+  begin
+    Exit;
+  end;
+  mRow := FList.Selected.DisplayRect(drBounds);
+  if not mRow.Contains(FList.ScreenToClient(Result)) then
+  begin
+    Result := FList.ClientToScreen(TPoint.Create(mRow.Left + MulDiv(cMenuIndent, CurrentPPI, 96), mRow.Bottom));
   end;
 end;
 

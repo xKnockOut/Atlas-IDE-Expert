@@ -41,6 +41,8 @@ type
     ReadText: TShellNavigationReadText;
     ProjectFiles: TReferenceFilesProvider;
     EnsureUnit: TEnsureUnitFunc;
+    /// <summary>Namensindex der Bibliothek (#4020) für die Symbolsuche; nil = nur der Index.</summary>
+    LibraryNames: TLibraryNamesFunc;
     DelphiVersionFor: THoverVersionProvider;
     HintSettingsFor: TDocHintsProvider;
     RationaleOptionsFor: THoverRationaleProvider;
@@ -159,6 +161,7 @@ begin
   FWorkspaceSymbols := TLspWorkspaceSymbols.Create(FServices.Index);
   FBookmarks := TBookmarkStore.Create;
   FWorkspaceSymbols.PlacesFor := CollectPlaces;
+  FWorkspaceSymbols.LibraryNames := FServices.LibraryNames;
   FReferences := TLspReferences.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles,
     FServices.EnsureUnit);
   FReferences.SettingsFor := FServices.ReferenceSettingsFor;

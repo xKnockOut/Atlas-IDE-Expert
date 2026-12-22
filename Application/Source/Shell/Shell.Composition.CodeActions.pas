@@ -22,6 +22,7 @@ uses
   Rules.CheckContext,
   Lsp.CodeActions,
   Lsp.Commands,
+  Lsp.Completion.Hooks,
   Lsp.UnitSummary,
   Editing.DocumentLinks.Protocol,
   Lsp.Colors,
@@ -67,6 +68,8 @@ type
     WorkspaceOf: TShellCodeActionWorkspaceFunc;
     /// <summary>Fundort einer Unit-Datei (#2794); nil = Gruppe nur nach Namespace.</summary>
     UnitFileOf: TShellUsesUnitFileFunc;
+    /// <summary>Namensindex der Bibliothek (#4020) für „Unit einbinden“; nil = nur der Index.</summary>
+    LibraryNamesFor: TCompletionLibraryNamesFunc;
     /// <summary>Für die Einstellungen der Erzeuger; nil ohne.</summary>
     SlashHost: ISlashHost;
   end;
@@ -115,6 +118,9 @@ uses
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Documents.Uris,
   Atlas.Common.CodeActions.Contract,
+  Atlas.Common.Index.LibraryNames,
+  Atlas.Common.Index.UnitFrameworks,
+  Atlas.Common.Pascal.UsesClauses,
   Lsp.Contract,
   Rules.Contract.Api,
   Rules.Providers.DocumentActions,
@@ -165,6 +171,76 @@ begin
         begin
           Result := Result + [mLocation.UnitName];
         end;
+      end;
+    end;
+end;
+
+/// <summary>Units, die AName laut Namensindex der Bibliothek deklarieren und zum Framework der Datei AUri passen,
+/// höchstens cMaxLibraryUnits.</summary>
+function LibraryUnitsOf(const AServices: TShellCodeActionServices; const AUri, AName: string): TArray<string>;
+const
+  cMaxLibraryUnits = 10;
+var
+  mUnits, mUsed: TArray<string>;
+  mDocument: ITextDocument;
+  mFramework: TUnitFramework;
+  mUnitName: string;
+begin
+  Result := nil;
+  if not Assigned(AServices.LibraryNamesFor) then
+  begin
+    Exit;
+  end;
+  mUnits := TLibraryNameIndex.UnitsDeclaring(AServices.LibraryNamesFor(AUri), AName);
+  if mUnits = nil then
+  begin
+    Exit;
+  end;
+  mUsed := nil;
+  if (AServices.Documents <> nil) and AServices.Documents.TryGet(AUri, mDocument) then
+  begin
+    mUsed := TPascalUses.UsedUnitsOf(mDocument.Text);
+  end;
+  mFramework := TUnitFrameworks.OfProject(mUsed, AServices.Index);
+  for mUnitName in mUnits do
+  begin
+    if (Length(Result) < cMaxLibraryUnits) and TUnitFrameworks.Fits(mUnitName, mFramework) then
+    begin
+      Result := Result + [mUnitName];
+    end;
+  end;
+end;
+
+/// <summary>Kennt AIndex ein Mitglied namens AName? Dann steht der Name im Text meist für dieses und nicht für eine
+/// Routine aus einer nicht eingebundenen Unit.</summary>
+function IsMemberName(const AIndex: ISymbolIndex; const AName: string): Boolean;
+var
+  mLocation: TSymbolLocation;
+begin
+  for mLocation in AIndex.FindSymbols(AName) do
+  begin
+    if mLocation.Symbol.Container <> '' then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Wie ADeclaring; Namen, die der Index nicht kennt, sucht sie im Namensindex der Bibliothek.</summary>
+function SuggestingFunc(const AServices: TShellCodeActionServices; const AUri: string;
+  const ADeclaring: TUnitsDeclaringFunc): TUnitsDeclaringFunc;
+var
+  mServices: TShellCodeActionServices;
+begin
+  mServices := AServices;
+  Result :=
+    function(const AName: string): TArray<string>
+    begin
+      Result := ADeclaring(AName);
+      if (Result = nil) and not IsMemberName(mServices.Index, AName) then
+      begin
+        Result := LibraryUnitsOf(mServices, AUri, AName);
       end;
     end;
 end;
@@ -378,6 +454,7 @@ begin
   AContext.Resolve := TUsesUsage.ResolveFunc(mSource, TDocumentUris.ToPath(AUri), AContext.Info);
   AContext.ResolveTree := TUsesUsage.ResolveTreeFunc(mSource, TDocumentUris.ToPath(AUri), AContext.Info);
   AContext.Declaring := DeclaringFunc(FServices.Index);
+  AContext.Suggesting := SuggestingFunc(FServices, AUri, AContext.Declaring);
   AContext.GroupOf := GroupOf(AUri);
   Result := True;
 end;

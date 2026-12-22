@@ -36,6 +36,12 @@ type
     procedure Logpoint;
     [Test]
     procedure ProcessChoice;
+    /// <summary>Logdateien (#4002): ein Pfad je Zeile, der Hinweis nennt ein unbekanntes Makro.</summary>
+    [Test]
+    procedure LogFiles;
+    /// <summary>Logdateien eines Profils aus der .atlas (#4002) sind nur lesbar.</summary>
+    [Test]
+    procedure LogFilesOfTeamProfile;
   end;
 
 implementation
@@ -45,6 +51,7 @@ uses
   Atlas.IDE.Debugger.Debug.Reattach,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
+  Atlas.IDE.Debugger.Debug.Hosting.LogFilesDialog,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice,
   Atlas.IDE.Debugger.Debug.Hosting.Viewer,
@@ -52,6 +59,7 @@ uses
   Atlas.Tests.DebugLogic,
   Atlas.IDE.Debugger.Debug.Contract.Launch,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.Plugin.StartProfiles.LogFiles,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
@@ -174,6 +182,49 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Prozesse nach DoShow');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+/// <summary>Liste mit einer Datei ohne und einer mit Makro; ATeam = Profil aus der .atlas.</summary>
+function NewLogFileList(ATeam: Boolean): TAtlasStartLogFileList;
+begin
+  Result := Default(TAtlasStartLogFileList);
+  Result.Profile := 'Kunden Test';
+  Result.Team := ATeam;
+  Result.BaseFolder := 'C:\Kunden';
+  Result.Files := TArray<string>.Create('Logs\app.log', '$(FEHLT)\db.log');
+end;
+
+procedure TAtlasDebuggerDialogSmokeTests.LogFiles;
+var
+  mDialog: TAtlasLogFilesDialog;
+begin
+  mDialog := TAtlasLogFilesDialog.CreateFor(nil, NewLogFileList(False), nil);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.IsFalse(mDialog.FilesMemo.ReadOnly);
+    Assert.AreEqual(2, Integer(mDialog.FilesMemo.Lines.Count), 'ein Pfad je Zeile');
+    Assert.Contains(mDialog.Note.Caption, 'FEHLT');
+    mDialog.FilesMemo.Text := 'Logs\app.log';
+    Assert.DoesNotContain(mDialog.Note.Caption, 'FEHLT');
+    Assert.Contains(mDialog.Note.Caption, 'C:\Kunden');
+    Assert.AreEqual('Logs\app.log', string.Join('|', mDialog.Files));
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasDebuggerDialogSmokeTests.LogFilesOfTeamProfile;
+var
+  mDialog: TAtlasLogFilesDialog;
+begin
+  mDialog := TAtlasLogFilesDialog.CreateFor(nil, NewLogFileList(True), nil);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.IsTrue(mDialog.FilesMemo.ReadOnly);
+    Assert.DoesNotContain(mDialog.Note.Caption, 'FEHLT', 'nur der Hinweis auf die .atlas');
   finally
     mDialog.Free;
   end;

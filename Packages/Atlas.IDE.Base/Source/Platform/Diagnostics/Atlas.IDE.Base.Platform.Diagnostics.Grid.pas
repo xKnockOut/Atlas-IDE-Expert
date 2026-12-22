@@ -48,6 +48,9 @@ type
     function Mark(AColumn: Integer): TAtlasGridMark;
   end;
 
+  /// <summary>Klick auf die Überschrift der Spalte AColumn.</summary>
+  TAtlasGridHeaderEvent = procedure(Sender: TObject; AColumn: Integer) of object;
+
   TAtlasDiagnosticGrid = class(TScrollBox)
   private
     FBox: TPaintBox;
@@ -63,6 +66,9 @@ type
     FEmptyText: string;
     FOnSelect: TNotifyEvent;
     FOnOpen: TNotifyEvent;
+    FOnHeader: TAtlasGridHeaderEvent;
+    /// <summary>Der letzte Klick traf die Kopfzeile: Ein Doppelklick dort öffnet keine Zeile.</summary>
+    FHeaderDown: Boolean;
     /// <summary>AValue in Pixeln für die aktuelle Bildschirmauflösung.</summary>
     function Scale(AValue: Integer): Integer;
     /// <summary>Breiten der Spalten in Pixeln.</summary>
@@ -79,7 +85,8 @@ type
     /// <summary>Setzt die Größe der Fläche nach neuen Zeilen oder Spalten: so hoch wie Kopfzeile und Zeilen, ohne
     /// Zeilen eine Zeile für den leeren Text; die Breite folgt der Tabelle.</summary>
     procedure ArrangeBox; virtual;
-    /// <summary>Mausklick: wählt die Zeile unter der Maus.</summary>
+    /// <summary>Mausklick: wählt die Zeile unter der Maus bzw. meldet die Spalte der Kopfzeile (OnHeader).
+    /// </summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); virtual;
     /// <summary>Zeichnet die Zeile ARow ab ATop, hervorgehoben bei ASelected.</summary>
     procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean); virtual;
@@ -106,6 +113,8 @@ type
     function ColumnSpan(AIndex, AWidth: Integer): TPoint;
     /// <summary>Kleinste Breite, in der alle Spalten ihre Mindestbreite haben.</summary>
     function LeastWidth: Integer;
+    /// <summary>Spalte an der Stelle AX der Zeichenfläche; -1 daneben.</summary>
+    function ColumnAt(AX: Integer): Integer;
     /// <summary>Text der Zeile AIndex, Zellen mit Tabulator getrennt (Zeile kopieren).</summary>
     function RowText(AIndex: Integer): string;
     /// <summary>Fläche, auf der die Tabelle gezeichnet wird.</summary>
@@ -124,6 +133,8 @@ type
     property OnSelect: TNotifyEvent read FOnSelect write FOnSelect;
     /// <summary>Doppelklick auf eine Zeile.</summary>
     property OnOpen: TNotifyEvent read FOnOpen write FOnOpen;
+    /// <summary>Linksklick auf eine Spaltenüberschrift (Sortieren).</summary>
+    property OnHeader: TAtlasGridHeaderEvent read FOnHeader write FOnHeader;
   end;
 
 implementation
@@ -251,18 +262,24 @@ end;
 procedure TAtlasDiagnosticGrid.BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState;
   X, Y: Integer);
 var
-  mRow: Integer;
+  mRow, mColumn: Integer;
 begin
+  FHeaderDown := Y < RowHeight;
   mRow := RowAt(Y);
   if mRow >= 0 then
   begin
     SelectRow(mRow);
   end;
+  mColumn := ColumnAt(X);
+  if FHeaderDown and (Button = mbLeft) and (mColumn >= 0) and Assigned(FOnHeader) then
+  begin
+    FOnHeader(Self, mColumn);
+  end;
 end;
 
 procedure TAtlasDiagnosticGrid.BoxDblClick(Sender: TObject);
 begin
-  if (FSelected >= 0) and Assigned(FOnOpen) then
+  if (FSelected >= 0) and not FHeaderDown and Assigned(FOnOpen) then
   begin
     FOnOpen(Self);
   end;
@@ -414,6 +431,22 @@ begin
   if (FSelected >= 0) and HandleAllocated then
   begin
     VertScrollBar.Position := TAtlasGridLayout.ScrollTo(FSelected, RowHeight, VertScrollBar.Position, ClientHeight);
+  end;
+end;
+
+function TAtlasDiagnosticGrid.ColumnAt(AX: Integer): Integer;
+var
+  mColumn: Integer;
+  mSpan: TPoint;
+begin
+  Result := -1;
+  for mColumn := 0 to High(FColumns) do
+  begin
+    mSpan := ColumnSpan(mColumn, FBox.Width);
+    if (AX >= mSpan.X) and (AX < mSpan.Y) then
+    begin
+      Result := mColumn;
+    end;
   end;
 end;
 

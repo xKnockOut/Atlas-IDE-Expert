@@ -23,6 +23,10 @@ type
     procedure RowsAlternateNodesAndSteps;
     [Test]
     procedure CommandArguments;
+    /// <summary>Vorschläge mit Container; Namen nur aus dem Namensindex der Bibliothek (#4020) fände der Weg nicht.
+    /// </summary>
+    [Test]
+    procedure SuggestionsSkipLibraryNames;
   end;
 
 /// <summary>Antwort mit einem Weg TKundenForm → Speichern → IKundenRepo.Laden → TKundenRepo.Laden (für Kern- und
@@ -41,6 +45,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Lsp.SymbolPath,
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.SymbolPath.Model;
 
 function SampleSymbolPathAnswer: string;
@@ -241,6 +246,19 @@ begin
     False));
   Assert.AreEqual('TFoo.Bar', TAtlasSymbolPathCommands.QualifiedName('Bar', 'TFoo'));
   Assert.AreEqual('Run', TAtlasSymbolPathCommands.QualifiedName('Run', ''));
+end;
+
+procedure TAtlasSymbolPathModelTests.SuggestionsSkipLibraryNames;
+var
+  mSymbols: TArray<TAtlasSymbol>;
+begin
+  SetLength(mSymbols, 3);
+  mSymbols[0].Name := 'Bar';
+  mSymbols[0].Container := 'TFoo';
+  mSymbols[1].Name := 'ShellExecute';
+  mSymbols[1].Library_ := True;
+  mSymbols[2].Name := 'Run';
+  Assert.AreEqual('TFoo.Bar,Run', string.Join(',', TAtlasSymbolPathCommands.Suggestions(mSymbols)));
 end;
 
 initialization

@@ -27,7 +27,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.Text.HangReport.Package;
 
 type
 {$SCOPEDENUMS ON}
@@ -67,6 +68,8 @@ type
     SettingsJson: string;
     /// <summary>Letzte Diagnosedaten (#479); '' ohne.</summary>
     LastDataFile: string;
+    /// <summary>Hauptthread-Zeit je Modul als JSON (#3925, TAtlasModuleLoadReport.Json); '' ohne Messung.</summary>
+    MainThreadJson: string;
     /// <summary>Projektordner für die Kürzung auf &lt;ws&gt;.</summary>
     Roots: TArray<string>;
     /// <summary>Benutzer-, Rechner- und Domänenname.</summary>
@@ -86,6 +89,7 @@ type
     cInfoFileName = 'atlas-info.txt';
     cSettingsFileName = 'einstellungen.json';
     cLastDataFileName = 'atlas-diagnosemodus.txt';
+    cMainThreadFileName = THangPackage.cMainThreadFileName;
     cPluginFolder = 'plugin';
     cServerFolder = 'server';
     /// <summary>So viele Zeilen aus atlas.log.</summary>
@@ -410,7 +414,8 @@ begin
   end;
 end;
 
-/// <summary>Protokoll des Plugins, Stabilitätsbuch und Diagnoselogs des Servers von AInput.</summary>
+/// <summary>Teil Logs von AInput: atlas.log (letzte Zeilen), Stabilitätsbuch, Diagnoselogs des Servers und die
+/// Hauptthread-Zeit je Modul.</summary>
 function LogFiles(const AInput: TAtlasPackageInput): TAtlasPackageFiles;
 var
   mFileName: string;
@@ -421,9 +426,14 @@ begin
     if FileExists(mFileName) then
     begin
       Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cServerFolder + '/' +
-        ExtractFileName(mFileName), TAtlasPackagePart.Logs,
-        TAtlasDiagnosticPackage.Anonymize(ReadText(mFileName), AInput.Roots, AInput.Identity))];
+        ExtractFileName(mFileName), TAtlasPackagePart.Logs, TAtlasDiagnosticPackage.Anonymize(ReadText(mFileName),
+        AInput.Roots, AInput.Identity))];
     end;
+  end;
+  if AInput.MainThreadJson <> '' then
+  begin
+    Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cMainThreadFileName, TAtlasPackagePart.Logs,
+      TAtlasDiagnosticPackage.Anonymize(AInput.MainThreadJson, AInput.Roots, AInput.Identity))];
   end;
 end;
 

@@ -12,6 +12,7 @@ interface
 uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Index.Contract,
   Lsp.Commands,
   Core.Workspace,
   Shell.Composition.Contract,
@@ -67,6 +68,9 @@ type
     procedure VisitWorkspaces(const AVisit: TShellWorkspacesProc);
     /// <summary>Arbeitsbereich von AUri, mit '' alle.</summary>
     function CommandWorkspaces(const AUri: string): TArray<TCoreWorkspace>;
+    /// <summary>Stand des Namensindex der Bibliothek (#4020) in dem Projekt, das die Symbolsuche ohne Datei nimmt.
+    /// </summary>
+    function LibraryNames: TLibraryNameStage;
     /// <summary>Dienste für die Statusberichte.</summary>
     function StatusServices: TShellStatusServices;
     /// <summary>Dienste für die Befehle am Server.</summary>
@@ -77,6 +81,10 @@ type
     function UnitSearchServices: TShellUnitSearchServices;
     /// <summary>Eigenschaftsregeln anwenden in Formularen.</summary>
     procedure RegisterDfmPropertyRules;
+    /// <summary>Quelltext einer eigenen Datei; False für RTL, VCL und Bibliotheken.</summary>
+    function ReadOwnText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Befehl atlas.server.ruleGaps: Regellücken nach einem Delphi-Bau (#3933).</summary>
+    procedure RegisterRuleGaps;
     /// <summary>Leckprüfung einrichten (#1880) und Kandidaten zu einem Leckbericht (#1875).</summary>
     procedure RegisterLeakSetup;
     /// <summary>Befehl atlas.server.ownership: Wer gibt das frei? (#1877)</summary>
@@ -106,6 +114,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.JSON,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
@@ -113,8 +122,10 @@ uses
   Editing.LearnedSuggestions,
   Editing.MethodOrder,
   Editing.PasteAsTypes.Code,
+  Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.Diagnostics.ServerActivity,
+  Core.LibraryNames,
   Rules.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.OwnershipReport,
@@ -122,6 +133,7 @@ uses
   Lsp.Ownership,
   Adapters.Lsp.OwnershipReport,
   Shell.Composition.DfmPropertyRules,
+  Shell.Composition.RuleGaps,
   Shell.Composition.LeakSetup,
   Shell.Composition.LeakCandidates,
   Shell.Composition.Instructions,
@@ -156,6 +168,7 @@ begin
   FServerCommands := TShellServerCommands.Create(ServerServices);
   FServerCommands.RegisterConvertCommand(FCommands);
   RegisterDfmPropertyRules;
+  RegisterRuleGaps;
   RegisterLeakSetup;
   TShellInstructions.Attach(FCommands, FCore.Workspaces, FServices.Logger);
   TShellRuntimeFiles.Attach(FCommands, FCore.Workspaces, FServices.Logger);
@@ -235,6 +248,23 @@ begin
   end;
 end;
 
+function TShellCommandArea.LibraryNames: TLibraryNameStage;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  Result := Default(TLibraryNameStage);
+  System.TMonitor.Enter(FCore.Workspaces.Lock);
+  try
+    mWorkspace := FCore.Workspaces.Preferred;
+    if mWorkspace <> nil then
+    begin
+      Result := TCoreLibraryNames.StageOf(mWorkspace);
+    end;
+  finally
+    System.TMonitor.Exit(FCore.Workspaces.Lock);
+  end;
+end;
+
 function TShellCommandArea.StatusServices: TShellStatusServices;
 var
   mCore: TShellCore;
@@ -243,6 +273,7 @@ begin
   Result := FServices.Status;
   Result.Logger := FServices.Logger;
   Result.VisitWorkspaces := VisitWorkspaces;
+  Result.LibraryNames := LibraryNames;
   Result.EditorSettings :=
     function: string
     begin
@@ -353,6 +384,38 @@ begin
   mServices.RuleContext := FCore.RuleContext;
   mServices.ReadText := ReadText;
   TShellDfmPropertyRules.Attach(FCommands, mServices);
+end;
+
+function TShellCommandArea.ReadOwnText(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := '';
+  System.TMonitor.Enter(FCore.Workspaces.Lock);
+  try
+    Result := not FCore.Workspaces.IsLibrarySource(AFileName);
+  finally
+    System.TMonitor.Exit(FCore.Workspaces.Lock);
+  end;
+  Result := Result and ReadText(AFileName, AText);
+end;
+
+procedure TShellCommandArea.RegisterRuleGaps;
+var
+  mCore: TShellCore;
+  mServices: TShellRuleGapServices;
+begin
+  mCore := FCore;
+  mServices := Default(TShellRuleGapServices);
+  mServices.Logger := FServices.Logger;
+  mServices.ReadText := ReadOwnText;
+  // Closure: Free Pascal bricht ab, wenn eine Methode einer Klasse aus einer anderen Unit als Referenz geht.
+  mServices.RuleContextFor :=
+    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
+    begin
+      Result := mCore.RuleContext.LiveRuleContextFor(AUri, AContext);
+    end;
+  mServices.TrapsFor := FCode.TrapCatalogFunc();
+  mServices.StoreFile := TPath.Combine(TIndexCacheDirectory.DefaultRoot, 'regelluecken.json');
+  TShellRuleGaps.Attach(FCommands, mServices);
 end;
 
 procedure TShellCommandArea.RegisterLeakSetup;

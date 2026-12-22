@@ -114,40 +114,16 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 const
-  /// <summary>Platz der Methode Invoke in der Schnittstellentabelle einer anonymen Methode (nach QueryInterface,
-  /// _AddRef und _Release).</summary>
-  cInvokeSlot = 3;
   /// <summary>Anfangsgrößen der Tabellen wartender Einträge und geschlossener Module: So wachsen sie im üblichen
   /// Betrieb nicht, und Einreihen belegt nur den Eintrag selbst.</summary>
   cPendingCapacity = 256;
   cClosedCapacity = 32;
-
-type
-  TCodeTable = array[0..cInvokeSlot] of Pointer;
-  PCodeTable = ^TCodeTable;
-
-/// <summary>Modul der ersten eigenen Methode eines Interfaces (bei einer Methodenreferenz Invoke); untypisiert,
-/// damit kein @ die Referenz aufruft.</summary>
-function FirstMethodModule(const AReference): NativeUInt;
-var
-  mInstance: Pointer;
-  mTable: PCodeTable;
-begin
-  Result := 0;
-  mInstance := Pointer(AReference);
-  if mInstance = nil then
-  begin
-    Exit;
-  end;
-  // Eine anonyme Methode ist eine Schnittstelle; Invoke liegt im Modul, das sie übersetzt hat. Ebenso liegt die
-  // erste eigene Methode jedes Interfaces im Modul der Klasse, die es umsetzt.
-  mTable := PPointer(mInstance)^;
-  Result := NativeUInt(FindHInstance(mTable^[cInvokeSlot]));
-end;
 
 /// <summary>Beim Entladen jedes Packages (AddModuleUnloadProc), solange sein Code noch geladen ist.</summary>
 procedure AtlasMainThreadModuleUnload(AInstance: NativeInt);
@@ -293,6 +269,7 @@ class procedure TAtlasMainThread.RunPending(AId: UInt64);
 var
   mPending: TPending;
   mFound: Boolean;
+  mTick: TAtlasModuleTick;
 begin
   if FLock = nil then
   begin
@@ -310,7 +287,12 @@ begin
   end;
   if mFound and Assigned(mPending.Proc) then
   begin
-    mPending.Proc();
+    TAtlasModuleTime.Start(mPending.Proc, mTick);
+    try
+      mPending.Proc();
+    finally
+      TAtlasModuleTime.Stop(mTick);
+    end;
   end;
 end;
 
@@ -373,12 +355,18 @@ end;
 class procedure TAtlasMainThread.Queue(AFeature: TAtlasFeature; const AProc: TThreadProcedure);
 var
   mProc: TThreadProcedure;
+  mTick: TAtlasModuleTick;
 begin
   // Wie TThread.Queue: im Hauptthread sofort, auch nach Stop (das Entladen ruft noch Code im Hauptthread).
   if IsMain then
   begin
     mProc := Guarded(AFeature, AProc);
-    mProc();
+    TAtlasModuleTime.Start(AProc, mTick);
+    try
+      mProc();
+    finally
+      TAtlasModuleTime.Stop(mTick);
+    end;
   end
   else
   begin
@@ -460,12 +448,12 @@ end;
 
 class function TAtlasMainThread.ModuleOf(const AProc: TThreadProcedure): NativeUInt;
 begin
-  Result := FirstMethodModule(AProc);
+  Result := TAtlasCodeOwner.ModuleOf(AProc);
 end;
 
 class function TAtlasMainThread.CodeModuleOf(const AReference): NativeUInt;
 begin
-  Result := FirstMethodModule(AReference);
+  Result := TAtlasCodeOwner.ModuleOf(AReference);
 end;
 
 class procedure TAtlasMainThread.CloseModule(AModule: NativeUInt);
