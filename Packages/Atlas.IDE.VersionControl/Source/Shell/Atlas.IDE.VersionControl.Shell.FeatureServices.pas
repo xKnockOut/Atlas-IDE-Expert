@@ -2,9 +2,9 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien und Änderungsmarken die
-/// Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der
-/// Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Nur die
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
+/// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
+/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Nur die
 /// Komposition ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
@@ -18,7 +18,8 @@ uses
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
 
 type
   TAtlasVcsFeatureServices = class
@@ -40,6 +41,8 @@ type
     /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
+    /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
+    class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
   end;
 
 implementation
@@ -205,6 +208,12 @@ begin
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
   Result.Message := AMessage;
+end;
+
+class function TAtlasVcsFeatureServices.GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
+begin
+  Result.Vcs := AVcs;
+  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
 end;
 
 end.

@@ -2,7 +2,8 @@
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) und das Fenster „Atlas-Branches“ (#2586) nachziehen,
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855) und das Fenster
+/// „Atlas-Branches“ (#2586) nachziehen,
 /// solange der Teil „Vcs“ der Feature-Tabelle läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
@@ -20,13 +21,10 @@ type
     Started: TFunc<Boolean>;
     /// <summary>settings.json neu lesen (auch ohne laufenden Teil).</summary>
     Reload: TProc;
-    /// <summary>Änderungsmarken nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).</summary>
-    ApplyLineChanges: TProc;
-    LineChangesThemeChanged: TProc;
-    /// <summary>Fenster „Atlas-Branches“ nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).
-    /// </summary>
-    ApplyBranches: TProc;
-    BranchesThemeChanged: TProc;
+    /// <summary>Features im Editor und Fenster nach neuen Einstellungen auffrischen (nur bei laufendem Teil).</summary>
+    ApplyFeatures: TProc;
+    /// <summary>Features im Editor und Fenster nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
+    FeaturesThemeChanged: TProc;
   end;
 
   TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme)
@@ -95,11 +93,11 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507) und Branch-Übersicht (#2586): nur, solange der Teil läuft.
+  // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855) und Branch-Übersicht (#2586): nur, solange der Teil
+  // läuft.
   if FHooks.Started() then
   begin
-    FHooks.ApplyLineChanges();
-    FHooks.ApplyBranches();
+    FHooks.ApplyFeatures();
   end;
 end;
 
@@ -107,8 +105,7 @@ procedure TAtlasVcsModule.ThemeChanged;
 begin
   if FHooks.Started() then
   begin
-    FHooks.LineChangesThemeChanged();
-    FHooks.BranchesThemeChanged();
+    FHooks.FeaturesThemeChanged();
   end;
 end;
 

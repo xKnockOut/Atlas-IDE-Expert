@@ -168,6 +168,9 @@ begin
   // #1288: Dialog „Branch anlegen“ bei „Beginnen“, Unterknoten vcs.branches (Schema).
   Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(CheckOf(APage, 'VcsBranchConfirm')));
   Assert.IsTrue(CheckOf(APage, 'VcsBranchConfirm').Checked);
+  // #3855: Leiste über erzeugten Dateien im Hauptbereich.
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsGeneratedFiles')));
+  Assert.IsTrue(CheckOf(APage, 'VcsGeneratedFiles').Checked);
   // #2586: Fenster „Atlas-Branches“ auf derselben Seite.
   Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(CheckOf(APage, 'VcsBranchesShow')));
   Assert.IsTrue(CheckOf(APage, 'VcsBranchesShow').Checked);
@@ -261,6 +264,7 @@ begin
   GSection.Tools.VcsPath(TAtlasVcsKind.Git).Text := '  D:\Git\git.exe ';
   EditOf(APage, 'VcsTimeoutSeconds').Text := '120';
   CheckOf(APage, 'VcsBranchConfirm').Checked := False;
+  CheckOf(APage, 'VcsGeneratedFiles').Checked := False;
   CheckOf(APage, 'VcsBranchesShow').Checked := False;
   EditOf(APage, 'VcsBranchSvnLocation').Text := '^/branches/{kennung}';
   GSection.Branch.VcsBranchSvnSource.Choice := 1;
@@ -290,6 +294,7 @@ begin
   Assert.AreEqual(2, GSection.Branch.VcsExternalsOnBranch.Choice);
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsBranchConfirm);
+  Assert.IsFalse(ASaved.VcsGeneratedFiles);
   Assert.IsFalse(ASaved.VcsBranchesShow);
   Assert.AreEqual('^/branches/{kennung}', ASaved.VcsBranchSvnLocation);
   Assert.AreEqual('workingCopy', ASaved.VcsBranchSvnSource);

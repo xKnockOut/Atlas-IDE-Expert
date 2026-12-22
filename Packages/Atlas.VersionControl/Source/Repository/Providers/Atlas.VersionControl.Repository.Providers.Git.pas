@@ -270,6 +270,7 @@ implementation
 
 uses
   System.Classes,
+  System.Generics.Collections,
   System.IOUtils,
   System.Math,
   Atlas.VersionControl.Repository.BranchCleanup,
@@ -1208,22 +1209,20 @@ end;
 function TAtlasGitHistoryPart.CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
 var
   mBranch: TAtlasVcsBranchStatus;
-  mAsked: TStringList;
+  mAsked: THashSet<string>;
   mArguments: TArray<string>;
   mOutput: TBytes;
 begin
   Result := TAtlasVcsOutcome.Ok;
-  mAsked := TStringList.Create;
+  mAsked := THashSet<string>.Create;
   try
-    mAsked.CaseSensitive := True;
     for mBranch in ABranches do
     begin
       mArguments := TAtlasVcsBranchCleanup.GitServerArguments(mBranch.RemoteName);
-      if not mBranch.Remote or (mArguments = nil) or (mAsked.IndexOf(mBranch.RemoteName) >= 0) then
+      if not mBranch.Remote or (mArguments = nil) or not mAsked.Add(mBranch.RemoteName) then
       begin
         Continue;
       end;
-      mAsked.Add(mBranch.RemoteName);
       Result := RunGitRemote(FCommand, mArguments, mOutput);
       if Result <> TAtlasVcsOutcome.Ok then
       begin

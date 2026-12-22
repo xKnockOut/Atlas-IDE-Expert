@@ -73,8 +73,15 @@ Zurück zum [README](../../../README_DE.md)
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
   - Zeile „Ähnlich:“ mit bis zu drei Issues zu derselben Exception-Klasse und Routine; die Suche läuft im Hintergrund, ein Klick öffnet das Issue
+- Fehlerbericht prüfen, bevor er hinausgeht (#2646): Zeilen „Hinweise“ unter der Beschreibung, die dem Tippen kurz verzögert folgen
+  - nur bei Fehlern: Typ bzw. Label „Bug“, „Fehler“ und ähnliche oder eine Vorlage mit diesem Namen, Typ oder Label
+  - keine Version genannt: Knopf fügt die des aktiven Projekts aus den Projektoptionen ein, die von Atlas nur im Repository von Atlas oder wenn die Vorlage `{version}` nutzt
+  - Schritte, erwartetes und tatsächliches Verhalten fehlen oder sind leer, Schritte ohne Nummern: einfügen, ausfüllen, nummerieren
+  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte, Bibliothekspfade von Delphi bleiben
+  - GitHub-Formular: leere Pflichtfelder stehen in den Hinweisen, ihre Beschriftung in der Warnfarbe
+  - „Anlegen“ bleibt immer möglich, Strg+Z nimmt die Änderung eines Knopfs zurück
 
-Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`
+Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`
 
 ### Beginnen, Beenden, Kommentieren
 
@@ -313,6 +320,7 @@ Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung
 | **Markierung suchen** | F3 bzw. Umschalt+F3 |
 
 - **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE
+- **Leiste über erzeugten Dateien** (`vcs.generatedFiles`, Vorgabe an, #3855): Steht die Datei in `Tools/CI/generated-files.json` ihres Repositorys, zeigt der Editor „Diese Datei wird erzeugt von …“. *Befehl kopieren* legt den Aufruf des Skripts in die Zwischenablage, *Änderungen verwerfen* lädt nach einer Rückfrage den Stand des Hauptbranches in den Editor (Strg+Z nimmt es zurück, gespeichert wird erst von Hand), *Quelle öffnen* zeigt das Skript. Dateien der Liste `mixed` (z. B. `README.md`) sind von Hand gepflegt und bekommen keine Leiste.
 - **Atlas-Fenster unter *Ansicht › Atlas*** (`commands.viewMenu.windows`): Jedes andockbare Atlas-Fenster lässt sich dort öffnen, wie die Fenster der IDE unter *Ansicht*. Direkt darin stehen *Prüfung*, *Ergebnisse*, *Gliederung*, *Atlas-Server* und die Fenster der Module (etwa Willkommensseite, Architektur, Hotspots, Unit-Beziehungen, Abfrage, Ersetzen, Lesezeichen, Tests, Compiler-Schalter, Board und Ablauf-Karte); die Fenster des Debuggers stehen im Untermenü *Debuggen* (auch ohne offenes Projekt, damit sich das Layout einrichten lässt), *Atlas-Struktur* und *Ereignis-Karte* im Untermenü *Designer*. Ein Eintrag erscheint nur, solange seine Funktion an ist; die Fenster der Designer-Leiste brauchen dazu die Designer-Leiste (`editor.designerBar`). Ein offenes Fenster holt der Eintrag nach vorn, er schließt es nicht.
 - **Stilles Neuladen** extern geänderter Dateien
 
