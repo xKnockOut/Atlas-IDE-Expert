@@ -287,6 +287,7 @@ contains
   Atlas.IDE.Tracker.Issues.IssueLinkWrites in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueLinkWrites.pas',
   Atlas.IDE.Tracker.Issues.IssueMedia in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueMedia.pas',
   Atlas.IDE.Tracker.Issues.IssueComments in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueComments.pas',
+  Atlas.IDE.Tracker.Issues.IssueLocks in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueLocks.pas',
   Atlas.IDE.Tracker.Issues.IssuePreview in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuePreview.pas',
   Atlas.IDE.Tracker.Issues.IssueViewRules in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueViewRules.pas',
   Atlas.IDE.Tracker.Issues.IssueParts in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueParts.pas',

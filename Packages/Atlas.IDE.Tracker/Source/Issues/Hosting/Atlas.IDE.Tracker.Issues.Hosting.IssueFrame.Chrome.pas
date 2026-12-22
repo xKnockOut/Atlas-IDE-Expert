@@ -9,7 +9,8 @@
 ///   Reiter „Details“ (Bildlauf des Inhalts) und „Entwicklung“ (#1269).
 /// Was die Knöpfe bewirken, entscheidet der Frame: Jeder Klick geht an AOnClick, der Tag ist
 /// cAtlasIssueToolTag + Ord(TAtlasIssueTool). Freischalten, Statuszeile und Reiter folgen dem Zustand, den der Frame
-/// übergibt.</remarks>
+/// übergibt. Ohne Recht im Tracker (#2437) bleiben Beginnen, Prüfen, Anhängen und das Kommentarfeld stehen, grau mit
+/// Schloss und Grund; ein getippter Entwurf bleibt lesbar.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome;
 
 interface
@@ -28,7 +29,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
-  Atlas.Vcl.Controls.BarCustomizer;
+  Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.Vcl.Controls.ControlLocks;
 
 type
   /// <summary>Leiste anpassen (#3546) und der Stand, nach dem die Knöpfe je Issue sichtbar sind.</summary>
@@ -36,6 +38,10 @@ type
     Bars: TAtlasBarCustomizer;
     HasDetails: Boolean;
     Flags: TAtlasIssueFlags;
+    /// <summary>Gründe der Sperren mangels Recht (#2437).</summary>
+    Locks: TAtlasIssueLocks;
+    /// <summary>Sperrt Knöpfe mit Schloss und Grund.</summary>
+    Controls: TAtlasControlLocks;
   end;
 
   /// <summary>Werkzeugleiste, Statuszeile, Kommentarfeld und Reiter des Fensters „Atlas-Issue“; sie und die
@@ -55,8 +61,8 @@ type
     procedure AddMenu;
     /// <summary>Eintrag mit Text AText für das Werkzeug ATool anlegen.</summary>
     function AddMenuItem(AText: TAtlasIssueTextId; ATool: TAtlasIssueTool): TMenuItem;
-    /// <summary>„Zusammenfassen“ (#2462) in Leiste und Kontextmenü.</summary>
-    procedure UpdateSummarize(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
+    /// <summary>Kommentarfeld (#1266) nach Schreibrecht, laufendem Senden und Sperre; der Text bleibt.</summary>
+    procedure UpdateComment(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
     /// <summary>Werkzeugleiste anlegen.</summary>
     procedure AddToolbar;
     /// <summary>Fortschritt und Statuszeile anlegen.</summary>
@@ -79,6 +85,8 @@ type
     constructor Create(AFrame: TFrame; AOnClick: TNotifyEvent); reintroduce;
     /// <summary>Knöpfe, Menü und Kommentarfeld nach Issue (AHasDetails) und Schaltern freischalten.</summary>
     procedure UpdateButtons(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
+    /// <summary>Sperren mangels Recht (#2437) übernehmen und zeigen; ohne Grund wieder freigeben.</summary>
+    procedure SetLocks(const ALocks: TAtlasIssueLocks);
     /// <summary>Statuszeile mit AText ohne Knopf zeigen.</summary>
     procedure ShowStatusLine(const AText: string; AVisible: Boolean);
     /// <summary>Fehler bzw. Hinweis mit Knopf zum Beheben (TAtlasIssueFix.None: ohne Knopf).</summary>
@@ -89,7 +97,7 @@ type
     procedure LoadingChanged(AValue, AHasDetails: Boolean);
     /// <summary>Zurückschreiben der Checkliste läuft (#1273): „Wird gespeichert …“.</summary>
     procedure BusyChanged(AValue: Boolean);
-    /// <summary>Kommentar wird gesendet (#1266): Feld gesperrt.</summary>
+    /// <summary>Kommentar wird gesendet (#1266): Hinweis unter dem Feld; das Feld sperrt UpdateButtons.</summary>
     procedure SendingChanged(AValue: Boolean);
     /// <summary>Ergebnis des Sendens: AError '' = gesendet (Feld und Entwurf leer), sonst der Grund unter dem Feld.
     /// </summary>
@@ -209,12 +217,19 @@ begin
   inherited Create(AFrame);
   FFrame := AFrame;
   FOnClick := AOnClick;
+  FBarState.Controls := TAtlasControlLocks.Create(Self);
   AddToolbar;
   AddStatus;
   AddCommentPanel;
   AddPages;
   AddActions;
   CustomizeIssueBar(Self);
+end;
+
+/// <summary>Breite des Knopfs AButton in der Leiste nach seiner Beschriftung.</summary>
+function ToolWidth(AButton: TButton): Integer;
+begin
+  Result := AButton.ScaleValue(Max(cToolMinWidth, Length(AButton.Caption) * cCharWidth));
 end;
 
 function TAtlasIssueChrome.AddTool(const ACaption: string; ATool: TAtlasIssueTool): TButton;
@@ -226,7 +241,7 @@ begin
   Result.Height := Result.ScaleValue(cToolHeight);
   Result.Caption := ACaption;
   Result.ShowHint := True;
-  Result.Width := Result.ScaleValue(Max(cToolMinWidth, Length(ACaption) * cCharWidth));
+  Result.Width := ToolWidth(Result);
   Result.Tag := cAtlasIssueToolTag + Ord(ATool);
   Result.OnClick := FOnClick;
 end;
@@ -295,14 +310,6 @@ begin
   AddMenu;
   FParts.Refresh := AddTool(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewRefresh),
     TAtlasIssueTool.Refresh);
-end;
-
-procedure TAtlasIssueChrome.UpdateSummarize(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
-var
-  mCan: Boolean;
-begin
-  mCan := AHasDetails and (TAtlasIssueFlag.CanSummarize in AFlags);
-  FParts.SummarizeItem.Visible := mCan;
 end;
 
 /// <summary>Leiste beim Laden und Zeile für Stand, Fehler und Hinweise mit Knopf zum Beheben.</summary>
@@ -440,27 +447,67 @@ begin
   Handled := True;
 end;
 
+/// <summary>Knopf AButton der Leiste nach AEnabled bzw. mit AReason gesperrt; die Breite folgt der Beschriftung.
+/// </summary>
+procedure LockTool(ALocks: TAtlasControlLocks; AButton: TButton; AEnabled: Boolean; const AReason: string);
+var
+  mCaption: string;
+begin
+  mCaption := AButton.Caption;
+  ALocks.Apply(AButton, AEnabled, AReason);
+  // Nur mit dem Schloss: Sonst bliebe eine Breite nach Schrift oder DPI nicht stehen.
+  if AButton.Caption <> mCaption then
+  begin
+    AButton.Width := ToolWidth(AButton);
+  end;
+end;
+
+procedure TAtlasIssueChrome.UpdateComment(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
+var
+  mReason: string;
+  mSending: Boolean;
+begin
+  mReason := FBarState.Locks.Comment;
+  mSending := TAtlasIssueFlag.CommentSending in AFlags;
+  FParts.CommentPanel.Visible := AHasDetails and (TAtlasIssueFlag.CanWrite in AFlags);
+  FBarState.Controls.Apply(FParts.CommentSend, AHasDetails and not mSending, mReason);
+  FParts.Comment.Commands.Lock(mSending or (mReason <> ''), mReason);
+  FParts.CommentHint.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCommentHint);
+  if mReason <> '' then
+  begin
+    FParts.CommentHint.Caption := TAtlasControlLocks.LockedCaption(mReason, mReason);
+  end;
+end;
+
+procedure TAtlasIssueChrome.SetLocks(const ALocks: TAtlasIssueLocks);
+begin
+  FBarState.Locks := ALocks;
+  UpdateButtons(FBarState.HasDetails, FBarState.Flags);
+end;
+
 procedure TAtlasIssueChrome.UpdateButtons(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
 var
-  mWrite, mAttach, mLoading: Boolean;
+  mLoading: Boolean;
 begin
-  mWrite := TAtlasIssueFlag.CanWrite in AFlags;
-  mAttach := TAtlasIssueFlag.CanAttach in AFlags;
   mLoading := TAtlasIssueFlag.Loading in AFlags;
-  FParts.Start.Enabled := AHasDetails and (TAtlasIssueFlag.CanStart in AFlags);
+  LockTool(FBarState.Controls, FParts.Start, AHasDetails and (TAtlasIssueFlag.CanStart in AFlags),
+    FBarState.Locks.Start);
   FBarState.HasDetails := AHasDetails;
   FBarState.Flags := AFlags;
   // Sichtbar je nach Zustand und Leiste anpassen; ein wieder gezeigter Knopf kommt an seinen Platz.
   FBarState.Bars.Apply;
   FParts.Finish.Enabled := AHasDetails and (TAtlasIssueFlag.CanEnd in AFlags);
-  FParts.CommentPanel.Visible := mWrite and AHasDetails;
-  FParts.CommentSend.Enabled := AHasDetails and not (TAtlasIssueFlag.CommentSending in AFlags);
+  LockTool(FBarState.Controls, FParts.Review, True, FBarState.Locks.Edit);
+  UpdateComment(AHasDetails, AFlags);
   FParts.Browse.Enabled := AHasDetails;
   FParts.CopyKey.Enabled := AHasDetails;
-  FParts.Attach.Enabled := AHasDetails;
-  FParts.AttachItem.Visible := mAttach;
-  FParts.AttachItem.Enabled := AHasDetails;
-  UpdateSummarize(AHasDetails, AFlags);
+  LockTool(FBarState.Controls, FParts.Attach, AHasDetails, FBarState.Locks.Attach);
+  FParts.AttachItem.Visible := TAtlasIssueFlag.CanAttach in AFlags;
+  FParts.AttachItem.Enabled := AHasDetails and (FBarState.Locks.Attach = '');
+  // Ein Menüeintrag hat keinen Tooltip: Der Grund steht in der Beschriftung.
+  FParts.AttachItem.Caption := TAtlasControlLocks.MenuCaption(
+    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewAttachMenu), FBarState.Locks.Attach);
+  FParts.SummarizeItem.Visible := AHasDetails and (TAtlasIssueFlag.CanSummarize in AFlags);
   FParts.Refresh.Enabled := AHasDetails or mLoading;
   FParts.Refresh.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewRefresh);
   if mLoading then
@@ -540,7 +587,6 @@ end;
 
 procedure TAtlasIssueChrome.SendingChanged(AValue: Boolean);
 begin
-  FParts.CommentEdit.ReadOnly := AValue;
   if AValue then
   begin
     FParts.CommentNote.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCommentSending);

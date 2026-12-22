@@ -12,12 +12,19 @@
 // Karten, Leeren, keine Überlappung bei Höhenänderungen) und Wünsche nach dem Klick (Reihenfolge, nur einmal);
 // „Zusammenfassen“ mit KI (#2462): Knopf und Menüeintrag nach Schaltern, Karte
 // mit Stand, Fragen, Units als Links, „veraltet“ und „Als Kommentar übernehmen“;
-// Tests der Checkliste (#2644): Marken, „Abhaken“, verwaiste Verknüpfung.
+// Tests der Checkliste (#2644): Marken, „Abhaken“, verwaiste Verknüpfung;
+// Sperren mangels Recht (#2437): Leiste, Kommentarfeld, Knöpfe über dem Baum und Checkliste, in beide Richtungen
+// und ohne Neubau des Inhalts.
 
 interface
 
 uses
+  System.SysUtils,
+  Vcl.Forms,
+  Vcl.StdCtrls,
   DUnitX.TestFramework,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.Plugin.Localization.Strings;
 
 type
@@ -45,6 +52,9 @@ type
     /// eingeklappt.</summary>
     [Test]
     procedure SameKeyOfOtherTrackerStartsFresh;
+    /// <summary>Klick in die Liste der Verknüpfungen öffnet die gewählte nach dem Klick; ohne Auswahl nichts.</summary>
+    [Test]
+    procedure SelectedLinkOpensAfterTheClick;
     [Test]
     procedure LoadingErrorAndHistory;
     [Test]
@@ -99,39 +109,95 @@ type
     procedure TaskMenuOpensAfterTheClick;
   end;
 
+  /// <summary>Sperren mangels Recht (#2437): sperren und wieder freigeben, solange das Issue gezeigt wird.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueFrameLockTests = class
+  private
+    /// <summary>Sprache vor dem Test.</summary>
+    FLanguage: TAtlasLanguage;
+    /// <summary>Fenster um den Frame.</summary>
+    FHost: TForm;
+    /// <summary>Prüfling: Schreiben und Verknüpfen möglich, Beginnen, Prüfen und Anhängen angeboten.</summary>
+    FFrame: TAtlasIssueFrame;
+    /// <summary>Gemeldete Wünsche, je mit Semikolon.</summary>
+    FLog: string;
+    /// <summary>Gemeldete Wünsche seit dem letzten Aufruf.</summary>
+    function TakeLog: string;
+    /// <summary>Ereignis, das AText in FLog einträgt.</summary>
+    function Logged(const AText: string): TProc;
+    /// <summary>Führt die nach dem Klick gemerkten Wünsche aus.</summary>
+    procedure AfterClick;
+    /// <summary>AButton ist mit AReason gesperrt: grau, Schloss, Tooltip.</summary>
+    procedure AssertLocked(AButton: TButton; const AReason: string);
+  public
+    /// <summary>Frame mit Checkliste, Verknüpfungen und Kommentar zeigen.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Frame freigeben.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Beginnen, Prüfen und Anhängen (auch im Menü) sperren und freigeben; Beenden bleibt bedienbar.</summary>
+    [Test]
+    procedure ToolbarFollowsTheLocks;
+    /// <summary>Die Sperren überstehen Laden und dasselbe Issue neu gezeigt; ohne Issue steht kein Grund da.</summary>
+    [Test]
+    procedure ToolbarStaysLockedWhileLoading;
+    /// <summary>Kommentar gesperrt: nichts tippen, nichts senden, der Entwurf bleibt; danach geht er weg.</summary>
+    [Test]
+    procedure CommentIsLockedAndKeepsTheDraft;
+    /// <summary>Tasten und Textbausteine ändern den gesperrten Entwurf nicht.</summary>
+    [Test]
+    procedure LockedCommentIgnoresKeysAndSnippets;
+    /// <summary>„Als Kommentar übernehmen“ folgt dem Recht am Kommentar.</summary>
+    [Test]
+    procedure SummaryAsCommentFollowsTheLock;
+    /// <summary>Knöpfe über dem Baum: dieselben Steuerelemente, gleicher Bildlauf, je eigener Grund.</summary>
+    [Test]
+    procedure LinkButtonsLockInPlace;
+    /// <summary>Checkliste: Kästchen nur lesend mit Grund, „Punkt hinzufügen“ und „Abhaken“ gesperrt, danach wieder
+    /// schreibbar, ohne Neubau.</summary>
+    [Test]
+    procedure ChecklistLocksInPlace;
+    /// <summary>Beide Gründe für „nur lesend“: Das fehlende Recht geht vor; fällt es weg, bleibt die Ablehnung.
+    /// </summary>
+    [Test]
+    procedure ChecklistKeepsTheDeniedWrite;
+  end;
+
 implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  System.SysUtils,
   System.Classes,
   System.Types,
-  Vcl.Forms,
+  System.UITypes,
+  Vcl.Graphics,
   Vcl.Controls,
   Vcl.ComCtrls,
-  Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
-  Atlas.IDE.Tracker.Issues.Contract.Links,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 const
   cNow = 46323.5;
+  /// <summary>Grund einer Sperre in den Tests.</summary>
+  cReason = 'Kein Recht in ATL';
 
 type
   /// <summary>Rechnet seine Höhe in Resize aus der Breite, wie Doku, Abzeichen und Bilder.</summary>
@@ -431,6 +497,39 @@ begin
   end;
 end;
 
+procedure TAtlasIssueFrameTests.SelectedLinkOpensAfterTheClick;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+  mOpened: string;
+begin
+  mOpened := '';
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mEvents := mFrame.GetEvents;
+    mEvents.OpenLink :=
+      procedure(ALink: TAtlasTrackerLink)
+      begin
+        mOpened := mOpened + ALink.Key;
+      end;
+    mFrame.SetEvents(mEvents);
+    mFrame.ShowDetails(Sample(0), cNow, '', False);
+    mFrame.Content.Links.OnClick(mFrame.Content.Links);
+    mFrame.Perform(cWM_ATLAS_ISSUE_DEFERRED, 0, 0);
+    Assert.AreEqual('', mOpened, 'nichts gewählt');
+    mFrame.Content.Links.Selected := mFrame.Content.Links.Items[0];
+    mFrame.Content.Links.OnClick(mFrame.Content.Links);
+    Assert.AreEqual('', mOpened, 'nicht im Klick');
+    mFrame.Perform(cWM_ATLAS_ISSUE_DEFERRED, 0, 0);
+    Assert.AreEqual('ATL-100', mOpened);
+  finally
+    mHost.Free;
+  end;
+end;
+
 procedure TAtlasIssueFrameTests.LoadingErrorAndHistory;
 var
   mHost: TForm;
@@ -565,7 +664,7 @@ begin
     Assert.IsTrue(mFrame.Content.TaskBox.TasksLocked);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly),
       mFrame.Content.TaskBox.Hints.Task);
-    Assert.IsNull(mFrame.Content.AddTask, 'ohne Schreibrecht nichts hinzufügen');
+    Assert.IsFalse(mFrame.Content.AddTask.Visible, 'ohne Schreibrecht nichts hinzufügen');
     // issues.preview.checklists aus: Listen wie geschrieben, kein Fortschritt.
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
     mFrame.SetFlag(TAtlasIssueFlag.Checklists, False);
@@ -1165,7 +1264,7 @@ begin
     Assert.AreEqual('', TaskTestsOf(mFrame).OrphanOf(mFrame.Content.Covered).Text, 'keine solche Zeile');
     // Ohne Schreibrecht nichts abhaken; lösen geht, es ändert nur Atlas' eigenen Stand.
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, True);
-    Assert.IsNull(mFrame.Content.Covered);
+    Assert.IsFalse(mFrame.Content.Covered.Visible);
     Assert.IsNotNull(LabelOf(mFrame, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink)));
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
     mDetails.Key := 'ATL-124';
@@ -1226,7 +1325,359 @@ begin
   end;
 end;
 
+{ TAtlasIssueFrameLockTests }
+
+function TAtlasIssueFrameLockTests.TakeLog: string;
+begin
+  Result := FLog;
+  FLog := '';
+end;
+
+function TAtlasIssueFrameLockTests.Logged(const AText: string): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      FLog := FLog + AText + ';';
+    end;
+end;
+
+procedure TAtlasIssueFrameLockTests.AfterClick;
+begin
+  FFrame.Perform(cWM_ATLAS_ISSUE_DEFERRED, 0, 0);
+end;
+
+procedure TAtlasIssueFrameLockTests.AssertLocked(AButton: TButton; const AReason: string);
+var
+  mCaption: string;
+begin
+  mCaption := AButton.Caption;
+  Assert.IsFalse(AButton.Enabled, mCaption + ': grau');
+  Assert.IsTrue(mCaption.StartsWith('🔒 '), mCaption + ': Schloss');
+  Assert.AreEqual(AReason, AButton.Hint, mCaption + ': Tooltip');
+end;
+
+procedure TAtlasIssueFrameLockTests.Setup;
+var
+  mEvents: TAtlasIssueViewEvents;
+  mDetails: TAtlasTrackerDetails;
+  mFlag: TAtlasIssueFlag;
+  mFlags: TAtlasIssueFlags;
+begin
+  FLanguage := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  FLog := '';
+  FHost := TForm.CreateNew(nil);
+  FFrame := NewFrame(FHost, TAtlasIssueViewRules.Create);
+  FFrame.Parent := FHost;
+  mEvents := Default(TAtlasIssueViewEvents);
+  mEvents.Start := Logged('Beginnen');
+  mEvents.Finish := Logged('Beenden');
+  mEvents.Review := Logged('Prüfen');
+  mEvents.Attach := Logged('Anhängen');
+  mEvents.CreateSubtask := Logged('Unteraufgabe');
+  mEvents.AddLink := Logged('Verknüpfen');
+  mEvents.AddTask := Logged('Punkt');
+  mEvents.Comment :=
+    procedure(AText: string)
+    begin
+      FLog := FLog + 'Kommentar ' + AText + ';';
+    end;
+  mEvents.ToggleTask :=
+    procedure(AIndex: Integer)
+    begin
+      FLog := FLog + 'Kästchen ' + IntToStr(AIndex) + ';';
+    end;
+  mEvents.TaskTest :=
+    procedure(ARequest: TAtlasChecklistTestRequest)
+    begin
+      FLog := FLog + 'Abhaken;';
+    end;
+  FFrame.SetEvents(mEvents);
+  mFlags := [TAtlasIssueFlag.CanStart, TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CanEnd, TAtlasIssueFlag.CanReview,
+    TAtlasIssueFlag.CanAttach, TAtlasIssueFlag.LinksAsTree, TAtlasIssueFlag.CanWriteLinks];
+  for mFlag in mFlags do
+  begin
+    FFrame.SetFlag(mFlag, True);
+  end;
+  mDetails := TreeSample;
+  mDetails.Description := '- [ ] a' + #10 + '- [x] b';
+  FFrame.ShowDetails(mDetails, cNow, '', False);
+end;
+
+procedure TAtlasIssueFrameLockTests.TearDown;
+begin
+  FFrame.SetEvents(Default(TAtlasIssueViewEvents));
+  FFrame := nil;
+  FreeAndNil(FHost);
+  FLog := '';
+  TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasIssueFrameLockTests.ToolbarFollowsTheLocks;
+var
+  mLocks: TAtlasIssueLocks;
+  mParts: TAtlasIssueFrameParts;
+  mWidth: Integer;
+begin
+  mParts := FFrame.Parts;
+  mWidth := mParts.Attach.Width;
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Start := 'Start';
+  mLocks.Edit := 'Bearbeiten';
+  mLocks.Attach := 'Anhang';
+  FFrame.SetLocks(mLocks);
+  AssertLocked(mParts.Start, 'Start');
+  AssertLocked(mParts.Review, 'Bearbeiten');
+  AssertLocked(mParts.Attach, 'Anhang');
+  Assert.IsTrue(mParts.Attach.Width > mWidth, 'Platz für das Schloss');
+  Assert.IsTrue(mParts.Start.Visible and mParts.Review.Visible and mParts.Attach.Visible, 'grau statt weg');
+  Assert.IsFalse(mParts.AttachItem.Enabled, 'Menüeintrag');
+  Assert.AreEqual('🔒 ' + TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewAttachMenu) + ' – Anhang',
+    string(mParts.AttachItem.Caption));
+  Assert.IsTrue(mParts.Finish.Enabled, 'Beenden braucht kein Recht');
+  // Auch auf anderem Weg als über den grauen Knopf (Tastatur, Leiste anpassen).
+  mParts.Start.OnClick(mParts.Start);
+  mParts.Review.OnClick(mParts.Review);
+  mParts.Attach.OnClick(mParts.Attach);
+  mParts.AttachItem.OnClick(mParts.AttachItem);
+  Assert.AreEqual('', TakeLog, 'gesperrt');
+  mParts.Finish.Click;
+  Assert.AreEqual('Beenden;', TakeLog);
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsTrue(mParts.Start.Enabled and mParts.Review.Enabled and mParts.Attach.Enabled, 'wieder frei');
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStart), string(mParts.Start.Caption));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewAttachHint), mParts.Attach.Hint);
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewAttachMenu),
+    string(mParts.AttachItem.Caption));
+  Assert.IsTrue(mParts.AttachItem.Enabled);
+  Assert.AreEqual(mWidth, mParts.Attach.Width, 'Breite wie vorher');
+  mParts.Start.Click;
+  mParts.Review.Click;
+  mParts.Attach.Click;
+  mParts.AttachItem.OnClick(mParts.AttachItem);
+  Assert.AreEqual('Beginnen;Prüfen;Anhängen;Anhängen;', TakeLog);
+end;
+
+procedure TAtlasIssueFrameLockTests.ToolbarStaysLockedWhileLoading;
+var
+  mLocks: TAtlasIssueLocks;
+begin
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Start := cReason;
+  FFrame.SetLocks(mLocks);
+  FFrame.SetFlag(TAtlasIssueFlag.Loading, True);
+  FFrame.SetFlag(TAtlasIssueFlag.CanStart, True);
+  AssertLocked(FFrame.Parts.Start, cReason);
+  FFrame.ShowDetails(TreeSample, cNow, '', False);
+  AssertLocked(FFrame.Parts.Start, cReason);
+  FFrame.ShowEmpty;
+  Assert.IsFalse(FFrame.Parts.Start.Enabled);
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStart),
+    string(FFrame.Parts.Start.Caption), 'ohne Issue kein Grund');
+end;
+
+procedure TAtlasIssueFrameLockTests.CommentIsLockedAndKeepsTheDraft;
+var
+  mLocks: TAtlasIssueLocks;
+  mParts: TAtlasIssueFrameParts;
+  mHint: string;
+begin
+  mParts := FFrame.Parts;
+  mHint := mParts.CommentHint.Caption;
+  mParts.CommentEdit.Text := 'Entwurf';
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Comment := cReason;
+  FFrame.SetLocks(mLocks);
+  Assert.IsTrue(mParts.CommentPanel.Visible, 'grau statt weg');
+  Assert.IsTrue(mParts.CommentEdit.ReadOnly);
+  Assert.IsTrue(mParts.CommentEdit.Enabled, 'Entwurf lässt sich markieren und kopieren');
+  Assert.AreEqual(cReason, mParts.CommentEdit.Hint);
+  Assert.AreEqual('Entwurf', string(mParts.CommentEdit.Text));
+  Assert.AreEqual('🔒 ' + cReason, string(mParts.CommentHint.Caption), 'Grund statt „Kommentar schreiben“');
+  AssertLocked(mParts.CommentSend, cReason);
+  mParts.CommentSend.OnClick(mParts.CommentSend);
+  mParts.Comment.Events.Send(mParts.Comment);
+  Assert.AreEqual('', TakeLog, 'weder Knopf noch Strg+Enter');
+  // Ende eines laufenden Sendens gibt das Feld nicht frei.
+  FFrame.SetFlag(TAtlasIssueFlag.CommentSending, True);
+  FFrame.SetFlag(TAtlasIssueFlag.CommentSending, False);
+  Assert.IsTrue(mParts.CommentEdit.ReadOnly);
+  AssertLocked(mParts.CommentSend, cReason);
+  // Und die Freigabe nicht ein laufendes Senden.
+  FFrame.SetFlag(TAtlasIssueFlag.CommentSending, True);
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsTrue(mParts.CommentEdit.ReadOnly, 'sendet noch');
+  Assert.IsFalse(mParts.CommentSend.Enabled, 'sendet noch');
+  FFrame.SetFlag(TAtlasIssueFlag.CommentSending, False);
+  Assert.IsFalse(mParts.CommentEdit.ReadOnly, 'wieder frei');
+  Assert.AreEqual(mHint, string(mParts.CommentHint.Caption));
+  Assert.AreEqual(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.CommentEditorHint), mParts.CommentEdit.Hint);
+  Assert.AreEqual('Entwurf', string(mParts.CommentEdit.Text));
+  mParts.CommentSend.Click;
+  mParts.Comment.Events.Send(mParts.Comment);
+  Assert.AreEqual('Kommentar Entwurf;Kommentar Entwurf;', TakeLog);
+end;
+
+procedure TAtlasIssueFrameLockTests.LockedCommentIgnoresKeysAndSnippets;
+var
+  mLocks: TAtlasIssueLocks;
+  mEditor: TAtlasCommentEditor;
+  mKey: Word;
+begin
+  mEditor := FFrame.Parts.Comment;
+  mEditor.Memo.Text := 'Entwurf';
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Comment := cReason;
+  FFrame.SetLocks(mLocks);
+  Assert.IsFalse(mEditor.Parts.SnippetButton.Enabled);
+  mKey := Ord('B');
+  mEditor.Memo.OnKeyDown(mEditor.Memo, mKey, [ssCtrl]);
+  Assert.AreEqual('Entwurf', string(mEditor.Memo.Text), 'Strg+B');
+  mEditor.Previewing := True;
+  Assert.IsTrue(mEditor.Parts.PreviewButton.Enabled, 'die Vorschau ändert nichts');
+  mEditor.Previewing := False;
+  Assert.IsFalse(mEditor.Parts.SnippetButton.Enabled, 'auch nach der Vorschau');
+  mEditor.Previewing := True;
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsFalse(mEditor.Parts.SnippetButton.Enabled, 'in der Vorschau');
+  mEditor.Previewing := False;
+  Assert.IsTrue(mEditor.Parts.SnippetButton.Enabled);
+  mKey := Ord('B');
+  mEditor.Memo.OnKeyDown(mEditor.Memo, mKey, [ssCtrl]);
+  Assert.AreNotEqual('Entwurf', string(mEditor.Memo.Text), 'wieder frei');
+end;
+
+procedure TAtlasIssueFrameLockTests.SummaryAsCommentFollowsTheLock;
+var
+  mLocks: TAtlasIssueLocks;
+  mLink: TLabel;
+  mCaption: string;
+  mColor: TColor;
+begin
+  FFrame.ShowSummary(SampleSummary('ATL-123', False));
+  mCaption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryAsComment);
+  mLink := LabelOf(FFrame, mCaption);
+  Assert.IsNotNull(mLink);
+  mColor := mLink.Font.Color;
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Comment := cReason;
+  FFrame.SetLocks(mLocks);
+  Assert.AreEqual('🔒 ' + mCaption, string(mLink.Caption));
+  Assert.AreEqual(cReason, mLink.Hint);
+  Assert.IsTrue(mLink.ShowHint);
+  Assert.AreEqual(Integer(crDefault), Integer(mLink.Cursor), 'keine Hand über einem gesperrten Verweis');
+  Assert.AreNotEqual(Integer(mColor), Integer(mLink.Font.Color), 'gedämpft');
+  mLink.OnClick(mLink);
+  Assert.AreEqual('', string(FFrame.Parts.CommentEdit.Text));
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.AreEqual(mCaption, string(mLink.Caption));
+  Assert.AreEqual('', mLink.Hint);
+  Assert.AreEqual(Integer(crHandPoint), Integer(mLink.Cursor));
+  Assert.AreEqual(Integer(mColor), Integer(mLink.Font.Color), 'wieder ein Verweis');
+  mLink.OnClick(mLink);
+  Assert.AreNotEqual('', string(FFrame.Parts.CommentEdit.Text));
+end;
+
+procedure TAtlasIssueFrameLockTests.LinkButtonsLockInPlace;
+var
+  mLocks: TAtlasIssueLocks;
+  mSubtask, mLink: TButton;
+  mWidth, mPosition: Integer;
+begin
+  mSubtask := FFrame.Content.CreateSubtask;
+  mLink := FFrame.Content.AddLink;
+  mWidth := mSubtask.Width;
+  FFrame.Parts.Scroll.VertScrollBar.Position := 40;
+  mPosition := FFrame.Parts.Scroll.VertScrollBar.Position;
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Subtask := 'Anlegen';
+  FFrame.SetLocks(mLocks);
+  Assert.IsTrue(mSubtask = FFrame.Content.CreateSubtask, 'derselbe Knopf: Sein Klick kann noch laufen');
+  AssertLocked(mSubtask, 'Anlegen');
+  Assert.IsTrue(mLink.Enabled, 'eigenes Recht');
+  mLocks.Links := 'Verknüpfen';
+  FFrame.SetLocks(mLocks);
+  AssertLocked(mLink, 'Verknüpfen');
+  Assert.IsTrue(mSubtask.Width > mWidth, 'Platz für das Schloss');
+  Assert.AreEqual(mPosition, FFrame.Parts.Scroll.VertScrollBar.Position, 'Bildlauf bleibt');
+  mSubtask.OnClick(mSubtask);
+  mLink.OnClick(mLink);
+  Assert.AreEqual('', TakeLog, 'gesperrt');
+  // Neu gebaut gleich gesperrt.
+  FFrame.ShowDetails(FFrame.GetState.Details, cNow, '', False);
+  AssertLocked(FFrame.Content.CreateSubtask, 'Anlegen');
+  AssertLocked(FFrame.Content.AddLink, 'Verknüpfen');
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsTrue(FFrame.Content.CreateSubtask.Enabled and FFrame.Content.AddLink.Enabled, 'wieder frei');
+  Assert.AreEqual(mWidth, FFrame.Content.CreateSubtask.Width, 'Breite wie vorher');
+  FFrame.Content.CreateSubtask.Click;
+  FFrame.Content.AddLink.Click;
+  Assert.AreEqual('Unteraufgabe;Verknüpfen;', TakeLog);
+end;
+
+procedure TAtlasIssueFrameLockTests.ChecklistLocksInPlace;
+var
+  mLocks: TAtlasIssueLocks;
+  mContent: TAtlasIssueFrameContent;
+  mAdd: string;
+begin
+  ShowTests(FFrame, SampleTests);
+  mContent := FFrame.Content;
+  mAdd := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAdd);
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Edit := cReason;
+  FFrame.SetLocks(mLocks);
+  Assert.IsTrue(mContent.TaskBox = FFrame.Content.TaskBox, 'kein Neubau');
+  Assert.IsTrue(mContent.TaskBox.TasksLocked);
+  Assert.AreEqual(cReason, mContent.TaskBox.Hints.Task);
+  Assert.AreEqual('🔒 ' + mAdd, string(mContent.AddTask.Caption));
+  Assert.AreEqual(cReason, mContent.AddTask.Hint);
+  Assert.AreEqual(cReason, mContent.Covered.Hint);
+  mContent.TaskBox.OnLink('atlas-task:0');
+  mContent.AddTask.OnClick(mContent.AddTask);
+  mContent.Covered.OnClick(mContent.Covered);
+  AfterClick;
+  Assert.AreEqual('', TakeLog, 'gesperrt');
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsFalse(mContent.TaskBox.TasksLocked, 'wieder schreibbar');
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistToggleHint), mContent.TaskBox.Hints.Task);
+  Assert.AreEqual(mAdd, string(mContent.AddTask.Caption));
+  Assert.AreEqual('', mContent.AddTask.Hint);
+  mContent.TaskBox.OnLink('atlas-task:0');
+  mContent.AddTask.OnClick(mContent.AddTask);
+  mContent.Covered.OnClick(mContent.Covered);
+  AfterClick;
+  Assert.AreEqual('Kästchen 0;Punkt;Abhaken;', TakeLog);
+end;
+
+procedure TAtlasIssueFrameLockTests.ChecklistKeepsTheDeniedWrite;
+var
+  mLocks: TAtlasIssueLocks;
+  mContent: TAtlasIssueFrameContent;
+begin
+  FFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, True);
+  mContent := FFrame.Content;
+  mLocks := TAtlasIssueLocks.None;
+  mLocks.Edit := cReason;
+  Assert.IsFalse(mContent.AddTask.Visible, 'abgelehnt: nichts hinzufügen');
+  FFrame.SetLocks(mLocks);
+  Assert.AreEqual(cReason, mContent.TaskBox.Hints.Task, 'der genauere Grund');
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsTrue(mContent.TaskBox.TasksLocked, 'der Tracker hat abgelehnt');
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly), mContent.TaskBox.Hints.Task);
+  // Das Recht übernimmt die Ablehnung: Der Schalter fällt ohne Neubau, mit dem Recht ist die Liste frei.
+  FFrame.SetLocks(mLocks);
+  FFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
+  Assert.IsTrue(mContent.TaskBox = FFrame.Content.TaskBox, 'kein Neubau');
+  Assert.IsTrue(mContent.TaskBox.TasksLocked);
+  FFrame.SetLocks(TAtlasIssueLocks.None);
+  Assert.IsFalse(mContent.TaskBox.TasksLocked, 'wieder schreibbar');
+  Assert.IsTrue(mContent.AddTask.Visible);
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIssueFrameTests);
+  TDUnitX.RegisterTestFixture(TAtlasIssueFrameLockTests);
 
 end.
