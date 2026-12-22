@@ -152,7 +152,7 @@ begin
   Assert.AreEqual(StringReplace('Src/A.pas', '/', PathDelim, []), FRulePath);
   Assert.AreEqual(FRulePath, mCheck.RulePathOf(Path('Src/A.pas')));
   Assert.AreEqual(Path('Src/A.pas'), FProject.FileName);
-  Assert.IsTrue(FProject.Services.Memory = mCheck.Memory);
+  Assert.AreSame(mCheck.Memory, FProject.Services.Memory);
   Assert.AreEqual('PROBE', FSource.Defines[0]);
 end;
 

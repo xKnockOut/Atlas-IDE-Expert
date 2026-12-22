@@ -221,7 +221,7 @@ var
 begin
   mToken := TCancelAfter.Create(1);
   Execute('[{"folder": "/K"}]', mToken);
-  Assert.IsTrue(FCancellation = mToken);
+  Assert.AreSame(mToken, FCancellation);
 end;
 
 initialization

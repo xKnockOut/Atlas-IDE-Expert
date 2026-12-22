@@ -93,7 +93,7 @@ begin
   AText := '';
   for mIndex := 0 to High(FBaseFiles) do
   begin
-    if FBaseFiles[mIndex] = AFileName then
+    if SameFileName(FBaseFiles[mIndex], AFileName) then
     begin
       AText := FBaseTexts[mIndex];
       Exit(True);

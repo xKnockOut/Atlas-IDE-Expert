@@ -238,7 +238,7 @@ begin
   mCheck := NewCheck(FBench.Services);
   try
     mFirst := mCheck.Check(Next('', 0), nil);
-    Assert.IsTrue(mFirst.Error = TChangesCheckError.None, mFirst.Message);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mFirst.Error), mFirst.Message);
     Assert.AreEqual(2, mFirst.Total);
     Assert.AreEqual(1, mFirst.Next);
     mSecond := mCheck.Check(Next(mFirst.Run, mFirst.Next), nil);
@@ -289,7 +289,7 @@ begin
   try
     mAnswer := mCheck.Check(FBench.Request, nil);
     Assert.AreEqual(mAnswer.Total, mAnswer.Next);
-    Assert.IsTrue(mCheck.Check(Next(mAnswer.Run, 1), nil).Error = TChangesCheckError.Expired);
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mAnswer.Run, 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -303,9 +303,9 @@ begin
   mCheck := NewCheck(FBench.Services);
   try
     mAnswer := mCheck.Check(Next('gibt-es-nicht', 1), nil);
-    Assert.IsTrue(mAnswer.Error = TChangesCheckError.Expired);
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mAnswer.Error));
     Assert.AreNotEqual('', mAnswer.Message);
-    Assert.IsTrue(mCheck.Check(Next('', 1), nil).Error = TChangesCheckError.Expired);
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next('', 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -325,10 +325,10 @@ begin
     mRun := mCheck.Check(Next('', 0), nil).Run;
     FTicks := FTicks + TCoreChangesCheck.cIdleMs;
     // Jede Scheibe zählt als Nutzung.
-    Assert.IsTrue(mCheck.Check(Next(mRun, 1), nil).Error = TChangesCheckError.None);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mRun, 1), nil).Error));
     mRun := mCheck.Check(Next('', 0), nil).Run;
     FTicks := FTicks + TCoreChangesCheck.cIdleMs + 1;
-    Assert.IsTrue(mCheck.Check(Next(mRun, 1), nil).Error = TChangesCheckError.Expired);
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mRun, 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -348,9 +348,9 @@ begin
     mFirst := mCheck.Check(Next('', 0), nil).Run;
     mSecond := mCheck.Check(Next('', 0), nil).Run;
     mThird := mCheck.Check(Next('', 0), nil).Run;
-    Assert.IsTrue(mCheck.Check(Next(mFirst, 1), nil).Error = TChangesCheckError.Expired);
-    Assert.IsTrue(mCheck.Check(Next(mSecond, 1), nil).Error = TChangesCheckError.None);
-    Assert.IsTrue(mCheck.Check(Next(mThird, 1), nil).Error = TChangesCheckError.None);
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mFirst, 1), nil).Error));
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mSecond, 1), nil).Error));
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mThird, 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -370,8 +370,8 @@ begin
     mFirst := mCheck.Check(Next('', 0), nil).Run;
     mSecond := mCheck.Check(Next(mFirst, 0), nil).Run;
     Assert.AreNotEqual(mFirst, mSecond);
-    Assert.IsTrue(mCheck.Check(Next(mFirst, 1), nil).Error = TChangesCheckError.Expired);
-    Assert.IsTrue(mCheck.Check(Next(mSecond, 1), nil).Error = TChangesCheckError.None);
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mFirst, 1), nil).Error));
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mSecond, 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -390,14 +390,14 @@ begin
   try
     FBench.Pending := True;
     mAnswer := mCheck.Check(Next('', 0), nil);
-    Assert.IsTrue(mAnswer.Error = TChangesCheckError.IndexLoading);
+    Assert.AreEqual(Ord(TChangesCheckError.IndexLoading), Ord(mAnswer.Error));
     Assert.AreNotEqual('', mAnswer.Message);
     FBench.Pending := False;
     mAnswer := mCheck.Check(Next('', 0), nil);
     FBench.Pending := True;
-    Assert.IsTrue(mCheck.Check(Next(mAnswer.Run, 1), nil).Error = TChangesCheckError.IndexLoading);
+    Assert.AreEqual(Ord(TChangesCheckError.IndexLoading), Ord(mCheck.Check(Next(mAnswer.Run, 1), nil).Error));
     FBench.Pending := False;
-    Assert.IsTrue(mCheck.Check(Next(mAnswer.Run, 1), nil).Error = TChangesCheckError.None);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mAnswer.Run, 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -422,7 +422,7 @@ begin
       begin
         mCheck.Check(Next(mRun, 1), mToken);
       end, EJsonRpcRequestCancelled);
-    Assert.IsTrue(mCheck.Check(Next(mRun, 1), nil).Error = TChangesCheckError.None);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mRun, 1), nil).Error));
   finally
     mCheck.Free;
   end;
@@ -432,12 +432,12 @@ procedure TCoreChangesCheckTests.FailuresAreAnswers;
 var
   mMissing, mFailing: ICompilerProcess;
 begin
-  Assert.IsTrue(ErrorOf(FBench.Services) = TChangesCheckError.NoWorkingCopy, 'ohne Arbeitskopie');
+  Assert.AreEqual(Ord(TChangesCheckError.NoWorkingCopy), Ord(ErrorOf(FBench.Services)), 'ohne Arbeitskopie');
   ForceDirectories(FBench.Path('.git'));
   mMissing := TFixedProcess.Create(0, True);
-  Assert.IsTrue(ErrorOf(ServicesWith(mMissing)) = TChangesCheckError.ToolMissing, 'git startet nicht');
+  Assert.AreEqual(Ord(TChangesCheckError.ToolMissing), Ord(ErrorOf(ServicesWith(mMissing))), 'git startet nicht');
   mFailing := TFixedProcess.Create(128);
-  Assert.IsTrue(ErrorOf(ServicesWith(mFailing)) = TChangesCheckError.Failed, 'git scheitert');
+  Assert.AreEqual(Ord(TChangesCheckError.Failed), Ord(ErrorOf(ServicesWith(mFailing))), 'git scheitert');
 end;
 
 procedure TCoreChangesCheckTests.UnreadableBaselineFails;
@@ -450,7 +450,7 @@ begin
   mGit := TFixedProcess.Create;
   mProcess := mGit;
   mGit.Answer('rev-parse', [FBench.Folder]);
-  Assert.IsTrue(ErrorOf(ServicesWith(mProcess)) = TChangesCheckError.Failed);
+  Assert.AreEqual(Ord(TChangesCheckError.Failed), Ord(ErrorOf(ServicesWith(mProcess))));
 end;
 
 procedure TCoreChangesCheckTests.SvnComparesWithBase;
@@ -480,8 +480,8 @@ begin
   try
     mRequest := FBench.Request(True);
     mAnswer := mCheck.Check(mRequest, nil);
-    Assert.IsTrue(mAnswer.Error = TChangesCheckError.None, mAnswer.Message);
-    Assert.IsTrue(mAnswer.Vcs = THotspotVcsKind.Svn);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mAnswer.Error), mAnswer.Message);
+    Assert.AreEqual(Ord(THotspotVcsKind.Svn), Ord(mAnswer.Vcs));
     Assert.AreEqual('geändert A.pas*'#10'neu Neu.pas*'#10'gelöscht Weg.pas'#10, FBench.Listing(mAnswer.Files));
     Assert.DoesNotContain(FBench.Findings(mAnswer.Files), 'A.pas unconditional-recursion');
     Assert.Contains(FBench.Findings(mAnswer.Files), 'Neu.pas unconditional-recursion');

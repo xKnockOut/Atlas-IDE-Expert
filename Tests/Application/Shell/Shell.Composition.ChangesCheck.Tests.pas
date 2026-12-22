@@ -25,8 +25,6 @@ type
     FCommands: TLspCommands;
     FLog: TStringStream;
     FPending: Boolean;
-    /// <summary>Nachgestellter Prüfkontext: Jede Datei gehört zu einem Konsolenprogramm.</summary>
-    function ContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
     /// <summary>Antwort des Befehls auf die Arbeitskopie des Tests als JSON-Text.</summary>
     function Ask(const ACancellation: IJsonRpcCancellationToken = nil): string;
   public
@@ -81,7 +79,10 @@ begin
   FServices.RuleContextFor :=
     function(const AUri: string; out AContext: TRuleCheckContext): Boolean
     begin
-      Result := ContextFor(AUri, AContext);
+      // Jede Datei gehört zu einem Konsolenprogramm.
+      AContext := Default(TRuleCheckContext);
+      AContext.Application := TApplicationKind.Console;
+      Result := AUri <> '';
     end;
   FServices.IndexPending :=
     function: Boolean
@@ -101,13 +102,6 @@ begin
   FServices := Default(TShellChangesCheckServices);
   FreeAndNil(FLog);
   FreeAndNil(FBench);
-end;
-
-function TShellChangesCheckTests.ContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
-begin
-  AContext := Default(TRuleCheckContext);
-  AContext.Application := TApplicationKind.Console;
-  Result := True;
 end;
 
 function TShellChangesCheckTests.Ask(const ACancellation: IJsonRpcCancellationToken): string;

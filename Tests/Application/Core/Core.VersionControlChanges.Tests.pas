@@ -734,7 +734,7 @@ begin
   mWorkingCopy := Default(TAtlasVcsWorkingCopy);
 end;
 
-/// <summary>Änderung als "Art Pfad" bzw. "Art Pfad <- alter Pfad", Pfade relativ zu ARoot mit "/".</summary>
+/// <summary>Änderung als "Art Pfad" bzw. "Art Pfad &lt;- alter Pfad", Pfade relativ zu ARoot mit "/".</summary>
 function ChangeText(const ARoot: string; const AChange: THotspotFileChange): string;
 const
   cKinds: array[THotspotChangeKind] of string = ('geändert', 'neu', 'gelöscht', 'umbenannt');

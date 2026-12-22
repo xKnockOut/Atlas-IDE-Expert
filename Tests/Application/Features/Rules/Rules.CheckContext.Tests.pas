@@ -343,7 +343,7 @@ begin
   Assert.AreEqual('Dienst', mProject.Name);
   Assert.AreEqual('Form1', mProject.AutoCreateForms[0]);
   Assert.AreEqual('C:\P\Dienst.dpr', mProject.ProjectMainSource);
-  Assert.IsTrue(mProject.Services.Memory = mContext.Services.Memory);
+  Assert.AreSame(mContext.Services.Memory, mProject.Services.Memory);
 end;
 
 procedure TRuleCheckContextTests.SharedFindingsFillMemo;

@@ -208,7 +208,7 @@ begin
     'gelöscht Src/Weg.pas'#10, FBench.Listing(mAnswer.Files));
   Assert.AreEqual(12, mAnswer.Total);
   Assert.AreEqual(12, mAnswer.Next);
-  Assert.IsTrue(mAnswer.Vcs = THotspotVcsKind.Git);
+  Assert.AreEqual(Ord(THotspotVcsKind.Git), Ord(mAnswer.Vcs));
   Assert.AreEqual(FBench.Folder, mAnswer.Root);
   Assert.AreEqual(0, Integer(Length(mAnswer.Widened)));
 end;
