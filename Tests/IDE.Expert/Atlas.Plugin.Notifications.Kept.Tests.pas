@@ -53,6 +53,9 @@ type
     /// <summary>„Liste leeren“ meldet die entfernten Schlüssel, nicht als gelesen.</summary>
     [Test]
     procedure ClearReportsRemoved;
+    /// <summary>ClearSource entfernt nur Einträge der Quelle, auch die der Sitzung, und meldet nur ihr.</summary>
+    [Test]
+    procedure ClearSourceLeavesOthers;
     /// <summary>Was die Quelle selbst ändert, meldet die Zentrale nicht zurück.</summary>
     [Test]
     procedure DropAndSetReadStaySilent;
@@ -350,6 +353,22 @@ begin
   Assert.AreEqual('', Titles);
   FCenter.Clear;
   Assert.AreEqual('', TakeReported, 'nichts mehr zu melden');
+end;
+
+procedure TAtlasNotificationHistoryTests.ClearSourceLeavesOthers;
+begin
+  FCenter.Notify(cIssues, cInfo, 'Sitzung', '');
+  FCenter.Notify(cBuild, cInfo, 'Build', '');
+  FHistory.Put(cIssues, [Entry('a', '1', 1)]);
+  FHistory.ClearSource(cBuild);
+  Assert.AreEqual('', TakeReported, 'kein Verlauf betroffen');
+  Assert.AreEqual('Sitzung,1', Titles);
+  FCenter.Notify(cBuild, cInfo, 'Build', '');
+  FHistory.ClearSource('Issues');
+  Assert.AreEqual('removed a', TakeReported);
+  Assert.AreEqual('Build', Titles);
+  FHistory.ClearSource('');
+  Assert.AreEqual('', Titles, 'alle Quellen');
 end;
 
 procedure TAtlasNotificationHistoryTests.DropAndSetReadStaySilent;

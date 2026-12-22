@@ -5,6 +5,11 @@
 /// issues in der Zentrale (IAtlasNotificationHistory); die Zentrale meldet zurück, was gelesen oder geleert wurde.
 /// - Speichern heißt unter einer Sperrdatei: Datei lesen, mit dem eigenen Stand vereinigen, begrenzen, ersetzen. So
 ///   verlieren zwei IDE-Fenster einander nichts, und die Zentrale zeigt danach auch, was das andere Fenster schrieb.
+/// - Hat ein anderes Fenster die Datei geschrieben (Zeitpunkt der letzten Änderung), übernimmt Tick sie auch ohne
+///   eigene Änderung; vor einer neuen Meldung und beim Öffnen eines Issues geschieht das sofort (Follow). Das liest
+///   nur: Mit verschiedenen Fristen schrieben zwei Fenster die Datei sonst im Takt gegeneinander um.
+/// - Hat ein anderes Fenster die Datei gelöscht (dort 0 Tage), gilt auch hier alles Gespeicherte als gelöscht. Neue
+///   Meldungen legen sie wieder an, solange hier noch eine Frist gilt.
 /// - Gelingt das Schreiben nicht (Sperre gehalten, Datei gerade nicht lesbar, kein Platz), bleibt die Änderung im
 ///   eigenen Stand; Tick versucht es wieder.
 /// - Gespeichert wird auch, wenn die Zentrale aus ist oder die Quelle auf „aus“ steht. Apply reicht nach jeder Änderung
@@ -51,11 +56,18 @@ type
     FData: TAtlasNotifyHistory;
     /// <summary>FData enthält etwas, das die Datei noch nicht hat.</summary>
     FUnsaved: Boolean;
-    /// <summary>Schlüssel der Einträge, die die Zentrale bekommen hat, mit ihrem Gelesen-Stand.</summary>
-    FShown: TDictionary<string, Boolean>;
-    /// <summary>Datei lesen, mit dem eigenen Stand vereinigen, begrenzen und bei Abweichung schreiben; False, wenn die
-    /// Datei danach nicht den eigenen Stand hat.</summary>
-    function Exchange: Boolean;
+    /// <summary>Letzte Änderung der Datei, deren Inhalt in FData steckt; 0 ohne.</summary>
+    FFileTime: TDateTime;
+    /// <summary>Einträge, die die Zentrale bekommen hat, nach Schlüssel.</summary>
+    FShown: TDictionary<string, TAtlasNotifyHistoryEntry>;
+    /// <summary>Datei lesen, mit dem eigenen Stand vereinigen, begrenzen und mit ASave bei Abweichung schreiben; False,
+    /// wenn das Lesen oder Schreiben nicht gelang.</summary>
+    function Exchange(ASave: Boolean): Boolean;
+    /// <summary>Hat ein anderes IDE-Fenster die Datei seitdem geschrieben oder gelöscht?</summary>
+    function Outdated: Boolean;
+    /// <summary>Den Stand eines anderen IDE-Fensters übernehmen und zeigen, wenn es einen neuen gibt; schreibt nicht.
+    /// </summary>
+    procedure Follow;
     /// <summary>Nach einer Änderung speichern (Exchange) und die Zentrale angleichen; AAll wie bei Present.</summary>
     procedure Update(AAll: Boolean);
     /// <summary>Zentrale an den eigenen Stand angleichen; AAll: auch hineinreichen, was sie schon bekommen hat.
@@ -86,10 +98,15 @@ type
     /// <summary>Einstellungen geändert: Frist ADays (0 = aus) übernehmen und den Verlauf neu in die Zentrale reichen.
     /// </summary>
     procedure Apply(ADays: Integer);
-    /// <summary>Takt: Abgelaufenes entfernen und misslungenes Speichern nachholen.</summary>
+    /// <summary>Takt: Abgelaufenes entfernen, misslungenes Speichern nachholen und den Stand eines anderen
+    /// IDE-Fensters übernehmen.</summary>
     procedure Tick;
     /// <summary>Gibt es einen Verlauf (gestartet und Frist über 0)?</summary>
     function Active: Boolean;
+    /// <summary>Änderungen aus AChanges bei ATarget, die noch keine Meldung enthält, auch keine eines anderen
+    /// IDE-Fensters.</summary>
+    function Missing(const ATarget: TAtlasTrackerTarget;
+      const AChanges: TArray<TAtlasTrackerChange>): TArray<TAtlasTrackerChange>;
     /// <summary>Meldungen der Verbindung von ATarget aufnehmen, speichern und zeigen; Ergebnis: Verhalten der Quelle.
     /// </summary>
     function Add(const ATarget: TAtlasTrackerTarget;
@@ -136,7 +153,7 @@ begin
   end;
   FDays := cNotApplied;
   FData := TAtlasNotifyHistory.Empty;
-  FShown := TDictionary<string, Boolean>.Create;
+  FShown := TDictionary<string, TAtlasNotifyHistoryEntry>.Create;
 end;
 
 destructor TAtlasIdeIssueNotifyHistory.Destroy;
@@ -159,7 +176,7 @@ begin
   end;
   if Active and FUnsaved then
   begin
-    Exchange;
+    Exchange(True);
   end;
   Detach;
   FDays := cNotApplied;
@@ -172,6 +189,7 @@ begin
   FShown.Clear;
   FData := TAtlasNotifyHistory.Empty;
   FUnsaved := False;
+  FFileTime := 0;
 end;
 
 procedure TAtlasIdeIssueNotifyHistory.Forget;
@@ -235,6 +253,7 @@ begin
   begin
     Update(False);
   end;
+  Follow;
 end;
 
 function TAtlasIdeIssueNotifyHistory.Active: Boolean;
@@ -242,11 +261,33 @@ begin
   Result := Assigned(FOpen) and (FDays > 0);
 end;
 
+function TAtlasIdeIssueNotifyHistory.Outdated: Boolean;
+begin
+  Result := (FFolder <> '') and (TAtlasTrackerFiles.Files.WriteTime(FileName) <> FFileTime);
+end;
+
+procedure TAtlasIdeIssueNotifyHistory.Follow;
+begin
+  if Active and Outdated and Exchange(False) then
+  begin
+    Present(False);
+  end;
+end;
+
+function TAtlasIdeIssueNotifyHistory.Missing(const ATarget: TAtlasTrackerTarget;
+  const AChanges: TArray<TAtlasTrackerChange>): TArray<TAtlasTrackerChange>;
+begin
+  Follow;
+  Result := FData.Missing(ATarget, AChanges);
+end;
+
 function TAtlasIdeIssueNotifyHistory.Add(const ATarget: TAtlasTrackerTarget;
   const AEntries: TArray<TAtlasNotifyHistoryEntry>): TAtlasNotificationMode;
 begin
   if Active then
   begin
+    // Vorher: Ist die Datei gelöscht, fällt nur der Altbestand weg, nicht die neue Meldung.
+    Follow;
     FData.Add(ATarget, AEntries);
     Update(False);
   end;
@@ -257,6 +298,8 @@ procedure TAtlasIdeIssueNotifyHistory.Seen(const ATarget: TAtlasTrackerTarget; c
 var
   mKeys: TArray<string>;
 begin
+  // Vielleicht hat erst ein anderes IDE-Fenster die Meldung gespeichert.
+  Follow;
   mKeys := FData.UnreadOf(ATarget, AIssue);
   if mKeys <> nil then
   begin
@@ -289,7 +332,7 @@ procedure TAtlasIdeIssueNotifyHistory.Update(AAll: Boolean);
 var
   mSaved: Boolean;
 begin
-  mSaved := Exchange;
+  mSaved := Exchange(True);
   if not mSaved and not FUnsaved then
   begin
     TAtlasGuard.Log('Issue-Meldungen: Verlauf nicht gespeichert'); // german-ok Protokoll
@@ -298,32 +341,56 @@ begin
   Present(AAll);
 end;
 
-function TAtlasIdeIssueNotifyHistory.Exchange: Boolean;
+function TAtlasIdeIssueNotifyHistory.Exchange(ASave: Boolean): Boolean;
 var
   mFiles: IAtlasTrackerFiles;
   mLock: IInterface;
   mStored: TAtlasNotifyHistory;
   mText, mNew: string;
   mKnown: Boolean;
+  mTime: TDateTime;
 begin
   mFiles := TAtlasTrackerFiles.Files;
   if (FFolder = '') or ((FData.Connections = nil) and not mFiles.FileExists(FileName)) then
   begin
+    FFileTime := 0;
     FData.Limit(FNow(), FDays);
     Exit(True);
   end;
   mLock := mFiles.Lock(FileName + cLockExtension, cLockWaitMs);
+  if (FFileTime > 0) and not mFiles.FileExists(FileName) then
+  begin
+    // Ein anderes IDE-Fenster hat den Verlauf gelöscht: Was in der Datei stand, nicht zurückbringen. Ohne Sperre steht
+    // das nicht fest; vielleicht ersetzt es die Datei gerade.
+    Result := mLock <> nil;
+    if Result then
+    begin
+      FFileTime := 0;
+      FData := TAtlasNotifyHistory.Empty;
+    end;
+    Exit;
+  end;
+  // Vor dem Lesen: Was danach noch jemand ohne Sperre schreibt, fällt beim nächsten Vergleich auf.
+  mTime := mFiles.WriteTime(FileName);
   mText := '';
   // Eine Datei, die gerade nicht lesbar ist, enthält vielleicht Meldungen eines anderen Fensters: nicht ersetzen.
   Result := not mFiles.FileExists(FileName) or mFiles.ReadText(FileName, mText);
+  if Result then
+  begin
+    FFileTime := mTime;
+  end;
   mKnown := TAtlasNotifyHistory.FromJson(mText, mStored);
   FData.Merge(mStored);
   FData.Limit(FNow(), FDays);
   mNew := FData.ToJson;
   // Eine beschädigte oder fremde Fassung erst ersetzen, wenn es etwas zu speichern gibt.
-  if Result and (mNew <> mText) and (mKnown or (FData.Connections <> nil)) then
+  if ASave and Result and (mNew <> mText) and (mKnown or (FData.Connections <> nil)) then
   begin
     Result := (mLock <> nil) and mFiles.ReplaceText(FileName, mNew);
+    if Result then
+    begin
+      FFileTime := mFiles.WriteTime(FileName);
+    end;
   end;
 end;
 
@@ -345,18 +412,17 @@ end;
 procedure TAtlasIdeIssueNotifyHistory.Present(AAll: Boolean);
 var
   mConnection: TAtlasNotifyHistoryConnection;
-  mEntry: TAtlasNotifyHistoryEntry;
-  mBefore: TDictionary<string, Boolean>;
+  mEntry, mWas: TAtlasNotifyHistoryEntry;
+  mBefore: TDictionary<string, TAtlasNotifyHistoryEntry>;
   mPut: TArray<TAtlasKeptNotification>;
   mRead, mGone: TArray<string>;
   mKey: string;
-  mWasRead: Boolean;
 begin
   mPut := nil;
   mRead := nil;
   mGone := nil;
   mBefore := FShown;
-  FShown := TDictionary<string, Boolean>.Create;
+  FShown := TDictionary<string, TAtlasNotifyHistoryEntry>.Create;
   try
     for mConnection in FData.Connections do
     begin
@@ -366,12 +432,12 @@ begin
         begin
           Continue;
         end;
-        FShown.AddOrSetValue(mEntry.Key, mEntry.Read);
-        if not mBefore.TryGetValue(mEntry.Key, mWasRead) or AAll then
+        FShown.AddOrSetValue(mEntry.Key, mEntry);
+        if AAll or not mBefore.TryGetValue(mEntry.Key, mWas) or not mEntry.SameContent(mWas) then
         begin
           mPut := mPut + [KeptOf(mConnection, mEntry)];
         end
-        else if mEntry.Read and not mWasRead then
+        else if mEntry.Read and not mWas.Read then
         begin
           mRead := mRead + TArray<string>.Create(mEntry.Key);
         end;

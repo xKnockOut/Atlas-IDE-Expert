@@ -5,7 +5,7 @@
 /// einer Quelle mit Verlauf ihre Aufbewahrung und „Alle als gelesen markieren“, das nur der gewählten Quelle gilt. Dann
 /// die Einträge der Zentrale, neueste zuerst: Symbol nach Schwere, Titel mit Zähler „3 × …“, rechts Quelle und Zeit, in
 /// der zweiten Zeile Text und Aktionen. Ungelesene haben einen Punkt und fetten Titel, gelesene sind gedämpft. Unten
-/// „Liste leeren“.
+/// „Liste leeren“, ebenfalls nur für die gewählte Quelle, samt ihrem gespeicherten Verlauf.
 /// - Ein Klick auf einen Eintrag markiert ihn als gelesen, ebenso „Als gelesen“ hinter den Aktionen eines
 ///   ungelesenen; das Fenster bleibt offen. Ein Klick auf eine Aktion schließt es und führt sie danach aus (die
 ///   Zentrale markiert den Eintrag vorher als gelesen).
@@ -146,7 +146,7 @@ type
     procedure FilterChange(Sender: TObject);
     /// <summary>Markiert alle Meldungen der gewählten Quelle als gelesen.</summary>
     procedure AllReadClick(Sender: TObject);
-    /// <summary>Leert die Zentrale.</summary>
+    /// <summary>Entfernt alle Meldungen der gewählten Quelle, auch aus ihrem gespeicherten Verlauf.</summary>
     procedure ClearClick(Sender: TObject);
     /// <summary>Kontextmenü einer Meldung: als gelesen markieren oder das Verhalten ihrer Quelle ändern.</summary>
     procedure MenuClick(Sender: TObject);
@@ -196,7 +196,7 @@ type
     property FilterBox: TComboBox read FParts.FilterBox;
     /// <summary>Knopf, der alle Meldungen der gewählten Quelle als gelesen markiert.</summary>
     property AllReadButton: TButton read FParts.AllReadButton;
-    /// <summary>Knopf, der die Zentrale leert.</summary>
+    /// <summary>Knopf, der alle Meldungen der gewählten Quelle entfernt.</summary>
     property ClearButton: TButton read FParts.ClearButton;
     /// <summary>Verhalten einer Quelle im Kontextmenü geändert (schon in der Zentrale gesetzt).</summary>
     property OnModeChange: TAtlasNotificationModeEvent read FOnModeChange write FOnModeChange;
@@ -995,7 +995,7 @@ begin
   FParts.ClearButton.SetBounds(ScaleValue(cButtonLeft), ClientHeight - ScaleValue(cButtonsHeight) + mGap,
     Canvas.TextWidth(FParts.ClearButton.Caption) + ScaleValue(cButtonPad), mHeight);
   FParts.AllReadButton.Enabled := FRows.Unread > 0;
-  FParts.ClearButton.Enabled := (FCenter <> nil) and (Length(FCenter.Items()) > 0);
+  FParts.ClearButton.Enabled := Length(FRows.All) > 0;
 end;
 
 procedure TAtlasNotificationsWindow.FillFilter;
@@ -1114,14 +1114,15 @@ begin
 end;
 
 procedure TAtlasNotificationsWindow.ClearClick(Sender: TObject);
+var
+  mHistory: IAtlasNotificationHistory;
 begin
-  if FCenter = nil then
+  if Supports(FCenter, IAtlasNotificationHistory, mHistory) then
   begin
-    Exit;
+    mHistory.ClearSource(FFilter.Source);
+    FRows.Scroll := 0;
+    Reload;
   end;
-  FCenter.Clear;
-  FRows.Scroll := 0;
-  Reload;
 end;
 
 procedure TAtlasNotificationsWindow.MenuClick(Sender: TObject);

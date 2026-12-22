@@ -55,6 +55,10 @@ type
     /// <summary>Erster neuer Kommentar von AKey mit Punkt (UTC); 0 ohne.</summary>
     class function UnseenAnchor(const AConnection: TAtlasTrackerNotifyConnection; const ATarget: TAtlasTrackerTarget;
       const AKey: string): TDateTime; static;
+    /// <summary>Sprungstelle einer Meldung mit dem Kommentar ANotice (UTC; 0 ohne), wenn AUnseen der älteste ungesehene
+    /// Kommentar des Issues ist (0 ohne): der ältere von beiden. So führt eine alte, gelesene Meldung nicht zu einem
+    /// Kommentar, der erst nach ihr kam.</summary>
+    class function OpenAnchor(ANotice, AUnseen: TDateTime): TDateTime; static;
     /// <summary>Höchstzahl für TAtlasTrackerNotify.Summarize: AKept (Verlauf an) ohne Grenze, sonst cMaxNotices und
     /// eine Sammelmeldung.</summary>
     class function NoticeLimit(AKept: Boolean): Integer; static;
@@ -197,6 +201,15 @@ begin
   if mIndex >= 0 then
   begin
     Result := AConnection.Unseen[mIndex].Anchor;
+  end;
+end;
+
+class function TAtlasNotifyPlan.OpenAnchor(ANotice, AUnseen: TDateTime): TDateTime;
+begin
+  Result := ANotice;
+  if (AUnseen > 0) and ((ANotice <= 0) or (AUnseen < ANotice)) then
+  begin
+    Result := AUnseen;
   end;
 end;
 

@@ -299,7 +299,7 @@ end;
 
 procedure TAtlasNotificationCenter.Clear;
 begin
-  FHistory.Clear;
+  FHistory.ClearSource('');
 end;
 
 function TAtlasNotificationCenter.RunAction(AId, AIndex: Integer): Boolean;

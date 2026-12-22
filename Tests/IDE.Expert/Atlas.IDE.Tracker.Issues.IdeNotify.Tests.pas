@@ -56,12 +56,16 @@ type
     FTick: TProc;
     /// <summary>Wie oft „wieder geöffnet?“ gefragt wurde.</summary>
     FAsked: Integer;
+    /// <summary>Wie oft davon zu einer Meldung mit Zustandswechsel.</summary>
+    FAskedState: Integer;
     /// <summary>Kennung, die als wieder geöffnet gilt; '' = keine.</summary>
     FReopened: string;
     /// <summary>Zugestellte Abfragen.</summary>
     FUpdates: Integer;
     /// <summary>Geöffnete Issues: „Repository Kennung Sprache“.</summary>
     FOpened: TArray<string>;
+    /// <summary>Kommentar, an dem zuletzt geöffnet wurde (UTC).</summary>
+    FAnchor: TDateTime;
     /// <summary>issues.notify an, Verlauf ADays Tage.</summary>
     procedure Configure(ADays: Integer);
     /// <summary>Meldungen neu anlegen und starten, wie beim Start der IDE.</summary>
@@ -72,6 +76,10 @@ type
     function Hooks: TAtlasIssueNotifyHooks;
     /// <summary>ACount Issues mit je einem neuen Kommentar, „#1“ zuletzt; ab „#7“ in firma/b.</summary>
     procedure Comment(ACount: Integer);
+    /// <summary>Kommentar ANumber zu #1 in firma/a, AMinutes alt.</summary>
+    function CommentOn(ANumber, AMinutes: Integer): TAtlasTrackerChange;
+    /// <summary>notify-history.json mit einer Meldung über AChanges, wie sie ein anderes IDE-Fenster schreibt.</summary>
+    procedure WriteByOther(const AChanges: TArray<TAtlasTrackerChange>);
     /// <summary>Einträge der Quelle issues.</summary>
     function Items: TArray<IAtlasNotification>;
     /// <summary>Punkte in firma/a und firma/b.</summary>
@@ -102,6 +110,18 @@ type
     /// <summary>Nach dem Neustart öffnet ein Eintrag über die Verbindung von heute.</summary>
     [Test]
     procedure RestartOpensWithCurrentConnection;
+    /// <summary>Eine alte, gelesene Meldung springt zu ihrem Kommentar, auch wenn das Issue inzwischen einen neueren
+    /// ungesehenen hat.</summary>
+    [Test]
+    procedure OldEntryOpensAtItsComment;
+    /// <summary>Was ein anderes IDE-Fenster schon gemeldet hat, steht nicht noch einmal im Verlauf, auch nicht in einer
+    /// Zusammenfassung; Punkt und Einblendung kommen trotzdem.</summary>
+    [Test]
+    procedure CommentOfOtherWindowIsNotRepeated;
+    /// <summary>Den Zustandswechsel hat das andere IDE-Fenster gemeldet, den Kommentar noch nicht: Der Eintrag nennt nur
+    /// ihn, die Erkennung „wieder geöffnet“ sieht trotzdem die ganze Meldung.</summary>
+    [Test]
+    procedure ReopenedElsewhereLeavesComment;
     /// <summary>Eine geänderte Aufbewahrung wirkt mit Refresh.</summary>
     [Test]
     procedure RefreshAppliesDays;
@@ -257,7 +277,9 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasNotify' + TGUID.NewGuid.ToString);
   FSource := TAtlasSettings.Source;
   FAsked := 0;
+  FAskedState := 0;
   FUpdates := 0;
+  FAnchor := 0;
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
   TAtlasNotificationCenter.ReleaseDefault;
   TAtlasNotificationCenter.DefaultCenter.Enabled := True;
@@ -343,6 +365,7 @@ begin
     begin
       FOpened := FOpened + TArray<string>.Create(string.Join(' ',
         TArray<string>.Create(ATarget.Project, AKey, ATarget.Language)));
+      FAnchor := AAnchor;
     end;
   Result.Updated :=
     procedure
@@ -354,6 +377,10 @@ begin
       out AReopen: TAtlasTrackerReopen): Boolean
     begin
       Inc(FAsked);
+      if ANotice.StateChanged then
+      begin
+        Inc(FAskedState);
+      end;
       AReopen := Default(TAtlasTrackerReopen);
       Result := ANotice.Key = FReopened;
       if Result then
@@ -384,6 +411,31 @@ begin
     mChange.Text := 'Kommentar ' + mIndex.ToString;
     FChanges := FChanges + [mChange];
   end;
+end;
+
+function TAtlasIdeIssueNotifyTests.CommentOn(ANumber, AMinutes: Integer): TAtlasTrackerChange;
+begin
+  Result := TAtlasTrackerChange.Create('#1', TAtlasTrackerChangeKind.Comment, 'jana',
+    IncMinute(TTimeZone.Local.ToUniversalTime(Now), -AMinutes));
+  Result.Project := cFirst;
+  Result.Title := 'Titel 1';
+  Result.Text := 'Kommentar ' + ANumber.ToString;
+end;
+
+procedure TAtlasIdeIssueNotifyTests.WriteByOther(const AChanges: TArray<TAtlasTrackerChange>);
+var
+  mHistory: TAtlasNotifyHistory;
+  mNotice: TAtlasTrackerNotice;
+  mEntry: TAtlasNotifyHistoryEntry;
+  mRest: Integer;
+begin
+  mNotice := TAtlasTrackerNotify.Summarize(AChanges, 1, mRest)[0];
+  mEntry := TAtlasNotifyHistoryEntry.Create(Repository(cFirst), mNotice, mNotice.Time);
+  mEntry.Title := 'anderes Fenster';
+  mHistory := TAtlasNotifyHistory.Empty;
+  mHistory.Add(Repository(cFirst), [mEntry]);
+  Assert.IsTrue(TAtlasTrackerFiles.Files.ReplaceText(TPath.Combine(FFolder, TAtlasNotifyHistory.cFileName),
+    mHistory.ToJson));
 end;
 
 procedure TAtlasIdeIssueNotifyTests.Poll;
@@ -496,6 +548,79 @@ begin
   Assert.IsTrue(Items[0].Read);
   Restart;
   Assert.IsTrue(Items[0].Read);
+end;
+
+procedure TAtlasIdeIssueNotifyTests.OldEntryOpensAtItsComment;
+var
+  mOld, mNew, mNewest: TAtlasTrackerChange;
+begin
+  mOld := CommentOn(1, 90);
+  mNew := CommentOn(2, 30);
+  mNewest := CommentOn(3, 10);
+  FChanges := [mOld];
+  Poll;
+  FNotify.Seen(Repository(cFirst), '#1');
+  Restart;
+  FChanges := [mNew];
+  Poll;
+
+  FCenter.RunAction(Items[1].Id, 0);
+  Assert.AreEqual(Double(mOld.Time), Double(FAnchor), 1E-7, 'die Meldung zum alten Kommentar');
+
+  Restart;
+  FChanges := [mNewest];
+  Poll;
+  FCenter.RunAction(Items[1].Id, 0);
+  Assert.AreEqual(Double(mNew.Time), Double(FAnchor), 1E-7, 'gelesen, der neueste ist ungesehen');
+end;
+
+procedure TAtlasIdeIssueNotifyTests.CommentOfOtherWindowIsNotRepeated;
+var
+  mFirst, mSecond: TAtlasTrackerChange;
+begin
+  mFirst := CommentOn(1, 90);
+  mSecond := CommentOn(2, 30);
+  WriteByOther([mFirst]);
+  FChanges := [mFirst, mSecond];
+  Poll;
+  Assert.AreEqual(2, Integer(Length(Items)));
+  Assert.IsFalse(Items[0].Title.Contains('2 '), 'nur der zweite Kommentar: ' + Items[0].Title);
+  Assert.IsTrue(Items[0].Text.Contains('Kommentar 2'));
+  Assert.AreEqual('anderes Fenster', Items[1].Title);
+  Assert.AreEqual(1, FAsked);
+  FCenter.RunAction(Items[0].Id, 0);
+  Assert.AreEqual(Double(mFirst.Time), Double(FAnchor), 1E-7, 'Punkt: beide Kommentare waren ungesehen');
+
+  Restart;
+  FView.Shown := nil;
+  FAsked := 0;
+  Poll;
+  Assert.AreEqual(2, Integer(Length(Items)), 'beide stehen schon im Verlauf');
+  Assert.AreEqual(1, Dots);
+  Assert.AreEqual(1, Integer(Length(FView.Shown)), 'eingeblendet wird auch dann');
+  Assert.IsTrue(FView.Shown[0].Contains('2 '), FView.Shown[0]);
+  Assert.AreEqual(1, FAsked);
+end;
+
+procedure TAtlasIdeIssueNotifyTests.ReopenedElsewhereLeavesComment;
+var
+  mState, mComment: TAtlasTrackerChange;
+begin
+  mState := CommentOn(0, 90);
+  mState.Kind := TAtlasTrackerChangeKind.State;
+  mState.Text := '';
+  mState.Value := 'Offen';
+  mComment := CommentOn(1, 30);
+  WriteByOther([mState]);
+  FReopened := '#1';
+  FChanges := [mState, mComment];
+  Poll;
+  Assert.AreEqual(2, Integer(Length(Items)));
+  Assert.IsFalse(Items[0].Title.Contains('Offen'), Items[0].Title);
+  Assert.IsTrue(Items[0].Text.Contains('Kommentar 1'), Items[0].Text);
+  Assert.AreEqual(1, FAskedState);
+  Assert.AreEqual(1, FAsked);
+  Assert.IsTrue(FView.Shown[0].Contains('Kommentar 1'), 'Einblendung mit Grund: ' + FView.Shown[0]);
 end;
 
 procedure TAtlasIdeIssueNotifyTests.RefreshAppliesDays;

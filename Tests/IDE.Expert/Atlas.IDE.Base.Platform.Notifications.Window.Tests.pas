@@ -41,6 +41,10 @@ type
     /// haben.</summary>
     [Test]
     procedure AllReadMarksChosenSourceOnly;
+    /// <summary>„Liste leeren“ leert nur die gewählte Quelle; ein gespeicherter Verlauf, der nicht zu sehen ist,
+    /// bleibt.</summary>
+    [Test]
+    procedure ClearTakesChosenSourceOnly;
     /// <summary>Die Frist steht nur bei einer Quelle mit Verlauf und folgt ihrer Änderung.</summary>
     [Test]
     procedure KeepTextOnlyForSourceWithHistory;
@@ -467,6 +471,29 @@ begin
     Assert.IsTrue(mWindow.AllReadButton.Enabled);
     mWindow.AllReadButton.Click;
     Assert.AreEqual(0, mCenter.UnreadCount);
+  finally
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasNotificationsWindowTests.ClearTakesChosenSourceOnly;
+var
+  mWindow: TWindowAccess;
+  mCenter: IAtlasNotificationCenter;
+begin
+  mCenter := HistoryCenter(TArray<string>.Create('ATL-1', 'ATL-2'), nil);
+  mCenter.Notify(TAtlasNotificationSources.cBuild, TAtlasNotificationSeverity.Info, 'Build fertig', '');
+  mWindow := NewWindow(mCenter);
+  try
+    mWindow.SetFilter(TAtlasNotificationSources.cBuild);
+    mWindow.ClearButton.Click;
+    Assert.AreEqual(0, Integer(Length(mWindow.Rows)));
+    Assert.AreEqual(2, Integer(Length(mCenter.Items(TAtlasNotificationSources.cIssues))), 'der Verlauf bleibt');
+    Assert.IsFalse(mWindow.ClearButton.Enabled, 'in der Quelle ist nichts mehr zu leeren');
+    mWindow.SetFilter('');
+    Assert.IsTrue(mWindow.ClearButton.Enabled);
+    mWindow.ClearButton.Click;
+    Assert.AreEqual(0, Integer(Length(mCenter.Items())), '„Alle Quellen“ leert alles');
   finally
     mWindow.Free;
   end;

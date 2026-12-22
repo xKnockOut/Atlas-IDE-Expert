@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeNotifyHistory.Tests;
 
 // Gespeicherter Verlauf der Meldungen zu meinen Issues (#3743) mit Datei und Benachrichtigungszentrale: Neustart,
-// Gelesen und Geleert, zwei IDE-Fenster, ausgeschaltete Zentrale, Frist und gestörtes Speichern.
+// Gelesen und Geleert, zwei IDE-Fenster (auch ohne eigene Änderung), ausgeschaltete Zentrale, Frist und gestörtes
+// Speichern.
 
 interface
 
@@ -17,11 +18,13 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
 
 type
-  /// <summary>Echter Dateizugriff, dessen Lesen sich stören lässt.</summary>
+  /// <summary>Echter Dateizugriff, der sein Lesen zählt und sich dabei stören lässt.</summary>
   TNotifyHistoryFiles = class(TAtlasTrackerLocalFiles, IAtlasTrackerFiles)
   public
     /// <summary>ReadText misslingt, als hielte ein anderes Programm die Datei.</summary>
     Unreadable: Boolean;
+    /// <summary>Aufrufe von ReadText.</summary>
+    Reads: Integer;
     /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
   end;
@@ -58,7 +61,7 @@ type
     function Stored: string;
     /// <summary>Kennung des Eintrags mit dem Titel ATitle in der Zentrale.</summary>
     function IdOf(const ATitle: string): Integer;
-    /// <summary>Datei mit AHistory überschreiben, wie es ein zweites IDE-Fenster tut.</summary>
+    /// <summary>Datei mit AHistory überschreiben, wie es ein zweites IDE-Fenster eine Minute später tut.</summary>
     procedure WriteByOther(const AHistory: TAtlasNotifyHistory);
     /// <summary>Inhalt der Datei.</summary>
     function ReadStored: TAtlasNotifyHistory;
@@ -94,6 +97,25 @@ type
     /// <summary>Fall 2: Zwei IDE-Fenster speichern nacheinander.</summary>
     [Test]
     procedure TwoWindowsKeepEverything;
+    /// <summary>Was das andere IDE-Fenster empfing, las oder leerte, zeigt der nächste Takt auch ohne eigene Änderung;
+    /// eine unveränderte Datei liest er nicht.</summary>
+    [Test]
+    procedure TickShowsOtherWindow;
+    /// <summary>Gilt im anderen IDE-Fenster noch eine längere Frist, schreiben beide die Datei nicht im Takt
+    /// gegeneinander um.</summary>
+    [Test]
+    procedure OtherPeriodIsNotOverwrittenByTick;
+    /// <summary>Hier geöffnet, was erst das andere IDE-Fenster gespeichert hat: Es gilt als gelesen.</summary>
+    [Test]
+    procedure SeenKnowsOtherWindow;
+    /// <summary>Haben beide IDE-Fenster denselben Eintrag verschieden zusammengefasst, zeigen sie danach dasselbe.
+    /// </summary>
+    [Test]
+    procedure SameEntryReadsAlikeInBothWindows;
+    /// <summary>Das andere IDE-Fenster hat den Verlauf ausgeschaltet und die Datei gelöscht: Der Altbestand kommt nicht
+    /// zurück, auch nicht mit der nächsten Meldung.</summary>
+    [Test]
+    procedure HistoryDeletedByOtherStaysAway;
     /// <summary>Fall 3: Quelle auf „aus“ oder Zentrale aus: gespeichert wird trotzdem, nach dem Einschalten erscheint
     /// alles.</summary>
     [Test]
@@ -144,6 +166,7 @@ end;
 function TNotifyHistoryFiles.ReadText(const AFileName: string; out AText: string): Boolean;
 begin
   AText := '';
+  Inc(Reads);
   Result := not Unreadable and inherited ReadText(AFileName, AText);
 end;
 
@@ -295,8 +318,16 @@ begin
 end;
 
 procedure TAtlasIdeIssueNotifyHistoryTests.WriteByOther(const AHistory: TAtlasNotifyHistory);
+var
+  mBefore: TDateTime;
 begin
+  mBefore := FFiles.WriteTime(FileName);
   Assert.IsTrue(FFiles.ReplaceText(FileName, AHistory.ToJson));
+  if mBefore > 0 then
+  begin
+    // Ausdrücklich später: Zwei Schreibvorgänge kurz nacheinander können denselben Zeitstempel tragen.
+    TFile.SetLastWriteTime(FileName, IncMinute(mBefore, 1));
+  end;
 end;
 
 procedure TAtlasIdeIssueNotifyHistoryTests.SurvivesRestart;
@@ -414,6 +445,107 @@ begin
 
   Assert.AreEqual('#5,#4,#3+,#1+', Shown, 'auch die Zentrale zeigt den gemeinsamen Stand');
   Assert.AreEqual('#5,#4,#3+,(#2),#1+', Stored);
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.TickShowsOtherWindow;
+var
+  mOther: TAtlasNotifyHistory;
+  mReads: Integer;
+begin
+  Add([Entry('#1', 9), Entry('#2', 8)]);
+  mReads := FFiles.Reads;
+  FHistory.Tick;
+  Assert.AreEqual(mReads, FFiles.Reads, 'unverändert: nichts zu lesen');
+  mOther := ReadStored;
+  mOther.MarkRead([Entry('#1', 9).Key]);
+  mOther.Remove([Entry('#2', 8).Key]);
+  mOther.Add(Repository('firma/a'), [Entry('#3', 7)]);
+  WriteByOther(mOther);
+
+  FHistory.Tick;
+
+  Assert.AreEqual('#3,#1+', Shown);
+  Assert.AreEqual(1, FCenter.UnreadCount);
+  mReads := FFiles.Reads;
+  FHistory.Tick;
+  Assert.AreEqual(mReads, FFiles.Reads, 'schon übernommen');
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.OtherPeriodIsNotOverwrittenByTick;
+var
+  mOther: TAtlasNotifyHistory;
+  mOld: TAtlasNotifyHistoryEntry;
+begin
+  FHistory.Apply(7);
+  Add([Entry('#1', 9)]);
+  mOld := Entry('#2', 5);
+  mOld.Added := IncDay(FNow, -8);
+  mOther := ReadStored;
+  mOther.Add(Repository('firma/a'), [mOld, Entry('#3', 4)]);
+  WriteByOther(mOther);
+
+  FHistory.Tick;
+
+  Assert.AreEqual('#3,#1', Shown);
+  Assert.AreEqual('#1,#2,#3', Stored, 'unverändert wie vom anderen Fenster geschrieben');
+  Add([Entry('#4', 3)]);
+  Assert.AreEqual('#4,#3,#1', Stored, 'erst die eigene Meldung schreibt');
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.SeenKnowsOtherWindow;
+var
+  mOther: TAtlasNotifyHistory;
+begin
+  Add([Entry('#1', 9)]);
+  mOther := ReadStored;
+  mOther.Add(Repository('firma/a'), [Entry('#2', 5)]);
+  WriteByOther(mOther);
+
+  FHistory.Seen(Repository('firma/a'), '#2');
+
+  Assert.AreEqual('#2+,#1', Stored);
+  Assert.AreEqual('#2+,#1', Shown);
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.SameEntryReadsAlikeInBothWindows;
+var
+  mOther: TAtlasNotifyHistory;
+  mMine, mTheirs: TAtlasNotifyHistoryEntry;
+begin
+  mMine := Entry('#1', 5);
+  mMine.Title := 'b';
+  Add([mMine]);
+  mTheirs := Entry('#1', 5);
+  mTheirs.Title := 'a';
+  mOther := TAtlasNotifyHistory.Empty;
+  mOther.Add(Repository('firma/a'), [mTheirs]);
+  WriteByOther(mOther);
+
+  FHistory.Tick;
+
+  Assert.AreEqual(Stored, Shown);
+  mOther.Merge(ReadStored);
+  Assert.AreEqual(mOther.Connections[0].Entries[0].Title, Shown, 'das andere Fenster wählt dieselbe Fassung');
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.HistoryDeletedByOtherStaysAway;
+begin
+  Add([Entry('#1', 9)]);
+  Assert.IsTrue(FFiles.DeleteFile(FileName));
+  Add([Entry('#2', 5)]);
+  Assert.AreEqual('#2', Stored, 'nur die neue Meldung');
+  Assert.AreEqual('#2', Shown);
+
+  Assert.IsTrue(FFiles.DeleteFile(FileName));
+  FCenter.MarkRead(IdOf('#2'));
+  Assert.AreEqual('-', Stored, 'gelesen');
+  Assert.AreEqual('', Shown);
+
+  Add([Entry('#3', 4)]);
+  Assert.IsTrue(FFiles.DeleteFile(FileName));
+  FHistory.Tick;
+  Assert.AreEqual('-', Stored, 'Takt');
+  Assert.AreEqual('', Shown);
 end;
 
 procedure TAtlasIdeIssueNotifyHistoryTests.OffSavesAndShowsLater;

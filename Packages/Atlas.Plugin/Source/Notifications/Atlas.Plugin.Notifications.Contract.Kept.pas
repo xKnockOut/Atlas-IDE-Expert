@@ -61,6 +61,9 @@ type
     function DaysOf(const ASource: string): Integer;
     /// <summary>Alle Einträge der Quelle als gelesen markieren, auch die ohne Verlauf; '' = alle Quellen.</summary>
     procedure MarkSourceRead(const ASource: string);
+    /// <summary>Alle Einträge der Quelle entfernen, auch die ohne Verlauf, und ihr Removed melden; '' = alle Quellen.
+    /// </summary>
+    procedure ClearSource(const ASource: string);
   end;
 
 implementation

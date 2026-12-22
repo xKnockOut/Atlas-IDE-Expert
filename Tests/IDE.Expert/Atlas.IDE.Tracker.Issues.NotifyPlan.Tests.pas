@@ -31,6 +31,9 @@ type
     /// <summary>#2127: Wieder geöffnet springt zum Kommentar seit dem Beenden.</summary>
     [Test]
     procedure AnchorPrefersReopenComment;
+    /// <summary>#3743: Geöffnet wird am ältesten ungesehenen Kommentar, aber nie nach dem der Meldung.</summary>
+    [Test]
+    procedure OpenAnchorIsTheEarlier;
     [Test]
     procedure UnseenPerRepository;
     /// <summary>#3743: Mit Verlauf kommt jede Meldung einzeln, sonst fasst die Sammelmeldung zusammen.</summary>
@@ -183,6 +186,18 @@ begin
   Assert.AreEqual(Double(mComment), Double(TAtlasNotifyPlan.NoticeAnchor(mNotice, True, mReopen)), 1E-9);
   Assert.AreEqual(Double(mFirst), Double(TAtlasNotifyPlan.NoticeAnchor(mNotice, False, mReopen)), 1E-9,
     'nicht wieder geöffnet');
+end;
+
+procedure TAtlasNotifyPlanTests.OpenAnchorIsTheEarlier;
+const
+  cEarly: TDateTime = 46000.25;
+  cLate: TDateTime = 46002.5;
+begin
+  Assert.AreEqual(Double(cEarly), Double(TAtlasNotifyPlan.OpenAnchor(cLate, cEarly)), 'ungesehen vor der Meldung');
+  Assert.AreEqual(Double(cEarly), Double(TAtlasNotifyPlan.OpenAnchor(cEarly, cLate)), 'erst nach der Meldung gekommen');
+  Assert.AreEqual(Double(cEarly), Double(TAtlasNotifyPlan.OpenAnchor(cEarly, 0)), 'nichts ungesehen');
+  Assert.AreEqual(Double(cLate), Double(TAtlasNotifyPlan.OpenAnchor(0, cLate)), 'Meldung ohne Kommentar');
+  Assert.AreEqual(Double(0), Double(TAtlasNotifyPlan.OpenAnchor(0, 0)));
 end;
 
 procedure TAtlasNotifyPlanTests.UnseenPerRepository;

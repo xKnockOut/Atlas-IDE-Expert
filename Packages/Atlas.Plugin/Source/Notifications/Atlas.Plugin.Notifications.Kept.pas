@@ -55,11 +55,11 @@ type
     function DaysOf(const ASource: string): Integer;
     /// <inheritdoc/>
     procedure MarkSourceRead(const ASource: string);
+    /// <inheritdoc/>
+    procedure ClearSource(const ASource: string);
     { für die Zentrale }
     /// <summary>Einträge nach AMatch als gelesen markieren und den Quellen melden.</summary>
     procedure MarkRead(const AMatch: TAtlasNotificationMatch);
-    /// <summary>Liste leeren und den Quellen ihre entfernten Einträge melden.</summary>
-    procedure Clear;
     /// <summary>Rückrufe, deren Code AOwned gehört, herausnehmen; Ergebnis: ihre Zahl. Freigegeben werden sie außerhalb
     /// der Sperre.</summary>
     function RemoveOwned(const AOwned: TAtlasOwnedCode): Integer;
@@ -223,9 +223,9 @@ begin
   end;
 end;
 
-procedure TAtlasNotificationHistory.Clear;
+procedure TAtlasNotificationHistory.ClearSource(const ASource: string);
 begin
-  Report(FEntries.Remove(TAtlasNotificationMatches.All()), True);
+  Report(FEntries.Remove(TAtlasNotificationMatches.OfSource(ASource)), True);
   FListeners.Changed;
 end;
 

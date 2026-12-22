@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NotifyHistory.Tests;
 
 // Gespeicherter Verlauf der Meldungen zu meinen Issues (#3743) ohne Platte und Zentrale: Schlüssel, JSON, beschädigte
-// Datei, Begrenzen nach Alter und Anzahl, Zusammenführen zweier IDE-Fenster.
+// Datei, Begrenzen nach Alter und Anzahl, Zusammenführen zweier IDE-Fenster, schon gemeldete Änderungen.
 
 interface
 
@@ -52,6 +52,14 @@ type
     /// </summary>
     [Test]
     procedure RemovedStaysRemoved;
+    /// <summary>Zwei IDE-Fenster haben dieselben Änderungen verschieden zusammengefasst: In jeder Reihenfolge gilt
+    /// dieselbe Fassung, und zwar die, die mehr umfasst.</summary>
+    [Test]
+    procedure MergePicksWiderEntry;
+    /// <summary>Weggelassen wird nur, was im Zeitraum eines Eintrags desselben Issues liegt, auch eines entfernten; eine
+    /// frühere Änderung hat noch niemand gemeldet.</summary>
+    [Test]
+    procedure MissingLeavesOutKnownChanges;
     /// <summary>Ungelesenes zu einem Issue: GitHub nur in diesem Repository, YouTrack in jedem Projekt.</summary>
     [Test]
     procedure UnreadPerIssue;
@@ -176,6 +184,7 @@ begin
   mEntry := Entry(GitHub('firma/a'), '#12', 90);
   mEntry.Title := '#12: neuer Kommentar von Jörg';
   mEntry.Text := 'Größe prüfen · „So \ nicht "gut"“';
+  mEntry.First := IncMinute(Noon, -95);
   mEntry.Anchor := IncMinute(Noon, -91);
   mEntry.Added := IncMinute(Noon, -3);
   mEntry.Read := True;
@@ -193,6 +202,7 @@ begin
   Assert.AreEqual(mEntry.Title, mLoaded.Title);
   Assert.AreEqual(mEntry.Text, mLoaded.Text);
   Assert.AreEqual(Double(mEntry.Time), Double(mLoaded.Time), 1E-7);
+  Assert.AreEqual(Double(mEntry.First), Double(mLoaded.First), 1E-7);
   Assert.AreEqual(Double(mEntry.Anchor), Double(mLoaded.Anchor), 1E-7);
   Assert.AreEqual(Double(mEntry.Added), Double(mLoaded.Added), 1E-7);
   Assert.IsTrue(mLoaded.Read);
@@ -200,6 +210,7 @@ begin
   mLoaded := mRead.Connections[1].Entries[0];
   Assert.AreEqual('', mLoaded.Project);
   Assert.AreEqual(Double(0), Double(mLoaded.Anchor), 'ohne Kommentar kein Anker');
+  Assert.AreEqual(Double(mLoaded.Time), Double(mLoaded.First), 'eine Änderung: ein Zeitpunkt');
   Assert.IsFalse(mLoaded.Read);
   Assert.AreEqual(mHistory.ToJson, mRead.ToJson, 'unverändert gelesen ergibt denselben Text: kein Schreiben nötig');
 end;
@@ -334,6 +345,87 @@ begin
 
   mOther.Add(YouTrack, [mEntry]);
   Assert.AreEqual('ATL-1-', Listing(mOther, 0), 'erneut empfangen');
+end;
+
+procedure TAtlasNotifyHistoryTests.MergePicksWiderEntry;
+var
+  mWide, mNarrow: TAtlasNotifyHistoryEntry;
+  mMine, mOther, mAgain: TAtlasNotifyHistory;
+begin
+  mNarrow := Entry(YouTrack, 'ATL-1', 10);
+  mNarrow.Title := 'ein Kommentar';
+  mNarrow.Anchor := mNarrow.Time;
+  mWide := mNarrow;
+  mWide.First := IncMinute(mWide.Time, -8);
+  mWide.Anchor := mWide.First;
+  mWide.Added := IncMinute(mWide.Added, 5);
+  mWide.Title := 'zwei Kommentare';
+  mMine := HistoryOf(YouTrack, [mNarrow]);
+  mOther := HistoryOf(YouTrack, [mWide]);
+
+  mMine.Merge(mOther);
+  mOther.Merge(HistoryOf(YouTrack, [mNarrow]));
+
+  Assert.AreEqual('zwei Kommentare', mMine.Connections[0].Entries[0].Title);
+  Assert.AreEqual(mMine.ToJson, mOther.ToJson, 'beide Fenster schreiben dasselbe');
+  Assert.AreEqual(Double(mWide.Anchor), Double(mMine.Connections[0].Entries[0].Anchor), 1E-9);
+  Assert.AreEqual(Double(mNarrow.Added), Double(mMine.Connections[0].Entries[0].Added), 1E-9, 'der frühere Eingang');
+
+  // Gleicher Zeitraum, andere Texte (etwa eine andere Sprache): ebenfalls in jeder Reihenfolge gleich.
+  mNarrow := mWide;
+  mNarrow.Text := 'two comments';
+  mAgain := HistoryOf(YouTrack, [mNarrow]);
+  mAgain.Merge(HistoryOf(YouTrack, [mWide]));
+  mOther := HistoryOf(YouTrack, [mWide]);
+  mOther.Merge(HistoryOf(YouTrack, [mNarrow]));
+  Assert.AreEqual(mAgain.ToJson, mOther.ToJson);
+
+  mOther.Remove([mWide.Key]);
+  mOther.Merge(mMine);
+  Assert.AreEqual('ATL-1-', Listing(mOther, 0));
+  Assert.AreEqual('', mOther.Connections[0].Entries[0].Title, 'entfernt bleibt ohne Text');
+end;
+
+procedure TAtlasNotifyHistoryTests.MissingLeavesOutKnownChanges;
+var
+  mHistory, mRead: TAtlasNotifyHistory;
+  mKnown: TAtlasNotifyHistoryEntry;
+
+  /// <summary>Kommentar zu AIssue in AProject, AMinutes vor Noon.</summary>
+  function Change(const AIssue, AProject: string; AMinutes: Integer): TAtlasTrackerChange;
+  begin
+    Result := TAtlasTrackerChange.Create(AIssue, TAtlasTrackerChangeKind.Comment, 'jana', IncMinute(Noon, -AMinutes));
+    Result.Project := AProject;
+  end;
+
+  /// <summary>Minuten vor Noon der Änderungen, die mRead noch fehlen, mit Komma.</summary>
+  function MissingOf(const AChanges: TArray<TAtlasTrackerChange>): string;
+  var
+    mChange: TAtlasTrackerChange;
+  begin
+    Result := '';
+    for mChange in mRead.Missing(GitHub('firma/a'), AChanges) do
+    begin
+      Result := Result + ',' + IntToStr(Round((Noon - mChange.Time) * MinsPerDay));
+    end;
+    Result := Result.TrimLeft([',']);
+  end;
+
+begin
+  mKnown := Entry(GitHub('firma/a'), '#1', 10);
+  mKnown.First := IncMinute(Noon, -20);
+  mHistory := HistoryOf(GitHub('firma/a'), [mKnown, Entry(GitHub('firma/a'), '#2', 7)]);
+  mHistory.Remove([Entry(GitHub('firma/a'), '#2', 7).Key]);
+  // Wie aus der Datei eines anderen Fensters.
+  Assert.IsTrue(TAtlasNotifyHistory.FromJson(mHistory.ToJson, mRead));
+
+  Assert.AreEqual('21,9', MissingOf([Change('#1', 'firma/a', 21), Change('#1', 'firma/a', 20),
+    Change('#1', 'Firma/A', 15), Change('#1', '', 10), Change('#1', 'firma/a', 9)]));
+  Assert.AreEqual('15', MissingOf([Change('#1', 'firma/b', 15)]), 'anderes Repository');
+  Assert.AreEqual('15', MissingOf([Change('#3', 'firma/a', 15)]), 'anderes Issue');
+  Assert.AreEqual('', MissingOf([Change('#2', 'firma/a', 7)]), 'geleert: nicht noch einmal melden');
+  Assert.AreEqual(1, Integer(Length(mRead.Missing(YouTrack, [Change('#1', 'firma/a', 15)]))), 'anderer Tracker');
+  Assert.AreEqual(0, Integer(Length(mRead.Missing(GitHub('firma/a'), nil))));
 end;
 
 procedure TAtlasNotifyHistoryTests.UnreadPerIssue;

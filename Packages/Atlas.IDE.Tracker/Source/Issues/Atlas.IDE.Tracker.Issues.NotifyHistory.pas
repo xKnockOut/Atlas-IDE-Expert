@@ -6,6 +6,9 @@
 /// - Zwei IDE-Fenster führen je ihren eigenen Stand und schreiben dieselbe Datei. Merge vereinigt beide, in jeder
 ///   Reihenfolge mit demselben Ergebnis: Kein Eintrag geht verloren, gelesen und entfernt gewinnen. Deshalb bleibt ein
 ///   entfernter Eintrag ohne Texte stehen (Removed), sonst brächte ihn das andere Fenster zurück.
+/// - Beide Fenster fragen denselben Tracker zu verschiedenen Zeiten ab und fassen seine Änderungen verschieden
+///   zusammen. Deshalb nennt ein Eintrag seinen Zeitraum (First bis Time), und Missing lässt weg, was darin schon
+///   steht. Trafen sich beide trotzdem bei einem Schlüssel, gilt der Eintrag, der mehr umfasst (Join).
 /// - Die Frist zählt ab dem Eingang (Added), nicht ab der Änderung: Bei kurzer Frist fiele sonst gleich heraus, was
 ///   während einer Pause geschah.
 /// - Neben der Kennung der Verbindung steht ihre Adresse: Die Kennung nennt nur Anbieter und Rechner, „Öffnen“ braucht
@@ -32,6 +35,9 @@ type
     Title: string;
     /// <summary>Text unter dem Titel; '' nach dem Entfernen.</summary>
     Text: string;
+    /// <summary>Erste Änderung (UTC). Alle Änderungen des Issues von hier bis Time stecken in diesem Eintrag.
+    /// </summary>
+    First: TDateTime;
     /// <summary>Letzte Änderung (UTC).</summary>
     Time: TDateTime;
     /// <summary>Kommentar, an dem „Öffnen“ das Issue zeigt (UTC); 0 ohne.</summary>
@@ -46,8 +52,15 @@ type
     /// (UTC). Titel und Text setzt der Aufrufer.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice;
       ANow: TDateTime): TAtlasNotifyHistoryEntry; static;
-    /// <summary>Mit demselben Eintrag aus einem anderen Stand vereinigen.</summary>
+    /// <summary>Mit demselben Eintrag aus einem anderen Stand vereinigen, in jeder Reihenfolge mit demselben
+    /// Ergebnis.</summary>
     procedure Join(const AOther: TAtlasNotifyHistoryEntry);
+    /// <summary>Gleicher Zeitraum, Kommentar und Text wie AOther?</summary>
+    function SameContent(const AOther: TAtlasNotifyHistoryEntry): Boolean;
+    /// <summary>Gehört der Eintrag zum Issue AIssue im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
+    function IsOf(const AIssue, AProject: string): Boolean;
+    /// <summary>Steckt eine Änderung des Issues zum Zeitpunkt ATime (UTC) schon in diesem Eintrag?</summary>
+    function Covers(ATime: TDateTime): Boolean;
     /// <summary>Entfernen: Merker setzen, Texte leeren.</summary>
     procedure Remove;
   end;
@@ -102,6 +115,10 @@ type
     /// <summary>Schlüssel der ungelesenen Einträge zum Issue AIssue bei ATarget (GitHub: nur dieses Repository).
     /// </summary>
     function UnreadOf(const ATarget: TAtlasTrackerTarget; const AIssue: string): TArray<string>;
+    /// <summary>Änderungen aus AChanges bei ATarget, die noch in keinem Eintrag stecken, auch nicht in einem
+    /// entfernten.</summary>
+    function Missing(const ATarget: TAtlasTrackerTarget;
+      const AChanges: TArray<TAtlasTrackerChange>): TArray<TAtlasTrackerChange>;
     /// <summary>Verlauf als JSON.</summary>
     function ToJson: string;
     /// <summary>False bei leerem, ungültigem JSON oder anderer Fassung (dann gilt Empty); unbrauchbare Einträge
@@ -112,6 +129,8 @@ type
     function Connect(const AId, AUrl: string): Integer;
     /// <summary>Stelle des Eintrags AKey; False ohne.</summary>
     function Find(const AKey: string; out AConnection, AEntry: Integer): Boolean;
+    /// <summary>Einträge der Verbindung von ATarget; nil ohne.</summary>
+    function EntriesOf(const ATarget: TAtlasTrackerTarget): TArray<TAtlasNotifyHistoryEntry>;
   end;
 
 implementation
@@ -135,6 +154,7 @@ const
   cIssueName = 'issue';
   cTitleName = 'title';
   cTextName = 'text';
+  cFromName = 'from';
   cTimeName = 'time';
   cAnchorName = 'anchor';
   cAddedName = 'added';
@@ -156,10 +176,35 @@ begin
   begin
     Result.Time := ANow;
   end;
+  Result.First := ANotice.First;
+  if (Result.First <= 0) or (Result.First > Result.Time) then
+  begin
+    Result.First := Result.Time;
+  end;
   Result.Anchor := ANotice.Anchor;
   Result.Added := ANow;
   Result.Key := TAtlasTrackerNotify.ConnectionId(ATarget) + cSeparator + LowerCase(Result.Project + cSeparator
     + Result.Issue) + cSeparator + TJsonBuild.IsoTime(Result.Time);
+end;
+
+/// <summary>Reihenfolge zweier Fassungen desselben Eintrags nach Zeitraum, Texten und Kommentar: Die vordere gilt. Der
+/// frühere Beginn umfasst mehr; danach entscheiden die Texte, damit jedes IDE-Fenster dieselbe wählt. Zeiten als Text,
+/// denn die Datei kennt nur Millisekunden.</summary>
+function CompareContent(const ALeft, ARight: TAtlasNotifyHistoryEntry): Integer;
+begin
+  Result := CompareStr(TJsonBuild.IsoTime(ALeft.First), TJsonBuild.IsoTime(ARight.First));
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Title, ARight.Title);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Text, ARight.Text);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareStr(TJsonBuild.IsoTime(ALeft.Anchor), TJsonBuild.IsoTime(ARight.Anchor));
+  end;
 end;
 
 procedure TAtlasNotifyHistoryEntry.Join(const AOther: TAtlasNotifyHistoryEntry);
@@ -168,11 +213,36 @@ begin
   begin
     Added := AOther.Added;
   end;
+  if CompareContent(AOther, Self) < 0 then
+  begin
+    First := AOther.First;
+    Anchor := AOther.Anchor;
+    Title := AOther.Title;
+    Text := AOther.Text;
+  end;
   Read := Read or AOther.Read;
-  if AOther.Removed then
+  if Removed or AOther.Removed then
   begin
     Remove;
   end;
+end;
+
+function TAtlasNotifyHistoryEntry.SameContent(const AOther: TAtlasNotifyHistoryEntry): Boolean;
+begin
+  Result := CompareContent(Self, AOther) = 0;
+end;
+
+function TAtlasNotifyHistoryEntry.IsOf(const AIssue, AProject: string): Boolean;
+begin
+  Result := SameText(Issue, AIssue) and SameText(Project, AProject);
+end;
+
+function TAtlasNotifyHistoryEntry.Covers(ATime: TDateTime): Boolean;
+const
+  // Aus der Datei gelesene Zeiten sind auf Millisekunden gerundet.
+  cTolerance = OneMillisecond / 2;
+begin
+  Result := (ATime > First - cTolerance) and (ATime < Time + cTolerance);
 end;
 
 procedure TAtlasNotifyHistoryEntry.Remove;
@@ -391,42 +461,102 @@ begin
   end;
 end;
 
-function TAtlasNotifyHistory.UnreadOf(const ATarget: TAtlasTrackerTarget; const AIssue: string): TArray<string>;
+function TAtlasNotifyHistory.EntriesOf(const ATarget: TAtlasTrackerTarget): TArray<TAtlasNotifyHistoryEntry>;
 var
   mConnection: TAtlasNotifyHistoryConnection;
-  mEntry: TAtlasNotifyHistoryEntry;
-  mId, mProject: string;
+  mId: string;
 begin
   Result := nil;
   mId := TAtlasTrackerNotify.ConnectionId(ATarget);
-  mProject := TAtlasTrackerNotify.UnseenProject(ATarget);
   for mConnection in Connections do
   begin
-    if not SameText(mConnection.Id, mId) then
+    if SameText(mConnection.Id, mId) then
     begin
-      Continue;
-    end;
-    for mEntry in mConnection.Entries do
-    begin
-      if not mEntry.Read and not mEntry.Removed and SameText(mEntry.Issue, AIssue) and
-        SameText(mEntry.Project, mProject) then
-      begin
-        Result := Result + TArray<string>.Create(mEntry.Key);
-      end;
+      Result := mConnection.Entries;
     end;
   end;
 end;
 
-/// <summary>AEntry als JSON-Objekt; leere Werte bleiben weg. Der Aufrufer gibt es frei.</summary>
-function EntryJson(const AEntry: TAtlasNotifyHistoryEntry): TJSONObject;
+function TAtlasNotifyHistory.UnreadOf(const ATarget: TAtlasTrackerTarget; const AIssue: string): TArray<string>;
+var
+  mEntry: TAtlasNotifyHistoryEntry;
+  mProject: string;
 begin
+  Result := nil;
+  mProject := TAtlasTrackerNotify.UnseenProject(ATarget);
+  for mEntry in EntriesOf(ATarget) do
+  begin
+    if not mEntry.Read and not mEntry.Removed and mEntry.IsOf(AIssue, mProject) then
+    begin
+      Result := Result + TArray<string>.Create(mEntry.Key);
+    end;
+  end;
+end;
+
+/// <summary>Projekt der Änderung AChange bei ATarget, wie Einträge es führen: GitHub das Repository der Änderung, ohne
+/// Angabe das von ATarget; sonst ''.</summary>
+function ProjectOf(const ATarget: TAtlasTrackerTarget; const AChange: TAtlasTrackerChange): string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  if AChange.Project <> '' then
+  begin
+    mTarget.Project := AChange.Project;
+  end;
+  Result := TAtlasTrackerNotify.UnseenProject(mTarget);
+end;
+
+function TAtlasNotifyHistory.Missing(const ATarget: TAtlasTrackerTarget;
+  const AChanges: TArray<TAtlasTrackerChange>): TArray<TAtlasTrackerChange>;
+var
+  mEntries: TArray<TAtlasNotifyHistoryEntry>;
+  mEntry: TAtlasNotifyHistoryEntry;
+  mChange: TAtlasTrackerChange;
+  mCount: Integer;
+  mProject: string;
+  mKnown: Boolean;
+begin
+  Result := nil;
+  SetLength(Result, Length(AChanges));
+  mCount := 0;
+  mEntries := EntriesOf(ATarget);
+  for mChange in AChanges do
+  begin
+    mProject := ProjectOf(ATarget, mChange);
+    mKnown := False;
+    for mEntry in mEntries do
+    begin
+      mKnown := mKnown or (mEntry.IsOf(mChange.Key, mProject) and mEntry.Covers(mChange.Time));
+    end;
+    if not mKnown then
+    begin
+      Result[mCount] := mChange;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+/// <summary>AEntry als JSON-Objekt; leere Werte bleiben weg, ebenso der Beginn eines Eintrags mit nur einem
+/// Zeitpunkt. Der Aufrufer gibt es frei.</summary>
+function EntryJson(const AEntry: TAtlasNotifyHistoryEntry): TJSONObject;
+var
+  mFrom, mTime: string;
+begin
+  mFrom := TJsonBuild.IsoTime(AEntry.First);
+  mTime := TJsonBuild.IsoTime(AEntry.Time);
   Result := TJSONObject.Create;
   Result.AddPair(cKeyName, AEntry.Key);
   TJsonBuild.AddText(Result, cProjectName, AEntry.Project);
   Result.AddPair(cIssueName, AEntry.Issue);
   TJsonBuild.AddText(Result, cTitleName, AEntry.Title);
   TJsonBuild.AddText(Result, cTextName, AEntry.Text);
-  Result.AddPair(cTimeName, TJsonBuild.IsoTime(AEntry.Time));
+  if mFrom <> mTime then
+  begin
+    TJsonBuild.AddText(Result, cFromName, mFrom);
+  end;
+  Result.AddPair(cTimeName, mTime);
   TJsonBuild.AddText(Result, cAnchorName, TJsonBuild.IsoTime(AEntry.Anchor));
   Result.AddPair(cAddedName, TJsonBuild.IsoTime(AEntry.Added));
   Result.AddPair(cReadName, TJSONBool.Create(AEntry.Read));
@@ -475,6 +605,11 @@ begin
   AEntry.Project := TJsonRead.Text(AObject, cProjectName);
   AEntry.Title := TJsonRead.Text(AObject, cTitleName);
   AEntry.Text := TJsonRead.Text(AObject, cTextName);
+  AEntry.First := TJsonRead.IsoTime(AObject, cFromName, True);
+  if (AEntry.First <= 0) or (AEntry.First > AEntry.Time) then
+  begin
+    AEntry.First := AEntry.Time;
+  end;
   AEntry.Anchor := TJsonRead.IsoTime(AObject, cAnchorName, True);
   AEntry.Added := TJsonRead.IsoTime(AObject, cAddedName, True);
   if AEntry.Added <= 0 then
