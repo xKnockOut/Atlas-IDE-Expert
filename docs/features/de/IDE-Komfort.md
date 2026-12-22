@@ -73,8 +73,15 @@ Zurück zum [README](../../../README_DE.md)
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
   - Zeile „Ähnlich:“ mit bis zu drei Issues zu derselben Exception-Klasse und Routine; die Suche läuft im Hintergrund, ein Klick öffnet das Issue
+- Fehlerbericht prüfen, bevor er hinausgeht (#2646): Zeilen „Hinweise“ unter der Beschreibung, die dem Tippen kurz verzögert folgen
+  - nur bei Fehlern: Typ bzw. Label „Bug“, „Fehler“ und ähnliche oder eine Vorlage mit diesem Namen, Typ oder Label
+  - keine Version genannt: Knopf fügt die des aktiven Projekts aus den Projektoptionen ein, die von Atlas nur im Repository von Atlas oder wenn die Vorlage `{version}` nutzt
+  - Schritte, erwartetes und tatsächliches Verhalten fehlen oder sind leer, Schritte ohne Nummern: einfügen, ausfüllen, nummerieren
+  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte, Bibliothekspfade von Delphi bleiben
+  - GitHub-Formular: leere Pflichtfelder stehen in den Hinweisen, ihre Beschriftung in der Warnfarbe
+  - „Anlegen“ bleibt immer möglich, Strg+Z nimmt die Änderung eines Knopfs zurück
 
-Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`
+Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`
 
 ### Beginnen, Beenden, Kommentieren
 
@@ -301,6 +308,7 @@ Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung
 | **Markierung suchen** | F3 bzw. Umschalt+F3 |
 
 - **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE
+- **Leiste über erzeugten Dateien** (`vcs.generatedFiles`, Vorgabe an, #3855): Steht die Datei in `Tools/CI/generated-files.json` ihres Repositorys, zeigt der Editor „Diese Datei wird erzeugt von …“. *Befehl kopieren* legt den Aufruf des Skripts in die Zwischenablage, *Änderungen verwerfen* lädt nach einer Rückfrage den Stand des Hauptbranches in den Editor (Strg+Z nimmt es zurück, gespeichert wird erst von Hand), *Quelle öffnen* zeigt das Skript. Dateien der Liste `mixed` (z. B. `README.md`) sind von Hand gepflegt und bekommen keine Leiste.
 - **Atlas-Fenster unter *Ansicht › Atlas*** (`commands.viewMenu.windows`): Jedes andockbare Atlas-Fenster lässt sich dort öffnen, wie die Fenster der IDE unter *Ansicht*. Direkt darin stehen *Prüfung*, *Ergebnisse*, *Gliederung*, *Atlas-Server* und die Fenster der Module (etwa Willkommensseite, Architektur, Hotspots, Unit-Beziehungen, Abfrage, Ersetzen, Lesezeichen, Tests, Compiler-Schalter, Board und Ablauf-Karte); die Fenster des Debuggers stehen im Untermenü *Debuggen* (auch ohne offenes Projekt, damit sich das Layout einrichten lässt), *Atlas-Struktur* und *Ereignis-Karte* im Untermenü *Designer*. Ein Eintrag erscheint nur, solange seine Funktion an ist; die Fenster der Designer-Leiste brauchen dazu die Designer-Leiste (`editor.designerBar`). Ein offenes Fenster holt der Eintrag nach vorn, er schließt es nicht.
 - **Stilles Neuladen** extern geänderter Dateien
 
@@ -325,6 +333,7 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 | Reiter | Inhalt |
 |---|---|
 | *Hauptthread* | wie sehr Atlas die IDE in den letzten 60 s belegt hat, eigene Zeit je Funktion (Aufrufe, Summe, Mittel, Maximum, Aufrufe ab der Schwelle, Anteil) und die letzten 200 langsamen Aufrufe mit der laufenden Atlas-Aktion; Kontextmenü *Nur X zeigen*, *bis zum Neustart ausschalten*, *Zeile kopieren* |
+| *Hauptthread je Modul* | je Modul von Atlas (Package) die Zeit im Hauptthread in den letzten 60 s, die Spitzen ab 50 ms und der häufigste Eintrag; ab dem elften Modul eine Sammelzeile, darunter die Zeit von Atlas insgesamt. Klick auf eine Überschrift sortiert, Doppelklick zeigt die Einträge des Moduls seit Start (Aufrufe, Summe, Mittel, Maximum) |
 | *Server* | jede Anfrage mit Anzahl, Mittel, Maximum, wie oft der Hauptthread wartete und wie lange im Mittel, Zeitüberschreitungen, Abbrüchen und Fehlern |
 | *Hintergrund* | Arbeitszeit jeder Quelle der Vervollständigung im Arbeitsthread und wie oft sie zu langsam war |
 | *Hänger* | die Meldungen des Einfrier-Wächters der Sitzung und ob Atlas beteiligt war |
@@ -332,6 +341,12 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 
 - *Anhalten*, *Zurücksetzen* und *Bericht kopieren* (ohne Quelltext und Dateinamen)
 - Ausgeschaltet läuft kein Messpunkt
+- *Hauptthread je Modul* (#3925, `diagnostics.mainThreadByModule`, Vorgabe an) misst eigenständig, auch ohne Diagnosemodus, damit ein Diagnosepaket die Minuten vor einem Hänger zeigt:
+  - ein Eintrag ist ein Timer, ein Notifier, ein Befehl, ein eingereihter Aufruf oder eine Serverantwort; sein Name ist die Methode, die ihn anlegt. Ruft ein Modul in ein anderes, zählt die Zeit nur dort
+  - Zeit in modalen Dialogen und in Aufrufen der IDE zählt nicht; offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus die Plugin-Zeiten misst, sonst nennt die Zeile mit der Gesamtzeit, dass sie mitzählen. Öffnet ein modaler Dialog einen zweiten, zählt dessen Zeit mit
+  - Timer und Rückrufe der IDE, die nicht durch die Fehlersicherung von Atlas laufen, fehlen; Rückrufe, die der Kern umhüllt, zählen für `Atlas.IDE.Base`
+  - nach dem Abmelden eines Moduls verschwindet es aus der Tabelle
+  - *Anhalten* hält auch diesen Reiter an (gemessen wird weiter), *Zurücksetzen* beginnt auch seine Messung neu
 
 <a id="analyze-diagnostic-package"></a>
 ## Diagnosepaket auswerten (#3636)
@@ -343,6 +358,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - Der Abschnitt „Nicht in Atlas lösbar“ sammelt die Ursachen in IDE und Umgebung; Einträge ohne Atlas-Aufrufer bekommen einen Hinweis, wie man sie eingrenzt.
 - Die Urteile stammen aus `known-hangs.json`, die jeder Release neben `AtlasServer` mitbringt (Quelle `Setup/known-hangs.json`, Schema `schemas/known-hangs.schema.json`, geprüft von `Tools/Check-KnownHangs.ps1`). Ist die Datei kaputt oder fehlt, läuft die Auswertung ohne Urteile und nennt den Grund.
 - Routinen in Atlas-Rahmen erkennt die Auswertung nur mit den Symbolen der Version des Pakets (Map-Datei, Argumente `map`, `exe` oder `project`); ohne sie ordnet sie nach Aktion und Modul zu und sagt es.
+- Enthält das Paket `main-thread.json` (#3925), folgt der Abschnitt „Hauptthread je Modul“ mit den zehn teuersten Modulen der letzten 60 s.
 - Die Ausgabe enthält nichts, was nicht schon im Paket steht: keine Fensternamen, Pfade oder Benutzernamen (#1478).
 - Eine neue bekannte Ursache ergänzt man in `Setup/known-hangs.json`: `id`, `origin` (`atlas`, `ide`, `environment`), woran man sie erkennt (`activity`, `routines`, `module`), `issue`, `fixedIn` (nur bei `atlas`) und Titel und Erklärung auf Deutsch und Englisch; bei mehreren Treffern gilt der erste Eintrag.
 

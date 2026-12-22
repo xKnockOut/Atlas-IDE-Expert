@@ -359,6 +359,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Text.LogMarks,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Reporting,
@@ -1106,7 +1107,8 @@ const
       'Issue-Kennungen', 'Issues in der Zeilenhistorie', 'Code-Abfragen', 'Hotspots', 'Designer-Leiste', 'Tracker',
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
       'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
-      'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen'),
+      'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
+      'Leiste über erzeugten Dateien'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1122,7 +1124,8 @@ const
       'Issue keys', 'Issues in line history', 'Code queries', 'Hotspots', 'Designer bar', 'Tracker',
       'Welcome page: updates', 'Region folding', 'Indent while typing',
       'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
-      'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit'));
+      'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
+      'Bar above generated files'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;
@@ -1236,18 +1239,27 @@ begin
 end;
 
 function RunGuarded(AFeature: TAtlasFeature; const AProc: TProc): Boolean;
+var
+  mTick: TAtlasModuleTick;
 begin
+  mTick.Measured := False;
   try
-    AProc();
-    Result := True;
-  except
-    on E: EAbort do
-      Result := False;
-    on E: Exception do
-    begin
-      TAtlasGuard.Report(AFeature, E);
-      Result := False;
+    try
+      // Im Schutz: Auch ein Fehler der Messung erreicht die IDE nicht.
+      TAtlasModuleTime.Start(AProc, mTick);
+      AProc();
+      Result := True;
+    except
+      on E: EAbort do
+        Result := False;
+      on E: Exception do
+      begin
+        TAtlasGuard.Report(AFeature, E);
+        Result := False;
+      end;
     end;
+  finally
+    TAtlasModuleTime.Stop(mTick);
   end;
 end;
 
@@ -1298,8 +1310,10 @@ class procedure TAtlasGuard.RunIde(const AProc: TProc);
 var
   mTiming: TAtlasGuardTiming;
   mDepth: Integer;
+  mTick: TAtlasModuleTick;
 begin
   mDepth := TRunningStack.Enter(TRunningStack.cIde);
+  TAtlasModuleTime.StartIde(mTick);
   try
     mTiming := FTiming;
     if mTiming = nil then
@@ -1314,6 +1328,7 @@ begin
       mTiming.ModalEnd;
     end;
   finally
+    TAtlasModuleTime.Stop(mTick);
     TRunningStack.Leave(mDepth);
   end;
 end;

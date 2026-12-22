@@ -111,6 +111,11 @@ begin
     begin
       AParts.DiagnosticsArea.Pull.Changed;
     end;
+  AServices.ForgetLibraryNames :=
+    procedure
+    begin
+      AParts.CodeArea.ForgetLibraryNames;
+    end;
 end;
 
 class procedure TShellCommandWiring.Commands(AParts: TShellParts);

@@ -92,6 +92,7 @@ uses
   Atlas.Text.HangReport.Analysis,
   Atlas.Text.HangReport.Render,
   Atlas.Text.HangReport.Package,
+  Atlas.Text.HangReport.MainThread,
   Atlas.Text.Stability.Book,
   Atlas.Text.Stability.Render,
   Mcp.Server,
@@ -611,6 +612,11 @@ begin
   begin
     Result := Result.TrimRight + sLineBreak + sLineBreak + TStabilityRender.Section(TStabilityBook.Parse(
       APackage.Stability), TAtlasLocale.Language = TTextLanguage.English);
+  end;
+  if APackage.MainThread <> '' then
+  begin
+    Result := Result.TrimRight + sLineBreak + sLineBreak + THangMainThread.Section(APackage.MainThread,
+      TAtlasLocale.Language = TTextLanguage.English);
   end;
   if ASymbols.Map <> nil then
   begin

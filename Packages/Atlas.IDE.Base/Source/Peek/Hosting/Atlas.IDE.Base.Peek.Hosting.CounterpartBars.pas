@@ -102,17 +102,6 @@ begin
   Result := TCounterpartState(TAtlasIdeCounterpart.FState);
 end;
 
-function TopWindow: INTAEditWindow;
-var
-  mServices: INTAEditorServices;
-begin
-  Result := nil;
-  if Supports(BorlandIDEServices, INTAEditorServices, mServices) then
-  begin
-    Result := mServices.TopEditWindow;
-  end;
-end;
-
 /// <summary>Position aus editor.counterpartView.position.</summary>
 function PositionSetting: TAtlasCounterpartPosition;
 begin
@@ -347,7 +336,7 @@ var
   mEditor: TWinControl;
   mBar: TControl;
 begin
-  mWindow := TopWindow;
+  mWindow := TAtlasIdeEditorWindows.TopWindow;
   mEditor := nil;
   if mWindow <> nil then
   begin
@@ -377,7 +366,7 @@ var
   mEditor: TWinControl;
 begin
   Result := False;
-  mWindow := TopWindow;
+  mWindow := TAtlasIdeEditorWindows.TopWindow;
   if mWindow = nil then
   begin
     Exit;

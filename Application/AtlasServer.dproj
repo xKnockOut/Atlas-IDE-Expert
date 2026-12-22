@@ -590,6 +590,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.StatusPage.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.RuleGaps.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LeakSetup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Instructions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LinterRules.pas"/>
@@ -655,6 +656,7 @@
         <DCCReference Include="Source\Core\Core.Linter.FindingsCache.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
+        <DCCReference Include="Source\Core\Core.LibraryNames.pas"/>
         <DCCReference Include="Source\Core\Core.IndexResolutionStatus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>
@@ -1019,6 +1021,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.RuleGaps.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RuleExample.pas"/>

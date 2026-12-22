@@ -21,12 +21,19 @@ type
     procedure UnregisterReleasesCallback;
     [Test]
     procedure WithoutScopeRevokedAtOnce;
+    /// <summary>Hauptthread-Zeit je Modul (#3925): Die Antwort zählt für das Modul des Rückrufs, auch nach einem
+    /// Fehler ist die Klammer zu.</summary>
+    [Test]
+    procedure DeliverIsAnEntryOfTheModule;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.ModuleLoad,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Answer;
@@ -203,6 +210,60 @@ begin
   Assert.IsTrue(mAnswer.IsRevoked);
   Assert.IsFalse(mAnswer.Deliver('x'));
   Assert.AreEqual(0, mCount);
+end;
+
+type
+  /// <summary>Eigener Zeigertyp: PString zeigt unter FPC auf AnsiString.</summary>
+  PText = ^string;
+
+/// <summary>Rückruf, der AText in ATarget^ ablegt; bei „Fehler“ löst er eine Exception aus.</summary>
+function Receiver(ATarget: PText): TProc<string>;
+begin
+  Result :=
+    procedure(AText: string)
+    begin
+      ATarget^ := AText;
+      if AText = 'Fehler' then
+      begin
+        raise EInvalidOpException.Create(AText);
+      end;
+    end;
+end;
+
+procedure TModuleAnswerTests.DeliverIsAnEntryOfTheModule;
+var
+  mText: string;
+  mDone: TProc<string>;
+  mAnswer: IAtlasModuleAnswer;
+  mRows: TArray<TAtlasModuleLoadRow>;
+  mEntry: string;
+begin
+  mText := '';
+  mDone := Receiver(@mText);
+  TAtlasModuleTime.Enabled := True;
+  try
+    mAnswer := TAtlasModuleAnswer.Create(mDone);
+    Assert.IsTrue(mAnswer.Deliver('Antwort'));
+    Assert.AreEqual('Antwort', mText);
+    mAnswer := TAtlasModuleAnswer.Create(mDone);
+    Assert.WillRaise(
+      procedure
+      begin
+        mAnswer.Deliver('Fehler');
+      end, EInvalidOpException);
+    mRows := TAtlasModuleTime.Snapshot.Rows;
+    Assert.AreEqual(1, Integer(Length(mRows)));
+    Assert.AreEqual(2, mRows[0].Total.Calls);
+    mEntry := TAtlasCodeOwner.EntryName(mDone);
+    if mEntry = '' then
+    begin
+      // Unter FPC heißt die Klasse einer anonymen Methode nicht nach ihrer Routine.
+      mEntry := TAtlasModuleLoad.cUnnamedEntry;
+    end;
+    Assert.AreEqual(mEntry, mRows[0].Frequent.Name);
+  finally
+    TAtlasModuleTime.Enabled := False;
+  end;
 end;
 
 initialization

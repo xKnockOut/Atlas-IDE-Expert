@@ -32,12 +32,19 @@ type
     /// <summary>Gesetzte Namensräume liest die Navigation unverändert zurück.</summary>
     [Test]
     procedure SetNamespacesReachesNavigation;
+    /// <summary>Die Symbolsuche fragt den Namensindex der Bibliothek über den Dienst (#4020).</summary>
+    [Test]
+    procedure SymbolSearchAsksLibraryNames;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.JSON,
+  Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Editing.Bookmarks;
@@ -125,6 +132,41 @@ begin
     Assert.AreEqual(2, Integer(Length(mNamespaces)));
     Assert.AreEqual('Vcl', mNamespaces[1]);
   finally
+    mNavigation.Free;
+  end;
+end;
+
+procedure TShellNavigationTests.SymbolSearchAsksLibraryNames;
+var
+  mServices: TShellNavigationServices;
+  mNavigation: TShellNavigation;
+  mDispatcher: TJsonRpcDispatcher;
+  mRequest, mResponse: TJSONObject;
+  mAsked: Integer;
+begin
+  mAsked := 0;
+  mServices := NewServices;
+  mServices.Index := TSymbolIndex.Create;
+  mServices.LibraryNames :=
+    function: TLibraryNames
+    begin
+      Inc(mAsked);
+      Result := Default(TLibraryNames);
+    end;
+  mNavigation := TShellNavigation.Create(mServices);
+  mDispatcher := TJsonRpcDispatcher.Create;
+  mRequest := nil;
+  mResponse := nil;
+  try
+    mNavigation.Attach(mDispatcher);
+    mRequest := TJSONObject.ParseJSONValue(
+      '{"jsonrpc":"2.0","id":1,"method":"workspace/symbol","params":{"query":"Shell"}}') as TJSONObject;
+    mResponse := mDispatcher.DispatchMessage(mRequest);
+    Assert.AreEqual(1, mAsked);
+  finally
+    mResponse.Free;
+    mRequest.Free;
+    mDispatcher.Free;
     mNavigation.Free;
   end;
 end;

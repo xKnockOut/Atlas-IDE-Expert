@@ -272,6 +272,8 @@ begin
   Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
   Assert.IsTrue(ASettings.BuildErrorInsightCheck, 'build.errorInsightCheck standardmäßig an (#567)');
   Assert.IsFalse(ASettings.BuildErrorInsightOffered, 'build.errorInsightOffered standardmäßig aus (#567)');
+  Assert.IsTrue(ASettings.BuildRuleGaps, 'build.ruleGaps standardmäßig an (#3933)');
+  Assert.AreEqual('', ASettings.BuildRuleGapsSize, 'build.ruleGapsSize ohne gemerkte Größe (#3933)');
   Assert.IsTrue(ASettings.BuildInternalErrorHelp, 'build.internalErrorHelp standardmäßig an (#566)');
   Assert.IsTrue(ASettings.BuildInterfaceChangeCost, 'build.interfaceChangeCost standardmäßig an (#2636)');
   Assert.AreEqual('', ASettings.BuildMatrix, 'build.matrix standardmäßig leer (#553)');
@@ -491,7 +493,23 @@ begin
   ASettings.TestsMutationTests := 'all';
 end;
 
-/// <summary>Rundreise: Editor, Code Lens, Tests und Build von der Vorgabe abweichend setzen.</summary>
+/// <summary>Rundreise: Build von der Vorgabe abweichend setzen.</summary>
+procedure SetRoundTripBuild(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.BuildZeroHints := True;
+  ASettings.ShowInterfaceCost := False;
+  ASettings.BuildCompilerSwitches := False;
+  ASettings.BuildSwitchesInStatusBar := True;
+  ASettings.BuildDimFollowUpErrors := False;
+  ASettings.BuildErrorInsightCheck := False;
+  ASettings.BuildErrorInsightOffered := True;
+  ASettings.BuildRuleGaps := False;
+  ASettings.BuildRuleGapsSize := '900x600';
+  ASettings.BuildInternalErrorHelp := False;
+  ASettings.BuildInterfaceChangeCost := False;
+end;
+
+/// <summary>Rundreise: Editor, Code Lens und Tests von der Vorgabe abweichend setzen, dazu den Build.</summary>
 procedure SetRoundTripEditor(var ASettings: TAtlasPluginSettings);
 begin
   ASettings.Enabled := False;
@@ -540,15 +558,7 @@ begin
   ASettings.TestsFailureAtAssert := False;
   ASettings.TestsFailureInline := False;
   SetRoundTripTestWindow(ASettings);
-  ASettings.BuildZeroHints := True;
-  ASettings.ShowInterfaceCost := False;
-  ASettings.BuildCompilerSwitches := False;
-  ASettings.BuildSwitchesInStatusBar := True;
-  ASettings.BuildDimFollowUpErrors := False;
-  ASettings.BuildErrorInsightCheck := False;
-  ASettings.BuildErrorInsightOffered := True;
-  ASettings.BuildInternalErrorHelp := False;
-  ASettings.BuildInterfaceChangeCost := False;
+  SetRoundTripBuild(ASettings);
   ASettings.StartProfiles := False;
   ASettings.StartProfilesStatusField := False;
 end;
@@ -752,7 +762,22 @@ begin
   Assert.AreEqual('all', ALoaded.TestsMutationTests, 'tests.mutation.tests (#2399)');
 end;
 
-/// <summary>Rundreise: Editor, Code Lens, Tests und Build gelesen.</summary>
+/// <summary>Rundreise: Build gelesen.</summary>
+procedure AssertRoundTripBuild(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ALoaded.BuildZeroHints);
+  Assert.IsFalse(ALoaded.ShowInterfaceCost, 'build.showInterfaceCost (#554)');
+  Assert.IsFalse(ALoaded.BuildCompilerSwitches);
+  Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
+  Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
+  Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
+  Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
+  Assert.IsFalse(ALoaded.BuildRuleGaps, 'build.ruleGaps (#3933)');
+  Assert.AreEqual('900x600', ALoaded.BuildRuleGapsSize, 'build.ruleGapsSize (#3933)');
+  Assert.IsFalse(ALoaded.BuildInternalErrorHelp, 'build.internalErrorHelp (#566)');
+end;
+
+/// <summary>Rundreise: Editor, Code Lens und Tests gelesen, dazu den Build.</summary>
 procedure AssertRoundTripEditor(const ALoaded: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ALoaded.Enabled);
@@ -802,14 +827,7 @@ begin
   Assert.IsFalse(ALoaded.TestsFailureAtAssert, 'tests.failureAtAssert (#1771)');
   Assert.IsFalse(ALoaded.TestsFailureInline, 'tests.failureInline (#1771)');
   AssertRoundTripTestWindow(ALoaded);
-  Assert.IsTrue(ALoaded.BuildZeroHints);
-  Assert.IsFalse(ALoaded.ShowInterfaceCost, 'build.showInterfaceCost (#554)');
-  Assert.IsFalse(ALoaded.BuildCompilerSwitches);
-  Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
-  Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
-  Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
-  Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
-  Assert.IsFalse(ALoaded.BuildInternalErrorHelp, 'build.internalErrorHelp (#566)');
+  AssertRoundTripBuild(ALoaded);
   Assert.IsFalse(ALoaded.StartProfiles);
   Assert.IsFalse(ALoaded.StartProfilesStatusField);
 end;

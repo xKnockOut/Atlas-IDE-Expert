@@ -576,6 +576,15 @@ begin
   Assert.AreEqual('App.dproj', mMacros.Value('ProjectFilename'));
   Assert.AreEqual('C:\Work\App\', mMacros.Value('MSBuildThisFileDirectory'));
   Assert.AreEqual('Work\App', mMacros.Value('MSBuildProjectDirectoryNoRoot'));
+  // Ausgabedatei des Projekts (#4002); OUTPUTDIR endet wie in MSBuild mit dem Trenner.
+  mMacros.AddOutput('C:\Work\Bin\App.exe');
+  Assert.AreEqual('C:\Work\Bin\', mMacros.Value('OutputDir'));
+  Assert.AreEqual('C:\Work\Bin\App.exe', mMacros.Value('OUTPUTPATH'));
+  Assert.AreEqual('App.exe', mMacros.Value('OUTPUTFILENAME'));
+  Assert.AreEqual('App', mMacros.Value('OUTPUTNAME'));
+  Assert.AreEqual('.exe', mMacros.Value('OUTPUTEXT'));
+  mMacros.AddOutput('');
+  Assert.AreEqual('App', mMacros.Value('OUTPUTNAME'), 'ohne Ausgabedatei ändert sich nichts');
   // AddDefault ändert nichts Gesetztes.
   mMacros.AddDefault('Platform', 'Win32');
   Assert.AreEqual('Win64', mMacros.Value('Platform'));

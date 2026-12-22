@@ -42,6 +42,9 @@ type
     /// </summary>
     class function Find(const AEntries: TArray<TTextGeneratedFile>; const APath: string; out AFile: TTextGeneratedFile):
       Boolean; static;
+    /// <summary>Wie Find für einen Pfad aus dem Dateisystem von Windows: Groß-/Kleinschreibung zählt nicht.</summary>
+    class function FindFile(const AEntries: TArray<TTextGeneratedFile>; const APath: string;
+      out AFile: TTextGeneratedFile): Boolean; static;
     /// <summary>Unterscheiden sich AOld und ANew der gemischten Datei AFile, und zwar nur in den Ziffern der
     /// erzeugten Zeilen? Zeilenenden zählen nicht.</summary>
     class function OnlyNumbersChanged(const AFile: TTextGeneratedFile; const AOld, ANew: string): Boolean; static;
@@ -103,7 +106,8 @@ begin
   end;
 end;
 
-class function TTextGeneratedFiles.Find(const AEntries: TArray<TTextGeneratedFile>; const APath: string;
+/// <summary>Erster Eintrag, dessen Pfadangabe auf APath passt; AFile trägt dann APath.</summary>
+function FindEntry(const AEntries: TArray<TTextGeneratedFile>; const APath: string; AIgnoreCase: Boolean;
   out AFile: TTextGeneratedFile): Boolean;
 var
   mEntry: TTextGeneratedFile;
@@ -112,13 +116,25 @@ begin
   Result := False;
   for mEntry in AEntries do
   begin
-    if TTextWildcards.Match(mEntry.Path, APath, False) then
+    if TTextWildcards.Match(mEntry.Path, APath, AIgnoreCase) then
     begin
       AFile := mEntry;
       AFile.Path := APath;
       Exit(True);
     end;
   end;
+end;
+
+class function TTextGeneratedFiles.Find(const AEntries: TArray<TTextGeneratedFile>; const APath: string;
+  out AFile: TTextGeneratedFile): Boolean;
+begin
+  Result := FindEntry(AEntries, APath, False, AFile);
+end;
+
+class function TTextGeneratedFiles.FindFile(const AEntries: TArray<TTextGeneratedFile>; const APath: string;
+  out AFile: TTextGeneratedFile): Boolean;
+begin
+  Result := FindEntry(AEntries, APath, True, AFile);
 end;
 
 /// <summary>Enthält ALine einen der Texte aus AMarks (ohne Groß-/Kleinschreibung)?</summary>
