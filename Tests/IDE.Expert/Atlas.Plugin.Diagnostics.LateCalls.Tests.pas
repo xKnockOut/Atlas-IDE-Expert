@@ -20,7 +20,7 @@ type
     FRuns: Integer;
     /// <summary>Eintrag, der FRuns erhöht.</summary>
     function Entry: TThreadProcedure;
-    /// <summary>Ein anderer Eintrag, der FRuns erhöht.</summary>
+    /// <summary>Ein anderer Eintrag; er wird nur gemeldet und darf nie laufen.</summary>
     function OtherEntry: TThreadProcedure;
     /// <summary>Wie Entry, für TAtlasGuard.Run.</summary>
     function GuardEntry: TProc;
@@ -107,16 +107,19 @@ begin
   Result :=
     procedure
     begin
-      Inc(FRuns);
+      Assert.Fail('nur gemeldet, nicht zum Ausführen');
     end;
 end;
 
 function TAtlasLateCallsTests.GuardEntry: TProc;
+var
+  mEntry: TThreadProcedure;
 begin
+  mEntry := Entry();
   Result :=
     procedure
     begin
-      Inc(FRuns);
+      mEntry();
     end;
 end;
 

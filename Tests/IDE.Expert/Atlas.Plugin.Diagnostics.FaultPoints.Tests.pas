@@ -19,10 +19,10 @@ type
     /// <summary>Anfragen an die Quelle als „Art Name“.</summary>
     FAsked: TArray<string>;
     FRuns: Integer;
+    /// <summary>Arbeit, die FRuns erhöht.</summary>
+    FWork: TProc;
     /// <summary>Meldet eine Quelle an, die FFault liefert, solange Count reicht.</summary>
     procedure Inject(AKind: TAtlasFaultKind; const AName: string; AMs, ACount: Integer);
-    /// <summary>Arbeit, die FRuns erhöht.</summary>
-    function Work: TProc;
   public
     [Setup]
     procedure Setup;
@@ -75,6 +75,11 @@ begin
   FFault := Default(TAtlasFault);
   FAsked := nil;
   FRuns := 0;
+  FWork :=
+    procedure
+    begin
+      Inc(FRuns);
+    end;
 end;
 
 procedure TAtlasFaultPointsTests.TearDown;
@@ -84,6 +89,7 @@ begin
   TAtlasGuard.Enable(TAtlasFeature.DesignerBar);
   FFault := Default(TAtlasFault);
   FAsked := nil;
+  FWork := nil;
 end;
 
 procedure TAtlasFaultPointsTests.Inject(AKind: TAtlasFaultKind; const AName: string; AMs, ACount: Integer);
@@ -106,15 +112,6 @@ begin
     end);
 end;
 
-function TAtlasFaultPointsTests.Work: TProc;
-begin
-  Result :=
-    procedure
-    begin
-      Inc(FRuns);
-    end;
-end;
-
 procedure TAtlasFaultPointsTests.WithoutSourceNothingHappens;
 var
   mFault: TAtlasFault;
@@ -123,7 +120,7 @@ begin
   Assert.IsFalse(TAtlasFaultPoints.Take(TAtlasFaultKind.ServerStall, '', mFault));
   TAtlasFaultPoints.BeforeFeature(TAtlasFeature.DesignerBar);
   TAtlasFaultPoints.BeforeProvider(cProvider);
-  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, Work()));
+  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, FWork));
   Assert.AreEqual(1, FRuns);
 end;
 
@@ -172,16 +169,16 @@ end;
 procedure TAtlasFaultPointsTests.FeatureThrowsOnce;
 begin
   Inject(TAtlasFaultKind.TimerThrow, 'DesignerBar', 0, 1);
-  Assert.IsFalse(TAtlasGuard.Run(TAtlasFeature.DesignerBar, Work()));
+  Assert.IsFalse(TAtlasGuard.Run(TAtlasFeature.DesignerBar, FWork));
   Assert.AreEqual(0, FRuns, 'die Arbeit läuft nicht');
-  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, Work()));
+  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, FWork));
   Assert.AreEqual(1, FRuns, 'danach wieder');
 end;
 
 procedure TAtlasFaultPointsTests.OtherFeatureIsUntouched;
 begin
   Inject(TAtlasFaultKind.TimerThrow, 'DesignerBar', 0, 1);
-  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.Completion, Work()));
+  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.Completion, FWork));
   Assert.AreEqual(1, FFault.Count, 'nicht verbraucht');
 end;
 
@@ -206,7 +203,7 @@ end;
 procedure TAtlasFaultPointsTests.CancelDoesNotTakeTheFault;
 begin
   Inject(TAtlasFaultKind.ProviderThrow, cProvider, 0, 1);
-  Assert.IsTrue(TAtlasGuard.RunProvider(cProvider, Work()));
+  Assert.IsTrue(TAtlasGuard.RunProvider(cProvider, FWork));
   Assert.AreEqual(1, FRuns);
   Assert.AreEqual(1, FFault.Count, 'nicht verbraucht');
 end;
@@ -217,7 +214,7 @@ var
 begin
   Inject(TAtlasFaultKind.TimerStall, 'DesignerBar', 60, 1);
   mWatch := TStopwatch.StartNew;
-  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, Work()));
+  Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, FWork));
   Assert.IsTrue(mWatch.ElapsedMilliseconds >= 50, 'gewartet');
   Assert.AreEqual(1, FRuns, 'danach läuft die Arbeit');
 end;
