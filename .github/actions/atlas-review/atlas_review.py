@@ -143,13 +143,15 @@ def exit_code(findings, fail_on):
 
 
 def summary(findings, selection, posted):
+    """Zusammenfassung als Markdown; selection None heißt: Der Diff ist nicht bekannt, dazu steht dann nichts darin."""
     rows = ['### Atlas review', '',
             '| | |', '|---|---|',
-            '| New findings | {} |'.format(len(findings)),
-            '| Review comments {} | {} |'.format('posted' if posted else 'not posted', len(selection.comments)),
-            '| Outside the diff | {} |'.format(selection.outside_diff),
-            '| Already commented | {} |'.format(selection.already_posted),
-            '| Over the limit | {} |'.format(selection.over_limit)]
+            '| New findings | {} |'.format(len(findings))]
+    if selection is not None:
+        rows += ['| Review comments {} | {} |'.format('posted' if posted else 'not posted', len(selection.comments)),
+                 '| Outside the diff | {} |'.format(selection.outside_diff),
+                 '| Already commented | {} |'.format(selection.already_posted),
+                 '| Over the limit | {} |'.format(selection.over_limit)]
     by_rule = Counter((f.rule, f.level) for f in findings)
     if by_rule:
         rows += ['', '| Rule | Level | Count |', '|---|---|---|']
@@ -190,7 +192,9 @@ def _warn(text):
 
 
 def post_review(github, pr, commit, findings, max_comments):
-    """Legt den Review an; gibt (Selection, gepostet) zurück. Fehler der API werden zur Warnung."""
+    """Legt den Review an; gibt (Selection, gepostet) zurück, None als Selection ohne lesbaren Diff. Fehler der API
+    werden zur Warnung. Scheitert erst das Anlegen (Pull Request aus einem Fork), bleibt die Auswahl erhalten."""
+    selection = None
     try:
         files = github.pages('/pulls/{}/files'.format(pr))
         lines = {f['filename']: commentable_lines(f.get('patch')) for f in files}
@@ -207,7 +211,7 @@ def post_review(github, pr, commit, findings, max_comments):
               'or a pull request from a fork?)'.format(error.code, error.reason))
     except (urllib.error.URLError, OSError, ValueError) as error:
         _warn('GitHub API not reachable, no review posted: {}'.format(error))
-    return select_comments(findings, {}, set(), 0), False
+    return selection, False
 
 
 def parse_args(argv):
@@ -230,7 +234,7 @@ def main(argv=None):
         github = GitHub(args.api_url, args.repository, os.environ.get('ATLAS_REVIEW_TOKEN', ''))
         selection, posted = post_review(github, args.pr, args.commit, findings, args.max_comments)
     else:
-        selection, posted = select_comments(findings, {}, set(), 0), False
+        selection, posted = None, False
     text = summary(findings, selection, posted)
     print(text)
     if args.summary_file:

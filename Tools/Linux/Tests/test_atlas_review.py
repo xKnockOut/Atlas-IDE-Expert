@@ -5,9 +5,12 @@ Geprüft wird die reine Logik ohne Netz: Diff-Zeilen, neue Treffer gegen die Bas
 Zusammenfassung und Exit-Code.
 """
 import importlib.util
+import io
 import json
 import os
 import unittest
+import urllib.error
+from contextlib import redirect_stdout
 
 _SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '.github', 'actions',
                                        'atlas-review', 'atlas_review.py'))
@@ -181,15 +184,27 @@ class SummaryTests(unittest.TestCase):
         self.assertIn('| Outside the diff | 1 |', text)
         self.assertIn('| `W2` | warning | 1 |', text)
 
+    def test_summary_without_diff_says_nothing_about_it(self):
+        # Ohne Pull Request oder ohne lesbaren Diff ist nicht bekannt, welche Zeilen geändert sind.
+        text = ar.summary(ar.new_findings(sarif(result())), None, posted=False)
+        self.assertIn('| New findings | 1 |', text)
+        self.assertNotIn('Outside the diff', text)
+        self.assertIn('| `W1` | warning | 1 |', text)
+
     def test_summary_without_findings(self):
         selection = ar.select_comments([], {}, set(), 50)
         self.assertIn('| New findings | 0 |', ar.summary([], selection, posted=False))
 
 
+def http_error(code, reason):
+    return urllib.error.HTTPError('u', code, reason, {}, None)
+
+
 class FakeGitHub:
-    """Antwortet wie die REST-API; error wirft bei jedem Aufruf."""
-    def __init__(self, files, comments=(), error=None):
+    """Antwortet wie die REST-API; error wirft bei jedem lesenden Aufruf, post_error beim Anlegen des Reviews."""
+    def __init__(self, files, comments=(), error=None, post_error=None):
         self.files, self.comments, self.error, self.posts = files, list(comments), error, []
+        self.post_error = post_error
 
     def pages(self, path):
         if self.error:
@@ -197,6 +212,8 @@ class FakeGitHub:
         return self.files if path.endswith('/files') else self.comments
 
     def request(self, method, path, body=None):
+        if self.post_error:
+            raise self.post_error
         self.posts.append((method, path, body))
 
 
@@ -220,16 +237,27 @@ class PostReviewTests(unittest.TestCase):
         self.assertEqual([], github.posts)
         self.assertEqual(1, selection.already_posted)
 
-    def test_forbidden_becomes_a_warning_not_an_exception(self):
-        import io
-        import urllib.error
-        from contextlib import redirect_stdout
-        error = urllib.error.HTTPError('u', 403, 'Forbidden', {}, None)
+    def test_unreadable_diff_becomes_a_warning_not_an_exception(self):
+        out = io.StringIO()
+        found = ar.new_findings(sarif(result(line=2)))
+        with redirect_stdout(out):
+            selection, posted = ar.post_review(FakeGitHub([], error=http_error(403, 'Forbidden')), 7, 'abc', found, 50)
+        self.assertFalse(posted)
+        self.assertIsNone(selection)
+        self.assertIn('::warning', out.getvalue())
+
+    def test_forbidden_review_keeps_the_split_between_diff_and_rest(self):
+        # Pull Request aus einem Fork: Lesen geht, Anlegen des Reviews nicht. Die Zusammenfassung ist dann alles.
+        found = ar.new_findings(sarif(result(line=2), result(rule='W2', line=10)))
+        github = FakeGitHub([{'filename': 'Source/A B.pas', 'patch': PATCH}], post_error=http_error(403, 'Forbidden'))
         out = io.StringIO()
         with redirect_stdout(out):
-            selection, posted = ar.post_review(FakeGitHub([], error=error), 7, 'abc', [], 50)
+            selection, posted = ar.post_review(github, 7, 'abc', found, 50)
         self.assertFalse(posted)
         self.assertIn('::warning', out.getvalue())
+        text = ar.summary(found, selection, posted)
+        self.assertIn('| Review comments not posted | 1 |', text)
+        self.assertIn('| Outside the diff | 1 |', text)
 
 
 class LoadSarifTests(unittest.TestCase):
