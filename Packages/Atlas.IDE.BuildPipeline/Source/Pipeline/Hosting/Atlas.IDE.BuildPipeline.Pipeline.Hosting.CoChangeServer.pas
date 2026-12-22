@@ -22,7 +22,9 @@ type
   public const
     cCommand = 'atlas.server.coChange';
   public
-    /// <summary>Liest die Antwort: True mit AAnswer, False bei "error" oder unlesbarer Antwort.</summary>
+    /// <summary>Liest die Antwort: True mit AAnswer, False bei "error", unlesbarer und ohne Antwort (nil: Zeitlimit
+    /// oder Server weg, die Sitzung fängt den Fehler). Dann sind Begleitänderungen nicht geprüft, und der Compile läuft
+    /// (#493).</summary>
     class function ReadAnswer(const AJson: TJSONValue; out AAnswer: TAtlasGateCoChangeAnswer): Boolean; static;
     /// <summary>Fragt den Server über ASession nach dem Projekt AProjectFile, höchstens ATimeoutMs lang; False ohne
     /// Sitzung, bei Zeitlimit, Fehler oder unlesbarer Antwort.</summary>
@@ -79,18 +81,12 @@ begin
   TJsonBuild.AddText(mProject, 'project', AProjectFile);
   mArguments := TJSONArray.Create;
   mArguments.Add(mProject);
+  // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer.
+  mJson := ASession.ExecuteCommand(cCommand, mArguments, Cardinal(ATimeoutMs));
   try
-    // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer.
-    mJson := ASession.ExecuteCommand(cCommand, mArguments, Cardinal(ATimeoutMs));
-    try
-      Result := ReadAnswer(mJson, AAnswer);
-    finally
-      mJson.Free;
-    end;
-  except
-    // Zeitlimit oder Server weg: Begleitänderungen nicht geprüft, der Compile läuft (#493).
-    on ELspClientError do
-      Result := False;
+    Result := ReadAnswer(mJson, AAnswer);
+  finally
+    mJson.Free;
   end;
 end;
 
