@@ -641,6 +641,17 @@ type
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
   end;
 
+  /// <summary>Was die Versionsverwaltung ignoriert (#2303): Der Bau-Zwilling baut aus einer Kopie des Arbeitsstands
+  /// und lässt dabei Ausgaben und andere ignorierte Dateien weg. Git und SVN bieten diese Schnittstelle zusätzlich zu
+  /// IAtlasVersionControl (Supports); ohne Versionsverwaltung ist nichts ignoriert. Startet einen Prozess: nur aus
+  /// einem Hintergrund-Thread aufrufen.</summary>
+  IAtlasVcsIgnored = interface
+    ['{84F5DC41-745A-449A-8251-EE3307D4F1D2}']
+    /// <summary>Ignorierte Dateien und Ordner relativ zur Wurzel, mit "/" und ohne Trenner am Ende; ein ganz
+    /// ignorierter Ordner steht nur selbst da, nicht sein Inhalt.</summary>
+    function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
+  end;
+
   /// <summary>Herkunft von Zeilen über Commits (#1275). Git, SVN und die leere Umsetzung bieten diese Schnittstelle
   /// zusätzlich zu IAtlasVersionControl (Supports). Jede Methode der Git- und SVN-Umsetzung startet einen Prozess
   /// (SVN spricht dabei mit dem Server): nur aus einem Hintergrund-Thread aufrufen. Die leere Umsetzung liefert

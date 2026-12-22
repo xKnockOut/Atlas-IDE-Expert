@@ -46,6 +46,8 @@
 /// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
 /// werden Einträge nach &lt;Rev&gt;), SetExternals = propset svn:externals -F
 /// &lt;Temp-Datei&gt; &lt;Ordner&gt; (nur Arbeitskopie).
+/// IAtlasVcsIgnored (#2303): IgnoredPaths = status --xml --no-ignore ., davon
+/// die Einträge mit item="ignored" (ohne Server).
 /// Ohne Server: HasExternals propget svn:externals -R . (nicht leer = ja),
 /// RepositoryPath info --show-item relative-url . (ohne "^/"),
 /// RemoteBranchExists und HookFolders ohne Prozess (Ok mit False bzw. '').
@@ -106,8 +108,8 @@ type
     function RunStepIn(const AStep: TAtlasVcsBranchStep; const ADir: string): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Arbeitskopie und Externals von SVN.</summary>
-  TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals)
+  /// <summary>Arbeitskopie, Externals und ignorierte Pfade von SVN.</summary>
+  TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsIgnored)
   public
     { IAtlasVcsSvnWorkingCopy }
     /// <inheritdoc/>
@@ -129,6 +131,9 @@ type
     function CommitsSince(const APath, ARevision: string; out ACount: Integer): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function SetExternals(const AOwner, AText: string): TAtlasVcsOutcome;
+    { IAtlasVcsIgnored }
+    /// <inheritdoc/>
+    function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
   /// <summary>Zeilen- und Projektgeschichte von SVN.</summary>
@@ -224,7 +229,7 @@ type
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
     IAtlasVcsLineHistory,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = TAtlasSvnHistoryPart.cMessageBatch;
@@ -309,9 +314,9 @@ type
       overload;
     /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
-    /// <summary>IAtlasVcsSvnWorkingCopy und IAtlasVcsSvnExternals.</summary>
+    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals und IAtlasVcsIgnored.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
-      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals;
+      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsIgnored;
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
     property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory,
       IAtlasVcsBranchOverview;
@@ -945,6 +950,18 @@ begin
   if Result = TAtlasVcsOutcome.Ok then
   begin
     AText := VcsUtf8(mOutput);
+  end;
+end;
+
+function TAtlasSvnWorkingCopyPart.IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  APaths := nil;
+  Result := Svn(['status', '--xml', '--no-ignore', '.'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    APaths := TAtlasSvnParser.ParseIgnored(VcsUtf8(mOutput));
   end;
 end;
 

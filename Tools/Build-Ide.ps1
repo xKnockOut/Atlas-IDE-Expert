@@ -43,9 +43,14 @@
 .PARAMETER TimeoutMinutes
     Höchstdauer je Projekt.
 .PARAMETER ContinueOnError
-    Nach einem gescheiterten Projekt der Gruppe die übrigen trotzdem bauen (Vorgabe: abbrechen).
+    Nach einem gescheiterten Projekt der Gruppe die übrigen trotzdem bauen (Vorgabe: abbrechen). Projekte, die laut
+    .groupproj von einem gescheiterten abhängen, überspringt das Skript („skipped“ nennt das fehlende Projekt).
 .PARAMETER Json
-    Ergebnis als JSON auf stdout: {"ok", "summary": {fatals, errors, warnings, hints}, "steps": [...]}.
+    Ergebnis als JSON auf stdout: {"ok", "summary": {fatals, errors, warnings, hints}, "steps": [{project, ok,
+    seconds, output, summary, messages} bzw. mit reason oder skipped]}. output: die gebaute Datei.
+    Während des Laufs steht der Fortschritt auf stderr, je Zeile ein JSON-Objekt: {"projects": [...]} (alle Projekte
+    in Baureihenfolge), {"building": "<Projekt>"}, {"step": {...}} (wie in "steps") und, wenn das Skript abbricht,
+    {"error": "<Grund>"}.
 #>
 param(
     [string] $Project = '',
@@ -70,6 +75,24 @@ $disabledKey = "$profileKey\Disabled Packages"
 
 function Write-Note([string] $Text) {
     if (-not $Json) { Write-Host $Text }
+}
+
+# JSON nur aus ASCII-Zeichen: Umgeleitete Ausgaben schreibt PowerShell in der Codepage des Rechners, Umlaute in Pfaden
+# und Meldungen kämen sonst falsch an.
+function ConvertTo-AsciiJson($Value, [switch] $Compress) {
+    $text = $Value | ConvertTo-Json -Depth 8 -Compress:$Compress
+    return [regex]::Replace($text, '[^\x00-\x7F]', { '\u{0:x4}' -f [int] [char] $args[0].Value })
+}
+
+# Fortschritt für den Aufrufer mit -Json (eine Zeile auf stderr); stdout trägt nur das Ergebnis.
+function Write-BuildState($State) {
+    if ($Json) { [Console]::Error.WriteLine((ConvertTo-AsciiJson $State -Compress)) }
+}
+
+# Jeder Abbruch nennt dem Aufrufer mit -Json seinen Grund; danach endet das Skript wie sonst.
+trap {
+    Write-BuildState @{ error = [string] $_.Exception.Message }
+    break
 }
 
 function Install-Plugin([string] $Source) {
@@ -135,6 +158,20 @@ function Get-GroupProjects([string] $Group) {
         foreach ($node in (Select-Xml -Xml $xml -Namespace $ns -XPath '//m:Projects')) {
             $result += [IO.Path]::GetFullPath((Join-Path $folder $node.Node.Include))
         }
+    }
+    return $result
+}
+
+function Get-GroupDependencies([string] $Group) {
+    # Projekt -> Projekte der Gruppe, die vor ihm gebaut sein müssen (Element Dependencies der .groupproj).
+    [xml] $xml = Get-Content -Raw -Encoding UTF8 $Group
+    $ns = @{ m = 'http://schemas.microsoft.com/developer/msbuild/2003' }
+    $folder = Split-Path -Parent $Group
+    $result = @{}
+    foreach ($node in (Select-Xml -Xml $xml -Namespace $ns -XPath '//m:Projects[m:Dependencies]')) {
+        $names = @(([string] $node.Node.Dependencies) -split ';' | Where-Object { $_.Trim() -ne '' })
+        $result[[IO.Path]::GetFullPath((Join-Path $folder $node.Node.Include))] = @($names |
+            ForEach-Object { [IO.Path]::GetFullPath((Join-Path $folder $_.Trim())) })
     }
     return $result
 }
@@ -262,41 +299,67 @@ if ($Setup -ne '') {
 if ($Project -eq '') { throw 'Project fehlt (.dproj oder .groupproj).' }
 $Project = (Resolve-Path $Project).Path
 $projects = @($Project)
-if ($Project -like '*.groupproj') { $projects = @(Get-GroupProjects $Project) }
-Register-Plugin
-
-$env:ATLAS_NO_SESSION_MARKER = '1'
-$ide = Start-Process (Get-BdsExe) -ArgumentList @('-pDelphi', '-r', $Profile, '-ns') -PassThru
+$dependencies = @{}
+if ($Project -like '*.groupproj') {
+    $projects = @(Get-GroupProjects $Project)
+    $dependencies = Get-GroupDependencies $Project
+}
+# Je Registry-Profil baut nur eine Bau-IDE: Aus zwei IDEs des Benutzers können zwei Aufträge zugleich kommen. Die Sperre
+# endet spätestens mit diesem Prozess, auch wenn er abgebrochen wird; kurz warten, falls der vorige gerade endet.
+$profileLock = New-Object System.Threading.Mutex($false, "Local\AtlasBuildIde-$Profile")
+try { $free = $profileLock.WaitOne(5000) } catch [System.Threading.AbandonedMutexException] { $free = $true }
+if (-not $free) { throw "Im Profil $Profile baut schon eine andere Bau-IDE." }
+$ide = $null
 $steps = @()
+$notBuilt = @()
 $total = [ordered]@{ fatals = 0; errors = 0; warnings = 0; hints = 0 }
 $ok = $true
 try {
+    Register-Plugin
+    Write-BuildState @{ projects = @($projects) }
+    $env:ATLAS_NO_SESSION_MARKER = '1'
+    $ide = Start-Process (Get-BdsExe) -ArgumentList @('-pDelphi', '-r', $Profile, '-ns') -PassThru
     Write-Note "Bau-IDE gestartet (pid $($ide.Id), Profil $Profile)"
     Wait-Ready $ide $projects 600
     foreach ($dproj in $projects) {
+        $missing = @($dependencies[$dproj] | Where-Object { $_ -and $notBuilt -contains $_ })
+        if ($missing.Count -gt 0) {
+            $notBuilt += $dproj
+            $steps += [pscustomobject] [ordered]@{ project = $dproj; ok = $false; seconds = 0; skipped = $missing[0] }
+            Write-BuildState @{ step = $steps[-1] }
+            Write-Note ("AUSG {0} (ohne {1})" -f (Split-Path -Leaf $dproj), (Split-Path -Leaf $missing[0]))
+            continue
+        }
+        Write-BuildState @{ building = $dproj }
         $watch = [Diagnostics.Stopwatch]::StartNew()
         $answer = Invoke-Build $ide $dproj
         $step = [ordered]@{ project = $dproj; ok = [bool] $answer.ok; seconds = [int] $watch.Elapsed.TotalSeconds }
         if ($answer.ok) {
             $counts = Get-Counts $answer.build.messages
             $step.ok = [bool] $answer.build.success
+            $step.output = [string] $answer.build.output
             $step.summary = $counts
             $step.messages = @($answer.build.messages)
             foreach ($key in @($counts.Keys)) { $total[$key] += $counts[$key] }
         } else {
             $step.reason = [string] $answer.reason
         }
-        if (-not $step.ok) { $ok = $false }
+        if (-not $step.ok) {
+            $ok = $false
+            $notBuilt += $dproj
+        }
         $steps += [pscustomobject] $step
+        Write-BuildState @{ step = $steps[-1] }
         Write-Note ("{0} {1} ({2} s)" -f $(if ($step.ok) { 'OK  ' } else { 'FEHL' }), (Split-Path -Leaf $dproj), $step.seconds)
         if (-not $step.ok -and -not $ContinueOnError) { break }
     }
 } finally {
-    Stop-Ide $ide
+    if ($ide) { Stop-Ide $ide }
+    $profileLock.ReleaseMutex()
 }
 $result = [ordered]@{ ok = $ok; summary = $total; steps = $steps }
 if ($Json) {
-    $result | ConvertTo-Json -Depth 8
+    ConvertTo-AsciiJson $result
 } else {
     Write-Host ("Gesamt: {0} Fehler, {1} Warnungen, {2} Hinweise" -f ($total.fatals + $total.errors), $total.warnings, $total.hints)
     foreach ($step in $steps) {
