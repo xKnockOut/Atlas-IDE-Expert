@@ -517,6 +517,10 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     BuildGateOverride: Boolean;
+    /// <summary>Fehlende Begleitänderungen (coChange der atlas.json) in der Prüfung vor dem Compile melden
+    /// (build.gateCoChange, #3921): verglichen werden die nicht eingecheckten Änderungen; mit Schweregrad Fehler zählen
+    /// sie wie jeder Fehler für build.gate.</summary>
+    BuildGateCoChange: Boolean;
     /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
@@ -702,6 +706,7 @@ begin
   Result.BuildTwinTrigger := cBuildTwinTriggerNames[0];
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
+  Result.BuildGateCoChange := True;
   Result.DefaultDelivery;
   Result.DefaultRelease;
   Result.TestsEnabled := True;
@@ -841,6 +846,7 @@ begin
   AIo.Text('BuildTwinTrigger', BuildTwinTrigger);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
+  AIo.Flag('BuildGateCoChange', BuildGateCoChange);
   ExchangeDelivery(AIo);
   ExchangeRelease(AIo);
   AIo.Flag('TestsEnabled', TestsEnabled);

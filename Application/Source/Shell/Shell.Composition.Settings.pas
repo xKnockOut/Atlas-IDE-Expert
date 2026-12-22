@@ -44,6 +44,8 @@ type
     /// <summary>Fallen des Projekts zur Datei AFileName (compiler.trapCatalog, #2618), gelesen über AReadText; leer ohne
     /// Arbeitsbereich oder Einstellung. Pfade gelten relativ zum Ordner der atlas.json.</summary>
     function TrapCatalogOf(const AFileName: string; const AReadText: TDocumentReadText): TProjectTrapCatalog;
+    /// <summary>Ordner der Konfiguration (atlas.json), die für AFileName gilt; '' ohne Arbeitsbereich.</summary>
+    function ConfigRootOf(const AFileName: string): string;
     /// <summary>Einstellungen ohne Arbeitsbereich; Aufrufer hält die Sperre der Arbeitsbereiche.</summary>
     function Loose: TServerSettings;
     /// <summary>Text der Editor-Ebene (unter der Sperre gelesen).</summary>
@@ -165,6 +167,23 @@ begin
     System.TMonitor.Exit(FWorkspaces.Lock);
   end;
   Result := TProjectTrapCatalogs.LoadSetting(mSetting, mFolder, AReadText);
+end;
+
+function TShellSettings.ConfigRootOf(const AFileName: string): string;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  Result := '';
+  System.TMonitor.Enter(FWorkspaces.Lock);
+  try
+    mWorkspace := FWorkspaces.Pick(AFileName);
+    if mWorkspace <> nil then
+    begin
+      Result := mWorkspace.Configuration.ConfigRoot;
+    end;
+  finally
+    System.TMonitor.Exit(FWorkspaces.Lock);
+  end;
 end;
 
 function TShellSettings.Loose: TServerSettings;

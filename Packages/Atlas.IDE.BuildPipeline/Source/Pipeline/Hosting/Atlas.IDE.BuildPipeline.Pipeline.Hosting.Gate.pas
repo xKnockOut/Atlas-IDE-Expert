@@ -9,8 +9,9 @@
 ///   textDocument/diagnostic mit der verbleibenden Zeit. Ohne laufende Sitzung prüft Atlas nicht und startet den Server
 ///   dafür auch nicht.
 /// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Treffer eine Zeile mit Datei und Position
-///   (Doppelklick springt hin), dazu Abbruch, bewusstes Übergehen bzw. das Zeitlimit (einmal je Sitzung). Den
-///   Teilnehmer an den Compile-Ereignissen setzt die Shell aus diesen Teilen und der Root zusammen
+///   (Doppelklick springt hin), dazu Abbruch, bewusstes Übergehen bzw. das Zeitlimit (einmal je Sitzung). Fehlende
+///   Begleitänderungen (#3921) stehen in derselben Gruppe, ohne das Fenster nach vorn zu holen. Den Teilnehmer an den
+///   Compile-Ereignissen setzt die Shell aus diesen Teilen und der Root zusammen
 ///   (Atlas.IDE.BuildPipeline.Shell.Checks). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate;
 
@@ -62,6 +63,10 @@ type
     /// <summary>Ergebnis im Meldungsfenster; liefert bei Blocked den Grund für den Abbruch.</summary>
     class function Report(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings;
       const AReport: TAtlasIdeGateReport): string; static;
+    /// <summary>Fehlende Begleitänderungen aus AAnswer im Meldungsfenster bzw. warum sie nicht geprüft wurden (#3921);
+    /// das Fenster kommt dafür nicht nach vorn.</summary>
+    class procedure ReportCoChange(const AProject: TAtlasCompileProject;
+      const AAnswer: TAtlasGateCoChangeAnswer); static;
     /// <summary>Eine Zeile in der Atlas-Gruppe des Meldungsfensters; das Fenster wird gezeigt, wenn AShow (#2639).
     /// </summary>
     class procedure Note(const AText: string; AShow: Boolean); static;
@@ -206,14 +211,53 @@ begin
   end;
 end;
 
+/// <summary>Kopfzeile ATitle und je Treffer eine Zeile „[Regel] Meldung“ mit Datei und Position.</summary>
+procedure AddFindings(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup; const ATitle: string;
+  const AFindings: TAtlasGateFindings);
+var
+  mLineRef: Pointer;
+  mFinding: TAtlasGateFinding;
+  mText: string;
+begin
+  AMessages.AddTitleMessage(ATitle, AGroup);
+  for mFinding in AFindings do
+  begin
+    mText := mFinding.Problem.Message;
+    if mFinding.Problem.Code <> '' then
+    begin
+      mText := '[' + mFinding.Problem.Code + '] ' + mText;
+    end;
+    AMessages.AddToolMessage(mFinding.FileName, mText, 'Atlas', mFinding.Problem.StartLine + 1,
+      mFinding.Problem.StartCharacter + 1, nil, mLineRef, AGroup);
+  end;
+end;
+
+class procedure TAtlasIdeBuildGate.ReportCoChange(const AProject: TAtlasCompileProject;
+  const AAnswer: TAtlasGateCoChangeAnswer);
+var
+  mMessages: IOTAMessageServices;
+  mGroup: IOTAMessageGroup;
+begin
+  if AAnswer.Unanswered then
+  begin
+    Note(TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.GateCoChangeUnanswered), False);
+  end
+  else if AAnswer.Note <> '' then
+  begin
+    Note(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateCoChangeSkipped, [AAnswer.Note]), False);
+  end;
+  if (Length(AAnswer.Findings) > 0) and MessageServices(mMessages, mGroup) then
+  begin
+    AddFindings(mMessages, mGroup, TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateCoChangeFindings,
+      [Length(AAnswer.Findings), ExtractFileName(AProject.FileName)]), AAnswer.Findings);
+  end;
+end;
+
 class function TAtlasIdeBuildGate.Report(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings;
   const AReport: TAtlasIdeGateReport): string;
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
-  mLineRef: Pointer;
-  mFinding: TAtlasGateFinding;
-  mText: string;
 begin
   Result := '';
   if AReport.Outcome = TAtlasGateOutcome.Blocked then
@@ -226,19 +270,9 @@ begin
   end;
   if Length(AFindings) > 0 then
   begin
-    mMessages.AddTitleMessage(TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateFindings, [Length(AFindings),
-      ExtractFileName(AProject.FileName), AReport.CheckedUnits]) + TAtlasBuildPipelineTexts.Origin(AReport.Level),
-      mGroup);
-    for mFinding in AFindings do
-    begin
-      mText := mFinding.Problem.Message;
-      if mFinding.Problem.Code <> '' then
-      begin
-        mText := '[' + mFinding.Problem.Code + '] ' + mText;
-      end;
-      mMessages.AddToolMessage(mFinding.FileName, mText, 'Atlas', mFinding.Problem.StartLine + 1,
-        mFinding.Problem.StartCharacter + 1, nil, mLineRef, mGroup);
-    end;
+    AddFindings(mMessages, mGroup, TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.GateFindings,
+      [Length(AFindings), ExtractFileName(AProject.FileName), AReport.CheckedUnits]) +
+      TAtlasBuildPipelineTexts.Origin(AReport.Level), AFindings);
   end;
   case AReport.Outcome of
     TAtlasGateOutcome.Blocked:

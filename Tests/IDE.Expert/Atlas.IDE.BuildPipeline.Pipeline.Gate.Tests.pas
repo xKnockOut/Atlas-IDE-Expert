@@ -67,6 +67,16 @@ type
     /// <summary>#2302: Ohne geänderte Unit lief die Prüfung nicht; sie meldet es als Schritt.</summary>
     [Test]
     procedure StepWithoutChangesDidNotRun;
+    /// <summary>#3921: Fehlende Begleitänderungen als Warnung meldet die Prüfung, bricht aber auch bei block nicht
+    /// ab; gefragt wird nur mit der Restzeit.</summary>
+    [Test]
+    procedure CoChangeWarningNeverBlocks;
+    /// <summary>#3921: Mit Schweregrad Fehler zählen sie wie jeder Fehler, auch ohne geänderte Unit.</summary>
+    [Test]
+    procedure CoChangeErrorBlocksWithoutChangedUnits;
+    /// <summary>#3921: Schalter aus, Clean oder Zeitlimit verbraucht: keine Frage an den Server.</summary>
+    [Test]
+    procedure CoChangeNotAskedWhenOffOrTimedOut;
     /// <summary>#2302: Hat ein Teilnehmer davor abgebrochen, steht die Prüfung als nicht gelaufen im Ablauf.</summary>
     [Test]
     procedure StepAfterEarlierCancelIsSkipped;
@@ -102,6 +112,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
+  Atlas.IDE.BuildPipeline.Pipeline.CoChange,
   Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
 const
@@ -178,6 +189,13 @@ type
     Asked: string;
     /// <summary>#2639: je Meldung „Y“, wenn Atlas nach dem Abbruch fragt, sonst „N“.</summary>
     ReportAsking: string;
+    /// <summary>#3921: build.gateCoChange, die Antwort des Servers und die gestellten Fragen (Restzeit in ms).
+    /// </summary>
+    CoChange: Boolean;
+    CoChangeAnswer: TAtlasGateCoChangeAnswer;
+    CoChangeAsked: string;
+    /// <summary>#3921: offene Begleitänderungen, die der Schritt bekommt.</summary>
+    StepCoChange: Integer;
     constructor Create;
     destructor Destroy; override;
     function Make: TAtlasCompileEvents;
@@ -186,6 +204,10 @@ type
     /// <summary>Hält die Frage „Build blockiert“ fest.</summary>
     procedure Ask(const AAsk: TAtlasGateOverrideAsk);
     function SettingsFor(const AProject: TAtlasCompileProject): TAtlasGateSettings;
+    /// <summary>Prüfung der Begleitänderungen mit CoChangeAnswer als Antwort (#3921).</summary>
+    function CoChangeCheck: TAtlasGateCoChange;
+    /// <summary>Begleitänderung an AFileName mit dem Schweregrad ASeverity in die Antwort aufnehmen.</summary>
+    procedure AddCoChange(const AFileName: string; ASeverity: TAtlasProblemSeverity);
     function StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep;
     function ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
       const ALevel: TAtlasGateLevel; AAsking: Boolean): string;
@@ -218,6 +240,7 @@ function TGateRun.StepOf(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGat
 const
   cResults: array[Boolean] of TAtlasBuildStepResult = (TAtlasBuildStepResult.Passed, TAtlasBuildStepResult.Cancelled);
 begin
+  StepCoChange := AInfo.CoChange;
   StepInfo := Format('%s/%d/%s', [BoolToStr(AInfo.Ran, True), Length(AInfo.Findings), cOutcomeNames[AInfo.Outcome]]);
   Result := TAtlasBuildStep.Make('gate', 'Gate', cResults[AInfo.Outcome = TAtlasGateOutcome.Blocked],
     IntToStr(Length(AInfo.Findings)));
@@ -263,6 +286,7 @@ begin
     begin
       Ask(AAsk);
     end;
+  mParticipant.CoChange := CoChangeCheck;
   if CancelBefore then
   begin
     Result.Add(TCancelFirst.Create);
@@ -306,7 +330,31 @@ var
 begin
   mPlain := TAtlasGateSettings.Create(Gate, TimeoutMs);
   Result := mPlain.WithLevel(TAtlasGateBranches.Resolve(TAtlasGateBranches.Parse(Mapping), Branch, mPlain.Gate))
-    .WithOverride(OverrideOffered);
+    .WithOverride(OverrideOffered).WithCoChange(CoChange);
+end;
+
+function TGateRun.CoChangeCheck: TAtlasGateCoChange;
+begin
+  Result := TAtlasGateCoChange.Create(
+    function(const AProject: TAtlasCompileProject; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean
+    begin
+      CoChangeAsked := CoChangeAsked + IntToStr(ATimeoutMs) + ' ';
+      AAnswer := CoChangeAnswer;
+      Result := True;
+    end,
+    procedure(const AProject: TAtlasCompileProject; const AAnswer: TAtlasGateCoChangeAnswer)
+    begin
+      Reported := Reported + Format('offen:%d ', [Length(AAnswer.Findings)]);
+    end);
+end;
+
+procedure TGateRun.AddCoChange(const AFileName: string; ASeverity: TAtlasProblemSeverity);
+var
+  mFinding: TAtlasGateFinding;
+begin
+  mFinding.FileName := AFileName;
+  mFinding.Problem := Problem(ASeverity, 'co-change-missing', 'Atlas', 0);
+  CoChangeAnswer.Findings := CoChangeAnswer.Findings + [mFinding];
 end;
 
 function TGateRun.ReportOf(const AFindings: TAtlasGateFindings; AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean;
@@ -749,6 +797,86 @@ begin
       mEvents.ProjectFinished(cProjectFile, True);
       Assert.AreEqual('False/0/passed', mRun.StepInfo, 'nichts geprüft');
       Assert.AreEqual('gate', mEvents.StepsOf(cProjectFile)[0].Id, 'trotzdem eine Zeile im Ablauf');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.CoChangeWarningNeverBlocks;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.CoChange := True;
+    mRun.CheckMs := 100;
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mRun.AddCoChange('C:\P\README.md', TAtlasProblemSeverity.Warning);
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'block, aber nur Warnung');
+      mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
+      mEvents.ProjectFinished(cProjectFile, True);
+      Assert.AreEqual('200 ', mRun.CoChangeAsked, 'nur die Restzeit des gemeinsamen Zeitlimits');
+      Assert.AreEqual('offen:1 ', mRun.Reported);
+      Assert.AreEqual('True/0/passed', mRun.StepInfo);
+      Assert.AreEqual(1, mRun.StepCoChange, 'der Schritt nennt sie');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.CoChangeErrorBlocksWithoutChangedUnits;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.CoChange := True;
+    mRun.AddCoChange('C:\P\schema.json', TAtlasProblemSeverity.Error);
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason));
+      Assert.AreEqual('Kasse.dproj: 1 Fehler', mReason);
+      Assert.AreEqual('blocked:schema.json/co-change-missing, ', mRun.Reported);
+      Assert.AreEqual('True/1/blocked', mRun.StepInfo);
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'bewusst übergangen');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateTests.CoChangeNotAskedWhenOffOrTimedOut;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.AddCoChange('C:\P\schema.json', TAtlasProblemSeverity.Error);
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'build.gateCoChange aus');
+      mRun.CoChange := True;
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Clean), False, mReason), 'Clean prüft nie');
+      mRun.CheckMs := 900;
+      mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'Zeitlimit verbraucht');
+      Assert.AreEqual('', mRun.CoChangeAsked);
     finally
       mEvents.Free;
     end;

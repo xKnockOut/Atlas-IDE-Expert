@@ -29,8 +29,8 @@ type
     /// <summary>Gleicher globaler Text meldet False, neuer True; der Text bleibt abrufbar.</summary>
     [Test]
     procedure GlobalChangeIsReported;
-    /// <summary>Ohne Arbeitsbereich: keine Einstellungen des Ordners, Hervorhebung nach Vorgabe, Sprachstand zur
-    /// Datei gefragt.</summary>
+    /// <summary>Ohne Arbeitsbereich: keine Einstellungen und kein Ordner der Konfiguration, Hervorhebung nach Vorgabe,
+    /// Sprachstand zur Datei gefragt.</summary>
     [Test]
     procedure DefaultsWithoutWorkspace;
   end;
@@ -115,6 +115,7 @@ var
   mMultiline: Boolean;
 begin
   Assert.IsFalse(FSettings.WorkspaceSettingsOf('file:///x/a.pas', mSettings));
+  Assert.AreEqual('', FSettings.ConfigRootOf('/x/a.pas'));
   Assert.AreEqual(THighlightSettings.Default.BlockPairs, FSettings.Highlight('file:///x/a.pas').BlockPairs);
   FSettings.StringLiteral('file:///x/a.pas', mMultiline);
   Assert.AreEqual('file:///x/a.pas', FAskedUri);

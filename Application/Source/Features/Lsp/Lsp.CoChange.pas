@@ -1,0 +1,125 @@
+﻿/// <summary>Befehl atlas.server.coChange (#3921): fehlende Begleitänderungen eines Projekts für die Prüfung vor dem
+/// Compile der Build-Pipeline.</summary>
+/// <remarks>
+/// Befehl atlas.server.coChange (#3921): Die Prüfung vor dem Compile (build.gate) fragt, ob den nicht eingecheckten
+/// Änderungen Begleitänderungen nach coChange in atlas.json fehlen. Abgleich und Versionsverwaltung liegen beim Host
+/// (TLspCoChangeFunc); hier nur Anfrage und Antwort.
+/// Argument: [{"project": "&lt;Projektdatei&gt;"}]
+/// Antwort: {"files": [{"file": "&lt;geänderte Datei&gt;", "diagnostics": [Diagnosen wie textDocument/diagnostic]}]},
+/// ohne Arbeitskopie leer mit dem Grund in "note", oder {"error": "…"} ohne Projektdatei.</remarks>
+unit Lsp.CoChange;
+
+interface
+
+uses
+  System.JSON,
+  Atlas.Common.Findings.Output;
+
+type
+  /// <summary>Befunde co-change-missing zur Projektdatei AProjectFile je geänderter Datei; False mit AReason, wenn die
+  /// Versionsverwaltung keine Änderungen nennen kann.</summary>
+  TLspCoChangeFunc = reference to function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>;
+    out AReason: string): Boolean;
+
+  TLspCoChange = class
+  public const
+    cCommand = 'atlas.server.coChange';
+  private
+    FCheck: TLspCoChangeFunc;
+  public
+    /// <summary>ACheck darf nil sein (dann keine Befunde).</summary>
+    constructor Create(const ACheck: TLspCoChangeFunc);
+    /// <summary>Der Befehl; das Ergebnis gehört dem Aufrufer.</summary>
+    function Execute(const AArguments: TJSONArray): TJSONValue;
+  end;
+
+implementation
+
+uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  Atlas.Text.Json,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Localization.Texts,
+  Lsp.DiagnosticItems;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TLspCoChangeText = (NoProject);
+
+const
+  cTexts: array[TLspCoChangeText] of TAtlasText = (
+    (De: 'Keine Projektdatei angegeben'; En: 'No project file given'));
+
+{$SCOPEDENUMS OFF}
+
+{ TLspCoChange }
+
+constructor TLspCoChange.Create(const ACheck: TLspCoChangeFunc);
+begin
+  inherited Create;
+  FCheck := ACheck;
+end;
+
+/// <summary>Projektdatei aus dem ersten Argument; '' ohne.</summary>
+function ProjectOf(const AArguments: TJSONArray): string;
+begin
+  Result := '';
+  if (AArguments <> nil) and (AArguments.Count > 0) then
+  begin
+    Result := TJsonRead.Text(TJsonRead.AsObject(AArguments.Items[0]), 'project');
+  end;
+end;
+
+/// <summary>Eine Datei mit ihren Befunden als Diagnosen.</summary>
+function FileJson(const AFile: TCheckedFile): TJSONObject;
+var
+  mItems: TJSONArray;
+  mFinding: TRuleFinding;
+begin
+  mItems := TJSONArray.Create;
+  for mFinding in AFile.Findings do
+  begin
+    mItems.Add(TLspDiagnosticItems.FindingToJson(mFinding, nil));
+  end;
+  Result := TJSONObject.Create;
+  TJsonBuild.AddText(Result, 'file', AFile.FullPath);
+  Result.AddPair('diagnostics', mItems);
+end;
+
+function TLspCoChange.Execute(const AArguments: TJSONArray): TJSONValue;
+var
+  mAnswer: TJSONObject;
+  mProject, mReason: string;
+  mFiles: TArray<TCheckedFile>;
+  mFile: TCheckedFile;
+  mItems: TJSONArray;
+begin
+  mAnswer := TJSONObject.Create;
+  Result := mAnswer;
+  mProject := ProjectOf(AArguments);
+  if mProject = '' then
+  begin
+    TJsonBuild.AddText(mAnswer, 'error', cTexts[TLspCoChangeText.NoProject].Text);
+    Exit;
+  end;
+  mFiles := nil;
+  mReason := '';
+  if Assigned(FCheck) and not FCheck(mProject, mFiles, mReason) then
+  begin
+    mFiles := nil;
+  end;
+  mItems := TJSONArray.Create;
+  for mFile in mFiles do
+  begin
+    mItems.Add(FileJson(mFile));
+  end;
+  mAnswer.AddPair('files', mItems);
+  TJsonBuild.AddText(mAnswer, 'note', mReason);
+end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.CoChange', cTexts);
+
+end.

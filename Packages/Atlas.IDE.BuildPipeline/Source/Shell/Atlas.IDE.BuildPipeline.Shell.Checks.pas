@@ -1,13 +1,13 @@
 ﻿/// <summary>Prüfung vor dem Kompilieren, Release-Build-Wächter und Prüfung von SDK und Bereitstellung als Teilnehmer
 /// der Compile-Ereignisse.</summary>
 /// <remarks>
-/// Prüfung vor dem Kompilieren (#529), Release-Build-Wächter (#533) und Prüfung von SDK und Bereitstellung (#2659,
-/// Atlas.IDE.BuildPipeline.Shell.Delivery) des Moduls Build-Pipeline: setzt die Teilnehmer an den Compile-Ereignissen
-/// aus der Root des Features (Atlas.IDE.BuildPipeline.Pipeline.Gate, .ReleaseGuard) und dem Hosting
-/// (….Pipeline.Hosting.Gate, .ReleaseGuard) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte
-/// und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592), Einstellungen. Dazu der Befehl „Release-Build prüfen“
-/// (Atlas.CheckRelease) und der Wächter, der nach einem Abbruch vor dem Compile den Ablauf zeigt (#2302). Nur im
-/// Hauptthread.</remarks>
+/// Prüfung vor dem Kompilieren (#529, Atlas.IDE.BuildPipeline.Shell.Gate), Release-Build-Wächter (#533) und Prüfung von
+/// SDK und Bereitstellung (#2659, Atlas.IDE.BuildPipeline.Shell.Delivery) des Moduls Build-Pipeline: meldet die
+/// Teilnehmer in ihrer Reihenfolge an den Compile-Ereignissen an. Den Wächter setzt die Unit selbst aus der Root des
+/// Features (Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard) und dem Hosting (….Pipeline.Hosting.ReleaseGuard) zusammen
+/// und reicht hinein, was nur Base kennt: Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592),
+/// Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Wächter, der nach einem Abbruch
+/// vor dem Compile den Ablauf zeigt (#2302). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Checks;
 
 interface
@@ -39,26 +39,22 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
-  Atlas.IDE.BuildPipeline.Pipeline.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary,
   Atlas.IDE.BuildPipeline.Shell.Delivery,
+  Atlas.IDE.BuildPipeline.Shell.Gate,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.GateOverride,
   Atlas.IDE.BuildPipeline.Shell.ReleaseSummary,
@@ -72,15 +68,6 @@ var
   GSteps: TAtlasCompileParticipant;
 
 { Schrittübersicht (#2302) }
-
-function GateStep: TAtlasGateStepFunc;
-begin
-  Result :=
-    function(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel; ARan: Boolean): TAtlasBuildStep
-    begin
-      Result := TAtlasBuildPipelineSteps.Gate(AInfo, ALevel, ARan);
-    end;
-end;
 
 function ReleaseStep: TAtlasReleaseStepFunc;
 begin
@@ -99,94 +86,6 @@ begin
     begin
       Result := TAtlasStepOverview.CancelledView(
         TAtlasBuildPipelineSteps.Localized(AEvents.StepsOf(AProject.FileName), AProject));
-    end;
-end;
-
-{ Prüfung vor dem Kompilieren (#529) }
-
-/// <summary>Einstellungen der Prüfung aus den aktuellen Plugin-Einstellungen; die Stufe gilt für den Branch der
-/// Arbeitskopie von AProjectFile (build.gateByBranch, #2634).</summary>
-function GateSettings(const AProjectFile: string): TAtlasGateSettings;
-var
-  mSettings: TAtlasPluginSettings;
-  mPlain: TAtlasGateSettings;
-begin
-  mSettings := TAtlasSettings.Current;
-  mPlain := TAtlasGateSettings.Create(mSettings.BuildGate, mSettings.BuildGateTimeoutMs);
-  Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
-    .WithOverride(mSettings.BuildGateOverride);
-end;
-
-function GateSettingsFunc: TAtlasGateSettingsFunc;
-begin
-  Result :=
-    function(const AProject: TAtlasCompileProject): TAtlasGateSettings
-    begin
-      Result := GateSettings(AProject.FileName);
-    end;
-end;
-
-/// <summary>Zählt die Prüfung die Datei als Quelltext?</summary>
-function PascalFiles: TFunc<string, Boolean>;
-begin
-  Result :=
-    function(AFileName: string): Boolean
-    begin
-      Result := TAtlasBuildPipelinePlan.IsPascalFile(AFileName);
-    end;
-end;
-
-function GateUnits: TAtlasGateUnitsFunc;
-begin
-  Result :=
-    function(const AProject: TAtlasCompileProject; out AUnits: TAtlasGateUnits; out AOutputTime: TDateTime): Boolean
-    begin
-      AUnits := nil;
-      AOutputTime := 0;
-      Result := False;
-      // Ohne laufenden Server keine Prüfung; Atlas startet ihn dafür nicht (#874).
-      if TAtlasIdeHost.RunningSession = nil then
-      begin
-        Exit;
-      end;
-      try
-        Result := TAtlasIdeBuildGate.ReadUnits(TAtlasIdeStartOptions.FindProject(AProject.FileName),
-          AProject.OutputFile, PascalFiles(), AUnits, AOutputTime);
-      except
-        // Nicht lesbar: keine Prüfung, der Compile läuft (#493).
-        on E: Exception do
-          TAtlasGuard.Report(TAtlasFeature.Build, E);
-      end;
-    end;
-end;
-
-function GateCheck: TAtlasGateCheckFunc;
-begin
-  Result :=
-    function(const AFileName: string; ATimeoutMs: Integer; out AProblems: TArray<TAtlasProblem>): Boolean
-    begin
-      Result := TAtlasIdeBuildGate.CheckUnit(TAtlasIdeHost.RunningSession, AFileName, ATimeoutMs, AProblems);
-    end;
-end;
-
-function GateReport: TAtlasGateReportFunc;
-begin
-  Result :=
-    function(const AProject: TAtlasCompileProject; const AFindings: TAtlasGateFindings; ACheckedUnits: Integer;
-      AOutcome: TAtlasGateOutcome; ANotifyTimeout: Boolean; const ALevel: TAtlasGateLevel; AAsking: Boolean): string
-    var
-      mReport: TAtlasIdeGateReport;
-    begin
-      mReport := Default(TAtlasIdeGateReport);
-      mReport.Outcome := AOutcome;
-      mReport.CheckedUnits := ACheckedUnits;
-      mReport.Level := ALevel;
-      mReport.Asking := AAsking;
-      if ANotifyTimeout then
-      begin
-        mReport.TimeoutNoticeMs := GateSettings(AProject.FileName).TimeoutMs;
-      end;
-      Result := TAtlasIdeBuildGate.Report(AProject, AFindings, mReport);
     end;
 end;
 
@@ -407,7 +306,6 @@ class procedure TAtlasPipelineChecks.Start(AEvents: TAtlasCompileEvents);
 var
   mFolder: string;
   mGuard: TAtlasReleaseGuardParticipant;
-  mGate: TAtlasBuildGateParticipant;
 begin
   mFolder := TAtlasIdeProjectSummaries.Folder;
   // Einmaliges Übersteuern (#2639): Beide Teilnehmer teilen die Erlaubnisse und fragen nach dem Abbruch.
@@ -422,13 +320,9 @@ begin
   GReleaseGuard := mGuard;
   AEvents.Add(GReleaseGuard);
   // SDK und Bereitstellung (#2659): nach dem Wächter, vor der teuren Prüfung über den Server.
-  TAtlasPipelineDelivery.Start(AEvents, PascalFiles());
+  TAtlasPipelineDelivery.Start(AEvents, TAtlasPipelineGate.PascalFiles());
   // Prüfung vor dem Kompilieren (#529): geänderte Units über den laufenden Server, nur Builds des Benutzers.
-  mGate := TAtlasBuildGateParticipant.Create(GateSettingsFunc(), GateUnits(), GateCheck(), GateReport(), nil);
-  mGate.OnStep := GateStep();
-  mGate.Grants := TAtlasPipelineGateOverride.Grants;
-  mGate.OnBlocked := TAtlasPipelineGateOverride.Asker();
-  GGate := mGate;
+  GGate := TAtlasPipelineGate.NewParticipant;
   AEvents.Add(GGate);
   // Ablauf nach einem Abbruch (#2302): zuletzt, damit er die Schritte aller Teilnehmer vorfindet.
   GSteps := TAtlasIdeBuildStepsWatcher.Create(CancelledViewOf(AEvents));

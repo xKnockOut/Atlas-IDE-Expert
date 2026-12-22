@@ -122,6 +122,9 @@ Settings: `refactoring.missingUnit`
 
 - The units changed since the last successful compile are checked for syntax errors and rule errors before each build
 - Report or cancel the build
+- **Accompanying changes before the compile:** the same check reports what `coChange` in `atlas.json` requires to be changed as well and what is missing in the uncommitted changes, e.g. the README without its translation (`build.gateCoChange`, on by default)
+  - reported in the Atlas group of the messages window, again only when something changes; the steps of the build name the number every time
+  - a warning (the default) never holds up a build; with `co-change-missing` as an error `build.gate` applies
 - **Strictness per branch:** `build.gateByBranch` maps branch patterns to a level, for example `main=block; release/*=block; claude/*=off`.
   - the first matching line applies; without a match, without version control or with a detached HEAD `build.gate` applies
   - Git: name of the branch; SVN: folder below `branches/` or `trunk`
@@ -137,7 +140,7 @@ Settings: `refactoring.missingUnit`
   - jobs without a user (Claude Code, quick actions) get no dialog, the cancel stays
   - the dialog replaces the silent override within 10 s; without the setting it works as before
 
-Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
+Settings: `build.gate`, `build.gateCoChange`, `build.gateByBranch`, `build.gateOverride`
 
 ### Release build guard
 

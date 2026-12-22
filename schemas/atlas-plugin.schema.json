@@ -7333,6 +7333,17 @@
       "x-issue": "#2639",
       "x-parent": "buildPipeline.enabled"
     },
+    "BuildGateCoChange": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateCoChange",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Fehlende Begleitänderungen (coChange) vor dem Compile melden",
+      "x-captionEn": "Report missing accompanying changes (coChange) before the compile",
+      "x-issue": "#3921",
+      "x-parent": "buildPipeline.enabled"
+    },
     "BuildSdkCheck": {
       "type": "boolean",
       "default": true,

@@ -1204,6 +1204,7 @@ Lsp.Todos.Tests
 Lsp.ValueSearch.Tests
 Lsp.ConstantValue.Tests
 Lsp.LoadedLibraries.Tests
+Lsp.CoChange.Tests
 Lsp.MeaningSearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
@@ -1276,6 +1277,7 @@ Mcp.StatisticsText.Tests
 Mcp.HistoryTools.Tests
 Core.SymbolHistory.Tests
 Core.ChangedLines.Tests
+Core.CoChange.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.FileFormat.Tests
@@ -2323,6 +2325,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Compare.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare.Tests
 Atlas.Plugin.Build.GateBranches.Tests
 Atlas.Plugin.Build.SourceInfoProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.CoChange.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
@@ -2336,6 +2339,7 @@ Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.CoChangeServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
