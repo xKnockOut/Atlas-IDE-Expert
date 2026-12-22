@@ -146,7 +146,6 @@ contains
   Atlas.IDE.VersionControl.Shell.CommitMessageServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.CommitMessageServices.pas',
   Atlas.IDE.VersionControl.Shell.Commits in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas',
   Atlas.IDE.VersionControl.Shell.FeatureServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas',
-  Atlas.IDE.VersionControl.Shell.Commits in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas',
   Atlas.IDE.VersionControl.Shell.ConflictServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.ConflictServices.pas',
   Atlas.IDE.VersionControl.Shell.SettingsHooks in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas',
