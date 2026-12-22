@@ -1,8 +1,9 @@
 ﻿/// <summary>Vorschlagsliste unter dem Eingabefeld für Abfragen (#2438).</summary>
 /// <remarks>
 /// Die Liste liegt auf dem Formular, nicht im Feld oder seiner Leiste: Dort
-/// schnitte sie der Rand ab. Sie nimmt keinen Fokus an, außer man klickt sie an;
-/// dann übernimmt der Besitzer die Zeile. Angelegt wird sie beim ersten Zeigen und
+/// schnitte sie der Rand ab. Eine Kachel der Willkommensseite hat keines (#3091,
+/// nur ParentWindow): Dort liegt die Liste auf der Kachel. Sie nimmt keinen Fokus
+/// an, außer man klickt sie an; dann übernimmt der Besitzer die Zeile. Angelegt wird sie beim ersten Zeigen und
 /// folgt dem Feld auf ein anderes Formular (Andocken). Das Formular kann sie
 /// vor dem Feld freigeben: Der Besitzer meldet das über Removed. Rollt die Seite
 /// mit dem Feld weiter oder ändert sich das Fenster, erfährt das Feld davon
@@ -38,7 +39,7 @@ type
     /// <summary>Sieht nach, ob das Feld noch an seiner Stelle steht; an, solange die Liste zu sehen ist; nil bis zum
     /// ersten Zeigen.</summary>
     FWatch: TTimer;
-    /// <summary>Stelle des Felds im Formular beim letzten Zeigen.</summary>
+    /// <summary>Stelle des Felds auf der Fläche der Liste beim letzten Zeigen.</summary>
     FPlace: TPoint;
     /// <summary>Gezeigte Vorschläge; leer = Liste zu.</summary>
     FItems: TArray<TAtlasQuerySuggestion>;
@@ -52,23 +53,25 @@ type
     procedure BoxExit(Sender: TObject);
     /// <summary>Zeichnet eine Zeile in den Farben des Themas.</summary>
     procedure BoxDrawItem(AControl: TWinControl; AIndex: Integer; ARect: TRect; AState: TOwnerDrawState);
-    /// <summary>Liste auf dem Formular AForm anlegen bzw. dorthin setzen, Zeilenhöhe nach der Schrift.</summary>
-    procedure NeedBox(AForm: TCustomForm);
+    /// <summary>Liste auf AHost anlegen bzw. dorthin setzen, Zeilenhöhe nach der Schrift.</summary>
+    procedure NeedBox(AHost: TWinControl);
     /// <summary>Zeilen eintragen und die erste wählen.</summary>
     procedure FillBox;
-    /// <summary>Linke obere Ecke des Felds im Formular AForm.</summary>
-    function FieldPlace(AForm: TCustomForm): TPoint;
-    /// <summary>Schließt die Liste, wenn das Feld nicht mehr dort steht, wo sie aufging.</summary>
+    /// <summary>Linke obere Ecke des Felds auf AHost.</summary>
+    function FieldPlace(AHost: TWinControl): TPoint;
+    /// <summary>Schließt die Liste, wenn das Feld nicht mehr dort steht, wo sie aufging, oder wenn ohne Formular
+    /// weder das Feld noch sie den Fokus hat: Dort meldet niemand, dass er ging.</summary>
     procedure WatchTimer(Sender: TObject);
     /// <summary>Lage unter bzw. über dem Feld, linker Rand bei AX (im Feld).</summary>
-    procedure PlaceBox(AForm: TCustomForm; AX: Integer);
+    procedure PlaceBox(AHost: TWinControl; AX: Integer);
   public
     /// <summary>Liste zum Feld AField; AOnAccept übernimmt eine angeklickte Zeile.</summary>
     constructor Create(AField: TWinControl; const AOnAccept: TAtlasQueryListAccept);
     /// <summary>Löst die Ereignisse der Liste; sie selbst gehört dem Feld.</summary>
     destructor Destroy; override;
     /// <summary>Zeigt AItems ab der Stelle AX des Felds; ohne Vorschläge wie Hide. Gewählt ist die erste Zeile,
-    /// nach Pfeiltasten weiter der gewählte Vorschlag, wenn es ihn noch gibt.</summary>
+    /// nach Pfeiltasten weiter der gewählte Vorschlag, wenn es ihn noch gibt. Hat keine Zeile Platz, bleibt sie zu:
+    /// Eine unsichtbare Liste nähme dem Feld die Tasten.</summary>
     procedure Show(const AItems: TArray<TAtlasQuerySuggestion>; AX: Integer);
     /// <summary>Schließt die Liste.</summary>
     procedure Hide;
@@ -76,6 +79,8 @@ type
     procedure Move(AAction: TAtlasQueryKey);
     /// <summary>AComponent wird freigegeben: Ist es die Liste, nicht mehr anfassen.</summary>
     procedure Removed(AComponent: TComponent);
+    /// <summary>Ist AWindow das Fenster der Liste?</summary>
+    function IsBox(AWindow: HWND): Boolean;
     /// <summary>Hat die Liste den Fokus (Klick)?</summary>
     function HasFocus: Boolean;
     /// <summary>Ist die Liste offen?</summary>
@@ -120,6 +125,21 @@ begin
   end;
 end;
 
+/// <summary>Fläche für die Liste zu AField: sein Formular, in einer Kachel ohne Formular ihr äußerstes Steuerelement;
+/// nil, solange es nirgends liegt.</summary>
+function HostOf(AField: TWinControl): TWinControl;
+begin
+  Result := GetParentForm(AField);
+  if Result = nil then
+  begin
+    Result := AField.Parent;
+    while (Result <> nil) and (Result.Parent <> nil) do
+    begin
+      Result := Result.Parent;
+    end;
+  end;
+end;
+
 { TAtlasQueryList }
 
 constructor TAtlasQueryList.Create(AField: TWinControl; const AOnAccept: TAtlasQueryListAccept);
@@ -142,7 +162,7 @@ begin
   inherited;
 end;
 
-procedure TAtlasQueryList.NeedBox(AForm: TCustomForm);
+procedure TAtlasQueryList.NeedBox(AHost: TWinControl);
 begin
   if FBox = nil then
   begin
@@ -159,9 +179,9 @@ begin
     FWatch.Interval := cWatchMs;
     FWatch.OnTimer := WatchTimer;
   end;
-  if FBox.Parent <> AForm then
+  if FBox.Parent <> AHost then
   begin
-    FBox.Parent := AForm;
+    FBox.Parent := AHost;
     FBox.Style := lbOwnerDrawFixed;
     TAtlasUiTheme.Apply(FBox);
   end;
@@ -187,41 +207,42 @@ begin
   FBox.ItemIndex := FSelected;
 end;
 
-function TAtlasQueryList.FieldPlace(AForm: TCustomForm): TPoint;
+function TAtlasQueryList.FieldPlace(AHost: TWinControl): TPoint;
 begin
-  Result := AForm.ScreenToClient(FField.Parent.ClientToScreen(Point(FField.Left, FField.Top)));
+  Result := AHost.ScreenToClient(FField.Parent.ClientToScreen(Point(FField.Left, FField.Top)));
 end;
 
 procedure TAtlasQueryList.WatchTimer(Sender: TObject);
 var
-  mForm: TCustomForm;
+  mHost: TWinControl;
 begin
-  mForm := GetParentForm(FField);
-  if (mForm = nil) or not FField.HandleAllocated or (FieldPlace(mForm) <> FPlace) then
+  mHost := HostOf(FField);
+  if (mHost = nil) or not FField.HandleAllocated or (FieldPlace(mHost) <> FPlace) or
+    (not (mHost is TCustomForm) and not FField.Focused and not HasFocus) then
   begin
     Hide;
   end;
 end;
 
-procedure TAtlasQueryList.PlaceBox(AForm: TCustomForm; AX: Integer);
+procedure TAtlasQueryList.PlaceBox(AHost: TWinControl; AX: Integer);
 var
   mField: TRect;
   mRows: Integer;
 begin
   mRows := Min(Length(FItems), TAtlasQueryEditPlan.cVisibleRows);
-  FPlace := FieldPlace(AForm);
+  FPlace := FieldPlace(AHost);
   mField.TopLeft := FPlace;
   mField.Bottom := mField.Top + FField.Height;
   mField.Left := mField.Left + AX - FField.ScaleValue(cPadding96);
   mField.Right := mField.Left;
   FBox.BoundsRect := TAtlasQueryEditPlan.ListPlace(mField,
     TSize.Create(FField.ScaleValue(cWidth96), mRows * FBox.ItemHeight + cBorder),
-    TSize.Create(AForm.ClientWidth, AForm.ClientHeight));
+    TSize.Create(AHost.ClientWidth, AHost.ClientHeight));
 end;
 
 procedure TAtlasQueryList.Show(const AItems: TArray<TAtlasQuerySuggestion>; AX: Integer);
 var
-  mForm: TCustomForm;
+  mHost: TWinControl;
 begin
   if Length(AItems) = 0 then
   begin
@@ -238,15 +259,20 @@ begin
     FSelected := 0;
   end;
   FItems := AItems;
-  mForm := GetParentForm(FField);
+  mHost := HostOf(FField);
   // Ohne Fenster (Tests, Feld noch nicht gezeigt) gibt es nur die Auswahl.
-  if (mForm = nil) or not mForm.HandleAllocated or not FField.HandleAllocated then
+  if (mHost = nil) or not mHost.HandleAllocated or not FField.HandleAllocated then
   begin
     Exit;
   end;
-  NeedBox(mForm);
+  NeedBox(mHost);
   FillBox;
-  PlaceBox(mForm, AX);
+  PlaceBox(mHost, AX);
+  if FBox.Height < FBox.ItemHeight then
+  begin
+    Hide;
+    Exit;
+  end;
   FBox.Visible := True;
   FBox.BringToFront;
   FWatch.Enabled := True;
@@ -284,12 +310,17 @@ begin
   end;
 end;
 
+function TAtlasQueryList.IsBox(AWindow: HWND): Boolean;
+begin
+  Result := (FBox <> nil) and FBox.HandleAllocated and (FBox.Handle = AWindow);
+end;
+
 function TAtlasQueryList.HasFocus: Boolean;
 var
   mForm: TCustomForm;
 begin
   mForm := GetParentForm(FField);
-  Result := (FBox <> nil) and (mForm <> nil) and (mForm.ActiveControl = FBox);
+  Result := (FBox <> nil) and (FBox.Focused or ((mForm <> nil) and (mForm.ActiveControl = FBox)));
 end;
 
 function TAtlasQueryList.Shown: Boolean;

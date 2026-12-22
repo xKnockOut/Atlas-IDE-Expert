@@ -60,6 +60,8 @@ type
     procedure TypeText(const AText: string);
     /// <summary>AText hinter die Einfügemarke tippen.</summary>
     procedure TypeOn(const AText: string);
+    /// <summary>Hängt die Leiste wie eine Kachel der Willkommensseite ein: ohne Parent, nur mit Fenster.</summary>
+    procedure MakeTile;
     /// <summary>Hinweis am Zeichen AIndex, wie ihn die VCL abfragt; '' ohne.</summary>
     function HintAt(AIndex: Integer): string;
   public
@@ -115,6 +117,13 @@ type
     /// <summary>„Offn“ bekommt eine Fehlerstelle und den Tooltip „Meintest du …“.</summary>
     [Test]
     procedure ErrorPlaceHasATooltip;
+    /// <summary>In einer Kachel ohne Formular (Willkommensseite) ist die Liste zu sehen, übernimmt und schließt, wenn
+    /// der Fokus geht.</summary>
+    [Test]
+    procedure WorksOnATileWithoutForm;
+    /// <summary>TakeFocus nimmt den Fokus auch ohne Formular.</summary>
+    [Test]
+    procedure TakesFocusOnATile;
     /// <summary>Klick auf eine Zeile übernimmt sie.</summary>
     [Test]
     procedure ClickAccepts;
@@ -224,6 +233,14 @@ begin
   FEdit.SelStart := 0;
   FEdit.SelLength := Length(FEdit.Text);
   FEdit.Perform(EM_REPLACESEL, 1, LPARAM(PChar(AText)));
+end;
+
+procedure TAtlasQueryEditTests.MakeTile;
+begin
+  FPanel.Parent := nil;
+  FPanel.ParentWindow := FForm.Handle;
+  FPanel.Height := 300;
+  FEdit.HandleNeeded;
 end;
 
 procedure TAtlasQueryEditTests.TypeOn(const AText: string);
@@ -418,6 +435,34 @@ begin
   FEdit.Perform(WM_PAINT, 0, 0);
   FEdit.Hint := 'Abfrage in der Sprache des Trackers';
   Assert.AreEqual(FEdit.Hint, HintAt(2), 'der Hinweis des Besitzers bleibt');
+end;
+
+procedure TAtlasQueryEditTests.WorksOnATileWithoutForm;
+var
+  mBox: TControl;
+begin
+  MakeTile;
+  TypeText('Status: Of');
+  Assert.IsTrue(FEdit.ListShown);
+  mBox := FPanel.Controls[FPanel.ControlCount - 1];
+  Assert.IsTrue(mBox is TListBox, 'auf der Kachel');
+  Assert.IsTrue(mBox.Visible);
+  Assert.IsTrue(FEdit.Press(VK_RETURN));
+  Assert.AreEqual('Status: Offen', FEdit.Text);
+  TypeText('Status: Of');
+  Assert.IsTrue(FEdit.ListShown);
+  FEdit.Perform(WM_KILLFOCUS, WPARAM(TWinControl(mBox).Handle), 0);
+  Assert.IsTrue(FEdit.ListShown, 'Klick auf die Liste');
+  FEdit.HasFocus := False;
+  FEdit.Perform(WM_KILLFOCUS, 0, 0);
+  Assert.IsFalse(FEdit.ListShown, 'ohne Formular kommt kein CM_EXIT');
+end;
+
+procedure TAtlasQueryEditTests.TakesFocusOnATile;
+begin
+  MakeTile;
+  FEdit.TakeFocus;
+  Assert.IsTrue(GetFocus = FEdit.Handle);
 end;
 
 procedure TAtlasQueryEditTests.ClickAccepts;

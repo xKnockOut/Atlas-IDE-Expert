@@ -89,8 +89,12 @@ end;
 
 class function TAtlasTrackerShellLink.EnterToken(const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mAccess: IAtlasTrackerAccess;
 begin
-  Result := (FAccess <> nil) and FAccess.EnterToken(AProvider, ATarget);
+  // Eigene Referenz: Meldet sich das Modul bei offenem Dialog ab, bleibt der Zugang bis zum Ende bestehen.
+  mAccess := FAccess;
+  Result := (mAccess <> nil) and mAccess.EnterToken(AProvider, ATarget);
 end;
 
 class procedure TAtlasTrackerShellLink.ShowIssue(ATarget: TAtlasTrackerTarget; AKey: string);

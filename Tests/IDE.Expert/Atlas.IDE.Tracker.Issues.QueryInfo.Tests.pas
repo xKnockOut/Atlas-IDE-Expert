@@ -153,7 +153,7 @@ begin
   mInfo := Ask(PlanFor(YouTrackTarget, 1));
   Assert.IsTrue(mInfo.SavedLoaded);
   Assert.AreEqual('7-1', mInfo.Saved[0].Id);
-  Assert.AreEqual('A1|saved:7-1', mInfo.Queries[0].Key + '|' + mInfo.Queries[1].Key);
+  Assert.AreEqual('A1|saved:7-1@youtrack|' + YouTrackTarget.Server, mInfo.Queries[0].Key + '|' + mInfo.Queries[1].Key);
   Assert.AreEqual('4;29;', Shown(mInfo.Counts));
   Assert.AreEqual(Ord(TAtlasCiFetchError.None), Ord(mInfo.Error));
 end;

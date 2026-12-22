@@ -87,7 +87,7 @@ begin
   // Ohne Klappliste gäbe es keine Stelle, an der eine gespeicherte Suche zu wählen ist.
   if ASettings.IssuesSavedQueries and ASettings.IssuesQueryPicker then
   begin
-    AQueries := TAtlasTrackerQueries.WithSaved(AQueries, FSaved.QueriesOf(ATarget));
+    AQueries := TAtlasTrackerQueries.WithSaved(AQueries, FSaved.QueriesOf(ATarget), ATarget);
   end;
   Result := TAtlasTrackerQueries.Choose(AQueries, ASelected, ASettings.IssuesQueryPicker);
   ATarget.Query := '';

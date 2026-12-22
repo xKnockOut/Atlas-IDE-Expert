@@ -51,6 +51,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Queries;
 
@@ -66,7 +67,7 @@ begin
   begin
     Result.Queries := TAtlasTrackerQueries.WithSaved(Result.Queries, TArray<TAtlasSavedQuery>.Create(
       TAtlasSavedQuery.Create('7-1', 'Offen', 'c', 'marie', True),
-      TAtlasSavedQuery.Create('7-2', 'Team', 'd', '', False)));
+      TAtlasSavedQuery.Create('7-2', 'Team', 'd', '', False)), YouTrackTarget);
     Result.QueryCounts := TArray<Integer>.Create(12, -1, 0, 104);
     Result.QueryIndex := 2;
   end;
@@ -156,13 +157,17 @@ begin
 end;
 
 procedure TAtlasIssuesQueryMenuTests.ClicksNameTheKey;
+var
+  mView: TAtlasIssuesView;
 begin
-  FMenu.Fill(ViewWith(True));
+  mView := ViewWith(True);
+  FMenu.Fill(mView);
   FMenu.Menu.Items[1].Click;
   FMenu.Menu.Items[5].Click;
   FMenu.Menu.Items[8].Items[1].Click;
   FMenu.Menu.Items[9].Click;
-  Assert.AreEqual('wähle Offen;wähle saved:7-1;übernimm saved:7-2;bearbeite;', FSeen);
+  Assert.AreEqual('wähle Offen;wähle ' + mView.Queries[2].Key + ';übernimm ' + mView.Queries[3].Key + ';bearbeite;',
+    FSeen);
 end;
 
 procedure TAtlasIssuesQueryMenuTests.NarrowOnlyWithOneTracker;

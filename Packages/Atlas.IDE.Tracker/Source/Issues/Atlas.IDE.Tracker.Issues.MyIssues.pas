@@ -109,6 +109,8 @@ type
     Counts: TArray<TAtlasIssuesQueryCount>;
     /// <summary>Counts hat der Tracker gezählt (#2440); sonst Längen von Listen mit höchstens cMaxItems.</summary>
     CountsExact: Boolean;
+    /// <summary>Tracker und Tracker-Projekt, für die Counts gilt (CountFor); '' ohne Zahlen.</summary>
+    CountsAt: string;
     /// <summary>Mit Atlas beendete Issues und Marken „wieder offen“ (#2127).</summary>
     Ended: TArray<TAtlasTrackerEnded>;
     Reopened: TArray<TAtlasTrackerReopen>;
@@ -126,6 +128,9 @@ type
     function CountOf(const AName: string): Integer;
     /// <summary>Anzahl ACount der Abfrage AName merken; ohne Namen nichts.</summary>
     procedure SetCount(const AName: string; ACount: Integer);
+    /// <summary>Ab jetzt gelten die Trefferzahlen für ATarget: Die eines anderen Trackers oder Tracker-Projekts
+    /// entfallen (Projekt neu zugeordnet, .atlas geändert).</summary>
+    procedure CountFor(const ATarget: TAtlasTrackerTarget);
     /// <summary>Die Liste der Abfrage AKey hat ALength Zeilen: Trefferzahl merken. Eine volle Liste ist nur ein
     /// Teil der Treffer und ersetzt keine größere gezählte Zahl (#2440).</summary>
     procedure ListCounted(const AKey: string; ALength: Integer);
@@ -601,6 +606,12 @@ begin
   end;
 end;
 
+/// <summary>Wert von TAtlasIssuesState.CountsAt.</summary>
+function CountsPlace(const AProvider, AServer, AProject: string): string;
+begin
+  Result := LowerCase(AProvider + '|' + AServer + '|' + AProject);
+end;
+
 { TAtlasIssuesState }
 
 class function TAtlasIssuesState.Empty: TAtlasIssuesState;
@@ -695,6 +706,19 @@ begin
   mCount.Name := Trim(AName);
   mCount.Count := ACount;
   Counts := Counts + [mCount];
+end;
+
+procedure TAtlasIssuesState.CountFor(const ATarget: TAtlasTrackerTarget);
+var
+  mAt: string;
+begin
+  mAt := CountsPlace(ATarget.Provider, ATarget.Server, ATarget.Project);
+  if mAt <> CountsAt then
+  begin
+    CountsAt := mAt;
+    Counts := nil;
+    CountsExact := False;
+  end;
 end;
 
 procedure TAtlasIssuesState.ListCounted(const AKey: string; ALength: Integer);
@@ -1346,6 +1370,7 @@ begin
   begin
     Result.AddPair('counts', CountsJson(AState.Counts));
     TJsonBuild.AddFlag(Result, 'countsExact', AState.CountsExact);
+    TJsonBuild.AddText(Result, 'countsAt', AState.CountsAt);
   end;
   TAtlasTrackerReopened.WriteJson(Result, AState.Ended, AState.Reopened);
   if Length(AState.MentionsHidden) > 0 then
@@ -1455,6 +1480,12 @@ begin
     AState.Selected := TJsonRead.Text(ASection, 'selected');
     CountsOf(ASection, AState);
     AState.CountsExact := TJsonRead.Flag(ASection, 'countsExact');
+    AState.CountsAt := TJsonRead.Text(ASection, 'countsAt');
+    if AState.CountsAt = '' then
+    begin
+      // Vor #2440 geschrieben: Die Zahlen gehören zur Liste.
+      AState.CountsAt := CountsPlace(AState.Provider, AState.Server, AState.Project);
+    end;
     TAtlasTrackerReopened.ReadJson(ASection, AState.Ended, AState.Reopened);
     AState.MentionsHidden := TJsonRead.Strings(ASection, 'mentionsHidden');
     AState.Tests := TAtlasChecklistTestStore.ReadJson(ASection);

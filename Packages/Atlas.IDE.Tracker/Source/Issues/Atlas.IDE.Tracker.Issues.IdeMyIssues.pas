@@ -336,6 +336,7 @@ begin
   // Titel oder welcomePage.issues geändert: die Seite liest die Kachel neu; sonst nur der Inhalt.
   FTitle.Update;
   FStatus.Update;
+  FQuery.SettingsChanged;
   if mTitle = FTitle.Last then
   begin
     FContext.Changed;
@@ -406,6 +407,7 @@ var
   mCached: TAtlasIssuesCachedTarget;
   mTarget: TAtlasTrackerTarget;
   mProvider: IAtlasTrackerProvider;
+  mState: TAtlasIssuesState;
 begin
   Result := Default(TAtlasIssuesView);
   Result.Items := nil;
@@ -429,9 +431,12 @@ begin
   Result.TrackerProject := mTarget.Project;
   Result.Queries := mCached.Queries;
   Result.QueryIndex := mCached.QueryIndex;
-  Result.QueryCounts := TAtlasMyIssues.QueryCounts(FContext.StateOf(AProject), mCached.Queries);
+  // Kopie: Nach einem anderen Tracker gelten die gemerkten Zahlen hier nicht mehr.
+  mState := FContext.StateOf(AProject);
+  mState.CountFor(mTarget);
+  Result.QueryCounts := TAtlasMyIssues.QueryCounts(mState, mCached.Queries);
   Result.Picker := TAtlasSettings.Current.IssuesQueryPicker;
-  Result.QueryCountsExact := TAtlasSettings.Current.IssuesCountsQueries and FContext.StateOf(AProject).CountsExact;
+  Result.QueryCountsExact := TAtlasSettings.Current.IssuesCountsQueries and mState.CountsExact;
   Result.QueryText := TAtlasQueryNarrowing.SentText(mProvider, mTarget);
   Result.Extra := FContext.Selection.ExtraOf(AProject);
   Result.CanNarrow := mTarget.Configured and not FContext.Selection.AllMode;

@@ -38,18 +38,21 @@ type
     Builtin: Boolean;
     /// <summary>Kennung einer im Tracker gespeicherten Suche (#2439); '' = eigene Abfrage.</summary>
     SavedId: string;
+    /// <summary>Anbieter und Server, bei denen sie gespeichert ist; Kennungen wie „7-1“ hat jeder Server.</summary>
+    SavedAt: string;
     /// <summary>Die gespeicherte Suche gehört dem angemeldeten Benutzer; sonst ist sie geteilt.</summary>
     Mine: Boolean;
     /// <summary>Abfrage ohne Leerraum am Rand; AQuery wird einzeilig.</summary>
     class function Create(const AName, AQuery, AConnection, AProject: string): TAtlasTrackerQuery; static;
     /// <summary>Vorgabe des Anbieters mit Anzeigename AName (z. B. „Mir zugewiesen“).</summary>
     class function Fallback(const AName: string): TAtlasTrackerQuery; static;
-    /// <summary>Im Tracker gespeicherte Suche ASaved; nur lesend.</summary>
-    class function FromSaved(const ASaved: TAtlasSavedQuery): TAtlasTrackerQuery; static;
+    /// <summary>Beim Tracker ATarget gespeicherte Suche ASaved; nur lesend.</summary>
+    class function FromSaved(const ASaved: TAtlasSavedQuery; const ATarget: TAtlasTrackerTarget): TAtlasTrackerQuery;
+      static;
     /// <summary>Im Tracker gespeichert, nicht in issues.queries?</summary>
     function IsSaved: Boolean;
     /// <summary>Kennung für Wahl und Trefferzahl: der Name, bei einer gespeicherten Suche "saved:" mit ihrer
-    /// Kennung. Umbenennen im Tracker ändert die Wahl nicht, gleiche Namen treffen sich nicht.</summary>
+    /// Kennung und dem Server. Umbenennen im Tracker ändert die Wahl nicht, gleiche Namen treffen sich nicht.</summary>
     function Key: string;
   end;
 
@@ -327,6 +330,7 @@ begin
   Result.Project := Trim(AProject);
   Result.Builtin := False;
   Result.SavedId := '';
+  Result.SavedAt := '';
   Result.Mine := False;
 end;
 
@@ -336,10 +340,12 @@ begin
   Result.Builtin := True;
 end;
 
-class function TAtlasTrackerQuery.FromSaved(const ASaved: TAtlasSavedQuery): TAtlasTrackerQuery;
+class function TAtlasTrackerQuery.FromSaved(const ASaved: TAtlasSavedQuery;
+  const ATarget: TAtlasTrackerTarget): TAtlasTrackerQuery;
 begin
   Result := Create(ASaved.Name, ASaved.Query, '', '');
   Result.SavedId := ASaved.Id;
+  Result.SavedAt := ATarget.Provider + '|' + ATarget.Server;
   Result.Mine := ASaved.Mine;
 end;
 
@@ -353,7 +359,7 @@ begin
   Result := Name;
   if IsSaved then
   begin
-    Result := cSavedKey + SavedId;
+    Result := cSavedKey + SavedId + '@' + SavedAt;
   end;
 end;
 

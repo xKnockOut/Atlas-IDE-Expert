@@ -31,6 +31,8 @@ type
     FAssistRef: IAtlasQueryAssist;
     /// <summary>Anbieter und Zugang für FAssist.</summary>
     function AssistHooks: TAtlasQueryAssistHooks;
+    /// <summary>Wo die Abfrage AOld gewählt ist, gilt jetzt ANew (Kennungen).</summary>
+    procedure Reselect(const AOld, ANew: string);
   public
     /// <summary>Werkzeuge über AContext; AFetch fragt nach einer Änderung die fälligen Listen.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc);
@@ -56,6 +58,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -121,6 +124,25 @@ begin
   Result := FContext.Started and ATarget.Configured;
 end;
 
+procedure TAtlasIdeIssuesTools.Reselect(const AOld, ANew: string);
+var
+  mProject: string;
+  mState: TAtlasIssuesState;
+begin
+  FContext.ForgetTargets;
+  for mProject in FContext.Selection.Projects do
+  begin
+    mState := FContext.StateOf(mProject);
+    // Wo die eigene Abfrage nicht gilt, bleibt die gespeicherte gewählt.
+    if SameText(mState.Selected, AOld) and
+      (TAtlasTrackerQueries.IndexOfKey(FContext.CachedTargetOf(mProject).Queries, ANew) >= 0) then
+    begin
+      mState.Selected := ANew;
+      FContext.SaveState(mProject, mState);
+    end;
+  end;
+end;
+
 procedure TAtlasIdeIssuesTools.TakeOver(const AKey: string);
 const
   cNotices: array[Boolean] of TAtlasMyIssuesMessageId = (TAtlasMyIssuesMessageId.IssuesQueryKnown,
@@ -131,8 +153,8 @@ var
   mIndex: Integer;
   mSettings: TAtlasPluginSettings;
   mOwn, mItems: TArray<TAtlasTrackerQuery>;
+  mScope: TAtlasQueryScope;
   mAdded: TAtlasTrackerQuery;
-  mState: TAtlasIssuesState;
 begin
   if not FContext.Started then
   begin
@@ -148,9 +170,10 @@ begin
   // Gespeicherter Stand, nicht der geltende: Eine .atlas darf nicht in die Einstellungen des Benutzers geraten.
   mSettings := TAtlasSettings.Stored;
   mOwn := TAtlasTrackerQueries.Read(mSettings.IssuesQueries);
-  mItems := TAtlasTrackerQueries.KeepBuiltin(mOwn, mCached.Queries, mCached.Connection,
-    BuiltinText(FContext, mCached.Target));
-  mItems := TAtlasTrackerQueries.TakeOver(mItems, mCached.Queries[mIndex], mCached.Connection, mAdded);
+  mScope := TAtlasQueryScope.ForTarget(mCached.Target, mCached.Connection,
+    TAtlasTrackerConnections.Read(mSettings.IssuesConnections));
+  mItems := TAtlasTrackerQueries.KeepBuiltin(mOwn, mCached.Queries, mScope, BuiltinText(FContext, mCached.Target));
+  mItems := TAtlasTrackerQueries.TakeOver(mItems, mCached.Queries[mIndex], mScope, mAdded);
   if Length(mItems) > Length(mOwn) then
   begin
     mSettings.IssuesQueries := TAtlasTrackerQueries.ToJson(mItems);
@@ -158,15 +181,7 @@ begin
   end;
   FContext.Notice := TAtlasIssuesNotice.Create(mProject, TAtlasMyIssuesMessages.Fmt(
     cNotices[Length(mItems) > Length(mOwn)], [mAdded.Name]), False);
-  for mProject in FContext.Selection.Projects do
-  begin
-    mState := FContext.StateOf(mProject);
-    if SameText(mState.Selected, AKey) then
-    begin
-      mState.Selected := mAdded.Key;
-      FContext.SaveState(mProject, mState);
-    end;
-  end;
+  Reselect(AKey, mAdded.Key);
   FContext.ForgetTargets;
   FContext.Changed;
   FFetch();

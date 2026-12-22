@@ -77,6 +77,8 @@ type
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
     /// <summary>Hinweis an einer Fehlerstelle; sonst bleibt der des Besitzers.</summary>
     procedure CMHintShow(var AMessage: TCMHintShow); message CM_HINTSHOW;
+    /// <summary>Ohne Formular (Kachel der Willkommensseite, #3091) ruft die VCL DoExit nicht: hier nachholen.</summary>
+    procedure WMKillFocus(var AMessage: TWMKillFocus); message WM_KILLFOCUS;
     /// <summary>Zeichnet die Wellenlinien nach dem Feld.</summary>
     procedure WMPaint(var AMessage: TWMPaint); message WM_PAINT;
   protected
@@ -104,6 +106,8 @@ type
     /// <summary>Vergisst Vorschläge und Fehlerstellen: Der Text gehört jetzt zu einem anderen Tracker oder Projekt.
     /// Gefragt wird erst beim nächsten Tastendruck.</summary>
     procedure Forget;
+    /// <summary>Nimmt den Fokus, auch in einer Kachel ohne Formular; verborgen nichts.</summary>
+    procedure TakeFocus;
     /// <summary>Hilfe beim Tippen; nil = gewöhnliches Eingabefeld.</summary>
     property Assist: IAtlasQueryAssist read GetAssist write SetAssist;
     /// <summary>Fehlerstellen mit Wellenlinie.</summary>
@@ -191,6 +195,23 @@ begin
   FRequests.Forget(Text);
 end;
 
+procedure TAtlasQueryEdit.TakeFocus;
+begin
+  if not Showing then
+  begin
+    Exit;
+  end;
+  if GetParentForm(Self) = nil then
+  begin
+    // CanFocus und SetFocus brauchen ein Formular; die Kachel hat nur ein Fenster.
+    Winapi.Windows.SetFocus(Handle);
+  end
+  else if CanFocus then
+  begin
+    SetFocus;
+  end;
+end;
+
 procedure TAtlasQueryEdit.Answered(Sender: TObject);
 begin
   UpdateList;
@@ -258,9 +279,9 @@ begin
   FAccepting := True;
   try
     // Nach einem Klick auf die Liste. Vor dem Markieren: Beim Betreten markiert die VCL den ganzen Text.
-    if not Focused and CanFocus and Showing then
+    if not Focused then
     begin
-      SetFocus;
+      TakeFocus;
     end;
     SelStart := mItem.Completion.Start;
     SelLength := mItem.Completion.Length;
@@ -418,6 +439,15 @@ begin
   if not Showing then
   begin
     HideList;
+  end;
+end;
+
+procedure TAtlasQueryEdit.WMKillFocus(var AMessage: TWMKillFocus);
+begin
+  inherited;
+  if (GetParentForm(Self) = nil) and (FList <> nil) and not FList.IsBox(AMessage.FocusedWnd) then
+  begin
+    DoExit;
   end;
 end;
 

@@ -33,6 +33,21 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
+  /// <summary>Wofür eine übernommene Abfrage gilt.</summary>
+  TAtlasQueryScope = record
+    /// <summary>Name der persönlichen Verbindung; '' ohne.</summary>
+    Connection: string;
+    /// <summary>Tracker-Projekt; nur ohne Verbindung gesetzt.</summary>
+    Project: string;
+    /// <summary>Geltung für ATarget: seine Verbindung AConnectionName, sonst eine persönliche mit demselben Server.
+    /// Kommt der Tracker aus der .atlas und gibt es keine solche, gilt das Tracker-Projekt; dort ist AConnectionName
+    /// nur der Name der Projektdatei.</summary>
+    class function ForTarget(const ATarget: TAtlasTrackerTarget; const AConnectionName: string;
+      const AConnections: TArray<TAtlasTrackerConnection>): TAtlasQueryScope; static;
+    /// <summary>Gilt AQuery genau hierfür?</summary>
+    function Covers(const AQuery: TAtlasTrackerQuery): Boolean;
+  end;
+
   TAtlasTrackerQueries = class
   public
     /// <summary>Zeilen aus issues.queries; ohne Name oder Abfrage und doppelte Namen fallen weg.</summary>
@@ -53,19 +68,19 @@ type
     class function Available(const AItems: TArray<TAtlasTrackerQuery>; const ATarget: TAtlasTrackerTarget;
       const AConnectionName: string; const AConnections: TArray<TAtlasTrackerConnection>;
       const ADefaultName: string): TArray<TAtlasTrackerQuery>; static;
-    /// <summary>AOwn und dahinter die gespeicherten Suchen ASaved; ohne AOwn (kein Tracker) leer.</summary>
-    class function WithSaved(const AOwn: TArray<TAtlasTrackerQuery>; const ASaved: TArray<TAtlasSavedQuery>):
-      TArray<TAtlasTrackerQuery>; static;
+    /// <summary>AOwn und dahinter die bei ATarget gespeicherten Suchen ASaved; ohne AOwn (kein Tracker) leer.</summary>
+    class function WithSaved(const AOwn: TArray<TAtlasTrackerQuery>; const ASaved: TArray<TAtlasSavedQuery>;
+      const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerQuery>; static;
     /// <summary>AItems, dazu die Vorgabe aus AAvailable (Builtin, „Mir zugewiesen“) als eigene Abfrage mit dem Text
     /// ASentText: Die erste übernommene Suche verdrängte sie sonst. Ohne Vorgabe in AAvailable bleibt AItems.
     /// </summary>
-    class function KeepBuiltin(const AItems, AAvailable: TArray<TAtlasTrackerQuery>; const AConnection,
-      ASentText: string): TArray<TAtlasTrackerQuery>; static;
-    /// <summary>AItems mit der gespeicherten Suche ASaved als eigener Abfrage der Verbindung AConnection (AAdded);
+    class function KeepBuiltin(const AItems, AAvailable: TArray<TAtlasTrackerQuery>; const AScope: TAtlasQueryScope;
+      const ASentText: string): TArray<TAtlasTrackerQuery>; static;
+    /// <summary>AItems mit der gespeicherten Suche ASaved als eigener Abfrage mit der Geltung AScope (AAdded);
     /// ein vergebener Name bekommt eine Zahl. Gibt es dieselbe Abfrage dort schon, bleibt AItems und AAdded ist
     /// die vorhandene.</summary>
     class function TakeOver(const AItems: TArray<TAtlasTrackerQuery>; const ASaved: TAtlasTrackerQuery;
-      const AConnection: string; out AAdded: TAtlasTrackerQuery): TArray<TAtlasTrackerQuery>; static;
+      const AScope: TAtlasQueryScope; out AAdded: TAtlasTrackerQuery): TArray<TAtlasTrackerQuery>; static;
     /// <summary>Index der gewählten Abfrage ASelected (Key) in AAvailable; ohne Klappliste (APicker False) oder ohne
     /// Treffer 0; -1 bei leerer Liste.</summary>
     class function Choose(const AAvailable: TArray<TAtlasTrackerQuery>; const ASelected: string;
@@ -80,6 +95,46 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json;
+
+/// <summary>Zeigt AConnection auf Anbieter und Server von ATarget?</summary>
+function SameServer(const AConnection: TAtlasTrackerConnection; const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := SameText(AConnection.Provider, ATarget.Provider) and (AConnection.Target.Server <> '') and
+    SameText(AConnection.Target.Server, ATarget.Server);
+end;
+
+{ TAtlasQueryScope }
+
+class function TAtlasQueryScope.ForTarget(const ATarget: TAtlasTrackerTarget; const AConnectionName: string;
+  const AConnections: TArray<TAtlasTrackerConnection>): TAtlasQueryScope;
+var
+  mConnection: TAtlasTrackerConnection;
+begin
+  Result.Connection := '';
+  Result.Project := '';
+  for mConnection in AConnections do
+  begin
+    if SameServer(mConnection, ATarget) and
+      ((Result.Connection = '') or SameText(mConnection.Name, AConnectionName)) then
+    begin
+      Result.Connection := mConnection.Name;
+    end;
+  end;
+  if Result.Connection = '' then
+  begin
+    Result.Project := ATarget.Project;
+  end;
+  if (Result.Connection = '') and (Result.Project = '') then
+  begin
+    // Ohne beides gälte sie überall, auch bei Trackern mit anderer Suchsprache.
+    Result.Connection := AConnectionName;
+  end;
+end;
+
+function TAtlasQueryScope.Covers(const AQuery: TAtlasTrackerQuery): Boolean;
+begin
+  Result := SameText(AQuery.Connection, Connection) and SameText(AQuery.Project, Project);
+end;
 
 { TAtlasTrackerQueries }
 
@@ -181,7 +236,6 @@ class function TAtlasTrackerQueries.Applies(const AQuery: TAtlasTrackerQuery; co
   const AConnectionName: string; const AConnections: TArray<TAtlasTrackerConnection>): Boolean;
 var
   mIndex: Integer;
-  mConnection: TAtlasTrackerConnection;
 begin
   if not ATarget.Configured then
   begin
@@ -198,13 +252,7 @@ begin
   // Andere oder keine benannte Verbindung (.atlas): passt, wenn die Verbindung der Abfrage auf denselben Server
   // desselben Anbieters zeigt.
   mIndex := TAtlasTrackerConnections.IndexOfName(AConnections, AQuery.Connection);
-  if mIndex < 0 then
-  begin
-    Exit(False);
-  end;
-  mConnection := AConnections[mIndex];
-  Result := SameText(mConnection.Provider, ATarget.Provider) and (mConnection.Target.Server <> '') and
-    SameText(mConnection.Target.Server, ATarget.Server);
+  Result := (mIndex >= 0) and SameServer(AConnections[mIndex], ATarget);
 end;
 
 class function TAtlasTrackerQueries.Available(const AItems: TArray<TAtlasTrackerQuery>;
@@ -232,7 +280,7 @@ begin
 end;
 
 class function TAtlasTrackerQueries.WithSaved(const AOwn: TArray<TAtlasTrackerQuery>;
-  const ASaved: TArray<TAtlasSavedQuery>): TArray<TAtlasTrackerQuery>;
+  const ASaved: TArray<TAtlasSavedQuery>; const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerQuery>;
 var
   mSaved: TAtlasSavedQuery;
 begin
@@ -243,7 +291,7 @@ begin
   end;
   for mSaved in ASaved do
   begin
-    Result := Result + [TAtlasTrackerQuery.FromSaved(mSaved)];
+    Result := Result + [TAtlasTrackerQuery.FromSaved(mSaved, ATarget)];
   end;
 end;
 
@@ -262,7 +310,7 @@ begin
 end;
 
 class function TAtlasTrackerQueries.KeepBuiltin(const AItems, AAvailable: TArray<TAtlasTrackerQuery>;
-  const AConnection, ASentText: string): TArray<TAtlasTrackerQuery>;
+  const AScope: TAtlasQueryScope; const ASentText: string): TArray<TAtlasTrackerQuery>;
 var
   mItem: TAtlasTrackerQuery;
 begin
@@ -271,13 +319,14 @@ begin
   begin
     if mItem.Builtin and (ASentText <> '') then
     begin
-      Result := Result + [TAtlasTrackerQuery.Create(FreeName(Result, mItem.Name), ASentText, AConnection, '')];
+      Result := Result + [TAtlasTrackerQuery.Create(FreeName(Result, mItem.Name), ASentText, AScope.Connection,
+        AScope.Project)];
     end;
   end;
 end;
 
 class function TAtlasTrackerQueries.TakeOver(const AItems: TArray<TAtlasTrackerQuery>;
-  const ASaved: TAtlasTrackerQuery; const AConnection: string; out AAdded: TAtlasTrackerQuery):
+  const ASaved: TAtlasTrackerQuery; const AScope: TAtlasQueryScope; out AAdded: TAtlasTrackerQuery):
   TArray<TAtlasTrackerQuery>;
 var
   mItem: TAtlasTrackerQuery;
@@ -285,13 +334,14 @@ begin
   Result := Copy(AItems);
   for mItem in AItems do
   begin
-    if (mItem.Query = ASaved.Query) and SameText(mItem.Connection, AConnection) and (mItem.Project = '') then
+    if (mItem.Query = ASaved.Query) and AScope.Covers(mItem) then
     begin
       AAdded := mItem;
       Exit;
     end;
   end;
-  AAdded := TAtlasTrackerQuery.Create(FreeName(AItems, ASaved.Name), ASaved.Query, AConnection, '');
+  AAdded := TAtlasTrackerQuery.Create(FreeName(AItems, ASaved.Name), ASaved.Query, AScope.Connection,
+    AScope.Project);
   Result := Result + [AAdded];
 end;
 

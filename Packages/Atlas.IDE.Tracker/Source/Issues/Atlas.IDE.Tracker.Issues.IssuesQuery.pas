@@ -63,6 +63,8 @@ type
     FForced: TArray<string>;
     /// <summary>Hintergrundarbeit von FInfo.</summary>
     FInfoJobs: TAtlasBackgroundJobs;
+    /// <summary>Die Kachel hat schon einmal gefragt.</summary>
+    FShown: Boolean;
     /// <summary>Gespeicherte Suchen und Trefferzahlen (#2439, #2440).</summary>
     FInfo: TAtlasIdeQueryInfo;
     /// <summary>Übernehmen, zusätzlich filtern, bearbeiten.</summary>
@@ -84,6 +86,8 @@ type
     function Prepare(AForce: Boolean; out AJob: TAtlasIssuesFetchJob): Boolean;
     /// <summary>Ergebnis der Abfrage übernehmen und die Kachel nachziehen.</summary>
     procedure Fetched(const AJob: TAtlasIssuesFetchJob);
+    /// <summary>Liste, Suchen und Zahlen gleich neu: „Jetzt abfragen“ und nach einem neuen Zugang.</summary>
+    procedure FetchAnew;
     /// <summary>Fetch(False) über die Nachrichtenschleife, z. B. nach einer Abfrage.</summary>
     procedure QueueFetch;
     /// <summary>Ergebnis im Hauptthread an AOwner übergeben.</summary>
@@ -94,6 +98,9 @@ type
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       AStatus: TAtlasIdeIssuesStatus);
     destructor Destroy; override;
+    /// <summary>Andere Einstellungen: Was sie neu zeigen, gleich holen; nichts, solange die Kachel nie zu sehen war.
+    /// </summary>
+    procedure SettingsChanged;
     /// <summary>Abfragen, wenn fällig (AForce: sofort).</summary>
     procedure Fetch(AForce: Boolean);
     /// <summary>Beendeten Abfrage-Thread freigeben; AWait: bis zur Zeitgrenze warten, dann an
@@ -255,6 +262,7 @@ begin
   if FContext.Started then
   begin
     mState := FContext.StateOf(AProject);
+    mState.CountFor(FContext.CachedTargetOf(AProject).Target);
     mState.KeepCounts(AInfo.Queries, AInfo.Counts);
     FContext.SaveState(AProject, mState);
     FContext.Changed;
@@ -363,6 +371,7 @@ begin
     begin
       FServices.Notify.KeepLogin(AJob.Target, AJob.Me);
     end;
+    mState.CountFor(AJob.Target);
     mState.ListCounted(AJob.QueryName, Length(AJob.Issues));
     // Wieder geöffnete Issues (#2127): erledigt beendete, die jetzt offen in der Liste stehen.
     if FServices.Reopened <> nil then
@@ -425,6 +434,7 @@ var
   mKeep: IAtlasIdeIssuesActions;
   mOwner: TAtlasIdeIssuesQuery;
 begin
+  FShown := True;
   // Suchen und Zahlen haben eigene Fristen und einen eigenen Thread.
   FInfo.Refresh;
   if not Prepare(AForce, mJob) then
@@ -446,6 +456,20 @@ begin
   FContext.Changed;
 end;
 
+procedure TAtlasIdeIssuesQuery.SettingsChanged;
+begin
+  if FShown then
+  begin
+    QueueFetch;
+  end;
+end;
+
+procedure TAtlasIdeIssuesQuery.FetchAnew;
+begin
+  FInfo.Expire;
+  Fetch(True);
+end;
+
 procedure TAtlasIdeIssuesQuery.Release(AWait: Boolean);
 begin
   if AWait then
@@ -461,8 +485,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     begin
-      FInfo.Expire;
-      Fetch(True);
+      FetchAnew;
       if FServices.Sprint <> nil then
       begin
         FServices.Sprint.IssuesFetched(True);
@@ -494,8 +517,7 @@ begin
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
-        // Mit dem neuen Zugang gleich fragen (nur mit welcomePage.issues).
-        Fetch(True);
+        FetchAnew;
       end;
     end);
 end;
@@ -519,7 +541,7 @@ begin
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
-        Fetch(True);
+        FetchAnew;
       end;
     end);
 end;

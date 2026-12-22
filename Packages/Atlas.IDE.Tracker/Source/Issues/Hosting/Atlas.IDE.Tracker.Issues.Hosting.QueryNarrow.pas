@@ -48,6 +48,8 @@ type
     FOpened: Boolean;
     /// <summary>Filter, den das Feld zuletzt übernommen oder angewandt hat.</summary>
     FApplied: string;
+    /// <summary>Projekt, zu dem Text und Filter gehören.</summary>
+    FProject: string;
     /// <summary>Filter AText anwenden.</summary>
     procedure Apply(const AText: string);
     /// <summary>Filter aufheben und Zeile schließen.</summary>
@@ -191,9 +193,9 @@ procedure TAtlasIssuesNarrowBar.Open;
 begin
   FOpened := True;
   FActions.Changed();
-  if FBar.Visible and FEdit.CanFocus and FEdit.Showing then
+  if FBar.Visible then
   begin
-    FEdit.SetFocus;
+    FEdit.TakeFocus;
   end;
 end;
 
@@ -203,7 +205,16 @@ var
   mAssist: IAtlasQueryAssist;
 begin
   // Auch verborgen: Beim nächsten Öffnen gilt der Filter des gezeigten Projekts.
-  if AView.Extra <> FApplied then
+  if AView.Project <> FProject then
+  begin
+    // Getipptes, Fehlerstellen und Vorschläge gehören zum Tracker des vorigen Projekts.
+    FOpened := FOpened and (FProject = '');
+    FProject := AView.Project;
+    FApplied := AView.Extra;
+    FEdit.Text := FApplied;
+    FEdit.Forget;
+  end
+  else if AView.Extra <> FApplied then
   begin
     FApplied := AView.Extra;
     FEdit.Text := FApplied;

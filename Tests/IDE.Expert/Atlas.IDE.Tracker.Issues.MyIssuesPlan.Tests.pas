@@ -53,6 +53,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -195,7 +196,7 @@ var
   mCommon: TArray<TAtlasTrackerQuery>;
   mSaved: TAtlasTrackerQuery;
 begin
-  mSaved := TAtlasTrackerQuery.FromSaved(TAtlasSavedQuery.Create('7-1', 'Offen', 'q', 'marie', True));
+  mSaved := TAtlasTrackerQuery.FromSaved(TAtlasSavedQuery.Create('7-1', 'Offen', 'q', 'marie', True), YouTrackTarget);
   mCommon := TAtlasMyIssuesPlan.CommonQueries(TArray<TAtlasTrackerQuery>.Create(Query('Offen'), mSaved),
     TArray<TAtlasTrackerQuery>.Create(mSaved));
   Assert.AreEqual(1, Integer(Length(mCommon)), 'gleicher Name reicht nicht');

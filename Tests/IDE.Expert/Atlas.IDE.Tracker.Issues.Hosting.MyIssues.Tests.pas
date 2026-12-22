@@ -720,6 +720,7 @@ end;
 
 procedure TAtlasTrackerIssuesViewTests.SavedQueriesReachSource;
 var
+  mKey: string;
   mHost: TForm;
   mFake: TFakeIssues;
   mSource: IAtlasIssuesSource;
@@ -731,7 +732,8 @@ begin
   try
     mFake.FView := QueryPickerView;
     mFake.FView.Queries := TAtlasTrackerQueries.WithSaved(Copy(mFake.FView.Queries, 0, 1),
-      TArray<TAtlasSavedQuery>.Create(TAtlasSavedQuery.Create('7-1', 'R&D', '#Unresolved', 'marie', True)));
+      TArray<TAtlasSavedQuery>.Create(TAtlasSavedQuery.Create('7-1', 'R&D', '#Unresolved', 'marie', True)),
+      YouTrackTarget);
     mFake.FView.QueryCounts := TArray<Integer>.Create(2, 29);
     mFake.FView.QueryCountsExact := True;
     mFake.FView.QueryIndex := 1;
@@ -746,7 +748,8 @@ begin
     mFrame.Queries.QueryMenu.Items[4].Click;
     mFrame.Queries.QueryMenu.Items[6].Items[0].Click;
     CheckSynchronize;
-    Assert.AreEqual('select saved:7-1|take saved:7-1', string.Join('|', mFake.Calls));
+    mKey := mFake.FView.Queries[1].Key;
+    Assert.AreEqual('select ' + mKey + '|take ' + mKey, string.Join('|', mFake.Calls));
   finally
     mHost.Free;
     mFake.Calls := nil;

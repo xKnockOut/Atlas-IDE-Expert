@@ -41,9 +41,15 @@ type
     FDelayed: Boolean;
     /// <summary>Stand der Testuhr in Millisekunden.</summary>
     FNow: UInt64;
+    /// <summary>Anbieter der Projekte.</summary>
+    FProvider: string;
+    /// <summary>Projekt beim Tracker; leer = wie das Projekt der IDE.</summary>
+    FTracker: string;
+    /// <summary>Anzahl der eigenen Abfragen.</summary>
+    FOwn: Integer;
     /// <summary>Beiträge mit festen Antworten.</summary>
     function Hooks: TAtlasQueryInfoHooks;
-    /// <summary>YouTrack-Projekt mit der eigenen Abfrage „Offen“; ohne Namen kein Tracker.</summary>
+    /// <summary>Projekt bei FProvider mit FOwn eigenen Abfragen; ohne Namen kein Tracker.</summary>
     function Plan(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
     /// <summary>Arbeit sofort, das Ergebnis sofort oder auf Abruf.</summary>
     function Run(const AWork, ADone: TProc): Boolean;
@@ -80,6 +86,18 @@ type
     /// <summary>Andere Abfragen zählen sofort neu.</summary>
     [Test]
     procedure OtherQueriesCountAtOnce;
+    /// <summary>Anderes Projekt beim Tracker zum selben Delphi-Projekt: zählt sofort neu.</summary>
+    [Test]
+    procedure OtherTrackerCountsAtOnce;
+    /// <summary>Wechselt der Tracker während der Frage, verfällt ihre Antwort und der neue wird gezählt.</summary>
+    [Test]
+    procedure DropsNumbersOfTheOldTracker;
+    /// <summary>Kommt keine Antwort, geht es nach fünf Minuten weiter; die späte Antwort zählt nicht mehr.</summary>
+    [Test]
+    procedure LostAnswerDoesNotBlock;
+    /// <summary>Mehrere GitHub-Projekte zählen zusammen höchstens cGitHubPerMinute Suchen je Minute.</summary>
+    [Test]
+    procedure GitHubProjectsShareTheLimit;
   end;
 
 implementation
@@ -92,6 +110,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
@@ -124,6 +143,9 @@ begin
   FWaiting := TList<TProc>.Create;
   FDelayed := False;
   FProjects := TArray<string>.Create('ATL');
+  FProvider := 'youtrack';
+  FTracker := '';
+  FOwn := 1;
   FSeen := '';
   Switch(True, True, True);
   FBook := TAtlasSavedQueryBook.Create(mFolder);
@@ -138,6 +160,8 @@ begin
   FTransport := nil;
   FFake := nil;
   FProjects := nil;
+  FProvider := '';
+  FTracker := '';
   FSeen := '';
   TAtlasTicks.SetClock(nil);
   TAtlasSettings.Use(FSource);
@@ -157,13 +181,25 @@ begin
 end;
 
 function TAtlasIdeQueryInfoTests.Plan(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
+var
+  mProject: string;
+  mIndex: Integer;
 begin
   APlan := Default(TAtlasQueryInfoPlan);
   Result := AProject <> '';
   if Result then
   begin
-    APlan.Target := TAtlasTrackerTarget.Create('youtrack', cServer, AProject, '');
-    APlan.Own := TArray<TAtlasTrackerQuery>.Create(TAtlasTrackerQuery.Create('Offen', 'State: Open', '', ''));
+    mProject := FTracker;
+    if mProject = '' then
+    begin
+      mProject := AProject;
+    end;
+    APlan.Target := TAtlasTrackerTarget.Create(FProvider, cServer, mProject, '');
+    SetLength(APlan.Own, FOwn);
+    for mIndex := 0 to FOwn - 1 do
+    begin
+      APlan.Own[mIndex] := TAtlasTrackerQuery.Create('Offen' + IntToStr(mIndex), 'State: Open', '', '');
+    end;
   end;
 end;
 
@@ -192,7 +228,14 @@ begin
   Result.Provider :=
     function(AName: string): IAtlasTrackerProvider
     begin
-      Result := TAtlasYouTrackTracker.Create;
+      if AName = 'github' then
+      begin
+        Result := TAtlasGitHubTracker.Create;
+      end
+      else
+      begin
+        Result := TAtlasYouTrackTracker.Create;
+      end;
     end;
   Result.Transport :=
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
@@ -230,7 +273,7 @@ begin
     begin
       Result := Result + 'S';
     end
-    else if mCall.Contains('/count') then
+    else if mCall.Contains('/count') or mCall.Contains('/search/') then
     begin
       Result := Result + 'Z';
     end;
@@ -312,6 +355,59 @@ begin
   FBook.Keep(TAtlasTrackerTarget.Create('youtrack', cServer, 'ATL', ''), nil);
   FInfo.Refresh;
   Assert.AreEqual('Z', Asked);
+end;
+
+procedure TAtlasIdeQueryInfoTests.OtherTrackerCountsAtOnce;
+begin
+  FInfo.Refresh;
+  Asked;
+  FTracker := 'KASSE';
+  FInfo.Refresh;
+  Assert.AreEqual('ZZ', Asked);
+end;
+
+procedure TAtlasIdeQueryInfoTests.DropsNumbersOfTheOldTracker;
+begin
+  FDelayed := True;
+  FInfo.Refresh;
+  Asked;
+  FTracker := 'KASSE';
+  FDelayed := False;
+  FWaiting[0]();
+  Assert.AreEqual('Suchen;ATL=4,4,;', FSeen, 'nur die Zahlen des neuen Trackers');
+  Assert.AreEqual('ZZ', Asked);
+end;
+
+procedure TAtlasIdeQueryInfoTests.LostAnswerDoesNotBlock;
+begin
+  FDelayed := True;
+  FInfo.Refresh;
+  Inc(FNow, 4 * cMinute);
+  FInfo.Refresh;
+  Assert.AreEqual(1, Integer(FWaiting.Count), 'die Antwort kann noch kommen');
+  Inc(FNow, cMinute);
+  FInfo.Refresh;
+  Assert.AreEqual(2, Integer(FWaiting.Count));
+  FWaiting[0]();
+  Assert.AreEqual('', FSeen, 'die alte Antwort zählt nicht mehr');
+  FDelayed := False;
+  FWaiting[1]();
+  Assert.AreEqual('ATL=4,4,;Suchen;', FSeen);
+end;
+
+procedure TAtlasIdeQueryInfoTests.GitHubProjectsShareTheLimit;
+begin
+  FFake.Answer('GET', cServer + '/api/v3/search/issues', 200, '{"total_count":2,"items":[]}');
+  FProvider := 'github';
+  FOwn := 8;
+  FProjects := TArray<string>.Create('a/eins', 'a/zwei', 'a/drei');
+  FInfo.Refresh;
+  Assert.AreEqual(StringOfChar(Char('Z'), TAtlasQueryCountClock.cGitHubPerMinute), Asked, 'zwei Projekte zu acht');
+  FInfo.Refresh;
+  Assert.AreEqual('', Asked, 'die Minute ist noch nicht um');
+  Inc(FNow, cMinute);
+  FInfo.Refresh;
+  Assert.AreEqual('ZZZZZZZZ', Asked, 'das dritte Projekt');
 end;
 
 initialization

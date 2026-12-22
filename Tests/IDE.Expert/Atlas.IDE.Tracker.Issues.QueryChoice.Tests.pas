@@ -99,7 +99,7 @@ end;
 procedure TAtlasQueryChoiceTests.SavedQueryIsChosen;
 begin
   Assert.AreEqual('Fehler|Type: Bug', Chosen(''), 'ohne Wahl die erste');
-  Assert.AreEqual('Sprint|Sprint: {12}', Chosen(TAtlasTrackerQuery.FromSaved(SprintQuery).Key));
+  Assert.AreEqual('Sprint|Sprint: {12}', Chosen(TAtlasTrackerQuery.FromSaved(SprintQuery, FTarget).Key));
   Assert.AreEqual('Fehler|Type: Bug', Chosen('weg'), 'gemerkte Suche gibt es nicht mehr');
 end;
 
@@ -107,7 +107,7 @@ procedure TAtlasQueryChoiceTests.SwitchesHideSavedQueries;
 var
   mKey: string;
 begin
-  mKey := TAtlasTrackerQuery.FromSaved(SprintQuery).Key;
+  mKey := TAtlasTrackerQuery.FromSaved(SprintQuery, FTarget).Key;
   FSettings.IssuesSavedQueries := False;
   Assert.AreEqual('Fehler|Type: Bug', Chosen(mKey), 'issues.savedQueries aus');
   FSettings.IssuesSavedQueries := True;

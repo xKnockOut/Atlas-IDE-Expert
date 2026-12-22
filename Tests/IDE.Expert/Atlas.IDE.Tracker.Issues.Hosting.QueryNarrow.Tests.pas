@@ -53,6 +53,10 @@ type
     /// <summary>Getipptes bleibt stehen, solange sich der geltende Filter nicht ändert.</summary>
     [Test]
     procedure KeepsWhatIsTyped;
+    /// <summary>Ein anderes Projekt schließt die offene Zeile und verwirft Getipptes, auch wenn beide keinen Filter
+    /// haben.</summary>
+    [Test]
+    procedure OtherProjectStartsClean;
     /// <summary>Bei „Alle“ gibt es die Zeile nicht.</summary>
     [Test]
     procedure HiddenWithoutOneTracker;
@@ -239,6 +243,24 @@ begin
   FBar.Edit.Text := 'tag: N';
   FBar.Update(FView, FHost);
   Assert.AreEqual('tag: N', FBar.Edit.Text);
+end;
+
+procedure TAtlasIssuesNarrowBarTests.OtherProjectStartsClean;
+begin
+  FView.Project := 'C:\Kasse\Kasse.dproj';
+  FBar.Open;
+  Assert.IsTrue(FBar.Bar.Visible, 'die erste Ansicht nennt das Projekt erst');
+  FBar.Edit.Text := 'tag: N';
+  FView.Project := 'C:\Lager\Lager.dproj';
+  FBar.Update(FView, FHost);
+  Assert.IsFalse(FBar.Bar.Visible);
+  Assert.AreEqual('', FBar.Edit.Text);
+  Assert.AreEqual('neu;', FSeen, 'nichts angewandt');
+  FView.Extra := 'tag: Neu';
+  FView.Project := 'C:\Kasse\Kasse.dproj';
+  FBar.Update(FView, FHost);
+  Assert.IsTrue(FBar.Bar.Visible);
+  Assert.AreEqual('tag: Neu', FBar.Edit.Text);
 end;
 
 procedure TAtlasIssuesNarrowBarTests.HiddenWithoutOneTracker;

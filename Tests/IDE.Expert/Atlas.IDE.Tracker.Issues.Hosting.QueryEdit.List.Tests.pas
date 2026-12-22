@@ -5,6 +5,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Vcl.Controls,
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.StdCtrls,
@@ -31,6 +32,10 @@ type
     procedure Accepted(AIndex: Integer);
     /// <summary>Zwei Vorschläge für die ersten zwei Zeichen.</summary>
     function TwoItems: TArray<TAtlasQuerySuggestion>;
+    /// <summary>Hängt die Leiste wie eine Kachel der Willkommensseite ein: ohne Parent, AHeight hoch.</summary>
+    procedure MakeTile(AHeight: Integer);
+    /// <summary>Liste auf AHost; nil ohne.</summary>
+    function BoxOn(AHost: TWinControl): TListBox;
     /// <summary>Liste auf dem Formular; nil ohne.</summary>
     function Box: TListBox;
     /// <summary>Zeitgeber der Liste; nil ohne.</summary>
@@ -58,6 +63,13 @@ type
     /// offen ist.</summary>
     [Test]
     procedure ClosesWhenTheFieldMoves;
+    /// <summary>In einer Kachel ohne Formular (nur ParentWindow) liegt sie auf der Kachel; ohne Fokus schließt sie der
+    /// Zeitgeber.</summary>
+    [Test]
+    procedure LiesOnATileWithoutForm;
+    /// <summary>Hat keine Zeile Platz, bleibt sie zu.</summary>
+    [Test]
+    procedure StaysClosedWithoutRoom;
     /// <summary>Ein Klick meldet die Zeile.</summary>
     [Test]
     procedure ClickAccepts;
@@ -111,16 +123,29 @@ begin
     TAtlasQuerySuggestion.Create('Oft', '', TAtlasQueryRange.Create(0, 2))];
 end;
 
+procedure TAtlasQueryListTests.MakeTile(AHeight: Integer);
+begin
+  FPanel.Parent := nil;
+  FPanel.ParentWindow := FForm.Handle;
+  FPanel.Height := AHeight;
+  FEdit.HandleNeeded;
+end;
+
 function TAtlasQueryListTests.Box: TListBox;
+begin
+  Result := BoxOn(FForm);
+end;
+
+function TAtlasQueryListTests.BoxOn(AHost: TWinControl): TListBox;
 var
   mIndex: Integer;
 begin
   Result := nil;
-  for mIndex := 0 to FForm.ControlCount - 1 do
+  for mIndex := 0 to AHost.ControlCount - 1 do
   begin
-    if FForm.Controls[mIndex] is TListBox then
+    if AHost.Controls[mIndex] is TListBox then
     begin
-      Result := TListBox(FForm.Controls[mIndex]);
+      Result := TListBox(AHost.Controls[mIndex]);
     end;
   end;
 end;
@@ -214,6 +239,27 @@ begin
   FList.Show(TwoItems, 10);
   Watch.OnTimer(Watch);
   Assert.IsTrue(FList.Shown, 'an der neuen Stelle');
+end;
+
+procedure TAtlasQueryListTests.LiesOnATileWithoutForm;
+begin
+  MakeTile(200);
+  FList.Show(TwoItems, 10);
+  Assert.IsTrue(FList.Shown);
+  Assert.IsNull(Box, 'das Formular der IDE bleibt unberührt');
+  Assert.IsNotNull(BoxOn(FPanel));
+  Assert.IsTrue(BoxOn(FPanel).Visible);
+  Assert.AreEqual(FEdit.Top + FEdit.Height, BoxOn(FPanel).Top);
+  Watch.OnTimer(Watch);
+  Assert.IsFalse(FList.Shown, 'weder Feld noch Liste haben den Fokus');
+end;
+
+procedure TAtlasQueryListTests.StaysClosedWithoutRoom;
+begin
+  MakeTile(FEdit.Top + FEdit.Height + 4);
+  FList.Show(TwoItems, 10);
+  Assert.IsFalse(FList.Shown, 'sonst nähme sie dem Feld Enter und Esc');
+  Assert.IsFalse(BoxOn(FPanel).Visible);
 end;
 
 procedure TAtlasQueryListTests.ClickAccepts;
