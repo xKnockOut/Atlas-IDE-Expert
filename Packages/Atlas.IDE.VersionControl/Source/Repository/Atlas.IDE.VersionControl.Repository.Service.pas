@@ -147,7 +147,7 @@ uses
   System.Generics.Collections,
   Winapi.Windows,
   Atlas.WinBase.Process,
-  Atlas.Plugin.Projects.Matching,
+  Atlas.Text.ProjectMatching,
   Atlas.Plugin.Settings.Layers,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Settings.TeamFile.Reader,

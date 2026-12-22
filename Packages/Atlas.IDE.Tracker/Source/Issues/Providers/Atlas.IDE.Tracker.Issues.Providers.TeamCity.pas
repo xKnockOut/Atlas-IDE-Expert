@@ -32,7 +32,7 @@ uses
 type
   TAtlasTeamCityProvider = class(TInterfacedObject, IAtlasCiProvider)
   public const
-    cProviderName = 'teamcity';
+    cProviderName = TAtlasCiJob.cTeamCity;
   public
     /// <summary>Adresse des letzten abgeschlossenen Builds; '' ohne Server oder Konfiguration.</summary>
     class function BuildsApiUrl(const AJob: TAtlasCiJob): string; static;
@@ -56,7 +56,9 @@ type
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
-    function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+    function BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
+    /// <inheritdoc/>
+    function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
   end;
 
 implementation
@@ -94,7 +96,9 @@ begin
   begin
     Exit;
   end;
-  Result := Result + 'builds?locator=buildType:(id:' + TAtlasCiReports.Encode(AJob.Job) + '),state:finished,count:1';
+  // Ohne Angabe lässt TeamCity abgebrochene und nicht gestartete Builds weg; dann bliebe ein älterer Stand stehen.
+  Result := Result + 'builds?locator=buildType:(id:' + TAtlasCiReports.Encode(AJob.Job) +
+    '),state:finished,canceled:any,failedToStart:any,count:1';
   if AJob.JobBranch <> '' then
   begin
     Result := Result + ',branch:(name:' + TAtlasCiReports.Encode(AJob.JobBranch) + ')';
@@ -266,14 +270,19 @@ begin
   end;
 end;
 
-function TAtlasTeamCityProvider.BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+function TAtlasTeamCityProvider.BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
 begin
   Result := '';
-  if (ANumber > 0) and (RestUrl(AJob) <> '') then
+  if (ABuild.Number > 0) and (RestUrl(AJob) <> '') then
   begin
-    Result := AJob.Url + '/viewLog.html?buildId=' + IntToStr(ANumber) + '&buildTypeId=' +
+    Result := AJob.Url + '/viewLog.html?buildId=' + IntToStr(ABuild.Number) + '&buildTypeId=' +
       TAtlasCiReports.Encode(AJob.Job);
   end;
+end;
+
+function TAtlasTeamCityProvider.Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
+begin
+  Result := TAtlasCiLogin.Create(TAtlasCiLoginKind.TokenOrUser, AJob.Server);
 end;
 
 end.

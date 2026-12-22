@@ -53,6 +53,8 @@ type
     [Test]
     procedure PackageWithStabilityBookNamesVersions;
     [Test]
+    procedure PackageWithMainThreadTimesNamesModules;
+    [Test]
     procedure AnalyzesHangLogText;
     [Test]
     procedure VersionArgumentOverridesPackage;
@@ -431,6 +433,19 @@ begin
   Assert.IsTrue(mText.Contains('| 2.5.0-rc.3 · Delphi 12 | 1 | 1 |'), mText);
   mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), HangRequest);
   Assert.IsFalse(mText.Contains('Stabilität je Version'), mText);
+end;
+
+procedure TMcpReportToolsTests.PackageWithMainThreadTimesNamesModules;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Zip(['plugin/atlas.log', 'main-thread.json'],
+    [THangSamples.AtlasLog, '{"windowSeconds":60,"modules":[{"module":"Atlas.IDE.Editor","windowUs":2000}]}']),
+    Default(TReportSymbols), HangRequest);
+  Assert.IsTrue(mText.Contains('Hauptthread je Modul'), mText);
+  Assert.IsTrue(mText.Contains('| Atlas.IDE.Editor | 2.0 |'), mText);
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), HangRequest);
+  Assert.IsFalse(mText.Contains('Hauptthread je Modul'), mText);
 end;
 
 procedure TMcpReportToolsTests.AnalyzesHangLogText;

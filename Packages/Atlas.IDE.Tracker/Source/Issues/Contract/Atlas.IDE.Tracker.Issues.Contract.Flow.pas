@@ -146,6 +146,8 @@ type
     ChangeCount: Integer;
     Days: Integer;
     Truncated: Boolean;
+    /// <summary>Abruf der Daten (UTC), aus denen die Karte entstand; 0 = unbekannt.</summary>
+    Fetched: TDateTime;
     /// <summary>Index des Zustands AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
     /// <summary>Größte Anzahl eines Übergangs; 0 ohne.</summary>
@@ -156,9 +158,19 @@ type
     function RowStates(ARow: Integer): TArray<Integer>;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Form, in der die Karte in die Zwischenablage geht.</summary>
+  TAtlasFlowFormat = (Markdown, Json);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Karte in der Form AFormat kopieren.</summary>
+  TAtlasFlowCopy = reference to procedure(AFormat: TAtlasFlowFormat);
+
   /// <summary>Ereignisse des Fensters „Atlas-Ablauf“; nil = nichts.</summary>
   TAtlasFlowFrameEvents = record
     Refresh: TProc;
+    /// <summary>Gezeigte Karte kopieren; kommt nur, solange eine gezeigt wird.</summary>
+    CopyMap: TAtlasFlowCopy;
     /// <summary>Issue in der Vorschau zeigen.</summary>
     Open: TProc<string>;
     /// <summary>Fenster geschlossen bzw. versteckt.</summary>

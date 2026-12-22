@@ -54,6 +54,8 @@ type
     Kind: TRuntimeFileKind;
     /// <summary>Warum die Datei gebraucht wird: Unit und Deklaration, "next to the exe" oder das Package.</summary>
     Reason: string;
+    /// <summary>Unit, deren Deklaration die Datei lädt; '' ohne (neben der exe gefunden, Packages).</summary>
+    LoadedBy: string;
     /// <summary>Gefundener Pfad; '' = nicht gefunden.</summary>
     FileName: string;
     Version: string;

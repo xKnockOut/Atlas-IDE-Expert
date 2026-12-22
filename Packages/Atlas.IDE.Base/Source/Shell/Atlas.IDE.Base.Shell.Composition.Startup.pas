@@ -52,6 +52,7 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess;
 
 var
@@ -104,7 +105,7 @@ begin
   SafeModeInstance.OnExportLog := ExportLog;
   SafeModeInstance.OnBugReport := CreateBugReport;
   SafeModeInstance.Settings := SafeModeSettings;
-  SafeModeInstance.Start(TAtlasIdeSafeMode.DefaultFolder, TAtlasStatusRegistry.Default);
+  RecordCrashes(SafeModeInstance.Start(TAtlasIdeSafeMode.DefaultFolder, TAtlasStatusRegistry.Default));
   TAtlasGuard.OnFailure := RecordFailure;
 end;
 

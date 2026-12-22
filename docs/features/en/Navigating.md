@@ -203,6 +203,16 @@ A note can carry a reminder (`notes.reminders`, on by default). In the note dial
 
 Reminders are checked when a file of the project is first opened, then at most hourly, when the list opens and after saving. A due note shows up once in the notification center (source "Notes") with "Go to note", "Remind tomorrow", "Remind in a week" and "Remove reminder"; the note list shows it first under "Due", and the gutter tooltip names the reminder. If the issue tracker or version control module is not running, the condition stays open and the dialog says why. Like the note, the reminder is only stored under `%LOCALAPPDATA%\Atlas\Notes`.
 
+### Handing notes over
+
+When a note turns out to be work for the team, one command passes it on: in the context menu of the note list, and for the note on the cursor line in the command palette, the Atlas menu and the editor's context menu (after a right-click on the note icon in the gutter, for that line).
+
+- **"Insert as TODO"** puts the text as a comment above the line, indented like the line and in the form the file already uses (`// TODO: …`, `// TODO …` or `{ TODO : … }`); a note with several lines becomes several comment lines. One undo step (Ctrl+Z) removes the TODO again.
+- **"Create issue …"** opens the issue tracker's dialog: title from the first line, text from the whole note with file, line, method, branch and commit. A TODO on the note's line then gets the issue key.
+- **"Add as comment to issue …"** opens the active issue with a draft in the comment box and the code location below it; without an active issue you pick one you have seen recently or enter a key. Nothing is sent until you press the button in the issue window.
+
+Atlas then deletes the note; with `notes.keepAfterHandoff` it stays on its line. Cancelling changes neither code nor note; if you change the note after handing it over, it stays with the new text. After “Create issue …”, the key only goes into a TODO on the line if the file is in front in the editor. The two issue commands only appear while the issue tracker module is running and a tracker is set up (for comments with the issue window and write access).
+
 ### Finding notes again after refactoring
 
 Like a bookmark, a note remembers its method and follows it even when the code around it is reworked:

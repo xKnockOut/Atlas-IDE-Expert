@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Settings.StoreIo.Issues.Tests;
+﻿/// <summary>Tests der Einstellungen für Tracker, Versionsverwaltung und Willkommensseite.</summary>
+unit Atlas.Plugin.Settings.StoreIo.Issues.Tests;
 
 // Tests der Einstellungen für Tracker, Versionsverwaltung und Willkommensseite.
 
@@ -369,6 +370,30 @@ begin
   mLoaded.Load(AStore);
   Assert.AreEqual('with', mLoaded.VcsExternalsUpdate);
 end;
+
+/// <summary>vcs.conflicts.* (#1892): Vorgaben, Speichern in der Registry und ein unbekannter Wert.</summary>
+procedure VcsConflictOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsConflictsEnabled);
+  Assert.IsTrue(mSettings.VcsConflictsBlockBuild);
+  Assert.AreEqual('ask', mSettings.VcsConflictsMarkResolved);
+  mSettings.VcsConflictsEnabled := False;
+  mSettings.VcsConflictsBlockBuild := False;
+  mSettings.VcsConflictsMarkResolved := 'always';
+  mSettings.Save(AStore);
+  Assert.IsFalse(ARouted.Text.Contains('conflicts'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsConflictsEnabled);
+  Assert.IsFalse(mLoaded.VcsConflictsBlockBuild);
+  Assert.AreEqual('always', mLoaded.VcsConflictsMarkResolved);
+  ARegistry.WriteString('VcsConflictsMarkResolved', 'vielleicht');
+  mLoaded.Load(AStore);
+  Assert.AreEqual('ask', mLoaded.VcsConflictsMarkResolved);
+end;
 procedure TAtlasIssueSettingsTests.VcsSettingsGoToGlobalFile;
 var
   mRegistry, mStore: IAtlasSettingsStore;
@@ -384,6 +409,7 @@ begin
   VcsBranchSvnOptions(mRegistry, mStore, mRouted);
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
+  VcsConflictOptions(mRegistry, mStore, mRouted);
 end;
 /// <summary>Meine Issues (#765): Vorgaben für Meldungen, Anhängen und die Namen des Beginnens.</summary>
 procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);
@@ -411,6 +437,7 @@ begin
   Assert.IsTrue(ASettings.IssuesProjectPicker, 'Klappliste „Tracker-Projekt“ (#1927) an');
   Assert.AreEqual('', ASettings.IssuesWelcomeProject, 'automatisch');
   Assert.IsTrue(ASettings.IssuesAllProjects, '„Alle Tracker-Projekte“ (#1928) an');
+  Assert.IsTrue(ASettings.IssuesAllTogether, '„Alle zusammen“ (#2645) an');
   Assert.AreEqual(5, ASettings.IssuesAllProjectsPerGroup);
   Assert.IsTrue(ASettings.IssuesSuggestPaths, '„Vorschlagen …“ (#1929) an');
   Assert.IsTrue(ASettings.IssuesCreate, '„Issue anlegen …“ an (#1268)');
@@ -427,6 +454,7 @@ begin
   Assert.AreEqual('{kennung} ', ASettings.IssuesCommitPattern);
   Assert.IsTrue(ASettings.TrackerLogin);
   Assert.IsTrue(ASettings.IssuesPreview, 'Vorschau (#1264) an');
+  Assert.IsTrue(ASettings.IssuesPreviewIssueLinks, 'Links auf Issues (#2645) an');
   Assert.IsTrue(ASettings.IssuesPreviewComments);
   Assert.IsTrue(ASettings.IssuesCodeLinks);
   Assert.IsTrue(ASettings.IssuesBlameLinks);
@@ -538,6 +566,7 @@ begin
   ASettings.IssuesProjectPicker := False;
   ASettings.IssuesWelcomeProject := '*';
   ASettings.IssuesAllProjects := False;
+  ASettings.IssuesAllTogether := False;
   ASettings.IssuesAllProjectsPerGroup := 8;
   ASettings.IssuesSuggestPaths := False;
   ASettings.IssuesCreate := False;
@@ -553,6 +582,7 @@ begin
   ASettings.IssuesCommitPattern := '{kennung}: ';
   ASettings.TrackerLogin := False;
   ASettings.IssuesPreview := False;
+  ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
   ASettings.IssuesCodeLinks := False;
   ASettings.IssuesBlameLinks := False;
@@ -598,6 +628,7 @@ begin
   Assert.IsFalse(ALoaded.IssuesProjectPicker);
   Assert.AreEqual('*', ALoaded.IssuesWelcomeProject);
   Assert.IsFalse(ALoaded.IssuesAllProjects);
+  Assert.IsFalse(ALoaded.IssuesAllTogether);
   Assert.AreEqual(8, ALoaded.IssuesAllProjectsPerGroup);
   Assert.IsFalse(ALoaded.IssuesSuggestPaths);
   Assert.IsFalse(ALoaded.IssuesCreate);
@@ -613,6 +644,7 @@ begin
   Assert.AreEqual('{kennung}: ', ALoaded.IssuesCommitPattern);
   Assert.IsFalse(ALoaded.TrackerLogin);
   Assert.IsFalse(ALoaded.IssuesPreview);
+  Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
   Assert.IsFalse(ALoaded.IssuesCodeLinks);
   Assert.IsFalse(ALoaded.IssuesBlameLinks);

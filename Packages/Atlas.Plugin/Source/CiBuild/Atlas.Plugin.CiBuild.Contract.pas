@@ -42,6 +42,9 @@ type
   public
     /// <summary>Build-Nummer; 0 = kein Build bekannt.</summary>
     Number: Integer;
+    /// <summary>Kennung des Laufs beim Anbieter, wenn seine Seite sie statt Number braucht (#1435, GitHub Actions
+    /// und GitLab CI); 0 = keine.</summary>
+    RunId: Int64;
     Outcome: TAtlasCiOutcome;
     /// <summary>Start des Builds (UTC); 0 = unbekannt.</summary>
     StartedUtc: TDateTime;
@@ -68,7 +71,18 @@ type
 
   /// <summary>Was abgefragt wird; ohne Zugangsdaten.</summary>
   TAtlasCiJob = record
-    /// <summary>"jenkins".</summary>
+  public const
+    /// <summary>Kennungen der CI-Anbieter (#763, #1435) wie in .atlas und in welcomePage.tests.ci.provider.</summary>
+    cJenkins = 'jenkins';
+    cGitHub = 'github';
+    cGitLab = 'gitlab';
+    cTeamCity = 'teamcity';
+    /// <summary>Alle Anbieter in der Reihenfolge der Auswahl.</summary>
+    cProviders: array[0..3] of string = (cJenkins, cGitHub, cGitLab, cTeamCity);
+    /// <summary>Produktnamen zu cProviders, unübersetzt.</summary>
+    cProviderCaptions: array[0..3] of string = ('Jenkins', 'GitHub Actions', 'GitLab CI', 'TeamCity');
+  public
+    /// <summary>Kennung des Anbieters, eine aus cProviders.</summary>
     Provider: string;
     /// <summary>Adresse des Servers, z. B. "https://ci.firma.de" (ohne /job/…).</summary>
     Url: string;
@@ -82,6 +96,13 @@ type
     /// ABranch.</summary>
     class function Create(const AProvider, AUrl, AJob: string; AMultibranch: Boolean;
       const ABranch: string): TAtlasCiJob; static;
+    /// <summary>cProviders als Liste (Auswahl in den Einstellungen).</summary>
+    class function Providers: TArray<string>; static;
+    /// <summary>cProviderCaptions als Liste.</summary>
+    class function ProviderCaptions: TArray<string>; static;
+    /// <summary>Steht das Repository fest, sind Adresse und Job bei diesem Anbieter bekannt (GitHub, GitLab)?
+    /// </summary>
+    class function KnowsRepository(const AProvider: string): Boolean; static;
     /// <summary>Server, Job und (bei Multibranch) Branch bekannt.</summary>
     function Configured: Boolean;
     /// <summary>Branch, der zur Abfrage gehört: bei Multibranch Branch, sonst ''.</summary>
@@ -181,6 +202,34 @@ begin
   end;
   Result.Multibranch := AMultibranch;
   Result.Branch := Trim(ABranch);
+end;
+
+/// <summary>ATexts als dynamische Liste.</summary>
+function ListOf(const ATexts: array of string): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ATexts));
+  for mIndex := 0 to High(ATexts) do
+  begin
+    Result[mIndex] := ATexts[mIndex];
+  end;
+end;
+
+class function TAtlasCiJob.Providers: TArray<string>;
+begin
+  Result := ListOf(cProviders);
+end;
+
+class function TAtlasCiJob.ProviderCaptions: TArray<string>;
+begin
+  Result := ListOf(cProviderCaptions);
+end;
+
+class function TAtlasCiJob.KnowsRepository(const AProvider: string): Boolean;
+begin
+  Result := MatchText(AProvider, [cGitHub, cGitLab]);
 end;
 
 function TAtlasCiJob.Configured: Boolean;

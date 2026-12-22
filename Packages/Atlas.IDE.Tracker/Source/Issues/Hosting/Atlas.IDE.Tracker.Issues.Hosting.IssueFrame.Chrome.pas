@@ -97,6 +97,9 @@ type
     /// <summary>AText als Entwurf ins Kommentarfeld (#2462: Zusammenfassung übernehmen); gesendet wird erst mit
     /// „Senden“.</summary>
     procedure SetCommentDraft(const AText: string);
+    /// <summary>ADraft als eigenen Absatz hinter den Text im Kommentarfeld (#3336), auch solange es noch verborgen ist;
+    /// Schreibmarke ans Ende.</summary>
+    procedure AddCommentDraft(const ADraft: string);
     /// <summary>Text im Kommentarfeld ohne Leerraum außen, Zeilenenden als #10.</summary>
     function CommentText: string;
     /// <summary>Reiter „Entwicklung“ zeigen oder verbergen; ohne Fenster bleibt es beim nächsten Aufruf.</summary>
@@ -554,6 +557,25 @@ begin
   if FParts.CommentEdit.Showing and FParts.CommentEdit.CanFocus then
   begin
     FParts.CommentEdit.SetFocus;
+  end;
+end;
+
+procedure TAtlasIssueChrome.AddCommentDraft(const ADraft: string);
+var
+  mEditor: TAtlasCommentEditor;
+begin
+  mEditor := FParts.Comment;
+  if mEditor.Rules = nil then
+  begin
+    Exit;
+  end;
+  mEditor.Previewing := False;
+  // Über den Text des Memos wie getippt: So wird der Entwurf auch gespeichert.
+  mEditor.Memo.Text := AdjustLineBreaks(mEditor.Rules.WithDraft(mEditor.Memo.Text, ADraft), tlbsCRLF);
+  if mEditor.Memo.Showing and mEditor.Memo.CanFocus then
+  begin
+    mEditor.Memo.SetFocus;
+    mEditor.Memo.SelStart := Length(mEditor.Memo.Text);
   end;
 end;
 

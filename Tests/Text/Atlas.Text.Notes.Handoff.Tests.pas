@@ -39,6 +39,9 @@ type
     /// <summary>Außerhalb der Arbeitsbereiche nur der Dateiname, ohne Ordner.</summary>
     [Test]
     procedure LocationOutsideRootsNamesFileOnly;
+    /// <summary>Verwaiste Notiz: Die Zeile ist nicht mehr bekannt.</summary>
+    [Test]
+    procedure LocationWithoutLine;
     [Test]
     procedure IssueDraftTakesTitleFromFirstLine;
     [Test]
@@ -184,6 +187,15 @@ begin
   Assert.AreEqual('Erste' + sLineBreak + 'Zweite' + sLineBreak + sLineBreak +
     'Stelle: `Source/Kunde.pas:43` (TKunde.Runde)' + sLineBreak, TNoteHandoff.CommentDraft(NoteInput('Erste' + #13#10 +
     'Zweite')));
+end;
+
+procedure TNoteHandoffTests.LocationWithoutLine;
+var
+  mInput: TNoteHandoffInput;
+begin
+  mInput := NoteInput('Prüfen');
+  mInput.Line := -1;
+  Assert.AreEqual('`Source/Kunde.pas` (TKunde.Runde)', TNoteHandoff.Location(mInput));
 end;
 
 procedure TNoteHandoffTests.CommentDraftInEnglish;

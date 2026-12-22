@@ -461,7 +461,7 @@ begin
     end);
   if Assigned(FSetup.Factories.Libraries) then
   begin
-    Result.Libraries := FSetup.Factories.Libraries(FConfiguration.Settings);
+    Result.Libraries := FSetup.Factories.Libraries(FConfiguration.Settings, FLogger);
   end;
 end;
 

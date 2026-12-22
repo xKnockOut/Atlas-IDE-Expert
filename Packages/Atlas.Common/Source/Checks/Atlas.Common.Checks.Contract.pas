@@ -14,6 +14,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Licenses.Contract,
   Atlas.Common.Query.Contract,
+  Atlas.Common.Sbom.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Checks.Contract.Refactorings;
@@ -77,6 +78,10 @@ type
     /// Stufe ihrer Lizenz; nil, wenn die Stückliste sich nicht bilden lässt. Das Bilden kostet (Lizenzdateien,
     /// Git): wer es je Datei braucht, hebt das Ergebnis auf (UsesDerived).</summary>
     function Used(const AMainSource: string): TArray<TCheckLibrary>;
+    /// <summary>Komponenten des Projekts mit Hauptquelltext AMainSource, zu denen OSV.dev Schwachstellen kennt oder
+    /// deren Fassung keine Updates mehr bekommt (#3616); nil ohne Treffer und mit sbom.vulnerabilities off. Kann über
+    /// das Netz fragen: nicht unter einer Sperre aufrufen.</summary>
+    function Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
     /// <summary>Stand der Einstellungen, von denen die Antworten abhängen (sbom.components, sbom.licenses): Ändert er
     /// sich, ist ein aufgehobenes Ergebnis veraltet.</summary>
     function Fingerprint: string;

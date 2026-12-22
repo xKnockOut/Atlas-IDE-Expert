@@ -398,6 +398,11 @@
       "description": "Der Typ des Felds weicht von der Klasse des Objekts in der Formulardatei ab. Ohne Quelltext der Klasse aus der Formulardatei wird nicht verglichen. Die Korrektur ändert den Feldtyp."
     },
     {
+      "id": "component-known-vulnerability",
+      "name": "Komponente mit bekannten Schwachstellen",
+      "description": "OSV.dev kennt Schwachstellen in einer Bibliothek oder Laufzeitdatei des Programms, oder die Fassung bekommt keine öffentlichen Updates mehr (OpenSSL 1.0.2 und 1.1.1, MySQL 5.7, PostgreSQL 12 …). Geprüft werden die Komponenten der Stückliste (--sbom) mit Paketkennung: bekannte DLLs neben der exe (OpenSSL, SQLite, MySQL, PostgreSQL), DLLs aus sbom.knownLibraries und Bibliotheken mit purl unter sbom.components. Standard aus: Erst sbom.vulnerabilities: \"osv\" in der atlas.json erlaubt den Netzzugriff; hinaus gehen nur Paketkennung und Version, kein Projektname, Pfad oder Quelltext. Eine Antwort gilt 24 Stunden (sbom.vulnerabilityCacheHours); ohne Netz gilt die letzte mit ihrem Datum. Fehler ab Schweregrad hoch, sonst Warnung; auch nur eine Warnung, wenn OSV.dev die Fassungen eines Produkts ungenau zuordnet (OpenSSL). Gemeldet am Eintrag der .dpr, über den das Programm die Bibliothek bzw. die Unit, die die Datei lädt, zuerst erreicht. Nach einer Prüfung mit Begründung unterdrücken (// lsp-ignore: component-known-vulnerability -- nicht betroffen, weil …). Nur AtlasServer --check fragt OSV.dev; die Prüfwerkzeuge des MCP-Servers melden, was schon gemerkt ist, der Editor nichts. Bleibt eine Komponente ohne Antwort, steht das auf stderr. Kein Befund heißt nicht, dass eine Komponente sicher ist, nur dass OSV.dev nichts kennt."
+    },
+    {
       "id": "security-command-injection",
       "name": "Befehlsinjektion",
       "description": "ShellExecute, ShellExecuteEx, CreateProcess oder WinExec erhält ein Argument, das mit +, Format oder Concat aus nicht konstanten Werten zusammengesetzt ist. Eingaben könnten weitere Befehle einschleusen. Ohne Datenflussanalyse wird nur dieses einfache Muster erkannt (mittlere Konfidenz)."
@@ -3093,6 +3098,11 @@
       "id": "ansi-api-call",
       "name": "Ansi-Funktion mit umgewandeltem string",
       "description": "Umstellung auf Unicode (#117): Aufruf einer …A-Funktion (MessageBoxA, CreateFileA …) mit PAnsiChar(AnsiString(S)) und S sicher string: Zeichen außerhalb der ANSI-Codepage gehen verloren. Die Funktion ohne A nimmt den string unverändert. Mischungen von AnsiString und string (string-conversion, W1057/W1058) und PChar auf AnsiString (suspicious-string-pointer-cast, W1044) sind eigene Regeln. Still in inaktiven Zweigen, mit {$H-} und vor Delphi 2009. Korrektur: Funktion ohne A mit PChar(S); angeboten, wenn die Funktion nicht aufgelöst ist oder aus einer Winapi-Unit stammt und kein anderes Argument sicher ein Ansi-Typ ist."
+    },
+    {
+      "id": "codepage-char-constant",
+      "name": "Zeichenkonstante hängt von der Codepage ab",
+      "description": "Umstellung auf Unicode (#4192): Zeichenkonstanten über 127 mit zwei Hexziffern (#$E4) oder dezimal (#228). Ohne {$HIGHCHARUNICODE ON} liest dcc sie als AnsiChar und wandelt sie über die ANSI-Codepage des übersetzenden Rechners in ein WideChar um: unter Codepage 1252 ist #$E4 ein ä, unter 936 oder 1251 ein anderes Zeichen oder dasselbe für mehrere Konstanten (W1063, doppelte case-Marken E2030). Mit vier Hexziffern (#$00E4) ist die Konstante ein WideChar, überall gleich. Auch gemeldet bei UTF8String, das dcc über die Codepage füllt. Still in Strings, Kommentaren und inaktiven Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen und Indizes (C in [#$E4], CharInSet), in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCharSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat. Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20AC); sicher (auch für --fix) nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Regel nicht."
     }
   ]
 }

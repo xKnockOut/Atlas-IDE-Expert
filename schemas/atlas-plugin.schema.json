@@ -110,6 +110,10 @@
       "caption": "Externals",
       "captionEn": "Externals"
     },
+    "vcs.conflicts": {
+      "caption": "Merge-Konflikte",
+      "captionEn": "Merge conflicts"
+    },
     "editor.pairs": {
       "caption": "Paarfärbung",
       "captionEn": "Pair colouring"
@@ -454,6 +458,31 @@
       "x-area": "general",
       "x-page": "Allgemein",
       "x-issue": "#3925"
+    },
+    "DiagnosticsStabilityLog": {
+      "type": "boolean",
+      "default": true,
+      "description": "Stabilitätsbuch führen (%LOCALAPPDATA%\\Atlas\\stability.jsonl): je Zeile ein Absturz der IDE, ein Hänger über der Schwelle, eine Abschaltung durch die Sicherung, ein Absturz des Servers oder ein interner Compilerfehler, mit Zeit, Atlas- und Delphi-Version, Funktion und Dauer. Projekt-, Unit- und Dateinamen stehen nie darin; das Buch bleibt auf diesem Rechner, nur ein selbst erstelltes Diagnosepaket nimmt die letzten 30 Tage mit. aus = es wird nichts geschrieben, Vorhandenes bleibt.",
+      "x-key": "diagnostics.stabilityLog",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#4016"
+    },
+    "DiagnosticsStabilityDays": {
+      "type": "integer",
+      "default": 90,
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Aufbewahrung des Stabilitätsbuchs in Tagen; ältere Ereignisse entfernt Atlas beim Start der IDE.",
+      "x-key": "diagnostics.stabilityDays",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Zahl",
+      "x-parent": "diagnostics.stabilityLog",
+      "x-caption": "Stabilitätsbuch aufbewahren (Tage)",
+      "x-captionEn": "Keep the stability log (days)",
+      "x-issue": "#4016"
     },
     "ServerStatusWindow": {
       "type": "boolean",
@@ -4499,6 +4528,25 @@
       "x-state": true,
       "x-issue": "#567"
     },
+    "BuildRuleGaps": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.ruleGaps",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Compilermeldungen ohne passende Atlas-Regel nach jedem Build sammeln",
+      "x-captionEn": "Collect compiler messages without a matching Atlas rule after each build",
+      "x-issue": "#3933"
+    },
+    "BuildRuleGapsSize": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.ruleGapsSize",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#3933"
+    },
     "BuildTabMarkers": {
       "type": "string",
       "enum": [
@@ -5165,6 +5213,19 @@
       "x-caption": "Erinnerungen an Notizen",
       "x-captionEn": "Note reminders",
       "x-issue": "#2553"
+    },
+    "NotesKeepAfterHandoff": {
+      "description": "Persönliche Notiz behalten, nachdem sie als TODO eingefügt, als Issue angelegt oder als Kommentar gesendet ist; aus: Die Notiz wird danach gelöscht.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "notes.keepAfterHandoff",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Notiz nach dem Weitergeben behalten",
+      "x-captionEn": "Keep note after handing it over",
+      "x-issue": "#3336"
     },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
@@ -7376,6 +7437,17 @@
       "x-caption": "Blockierten Build einmal mit Grund übersteuern anbieten",
       "x-captionEn": "Offer to override a blocked build once, with a reason",
       "x-issue": "#2639",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildGateCoChange": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateCoChange",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Fehlende Begleitänderungen (coChange) vor dem Compile melden",
+      "x-captionEn": "Report missing accompanying changes (coChange) before the compile",
+      "x-issue": "#3921",
       "x-parent": "buildPipeline.enabled"
     },
     "BuildSdkCheck": {
@@ -11725,7 +11797,10 @@
     "WelcomePageTestsCiProvider": {
       "type": "string",
       "enum": [
-        "jenkins"
+        "jenkins",
+        "github",
+        "gitlab",
+        "teamcity"
       ],
       "default": "jenkins",
       "x-key": "welcomePage.tests.ci.provider",
@@ -12261,6 +12336,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#1928"
     },
+    "IssuesAllTogether": {
+      "type": "boolean",
+      "default": true,
+      "description": "Eintrag „Alle zusammen“ in der Klappliste „Tracker-Projekt“ (#2645): die Issues aller Tracker-Projekte in einer Liste mit Quelle, gemeinsamer Sortierung und Filtern; aus = kein Eintrag.",
+      "x-key": "issues.allTogether",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2645"
+    },
     "IssuesAllProjectsPerGroup": {
       "type": "integer",
       "default": 5,
@@ -12354,6 +12439,16 @@
       "x-caption": "Issue-Vorschau",
       "x-captionEn": "Issue preview",
       "x-issue": "#1264"
+    },
+    "IssuesPreviewIssueLinks": {
+      "type": "boolean",
+      "default": true,
+      "description": "Issue-Kennungen (#42, owner/repo#42, ATL-12) in Beschreibung und Kommentaren des Fensters „Atlas-Issue“ als Links mit Zustand (#2645); in Codeblöcken nie.",
+      "x-key": "issues.preview.issueLinks",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2645"
     },
     "IssuesPreviewComments": {
       "type": "boolean",
@@ -12687,6 +12782,44 @@
       "x-node": "vcs.externals",
       "x-control": "Auswahl Aktualisieren",
       "x-issue": "#1292"
+    },
+    "VcsConflictsEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Merge-Konflikte im Editor: eigene, andere und Basis-Fassung farbig, an jedem Block die Knöpfe „Meine“, „Andere“, „Beide“ und „Vergleichen“, in der Atlas-Statusleiste die Zahl der Konflikte mit Sprung zum nächsten. Formulare mit Konflikt öffnet Atlas als Text. Aus = nichts davon; die Prüfregel merge-conflict-marker meldet Konflikte weiter.",
+      "x-key": "vcs.conflicts.enabled",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Kontrollkästchen Merge-Konflikte im Editor zeigen",
+      "x-issue": "#1892"
+    },
+    "VcsConflictsBlockBuild": {
+      "type": "boolean",
+      "default": true,
+      "description": "Vor dem Kompilieren (Kompilieren, Erzeugen) prüfen, ob in Units, Formularen oder im Projektquelltext noch Merge-Konflikte stehen; dann hält Atlas den Build an und nennt die Stellen im Meldungsfenster, statt den Compiler an den Marken scheitern zu lassen. Nur mit vcs.conflicts.enabled.",
+      "x-key": "vcs.conflicts.blockBuild",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Kontrollkästchen Build anhalten",
+      "x-issue": "#1892"
+    },
+    "VcsConflictsMarkResolved": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "never",
+        "always"
+      ],
+      "default": "ask",
+      "description": "Wenn der letzte Merge-Konflikt einer Datei aufgelöst ist: ask = fragen, ob die Datei gespeichert und als gelöst markiert werden soll (git add bzw. svn resolve --accept working), never = nichts tun, always = ohne Frage.",
+      "x-key": "vcs.conflicts.markResolved",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Auswahl Als gelöst markieren",
+      "x-issue": "#1892"
     },
     "VcsBranchGitBase": {
       "type": "string",

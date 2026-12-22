@@ -211,8 +211,9 @@ type
   TAtlasGuardMessage = reference to procedure(const AText: string);
   /// <summary>Stacktrace zur gerade behandelten Ausnahme; '' ohne.</summary>
   TAtlasGuardStackFunc = reference to function(AE: Exception): string;
-  /// <summary>Sicherung eines Features hat ausgelöst; AMessage ist die letzte Fehlermeldung (gekürzt).</summary>
-  TAtlasGuardTripped = reference to procedure(AFeature: TAtlasFeature; const AMessage: string);
+  /// <summary>Sicherung eines Features hat ausgelöst; AClassName ist die Klasse der letzten Ausnahme, AMessage ihre
+  /// Meldung (gekürzt). Die Meldung kann Namen aus dem Projekt enthalten, die Klasse nicht.</summary>
+  TAtlasGuardTripped = reference to procedure(AFeature: TAtlasFeature; const AClassName, AMessage: string);
 
   /// <summary>Messpunkte von Run und ReportProviderSlow; der Rekorder des Diagnose-Fensters leitet hiervon ab.
   /// </summary>
@@ -359,6 +360,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Text.LogMarks,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Reporting,
@@ -1065,7 +1067,7 @@ begin
     TReporting.Quietly(
       procedure
       begin
-        mTripped(AFeature, SafeMessage(AE.Message));
+        mTripped(AFeature, AE.ClassName, SafeMessage(AE.Message));
       end);
   end;
 end;
@@ -1107,7 +1109,7 @@ const
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
       'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
       'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
-      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Commit-Nachricht', 'Commits aufteilen'),
+      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Commit-Nachricht', 'Commits aufteilen', 'Merge-Konflikte'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1124,7 +1126,8 @@ const
       'Welcome page: updates', 'Region folding', 'Indent while typing',
       'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
       'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
-      'Bar above generated files', 'Branch overview', 'Commit message', 'Split into commits'));
+      'Bar above generated files', 'Branch overview', 'Commit message', 'Split into commits',
+        'Merge conflicts'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;
@@ -1238,18 +1241,27 @@ begin
 end;
 
 function RunGuarded(AFeature: TAtlasFeature; const AProc: TProc): Boolean;
+var
+  mTick: TAtlasModuleTick;
 begin
+  mTick.Measured := False;
   try
-    AProc();
-    Result := True;
-  except
-    on E: EAbort do
-      Result := False;
-    on E: Exception do
-    begin
-      TAtlasGuard.Report(AFeature, E);
-      Result := False;
+    try
+      // Im Schutz: Auch ein Fehler der Messung erreicht die IDE nicht.
+      TAtlasModuleTime.Start(AProc, mTick);
+      AProc();
+      Result := True;
+    except
+      on E: EAbort do
+        Result := False;
+      on E: Exception do
+      begin
+        TAtlasGuard.Report(AFeature, E);
+        Result := False;
+      end;
     end;
+  finally
+    TAtlasModuleTime.Stop(mTick);
   end;
 end;
 
@@ -1300,8 +1312,10 @@ class procedure TAtlasGuard.RunIde(const AProc: TProc);
 var
   mTiming: TAtlasGuardTiming;
   mDepth: Integer;
+  mTick: TAtlasModuleTick;
 begin
   mDepth := TRunningStack.Enter(TRunningStack.cIde);
+  TAtlasModuleTime.StartIde(mTick);
   try
     mTiming := FTiming;
     if mTiming = nil then
@@ -1316,6 +1330,7 @@ begin
       mTiming.ModalEnd;
     end;
   finally
+    TAtlasModuleTime.Stop(mTick);
     TRunningStack.Leave(mDepth);
   end;
 end;

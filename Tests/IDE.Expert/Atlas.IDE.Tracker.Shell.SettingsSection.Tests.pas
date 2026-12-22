@@ -140,6 +140,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Login));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Preview), 'Vorschau (#1264)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewComments));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewIssueLinks));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.CodeLinks));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlameLinks));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlamePullRequests));
@@ -860,6 +861,7 @@ begin
   Assert.IsTrue(ASection.General.View.Login.Checked);
   Assert.IsTrue(ASection.General.View.Preview.Checked);
   Assert.IsTrue(ASection.General.View.PreviewComments.Checked);
+  Assert.IsTrue(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsTrue(ASection.General.View.CodeLinks.Checked);
   Assert.IsTrue(ASection.General.View.BlameLinks.Checked);
   Assert.IsTrue(ASection.General.View.BlamePullRequests.Checked);
@@ -895,6 +897,7 @@ begin
   ASection.Queries.View.CreateIncludeCode.Checked := False;
   ASection.General.View.Login.Checked := False;
   ASection.General.View.PreviewComments.Checked := False;
+  ASection.General.View.PreviewIssueLinks.Checked := False;
   ASection.General.View.CodeLinks.Checked := False;
   ASection.General.View.BlameLinks.Checked := False;
   ASection.General.View.BlamePullRequests.Checked := False;
@@ -928,6 +931,7 @@ begin
   Assert.IsFalse(ASaved.TrackerLogin);
   Assert.IsTrue(ASaved.IssuesPreview);
   Assert.IsFalse(ASaved.IssuesPreviewComments);
+  Assert.IsFalse(ASaved.IssuesPreviewIssueLinks);
   Assert.IsFalse(ASaved.IssuesCodeLinks);
   Assert.IsFalse(ASaved.IssuesBlameLinks);
   Assert.IsFalse(ASaved.IssuesBlamePullRequests);
@@ -957,6 +961,7 @@ begin
   Assert.AreEqual(2, ASection.General.View.Tracker.Choice);
   Assert.IsFalse(ASection.General.View.Login.Checked);
   Assert.IsFalse(ASection.General.View.PreviewComments.Checked);
+  Assert.IsFalse(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
   Assert.IsFalse(ASection.General.View.BlameLinks.Checked);
   Assert.IsFalse(ASection.General.View.BlamePullRequests.Checked);

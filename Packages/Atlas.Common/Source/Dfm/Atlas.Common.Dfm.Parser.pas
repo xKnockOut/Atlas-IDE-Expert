@@ -31,7 +31,9 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Documents.ConflictMarkers,
+  Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.ConflictMarkers,
+  Atlas.Common.Documents.ConflictRanges,
   Atlas.Common.Dfm.BinaryForm,
   Atlas.Text.Chars,
   Atlas.Common.Localization.Texts;
@@ -537,8 +539,8 @@ begin
   SetLength(Result, Length(ABlocks));
   for mIndex := 0 to High(ABlocks) do
   begin
-    Result[mIndex].Position := TConflictMarkers.RangeOf(ABlocks[mIndex]).StartPos;
-    Result[mIndex].Message := TConflictMarkers.Describe(ABlocks[mIndex]);
+    Result[mIndex].Position := TConflictRanges.RangeOf(ABlocks[mIndex]).StartPos;
+    Result[mIndex].Message := TConflictRanges.Describe(ABlocks[mIndex]);
   end;
 end;
 

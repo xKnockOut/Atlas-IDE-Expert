@@ -27,6 +27,18 @@ type
     /// <summary>Meldungen zu Dateien außerhalb des Arbeitsordners werden nicht verglichen und gezählt.</summary>
     [Test]
     procedure SkipsFilesOutsideTheWorkspace;
+    /// <summary>Meldungen, deren Regeln im Projekt aus sind, sind keine Lücken und werden gezählt.</summary>
+    [Test]
+    procedure CountsMessagesOfSwitchedOffRules;
+    /// <summary>Dateien aus "exclude" prüft niemand: Meldungen dort sind keine Lücken und werden gezählt.</summary>
+    [Test]
+    procedure CountsMessagesOfExcludedFiles;
+    /// <summary>OffRules nennt die Regeln mit wirksamem Schweregrad aus.</summary>
+    [Test]
+    procedure OffRulesFollowSettings;
+    /// <summary>Speicher: Eine jetzt gedeckte Meldung nimmt ihre alte Lücke mit.</summary>
+    [Test]
+    procedure DropsStoredGapCoveredNow;
     /// <summary>Speicher: ältere Lücken bleiben, solche über 90 Tage fallen weg, die neuen kommen dazu.</summary>
     [Test]
     procedure MergesStoredGaps;
@@ -42,6 +54,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.DateUtils,
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.RuleGaps,
@@ -52,6 +65,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Index.Contract,
   Mcp.Contract,
+  Mcp.Contract.RuleDocs,
   Mcp.Contract.TextChecks,
   Mcp.Server;
 
@@ -66,8 +80,8 @@ type
   public
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
   end;
@@ -81,8 +95,8 @@ begin
   Result[0].Range.StartPos.Line := 4;
 end;
 
-function TFixedChecks.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-  const ASettings: TServerSettings): TArray<TRuleFinding>;
+function TFixedChecks.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName,
+  ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
 begin
   Result := Check(AFileName, ARelativePath, AText, ASettings);
 end;
@@ -91,6 +105,32 @@ function TFixedChecks.Actions(const AFileName, ARelativePath, AText: string; con
   const ARange: TTextRange): TArray<TCodeAction>;
 begin
   Result := nil;
+end;
+
+type
+  /// <summary>Katalog mit zwei Regeln; die aus "rules" der Einstellungen ist aus.</summary>
+  TTwoRuleDocs = class(TInterfacedObject, IMcpRuleDocs)
+  public
+    function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
+    function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+  end;
+
+function TTwoRuleDocs.Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
+begin
+  Result := nil;
+  SetLength(Result, 2);
+  Result[0].Id := 'line-length';
+  Result[1].Id := cRule;
+end;
+
+function TTwoRuleDocs.State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+begin
+  Result := Default(TFindingRuleState);
+  Result.Severity := TRuleSeverity.Warning;
+  if SameText(ASettings.Rules[0].Id, ARuleId) then
+  begin
+    Result.Severity := TRuleSeverity.Off;
+  end;
 end;
 
 function Message(const ACode, AFileName: string; ALine: Integer): TCompilerExplainMessage;
@@ -178,6 +218,60 @@ begin
   Assert.Contains(mText, 'Gappy.pas:3');
   Assert.DoesNotContain(mText, 'System.SysUtils.pas:3');
   Assert.Contains(mText, '1 Meldungen außerhalb des Arbeitsordners');
+end;
+
+procedure TMcpRuleGapToolsTests.CountsMessagesOfSwitchedOffRules;
+var
+  mRequest: TMcpRuleGapRequest;
+  mText: string;
+begin
+  mRequest := Request;
+  mRequest.OffRules := [cRule];
+  mRequest.Messages := [Message('W1011', 'Gappy.pas', 1), Message('H2077', 'Gappy.pas', 3)];
+  mText := TMcpRuleGapTools.Answer(mRequest);
+  Assert.Contains(mText, 'Gappy.pas:3');
+  Assert.DoesNotContain(mText, 'W1011');
+  Assert.Contains(mText, '1 Meldungen nicht verglichen');
+end;
+
+procedure TMcpRuleGapToolsTests.CountsMessagesOfExcludedFiles;
+var
+  mRequest: TMcpRuleGapRequest;
+  mText: string;
+begin
+  mRequest := Request;
+  mRequest.Scope.Settings.Exclude := ['Gappy.pas'];
+  mRequest.Messages := [Message('W1011', 'Gappy.pas', 1)];
+  mText := TMcpRuleGapTools.Answer(mRequest);
+  Assert.DoesNotContain(mText, 'W1011');
+  Assert.Contains(mText, '1 Meldungen nicht verglichen');
+end;
+
+procedure TMcpRuleGapToolsTests.OffRulesFollowSettings;
+var
+  mDocs: IMcpRuleDocs;
+  mSettings: TServerSettings;
+begin
+  Assert.AreEqual(0, Integer(Length(TMcpRuleGapTools.OffRules(nil, Default(TServerSettings)))), 'ohne Katalog');
+  mDocs := TTwoRuleDocs.Create;
+  mSettings := Default(TServerSettings);
+  SetLength(mSettings.Rules, 1);
+  mSettings.Rules[0].Id := cRule;
+  Assert.AreEqual(cRule, string.Join(',', TMcpRuleGapTools.OffRules(mDocs, mSettings)));
+end;
+
+procedure TMcpRuleGapToolsTests.DropsStoredGapCoveredNow;
+var
+  mRequest: TMcpRuleGapRequest;
+  mStored: TRuleGap;
+begin
+  mRequest := Request;
+  mRequest.Messages := [Message('W1011', 'Gappy.pas', 5)];
+  mStored := StoredGap('W1011', 10);
+  mStored.FileName := TPath.Combine(cRoot, 'Gappy.pas');
+  mRequest.StoreText := TRuleGapReport.Json([mStored]);
+  mRequest.Format := 'json';
+  Assert.AreEqual(0, Integer(Length(TRuleGapReport.Parse(TMcpRuleGapTools.Answer(mRequest)))));
 end;
 
 procedure TMcpRuleGapToolsTests.MergesStoredGaps;

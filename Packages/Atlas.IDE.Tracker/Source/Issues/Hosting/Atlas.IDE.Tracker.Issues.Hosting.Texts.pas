@@ -88,7 +88,8 @@ type
 
   TAtlasFlowTextId = (FlowCaption, FlowRefresh, FlowLoading, FlowSummary, FlowTruncated, FlowEmpty, FlowAverage,
     FlowNoAverage, FlowOpen, FlowMine, FlowStuckMark, FlowEnd, FlowStuckTitle, FlowStuckFilter, FlowNoStuck,
-    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore);
+    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore,
+    FlowCopyMarkdown, FlowCopyJson);
 
   TAtlasFlowStrings = class
   public
@@ -186,7 +187,11 @@ type
     WelcomeIssuesSource, WelcomeIssuesFilter, WelcomeIssuesHintFilter, IssueNotifyUnseenHint, IssuesProjectLabel,
     IssuesProjectAuto, IssuesProjectAutoItem, IssuesProjectAutoNone, IssuesProjectAll, IssuesProjectEdit,
     IssuesProjectHint, IssuesGroupMore, IssuesGroupNoAccess, IssuesGroupFailed, IssuesGroupEmpty,
-    IssuesGroupQuerying, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
+    IssuesGroupQuerying, IssuesProjectTogether, IssuesTogetherFilter, IssuesTogetherFilterNone, IssuesTogetherOpen,
+    IssuesTogetherMine, IssuesTogetherFilterHint, IssuesTogetherItemOpen, IssuesTogetherItemMine,
+    IssuesTogetherItemMineUnknown, IssuesTogetherAllLabels, IssuesTogetherOrder, IssuesTogetherOrderUpdated,
+    IssuesTogetherOrderState, IssuesTogetherOrderSource, IssuesTogetherOrderHint, IssuesTogetherEmpty,
+    IssuesTogetherSource, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
     WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
     WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand);
 
@@ -224,9 +229,10 @@ type
     WelcomeTestsCiNotFound, WelcomeTestsCiQuerying, WelcomeTestsLocalGreenServerRed, WelcomeTestsLocalRedServerGreen,
     WelcomeTestsEmpty, WelcomeTestsRerun, WelcomeTestsDebug, WelcomeTestsBrowse, WelcomeTestsServerTag,
     WelcomeTestsHintLocal, WelcomeTestsHintJob, WelcomeTestsHintAttempt, WelcomeTestsHintClick,
-    WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser, CiLoginToken,
-    WelcomeTestsCiTimeout, WelcomeTestsCiServerError, WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried,
-    WelcomeTestsCiUnreachable, WelcomeTestsStale, WelcomeTestsSlowest, CiLoginCommand);
+    WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser,
+    CiLoginUserOptional, CiLoginToken, WelcomeTestsCiTimeout, WelcomeTestsCiServerError,
+    WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried, WelcomeTestsCiUnreachable, WelcomeTestsStale,
+    WelcomeTestsSlowest, CiLoginCommand);
 
   TAtlasTestResultsStrings = class
   public
@@ -749,7 +755,9 @@ const
      'seit',
      'Zuständig',
      '%d Tagen',
-     'über %d Tagen'),
+     'über %d Tagen',
+     'Als Markdown kopieren',
+     'Als JSON kopieren'),
     ('Atlas Flow',
      'Refresh',
      'Loading…',
@@ -771,7 +779,9 @@ const
      'Since',
      'Assignee',
      '%d days',
-     'over %d days'));
+     'over %d days',
+     'Copy as Markdown',
+     'Copy as JSON'));
 
 { TAtlasFlowStrings }
 
@@ -1264,6 +1274,23 @@ const
      'Abfrage fehlgeschlagen: %s',
      'Keine Issues',
      'wird abgefragt …',
+     'Alle zusammen',
+     'Filter: %s',
+     'alle',
+     'offen',
+     'mir zugewiesen',
+     'Gemeinsamer Filter über alle Quellen: offen, mir zugewiesen, Label',
+     'Nur offene',
+     'Mir zugewiesen',
+     'Mir zugewiesen (Anmeldename noch unbekannt)',
+     'Alle Labels',
+     'Sortierung: %s',
+     'zuletzt geändert',
+     'Zustand',
+     'Quelle',
+     'Gemeinsame Sortierung über alle Quellen; Priorität ist je Tracker verschieden und zählt deshalb nicht',
+     'Kein Issue passt zum Filter.',
+     'Quelle: %s',
      'wieder offen',
      '%s, %s: „%s“',
      '%s → %s, kein neuer Kommentar',
@@ -1327,6 +1354,23 @@ const
      'Query failed: %s',
      'No issues',
      'querying…',
+     'All together',
+     'Filter: %s',
+     'all',
+     'open',
+     'assigned to me',
+     'Shared filter across all sources: open, assigned to me, label',
+     'Open only',
+     'Assigned to me',
+     'Assigned to me (login not known yet)',
+     'All labels',
+     'Sort order: %s',
+     'last updated',
+     'state',
+     'source',
+     'Shared sort order across all sources; priority differs per tracker and therefore does not count',
+     'No issue matches the filter.',
+     'Source: %s',
      'reopened',
      '%s, %s: “%s”',
      '%s → %s, no new comment',
@@ -1474,6 +1518,7 @@ const
      'Testergebnisse: Test nicht gefunden: %s',
      'Build-Server %s',
      'Benutzer:',
+     'Benutzer (leer bei einem Zugriffstoken):',
      'API-Token (beide Felder leer = Zugang entfernen):',
      'keine Antwort in 5 s',
      'Antwort nicht lesbar',
@@ -1522,6 +1567,7 @@ const
      'Test results: test not found: %s',
      'Build server %s',
      'User:',
+     'User (empty with an access token):',
      'API token (both fields empty = remove access):',
      'no answer within 5 s',
      'answer not readable',

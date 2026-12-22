@@ -23,19 +23,21 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Shell.CiProviders;
 
 { TAtlasCiProvidersTests }
 
 procedure TAtlasCiProvidersTests.KnowsAllProviders;
-const
-  cNames: array[0..3] of string = ('jenkins', 'github', 'gitlab', 'teamcity');
 var
   mName: string;
   mProvider: IAtlasCiProvider;
 begin
-  for mName in cNames do
+  Assert.AreEqual('jenkins,github,gitlab,teamcity', string.Join(',', TAtlasCiJob.Providers));
+  Assert.AreEqual(Integer(Length(TAtlasCiJob.Providers)), Integer(Length(TAtlasCiJob.ProviderCaptions)));
+  for mName in TAtlasCiJob.Providers do
   begin
     mProvider := TAtlasCiProviders.ByName(mName);
     Assert.IsNotNull(mProvider, mName);

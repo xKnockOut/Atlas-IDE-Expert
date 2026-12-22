@@ -1,0 +1,157 @@
+﻿/// <summary>Issue-Kennungen im Fenster „Atlas-Issue“ verlinken, ihre Zustände nachladen und Links auflösen.
+/// </summary>
+/// <remarks>
+/// Issue-Kennungen in Beschreibung und Kommentaren des Fensters „Atlas-Issue“ (#2645, issues.preview.issueLinks):
+/// verbindet die Erkennung (Atlas.IDE.Tracker.Issues.TextLinks) und das Nachladen der Zustände
+/// (Atlas.IDE.Tracker.Issues.TextStates) mit dem gezeigten Issue. Der Schalter und die Tracker gelten ab Select,
+/// also ab dem nächsten Issue bzw. „Aktualisieren“. Nachgeladen wird erst nach dem frischen Stand des Issues selbst.
+/// </remarks>
+unit Atlas.IDE.Tracker.Issues.IssueTextLinks;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.IDE.Tracker.Issues.IssueLookups,
+  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.TextStates;
+
+type
+  /// <summary>Kennungen im Text des gezeigten Issues.</summary>
+  TAtlasIdeIssueTextLinks = class
+  private
+    FTargets: TFunc<TArray<TAtlasTrackerTarget>>;
+    FStates: TAtlasIssueTextStates;
+    /// <summary>Tracker zum gezeigten Issue.</summary>
+    FScope: TAtlasIssueTextScope;
+    /// <summary>issues.preview.issueLinks beim letzten Select.</summary>
+    FEnabled: Boolean;
+  public
+    /// <summary>Zustände über ALookups; ATargets: Tracker-Projekte und Verbindungen aus den Einstellungen.
+    /// </summary>
+    constructor Create(ALookups: TAtlasIdeIssueLookups; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
+    destructor Destroy; override;
+    /// <summary>Der Text zu AEntry wird gezeigt: Schalter und Tracker lesen, Wartendes des vorigen verwerfen.
+    /// </summary>
+    procedure Select(const AEntry: TAtlasIssueHistoryEntry);
+    /// <summary>ASegments mit Links und Zuständen; aus: unverändert.</summary>
+    function Linked(const ASegments: TArray<TAtlasMarkdownSegment>): TArray<TAtlasMarkdownSegment>;
+    /// <summary>Fehlende Zustände zu Beschreibung und Kommentaren von ADetails im Hintergrund nachladen.</summary>
+    procedure Load(const ADetails: TAtlasTrackerDetails);
+    /// <summary>Tracker und Kennung zum Ziel AUrl eines Links; False bei anderen Adressen.</summary>
+    function Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
+    /// <summary>Nachladen beenden: anderes Issue gewählt, „Abbrechen“ oder Fenster geschlossen.</summary>
+    procedure Cancel;
+    /// <summary>Nachladen beenden und den Hook lösen (Anhalten).</summary>
+    procedure Stop;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+/// <summary>Gezeigtes Issue mit den neuen Zuständen setzen; der Bildlauf bleibt.</summary>
+procedure ShowStates;
+var
+  mView: IAtlasIssueView;
+begin
+  mView := TAtlasIdeIssueContext.View;
+  if (mView <> nil) and mView.State.HasDetails then
+  begin
+    mView.ReplaceDescription(mView.State.Details.Description);
+  end;
+end;
+
+{ TAtlasIdeIssueTextLinks }
+
+constructor TAtlasIdeIssueTextLinks.Create(ALookups: TAtlasIdeIssueLookups;
+  const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
+var
+  mLookups: IAtlasIssueLookups;
+begin
+  inherited Create;
+  FTargets := ATargets;
+  mLookups := TAtlasIssueLookupsAccess.Create(ALookups);
+  FStates := TAtlasIssueTextStates.Create(mLookups,
+    procedure
+    begin
+      ShowStates;
+    end);
+end;
+
+destructor TAtlasIdeIssueTextLinks.Destroy;
+begin
+  FStates.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeIssueTextLinks.Select(const AEntry: TAtlasIssueHistoryEntry);
+var
+  mTargets: TArray<TAtlasTrackerTarget>;
+begin
+  FStates.Cancel;
+  FEnabled := TAtlasSettings.Current.IssuesPreviewIssueLinks;
+  mTargets := nil;
+  if FEnabled and Assigned(FTargets) then
+  begin
+    mTargets := FTargets();
+  end;
+  FScope := TAtlasIssueTextScope.Create(AEntry.Target, AEntry.Key, mTargets);
+end;
+
+function TAtlasIdeIssueTextLinks.Linked(const ASegments: TArray<TAtlasMarkdownSegment>):
+  TArray<TAtlasMarkdownSegment>;
+begin
+  Result := ASegments;
+  if FEnabled then
+  begin
+    Result := TAtlasIssueTextLinks.Linked(ASegments, FScope,
+      function(const ALink: TAtlasIssueTextLink): string
+      begin
+        Result := FStates.StateOf(ALink);
+      end);
+  end;
+end;
+
+procedure TAtlasIdeIssueTextLinks.Load(const ADetails: TAtlasTrackerDetails);
+var
+  mSegments: TArray<TAtlasMarkdownSegment>;
+  mComment: TAtlasTrackerComment;
+begin
+  if not FEnabled then
+  begin
+    Exit;
+  end;
+  mSegments := TAtlasTrackerMarkdown.Segments(ADetails.Description);
+  for mComment in ADetails.Comments do
+  begin
+    mSegments := mSegments + TAtlasTrackerMarkdown.Segments(mComment.Text);
+  end;
+  FStates.Load(TAtlasIssueTextLinks.LinksIn(TAtlasIssueTextLinks.Linked(mSegments, FScope, nil), FScope));
+end;
+
+function TAtlasIdeIssueTextLinks.Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
+begin
+  Result := TAtlasIssueTextLinks.Resolve(AUrl, FScope, ALink);
+end;
+
+procedure TAtlasIdeIssueTextLinks.Cancel;
+begin
+  FStates.Cancel;
+end;
+
+procedure TAtlasIdeIssueTextLinks.Stop;
+begin
+  Cancel;
+  FTargets := nil;
+end;
+
+end.

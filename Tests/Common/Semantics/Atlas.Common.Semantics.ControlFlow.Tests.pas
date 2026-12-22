@@ -73,6 +73,7 @@ type
     procedure AssignmentAfterUncertainChangeGivesNo;
     [Test]
     procedure ValueArgumentIsRead;
+    [Test]
     procedure MethodNamedExitIsOrdinaryCall;
     [Test]
     procedure ImplicitRaiseEdgesAreMarked;
