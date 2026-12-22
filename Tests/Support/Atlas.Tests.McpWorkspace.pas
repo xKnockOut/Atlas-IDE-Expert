@@ -19,6 +19,8 @@ type
   private
     FSettings: TServerSettings;
     FIndex: ISymbolIndex;
+    FFiles: TArray<string>;
+    FProjectFiles: TArray<string>;
   public
     constructor Create(const ASettings: TServerSettings);
     function Settings: TServerSettings;
@@ -37,6 +39,10 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
+    /// <summary>Dateien des ganzen Arbeitsbereichs; ohne Angabe keine.</summary>
+    property Files: TArray<string> read FFiles write FFiles;
+    /// <summary>Dateien des aktiven Projekts; ohne Angabe keine.</summary>
+    property OwnFiles: TArray<string> read FProjectFiles write FProjectFiles;
   end;
 
 implementation
@@ -80,12 +86,12 @@ end;
 
 function TFakeMcpWorkspace.ProjectFiles: TArray<string>;
 begin
-  Result := nil;
+  Result := FProjectFiles;
 end;
 
 function TFakeMcpWorkspace.AllFiles: TArray<string>;
 begin
-  Result := nil;
+  Result := FFiles;
 end;
 
 function TFakeMcpWorkspace.Ready(out AReason: string): Boolean;

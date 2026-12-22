@@ -48,15 +48,13 @@ type
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.IOUtils,
-  System.JSON,
   DUnitX.TestFramework,
-  Atlas.Text.Json,
   Atlas.Common.Logging.Providers.Logger,
   Core.Workspace.Listings,
   Shell.Mcp.ServerSetup,
+  Atlas.Tests.McpToolBench,
   Atlas.Tests.TempFolder;
 
 const
@@ -165,37 +163,18 @@ begin
 end;
 
 function TTestMcpProject.Call(const AName, AArguments: string; out AIsError: Boolean): string;
-var
-  mParams, mCalled: TJSONObject;
 begin
-  mParams := TJsonRead.ParseObject('{"name":' + TJsonText.Quote(AName) + ',"arguments":' + AArguments + '}');
-  try
-    mCalled := FServer.CallTool(mParams);
-    try
-      AIsError := mCalled.GetValue<Boolean>('isError', False);
-      Result := mCalled.GetValue<TJSONArray>('content').Items[0].GetValue<string>('text');
-    finally
-      mCalled.Free;
-    end;
-  finally
-    mParams.Free;
-  end;
+  Result := TMcpToolCalls.Call(FServer, AName, AArguments, AIsError);
 end;
 
 function TTestMcpProject.Text(const AName, AArguments: string): string;
-var
-  mIsError: Boolean;
 begin
-  Result := Call(AName, AArguments, mIsError);
-  Assert.IsFalse(mIsError, AName + ': ' + Result);
+  Result := TMcpToolCalls.Text(FServer, AName, AArguments);
 end;
 
 function TTestMcpProject.Error(const AName, AArguments: string): string;
-var
-  mIsError: Boolean;
 begin
-  Result := Call(AName, AArguments, mIsError);
-  Assert.IsTrue(mIsError, AName + ' ohne Fehler: ' + Result);
+  Result := TMcpToolCalls.Error(FServer, AName, AArguments);
 end;
 
 end.
