@@ -87,7 +87,8 @@ type
 
   TAtlasFlowTextId = (FlowCaption, FlowRefresh, FlowLoading, FlowSummary, FlowTruncated, FlowEmpty, FlowAverage,
     FlowNoAverage, FlowOpen, FlowMine, FlowStuckMark, FlowEnd, FlowStuckTitle, FlowStuckFilter, FlowNoStuck,
-    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore);
+    FlowColumnKey, FlowColumnTitle, FlowColumnState, FlowColumnSince, FlowColumnAssignee, FlowDays, FlowDaysBefore,
+    FlowCopyMarkdown, FlowCopyJson);
 
   TAtlasFlowStrings = class
   public
@@ -740,7 +741,9 @@ const
      'seit',
      'Zuständig',
      '%d Tagen',
-     'über %d Tagen'),
+     'über %d Tagen',
+     'Als Markdown kopieren',
+     'Als JSON kopieren'),
     ('Atlas Flow',
      'Refresh',
      'Loading…',
@@ -762,7 +765,9 @@ const
      'Since',
      'Assignee',
      '%d days',
-     'over %d days'));
+     'over %d days',
+     'Copy as Markdown',
+     'Copy as JSON'));
 
 { TAtlasFlowStrings }
 

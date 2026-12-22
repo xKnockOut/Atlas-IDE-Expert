@@ -3,7 +3,8 @@
 // Tests des Fensters „Atlas-Ablauf“ (#2125) ohne IDE: Lage der Kästen
 // (Hauptweg oben, Rest darunter), Treffer der Maus, Wege der Pfeile
 // (benachbart gerade, weiter als Bogen, Rückweg unten, zwischen Zeilen),
-// Texte der Kästen und der Liste sowie Filter der Liste nach Zustand.
+// Texte der Kästen und der Liste, Filter der Liste nach Zustand sowie Kopieren
+// der Karte über Knopf und Kontextmenü.
 
 interface
 
@@ -33,12 +34,16 @@ type
     procedure FrameFiltersList;
     [Test]
     procedure NoticeHidesMap;
+    /// <summary>Knopf und Menü melden die gewählte Form, ohne Karte sind sie gesperrt.</summary>
+    [Test]
+    procedure CopyReportsFormatOfShownMap;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.Types,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.FlowMap,
@@ -237,6 +242,45 @@ begin
     Assert.IsTrue(mFrame.Parts.Refresh.Enabled);
   finally
     mFrame.Free;
+  end;
+end;
+
+/// <summary>Ereignisse, die jede gewünschte Form an ALog anhängen.</summary>
+function CopyEvents(ALog: TStrings): TAtlasFlowFrameEvents;
+begin
+  Result := Default(TAtlasFlowFrameEvents);
+  Result.CopyMap :=
+    procedure(AFormat: TAtlasFlowFormat)
+    begin
+      ALog.Add(IntToStr(Ord(AFormat)));
+    end;
+end;
+
+procedure TAtlasFlowFrameTests.CopyReportsFormatOfShownMap;
+var
+  mFrame: TAtlasFlowFrame;
+  mLog: TStringList;
+begin
+  mLog := TStringList.Create;
+  mFrame := TAtlasFlowFrame.Create(nil);
+  try
+    mFrame.SetEvents(CopyEvents(mLog));
+    Assert.IsFalse(mFrame.Parts.CopyMarkdown.Enabled, 'ohne Karte gesperrt');
+    Assert.IsFalse(mFrame.Parts.Menu.Items[1].Enabled);
+    mFrame.Parts.CopyMarkdown.OnClick(mFrame.Parts.CopyMarkdown);
+    Assert.AreEqual(Integer(0), Integer(mLog.Count));
+    mFrame.SetMap(Map, 'ATL', 5, '');
+    Assert.IsTrue(mFrame.Parts.CopyMarkdown.Enabled);
+    Assert.IsTrue(mFrame.Parts.Menu.Items[1].Enabled);
+    Assert.AreEqual('Als JSON kopieren', mFrame.Parts.Menu.Items[1].Caption);
+    mFrame.Parts.CopyMarkdown.Click;
+    mFrame.Parts.Menu.Items[1].Click;
+    Assert.AreEqual('0,1', mLog.CommaText);
+    mFrame.ShowNotice('Kein Tracker');
+    Assert.IsFalse(mFrame.Parts.CopyMarkdown.Enabled, 'mit Hinweis statt Karte wieder gesperrt');
+  finally
+    mFrame.Free;
+    mLog.Free;
   end;
 end;
 

@@ -32,7 +32,7 @@ type
   TAtlasFlowMessageId = (FlowOffline, FlowNoTracker, FlowReportTitle, FlowReportSummary, FlowReportTruncated,
     FlowReportEmpty, FlowReportStates, FlowReportStateHeader, FlowReportEnd, FlowReportTransitions,
     FlowReportTransitionHeader, FlowReportBack, FlowReportStuck, FlowReportStuckHeader, FlowReportNoStuck,
-    FlowReportDays, FlowReportDaysBefore);
+    FlowReportDays, FlowReportDaysBefore, FlowCopied, FlowCopyFailed);
 
   TAtlasFlowMessages = class
   public
@@ -305,7 +305,9 @@ const
      '| Kennung | Titel | Zustand | seit | Zuständig |',
      'nichts',
      '%d Tagen',
-     'über %d Tagen'),
+     'über %d Tagen',
+     'In die Zwischenablage kopiert.',
+     'Nicht kopiert: Die Zwischenablage ist gerade belegt.'),
     ('As of %s · %s',
      'The flow map needs YouTrack with a project key.',
      'Atlas Flow · %s',
@@ -322,7 +324,9 @@ const
      '| Key | Title | State | Since | Assignee |',
      'none',
      '%d days',
-     'over %d days'));
+     'over %d days',
+     'Copied to the clipboard.',
+     'Not copied: the clipboard is in use.'));
 
 { TAtlasFlowMessages }
 

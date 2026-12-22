@@ -14,7 +14,9 @@
 ///   issues.flowMap.stuckDays, Zustandsfeld aus den Einstellungen bzw. der
 ///   Verbindung (Hook StateField). Mit issues.flowMap aus schließt das
 ///   Fenster und der Befehl fehlt.
-/// - Doppelklick auf eine Zeile von „Liegt lange“ zeigt die Vorschau (#1264).</remarks>
+/// - Doppelklick auf eine Zeile von „Liegt lange“ zeigt die Vorschau (#1264).
+/// - „Als Markdown kopieren“ (Kontextmenü: auch JSON) legt die gezeigte Karte
+///   über TAtlasFlowReport in die Zwischenablage; die Statuszeile meldet es.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeFlowMap;
 
 interface
@@ -54,6 +56,10 @@ type
     FCancel: IAtlasCiCancel;
     FGeneration: Integer;
     FTarget: TAtlasTrackerTarget;
+    /// <summary>Zuletzt gezeigte Karte mit ihrer Statuszeile und Grenze „liegt lange“, zum Kopieren.</summary>
+    FMap: TAtlasFlowMap;
+    FMapStatus: string;
+    FMapStuckDays: Integer;
     FWindow: IAtlasFlowWindow;
     /// <summary>Inhalt des Fensters; nil ohne.</summary>
     function Frame: IAtlasFlowView;
@@ -67,6 +73,9 @@ type
       AError: TAtlasCiFetchError; ASince: TDateTime);
     /// <summary>Karte aus AData mit Statuszeile AStatus zeigen.</summary>
     procedure Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
+    /// <summary>Gezeigte Karte in der Form AFormat in die Zwischenablage legen und es in der Statuszeile melden.
+    /// </summary>
+    procedure CopyMap(AFormat: TAtlasFlowFormat);
     /// <summary>Laufende Abfrage abbrechen.</summary>
     procedure CancelLoad;
     /// <summary>Jetzt in UTC.</summary>
@@ -97,7 +106,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.FlowMap;
+  Atlas.IDE.Tracker.Issues.FlowMap,
+  Atlas.IDE.Tracker.Issues.FlowReport;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.
@@ -174,8 +184,35 @@ end;
 
 procedure TAtlasIdeFlowMap.Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
 begin
-  AFrame.SetMap(TAtlasTrackerFlow.BuildMap(AData, NowUtc, TAtlasSettings.Current.IssuesFlowMapStuckDays),
-    FTarget.Project, TAtlasSettings.Current.IssuesFlowMapStuckDays, AStatus);
+  FMapStuckDays := TAtlasSettings.Current.IssuesFlowMapStuckDays;
+  FMap := TAtlasTrackerFlow.BuildMap(AData, NowUtc, FMapStuckDays);
+  FMapStatus := AStatus;
+  AFrame.SetMap(FMap, FTarget.Project, FMapStuckDays, AStatus);
+end;
+
+procedure TAtlasIdeFlowMap.CopyMap(AFormat: TAtlasFlowFormat);
+var
+  mFrame: IAtlasFlowView;
+  mMessage: TAtlasFlowMessageId;
+  mStatus: string;
+begin
+  mFrame := Frame;
+  if not FStarted or (mFrame = nil) or not mFrame.HasMap then
+  begin
+    Exit;
+  end;
+  mMessage := TAtlasFlowMessageId.FlowCopyFailed;
+  if TAtlasTrackerViews.Prompts.CopyText(TAtlasFlowReport.Text(AFormat, FMap, FTarget.Project, FMapStuckDays)) then
+  begin
+    mMessage := TAtlasFlowMessageId.FlowCopied;
+  end;
+  // „Stand vom …“ bleibt vor der Meldung stehen.
+  mStatus := FMapStatus;
+  if mStatus <> '' then
+  begin
+    mStatus := mStatus + ' · ';
+  end;
+  mFrame.SetStatus(mStatus + TAtlasFlowMessages.Text(mMessage));
 end;
 
 procedure TAtlasIdeFlowMap.CancelLoad;
@@ -203,6 +240,14 @@ begin
       if mKeep <> nil then
       begin
         mOwner.Load;
+      end;
+    end;
+  Result.CopyMap :=
+    procedure(AFormat: TAtlasFlowFormat)
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.CopyMap(AFormat);
       end;
     end;
   Result.Open :=

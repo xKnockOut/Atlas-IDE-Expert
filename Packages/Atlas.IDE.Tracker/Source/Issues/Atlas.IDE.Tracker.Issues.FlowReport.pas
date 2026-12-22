@@ -24,6 +24,9 @@ type
     /// <summary>AMap als JSON-Objekt (project, days, stuckDays, issues, changes, truncated, states, transitions,
     /// stuck).</summary>
     class function Json(const AMap: TAtlasFlowMap; const AProject: string; AStuckDays: Integer): string; static;
+    /// <summary>AMap in der Form AFormat (Fenster „Atlas-Ablauf“, Zwischenablage).</summary>
+    class function Text(AFormat: TAtlasFlowFormat; const AMap: TAtlasFlowMap; const AProject: string;
+      AStuckDays: Integer): string; static;
   end;
 
 implementation
@@ -349,10 +352,21 @@ begin
     mRoot.AddPair('states', StatesJson(AMap));
     mRoot.AddPair('transitions', TransitionsJson(AMap));
     mRoot.AddPair('stuck', StuckJson(AMap.Stuck));
-    Result := mRoot.ToJSON;
+    // Umlaute lesbar statt als Escape-Folge.
+    Result := mRoot.ToJSON([]);
   finally
     mRoot.Free;
   end;
+end;
+
+class function TAtlasFlowReport.Text(AFormat: TAtlasFlowFormat; const AMap: TAtlasFlowMap; const AProject: string;
+  AStuckDays: Integer): string;
+begin
+  if AFormat = TAtlasFlowFormat.Json then
+  begin
+    Exit(Json(AMap, AProject, AStuckDays));
+  end;
+  Result := Markdown(AMap, AProject, AStuckDays);
 end;
 
 end.

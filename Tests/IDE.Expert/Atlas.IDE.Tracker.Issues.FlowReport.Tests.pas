@@ -35,6 +35,12 @@ type
     /// <summary>JSON enthält Kopf, Zustände, Übergänge und die Liste mit Namen statt Indizes.</summary>
     [Test]
     procedure JsonCarriesMap;
+    /// <summary>Text liefert je Form das Markdown bzw. das JSON derselben Karte.</summary>
+    [Test]
+    procedure TextFollowsFormat;
+    /// <summary>JSON zum Kopieren enthält Umlaute lesbar statt als Escape-Folge.</summary>
+    [Test]
+    procedure JsonKeepsUmlauts;
   end;
 
 implementation
@@ -236,6 +242,19 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+procedure TAtlasFlowReportTests.TextFollowsFormat;
+begin
+  Assert.AreEqual(TAtlasFlowReport.Markdown(SampleMap, 'ATL', 5),
+    TAtlasFlowReport.Text(TAtlasFlowFormat.Markdown, SampleMap, 'ATL', 5));
+  Assert.AreEqual(TAtlasFlowReport.Json(SampleMap, 'ATL', 5),
+    TAtlasFlowReport.Text(TAtlasFlowFormat.Json, SampleMap, 'ATL', 5));
+end;
+
+procedure TAtlasFlowReportTests.JsonKeepsUmlauts;
+begin
+  Assert.IsTrue(TAtlasFlowReport.Json(SampleMap, 'ATL', 5).Contains('Zurückgestellt'));
 end;
 
 end.
