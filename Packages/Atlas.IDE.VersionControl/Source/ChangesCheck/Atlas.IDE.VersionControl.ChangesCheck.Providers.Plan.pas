@@ -55,8 +55,11 @@ begin
   Result := '-';
   if FindFirst(AFileName, faAnyFile, mFound) = 0 then
   begin
-    Result := Format('%d:%s', [mFound.Size, FormatDateTime('yyyymmddhhnnsszzz', mFound.TimeStamp)]);
-    System.SysUtils.FindClose(mFound);
+    try
+      Result := Format('%d:%s', [mFound.Size, FormatDateTime('yyyymmddhhnnsszzz', mFound.TimeStamp)]);
+    finally
+      System.SysUtils.FindClose(mFound);
+    end;
   end;
 end;
 
