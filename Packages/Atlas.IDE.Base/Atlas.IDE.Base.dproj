@@ -624,6 +624,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Pairs.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Shelf.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Staging.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Words.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineChanges.Edits.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineMove.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CommentLexer.pas"/>

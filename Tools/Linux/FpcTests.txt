@@ -361,6 +361,8 @@ Atlas.Plugin.Editor.Elements.Tests
 Atlas.Text.Anchors.Line.Tests
 Atlas.Plugin.Editor.LineChanges.Tests
 Atlas.Plugin.Editor.LineChanges.Shelf.Tests
+Atlas.Plugin.Editor.LineChanges.Staging.Tests
+Atlas.Plugin.Editor.LineChanges.Words.Tests
 Atlas.Plugin.Editor.LineChanges.Edits.Tests
 Atlas.Text.Anchors.Method.Tests
 Atlas.Plugin.Editor.Sections.Tests
