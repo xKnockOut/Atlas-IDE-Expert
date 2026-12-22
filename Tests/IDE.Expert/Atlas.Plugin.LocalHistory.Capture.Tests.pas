@@ -109,6 +109,8 @@ type
     procedure BufferOfANeverSavedFile;
     [Test]
     procedure BufferOfADeletedFile;
+    [Test]
+    procedure FileNamesIgnoreCase;
   end;
 
   [TestFixture]
@@ -636,6 +638,16 @@ begin
   FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.Own, 'A.pas', 'im Editor');
   Assert.AreEqual('Baseline:2(A.pas=eins) Own:5(A.pas=im Editor)', FFolder.Entries);
   Assert.AreEqual('A.pas=-', FFolder.At(6));
+end;
+
+procedure TAtlasLocalHistoryMarkTests.FileNamesIgnoreCase;
+begin
+  FFolder.Write('Kasse.pas', 'eins', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('Kasse.pas');
+  FFolder.Minute := 5;
+  FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.Own, 'KASSE.PAS', 'im Editor');
+  Assert.AreEqual('Baseline:2(Kasse.pas=eins) Own:5(Kasse.pas=im Editor)', FFolder.Entries);
 end;
 
 { TAtlasLocalHistoryContentTests }

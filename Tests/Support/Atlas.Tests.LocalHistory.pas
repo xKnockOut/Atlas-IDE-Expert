@@ -25,6 +25,8 @@ type
     class function At(AMinute: Integer): TDateTime; static;
     /// <summary>Voller Pfad der Datei AName.</summary>
     class function PathOf(const AName: string): string; static;
+    /// <summary>Stelle der Datei AName in Index.Files; eine neue nimmt sie auf.</summary>
+    function FileAt(const AName: string): Integer;
     /// <summary>Stand zur Minute AMinute; liefert seine Kennung.</summary>
     function Entry(AMinute: Integer; AKind: TAtlasLocalHistoryKind): Integer;
     /// <summary>Datei AName hat ab der Minute AMinute den Inhalt AHash; '' = gelöscht.</summary>
@@ -63,6 +65,19 @@ begin
   Result := (cRoot + '/' + AName).Replace('/', PathDelim);
 end;
 
+function TLocalHistorySample.FileAt(const AName: string): Integer;
+begin
+  Result := High(Index.Files);
+  while (Result >= 0) and (Index.Files[Result].FileName <> PathOf(AName)) do
+  begin
+    Dec(Result);
+  end;
+  if Result < 0 then
+  begin
+    Result := TAtlasLocalHistoryModel.AddFile(Index, PathOf(AName));
+  end;
+end;
+
 function TLocalHistorySample.Entry(AMinute: Integer; AKind: TAtlasLocalHistoryKind): Integer;
 begin
   Result := TAtlasLocalHistoryModel.AddEntry(Index, AKind, '', At(AMinute));
@@ -85,7 +100,7 @@ end;
 
 procedure TLocalHistorySample.Version(const AName: string; AMinute: Integer; const AHash: string);
 begin
-  TAtlasLocalHistoryModel.AddVersion(Index, PathOf(AName), VersionOf(AHash, At(AMinute)));
+  TAtlasLocalHistoryModel.AddVersion(Index, FileAt(AName), VersionOf(AHash, At(AMinute)));
 end;
 
 procedure TLocalHistorySample.Baseline(const AName: string; AMinute: Integer; const AHash: string);
@@ -94,7 +109,7 @@ var
 begin
   mVersion := VersionOf(AHash, At(AMinute));
   mVersion.Baseline := True;
-  TAtlasLocalHistoryModel.AddVersion(Index, PathOf(AName), mVersion);
+  TAtlasLocalHistoryModel.AddVersion(Index, FileAt(AName), mVersion);
 end;
 
 procedure TLocalHistorySample.Buffer(const AName: string; AMinute: Integer; const AHash: string);
@@ -104,7 +119,7 @@ begin
   mVersion := VersionOf(AHash, At(AMinute));
   mVersion.FromBuffer := True;
   mVersion.SeenUtc := 0;
-  TAtlasLocalHistoryModel.AddVersion(Index, PathOf(AName), mVersion);
+  TAtlasLocalHistoryModel.AddVersion(Index, FileAt(AName), mVersion);
 end;
 
 class function TLocalHistorySample.Describe(const AStates: TArray<TAtlasLocalHistoryFileState>): string;

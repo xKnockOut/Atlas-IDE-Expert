@@ -20,6 +20,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.LocalHistory.Contents,
   Atlas.Plugin.LocalHistory.Filter;
@@ -57,9 +58,14 @@ type
     /// <summary>Ablage der Inhalte; gehört dem Aufrufer.</summary>
     FContents: TAtlasLocalHistoryContents;
     FFilter: TAtlasLocalHistoryFilter;
+    /// <summary>Stelle jeder Datei in FIndex.Files unter ihrem Namen in Kleinbuchstaben: Bei tausenden Dateien wäre
+    /// eine Suche durch die Liste je Datei zu langsam.</summary>
+    FPlaces: TDictionary<string, Integer>;
     /// <summary>Zeit, zu der eine Änderung auffällt: die der Marke, sonst jetzt.</summary>
     FFoundUtc: TDateTime;
     FChanged: Boolean;
+    /// <summary>Stelle der Datei AFileName in FIndex.Files; -1 ohne.</summary>
+    function FindFile(const AFileName: string): Integer;
     /// <summary>Jüngste Version der Datei AFileName auf der Platte; False, wenn der Verlauf keine kennt.</summary>
     function TryKnown(const AFileName: string; out AVersion: TAtlasLocalHistoryVersion): Boolean;
     /// <summary>Zeit, ab der ein neuer Zustand der Datei AFileName mit der Schreibzeit AWriteUtc gilt.</summary>
@@ -167,19 +173,35 @@ end;
 
 constructor TAtlasLocalHistoryCapture.Create(const AScope: TAtlasLocalHistoryScope;
   const AIndex: TAtlasLocalHistoryIndex; AContents: TAtlasLocalHistoryContents);
+var
+  mAt: Integer;
 begin
   inherited Create;
   FScope := AScope;
   FIndex := TAtlasLocalHistoryModel.Detached(AIndex);
   FContents := AContents;
   FFilter := TAtlasLocalHistoryFilter.Create(AScope.Root, AScope.Rules);
+  FPlaces := TDictionary<string, Integer>.Create(Length(AIndex.Files));
+  for mAt := 0 to High(AIndex.Files) do
+  begin
+    FPlaces.AddOrSetValue(LowerCase(AIndex.Files[mAt].FileName), mAt);
+  end;
   FFoundUtc := AScope.NowUtc;
 end;
 
 destructor TAtlasLocalHistoryCapture.Destroy;
 begin
+  FPlaces.Free;
   FFilter.Free;
   inherited Destroy;
+end;
+
+function TAtlasLocalHistoryCapture.FindFile(const AFileName: string): Integer;
+begin
+  if not FPlaces.TryGetValue(LowerCase(AFileName), Result) then
+  begin
+    Result := -1;
+  end;
 end;
 
 function TAtlasLocalHistoryCapture.TryKnown(const AFileName: string; out AVersion: TAtlasLocalHistoryVersion): Boolean;
@@ -187,7 +209,7 @@ var
   mFile: Integer;
 begin
   AVersion := Default(TAtlasLocalHistoryVersion);
-  mFile := TAtlasLocalHistoryModel.FindFile(FIndex, AFileName);
+  mFile := FindFile(AFileName);
   Result := (mFile >= 0) and TAtlasLocalHistoryModel.TryNewest(FIndex.Files[mFile], AVersion);
 end;
 
@@ -227,8 +249,16 @@ begin
 end;
 
 procedure TAtlasLocalHistoryCapture.Add(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion);
+var
+  mFile: Integer;
 begin
-  TAtlasLocalHistoryModel.AddVersion(FIndex, AFileName, AVersion);
+  mFile := FindFile(AFileName);
+  if mFile < 0 then
+  begin
+    mFile := TAtlasLocalHistoryModel.AddFile(FIndex, AFileName);
+    FPlaces.Add(LowerCase(AFileName), mFile);
+  end;
+  TAtlasLocalHistoryModel.AddVersion(FIndex, mFile, AVersion);
   FChanged := True;
 end;
 
@@ -253,7 +283,7 @@ begin
     // Nur neu geschrieben: Der Stempel erspart das nächste Lesen.
     if mNewest.SeenUtc <> AStamp.WriteUtc then
     begin
-      TAtlasLocalHistoryModel.SetSeen(FIndex, TAtlasLocalHistoryModel.FindFile(FIndex, AFileName), AStamp.WriteUtc);
+      TAtlasLocalHistoryModel.SetSeen(FIndex, FindFile(AFileName), AStamp.WriteUtc);
       FChanged := True;
     end;
     Exit;
@@ -345,7 +375,7 @@ var
   mFile, mAt: Integer;
 begin
   Result := TAtlasTextFile.TryReadAllBytes(AFileName, ABytes);
-  mFile := TAtlasLocalHistoryModel.FindFile(FIndex, AFileName);
+  mFile := FindFile(AFileName);
   if not Result and (mFile >= 0) then
   begin
     mAt := High(FIndex.Files[mFile].Versions);
@@ -403,7 +433,7 @@ begin
     Exit;
   end;
   mHash := TTextHashes.Sha256(mBytes);
-  mFile := TAtlasLocalHistoryModel.FindFile(FIndex, mName);
+  mFile := FindFile(mName);
   if (mFile < 0) or not TAtlasLocalHistoryModel.TryVersionAt(FIndex.Files[mFile], FFoundUtc, mVersion) or
     (mVersion.Hash <> mHash) then
   begin
@@ -424,15 +454,20 @@ end;
 function TAtlasLocalHistoryCapture.Accepted(const AFileNames: TArray<string>): TArray<string>;
 var
   mName: string;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(AFileNames));
+  mCount := 0;
   for mName in AFileNames do
   begin
     if FFilter.Accepts(mName) then
     begin
-      Result := Result + [mName.Replace('/', PathDelim)];
+      Result[mCount] := mName.Replace('/', PathDelim);
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 function TAtlasLocalHistoryCapture.RefreshAll(const AFileNames: TArray<string>): TDateTime;
