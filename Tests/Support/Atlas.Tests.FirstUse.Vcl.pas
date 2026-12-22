@@ -483,6 +483,24 @@ begin
   end;
 end;
 
+/// <summary>Stapel der Menüeinträge, deren Kürzel gerade läuft (Vcl.Menus, ShortCutItems): Seine Liste bekommt beim
+/// ersten TMenu.IsShortCut ihre Kapazität (56 Byte, z. B. Strg+S in „Atlas Components“, #3618) und behält sie bis zur
+/// Finalisierung von Vcl.Menus.</summary>
+procedure WarmUpVclMenuShortCut;
+var
+  mMenu: TPopupMenu;
+  mMessage: TWMKey;
+begin
+  mMenu := TPopupMenu.Create(nil);
+  try
+    mMessage := Default(TWMKey);
+    mMessage.CharCode := Ord('S');
+    mMenu.IsShortCut(mMessage);
+  finally
+    mMenu.Free;
+  end;
+end;
+
 /// <summary>Versionsschlüssel der IDE (TAtlasIdeErrorSource.IdeVersion): beim ersten Aufruf in einer
 /// Klassenvariablen bis zum Programmende gemerkt (#3621).</summary>
 procedure WarmUpIdeErrorVersion;
@@ -508,6 +526,7 @@ begin
   WarmUpVclControlCanvas;
   WarmUpVclDpiChange;
   WarmUpVclMenus;
+  WarmUpVclMenuShortCut;
   WarmUpRegistryProvisions;
   WarmUpRegistryModules;
   WarmUpStatusRegistry;
