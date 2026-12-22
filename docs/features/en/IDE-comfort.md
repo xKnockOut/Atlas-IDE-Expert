@@ -276,7 +276,23 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
 ### Change marks
 
-- **Change marks** in the gutter against Git HEAD or SVN BASE
+- **Change marks** in the gutter against Git HEAD or SVN BASE, or against a chosen comparison base
+
+#### Comparison base of the change marks (#898, `editor.gitGutter.base`)
+
+What the change marks compare with, the same for Git and SVN:
+
+| Base | Git | SVN |
+|---|---|---|
+| Last version of the working copy (default) | `HEAD` | `BASE` |
+| Latest version in the repository | `@{upstream}` | `HEAD` |
+| Other branch | name of the branch | name of the branch |
+| Branch point from the main branch | `merge-base` | copy point of the branch |
+
+- The command *Compare change marks with …* names the current base and asks for another one. It is in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only in files with change marks.
+- The choice applies to the open project group and is kept after a restart (`%LOCALAPPDATA%\Atlas\compare-base.json`). `editor.gitGutter.base` (page *Editor*) applies to all others. Atlas reads the main branch from `vcs.projects` or the `.atlas`.
+- With another base, the window with the old text names it in its title, for example “Version: Branch point from "main"”; *Reset* takes the text from that base. The marks in the overview bar and the minimap follow.
+- If the base does not exist (branch deleted, no upstream) or the server does not answer, Atlas says so once and compares with the working copy. A file that did not exist in the base is completely green.
 
 ### Differences by structure (#3954, `vcs.structureView`)
 

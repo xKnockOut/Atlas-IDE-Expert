@@ -223,6 +223,22 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
+### Vergleichsbasis der Änderungsmarken (#898, `editor.gitGutter.base`)
+
+Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
+
+| Basis | Git | SVN |
+|---|---|---|
+| Letzter Stand der Arbeitskopie (Vorgabe) | `HEAD` | `BASE` |
+| Neuester Stand im Repository | `@{upstream}` | `HEAD` |
+| Anderer Branch | Name des Branches | Name des Branches |
+| Abzweigpunkt vom Hauptbranch | `merge-base` | Kopierpunkt des Branches |
+
+- Der Befehl *Änderungsmarken vergleichen mit …* nennt die jetzige Basis und fragt nach einer anderen. Er steht in der Befehlspalette, unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors, dort nur in Dateien mit Änderungsmarken.
+- Die Wahl gilt für die geöffnete Projektgruppe und bleibt nach einem Neustart erhalten (`%LOCALAPPDATA%\Atlas\compare-base.json`). Für alle anderen gilt `editor.gitGutter.base` (Seite *Editor*). Den Hauptbranch liest Atlas aus `vcs.projects` bzw. der `.atlas`.
+- Mit einer anderen Basis nennt das Fenster zum alten Stand sie im Titel, etwa „Stand: Abzweigpunkt von „main““; *Zurücksetzen* holt den Text aus dieser Basis. Die Marken in Übersichtsleiste und Minimap folgen.
+- Gibt es die Basis nicht (Branch gelöscht, kein Upstream) oder antwortet der Server nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie. Eine Datei, die es in der Basis noch nicht gab, ist ganz grün.
+
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:
@@ -311,7 +327,7 @@ Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung
 | **Benachrichtigungszentrale** sammelt Hinweise von Builds, Prüfungen und Server | Strg+Umschalt+Alt+N |
 | **Markierung suchen** | F3 bzw. Umschalt+F3 |
 
-- **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE
+- **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE oder einer gewählten [Vergleichsbasis](#vergleichsbasis-der-änderungsmarken-898-editorgitgutterbase)
 - **Atlas-Fenster unter *Ansicht › Atlas*** (`commands.viewMenu.windows`): Jedes andockbare Atlas-Fenster lässt sich dort öffnen, wie die Fenster der IDE unter *Ansicht*. Direkt darin stehen *Prüfung*, *Ergebnisse*, *Gliederung*, *Atlas-Server* und die Fenster der Module (etwa Willkommensseite, Architektur, Hotspots, Unit-Beziehungen, Abfrage, Ersetzen, Lesezeichen, Tests, Compiler-Schalter, Board und Ablauf-Karte); die Fenster des Debuggers stehen im Untermenü *Debuggen* (auch ohne offenes Projekt, damit sich das Layout einrichten lässt), *Atlas-Struktur* und *Ereignis-Karte* im Untermenü *Designer*. Ein Eintrag erscheint nur, solange seine Funktion an ist; die Fenster der Designer-Leiste brauchen dazu die Designer-Leiste (`editor.designerBar`). Ein offenes Fenster holt der Eintrag nach vorn, er schließt es nicht.
 - **Stilles Neuladen** extern geänderter Dateien
 
