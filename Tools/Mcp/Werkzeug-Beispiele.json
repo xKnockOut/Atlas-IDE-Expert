@@ -310,6 +310,11 @@
       "contains": "\"noCommits\"",
       "process": true
     },
+    "find_breaking_change": {
+      "arguments": { "test": "Ref.Tests.Kunden.TKundenTests.Suchen", "base": "HEAD", "dryRun": true, "format": "json" },
+      "contains": "\"base\":\"HEAD\"",
+      "process": true
+    },
     "measure_test_coverage": {
       "arguments": { "status": true, "format": "json" },
       "contains": "\"state\":\"none\"",

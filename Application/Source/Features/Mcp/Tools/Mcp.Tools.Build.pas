@@ -155,12 +155,9 @@ const
 
 function ToolGetLastBuild(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mFileName: string;
   mBuild: TIdeBuild;
 begin
-  mFileName := TIndexCacheDirectory.BuildFileFor(TIndexCacheDirectory.DefaultRoot, AContext.Root);
-  if not FileExists(mFileName) or
-    not TMcpBuildTools.FromFileText(TFile.ReadAllText(mFileName, TEncoding.UTF8), mBuild) then
+  if not TMcpBuildTools.LastBuild(AContext.Root, mBuild) then
   begin
     Exit(TMcpBuildTools.NoBuild(AContext.Root));
   end;

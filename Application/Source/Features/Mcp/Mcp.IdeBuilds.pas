@@ -12,6 +12,8 @@
 /// antwortet mit &lt;id&gt;.result.json
 ///   {"ok": true, "build": {project, kind, configuration, platform, success,
 ///    durationMs, finishedAt, messages[]}}  bzw. {"ok": false, "reason": "…"}
+///   Auf einen Auftrag mit "temporary": true (Arbeitskopie, #3932) antwortet eine IDE, in der gerade gebaut oder
+///   debuggt wird, zusätzlich mit "busy": true; das zählt wie „nicht angenommen“, und der Aufrufer fragt später.
 /// "build" hat das Format von TMcpBuildTools.ToFileText. Nimmt das Plugin den
 /// Auftrag nicht innerhalb von TakeMs an, zieht der MCP-Server ihn zurück (Austausch in Mcp.IdeInbox). Baut die IDE
 /// gerade für einen anderen Auftrag (&lt;id&gt;.taken ohne Antwort), nennt die Ablehnung dessen Assistenten (#2616).
@@ -50,6 +52,9 @@ type
     Platform: string;
     /// <summary>Assistent, für den gebaut wird (#2616).</summary>
     Origin: TAtlasAssistantOrigin;
+    /// <summary>Project nur für diesen Bau: Die IDE schließt es danach und macht das vorige aktive Projekt wieder
+    /// aktiv (#3932).</summary>
+    Temporary: Boolean;
   end;
 
   TMcpIdeBuildOutcome = (Done, NotTaken, Refused, TimedOut);
@@ -90,6 +95,11 @@ type
     class function PickOrOpen(const AEntries: TArray<TMcpIdeEntry>; const ARoot, AProject: string;
       const ACandidates: TFunc<TArray<string>>; const AMayOpen: TMcpMayOpenFunc; out APid: Cardinal;
       out AProjectFile, AReason: string): Boolean; static;
+    /// <summary>IDE für AProjectFile (voller Pfad) aus einer Arbeitskopie (#3932): Es zählt nur genau diese Datei,
+    /// denn das gleichnamige Projekt des Benutzers ist ein anderes. Ist sie in keiner IDE offen, wählt PickCopy wie
+    /// PickOrOpen nach Zustimmung von AMayOpen eine IDE, die sie öffnen soll. False mit Grund.</summary>
+    class function PickCopy(const AEntries: TArray<TMcpIdeEntry>; const ARoot, AProjectFile: string;
+      const AMayOpen: TMcpMayOpenFunc; out APid: Cardinal; out AReason: string): Boolean; static;
     /// <summary>Wert von mcp.openProjects; Unbekanntes gilt als Ask.</summary>
     class function OpenPolicyOf(const AValue: string): TMcpOpenProjects; static;
     /// <summary>Entscheidet nach APolicy, ob AProjectFile geöffnet werden darf; Ask fragt über AChoose (nil = kein
@@ -317,11 +327,31 @@ begin
   end;
 end;
 
+/// <summary>IDE, in der AProjectFile geöffnet werden soll, wenn AMayOpen zustimmt: die, in der der Benutzer unter
+/// ARoot arbeitet, sonst die erste. False mit Grund. AEntries ist nicht leer.</summary>
+function IdeToOpen(const AEntries: TArray<TMcpIdeEntry>; const ARoot, AProjectFile: string;
+  const AMayOpen: TMcpMayOpenFunc; out APid: Cardinal; out AReason: string): Boolean;
+var
+  mActive, mIgnored: string;
+begin
+  APid := 0;
+  Result := AMayOpen(AProjectFile, AReason);
+  if not Result then
+  begin
+    Exit;
+  end;
+  AReason := '';
+  if not TMcpIdeBuilds.Pick(AEntries, ARoot, '', APid, mActive, mIgnored) then
+  begin
+    APid := AEntries[0].Pid;
+  end;
+end;
+
 class function TMcpIdeBuilds.PickOrOpen(const AEntries: TArray<TMcpIdeEntry>; const ARoot, AProject: string;
   const ACandidates: TFunc<TArray<string>>; const AMayOpen: TMcpMayOpenFunc; out APid: Cardinal;
   out AProjectFile, AReason: string): Boolean;
 var
-  mFile, mActive, mIgnored: string;
+  mFile: string;
 begin
   Result := Pick(AEntries, ARoot, AProject, APid, AProjectFile, AReason);
   if Result or (AProject = '') or (Length(AEntries) = 0) or not Assigned(AMayOpen) then
@@ -329,18 +359,51 @@ begin
     Exit;
   end;
   mFile := ProjectOnDisk(ACandidates(), AProject);
-  if (mFile = '') or not AMayOpen(mFile, AReason) then
+  Result := (mFile <> '') and IdeToOpen(AEntries, ARoot, mFile, AMayOpen, APid, AReason);
+  if Result then
   begin
+    AProjectFile := mFile;
+  end;
+end;
+
+/// <summary>Hat die IDE AEntry genau die Datei AProjectFile offen?</summary>
+function HasOpen(const AEntry: TMcpIdeEntry; const AProjectFile: string): Boolean;
+var
+  mProject: string;
+begin
+  Result := False;
+  for mProject in AEntry.Projects + [AEntry.ActiveProject] do
+  begin
+    Result := Result or SameText(TProjectPaths.Normalize(mProject), TProjectPaths.Normalize(AProjectFile));
+  end;
+end;
+
+class function TMcpIdeBuilds.PickCopy(const AEntries: TArray<TMcpIdeEntry>; const ARoot, AProjectFile: string;
+  const AMayOpen: TMcpMayOpenFunc; out APid: Cardinal; out AReason: string): Boolean;
+var
+  mEntry: TMcpIdeEntry;
+begin
+  APid := 0;
+  AReason := '';
+  for mEntry in AEntries do
+  begin
+    if HasOpen(mEntry, AProjectFile) then
+    begin
+      APid := mEntry.Pid;
+      Exit(True);
+    end;
+  end;
+  if Length(AEntries) = 0 then
+  begin
+    AReason := cTexts[TIdeBuildsText.NoRADStudioIDEWith].Text;
     Exit(False);
   end;
-  // Die IDE, in der der Benutzer unter dem Arbeitsordner arbeitet; sonst die erste.
-  if not Pick(AEntries, ARoot, '', APid, mActive, mIgnored) then
+  if not Assigned(AMayOpen) then
   begin
-    APid := AEntries[0].Pid;
+    AReason := cTexts[TIdeBuildsText.NoRunningIDEWithThe2].Fmt([AProjectFile]);
+    Exit(False);
   end;
-  AProjectFile := mFile;
-  AReason := '';
-  Result := True;
+  Result := IdeToOpen(AEntries, ARoot, AProjectFile, AMayOpen, APid, AReason);
 end;
 
 class function TMcpIdeBuilds.OpenPolicyOf(const AValue: string): TMcpOpenProjects;
@@ -417,6 +480,10 @@ begin
     mJson.AddPair('mode', LowerCase(ARequest.Mode));
     mJson.AddPair('configuration', ARequest.Configuration);
     mJson.AddPair('platform', ARequest.Platform);
+    if ARequest.Temporary then
+    begin
+      mJson.AddPair('temporary', TJSONBool.Create(True));
+    end;
     ARequest.Origin.AddTo(mJson);
     Result := mJson.ToJSON;
   finally
@@ -509,6 +576,19 @@ begin
   end;
 end;
 
+/// <summary>Antwort „gerade beschäftigt“ ("busy", nur auf Aufträge mit "temporary", #3932)?</summary>
+function SaysBusy(const AText: string): Boolean;
+var
+  mValue: TJSONValue;
+begin
+  mValue := TJSONObject.ParseJSONValue(AText);
+  try
+    Result := (mValue is TJSONObject) and TJSONObject(mValue).GetValue<Boolean>('busy', False);
+  finally
+    mValue.Free;
+  end;
+end;
+
 class function TMcpIdeBuilds.Send(const AInbox: string; const ARequest: TMcpIdeBuildRequest; const AWait: TProc;
   const AClock: TFunc<Int64>; out ABuildText, AReason: string): TMcpIdeBuildOutcome;
 begin
@@ -543,6 +623,10 @@ begin
   if mOk then
   begin
     Result := TMcpIdeBuildOutcome.Done;
+  end
+  else if SaysBusy(mText) then
+  begin
+    Result := TMcpIdeBuildOutcome.NotTaken;
   end
   else
   begin

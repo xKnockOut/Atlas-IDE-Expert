@@ -27,6 +27,10 @@ type
     /// <summary>Gepackte Zahlen: 22 06 03 8E 02 9E A7 05.</summary>
     [Test]
     procedure WritesPackedNumbers;
+    /// <summary>Felder eines anderen Puffers folgen unverändert, ohne Schlüssel und Länge; leer ändert nichts.
+    /// </summary>
+    [Test]
+    procedure AppendsFieldsOfOtherWriter;
     /// <summary>0, '', False und leere Listen entfallen.</summary>
     [Test]
     procedure SkipsDefaults;
@@ -114,6 +118,26 @@ begin
     mWriter.WritePacked(4, [3, 270, 86942]);
     Assert.AreEqual('22 06 03 8E 02 9E A7 05', HexOf(mWriter));
   finally
+    mWriter.Free;
+  end;
+end;
+
+procedure TProtobufWriterTests.AppendsFieldsOfOtherWriter;
+var
+  mWriter, mFields: TProtobufWriter;
+begin
+  mWriter := TProtobufWriter.Create;
+  mFields := TProtobufWriter.Create;
+  try
+    mWriter.WriteVarint(1, 150);
+    mWriter.WriteFields(mFields);
+    Assert.AreEqual('08 96 01', HexOf(mWriter));
+    mFields.WriteBool(5, True);
+    mWriter.WriteFields(mFields);
+    mFields.Clear;
+    Assert.AreEqual('08 96 01 28 01', HexOf(mWriter));
+  finally
+    mFields.Free;
     mWriter.Free;
   end;
 end;

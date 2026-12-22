@@ -32,6 +32,9 @@ type
     /// <summary>--profile vor profile.cli vor profile; Filter aus der Befehlszeile; --source-root gewinnt.</summary>
     [Test]
     procedure ProfileFilterAndSourceRoot;
+    /// <summary>Arbeitsthreads: --threads vor checkThreads, nie mehr als Dateien, 0 wählt mindestens einen.</summary>
+    [Test]
+    procedure ThreadsFromCommandLineAndSetting;
     [Test]
     procedure FilesKindsAndFolderCollect;
     /// <summary>.dpr-Texte und nicht lesbare Dateien; Index aus den Dateien.</summary>
@@ -192,6 +195,20 @@ begin
   Assert.IsFalse(mFilter.AcceptsFile('Src/B.pas'));
   Assert.AreEqual(ExcludeTrailingPathDelimiter(TPath.GetFullPath(FFolder)),
     TLinterSettings.SourceRootOf(TCommandLineOptions.Parse(['--check', FFolder, '--source-root', FFolder]), '/x'));
+end;
+
+procedure TLinterPartsTests.ThreadsFromCommandLineAndSetting;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := Default(TServerSettings);
+  mSettings.CheckThreads := 3;
+  Assert.AreEqual(3, TLinterSettings.ThreadsFor(TCommandLineOptions.Parse(['--check', FFolder]), mSettings, 10));
+  Assert.AreEqual(2, TLinterSettings.ThreadsFor(TCommandLineOptions.Parse(['--check', FFolder]), mSettings, 2));
+  Assert.AreEqual(5, TLinterSettings.ThreadsFor(TCommandLineOptions.Parse(['--check', FFolder, '--threads', '5']),
+    mSettings, 10));
+  Assert.IsTrue(TLinterSettings.ThreadsFor(TCommandLineOptions.Parse(['--check', FFolder, '--threads', '0']),
+    mSettings, 10) >= 1);
 end;
 
 procedure TLinterPartsTests.FilesKindsAndFolderCollect;

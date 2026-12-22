@@ -1,4 +1,5 @@
-﻿unit Atlas.Common.JsonRpc.PendingRequests.Tests;
+﻿/// <summary>Tests von Atlas.Common.JsonRpc.PendingRequests.</summary>
+unit Atlas.Common.JsonRpc.PendingRequests.Tests;
 
 interface
 
@@ -23,6 +24,9 @@ type
     procedure DistinguishesNumberAndStringIds;
     [Test]
     procedure CancelAllCancelsEveryOpenRequest;
+    /// <summary>Geschlossene Eingabe: Offene Anfragen gelten als aufgegeben, aber nicht als abgebrochen.</summary>
+    [Test]
+    procedure OrphanAllGivesUpWithoutCancelling;
     [Test]
     procedure ThrowIfCancellationRequestedRaisesRequestCancelled;
     [Test]
@@ -216,6 +220,23 @@ begin
   mPending.CancelAll;
   Assert.IsTrue(mFirst.IsCancellationRequested);
   Assert.IsTrue(mSecond.IsCancellationRequested);
+end;
+
+procedure TJsonRpcPendingRequestsTests.OrphanAllGivesUpWithoutCancelling;
+var
+  mPending: IJsonRpcPendingRequests;
+  mToken, mCancelled: IJsonRpcCancellationToken;
+begin
+  mPending := TJsonRpcPendingRequests.Create;
+  mToken := AcquireJson(mPending, '1');
+  Assert.IsFalse(TJsonRpcCancellation.GivenUp(mToken));
+  mPending.OrphanAll;
+  Assert.IsTrue(TJsonRpcCancellation.GivenUp(mToken));
+  Assert.IsFalse(mToken.IsCancellationRequested, 'die Antwort wird noch geschrieben');
+  mCancelled := AcquireJson(mPending, '2');
+  CancelJson(mPending, '2');
+  Assert.IsTrue(TJsonRpcCancellation.GivenUp(mCancelled));
+  Assert.IsFalse(TJsonRpcCancellation.GivenUp(nil));
 end;
 
 procedure TJsonRpcPendingRequestsTests.ThrowIfCancellationRequestedRaisesRequestCancelled;

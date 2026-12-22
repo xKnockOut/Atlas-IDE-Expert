@@ -27,19 +27,25 @@ type
 
   /// <summary>Ein gebauter Stand.</summary>
   TBisectStep = record
+    /// <summary>Gebauter Kandidat (0-basiert).</summary>
     Index: Integer;
+    /// <summary>Ergebnis des Testlaufs.</summary>
     Outcome: TBreakingCommitOutcome;
   end;
 
+  /// <summary>Ergebnis der Halbierung.</summary>
   TBisectResult = record
+    /// <summary>Wie sie endete.</summary>
     EndKind: TBisectEnd;
     /// <summary>Letzter grüner Kandidat; -1 = der gute Stand.</summary>
     LastGood: Integer;
     /// <summary>Erster roter Kandidat; bei Found der Verursacher.</summary>
     FirstBad: Integer;
+    /// <summary>Gebaute Kandidaten der Reihe nach.</summary>
     Steps: TArray<TBisectStep>;
   end;
 
+  /// <summary>Halbierung über Kandidaten, die auch übersprungen werden können.</summary>
   TBreakingCommitBisect = class
   public
     /// <summary>Halbiert über ACount Kandidaten; AMaxSteps 0 = ohne Grenze; ACancelled nil = ohne Abbruch.
@@ -73,23 +79,24 @@ begin
   Result := -1;
 end;
 
-/// <summary>Ende vor dem nächsten Schritt: kein Kandidat mehr (Ambiguous), Höchstzahl erreicht oder Abbruch;
-/// False, wenn weitergebaut wird.</summary>
+/// <summary>Ende vor dem nächsten Schritt: Abbruch, kein Kandidat mehr (Ambiguous) oder Höchstzahl erreicht; False,
+/// wenn weitergebaut wird. Der Abbruch zählt zuerst: Der abgebrochene Stand gilt der Halbierung als übersprungen und
+/// könnte der letzte Kandidat sein.</summary>
 function Stops(ANext, AStepCount, AMaxSteps: Integer; const ACancelled: TFunc<Boolean>;
   out AEnd: TBisectEnd): Boolean;
 begin
   Result := True;
-  if ANext < 0 then
+  if Assigned(ACancelled) and ACancelled() then
+  begin
+    AEnd := TBisectEnd.Cancelled;
+  end
+  else if ANext < 0 then
   begin
     AEnd := TBisectEnd.Ambiguous;
   end
   else if (AMaxSteps > 0) and (AStepCount >= AMaxSteps) then
   begin
     AEnd := TBisectEnd.StepLimit;
-  end
-  else if Assigned(ACancelled) and ACancelled() then
-  begin
-    AEnd := TBisectEnd.Cancelled;
   end
   else
   begin

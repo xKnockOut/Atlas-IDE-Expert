@@ -408,7 +408,7 @@ begin
   begin
     mSubset[mIndex] := ABlocks[AChange[mIndex]];
   end;
-  Result := TBreakingChangeBlocks.Couple(AFiles, mSubset);
+  Result := TBreakingChangeBlocks.Couple(AFiles, mSubset, nil);
   for mGroup := 0 to High(Result) do
   begin
     for mIndex := 0 to High(Result[mGroup]) do

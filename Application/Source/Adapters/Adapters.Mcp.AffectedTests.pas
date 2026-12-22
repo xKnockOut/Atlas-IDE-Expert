@@ -14,6 +14,7 @@ uses
   System.SysUtils,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Semantics.Impact,
+  Atlas.Common.Semantics.References,
   Atlas.Common.Testing.AffectedTests.Types,
   Mcp.Contract.AffectedTests,
   Mcp.Contract.Workspace,
@@ -39,6 +40,10 @@ type
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
       const AImpactOptions: TImpactOptionsProvider; AUsesGraph: TUsesGraphService): IMcpAffectedTests; static;
+    /// <summary>Anfrage ohne Änderung: Dateien und Testprogramme von AWorkspace, Treffersicherheit und Zeitlimit wie
+    /// get_impact, Testunits aus allen Testprogrammen.</summary>
+    class function RequestOf(const AWorkspace: IMcpWorkspace; const AImpactOptions: TImpactOptionsProvider;
+      const AReadText: TReferenceReadText): TAffectedRequest; static;
     /// <inheritdoc/>
     function Report(const AQuery: TMcpAffectedQuery; out AText, AError: string): Boolean;
   end;
@@ -51,8 +56,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Core.AffectedTests,
-  Atlas.Common.Semantics.References;
+  Core.AffectedTests;
 
 type
 {$SCOPEDENUMS ON}
@@ -112,10 +116,8 @@ begin
   Result := TMcpAffectedTestsAdapter.Create(AWorkspace, AAccess, AImpactOptions, AUsesGraph);
 end;
 
-/// <summary>Dateien und Testprogramme der Gruppe, Treffersicherheit und Zeitlimit wie get_impact, Testunits aus
-/// allen Testprogrammen.</summary>
-function RequestOf(const AWorkspace: IMcpWorkspace; const AImpactOptions: TImpactOptionsProvider;
-  const AReadText: TReferenceReadText): TAffectedRequest;
+class function TMcpAffectedTestsAdapter.RequestOf(const AWorkspace: IMcpWorkspace;
+  const AImpactOptions: TImpactOptionsProvider; const AReadText: TReferenceReadText): TAffectedRequest;
 begin
   Result := Default(TAffectedRequest);
   Result.Files := AWorkspace.AllFiles;

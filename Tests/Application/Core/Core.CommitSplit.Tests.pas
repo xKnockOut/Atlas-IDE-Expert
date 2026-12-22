@@ -1,4 +1,5 @@
-﻿unit Core.CommitSplit.Tests;
+﻿/// <summary>Tests von Core.CommitSplit.</summary>
+unit Core.CommitSplit.Tests;
 
 // Tests des Vorschlags, lokale Änderungen in Commits aufzuteilen (#2589): Umbenennung über mehrere Dateien als eine
 // Gruppe, reine Leerraumänderung als Formatierung, Test zur geänderten Unit in derselben Gruppe, ein Block in zwei
@@ -101,9 +102,8 @@ uses
 /// <summary>Geänderte Datei APath; die Zeilen der Stände sind durch | getrennt, '' = Datei fehlt dort.</summary>
 function Changed(const APath, AOld, ANew: string): TBreakingChangeFile;
 begin
+  Result := Default(TBreakingChangeFile);
   Result.Path := APath;
-  Result.OldLines := nil;
-  Result.NewLines := nil;
   if AOld <> '' then
   begin
     Result.OldLines := AOld.Split(['|']);
