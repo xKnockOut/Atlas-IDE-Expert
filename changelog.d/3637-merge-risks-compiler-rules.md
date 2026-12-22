@@ -1,0 +1,2 @@
+﻿### Neu
+- `get_merge_risks` prüft im zusammengeführten Stand auch mit den Compiler-Regeln `unresolved-type`, `argument-count-mismatch`, `overload-resolution`, `type-mismatch`, `signature-mismatch`, `declared-not-implemented` und `implemented-not-declared`: gemeldet werden etwa ein Aufruf mit den alten Argumenten, wenn das Ziel die Signatur geändert hat, oder ein Vergleich mit `nil`, wenn das Ziel aus der Klasse einen Record gemacht hat (#3637).
