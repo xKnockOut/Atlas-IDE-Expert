@@ -26,7 +26,9 @@ type
   public
     /// <summary>Adresse zum Zählen; '' ohne Server.</summary>
     class function CountUrl(const ATarget: TAtlasTrackerTarget): string; static;
-    /// <summary>Abfrage der offenen Issues des Projekts, die AText wörtlich enthalten; '' ohne Text.</summary>
+    /// <summary>Siehe IAtlasTrackerIssueCounts.MentionText.</summary>
+    class function MentionText(const AText: string): string; static;
+    /// <summary>MentionText mit dem Projekt von ATarget davor; '' ohne Text.</summary>
     class function MentionQuery(const ATarget: TAtlasTrackerTarget; const AText: string): string; static;
     /// <summary>Siehe IAtlasTrackerIssueCounts.CountIssues; AWait = nil wartet wirklich.</summary>
     class function CountIssues(const ACall: TAtlasTrackerCall; const AWait: TAtlasCountWait; out ACount: Integer;
@@ -174,16 +176,22 @@ begin
   end;
 end;
 
-class function TAtlasYouTrackCounts.MentionQuery(const ATarget: TAtlasTrackerTarget; const AText: string): string;
-var
-  mText: string;
+class function TAtlasYouTrackCounts.MentionText(const AText: string): string;
 begin
-  Result := '';
-  mText := Trim(AText.Replace('"', ' '));
-  if mText <> '' then
+  Result := Trim(AText.Replace('"', ' '));
+  if Result <> '' then
   begin
     // In Anführungszeichen: sonst sucht YouTrack nach den Teilen zwischen den Punkten.
-    Result := TAtlasYouTrackQueryText.InProject(ATarget.Project, cUnresolved + ' "' + mText + '"');
+    Result := cUnresolved + ' "' + Result + '"';
+  end;
+end;
+
+class function TAtlasYouTrackCounts.MentionQuery(const ATarget: TAtlasTrackerTarget; const AText: string): string;
+begin
+  Result := MentionText(AText);
+  if Result <> '' then
+  begin
+    Result := TAtlasYouTrackQueryText.InProject(ATarget.Project, Result);
   end;
 end;
 

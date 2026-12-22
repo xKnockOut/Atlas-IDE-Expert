@@ -18,6 +18,8 @@ type
   /// <summary>Zählt Issues eines Repositorys.</summary>
   TAtlasGitHubCounts = class
   public
+    /// <summary>Siehe IAtlasTrackerIssueCounts.MentionText.</summary>
+    class function MentionText(const AText: string): string; static;
     /// <summary>Suche nach offenen Issues, die AText wörtlich enthalten, mit AMax Einträgen; '' ohne Text oder
     /// Repository.</summary>
     class function MentionUrl(const ATarget: TAtlasTrackerTarget; const AText: string; AMax: Integer): string; static;
@@ -84,16 +86,25 @@ end;
 
 { TAtlasGitHubCounts }
 
+class function TAtlasGitHubCounts.MentionText(const AText: string): string;
+begin
+  Result := Trim(AText.Replace('"', ' '));
+  if Result <> '' then
+  begin
+    Result := 'state:open "' + Result + '"';
+  end;
+end;
+
 class function TAtlasGitHubCounts.MentionUrl(const ATarget: TAtlasTrackerTarget; const AText: string;
   AMax: Integer): string;
 var
   mText: string;
 begin
   Result := '';
-  mText := Trim(AText.Replace('"', ' '));
+  mText := MentionText(AText);
   if mText <> '' then
   begin
-    Result := TAtlasGitHubApi.TextSearchUrl(ATarget, 'state:open "' + mText + '"', AMax);
+    Result := TAtlasGitHubApi.TextSearchUrl(ATarget, mText, AMax);
   end;
 end;
 

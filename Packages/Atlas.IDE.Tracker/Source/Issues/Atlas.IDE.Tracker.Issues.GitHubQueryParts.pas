@@ -30,6 +30,8 @@ type
     /// <inheritdoc/>
     function CountMentions(const ACall: TAtlasTrackerCall; const AText: string; AMaxKeys: Integer;
       out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function MentionText(const AText: string): string;
   end;
 
 implementation
@@ -58,6 +60,11 @@ function TAtlasGitHubQueryParts.CountMentions(const ACall: TAtlasTrackerCall; co
   AMaxKeys: Integer; out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := TAtlasGitHubCounts.CountMentions(ACall, AText, AMaxKeys, ACount, AError);
+end;
+
+function TAtlasGitHubQueryParts.MentionText(const AText: string): string;
+begin
+  Result := TAtlasGitHubCounts.MentionText(AText);
 end;
 
 end.
