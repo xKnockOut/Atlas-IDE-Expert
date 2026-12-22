@@ -124,6 +124,8 @@
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.Elapsed.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.AccessViolation.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.EventLog.pas"/>
+        <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.EventSites.pas"/>
+        <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.LogTail.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.Exceptions.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.Modules.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.NoSource.pas"/>
@@ -532,6 +534,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.EventLog.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.EventLogFlow.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.EventSites.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.LogTail.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.LeakCapture.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.LeakView.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.LeakFlow.pas"/>
@@ -541,6 +545,11 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogSites.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogFilters.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogReader.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogFilesDialog.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogFiles.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Run.pas"/>

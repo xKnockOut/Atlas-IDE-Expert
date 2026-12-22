@@ -954,6 +954,7 @@ contains
   Atlas.IDE.Base.Outline.Hosting.CrumbProbe in 'Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbProbe.pas',
   Atlas.IDE.Base.Outline.Hosting.CrumbCard in 'Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCard.pas',
   Atlas.Plugin.StartProfiles.Store in '..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.Store.pas',
+  Atlas.Plugin.StartProfiles.LogFiles in '..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.LogFiles.pas',
   Atlas.Plugin.Notifications.Contract in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Contract.pas',
   Atlas.Plugin.Notifications.Sources in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas',
   Atlas.Plugin.Notifications.Center in '..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas',

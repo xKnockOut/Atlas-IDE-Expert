@@ -100,6 +100,8 @@ begin
     Assert.AreNotEqual('', mTexts.LabelHost);
     Assert.AreNotEqual('', mTexts.LabelEnvironment);
     Assert.AreNotEqual('', mTexts.LabelBefore);
+    Assert.AreNotEqual('', mTexts.LabelLogFiles);
+    Assert.AreNotEqual('', mTexts.HintLogFiles);
     Assert.AreNotEqual('', mTexts.LabelAfter);
     Assert.AreNotEqual('', mTexts.MissingEntry);
     Assert.AreNotEqual('', mTexts.NoteTeam);

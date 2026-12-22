@@ -14,9 +14,12 @@
 ///   die Zeit zählt ab dem Start. Der Inhalt bleibt bis „Leeren“.
 /// - Logpunkte (#583) und andere Teile schreiben über AddEntry; den Werteverlauf
 ///   (#2552) meldet OnLogpoint, ShowEntry springt zu einem Treffer.
-/// - Gemerkte Filter je Projekt in %LOCALAPPDATA%\Atlas\debug-eventlog-filters.json.
+/// - Logdateien des Startprofils liest TAtlasIdeDebugLogFiles mit (#4002); ihre
+///   Zeilen kommen als Art „Log“ dazu.
+/// - Gemerkte Filter je Projekt in TAtlasIdeEventLogFilters.
 /// - Sprung: Datei mit Zeile über TAtlasIdeDebugSources.Resolve, Unit.Routine
-///   über die Arbeitsbereichssymbole des Servers (nur, wenn er läuft).
+///   über die Arbeitsbereichssymbole des Servers (nur, wenn er läuft), sonst
+///   die Ausgabestelle zum Text (TAtlasIdeEventLogSites, #4002).
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.EventLog;
 
@@ -27,11 +30,11 @@ uses
   Vcl.ExtCtrls,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogSites,
   Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
@@ -40,13 +43,13 @@ type
     Message: TProc<string>;
     Log: TProc<string>;
     Session: TFunc<TLspSession>;
+    /// <summary>Serverbefehl für die Spalte „Stelle“ (#4002).</summary>
+    Ask: TAtlasEventLogAsk;
   end;
 
   TAtlasIdeDebugEventLog = class
   public const
     cPollMs = 250;
-    cFilterFileName = 'debug-eventlog-filters.json';
-    cFiltersPerProject = 30;
   private type
     TListener = class(TAtlasDebugListener)
     public
@@ -62,9 +65,6 @@ type
     FServices: TAtlasEventLogServices;
     FListener: IAtlasDebugListener;
     FLog: IAtlasEventLog;
-    FFilters: IAtlasExpressionHistory;
-    FFiltersKept: Boolean;
-    FFiltersLoaded: Boolean;
     FTimer: TTimer;
     FTicker: TTicker;
     FStartTick: UInt64;
@@ -75,17 +75,23 @@ type
     /// <summary>Logpunkt-Zeilen zusammenführen; True, wenn die Zeile auf ihren Wert wartet (nicht anfügen).
     /// </summary>
     class function MergeLogpoint(var AKind: TAtlasEventKind; var AText: string): Boolean; static;
-    /// <summary>Aktualisiert das Fenster, wenn sich etwas geändert hat; nach der Sitzung hält der Zeitgeber
-    /// an.</summary>
+    /// <summary>Trägt neue Zeilen der mitgelesenen Logdateien ein.</summary>
+    class procedure PollLogFiles; static;
+    /// <summary>Beginnt die Logdateien des Startprofils mitzulesen und trägt ein, welche das sind.</summary>
+    class procedure StartLogFiles; static;
+    /// <summary>Bearbeitet die Logdateien des Startprofils („Logdatei mitlesen …“).</summary>
+    class procedure EditLogFiles; static;
+    /// <summary>Aktualisiert das Fenster, wenn sich etwas geändert hat; nach der Sitzung hält der Zeitgeber an,
+    /// sobald auch die Logdateien zu Ende gelesen sind.</summary>
     class procedure Refresh; static;
     /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugEventLogFrame); static;
+    /// <summary>Zeigt Protokoll, Farben, gemerkte Filter und die Spalte „Stelle“ in AFrame.</summary>
+    class procedure FillFrame(AFrame: TAtlasDebugEventLogFrame); static;
     /// <summary>Springt zur Stelle des Eintrags AEntry: Datei und Zeile oder Methode.</summary>
     class procedure OpenEntry(const AEntry: TAtlasEventEntry); static;
     /// <summary>Speichert das Protokoll nach Rückfrage als Textdatei.</summary>
     class procedure SaveToFile; static;
-    /// <summary>Gemerkte Filter des aktuellen Projekts; beim ersten Mal geladen.</summary>
-    class function SavedFilters: TArray<string>; static;
     /// <summary>Merkt den Filter AText (ARemember) oder vergisst ihn und speichert.</summary>
     class procedure ChangeFilter(const AText: string; ARemember: Boolean); static;
   public class var
@@ -119,26 +125,24 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   System.IOUtils,
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
-  Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogFilters,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.LogFiles,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.Text.AppData;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
 
 const
-  cFiltersWhat = 'Event log filters';
   cSymbolTimeoutMs = 1500;
 
 type
@@ -156,12 +160,6 @@ var
   GWatchProcess: IOTAProcess;
   GWatchIndex: Integer = -1;
   GMirror: TAtlasIdeEventLogMirror;
-
-function FilterFile: string;
-begin
-  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
-    TAtlasIdeDebugEventLog.cFilterFileName);
-end;
 
 function ThreadText(const AThread: IOTAThread): string;
 begin
@@ -246,9 +244,12 @@ end;
 procedure TAtlasIdeDebugEventLog.TListener.DebugStarted;
 begin
   TAtlasIdeDebugEventLog.FStartTick := GetTickCount64;
+  // Seit der letzten Sitzung kann sich der Quelltext geändert haben (#4002).
+  TAtlasIdeEventLogSites.Clear;
   TAtlasIdeDebugEventLog.AddEntry(TAtlasEventKind.Process, '',
     TAtlasEventLogStrings.Fmt(TAtlasEventLogTextId.DebugEventLogSessionStarted,
     [ExtractFileName(TAtlasIdeDebugSession.LaunchProject)]));
+  TAtlasIdeDebugEventLog.StartLogFiles;
   Watch;
   // Nur Zeilen ab jetzt; was das Fenster der IDE davor hatte, gehört zu früheren Läufen.
   GMirror.StartSession(TAtlasIdeDebugEventLog.FServices.Log);
@@ -258,6 +259,7 @@ end;
 procedure TAtlasIdeDebugEventLog.TListener.DebugEnded;
 begin
   TAtlasIdeDebugEventLog.Poll;
+  TAtlasIdeDebugLogFiles.EndSession;
   Unwatch;
   TAtlasIdeDebugEventLog.AddEntry(TAtlasEventKind.Process, '',
     TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSessionEnded));
@@ -274,6 +276,7 @@ begin
       begin
         TAtlasIdeDebugEventLog.Poll;
       end;
+      TAtlasIdeDebugEventLog.PollLogFiles;
       TAtlasIdeDebugEventLog.Refresh;
     end);
 end;
@@ -301,6 +304,16 @@ begin
     begin
       AddEntry(mKind, mThread, mText);
     end;
+  end;
+end;
+
+class procedure TAtlasIdeDebugEventLog.PollLogFiles;
+var
+  mLine: string;
+begin
+  for mLine in TAtlasIdeDebugLogFiles.NewLines do
+  begin
+    AddEntry(TAtlasEventKind.Log, '', mLine);
   end;
 end;
 
@@ -337,7 +350,7 @@ var
 begin
   if not FDirty then
   begin
-    if not TAtlasIdeDebugSession.Active and (FTimer <> nil) then
+    if not TAtlasIdeDebugSession.Active and not TAtlasIdeDebugLogFiles.Busy and (FTimer <> nil) then
     begin
       FTimer.Enabled := False;
     end;
@@ -347,40 +360,61 @@ begin
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if (mFrame <> nil) and TAtlasIdeDebugEventLogWindow.Visible then
   begin
-    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
-      SavedFilters);
+    FillFrame(mFrame);
   end;
 end;
 
-class procedure TAtlasIdeDebugEventLog.WireFrame(AFrame: TAtlasDebugEventLogFrame);
+class procedure TAtlasIdeDebugEventLog.FillFrame(AFrame: TAtlasDebugEventLogFrame);
 begin
-  AFrame.OnOpen :=
+  AFrame.ShowSites(TAtlasIdeEventLogSites.Enabled);
+  AFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
+    TAtlasIdeEventLogFilters.Items);
+end;
+
+class procedure TAtlasIdeDebugEventLog.WireFrame(AFrame: TAtlasDebugEventLogFrame);
+var
+  mEvents: TAtlasEventLogEvents;
+begin
+  mEvents := Default(TAtlasEventLogEvents);
+  mEvents.Open :=
     procedure(AEntry: TAtlasEventEntry)
     begin
       OpenEntry(AEntry);
     end;
-  AFrame.OnSave :=
+  mEvents.Save :=
     procedure
     begin
       SaveToFile;
     end;
-  AFrame.OnClear :=
+  mEvents.Clear :=
     procedure
     begin
       FLog.Clear;
+      TAtlasIdeEventLogSites.Clear;
       FDirty := True;
       Refresh;
     end;
-  AFrame.OnRememberFilter :=
+  mEvents.RememberFilter :=
     procedure(AText: string)
     begin
       ChangeFilter(AText, True);
     end;
-  AFrame.OnForgetFilter :=
+  mEvents.ForgetFilter :=
     procedure(AText: string)
     begin
       ChangeFilter(AText, False);
     end;
+  mEvents.SiteText :=
+    function(AEntry: TAtlasEventEntry): string
+    begin
+      Result := TAtlasIdeEventLogSites.CellText(AEntry);
+    end;
+  mEvents.EditLogFiles :=
+    procedure
+    begin
+      EditLogFiles;
+    end;
+  AFrame.Events := mEvents;
 end;
 
 class procedure TAtlasIdeDebugEventLog.SaveToFile;
@@ -407,54 +441,39 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugEventLog.SavedFilters: TArray<string>;
-begin
-  Result := nil;
-  if FFilters = nil then
-  begin
-    Exit;
-  end;
-  if not FFiltersLoaded then
-  begin
-    FFiltersLoaded := True;
-    // Gesperrt: leer beginnen und die Datei nicht überschreiben.
-    FFiltersKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(FilterFile, cFiltersWhat,
-      function(const AText: string): Boolean
-      begin
-        Result := FFilters.LoadFromText(AText);
-      end));
-  end;
-  Result := FFilters.Items(TAtlasIdeEvaluateStore.CurrentProject);
-end;
-
 class procedure TAtlasIdeDebugEventLog.ChangeFilter(const AText: string; ARemember: Boolean);
 var
-  mChanged: Boolean;
   mFrame: TAtlasDebugEventLogFrame;
 begin
-  SavedFilters;
-  if ARemember then
-  begin
-    mChanged := FFilters.Add(TAtlasIdeEvaluateStore.CurrentProject, AText);
-  end
-  else
-  begin
-    mChanged := FFilters.Remove(TAtlasIdeEvaluateStore.CurrentProject, AText);
-  end;
-  if mChanged and not FFiltersKept then
-  begin
-    try
-      TAtlasDataFile.Write(FilterFile, FFilters.ToText);
-    except
-      on E: Exception do
-        TAtlasDataFile.ReportNotWritten(cFiltersWhat, E);
-    end;
-  end;
+  TAtlasIdeEventLogFilters.Change(AText, ARemember);
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
   if mFrame <> nil then
   begin
-    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
-      SavedFilters);
+    FillFrame(mFrame);
+  end;
+end;
+
+class procedure TAtlasIdeDebugEventLog.StartLogFiles;
+var
+  mText: string;
+begin
+  // Ohne Fenster „Ereignisprotokoll“ (debug.eventLog) liest auch niemand Logdateien.
+  if not TAtlasSettings.Current.DebugEventLog then
+  begin
+    Exit;
+  end;
+  for mText in TAtlasIdeDebugLogFiles.StartSession do
+  begin
+    AddEntry(TAtlasEventKind.Process, '', mText);
+  end;
+end;
+
+class procedure TAtlasIdeDebugEventLog.EditLogFiles;
+begin
+  // Während einer Sitzung gilt die neue Liste sofort.
+  if TAtlasIdeDebugLogFiles.Edit(FServices.Message) and TAtlasIdeDebugSession.Active then
+  begin
+    StartLogFiles;
   end;
 end;
 
@@ -465,11 +484,7 @@ begin
   begin
     FLog := TAtlasDebugEventLogSlot.Get.NewEventLog();
   end;
-  if FFilters = nil then
-  begin
-    FFilters := TAtlasDebugDialogsSlot.Get.NewHistory(cFiltersPerProject);
-    FFiltersLoaded := False;
-  end;
+  TAtlasIdeEventLogFilters.Start;
   if GMirror = nil then
   begin
     GMirror := TAtlasIdeEventLogMirror.Create(nil);
@@ -485,6 +500,7 @@ begin
     FTimer.OnTimer := FTicker.Tick;
   end;
   FTimer.Enabled := TAtlasIdeDebugSession.Active;
+  TAtlasIdeEventLogSites.Start(FServices.Ask, FServices.Message);
   TAtlasIdeDebugEventLogWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugEventLogFrame)
     begin
@@ -508,10 +524,12 @@ begin
   FListener := nil;
   Unwatch;
   TAtlasIdeDebugEventLogWindow.Release;
+  TAtlasIdeEventLogSites.Release;
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   FreeAndNil(GMirror);
-  FFilters := nil;
+  TAtlasIdeDebugLogFiles.Release;
+  TAtlasIdeEventLogFilters.Release;
   FLog := nil;
   FMerger := nil;
   FServices := Default(TAtlasEventLogServices);
@@ -533,7 +551,8 @@ begin
     TAtlasIdeDebugEventLogWindow.Hide;
     Exit;
   end;
-  // debug.eventLogColors geändert: neu zeichnen.
+  TAtlasIdeEventLogSites.ApplySettings;
+  // debug.eventLogColors oder debug.eventLog.findOutputSite geändert: neu zeichnen.
   FDirty := True;
   Refresh;
 end;
@@ -555,8 +574,7 @@ begin
   if mFrame <> nil then
   begin
     WireFrame(mFrame);
-    mFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
-      SavedFilters);
+    FillFrame(mFrame);
   end;
 end;
 
@@ -576,41 +594,58 @@ begin
   Result := TAtlasDebugEventLogSlot.Get.EventFindSymbol(mSymbols, ASymbol, AFound);
 end;
 
-class procedure TAtlasIdeDebugEventLog.OpenEntry(const AEntry: TAtlasEventEntry);
+/// <summary>Springt zu AJump: Datei und Zeile bzw. Symbol über ASession (nil = Server läuft nicht); False, wenn es das
+/// Ziel nicht gibt.</summary>
+function TryOpenTarget(const AJump: TAtlasEventJump; const ASession: TLspSession): Boolean;
 var
-  mJump: TAtlasEventJump;
   mPath: string;
-  mSession: TLspSession;
   mSymbol: TAtlasSymbol;
 begin
-  mJump := TAtlasDebugEventLogSlot.Get.EventJumpFind(AEntry.Text);
-  case mJump.Kind of
-    TAtlasEventJumpKind.None:
-      Exit;
+  Result := False;
+  case AJump.Kind of
     TAtlasEventJumpKind.FileLine:
       begin
-        mPath := TAtlasIdeDebugSources.Resolve(mJump.FileName.Replace('/', PathDelim));
-        if mPath <> '' then
+        mPath := TAtlasIdeDebugSources.Resolve(AJump.FileName.Replace('/', PathDelim));
+        Result := mPath <> '';
+        if Result then
         begin
-          TAtlasIdeNavigation.GoToLocation(mPath, mJump.Line - 1, 0);
-          Exit;
+          TAtlasIdeNavigation.GoToLocation(mPath, AJump.Line - 1, 0);
         end;
       end;
     TAtlasEventJumpKind.Symbol:
       begin
-        mSession := nil;
-        if Assigned(FServices.Session) then
-        begin
-          mSession := FServices.Session();
-        end;
-        if (mSession <> nil) and TryFindSymbol(mSession, mJump.Symbol, mSymbol) then
+        Result := (ASession <> nil) and TryFindSymbol(ASession, AJump.Symbol, mSymbol);
+        if Result then
         begin
           TAtlasIdeNavigation.GoToLocation(mSymbol.FileName, mSymbol.Line, mSymbol.Character);
-          Exit;
         end;
       end;
+    TAtlasEventJumpKind.None:
+      Result := False;
   end;
-  if Assigned(FServices.Message) then
+end;
+
+class procedure TAtlasIdeDebugEventLog.OpenEntry(const AEntry: TAtlasEventEntry);
+var
+  mJump: TAtlasEventJump;
+  mSession: TLspSession;
+begin
+  mJump := TAtlasDebugEventLogSlot.Get.EventJumpFind(AEntry.Text);
+  mSession := nil;
+  if (mJump.Kind = TAtlasEventJumpKind.Symbol) and Assigned(FServices.Session) then
+  begin
+    mSession := FServices.Session();
+  end;
+  if TryOpenTarget(mJump, mSession) then
+  begin
+    Exit;
+  end;
+  // „Datei.pas(123)“ nennt die Stelle selbst; „Unit.Routine“ im Text ist nur eine Vermutung.
+  if (mJump.Kind <> TAtlasEventJumpKind.FileLine) and TAtlasIdeEventLogSites.CanOpen(AEntry) then
+  begin
+    TAtlasIdeEventLogSites.Open(AEntry);
+  end
+  else if (mJump.Kind <> TAtlasEventJumpKind.None) and Assigned(FServices.Message) then
   begin
     FServices.Message(TAtlasEventLogStrings.Fmt(TAtlasEventLogTextId.DebugEventLogNotFound,
       [mJump.FileName + mJump.Symbol]));

@@ -85,7 +85,8 @@ const
 
 { Dienste von Base }
 
-function EventLogServices: TAtlasEventLogServices;
+/// <summary>Dienste des Ereignisprotokolls; Antworten des Servers über den Scope aus AScope (#4002).</summary>
+function EventLogServices(const AScope: TFunc<IAtlasModuleScope>): TAtlasEventLogServices;
 begin
   Result := Default(TAtlasEventLogServices);
   Result.Message :=
@@ -104,6 +105,12 @@ begin
     begin
       Result := TAtlasIdeHost.RunningSession;
     end;
+  Result.Ask :=
+    function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
+    begin
+      Result := (TAtlasIdeHost.RunningSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(AScope(),
+        TAtlasFeature.Debugger, ACommand, AArgumentsJson, ATimeoutMs, ADone);
+    end;
 end;
 
 function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
@@ -116,9 +123,14 @@ begin
   Result := TAtlasIdeSettings.Current.DebugEventLog;
 end;
 
-procedure StartEventLog;
+/// <summary>Start des Ereignisprotokolls mit dem Scope aus AScope.</summary>
+function EventLogStarter(const AScope: TFunc<IAtlasModuleScope>): TProc;
 begin
-  TAtlasIdeDebugEventLog.Start(EventLogServices);
+  Result :=
+    procedure
+    begin
+      TAtlasIdeDebugEventLog.Start(EventLogServices(AScope));
+    end;
 end;
 
 function LogpointsVisible: Boolean;
@@ -332,7 +344,7 @@ begin
       function: Boolean
       begin
         Result := TAtlasIdeDebugEventLog.Started;
-      end, StartEventLog, TAtlasIdeDebugEventLog.Release),
+      end, EventLogStarter(AScope), TAtlasIdeDebugEventLog.Release),
     // Logpunkte (#583): Haltepunkte der IDE ohne Anhalten, Text im Ereignisprotokoll.
     TAtlasFeaturePart.When('DebugLogpoints',
       function(ALevel: TAtlasSafeLevel): Boolean

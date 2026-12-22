@@ -134,6 +134,8 @@ begin
   Assert.IsTrue(CheckOf(APage, 'DebugObjectMarks').Checked, 'debug.objectMarks (#839)');
   Assert.AreEqual(1, ChoiceOf(APage, 'DebugCloseOpenedFiles').Choice, 'debug.closeOpenedFiles (#842)');
   Assert.IsFalse(CheckOf(APage, 'DebugPreviewTab').Checked, 'debug.previewTab (#842)');
+  Assert.IsTrue(CheckOf(APage, 'DebugEventLogFindOutputSite').Checked, 'debug.eventLog.findOutputSite (#4002)');
+  Assert.AreEqual('', EditOf(APage, 'DebugEventLogOutputRoutines').Text, 'debug.eventLog.outputRoutines (#4002)');
   Assert.IsTrue(CheckOf(APage, 'DebugLogpointsRecordValues').Checked, 'debug.logpoints.recordValues (#2552)');
   Assert.AreEqual('10000', EditOf(APage, 'DebugLogpointsRecordLimit').Text, 'debug.logpoints.recordLimit (#2552)');
 end;
@@ -181,6 +183,8 @@ begin
   CheckOf(APage, 'DebugObjectMarks').Checked := False;
   ChoiceOf(APage, 'DebugCloseOpenedFiles').Choice := 2;
   CheckOf(APage, 'DebugPreviewTab').Checked := True;
+  EditOf(APage, 'DebugEventLogOutputRoutines').Text := 'TLogger.Warn';
+  CheckOf(APage, 'DebugEventLogFindOutputSite').Checked := False;
   CheckOf(APage, 'DebugLogpointsRecordValues').Checked := False;
   EditOf(APage, 'DebugLogpointsRecordLimit').Text := '500';
   ASection.OwnCodeFoldersEdit.Text := 'C:\Komponenten\; ;c:\komponenten';
@@ -230,6 +234,8 @@ begin
   Assert.IsFalse(ASaved.DebugObjectMarks, 'debug.objectMarks (#839)');
   Assert.AreEqual('auto', ASaved.DebugCloseOpenedFiles);
   Assert.IsTrue(ASaved.DebugPreviewTab);
+  Assert.IsFalse(ASaved.DebugEventLogFindOutputSite, 'debug.eventLog.findOutputSite (#4002)');
+  Assert.AreEqual('TLogger.Warn', ASaved.DebugEventLogOutputRoutines, 'debug.eventLog.outputRoutines (#4002)');
   Assert.IsFalse(ASaved.DebugLogpointsRecordValues);
   Assert.AreEqual(500, ASaved.DebugLogpointsRecordLimit);
   Assert.AreEqual('C:\Komponenten', ASaved.DebugOwnCodeFolders, 'bereinigt (#578)');

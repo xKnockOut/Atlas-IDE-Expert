@@ -1375,14 +1375,30 @@ Settings: `debug.breakpointSetPerBranch`
 ## Debug: event log
 
 <a id="window-atlasdebugeventlog"></a>
-- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints and start and end of the session
-- Columns time (relative to the start), kind, thread, text
+- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints, lines from log files and start and end of the session
+- Columns time (relative to the start), kind, thread, text, site
 - Filter by kind and text: words (each must occur) or `/regular expression/`; “Remember filter” keeps it per project in the list
 - Colors by pattern, for example `[FEHLER]` red, `[WARN]` yellow
 - Double-click or Enter jumps to `File.pas(123)`, `File.pas:123` or `Unit.Routine`
 - Context menu: copy line, save as text file, clear
 
-Settings: `debug.eventLog`, `debug.eventLogColors`
+**“Site” column** (#4002): when debug output or a line from a log file does not name a place itself, the Atlas server searches the project for the call that writes the text, even if it is built with `Format` or `+`.
+
+- Double-click jumps to the site; with several equally good ones it shows “2 sites ▾” and the double-click lists them with their source lines
+- Equal text wins over patterns with placeholders
+- Atlas asks only for visible lines, one request at a time; equal texts are asked once per session
+- `OutputDebugString` always counts; name your own loggers in `debug.eventLog.outputRoutines`, for example `TLogger.Info; TLogger.Warn; Log`
+
+**Follow log files** (#4002): the button “Follow log file …” in the bar opens the list of log files for the active start profile, without a profile for the project.
+
+- One path per line, relative to the project folder (for profiles from `.atlas` to that file's folder) or full; macros as in the project options, plus `$(OUTPUTDIR)`, `$(OUTPUTPATH)`, `$(OUTPUTFILENAME)`, `$(OUTPUTNAME)` and `$(OUTPUTEXT)`; the dialog names an unknown macro at once
+- Profiles in `.atlas` name the files in the key `logFiles`, for example `"logFiles": ["Logs\\app.log"]`; only relative paths and macros are allowed there
+- Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
+- A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
+- The file is opened briefly and shared, so the program can go on writing, renaming and deleting it; reading runs in its own thread
+- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
+
+Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
 ## Debug: logpoints
 
