@@ -107,6 +107,8 @@ begin
   Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsCode), mFacts.Code, 'Code');
   Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsCleared), mFacts.Cleared, 'Cleared');
   Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsMoreEvents), mFacts.MoreEvents, 'MoreEvents');
+  Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsEffects), mFacts.Effects, 'Effects');
+  Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsFirstSite), mFacts.FirstSite, 'FirstSite');
   Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsRaises), mFacts.Raises, 'Raises');
   Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsRtl), mFacts.Rtl, 'Rtl');
   Assert.AreEqual(TAtlasHoverStrings.Text(TAtlasHoverTextId.FactsIncomplete), mFacts.Incomplete, 'Incomplete');

@@ -72,6 +72,7 @@ begin
         AFindings[mIndex].Rule := mFindings[mIndex].Rule;
         AFindings[mIndex].Name := mFindings[mIndex].Name;
         AFindings[mIndex].Message := mFindings[mIndex].Message;
+        AFindings[mIndex].Related := mFindings[mIndex].Related;
       end;
     end;
 end;

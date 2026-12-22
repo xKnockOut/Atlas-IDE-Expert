@@ -45,6 +45,8 @@ requires
 
 contains
   Atlas.IDE.Bookmarks.Marks.NoteStore in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas',
+  Atlas.IDE.Bookmarks.Marks.NoteMoves in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteMoves.pas',
+  Atlas.IDE.Bookmarks.Marks.NoteActions in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteActions.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog.pas',
   Atlas.IDE.Bookmarks.Marks.NoteList in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteList.pas',
   Atlas.IDE.Bookmarks.Marks.NoteService in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteService.pas',
@@ -69,6 +71,7 @@ contains
   Atlas.IDE.Bookmarks.Marks.Hosting.GroupView in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.GroupView.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview.pas',
   Atlas.IDE.Bookmarks.Marks.PlaceStack in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.PlaceStack.pas',
+  Atlas.IDE.Bookmarks.Marks.Paths in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Paths.pas',
   Atlas.IDE.Bookmarks.Marks.PlaceService in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.PlaceService.pas',
   Atlas.IDE.Bookmarks.Marks.NoteRemind in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteRemind.pas',
   Atlas.IDE.Bookmarks.Marks.Preview in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Preview.pas',
@@ -90,11 +93,13 @@ contains
   Atlas.IDE.Bookmarks.Marks.Hosting.Ide in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Ide.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Texts.pas',
+  Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts in 'Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.pas',
   Atlas.IDE.Bookmarks.Marks.Providers.Access in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Providers.Access.pas',
   Atlas.IDE.Bookmarks.Marks.Texts in 'Source\Marks\Atlas.IDE.Bookmarks.Marks.Texts.pas',
   Atlas.IDE.Bookmarks.Shell.Commands in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Commands.pas',
   Atlas.IDE.Bookmarks.Shell.BaseServices in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.BaseServices.pas',
   Atlas.IDE.Bookmarks.Shell.NoteChecks in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.NoteChecks.pas',
+  Atlas.IDE.Bookmarks.Shell.NoteMoves in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.NoteMoves.pas',
   Atlas.IDE.Bookmarks.Shell.GutterLayers in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.GutterLayers.pas',
   Atlas.IDE.Bookmarks.Shell.Texts in 'Source\Shell\Atlas.IDE.Bookmarks.Shell.Texts.pas',
   Atlas.IDE.Bookmarks.Todos.Hosting.Texts in 'Source\Todos\Hosting\Atlas.IDE.Bookmarks.Todos.Hosting.Texts.pas';

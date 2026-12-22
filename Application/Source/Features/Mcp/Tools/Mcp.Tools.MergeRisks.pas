@@ -20,7 +20,9 @@ uses
   Atlas.Text.Json,
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Configuration.Contract,
   Mcp.Server,
+  Mcp.Contract,
   Mcp.Contract.MergeRisks,
   Mcp.MergeRiskCheck,
   Atlas.Common.Localization.Texts;
@@ -35,15 +37,17 @@ const
     (De: 'Findet Fehler, die erst beim Zusammenführen zweier Branches entstehen, ohne Textkonflikt (#3637): führt ' +
     'den Branch probeweise mit dem Ziel zusammen (git merge-tree --write-tree, Git ab 2.38; Arbeitskopie, Index und ' +
     'Branches bleiben unberührt) und prüft die Units, die eine der beiden Seiten seit dem Abzweig geändert hat, und ' +
-    'ihre Nutzer auf nicht auflösbare Namen, je auf beiden Spitzen und im zusammengeführten Stand. Gemeldet wird ' +
-    'nur, was auf keiner Spitze allein auftritt (z. B. auf dem Ziel umbenannt, im Branch neu verwendet), mit dem ' +
+    'ihre Nutzer auf nicht auflösbare Namen und mit den Compiler-Regeln (Aufrufe, Typen, Signaturen), je auf ' +
+    'beiden Spitzen und im zusammengeführten Stand. Gemeldet wird nur, was auf keiner Spitze allein auftritt (z. B. ' +
+    'auf dem Ziel umbenannt oder mit neuer Signatur, im Branch neu verwendet), mit dem ' +
     'Commit der Gegenseite, der den Namen geändert hat. Textkonflikte werden genannt, ihre Units nicht geprüft. ' +
     'Ohne die RTL im Index nur die Textkonflikte.';
     En: 'Finds errors that only arise when two branches are merged, without a text conflict (#3637): merges the ' +
     'branch into the target on trial (git merge-tree --write-tree, Git 2.38 or later; working copy, index and ' +
     'branches stay untouched) and checks the units changed on either side since the branch point and their users ' +
-    'for names that do not resolve, on both tips and in the merged state. Only what occurs on neither tip alone is ' +
-    'reported (e.g. renamed on the target, newly used in the branch), with the commit of the other side that ' +
+    'for names that do not resolve and with the compiler rules (calls, types, signatures), on both tips and in the ' +
+    'merged state. Only what occurs on neither tip alone is reported (e.g. renamed or given a new signature on the ' +
+    'target, newly used in the branch), with the commit of the other side that ' +
     'changed the name. Text conflicts are named, their units are not checked. Without the RTL in the index only ' +
     'the text conflicts.'),
     (De: 'Ziel der Zusammenführung (Branch, Tag, Commit); leer = origin/HEAD, sonst main oder master';
@@ -73,12 +77,26 @@ begin
   Result.Json := TextFormatOf(AArguments) = 'json';
 end;
 
+/// <summary>Prüfregeln und Einstellungen für die Compiler-Regeln; ohne Prüfregeln oder Arbeitsbereich nur die
+/// Namensprüfung.</summary>
+function RuleScopeOf(const AContext: TMcpToolContext): TMcpRuleScope;
+begin
+  if Assigned(AContext.Adapters.TextChecks) and Assigned(AContext.Workspace) then
+  begin
+    Result := TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
+  end
+  else
+  begin
+    Result := TMcpRuleScope.Checking(nil, TServerSettings.Default, AContext.Root);
+  end;
+end;
+
 function ToolGetMergeRisks(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFailed: Boolean;
 begin
   Result := AContext.Adapters.MergeRisks.Run(QueryOf(AContext, AArguments),
-    TMcpMergeRiskChecks.CheckOf(AContext.Code, AContext.Index), mFailed);
+    TMcpMergeRiskChecks.CheckOf(AContext.Code, AContext.Index, RuleScopeOf(AContext)), mFailed);
   if mFailed then
   begin
     raise EMcpToolError.Create(Result);

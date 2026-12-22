@@ -300,6 +300,13 @@ Compiler errors while typing, without a build.
   - “Check level T rules” turns off only those that need expression types
 - The compiler code in message, column and hover can be hidden.
 
+#### Merge conflicts (#1892)
+
+- When Git or SVN leaves a conflict block in the file (two-way or three-way), Atlas reports one error per block over the whole block (`merge-conflict-marker`) that names both versions, instead of syntax and follow-up errors.
+- Quick fixes: “Take my version”, “Take the other version”, “Take both versions” (own version first, without the base), each one undo step. None of them runs on save or as a bulk fix.
+- Atlas reads the rest of the unit with your own version: outline, hover, completion and the other rules keep working. Formatting waits until the conflict is resolved.
+- `--check` and the MCP tool `get_diagnostics` also report markers in forms (`.dfm`, `.fmx`), includes and project files (`.dproj`, `.groupproj`).
+
 #### Method headers, interfaces, units
 
 - Method headers in the implementation that differ from the declaration
@@ -433,7 +440,7 @@ Compiler errors while typing, without a build.
   - classes, records or interfaces in `Write`/`Read` (like E2054, E2055; quick fix `ToString`)
 - Dispinterface declarations with an ancestor, without a GUID, with method directives such as `stdcall` or with `read`/`write` on properties (like E2228–E2231; quick fixes remove the ancestor or the directive and insert a GUID)
 - Incompatible types in assignment, call, default value and operator (`type-mismatch`, #1369, like E2008, E2009, E2010, E2015, E2033, E2089):
-  - `S := 1` with `S: string`, `'a' + 1`, `div` on `Double`, `not` on a string, an `AnsiString` passed to `var S: string`, `Integer(1.5)` or an event with a different parameter list
+  - `S := 1` with `S: string`, `'a' + 1`, `div` on `Double`, `not` on a string, a record without `class operator` with `= nil`, `<> nil` or `:= nil`, an `AnsiString` passed to `var S: string`, `Integer(1.5)` or an event with a different parameter list
   - only what is certain is reported (no aliases with `{$IFDEF}`, no overloads, no operator overloading)
   - Delphi 13 reports property accessors and `Dispose`/`New` with a length as E2008, so `property-accessor-invalid` and `dynamic-array-misuse` now report that code as well
 - These rules compare types like the compiler (#1324):
@@ -700,6 +707,7 @@ Compiler errors while typing, without a build.
 - **Compiler check after saving** and the messages of the "Build" tab
 - **Check search paths and defines** of the active project (card on the Atlas welcome page)
 - **Gaps in the index (#2993, `index.coverage`, default on):** If a unit from a `uses` clause is missing in the index (not on the search paths, only as `.dcu`, excluded by `index.exclude`, parse error), some rules stay silent there or check only partly (`unresolved-identifier`, `unresolved-type`, `unresolved-attribute`, `overload-resolution`, `type-kind-required`, `xmldoc-mismatch`). The status field shows "Index: 3 units missing" (a click opens "Atlas setup" with the list and reasons), `get_index_coverage` and `AtlasServer --check . --index-coverage` name reason, users and affected rules, `get_diagnostics` and `check_code` append a hint when something is missing for the checked unit
+- **Resolution quality in the status field (#3958, `index.coverage`, default on):** If the index cannot resolve every usage in the project uniquely, the status field shows "Resolution: 96 % of usages unique". A click opens the report per unit in the editor with the most frequent reasons (`with`, Variant, ambiguous overload, generics, inactive branch, missing unit), worst units first. The server counts in the background after building the index and then recounts only changed units, also after a restart; while there is no result yet, the report says so. The line stays away as long as everything is unique
 - **Linter without the IDE:**
   - `AtlasServer.exe --check` for pre-commit hooks and CI
   - as text, JSON or SARIF for GitHub code scanning

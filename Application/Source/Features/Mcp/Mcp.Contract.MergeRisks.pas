@@ -40,6 +40,9 @@ type
     Rule: string;
     Name: string;
     Message: string;
+    /// <summary>Namen aus den Units des Stands, deren Änderung den Befund ausgelöst haben kann, in der Reihenfolge der
+    /// Suche nach dem Commit; leer = Name.</summary>
+    Related: TArray<string>;
   end;
 
   /// <summary>Prüft die Units eines Stands zusammen; False, wenn die Prüfung nicht aussagekräftig ist.</summary>

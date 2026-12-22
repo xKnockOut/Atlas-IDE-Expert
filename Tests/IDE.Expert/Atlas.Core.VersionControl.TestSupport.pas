@@ -6,7 +6,8 @@ interface
 
 uses
   System.SysUtils,
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.VersionControl.Repository.Contract;
 
 const
   cHash1 = '1979e3d795214220705682d5b0b63c8f3b7e66d7';
@@ -18,6 +19,33 @@ const
     'M'#0'A.pas'#0'A'#0'Neu.pas'#0'D'#0'src/B.pas'#0 +
     #$1E'7637c6cf53522335c876c98aef9a32861d4dc147'#0'1761600000'#0'Marco B'#0'ATL-12 Erster Stand'#10#10 +
     'Zweite Zeile'#10#0#10'A'#0'A.pas'#0'A'#0'src/B.pas'#0;
+
+type
+  /// <summary>Prozessläufer-Ersatz: antwortet nach einem Teil der Befehlszeile (erster passender Eintrag), sonst
+  /// leer mit Exit-Code 0.</summary>
+  TVcsPartRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  private
+    FCalls: TArray<string>;
+    FInputs: TArray<string>;
+    FParts: TArray<string>;
+    FAnswers: TArray<TBytes>;
+    FExitCodes: TArray<Integer>;
+    procedure Add(const APart: string; const ABytes: TBytes; AExitCode: Integer);
+  public
+    /// <summary>Ausgabe AText (UTF-8) für Befehlszeilen, die APart enthalten.</summary>
+    procedure Answer(const APart, AText: string); overload;
+    /// <summary>Ausgabe ABytes für Befehlszeilen, die APart enthalten.</summary>
+    procedure Answer(const APart: string; const ABytes: TBytes); overload;
+    /// <summary>Exit-Code 1 für Befehlszeilen, die APart enthalten.</summary>
+    procedure Fail(const APart: string);
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <summary>Befehlszeilen in der Reihenfolge der Aufrufe.</summary>
+    property Calls: TArray<string> read FCalls;
+    /// <summary>Je Aufruf der Inhalt der Datei im letzten Argument (UTF-8), '' ohne Datei.</summary>
+    property Inputs: TArray<string> read FInputs;
+  end;
 
 /// <summary>Wurzel der Arbeitskopie für die Plattform.</summary>
 function Root: string;
@@ -220,7 +248,58 @@ const
 implementation
 
 uses
+  System.IOUtils,
   Atlas.Tests.Files;
+
+{ TVcsPartRunner }
+
+procedure TVcsPartRunner.Add(const APart: string; const ABytes: TBytes; AExitCode: Integer);
+begin
+  FParts := FParts + [APart];
+  SetLength(FAnswers, Length(FAnswers) + 1);
+  FAnswers[High(FAnswers)] := ABytes;
+  FExitCodes := FExitCodes + [AExitCode];
+end;
+
+procedure TVcsPartRunner.Answer(const APart, AText: string);
+begin
+  Add(APart, TEncoding.UTF8.GetBytes(AText), 0);
+end;
+
+procedure TVcsPartRunner.Answer(const APart: string; const ABytes: TBytes);
+begin
+  Add(APart, ABytes, 0);
+end;
+
+procedure TVcsPartRunner.Fail(const APart: string);
+begin
+  Add(APart, nil, 1);
+end;
+
+function TVcsPartRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mIndex: Integer;
+  mLine, mInput: string;
+begin
+  mLine := string.Join(' ', AArguments);
+  mInput := '';
+  if (Length(AArguments) > 0) and FileExists(AArguments[High(AArguments)]) then
+  begin
+    mInput := TEncoding.UTF8.GetString(TFile.ReadAllBytes(AArguments[High(AArguments)]));
+  end;
+  FCalls := FCalls + [mLine];
+  FInputs := FInputs + [mInput];
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, nil);
+  for mIndex := 0 to High(FParts) do
+  begin
+    if Pos(FParts[mIndex], mLine) > 0 then
+    begin
+      Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, FExitCodes[mIndex], FAnswers[mIndex]);
+      Break;
+    end;
+  end;
+end;
 
 function Root: string;
 begin

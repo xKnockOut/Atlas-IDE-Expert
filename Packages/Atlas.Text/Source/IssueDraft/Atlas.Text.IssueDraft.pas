@@ -11,7 +11,10 @@
 /// - Datenschutz: Dateien und Module nur mit Namen (ohne Ordner); die Meldung läuft durch
 ///   TTextAnonymizer.AnonymizePaths mit den Arbeitsbereichen und Benutzer- und Rechnernamen des Aufrufers,
 ///   dieselben Regeln wie für Fehlerberichte (#108).
-/// - Umgebung (Atlas-Version, Delphi, Plattform, Branch, Commit) füllt der Aufrufer; leere Teile entfallen.</remarks>
+/// - Umgebung (Atlas-Version, Delphi, Plattform, Branch, Commit) füllt der Aufrufer; leere Teile entfallen.
+/// - Verweise: Mit LinkRoot und LinkBase wird aus Datei:Zeile eines eigenen Rahmens ein Verweis auf die Zeile im
+///   Repository; ob der Commit dort schon liegt, prüft der Aufrufer (sonst bleibt LinkBase leer).
+/// - StackText: Klasse, Meldung und Stapel ohne Markdown für das Protokollfeld einer Issue-Vorlage.</remarks>
 unit Atlas.Text.IssueDraft;
 
 interface
@@ -65,6 +68,12 @@ type
     Identity: TArray<string>;
     /// <summary>Überschriften und feste Texte englisch statt deutsch.</summary>
     English: Boolean;
+    /// <summary>Wurzel der Arbeitskopie; eigene Rahmen darunter werden mit LinkBase zu Verweisen. '' = ohne.
+    /// </summary>
+    LinkRoot: string;
+    /// <summary>Adresse der Wurzel im Repository zum Commit („https://github.com/o/r/blob/1a2b…/“); '' = ohne
+    /// Verweise.</summary>
+    LinkBase: string;
     /// <summary>Exception und Stapel des Absturz-Threads aus einem gelesenen Bericht; Umgebung leer.</summary>
     class function FromCrash(const AReport: TCrashReport): TIssueDraftInput; static;
     /// <summary>Name, Anzahl und Stapel einer Leckgruppe; Umgebung leer.</summary>
@@ -90,6 +99,12 @@ type
     /// <summary>Zeile mit Atlas-Version, Delphi und Plattform, Branch und Commit (kurz); leere Teile entfallen.
     /// </summary>
     class function Environment(const AInput: TIssueDraftInput): string; static;
+    /// <summary>Klasse bzw. Leck, Meldung und voller Stapel (höchstens cMaxFrames Rahmen) als Text ohne Markdown;
+    /// '' ohne Angaben.</summary>
+    class function StackText(const AInput: TIssueDraftInput): string; static;
+    /// <summary>Markdown des Entwurfs ohne die Vorlage für Schritte, Erwartet und Tatsächlich und ohne Leerzeilen am
+    /// Ende; für Formulare mit eigenen Feldern dafür.</summary>
+    class function Details(const AInput: TIssueDraftInput): string; static;
     /// <summary>Titel und Markdown des Entwurfs.</summary>
     class function Build(const AInput: TIssueDraftInput): TIssueDraft; static;
     /// <summary>Überschrift des Abschnitts ASection mit Vorlage (Schritte: „1. …“, „2. …“), jede Zeile mit
@@ -102,6 +117,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Chars,
+  Atlas.Text.Uris,
   Atlas.Text.Anonymize;
 
 const
@@ -355,21 +371,19 @@ begin
   end;
 end;
 
-/// <summary>Erste Zeile: Klasse bzw. Leck fett, dahinter die anonymisierte Meldung.</summary>
-procedure AppendHead(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
-var
-  mLine: string;
+/// <summary>Erste Zeile: Klasse bzw. Leck zwischen AMark, dahinter die anonymisierte Meldung.</summary>
+function HeadLine(const AInput: TIssueDraftInput; const AMark: string): string;
 begin
-  mLine := '';
+  Result := '';
   if HeadOf(AInput) <> '' then
   begin
-    mLine := '**' + HeadOf(AInput) + '**';
+    Result := AMark + HeadOf(AInput) + AMark;
   end;
-  if (mLine <> '') and (SafeMessage(AInput) <> '') then
+  if (Result <> '') and (SafeMessage(AInput) <> '') then
   begin
-    mLine := mLine + ': ';
+    Result := Result + ': ';
   end;
-  ABuilder.AppendLine(mLine + SafeMessage(AInput)).AppendLine;
+  Result := Result + SafeMessage(AInput);
 end;
 
 /// <summary>Zeile des vollen Stapels: Adresse, Modul, Datei:Zeile, Routine; leere Teile entfallen.</summary>
@@ -385,12 +399,11 @@ begin
   Result := TTextAnonymizer.FenceSafe((Result + ' ' + RoutineOf(AFrame)).Trim);
 end;
 
-/// <summary>Voller Stapel als Codeblock, höchstens TIssueDrafts.cMaxFrames Zeilen.</summary>
-procedure AppendFullStack(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
+/// <summary>Zeilen des vollen Stapels, höchstens TIssueDrafts.cMaxFrames.</summary>
+procedure AppendFrames(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
 var
   mIndex: Integer;
 begin
-  ABuilder.AppendLine(cFence + 'text');
   for mIndex := 0 to High(AInput.Frames) do
   begin
     if mIndex >= TIssueDrafts.cMaxFrames then
@@ -400,18 +413,53 @@ begin
     end;
     ABuilder.AppendLine(FullStackLine(AInput.Frames[mIndex]));
   end;
+end;
+
+/// <summary>Voller Stapel als Codeblock.</summary>
+procedure AppendFullStack(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
+begin
+  ABuilder.AppendLine(cFence + 'text');
+  AppendFrames(ABuilder, AInput);
   ABuilder.AppendLine(cFence);
 end;
 
-/// <summary>Listenpunkt eines eigenen Rahmens: Datei:Zeile als Code, dahinter die Routine.</summary>
-function OwnLine(const AFrame: TCrashFrame): string;
+/// <summary>Adresse der Zeile von AFrame im Repository; '' ohne LinkBase, ohne Zeile oder außerhalb von
+/// LinkRoot.</summary>
+function LinkOf(const AInput: TIssueDraftInput; const AFrame: TCrashFrame): string;
+var
+  mRoot, mFile: string;
 begin
-  Result := '- ';
-  if FileLineOf(AFrame) <> '' then
+  Result := '';
+  if (AInput.LinkBase = '') or (AInput.LinkRoot = '') or (AFrame.Line <= 0) then
   begin
-    Result := Result + '`' + FileLineOf(AFrame) + '` ';
+    Exit;
   end;
-  Result := (Result + RoutineOf(AFrame)).TrimRight;
+  mRoot := AInput.LinkRoot.Replace('\', '/').TrimRight(['/']) + '/';
+  mFile := AFrame.FileName.Replace('\', '/');
+  if mFile.StartsWith(mRoot, True) then
+  begin
+    Result := AInput.LinkBase.TrimRight(['/']) + '/' + TTextUris.PercentEncode(Copy(mFile, Length(mRoot) + 1,
+      MaxInt)) + '#L' + IntToStr(AFrame.Line);
+  end;
+end;
+
+/// <summary>Listenpunkt eines eigenen Rahmens: Datei:Zeile als Code (mit Verweis ins Repository, wenn bekannt),
+/// dahinter die Routine.</summary>
+function OwnLine(const AInput: TIssueDraftInput; const AFrame: TCrashFrame): string;
+var
+  mPlace: string;
+begin
+  mPlace := FileLineOf(AFrame);
+  if mPlace <> '' then
+  begin
+    mPlace := '`' + mPlace + '`';
+    if LinkOf(AInput, AFrame) <> '' then
+    begin
+      mPlace := '[' + mPlace + '](' + LinkOf(AInput, AFrame) + ')';
+    end;
+    mPlace := mPlace + ' ';
+  end;
+  Result := ('- ' + mPlace + RoutineOf(AFrame)).TrimRight;
 end;
 
 /// <summary>Eigene Rahmen als Liste und der volle Stapel eingeklappt; ohne eigene Rahmen der volle Stapel offen.
@@ -436,7 +484,7 @@ begin
   ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.OwnStack));
   for mFrame in mOwn do
   begin
-    ABuilder.AppendLine(OwnLine(mFrame));
+    ABuilder.AppendLine(OwnLine(AInput, mFrame));
   end;
   ABuilder.AppendLine;
   ABuilder.AppendLine(Format(Say(AInput, TIssueDraftTextId.FullStack), [Length(AInput.Frames)])).AppendLine;
@@ -496,6 +544,35 @@ begin
   end;
 end;
 
+class function TIssueDrafts.StackText(const AInput: TIssueDraftInput): string;
+var
+  mBuilder: TStringBuilder;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.AppendLine(HeadLine(AInput, ''));
+    AppendFrames(mBuilder, AInput);
+    Result := mBuilder.ToString.Trim;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+class function TIssueDrafts.Details(const AInput: TIssueDraftInput): string;
+var
+  mBuilder: TStringBuilder;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.AppendLine(HeadLine(AInput, '**')).AppendLine;
+    AppendStacks(mBuilder, AInput);
+    mBuilder.Append(Environment(AInput));
+    Result := mBuilder.ToString.TrimRight;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
 class function TIssueDrafts.Build(const AInput: TIssueDraftInput): TIssueDraft;
 var
   mBuilder: TStringBuilder;
@@ -503,12 +580,7 @@ begin
   Result.Title := Title(AInput);
   mBuilder := TStringBuilder.Create;
   try
-    AppendHead(mBuilder, AInput);
-    AppendStacks(mBuilder, AInput);
-    if Environment(AInput) <> '' then
-    begin
-      mBuilder.AppendLine(Environment(AInput)).AppendLine;
-    end;
+    mBuilder.AppendLine(Details(AInput)).AppendLine;
     AppendSteps(mBuilder, AInput);
     Result.Markdown := mBuilder.ToString;
   finally

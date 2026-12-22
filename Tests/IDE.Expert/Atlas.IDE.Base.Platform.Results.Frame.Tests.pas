@@ -53,6 +53,10 @@ type
     procedure GroupsSelectionAndActions;
     [Test]
     procedure ReleaseDropsActions;
+    /// <summary>#3334: Weitere Einträge der Liste stehen zwischen Bearbeiten und Löschen und gelten der Auswahl.
+    /// </summary>
+    [Test]
+    procedure ExtraMenuEntriesFollowSelection;
   end;
 
 implementation
@@ -518,6 +522,58 @@ begin
     mHost.Free;
   end;
   mCount := nil;
+end;
+
+procedure TAtlasResultsFrameItemsTests.ExtraMenuEntriesFollowSelection;
+var
+  mHost: TForm;
+  mFrame: TAtlasResultsFrame;
+  mList: TAtlasResultsItemList;
+  mRun: string;
+  mBase, mEdit: Integer;
+begin
+  mRun := '';
+  mList := Notes(nil, nil);
+  mList.Menu :=
+    function(const AItemId: string): TArray<TAtlasResultsItemCommand>
+    begin
+      Result := nil;
+      if AItemId = 'n3' then
+      begin
+        SetLength(Result, 1);
+        Result[0] := TAtlasResultsItemCommand.Make('Anheften',
+          procedure(const AId: string)
+          begin
+            mRun := mRun + AId + ' ';
+          end);
+      end;
+    end;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasResultsFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Items.Show(mList);
+    mBase := mFrame.Menu.Items.Count;
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.AreEqual(mBase, Integer(mFrame.Menu.Items.Count), 'n2 hat keine weiteren Einträge');
+    mFrame.Tree.Selected := mFrame.Tree.Items[4];
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.AreEqual(mBase + 3, Integer(mFrame.Menu.Items.Count), 'zwei Trennlinien, ein Eintrag; nicht doppelt');
+    mEdit := mFrame.Menu.Items.IndexOf(mFrame.Menu.Items.Find('Bearbeiten'));
+    Assert.AreEqual('Anheften', mFrame.Menu.Items[mEdit + 2].Caption);
+    Assert.AreEqual('Löschen', mFrame.Menu.Items[mEdit + 4].Caption);
+    mFrame.Menu.Items[mEdit + 2].Click;
+    Assert.AreEqual('n3 ', mRun);
+    mFrame.Items.Release('notes');
+    mFrame.Menu.Items[mEdit + 2].Click;
+    Assert.AreEqual('n3 ', mRun, 'nach Release keine Aktion mehr');
+    mFrame.Menu.OnPopup(mFrame.Menu);
+    Assert.AreEqual(mBase, Integer(mFrame.Menu.Items.Count));
+  finally
+    mHost.Free;
+  end;
+  mList := Default(TAtlasResultsItemList);
 end;
 
 initialization
