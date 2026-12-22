@@ -61,6 +61,7 @@ type
   public
     /// <summary>Gruppiert ARows (Spalten AColumns) nach der Spalte AField ohne Groß-/Kleinschreibung.</summary>
     constructor Create(const AColumns: TArray<string>; const ARows: TArray<TQueryRow>; const AField: string);
+    /// <summary>Gibt die Gruppen frei.</summary>
     destructor Destroy; override;
     /// <summary>Eine Zeile je Wert in Reihenfolge des ersten Auftretens, Beispiel ist die erste Zeile der Gruppe.
     /// </summary>

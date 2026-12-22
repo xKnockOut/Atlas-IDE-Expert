@@ -51,6 +51,7 @@ type
     FileName: string;
     /// <summary>Pfad relativ zur Wurzel der Abfrage mit "/".</summary>
     Path: string;
+    /// <summary>Bereich der Stelle in der Datei.</summary>
     Range: TTextRange;
     /// <summary>Fundstelle aus der Spalte example, sonst der qualifizierte Name des Elements.</summary>
     Text: string;

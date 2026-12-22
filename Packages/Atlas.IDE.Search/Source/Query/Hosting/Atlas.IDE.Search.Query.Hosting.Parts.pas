@@ -180,6 +180,7 @@ type
     procedure ColClick(Field: TListColumn); override;
     procedure DblClick; override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    /// <summary>Ein Klick auf den Pfeil einer Gruppe klappt sie auf bzw. zu.</summary>
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     /// <summary>Legt die Ergebnisliste in AParent an; Sortierung zu Beginn die des Servers.</summary>

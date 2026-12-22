@@ -32,6 +32,7 @@ type
     Path: string;
     /// <summary>1-basiert.</summary>
     Line: Integer;
+    /// <summary>Spalte, 1-basiert.</summary>
     Character: Integer;
     /// <summary>Anweisung bzw. Name an der Stelle.</summary>
     Text: string;
