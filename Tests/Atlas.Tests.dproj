@@ -1634,7 +1634,9 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Contract.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Popup.Accessibility.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Window.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ControlLocks.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WndProcHook.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.ControlLocks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Controls.WndProcHook.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Draw.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow.pas"/>
