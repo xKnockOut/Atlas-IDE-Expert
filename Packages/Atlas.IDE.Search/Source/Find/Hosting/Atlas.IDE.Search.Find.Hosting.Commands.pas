@@ -62,6 +62,8 @@
 /// Trefferlisten festhalten (#2292): Knopf „Festhalten“ und keys.searchKeepResults in der Leiste,
 /// Befehle KeepResults und ShowKeptResults; „In die Suchleiste“ öffnet die Leiste mit der Suche der Liste
 /// (ShowQuery). Verwaltung und Menü in .Keep.
+/// Suche im Verlauf (#2289): Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“, Knopf „Zuletzt entfernt“; Lauf und
+/// Liste in .VcsHistory.
 /// Alle Treffer markieren (#2284): Knopf „Alle markieren“ und keys.searchSelectAll in der Leiste, Befehl SelectAll;
 /// stehen die Marken, schließt die Leiste und der Editor hat den Fokus. Gerechnet wird in .Stepping.
 /// Aufteilung: Zustand in Atlas.IDE.Search.Find.Hosting.Session, Editorzugriff in .Editor,
@@ -190,8 +192,8 @@ uses
   Atlas.IDE.Search.Find.Hosting.HistoryFile,
   Atlas.IDE.Search.Find.Hosting.Editor,
   Atlas.IDE.Search.Find.Hosting.Session,
-  Atlas.IDE.Search.Find.Hosting.Counter,
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Search.Find.Hosting.VcsHistory,
   Atlas.IDE.Search.Find.Hosting.Stepping,
   Atlas.IDE.Search.Find.Hosting.Replacing,
   Atlas.IDE.Search.Find.Hosting.Keep,
@@ -413,6 +415,8 @@ begin
     mSettings.SearchFileMasks);
   Result.PreserveCase := mSettings.SearchPreserveCase;
   Result.Value := mSettings.SearchValue;
+  // Die Commits stehen nur im Reiter „Atlas-Suche“ (#2289).
+  Result.VcsHistory := mSettings.SearchHistoryVcs and mSettings.SearchResultsInMessages;
   Result.RegexSnippets := mSettings.SearchRegexSnippets;
 end;
 
@@ -437,6 +441,37 @@ begin
         FEnteredAt := TThread.GetTickCount64;
       end;
     end;
+end;
+
+/// <summary>Verbindet Ersetzen, Auswahl, Vorschau und „Abbrechen“ der Leiste ABar.</summary>
+procedure WireReplace(ABar: TAtlasSearchBar);
+begin
+  ABar.Events.OnReplace := Guarded(ABar,
+    procedure
+    begin
+      TAtlasIdeSearchReplacing.Replace;
+    end);
+  ABar.Events.OnReplaceAll := Guarded(ABar,
+    procedure
+    begin
+      TAtlasIdeSearchReplacing.ReplaceAll;
+    end);
+  ABar.Events.OnChoose := Guarded(ABar,
+    procedure
+    begin
+      TAtlasIdeSearchReplacing.Choose;
+    end);
+  ABar.Events.OnCancel := Guarded(ABar,
+    procedure
+    begin
+      TAtlasIdeSearchReplacing.Cancel;
+      TAtlasIdeSearchVcsHistory.Cancel;
+    end);
+  ABar.Events.OnReplaceShown := Guarded(ABar,
+    procedure
+    begin
+      TAtlasIdeSearchReplacing.ShowPreview;
+    end);
 end;
 
 /// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable.</summary>
@@ -469,31 +504,12 @@ begin
       TAtlasIdeSearchKeep.KeepCurrent;
     end);
   mBar.Events.OnClose := Guarded(mBar, CloseBar);
-  mBar.Events.OnReplace := Guarded(mBar,
+  mBar.Events.OnLastRemoved := Guarded(mBar,
     procedure
     begin
-      TAtlasIdeSearchReplacing.Replace;
+      TAtlasIdeSearchVcsHistory.ShowLastRemoved;
     end);
-  mBar.Events.OnReplaceAll := Guarded(mBar,
-    procedure
-    begin
-      TAtlasIdeSearchReplacing.ReplaceAll;
-    end);
-  mBar.Events.OnChoose := Guarded(mBar,
-    procedure
-    begin
-      TAtlasIdeSearchReplacing.Choose;
-    end);
-  mBar.Events.OnCancel := Guarded(mBar,
-    procedure
-    begin
-      TAtlasIdeSearchReplacing.Cancel;
-    end);
-  mBar.Events.OnReplaceShown := Guarded(mBar,
-    procedure
-    begin
-      TAtlasIdeSearchCounter.Preview;
-    end);
+  WireReplace(mBar);
   mBar.Events.OnControlEnter := ControlEntered(mBar);
   // Verlauf und Teile nach den Einstellungen (#893); Platz und Farben setzt Place über den Host (#1248).
   mBar.SetHistories(TAtlasIdeSearchSession.Histories.Search, TAtlasIdeSearchSession.Histories.Replace,
@@ -555,6 +571,7 @@ begin
   begin
     TAtlasIdeSearchAcrossFiles.Drop;
   end;
+  TAtlasIdeSearchVcsHistory.Drop;
   mBar.Visible := False;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchSession.Repaint;
@@ -712,7 +729,9 @@ begin
   TAtlasIdeSearchKeep.Uninstall;
   // Erst die Suche über Dateien beenden (wartet auf den Thread), dann das Fenster und die Leisten.
   TAtlasIdeSearchAcrossFiles.Drop;
-  // Treffer in Formulardateien sind Meldungen dieses Moduls (#2291): nicht über das Abmelden hinaus (Regel 3).
+  TAtlasIdeSearchVcsHistory.Drop;
+  // Treffer in Formulardateien (#2291) und Commits (#2289) sind Meldungen dieses Moduls: nicht über das Abmelden
+  // hinaus (Regel 3).
   TAtlasIdeSearchMessages.Clear;
   TAtlasIdeSearchReplaceWindow.Release;
   FreeAndNil(FHost);
@@ -754,6 +773,10 @@ begin
   if not TAtlasSettings.Current.SearchMultiFile then
   begin
     TAtlasIdeSearchAcrossFiles.Drop;
+  end;
+  if not TAtlasSettings.Current.SearchHistoryVcs or not mListed then
+  begin
+    TAtlasIdeSearchVcsHistory.Drop;
   end;
   // search.keptResults verkleinert oder aus (#2292).
   TAtlasIdeSearchKeep.ApplySettings;

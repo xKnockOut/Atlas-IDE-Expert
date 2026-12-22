@@ -9,6 +9,7 @@ unit Atlas.Common.JsonRpc.CurrentRequest;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Common.JsonRpc.Contract;
 
 type
@@ -20,6 +21,9 @@ type
     class procedure Leave(APrevious: Pointer); static;
     /// <summary>Token der laufenden Anfrage; nil außerhalb eines Handlers.</summary>
     class function Token: IJsonRpcCancellationToken; static;
+    /// <summary>Ist die Anfrage abgebrochen, die beim Aufruf dieser Funktion läuft? Hält ihr Token fest und gilt
+    /// damit in jedem Thread; außerhalb eines Handlers immer False.</summary>
+    class function Cancelled: TFunc<Boolean>; static;
     /// <summary>Löst EJsonRpcRequestCancelled (bzw. EJsonRpcContentModified) aus, wenn die laufende Anfrage
     /// abgebrochen ist; außerhalb eines Handlers nichts.</summary>
     class procedure ThrowIfCancellationRequested; static;
@@ -48,6 +52,18 @@ end;
 class function TJsonRpcCurrentRequest.Token: IJsonRpcCancellationToken;
 begin
   Result := IJsonRpcCancellationToken(Current);
+end;
+
+class function TJsonRpcCurrentRequest.Cancelled: TFunc<Boolean>;
+var
+  mActive: IJsonRpcCancellationToken;
+begin
+  mActive := Token;
+  Result :=
+    function: Boolean
+    begin
+      Result := (mActive <> nil) and mActive.IsCancellationRequested;
+    end;
 end;
 
 class procedure TJsonRpcCurrentRequest.ThrowIfCancellationRequested;

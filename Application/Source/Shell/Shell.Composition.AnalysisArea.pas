@@ -12,6 +12,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.History.Contract,
   Lsp.SignatureHelp,
   Lsp.SyntaxDiagnostics,
   Atlas.Common.Semantics.Impact,
@@ -73,6 +74,8 @@ type
     function MeaningSynonyms(AUri: string): TArray<string>;
     /// <summary>deployment.required der Einstellungen zu AProjectFile (#2659) als JSON-Objekt-Text.</summary>
     function RequiredFiles(const AProjectFile: string): string;
+    /// <summary>Git bzw. SVN zu AFileName nach vcs.* ihrer Einstellungen (#2289); False mit AError ohne.</summary>
+    function HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs; out AError: string): Boolean;
     /// <summary>Dienste für die Baselines.</summary>
     function BaselineServices: TShellBaselineServices;
     /// <summary>Dienste für die betroffenen Tests.</summary>
@@ -103,6 +106,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
+  Core.SymbolHistory,
   Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
@@ -216,6 +220,14 @@ begin
   Result.ReadText := ReadText;
   Result.MeaningSynonyms := MeaningSynonyms;
   Result.RequiredFiles := RequiredFiles;
+  Result.HistorySource := HistoryVcs;
+end;
+
+function TShellAnalysisArea.HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs;
+  out AError: string): Boolean;
+begin
+  Result := TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
+    FCore.Settings.SettingsFor(AFileName), AVcs, AError);
 end;
 
 function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;

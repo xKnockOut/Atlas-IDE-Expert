@@ -23,6 +23,8 @@ type
     class procedure ReplaceChosen; static;
     /// <summary>Bricht eine laufende Suche über Dateien ab.</summary>
     class procedure Cancel; static;
+    /// <summary>Vorschau der Ersetzung in der Leiste, sobald das Feld „Ersetzen“ erscheint.</summary>
+    class procedure ShowPreview; static;
   end;
 
 implementation
@@ -93,7 +95,7 @@ begin
   end;
 end;
 
-/// <summary>Leiste offen, Editor da, Suche gültig (nach Sync).</summary>
+/// <summary>Leiste offen, Editor da, Suche gültig (nach Sync) und nicht im Verlauf.</summary>
 function Ready(out AView: IOTAEditView): Boolean;
 begin
   TAtlasIdeSearchSession.SaveHistories;
@@ -104,6 +106,12 @@ begin
   end;
   TAtlasIdeSearchSteps.Sync(False);
   Result := not TAtlasIdeSearchSession.Bar.HasError and not TAtlasIdeSearchSession.Last.IsEmpty;
+  // Im Verlauf (#2289) gibt es nichts zu ersetzen; die Treffer von heute sind dort nur zum Vergleich markiert.
+  if Result and FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope) then
+  begin
+    TAtlasIdeSearchSession.Notice(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryNoReplace));
+    Result := False;
+  end;
 end;
 
 /// <summary>Schreibgeschützter Puffer: melden und True.</summary>
@@ -401,6 +409,11 @@ begin
     TAtlasIdeSearchAcrossFiles.Schedule;
   end;
   TAtlasIdeSearchCounter.Update;
+end;
+
+class procedure TAtlasIdeSearchReplacing.ShowPreview;
+begin
+  TAtlasIdeSearchCounter.Preview;
 end;
 
 class procedure TAtlasIdeSearchReplacing.Cancel;

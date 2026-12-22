@@ -938,6 +938,7 @@ uses
   Lsp.Metrics in 'Source\Features\Lsp\Lsp.Metrics.pas',
   Lsp.UnitRelations in 'Source\Features\Lsp\Lsp.UnitRelations.pas',
   Lsp.GroupOrder in 'Source\Features\Lsp\Lsp.GroupOrder.pas',
+  Lsp.HistorySearch in 'Source\Features\Lsp\Lsp.HistorySearch.pas',
   Lsp.BuildFingerprint in 'Source\Features\Lsp\Lsp.BuildFingerprint.pas',
   Lsp.GroupAffected in 'Source\Features\Lsp\Lsp.GroupAffected.pas',
   Lsp.BuildSnapshots in 'Source\Features\Lsp\Lsp.BuildSnapshots.pas',

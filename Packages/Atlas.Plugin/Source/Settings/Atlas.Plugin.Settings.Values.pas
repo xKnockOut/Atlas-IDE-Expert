@@ -489,6 +489,10 @@ type
     /// </summary>
     property SearchValueSystemColors: Boolean read FEditorNavigation.SearchValueSystemColors
       write FEditorNavigation.SearchValueSystemColors;
+    /// <summary>Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“ in der Suchleiste (#2289, search.history.vcs). Vorgabe
+    /// an.</summary>
+    property SearchHistoryVcs: Boolean read FEditorNavigation.SearchHistoryVcs
+      write FEditorNavigation.SearchHistoryVcs;
     /// <summary>Suche nach Bedeutung in der Befehlspalette mit „?“ (#2294, search.meaning). Vorgabe an.</summary>
     property SearchMeaning: Boolean read FEditorNavigation.SearchMeaning write FEditorNavigation.SearchMeaning;
     /// <summary>Befehl „Herkunft einer Ausgabe“ (#2613, search.output). Vorgabe an.</summary>

@@ -1208,6 +1208,7 @@ Lsp.ValueSearch.Tests
 Lsp.ConstantValue.Tests
 Lsp.LoadedLibraries.Tests
 Lsp.MeaningSearch.Tests
+Lsp.HistorySearch.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
@@ -2306,6 +2307,7 @@ Atlas.IDE.Search.Find.ValueHits.Tests
 Atlas.IDE.Search.Meaning.Answer.Tests
 Atlas.IDE.Search.OutputSource.Answer.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
+Atlas.IDE.Search.Find.VcsHistory.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
 Atlas.IDE.Search.Find.Contract.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
