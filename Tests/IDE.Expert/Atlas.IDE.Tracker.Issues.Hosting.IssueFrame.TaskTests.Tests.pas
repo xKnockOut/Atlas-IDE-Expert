@@ -96,7 +96,7 @@ end;
 procedure TAtlasIssueTaskTestsTests.Log(const ARequest: TAtlasChecklistTestRequest);
 begin
   FLog := FLog + Trim(GetEnumName(TypeInfo(TAtlasChecklistTestWish), Ord(ARequest.Wish)) + ' ' +
-    ARequest.ItemText + ' ' + ARequest.Test) + ';';
+    ARequest.Item.Text + ' ' + ARequest.Test) + ';';
 end;
 
 procedure TAtlasIssueTaskTestsTests.MarkWithoutTestPicks;
