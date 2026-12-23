@@ -148,6 +148,8 @@ procedure ShowNoArea(const AQuery: TAtlasSearchQuery);
 begin
   TAtlasIdeSearchSession.Last := AQuery;
   TAtlasIdeSearchSession.Last.Area := TAtlasSearchArea.Create(0, 0, 0, 0);
+  // Auch ohne Bereich eine andere Suche: Sie beendet die im Verlauf (#2289), sonst schriebe diese weiter in den Zähler.
+  TAtlasIdeSearchVcsHistory.Follow;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchSession.Repaint;
   if AQuery.Scope = TAtlasSearchScope.Method then
@@ -199,6 +201,7 @@ begin
     if mChanged then
     begin
       TAtlasIdeSearchSession.Last.FileName := AView.Buffer.FileName;
+      TAtlasIdeSearchVcsHistory.Follow;
       TAtlasIdeSearchSession.Repaint;
     end;
   end;
