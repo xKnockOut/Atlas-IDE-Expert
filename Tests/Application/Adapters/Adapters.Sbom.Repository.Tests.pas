@@ -12,8 +12,8 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-  /// <summary>Antwortet je Aufruf nach den Argumenten hinter den festen Optionen ("rev-parse --show-toplevel"); merkt
-  /// sich die Aufrufe.</summary>
+  /// <summary>Antwortet je Aufruf nach den Argumenten ("rev-parse --show-toplevel"), bei git ohne die festen Optionen;
+  /// merkt sich die Aufrufe.</summary>
   TScriptedRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public
     Answers: TDictionary<string, TAtlasVcsRunResult>;
@@ -93,7 +93,7 @@ function TScriptedRunner.Run(const AExecutable: string; const AArguments: TArray
 var
   mKey: string;
 begin
-  mKey := string.Join(' ', Copy(AArguments, Length(TGitCalls.FixedOptions), MaxInt));
+  mKey := string.Join(' ', AArguments).Replace(string.Join(' ', TGitCalls.FixedOptions) + ' ', '');
   Calls.Add(AExecutable + ': ' + mKey);
   LastTimeout := ATimeoutMs;
   LastDirectory := AWorkingDir;

@@ -309,7 +309,7 @@ begin
   try
     mRun := TLimitedRuns.Run(FProcess, mRequest, mLimits);
   except
-    // git bzw. svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
+    // svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
     on E: ECompilerError do
     begin
       Exception.RaiseOuterException(EVcsChanges.CreateFor(TVcsFailure.ToolMissing, E.Message));

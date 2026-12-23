@@ -80,6 +80,10 @@ type
     procedure SvnComparesWithRevision;
     [Test]
     procedure SvnUsesDetectedPath;
+    /// <summary>svn, das nicht startet oder länger läuft als das Zeitlimit, kommt mit dem Grund als EVcsChanges;
+    /// beendet der Server den Lauf, bleibt es beim Abbruch.</summary>
+    [Test]
+    procedure SvnWithoutResultNamesTheReason;
     [Test]
     procedure FindProgramKeepsUnknownName;
     /// <summary>#2405: Basis „letzte N Tage“.</summary>
@@ -124,6 +128,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.StrUtils,
+  System.SyncObjs,
   System.Generics.Collections,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
@@ -172,6 +177,62 @@ type
     /// <summary>Programm genau wie übergeben, mit Pfad.</summary>
     property Executables: TList<string> read FExecutables;
   end;
+
+  /// <summary>Art der Ausnahme, mit der ein Lauf scheitert.</summary>
+  ECompilerErrorClass = class of ECompilerError;
+
+  /// <summary>svn, das kein Ergebnis liefert: Der Lauf scheitert sofort oder endet erst mit Cancel.</summary>
+  TStuckProcess = class(TInterfacedObject, ICompilerProcess)
+  private
+    /// <summary>Ausnahme jedes Laufs; nil = der Lauf wartet auf Cancel.</summary>
+    FError: ECompilerErrorClass;
+    /// <summary>Gesetzt durch Cancel.</summary>
+    FCancelled: TEvent;
+  public
+    /// <summary>Scheitert mit AError; nil = wartet auf Cancel.</summary>
+    constructor Create(AError: ECompilerErrorClass);
+    /// <summary>Gibt das Ereignis frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Löst die Ausnahme aus, ohne sie nach Cancel (höchstens 30 s) ECompilerCancelled.</summary>
+    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <summary>Beendet Run.</summary>
+    procedure Cancel;
+  end;
+
+{ TStuckProcess }
+
+constructor TStuckProcess.Create(AError: ECompilerErrorClass);
+begin
+  inherited Create;
+  FError := AError;
+  FCancelled := TEvent.Create(nil, True, False, '');
+end;
+
+destructor TStuckProcess.Destroy;
+begin
+  FCancelled.Free;
+  inherited Destroy;
+end;
+
+function TStuckProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+const
+  cPatienceMs = 30000;
+begin
+  Result := 0;
+  if FError <> nil then
+  begin
+    raise FError.Create('svn startet nicht');
+  end;
+  if FCancelled.WaitFor(cPatienceMs) = wrSignaled then
+  begin
+    raise ECompilerCancelled.Create('abgebrochen');
+  end;
+end;
+
+procedure TStuckProcess.Cancel;
+begin
+  FCancelled.SetEvent;
+end;
 
 { TFakeProcess }
 
@@ -874,6 +935,36 @@ begin
     mChanges.Free;
   end;
   mWorkingCopy := Default(TAtlasVcsWorkingCopy);
+end;
+
+/// <summary>Meldung von Load, wenn svn mit AError scheitert (nil = hängt) und das Zeitlimit ATimeoutMs gilt.</summary>
+function SvnLoadError(const AFolder: string; AError: ECompilerErrorClass; ATimeoutMs: Cardinal): string;
+var
+  mAccess: TCoreVcsAccess;
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+  mChanges: TSvnChanges;
+begin
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess.Process := TStuckProcess.Create(AError);
+  mWorkingCopy.Kind := TAtlasVcsKind.Svn;
+  mWorkingCopy.Root := AFolder;
+  mChanges := TSvnChanges.Create(mAccess, AFolder, mWorkingCopy, 'svn', ATimeoutMs);
+  try
+    Result := LoadError(mChanges, '7', False);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.SvnWithoutResultNamesTheReason;
+begin
+  Assert.AreEqual('svn startet nicht', SvnLoadError(FFolder, ECompilerError, 60000));
+  Assert.Contains(SvnLoadError(FFolder, nil, 200), 'vcs.timeoutSeconds');
+  Assert.WillRaise(
+    procedure
+    begin
+      SvnLoadError(FFolder, ECompilerCancelled, 60000);
+    end, ECompilerCancelled);
 end;
 
 procedure TCoreVcsChangesTests.FindProgramKeepsUnknownName;
