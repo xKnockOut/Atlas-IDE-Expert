@@ -42,7 +42,8 @@ type
     function Commit(const AMessage: string): string;
     /// <summary>Setzt origin/ABranch auf den ausgecheckten Stand, wie nach git push.</summary>
     procedure Publish(const ABranch: string);
-    /// <summary>Die CI erzeugt auf Prepare noch einmal: Prepare ist danach weiter als der Abzweig von feature.</summary>
+    /// <summary>Die CI erzeugt auf Prepare noch einmal: Prepare ist danach weiter als der Abzweig von feature.
+    /// </summary>
     procedure AdvancePrepare;
     /// <summary>Zugang mit echtem git; der Prüflauf je Package meldet keine Treffer.</summary>
     function Host: TCheckCiHost;
