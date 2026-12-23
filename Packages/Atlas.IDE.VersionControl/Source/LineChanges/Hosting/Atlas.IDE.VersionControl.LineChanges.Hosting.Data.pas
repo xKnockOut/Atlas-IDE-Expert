@@ -189,6 +189,9 @@ type
     function Track(const AView: IOTAEditView; AGutterOn, ABlameOn: Boolean): Boolean;
     /// <summary>Gehört der letzte Vergleich zum Text im Puffer?</summary>
     function Fresh: Boolean;
+    /// <summary>Gibt es zum Text, der jetzt im Editor steht, noch keinen fertigen Vergleich? Anders als Fresh liest das
+    /// den Puffer selbst und sieht auch eine Änderung seit dem letzten Takt.</summary>
+    function Outdated: Boolean;
     /// <summary>Läuft der Vergleich zum selben Text neu? Bis er fertig ist, stehen die Blöcke noch dort.</summary>
     function Pending: Boolean;
     /// <summary>Text der Randanzeige für Pufferzeile ABufferLine; AEntry: Eintrag von blame (-1 ohne), AUnsaved:
@@ -591,6 +594,20 @@ end;
 function TAtlasIdeLineChangesData.Fresh: Boolean;
 begin
   Result := FHooks.Plan.Fresh(FHead.Ok, FDiff.UsableText, FText, FDiff.Lines <> nil);
+end;
+
+function TAtlasIdeLineChangesData.Outdated: Boolean;
+var
+  mView: IOTAEditView;
+begin
+  if not FHead.Ok then
+  begin
+    Result := FHead.Loading;
+    Exit;
+  end;
+  mView := TAtlasEditorBuffer.TopView;
+  Result := (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or
+    not FHooks.Plan.Fresh(True, FDiff.UsableText, TAtlasEditorBuffer.Text(mView.Buffer), FDiff.Lines <> nil);
 end;
 
 function TAtlasIdeLineChangesData.Pending: Boolean;

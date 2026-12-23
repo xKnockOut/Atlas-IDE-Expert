@@ -82,6 +82,8 @@ type
     procedure Want;
     /// <summary>Ist Laden vorgemerkt und läuft gerade keins?</summary>
     function Due: Boolean;
+    /// <summary>Ist das Laden vorgemerkt oder läuft es?</summary>
+    function Loading: Boolean;
     /// <summary>Ist der Stand zur Zeit ANow (TThread.GetTickCount64) so alt, dass die Basis im System AKind sich
     /// inzwischen bewegt haben kann?</summary>
     function Aged(AKind: TAtlasVcsKind; ANow: UInt64): Boolean;
@@ -196,6 +198,11 @@ begin
   Result := FWanted and not FBusy;
 end;
 
+function TAtlasLineHead.Loading: Boolean;
+begin
+  Result := FWanted or FBusy;
+end;
+
 function TAtlasLineHead.IsWorkingCopy: Boolean;
 begin
   Result := (FBase <> '') and (TAtlasVcsBase.FromText(FBase).Kind = TAtlasVcsBaseKind.WorkingCopy);
@@ -225,7 +232,7 @@ begin
   mSources := FSources;
   mBase := mSources.Comparison.Current;
   mMainBranch := mSources.Comparison.MainBranch;
-  mWithIndex := (mBase.Kind = TAtlasVcsBaseKind.WorkingCopy) and mSources.Staging.Enabled;
+  mWithIndex := mSources.Staging.Enabled;
   // Erst jetzt: Scheitert das Lesen der Wahl, bliebe der Stand sonst für immer beschäftigt.
   FWanted := False;
   FBusy := True;
@@ -240,7 +247,9 @@ begin
     begin
       mRead.Stand := mSources.Comparison.Read(mVcs, mFileName, mBase, mMainBranch);
       mRead.Lines := LinesOf(mRead.Stand.Content);
-      mRead.HasIndex := mWithIndex and (mRead.Stand.Outcome = TAtlasVcsOutcome.Ok) and
+      // Gibt es die gewählte Basis nicht, vergleichen die Marken ebenfalls mit der Arbeitskopie.
+      mRead.HasIndex := mWithIndex and ((mBase.Kind = TAtlasVcsBaseKind.WorkingCopy) or mRead.Stand.Fallback) and
+        (mRead.Stand.Outcome = TAtlasVcsOutcome.Ok) and
         mSources.Staging.StagedContent(mVcs, mFileName, mStaged);
       if mRead.HasIndex then
       begin

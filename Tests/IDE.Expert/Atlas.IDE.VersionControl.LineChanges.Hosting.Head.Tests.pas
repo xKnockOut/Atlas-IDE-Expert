@@ -72,6 +72,10 @@ type
     [TestCase('OtherBase', 'branch:develop,True,True,')]
     procedure StagedLinesOnlyForTheWorkingCopy(const ABase: string; AEnabled, AStaged: Boolean;
       const AExpected: string);
+    /// <summary>Gibt es die gewählte Basis nicht, vergleichen die Marken mit der Arbeitskopie: Auch dann gehört der
+    /// Staging-Bereich dazu.</summary>
+    [Test]
+    procedure FallbackReadsStagedLines;
     [Test]
     procedure ChangedStagingAreaIsReported;
   end;
@@ -328,9 +332,12 @@ end;
 procedure TAtlasLineHeadTests.LoadsOnlyWhenWantedAndIdle;
 begin
   Assert.IsFalse(FHead.Due, 'nichts vorgemerkt');
+  Assert.IsFalse(FHead.Loading, 'nichts vorgemerkt');
   FHead.Want;
   Assert.IsTrue(FHead.Due);
+  Assert.IsTrue(FHead.Loading, 'vorgemerkt');
   Load;
+  Assert.IsTrue(FHead.Loading, 'läuft');
   FHead.Want;
   Assert.IsFalse(FHead.Due, 'läuft noch');
   Finish;
@@ -397,6 +404,16 @@ begin
   Assert.AreEqual(AExpected, string.Join('|', FHead.IndexLines));
   FHead.Reset;
   Assert.IsFalse(FHead.HasIndex, 'nach Reset');
+end;
+
+procedure TAtlasLineHeadTests.FallbackReadsStagedLines;
+begin
+  FStand.Fallback := True;
+  FStagedContent := TEncoding.UTF8.GetBytes('eins');
+  Load;
+  Finish;
+  Assert.IsTrue(FHead.HasIndex);
+  Assert.AreEqual('eins', string.Join('|', FHead.IndexLines));
 end;
 
 procedure TAtlasLineHeadTests.ChangedStagingAreaIsReported;
