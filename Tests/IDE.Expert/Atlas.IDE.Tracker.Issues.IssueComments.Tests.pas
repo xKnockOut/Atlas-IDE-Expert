@@ -173,6 +173,10 @@ type
     [TestCase('mit Editor', 'True')]
     [TestCase('ohne Editor', 'False')]
     procedure MovedTextKeepsItsGroup(AEditor: Boolean);
+    /// <summary>Der umgezogene Text wartet als Entwurf, während ein anderes Issue gezeigt wird: Danach geht er noch
+    /// an seine Gruppe.</summary>
+    [Test]
+    procedure MovedDraftKeepsItsGroup;
     /// <summary>Nach dem Wiederöffnen neu gewählt: Diese Wahl gilt wie jede andere auch nach dem Senden.</summary>
     [Test]
     procedure NewChoiceForKeptTextStays;
@@ -796,6 +800,26 @@ begin
   Assert.AreEqual('Team B', Choice.Audience.Group.Name, 'die Wahl im alten Projekt bleibt');
   Move('WEB-2', '');
   Assert.IsFalse(Choice.Audience.Limited, 'ohne Text');
+end;
+
+procedure TAtlasIssueAudienceTests.MovedDraftKeepsItsGroup;
+begin
+  UseCommentEditor;
+  FDefault := '';
+  ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+  Choice.Select(1);
+  View.Memo := 'nur für uns';
+  FComments.Moved(FContext.Current, TAtlasIssueHistoryEntry.Create(FContext.Current.Target, 'WEB-1'));
+  View.StoredDraft := 'nur für uns';
+  ShowIssue('WEB-1', nil);
+  View.StoredDraft := '';
+  ShowIssue('ATL-2', nil);
+  Assert.AreEqual('', View.Memo);
+  View.StoredDraft := 'nur für uns';
+  ShowIssue('WEB-1', nil);
+  Assert.AreEqual('nur für uns', View.Memo);
+  Assert.AreEqual('Team B', SentFor);
+  Assert.IsFalse(Choice.Audience.Limited, 'gesendet: Vorgabe des neuen Projekts');
 end;
 
 procedure TAtlasIssueAudienceTests.NewChoiceForKeptTextStays;

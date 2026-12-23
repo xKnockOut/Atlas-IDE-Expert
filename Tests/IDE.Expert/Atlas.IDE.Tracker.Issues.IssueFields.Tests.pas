@@ -235,6 +235,10 @@ type
     /// Kommentar kommt auch seine Wahl wieder; ein neuer beginnt mit der Vorgabe.</summary>
     [Test]
     procedure CommentKeepsItsAudience;
+    /// <summary>Ein liegengebliebener Kommentar ohne eigene Wahl folgt der inzwischen eingetragenen Gruppe, und
+    /// Gruppen eines früheren Zugangs stehen nicht mehr zur Wahl.</summary>
+    [Test]
+    procedure KeptAudienceFollowsTheProject;
     /// <summary>Nicht bestätigt bzw. abgebrochen: nichts wird geschrieben.</summary>
     [TestCase('Projekt', 'True')]
     [TestCase('Kommentar', 'False')]
@@ -1305,6 +1309,26 @@ begin
   FBench.RunAll;
 
   Assert.Contains(FBench.Tracker.Calls, 'schreiben ATL-1 prio=H „Eilt“ für Team A|');
+end;
+
+procedure TAtlasIssueFieldsDialogTests.KeptAudienceFollowsTheProject;
+begin
+  FBench.Comment := 'Eilt';
+  FBench.DuringDialog :=
+    procedure
+    begin
+      FBench.Audience.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+      FBench.Fields.Failed('Zeitlimit.');
+    end;
+  Ask(False);
+  FBench.DuringDialog := nil;
+  FBench.DefaultGroup := 'Team A';
+  FBench.Show(cIssue);
+  Ask(False);
+  FBench.RunAll;
+
+  Assert.Contains(FBench.Tracker.Calls, 'schreiben ATL-1 prio=N „Eilt“ für Team A|');
+  Assert.AreEqual<Integer>(2, Length(FBench.Audience.Rows), 'Für alle, Team A');
 end;
 
 procedure TAtlasIssueFieldsDialogTests.CancelledWritesNothing(AProject: Boolean);

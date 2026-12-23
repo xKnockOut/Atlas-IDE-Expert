@@ -263,7 +263,13 @@ begin
   begin
     AAudience := nil;
   end;
-  if (AAudience = nil) and Assigned(AHooks.Audience) then
+  if AAudience <> nil then
+  begin
+    // Zwischen zwei Dialogen hört die gemerkte Auswahl nicht mit: Vorgabe des Projekts und Zugang können neu sein.
+    AAudience.AccessChanged;
+    AAudience.FollowDefault;
+  end
+  else if Assigned(AHooks.Audience) then
   begin
     AAudience := AHooks.Audience(AEntry.Target, AEntry.Key);
   end;

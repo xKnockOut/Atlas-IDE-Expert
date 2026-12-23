@@ -75,6 +75,9 @@ type
     FChoices: TAtlasAudienceChoices;
     /// <summary>Wahl zu einem Text, der beim Schließen im Feld stand; nil ohne.</summary>
     FKept: IAtlasAudienceChoice;
+    /// <summary>Tracker und Kennung des Issues, zu dem der Text zu FKept nach einem Projektwechsel gehört: Bis dieses
+    /// sein leeres Feld zeigt, wartet er dort als Entwurf. '' = er steht im Feld.</summary>
+    FKeptKey: string;
     /// <summary>Letzter Wechsel des Zugangs (UTC); 0 ohne.</summary>
     FAccessAt: TDateTime;
     /// <summary>Auswahl für das gezeigte Issue; nil, wenn der Tracker keine Sichtbarkeit kennt.</summary>
@@ -129,7 +132,14 @@ begin
   begin
     AOwner.FKept.Release;
     AOwner.FKept := nil;
+    AOwner.FKeptKey := '';
   end;
+end;
+
+/// <summary>Bindung des Kommentarfelds an das Issue AEntry: Tracker und Kennung.</summary>
+function BindingKey(const AEntry: TAtlasIssueHistoryEntry): string;
+begin
+  Result := TAtlasCommentDrafts.TrackerKey(AEntry.Target) + '|' + AEntry.Key;
 end;
 
 /// <summary>Der Text im Feld zieht mit dem Issue ABefore nach AAfter (Projektwechsel): War er nur für eine Gruppe
@@ -160,6 +170,7 @@ begin
   end;
   mNew.Hold;
   AOwner.FKept := mNew;
+  AOwner.FKeptKey := BindingKey(AAfter);
 end;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
@@ -175,7 +186,7 @@ begin
   mKey := '';
   if AWrite then
   begin
-    mKey := TAtlasCommentDrafts.TrackerKey(mCurrent.Target) + '|' + mCurrent.Key;
+    mKey := BindingKey(mCurrent);
   end;
   mActive := TAtlasSettings.Current.IssuesCommentEditor;
   // Dasselbe Issue mit derselben Einstellung: die Bindung (und der getippte Text) bleibt.
@@ -183,7 +194,7 @@ begin
   begin
     Exit;
   end;
-  if AOwner.FBoundAssist then
+  if AOwner.FBoundAssist and (AOwner.FKeptKey = '') then
   begin
     ReleaseKept(AOwner);
   end;
@@ -330,7 +341,7 @@ begin
   // Vor dem Binden: Beim selben Issue bleibt die Bindung, die Vorgabe kann trotzdem neu sein.
   FChoices.FollowDefaults;
   BindComment(Self, mView, mWrite);
-  if not mView.HasCommentText then
+  if not mView.HasCommentText and ((FKeptKey = '') or SameText(FKeptKey, FBoundKey)) then
   begin
     ReleaseKept(Self);
   end;
@@ -349,6 +360,7 @@ procedure TAtlasIdeIssueComments.Unbind;
 begin
   ForgetBinding;
   FKept := nil;
+  FKeptKey := '';
   FChoices.Clear;
 end;
 
@@ -358,6 +370,7 @@ var
 begin
   mView := FContext.View;
   FKept := nil;
+  FKeptKey := '';
   if (mView <> nil) and mView.HasCommentText then
   begin
     FKept := CurrentChoice;
