@@ -152,7 +152,7 @@ end;
 procedure TAtlasCommitMessageRunTests.AddOutside(var AServices: TAtlasCommitMessageServices);
 begin
   AServices.Ask :=
-    function(const AArguments: string; const ADone: TProc<string>): Boolean
+    function(const AArguments: string; const AWanted: TFunc<Boolean>; const ADone: TProc<string>): Boolean
     begin
       SetLength(FDone, Length(FDone) + 1);
       FDone[High(FDone)] := ADone;

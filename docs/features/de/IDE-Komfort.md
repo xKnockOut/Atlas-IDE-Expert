@@ -627,6 +627,7 @@ Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl, Fenster, *Nach 
 „Änderungen in Commits aufteilen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Commits aufteilen* öffnet das andockbare Fenster „Atlas-Commits aufteilen“. Es ordnet die nicht übertragenen Änderungen des aktiven Projekts nach Zusammenhang zu Gruppen, aus denen auf Klick Commits werden, unter SVN Änderungslisten.
 
 - Oben stehen die Gruppen in der Reihenfolge der Commits mit ihren Blöcken (Datei, Zeilen, Symbol), darunter die Nachricht der gewählten Gruppe. Was schon im Index liegt (`git add`), bildet die erste Gruppe.
+- Bei vielen geänderten Dateien dauert der Vorschlag länger. Das Fenster zeigt dann den Schritt und wie viele Dateien fertig sind; „Abbrechen“ hört auf. Die IDE bleibt bedienbar.
 - Umsortieren: Blöcke in eine andere Gruppe ziehen oder mit „Verschieben nach“ (Strg+M), „Neue Gruppe“, Gruppen mit Strg+↑/↓ in der Reihenfolge verschieben, Entf nimmt Blöcke nicht mit auf. Enter bzw. Doppelklick zeigt den Block im Editor.
 - F2 springt in die erste Zeile der Nachricht, den Titel der Gruppe. Eine selbst geschriebene Nachricht bleibt beim Umsortieren stehen, die übrigen rechnet Atlas neu.
 - Beim erneuten Öffnen vergleicht Atlas die Aufteilung mit den Dateien. Haben sie sich geändert, steht ein neuer Vorschlag da. Eine von Hand geänderte Aufteilung bleibt dagegen mit einer Warnung stehen, bis „Neu vorschlagen“ sie ersetzt.

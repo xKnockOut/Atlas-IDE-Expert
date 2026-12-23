@@ -22,6 +22,9 @@ type
     /// <summary>Neue Dateien, die kein Symbol nennen, stehen als neu da.</summary>
     [Test]
     procedure NewFilesWithoutSymbolsAreNew;
+    /// <summary>Je Datei hört der Aufrufer, wie viele gelesen sind.</summary>
+    [Test]
+    procedure EveryFileIsReported;
     [Setup]
     procedure Setup;
     [TearDown]
@@ -70,6 +73,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.CommitMessage.Text;
 
 const
@@ -317,6 +321,19 @@ begin
     TCommitFile.Added('C:\K\Paket.dpk', 'package Paket;'#10'requires rtl;'#10'end.'#10),
     TCommitFile.Added('C:\K\Kasse.Start.pas', 'unit Kasse.Start;'#10'interface'#10'implementation'#10 +
     'initialization'#10'  Beep;'#10'end.'#10)]));
+end;
+
+procedure TCommitMessageTests.EveryFileIsReported;
+var
+  mHeard: string;
+begin
+  mHeard := '';
+  TCommitMessage.Build('T', [TCommitFile.Added('A.pas', 'unit A;'), TCommitFile.Added('B.pas', 'unit B;')],
+    procedure(AStage: TCommitStage; ADone, ATotal: Integer)
+    begin
+      mHeard := mHeard + Format('%d:%d/%d ', [Ord(AStage), ADone, ATotal]);
+    end);
+  Assert.AreEqual(Format('%0:d:0/2 %0:d:1/2 ', [Ord(TCommitStage.Messages)]), mHeard);
 end;
 
 initialization

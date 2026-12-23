@@ -26,6 +26,7 @@ unit Atlas.Common.CommitMessage.Text;
 interface
 
 uses
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.CommitMessage.Symbols;
 
 type
@@ -35,8 +36,10 @@ type
     /// <summary>Mehr Namen je Unit und Zustand werden nur gezählt.</summary>
     cMaxNames = 8;
   public
-    /// <summary>Nachricht mit dem Titel ATitle (leer = erste Zeile leer) zu den geänderten Dateien AFiles.</summary>
-    class function Build(const ATitle: string; const AFiles: TArray<TCommitFile>): string; static;
+    /// <summary>Nachricht mit dem Titel ATitle (leer = erste Zeile leer) zu den geänderten Dateien AFiles. AStep (nil
+    /// erlaubt) hört vor jeder Datei, wie weit es ist; seine Ausnahme bricht ab.</summary>
+    class function Build(const ATitle: string; const AFiles: TArray<TCommitFile>;
+      const AStep: TCommitStep = nil): string; static;
     /// <summary>Zählt die Datei AFileName für die Nachricht (Pascal, Formular, Include, Schema, Changelog-Fragment)?
     /// Andere Dateien braucht der Aufrufer nicht zu lesen.</summary>
     class function Concerns(const AFileName: string): Boolean; static;
@@ -211,16 +214,18 @@ begin
   end;
 end;
 
-/// <summary>Units, Formulare und Include-Dateien unter AFiles in der Reihenfolge von CompareUnits.</summary>
-function UnitsOf(const AFiles: TArray<TCommitFile>): TArray<TCommitUnit>;
+/// <summary>Units, Formulare und Include-Dateien unter AFiles in der Reihenfolge von CompareUnits. Beide Stände jeder
+/// Unit zu zerlegen ist fast die ganze Arbeit einer Nachricht; darum meldet nur dieser Schritt an AStep.</summary>
+function UnitsOf(const AFiles: TArray<TCommitFile>; const AStep: TCommitStep): TArray<TCommitUnit>;
 var
-  mFile: TCommitFile;
+  mIndex: Integer;
   mUnit: TCommitUnit;
 begin
   Result := nil;
-  for mFile in AFiles do
+  for mIndex := 0 to High(AFiles) do
   begin
-    if TCommitSymbols.TryOf(mFile, mUnit) then
+    TCommitProgress.Report(AStep, TCommitStage.Messages, mIndex, Length(AFiles));
+    if TCommitSymbols.TryOf(AFiles[mIndex], mUnit) then
     begin
       Result := Result + [mUnit];
     end;
@@ -409,13 +414,14 @@ end;
 
 { TCommitMessage }
 
-class function TCommitMessage.Build(const ATitle: string; const AFiles: TArray<TCommitFile>): string;
+class function TCommitMessage.Build(const ATitle: string; const AFiles: TArray<TCommitFile>;
+  const AStep: TCommitStep): string;
 var
   mLines: TArray<string>;
   mNew: string;
 begin
   mNew := cTexts[TCommitMessageText.Added].Text + ' ';
-  mLines := UnitLines(UnitsOf(AFiles)) + ListLine(TCommitMessageText.Settings, mNew, NewSettings(AFiles)) +
+  mLines := UnitLines(UnitsOf(AFiles, AStep)) + ListLine(TCommitMessageText.Settings, mNew, NewSettings(AFiles)) +
     ListLine(TCommitMessageText.Tests, mNew, NewTests(AFiles)) +
     ListLine(TCommitMessageText.Changelog, '', Changelogs(AFiles));
   Result := ATitle;

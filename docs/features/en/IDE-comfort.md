@@ -695,6 +695,7 @@ Settings: `vcs.structuredDiff` (on by default) offers command, window, *Compare 
 "Split changes into commits" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Split into commits* opens the dockable window "Atlas Split Commits". It sorts the uncommitted changes of the active project by context into groups that become commits on a click, with SVN changelists.
 
 - At the top are the groups in the order of the commits with their blocks (file, lines, symbol), below them the message of the selected group. What is already in the index (`git add`) forms the first group.
+- With many changed files the proposal takes longer. The window then shows the step and how many files are done; "Cancel" stops it. The IDE stays responsive.
 - Rearranging: drag blocks to another group or use "Move to" (Ctrl+M), "New group", move groups with Ctrl+↑/↓, Del leaves blocks out. Enter or double click shows the block in the editor.
 - F2 jumps to the first line of the message, the title of the group. A message you wrote yourself stays when rearranging, the others are recalculated.
 - When the window opens again, Atlas compares the split with the files. If they changed, a new proposal appears. A split edited by hand stays with a warning instead until "Suggest again" replaces it.

@@ -437,6 +437,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredRenames.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredTargets.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredChanges.pas"/>
+        <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Progress.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Symbols.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Text.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Commits.pas"/>
