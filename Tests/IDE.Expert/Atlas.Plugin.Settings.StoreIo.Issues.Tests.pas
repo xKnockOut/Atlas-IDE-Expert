@@ -561,6 +561,22 @@ begin
   Assert.AreEqual(AExpected, ASettings.IssuesTags, 'issues.tags');
 end;
 
+/// <summary>Vorgaben von Board, Ablauf-Karte und Sprint.</summary>
+procedure AssertIssuesBoardDefaults(const ASettings: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ASettings.IssuesBoard, 'Board (#1272) an');
+  Assert.IsTrue(ASettings.IssuesBoardConfirmMove, 'Rückfrage beim Ziehen an');
+  Assert.IsTrue(ASettings.IssuesBoardOnlyMine, 'Board öffnet mit „Nur meine“');
+  Assert.IsTrue(ASettings.IssuesIdeColors, 'Farben des IDE-Themas');
+  Assert.IsFalse(ASettings.IssuesFlowMap, 'Ablauf-Karte (#2125) aus');
+  Assert.AreEqual(90, ASettings.IssuesFlowMapDays);
+  Assert.AreEqual(5, ASettings.IssuesFlowMapStuckDays);
+  Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
+  Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
+  Assert.IsTrue(ASettings.IssuesSprintReport, 'Burndown aus dem Bericht des Trackers (#2441) an');
+  Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
@@ -606,16 +622,7 @@ begin
   Assert.AreEqual('ask', ASettings.IssuesSprintOnStart, 'Sprint beim Beginnen (#2128): fragen');
   Assert.IsTrue(ASettings.IssuesPreviewLinks, 'Verknüpfungen als Baum (#1279) an');
   Assert.IsTrue(ASettings.IssuesWarnBlocked, 'Warnung beim Beginnen (#1279) an');
-  Assert.IsTrue(ASettings.IssuesBoard, 'Board (#1272) an');
-  Assert.IsTrue(ASettings.IssuesBoardConfirmMove, 'Rückfrage beim Ziehen an');
-  Assert.IsTrue(ASettings.IssuesBoardOnlyMine, 'Board öffnet mit „Nur meine“');
-  Assert.IsTrue(ASettings.IssuesIdeColors, 'Farben des IDE-Themas');
-  Assert.IsFalse(ASettings.IssuesFlowMap, 'Ablauf-Karte (#2125) aus');
-  Assert.AreEqual(90, ASettings.IssuesFlowMapDays);
-  Assert.AreEqual(5, ASettings.IssuesFlowMapStuckDays);
-  Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
-  Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
-  Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
+  AssertIssuesBoardDefaults(ASettings);
   Assert.IsTrue(ASettings.IssuesPaletteSearch, 'Palettensuche (#1270) an');
   Assert.IsTrue(ASettings.IssuesPreviewDevelopment, 'Reiter „Entwicklung“ (#1269)');
   Assert.IsTrue(ASettings.IssuesAiSummary, 'Zusammenfassen (#2462) an');
@@ -802,6 +809,7 @@ begin
   ASettings.IssuesFlowMapStuckDays := 3;
   ASettings.WelcomePageSprint := False;
   ASettings.IssuesSprintBurndown := False;
+  ASettings.IssuesSprintReport := False;
   ASettings.IssuesSprintCompare := False;
   ASettings.IssuesPaletteSearch := False;
   ASettings.IssuesPreviewDevelopment := False;
@@ -887,6 +895,7 @@ begin
   Assert.AreEqual(3, ALoaded.IssuesFlowMapStuckDays);
   Assert.IsFalse(ALoaded.WelcomePageSprint);
   Assert.IsFalse(ALoaded.IssuesSprintBurndown);
+  Assert.IsFalse(ALoaded.IssuesSprintReport);
   Assert.IsFalse(ALoaded.IssuesSprintCompare);
   Assert.IsFalse(ALoaded.IssuesPreviewDevelopment);
   Assert.IsFalse(ALoaded.IssuesAiSummary);
@@ -1132,6 +1141,7 @@ begin
   Assert.IsFalse(mSettings.IssuesTimeTracking, 'ab Werk aus');
   Assert.AreEqual(10, mSettings.IssuesIdleMinutes);
   Assert.AreEqual(5, mSettings.IssuesTimeRounding);
+  Assert.IsTrue(mSettings.IssuesTimeWeek, 'Reiter „Diese Woche“ (#2441) an');
   mSettings.IssuesIdleMinutes := 0;
   mSettings.IssuesTimeRounding := 500;
   mSettings.Normalize;
@@ -1140,6 +1150,7 @@ begin
   mSettings.IssuesTimeTracking := True;
   mSettings.IssuesIdleMinutes := 15;
   mSettings.IssuesTimeRounding := 15;
+  mSettings.IssuesTimeWeek := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -1147,6 +1158,7 @@ begin
   Assert.IsTrue(mLoaded.IssuesTimeTracking);
   Assert.AreEqual(15, mLoaded.IssuesIdleMinutes);
   Assert.AreEqual(15, mLoaded.IssuesTimeRounding);
+  Assert.IsFalse(mLoaded.IssuesTimeWeek);
 end;
 procedure TAtlasIssueSettingsTests.IssuesCommentOptions;
 var
