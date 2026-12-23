@@ -211,9 +211,24 @@ end;
 
 { Units }
 
-/// <summary>Was aus AUnit geworden ist.</summary>
-function UnitState(const AUnit: TAtlasCompareUnit): string;
+/// <summary>Warum sich AUnit in AView nicht lesen ließ; ohne besonderen Grund nur, dass es so ist.</summary>
+function UnreadableText(const AView: TAtlasUnitCompareView; const AUnit: TAtlasCompareUnit): string;
 begin
+  Result := T(TAtlasUnitCompareTextId.UnitUnreadable);
+  if AUnit.Outcome in [TAtlasVcsOutcome.ToolMissing, TAtlasVcsOutcome.TimedOut, TAtlasVcsOutcome.LoginNeeded] then
+  begin
+    Result := Result + ': ' + TAtlasUnitCompareCells.OutcomeText(AView.Reading.Kind, AUnit.Outcome,
+      AView.Query.Source);
+  end;
+end;
+
+/// <summary>Was aus AUnit in AView geworden ist.</summary>
+function UnitState(const AView: TAtlasUnitCompareView; const AUnit: TAtlasCompareUnit): string;
+begin
+  if AUnit.Progress = TAtlasCompareProgress.Unreadable then
+  begin
+    Exit(UnreadableText(AView, AUnit));
+  end;
   if AUnit.Kind = TAtlasCompareUnitKind.NewUnit then
   begin
     Exit(T(TAtlasUnitCompareTextId.UnitNew));
@@ -228,8 +243,6 @@ begin
       Result := string.Join(cComma, CountTexts(AUnit.Counts, False));
     TAtlasCompareProgress.ByLines:
       Result := F(TAtlasUnitCompareTextId.UnitLines, [AUnit.LinesAdded, AUnit.LinesRemoved]);
-    TAtlasCompareProgress.Unreadable:
-      Result := T(TAtlasUnitCompareTextId.UnitUnreadable);
   else
     ; // Waiting: steht schon da.
   end;
@@ -239,10 +252,10 @@ begin
   end;
 end;
 
-/// <summary>Zeile von AUnit im Baum: Name, Zustand und der frühere Name.</summary>
-function UnitText(const AUnit: TAtlasCompareUnit): string;
+/// <summary>Zeile von AUnit im Baum zu AView: Name, Zustand und der frühere Name.</summary>
+function UnitText(const AView: TAtlasUnitCompareView; const AUnit: TAtlasCompareUnit): string;
 begin
-  Result := ExtractFileName(AUnit.FileName) + cDot + UnitState(AUnit);
+  Result := ExtractFileName(AUnit.FileName) + cDot + UnitState(AView, AUnit);
   if (AUnit.OldFileName <> '') and not SameText(ExtractFileName(AUnit.OldFileName),
     ExtractFileName(AUnit.FileName)) then
   begin
@@ -467,6 +480,12 @@ begin
   Result := AText.Replace(#13#10, #10).Replace(#13, #10);
 end;
 
+/// <summary>AText ohne Leerzeichen, Tabulatoren und Umbrüche.</summary>
+function Unspaced(const AText: string): string;
+begin
+  Result := Unended(AText).Replace(#10, '').Replace(#9, '').Replace(' ', '');
+end;
+
 /// <summary>Leertext der einzigen Unit AUnit, wenn der Baum keine Zeile hat.</summary>
 function UnitEmptyText(const AUnit: TAtlasCompareUnit): string;
 var
@@ -486,6 +505,11 @@ begin
   begin
     Result := TAtlasUnitCompareTexts.Counted(TAtlasUnitCompareTextId.EmptyMovedOne,
       TAtlasUnitCompareTextId.EmptyMoved, mMoved);
+  end
+  else if Unspaced(AUnit.OldText) <> Unspaced(AUnit.NewText) then
+  begin
+    // Etwa ein doppeltes „public“: Es steht in keinem Eintrag.
+    Result := T(TAtlasUnitCompareTextId.EmptyParts);
   end
   else if Unended(AUnit.OldText) <> Unended(AUnit.NewText) then
   begin
@@ -570,7 +594,7 @@ begin
   mUnit := AView.Reading.Units[ARow.UnitIndex];
   if ARow.Kind = TAtlasCompareRowKind.UnitRow then
   begin
-    Exit(UnitText(mUnit));
+    Exit(UnitText(AView, mUnit));
   end;
   Result := HeadingText(ARow);
   if ARow.Entry < 0 then
@@ -594,15 +618,24 @@ const
     TAtlasCompareTone.Changed, TAtlasCompareTone.Fresh, TAtlasCompareTone.Gone, TAtlasCompareTone.Changed);
   cUnitTones: array[TAtlasCompareUnitKind] of TAtlasCompareTone = (TAtlasCompareTone.Normal,
     TAtlasCompareTone.Fresh, TAtlasCompareTone.Gone);
+var
+  mUnit: TAtlasCompareUnit;
 begin
   Result := TAtlasCompareTone.Normal;
+  mUnit := AView.Reading.Units[ARow.UnitIndex];
   if ARow.Kind = TAtlasCompareRowKind.UnitRow then
   begin
-    Result := cUnitTones[AView.Reading.Units[ARow.UnitIndex].Kind];
+    Result := cUnitTones[mUnit.Kind];
+    if (mUnit.Kind = TAtlasCompareUnitKind.Both) and (mUnit.Progress = TAtlasCompareProgress.ByLines) and
+      (mUnit.LinesAdded + mUnit.LinesRemoved > 0) then
+    begin
+      // Nur nach Zeilen verglichen: Darunter steht keine Zeile, zu der F7 und F8 springen könnten.
+      Result := TAtlasCompareTone.Changed;
+    end;
   end
   else if ARow.Entry >= 0 then
   begin
-    Result := cTones[AView.Reading.Units[ARow.UnitIndex].Entries[ARow.Entry].State];
+    Result := cTones[mUnit.Entries[ARow.Entry].State];
     // Eine gleiche Klasse ist nur die Überschrift ihrer Mitglieder.
     if (ARow.Kind = TAtlasCompareRowKind.OwnerRow) and (Result = TAtlasCompareTone.Quiet) then
     begin

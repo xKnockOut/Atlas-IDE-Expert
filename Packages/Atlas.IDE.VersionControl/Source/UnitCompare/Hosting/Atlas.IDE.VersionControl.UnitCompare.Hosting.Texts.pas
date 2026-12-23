@@ -15,7 +15,7 @@ type
     UnitRemoved, UnitWaiting, UnitLines, UnitUnreadable, UnitSame, UnitRenamed, CountChanged, CountMoved, CountAdded,
     CountRemoved, CountRenamed, CountNewUnitOne, CountNewUnits, CountRemovedUnitOne, CountRemovedUnits,
     CountWaitingOne, CountWaiting, LinesAdded, LinesRemoved, EntryLines, EntryLine, OldBroken, NewBroken, NoServer,
-    NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing,
+    NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyParts, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing,
     NothingYet, NoUnit, NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange,
     NextChange, Base, Keys);
 
@@ -95,6 +95,7 @@ const
      'Die Datei ist kein Pascal-Quelltext. Atlas zeigt den Vergleich nach Zeilen.',
      'Die Unit ist unverändert.',
      'An der Unit hat sich nur Leerraum geändert.',
+     'An Klassen und Methoden hat sich nichts geändert.',
      '1 Eintrag ist nur verschoben. Ohne „Verschobene ausblenden“ steht er hier.',
      '%d Einträge sind nur verschoben. Ohne „Verschobene ausblenden“ stehen sie hier.',
      'Gegenüber dem Abzweigpunkt ist keine Unit geändert.',
@@ -170,6 +171,7 @@ const
      'The file is not Pascal source code. Atlas shows the comparison by lines.',
      'The unit is unchanged.',
      'Only whitespace has changed in the unit.',
+     'Nothing has changed in classes and methods.',
      '1 entry has only moved. It appears here without “Hide moved”.',
      '%d entries have only moved. They appear here without “Hide moved”.',
      'No unit has changed since the branch point.',

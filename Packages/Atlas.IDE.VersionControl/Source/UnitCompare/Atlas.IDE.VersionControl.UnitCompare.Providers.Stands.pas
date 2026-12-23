@@ -61,7 +61,6 @@ type
 implementation
 
 uses
-  System.Classes,
   System.IOUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -72,20 +71,16 @@ uses
 /// <summary>AFileName von der Platte; AFound sagt, ob es die Datei gibt. False, wenn sie sich nicht lesen
 /// lässt.</summary>
 function ReadDisk(const AFileName: string; out AText: string; out AFound: Boolean): Boolean;
+var
+  mBytes: TBytes;
 begin
   AText := '';
-  Result := True;
   AFound := TFile.Exists(AFileName);
-  try
-    if AFound then
-    begin
-      AText := TAtlasTextFile.Decode(TFile.ReadAllBytes(AFileName)).Text;
-    end;
-  except
-    on EInOutError do
-      Result := False;
-    on EStreamError do
-      Result := False;
+  // Auch dann lesen, wenn ein anderes Programm die Datei zum Schreiben offen hält.
+  Result := not AFound or TAtlasTextFile.TryReadAllBytes(AFileName, mBytes);
+  if AFound and Result then
+  begin
+    AText := TAtlasTextFile.Decode(mBytes).Text;
   end;
 end;
 
@@ -284,7 +279,12 @@ begin
   begin
     mUnit := Default(TAtlasCompareUnit);
     mUnit.FileName := AQuery.FileName;
-    AReading.Units := TArray<TAtlasCompareUnit>.Create(ReadSides(AReading, mUnit, AQuery.NewText, False));
+    mUnit := ReadSides(AReading, mUnit, AQuery.NewText, False);
+    AReading.Outcome := mUnit.Outcome;
+    if mUnit.Outcome = TAtlasVcsOutcome.Ok then
+    begin
+      AReading.Units := TArray<TAtlasCompareUnit>.Create(mUnit);
+    end;
   end;
 end;
 
@@ -317,6 +317,7 @@ procedure TAtlasUnitCompareStands.ReadCommit(const AQuery: TAtlasCompareQuery; c
 var
   mNew: TAtlasVcsBaseStand;
   mUnit: TAtlasCompareUnit;
+  mBase: TAtlasVcsOutcome;
   mOldFound, mNewFound: Boolean;
 begin
   if (AReading.Kind = TAtlasVcsKind.Svn) and (AQuery.RepositoryPath <> '') then
@@ -334,10 +335,20 @@ begin
   mUnit.FileName := NameInCommit(AVcs, AQuery);
   AReading.Outcome := ReadStand(AComparison, mUnit.FileName, mNew, mUnit.NewText, mNewFound);
   mOldFound := False;
+  if AReading.Outcome <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  mBase := AComparison.ResolveBase(TAtlasVcsBase.Make(TAtlasVcsBaseKind.Revision,
+    Previous(AReading.Kind, AQuery.Revision)), '', AReading.Stand);
+  if not (mBase in [TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed]) then
+  begin
+    // Zeitlimit und Ähnliches sagen nichts über den Vorgänger.
+    AReading.Outcome := mBase;
+    Exit;
+  end;
   // Der erste Commit hat keinen Vorgänger: Dann ist die Unit dort neu.
-  if (AReading.Outcome = TAtlasVcsOutcome.Ok) and (AComparison.ResolveBase(TAtlasVcsBase.Make(
-    TAtlasVcsBaseKind.Revision, Previous(AReading.Kind, AQuery.Revision)), '', AReading.Stand) =
-    TAtlasVcsOutcome.Ok) then
+  if mBase = TAtlasVcsOutcome.Ok then
   begin
     AReading.OldRevision := ShortOf(AReading.Kind, AReading.Stand.Revision);
     AReading.Outcome := ReadOld(AVcs, AComparison, AReading.Stand, mNew.Revision, mUnit, mOldFound);
@@ -425,25 +436,31 @@ function TAtlasUnitCompareStands.ReadSides(const AReading: TAtlasCompareReading;
 var
   mVcs: IAtlasVersionControl;
   mComparison: IAtlasVcsComparison;
-  mOldFound, mNewFound, mReadable: Boolean;
+  mOldFound, mNewFound: Boolean;
 begin
   Result := AUnit;
-  mReadable := True;
+  Result.Outcome := TAtlasVcsOutcome.Ok;
   mOldFound := False;
   if AUnit.Kind <> TAtlasCompareUnitKind.NewUnit then
   begin
-    mReadable := Comparison(AUnit.FileName, mVcs, mComparison) and (ReadOld(mVcs, mComparison, AReading.Stand, '',
-      Result, mOldFound) = TAtlasVcsOutcome.Ok);
+    Result.Outcome := TAtlasVcsOutcome.NoWorkingCopy;
+    if Comparison(AUnit.FileName, mVcs, mComparison) then
+    begin
+      Result.Outcome := ReadOld(mVcs, mComparison, AReading.Stand, '', Result, mOldFound);
+    end;
   end;
   mNewFound := False;
-  if mReadable and (AUnit.Kind <> TAtlasCompareUnitKind.RemovedUnit) then
+  if (Result.Outcome = TAtlasVcsOutcome.Ok) and (AUnit.Kind <> TAtlasCompareUnitKind.RemovedUnit) then
   begin
     Result.NewText := AEditorText;
     mNewFound := AEditorText <> '';
-    mReadable := mNewFound or ReadDisk(AUnit.FileName, Result.NewText, mNewFound);
+    if not mNewFound and not ReadDisk(AUnit.FileName, Result.NewText, mNewFound) then
+    begin
+      Result.Outcome := TAtlasVcsOutcome.Failed;
+    end;
   end;
   SetSides(Result, mOldFound, mNewFound);
-  if not mReadable or (AKnown and (Result.Kind <> AUnit.Kind)) then
+  if (Result.Outcome <> TAtlasVcsOutcome.Ok) or (AKnown and (Result.Kind <> AUnit.Kind)) then
   begin
     Result.Kind := AUnit.Kind;
     Result.Progress := TAtlasCompareProgress.Unreadable;

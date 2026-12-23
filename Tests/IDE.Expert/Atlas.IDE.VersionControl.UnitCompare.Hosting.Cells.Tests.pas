@@ -74,6 +74,15 @@ type
     /// Sicherung, sonst der alte.</summary>
     [Test]
     procedure FileNameOfTexts;
+    /// <summary>Eine unlesbare Unit sagt das auch dann, wenn sie neu oder entfernt ist, und nennt den Grund.</summary>
+    [Test]
+    procedure UnreadableUnitSaysSo;
+    /// <summary>Eine Unit, die nur nach Zeilen verglichen ist, zählt mit geänderten Zeilen als Änderung.</summary>
+    [Test]
+    procedure UnitByLinesIsChange;
+    /// <summary>Ein weggefallenes Wort, das in keinem Eintrag steht, ist kein Leerraum.</summary>
+    [Test]
+    procedure EmptyTextNamesMoreThanSpace;
   end;
 
 implementation
@@ -388,6 +397,41 @@ begin
   Assert.AreNotEqual(mKey, TAtlasUnitCompareCells.RowKey(FView, Row(TAtlasCompareRowKind.EntryRow, 1, '')));
   FView.Reading.Units[0].FileName := 'Bar.pas';
   Assert.AreNotEqual(mKey, TAtlasUnitCompareCells.RowKey(FView, Row(TAtlasCompareRowKind.EntryRow, 0, '')));
+end;
+
+procedure TAtlasUnitCompareCellsTests.UnreadableUnitSaysSo;
+var
+  mUnit: TAtlasCompareUnit;
+  mKind: TAtlasCompareUnitKind;
+begin
+  mUnit := FView.Reading.Units[0];
+  mUnit.Progress := TAtlasCompareProgress.Unreadable;
+  for mKind := Low(TAtlasCompareUnitKind) to High(TAtlasCompareUnitKind) do
+  begin
+    mUnit.Kind := mKind;
+    Assert.AreEqual('Foo.pas · nicht lesbar', UnitText(mUnit));
+  end;
+  mUnit.Outcome := TAtlasVcsOutcome.LoginNeeded;
+  Assert.AreEqual('Foo.pas · nicht lesbar: Git braucht eine Anmeldung am Server.', UnitText(mUnit));
+end;
+
+procedure TAtlasUnitCompareCellsTests.UnitByLinesIsChange;
+begin
+  FView.Reading.Units[0].Progress := TAtlasCompareProgress.ByLines;
+  Assert.IsTrue(TAtlasUnitCompareCells.RowTone(FView, Row(TAtlasCompareRowKind.UnitRow, -1, '')) =
+    TAtlasCompareTone.Normal, 'keine Zeile anders');
+  FView.Reading.Units[0].LinesRemoved := 1;
+  Assert.IsTrue(TAtlasUnitCompareCells.RowTone(FView, Row(TAtlasCompareRowKind.UnitRow, -1, '')) =
+    TAtlasCompareTone.Changed, 'eine Zeile weg');
+end;
+
+procedure TAtlasUnitCompareCellsTests.EmptyTextNamesMoreThanSpace;
+begin
+  FView.Reading.Units[0].OldText := '  public'#10'b';
+  FView.Reading.Units[0].NewText := 'b';
+  Assert.AreEqual('An Klassen und Methoden hat sich nichts geändert.', TAtlasUnitCompareCells.EmptyText(FView));
+  FView.Reading.Units[0].OldText := 'b'#9#13#10;
+  Assert.AreEqual('An der Unit hat sich nur Leerraum geändert.', TAtlasUnitCompareCells.EmptyText(FView));
 end;
 
 initialization

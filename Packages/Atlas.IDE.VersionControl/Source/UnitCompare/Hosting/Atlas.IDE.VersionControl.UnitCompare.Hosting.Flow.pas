@@ -3,7 +3,7 @@
 /// - CompareActive und Compare zeigen das andockbare Fenster und beginnen einen Vergleich; ShowWindow zeigt den
 ///   letzten. Den Ablauf darin führt Hosting.Session; hier hängt er nur am Fenster der IDE.
 /// - Hat der Desktop der IDE das Fenster wiederhergestellt, wird es gefüllt, sobald der Aufbau durch ist.
-/// - vcs.structuredDiff aus versteckt das Fenster, und es gibt keinen Befehl.
+/// - vcs.structuredDiff aus hält den laufenden Vergleich an und versteckt das Fenster, und es gibt keinen Befehl.
 /// Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall erreicht nichts mehr das Fenster. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow;
@@ -35,7 +35,8 @@ type
     class procedure CompareActive; static;
     /// <summary>Stände zu AQuery vergleichen, z. B. zwei Texte aus dem Verlauf der IDE.</summary>
     class procedure Compare(const AQuery: TAtlasCompareQuery); static;
-    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, endet der laufende Vergleich, und das Fenster
+    /// wird versteckt.</summary>
     class procedure ApplySettings; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
@@ -155,6 +156,10 @@ begin
   end;
   if not Enabled and (FDock <> nil) then
   begin
+    if FSession <> nil then
+    begin
+      FSession.Cancel;
+    end;
     FDock.Hide;
   end;
 end;

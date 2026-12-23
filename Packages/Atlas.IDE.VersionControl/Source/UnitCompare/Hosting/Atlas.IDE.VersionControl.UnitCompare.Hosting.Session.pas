@@ -4,8 +4,12 @@
 /// - Compare liest die Stände im Hintergrund, danach fragt es den Server nach dem Vergleich. Jeder Aufruf zählt
 ///   RunCount weiter; Ergebnisse von davor verfallen.
 /// - Beim Branch stehen zuerst die Namen der geänderten Units da. Ihre Texte liest und vergleicht der Ablauf eine nach
-///   der anderen und zeigt den Stand höchstens jede Sekunde, weil jedes Mal der Baum neu entsteht.
-/// - Derselbe Vergleich noch einmal (F5): Der alte bleibt stehen, bis der neue fertig ist.
+///   der anderen und zeigt den Stand höchstens jede Sekunde, weil jedes Mal der Baum neu entsteht; dauert das bei
+///   vielen Units länger, entsprechend seltener.
+/// - Derselbe Vergleich noch einmal (F5): Der alte bleibt stehen, bis der neue fertig ist. War er selbst noch nicht
+///   fertig, beginnt die Anzeige von vorn.
+/// - Cancel hält den Lauf an, ebenso ein Fenster, das die IDE freigegeben hat; EnsureData beginnt ihn neu.
+/// - Fehlt beim Branch das Werkzeug oder die Anmeldung, gilt das für alle übrigen Units; sie werden nicht versucht.
 /// - Ohne Server gilt der Zeilenvergleich.
 /// Was die Zeilen bedeuten, entscheidet IAtlasUnitComparePlan. Nach Close erreicht nichts mehr das Fenster. Nur im
 /// Hauptthread; Protokoll ohne Namen.</remarks>
@@ -19,6 +23,7 @@ uses
   System.Diagnostics,
   Atlas.ToolsApi.Windows.Contract.DockSession,
   Atlas.ToolsApi.Windows.DockSession,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame;
@@ -64,6 +69,8 @@ type
     procedure CompareActive;
     /// <summary>„Verschobene ausblenden“ nach der Einstellung; ändert nur etwas, wenn sie sich geändert hat.</summary>
     procedure SetHideMoved(AValue: Boolean);
+    /// <summary>Hält den laufenden Vergleich an; EnsureData beginnt ihn neu. Ohne laufenden wirkungslos.</summary>
+    procedure Cancel;
   end;
 
   /// <summary>Ablauf des Fensters; lebt, bis das letzte Ergebnis aus dem Hintergrund da ist.</summary>
@@ -76,6 +83,12 @@ type
     FReading: TAtlasCompareReading;
     /// <summary>Zeit seit dem letzten Zeigen eines Branch-Vergleichs.</summary>
     FShown: TStopwatch;
+    /// <summary>Frühestens nach so vielen Millisekunden zeigt er sich wieder.</summary>
+    FShowAfterMs: Int64;
+    /// <summary>Ein Vergleich läuft.</summary>
+    FRunning: Boolean;
+    /// <summary>Der letzte Vergleich wurde angehalten.</summary>
+    FCancelled: Boolean;
     /// <summary>Gezeigter Stand.</summary>
     FView: TAtlasUnitCompareView;
     { IAtlasUnitCompareSession }
@@ -87,6 +100,14 @@ type
     procedure EnsureData;
     /// <inheritdoc/>
     procedure SetHideMoved(AValue: Boolean);
+    /// <inheritdoc/>
+    procedure Cancel;
+    /// <summary>Datei der Unit AUnit an der Zeile ALine des verglichenen Stands öffnen, auch wenn der Text im Editor
+    /// inzwischen anders ist.</summary>
+    procedure OpenPlace(AUnit, ALine: Integer);
+    /// <summary>Eine Unit war mit AOutcome nicht lesbar: Gilt der Grund für alle, sind es die wartenden auch.
+    /// </summary>
+    procedure GiveUp(AOutcome: TAtlasVcsOutcome);
     /// <summary>Frame des Fensters; nil ohne oder nach Close.</summary>
     function Frame: TAtlasUnitCompareFrame;
     /// <summary>Rückrufe des Fensters.</summary>
@@ -133,14 +154,16 @@ type
 implementation
 
 uses
+  System.Math,
   Atlas.Text.Names,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
   /// <summary>Abstand, in dem ein Branch-Vergleich seinen Zwischenstand zeigt.</summary>
   cShowMs = 1000;
+  /// <summary>Höchstens so ein Teil der Zeit geht für das Zeigen von Zwischenständen drauf.</summary>
+  cShowShare = 10;
 
 { TAtlasUnitCompareSession }
 
@@ -200,7 +223,7 @@ begin
   Result.Open :=
     procedure(AUnit, ALine: Integer)
     begin
-      FServices.OpenFile(FView.Reading.Units[AUnit].FileName, ALine);
+      OpenPlace(AUnit, ALine);
     end;
   Result.Place :=
     function(ARow: TAtlasCompareRow): Integer
@@ -212,6 +235,14 @@ begin
     begin
       Result := FServices.Plan.Lines(FView.Reading.Units[ARow.UnitIndex], ARow.Shown);
     end;
+end;
+
+procedure TAtlasUnitCompareSession.OpenPlace(AUnit, ALine: Integer);
+var
+  mUnit: TAtlasCompareUnit;
+begin
+  mUnit := FView.Reading.Units[AUnit];
+  FServices.OpenFile(mUnit.FileName, FServices.Plan.PlaceIn(mUnit, FServices.EditorText(mUnit.FileName), ALine));
 end;
 
 procedure TAtlasUnitCompareSession.Show;
@@ -247,6 +278,21 @@ begin
   if RunCount = 0 then
   begin
     CompareActive;
+  end
+  else if FCancelled then
+  begin
+    Refresh;
+  end;
+end;
+
+procedure TAtlasUnitCompareSession.Cancel;
+begin
+  if FRunning then
+  begin
+    NextRun;
+    FRunning := False;
+    FCancelled := True;
+    FView.Refreshing := False;
   end;
 end;
 
@@ -362,8 +408,10 @@ begin
   end;
   FView.Query := mQuery;
   FView.Refreshing := (FView.Phase = TAtlasComparePhase.Shown) and (FView.Stamp = mStamp) and
-    (FView.Reading.Outcome = TAtlasVcsOutcome.Ok);
-  if mQuery.FileName = '' then
+    (FView.Reading.Outcome = TAtlasVcsOutcome.Ok) and (FView.Totals.Waiting = 0);
+  FCancelled := False;
+  FRunning := mQuery.FileName <> '';
+  if not FRunning then
   begin
     FView.Refreshing := False;
     FView.Phase := TAtlasComparePhase.NoUnit;
@@ -401,6 +449,7 @@ begin
     Length(AReading.Units)]));
   FReading := AReading;
   FShown := TStopwatch.StartNew;
+  FShowAfterMs := cShowMs;
   if not FView.Refreshing and (FReading.Units <> nil) then
   begin
     // Die Namen der Units bzw. „wird verglichen“ stehen sofort da.
@@ -423,7 +472,13 @@ begin
   if AIndex > High(FReading.Units) then
   begin
     FView.Refreshing := False;
+    FRunning := False;
     Publish;
+  end
+  else if Frame = nil then
+  begin
+    // Das Fenster ist weg: Ein neues beginnt den Vergleich neu.
+    Cancel;
   end
   else if FReading.Units[AIndex].Progress <> TAtlasCompareProgress.Waiting then
   begin
@@ -468,11 +523,30 @@ begin
       end
       else
       begin
+        GiveUp(mUnit.Outcome);
         Measured(AIndex, mUnit);
       end;
     end) then
   begin
     Measured(AIndex, mUnit);
+  end;
+end;
+
+procedure TAtlasUnitCompareSession.GiveUp(AOutcome: TAtlasVcsOutcome);
+var
+  mIndex: Integer;
+begin
+  if not (AOutcome in [TAtlasVcsOutcome.ToolMissing, TAtlasVcsOutcome.LoginNeeded]) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(FReading.Units) do
+  begin
+    if FReading.Units[mIndex].Progress = TAtlasCompareProgress.Waiting then
+    begin
+      FReading.Units[mIndex].Progress := TAtlasCompareProgress.Unreadable;
+      FReading.Units[mIndex].Outcome := AOutcome;
+    end;
   end;
 end;
 
@@ -515,12 +589,16 @@ begin
 end;
 
 procedure TAtlasUnitCompareSession.Measured(AIndex: Integer; const AUnit: TAtlasCompareUnit);
+var
+  mPublish: TStopwatch;
 begin
   FReading.Units[AIndex] := AUnit;
   if not FView.Refreshing and (AIndex < High(FReading.Units)) and
-    ((AIndex = 0) or (FShown.ElapsedMilliseconds >= cShowMs)) then
+    ((AIndex = 0) or (FShown.ElapsedMilliseconds >= FShowAfterMs)) then
   begin
+    mPublish := TStopwatch.StartNew;
     Publish;
+    FShowAfterMs := Max(cShowMs, cShowShare * mPublish.ElapsedMilliseconds);
     FShown := TStopwatch.StartNew;
   end;
   Next(AIndex + 1);

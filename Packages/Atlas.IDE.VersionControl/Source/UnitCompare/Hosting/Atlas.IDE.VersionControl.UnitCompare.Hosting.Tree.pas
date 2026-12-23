@@ -46,6 +46,11 @@ type
     FFilling: Boolean;
     /// <summary>Der Benutzer hat selbst gewählt.</summary>
     FTouched: Boolean;
+    /// <summary>Der Benutzer hat geblättert.</summary>
+    FScrolled: Boolean;
+    /// <summary>Schlüssel der obersten Zeile nach dem letzten Füllen; steht dort eine andere, hat der Benutzer
+    /// geblättert.</summary>
+    FTopKey: string;
     /// <summary>Zeilen, Schlüssel und Farbtöne aus AView übernehmen.</summary>
     procedure TakeRows(const AView: TAtlasUnitCompareView);
     /// <summary>Knoten der Zeile ARow in ANodes wählen; -1: FirstRow.</summary>
@@ -58,7 +63,7 @@ type
     function RowWithKey(const AKey: string): Integer;
     /// <summary>Erste Änderung, sonst die erste Zeile.</summary>
     function FirstRow: Integer;
-    /// <summary>Schlüssel der Zeile zu ANode; '' ohne oder solange niemand gewählt hat.</summary>
+    /// <summary>Schlüssel der Zeile zu ANode; '' ohne.</summary>
     function KeyOf(ANode: TTreeNode): string;
     /// <summary>Index der Zeile zu ANode; -1 ohne.</summary>
     function RowOf(ANode: TTreeNode): Integer;
@@ -228,7 +233,7 @@ end;
 function TAtlasUnitCompareTree.KeyOf(ANode: TTreeNode): string;
 begin
   Result := '';
-  if FTouched and (RowOf(ANode) >= 0) then
+  if RowOf(ANode) >= 0 then
   begin
     Result := FKeys[RowOf(ANode)];
   end;
@@ -256,14 +261,28 @@ var
   mNodes: TArray<TTreeNode>;
 begin
   FTree.HandleNeeded;
+  mSelected := '';
+  mTop := KeyOf(FTree.TopItem);
   if FStamp <> AView.Stamp then
   begin
     FTouched := False;
+    FScrolled := False;
     FOpen.Clear;
     FStamp := AView.Stamp;
+  end
+  else
+  begin
+    FScrolled := FScrolled or (mTop <> FTopKey);
   end;
-  mSelected := KeyOf(FTree.Selected);
-  mTop := KeyOf(FTree.TopItem);
+  if FTouched then
+  begin
+    mSelected := KeyOf(FTree.Selected);
+  end
+  else if not FScrolled then
+  begin
+    // Weder gewählt noch geblättert: Der Baum zeigt die erste Änderung.
+    mTop := '';
+  end;
   FFilling := True;
   FTree.Items.BeginUpdate;
   try
@@ -280,6 +299,7 @@ begin
     begin
       FTree.TopItem := mNodes[RowWithKey(mTop)];
     end;
+    FTopKey := KeyOf(FTree.TopItem);
   finally
     FFilling := False;
   end;
