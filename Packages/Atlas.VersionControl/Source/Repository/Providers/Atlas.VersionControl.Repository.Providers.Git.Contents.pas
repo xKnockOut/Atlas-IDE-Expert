@@ -1,4 +1,5 @@
-﻿/// <summary>Inhalte vieler Dateien aus HEAD, einer Revision oder dem Index, Teil von TAtlasGitVersionControl.</summary>
+﻿/// <summary>Inhalte vieler Dateien aus HEAD, einer Revision oder dem Index, Hilfe von
+/// TAtlasGitComparisonPart.</summary>
 /// <remarks>
 /// Zwei Aufrufe statt einem je Datei, beide ohne Netz und mit den Namen auf stdin:
 ///   cat-file --batch-check       zu jedem Namen (&lt;Revision&gt;:&lt;Pfad&gt; bzw. :&lt;Pfad&gt;) Blob und Größe
@@ -19,7 +20,7 @@ uses
   Atlas.VersionControl.Repository.Tools;
 
 type
-  /// <summary>IAtlasVcsContents für Git, Teil des Ganzen, das auch die Referenzen zählt.</summary>
+  /// <summary>IAtlasVcsContents für Git ohne eigenen Zustand; die Referenzen zählt das Ganze.</summary>
   TAtlasGitContentsPart = class(TAggregatedObject, IAtlasVcsContents)
   public const
     /// <summary>So viele Bytes Inhalt höchstens je Aufruf, außer eine Datei allein ist größer.</summary>

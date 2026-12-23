@@ -112,7 +112,6 @@ uses
   Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
-  Atlas.VersionControl.Repository.Providers.Git.Contents,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -190,10 +189,10 @@ type
     function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
-  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  /// <summary>Vergleichsbasis, Staging-Bereich (#898), Merge-Konflikte (#1892) und Inhalte vieler Dateien von Git, Teil
+  /// von TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles,
-    IAtlasVcsConflicts)
+    IAtlasVcsConflicts, IAtlasVcsContents)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -244,6 +243,10 @@ type
     function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ConflictMarker: string;
+    { IAtlasVcsContents }
+    /// <inheritdoc/>
+    function Contents(const AAsks: TArray<TAtlasVcsContentAsk>; AMaxBytes: Integer;
+      out AContents: TArray<TAtlasVcsContent>): TAtlasVcsOutcome;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
@@ -261,7 +264,6 @@ type
     FHistoryPart: TAtlasGitHistoryPart;
     FComparisonPart: TAtlasGitComparisonPart;
     FCommitSplitPart: TAtlasGitCommitSplitPart;
-    FContentsPart: TAtlasGitContentsPart;
     /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>git status --porcelain=v2 als Head und Änderungen; AUntracked nimmt unversionierte Dateien mit. Failed
@@ -340,13 +342,13 @@ type
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
-    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
+    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts und
+    /// IAtlasVcsContents.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts,
+      IAtlasVcsContents;
     /// <summary>IAtlasVcsCommitSplit.</summary>
     property CommitSplitPart: TAtlasGitCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
-    /// <summary>IAtlasVcsContents.</summary>
-    property ContentsPart: TAtlasGitContentsPart read FContentsPart implements IAtlasVcsContents;
   end;
 
 implementation
@@ -361,7 +363,8 @@ uses
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.Internals.Text,
-  Atlas.VersionControl.Repository.Internals.GitParser;
+  Atlas.VersionControl.Repository.Internals.GitParser,
+  Atlas.VersionControl.Repository.Providers.Git.Contents;
 
 const
   /// <summary>Kürzester abgekürzter Hash (core.abbrev) und Länge eines SHA-256-Hashs.</summary>
@@ -410,7 +413,6 @@ begin
   FHistoryPart := TAtlasGitHistoryPart.Create(Self, FRoot, FCommand);
   FComparisonPart := TAtlasGitComparisonPart.Create(Self, FRoot, FCommand);
   FCommitSplitPart := TAtlasGitCommitSplitPart.Create(Self, FRoot, GitDir(FRoot), ARunner, AExecutable);
-  FContentsPart := TAtlasGitContentsPart.Create(Self, FRoot, FCommand);
 end;
 
 constructor TAtlasGitVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -421,7 +423,6 @@ end;
 
 destructor TAtlasGitVersionControl.Destroy;
 begin
-  FreeAndNil(FContentsPart);
   FreeAndNil(FCommitSplitPart);
   FreeAndNil(FComparisonPart);
   FreeAndNil(FHistoryPart);
@@ -1583,6 +1584,19 @@ begin
   inherited Create(AController);
   FRoot := ARoot;
   FCommand := ACommand;
+end;
+
+function TAtlasGitComparisonPart.Contents(const AAsks: TArray<TAtlasVcsContentAsk>; AMaxBytes: Integer;
+  out AContents: TArray<TAtlasVcsContent>): TAtlasVcsOutcome;
+var
+  mPart: TAtlasGitContentsPart;
+begin
+  mPart := TAtlasGitContentsPart.Create(Controller, FRoot, FCommand);
+  try
+    Result := mPart.Contents(AAsks, AMaxBytes, AContents);
+  finally
+    mPart.Free;
+  end;
 end;
 
 function TAtlasGitComparisonPart.FirstCommit(const ARefs: TArray<string>; out ACommit: string): TAtlasVcsOutcome;

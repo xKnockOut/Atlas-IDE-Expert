@@ -92,7 +92,6 @@ var
 begin
   AContents := nil;
   SetLength(AContents, Length(AAsks));
-  Result := TAtlasVcsOutcome.Ok;
   for mIndex := 0 to High(AAsks) do
   begin
     Result := ReadOne(AVcs, AAsks[mIndex], mBytes);
