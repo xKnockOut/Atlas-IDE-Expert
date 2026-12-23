@@ -346,7 +346,8 @@ const
   cIds: array[TAtlasReleaseSbomKind] of TAtlasBuildPipelineTextId = (
     TAtlasBuildPipelineTextId.ReleaseIssueSbomVersion, TAtlasBuildPipelineTextId.ReleaseIssueSbomLicense,
     TAtlasBuildPipelineTextId.ReleaseIssueSbomDenied, TAtlasBuildPipelineTextId.ReleaseIssueSbomReview,
-    TAtlasBuildPipelineTextId.ReleaseIssueSbomVulnerability, TAtlasBuildPipelineTextId.ReleaseIssueSbomUnchecked);
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomVulnerability, TAtlasBuildPipelineTextId.ReleaseIssueSbomUnchecked,
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomNotChecked);
 begin
   case AFinding.SbomKind of
     TAtlasReleaseSbomKind.VersionMissing, TAtlasReleaseSbomKind.LicenseMissing:
@@ -355,6 +356,8 @@ begin
     TAtlasReleaseSbomKind.Vulnerability, TAtlasReleaseSbomKind.VulnerabilitiesUnchecked:
       Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Detail, AOptions.Configuration,
         AOptions.Platform]);
+    TAtlasReleaseSbomKind.NotChecked:
+      Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AOptions.Configuration, AOptions.Platform]);
   else
     Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Value, AFinding.Origin,
       AFinding.Detail, AOptions.Configuration, AOptions.Platform]);

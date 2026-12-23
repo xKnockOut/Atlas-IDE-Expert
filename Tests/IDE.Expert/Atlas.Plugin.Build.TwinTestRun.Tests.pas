@@ -51,6 +51,12 @@ uses
   Atlas.Plugin.Build.TwinTestRun,
   Atlas.Tests.Files;
 
+/// <summary>Quelltext der Testunit AFileName.</summary>
+function ReadUnit(const AFileName: string): string;
+begin
+  Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+end;
+
 procedure TAtlasTwinTestRunTests.SetUp;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-twintest-' + TGUID.NewGuid.ToString.Trim(['{', '}']));
@@ -112,7 +118,8 @@ procedure TAtlasTwinTestRunTests.PassedRunCountsAllTests;
 var
   mRow: TAtlasMatrixRow;
 begin
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Passed, TTestOutcome.Passed, TTestOutcome.Skipped]));
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Passed, TTestOutcome.Passed, TTestOutcome.Skipped]),
+    ReadUnit);
   Assert.IsTrue(mRow.IsTestRun);
   Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(mRow.State));
   Assert.AreEqual(2, mRow.TestsPassed);
@@ -134,7 +141,7 @@ begin
   mResult := Report([TTestOutcome.Passed, TTestOutcome.Failed]);
   mResult.Cases[1].CaseName := 'Leer';
   mResult.Cases[1].Message := 'Expected 1'#13#10'but got 2';
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult);
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult, ReadUnit);
   Assert.AreEqual(Ord(TAtlasMatrixState.Failed), Ord(mRow.State));
   Assert.AreEqual(1, mRow.Errors);
   Assert.AreEqual(1, Integer(Length(mRow.Messages)));
@@ -149,7 +156,7 @@ var
   mRow: TAtlasMatrixRow;
 begin
   Put('App.Tests.dproj', '<DCCReference Include="Andere.App.Suche.Tests.pas"/>');
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Error]));
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Error]), ReadUnit);
   Assert.AreEqual(1, mRow.Errors);
   Assert.AreEqual('TSucheTests.Findet', mRow.Messages[0].Text, 'ohne Meldung kein Doppelpunkt');
   Assert.AreEqual('', mRow.Messages[0].FileName);
@@ -163,7 +170,7 @@ var
 begin
   mResult := Default(TTestRunResult);
   mResult.Error := 'kein Bericht';
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult);
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult, ReadUnit);
   Assert.IsTrue(mRow.IsTestRun);
   Assert.AreEqual(Ord(TAtlasMatrixState.NotBuilt), Ord(mRow.State));
   Assert.AreEqual('kein Bericht', mRow.Reason);

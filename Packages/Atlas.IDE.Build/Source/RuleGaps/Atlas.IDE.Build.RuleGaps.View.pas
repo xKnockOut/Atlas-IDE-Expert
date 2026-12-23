@@ -51,12 +51,16 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
+  Atlas.Text.IssueDraft,
   Atlas.Text.Json;
 
 const
+  /// <summary>Namen der Teile in "kept" der Antwort des Minimalfalls.</summary>
+  cCaseParts: array[TAtlasRuleGapCasePart] of string = ('comments', 'strings', 'names');
   cQuotes: array[0..2, 0..1] of string = (('''', ''''), (#$2018, #$2019), ('"', '"'));
 
 /// <summary>Argumente [{"action": AAction}]; der Aufrufer ergänzt AOptions und gibt das Array frei.</summary>
@@ -104,21 +108,12 @@ begin
   Result.Delphi := TJsonRead.Text(AEntry, 'delphi');
   Result.Example := TJsonRead.Text(AEntry, 'example');
   Result.Draft := TJsonRead.Text(AEntry, 'draft');
+  Result.CaseDraft := TJsonRead.Text(AEntry, 'caseDraft');
   mSites := TJsonRead.Objects(AEntry, 'sites');
   SetLength(Result.Sites, Length(mSites));
   for mIndex := 0 to High(mSites) do
   begin
     Result.Sites[mIndex] := SiteOf(mSites[mIndex]);
-  end;
-end;
-
-/// <summary>Zaun eines Codeblocks: länger als jede Reihe von Rückstrichen in AText, mindestens drei.</summary>
-function FenceFor(const AText: string): string;
-begin
-  Result := '```';
-  while AText.Contains(Result) do
-  begin
-    Result := Result + '`';
   end;
 end;
 
@@ -172,8 +167,8 @@ begin
   try
     Result := mAnswer <> nil;
     AStep.Found := TJsonRead.Int(mAnswer, 'new');
-    AStep.Skipped := TJsonRead.Int(mAnswer, 'skipped');
     AStep.Unchecked := TJsonRead.Int(mAnswer, 'unchecked');
+    AStep.Compared := TJsonRead.Int(mAnswer, 'compared');
     AStep.NextFile := TJsonRead.Int(mAnswer, 'next');
     AStep.Files := TJsonRead.Int(mAnswer, 'files');
     AStep.Date := TJsonRead.Text(mAnswer, 'date');
@@ -253,6 +248,24 @@ begin
   Result := TJsonBuild.TextAndFree(mArguments);
 end;
 
+/// <summary>Teile aus "kept" von AAnswer; die übrigen Stufen (Stummel, Verkleinern) betreffen nichts Vertrauliches.
+/// </summary>
+function KeptOf(const AAnswer: TJSONObject): TAtlasRuleGapCaseParts;
+var
+  mKept: TArray<string>;
+  mPart: TAtlasRuleGapCasePart;
+begin
+  Result := [];
+  mKept := TJsonRead.Strings(AAnswer, 'kept');
+  for mPart := Low(TAtlasRuleGapCasePart) to High(TAtlasRuleGapCasePart) do
+  begin
+    if MatchStr(cCaseParts[mPart], mKept) then
+    begin
+      Include(Result, mPart);
+    end;
+  end;
+end;
+
 class function TAtlasRuleGapView.ReadCase(const AText: string; out ACase: TAtlasRuleGapCase): Boolean;
 var
   mAnswer: TJSONObject;
@@ -263,6 +276,7 @@ begin
     Result := TJsonRead.Value(mAnswer, 'text') <> nil;
     ACase.Text := TJsonRead.Text(mAnswer, 'text');
     ACase.Holds := TJsonRead.Flag(mAnswer, 'firesStill');
+    ACase.Kept := KeptOf(mAnswer);
     ACase.Lines := TJsonRead.Int(mAnswer, 'lines');
     ACase.OriginalLines := TJsonRead.Int(mAnswer, 'originalLines');
   finally
@@ -318,7 +332,7 @@ class function TAtlasRuleGapView.DraftWithCase(const ADraft, ACase, ATitle, ANot
 var
   mFence: string;
 begin
-  mFence := FenceFor(ACase);
+  mFence := TIssueDrafts.Fence(ACase);
   Result := ADraft.TrimRight + sLineBreak + sLineBreak + '### ' + ATitle + sLineBreak + sLineBreak + ANote +
     sLineBreak + sLineBreak + mFence + 'pascal' + sLineBreak + ACase.TrimRight + sLineBreak + mFence + sLineBreak;
 end;

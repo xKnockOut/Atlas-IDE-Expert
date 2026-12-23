@@ -24,6 +24,8 @@ type
     function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
     /// <inheritdoc/>
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+    /// <inheritdoc/>
+    function RuleOn(const ARuleId: string; const ASettings: TServerSettings; const ARelativePath: string): Boolean;
   end;
 
 implementation
@@ -44,6 +46,12 @@ end;
 function TMcpRuleDocsAdapter.State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
 begin
   Result := FDocs.State(ARuleId, ASettings);
+end;
+
+function TMcpRuleDocsAdapter.RuleOn(const ARuleId: string; const ASettings: TServerSettings;
+  const ARelativePath: string): Boolean;
+begin
+  Result := FDocs.RuleOn(ARuleId, ASettings, ARelativePath);
 end;
 
 end.

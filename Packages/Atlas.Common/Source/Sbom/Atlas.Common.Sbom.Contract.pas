@@ -212,8 +212,8 @@ type
   end;
 
   /// <summary>Art eines Befunds an der Stückliste (#3617): an einer Bibliothek; Vulnerability = eine Komponente mit
-  /// bekannten Schwachstellen oder ohne Updates (#3616), VulnerabilitiesUnchecked = der Abgleich bekam keine Antwort.
-  /// </summary>
+  /// bekannten Schwachstellen oder ohne Updates (#3616), VulnerabilitiesUnchecked = der Abgleich bekam keine Antwort
+  /// oder nur eine alte aus dem Zwischenspeicher.</summary>
   TSbomProblemKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview, Vulnerability,
     VulnerabilitiesUnchecked);
 
@@ -246,6 +246,9 @@ type
   TSbomVulnerability = record
     /// <summary>Kennung in der Datenbank (CVE-2023-0286, GHSA-…).</summary>
     Id: string;
+    /// <summary>Weitere Kennungen derselben Schwachstelle. Nur zum Zusammenführen einer Antwort: Der Zwischenspeicher
+    /// führt sie nicht.</summary>
+    Aliases: TArray<string>;
     /// <summary>Kurzbeschreibung aus der Datenbank (englisch); '' ohne.</summary>
     Summary: string;
     Severity: TSbomSeverity;
@@ -305,8 +308,9 @@ type
     Since: TDateTime;
   end;
 
-  /// <summary>Stand des Abgleichs einer Komponente: abgefragt oder die Abfrage schlug fehl.</summary>
-  TSbomCheckState = (Checked, Failed);
+  /// <summary>Stand des Abgleichs einer Komponente: abgefragt, die Abfrage schlug fehl, oder OSV.dev kann ihre
+  /// Paketkennung nicht beantworten und wird nicht gefragt (Unsupported).</summary>
+  TSbomCheckState = (Checked, Failed, Unsupported);
 
   /// <summary>Abgleich einer Komponente mit Paketkennung (#3616).</summary>
   TSbomComponentCheck = record
@@ -320,10 +324,10 @@ type
     Place: string;
     Package: TSbomPackageId;
     State: TSbomCheckState;
-    /// <summary>Grund bei Failed (kein Netz, Antwort nicht lesbar); bei Stale, warum keine neue Antwort kam.
-    /// </summary>
+    /// <summary>Grund bei Failed (kein Netz, Antwort nicht lesbar) und Unsupported; bei Stale, warum keine neue
+    /// Antwort kam.</summary>
     Error: string;
-    /// <summary>Zeitpunkt der Antwort (UTC); 0 bei Failed.</summary>
+    /// <summary>Zeitpunkt der Antwort (UTC); 0 ohne.</summary>
     CheckedAt: TDateTime;
     /// <summary>Die Antwort ist älter als erlaubt, eine neue kam nicht (kein Netz).</summary>
     Stale: Boolean;
@@ -348,6 +352,10 @@ type
     function FirstError: string;
     /// <summary>Zahl der Komponenten mit Paketkennung, die ohne Antwort blieben.</summary>
     function Unanswered: Integer;
+    /// <summary>Zahl der Komponenten, deren Paketkennung OSV.dev nicht beantworten kann.</summary>
+    function Unsupported: Integer;
+    /// <summary>Zahl der Komponenten, für die nur eine zu alte Antwort gilt, weil keine neue kam.</summary>
+    function Outdated: Integer;
   end;
 
   /// <summary>Ausgang einer Anfrage an OSV.dev (#3616).</summary>
@@ -447,14 +455,39 @@ begin
   Result := '';
 end;
 
+/// <summary>Zahl der Einträge von AChecks im Stand AState.</summary>
+function CountOf(const AChecks: TArray<TSbomComponentCheck>; AState: TSbomCheckState): Integer;
+var
+  mCheck: TSbomComponentCheck;
+begin
+  Result := 0;
+  for mCheck in AChecks do
+  begin
+    if mCheck.State = AState then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
 function TSbomVulnerabilityReport.Unanswered: Integer;
+begin
+  Result := CountOf(Checks, TSbomCheckState.Failed);
+end;
+
+function TSbomVulnerabilityReport.Unsupported: Integer;
+begin
+  Result := CountOf(Checks, TSbomCheckState.Unsupported);
+end;
+
+function TSbomVulnerabilityReport.Outdated: Integer;
 var
   mCheck: TSbomComponentCheck;
 begin
   Result := 0;
   for mCheck in Checks do
   begin
-    if mCheck.State = TSbomCheckState.Failed then
+    if mCheck.Stale then
     begin
       Inc(Result);
     end;

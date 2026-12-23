@@ -42,7 +42,8 @@ const
     'lltext. Eine Antwort gilt 24 Stunden (sbom.vulnerabilityCacheHours); ohne Netz gilt die letzte mit ihrem Datum. Fehler ab Schweregrad hoch, sonst Warnung; auch nur eine Warnung, wenn OSV.dev die Fassu' +
     'ngen eines Produkts ungenau zuordnet (OpenSSL). Gemeldet am Eintrag der .dpr, über den das Programm die Bibliothek bzw. die Unit, die die Datei lädt, zuerst erreicht. Nach einer Prüfung mit Begründung' +
     ' unterdrücken (// lsp-ignore: component-known-vulnerability -- nicht betroffen, weil …). Nur AtlasServer --check fragt OSV.dev; die Prüfwerkzeuge des MCP-Servers melden, was schon gemerkt ist, der Edi' +
-    'tor nichts. Bleibt eine Komponente ohne Antwort, steht das auf stderr. Kein Befund heißt nicht, dass eine Komponente sicher ist, nur dass OSV.dev nichts kennt."',
+    'tor nichts. Bleibt eine Komponente ohne Antwort, steht das auf stderr. Kein Befund ist kein Beleg für Sicherheit: OSV.dev führt nicht zu jeder Fassung alle Schwachstellen auf, die es kennt, und beantw' +
+    'ortet Package-URLs wie pkg:github nie."',
     '    },',
     '{',
     '      "id": "security-command-injection",',

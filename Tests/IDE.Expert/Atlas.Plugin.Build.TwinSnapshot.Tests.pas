@@ -42,6 +42,8 @@ type
     [Test]
     procedure MissingRootIsAnErrorAndKeepsTheCopy;
     [Test]
+    procedure OnlyTheEndOfTheListingEndsIt;
+    [Test]
     procedure WithoutRootNothingIsCopied;
     [Test]
     procedure WholeDriveIsRecognized;
@@ -232,6 +234,32 @@ begin
   Assert.AreNotEqual('', mResult.Error, 'eine nicht lesbare Wurzel ist nicht dasselbe wie eine leere');
   Assert.AreEqual(0, mResult.Removed);
   Assert.AreEqual('a', Copied('A.pas'));
+end;
+
+procedure TAtlasTwinSnapshotTests.OnlyTheEndOfTheListingEndsIt;
+const
+  cNoMoreFiles = 18;
+  cAccessDenied = 5;
+  cNetNameDeleted = 64;
+var
+  mSearch: TSearchRec;
+  mCode: Integer;
+begin
+  Assert.IsTrue(TAtlasTwinSnapshot.IsEndOfListing(cNoMoreFiles));
+  Assert.IsFalse(TAtlasTwinSnapshot.IsEndOfListing(cNetNameDeleted),
+    'Netzordner fort: Der Rest fehlt nur in der Liste');
+  Assert.IsFalse(TAtlasTwinSnapshot.IsEndOfListing(cAccessDenied));
+  // Was das System am Ende wirklich nennt, gilt als Ende.
+  Put('A.pas', 'a');
+  Assert.AreEqual(0, FindFirst(PathOf(FOrder.Root, '*'), faAnyFile, mSearch));
+  try
+    repeat
+      mCode := FindNext(mSearch);
+    until mCode <> 0;
+  finally
+    FindClose(mSearch);
+  end;
+  Assert.IsTrue(TAtlasTwinSnapshot.IsEndOfListing(mCode), IntToStr(mCode));
 end;
 
 procedure TAtlasTwinSnapshotTests.WithoutRootNothingIsCopied;

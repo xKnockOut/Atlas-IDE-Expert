@@ -105,6 +105,8 @@ type
   /// nach Stop.</summary>
   TAtlasTwinTest = reference to procedure(const ABuilt: TAtlasMatrixRow; const ADone: TAtlasTwinTested);
 
+  /// <summary>Was der Ablauf von der IDE braucht. Enden Prepare, Run oder Test mit einer Ausnahme, gilt der Lauf als
+  /// gescheitert, und der Ablauf wartet nicht auf ihr ADone.</summary>
   TAtlasTwinServices = record
     /// <summary>Gruppe oder Projekt, das gebaut wird; '' ohne.</summary>
     Project: TFunc<string>;

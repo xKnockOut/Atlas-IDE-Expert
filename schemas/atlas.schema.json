@@ -4843,7 +4843,7 @@
     },
     "sbom": {
       "type": "object",
-      "description": "Stückliste (SBOM) des Projekts (#3613, #3614, #3615, #3616). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. licenses: erlaubte und zu prüfende Lizenzen der Bibliotheken. vulnerabilities, vulnerabilityCacheHours und knownLibraries: Abgleich mit einer Datenbank bekannter Schwachstellen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; die Listen beider Ebenen gelten, die des Projekts steht vorn (bei components gewinnt der erste passende Eintrag je Bibliothek).",
+      "description": "Stückliste (SBOM) des Projekts (#3613, #3614, #3615, #3616). components: Angaben zu Bibliotheken, die der Erkennung vorgehen. licenses: nicht erlaubte und zu prüfende Lizenzen der Bibliotheken. vulnerabilities, vulnerabilityCacheHours und knownLibraries: Abgleich mit einer Datenbank bekannter Schwachstellen. Global in settings.json für alle Projekte, in der atlas.json des Projekts für dieses; die Listen beider Ebenen gelten, die des Projekts steht vorn (bei components gewinnt der erste passende Eintrag je Bibliothek).",
       "x-description-en": "Software bill of materials (SBOM) of the project (#3613, #3614, #3615, #3616). components: details about libraries that take precedence over the detection. licenses: prohibited and to-be-reviewed licenses of the libraries. vulnerabilities, vulnerabilityCacheHours and knownLibraries: comparison with a database of known vulnerabilities. Globally in settings.json for all projects, in the atlas.json of the project for that project; the lists of both levels apply, the one of the project comes first (for components the first matching entry per library wins).",
       "additionalProperties": false,
       "properties": {
@@ -4880,8 +4880,8 @@
               },
               "purl": {
                 "type": "string",
-                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\".",
-                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\"."
+                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\". OSV.dev beantwortet nur Package-URLs von Paketregistern (pkg:npm, pkg:nuget …), nicht pkg:github, pkg:gitlab und pkg:bitbucket.",
+                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\". OSV.dev only answers package URLs of package registries (pkg:npm, pkg:nuget …), not pkg:github, pkg:gitlab and pkg:bitbucket."
               }
             },
             "required": ["match"]
@@ -4916,8 +4916,8 @@
           "type": "string",
           "enum": ["off", "osv"],
           "default": "off",
-          "description": "Komponenten der Stückliste mit einer Datenbank bekannter Schwachstellen abgleichen (#3616): off = aus, osv = OSV.dev. Eingeschaltet gehen an api.osv.dev nur Paketkennung (Package-URL bzw. Git-Repository) und Version, keine Pfade, Projektnamen oder Quelltext. Gefragt wird bei AtlasServer --sbom, beim MCP-Werkzeug get_sbom, bei AtlasServer --check über die Regel component-known-vulnerability und vor einem Release-Build (Prüfung sbom), nie beim Tippen. Kein Treffer heißt nur, dass OSV.dev nichts kennt.",
-          "x-description-en": "Compare the components of the bill of materials with a database of known vulnerabilities (#3616): off = disabled, osv = OSV.dev. When enabled, only the package id (package URL or git repository) and the version go to api.osv.dev, no paths, project names or source code. It asks for AtlasServer --sbom, for the MCP tool get_sbom, for AtlasServer --check through the rule component-known-vulnerability and before a release build (check sbom), never while typing. No match only means that OSV.dev knows nothing."
+          "description": "Komponenten der Stückliste mit einer Datenbank bekannter Schwachstellen abgleichen (#3616): off = aus, osv = OSV.dev. Eingeschaltet gehen an api.osv.dev nur Paketkennung (Package-URL bzw. Git-Repository) und Version, keine Pfade, Projektnamen oder Quelltext. Gefragt wird bei AtlasServer --sbom, beim MCP-Werkzeug get_sbom, bei AtlasServer --check über die Regel component-known-vulnerability und vor einem Release-Build (Prüfung sbom), nie beim Tippen. Keine Treffer sind kein Beleg für Sicherheit.",
+          "x-description-en": "Compare the components of the bill of materials with a database of known vulnerabilities (#3616): off = disabled, osv = OSV.dev. When enabled, only the package id (package URL or git repository) and the version go to api.osv.dev, no paths, project names or source code. It asks for AtlasServer --sbom, for the MCP tool get_sbom, for AtlasServer --check through the rule component-known-vulnerability and before a release build (check sbom), never while typing. No hits are no proof of safety."
         },
         "vulnerabilityCacheHours": {
           "type": "integer",
@@ -4957,8 +4957,8 @@
             "required": ["file", "repository", "tag"]
           },
           "default": [],
-          "description": "Weitere DLLs für den Abgleich (#3616): welche Datei zu welchem Git-Repository und Tag gehört. Die Einträge gehen der mitgelieferten Tabelle vor (OpenSSL, SQLite, MySQL-Client, libpq und andere).",
-          "x-description-en": "Further DLLs for the comparison (#3616): which file belongs to which git repository and tag. The entries take precedence over the built-in table (OpenSSL, SQLite, MySQL client, libpq and others)."
+          "description": "Weitere DLLs für den Abgleich (#3616): welche Datei zu welchem Git-Repository und Tag gehört. Die Einträge gehen der mitgelieferten Tabelle vor (OpenSSL, SQLite, MySQL-Client, libpq).",
+          "x-description-en": "Further DLLs for the comparison (#3616): which file belongs to which git repository and tag. The entries take precedence over the built-in table (OpenSSL, SQLite, MySQL client, libpq)."
         }
       },
       "x-scope": "both",

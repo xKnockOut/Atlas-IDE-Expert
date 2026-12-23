@@ -67,6 +67,9 @@ type
     FListPending: Boolean;
     /// <summary>Argumente der Anfrage, die nach der offenen folgt; '' ohne.</summary>
     FNextList: string;
+    /// <summary>Die letzte Antwort war keine Liste (Zeitgrenze, unlesbarer Speicher): Leeren bleibt möglich, sonst käme
+    /// man nur von Hand aus diesem Stand.</summary>
+    FListFailed: Boolean;
     /// <summary>Listen und Leertext anlegen.</summary>
     procedure BuildMiddle;
     /// <summary>Knopfzeile anlegen.</summary>
@@ -351,7 +354,7 @@ var
 begin
   FView.CaseButton.Enabled := not IsBusy and FLists.SelectedSite(mSite) and (mSite.FileName <> '') and (mSite.Line > 0);
   FView.CopyButton.Enabled := not IsBusy and FLists.SelectedGroup(mGroup);
-  FView.ClearButton.Enabled := not IsBusy and (FLists.List.Groups <> nil);
+  FView.ClearButton.Enabled := not IsBusy and (FListFailed or (FLists.List.Groups <> nil));
 end;
 
 function TAtlasRuleGapDialog.IsBusy: Boolean;
@@ -413,8 +416,10 @@ var
   mList: TAtlasRuleGapList;
   mFirst: Boolean;
 begin
-  if not FServices.Logic.ReadList(AText, mList) then
+  FListFailed := not FServices.Logic.ReadList(AText, mList);
+  if FListFailed then
   begin
+    UpdateButtons;
     if mList.Error = '' then
     begin
       mList.Error := DialogText(TAtlasRuleGapTextId.NoAnswer);

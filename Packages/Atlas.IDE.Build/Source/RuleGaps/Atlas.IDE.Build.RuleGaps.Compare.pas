@@ -32,8 +32,8 @@ type
     procedure Answered(const AText: string);
     /// <summary>Beendet den laufenden Bau mit AState, meldet ihn und beginnt den nächsten.</summary>
     procedure Finish(AState: TAtlasRuleGapState);
-    /// <summary>Stand nach dem letzten Abschnitt: Unchecked, wenn keine Meldung verglichen wurde, weil für ihre Dateien
-    /// keine Regeln laufen.</summary>
+    /// <summary>Stand nach dem letzten Abschnitt: Unchecked, wenn keine Meldung verglichen wurde, weil ihre Regeln
+    /// nicht laufen. Gezählt wird, was der Server verglichen hat: Folgefehler und F2063 zählt er nirgends.</summary>
     function StateOfTotal: TAtlasRuleGapState;
   public
     /// <summary>Ablauf mit den Diensten AServices; nur als IAtlasRuleGapCompare halten.</summary>
@@ -160,8 +160,8 @@ begin
     Exit;
   end;
   FTotal.Found := FTotal.Found + mStep.Found;
-  FTotal.Skipped := FTotal.Skipped + mStep.Skipped;
   FTotal.Unchecked := FTotal.Unchecked + mStep.Unchecked;
+  FTotal.Compared := FTotal.Compared + mStep.Compared;
   FTotal.NextFile := mStep.NextFile;
   FTotal.Files := mStep.Files;
   FTotal.Date := mStep.Date;
@@ -177,7 +177,7 @@ end;
 
 function TAtlasRuleGapCompare.StateOfTotal: TAtlasRuleGapState;
 begin
-  if (FTotal.Unchecked > 0) and (FTotal.Skipped + FTotal.Unchecked >= Length(FQueue[0])) then
+  if (FTotal.Unchecked > 0) and (FTotal.Compared = 0) then
   begin
     Result := TAtlasRuleGapState.Unchecked;
   end

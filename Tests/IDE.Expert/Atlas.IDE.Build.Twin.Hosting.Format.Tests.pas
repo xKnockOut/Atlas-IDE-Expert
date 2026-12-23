@@ -23,7 +23,7 @@ type
     FSavedLanguage: TAtlasLanguage;
     /// <summary>Zeile von „Atlas.Search“ für Win64/Debug im Zustand AState.</summary>
     class function Row(AState: TAtlasMatrixState): TAtlasMatrixRow; static;
-    /// <summary>Zeile eines Testlaufs mit APassed von ATotal Tests.</summary>
+    /// <summary>Zeile eines Testlaufs mit APassed von ATotal Tests, die übrigen rot.</summary>
     class function TestRow(APassed, ATotal: Integer): TAtlasMatrixRow; static;
     /// <summary>Meldung der Art ASeverity in Zeile 212.</summary>
     class function Message(ASeverity: TAtlasCompilerSeverity; const ACode, AText: string): TAtlasCompilerMessage;
@@ -47,6 +47,8 @@ type
     procedure StatusSummarisesTheFinishedRun;
     [Test]
     procedure StatusOfACleanRunStaysShort;
+    [Test]
+    procedure StatusNamesSkippedTestsApart;
     [Test]
     procedure StatusWhileRunningShowsTheTime;
     [Test]
@@ -118,6 +120,7 @@ begin
   if APassed < ATotal then
   begin
     Result.State := TAtlasMatrixState.Failed;
+    Result.Errors := ATotal - APassed;
   end;
 end;
 
@@ -225,6 +228,26 @@ begin
   FNow := FState.FinishedAt;
   Assert.AreEqual('Gebaut um 14:32 (gerade eben) in 6:10 · 1 von 1 mit 0/0/0 · Tests: 8.914 bestanden',
     TAtlasTwinFormat.Status(FState, FNow));
+end;
+
+procedure TAtlasTwinFormatTests.StatusNamesSkippedTestsApart;
+const
+  cStart = 'Gebaut um 14:32 (vor 2 min) in 6:10 · 1 von 1 mit 0/0/0 · ';
+var
+  mTests: TAtlasMatrixRow;
+begin
+  // Zwei bestanden, einer mit [Ignore]: Der Lauf ist gelungen.
+  mTests := TestRow(2, 3);
+  mTests.State := TAtlasMatrixState.Succeeded;
+  mTests.Errors := 0;
+  FState.Rows := [Row(TAtlasMatrixState.Succeeded), mTests];
+  Assert.AreEqual(cStart + 'Tests: 2 bestanden, 1 übersprungen', TAtlasTwinFormat.Status(FState, FNow));
+  Assert.AreEqual('Zwilling ✓ · vor 2 min', TAtlasTwinFormat.Field(FState, FNow));
+  // Einer bestanden, einer rot, einer übersprungen.
+  mTests := TestRow(1, 3);
+  mTests.Errors := 1;
+  FState.Rows := [Row(TAtlasMatrixState.Succeeded), mTests];
+  Assert.AreEqual(cStart + 'Tests: 1 von 3 rot, 1 übersprungen', TAtlasTwinFormat.Status(FState, FNow));
 end;
 
 procedure TAtlasTwinFormatTests.StatusWhileRunningShowsTheTime;

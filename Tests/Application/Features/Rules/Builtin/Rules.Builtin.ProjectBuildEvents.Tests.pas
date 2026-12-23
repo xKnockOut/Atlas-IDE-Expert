@@ -17,10 +17,25 @@ type
     procedure UncPathReported;
     [Test]
     procedure MacrosAndRelativePathsSilent;
+    /// <summary>Der Projektordner selbst, ein aufgelöstes ".." und ein Projekt im Stamm des Laufwerks: dieselben
+    /// Grenzen wie im Release-Wächter.</summary>
+    [Test]
+    procedure PathsInsideTheProjectFolderSilent;
+    /// <summary>Auskommentierte Befehle lösen weder einen Pfad noch einen ungeprüften Befehl aus.</summary>
+    [Test]
+    procedure CommentLinesSilent;
     [Test]
     procedure BaseEventInheritedOnce;
     [Test]
     procedure EventOnlyInOneConfiguration;
+    /// <summary>Hängt Release seinen Befehl an das geerbte Ereignis an ($(PostBuildEvent)), steht es in Debug
+    /// trotzdem nicht.</summary>
+    [Test]
+    procedure SelfReferenceDoesNotFillOtherConfigurations;
+    /// <summary>Eine .dproj ohne Plattformliste hat genau ihre Vorgabeplattform; auch dort zählt der Vergleich.
+    /// </summary>
+    [Test]
+    procedure MissingPlatformListStillCompared;
     [Test]
     procedure SameEventInBothConfigurationsSilent;
     [Test]
@@ -94,14 +109,14 @@ begin
     '</Project>';
 end;
 
-/// <summary>Befunde der Regel für Kasse.dpr mit der .dproj AProject ('' = keine) und der Konfiguration AConfig.
-/// </summary>
-function Check(const AProject, AConfig: string): TArray<TRuleFinding>;
+/// <summary>Befunde der Regel für AFolder\Kasse.dpr mit der .dproj AProject ('' = keine) und der Konfiguration
+/// AConfig.</summary>
+function CheckIn(const AFolder, AProject, AConfig: string): TArray<TRuleFinding>;
 var
   mContext: TRuleContext;
 begin
   mContext := Default(TRuleContext);
-  mContext.FileName := 'C:\P\Kasse.dpr';
+  mContext.FileName := AFolder + '\Kasse.dpr';
   mContext.RelativePath := 'Kasse.dpr';
   mContext.Text := cSource;
   mContext.ReadFile :=
@@ -112,6 +127,23 @@ begin
     end;
   Result := TRuleAssert.ContextFindings(TReleaseBuildEventsRule.Create, mContext, AConfig);
   mContext := Default(TRuleContext);
+end;
+
+/// <summary>Befunde der Regel für C:\P\Kasse.dpr mit der .dproj AProject ('' = keine) und der Konfiguration AConfig.
+/// </summary>
+function Check(const AProject, AConfig: string): TArray<TRuleFinding>;
+begin
+  Result := CheckIn('C:\P', AProject, AConfig);
+end;
+
+/// <summary>AProject ohne den Abschnitt Platforms.</summary>
+function WithoutPlatforms(const AProject: string): string;
+var
+  mStart, mEnd: Integer;
+begin
+  mStart := Pos('<ProjectExtensions>', AProject);
+  mEnd := Pos('</ProjectExtensions>', AProject) + Length('</ProjectExtensions>');
+  Result := Copy(AProject, 1, mStart - 1) + Copy(AProject, mEnd, MaxInt);
 end;
 
 /// <summary>Nur der Fall ACase der Regel als Konfiguration.</summary>
@@ -164,6 +196,60 @@ begin
     'copy "$(OUTPUTPATH)" "$(PROJECTDIR)\..\Deploy\"&#13;&#10;"$(BDS)\bin\brcc32.exe" Res\Kasse.rc&#13;&#10;' +
     'copy Kasse.ini $(MSBuildProjectDirectory)\Bin\&#13;&#10;curl https://example.org/a.txt -o ..\a.txt&#13;&#10;' +
     'copy C:\P\Res\a.txt Bin'), OnlyCase('absolute-path')))));
+end;
+
+procedure TProjectBuildEventsTests.PathsInsideTheProjectFolderSilent;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Check(InBoth('PostBuildEvent', 'copy x "C:\P\"&#13;&#10;copy y C:\P\Sub\..\z&#13;&#10;copy z C:\p'),
+    OnlyCase('absolute-path'));
+  Assert.AreEqual('', TRuleAssert.LineMessages(mFindings));
+  mFindings := CheckIn('C:', InBoth('PostBuildEvent', 'copy x C:\Sub\y'), OnlyCase('absolute-path'));
+  Assert.AreEqual('', TRuleAssert.LineMessages(mFindings), 'Projekt im Stamm des Laufwerks');
+  mFindings := CheckIn('C:', Dproj(Prop('PostBuildEvent', 'copy x D:\Sub\y'), '', '', ''), OnlyCase('absolute-path'));
+  Assert.AreEqual(1, Integer(Length(mFindings)), 'anderes Laufwerk');
+  mFindings := nil;
+end;
+
+procedure TProjectBuildEventsTests.CommentLinesSilent;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Check(Dproj(Prop('PostBuildEvent', 'rem frueher: copy Kasse.exe C:\Alt\&#13;&#10;' +
+    'copy Kasse.exe ..\Deploy&#13;&#10;@rem fertig'), '', '', ''), '');
+  Assert.AreEqual('', TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectBuildEventsTests.SelfReferenceDoesNotFillOtherConfigurations;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Check(Dproj('', '', Prop('PostBuildEvent', '$(PostBuildEvent)&#13;&#10;signtool sign Kasse.exe'),
+    ''), '');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('PostBuildEvent steht nur in Release, nicht in Debug (Win32, Win64).', mFindings[0].Message);
+  // Steht das Ereignis in der Basis, haben es beide.
+  mFindings := Check(Dproj(Prop('PostBuildEvent', 'echo Basis'), '',
+    Prop('PostBuildEvent', '$(PostBuildEvent)&#13;&#10;signtool sign Kasse.exe'), ''), '');
+  Assert.AreEqual('', TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TProjectBuildEventsTests.MissingPlatformListStillCompared;
+var
+  mFindings: TArray<TRuleFinding>;
+  mProject: string;
+begin
+  mProject := WithoutPlatforms(Dproj('', '', Prop('PostBuildEvent', 'signtool sign Kasse.exe'), ''));
+  mFindings := Check(mProject, '');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('PostBuildEvent steht nur in Release, nicht in Debug.', mFindings[0].Message);
+  // Mit Vorgabeplattform in der Datei nennt die Meldung sie.
+  mFindings := Check(mProject.Replace('</MainSource>', '</MainSource>' + cBreak +
+    '    <Platform Condition="''$(Platform)''==''''">Win32</Platform>'), '');
+  Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+  Assert.AreEqual('PostBuildEvent steht nur in Release, nicht in Debug (Win32).', mFindings[0].Message);
+  mFindings := nil;
 end;
 
 procedure TProjectBuildEventsTests.BaseEventInheritedOnce;

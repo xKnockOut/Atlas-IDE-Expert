@@ -19,8 +19,8 @@ type
     /// <summary>Zeilen eines Ereignisses: Titel mit Befehl (mehrere Befehle darunter mit ihrer Zeile), dann je Befund
     /// eine Zeile mit „!“; ohne Befehl ein Strich.</summary>
     class function RowLines(const ARow: TAtlasBuildEventRow): TArray<string>; static;
-    /// <summary>Letzte Zeile: Kommen die Befehle aus den Build-Ereignissen der IDE oder aus den Projektoptionen?
-    /// </summary>
+    /// <summary>Letzte Zeile: Kommen die gezeigten Befehle aus den Build-Ereignissen der IDE, aus den Projektoptionen
+    /// oder aus beiden? Ein Eintrag der IDE ohne Befehl zählt nicht, gezeigt wird dann die Projektoption.</summary>
     class function Source(const AInput: TAtlasBuildEventsInput): string; static;
   end;
 
@@ -36,7 +36,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TBuildEventsTextId = (Headline, None, One, Many, KeepsGoing, Path, Unchecked, Configuration, SourceIde,
-    SourceOptions);
+    SourceMixed, SourceOptions);
 {$SCOPEDENUMS OFF}
 
 const
@@ -54,6 +54,7 @@ const
      'Fehler von %s in Zeile %d wird nicht geprüft',
      'steht nur in %s, fehlt in %s',
      'Quelle: Build-Ereignisse der IDE',
+     'Quelle: Build-Ereignisse der IDE, wo sie keinen Befehl liefert, die Projektoptionen',
      'Quelle: Projektoptionen (die IDE liefert die Build-Ereignisse hier nicht selbst)'),
     ('Build events: %s (%s, %s): %s',
      'no findings',
@@ -64,6 +65,7 @@ const
      'errors of %s in line %d are not checked',
      'set only in %s, missing in %s',
      'Source: build events of the IDE',
+     'Source: build events of the IDE, project options where it provides no command',
      'Source: project options (the IDE does not provide the build events itself here)'));
   /// <summary>Einzug einer Ereigniszeile und der Zeilen darunter, Strich für „kein Befehl“.</summary>
   cIndent = '  ';
@@ -132,6 +134,31 @@ begin
   Result := Result + ':';
 end;
 
+/// <summary>Zeigt der Abschnitt bei einem Ereignis die Projektoption, weil die IDE keinen Befehl liefert?</summary>
+function OptionsFill(const AInput: TAtlasBuildEventsInput): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(AInput.Events) do
+  begin
+    Result := Result or ((Trim(AInput.Events[mIndex].Command) <> '') and ((mIndex > High(AInput.IdeEvents)) or
+      (Trim(AInput.IdeEvents[mIndex].Command) = '')));
+  end;
+end;
+
+/// <summary>Liefert die IDE zu einem Ereignis einen Befehl?</summary>
+function IdeProvides(const AInput: TAtlasBuildEventsInput): Boolean;
+var
+  mEvent: TAtlasReleaseBuildEvent;
+begin
+  Result := False;
+  for mEvent in AInput.IdeEvents do
+  begin
+    Result := Result or (Trim(mEvent.Command) <> '');
+  end;
+end;
+
 { TAtlasBuildEventsTexts }
 
 class function TAtlasBuildEventsTexts.Headline(const AInput: TAtlasBuildEventsInput; AFindings: Integer): string;
@@ -177,15 +204,19 @@ begin
 end;
 
 class function TAtlasBuildEventsTexts.Source(const AInput: TAtlasBuildEventsInput): string;
+var
+  mId: TBuildEventsTextId;
 begin
-  if Length(AInput.IdeEvents) > 0 then
+  mId := TBuildEventsTextId.SourceIde;
+  if (AInput.IdeEvents = nil) or (OptionsFill(AInput) and not IdeProvides(AInput)) then
   begin
-    Result := cIndent + LocalText(TBuildEventsTextId.SourceIde);
+    mId := TBuildEventsTextId.SourceOptions;
   end
-  else
+  else if OptionsFill(AInput) then
   begin
-    Result := cIndent + LocalText(TBuildEventsTextId.SourceOptions);
+    mId := TBuildEventsTextId.SourceMixed;
   end;
+  Result := cIndent + LocalText(mId);
 end;
 
 end.

@@ -847,7 +847,7 @@ begin
   for mItem in AFindings do
   begin
     if (mItem.Issue <> TAtlasReleaseIssue.Sbom) or
-      (mItem.SbomKind <> TAtlasReleaseSbomKind.VulnerabilitiesUnchecked) then
+      not (mItem.SbomKind in [TAtlasReleaseSbomKind.VulnerabilitiesUnchecked, TAtlasReleaseSbomKind.NotChecked]) then
     begin
       Result := Result + [mItem];
     end;

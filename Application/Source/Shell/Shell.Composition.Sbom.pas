@@ -4,8 +4,9 @@
 /// (Konzept 8.1): die installierten Delphi-Versionen samt Pfaden, den Dateizugriff auf der Platte
 /// (Adapters.Sbom.Files), die Version der Bibliotheken aus Git (Adapters.Sbom.Repository, #3614) sowie Netzzugriff und
 /// Zwischenspeicher für den Abgleich mit OSV.dev (Adapters.Sbom.Http und Adapters.Sbom.Cache, #3616). Beides wird erst
-/// erzeugt, wenn der Abgleich eingeschaltet ist und fragt (Core.Sbom.Vulnerabilities). Den Host für --sbom, get_sbom und
-/// die Regeln zur Stückliste reicht TShellPlatformAdapters.SbomHost.</remarks>
+/// erzeugt, wenn der Abgleich eingeschaltet ist und fragt (Core.Sbom.Vulnerabilities). Den Host für --sbom und die
+/// Regeln zur Stückliste reicht TShellPlatformAdapters.SbomHost, den einen Host je Sitzung für die Befehle von LSP-
+/// und MCP-Server (auch get_sbom) SbomSession.</remarks>
 unit Shell.Composition.Sbom;
 
 interface
@@ -24,6 +25,10 @@ type
     /// git und curl.</summary>
     class function Host(const AFactories: TCoreWorkspaceFactories; const ANewRunner: TFunc<IAtlasVcsRunner>):
       TCoreSbomHost; static;
+    /// <summary>Host für die Befehle einer Sitzung: Jeder Aufruf liefert denselben. Ein gemerkter Ausfall von OSV.dev
+    /// gilt so auch für den nächsten Befehl.</summary>
+    class function Session(const AFactories: TCoreWorkspaceFactories; const ANewRunner: TFunc<IAtlasVcsRunner>):
+      TFunc<TCoreSbomHost>; static;
   end;
 
 implementation
@@ -79,6 +84,19 @@ begin
   Result.Repository := RepositoryOf(ANewRunner);
   Result.Http := HttpOf(ANewRunner);
   Result.Cache := SbomFileCache;
+end;
+
+class function TShellSbom.Session(const AFactories: TCoreWorkspaceFactories;
+  const ANewRunner: TFunc<IAtlasVcsRunner>): TFunc<TCoreSbomHost>;
+var
+  mHost: TCoreSbomHost;
+begin
+  mHost := Host(AFactories, ANewRunner);
+  Result :=
+    function: TCoreSbomHost
+    begin
+      Result := mHost;
+    end;
 end;
 
 end.
