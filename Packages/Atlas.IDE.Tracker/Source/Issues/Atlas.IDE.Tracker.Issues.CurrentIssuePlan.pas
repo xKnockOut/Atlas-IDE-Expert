@@ -4,7 +4,7 @@
 /// Tools API; die IDE (Atlas.IDE.Tracker.Issues.IssuesStatus) ruft nur Sync.
 /// - Build: aus dem aktiven Issue (Kennung, Titel, Branch, begonnen am), dem
 ///   Tracker und dem letzten Stand aus dem Zwischenspeicher der Issue-Vorschau.
-///   Checkliste über TAtlasTrackerChecklist, die letzten Kommentare,
+///   Checkliste über TAtlasChecklist, die letzten Kommentare,
 ///   Codeverweise aus der Beschreibung.
 /// - CodeRefs: „Unit.pas:212 TFoo.Bar“, „Unit.pas:12:5“ (Befunde) und die
 ///   Fundstelle von „Issue anlegen …“ (#1268: „`Unit.pas`, Zeile 12“ und in der
@@ -60,11 +60,11 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.Text.Chars,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.Plugin.Markdown.Contract;
 
 const
   cExtensions: array[0..3] of string = ('.pas', '.dpr', '.dpk', '.inc');
@@ -293,7 +293,7 @@ var
   mTask: TAtlasCurrentIssueTask;
 begin
   Result := nil;
-  for mItem in TAtlasTrackerChecklist.Items(ADescription) do
+  for mItem in TAtlasChecklist.Items(ADescription) do
   begin
     mTask.Text := mItem.Text;
     mTask.Done := mItem.Checked;

@@ -200,6 +200,15 @@ begin
     begin
       AValues.WriteString(AKey, AValue);
     end);
+  FTables.SaveTiles(
+    function(const AKey: string): string
+    begin
+      Result := AValues.ReadString(AKey);
+    end,
+    procedure(const AKey, AValue: string)
+    begin
+      AValues.WriteString(AKey, AValue);
+    end);
   FWorkflow.Save(AValues);
   FGeneral.Save(AValues);
 end;

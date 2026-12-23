@@ -15,7 +15,10 @@
 /// Auswahl gibt TAtlasTrackerConnectionTable.Names, beim Umbenennen zieht
 /// RenameConnection die Verweise nach. Gespeichert werden nur vollständige
 /// Zeilen (ToJson). TAtlasTrackerSettingsTables hält die vier Tabellen und liest
-/// bzw. schreibt sie unter ihren Schlüsseln (issues.connections …).</remarks>
+/// bzw. schreibt sie unter ihren Schlüsseln (issues.connections …). Auch eigene
+/// Kacheln der Willkommensseite (#3807, welcomePage.widgets.items) verweisen per
+/// Name; sie zeigt eine andere Seite, darum zieht SaveTiles sie erst beim
+/// Speichern nach.</remarks>
 unit Atlas.IDE.Tracker.Issues.SettingsTables;
 
 interface
@@ -278,6 +281,14 @@ type
     property English: Boolean read FEnglish write FEnglish;
   end;
 
+  /// <summary>Umbenannte Verbindung.</summary>
+  TAtlasTrackerConnectionRename = record
+    /// <summary>Name beim Laden.</summary>
+    Before: string;
+    /// <summary>Name jetzt.</summary>
+    Now: string;
+  end;
+
   /// <summary>Die vier Tabellen der Seite; Load und Save über die Schlüssel der Einstellungen.</summary>
   TAtlasTrackerSettingsTables = class
   public const
@@ -285,11 +296,19 @@ type
     cProjectsKey = 'issues.projects';
     cQueriesKey = 'issues.queries';
     cSnippetsKey = 'issues.commentSnippets';
+    /// <summary>Eigene Kacheln der Willkommensseite (#3807); hier nur die Namen der Verbindungen darin.</summary>
+    cTilesKey = 'welcomePage.widgets.items';
   private
     FConnections: TAtlasTrackerConnectionTable;
     FProjects: TAtlasTrackerProjectTable;
     FQueries: TAtlasTrackerQueryTable;
     FSnippets: TAtlasTrackerSnippetTable;
+    /// <summary>Seit Load umbenannte Verbindungen, für die eigenen Kacheln.</summary>
+    FRenames: TArray<TAtlasTrackerConnectionRename>;
+    /// <summary>AOld heißt jetzt ANew; Zwischennamen beim Tippen fallen weg.</summary>
+    procedure NoteRename(const AOld, ANew: string);
+    /// <summary>Jetziger Name der Verbindung, die beim Laden AName hieß.</summary>
+    function CurrentName(const AName: string): string;
   public
     /// <summary>Alle vier Tabellen anlegen.</summary>
     constructor Create;
@@ -298,9 +317,13 @@ type
     procedure Load(const ARead: TAtlasTrackerReadValue);
     /// <summary>Tabellen über AWrite in die Einstellungen schreiben.</summary>
     procedure Save(const AWrite: TAtlasTrackerWriteValue);
+    /// <summary>Umbenannte Verbindungen in den eigenen Kacheln der Willkommensseite nachziehen: gelesen über ARead
+    /// beim Speichern, geschrieben über AWrite nur, wenn eine Kachel betroffen ist.</summary>
+    procedure SaveTiles(const ARead: TAtlasTrackerReadValue; const AWrite: TAtlasTrackerWriteValue);
     /// <summary>Verbindungsnamen an Projekte und Abfragen (Auswahl der Zeilen).</summary>
     procedure ShareNames;
-    /// <summary>Verbindung umbenannt: Verweise in Projekten und Abfragen ziehen nach.</summary>
+    /// <summary>Verbindung umbenannt: Verweise in Projekten und Abfragen ziehen nach, die in den eigenen Kacheln bei
+    /// SaveTiles.</summary>
     procedure ConnectionRenamed(const AOld, ANew: string);
     /// <summary>Verbindungen.</summary>
     property Connections: TAtlasTrackerConnectionTable read FConnections;
@@ -320,7 +343,9 @@ uses
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.CommentEditor;
+  Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.Plugin.OwnTiles.Contract,
+  Atlas.Plugin.OwnTiles.Store;
 
 const
   cNoRow = -1;
@@ -1146,6 +1171,7 @@ begin
   FProjects.Load(ARead(cProjectsKey));
   FQueries.Load(ARead(cQueriesKey));
   FSnippets.Load(ARead(cSnippetsKey));
+  FRenames := nil;
   ShareNames;
 end;
 
@@ -1155,6 +1181,63 @@ begin
   AWrite(cProjectsKey, FProjects.ToJson);
   AWrite(cQueriesKey, FQueries.ToJson);
   AWrite(cSnippetsKey, FSnippets.ToJson);
+end;
+
+procedure TAtlasTrackerSettingsTables.SaveTiles(const ARead: TAtlasTrackerReadValue;
+  const AWrite: TAtlasTrackerWriteValue);
+var
+  mStored: string;
+  mTiles: TArray<TAtlasOwnTile>;
+  mIndex: Integer;
+  mName: string;
+  mChanged: Boolean;
+begin
+  mStored := ARead(cTilesKey);
+  mTiles := TAtlasOwnTiles.Read(mStored, TAtlasOwnTileSource.Personal);
+  mChanged := False;
+  for mIndex := 0 to High(mTiles) do
+  begin
+    mName := CurrentName(mTiles[mIndex].Connection);
+    mChanged := mChanged or (mName <> mTiles[mIndex].Connection);
+    mTiles[mIndex].Connection := mName;
+  end;
+  // Die Kacheln gehören einer anderen Seite: nur schreiben, wenn eine betroffen ist, und dann nur den Namen.
+  if mChanged then
+  begin
+    AWrite(cTilesKey, TAtlasOwnTiles.Rewrite(mStored, mTiles));
+  end;
+end;
+
+procedure TAtlasTrackerSettingsTables.NoteRename(const AOld, ANew: string);
+var
+  mRename: TAtlasTrackerConnectionRename;
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FRenames) do
+  begin
+    if SameText(FRenames[mIndex].Now, AOld) then
+    begin
+      FRenames[mIndex].Now := ANew;
+      Exit;
+    end;
+  end;
+  mRename.Before := AOld;
+  mRename.Now := ANew;
+  FRenames := FRenames + [mRename];
+end;
+
+function TAtlasTrackerSettingsTables.CurrentName(const AName: string): string;
+var
+  mRename: TAtlasTrackerConnectionRename;
+begin
+  Result := AName;
+  for mRename in FRenames do
+  begin
+    if (AName <> '') and SameText(mRename.Before, AName) then
+    begin
+      Exit(mRename.Now);
+    end;
+  end;
 end;
 
 procedure TAtlasTrackerSettingsTables.ShareNames;
@@ -1170,6 +1253,7 @@ procedure TAtlasTrackerSettingsTables.ConnectionRenamed(const AOld, ANew: string
 begin
   FProjects.RenameConnection(AOld, ANew);
   FQueries.RenameConnection(AOld, ANew);
+  NoteRename(AOld, ANew);
   ShareNames;
 end;
 

@@ -132,6 +132,7 @@ uses
   System.Types,
   Winapi.Windows,
   Vcl.Forms,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts;
@@ -203,19 +204,7 @@ end;
 
 procedure TAtlasQueryEdit.TakeFocus;
 begin
-  if not Showing then
-  begin
-    Exit;
-  end;
-  if GetParentForm(Self) = nil then
-  begin
-    // CanFocus und SetFocus brauchen ein Formular; die Kachel hat nur ein Fenster.
-    Winapi.Windows.SetFocus(Handle);
-  end
-  else if CanFocus then
-  begin
-    SetFocus;
-  end;
+  TAtlasControls.TakeFocus(Self);
 end;
 
 procedure TAtlasQueryEdit.Answered(Sender: TObject);

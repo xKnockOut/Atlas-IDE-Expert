@@ -12,9 +12,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
-  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
+  Atlas.Plugin.Markdown.Contract;
 
 type
 {$SCOPEDENUMS ON}

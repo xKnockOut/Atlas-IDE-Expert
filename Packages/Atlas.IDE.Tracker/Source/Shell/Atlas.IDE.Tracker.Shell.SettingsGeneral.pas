@@ -50,6 +50,8 @@ type
     Tags: TCheckBox;
     /// <summary>issues.timeWeek (#2441).</summary>
     TimeWeek: TCheckBox;
+    /// <summary>issues.bulkCommands (#3804).</summary>
+    BulkCommands: TCheckBox;
     PreviewChecklists: TCheckBox;
     ChecklistStatus: TCheckBox;
     ChecklistTests: TCheckBox;
@@ -197,6 +199,7 @@ begin
   FView.CommentEditor := Check('issues.commentEditor', TAtlasOptionsTextId.SettingsIssuesCommentEditor);
   // Tags zeigen und setzen (#3803).
   FView.Tags := Check('issues.tags', TAtlasOptionsTextId.SettingsIssuesTags);
+  FView.BulkCommands := Check('issues.bulkCommands', TAtlasOptionsTextId.SettingsIssuesBulkCommands);
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildMentions;

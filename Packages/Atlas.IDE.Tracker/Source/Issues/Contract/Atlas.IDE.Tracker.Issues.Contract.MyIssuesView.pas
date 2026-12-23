@@ -12,6 +12,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.BulkPick,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
@@ -63,6 +64,8 @@ type
     /// <summary>Beobachtet der Benutzer die Zeile AIssue der gezeigten Listen AView (#2435)? Gefragt, wenn das
     /// Kontextmenü aufgeht.</summary>
     function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+    /// <summary>Auswahl mehrerer Issues für einen Befehl (#3804).</summary>
+    function Bulk: IAtlasIssuesBulk;
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)

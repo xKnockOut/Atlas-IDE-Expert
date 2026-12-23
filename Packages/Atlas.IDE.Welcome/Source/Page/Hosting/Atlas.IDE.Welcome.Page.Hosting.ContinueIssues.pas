@@ -35,9 +35,6 @@ type
   public
     /// <summary>„7 Reiter“ bzw. „1 Reiter“.</summary>
     class function TabsText(ACount: Integer): string; static;
-    /// <summary>„gerade eben“, „vor 5 Min.“, „vor 2 Std.“, „gestern 18:40“ bzw. Datum mit Uhrzeit; '' ohne Zeit.
-    /// </summary>
-    class function AgeText(AAtUtc, ANowUtc: TDateTime): string; static;
     /// <summary>Erste Zeile: „#1926  Titel“.</summary>
     class function TitleText(const ARow: TAtlasIssueWorkRow): string; static;
     /// <summary>Zweite Zeile: „vor 2 Std. · 4 Reiter · zuletzt TKunde.Laden (Kunde.pas:42)“.</summary>
@@ -109,10 +106,9 @@ uses
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Welcome.Page.Hosting.Age,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.Text.Uris,
-  Atlas.IDE.Welcome.Page.Contract.Views,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Text.Uris;
 
 const
   cSeparator = ' · ';
@@ -155,31 +151,6 @@ begin
   end;
 end;
 
-class function TAtlasContinueIssueTexts.AgeText(AAtUtc, ANowUtc: TDateTime): string;
-var
-  mAtLocal: TDateTime;
-  mValue: Integer;
-begin
-  Result := '';
-  if AAtUtc <= 0 then
-  begin
-    Exit;
-  end;
-  mAtLocal := TTimeZone.Local.ToLocalTime(AAtUtc);
-  case TAtlasWelcomeRules.Work.Age(mAtLocal, TTimeZone.Local.ToLocalTime(ANowUtc), mValue) of
-    TAtlasContinueAge.JustNow:
-      Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeContinueJustNow);
-    TAtlasContinueAge.Minutes:
-      Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueMinutes, [mValue]);
-    TAtlasContinueAge.Hours:
-      Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueHours, [mValue]);
-    TAtlasContinueAge.Yesterday:
-      Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeContinueYesterday, [FormatDateTime('t', mAtLocal)]);
-  else
-    Result := FormatDateTime('ddddd t', mAtLocal);
-  end;
-end;
-
 class function TAtlasContinueIssueTexts.TitleText(const ARow: TAtlasIssueWorkRow): string;
 begin
   Result := ARow.Entry.Key;
@@ -213,7 +184,7 @@ var
   mAge, mPlace: string;
 begin
   mParts := nil;
-  mAge := AgeText(ARow.Entry.State.At, ANowUtc);
+  mAge := TAtlasWelcomeAge.Text(ARow.Entry.State.At, ANowUtc);
   if mAge <> '' then
   begin
     mParts := mParts + [mAge];

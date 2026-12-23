@@ -6,7 +6,9 @@
 /// stehen als gebundene Zahl darüber. Beim Wechsel behält das bisherige Layout
 /// Spalten und Sichtbarkeit der Bereiche, das neue setzt die Schalter der
 /// Bereiche (Switches) und die Spalten. Sichtbar heißt bei „Neu in Atlas“: nicht
-/// „aus“. Gespeichert werden Layouts, aktives Layout und Spalten in Save.</remarks>
+/// „aus“. Eigene Kacheln (#3807) schalten mit; ihren Stand kennt die Liste der
+/// eigenen Kacheln, gefragt und gesetzt über TileHooks.
+/// Gespeichert werden Layouts, aktives Layout und Spalten in Save.</remarks>
 unit Atlas.IDE.Welcome.Shell.SettingsSection.Layouts;
 
 interface
@@ -19,6 +21,7 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Layouts;
 
 type
@@ -32,6 +35,14 @@ type
   TAtlasWelcomeSwitch = record
     Setting: string;
     Check: TCheckBox;
+  end;
+
+  /// <summary>Haken zur Liste der eigenen Kacheln; AId ist die Kennung einer Kachel auf der Seite.</summary>
+  TAtlasWelcomeOwnTileHooks = record
+    /// <summary>Ist die Kachel AId laut Liste eingeblendet?</summary>
+    IsOn: TFunc<string, Boolean>;
+    /// <summary>Blendet die Kachel AId in der Liste ein oder aus.</summary>
+    Switch: TProc<string, Boolean>;
   end;
 
   TAtlasWelcomeSettingsLayouts = class
@@ -51,6 +62,7 @@ type
     FSwitches: TArray<TAtlasWelcomeSwitch>;
     FOnAskName: TAtlasWelcomeAskName;
     FOnConfirm: TAtlasWelcomeConfirm;
+    FTileHooks: TAtlasWelcomeOwnTileHooks;
     /// <summary>Knopf in AParent rechts neben AAfter, mit dem Abstand cButtonGap (logische Pixel).</summary>
     function AddButton(AParent: TWinControl; AOwner: TComponent; AAfter: TControl; const ACaption: string;
       AClick: TNotifyEvent): TButton;
@@ -60,6 +72,8 @@ type
     function SectionShown(const AId: string; out AShown: Boolean): Boolean;
     /// <summary>Setzt die Sichtbarkeit des Bereichs AId im Abschnitt.</summary>
     procedure ShowSection(const AId: string; AShown: Boolean);
+    /// <summary>ALayout mit der Sichtbarkeit seiner Bereiche und eigenen Kacheln laut Abschnitt.</summary>
+    function WithShown(const ALayout: TAtlasWelcomeLayout): TAtlasWelcomeLayout;
     /// <summary>Übernimmt Spalten und Sichtbarkeit aus dem Abschnitt in das aktive Layout.</summary>
     procedure Keep;
     /// <summary>Zeigt die Layouts in der Auswahl; AVisibility: auch die Sichtbarkeit der Bereiche setzen.</summary>
@@ -108,19 +122,21 @@ type
     property OnAskName: TAtlasWelcomeAskName read FOnAskName write FOnAskName;
     /// <summary>Statt MessageDlg (Tests).</summary>
     property OnConfirm: TAtlasWelcomeConfirm read FOnConfirm write FOnConfirm;
+    /// <summary>Haken zu den eigenen Kacheln; ohne sie behalten deren Plätze ihre Sichtbarkeit.</summary>
+    property TileHooks: TAtlasWelcomeOwnTileHooks read FTileHooks write FTileHooks;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Layout,
   System.Math,
   System.UITypes,
   Vcl.Dialogs,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Shell.Texts;
+  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.Plugin.OwnTiles.Store;
 
 const
   cRowHeight = 28;
@@ -171,7 +187,12 @@ var
   mCheck: TCheckBox;
 begin
   AShown := False;
-  if SameText(AId, TAtlasWelcomeIds.cNews) then
+  if TAtlasOwnTiles.IsTileId(AId) then
+  begin
+    Result := Assigned(FTileHooks.IsOn) and Assigned(FTileHooks.Switch);
+    AShown := Result and FTileHooks.IsOn(AId);
+  end
+  else if SameText(AId, TAtlasWelcomeIds.cNews) then
   begin
     Result := FWhatsNew <> nil;
     AShown := Result and (FWhatsNew.Choice > 0);
@@ -193,7 +214,11 @@ begin
   begin
     Exit;
   end;
-  if SameText(AId, TAtlasWelcomeIds.cNews) then
+  if TAtlasOwnTiles.IsTileId(AId) then
+  begin
+    FTileHooks.Switch(AId, AShown);
+  end
+  else if SameText(AId, TAtlasWelcomeIds.cNews) then
   begin
     // Sichtbar = „nach einem Update“, unsichtbar = „aus“ (Reihenfolge wie TAtlasWhatsNewMode).
     if AShown then
@@ -212,11 +237,24 @@ begin
   end;
 end;
 
+function TAtlasWelcomeSettingsLayouts.WithShown(const ALayout: TAtlasWelcomeLayout): TAtlasWelcomeLayout;
+var
+  mSlot: TAtlasWelcomeSlot;
+  mShown: Boolean;
+begin
+  Result := ALayout;
+  for mSlot in ALayout.Slots do
+  begin
+    if SectionShown(mSlot.Id, mShown) then
+    begin
+      Result := Result.WithVisible(mSlot.Id, mShown);
+    end;
+  end;
+end;
+
 procedure TAtlasWelcomeSettingsLayouts.Keep;
 var
   mLayout: TAtlasWelcomeLayout;
-  mItem: TAtlasWelcomeCatalogItem;
-  mShown: Boolean;
 begin
   mLayout := FLayouts.Current;
   if FColumns <> nil then
@@ -224,14 +262,7 @@ begin
     mLayout := mLayout.WithColumns(EnsureRange(StrToIntDef(Trim(FColumns.Text), mLayout.Columns),
       TAtlasWelcomeLayout.cMinColumns, TAtlasWelcomeLayout.cMaxColumns));
   end;
-  for mItem in TAtlasWelcomeCustomizing.Catalog do
-  begin
-    if SectionShown(mItem.Id, mShown) and (mLayout.IndexOf(mItem.Id) >= 0) then
-    begin
-      mLayout := mLayout.WithVisible(mItem.Id, mShown);
-    end;
-  end;
-  FLayouts := FLayouts.WithCurrent(mLayout);
+  FLayouts := FLayouts.WithCurrent(WithShown(mLayout));
 end;
 
 procedure TAtlasWelcomeSettingsLayouts.ShowLayouts(AVisibility: Boolean);
@@ -399,21 +430,11 @@ end;
 procedure TAtlasWelcomeSettingsLayouts.Load(const AValues: IAtlasSettingsValues);
 var
   mLayout: TAtlasWelcomeLayout;
-  mItem: TAtlasWelcomeCatalogItem;
-  mShown: Boolean;
 begin
   // Wie TAtlasWelcomeCustomizing.Load: Spalten und Sichtbarkeit des aktiven Layouts aus den Einstellungen, die
-  // die Seite in die gebundenen Felder schon geladen hat.
+  // die Seite in die gebundenen Felder und der Abschnitt in die Liste der eigenen Kacheln schon geladen hat.
   FLayouts := TAtlasWelcomeLayouts.FromJson(AValues.ReadString(cLayoutsKey), AValues.ReadString(cActiveKey));
-  mLayout := FLayouts.Current;
-  for mItem in TAtlasWelcomeCustomizing.Catalog do
-  begin
-    if SectionShown(mItem.Id, mShown) and (mLayout.IndexOf(mItem.Id) >= 0) then
-    begin
-      mLayout := mLayout.WithVisible(mItem.Id, mShown);
-    end;
-  end;
-  mLayout := mLayout.WithColumns(AValues.ReadInteger(cColumnsKey));
+  mLayout := WithShown(FLayouts.Current).WithColumns(AValues.ReadInteger(cColumnsKey));
   FLayouts := FLayouts.WithCurrent(mLayout);
   ShowLayouts(False);
 end;
@@ -455,6 +476,7 @@ begin
   FSwitches := nil;
   FOnAskName := nil;
   FOnConfirm := nil;
+  FTileHooks := Default(TAtlasWelcomeOwnTileHooks);
 end;
 
 end.

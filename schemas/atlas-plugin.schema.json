@@ -370,6 +370,10 @@
       "caption": "Freies Layout",
       "captionEn": "Custom layout"
     },
+    "welcome.ownTiles": {
+      "caption": "Eigene Kacheln",
+      "captionEn": "Own tiles"
+    },
     "rules.window": {
       "caption": "Prüffenster",
       "captionEn": "Findings window"
@@ -12153,6 +12157,43 @@
       "x-parent": "welcomePage.customLayout",
       "x-issue": "#767"
     },
+    "WelcomePageWidgets": {
+      "type": "boolean",
+      "default": true,
+      "description": "Eigene Kacheln auf der Atlas-Willkommensseite: Treffer einer Abfrage, Notiz mit abhakbaren Kästchen, Links (nur http(s) und Atlas-Befehle) und Zahlen des aktiven Projekts, höchstens 12. Persönliche Kacheln stehen in welcomePage.widgets.items, gemeinsame in der .atlas unter welcomeTiles. Aus: keine eigene Kachel, kein Netzzugriff.",
+      "x-key": "welcomePage.widgets.enabled",
+      "x-area": "welcome",
+      "x-feature": "WelcomePage",
+      "x-page": "Willkommensseite",
+      "x-node": "welcome.ownTiles",
+      "x-control": "Kontrollkästchen",
+      "x-quickToggle": true,
+      "x-caption": "Eigene Kacheln auf der Willkommensseite zeigen",
+      "x-captionEn": "Show own tiles on the welcome page",
+      "x-issue": "#3807"
+    },
+    "WelcomePageWidgetsItems": {
+      "type": "string",
+      "default": "[]",
+      "description": "Persönliche eigene Kacheln als JSON-Liste mit id, title, type (query, note, links, numbers), enabled und den Angaben der Art: query, saved, connection, rows, refresh (Minuten); text (Markdown); links mit caption und url oder command.",
+      "x-key": "welcomePage.widgets.items",
+      "x-area": "welcome",
+      "x-page": "Willkommensseite",
+      "x-control": "Tabelle Eigene Kacheln",
+      "x-parent": "welcomePage.widgets.enabled",
+      "x-issue": "#3807"
+    },
+    "WelcomePageWidgetsHidden": {
+      "type": "string",
+      "default": "",
+      "description": "Ausgeblendete Kacheln der .atlas, durch Komma getrennt; „Ausblenden“ im Kontextmenü der Kachel bzw. das Häkchen „Anzeigen“ setzen sie.",
+      "x-key": "welcomePage.widgets.hidden",
+      "x-area": "welcome",
+      "x-page": "Willkommensseite",
+      "x-control": "Tabelle Eigene Kacheln, Spalte „Anzeigen“",
+      "x-parent": "welcomePage.widgets.enabled",
+      "x-issue": "#3807"
+    },
     "NotificationsSources": {
       "type": "string",
       "default": "",
@@ -12576,6 +12617,16 @@
       "x-page": "Issue-Tracker",
       "x-control": "Kontrollkästchen",
       "x-issue": "#3803"
+    },
+    "IssuesBulkCommands": {
+      "type": "boolean",
+      "default": true,
+      "description": "Befehl auf mehrere Issues (#3804): „Auswählen“ in „Meine Issues“ schaltet Kontrollkästchen ein, „Befehl …“ wendet einen YouTrack-Befehl (etwa Sprint 42) bzw. bei GitHub label:, assignee: oder milestone: auf die Auswahl an. Vorher zeigt Atlas Wirkung, Zahl und Kennungen und fragt nach; höchstens 50 Issues je Durchlauf, jedes mit eigenem Ergebnis. Aus: keine Auswahl, kein Befehl.",
+      "x-key": "issues.bulkCommands",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3804"
     },
     "IssuesProjectPicker": {
       "type": "boolean",
@@ -13257,6 +13308,50 @@
       "x-node": "vcs.branches",
       "x-control": "Kontrollkästchen",
       "x-issue": "#3637"
+    },
+    "VcsLocalHistory": {
+      "type": "boolean",
+      "default": true,
+      "description": "Lokaler Verlauf: hält jeden gespeicherten Stand der Textdateien im Ordner fest (Wurzel der Arbeitskopie, sonst Ordner der Projektgruppe bzw. des Projekts) und setzt Marken bei jedem Build, jedem Testlauf, vor einem Umbau durch Atlas und vor git pull, checkout, merge und stash bzw. svn update, switch und merge über Atlas. Liegt nur auf diesem Rechner unter %LOCALAPPDATA%\\Atlas\\LocalHistory, unabhängig von Git und SVN. Aus: Atlas hält nichts mehr fest; der bisherige Verlauf bleibt liegen.",
+      "x-key": "vcs.localHistory",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#4005"
+    },
+    "VcsLocalHistoryDays": {
+      "type": "integer",
+      "default": 7,
+      "minimum": 1,
+      "maximum": 365,
+      "description": "So viele Tage bleiben die Stände des lokalen Verlaufs, Marken viermal so lange; der jüngste Stand jeder Datei bleibt immer. Aufgeräumt wird beim Start und danach höchstens stündlich im Hintergrund.",
+      "x-key": "vcs.localHistory.days",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Zahl (1–365)",
+      "x-issue": "#4005"
+    },
+    "VcsLocalHistoryMaxMB": {
+      "type": "integer",
+      "default": 500,
+      "minimum": 10,
+      "maximum": 100000,
+      "description": "So viele Megabyte belegt der lokale Verlauf eines Ordners höchstens; darüber fallen zuerst die ältesten Stände weg, dann die ältesten Marken. Der jüngste Stand jeder Datei bleibt immer.",
+      "x-key": "vcs.localHistory.maxMB",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Zahl (10–100000)",
+      "x-issue": "#4005"
+    },
+    "VcsLocalHistoryExclude": {
+      "type": "string",
+      "default": "",
+      "description": "Dateien und Ordner, die der lokale Verlauf auslässt: Masken mit * und ?, durch Semikolon getrennt, z. B. „*.rc;Generated;Quelle\\Alt\\**“. Ein Name ohne Schrägstrich gilt in jedem Unterordner, bei einem Ordner für alles darin; ein Pfad gilt ab dem Ordner des Verlaufs, ** steht für beliebig viele Ordner. Ohnehin draußen: .git, .svn, __history, __recovery, Ausgabe- und DCU-Ordner, Binärdateien und Dateien über 8 MB.",
+      "x-key": "vcs.localHistory.exclude",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Textfeld",
+      "x-issue": "#4005"
     },
     "IssuesSyncState": {
       "type": "boolean",

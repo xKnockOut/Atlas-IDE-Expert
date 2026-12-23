@@ -5,7 +5,8 @@
 /// diese nicht mit jeder Fähigkeit wächst (#2438, #2439). Übernehmen schreibt
 /// die Einstellung issues.queries wie die Tabelle „Abfragen“ der Seite
 /// Issue-Tracker; der zusätzliche Filter bleibt nur im Speicher, auch der nach
-/// einem Tag (#3803, TAtlasIdeTagFilter). Alles im Hauptthread, nach Stop
+/// einem Tag (#3803, TAtlasIdeTagFilter). Dazu die Auswahl für einen Befehl auf
+/// mehrere Issues (#3804, TAtlasIdeIssuesBulk). Alles im Hauptthread, nach Stop
 /// wirkungslos.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeIssuesTools;
 
@@ -14,15 +15,30 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.BulkPick,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
+  Atlas.IDE.Tracker.Issues.IdeIssuesBulk,
   Atlas.IDE.Tracker.Issues.IdeQueryAssist,
+  Atlas.IDE.Tracker.Issues.IdeQueryInfo,
   Atlas.IDE.Tracker.Issues.IssuesContext;
 
 type
+  /// <summary>Was die Abfrage von „Meine Issues“ beiträgt; alle Felder sind gesetzt.</summary>
+  TAtlasIssuesToolsHooks = record
+    /// <summary>Fällige Listen abfragen.</summary>
+    Fetch: TProc;
+    /// <summary>Tracker sofort neu abfragen.</summary>
+    Refresh: TProc;
+    /// <summary>Hintergrundarbeit; endet mit dem Modul.</summary>
+    Run: TAtlasQueryInfoRunHook;
+    /// <summary>Stern eines Issues aus der Liste eines Projekts (#2435).</summary>
+    Star: TFunc<string, TAtlasTrackerIssue, TAtlasTrackerStarState>;
+  end;
+
   /// <summary>Umsetzung über Kontext und Einstellungen.</summary>
   TAtlasIdeIssuesTools = class(TInterfacedObject, IAtlasIssuesTools)
   private
@@ -36,16 +52,21 @@ type
     FAssist: TAtlasIdeQueryAssist;
     /// <summary>Hält FAssist.</summary>
     FAssistRef: IAtlasQueryAssist;
-    /// <summary>Anbieter und Zugang für FAssist.</summary>
+    /// <summary>Auswahl für einen Befehl auf mehrere Issues.</summary>
+    FBulk: TAtlasIdeIssuesBulk;
+    /// <summary>Hält FBulk.</summary>
+    FBulkRef: IAtlasIssuesBulk;
+    /// <summary>Anbieter und Zugang für FAssist und FBulk.</summary>
     function AssistHooks: TAtlasQueryAssistHooks;
+    /// <summary>Beiträge für FBulk.</summary>
+    function BulkHooks(const AHooks: TAtlasIssuesToolsHooks): TAtlasIssuesBulkHooks;
     /// <summary>Wo die Abfrage AOld gewählt ist, gilt jetzt ANew (Kennungen).</summary>
     procedure Reselect(const AOld, ANew: string);
   public
-    /// <summary>Werkzeuge über AContext; AFetch fragt nach einer Änderung die fälligen Listen, AStar nennt den Stern
-    /// eines Issues aus der Liste eines Projekts (#2435).</summary>
-    constructor Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc;
-      const AStar: TFunc<string, TAtlasTrackerIssue, TAtlasTrackerStarState>);
-    /// <summary>Laufende Frage der Hilfe abbrechen; danach fragt sie nicht mehr.</summary>
+    /// <summary>Werkzeuge über AContext; AHooks fragt nach einer Änderung die Listen.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; const AHooks: TAtlasIssuesToolsHooks);
+    /// <summary>Laufende Frage der Hilfe und laufenden Befehl abbrechen; danach fragen und ändern sie nichts mehr.
+    /// </summary>
     procedure Stop;
     /// <inheritdoc/>
     procedure TakeOver(const AKey: string);
@@ -63,6 +84,8 @@ type
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
     /// <inheritdoc/>
     function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+    /// <inheritdoc/>
+    function Bulk: IAtlasIssuesBulk;
   end;
 
 implementation
@@ -92,20 +115,39 @@ end;
 
 { TAtlasIdeIssuesTools }
 
-constructor TAtlasIdeIssuesTools.Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc;
-  const AStar: TFunc<string, TAtlasTrackerIssue, TAtlasTrackerStarState>);
+constructor TAtlasIdeIssuesTools.Create(AContext: TAtlasIdeIssuesContext; const AHooks: TAtlasIssuesToolsHooks);
 begin
   inherited Create;
   FContext := AContext;
-  FFetch := AFetch;
-  FStar := AStar;
+  FFetch := AHooks.Fetch;
+  FStar := AHooks.Star;
   FAssist := TAtlasIdeQueryAssist.Create(AssistHooks);
   FAssistRef := FAssist;
+  FBulk := TAtlasIdeIssuesBulk.Create(BulkHooks(AHooks));
+  FBulkRef := FBulk;
 end;
 
 procedure TAtlasIdeIssuesTools.Stop;
 begin
   FAssist.Stop;
+  FBulk.Stop;
+end;
+
+function TAtlasIdeIssuesTools.BulkHooks(const AHooks: TAtlasIssuesToolsHooks): TAtlasIssuesBulkHooks;
+begin
+  Result.Tracker := AssistHooks;
+  Result.Target :=
+    function(AProject: string): TAtlasTrackerTarget
+    begin
+      Result := FContext.CachedTargetOf(AProject).Target;
+    end;
+  Result.Run := AHooks.Run;
+  Result.Refresh := AHooks.Refresh;
+end;
+
+function TAtlasIdeIssuesTools.Bulk: IAtlasIssuesBulk;
+begin
+  Result := FBulkRef;
 end;
 
 function TAtlasIdeIssuesTools.AssistHooks: TAtlasQueryAssistHooks;

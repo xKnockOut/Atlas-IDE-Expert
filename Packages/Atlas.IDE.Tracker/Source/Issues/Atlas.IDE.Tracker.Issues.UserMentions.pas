@@ -29,7 +29,7 @@ uses
   System.StrUtils,
   System.Character,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.Plugin.Markdown.Doc;
 
 const
   cSign = '@';
@@ -85,7 +85,7 @@ begin
   begin
     Exit;
   end;
-  for mRun in TAtlasTrackerMarkdown.TextRuns(AText) do
+  for mRun in TAtlasMarkdown.TextRuns(AText) do
   begin
     if not IsAddress(mRun) and InPlainText(mRun.Text, mNeedle) then
     begin

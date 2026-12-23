@@ -20,7 +20,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 
 type
@@ -109,7 +109,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -195,7 +195,7 @@ var
   mLinked: TArray<TAtlasLinkedTest>;
   mIndex: Integer;
 begin
-  mItems := TAtlasTrackerChecklist.Items(AIssue.Description);
+  mItems := TAtlasChecklist.Items(AIssue.Description);
   mLinks := LinksFor(AIssue, mItems);
   mNames := TAtlasChecklistTestLinks.NamesOf(mLinks);
   mStates := nil;

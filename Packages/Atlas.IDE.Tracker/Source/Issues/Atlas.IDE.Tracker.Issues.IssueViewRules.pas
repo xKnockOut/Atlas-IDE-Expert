@@ -11,8 +11,7 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
@@ -73,8 +72,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Doc,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.ChecklistTestChips,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.AiSummary,
@@ -121,7 +120,7 @@ end;
 function TAtlasIssueViewRules.Segments(const AText: string; ATasks: TAtlasMarkdownTasks):
   TArray<TAtlasMarkdownSegment>;
 begin
-  Result := TAtlasTrackerMarkdown.Segments(AText, ATasks);
+  Result := TAtlasMarkdown.Segments(AText, ATasks);
   if Assigned(FLinker) then
   begin
     Result := FLinker(Result);
@@ -130,7 +129,7 @@ end;
 
 function TAtlasIssueViewRules.TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
 begin
-  Result := TAtlasTrackerMarkdown.TaskIndexOf(ATarget, AIndex);
+  Result := TAtlasMarkdown.TaskIndexOf(ATarget, AIndex);
 end;
 
 function TAtlasIssueViewRules.TaskTests(const ASegments: TArray<TAtlasMarkdownSegment>;
@@ -151,7 +150,7 @@ end;
 
 function TAtlasIssueViewRules.ChecklistProgress(const AText: string): TAtlasChecklistProgress;
 begin
-  Result := TAtlasTrackerChecklist.Progress(AText);
+  Result := TAtlasChecklist.Progress(AText);
 end;
 
 function TAtlasIssueViewRules.LinkGroups(const ALinks: TArray<TAtlasTrackerLink>): TArray<TAtlasTrackerLinkGroup>;

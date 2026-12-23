@@ -141,14 +141,14 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.UserMentions,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.GitHubTags,
   Atlas.Text.Json,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown;
+  Atlas.Plugin.Markdown.Contract;
 
 /// <summary>Name eines Labels (Objekt mit "name" oder Text), gekürzt; '' ohne.</summary>
 function LabelNameOf(AValue: TJSONValue): string;
@@ -775,7 +775,7 @@ var
   mLink: TAtlasMarkdownLink;
   mAttachment: TAtlasTrackerAttachment;
 begin
-  for mLink in TAtlasTrackerMarkdown.Links(AText) do
+  for mLink in TAtlasMarkdown.Links(AText) do
   begin
     if (Length(AAttachments) < TAtlasTrackerDetails.cMaxAttachments) and FileAttachmentOf(mLink, mAttachment)
       and not HasAttachmentUrl(AAttachments, mAttachment.Url) then

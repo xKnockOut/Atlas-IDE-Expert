@@ -23,10 +23,22 @@ const
   /// <summary>Vorgabe für vcs.branch.git.worktreeFolder (#1289); wie
   /// TAtlasVcsGitBranchOptions.cDefaultWorktreeFolder.</summary>
   cDefaultVcsWorktreeFolder = '..\{repo}-{kennung}';
+  /// <summary>Grenzen und Vorgabe von vcs.localHistory.days (#4005).</summary>
+  cMinVcsLocalHistoryDays = 1;
+  cMaxVcsLocalHistoryDays = 365;
+  cDefaultVcsLocalHistoryDays = 7;
+  /// <summary>Grenzen und Vorgabe von vcs.localHistory.maxMB (#4005).</summary>
+  cMinVcsLocalHistoryMaxMB = 10;
+  cMaxVcsLocalHistoryMaxMB = 100000;
+  cDefaultVcsLocalHistoryMaxMB = 500;
 
 type
   /// <summary>Plugin-Einstellungen: Versionsverwaltung.</summary>
   TAtlasPluginVcsSettings = record
+  private
+    /// <summary>Tage, Platz und Masken des lokalen Verlaufs in ihre Grenzen bringen.</summary>
+    procedure NormalizeLocalHistory;
+  public
     /// <summary>Modul-Schalter vcs.enabled (#1891): Versionsverwaltung; aus = keine Arbeitskopie, kein
     /// Branch beim Beginnen, keine Zeilenhistorie. Die Einzelschalter behalten ihre Werte.</summary>
     VcsEnabled: Boolean;
@@ -132,6 +144,18 @@ type
     /// vcs.mergeRisks): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues; aus = zusammenführen
     /// ohne Prüfung. Persönlich (Registry).</summary>
     VcsMergeRisks: Boolean;
+    /// <summary>Lokaler Verlauf (#4005, vcs.localHistory): gespeicherte Stände und Marken bei Build, Tests, Umbau und
+    /// Befehlen von Git und SVN, nur auf diesem Rechner. Aus = nichts wird festgehalten; der bisherige Verlauf bleibt
+    /// liegen. Persönlich (Registry).</summary>
+    VcsLocalHistory: Boolean;
+    /// <summary>So viele Tage bleibt der lokale Verlauf (#4005, vcs.localHistory.days, 1–365).</summary>
+    VcsLocalHistoryDays: Integer;
+    /// <summary>So viele Megabyte belegt der Verlauf eines Ordners höchstens (#4005, vcs.localHistory.maxMB,
+    /// 10–100000).</summary>
+    VcsLocalHistoryMaxMB: Integer;
+    /// <summary>Dateien und Ordner außerhalb des Verlaufs (#4005, vcs.localHistory.exclude): Masken mit * und ?, durch
+    /// Semikolon getrennt; '' = keine.</summary>
+    VcsLocalHistoryExclude: string;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginVcsSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -186,6 +210,10 @@ begin
   Result.VcsBranchGitWorktree := False;
   Result.VcsBranchGitWorktreeFolder := cDefaultVcsWorktreeFolder;
   Result.VcsMergeRisks := True;
+  Result.VcsLocalHistory := True;
+  Result.VcsLocalHistoryDays := cDefaultVcsLocalHistoryDays;
+  Result.VcsLocalHistoryMaxMB := cDefaultVcsLocalHistoryMaxMB;
+  Result.VcsLocalHistoryExclude := '';
 end;
 
 procedure TAtlasPluginVcsSettings.Normalize;
@@ -240,6 +268,20 @@ begin
   begin
     VcsBranchGitWorktreeFolder := cDefaultVcsWorktreeFolder;
   end;
+  NormalizeLocalHistory;
+end;
+
+procedure TAtlasPluginVcsSettings.NormalizeLocalHistory;
+begin
+  if (VcsLocalHistoryDays < cMinVcsLocalHistoryDays) or (VcsLocalHistoryDays > cMaxVcsLocalHistoryDays) then
+  begin
+    VcsLocalHistoryDays := cDefaultVcsLocalHistoryDays;
+  end;
+  if (VcsLocalHistoryMaxMB < cMinVcsLocalHistoryMaxMB) or (VcsLocalHistoryMaxMB > cMaxVcsLocalHistoryMaxMB) then
+  begin
+    VcsLocalHistoryMaxMB := cDefaultVcsLocalHistoryMaxMB;
+  end;
+  VcsLocalHistoryExclude := Trim(VcsLocalHistoryExclude);
 end;
 
 procedure TAtlasPluginVcsSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -280,6 +322,10 @@ begin
   AIo.Flag('VcsBranchGitWorktree', VcsBranchGitWorktree);
   AIo.Text('VcsBranchGitWorktreeFolder', VcsBranchGitWorktreeFolder);
   AIo.Flag('VcsMergeRisks', VcsMergeRisks);
+  AIo.Flag('VcsLocalHistory', VcsLocalHistory);
+  AIo.Number('VcsLocalHistoryDays', VcsLocalHistoryDays);
+  AIo.Number('VcsLocalHistoryMaxMB', VcsLocalHistoryMaxMB);
+  AIo.Text('VcsLocalHistoryExclude', VcsLocalHistoryExclude);
 end;
 
 end.

@@ -22,15 +22,19 @@
 ///     laden. Hat es ungespeicherte Änderungen, ändert Atlas nichts. Das
 ///     Neuladen liest auch die .dpr neu ein; der Planer stellt Projektdateien
 ///     deshalb vor alle anderen, und Puffer holt Atlas danach frisch.
-/// Erst werden alle Dateien geprüft (Puffer vorhanden, Positionen gültig,
-/// keine Überlappung); schlägt eine Prüfung fehl, ändert Atlas nichts.
+/// Erst werden alle Dateien geprüft (Puffer vorhanden, nicht schreibgeschützt,
+/// Positionen gültig, keine Überlappung); schlägt eine Prüfung fehl, ändert
+/// Atlas nichts. Vor dem Schreiben muss ein Puffer noch den geprüften Text
+/// haben: Trägt die IDE eine neue Datei ins Projekt ein, ändert sie die .dpr.
 /// Dateioperationen des Servers (#721: anlegen, umbenennen, löschen) plant
 /// Atlas mit: Änderungen an einer neuen Datei gehen in ihren Inhalt, eine neue
 /// Unit kommt ins aktive Projekt (wenn sie unter dessen Ordner liegt), eine
 /// umbenannte bleibt in ihrem Projekt. Ändert das Edit selbst eine .dproj
 /// (neue Testunit, #274), kommt die neue Unit in dieses Projekt: Ist es
 /// geladen, trägt die IDE sie ein und Atlas lässt die Änderungen an .dproj und
-/// .dpr weg; sonst schreibt Atlas beide auf die Platte. Eine .dpr oder .dpk
+/// .dpr weg; sonst schreibt Atlas beide auf die Platte. Ein Edit mit Verbatim
+/// (Rücknahme aus dem lokalen Verlauf, #4005) ändert Projektdateien immer
+/// wörtlich und trägt neue Dateien in kein Projekt ein. Eine .dpr oder .dpk
 /// öffnet Atlas nie im Editor, das würde das Projekt öffnen. Ausgeführt wird erst nach allen
 /// Prüfungen: neue Dateien anlegen, dann die Textänderungen, zuletzt alte
 /// Dateien schließen, austragen und in den Papierkorb verschieben.
@@ -38,6 +42,8 @@
 /// (#721, über Undo aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
 /// der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
 /// auf einmal zurück. Die Aktion beschreibt AAction.
+/// Zwischen Prüfen und Anwenden meldet Atlas den Umbau über BeforeApply (#4005): Dort sind alle Dateien mit Stand
+/// vorher und nachher bekannt, geändert ist noch keine. Ein Fehler dabei hält den Umbau nicht auf.
 /// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
 /// Designer, Projekte und das Schreiben. Dateihelfer stehen in Atlas.ToolsApi.Files.Service.
 /// Nur im Hauptthread aufrufen.</remarks>
@@ -58,20 +64,22 @@ type
   /// </summary>
   TAtlasEditEnvironmentFactory = reference to function(const ATarget: IAtlasUndoTarget): IAtlasEditEnvironment;
 
-  /// <summary>Einen Satz unter AAction ins Änderungsprotokoll schreiben.</summary>
-  TAtlasWorkspaceUndoAdd = reference to procedure(const AAction: string; const AFiles: TArray<TAtlasFileChange>);
+  /// <summary>Nimmt die Dateien einer Aktion mit Stand vorher und nachher entgegen.</summary>
+  TAtlasWorkspaceChangesProc = reference to procedure(const AAction: string;
+    const AFiles: TArray<TAtlasFileChange>);
 
   /// <summary>Änderungsprotokoll (#721), reicht die Shell herein: NewTarget liest wie das Protokoll, Add
   /// schreibt einen Satz.</summary>
   TAtlasWorkspaceUndo = record
     NewTarget: TFunc<IAtlasUndoTarget>;
-    Add: TAtlasWorkspaceUndoAdd;
+    Add: TAtlasWorkspaceChangesProc;
   end;
 
   TAtlasIdeWorkspaceEdit = class
   private class var
     FEnvironmentFactory: TAtlasEditEnvironmentFactory;
     FUndo: TAtlasWorkspaceUndo;
+    FBeforeApply: TAtlasWorkspaceChangesProc;
   public
     /// <summary>Aktueller Text: offener Puffer, offenes Formular (Stand des Designers), sonst die Datei auf der
     /// Platte; '' wenn sie fehlt (#400).</summary>
@@ -86,6 +94,9 @@ type
       write FEnvironmentFactory;
     /// <summary>Änderungsprotokoll; setzt die Kompositionswurzel.</summary>
     class property Undo: TAtlasWorkspaceUndo read FUndo write FUndo;
+    /// <summary>Bekommt jeden geprüften Umbau vor der ersten Änderung (#4005); setzt die Kompositionswurzel, nil =
+    /// niemand hört zu.</summary>
+    class property BeforeApply: TAtlasWorkspaceChangesProc read FBeforeApply write FBeforeApply;
   end;
 
 implementation
@@ -95,6 +106,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Forms.Changes,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -106,7 +118,7 @@ uses
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
   TWorkspaceEditText = (OpenInTheDesignerThere, ReadOnly, FileNotFound, ProjectHasUnsavedChangesPlease,
-    ChangedWhenTheProjectWasReloaded);
+    ChangedWhenTheProjectWasReloaded, ChangedMeanwhile);
 {$SCOPEDENUMS OFF}
 
 const
@@ -117,12 +129,14 @@ const
      'schreibgeschützt',
      'Datei nicht gefunden',
      'Projekt hat ungespeicherte Änderungen; bitte erst speichern',
-     'beim Neuladen des Projekts verändert'),
+     'beim Neuladen des Projekts verändert',
+     'inzwischen im Editor verändert'),
     ('open in the designer; there Atlas only changes event assignments and properties',
      'read-only',
      'file not found',
      'project has unsaved changes; please save first',
-     'changed when the project was reloaded'));
+     'changed when the project was reloaded',
+     'changed in the editor in the meantime'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
 function UiText(AId: TWorkspaceEditText): string;
@@ -224,25 +238,25 @@ begin
     Content(AEntry.FileName, mFinalText));
 end;
 
-/// <summary>Datei auf der Platte: laden und den neuen Stand rechnen; fehlt sie, bricht das ab.</summary>
+/// <summary>Datei auf der Platte: laden und den neuen Stand rechnen; fehlt sie oder ist sie schreibgeschützt, bricht
+/// das ab.</summary>
 procedure PrepareDisk(const AEntry: TAtlasPlannedEdit; var AFile: TPreparedFile);
 var
-  mBase: string;
+  mBefore: TAtlasTextFileContent;
 begin
   if not FileExists(AEntry.FileName) then
   begin
     raise ELspEditError.Create(UiText(TWorkspaceEditText.FileNotFound));
   end;
-  // Vorgabe-Kodierung aus atlas.json wie beim Server (#121); binäre Formulare brechen hier ab.
-  AFile.Disk := TAtlasTextFile.Load(AEntry.FileName, TAtlasEncodingDefault.CodePageFor(AEntry.FileName));
-  AFile.Change := TAtlasFileChange.Modified(AEntry.FileName, AFile.Disk, AFile.Disk);
-  mBase := AEntry.Base;
-  if not AEntry.HasBase then
+  // Erst beim Schreiben bemerkt, wären andere Dateien schon geändert.
+  if TAtlasTextFile.IsReadOnly(AEntry.FileName) then
   begin
-    mBase := AFile.Disk.Text;
+    raise ELspEditError.Create(UiText(TWorkspaceEditText.ReadOnly));
   end;
-  AFile.Disk.Text := TLspEdits.Apply(mBase, AEntry.Edits);
-  AFile.Change.After := AFile.Disk;
+  // Vorgabe-Kodierung aus atlas.json wie beim Server (#121); binäre Formulare brechen hier ab.
+  mBefore := TAtlasTextFile.Load(AEntry.FileName, TAtlasEncodingDefault.CodePageFor(AEntry.FileName));
+  AFile.Disk := AEntry.AppliedTo(mBefore);
+  AFile.Change := TAtlasFileChange.Modified(AEntry.FileName, mBefore, AFile.Disk);
 end;
 
 /// <summary>Puffer, Projektdatei oder Platte; ELspEditError und Fehler beim Lesen brechen ab.</summary>
@@ -348,14 +362,22 @@ begin
   Result := True;
 end;
 
-/// <summary>Puffer nach dem Neuladen eines Projekts: Die IDE kann ihn ersetzt haben (.dpr), also frisch holen; der
-/// Text muss noch der geprüfte sein, sonst bricht das ab.</summary>
-function BufferAfterReload(const APrepared: TPreparedFile): IOTAEditBuffer;
+/// <summary>Puffer zum Schreiben. AReloaded: Nach dem Neuladen eines Projekts kann die IDE ihn ersetzt haben (.dpr),
+/// also frisch holen. Der Text muss noch der geprüfte sein, denn die Bereiche gelten nur für ihn; sonst bricht das
+/// ab.</summary>
+function BufferToWrite(const APrepared: TPreparedFile; AReloaded: Boolean): IOTAEditBuffer;
+const
+  cReasons: array[Boolean] of TWorkspaceEditText = (TWorkspaceEditText.ChangedMeanwhile,
+    TWorkspaceEditText.ChangedWhenTheProjectWasReloaded);
 begin
-  Result := TAtlasIdeFiles.BufferOf(APrepared.FileName);
+  Result := APrepared.Buffer;
+  if AReloaded then
+  begin
+    Result := TAtlasIdeFiles.BufferOf(APrepared.FileName);
+  end;
   if (Result = nil) or (TAtlasEditorBuffer.Text(Result) <> APrepared.Text) then
   begin
-    raise ELspEditError.Create(UiText(TWorkspaceEditText.ChangedWhenTheProjectWasReloaded));
+    raise ELspEditError.Create(UiText(cReasons[AReloaded]));
   end;
 end;
 
@@ -364,16 +386,10 @@ end;
 procedure WriteFile(const APrepared: TPreparedFile; var AReloaded: Boolean; var AResult: TAtlasWorkspaceEditResult);
 var
   mActions: IOTAActionServices;
-  mBuffer: IOTAEditBuffer;
 begin
   if APrepared.Buffer <> nil then
   begin
-    mBuffer := APrepared.Buffer;
-    if AReloaded then
-    begin
-      mBuffer := BufferAfterReload(APrepared);
-    end;
-    TAtlasEditorSnapshots.WriteRanges(mBuffer, APrepared.Text, APrepared.Ranges);
+    TAtlasEditorSnapshots.WriteRanges(BufferToWrite(APrepared, AReloaded), APrepared.Text, APrepared.Ranges);
     Exit;
   end;
   TAtlasTextFile.Save(APrepared.FileName, APrepared.Disk);
@@ -468,6 +484,31 @@ begin
     end;
     ARecorded.Add(TAtlasFileChange.Deleted(mPlanned.FileName, mPlanned.Project, mPlanned.Content));
     Inc(AResult.Files);
+  end;
+end;
+
+/// <summary>Meldet den geprüften Umbau, bevor sich etwas ändert; ein Fehler dabei kommt nur ins Protokoll.</summary>
+procedure Announce(const APlan: TAtlasEditPlan; const AFiles: TArray<TPreparedFile>; const AAction: string);
+var
+  mEdited: TArray<TAtlasFileChange>;
+  mIndex: Integer;
+begin
+  if not Assigned(TAtlasIdeWorkspaceEdit.FBeforeApply) then
+  begin
+    Exit;
+  end;
+  try
+    SetLength(mEdited, Length(AFiles));
+    for mIndex := 0 to High(AFiles) do
+    begin
+      mEdited[mIndex] := AFiles[mIndex].Change;
+    end;
+    TAtlasIdeWorkspaceEdit.FBeforeApply(AAction, APlan.Changes(mEdited));
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Log('Meldung vor dem Umbau gescheitert: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
+    end;
   end;
 end;
 
@@ -569,7 +610,9 @@ begin
   begin
     Exit;
   end;
-  // 2. Anwenden.
+  // 2. Melden, solange noch alles beim Alten ist.
+  Announce(mPlan, mFiles, AAction);
+  // 3. Anwenden.
   Execute(mPlan, mFiles, AAction, mTarget, Result);
 end;
 

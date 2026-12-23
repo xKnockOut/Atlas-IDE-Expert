@@ -11,6 +11,27 @@ Zurück zum [README](../../../README_DE.md)
 - mit Bereichen: Weiterarbeiten, Projekte mit Schnellaktionen, Projektverlauf, Nicht gesichert, Projekt einrichten, Testergebnisse, Meine Issues, Neu in Atlas, Atlas entdecken, Hilfe und Rückmeldung
 - Suchfeld und freies Layout
 
+### Eigene Kacheln
+
+- eigene Kacheln unter den eingebauten Bereichen, ohne Delphi-Code (`welcomePage.widgets.enabled`, höchstens 12):
+  - **Abfrage**: Treffer einer benannten Abfrage oder einer gespeicherten YouTrack-Suche; Klick öffnet die Issue-Vorschau
+  - **Notiz**: Markdown mit Kästchen zum Abhaken
+  - **Links**: Knöpfe für Webadressen (nur `http(s)`) und Atlas-Befehle; Programme starten sie nie
+  - **Zahlen**: Fehler, Warnungen, bestandene Tests und offene TODOs des aktiven Projekts, ohne Netz
+- anlegen unter *Tools › Optionen › Atlas › Willkommensseite › Eigene Kacheln*: „Neu ▾“, „Bearbeiten …“, „Kopieren“, „Entfernen“, „Hoch“, „Runter“, Häkchen zum Anzeigen
+- auf der Seite ziehen, ausblenden und wieder hinzufügen wie die eingebauten; Kontextmenü „Bearbeiten …“, „Ausblenden“, „Aktualisieren“
+- jedes Layout merkt sich, welche eigenen Kacheln es zeigt
+- Abfragen laden nur, solange die Kachel zu sehen ist, eine nach der anderen; nach dem Start steht sofort der letzte Stand da, eine geänderte Abfrage lädt gleich neu
+- Kacheln für alle im Team stehen in der Projektdatei `.atlas` unter `welcomeTiles`; jeder kann sie für sich ausblenden oder kopieren:
+
+```json
+"welcomeTiles": [{"id": "shop-links", "title": "Team", "type": "links", "links": [
+  {"caption": "Wiki", "url": "https://wiki.example.com"},
+  {"caption": "Code abfragen", "command": "Atlas.Query"}]}]
+```
+
+Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePage.widgets.hidden`; alle Felder stehen in [RAD-Studio.md](../../RAD-Studio.md)
+
 ## Issue-Tracker (GitHub, YouTrack)
 
 ### Grundlagen und Verbindungen
@@ -45,6 +66,12 @@ Zurück zum [README](../../../README_DE.md)
   - die gewählte Suche merkt sich Atlas je Projekt; gibt es sie nicht mehr, gilt die erste passende Abfrage
   - „In Atlas übernehmen“ kopiert eine Suche in die eigenen Abfragen, dort lässt sie sich ändern
 - „Zusätzlich filtern …“ grenzt die gewählte Abfrage ein, bis die IDE endet: Enter wendet an, Esc hebt auf
+- mehrere Issues mit einem Befehl ändern (`issues.bulkCommands`): „Auswählen“ über der Liste zeigt an jeder Zeile ein Kästchen
+  - Klick oder Strg+Klick hakt eine Zeile an, Umschalt+Klick einen Bereich; „Alle Treffer (37)“ holt auch die Issues, die die Kachel nicht zeigt (höchstens 100); Esc beendet die Auswahl
+  - „Befehl …“ öffnet den Dialog: YouTrack-Befehle in der Sprache des Servers mit Vorschlägen, bei GitHub `label:`, `assignee:` und `milestone:`, mit `-` davor zum Entfernen
+  - vor dem Anwenden prüft Atlas den Befehl, zeigt alle betroffenen Issues und fragt nach; ohne Rückfrage ändert es nichts
+  - höchstens 50 Issues je Lauf, eins nach dem anderen, mit „5 von 12“ und „Anhalten“
+  - hinter jedem Issue steht das Ergebnis: geändert, abgelehnt mit Grund oder unklar; was nicht geändert ist, bleibt ausgewählt
 - Hilfe beim Tippen (`issues.queryAssist`) im Dialog „Abfrage bearbeiten“, in der Tabelle „Abfragen“ der Einstellungen, in „Zusätzlich filtern“ und bei der Issue-Suche der Befehlspalette:
   - Vorschläge für Felder und Werte in der Sprache des YouTrack-Servers; Enter oder Tab übernimmt
   - eine Wellenlinie unter dem, was der Tracker nicht versteht, mit „Meintest du …“
@@ -434,6 +461,60 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 - Wiederherstellen schließt andere unveränderte Dateien. Geänderte und noch nie gespeicherte Dateien sowie Projektdateien bleiben offen. Dateien, die schon offen sind, behalten den Platz ihres Reiters. Was es im neuen Branch nicht gibt oder sich nicht öffnen lässt, überspringt Atlas und nennt die Zahl. Den Quelltext eines Projekts öffnet es nur, wenn das Projekt in der Projektgruppe ist.
 - *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
 - Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine. Ist dieselbe Projektgruppe in zwei IDEs offen, gilt die zuletzt gespeicherte.
+
+### Lokaler Verlauf (#4005, `vcs.localHistory`)
+
+Atlas hält den Quelltext auf diesem Rechner mit der Zeit fest, unabhängig von Git und SVN: jeden gespeicherten Stand und dazu Marken an den Stellen, zu denen man später zurück möchte.
+
+**Was festgehalten wird**
+
+- Der Verlauf gilt für einen Ordner: die Wurzel der Arbeitskopie des aktiven Projekts, ohne Versionsverwaltung den Ordner der Projektgruppe bzw. des Projekts. Beim Wechsel des aktiven Projekts folgt er dessen Ordner.
+- Jedes Speichern einer im Editor offenen Textdatei in diesem Ordner, zu einer Unit auch ihr Formular (`.dfm`, `.fmx`). Mehrere Dateien auf einmal („Alle speichern“) ergeben einen Stand. Ändert ein anderes Programm eine offene Datei, zählt das ebenso.
+- Einen *Ausgangsstand*, sobald Sie eine Datei zum ersten Mal ändern, die der Verlauf noch nicht kennt: So lässt sich auch der Stand vor der ersten Änderung zurückholen.
+- Nicht dabei: `.git`, `.svn`, `__history`, `__recovery`, die Ausgabe- und DCU-Ordner der geöffneten Projekte, eigene Masken, Binärdateien und Dateien über 8 MB.
+
+**Marken**
+
+| Marke | Wann |
+|---|---|
+| Build ok, Build mit Fehlern | Nach einem Build, den Sie auslösen; die Projekte einer Projektgruppe ergeben eine Marke mit Plattform und Konfiguration. Hintergrund-Prüfungen zählen nicht. |
+| Tests grün, Tests rot | Nach einem Testlauf, mit Anzahl. Ein Lauf ohne Tests zählt nicht. |
+| Vor Atlas-Umbau | Vor Umbenennen, Refactorings und anderen Änderungen durch Atlas an mehreren Dateien oder Stellen, mit dem Namen des Umbaus. Einfügehilfen beim Tippen setzen keine. |
+| Vor einem Befehl | Vor `git pull`, `checkout`, `merge`, `stash` und `svn update`, `switch`, `merge`, wenn Atlas sie ausführt. |
+| Eigene Marke | Mit *Marke setzen …* im Fenster (Strg+M), in der Befehlspalette oder unter *Atlas › Versionsverwaltung*, mit einem Namen. |
+| Vor Rücknahme | Bevor das Fenster Dateien auf einen Stand zurückbringt. |
+
+- Zu einer Marke gehören auch ungespeicherte Änderungen im Editor, die Projektdateien und Dateien, die ein anderes Programm geändert oder gelöscht hat.
+- Das Festhalten läuft im Hintergrund. Vor einem Befehl von Git oder SVN wartet Atlas kurz auf die Marke; gelingt sie nicht, läuft der Befehl trotzdem. Ein voller oder schreibgeschützter Datenträger stört Speichern, Build und Umbau nicht, der Fehler steht im Protokoll.
+- Befehle, die Sie im Terminal, über die Versionsverwaltung der IDE oder in einem anderen Programm ausführen, setzen keine Marke.
+
+**Einstellungen** (Seite *Versionsverwaltung*, Gruppe „Lokaler Verlauf“)
+
+| Einstellung | Bedeutung |
+|---|---|
+| `vcs.localHistory` | Aufzeichnen (Vorgabe an). Abschalten hält alles an, der bisherige Verlauf bleibt liegen. |
+| `vcs.localHistory.days` | Tage, die einfache Stände bleiben (Vorgabe 7). Marken bleiben viermal so lange, der jüngste Inhalt jeder Datei immer. Der Stand vor einer Änderung bleibt ab der Änderung so viele Tage, auch wenn er selbst älter ist. |
+| `vcs.localHistory.maxMB` | Höchstgröße je Ordner in MB (Vorgabe 500). Darüber fallen zuerst die ältesten einfachen Stände weg, dann die ältesten Marken. |
+| `vcs.localHistory.exclude` | Masken zum Auslassen, durch Semikolon getrennt, z. B. `*.rc;Generated` (Vorgabe leer). Was eine neue Maske trifft, verschwindet beim nächsten Aufräumen auch aus dem bisherigen Verlauf. |
+
+Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem eigenen, und verlässt den Rechner nicht. Aufgeräumt wird im Hintergrund beim Start und höchstens stündlich.
+
+<a id="window-atlaslocalhistory"></a>
+#### Fenster „Atlas-Lokaler Verlauf“
+
+„Lokalen Verlauf anzeigen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Lokaler Verlauf* öffnet das andockbare Fenster „Atlas-Lokaler Verlauf“. Es zeigt die gespeicherten Stände und die Marken des Ordners und bringt Dateien auf einen davon zurück.
+
+- Oben die Stände, der jüngste zuerst, mit Zeit, Ereignis und Zahl der Dateien; Marken beginnen mit ◆. Die Auswahl grenzt auf Marken, Build, Tests, Umbauten oder eigene Marken ein, das Suchfeld auf Dateien und Marken. Darunter stehen Zahl der Stände und Marken, Tage, belegter Platz und Ordner.
+- Unten die Dateien, die sich mit dem gewählten Stand geändert haben, und gedämpft die, die sich erst danach geändert haben. „+4 −1“ zählt die Zeilen, die seit dem Stand dazugekommen und weggefallen sind; sonst steht dort „unverändert“, „gelöscht“ oder „neu“. Ungespeicherte Änderungen im Editor zählen mit.
+- „Vergleichen“ (Enter, Doppelklick) zeigt die gewählte Datei: Stand gegen jetzt.
+- „Zurücknehmen ▾“ bringt *diese Datei* oder *alle Dateien* des Verlaufs auf den Stand. Strg+Z tut dasselbe: in der Dateiliste für die gewählte Datei, in der Liste der Stände für alle. Atlas zeigt vorher eine Vorschau und setzt die Marke „vor Rücknahme“; hat sich eine Datei bis dahin geändert, nimmt es nichts zurück.
+- Gelöschte Dateien legt die Rücknahme wieder an, trägt sie aber in kein Projekt ein: Den Eintrag bringt die Projektdatei des Stands zurück, wenn Sie alle Dateien zurücknehmen. Was es zum Stand noch nicht gab, löscht sie nicht.
+- Dateien, deren damaligen Inhalt der Verlauf nicht kennt, die Ihre Masken inzwischen auslassen oder die jetzt über 8 MB groß sind, lässt sie, wie sie sind. Alles Ausgelassene nennt das Fenster.
+- Kodierung und Zeilenenden bleiben. Enthält eine nicht geöffnete Datei jetzt nur ASCII ohne BOM, kommt mit den Umlauten auch die Kodierung des Stands zurück.
+- Ein Formular, das im Designer offen ist, müssen Sie vorher schließen oder als Text anzeigen. Gehört ein Formular zur Rücknahme, schreibt Atlas nicht geöffnete Dateien direkt, statt sie im Editor zu öffnen.
+- Ist eine Datei schreibgeschützt, ändert Atlas nichts und nennt sie. Bricht die Rücknahme mittendrin ab, steht im Fenster, wie viele Dateien schon zurückgenommen sind und wie Sie das rückgängig machen.
+- Eine Rücknahme ist eine Änderung wie jede von Atlas: „Letzte Atlas-Änderung zurücknehmen“ macht sie rückgängig, bei einer einzelnen offenen Datei Strg+Z im Editor.
+- „Marke setzen …“ (Strg+M) setzt eine eigene Marke. F5 liest neu; neue Stände zeigt das Fenster von selbst. Esc leert die Suche.
 
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 
