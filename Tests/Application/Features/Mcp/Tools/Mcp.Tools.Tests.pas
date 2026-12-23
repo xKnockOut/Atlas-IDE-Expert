@@ -58,7 +58,7 @@ type
     /// <summary>#2993: get_index_coverage nennt die fehlende Unit mit Grund, Nutzer und still bleibenden Regeln,
     /// als JSON und als Text; Bereich, Unit-Filter und Fehler der Argumente; get_diagnostics und check_code hängen
     /// den Hinweis nur an, wenn der geprüften Unit etwas fehlt. #3958: section=resolution zählt die Auflösung je
-    /// Unit.</summary>
+    /// Unit und endet, sobald der Client abbricht.</summary>
     [Test]
     procedure GetIndexCoverageNamesMissingUnits;
     /// <summary>#2624: get_unit_sources nennt zwei Kopien einer Unit auf den Suchpfaden in der Reihenfolge des
@@ -79,6 +79,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.CustomCancellation,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Projects.ConditionalSymbols,
@@ -813,6 +815,29 @@ begin
   Assert.IsTrue(mIsError, 'unbekannter Abschnitt');
 end;
 
+/// <summary>notifications/cancelled beendet die Zählung mit section=resolution; ein Teilergebnis kommt nicht zurück.
+/// </summary>
+procedure AssertResolutionStopsOnCancel(const AServer: TMcpServer);
+var
+  mPrevious: Pointer;
+begin
+  mPrevious := TJsonRpcCurrentRequest.Enter(TJsonRpcCancellations.WithReason(nil,
+    function(out AClass: ExceptClass): string
+    begin
+      AClass := EAbort;
+      Result := 'abgebrochen';
+    end));
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        CallText(AServer, 'get_index_coverage', '{"section": "resolution"}');
+      end, EAbort);
+  finally
+    TJsonRpcCurrentRequest.Leave(mPrevious);
+  end;
+end;
+
 procedure TMcpToolsTests.GetIndexCoverageNamesMissingUnits;
 const
   cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
@@ -854,6 +879,7 @@ begin
       AssertCoverageJson(CallText(mServer, 'get_index_coverage', '{"format": "json"}'));
       AssertCoverageArguments(mServer);
       AssertResolutionSection(mServer);
+      AssertResolutionStopsOnCancel(mServer);
       Assert.Contains(DiagnosticsText(mServer, 'Wahl.pas'), 'get_index_coverage', 'Hinweis bei fehlender Unit');
       Assert.DoesNotContain(DiagnosticsText(mServer, 'Farben.pas'), 'get_index_coverage', 'nichts fehlt: kein Hinweis');
       mServices.Group.Stop;

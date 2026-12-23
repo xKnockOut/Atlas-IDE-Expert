@@ -58,8 +58,6 @@ type
     FAssist: TAtlasIdeQueryAssist;
     /// <summary>Hält den Prüfling.</summary>
     FAssistRef: IAtlasQueryAssist;
-    /// <summary>Anbieter zum Namen AName; nil bei fremden.</summary>
-    function ProviderOf(const AName: string): IAtlasTrackerProvider;
     /// <summary>Neuer Transport nach den Feldern des Tests.</summary>
     function NewTransport: IAtlasCiTransport;
     /// <summary>Haken des Prüflings.</summary>
@@ -119,8 +117,6 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.Core.Tracker.TestSupport;
 
 const
@@ -194,19 +190,6 @@ begin
   TAtlasTicks.SetClock(nil);
 end;
 
-function TAtlasIdeQueryAssistTests.ProviderOf(const AName: string): IAtlasTrackerProvider;
-begin
-  Result := nil;
-  if AName = TAtlasTrackerTarget.cYouTrack then
-  begin
-    Result := TAtlasYouTrackTracker.Create;
-  end
-  else if AName = TAtlasTrackerTarget.cGitHub then
-  begin
-    Result := TAtlasGitHubTracker.Create;
-  end;
-end;
-
 function TAtlasIdeQueryAssistTests.NewTransport: IAtlasCiTransport;
 var
   mTransport: TAssistTransport;
@@ -229,7 +212,7 @@ begin
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
-      Result := ProviderOf(AName);
+      Result := ProviderNamed(AName);
     end;
   Result.Transport :=
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport

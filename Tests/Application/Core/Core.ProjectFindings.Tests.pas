@@ -48,6 +48,10 @@ type
     function NewStore: ICoreProjectFindings;
     /// <summary>Prüft die Datei AFileName mit dem Inhalt AText über AStore; Ergebnis: ihr Befundtext.</summary>
     function Check(const AStore: ICoreProjectFindings; const AFileName, AText: string): string;
+    /// <summary>Prüft zwei Dateien und ruft AAction während des ersten Aufbaus, der danach mit AError scheitert ('' =
+    /// gelingt); Ergebnis: Zahl der Aufbauten.</summary>
+    function BuildsWithInterruption(const AStore: ICoreProjectFindings; const AAction: TProc;
+      const AError: string): Integer;
     /// <summary>Ganzer Lauf über eine Datei mit dem Inhalt AText in einem neuen Prozess; Ergebnis: Zahl der ganzen
     /// Prüfungen.</summary>
     function RunOnce(const AText: string): Integer;
@@ -104,6 +108,20 @@ type
     /// <summary>Nach dem Beenden beginnt kein Aufbau mehr.</summary>
     [Test]
     procedure CancelPreventsBuild;
+    /// <summary>Beim Beenden kann eine laufende Prüfung schon ohne Defines und Includes rechnen: Was nach Cancel fertig
+    /// wird, kommt nicht in den Cache, frühere Befunde schon.</summary>
+    [Test]
+    procedure CancelDuringCheckIsNotKept;
+    /// <summary>Beginnt ein neuer Lauf, während der alte den Stand bildet, bildet der neue ihn vor seiner ersten Datei
+    /// selbst; die Pause nach dem alten Aufbau gilt für ihn nicht.</summary>
+    [Test]
+    procedure RestartDuringBuildBuildsAgain;
+    /// <summary>Dasselbe, wenn der alte Aufbau scheitert.</summary>
+    [Test]
+    procedure RestartDuringFailedBuildBuildsAgain;
+    /// <summary>Invalidate während des Aufbaus ist kein neuer Lauf: Die Pause gilt.</summary>
+    [Test]
+    procedure InvalidateDuringBuildKeepsThePause;
     /// <summary>Melden sich zwei Starts in falscher Reihenfolge, beendet das Ende des jüngeren den Lauf.</summary>
     [Test]
     procedure LateStartOfOlderRunKeepsNewerOne;
@@ -290,6 +308,34 @@ begin
   Assert.AreEqual(AText, Check(mStore, cUnit, AText));
   mStore.EndRun(1);
   Result := FRuns;
+end;
+
+function TProjectFindingsTests.BuildsWithInterruption(const AStore: ICoreProjectFindings; const AAction: TProc;
+  const AError: string): Integer;
+begin
+  FServer.Building :=
+    procedure
+    begin
+      if FServer.Builds = 1 then
+      begin
+        // Die Pause nach dem Aufbau ist ein Vielfaches seiner Dauer; sie muss die Prüfungen danach überdauern.
+        TThread.Sleep(200);
+        AAction();
+        if AError <> '' then
+        begin
+          raise EInvalidOpException.Create(AError);
+        end;
+      end;
+    end;
+  try
+    AStore.BeginRun(1);
+    Check(AStore, cUnit, cText);
+    Check(AStore, '/projekt/V.pas', cText);
+  finally
+    // Die Methode hält den Speicher fest.
+    FServer.Building := nil;
+  end;
+  Result := FServer.Builds;
 end;
 
 procedure TProjectFindingsTests.NextProcessTakesFindings;
@@ -590,6 +636,77 @@ begin
   Assert.AreEqual(0, FServer.Builds);
   Assert.AreEqual(1, FRuns);
   Assert.AreEqual(0, FServer.Lines.Count);
+end;
+
+procedure TProjectFindingsTests.CancelDuringCheckIsNotKept;
+const
+  cEarlier = '/projekt/V.pas';
+var
+  mStore: ICoreProjectFindings;
+begin
+  mStore := NewStore;
+  mStore.BeginRun(1);
+  Check(mStore, cEarlier, cText);
+  FDuring :=
+    procedure
+    begin
+      mStore.Cancel;
+    end;
+  try
+    Check(mStore, cUnit, cText);
+  finally
+    // Die Methode hält den Speicher fest.
+    FDuring := nil;
+  end;
+  mStore.Close;
+  FRuns := 0;
+  mStore := NewStore;
+  mStore.BeginRun(1);
+  Check(mStore, cEarlier, cText);
+  Assert.AreEqual(0, FRuns, 'vor dem Beenden geprüft');
+  Check(mStore, cUnit, cText);
+  Assert.AreEqual(1, FRuns, 'nach Cancel fertig geworden');
+end;
+
+procedure TProjectFindingsTests.RestartDuringBuildBuildsAgain;
+var
+  mStore: ICoreProjectFindings;
+begin
+  mStore := NewStore;
+  Assert.AreEqual(2, BuildsWithInterruption(mStore,
+    procedure
+    begin
+      mStore.BeginRun(2);
+    end, ''));
+  mStore.EndRun(2);
+  Assert.IsTrue(TFile.Exists(FServer.FileName), 'Datei des neuen Laufs');
+end;
+
+procedure TProjectFindingsTests.RestartDuringFailedBuildBuildsAgain;
+var
+  mStore: ICoreProjectFindings;
+begin
+  mStore := NewStore;
+  Assert.AreEqual(2, BuildsWithInterruption(mStore,
+    procedure
+    begin
+      mStore.BeginRun(2);
+    end, 'kein Zugriff'));
+  mStore.EndRun(2);
+  Assert.IsTrue(TFile.Exists(FServer.FileName), 'Datei des neuen Laufs');
+end;
+
+procedure TProjectFindingsTests.InvalidateDuringBuildKeepsThePause;
+var
+  mStore: ICoreProjectFindings;
+begin
+  mStore := NewStore;
+  Assert.AreEqual(1, BuildsWithInterruption(mStore,
+    procedure
+    begin
+      mStore.Invalidate;
+    end, ''));
+  mStore.Close;
 end;
 
 initialization

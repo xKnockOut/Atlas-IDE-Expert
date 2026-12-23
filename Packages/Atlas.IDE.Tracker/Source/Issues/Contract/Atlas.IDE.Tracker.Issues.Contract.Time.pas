@@ -9,7 +9,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
 type
   /// <summary>Issue, auf das Zeit gezählt wird.</summary>
@@ -118,8 +119,10 @@ type
     /// nil sein) bekommt den Dialog vor dem Zeigen.</summary>
     function Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
       const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
-    /// <summary>„Offene Zeitbuchungen“ modal; Book bzw. Discard mit der gewählten Zeile in AIndex.</summary>
-    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+    /// <summary>„Offene Zeitbuchungen“ modal; Book bzw. Discard mit der gewählten Zeile in AIndex. AWeek (darf nil
+    /// sein) lädt den Reiter „Diese Woche“; nil = kein Reiter.</summary>
+    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; const AWeek: TAtlasTimeWeekOpen;
+      out AIndex: Integer): TAtlasTimeListAction;
   end;
 
 implementation

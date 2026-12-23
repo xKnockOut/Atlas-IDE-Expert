@@ -1,0 +1,12 @@
+{
+  "id": "135-7",
+  "data": null,
+  "status": {
+    "calculationInProgress": true,
+    "error": false,
+    "errorMessage": null,
+    "isOutdated": true,
+    "$type": "ReportStatus"
+  },
+  "$type": "SprintBasedBurndownReport"
+}
