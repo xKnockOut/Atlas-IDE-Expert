@@ -39,6 +39,8 @@ type
     /// <summary>Nach der Liste den Anmeldenamen fragen: „Mir zugewiesen“ (#2645) braucht ihn, und er ist noch
     /// unbekannt.</summary>
     AsksLogin: Boolean;
+    /// <summary>Stand des Zugangs beim Start (TAtlasIdeIssueNotify.Access): Danach gilt Me nicht mehr.</summary>
+    Access: Integer;
     /// <summary>Gefragter Anmeldename; '' = nicht gefragt oder ohne Antwort.</summary>
     Me: string;
     Succeeded: Boolean;
@@ -236,6 +238,10 @@ begin
     Result := AJob.Provider <> nil;
     AJob.AsksLogin := FContext.Selection.AllMode and TAtlasSettings.Current.IssuesAllTogether and
       (FServices.Notify <> nil) and (FServices.Notify.LoginOf(AJob.Target) = '');
+    if AJob.AsksLogin then
+    begin
+      AJob.Access := FServices.Notify.Access;
+    end;
   end;
 end;
 
@@ -258,7 +264,7 @@ begin
   begin
     if FServices.Notify <> nil then
     begin
-      FServices.Notify.KeepLogin(AJob.Target, AJob.Me);
+      FServices.Notify.KeepLogin(AJob.Target, AJob.Me, AJob.Access);
     end;
     mState.SetCount(AJob.QueryName, Length(AJob.Issues));
     // Wieder geöffnete Issues (#2127): erledigt beendete, die jetzt offen in der Liste stehen.

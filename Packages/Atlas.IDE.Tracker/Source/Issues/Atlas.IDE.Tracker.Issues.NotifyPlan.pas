@@ -3,8 +3,8 @@
 /// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE
 /// (Atlas.IDE.Tracker.Issues.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale und
 /// Einblendung:
-/// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung, ob ein
-///   Fehler gemeldet wird.
+/// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung und
+///   Zugang, ob ein Fehler gemeldet wird.
 /// - Stand nach einer Abfrage: allgemein und eigens für Erwähnungen (#2461); was beide Abfragen nennen, meldet sich
 ///   einmal.
 /// - Ein- und Ausschalten: Was vorher geschah, ist nicht neu; Punkte verschwinden.
@@ -39,8 +39,12 @@ type
     /// Zeitpunkt ANow. True, wenn sich AFile geändert hat.</summary>
     class function KeepLogin(var AFile: TAtlasTrackerNotifyFile; const ATarget: TAtlasTrackerTarget;
       const AMe: string; ANow: TDateTime): Boolean; static;
+    /// <summary>Anderer Zugang (Token): Der Anmeldename jeder Verbindung in AFile wird neu gefragt. True, wenn sich
+    /// AFile geändert hat.</summary>
+    class function ForgetLogins(var AFile: TAtlasTrackerNotifyFile): Boolean; static;
     /// <summary>Gelungene Abfrage APoll: ihr Stand gilt fortan für AConnection. Liefert die fremden Änderungen aus
-    /// AChanges, die noch nicht gemeldet sind. ANow: jetzt (UTC).</summary>
+    /// AChanges, die noch nicht gemeldet sind; keine, wenn sich mit ihr ein anderer Benutzer zeigt. ANow: jetzt (UTC).
+    /// </summary>
     class function Accept(var AConnection: TAtlasTrackerNotifyConnection; const APoll: TAtlasTrackerPoll;
       const AChanges: TArray<TAtlasTrackerChange>; ANow: TDateTime): TArray<TAtlasTrackerChange>; static;
     /// <summary>Gescheiterte Abfrage APoll der Verbindung AId: Lehnt der Tracker die Erwähnungen dauerhaft ab, beginnen
@@ -132,8 +136,22 @@ begin
   Result := (mId <> '') and (AMe <> '') and (mConnection.Me <> AMe);
   if Result then
   begin
-    mConnection.Me := AMe;
+    mConnection.TakeLogin(AMe, ANow);
     AFile.Put(mConnection);
+  end;
+end;
+
+class function TAtlasNotifyPlan.ForgetLogins(var AFile: TAtlasTrackerNotifyFile): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(AFile.Connections) do
+  begin
+    if AFile.Connections[mIndex].ForgetLogin then
+    begin
+      Result := True;
+    end;
   end;
 end;
 
@@ -219,7 +237,12 @@ class function TAtlasNotifyPlan.Accept(var AConnection: TAtlasTrackerNotifyConne
   const APoll: TAtlasTrackerPoll; const AChanges: TArray<TAtlasTrackerChange>; ANow: TDateTime):
   TArray<TAtlasTrackerChange>;
 begin
-  AConnection.Me := APoll.Me;
+  Result := nil;
+  if AConnection.TakeLogin(APoll.Me, ANow) then
+  begin
+    // Gefragt war ab dem Stand des alten Benutzers.
+    Exit;
+  end;
   AConnection.LastModified := APoll.LastModified;
   AConnection.Language := APoll.Language;
   AConnection.Since := TAtlasTrackerNotify.NextSince(AConnection.Since, APoll.Latest);

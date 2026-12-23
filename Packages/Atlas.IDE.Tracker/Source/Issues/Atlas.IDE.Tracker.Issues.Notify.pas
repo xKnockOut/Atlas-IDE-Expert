@@ -22,6 +22,8 @@
 /// - Erwähnungen, die der Anbieter eigens abfragt (YouTrack), haben ihren
 ///   eigenen Stand (MentionsSince); ohne ihn gilt der allgemeine. Kommentare,
 ///   die deshalb zweimal kommen können, merkt Told, bis beide Stände vorbei sind.
+/// - Anderer Zugang (Token): Der Anmeldename wird neu gefragt. Gehört er einem anderen Benutzer, beginnt die Verbindung
+///   von vorn (TakeLogin); derselbe macht dort weiter, wo er aufhörte.
 /// - Stand je Verbindung in %LOCALAPPDATA%\Atlas\issues\notify.json (Ordner von
 ///   außen): seit wann, angemeldeter Benutzer, Last-Modified und die Issues
 ///   mit Punkt in „Meine Issues“ (Unseen), bis sie geöffnet wurden. Ohne Stand
@@ -106,6 +108,9 @@ type
     MentionsSince: TDateTime;
     /// <summary>Anmeldename des angemeldeten Benutzers; '' = noch unbekannt.</summary>
     Me: string;
+    /// <summary>Anmeldename vor dem Wechsel des Zugangs (Token), bis der neue bekannt ist; '' = keiner. Ist es derselbe
+    /// Benutzer, geht es mit dem Stand weiter.</summary>
+    FormerMe: string;
     /// <summary>GitHub: Last-Modified der letzten Antwort.</summary>
     LastModified: string;
     /// <summary>YouTrack: Sprache der Suchbegriffe, mit der die letzte Abfrage gelang ("de", "en"); '' = unbekannt.
@@ -116,6 +121,12 @@ type
     Told: TArray<TAtlasTrackerTold>;
     /// <summary>Verbindung AId mit Änderungen seit ASince.</summary>
     class function Create(const AId: string; ASince: TDateTime): TAtlasTrackerNotifyConnection; static;
+    /// <summary>Anderer Zugang: Der Anmeldename muss neu gefragt werden; der bisherige bleibt zum Vergleich. False,
+    /// wenn keiner bekannt war.</summary>
+    function ForgetLogin: Boolean;
+    /// <summary>Anmeldename AMe ist gefragt ('' = noch unbekannt). True, wenn der Wechsel des Zugangs auch den Benutzer
+    /// gewechselt hat: Dann gilt ab ANow (UTC), und nichts vom alten bleibt.</summary>
+    function TakeLogin(const AMe: string; ANow: TDateTime): Boolean;
     /// <summary>Index des ungesehenen Issues AKey im Projekt AProject; -1 ohne.</summary>
     function IndexOfUnseen(const AKey, AProject: string): Integer;
   end;
@@ -265,6 +276,36 @@ begin
   Result.Id := AId;
   Result.Since := ASince;
   Result.Unseen := nil;
+end;
+
+function TAtlasTrackerNotifyConnection.ForgetLogin: Boolean;
+begin
+  Result := Me <> '';
+  if Result then
+  begin
+    FormerMe := Me;
+    Me := '';
+    LastModified := '';
+  end;
+end;
+
+function TAtlasTrackerNotifyConnection.TakeLogin(const AMe: string; ANow: TDateTime): Boolean;
+var
+  mFresh: TAtlasTrackerNotifyConnection;
+begin
+  Result := (FormerMe <> '') and (AMe <> '') and not SameText(FormerMe, AMe);
+  if Result then
+  begin
+    // Die Sprache gehört zum Server.
+    mFresh := TAtlasTrackerNotifyConnection.Create(Id, ANow);
+    mFresh.Language := Language;
+    Self := mFresh;
+  end;
+  if AMe <> '' then
+  begin
+    FormerMe := '';
+    Me := AMe;
+  end;
 end;
 
 function TAtlasTrackerNotifyConnection.IndexOfUnseen(const AKey, AProject: string): Integer;
@@ -808,14 +849,15 @@ begin
   end;
 end;
 
-/// <summary>Eigener Stand der Erwähnungen und gemeldete Kommentare von AConnection an AObject; ohne sie nichts.
-/// </summary>
+/// <summary>Voriger Anmeldename, eigener Stand der Erwähnungen und gemeldete Kommentare von AConnection an AObject;
+/// ohne sie nichts.</summary>
 procedure WriteMentions(AObject: TJSONObject; const AConnection: TAtlasTrackerNotifyConnection);
 var
   mList: TJSONArray;
   mEntry: TJSONObject;
   mTold: TAtlasTrackerTold;
 begin
+  TJsonBuild.AddText(AObject, 'formerMe', AConnection.FormerMe);
   TJsonBuild.AddText(AObject, 'mentionsSince', TJsonBuild.IsoTime(AConnection.MentionsSince));
   if Length(AConnection.Told) = 0 then
   begin
@@ -943,6 +985,7 @@ begin
     AConnection.LastModified := TJsonRead.Text(mObject, 'lastModified');
     AConnection.Language := TJsonRead.Text(mObject, 'language');
     ReadUnseen(mObject.Values['unseen'], AConnection);
+    AConnection.FormerMe := TJsonRead.Text(mObject, 'formerMe');
     AConnection.MentionsSince := TJsonRead.IsoTime(mObject, 'mentionsSince', True);
     ReadTold(mObject.Values['told'], AConnection);
   end;

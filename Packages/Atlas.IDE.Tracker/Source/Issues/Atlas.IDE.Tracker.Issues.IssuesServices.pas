@@ -254,7 +254,11 @@ end;
 
 procedure TAtlasIdeIssuesServices.AccessChanged;
 begin
-  // Sterne und Gruppen des alten Benutzers gelten nicht mehr.
+  // Sterne, Gruppen und Anmeldename des alten Benutzers gelten nicht mehr.
+  if FSet.Notify <> nil then
+  begin
+    FSet.Notify.AccessChanged;
+  end;
   if FSet.Stars.Service <> nil then
   begin
     FSet.Stars.Service.AccessChanged;

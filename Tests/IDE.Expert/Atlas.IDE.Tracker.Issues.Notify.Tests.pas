@@ -537,6 +537,14 @@ begin
   Assert.AreEqual('ATL-1', mConnection.Told[0].Key);
   Assert.AreEqual(IncMilliSecond(At(2), 12), mConnection.Told[0].Time, 1E-9);
 
+  // Anderer Zugang, der neue Anmeldename ist noch nicht gefragt.
+  Assert.AreEqual('', mConnection.FormerMe);
+  Assert.IsTrue(mConnection.ForgetLogin);
+  mFile.Put(mConnection);
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(TAtlasTrackerNotify.ToJson(mFile), mRead));
+  Assert.AreEqual('marco', mRead.Connections[0].FormerMe);
+  Assert.AreEqual('', mRead.Connections[0].Me);
+
   Assert.IsTrue(TAtlasTrackerNotify.FromJson(cBrokenTold, mRead));
   Assert.AreEqual(0, Integer(Length(mRead.Connections[0].Told)), 'Unvollständiges fällt weg');
 end;

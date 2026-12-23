@@ -74,16 +74,6 @@ const
   cFields = 'timestamp,author(login,fullName),category(id),added(text,created),removed(id),' +
     'target(idReadable,summary,description,created,issue(idReadable,summary))';
 
-/// <summary>Objekt AName in AObject; nil ohne.</summary>
-function ObjectOf(AObject: TJSONObject; const AName: string): TJSONObject;
-begin
-  Result := nil;
-  if (AObject <> nil) and (AObject.Values[AName] is TJSONObject) then
-  begin
-    Result := TJSONObject(AObject.Values[AName]);
-  end;
-end;
-
 /// <summary>Text AText an der Änderung AChange: gekürzt, als Erwähnung.</summary>
 procedure SetMention(var AChange: TAtlasTrackerChange; const AText: string);
 begin
@@ -155,9 +145,9 @@ function MentionOf(AObject: TJSONObject; const APoll: TAtlasTrackerPoll; out ACh
 var
   mTarget, mIssue: TJSONObject;
 begin
-  mTarget := ObjectOf(AObject, 'target');
+  mTarget := TJsonRead.Obj(AObject, 'target');
   // Kommentare hängen am Issue, sonst ist das Ziel das Issue selbst.
-  mIssue := ObjectOf(mTarget, 'issue');
+  mIssue := TJsonRead.Obj(mTarget, 'issue');
   if mIssue = nil then
   begin
     mIssue := mTarget;
@@ -167,7 +157,7 @@ begin
   AChange.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(mIssue, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   TAtlasYouTrackJson.ReadAuthor(AObject, AChange.Author, AChange.AuthorName);
   Result := (AChange.Time > APoll.MentionSince) and TAtlasYouTrackJson.ValidKey(AChange.Key) and
-    ReadMention(AObject, mTarget, TJsonRead.Text(ObjectOf(AObject, 'category'), 'id'), APoll.MentionLogin, AChange);
+    ReadMention(AObject, mTarget, TJsonRead.Text(TJsonRead.Obj(AObject, 'category'), 'id'), APoll.MentionLogin, AChange);
 end;
 
 { TAtlasYouTrackMentionPages }

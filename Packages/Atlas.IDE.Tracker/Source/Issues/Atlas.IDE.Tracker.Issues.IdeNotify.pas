@@ -107,6 +107,8 @@ type
     FLoaded: Boolean;
     FSchedules: TDictionary<string, TAtlasTrackerNotifySchedule>;
     FGeneration: Integer;
+    /// <summary>Zählt die Wechsel des Zugangs.</summary>
+    FAccess: Integer;
     /// <summary>Verlauf der Meldungen (#3743).</summary>
     FHistory: TAtlasIdeIssueNotifyHistory;
     /// <summary>Takt der IDE: Verlauf pflegen und Poll(False) aufrufen, geschützt.</summary>
@@ -145,10 +147,6 @@ type
       const AKey: string; AAnchor: TDateTime; AExact: Boolean): TProc; static;
     /// <summary>Aktion „Einstellungen“ einer Meldung.</summary>
     class function SettingsAction(const AKeep: IInterface; AOwner: TAtlasIdeIssueNotify): TProc; static;
-    /// <summary>Ist der Benutzer an der IDE aktiv (ohne Angabe von Windows: ja)?</summary>
-    class function UserIsActive: Boolean; static;
-    /// <summary>Jetzt in UTC.</summary>
-    class function NowUtc: TDateTime; static;
   public
     /// <summary>AFolder: Ordner für notify.json und notify-history.json (%LOCALAPPDATA%\Atlas\issues).</summary>
     constructor Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string);
@@ -160,6 +158,9 @@ type
     /// <summary>Einstellungen geändert: ein- bzw. ausschalten, Frist des Verlaufs übernehmen und fällige Verbindungen
     /// gleich abfragen.</summary>
     procedure Refresh;
+    /// <summary>Anderer Zugang (Token): Eine laufende Abfrage zählt nicht mehr, die nächste fragt den Anmeldenamen neu.
+    /// Der Verlauf bleibt.</summary>
+    procedure AccessChanged;
     /// <summary>„Meine Issues“ wurde geöffnet: abfragen, wenn die letzte Abfrage mindestens eine Minute her ist.
     /// </summary>
     procedure PollNow;
@@ -172,11 +173,13 @@ type
     procedure Seen(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Mein Anmeldename bei ATarget, wie die Meldungen ihn kennen; '' vor der ersten Abfrage.</summary>
     function LoginOf(const ATarget: TAtlasTrackerTarget): string;
-    /// <summary>Anmeldename AMe bei ATarget merken, auch ohne issues.notify: von „Meine Issues“ gefragt (#2645).
-    /// </summary>
-    procedure KeepLogin(const ATarget: TAtlasTrackerTarget; const AMe: string);
+    /// <summary>Anmeldename AMe bei ATarget merken, auch ohne issues.notify: von „Meine Issues“ gefragt (#2645), als
+    /// Access AAccess war. Seither anderer Zugang: wirkungslos, der Name kann der des alten Benutzers sein.</summary>
+    procedure KeepLogin(const ATarget: TAtlasTrackerTarget; const AMe: string; AAccess: Integer);
     /// <summary>issues.notify an?</summary>
     class function Active: Boolean; static;
+    /// <summary>Stand des Zugangs; ändert sich mit AccessChanged.</summary>
+    property Access: Integer read FAccess;
   end;
 
 implementation
@@ -206,6 +209,22 @@ const
   /// <summary>Protokollzeile, wenn es mehr Erwähnungen gibt, als eine Abfrage liest: Anbieter, gelesene Aktivitäten.
   /// </summary>
   cMentionsCut = 'Issue-Meldungen: %s, Erwähnungen nur bis zur %d. Aktivität gelesen'; // german-ok: Protokollzeile
+
+/// <summary>Jetzt in UTC.</summary>
+function NowUtc: TDateTime;
+begin
+  Result := TTimeZone.Local.ToUniversalTime(Now);
+end;
+
+/// <summary>Ist der Benutzer an der IDE aktiv (ohne Angabe von Windows: ja)?</summary>
+function UserIsActive: Boolean;
+var
+  mIdle: Cardinal;
+begin
+  // Ohne Angabe von Windows gilt der Benutzer als aktiv (0 ms).
+  TAtlasUserIdle.IdleMs(mIdle);
+  Result := TAtlasTrackerNotify.UserActive(TAtlasTrackerViews.Notice.Minimized, mIdle);
+end;
 
 /// <summary>Was bei den Erwähnungen von AProvider fehlt, ins Protokoll; anonym.</summary>
 procedure LogMentions(const AProvider: string; const APoll: TAtlasTrackerPoll);
@@ -281,7 +300,7 @@ var
   mConnection: TAtlasTrackerNotifyConnection;
   mNotices: TArray<TAtlasTrackerNotice>;
   mChanges: TArray<TAtlasTrackerChange>;
-  mRest: Integer;
+  mRest, mDots: Integer;
 begin
   if not FStarted or not FFile.Enabled or AOutcome.Skipped or (AOutcome.Job.Generation <> FGeneration) then
   begin
@@ -308,6 +327,7 @@ begin
   mSchedule.Succeeded(AOutcome.Job.Poll.PollSeconds);
   FSchedules.AddOrSetValue(AOutcome.Job.Id, mSchedule);
   FFile.Find(AOutcome.Job.Id, mConnection);
+  mDots := Length(mConnection.Unseen);
   mChanges := TAtlasNotifyPlan.Accept(mConnection, AOutcome.Job.Poll, AOutcome.Changes, NowUtc);
   mNotices := TAtlasTrackerNotify.Summarize(mChanges, TAtlasNotifyPlan.NoticeLimit(FHistory.Active), mRest);
   TAtlasTrackerNotify.MarkUnseen(mConnection, Copy(mNotices, 0, TAtlasTrackerNotify.cMaxNotices));
@@ -319,6 +339,11 @@ begin
     Length(mNotices) + mRest]));
   if Length(mNotices) = 0 then
   begin
+    // Ein anderer Benutzer: Die Punkte des alten sind weg.
+    if (mDots > Length(mConnection.Unseen)) and Assigned(FHooks.Changed) then
+    begin
+      FHooks.Changed();
+    end;
     Exit;
   end;
   Notify(AOutcome.Job, mChanges, mNotices, mRest);
@@ -732,20 +757,6 @@ begin
     end;
 end;
 
-class function TAtlasIdeIssueNotify.UserIsActive: Boolean;
-var
-  mIdle: Cardinal;
-begin
-  // Ohne Angabe von Windows gilt der Benutzer als aktiv (0 ms).
-  TAtlasUserIdle.IdleMs(mIdle);
-  Result := TAtlasTrackerNotify.UserActive(TAtlasTrackerViews.Notice.Minimized, mIdle);
-end;
-
-class function TAtlasIdeIssueNotify.NowUtc: TDateTime;
-begin
-  Result := TTimeZone.Local.ToUniversalTime(Now);
-end;
-
 procedure TAtlasIdeIssueNotify.Start;
 var
   mOwner: TAtlasIdeIssueNotify;
@@ -794,6 +805,22 @@ begin
   end;
   FHistory.Apply(TAtlasSettings.Current.IssuesNotifyHistoryDays);
   Poll(False);
+end;
+
+procedure TAtlasIdeIssueNotify.AccessChanged;
+begin
+  Inc(FAccess);
+  if not FStarted then
+  begin
+    Exit;
+  end;
+  EnsureLoaded;
+  Inc(FGeneration);
+  FSchedules.Clear;
+  if TAtlasNotifyPlan.ForgetLogins(FFile) then
+  begin
+    SaveFile;
+  end;
 end;
 
 procedure TAtlasIdeIssueNotify.PollNow;
@@ -872,15 +899,23 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueNotify.KeepLogin(const ATarget: TAtlasTrackerTarget; const AMe: string);
+procedure TAtlasIdeIssueNotify.KeepLogin(const ATarget: TAtlasTrackerTarget; const AMe: string; AAccess: Integer);
+var
+  mConnection: TAtlasTrackerNotifyConnection;
 begin
-  if not FStarted then
+  if not FStarted or (AAccess <> FAccess) then
   begin
     Exit;
   end;
   EnsureLoaded;
+  FFile.Find(TAtlasTrackerNotify.ConnectionId(ATarget), mConnection);
   if TAtlasNotifyPlan.KeepLogin(FFile, ATarget, AMe, NowUtc) then
   begin
+    if mConnection.FormerMe <> '' then
+    begin
+      // Eine laufende Abfrage fragt noch ab dem Stand von vorher, vielleicht dem eines anderen Benutzers.
+      Inc(FGeneration);
+    end;
     SaveFile;
   end;
 end;

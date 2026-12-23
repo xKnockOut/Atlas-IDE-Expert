@@ -144,6 +144,9 @@ type
     /// <summary>Der stehengebliebene Text weicht einem anderen Issue: Dort gilt die Vorgabe.</summary>
     [Test]
     procedure KeptChoiceEndsWithTheText;
+    /// <summary>Danach gilt eine neue Auswahl, auch solange das Feld noch leer ist.</summary>
+    [Test]
+    procedure ChoiceAfterKeptOneStays;
     /// <summary>Fehlende Gruppen liest „Aktualisieren“ beim selben Issue erneut.</summary>
     [Test]
     procedure ReloadReadsMissingGroups;
@@ -560,6 +563,19 @@ begin
   Assert.IsFalse(Choice.Audience.Limited, 'der Text steht noch');
   ShowIssue('ATL-7', nil);
   Assert.AreEqual('Team A', SentFor);
+end;
+
+procedure TAtlasIssueAudienceTests.ChoiceAfterKeptOneStays;
+begin
+  ShowIssue('ATL-1', nil);
+  View.CommentText := 'steht noch';
+  FComments.WindowClosed;
+  View.CommentText := '';
+  FComments.UpdateWrite;
+  Assert.IsTrue(Choice.Audience.Limited, 'Vorgabe');
+  Choice.Select(0);
+  FComments.UpdateWrite;
+  Assert.IsFalse(Choice.Audience.Limited, 'gewählt, bevor Text dasteht');
 end;
 
 procedure TAtlasIssueAudienceTests.ReloadReadsMissingGroups;

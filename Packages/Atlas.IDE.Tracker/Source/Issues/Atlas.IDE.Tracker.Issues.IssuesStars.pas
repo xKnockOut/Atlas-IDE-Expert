@@ -32,7 +32,7 @@ type
     function Hooks(const AChanged: TProc): TAtlasTrackerStarHooks;
     /// <summary>Ergebnis AResult für AKey unter der Liste von AProject zeigen; AStarred ist der gewünschte Stand.
     /// </summary>
-    procedure Report(const AProject, AKey: string; AStarred: Boolean; const AResult: TAtlasTrackerWriteResult);
+    procedure ShowResult(const AProject, AKey: string; AStarred: Boolean; const AResult: TAtlasTrackerWriteResult);
   public
     /// <summary>Sterne über den Kontext AContext mit den Zugängen von ARights; beide gehören dem Aufrufer.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; ARights: TAtlasIdeIssuesRights);
@@ -139,11 +139,11 @@ begin
   FService.Toggle(RowAsk(FContext, AProject, AIssue),
     procedure(const AResult: TAtlasTrackerWriteResult)
     begin
-      Report(mProject, mKey, mStarred, AResult);
+      ShowResult(mProject, mKey, mStarred, AResult);
     end);
 end;
 
-procedure TAtlasIdeIssuesStars.Report(const AProject, AKey: string; AStarred: Boolean;
+procedure TAtlasIdeIssuesStars.ShowResult(const AProject, AKey: string; AStarred: Boolean;
   const AResult: TAtlasTrackerWriteResult);
 var
   mText: string;

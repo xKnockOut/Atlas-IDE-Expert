@@ -149,6 +149,14 @@ type
     /// Stand in der Datei.</summary>
     [Test]
     procedure RejectionIsSaved;
+    /// <summary>Anderer Zugang (#2461): Der Anmeldename wird neu gefragt, die laufende Abfrage des alten zählt nicht,
+    /// und die Punkte gehen, sobald sich ein anderer Benutzer zeigt; der Verlauf bleibt.</summary>
+    [Test]
+    procedure OtherAccessForgetsTheUser;
+    /// <summary>„Meine Issues“ nennt den Anmeldenamen (#2645): Gefragt vor dem Wechsel des Zugangs, zählt er nicht.
+    /// </summary>
+    [Test]
+    procedure LoginAskedWithOldAccessIsIgnored;
   end;
 
 implementation
@@ -776,6 +784,74 @@ begin
   end;
   Assert.AreEqual(1, Integer(Length(Items)), 'Fehler gemeldet');
   Assert.IsTrue(TAtlasTrackerNotify.Load(FFolder).Connections[0].MentionsSince >= mStart);
+end;
+
+procedure TAtlasIdeIssueNotifyTests.OtherAccessForgetsTheUser;
+const
+  cWaitMs = 500;
+  cStepMs = 10;
+var
+  mAsked, mMe: string;
+  mWaited, mUpdates: Integer;
+begin
+  mMe := 'marco';
+  mAsked := '?';
+  FAnswer :=
+    function(var APoll: TAtlasTrackerPoll): Boolean
+    begin
+      mAsked := APoll.Me;
+      APoll.Me := mMe;
+      Result := True;
+    end;
+  Restart;
+  Comment(1);
+  Poll;
+  Assert.AreEqual(1, Dots);
+  Assert.AreEqual('marco', FNotify.LoginOf(Repository(cFirst)));
+
+  // Eine Abfrage läuft noch, während der Zugang wechselt.
+  mUpdates := FUpdates;
+  FNotify.AccessChanged;
+  FNotify.PollNow;
+  FNotify.AccessChanged;
+  mWaited := 0;
+  while mWaited < cWaitMs do
+  begin
+    CheckSynchronize(cStepMs);
+    Inc(mWaited, cStepMs);
+  end;
+  Assert.AreEqual(mUpdates, FUpdates, 'zählt nicht mehr');
+  Assert.AreEqual('', FNotify.LoginOf(Repository(cFirst)));
+  Assert.AreEqual('marco', TAtlasTrackerNotify.Load(FFolder).Connections[0].FormerMe, 'auch nach einem Neustart');
+  Assert.AreEqual(1, Dots, 'noch unbekannt, wer es ist');
+
+  mMe := 'anna';
+  FNotify.PollNow;
+  mWaited := 0;
+  while (Dots > 0) and (mWaited < cWaitMs * 10) do
+  begin
+    CheckSynchronize(cStepMs);
+    Inc(mWaited, cStepMs);
+  end;
+  Assert.AreEqual('', mAsked, 'neu gefragt');
+  Assert.AreEqual(0, Dots);
+  Assert.AreEqual('anna', FNotify.LoginOf(Repository(cFirst)));
+  Assert.AreEqual(1, Integer(Length(Items)), 'der Verlauf bleibt');
+end;
+
+procedure TAtlasIdeIssueNotifyTests.LoginAskedWithOldAccessIsIgnored;
+var
+  mAccess: Integer;
+begin
+  mAccess := FNotify.Access;
+  FNotify.KeepLogin(Repository(cFirst), 'marco', mAccess);
+  Assert.AreEqual('marco', FNotify.LoginOf(Repository(cFirst)));
+  FNotify.AccessChanged;
+  FNotify.KeepLogin(Repository(cFirst), 'marco', mAccess);
+  Assert.AreEqual('', FNotify.LoginOf(Repository(cFirst)), 'gefragt mit dem alten Zugang');
+  FNotify.KeepLogin(Repository(cFirst), 'anna', FNotify.Access);
+  Assert.AreEqual('anna', FNotify.LoginOf(Repository(cFirst)));
+  Assert.AreEqual('', TAtlasTrackerNotify.Load(FFolder).Connections[0].FormerMe);
 end;
 
 initialization

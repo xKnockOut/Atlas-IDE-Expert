@@ -60,6 +60,13 @@ type
     /// <summary>#2461: Ohne Anmeldename kam die Erwähnung schon als Kommentar.</summary>
     [Test]
     procedure CommentWithoutLoginIsToldOnce;
+    /// <summary>#2461: Nach einem anderen Zugang beginnt ein anderer Benutzer bei „jetzt“, ohne Punkte und Meldungen
+    /// des alten; derselbe macht weiter, wo er aufhörte.</summary>
+    [Test]
+    procedure OtherAccessAsksForTheUser;
+    /// <summary>#2461: Nennt „Meine Issues“ den neuen Benutzer zuerst, gilt dasselbe.</summary>
+    [Test]
+    procedure KeptLoginOfOtherUserStartsNow;
     /// <summary>#2461: Gemerkt wird nur, was noch einmal kommen kann, und davon höchstens 100.</summary>
     [Test]
     procedure ToldStaysSmall;
@@ -408,6 +415,73 @@ begin
   Assert.AreEqual(3, Integer(Length(mNew)), 'anderer Zeitpunkt, anderes Issue, anderes Ereignis');
   Assert.AreEqual<TAtlasTrackerChangeKind>(TAtlasTrackerChangeKind.State, mNew[0].Kind);
   Assert.AreEqual(0, Integer(Length(mConnection.Told)));
+end;
+
+/// <summary>Datei mit einer Verbindung zu YouTrack von marco, Stand At(0), einem Punkt und eigenem Stand der
+/// Erwähnungen, nach einem Wechsel des Zugangs.</summary>
+function FileOfOtherAccess: TAtlasTrackerNotifyFile;
+var
+  mConnection: TAtlasTrackerNotifyConnection;
+begin
+  mConnection := TAtlasTrackerNotifyConnection.Create(TAtlasTrackerNotify.ConnectionId(YouTrackTarget), At(0));
+  mConnection.Me := 'marco';
+  mConnection.MentionsSince := At(1);
+  mConnection.LastModified := 'gestern';
+  mConnection.Language := 'de';
+  mConnection.Unseen := [Unseen('ATL-1', '', 0)];
+  Result := TAtlasTrackerNotifyFile.Empty;
+  Result.Put(mConnection);
+  Assert.IsTrue(TAtlasNotifyPlan.ForgetLogins(Result));
+  Assert.IsFalse(TAtlasNotifyPlan.ForgetLogins(Result), 'nichts mehr zu vergessen');
+end;
+
+procedure TAtlasNotifyPlanTests.OtherAccessAsksForTheUser;
+var
+  mConnection: TAtlasTrackerNotifyConnection;
+  mPoll: TAtlasTrackerPoll;
+begin
+  mConnection := FileOfOtherAccess.Connections[0];
+  Assert.AreEqual('', mConnection.Me, 'wird neu gefragt');
+  Assert.AreEqual('', mConnection.LastModified, 'gehört zum Zugang');
+  mPoll := Polled(At(9), At(9));
+  mPoll.Me := '';
+  Assert.AreEqual(1, Integer(Length(TAtlasNotifyPlan.Accept(mConnection, mPoll, [Comment('ATL-2', At(6), False)],
+    At(30)))), 'Anmeldename nicht gelesen');
+  Assert.AreEqual(1, Integer(Length(mConnection.Unseen)));
+
+  mPoll.Me := 'Marco';
+  Assert.AreEqual(1, Integer(Length(TAtlasNotifyPlan.Accept(mConnection, mPoll, [Comment('ATL-3', At(7), False)],
+    At(30)))), 'derselbe Benutzer');
+  Assert.AreEqual(1, Integer(Length(mConnection.Unseen)));
+  Assert.AreEqual(Double(At(9)), Double(mConnection.Since), 1E-9);
+
+  mConnection := FileOfOtherAccess.Connections[0];
+  mPoll.Me := 'anna';
+  mPoll.Language := '';
+  Assert.AreEqual(0, Integer(Length(TAtlasNotifyPlan.Accept(mConnection, mPoll, [Comment('ATL-3', At(7), False)],
+    At(30)))), 'gefragt ab dem Stand des alten');
+  Assert.AreEqual('anna', mConnection.Me);
+  Assert.AreEqual(Double(At(30)), Double(mConnection.Since), 1E-9);
+  Assert.AreEqual(Double(0), Double(mConnection.MentionsSince), 'es gilt der allgemeine Stand');
+  Assert.AreEqual(0, Integer(Length(mConnection.Unseen)));
+  Assert.AreEqual('de', mConnection.Language, 'gehört zum Server');
+  mPoll.Me := 'marco';
+  Assert.AreEqual(1, Integer(Length(TAtlasNotifyPlan.Accept(mConnection, mPoll, [Comment('ATL-4', At(31), False)],
+    At(40)))), 'nur einmal je Wechsel');
+end;
+
+procedure TAtlasNotifyPlanTests.KeptLoginOfOtherUserStartsNow;
+var
+  mFile: TAtlasTrackerNotifyFile;
+begin
+  mFile := FileOfOtherAccess;
+  Assert.IsTrue(TAtlasNotifyPlan.KeepLogin(mFile, YouTrackTarget, 'anna', At(30)));
+  Assert.AreEqual('anna', mFile.Connections[0].Me);
+  Assert.AreEqual(Double(At(30)), Double(mFile.Connections[0].Since), 1E-9);
+  mFile := FileOfOtherAccess;
+  Assert.IsTrue(TAtlasNotifyPlan.KeepLogin(mFile, YouTrackTarget, 'marco', At(30)));
+  Assert.AreEqual(Double(At(0)), Double(mFile.Connections[0].Since), 1E-9);
+  Assert.AreEqual('', mFile.Connections[0].FormerMe);
 end;
 
 procedure TAtlasNotifyPlanTests.CommentWithoutLoginIsToldOnce;
