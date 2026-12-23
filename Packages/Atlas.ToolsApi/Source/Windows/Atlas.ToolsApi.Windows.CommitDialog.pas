@@ -1,7 +1,8 @@
 ﻿/// <summary>Commit-Dialog der IDE (Git, SVN, Mercurial): sein Nachrichtenfeld finden, lesen und füllen.</summary>
 /// <remarks>
 /// Die Open Tools API kennt den Commit-Dialog nicht. Atlas erkennt ihn am Namen der Formularklasse bzw. des Formulars
-/// („Commit“, ohne die eigenen Fenster „TAtlas…“); das erste beschreibbare, sichtbare Memo ist das Nachrichtenfeld.
+/// („Commit“). Eigene Fenster zählen nicht: Ihre Klasse beginnt mit „TAtlas“ oder, bei andockbaren mit einem Formular
+/// der IDE, ihr Name mit „Atlas“. Das erste beschreibbare, sichtbare Memo ist das Nachrichtenfeld.
 /// Gemeinsam für den Präfix des aktiven Issues (Modul Tracker) und den Vorschlag der Commit-Nachricht (#2587, Modul
 /// Versionsverwaltung), damit kein Modul das andere braucht. TAtlasCommitDialogWatch nennt jedes Feld nur einmal: Was
 /// der Benutzer danach ändert, bleibt. Nur im Hauptthread.</remarks>
@@ -60,6 +61,8 @@ const
   cCommitMark = 'Commit';
   /// <summary>Anfang der Klassennamen eigener Fenster; sie sind nie der Commit-Dialog der IDE.</summary>
   cOwnPrefix = 'TAtlas';
+  /// <summary>Anfang der Formularnamen eigener andockbarer Fenster; ihre Klasse stammt von der IDE.</summary>
+  cOwnName = 'Atlas';
 
 type
   /// <summary>Zugriff auf ReadOnly und Text (geschützt in TCustomEdit).</summary>
@@ -96,6 +99,7 @@ end;
 function IsCommitDialog(AForm: TCustomForm): Boolean;
 begin
   Result := (AForm <> nil) and not StartsText(cOwnPrefix, AForm.ClassName) and
+    not StartsText(cOwnName, AForm.Name) and
     (ContainsText(AForm.ClassName, cCommitMark) or ContainsText(AForm.Name, cCommitMark));
 end;
 

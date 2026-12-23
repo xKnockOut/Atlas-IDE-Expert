@@ -40,6 +40,9 @@ type
     /// <summary>Formulare ohne „Commit“ im Namen und eigene Fenster von Atlas haben kein Nachrichtenfeld.</summary>
     [Test]
     procedure IgnoresOtherForms;
+    /// <summary>Andockbare Fenster von Atlas haben ein Formular der IDE und sind nur am Namen zu erkennen.</summary>
+    [Test]
+    procedure IgnoresOwnDockWindow;
     /// <summary>Ohne Formular und ohne Fenster des Feldes gibt es nichts.</summary>
     [Test]
     procedure NeedsFormAndHandle;
@@ -108,6 +111,14 @@ begin
   Build(TAtlasCommitPlanForm.CreateNew(nil));
   FMemo.HandleNeeded;
   Assert.IsTrue(TAtlasCommitDialog.MemoOf(FForm) = nil, 'eigenes Fenster');
+end;
+
+procedure TAtlasCommitDialogTests.IgnoresOwnDockWindow;
+begin
+  Build(TForm.CreateNew(nil));
+  FMemo.HandleNeeded;
+  FForm.Name := 'AtlasCommitSplit';
+  Assert.IsTrue(TAtlasCommitDialog.MemoOf(FForm) = nil);
 end;
 
 procedure TAtlasCommitDialogTests.NeedsFormAndHandle;
