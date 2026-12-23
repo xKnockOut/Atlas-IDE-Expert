@@ -6,7 +6,14 @@
 /// Clear, SetSize(0), neue Belegung, Übergabe an fremden Code), liest der Aufruf nichts. Gemeldet wird nur, wenn
 /// Schreiben und Lesen im selben Zweig stehen; ein Rücksetzen in irgendeinem Zweig dazwischen gilt. Still, wenn der
 /// Rumpf die Position des Stroms liest (gemerkte Position). CopyFrom(Strom, 0) setzt den Strom selbst auf den
-/// Anfang und gilt als Rücksetzen. Angemeldet wird die Regel in Rules.Builtin.Platform.
+/// Anfang und gilt als Rücksetzen.
+///
+/// Am Ende steht der Strom nach dem Schreiben nur, wenn er vorher dort stand. Hat der Rumpf die Position selbst gesetzt
+/// (Position := …, Seek, Size := …, LoadFromFile), überschreibt das Schreiben womöglich etwas in der Mitte und das Lesen
+/// danach liefert das Nächste: still, bis der Strom neu belegt, geleert oder ans Ende gesetzt wird. Bei Speicherströmen
+/// ist der Befund sicher. Alle anderen (TFileStream, THandleStream, eigene Nachfahren von TStream) können eine Pipe,
+/// ein Socket oder ein Gerät sein, wo auf die Anfrage die Antwort folgt: Konfidenz mittel, keine sichere Korrektur.
+/// Angemeldet wird die Regel in Rules.Builtin.Platform.
 /// </remarks>
 unit Rules.Builtin.Platform.StreamReadAtEnd;
 
@@ -51,7 +58,19 @@ type
   TStreamReadText = (Title, AtEnd, FixPosition);
 
   /// <summary>Wirkung eines Vorkommens des Stroms auf seine Position.</summary>
-  TStreamEvent = (Neutral, Write, Read, Reset);
+  TStreamEvent = (
+    /// <summary>Position bleibt.</summary>
+    Neutral,
+    /// <summary>Geschrieben: am Ende, wenn der Strom vorher dort stand.</summary>
+    Write,
+    /// <summary>Ab der Position gelesen.</summary>
+    Read,
+    /// <summary>Danach vielleicht nicht mehr am Ende.</summary>
+    Reset,
+    /// <summary>Position ausdrücklich auf eine Stelle gesetzt, hinter der noch etwas stehen kann.</summary>
+    Placed,
+    /// <summary>Neu belegt, geleert oder ans Ende gesetzt.</summary>
+    Appending);
 
 const
   cTexts: array[TStreamReadText] of TAtlasText = (
@@ -65,6 +84,13 @@ const
 const
   cStreamClasses: array[0..9] of string = ('TStream', 'THandleStream', 'TFileStream', 'TBufferedFileStream',
     'TCustomMemoryStream', 'TMemoryStream', 'TBytesStream', 'TStringStream', 'TResourceStream', 'TPointerStream');
+  // Ströme im Speicher: Hinter dem Geschriebenen steht sicher nichts, und Position := 0 geht immer.
+  cMemoryClasses: array[0..5] of string = ('TCustomMemoryStream', 'TMemoryStream', 'TBytesStream', 'TStringStream',
+    'TResourceStream', 'TPointerStream');
+  // Methoden des Stroms, die ihn füllen und die Position am Anfang lassen bzw. auf eine Stelle setzen.
+  cPlacingMethods: array[0..2] of string = ('Seek', 'LoadFromFile', 'LoadFromStream');
+  // Zweites Argument von Seek für „ab dem Ende“.
+  cSeekEnds: array[0..1] of string = ('soEnd', 'soFromEnd');
   // Methoden des Stroms, die schreiben und die Position ans Ende setzen.
   cWriteMethods: array[0..4] of string = ('Write', 'WriteBuffer', 'WriteString', 'WriteData', 'CopyFrom');
   // Methoden des Stroms, die ab der Position lesen.
@@ -90,12 +116,22 @@ type
     FTypes: TDeclaredTypes;
     FAncestry: TAncestry;
     function IsStreamClass(const AClassName: string): Boolean;
-    function IsStream(const AUses: TArray<TSyntaxNode>): Boolean;
+    /// <summary>Ist AClassName ein Strom im Speicher oder ein Nachfahre davon?</summary>
+    function IsMemoryClass(const AClassName: string): Boolean;
+    /// <summary>Ist der Name ein Strom: als Strom deklariert oder im Rumpf mit einem neuen Strom belegt? AInMemory:
+    /// sicher im Speicher, nach der Deklaration oder nach jeder Belegung.</summary>
+    function IsStream(const AUses: TArray<TSyntaxNode>; out AInMemory: Boolean): Boolean;
+    /// <summary>Wirkung von Strom.AAccess := …</summary>
+    function AssignEvent(AAccess, AValue: TSyntaxNode): TStreamEvent;
+    /// <summary>Wirkung des Aufrufs ACall von Strom.Methode(…).</summary>
+    function CallEvent(ACall: TSyntaxNode): TStreamEvent;
     function EventOf(AUse: TSyntaxNode; out AAt: TSyntaxNode): TStreamEvent;
     function ArgumentEvent(ACall, AUse: TSyntaxNode): TStreamEvent;
     function MemberEvent(AAccess: TSyntaxNode; out AAt: TSyntaxNode): TStreamEvent;
     function PositionRead(const AUses: TArray<TSyntaxNode>): Boolean;
-    function FixFor(AWrite, ARead, ABody: TSyntaxNode; const AName: string): TArray<TRuleFix>;
+    function FixFor(AWrite, ARead, ABody: TSyntaxNode; const AName: string; ASafe: Boolean): TArray<TRuleFix>;
+    /// <summary>Meldet das Lesen ARead nach dem Schreiben AWrite; AInMemory: Strom sicher im Speicher.</summary>
+    procedure ReportRead(AWrite, ARead, ABody: TSyntaxNode; const AName: string; AInMemory: Boolean);
     procedure CheckStream(ABody: TSyntaxNode; const AName: string);
     function WrittenNames(ABody: TSyntaxNode): TArray<string>;
   public
@@ -161,6 +197,13 @@ begin
   Result := (ANode <> nil) and (ANode.Kind = TSyntaxKind.Literal) and (ANode.Name = '0');
 end;
 
+/// <summary>Setzt Seek(…) mit den Argumenten des Aufrufs ACall die Position genau ans Ende?</summary>
+function SeeksToEnd(ACall: TSyntaxNode): Boolean;
+begin
+  Result := SameText(ACall[0].Name, 'Seek') and (ACall.ChildCount = 3) and IsZero(ACall[1]) and
+    MatchText(ACall[2].Name, cSeekEnds);
+end;
+
 { TStreamReadCheck }
 
 constructor TStreamReadCheck.Create(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -185,23 +228,55 @@ begin
     FAncestry.DescendsFrom(AClassName, 'TStream'));
 end;
 
-/// <summary>Ist der Name ein Strom: als Strom deklariert oder im Rumpf mit einem neuen Strom belegt?</summary>
-function TStreamReadCheck.IsStream(const AUses: TArray<TSyntaxNode>): Boolean;
+function TStreamReadCheck.IsMemoryClass(const AClassName: string): Boolean;
+var
+  mBase: string;
+begin
+  Result := MatchText(AClassName, cMemoryClasses);
+  if Result or (AClassName = '') then
+  begin
+    Exit;
+  end;
+  // Jede einzeln: Ohne die RTL im Index endet die Kette der Vorfahren bei der ersten davon.
+  for mBase in cMemoryClasses do
+  begin
+    if FAncestry.DescendsFrom(AClassName, mBase) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TStreamReadCheck.IsStream(const AUses: TArray<TSyntaxNode>; out AInMemory: Boolean): Boolean;
 var
   mUse, mParent: TSyntaxNode;
   mCall: TConstructorCall;
+  mDeclared: string;
+  mCreated, mOther: Boolean;
 begin
-  Result := IsStreamClass(FTypes.DeclaredType(AUses[0].Name, AUses[0].StartPos));
+  mDeclared := FTypes.DeclaredType(AUses[0].Name, AUses[0].StartPos);
+  mCreated := False;
+  mOther := False;
   for mUse in AUses do
   begin
-    if Result then
-    begin
-      Exit;
-    end;
     mParent := mUse.Parent;
-    Result := (mParent <> nil) and (mParent.Kind = TSyntaxKind.AssignStatement) and (mParent.ChildCount = 2) and
-      (mParent[0] = mUse) and ConstructorCall(mParent[1], mCall) and IsStreamClass(mCall.ClassName);
+    if (mParent = nil) or (mParent.Kind <> TSyntaxKind.AssignStatement) or (mParent.ChildCount <> 2) or
+      (mParent[0] <> mUse) or SameText(mParent[1].Name, 'nil') then
+    begin
+      Continue;
+    end;
+    if ConstructorCall(mParent[1], mCall) and IsStreamClass(mCall.ClassName) then
+    begin
+      mCreated := True;
+      mOther := mOther or not IsMemoryClass(mCall.ClassName);
+    end
+    else
+    begin
+      mOther := True;
+    end;
   end;
+  Result := mCreated or IsStreamClass(mDeclared);
+  AInMemory := IsMemoryClass(mDeclared) or (mCreated and not mOther);
 end;
 
 /// <summary>AUse ist Argument von ACall (Aufruf mit Argumenten).</summary>
@@ -234,48 +309,99 @@ begin
   end;
 end;
 
+// Position := Strom.Size und Size := 0 stellen den Strom ans Ende.
+function TStreamReadCheck.AssignEvent(AAccess, AValue: TSyntaxNode): TStreamEvent;
+var
+  mAtEnd: Boolean;
+begin
+  if SameText(AAccess.Name, 'Position') then
+  begin
+    mAtEnd := (AValue.Kind = TSyntaxKind.MemberAccess) and SameText(AValue.Name, 'Size') and
+      (AValue.ChildCount = 1) and (AAccess.ChildCount = 1) and SameText(AValue[0].Name, AAccess[0].Name);
+  end
+  else if SameText(AAccess.Name, 'Size') then
+  begin
+    mAtEnd := IsZero(AValue);
+  end
+  else
+  begin
+    Exit(TStreamEvent.Neutral);
+  end;
+  if mAtEnd then
+  begin
+    Result := TStreamEvent.Appending;
+  end
+  else
+  begin
+    Result := TStreamEvent.Placed;
+  end;
+end;
+
+function TStreamReadCheck.CallEvent(ACall: TSyntaxNode): TStreamEvent;
+var
+  mMethod: string;
+begin
+  mMethod := ACall[0].Name;
+  if MatchText(mMethod, cWriteMethods) then
+  begin
+    Result := TStreamEvent.Write;
+  end
+  else if MatchText(mMethod, cReadMethods) then
+  begin
+    Result := TStreamEvent.Read;
+  end
+  else if SeeksToEnd(ACall) or SameText(mMethod, 'Clear') then
+  begin
+    Result := TStreamEvent.Appending;
+  end
+  else if MatchText(mMethod, cPlacingMethods) then
+  begin
+    Result := TStreamEvent.Placed;
+  end
+  else if not SameText(mMethod, 'SetSize') then
+  begin
+    // Alles Unbekannte: Position danach vielleicht nicht mehr am Ende.
+    Result := TStreamEvent.Reset;
+  end
+  else if (ACall.ChildCount > 1) and IsZero(ACall[1]) then
+  begin
+    Result := TStreamEvent.Appending;
+  end
+  else
+  begin
+    Result := TStreamEvent.Neutral;
+  end;
+end;
+
 /// <summary>AAccess ist Strom.Mitglied.</summary>
 function TStreamReadCheck.MemberEvent(AAccess: TSyntaxNode; out AAt: TSyntaxNode): TStreamEvent;
 var
   mParent: TSyntaxNode;
-  mMember: string;
 begin
   Result := TStreamEvent.Neutral;
   mParent := AAccess.Parent;
-  mMember := AAccess.Name;
   AAt := AAccess;
   if mParent = nil then
   begin
     Exit;
   end;
-  if (mParent.Kind = TSyntaxKind.AssignStatement) and (mParent[0] = AAccess) then
+  if (mParent.Kind = TSyntaxKind.AssignStatement) and (mParent.ChildCount = 2) and (mParent[0] = AAccess) then
   begin
-    if MatchText(mMember, ['Position', 'Size']) then
-    begin
-      Result := TStreamEvent.Reset;
-    end;
+    Result := AssignEvent(AAccess, mParent[1]);
   end
   else if (mParent.Kind = TSyntaxKind.Call) and (mParent[0] = AAccess) then
   begin
     AAt := mParent;
-    if MatchText(mMember, cWriteMethods) then
-    begin
-      Result := TStreamEvent.Write;
-    end
-    else if MatchText(mMember, cReadMethods) then
-    begin
-      Result := TStreamEvent.Read;
-    end
-    else if not SameText(mMember, 'SetSize') or IsZero(mParent[1]) then
-    begin
-      // Seek, SetSize(0), LoadFromFile und alles Unbekannte: Position danach nicht mehr am Ende.
-      Result := TStreamEvent.Reset;
-    end;
+    Result := CallEvent(mParent);
   end
   else if mParent.Kind = TSyntaxKind.CallStatement then
   begin
-    // Clear und andere Methoden ohne Klammern.
+    // Methoden ohne Klammern: Clear leert, andere sind unbekannt.
     Result := TStreamEvent.Reset;
+    if SameText(AAccess.Name, 'Clear') then
+    begin
+      Result := TStreamEvent.Appending;
+    end;
   end;
 end;
 
@@ -299,9 +425,14 @@ begin
     AAt := mParent;
     Result := ArgumentEvent(mParent, AUse);
   end
+  else if (mParent.Kind = TSyntaxKind.AssignStatement) and (mParent[0] = AUse) then
+  begin
+    // Neue Belegung.
+    Result := TStreamEvent.Appending;
+  end
   else
   begin
-    // Neue Belegung, Übergabe an fremden Code, with, Zuweisung an eine andere Variable.
+    // Übergabe an fremden Code, with, Zuweisung an eine andere Variable.
     Result := TStreamEvent.Reset;
   end;
 end;
@@ -324,9 +455,10 @@ begin
   Result := False;
 end;
 
-/// <summary>Sichere Korrektur: Strom.Position := 0; vor der Anweisung mit dem Lesen bzw. vor der Schleife darum
-/// (RewindPlace); nil, wenn dort keine weitere Anweisung stehen kann.</summary>
-function TStreamReadCheck.FixFor(AWrite, ARead, ABody: TSyntaxNode; const AName: string): TArray<TRuleFix>;
+/// <summary>Korrektur: Strom.Position := 0; vor der Anweisung mit dem Lesen bzw. vor der Schleife darum
+/// (RewindPlace), sicher mit ASafe; nil, wenn dort keine weitere Anweisung stehen kann.</summary>
+function TStreamReadCheck.FixFor(AWrite, ARead, ABody: TSyntaxNode; const AName: string;
+  ASafe: Boolean): TArray<TRuleFix>;
 var
   mStatement: TSyntaxNode;
 begin
@@ -337,37 +469,53 @@ begin
     Exit;
   end;
   Result := [TRuleFix.Create(cTexts[TStreamReadText.FixPosition].Fmt([AName]),
-    [TRoutineBody.InsertBefore(FContext.Text, mStatement, AName + '.Position := 0;')], True)];
+    [TRoutineBody.InsertBefore(FContext.Text, mStatement, AName + '.Position := 0;')], ASafe)];
+end;
+
+procedure TStreamReadCheck.ReportRead(AWrite, ARead, ABody: TSyntaxNode; const AName: string; AInMemory: Boolean);
+var
+  mConfidence: TRuleConfidence;
+begin
+  mConfidence := TRuleConfidence.Medium;
+  if AInMemory then
+  begin
+    mConfidence := TRuleConfidence.High;
+  end;
+  FReport.Add(TTextRange.Create(ARead.StartPos, ARead.EndPos), cTexts[TStreamReadText.AtEnd].Fmt([AName,
+    AWrite.StartPos.Line + 1, AName]), mConfidence, FixFor(AWrite, ARead, ABody, AName, AInMemory));
 end;
 
 procedure TStreamReadCheck.CheckStream(ABody: TSyntaxNode; const AName: string);
 var
   mUses: TArray<TSyntaxNode>;
   mUse, mAt, mWrite: TSyntaxNode;
+  mInMemory, mPlaced: Boolean;
+  mEvent: TStreamEvent;
 begin
   mUses := TSyntaxNode.IdentifierUsesOutsideNested(ABody, AName);
-  if (Length(mUses) = 0) or PositionRead(mUses) or not IsStream(mUses) then
+  if (Length(mUses) = 0) or PositionRead(mUses) or not IsStream(mUses, mInMemory) then
   begin
     Exit;
   end;
   mWrite := nil;
+  mPlaced := False;
   for mUse in mUses do
   begin
-    case EventOf(mUse, mAt) of
-      TStreamEvent.Write:
-        mWrite := mAt;
-      TStreamEvent.Reset:
-        mWrite := nil;
-      TStreamEvent.Read:
-        begin
-          if (mWrite <> nil) and SameBranch(mWrite, mAt, ABody) then
-          begin
-            FReport.Add(TTextRange.Create(mAt.StartPos, mAt.EndPos), cTexts[TStreamReadText.AtEnd].Fmt([AName,
-              mWrite.StartPos.Line + 1, AName]), TRuleConfidence.High, FixFor(mWrite, mAt, ABody, AName));
-          end;
-          mWrite := nil;
-        end;
+    mEvent := EventOf(mUse, mAt);
+    if mEvent = TStreamEvent.Neutral then
+    begin
+      Continue;
     end;
+    if (mEvent = TStreamEvent.Read) and (mWrite <> nil) and SameBranch(mWrite, mAt, ABody) then
+    begin
+      ReportRead(mWrite, mAt, ABody, AName, mInMemory);
+    end;
+    mWrite := nil;
+    if (mEvent = TStreamEvent.Write) and not mPlaced then
+    begin
+      mWrite := mAt;
+    end;
+    mPlaced := (mEvent = TStreamEvent.Placed) or (mPlaced and (mEvent <> TStreamEvent.Appending));
   end;
 end;
 

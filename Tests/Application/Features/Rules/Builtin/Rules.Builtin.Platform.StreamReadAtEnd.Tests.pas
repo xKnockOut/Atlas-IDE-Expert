@@ -42,6 +42,21 @@ type
     procedure CopyFromWithZeroRewinds;
     [Test]
     procedure NonStreamIsSilent;
+    /// <summary>Nach Position := … oder Seek überschreibt das Schreiben die Mitte, das Lesen danach ist richtig.
+    /// </summary>
+    [Test]
+    procedure OverwritingInTheMiddleIsSilent;
+    /// <summary>Neu belegt, geleert oder ans Ende gesetzt: Nach dem Schreiben steht der Strom wieder am Ende.</summary>
+    [Test]
+    procedure AppendingAfterPlacementReports;
+    /// <summary>Dateiströme und unbekannte Nachfahren können Pipes sein: Konfidenz mittel, keine sichere Korrektur.
+    /// </summary>
+    [Test]
+    procedure StreamsOutsideMemoryAreUncertain;
+    /// <summary>Speicherströme, auch als TStream deklariert, behalten Konfidenz hoch und die sichere Korrektur.
+    /// </summary>
+    [Test]
+    procedure MemoryStreamsKeepTheSafeFix;
     [Test]
     procedure RuleIsRegistered;
   end;
@@ -49,6 +64,8 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.Platform.StreamReadAtEnd,
@@ -230,6 +247,83 @@ begin
   Assert.AreEqual(0, Hits('var'#10'  mList: TStringList;'#10, '  AList.SaveToStream(mList);'#10 +
     '  AList.LoadFromStream(mList);'#10));
   Assert.AreEqual(0, Hits(cStream, '  mStream := TStringStream.Create(AText);'#10'  AList.LoadFromStream(mStream);'#10));
+end;
+
+const
+  cWriteRead = '  mStream.WriteBuffer(ABuffer[0], 4);'#10'  mStream.ReadBuffer(ABuffer[0], 4);'#10;
+
+procedure TStreamReadAtEndTests.OverwritingInTheMiddleIsSilent;
+const
+  cPlacements: array[0..6] of string = ('mStream.Position := 8;', 'mStream.Position := 0;',
+    'mStream.Seek(8, soFromBeginning);', 'mStream.Seek(-4, TSeekOrigin.soEnd);', 'mStream.Size := 100;',
+    'mStream.LoadFromFile(AText);', 'mStream.Position := mOther.Size;');
+var
+  mPlacement: string;
+begin
+  for mPlacement in cPlacements do
+  begin
+    Assert.AreEqual(0, Hits(cMemory, '  ' + mPlacement + #10 + cWriteRead), mPlacement);
+    // Auch das zweite Paar: Wo der Strom nach dem Lesen steht, ist offen.
+    Assert.AreEqual(0, Hits(cMemory, '  mStream := TMemoryStream.Create;'#10'  ' + mPlacement + #10 + cWriteRead +
+      cWriteRead), mPlacement + ' zweimal');
+  end;
+end;
+
+procedure TStreamReadAtEndTests.AppendingAfterPlacementReports;
+const
+  cAppends: array[0..7] of string = ('mStream := TMemoryStream.Create;', 'mStream.Clear;', 'mStream.Clear();',
+    'mStream.Size := 0;', 'mStream.SetSize(0);', 'mStream.Seek(0, soFromEnd);',
+    'mStream.Seek(0, TSeekOrigin.soEnd);', 'mStream.Position := mStream.Size;');
+var
+  mAppend: string;
+begin
+  for mAppend in cAppends do
+  begin
+    Assert.AreEqual(1, Hits(cMemory, '  mStream.Position := 8;'#10'  ' + mAppend + #10 + cWriteRead), mAppend);
+  end;
+end;
+
+/// <summary>Einziger Befund zu ASource: Konfidenz und Sicherheit seiner Korrektur.</summary>
+procedure CheckCertainty(const ASource: string; AConfidence: TRuleConfidence; ASafe: Boolean);
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := TRuleAssert.Findings(TStreamReadAtEndRule.Create, ASource);
+  Assert.AreEqual(1, Integer(Length(mFound)), ASource);
+  Assert.AreEqual(Ord(AConfidence), Ord(mFound[0].Confidence), ASource);
+  Assert.AreEqual(1, Integer(Length(mFound[0].Fixes)), ASource);
+  Assert.AreEqual(ASafe, mFound[0].Fixes[0].Safe, ASource);
+end;
+
+/// <summary>Unit mit der Klasse TOwnStream = class(AAncestor), geschrieben und gelesen.</summary>
+function OwnStream(const AAncestor: string): string;
+begin
+  Result := StringReplace(Probe('var'#10'  mStream: TOwnStream;'#10, cWriteRead), 'interface'#10, 'interface'#10 +
+    'type'#10'  TOwnStream = class(' + AAncestor + ')'#10'  end;'#10, []);
+end;
+
+procedure TStreamReadAtEndTests.StreamsOutsideMemoryAreUncertain;
+const
+  cStreamVar = 'var'#10'  mStream: TStream;'#10;
+begin
+  CheckCertainty(Probe('var'#10'  mStream: TFileStream;'#10,
+    '  mStream := TFileStream.Create(''\\.\pipe\atlas'', fmOpenReadWrite);'#10 + cWriteRead), TRuleConfidence.Medium,
+    False);
+  CheckCertainty(Probe('var'#10'  mStream: THandleStream;'#10, cWriteRead), TRuleConfidence.Medium, False);
+  CheckCertainty(Probe(cStreamVar, cWriteRead), TRuleConfidence.Medium, False);
+  CheckCertainty(OwnStream('TStream'), TRuleConfidence.Medium, False);
+  // Mal im Speicher, mal nicht.
+  CheckCertainty(Probe(cStreamVar, '  if AText = '''' then'#10'    mStream := TMemoryStream.Create'#10'  else'#10 +
+    '    mStream := TFileStream.Create(AText, fmCreate);'#10 + cWriteRead), TRuleConfidence.Medium, False);
+  CheckCertainty(Probe(cStreamVar, '  mStream := TMemoryStream.Create;'#10'  mStream := OpenPipe(AText);'#10 +
+    cWriteRead), TRuleConfidence.Medium, False);
+end;
+
+procedure TStreamReadAtEndTests.MemoryStreamsKeepTheSafeFix;
+begin
+  CheckCertainty(Probe(cMemory, cWriteRead), TRuleConfidence.High, True);
+  CheckCertainty(Probe('var'#10'  mStream: TStream;'#10, '  mStream := nil;'#10 +
+    '  mStream := TMemoryStream.Create;'#10 + cWriteRead), TRuleConfidence.High, True);
 end;
 
 procedure TStreamReadAtEndTests.RuleIsRegistered;
