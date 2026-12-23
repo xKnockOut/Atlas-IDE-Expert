@@ -12,6 +12,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
@@ -103,6 +104,8 @@ type
     Template: string;
     /// <summary>Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; nil = einfaches Feld.</summary>
     Assist: IAtlasCommentAssist;
+    /// <summary>Auswahl, wer den Kommentar sieht (#2436); nil = keine.</summary>
+    Audience: IAtlasAudienceChoice;
     Rules: IAtlasReviewRules;
     /// <summary>Beim Öffnen gesperrte Teile (#2437); Änderungen kommen über IAtlasReviewDialog.SetLocks.</summary>
     Locks: TAtlasTrackerWriteLocks;

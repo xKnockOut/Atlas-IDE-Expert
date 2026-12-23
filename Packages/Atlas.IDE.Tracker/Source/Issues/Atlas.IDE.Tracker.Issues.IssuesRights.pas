@@ -31,8 +31,6 @@ type
     FLink: IAtlasTrackerRights;
     /// <summary>Liest im Hintergrund.</summary>
     FJobs: TAtlasBackgroundJobs;
-    /// <summary>Zugänge des Dienstes; AChanged nach jedem Lesen.</summary>
-    function Hooks(const AChanged: TProc): TAtlasTrackerRightsHooks;
   public
     /// <summary>Rechte über den Kontext AContext und das Nachführen ATracking; beide gehören dem Aufrufer.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; ATracking: TAtlasIdeIssuesTracking);
@@ -42,6 +40,9 @@ type
     procedure Start(const AChanged: TProc);
     /// <summary>Anhalten: keine Meldung mehr, kurz auf eine laufende Abfrage warten.</summary>
     procedure Stop;
+    /// <summary>Anbieter, Transport, Hintergrundarbeit und Uhr für diesen Dienst und andere, die im Tracker fragen
+    /// (Sterne, #2435); AChanged nach jeder Antwort. Erst nach Start, gilt bis Stop.</summary>
+    function Access(const AChanged: TProc): TAtlasTrackerRightsHooks;
     /// <summary>„Aktualisieren“: Rechte bei ATarget neu lesen.</summary>
     procedure Reload(const ATarget: TAtlasTrackerTarget);
     /// <summary>Token eingetragen oder entfernt: Was mit dem alten gelesen wurde, gilt nicht mehr.</summary>
@@ -88,7 +89,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasIdeIssuesRights.Hooks(const AChanged: TProc): TAtlasTrackerRightsHooks;
+function TAtlasIdeIssuesRights.Access(const AChanged: TProc): TAtlasTrackerRightsHooks;
 var
   mKeep: IInterface;
   mContext: TAtlasIdeIssuesContext;
@@ -139,7 +140,7 @@ procedure TAtlasIdeIssuesRights.Start(const AChanged: TProc);
 begin
   Stop;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FService := TAtlasIdeTrackerRights.Create(Hooks(AChanged));
+  FService := TAtlasIdeTrackerRights.Create(Access(AChanged));
   FLink := FService;
 end;
 

@@ -195,6 +195,7 @@ var
 begin
   mLink := ALink;
   Result := Default(TAtlasIdeIssueStateHooks);
+  Result.Audience := ALink.AudienceHook();
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
@@ -239,6 +240,7 @@ var
 begin
   mLink := ALink;
   Result := Default(TAtlasBoardHooks);
+  Result.Audience := ALink.AudienceHook();
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
@@ -463,6 +465,7 @@ var
 begin
   mLink := ALink;
   Result := Default(TAtlasIssueAttachHooks);
+  Result.Audience := ALink.AudienceHook();
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin

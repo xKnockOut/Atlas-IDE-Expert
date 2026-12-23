@@ -142,10 +142,14 @@ begin
 end;
 
 procedure TAtlasIdeIssuesTracking.Start(const AHooks: TAtlasIdeIssueStateHooks);
+var
+  mComments: TAtlasIdeTrackerComments;
 begin
   FreeAndNil(FSync);
   FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report);
-  FSync.CommentAssist := AHooks.Assist;
+  mComments.Assist := AHooks.Assist;
+  mComments.Audience := AHooks.Audience;
+  FSync.Comments := mComments;
   FSync.EndNotes := AHooks.EndNotes;
   FSync.WriteRights.Rights := AHooks.Rights;
   FreeAndNil(FIssueState);

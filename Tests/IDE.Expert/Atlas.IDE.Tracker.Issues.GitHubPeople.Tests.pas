@@ -60,6 +60,9 @@ type
     /// <summary>Änderungen: Bild des Urhebers von Kommentar und Ereignis.</summary>
     [Test]
     procedure ChangesReadAuthor;
+    /// <summary>Erwähnung in einer neuen Beschreibung (#2461): der Verfasser mit Bild.</summary>
+    [Test]
+    procedure MentionReadsAuthor;
     /// <summary>GitHub Enterprise: Bilder des eingetragenen Servers kommen über jede Abfrage des Anbieters an.
     /// </summary>
     [Test]
@@ -83,6 +86,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
+  Atlas.IDE.Tracker.Issues.GitHubMentions,
   Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory,
   Atlas.IDE.Tracker.Issues.Providers.GitHub;
@@ -277,7 +281,7 @@ begin
   mThread.Number := 12;
   mThread.Server := cServer;
   Assert.IsTrue(TAtlasGitHubParse.ParseCommentChanges('[{' + cStamp + ',"user":' + cAnna + ',"body":"Text"}]', mThread,
-    Since, mChanges));
+    TAtlasTrackerPoll.Create(Since, '', [TAtlasTrackerNotifyPart.Assigned]), mChanges));
   Assert.AreEqual('anna', mChanges[0].Author);
   Assert.AreEqual(cAvatar + '1', mChanges[0].AuthorAvatar);
   Assert.IsTrue(TAtlasGitHubParse.ParseEventChanges('[{"event":"closed",' + cStamp + ',"actor":' + cAnna +
@@ -287,6 +291,23 @@ begin
   Assert.AreEqual(cAvatar + '1', mChanges[0].AuthorAvatar);
   Assert.AreEqual(cAvatar + '1', mChanges[1].AuthorAvatar);
   Assert.AreEqual('', mChanges[2].AuthorAvatar);
+end;
+
+procedure TAtlasGitHubPeopleTests.MentionReadsAuthor;
+var
+  mThread: TAtlasGitHubThread;
+  mChanges: TArray<TAtlasTrackerChange>;
+begin
+  mThread := Default(TAtlasGitHubThread);
+  mThread.Repository := 'beispiel/atlas';
+  mThread.Number := 12;
+  mThread.Server := cServer;
+  mChanges := TAtlasGitHubMentions.Select('{"created_at":"2026-01-01T00:00:10Z","user":{"login":"anna","avatar_url":"' +
+    cAvatar + '1"},"body":"@marco bitte"}', mThread, TAtlasTrackerPoll.Create(Since, 'marco',
+    [TAtlasTrackerNotifyPart.Mentioned]), nil, True);
+  Assert.AreEqual(1, Integer(Length(mChanges)));
+  Assert.AreEqual('anna', mChanges[0].Author);
+  Assert.AreEqual(cAvatar + '1', mChanges[0].AuthorAvatar);
 end;
 
 procedure TAtlasGitHubPeopleTests.EnterpriseServerReachesList;
@@ -341,7 +362,7 @@ begin
   FTransport.Answer('GET', cEnterprise + '/api/v3/notifications', 200, Fixture('GitHub', 'notifications.json'));
   FTransport.Answer('GET', cEnterpriseRepo + '/issues/12/comments', 200,
     '[{"created_at":"2026-01-01T00:00:10Z","user":' + cEnterpriseUser + ',"body":"Text"}]');
-  mPoll := TAtlasTrackerPoll.Create(Since, 'marco', TAtlasTrackerNotifyScope.Watched);
+  mPoll := TAtlasTrackerPoll.Create(Since, 'marco', [TAtlasTrackerNotifyPart.Starred]);
   Assert.IsTrue(mProvider.Changes(EnterpriseCall.Target, FKeep, cTimeoutMs, mPoll, mChanges, mError));
   Assert.AreEqual('anna', mChanges[0].Author);
   Assert.AreEqual(cEnterpriseAvatar, mChanges[0].AuthorAvatar);

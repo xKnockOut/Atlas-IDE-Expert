@@ -92,6 +92,8 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - lehnt der Tracker ab, steht sein Grund im Fenster und die Tags bleiben
   - klein auch in den Zeilen von „Meine Issues“ und auf den Karten des Boards
   - ein Klick auf einen Chip grenzt „Meine Issues“ auf dieses Tag ein (`tag: {Name}` bzw. `label:Name`, zusätzlich zur gewählten Abfrage), auf dem Board füllt er das Suchfeld
+- „★ Beobachten“ in der Leiste setzt den Stern in YouTrack, „★ Beobachtet“ nimmt ihn zurück; in „Meine Issues“ stehen „Beobachten“ und „Nicht mehr beobachten“ im Kontextmenü (GitHub hat nichts Vergleichbares)
+- Kommentare mit eingeschränkter Sichtbarkeit tragen ein Schloss, die Namen der Gruppen bzw. Benutzer und einen farbigen Rand (YouTrack)
 - Feldleiste zum Ändern der Felder (`issues.preview.fields`), rechts neben dem Inhalt, im schmalen Fenster unter dem Kopf:
   - YouTrack: alle eigenen Felder in der Reihenfolge des Projekts, dahinter Boards und Projekt; GitHub: Zuständige, Labels und Meilenstein, die Felder eines GitHub-Projekts fehlen noch
   - Klick auf den Wert (Tastatur: Tab, dann Enter) öffnet die Auswahl: Werteliste mit Suche und „Ich“ oben bei Personen, Häkchen bei mehreren Werten, sonst eine Eingabe, die Atlas vor dem Schreiben prüft; Esc verwirft
@@ -218,6 +220,12 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Reiter Vorschau
   - Textbausteine mit {branch}, {commit}, {issue} und {version} (`issues.commentSnippets`)
   - Entwürfe je Issue
+- Sichtbarkeit von Kommentaren (YouTrack): Klappliste „Für alle“ oder eine Gruppe
+  - am Kommentarfeld des Issue-Fensters, in „Beenden …“, „Prüfen …“, „Mit Kommentar …“ in der Statusleiste, beim Verschieben im Board und bei „An Issue anhängen …“
+  - bei „An Issue anhängen …“ gilt die Wahl für den Kommentar; die Dateien sehen alle, die das Issue sehen
+  - Vorgabe je Tracker-Projekt (`issues.projects`, Feld `commentVisibility`); die Wahl gilt, bis das Fenster geschlossen wird
+  - gibt es die Gruppe nicht mehr, wird nichts gesendet und der Text bleibt stehen; für alle sichtbar wird ein eingeschränkter Kommentar nie
+  - GitHub kennt keine Sichtbarkeit, dort fehlt die Liste
 
 ### Zeiterfassung
 
@@ -276,6 +284,8 @@ Issues in der Befehlspalette suchen (`issues.paletteSearch`: `#Text`, `#42` oder
 - Meldungen zu meinen Issues (`issues.notify`):
   - neue Kommentare, Zuweisungen und Zustandswechsel in der Benachrichtigungszentrale
   - „Öffnen“ springt zum neuen Kommentar
+  - was gemeldet wird, sagt `issues.notify.scope`: mir zugewiesen, von mir erstellt, beobachtet (YouTrack), erwähnt; mehrere sind möglich
+  - erwähnt mich jemand mit `@` in Kommentar oder Beschreibung, kommt eine eigene Meldung, auch zu fremden Issues; eigene Erwähnungen und solche in Codeblöcken zählen nicht
   - Punkt in „Meine Issues“ bis zum Öffnen
   - Verlauf (#3743, `issues.notify.historyDays`, Vorgabe 30 Tage, höchstens 365): jede Meldung bleibt als eigener Eintrag stehen, gelesen oder ungelesen, auch nach einem Neustart der IDE; „Öffnen“ markiert sie nur als gelesen; 0 = nur für diese Sitzung
 - *An Issue anhängen …* (`issues.attach`: Atlas-Menü, Befehlspalette, Vorschaufenster, Statusfeld) schickt in einem Schritt:

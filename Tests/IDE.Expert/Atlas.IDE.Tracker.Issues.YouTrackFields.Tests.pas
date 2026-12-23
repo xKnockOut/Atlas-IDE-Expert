@@ -90,6 +90,10 @@ type
     /// Kommentar und bei Boards (ein Befehl für beides) nicht.</summary>
     [Test]
     procedure WrittenCommentIsReported;
+    /// <summary>#2436: Ein Kommentar für eine Gruppe geht einzeln mit ihr hinaus, auch bei Boards und Übergängen;
+    /// steht er schon, sagt es das Ergebnis.</summary>
+    [Test]
+    procedure LimitedCommentCarriesItsGroup;
     /// <summary>Ablehnung einer Regel: 400 mit ihrer Meldung.</summary>
     [Test]
     procedure RejectionCarriesMessage;
@@ -122,6 +126,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.YouTrackFields,
@@ -636,6 +641,40 @@ begin
   mResult := TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey);
   Assert.IsFalse(mResult.Succeeded);
   Assert.IsFalse(mResult.CommentWritten, 'ein Befehl für beides');
+end;
+
+procedure TAtlasYouTrackFieldsTests.LimitedCommentCarriesItsGroup;
+const
+  cOnlyDevelopers = '{"text":"Dringend","visibility":{"$type":"LimitedVisibility",' +
+    '"permittedGroups":[{"id":"3-2"}]}}';
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mChange: TAtlasIssueFieldChange;
+  mResult: TAtlasTrackerWriteResult;
+  mKey: string;
+begin
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('POST', cIssue + '/comments', 200, '{"id":"c"}');
+  mTransport.Answer('POST', cServer + '/api/commands', 400, '{"error":"x","error_description":"Kein Board"}');
+  mTransport.Answer('POST', cIssue, 200, cWritten);
+  mChange := HighPriority;
+  mChange.Comment := 'Dringend';
+  mChange.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung'));
+  Assert.IsTrue(TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey).Succeeded, 'Wert');
+  Assert.AreEqual(cOnlyDevelopers, mTransport.Bodies[0]);
+  mChange.Field.Kind := TAtlasIssueFieldType.StateMachine;
+  mChange.Event := TAtlasTrackerTransition.Create('review', 'Prüfen');
+  Assert.IsTrue(TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey).Succeeded, 'Übergang');
+  Assert.AreEqual(cOnlyDevelopers, mTransport.Bodies[2]);
+  mChange.Field := BoardsField(nil);
+  mChange.Values := [SprintOf('109-90', 'Kanban', '')];
+  mResult := TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey);
+  Assert.AreEqual('Kein Board', mResult.Message);
+  Assert.IsTrue(mResult.CommentWritten, 'Board: der Kommentar steht schon');
+  Assert.AreEqual(cOnlyDevelopers, mTransport.Bodies[4]);
+  Assert.IsFalse(mTransport.Bodies[5].Contains('Dringend'), 'nicht noch einmal im Befehl');
 end;
 
 procedure TAtlasYouTrackFieldsTests.RejectionCarriesMessage;

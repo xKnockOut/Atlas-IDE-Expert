@@ -7,7 +7,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Common.Documents.FileEncoding;
 
 type
   /// <summary>Datei eines gedachten Projekts: Name und Inhalt.</summary>
@@ -60,11 +61,15 @@ type
     class function Hex(const ABytes: TBytes): string; static;
     /// <summary>Bytes aus den Hexziffern AHex ohne Leerzeichen, z. B. '089601'.</summary>
     class function FromHex(const AHex: string): TBytes; static;
+    /// <summary>Leser für TFileEncoding.Reader, der jede Datei namens AName (ohne Ordner) wie eine gesperrte behandelt
+    /// und alle anderen von der Platte liest.</summary>
+    class function ReaderWithout(const AName: string): TFileBytesReader; static;
   end;
 
 implementation
 
 uses
+  System.Classes,
   System.IOUtils;
 
 { TTestFiles }
@@ -189,6 +194,19 @@ begin
   begin
     Result := AWindowsPath.Substring(2).Replace('\', PathDelim);
   end;
+end;
+
+class function TTestData.ReaderWithout(const AName: string): TFileBytesReader;
+begin
+  Result :=
+    function(const AFileName: string): TBytes
+    begin
+      if SameText(ExtractFileName(AFileName), AName) then
+      begin
+        raise EFOpenError.CreateFmt('%s gesperrt', [AName]);
+      end;
+      Result := TFile.ReadAllBytes(AFileName);
+    end;
 end;
 
 class function TTestData.TextOrEmpty(const AFileName: string): string;

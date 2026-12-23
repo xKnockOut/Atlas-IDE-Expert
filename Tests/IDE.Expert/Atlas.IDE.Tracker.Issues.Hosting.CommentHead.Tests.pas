@@ -28,8 +28,8 @@ type
     FAvatars: TAtlasFakeAvatars;
     /// <summary>Hält FAvatars.</summary>
     FAvatarsRef: IAtlasAvatars;
-    /// <summary>Kopf zu Annas Kommentar zeigen.</summary>
-    procedure ShowAnna(AMarked: Boolean);
+    /// <summary>Kopf zu Annas Kommentar gedämpft zeigen.</summary>
+    procedure ShowAnna;
     /// <summary>Farbe des Punkts über den Initialen im Kreis, nachdem der Kopf gezeichnet ist.</summary>
     function MarkColor: TColor;
   public
@@ -54,9 +54,9 @@ type
     /// <summary>Kreis in der Farbe der Person, danach ihr Bild.</summary>
     [Test]
     procedure DrawsInitialsThenImage;
-    /// <summary>Gedämpft, der hervorgehobene Kommentar in der Akzentfarbe; immer fett.</summary>
+    /// <summary>Fett, in der Farbe des Aufrufers.</summary>
     [Test]
-    procedure MarkedHeadIsAccented;
+    procedure DrawsInTheGivenColor;
   end;
 
 implementation
@@ -110,9 +110,9 @@ begin
   FreeAndNil(FTarget);
 end;
 
-procedure TAtlasIssueCommentHeadTests.ShowAnna(AMarked: Boolean);
+procedure TAtlasIssueCommentHeadTests.ShowAnna;
 begin
-  FHead.SetHead(Anna, cText, '19.12.2026 08:15', TAtlasColors.Light, AMarked);
+  FHead.SetHead(Anna, cText, '19.12.2026 08:15', TAtlasColors.Light, TAtlasColors.Light.Muted);
 end;
 
 function TAtlasIssueCommentHeadTests.MarkColor: TColor;
@@ -126,7 +126,7 @@ end;
 
 procedure TAtlasIssueCommentHeadTests.ShowsTextAndHint;
 begin
-  ShowAnna(False);
+  ShowAnna;
   Assert.AreEqual(cText, FHead.Text);
   Assert.AreEqual(cText, FHead.Caption, 'für Vorleseprogramme');
   Assert.AreEqual('19.12.2026 08:15', FHead.Hint);
@@ -138,7 +138,7 @@ var
   mMark, mText: TRect;
 begin
   FHead.HandleNeeded;
-  ShowAnna(False);
+  ShowAnna;
   mMark := FHead.MarkArea;
   mText := FHead.TextArea;
   Assert.AreEqual(FHead.ScaleValue(TAtlasIssueCommentHead.cMarkSize), mMark.Width);
@@ -154,7 +154,7 @@ procedure TAtlasIssueCommentHeadTests.WithoutAvatarsNoRoom;
 begin
   TAtlasAvatarPainter.Source := nil;
   FHead.HandleNeeded;
-  ShowAnna(False);
+  ShowAnna;
   Assert.IsTrue(FHead.MarkArea.IsEmpty);
   Assert.AreEqual(0, FHead.TextArea.Left);
   FHead.DrawHead(FTarget.Canvas);
@@ -166,7 +166,7 @@ var
   mHeight: Integer;
 begin
   FHead.HandleNeeded;
-  ShowAnna(False);
+  ShowAnna;
   mHeight := FHead.Height;
   Assert.IsTrue(mHeight >= FHead.ScaleValue(TAtlasIssueCommentHead.cMarkSize));
   FAvatars.Arrive(cUrl, TNetEncoding.Base64.DecodeStringToBytes(cRedPng));
@@ -182,7 +182,7 @@ var
   mDisc: TColor;
 begin
   FHead.HandleNeeded;
-  ShowAnna(False);
+  ShowAnna;
   mDisc := TColor(TAtlasAvatarLook.ColorsAt(TAtlasAvatarLook.ColorIndex(Anna, TAtlasAvatarLook.cColorCount),
     TAtlasColors.Light).Background);
   Assert.AreEqual(Integer(ColorToRGB(mDisc)), Integer(MarkColor), 'Kreis mit Initialen');
@@ -190,19 +190,19 @@ begin
   Assert.AreEqual(Integer(clRed), Integer(MarkColor), 'Bild');
 end;
 
-procedure TAtlasIssueCommentHeadTests.MarkedHeadIsAccented;
+procedure TAtlasIssueCommentHeadTests.DrawsInTheGivenColor;
 var
   mColors: TAtlasColors;
 begin
   mColors := TAtlasColors.Light;
   FHead.HandleNeeded;
-  ShowAnna(False);
+  ShowAnna;
   FHead.DrawHead(FTarget.Canvas);
   Assert.AreEqual(Integer(mColors.Muted), Integer(FTarget.Canvas.Font.Color));
   Assert.IsTrue(fsBold in FTarget.Canvas.Font.Style, 'fett');
-  ShowAnna(True);
+  FHead.SetHead(Anna, cText, '', mColors, mColors.Warn);
   FHead.DrawHead(FTarget.Canvas);
-  Assert.AreEqual(Integer(mColors.Accent), Integer(FTarget.Canvas.Font.Color), 'hervorgehoben');
+  Assert.AreEqual(Integer(mColors.Warn), Integer(FTarget.Canvas.Font.Color));
 end;
 
 initialization

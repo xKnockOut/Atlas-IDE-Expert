@@ -2,7 +2,8 @@
 /// <remarks>
 /// Drei Stellen im Inhalt, reine VCL ohne Open Tools API:
 ///   (Open) (Major) (▲ 7 Stimmen)     Abzeichen im Kopf des Issues, das der Stimmen zuletzt und anklickbar
-///   (AB) Anna Berger · vor 3 Tg.     Kopf eines Kommentars mit seiner Person
+///   (AB) Anna Berger · vor 3 Tg.     Kopf eines Kommentars mit seiner Person; ein beschränkter (#2436) beginnt mit
+///                                    „🔒 Nur Entwicklung · “ in der Warnfarbe
 ///   (👍 3) (👀 1) (+)                 Reaktionen unter seinem Text
 /// - Gezeigt wird der Zustand des Frames; was erlaubt ist, sagt SetRules.
 /// - Ein neuer Stand (ShowVotes, ShowReactions) ändert den Zustand und nur das betroffene Steuerelement. Der nächste
@@ -129,7 +130,8 @@ type
     /// <summary>Abzeichen im Kopf anlegen, mit ATagRow ohne die Tags (#3803, sie haben ihre eigene Zeile); beides gilt
     /// bis zum nächsten Aufbau.</summary>
     function AddBadges(const ARules: IAtlasIssueViewRules; ATagRow: Boolean): TAtlasIssueBadgeBar;
-    /// <summary>Kopf des Kommentars AComment anlegen; AMarked: hervorgehoben (#1271).</summary>
+    /// <summary>Kopf des Kommentars AComment anlegen, ein beschränkter (#2436) mit Schloss und Gruppen; AMarked:
+    /// hervorgehoben (#1271).</summary>
     function AddCommentHead(const AComment: TAtlasTrackerComment; AMarked: Boolean): TControl;
     /// <summary>Reaktionen des Kommentars AComment anlegen; ohne ID (alter Zwischenspeicher) nichts.</summary>
     procedure AddReactions(const AComment: TAtlasTrackerComment);
@@ -155,7 +157,10 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Style.Color,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Hosting.CommentHead,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -478,21 +483,66 @@ begin
   end;
 end;
 
+/// <summary>Anfang der Kopfzeile eines beschränkten Kommentars (#2436): „🔒 Nur Entwicklung · “; '' bei allen anderen.
+/// </summary>
+function LimitedHead(const AVisibility: TAtlasCommentVisibility): string;
+var
+  mNames: string;
+begin
+  Result := '';
+  if AVisibility.Limited then
+  begin
+    mNames := AVisibility.Names;
+    if mNames = '' then
+    begin
+      mNames := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueCommentLimited);
+    end;
+    Result := TAtlasControlLocks.cLock + ' ' + mNames + cHeadSeparator;
+  end;
+end;
+
+/// <summary>Erste Zeile des Tooltips dazu: wer den Kommentar sieht; '' ohne Namen.</summary>
+function LimitedHint(const AVisibility: TAtlasCommentVisibility): string;
+begin
+  Result := '';
+  if AVisibility.Limited and (AVisibility.Names <> '') then
+  begin
+    Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueCommentVisibleTo, [AVisibility.Names]) + sLineBreak;
+  end;
+end;
+
+/// <summary>Farbe der Kopfzeile aus AColors: der hervorgehobene Kommentar (AMarked) in der Akzentfarbe, sonst ein
+/// beschränkter (ALimited) in der Warnfarbe, alle anderen gedämpft.</summary>
+function HeadInk(const AColors: TAtlasColors; ALimited, AMarked: Boolean): TAtlasColor;
+begin
+  Result := AColors.Muted;
+  if ALimited then
+  begin
+    Result := AColors.Warn;
+  end;
+  if AMarked then
+  begin
+    Result := AColors.Accent;
+  end;
+end;
+
 function TAtlasIssueReactionsPart.AddCommentHead(const AComment: TAtlasTrackerComment; AMarked: Boolean): TControl;
 var
   mHead: TAtlasIssueCommentHead;
   mText, mHint: string;
 begin
-  mText := AComment.Author + cHeadSeparator + TAtlasIssueTimeText.Age(AComment.Created, FState^.Now);
+  mText := LimitedHead(AComment.Visibility) + AComment.Author + cHeadSeparator +
+    TAtlasIssueTimeText.Age(AComment.Created, FState^.Now);
   // Der Kopf kürzt auf eine Zeile: Der Tooltip nennt auch den Namen.
-  mHint := AComment.Author;
+  mHint := LimitedHint(AComment.Visibility) + AComment.Author;
   if AComment.Created > 0 then
   begin
     mHint := mHint + cHeadSeparator + TAtlasIssueTimeText.Absolute(AComment.Created);
   end;
   mHead := TAtlasIssueCommentHead.Create(FLayout.Owner);
   FLayout.Place(mHead);
-  mHead.SetHead(PersonOf(AComment), mText, mHint, FLayout.ContentColors, AMarked);
+  mHead.SetHead(PersonOf(AComment), mText, mHint, FLayout.ContentColors,
+    HeadInk(FLayout.ContentColors, AComment.Visibility.Limited, AMarked));
   Result := mHead;
 end;
 

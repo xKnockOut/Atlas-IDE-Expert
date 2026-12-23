@@ -11,7 +11,8 @@
 ///   Boards ändert ein Befehl („remove Board {B} {S} Board {B} {S}“), ein Projektwechsel gibt dem Issue eine neue
 ///   Kennung.
 /// - Kommentar: vor dem Wert. Scheitert er, bleibt das Feld; scheitert erst der Wert, sagt CommentWritten im Ergebnis,
-///   dass er schon dasteht. Boards nehmen ihn im selben Befehl mit.
+///   dass er schon dasteht. Boards nehmen ihn im selben Befehl mit; für eine Gruppe (#2436) geht er auch da einzeln
+///   voraus, denn ein Befehl kann die Sichtbarkeit nicht setzen.
 /// Rechte: Werte brauchen Leserecht auf das Projekt. Lehnt eine Regel des Ablaufs ab (400), steht ihr Text im
 /// Ergebnis.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackFields;
@@ -20,6 +21,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.YouTrackApi;
 
@@ -73,7 +75,12 @@ type
 
   /// <summary>Felder als Teil des Anbieters, der auch die Referenzen zählt.</summary>
   TAtlasYouTrackFieldsPart = class(TAggregatedObject, IAtlasTrackerIssueFields)
+  strict private
+    /// <summary>Wer Kommentare ohne Wahl sieht, je Projekt; nil = immer alle.</summary>
+    FDefaults: IAtlasCommentDefaults;
   public
+    /// <summary>Teil von AOwner mit den Vorgaben ADefaults (nil = keine).</summary>
+    constructor Create(const AOwner: IInterface; const ADefaults: IAtlasCommentDefaults);
     /// <inheritdoc/>
     function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
       out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
@@ -99,6 +106,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.YouTrackComments,
   Atlas.IDE.Tracker.Issues.YouTrackFieldsParse,
   Atlas.IDE.Tracker.Issues.YouTrackParse;
 
@@ -457,11 +465,18 @@ end;
 
 { Schreiben }
 
-/// <summary>AComment an AKey schreiben; ohne Text nichts.</summary>
-function PostComment(const ACall: TAtlasTrackerCall; const AKey, AComment: string): TAtlasTrackerWriteResult;
+/// <summary>Kommentar aus AChange samt dem, wer ihn sieht.</summary>
+function CommentOf(const AChange: TAtlasIssueFieldChange): TAtlasTrackerWrite;
 begin
-  Result := TAtlasYouTrackApi.ApplyChange(ACall.Target, ACall.Transport, AKey,
-    TAtlasTrackerWrite.CommentOnly(AComment), ACall.TimeoutMs);
+  Result := TAtlasTrackerWrite.CommentOnly(AChange.Comment);
+  Result.Audience := AChange.Audience;
+end;
+
+/// <summary>Kommentar aus AChange an AKey schreiben; ohne Text nichts.</summary>
+function PostComment(const ACall: TAtlasTrackerCall; const AKey: string;
+  const AChange: TAtlasIssueFieldChange): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackComments.Apply(ACall, AKey, CommentOf(AChange));
 end;
 
 /// <summary>Übergang der Zustandsmaschine auslösen, den Kommentar vorher.</summary>
@@ -474,27 +489,40 @@ begin
   begin
     Exit(FailedWith(TAtlasCiFetchError.Invalid));
   end;
-  mWrite := TAtlasTrackerWrite.CommentOnly(AChange.Comment);
+  mWrite := CommentOf(AChange);
   mWrite.Transition := AChange.Event;
   mWrite.FieldId := AChange.Field.Id;
-  Result := TAtlasYouTrackApi.ApplyChange(ACall.Target, ACall.Transport, AKey, mWrite, ACall.TimeoutMs);
+  Result := TAtlasYouTrackComments.Apply(ACall, AKey, mWrite);
 end;
 
-/// <summary>Boards mit einem Befehl ändern, der den Kommentar mitnimmt.</summary>
+/// <summary>Befehl AQuery an AKey schicken, AComment für alle im selben Befehl.</summary>
+function SendCommand(const ACall: TAtlasTrackerCall; const AKey, AQuery, AComment: string): TAtlasTrackerWriteResult;
+var
+  mIgnored: string;
+begin
+  Result := TAtlasYouTrackApi.PostText(ACall, ACall.Target.Url + '/api/commands',
+    TAtlasYouTrackBodies.CommandJson(AKey, AQuery, AComment), mIgnored);
+end;
+
+/// <summary>Boards mit einem Befehl ändern, der den Kommentar mitnimmt; einer für eine Gruppe geht vorher hinaus.
+/// </summary>
 function MoveSprints(const ACall: TAtlasTrackerCall; const AKey: string;
   const AChange: TAtlasIssueFieldChange): TAtlasTrackerWriteResult;
 var
-  mQuery, mIgnored: string;
+  mWatch: TStopwatch;
+  mQuery: string;
 begin
   mQuery := TAtlasYouTrackFields.BoardQuery(AChange);
-  if mQuery = '' then
+  if (mQuery <> '') and ((Trim(AChange.Comment) = '') or not AChange.Audience.Limited) then
   begin
-    Result := PostComment(ACall, AKey, AChange.Comment);
-  end
-  else
+    Exit(SendCommand(ACall, AKey, mQuery, AChange.Comment));
+  end;
+  mWatch := TStopwatch.StartNew;
+  Result := PostComment(ACall, AKey, AChange);
+  if Result.Succeeded and (mQuery <> '') then
   begin
-    Result := TAtlasYouTrackApi.PostText(ACall, ACall.Target.Url + '/api/commands',
-      TAtlasYouTrackBodies.CommandJson(AKey, mQuery, AChange.Comment), mIgnored);
+    Result := SendCommand(TAtlasYouTrackApi.Later(ACall, mWatch), AKey, mQuery, '');
+    Result.CommentWritten := not Result.Succeeded;
   end;
 end;
 
@@ -510,7 +538,7 @@ begin
     Exit(FailedWith(TAtlasCiFetchError.Invalid));
   end;
   mWatch := TStopwatch.StartNew;
-  Result := PostComment(ACall, AKey, AChange.Comment);
+  Result := PostComment(ACall, AKey, AChange);
   if Result.Succeeded then
   begin
     Result := TAtlasYouTrackApi.PostText(TAtlasYouTrackApi.Later(ACall, mWatch), AUrl, mBody, mText);
@@ -546,6 +574,12 @@ end;
 
 { TAtlasYouTrackFieldsPart }
 
+constructor TAtlasYouTrackFieldsPart.Create(const AOwner: IInterface; const ADefaults: IAtlasCommentDefaults);
+begin
+  inherited Create(AOwner);
+  FDefaults := ADefaults;
+end;
+
 function TAtlasYouTrackFieldsPart.ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
   out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
 begin
@@ -560,8 +594,15 @@ end;
 
 function TAtlasYouTrackFieldsPart.WriteField(const ACall: TAtlasTrackerCall; const AKey: string;
   const AChange: TAtlasIssueFieldChange; out ANewKey: string): TAtlasTrackerWriteResult;
+var
+  mChange: TAtlasIssueFieldChange;
 begin
-  Result := TAtlasYouTrackFields.Write(ACall, AKey, AChange, ANewKey);
+  mChange := AChange;
+  if FDefaults <> nil then
+  begin
+    mChange.Audience := AChange.Audience.OrDefault(FDefaults.GroupFor(ACall.Target, AKey));
+  end;
+  Result := TAtlasYouTrackFields.Write(ACall, AKey, mChange, ANewKey);
 end;
 
 end.

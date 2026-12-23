@@ -19,6 +19,9 @@ type
     procedure ThenIsTextOrList;
     [Test]
     procedure WhenAndThenAreRequired;
+    /// <summary>Der Befund nennt die Stelle in der atlas.json, auch wenn davor eine Regel wegfiel.</summary>
+    [Test]
+    procedure MessageNamesPlaceInFile;
     [Test]
     procedure MatchIsAnyOrAll;
     [Test]
@@ -33,6 +36,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.TestSupport,
+  Atlas.Common.History.CoChange,
   Atlas.Common.Configuration.Internals.CoChangeOptions;
 
 procedure TConfigurationCoChangeTests.ReadsRuleWithAllMembers;
@@ -74,6 +78,19 @@ begin
   Assert.AreEqual(5, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].IsError);
   Assert.AreEqual(0, Integer(Length(mSettings.CoChange)), 'keine brauchbare Regel');
+end;
+
+procedure TConfigurationCoChangeTests.MessageNamesPlaceInFile;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+  mMisses: TArray<TCoChangeMiss>;
+begin
+  mSettings := Parse('{"coChange": [{"when": "x"}, {"when": "a", "then": "b"}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  mMisses := TCoChange.Misses(mSettings.CoChange, TArray<string>.Create('a'));
+  Assert.AreEqual(1, Integer(Length(mMisses)));
+  Assert.Contains(TCoChange.MessageOf(mMisses[0]), 'coChange[1]');
 end;
 
 procedure TConfigurationCoChangeTests.MatchIsAnyOrAll;

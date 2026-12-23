@@ -33,9 +33,6 @@ type
     procedure JsonRoundTripWithoutPeopleAndVotes;
     [Test]
     procedure FromJsonRejectsBrokenAndOtherVersions;
-    /// <summary>Einträge der vorigen Version bleiben lesbar; was ihr fehlt, gilt als unbekannt.</summary>
-    [Test]
-    procedure PreviousVersionStaysReadable;
     [Test]
     procedure FileNamesPerTrackerAndKey;
     [Test]
@@ -46,6 +43,13 @@ type
     procedure MemoryKeepsRecentlyUsed;
     [Test]
     procedure WorksWithoutFolder;
+    /// <summary>Der Stern (#2435) übersteht das Speichern, auch „unbekannt“.</summary>
+    [Test]
+    procedure KeepsStar;
+    /// <summary>Selbst geändert (Checkliste) gilt der Stand als neu, der Stern aber weiter ab seiner Abfrage; auch nach
+    /// dem Weg durch die Datei und nach einer zweiten Änderung.</summary>
+    [Test]
+    procedure EditKeepsAgeOfStar;
   end;
 
 implementation
@@ -55,6 +59,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
@@ -93,7 +98,13 @@ begin
   mComment.Author := 'kollege';
   mComment.Created := cNow - 0.5;
   mComment.Text := 'Kommentar';
+  mComment.Visibility.Limited := True;
+  mComment.Visibility.Groups := [TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung')];
+  mComment.Visibility.Users := TArray<string>.Create('anna');
   Result.Comments := [mComment];
+  mComment := Default(TAtlasTrackerComment);
+  mComment.Text := 'für alle';
+  Result.Comments := Result.Comments + [mComment];
   mAttachment := Default(TAtlasTrackerAttachment);
   mAttachment.Name := 'skizze.png';
   mAttachment.Size := 2048;
@@ -145,8 +156,12 @@ begin
   Assert.AreEqual(Integer(2), Integer(Length(mDetails.Labels)));
   Assert.AreEqual('Zeile 1'#10'**fett** "Zitat"', mDetails.Description);
   Assert.IsTrue(mDetails.CommentsLoaded);
-  Assert.AreEqual(Integer(1), Integer(Length(mDetails.Comments)));
+  Assert.AreEqual(Integer(2), Integer(Length(mDetails.Comments)));
   Assert.AreEqual('kollege', mDetails.Comments[0].Author);
+  // Sichtbarkeit (#2436): Das Schloss steht auch am gemerkten Stand.
+  Assert.AreEqual('Nur Entwicklung, anna', mDetails.Comments[0].Visibility.Names);
+  Assert.AreEqual('3-2', mDetails.Comments[0].Visibility.Groups[0].Id);
+  Assert.IsFalse(mDetails.Comments[1].Visibility.Limited);
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/files/1-2', mDetails.Attachments[0].Url);
   Assert.AreEqual<Int64>(2048, mDetails.Attachments[0].Size);
   Assert.AreEqual('depends on', mDetails.Links[0].Relation);
@@ -241,24 +256,13 @@ begin
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{kaputt', mDetails));
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('[]', mDetails));
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 99, "key": "ATL-1"}', mDetails));
-  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": ""}', mDetails));
-  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": "ATL-1"}', mDetails));
+  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 4, "key": ""}', mDetails));
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 4, "key": "ATL-1"}', mDetails));
+  // Version 3 kennt die Sichtbarkeit (#2436) oder die Reaktionen (#2457) der Kommentare nicht, Version 2 beide nicht.
+  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": "ATL-1"}', mDetails));
+  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": "ATL-1"}', mDetails));
   // Version 1 kennt die Art der Verknüpfungen nicht (#1279): gilt als fehlend und wird neu geladen.
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 1, "key": "ATL-1"}', mDetails));
-end;
-
-procedure TAtlasTrackerIssueCacheTests.PreviousVersionStaysReadable;
-var
-  mDetails: TAtlasTrackerDetails;
-begin
-  // Version 2 kennt weder Bilder noch Stimmen und Reaktionen (#2455, #2457): ohne Netz trotzdem der letzte Stand.
-  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": "ATL-1", "title": "Alt", "commentsLoaded":' +
-    ' true, "comments": [{"author": "Anna", "created": "2026-07-01T10:00:00Z", "text": "Hallo"}]}', mDetails));
-  Assert.AreEqual('Alt', mDetails.Title);
-  Assert.IsFalse(mDetails.Votes.Known, 'Stimmen unbekannt');
-  Assert.AreEqual('Anna', mDetails.Comments[0].Author);
-  Assert.AreEqual('', mDetails.Comments[0].Id, 'nicht zum Reagieren');
-  Assert.AreEqual('', mDetails.Comments[0].User.Login);
 end;
 
 procedure TAtlasTrackerIssueCacheTests.FileNamesPerTrackerAndKey;
@@ -373,6 +377,37 @@ begin
     mCache.Free;
   end;
   Assert.IsFalse(TDirectory.Exists(FFolder));
+end;
+
+procedure TAtlasTrackerIssueCacheTests.EditKeepsAgeOfStar;
+var
+  mDetails, mRead: TAtlasTrackerDetails;
+begin
+  mDetails := Sample('ATL-1', cNow - 2);
+  Assert.AreEqual(Double(cNow - 2), Double(mDetails.StarFetched), 1E-7, 'Stern und Stand aus einer Abfrage');
+  mDetails.Edited(cNow - 1);
+  mDetails.Edited(cNow);
+  Assert.AreEqual(Double(cNow), Double(mDetails.Fetched), 1E-7);
+  Assert.AreEqual(Double(cNow - 2), Double(mDetails.StarFetched), 1E-7);
+
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(mDetails), mRead));
+  Assert.AreEqual(Double(cNow - 2), Double(mRead.StarFetched), 1E-5);
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(Sample('ATL-1', cNow)), mRead));
+  Assert.AreEqual(Double(mRead.Fetched), Double(mRead.StarFetched), 'ohne eigene Änderung');
+end;
+
+procedure TAtlasTrackerIssueCacheTests.KeepsStar;
+var
+  mStar: TAtlasTrackerStar;
+  mSource, mDetails: TAtlasTrackerDetails;
+begin
+  for mStar := Low(TAtlasTrackerStar) to High(TAtlasTrackerStar) do
+  begin
+    mSource := Sample('ATL-123', cNow);
+    mSource.Star := mStar;
+    Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(mSource), mDetails));
+    Assert.AreEqual<TAtlasTrackerStar>(mStar, mDetails.Star);
+  end;
 end;
 
 initialization

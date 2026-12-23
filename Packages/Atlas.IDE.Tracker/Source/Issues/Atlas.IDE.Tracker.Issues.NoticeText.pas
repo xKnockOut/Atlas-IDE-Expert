@@ -7,9 +7,11 @@
 ///   ATL-123 dir zugewiesen · neuer Kommentar von Ben
 ///   #812 geändert
 ///   4 weitere Issues geändert
+///   ATL-301: Anna Muster hat dich erwähnt                         (#2461)
 ///   ATL-2052 ist wieder offen: „Die Lesezeichen fehlen.“ (Jana)   (#2127)
 ///   ATL-2052 ist wieder offen · Zustand → In Bearbeitung          (#2127)
-/// Text der Meldung ist der Titel des Issues, im Verlauf (#3743) mit Zitat:
+/// Text der Meldung ist der Titel des Issues, bei einer Erwähnung der Kommentar
+/// („@anna kannst du …“), im Verlauf (#3743) der Titel mit Zitat:
 ///   Lesezeichen fehlen · „Tritt auch in der 32-Bit-IDE auf.“
 /// Dazu die Person, deren Bild an der Meldung steht.
 /// Fehler nennen den Server, nie das Token.</remarks>
@@ -37,6 +39,9 @@ type
     /// <summary>Wer die Meldung ausgelöst hat; leer, wenn ihre Änderungen von mehreren oder von Unbekannten stammen.
     /// </summary>
     class function Person(const ANotice: TAtlasTrackerNotice): TAtlasTrackerUser; static;
+    /// <summary>Text der Meldung: bei einer Erwähnung (#2461) der erwähnende Text in Anführungszeichen, sonst der
+    /// Titel des Issues.</summary>
+    class function Body(const ANotice: TAtlasTrackerNotice): string; static;
     /// <summary>Titel der Meldung „wieder offen“ (#2127): mit dem neuesten Kommentar als Grund, sonst mit dem
     /// neuen Zustand.</summary>
     class function ReopenedTitle(const AReopen: TAtlasTrackerReopen): string; static;
@@ -64,7 +69,29 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Texts;
 
+/// <summary>„Anna hat dich erwähnt“, ohne bekannten Urheber „du wurdest erwähnt“.</summary>
+function MentionText(const ANotice: TAtlasTrackerNotice): string;
+begin
+  if ANotice.LastCommentBy = '' then
+  begin
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyMentionPlain);
+  end
+  else
+  begin
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyMention, [ANotice.LastCommentBy]);
+  end;
+end;
+
 { TAtlasTrackerNoticeText }
+
+class function TAtlasTrackerNoticeText.Body(const ANotice: TAtlasTrackerNotice): string;
+begin
+  Result := ANotice.Title;
+  if ANotice.Mention and (ANotice.LastComment <> '') then
+  begin
+    Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.IssueNotifyQuote, [ANotice.LastComment]);
+  end;
+end;
 
 class function TAtlasTrackerNoticeText.Title(const ANotice: TAtlasTrackerNotice): string;
 var
@@ -72,6 +99,10 @@ var
   mPlain: Boolean;
 begin
   mParts := nil;
+  if ANotice.Mention then
+  begin
+    mParts := [MentionText(ANotice)];
+  end;
   if ANotice.AssignedToMe then
   begin
     mParts := mParts + [TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyAssignedMe)];

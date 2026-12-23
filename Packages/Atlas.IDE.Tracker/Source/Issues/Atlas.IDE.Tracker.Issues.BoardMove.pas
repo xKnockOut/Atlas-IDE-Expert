@@ -21,6 +21,8 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.BoardLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -38,6 +40,8 @@ type
         Column: Integer;
         ColumnName: string;
         Comment: string;
+        /// <summary>Wer den Kommentar sieht (#2436).</summary>
+        Audience: TAtlasCommentAudience;
         /// <summary>Wert vor dem Verschieben (zum Zurückspringen).</summary>
         Old: string;
       end;
@@ -45,6 +49,8 @@ type
     FLoad: TAtlasIdeBoardLoad;
     FLoadRef: IInterface;
     FTransport: TAtlasBoardTransportHook;
+    /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436); nil ohne.</summary>
+    FAudience: TAtlasAudienceHook;
     FMessage: TAtlasMessageSink;
     FWorker: TAtlasBackgroundJobs;
     FStopped: Boolean;
@@ -52,6 +58,8 @@ type
     /// <summary>Darf die Karte ACard in die Spalte AColumn? Sonst Grund in der Statuszeile; AJob mit Karte und
     /// Spalte.</summary>
     function Allowed(const AFrame: IAtlasBoardView; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
+    /// <summary>Rückfrage zu AJob; danach steht der Kommentar darin und wer ihn sieht. False = abgebrochen.</summary>
+    function Confirmed(var AJob: TMoveJob): Boolean;
     /// <summary>Anbieter, Board-Zugriff und Transport in AJob; False ohne.</summary>
     function Prepare(const AFrame: IAtlasBoardView; var AJob: TMoveJob): Boolean;
     /// <summary>Karte im aktuellen Stand wiederfinden; False mit Hinweis, wenn sie inzwischen fehlt.</summary>
@@ -78,6 +86,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -95,6 +104,7 @@ begin
   FLoad := ALoad;
   FLoadRef := ALoad;
   FTransport := AHooks.Transport;
+  FAudience := AHooks.Audience;
   FMessage := TAtlasMessageSink.Create(AHooks.Message);
   FWorker := AWorker;
 end;
@@ -107,6 +117,7 @@ begin
   end;
   FStopped := True;
   FTransport := nil;
+  FAudience := nil;
   FMessage.Clear;
 end;
 
@@ -154,8 +165,8 @@ begin
   end;
 end;
 
-/// <summary>Rückfrage (issues.board.confirmMove) mit Kommentar; False = abgebrochen.</summary>
-function ConfirmMove(const AKey, AColumn: string; out AComment: string): Boolean;
+/// <summary>Rückfrage AAsk (issues.board.confirmMove) mit Kommentar; False = abgebrochen.</summary>
+function ConfirmMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string): Boolean;
 var
   mDontAsk: Boolean;
   mNext: TAtlasPluginSettings;
@@ -166,7 +177,7 @@ begin
   mWindow := TAtlasTrackerViews.Board;
   if TAtlasSettings.Current.IssuesBoardConfirmMove and (mWindow <> nil) then
   begin
-    Result := mWindow.AskMove(AKey, AColumn, AComment, mDontAsk);
+    Result := mWindow.AskMove(AAsk, AComment, mDontAsk);
     if Result and mDontAsk then
     begin
       mNext := TAtlasSettings.Stored;
@@ -174,6 +185,21 @@ begin
       TAtlasSettings.Update(mNext);
     end;
   end;
+end;
+
+function TAtlasIdeBoardMove.Confirmed(var AJob: TMoveJob): Boolean;
+var
+  mAsk: TAtlasBoardMoveAsk;
+begin
+  mAsk := TAtlasBoardMoveAsk.Create(AJob.Card.Key, AJob.ColumnName);
+  mAsk.CommentLock := FLoad.CommentLockOf(AJob.Card);
+  // Ohne Kommentar keine Sichtbarkeit, und die Gruppen müssen nicht gelesen werden.
+  if (mAsk.CommentLock = '') and Assigned(FAudience) then
+  begin
+    mAsk.Audience := FAudience(FLoad.Target, AJob.Card.Key);
+  end;
+  Result := ConfirmMove(mAsk, AJob.Comment);
+  AJob.Audience := TAtlasAudienceChoices.AudienceOf(mAsk.Audience);
 end;
 
 /// <summary>Board-Zugriff und Transport für das Verschieben; ohne Schreibweg False und Grund in der
@@ -204,9 +230,14 @@ var
   mJob: TMoveJob;
   mKeep: IInterface;
   mOwner: TAtlasIdeBoardMove;
+  mMove: TAtlasBoardMove;
   mResult: TAtlasTrackerWriteResult;
 begin
   mJob := AJob;
+  mMove := TAtlasBoardMove.Create(mJob.Target, mJob.Transport, mJob.Card, mJob.Column, mJob.Comment,
+    TAtlasTrackerBoard.cMoveTimeoutMs);
+  mMove.Audience := mJob.Audience;
+  mJob.Transport := nil;
   mKeep := Self;
   mOwner := Self;
   mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
@@ -214,8 +245,7 @@ begin
     procedure
     begin
       try
-        mResult := mJob.Boards.MoveCard(TAtlasBoardMove.Create(mJob.Target, mJob.Transport, mJob.Card, mJob.Column,
-          mJob.Comment, TAtlasTrackerBoard.cMoveTimeoutMs), mJob.Snapshot);
+        mResult := mJob.Boards.MoveCard(mMove, mJob.Snapshot);
       except
         on E: Exception do
         begin
@@ -223,7 +253,7 @@ begin
           TAtlasGuard.Log('Atlas-Board: Verschieben mit ' + E.ClassName + ' abgebrochen');
         end;
       end;
-      mJob.Transport := nil;
+      mMove.Transport := nil;
     end,
     procedure
     begin
@@ -243,10 +273,12 @@ function TAtlasIdeBoardMove.Relocated(const AFrame: IAtlasBoardView; var AJob: T
 var
   mColumn: Integer;
   mComment: string;
+  mAudience: TAtlasCommentAudience;
   mKey: string;
 begin
   mKey := AJob.Card.Key;
   mComment := AJob.Comment;
+  mAudience := AJob.Audience;
   Result := TAtlasBoardPlan.Relocate(AFrame.Snapshot, mKey, AJob.Snapshot.Columns[AJob.Column].Name, ACard,
     mColumn);
   if not Result then
@@ -256,6 +288,7 @@ begin
   end;
   Result := Allowed(AFrame, ACard, mColumn, AJob);
   AJob.Comment := mComment;
+  AJob.Audience := mAudience;
 end;
 
 procedure TAtlasIdeBoardMove.Move(ACard, AColumn: Integer);
@@ -273,8 +306,7 @@ begin
   // Schon während der Rückfrage gesperrt: Aktualisieren ersetzt den Stand nicht, ein zweites Ziehen wartet.
   FMoving := True;
   try
-    mGo := ConfirmMove(mJob.Card.Key, mJob.ColumnName, mJob.Comment) and Relocated(mFrame, mJob, mCard) and
-      Prepare(mFrame, mJob);
+    mGo := Confirmed(mJob) and Relocated(mFrame, mJob, mCard) and Prepare(mFrame, mJob);
   except
     FMoving := False;
     raise;

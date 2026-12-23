@@ -497,7 +497,7 @@ begin
   mView := FHooks.View();
   if mView <> nil then
   begin
-    mView.ShowNotice(AText);
+    mView.ShowError(AText, TAtlasIssueFix.None);
   end;
 end;
 

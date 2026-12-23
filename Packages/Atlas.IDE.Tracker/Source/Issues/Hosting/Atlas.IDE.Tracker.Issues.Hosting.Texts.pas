@@ -47,7 +47,8 @@ type
     SettingsIssuesProjectProject, IssuePreviewErrorToken, IssuePreviewErrorNetwork, IssuePreviewErrorTimeout,
     IssuePreviewErrorInvalid, IssueTestsNone, IssueTestsNoneHint, IssueTestsHint, IssueTestsCoveredOne,
     IssueTestsCovered, IssueTestsOrphan, IssueTestsUnlink, IssueTestsPick, IssueTestsAtCursor, IssueTestsGoTo,
-    IssueTestsRun);
+    IssueTestsRun, IssuePreviewStar, IssuePreviewStarHint, IssuePreviewStarred, IssuePreviewStarredHint,
+    IssueCommentLimited, IssueCommentVisibleTo);
 
   TAtlasIssueStrings = class
   public
@@ -112,7 +113,8 @@ type
     TrackerReviewSavedNone, TrackerReviewSwitchWaiting, TrackerReviewSwitching, TrackerReviewSwitched,
     TrackerReviewSwitchFailed, TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater,
     TrackerReviewSend, TrackerReviewSendBack, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep,
-    TrackerFinishRunTests, TrackerFinishSkip, TrackerFinishAnyway, TrackerFinishNow, TrackerFinishJump);
+    TrackerFinishRunTests, TrackerFinishSkip, TrackerFinishAnyway, TrackerFinishNow, TrackerFinishJump,
+    CommentAudienceEveryone, CommentAudienceHint, CommentAudienceNoGroups);
 
   TAtlasWorkflowStrings = class
   public
@@ -146,7 +148,8 @@ type
     AttachExceptions, AttachExceptionsNone, AttachComment, AttachFiles, AttachCommentOnly, AttachSend,
     AttachScreenshotName, AttachFormName, AttachExceptionsName, AttachExceptionsCaption, AttachDebugNoteCaption,
     AttachCaptureFailed, AttachMarkupCaption, AttachMarkupRectangle, AttachMarkupArrow, AttachMarkupBlacken,
-    AttachMarkupUndo, AttachMarkupApply, AttachCrashCase);
+    AttachMarkupUndo, AttachMarkupApply, AttachCrashCase,
+    AttachCommentLimited);
 
   TAtlasAttachStrings = class
   public
@@ -200,7 +203,7 @@ type
     IssuesTogetherSource, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
     WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
     WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand,
-    WelcomeIssuesVotes, IssuesSortByVotes);
+    WelcomeIssuesVotes, IssuesSortByVotes, WelcomeIssuesStar, WelcomeIssuesUnstar);
 
   TAtlasMyIssuesStrings = class
   public
@@ -497,7 +500,13 @@ const
      'Mit Test verknüpfen …',
      'Test am Cursor verknüpfen',
      'Zum Test',
-     'Ausführen'),
+     'Ausführen',
+     '★ Beobachten',
+     'Stern im Tracker setzen und über Änderungen auf dem Laufenden bleiben',
+     '★ Beobachtet',
+     'Stern im Tracker entfernen',
+     'eingeschränkt sichtbar',
+     'Nur sichtbar für: %s'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -652,7 +661,13 @@ const
      'Link to test…',
      'Link test at cursor',
      'Go to test',
-     'Run'));
+     'Run',
+     '★ Watch',
+     'Set the star in the tracker and keep up with changes',
+     '★ Watching',
+     'Remove the star in the tracker',
+     'limited visibility',
+     'Only visible to: %s'));
 
 { TAtlasIssueStrings }
 
@@ -961,7 +976,10 @@ const
      'Ohne Prüfung beenden',
      'Trotzdem beenden',
      'Beenden',
-     'Doppelklick oder Enter springt zur Stelle.'),
+     'Doppelklick oder Enter springt zur Stelle.',
+     'Für alle',
+     'Wer den Kommentar sieht. Vorbelegt mit der Einstellung des Tracker-Projekts.',
+     'YouTrack nennt dir keine Gruppen, dir fehlt das Recht, sie zu lesen.'),
     ('End %s',
      'Target state:',
      'Keep state',
@@ -1019,7 +1037,10 @@ const
      'End without check',
      'End anyway',
      'End',
-     'Double-click or Enter jumps to the place.'));
+     'Double-click or Enter jumps to the place.',
+     'Everyone',
+     'Who sees the comment. Preset from the settings of the tracker project.',
+     'YouTrack does not name any groups to you, you lack the permission to read them.'));
 
 { TAtlasWorkflowStrings }
 
@@ -1157,7 +1178,8 @@ const
      'Schwärzen',
      'Rückgängig',
      'Übernehmen',
-     'Absturzfall (%d Dateien)'),
+     'Absturzfall (%d Dateien)',
+     'Beschränkt ist nur der Kommentar: Die Dateien sieht jeder, der das Issue sieht.'),
     ('Attach to issue',
      'Issue:',
      'The files are uploaded as attachments to the issue in %s.',
@@ -1202,7 +1224,8 @@ const
      'Blacken',
      'Undo',
      'Apply',
-     'Crash case (%d files)'));
+     'Crash case (%d files)',
+     'Only the comment is restricted: everyone who can see the issue sees the files.'));
 
 { TAtlasAttachStrings }
 
@@ -1439,7 +1462,9 @@ const
      'Klick: in der Vorschau an diesem Kommentar öffnen',
      'Zugang zum Issue-Tracker hinterlegen …',
      'Stimmen: %d',
-     'Nach Stimmen sortieren'),
+     'Nach Stimmen sortieren',
+     'Beobachten',
+     'Nicht mehr beobachten'),
     ('My issues',
      'My issues · %s',
      'Start',
@@ -1522,7 +1547,9 @@ const
      'Click: open the preview at this comment',
      'Store issue tracker access …',
      'Votes: %d',
-     'Sort by votes'));
+     'Sort by votes',
+     'Watch',
+     'Stop watching'));
 
 { TAtlasMyIssuesStrings }
 

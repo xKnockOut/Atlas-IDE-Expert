@@ -18,6 +18,9 @@ type
     procedure GermanTitles;
     [Test]
     procedure EnglishTitles;
+    /// <summary>#2461: „ATL-301: Anna hat dich erwähnt“ mit dem Kommentar als Text.</summary>
+    [Test]
+    procedure Mentions;
     [Test]
     procedure MoreAndErrors;
     /// <summary>#3743: Text im Verlauf: Titel des Issues, bei einem Kommentar dahinter das Zitat, nie zweimal.
@@ -103,6 +106,34 @@ begin
     mNotice.AssignedToMe := True;
     mNotice.State := 'open';
     Assert.AreEqual('#12 assigned to you · state → open', TAtlasTrackerNoticeText.Title(mNotice));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasTrackerNoticeTextTests.Mentions;
+var
+  mSaved: TAtlasLanguage;
+  mNotice: TAtlasTrackerNotice;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mNotice := Notice('ATL-301');
+    mNotice.Title := 'Absturz beim Speichern';
+    Assert.AreEqual('Absturz beim Speichern', TAtlasTrackerNoticeText.Body(mNotice), 'ohne Erwähnung der Titel');
+    mNotice.Mention := True;
+    mNotice.LastCommentBy := 'Anna';
+    mNotice.LastComment := '@marco kannst du?';
+    Assert.AreEqual('ATL-301: Anna hat dich erwähnt', TAtlasTrackerNoticeText.Title(mNotice));
+    Assert.AreEqual('„@marco kannst du?“', TAtlasTrackerNoticeText.Body(mNotice));
+    mNotice.LastCommentBy := '';
+    Assert.AreEqual('ATL-301: du wurdest erwähnt', TAtlasTrackerNoticeText.Title(mNotice));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('ATL-301: you were mentioned', TAtlasTrackerNoticeText.Title(mNotice));
+    mNotice.LastCommentBy := 'Anna';
+    Assert.AreEqual('ATL-301: Anna mentioned you', TAtlasTrackerNoticeText.Title(mNotice));
+    Assert.AreEqual('“@marco kannst du?”', TAtlasTrackerNoticeText.Body(mNotice));
   finally
     TAtlasStrings.Language := mSaved;
   end;

@@ -51,6 +51,9 @@ type
     /// <summary>Neue Zahl der Stimmen (#2457) nur am genannten Issue, in einer eigenen Kopie der Zeilen.</summary>
     [Test]
     procedure VotesFollowTheIssue;
+    /// <summary>Der Stern (#2435) steht auch nach einem Neustart in der Liste.</summary>
+    [Test]
+    procedure StarSurvivesARestart;
     /// <summary>Ausgeblendete Leisten je Unit (#2139) überstehen Schreiben und Lesen.</summary>
     [Test]
     procedure HiddenMentionsRoundTrip;
@@ -654,6 +657,19 @@ begin
   Assert.IsTrue(TAtlasMyIssues.FromJson('{"items": [{"key": "ATL-9", "votes": -3, "assigneeUser": "anna"}]}', mBack));
   Assert.AreEqual(0, mBack.Items[0].Votes, 'nie unter 0');
   Assert.AreEqual('', mBack.Items[0].AssigneeUser.Login);
+end;
+
+procedure TAtlasMyIssuesTests.StarSurvivesARestart;
+var
+  mState, mBack: TAtlasIssuesState;
+  mItem: TAtlasTrackerIssue;
+begin
+  mState := TAtlasIssuesState.Empty;
+  mItem := Issue('ATL-7', 7, 'Atlas-Bereiche');
+  mItem.Star := TAtlasTrackerStar.Starred;
+  TAtlasMyIssues.Recorded(mState, GitHub, Now0, True, [mItem], TAtlasCiFetchError.None);
+  Assert.IsTrue(TAtlasMyIssues.FromJson(TAtlasMyIssues.ToJson(mState), mBack));
+  Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Starred, mBack.Items[0].Star);
 end;
 
 procedure TAtlasMyIssuesTests.SectionRoundTripKeepsOtherFields;

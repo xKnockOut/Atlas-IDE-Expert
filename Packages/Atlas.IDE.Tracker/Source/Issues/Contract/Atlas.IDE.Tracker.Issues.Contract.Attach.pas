@@ -7,7 +7,9 @@ unit Atlas.IDE.Tracker.Issues.Contract.Attach;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
 {$SCOPEDENUMS ON}
@@ -110,6 +112,9 @@ type
     /// <summary>Datei mit dem zugeordneten Programm öffnen.</summary>
     OpenFile: TProc<string>;
     Temp: IAtlasAttachTemp;
+    /// <summary>Auswahl, wer den Kommentar am Issue mit dieser Kennung sieht (#2436); Issues eines Projekts teilen
+    /// sich eine. nil = keine Auswahl.</summary>
+    AudienceOf: TFunc<string, IAtlasAudienceChoice>;
     /// <summary>Was am Issue mit dieser Kennung gesperrt ist (#2437); nil = nie etwas.</summary>
     LocksOf: TFunc<string, TAtlasAttachLocks>;
     /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437); mit nil endet das. nil = die
@@ -123,6 +128,8 @@ type
     Files: TAtlasAttachFiles;
     /// <summary>Text des Nutzers; '' = keiner.</summary>
     Comment: string;
+    /// <summary>Wer den Kommentar sieht (#2436).</summary>
+    Audience: TAtlasCommentAudience;
     WithComment: Boolean;
   end;
 

@@ -129,6 +129,9 @@ type
     /// <summary>#2437: Einträge im Kontextmenü grau mit Grund; mit dem Recht wieder wie vorher.</summary>
     [Test]
     procedure LockedMenuItemsNameReason;
+    /// <summary>Menüpunkt zum Beobachten (#2435): nur mit Stern, Text nach dem Stand, gesperrt mit Grund.</summary>
+    [Test]
+    procedure StarItemFollowsState;
     /// <summary>#2437: „Weiterarbeiten“ folgt der Sperre von „Beginnen“, „Gelesen“ und Grund bleiben frei.
     /// </summary>
     [Test]
@@ -244,6 +247,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Contract.BulkPick,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.Core.Tracker.TestSupport,
@@ -256,6 +260,8 @@ type
     FView: TAtlasIssuesView;
     Calls: TArray<string>;
     Login: Boolean;
+    /// <summary>Stern jeder Zeile (#2435).</summary>
+    Star: TAtlasTrackerStarState;
     /// <summary>Hilfe beim Tippen; nil ohne.</summary>
     FAssist: IAtlasQueryAssist;
     /// <summary>Statt der eigenen Regeln; nil ohne.</summary>
@@ -280,6 +286,7 @@ type
     procedure SelectProject(const AKey: string);
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     procedure EditProjects;
+    function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
     function Tools: IAtlasIssuesTools;
     procedure TakeOver(const AKey: string);
@@ -491,9 +498,14 @@ begin
   Calls := Calls + ['editProjects'];
 end;
 
+function TFakeIssues.StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+begin
+  Result := Star;
+end;
+
 procedure TFakeIssues.IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
 const
-  cNames: array[TAtlasIssueAction] of string = ('continue ', 'read ', 'reason ', 'review ');
+  cNames: array[TAtlasIssueAction] of string = ('continue ', 'read ', 'reason ', 'review ', 'star ');
 begin
   Calls := Calls + [cNames[AAction] + AIssue.Key];
 end;
@@ -1388,13 +1400,14 @@ procedure CheckReopenTexts(AReopen: TAtlasTrackerReopen);
 begin
   Assert.AreEqual('jana, vor 20 Min.: „Lesezeichen fehlen.“',
     TAtlasTrackerIssuesText.ReasonText(AReopen, NowUtc0));
-  Assert.AreEqual('Weiterarbeiten auf issue/612', TAtlasTrackerIssuesText.ContinueText(AReopen));
+  Assert.AreEqual('Weiterarbeiten auf issue/612', TAtlasTrackerIssuesText.ContinueText(AReopen, ''));
+  Assert.AreEqual('🔒 Weiterarbeiten auf issue/612', TAtlasTrackerIssuesText.ContinueText(AReopen, 'kein Recht'));
   AReopen.Comment := '';
   Assert.AreEqual('closed → open, kein neuer Kommentar', TAtlasTrackerIssuesText.ReasonText(AReopen, NowUtc0));
   AReopen.Branch := '';
-  Assert.AreEqual('Weiterarbeiten', TAtlasTrackerIssuesText.ContinueText(AReopen));
+  Assert.AreEqual('Weiterarbeiten', TAtlasTrackerIssuesText.ContinueText(AReopen, ''));
   TAtlasStrings.Language := TAtlasLanguage.English;
-  Assert.AreEqual('Continue', TAtlasTrackerIssuesText.ContinueText(AReopen));
+  Assert.AreEqual('Continue', TAtlasTrackerIssuesText.ContinueText(AReopen, ''));
   TAtlasStrings.Language := TAtlasLanguage.German;
 end;
 
@@ -1940,6 +1953,56 @@ begin
     Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mRules, mView,
       TAtlasIssuesHit.Create(TAtlasIssuesHitKind.None, -1)));
   finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.StarItemFollowsState;
+var
+  mSaved: TAtlasLanguage;
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+begin
+  mSaved := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := ShownView(mHost, mFake, mSource);
+    mFrame.Menus.MenuRow := 1;
+    mFrame.Menus.UpdateItems;
+    Assert.IsFalse(mFrame.Menus.StarItem.Visible, 'Tracker ohne Stern');
+    mFake.Star.Available := True;
+    mFrame.Menus.UpdateItems;
+    Assert.IsTrue(mFrame.Menus.StarItem.Visible and mFrame.Menus.StarItem.Enabled);
+    Assert.AreEqual('Beobachten', mFrame.Menus.StarItem.Caption);
+    mFake.Calls := nil;
+    mFrame.Menus.StarItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('star #612', string.Join('|', mFake.Calls));
+    mFake.Star.Starred := True;
+    mFrame.Menus.UpdateItems;
+    Assert.AreEqual('Nicht mehr beobachten', mFrame.Menus.StarItem.Caption);
+    mFake.Star.Busy := True;
+    mFrame.Menus.UpdateItems;
+    Assert.IsFalse(mFrame.Menus.StarItem.Enabled, 'wird gerade geschrieben');
+    mFake.Star.Busy := False;
+    mFake.Star.Lock := cNoStart;
+    mFrame.Menus.UpdateItems;
+    Assert.IsFalse(mFrame.Menus.StarItem.Enabled);
+    Assert.AreEqual('🔒 Nicht mehr beobachten – ' + cNoStart, mFrame.Menus.StarItem.Caption);
+    mFrame.Menus.MenuRow := -1;
+    mFrame.Menus.UpdateItems;
+    Assert.IsFalse(mFrame.Menus.StarItem.Visible, 'neben den Zeilen');
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+    mFake.Star := Default(TAtlasTrackerStarState);
     TAtlasStrings.Language := mSaved;
   end;
 end;

@@ -8,7 +8,8 @@ unit Atlas.IDE.Tracker.Issues.Contract.Fields;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
 {$SCOPEDENUMS ON}
@@ -148,6 +149,8 @@ type
     Event: TAtlasTrackerTransition;
     /// <summary>Kommentar (Markdown) zur Änderung; '' ohne.</summary>
     Comment: string;
+    /// <summary>Wer den Kommentar sieht (#2436); ohne Wahl gilt die Vorgabe des Projekts.</summary>
+    Audience: TAtlasCommentAudience;
   end;
 
   /// <summary>Felder eines Issues lesen und einzeln ändern (#2434); optional am Anbieter. Alles läuft im Hintergrund,

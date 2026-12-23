@@ -14,7 +14,9 @@
 /// - „Danach zurück zu … (mein Stand)“: Rückweg auf den eigenen Branch, für
 ///   „Senden“ wie für „Später entscheiden“ und das Schließen.
 /// - Geschrieben wird nur mit „Senden“; ein Fehler steht im Dialog, der offen
-///   bleibt. Später entscheiden und Schließen schreiben nichts.
+///   bleibt. Später entscheiden und Schließen schreiben nichts. Steht der
+///   Kommentar schon und nur das Ergebnis scheiterte (#2436), geht beim
+///   nächsten „Senden“ bloß das Ergebnis hinaus, und sein Feld ist zu.
 /// - Ohne Recht (#2437, TAtlasReviewLocks): Ohne „Issue bearbeiten“ sind Ergebnis und „Senden“ gesperrt. Ohne
 ///   „Kommentieren“ ist das Kommentarfeld gesperrt, und das Ergebnis geht ohne Kommentar hinaus; bei „Zustand nicht
 ///   ändern“ bliebe nichts zu senden, dann ist auch „Senden“ gesperrt. Der Grund steht im Tooltip.
@@ -156,6 +158,10 @@ type
     FControls: TAtlasControlLocks;
     /// <summary>Sperre des Kommentarfelds.</summary>
     FComment: TAtlasCommentLock;
+    /// <summary>Der Kommentar steht schon am Issue (#2436).</summary>
+    FCommentWritten: Boolean;
+    /// <summary>Grund, warum kein Kommentar hinausgehen darf; '' = frei oder schon geschrieben.</summary>
+    function CommentReason: string;
     /// <summary>Beschriftung und Sperre von „Senden“; ein Hinweis mit dem alten Grund verschwindet mit ihm.</summary>
     procedure UpdateSend;
   public
@@ -164,12 +170,15 @@ type
     /// <summary>Teile nach ALocks sperren bzw. wieder freigeben; auch nach dem Binden des Kommentarfelds rufen.
     /// </summary>
     procedure Apply(const ALocks: TAtlasTrackerWriteLocks);
-    /// <summary>Ergebnis und „Senden“ nach Auswahl, Haken und laufendem Senden nachführen.</summary>
+    /// <summary>Ergebnis, Kommentarfeld und „Senden“ nach Auswahl, Haken und Senden nachführen.</summary>
     procedure Update;
     /// <summary>Grund, warum „Senden“ gesperrt ist; '' = frei.</summary>
     function SendLock: string;
     /// <summary>Gründe der Sperren; '' = frei.</summary>
     property Reasons: TAtlasTrackerWriteLocks read FReasons;
+    /// <summary>Der Kommentar steht schon am Issue (#2436): Er geht nicht noch einmal hinaus, sein Feld ist zu. Gilt
+    /// ab dem nächsten Update.</summary>
+    property CommentWritten: Boolean read FCommentWritten write FCommentWritten;
   end;
 
   /// <summary>Der Dialog als IAtlasReviewDialog: nach dem Freigeben des Formulars wirkungslos.</summary>
@@ -472,7 +481,7 @@ var
   mText: string;
 begin
   mText := FRules.Comment(FTemplate, FState);
-  if (FParts.Editor.Text <> FPreset) or (mText = FPreset) then
+  if FParts.Locks.CommentWritten or (FParts.Editor.Text <> FPreset) or (mText = FPreset) then
   begin
     Exit;
   end;
@@ -578,7 +587,7 @@ end;
 function TAtlasTrackerReviewDialog.Change: TAtlasTrackerWrite;
 var
   mIndex: Integer;
-  mChoice: string;
+  mChoice, mComment: string;
 begin
   mIndex := FParts.Choice.ItemIndex - 1;
   mChoice := '';
@@ -586,10 +595,18 @@ begin
   begin
     mChoice := FParts.Choice.Items[FParts.Choice.ItemIndex];
   end;
-  Result := FParts.Locks.Reasons.Allowed(FRules.Change(FStateRules, mIndex, mChoice, FParts.Editor.Text));
+  mComment := '';
+  if not FParts.Locks.CommentWritten then
+  begin
+    mComment := FParts.Editor.Text;
+  end;
+  Result := FParts.Locks.Reasons.Allowed(FRules.Change(FStateRules, mIndex, mChoice, mComment));
+  Result.Audience := FParts.Editor.Parts.Audience.Audience;
 end;
 
 procedure TAtlasTrackerReviewDialog.SendDone(const AResult: TAtlasTrackerWriteResult);
+var
+  mResult: TAtlasTrackerWriteResult;
 begin
   FSending := False;
   if AResult.Succeeded then
@@ -597,7 +614,11 @@ begin
     Close;
     Exit;
   end;
-  ShowNote(FRules.WriteError(FState.Key, AResult));
+  // Was einmal geschrieben ist, bleibt es, auch wenn erst ein späterer Versuch scheitert.
+  FParts.Locks.CommentWritten := FParts.Locks.CommentWritten or AResult.CommentWritten;
+  mResult := AResult;
+  mResult.CommentWritten := FParts.Locks.CommentWritten;
+  ShowNote(FRules.WriteError(FState.Key, mResult));
   UpdateButtons;
 end;
 
@@ -661,13 +682,22 @@ begin
   FComment := TAtlasCommentLock.CreateLock(Self, ADialog.FParts.Editor, ADialog.FParts.CommentLabel);
 end;
 
+function TAtlasReviewLocks.CommentReason: string;
+begin
+  Result := FReasons.Comment;
+  if FCommentWritten then
+  begin
+    Result := '';
+  end;
+end;
+
 function TAtlasReviewLocks.SendLock: string;
 begin
   Result := FReasons.State;
   // Ohne Kommentar und bei „Zustand nicht ändern“ bliebe nichts zu senden.
   if (Result = '') and (FDialog.FParts.Choice.ItemIndex <= 0) then
   begin
-    Result := FReasons.Comment;
+    Result := CommentReason;
   end;
 end;
 
@@ -707,13 +737,13 @@ end;
 procedure TAtlasReviewLocks.Update;
 begin
   FControls.Apply(FDialog.FParts.Choice, not FDialog.FSending, FReasons.State);
+  FComment.Apply(not FDialog.FSending and not FCommentWritten, CommentReason);
   UpdateSend;
 end;
 
 procedure TAtlasReviewLocks.Apply(const ALocks: TAtlasTrackerWriteLocks);
 begin
   FReasons := ALocks;
-  FComment.Apply(True, FReasons.Comment);
   Update;
 end;
 
@@ -828,6 +858,7 @@ begin
   Result.Parts.Editor.Rules := FCommentRules;
   Result.Parts.Editor.Enhanced := AAsk.Assist <> nil;
   Result.Parts.Editor.Bind(AAsk.Assist);
+  Result.Parts.Editor.BindAudience(AAsk.Audience);
   Result.Parts.Locks.Apply(AAsk.Locks);
 end;
 

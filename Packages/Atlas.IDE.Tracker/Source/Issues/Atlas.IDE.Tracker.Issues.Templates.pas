@@ -7,7 +7,7 @@
 /// gibt es die Vorlagen für YouTrack auf Deutsch und Englisch; die Vorgabe
 /// „Mir zugewiesen“ richtet sich nach der erkannten Sprache der Verbindung
 /// (TAtlasTrackerTarget.Language, erkannt in Atlas.IDE.Tracker.Issues.QueryTest).
-/// GitHub kennt nur die englischen Suchbegriffe und keinen Sprint.
+/// GitHub kennt nur die englischen Suchbegriffe, keinen Sprint und keine Suche nach beobachteten Issues (#2435).
 /// Die Anzeigenamen der Vorlagen liefert die Oberfläche zu Kind.</remarks>
 unit Atlas.IDE.Tracker.Issues.Templates;
 
@@ -19,7 +19,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Art einer Vorlage; der Name kommt aus Atlas.Plugin.Localization.Strings.</summary>
-  TAtlasTrackerTemplateKind = (AssignedToMe, CurrentSprint, CreatedByMe, RecentlyChanged);
+  TAtlasTrackerTemplateKind = (AssignedToMe, CurrentSprint, CreatedByMe, RecentlyChanged, Watched,
+    Mentioned);
 {$SCOPEDENUMS OFF}
 
   TAtlasTrackerTemplate = record
@@ -58,18 +59,24 @@ const
     'assignee: meine #Ungelöst',
     'assignee: meine #Ungelöst sprint: {Aktueller Sprint}',
     'reporter: meine #Ungelöst',
-    'assignee: meine updated: {Letzte Woche}');
+    'assignee: meine updated: {Letzte Woche}',
+    'hat: Stern',
+    'mentions: meine');
   cYouTrackEnglish: TQueries = (
     'assignee: me #Unresolved',
     'assignee: me #Unresolved sprint: {Current sprint}',
     'reporter: me #Unresolved',
-    'assignee: me updated: {Last week}');
-  // Ohne Sprint: GitHub hat keinen.
+    'assignee: me updated: {Last week}',
+    'has: star',
+    'mentions: me');
+  // Ohne Sprint und ohne „Beobachtet“: GitHub hat beides nicht.
   cGitHubQueries: TQueries = (
     'assignee:@me state:open',
     '',
     'author:@me state:open',
-    'involves:@me sort:updated-desc');
+    'involves:@me sort:updated-desc',
+    '',
+    'mentions:@me state:open');
 
 { TAtlasTrackerTemplates }
 

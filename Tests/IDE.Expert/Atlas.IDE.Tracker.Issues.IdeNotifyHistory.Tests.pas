@@ -94,6 +94,9 @@ type
     /// <summary>Abnahme: „Öffnen“ markiert als gelesen und entfernt nicht.</summary>
     [Test]
     procedure OpenMarksReadAndKeeps;
+    /// <summary>„Öffnen“ einer Erwähnung (#2461) verlangt den Kommentar genau, auch nach einem Neustart.</summary>
+    [Test]
+    procedure MentionOpensExactly;
     /// <summary>„Liste leeren“ gilt auch nach dem Neustart.</summary>
     [Test]
     procedure ClearedStaysAway;
@@ -243,11 +246,15 @@ begin
       Result := FNow;
     end);
   Result.Start(
-    function(const ATarget: TAtlasTrackerTarget; const AIssue: string; AAnchor: TDateTime): TProc
+    function(const ATarget: TAtlasTrackerTarget; const AIssue: string; AAnchor: TDateTime; AExact: Boolean): TProc
     var
       mText: string;
     begin
       mText := Format('%s %s %s %d', [ATarget.Url, ATarget.Project, AIssue, MinutesBetween(FNow, AAnchor)]);
+      if AExact then
+      begin
+        mText := mText + ' genau';
+      end;
       Result :=
         procedure
         begin
@@ -446,6 +453,20 @@ begin
   Assert.AreEqual('https://github.com firma/a #2 6', string.Join('|', FOpened));
   Assert.AreEqual('#2+,#1', Shown);
   Assert.AreEqual('#2+,#1', Stored, 'sofort gespeichert');
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.MentionOpensExactly;
+var
+  mEntry: TAtlasNotifyHistoryEntry;
+begin
+  mEntry := Entry('#2', 5);
+  mEntry.Mention := True;
+  Add([mEntry]);
+
+  Restart(cDays);
+
+  Assert.IsTrue(FCenter.RunAction(IdOf('#2'), 0));
+  Assert.AreEqual('https://github.com firma/a #2 6 genau', string.Join('|', FOpened));
 end;
 
 procedure TAtlasIdeIssueNotifyHistoryTests.ClearedStaysAway;

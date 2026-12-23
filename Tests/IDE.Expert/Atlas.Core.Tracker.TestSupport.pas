@@ -131,12 +131,14 @@ type
     FWaiting: TList<TProc>;
     /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
     FDelayed: Boolean;
+    /// <summary>Arbeit ablehnen.</summary>
+    FRefuse: Boolean;
   public
     /// <summary>Beginnt ohne wartende Ergebnisse, stellt sofort zu.</summary>
     constructor Create;
     /// <summary>Verwirft wartende Ergebnisse.</summary>
     destructor Destroy; override;
-    /// <summary>AWork ausführen, ADone zustellen oder sammeln; Ergebnis immer True.</summary>
+    /// <summary>AWork ausführen, ADone zustellen oder sammeln; mit Refuse geschieht nichts, Ergebnis False.</summary>
     function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Wartendes Ergebnis AIndex (0 = ältestes) zustellen; es bleibt in der Zählung.</summary>
     procedure Deliver(AIndex: Integer);
@@ -144,6 +146,8 @@ type
     function Waiting: Integer;
     /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
     property Delayed: Boolean read FDelayed write FDelayed;
+    /// <summary>Arbeit ablehnen, wie nach dem Anhalten.</summary>
+    property Refuse: Boolean read FRefuse write FRefuse;
   end;
 
   /// <summary>Rechte (#2437), von denen die in Denied fehlen; der Grund nennt Recht und Projekt („Comment@ATL“).
@@ -216,6 +220,8 @@ function BuildOf(ANumber: Integer; ARunId: Int64 = 0): TAtlasCiBuild;
 function GitHubTarget: TAtlasTrackerTarget;
 /// <summary>YouTrack-Ziel ATL auf beispiel.youtrack.cloud.</summary>
 function YouTrackTarget: TAtlasTrackerTarget;
+/// <summary>Vorgabe der Sichtbarkeit (#2436), die sich nicht ändert: Gruppe AGroup, '' = für alle.</summary>
+function FixedDefault(const AGroup: string): TFunc<string>;
 /// <summary>Leeres Issue mit Schlüssel, Nummer und Titel.</summary>
 function Issue(const AKey: string; ANumber: Integer; const ATitle: string): TAtlasTrackerIssue;
 
@@ -468,6 +474,11 @@ end;
 
 function TFakeJobs.Run(const AWork, ADone: TProc): Boolean;
 begin
+  Result := not FRefuse;
+  if FRefuse then
+  begin
+    Exit;
+  end;
   AWork();
   if FDelayed then
   begin
@@ -477,7 +488,6 @@ begin
   begin
     ADone();
   end;
-  Result := True;
 end;
 
 procedure TFakeJobs.Deliver(AIndex: Integer);
@@ -600,6 +610,18 @@ end;
 function YouTrackTarget: TAtlasTrackerTarget;
 begin
   Result := TAtlasTrackerTarget.Create('youtrack', 'https://beispiel.youtrack.cloud/', 'ATL', '');
+end;
+
+function FixedDefault(const AGroup: string): TFunc<string>;
+var
+  mGroup: string;
+begin
+  mGroup := AGroup;
+  Result :=
+    function: string
+    begin
+      Result := mGroup;
+    end;
 end;
 
 function Issue(const AKey: string; ANumber: Integer; const ATitle: string): TAtlasTrackerIssue;

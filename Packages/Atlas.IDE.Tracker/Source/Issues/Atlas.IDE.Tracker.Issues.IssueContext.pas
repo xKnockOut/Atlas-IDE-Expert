@@ -29,6 +29,9 @@ type
   TAtlasIssuePreviewTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
     const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
 
+  /// <summary>Etwas zum gezeigten Issue ADetails in AView setzen.</summary>
+  TAtlasIssueApplyHook = reference to procedure(const AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails);
+
   TAtlasIdeIssueContext = class
   private
     FOwner: TInterfacedObject;
@@ -53,6 +56,9 @@ type
     function Keep: IInterface;
     /// <summary>Inhalt des Fensters, falls es existiert; sonst nil.</summary>
     class function View: IAtlasIssueView; static;
+    /// <summary>AApply mit dem Fenster und dem gezeigten Issue aufrufen; ohne Fenster oder Issue geschieht nichts.
+    /// </summary>
+    class procedure Refresh(const AApply: TAtlasIssueApplyHook); static;
     /// <summary>Anbieter des Trackers ATarget; nil ohne.</summary>
     function ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
     /// <summary>Es gibt einen Transport-Hook.</summary>
@@ -148,6 +154,17 @@ end;
 class function TAtlasIdeIssueContext.View: IAtlasIssueView;
 begin
   Result := TAtlasTrackerViews.IssueView;
+end;
+
+class procedure TAtlasIdeIssueContext.Refresh(const AApply: TAtlasIssueApplyHook);
+var
+  mView: IAtlasIssueView;
+begin
+  mView := View;
+  if (mView <> nil) and mView.State.HasDetails then
+  begin
+    AApply(mView, mView.State.Details);
+  end;
 end;
 
 function TAtlasIdeIssueContext.ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
@@ -284,7 +301,11 @@ var
   mCached: TAtlasTrackerDetails;
 begin
   Result := ADetails;
-  Result.Fetched := NowUtc;
+  // Wer die Abfrage zeitlich einordnen kann, nennt ihren Beginn; sonst zählt die Ankunft.
+  if Result.Fetched = 0 then
+  begin
+    Result.Fetched := NowUtc;
+  end;
   if FCache.Get(ATarget, Result.Key, Result.Fetched, mCached) then
   begin
     Result.Votes := TAtlasReactions.KeptVotes(ADetails, mCached);

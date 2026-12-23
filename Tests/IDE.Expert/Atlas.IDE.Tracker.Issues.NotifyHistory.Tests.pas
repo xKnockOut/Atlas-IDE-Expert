@@ -60,6 +60,10 @@ type
     /// frühere Änderung hat noch niemand gemeldet.</summary>
     [Test]
     procedure MissingLeavesOutKnownChanges;
+    /// <summary>Eine Erwähnung (#2461) steht neben den übrigen Meldungen des Issues, auch zum selben Zeitpunkt: eigener
+    /// Schlüssel, und keine deckt die andere ab.</summary>
+    [Test]
+    procedure MentionStandsApart;
     /// <summary>Ungelesenes zu einem Issue: GitHub nur in diesem Repository, YouTrack in jedem Projekt.</summary>
     [Test]
     procedure UnreadPerIssue;
@@ -447,6 +451,42 @@ begin
   Assert.AreEqual('', MissingOf([Change('#2', 'firma/a', 7)]), 'geleert: nicht noch einmal melden');
   Assert.AreEqual(1, Integer(Length(mRead.Missing(YouTrack, [Change('#1', 'firma/a', 15)]))), 'anderer Tracker');
   Assert.AreEqual(0, Integer(Length(mRead.Missing(GitHub('firma/a'), nil))));
+end;
+
+procedure TAtlasNotifyHistoryTests.MentionStandsApart;
+var
+  mNotice: TAtlasTrackerNotice;
+  mMention, mOther: TAtlasNotifyHistoryEntry;
+  mComment, mCall: TAtlasTrackerChange;
+  mHistory: TAtlasNotifyHistory;
+
+  /// <summary>AHistory nach dem Weg durch die Datei.</summary>
+  function Stored(const AHistory: TAtlasNotifyHistory): TAtlasNotifyHistory;
+  begin
+    Assert.IsTrue(TAtlasNotifyHistory.FromJson(AHistory.ToJson, Result));
+  end;
+
+begin
+  mNotice := Default(TAtlasTrackerNotice);
+  mNotice.Key := 'ATL-1';
+  mNotice.Time := Noon;
+  mOther := TAtlasNotifyHistoryEntry.Create(YouTrack, mNotice, Noon);
+  mNotice.Mention := True;
+  mMention := TAtlasNotifyHistoryEntry.Create(YouTrack, mNotice, Noon);
+  mComment := TAtlasTrackerChange.Create('ATL-1', TAtlasTrackerChangeKind.Comment, 'jana', Noon);
+  mCall := mComment;
+  mCall.Mention := True;
+
+  Assert.AreNotEqual(mOther.Key, mMention.Key);
+  mHistory := Stored(HistoryOf(YouTrack, [mOther, mMention]));
+  Assert.AreEqual(2, Integer(Length(mHistory.Connections[0].Entries)));
+
+  mHistory := Stored(HistoryOf(YouTrack, [mOther]));
+  Assert.AreEqual(0, Integer(Length(mHistory.Missing(YouTrack, [mComment]))));
+  Assert.AreEqual(1, Integer(Length(mHistory.Missing(YouTrack, [mCall]))), 'Erwähnung neben dem Kommentar');
+  mHistory := Stored(HistoryOf(YouTrack, [mMention]));
+  Assert.AreEqual(1, Integer(Length(mHistory.Missing(YouTrack, [mComment]))), 'Kommentar neben der Erwähnung');
+  Assert.AreEqual(0, Integer(Length(mHistory.Missing(YouTrack, [mCall]))));
 end;
 
 procedure TAtlasNotifyHistoryTests.UnreadPerIssue;

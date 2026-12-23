@@ -1,4 +1,5 @@
-﻿/// <summary>Klappliste „Abfrage“ von „Meine Issues“: übernehmen, zusätzlich filtern, bearbeiten.</summary>
+﻿/// <summary>Werkzeuge von „Meine Issues“: Abfragen übernehmen, zusätzlich filtern, bearbeiten; Stern einer
+/// Zeile.</summary>
 /// <remarks>
 /// Neben der Quelle der Kachel (Atlas.IDE.Tracker.Issues.IdeMyIssues), damit
 /// diese nicht mit jeder Fähigkeit wächst (#2438, #2439). Übernehmen schreibt
@@ -15,8 +16,10 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkPick,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.IdeIssuesBulk,
   Atlas.IDE.Tracker.Issues.IdeQueryAssist,
@@ -32,6 +35,8 @@ type
     Refresh: TProc;
     /// <summary>Hintergrundarbeit; endet mit dem Modul.</summary>
     Run: TAtlasQueryInfoRunHook;
+    /// <summary>Stern eines Issues aus der Liste eines Projekts (#2435).</summary>
+    Star: TFunc<string, TAtlasTrackerIssue, TAtlasTrackerStarState>;
   end;
 
   /// <summary>Umsetzung über Kontext und Einstellungen.</summary>
@@ -41,6 +46,8 @@ type
     FContext: TAtlasIdeIssuesContext;
     /// <summary>Fällige Listen abfragen.</summary>
     FFetch: TProc;
+    /// <summary>Stern eines Issues aus der Liste eines Projekts.</summary>
+    FStar: TFunc<string, TAtlasTrackerIssue, TAtlasTrackerStarState>;
     /// <summary>Hilfe beim Tippen des Filters.</summary>
     FAssist: TAtlasIdeQueryAssist;
     /// <summary>Hält FAssist.</summary>
@@ -76,6 +83,8 @@ type
     /// <inheritdoc/>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
     /// <inheritdoc/>
+    function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+    /// <inheritdoc/>
     function Bulk: IAtlasIssuesBulk;
   end;
 
@@ -87,9 +96,9 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.IdeTagFilter,
   Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.QueryNarrowing,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -111,6 +120,7 @@ begin
   inherited Create;
   FContext := AContext;
   FFetch := AHooks.Fetch;
+  FStar := AHooks.Star;
   FAssist := TAtlasIdeQueryAssist.Create(AssistHooks);
   FAssistRef := FAssist;
   FBulk := TAtlasIdeIssuesBulk.Create(BulkHooks(AHooks));
@@ -251,6 +261,24 @@ begin
   begin
     FFetch();
   end;
+end;
+
+function TAtlasIdeIssuesTools.StarOf(const AView: TAtlasIssuesView;
+  const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+var
+  mProject: string;
+begin
+  // Nur fragen: Die Zeile unter dem Mauszeiger wird nicht zum Projekt der nächsten Aktion.
+  mProject := '';
+  if FContext.Selection.AllMode then
+  begin
+    mProject := TAtlasMyIssuesPlan.ProjectOfRow(AView, AIssue);
+  end;
+  if mProject = '' then
+  begin
+    mProject := FContext.Selection.CurrentProject;
+  end;
+  Result := FStar(mProject, AIssue);
 end;
 
 procedure TAtlasIdeIssuesTools.EditQueries;

@@ -88,6 +88,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 const
@@ -182,8 +184,6 @@ type
     procedure SetAnchor(AAnchor: TDateTime);
     /// <summary>Fehler über dem Inhalt mit Knopf zum Beheben; ohne bisherigen Inhalt nur die Meldung.</summary>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    /// <summary>Hinweis über dem Inhalt ohne Knopf (#1273: „Beschreibung wurde geändert …“).</summary>
-    procedure ShowNotice(const AText: string);
     /// <inheritdoc/>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Zusammenfassung zeigen bzw. ändern (#2462); Kind None nimmt sie weg. Bildlauf bleibt.</summary>
@@ -204,11 +204,11 @@ type
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
     /// <inheritdoc/>
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
+    /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
     procedure SetMonoFont(AValue: TFont);
-    /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
-    function StatusText: string;
     /// <inheritdoc/>
     function ActiveTab: TAtlasIssueTab;
     /// <summary>Reiter ATab wählen (Tests, Tastatur), wenn er sichtbar ist.</summary>
@@ -221,9 +221,11 @@ type
     /// </summary>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
+    /// <inheritdoc/>
+    function HasCommentText: Boolean;
     /// <inheritdoc/>
     function GetState: TAtlasIssueViewState;
     /// <inheritdoc/>
@@ -255,6 +257,15 @@ begin
   if ACondition then
   begin
     TAtlasCalls.Call(AEvent);
+  end;
+end;
+
+/// <summary>Meldet den Klick auf den Knopf der Statuszeile, der AFix beheben soll.</summary>
+procedure CallFix(const AEvents: TAtlasIssueViewEvents; AFix: TAtlasIssueFix);
+begin
+  if Assigned(AEvents.Fix) then
+  begin
+    AEvents.Fix(AFix);
   end;
 end;
 
@@ -394,12 +405,7 @@ begin
         FireIf(not mLoading, mEvents.Refresh);
       end;
     TAtlasIssueTool.Fix:
-      begin
-        if Assigned(mEvents.Fix) then
-        begin
-          mEvents.Fix(FChrome.FixKind);
-        end;
-      end;
+      CallFix(mEvents, FChrome.FixKind);
     TAtlasIssueTool.CommentSend:
       SendComment(mEvents, FChrome.CommentText, mHas and (mLocks.Comment = '') and
         (mFlags * [TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CommentSending] = [TAtlasIssueFlag.CanWrite]));
@@ -410,6 +416,8 @@ begin
       end;
     TAtlasIssueTool.Summarize:
       FireIf(mHas and (TAtlasIssueFlag.CanSummarize in mFlags), mEvents.Summarize);
+    TAtlasIssueTool.Star:
+      FireIf(mHas and FModel^.State.Star.CanToggle, mEvents.Star);
   end;
 end;
 
@@ -684,6 +692,7 @@ begin
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
   // Ohne Issue gibt es kein Recht, nach dem man fragen könnte.
   SetLocks(TAtlasIssueLocks.None);
+  SetStar(Default(TAtlasTrackerStarState));
 end;
 
 procedure TAtlasIssueFrame.SetAnchor(AAnchor: TDateTime);
@@ -716,6 +725,7 @@ begin
   FView.State.HasDetails := True;
   FView.State.Now := ANow;
   FView.State.CommentsOff := ACommentsOff;
+  FView.State.Stale := AStale;
   FView.State.Revealed := 0;
   FChrome.ShowStatusLine(AStale, AStale <> '');
   Rebuild(False);
@@ -736,12 +746,6 @@ begin
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
 end;
 
-procedure TAtlasIssueFrame.ShowNotice(const AText: string);
-begin
-  ShowError(AText, TAtlasIssueFix.None);
-end;
-
-
 procedure TAtlasIssueFrame.SetHistory(ACanBack, ACanForward: Boolean);
 begin
   FChrome.SetHistory(ACanBack, ACanForward);
@@ -757,6 +761,11 @@ end;
 procedure TAtlasIssueFrame.AddCommentDraft(const ADraft: string);
 begin
   FChrome.AddCommentDraft(ADraft);
+end;
+
+function TAtlasIssueFrame.HasCommentText: Boolean;
+begin
+  Result := FChrome.CommentText <> '';
 end;
 
 procedure TAtlasIssueFrame.CommentDone(const AError: string);
@@ -865,6 +874,12 @@ begin
   FChrome.SetLocks(ALocks);
 end;
 
+procedure TAtlasIssueFrame.SetStar(const AStar: TAtlasTrackerStarState);
+begin
+  FView.State.Star := AStar;
+  FChrome.SetStar(AStar);
+end;
+
 procedure TAtlasIssueFrame.SetMonoFont(AValue: TFont);
 begin
   FSections.Layout.Mono.Assign(AValue);
@@ -873,11 +888,6 @@ begin
   begin
     Rebuild(False);
   end;
-end;
-
-function TAtlasIssueFrame.StatusText: string;
-begin
-  Result := FChrome.StatusText;
 end;
 
 function TAtlasIssueFrame.ActiveTab: TAtlasIssueTab;
@@ -934,7 +944,7 @@ begin
   end;
 end;
 
-procedure TAtlasIssueFrame.BindComment(const AAssist: IAtlasCommentAssist);
+procedure TAtlasIssueFrame.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
 var
   mEditor: TAtlasCommentEditor;
 begin
@@ -948,6 +958,7 @@ begin
   end;
   mEditor.Enhanced := AAssist <> nil;
   mEditor.Bind(AAssist);
+  mEditor.BindAudience(AAudience);
 end;
 
 function TAtlasIssueFrame.GetState: TAtlasIssueViewState;

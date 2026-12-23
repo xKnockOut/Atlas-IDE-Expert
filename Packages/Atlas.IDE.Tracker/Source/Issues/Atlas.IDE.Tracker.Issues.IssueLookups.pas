@@ -132,10 +132,13 @@ var
   mKeep: IInterface;
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
+  mStarted: TDateTime;
 begin
   mKeep := AOwner.FContext.Keep;
   mProvider := AProvider;
   mTransport := ATransport;
+  // Wie beim Laden des Fensters: Stand ist der Beginn der Abfrage.
+  mStarted := TAtlasIdeIssueContext.NowUtc;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
     procedure
     var
@@ -158,6 +161,7 @@ begin
           TAtlasGuard.Log('Issue-Kennung: Abfrage mit ' + E.ClassName + ' abgebrochen');
         end;
       end;
+      mResult.Fetched := mStarted;
       mTransport := nil;
       if TAtlasShutdown.Signalled then
       begin

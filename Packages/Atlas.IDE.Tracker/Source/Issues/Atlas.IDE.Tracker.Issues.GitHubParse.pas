@@ -127,16 +127,17 @@ type
     /// <summary>Antwort von /notifications: nur Issues, nach ASince. False bei ungültigem JSON.</summary>
     class function ParseNotifications(const AJson: string; ASince: TDateTime;
       out AThreads: TArray<TAtlasGitHubThread>): Boolean; static;
-    /// <summary>Der Grund einer Benachrichtigung gehört zum Umfang: Assigned nur "assign", AssignedOrCreated dazu
-    /// "author", Watched alle.</summary>
+    /// <summary>Der Grund einer Benachrichtigung gehört zum Umfang: "assign" zu Assigned, "author" zu Created,
+    /// "mention" zu jedem (was davon zu melden ist, entscheidet TAtlasGitHubMentions); Starred umfasst alle (nur
+    /// abonnierte Issues melden sich).</summary>
     class function InScope(const AReason: string; AScope: TAtlasTrackerNotifyScope): Boolean; static;
     /// <summary>Änderung der Art AKind am Thema AThread von AAuthor zum Zeitpunkt ATime.</summary>
     class function ChangeOf(const AThread: TAtlasGitHubThread; AKind: TAtlasTrackerChangeKind; const AAuthor: string;
       ATime: TDateTime): TAtlasTrackerChange; static;
-    /// <summary>Neue Kommentare (angelegt nach ASince) aus …/comments als Änderungen an AThread. False bei
-    /// ungültigem JSON.</summary>
-    class function ParseCommentChanges(const AJson: string; const AThread: TAtlasGitHubThread; ASince: TDateTime;
-      out AChanges: TArray<TAtlasTrackerChange>): Boolean; static;
+    /// <summary>Neue Kommentare (angelegt nach APoll.Since) aus …/comments als Änderungen an AThread, mit der Angabe,
+    /// ob sie APoll.Me erwähnen. False bei ungültigem JSON.</summary>
+    class function ParseCommentChanges(const AJson: string; const AThread: TAtlasGitHubThread;
+      const APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>): Boolean; static;
     /// <summary>Ereignisse nach ASince aus …/events: assigned (AMe: an mich?), closed und reopened. False bei
     /// ungültigem JSON.</summary>
     class function ParseEventChanges(const AJson: string; const AThread: TAtlasGitHubThread; const AMe: string;
@@ -153,6 +154,7 @@ uses
   Atlas.IDE.Tracker.Issues.Avatars,
   Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.Naming,
+  Atlas.IDE.Tracker.Issues.UserMentions,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.GitHubTags,
@@ -1204,13 +1206,23 @@ end;
 
 class function TAtlasGitHubParse.InScope(const AReason: string; AScope: TAtlasTrackerNotifyScope): Boolean;
 begin
-  case AScope of
-    TAtlasTrackerNotifyScope.Assigned:
-      Result := SameText(AReason, 'assign');
-    TAtlasTrackerNotifyScope.AssignedOrCreated:
-      Result := SameText(AReason, 'assign') or SameText(AReason, 'author');
-  else
+  if TAtlasTrackerNotifyPart.Starred in AScope then
+  begin
+    // Eine Meldung bekommt nur, wer das Issue abonniert hat.
     Result := True;
+    Exit;
+  end;
+  if SameText(AReason, 'assign') then
+  begin
+    Result := TAtlasTrackerNotifyPart.Assigned in AScope;
+  end
+  else if SameText(AReason, 'author') then
+  begin
+    Result := TAtlasTrackerNotifyPart.Created in AScope;
+  end
+  else
+  begin
+    Result := SameText(AReason, 'mention') and (AScope <> []);
   end;
 end;
 
@@ -1224,11 +1236,12 @@ begin
 end;
 
 class function TAtlasGitHubParse.ParseCommentChanges(const AJson: string; const AThread: TAtlasGitHubThread;
-  ASince: TDateTime; out AChanges: TArray<TAtlasTrackerChange>): Boolean;
+  const APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>): Boolean;
 var
   mValue, mItem: TJSONValue;
   mTime: TDateTime;
   mUser: TAtlasTrackerUser;
+  mText: string;
   mChange: TAtlasTrackerChange;
 begin
   AChanges := nil;
@@ -1248,14 +1261,16 @@ begin
       end;
       // since= filtert nach der letzten Bearbeitung; neu ist nur, was danach angelegt wurde.
       mTime := TJsonRead.IsoTime(TJSONObject(mItem), 'created_at', True);
-      if mTime > ASince then
+      if mTime > APoll.Since then
       begin
         mUser := UserOf(TJSONObject(mItem).Values['user'], AThread.Server);
         mChange := ChangeOf(AThread, TAtlasTrackerChangeKind.Comment, mUser.Login, mTime);
         mChange.AuthorAvatar := mUser.Avatar;
+        mChange.Anchor := mTime;
         // Grund in der Meldung „wieder offen“ (#2127).
-        mChange.Text := TAtlasGitHubJson.Shorten(TJsonRead.Text(TJSONObject(mItem), 'body'),
-          TAtlasTrackerChange.cMaxText);
+        mText := TJsonRead.Text(TJSONObject(mItem), 'body');
+        mChange.Text := TAtlasGitHubJson.Shorten(mText, TAtlasTrackerChange.cMaxText);
+        mChange.Mention := TAtlasUserMentions.Has(mText, APoll.MentionLogin);
         AChanges := AChanges + [mChange];
       end;
     end;

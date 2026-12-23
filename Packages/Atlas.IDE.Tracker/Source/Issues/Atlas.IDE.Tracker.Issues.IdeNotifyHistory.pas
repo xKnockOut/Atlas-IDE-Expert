@@ -32,10 +32,10 @@ uses
   Atlas.IDE.Tracker.Issues.NotifyHistory;
 
 type
-  /// <summary>Aktion „Öffnen“ einer Meldung: Issue AIssue bei ATarget am Kommentar zu AAnchor (UTC; 0 = oben).
-  /// </summary>
+  /// <summary>Aktion „Öffnen“ einer Meldung: Issue AIssue bei ATarget am Kommentar zu AAnchor (UTC; 0 = oben);
+  /// mit AExact genau dort, auch wenn ein älterer Kommentar ungesehen ist.</summary>
   TAtlasNotifyHistoryOpenHook = reference to function(const ATarget: TAtlasTrackerTarget; const AIssue: string;
-    AAnchor: TDateTime): TProc;
+    AAnchor: TDateTime; AExact: Boolean): TProc;
 
   /// <summary>Bild zu der Person APerson einer Meldung; nil = keins.</summary>
   TAtlasNotifyHistoryPictureHook = reference to function(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
@@ -428,7 +428,7 @@ begin
   Result.Read := AEntry.Read;
   Result.Actions := [TAtlasNotificationCenter.Action(
     TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyOpen),
-    FOpen(AConnection.TargetOf(AEntry), AEntry.Issue, AEntry.Anchor))];
+    FOpen(AConnection.TargetOf(AEntry), AEntry.Issue, AEntry.Anchor, AEntry.Mention))];
   if Assigned(FPicture) then
   begin
     Result.Picture := FPicture(AEntry.Person);

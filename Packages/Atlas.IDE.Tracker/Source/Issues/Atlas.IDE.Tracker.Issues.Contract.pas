@@ -87,7 +87,9 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
-  Atlas.Plugin.CiBuild.Contract;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Settings.Contract.IssueNotify;
 
 const
   /// <summary>Beziehungen, die GitHub als Wort liefert (TAtlasTrackerLink.Relation); die Oberfläche übersetzt sie.
@@ -127,18 +129,15 @@ type
     Assigned,
     /// <summary>Zustand geändert (Value: neuer Zustand).</summary>
     State,
+    /// <summary>Beschreibung neu oder geändert; gemeldet nur, wenn sie den Benutzer erwähnt (#2461).</summary>
+    Description,
     /// <summary>Sonstige Änderung, die der Tracker meldet (GitHub-Benachrichtigung ohne erkennbare Einzelheit).
     /// </summary>
     Other);
-  /// <summary>issues.notify.scope (#1271): welche Issues beobachtet werden. Jeder Umfang schließt den vorigen ein.
-  /// </summary>
-  TAtlasTrackerNotifyScope = (
-    /// <summary>Mir zugewiesen.</summary>
-    Assigned,
-    /// <summary>Mir zugewiesen oder von mir erstellt (Vorgabe).</summary>
-    AssignedOrCreated,
-    /// <summary>Dazu die beobachteten (YouTrack „Abonniert“/Stern, GitHub „subscribed“).</summary>
-    Watched);
+  /// <summary>Ein Grund, ein Issue zu melden (issues.notify.scope, #1271, #2435, #2461).</summary>
+  TAtlasTrackerNotifyPart = Atlas.Plugin.Settings.Contract.IssueNotify.TAtlasIssueNotifyPart;
+  /// <summary>Wovon gemeldet wird; leer = nichts.</summary>
+  TAtlasTrackerNotifyScope = Atlas.Plugin.Settings.Contract.IssueNotify.TAtlasIssueNotifyParts;
   /// <summary>Abschluss beim Beenden (#2135, GitHub-Schließgründe).</summary>
   TAtlasTrackerClose = (
     /// <summary>Wie bisher: ein Erledigt-Zustand schließt als „completed“, sonst bleibt das Issue offen.</summary>
@@ -210,6 +209,11 @@ type
     class function Ranked(const AUsers: TArray<TAtlasTrackerUser>; const AText: string;
       AMax: Integer): TArray<TAtlasTrackerUser>; static;
   end;
+{$SCOPEDENUMS ON}
+  /// <summary>Beobachtet der Benutzer das Issue (Stern, #2435)? Unknown: nicht gelesen oder der Tracker kennt keinen
+  /// Stern.</summary>
+  TAtlasTrackerStar = (Unknown, Off, Starred);
+{$SCOPEDENUMS OFF}
 
   /// <summary>Ein Issue der Liste.</summary>
   TAtlasTrackerIssue = record
@@ -245,6 +249,8 @@ type
     AssigneeLogin: string;
     /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
     Author: string;
+    /// <summary>Beobachtet der Benutzer das Issue (#2435)?</summary>
+    Star: TAtlasTrackerStar;
     /// <summary>Zuletzt geändert (UTC) für die gemeinsame Sortierung von „Alle zusammen“ (#2645); 0 = unbekannt.
     /// </summary>
     Updated: TDateTime;
@@ -301,6 +307,8 @@ type
     Text: string;
     /// <summary>Reaktionen (#2457), in der Reihenfolge des Trackers; leer ohne.</summary>
     Reactions: TArray<TAtlasTrackerReaction>;
+    /// <summary>Wer ihn sieht (#2436).</summary>
+    Visibility: TAtlasCommentVisibility;
   end;
 
   /// <summary>Anhang eines Issues (#1264).</summary>
@@ -372,6 +380,8 @@ type
     Assignee: string;
     /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
     Author: string;
+    /// <summary>Beobachtet der Benutzer das Issue (#2435)?</summary>
+    Star: TAtlasTrackerStar;
     /// <summary>Sprint bzw. Meilenstein.</summary>
     Sprint: string;
     /// <summary>Labels (GitHub) bzw. Tags (YouTrack).</summary>
@@ -395,8 +405,16 @@ type
     AssigneeUser: TAtlasTrackerUser;
     /// <summary>Zeitpunkt der Abfrage (UTC); für „Stand vom …“.</summary>
     Fetched: TDateTime;
+    /// <summary>Zeitpunkt der Abfrage, aus der der Stern stammt (UTC), wenn der Stand seither selbst geändert wurde
+    /// (Edited); 0 = Fetched.</summary>
+    StarAt: TDateTime;
     /// <summary>Leere Details ohne Labels, Kommentare und Anhänge.</summary>
     class function Empty: TAtlasTrackerDetails; static;
+    /// <summary>Zeitpunkt der Abfrage, aus der der Stern stammt (UTC).</summary>
+    function StarFetched: TDateTime;
+    /// <summary>Atlas hat selbst etwas geändert (Checkliste): Der Stand gilt ab ANow (UTC), der Stern bleibt so alt
+    /// wie seine Abfrage.</summary>
+    procedure Edited(ANow: TDateTime);
     /// <summary>Für die Liste „Meine Issues“: Kennung, Titel und Felder.</summary>
     function Issue: TAtlasTrackerIssue;
     /// <summary>Anhang mit dem Namen AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
@@ -465,6 +483,9 @@ type
   public const
     /// <summary>Höchstlänge von Text.</summary>
     cMaxText = 300;
+    /// <summary>Spielraum zwischen zwei Zeiten desselben Kommentars: Aktivität und Kommentar tragen nicht immer
+    /// dieselbe Millisekunde.</summary>
+    cAnchorSlackMs = 2000;
   public
     /// <summary>Kennung wie im Tracker ("ATL-123", "#753").</summary>
     Key: string;
@@ -488,14 +509,21 @@ type
     ToMe: Boolean;
     /// <summary>State: Zustand davor (#2127, wieder geöffnete Issues); '' = unbekannt.</summary>
     Previous: string;
-    /// <summary>Comment: Text des Kommentars, gekürzt auf cMaxText (#2127, Grund in der Meldung); sonst ''.
-    /// </summary>
+    /// <summary>Comment: Text des Kommentars, gekürzt auf cMaxText (#2127, Grund in der Meldung); Description: Text
+    /// der Beschreibung, ebenso gekürzt; sonst ''.</summary>
     Text: string;
+    /// <summary>Der Text erwähnt den angemeldeten Benutzer (#2461), und Erwähnungen gehören zum Umfang.</summary>
+    Mention: Boolean;
+    /// <summary>Comment: wann der Kommentar entstand (UTC), dorthin springt die Vorschau; 0 = Time.</summary>
+    Anchor: TDateTime;
     /// <summary>Änderung der Art AKind an AKey von AAuthor.</summary>
     class function Create(const AKey: string; AKind: TAtlasTrackerChangeKind; const AAuthor: string;
       ATime: TDateTime): TAtlasTrackerChange; static;
     /// <summary>Anzeigename, sonst der Anmeldename.</summary>
     function Who: string;
+    /// <summary>Ist AOther dieselbe Erwähnung, vielleicht aus einer anderen Abfrage? Gleiches Issue, gleiche Art und
+    /// derselbe Kommentar (Anchor), bei gleichem Urheber und Text mit cAnchorSlackMs Spielraum.</summary>
+    function SameMention(const AOther: TAtlasTrackerChange): Boolean;
   end;
 
   /// <summary>Stand der Abfrage nach Änderungen einer Verbindung (#1271), von Abfrage zu Abfrage weitergereicht.
@@ -525,9 +553,31 @@ type
     /// <summary>YouTrack: Suchabfrage der gescheiterten Abfrage, der Anmeldename durch LOGIN ersetzt (fürs
     /// Protokoll); '' ohne.</summary>
     FailedQuery: string;
-    /// <summary>Abfrage der Änderungen seit ASince für AMe im Umfang AScope.</summary>
+    /// <summary>Fehler beim Lesen der Erwähnungen (#2461): bei YouTrack die Abfrage in allen Issues, bei jedem der
+    /// fehlende Anmeldename; die übrigen Änderungen gelten trotzdem. None = gelesen oder nicht verlangt.</summary>
+    MentionError: TAtlasCiFetchError;
+    /// <summary>HTTP-Status zu MentionError; 0 ohne Antwort oder ohne Anfrage.</summary>
+    MentionStatus: Integer;
+    /// <summary>Eigener Stand der Erwähnungen (UTC), wenn der Anbieter sie eigens abfragt: Was danach kam, ist neu.
+    /// </summary>
+    MentionSince: TDateTime;
+    /// <summary>Bis hierher sind die Erwähnungen gelesen (UTC), mindestens MentionSince; 0 = nicht eigens abgefragt.
+    /// Wird zum nächsten MentionSince. Latest und MentionLatest heben einander nicht: Was bei einer der Abfragen
+    /// scheitert, holt die nächste nach.</summary>
+    MentionLatest: TDateTime;
+    /// <summary>So viele Aktivitäten sind gelesen, wenn es mehr gibt, als die Abfrage der Erwähnungen schaffte; 0 =
+    /// alle gelesen.</summary>
+    MentionCut: Integer;
+    /// <summary>Abfrage der Änderungen und Erwähnungen seit ASince für AMe im Umfang AScope.</summary>
     class function Create(ASince: TDateTime; const AMe: string; AScope: TAtlasTrackerNotifyScope): TAtlasTrackerPoll;
       static;
+    /// <summary>Anmeldename, nach dem Texte durchsucht werden (#2461); '' ohne Mentioned im Umfang.</summary>
+    function MentionLogin: string;
+    /// <summary>Gehören Erwähnungen zum Umfang, aber der Anmeldename fehlt? Dann ist keine zu erkennen.</summary>
+    function LacksLogin: Boolean;
+    /// <summary>Fehlt der Anmeldename (LacksLogin), nennt MentionError den Grund: ist noch keiner bekannt,
+    /// NotConfigured.</summary>
+    procedure NoteMissingLogin;
   end;
 
   /// <summary>Was abgefragt wird; ohne Zugangsdaten.</summary>
@@ -882,6 +932,8 @@ type
     Assignee: string;
     /// <summary>Kommentar (Markdown); '' = keiner.</summary>
     Comment: string;
+    /// <summary>Wer den Kommentar sieht (#2436); GitHub ohne Bedeutung.</summary>
+    Audience: TAtlasCommentAudience;
     /// <summary>Übergang der Zustandsmaschine statt State (#2122); Id '' = keiner. Kommentar und Zuständigkeit
     /// gehen vorher hinaus.</summary>
     Transition: TAtlasTrackerTransition;
@@ -922,8 +974,12 @@ type
     Fallback: Boolean;
     /// <summary>Zustand im Projekt (#2134, GitHub).</summary>
     Project: TAtlasTrackerProjectStatus;
-    /// <summary>Gescheitert, aber der Kommentar zur Änderung steht schon am Issue (#2434): Er geht als eigene Anfrage
-    /// voraus.</summary>
+    /// <summary>Gruppe, für die der Kommentar bestimmt war und die es nicht gibt oder die der Benutzer nicht sehen
+    /// darf (#2436): Nichts wurde geschrieben. '' sonst.</summary>
+    MissingGroup: string;
+    /// <summary>Gescheitert, aber der Kommentar steht schon am Issue: Zu einer Änderung an einem Feld (#2434) und
+    /// beschränkt auf eine Gruppe (#2436) geht er als eigene Anfrage voraus. Eine Wiederholung schreibt nur noch den
+    /// Rest.</summary>
     CommentWritten: Boolean;
     /// <summary>Erfolgreich.</summary>
     class function Ok: TAtlasTrackerWriteResult; static;
@@ -1081,6 +1137,7 @@ type
 implementation
 
 uses
+  System.DateUtils,
   System.Generics.Collections,
   System.StrUtils;
 
@@ -1192,6 +1249,17 @@ begin
   end;
 end;
 
+function TAtlasTrackerChange.SameMention(const AOther: TAtlasTrackerChange): Boolean;
+begin
+  Result := Mention and AOther.Mention and (Kind = AOther.Kind) and SameText(Key, AOther.Key) and
+    SameText(Project, AOther.Project);
+  if Result and not SameDateTime(Anchor, AOther.Anchor) then
+  begin
+    Result := (Abs(Anchor - AOther.Anchor) * MSecsPerDay <= cAnchorSlackMs) and SameText(Author, AOther.Author) and
+      (Text = AOther.Text);
+  end;
+end;
+
 { TAtlasTrackerPoll }
 
 class function TAtlasTrackerPoll.Create(ASince: TDateTime; const AMe: string;
@@ -1199,8 +1267,31 @@ class function TAtlasTrackerPoll.Create(ASince: TDateTime; const AMe: string;
 begin
   Result := Default(TAtlasTrackerPoll);
   Result.Since := ASince;
+  Result.MentionSince := ASince;
   Result.Me := AMe;
   Result.Scope := AScope;
+end;
+
+function TAtlasTrackerPoll.MentionLogin: string;
+begin
+  Result := '';
+  if TAtlasTrackerNotifyPart.Mentioned in Scope then
+  begin
+    Result := Trim(Me);
+  end;
+end;
+
+function TAtlasTrackerPoll.LacksLogin: Boolean;
+begin
+  Result := (TAtlasTrackerNotifyPart.Mentioned in Scope) and (MentionLogin = '');
+end;
+
+procedure TAtlasTrackerPoll.NoteMissingLogin;
+begin
+  if LacksLogin and (MentionError = TAtlasCiFetchError.None) then
+  begin
+    MentionError := TAtlasCiFetchError.NotConfigured;
+  end;
 end;
 
 { TAtlasTrackerIssue }
@@ -1345,6 +1436,22 @@ begin
   Result.AssigneeUser := AssigneeUser;
   Result.Votes := Votes.Count;
   Result.Author := Author;
+  Result.Star := Star;
+end;
+
+function TAtlasTrackerDetails.StarFetched: TDateTime;
+begin
+  Result := StarAt;
+  if Result <= 0 then
+  begin
+    Result := Fetched;
+  end;
+end;
+
+procedure TAtlasTrackerDetails.Edited(ANow: TDateTime);
+begin
+  StarAt := StarFetched;
+  Fetched := ANow;
 end;
 
 function TAtlasTrackerDetails.AttachmentIndex(const AName: string): Integer;
@@ -1443,6 +1550,7 @@ begin
   Result.Message := '';
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
+  Result.MissingGroup := '';
   Result.CommentWritten := False;
 end;
 
@@ -1454,6 +1562,7 @@ begin
   Result.Message := AMessage;
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
+  Result.MissingGroup := '';
   Result.CommentWritten := False;
 end;
 

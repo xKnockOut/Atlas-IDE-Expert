@@ -38,6 +38,8 @@ type
     FView: IAtlasIssueView;
     /// <summary>Zeigt AKey bei ATarget wie beim Laden: Checkliste, Sperren, Inhalt.</summary>
     procedure ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Wie ShowIssue; der Tracker nennt das geöffnete Issue AKey inzwischen AShownKey.</summary>
+    procedure ShowMoved(const ATarget: TAtlasTrackerTarget; const AKey, AShownKey: string);
     /// <summary>Kästchen anklicken; True, wenn der Klick bis zum Tracker kam (und dort abgelehnt wurde).</summary>
     function ToggleReachesTracker: Boolean;
     /// <summary>Setzt die fehlenden Rechte und zieht die Sperren nach, wie nach dem Lesen.</summary>
@@ -91,6 +93,14 @@ type
     /// </summary>
     [Test]
     procedure DenialStaysWithoutALock;
+    /// <summary>Ein Tracker, viele Projekte: Fehlt das Recht in einem, bleibt die Ablehnung im anderen gemerkt; im
+    /// selben Projekt ersetzt es auch die eines anderen Issues.</summary>
+    [Test]
+    procedure MissingRightCountsForItsProjectOnly;
+    /// <summary>Verschobenes Issue (alte Kennung geöffnet, neue gezeigt): Das Recht ersetzt auch seine Ablehnung.
+    /// </summary>
+    [Test]
+    procedure MissingRightReplacesTheDenialOfAMovedIssue;
   end;
 
 implementation
@@ -153,13 +163,18 @@ begin
 end;
 
 procedure TAtlasIdeIssueLocksTests.ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
+begin
+  ShowMoved(ATarget, AKey, AKey);
+end;
+
+procedure TAtlasIdeIssueLocksTests.ShowMoved(const ATarget: TAtlasTrackerTarget; const AKey, AShownKey: string);
 var
   mDetails: TAtlasTrackerDetails;
   mEntry: TAtlasIssueHistoryEntry;
 begin
   mEntry := TAtlasIssueHistoryEntry.Create(ATarget, AKey);
   mDetails := TAtlasTrackerDetails.Empty;
-  mDetails.Key := AKey;
+  mDetails.Key := AShownKey;
   mDetails.Author := 'anna';
   mDetails.Description := '- [ ] a';
   FContext.Select(mEntry);
@@ -352,6 +367,32 @@ begin
   FRights.Denied := [];
   ShowIssue(GitHubTarget, '#12');
   Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'Ablehnung eines anderen Trackers');
+end;
+
+procedure TAtlasIdeIssueLocksTests.MissingRightCountsForItsProjectOnly;
+begin
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.IsTrue(ToggleReachesTracker);
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
+  ShowIssue(YouTrackTarget, 'KASSE-3');
+  FRights.Denied := [];
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'KASSE sagt nichts über ATL');
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
+  ShowIssue(YouTrackTarget, 'ATL-13');
+  FRights.Denied := [];
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.IsFalse(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'dasselbe Projekt');
+end;
+
+procedure TAtlasIdeIssueLocksTests.MissingRightReplacesTheDenialOfAMovedIssue;
+begin
+  ShowMoved(YouTrackTarget, 'ATL-12', 'KASSE-3');
+  Assert.IsTrue(ToggleReachesTracker);
+  ReadRights([TAtlasTrackerRight.UpdateIssue]);
+  Assert.AreEqual('UpdateIssue KASSE-3 anna', FView.State.Locks.Edit);
+  ReadRights([]);
+  Assert.IsFalse(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'wieder schreibbar');
 end;
 
 initialization

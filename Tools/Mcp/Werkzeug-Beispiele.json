@@ -287,7 +287,8 @@
     },
     "check_ci": {
       "arguments": { "packages": ["Atlas.IDE.Keins"], "format": "json" },
-      "contains": "\"packages\"",
+      "contains": "Atlas.IDE.Keins",
+      "expectError": true,
       "process": true
     },
     "get_generated_files": {

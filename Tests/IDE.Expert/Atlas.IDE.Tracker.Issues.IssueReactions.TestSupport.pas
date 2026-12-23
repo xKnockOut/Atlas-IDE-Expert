@@ -470,9 +470,9 @@ end;
 function TAtlasIssueReactionsBench.Notice: string;
 begin
   Result := '';
-  if Window <> nil then
+  if (Window <> nil) and (Window.Notices <> nil) then
   begin
-    Result := Window.StatusText;
+    Result := Window.Notices[High(Window.Notices)];
   end;
 end;
 

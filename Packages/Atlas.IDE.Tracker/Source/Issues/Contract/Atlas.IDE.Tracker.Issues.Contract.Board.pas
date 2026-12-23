@@ -9,6 +9,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
@@ -204,6 +206,8 @@ type
     Card: TAtlasBoardCard;
     Column: Integer;
     Comment: string;
+    /// <summary>Wer den Kommentar sieht (#2436); ohne Wahl wie im Projekt vorgegeben.</summary>
+    Audience: TAtlasCommentAudience;
     TimeoutMs: Integer;
     /// <summary>Auftrag: Karte ACard in die Spalte AColumn, mit Kommentar AComment ('' = keiner), höchstens
     /// ATimeoutMs.</summary>
@@ -315,6 +319,20 @@ type
   /// <summary>Ein neuer Inhalt des Fensters ist entstanden (auch beim Laden des Desktops).</summary>
   TAtlasBoardViewCreated = reference to procedure(const AView: IAtlasBoardView);
 
+  /// <summary>Rückfrage vor dem Verschieben einer Karte.</summary>
+  TAtlasBoardMoveAsk = record
+    /// <summary>Kennung des Issues.</summary>
+    Key: string;
+    /// <summary>Name der Zielspalte.</summary>
+    Column: string;
+    /// <summary>Grund, warum der Benutzer nicht kommentieren darf (#2437); '' = frei.</summary>
+    CommentLock: string;
+    /// <summary>Wählt, wer den Kommentar sieht (#2436); nil = keine Auswahl.</summary>
+    Audience: IAtlasAudienceChoice;
+    /// <summary>Rückfrage zu AKey nach AColumn, Kommentar frei, ohne Auswahl.</summary>
+    class function Create(const AKey, AColumn: string): TAtlasBoardMoveAsk; static;
+  end;
+
   /// <summary>Fenster „Atlas-Board“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
   IAtlasBoardWindow = interface
     /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
@@ -334,11 +352,19 @@ type
     procedure Prepare;
     /// <summary>Fenster abmelden und freigeben (Entladen des Moduls).</summary>
     procedure Release;
-    /// <summary>Rückfrage vor dem Verschieben von AKey nach AColumn mit Kommentar und „Nicht mehr fragen“.</summary>
-    function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+    /// <summary>Rückfrage AAsk vor dem Verschieben mit Kommentar und „Nicht mehr fragen“; wer den Kommentar sieht,
+    /// steht danach in AAsk.Audience.</summary>
+    function AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string; out ADontAsk: Boolean): Boolean;
   end;
 
 implementation
+
+class function TAtlasBoardMoveAsk.Create(const AKey, AColumn: string): TAtlasBoardMoveAsk;
+begin
+  Result := Default(TAtlasBoardMoveAsk);
+  Result.Key := AKey;
+  Result.Column := AColumn;
+end;
 
 class function TAtlasBoardRequest.Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
   const ABoardId, ASprintId: string; ATimeoutMs: Integer): TAtlasBoardRequest;
@@ -358,6 +384,7 @@ begin
   Result.Card := ACard;
   Result.Column := AColumn;
   Result.Comment := AComment;
+  Result.Audience := TAtlasCommentAudience.ProjectDefault;
   Result.TimeoutMs := ATimeoutMs;
 end;
 

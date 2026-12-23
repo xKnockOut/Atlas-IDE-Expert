@@ -9,7 +9,7 @@
 ///  - Doku, Changelog-Fragmente, Workflows, Markdown im Wurzelordner, Tools/ außer Tools/Linux/, die gemeinsamen
 ///    Quellen (Atlas.Common, Atlas.Text, Atlas.Windows, Atlas.Linux), Application und Tests: kein Plugin-Package.
 ///  - Alles andere: alle Packages, alle Treffer.
-/// Welche Prüfskripte (Tools/Check-*.ps1) der Aufrufer danach noch ausführen soll, steht in der Tabelle
+/// Welche Prüfskripte (Tools/Check-*) der Aufrufer danach noch ausführen soll, steht in der Tabelle
 /// Tools/CI/check-ci.json: je Skript die Arten von Änderungen, nach denen es nötig ist (TCheckCiKind), dazu
 /// Lösungshinweise je Regel. Erzeugte Dateien (#3855), die ein Pull Request nicht ändern darf, nennt
 /// Tools/CI/generated-files.json (dieselbe Quelle wie Tools/Check-GeneratedUntouched.ps1 und get_generated_files).
@@ -49,7 +49,7 @@ type
   TCheckCiChange = record
     /// <summary>Pfad relativ zur Wurzel des Repositorys, mit "/".</summary>
     Path: string;
-    /// <summary>Neu hinzugekommen (git A oder nicht versioniert).</summary>
+    /// <summary>Unter diesem Pfad neu (git A, umbenannt, kopiert oder nicht versioniert).</summary>
     Added: Boolean;
     /// <summary>Gelöscht; zählt für die Packages, aber für kein Skript.</summary>
     Deleted: Boolean;
@@ -69,16 +69,24 @@ type
     FullPackages: TArray<string>;
     /// <summary>Geänderte Pfade wie in TCheckCiChange.Path.</summary>
     Changed: TArray<string>;
+    /// <summary>Darunter die Units der Plugin-Packages, die es noch gibt.</summary>
+    Units: TArray<string>;
     /// <summary>Zählen in APackage alle Treffer?</summary>
     function CountsAll(const APackage: string): Boolean;
-    /// <summary>Ist APath (wie TCheckCiChange.Path) geändert?</summary>
+    /// <summary>Ist APath (wie TCheckCiChange.Path, Groß- und Kleinschreibung gleich) geändert?</summary>
     function IsChanged(const APath: string): Boolean;
+    /// <summary>Geänderte Units von APackage, die unter den geprüften Dateien AChecked (Pfade wie in Changed) fehlen:
+    /// Sie stehen in keiner Projektdatei, der Prüflauf hat sie nie gesehen.</summary>
+    function Unchecked(const APackage: string; const AChecked: TArray<string>): TArray<string>;
   end;
 
   /// <summary>Ein noch auszuführendes Prüfskript und die Arten von Änderungen, die es verlangen.</summary>
   TCheckCiScript = record
     Script: string;
     Kinds: TCheckCiKinds;
+    /// <summary>Aufruf ab der Wurzel des Repositorys, nach der Endung: pwsh für .ps1, python3 -I für .py (ohne Module
+    /// aus dem Ordner des Skripts), sonst das Skript selbst.</summary>
+    function Command: string;
   end;
 
   /// <summary>Eintrag der Tabelle check-ci.json.</summary>
@@ -154,6 +162,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON;
 
 type
@@ -201,7 +210,37 @@ end;
 
 function TCheckCiScope.IsChanged(const APath: string): Boolean;
 begin
-  Result := Contains(Changed, APath);
+  // Die Projektdatei darf den Namen anders schreiben als git, sonst gälte ein Treffer als fremd.
+  Result := IndexText(APath, Changed) >= 0;
+end;
+
+function TCheckCiScope.Unchecked(const APackage: string; const AChecked: TArray<string>): TArray<string>;
+var
+  mUnit: string;
+begin
+  Result := nil;
+  for mUnit in Units do
+  begin
+    if mUnit.StartsWith('Packages/' + APackage + '/') and (IndexText(mUnit, AChecked) < 0) then
+    begin
+      Result := Result + [mUnit];
+    end;
+  end;
+end;
+
+{ TCheckCiScript }
+
+function TCheckCiScript.Command: string;
+begin
+  Result := Script;
+  if Script.EndsWith('.ps1', True) then
+  begin
+    Result := 'pwsh ' + Script;
+  end
+  else if Script.EndsWith('.py', True) then
+  begin
+    Result := 'python3 -I ' + Script;
+  end;
 end;
 
 { TCheckCiTable }
@@ -287,6 +326,10 @@ begin
       if IsPackageConfig(mChange.Path, mPackage) then
       begin
         Result.FullPackages := Result.FullPackages + [mPackage];
+      end;
+      if not mChange.Deleted and mChange.Path.EndsWith('.pas', True) then
+      begin
+        Result.Units := Result.Units + [mChange.Path];
       end;
     end
     else if not IsNeutral(mChange.Path) and not Result.All then
@@ -409,7 +452,8 @@ begin
   if Result then
   begin
     AChange.Path := mParts[High(mParts)];
-    AChange.Added := mParts[0][1] = 'A';
+    // R und C: Unter dem neuen Pfad gibt es die Datei erst jetzt.
+    AChange.Added := CharInSet(mParts[0][1], ['A', 'C', 'R']);
     AChange.Deleted := mParts[0][1] = 'D';
   end;
 end;

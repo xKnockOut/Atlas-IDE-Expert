@@ -11,11 +11,11 @@
 /// - Ohne Netz zeigt das Fenster den letzten Stand („Stand vom …“, Fetched).
 /// - Nie ein Token: TAtlasTrackerDetails hat keins. Signierte Adressen von
 ///   Anhängen (YouTrack "?sign=…") kommen ohne Abfrageteil auf die Platte.
-/// - Version 2 (#1279): Verknüpfungen mit Art und Zustand; Einträge der
-///   Version 1 gelten als fehlend (ihnen fehlt die Art für den Baum).
-/// - Version 3 (#2455, #2457): Personen mit Bildadresse, Stimmen und
-///   Reaktionen; Bildadressen stehen ungekürzt da (UserJson). Einträge der
-///   Version 2 bleiben lesbar, das Neue ist dort unbekannt.
+/// - Eine ältere Fassung gilt als fehlend: Bis Version 1 fehlt die Art der
+///   Verknüpfungen (#1279), bis Version 3 die Sichtbarkeit (#2436) oder die
+///   Reaktionen der Kommentare (#2457). Ein beschränkter Kommentar sähe sonst
+///   wie einer für alle aus.
+/// - Bildadressen der Personen (#2455) stehen ungekürzt da (UserJson).
 /// Nur im Hauptthread benutzen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueCache;
 
@@ -31,9 +31,9 @@ type
   public const
     cMaxMemory = 50;
     cMaxAgeDays = 7;
-    cVersion = 3;
-    /// <summary>Älteste noch lesbare Version.</summary>
-    cOldestVersion = 2;
+    /// <summary>Fassung der Dateien; ältere werden verworfen. 4: Sichtbarkeit (#2436) und Reaktionen (#2457) der
+    /// Kommentare.</summary>
+    cVersion = 4;
   private type
     TEntry = record
       Details: TAtlasTrackerDetails;
@@ -77,7 +77,9 @@ implementation
 uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Internals.StarJson,
   Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json;
@@ -139,6 +141,26 @@ begin
   end;
 end;
 
+/// <summary>Sichtbarkeit eines beschränkten Kommentars.</summary>
+function VisibilityJson(const AVisibility: TAtlasCommentVisibility): TJSONObject;
+var
+  mGroups: TJSONArray;
+  mGroup: TAtlasCommentGroup;
+  mItem: TJSONObject;
+begin
+  mGroups := TJSONArray.Create;
+  for mGroup in AVisibility.Groups do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('id', mGroup.Id);
+    mItem.AddPair('name', mGroup.Name);
+    mGroups.AddElement(mItem);
+  end;
+  Result := TJSONObject.Create;
+  Result.AddPair('groups', mGroups);
+  Result.AddPair('users', TJsonBuild.Strings(AVisibility.Users));
+end;
+
 function CommentsJson(const AComments: TArray<TAtlasTrackerComment>): TJSONArray;
 var
   mItem: TJSONObject;
@@ -153,6 +175,10 @@ begin
     TAtlasTrackerUserJson.Write(mItem, 'user', mComment.User);
     mItem.AddPair('created', TJsonBuild.IsoTime(mComment.Created));
     mItem.AddPair('text', mComment.Text);
+    if mComment.Visibility.Limited then
+    begin
+      mItem.AddPair('visibility', VisibilityJson(mComment.Visibility));
+    end;
     if Length(mComment.Reactions) > 0 then
     begin
       mItem.AddPair('reactions', ReactionsJson(mComment.Reactions));
@@ -235,6 +261,24 @@ begin
   Result.OnDuplicate := TJsonRead.Flag(mItem, 'onDuplicate');
 end;
 
+/// <summary>Sichtbarkeit aus VisibilityJson; für alle ohne AItem.</summary>
+function VisibilityOf(AItem: TJSONObject): TAtlasCommentVisibility;
+var
+  mGroup: TJSONObject;
+begin
+  Result := Default(TAtlasCommentVisibility);
+  Result.Limited := AItem <> nil;
+  if Result.Limited then
+  begin
+    for mGroup in TJsonRead.Objects(AItem, 'groups') do
+    begin
+      Result.Groups := Result.Groups + [TAtlasCommentGroup.Create(TJsonRead.Text(mGroup, 'id'),
+        TJsonRead.Text(mGroup, 'name'))];
+    end;
+    Result.Users := TJsonRead.Strings(AItem, 'users');
+  end;
+end;
+
 function CommentOf(AItem: TJSONObject): TAtlasTrackerComment;
 begin
   Result := Default(TAtlasTrackerComment);
@@ -244,6 +288,7 @@ begin
   Result.Created := TJsonRead.IsoTime(AItem, 'created', True);
   Result.Text := AItem.GetValue<string>('text', '');
   Result.Reactions := ReactionsOf(AItem);
+  Result.Visibility := VisibilityOf(TJsonRead.Obj(AItem, 'visibility'));
 end;
 
 function CommentsOf(AValue: TJSONValue): TArray<TAtlasTrackerComment>;
@@ -334,12 +379,14 @@ begin
   ADetails.AssigneeUser := TAtlasTrackerUserJson.Read(ARoot, 'assigneeUser');
   ADetails.Votes := VotesOf(ARoot);
   ADetails.Author := ARoot.GetValue<string>('author', '');
+  ADetails.Star := TAtlasStarJson.Read(ARoot, 'star');
   ADetails.Sprint := ARoot.GetValue<string>('sprint', '');
   ADetails.Created := TJsonRead.IsoTime(ARoot, 'created', True);
   ADetails.Updated := TJsonRead.IsoTime(ARoot, 'updated', True);
   ADetails.Description := ARoot.GetValue<string>('description', '');
   ADetails.CommentsLoaded := ARoot.GetValue<Boolean>('commentsLoaded', False);
   ADetails.Fetched := TJsonRead.IsoTime(ARoot, 'fetched', True);
+  ADetails.StarAt := TJsonRead.IsoTime(ARoot, 'starAt', True);
 end;
 
 { TAtlasTrackerIssueCache }
@@ -504,6 +551,7 @@ begin
     TAtlasTrackerUserJson.Write(mRoot, 'assigneeUser', ADetails.AssigneeUser);
     AddVotes(mRoot, ADetails.Votes);
     mRoot.AddPair('author', ADetails.Author);
+    TAtlasStarJson.Add(mRoot, 'star', ADetails.Star);
     mRoot.AddPair('sprint', ADetails.Sprint);
     mRoot.AddPair('labels', TJsonBuild.Strings(ADetails.Labels));
     TAtlasTagJson.Save(mRoot, ADetails.Tags);
@@ -515,6 +563,7 @@ begin
     mRoot.AddPair('attachments', AttachmentsJson(ADetails.Attachments));
     mRoot.AddPair('links', LinksJson(ADetails.Links));
     mRoot.AddPair('fetched', TJsonBuild.IsoTime(ADetails.Fetched));
+    TJsonBuild.AddText(mRoot, 'starAt', TJsonBuild.IsoTime(ADetails.StarAt));
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
@@ -571,7 +620,7 @@ begin
     end;
     mRoot := TJSONObject(mValue);
     mVersion := mRoot.GetValue<Integer>('version', 0);
-    if (mVersion < cOldestVersion) or (mVersion > cVersion) then
+    if mVersion <> cVersion then
     begin
       Exit;
     end;

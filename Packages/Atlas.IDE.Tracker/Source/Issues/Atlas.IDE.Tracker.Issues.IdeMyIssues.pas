@@ -236,7 +236,8 @@ uses
 
 const
   cRowActions: array[TAtlasIssueAction] of TAtlasIssueRowAction = (TAtlasIssueRowAction.Continue,
-    TAtlasIssueRowAction.Dismiss, TAtlasIssueRowAction.Reason, TAtlasIssueRowAction.Review);
+    TAtlasIssueRowAction.Dismiss, TAtlasIssueRowAction.Reason, TAtlasIssueRowAction.Review,
+    TAtlasIssueRowAction.Star);
 
 /// <summary>Bei „Alle Tracker-Projekte“ und „Alle zusammen“: das Projekt der Zeile AIssue gilt für die folgende
 /// Aktion. Steht sie nicht mehr eindeutig in der Liste, eine Meldung und False: Die Aktion träfe sonst das Projekt
@@ -684,6 +685,8 @@ begin
       FServices.Reopened.Dismiss(mProject, AIssue.Key);
     TAtlasIssueRowStep.Reason:
       FServices.Reopened.ShowComment(mProject, AIssue.Key);
+    TAtlasIssueRowStep.Star:
+      FServices.Stars.ToggleRow(mProject, AIssue);
     TAtlasIssueRowStep.Skip:
       ; // Ohne Dienst der wieder geöffneten Issues gibt es keine Marke.
   end;

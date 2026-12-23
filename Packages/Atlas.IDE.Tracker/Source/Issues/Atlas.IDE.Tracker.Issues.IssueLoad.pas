@@ -229,6 +229,7 @@ begin
   AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
   FParts.Locks.Apply(AView, ADetails);
+  FParts.Star.Apply(AView, ADetails);
   mDetails := FParts.Reactions.WithClicks(ADetails);
   AView.ShowDetails(mDetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
@@ -274,13 +275,13 @@ begin
   FParts.Checklists.Prepare(AView, AEntry);
   FParts.Tags.Prepare(AView, AEntry);
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
-  ShowOn(AView, mDetails, FParts.LinkWrites.TakeNotice);
+  ShowOn(AView, ADetails, FParts.LinkWrites.TakeNotice);
   FParts.Comments.UpdateWrite;
   // Zustände der Kennungen im Text (#2645) erst nach dem Issue selbst: nie zwei Abfragen zugleich.
-  FParts.TextLinks.Load(mDetails);
+  FParts.TextLinks.Load(ADetails);
   if mNotice <> '' then
   begin
-    AView.ShowNotice(mNotice);
+    AView.ShowError(mNotice, TAtlasIssueFix.None);
   end;
 end;
 
@@ -338,6 +339,7 @@ var
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
   mComments, mOwn: Boolean;
+  mStarted: TDateTime;
 begin
   // Der Besitzer der Teile hält auch dieses Objekt; die Antwort kommt nur, solange er lebt.
   mKeep := FParts.Context.Keep;
@@ -347,6 +349,8 @@ begin
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
   mOwn := TAtlasSettings.Current.IssuesReactions;
+  // Stand ist der Beginn der Abfrage: Was währenddessen geschrieben wurde (Stern, #2435), kennt die Antwort nicht.
+  mStarted := TAtlasIdeIssueContext.NowUtc;
   FreeAndNil(FThread);
   FThread := TThread.CreateAnonymousThread(
     procedure
@@ -370,6 +374,7 @@ begin
           TAtlasGuard.Log('Issue-Vorschau: Abfrage mit ' + E.ClassName + ' abgebrochen');
         end;
       end;
+      mResult.Fetched := mStarted;
       mTransport := nil;
       if TAtlasShutdown.Signalled then
       begin

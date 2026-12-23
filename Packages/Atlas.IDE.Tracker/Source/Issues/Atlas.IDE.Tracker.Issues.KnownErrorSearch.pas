@@ -316,7 +316,7 @@ begin
     Exit;
   end;
   FServices.Tracking.Sync.SendComment(FContext.ProviderOf(mTarget.Provider), mTarget, AKey,
-    TAtlasKnownErrorSearch.CommentText(AReport, Labels, BranchOf(AReport.Project)),
+    TAtlasTrackerWrite.CommentOnly(TAtlasKnownErrorSearch.CommentText(AReport, Labels, BranchOf(AReport.Project))),
     procedure(const AResult: TAtlasTrackerWriteResult)
     begin
       if AResult.Error = TAtlasCiFetchError.None then

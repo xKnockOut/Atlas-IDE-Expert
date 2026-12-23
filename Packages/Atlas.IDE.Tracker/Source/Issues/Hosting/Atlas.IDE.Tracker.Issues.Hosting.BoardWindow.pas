@@ -62,7 +62,7 @@ type
     /// <inheritdoc/>
     procedure Release;
     /// <inheritdoc/>
-    function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+    function AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string; out ADontAsk: Boolean): Boolean;
   end;
 
 implementation
@@ -315,10 +315,10 @@ begin
   TAtlasIdeBoardWindow.Release;
 end;
 
-function TAtlasBoardWindowView.AskMove(const AKey, AColumn: string; out AComment: string;
+function TAtlasBoardWindowView.AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string;
   out ADontAsk: Boolean): Boolean;
 begin
-  Result := TAtlasBoardMoveDialog.Execute(AKey, AColumn, AComment, ADontAsk);
+  Result := TAtlasBoardMoveDialog.Execute(AAsk, AComment, ADontAsk);
 end;
 
 end.

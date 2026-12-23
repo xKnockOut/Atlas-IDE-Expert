@@ -8,6 +8,7 @@ unit Core.ProjectBuild.Tests;
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Common.Compiler.Contract,
   Core.ProjectBuild,
@@ -38,10 +39,16 @@ type
     FLibrary: string;
     /// <summary>Wie oft der Bau nach dem Abbruchwunsch fragte.</summary>
     FAsked: Integer;
+    /// <summary>Einträge im Protokoll, die die Sperrdatei nennen.</summary>
+    FLogged: TArray<string>;
     /// <summary>Nachgestelltes dcc.</summary>
     function Compile(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <summary>Merkt den Protokolleintrag AText, wenn er die Sperrdatei nennt.</summary>
+    procedure TakeLog(const AText: string);
     /// <summary>Zugang zu dcc, Installation und Einstellungen des Tests.</summary>
     function Host: TProjectBuildHost;
+    /// <summary>Auftrag für das Testprojekt; ACancelled: Abbruchwunsch.</summary>
+    function PlainRequest(const ACancelled: TFunc<Boolean>): TProjectBuildRequest;
     /// <summary>Auftrag für das Testprojekt in der Arbeitskopie „copy“ des Repositorys „repo“, mit den Quelltexten
     /// Src/Lager.pas im Repository und dem Suchpfad ASearchPath.</summary>
     function CopyRequest(const ASearchPath: string): TProjectBuildRequest;
@@ -64,12 +71,18 @@ type
     /// zeigt.</summary>
     [Test]
     procedure StarterEditionIsNotUsable;
-    /// <summary>Keine Installation, andere Plattform oder compiler.backend off: nicht nutzbar, kein Prozess.</summary>
+    /// <summary>Keine Installation, andere Plattform oder compiler.backend off: nicht nutzbar, kein Prozess, auch kein
+    /// Probelauf.</summary>
     [Test]
     procedure WithoutCompilerNothingRuns;
-    /// <summary>Läuft schon ein Bau, wartet der nächste; danach baut er und gibt die Sperre wieder frei.</summary>
+    /// <summary>Läuft schon ein Bau, wartet der nächste und meldet das einmal; danach baut er und gibt die Sperre
+    /// wieder frei.</summary>
     [Test]
     procedure WaitsForRunningBuild;
+    /// <summary>Lässt sich die Sperrdatei nie öffnen, baut er gleich ohne Sperre und meldet den Grund, statt ohne Ende
+    /// zu warten.</summary>
+    [Test]
+    procedure UnusableLockFileDoesNotBlock;
     /// <summary>Abbruch beim Warten: nicht gebaut.</summary>
     [Test]
     procedure CancelWhileWaiting;
@@ -105,12 +118,12 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   System.IOUtils,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.CacheDirectory,
+  Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Projects.Contract,
   Atlas.Tests.FakeTestProject,
@@ -139,6 +152,18 @@ type
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
     /// <summary>Nichts abzubrechen.</summary>
     procedure Cancel;
+  end;
+
+  /// <summary>Protokoll, das jeden Eintrag an eine Routine gibt.</summary>
+  TFakeSink = class(TInterfacedObject, ILogSink)
+  private
+    /// <summary>Bekommt den Text jedes Eintrags.</summary>
+    FOnWrite: TCompilerLineEvent;
+  public
+    /// <summary>Protokoll, das AOnWrite ruft.</summary>
+    constructor Create(const AOnWrite: TCompilerLineEvent);
+    /// <summary>Gibt den Text weiter.</summary>
+    procedure Write(const AEntry: TLogEntry);
   end;
 
   /// <summary>Installation in einem Ordner mit einem Bibliothekspfad.</summary>
@@ -172,6 +197,17 @@ end;
 
 procedure TFakeCompiler.Cancel;
 begin
+end;
+
+constructor TFakeSink.Create(const AOnWrite: TCompilerLineEvent);
+begin
+  inherited Create;
+  FOnWrite := AOnWrite;
+end;
+
+procedure TFakeSink.Write(const AEntry: TLogEntry);
+begin
+  FOnWrite(AEntry.Text);
 end;
 
 constructor TFolderInstallation.Create(const ARoot, ALibrary: string);
@@ -217,6 +253,7 @@ begin
   FLockFile := '';
   FLibrary := '';
   FAsked := 0;
+  FLogged := nil;
 end;
 
 procedure TProjectBuildTests.TearDown;
@@ -229,6 +266,15 @@ begin
   FCalls := nil;
   FLockFile := '';
   FLibrary := '';
+  FLogged := nil;
+end;
+
+procedure TProjectBuildTests.TakeLog(const AText: string);
+begin
+  if (FLockFile <> '') and AText.Contains(FLockFile) then
+  begin
+    FLogged := FLogged + [AText];
+  end;
 end;
 
 function TProjectBuildTests.Compile(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
@@ -251,8 +297,12 @@ end;
 function TProjectBuildTests.Host: TProjectBuildHost;
 var
   mCompile: TCompileFunc;
+  mTake: TCompilerLineEvent;
+  mLogger: TLogger;
+  mSink: ILogSink;
 begin
   mCompile := Compile;
+  mTake := TakeLog;
   Result := Default(TProjectBuildHost);
   Result.NewProcess :=
     function: ICompilerProcess
@@ -278,8 +328,19 @@ begin
         Result.Compiler.Backend := TCompilerBackendSetting.Off;
       end;
     end;
-  Result.Logger := TLogger.Create;
+  mLogger := TLogger.Create;
+  Result.Logger := mLogger;
+  mSink := TFakeSink.Create(mTake);
+  mLogger.AddSink(mSink, TLogLevel.Info);
   Result.LockFile := FLockFile;
+end;
+
+function TProjectBuildTests.PlainRequest(const ACancelled: TFunc<Boolean>): TProjectBuildRequest;
+begin
+  Result := Default(TProjectBuildRequest);
+  Result.Project := TPath.Combine(FFolder, TFakeTestProject.cProject.Replace('/', PathDelim));
+  Result.OutputDir := TPath.Combine(FFolder, 'aus');
+  Result.Cancelled := ACancelled;
 end;
 
 function TProjectBuildTests.Build(const APlatform: string): TMcpCommandLineBuild;
@@ -338,20 +399,39 @@ begin
   FLockFile := TPath.Combine(FFolder, 'bau');
   mOther := TIndexCacheDirectory.TryLock(FLockFile);
   Assert.IsNotNull(mOther);
-  mRequest := Default(TProjectBuildRequest);
-  mRequest.Project := TPath.Combine(FFolder, TFakeTestProject.cProject.Replace('/', PathDelim));
-  mRequest.OutputDir := TPath.Combine(FFolder, 'aus');
-  mRequest.Cancelled :=
+  mRequest := PlainRequest(
     function: Boolean
     begin
       // Der andere Bau endet, während dieser wartet.
       Inc(FAsked);
-      FreeAndNil(mOther);
+      if FAsked > 1 then
+      begin
+        FreeAndNil(mOther);
+      end;
       Result := False;
-    end;
+    end);
   Assert.IsTrue(TProjectBuilds.Run(mRequest, Host).Success);
-  Assert.IsTrue(FAsked > 0);
+  Assert.IsTrue(FAsked > 1);
+  Assert.AreEqual(1, Integer(Length(FLogged)), 'Warten steht einmal im Protokoll');
   Assert.IsFalse(TIndexCacheDirectory.IsLocked(FLockFile), 'Sperre wieder frei');
+end;
+
+procedure TProjectBuildTests.UnusableLockFileDoesNotBlock;
+var
+  mRequest: TProjectBuildRequest;
+begin
+  FLockFile := TPath.Combine(FFolder, 'bau');
+  // Ein Ordner anstelle der Sperrdatei: Öffnen scheitert auf jedem System und bei jedem Versuch.
+  ForceDirectories(FLockFile + TIndexCacheDirectory.cLockExtension);
+  mRequest := PlainRequest(
+    function: Boolean
+    begin
+      // Sonst wartete ein Rückfall ohne Ende.
+      Inc(FAsked);
+      Result := FAsked > 3;
+    end);
+  Assert.IsTrue(TProjectBuilds.Run(mRequest, Host).Success);
+  Assert.AreEqual(1, Integer(Length(FLogged)), 'der Grund steht im Protokoll');
 end;
 
 procedure TProjectBuildTests.CancelWhileWaiting;
@@ -387,7 +467,7 @@ begin
   Assert.IsFalse(Build('').Usable);
   FVersions := nil;
   Assert.IsFalse(Build('').Usable);
-  Assert.IsFalse(string.Join('', FCalls).Contains('Pruefung.dpr'), 'kein Bau');
+  Assert.AreEqual(0, Integer(Length(FCalls)), 'weder Probelauf noch Bau');
 end;
 
 /// <summary>Legt AFolder an, bei AFileName <> '' mit dieser (leeren) Datei; Ergebnis AFolder.</summary>

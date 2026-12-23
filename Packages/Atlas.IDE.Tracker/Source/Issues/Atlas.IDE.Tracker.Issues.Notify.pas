@@ -8,7 +8,8 @@
 /// - Verbindung: Anbieter und Server (ConnectionId); jede Verbindung hat ihren
 ///   eigenen Stand, die Abfrage gilt allen Projekten des Servers.
 /// - Eigene Änderungen (Urheber = angemeldeter Benutzer) entfallen (Foreign).
-/// - Summarize fasst die Änderungen je Issue zu einer Meldung zusammen
+/// - Jede Erwähnung (#2461) ist eine eigene Meldung mit Sprung zu ihrem Kommentar.
+/// - Summarize fasst die übrigen Änderungen je Issue zu einer Meldung zusammen
 ///   (Kommentare mit ihren Urhebern, Zuweisung, letzter Zustand), neueste
 ///   zuerst; der erste neue Kommentar ist der Anker für die Vorschau.
 /// - TAtlasTrackerNotifySchedule: Abstand issues.notify.intervalMinutes
@@ -18,6 +19,11 @@
 ///   erst nach einem Erfolg wieder. Gefragt wird nur bei aktiver IDE
 ///   (UserActive); was beim Aussetzen fällig wurde, kommt beim Zurückkehren
 ///   mit einer Abfrage.
+/// - Erwähnungen, die der Anbieter eigens abfragt (YouTrack), haben ihren
+///   eigenen Stand (MentionsSince); ohne ihn gilt der allgemeine. Kommentare,
+///   die deshalb zweimal kommen können, merkt Told, bis beide Stände vorbei sind.
+/// - Anderer Zugang (Token): Der Anmeldename wird neu gefragt. Gehört er einem anderen Benutzer, beginnt die Verbindung
+///   von vorn (TakeLogin); derselbe macht dort weiter, wo er aufhörte.
 /// - Stand je Verbindung in %LOCALAPPDATA%\Atlas\issues\notify.json (Ordner von
 ///   außen): seit wann, angemeldeter Benutzer, Last-Modified und die Issues
 ///   mit Punkt in „Meine Issues“ (Unseen), bis sie geöffnet wurden. Ohne Stand
@@ -63,6 +69,9 @@ type
     Other: Boolean;
     /// <summary>Mindestens ein Zustandswechsel.</summary>
     StateChanged: Boolean;
+    /// <summary>Erwähnung (#2461): LastComment und LastCommentBy nennen Text und Urheber, Anchor den Kommentar (0 =
+    /// Beschreibung).</summary>
+    Mention: Boolean;
     /// <summary>Erster neuer Kommentar (UTC): dort öffnet die Vorschau; 0 ohne.</summary>
     Anchor: TDateTime;
     /// <summary>Erste Änderung (UTC); mit Time der Zeitraum, den die Meldung zusammenfasst.</summary>
@@ -71,6 +80,9 @@ type
     Time: TDateTime;
     /// <summary>Gleiches Issue (Kennung und Projekt ohne Groß-/Kleinschreibung).</summary>
     function Matches(const AKey, AProject: string): Boolean;
+    /// <summary>Handelt AOther vom selben: gleiches Issue und beide keine Erwähnung oder dieselbe (gleicher
+    /// Kommentar)?</summary>
+    function SameSubject(const AOther: TAtlasTrackerNotice): Boolean;
   end;
 
   /// <summary>Issue mit Punkt in „Meine Issues“, bis es geöffnet wurde.</summary>
@@ -81,22 +93,43 @@ type
     Anchor: TDateTime;
   end;
 
+  /// <summary>Kommentar, der gemeldet ist, aber von der anderen Abfrage noch einmal kommen kann.</summary>
+  TAtlasTrackerTold = record
+    /// <summary>Kennung des Issues.</summary>
+    Key: string;
+    /// <summary>Zeit der Aktivität (UTC); beide Abfragen nennen dieselbe.</summary>
+    Time: TDateTime;
+  end;
+
   /// <summary>Gespeicherter Stand einer Verbindung.</summary>
   TAtlasTrackerNotifyConnection = record
     /// <summary>ConnectionId: "anbieter|server".</summary>
     Id: string;
     /// <summary>Änderungen danach sind neu (UTC).</summary>
     Since: TDateTime;
+    /// <summary>Eigener Stand der Erwähnungen (UTC, #2461); 0 = keiner, es gilt Since.</summary>
+    MentionsSince: TDateTime;
     /// <summary>Anmeldename des angemeldeten Benutzers; '' = noch unbekannt.</summary>
     Me: string;
+    /// <summary>Anmeldename vor dem Wechsel des Zugangs (Token), bis der neue bekannt ist; '' = keiner. Ist es derselbe
+    /// Benutzer, geht es mit dem Stand weiter.</summary>
+    FormerMe: string;
     /// <summary>GitHub: Last-Modified der letzten Antwort.</summary>
     LastModified: string;
     /// <summary>YouTrack: Sprache der Suchbegriffe, mit der die letzte Abfrage gelang ("de", "en"); '' = unbekannt.
     /// </summary>
     Language: string;
     Unseen: TArray<TAtlasTrackerUnseen>;
+    /// <summary>Gemeldete Kommentare nach dem älteren der beiden Stände.</summary>
+    Told: TArray<TAtlasTrackerTold>;
     /// <summary>Verbindung AId mit Änderungen seit ASince.</summary>
     class function Create(const AId: string; ASince: TDateTime): TAtlasTrackerNotifyConnection; static;
+    /// <summary>Anderer Zugang: Der Anmeldename muss neu gefragt werden; der bisherige bleibt zum Vergleich. False,
+    /// wenn keiner bekannt war.</summary>
+    function ForgetLogin: Boolean;
+    /// <summary>Anmeldename AMe ist gefragt ('' = noch unbekannt). True, wenn der Wechsel des Zugangs auch den Benutzer
+    /// gewechselt hat: Dann gilt ab ANow (UTC), und nichts vom alten bleibt.</summary>
+    function TakeLogin(const AMe: string; ANow: TDateTime): Boolean;
     /// <summary>Index des ungesehenen Issues AKey im Projekt AProject; -1 ohne.</summary>
     function IndexOfUnseen(const AKey, AProject: string): Integer;
   end;
@@ -164,19 +197,15 @@ type
     cMaxNotices = 10;
     /// <summary>Höchstens so viele Issues mit Punkt je Verbindung (die ältesten fallen heraus).</summary>
     cMaxUnseen = 50;
-    cScopeAssigned = 'assigned';
-    cScopeAssignedOrCreated = 'assignedOrCreated';
-    cScopeWatched = 'watched';
+    /// <summary>Höchstens so viele gemeldete Kommentare merkt sich eine Verbindung (die ältesten fallen heraus).
+    /// </summary>
+    cMaxTold = 100;
   public
     /// <summary>"anbieter|server" (klein); '' ohne Anbieter oder Server.</summary>
     class function ConnectionId(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Projekt, unter dem die Issues von ATarget Punkte tragen: GitHub "owner/repo" (Kennungen "#12"
     /// gelten je Repository), sonst '' (YouTrack-Kennungen enthalten das Projekt).</summary>
     class function UnseenProject(const ATarget: TAtlasTrackerTarget): string; static;
-    /// <summary>Name des Umfangs AScope für die Einstellungen.</summary>
-    class function ScopeName(AScope: TAtlasTrackerNotifyScope): string; static;
-    /// <summary>Umkehrung von ScopeName (ohne Groß-/Kleinschreibung); AssignedOrCreated für fremde Texte.</summary>
-    class function ScopeOf(const AName: string): TAtlasTrackerNotifyScope; static;
     /// <summary>Abstand in Minuten, mindestens MinInterval.</summary>
     class function Interval(AMinutes: Integer): Integer; static;
     /// <summary>IDE aktiv: nicht minimiert und eine Eingabe in den letzten IdleMinutes.</summary>
@@ -184,7 +213,8 @@ type
     /// <summary>Ohne eigene Änderungen (Urheber = AMe, ohne Groß-/Kleinschreibung); AMe '' lässt alle.</summary>
     class function Foreign(const AChanges: TArray<TAtlasTrackerChange>;
       const AMe: string): TArray<TAtlasTrackerChange>; static;
-    /// <summary>Eine Meldung je Issue, neueste zuerst; höchstens AMax, ARest zählt die übrigen.</summary>
+    /// <summary>Eine Meldung je Issue und eine je Erwähnung, neueste zuerst; höchstens AMax (zuerst fallen die ohne
+    /// Erwähnung weg), ARest zählt die übrigen.</summary>
     class function Summarize(const AChanges: TArray<TAtlasTrackerChange>; AMax: Integer;
       out ARest: Integer): TArray<TAtlasTrackerNotice>; static;
     /// <summary>Nächster Stand: der neueste gesehene Zeitpunkt, nie zurück.</summary>
@@ -214,6 +244,7 @@ implementation
 
 uses
   System.Classes,
+  System.DateUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
   System.JSON,
@@ -233,6 +264,12 @@ begin
   Result := SameText(Key, AKey) and SameText(Project, AProject);
 end;
 
+function TAtlasTrackerNotice.SameSubject(const AOther: TAtlasTrackerNotice): Boolean;
+begin
+  Result := (Mention = AOther.Mention) and Matches(AOther.Key, AOther.Project) and
+    (not Mention or SameDateTime(Anchor, AOther.Anchor));
+end;
+
 { TAtlasTrackerNotifyConnection }
 
 class function TAtlasTrackerNotifyConnection.Create(const AId: string;
@@ -242,6 +279,36 @@ begin
   Result.Id := AId;
   Result.Since := ASince;
   Result.Unseen := nil;
+end;
+
+function TAtlasTrackerNotifyConnection.ForgetLogin: Boolean;
+begin
+  Result := Me <> '';
+  if Result then
+  begin
+    FormerMe := Me;
+    Me := '';
+    LastModified := '';
+  end;
+end;
+
+function TAtlasTrackerNotifyConnection.TakeLogin(const AMe: string; ANow: TDateTime): Boolean;
+var
+  mFresh: TAtlasTrackerNotifyConnection;
+begin
+  Result := (FormerMe <> '') and (AMe <> '') and not SameText(FormerMe, AMe);
+  if Result then
+  begin
+    // Die Sprache gehört zum Server.
+    mFresh := TAtlasTrackerNotifyConnection.Create(Id, ANow);
+    mFresh.Language := Language;
+    Self := mFresh;
+  end;
+  if AMe <> '' then
+  begin
+    FormerMe := '';
+    Me := AMe;
+  end;
 end;
 
 function TAtlasTrackerNotifyConnection.IndexOfUnseen(const AKey, AProject: string): Integer;
@@ -416,34 +483,6 @@ begin
   end;
 end;
 
-class function TAtlasTrackerNotify.ScopeName(AScope: TAtlasTrackerNotifyScope): string;
-begin
-  case AScope of
-    TAtlasTrackerNotifyScope.Assigned:
-      Result := cScopeAssigned;
-    TAtlasTrackerNotifyScope.Watched:
-      Result := cScopeWatched;
-  else
-    Result := cScopeAssignedOrCreated;
-  end;
-end;
-
-class function TAtlasTrackerNotify.ScopeOf(const AName: string): TAtlasTrackerNotifyScope;
-begin
-  if SameText(Trim(AName), cScopeAssigned) then
-  begin
-    Result := TAtlasTrackerNotifyScope.Assigned;
-  end
-  else if SameText(Trim(AName), cScopeWatched) then
-  begin
-    Result := TAtlasTrackerNotifyScope.Watched;
-  end
-  else
-  begin
-    Result := TAtlasTrackerNotifyScope.AssignedOrCreated;
-  end;
-end;
-
 class function TAtlasTrackerNotify.Interval(AMinutes: Integer): Integer;
 begin
   Result := AMinutes;
@@ -502,10 +541,18 @@ begin
       begin
         Result := CompareText(ALeft.Project + '#' + ALeft.Key, ARight.Project + '#' + ARight.Key);
       end;
+      if Result = 0 then
+      begin
+        Result := Ord(ARight.Mention) - Ord(ALeft.Mention);
+      end;
+      if Result = 0 then
+      begin
+        Result := CompareValue(ARight.Anchor, ALeft.Anchor);
+      end;
     end);
 end;
 
-/// <summary>Stelle der Meldung zum Issue von AChange; eine neue, wenn es noch keine gibt.</summary>
+/// <summary>Stelle der Meldung (keine Erwähnung) zum Issue von AChange; eine neue, wenn es noch keine gibt.</summary>
 function NoticeFor(var ANotices: TArray<TAtlasTrackerNotice>; const AChange: TAtlasTrackerChange): Integer;
 var
   mIndex: Integer;
@@ -514,7 +561,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(ANotices) do
   begin
-    if ANotices[mIndex].Matches(AChange.Key, AChange.Project) then
+    if not ANotices[mIndex].Mention and ANotices[mIndex].Matches(AChange.Key, AChange.Project) then
     begin
       Result := mIndex;
     end;
@@ -631,7 +678,94 @@ begin
         ANotice.StateChanged := True;
         ANotice.State := AChange.Value;
       end;
-    TAtlasTrackerChangeKind.Other: ;
+    TAtlasTrackerChangeKind.Description, TAtlasTrackerChangeKind.Other: ;
+  end;
+end;
+
+/// <summary>Steht die Erwähnung AChanges[AIndex] schon davor? Dieselbe Stelle meldet sich nur einmal.</summary>
+function IsRepeated(const AChanges: TArray<TAtlasTrackerChange>; AIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to AIndex - 1 do
+  begin
+    Result := Result or AChanges[mIndex].SameMention(AChanges[AIndex]);
+  end;
+end;
+
+/// <summary>Eigene Meldung zur Erwähnung AChange an ANotices.</summary>
+procedure AddMention(var ANotices: TArray<TAtlasTrackerNotice>; const AChange: TAtlasTrackerChange);
+var
+  mNotice: TAtlasTrackerNotice;
+begin
+  mNotice := Default(TAtlasTrackerNotice);
+  mNotice.Key := AChange.Key;
+  mNotice.Project := AChange.Project;
+  mNotice.Title := AChange.Title;
+  mNotice.Mention := True;
+  mNotice.LastComment := AChange.Text;
+  mNotice.LastCommentBy := AChange.Who;
+  mNotice.LastCommentAt := AChange.Time;
+  mNotice.Anchor := AChange.Anchor;
+  mNotice.Time := AChange.Time;
+  ANotices := ANotices + [mNotice];
+end;
+
+/// <summary>Ohne „geändert“ zu Issues mit einer Erwähnung in ANotices: Die nennt schon den Grund.</summary>
+function WithoutVague(const ANotices: TArray<TAtlasTrackerNotice>): TArray<TAtlasTrackerNotice>;
+var
+  mNotice, mOther: TAtlasTrackerNotice;
+  mKeep: Boolean;
+begin
+  Result := nil;
+  for mNotice in ANotices do
+  begin
+    mKeep := True;
+    if mNotice.Other then
+    begin
+      for mOther in ANotices do
+      begin
+        mKeep := mKeep and not (mOther.Mention and mOther.Matches(mNotice.Key, mNotice.Project));
+      end;
+    end;
+    if mKeep then
+    begin
+      Result := Result + [mNotice];
+    end;
+  end;
+end;
+
+/// <summary>Die ersten AMax aus ANotices (sortiert), Erwähnungen zuerst bedacht; die Reihenfolge bleibt.</summary>
+function Limited(const ANotices: TArray<TAtlasTrackerNotice>; AMax: Integer): TArray<TAtlasTrackerNotice>;
+var
+  mNotice: TAtlasTrackerNotice;
+  mPlain, mMentions: Integer;
+begin
+  mMentions := 0;
+  for mNotice in ANotices do
+  begin
+    if mNotice.Mention then
+    begin
+      Inc(mMentions);
+    end;
+  end;
+  mPlain := Max(0, AMax - mMentions);
+  Result := nil;
+  for mNotice in ANotices do
+  begin
+    if mNotice.Mention then
+    begin
+      if Length(Result) < AMax then
+      begin
+        Result := Result + [mNotice];
+      end;
+    end
+    else if mPlain > 0 then
+    begin
+      Dec(mPlain);
+      Result := Result + [mNotice];
+    end;
   end;
 end;
 
@@ -639,25 +773,32 @@ class function TAtlasTrackerNotify.Summarize(const AChanges: TArray<TAtlasTracke
   out ARest: Integer): TArray<TAtlasTrackerNotice>;
 var
   mSorted: TArray<TAtlasTrackerChange>;
-  mChange: TAtlasTrackerChange;
   mAll: TArray<TAtlasTrackerNotice>;
-  mFound: Integer;
+  mIndex, mFound: Integer;
 begin
   // Älteste zuerst, damit Zustand und Zuständiger am Ende der letzte Stand sind.
   mSorted := Copy(AChanges);
   TArray.Sort<TAtlasTrackerChange>(mSorted, ChangeOrder());
   mAll := nil;
-  for mChange in mSorted do
+  for mIndex := 0 to High(mSorted) do
   begin
-    mFound := NoticeFor(mAll, mChange);
-    ApplyChange(mAll[mFound], mChange);
+    if not mSorted[mIndex].Mention then
+    begin
+      mFound := NoticeFor(mAll, mSorted[mIndex]);
+      ApplyChange(mAll[mFound], mSorted[mIndex]);
+    end
+    else if not IsRepeated(mSorted, mIndex) then
+    begin
+      AddMention(mAll, mSorted[mIndex]);
+    end;
   end;
+  mAll := WithoutVague(mAll);
   TArray.Sort<TAtlasTrackerNotice>(mAll, NoticeOrder());
   ARest := 0;
   if (AMax >= 0) and (Length(mAll) > AMax) then
   begin
     ARest := Length(mAll) - AMax;
-    mAll := Copy(mAll, 0, AMax);
+    mAll := Limited(mAll, AMax);
   end;
   Result := mAll;
 end;
@@ -684,7 +825,8 @@ begin
     if mIndex >= 0 then
     begin
       // Der älteste ungesehene Kommentar bleibt der Anker.
-      if AConnection.Unseen[mIndex].Anchor = 0 then
+      if (mNotice.Anchor > 0) and
+        ((AConnection.Unseen[mIndex].Anchor = 0) or (mNotice.Anchor < AConnection.Unseen[mIndex].Anchor)) then
       begin
         AConnection.Unseen[mIndex].Anchor := mNotice.Anchor;
       end;
@@ -740,6 +882,31 @@ begin
   end;
 end;
 
+/// <summary>Voriger Anmeldename, eigener Stand der Erwähnungen und gemeldete Kommentare von AConnection an AObject;
+/// ohne sie nichts.</summary>
+procedure WriteMentions(AObject: TJSONObject; const AConnection: TAtlasTrackerNotifyConnection);
+var
+  mList: TJSONArray;
+  mEntry: TJSONObject;
+  mTold: TAtlasTrackerTold;
+begin
+  TJsonBuild.AddText(AObject, 'formerMe', AConnection.FormerMe);
+  TJsonBuild.AddText(AObject, 'mentionsSince', TJsonBuild.IsoTime(AConnection.MentionsSince));
+  if Length(AConnection.Told) = 0 then
+  begin
+    Exit;
+  end;
+  mList := TJSONArray.Create;
+  AObject.AddPair('told', mList);
+  for mTold in AConnection.Told do
+  begin
+    mEntry := TJSONObject.Create;
+    mList.AddElement(mEntry);
+    mEntry.AddPair('key', mTold.Key);
+    mEntry.AddPair('time', TJsonBuild.IsoTime(mTold.Time));
+  end;
+end;
+
 class function TAtlasTrackerNotify.ToJson(const AFile: TAtlasTrackerNotifyFile): string;
 var
   mRoot, mObject, mEntry: TJSONObject;
@@ -772,6 +939,7 @@ begin
         mEntry.AddPair('project', mItem.Project);
         mEntry.AddPair('anchor', TJsonBuild.IsoTime(mItem.Anchor));
       end;
+      WriteMentions(mObject, mConnection);
     end;
     Result := mRoot.ToJSON;
   finally
@@ -805,6 +973,31 @@ begin
   end;
 end;
 
+/// <summary>Gemeldete Kommentare einer Verbindung aus "told"; ohne Kennung oder Zeit entfallen sie.</summary>
+procedure ReadTold(AList: TJSONValue; var AConnection: TAtlasTrackerNotifyConnection);
+var
+  mEntry: TJSONValue;
+  mTold: TAtlasTrackerTold;
+begin
+  if not (AList is TJSONArray) then
+  begin
+    Exit;
+  end;
+  for mEntry in TJSONArray(AList) do
+  begin
+    if not (mEntry is TJSONObject) then
+    begin
+      Continue;
+    end;
+    mTold.Key := Trim(TJsonRead.Text(TJSONObject(mEntry), 'key'));
+    mTold.Time := TJsonRead.IsoTime(TJSONObject(mEntry), 'time', True);
+    if (mTold.Key <> '') and (mTold.Time > 0) then
+    begin
+      AConnection.Told := AConnection.Told + [mTold];
+    end;
+  end;
+end;
+
 /// <summary>Verbindung aus einem Element von "connections"; False ohne Kennung oder Zeitpunkt.</summary>
 function ConnectionOf(AItem: TJSONValue; out AConnection: TAtlasTrackerNotifyConnection): Boolean;
 var
@@ -825,6 +1018,9 @@ begin
     AConnection.LastModified := TJsonRead.Text(mObject, 'lastModified');
     AConnection.Language := TJsonRead.Text(mObject, 'language');
     ReadUnseen(mObject.Values['unseen'], AConnection);
+    AConnection.FormerMe := TJsonRead.Text(mObject, 'formerMe');
+    AConnection.MentionsSince := TJsonRead.IsoTime(mObject, 'mentionsSince', True);
+    ReadTold(mObject.Values['told'], AConnection);
   end;
 end;
 

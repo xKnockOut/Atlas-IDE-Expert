@@ -6,13 +6,15 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
-  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Reiter, Kommentarfeld, Hinweise und Entwürfe.
-  /// </summary>
+  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Stern, Auswahl, Reiter, Kommentarfeld,
+  /// Hinweise und Entwürfe.</summary>
   TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
   private
     /// <summary>Gesetzte Schalter.</summary>
@@ -21,6 +23,10 @@ type
     FEvents: TAtlasIssueViewEvents;
     /// <summary>Texte aus AddCommentDraft.</summary>
     FDrafts: string;
+    /// <summary>Auswahl aus BindComment.</summary>
+    FAudience: IAtlasAudienceChoice;
+    /// <summary>Gespeicherter Entwurf des nächsten Issues.</summary>
+    FStoredDraft: string;
     /// <summary>Text im Kommentarfeld.</summary>
     FMemo: string;
     /// <summary>Gebundene Hilfe des Kommentarfelds; nil ohne.</summary>
@@ -32,7 +38,7 @@ type
   public
     /// <summary>Gezeigtes Issue und Sperren; ShowDetails und SetLocks setzen sie.</summary>
     State: TAtlasIssueViewState;
-    /// <summary>Hinweise aus ShowNotice.</summary>
+    /// <summary>Texte aus ShowError.</summary>
     Notices: TArray<string>;
     /// <summary>Teilansichten AParts einsetzen; ohne diesen Aufruf fehlen alle.</summary>
     procedure UseParts(const AParts: TAtlasIssueViewParts);
@@ -46,8 +52,6 @@ type
     /// <inheritdoc/>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
     /// <inheritdoc/>
-    procedure ShowNotice(const AText: string);
-    /// <inheritdoc/>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <inheritdoc/>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
@@ -56,9 +60,11 @@ type
     /// <inheritdoc/>
     procedure CommentDone(const AError: string);
     /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
+    /// <inheritdoc/>
+    function HasCommentText: Boolean;
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
@@ -68,9 +74,9 @@ type
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
     /// <inheritdoc/>
-    procedure SetRules(const ARules: IAtlasIssueViewRules);
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <inheritdoc/>
-    function StatusText: string;
+    procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <inheritdoc/>
     function ActiveTab: TAtlasIssueTab;
     /// <inheritdoc/>
@@ -85,8 +91,14 @@ type
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Texte aus AddCommentDraft, mit „|“ getrennt.</summary>
     property Drafts: string read FDrafts;
-    /// <summary>Text im Kommentarfeld.</summary>
+    /// <summary>Auswahl aus BindComment, wer den Kommentar sieht; nil ohne.</summary>
+    property Audience: IAtlasAudienceChoice read FAudience;
+    /// <summary>Text im Kommentarfeld; leert sich wie im Fenster, wenn er gesendet ist oder ein Feld mit Editor neu
+    /// gebunden wird.</summary>
     property Memo: string read FMemo write FMemo;
+    /// <summary>Gespeicherter Entwurf des nächsten Issues: Ein Feld mit Editor zeigt ihn, sobald es gebunden ist.
+    /// </summary>
+    property StoredDraft: string read FStoredDraft write FStoredDraft;
   end;
 
   /// <summary>Offenes Fenster „Atlas-Issue“ mit festem Inhalt.</summary>
@@ -94,6 +106,8 @@ type
   private
     /// <summary>Der Inhalt.</summary>
     FView: IAtlasIssueView;
+    /// <summary>Meldung des Inhalts aus Prepare; nil ohne und nach dem ersten Zeigen.</summary>
+    FOnView: TProc<IAtlasIssueView>;
   public
     /// <summary>Fenster mit dem Inhalt AView.</summary>
     constructor Create(const AView: IAtlasIssueView);
@@ -142,6 +156,7 @@ procedure TFakeIssueView.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow:
 begin
   State.Details := ADetails;
   State.HasDetails := True;
+  State.Stale := AStale;
 end;
 
 procedure TFakeIssueView.SetAnchor(AAnchor: TDateTime);
@@ -150,11 +165,6 @@ begin
 end;
 
 procedure TFakeIssueView.ShowError(const AText: string; AFix: TAtlasIssueFix);
-begin
-  // ohne Bedeutung für die Steuerung
-end;
-
-procedure TFakeIssueView.ShowNotice(const AText: string);
 begin
   Notices := Notices + [AText];
 end;
@@ -177,9 +187,13 @@ end;
 procedure TFakeIssueView.CommentDone(const AError: string);
 begin
   SetFlag(TAtlasIssueFlag.CommentSending, False);
+  if AError = '' then
+  begin
+    FMemo := '';
+  end;
 end;
 
-procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist);
+procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
 var
   mText: string;
   mSaved: TDateTime;
@@ -194,10 +208,21 @@ begin
     FMemo := '';
   end;
   FAssist := AAssist;
+  FAudience := AAudience;
   if (FAssist <> nil) and FAssist.LoadDraft(mText, mSaved) then
   begin
     FMemo := mText;
   end;
+  if (FAssist <> nil) and (FStoredDraft <> '') then
+  begin
+    FMemo := FStoredDraft;
+    FStoredDraft := '';
+  end;
+end;
+
+function TFakeIssueView.HasCommentText: Boolean;
+begin
+  Result := FMemo <> '';
 end;
 
 procedure TFakeIssueView.AddCommentDraft(const ADraft: string);
@@ -233,18 +258,14 @@ begin
   State.Locks := ALocks;
 end;
 
+procedure TFakeIssueView.SetStar(const AStar: TAtlasTrackerStarState);
+begin
+  State.Star := AStar;
+end;
+
 procedure TFakeIssueView.SetRules(const ARules: IAtlasIssueViewRules);
 begin
   // ohne Bedeutung für die Steuerung
-end;
-
-function TFakeIssueView.StatusText: string;
-begin
-  Result := '';
-  if Notices <> nil then
-  begin
-    Result := Notices[High(Notices)];
-  end;
 end;
 
 function TFakeIssueView.ActiveTab: TAtlasIssueTab;
@@ -295,16 +316,25 @@ end;
 
 procedure TFakeIssueWindow.Prepare(const AOnView: TProc<IAtlasIssueView>);
 begin
-  // Der Inhalt steht fest.
+  FOnView := AOnView;
 end;
 
 procedure TFakeIssueWindow.Release;
 begin
-  // Der Inhalt steht fest.
+  FOnView := nil;
 end;
 
 function TFakeIssueWindow.Show: IAtlasIssueView;
+var
+  mOnView: TProc<IAtlasIssueView>;
 begin
+  // Wie das echte: Das erste Zeigen legt den Inhalt an und meldet ihn.
+  mOnView := FOnView;
+  FOnView := nil;
+  if Assigned(mOnView) then
+  begin
+    mOnView(FView);
+  end;
   Result := FView;
 end;
 

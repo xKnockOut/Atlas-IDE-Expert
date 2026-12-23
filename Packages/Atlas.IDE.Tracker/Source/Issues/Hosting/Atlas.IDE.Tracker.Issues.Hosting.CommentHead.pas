@@ -3,11 +3,10 @@
 /// <remarks>
 /// Kopf über einem Kommentar (#2455), reine VCL ohne Open Tools API:
 ///   (AB) Anna Berger · vor 3 Tg.
-/// - Der Text steht fett in einer Zeile, gedämpft bzw. beim hervorgehobenen Kommentar (#1271) in der Akzentfarbe, und
-///   wird mit „…“ gekürzt.
+/// - Der Text steht fett in einer Zeile und wird mit „…“ gekürzt.
 /// - Den Kreis zeichnet TAtlasAvatarPainter. Bei ausgeschalteten Bildern (issues.avatars) fehlt er samt seinem Platz.
 /// - Trifft ein Bild ein, zeichnet der Kopf nur neu; schaltet jemand die Bilder um, folgt auch die Höhe.
-/// Was im Text und im Tooltip steht, bestimmt der Aufrufer.</remarks>
+/// Was im Text und im Tooltip steht und in welcher Farbe, bestimmt der Aufrufer.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.CommentHead;
 
 interface
@@ -18,6 +17,7 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract;
 
@@ -34,8 +34,8 @@ type
     FText: string;
     /// <summary>Farben; Surface ist die Fläche unter dem Kopf.</summary>
     FColors: TAtlasColors;
-    /// <summary>Hervorgehobener Kommentar.</summary>
-    FMarked: Boolean;
+    /// <summary>Farbe des Texts.</summary>
+    FInk: TAtlasColor;
     /// <summary>Schrift des Texts auf ACanvas setzen.</summary>
     procedure ApplyFont(ACanvas: TCanvas);
     /// <summary>Höhe aus Schrift und Kreis setzen.</summary>
@@ -52,10 +52,10 @@ type
   public
     /// <summary>Leerer Kopf; AOwner gibt ihn frei.</summary>
     constructor Create(AOwner: TComponent); override;
-    /// <summary>Person AUser, Text AText und Tooltip AHint zeigen, auf der Fläche AColors.Surface. AMarked: in der
-    /// Akzentfarbe statt gedämpft.</summary>
+    /// <summary>Person AUser, Text AText in der Farbe AInk und Tooltip AHint zeigen, auf der Fläche AColors.Surface.
+    /// </summary>
     procedure SetHead(const AUser: TAtlasTrackerUser; const AText, AHint: string; const AColors: TAtlasColors;
-      AMarked: Boolean);
+      AInk: TAtlasColor);
     /// <summary>Kopf auf ACanvas zeichnen.</summary>
     procedure DrawHead(ACanvas: TCanvas);
     /// <summary>Quadrat des Kreises; leer bei ausgeschalteten Bildern.</summary>
@@ -66,6 +66,8 @@ type
     property User: TAtlasTrackerUser read FUser;
     /// <summary>Text neben der Person.</summary>
     property Text: string read FText;
+    /// <summary>Farbe des Texts.</summary>
+    property Ink: TAtlasColor read FInk;
     /// <summary>Text für Vorleseprogramme; gezeichnet wird aus Text.</summary>
     property Caption;
   end;
@@ -89,6 +91,7 @@ begin
   inherited Create(AOwner);
   ControlStyle := ControlStyle + [csOpaque] - [csAcceptsControls];
   FColors := TAtlasColors.Light;
+  FInk := FColors.Muted;
   DoubleBuffered := True;
   ShowHint := True;
   Height := ScaleValue(cMarkSize);
@@ -121,12 +124,12 @@ begin
 end;
 
 procedure TAtlasIssueCommentHead.SetHead(const AUser: TAtlasTrackerUser; const AText, AHint: string;
-  const AColors: TAtlasColors; AMarked: Boolean);
+  const AColors: TAtlasColors; AInk: TAtlasColor);
 begin
   FUser := AUser;
   FText := AText;
   FColors := AColors;
-  FMarked := AMarked;
+  FInk := AInk;
   Caption := AText;
   Hint := AHint;
   Fit;
@@ -137,11 +140,7 @@ procedure TAtlasIssueCommentHead.ApplyFont(ACanvas: TCanvas);
 begin
   ACanvas.Font := Font;
   ACanvas.Font.Style := [TFontStyle.fsBold];
-  ACanvas.Font.Color := TColor(FColors.Muted);
-  if FMarked then
-  begin
-    ACanvas.Font.Color := TColor(FColors.Accent);
-  end;
+  ACanvas.Font.Color := TColor(FInk);
 end;
 
 procedure TAtlasIssueCommentHead.Fit;

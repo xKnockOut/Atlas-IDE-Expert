@@ -11,7 +11,7 @@
 /// Katalogname der Regel ohne Konfidenz-Zusatz; die Konfidenz steht in
 /// properties.confidence, die deutsche Meldung des Treffers in properties.detail.
 /// Im JSON steht die Konfidenz ebenso in properties.confidence und zusätzlich
-/// als "confidence" neben "severity" (älteres Feld, bleibt erhalten).
+/// als "confidence" neben "severity" (älteres Feld, bleibt erhalten). Eine nicht lesbare Datei trägt im JSON "error".
 ///
 /// Regeln für SARIF kommen als TFindingRuleInfo (englische Katalogtexte) vom Aufrufer: Die Ausgabe kennt die
 /// Prüfregeln nicht.
@@ -43,6 +43,8 @@ type
     /// <summary>Vollständiger Pfad für SARIF (#95); '' = unbekannt, dann gilt Path.</summary>
     FullPath: string;
     Findings: TArray<TRuleFinding>;
+    /// <summary>Grund, warum die Datei nicht lesbar war und ungeprüft blieb; '' = geprüft.</summary>
+    Error: string;
     /// <summary>Für SARIF (#97): alle Treffer mit Fingerabdrücken und Zustand gegenüber der Baseline, samt der
     /// unveränderten und nicht mehr gefundenen. Leer = SARIF nimmt Findings ohne Fingerabdrücke.</summary>
     Marks: TArray<TBaselineMark>;
@@ -477,7 +479,12 @@ begin
         mBuilder.Append(',');
       end;
       mFirstFile := False;
-      mBuilder.Append('{"path":').Append(TFindingsOutput.JsonString(UriPath(mCheckedFile.Path))).Append(',"findings":[');
+      mBuilder.Append('{"path":').Append(TFindingsOutput.JsonString(UriPath(mCheckedFile.Path)));
+      if mCheckedFile.Error <> '' then
+      begin
+        mBuilder.Append(',"error":').Append(TFindingsOutput.JsonString(mCheckedFile.Error));
+      end;
+      mBuilder.Append(',"findings":[');
       mFirstFinding := True;
       for mFinding in mCheckedFile.Findings do
       begin

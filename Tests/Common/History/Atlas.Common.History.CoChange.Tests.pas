@@ -64,13 +64,25 @@ begin
   Result.Why := AWhy;
 end;
 
+/// <summary>ARules mit fortlaufendem Index, wie der Leser der atlas.json ihn setzt.</summary>
+function Numbered(const ARules: TArray<TCoChangeRule>): TArray<TCoChangeRule>;
+var
+  mIndex: Integer;
+begin
+  Result := Copy(ARules);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].Index := mIndex;
+  end;
+end;
+
 /// <summary>Einstellungen mit ARules und dem Schweregrad ASeverity für co-change-missing ('' = Vorgabe).</summary>
 function SettingsWith(const ARules: TArray<TCoChangeRule>; const ASeverity: string): TServerSettings;
 var
   mRule: TRuleSetting;
 begin
   Result := TServerSettings.Default;
-  Result.CoChange := ARules;
+  Result.CoChange := Numbered(ARules);
   if ASeverity <> '' then
   begin
     mRule := Default(TRuleSetting);
@@ -164,7 +176,7 @@ procedure TCoChangeTests.EachTriggeringFileIsReported;
 var
   mMisses: TArray<TCoChangeMiss>;
 begin
-  mMisses := TCoChange.Misses([Rule('x.md', ['y.md']), Rule('*.pas', ['CHANGELOG.md'])],
+  mMisses := TCoChange.Misses(Numbered([Rule('x.md', ['y.md']), Rule('*.pas', ['CHANGELOG.md'])]),
     Paths(['a.pas', 'b.pas', 'x.md']));
   Assert.AreEqual(3, Integer(Length(mMisses)));
   Assert.AreEqual('x.md', mMisses[0].Path, 'Reihenfolge der Regeln');
@@ -184,7 +196,8 @@ begin
   Assert.IsTrue(mText.Contains('c.pas'), mText);
   Assert.IsTrue(mText.Contains('coChange[0]'), mText);
   Assert.IsTrue(mText.Contains('Skript ausführen'), mText);
-  mText := TCoChange.MessageOf(TCoChange.Misses([Rule('x', ['y']), Rule('a.pas', ['b.pas'])], Paths(['a.pas']))[0]);
+  mText := TCoChange.MessageOf(TCoChange.Misses(Numbered([Rule('x', ['y']), Rule('a.pas', ['b.pas'])]),
+    Paths(['a.pas']))[0]);
   Assert.IsTrue(mText.Contains('coChange[1]'), mText);
 end;
 
@@ -228,6 +241,9 @@ begin
   Assert.AreEqual(Ord(TRuleSeverity.Error), Ord(mFiles[0].Findings[0].Severity));
   Assert.AreEqual(0, Integer(Length(TCoChange.CheckedFiles(SettingsWith([Rule('a.pas', ['b.pas'])], 'off'), mRoot,
     Paths([TPath.Combine(mRoot, 'a.pas')])))), 'Regel aus');
+  Assert.IsFalse(TCoChange.HasRules(SettingsWith([Rule('a.pas', ['b.pas'])], 'off')), 'Regel aus');
+  Assert.IsFalse(TCoChange.HasRules(SettingsWith(nil, '')), 'ohne Regeln');
+  Assert.IsTrue(TCoChange.HasRules(SettingsWith([Rule('a.pas', ['b.pas'])], 'error')));
 end;
 
 procedure TCoChangeTests.NoBaseNoticeNamesTheOptions;

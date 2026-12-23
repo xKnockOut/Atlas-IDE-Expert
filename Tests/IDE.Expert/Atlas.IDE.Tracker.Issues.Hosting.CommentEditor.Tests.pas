@@ -74,6 +74,10 @@ type
     /// <summary>Nur lesend ohne Grund (beim Senden): Tooltip und Textbaustein-Knopf bleiben.</summary>
     [Test]
     procedure ReadOnlyWithoutReasonLooksTheSame;
+    /// <summary>Wer sieht den Kommentar? (#2436): Die Auswahl steht auch am schlichten Feld, dann ohne die übrigen
+    /// Knöpfe, und ruht, solange das Feld gesperrt ist.</summary>
+    [Test]
+    procedure AudienceStandsInTheBar;
   end;
 
 implementation
@@ -86,9 +90,11 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Forms,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
@@ -99,6 +105,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
@@ -719,6 +726,40 @@ begin
     Assert.IsTrue(mEditor.Memo.ReadOnly);
     Assert.AreEqual(mHint, mEditor.Memo.Hint);
     Assert.IsTrue(mEditor.Parts.SnippetButton.Enabled);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.AudienceStandsInTheBar;
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
+  mHost := TForm.CreateNew(nil);
+  try
+    mEditor := NewEditor(mHost);
+    Assert.IsFalse(mEditor.Parts.Audience.Visible, 'ohne Auswahl');
+    mEditor.BindAudience(mChoice);
+    Assert.IsTrue(mEditor.Parts.Audience.Visible);
+    Assert.IsTrue(mEditor.Parts.PreviewButton.Visible);
+    mEditor.Enhanced := False;
+    Assert.IsTrue(mEditor.Parts.Bar.Visible, 'auch am schlichten Feld');
+    Assert.IsTrue(mEditor.Parts.Audience.Visible);
+    Assert.IsFalse(mEditor.Parts.PreviewButton.Visible);
+    Assert.IsFalse(mEditor.Parts.SnippetButton.Visible);
+    mEditor.Commands.Lock(True, '');
+    Assert.IsFalse(mEditor.Parts.Audience.Enabled, 'gesperrt');
+    mEditor.Commands.Lock(False, '');
+    Assert.IsTrue(mEditor.Parts.Audience.Enabled);
+    mEditor.BindAudience(nil);
+    Assert.IsFalse(mEditor.Parts.Bar.Visible, 'leere Leiste');
+    mEditor.Enhanced := True;
+    Assert.IsTrue(mEditor.Parts.Bar.Visible);
+    Assert.IsTrue(mEditor.Parts.SnippetButton.Visible);
+    Assert.IsFalse(mEditor.Parts.Audience.Visible);
   finally
     mHost.Free;
   end;

@@ -88,6 +88,9 @@ type
     /// <summary>Auch nach einem Fehlschlag fällt auf, dass Projekte fehlen.</summary>
     [Test]
     procedure ScriptDyingAfterFailureIsAnAbort;
+    /// <summary>Exit-Code 0, aber ein angekündigtes Projekt ohne Ergebnis: Abbruch statt „alles gebaut“.</summary>
+    [Test]
+    procedure ScriptWithoutAllResultsIsAnAbort;
     /// <summary>Ältere Fassungen des Skripts melden erst am Ende.</summary>
     [Test]
     procedure ScriptWithoutProgressIsRead;
@@ -103,6 +106,9 @@ type
     procedure WithoutPowerShellNamesIt;
     [Test]
     procedure WithoutAnyWayNamesTheReason;
+    /// <summary>Fehlt Delphi ganz, nennt der Grund die Version, nicht Starter Edition oder zweite IDE.</summary>
+    [Test]
+    procedure MissingInstallationIsNamed;
     [Test]
     procedure OtherFilesAreRefused;
     [Test]
@@ -262,6 +268,12 @@ end;
 function OneVersion: TArray<string>;
 begin
   Result := [cVersion];
+end;
+
+/// <summary>Kein Delphi installiert.</summary>
+function NoVersion: TArray<string>;
+begin
+  Result := nil;
 end;
 
 /// <summary>Erzeuger der Installation unter ARoot.</summary>
@@ -710,6 +722,18 @@ begin
   Assert.AreEqual('Prozess beendet', FReport.Error);
 end;
 
+procedure TCoreBackgroundBuildTests.ScriptWithoutAllResultsIsAnAbort;
+begin
+  WantIde;
+  GScene.Script := ['{"projects":["A.dproj","B.dproj"]}', '{"step":{"project":"A.dproj","ok":true,"seconds":4}}'];
+  Run;
+  Assert.IsFalse(FReport.Ok);
+  Assert.Contains(FReport.Error, 'Build-Ide.ps1');
+  GScene.Script := GScene.Script + ['{"step":{"project":"B.dproj","ok":true,"seconds":4}}'];
+  Run;
+  Assert.IsTrue(FReport.Ok, FReport.Error);
+end;
+
 procedure TCoreBackgroundBuildTests.ScriptWithoutProgressIsRead;
 begin
   WantIde;
@@ -763,6 +787,26 @@ begin
   Assert.Contains(FReport.Error, 'Build-Ide.ps1');
   Assert.AreEqual(0, Integer(Length(GScene.Calls)), 'ohne dcc32.exe auch kein Probelauf');
   Assert.Contains(FEmitted, '{"error":');
+end;
+
+procedure TCoreBackgroundBuildTests.MissingInstallationIsNamed;
+begin
+  AddProject('App', '');
+  FRequest.Target := PathOf('App.dproj');
+  FHost.Factories.InstalledVersions := NoVersion;
+  FSettings.DelphiVersion := '23.0';
+  Run;
+  Assert.Contains(FReport.Error, 'Delphi 12');
+  Assert.DoesNotContain(FReport.Error, 'Starter');
+  FRequest.Wish := TTwinWish.Compiler;
+  Run;
+  Assert.Contains(FReport.Error, 'Delphi 12');
+  Assert.DoesNotContain(FReport.Error, 'build.twin.way', 'auch eine zweite IDE gibt es nicht');
+  // Mit abgeschaltetem Compiler bleibt das der Grund.
+  FSettings.Compiler.Backend := TCompilerBackendSetting.Off;
+  Run;
+  Assert.Contains(FReport.Error, 'compiler.backend');
+  Assert.AreEqual(0, Integer(Length(GScene.Calls)));
 end;
 
 procedure TCoreBackgroundBuildTests.OtherFilesAreRefused;

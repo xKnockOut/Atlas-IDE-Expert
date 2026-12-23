@@ -13,6 +13,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
@@ -142,6 +143,8 @@ type
     procedure KeepAlive(const AObject: IInterface);
     /// <summary>Tracker anlegen, der alles richtig beantwortet.</summary>
     procedure NewTracker;
+    /// <summary>Merkt den Anmeldenamen in Me, solange Access derselbe ist wie jetzt.</summary>
+    function KeepLogin: TAtlasIssueFieldsLogin;
     /// <summary>Verbindungen der Steuerung zu diesem Prüfstand.</summary>
     function Hooks: TAtlasIssueFieldsHooks;
     /// <summary>Anbieter und Zugang, wie WithFields, WithPeople und WithToken sie zulassen.</summary>
@@ -173,6 +176,8 @@ type
     Me: string;
     /// <summary>Antwort des Trackers auf die Frage danach; '' = kein Netz.</summary>
     LoginAnswer: string;
+    /// <summary>Stand des Zugangs; ein anderer als vor der Frage: Die Antwort bleibt ungemerkt.</summary>
+    Access: Integer;
     /// <summary>Feld (ID), das von außen gesperrt ist; '' = keins.</summary>
     LockedId: string;
     /// <summary>Antwort auf jede Rückfrage und auf „Kommentar senden“.</summary>
@@ -181,6 +186,10 @@ type
     Comment: string;
     /// <summary>Text, der im letzten Kommentardialog schon stand.</summary>
     Offered: string;
+    /// <summary>Auswahl im letzten Kommentardialog, wer ihn sieht (#2436); nil = keine.</summary>
+    Audience: IAtlasAudienceChoice;
+    /// <summary>Vorgabe jeder neuen Auswahl; '' = für alle.</summary>
+    DefaultGroup: string;
     /// <summary>Was geschieht, während ein Dialog offen ist; nil = nichts.</summary>
     DuringDialog: TProc;
     /// <summary>Gezeigte Dialoge, jeder mit „|“ am Ende.</summary>
@@ -234,6 +243,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract.Files,
@@ -320,6 +330,10 @@ begin
   if AChange.Comment <> '' then
   begin
     Result := Result + ' „' + AChange.Comment + '“';
+    if AChange.Audience.Limited then
+    begin
+      Result := Result + ' für ' + AChange.Audience.Group.Name;
+    end;
   end;
 end;
 
@@ -596,18 +610,43 @@ end;
 procedure TAtlasIssueFieldsBench.AddDialogs(var AHooks: TAtlasIssueFieldsHooks);
 begin
   AHooks.AskComment :=
-    function(const ACaption: string; var AText: string): Boolean
+    function(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AText: string): Boolean
     begin
       Offered := AText;
+      Audience := AAudience;
       OpenDialog(ACaption);
       AText := Comment;
       Result := Agrees;
+    end;
+  AHooks.Audience :=
+    function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
+    begin
+      Result := TAtlasAudienceChoice.Create(
+        function: string
+        begin
+          Result := DefaultGroup;
+        end, nil);
     end;
   AHooks.Confirm :=
     function(AText: string): Boolean
     begin
       OpenDialog(AText);
       Result := Agrees;
+    end;
+end;
+
+function TAtlasIssueFieldsBench.KeepLogin: TAtlasIssueFieldsLogin;
+var
+  mAccess: Integer;
+begin
+  mAccess := Access;
+  Result :=
+    procedure(const ALogin: string)
+    begin
+      if mAccess = Access then
+      begin
+        Me := ALogin;
+      end;
     end;
 end;
 
@@ -649,9 +688,9 @@ begin
       Result := Me;
     end;
   Result.KeepMe :=
-    procedure(const ATarget: TAtlasTrackerTarget; const ALogin: string)
+    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsLogin
     begin
-      Me := ALogin;
+      Result := KeepLogin();
     end;
   if WithDialogs then
   begin

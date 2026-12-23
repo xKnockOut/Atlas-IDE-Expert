@@ -570,7 +570,7 @@ begin
   Assert.IsFalse(ASettings.IssuesNotify, 'Meldungen (#1271) aus');
   Assert.AreEqual(10, ASettings.IssuesNotifyIntervalMinutes);
   Assert.AreEqual(30, ASettings.IssuesNotifyHistoryDays, 'Verlauf der Meldungen (#3743)');
-  Assert.AreEqual('assignedOrCreated', ASettings.IssuesNotifyScope);
+  Assert.AreEqual('assigned,created,mentioned', ASettings.IssuesNotifyScope);
   Assert.IsTrue(ASettings.IssuesAttach, 'Anhängen (#1276) an');
   Assert.AreEqual('', ASettings.IssuesAttachLogFiles);
   Assert.AreEqual(1920, ASettings.IssuesAttachMaxImageWidth);
@@ -729,12 +729,12 @@ begin
   ASettings.IssuesNotifyScope := ' WATCHED ';
   ASettings.Normalize;
   Assert.AreEqual(2, ASettings.IssuesNotifyIntervalMinutes, 'mindestens 2 Minuten');
-  Assert.AreEqual('watched', ASettings.IssuesNotifyScope);
+  Assert.AreEqual('assigned,created,starred,mentioned', ASettings.IssuesNotifyScope, 'Wert bis 2.5');
   ASettings.IssuesNotifyIntervalMinutes := 100000;
   ASettings.IssuesNotifyScope := 'alles';
   ASettings.Normalize;
   Assert.AreEqual(1440, ASettings.IssuesNotifyIntervalMinutes, 'höchstens ein Tag');
-  Assert.AreEqual('assignedOrCreated', ASettings.IssuesNotifyScope);
+  Assert.AreEqual('assigned,created,mentioned', ASettings.IssuesNotifyScope);
   // #2125: Zeitraum 7–365 Tage, „liegt lange“ 1–90 Tage.
   ASettings.IssuesFlowMapDays := 1;
   ASettings.IssuesFlowMapStuckDays := 0;
@@ -865,7 +865,7 @@ begin
   ASettings.IssuesNotify := True;
   ASettings.IssuesNotifyIntervalMinutes := 5;
   ASettings.IssuesNotifyHistoryDays := 7;
-  ASettings.IssuesNotifyScope := 'assigned';
+  ASettings.IssuesNotifyScope := 'starred,mentioned';
   ASettings.IssuesAttach := False;
   ASettings.IssuesAttachLogFiles := '$(ProjectDir)\logs\*.log;C:\Temp\app.log';
   ASettings.IssuesAttachMaxImageWidth := 1280;
@@ -951,7 +951,7 @@ begin
   Assert.IsTrue(ALoaded.IssuesNotify);
   Assert.AreEqual(5, ALoaded.IssuesNotifyIntervalMinutes);
   Assert.AreEqual(7, ALoaded.IssuesNotifyHistoryDays);
-  Assert.AreEqual('assigned', ALoaded.IssuesNotifyScope);
+  Assert.AreEqual('starred,mentioned', ALoaded.IssuesNotifyScope);
   Assert.IsFalse(ALoaded.IssuesAttach);
   Assert.AreEqual('$(ProjectDir)\logs\*.log;C:\Temp\app.log', ALoaded.IssuesAttachLogFiles);
   Assert.AreEqual(1280, ALoaded.IssuesAttachMaxImageWidth);

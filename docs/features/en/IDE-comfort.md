@@ -116,6 +116,8 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - if the tracker refuses, the window shows its reason and the tags stay
   - small chips also in the rows of "My issues" and on the cards of the board
   - a click on a chip narrows "My issues" to this tag (`tag: {Name}` or `label:Name`, in addition to the selected query); on the board it fills the search field
+- "★ Watch" in the toolbar sets the star in YouTrack, "★ Watching" removes it; "My issues" offers "Watch" and "Stop watching" in its context menu (GitHub has no equivalent)
+- Comments with limited visibility carry a lock, the names of the groups or users and a coloured edge (YouTrack)
 - A field bar to change the fields (`issues.preview.fields`), to the right of the content, in a narrow window below the header:
   - YouTrack: all custom fields in the order of the project, followed by boards and project; GitHub: assignees, labels and milestone, the fields of a GitHub project are still missing
   - a click on the value (keyboard: Tab, then Enter) opens the choice: a list of values with a search and "Me" on top for people, check marks for several values, otherwise an input that Atlas checks before writing; Esc discards
@@ -298,12 +300,22 @@ A richer comment editor (`issues.commentEditor`) in the preview and the finish d
 - text snippets with {branch}, {commit}, {issue} and {version} (`issues.commentSnippets`)
 - drafts kept per issue
 
+Visibility of comments (YouTrack): a drop-down with "For everyone" or a group
+
+- at the comment box of the issue window, in "Finish…", "Review…", "With comment…" in the status panel, when moving a card on the board and in "Attach to issue…"
+- in "Attach to issue…" the choice applies to the comment; the files are visible to everyone who can see the issue
+- default per tracker project (`issues.projects`, field `commentVisibility`); a choice lasts until the window closes
+- if the group no longer exists, nothing is sent and the text stays; a limited comment never becomes visible to everyone
+- GitHub has no visibility, so the drop-down is missing there
+
 ### Notifications
 
 Notifications about my issues (`issues.notify`):
 
 - new comments, assignments and state changes in the notification center
 - "Open" jumps to the new comment
+- `issues.notify.scope` says what is reported: assigned to me, created by me, watched (YouTrack), mentioned; several are possible
+- when someone mentions me with `@` in a comment or description there is a separate notification, also for other people's issues; my own mentions and those in code blocks do not count
 - a dot in "My issues" until opened
 - history (#3743, `issues.notify.historyDays`, default 30 days, at most 365): each notification stays as an entry of its own, read or unread, also after a restart of the IDE; "Open" only marks it as read; 0 = only for this session
 

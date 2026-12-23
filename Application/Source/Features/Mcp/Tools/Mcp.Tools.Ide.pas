@@ -51,6 +51,9 @@ type
     /// <summary>Herkunft des Aufrufs (Client und Sitzung); leer ohne Quelle.</summary>
     function Origin: TAtlasAssistantOrigin;
     function IdeWithOpenFile(const AFileName: string): Cardinal;
+    /// <summary>Dateien aus der Liste AKey ("files" ungespeichert, "open" offen) in editor-dirty-&lt;pid&gt;.json je
+    /// laufender IDE.</summary>
+    function EditorFiles(const AKey: string): TArray<string>;
     function RunningIdes: TArray<TMcpIdeEntry>;
     function DebugIde(const ARoot, ATool, AProject: string; const AOpen: TMcpIdeOpen;
       out AProjectFile: string): Cardinal;
@@ -65,6 +68,8 @@ type
     /// <summary>Im Editor der IDE ungespeichert geänderte Dateien: editor-dirty-&lt;pid&gt;.json je laufender
     /// IDE.</summary>
     function EditorDirtyFiles: TArray<string>;
+    /// <summary>In der IDE offene Dateien, gespeichert oder nicht, je laufender IDE.</summary>
+    function EditorOpenFiles: TArray<string>;
     /// <summary>Prozesse der laufenden IDEs mit Atlas-Plugin (editor-dirty-&lt;pid&gt;.json).</summary>
     function RunningIdePids: TArray<Cardinal>;
     /// <summary>Zustand je laufender IDE, deren Modul KI-Assistenten ihn bereitstellt (ide-context-&lt;pid&gt;.json,
@@ -304,9 +309,17 @@ begin
   end;
 end;
 
-/// <summary>Im Editor der IDE ungespeichert geänderte Dateien: editor-dirty-&lt;pid&gt;.json je laufender
-/// IDE.</summary>
 function TMcpIde.EditorDirtyFiles: TArray<string>;
+begin
+  Result := EditorFiles('files');
+end;
+
+function TMcpIde.EditorOpenFiles: TArray<string>;
+begin
+  Result := EditorFiles('open');
+end;
+
+function TMcpIde.EditorFiles(const AKey: string): TArray<string>;
 var
   mFileName, mText: string;
   mJson: TJSONValue;
@@ -331,7 +344,7 @@ begin
       begin
         Continue;
       end;
-      Result := Result + TJsonRead.Strings(TJSONObject(mJson), 'files');
+      Result := Result + TJsonRead.Strings(TJSONObject(mJson), AKey);
     finally
       mJson.Free;
     end;

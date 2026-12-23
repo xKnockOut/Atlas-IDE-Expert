@@ -49,6 +49,16 @@ type
     /// bzw. der Grund der Sperre (#2437), auch mit ausgeschalteten Bildern.</summary>
     [Test]
     procedure HintOverPerson;
+    /// <summary>#2436: Wer den Kommentar sieht, steht zwischen Kommentar und „Nicht mehr fragen“.</summary>
+    [Test]
+    procedure MoveDialogOffersAudience;
+    /// <summary>Die Knöpfe stehen unter allen Zeilen, mit und ohne Klappliste.</summary>
+    [Test]
+    procedure MoveDialogButtonsAreLast;
+    /// <summary>Ohne „Kommentieren“ (#2437) lässt sich der Kommentar nicht schreiben, der Grund steht als Hinweis
+    /// daran, die Sichtbarkeit fehlt; verschieben geht weiter.</summary>
+    [Test]
+    procedure MoveDialogLocksComment;
   end;
 
   /// <summary>Karten ohne Recht im Tracker (#2437): kein Ziehen, Tooltip, Statuszeile und Kontextmenü mit Grund; ohne
@@ -210,6 +220,7 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Style.Palette,
   Atlas.Tests.MenuItems,
   Atlas.IDE.Tracker.Issues.Board,
@@ -219,6 +230,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.VersionRows,
   Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
@@ -373,7 +386,7 @@ procedure TAtlasBoardFrameTests.MoveDialogTexts;
 var
   mDialog: TAtlasBoardMoveDialog;
 begin
-  mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, 'ATL-123', 'Zur Prüfung');
+  mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung'));
   try
     Assert.AreEqual(TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardMoveQuestion, ['ATL-123', 'Zur Prüfung']),
       mDialog.QuestionLabel.Caption);
@@ -382,6 +395,85 @@ begin
     Assert.AreEqual('', mDialog.Comment);
     mDialog.CommentMemo.Text := 'Bitte prüfen.' + sLineBreak + sLineBreak;
     Assert.AreEqual('Bitte prüfen.', mDialog.Comment, 'ohne Leerzeilen am Ende');
+    Assert.IsNull(mDialog.AudiencePicker, 'keine Auswahl (#2436)');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasBoardFrameTests.MoveDialogOffersAudience;
+var
+  mDialog: TAtlasBoardMoveDialog;
+  mAsk: TAtlasBoardMoveAsk;
+  mAudience: IAtlasAudienceChoice;
+  mRow: TWinControl;
+begin
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
+  mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
+  mAsk.Audience := mAudience;
+  mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, mAsk);
+  try
+    Assert.IsTrue(mDialog.AudiencePicker.Source = mAudience);
+    mRow := mDialog.AudiencePicker.Parent;
+    Assert.IsTrue(mRow.Top >= mDialog.CommentMemo.Top + mDialog.CommentMemo.Height, 'unter dem Kommentar');
+    Assert.IsTrue(mDialog.DontAskCheck.Top >= mRow.Top + mRow.Height, 'über „Nicht mehr fragen“');
+    Assert.IsTrue(mDialog.ClientHeight >= mDialog.MoveButton.Parent.Top + mDialog.MoveButton.Parent.Height,
+      'der Dialog wächst mit');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasBoardFrameTests.MoveDialogButtonsAreLast;
+var
+  mAsk: TAtlasBoardMoveAsk;
+
+  procedure CheckRows(const ACase: string);
+  var
+    mDialog: TAtlasBoardMoveDialog;
+    mCheck: TControl;
+  begin
+    mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, mAsk);
+    try
+      mCheck := mDialog.DontAskCheck;
+      Assert.IsTrue(mCheck.Top >= mDialog.CommentMemo.Top + mDialog.CommentMemo.Height, ACase + ': Kästchen');
+      Assert.IsTrue(mDialog.MoveButton.Parent.Top >= mCheck.Top + mCheck.Height, ACase + ': Knöpfe zuletzt');
+    finally
+      mDialog.Free;
+    end;
+  end;
+
+begin
+  mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
+  CheckRows('ohne Auswahl');
+  mAsk.Audience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
+  CheckRows('mit Auswahl');
+end;
+
+procedure TAtlasBoardFrameTests.MoveDialogLocksComment;
+const
+  cReason = 'Kein Recht „Kommentieren“ in ATL';
+var
+  mDialog: TAtlasBoardMoveDialog;
+  mAsk: TAtlasBoardMoveAsk;
+begin
+  mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
+  mAsk.CommentLock := cReason;
+  mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, mAsk);
+  try
+    Assert.IsTrue(mDialog.CommentMemo.ReadOnly);
+    Assert.AreEqual(cReason, mDialog.CommentMemo.Hint);
+    Assert.IsTrue(mDialog.CommentMemo.ShowHint);
+    Assert.StartsWith('🔒 ', mDialog.CommentLabel.Caption);
+    Assert.IsTrue(mDialog.ActiveControl = mDialog.MoveButton, 'Fokus nicht im gesperrten Feld');
+    Assert.IsTrue(mDialog.MoveButton.Enabled);
+  finally
+    mDialog.Free;
+  end;
+  mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung'));
+  try
+    Assert.IsFalse(mDialog.CommentMemo.ReadOnly);
+    Assert.IsTrue(mDialog.ActiveControl = mDialog.CommentMemo);
   finally
     mDialog.Free;
   end;

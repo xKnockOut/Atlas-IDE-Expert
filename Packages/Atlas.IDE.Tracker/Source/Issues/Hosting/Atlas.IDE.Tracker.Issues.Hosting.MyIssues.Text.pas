@@ -153,8 +153,9 @@ type
     class function ReasonText(const AReopen: TAtlasTrackerReopen; ANowUtc: TDateTime): string; static;
     /// <summary>Jetzt in UTC, für ReasonText.</summary>
     class function NowUtc: TDateTime; static;
-    /// <summary>„Weiterarbeiten auf issue/ATL-2052“; ohne gemerkten Branch „Weiterarbeiten“.</summary>
-    class function ContinueText(const AReopen: TAtlasTrackerReopen): string; static;
+    /// <summary>„Weiterarbeiten auf issue/ATL-2052“; ohne gemerkten Branch „Weiterarbeiten“, mit dem Grund ALock einer
+    /// Sperre davor das Schloss.</summary>
+    class function ContinueText(const AReopen: TAtlasTrackerReopen; const ALock: string): string; static;
   end;
 
 implementation
@@ -823,7 +824,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerIssuesText.ContinueText(const AReopen: TAtlasTrackerReopen): string;
+class function TAtlasTrackerIssuesText.ContinueText(const AReopen: TAtlasTrackerReopen; const ALock: string): string;
 begin
   if AReopen.Branch <> '' then
   begin
@@ -833,6 +834,7 @@ begin
   begin
     Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesContinue);
   end;
+  Result := TAtlasControlLocks.LockedCaption(Result, ALock);
 end;
 
 end.

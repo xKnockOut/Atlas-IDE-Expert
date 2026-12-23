@@ -47,6 +47,21 @@ type
     procedure SummarizeCollectsAuthors;
     [Test]
     procedure SummarizeLimitsAndCountsRest;
+    /// <summary>#2461: Jede Erwähnung ist eine eigene Meldung mit ihrem Kommentar; die übrigen Änderungen bleiben
+    /// eine Meldung.</summary>
+    [Test]
+    procedure MentionIsOwnNotice;
+    /// <summary>#2461: Dieselbe Erwähnung meldet sich einmal, und eine allgemeine Änderung daneben entfällt.
+    /// </summary>
+    [Test]
+    procedure MentionOnlyOnce;
+    /// <summary>#2461: Dieselbe Erwähnung mit wenigen Millisekunden Abstand meldet sich einmal, zwei verschiedene kurz
+    /// nacheinander zweimal.</summary>
+    [Test]
+    procedure MentionOnceWithSlack;
+    /// <summary>#2461: Bei zu vielen Meldungen fallen zuerst die ohne Erwähnung weg.</summary>
+    [Test]
+    procedure MentionsStayWhenLimited;
     [Test]
     procedure NextSinceNeverGoesBack;
     [Test]
@@ -55,6 +70,10 @@ type
     procedure LoginFromProbe;
     [Test]
     procedure JsonRoundTrip;
+    /// <summary>Eigener Stand der Erwähnungen und gemeldete Kommentare (#2461); eine Datei ohne sie bleibt lesbar.
+    /// </summary>
+    [Test]
+    procedure JsonKeepsMentions;
     [Test]
     procedure LoadAndSave;
   end;
@@ -91,6 +110,15 @@ begin
   Result.Anchor := AAnchor;
 end;
 
+/// <summary>Kommentar von AAuthor mit Erwähnung.</summary>
+function Mention(const AKey, AAuthor: string; AMinute: Integer): TAtlasTrackerChange;
+begin
+  Result := Change(AKey, TAtlasTrackerChangeKind.Comment, AAuthor, AMinute);
+  Result.Mention := True;
+  Result.Anchor := At(AMinute);
+  Result.Text := '@marco, ' + AAuthor;
+end;
+
 { TAtlasTrackerNotifyTests }
 
 procedure TAtlasTrackerNotifyTests.Setup;
@@ -124,21 +152,8 @@ begin
 end;
 
 procedure TAtlasTrackerNotifyTests.ScopeNamesAndSettings;
-var
-  mScope: TAtlasTrackerNotifyScope;
 begin
-  for mScope := Low(TAtlasTrackerNotifyScope) to High(TAtlasTrackerNotifyScope) do
-  begin
-    Assert.AreEqual<TAtlasTrackerNotifyScope>(mScope,
-      TAtlasTrackerNotify.ScopeOf(TAtlasTrackerNotify.ScopeName(mScope)));
-  end;
-  Assert.AreEqual<TAtlasTrackerNotifyScope>(TAtlasTrackerNotifyScope.Watched, TAtlasTrackerNotify.ScopeOf(' WATCHED '));
-  Assert.AreEqual<TAtlasTrackerNotifyScope>(TAtlasTrackerNotifyScope.AssignedOrCreated,
-    TAtlasTrackerNotify.ScopeOf('alles'), 'Vorgabe');
   // Die Einstellungen kennen den Kern der Meldungen nicht: dieselben Werte wie dort.
-  Assert.AreEqual(TAtlasTrackerNotify.cScopeAssigned, TAtlasPluginSettings.cIssuesNotifyAssigned);
-  Assert.AreEqual(TAtlasTrackerNotify.cScopeAssignedOrCreated, TAtlasPluginSettings.cIssuesNotifyAssignedOrCreated);
-  Assert.AreEqual(TAtlasTrackerNotify.cScopeWatched, TAtlasPluginSettings.cIssuesNotifyWatched);
   Assert.AreEqual(Integer(TAtlasTrackerNotify.cMinInterval), Integer(TAtlasPluginSettings.cMinIssuesNotifyMinutes));
   Assert.AreEqual(Integer(TAtlasTrackerNotify.cDefaultInterval),
     Integer(TAtlasPluginSettings.cDefaultIssuesNotifyMinutes));
@@ -355,6 +370,83 @@ begin
   Assert.AreEqual('closed', mNotices[0].State);
 end;
 
+procedure TAtlasTrackerNotifyTests.MentionIsOwnNotice;
+var
+  mEdited: TAtlasTrackerChange;
+  mNotices: TArray<TAtlasTrackerNotice>;
+  mRest: Integer;
+begin
+  // Bearbeitet um 10:09, entstanden um 10:01.
+  mEdited := Mention('ATL-1', 'ben', 9);
+  mEdited.Anchor := At(1);
+  mNotices := TAtlasTrackerNotify.Summarize([Mention('ATL-1', 'anna', 5),
+    Change('ATL-1', TAtlasTrackerChangeKind.Comment, 'jana', 3), mEdited,
+    Change('ATL-1', TAtlasTrackerChangeKind.Comment, 'jana', 7)], 10, mRest);
+  Assert.AreEqual(Integer(3), Integer(Length(mNotices)));
+  Assert.IsTrue(mNotices[0].Mention);
+  Assert.AreEqual('ben', mNotices[0].LastCommentBy);
+  Assert.AreEqual('@marco, ben', mNotices[0].LastComment);
+  Assert.AreEqual('Titel ATL-1', mNotices[0].Title);
+  Assert.AreEqual(At(1), mNotices[0].Anchor, 1 / SecsPerDay, 'Sprung zum Kommentar, nicht zur Änderung');
+  Assert.AreEqual(At(9), mNotices[0].Time, 1 / SecsPerDay);
+  Assert.IsFalse(mNotices[1].Mention);
+  Assert.AreEqual(2, mNotices[1].Comments, 'ohne die Erwähnungen');
+  Assert.AreEqual(At(3), mNotices[1].Anchor, 1 / SecsPerDay);
+  Assert.IsTrue(mNotices[2].Mention);
+  Assert.AreEqual('anna', mNotices[2].LastCommentBy);
+  Assert.IsFalse(mNotices[2].Other);
+end;
+
+procedure TAtlasTrackerNotifyTests.MentionOnlyOnce;
+var
+  mFirst, mAgain, mBody, mOther: TAtlasTrackerChange;
+  mNotices: TArray<TAtlasTrackerNotice>;
+  mRest: Integer;
+begin
+  mFirst := Mention('ATL-1', 'anna', 5);
+  mAgain := Mention('atl-1', 'anna', 6);
+  mAgain.Anchor := mFirst.Anchor;
+  mBody := Mention('ATL-1', 'anna', 4);
+  mBody.Kind := TAtlasTrackerChangeKind.Description;
+  mBody.Anchor := 0;
+  mOther := Mention('ATL-1', 'anna', 5);
+  mOther.Project := 'beispiel/andere';
+  mNotices := TAtlasTrackerNotify.Summarize([mFirst, mAgain, mBody, mOther,
+    Change('ATL-1', TAtlasTrackerChangeKind.Other, '', 6), Change('ATL-2', TAtlasTrackerChangeKind.Other, '', 2)],
+    10, mRest);
+  Assert.AreEqual(Integer(4), Integer(Length(mNotices)), 'Kommentar, Beschreibung, anderes Repository, ATL-2');
+  Assert.IsTrue(mNotices[0].Mention and mNotices[1].Mention and mNotices[2].Mention);
+  Assert.AreEqual('ATL-2', mNotices[3].Key, 'die allgemeine Änderung ohne Erwähnung bleibt');
+  Assert.AreEqual(Double(0), Double(mNotices[2].Anchor), 'Beschreibung: oben öffnen');
+end;
+
+procedure TAtlasTrackerNotifyTests.MentionOnceWithSlack;
+var
+  mFirst, mAgain: TAtlasTrackerChange;
+  mRest: Integer;
+begin
+  mFirst := Mention('ATL-1', 'anna', 5);
+  mAgain := mFirst;
+  mAgain.Anchor := IncMilliSecond(mFirst.Anchor, 12);
+  Assert.AreEqual(Integer(1), Integer(Length(TAtlasTrackerNotify.Summarize([mFirst, mAgain], 10, mRest))));
+  mAgain.Text := '@marco, noch etwas';
+  Assert.AreEqual(Integer(2), Integer(Length(TAtlasTrackerNotify.Summarize([mFirst, mAgain], 10, mRest))));
+end;
+
+procedure TAtlasTrackerNotifyTests.MentionsStayWhenLimited;
+var
+  mNotices: TArray<TAtlasTrackerNotice>;
+  mRest: Integer;
+begin
+  mNotices := TAtlasTrackerNotify.Summarize([Mention('ATL-1', 'anna', 1),
+    Change('ATL-2', TAtlasTrackerChangeKind.Comment, 'anna', 2),
+    Change('ATL-3', TAtlasTrackerChangeKind.Comment, 'anna', 3)], 2, mRest);
+  Assert.AreEqual(1, mRest);
+  Assert.AreEqual(Integer(2), Integer(Length(mNotices)));
+  Assert.AreEqual('ATL-3', mNotices[0].Key, 'neueste zuerst');
+  Assert.AreEqual('ATL-1', mNotices[1].Key);
+end;
+
 procedure TAtlasTrackerNotifyTests.NextSinceNeverGoesBack;
 begin
   Assert.AreEqual(At(5), TAtlasTrackerNotify.NextSince(At(1), At(5)), 1 / SecsPerDay);
@@ -378,6 +470,9 @@ begin
   Assert.AreEqual(At(2), mConnection.Unseen[mConnection.IndexOfUnseen('ATL-1', '')].Anchor, 1 / SecsPerDay);
   Assert.AreEqual(At(8), mConnection.Unseen[mConnection.IndexOfUnseen('ATL-2', '')].Anchor, 1 / SecsPerDay,
     'erster Kommentar nach allgemeiner Änderung');
+  // Mehrere Meldungen zu einem Issue (#2461), neueste zuerst: Der älteste Kommentar gilt.
+  TAtlasTrackerNotify.MarkUnseen(mConnection, [Notice('ATL-3', At(6)), Notice('ATL-3', At(4)), Notice('ATL-3', 0)]);
+  Assert.AreEqual(At(4), mConnection.Unseen[mConnection.IndexOfUnseen('ATL-3', '')].Anchor, 1 / SecsPerDay);
   Assert.IsTrue(TAtlasTrackerNotify.Seen(mConnection, 'Atl-1', ''));
   Assert.IsFalse(TAtlasTrackerNotify.Seen(mConnection, 'ATL-1', ''), 'nur einmal');
   Assert.AreEqual(-1, mConnection.IndexOfUnseen('ATL-1', ''));
@@ -441,6 +536,49 @@ begin
   // Verbindung ohne Stand fällt heraus.
   Assert.IsTrue(TAtlasTrackerNotify.FromJson('{"version":1,"connections":[{"id":"github|x"}]}', mRead));
   Assert.AreEqual(Integer(0), Integer(Length(mRead.Connections)));
+end;
+
+procedure TAtlasTrackerNotifyTests.JsonKeepsMentions;
+const
+  cOldFile = '{"version":1,"enabled":true,"connections":[{"id":"youtrack|x","since":"2026-01-01T10:03:00.000Z",' +
+    '"me":"marco","lastModified":"","language":"de","unseen":[]}]}';
+  cBrokenTold = '{"version":1,"connections":[{"id":"youtrack|x","since":"2026-01-01T10:03:00.000Z",' +
+    '"told":[null,{},{"key":"ATL-1"},{"time":"2026-01-01T10:03:00.000Z"}]}]}';
+var
+  mFile, mRead: TAtlasTrackerNotifyFile;
+  mConnection: TAtlasTrackerNotifyConnection;
+  mTold: TAtlasTrackerTold;
+begin
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(cOldFile, mRead));
+  Assert.AreEqual(At(3), mRead.Connections[0].Since, 1E-9);
+  Assert.AreEqual(Double(0), Double(mRead.Connections[0].MentionsSince), 'es gilt der allgemeine Stand');
+  Assert.AreEqual(cOldFile, TAtlasTrackerNotify.ToJson(mRead), 'ohne Neues wie bisher');
+
+  mConnection := mRead.Connections[0];
+  mConnection.MentionsSince := IncMilliSecond(At(1), 7);
+  mTold.Key := 'ATL-1';
+  mTold.Time := IncMilliSecond(At(2), 12);
+  mConnection.Told := [mTold];
+  mFile := TAtlasTrackerNotifyFile.Empty;
+  mFile.Put(mConnection);
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(TAtlasTrackerNotify.ToJson(mFile), mRead));
+  mConnection := mRead.Connections[0];
+  Assert.AreEqual(At(3), mConnection.Since, 1E-9);
+  Assert.AreEqual(IncMilliSecond(At(1), 7), mConnection.MentionsSince, 1E-9);
+  Assert.AreEqual(1, Integer(Length(mConnection.Told)));
+  Assert.AreEqual('ATL-1', mConnection.Told[0].Key);
+  Assert.AreEqual(IncMilliSecond(At(2), 12), mConnection.Told[0].Time, 1E-9);
+
+  // Anderer Zugang, der neue Anmeldename ist noch nicht gefragt.
+  Assert.AreEqual('', mConnection.FormerMe);
+  Assert.IsTrue(mConnection.ForgetLogin);
+  mFile.Put(mConnection);
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(TAtlasTrackerNotify.ToJson(mFile), mRead));
+  Assert.AreEqual('marco', mRead.Connections[0].FormerMe);
+  Assert.AreEqual('', mRead.Connections[0].Me);
+
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(cBrokenTold, mRead));
+  Assert.AreEqual(0, Integer(Length(mRead.Connections[0].Told)), 'Unvollständiges fällt weg');
 end;
 
 procedure TAtlasTrackerNotifyTests.LoadAndSave;

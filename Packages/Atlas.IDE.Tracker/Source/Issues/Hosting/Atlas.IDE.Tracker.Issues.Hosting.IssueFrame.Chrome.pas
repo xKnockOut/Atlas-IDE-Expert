@@ -2,8 +2,8 @@
 /// Reiter.</summary>
 /// <remarks>
 /// Feste Steuerelemente des Fensters „Atlas-Issue“ (#1264), die über jedem Issue gleich bleiben:
-///   Werkzeugleiste [◀] [▶] [Beginnen] [Beenden …] [Prüfen …] [Im Browser öffnen] [Kennung kopieren] [Anhängen …]
-///   [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
+///   Werkzeugleiste [◀] [▶] [Beginnen] [Beenden …] [Prüfen …] [Im Browser öffnen] [★ Beobachten] [Kennung kopieren]
+///   [Anhängen …] [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
 ///   Ladeleiste und Statuszeile (Stand, Fehler mit Knopf zum Beheben, „Wird gespeichert …“);
 ///   Kommentarfeld unten (#1266, #1278);
 ///   Reiter „Details“ (Bildlauf des Inhalts, daneben oder darin die Feldleiste, #2434), „Entwicklung“ (#1269) und
@@ -31,6 +31,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.ControlLocks;
 
@@ -42,6 +43,8 @@ type
     Flags: TAtlasIssueFlags;
     /// <summary>Gründe der Sperren mangels Recht (#2437).</summary>
     Locks: TAtlasIssueLocks;
+    /// <summary>Stern des gezeigten Issues (#2435).</summary>
+    Star: TAtlasTrackerStarState;
     /// <summary>Sperrt Knöpfe mit Schloss und Grund.</summary>
     Controls: TAtlasControlLocks;
   end;
@@ -67,8 +70,6 @@ type
     procedure AddToolbar;
     /// <summary>Fortschritt und Statuszeile anlegen.</summary>
     procedure AddStatus;
-    /// <summary>Beschriftung ACaption im Kommentarfeld mit Ausrichtung AAlign anlegen.</summary>
-    function AddCommentLabel(AAlign: TAlign; const ACaption: string): TLabel;
     /// <summary>Kommentarfeld anlegen.</summary>
     procedure AddCommentPanel;
     /// <summary>Reiter anlegen.</summary>
@@ -90,6 +91,8 @@ type
     procedure UpdateButtons(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
     /// <summary>Sperren mangels Recht (#2437) übernehmen und zeigen; ohne Grund wieder freigeben.</summary>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
+    /// <summary>Stern (#2435) übernehmen: Der Knopf nennt den Stand; ohne Available fehlt er.</summary>
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <summary>Statuszeile mit AText ohne Knopf zeigen.</summary>
     procedure ShowStatusLine(const AText: string; AVisible: Boolean);
     /// <summary>Fehler bzw. Hinweis mit Knopf zum Beheben (TAtlasIssueFix.None: ohne Knopf).</summary>
@@ -124,8 +127,6 @@ type
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
-    /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
-    function StatusText: string;
     /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasIssueFrameParts read FParts;
     /// <summary>Was der Knopf der Statuszeile beheben soll.</summary>
@@ -196,6 +197,12 @@ begin
     end);
   mBars.EndGroup;
   mBars.AddControl('browse', AChrome.FParts.Browse);
+  mBars.AddControl('star', AChrome.FParts.Star);
+  mBars.SetAvailable('star',
+    function: Boolean
+    begin
+      Result := AChrome.FBarState.HasDetails and AChrome.FBarState.Star.Available;
+    end);
   mBars.AddControl('copyKey', AChrome.FParts.CopyKey);
   mBars.AddControl('attach', AChrome.FParts.Attach);
   mBars.SetAvailable('attach',
@@ -283,8 +290,8 @@ begin
   FFrame.PopupMenu := FParts.Menu;
 end;
 
-/// <summary>Werkzeugleiste: Zurück, Vor, Beginnen, Beenden, Prüfen, Browser, Kennung, Anhängen, Zusammenfassen,
-/// Aktualisieren.</summary>
+/// <summary>Werkzeugleiste: Zurück, Vor, Beginnen, Beenden, Prüfen, Browser, Beobachten, Kennung, Anhängen,
+/// Zusammenfassen, Aktualisieren.</summary>
 procedure TAtlasIssueChrome.AddToolbar;
 begin
   FParts.Tools := TFlowPanel.Create(FFrame);
@@ -309,6 +316,9 @@ begin
     TAtlasIssueTool.Review);
   FParts.Review.Visible := False;
   FParts.Browse := AddTool(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewBrowse), TAtlasIssueTool.Browse);
+  FParts.Star := AddHintedTool(TAtlasIssueTextId.IssuePreviewStar, TAtlasIssueTextId.IssuePreviewStarHint,
+    TAtlasIssueTool.Star);
+  FParts.Star.Visible := False;
   FParts.CopyKey := AddTool(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCopyKey),
     TAtlasIssueTool.CopyKey);
   FParts.Attach := AddHintedTool(TAtlasIssueTextId.IssuePreviewAttach, TAtlasIssueTextId.IssuePreviewAttachHint,
@@ -356,10 +366,11 @@ begin
   FParts.StatusLabel.EllipsisPosition := epEndEllipsis;
 end;
 
-function TAtlasIssueChrome.AddCommentLabel(AAlign: TAlign; const ACaption: string): TLabel;
+/// <summary>Beschriftung ACaption in APanel mit Ausrichtung AAlign; sie gehört dem Besitzer von APanel.</summary>
+function NewPanelLabel(APanel: TPanel; AAlign: TAlign; const ACaption: string): TLabel;
 begin
-  Result := TLabel.Create(FFrame);
-  Result.Parent := FParts.CommentPanel;
+  Result := TLabel.Create(APanel.Owner);
+  Result.Parent := APanel;
   Result.Align := AAlign;
   Result.AlignWithMargins := True;
   Result.ShowAccelChar := False;
@@ -376,8 +387,9 @@ begin
   FParts.CommentPanel.Height := FParts.CommentPanel.ScaleValue(cCommentHeight);
   FParts.CommentPanel.ShowCaption := False;
   FParts.CommentPanel.Visible := False;
-  FParts.CommentHint := AddCommentLabel(alTop, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCommentHint));
-  FParts.CommentNote := AddCommentLabel(alBottom, '');
+  FParts.CommentHint := NewPanelLabel(FParts.CommentPanel, alTop,
+    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCommentHint));
+  FParts.CommentNote := NewPanelLabel(FParts.CommentPanel, alBottom, '');
   FParts.CommentSend := TButton.Create(FFrame);
   FParts.CommentSend.Parent := FParts.CommentPanel;
   FParts.CommentSend.Align := alRight;
@@ -514,6 +526,25 @@ begin
   UpdateButtons(FBarState.HasDetails, FBarState.Flags);
 end;
 
+procedure TAtlasIssueChrome.SetStar(const AStar: TAtlasTrackerStarState);
+const
+  cCaptions: array [Boolean] of TAtlasIssueTextId = (TAtlasIssueTextId.IssuePreviewStar,
+    TAtlasIssueTextId.IssuePreviewStarred);
+  cHints: array [Boolean] of TAtlasIssueTextId = (TAtlasIssueTextId.IssuePreviewStarHint,
+    TAtlasIssueTextId.IssuePreviewStarredHint);
+begin
+  if AStar.Starred <> FBarState.Star.Starred then
+  begin
+    // Die Sperre merkt sich die alte Beschriftung: erst lösen; UpdateButtons sperrt neu.
+    FBarState.Controls.Apply(FParts.Star, True, '');
+    FParts.Star.Caption := TAtlasIssueStrings.Text(cCaptions[AStar.Starred]);
+    FParts.Star.Hint := TAtlasIssueStrings.Text(cHints[AStar.Starred]);
+    FParts.Star.Width := ToolWidth(FParts.Star);
+  end;
+  FBarState.Star := AStar;
+  UpdateButtons(FBarState.HasDetails, FBarState.Flags);
+end;
+
 procedure TAtlasIssueChrome.UpdateButtons(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
 var
   mLoading: Boolean;
@@ -529,6 +560,7 @@ begin
   LockTool(FBarState.Controls, FParts.Review, True, FBarState.Locks.Review);
   UpdateComment(AHasDetails, AFlags);
   FParts.Browse.Enabled := AHasDetails;
+  LockTool(FBarState.Controls, FParts.Star, AHasDetails and not FBarState.Star.Busy, FBarState.Star.Lock);
   FParts.CopyKey.Enabled := AHasDetails;
   LockTool(FBarState.Controls, FParts.Attach, AHasDetails, FBarState.Locks.Attach);
   FParts.AttachItem.Visible := TAtlasIssueFlag.CanAttach in AFlags;
@@ -748,15 +780,6 @@ begin
   FParts.CommentHint.Font.Color := TColor(AColors.Muted);
   FParts.CommentNote.Font.Color := TColor(AColors.Muted);
   FParts.Comment.Preview.ApplyColors(AColors);
-end;
-
-function TAtlasIssueChrome.StatusText: string;
-begin
-  Result := '';
-  if FParts.Status.Visible then
-  begin
-    Result := FParts.StatusLabel.Caption;
-  end;
 end;
 
 end.

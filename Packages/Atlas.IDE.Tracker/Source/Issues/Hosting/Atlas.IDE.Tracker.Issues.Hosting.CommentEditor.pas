@@ -49,7 +49,9 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker,
   Atlas.IDE.Tracker.Issues.Hosting.CommentSuggestList;
 
 type
@@ -66,6 +68,8 @@ type
     Bar: TFlowPanel;
     PreviewButton: TButton;
     SnippetButton: TButton;
+    /// <summary>Wer sieht den Kommentar? (#2436); ausgeblendet, solange BindAudience keine Auswahl bringt.</summary>
+    Audience: TAtlasAudiencePicker;
     DraftNote: TLabel;
     DraftButton: TButton;
     Preview: TScrollBox;
@@ -289,6 +293,9 @@ type
     destructor Destroy; override;
     /// <summary>An Tracker, Issue und Feld binden (über AAssist); bietet den Entwurf an. nil löst nur.</summary>
     procedure Bind(const AAssist: IAtlasCommentAssist);
+    /// <summary>Auswahl AChoice, wer den Kommentar sieht (#2436), in der Leiste zeigen, auch am schlichten Feld; nil
+    /// blendet sie aus. Die Wahl steht in AChoice.</summary>
+    procedure BindAudience(const AChoice: IAtlasAudienceChoice);
     /// <summary>Entwurf speichern und lösen (Wechsel des Issues, Schließen).</summary>
     procedure Unbind;
     /// <summary>Gesendet: Entwurf löschen, Feld leeren.</summary>
@@ -1205,6 +1212,7 @@ begin
   // Der Grund steht auch am schlichten Feld ohne Hilfen.
   mMemo.ShowHint := FEditor.Enhanced or (FLockReason <> '');
   FEditor.Parts.SnippetButton.Enabled := (FLockReason = '') and not FEditor.Previewing;
+  FEditor.Parts.Audience.Enabled := not mMemo.ReadOnly;
 end;
 
 { TAtlasCommentEditor }
@@ -1217,6 +1225,14 @@ begin
   Result.AlignWithMargins := True;
   Result.Width := Result.ScaleValue(AWidth);
   Result.Caption := ACaption;
+end;
+
+/// <summary>Leiste und Knöpfe von AParts nach Hilfen (AEnhanced) und Auswahl der Sichtbarkeit zeigen.</summary>
+procedure ShowBarParts(const AParts: TAtlasCommentEditorParts; AEnhanced: Boolean);
+begin
+  AParts.PreviewButton.Visible := AEnhanced;
+  AParts.SnippetButton.Visible := AEnhanced;
+  AParts.Bar.Visible := AEnhanced or (AParts.Audience.Source <> nil);
 end;
 
 procedure TAtlasCommentEditor.AddBar;
@@ -1241,6 +1257,7 @@ begin
   FParts.SnippetButton := AddBarButton(Self, FParts.Bar, cSnippetWidth,
     TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.CommentEditorSnippets));
   FParts.SnippetButton.OnClick := ButtonClick;
+  FParts.Audience := TAtlasAudiencePicker.CreateIn(Self, FParts.Bar);
   FParts.DraftNote := TLabel.Create(Self);
   FParts.DraftNote.Parent := FParts.Bar;
   FParts.DraftNote.AlignWithMargins := True;
@@ -1336,7 +1353,7 @@ end;
 procedure TAtlasCommentEditor.SetEnhanced(AValue: Boolean);
 begin
   FEnhanced := AValue;
-  FParts.Bar.Visible := AValue;
+  ShowBarParts(FParts, FEnhanced);
   FCommands.UpdateLock;
   if AValue then
   begin
@@ -1411,6 +1428,12 @@ begin
   end;
   FAssist := AAssist;
   FDraft.Offer;
+end;
+
+procedure TAtlasCommentEditor.BindAudience(const AChoice: IAtlasAudienceChoice);
+begin
+  FParts.Audience.Bind(AChoice);
+  ShowBarParts(FParts, FEnhanced);
 end;
 
 procedure TAtlasCommentEditor.Unbind;

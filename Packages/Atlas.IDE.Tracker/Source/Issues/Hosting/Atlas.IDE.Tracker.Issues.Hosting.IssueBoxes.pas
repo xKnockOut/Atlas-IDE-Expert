@@ -144,17 +144,29 @@ type
     /// <summary>Innenabstand bei 96 dpi: seitlich und oben/unten.</summary>
     cPadSide = 6;
     cPadEnd = 4;
+    /// <summary>Breite des farbigen Rands links bei 96 dpi (SetEdge).</summary>
+    cEdgeWidth = 2;
   private
     FFill: TAtlasColor;
     FBorder: TAtlasColor;
+    /// <summary>Farbe des Rands links; gilt mit FHasEdge.</summary>
+    FEdge: TAtlasColor;
+    /// <summary>Rand links zeichnen.</summary>
+    FHasEdge: Boolean;
   protected
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Füllung AFill und Rand ABorder setzen.</summary>
     procedure SetColors(AFill, ABorder: TAtlasColor);
+    /// <summary>Links einen Rand in AColor zeichnen (beschränkter Kommentar, #2436).</summary>
+    procedure SetEdge(AColor: TAtlasColor);
     /// <summary>Füllung.</summary>
     property Fill: TAtlasColor read FFill;
+    /// <summary>Farbe des Rands links; nur mit HasEdge.</summary>
+    property Edge: TAtlasColor read FEdge;
+    /// <summary>Hat links einen farbigen Rand.</summary>
+    property HasEdge: Boolean read FHasEdge;
   end;
 
   /// <summary>Vergrößertes Bild; gibt sich beim Schließen selbst frei.</summary>
@@ -640,6 +652,18 @@ begin
   Canvas.Pen.Width := 1;
   Canvas.Rectangle(ClientRect);
   Canvas.Brush.Style := bsSolid;
+  if FHasEdge then
+  begin
+    Canvas.Brush.Color := ToColor(FEdge);
+    Canvas.FillRect(Rect(0, 0, ScaleValue(cEdgeWidth), ClientHeight));
+  end;
+end;
+
+procedure TAtlasIssueCard.SetEdge(AColor: TAtlasColor);
+begin
+  FEdge := AColor;
+  FHasEdge := True;
+  Invalidate;
 end;
 
 procedure TAtlasIssueCard.SetColors(AFill, ABorder: TAtlasColor);

@@ -43,6 +43,9 @@ type
     /// <summary>Urheber einer Änderung.</summary>
     [Test]
     procedure PeopleOfChanges;
+    /// <summary>Erwähnungen in allen Issues (#2461).</summary>
+    [Test]
+    procedure PeopleOfMentions;
     /// <summary>Urheber im Verlauf.</summary>
     [Test]
     procedure PeopleOfHistory;
@@ -64,6 +67,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.IDE.Tracker.Issues.YouTrackHistory,
+  Atlas.IDE.Tracker.Issues.YouTrackMentions,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackPeople,
   Atlas.Text.Json,
@@ -222,10 +226,23 @@ var
 begin
   Assert.IsTrue(TAtlasYouTrackParse.ParseActivities('[{"timestamp":1767225600000,"author":' + cAnna +
     ',"category":{"id":"CommentsCategory"},"added":[{"text":"Bitte prüfen"}]}]', cServer, TAtlasTrackerChange.Create(
-    'ATL-1', TAtlasTrackerChangeKind.Other, '', 0), TAtlasTrackerPoll.Create(0, '', TAtlasTrackerNotifyScope.Assigned),
+    'ATL-1', TAtlasTrackerChangeKind.Other, '', 0), TAtlasTrackerPoll.Create(0, '', [TAtlasTrackerNotifyPart.Assigned]),
     mChanges));
   Assert.AreEqual('anna|Anna Berger|' + cServer + cAnnaPath, mChanges[0].Author + '|' + mChanges[0].AuthorName + '|' +
     mChanges[0].AuthorAvatar);
+end;
+
+procedure TAtlasYouTrackPeopleTests.PeopleOfMentions;
+var
+  mPages: TAtlasYouTrackMentionPages;
+begin
+  mPages := Default(TAtlasYouTrackMentionPages);
+  Assert.IsTrue(mPages.Add('[{"timestamp":1767225600000,"author":' + cAnna + ',"category":{"id":"CommentsCategory"},' +
+    '"added":[{"text":"@marco bitte"}],"target":{"idReadable":"WEB-7"}}]', cServer, TAtlasTrackerPoll.Create(0, 'marco',
+    [TAtlasTrackerNotifyPart.Mentioned])));
+  Assert.AreEqual(1, Integer(Length(mPages.Changes)));
+  Assert.AreEqual('anna|Anna Berger|' + cServer + cAnnaPath, mPages.Changes[0].Author + '|' +
+    mPages.Changes[0].AuthorName + '|' + mPages.Changes[0].AuthorAvatar);
 end;
 
 procedure TAtlasYouTrackPeopleTests.PeopleOfHistory;

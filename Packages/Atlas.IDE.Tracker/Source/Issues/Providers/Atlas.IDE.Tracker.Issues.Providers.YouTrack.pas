@@ -108,7 +108,11 @@
 /// - Stimmen und Reaktionen (#2457, IAtlasTrackerReactions): siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackReactions. Einzelheiten mit
 ///   TAtlasTrackerCall.Own fragen dafür zusätzlich nach dem eigenen
-///   Anmeldenamen.</remarks>
+///   Anmeldenamen.
+/// - Sichtbarkeit von Kommentaren (#2436, IAtlasTrackerCommentGroups): Gruppen
+///   lesen und beschränkt schreiben, siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackComments. Ohne eigene Wahl gilt bei
+///   jedem Kommentar die Vorgabe des Tracker-Projekts (IAtlasCommentDefaults).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -126,7 +130,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Mentions;
+  Atlas.IDE.Tracker.Issues.Contract.Mentions,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   TAtlasYouTrackTracker = class(TAtlasYouTrackReads, IAtlasTrackerProvider, IAtlasTrackerWriter,
@@ -137,6 +142,10 @@ type
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
     cMaxValues = TAtlasYouTrackApi.cMaxValues;
+  private
+    /// <summary>AAudience; ohne Wahl die Vorgabe des Projekts.</summary>
+    function AudienceFor(const ATarget: TAtlasTrackerTarget; const AKey: string;
+      const AAudience: TAtlasCommentAudience): TAtlasCommentAudience;
   public
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
@@ -250,8 +259,8 @@ type
     function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
       const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey, AMarkdown: string;
-      ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const ANote: TAtlasAttachNote;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     /// <inheritdoc/>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
   end;
@@ -261,12 +270,14 @@ implementation
 uses
   System.Diagnostics,
   System.Generics.Collections,
-  System.Math,
   System.JSON,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
+  Atlas.IDE.Tracker.Issues.YouTrackChanges,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
+  Atlas.IDE.Tracker.Issues.YouTrackComments,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
@@ -407,10 +418,20 @@ begin
   Result := True;
 end;
 
+function TAtlasYouTrackTracker.AudienceFor(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const AAudience: TAtlasCommentAudience): TAtlasCommentAudience;
+begin
+  Result := AAudience.OrDefault(Groups.DefaultGroup(ATarget, AKey));
+end;
+
 function TAtlasYouTrackTracker.Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
   const AKey: string; const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+var
+  mChange: TAtlasTrackerWrite;
 begin
-  Result := TAtlasYouTrackApi.ApplyChange(ATarget, ATransport, AKey, AChange, ATimeoutMs);
+  mChange := AChange;
+  mChange.Audience := AudienceFor(ATarget, AKey, AChange.Audience);
+  Result := TAtlasYouTrackComments.Apply(TAtlasTrackerCall.Create(ATarget, ATransport, ATimeoutMs), AKey, mChange);
 end;
 
 function TAtlasYouTrackTracker.Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -811,9 +832,12 @@ function TAtlasYouTrackTracker.MoveCard(const AMove: TAtlasBoardMove;
   const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
 var
   mBoards: IAtlasTrackerBoards;
+  mMove: TAtlasBoardMove;
 begin
   mBoards := TAtlasYouTrackBoards.Create;
-  Result := mBoards.MoveCard(AMove, ASnapshot);
+  mMove := AMove;
+  mMove.Audience := AudienceFor(AMove.Target, AMove.Card.Key, AMove.Audience);
+  Result := mBoards.MoveCard(mMove, ASnapshot);
 end;
 
 function TAtlasYouTrackTracker.WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -956,145 +980,12 @@ begin
   end;
 end;
 
-/// <summary>Platzhalter für den Anmeldenamen im Protokoll; '' ohne Anmeldename.</summary>
-function MaskedLogin(const AMe: string): string;
-begin
-  Result := '';
-  if Trim(AMe) <> '' then
-  begin
-    Result := 'LOGIN';
-  end;
-end;
-
-/// <summary>Seit APoll.Since geänderte Issues, Suchbegriffe in ALanguage; False mit AError, APoll.FailedStatus,
-/// APoll.FailedMessage und APoll.FailedQuery.</summary>
-function ChangedIssuesIn(const ACall: TAtlasTrackerCall; const ALanguage: string; var APoll: TAtlasTrackerPoll;
-  out AIssues: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
-var
-  mText: string;
-  mStatus: Integer;
-begin
-  AIssues := nil;
-  Result := False;
-  APoll.FailedStatus := 0;
-  APoll.FailedMessage := '';
-  APoll.FailedQuery := '';
-  if not ACall.Transport.Get(TAtlasYouTrackApi.ChangedIssuesUrl(ACall.Target, APoll.Since, APoll.Scope, ALanguage,
-    APoll.Me), ACall.TimeoutMs, mStatus, mText, AError) then
-  begin
-    APoll.FailedStatus := mStatus;
-    Exit;
-  end;
-  if mStatus <> TAtlasHttpStatus.cOk then
-  begin
-    AError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
-    APoll.FailedStatus := mStatus;
-    APoll.FailedMessage := TAtlasYouTrackApi.ErrorMessage(mText);
-    APoll.FailedQuery := TAtlasYouTrackApi.ChangedIssuesQuery(APoll.Since, APoll.Scope, ALanguage,
-      MaskedLogin(APoll.Me));
-    Exit;
-  end;
-  if not TAtlasYouTrackParse.ParseChangedIssues(mText, APoll.Since, AIssues) then
-  begin
-    // 200 ohne Liste: z. B. eine HTML-Seite (Anmeldung, Proxy) statt JSON.
-    AError := TAtlasCiFetchError.Invalid;
-    APoll.FailedStatus := mStatus;
-    Exit;
-  end;
-  Result := True;
-end;
-
-/// <summary>Seit APoll.Since geänderte Issues. YouTrack liest Suchbegriffe in seiner Systemsprache und lehnt
-/// andere ab (400): zuerst die zuletzt gelungene bzw. erkannte Sprache, nach einer Ablehnung die andere; die
-/// gelungene merkt sich APoll.Language. False mit AError.</summary>
-function ChangedIssues(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
-  var APoll: TAtlasTrackerPoll; out AIssues: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
-var
-  mWatch: TStopwatch;
-  mKnown, mLanguage: string;
-begin
-  AIssues := nil;
-  AError := TAtlasCiFetchError.NotConfigured;
-  Result := False;
-  mWatch := TStopwatch.StartNew;
-  mKnown := APoll.Language;
-  if mKnown = '' then
-  begin
-    mKnown := ATarget.Language;
-  end;
-  for mLanguage in TAtlasYouTrackApi.QueryLanguages(mKnown) do
-  begin
-    Result := ChangedIssuesIn(TAtlasTrackerCall.Create(ATarget, ATransport, TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs)),
-      mLanguage, APoll, AIssues, AError);
-    if Result then
-    begin
-      APoll.Language := mLanguage;
-      Exit;
-    end;
-    if APoll.FailedStatus <> TAtlasHttpStatus.cBadRequest then
-    begin
-      Exit;
-    end;
-  end;
-end;
-
-/// <summary>Aktivitäten eines geänderten Issues. Ohne Zeit (ARestMs) oder Antwort meldet sich das Issue ohne
-/// Einzelheiten (die Zeit des Issues bleibt der Stand).</summary>
-function IssueActivities(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
-  const AIssue: TAtlasTrackerChange; const APoll: TAtlasTrackerPoll; ARestMs: Integer): TArray<TAtlasTrackerChange>;
-var
-  mText: string;
-  mIgnored: TAtlasCiFetchError;
-begin
-  if (ARestMs <= 0) or not TAtlasYouTrackApi.GetText(ATransport, TAtlasYouTrackApi.ActivitiesUrl(ATarget, AIssue.Key,
-    APoll.Since), ARestMs, mText, mIgnored) or not TAtlasYouTrackParse.ParseActivities(mText, ATarget.Server, AIssue,
-    APoll, Result) then
-  begin
-    Result := [AIssue];
-  end;
-end;
-
-/// <summary>Späteste Zeit aus ALatest und AChanges.</summary>
-function LatestOf(const AChanges: TArray<TAtlasTrackerChange>; ALatest: TDateTime): TDateTime;
-var
-  mChange: TAtlasTrackerChange;
-begin
-  Result := ALatest;
-  for mChange in AChanges do
-  begin
-    if mChange.Time > Result then
-    begin
-      Result := mChange.Time;
-    end;
-  end;
-end;
-
 function TAtlasYouTrackTracker.Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
   ATimeoutMs: Integer; var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>;
   out AError: TAtlasCiFetchError): Boolean;
-var
-  mWatch: TStopwatch;
-  mIndex: Integer;
-  mIssues: TArray<TAtlasTrackerChange>;
 begin
-  AChanges := nil;
-  AError := TAtlasCiFetchError.NotConfigured;
-  Result := False;
-  mWatch := TStopwatch.StartNew;
-  if (ATarget.Server = '') or (ATransport = nil) or
-    not ChangedIssues(ATarget, ATransport, ATimeoutMs, APoll, mIssues, AError) then
-  begin
-    Exit;
-  end;
-  Result := True;
-  APoll.Latest := LatestOf(mIssues, APoll.Latest);
-  for mIndex := 0 to Min(High(mIssues), TAtlasYouTrackApi.cMaxChangedIssues - 1) do
-  begin
-    AChanges := AChanges + IssueActivities(ATarget, ATransport, mIssues[mIndex], APoll,
-      ATimeoutMs - Integer(mWatch.ElapsedMilliseconds));
-  end;
-  // Auch eine Aktivität, die der Server später stempelt als das Issue, kommt nicht noch einmal.
-  APoll.Latest := LatestOf(AChanges, APoll.Latest);
+  Result := TAtlasYouTrackChanges.Read(TAtlasTrackerCall.Create(ATarget, ATransport, ATimeoutMs), APoll, AChanges,
+    AError);
 end;
 
 function TAtlasYouTrackTracker.CanUpload: Boolean;
@@ -1126,11 +1017,30 @@ begin
     TAtlasAttachMultipart.Build(mBoundary, AFiles), ATimeoutMs, AError);
 end;
 
-function TAtlasYouTrackTracker.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
-  AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+function TAtlasYouTrackTracker.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
+  const ANote: TAtlasAttachNote; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+var
+  mWatch: TStopwatch;
+  mTransport: IAtlasCiTransport;
+  mAudience: TAtlasCommentAudience;
+  mError: TAtlasCiFetchError;
 begin
-  Result := PostTo(ASend, TAtlasYouTrackApi.CommentsUrl(ATarget, AKey), 'application/json',
-    TAtlasAttachComment.JsonBody('text', AMarkdown), ATimeoutMs, AError);
+  mWatch := TStopwatch.StartNew;
+  if not Supports(ASend, IAtlasCiTransport, mTransport) then
+  begin
+    mTransport := nil;
+  end;
+  if not Groups.ResolveAudience(TAtlasTrackerCall.Create(ATarget, mTransport, ATimeoutMs), ANote.Key, ANote.Audience,
+    mAudience, Result) then
+  begin
+    Exit;
+  end;
+  if not PostTo(ASend, TAtlasYouTrackApi.CommentsUrl(ATarget, ANote.Key), 'application/json',
+    TEncoding.UTF8.GetBytes(TAtlasYouTrackVisibilityJson.CommentJson(ANote.Markdown, mAudience)),
+    TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs), mError) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
+  end;
 end;
 
 function TAtlasYouTrackTracker.CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;

@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Projects.EditorConfig.Tests;
 
 // TFormatStyles.Resolve: Editor-Optionen als Grundlage, globale Vorgaben aus settings.json darüber, dann
-// .editorconfig, ausdrücklich gesetzte Werte aus atlas.json zuoberst.
+// .editorconfig, ausdrücklich gesetzte Werte aus atlas.json zuoberst. TEditorConfig: Abschnittsmuster mit Pfad
+// gelten ab dem Ordner ihrer .editorconfig.
 
 interface
 
@@ -20,6 +21,29 @@ type
     procedure ConfiguredKeysOverrideEditorConfig;
     [Test]
     procedure GlobalDefaultsBetweenEditorAndEditorConfig;
+  end;
+
+  [TestFixture]
+  TEditorConfigSectionTests = class
+  public
+    /// <summary>APattern passt auf APath (ab dem Ordner der .editorconfig), AExpected sagt, ob.</summary>
+    [Test]
+    [TestCase('Ordner', 'src/*.pas;/src/Unit1.pas;True', ';')]
+    [TestCase('Neben dem Ordner', 'src/*.pas;/Unit1.pas;False', ';')]
+    [TestCase('Anderer Ordner', 'src/*.pas;/vendor/Unit1.pas;False', ';')]
+    [TestCase('Stern bleibt im Ordner', 'src/*.pas;/src/Sub/Unit1.pas;False', ';')]
+    [TestCase('Zwei Sterne gehen tiefer', 'src/**.pas;/src/Sub/Unit1.PAS;True', ';')]
+    [TestCase('Ordner an beliebiger Stelle', '**/Tests/*.pas;/A/B/Tests/X.pas;True', ';')]
+    [TestCase('Nur neben der Datei', '/*.pas;/Unit1.pas;True', ';')]
+    [TestCase('Nur neben der Datei, tiefer', '/*.pas;/src/Unit1.pas;False', ';')]
+    [TestCase('Zwei Alternativen', '{src,tests}/**.{pas,dpr};/tests/a/X.dpr;True', ';')]
+    [TestCase('Zwei Alternativen, anderer Ordner', '{src,tests}/**.{pas,dpr};/vendor/X.dpr;False', ';')]
+    [TestCase('Ohne Pfad gilt der Name', '*.pas;/src/Unit1.pas;True', ';')]
+    procedure MatchesPathFromConfigFolder(const APattern, APath: string; AExpected: Boolean);
+    /// <summary>Jede .editorconfig zählt den Pfad ab ihrem eigenen Ordner, auch die im Stammordner eines Laufwerks.
+    /// </summary>
+    [Test]
+    procedure EachFileCountsFromItsFolder;
   end;
 
 implementation
@@ -140,7 +164,54 @@ begin
   end;
 end;
 
+{ TEditorConfigSectionTests }
+
+procedure TEditorConfigSectionTests.MatchesPathFromConfigFolder(const APattern, APath: string; AExpected: Boolean);
+begin
+  Assert.AreEqual(AExpected, TEditorConfig.Matches(APattern, APath));
+end;
+
+/// <summary>.editorconfig in C:\, C:\P und C:\P\Sub mit je einem Abschnitt mit Pfad.</summary>
+function ReadNestedConfigs: TEditorConfigReadFile;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := True;
+      if SameText(AFileName, 'C:\.editorconfig') then
+      begin
+        AText := '[P/**.pas]'#10'max_line_length = 90';
+      end
+      else if SameText(AFileName, 'C:\P\.editorconfig') then
+      begin
+        AText := '[Lib/*.pas]'#10'indent_size = 7'#10'[Sub/**.pas]'#10'end_of_line = lf';
+      end
+      else if SameText(AFileName, 'C:\P\Sub\.editorconfig') then
+      begin
+        AText := '[Lib/*.pas]'#10'indent_size = 3';
+      end
+      else
+      begin
+        Result := False;
+      end;
+    end;
+end;
+
+procedure TEditorConfigSectionTests.EachFileCountsFromItsFolder;
+var
+  mStyle: TFormatStyle;
+begin
+  mStyle := TEditorConfig.ForFile('C:\P\Sub\Lib\Unit1.pas', ReadNestedConfigs(), TFormatStyle.Default);
+  Assert.AreEqual(3, mStyle.IndentSize);
+  Assert.AreEqual(#10, mStyle.EndOfLine);
+  Assert.AreEqual(90, mStyle.MaxLineLength);
+  mStyle := TEditorConfig.ForFile('C:\P\Unit1.pas', ReadNestedConfigs(), TFormatStyle.Default);
+  Assert.AreEqual(TFormatStyle.Default.IndentSize, mStyle.IndentSize);
+  Assert.AreEqual('', mStyle.EndOfLine);
+end;
+
 initialization
+  TDUnitX.RegisterTestFixture(TEditorConfigSectionTests);
   TDUnitX.RegisterTestFixture(TFormatStylesTests);
 
 end.

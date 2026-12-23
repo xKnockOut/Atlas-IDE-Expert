@@ -31,6 +31,14 @@ type
     /// <summary>Ohne Arbeitskopie: keine Befunde, aber der Grund.</summary>
     [Test]
     procedure NoWorkingCopyGivesTheReason;
+    /// <summary>Ein Lauf ohne Regeln, mit Regel off oder mit --rules ohne co-change-missing braucht keinen Abgleich
+    /// und keinen Hinweis dazu.</summary>
+    [Test]
+    procedure WantedHonoursSettingsAndFilter;
+    /// <summary>AddTo: angehängt an die geprüfte Datei (mit Fingerabdruck), neuer Eintrag nur im geprüften Ordner und
+    /// nicht bei einer einzelnen Datei.</summary>
+    [Test]
+    procedure AddToStaysInTheTarget;
   end;
 
 implementation
@@ -39,7 +47,9 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Output,
   Atlas.Tests.VcsChangesFake,
   Core.CoChange,
@@ -170,6 +180,47 @@ begin
   Assert.IsFalse(TCoreCoChange.Run(mAccess, mSettings, Root, mFiles, mError));
   Assert.AreNotEqual('', mError);
   Assert.AreEqual(0, Integer(Length(mFiles)));
+end;
+
+procedure TCoreCoChangeTests.WantedHonoursSettingsAndFilter;
+var
+  mFilter: TFindingFilter;
+begin
+  mFilter := Default(TFindingFilter);
+  Assert.IsTrue(TCoreCoChange.Wanted(ReadmeSettings(TRuleSeverity.Warning), mFilter));
+  Assert.IsFalse(TCoreCoChange.Wanted(TServerSettings.Default, mFilter), 'ohne Regeln');
+  Assert.IsFalse(TCoreCoChange.Wanted(ReadmeSettings(TRuleSeverity.Off), mFilter), 'Regel aus');
+  mFilter.Rules := TArray<string>.Create('empty-except');
+  Assert.IsFalse(TCoreCoChange.Wanted(ReadmeSettings(TRuleSeverity.Warning), mFilter), '--rules');
+end;
+
+procedure TCoreCoChangeTests.AddToStaysInTheTarget;
+var
+  mScope: TCoChangeScope;
+  mChecked: TCheckedFile;
+  mFound, mFiles: TArray<TCheckedFile>;
+begin
+  mFound := FindingsOf(['README.md']);
+  mScope := Default(TCoChangeScope);
+  mScope.Root := Root;
+  mScope.WithMarks := True;
+  mScope.State := TBaselineState.New;
+  mChecked := Default(TCheckedFile);
+  mChecked.Path := 'README.md';
+  mChecked.FullPath := InRoot('README.md');
+  mFiles := TCoreCoChange.AddTo([mChecked], mFound, mScope);
+  Assert.AreEqual(1, Integer(Length(mFiles)), 'angehängt');
+  Assert.AreEqual(1, Integer(Length(mFiles[0].Findings)));
+  Assert.AreEqual(1, Integer(Length(mFiles[0].Marks)));
+  Assert.AreEqual<TBaselineState>(TBaselineState.New, mFiles[0].Marks[0].State);
+  mFiles := TCoreCoChange.AddTo(nil, mFound, mScope);
+  Assert.AreEqual(1, Integer(Length(mFiles)), 'neuer Eintrag');
+  Assert.AreEqual('README.md', mFiles[0].Path);
+  mScope.SingleFile := True;
+  Assert.AreEqual(0, Integer(Length(TCoreCoChange.AddTo(nil, mFound, mScope))), 'andere einzelne Datei geprüft');
+  mScope.SingleFile := False;
+  mScope.Root := InRoot('Sub');
+  Assert.AreEqual(0, Integer(Length(TCoreCoChange.AddTo(nil, mFound, mScope))), 'außerhalb des Prüfziels');
 end;
 
 initialization

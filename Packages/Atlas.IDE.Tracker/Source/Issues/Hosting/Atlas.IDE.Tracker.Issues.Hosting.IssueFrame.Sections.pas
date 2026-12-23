@@ -6,7 +6,7 @@
 ///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, dahinter ihre Tests (#2644),
 ///   „Punkt hinzufügen …“);
 ///   Kommentare als Karten mit Person (#2455) und Reaktionen (#2457), ältere eingeklappt, der Anker einer Meldung
-///   (#1271) hervorgehoben;
+///   (#1271) hervorgehoben; beschränkte (#2436) mit Schloss, Gruppen und farbigem Rand;
 ///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
 /// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
 /// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests,
@@ -461,6 +461,7 @@ end;
 procedure TAtlasIssueSections.AddComments;
 var
   mComments: TArray<TAtlasTrackerComment>;
+  mCard: TAtlasIssueCard;
   mIndex, mCollapsed, mAnchor: Integer;
   mTasks: TAtlasMarkdownTasks;
   mHead: TControl;
@@ -492,7 +493,11 @@ begin
   AddOlder(mCollapsed);
   for mIndex := mCollapsed to High(mComments) do
   begin
-    FLayout.BeginCard(cCardFill);
+    mCard := FLayout.BeginCard(cCardFill);
+    if mComments[mIndex].Visibility.Limited then
+    begin
+      mCard.SetEdge(FLayout.Colors.Warn);
+    end;
     mHead := FReactions.AddCommentHead(mComments[mIndex], mIndex = mAnchor);
     if mIndex = mAnchor then
     begin
