@@ -1078,15 +1078,8 @@ end;
 procedure UpdateNewCode;
 var
   mLine: Integer;
-  mOpen: TArray<string>;
 begin
-  mOpen := nil;
-  // Ausgeschaltet zählt nur, ob es eine Arbeitskopie gibt.
-  if TAtlasIdeProblems.Enabled and Settings.ProblemsNewCode then
-  begin
-    mOpen := OpenFiles;
-  end;
-  TAtlasIdeNewCode.Update(TAtlasIdeProblems.Enabled, TopFile(mLine), TAtlasIdeFiles.ActiveProjectFile, mOpen);
+  TAtlasIdeNewCode.Update(TAtlasIdeProblems.Enabled, TopFile(mLine), TAtlasIdeFiles.ActiveProjectFile);
 end;
 
 /// <summary>Schalter „Nur neu“ und Klappmenü der Basis (#2374): merken, dann gleich neu filtern.</summary>

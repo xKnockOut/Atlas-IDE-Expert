@@ -332,6 +332,7 @@ begin
   Result.EnsureUnit := FCore.Folders.EnsureUnitFunc();
   Result.Namespaces := Namespaces;
   Result.ReadText := ReadText;
+  Result.Documents := FServices.Documents;
   Result.ProjectFiles := ProjectFiles;
   Result.TestUnitContext := FServices.TestUnitContext;
   Result.ImpactOptions := ImpactOptionsFor;

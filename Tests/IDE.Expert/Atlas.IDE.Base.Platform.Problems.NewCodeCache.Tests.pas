@@ -2,8 +2,9 @@
 
 // Tests für das Zwischenhalten der geänderten Zeilen von „Nur neuer Code“ (#2374): wann atlas/changedLines neu
 // gefragt wird (erstes Mal, andere Basis, Speichern, Commit oder Branchwechsel, Intervall, nach einem Fehler erst
-// nach einer Pause), dass späte Antworten einer überholten Anfrage nicht gelten, ungespeicherte Zeilen aus den
-// Änderungsmarken, die Zähler der Statusleiste, die Art der Versionsverwaltung und der Stand ihrer Ablage.
+// nach einer Pause), dass späte Antworten einer überholten Anfrage nicht gelten, die Zähler der Statusleiste, die Art
+// der Versionsverwaltung und der Stand ihrer Ablage. Dazu die Texte offener Dateien: wann nur ihretwegen neu gefragt
+// wird und wie die Bereiche bis zur Antwort mit dem Text der Befunde mitwandern.
 
 interface
 
@@ -42,12 +43,13 @@ type
     procedure FailureBesideAnAnswerIsRetriedSoon;
     [Test]
     procedure ClearForgetsTheAnswer;
+    /// <summary>Nur nach Texten wird neben einer gültigen Antwort gefragt, nicht neben einer laufenden Anfrage oder
+    /// nach einem Fehler.</summary>
     [Test]
-    procedure BufferChangesAddSpans;
+    procedure TextsNeedASettledAnswer;
+    /// <summary>Wer ständig tippt, verschiebt die ganze Anfrage nicht.</summary>
     [Test]
-    procedure BufferChangesOfANewFileAreAdded;
-    [Test]
-    procedure DeletedBlocksAddNothing;
+    procedure TextsDoNotDelayTheInterval;
     [Test]
     procedure NewOnlyKeepsProblemsInChangedLines;
     [Test]
@@ -67,12 +69,50 @@ type
     procedure StampWithoutWorkingCopyIsEmpty;
   end;
 
+  /// <summary>Bereiche offener Dateien und die Texte, zu denen sie gehören.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Base')]
+  TAtlasNewCodeTextsTests = class
+  public
+    /// <summary>Ein neuer Block über den Bereichen verschiebt sie: Alte Zeilen werden nicht neu und neue nicht alt.
+    /// </summary>
+    [Test]
+    procedure InsertedLinesMoveTheSpans;
+    [Test]
+    procedure DeletedLinesMoveTheSpans;
+    [Test]
+    procedure EditInsideASpanKeepsOneSpan;
+    /// <summary>Mehrere Stellen zwischen zwei Takten: Unveränderte Zeilen dazwischen bleiben alt.</summary>
+    [Test]
+    procedure SeveralPlacesAreComparedLineByLine;
+    [Test]
+    procedure UnchangedFileGetsItsNewLines;
+    [Test]
+    procedure WholeNewFileStaysNew;
+    /// <summary>Die Antwort gilt für den Text bei der Anfrage; was seither dazukam, verschiebt sie.</summary>
+    [Test]
+    procedure AnswerFollowsTheTextSinceTheQuery;
+    /// <summary>Stehen die Befunde noch im alten Text, gehen die Bereiche zu ihm zurück.</summary>
+    [Test]
+    procedure SpansGoBackToTheTextOfTheFindings;
+    [Test]
+    procedure UnknownTextMovesNothing;
+    /// <summary>Gleicher Text und gleiche Antwort: Der Filter wird nicht neu gebaut.</summary>
+    [Test]
+    procedure VersionRisesOnlyWithOtherSpans;
+    [Test]
+    procedure QuietTextIsDue;
+    [Test]
+    procedure ClosedFileIsDue;
+    [Test]
+    procedure ClearForgetsTheSpans;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.NewCode,
   Atlas.IDE.Base.Platform.Problems.NewCodeCache;
@@ -109,14 +149,6 @@ begin
   mFile.FileName := AFileName;
   mFile.Spans := ASpans;
   Result.Files := [mFile];
-end;
-
-function Change(AKind: TAtlasLineChangeKind; ALine, ACount: Integer): TAtlasLineChange;
-begin
-  Result := Default(TAtlasLineChange);
-  Result.Kind := AKind;
-  Result.Line := ALine;
-  Result.Count := ACount;
 end;
 
 function Problem(AStart, AEnd: Integer): TAtlasProblem;
@@ -328,39 +360,41 @@ begin
   end;
 end;
 
-procedure TAtlasNewCodeCacheTests.BufferChangesAddSpans;
+procedure TAtlasNewCodeCacheTests.TextsNeedASettledAnswer;
 var
-  mAnswer: TAtlasChangedAnswer;
-  mLines: IAtlasNewCodeLines;
+  mCache: TAtlasNewCodeCache;
+  mSerial: Integer;
 begin
-  mAnswer := TAtlasNewCodeCache.WithBuffer(AnswerFor(cFile, [Span(4, 6)]), cFile,
-    [Change(TAtlasLineChangeKind.Added, 20, 2), Change(TAtlasLineChangeKind.Modified, 30, 1)]);
-  mLines := TAtlasNewCodeLines.Create(mAnswer);
-  Assert.IsTrue(mLines.Touches(cFile, 5, 5), 'Bereich des Servers bleibt');
-  Assert.IsTrue(mLines.Touches(cFile, 21, 21), 'ungespeichert hinzugefügt');
-  Assert.IsFalse(mLines.Touches(cFile, 22, 22), 'nach dem Block');
-  Assert.IsTrue(mLines.Touches(cFile, 30, 30), 'ungespeichert geändert');
-  Assert.IsFalse(mLines.Touches(cFile, 31, 31));
+  mCache := TAtlasNewCodeCache.Create;
+  try
+    Assert.IsFalse(mCache.Settled, 'noch nie gefragt');
+    mSerial := mCache.Start(Query('branch'), 1000);
+    Assert.IsFalse(mCache.Settled, 'unterwegs');
+    mCache.Arrive(mSerial, True, AnswerFor(cFile, [Span(4, 6)]));
+    Assert.IsTrue(mCache.Settled);
+    mSerial := mCache.StartTexts;
+    Assert.IsFalse(mCache.Settled, 'nach Texten gefragt');
+    Assert.IsTrue(mCache.Have, 'die Antwort gilt weiter');
+    Assert.IsTrue(mCache.Arrive(mSerial, False, Default(TAtlasChangedAnswer)));
+    Assert.IsFalse(mCache.Settled, 'gescheitert');
+  finally
+    mCache.Free;
+  end;
 end;
 
-procedure TAtlasNewCodeCacheTests.BufferChangesOfANewFileAreAdded;
+procedure TAtlasNewCodeCacheTests.TextsDoNotDelayTheInterval;
 var
-  mLines: IAtlasNewCodeLines;
+  mCache: TAtlasNewCodeCache;
 begin
-  mLines := TAtlasNewCodeLines.Create(TAtlasNewCodeCache.WithBuffer(AnswerFor(cFile, [Span(4, 6)]),
-    'C:\Work\Atlas\Source\Other.pas', [Change(TAtlasLineChangeKind.Modified, 9, 3)]));
-  Assert.IsTrue(mLines.Touches('C:/Work/Atlas/Source/Other.pas', 11, 11));
-  Assert.IsFalse(mLines.Touches('C:\Work\Atlas\Source\Other.pas', 8, 8));
-  Assert.IsTrue(mLines.Touches(cFile, 4, 4));
-end;
-
-procedure TAtlasNewCodeCacheTests.DeletedBlocksAddNothing;
-var
-  mAnswer: TAtlasChangedAnswer;
-begin
-  mAnswer := TAtlasNewCodeCache.WithBuffer(AnswerFor(cFile, [Span(4, 6)]), cFile,
-    [Change(TAtlasLineChangeKind.Deleted, 12, 0)]);
-  Assert.AreEqual(1, Integer(Length(mAnswer.Files[0].Spans)));
+  mCache := Answered('branch');
+  try
+    mCache.Arrive(mCache.StartTexts, True, AnswerFor(cFile, [Span(5, 7)]));
+    Assert.AreEqual(5, mCache.Answer.Files[0].Spans[0].First);
+    Assert.IsFalse(mCache.Due(Query('branch'), 1000 + TAtlasNewCodeCache.cRefreshMs - 1));
+    Assert.IsTrue(mCache.Due(Query('branch'), 1000 + TAtlasNewCodeCache.cRefreshMs));
+  finally
+    mCache.Free;
+  end;
 end;
 
 procedure TAtlasNewCodeCacheTests.NewOnlyKeepsProblemsInChangedLines;
@@ -462,7 +496,267 @@ begin
   Assert.AreEqual('', TAtlasNewCodeCache.Stamp(TAtlasVcsWorkingCopy.Empty, '', Ages(1, 1)));
 end;
 
+{ TAtlasNewCodeTextsTests }
+
+/// <summary>ACount Zeilen „APrefix0“, „APrefix1“ …, jede mit Zeilenende.</summary>
+function Lines(const APrefix: string; ACount: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to ACount - 1 do
+  begin
+    Result := Result + APrefix + IntToStr(mIndex) + #13#10;
+  end;
+end;
+
+/// <summary>Der Server kennt cFile mit dem Text AText.</summary>
+function Known(const AText: string): TArray<TAtlasNewCodeText>;
+begin
+  SetLength(Result, 1);
+  Result[0].FileName := cFile;
+  Result[0].Text := AText;
+end;
+
+/// <summary>Bereiche ASpans von cFile, geantwortet zum Text AText.</summary>
+function Texts(const AText: string; const ASpans: TArray<TAtlasChangedSpan>): TAtlasNewCodeTexts;
+begin
+  Result := TAtlasNewCodeTexts.Create;
+  Result.Track(Known(AText), 0);
+  Result.Ask;
+  Result.Arrive(AnswerFor(cFile, ASpans));
+end;
+
+/// <summary>Die Befunde stehen im Text AText.</summary>
+function Shown(const AText: string): TFunc<string, string>;
+begin
+  Result :=
+    function(AFileName: string): string
+    begin
+      Result := '';
+      if AFileName = cFile then
+      begin
+        Result := AText;
+      end;
+    end;
+end;
+
+/// <summary>Die Bereiche der ersten Datei als „4-6 9-9“.</summary>
+function SpansOf(ATexts: TAtlasNewCodeTexts): string;
+var
+  mSpan: TAtlasChangedSpan;
+begin
+  Result := '';
+  for mSpan in ATexts.Files[0].Spans do
+  begin
+    Result := Trim(Result + ' ' + IntToStr(mSpan.First) + '-' + IntToStr(mSpan.Last));
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.InsertedLinesMoveTheSpans;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts(Lines('a', 200), [Span(100, 110)]);
+  try
+    mTexts.Follow(Shown(Lines('neu', 20) + Lines('a', 200)));
+    Assert.AreEqual('0-19 120-130', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.DeletedLinesMoveTheSpans;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts(Lines('x', 5) + Lines('a', 20), [Span(2, 7), Span(12, 14)]);
+  try
+    mTexts.Follow(Shown(Lines('a', 20)));
+    Assert.AreEqual('0-2 7-9', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.EditInsideASpanKeepsOneSpan;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts(Lines('a', 5) + Lines('b', 5), [Span(3, 7)]);
+  try
+    mTexts.Follow(Shown(Lines('a', 5) + 'neu'#13#10 + Lines('b', 5)));
+    Assert.AreEqual('3-8', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.SeveralPlacesAreComparedLineByLine;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts(Lines('a', 60), [Span(30, 31)]);
+  try
+    mTexts.Follow(Shown('neu'#13#10 + Lines('a', 60).Replace('a50'#13#10, 'anders'#13#10)));
+    Assert.AreEqual('0-0 31-32 51-51', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.UnchangedFileGetsItsNewLines;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := TAtlasNewCodeTexts.Create;
+  try
+    mTexts.Track(Known(Lines('a', 5)), 0);
+    mTexts.Ask;
+    mTexts.Arrive(Default(TAtlasChangedAnswer));
+    mTexts.Follow(Shown(Lines('a', 5) + 'neu'#13#10));
+    Assert.AreEqual(1, Integer(Length(mTexts.Files)));
+    Assert.AreEqual(cFile, mTexts.Files[0].FileName);
+    Assert.AreEqual('5-5', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.WholeNewFileStaysNew;
+var
+  mTexts: TAtlasNewCodeTexts;
+  mAnswer: TAtlasChangedAnswer;
+begin
+  mTexts := TAtlasNewCodeTexts.Create;
+  try
+    mTexts.Track(Known(Lines('a', 5)), 0);
+    mTexts.Ask;
+    mAnswer := AnswerFor(cFile, [Span(0, MaxInt)]);
+    mAnswer.Files[0].Whole := True;
+    mTexts.Arrive(mAnswer);
+    mTexts.Follow(Shown('neu'#13#10 + Lines('a', 5)));
+    Assert.IsTrue(mTexts.Files[0].Whole);
+    Assert.AreEqual('0-' + IntToStr(MaxInt), SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.AnswerFollowsTheTextSinceTheQuery;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := TAtlasNewCodeTexts.Create;
+  try
+    mTexts.Track(Known(Lines('a', 10)), 0);
+    mTexts.Ask;
+    // Während der Server rechnet, bekommt er schon den nächsten Text.
+    mTexts.Track(Known('neu'#13#10 + Lines('a', 10)), 100);
+    mTexts.Arrive(AnswerFor(cFile, [Span(4, 6)]));
+    mTexts.Follow(Shown('neu'#13#10 + Lines('a', 10)));
+    Assert.AreEqual('0-0 5-7', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.SpansGoBackToTheTextOfTheFindings;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts('neu'#13#10 + Lines('a', 10), [Span(0, 0), Span(5, 7)]);
+  try
+    mTexts.Follow(Shown(Lines('a', 10)));
+    Assert.AreEqual('4-6', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.UnknownTextMovesNothing;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts(Lines('a', 10), [Span(4, 6)]);
+  try
+    mTexts.Follow(Shown(''));
+    mTexts.Follow(nil);
+    Assert.AreEqual('4-6', SpansOf(mTexts));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.VersionRisesOnlyWithOtherSpans;
+var
+  mTexts: TAtlasNewCodeTexts;
+  mVersion: Integer;
+begin
+  mTexts := Texts(Lines('a', 10), [Span(4, 6)]);
+  try
+    mVersion := mTexts.Version;
+    mTexts.Follow(Shown(Lines('a', 10)));
+    // Eine geänderte Zeile noch einmal geändert: dieselben Bereiche.
+    mTexts.Follow(Shown(Lines('a', 10).Replace('a5', 'b')));
+    mTexts.Arrive(AnswerFor(cFile, [Span(4, 6)]));
+    Assert.AreEqual(mVersion, mTexts.Version);
+    mTexts.Arrive(AnswerFor(cFile, [Span(4, 7)]));
+    Assert.AreEqual(mVersion + 1, mTexts.Version);
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.QuietTextIsDue;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts('a', []);
+  try
+    Assert.IsFalse(mTexts.Due(100000), 'derselbe Text');
+    mTexts.Track(Known('b'), 5000);
+    mTexts.Track(Known('c'), 5900);
+    Assert.IsFalse(mTexts.Due(5900 + TAtlasNewCodeTexts.cQuietMs - 1), 'noch keine Ruhe');
+    mTexts.Track(Known('c'), 6500);
+    Assert.IsTrue(mTexts.Due(5900 + TAtlasNewCodeTexts.cQuietMs));
+    mTexts.Ask;
+    Assert.IsFalse(mTexts.Due(100000), 'gefragt');
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.ClosedFileIsDue;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts('a', []);
+  try
+    // Ohne Speichern geschlossen: Jetzt gilt wieder die Datei.
+    mTexts.Track(nil, 5000);
+    Assert.IsTrue(mTexts.Due(5000 + TAtlasNewCodeTexts.cQuietMs));
+  finally
+    mTexts.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeTextsTests.ClearForgetsTheSpans;
+var
+  mTexts: TAtlasNewCodeTexts;
+begin
+  mTexts := Texts(Lines('a', 10), [Span(4, 6)]);
+  try
+    mTexts.Clear;
+    mTexts.Follow(Shown('neu'#13#10 + Lines('a', 10)));
+    Assert.AreEqual(0, Integer(Length(mTexts.Files)));
+  finally
+    mTexts.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasNewCodeCacheTests);
+  TDUnitX.RegisterTestFixture(TAtlasNewCodeTextsTests);
 
 end.

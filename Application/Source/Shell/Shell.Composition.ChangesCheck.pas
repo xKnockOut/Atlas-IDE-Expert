@@ -40,8 +40,6 @@ type
     FServices: TShellChangesCheckServices;
     FCheck: TCoreChangesCheck;
     FCommand: TLspChangesCheck;
-    /// <summary>Texte der offenen Dokumente.</summary>
-    function OpenTexts: TArray<TChangesCheckText>;
     /// <summary>Dienste für den Ablauf.</summary>
     function CheckServices: TChangesCheckServices;
     /// <summary>Befehl atlas.server.checkChanges mit einer Zeile im Log.</summary>
@@ -50,6 +48,8 @@ type
     /// <summary>Prüfung mit den Diensten AServices, ohne Läufe.</summary>
     constructor Create(const AServices: TShellChangesCheckServices);
     destructor Destroy; override;
+    /// <summary>Texte der offenen Dokumente ADocuments.</summary>
+    class function TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>; static;
     /// <summary>Meldet den Befehl an.</summary>
     procedure RegisterCommand(ACommands: TLspCommands);
   end;
@@ -112,12 +112,12 @@ begin
   inherited Destroy;
 end;
 
-function TShellChangesCheck.OpenTexts: TArray<TChangesCheckText>;
+class function TShellChangesCheck.TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>;
 var
   mDocuments: TArray<ITextDocument>;
   mIndex: Integer;
 begin
-  mDocuments := FServices.Documents.Documents;
+  mDocuments := ADocuments.Documents;
   Result := nil;
   SetLength(Result, Length(mDocuments));
   for mIndex := 0 to High(mDocuments) do
@@ -155,7 +155,7 @@ begin
   Result.OpenTexts :=
     function: TArray<TChangesCheckText>
     begin
-      Result := OpenTexts;
+      Result := TextsOf(FServices.Documents);
     end;
   Result.IndexPending := FServices.IndexPending;
 end;

@@ -4,7 +4,7 @@
 /// (TAtlasVcsDetection, Zeiten der Ablage und der gespeicherten Datei, URIs), die Einstellungen eines Takts
 /// (problems.newCode, .base, .days, vcs.provider), das Merken von Schalter und Basis aus dem Fenster und der Stand des
 /// Schalters im Fenster „Atlas-Prüfung“ (gedrückt, Basis, gesperrt mit Grund). Hält die eine Quelle des Plugins:
-/// Start legt sie mit Anfrage an den Server und Änderungsmarken aus der Composition an, Release gibt sie frei; Takt
+/// Start legt sie mit Anfrage an den Server und dessen Texten aus der Composition an, Release gibt sie frei; Takt
 /// (Update), Statuszeile (Status) und Atlas-Statusleiste (AnsweredLines, Notice) lesen sie. Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Base.Platform.Problems.NewCodeIde;
@@ -21,20 +21,19 @@ type
   strict private
     class var FSource: TAtlasNewCodeSource;
     class var FShown: string;
-    /// <summary>Zugang mit ARequest (Server) und ASnapshot (Änderungsmarken); beide dürfen fehlen.</summary>
+    /// <summary>Zugang mit ARequest (Server) und ASynced (Texte, die er kennt); beide dürfen fehlen.</summary>
     class function Environment(const ARequest: TAtlasNewCodeRequestFunc;
-      const ASnapshot: TAtlasNewCodeSnapshotFunc): TAtlasNewCodeEnvironment; static;
+      const ASynced: TAtlasNewCodeSyncedFunc): TAtlasNewCodeEnvironment; static;
     /// <summary>Einstellungen des Takts; AWindowOn: das Fenster ist eingeschaltet (problems.window).</summary>
     class function CurrentSettings(AWindowOn: Boolean): TAtlasNewCodeSettings; static;
   public
-    /// <summary>Quelle anlegen (ersetzt eine frühere); ARequest und ASnapshot dürfen fehlen.</summary>
-    class procedure Start(const ARequest: TAtlasNewCodeRequestFunc; const ASnapshot: TAtlasNewCodeSnapshotFunc); static;
+    /// <summary>Quelle anlegen (ersetzt eine frühere); ARequest und ASynced dürfen fehlen.</summary>
+    class procedure Start(const ARequest: TAtlasNewCodeRequestFunc; const ASynced: TAtlasNewCodeSyncedFunc); static;
     /// <summary>Quelle freigeben; späte Antworten verfallen.</summary>
     class procedure Release; static;
     /// <summary>Takt: AWindowOn (problems.window), Datei im oberen Editor AFileName, Datei des aktiven Projekts
-    /// AProject, offene Dateien AOpen (ihre ungespeicherten Zeilen zählen mit; nur eingeschaltet gebraucht). Ohne
-    /// Quelle nichts.</summary>
-    class procedure Update(AWindowOn: Boolean; const AFileName, AProject: string; const AOpen: TArray<string>); static;
+    /// AProject. Ohne Quelle nichts.</summary>
+    class procedure Update(AWindowOn: Boolean; const AFileName, AProject: string); static;
     /// <summary>Statuszeile „n neu · m gesamt · Basis“ bzw. Grund der Sperre; '' mit Schalter aus oder ohne Quelle.
     /// </summary>
     class function Status(ANew, AAll: Integer): string; static;
@@ -65,6 +64,7 @@ uses
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.NewCodeStatus;
 
 const
@@ -73,10 +73,19 @@ const
 { TAtlasIdeNewCode }
 
 class function TAtlasIdeNewCode.Environment(const ARequest: TAtlasNewCodeRequestFunc;
-  const ASnapshot: TAtlasNewCodeSnapshotFunc): TAtlasNewCodeEnvironment;
+  const ASynced: TAtlasNewCodeSyncedFunc): TAtlasNewCodeEnvironment;
 begin
   Result.Request := ARequest;
-  Result.Snapshot := ASnapshot;
+  Result.Synced := ASynced;
+  Result.Shown :=
+    function(AFileName: string): string
+    begin
+      Result := '';
+      if TAtlasProblemsController.Current <> nil then
+      begin
+        Result := TAtlasProblemsController.Current.TextOf(AFileName);
+      end;
+    end;
   Result.Detect :=
     function(const AFolder: string; AProvider: TAtlasVcsProvider): TAtlasVcsWorkingCopy
     begin
@@ -136,10 +145,10 @@ begin
 end;
 
 class procedure TAtlasIdeNewCode.Start(const ARequest: TAtlasNewCodeRequestFunc;
-  const ASnapshot: TAtlasNewCodeSnapshotFunc);
+  const ASynced: TAtlasNewCodeSyncedFunc);
 begin
   Release;
-  FSource := TAtlasNewCodeSource.Create(Environment(ARequest, ASnapshot));
+  FSource := TAtlasNewCodeSource.Create(Environment(ARequest, ASynced));
 end;
 
 class procedure TAtlasIdeNewCode.Release;
@@ -148,12 +157,11 @@ begin
   FShown := '';
 end;
 
-class procedure TAtlasIdeNewCode.Update(AWindowOn: Boolean; const AFileName, AProject: string;
-  const AOpen: TArray<string>);
+class procedure TAtlasIdeNewCode.Update(AWindowOn: Boolean; const AFileName, AProject: string);
 begin
   if FSource <> nil then
   begin
-    FSource.Update(CurrentSettings(AWindowOn), AFileName, AProject, AOpen, TThread.GetTickCount64);
+    FSource.Update(CurrentSettings(AWindowOn), AFileName, AProject, TThread.GetTickCount64);
   end;
 end;
 
