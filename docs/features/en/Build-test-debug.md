@@ -1503,7 +1503,7 @@ Settings: `debug.breakpointSetPerBranch`
 - Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
 - A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
 - The file is opened briefly and shared, so the program can go on writing, renaming and deleting it unless it opens the file exclusively; each file has its own reading thread, so a stuck network file does not hold up the others
-- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
+- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing; if the program rewrites the same file at startup with the same beginning and the file is already longer than before at the next read, that beginning is missing (start lines with a time avoid this)
 
 Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 

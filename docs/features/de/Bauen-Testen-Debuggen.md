@@ -1472,7 +1472,7 @@ Einstellung: `debug.objectMarks`
 - gelesen wird ab dem Start der Sitzung und nur, was seitdem dazukommt; jede Zeile steht mit der Art „Log“ im Protokoll und hat Filter, Farben und die Spalte „Stelle“ wie die Ausgaben
 - eine Datei, die es noch nicht gibt, liest Atlas ab ihrem Entstehen; nach Rotation oder Neuanlage geht es am Anfang der neuen Datei weiter
 - die Datei wird nur kurz und geteilt geöffnet, das Programm kann weiter schreiben, umbenennen und löschen, außer es öffnet sie exklusiv; jede Datei liest ein eigener Thread, eine hängende Netzwerkdatei hält die anderen nicht auf
-- Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen
+- Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen; schreibt das Programm dieselbe Datei beim Start mit demselben Anfang neu und ist sie beim nächsten Lesen schon länger als vorher, fehlt der gleiche Anfang (Startzeilen mit Uhrzeit vermeiden das)
 
 Einstellungen: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 

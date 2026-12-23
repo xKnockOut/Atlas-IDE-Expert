@@ -138,11 +138,12 @@ end;
 function NewTail(const AFileName: string): IAtlasLogTail;
 begin
   Result := TAtlasDebugLogTailSlot.Get.NewLogTail(AFileName,
-    function(const AName: string; out AMissing: Boolean): TStream
+    function(const AName: string; out AMissing: Boolean; out AStamp: TAtlasLogStamp): TStream
     begin
       Result := TAtlasSharedRead.OpenStream(AName);
       // Der Fehler des Öffnens selbst: Ein zweiter Zugriff könnte auf dem Netzlaufwerk noch einmal so lange hängen.
       AMissing := (Result = nil) and IsMissing(AName, GetLastError);
+      TAtlasSharedRead.Identify(Result, AStamp.FileId, AStamp.Written);
     end, Integer(GetACP));
 end;
 
