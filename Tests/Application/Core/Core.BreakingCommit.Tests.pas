@@ -57,6 +57,9 @@ type
     /// <summary>v1.0 grün, rot ab c4.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Leert Texte und Listen, sonst meldet der Leckmonitor sie.</summary>
+    [TearDown]
+    procedure TearDown;
     /// <summary>dryRun: alle Commits, die mit Quelltext und die Schätzung; guter Stand aus dem letzten Tag; kein
     /// Worktree.</summary>
     [Test]
@@ -173,6 +176,17 @@ begin
   FSymbolCalls := nil;
 end;
 
+procedure TBreakingCommitTests.TearDown;
+begin
+  FCalls := nil;
+  FProbed := nil;
+  FSymbolCalls := nil;
+  FTouching := '';
+  FFailCheckout := '';
+  FGoodCommit := '';
+  FFirstRed := '';
+end;
+
 function TBreakingCommitTests.Git: TCheckCiGit;
 begin
   Result :=
@@ -237,8 +251,8 @@ end;
 function TBreakingCommitTests.Host(AWithProbe: Boolean): TBreakingCommitHost;
 begin
   Result := Default(TBreakingCommitHost);
-  Result.Git := Git;
-  Result.Symbols := Symbols;
+  Result.Git := Git();
+  Result.Symbols := Symbols();
   Result.Cancelled :=
     function: Boolean
     begin
@@ -246,7 +260,7 @@ begin
     end;
   if AWithProbe then
   begin
-    Result.Probe := Probe;
+    Result.Probe := Probe();
   end;
   Result.Worktree :=
     function: string

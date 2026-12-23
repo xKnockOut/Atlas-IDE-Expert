@@ -362,7 +362,7 @@ var
 begin
   mArguments := Arguments('{"files":[{"file":"A.pas","text":"x"},{"file":"B.pas","text":"y","startLine":3}]}');
   try
-    mRequest := TMcpChangeCheckRequest.Parse(mArguments, Same);
+    mRequest := TMcpChangeCheckRequest.Parse(mArguments, Same());
   finally
     mArguments.Free;
   end;
@@ -382,7 +382,7 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        TMcpChangeCheckRequest.Parse(mArguments, Same);
+        TMcpChangeCheckRequest.Parse(mArguments, Same());
       end, EMcpToolError, AJson);
   finally
     mArguments.Free;

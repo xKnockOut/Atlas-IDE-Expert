@@ -3,8 +3,8 @@
 /// <remarks>
 /// Internals-Rolle Shell: Befehle für den Debugger des Plugins: gezielt hineinspringen (#836), Schrittfilter (#850),
 /// „Warum bin ich hier?“ (#1878), Variablen beim Halt samt Klasse und Unit (#853, #2550), kommende Bedingungen
-/// (#2169), Haltepunkte, die nicht greifen werden (#577), und die Parameter einer Routine für das Fenster
-/// „Aufrufstapel“ (#843). Sie lesen nur; Code-Aktionen gibt es hier keine.</remarks>
+/// (#2169), Bedingung am Halt zerlegen (#3927), Haltepunkte, die nicht greifen werden (#577), und die Parameter
+/// einer Routine für das Fenster „Aufrufstapel“ (#843). Sie lesen nur; Code-Aktionen gibt es hier keine.</remarks>
 unit Shell.Composition.Stepping;
 
 interface
@@ -13,6 +13,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.CompilerSwitches,
   Atlas.Common.Pascal.SyntaxTree,
   Lsp.Commands,
   Lsp.EnclosingConditions,
@@ -47,6 +48,11 @@ type
     function RoutineParameters(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl Bedingungen der nächsten Zeilen.</summary>
     function UpcomingConditions(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Bedingung am Halt zerlegen.</summary>
+    function ConditionBreakdown(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Symbole und Eigenschaften des Projekts der Datei APath; ohne Projekt leer (Vorgaben des
+    /// Compilers).</summary>
+    function SwitchInput(const APath: string): TCompilerSwitchInput;
     /// <summary>Befehl Haltepunkte prüfen.</summary>
     function BreakpointCheck(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Prüfung der Haltepunkte in den Zeilen ALines der Datei AUri.</summary>
@@ -72,8 +78,8 @@ uses
   Lsp.RoutineParameters,
   Lsp.UpcomingConditions,
   Lsp.BreakpointCheck,
+  Lsp.ConditionBreakdown,
   Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Pascal.CompilerSwitches,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts;
@@ -108,6 +114,7 @@ begin
   ACommands.Register(TLspDebugVariables.cCommand, DebugVariables);
   ACommands.Register(TLspRoutineParameters.cCommand, RoutineParameters);
   ACommands.Register(TLspUpcomingConditions.cCommand, UpcomingConditions);
+  ACommands.Register(TLspConditionBreakdown.cCommand, ConditionBreakdown);
   ACommands.Register(TLspBreakpointCheck.cCommand, BreakpointCheck);
 end;
 
@@ -399,6 +406,54 @@ begin
   Result := mAnswer;
 end;
 
+function TShellStepping.ConditionBreakdown(const AArguments: TJSONArray): TJSONValue;
+var
+  mUri, mPath: string;
+  mLine: Integer;
+  mDocument: ITextDocument;
+  mShared: ISharedSyntaxTree;
+  mInput: TCompilerSwitchInput;
+  mOptions: TPreprocessorOptions;
+  mResolver: TNameResolver;
+  mBreakdown: TLspConditionBreakdown;
+  mAnswer: TJSONObject;
+begin
+  // Argumente: URI und Zeile (ab 0) des Halts (#3927).
+  mLine := LineOf(AArguments);
+  mUri := AArguments.Items[0].Value;
+  mDocument := Open(mUri);
+  mPath := TDocumentUris.ToPath(mUri);
+  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mInput := SwitchInput(mPath);
+  mOptions := TPascalPreprocessor.EditorOptions(mInput.Defines, mPath, TSyntaxTreeCache.IncludeResolverOf(mUri));
+  mResolver := NewResolver;
+  try
+    mBreakdown := TLspConditionBreakdown.Create(mResolver, mShared, mDocument.Text, mPath,
+      TLspConditionBreakdown.SwitchStates(mShared, mOptions, mInput));
+    try
+      mAnswer := mBreakdown.Execute(mLine);
+    finally
+      mBreakdown.Free;
+    end;
+  finally
+    mResolver.Free;
+  end;
+  Log(Format(TLspConditionBreakdown.cCommand + ': %s', [BoolToStr(mAnswer.FindValue('condition') <> nil, True)]));
+  Result := mAnswer;
+end;
+
+function TShellStepping.SwitchInput(const APath: string): TCompilerSwitchInput;
+var
+  mProject: TProjectInfo;
+begin
+  Result := Default(TCompilerSwitchInput);
+  if Project(APath, mProject) then
+  begin
+    Result.Defines := mProject.Defines;
+    Result.Properties := mProject.Properties;
+  end;
+end;
+
 function TShellStepping.BreakpointCheck(const AArguments: TJSONArray): TJSONValue;
 var
   mFiles: TArray<TLspBreakpointFile>;
@@ -430,7 +485,6 @@ function TShellStepping.BreakpointCheckFile(const AUri: string; const ALines: TA
 var
   mPath, mText: string;
   mDocument: ITextDocument;
-  mProject: TProjectInfo;
   mInput: TCompilerSwitchInput;
   mOptions: TPreprocessorOptions;
   mTreeRun, mProcessed: TPreprocessorResult;
@@ -446,12 +500,7 @@ begin
     Exit(TLspBreakpointCheck.UnreadableToJson(AUri));
   end;
   // Symbole und Schalter des Projekts der Datei; ohne Projekt die Vorgaben des Compilers.
-  mInput := Default(TCompilerSwitchInput);
-  if Project(mPath, mProject) then
-  begin
-    mInput.Defines := mProject.Defines;
-    mInput.Properties := mProject.Properties;
-  end;
+  mInput := SwitchInput(mPath);
   mOptions := TPascalPreprocessor.EditorOptions(mInput.Defines);
   mOptions.FileName := mPath;
   mTree := TSyntaxTreeCache.ParseActive(mText, mOptions, nil, mTreeRun);

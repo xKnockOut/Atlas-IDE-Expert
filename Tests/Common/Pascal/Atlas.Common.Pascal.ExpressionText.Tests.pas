@@ -27,6 +27,12 @@ type
     procedure SideEffects;
     [Test]
     procedure ContextPrecedenceFollowsParent;
+    [Test]
+    procedure OneLineKeepsSpelling;
+    [Test]
+    procedure OneLineDropsCommentsAndDirectives;
+    [Test]
+    procedure OneLineRewritesMultilineStrings;
   end;
 
 implementation
@@ -35,6 +41,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.ExpressionText;
 
 /// <summary>Programm, dessen einzige Anweisung "if ACondition then ;" ist.</summary>
@@ -68,6 +75,20 @@ begin
   mTree := TPascalParser.Parse(mText);
   try
     Result := TExpressionText.Negate(mText, ConditionOf(mTree)).Text;
+  finally
+    mTree.Free;
+  end;
+end;
+
+/// <summary>TExpressionText.OneLine der Bedingung ACondition, nur aktive Zweige.</summary>
+function OneLine(const ACondition: string): string;
+var
+  mProcessed: TPreprocessorResult;
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.ParseActive(Program_(ACondition), TPascalPreprocessor.EditorOptions(nil), nil, mProcessed);
+  try
+    Result := TExpressionText.OneLine(mTree, ConditionOf(mTree), TPascalPreprocessor.MainInactive(mProcessed));
   finally
     mTree.Free;
   end;
@@ -206,6 +227,28 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TExpressionTextTests.OneLineKeepsSpelling;
+begin
+  Assert.AreEqual('(A and (B > 0)) or not C', OneLine('(A and (B > 0)) or not C'));
+  Assert.AreEqual('Liste[I].Wert=1', OneLine('Liste[I].Wert=1'), 'kein Leerzeichen, wo keines steht');
+  Assert.AreEqual('Aktiv and (Name = ''a  b'')', OneLine('Aktiv   and'#13#10#9'(Name = ''a  b'')'),
+    'Leerraum und Umbruch werden ein Leerzeichen, Literale bleiben');
+end;
+
+procedure TExpressionTextTests.OneLineDropsCommentsAndDirectives;
+begin
+  // Ein //-Kommentar würde den Rest der einzeiligen Fassung verschlucken.
+  Assert.AreEqual('A and B', OneLine('A // zuerst A'#10'    and B'));
+  Assert.AreEqual('A and B', OneLine('A{und}and(* noch *)B'));
+  Assert.AreEqual('A and B', OneLine('A and {$HINTS OFF} B'));
+  Assert.AreEqual('A or B', OneLine('A or'#10'{$IFDEF FEHLT} C or'#10'{$ENDIF} B'), 'inaktiver Zweig');
+end;
+
+procedure TExpressionTextTests.OneLineRewritesMultilineStrings;
+begin
+  Assert.AreEqual('S = ''a''#13#10''b''''c''', OneLine('S = '''''''#10'  a'#10'  b''c'#10'  '''''''));
 end;
 
 initialization
