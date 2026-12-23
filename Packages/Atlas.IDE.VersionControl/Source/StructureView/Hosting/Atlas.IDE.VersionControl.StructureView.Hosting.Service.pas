@@ -5,7 +5,8 @@
 /// - ShowDifference zeigt das Fenster mit beiden Ständen, die der Betrachter „Atlas (Struktur)“ von der IDE bekommt.
 ///   Es kommt sofort zurück: andere Units derselben Änderung und der Vergleich (atlas.server.compareUnits) laufen im
 ///   Hintergrund. Eine Antwort nach einem neueren Vergleich oder nach dem Abmelden fällt weg.
-/// - Ohne Server, ohne Antwort, bei einem Syntaxfehler und bei anderen Dateien zeigt das Fenster den Zeilenvergleich.
+/// - Ohne Server, ohne Antwort, bei einem Syntaxfehler, bei anderen Dateien und wenn sich nur außerhalb von Klassen und
+///   Methoden etwas geändert hat, zeigt das Fenster den Zeilenvergleich und den Grund.
 /// - Doppelklick zeigt die Stelle im Editor; geht das nicht (entfernt, keine Datei), steht es in der Statuszeile.
 /// - Dienste reicht die Shell als TAtlasStructureServices herein und nimmt sie beim Abmelden zurück (Regel 3).
 /// Nur im Hauptthread.</remarks>
@@ -202,6 +203,7 @@ end;
 procedure TStructureWindow.AnswerArrived(ARequest: Integer; const AAnswer: string);
 var
   mAnswer: TAtlasStructureAnswer;
+  mReason: TAtlasStructureTextId;
 begin
   if not IsCurrent(ARequest) then
   begin
@@ -211,9 +213,9 @@ begin
   begin
     Fallback(TAtlasStructureTextId.NoAnswer);
   end
-  else if not mAnswer.Parsed then
+  else if TAtlasStructureCompareView.NeedsWholeDiff(mAnswer, mReason) then
   begin
-    Fallback(TAtlasStructureTextId.NotParsed);
+    Fallback(mReason);
   end
   else
   begin

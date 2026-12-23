@@ -1,18 +1,19 @@
-﻿/// <summary>Vergleicht zwei Stände derselben Unit nach Klassen und Methoden statt nach Zeilen (#2055,
-/// „Atlas-Vergleich“).</summary>
+﻿/// <summary>Vergleicht zwei Stände derselben Unit nach Klassen und Methoden statt nach Zeilen, als flache Liste (#3954,
+/// „Atlas (Struktur)“).</summary>
 /// <remarks>
-/// Vergleich zweier Stände derselben Unit nach Klassen und Methoden statt nach Zeilen (#2055, „Atlas-Vergleich“).
-/// Beide Stände werden mit TDeclarationParts in Teile oberster Ebene zerlegt (Typen samt Klassendeklaration,
-/// Routinen und Methodenrümpfe, Konstanten, Variablen, initialization/finalization). Schlüssel ist Art, Abschnitt
-/// (interface, implementation, Rumpf) und Name samt Parametertypen, so bleiben Überladungen getrennt.
+/// Beide Stände zerlegt TComparedStand in Teile oberster Ebene, TPartMatching ordnet sie einander zu. Den Baum im
+/// Fenster „Atlas-Vergleich“ (#2055) liefert dagegen TStructuredTree.
 ///
 /// - Gleich und verschoben: gleicher Text (Zeilenenden und Leerzeichen am Zeilenende zählen nicht). Verschoben
 ///   ist, was nicht zur längsten Folge der gemeinsamen Teile in gleicher Reihenfolge gehört.
-/// - Geändert: gleicher Schlüssel, anderer Text; Relocated sagt, ob er zugleich verschoben wurde.
+/// - Geändert: gleicher Name, anderer Text, auch bei anderen Parametern; Relocated sagt, ob er zugleich verschoben
+///   wurde.
 /// - Neu und entfernt; ein entfernter und ein neuer Teil derselben Art mit fast gleichem Rumpf
 ///   (TSymbolSimilarity) werden zu einem Eintrag „umbenannt“.
-/// - Lässt sich ein Stand nicht fehlerfrei parsen, ist Parsed False und Entries leer: Der Aufrufer fällt auf den
-///   Zeilenvergleich zurück.
+/// - Was zu keinem Teil gehört (uses, Direktiven, lose Kommentare), hat keinen Eintrag; OtherChanged sagt, ob es sich
+///   geändert hat.
+/// - Lässt sich ein Stand nicht fehlerfrei parsen oder ist er keine Unit (NoUnit), ist Parsed False und Entries leer:
+///   Der Aufrufer fällt auf den Zeilenvergleich zurück.
 ///
 /// Reihenfolge der Einträge: Teile des neuen Stands in ihrer Reihenfolge, danach die entfernten in alter Reihenfolge.
 /// Den Zeilenvergleich eines Eintrags liefert TTextDiff über OldSide.Text und NewSide.Text.</remarks>
@@ -21,28 +22,22 @@ unit Atlas.Common.History.StructuredDiff;
 interface
 
 uses
+  Atlas.Common.History.ComparedParts,
   Atlas.Common.History.PartMatching,
   Atlas.Common.Pascal.DeclarationParts;
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Was aus einem Teil geworden ist.</summary>
   TStructuredState = (Same, Moved, Changed, Added, Removed, Renamed);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Ein Teil in einem der beiden Stände.</summary>
-  TStructuredSide = record
-    /// <summary>Name wie deklariert (TFoo.Bar).</summary>
-    Name: string;
-    /// <summary>Erste und letzte Zeile ab 0, samt Kommentaren über der Deklaration.</summary>
-    StartLine: Integer;
-    EndLine: Integer;
-    /// <summary>Quelltext des Teils.</summary>
-    Text: string;
-  end;
-
+  /// <summary>Ein Teil und sein Gegenstück.</summary>
   TStructuredEntry = record
     State: TStructuredState;
     Kind: TDeclarationPartKind;
+    /// <summary>Deklaration, Rumpf oder Vorwärtsdeklaration.</summary>
+    Role: TStructuredRole;
     /// <summary>Name auf oberster Ebene (TFoo bei TFoo.Bar), zum Gruppieren im Baum.</summary>
     Owner: string;
     /// <summary>Anzeigename: neuer Name, bei entfernten Teilen der alte.</summary>
@@ -57,16 +52,26 @@ type
     HasNew: Boolean;
     OldSide: TStructuredSide;
     NewSide: TStructuredSide;
+    /// <summary>Bei Changed und Renamed die Namen, die das Teil in beiden Ständen deklariert; sonst leer.</summary>
+    OldNames: TDeclaredNames;
+    NewNames: TDeclaredNames;
   end;
 
+  /// <summary>Ergebnis des Vergleichs.</summary>
   TStructuredDiffResult = record
     /// <summary>Beide Stände ließen sich fehlerfrei parsen; sonst ist Entries leer.</summary>
     Parsed: Boolean;
     Entries: TArray<TStructuredEntry>;
+    /// <summary>Außerhalb aller Teile hat sich etwas geändert (uses, Direktiven, lose Kommentare); False, wenn es einen
+    /// der Stände nicht gibt.</summary>
+    OtherChanged: Boolean;
+    /// <summary>Parsed ist nur deshalb False, weil der Text keine Unit ist (Programm, Package).</summary>
+    NoUnit: Boolean;
     /// <summary>Zahl der Einträge im Zustand AState (für die Kopfzeile).</summary>
     function Count(AState: TStructuredState): Integer;
   end;
 
+  /// <summary>Vergleich zweier Stände einer Unit als flache Liste.</summary>
   TStructuredDiff = class
   public const
     /// <summary>Ab dieser Ähnlichkeit der Rümpfe gilt ein entfernter und ein neuer Teil als umbenannt.</summary>
@@ -80,24 +85,14 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
-  Atlas.Common.History.StructuredParts,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache;
+  Atlas.Text.Names;
 
 type
-  /// <summary>Teil eines Stands mit Schlüssel und vergleichbarem Text.</summary>
-  TComparedPart = record
-    Part: TDeclarationPart;
-    Key: string;
-    Side: TStructuredSide;
-    /// <summary>Text ohne Leerzeichen am Zeilenende, Zeilen durch LF getrennt.</summary>
-    Normalized: string;
-  end;
-
   /// <summary>Zerlegung und Zuordnung beider Stände.</summary>
   TStructuredMatcher = class
   private
+    FOldStand: TComparedStand;
+    FNewStand: TComparedStand;
     FOld: TArray<TComparedPart>;
     FNew: TArray<TComparedPart>;
     /// <summary>Je Teil des neuen Stands sein Gegenstück im alten.</summary>
@@ -106,21 +101,22 @@ type
     FOldMatched: TArray<Boolean>;
     /// <summary>Je Teil des neuen Stands seine Lage gegenüber dem alten.</summary>
     FMoves: TArray<TPartMove>;
-    class function Decompose(const AText: string; out AParts: TArray<TComparedPart>): Boolean; static;
-    class function KeyOf(const AText: string; const APart: TDeclarationPart): string; static;
-    class function ParamTypes(const AHeader: string): string; static;
     procedure Match;
+    /// <summary>Eintrag zum Teil AIndex des neuen Stands.</summary>
     function EntryOfNew(AIndex: Integer): TStructuredEntry;
+    /// <summary>Eintrag zum Teil AIndex des alten Stands, der entfernt ist.</summary>
     function EntryOfOld(AIndex: Integer): TStructuredEntry;
+    /// <summary>Zustand von AEntry, das beide Seiten hat; ASameText: Sein Text ist gleich geblieben.</summary>
+    class function StateOf(const AEntry: TStructuredEntry; ASameText: Boolean): TStructuredState; static;
+    /// <summary>Alle Einträge; setzt Match voraus.</summary>
+    function Entries: TArray<TStructuredEntry>;
   public
-    function Run(const AOldText, ANewText: string; out AEntries: TArray<TStructuredEntry>): Boolean;
+    /// <summary>Zerlegt AOldText und ANewText.</summary>
+    constructor Create(const AOldText, ANewText: string);
+    destructor Destroy; override;
+    /// <summary>Ordnet die Teile zu und liefert das Ergebnis.</summary>
+    function Run: TStructuredDiffResult;
   end;
-
-const
-  /// <summary>Abschnitt im Schlüssel: Rumpf, interface, implementation.</summary>
-  cSectionBody = 'body';
-  cSectionInterface = 'interface';
-  cSectionImplementation = 'implementation';
 
 { TStructuredDiffResult }
 
@@ -140,104 +136,23 @@ end;
 
 { TStructuredMatcher }
 
-class function TStructuredMatcher.ParamTypes(const AHeader: string): string;
-var
-  mOpen, mIndex, mDepth: Integer;
+constructor TStructuredMatcher.Create(const AOldText, ANewText: string);
 begin
-  Result := '';
-  mOpen := Pos('(', AHeader);
-  if mOpen = 0 then
-  begin
-    Exit;
-  end;
-  mDepth := 0;
-  mIndex := mOpen;
-  while mIndex <= Length(AHeader) do
-  begin
-    case AHeader[mIndex] of
-      '(': Inc(mDepth);
-      ')': Dec(mDepth);
-    end;
-    if mDepth = 0 then
-    begin
-      Break;
-    end;
-    Inc(mIndex);
-  end;
-  Result := string.Join(',', TStructuredParts.ParamTypes(Copy(AHeader, mOpen + 1, mIndex - mOpen - 1)))
-    .ToLower.Replace(' ', '', [rfReplaceAll]);
+  inherited Create;
+  FOldStand := TComparedStand.Create(AOldText);
+  FNewStand := TComparedStand.Create(ANewText);
+  FOld := FOldStand.Parts;
+  FNew := FNewStand.Parts;
 end;
 
-class function TStructuredMatcher.KeyOf(const AText: string; const APart: TDeclarationPart): string;
-var
-  mSection, mParams: string;
+destructor TStructuredMatcher.Destroy;
 begin
-  if APart.IsBody then
-  begin
-    mSection := cSectionBody;
-  end
-  else if APart.InInterface then
-  begin
-    mSection := cSectionInterface;
-  end
-  else
-  begin
-    mSection := cSectionImplementation;
-  end;
-  mParams := '';
-  if APart.Kind = TDeclarationPartKind.Routine then
-  begin
-    mParams := '(' + ParamTypes(Copy(AText, APart.DeclOffset + 1, APart.HeaderEndOffset - APart.DeclOffset)) + ')';
-  end;
-  Result := Format('%d|%s|%s%s', [Ord(APart.Kind), mSection, APart.Name.ToLower, mParams]);
+  FNewStand.Free;
+  FOldStand.Free;
+  inherited Destroy;
 end;
 
-class function TStructuredMatcher.Decompose(const AText: string; out AParts: TArray<TComparedPart>): Boolean;
-var
-  mTree: TSyntaxTree;
-  mParts: TArray<TDeclarationPart>;
-  mSeen: TDictionary<string, Integer>;
-  mIndex, mCount: Integer;
-begin
-  AParts := nil;
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := Length(mTree.Diagnostics) = 0;
-    if not Result then
-    begin
-      Exit;
-    end;
-    mParts := TDeclarationParts.Collect(mTree);
-  finally
-    mTree.Free;
-  end;
-  SetLength(AParts, Length(mParts));
-  mSeen := TDictionary<string, Integer>.Create;
-  try
-    for mIndex := 0 to High(mParts) do
-    begin
-      AParts[mIndex].Part := mParts[mIndex];
-      AParts[mIndex].Key := KeyOf(AText, mParts[mIndex]);
-      // Gleicher Schlüssel zweimal (etwa in Zweigen von $IFDEF): der zweite bekommt eine laufende Nummer.
-      mSeen.TryGetValue(AParts[mIndex].Key, mCount);
-      mSeen.AddOrSetValue(AParts[mIndex].Key, mCount + 1);
-      if mCount > 0 then
-      begin
-        AParts[mIndex].Key := AParts[mIndex].Key + '#' + IntToStr(mCount + 1);
-      end;
-      AParts[mIndex].Side.Name := mParts[mIndex].Name;
-      AParts[mIndex].Side.StartLine := mParts[mIndex].StartLine;
-      AParts[mIndex].Side.EndLine := mParts[mIndex].EndLine;
-      AParts[mIndex].Side.Text := Copy(AText, mParts[mIndex].StartOffset + 1,
-        mParts[mIndex].EndOffset - mParts[mIndex].StartOffset);
-      AParts[mIndex].Normalized := TStructuredParts.Normalize(AParts[mIndex].Side.Text);
-    end;
-  finally
-    mSeen.Free;
-  end;
-end;
-
-/// <summary>Teile AParts für die Zuordnung; umbenannt gilt nur unter Teilen derselben Art.</summary>
+/// <summary>Teile AParts für die Zuordnung; umbenannt gilt nur unter Teilen derselben Art und Rolle.</summary>
 function MatchPartsOf(const AParts: TArray<TComparedPart>): TArray<TMatchPart>;
 var
   mIndex: Integer;
@@ -248,8 +163,14 @@ begin
   begin
     Result[mIndex] := Default(TMatchPart);
     Result[mIndex].Key := AParts[mIndex].Key;
-    Result[mIndex].Group := Ord(AParts[mIndex].Part.Kind);
+    Result[mIndex].Group := (Ord(High(TStructuredRole)) + 1) * Ord(AParts[mIndex].Part.Kind) +
+      Ord(AParts[mIndex].Role);
     Result[mIndex].Body := AParts[mIndex].Side.Text;
+    Result[mIndex].ShortName := TTextNames.LastPart(AParts[mIndex].Side.Name).ToLower;
+    if AParts[mIndex].Part.Kind = TDeclarationPartKind.Routine then
+    begin
+      Result[mIndex].Name := AParts[mIndex].Section + '|' + AParts[mIndex].Side.Name.ToLower;
+    end;
   end;
 end;
 
@@ -278,6 +199,7 @@ var
 begin
   Result := Default(TStructuredEntry);
   Result.Kind := FNew[AIndex].Part.Kind;
+  Result.Role := FNew[AIndex].Role;
   Result.Owner := FNew[AIndex].Part.Owner;
   Result.Name := FNew[AIndex].Side.Name;
   Result.Key := FNew[AIndex].Key;
@@ -291,23 +213,36 @@ begin
   end;
   Result.HasOld := True;
   Result.OldSide := FOld[mOld].Side;
-  Result.Relocated := FMoves[AIndex] <> TPartMove.Stayed;
-  Result.Similarity := FMatches[AIndex].Similarity;
-  if Result.Similarity > 0 then
+  Result.Relocated := (FMoves[AIndex] <> TPartMove.Stayed) or (FOld[mOld].Section <> FNew[AIndex].Section);
+  Result.State := StateOf(Result, FOld[mOld].Normalized = FNew[AIndex].Normalized);
+  if Result.State = TStructuredState.Renamed then
   begin
-    Result.State := TStructuredState.Renamed;
+    Result.Similarity := FMatches[AIndex].Similarity;
+  end;
+  if Result.State in [TStructuredState.Changed, TStructuredState.Renamed] then
+  begin
+    Result.OldNames := FOldStand.DeclaredBy(mOld);
+    Result.NewNames := FNewStand.DeclaredBy(AIndex);
+  end;
+end;
+
+class function TStructuredMatcher.StateOf(const AEntry: TStructuredEntry; ASameText: Boolean): TStructuredState;
+begin
+  if not SameText(AEntry.OldSide.Name, AEntry.NewSide.Name) then
+  begin
+    Result := TStructuredState.Renamed;
   end
-  else if FOld[mOld].Normalized <> FNew[AIndex].Normalized then
+  else if not ASameText then
   begin
-    Result.State := TStructuredState.Changed;
+    Result := TStructuredState.Changed;
   end
-  else if Result.Relocated then
+  else if AEntry.Relocated then
   begin
-    Result.State := TStructuredState.Moved;
+    Result := TStructuredState.Moved;
   end
   else
   begin
-    Result.State := TStructuredState.Same;
+    Result := TStructuredState.Same;
   end;
 end;
 
@@ -316,6 +251,7 @@ begin
   Result := Default(TStructuredEntry);
   Result.State := TStructuredState.Removed;
   Result.Kind := FOld[AIndex].Part.Kind;
+  Result.Role := FOld[AIndex].Role;
   Result.Owner := FOld[AIndex].Part.Owner;
   Result.Name := FOld[AIndex].Side.Name;
   Result.Key := FOld[AIndex].Key;
@@ -323,33 +259,43 @@ begin
   Result.OldSide := FOld[AIndex].Side;
 end;
 
-function TStructuredMatcher.Run(const AOldText, ANewText: string; out AEntries: TArray<TStructuredEntry>): Boolean;
+function TStructuredMatcher.Entries: TArray<TStructuredEntry>;
 var
   mIndex, mCount: Integer;
 begin
-  AEntries := nil;
-  Result := Decompose(AOldText, FOld) and Decompose(ANewText, FNew);
-  if not Result then
-  begin
-    Exit;
-  end;
-  Match;
-  SetLength(AEntries, Length(FNew) + Length(FOld));
+  Result := nil;
+  SetLength(Result, Length(FNew) + Length(FOld));
   mCount := 0;
   for mIndex := 0 to High(FNew) do
   begin
-    AEntries[mCount] := EntryOfNew(mIndex);
+    Result[mCount] := EntryOfNew(mIndex);
     Inc(mCount);
   end;
   for mIndex := 0 to High(FOld) do
   begin
     if not FOldMatched[mIndex] then
     begin
-      AEntries[mCount] := EntryOfOld(mIndex);
+      Result[mCount] := EntryOfOld(mIndex);
       Inc(mCount);
     end;
   end;
-  SetLength(AEntries, mCount);
+  SetLength(Result, mCount);
+end;
+
+function TStructuredMatcher.Run: TStructuredDiffResult;
+begin
+  Result := Default(TStructuredDiffResult);
+  Result.Parsed := FOldStand.Parsed and FNewStand.Parsed;
+  Result.NoUnit := not Result.Parsed and (FOldStand.Parsed or FOldStand.NoUnit) and
+    (FNewStand.Parsed or FNewStand.NoUnit);
+  if not Result.Parsed then
+  begin
+    Exit;
+  end;
+  Match;
+  Result.Entries := Entries;
+  Result.OtherChanged := not FOldStand.IsBlank and not FNewStand.IsBlank and
+    (FOldStand.OtherText <> FNewStand.OtherText);
 end;
 
 { TStructuredDiff }
@@ -358,10 +304,9 @@ class function TStructuredDiff.Compare(const AOldText, ANewText: string): TStruc
 var
   mMatcher: TStructuredMatcher;
 begin
-  Result := Default(TStructuredDiffResult);
-  mMatcher := TStructuredMatcher.Create;
+  mMatcher := TStructuredMatcher.Create(AOldText, ANewText);
   try
-    Result.Parsed := mMatcher.Run(AOldText, ANewText, Result.Entries);
+    Result := mMatcher.Run;
   finally
     mMatcher.Free;
   end;

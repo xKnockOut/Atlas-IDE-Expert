@@ -79,6 +79,8 @@ type
     Kind: TAtlasCompareUnitKind;
     Progress: TAtlasCompareProgress;
     Reason: TAtlasCompareReason;
+    /// <summary>Ergebnis des Lesens; warum die Unit Unreadable ist.</summary>
+    Outcome: TAtlasVcsOutcome;
     /// <summary>Zeile des ersten Syntaxfehlers ab 1 bei OldBroken und NewBroken.</summary>
     BrokenLine: Integer;
     OldText: string;
@@ -197,6 +199,9 @@ type
     /// <summary>Zeile (0-basiert) im neuen Stand, an der der Editor aufgehen soll; -1, wenn es dort nichts gibt.
     /// </summary>
     function PlaceOf(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): Integer;
+    /// <summary>Zeile (0-basiert) in AEditorText, die der Zeile ALine im verglichenen neuen Stand von AUnit entspricht;
+    /// ist sie seitdem geändert, der Anfang der Änderung. Ohne AEditorText ALine.</summary>
+    function PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string; ALine: Integer): Integer;
   end;
 
   /// <summary>Liest die Stände über die Versionsverwaltung. Nur im Hintergrund.</summary>
@@ -205,7 +210,7 @@ type
     /// <summary>Stände zu AQuery; bei BranchPoint nur die Liste der Units.</summary>
     function Read(const AQuery: TAtlasCompareQuery): TAtlasCompareReading;
     /// <summary>AUnit mit beiden Texten: alt aus dem Stand AReading.Stand, neu AEditorText bzw. ohne ihn von der
-    /// Platte. Fehlt eine Seite, die es laut AUnit.Kind gibt, Unreadable.</summary>
+    /// Platte. Fehlt eine Seite, die es laut AUnit.Kind gibt, Unreadable; Outcome nennt den Grund.</summary>
     function ReadUnit(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
       const AEditorText: string): TAtlasCompareUnit;
   end;

@@ -474,8 +474,10 @@ Atlas remembers per project group and branch which files are open and restores t
 
 - Below the list: the line difference of the selected element only; for an identifier replaced everywhere, its places with line numbers.
 - Enter or double-click shows the place in the editor, “Line compare …” (Ctrl+T) both versions of the whole file.
+- “Renamed only” means: in the element just one identifier is replaced by another everywhere, and its declaration has the new name too. If only a different name is used at some place, such as `True` instead of `False`, the element counts as changed.
+- If something outside of classes and methods has changed, such as uses or directives, the window says so; the line compare shows it.
 - Atlas says “moved to …” only when comparing the working copy with HEAD or BASE: only then it is certain which other units belong to the same change (at most 50). For backups and older versions the element is listed as removed.
-- If a version cannot be read because of a syntax error, if it is not Delphi source, or if the Atlas server is not running, the window names the reason and shows the line compare below.
+- If a version cannot be read because of a syntax error, if it is not a unit (this includes `.dpr` and `.dpk`), or if the Atlas server is not running, the window names the reason and shows the line compare below.
 - The comparison runs in the background on the Atlas server; the IDE does not wait for it.
 
 ### Bar above generated files (#3855, `vcs.generatedFiles`)

@@ -441,6 +441,7 @@ uses
   Atlas.Common.History.Similarity.Tests in 'Common\History\Atlas.Common.History.Similarity.Tests.pas',
   Atlas.Common.History.StructuredTree.Tests in 'Common\History\Atlas.Common.History.StructuredTree.Tests.pas',
   Atlas.Common.History.StructuredParts.Tests in 'Common\History\Atlas.Common.History.StructuredParts.Tests.pas',
+  Atlas.Common.History.ComparedParts.Tests in 'Common\History\Atlas.Common.History.ComparedParts.Tests.pas',
   Atlas.Common.History.PartMatching.Tests in 'Common\History\Atlas.Common.History.PartMatching.Tests.pas',
   Atlas.Common.History.TextSearch.Tests in 'Common\History\Atlas.Common.History.TextSearch.Tests.pas',
   Atlas.Common.History.TextScan.Tests in 'Common\History\Atlas.Common.History.TextScan.Tests.pas',

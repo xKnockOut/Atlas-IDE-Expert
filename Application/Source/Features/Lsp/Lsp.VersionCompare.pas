@@ -17,8 +17,10 @@
 ///   Argumente [{"old": Base64, "new": Base64, "units": [{"file", "old": Base64, "new": Base64}]}]; units (darf
 ///   fehlen) sind die anderen Units desselben Commits, damit „entfernt“ von „in eine andere Unit verschoben“ zu
 ///   unterscheiden ist.
-///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "unchanged": Zahl der
-///   unveränderten Teile, "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
+///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "noUnit": true, wenn das nur
+///   daran liegt, dass der Text keine Unit ist (Programm, Package), "unchanged": Zahl der unveränderten Teile,
+///   "otherChanged": true, wenn sich außerhalb der Teile etwas geändert hat (uses, Direktiven, lose Kommentare),
+///   "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
 ///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName", "targetLine" (ab 1) und
 ///   "bodyChanged" bei movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
 ///   "oldFrom"/"oldTo" und "newFrom"/"newTo" (Zeilen ab 1)}]}; leere Texte, 0 und false fehlen.
@@ -56,6 +58,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.BinaryForm,
   Atlas.Common.Dfm.FormCompare,
+  Atlas.Common.History.ComparedParts,
   Atlas.Common.History.StructuredDiff,
   Atlas.Common.History.StructuredChanges,
   Atlas.Common.Localization.Texts,
@@ -286,6 +289,8 @@ begin
   mAnswer := TJSONObject.Create;
   mAnswer.AddPair('parsed', TJSONBool.Create(mFound.Parsed));
   mAnswer.AddPair('unchanged', TJSONNumber.Create(mFound.Unchanged));
+  TJsonBuild.AddFlag(mAnswer, 'otherChanged', mFound.Diff.OtherChanged);
+  TJsonBuild.AddFlag(mAnswer, 'noUnit', mFound.Diff.NoUnit);
   mChanges := TJSONArray.Create;
   mAnswer.AddPair('changes', mChanges);
   for mChange in mFound.Changes do

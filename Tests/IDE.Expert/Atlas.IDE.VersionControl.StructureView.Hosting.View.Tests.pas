@@ -61,6 +61,12 @@ type
     [Test]
     [Category('Benchmark')]
     procedure WholeDiffOfLargeUnitIsFast;
+    /// <summary>Der Zeilenvergleich erscheint mit dem passenden Grund, wenn die Liste nicht genügt.</summary>
+    [Test]
+    procedure WholeDiffHasItsReason;
+    /// <summary>Neben Änderungen an Elementen nennt die Statuszeile auch die übrigen.</summary>
+    [Test]
+    procedure SummaryNamesOtherChanges;
   end;
 
 implementation
@@ -72,6 +78,7 @@ uses
   System.NetEncoding,
   Atlas.Text.Json,
   Atlas.IDE.VersionControl.StructureView.Contract,
+  Atlas.IDE.VersionControl.StructureView.Hosting.Texts,
   Atlas.IDE.VersionControl.StructureView.Hosting.View;
 
 const
@@ -388,6 +395,40 @@ begin
   mWatch.Stop;
   Assert.IsTrue(mDiff.Contains('+ Anders'));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, mWatch.ElapsedMilliseconds.ToString + ' ms');
+end;
+
+procedure TAtlasStructureViewTests.WholeDiffHasItsReason;
+
+  procedure Check(const AAnswer: string; ANeeds: Boolean; AReason: TAtlasStructureTextId);
+  var
+    mAnswer: TAtlasStructureAnswer;
+    mReason: TAtlasStructureTextId;
+  begin
+    Assert.IsTrue(TAtlasStructureCompareView.Parse(AAnswer, mAnswer), AAnswer);
+    Assert.AreEqual<Boolean>(ANeeds, TAtlasStructureCompareView.NeedsWholeDiff(mAnswer, mReason), AAnswer);
+    if ANeeds then
+    begin
+      Assert.AreEqual<TAtlasStructureTextId>(AReason, mReason, AAnswer);
+    end;
+  end;
+
+begin
+  Check('{"parsed":false,"unchanged":0,"changes":[]}', True, TAtlasStructureTextId.NotParsed);
+  Check('{"parsed":false,"unchanged":0,"noUnit":true,"changes":[]}', True, TAtlasStructureTextId.NotUnit);
+  Check('{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[]}', True, TAtlasStructureTextId.OnlyOther);
+  Check('{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[{"kind":"added","name":"A"}]}', False,
+    TAtlasStructureTextId.OnlyOther);
+  Check('{"parsed":true,"unchanged":3,"changes":[]}', False, TAtlasStructureTextId.OnlyOther);
+end;
+
+procedure TAtlasStructureViewTests.SummaryNamesOtherChanges;
+var
+  mAnswer: TAtlasStructureAnswer;
+begin
+  Assert.IsTrue(TAtlasStructureCompareView.Parse(
+    '{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[{"kind":"added","name":"A"}]}', mAnswer));
+  Assert.AreEqual('1 Änderung · außerdem außerhalb von Klassen und Methoden geändert (Strg+T) · ' +
+    '3 unverändert, ausgeblendet', TAtlasStructureCompareView.Summary(mAnswer));
 end;
 
 initialization

@@ -40,6 +40,8 @@ type
     InInterface: Boolean;
     /// <summary>Routine mit Rumpf im implementation-Teil.</summary>
     IsBody: Boolean;
+    /// <summary>Vorwärtsdeklaration eines Typs (TFoo = class;).</summary>
+    IsForward: Boolean;
     /// <summary>Anfang samt Kommentaren darüber (Offset ab 0).</summary>
     StartOffset: Integer;
     /// <summary>Anfang der Deklaration selbst, ohne Kommentare.</summary>
@@ -220,6 +222,7 @@ begin
   begin
     Exit;
   end;
+  FParts[mAt].IsForward := mType.Kind = TSyntaxKind.ForwardType;
   case mType.Kind of
     TSyntaxKind.ClassType, TSyntaxKind.InterfaceType, TSyntaxKind.ObjectType, TSyntaxKind.HelperType,
     TSyntaxKind.RecordType:
