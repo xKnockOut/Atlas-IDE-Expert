@@ -43,6 +43,7 @@ implementation
 
 uses
   System.Classes,
+  BaseUnix,
   Pipes,
   Process,
   Atlas.Linux.Process.ExitCodes,
@@ -190,6 +191,25 @@ begin
   TLinuxExitCodes.EndWithParent;
 end;
 
+/// <summary>Wartet höchstens cSliceMs auf Ausgabe von AChild und endet, sobald welche da ist. Eine feste Pause ließe je
+/// 10 ms nur eine Pipe voll (64 KB) durch, für 64 MB also über 10 s.</summary>
+procedure AwaitOutput(AChild: TProcess);
+var
+  mPipes: array[0..1] of tpollfd;
+begin
+  mPipes[0] := Default(tpollfd);
+  mPipes[0].fd := AChild.Output.Handle;
+  mPipes[0].events := POLLIN;
+  mPipes[1] := mPipes[0];
+  mPipes[1].fd := AChild.Stderr.Handle;
+  if (fpPoll(@mPipes[0], Length(mPipes), cSliceMs) <> 0) and
+    ((mPipes[0].revents or mPipes[1].revents) and POLLIN = 0) then
+  begin
+    // Pipes schon geschlossen, der Prozess läuft noch: poll kehrt dann sofort zurück.
+    Sleep(cSliceMs);
+  end;
+end;
+
 /// <summary>Liest bis zum Ende des Prozesses; beendet ihn bei Abbruch, Zeitablauf und zu viel Ausgabe.</summary>
 function Watch(ARunner: TLinuxVcsRunner; AChild: TProcess; ATimeoutMs: Cardinal;
   var ACaptured: TCapturedOutput): TAtlasVcsOutcome;
@@ -218,7 +238,7 @@ begin
       TLinuxExitCodes.Kill(AChild);
       Break;
     end;
-    Sleep(cSliceMs);
+    AwaitOutput(AChild);
   end;
   // Abholen erst in ResultOf (TLinuxExitCodes.WaitFor), nicht über WaitOnExit: sonst wäre der Exit-Code nach Abbruch
   // und Zeitablauf falsch (#4033).
