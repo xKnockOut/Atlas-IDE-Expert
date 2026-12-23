@@ -94,6 +94,10 @@ type
     [Test]
     procedure OutsidePathsFollowsTheProjectsOfAGroup;
     [Test]
+    procedure FixedOutputsNamesFoldersOutsideTheRoot;
+    [Test]
+    procedure FixedOutputsFollowsTheProjectsOfAGroup;
+    [Test]
     procedure DeleteOldRemovesOnlyOldCopies;
     [Test]
     procedure DeleteOldLeavesACopyInUse;
@@ -552,6 +556,31 @@ begin
   mPaths := TAtlasTwinSnapshot.OutsidePaths(PathOf(FOrder.Root, 'All.groupproj'), FOrder.Root);
   Assert.AreEqual(1, Integer(Length(mPaths)), string.Join('|', mPaths));
   Assert.AreEqual('..\..\Dcu', mPaths[0]);
+end;
+
+procedure TAtlasTwinSnapshotTests.FixedOutputsNamesFoldersOutsideTheRoot;
+var
+  mFixed: string;
+begin
+  mFixed := PathOf(FBase, 'Bin/$(Platform)');
+  Put('App/App.dproj', '<DCC_ExeOutput Condition="''$(Base)''!=''''">' + mFixed + '</DCC_ExeOutput>'#13#10 +
+    '<DCC_DcuOutput>' + mFixed + '</DCC_DcuOutput><DCC_BplOutput>..\Bpl</DCC_BplOutput>' +
+    '<DCC_DcpOutput>$(BDSCOMMONDIR)\Dcp</DCC_DcpOutput><DCC_HppOutput></DCC_HppOutput>' +
+    '<DCC_ObjOutput>' + PathOf(FOrder.Root, 'Obj') + '</DCC_ObjOutput>' +
+    '<DCC_UnitSearchPath>' + PathOf(FBase, 'Lib') + '</DCC_UnitSearchPath>');
+  Assert.AreEqual(mFixed, string.Join('|', TAtlasTwinSnapshot.FixedOutputs(PathOf(FOrder.Root, 'App/App.dproj'),
+    FOrder.Root)), 'nur feste Ausgabeordner außerhalb der Wurzel, je einmal');
+end;
+
+procedure TAtlasTwinSnapshotTests.FixedOutputsFollowsTheProjectsOfAGroup;
+var
+  mFixed: string;
+begin
+  mFixed := PathOf(FBase, 'Bin');
+  Put('All.groupproj', '<Projects Include="App\App.dproj"/><Projects Include="Fehlt\Weg.dproj"/>');
+  Put('App/App.dproj', '<DCC_BplOutput>' + mFixed + '</DCC_BplOutput>');
+  Assert.AreEqual(mFixed, string.Join('|', TAtlasTwinSnapshot.FixedOutputs(PathOf(FOrder.Root, 'All.groupproj'),
+    FOrder.Root)));
 end;
 
 procedure TAtlasTwinSnapshotTests.DeleteOldRemovesOnlyOldCopies;

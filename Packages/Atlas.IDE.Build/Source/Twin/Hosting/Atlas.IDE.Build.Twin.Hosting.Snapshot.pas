@@ -7,6 +7,8 @@
 /// - Nennt das Projekt einen Pfad, der in der Kopie nicht gilt (relativ aus der Wurzel hinaus oder fest in sie hinein),
 ///   baut der Zwilling im Arbeitsordner und sagt das: In der Kopie fände der Compiler die Dateien nicht oder schriebe
 ///   seine Ausgaben in den Arbeitsordner.
+/// - Feste Ausgabeordner außerhalb der Wurzel hindern den Bau aus der Kopie nicht; die Zeile über den Abgleich nennt
+///   sie, weil Zwilling und eigene IDE dort dieselben Dateien schreiben.
 /// - Ebenso, wenn die Wurzel ohne Versionsverwaltung ein ganzes Laufwerk wäre. Ein Projekt ohne Datei (die
 ///   Vorgabegruppe der IDE) startet nicht.
 /// - Dazu nennt sie Revision, geänderte und ungespeicherte Dateien des Stands, aus dem gebaut wird (für das Fenster).
@@ -203,6 +205,19 @@ begin
   end;
 end;
 
+/// <summary>Satz über feste Ausgabeordner von AProject außerhalb von ARoot; '' ohne solche.</summary>
+function FixedOutputsNote(const AProject, ARoot: string): string;
+var
+  mFolders: TArray<string>;
+begin
+  Result := '';
+  mFolders := TAtlasTwinSnapshot.FixedOutputs(AProject, ARoot);
+  if Length(mFolders) > 0 then
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshotFixed, [string.Join(', ', mFolders)]);
+  end;
+end;
+
 /// <summary>Warum aus dem Abgleich ACopied nicht gebaut werden kann; '' = es geht.</summary>
 function WhyUnusable(const ACopied: TAtlasTwinSnapshotResult): string;
 begin
@@ -284,7 +299,8 @@ begin
   Result.Root := mOrder.Root;
   Result.Copy := mOrder.Target;
   Result.Project := TAtlasTwinSnapshot.Moved(ARequest.Project, mOrder.Root, mOrder.Target);
-  Result.Note := CopiedNote(mCopied, Length(ARequest.Buffers) - Length(mOrder.Buffers));
+  Result.Note := CopiedNote(mCopied, Length(ARequest.Buffers) - Length(mOrder.Buffers)) +
+    FixedOutputsNote(ARequest.Project, mOrder.Root);
 end;
 
 end.

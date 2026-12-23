@@ -7568,7 +7568,7 @@
       "x-caption": "Bau-Zwilling: Kopie des Arbeitsstands bauen",
       "x-captionEn": "Build twin: build a copy of the working state",
       "x-control": "Kontrollkästchen",
-      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; die Ausgaben des Arbeitsordners bleiben unberührt, und man kann während des Baus weiterschreiben. Aus = der Stand auf der Platte im Arbeitsordner",
+      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; der Arbeitsordner bleibt unberührt, und man kann während des Baus weiterschreiben. In einen festen Ausgabeordner außerhalb der Arbeitskopie schreiben Zwilling und eigene IDE beide. Aus = der Stand auf der Platte im Arbeitsordner",
       "x-issue": "#2303",
       "x-parent": "build.twin.enabled"
     },

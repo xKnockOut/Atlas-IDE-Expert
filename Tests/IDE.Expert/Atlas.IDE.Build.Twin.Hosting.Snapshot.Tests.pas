@@ -92,6 +92,9 @@ type
     procedure FailedCopyIsNotLocked;
     [Test]
     procedure BuildingTheOriginalNeedsNoLock;
+    /// <summary>Dorthin schreiben Kopie und Arbeitsordner dieselben Dateien.</summary>
+    [Test]
+    procedure FixedOutputFolderIsNamed;
   end;
 
 implementation
@@ -433,6 +436,20 @@ begin
   mSecond := TAtlasTwinPreparation.Prepare(FRequest);
   Assert.IsTrue((mFirst.Lock = nil) and (mSecond.Lock = nil));
   Assert.AreEqual('', mSecond.Error);
+end;
+
+procedure TAtlasTwinPreparationTests.FixedOutputFolderIsNamed;
+var
+  mFixed: string;
+  mPrepared: TAtlasTwinPrepared;
+begin
+  Assert.DoesNotContain(PrepareRun.Note, 'Fester Ausgabeordner');
+  mFixed := TPath.Combine(FBase, 'Bin');
+  Put('App/App.dproj', '<DCC_ExeOutput>' + mFixed + '</DCC_ExeOutput>');
+  mPrepared := PrepareRun;
+  Assert.Contains(mPrepared.Note, 'Fester Ausgabeordner');
+  Assert.Contains(mPrepared.Note, mFixed);
+  Assert.AreNotEqual('', mPrepared.Copy, 'gebaut wird trotzdem die Kopie');
 end;
 
 initialization
