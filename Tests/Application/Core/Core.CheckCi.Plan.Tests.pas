@@ -278,9 +278,10 @@ var
   mEntry: TCheckCiTableEntry;
 begin
   mRoot := RepositoryRoot;
+  // Außerhalb des Repositorys keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
   if mRoot = '' then
   begin
-    Assert.Pass('Repository nicht gefunden');
+    Exit;
   end;
   mTable := TCheckCiPlan.ParseTable(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cTableFile.Replace('/', PathDelim)), TEncoding.UTF8));
@@ -338,9 +339,10 @@ var
   mTable: TTextGeneratedTable;
 begin
   mRoot := RepositoryRoot;
+  // Außerhalb des Repositorys keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
   if mRoot = '' then
   begin
-    Assert.Pass('Repository nicht gefunden');
+    Exit;
   end;
   mTable := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8));

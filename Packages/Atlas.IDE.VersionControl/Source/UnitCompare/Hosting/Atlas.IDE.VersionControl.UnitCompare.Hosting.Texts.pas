@@ -14,10 +14,10 @@ type
     StateMoved, StateUp, StateDown, StateChanged, StatePlace, StateAdded, StateRemoved, StateRenamed, UnitNew,
     UnitRemoved, UnitWaiting, UnitLines, UnitUnreadable, UnitSame, UnitRenamed, CountChanged, CountMoved, CountAdded,
     CountRemoved, CountRenamed, CountNewUnitOne, CountNewUnits, CountRemovedUnitOne, CountRemovedUnits,
-    CountWaitingOne, CountWaiting, LinesAdded, LinesRemoved, EntryLines, EntryLine, OldBroken, NewBroken, NoServer,
-    NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing,
-    NothingYet, NoUnit, NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange,
-    NextChange, Base, Keys);
+    CountWaitingOne, CountWaiting, LinesAddedOne, LinesAdded, LinesRemovedOne, LinesRemoved, EntryLines, EntryLine,
+    OldBroken, NewBroken, NoServer, NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved,
+    EmptyBranch, Loading, Comparing, NothingYet, NoUnit, NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded,
+    ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasUnitCompareTexts = class
@@ -84,7 +84,9 @@ const
      '%d entfernte Units',
      '1 Unit wird noch verglichen',
      '%d Units werden noch verglichen',
+     '1 Zeile neu',
      '%d Zeilen neu',
+     '1 Zeile entfernt',
      '%d Zeilen entfernt',
      '%s (Z. %d ↔ %d)',
      '%s (Z. %d)',
@@ -159,7 +161,9 @@ const
      '%d removed units',
      '1 unit still to compare',
      '%d units still to compare',
+     '1 line new',
      '%d lines new',
+     '1 line removed',
      '%d lines removed',
      '%s (l. %d ↔ %d)',
      '%s (l. %d)',

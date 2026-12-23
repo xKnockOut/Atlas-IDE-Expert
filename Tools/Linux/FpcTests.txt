@@ -2408,6 +2408,7 @@ Atlas.IDE.Tracker.Issues.YouTrackQueryText.Tests
 Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests
 Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests
 Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.YouTrackCommands.Tests
 Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
@@ -2433,6 +2434,11 @@ Atlas.IDE.Tracker.Issues.IdeCommentGroups.Tests
 Atlas.IDE.Tracker.Issues.IdeStars.Tests
 Atlas.IDE.Tracker.Issues.YouTrackDevelopment.Tests
 Atlas.IDE.Tracker.Issues.PullLinks.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommandText.Tests
+Atlas.IDE.Tracker.Issues.GitHubReads.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommandCheck.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommandRun.Tests
+Atlas.IDE.Tracker.Issues.BulkRun.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests

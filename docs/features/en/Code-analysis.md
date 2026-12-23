@@ -726,7 +726,7 @@ Compiler errors while typing, without a build.
   - Groups with the same features from 10 cases appear in the dialog ("Handler with a fallback value when reading as best as it can" for `catch-all-without-raise`); the lines name rule, cases and features, the right side shows details, example places and the suggestion.
   - Suggestions: numbers into the option `allowed`, a path exception `exclude`, a new option of the rule or "Report the pattern as a false alarm".
   - "Apply" writes the numbers or patterns into `rules` of the project's `atlas.json` (comments and other keys stay), but only where the rule already has the option; otherwise "Copy as issue text" remains (features and suggestion, without paths and names of the project).
-  - "Report the pattern as a false alarm …" opens the dialog of [Report a false alarm](#report-a-false-alarm-with-a-minimal-case-2604) without a case, with the features as the reason; the button exists only with `problems.reportFalseAlarm`.
+  - "Report the pattern as a false alarm …" opens the dialog of [Report a false alarm](../../../README.md#report-a-false-alarm) without a case, with the features as the reason; the button exists only with `problems.reportFalseAlarm`.
   - Nothing is changed or sent before a click. Setting: `ruleChecks.suppressionPatterns` (default on; off = no button).
 - **Compiler check after saving** and the messages of the "Build" tab
 - **Check search paths and defines** of the active project (card on the Atlas welcome page)

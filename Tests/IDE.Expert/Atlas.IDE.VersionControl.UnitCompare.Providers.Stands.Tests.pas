@@ -69,6 +69,9 @@ type
     /// <summary>Ohne Arbeitskopie, ohne Abzweigpunkt und auf dem Trunk gibt es keinen Vergleich.</summary>
     [Test]
     procedure NoStandNoUnits;
+    /// <summary>Ein geändertes vcs.timeoutSeconds gilt beim nächsten Öffnen, der Mindestwert bleibt.</summary>
+    [Test]
+    procedure TimeoutIsReadAtEachOpen;
   end;
 
 implementation
@@ -399,6 +402,38 @@ begin
   mReading := FStands.Read(Query(TAtlasCompareSource.BranchPoint));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mReading.Outcome, 'Trunk');
   Assert.AreEqual<Integer>(0, Length(mReading.Units));
+end;
+
+procedure TAtlasUnitCompareStandsTests.TimeoutIsReadAtEachOpen;
+var
+  mSettingMs, mUsedMs: Cardinal;
+  mFolder: string;
+  mOpen: TAtlasCompareOpen;
+begin
+  mSettingMs := 15000;
+  mUsedMs := 0;
+  mFolder := '';
+  mOpen := TAtlasUnitCompareStands.Opener(
+    function(AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl
+    begin
+      mFolder := AFolder;
+      mUsedMs := ATimeoutMs;
+      Result := nil;
+    end,
+    function(AMinimumMs: Cardinal): Cardinal
+    begin
+      Result := AMinimumMs;
+      if mSettingMs > Result then
+      begin
+        Result := mSettingMs;
+      end;
+    end, 60000);
+  Assert.IsNull(mOpen('Repo'));
+  Assert.AreEqual('Repo', mFolder);
+  Assert.AreEqual<Cardinal>(60000, mUsedMs);
+  mSettingMs := 120000;
+  mOpen('Repo');
+  Assert.AreEqual<Cardinal>(120000, mUsedMs);
 end;
 
 initialization

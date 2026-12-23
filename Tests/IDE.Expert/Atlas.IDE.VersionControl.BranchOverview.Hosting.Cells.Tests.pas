@@ -34,6 +34,12 @@ type
     /// <summary>Statuszeile je Art und während der Messung.</summary>
     [Test]
     procedure StatusLine;
+    /// <summary>Ein Branch steht in der Einzahl; ohne Basis sagt die Zeile, was zu tun ist.</summary>
+    [Test]
+    procedure StatusLineOfOneBranchAndWithoutBase;
+    /// <summary>Frage vor dem Umschalten: eine, mehrere und nicht feststellbare Änderungen.</summary>
+    [Test]
+    procedure SwitchQuestion;
     /// <summary>Hinweis statt der Liste, je nachdem, was fehlt.</summary>
     [Test]
     procedure NoticeNamesReason;
@@ -190,6 +196,40 @@ begin
     TAtlasBranchOverviewCells.Status(mData, 'Kasse', mCounts, False));
 end;
 
+procedure TAtlasBranchOverviewCellsTests.StatusLineOfOneBranchAndWithoutBase;
+var
+  mData: TAtlasBranchOverviewData;
+  mCounts: TAtlasBranchCounts;
+begin
+  mData := One('x', TAtlasVcsBranchMergeState.Contained);
+  mCounts := Default(TAtlasBranchCounts);
+  mCounts.Total := 1;
+  mCounts.Unknown := 1;
+  Assert.AreEqual('Kasse (Git) · 1 Branch · 0 gemergt · 0 gleichwertig · 1 wird ermittelt …',
+    TAtlasBranchOverviewCells.Status(mData, 'Kasse', mCounts, True));
+  mData.Main := '';
+  mData.Base := '';
+  mCounts.Total := 2;
+  mCounts.Unknown := 2;
+  Assert.AreEqual('Kasse (Git) · 2 Branches · 0 gemergt · 0 gleichwertig · kein Hauptbranch erkannt, unter „Basis“ ' +
+    'einen Branch wählen', TAtlasBranchOverviewCells.Status(mData, 'Kasse', mCounts, True));
+  mData.Kind := TAtlasVcsKind.Svn;
+  mData.SvnFolder := 'Kasse/branches';
+  mData.Base := 'trunk';
+  mCounts.Total := 1;
+  Assert.AreEqual('Kasse (SVN) · ^/Kasse/branches · 1 Branch · 0 gemergt',
+    TAtlasBranchOverviewCells.Status(mData, 'Kasse', mCounts, False));
+end;
+
+procedure TAtlasBranchOverviewCellsTests.SwitchQuestion;
+begin
+  Assert.AreEqual('Auf fix/a umschalten? Eine geänderte Datei der Arbeitskopie wandert mit.',
+    TAtlasBranchOverviewCells.SwitchQuestion('fix/a', 1));
+  Assert.AreEqual('Auf fix/a umschalten? 3 geänderte Dateien der Arbeitskopie wandern mit.',
+    TAtlasBranchOverviewCells.SwitchQuestion('fix/a', 3));
+  Assert.IsTrue(TAtlasBranchOverviewCells.SwitchQuestion('fix/a', -1).Contains('nicht feststellen'));
+end;
+
 procedure TAtlasBranchOverviewCellsTests.NoticeNamesReason;
 var
   mData: TAtlasBranchOverviewData;
@@ -268,10 +308,13 @@ begin
   mRun.Deleted := 3;
   Assert.AreEqual('Atlas: 3 Branches gelöscht. Wiederherstellungsliste: L.txt',
     TAtlasBranchOverviewCells.DeleteMessage(TAtlasVcsKind.Git, mRun, 'L.txt'));
+  mRun.Deleted := 1;
+  Assert.AreEqual('Atlas: 1 Branch gelöscht. Wiederherstellungsliste: L.txt',
+    TAtlasBranchOverviewCells.DeleteMessage(TAtlasVcsKind.Git, mRun, 'L.txt'));
   mRun.Failed := [TAtlasVcsBranchStep.Make(['branch', '-d', 'a'], False, False)];
   mRun.Skipped := 2;
   mRun.Reason := TAtlasVcsOutcome.LoginNeeded;
-  Assert.AreEqual('Atlas: 3 Branches gelöscht, 3 nicht (Anmeldung am Server nötig): git branch -d a. ' +
+  Assert.AreEqual('Atlas: 1 Branch gelöscht, 3 nicht (Anmeldung am Server nötig): git branch -d a. ' +
     'Wiederherstellungsliste: L.txt', TAtlasBranchOverviewCells.DeleteMessage(TAtlasVcsKind.Git, mRun, 'L.txt'));
 end;
 

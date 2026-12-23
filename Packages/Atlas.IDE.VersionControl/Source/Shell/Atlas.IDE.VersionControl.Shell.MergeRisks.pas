@@ -35,6 +35,8 @@ type
     /// <summary>Leiste nach einem anderen Reiter, in neuen Editorfenstern und nach einem Themenwechsel neu einordnen.
     /// </summary>
     class procedure RefreshBar; static;
+    /// <summary>Nach dem Speichern der Einstellungen: ohne vcs.mergeRisks keine Leiste.</summary>
+    class procedure ApplySettings; static;
   end;
 
 implementation
@@ -163,6 +165,11 @@ end;
 class procedure TAtlasVcsMergeRisksPart.RefreshBar;
 begin
   TAtlasIdeMergeRisks.RefreshBar;
+end;
+
+class procedure TAtlasVcsMergeRisksPart.ApplySettings;
+begin
+  TAtlasIdeMergeRisks.ApplySettings;
 end;
 
 end.
