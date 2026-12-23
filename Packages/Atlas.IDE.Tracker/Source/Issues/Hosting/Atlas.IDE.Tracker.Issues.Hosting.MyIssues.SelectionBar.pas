@@ -111,7 +111,8 @@ type
     procedure UpdateParts;
     /// <summary>Lässt sich hier überhaupt etwas auswählen?</summary>
     function Selectable: Boolean;
-    /// <summary>Welche Abfrage AView zeigt: Eine andere beginnt mit leerer Auswahl.</summary>
+    /// <summary>Welche Abfrage AView zeigt: Eine andere beginnt mit leerer Auswahl. In den Gesamtansichten zählen
+    /// Projekt, Abfrage und Zusatzfilter der IDE nicht: Dort zeigt jedes Projekt seine eigene Abfrage.</summary>
     class function ContextOf(const AView: TAtlasIssuesView): string; static;
     /// <summary>Die Auswahl hat sich geändert.</summary>
     procedure SelectionChanged;
@@ -188,19 +189,19 @@ const
   /// <summary>Trennt die Angaben des Kontexts; kommt in keiner vor.</summary>
   cContextSeparator = #1;
 
-/// <summary>Holt alle Treffer von AProject und gibt sie mit ATicket an ASelection. In einer eigenen Routine: Die
-/// Antwort hält so nur die Auswahl fest.</summary>
-function HitsWork(ASelection: TAtlasIssuesSelection; const AProject: string; ATicket: Integer): TAtlasIssuesPickWork;
+/// <summary>Holt alle Treffer, nach denen ASelection gefragt hat, und gibt sie ihr mit ATicket. In einer eigenen
+/// Routine: Die Antwort hält so nur die Auswahl fest.</summary>
+function HitsWork(ASelection: TAtlasIssuesSelection; ATicket: Integer): TAtlasIssuesPickWork;
 var
   mKeep: IInterface;
-  mProject: string;
+  mAsked: TAtlasPickRow;
 begin
   mKeep := ASelection;
-  mProject := AProject;
+  mAsked := ASelection.Asked;
   Result :=
     procedure(const ABulk: IAtlasIssuesBulk)
     begin
-      ABulk.AllHits(mProject,
+      ABulk.AllHits(mAsked.Project, mAsked.Place,
         procedure(const AIssues: TArray<TAtlasBulkIssue>; const AProblem: string)
         begin
           (mKeep as TAtlasIssuesSelection).TakeAll(ATicket, AIssues, AProblem);
@@ -212,12 +213,13 @@ end;
 function CommandWork(ASelection: TAtlasIssuesSelection; const ASource: string): TAtlasIssuesPickWork;
 var
   mKeep: IInterface;
-  mSource, mProject: string;
+  mSource, mProject, mPlace: string;
   mIssues: TArray<TAtlasBulkIssue>;
 begin
   mKeep := ASelection;
   mSource := ASource;
   mProject := ASelection.Project;
+  mPlace := ASelection.Place;
   mIssues := ASelection.Issues;
   Result :=
     procedure(const ABulk: IAtlasIssuesBulk)
@@ -226,7 +228,7 @@ begin
     begin
       mResult := TAtlasBulkResult.Untouched(mIssues);
       try
-        mResult := ABulk.Apply(mProject, mSource, mIssues);
+        mResult := ABulk.Apply(mProject, mPlace, mSource, mIssues);
       finally
         (mKeep as TAtlasIssuesSelection).TakeResult(mResult);
       end;
@@ -320,16 +322,30 @@ begin
   end;
 end;
 
-class function TAtlasIssuesPickBar.ContextOf(const AView: TAtlasIssuesView): string;
-var
-  mQuery: string;
+/// <summary>Kennung der gewählten Abfrage von AView; '' ohne.</summary>
+function QueryKeyOf(const AView: TAtlasIssuesView): string;
 begin
-  mQuery := '';
+  Result := '';
   if (AView.QueryIndex >= 0) and (AView.QueryIndex <= High(AView.Queries)) then
   begin
-    mQuery := AView.Queries[AView.QueryIndex].Key;
+    Result := AView.Queries[AView.QueryIndex].Key;
   end;
-  Result := string.Join(cContextSeparator, TArray<string>.Create(AView.Project, AView.ProjectKey, mQuery, AView.Extra,
+end;
+
+class function TAtlasIssuesPickBar.ContextOf(const AView: TAtlasIssuesView): string;
+var
+  mProject, mQuery, mExtra: string;
+begin
+  mProject := '';
+  mQuery := '';
+  mExtra := '';
+  if (AView.ProjectKey <> cAllTrackerProjects) and (AView.ProjectKey <> cAllTrackersTogether) then
+  begin
+    mProject := AView.Project;
+    mExtra := AView.Extra;
+    mQuery := QueryKeyOf(AView);
+  end;
+  Result := string.Join(cContextSeparator, TArray<string>.Create(mProject, AView.ProjectKey, mQuery, mExtra,
     AView.Filter, AView.Together.Filter.LabelName, BoolToStr(AView.Together.Filter.OpenOnly),
     BoolToStr(AView.Together.Filter.MineOnly)));
 end;
@@ -444,7 +460,7 @@ var
   mTicket: Integer;
 begin
   mTicket := FSelection.AskAll;
-  FActions.Later(HitsWork(FSelection, FView.Project, mTicket));
+  FActions.Later(HitsWork(FSelection, mTicket));
 end;
 
 procedure TAtlasIssuesPickBar.AllClick(Sender: TObject);

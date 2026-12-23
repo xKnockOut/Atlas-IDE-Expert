@@ -393,20 +393,22 @@ var
 begin
   Stop;
   FUpdated := AUpdated;
+  // Jede Quelle ist gehalten, bevor sie startet.
+  SetLength(FRefs, 3);
   FSprint := TAtlasIdeSprint.Create(SprintHooks(FContext, AOpenBoard), AFolder);
-  FRefs := FRefs + [FSprint];
+  FRefs[0] := FSprint;
   FSprint.Start;
   mHooks := TileVersionHooks(FContext);
   mHooks.Rights := RightsHook(FRights);
   mHooks.Updated := VersionsWritten;
   FVersions := TAtlasIdeVersions.Create(mHooks, AFolder);
-  FRefs := FRefs + [FVersions];
+  FRefs[1] := FVersions;
   mHooks := BoardVersionHooks(FContext);
   mHooks.Rights := RightsHook(FRights);
   mHooks.Query.Changed := ShowInBoard;
   mHooks.Updated := VersionsWritten;
   FBoardVersions := TAtlasIdeVersions.Create(mHooks, AFolder);
-  FRefs := FRefs + [FBoardVersions];
+  FRefs[2] := FBoardVersions;
   FVersions.Start;
   FBoardVersions.Start;
 end;

@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json;
 

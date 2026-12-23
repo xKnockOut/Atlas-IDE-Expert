@@ -94,6 +94,10 @@ type
     /// <summary>Andere Abfrage: leere Auswahl. Dieselbe neu geladen: Die Auswahl bleibt.</summary>
     [Test]
     procedure ReloadKeepsOtherQueryClears;
+    /// <summary>Gesamtansicht: Projekt, Abfrage und Zusatzfilter der IDE ändern die Liste nicht, also bleibt die
+    /// Auswahl; eine andere Ansicht leert sie.</summary>
+    [Test]
+    procedure AllProjectsIgnoreTheIdeProject;
     /// <summary>In einer schmalen Kachel bricht die Leiste um und wird höher.</summary>
     [Test]
     procedure NarrowBarWraps;
@@ -322,6 +326,7 @@ begin
   Assert.IsFalse(FPick.Parts.All.Enabled);
   RunLater;
   Assert.AreEqual('alle P1;', FBulk.TakeLog);
+  Assert.AreEqual(TFakeIssuesBulk.cPlace, FBulk.AskedPlace);
   FBulk.Answer('', 'nicht erreichbar');
   Assert.AreEqual('nicht erreichbar', FPick.Parts.Note.Caption);
   Assert.IsTrue(FPick.Parts.Note.Visible);
@@ -352,6 +357,7 @@ begin
   Assert.AreEqual('', FBulk.TakeLog, 'nicht im eigenen Ereignis');
   RunLater;
   Assert.AreEqual('dialog P1 „Release“ ATL-1,ATL-3;', FBulk.TakeLog);
+  Assert.AreEqual(TFakeIssuesBulk.cPlace, FBulk.AskedPlace);
   Assert.AreEqual('ATL-3', Keys);
   Assert.AreEqual('1 geändert, 1 abgelehnt.', FPick.Parts.Note.Caption);
   ClickRow(1);
@@ -435,6 +441,28 @@ begin
   FView.Together.Filter.OpenOnly := not FView.Together.Filter.OpenOnly;
   FPick.Update(FView);
   Assert.AreEqual('', Keys, 'nur offene');
+end;
+
+procedure TAtlasIssuesPickBarTests.AllProjectsIgnoreTheIdeProject;
+var
+  mKey: string;
+begin
+  FPick.Parts.Choose.OnClick(nil);
+  for mKey in TArray<string>.Create(cAllTrackerProjects, cAllTrackersTogether) do
+  begin
+    FView.ProjectKey := mKey;
+    FPick.Update(FView);
+    Assert.AreEqual('', Keys, 'andere Ansicht');
+    ClickRow(1);
+    FView.Project := FView.Project + 'x';
+    FView.QueryIndex := 1 - FView.QueryIndex;
+    FView.Extra := FView.Extra + 'tag: x';
+    FPick.Update(FView);
+    Assert.AreEqual('ATL-2', Keys, 'anderes Projekt in der IDE');
+  end;
+  FView.Together.Filter.MineOnly := True;
+  FPick.Update(FView);
+  Assert.AreEqual('', Keys, 'Filter von „Alle zusammen“');
 end;
 
 procedure TAtlasIssuesPickBarTests.NarrowBarWraps;

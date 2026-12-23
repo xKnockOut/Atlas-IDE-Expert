@@ -87,6 +87,14 @@ begin
   Result := (APart.Value <> '') and not IsMe(APart) and not Contains(AValues[APart.Kind], APart.Value);
 end;
 
+/// <summary>Lässt sich der Wert von APart entfernen, auch wenn die Liste ihn nicht nennt? Sie nennt nur, was sich
+/// setzen lässt: keinen geschlossenen Meilenstein und niemanden, der nicht mehr mitarbeitet. Labels dagegen sind
+/// vollständig gelistet.</summary>
+function CanRemoveUnlisted(const APart: TAtlasGitHubCommandPart): Boolean;
+begin
+  Result := APart.Remove and (APart.Kind <> TAtlasGitHubCommandKind.LabelName);
+end;
+
 /// <summary>Was APart an jedem Issue ändert.</summary>
 function EffectOf(const APart: TAtlasGitHubCommandPart): string;
 begin
@@ -313,7 +321,7 @@ class function TAtlasGitHubCommandCheck.Evaluate(const AText: string; ACaret: In
 var
   mCommand: TAtlasGitHubCommand;
   mPart: TAtlasGitHubCommandPart;
-  mTyping: Boolean;
+  mTyping, mAtPart: Boolean;
 begin
   Result := TAtlasCommandCheck.None(AText, ACaret);
   mCommand := TAtlasGitHubCommand.Read(AText);
@@ -327,13 +335,14 @@ begin
   end;
   for mPart in mCommand.Parts do
   begin
-    if not IsUnknown(mPart, AValues) then
+    mAtPart := mTyping and (ACaret > mPart.Place.Start) and (ACaret <= mPart.Place.Finish);
+    if not IsUnknown(mPart, AValues) or (not mAtPart and CanRemoveUnlisted(mPart)) then
     begin
       Result.Effects := Result.Effects + [EffectOf(mPart)];
       Continue;
     end;
     Result.Effects := nil;
-    if mTyping and (ACaret > mPart.Place.Start) and (ACaret <= mPart.Place.Finish) then
+    if mAtPart then
     begin
       RefuseIncomplete(Result);
     end

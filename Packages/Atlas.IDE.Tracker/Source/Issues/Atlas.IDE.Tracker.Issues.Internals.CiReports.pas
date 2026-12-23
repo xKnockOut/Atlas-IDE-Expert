@@ -67,7 +67,8 @@ implementation
 
 uses
   System.StrUtils,
-  System.DateUtils;
+  System.DateUtils,
+  System.Generics.Collections;
 
 const
   // Steht bei GitHub in der Meldung zu 403, wenn das Limit erschöpft ist (ohne Token 60 Anfragen je Stunde).
