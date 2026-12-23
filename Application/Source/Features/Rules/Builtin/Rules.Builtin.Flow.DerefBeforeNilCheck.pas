@@ -579,26 +579,30 @@ begin
 end;
 
 /// <summary>Die Schritte vom Anfang der Routine bis vor den Zugriff in ANode: die Bedingungen und Schleifen auf
-/// dem kürzesten Weg, dazu die letzte Zuweisung an APath darauf, über die X nil sein kann.</summary>
+/// einem kurzen Weg, dazu die letzte Zuweisung an APath darauf. Über einen Konstruktor führt er nicht, dessen
+/// Ergebnis ist nie nil.</summary>
 function TDerefCheck.StepsToAccess(ANode: TFlowNode; const APath: string): TArray<TRuleStep>;
 var
   mChain: TArray<TFlowNode>;
-  mIndex: Integer;
+  mPath: string;
 begin
-  mChain := TFlowPathSteps.ChainFromEntry(FGraph, ANode);
-  mIndex := High(mChain) - 1;
-  while (mIndex > 0) and not AssignsPath(mChain[mIndex], APath) do
+  mPath := APath;
+  mChain := TFlowPathSteps.ChainFromOrigin(FGraph, ANode,
+    function(ACandidate: TFlowNode): Boolean
+    begin
+      Result := AssignsPath(ACandidate, mPath);
+    end,
+    function(ACandidate: TFlowNode): Boolean
+    begin
+      Result := CreatesPath(ACandidate.Syntax, mPath);
+    end);
+  Result := TFlowPathSteps.Between(mChain);
+  if (mChain <> nil) and (mChain[0] <> FGraph.Entry) then
   begin
-    Dec(mIndex);
+    Result := TFlowPathSteps.Between(TFlowPathSteps.ChainFromEntry(FGraph, mChain[0])) + [TRuleRelatedPlaces.Step('',
+      NodeRange(mChain[0].Syntax), TRuleStepKind.Assignment,
+      cTexts[TFlowDerefBeforeNilCheckText.StepMaybeNil].Fmt([APath]))] + Result;
   end;
-  if mIndex <= 0 then
-  begin
-    Exit(TFlowPathSteps.Between(mChain));
-  end;
-  Result := TFlowPathSteps.Between(Copy(mChain, 0, mIndex + 1)) + [TRuleRelatedPlaces.Step('',
-    NodeRange(mChain[mIndex].Syntax), TRuleStepKind.Assignment,
-    cTexts[TFlowDerefBeforeNilCheckText.StepMaybeNil].Fmt([APath]))] +
-    TFlowPathSteps.Between(Copy(mChain, mIndex, Length(mChain) - mIndex));
 end;
 
 /// <summary>Der Weg zum Befund als Schritte (#3670): bis zum Zugriff (StepsToAccess), der Zugriff, die Bedingungen
