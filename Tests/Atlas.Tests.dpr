@@ -3761,6 +3761,7 @@ uses
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests.pas',
   Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.Tests.pas',
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Tests.pas',
+  Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Regressions.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Regressions.Tests.pas',
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests.pas',
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Hosting.Session.Tests.pas',
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame.Tests.pas',
