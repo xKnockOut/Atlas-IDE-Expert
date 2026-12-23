@@ -35,7 +35,10 @@
 /// $(BDSUSERDIR); TAtlasMarkPaths) stehen mit der Variablen davor, etwa
 /// "$(BDS)/source/vcl/Vcl.Controls.pas", und gelten so auch nach einem
 /// Delphi-Update und bei Kollegen mit anderem Installationsort; die längste
-/// passende Wurzel gewinnt (TPortablePaths). Beim Lesen werden die Variablen
+/// passende Wurzel gewinnt (TPortablePaths). Dasselbe gilt für Ordner des
+/// Bibliothekspfads mit Variable, aber nur außerhalb des Repositorys der
+/// Datei: Darin stehen Pfade relativ ("../../Source/Kunde.pas"), damit sie
+/// auch ohne diese Variable gelten. Beim Lesen werden die Variablen
 /// aufgelöst; eine unbekannte macht das Lesezeichen „nicht gefunden“, der Pfad
 /// bleibt beim Schreiben erhalten. Gespeicherte absolute Pfade lesen sich
 /// unverändert, das nächste Speichern setzt die Variable ein.
@@ -777,11 +780,12 @@ begin
   Result := TPortablePaths.Resolve(AStored, AFolder, TAtlasMarkPaths.Variables, AUnknown);
 end;
 
-/// <summary>Pfad für die Datei mit "/": unter AFolder relativ dazu, sonst unter einer Wurzel der IDE mit $(Name)
-/// davor, sonst relativ zu AFolder, wenn möglich. Ein Pfad mit unbekannter Variable bleibt.</summary>
-function ToStored(const AFileName, AFolder: string): string;
+/// <summary>Pfad für die Datei mit "/": unter AFolder relativ dazu, sonst unter einer Wurzel der IDE oder (außerhalb
+/// von ARepository) des Bibliothekspfads mit $(Name) davor, sonst relativ zu AFolder, wenn möglich. Ein Pfad mit
+/// unbekannter Variable bleibt.</summary>
+function ToStored(const AFileName, AFolder, ARepository: string): string;
 begin
-  Result := TAtlasMarkPaths.Portable(AFileName, AFolder);
+  Result := TAtlasMarkPaths.PortableIn(AFileName, AFolder, ARepository);
   if (AFolder <> '') and not Result.StartsWith(TAtlasMarkPaths.cVariableStart) then
   begin
     Result := ExtractRelativePath(IncludeTrailingPathDelimiter(AFolder), Result);
@@ -844,7 +848,7 @@ begin
   end;
 end;
 
-function MarkJson(const AMark: TAtlasBookmark; const AFolder: string): TJSONObject;
+function MarkJson(const AMark: TAtlasBookmark; const AFolder, ARepository: string): TJSONObject;
 var
   mExtra: TJSONObject;
 begin
@@ -859,7 +863,7 @@ begin
   begin
     Result.AddPair('number', TJSONNumber.Create(AMark.Number));
   end;
-  Result.AddPair('file', ToStored(AMark.FileName, AFolder));
+  Result.AddPair('file', ToStored(AMark.FileName, AFolder, ARepository));
   if AMark.Method <> '' then
   begin
     Result.AddPair('method', AMark.Method);
@@ -1106,17 +1110,19 @@ var
   mOriginal, mRoot: TJSONObject;
   mList: TJSONArray;
   mMark: TAtlasBookmark;
+  mRepository: string;
 begin
+  mRepository := TAtlasMarkPaths.RepositoryOf(AFolder);
   mOriginal := TJsonRead.ParseObject(AList.Raw);
   mRoot := TJSONObject.Create;
   try
     mRoot.AddPair('format', TJSONNumber.Create(cFormat));
-    mRoot.AddPair('project', ToStored(AList.Project, AFolder));
+    mRoot.AddPair('project', ToStored(AList.Project, AFolder, mRepository));
     mList := TJSONArray.Create;
     mRoot.AddPair('bookmarks', mList);
     for mMark in AList.Bookmarks do
     begin
-      mList.AddElement(MarkJson(mMark, AFolder));
+      mList.AddElement(MarkJson(mMark, AFolder, mRepository));
     end;
     if Length(AList.Groups) > 0 then
     begin
