@@ -46,6 +46,8 @@ type
     procedure Flag(const AName: string; AValue: Boolean);
     /// <summary>Ein Text als Element eines Arrays.</summary>
     procedure Item(const AValue: string);
+    /// <summary>Ein Array AName aus den Texten AValues.</summary>
+    procedure Texts(const AName: string; const AValues: TArray<string>);
     /// <summary>Der geschriebene Text mit Zeilenende am Schluss (LF).</summary>
     function Json: string;
   end;
@@ -169,6 +171,18 @@ end;
 procedure TSbomJsonWriter.Item(const AValue: string);
 begin
   Text('', AValue);
+end;
+
+procedure TSbomJsonWriter.Texts(const AName: string; const AValues: TArray<string>);
+var
+  mValue: string;
+begin
+  OpenArray(AName);
+  for mValue in AValues do
+  begin
+    Item(mValue);
+  end;
+  CloseArray;
 end;
 
 function TSbomJsonWriter.Json: string;

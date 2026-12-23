@@ -3,11 +3,21 @@
 /// <remarks>
 /// Paketkennungen der Komponenten einer Stückliste für den Abgleich mit Schwachstellen-Datenbanken (#3616). In
 /// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
-/// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
-/// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
-/// sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt sbom.knownLibraries. Dazu das Lebensende
-/// bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.
-/// </remarks>
+/// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion den Abfragen bei OSV.dev zu; eine Package-URL
+/// gibt es für sie dort nicht. Immer gehört das Git-Repository ihres Quelltexts dazu. Dessen Einträge sind aber
+/// lückenhaft, deshalb kommt je Produkt eine zweite Quelle hinzu:
+///
+/// - SQLite und PostgreSQL: Bitnami. Zum Repository führt OSV.dev Patchfassungen fast nie auf (version-3.45.1,
+///   REL_16_1: keine Treffer, obwohl es welche gibt).
+/// - OpenSSL: das Repository kzalewski/openssl-1.1.1 mit denselben Tags. Zu 3.0.7 und 3.1.7 stehen viele
+///   Schwachstellen nur dort.
+///
+/// Für MySQL gibt es keine zweite (Bitnami führt unter mysql-client die Schwachstellen von MariaDB). MySQL und OpenSSL
+/// vor 3.0 sind deshalb als Unreliable gekennzeichnet.
+///
+/// Bibliotheken mit Package-URL aus sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt
+/// sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne
+/// Treffer in der Datenbank zählt.</remarks>
 unit Atlas.Common.Sbom.KnownLibraries;
 
 interface
@@ -46,8 +56,14 @@ type
     Files: string;
     Product: string;
     Repository: string;
+    /// <summary>Zweites Repository mit denselben Tags; '' ohne.</summary>
+    Fork: string;
+    /// <summary>Name des Pakets bei Bitnami; '' ohne.</summary>
+    Bitnami: string;
     TagPrefix: string;
     Scheme: TVersionScheme;
+    /// <summary>Wie TSbomPackageId.Unreliable.</summary>
+    Unreliable: Boolean;
   end;
 
   TKnownEndOfLife = record
@@ -62,6 +78,7 @@ type
 const
   cOpenSsl = 'OpenSSL';
   cOpenSslRepository = 'https://github.com/openssl/openssl';
+  cOpenSslFork = 'https://github.com/kzalewski/openssl-1.1.1';
   cMySql = 'MySQL';
   cPostgres = 'PostgreSQL';
   /// <summary>Womit in einer Dateiversion der Teil beginnt, der nicht zur Fassung zählt: "3.45.1 (abc)",
@@ -76,18 +93,20 @@ const
   cReleaseParts = 3;
 
   cLibraries: array[0..5] of TKnownLibrary = (
-    (Files: '|libeay32.dll|ssleay32.dll|'; Product: cOpenSsl; Repository: cOpenSslRepository;
-      TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter),
+    (Files: '|libeay32.dll|ssleay32.dll|'; Product: cOpenSsl; Repository: cOpenSslRepository; Fork: cOpenSslFork;
+      Bitnami: ''; TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter; Unreliable: True),
     (Files: '|libcrypto-1_1.dll|libcrypto-1_1-x64.dll|libssl-1_1.dll|libssl-1_1-x64.dll|'; Product: cOpenSsl;
-      Repository: cOpenSslRepository; TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter),
+      Repository: cOpenSslRepository; Fork: cOpenSslFork; Bitnami: ''; TagPrefix: 'OpenSSL_';
+      Scheme: TVersionScheme.OpenSslLetter; Unreliable: True),
     (Files: '|libcrypto-3.dll|libcrypto-3-x64.dll|libssl-3.dll|libssl-3-x64.dll|'; Product: cOpenSsl;
-      Repository: cOpenSslRepository; TagPrefix: 'openssl-'; Scheme: TVersionScheme.Dotted),
-    (Files: '|sqlite3.dll|'; Product: 'SQLite'; Repository: 'https://github.com/sqlite/sqlite';
-      TagPrefix: 'version-'; Scheme: TVersionScheme.Dotted4),
-    (Files: '|libmysql.dll|'; Product: cMySql; Repository: 'https://github.com/mysql/mysql-server';
-      TagPrefix: 'mysql-'; Scheme: TVersionScheme.Dotted),
-    (Files: '|libpq.dll|'; Product: cPostgres; Repository: 'https://github.com/postgres/postgres';
-      TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres));
+      Repository: cOpenSslRepository; Fork: cOpenSslFork; Bitnami: ''; TagPrefix: 'openssl-';
+      Scheme: TVersionScheme.Dotted; Unreliable: False),
+    (Files: '|sqlite3.dll|'; Product: 'SQLite'; Repository: 'https://github.com/sqlite/sqlite'; Fork: '';
+      Bitnami: 'sqlite'; TagPrefix: 'version-'; Scheme: TVersionScheme.Dotted4; Unreliable: False),
+    (Files: '|libmysql.dll|'; Product: cMySql; Repository: 'https://github.com/mysql/mysql-server'; Fork: '';
+      Bitnami: ''; TagPrefix: 'mysql-'; Scheme: TVersionScheme.Dotted; Unreliable: True),
+    (Files: '|libpq.dll|'; Product: cPostgres; Repository: 'https://github.com/postgres/postgres'; Fork: '';
+      Bitnami: 'postgresql'; TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres; Unreliable: False));
 
   // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr). Je Produkt
   // steht die älteste Fassung vorn: Sie gilt auch für alle davor (OlderBranch).
@@ -303,6 +322,20 @@ begin
   end;
 end;
 
+/// <summary>Abfragen zu ALibrary in der Fassung AVersion mit dem Tag ATag: jede Quelle eine.</summary>
+function LookupsOf(const ALibrary: TKnownLibrary; const AVersion, ATag: string): TArray<TSbomLookup>;
+begin
+  Result := [TSbomLookup.Git(ALibrary.Repository, [ATag])];
+  if ALibrary.Fork <> '' then
+  begin
+    Result := Result + [TSbomLookup.Git(ALibrary.Fork, [ATag])];
+  end;
+  if ALibrary.Bitnami <> '' then
+  begin
+    Result := Result + [TSbomLookup.Bitnami(ALibrary.Bitnami, AVersion)];
+  end;
+end;
+
 function TryLibrary(const AComponent: TSbomComponent; out APackage: TSbomPackageId): Boolean;
 var
   mLibrary: TKnownLibrary;
@@ -317,11 +350,11 @@ begin
     Result := VersionOf(mLibrary, AComponent.Version, mVersion, mTag);
     if Result then
     begin
-      APackage.Repository := mLibrary.Repository;
-      APackage.Tag := mLibrary.TagPrefix + mTag;
+      APackage.Lookups := LookupsOf(mLibrary, mVersion, mLibrary.TagPrefix + mTag);
       APackage.Product := mLibrary.Product;
       APackage.Version := mVersion;
       APackage.Imprecise := mLibrary.Product = cOpenSsl;
+      APackage.Unreliable := mLibrary.Unreliable;
     end;
     Exit;
   end;
@@ -375,9 +408,8 @@ begin
     Result := DottedVersion(mParts, True, APackage.Version);
     if Result then
     begin
-      APackage.Repository := mSetting.Repository;
       APackage.Product := mSetting.Product;
-      APackage.Tag := TagOf(mSetting.Tag, APackage.Version, mParts);
+      APackage.Lookups := [TSbomLookup.Git(mSetting.Repository, [TagOf(mSetting.Tag, APackage.Version, mParts)])];
     end;
     Exit;
   end;
@@ -478,6 +510,7 @@ begin
   begin
     APackage.Purl := PurlWithVersion(Trim(AComponent.Purl), Trim(AComponent.Version));
     Result := APackage.Purl <> '';
+    APackage.Lookups := [TSbomLookup.PackageUrl(APackage.Purl)];
   end
   else
   begin

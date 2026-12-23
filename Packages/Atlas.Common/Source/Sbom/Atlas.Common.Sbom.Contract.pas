@@ -246,8 +246,8 @@ type
   TSbomVulnerability = record
     /// <summary>Kennung in der Datenbank (CVE-2023-0286, GHSA-…).</summary>
     Id: string;
-    /// <summary>Weitere Kennungen derselben Schwachstelle. Nur zum Zusammenführen einer Antwort: Der Zwischenspeicher
-    /// führt sie nicht.</summary>
+    /// <summary>Weitere Kennungen derselben Schwachstelle: Über sie finden die Treffer mehrerer Quellen zusammen.
+    /// </summary>
     Aliases: TArray<string>;
     /// <summary>Kurzbeschreibung aus der Datenbank (englisch); '' ohne.</summary>
     Summary: string;
@@ -258,37 +258,69 @@ type
     class function SeverityOfKey(const AKey: string): TSbomSeverity; static;
   end;
 
-  /// <summary>Gemerkte Antwort der Datenbank zu einem Paket (#3616).</summary>
+  /// <summary>Gemerkte Antwort der Datenbank auf eine Abfrage (#3616).</summary>
   TSbomCachedVulnerabilities = record
-    /// <summary>Paket wie TSbomPackageId.Key.</summary>
+    /// <summary>Abfrage wie TSbomLookup.Key.</summary>
     Package: string;
     /// <summary>Zeitpunkt der Abfrage (UTC).</summary>
     CheckedAt: TDateTime;
     Vulnerabilities: TArray<TSbomVulnerability>;
-    /// <summary>So viele Treffer nannte OSV.dev zum Repository, ohne die Fassung selbst aufzuführen; sie zählen
-    /// nicht.</summary>
-    Unlisted: Integer;
+    /// <summary>Kennungen der Treffer, die OSV.dev zum Repository nannte, ohne die Fassung selbst aufzuführen; sie
+    /// zählen nicht.</summary>
+    Unlisted: TArray<string>;
   end;
 
   /// <summary>Zwischenspeicher der Antworten (#3616). Threadsicher; vom Host, damit Tests ohne Platte laufen.
   /// </summary>
   ISbomVulnerabilityCache = interface
     ['{8C1E5D47-2F6A-4B93-9D70-E4A8B2C61F35}']
-    /// <summary>Gemerkte Antwort zu APackage, gleich wie alt; False ohne.</summary>
+    /// <summary>Gemerkte Antwort zur Abfrage APackage, gleich wie alt; False ohne.</summary>
     function TryGet(const APackage: string; out AEntry: TSbomCachedVulnerabilities): Boolean;
-    /// <summary>Merkt AEntry; ein vorhandener Eintrag zum selben Paket wird ersetzt.</summary>
+    /// <summary>Merkt AEntry; ein vorhandener Eintrag zur selben Abfrage wird ersetzt.</summary>
     procedure Put(const AEntry: TSbomCachedVulnerabilities);
   end;
 
-  /// <summary>Paketkennung einer Komponente für den Abgleich (#3616). Nur Purl bzw. Repository und Tag gehen
-  /// hinaus, nie Pfade, Namen des Projekts oder Quelltext.</summary>
+  /// <summary>Eine Abfrage bei OSV.dev (#3616). Nur diese Angaben gehen hinaus, nie Pfade, Namen des Projekts oder
+  /// Quelltext.</summary>
+  TSbomLookup = record
+  public
+    const
+      /// <summary>Ökosystem der Git-Repositorys: Name ist die Adresse, Version ein Tag.</summary>
+      cGit = 'GIT';
+      /// <summary>Ökosystem der von Bitnami verpackten Programme; OSV.dev vergleicht dort Bereiche von Fassungen.
+      /// </summary>
+      cBitnami = 'Bitnami';
+  public
+    /// <summary>cGit oder cBitnami; '' = Name ist eine Package-URL mit Version.</summary>
+    Ecosystem: string;
+    /// <summary>Adresse des Repositorys, Name des Pakets bzw. Package-URL.</summary>
+    Name: string;
+    /// <summary>Tag bzw. Fassung, nach der gefragt wird; '' bei einer Package-URL.</summary>
+    Version: string;
+    /// <summary>Nur bei cGit: Schreibweisen des Tags. Ein Treffer zählt, wenn er eine davon als betroffen aufführt.
+    /// </summary>
+    Tags: TArray<string>;
+    /// <summary>Abfrage des Git-Repositorys ARepository nach ATags[0]. OSV.dev führt die Adressen klein geschrieben
+    /// und findet sie nur so.</summary>
+    class function Git(const ARepository: string; const ATags: TArray<string>): TSbomLookup; static;
+    /// <summary>Abfrage des Pakets AName von Bitnami in der Fassung AVersion.</summary>
+    class function Bitnami(const AName, AVersion: string): TSbomLookup; static;
+    /// <summary>Abfrage der Package-URL APurl mit Version.</summary>
+    class function PackageUrl(const APurl: string): TSbomLookup; static;
+    /// <summary>Eindeutiger Text für den Zwischenspeicher: Repository@Tag, Bitnami:sqlite@3.45.1 bzw. die
+    /// Package-URL.</summary>
+    function Key: string;
+    /// <summary>Wonach gefragt wird, für den Bericht: Tag, „Bitnami sqlite 3.45.1“ bzw. die Package-URL.</summary>
+    function Asked: string;
+  end;
+
+  /// <summary>Paketkennung einer Komponente für den Abgleich (#3616).</summary>
   TSbomPackageId = record
-    /// <summary>Package-URL mit Version (pkg:github/pyscripter/synedit@2.1.6); '' bei Repository und Tag.</summary>
+    /// <summary>Package-URL mit Version (pkg:nuget/newtonsoft.json@13.0.1); '' bei einer DLL.</summary>
     Purl: string;
-    /// <summary>Git-Repository des Quelltexts (https://github.com/openssl/openssl); '' bei Purl.</summary>
-    Repository: string;
-    /// <summary>Tag der Version in Repository (OpenSSL_1_0_2u); '' bei Purl.</summary>
-    Tag: string;
+    /// <summary>Abfragen, deren Treffer zusammen gelten: Oft kennt eine Quelle Schwachstellen oder Fassungen, die der
+    /// anderen fehlen.</summary>
+    Lookups: TArray<TSbomLookup>;
     /// <summary>Produkt (OpenSSL), '' bei Purl.</summary>
     Product: string;
     /// <summary>Version des Produkts (1.0.2u); '' bei Purl.</summary>
@@ -296,7 +328,10 @@ type
     /// <summary>OSV.dev ordnet die Fassungen dieses Produkts ungenau zu (OpenSSL): Ein Treffer ist ein Hinweis, kein
     /// Beleg.</summary>
     Imprecise: Boolean;
-    /// <summary>Eindeutiger Text für den Zwischenspeicher: Purl bzw. Repository@Tag.</summary>
+    /// <summary>Zu dieser Fassung fehlen bei OSV.dev bekannte Schwachstellen oder stehen behobene als offen da
+    /// (OpenSSL 1.0.2 und 1.1.x, MySQL): Der Bericht sagt das dazu, mit und ohne Treffer.</summary>
+    Unreliable: Boolean;
+    /// <summary>Eindeutiger Text: Purl bzw. die Schlüssel der Abfragen.</summary>
     function Key: string;
   end;
 
@@ -308,7 +343,7 @@ type
     Since: TDateTime;
   end;
 
-  /// <summary>Stand des Abgleichs einer Komponente: abgefragt, die Abfrage schlug fehl, oder OSV.dev kann ihre
+  /// <summary>Stand des Abgleichs einer Komponente: abgefragt, mindestens eine Abfrage schlug fehl, oder OSV.dev kann ihre
   /// Paketkennung nicht beantworten und wird nicht gefragt (Unsupported).</summary>
   TSbomCheckState = (Checked, Failed, Unsupported);
 
@@ -327,13 +362,15 @@ type
     /// <summary>Grund bei Failed (kein Netz, Antwort nicht lesbar) und Unsupported; bei Stale, warum keine neue
     /// Antwort kam.</summary>
     Error: string;
-    /// <summary>Zeitpunkt der Antwort (UTC); 0 ohne.</summary>
+    /// <summary>Zeitpunkt der Antwort (UTC), bei mehreren Abfragen der älteste; 0 ohne.</summary>
     CheckedAt: TDateTime;
-    /// <summary>Die Antwort ist älter als erlaubt, eine neue kam nicht (kein Netz).</summary>
+    /// <summary>Mindestens eine Antwort ist älter als erlaubt, eine neue kam nicht (kein Netz).</summary>
     Stale: Boolean;
-    /// <summary>Treffer, nach Schweregrad (höchster zuerst) und Kennung sortiert.</summary>
+    /// <summary>Treffer, nach Schweregrad (höchster zuerst) und Kennung sortiert. Auch bei Failed nicht leer, wenn nur
+    /// eine von mehreren Abfragen fehlschlug.</summary>
     Vulnerabilities: TArray<TSbomVulnerability>;
-    /// <summary>Wie TSbomCachedVulnerabilities.Unlisted.</summary>
+    /// <summary>Zahl der Schwachstellen, die OSV.dev zum Repository nannte, ohne die Fassung selbst aufzuführen; sie
+    /// zählen nicht.</summary>
     Unlisted: Integer;
     EndOfLife: TSbomEndOfLife;
     /// <summary>Es gibt etwas zu melden: bekannte Schwachstellen oder das Lebensende der Fassung.</summary>
@@ -421,14 +458,75 @@ begin
   end;
 end;
 
+{ TSbomLookup }
+
+class function TSbomLookup.Git(const ARepository: string; const ATags: TArray<string>): TSbomLookup;
+begin
+  Result := Default(TSbomLookup);
+  Result.Ecosystem := cGit;
+  Result.Name := LowerCase(ARepository);
+  Result.Version := ATags[0];
+  Result.Tags := ATags;
+end;
+
+class function TSbomLookup.Bitnami(const AName, AVersion: string): TSbomLookup;
+begin
+  Result := Default(TSbomLookup);
+  Result.Ecosystem := cBitnami;
+  Result.Name := AName;
+  Result.Version := AVersion;
+end;
+
+class function TSbomLookup.PackageUrl(const APurl: string): TSbomLookup;
+begin
+  Result := Default(TSbomLookup);
+  Result.Name := APurl;
+end;
+
+function TSbomLookup.Key: string;
+begin
+  Result := Name;
+  if Ecosystem = cGit then
+  begin
+    Result := Name + '@' + string.Join('|', Tags);
+  end
+  else if Ecosystem <> '' then
+  begin
+    Result := Ecosystem + ':' + Name + '@' + Version;
+  end;
+end;
+
+function TSbomLookup.Asked: string;
+begin
+  Result := Name;
+  if Ecosystem = cGit then
+  begin
+    Result := Version;
+  end
+  else if Ecosystem <> '' then
+  begin
+    Result := Ecosystem + ' ' + Name + ' ' + Version;
+  end;
+end;
+
 { TSbomPackageId }
 
 function TSbomPackageId.Key: string;
+const
+  cSeparator = ' + ';
+var
+  mKeys: TArray<string>;
+  mIndex: Integer;
 begin
   Result := Purl;
   if Result = '' then
   begin
-    Result := Repository + '@' + Tag;
+    SetLength(mKeys, Length(Lookups));
+    for mIndex := 0 to High(Lookups) do
+    begin
+      mKeys[mIndex] := Lookups[mIndex].Key;
+    end;
+    Result := string.Join(cSeparator, mKeys);
   end;
 end;
 

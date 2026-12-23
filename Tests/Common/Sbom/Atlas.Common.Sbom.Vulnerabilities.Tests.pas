@@ -100,6 +100,31 @@ type
     /// <summary>pkg:github kann OSV.dev nicht beantworten: keine Anfrage, nicht „geprüft“, kein Ausfall.</summary>
     [Test]
     procedure RepositoryPurlIsNotChecked;
+    /// <summary>Echte Antworten: Zu SQLite 3.45.1 und PostgreSQL 16.1 kennt nur Bitnami Schwachstellen.</summary>
+    [Test]
+    procedure PatchVersionsAreFoundAtBitnami;
+    /// <summary>Echte Antworten zu OpenSSL 3.0.7: Beide Repositorys zusammen, sortiert.</summary>
+    [Test]
+    procedure OpenSslHitsOfBothRepositoriesCount;
+    /// <summary>Echte Antworten zu OpenSSL 1.0.2u: Der Bericht sagt, dass die Auskunft nicht verlässlich ist, auch in
+    /// der Meldung und ohne Treffer.</summary>
+    [Test]
+    procedure OldOpenSslIsCalledUnreliable;
+    /// <summary>Bleibt eine von zwei Abfragen ohne Antwort und hat die andere keine Treffer, ist die Komponente nicht
+    /// geprüft, nicht „keine Treffer“.</summary>
+    [Test]
+    procedure OneFailedQueryIsNotChecked;
+    /// <summary>Hat die andere Abfrage Treffer, stehen sie im Bericht und in der Meldung, mit dem Hinweis, dass der
+    /// Abgleich unvollständig ist.</summary>
+    [Test]
+    procedure HitsBesideAFailedQueryAreShown;
+    /// <summary>Der nächste Lauf fragt nur die Abfrage, die ohne Antwort blieb.</summary>
+    [Test]
+    procedure NextRunAsksOnlyTheMissingQuery;
+    /// <summary>Ist nur eine von zwei gemerkten Antworten zu alt, gilt der Abgleich als alt, vom Tag der ältesten.
+    /// </summary>
+    [Test]
+    procedure OldestAnswerGivesTheAge;
   end;
 
 implementation
@@ -179,7 +204,7 @@ var
   mJson: TJSONObject;
 begin
   Check(Kasse);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
   Assert.AreEqual('https://api.osv.dev/v1/query', FHttp.Urls[0]);
   for mBody in FHttp.Bodies do
   begin
@@ -217,9 +242,11 @@ begin
   mText := TSbomVulnerabilities.Text(Check(Kasse));
   Assert.AreEqual(
     'libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)' + sLineBreak +
-    '  CVE-2023-0286  hoch  X.400 address type confusion' + sLineBreak +
+    '  CVE-2016-7052  hoch  NULL pointer dereference in CRL handling' + sLineBreak +
     '  OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates' + sLineBreak +
-    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1 ' +
+    '  OSV.dev gibt zu OpenSSL 1.0.2u keine verlässliche Auskunft: Schwachstellen können fehlen, gemeldete behoben ' +
+    'sein' + sLineBreak +
+    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1, Bitnami sqlite 3.45.1 ' +
     '(kein Beleg für Sicherheit)' + sLineBreak +
     'Geprüft: 2 von 4 Komponenten (2 ohne Paketkennung)', mText);
 end;
@@ -245,7 +272,7 @@ var
 begin
   FHttp.Say(cSqliteTag, '<html>502</html>');
   mReport := Check(Kasse);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
   Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
   Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[1].State));
   Assert.Contains(TSbomVulnerabilities.Text(mReport), 'Antwort von OSV.dev nicht lesbar');
@@ -258,7 +285,7 @@ begin
   FHttp.Say(cOpenSslTag, '{"vulns":[],"next_page_token":"seite2"}');
   FHttp.Say('seite2', cHit);
   mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count), 'zwei Seiten je Repository');
   Assert.Contains(FHttp.Bodies[1], '"page_token":"seite2"');
   Assert.AreEqual(1, Integer(Length(mReport.Checks[0].Vulnerabilities)));
 end;
@@ -279,11 +306,11 @@ begin
   FOptions.Cache := TMemoryVulnerabilityCache.Create;
   FHttp.Say(cOpenSslTag, cHit);
   Check(Kasse);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
   FOptions.Now := IncHour(FOptions.Now, cCacheHours - 1);
   mReport := Check(Kasse);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count), 'innerhalb der Frist keine Anfrage');
-  Assert.AreEqual('CVE-2023-0286', mReport.Checks[0].Vulnerabilities[0].Id);
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count), 'innerhalb der Frist keine Anfrage');
+  Assert.AreEqual('CVE-2016-7052', mReport.Checks[0].Vulnerabilities[0].Id);
   Assert.IsFalse(mReport.Checks[0].Stale);
   Assert.AreEqual(EncodeDate(2026, 12, 15), mReport.Checks[0].CheckedAt, 'Zeitpunkt der Antwort, nicht jetzt');
 end;
@@ -297,7 +324,7 @@ begin
   FHttp.Say(cOpenSslTag, cHit);
   FOptions.Now := IncHour(FOptions.Now, cCacheHours);
   mReport := Check(Kasse);
-  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(8, Integer(FHttp.Bodies.Count));
   Assert.AreEqual(1, Integer(Length(mReport.Checks[0].Vulnerabilities)));
   Assert.AreEqual(FOptions.Now, mReport.Checks[0].CheckedAt);
 end;
@@ -317,7 +344,7 @@ begin
   Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
   Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[1].State), 'nichts gemerkt: nicht geprüft');
   mText := TSbomVulnerabilities.Text(mReport);
-  Assert.Contains(mText, 'CVE-2023-0286');
+  Assert.Contains(mText, 'CVE-2016-7052');
   Assert.Contains(mText, '  Antwort vom 2026-12-15, keine neue: OSV.dev nicht erreichbar: kein Netz');
   FOptions.Http := nil;
   Assert.IsTrue(Check(Kasse).Checks[0].Stale, 'auch ganz ohne Netzzugriff');
@@ -329,7 +356,7 @@ begin
   Check(Kasse);
   FOptions.Now := IncHour(FOptions.Now, -1);
   Check(Kasse);
-  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(8, Integer(FHttp.Bodies.Count));
 end;
 
 procedure TSbomVulnerabilitiesTests.SamePackageIsAskedOnce;
@@ -338,7 +365,7 @@ var
 begin
   FHttp.Say(cOpenSslTag, cHit);
   mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21'), RuntimeLibrary('ssleay32.dll', '1.0.2.21')]);
-  Assert.AreEqual(1, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(2, Integer(FHttp.Bodies.Count), 'je Repository einmal');
   Assert.AreEqual('ssleay32.dll', mReport.Checks[1].Component);
   Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[1].State));
   Assert.AreEqual(1, Integer(Length(mReport.Checks[1].Vulnerabilities)));
@@ -368,7 +395,7 @@ var
 begin
   FHttp.DelayMs := 20;
   FOptions.LimitMs := 10;
-  mReport := Check(Kasse);
+  mReport := Check([RuntimeLibrary('libmysql.dll', '8.4.3.0'), RuntimeLibrary('sqlite3.dll', '3.45.1.0')]);
   Assert.AreEqual(1, Integer(FHttp.Bodies.Count), 'die zweite Anfrage beginnt nicht mehr');
   Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
   Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[1].State));
@@ -394,7 +421,7 @@ begin
   FHttp.Failure := 'curl: (22) The requested URL returned error: 400';
   FHttp.FailureOutcome := TSbomHttpOutcome.Rejected;
   mReport := Check(Kasse);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
   Assert.AreEqual('OSV.dev lehnt die Anfrage ab: ' + FHttp.Failure, mReport.Checks[0].Error);
 end;
 
@@ -407,7 +434,7 @@ begin
   mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
   Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[0].State));
   Assert.AreEqual('Antwort von OSV.dev hat mehr als 10 Seiten', mReport.FirstError);
-  Assert.AreEqual(10, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(20, Integer(FHttp.Bodies.Count), 'zehn Seiten je Repository');
 end;
 
 procedure TSbomVulnerabilitiesTests.CountsOnlyAnswersAsChecked;
@@ -430,10 +457,10 @@ begin
   FOptions.Cache := TMemoryVulnerabilityCache.Create;
   mSqlite := [RuntimeLibrary('sqlite3.dll', '3.45.1.0')];
   FHttp.Say(cSqliteTag, '{"vulns":[{"id":"CVE-2025-6965","affected":[{"versions":["version-3.44.0"]}]}]}');
-  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), 'zu version-3.45.1 (kein Beleg für Sicherheit)' +
+  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), 'zu version-3.45.1, Bitnami sqlite 3.45.1 (kein Beleg für Sicherheit)' +
     sLineBreak + cLine);
   Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), cLine);
-  Assert.AreEqual(1, Integer(FHttp.Bodies.Count), 'die zweite Antwort ist gemerkt');
+  Assert.AreEqual(2, Integer(FHttp.Bodies.Count), 'der zweite Lauf fragt nicht mehr');
 end;
 
 procedure TSbomVulnerabilitiesTests.FindingsJoinFilesOfOnePackage;
@@ -502,6 +529,8 @@ begin
     Assert.AreEqual('checked', TJsonRead.Text(mItems[0], 'state'));
     Assert.AreEqual('2026-12-15T00:00:00.000Z', TJsonRead.Text(mItems[0], 'checkedAt'));
     Assert.AreEqual('2020-01-01', TJsonRead.Text(TJsonRead.Obj(mItems[0], 'endOfLife'), 'since'));
+    Assert.IsTrue(TJsonRead.FlagOr(mItems[0], 'unreliable', False));
+    Assert.IsFalse(TJsonRead.FlagOr(mItems[1], 'unreliable', True));
     mVulns := TJsonRead.Objects(mItems[0], 'vulnerabilities');
     Assert.AreEqual('high', TJsonRead.Text(mVulns[0], 'severity'));
     Assert.IsNull(TJsonRead.Obj(mItems[1], 'endOfLife'), 'ohne Lebensende kein Objekt');
@@ -519,9 +548,9 @@ begin
   FHttp.Say('seite2', '{"vulns":[{"id":"GHSA-a","affected":[{"versions":["OpenSSL_1_0_2u"]}]},' +
     '{"id":"CVE-2","affected":[{"versions":["OpenSSL_1_0_2u"]}]}]}');
   mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
-  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(4, Integer(FHttp.Bodies.Count));
   Assert.AreEqual(2, Integer(Length(mReport.Checks[0].Vulnerabilities)));
-  Assert.AreEqual('CVE-2023-0286', mReport.Checks[0].Vulnerabilities[0].Id);
+  Assert.AreEqual('CVE-2016-7052', mReport.Checks[0].Vulnerabilities[0].Id);
   Assert.AreEqual('CVE-2', mReport.Checks[0].Vulnerabilities[1].Id);
 end;
 
@@ -533,17 +562,146 @@ begin
   mSynEdit := Library_('SynEdit');
   mSynEdit.Purl := 'pkg:github/pyscripter/synedit@2.1.6';
   mReport := Check([mSynEdit, RuntimeLibrary('sqlite3.dll', '3.45.1.0')]);
-  Assert.AreEqual(1, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual(2, Integer(FHttp.Bodies.Count), 'nur SQLite');
   Assert.AreEqual(Ord(TSbomCheckState.Unsupported), Ord(mReport.Checks[0].State));
   Assert.AreEqual(1, mReport.Unsupported);
   Assert.AreEqual(0, mReport.Unanswered);
   Assert.AreEqual(
     'SynEdit 1.0 (pkg:github/pyscripter/synedit@2.1.6): nicht geprüft (OSV.dev beantwortet keine Package-URLs der ' +
     'Art pkg:github)' + sLineBreak +
-    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1 ' +
+    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1, Bitnami sqlite 3.45.1 ' +
     '(kein Beleg für Sicherheit)' + sLineBreak +
     'Geprüft: 1 von 2 Komponenten (0 ohne Paketkennung)' + sLineBreak +
     'Von OSV.dev nicht zu beantworten: 1', TSbomVulnerabilities.Text(mReport));
+end;
+
+/// <summary>Kennungen der Treffer von ACheck mit Schweregrad.</summary>
+function Hits(const ACheck: TSbomComponentCheck): string;
+var
+  mVuln: TSbomVulnerability;
+  mTexts: TArray<string>;
+begin
+  mTexts := nil;
+  for mVuln in ACheck.Vulnerabilities do
+  begin
+    mTexts := mTexts + [mVuln.Id + ' ' + mVuln.SeverityKey];
+  end;
+  Result := string.Join(', ', mTexts);
+end;
+
+procedure TSbomVulnerabilitiesTests.PatchVersionsAreFoundAtBitnami;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.SayReal('sqlite/sqlite', 'sqlite-3.45.1.json');
+  FHttp.SayReal('"sqlite"', 'sqlite-3.45.1-bitnami.json');
+  FHttp.SayReal('postgres/postgres', 'postgresql-16.1.json');
+  FHttp.SayReal('"postgresql"', 'postgresql-16.1-bitnami.json');
+  mReport := Check([RuntimeLibrary('sqlite3.dll', '3.45.1.0'), RuntimeLibrary('libpq.dll', '16.0.1.0')]);
+  Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high, CVE-2024-0232 medium', Hits(mReport.Checks[0]));
+  Assert.AreEqual('CVE-2024-7348 high, CVE-2024-10977 low', Hits(mReport.Checks[1]));
+  Assert.AreEqual(0, mReport.Unanswered);
+end;
+
+procedure TSbomVulnerabilitiesTests.OpenSslHitsOfBothRepositoriesCount;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.SayReal('openssl/openssl"', 'openssl-3.0.7.json');
+  FHttp.SayReal('kzalewski', 'openssl-3.0.7-fork.json');
+  mReport := Check([RuntimeLibrary('libssl-3.dll', '3.0.7.0')]);
+  Assert.AreEqual('CVE-2022-3996 high, CVE-2022-4450 high, CVE-2023-0286 high, CVE-2022-4203 medium',
+    Hits(mReport.Checks[0]));
+  Assert.IsFalse(mReport.Checks[0].Package.Unreliable);
+end;
+
+procedure TSbomVulnerabilitiesTests.OldOpenSslIsCalledUnreliable;
+const
+  cText = 'OSV.dev gibt zu OpenSSL 1.0.2u keine verlässliche Auskunft';
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.SayReal('openssl/openssl"', 'openssl-1.0.2u.json');
+  FHttp.SayReal('kzalewski', 'openssl-1.0.2u-fork.json');
+  mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
+  Assert.AreEqual('CVE-2016-7052 high, CVE-2016-8610 high, CVE-2017-3737 medium', Hits(mReport.Checks[0]));
+  Assert.AreEqual(4, mReport.Checks[0].Unlisted);
+  Assert.Contains(TSbomVulnerabilities.Text(mReport), cText);
+  Assert.Contains(TSbomVulnerabilities.FindingText(mReport.Checks[0]), cText);
+  Assert.DoesNotContain(TSbomVulnerabilities.FindingText(mReport.Checks[0]), 'ungenau', 'ein Hinweis genügt');
+  FHttp.Answers.Clear;
+  mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
+  Assert.Contains(TSbomVulnerabilities.Text(mReport), cText);
+  Assert.Contains(TSbomVulnerabilities.FindingText(mReport.Checks[0]), cText, 'nur das Lebensende');
+end;
+
+procedure TSbomVulnerabilitiesTests.OneFailedQueryIsNotChecked;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.Say('Bitnami', '<html>502</html>');
+  mReport := Check([RuntimeLibrary('sqlite3.dll', '3.45.1.0')]);
+  Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[0].State));
+  Assert.AreEqual(1, mReport.Unanswered);
+  Assert.StartsWith('sqlite3.dll 3.45.1.0 (SQLite 3.45.1): nicht geprüft (Antwort von OSV.dev nicht lesbar)',
+    TSbomVulnerabilities.Text(mReport));
+end;
+
+procedure TSbomVulnerabilitiesTests.HitsBesideAFailedQueryAreShown;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.SayReal('sqlite/sqlite', 'sqlite-3.45.0.json');
+  FHttp.Say('Bitnami', '<html>502</html>');
+  mReport := Check([RuntimeLibrary('sqlite3.dll', '3.45.0.0')]);
+  Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[0].State));
+  Assert.AreEqual(4, Integer(Length(mReport.Checks[0].Vulnerabilities)));
+  Assert.Contains(TSbomVulnerabilities.Text(mReport), sLineBreak +
+    '  Abgleich unvollständig: Antwort von OSV.dev nicht lesbar');
+  Assert.EndsWith('Ohne Antwort von OSV.dev: 1', TSbomVulnerabilities.Text(mReport));
+  Assert.AreEqual(1, Integer(Length(TSbomVulnerabilities.Findings(mReport))));
+  Assert.Contains(TSbomVulnerabilities.FindingText(mReport.Checks[0]), 'Der Abgleich ist unvollständig');
+end;
+
+procedure TSbomVulnerabilitiesTests.NextRunAsksOnlyTheMissingQuery;
+var
+  mReport: TSbomVulnerabilityReport;
+  mSqlite: TArray<TSbomComponent>;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  mSqlite := [RuntimeLibrary('sqlite3.dll', '3.45.0.0')];
+  FHttp.SayReal('sqlite/sqlite', 'sqlite-3.45.0.json');
+  FHttp.Say('Bitnami', '<html>502</html>');
+  Check(mSqlite);
+  FHttp.Bodies.Clear;
+  FHttp.SayReal('Bitnami', 'sqlite-3.45.0-bitnami.json');
+  mReport := Check(mSqlite);
+  Assert.AreEqual(1, Integer(FHttp.Bodies.Count));
+  Assert.Contains(FHttp.Bodies[0], 'Bitnami');
+  Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
+  Assert.AreEqual(5, Integer(Length(mReport.Checks[0].Vulnerabilities)), 'auch aus dem Zwischenspeicher zusammengeführt');
+end;
+
+procedure TSbomVulnerabilitiesTests.OldestAnswerGivesTheAge;
+var
+  mReport: TSbomVulnerabilityReport;
+  mSqlite: TArray<TSbomComponent>;
+  mFirst: TDateTime;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  mSqlite := [RuntimeLibrary('sqlite3.dll', '3.45.0.0')];
+  mFirst := FOptions.Now;
+  FHttp.Say('Bitnami', '<html>502</html>');
+  Check(mSqlite);
+  FHttp.Answers.Clear;
+  FOptions.Now := IncHour(mFirst, cCacheHours - 1);
+  Assert.IsFalse(Check(mSqlite).Checks[0].Stale, 'beide jung');
+  FOptions.Now := IncHour(mFirst, cCacheHours + 1);
+  FHttp.Failure := 'kein Netz';
+  mReport := Check(mSqlite);
+  Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
+  Assert.IsTrue(mReport.Checks[0].Stale);
+  Assert.AreEqual(mFirst, mReport.Checks[0].CheckedAt);
 end;
 
 end.
