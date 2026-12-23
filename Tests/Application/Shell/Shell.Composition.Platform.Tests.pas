@@ -30,6 +30,10 @@ type
     /// (#4033).</summary>
     [Test]
     procedure VcsRunnerStoppedRunGivesSignalCode;
+    /// <summary>Mehr Ausgabe als erlaubt beendet den Prozess gleich und ist vom Fehler von git unterscheidbar.
+    /// </summary>
+    [Test]
+    procedure VcsRunnerStopsAtOutputLimit;
 {$ENDIF}
     /// <summary>Freier Port, Anfrage über einen echten Socket, Antwort zurück.</summary>
     [Test]
@@ -142,6 +146,17 @@ begin
       Result := TThread.GetTickCount64 - mStarted > 200;
     end);
   AssertSignalCode(mRunner.Run('/bin/sleep', ['30'], '', 30000), TAtlasVcsOutcome.Cancelled);
+end;
+
+procedure TShellPlatformAdaptersTests.VcsRunnerStopsAtOutputLimit;
+var
+  mAnswer: TAtlasVcsRunResult;
+begin
+  // Ohne Ende: Nur die Grenze der Ausgabe beendet den Prozess.
+  mAnswer := TShellPlatformAdapters.CreateVcsRunner(True, nil).Run('/usr/bin/yes', nil, '', 60000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mAnswer.Outcome);
+  Assert.IsTrue(mAnswer.OutputTooLarge);
+  Assert.AreEqual(0, Integer(Length(mAnswer.Output)));
 end;
 {$ENDIF}
 

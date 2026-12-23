@@ -20,7 +20,8 @@ uses
 type
   TLinuxVcsRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public const
-    /// <summary>Mehr Ausgabe gilt als Fehler (Failed), wie im Windows-Läufer.</summary>
+    /// <summary>Mehr Ausgabe gilt als Fehler (Failed mit OutputTooLarge) und beendet den Prozess, wie im
+    /// Windows-Läufer.</summary>
     cMaxOutputBytes = 64 * 1024 * 1024;
   private
     FAllowMainThread: Boolean;
@@ -94,6 +95,8 @@ type
     OutputCount: Integer;
     ErrorCount: Integer;
     procedure DrainFrom(AChild: TProcess);
+    /// <summary>Mehr stdout als erlaubt?</summary>
+    function TooLarge: Boolean;
   end;
 
 { TCapturedOutput }
@@ -102,6 +105,11 @@ procedure TCapturedOutput.DrainFrom(AChild: TProcess);
 begin
   Drain(AChild.Output, Output, OutputCount, TLinuxVcsRunner.cMaxOutputBytes + 1);
   Drain(AChild.Stderr, Errors, ErrorCount, cMaxErrorBytes);
+end;
+
+function TCapturedOutput.TooLarge: Boolean;
+begin
+  Result := OutputCount > TLinuxVcsRunner.cMaxOutputBytes;
 end;
 
 /// <summary>Programm, Argumente, Ordner und eine eigene Umgebung ohne Rückfrage nach Zugangsdaten.</summary>
@@ -135,11 +143,12 @@ end;
 
 function ResultOf(AChild: TProcess; AOutcome: TAtlasVcsOutcome; const ACaptured: TCapturedOutput): TAtlasVcsRunResult;
 begin
-  if (AOutcome = TAtlasVcsOutcome.Ok) and (ACaptured.OutputCount > TLinuxVcsRunner.cMaxOutputBytes) then
+  if (AOutcome = TAtlasVcsOutcome.Ok) and ACaptured.TooLarge then
   begin
     AOutcome := TAtlasVcsOutcome.Failed;
   end;
   Result := TAtlasVcsRunResult.Make(AOutcome, TLinuxExitCodes.WaitFor(AChild), nil);
+  Result.OutputTooLarge := (AOutcome = TAtlasVcsOutcome.Failed) and ACaptured.TooLarge;
   if AOutcome = TAtlasVcsOutcome.Ok then
   begin
     Result.Output := Copy(ACaptured.Output, 0, ACaptured.OutputCount);
@@ -181,7 +190,7 @@ begin
   TLinuxExitCodes.EndWithParent;
 end;
 
-/// <summary>Liest bis zum Ende des Prozesses; beendet ihn bei Abbruch und Zeitablauf.</summary>
+/// <summary>Liest bis zum Ende des Prozesses; beendet ihn bei Abbruch, Zeitablauf und zu viel Ausgabe.</summary>
 function Watch(ARunner: TLinuxVcsRunner; AChild: TProcess; ATimeoutMs: Cardinal;
   var ACaptured: TCapturedOutput): TAtlasVcsOutcome;
 var
@@ -199,6 +208,10 @@ begin
     else if TThread.GetTickCount64 >= mDeadline then
     begin
       Result := TAtlasVcsOutcome.TimedOut;
+    end
+    else if ACaptured.TooLarge then
+    begin
+      Result := TAtlasVcsOutcome.Failed;
     end;
     if Result <> TAtlasVcsOutcome.Ok then
     begin

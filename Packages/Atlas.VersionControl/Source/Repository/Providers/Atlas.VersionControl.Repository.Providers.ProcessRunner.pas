@@ -375,6 +375,10 @@ begin
       Break;
     end;
     Result := Interruption(ARunner, mDeadline);
+    if (Result = TAtlasVcsOutcome.Ok) and (FOutput.Count > TAtlasVcsProcessRunner.cMaxOutputBytes) then
+    begin
+      Result := TAtlasVcsOutcome.Failed;
+    end;
   until Result <> TAtlasVcsOutcome.Ok;
   if Result <> TAtlasVcsOutcome.Ok then
   begin
@@ -399,6 +403,8 @@ begin
     mOutcome := TAtlasVcsOutcome.Failed;
   end;
   Result := TAtlasVcsRunResult.Make(mOutcome, Integer(mExitCode), nil);
+  Result.OutputTooLarge := (mOutcome = TAtlasVcsOutcome.Failed) and
+    (FOutput.Count > TAtlasVcsProcessRunner.cMaxOutputBytes);
   if mOutcome = TAtlasVcsOutcome.Ok then
   begin
     Result.Output := FOutput.Bytes;
