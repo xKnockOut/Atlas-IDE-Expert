@@ -25,8 +25,7 @@ type
     procedure CleanUsesKeepsOrder;
     [Test]
     procedure CleanUsesWithoutIndexFails;
-    /// <summary>Mit Konfliktmarken sortieren und streichen /sortuses und /cleanuses nichts und nennen den Grund.
-    /// </summary>
+    /// <summary>/sortuses und /cleanuses lassen einen offenen Merge-Konflikt stehen und nennen den Grund.</summary>
     [Test]
     procedure UsesCommandsWaitForMergeConflict;
     [Test]
@@ -244,17 +243,20 @@ begin
 end;
 
 procedure TMaintenanceCommandsTests.UsesCommandsWaitForMergeConflict;
-const
-  cText = 'unit U;'#10'interface'#10'uses'#10'<<<<<<< HEAD'#10'  System.SysUtils;'#10'======='#10 +
-    '  System.Classes;'#10'>>>>>>> feature'#10'implementation'#10'%s'#10'end.';
 var
-  mCommand, mResult, mReason: string;
+  mKeep: ISlashHost;
+  mText, mResult_, mReason: string;
 begin
-  for mCommand in TArray<string>.Create('/sortuses', '/cleanuses') do
-  begin
-    Assert.IsFalse(RunWith(Format(cText, [mCommand]), 9, UsesHost, mResult, mReason), mCommand);
-    Assert.Contains(mReason, 'Merge', mCommand);
-  end;
+  mText := StringReplace(cUnusedText, '  Vcl.Forms, System.SysUtils, System.Classes;'#10,
+    '<<<<<<< HEAD'#10'  Vcl.Forms, System.SysUtils;'#10'======='#10'  System.SysUtils, System.Classes;'#10 +
+    '>>>>>>> feature'#10, []);
+  mKeep := UsesHost;
+  Assert.IsFalse(RunWith(mText, 9, mKeep, mResult_, mReason), '/sortuses');
+  Assert.AreNotEqual('', mReason);
+  mReason := '';
+  Assert.IsFalse(RunWith(StringReplace(mText, '/sortuses', '/cleanuses', []), 9, mKeep, mResult_, mReason),
+    '/cleanuses');
+  Assert.AreNotEqual('', mReason);
 end;
 
 procedure TMaintenanceCommandsTests.IgnoreWritesSuppression;

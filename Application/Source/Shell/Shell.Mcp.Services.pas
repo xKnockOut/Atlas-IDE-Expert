@@ -95,7 +95,6 @@ uses
   Mcp.Tools.Ide,
   Mcp.Tools.Architecture,
   Atlas.Common.Compiler.Contract,
-  Atlas.Common.Logging.Providers.Logger,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
@@ -404,11 +403,14 @@ begin
     end;
 end;
 
-/// <summary>Bau mit dem Kommandozeilen-Compiler nach den Einstellungen von AWorkspace beim Bau (#3932).</summary>
-function ProjectBuildHostOf(AWorkspace: TCoreWorkspace): TProjectBuildHost;
+/// <summary>Bau mit dem Kommandozeilen-Compiler nach den Einstellungen des aktiven Arbeitsbereichs von AGroup beim Bau
+/// (#3932), mit dem Protokoll von AGroup.</summary>
+function ProjectBuildHostOf(AGroup: TCoreWorkspaceGroup): TProjectBuildHost;
 var
+  mWorkspace: TCoreWorkspace;
   mGit: TCheckCiGit;
 begin
+  mWorkspace := AGroup.Main;
   mGit := TLinterShell.CheckCiHost('').Git;
   Result := Default(TProjectBuildHost);
   Result.NewProcess := NewProcess;
@@ -416,14 +418,14 @@ begin
   Result.Settings :=
     function: TServerSettings
     begin
-      Result := AWorkspace.Configuration.Settings;
+      Result := mWorkspace.Configuration.Settings;
     end;
   Result.Lacking :=
     function(const ARoot, APath: string): Boolean
     begin
       Result := TTemporaryWorktree.Lacks(mGit, ARoot, APath);
     end;
-  Result.Logger := TLogger.Create;
+  Result.Logger := AGroup.Logger;
   Result.EditionsFile := TCoreCompilerEditions.DefaultFile;
   Result.LockFile := TProjectBuilds.DefaultLockFile;
 end;
@@ -624,7 +626,7 @@ begin
   Result.TextChecks := TMcpComposition.TextChecks(CheckProjectOf(AGroup),
     CheckSourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup)), FindingsOf(AGroup));
   Result.DeadCode := DeadCodeOf(AGroup);
-  Result.CommandLineBuilds := TMcpCommandLineBuildAdapter.New(ProjectBuildHostOf(AGroup.Main));
+  Result.CommandLineBuilds := TMcpCommandLineBuildAdapter.New(ProjectBuildHostOf(AGroup));
 end;
 
 end.

@@ -31,6 +31,10 @@ type
     /// </summary>
     [Test]
     procedure MovedUnitIsNoFinding;
+    /// <summary>Symbole aus einer {$I}-Datei gelten auch für die Units eines Stands: Was sie freigeben, ist
+    /// deklariert.</summary>
+    [Test]
+    procedure KnowsSymbolsOfIncludeFiles;
     [Test]
     procedure LeavesIndexUnchanged;
     /// <summary>Ohne System im Index: False, keine Befunde.</summary>
@@ -61,6 +65,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Pascal.Contract,
   Mcp.CodeTools,
   Mcp.Contract,
   Mcp.Contract.TextChecks,
@@ -281,6 +286,38 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual(11, mFindings[0].Line);
   Assert.AreEqual('Wert', mFindings[0].Name);
+end;
+
+/// <summary>Quelle, deren {$I}-Dateien alle BUNT definieren.</summary>
+function ColourfulSource(const AFileName: string): TPascalSource;
+begin
+  Result := TPascalSource.Create(AFileName, nil,
+    function(const AName, AFromFile: string; out AIncludeFile, AText: string): Boolean
+    begin
+      AIncludeFile := '/repo/' + AName;
+      AText := '{$DEFINE BUNT}'#10;
+      Result := True;
+    end);
+end;
+
+procedure TMcpMergeRiskCheckTests.KnowsSymbolsOfIncludeFiles;
+var
+  mCode: TMcpCodeTools;
+  mIndex: ISymbolIndex;
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  mIndex := NewIndex;
+  mCode := TMcpCodeTools.Create(mIndex, nil, nil);
+  try
+    mCode.CheckSource := ColourfulSource;
+    TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(nil, TServerSettings.Default, '/repo'))(
+      [UnitOf('Basis.pas', cBasis.Replace('procedure Melde(A: Integer);'#10'implementation',
+      '{$I Defs.inc}'#10'{$IFDEF BUNT}'#10'procedure Melde(A: Integer);'#10'{$ENDIF}'#10'implementation')),
+      UnitOf('Nutzer.pas', cNutzer)], mFindings);
+  finally
+    mCode.Free;
+  end;
+  Assert.AreEqual(0, Integer(Length(mFindings)));
 end;
 
 procedure TMcpMergeRiskCheckTests.LeavesIndexUnchanged;

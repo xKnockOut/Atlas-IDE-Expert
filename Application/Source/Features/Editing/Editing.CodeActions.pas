@@ -62,6 +62,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.StringLiterals,
+  Atlas.Text.ConflictMarkers,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts;
 
@@ -124,6 +125,11 @@ var
   mEdits: TArray<TTextEdit>;
 begin
   AAction := Default(TCodeAction);
+  // Zwischen Konfliktmarken mischte das Umschreiben beide Fassungen: erst den Konflikt lösen.
+  if TConflictMarkers.HasMarkers(AText) then
+  begin
+    Exit(False);
+  end;
   Result := TPascalUsesEdits.Rewrite(TPascalLexer.Tokenize(AText), AText, AOptions, TTextLines.LineBreakOf(AText),
     mEdits);
   if Result then

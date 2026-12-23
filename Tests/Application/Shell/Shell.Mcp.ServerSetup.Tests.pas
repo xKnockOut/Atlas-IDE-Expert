@@ -35,6 +35,10 @@ type
     /// Index.</summary>
     [Test]
     procedure ChangedFileIsReloadedBeforeToolCall;
+    /// <summary>server.statusFile und server.statusPort gelten im MCP-Modus, sobald die Einstellungen geladen sind; das
+    /// Laden beginnt erst nach dem Start.</summary>
+    [Test]
+    procedure StatusSettingsApplyAfterLoading;
     /// <summary>NewPrompts meldet die Prompts am Server an.</summary>
     [Test]
     procedure NewPromptsRegistersPrompts;
@@ -49,7 +53,13 @@ uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Mcp.Prompts,
+  Atlas.Common.Diagnostics.ServerActivity,
+  Atlas.Common.Http.Contract,
+  Atlas.Common.Logging.Providers.Logger,
   Atlas.Tests.McpProject,
+  Shell.Composition.Platform,
+  Shell.Composition.StatusPage,
+  Shell.Mcp.Services,
   Shell.Mcp.ServerSetup;
 
 { TMcpServerSetupTests }
@@ -150,6 +160,42 @@ begin
     Assert.Contains(mProject.Text('find_symbol', '{"name":"TNeu"}'), 'Farben.pas');
   finally
     mProject.Free;
+  end;
+end;
+
+/// <summary>Ein freier Port an 127.0.0.1.</summary>
+function FreePort: Integer;
+var
+  mListener: IHttpListener;
+begin
+  mListener := TShellPlatformAdapters.HttpListeners()(0);
+  Result := mListener.Port;
+end;
+
+procedure TMcpServerSetupTests.StatusSettingsApplyAfterLoading;
+var
+  mProject: TTestMcpProject;
+  mServices: TMcpServices;
+  mPort: Integer;
+begin
+  mPort := FreePort;
+  mProject := TTestMcpProject.Create;
+  mServices := TMcpServices.Create(mProject.Folder, TLogger.Create);
+  try
+    mServices.Group.CacheRoot := mProject.PathOf('Cache');
+    FollowStatusSettings(mServices, nil);
+    Assert.IsTrue(TServerActivity.Shared.Enabled, 'vor dem Laden gilt die Vorgabe');
+    Assert.AreEqual(0, TShellStatusPage.Shared.Port, 'vor dem Laden');
+    mServices.Group.Load(Format('{"server": {"statusFile": false, "statusPort": %d}}', [mPort]));
+    Assert.IsFalse(TServerActivity.Shared.Enabled, 'statusFile');
+    Assert.AreEqual(mPort, TShellStatusPage.Shared.Port, 'statusPort');
+    mServices.Group.WaitForIndex(60000);
+    mServices.Group.Stop;
+  finally
+    mServices.Free;
+    mProject.Free;
+    TShellStatusPage.ReleaseShared;
+    TServerActivity.Shared.Enabled := True;
   end;
 end;
 

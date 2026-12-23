@@ -35,6 +35,14 @@ type
     /// gültiges JSON mit Eigenschaften, die englischen Texte sind ohne deutsche Wörter.</summary>
     [Test]
     procedure ToolsSpeakBothLanguages;
+    /// <summary>query_code nennt in seiner Beschreibung jede Menge der Abfragesprache, group by und die Kurzform
+    /// @examples; Assistenten wählen Werkzeuge danach.</summary>
+    [Test]
+    procedure QueryCodeDescribesItsLanguage;
+    /// <summary>docs/MCP.md und docs/en/MCP.md beschreiben jedes Werkzeug in ihrer Tabelle; außerhalb des Repositorys
+    /// (Testprogramm allein) ohne Prüfung.</summary>
+    [Test]
+    procedure DocumentationListsEveryTool;
     /// <summary>SchemaWith setzt die Beschreibungen als JSON-Texte ein, auch mit Anführungszeichen.</summary>
     [Test]
     procedure SchemaWithQuotesDescriptions;
@@ -50,7 +58,7 @@ type
     /// <summary>#2993: get_index_coverage nennt die fehlende Unit mit Grund, Nutzer und still bleibenden Regeln,
     /// als JSON und als Text; Bereich, Unit-Filter und Fehler der Argumente; get_diagnostics und check_code hängen
     /// den Hinweis nur an, wenn der geprüften Unit etwas fehlt. #3958: section=resolution zählt die Auflösung je
-    /// Unit.</summary>
+    /// Unit und endet, sobald der Client abbricht.</summary>
     [Test]
     procedure GetIndexCoverageNamesMissingUnits;
     /// <summary>#2624: get_unit_sources nennt zwei Kopien einer Unit auf den Suchpfaden in der Reihenfolge des
@@ -71,12 +79,15 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.CustomCancellation,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Projects.ConditionalSymbols,
   Mcp.Server,
   Mcp.Prompts,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Query.Catalog,
   Core.CommandLine,
   Mcp.Tools.Context,
   Mcp.Tools.Ide,
@@ -221,6 +232,29 @@ begin
   end;
 end;
 
+/// <summary>Beschreibung von query_code samt Parametern in der aktuellen Sprache.</summary>
+function QueryToolText: string;
+var
+  mServer: TMcpServer;
+  mContext: TMcpToolContext;
+  mListed: TJSONObject;
+begin
+  mServer := TMcpServer.Create('Atlas', '0');
+  try
+    mContext := Default(TMcpToolContext);
+    mContext.Server := mServer;
+    RegisterQueryTools(mContext);
+    mListed := mServer.ListTools;
+    try
+      Result := ToolText(mListed.GetValue<TJSONArray>('tools').Items[0]);
+    finally
+      mListed.Free;
+    end;
+  finally
+    mServer.Free;
+  end;
+end;
+
 function Joined(const ANames: TArray<string>): string;
 begin
   Result := ' ' + string.Join(' ', ANames) + ' ';
@@ -292,6 +326,55 @@ begin
       Assert.AreNotEqual(mNames[mIndex], mNames[mOther], 'doppelt angemeldet');
     end;
   end;
+end;
+
+/// <summary>Ordner docs des Repositorys über dem Testprogramm bzw. dem Arbeitsordner; '' ohne.</summary>
+function DocsFolder: string;
+var
+  mStart, mDirectory: string;
+begin
+  for mStart in TArray<string>.Create(ExtractFileDir(ParamStr(0)), GetCurrentDir) do
+  begin
+    mDirectory := mStart;
+    while mDirectory <> '' do
+    begin
+      Result := TPath.Combine(mDirectory, 'docs');
+      if FileExists(TPath.Combine(Result, 'MCP.md')) then
+      begin
+        Exit;
+      end;
+      if ExtractFileDir(mDirectory) = mDirectory then
+      begin
+        Break;
+      end;
+      mDirectory := ExtractFileDir(mDirectory);
+    end;
+  end;
+  Result := '';
+end;
+
+procedure TMcpToolsTests.DocumentationListsEveryTool;
+var
+  mFolder, mFile, mText, mName: string;
+  mMissing: TArray<string>;
+begin
+  mMissing := nil;
+  mFolder := DocsFolder;
+  if mFolder <> '' then
+  begin
+    for mFile in TArray<string>.Create('MCP.md', 'en/MCP.md') do
+    begin
+      mText := TFile.ReadAllText(TPath.Combine(mFolder, mFile), TEncoding.UTF8);
+      for mName in NamesOf(RegisterContextTools) do
+      begin
+        if Pos('| `' + mName + '` |', mText) = 0 then
+        begin
+          mMissing := mMissing + [mFile + ': ' + mName];
+        end;
+      end;
+    end;
+  end;
+  Assert.AreEqual('', string.Join(', ', mMissing));
 end;
 
 procedure TMcpToolsTests.ContextToolPassesContextAndArguments;
@@ -428,6 +511,30 @@ begin
     CheckToolTexts(False);
     TAtlasLocale.Use(TTextLanguage.English);
     CheckToolTexts(True);
+  finally
+    TAtlasLocale.Use(mSaved);
+  end;
+end;
+
+procedure TMcpToolsTests.QueryCodeDescribesItsLanguage;
+var
+  mSaved, mLanguage: TTextLanguage;
+  mText, mEntity: string;
+begin
+  mSaved := TAtlasLocale.Language;
+  try
+    for mLanguage := Low(TTextLanguage) to High(TTextLanguage) do
+    begin
+      TAtlasLocale.Use(mLanguage);
+      mText := QueryToolText;
+      for mEntity in TQueryCatalog.EntityNames do
+      begin
+        Assert.Contains(mText, mEntity);
+      end;
+      Assert.Contains(mText, '[group by ');
+      Assert.Contains(mText, 'where symbol = ');
+      Assert.Contains(mText, '@examples ');
+    end;
   finally
     TAtlasLocale.Use(mSaved);
   end;
@@ -708,6 +815,29 @@ begin
   Assert.IsTrue(mIsError, 'unbekannter Abschnitt');
 end;
 
+/// <summary>notifications/cancelled beendet die Zählung mit section=resolution; ein Teilergebnis kommt nicht zurück.
+/// </summary>
+procedure AssertResolutionStopsOnCancel(const AServer: TMcpServer);
+var
+  mPrevious: Pointer;
+begin
+  mPrevious := TJsonRpcCurrentRequest.Enter(TJsonRpcCancellations.WithReason(nil,
+    function(out AClass: ExceptClass): string
+    begin
+      AClass := EAbort;
+      Result := 'abgebrochen';
+    end));
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        CallText(AServer, 'get_index_coverage', '{"section": "resolution"}');
+      end, EAbort);
+  finally
+    TJsonRpcCurrentRequest.Leave(mPrevious);
+  end;
+end;
+
 procedure TMcpToolsTests.GetIndexCoverageNamesMissingUnits;
 const
   cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
@@ -749,6 +879,7 @@ begin
       AssertCoverageJson(CallText(mServer, 'get_index_coverage', '{"format": "json"}'));
       AssertCoverageArguments(mServer);
       AssertResolutionSection(mServer);
+      AssertResolutionStopsOnCancel(mServer);
       Assert.Contains(DiagnosticsText(mServer, 'Wahl.pas'), 'get_index_coverage', 'Hinweis bei fehlender Unit');
       Assert.DoesNotContain(DiagnosticsText(mServer, 'Farben.pas'), 'get_index_coverage', 'nichts fehlt: kein Hinweis');
       mServices.Group.Stop;

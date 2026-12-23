@@ -35,9 +35,6 @@ uses
   System.StrUtils,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Extractor,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.UnresolvedNames,
@@ -174,48 +171,20 @@ begin
   end;
 end;
 
-/// <summary>Steht die Unit AUnit auch im Stand (gleiche Datei oder gleicher Unit-Name)?</summary>
-function Replaced(const AUnit: TUnitIndex; const AState: TArray<TUnitIndex>): Boolean;
-var
-  mState: TUnitIndex;
-begin
-  for mState in AState do
-  begin
-    if SameText(mState.FileName, AUnit.FileName) or SameText(mState.UnitName, AUnit.UnitName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Kopie von AIndex mit den Units des Stands statt der gespeicherten und ohne die aus den Dateien AGone;
 /// AIndex bleibt unverändert.</summary>
 function StateIndex(ACode: TMcpCodeTools; const AIndex: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
   const AGone: TArray<string>): ISymbolIndex;
 var
   mState: TArray<TUnitIndex>;
-  mUnit: TUnitIndex;
   mIndex: Integer;
 begin
   SetLength(mState, Length(AUnits));
   for mIndex := 0 to High(AUnits) do
   begin
-    mState[mIndex] := TIndexExtractor.ExtractText(AUnits[mIndex].Text, AUnits[mIndex].FileName,
-      TPascalSources.ForFile(ACode.CheckSource, AUnits[mIndex].FileName).Defines);
+    mState[mIndex] := ACode.UnitOf(AUnits[mIndex].FileName, AUnits[mIndex].Text);
   end;
-  Result := TSymbolIndex.Create;
-  for mUnit in AIndex.Units do
-  begin
-    if not MatchText(mUnit.FileName, AGone) and not Replaced(mUnit, mState) then
-    begin
-      Result.AddUnit(mUnit);
-    end;
-  end;
-  for mUnit in mState do
-  begin
-    Result.AddUnit(mUnit);
-  end;
+  Result := TMcpCodeTools.Overlay(AIndex, mState, AGone);
 end;
 
 /// <summary>Befund zu einem nicht auflösbaren Namen in AUnit.</summary>

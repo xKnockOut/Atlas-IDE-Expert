@@ -29,6 +29,9 @@ type
     procedure CommandTakesUriAndOptions;
     [Test]
     procedure CallsFromCallHierarchy;
+    /// <summary>tested mit der echten Aufrufhierarchie: Aufrufer in einer Testunit zählen, andere nicht.</summary>
+    [Test]
+    procedure TestedFromCallHierarchy;
   end;
 
 implementation
@@ -82,6 +85,23 @@ const
     'procedure TFoo.Baz;'#10 +
     'begin'#10 +
     '  Rechne;'#10 +
+    'end;'#10 +
+    'end.';
+
+  cPruefungFile = 'C:\W\Haupt.Tests.pas';
+  cPruefung =
+    'unit Haupt.Tests;'#10 +
+    'interface'#10 +
+    'uses DUnitX.TestFramework;'#10 +
+    'procedure Pruefe;'#10 +
+    'implementation'#10 +
+    'uses Haupt;'#10 +
+    'procedure Pruefe;'#10 +
+    'var'#10 +
+    '  mFoo: TFoo;'#10 +
+    'begin'#10 +
+    '  mFoo := TFoo.Create;'#10 +
+    '  mFoo.Bar;'#10 +
     'end;'#10 +
     'end.';
 
@@ -325,10 +345,31 @@ begin
   begin
     AText := cWerkzeug;
   end
+  else if SameText(AFileName, cPruefungFile) then
+  begin
+    AText := cPruefung;
+  end
   else
   begin
     Result := False;
   end;
+end;
+
+/// <summary>Quelle mit den Units AFiles im Index und der echten Aufrufhierarchie.</summary>
+function WorkSource(const AFiles: TArray<string>): TQuerySource;
+var
+  mFile, mText: string;
+begin
+  Result := Default(TQuerySource);
+  Result.Index := TSymbolIndex.Create;
+  for mFile in AFiles do
+  begin
+    ReadWorkFile(mFile, mText);
+    Result.Index.AddUnit(TIndexExtractor.ExtractText(mText, mFile, nil));
+  end;
+  Result.Root := 'C:\W';
+  Result.ReadText := ReadWorkFile;
+  Result.Calls := TQueryRequests.Calls(Result.Index, nil, nil, AFiles, ReadWorkFile, TReferenceSettings.Default);
 end;
 
 procedure TQueryRequestsTests.CallsFromCallHierarchy;
@@ -336,18 +377,7 @@ var
   mSource: TQuerySource;
   mResult: TQueryResult;
 begin
-  mSource := Default(TQuerySource);
-  mSource.Index := TSymbolIndex.Create;
-  mSource.Index.AddUnit(TIndexExtractor.ExtractText(cWerkzeug, cWerkzeugFile, nil));
-  mSource.Index.AddUnit(TIndexExtractor.ExtractText(cHaupt, cHauptFile, nil));
-  mSource.Root := 'C:\W';
-  mSource.ReadText :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := ReadWorkFile(AFileName, AText);
-    end;
-  mSource.Calls := TQueryRequests.Calls(mSource.Index, nil, nil, TArray<string>.Create(cHauptFile, cWerkzeugFile),
-    ReadWorkFile, TReferenceSettings.Default);
+  mSource := WorkSource(TArray<string>.Create(cHauptFile, cWerkzeugFile));
   // Rechne wird von TFoo.Bar und TFoo.Baz aufgerufen; TFoo.Bar ruft Rechne und Baz.
   mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create('routines where callers = 2', 0), nil);
   Assert.AreEqual('Rechne', RowNames(mResult));
@@ -357,6 +387,23 @@ begin
   Assert.AreEqual('TFoo.Bar,TFoo.Baz', RowNames(mResult));
   mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create('methods where callers = 0', 0), nil);
   Assert.AreEqual('TFoo.Bar', RowNames(mResult));
+end;
+
+procedure TQueryRequestsTests.TestedFromCallHierarchy;
+var
+  mSource: TQuerySource;
+  mResult: TQueryResult;
+begin
+  // TFoo.Bar (Zeilen 12 und 14) ruft die Testunit auf, TFoo.Baz (Zeile 18) nur TFoo.Bar.
+  mSource := WorkSource(TArray<string>.Create(cHauptFile, cWerkzeugFile, cPruefungFile));
+  mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create('usages where symbol = Rechne and tested = true', 0),
+    nil);
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual(2, mResult.Total);
+  mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create('usages where symbol = Rechne and tested = false', 0),
+    nil);
+  Assert.AreEqual(1, mResult.Total);
+  Assert.AreEqual(17, mResult.Rows[0].Range.StartPos.Line);
 end;
 
 initialization

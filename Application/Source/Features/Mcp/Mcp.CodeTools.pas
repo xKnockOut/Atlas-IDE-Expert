@@ -46,6 +46,9 @@ type
     FCheckSource: TPascalSourceFunc;
     FSettingsFor: TReferenceSettingsProvider;
     FImpactOptionsFor: TImpactOptionsProvider;
+    /// <summary>Werkzeuge über einer Überlagerung (OverIndex): Die Prüfregeln sehen den gespeicherten Index, die
+    /// Namensprüfung die Überlagerung.</summary>
+    FOverlay: Boolean;
     /// <summary>Fundstelle des Symbols AName in ALocation; False mit Hinweis AHint, wenn es fehlt oder mehrdeutig
     /// ist.</summary>
     function Locate(const AName: string; out ALocation: TSymbolLocation; out AHint: string): Boolean;
@@ -102,6 +105,17 @@ type
     function OverIndex(const AIndex: ISymbolIndex; const AGone: TArray<string> = nil): TMcpCodeTools;
     /// <summary>Kennt der Index oder das Nachladen die Unit AName, auch über die Namespaces des Projekts?</summary>
     function KnowsUnit(const AName: string): Boolean;
+    /// <summary>Index-Eintrag zu AText als Inhalt von AFileName, gelesen wie beim Aufbau des Index: mit den Symbolen
+    /// des Projekts und den {$I}-Dateien aus CheckSource.</summary>
+    function UnitOf(const AFileName, AText: string): TUnitIndex;
+    /// <summary>Gespeicherte Unit in AIndex, an deren Stelle AUnit tritt: die derselben Datei, sonst die gleichen
+    /// Namens (AUnit liegt dann an einem neuen Ort); False ohne.</summary>
+    class function SavedUnit(const AIndex: ISymbolIndex; const AUnit: TUnitIndex; out ASaved: TUnitIndex): Boolean;
+      static;
+    /// <summary>Überlagerung für OverIndex: Kopie von AIndex mit AUnits statt der Units, die sie ersetzen
+    /// (SavedUnit), und ohne die aus den Dateien AGone; AIndex bleibt unverändert.</summary>
+    class function Overlay(const AIndex: ISymbolIndex; const AUnits: TArray<TUnitIndex>;
+      const AGone: TArray<string> = nil): ISymbolIndex; static;
     /// <summary>Nicht auflösbare Bezeichner in AText als Inhalt von AFileName wie bei check_code; leer, wenn der
     /// Index die Unit System nicht kennt.</summary>
     function UnresolvedNames(const AFileName, AText: string): TArray<TUnresolvedName>;
@@ -125,7 +139,10 @@ uses
   Atlas.Common.Findings.Contract,
   System.StrUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Hierarchies,
@@ -379,6 +396,59 @@ begin
   Result.CheckSource := FCheckSource;
   Result.SettingsFor := FSettingsFor;
   Result.ImpactOptionsFor := FImpactOptionsFor;
+  Result.FOverlay := True;
+end;
+
+function TMcpCodeTools.UnitOf(const AFileName, AText: string): TUnitIndex;
+var
+  mSource: TPascalSource;
+begin
+  mSource := TPascalSources.ForFile(FCheckSource, AFileName);
+  Result := TIndexExtractor.ExtractText(AText, AFileName, mSource.Defines, mSource.ResolveInclude);
+end;
+
+class function TMcpCodeTools.SavedUnit(const AIndex: ISymbolIndex; const AUnit: TUnitIndex;
+  out ASaved: TUnitIndex): Boolean;
+begin
+  // FindUnit folgt auch einem Unit-Alias (WinTypes → Winapi.Windows); das ist nicht dieselbe Unit.
+  Result := AIndex.FindFile(AUnit.FileName, ASaved) or
+    (AIndex.FindUnit(AUnit.UnitName, ASaved) and SameText(ASaved.UnitName, AUnit.UnitName));
+end;
+
+class function TMcpCodeTools.Overlay(const AIndex: ISymbolIndex; const AUnits: TArray<TUnitIndex>;
+  const AGone: TArray<string>): ISymbolIndex;
+var
+  mFileName: string;
+  mReplaced: TDictionary<string, Boolean>;
+  mUnit, mSaved: TUnitIndex;
+begin
+  Result := TSymbolIndex.Create;
+  mReplaced := TDictionary<string, Boolean>.Create;
+  try
+    for mFileName in AGone do
+    begin
+      mReplaced.AddOrSetValue(AnsiUpperCase(mFileName), True);
+    end;
+    // Zuerst AUnits: Gibt es einen Unit-Namen in mehreren Dateien, gilt die zuerst aufgenommene.
+    for mUnit in AUnits do
+    begin
+      Result.AddUnit(mUnit);
+      mReplaced.AddOrSetValue(AnsiUpperCase(mUnit.FileName), True);
+      if SavedUnit(AIndex, mUnit, mSaved) then
+      begin
+        mReplaced.AddOrSetValue(AnsiUpperCase(mSaved.FileName), True);
+      end;
+    end;
+    for mUnit in AIndex.Units do
+    begin
+      if not mReplaced.ContainsKey(AnsiUpperCase(mUnit.FileName)) then
+      begin
+        Result.AddUnit(mUnit);
+      end;
+    end;
+  finally
+    mReplaced.Free;
+  end;
 end;
 
 function TMcpCodeTools.KnowsUnit(const AName: string): Boolean;
@@ -887,12 +957,53 @@ begin
   end;
 end;
 
+/// <summary>Schlüssel der Stelle APosition.</summary>
+function PlaceOf(const APosition: TTextPosition): Int64;
+begin
+  Result := Int64(APosition.Line) shl 32 or APosition.Character;
+end;
+
+/// <summary>Namen aus ANames, die in AFindings nicht schon als Befund der Regel unresolved-identifier stehen: Die Regel
+/// geht vor, sie kennt Schweregrad und Unterdrückung des Projekts.</summary>
+function Unreported(const ANames: TArray<TUnresolvedName>; const AFindings: TArray<TRuleFinding>):
+  TArray<TUnresolvedName>;
+const
+  cRule = 'unresolved-identifier';
+var
+  mReported: TDictionary<Int64, Boolean>;
+  mFinding: TRuleFinding;
+  mName: TUnresolvedName;
+begin
+  Result := nil;
+  mReported := TDictionary<Int64, Boolean>.Create;
+  try
+    for mFinding in AFindings do
+    begin
+      if mFinding.RuleId = cRule then
+      begin
+        mReported.AddOrSetValue(PlaceOf(mFinding.Range.StartPos), True);
+      end;
+    end;
+    for mName in ANames do
+    begin
+      if not mReported.ContainsKey(PlaceOf(mName.Range.StartPos)) then
+      begin
+        Result := Result + [mName];
+      end;
+    end;
+  finally
+    mReported.Free;
+  end;
+end;
+
 function TMcpCodeTools.CheckCode(const AScope: TMcpRuleScope; const AFileName, AText: string; AStartLine,
   AEndLine: Integer): string;
 var
   mLines: TStringList;
   mNewText: string;
+  mFindings: TArray<TRuleFinding>;
   mFinding: TRuleFinding;
+  mNames: TArray<TUnresolvedName>;
   mName: TUnresolvedName;
   mCount: Integer;
   mCheckNames: Boolean;
@@ -904,8 +1015,9 @@ begin
   mLines := TStringList.Create;
   try
     mCount := 0;
-    for mFinding in AScope.Checks.Check(AFileName, TTextNames.RelativeTo(AScope.Root, AFileName), mNewText,
-      AScope.Settings) do
+    mFindings := AScope.Checks.Check(AFileName, TTextNames.RelativeTo(AScope.Root, AFileName), mNewText,
+      AScope.Settings);
+    for mFinding in mFindings do
     begin
       Inc(mCount);
       if mCount <= cMaxFindings then
@@ -915,7 +1027,13 @@ begin
     end;
     if mCheckNames then
     begin
-      for mName in UnresolvedOf(AFileName, mNewText, mSource) do
+      mNames := UnresolvedOf(AFileName, mNewText, mSource);
+      // Über einer Überlagerung bleiben beide Zeilen: Nur was auch dort fehlt, ist wirklich nicht deklariert.
+      if not FOverlay then
+      begin
+        mNames := Unreported(mNames, mFindings);
+      end;
+      for mName in mNames do
       begin
         Inc(mCount);
         if mCount <= cMaxFindings then

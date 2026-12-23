@@ -75,6 +75,9 @@ type
     procedure MissingReportShowsLastLines;
     [Test]
     procedure HangingProgramIsCancelled;
+    /// <summary>Bricht der Client die Anfrage ab, endet das Testprogramm sofort statt erst am Zeitlimit.</summary>
+    [Test]
+    procedure CancelledRequestEndsProgram;
     [Test]
     procedure BuildNeedsRunningIde;
   end;
@@ -85,6 +88,9 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.PendingRequests,
   Mcp.Tools.Context,
   Mcp.Tools.TestRun;
 
@@ -259,6 +265,26 @@ procedure TMcpTestRunProcessTests.HangingProgramIsCancelled;
 begin
   Use(TFakeTestProgram.Create('', -1));
   Assert.Contains(FBench.Error('run_tests', '{"timeoutSeconds":1}'), 'timeoutSeconds');
+end;
+
+procedure TMcpTestRunProcessTests.CancelledRequestEndsProgram;
+var
+  mToken: IJsonRpcCancellationSource;
+  mPrevious: Pointer;
+begin
+  Use(TFakeTestProgram.Create('', -1));
+  mToken := TJsonRpcCancellation.Create;
+  mToken.Cancel;
+  mPrevious := TJsonRpcCurrentRequest.Enter(mToken);
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        FBench.Text('run_tests', '{"timeoutSeconds":10}');
+      end, EJsonRpcRequestCancelled);
+  finally
+    TJsonRpcCurrentRequest.Leave(mPrevious);
+  end;
 end;
 
 procedure TMcpTestRunProcessTests.BuildNeedsRunningIde;

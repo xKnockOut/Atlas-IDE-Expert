@@ -195,7 +195,7 @@ var
   mEdits: TArray<TTextEdit>;
 begin
   AEdits := nil;
-  if WaitsForMerge(AContext.Text, AReason) then
+  if WaitsForConflict(AContext.Text, AReason) then
   begin
     Exit(False);
   end;
@@ -239,13 +239,13 @@ var
   mEdits: TArray<TTextEdit>;
 begin
   AEdits := nil;
-  if WaitsForMerge(AContext.Text, AReason) then
-  begin
-    Exit(False);
-  end;
   if (AContext.Host = nil) or not AContext.Host.UsesContext(AContext.Uri, mUses_) or not Assigned(mUses_.Info) then
   begin
     Exit(Fail(CleanUsesNoIndexHint, AReason));
+  end;
+  if WaitsForConflict(AContext.Text, AReason) then
+  begin
+    Exit(False);
   end;
   mSource := TCommandSource.Create(AContext);
   try

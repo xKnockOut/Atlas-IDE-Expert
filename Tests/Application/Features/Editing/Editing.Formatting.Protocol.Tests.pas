@@ -23,8 +23,8 @@ type
     /// bleiben; ohne Schalter oder bei einer Auswahl nicht.</summary>
     [Test]
     procedure FormattingSortsUsesWhenSwitchedOn;
-    /// <summary>Mit Konfliktmarken in Rumpf oder uses gibt es keine Änderungen, sondern einen Fehler: Eingerückte oder
-    /// verschobene Marken erkennt danach niemand mehr.</summary>
+    /// <summary>Solange ein Merge-Konflikt offen ist, ändert Formatieren (ganze Datei und Auswahl) nichts und sagt,
+    /// warum: Eingerückt wären die Marken keine mehr.</summary>
     [Test]
     procedure FormattingWaitsForMergeConflict;
   end;
@@ -40,8 +40,10 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Editing.Contract,
   Editing.MaintenanceCommands,
-  Editing.Formatting.Protocol;
+  Editing.Formatting.Protocol,
+  Atlas.Tests.SlashHost;
 
 const
   cCancelUri = 'file:///C:/P/Unit1.pas';
@@ -322,36 +324,51 @@ end;
 
 procedure TFormattingProtocolTests.FormattingWaitsForMergeConflict;
 const
-  cBody = 'unit Unit1;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'<<<<<<< HEAD'#10'  X := 1;'#10 +
-    '======='#10'  X := 2;'#10'>>>>>>> feature'#10'end;'#10'end.';
-  cUses = 'unit Unit1;'#10'interface'#10'uses'#10'<<<<<<< HEAD'#10'  Zeta;'#10'======='#10'  Alpha;'#10 +
-    '>>>>>>> feature'#10'implementation'#10'end.';
-  cRequest = '{"jsonrpc":"2.0","id":1,"method":"textDocument/%s","params":{"textDocument":{"uri":"' + cCancelUri +
-    '"},"range":{"start":{"line":0,"character":0},"end":{"line":9,"character":0}},' +
+  cWhole = '{"jsonrpc":"2.0","id":1,"method":"textDocument/formatting","params":{"textDocument":{"uri":"' +
+    cCancelUri + '"},"options":{"tabSize":2,"insertSpaces":true}}}';
+  cRange = '{"jsonrpc":"2.0","id":1,"method":"textDocument/rangeFormatting","params":{"textDocument":{"uri":"' +
+    cCancelUri + '"},"range":{"start":{"line":0,"character":0},"end":{"line":9,"character":0}},' +
     '"options":{"tabSize":2,"insertSpaces":true}}}';
+  cOpen = 'unit Unit1;'#10'interface   '#10'uses'#10'<<<<<<< HEAD'#10'  Zeta, Alpha;'#10'=======   '#10 +
+    '  Zeta, Beta;'#10'>>>>>>> feature'#10'implementation'#10'end.';
+  // Nur eine Marke ist noch da: ebenso ungelöst.
+  cStray = 'unit Unit1;'#10'interface   '#10'uses'#10'  Zeta, Alpha;'#10'>>>>>>> feature'#10'implementation'#10'end.';
+  cSolved = 'unit Unit1;'#10'interface   '#10'uses'#10'  Zeta, Alpha;'#10'implementation'#10'end.';
 var
   mStore: IDocumentStore;
   mFormatting: TFormattingProtocol;
   mDispatcher: TJsonRpcDispatcher;
-  mText, mMethod: string;
+  mHost: TRecordingSlashHost;
+  mKeep: ISlashHost;
 begin
   mStore := TDocumentStore.Create;
+  mHost := TRecordingSlashHost.Create;
+  mKeep := mHost;
   mDispatcher := nil;
   mFormatting := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFormatting := TFormattingProtocol.Create(mStore, nil, nil);
-    mFormatting.Attach(mDispatcher);
-    for mText in TArray<string>.Create(cBody, cUses) do
-    begin
-      mStore.Open(cCancelUri, 'objectpascal', 1, mText);
-      for mMethod in TArray<string>.Create('formatting', 'rangeFormatting') do
+    mFormatting := TFormattingProtocol.Create(mStore,
+      function(const AUri: string): TFormatStyle
       begin
-        Assert.AreEqual(TJsonRpcErrorCode.cRequestFailed, ErrorCodeOf(mDispatcher, Format(cRequest, [mMethod])),
-          mMethod);
-      end;
-      mStore.Close(cCancelUri);
-    end;
+        Result := TFormatStyle.Default;
+        Result.SortUses := True;
+      end, nil);
+    mFormatting.SortUses := SortUsesEdits;
+    mFormatting.SlashHost := mKeep;
+    mFormatting.Attach(mDispatcher);
+    mStore.Open(cCancelUri, 'objectpascal', 1, cOpen);
+    Assert.AreEqual('[]', ResultOf(mDispatcher, cWhole), 'ganze Datei');
+    Assert.AreEqual(1, Integer(Length(mHost.Notes)), 'Hinweis');
+    Assert.AreEqual('[]', ResultOf(mDispatcher, cRange), 'Auswahl');
+    mStore.Close(cCancelUri);
+    mStore.Open(cCancelUri, 'objectpascal', 1, cStray);
+    Assert.AreEqual('[]', ResultOf(mDispatcher, cWhole), 'verirrte Marke');
+    mHost.Notes := nil;
+    mStore.Close(cCancelUri);
+    mStore.Open(cCancelUri, 'objectpascal', 1, cSolved);
+    Assert.IsTrue(EditCountOf(mDispatcher, cWhole) > 0, 'gelöst');
+    Assert.AreEqual(0, Integer(Length(mHost.Notes)), 'gelöst ohne Hinweis');
   finally
     mFormatting.Free;
     mDispatcher.Free;

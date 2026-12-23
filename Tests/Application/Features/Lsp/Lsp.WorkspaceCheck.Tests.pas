@@ -85,6 +85,9 @@ type
     /// inzwischen eine neue Datei begonnen hat.</summary>
     [Test]
     procedure LateFileStillSeesTheInterrupt;
+    /// <summary>Stop wartet auf die laufende Datei; danach beginnt keine mehr.</summary>
+    [Test]
+    procedure StopWaitsAndStartsNothing;
   end;
 
 implementation
@@ -1292,6 +1295,35 @@ begin
     mCheck.Affected(TArray<string>.Create(cFileB), False);
     Assert.IsTrue(mCheck.WaitIdle(cIdleMs), 'Lauf endet');
     Assert.AreEqual(5, mFixture.Started, 'A zweimal (unterbrochen), B zweimal, C einmal');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.StopWaitsAndStartsNothing;
+var
+  mFixture: TFixture;
+  mStarted: Integer;
+begin
+  mFixture := TFixture.Create;
+  try
+    mFixture.Behavior.Add(cFileA, 'stubborn');
+    mFixture.Check.Want;
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.IsActive(cFileA);
+      end, 2000), 'A läuft');
+    mFixture.Check.Stop;
+    Assert.IsFalse(mFixture.IsActive(cFileA), 'Stop wartet auf A');
+    mStarted := mFixture.Started;
+    mFixture.Check.Start(True);
+    mFixture.Check.Affected(TArray<string>.Create(cFileB), False);
+    Assert.IsFalse(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := mFixture.Started > mStarted;
+      end, 100), 'keine neue Datei nach Stop');
   finally
     mFixture.Free;
   end;

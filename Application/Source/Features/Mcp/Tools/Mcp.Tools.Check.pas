@@ -167,9 +167,22 @@ begin
   end;
 end;
 
+/// <summary>Hinweis mit Zeilenwechsel über dem Bericht, solange der Index lädt: Regeln und Prüfungen, die andere
+/// Units brauchen, sehen bis dahin noch nicht alles (#1112); '' danach.</summary>
+function LoadingHint(const AContext: TMcpToolContext): string;
+var
+  mReason: string;
+begin
+  Result := '';
+  if not AContext.Workspace.Ready(mReason) then
+  begin
+    Result := cTexts[TMcpCheckText.IndexLoading].Fmt([mReason]) + sLineBreak;
+  end;
+end;
+
 function ToolGetDiagnostics(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mFileName, mReason, mNote: string;
+  mFileName, mNote: string;
   mFiles: TArray<string>;
   mCoChange: TArray<TCheckedFile>;
   mScope: TMcpRuleScope;
@@ -203,11 +216,7 @@ begin
   begin
     Result := mNote + sLineBreak + Result;
   end;
-  // Solange der Index lädt, sehen Regeln, die Typen anderer Units brauchen, noch nicht alles (#1112).
-  if not AContext.Workspace.Ready(mReason) then
-  begin
-    Result := cTexts[TMcpCheckText.IndexLoading].Fmt([mReason]) + sLineBreak + Result;
-  end;
+  Result := LoadingHint(AContext) + Result;
   if mFileName = '' then
   begin
     Result := WithCoverageHint(Result, IndexCoverageHint(AContext, ''));
@@ -413,6 +422,7 @@ var
   mToken: IJsonRpcCancellationToken;
   mRequest: TMcpChangeCheckRequest;
   mCheck: TMcpChangeCheck;
+  mHint: string;
 begin
   mGuard := AContext.Guard;
   mRequest := TMcpChangeCheckRequest.Parse(AArguments,
@@ -427,10 +437,12 @@ begin
     begin
       Result := (mToken <> nil) and mToken.IsCancellationRequested;
     end;
+  // Vorher fragen: Wird der Index während der Prüfung fertig, hat sie trotzdem nur den Anfang gesehen.
+  mHint := LoadingHint(AContext);
   mCheck := TMcpChangeCheck.Create(AContext.Code, AContext.Index, ReadSourceText);
   try
-    Result := mCheck.Run(TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings,
-      AContext.Root), mRequest);
+    Result := mHint + mCheck.Run(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
+      AContext.Workspace.Settings, AContext.Root), mRequest);
   finally
     mCheck.Free;
   end;

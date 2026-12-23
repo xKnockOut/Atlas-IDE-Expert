@@ -10,7 +10,15 @@ uses
 type
   [TestFixture]
   TLspTextChangesTests = class
+  private
+    /// <summary>RandSeed vor dem Test. Der Test setzt es fest; bliebe es so, bekämen zugleich laufende Testprogramme
+    /// danach dieselben Arbeitsordner aus Random.</summary>
+    FRandSeed: Int64;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure RangeCoversOnlyTheDifference;
     [Test]
@@ -51,6 +59,16 @@ begin
     AChange.EndPos.Character, AChange.Text]);
 end;
 { TLspTextChangesTests }
+
+procedure TLspTextChangesTests.Setup;
+begin
+  FRandSeed := RandSeed;
+end;
+
+procedure TLspTextChangesTests.TearDown;
+begin
+  RandSeed := FRandSeed;
+end;
 
 procedure TLspTextChangesTests.RangeCoversOnlyTheDifference;
 begin

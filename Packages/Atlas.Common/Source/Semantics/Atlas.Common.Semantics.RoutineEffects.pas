@@ -9,7 +9,8 @@
 ///
 /// Eine Stelle hinter einem virtuellen Aufruf oder einem Interface steht mit „möglicherweise“: Welche Umsetzung läuft,
 /// entscheidet erst die Laufzeit.
-/// „kein VCL“ steht nur, wenn die Suche vollständig war und jeder Aufruf aufgelöst oder bekannt ist.</remarks>
+/// „kein VCL“ steht nur, wenn die Suche vollständig war, keine Routine unterhalb der Tiefe ungelesen blieb und jeder
+/// Aufruf aufgelöst oder bekannt ist.</remarks>
 unit Atlas.Common.Semantics.RoutineEffects;
 
 interface
@@ -60,10 +61,13 @@ type
     Unresolved: Integer;
     /// <summary>Knoten- oder Zeitgrenze erreicht: Es kann mehr geben.</summary>
     Truncated: Boolean;
+    /// <summary>Aufgerufene Routinen liegen tiefer als Depth und blieben ungelesen: Dann steht kein „kein VCL“. Für
+    /// IsComplete zählt das nicht, sonst stünde „unvollständig“ bei fast jeder Routine.</summary>
+    DepthReached: Boolean;
     /// <summary>Keine Wirkung gefunden.</summary>
     function IsEmpty: Boolean;
-    /// <summary>Wurde alles verfolgt (keine offenen virtuellen Aufrufe oder Methodenzeiger, keine Grenze
-    /// erreicht)?</summary>
+    /// <summary>Wurde bis zur Tiefe Depth alles verfolgt (keine offenen virtuellen Aufrufe oder Methodenzeiger,
+    /// weder Knoten- noch Zeitgrenze erreicht)?</summary>
     function IsComplete: Boolean;
     /// <summary>Erste Fundstelle der Art AKind; False ohne.</summary>
     function Find(AKind: TEffectKind; out ASite: TEffectSite): Boolean;
@@ -81,12 +85,19 @@ type
     function ToJson: TJSONObject;
   end;
 
-  /// <summary>Bekannte Aufrufe der Bibliothek mit Wirkung, nach Typ und Name.</summary>
+  /// <summary>Bekannte Aufrufe der Bibliothek mit Wirkung, nach Typ und Name. Die Tabelle nennt die Klassen, die man
+  /// benutzt (TIdHTTP), nicht die, die eine Methode deklarieren (TIdCustomHTTP).</summary>
   TKnownEffects = class
   public
     /// <summary>Wirkung des Aufrufs AContainer.AName (Typ ohne Unit; '' bei freien Routinen); False ohne.
     /// </summary>
     class function Classify(const AContainer, AName: string; out AKind: TEffectKind): Boolean; static;
+    /// <summary>Die Einträge der Tabelle mit Klasse als „TEvent.WaitFor“ bzw. „TIdHTTP.*“ (jede Methode).</summary>
+    class function ClassEntries: TArray<string>; static;
+    /// <summary>Ist AContainer eine Basisklasse, deren Methoden jedes Objekt bzw. jede Komponente hat (TObject,
+    /// TComponent …)? Eine Wirkung der abgeleiteten Klasse gilt für sie nicht: FHttp.Free ist kein Netzzugriff.
+    /// </summary>
+    class function IsCommonBase(const AContainer: string): Boolean; static;
     /// <summary>Gehört die Unit zur VCL bzw. zu FMX (Vcl.*, FMX.*)?</summary>
     class function IsUiUnit(const AUnitName: string): Boolean; static;
   end;
@@ -205,6 +216,26 @@ begin
   Result := False;
 end;
 
+class function TKnownEffects.ClassEntries: TArray<string>;
+var
+  mEntry: TKnownEffect;
+begin
+  Result := nil;
+  for mEntry in cKnown do
+  begin
+    if mEntry.Container <> '' then
+    begin
+      Result := Result + [mEntry.Container + '.' + mEntry.Name];
+    end;
+  end;
+end;
+
+class function TKnownEffects.IsCommonBase(const AContainer: string): Boolean;
+begin
+  Result := MatchText(AContainer, ['TObject', 'TInterfacedObject', 'TPersistent', 'TInterfacedPersistent',
+    'TComponent']);
+end;
+
 class function TKnownEffects.IsUiUnit(const AUnitName: string): Boolean;
 begin
   Result := StartsText('Vcl.', AUnitName) or StartsText('FMX.', AUnitName);
@@ -317,7 +348,7 @@ begin
   begin
     mParts := mParts + [WithCertainty(mSite, cTexts[TEffectText.VclAccess].Fmt([WayText(mSite)]))];
   end
-  else if IsComplete and (Unresolved = 0) then
+  else if IsComplete and not DepthReached and (Unresolved = 0) then
   begin
     mParts := mParts + [cTexts[TEffectText.NoVcl].Text];
   end;
@@ -447,6 +478,10 @@ begin
     TJsonBuild.AddNumber(Result, 'methodPointers', Pointers);
   end;
   TJsonBuild.AddFlag(Result, 'truncated', Truncated);
+  if DepthReached then
+  begin
+    TJsonBuild.AddFlag(Result, 'depthReached', True);
+  end;
 end;
 
 initialization
