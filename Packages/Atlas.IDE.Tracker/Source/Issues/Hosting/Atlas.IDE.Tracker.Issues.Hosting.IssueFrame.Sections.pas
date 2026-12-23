@@ -127,6 +127,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary;
@@ -308,19 +309,45 @@ begin
   end;
 end;
 
+/// <summary>Tag-Zeile (#3803) zu ADetails ablegen; nil, wenn sie aus ist oder nur zu lesen und leer.</summary>
+function NewTagRow(ALayout: TAtlasIssueLayout; const ADetails: TAtlasTrackerDetails;
+  AFlags: TAtlasIssueFlags): TAtlasIssueTagBar;
+var
+  mReadOnly: Boolean;
+begin
+  Result := nil;
+  mReadOnly := TAtlasIssueFlag.TagsReadOnly in AFlags;
+  if not (TAtlasIssueFlag.Tags in AFlags) or (mReadOnly and (ADetails.Tags = nil)) then
+  begin
+    Exit;
+  end;
+  Result := TAtlasIssueTagBar.Create(ALayout.Owner);
+  ALayout.Place(Result);
+  Result.Tag := cAtlasIssuePartTag + Ord(TAtlasIssuePart.Tags);
+  Result.OnClick := ALayout.OnClick;
+  Result.Busy := TAtlasIssueFlag.TagsBusy in AFlags;
+  Result.ShowTags(ADetails.Tags, mReadOnly, ALayout.ContentColors);
+end;
+
 procedure TAtlasIssueSections.AddBadges;
 var
   mBadge: TAtlasIssueBadge;
   mTexts, mHints: TArray<string>;
   mText, mHint: string;
+  mRow: Boolean;
 begin
   mTexts := nil;
   mHints := nil;
+  mRow := (TAtlasIssueFlag.Tags in FFlags) and (FState.Details.Tags <> nil);
   for mBadge in FRules.Badges(FState.Details) do
   begin
-    BadgeText(mBadge, FState.Now, mText, mHint);
-    mTexts := mTexts + [mText];
-    mHints := mHints + [mHint];
+    // Tags stehen in ihrer eigenen Zeile, nicht noch einmal als Abzeichen.
+    if not mRow or (mBadge.Kind <> TAtlasIssueBadgeKind.LabelName) then
+    begin
+      BadgeText(mBadge, FState.Now, mText, mHint);
+      mTexts := mTexts + [mText];
+      mHints := mHints + [mHint];
+    end;
   end;
   FContent.Badges := TAtlasIssueBadgeBar.Create(FLayout.Owner);
   FLayout.Place(FContent.Badges);
@@ -353,6 +380,7 @@ begin
   FContent.TitleLabel.Font.Color := TColor(FLayout.Colors.Text);
   FContent.TitleLabel.Font.Height := MulDiv(FLayout.Box.Font.Height, cTitleScale, cTitleScaleBase);
   AddBadges;
+  FContent.Tags := NewTagRow(FLayout, FState.Details, FFlags);
   FLayout.EndCard;
 end;
 

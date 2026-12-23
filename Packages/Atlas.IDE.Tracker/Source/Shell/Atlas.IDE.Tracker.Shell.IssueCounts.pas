@@ -35,30 +35,25 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Results.Model,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.CodeView,
   Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.Contract.UnitCounts,
-  Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeUnitCounts,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.IdeUnitIssues,
   Atlas.IDE.Tracker.Issues.Hosting.UnitCountLens,
   Atlas.IDE.Tracker.Shell.IssueLists,
   Atlas.IDE.Tracker.Shell.IssuesLink,
+  Atlas.IDE.Tracker.Shell.IssueTile,
   Atlas.IDE.Tracker.Shell.Mentions;
 
 const
-  /// <summary>Befehl der Willkommensseite: Atlas-Startseite zeigen.</summary>
-  cWelcomeStart = 'Atlas.WelcomeStart';
   /// <summary>So lange wartet Stop höchstens auf laufende Arbeit.</summary>
   cStopWaitMs = 1000;
 
@@ -134,15 +129,6 @@ end;
 
 { Hooks des Klicks }
 
-/// <summary>Läuft die Willkommensseite, und ist sie eingeschaltet?</summary>
-function WelcomeShown: Boolean;
-var
-  mBoard: IAtlasWelcomeBoard;
-begin
-  Result := TAtlasSettings.Current.WelcomePage and
-    TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasWelcomeBoard, mBoard);
-end;
-
 /// <summary>Was „Meine Issues“ gerade zeigt.</summary>
 function PlaceNow: TAtlasUnitIssuesPlace;
 var
@@ -151,7 +137,7 @@ begin
   Result.Combined := False;
   Result.Target := TAtlasTrackerTarget.Create('', '', '', '');
   mSession := TAtlasTrackerShellLink.Session;
-  Result.Shown := (mSession <> nil) and WelcomeShown and TAtlasIdeIssuesTargets.Active;
+  Result.Shown := TAtlasTrackerShellIssueTile.Shown;
   if Result.Shown then
   begin
     Result.Combined := mSession.Context.Selection.AllMode;
@@ -165,7 +151,7 @@ begin
   if TAtlasTrackerShellLink.Session <> nil then
   begin
     TAtlasTrackerShellLink.Session.Commands.SetFilter(ACaption, AIssues);
-    TAtlasIdeHost.ExecuteCommand(cWelcomeStart);
+    TAtlasTrackerShellIssueTile.Open;
   end;
 end;
 

@@ -42,7 +42,7 @@ type
       '... on ProjectV2ItemFieldIterationValue{iterationId field{... on ProjectV2IterationField{name}}} ' +
       '... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2Field{name}}}}} ' +
       'content{... on Issue{number title url state closedAt body repository{nameWithOwner} ' +
-      'assignees(first:5){nodes{login name}}}}}}}}}';
+      'assignees(first:5){nodes{login name}} labels(first:30){nodes{name color}}}}}}}}}';
     cMoveMutation = 'mutation($project:ID!,$item:ID!,$field:ID!,$option:String!){updateProjectV2ItemFieldValue(' +
       'input:{projectId:$project,itemId:$item,fieldId:$field,value:{singleSelectOptionId:$option}})' +
       '{projectV2Item{id}}}';
@@ -79,6 +79,7 @@ uses
   System.JSON,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.IDE.Tracker.Issues.GitHubTags,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
@@ -463,6 +464,7 @@ begin
   ACard.Page := TJsonRead.Text(mIssue, 'url');
   ACard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
   ACard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closedAt', True);
+  ACard.Tags := TAtlasGitHubTags.OfIssue(mIssue);
   ReadAssignees(mIssue.Values['assignees'], ACard);
   mIteration := '';
   mValues := TAtlasGitHubGraphQl.NodesOf(AEntry, 'fieldValues');
@@ -566,6 +568,7 @@ begin
       mCard.Page := TJsonRead.Text(mIssue, 'html_url');
       mCard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
       mCard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closed_at', True);
+      mCard.Tags := TAtlasGitHubTags.OfIssue(mIssue);
       ReadAssignees(mIssue.Values['assignees'], mCard);
       mCard.Author := TAtlasGitHubJson.LoginOf(mIssue.Values['user']);
       if ASnapshot.CardIndex(mCard.Key) < 0 then

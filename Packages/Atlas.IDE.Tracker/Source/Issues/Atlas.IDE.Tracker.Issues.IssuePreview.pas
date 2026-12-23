@@ -97,6 +97,9 @@ type
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
+    /// <summary>„Meine Issues“ auf ein Tag eingrenzen und zeigen (#3803); False, wenn die Kachel den Tracker nicht
+    /// zeigen kann.</summary>
+    FilterTag: TAtlasTagFilterHook;
   end;
 
   TAtlasIdeIssuePreview = class(TInterfacedObject)
@@ -246,6 +249,13 @@ begin
   mHooks.Transport := FHooks.Transport;
   mHooks.LinkTargets := FHooks.LinkTargets;
   mHooks.Tests := FHooks.Tests;
+  mHooks.Tags.Filter := FHooks.FilterTag;
+  mHooks.Tags.Rights := FHooks.Rights;
+  mHooks.Tags.Redraw :=
+    procedure
+    begin
+      mOwner.FLoad.ShowCurrent;
+    end;
   mHooks.Comments.CanWrite := FHooks.CanWrite;
   mHooks.Comments.IsActive := FHooks.IsActive;
   mHooks.Comments.Comment := FHooks.Comment;
@@ -561,6 +571,7 @@ begin
   AddOpenEvents(mKeep, mEvents);
   AddWriteEvents(mKeep, mEvents);
   FParts.Tests.AddEvents(mKeep, mEvents);
+  FParts.Tags.AddEvents(mKeep, mEvents);
   FParts.Summary.AddEvents(mKeep, mEvents);
   AView.Events := mEvents;
   FParts.Development.Wire(AView);
@@ -648,6 +659,7 @@ begin
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
   FParts.Summary.Stop;
   FParts.Tests.Stop;
+  FParts.Tags.Stop;
   TAtlasTrackerViews.Issue.Release;
   FLoad.Stop;
   FHooks := Default(TAtlasIssuePreviewHooks);
@@ -724,6 +736,7 @@ procedure TAtlasIdeIssuePreview.UpdateWrite;
 begin
   FParts.Comments.UpdateWrite;
   FParts.Locks.Update;
+  FParts.Tags.Update;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);

@@ -79,6 +79,10 @@ begin
     Assert.AreEqual('Offen, 2h, Erika M, max, roh', TAtlasYouTrackJson.ValueText(mValue),
       'leere Einträge fallen weg');
     Assert.AreEqual('', TAtlasYouTrackJson.ValueText(nil));
+    Assert.AreEqual('erika, max', TAtlasYouTrackJson.LoginText(mValue), 'nur Anmeldenamen');
+    Assert.AreEqual('erika', TAtlasYouTrackJson.LoginText(TJSONArray(mValue).Items[2]), 'ein Benutzer');
+    Assert.AreEqual('', TAtlasYouTrackJson.LoginText(TJSONArray(mValue).Items[5]), 'nur Text');
+    Assert.AreEqual('', TAtlasYouTrackJson.LoginText(nil));
   finally
     mValue.Free;
   end;
