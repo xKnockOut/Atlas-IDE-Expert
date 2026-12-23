@@ -142,13 +142,17 @@ type
     function Run: string;
   end;
 
+/// <summary>AValue mit allen gültigen Stellen, kurz geschrieben (0.5): für Single und Datum.</summary>
 function FloatText(AValue: Double): string;
-var
-  mSettings: TFormatSettings;
 begin
-  mSettings := TFormatSettings.Create;
-  mSettings.DecimalSeparator := '.';
-  Result := FloatToStr(AValue, mSettings);
+  Result := FloatToStr(AValue, TFormatSettings.Invariant);
+end;
+
+/// <summary>AValue mit 18 Nachkommastellen (24.000000000000000000), wie ObjectBinaryToText Extended und Double
+/// schreibt.</summary>
+function FixedFloatText(AValue: Double): string;
+begin
+  Result := FloatToStrF(AValue, ffFixed, 16, 18, TFormatSettings.Invariant);
 end;
 
 { TConverter }
@@ -507,13 +511,14 @@ begin
   ReadByte;
   case AKind of
     cVaExtended:
-      Result := FloatText(ReadExtended);
+      Result := FixedFloatText(ReadExtended);
     cVaDouble:
-      Result := FloatText(ReadDouble);
+      Result := FixedFloatText(ReadDouble);
     cVaSingle:
       Result := FloatText(ReadSingle) + 's';
     cVaCurrency:
-      Result := FloatText(ReadInt64 / 10000) + 'c';
+      // Im Text steht das Zehntausendfache: 12,5 ist 125000c.
+      Result := IntToStr(ReadInt64) + 'c';
     cVaDate:
       Result := FloatText(ReadDouble) + 'd';
     cVaIdent:

@@ -6,7 +6,7 @@
 /// - Reine Positions- und Größenänderungen einer Komponente stehen ab zweien in einer Zeile „4 Positionen“, die sich
 ///   aufklappen lässt; eine einzelne bleibt eine gewöhnliche Zeile.
 /// - Die Suche prüft Komponente, Klasse, Eigenschaft und Werte vor dem Zusammenfassen.
-/// - Zellen bleiben einzeilig und kurz; die ganzen Werte (etwa SQL.Strings) zeigen die Einzelheiten.
+/// - Zellen bleiben einzeilig und kurz; die ganzen Werte (etwa SQL.Strings, je Zeile eine) zeigen die Einzelheiten.
 /// Die Unit liegt in der Rolle Hosting: Frame und Dienst nutzen sie, Hosting darf kein Root importieren.</remarks>
 unit Atlas.IDE.VersionControl.FormCompare.Hosting.View;
 
@@ -45,15 +45,21 @@ type
     /// Positionszeilen.</summary>
     class function Summary(const AChanges: TAtlasFormChanges): string; static;
     /// <summary>Ganze Werte der Zeile ARow, bei zusammengefassten Positionen jede davon.</summary>
-    class function Details(const AChanges: TAtlasFormChanges; const ARow: TAtlasFormCompareRow): string; static;
+    class function Details(const ARow: TAtlasFormCompareRow): string; static;
     /// <summary>Betrifft eine Änderung ein geerbtes Objekt (inherited)?</summary>
     class function HasInherited(const AChanges: TAtlasFormChanges): Boolean; static;
     /// <summary>Basis AKind mit AName; False, wenn Branch oder Revision keinen Namen haben.</summary>
     class function BaseOf(AKind: TAtlasVcsBaseKind; const AName: string; out ABase: TAtlasVcsBase): Boolean; static;
     /// <summary>Überschrift: Datei und beide Seiten des Vergleichs.</summary>
     class function Heading(const AFormFile: string; const ABase: TAtlasVcsBase): string; static;
-    /// <summary>Grund in Worten, warum es das Formular im Stand ABase nicht gibt.</summary>
-    class function Failure(AOutcome: TAtlasVcsOutcome; const ABase: TAtlasVcsBase): string; static;
+    /// <summary>Grund in Worten, warum es die Fassung AVersion im Stand ABase nicht gibt; '' bei Ok.</summary>
+    class function Failure(const AVersion: TAtlasFormVersion; const ABase: TAtlasVcsBase): string; static;
+    /// <summary>Pfad der Komponente von AChange im Designer ('' = das Formular selbst); False für eine entfernte: Im
+    /// Designer träfe ihr Name höchstens eine andere, gleichnamige.</summary>
+    class function DesignerPath(const AChange: TAtlasFormChange; out APath: string): Boolean; static;
+    /// <summary>Fassung AContent als Text für den Textvergleich; binäre Formulare werden umgewandelt. Bei beschädigten
+    /// Daten steht statt des Texts der Grund da.</summary>
+    class function VersionText(const AContent: TBytes): string; static;
     /// <summary>Schlüssel der Zeile ARow, gleich bei gleicher Art, Komponente und Eigenschaft: So bleibt die Auswahl
     /// über einen neuen Vergleich erhalten.</summary>
     class function Key(const ARow: TAtlasFormCompareRow): string; static;
@@ -62,14 +68,20 @@ type
 implementation
 
 uses
+  System.Classes,
   System.Generics.Collections,
   System.JSON,
   System.IOUtils,
   System.NetEncoding,
   Atlas.Text.Json,
   Atlas.Text.McpStatistics,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Texts;
+
+type
+  /// <summary>Positionen je Komponente (Name in Großbuchstaben); besitzt die Listen.</summary>
+  TPositionGroups = TObjectDictionary<string, TList<TAtlasFormChange>>;
 
 const
   /// <summary>Namen der Änderungsarten in der Antwort des Servers.</summary>
@@ -248,17 +260,25 @@ begin
   end;
 end;
 
-/// <summary>Die Positionen der Komponente AComponent in AChanges.</summary>
-function PositionsOf(const AChanges: TAtlasFormChanges; const AComponent: string): TAtlasFormChanges;
+/// <summary>Die Positionen in AChanges je Komponente, in ihrer Reihenfolge. Der Aufrufer gibt sie frei.</summary>
+function PositionGroups(const AChanges: TAtlasFormChanges): TPositionGroups;
 var
   mChange: TAtlasFormChange;
+  mGroup: TList<TAtlasFormChange>;
+  mName: string;
 begin
-  Result := nil;
+  Result := TPositionGroups.Create([doOwnsValues]);
   for mChange in AChanges do
   begin
-    if mChange.IsPosition and SameText(mChange.Component, AComponent) then
+    if mChange.IsPosition then
     begin
-      Result := Result + [mChange];
+      mName := UpperCase(mChange.Component);
+      if not Result.TryGetValue(mName, mGroup) then
+      begin
+        mGroup := TList<TAtlasFormChange>.Create;
+        Result.Add(mName, mGroup);
+      end;
+      mGroup.Add(mChange);
     end;
   end;
 end;
@@ -293,6 +313,7 @@ begin
   end;
   Result := [RowOf(TAtlasFormRowKind.Group, APositions[0])];
   Result[0].Count := Length(APositions);
+  Result[0].Positions := APositions;
   Result[0].Expanded := AExpanded;
   if not AExpanded then
   begin
@@ -379,28 +400,31 @@ class function TAtlasFormCompareView.Rows(const AChanges: TAtlasFormChanges; con
 var
   mChange: TAtlasFormChange;
   mFound: TAtlasFormChanges;
-  mDone: TArray<string>;
+  mGroups: TPositionGroups;
+  mGroup: TList<TAtlasFormChange>;
   mRows: TList<TAtlasFormCompareRow>;
 begin
   mFound := MatchesOf(AChanges, ASearch.Trim);
-  mDone := nil;
+  mGroups := nil;
   mRows := TList<TAtlasFormCompareRow>.Create;
   try
+    mGroups := PositionGroups(mFound);
     for mChange in mFound do
     begin
       if not mChange.IsPosition then
       begin
         mRows.Add(RowOf(TAtlasFormRowKind.Change, mChange));
       end
-      else if not ContainsName(mDone, mChange.Component) then
+      else if mGroups.TryGetValue(UpperCase(mChange.Component), mGroup) then
       begin
-        mDone := mDone + [mChange.Component];
-        mRows.AddRange(PositionRows(PositionsOf(mFound, mChange.Component),
-          ContainsName(AExpanded, mChange.Component)));
+        mRows.AddRange(PositionRows(mGroup.ToArray, ContainsName(AExpanded, mChange.Component)));
+        // Die übrigen Positionen der Komponente stehen schon in dieser Zeile.
+        mGroups.Remove(UpperCase(mChange.Component));
       end;
     end;
     Result := mRows.ToArray;
   finally
+    mGroups.Free;
     mRows.Free;
   end;
 end;
@@ -477,8 +501,7 @@ begin
   end;
 end;
 
-class function TAtlasFormCompareView.Details(const AChanges: TAtlasFormChanges;
-  const ARow: TAtlasFormCompareRow): string;
+class function TAtlasFormCompareView.Details(const ARow: TAtlasFormCompareRow): string;
 var
   mLines: TArray<string>;
   mPosition: TAtlasFormChange;
@@ -489,7 +512,7 @@ begin
   begin
     mLines := TArray<string>.Create(TypedName(ARow.Change) + cDot +
       TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.Positions, [ARow.Count]));
-    for mPosition in PositionsOf(AChanges, ARow.Change.Component) do
+    for mPosition in ARow.Positions do
     begin
       mLines := mLines + [mPosition.PropertyName + cTypeSeparator + OrNone(mPosition.OldValue) + cArrow +
         OrNone(mPosition.NewValue)];
@@ -533,10 +556,13 @@ begin
     BaseText(ABase)]);
 end;
 
-class function TAtlasFormCompareView.Failure(AOutcome: TAtlasVcsOutcome; const ABase: TAtlasVcsBase): string;
+class function TAtlasFormCompareView.Failure(const AVersion: TAtlasFormVersion; const ABase: TAtlasVcsBase): string;
+const
+  cGaps: array[TAtlasFormVersionGap] of TAtlasFormCompareTextId = (TAtlasFormCompareTextId.VersionUnread,
+    TAtlasFormCompareTextId.BaseUnknown, TAtlasFormCompareTextId.NoVersion);
 begin
   Result := '';
-  case AOutcome of
+  case AVersion.Outcome of
     TAtlasVcsOutcome.NoWorkingCopy, TAtlasVcsOutcome.Disabled, TAtlasVcsOutcome.ToolMissing:
       Result := UiText(TAtlasFormCompareTextId.NoVcs);
     TAtlasVcsOutcome.TimedOut:
@@ -544,9 +570,64 @@ begin
     TAtlasVcsOutcome.LoginNeeded:
       Result := UiText(TAtlasFormCompareTextId.LoginNeeded);
     TAtlasVcsOutcome.Failed, TAtlasVcsOutcome.Cancelled, TAtlasVcsOutcome.MainThread:
-      Result := TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.NoVersion, [BaseText(ABase)]);
+      Result := TAtlasFormCompareTexts.Fmt(cGaps[AVersion.Gap], [BaseText(ABase)]);
     TAtlasVcsOutcome.Ok:
       ; // kein Grund
+  end;
+end;
+
+class function TAtlasFormCompareView.DesignerPath(const AChange: TAtlasFormChange; out APath: string): Boolean;
+begin
+  // Das Formular selbst hat keine Eltern: leerer Pfad.
+  APath := AChange.Component;
+  if AChange.Parent = '' then
+  begin
+    APath := '';
+  end;
+  Result := AChange.Kind <> TAtlasFormChangeKind.Removed;
+end;
+
+/// <summary>Binäres Formular AContent als Text; EStreamError bei beschädigten Daten.</summary>
+function BinaryFormText(const AContent: TBytes): string;
+const
+  /// <summary>Erstes Byte des Ressourcenkopfs, den die IDE vor binäre Formulare schreibt.</summary>
+  cResourceMark = $FF;
+var
+  mInput: TBytesStream;
+  mOutput: TStringStream;
+begin
+  mOutput := nil;
+  mInput := TBytesStream.Create(AContent);
+  try
+    mOutput := TStringStream.Create('', TEncoding.UTF8);
+    if AContent[0] = cResourceMark then
+    begin
+      ObjectResourceToText(mInput, mOutput);
+    end
+    else
+    begin
+      ObjectBinaryToText(mInput, mOutput);
+    end;
+    Result := mOutput.DataString;
+  finally
+    mOutput.Free;
+    mInput.Free;
+  end;
+end;
+
+class function TAtlasFormCompareView.VersionText(const AContent: TBytes): string;
+begin
+  if not TAtlasTextFile.IsBinaryForm(AContent) then
+  begin
+    Exit(TAtlasTextFile.Decode(AContent).Text);
+  end;
+  try
+    Result := BinaryFormText(AContent);
+  except
+    // Der Textvergleich ist der Ausweg für unlesbare Fassungen: Die andere Seite bleibt zu sehen.
+    on E: EStreamError do
+      Result := TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.VersionBroken, [SizeOf(Length(AContent)),
+        E.Message]);
   end;
 end;
 

@@ -21,6 +21,10 @@ type
     procedure ConvertsInheritedWithPosition;
     [Test]
     procedure SkipsResourceHeader;
+    /// <summary>Extended und Double mit 18 Nachkommastellen, Single, Datum und Währung kurz mit Kennbuchstaben;
+    /// Währung als Zehntausendfaches.</summary>
+    [Test]
+    procedure WritesFloatsLikeDelphi;
     [Test]
     procedure RejectsDamagedData;
     [Test]
@@ -173,6 +177,26 @@ begin
     Header + S('TForm1') + S('Form1') + TBytes.Create(0, 0);
   Assert.IsTrue(TDfmBinary.IsBinary(mBytes));
   Assert.AreEqual('object Form1: TForm1'#13#10'end'#13#10, Convert(mBytes));
+end;
+
+procedure TDfmBinaryTests.WritesFloatsLikeDelphi;
+var
+  mBytes: TBytes;
+begin
+  mBytes := Header + S('TForm1') + S('Form1') +
+    S('E') + TBytes.Create(5, 0, 0, 0, 0, 0, 0, 0, $C0, $03, $40) +
+    S('D') + TBytes.Create(21, 0, 0, 0, 0, 0, 0, $E0, $BF) +
+    S('S') + TBytes.Create(15, 0, 0, 0, $3F) +
+    S('T') + TBytes.Create(17, 0, 0, 0, 0, 0, 0, $F8, $3F) +
+    S('C') + TBytes.Create(16, $48, $E8, $01, 0, 0, 0, 0, 0) +
+    TBytes.Create(0, 0);
+  Assert.AreEqual('object Form1: TForm1'#13#10 +
+    '  E = 24.000000000000000000'#13#10 +
+    '  D = -0.500000000000000000'#13#10 +
+    '  S = 0.5s'#13#10 +
+    '  T = 1.5d'#13#10 +
+    '  C = 125000c'#13#10 +
+    'end'#13#10, Convert(mBytes));
 end;
 
 procedure TDfmBinaryTests.RejectsDamagedData;

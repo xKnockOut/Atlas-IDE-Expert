@@ -67,11 +67,11 @@ Vom Code zum Designer:
 <a id="window-atlasformcompare"></a>**Formular vergleichen …** (#2583, Befehlspalette, *Atlas › Versionsverwaltung*, *Ansicht › Atlas*, Kontextmenü des Editors in Units mit Formular und in als Text geöffneten `.dfm`) öffnet das andockbare Fenster „Atlas-Formularvergleich“ und zeigt, was sich am aktuellen Formular gegenüber der Versionsverwaltung geändert hat, je Komponente statt je DFM-Zeile:
 
 - **Basis:** HEAD (Git) bzw. BASE (SVN) als Vorgabe, ein Branch (Liste aus dem Repository) oder eine Revision (Commit, Tag, SVN-Revision). Verglichen wird der Stand im Designer bzw. Editor, auch ungespeichert.
-- **Liste:** neue, entfernte, umbenannte und verschobene Komponenten sowie geänderte Eigenschaften mit altem und neuem Wert. Eine Umbenennung mit denselben Eigenschaften steht als eine Zeile, nicht als „entfernt“ und „neu“.
+- **Liste:** neue, entfernte, umbenannte und verschobene Komponenten sowie geänderte Eigenschaften mit altem und neuem Wert. Eine Umbenennung mit denselben Eigenschaften steht als eine Zeile, nicht als „entfernt“ und „neu“; auch ein umbenannter Rahmen ist eine Zeile. Texte stehen lesbar da (`'Löschen'` statt `'L'#246'schen'`), Listen wie `SQL.Strings` in den Einzelheiten mit einer Zeile je Eintrag. Gibt es denselben Namen in mehreren Rahmen, steht der Rahmen davor (`Frame1.Edit1`).
 - **Positionen:** Nur `Left`, `Top`, `Width`, `Height` und Verwandtes je Komponente in einer Zeile („4 Positionen ▸“); Enter oder Doppelklick klappt sie auf. Die Statuszeile zählt beides: „6 Änderungen · 14 Positionszeilen zusammengefasst“.
-- **Binärdaten** (Bilder, Symbollisten) stehen mit ihrer Größe da: „geändert (12 KB → 9,0 KB)“.
+- **Binärdaten** (Bilder, Symbollisten) stehen mit ihrer Größe da: „geändert (12 KB → 9,0 KB)“, in neuen oder entfernten Einträgen einer Kollektion in Bytes: `Image.Data = {8000}`.
 - **Doppelklick** oder Enter auf jede andere Zeile wählt die Komponente im Designer aus; entfernte Komponenten meldet die Statuszeile.
-- **Textvergleich …** (Strg+T) zeigt dieselben zwei Fassungen als Text, auch bei binären Formularen. F5 vergleicht erneut, das Suchfeld filtert nach Komponente, Eigenschaft und Wert.
+- **Textvergleich …** (Strg+T) zeigt dieselben zwei Fassungen als Text, auch bei binären Formularen. Ist eine binäre Fassung beschädigt, steht an ihrer Stelle der Grund. F5 vergleicht erneut, das Suchfeld filtert nach Komponente, Eigenschaft und Wert.
 - **Vererbte Formulare:** `inherited`-Komponenten vergleicht Atlas nur mit den in dieser Datei gespeicherten Werten; Änderungen am Vorfahren stehen nicht in der Liste. Das Fenster weist darauf hin.
 
 Der Vergleich läuft im Hintergrund auf dem Atlas-Server. Mit abgeschalteter Versionsverwaltung (`vcs.enabled`) entfällt der Befehl.
