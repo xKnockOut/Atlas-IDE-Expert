@@ -5,7 +5,7 @@
 ///   als Link. Hat mindestens ein Punkt einen Test, sagen die übrigen „kein Test“; ein Punkt ohne Text (leere
 ///   Vorlagenzeile) lässt sich nicht verknüpfen und bekommt keine Marke.
 /// - Das Ziel „atlas-test:Punkt:Name“ nennt Punkt und vollen Namen; MarkOf liest es wieder.
-/// - Die Punkte zählen wie die Kästchen (TAtlasTrackerMarkdown.TaskTarget), also wie TAtlasTrackerChecklist.Items.
+/// - Die Punkte zählen wie die Kästchen (TAtlasMarkdown.TaskTarget), also wie TAtlasChecklist.Items.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.ChecklistTestChips;
 
@@ -13,7 +13,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown;
+  Atlas.Plugin.Markdown.Contract;
 
 type
   /// <summary>Setzt die Marken in die gesetzte Beschreibung und erkennt ihre Ziele.</summary>
@@ -37,7 +37,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.Plugin.Markdown.Doc;
 
 const
   /// <summary>Zeichen je Stand, auch ohne Farbe zu unterscheiden.</summary>
@@ -101,7 +101,7 @@ begin
     begin
       Result := Result + ItemRuns(AReport, mItem, ANoTest);
       // Ohne Kästchen ist das Ziel leer und mItem danach -1.
-      TAtlasTrackerMarkdown.TaskIndexOf(mRun.Target, mItem);
+      TAtlasMarkdown.TaskIndexOf(mRun.Target, mItem);
     end;
     Result := Result + [mRun];
   end;

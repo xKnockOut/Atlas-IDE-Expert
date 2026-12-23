@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-    Prüft, dass MSBuild alle Projektdateien (.dproj, .groupproj) lesen kann und jede Unit eines Packages darin steht.
+    Prüft, dass MSBuild alle Projektdateien (.dproj, .groupproj) lesen kann, ihre Units findet und jede Unit eines
+    Packages darin steht.
 
 .DESCRIPTION
     Die Delphi-IDE übergeht manche Fehler in Projektdateien, MSBuild nicht.
@@ -11,6 +12,8 @@
     Geprüft wird:
     - Jede Projektdatei ist gültiges XML.
     - DCCReference steht direkt in einer ItemGroup und hat Include.
+    - Jede Unit in DCCReference gibt es; FPC liest die Projektdateien nicht,
+      ohne diese Prüfung fällt eine falsche Angabe erst beim Bau mit Delphi auf.
     - Elemente innerhalb eines Eintrags (Metadaten wie Form, FormType) haben
       keine Attribute und heißen nicht DCCReference.
     - Jede Unit unter Packages/<Package>/Source steht in der contains-Klausel
@@ -40,7 +43,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-function Get-Violations([string] $Text) {
+function Get-Violations([string] $Text, [string] $Folder) {
     $Found = [System.Collections.Generic.List[string]]::new()
     $Xml = [xml]::new()
     try {
@@ -56,6 +59,12 @@ function Get-Violations([string] $Text) {
             }
             if ($Item.LocalName -eq 'DCCReference' -and -not $Item.HasAttribute('Include')) {
                 $Found.Add('DCCReference ohne Include')
+            } elseif ($Item.LocalName -eq 'DCCReference' -and $Folder) {
+                $Include = $Item.GetAttribute('Include')
+                $Path = Join-Path $Folder $Include.Replace('\', [IO.Path]::DirectorySeparatorChar)
+                if ($Include -notlike '*.dcp' -and -not [IO.File]::Exists($Path)) {
+                    $Found.Add("DCCReference auf eine fehlende Datei: $Include")
+                }
             }
             foreach ($Meta in $Item.ChildNodes) {
                 if ($Meta.NodeType -ne [Xml.XmlNodeType]::Element) {
@@ -247,6 +256,17 @@ if ($SelfTest) {
             $Failed++
         }
     }
+    $Folder = [IO.Path]::GetDirectoryName($PSCommandPath)
+    foreach ($Case in @(
+            @{ Text = '<DCCReference Include="Check-ProjectFiles.ps1"/><DCCReference Include="rtl.dcp"/>'; Count = 0 },
+            @{ Text = '<DCCReference Include="..\Tools\"/><DCCReference Include="Fehlt.pas"/>'; Count = 2 }
+        )) {
+        $Got = @(Get-Violations ($Head + $Case.Text + $Tail) $Folder).Count
+        if ($Got -ne $Case.Count) {
+            Write-Host "FEHLER: $($Case.Text): $Got statt $($Case.Count) Verstöße"
+            $Failed++
+        }
+    }
     if (@(Get-Violations '<Project><ItemGroup>').Count -ne 1) {
         Write-Host 'FEHLER: ungültiges XML nicht erkannt'
         $Failed++
@@ -269,7 +289,7 @@ $Files = @(Get-ChildItem -Path $Root -Recurse -File -Include '*.dproj', '*.group
     Where-Object { $_.FullName -notmatch '[\\/](\.git|Output|__history)[\\/]' })
 foreach ($File in $Files) {
     $Relative = [IO.Path]::GetRelativePath($Root, $File.FullName)
-    foreach ($Violation in @(Get-Violations ([IO.File]::ReadAllText($File.FullName)))) {
+    foreach ($Violation in @(Get-Violations ([IO.File]::ReadAllText($File.FullName)) $File.DirectoryName)) {
         $Violations.Add("${Relative}: $Violation")
     }
 }

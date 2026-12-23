@@ -13,7 +13,12 @@
 ///   Das aktive Layout liest seine Sichtbarkeit und Spaltenzahl aus den
 ///   Einstellungen; beim Wechsel des Layouts merkt sich das alte seine
 ///   Sichtbarkeit, das neue schreibt seine in die Einstellungen. Neue Bereiche
-///   späterer Versionen kommen ans Ende der Spalte mit dem meisten Platz.</remarks>
+///   späterer Versionen kommen ans Ende der Spalte mit dem meisten Platz.
+/// - Eigene Kacheln (#3807) stehen nicht im Katalog, verhalten sich aber wie
+///   seine Bereiche: Auge und Layouts schalten ihren Eintrag in den
+///   Einstellungen (TAtlasOwnTileSettings). Eine neue kommt ans Ende der Spalte
+///   mit den wenigsten Plätzen, unabhängig von Höhen und Schaltern: Solange nur
+///   die Vorgabe gilt, wird ihr Platz nicht gespeichert und darf nicht springen.</remarks>
 unit Atlas.IDE.Welcome.Page.Layouts;
 
 interface
@@ -82,6 +87,8 @@ type
     class function SettingOf(const AId: string): string; static;
     /// <summary>Steht AId im Katalog der Atlas-Bereiche?</summary>
     class function InCatalog(const AId: string): Boolean; static;
+    /// <summary>ALayout, in dem jeder Platz zählt, auch der ausgeblendeter Bereiche.</summary>
+    class function EverySlotCounted(const ALayout: TAtlasWelcomeLayout): TAtlasWelcomeLayout; static;
     /// <summary>Ist die Einstellung des Bereichs an? Bereiche außerhalb des Katalogs gelten als an.</summary>
     class function IsOn(const ASettings: TAtlasPluginSettings; const AId: string): Boolean; static;
     /// <summary>Einstellung des Bereichs an- oder ausschalten. Text-Schalter (welcomePage.whatsNew) bekommen
@@ -114,14 +121,24 @@ type
     /// (sonst gilt weiter die Vorgabe).</summary>
     class function Adopted(const ASettings: TAtlasPluginSettings; const ARegistered: TArray<string>;
       const AWeight: TAtlasWelcomeWeight; out AAdded: TArray<string>): TAtlasPluginSettings; static;
+    /// <summary>ALayout mit Plätzen für alle Bereiche aus ARegistered: APlaced nennt die neu aufgenommenen eigenen
+    /// Kacheln, AAdded die übrigen neuen Bereiche (für „Neu in Atlas“).</summary>
+    class function Placed(const ALayout: TAtlasWelcomeLayout; const ARegistered: TArray<string>;
+      const AWeight: TAtlasWelcomeWeight; out APlaced, AAdded: TArray<string>): TAtlasWelcomeLayout; static;
+    /// <summary>ASettings ohne die Plätze der gelöschten Kacheln AIds in allen Layouts.</summary>
+    class function Forgotten(const ASettings: TAtlasPluginSettings; const AIds: TArray<string>): TAtlasPluginSettings;
+      static;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Welcome.Page.OwnTileSettings,
   Atlas.IDE.Welcome.Page.Sections,
   System.Generics.Collections,
   System.JSON,
+  System.StrUtils,
+  Atlas.Plugin.OwnTiles.Store,
   Atlas.Plugin.Settings.Memory;
 
 { TAtlasWelcomeCatalogItem }
@@ -425,6 +442,10 @@ var
   mStore: TAtlasSettingsMemory;
   mKey: string;
 begin
+  if TAtlasOwnTiles.IsTileId(AId) then
+  begin
+    Exit(TAtlasOwnTileSettings.IsOn(ASettings, AId));
+  end;
   mKey := SettingOf(AId);
   if mKey = '' then
   begin
@@ -452,6 +473,10 @@ var
   mKey, mValue: string;
 begin
   Result := ASettings;
+  if TAtlasOwnTiles.IsTileId(AId) then
+  begin
+    Exit(TAtlasOwnTileSettings.WithShown(ASettings, AId, AOn));
+  end;
   mKey := SettingOf(AId);
   if (mKey = '') or (IsOn(ASettings, AId) = AOn) then
   begin
@@ -495,19 +520,21 @@ begin
   end;
 end;
 
-/// <summary>Sichtbarkeit der Katalogbereiche in ALayout aus den Einstellungen.</summary>
+/// <summary>Sichtbarkeit der Katalogbereiche und eigenen Kacheln in ALayout aus den Einstellungen.</summary>
 function VisibleFromSettings(const ALayout: TAtlasWelcomeLayout;
   const ASettings: TAtlasPluginSettings): TAtlasWelcomeLayout;
 var
   mIndex: Integer;
+  mId: string;
 begin
   Result := ALayout;
   Result.Slots := Copy(ALayout.Slots);
   for mIndex := 0 to High(Result.Slots) do
   begin
-    if TAtlasWelcomeCustomizing.InCatalog(Result.Slots[mIndex].Id) then
+    mId := Result.Slots[mIndex].Id;
+    if TAtlasWelcomeCustomizing.InCatalog(mId) or TAtlasOwnTiles.IsTileId(mId) then
     begin
-      Result.Slots[mIndex].Visible := TAtlasWelcomeCustomizing.IsOn(ASettings, Result.Slots[mIndex].Id);
+      Result.Slots[mIndex].Visible := TAtlasWelcomeCustomizing.IsOn(ASettings, mId);
     end;
   end;
 end;
@@ -632,6 +659,78 @@ begin
   if Length(AAdded) > 0 then
   begin
     Result := Stored(ASettings, mLayouts);
+  end;
+end;
+
+/// <summary>Eigene Kacheln aus ARegistered in ihrer Reihenfolge.</summary>
+function OwnTilesOf(const ARegistered: TArray<string>): TArray<string>;
+var
+  mId: string;
+begin
+  Result := nil;
+  for mId in ARegistered do
+  begin
+    if TAtlasOwnTiles.IsTileId(mId) then
+    begin
+      Result := Result + [mId];
+    end;
+  end;
+end;
+
+class function TAtlasWelcomeCustomizing.EverySlotCounted(const ALayout: TAtlasWelcomeLayout): TAtlasWelcomeLayout;
+var
+  mIndex: Integer;
+begin
+  Result := ALayout;
+  Result.Slots := Copy(ALayout.Slots);
+  for mIndex := 0 to High(Result.Slots) do
+  begin
+    Result.Slots[mIndex].Visible := True;
+  end;
+end;
+
+class function TAtlasWelcomeCustomizing.Placed(const ALayout: TAtlasWelcomeLayout; const ARegistered: TArray<string>;
+  const AWeight: TAtlasWelcomeWeight; out APlaced, AAdded: TArray<string>): TAtlasWelcomeLayout;
+var
+  mCounted: TAtlasWelcomeLayout;
+  mPlaced: TArray<string>;
+  mId: string;
+begin
+  mCounted := EverySlotCounted(ALayout).Adopted(OwnTilesOf(ARegistered), nil, mPlaced);
+  Result := ALayout;
+  Result.Slots := Copy(ALayout.Slots);
+  for mId in mPlaced do
+  begin
+    Result.Slots := Result.Slots + [mCounted.Slots[mCounted.IndexOf(mId)]];
+  end;
+  Result := Result.Adopted(ARegistered, AWeight, AAdded);
+  APlaced := mPlaced;
+end;
+
+class function TAtlasWelcomeCustomizing.Forgotten(const ASettings: TAtlasPluginSettings;
+  const AIds: TArray<string>): TAtlasPluginSettings;
+var
+  mLayouts: TAtlasWelcomeLayouts;
+  mLayout, mSlot: Integer;
+  mFound: Boolean;
+begin
+  Result := ASettings;
+  mFound := False;
+  mLayouts := TAtlasWelcomeLayouts.FromJson(ASettings.WelcomePageLayouts, ASettings.WelcomePageActiveLayout);
+  for mLayout := 0 to High(mLayouts.Items) do
+  begin
+    for mSlot := High(mLayouts.Items[mLayout].Slots) downto 0 do
+    begin
+      if MatchText(mLayouts.Items[mLayout].Slots[mSlot].Id, AIds) then
+      begin
+        Delete(mLayouts.Items[mLayout].Slots, mSlot, 1);
+        mFound := True;
+      end;
+    end;
+  end;
+  if mFound then
+  begin
+    Result.WelcomePageLayouts := mLayouts.ToJson;
   end;
 end;
 

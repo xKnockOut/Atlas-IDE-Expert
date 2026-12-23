@@ -12,7 +12,12 @@
 ///   so überschreibt ein zweiter Knoten die Änderungen des ersten nicht.
 /// - TAtlasSettingsBatch: Die Änderungen aller Knoten eines Dialogs zusammen
 ///   (#2372). Nach OK wird einmal gespeichert und einmal gemeldet, nicht je
-///   Knoten; ohne Änderung gar nicht.
+///   Knoten; ohne Änderung gar nicht. Ändern zwei Knoten dieselbe Liste (#3807:
+///   eine Kachel anlegen und eine Verbindung umbenennen), gilt beides: Listen aus
+///   Objekten mit "id" führt TJsonMerge je Eintrag zusammen. Der neue Eintrag
+///   bleibt, wie er ist: Hängt die im selben Dialog angelegte Kachel an der
+///   umbenannten Verbindung, nennt sie deren alten Namen, und der Benutzer wählt
+///   die Verbindung neu.
 /// Die Suche über die Einstellungen steht in Atlas.Plugin.Settings.Search (#1884).
 /// Ohne VCL und ohne Registry.
 /// </remarks>
@@ -70,9 +75,13 @@ type
   private
     /// <summary>Nur die geänderten Werte; nil, solange keiner eingetragen ist.</summary>
     FChanges: IAtlasMemorySettingsStore;
+    /// <summary>Schreibt in AAfter jede Liste, die seit ABefore dieser und schon ein früherer Knoten geändert hat, mit
+    /// den Änderungen beider.</summary>
+    procedure MergeLists(const ABefore, AAfter: IAtlasMemorySettingsStore);
   public
     /// <summary>Trägt jeden Wert ein, der in AAfter anders ist als in ABefore (Stand beim Öffnen des Knotens);
-    /// liefert die Namen. Ein späterer Knoten überschreibt denselben Wert eines früheren.</summary>
+    /// liefert die Namen. Ein späterer Knoten überschreibt denselben Wert eines früheren; Listen aus Objekten mit
+    /// "id" enthalten danach die Änderungen beider.</summary>
     function Add(const ABefore, AAfter: TAtlasPluginSettings): TArray<string>;
     /// <summary>Gibt es gesammelte Änderungen?</summary>
     function HasChanges: Boolean;
@@ -87,21 +96,42 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.Json.Merge;
 
 { TAtlasSettingsBatch }
 
+procedure TAtlasSettingsBatch.MergeLists(const ABefore, AAfter: IAtlasMemorySettingsStore);
+var
+  mName, mMerged: string;
+begin
+  if FChanges = nil then
+  begin
+    Exit;
+  end;
+  for mName in FChanges.Names do
+  begin
+    if (not FChanges.HasInteger(mName)) and (AAfter.Text(mName) <> ABefore.Text(mName)) and
+      TJsonMerge.TryLists(ABefore.Text(mName), FChanges.Text(mName), AAfter.Text(mName), mMerged) then
+    begin
+      AAfter.WriteString(mName, mMerged);
+    end;
+  end;
+end;
+
 function TAtlasSettingsBatch.Add(const ABefore, AAfter: TAtlasPluginSettings): TArray<string>;
 var
-  mChanges: IAtlasMemorySettingsStore;
+  mChanges, mBefore, mAfter: IAtlasMemorySettingsStore;
 begin
+  mBefore := TAtlasMemorySettingsStore.FromSettings(ABefore);
+  mAfter := TAtlasMemorySettingsStore.FromSettings(AAfter);
+  MergeLists(mBefore, mAfter);
   mChanges := FChanges;
   if mChanges = nil then
   begin
     mChanges := TAtlasMemorySettingsStore.Create;
   end;
-  Result := TAtlasSettingsMerge.Changes(TAtlasMemorySettingsStore.FromSettings(ABefore),
-    TAtlasMemorySettingsStore.FromSettings(AAfter), mChanges);
+  Result := TAtlasSettingsMerge.Changes(mBefore, mAfter, mChanges);
   if Length(Result) > 0 then
   begin
     FChanges := mChanges;

@@ -1,11 +1,11 @@
-﻿/// <summary>Checklisten in Issue-Beschreibungen ohne VCL: Punkte erkennen, Fortschritt und Abhaken.</summary>
+﻿/// <summary>Checklisten in Markdown ohne VCL: Punkte erkennen, Fortschritt und Abhaken.</summary>
 /// <remarks>
-/// Checklisten in Issue-Beschreibungen (#1273), ohne VCL und Open Tools API.
+/// Checklisten in Issue-Beschreibungen (#1273) und Notiz-Kacheln (#3807), ohne VCL und Open Tools API.
 /// - Items: die Aufgabenpunkte ("- [ ]", "* [x]", "+ [ ]", "1. [ ]", auch
 ///   eingerückt), erkannt mit denselben Regeln wie die Vorschau
-///   (TAtlasTrackerMarkdown.Blocks): nicht in Codeblöcken und Zitaten. Die
+///   (TAtlasMarkdown.Blocks): nicht in Codeblöcken und Zitaten. Die
 ///   Nummer eines Punkts ist die Nummer seines Kästchens in der Vorschau
-///   (TAtlasTrackerMarkdown.TaskTarget).
+///   (TAtlasMarkdown.TaskTarget).
 /// - Progress: erledigt/gesamt für Kopfzeile der Vorschau, Statusfeld (#591)
 ///   und Board (#1272).
 /// - Toggle: ersetzt in genau einer Zeile "[ ]" durch "[x]" bzw. umgekehrt.
@@ -15,18 +15,18 @@
 ///   übrige Text bleiben Zeichen für Zeichen erhalten.
 /// - Append: hängt "- [ ] Text" unter den letzten Punkt (gleicher Einzug und
 ///   gleiche Marke, nummeriert mit der nächsten Zahl).
-/// Netz und Schreiben liegen beim Anbieter (IAtlasTrackerDescriptions).</remarks>
-unit Atlas.IDE.Tracker.Issues.Checklist;
+/// Netz und Schreiben liegen beim Aufrufer (Issues: IAtlasTrackerDescriptions).</remarks>
+unit Atlas.Plugin.Markdown.Checklist;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.Plugin.Markdown.Contract;
 
 type
-
-  TAtlasTrackerChecklist = class
+  /// <summary>Punkte einer Checkliste finden, zählen, umschalten und anhängen.</summary>
+  TAtlasChecklist = class
   public const
     /// <summary>Längster Text eines neuen Punkts.</summary>
     cMaxItemText = 500;
@@ -54,8 +54,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
-  Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown;
+  Atlas.Plugin.Markdown.Doc;
 
 { Zeilen }
 
@@ -111,9 +110,9 @@ begin
   end;
 end;
 
-{ TAtlasTrackerChecklist }
+{ TAtlasChecklist }
 
-class function TAtlasTrackerChecklist.Items(const AText: string): TArray<TAtlasChecklistItem>;
+class function TAtlasChecklist.Items(const AText: string): TArray<TAtlasChecklistItem>;
 var
   mBlock: TAtlasMarkdownBlock;
   mLines: TArray<string>;
@@ -121,7 +120,7 @@ var
 begin
   Result := nil;
   mLines := TTextLines.SplitLines(AText);
-  for mBlock in TAtlasTrackerMarkdown.Blocks(AText) do
+  for mBlock in TAtlasMarkdown.Blocks(AText) do
   begin
     if (mBlock.Kind <> TAtlasMarkdownBlockKind.Bullet) or (mBlock.Task = TAtlasMarkdownTask.None) or
       (mBlock.Line < 0) or (mBlock.Line > High(mLines)) then
@@ -140,7 +139,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerChecklist.Progress(const AText: string): TAtlasChecklistProgress;
+class function TAtlasChecklist.Progress(const AText: string): TAtlasChecklistProgress;
 var
   mItem: TAtlasChecklistItem;
 begin
@@ -155,7 +154,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerChecklist.Find(const AText: string; AIndex: Integer;
+class function TAtlasChecklist.Find(const AText: string; AIndex: Integer;
   out AItem: TAtlasChecklistItem): Boolean;
 var
   mItems: TArray<TAtlasChecklistItem>;
@@ -169,7 +168,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerChecklist.Toggle(const AText: string; const AItem: TAtlasChecklistItem;
+class function TAtlasChecklist.Toggle(const AText: string; const AItem: TAtlasChecklistItem;
   out AResult: string): Boolean;
 var
   mItem: TAtlasChecklistItem;
@@ -211,7 +210,7 @@ begin
   Result := True;
 end;
 
-class function TAtlasTrackerChecklist.ToggleAll(const AText: string; const AItems: TArray<TAtlasChecklistItem>;
+class function TAtlasChecklist.ToggleAll(const AText: string; const AItems: TArray<TAtlasChecklistItem>;
   out AResult: string): Boolean;
 var
   mItem: TAtlasChecklistItem;
@@ -235,7 +234,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerChecklist.Append(const AText, AItemText: string; out AResult: string): Boolean;
+class function TAtlasChecklist.Append(const AText, AItemText: string; out AResult: string): Boolean;
 var
   mItems: TArray<TAtlasChecklistItem>;
   mLast: TAtlasChecklistItem;

@@ -173,7 +173,8 @@ uses
   Atlas.Plugin.Diagnostics.BugReport,
   Atlas.Text.Anonymize,
   Atlas.Text.Json,
-  Atlas.Text.Stability.Book;
+  Atlas.Text.Stability.Book,
+  Atlas.Text.WebAddress;
 
 { TAtlasPackageFile }
 
@@ -347,8 +348,6 @@ const
   cInfoMemory = 'Speicher der IDE: '; // german-ok: Info-Datei im Paket
   // Kürzere Namen kämen in zu vielen gewöhnlichen Wörtern vor.
   cMinIdentityLength = 3;
-  cHttps = 'https://';
-  cHttp = 'http://';
 
 class procedure TAtlasDiagnosticPackage.AppendVersions(ABuilder: TStringBuilder; const AInput: TAtlasPackageInput;
   AParts: TAtlasPackageParts; AEnglish: Boolean);
@@ -713,36 +712,8 @@ begin
 end;
 
 class function TAtlasDiagnosticPackage.IsWebUrl(const AUrl: string): Boolean;
-var
-  mRest: string;
-  mIndex: Integer;
 begin
-  Result := False;
-  if StartsText(cHttps, AUrl) then
-  begin
-    mRest := Copy(AUrl, Length(cHttps) + 1, MaxInt);
-  end
-  else if StartsText(cHttp, AUrl) then
-  begin
-    mRest := Copy(AUrl, Length(cHttp) + 1, MaxInt);
-  end
-  else
-  begin
-    Exit;
-  end;
-  // Ein Host muss folgen.
-  if (mRest = '') or CharInSet(mRest[1], ['/', '?', '#', ':']) then
-  begin
-    Exit;
-  end;
-  for mIndex := 1 to Length(AUrl) do
-  begin
-    if (AUrl[mIndex] <= ' ') or CharInSet(AUrl[mIndex], ['"', '<', '>', '\', '`', '^', '{', '}', '|']) then
-    begin
-      Exit;
-    end;
-  end;
-  Result := True;
+  Result := TWebAddress.IsValid(AUrl);
 end;
 
 class function TAtlasDiagnosticPackage.ReadShared(const AFileName: string): TBytes;

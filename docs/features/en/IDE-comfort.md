@@ -21,6 +21,27 @@ Back to the [README](../../../README.md)
   - help and feedback
 - Search box and free layout
 
+### Own tiles
+
+- Own tiles below the built-in sections, without Delphi code (`welcomePage.widgets.enabled`, at most 12):
+  - **Query**: hits of a named query or a saved YouTrack search; a click opens the issue preview
+  - **Note**: Markdown with check boxes to tick
+  - **Links**: buttons for web addresses (only `http(s)`) and Atlas commands; they never start a program
+  - **Numbers**: errors, warnings, passed tests and open TODOs of the active project, without network
+- Create them under *Tools › Options › Atlas › Welcome page › Own tiles*: “New ▾”, “Edit …”, “Copy”, “Remove”, “Up”, “Down”, a check mark to show them
+- On the page, drag, hide and add them again like the built-in ones; context menu “Edit …”, “Hide”, “Refresh”
+- Every layout remembers which own tiles it shows
+- Queries load only while the tile is visible, one after the other; after the start the last state is there at once, a changed query loads again immediately
+- Tiles for everyone in the team are stored in the project file `.atlas` under `welcomeTiles`; everyone can hide or copy them:
+
+```json
+"welcomeTiles": [{"id": "shop-links", "title": "Team", "type": "links", "links": [
+  {"caption": "Wiki", "url": "https://wiki.example.com"},
+  {"caption": "Query code", "command": "Atlas.Query"}]}]
+```
+
+Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePage.widgets.hidden`; all fields are described in [RAD-Studio.md](../../en/RAD-Studio.md)
+
 ## Issue tracker (GitHub, YouTrack)
 
 ### Basics

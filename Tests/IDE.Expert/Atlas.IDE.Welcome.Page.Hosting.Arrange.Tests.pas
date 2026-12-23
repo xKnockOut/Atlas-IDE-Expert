@@ -26,6 +26,10 @@ type
     procedure LayoutMenuSwitchesAndAsksNames;
     [Test]
     procedure SectionMenuHidesAndOpensSettings;
+    /// <summary>Eigene Kachel (#3807): „Bearbeiten …“ und „Aktualisieren“ stehen nur da, wenn die Quelle sie für den
+    /// Bereich nennt, und wirken auf die Kachel unter dem Klick.</summary>
+    [Test]
+    procedure SectionMenuOffersActionsOfOwnTiles;
   end;
 
 implementation
@@ -44,6 +48,9 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Arrange,
   System.Types,
   Atlas.IDE.Welcome.Page.Hosting.TestSupport,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 { TAtlasWelcomeArrangeBoardTests }
@@ -76,6 +83,18 @@ type
     function DeleteLayout: Boolean;
     procedure ResetLayout;
     function Last: string;
+  end;
+
+  /// <summary>Quelle, die für den Bereich „Atlas“ die Befehle einer eigenen Kachel nennt.</summary>
+  TFakeOwnTileSource = class(TFakeArrangeSource, IAtlasOwnTileMenu)
+  public
+    Actions: TAtlasOwnTileActions;
+    /// <inheritdoc/>
+    function ActionsOf(const AId: string): TAtlasOwnTileActions;
+    /// <inheritdoc/>
+    procedure EditTile(const AId: string);
+    /// <inheritdoc/>
+    procedure RefreshTile(const AId: string);
   end;
 
 { TFakeArrangeSource }
@@ -148,6 +167,25 @@ procedure TFakeArrangeSource.ResetLayout;
 begin
   Calls := Calls + ['reset'];
 end;
+function TFakeOwnTileSource.ActionsOf(const AId: string): TAtlasOwnTileActions;
+begin
+  Result := [];
+  if AId = TAtlasWelcomeIds.cState then
+  begin
+    Result := Actions;
+  end;
+end;
+
+procedure TFakeOwnTileSource.EditTile(const AId: string);
+begin
+  Calls := Calls + ['editTile ' + AId];
+end;
+
+procedure TFakeOwnTileSource.RefreshTile(const AId: string);
+begin
+  Calls := Calls + ['refreshTile ' + AId];
+end;
+
 function TFakeArrangeSource.Last: string;
 begin
   Result := '';
@@ -156,19 +194,57 @@ begin
     Result := Calls[High(Calls)];
   end;
 end;
-function ArrangeSource(AEditing: Boolean): TFakeArrangeSource;
+/// <summary>Vorgaben der Quelle ASource: vier Bereiche, einer davon ausgeblendet.</summary>
+procedure FillSource(ASource: TFakeArrangeSource; AEditing: Boolean);
 begin
-  Result := TFakeArrangeSource.Create;
-  Result.Can := True;
-  Result.EditingOn := AEditing;
-  Result.Names := ['Standard'];
-  Result.Active := 'Standard';
-  Result.Entries := [
+  ASource.Can := True;
+  ASource.EditingOn := AEditing;
+  ASource.Names := ['Standard'];
+  ASource.Active := 'Standard';
+  ASource.Entries := [
     TAtlasWelcomeCatalogEntry.Create(TAtlasWelcomeIds.cContinue, 'Weiterarbeiten', 'Zuletzt', True),
     TAtlasWelcomeCatalogEntry.Create(TAtlasWelcomeIds.cProjects, 'Projekte', 'Zustand', True),
     TAtlasWelcomeCatalogEntry.Create(TAtlasWelcomeIds.cTests, 'Testergebnisse', 'Letzter Lauf', False),
     TAtlasWelcomeCatalogEntry.Create(TAtlasWelcomeIds.cState, 'Atlas', 'Zustandskachel', True)];
 end;
+
+function ArrangeSource(AEditing: Boolean): TFakeArrangeSource;
+begin
+  Result := TFakeArrangeSource.Create;
+  FillSource(Result, AEditing);
+end;
+
+/// <summary>Eintrag ACaption im Kontextmenü der Bereiche von ABoard; nil ohne.</summary>
+function SectionItem(ABoard: TAtlasWelcomeBoardFrame; const ACaption: string): TMenuItem;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to ABoard.Menus.SectionMenu.Items.Count - 1 do
+  begin
+    if ABoard.Menus.SectionMenu.Items[mIndex].Caption = ACaption then
+    begin
+      Result := ABoard.Menus.SectionMenu.Items[mIndex];
+    end;
+  end;
+  Assert.IsNotNull(Result, ACaption);
+end;
+
+/// <summary>Sichtbare Einträge im Kontextmenü der Bereiche von ABoard, durch | getrennt.</summary>
+function SectionItems(ABoard: TAtlasWelcomeBoardFrame): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to ABoard.Menus.SectionMenu.Items.Count - 1 do
+  begin
+    if ABoard.Menus.SectionMenu.Items[mIndex].Visible then
+    begin
+      Result := Result + ABoard.Menus.SectionMenu.Items[mIndex].Caption + '|';
+    end;
+  end;
+end;
+
 /// <summary>Tafel mit Weiterarbeiten und Projekten links, Zustandskachel rechts.</summary>
 function ArrangeBoard(AHost: TForm; const ASource: IAtlasWelcomeArrangeSource): TAtlasWelcomeBoardFrame;
 begin
@@ -444,33 +520,75 @@ var
   mBoard: TAtlasWelcomeBoardFrame;
   mSource: TFakeArrangeSource;
   mKeep: IAtlasWelcomeArrangeSource;
+  mItems: array[0..2] of TMenuItem;
 begin
   mHost := TForm.CreateNew(nil);
   try
     mSource := ArrangeSource(False);
     mKeep := mSource;
     mBoard := ArrangeBoard(mHost, mKeep);
+    mItems[0] := SectionItem(mBoard, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeHide));
+    mItems[1] := SectionItem(mBoard, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeSettings));
+    mItems[2] := SectionItem(mBoard, TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeCustomize));
     mBoard.Menus.PrepareSectionMenu(TAtlasWelcomeIds.cState);
-    Assert.IsTrue(mBoard.Menus.SectionMenu.Items[0].Enabled);
-    Assert.IsTrue(mBoard.Menus.SectionMenu.Items[3].Visible, '„Seite anpassen“');
-    mBoard.Menus.SectionMenu.Items[0].Click;
+    Assert.IsTrue(mItems[0].Enabled);
+    Assert.IsTrue(mItems[2].Visible, '„Seite anpassen“');
+    mItems[0].Click;
     CheckSynchronize;
     Assert.AreEqual('hideAt ' + TAtlasWelcomeIds.cState, mSource.Last);
-    mBoard.Menus.SectionMenu.Items[1].Click;
+    mItems[1].Click;
     CheckSynchronize;
     Assert.AreEqual('settings ' + TAtlasWelcomeIds.cState, mSource.Last);
-    mBoard.Menus.SectionMenu.Items[3].Click;
+    mItems[2].Click;
     CheckSynchronize;
     Assert.AreEqual('edit True', mSource.Last);
     // Fremder Bereich ohne Schalter: nichts auszublenden.
     mBoard.Menus.PrepareSectionMenu('plugin.fremd');
-    Assert.IsFalse(mBoard.Menus.SectionMenu.Items[0].Enabled);
+    Assert.IsFalse(mItems[0].Enabled);
     // Ohne welcomePage.customLayout: „Ausblenden“ bleibt, „Seite anpassen“ fehlt.
     mSource.Can := False;
     mBoard.Rebuild([Section(TAtlasWelcomeIds.cState, 10, TAtlasWelcomeColumn.Right)], TAtlasWelcomeLayout.Atlas, 2);
     mBoard.Menus.PrepareSectionMenu(TAtlasWelcomeIds.cState);
-    Assert.IsTrue(mBoard.Menus.SectionMenu.Items[0].Enabled);
-    Assert.IsFalse(mBoard.Menus.SectionMenu.Items[3].Visible);
+    Assert.IsTrue(mItems[0].Enabled);
+    Assert.IsFalse(mItems[2].Visible);
+  finally
+    mHost.Free;
+    TAtlasWelcomeViews.Release;
+  end;
+end;
+
+procedure TAtlasWelcomeArrangeBoardTests.SectionMenuOffersActionsOfOwnTiles;
+var
+  mHost: TForm;
+  mBoard: TAtlasWelcomeBoardFrame;
+  mSource: TFakeOwnTileSource;
+  mKeep: IAtlasWelcomeArrangeSource;
+  mEdit, mRefresh, mHide: string;
+begin
+  mEdit := TAtlasOwnTileStrings.Text(TAtlasOwnTileTextId.Edit);
+  mRefresh := TAtlasOwnTileStrings.Text(TAtlasOwnTileTextId.Refresh);
+  mHide := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeHide);
+  mHost := TForm.CreateNew(nil);
+  try
+    mSource := TFakeOwnTileSource.Create;
+    mKeep := mSource;
+    FillSource(mSource, False);
+    mSource.Actions := [TAtlasOwnTileAction.Edit, TAtlasOwnTileAction.Refresh];
+    mBoard := ArrangeBoard(mHost, mKeep);
+    mBoard.Menus.PrepareSectionMenu(TAtlasWelcomeIds.cState);
+    Assert.StartsWith(mEdit + '|' + mHide + '|' + mRefresh + '|', SectionItems(mBoard));
+    SectionItem(mBoard, mEdit).Click;
+    CheckSynchronize;
+    Assert.AreEqual('editTile ' + TAtlasWelcomeIds.cState, mSource.Last);
+    SectionItem(mBoard, mRefresh).Click;
+    CheckSynchronize;
+    Assert.AreEqual('refreshTile ' + TAtlasWelcomeIds.cState, mSource.Last);
+    // Notiz: nichts zu aktualisieren. Anderer Bereich: keiner der beiden Befehle.
+    mSource.Actions := [TAtlasOwnTileAction.Edit];
+    mBoard.Menus.PrepareSectionMenu(TAtlasWelcomeIds.cState);
+    Assert.IsFalse(SectionItem(mBoard, mRefresh).Visible);
+    mBoard.Menus.PrepareSectionMenu(TAtlasWelcomeIds.cContinue);
+    Assert.StartsWith(mHide + '|', SectionItems(mBoard));
   finally
     mHost.Free;
     TAtlasWelcomeViews.Release;
