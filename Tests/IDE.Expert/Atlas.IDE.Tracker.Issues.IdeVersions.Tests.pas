@@ -508,6 +508,7 @@ begin
   Assert.AreEqual('v2 als veröffentlicht markieren …', mView.Rows[1].ReleaseText);
   Assert.AreEqual('1 offenes Issue verschieben …', mView.Rows[0].MoveText);
   Assert.AreEqual('3 offene Issues verschieben …', mView.Rows[1].MoveText);
+  Assert.AreEqual('', mView.Rows[1].MoveLocked, 'YouTrack kennt Befehle für mehrere Issues');
   Assert.AreEqual('', mView.Rows[2].MoveText, 'nichts offen');
   Assert.AreEqual('', mView.Rows[2].MoveLocked);
   Assert.AreEqual('', mView.Rows[3].MoveText, 'Zahl unbekannt');

@@ -352,7 +352,7 @@ begin
   Assert.AreEqual('', Sizes(0, 50));
   Assert.AreEqual('50', Sizes(50, 50));
   Assert.AreEqual('50,1', Sizes(51, 50));
-  Assert.AreEqual('50,50,20', Sizes(120, 0));
+  Assert.AreEqual('50,50,20', Sizes(120, 50));
   Assert.AreEqual('7,7,6', Sizes(20, 7));
 end;
 

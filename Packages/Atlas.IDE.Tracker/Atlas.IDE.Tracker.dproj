@@ -344,6 +344,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.VersionsLoad.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.VersionsQuery.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeVersions.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.VersionMover.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.VersionRelease.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommentPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NotifyPlan.pas"/>

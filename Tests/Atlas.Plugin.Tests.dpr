@@ -127,6 +127,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.pas',
   Atlas.IDE.Tracker.Issues.IssueForms in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueForms.pas',
   Atlas.IDE.Tracker.Issues.NewIssueGitHub in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueGitHub.pas',
+  Atlas.IDE.Tracker.Issues.VersionMover in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionMover.pas',
   Atlas.IDE.Tracker.Issues.VersionRelease in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionRelease.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionsLoad.pas',
   Atlas.IDE.Tracker.Issues.VersionsPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionsPlan.pas',

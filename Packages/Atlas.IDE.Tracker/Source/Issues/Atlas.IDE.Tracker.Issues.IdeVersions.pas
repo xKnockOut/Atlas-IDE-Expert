@@ -177,6 +177,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.VersionMover,
   Atlas.IDE.Tracker.Issues.VersionsLoad,
   Atlas.IDE.Tracker.Issues.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views;
@@ -440,10 +441,10 @@ var
 begin
   mOwner := Self;
   Result := Default(TAtlasTrackerVersionReleaseHooks);
-  Result.Blocks :=
-    function: TAtlasTrackerVersionBlocks
+  Result.Mover :=
+    function(ATarget: TAtlasTrackerTarget): TAtlasTrackerVersionMover
     begin
-      Result := TAtlasTrackerViews.Services.VersionBlocks;
+      Result := TAtlasTrackerVersionMoves.Through(mOwner.FQuery.ProviderOf(ATarget));
     end;
   Result.Rights := FHooks.Rights;
   Result.Run :=

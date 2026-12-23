@@ -41,8 +41,8 @@ type
 
   /// <summary>Was der Ablauf vom Besitzer braucht.</summary>
   TAtlasTrackerVersionReleaseHooks = record
-    /// <summary>Bausteine anderer Features; jeder darf fehlen.</summary>
-    Blocks: TFunc<TAtlasTrackerVersionBlocks>;
+    /// <summary>Verschieben im Projekt des Ziels; ohne Haken oder nil als Antwort ist es gesperrt.</summary>
+    Mover: TFunc<TAtlasTrackerTarget, TAtlasTrackerVersionMover>;
     /// <summary>Rechte im Tracker; ohne Haken oder Dienst ist alles erlaubt, der Tracker entscheidet.</summary>
     Rights: TFunc<IAtlasTrackerRights>;
     /// <summary>Erste Routine im Hintergrund, zweite danach im Hauptthread (TAtlasBackgroundJobs.Run); False = nicht
@@ -87,8 +87,8 @@ type
     FStopped: Boolean;
     /// <summary>Läuft gerade ein Auftrag?</summary>
     function GetBusy: Boolean;
-    /// <summary>Bausteine anderer Features; leer ohne.</summary>
-    function Blocks: TAtlasTrackerVersionBlocks;
+    /// <summary>Verschieben im Projekt von ATarget; nil ohne.</summary>
+    function MoverOf(const ATarget: TAtlasTrackerTarget): TAtlasTrackerVersionMover;
     /// <summary>Grund, warum ARight im Projekt von ATarget fehlt; '' = erlaubt oder unbekannt.</summary>
     function RightLock(const ATarget: TAtlasTrackerTarget; ARight: TAtlasTrackerRight): string;
     /// <summary>Neuen Auftrag zu AStep beginnen; ab jetzt gilt Busy.</summary>
@@ -151,6 +151,7 @@ uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.Rights,
@@ -199,8 +200,6 @@ type
     Target: TAtlasTrackerVersion;
     /// <summary>Sammelbefehl.</summary>
     Mover: TAtlasTrackerVersionMover;
-    /// <summary>Issues je Block; 0 = Vorgabe.</summary>
-    MaxPerRun: Integer;
     /// <summary>Fortschritt über alle Blöcke.</summary>
     Progress: TAtlasTrackerVersionProgress;
     /// <summary>Ein Eintrag je bestätigtem Issue, anfangs nicht begonnen.</summary>
@@ -308,7 +307,7 @@ begin
     mKeys[mIndex] := Items[mIndex].Key;
   end;
   mSent := 0;
-  for mBlock in TAtlasTrackerVersionPlan.Chunks(mKeys, MaxPerRun) do
+  for mBlock in TAtlasTrackerVersionPlan.Chunks(mKeys, cAtlasBulkMaxIssues) do
   begin
     if Run.Cancelled or not SendBlock(mBlock, mSent) then
     begin
@@ -676,12 +675,12 @@ begin
   Result := (FRun <> nil) and FRun.Active;
 end;
 
-function TAtlasTrackerVersionRelease.Blocks: TAtlasTrackerVersionBlocks;
+function TAtlasTrackerVersionRelease.MoverOf(const ATarget: TAtlasTrackerTarget): TAtlasTrackerVersionMover;
 begin
-  Result := Default(TAtlasTrackerVersionBlocks);
-  if Assigned(FHooks.Blocks) then
+  Result := nil;
+  if Assigned(FHooks.Mover) then
   begin
-    Result := FHooks.Blocks();
+    Result := FHooks.Mover(ATarget);
   end;
 end;
 
@@ -707,7 +706,7 @@ const
 var
   mMover: TAtlasTrackerVersionMover;
 begin
-  mMover := Blocks.Move;
+  mMover := MoverOf(ATarget);
   if not Assigned(mMover) then
   begin
     Exit(TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBulk));
@@ -979,7 +978,6 @@ function TAtlasTrackerVersionRelease.StartMove(const ARun: IAtlasTrackerVersionR
   const AStep: TAtlasTrackerVersionStep; const ATarget: TAtlasTrackerVersion; const AKeys: TArray<string>): Boolean;
 var
   mOwner: TAtlasTrackerVersionRelease;
-  mBlocks: TAtlasTrackerVersionBlocks;
   mJob: TMoveJob;
 begin
   // Während des Dialogs abgemeldet, oder das Recht fehlt inzwischen.
@@ -987,14 +985,12 @@ begin
   begin
     Exit(False);
   end;
-  mBlocks := Blocks;
   mOwner := Self;
   mJob := Default(TMoveJob);
   mJob.Run := ARun;
   mJob.Step := AStep;
   mJob.Target := ATarget;
-  mJob.Mover := mBlocks.Move;
-  mJob.MaxPerRun := mBlocks.MaxPerRun;
+  mJob.Mover := MoverOf(AStep.Call.Target);
   mJob.Progress := ProgressTo(Self, ARun);
   mJob.Prepare(AKeys);
   mJob.Progress(0, Length(AKeys));

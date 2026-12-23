@@ -7,7 +7,7 @@
 ///   Atlas.IDE.Tracker.Issues.YouTrackVersions und …GitHubVersions. Reine Regeln (Feldwahl, Reihenfolge, Balken)
 ///   stehen in Atlas.IDE.Tracker.Issues.VersionsPlan.
 /// - TAtlasTrackerVersionCount: Zählen über den Anbieter des Trackers; ohne ist jede Zahl aus YouTrack unbekannt.
-/// - TAtlasTrackerVersionBlocks: Der Sammelbefehl kommt von einem anderen Feature; ohne wird nicht verschoben.
+/// - TAtlasTrackerVersionMover: Verschieben über die Befehle des Anbieters; ohne ist es gesperrt.
 /// Unbekannte Zahlen sind cUnknown, nie 0.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Versions;
 
@@ -155,20 +155,12 @@ type
   /// <summary>Fortschritt aus dem Hintergrund: ADone von ATotal.</summary>
   TAtlasTrackerVersionProgress = reference to procedure(ADone, ATotal: Integer);
 
-  /// <summary>Ändert höchstens MaxPerRun Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und liefert je
+  /// <summary>Ändert höchstens cAtlasBulkMaxIssues Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und liefert je
   /// Kennung einen Eintrag in der Reihenfolge der Kennungen. ACancelled wird mindestens zwischen zwei Anfragen
   /// gefragt; nicht begonnene Issues bleiben Open. Im Hintergrund.</summary>
   TAtlasTrackerVersionMover = reference to function(const ACall: TAtlasTrackerCall;
     const AMove: TAtlasTrackerVersionMove; const ACancelled: TFunc<Boolean>;
     const AProgress: TAtlasTrackerVersionProgress): TArray<TAtlasTrackerVersionMoveItem>;
-
-  /// <summary>Sammelbefehl eines anderen Features; jedes Feld darf fehlen.</summary>
-  TAtlasTrackerVersionBlocks = record
-    /// <summary>Issues gesammelt ändern; nil: Verschieben gesperrt.</summary>
-    Move: TAtlasTrackerVersionMover;
-    /// <summary>Höchstens so viele Issues je Aufruf von Move; 0 = Vorgabe von TAtlasTrackerVersionPlan.</summary>
-    MaxPerRun: Integer;
-  end;
 
   /// <summary>Versionen bzw. Meilensteine eines Trackers. Zustandslos; Load, OpenIssues und MarkReleased laufen im
   /// Hintergrund.</summary>

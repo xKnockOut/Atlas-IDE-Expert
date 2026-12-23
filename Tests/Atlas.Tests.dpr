@@ -2416,6 +2416,8 @@ uses
   Atlas.IDE.Tracker.Issues.VersionsQuery.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsQuery.Tests.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsLoad.TestSupport.pas',
   Atlas.IDE.Tracker.Issues.VersionsLoad.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsLoad.Tests.pas',
+  Atlas.IDE.Tracker.Issues.VersionMover in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionMover.pas',
+  Atlas.IDE.Tracker.Issues.VersionMover.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionMover.Tests.pas',
   Atlas.IDE.Tracker.Issues.VersionRelease in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.VersionRelease.pas',
   Atlas.IDE.Tracker.Issues.VersionRelease.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionRelease.Tests.pas',
   Atlas.IDE.Tracker.Issues.VersionsPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.VersionsPlan.Tests.pas',

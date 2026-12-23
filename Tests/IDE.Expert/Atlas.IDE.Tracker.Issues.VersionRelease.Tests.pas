@@ -122,7 +122,7 @@ type
     FFlowRef: IInterface;
     /// <summary>Rechte im Tracker; nil = kein Dienst.</summary>
     FRights: IAtlasTrackerRights;
-    FBlocks: TAtlasTrackerVersionBlocks;
+    FMover: TAtlasTrackerVersionMover;
     FStep: TAtlasTrackerVersionStep;
     /// <summary>Haken in ihrer Reihenfolge: „removed 1“, „written“, „progress …“.</summary>
     FLog: TArray<string>;
@@ -422,10 +422,10 @@ end;
 function TAtlasTrackerVersionReleaseTests.LoggingHooks: TAtlasTrackerVersionReleaseHooks;
 begin
   Result := Default(TAtlasTrackerVersionReleaseHooks);
-  Result.Blocks :=
-    function: TAtlasTrackerVersionBlocks
+  Result.Mover :=
+    function(ATarget: TAtlasTrackerTarget): TAtlasTrackerVersionMover
     begin
-      Result := FBlocks;
+      Result := FMover;
     end;
   Result.Rights :=
     function: IAtlasTrackerRights
@@ -501,7 +501,7 @@ begin
   FFake := nil;
   FAccess := nil;
   FStep := Default(TAtlasTrackerVersionStep);
-  FBlocks := Default(TAtlasTrackerVersionBlocks);
+  FMover := nil;
   FRights := nil;
   FOutcome := nil;
   FOnMoved := nil;
@@ -515,8 +515,7 @@ end;
 
 procedure TAtlasTrackerVersionReleaseTests.UseMover;
 begin
-  FBlocks := Default(TAtlasTrackerVersionBlocks);
-  FBlocks.Move :=
+  FMover :=
     function(const ACall: TAtlasTrackerCall; const AMove: TAtlasTrackerVersionMove;
       const ACancelled: TFunc<Boolean>; const AProgress: TAtlasTrackerVersionProgress):
       TArray<TAtlasTrackerVersionMoveItem>
@@ -710,7 +709,7 @@ begin
   FFlow.Release(FStep);
   Assert.AreEqual('Version v1 von ATL als veröffentlicht markieren?' + cGap + cShared, FPrompts.Questions[2]);
   // Ohne Sammelbefehl bleibt, was offen ist.
-  FBlocks.Move := nil;
+  FMover := nil;
   UseOpen(2);
   FFlow.Release(FStep);
   Assert.AreEqual('Version v1 von ATL als veröffentlicht markieren?' + cGap +
@@ -726,7 +725,7 @@ begin
   FFlow.Release(FStep);
   Assert.AreEqual('Meilenstein v1 von firma/atlas schließen?' + cGap +
     '3 Issues sind noch offen. Danach fragt Atlas, wohin sie verschoben werden.', FPrompts.Questions[0]);
-  FBlocks.Move := nil;
+  FMover := nil;
   FFlow.Release(FStep);
   Assert.AreEqual('Meilenstein v1 von firma/atlas schließen?' + cGap +
     '3 Issues sind noch offen und bleiben in diesem Meilenstein.', FPrompts.Questions[1]);
@@ -761,7 +760,7 @@ begin
   Assert.AreEqual(1, FDialogs.Count);
   Assert.AreEqual('v1 hat keine offenen Issues.', string.Join('|', FPrompts.Notes));
   // Ohne Sammelbefehl bleibt es beim Hinweis in der Frage.
-  FBlocks.Move := nil;
+  FMover := nil;
   FPrompts.Notes := nil;
   UseMilestones;
   FFlow.Release(FStep);
@@ -771,7 +770,7 @@ end;
 
 procedure TAtlasTrackerVersionReleaseTests.StillOpenIsOnlyMentioned;
 begin
-  FBlocks.Move := nil;
+  FMover := nil;
   FFlow.Release(FStep);
   Assert.AreEqual('v1 ist veröffentlicht. 3 Issues sind noch offen.', string.Join('|', FPrompts.Notes));
   UseMover;
@@ -862,7 +861,7 @@ begin
     FFlow.MoveLocked(mTarget, mSnapshot));
   Deny([TAtlasTrackerRight.UpdateIssue]);
   Assert.AreEqual('UpdateIssue@ATL', FFlow.MoveLocked(mTarget, FStep.Snapshot));
-  FBlocks.Move := nil;
+  FMover := nil;
   Assert.AreEqual('Issues verschieben ist nicht verfügbar.', FFlow.MoveLocked(mTarget, FStep.Snapshot));
   FFlow.MoveOpen(FStep);
   Assert.AreEqual('Issues verschieben ist nicht verfügbar.', string.Join('|', FPrompts.Notes));
@@ -947,10 +946,6 @@ begin
     'progress Verschiebe 51 von 120 …|progress Verschiebe 100 von 120 …|progress Verschiebe 101 von 120 …|' +
     'progress Verschiebe 120 von 120 …|progress |written', string.Join('|', FLog));
   Assert.AreEqual('120 Issues nach v2 verschoben.', string.Join('|', FPrompts.Notes));
-  FMoves := nil;
-  FBlocks.MaxPerRun := 60;
-  FFlow.MoveOpen(FStep);
-  Assert.AreEqual(2, Integer(Length(FMoves)), 'Grenze des Bausteins');
 end;
 
 procedure TAtlasTrackerVersionReleaseTests.CancelStopsBetweenBlocks;
@@ -1060,7 +1055,7 @@ end;
 
 procedure TAtlasTrackerVersionReleaseTests.MissingAnswersAreUnclear;
 begin
-  FBlocks.Move :=
+  FMover :=
     function(const ACall: TAtlasTrackerCall; const AMove: TAtlasTrackerVersionMove;
       const ACancelled: TFunc<Boolean>; const AProgress: TAtlasTrackerVersionProgress):
       TArray<TAtlasTrackerVersionMoveItem>

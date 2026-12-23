@@ -19,8 +19,6 @@ type
   public const
     /// <summary>So viele Versionen werden gelesen und gezählt; die übrigen nennt More.</summary>
     cMaxVersions = 8;
-    /// <summary>Issues je Block beim Verschieben, wenn der Baustein keine Grenze nennt.</summary>
-    cDefaultPerRun = 50;
   public
     /// <summary>Feld nach ASetting, sonst Vorgabe; False ohne passendes Versionsfeld.</summary>
     class function ChooseField(const AFields: TArray<TAtlasTrackerVersionField>; const ASetting: string;
@@ -33,7 +31,7 @@ type
     /// einem Anführungszeichen im Titel fehlen: Der Befehl kann sie nicht nennen.</summary>
     class function Targets(const ASnapshot: TAtlasTrackerVersionSnapshot; const AFrom: string):
       TArray<TAtlasTrackerVersion>; static;
-    /// <summary>AKeys in Blöcken zu höchstens AMax (0 = cDefaultPerRun).</summary>
+    /// <summary>AKeys in Blöcken zu höchstens AMax, mindestens einem.</summary>
     class function Chunks(const AKeys: TArray<string>; AMax: Integer): TArray<TArray<string>>; static;
     /// <summary>Kennung der Zeile für die Version AId von ATarget. Sie nennt das Projekt: Meilensteine tragen in jedem
     /// Repository dieselben Nummern.</summary>
@@ -198,11 +196,7 @@ class function TAtlasTrackerVersionPlan.Chunks(const AKeys: TArray<string>; AMax
 var
   mSize, mIndex: Integer;
 begin
-  mSize := AMax;
-  if mSize <= 0 then
-  begin
-    mSize := cDefaultPerRun;
-  end;
+  mSize := Max(1, AMax);
   Result := nil;
   SetLength(Result, Length(AKeys) div mSize + Ord(Length(AKeys) mod mSize > 0));
   for mIndex := 0 to High(Result) do
