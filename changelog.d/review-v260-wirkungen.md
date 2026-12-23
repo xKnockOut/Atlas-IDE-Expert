@@ -4,3 +4,4 @@
 - „Wirkungen“: „kein VCL“ steht nicht mehr da, wenn Aufrufe unter der vierten Ebene ungelesen blieben
 - „Wirkungen“: Geerbte Bibliotheksmethoden wie `TIdHTTP.Get`, `TEvent.WaitFor` oder `TMemoryStream.SaveToFile` zählen auch dann als Netzzugriff, Warten oder Datei-IO, wenn eine Basisklasse sie deklariert
 - „Wirkungen“ und „Kann auslösen“: In großen Units mit vielen Nachfahren und virtuellen Aufrufen bleibt der Hover nicht mehr ohne Antwort und `get_declaration` braucht nicht mehr über eine Minute; auch die Suche nach Umsetzungen ist dort schneller
+- Ausgabe zur Stelle (`find_output_source`, Ereignisprotokoll): Die erste Suche hängt bei Units mit Tausenden Texten oder Routinen nicht mehr sekundenlang

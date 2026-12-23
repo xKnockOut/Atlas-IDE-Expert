@@ -9,6 +9,8 @@
 ///   OutputDebugStringW, dazu eigene Einträge wie „TLogger.Warn“ oder „Log“. Verglichen wird der letzte Teil des
 ///   Namens ohne Groß-/Kleinschreibung, weil ohne Namensauflösung „FLog.Warn“ nicht auf TLogger zurückgeht,
 /// - die Routine, in deren Rumpf eine Stelle steht (RoutineAt), aus den Implementierungssymbolen des Index.
+/// Klammern und Routinen einer Datei werden einmal beim Anlegen gelesen; die Fragen danach schlagen nur nach, weil
+/// eine Unit Tausende Texte und Routinen haben kann.
 /// Muster und Abgleich der Ausgabe selbst stehen in Semantics.OutputSource (#2613).</remarks>
 unit Atlas.Common.Semantics.OutputCalls;
 
@@ -20,19 +22,53 @@ uses
   Atlas.Common.Index.Contract;
 
 type
+  /// <summary>Aufrufe und Routinen einer Datei.</summary>
   TOutputCalls = class
+  private type
+    /// <summary>Offene Klammer beim Lesen der Token.</summary>
+    TBracket = record
+      /// <summary>Wie FOpenings.</summary>
+      Opening: Integer;
+      Argument: Integer;
+    end;
+    /// <summary>Implementierte Routine der Datei.</summary>
+    TRoutine = record
+      Range: TTextRange;
+      Name: string;
+      /// <summary>Stelle in der Symbolliste.</summary>
+      Order: Integer;
+      /// <summary>Letzte Routine davor, die noch in den Anfang dieser hineinreicht (Stelle in FRoutines); -1 ohne.
+      /// </summary>
+      Outer: Integer;
+    end;
+  private
+    FTokens: TArray<TPascalToken>;
+    /// <summary>Je Token die öffnende Klammer „(“ um seine Stelle; -1 ohne, in einer Liste [...] und hinter einem Ende
+    /// der Anweisung.</summary>
+    FOpenings: TArray<Integer>;
+    /// <summary>Je Token die Stelle des Arguments (ab 0) in dieser Klammer.</summary>
+    FArguments: TArray<Integer>;
+    /// <summary>Nach Anfang sortiert, bei gleichem Anfang die frühere der Symbolliste zuletzt.</summary>
+    FRoutines: TArray<TRoutine>;
+    procedure ReadBrackets;
+    procedure ReadRoutines(const ASymbols: TArray<TIndexSymbol>);
+    /// <summary>Letzte Routine, die an oder vor APosition beginnt; -1 ohne.</summary>
+    function LastStartedAt(const APosition: TTextPosition): Integer;
   public
+    /// <summary>Liest ATokens (ohne Kommentare und Direktiven) und die Symbole der Unit; nil, wenn RoutineAt nicht
+    /// gebraucht wird.</summary>
+    constructor Create(const ATokens: TArray<TPascalToken>; const ASymbols: TArray<TIndexSymbol>);
     /// <summary>Name des Aufrufs (wie geschrieben, mit Qualifizierern), in dessen Argumentliste der Ausdruck ab
     /// dem Token AIndex steht; Formatroutinen mit dem Ausdruck als Formatstring und Typumwandlungen werden
     /// übersprungen. '' außerhalb eines Aufrufs, in einer Liste [...] und bei einem anderen Argument einer
     /// Formatroutine als dem Formatstring.</summary>
-    class function CallOf(const ATokens: TArray<TPascalToken>; AIndex: Integer): string; static;
+    function CallOf(AIndex: Integer): string;
     /// <summary>Ist der Aufruf ACall (z. B. „FLog.Warn“) eine Ausgabe-Routine: OutputDebugString (A/W) oder einer
     /// der Einträge ARoutines? Gleich ist der letzte Teil des Namens ohne Groß-/Kleinschreibung.</summary>
     class function IsOutputRoutine(const ACall: string; const ARoutines: TArray<string>): Boolean; static;
     /// <summary>Qualifizierter Name der innersten implementierten Routine (Methode, Konstruktor, Routine außerhalb
     /// des interface-Abschnitts), deren Bereich APosition enthält; '' ohne.</summary>
-    class function RoutineAt(const ASymbols: TArray<TIndexSymbol>; const APosition: TTextPosition): string; static;
+    function RoutineAt(const APosition: TTextPosition): string;
   end;
 
 implementation
@@ -40,6 +76,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Generics.Collections,
+  System.Generics.Defaults,
   Atlas.Common.Pascal.FormatRoutines;
 
 const
@@ -51,6 +89,7 @@ const
   /// <summary>Schlüsselwörter, an denen die Suche nach der öffnenden Klammer endet.</summary>
   cStopKeywords: array[0..12] of string = ('begin', 'end', 'then', 'do', 'else', 'of', 'until', 'repeat', 'try',
     'finally', 'except', 'var', 'const');
+  cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
   /// <summary>Höchstzahl übersprungener Formatroutinen und Typumwandlungen.</summary>
   cMaxWrappers = 8;
 
@@ -66,43 +105,6 @@ function IsStop(const AToken: TPascalToken): Boolean;
 begin
   Result := AToken.IsSymbol(';') or AToken.IsSymbol(':=') or
     ((AToken.Kind = TPascalTokenKind.Keyword) and MatchText(AToken.Text, cStopKeywords));
-end;
-
-/// <summary>Öffnende Klammer „(“ des Aufrufs um das Token AIndex; AArgument: Stelle des Arguments (ab 0). False
-/// bei einer Liste [...], einem Ende der Anweisung oder ohne Klammer.</summary>
-function FindOpening(const ATokens: TArray<TPascalToken>; AIndex: Integer; out AOpening, AArgument: Integer):
-  Boolean;
-var
-  mDepth: Integer;
-begin
-  mDepth := 0;
-  AArgument := 0;
-  AOpening := AIndex - 1;
-  while AOpening >= 0 do
-  begin
-    if ATokens[AOpening].IsSymbol(')') or ATokens[AOpening].IsSymbol(']') then
-    begin
-      Inc(mDepth);
-    end
-    else if ATokens[AOpening].IsSymbol('(') or ATokens[AOpening].IsSymbol('[') then
-    begin
-      if mDepth = 0 then
-      begin
-        Exit(ATokens[AOpening].IsSymbol('('));
-      end;
-      Dec(mDepth);
-    end
-    else if (mDepth = 0) and ATokens[AOpening].IsSymbol(',') then
-    begin
-      Inc(AArgument);
-    end
-    else if (mDepth = 0) and IsStop(ATokens[AOpening]) then
-    begin
-      Exit(False);
-    end;
-    Dec(AOpening);
-  end;
-  Result := False;
 end;
 
 /// <summary>Name vor der Klammer AOpening mit Qualifizierern („Self.FLog.Warn“); AFirst: sein erstes Token. ''
@@ -140,17 +142,115 @@ begin
   Result := -1;
 end;
 
-class function TOutputCalls.CallOf(const ATokens: TArray<TPascalToken>; AIndex: Integer): string;
+{ TOutputCalls }
+
+constructor TOutputCalls.Create(const ATokens: TArray<TPascalToken>; const ASymbols: TArray<TIndexSymbol>);
+begin
+  inherited Create;
+  FTokens := ATokens;
+  ReadBrackets;
+  ReadRoutines(ASymbols);
+end;
+
+procedure TOutputCalls.ReadBrackets;
+var
+  mOpen: TStack<TBracket>;
+  mCurrent: TBracket;
+  mIndex: Integer;
+begin
+  SetLength(FOpenings, Length(FTokens));
+  SetLength(FArguments, Length(FTokens));
+  mCurrent.Opening := -1;
+  mCurrent.Argument := 0;
+  mOpen := TStack<TBracket>.Create;
+  try
+    for mIndex := 0 to High(FTokens) do
+    begin
+      FOpenings[mIndex] := mCurrent.Opening;
+      FArguments[mIndex] := mCurrent.Argument;
+      if FTokens[mIndex].IsSymbol('(') or FTokens[mIndex].IsSymbol('[') then
+      begin
+        mOpen.Push(mCurrent);
+        mCurrent.Argument := 0;
+        mCurrent.Opening := -1;
+        if FTokens[mIndex].IsSymbol('(') then
+        begin
+          mCurrent.Opening := mIndex;
+        end;
+      end
+      else if FTokens[mIndex].IsSymbol(')') or FTokens[mIndex].IsSymbol(']') then
+      begin
+        if mOpen.Count > 0 then
+        begin
+          mCurrent := mOpen.Pop;
+        end;
+      end
+      else if FTokens[mIndex].IsSymbol(',') then
+      begin
+        Inc(mCurrent.Argument);
+      end
+      else if IsStop(FTokens[mIndex]) then
+      begin
+        mCurrent.Opening := -1;
+      end;
+    end;
+  finally
+    mOpen.Free;
+  end;
+end;
+
+procedure TOutputCalls.ReadRoutines(const ASymbols: TArray<TIndexSymbol>);
+var
+  mIndex, mCount, mOuter: Integer;
+begin
+  SetLength(FRoutines, Length(ASymbols));
+  mCount := 0;
+  for mIndex := 0 to High(ASymbols) do
+  begin
+    if not ASymbols[mIndex].InInterface and (ASymbols[mIndex].Kind in cRoutineKinds) then
+    begin
+      FRoutines[mCount].Range := ASymbols[mIndex].Range;
+      FRoutines[mCount].Name := ASymbols[mIndex].QualifiedName;
+      FRoutines[mCount].Order := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(FRoutines, mCount);
+  TArray.Sort<TRoutine>(FRoutines, TComparer<TRoutine>.Construct(
+    function(const ALeft, ARight: TRoutine): Integer
+    begin
+      Result := TTextPosition.Compare(ALeft.Range.StartPos, ARight.Range.StartPos);
+      if Result = 0 then
+      begin
+        Result := ARight.Order - ALeft.Order;
+      end;
+    end));
+  for mIndex := 0 to High(FRoutines) do
+  begin
+    // Was vor diesem Anfang endet, enthält auch keine spätere Stelle.
+    mOuter := mIndex - 1;
+    while (mOuter >= 0) and
+      (TTextPosition.Compare(FRoutines[mOuter].Range.EndPos, FRoutines[mIndex].Range.StartPos) < 0) do
+    begin
+      mOuter := FRoutines[mOuter].Outer;
+    end;
+    FRoutines[mIndex].Outer := mOuter;
+  end;
+end;
+
+function TOutputCalls.CallOf(AIndex: Integer): string;
 var
   mWrapper, mOpening, mArgument, mFirst, mFormatIndex: Integer;
 begin
   for mWrapper := 0 to cMaxWrappers do
   begin
-    if not FindOpening(ATokens, AIndex, mOpening, mArgument) then
+    if (AIndex < 0) or (AIndex > High(FTokens)) or (FOpenings[AIndex] < 0) then
     begin
       Exit('');
     end;
-    Result := NameBefore(ATokens, mOpening, mFirst);
+    mOpening := FOpenings[AIndex];
+    mArgument := FArguments[AIndex];
+    Result := NameBefore(FTokens, mOpening, mFirst);
     mFormatIndex := FormatIndexOf(Result);
     if (mFormatIndex < 0) and not MatchText(Result, cCasts) then
     begin
@@ -188,26 +288,41 @@ begin
   Result := False;
 end;
 
-class function TOutputCalls.RoutineAt(const ASymbols: TArray<TIndexSymbol>; const APosition: TTextPosition): string;
+function TOutputCalls.LastStartedAt(const APosition: TTextPosition): Integer;
 var
-  mSymbol: TIndexSymbol;
-  mBest: TTextPosition;
+  mLow, mHigh, mMiddle: Integer;
 begin
-  Result := '';
-  mBest := TTextPosition.Create(-1, -1);
-  for mSymbol in ASymbols do
+  Result := -1;
+  mLow := 0;
+  mHigh := High(FRoutines);
+  while mLow <= mHigh do
   begin
-    if mSymbol.InInterface or not (mSymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
-      TIndexSymbolKind.Routine]) or not mSymbol.Range.Contains(APosition) then
+    mMiddle := (mLow + mHigh) div 2;
+    if TTextPosition.Compare(FRoutines[mMiddle].Range.StartPos, APosition) <= 0 then
     begin
-      Continue;
-    end;
-    if (mSymbol.Range.StartPos.Line > mBest.Line) or ((mSymbol.Range.StartPos.Line = mBest.Line) and
-      (mSymbol.Range.StartPos.Character > mBest.Character)) then
+      Result := mMiddle;
+      mLow := mMiddle + 1;
+    end
+    else
     begin
-      mBest := mSymbol.Range.StartPos;
-      Result := mSymbol.QualifiedName;
+      mHigh := mMiddle - 1;
     end;
+  end;
+end;
+
+function TOutputCalls.RoutineAt(const APosition: TTextPosition): string;
+var
+  mIndex: Integer;
+begin
+  mIndex := LastStartedAt(APosition);
+  while (mIndex >= 0) and not FRoutines[mIndex].Range.Contains(APosition) do
+  begin
+    mIndex := FRoutines[mIndex].Outer;
+  end;
+  Result := '';
+  if mIndex >= 0 then
+  begin
+    Result := FRoutines[mIndex].Name;
   end;
 end;
 
