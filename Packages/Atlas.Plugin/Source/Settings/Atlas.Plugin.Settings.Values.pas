@@ -3612,6 +3612,9 @@ type
     property IssuesIdleMinutes: Integer read FIssueWork.IssuesIdleMinutes write FIssueWork.IssuesIdleMinutes;
     /// <summary>Rundung der vorgeschlagenen Dauer in Minuten (#1267, issues.timeRounding, 1–60).</summary>
     property IssuesTimeRounding: Integer read FIssueWork.IssuesTimeRounding write FIssueWork.IssuesTimeRounding;
+    /// <summary>Reiter „Diese Woche“ mit den eigenen Buchungen aus dem Tracker im Dialog „Offene Zeitbuchungen“
+    /// (#2441, issues.timeWeek); aus = kein Reiter, keine Anfrage.</summary>
+    property IssuesTimeWeek: Boolean read FIssueWork.IssuesTimeWeek write FIssueWork.IssuesTimeWeek;
     /// <summary>Checklisten in der Vorschau als Häkchen, Abhaken schreibt die Beschreibung zurück (#1273,
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
@@ -3692,6 +3695,9 @@ type
     /// <summary>Burndown-Linie in der Sprint-Kachel (#1277, issues.sprint.burndown); aus = nur Kopf und Zahlen.
     /// </summary>
     property IssuesSprintBurndown: Boolean read FIssueWork.IssuesSprintBurndown write FIssueWork.IssuesSprintBurndown;
+    /// <summary>Burndown aus dem Bericht des Trackers zum Sprint, wo es einen gibt (#2441, issues.sprint.report); aus =
+    /// immer eigene Rechnung, keine Anfrage nach dem Bericht.</summary>
+    property IssuesSprintReport: Boolean read FIssueWork.IssuesSprintReport write FIssueWork.IssuesSprintReport;
     /// <summary>Vergleich mit dem vorherigen Sprint und Velocity der letzten drei (#1277, issues.sprint.compare);
     /// aus = kein früherer Sprint wird gefragt.</summary>
     property IssuesSprintCompare: Boolean read FIssueWork.IssuesSprintCompare write FIssueWork.IssuesSprintCompare;

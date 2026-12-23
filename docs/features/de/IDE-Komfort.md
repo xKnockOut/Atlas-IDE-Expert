@@ -174,6 +174,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Statusfeld „ATL-123 · 1:25“
   - Leerlauf hält an, Pause, Korrigieren, *Offene Zeitbuchungen …*
 - bietet beim Beenden an, sie in YouTrack als Work Item zu buchen (gerundet, Arbeitstyp, Text aus den Commits; GitHub als Kommentar)
+- bei YouTrack zeigt *Offene Zeitbuchungen …* im Reiter „Diese Woche“ die schon gebuchte Zeit je Issue, Arbeitstyp und Tag (`issues.timeWeek`); geladen wird erst dort, gespeichert nichts
 
 <a id="window-atlasboard"></a>
 ### Board und Sprint
@@ -188,6 +189,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Klick öffnet die Vorschau, Doppelklick beginnt
 - Bereich *Sprint* auf der Startseite (`welcomePage.sprint`):
   - aktueller Sprint mit Resttagen, eigenen Zahlen, „Team übrig“ und Burndown
+  - bei YouTrack folgt der Burndown dem Bericht des Sprints und sinkt auch, wenn Issues entfernt oder Schätzungen verkleinert werden (`issues.sprint.report`); Atlas liest den Bericht nur und rechnet ohne ihn selbst
   - Vergleich mit dem Vorsprint und Velocity der letzten drei Sprints
   - Klick auf die Zahlen filtert „Meine Issues“
 
