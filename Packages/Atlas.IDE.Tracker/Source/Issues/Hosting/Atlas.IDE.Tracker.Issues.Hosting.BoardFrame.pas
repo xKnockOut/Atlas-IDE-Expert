@@ -268,8 +268,6 @@ type
     procedure AddBody;
     /// <summary>Ereignisse der Zeichenfläche an die des Frames weiterreichen.</summary>
     function ViewEvents: TAtlasBoardViewEvents;
-    /// <summary>Ansicht mit den sichtbaren Karten nachführen.</summary>
-    procedure UpdateView;
     /// <summary>Board, Sprint oder Suche geändert.</summary>
     procedure ChoiceChange(Sender: TObject);
     /// <summary>„Nur meine“, „Alle“ oder „Aktualisieren“.</summary>
@@ -339,7 +337,6 @@ implementation
 
 uses
   Atlas.Vcl.Controls.FilterBar,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Color,
   System.Math,
   Winapi.Windows,
@@ -347,7 +344,6 @@ uses
   Vcl.Clipbrd,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
@@ -373,8 +369,6 @@ const
   cEmptyWidth = 300;
   cEmptyMinWidth = 100;
   cEmptyHeight = 60;
-  /// <summary>Kennung des Suchfelds in „Leiste anpassen“.</summary>
-  cSearchItem = 'search';
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -638,11 +632,7 @@ begin
   begin
     mLine := cDefaultLine;
   end;
-  mTagRow := 0;
-  if TAtlasSettings.CurrentRef.IssuesTags then
-  begin
-    mTagRow := TAtlasBoardTagRow.HeightFor(FSnapshot, FVisible, mLine, CurrentPPI);
-  end;
+  mTagRow := TAtlasBoardTagRow.ShownHeight(FSnapshot, FVisible, mLine, CurrentPPI);
   // Beide Höhen sind schon in Bildschirmpixeln; Breiten und Abstände skalieren mit der Schrift.
   Result := TAtlasBoardMetrics.Create(mLine, mTagRow).Scaled(CurrentPPI, cDesignPpi);
 end;
@@ -1125,28 +1115,6 @@ begin
   FParts.Refresh.OnClick := ButtonClick;
 end;
 
-/// <summary>Suche ASearch auf das Tag AName setzen. Ein über ABars ausgeblendetes Suchfeld kommt zurück: Einen
-/// unsichtbaren Filter könnte niemand lösen.</summary>
-procedure FilterByTag(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string);
-var
-  mHidden: TArray<string>;
-  mItem: string;
-begin
-  if ABars.IsHidden(cSearchItem) then
-  begin
-    mHidden := nil;
-    for mItem in ABars.Hidden do
-    begin
-      if mItem <> cSearchItem then
-      begin
-        mHidden := mHidden + [mItem];
-      end;
-    end;
-    ABars.SetHidden(mHidden);
-  end;
-  ASearch.Text := TAtlasBoardSearch.TagTerm(AName);
-end;
-
 function TAtlasBoardFrame.ViewEvents: TAtlasBoardViewEvents;
 var
   mFrame: TAtlasBoardFrame;
@@ -1192,7 +1160,7 @@ begin
   Result.Tag :=
     procedure(AName: string)
     begin
-      FilterByTag(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
+      TAtlasBoardTagFilter.Apply(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
     end;
 end;
 
@@ -1262,8 +1230,9 @@ begin
       mAll.Down := True;
       mClick(mAll);
     end);
-  mBars.Add(cSearchItem, TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search.Parent]);
-  mBars.SetOnHide(cSearchItem,
+  mBars.Add(TAtlasBoardTagFilter.cSearchItem, TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField),
+    [AParts.Search.Parent]);
+  mBars.SetOnHide(TAtlasBoardTagFilter.cSearchItem,
     procedure
     begin
       mSearch.Text := '';
@@ -1432,34 +1401,6 @@ begin
   end;
 end;
 
-procedure TAtlasBoardFrame.UpdateView;
-var
-  mVisible: TArray<Integer>;
-begin
-  mVisible := VisibleCards;
-  FParts.View.SetData(FBoard.Snapshot, mVisible);
-  FParts.View.Visible := FBoard.HasSnapshot;
-  FParts.View.Relayout(ScrollWidth(FParts.Scroll));
-  if FBoard.HasSnapshot and (Length(mVisible) = 0) then
-  begin
-    if FBoard.OnlyMine and (Length(FBoard.Snapshot.Cards) > 0) then
-    begin
-      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmptyMine);
-    end
-    else
-    begin
-      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmpty);
-    end;
-    FParts.Empty.Visible := True;
-    FParts.Empty.Top := FParts.View.Top + FParts.View.Height + ScaleValue(cEmptyGap);
-  end
-  else if FBoard.HasSnapshot then
-  begin
-    FParts.Empty.Visible := False;
-  end;
-  FParts.Empty.Width := Max(ScrollWidth(FParts.Scroll), ScaleValue(cEmptyMinWidth));
-end;
-
 procedure TAtlasBoardFrame.ScrollResize(Sender: TObject);
 begin
   if FBoard.HasSnapshot then
@@ -1481,15 +1422,39 @@ begin
     FChoices.Fill(FBoard.Snapshot);
   end;
   SetStatus(AStatus);
-  UpdateView;
+  Rearrange;
 end;
 
 procedure TAtlasBoardFrame.Rearrange;
+var
+  mVisible: TArray<Integer>;
 begin
-  if FBoard.HasSnapshot then
+  if not FBoard.HasSnapshot then
   begin
-    UpdateView;
+    Exit;
   end;
+  mVisible := VisibleCards;
+  FParts.View.SetData(FBoard.Snapshot, mVisible);
+  FParts.View.Visible := True;
+  FParts.View.Relayout(ScrollWidth(FParts.Scroll));
+  if Length(mVisible) = 0 then
+  begin
+    if FBoard.OnlyMine and (Length(FBoard.Snapshot.Cards) > 0) then
+    begin
+      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmptyMine);
+    end
+    else
+    begin
+      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmpty);
+    end;
+    FParts.Empty.Visible := True;
+    FParts.Empty.Top := FParts.View.Top + FParts.View.Height + ScaleValue(cEmptyGap);
+  end
+  else
+  begin
+    FParts.Empty.Visible := False;
+  end;
+  FParts.Empty.Width := Max(ScrollWidth(FParts.Scroll), ScaleValue(cEmptyMinWidth));
 end;
 
 procedure TAtlasBoardFrame.ShowNotice(const AText: string);
@@ -1518,7 +1483,7 @@ begin
   begin
     FBoard.Snapshot.Cards[ACard].State := FBoard.Snapshot.Columns[AColumn].Values[0];
   end;
-  UpdateView;
+  Rearrange;
 end;
 
 procedure TAtlasBoardFrame.RevertMove(const AKey, AState: string);
@@ -1531,7 +1496,7 @@ begin
     Exit;
   end;
   FBoard.Snapshot.Cards[mCard].State := AState;
-  UpdateView;
+  Rearrange;
 end;
 
 procedure TAtlasBoardFrame.SetActiveKey(const AKey: string);
@@ -1556,10 +1521,7 @@ begin
   FBoard.OnlyMine := AValue;
   FParts.Mine.Down := AValue;
   FParts.All.Down := not AValue;
-  if FBoard.HasSnapshot then
-  begin
-    UpdateView;
-  end;
+  Rearrange;
 end;
 
 function TAtlasBoardFrame.VisibleCards: TArray<Integer>;
