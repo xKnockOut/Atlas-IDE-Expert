@@ -16,6 +16,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Setup lenkt es um, damit die globale settings.json des Benutzers nicht gilt.
+    /// </summary>
+    FAppData: string;
     function Path(const AName: string): string;
     function Run(const AArgs: TArray<string>): Integer;
     procedure WriteFile(const AName, AText: string);
@@ -111,12 +114,16 @@ begin
   ForceDirectories(FFolder);
   // Außerhalb des Repositorys: Die Ausgabedatei soll nicht als Änderung zählen.
   FOutput := FFolder + '-ergebnis.txt';
+  FAppData := RedirectAppData(FFolder + '-appdata');
 end;
 
 procedure TLinterAffectedTestsTests.TearDown;
 begin
+  RedirectAppData(FAppData);
+  FAppData := '';
   // Wie Shell.Linter.Tests: Der Leckmonitor misst den Saldo von Setup und TearDown.
   RemoveLinterRun(FFolder, FOutput);
+  RemoveFolder(FFolder + '-appdata');
   FFolder := '';
   FOutput := '';
 end;

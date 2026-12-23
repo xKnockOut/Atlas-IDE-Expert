@@ -3826,7 +3826,7 @@ uses
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame in '..\Packages\Atlas.IDE.VersionControl\Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame.pas' {AtlasCommitSplitFrame: TFrame},
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Session in '..\Packages\Atlas.IDE.VersionControl\Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Session.pas',
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session in '..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Session.pas',
-  Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame in '..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame.pas',
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame in '..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame.pas' {AtlasUnitCompareFrame: TFrame},
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Arrange in '..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Arrange.pas',
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Tree in '..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Tree.pas',
   Atlas.IDE.VersionControl.UnitCompare.Providers.Stands in '..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Providers.Stands.pas',

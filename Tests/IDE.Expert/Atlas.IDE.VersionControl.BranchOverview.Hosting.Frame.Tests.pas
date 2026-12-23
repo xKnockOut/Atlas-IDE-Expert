@@ -132,7 +132,8 @@ begin
   Assert.AreEqual('main', FFrame.List.Items[cMain].Caption);
   Assert.AreEqual('gleichwertig enthalten', FFrame.List.Items[cSquash].SubItems[cStateItem]);
   Assert.AreEqual('#44', FFrame.List.Items[cOpen].SubItems[cIssueItem]);
-  Assert.IsTrue(FFrame.StatusLabel.Caption.StartsWith('Kasse (Git) · 8 Branches'), FFrame.StatusLabel.Caption);
+  Assert.IsTrue(string(FFrame.StatusLabel.Caption).StartsWith('Kasse (Git) · 8 Branches'),
+    FFrame.StatusLabel.Caption);
 end;
 
 procedure TAtlasBranchOverviewFrameTests.NoticeReplacesList;
