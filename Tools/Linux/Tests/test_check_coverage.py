@@ -175,6 +175,19 @@ class CheckCoverageTests(unittest.TestCase):
                 rows = [line for line in f.read().splitlines() if line.startswith('| ') and '%' in line]
         self.assertEqual(rows, ['| A | 60.0 % | 80.0 % | Untergrenze anheben |'])
 
+    def test_area_is_found_in_any_spelling(self):
+        # Wie Tests-For.py und get_test_coverage: Groß-/Kleinschreibung egal, gemeldet wird die Schreibung der Liste.
+        with tempfile.TemporaryDirectory() as d:
+            path = self.canonical_baseline(d)
+            summary = os.path.join(d, 'summary.md')
+            units = units_file(d, [('A', 100, 80)])
+            self.assertEqual(cc.main(['x', units, path, '--area', 'a', '--summary', summary]), 0)
+            with open(summary, encoding='utf-8') as f:
+                self.assertIn('| A | 60.0 % | 80.0 % |', f.read())
+            self.assertEqual(cc.main(['x', units, path, '--update', '--area', 'a']), 0)
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(json.load(f)['areas']['A'], 80.0)
+
     def test_area_without_update_fails_below_its_floor(self):
         with tempfile.TemporaryDirectory() as d:
             path = self.canonical_baseline(d)

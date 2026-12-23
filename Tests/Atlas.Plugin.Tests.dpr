@@ -391,6 +391,7 @@ begin
   Randomize;
   // Protokoll der Absturzsicherung in einen eigenen Ordner, nicht in das atlas.log der installierten Atlas-Version.
   TAtlasGuard.RotatingLog.Folder := TPath.Combine(TPath.GetTempPath, 'AtlasPluginTests' + PathDelim + 'Logs');
+  Assert.IgnoreCaseDefault := False; // Zeichenketten streng vergleichen wie Atlas.Tests.dpr (#4046)
 {$IFDEF TESTINSIGHT}
   TestInsight.DUnitX.RunRegisteredTests;
 {$ELSE}

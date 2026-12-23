@@ -64,6 +64,7 @@ type
 
   /// <summary>Inhalt von CoverageBaseline.json.</summary>
   TTestCoverageBaseline = record
+    /// <summary>Punkte, um die ein Bereich unter seiner Untergrenze liegen darf (Messrauschen).</summary>
     Tolerance: Double;
     Total: Double;
     HasTotal: Boolean;
@@ -90,8 +91,6 @@ type
     /// (nach Name).</summary>
     class function Areas(const AUnits: TArray<TTestCoverageUnit>;
       const ABaseline: TTestCoverageBaseline): TArray<TTestCoverageArea>; static;
-    /// <summary>Gibt es Units im Bereich AArea (Groß-/Kleinschreibung egal)?</summary>
-    class function HasArea(const AUnits: TArray<TTestCoverageUnit>; const AArea: string): Boolean; static;
     /// <summary>Units des Bereichs AArea, schwächste zuerst.</summary>
     class function UnitsOfArea(const AUnits: TArray<TTestCoverageUnit>;
       const AArea: string): TArray<TTestCoverageUnit>; static;
@@ -101,8 +100,6 @@ type
       out AUnit: TTestCoverageUnit): Boolean; static;
     /// <summary>Aufsteigende Zeilen als Spannen: [120, 121, 122, 140] → "120-122, 140"; '' ohne Zeilen.</summary>
     class function Spans(const ALines: TArray<Integer>): string; static;
-    /// <summary>Zeilennummern als Texte (für Join).</summary>
-    class function LineTexts(const ALines: TArray<Integer>): TArray<string>; static;
     /// <summary>Fehlende Zeilen von AUnit je Routine aus ASymbols (Routinen und Methoden der implementation, ohne
     /// Include-Dateien): jede Zeile zählt zur innersten Routine; Zeilen außerhalb in einem Eintrag mit Name ''
     /// am Ende. Routinen ohne fehlende Zeile fehlen; sonst in Reihenfolge der Zeilen.</summary>
@@ -338,20 +335,6 @@ begin
   TArray.Sort<TTestCoverageArea>(Result, TComparer<TTestCoverageArea>.Construct(CompareAreas));
 end;
 
-class function TTestCoverage.HasArea(const AUnits: TArray<TTestCoverageUnit>; const AArea: string): Boolean;
-var
-  mUnit: TTestCoverageUnit;
-begin
-  for mUnit in AUnits do
-  begin
-    if SameText(mUnit.Area, AArea) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 function CompareUnits(const A, B: TTestCoverageUnit): Integer;
 begin
   if Abs(A.Percent - B.Percent) > 1E-9 then
@@ -427,17 +410,6 @@ begin
       Result := Result + '-' + IntToStr(ALines[mIndex]);
     end;
     Inc(mIndex);
-  end;
-end;
-
-class function TTestCoverage.LineTexts(const ALines: TArray<Integer>): TArray<string>;
-var
-  mIndex: Integer;
-begin
-  SetLength(Result, Length(ALines));
-  for mIndex := 0 to High(ALines) do
-  begin
-    Result[mIndex] := IntToStr(ALines[mIndex]);
   end;
 end;
 

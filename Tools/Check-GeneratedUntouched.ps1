@@ -16,6 +16,8 @@
     Ausnahme für Abgleiche mit main-merging: Label „erzeugte-dateien-ok“ am Pull Request (die CI setzt
     ALLOW_GENERATED=1).
 
+    Exit-Code 0: unverändert, 1: erzeugte Dateien geändert, 2: Vergleichsstand fehlt.
+
 .PARAMETER Base
     Vergleichsstand (Ziel des Pull Requests).
 .PARAMETER ListFiles
@@ -33,6 +35,13 @@ $Pure = @(& git ls-files -- @($Table.files | ForEach-Object { $_.path }))
 if ($ListFiles) { $Pure; exit 0 }
 if (-not $Base) { Write-Error '-Base fehlt'; exit 2 }
 if ($env:ALLOW_GENERATED -eq '1') { Write-Host 'Erzeugte Dateien: Ausnahme (Label erzeugte-dateien-ok).'; exit 0 }
+
+# Ohne den Stand liefern git diff und git show nichts, und alles gälte als unverändert.
+& git rev-parse --verify --quiet "$Base^{commit}" *> $null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "::error::Vergleichsstand '$Base' fehlt (git fetch origin <Branch>)."
+    exit 2
+}
 
 $Problems = [System.Collections.Generic.List[string]]::new()
 $Changed = @(& git diff --name-only $Base HEAD -- $Pure)
