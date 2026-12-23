@@ -33,8 +33,8 @@ type
     AtlasVersion: string;
     /// <summary>Version der IDE, z. B. Delphi 12.</summary>
     DelphiVersion: string;
-    /// <summary>Betroffene Funktion von Atlas (Absturz: letzte Funktion; Hänger: CurrentFeatureName); '' = ohne
-    /// Atlas bzw. unbekannt.</summary>
+    /// <summary>Betroffene Funktion von Atlas (Absturz: zuletzt fehlerhafte Funktion der Sitzung; Hänger:
+    /// CurrentFeatureName); '' = ohne Atlas bzw. unbekannt.</summary>
     Feature: string;
     /// <summary>Ursache in Kürze (Abschaltung: Grund; Compilerfehler: nur die Codes, z. B. F2084 URW1147).</summary>
     Detail: string;

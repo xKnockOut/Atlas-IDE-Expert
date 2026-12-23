@@ -54,6 +54,14 @@ begin
   end;
 end;
 
+/// <summary>Liegt die Erzeugungsstelle von AStack im Projekt? Sonst zeigt Site auf die erste Unit außerhalb der RTL,
+/// etwa eine der VCL oder einer Komponente.</summary>
+function HasOwnSite(const AStack: TAtlasRuntimeStack): Boolean;
+begin
+  Result := (AStack.Site >= 0) and (AStack.Site <= High(AStack.Frames)) and
+    (AStack.Frames[AStack.Site].FileName <> '');
+end;
+
 /// <summary>Leckgruppen mit Eintrag: die mit einer Erzeugungsstelle im Projekt, sonst die erste.</summary>
 function LeakStacks(const AReport: TAtlasRuntimeReport): TArray<Integer>;
 var
@@ -62,7 +70,7 @@ begin
   Result := nil;
   for mIndex := 0 to High(AReport.Stacks) do
   begin
-    if AReport.Stacks[mIndex].Site >= 0 then
+    if HasOwnSite(AReport.Stacks[mIndex]) then
     begin
       Result := Result + [mIndex];
     end;

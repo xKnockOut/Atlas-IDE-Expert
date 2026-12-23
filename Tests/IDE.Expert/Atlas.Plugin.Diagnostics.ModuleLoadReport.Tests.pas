@@ -77,6 +77,8 @@ begin
   // Modul | 60 s | Anzahl | Spitzen | seit Start | häufigster | teuerster
   Assert.Contains(mText,
     'Atlas.IDE.Analysis | 131.5 | 3 | 2 | 131.5 | UnitRelations.Refresh (2) | Problems.Paint (70.0)');
+  // Überschrift, Leerzeile, Spalten: Ohne Trennzeile darunter ist es in einem Issue keine Tabelle.
+  Assert.AreEqual('--- | --- | --- | --- | --- | --- | ---', mText.Split([sLineBreak])[3]);
 end;
 
 procedure TAtlasModuleLoadReportTests.TextSumsTheRestIntoOneLine;

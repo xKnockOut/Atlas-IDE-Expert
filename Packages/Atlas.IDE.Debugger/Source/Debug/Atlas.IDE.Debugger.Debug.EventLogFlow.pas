@@ -2,8 +2,8 @@
 /// <remarks>
 /// Entscheidungen des Ereignisprotokolls (#579) außerhalb von Einordnung und Ablage, ohne IDE prüfbar (#1967): welche
 /// Zeilen des Fensters der Notifier schon meldet, wann ein Logpunkt zusammengeführt wird, welches Symbol ein Eintrag
-/// meint, Zeit seit dem Start und Dateiname beim Speichern. Atlas.IDE.Debugger.Debug.Hosting.EventLog fragt IDE, Server
-/// und Fenster.</remarks>
+/// meint, Zeit seit dem Start, Dateiname beim Speichern und wann das Fenster gefüllt wird.
+/// Atlas.IDE.Debugger.Debug.Hosting.EventLog fragt IDE, Server und Fenster.</remarks>
 unit Atlas.IDE.Debugger.Debug.EventLogFlow;
 
 interface
@@ -16,6 +16,7 @@ uses
 
 type
   TAtlasLogpointStep = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasLogpointStep;
+  TAtlasEventLogRefresh = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventLogRefresh;
 
   TAtlasEventLogFlow = class
   public
@@ -37,6 +38,11 @@ type
     class function Elapsed(AStartTick, ANow: UInt64): Int64; static;
     /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
     class function SaveName(const AProject: string): string; static;
+    /// <summary>Nächster Schritt für das Fenster: Sind Einträge noch nicht gezeigt (ADirty), füllt ein sichtbares
+    /// Fenster (AVisible) sich gleich, ein verdecktes, sobald es zu sehen ist; ohne Fenster (AHasFrame) füllt erst das
+    /// Zeigen. Der Zeitgeber hält an, wenn weder das noch eine Sitzung oder ein Leser (ARunning) ihn braucht.
+    /// </summary>
+    class function RefreshStep(ADirty, AHasFrame, AVisible, ARunning: Boolean): TAtlasEventLogRefresh; static;
   end;
 
 implementation
@@ -118,6 +124,19 @@ end;
 class function TAtlasEventLogFlow.SaveName(const AProject: string): string;
 begin
   Result := ChangeFileExt(ExtractFileName(AProject), '') + '-events.txt';
+end;
+
+class function TAtlasEventLogFlow.RefreshStep(ADirty, AHasFrame, AVisible, ARunning: Boolean): TAtlasEventLogRefresh;
+begin
+  Result := TAtlasEventLogRefresh.Stop;
+  if ADirty and AHasFrame and AVisible then
+  begin
+    Result := TAtlasEventLogRefresh.Fill;
+  end
+  else if ARunning or (ADirty and AHasFrame) then
+  begin
+    Result := TAtlasEventLogRefresh.Wait;
+  end;
 end;
 
 end.

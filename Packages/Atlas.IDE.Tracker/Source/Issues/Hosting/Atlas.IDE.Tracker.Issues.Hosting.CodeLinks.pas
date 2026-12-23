@@ -242,7 +242,7 @@ end;
 /// <summary>issues.codeLinks an?</summary>
 function LinksOn: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesCodeLinks;
+  Result := TAtlasSettings.CurrentRef.IssuesCodeLinks;
 end;
 
 function TAtlasIdeCodeLinks.Mentions: IAtlasIssueMentions;
@@ -258,7 +258,8 @@ function TAtlasIdeCodeLinks.Active: Boolean;
 begin
   Result := (FIndex >= 0) and Assigned(FHooks.Target) and (FHooks.Rules <> nil) and
     not TAtlasGuard.Disabled(TAtlasFeature.IssueLinks);
-  Result := Result and TAtlasSettings.Current.Enabled and (LinksOn or (Mentions <> nil));
+  // Fragt der Editor je gezeichneter Zeile: ohne Kopie aller Einstellungen.
+  Result := Result and TAtlasSettings.CurrentRef.Enabled and (LinksOn or (Mentions <> nil));
 end;
 
 function TAtlasIdeCodeLinks.Shown: Boolean;

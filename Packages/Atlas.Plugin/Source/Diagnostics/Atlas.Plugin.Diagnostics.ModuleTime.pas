@@ -86,6 +86,7 @@ type
     FNestedUs: Int64;
     /// <summary>Zählt jeden Neubeginn der Messung.</summary>
     FGeneration: Integer;
+    FVersion: Integer;
     /// <summary>Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.</summary>
     function SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
     /// <summary>Läuft gerade ein Eintrag des Moduls von ASpot?</summary>
@@ -126,6 +127,8 @@ type
     procedure Reset;
     /// <summary>Stand je Modul zur Zeit der Uhr.</summary>
     function Snapshot: TAtlasModuleLoadSnapshot;
+    /// <summary>Steigt mit jeder Änderung des Stands (Eintrag, Neubeginn, abgemeldetes Modul).</summary>
+    property Version: Integer read FVersion;
     /// <summary>Messung an; nach dem Anlegen an.</summary>
     property Enabled: Boolean read GetEnabled write SetEnabled;
   end;
@@ -166,6 +169,8 @@ type
     class procedure Reset; static;
     /// <summary>Stand je Modul; leer bei ausgeschalteter Messung.</summary>
     class function Snapshot: TAtlasModuleLoadSnapshot; static;
+    /// <summary>Steigt mit jeder Änderung des Stands; 0 bei ausgeschalteter Messung.</summary>
+    class function Version: Integer; static;
     /// <summary>Messung an (diagnostics.mainThreadByModule); vor den Einstellungen aus.</summary>
     class property Enabled: Boolean read GetEnabled write SetEnabled;
     /// <summary>Meldet jemand auch Kontextmenüs und Verschieben über ModalBegin (der Hook des Diagnosemodus)?</summary>
@@ -333,6 +338,7 @@ begin
   if ATick.Spot <> nil then
   begin
     FLoad.Add(ATick.Spot.Module, ATick.Spot.Entry, mStop, mSpent - FNestedUs);
+    Inc(FVersion);
   end;
   FRunning := ATick.OuterSpot;
   FNestedUs := ATick.OuterNestedUs + mSpent;
@@ -365,6 +371,7 @@ begin
   begin
     FLoad.CloseModule(FNameOf(AHandle));
     DropSpots(AHandle);
+    Inc(FVersion);
   end;
 end;
 
@@ -410,6 +417,7 @@ begin
   end;
   FNestedUs := 0;
   Inc(FGeneration);
+  Inc(FVersion);
 end;
 
 function TAtlasModuleClock.Snapshot: TAtlasModuleLoadSnapshot;
@@ -534,6 +542,15 @@ begin
   begin
     Result := FShared.Snapshot;
     Result.MenusCounted := not FMenusExcluded;
+  end;
+end;
+
+class function TAtlasModuleTime.Version: Integer;
+begin
+  Result := 0;
+  if Enabled then
+  begin
+    Result := FShared.Version;
   end;
 end;
 

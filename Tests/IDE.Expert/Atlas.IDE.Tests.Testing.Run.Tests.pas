@@ -63,6 +63,9 @@ type
     /// <summary>Stand des Codes: Beginn des Builds vor dem Lauf, sonst die Zeit der EXE; ohne beides 0.</summary>
     [Test]
     procedure BuiltUtcPrefersTheBuild;
+    /// <summary>Der Rest eines geteilten Laufs startet dieselbe EXE mit demselben Stand des Codes.</summary>
+    [Test]
+    procedure WithTestsKeepsProgramAndBuild;
   end;
 
 implementation
@@ -711,6 +714,27 @@ begin
   Assert.IsTrue(mTarget.BuiltUtc > EncodeDate(2020, 1, 1), 'Zeit der EXE');
   mTarget.BuildUtc := cBuild;
   Assert.AreEqual(cBuild, Double(mTarget.BuiltUtc), 0.0001, 'gebaut');
+end;
+
+procedure TAtlasTestRunTests.WithTestsKeepsProgramAndBuild;
+const
+  cBuild = 46000.5;
+var
+  mTarget, mRest: TAtlasTestTarget;
+begin
+  mTarget := Default(TAtlasTestTarget);
+  mTarget.Project := 'C:\P\Tests.dproj';
+  mTarget.Executable := 'C:\P\Win64\Tests.exe';
+  mTarget.Tests := TArray<string>.Create('U.TFoo.Rot');
+  mTarget.Silent := True;
+  mTarget.BuildUtc := cBuild;
+  mRest := mTarget.WithTests(TArray<string>.Create('U.TBar', 'U.TFoo.Eins'));
+  Assert.AreEqual('U.TBar,U.TFoo.Eins', string.Join(',', mRest.Tests));
+  Assert.AreEqual(mTarget.Project, mRest.Project);
+  Assert.AreEqual(mTarget.Executable, mRest.Executable);
+  Assert.IsTrue(mRest.Silent);
+  Assert.AreEqual(cBuild, Double(mRest.BuiltUtc), 0.0001, 'Beginn des Builds, nicht die Zeit der EXE');
+  Assert.AreEqual(1, Integer(Length(mTarget.Tests)), 'das erste Ziel bleibt');
 end;
 
 initialization

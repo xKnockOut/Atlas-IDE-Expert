@@ -32,7 +32,7 @@ type
     procedure RestMsNeverNegative;
     [Test]
     procedure OutcomeOfIgnoresCase;
-    /// <summary>Kein Array: Invalid; leer: NotFound; erstes Element kein Objekt: Invalid.</summary>
+    /// <summary>Kein Array: Invalid; leer: NoBuild; erstes Element kein Objekt: Invalid.</summary>
     [Test]
     procedure FirstItemOfList;
     [Test]
@@ -81,6 +81,7 @@ begin
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, TAtlasCiReports.ErrorOfStatus(401));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, TAtlasCiReports.ErrorOfStatus(403));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, TAtlasCiReports.ErrorOfStatus(404));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.RateLimited, TAtlasCiReports.ErrorOfStatus(429));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Server, TAtlasCiReports.ErrorOfStatus(500));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Server, TAtlasCiReports.ErrorOfStatus(302));
 end;
@@ -131,6 +132,14 @@ begin
   Assert.IsFalse(TAtlasCiReports.GetJson(mKeep, 'https://ci/missing', 1000, mText, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
   Assert.AreEqual('', mText);
+  // GitHub meldet ein erschöpftes Limit auch mit 403: Die Anmeldung ist nicht abgelehnt.
+  mTransport.Answer('https://ci/limit', 403, '{"message": "API rate limit exceeded"}');
+  mTransport.Answer('https://ci/forbidden', 403, '{"message": "Forbidden"}');
+  Assert.IsFalse(TAtlasCiReports.GetJson(mKeep, 'https://ci/limit', 1000, mText, mError));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.RateLimited, mError);
+  Assert.AreEqual('', mText);
+  Assert.IsFalse(TAtlasCiReports.GetJson(mKeep, 'https://ci/forbidden', 1000, mText, mError));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mError);
   mTransport.FailWith(TAtlasCiFetchError.Timeout);
   Assert.IsFalse(TAtlasCiReports.GetJson(mKeep, 'https://ci/ok', 1000, mText, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Timeout, mError);
@@ -167,7 +176,7 @@ begin
   mList := TJsonRead.ParseArray('[]');
   try
     Assert.IsFalse(TAtlasCiReports.FirstItem(mList, mItem, mError));
-    Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+    Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
   finally
     mList.Free;
   end;

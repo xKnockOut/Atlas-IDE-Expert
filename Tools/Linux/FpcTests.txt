@@ -320,6 +320,7 @@ Atlas.IDE.Tracker.Issues.MentionProgress.Tests
 Atlas.IDE.Tracker.Issues.MentionLoad.Tests
 Atlas.IDE.Tracker.Issues.MentionList.Tests
 Atlas.IDE.Tracker.Issues.IdeMentions.Tests
+Atlas.IDE.Tracker.Issues.IdeMentions.Fetched.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryInfo.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.IdeUnitCounts.Tests
@@ -2480,6 +2481,7 @@ Atlas.IDE.Tests.Testing.BreakingRevert.Tests
 Atlas.IDE.Tests.Testing.BreakingProgress.Tests
 Atlas.IDE.Tests.Testing.BreakingRun.Tests
 Atlas.IDE.Tests.Testing.BreakingCommit.Tests
+Atlas.IDE.Tests.Testing.CaseMatch.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
 Atlas.IDE.Tests.Testing.TestCatalog.Tests
 Atlas.IDE.Tests.Testing.Contract.PickTests.Tests
@@ -2862,6 +2864,8 @@ Atlas.IDE.Assistants.Access.Inbox.Tests
 Atlas.IDE.Base.Core.Projects.Recording.Tests
 Atlas.IDE.Base.Core.Projects.VcsQueries.Tests
 Atlas.IDE.Bookmarks.Marks.NoteReminderService.Tests
+Atlas.IDE.Bookmarks.Marks.NoteService.Tests
+Atlas.IDE.Bookmarks.Shell.NoteChecks.Tests
 Atlas.IDE.Bookmarks.Marks.NoteStore.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.Tests
 Atlas.IDE.Bookmarks.Marks.NoteList.Tests

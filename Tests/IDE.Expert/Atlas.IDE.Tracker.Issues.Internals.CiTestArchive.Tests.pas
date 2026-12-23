@@ -39,6 +39,13 @@ type
     /// <summary>Das Verzeichnis nennt eine zu kleine Größe: Entpackt wird nicht mehr als angegeben.</summary>
     [Test]
     procedure ReadsNoMoreThanDeclared;
+    /// <summary>Der NUnit-Bericht von DUnitX nennt nur „Methode“: Die Fixture kommt dazu, sonst hieße jede gleich.
+    /// </summary>
+    [Test]
+    procedure NamesFailuresWithFixture;
+    /// <summary>Ungültiges UTF-8 hinter einer BOM (Umlaut in ANSI): keine Ausnahme, der Build gilt weiter.</summary>
+    [Test]
+    procedure InvalidUtf8DoesNotRaise;
   end;
 
 implementation
@@ -178,6 +185,45 @@ begin
   mBuild := TAtlasCiBuild.Empty;
   Assert.IsFalse(TAtlasCiTestArchive.Read([WithDeclaredSize(mZip, 40)], mBuild), 'abgeschnitten ist kein Bericht');
   Assert.IsFalse(mBuild.TestsKnown);
+end;
+
+procedure TAtlasCiTestArchiveTests.NamesFailuresWithFixture;
+const
+  cCase = '<test-case name="%s" result="%s"><failure><message>x</message></failure></test-case>';
+  cFixture = '<test-suite type="Fixture" name="%s"><results>%s</results></test-suite>';
+var
+  mBuild: TAtlasCiBuild;
+  mReport: string;
+begin
+  mReport := '<test-results><test-suite type="Namespace" name="Kasse"><results>' +
+    Format(cFixture, ['TKundeTests', Format(cCase, ['Speichern', 'Failure'])]) +
+    Format(cFixture, ['TArtikelTests', Format(cCase, ['Speichern', 'Error']) +
+    Format(cCase, ['Mal(1.5, 2)', 'Failure'])]) +
+    Format(cFixture, ['TVoll', Format(cCase, ['Kasse.Tests.TVoll.Laden', 'Failure'])]) +
+    '</results></test-suite></test-results>';
+  mBuild := TAtlasCiBuild.Empty;
+  Assert.IsTrue(TAtlasCiTestArchive.Read([TTestCiArchive.Zip(['dunitx-results.xml'], [mReport])], mBuild));
+  Assert.AreEqual(4, Integer(Length(mBuild.Failures)));
+  Assert.AreEqual('TKundeTests.Speichern', mBuild.Failures[0].Test);
+  Assert.AreEqual('TArtikelTests.Speichern', mBuild.Failures[1].Test);
+  Assert.AreEqual('TArtikelTests.Mal(1.5, 2)', mBuild.Failures[2].Test);
+  Assert.AreEqual('Kasse.Tests.TVoll.Laden', mBuild.Failures[3].Test, 'voller Name bleibt');
+end;
+
+procedure TAtlasCiTestArchiveTests.InvalidUtf8DoesNotRaise;
+var
+  mBuild: TAtlasCiBuild;
+  mReport: TBytes;
+  mRead: Boolean;
+begin
+  // BOM, gültiger Anfang, dann ein ü in ANSI ($FC): Delphi wirft beim Dekodieren, FPC ersetzt das Zeichen.
+  mReport := TBytes.Create($EF, $BB, $BF) + TEncoding.UTF8.GetBytes(TTestCiArchive.cJUnit + '<!--') +
+    TBytes.Create($FC) + TEncoding.UTF8.GetBytes('-->');
+  mBuild := TAtlasCiBuild.Empty;
+  mBuild.Number := 7;
+  mRead := TAtlasCiTestArchive.Read([TTestCiArchive.ZipBytes(['junit.xml'], [mReport])], mBuild);
+  Assert.AreEqual(mRead, mBuild.TestsKnown);
+  Assert.AreEqual(7, mBuild.Number);
 end;
 
 initialization

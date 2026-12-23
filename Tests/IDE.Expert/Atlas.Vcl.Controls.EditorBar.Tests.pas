@@ -30,6 +30,10 @@ type
     procedure ClickOnReleaseSurvivesMouseLeave;
     [Test]
     procedure HoverSetsHotAndHint;
+    /// <summary>Außerhalb der Teile gilt der Tooltip der Leiste: beim Betreten und nach dem Verlassen eines Teils.
+    /// </summary>
+    [Test]
+    procedure HintOutsidePartsIsTheOneOfTheBar;
     [Test]
     procedure ContextMenuStaysInBar;
     [Test]
@@ -58,6 +62,8 @@ type
     function KeyboardMenuPoint: TPoint; override;
   public
     Clicks: TArray<Integer>;
+    /// <summary>Tooltip außerhalb der Teile.</summary>
+    BarHint: string;
     MenuPart: Integer;
     MenuCount: Integer;
     function HotPart: Integer;
@@ -91,7 +97,7 @@ function TProbeBar.PartHint(APart: Integer): string;
 begin
   if APart = cPartNone then
   begin
-    Result := '';
+    Result := BarHint;
   end
   else
   begin
@@ -218,6 +224,21 @@ begin
   Assert.AreEqual(Integer(crHandPoint), Integer(FBar.Cursor));
   FBar.Perform(CM_MOUSELEAVE, 0, 0);
   Assert.AreEqual(TAtlasEditorBar.cPartNone, Probe(FBar).HotPart, 'Verlassen löscht die Hervorhebung');
+end;
+
+procedure TAtlasEditorBarTests.HintOutsidePartsIsTheOneOfTheBar;
+begin
+  Probe(FBar).BarHint := 'ganzer Text';
+  FBar.Perform(CM_MOUSEENTER, 0, 0);
+  Assert.AreEqual('ganzer Text', FBar.Hint, 'beim Betreten');
+  FBar.Perform(WM_MOUSEMOVE, 0, MousePoint(FBar.ClientWidth - 5, 5));
+  Assert.AreEqual('Teil 1', FBar.Hint);
+  FBar.Perform(CM_MOUSELEAVE, 0, 0);
+  Assert.AreEqual('ganzer Text', FBar.Hint, 'nach dem Verlassen von einem Teil aus');
+  // Ein Steuerelement in der Leiste meldet ihr sein Betreten auch; der Teil unter der Maus behält seinen Tooltip.
+  FBar.Perform(WM_MOUSEMOVE, 0, MousePoint(FBar.ClientWidth - 5, 5));
+  FBar.Perform(CM_MOUSEENTER, 0, 0);
+  Assert.AreEqual('Teil 1', FBar.Hint);
 end;
 
 procedure TAtlasEditorBarTests.ContextMenuStaysInBar;

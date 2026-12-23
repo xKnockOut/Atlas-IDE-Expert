@@ -211,6 +211,7 @@ type
     function GroupProjects: TArray<string>;
     function ProjectContains(const AProject, AFileName: string): Boolean;
     function ModuleFiles(const AProject: string): TArray<string>;
+    function UnsavedFiles: TArray<string>;
     function ProjectInfo(const AProject: string; out AInfo: TAtlasTestProjectInfo): Boolean;
     function ReadOption(const AProject, AConfiguration, AOption: string; out AValue: string): Boolean;
     procedure WriteOption(const AProject, AConfiguration, AOption, AValue: string);
@@ -302,6 +303,11 @@ begin
 end;
 
 function TAtlasTestsNoIde.ModuleFiles(const AProject: string): TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TAtlasTestsNoIde.UnsavedFiles: TArray<string>;
 begin
   Result := nil;
 end;

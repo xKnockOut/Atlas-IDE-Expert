@@ -37,6 +37,12 @@ type
     /// <summary>Antwort des Servers, Issues und Permalink ergeben das Buch.</summary>
     [Test]
     procedure BuildAnswersPerUnit;
+    /// <summary>Nennt ein Issue nur die Klasse, gilt sie trotzdem nur für die Datei des Projekts.</summary>
+    [Test]
+    procedure ClassAloneBindsToProjectFile;
+    /// <summary>Verschachtelte Klassen und ihre Methoden: Marke am Kopf und Sprung dorthin.</summary>
+    [Test]
+    procedure NestedClassesAreMarked;
     /// <summary>Unlesbare Antwort: kein Buch, nicht vollständig.</summary>
     [Test]
     procedure BuildWithoutAnswer;
@@ -56,11 +62,24 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.Mentions,
   Atlas.IDE.Tracker.Issues.MentionLoad,
+  Atlas.IDE.Tracker.Issues.MentionList,
+  Atlas.IDE.Tracker.Issues.MentionStore,
   Atlas.IDE.Tracker.Issues.Providers.GitHub;
 
 const
   /// <summary>Erste Seite der offenen Issues.</summary>
   cPage = 'https://api.github.com/repos/beispiel/shop/issues?state=open&per_page=100&page=1';
+
+  /// <summary>Zeitpunkt des Abrufs in den Tests von Build: 22.12.2026 06:00 (UTC).</summary>
+  cFetched = 46378.25;
+
+/// <summary>Stand der Issues AIssues, geholt zu cFetched.</summary>
+function Issues(const AIssues: TArray<TAtlasIssueText>): TAtlasOpenIssues;
+begin
+  Result := TAtlasOpenIssues.Empty;
+  Result.Fetched := cFetched;
+  Result.Issues := AIssues;
+end;
 
 /// <summary>Stand einer Datei bei jedem Commit: Zeile 2 liegt in TKasse.Buchen.</summary>
 function OldText(const AFileName, ACommit: string; out AText: string): Boolean;
@@ -126,22 +145,61 @@ var
   mBook: IAtlasMentionBook;
   mComplete: Boolean;
 begin
-  mBook := TAtlasMentionLoad.Build([
+  mBook := TAtlasMentionLoad.Build(Issues([
     TAtlasIssueText.Create('#7', 'Buchen', 'TKasse.Buchen'),
-    TAtlasIssueText.Create('#8', 'Verweis', '/blob/ab12cd3/Shop.Kasse.pas#L2-L2')],
+    TAtlasIssueText.Create('#8', 'Verweis', '/blob/ab12cd3/Shop.Kasse.pas#L2-L2')]),
     '{"complete":true,"units":[{"name":"Shop.Kasse","file":"C:/P/Shop.Kasse.pas"}],' +
     '"symbols":[{"name":"TKasse.Buchen","unit":"Shop.Kasse"}]}', OldText, mComplete);
   Assert.IsTrue(mComplete);
+  Assert.AreEqual(Double(cFetched), Double(mBook.Fetched), 'Zeitpunkt des Abrufs');
   Assert.AreEqual('#7,#8', string.Join(',', mBook.KeysOf('Shop.Kasse')));
   Assert.AreEqual('#7,#8', string.Join(',', mBook.KeysAt('Shop.Kasse', 'procedure TKasse.Buchen;',
     TAtlasMentionPrecision.Symbol)));
+end;
+
+procedure TAtlasMentionLoadTests.ClassAloneBindsToProjectFile;
+var
+  mBook: IAtlasMentionBook;
+  mComplete: Boolean;
+begin
+  mBook := TAtlasMentionLoad.Build(Issues([TAtlasIssueText.Create('#7', 'TKasse rundet falsch', '')]),
+    '{"complete":true,"units":[],"symbols":[{"name":"TKasse","unit":"Shop.Kasse","file":"C:/P/Shop.Kasse.pas",' +
+    '"kind":"type"}]}', nil, mComplete);
+  Assert.AreEqual('Shop.Kasse', mBook.UnitOf('C:\P\Shop.Kasse.pas'));
+  Assert.AreEqual('', mBook.UnitOf('D:\Fremd\Shop.Kasse.pas'), 'gleicher Name an anderer Stelle');
+  Assert.AreEqual('#7', string.Join(',', mBook.KeysOf('Shop.Kasse')));
+end;
+
+procedure TAtlasMentionLoadTests.NestedClassesAreMarked;
+const
+  cAnswer = '{"complete":true,"units":[],"symbols":[' +
+    '{"name":"TOuter.TInner","unit":"Shop.Kasse","file":"","kind":"type"},' +
+    '{"name":"TOuter.TInner.Run","unit":"Shop.Kasse","file":"","kind":"method"},' +
+    '{"name":"TOuter","unit":"Shop.Kasse","file":"","kind":"type"}]}';
+  cText = 'unit Shop.Kasse;'#13#10'type'#13#10'  TOuter = class'#13#10'    TInner = class'#13#10 +
+    'procedure TOuter.TInner.Run;';
+var
+  mBook: IAtlasMentionBook;
+  mComplete: Boolean;
+begin
+  mBook := TAtlasMentionLoad.Build(Issues([TAtlasIssueText.Create('#7', 'TOuter.TInner.Run', ''),
+    TAtlasIssueText.Create('#8', 'TOuter.TInner', ''), TAtlasIssueText.Create('#9', 'TOuter.TInner.Fehlt', '')]),
+    cAnswer, nil, mComplete);
+  Assert.AreEqual('#7', string.Join(',', mBook.KeysAt('Shop.Kasse', 'procedure TOuter.TInner.Run;',
+    TAtlasMentionPrecision.Symbol)));
+  Assert.AreEqual('#8,#9', string.Join(',', mBook.KeysAt('Shop.Kasse', '    TInner = class',
+    TAtlasMentionPrecision.Symbol)));
+  Assert.AreEqual('', string.Join(',', mBook.KeysAt('Shop.Kasse', '  TOuter = class',
+    TAtlasMentionPrecision.Symbol)));
+  Assert.AreEqual(5, TAtlasMentionLists.LineOf(cText, mBook.PlacesOf('Shop.Kasse', '#7')[0]));
+  Assert.AreEqual(4, TAtlasMentionLists.LineOf(cText, mBook.PlacesOf('Shop.Kasse', '#8')[0]));
 end;
 
 procedure TAtlasMentionLoadTests.BuildWithoutAnswer;
 var
   mComplete: Boolean;
 begin
-  Assert.IsNull(TAtlasMentionLoad.Build(nil, '', nil, mComplete));
+  Assert.IsNull(TAtlasMentionLoad.Build(TAtlasOpenIssues.Empty, '', nil, mComplete));
   Assert.IsFalse(mComplete);
 end;
 
@@ -174,8 +232,8 @@ begin
     mIssues[mIndex] := TAtlasIssueMentions.Extract(mIssues[mIndex]);
   end;
   Assert.IsTrue(Length(TAtlasIssueMentions.Candidates(mIssues)) > 0);
-  mBook := TAtlasMentionLoad.Build(mIssues, '{"complete":true,"units":[{"name":"Shop.Kasse","file":""}],"symbols":[' +
-    '{"name":"TKasse","unit":"Shop.Kasse"}]}', nil, mComplete);
+  mBook := TAtlasMentionLoad.Build(Issues(mIssues), '{"complete":true,"units":[{"name":"Shop.Kasse","file":""}],' +
+    '"symbols":[{"name":"TKasse","unit":"Shop.Kasse"}]}', nil, mComplete);
   mWatch.Stop;
   Assert.AreEqual(cIssues, Integer(Length(mBook.KeysOf('Shop.Kasse'))));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 3000, 'Dauer ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');

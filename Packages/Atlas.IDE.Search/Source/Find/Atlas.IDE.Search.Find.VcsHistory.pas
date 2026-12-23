@@ -48,6 +48,7 @@ uses
   System.RegularExpressions,
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   Atlas.Text.Json,
+  Atlas.Text.Timestamps,
   Atlas.IDE.Search.Find.Scopes;
 
 const
@@ -113,6 +114,19 @@ begin
   end;
 end;
 
+/// <summary>Tag des Zeitpunkts AText (ISO 8601, vom Server in UTC) in Ortszeit, wie in den übrigen Listen; Unlesbares
+/// bleibt Text.</summary>
+function LocalDay(const AText: string): string;
+var
+  mStamp: TDateTime;
+begin
+  Result := Copy(AText, 1, cDateLength);
+  if (Length(AText) > cDateLength) and TTextTimestamp.TryParseIso(AText, False, mStamp) then
+  begin
+    Result := FormatDateTime('yyyy"-"mm"-"dd', mStamp);
+  end;
+end;
+
 function CommitsOf(AAnswer: TJSONObject): TArray<TAtlasVcsHistoryCommit>;
 var
   mItems: TArray<TJSONObject>;
@@ -124,7 +138,7 @@ begin
   for mIndex := 0 to High(mItems) do
   begin
     Result[mIndex].Revision := TJsonRead.Text(mItems[mIndex], 'revision');
-    Result[mIndex].Date := Copy(TJsonRead.Text(mItems[mIndex], 'date'), 1, cDateLength);
+    Result[mIndex].Date := LocalDay(TJsonRead.Text(mItems[mIndex], 'date'));
     Result[mIndex].Author := TJsonRead.Text(mItems[mIndex], 'author');
     Result[mIndex].Summary := TJsonRead.Text(mItems[mIndex], 'summary');
     Result[mIndex].Added := TJsonRead.Int(mItems[mIndex], 'added');

@@ -60,6 +60,15 @@ type
     /// <summary>Beendet der Server den Lauf, bleibt es beim Abbruch.</summary>
     [Test]
     procedure CancelledGitStaysCancelled;
+    /// <summary>Will niemand mehr die Antwort, startet git nicht mehr.</summary>
+    [Test]
+    procedure UnwantedChangesStartNothingMore;
+    /// <summary>Je Name zuerst der Zweig von origin, dann der lokale; nur vorhandene.</summary>
+    [Test]
+    procedure GitFindsTheFirstExistingBranch;
+    /// <summary>subst-Laufwerk: RepoRoot nennt git, CopyRoot bleibt der gefundene Ordner.</summary>
+    [Test]
+    procedure CopyRootStaysTheFoundFolder;
     [Test]
     procedure GitWithoutMergeBaseRaises;
     [Test]
@@ -577,6 +586,86 @@ begin
       begin
         mChanges.Load('main', False, False, False, False);
       end, ECompilerCancelled);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.UnwantedChangesStartNothingMore;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mAccess: TCoreVcsAccess;
+  mCopy: TAtlasVcsWorkingCopy;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mAccess := AccessOf(mKeep);
+  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
+  mAccess.Cancelled :=
+    function: Boolean
+    begin
+      // Abgebrochen, während der erste Aufruf läuft.
+      Result := mProcess.Calls.Count > 0;
+    end;
+  mCopy.Kind := TAtlasVcsKind.Git;
+  mCopy.Root := FFolder;
+  mChanges := TGitChanges.Create(mAccess, FFolder, mCopy, '', 60000);
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        mChanges.Load('main', True, False, True, True);
+      end, ECompilerCancelled);
+    Assert.AreEqual(1, Integer(mProcess.Calls.Count));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.GitFindsTheFirstExistingBranch;
+const
+  cAsk = cGitPrefix + 'for-each-ref --format=%(refname) refs/remotes/origin/main refs/heads/main ' +
+    'refs/remotes/origin/master refs/heads/master';
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
+  try
+    Assert.AreEqual('', mChanges.ExistingBranch(['main', 'master']));
+    Assert.AreEqual('git ' + cAsk, mProcess.Calls[0]);
+    mProcess.Answer(cAsk, ['refs/heads/master']);
+    Assert.AreEqual('master', mChanges.ExistingBranch(['main', 'master']));
+    mProcess.Answer(cAsk, ['refs/heads/main', 'refs/heads/master', 'refs/remotes/origin/main']);
+    Assert.AreEqual('origin/main', mChanges.ExistingBranch(['main', 'master']));
+    // git nennt auch Refs unter dem Namen; sie sind ein anderer Zweig.
+    mProcess.Answer(cAsk, ['refs/heads/main/alt']);
+    Assert.AreEqual('', mChanges.ExistingBranch(['main', 'master']));
+    Assert.AreEqual('', mChanges.ExistingBranch(nil));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.CopyRootStaysTheFoundFolder;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', ['D:/Quellen/Projekt']);
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
+  try
+    mChanges.Load('main', False, False, False, False);
+    Assert.AreEqual(StringReplace('D:/Quellen/Projekt', '/', PathDelim, [rfReplaceAll]), mChanges.RepoRoot);
+    Assert.AreEqual(FFolder, mChanges.CopyRoot);
   finally
     mChanges.Free;
   end;

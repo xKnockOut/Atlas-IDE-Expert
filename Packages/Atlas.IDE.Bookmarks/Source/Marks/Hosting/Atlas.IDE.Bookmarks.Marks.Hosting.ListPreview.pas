@@ -9,8 +9,11 @@
 /// bei Esc und bei jedem Klick in die Liste verschwindet der Tooltip. Die
 /// Quelle wird je Zeile höchstens einmal gefragt; Scrollen ist nicht gebremst,
 /// weil erst die ruhende Maus etwas auslöst. Die Vorschau hängt sich an
-/// OnMouseMove, OnMouseDown und OnKeyDown der Liste und ruft deren bisherige
-/// Ereignisse weiter; sie gehört der Liste. Nur im Hauptthread.</remarks>
+/// OnMouseMove, OnMouseDown, OnKeyDown und OnInfoTip der Liste und ruft deren
+/// bisherige Ereignisse weiter; sie gehört der Liste. Der Hinweis der Liste
+/// (OnInfoTip) erschiene fast zugleich an derselben Stelle: Hat die Zeile eine
+/// Vorschau, steht sein Text unter deren Titel, und der Hinweis bleibt aus.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview;
 
 interface
@@ -46,7 +49,13 @@ type
     FTip: TAtlasTitledTip;
     FTimer: TTimer;
     FIndex: Integer;
+    /// <summary>Für die gemerkte Zeile hat ShowPreview den Tooltip schon gezeigt bzw. darauf verzichtet.</summary>
+    FTried: Boolean;
+    /// <summary>Die Quelle ist zur gemerkten Zeile gefragt; ihre Antwort steht in FTitle und FCode.</summary>
     FAsked: Boolean;
+    FTitle: string;
+    /// <summary>Codeausschnitt der gemerkten Zeile; leer ohne Vorschau.</summary>
+    FCode: TAtlasCodeSnippet;
     FSince: UInt64;
     FItemRect: TRect;
     FCursorAt: TFunc<TPoint>;
@@ -54,6 +63,7 @@ type
     FMouseMove: TMouseMoveEvent;
     FMouseDown: TMouseEvent;
     FKeyDown: TKeyEvent;
+    FInfoTip: TLVInfoTipEvent;
     /// <summary>Maus über der Liste: reicht das Ereignis weiter und merkt die Zeile unter dem Mauszeiger.</summary>
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     /// <summary>Klick in die Liste: versteckt den Tooltip und reicht das Ereignis weiter.</summary>
@@ -61,12 +71,17 @@ type
     /// <summary>Taste in der Liste: Esc versteckt nur den Tooltip, sonst verstecken und das Ereignis
     /// weiterreichen.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Hinweis einer Zeile: leer, wenn die Vorschau ihn mitzeigt.</summary>
+    procedure ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
+    /// <summary>Hat die gemerkte Zeile eine Vorschau? Fragt die Quelle beim ersten Mal.</summary>
+    function HasPreview: Boolean;
+    /// <summary>Hinweis der Liste zur gemerkten Zeile; '' ohne.</summary>
+    function HintText: string;
     /// <summary>Takt des Zeitgebers: prüft abgesichert, ob der Tooltip erscheinen oder verschwinden soll.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>True, wenn APoint auf der gemerkten Zeile oder dem sichtbaren Tooltip liegt.</summary>
     function Stays(const APoint: TPoint): Boolean;
-    /// <summary>Fragt die Quelle nach Titel und Codeausschnitt der Zeile und zeigt sie unter der Zeile; leer zeigt
-    /// nichts.</summary>
+    /// <summary>Zeigt Titel, Hinweis und Codeausschnitt der Zeile unter ihr; ohne Vorschau nichts.</summary>
     procedure ShowPreview;
   public
     /// <summary>Hängt sich an AList (gehört ihr); ASource liefert die Vorschau einer Zeile.</summary>
@@ -118,9 +133,11 @@ begin
   FMouseMove := FList.OnMouseMove;
   FMouseDown := FList.OnMouseDown;
   FKeyDown := FList.OnKeyDown;
+  FInfoTip := FList.OnInfoTip;
   FList.OnMouseMove := ListMouseMove;
   FList.OnMouseDown := ListMouseDown;
   FList.OnKeyDown := ListKeyDown;
+  FList.OnInfoTip := ListInfoTip;
 end;
 
 destructor TAtlasListPreview.Destroy;
@@ -134,6 +151,7 @@ begin
     FList.OnMouseMove := FMouseMove;
     FList.OnMouseDown := FMouseDown;
     FList.OnKeyDown := FKeyDown;
+    FList.OnInfoTip := FInfoTip;
   end;
   FTip.Free;
   inherited Destroy;
@@ -185,6 +203,40 @@ begin
   end;
 end;
 
+procedure TAtlasListPreview.ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
+begin
+  if Assigned(FInfoTip) then
+  begin
+    FInfoTip(Sender, Item, InfoTip);
+  end;
+  if (Item.Index = FIndex) and HasPreview then
+  begin
+    InfoTip := '';
+  end;
+end;
+
+function TAtlasListPreview.HasPreview: Boolean;
+begin
+  if not FAsked then
+  begin
+    FAsked := True;
+    if not Assigned(FSource) or not FSource(FIndex, FTitle, FCode) then
+    begin
+      FCode := TAtlasCodeSnippet.None;
+    end;
+  end;
+  Result := not FCode.IsEmpty;
+end;
+
+function TAtlasListPreview.HintText: string;
+begin
+  Result := '';
+  if Assigned(FInfoTip) and (FIndex < FList.Items.Count) then
+  begin
+    FInfoTip(FList, FList.Items[FIndex], Result);
+  end;
+end;
+
 procedure TAtlasListPreview.TimerTick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Bookmarks,
@@ -228,20 +280,18 @@ begin
     Hide;
     Exit;
   end;
-  if not FAsked and (ANow - FSince >= cDelayMs) then
+  if not FTried and (ANow - FSince >= cDelayMs) then
   begin
-    FAsked := True;
+    FTried := True;
     ShowPreview;
   end;
 end;
 
 procedure TAtlasListPreview.ShowPreview;
 var
-  mTitle: string;
-  mCode: TAtlasCodeSnippet;
   mAt: TPoint;
 begin
-  if not Assigned(FSource) or not FSource(FIndex, mTitle, mCode) or mCode.IsEmpty then
+  if not HasPreview then
   begin
     Exit;
   end;
@@ -251,12 +301,13 @@ begin
   begin
     FStyle(FTip, TRect.Create(mAt, mAt));
   end;
-  FTip.ShowCode(mTitle, '', mCode, mAt);
+  FTip.ShowCode(FTitle, HintText, FCode, mAt);
 end;
 
 procedure TAtlasListPreview.Hide;
 begin
   FIndex := -1;
+  FTried := False;
   FAsked := False;
   FTimer.Enabled := False;
   TAtlasTitledTip.HideShown(FTip);

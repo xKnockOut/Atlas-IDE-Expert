@@ -226,6 +226,11 @@ begin
   end
   else if FindVcsHistory.IsHistory(mList.Query.Scope) then
   begin
+    if not TAtlasSettings.Current.SearchHistoryVcs then
+    begin
+      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryOff));
+      Exit;
+    end;
     TAtlasIdeSearchVcsHistory.Renew(mList);
   end
   else

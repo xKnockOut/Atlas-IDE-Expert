@@ -5,7 +5,8 @@
 /// (problems.newCode, .base, .days, vcs.provider), das Merken von Schalter und Basis aus dem Fenster und der Stand des
 /// Schalters im Fenster „Atlas-Prüfung“ (gedrückt, Basis, gesperrt mit Grund). Hält die eine Quelle des Plugins:
 /// Start legt sie mit Anfrage an den Server und Änderungsmarken aus der Composition an, Release gibt sie frei; Takt
-/// (Update), Statuszeile (Status) und Atlas-Statusleiste (Lines) lesen sie. Nur im Hauptthread.</remarks>
+/// (Update), Statuszeile (Status) und Atlas-Statusleiste (AnsweredLines, Notice) lesen sie. Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.Base.Platform.Problems.NewCodeIde;
 
 interface
@@ -30,14 +31,20 @@ type
     class procedure Start(const ARequest: TAtlasNewCodeRequestFunc; const ASnapshot: TAtlasNewCodeSnapshotFunc); static;
     /// <summary>Quelle freigeben; späte Antworten verfallen.</summary>
     class procedure Release; static;
-    /// <summary>Takt: AWindowOn (problems.window), Datei im oberen Editor AFileName, offene Dateien AOpen (ihre
-    /// ungespeicherten Zeilen zählen mit). Ohne Quelle nichts.</summary>
-    class procedure Update(AWindowOn: Boolean; const AFileName: string; const AOpen: TArray<string>); static;
+    /// <summary>Takt: AWindowOn (problems.window), Datei im oberen Editor AFileName, Datei des aktiven Projekts
+    /// AProject, offene Dateien AOpen (ihre ungespeicherten Zeilen zählen mit; nur eingeschaltet gebraucht). Ohne
+    /// Quelle nichts.</summary>
+    class procedure Update(AWindowOn: Boolean; const AFileName, AProject: string; const AOpen: TArray<string>); static;
     /// <summary>Statuszeile „n neu · m gesamt · Basis“ bzw. Grund der Sperre; '' mit Schalter aus oder ohne Quelle.
     /// </summary>
     class function Status(ANew, AAll: Integer): string; static;
     /// <summary>Geänderte Zeilen; nil mit Schalter aus, gesperrt oder ohne Quelle.</summary>
     class function Lines: IAtlasNewCodeLines; static;
+    /// <summary>Lines mit eingerechneter Antwort des Servers; nil ohne (dann sagt Notice, warum).</summary>
+    class function AnsweredLines: IAtlasNewCodeLines; static;
+    /// <summary>„wird ermittelt“ bzw. der Fehler der letzten Anfrage; '' mit gültiger Antwort oder mit Schalter aus.
+    /// </summary>
+    class function Notice: string; static;
     /// <summary>Neuer Frame: Stand des Schalters beim nächsten ShowIn ganz neu setzen.</summary>
     class procedure ResetFrame; static;
     /// <summary>Schalter und Basis merken (problems.newCode, problems.newCode.base); unverändert nichts.</summary>
@@ -74,6 +81,11 @@ begin
     function(const AFolder: string; AProvider: TAtlasVcsProvider): TAtlasVcsWorkingCopy
     begin
       Result := TAtlasVcsDetection.Find(AFolder, AProvider);
+    end;
+  Result.GitDir :=
+    function(ARoot: string): string
+    begin
+      Result := TAtlasVcsDetection.GitDir(ARoot);
     end;
   Result.Age :=
     function(APath: string): Int64
@@ -136,22 +148,12 @@ begin
   FShown := '';
 end;
 
-class procedure TAtlasIdeNewCode.Update(AWindowOn: Boolean; const AFileName: string; const AOpen: TArray<string>);
-var
-  mSettings: TAtlasNewCodeSettings;
+class procedure TAtlasIdeNewCode.Update(AWindowOn: Boolean; const AFileName, AProject: string;
+  const AOpen: TArray<string>);
 begin
-  if FSource = nil then
+  if FSource <> nil then
   begin
-    Exit;
-  end;
-  mSettings := CurrentSettings(AWindowOn);
-  if mSettings.Enabled then
-  begin
-    FSource.Update(mSettings, AFileName, AOpen, TThread.GetTickCount64);
-  end
-  else
-  begin
-    FSource.Update(mSettings, AFileName, nil, TThread.GetTickCount64);
+    FSource.Update(CurrentSettings(AWindowOn), AFileName, AProject, AOpen, TThread.GetTickCount64);
   end;
 end;
 
@@ -170,6 +172,24 @@ begin
   if FSource <> nil then
   begin
     Result := FSource.Lines;
+  end;
+end;
+
+class function TAtlasIdeNewCode.AnsweredLines: IAtlasNewCodeLines;
+begin
+  Result := nil;
+  if FSource <> nil then
+  begin
+    Result := FSource.AnsweredLines;
+  end;
+end;
+
+class function TAtlasIdeNewCode.Notice: string;
+begin
+  Result := '';
+  if FSource <> nil then
+  begin
+    Result := FSource.Notice;
   end;
 end;
 

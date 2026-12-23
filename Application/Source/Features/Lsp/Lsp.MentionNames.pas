@@ -6,9 +6,11 @@
 /// TStringList nennt, meint keine Unit des Projekts. Argument:
 ///   [{"names": [Name, …]}]
 /// Antwort:
-///   {"complete": Boolean, "units": [{"name": Name, "file": Pfad}, …], "symbols": [{"name": Name, "unit": Unit}, …]}
+///   {"complete": Boolean, "units": [{"name": Name, "file": Pfad}, …],
+///    "symbols": [{"name": Name, "unit": Unit, "file": Pfad der Unit, "kind": "type" oder "method"}, …]}
 /// complete ist False, solange kein Projekt geladen ist oder ein Index noch aufgebaut wird; das Plugin fragt dann später
-/// noch einmal. Mit file liest das Plugin den Stand, den ein Permalink meint, und erkennt gleichnamige Units anderswo.
+/// noch einmal. Mit file liest das Plugin den Stand, den ein Permalink meint, und erkennt gleichnamige Units anderswo;
+/// kind trennt „TOuter.TInner“ (Typ) von „TKlasse.Methode“.
 /// units und symbols nennen die Schreibweise aus dem Quelltext. Ein Symbol, das in mehreren Units steht, fehlt: Es ließe
 /// sich keiner Unit zuordnen.</remarks>
 unit Lsp.MentionNames;
@@ -48,6 +50,8 @@ const
     TIndexSymbolKind.TypeAlias];
   /// <summary>Arten, die als „TKlasse.Methode“ zählen.</summary>
   cMethodKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_];
+  /// <summary>„kind“ eines Typs und einer Methode.</summary>
+  cKindNames: array[Boolean] of string = ('type', 'method');
 
 type
   /// <summary>Sammelt die Treffer einer Anfrage.</summary>
@@ -67,9 +71,9 @@ type
     function Fits(const ALocation: TSymbolLocation; const AName: string): Boolean;
     /// <summary>Die erste Projekt-Unit namens AName.</summary>
     function FindUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
-    /// <summary>Das Symbol AName (Typ oder „Typ.Methode“) in seiner Schreibweise, wenn genau eine Projekt-Unit es
-    /// enthält.</summary>
-    function FindSymbol(const AName: string; out ASymbol, AUnitName: string): Boolean;
+    /// <summary>Das Symbol AName (Typ oder „Typ.Methode“) in seiner Schreibweise und seine Unit AUnit, wenn genau
+    /// eine Projekt-Unit es enthält. Steht sie in mehreren Projekten, zählt wie bei FindUnit das erste.</summary>
+    function FindSymbol(const AName: string; out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
   public
     /// <summary>Sammler über AIndexes, der in AUnits und ASymbols schreibt.</summary>
     constructor Create(const AIndexes: TArray<ISymbolIndex>; AUnits, ASymbols: TJSONArray);
@@ -122,14 +126,14 @@ begin
   Result := False;
 end;
 
-function TNameResolver.FindSymbol(const AName: string; out ASymbol, AUnitName: string): Boolean;
+function TNameResolver.FindSymbol(const AName: string; out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
 var
   mIndex: ISymbolIndex;
   mLocation: TSymbolLocation;
   mUnit: TUnitIndex;
 begin
-  ASymbol := '';
-  AUnitName := '';
+  ASymbol := Default(TIndexSymbol);
+  AUnit := Default(TUnitIndex);
   for mIndex in FIndexes do
   begin
     for mLocation in mIndex.FindSymbols(AName.Substring(AName.LastIndexOf('.') + 1)) do
@@ -138,20 +142,23 @@ begin
       begin
         Continue;
       end;
-      if (AUnitName <> '') and not SameText(AUnitName, mUnit.UnitName) then
+      if (AUnit.UnitName <> '') and not SameText(AUnit.UnitName, mUnit.UnitName) then
       begin
         Exit(False);
       end;
-      ASymbol := mLocation.Symbol.QualifiedName;
-      AUnitName := mUnit.UnitName;
+      if AUnit.UnitName = '' then
+      begin
+        ASymbol := mLocation.Symbol;
+        AUnit := mUnit;
+      end;
     end;
   end;
-  Result := AUnitName <> '';
+  Result := AUnit.UnitName <> '';
 end;
 
 procedure TNameResolver.Add(const AName: string);
 var
-  mUnitName, mSymbol: string;
+  mSymbol: TIndexSymbol;
   mUnit: TUnitIndex;
   mEntry: TJSONObject;
 begin
@@ -166,11 +173,13 @@ begin
     mEntry.AddPair('file', mUnit.FileName);
     FUnits.AddElement(mEntry);
   end;
-  if FindSymbol(AName, mSymbol, mUnitName) then
+  if FindSymbol(AName, mSymbol, mUnit) then
   begin
     mEntry := TJSONObject.Create;
-    mEntry.AddPair('name', mSymbol);
-    mEntry.AddPair('unit', mUnitName);
+    mEntry.AddPair('name', mSymbol.QualifiedName);
+    mEntry.AddPair('unit', mUnit.UnitName);
+    mEntry.AddPair('file', mUnit.FileName);
+    mEntry.AddPair('kind', cKindNames[mSymbol.Kind in cMethodKinds]);
     FSymbols.AddElement(mEntry);
   end;
 end;

@@ -158,7 +158,6 @@ type
 implementation
 
 uses
-  System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -495,14 +494,14 @@ end;
 
 procedure TAtlasIdeIssueMentions.Build(const AProject, AAnswer: string);
 var
-  mIssues: TArray<TAtlasIssueText>;
+  mIssues: TAtlasOpenIssues;
   mFiles: TAtlasMentionFileAt;
   mBook: IAtlasMentionBook;
   mComplete: Boolean;
   mProject, mAnswer: string;
 begin
   mAnswer := AAnswer;
-  mIssues := FProgress.Issues.Issues;
+  mIssues := FProgress.Issues;
   mProject := AProject;
   mFiles := FHooks.FilesOf(mProject);
   mBook := nil;
@@ -525,7 +524,8 @@ end;
 
 class function TAtlasIdeIssueMentions.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.IssuesMentions and
+  // Fragt der Editor je gezeichneter Zeile: ohne Kopie aller Einstellungen.
+  Result := TAtlasSettings.CurrentRef.Enabled and TAtlasSettings.CurrentRef.IssuesMentions and
     not TAtlasGuard.Disabled(TAtlasFeature.IssueMentions);
 end;
 
@@ -591,7 +591,7 @@ begin
     Exit(NoList(TAtlasMentionMessageId.Elsewhere, [AFileName]));
   end;
   Result := TAtlasMentionLists.ListOf(FBook, TAtlasMentionBook.NameOf(AFileName), FProgress.Expects(FProject),
-    TTimeZone.Local.ToLocalTime(FProgress.Issues.Fetched), FProgress.Error);
+    FProgress.Error);
 end;
 
 function TAtlasIdeIssueMentions.LineOf(const AText: string; const AMention: TAtlasIssueMention): Integer;

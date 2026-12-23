@@ -3,11 +3,13 @@
 /// <remarks>
 /// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ (#2374), ohne VCL: hält die Antwort von atlas/changedLines zwischen
 /// und sagt, wann neu gefragt wird: beim ersten Mal, wenn Basis, Tage oder Arbeitskopie wechseln, wenn sich der Stand
-/// ändert (Query.Stamp: Ablage bei Commit und Branchwechsel, Stamp; dazu die gespeicherte Datei) und spätestens alle
-/// cRefreshMs. Eine Antwort gilt nur für die letzte Anfrage; schlägt sie fehl, bleibt die alte, und ohne Antwort
-/// wird erst nach cRetryMs wieder gefragt. Ungespeicherte und nicht übertragene Zeilen offener Puffer kommen aus den
-/// Änderungsmarken dazu (WithBuffer): Die Bereiche des Servers gelten für den Stand auf der Platte, die Marken für den
-/// Puffer. Gelöschte Blöcke zählen nicht. NewOnly filtert die Befunde einer Datei für die Statusleiste.
+/// ändert (Query.Stamp: Ablage bei Commit und Branchwechsel, Stamp; dazu gespeicherte Dateien) und spätestens alle
+/// cRefreshMs. Eine Antwort gilt nur für die letzte Anfrage. Hat sich nur der Stand geändert, gilt die alte Antwort
+/// bis zur neuen und auch nach einem Fehler; mit anderer Basis, anderen Tagen oder anderer Arbeitskopie wäre sie
+/// falsch und wird mit der Anfrage vergessen. Nach einem Fehler wird nach cRetryMs wieder gefragt. Ungespeicherte und
+/// nicht übertragene Zeilen offener Puffer kommen aus den Änderungsmarken dazu (WithBuffer): Die Bereiche des Servers
+/// gelten für den Stand auf der Platte, die Marken für den Puffer. Gelöschte Blöcke zählen nicht. NewOnly filtert die
+/// Befunde einer Datei für die Statusleiste.
 /// Die Zeit kommt als Millisekunden-Zähler herein (TThread.GetTickCount64 im Aufrufer), damit Tests sie setzen.
 /// </remarks>
 unit Atlas.IDE.Base.Platform.Problems.NewCodeCache;
@@ -28,13 +30,15 @@ type
     Vcs: string;
     /// <summary>Wurzel der Arbeitskopie.</summary>
     Root: string;
-    /// <summary>Datei, deren Arbeitsbereich der Server nimmt.</summary>
+    /// <summary>Datei, deren Arbeitskopie der Server vergleicht.</summary>
     FileName: string;
     /// <summary>uncommitted, branch oder days (problems.newCode.base).</summary>
     Base: string;
     Days: Integer;
     /// <summary>Stand der Ablage (Stamp); ändert er sich, wird neu gefragt.</summary>
     Stamp: string;
+    /// <summary>Was verglichen wird, ohne den Stand: Eine Antwort dazu gilt für nichts anderes.</summary>
+    function Subject: string;
     /// <summary>Alles, was eine neue Anfrage verlangt, als Text.</summary>
     function Key: string;
   end;
@@ -43,7 +47,7 @@ type
   public const
     /// <summary>Spätestens so oft neu fragen (ms).</summary>
     cRefreshMs = 60000;
-    /// <summary>Nach einem Fehler ohne Antwort so lange warten (ms).</summary>
+    /// <summary>Nach einem Fehler so lange warten (ms).</summary>
     cRetryMs = 10000;
   private
     FAnswer: TAtlasChangedAnswer;
@@ -51,14 +55,17 @@ type
     FPending: Boolean;
     FFailed: Boolean;
     FKey: string;
+    /// <summary>Subject der letzten Anfrage.</summary>
+    FSubject: string;
     FAskedAt: UInt64;
     FSerial: Integer;
   public
-    /// <summary>Antwort vergessen (Schalter aus, andere Arbeitskopie).</summary>
+    /// <summary>Antwort und letzte Anfrage vergessen.</summary>
     procedure Clear;
     /// <summary>Soll für AQuery zur Zeit ANowMs gefragt werden? Ohne Versionsverwaltung nie.</summary>
     function Due(const AQuery: TAtlasNewCodeQuery; ANowMs: UInt64): Boolean;
-    /// <summary>Anfrage gestellt; Ergebnis ist ihre Nummer für Arrive.</summary>
+    /// <summary>Anfrage gestellt; Ergebnis ist ihre Nummer für Arrive. Vergleicht sie etwas anderes als die letzte
+    /// (Subject), gilt deren Antwort nicht mehr.</summary>
     function Start(const AQuery: TAtlasNewCodeQuery; ANowMs: UInt64): Integer;
     /// <summary>Antwort der Anfrage ASerial (AOk = False: Fehler, keine Antwort). False, wenn eine neuere Anfrage
     /// läuft; dann gilt sie nicht.</summary>
@@ -74,8 +81,10 @@ type
     /// <summary>vcs.provider (auto, git, svn, off) als Wert.</summary>
     class function ProviderOf(const AText: string): TAtlasVcsProvider; static;
     /// <summary>Stand der Ablage aus den Zeiten der Dateien, die Commit und Branchwechsel schreiben (Git: HEAD und
-    /// logs/HEAD, SVN: wc.db); AAge liefert die Zeit einer Datei (-1 ohne). '' ohne Arbeitskopie.</summary>
-    class function Stamp(const ACopy: TAtlasVcsWorkingCopy; const AAge: TFunc<string, Int64>): string; static;
+    /// logs/HEAD in AGitDir, '' = .git unter der Wurzel; SVN: wc.db); AAge liefert die Zeit einer Datei (-1 ohne). ''
+    /// ohne Arbeitskopie.</summary>
+    class function Stamp(const ACopy: TAtlasVcsWorkingCopy; const AGitDir: string;
+      const AAge: TFunc<string, Int64>): string; static;
     /// <summary>Letzte gültige Antwort.</summary>
     property Answer: TAtlasChangedAnswer read FAnswer;
     /// <summary>Es gibt eine Antwort.</summary>
@@ -94,9 +103,14 @@ const
 
 { TAtlasNewCodeQuery }
 
+function TAtlasNewCodeQuery.Subject: string;
+begin
+  Result := string.Join('|', [Vcs, AnsiLowerCase(Root), Base, IntToStr(Days)]);
+end;
+
 function TAtlasNewCodeQuery.Key: string;
 begin
-  Result := string.Join('|', [Vcs, AnsiLowerCase(Root), Base, IntToStr(Days), Stamp]);
+  Result := Subject + '|' + Stamp;
 end;
 
 { TAtlasNewCodeCache }
@@ -108,6 +122,7 @@ begin
   FPending := False;
   FFailed := False;
   FKey := '';
+  FSubject := '';
   FAskedAt := 0;
   // Eine noch laufende Anfrage gilt danach nicht mehr.
   Inc(FSerial);
@@ -131,7 +146,7 @@ begin
     Exit(False);
   end;
   mWait := cRefreshMs;
-  if not FHave then
+  if FFailed or not FHave then
   begin
     mWait := cRetryMs;
   end;
@@ -140,6 +155,11 @@ end;
 
 function TAtlasNewCodeCache.Start(const AQuery: TAtlasNewCodeQuery; ANowMs: UInt64): Integer;
 begin
+  if AQuery.Subject <> FSubject then
+  begin
+    Clear;
+    FSubject := AQuery.Subject;
+  end;
   Inc(FSerial);
   FKey := AQuery.Key;
   FAskedAt := ANowMs;
@@ -254,7 +274,8 @@ begin
   Result := TAtlasVcsProvider.Auto;
 end;
 
-class function TAtlasNewCodeCache.Stamp(const ACopy: TAtlasVcsWorkingCopy; const AAge: TFunc<string, Int64>): string;
+class function TAtlasNewCodeCache.Stamp(const ACopy: TAtlasVcsWorkingCopy; const AGitDir: string;
+  const AAge: TFunc<string, Int64>): string;
 var
   mStore: string;
 begin
@@ -262,7 +283,12 @@ begin
     TAtlasVcsKind.Git:
       begin
         // HEAD ändert sich beim Branchwechsel, logs/HEAD bei jedem Commit, Checkout und Reset.
-        mStore := IncludeTrailingPathDelimiter(ACopy.Root) + '.git' + PathDelim;
+        mStore := AGitDir;
+        if mStore = '' then
+        begin
+          mStore := IncludeTrailingPathDelimiter(ACopy.Root) + '.git';
+        end;
+        mStore := IncludeTrailingPathDelimiter(mStore);
         Result := IntToStr(AAge(mStore + 'HEAD')) + '/' + IntToStr(AAge(mStore + 'logs' + PathDelim + 'HEAD'));
       end;
     TAtlasVcsKind.Svn:

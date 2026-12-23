@@ -21,6 +21,14 @@ type
     procedure UsesCanonicalizer;
     [Test]
     procedure ContainsNormalizesBothPaths;
+    /// <summary>Allows: Arbeitsordner, Bibliothekspfade und weitere Ordner; alles andere, ".." und relative Pfade
+    /// nicht, ohne Ausnahme.</summary>
+    [Test]
+    procedure AllowsStoredPathsInKnownFolders;
+    /// <summary>Allows entscheidet über einen fremden Netzwerkpfad, ohne ihn zu öffnen (der Kanonisierer öffnet).
+    /// </summary>
+    [Test]
+    procedure AllowsNeverTouchesForeignNetworkPaths;
   end;
 
 implementation
@@ -126,6 +134,57 @@ begin
     'gleicher Anfang');
   Assert.IsFalse(TMcpPathGuard.Contains('', Rooted('\Projekte\App\Main.pas')));
   Assert.IsFalse(TMcpPathGuard.Contains(Rooted('\Projekte\App'), ''));
+end;
+
+procedure TMcpPathGuardTests.AllowsStoredPathsInKnownFolders;
+var
+  mGuard: TMcpPathGuard;
+  mMore: TArray<string>;
+begin
+  mMore := TArray<string>.Create(Rooted('\Studio\37.0'), '');
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'),
+    function: TArray<string>
+    begin
+      Result := [Rooted('\Lib\Komponenten\'), ''];
+    end);
+  try
+    Assert.IsTrue(mGuard.Allows(Rooted('\Projekte\App\Source\Main.pas'), mMore), 'Arbeitsordner');
+    Assert.IsTrue(mGuard.Allows(Rooted('\Lib\Komponenten\Grid.pas'), mMore), 'Bibliothekspfad');
+    Assert.IsTrue(mGuard.Allows(Rooted('\Studio\37.0\source\Vcl.pas'), mMore), 'weiterer Ordner');
+    Assert.IsFalse(mGuard.Allows(Rooted('\Studio\37.0\source\Vcl.pas'), nil), 'ohne weiteren Ordner');
+    Assert.IsFalse(mGuard.Allows(Rooted('\Projekte\App\..\Geheim.pas'), mMore), '".." führt hinaus');
+    Assert.IsFalse(mGuard.Allows('Main.pas', mMore), 'relativ');
+    Assert.IsFalse(mGuard.Allows('', mMore), 'leer');
+  finally
+    mGuard.Free;
+  end;
+end;
+
+procedure TMcpPathGuardTests.AllowsNeverTouchesForeignNetworkPaths;
+var
+  mGuard: TMcpPathGuard;
+  mOpened: string;
+begin
+  mOpened := '';
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'), nil,
+    function(APath: string): string
+    begin
+      mOpened := mOpened + '|' + APath;
+      Result := APath;
+    end);
+  try
+    Assert.IsFalse(mGuard.Allows('//fremd.example/Freigabe/x.pas', nil));
+    Assert.IsFalse(mGuard.Allows('\\fremd.example\Freigabe\x.pas', nil));
+    // Dieselbe Freigabe in den Schreibweisen des Objektmanagers: Windows öffnet auch sie.
+    Assert.IsFalse(mGuard.Allows('/??/UNC/fremd.example/Freigabe/x.pas', nil));
+    Assert.IsFalse(mGuard.Allows('\\?\UNC\fremd.example\Freigabe\x.pas', nil));
+    Assert.IsFalse(mGuard.Allows('//./UNC/fremd.example/Freigabe/x.pas', nil));
+    Assert.IsFalse(mOpened.Contains('fremd.example'), mOpened);
+    Assert.IsTrue(mGuard.Allows('//eigen.example/Lib/x.pas', TArray<string>.Create('\\eigen.example\Lib')),
+      'Netzwerkpfad unter einem erlaubten Ordner');
+  finally
+    mGuard.Free;
+  end;
 end;
 
 initialization

@@ -54,7 +54,8 @@ type
     class procedure Say(const AText: string); static;
     /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
-    /// <summary>Projekt zur Datei AFileName (sonst das aktive Projekt) und merkt es sich für die Datei.</summary>
+    /// <summary>Projekt zur Datei AFileName (sonst oder ohne Datei das aktive Projekt) und merkt es sich für die
+    /// Datei.</summary>
     class function ResolveProject(const AFileName: string): string; static;
     /// <summary>Notizbuch von AProject aus dem Speicher, sonst von der Platte geladen und gemerkt.</summary>
     class function Book(const AProject: string): TAtlasNoteBook; static;
@@ -123,8 +124,6 @@ uses
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.IDE.Bookmarks.Marks.NoteReminderService,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Calls.Optional;
 
 { TAtlasIdeNotes }
@@ -146,12 +145,12 @@ end;
 
 class function TAtlasIdeNotes.ResolveProject(const AFileName: string): string;
 begin
-  Result := TAtlasIdeFiles.ProjectOfFile(AFileName);
-  if Result = '' then
+  Result := '';
+  if Assigned(FBase.ProjectOf) then
   begin
-    Result := TAtlasIdeFiles.ActiveProjectFile;
+    Result := FBase.ProjectOf(AFileName);
   end;
-  if (Result <> '') and (FProjectOf <> nil) then
+  if (Result <> '') and (AFileName <> '') and (FProjectOf <> nil) then
   begin
     FProjectOf.AddOrSetValue(Key(AFileName), Result);
   end;
@@ -377,16 +376,47 @@ begin
   ABook.SetRemind(AId, ARemind);
 end;
 
-// „Zeile geändert“ (#3334) nach dem Speichern im Dialog bestätigen: Die Notiz gehört zur Zeile, an der sie steht.
+// „Zeile geändert“ (#3334) nach dem Speichern im Dialog bestätigen: Die Notiz gehört zur Zeile, an der sie jetzt steht;
+// die Datei kann sich seit dem letzten Verankern geändert haben.
 procedure ConfirmEdited(var ABook: TAtlasNoteBook; const AId: string);
 var
   mIndex: Integer;
+  mConfirm: TAtlasNoteBookChange;
 begin
   mIndex := ABook.IndexOf(AId);
   if (mIndex >= 0) and ABook.Notes[mIndex].LineChanged and not ABook.Notes[mIndex].Orphaned then
   begin
-    ABook.ConfirmLine(AId, TAtlasIdeNotes.CurrentLines(ABook.Notes[mIndex].FileName));
+    mConfirm := TAtlasIdeNoteActions.ConfirmLine(AId);
+    mConfirm(ABook);
   end;
+end;
+
+/// <summary>Führt die Wahl im Notizdialog für die Notiz AId von AProject aus. Das Notizbuch holt sie erst jetzt:
+/// Während der Dialog offen war, kann eine Antwort des Trackers eine weitergegebene Notiz entfernt haben (#3336).
+/// False, wenn abgebrochen oder die Notiz selbst inzwischen weg ist.</summary>
+function TakeChoice(const AProject, AId: string; AChoice: TAtlasNoteChoice; const AText: string;
+  const ARemind: TAtlasNoteRemind): Boolean;
+var
+  mCurrent: TAtlasNoteBook;
+begin
+  mCurrent := TAtlasIdeNotes.Book(AProject);
+  Result := (AChoice <> TAtlasNoteChoice.Cancel) and (mCurrent.IndexOf(AId) >= 0);
+  if not Result then
+  begin
+    Exit;
+  end;
+  if AChoice = TAtlasNoteChoice.Delete then
+  begin
+    mCurrent.Remove(AId);
+  end
+  else
+  begin
+    mCurrent.SetText(AId, AText, TAtlasIdeNotes.NowUtc);
+    ApplyRemind(mCurrent, AId, ARemind);
+    ConfirmEdited(mCurrent, AId);
+  end;
+  TAtlasIdeNotes.Store(mCurrent);
+  RecheckProject(AProject);
 end;
 
 // Änderung aus TAtlasIdeNoteActions: sofort speichern und neu zeichnen; False, wenn sich nichts geändert hat.
@@ -407,6 +437,16 @@ begin
     TAtlasIdeNotes.Invalidate;
     TAtlasIdeNotes.RefreshList(ASelectId);
   end;
+end;
+
+/// <summary>Löscht die Notiz AId nach der Rückfrage, aus dem jetzigen Notizbuch wie TakeChoice.</summary>
+procedure RemoveNote(const AProject, AId: string);
+begin
+  ChangeBook(AProject,
+    function(var ABook: TAtlasNoteBook): Boolean
+    begin
+      Result := ABook.Remove(AId);
+    end, '');
 end;
 
 // Weitere Einträge der Liste zur Notiz AId: neu anheften (#3334) und weitergeben (#3336).
@@ -464,7 +504,7 @@ end;
 
 class procedure TAtlasIdeNotes.Invalidate;
 begin
-  TAtlasIdeEditorRefresh.RepaintTop;
+  TAtlasCalls.Call(FBase.InvalidateGutter);
 end;
 
 class procedure TAtlasIdeNotes.Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde;
@@ -580,13 +620,13 @@ end;
 
 class procedure TAtlasIdeNotes.AddOrEdit;
 var
-  mFileName, mProject, mText: string;
+  mFileName, mProject, mText, mState: string;
   mLine, mIndex: Integer;
   mLines: TArray<string>;
   mCurrent: TAtlasNoteBook;
+  mNote: TAtlasNote;
   mChoice: TAtlasNoteChoice;
   mRemind: TAtlasNoteRemind;
-  mState: string;
 begin
   if not Target(mFileName, mLine) then
   begin
@@ -602,41 +642,30 @@ begin
   mCurrent := Book(mProject);
   // Erst neu verankern, damit die Notiz an dieser Zeile gefunden wird.
   mCurrent.Relocate(mFileName, mLines);
+  Put(mCurrent);
   mIndex := mCurrent.IndexAt(mFileName, mLine);
-  mText := '';
-  mRemind := Default(TAtlasNoteRemind);
+  mNote := Default(TAtlasNote);
   mState := '';
   if mIndex >= 0 then
   begin
-    mText := mCurrent.Notes[mIndex].Text;
-    mRemind := mCurrent.Notes[mIndex].Remind;
-    mState := TAtlasIdeNoteReminders.StateText(mProject, mCurrent.Notes[mIndex], NowUtc);
+    mNote := mCurrent.Notes[mIndex];
+    mState := TAtlasIdeNoteReminders.StateText(mProject, mNote, NowUtc);
   end;
+  mText := mNote.Text;
+  mRemind := mNote.Remind;
   mChoice := Ask(mFileName, mLine, mText, mRemind, mState, mIndex >= 0);
-  case mChoice of
-    TAtlasNoteChoice.Save:
-      if mIndex >= 0 then
-      begin
-        mCurrent.SetText(mCurrent.Notes[mIndex].Id, mText, NowUtc);
-        ApplyRemind(mCurrent, mCurrent.Notes[mIndex].Id, mRemind);
-        ConfirmEdited(mCurrent, mCurrent.Notes[mIndex].Id);
-      end
-      else
-      begin
-        ApplyRemind(mCurrent, mCurrent.Add(mFileName, mLines, mLine, mText, NowUtc), mRemind);
-      end;
-    TAtlasNoteChoice.Delete:
-      if mIndex >= 0 then
-      begin
-        mCurrent.Remove(mCurrent.Notes[mIndex].Id);
-      end;
-  else
-    // Abbrechen: nur die neue Verankerung behalten.
-    Put(mCurrent);
-    Exit;
+  if mIndex >= 0 then
+  begin
+    TakeChoice(mProject, mNote.Id, mChoice, mText, mRemind);
+  end
+  else if mChoice = TAtlasNoteChoice.Save then
+  begin
+    // Wie bei TakeChoice an das jetzige Notizbuch.
+    mCurrent := Book(mProject);
+    ApplyRemind(mCurrent, mCurrent.Add(mFileName, mLines, mLine, mText, NowUtc), mRemind);
+    Store(mCurrent);
+    RecheckProject(mProject);
   end;
-  Store(mCurrent);
-  RecheckProject(mProject);
 end;
 
 // Projekt der Liste: das der Datei im Editor, sonst das aktive. Auch aus Palette und Menü, wenn der Fokus nicht
@@ -646,15 +675,13 @@ var
   mFileName: string;
   mLine: Integer;
 begin
-  Result := '';
-  if (TAtlasIdeNotes.FIde <> nil) and TAtlasIdeNotes.FIde.ActiveFile(mFileName, mLine) and (mFileName <> '') then
+  mFileName := '';
+  if TAtlasIdeNotes.FIde <> nil then
   begin
-    Result := TAtlasIdeNotes.ResolveProject(mFileName);
+    TAtlasIdeNotes.FIde.ActiveFile(mFileName, mLine);
   end;
-  if Result = '' then
-  begin
-    Result := TAtlasIdeFiles.ActiveProjectFile;
-  end;
+  // Ohne Datei im Editor das aktive Projekt.
+  Result := TAtlasIdeNotes.ResolveProject(mFileName);
 end;
 
 // Notizen aller Dateien des Notizbuchs an den aktuellen Text anpassen; True, wenn sich etwas geändert hat.
@@ -691,6 +718,7 @@ var
   mFileName, mProject: string;
   mLine, mIndex: Integer;
   mCurrent: TAtlasNoteBook;
+  mNote: TAtlasNote;
 begin
   if not Target(mFileName, mLine) then
   begin
@@ -711,14 +739,11 @@ begin
     Say(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesNone));
     Exit;
   end;
-  if not Confirm(mCurrent.Notes[mIndex]) then
+  mNote := mCurrent.Notes[mIndex];
+  if Confirm(mNote) then
   begin
-    Exit;
+    RemoveNote(mProject, mNote.Id);
   end;
-  mCurrent.Remove(mCurrent.Notes[mIndex].Id);
-  Store(mCurrent);
-  Invalidate;
-  RefreshList('');
 end;
 
 class procedure TAtlasIdeNotes.ShowList;
@@ -767,15 +792,17 @@ class procedure TAtlasIdeNotes.EditNote(const AId: string);
 var
   mCurrent: TAtlasNoteBook;
   mIndex: Integer;
-  mText, mState: string;
+  mProject, mText, mState: string;
   mNote: TAtlasNote;
+  mChoice: TAtlasNoteChoice;
   mRemind: TAtlasNoteRemind;
 begin
   if (FBooks = nil) or (FListProject = '') then
   begin
     Exit;
   end;
-  mCurrent := Book(FListProject);
+  mProject := FListProject;
+  mCurrent := Book(mProject);
   mIndex := mCurrent.IndexOf(AId);
   if mIndex < 0 then
   begin
@@ -784,43 +811,37 @@ begin
   mNote := mCurrent.Notes[mIndex];
   mText := mNote.Text;
   mRemind := mNote.Remind;
-  mState := TAtlasIdeNoteReminders.StateText(FListProject, mNote, NowUtc);
-  case Ask(mNote.FileName, mNote.Line, mText, mRemind, mState, True) of
-    TAtlasNoteChoice.Save:
-      begin
-        mCurrent.SetText(AId, mText, NowUtc);
-        ApplyRemind(mCurrent, AId, mRemind);
-        ConfirmEdited(mCurrent, AId);
-      end;
-    TAtlasNoteChoice.Delete:
-      mCurrent.Remove(AId);
-  else
-    Exit;
+  mState := TAtlasIdeNoteReminders.StateText(mProject, mNote, NowUtc);
+  mChoice := Ask(mNote.FileName, mNote.Line, mText, mRemind, mState, True);
+  if TakeChoice(mProject, mNote.Id, mChoice, mText, mRemind) then
+  begin
+    RefreshList(mNote.Id);
   end;
-  Store(mCurrent);
-  RecheckProject(FListProject);
-  RefreshList(AId);
 end;
 
 class procedure TAtlasIdeNotes.DeleteNote(const AId: string);
 var
   mCurrent: TAtlasNoteBook;
   mIndex: Integer;
+  mProject: string;
+  mNote: TAtlasNote;
 begin
   if (FBooks = nil) or (FListProject = '') then
   begin
     Exit;
   end;
-  mCurrent := Book(FListProject);
+  mProject := FListProject;
+  mCurrent := Book(mProject);
   mIndex := mCurrent.IndexOf(AId);
-  if (mIndex < 0) or not Confirm(mCurrent.Notes[mIndex]) then
+  if mIndex < 0 then
   begin
     Exit;
   end;
-  mCurrent.Remove(AId);
-  Store(mCurrent);
-  Invalidate;
-  RefreshList('');
+  mNote := mCurrent.Notes[mIndex];
+  if Confirm(mNote) then
+  begin
+    RemoveNote(mProject, mNote.Id);
+  end;
 end;
 
 end.

@@ -235,7 +235,7 @@ type
     WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser,
     CiLoginUserOptional, CiLoginToken, WelcomeTestsCiTimeout, WelcomeTestsCiServerError,
     WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried, WelcomeTestsCiUnreachable, WelcomeTestsStale,
-    WelcomeTestsSlowest, CiLoginCommand);
+    WelcomeTestsSlowest, CiLoginCommand, WelcomeTestsCiNoBuild, WelcomeTestsCiRateLimited);
 
   TAtlasTestResultsStrings = class
   public
@@ -1582,7 +1582,9 @@ const
      'nicht erreichbar',
      'Stand vom %s',
      'Langsamste Tests',
-     'Zugang zum Build-Server hinterlegen …'),
+     'Zugang zum Build-Server hinterlegen …',
+     'noch kein fertiger Lauf',
+     'Abfragelimit erreicht'),
     ('Project not found: %s',
      'Query build server now',
      'Open project',
@@ -1631,7 +1633,9 @@ const
      'not reachable',
      'as of %s',
      'Slowest tests',
-     'Store build server access …'));
+     'Store build server access …',
+     'no finished run yet',
+     'request limit reached'));
 
 { TAtlasTestResultsStrings }
 

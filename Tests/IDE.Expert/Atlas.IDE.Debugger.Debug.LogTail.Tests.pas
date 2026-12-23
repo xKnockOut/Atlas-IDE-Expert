@@ -16,10 +16,14 @@ type
   private
     /// <summary>Inhalt der Logdatei.</summary>
     FBytes: TBytes;
-    /// <summary>Die Datei fehlt oder ist gesperrt.</summary>
+    /// <summary>Die Datei fehlt.</summary>
     FMissing: Boolean;
+    /// <summary>Die Datei gibt es, sie lässt sich aber nicht öffnen.</summary>
+    FLocked: Boolean;
     /// <summary>Die Datei nennt ihre Länge, liefert aber keine Bytes (Netzlaufwerk hakt).</summary>
     FUnreadable: Boolean;
+    /// <summary>Die Datei ist offen, ihre Länge lässt sich aber nicht abfragen (Verbindung abgebrochen).</summary>
+    FNoSize: Boolean;
     /// <summary>Mitlesen der Datei aus FBytes, noch nicht gestartet.</summary>
     function NewTail: IAtlasLogTail;
     /// <summary>Hängt AText in UTF-8 an.</summary>
@@ -49,6 +53,18 @@ type
     procedure BegunLineOfTheOldFileIsKept;
     [Test]
     procedure LockedFileContinuesWhereItWas;
+    /// <summary>Beim Start gesperrt: Der Altbestand kommt nicht ins Protokoll, neue Zeilen schon.</summary>
+    [Test]
+    procedure FileLockedAtStartIsReadFromItsEnd;
+    /// <summary>Beim Start gesperrt und dann gelöscht: Was danach entsteht, ist neu.</summary>
+    [Test]
+    procedure FileLockedAtStartAndThenReplacedIsNew;
+    /// <summary>Eine gescheiterte Abfrage der Länge ist keine Rotation.</summary>
+    [Test]
+    procedure FailedSizeIsNoRotation;
+    /// <summary>Scheitert die Abfrage der Länge schon beim Start, beginnt das Lesen am späteren Ende.</summary>
+    [Test]
+    procedure FailedSizeAtStartReadsFromTheEnd;
     [Test]
     procedure UnreadableFileIsNotTakenForANewOne;
     [Test]
@@ -95,7 +111,9 @@ procedure TAtlasLogTailTests.Setup;
 begin
   FBytes := nil;
   FMissing := False;
+  FLocked := False;
   FUnreadable := False;
+  FNoSize := False;
 end;
 
 procedure TAtlasLogTailTests.TearDown;
@@ -106,15 +124,20 @@ end;
 function TAtlasLogTailTests.NewTail: IAtlasLogTail;
 begin
   Result := TAtlasLogTail.Create(cFileName,
-    function(const AFileName: string): TStream
+    function(const AFileName: string; out AMissing: Boolean): TStream
     begin
       Assert.AreEqual(cFileName, AFileName);
       Result := nil;
-      if FUnreadable then
+      AMissing := FMissing;
+      if FNoSize then
+      begin
+        Result := TClaimingStream.Create(-1);
+      end
+      else if FUnreadable then
       begin
         Result := TClaimingStream.Create(Length(FBytes));
       end
-      else if not FMissing then
+      else if not FMissing and not FLocked then
       begin
         Result := TBytesStream.Create(FBytes);
       end;
@@ -252,11 +275,71 @@ begin
   mTail.Start;
   Append('eins'#10);
   Assert.AreEqual('eins', Lines(mTail));
-  FMissing := True;
+  FLocked := True;
   Assert.AreEqual('', Lines(mTail));
-  FMissing := False;
+  FLocked := False;
   Append('zwei'#10);
   Assert.AreEqual('zwei', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.FileLockedAtStartIsReadFromItsEnd;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10'vorgestern'#10);
+  FLocked := True;
+  mTail := NewTail;
+  mTail.Start;
+  Assert.AreEqual('', Lines(mTail), 'noch gesperrt');
+  FLocked := False;
+  Assert.AreEqual('', Lines(mTail), 'der Altbestand zählt nicht');
+  Append('heute'#10);
+  Assert.AreEqual('heute', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.FileLockedAtStartAndThenReplacedIsNew;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10);
+  FLocked := True;
+  mTail := NewTail;
+  mTail.Start;
+  FMissing := True;
+  Assert.AreEqual('', Lines(mTail), 'gelöscht');
+  FMissing := False;
+  FLocked := False;
+  Replace('neu'#10);
+  Assert.AreEqual('neu', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.FailedSizeIsNoRotation;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10);
+  mTail := NewTail;
+  mTail.Start;
+  FNoSize := True;
+  Assert.AreEqual('', Lines(mTail));
+  FNoSize := False;
+  Assert.AreEqual('', Lines(mTail), 'nicht noch einmal von vorn');
+  Append('heute'#10);
+  Assert.AreEqual('heute', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.FailedSizeAtStartReadsFromTheEnd;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10);
+  FNoSize := True;
+  mTail := NewTail;
+  mTail.Start;
+  FNoSize := False;
+  Assert.AreEqual('', Lines(mTail), 'der Altbestand zählt nicht');
+  Append('heute'#10);
+  Assert.AreEqual('heute', Lines(mTail));
 end;
 
 procedure TAtlasLogTailTests.DetectsUtf8AndCodePagePerLine;

@@ -25,7 +25,7 @@ type
     [Test]
     procedure EveryKindHasItsOwnName;
     [Test]
-    procedure CrashNamesTheLastFunctionIfKnown;
+    procedure CrashNamesTheLastFailedFunctionIfKnown;
     [Test]
     procedure HangNamesFunctionFrameOrNoAtlas;
     [Test]
@@ -118,14 +118,15 @@ begin
   Assert.AreEqual('Compilerfehler', TAtlasStabilityView.KindText(TStabilityKind.CompilerInternal));
 end;
 
-procedure TAtlasStabilityViewTests.CrashNamesTheLastFunctionIfKnown;
+procedure TAtlasStabilityViewTests.CrashNamesTheLastFailedFunctionIfKnown;
 var
   mEvent: TStabilityEvent;
 begin
   mEvent := Event(TStabilityKind.Crash, '2.5.0');
   Assert.AreEqual('Sitzung endete ohne Abbau', TAtlasStabilityView.Cause(mEvent));
   mEvent.Feature := 'Designer-Leiste';
-  Assert.AreEqual('Sitzung endete ohne Abbau; letzte Funktion Designer-Leiste', TAtlasStabilityView.Cause(mEvent));
+  Assert.AreEqual('Sitzung endete ohne Abbau; zuletzt fehlerhafte Funktion Designer-Leiste',
+    TAtlasStabilityView.Cause(mEvent));
 end;
 
 procedure TAtlasStabilityViewTests.HangNamesFunctionFrameOrNoAtlas;

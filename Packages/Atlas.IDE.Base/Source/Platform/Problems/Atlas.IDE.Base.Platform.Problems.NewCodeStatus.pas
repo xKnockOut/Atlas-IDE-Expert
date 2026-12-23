@@ -26,6 +26,9 @@ type
     class function BaseText(const AAnswer: TAtlasChangedAnswer): string; static;
     /// <summary>Zähler und Basis für die Statuszeile.</summary>
     class function Status(ANew, AAll: Integer; const AAnswer: TAtlasChangedAnswer): string; static;
+    /// <summary>Warum die geänderten Zeilen fehlen: AReason vom Server bzw. aus dem Vergleich der Arbeitskopien; ''
+    /// = der allgemeine Text.</summary>
+    class function Failure(const AReason: string): string; static;
     /// <summary>Sperre für Versionsverwaltung AVcs ("Git", "SVN", '' = keine) und Basis ABase.</summary>
     class function Block(const AVcs, ABase: string): TAtlasNewCodeBlock; static;
     /// <summary>Grund einer Sperre für Hinweis und Klappmenü; '' bei None.</summary>
@@ -73,6 +76,18 @@ end;
 class function TAtlasNewCodeStatus.Status(ANew, AAll: Integer; const AAnswer: TAtlasChangedAnswer): string;
 begin
   Result := Counter(ANew, AAll) + ' · ' + BaseText(AAnswer);
+end;
+
+class function TAtlasNewCodeStatus.Failure(const AReason: string): string;
+begin
+  if AReason = '' then
+  begin
+    Result := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.NewCodeFailed);
+  end
+  else
+  begin
+    Result := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.NewCodeFailedReason, [AReason]);
+  end;
 end;
 
 class function TAtlasNewCodeStatus.Block(const AVcs, ABase: string): TAtlasNewCodeBlock;

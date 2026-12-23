@@ -2,8 +2,9 @@
 /// <remarks>
 /// Zwischenspeicher der Pull Requests je Commit (#2588). Je Commit eine Datei
 /// &lt;Ordner&gt;\&lt;TrackerId&gt;\commits\&lt;sha&gt;.json neben den Issues der Vorschau.
-/// - Fertig ist ein Commit, wenn er in einem Pull Request steckt und keiner
-///   davon mehr offen ist. Fertige fragt Atlas nie wieder.
+/// - Fertig ist ein Commit, wenn er in einem Pull Request steckt, keiner davon
+///   mehr offen ist und die verknüpften Issues bekannt sind. Fertige fragt
+///   Atlas nie wieder.
 /// - Ohne Pull Request ist er nie fertig, denn auch ein alter Commit kann noch
 ///   in einen kommen (spät übertragener Branch). Nur die Abstände wachsen mit
 ///   seinem Alter: ein Tag, eine Woche, ein Monat.
@@ -32,7 +33,8 @@ type
     cMaxMemory = 300;
     /// <summary>So viele Minuten ruht die Abfrage nach einem Fehler.</summary>
     cPauseMinutes = 10;
-    /// <summary>So viele Tage gilt ein offener Pull Request, und „keiner“ zu einem jungen Commit.</summary>
+    /// <summary>So viele Tage gilt ein offener Pull Request oder einer mit unbekannten verknüpften Issues, und
+    /// „keiner“ zu einem jungen Commit.</summary>
     cRecheckDays = 1;
     /// <summary>So viele Tage gilt „keiner“ zu einem Commit, der bei der Abfrage älter war als diese Zahl.</summary>
     cRecheckWeek = 7;
@@ -144,7 +146,8 @@ begin
   Result := 0;
   for mPull in APulls do
   begin
-    if mPull.State in [TAtlasTrackerPullState.Unknown, TAtlasTrackerPullState.Open, TAtlasTrackerPullState.Draft] then
+    if mPull.LinkedUnknown or
+      (mPull.State in [TAtlasTrackerPullState.Unknown, TAtlasTrackerPullState.Open, TAtlasTrackerPullState.Draft]) then
     begin
       Result := TAtlasCommitPullCache.cRecheckDays;
     end;

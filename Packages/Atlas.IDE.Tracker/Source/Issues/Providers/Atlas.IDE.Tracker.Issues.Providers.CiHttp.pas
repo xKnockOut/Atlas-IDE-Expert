@@ -150,6 +150,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Plugin.Diagnostics.AsyncWait,
+  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
 const
@@ -250,6 +251,13 @@ begin
   end;
 end;
 
+/// <summary>ABytes als Text; was kein UTF-8 ist (Fehlerseite eines Proxys in ANSI), als ANSI. TEncoding.UTF8 wirft
+/// dabei in Delphi, und aus „Anmeldung abgelehnt“ oder „nicht gefunden“ würde ein Netzwerkfehler.</summary>
+function TextOf(const ABytes: TBytes): string;
+begin
+  Result := TAtlasTextFile.Decode(ABytes).Text;
+end;
+
 /// <summary>Antwort für die Aufrufer; Inhalt und X-Poll-Interval nur, wenn AOk.</summary>
 function ResponseOf(const AReply: TAtlasCiHttpTransport.TReply; AOk: Boolean): TAtlasCiResponse;
 begin
@@ -258,7 +266,7 @@ begin
   Result.LastModified := AReply.LastModified;
   if AOk then
   begin
-    Result.Text := TEncoding.UTF8.GetString(AReply.Bytes);
+    Result.Text := TextOf(AReply.Bytes);
     if not TryStrToInt(Trim(AReply.PollInterval), Result.PollSeconds) or (Result.PollSeconds < 0) then
     begin
       Result.PollSeconds := 0;
@@ -300,7 +308,7 @@ begin
   AError := mReply.Error;
   if Result then
   begin
-    AText := TEncoding.UTF8.GetString(mReply.Bytes);
+    AText := TextOf(mReply.Bytes);
   end;
 end;
 

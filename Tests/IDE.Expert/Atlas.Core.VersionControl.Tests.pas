@@ -28,6 +28,9 @@ type
     procedure XmlReaderReadsElementsAttributesAndText;
     [Test]
     procedure DetectionFindsNearestWorkingCopy;
+    /// <summary>.git als Ordner und als Datei mit relativem und mit vollständigem Pfad (Submodul, Worktree).</summary>
+    [Test]
+    procedure DetectionResolvesTheGitDir;
     [Test]
     procedure DetectionHonoursProvider;
     [Test]
@@ -768,6 +771,29 @@ begin
     Assert.AreEqual(5, mFake.HeadCalls, 'ohne Marke wird jedes Mal gefragt');
   finally
     mWatch.Free;
+  end;
+end;
+procedure TAtlasVcsTests.DetectionResolvesTheGitDir;
+var
+  mFolder, mStore, mLink: string;
+begin
+  mFolder := TempFolder('gitdir');
+  mStore := mFolder + PathDelim + 'haupt' + PathDelim + '.git' + PathDelim + 'worktrees' + PathDelim + 'w';
+  mLink := mFolder + PathDelim + 'w' + PathDelim + '.git';
+  ForceDirectories(mStore);
+  ForceDirectories(mFolder + PathDelim + 'w');
+  try
+    Assert.AreEqual(mFolder + PathDelim + 'haupt' + PathDelim + '.git',
+      TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'haupt'));
+    Assert.AreEqual('', TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w'), 'ohne .git');
+    WriteText(mLink, 'gitdir: ' + StringReplace(mStore, PathDelim, '/', [rfReplaceAll]) + #10);
+    Assert.AreEqual(mStore, TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w'));
+    WriteText(mLink, 'gitdir: ../haupt/.git/worktrees/w'#10);
+    Assert.AreEqual(mStore, ExpandFileName(TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w')));
+    WriteText(mLink, 'etwas anderes');
+    Assert.AreEqual('', TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w'));
+  finally
+    TDirectory.Delete(mFolder, True);
   end;
 end;
 procedure TAtlasVcsTests.GitChangeMarkerFollowsHeadAndBranch;

@@ -42,6 +42,10 @@ type
     /// <summary>Älteste Einträge fallen über dem Limit weg; Text zum Speichern.</summary>
     [Test]
     procedure KeepsLimitAndWritesText;
+    /// <summary>Fällt am Limit vorn etwas weg, findet IndexNow den gemerkten Eintrag wieder; -1, wenn er selbst weg
+    /// ist.</summary>
+    [Test]
+    procedure FindsRememberedEntryAfterDropping;
     /// <summary>Die letzten Zeilen für die Debug-Notiz (#582), älteste zuerst.</summary>
     [Test]
     procedure LastLinesForNote;
@@ -234,6 +238,33 @@ begin
     Assert.AreEqual(Integer(0), mLog.Dropped);
     mLog.Add(TAtlasEventEntry.Create(1500, TAtlasEventKind.Thread, '7', 'a'#13#10'b'));
     Assert.AreEqual('0:01.500'#9'thread'#9'7'#9'a b'#13#10, mLog.ToText);
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasEventLogTests.FindsRememberedEntryAfterDropping;
+const
+  cLimit = 10;
+var
+  mLog: TAtlasEventLog;
+  mIndex, mDropped: Integer;
+begin
+  mLog := TAtlasEventLog.Create(cLimit);
+  try
+    for mIndex := 0 to cLimit - 1 do
+    begin
+      mLog.Add(Entry(TAtlasEventKind.Output, IntToStr(mIndex)));
+    end;
+    mDropped := mLog.Dropped;
+    Assert.AreEqual(4, mLog.IndexNow(4, mDropped), 'nichts weggefallen');
+    mLog.Add(Entry(TAtlasEventKind.Output, 'neu'));
+    Assert.AreEqual('4', mLog[mLog.IndexNow(4, mDropped)].Text, 'derselbe Eintrag, nicht dieselbe Stelle');
+    Assert.AreEqual(-1, mLog.IndexNow(0, mDropped), 'der gemerkte Eintrag ist weg');
+    Assert.AreEqual(-1, mLog.IndexNow(-1, mDropped), 'nichts gemerkt');
+    mDropped := mLog.Dropped;
+    mLog.Clear;
+    Assert.AreEqual(-1, mLog.IndexNow(4, mDropped), 'geleert');
   finally
     mLog.Free;
   end;

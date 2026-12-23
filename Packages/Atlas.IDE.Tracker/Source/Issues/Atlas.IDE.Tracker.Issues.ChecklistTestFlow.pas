@@ -360,6 +360,7 @@ end;
 function TAtlasChecklistTestFlow.EndNotes(const AIssue: TAtlasChecklistTestIssue): TArray<string>;
 var
   mCatalog: IAtlasTestCatalog;
+  mReport: TAtlasChecklistTestsReport;
   mNotice: TAtlasChecklistEndNotice;
 begin
   Result := nil;
@@ -368,7 +369,13 @@ begin
   begin
     Exit;
   end;
-  mNotice := TAtlasChecklistTestLinks.EndNotice(ReportOf(AIssue, mCatalog, False));
+  mReport := ReportOf(AIssue, mCatalog, False);
+  // Gespeichert sein können auch nur verwaiste Verknüpfungen; dann zeigt das Fenster keine Marken.
+  if not mReport.AnyTest then
+  begin
+    Exit;
+  end;
+  mNotice := TAtlasChecklistTestLinks.EndNotice(mReport);
   if Length(mNotice.WithFailedTest) > 0 then
   begin
     Result := TArray<string>.Create(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.ChecklistTestEndFailed,

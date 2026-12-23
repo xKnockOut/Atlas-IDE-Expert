@@ -1,9 +1,9 @@
 ﻿unit Core.ChangedLines.Tests;
 
 // Tests für die geänderten Zeilen eines Arbeitsbereichs (#2405): welche Basis wie an TVcsChanges.Load geht (Abzweig,
-// nicht Übertragenes, letzte N Tage; SVN kennt keinen Abzweig), welche Dateien in die Antwort kommen und wie die
-// Tage begrenzt werden. Ein nachgestelltes TVcsChanges ersetzt git und svn; die Aufrufe von git bzw. svn prüft
-// Core.VersionControlChanges.Tests.
+// nicht Übertragenes, letzte N Tage; SVN kennt keinen Abzweig), welcher Hauptzweig gilt, welche Arbeitskopie die
+// Anfrage meint, welche Dateien in die Antwort kommen und wie die Tage begrenzt werden. Ein nachgestelltes TVcsChanges
+// ersetzt git und svn; die Aufrufe von git bzw. svn prüft Core.VersionControlChanges.Tests.
 
 interface
 
@@ -25,6 +25,19 @@ type
     /// </summary>
     [Test]
     procedure BranchWithoutOwnCommitsIsNamed;
+    /// <summary>Ohne main gilt master; der von origin geht vor.</summary>
+    [Test]
+    procedure BranchFindsTheMainBranch;
+    /// <summary>Der Hauptzweig aus vcs.projects geht vor; fehlt er in dieser Arbeitskopie, gelten die üblichen.
+    /// </summary>
+    [Test]
+    procedure BranchPrefersTheConfiguredMainBranch;
+    /// <summary>Ein Submodul unter dem Projektordner ist eine eigene Arbeitskopie.</summary>
+    [Test]
+    procedure FileOfASubmoduleUsesItsOwnWorkingCopy;
+    /// <summary>Die Zeile von vcs.projects zum Ordner der Datei, sonst die zum Arbeitsordner.</summary>
+    [Test]
+    procedure MainBranchFollowsTheFolderOfTheFile;
     [Test]
     procedure BranchWithoutUncommitted;
     [Test]
@@ -41,12 +54,16 @@ type
     procedure DaysAreLimited;
     [Test]
     procedure AnswerNamesRepositoryAndSystem;
+    /// <summary>subst-Laufwerk oder Verknüpfung: Die Antwort nennt den Pfad des Aufrufers, nicht den von git.</summary>
+    [Test]
+    procedure AnswerKeepsTheRootOfTheCaller;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.Math,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.History.ChangedLinesReport,
@@ -148,6 +165,77 @@ begin
   finally
     mChanges.Free;
   end;
+end;
+
+/// <summary>Zweig, mit dem verglichen wird, wenn es ABranches gibt und AMain eingestellt ist; Load und Antwort nennen
+/// denselben.</summary>
+function ComparedBranch(const ABranches: TArray<string>; const AMain: string): string;
+var
+  mChanges: TVcsChangesFake;
+  mQuery: TCoreChangedQuery;
+begin
+  mQuery := Query(TChangedBase.Branch, 0, True);
+  mQuery.MainBranch := AMain;
+  mChanges := StubChanges(False);
+  try
+    mChanges.Branches := ABranches;
+    Result := TCoreChangedLines.Determine(mChanges, mQuery, cNow).Ref;
+    Assert.AreEqual(Result, mChanges.LoadedRef);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreChangedLinesTests.BranchFindsTheMainBranch;
+begin
+  Assert.AreEqual('master', ComparedBranch(['master'], ''));
+  Assert.AreEqual('origin/main', ComparedBranch(['origin/main', 'main'], ''));
+  Assert.AreEqual('main', ComparedBranch(['origin/master', 'main'], ''));
+  Assert.AreEqual('main', ComparedBranch(nil, ''), 'ohne Hauptzweig nennt git den Grund');
+end;
+
+procedure TCoreChangedLinesTests.BranchPrefersTheConfiguredMainBranch;
+begin
+  Assert.AreEqual('origin/develop', ComparedBranch(['origin/develop', 'main'], 'develop'));
+  Assert.AreEqual('main', ComparedBranch(['main'], 'develop'));
+  Assert.AreEqual('develop', ComparedBranch(nil, 'develop'));
+end;
+
+procedure TCoreChangedLinesTests.FileOfASubmoduleUsesItsOwnWorkingCopy;
+var
+  mProject, mLib, mLoose: string;
+begin
+  mProject := TPath.Combine(TPath.GetTempPath, 'Atlas-ChangedLines-' + IntToStr(Random(MaxInt)));
+  mLib := TPath.Combine(mProject, 'Lib');
+  mLoose := TPath.Combine(TPath.GetTempPath, 'Ohne.pas');
+  try
+    ForceDirectories(TPath.Combine(mProject, '.git'));
+    ForceDirectories(TPath.Combine(mLib, 'Source'));
+    TFile.WriteAllText(TPath.Combine(mLib, '.git'), 'gitdir: ../.git/modules/Lib');
+    Assert.AreEqual(mLib, TCoreChangedLines.WorkingDirOf(TPath.Combine(TPath.Combine(mLib, 'Source'), 'A.pas'),
+      mProject, 'auto'));
+    Assert.AreEqual(mProject, TCoreChangedLines.WorkingDirOf(TPath.Combine(mProject, 'B.pas'), 'anderer', 'auto'));
+    Assert.AreEqual('anderer', TCoreChangedLines.WorkingDirOf(mLoose, 'anderer', 'auto'), 'ohne Arbeitskopie');
+    Assert.AreEqual('anderer', TCoreChangedLines.WorkingDirOf('', 'anderer', 'auto'), 'ohne Datei');
+  finally
+    TDirectory.Delete(mProject, True);
+  end;
+end;
+
+/// <summary>APath mit dem Trenner des Systems, wie ihn eine URI ergibt.</summary>
+function NativePath(const APath: string): string;
+begin
+  Result := StringReplace(APath, '/', PathDelim, [rfReplaceAll]);
+end;
+
+procedure TCoreChangedLinesTests.MainBranchFollowsTheFolderOfTheFile;
+const
+  cRows = '[{"match": "C:\\Projekte\\Kasse", "mainBranch": "develop"}]';
+begin
+  Assert.AreEqual('develop', TCoreChangedLines.MainBranchOf(cRows, NativePath('C:/Projekte/Kasse/Src/A.pas'), ''));
+  Assert.AreEqual('develop', TCoreChangedLines.MainBranchOf(cRows, NativePath('C:/Projekte/Allgemein/A.pas'),
+    'C:\Projekte'));
+  Assert.AreEqual('', TCoreChangedLines.MainBranchOf(cRows, NativePath('C:/Lager/A.pas'), 'C:\Lager'));
 end;
 
 procedure TCoreChangedLinesTests.BranchWithoutOwnCommitsIsNamed;
@@ -292,6 +380,19 @@ begin
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, True), cNow);
     Assert.AreEqual('Git', mAnswer.Vcs);
     Assert.AreEqual('C:\Repo', mAnswer.RepoRoot);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreChangedLinesTests.AnswerKeepsTheRootOfTheCaller;
+var
+  mChanges: TVcsChangesFake;
+begin
+  mChanges := StubChanges(False);
+  try
+    mChanges.FoundRoot := 'P:';
+    Assert.AreEqual('P:', TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow).RepoRoot);
   finally
     mChanges.Free;
   end;

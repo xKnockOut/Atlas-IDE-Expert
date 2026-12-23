@@ -23,6 +23,12 @@ type
     procedure FindSymbolPrefersFullName;
     [Test]
     procedure ElapsedAndSaveName;
+    /// <summary>Verdecktes Fenster: Die Änderung bleibt vorgemerkt, bis es zu sehen ist.</summary>
+    [Test]
+    procedure HiddenWindowIsFilledLater;
+    /// <summary>Der Zeitgeber läuft nur, solange eine Sitzung, ein Leser oder ein verdecktes Fenster wartet.</summary>
+    [Test]
+    procedure TimerStopsWithoutWork;
   end;
 
 implementation
@@ -115,6 +121,26 @@ begin
   Assert.AreEqual<Int64>(1500, TAtlasEventLogFlow.Elapsed(3500, 5000));
   Assert.AreEqual('Kunden-events.txt', TAtlasEventLogFlow.SaveName('Kunden.dproj'));
   Assert.AreEqual('-events.txt', TAtlasEventLogFlow.SaveName(''));
+end;
+
+procedure TAtlasEventLogFlowTests.HiddenWindowIsFilledLater;
+begin
+  Assert.AreEqual<TAtlasEventLogRefresh>(TAtlasEventLogRefresh.Fill,
+    TAtlasEventLogFlow.RefreshStep(True, True, True, False), 'zu sehen');
+  Assert.AreEqual<TAtlasEventLogRefresh>(TAtlasEventLogRefresh.Wait,
+    TAtlasEventLogFlow.RefreshStep(True, True, False, False), 'verdeckt, auch nach der Sitzung');
+end;
+
+procedure TAtlasEventLogFlowTests.TimerStopsWithoutWork;
+begin
+  Assert.AreEqual<TAtlasEventLogRefresh>(TAtlasEventLogRefresh.Wait,
+    TAtlasEventLogFlow.RefreshStep(False, True, True, True), 'Sitzung läuft');
+  Assert.AreEqual<TAtlasEventLogRefresh>(TAtlasEventLogRefresh.Wait,
+    TAtlasEventLogFlow.RefreshStep(True, False, False, True), 'Sitzung läuft, ohne Fenster');
+  Assert.AreEqual<TAtlasEventLogRefresh>(TAtlasEventLogRefresh.Stop,
+    TAtlasEventLogFlow.RefreshStep(False, True, False, False), 'nichts geändert');
+  Assert.AreEqual<TAtlasEventLogRefresh>(TAtlasEventLogRefresh.Stop,
+    TAtlasEventLogFlow.RefreshStep(True, False, False, False), 'ohne Fenster füllt erst das Zeigen');
 end;
 
 initialization
