@@ -11,8 +11,8 @@ unit Atlas.IDE.Tracker.Issues.GitHubParse;
 interface
 
 uses
-  System.SysUtils,
   System.JSON,
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract;
 
 type
@@ -49,12 +49,21 @@ type
     Reason: string;
     /// <summary>UTC.</summary>
     Updated: TDateTime;
+    /// <summary>Eingetragener Server, um die Bildadressen zu prüfen (#2455); '' = ohne Bilder.</summary>
+    Server: string;
   end;
 
+  /// <summary>Antworten der REST-API lesen. AServer ist jeweils der eingetragene Server, um die Bildadressen der
+  /// Personen zu prüfen (#2455, UserOf); ohne ihn bleiben sie leer.</summary>
   TAtlasGitHubParse = class
   public
+    /// <summary>Benutzer AValue mit Anmeldename und Bild (#2455, "avatar_url" bzw. in GraphQL "avatarUrl", geprüft
+    /// mit TAtlasAvatars.Checked), ohne Anzeigenamen; ohne "login" leer.</summary>
+    class function UserOf(AValue: TJSONValue; const AServer: string): TAtlasTrackerUser; static;
+    /// <summary>Erster Zuständiger aus "assignees", ersatzweise "assignee", wie UserOf; leer ohne.</summary>
+    class function AssigneeOf(AIssue: TJSONObject; const AServer: string): TAtlasTrackerUser; static;
     /// <summary>Antwort von /search/issues; False bei ungültigem JSON.</summary>
-    class function ParseIssues(const AJson: string; AMax: Integer;
+    class function ParseIssues(const AJson, AServer: string; AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>): Boolean; static;
     /// <summary>Antwort von /pulls; False bei ungültigem JSON.</summary>
     class function ParsePulls(const AJson: string; out APulls: TArray<TAtlasGitHubPull>): Boolean; overload; static;
@@ -79,10 +88,11 @@ type
     /// </summary>
     class function ParseStatus(const AJson: string; out AChecks: TAtlasTrackerChecks): Boolean; static;
     /// <summary>Antwort von /issues/&lt;n&gt;; False bei ungültigem JSON bzw. ohne Nummer.</summary>
-    class function ParseDetails(const AJson: string; out ADetails: TAtlasTrackerDetails;
+    class function ParseDetails(const AJson, AServer: string; out ADetails: TAtlasTrackerDetails;
       out ACommentCount: Integer): Boolean; static;
     /// <summary>Antwort von /issues/&lt;n&gt;/comments (älteste zuerst); False bei ungültigem JSON.</summary>
-    class function ParseComments(const AJson: string; out AComments: TArray<TAtlasTrackerComment>): Boolean; static;
+    class function ParseComments(const AJson, AServer: string; out AComments: TArray<TAtlasTrackerComment>): Boolean;
+      static;
     /// <summary>Antwort von /issues/&lt;n&gt;/timeline: Verweise ("cross-referenced"); AProject entscheidet, was im
     /// Fenster öffnet. False bei ungültigem JSON.</summary>
     class function ParseTimeline(const AJson, AProject: string; out ALinks: TArray<TAtlasTrackerLink>): Boolean;
@@ -95,7 +105,7 @@ type
     class function ParseNames(const AJson, AField: string; out AValues: TArray<string>): Boolean; static;
     /// <summary>Mögliche Zuständige (…/assignees) als Benutzer ohne Anzeigenamen (#1278); False bei ungültigem
     /// JSON.</summary>
-    class function ParseUsers(const AJson: string; out AUsers: TArray<TAtlasTrackerUser>): Boolean; static;
+    class function ParseUsers(const AJson, AServer: string; out AUsers: TArray<TAtlasTrackerUser>): Boolean; static;
     /// <summary>"body" aus der Antwort von /issues/&lt;n&gt;, ungekürzt ('' bei null); False bei ungültigem JSON
     /// (#1273).
     /// </summary>
@@ -141,12 +151,14 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   System.StrUtils,
+  Atlas.IDE.Tracker.Issues.Avatars,
   Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.UserMentions,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.GitHubTags,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubReactions,
   Atlas.Text.Json,
   Atlas.Plugin.Markdown.Contract;
 
@@ -194,7 +206,7 @@ begin
 end;
 
 /// <summary>Ein Eintrag von /search/issues; False für Pull Requests und Einträge ohne Nummer.</summary>
-function SearchIssueOf(AItem: TJSONValue; out AIssue: TAtlasTrackerIssue): Boolean;
+function SearchIssueOf(AItem: TJSONValue; const AServer: string; out AIssue: TAtlasTrackerIssue): Boolean;
 var
   mItem: TJSONObject;
 begin
@@ -217,8 +229,10 @@ begin
   AIssue.State := TJsonRead.Text(mItem, 'state');
   AIssue.Assignee := TAtlasGitHubJson.AssigneesOf(mItem);
   AIssue.AssigneeLogin := AIssue.Assignee;
+  AIssue.AssigneeUser := TAtlasGitHubParse.AssigneeOf(mItem, AServer);
   AIssue.Labels := IssueLabelsOf(mItem.Values['labels'], TAtlasTrackerIssue.cMaxLabels);
   AIssue.Tags := TAtlasGitHubTags.OfIssue(mItem);
+  AIssue.Votes := TAtlasGitHubReactions.VotesOf(mItem).Count;
   AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
   AIssue.Created := TJsonRead.IsoTime(mItem, 'created_at', True);
   AIssue.Resolved := SameText(AIssue.State, 'closed');
@@ -227,7 +241,44 @@ end;
 
 { TAtlasGitHubParse }
 
-class function TAtlasGitHubParse.ParseIssues(const AJson: string; AMax: Integer;
+class function TAtlasGitHubParse.UserOf(AValue: TJSONValue; const AServer: string): TAtlasTrackerUser;
+var
+  mUser: TJSONObject;
+  mUrl: string;
+begin
+  Result := TAtlasTrackerUser.Create(TAtlasGitHubJson.LoginOf(AValue), '');
+  if Result.Login = '' then
+  begin
+    Exit;
+  end;
+  mUser := TJsonRead.AsObject(AValue);
+  mUrl := TJsonRead.StrictText(mUser, 'avatar_url');
+  if mUrl = '' then
+  begin
+    mUrl := TJsonRead.StrictText(mUser, 'avatarUrl');
+  end;
+  Result.Avatar := TAtlasAvatars.Checked(mUrl, AServer);
+end;
+
+class function TAtlasGitHubParse.AssigneeOf(AIssue: TJSONObject; const AServer: string): TAtlasTrackerUser;
+var
+  mItem: TJSONObject;
+begin
+  Result := Default(TAtlasTrackerUser);
+  for mItem in TJsonRead.Objects(AIssue, 'assignees') do
+  begin
+    if Result.Login = '' then
+    begin
+      Result := UserOf(mItem, AServer);
+    end;
+  end;
+  if Result.Login = '' then
+  begin
+    Result := UserOf(TJsonRead.Obj(AIssue, 'assignee'), AServer);
+  end;
+end;
+
+class function TAtlasGitHubParse.ParseIssues(const AJson, AServer: string; AMax: Integer;
   out AIssues: TArray<TAtlasTrackerIssue>): Boolean;
 var
   mValue, mItems, mItem: TJSONValue;
@@ -252,7 +303,7 @@ begin
       begin
         Break;
       end;
-      if SearchIssueOf(mItem, mIssue) then
+      if SearchIssueOf(mItem, AServer, mIssue) then
       begin
         AIssues := AIssues + [mIssue];
       end;
@@ -553,7 +604,7 @@ begin
 end;
 
 /// <summary>Felder eines Issues aus /issues/&lt;n&gt; nach ADetails (Nummer schon gesetzt).</summary>
-procedure ReadDetails(ARoot: TJSONObject; var ADetails: TAtlasTrackerDetails);
+procedure ReadDetails(ARoot: TJSONObject; const AServer: string; var ADetails: TAtlasTrackerDetails);
 begin
   ADetails.Key := '#' + IntToStr(ADetails.Number);
   ADetails.Title := TAtlasGitHubJson.Shorten(TJsonRead.Text(ARoot, 'title'), TAtlasTrackerTextLimits.cDetailsTitle);
@@ -565,12 +616,14 @@ begin
   ADetails.Labels := IssueLabelsOf(ARoot.Values['labels'], MaxInt);
   ADetails.Tags := TAtlasGitHubTags.OfIssue(ARoot);
   ADetails.Assignee := TAtlasGitHubJson.AssigneesOf(ARoot);
+  ADetails.AssigneeUser := TAtlasGitHubParse.AssigneeOf(ARoot, AServer);
+  ADetails.Votes := TAtlasGitHubReactions.VotesOf(ARoot);
   ADetails.Sprint := NestedText(ARoot, 'milestone', 'title', TAtlasTrackerTextLimits.cName);
   // Issue-Typen (Bug, Feature …) der Organisation.
   ADetails.Kind := NestedText(ARoot, 'type', 'name', TAtlasTrackerTextLimits.cLabel);
 end;
 
-class function TAtlasGitHubParse.ParseDetails(const AJson: string; out ADetails: TAtlasTrackerDetails;
+class function TAtlasGitHubParse.ParseDetails(const AJson, AServer: string; out ADetails: TAtlasTrackerDetails;
   out ACommentCount: Integer): Boolean;
 var
   mValue: TJSONValue;
@@ -587,7 +640,7 @@ begin
     end;
     if Result then
     begin
-      ReadDetails(TJSONObject(mValue), ADetails);
+      ReadDetails(TJSONObject(mValue), AServer, ADetails);
       ACommentCount := TAtlasGitHubJson.IntOf(TJSONObject(mValue), 'comments');
     end;
   finally
@@ -595,32 +648,49 @@ begin
   end;
 end;
 
-class function TAtlasGitHubParse.ParseComments(const AJson: string;
+/// <summary>ID AName aus AObject als Text; '' ohne. Neuere IDs passen nicht in 32 Bit.</summary>
+function IdTextOf(AObject: TJSONObject; const AName: string): string;
+var
+  mId: Int64;
+begin
+  Result := '';
+  if TJsonRead.TryInt64(AObject, AName, mId) and (mId > 0) then
+  begin
+    Result := IntToStr(mId);
+  end;
+end;
+
+/// <summary>Kommentar aus einem Eintrag von …/comments, Reaktionen nur mit Anzahl (#2457).</summary>
+function CommentOf(AItem: TJSONObject; const AServer: string): TAtlasTrackerComment;
+begin
+  Result := Default(TAtlasTrackerComment);
+  Result.Id := IdTextOf(AItem, 'id');
+  Result.User := TAtlasGitHubParse.UserOf(AItem.Values['user'], AServer);
+  Result.Author := Result.User.Login;
+  Result.Created := TJsonRead.IsoTime(AItem, 'created_at', True);
+  Result.Text := TAtlasGitHubJson.Limited(TJsonRead.Text(AItem, 'body'));
+  Result.Reactions := TAtlasGitHubReactions.CountsOf(AItem);
+end;
+
+class function TAtlasGitHubParse.ParseComments(const AJson, AServer: string;
   out AComments: TArray<TAtlasTrackerComment>): Boolean;
 var
   mValue, mItem: TJSONValue;
-  mComment: TAtlasTrackerComment;
 begin
   AComments := nil;
-  Result := False;
   mValue := TJSONObject.ParseJSONValue(AJson);
   try
-    if not (mValue is TJSONArray) then
+    Result := mValue is TJSONArray;
+    if not Result then
     begin
       Exit;
     end;
-    Result := True;
     for mItem in TJSONArray(mValue) do
     begin
-      if not (mItem is TJSONObject) then
+      if mItem is TJSONObject then
       begin
-        Continue;
+        AComments := AComments + [CommentOf(TJSONObject(mItem), AServer)];
       end;
-      mComment := Default(TAtlasTrackerComment);
-      mComment.Author := TAtlasGitHubJson.LoginOf(TJSONObject(mItem).Values['user']);
-      mComment.Created := TJsonRead.IsoTime(TJSONObject(mItem), 'created_at', True);
-      mComment.Text := TAtlasGitHubJson.Limited(TJsonRead.Text(TJSONObject(mItem), 'body'));
-      AComments := AComments + [mComment];
     end;
   finally
     mValue.Free;
@@ -860,17 +930,30 @@ begin
   end;
 end;
 
-class function TAtlasGitHubParse.ParseUsers(const AJson: string;
+class function TAtlasGitHubParse.ParseUsers(const AJson, AServer: string;
   out AUsers: TArray<TAtlasTrackerUser>): Boolean;
 var
-  mLogins: TArray<string>;
-  mLogin: string;
+  mValue, mItem: TJSONValue;
+  mUser: TAtlasTrackerUser;
 begin
   AUsers := nil;
-  Result := ParseNames(AJson, 'login', mLogins);
-  for mLogin in mLogins do
-  begin
-    AUsers := AUsers + [TAtlasTrackerUser.Create(mLogin, '')];
+  mValue := TJSONObject.ParseJSONValue(AJson);
+  try
+    Result := mValue is TJSONArray;
+    if not Result then
+    begin
+      Exit;
+    end;
+    for mItem in TJSONArray(mValue) do
+    begin
+      mUser := UserOf(mItem, AServer);
+      if mUser.Login <> '' then
+      begin
+        AUsers := AUsers + [mUser];
+      end;
+    end;
+  finally
+    mValue.Free;
   end;
 end;
 
@@ -1159,6 +1242,7 @@ class function TAtlasGitHubParse.ParseCommentChanges(const AJson: string; const 
 var
   mValue, mItem: TJSONValue;
   mTime: TDateTime;
+  mUser: TAtlasTrackerUser;
   mText: string;
   mChange: TAtlasTrackerChange;
 begin
@@ -1181,8 +1265,9 @@ begin
       mTime := TJsonRead.IsoTime(TJSONObject(mItem), 'created_at', True);
       if mTime > APoll.Since then
       begin
-        mChange := ChangeOf(AThread, TAtlasTrackerChangeKind.Comment,
-          TAtlasGitHubJson.LoginOf(TJSONObject(mItem).Values['user']), mTime);
+        mUser := UserOf(TJSONObject(mItem).Values['user'], AThread.Server);
+        mChange := ChangeOf(AThread, TAtlasTrackerChangeKind.Comment, mUser.Login, mTime);
+        mChange.AuthorAvatar := mUser.Avatar;
         mChange.Anchor := mTime;
         // Grund in der Meldung „wieder offen“ (#2127).
         mText := TJsonRead.Text(TJSONObject(mItem), 'body');
@@ -1200,27 +1285,28 @@ end;
 function EventChangeOf(AEvent: TJSONObject; const AThread: TAtlasGitHubThread; const AMe: string; ATime: TDateTime;
   out AChange: TAtlasTrackerChange): Boolean;
 var
-  mEvent, mActor: string;
+  mEvent: string;
+  mActor: TAtlasTrackerUser;
 begin
   mEvent := LowerCase(TJsonRead.Text(AEvent, 'event'));
-  mActor := TAtlasGitHubJson.LoginOf(AEvent.Values['actor']);
+  mActor := TAtlasGitHubParse.UserOf(AEvent.Values['actor'], AThread.Server);
   Result := True;
   if mEvent = 'assigned' then
   begin
-    AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.Assigned, mActor, ATime);
+    AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.Assigned, mActor.Login, ATime);
     AChange.Value := TAtlasGitHubJson.LoginOf(AEvent.Values['assignee']);
     AChange.ToMe := (AMe <> '') and SameText(AChange.Value, AMe);
   end
   else if mEvent = 'closed' then
   begin
     // Zustand wie bei GitHub; die Oberfläche übersetzt "closed" und "open".
-    AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.State, mActor, ATime);
+    AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.State, mActor.Login, ATime);
     AChange.Value := 'closed';
     AChange.Previous := 'open';
   end
   else if mEvent = 'reopened' then
   begin
-    AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.State, mActor, ATime);
+    AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.State, mActor.Login, ATime);
     AChange.Value := 'open';
     AChange.Previous := 'closed';
   end
@@ -1229,6 +1315,7 @@ begin
     AChange := Default(TAtlasTrackerChange);
     Result := False;
   end;
+  AChange.AuthorAvatar := mActor.Avatar;
 end;
 
 class function TAtlasGitHubParse.ParseEventChanges(const AJson: string; const AThread: TAtlasGitHubThread;

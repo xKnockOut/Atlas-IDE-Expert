@@ -2,15 +2,21 @@
 /// <remarks>
 /// Einzelne Werte aus Antworten der GitHub-API (#765) lesen, ohne Netz und
 /// daher testbar. Gemeinsam für den Anbieter (Providers.GitHub), sein Board
-/// (GitHubBoards) und das Lesen der Antworten (GitHubParse).</remarks>
+/// (GitHubBoards) und das Lesen der Antworten (GitHubParse).
+/// Personen mit Bild liest GitHubParse; Verlauf und Felder bekommen das als TAtlasGitHubUserReader.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubJson;
 
 interface
 
 uses
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Tracker.Issues.Contract;
 
 type
+  /// <summary>Benutzer aus AValue mit Bildadresse, geprüft für den eingetragenen Server AServer (#2455); leer ohne.
+  /// </summary>
+  TAtlasGitHubUserReader = function(AValue: TJSONValue; const AServer: string): TAtlasTrackerUser;
+
   TAtlasGitHubJson = class
   public
     /// <summary>Positive ganze Zahl des Felds AName; 0 ohne, bei anderem Typ oder außerhalb von Integer.</summary>
@@ -32,7 +38,6 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.Math,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Text.Json,
   Atlas.Text.Lines;
 

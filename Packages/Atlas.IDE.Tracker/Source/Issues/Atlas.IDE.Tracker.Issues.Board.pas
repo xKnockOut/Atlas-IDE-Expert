@@ -130,6 +130,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
+  Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Text.Json,
   System.StrUtils,
@@ -395,6 +396,7 @@ begin
   Result.AddPair('title', ACard.Title);
   Result.AddPair('state', ACard.State);
   Result.AddPair('assignee', ACard.Assignee);
+  TAtlasTrackerUserJson.WriteAvatar(Result, ACard.Avatar);
   Result.AddPair('logins', TJsonBuild.Strings(ACard.Logins));
   Result.AddPair('author', ACard.Author);
   Result.AddPair('priority', ACard.Priority);
@@ -558,6 +560,7 @@ begin
   Result.Title := TJsonRead.Text(AObject, 'title');
   Result.State := TJsonRead.Text(AObject, 'state');
   Result.Assignee := TJsonRead.Text(AObject, 'assignee');
+  Result.Avatar := TAtlasTrackerUserJson.ReadAvatar(AObject);
   Result.Logins := TJsonRead.Strings(AObject, 'logins');
   Result.Author := TJsonRead.Text(AObject, 'author');
   Result.Priority := TJsonRead.Text(AObject, 'priority');

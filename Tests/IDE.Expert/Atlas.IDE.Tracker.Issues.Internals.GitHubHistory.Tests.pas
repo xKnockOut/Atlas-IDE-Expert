@@ -73,6 +73,7 @@ uses
   System.DateUtils,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory;
 
 const
@@ -117,7 +118,7 @@ end;
 function TAtlasGitHubHistoryTests.Read(const ACursor: string): TAtlasTrackerWriteResult;
 begin
   Result := TAtlasGitHubHistory.Read(TTrackerPages.CallOf(FKeep, 'github', '', 'beispiel/atlas'), '#7', ACursor,
-    FPage);
+    TAtlasGitHubParse.UserOf, FPage);
 end;
 
 procedure TAtlasGitHubHistoryTests.ReadsEveryKindNewestFirst;
@@ -232,7 +233,8 @@ end;
 procedure TAtlasGitHubHistoryTests.WithoutNumberIsNotConfigured;
 begin
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, TAtlasGitHubHistory.Read(
-    TTrackerPages.CallOf(FKeep, 'github', '', 'beispiel/atlas'), 'ATL-7', '', FPage).Error);
+    TTrackerPages.CallOf(FKeep, 'github', '', 'beispiel/atlas'), 'ATL-7', '', TAtlasGitHubParse.UserOf,
+    FPage).Error);
   Assert.AreEqual('', FPages.Calls);
 end;
 

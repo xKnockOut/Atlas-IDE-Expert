@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NotifyHistory.Tests;
 
 // Gespeicherter Verlauf der Meldungen zu meinen Issues (#3743) ohne Platte und Zentrale: Schlüssel, JSON, beschädigte
-// Datei, Begrenzen nach Alter und Anzahl, Zusammenführen zweier IDE-Fenster, schon gemeldete Änderungen.
+// Datei, Begrenzen nach Alter und Anzahl, Zusammenführen zweier IDE-Fenster, schon gemeldete Änderungen, die Person.
 
 interface
 
@@ -70,6 +70,19 @@ type
     /// <summary>Nach dem Neustart führt „Öffnen“ zur vollen Adresse samt Pfad, nicht nur zum Rechner.</summary>
     [Test]
     procedure TargetKeepsAddress;
+    /// <summary>Wer die Meldung ausgelöst hat, übersteht die Datei; eine Datei ohne die Angabe wird gelesen wie zuvor.
+    /// </summary>
+    [Test]
+    procedure PersonSurvivesFile;
+    /// <summary>Eine Bildadresse ohne https aus einer veränderten Datei entfällt, die Person bleibt.</summary>
+    [Test]
+    procedure PersonTakesOnlyHttps;
+    /// <summary>Entfernen löscht auch die Person.</summary>
+    [Test]
+    procedure RemovedEntryKeepsNoPerson;
+    /// <summary>Kennt nur eine von zwei gleichen Fassungen die Person, gilt diese, in jeder Reihenfolge.</summary>
+    [Test]
+    procedure MergeKeepsPerson;
   end;
 
 implementation
@@ -111,6 +124,14 @@ begin
   mNotice.Time := IncMinute(Noon, -AMinutes);
   Result := TAtlasNotifyHistoryEntry.Create(ATarget, mNotice, mNotice.Time);
   Result.Title := AIssue + ' geändert';
+end;
+
+/// <summary>Meldung ATL-1 vor fünf Minuten von Anna mit dem Bild AAvatar.</summary>
+function EntryOfAnna(const AAvatar: string): TAtlasNotifyHistoryEntry;
+begin
+  Result := Entry(YouTrack, 'ATL-1', 5);
+  Result.Person := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  Result.Person.Avatar := AAvatar;
 end;
 
 /// <summary>Verlauf mit den Einträgen AEntries bei ATarget.</summary>
@@ -502,6 +523,71 @@ begin
   mTarget := mRead.Connections[1].TargetOf(mRead.Connections[1].Entries[0]);
   Assert.AreEqual('github', mTarget.Provider);
   Assert.AreEqual('firma/b', mTarget.Project, 'Repository der Meldung');
+end;
+
+procedure TAtlasNotifyHistoryTests.PersonSurvivesFile;
+const
+  cAvatar = 'https://firma.example/hub/anna?s=48';
+var
+  mHistory, mRead: TAtlasNotifyHistory;
+  mPerson: TAtlasTrackerUser;
+begin
+  mHistory := HistoryOf(YouTrack, [EntryOfAnna(cAvatar)]);
+  Assert.IsTrue(TAtlasNotifyHistory.FromJson(mHistory.ToJson, mRead));
+  mPerson := mRead.Connections[0].Entries[0].Person;
+  Assert.AreEqual('anna', mPerson.Login);
+  Assert.AreEqual('Anna Berger', mPerson.Name);
+  Assert.AreEqual(cAvatar, mPerson.Avatar);
+  Assert.IsTrue(mRead.Connections[0].Entries[0].SameContent(mHistory.Connections[0].Entries[0]));
+  Assert.AreEqual(mHistory.ToJson, mRead.ToJson);
+  mHistory := HistoryOf(YouTrack, [Entry(YouTrack, 'ATL-1', 5)]);
+  Assert.IsFalse(mHistory.ToJson.Contains('author'), 'ohne Person kein Feld');
+  Assert.IsTrue(TAtlasNotifyHistory.FromJson(mHistory.ToJson, mRead), 'Datei von früher');
+  Assert.AreEqual('', mRead.Connections[0].Entries[0].Person.Login);
+  Assert.AreEqual('ATL-1 geändert', mRead.Connections[0].Entries[0].Title);
+end;
+
+procedure TAtlasNotifyHistoryTests.PersonTakesOnlyHttps;
+var
+  mRead: TAtlasNotifyHistory;
+begin
+  Assert.IsTrue(TAtlasNotifyHistory.FromJson(
+    HistoryOf(YouTrack, [EntryOfAnna('http://firma.example/hub/anna')]).ToJson, mRead));
+  Assert.AreEqual('anna', mRead.Connections[0].Entries[0].Person.Login);
+  Assert.AreEqual('', mRead.Connections[0].Entries[0].Person.Avatar);
+end;
+
+procedure TAtlasNotifyHistoryTests.RemovedEntryKeepsNoPerson;
+var
+  mHistory: TAtlasNotifyHistory;
+  mEntry: TAtlasNotifyHistoryEntry;
+begin
+  mEntry := EntryOfAnna('https://firma.example/hub/anna');
+  mHistory := HistoryOf(YouTrack, [mEntry]);
+  mHistory.Remove([mEntry.Key]);
+  Assert.IsFalse(mHistory.ToJson.Contains('anna'));
+  // Das andere Fenster kennt sie noch; entfernt gewinnt.
+  mHistory.Merge(HistoryOf(YouTrack, [mEntry]));
+  Assert.IsFalse(mHistory.ToJson.Contains('anna'), 'nach dem Zusammenführen');
+end;
+
+procedure TAtlasNotifyHistoryTests.MergeKeepsPerson;
+var
+  mFirst, mSecond: TAtlasNotifyHistory;
+begin
+  mFirst := HistoryOf(YouTrack, [Entry(YouTrack, 'ATL-1', 5)]);
+  mSecond := HistoryOf(YouTrack, [EntryOfAnna('')]);
+  Assert.IsFalse(mFirst.Connections[0].Entries[0].SameContent(mSecond.Connections[0].Entries[0]),
+    'die Zentrale zeigt den Unterschied');
+  mFirst.Merge(mSecond);
+  Assert.AreEqual('anna', mFirst.Connections[0].Entries[0].Person.Login);
+  mSecond.Merge(HistoryOf(YouTrack, [Entry(YouTrack, 'ATL-1', 5)]));
+  Assert.AreEqual(mFirst.ToJson, mSecond.ToJson, 'andere Reihenfolge');
+  mSecond.Merge(HistoryOf(YouTrack, [EntryOfAnna('https://firma.example/hub/anna')]));
+  mFirst := HistoryOf(YouTrack, [EntryOfAnna('https://firma.example/hub/anna')]);
+  mFirst.Merge(HistoryOf(YouTrack, [EntryOfAnna('')]));
+  Assert.AreEqual('https://firma.example/hub/anna', mFirst.Connections[0].Entries[0].Person.Avatar);
+  Assert.AreEqual(mFirst.ToJson, mSecond.ToJson, 'mit Bild vor ohne Bild');
 end;
 
 initialization

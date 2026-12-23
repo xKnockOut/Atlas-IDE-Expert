@@ -16,6 +16,8 @@
 ///   der Einstellungen alles neu hinein; so erscheint der Verlauf nach dem Einschalten.
 /// - Unabhängig von issues.notify: Ohne neue Meldungen bleibt der Verlauf stehen, bis seine Frist abläuft.
 /// - 0 Tage: kein Verlauf, die Datei wird gelöscht.
+/// - Das Bild der Person an einem Eintrag liefert die Ansicht (Start). Sehen Bilder anders aus, reicht PicturesChanged
+///   die Einträge neu hinein; ihre Liste zeichnet sich damit neu.
 /// Nur im Hauptthread: Die Rückrufe der Zentrale kommen aus ihrem Fenster. Protokoll anonym.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeNotifyHistory;
 
@@ -35,6 +37,9 @@ type
   TAtlasNotifyHistoryOpenHook = reference to function(const ATarget: TAtlasTrackerTarget; const AIssue: string;
     AAnchor: TDateTime; AExact: Boolean): TProc;
 
+  /// <summary>Bild zu der Person APerson einer Meldung; nil = keins.</summary>
+  TAtlasNotifyHistoryPictureHook = reference to function(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+
   /// <summary>Verlauf der Meldungen: Datei, Zentrale und Aktionen.</summary>
   TAtlasIdeIssueNotifyHistory = class
   public const
@@ -50,6 +55,8 @@ type
     FNow: TFunc<TDateTime>;
     /// <summary>Baut die Aktion „Öffnen“; nil = nicht gestartet.</summary>
     FOpen: TAtlasNotifyHistoryOpenHook;
+    /// <summary>Liefert die Bilder der Personen; nil = keine.</summary>
+    FPicture: TAtlasNotifyHistoryPictureHook;
     /// <summary>Frist in Tagen; 0 = aus, cNotApplied = noch keine Einstellung.</summary>
     FDays: Integer;
     /// <summary>Eigener Stand.</summary>
@@ -73,7 +80,7 @@ type
     /// <summary>Zentrale an den eigenen Stand angleichen; AAll: auch hineinreichen, was sie schon bekommen hat.
     /// </summary>
     procedure Present(AAll: Boolean);
-    /// <summary>AEntry der Verbindung AConnection für die Zentrale, mit „Öffnen“.</summary>
+    /// <summary>AEntry der Verbindung AConnection für die Zentrale, mit „Öffnen“ und dem Bild der Person.</summary>
     function KeptOf(const AConnection: TAtlasNotifyHistoryConnection;
       const AEntry: TAtlasNotifyHistoryEntry): TAtlasKeptNotification;
     /// <summary>Verlauf abschalten: aus der Zentrale nehmen, Stand leeren, Datei löschen.</summary>
@@ -91,8 +98,9 @@ type
     constructor Create(const AFolder: string; const ANow: TFunc<TDateTime>);
     /// <summary>Hält an (Stop) und gibt den Stand frei.</summary>
     destructor Destroy; override;
-    /// <summary>AOpen baut die Aktion „Öffnen“. Gezeigt wird erst mit Apply.</summary>
-    procedure Start(const AOpen: TAtlasNotifyHistoryOpenHook);
+    /// <summary>AOpen baut die Aktion „Öffnen“, APicture liefert das Bild der Person (nil = keine Bilder). Gezeigt
+    /// wird erst mit Apply.</summary>
+    procedure Start(const AOpen: TAtlasNotifyHistoryOpenHook; const APicture: TAtlasNotifyHistoryPictureHook);
     /// <summary>Verlauf aus der Zentrale nehmen; danach wirkungslos. Die Datei bleibt.</summary>
     procedure Stop;
     /// <summary>Einstellungen geändert: Frist ADays (0 = aus) übernehmen und den Verlauf neu in die Zentrale reichen.
@@ -101,6 +109,9 @@ type
     /// <summary>Takt: Abgelaufenes entfernen, misslungenes Speichern nachholen und den Stand eines anderen
     /// IDE-Fensters übernehmen.</summary>
     procedure Tick;
+    /// <summary>Bilder der Personen sehen anders aus oder sind jetzt ein- bzw. ausgeschaltet: alle Einträge damit neu
+    /// zeigen.</summary>
+    procedure PicturesChanged;
     /// <summary>Gibt es einen Verlauf (gestartet und Frist über 0)?</summary>
     function Active: Boolean;
     /// <summary>Änderungen aus AChanges bei ATarget, die noch keine Meldung enthält, auch keine eines anderen
@@ -163,9 +174,11 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeIssueNotifyHistory.Start(const AOpen: TAtlasNotifyHistoryOpenHook);
+procedure TAtlasIdeIssueNotifyHistory.Start(const AOpen: TAtlasNotifyHistoryOpenHook;
+  const APicture: TAtlasNotifyHistoryPictureHook);
 begin
   FOpen := AOpen;
+  FPicture := APicture;
 end;
 
 procedure TAtlasIdeIssueNotifyHistory.Stop;
@@ -181,6 +194,7 @@ begin
   Detach;
   FDays := cNotApplied;
   FOpen := nil;
+  FPicture := nil;
 end;
 
 procedure TAtlasIdeIssueNotifyHistory.Detach;
@@ -254,6 +268,14 @@ begin
     Update(False);
   end;
   Follow;
+end;
+
+procedure TAtlasIdeIssueNotifyHistory.PicturesChanged;
+begin
+  if Active then
+  begin
+    Present(True);
+  end;
 end;
 
 function TAtlasIdeIssueNotifyHistory.Active: Boolean;
@@ -407,6 +429,10 @@ begin
   Result.Actions := [TAtlasNotificationCenter.Action(
     TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssueNotifyOpen),
     FOpen(AConnection.TargetOf(AEntry), AEntry.Issue, AEntry.Anchor, AEntry.Mention))];
+  if Assigned(FPicture) then
+  begin
+    Result.Picture := FPicture(AEntry.Person);
+  end;
 end;
 
 procedure TAtlasIdeIssueNotifyHistory.Present(AAll: Boolean);

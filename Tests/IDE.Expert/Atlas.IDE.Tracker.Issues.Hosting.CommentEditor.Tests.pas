@@ -28,6 +28,14 @@ type
     /// <summary>"@an" zeigt Benutzer, Pfeil und Enter setzen "@andreas " ein.</summary>
     [Test]
     procedure AcceptMention;
+    /// <summary>Benutzer stehen mit Bild bzw. Initialen in der Liste (#2455), Issues und bei ausgeschalteten Bildern
+    /// auch Benutzer ohne; ein Klick wählt weiterhin die Zeile.</summary>
+    [Test]
+    procedure MentionListShowsPeople;
+    /// <summary>Bilder umgeschaltet, während die Liste offen ist: Sie zeigt ihre Zeilen neu, passt ihre Höhe an und
+    /// behält die Auswahl; eine geschlossene bleibt zu.</summary>
+    [Test]
+    procedure OpenMentionListFollowsTheSetting;
     /// <summary>"ATL-" zeigt sofort die zuletzt geöffneten; Tab setzt die Kennung ein.</summary>
     [Test]
     procedure AcceptRecentIssue;
@@ -80,6 +88,7 @@ uses
   System.UITypes,
   Winapi.Windows,
   Vcl.Controls,
+  Vcl.StdCtrls,
   Vcl.Forms,
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -91,7 +100,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
@@ -294,6 +306,76 @@ begin
     Assert.AreEqual(15, mEditor.Memo.SelStart, 'Schreibmarke hinter dem Leerzeichen');
     Assert.AreEqual(0, Integer(Length(mEditor.Suggest.Rows)), 'Liste zu');
   finally
+    mHost.Free;
+    mRef := nil;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.OpenMentionListFollowsTheSetting;
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mRef: IAtlasCommentAssist;
+  mAvatars: IAtlasAvatars;
+begin
+  mHost := TForm.CreateNew(nil);
+  mRef := TFakeAssist.Create;
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    mEditor := NewEditor(mHost);
+    mEditor.Bind(mRef);
+    TypeText(mEditor, 'Danke @an');
+    mEditor.Suggest.Move(1);
+    mEditor.Suggest.List.Height := 1;
+    TAtlasAvatarPainter.Source := nil;
+    Assert.AreEqual(Ord(lbStandard), Ord(mEditor.Suggest.List.Style), 'ausgeschaltet');
+    Assert.IsTrue(mEditor.Suggest.List.Height >= 2 * mEditor.Suggest.List.ItemHeight, 'Höhe neu bestimmt');
+    Assert.AreEqual(1, mEditor.Suggest.List.ItemIndex);
+    Assert.IsTrue(mEditor.Suggest.List.Visible);
+    TAtlasAvatarPainter.Source := mAvatars;
+    Assert.AreEqual(Ord(lbOwnerDrawFixed), Ord(mEditor.Suggest.List.Style), 'wieder an');
+    mEditor.Suggest.Hide;
+    TAtlasAvatarPainter.Source := nil;
+    Assert.IsFalse(mEditor.Suggest.List.Visible, 'zu');
+  finally
+    TAtlasAvatarPainter.Source := nil;
+    mHost.Free;
+    mRef := nil;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.MentionListShowsPeople;
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mRef: IAtlasCommentAssist;
+  mAvatars: IAtlasAvatars;
+begin
+  mHost := TForm.CreateNew(nil);
+  mRef := TFakeAssist.Create;
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    mEditor := NewEditor(mHost);
+    mEditor.Bind(mRef);
+    Assert.IsFalse(Assigned(mEditor.Suggest.List), 'erst mit dem ersten Vorschlag');
+    TypeText(mEditor, 'Danke @an');
+    Assert.AreEqual(Ord(lbOwnerDrawFixed), Ord(mEditor.Suggest.List.Style), 'mit Bild');
+    Assert.AreEqual('@anna · Anna Berger', mEditor.Suggest.List.Items[0]);
+    Assert.IsTrue(mEditor.Suggest.List.Height >= 2 * mEditor.Suggest.List.ItemHeight, 'beide Zeilen sichtbar');
+    TypeText(mEditor, 'siehe ATL-');
+    Assert.AreEqual(Ord(lbStandard), Ord(mEditor.Suggest.List.Style), 'Issues ohne Bild');
+    Assert.AreEqual('ATL-7 · Zuletzt', mEditor.Suggest.List.Items[0]);
+    TAtlasAvatarPainter.Source := nil;
+    TypeText(mEditor, 'Danke @an');
+    Assert.AreEqual(Ord(lbStandard), Ord(mEditor.Suggest.List.Style), 'ausgeschaltet');
+    mEditor.Suggest.List.ItemIndex := 1;
+    mEditor.Suggest.List.OnClick(mEditor.Suggest.List);
+    Assert.AreEqual('Danke @andreas ', mEditor.Memo.Text);
+    Assert.IsFalse(mEditor.Suggest.List.Visible, 'Liste zu');
+  finally
+    TAtlasAvatarPainter.Source := nil;
     mHost.Free;
     mRef := nil;
   end;

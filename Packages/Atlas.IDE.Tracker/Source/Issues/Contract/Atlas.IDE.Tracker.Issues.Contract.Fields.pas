@@ -69,6 +69,8 @@ type
     Name: string;
     /// <summary>Anmeldename einer Person; '' sonst.</summary>
     Login: string;
+    /// <summary>Adresse des Bildes einer Person (#2455), geprüft wie TAtlasTrackerUser.Avatar; '' ohne.</summary>
+    Avatar: string;
     /// <summary>Farbe beim Tracker (#rrggbb); '' ohne.</summary>
     Color: string;
     /// <summary>Board eines Sprints; '' sonst.</summary>

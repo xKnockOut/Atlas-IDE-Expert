@@ -128,6 +128,17 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - wer wann was geändert hat, das Neueste oben, mit altem (durchgestrichen) und neuem Wert; der Tooltip nennt den genauen Zeitpunkt
   - „Nur Felder“ blendet Kommentare, Verknüpfungen, Erwähnungen, Anhänge, Titel und Beschreibung aus, „Alles“ zeigt sie
   - „Ältere …“ lädt bei YouTrack die nächsten 50 Einträge; bei GitHub kommt der ganze Verlauf auf einmal, höchstens 1000 Einträge (bei mehr fehlen die neuesten, das steht darunter)
+- Bilder der Personen (`issues.avatars`) in Kommentaren, Verlauf und Feldleiste, auf den Karten im Board, in „Meine Issues“, in der Personensuche des Kommentar-Editors und in Meldungen:
+  - ohne Bild ein Kreis mit Initialen, die Farbe je Person immer dieselbe; aus: nur Namen
+  - die Feldleiste zeigt den Kreis bei genau einer Person im Feld
+  - geladen wird im Hintergrund, nur per https vom eingetragenen Server bzw. vom Bildserver von GitHub; die Bilder bleiben 7 Tage auf der Platte
+- Stimmen und Reaktionen (`issues.reactions`):
+  - im Kopf die Zahl der Stimmen („▲ 7 Stimmen“), ein Klick stimmt ab bzw. nimmt die eigene Stimme zurück; bei GitHub zählt dafür die Reaktion „+1“ am Issue
+  - für das eigene Issue lässt YouTrack keine Stimme zu, dann ist das Abzeichen gesperrt; der Tooltip nennt den Grund
+  - unter jedem Kommentar die Reaktionen mit Anzahl und den Personen im Tooltip, „＋“ öffnet die Auswahl
+  - die Änderung ist sofort zu sehen und geht gleich an den Tracker; lehnt er ab, gilt wieder der alte Stand, und der Grund steht in der Fehlerzeile
+  - Reagieren braucht im Tracker dasselbe Recht wie Kommentieren (`issues.rights`)
+  - „Meine Issues“ zeigt die Stimmen je Zeile; „Nach Stimmen sortieren“ im Kontextmenü bzw. die Sortierung „Stimmen“ bei „Alle zusammen“ stellt die meisten nach oben
 
 ### Issues im Code
 

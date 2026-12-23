@@ -1,13 +1,15 @@
-﻿/// <summary>Darstellung der Karten im Board: Kürzel, Stufe der Priorität und Karten einer Spalte, ohne Fenster
+﻿/// <summary>Darstellung der Karten im Board: Person, Kürzel, Stufe der Priorität und Karten einer Spalte, ohne Fenster
 /// prüfbar.</summary>
 /// <remarks>
-/// Darstellung der Karten im Board: Kürzel, Stufe der Priorität, Karten einer Spalte (ohne Fenster prüfbar).</remarks>
+/// Darstellung der Karten im Board: zuständige Person (#2455), Kürzel, Stufe der Priorität, Karten einer Spalte (ohne
+/// Fenster prüfbar).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -24,9 +26,12 @@ type
     cPriorityHigh = 3;
     cPriorityCritical = 4;
   public
-    /// <summary>Kürzel aus einem Namen: Anfangsbuchstaben der ersten beiden Wörter ("Marco Bähring" → "MB"),
-    /// bei einem Wort die ersten zwei Buchstaben ("anna" → "AN"); '' ohne Namen.</summary>
+    /// <summary>Kürzel aus einem Namen wie im Kreis einer Person (TAtlasAvatarLook.Initials): "Marco Bähring" →
+    /// "MB", "anna" → "AN"; '' ohne Namen.</summary>
     class function Initials(const AName: string): string; static;
+    /// <summary>Zuständige Person der Karte ACard (#2455) aus Anzeigename, erstem Anmeldenamen und Bild; False ohne
+    /// Zuständigen.</summary>
+    class function TryPerson(const ACard: TAtlasBoardCard; out APerson: TAtlasTrackerUser): Boolean; static;
     /// <summary>Stufe der Priorität aus dem Namen: 4 kritisch, 3 hoch, 2 normal, 1 niedrig, 0 unbekannt (deutsche
     /// und englische Werte von YouTrack und GitHub).</summary>
     class function PriorityLevel(const APriority: string): Integer; static;
@@ -38,57 +43,32 @@ type
 implementation
 
 uses
-  System.Character,
-  System.StrUtils;
-
-function IsLetter(AChar: Char): Boolean;
-begin
-  Result := AChar.IsLetterOrDigit;
-end;
+  System.StrUtils,
+  Atlas.IDE.Tracker.Issues.Hosting.AvatarLook;
 
 { TAtlasBoardCards }
 
 class function TAtlasBoardCards.Initials(const AName: string): string;
-var
-  mWords: TArray<string>;
-  mWord, mText: string;
-  mIndex: Integer;
 begin
   Result := '';
-  mText := Trim(AName);
-  // "Marco B. (mb)": nur der Name; Anmeldenamen mit Punkt oder Unterstrich als Wörter.
-  mIndex := Pos('(', mText);
-  if mIndex > 1 then
+  if Trim(AName) <> '' then
   begin
-    mText := Trim(Copy(mText, 1, mIndex - 1));
+    Result := TAtlasAvatarLook.Initials(TAtlasTrackerUser.Create('', AName));
   end;
-  mText := StringReplace(StringReplace(StringReplace(mText, '.', ' ', [rfReplaceAll]), '_', ' ', [rfReplaceAll]), '-',
-    ' ', [rfReplaceAll]);
-  mWords := nil;
-  for mWord in mText.Split([' ', #9]) do
+end;
+
+class function TAtlasBoardCards.TryPerson(const ACard: TAtlasBoardCard; out APerson: TAtlasTrackerUser): Boolean;
+var
+  mLogin: string;
+begin
+  mLogin := '';
+  if Length(ACard.Logins) > 0 then
   begin
-    if (mWord <> '') and IsLetter(mWord[1]) then
-    begin
-      mWords := mWords + [mWord];
-    end;
+    mLogin := ACard.Logins[0];
   end;
-  if Length(mWords) = 0 then
-  begin
-    Exit;
-  end;
-  if Length(mWords) = 1 then
-  begin
-    Result := mWords[0][1];
-    if (Length(mWords[0]) > 1) and IsLetter(mWords[0][2]) then
-    begin
-      Result := Result + mWords[0][2];
-    end;
-  end
-  else
-  begin
-    Result := mWords[0][1] + mWords[1][1];
-  end;
-  Result := UpperCase(Result);
+  APerson := TAtlasTrackerUser.Create(mLogin, ACard.Assignee);
+  APerson.Avatar := ACard.Avatar;
+  Result := (APerson.Login <> '') or (APerson.Name <> '');
 end;
 
 class function TAtlasBoardCards.PriorityLevel(const APriority: string): Integer;

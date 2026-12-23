@@ -29,6 +29,9 @@ type
     /// <summary>Tests der Checkliste (#2644): Marken in den Stücken, ihre Ziele und nur ihre.</summary>
     [Test]
     procedure MarksTestsOfTasks;
+    /// <summary>Zeichen und Personen einer Reaktion (#2457).</summary>
+    [Test]
+    procedure NamesReactions;
   end;
 
 implementation
@@ -64,6 +67,22 @@ begin
   Assert.IsFalse(mRules.IsNew(mComments[0], mAnchor));
   Assert.AreEqual(0, mRules.CollapsedComments(20, True));
   mComments := nil;
+end;
+
+procedure TAtlasIssueViewRulesTests.NamesReactions;
+var
+  mRules: IAtlasIssueViewRules;
+  mReaction: TAtlasTrackerReaction;
+begin
+  mRules := TAtlasIssueViewRules.Create;
+  mReaction := Default(TAtlasTrackerReaction);
+  mReaction.Name := 'thumbs-up';
+  mReaction.Count := 1;
+  mReaction.People := TArray<string>.Create('Anna Berger');
+  Assert.AreEqual(#$D83D#$DC4D, mRules.ReactionSymbol(mReaction.Name));
+  Assert.AreEqual('hurra', mRules.ReactionSymbol('hurra'));
+  Assert.AreEqual('Anna Berger', mRules.ReactionHint(mReaction));
+  mReaction.People := nil;
 end;
 
 procedure TAtlasIssueViewRulesTests.TasksAndChecklist;

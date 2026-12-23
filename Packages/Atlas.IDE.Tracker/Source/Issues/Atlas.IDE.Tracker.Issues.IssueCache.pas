@@ -11,8 +11,11 @@
 /// - Ohne Netz zeigt das Fenster den letzten Stand („Stand vom …“, Fetched).
 /// - Nie ein Token: TAtlasTrackerDetails hat keins. Signierte Adressen von
 ///   Anhängen (YouTrack "?sign=…") kommen ohne Abfrageteil auf die Platte.
-/// - Version 2 (#1279): Verknüpfungen mit Art und Zustand; Einträge der
-///   Version 1 gelten als fehlend (ihnen fehlt die Art für den Baum).
+/// - Eine ältere Fassung gilt als fehlend: Bis Version 1 fehlt die Art der
+///   Verknüpfungen (#1279), bis Version 3 die Sichtbarkeit (#2436) oder die
+///   Reaktionen der Kommentare (#2457). Ein beschränkter Kommentar sähe sonst
+///   wie einer für alle aus.
+/// - Bildadressen der Personen (#2455) stehen ungekürzt da (UserJson).
 /// Nur im Hauptthread benutzen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueCache;
 
@@ -28,8 +31,9 @@ type
   public const
     cMaxMemory = 50;
     cMaxAgeDays = 7;
-    /// <summary>Fassung der Dateien; ältere werden verworfen. 3: Sichtbarkeit der Kommentare (#2436).</summary>
-    cVersion = 3;
+    /// <summary>Fassung der Dateien; ältere werden verworfen. 4: Sichtbarkeit (#2436) und Reaktionen (#2457) der
+    /// Kommentare.</summary>
+    cVersion = 4;
   private type
     TEntry = record
       Details: TAtlasTrackerDetails;
@@ -76,6 +80,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Internals.StarJson,
+  Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json;
 
@@ -98,6 +103,41 @@ begin
   if Pos('?', Result) > 0 then
   begin
     Result := Copy(Result, 1, Pos('?', Result) - 1);
+  end;
+end;
+
+/// <summary>AReactions (#2457) als Liste; nur belegte Felder.</summary>
+function ReactionsJson(const AReactions: TArray<TAtlasTrackerReaction>): TJSONArray;
+var
+  mItem: TJSONObject;
+  mReaction: TAtlasTrackerReaction;
+begin
+  Result := TJSONArray.Create;
+  for mReaction in AReactions do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('name', mReaction.Name);
+    mItem.AddPair('count', TJSONNumber.Create(mReaction.Count));
+    TJsonBuild.AddFlag(mItem, 'own', mReaction.Own);
+    TJsonBuild.AddText(mItem, 'ownId', mReaction.OwnId);
+    mItem.AddPair('people', TJsonBuild.Strings(mReaction.People));
+    Result.AddElement(mItem);
+  end;
+end;
+
+/// <summary>Stimmen AVotes (#2457) an ARoot hängen; unbekannte fehlen.</summary>
+procedure AddVotes(ARoot: TJSONObject; const AVotes: TAtlasTrackerVotes);
+var
+  mItem: TJSONObject;
+begin
+  if AVotes.Known then
+  begin
+    mItem := TJSONObject.Create;
+    ARoot.AddPair('votes', mItem);
+    mItem.AddPair('count', TJSONNumber.Create(AVotes.Count));
+    TJsonBuild.AddFlag(mItem, 'own', AVotes.Own);
+    TJsonBuild.AddFlag(mItem, 'mine', AVotes.Mine);
+    TJsonBuild.AddFlag(mItem, 'onDuplicate', AVotes.OnDuplicate);
   end;
 end;
 
@@ -130,12 +170,18 @@ begin
   for mComment in AComments do
   begin
     mItem := TJSONObject.Create;
+    TJsonBuild.AddText(mItem, 'id', mComment.Id);
     mItem.AddPair('author', mComment.Author);
+    TAtlasTrackerUserJson.Write(mItem, 'user', mComment.User);
     mItem.AddPair('created', TJsonBuild.IsoTime(mComment.Created));
     mItem.AddPair('text', mComment.Text);
     if mComment.Visibility.Limited then
     begin
       mItem.AddPair('visibility', VisibilityJson(mComment.Visibility));
+    end;
+    if Length(mComment.Reactions) > 0 then
+    begin
+      mItem.AddPair('reactions', ReactionsJson(mComment.Reactions));
     end;
     Result.AddElement(mItem);
   end;
@@ -182,6 +228,39 @@ begin
   end;
 end;
 
+/// <summary>Reaktionen aus der Liste "reactions" von AItem.</summary>
+function ReactionsOf(AItem: TJSONObject): TArray<TAtlasTrackerReaction>;
+var
+  mObjects: TArray<TJSONObject>;
+  mIndex: Integer;
+begin
+  mObjects := TJsonRead.Objects(AItem, 'reactions');
+  Result := nil;
+  SetLength(Result, Length(mObjects));
+  for mIndex := 0 to High(mObjects) do
+  begin
+    Result[mIndex].Name := TJsonRead.Text(mObjects[mIndex], 'name');
+    Result[mIndex].Count := TJsonRead.Int(mObjects[mIndex], 'count');
+    Result[mIndex].Own := TJsonRead.Flag(mObjects[mIndex], 'own');
+    Result[mIndex].OwnId := TJsonRead.Text(mObjects[mIndex], 'ownId');
+    Result[mIndex].People := TJsonRead.Strings(mObjects[mIndex], 'people');
+  end;
+end;
+
+/// <summary>Stimmen aus dem Objekt "votes" von ARoot; fehlt es, unbekannt.</summary>
+function VotesOf(ARoot: TJSONObject): TAtlasTrackerVotes;
+var
+  mItem: TJSONObject;
+begin
+  Result := Default(TAtlasTrackerVotes);
+  mItem := TJsonRead.Obj(ARoot, 'votes');
+  Result.Known := mItem <> nil;
+  Result.Count := TJsonRead.Int(mItem, 'count');
+  Result.Own := TJsonRead.Flag(mItem, 'own');
+  Result.Mine := TJsonRead.Flag(mItem, 'mine');
+  Result.OnDuplicate := TJsonRead.Flag(mItem, 'onDuplicate');
+end;
+
 /// <summary>Sichtbarkeit aus VisibilityJson; für alle ohne AItem.</summary>
 function VisibilityOf(AItem: TJSONObject): TAtlasCommentVisibility;
 var
@@ -203,9 +282,12 @@ end;
 function CommentOf(AItem: TJSONObject): TAtlasTrackerComment;
 begin
   Result := Default(TAtlasTrackerComment);
+  Result.Id := TJsonRead.Text(AItem, 'id');
   Result.Author := AItem.GetValue<string>('author', '');
+  Result.User := TAtlasTrackerUserJson.Read(AItem, 'user');
   Result.Created := TJsonRead.IsoTime(AItem, 'created', True);
   Result.Text := AItem.GetValue<string>('text', '');
+  Result.Reactions := ReactionsOf(AItem);
   Result.Visibility := VisibilityOf(TJsonRead.Obj(AItem, 'visibility'));
 end;
 
@@ -294,6 +376,8 @@ begin
   ADetails.Priority := ARoot.GetValue<string>('priority', '');
   ADetails.Kind := ARoot.GetValue<string>('kind', '');
   ADetails.Assignee := ARoot.GetValue<string>('assignee', '');
+  ADetails.AssigneeUser := TAtlasTrackerUserJson.Read(ARoot, 'assigneeUser');
+  ADetails.Votes := VotesOf(ARoot);
   ADetails.Author := ARoot.GetValue<string>('author', '');
   ADetails.Star := TAtlasStarJson.Read(ARoot, 'star');
   ADetails.Sprint := ARoot.GetValue<string>('sprint', '');
@@ -464,6 +548,8 @@ begin
     mRoot.AddPair('priority', ADetails.Priority);
     mRoot.AddPair('kind', ADetails.Kind);
     mRoot.AddPair('assignee', ADetails.Assignee);
+    TAtlasTrackerUserJson.Write(mRoot, 'assigneeUser', ADetails.AssigneeUser);
+    AddVotes(mRoot, ADetails.Votes);
     mRoot.AddPair('author', ADetails.Author);
     TAtlasStarJson.Add(mRoot, 'star', ADetails.Star);
     mRoot.AddPair('sprint', ADetails.Sprint);
@@ -522,6 +608,7 @@ class function TAtlasTrackerIssueCache.FromJson(const AJson: string; out ADetail
 var
   mValue: TJSONValue;
   mRoot: TJSONObject;
+  mVersion: Integer;
 begin
   ADetails := TAtlasTrackerDetails.Empty;
   Result := False;
@@ -532,7 +619,8 @@ begin
       Exit;
     end;
     mRoot := TJSONObject(mValue);
-    if mRoot.GetValue<Integer>('version', 0) <> cVersion then
+    mVersion := mRoot.GetValue<Integer>('version', 0);
+    if mVersion <> cVersion then
     begin
       Exit;
     end;

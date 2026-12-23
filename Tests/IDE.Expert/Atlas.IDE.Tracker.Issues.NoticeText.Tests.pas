@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Tracker.Issues.NoticeText.Tests;
 
 // Texte der Meldungen zu meinen Issues (#1271): Kennung und was neu ist,
-// Zustände von GitHub übersetzt, Sammelmeldung und Fehler mit dem Server, Zitat im Verlauf (#3743).
+// Zustände von GitHub übersetzt, Sammelmeldung und Fehler mit dem Server, Zitat im Verlauf (#3743), Person am Hinweis.
 
 interface
 
@@ -27,6 +27,9 @@ type
     /// </summary>
     [Test]
     procedure HistoryQuotesComment;
+    /// <summary>Eine Person hat der Hinweis nur, wenn alle seine Änderungen von ihr stammen.</summary>
+    [Test]
+    procedure PersonOnlyIfAllFromSame;
   end;
 
 implementation
@@ -34,6 +37,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Localization.Strings,
@@ -201,6 +205,27 @@ begin
   finally
     TAtlasStrings.Language := mSaved;
   end;
+end;
+
+procedure TAtlasTrackerNoticeTextTests.PersonOnlyIfAllFromSame;
+var
+  mNotice: TAtlasTrackerNotice;
+  mAnna: TAtlasTrackerUser;
+begin
+  mAnna := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  mAnna.Avatar := 'https://firma.example/hub/anna';
+  mNotice := Notice('ATL-1');
+  Assert.AreEqual('', TAtlasTrackerNoticeText.Person(mNotice).Login, 'ohne Änderung');
+  mNotice.Authors := TArray<TAtlasTrackerUser>.Create(mAnna);
+  Assert.AreEqual('anna', TAtlasTrackerNoticeText.Person(mNotice).Login);
+  Assert.AreEqual('Anna Berger', TAtlasTrackerNoticeText.Person(mNotice).Name);
+  Assert.AreEqual(mAnna.Avatar, TAtlasTrackerNoticeText.Person(mNotice).Avatar);
+  mNotice.Authors := TArray<TAtlasTrackerUser>.Create(mAnna, TAtlasTrackerUser.Create('ben', ''));
+  Assert.AreEqual('', TAtlasTrackerNoticeText.Person(mNotice).Login, 'zwei Personen');
+  mNotice.Authors := TArray<TAtlasTrackerUser>.Create(mAnna, TAtlasTrackerUser.Create('', ''));
+  Assert.AreEqual('', TAtlasTrackerNoticeText.Person(mNotice).Login, 'eine unbekannte dabei');
+  mNotice.Authors := TArray<TAtlasTrackerUser>.Create(TAtlasTrackerUser.Create('', 'Anna'));
+  Assert.AreEqual('', TAtlasTrackerNoticeText.Person(mNotice).Name, 'ohne Anmeldenamen');
 end;
 
 initialization

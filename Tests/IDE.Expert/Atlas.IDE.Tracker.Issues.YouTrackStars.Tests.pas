@@ -87,7 +87,7 @@ var
   mDetails: TAtlasTrackerDetails;
 begin
   Assert.IsTrue(TAtlasYouTrackParse.ParseIssues('[{"idReadable":"ATL-1","watchers":{"hasStar":true}},' +
-    '{"idReadable":"ATL-2","watchers":{"hasStar":false}},{"idReadable":"ATL-3"}]', 10, mIssues));
+    '{"idReadable":"ATL-2","watchers":{"hasStar":false}},{"idReadable":"ATL-3"}]', '', 10, mIssues));
   Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Starred, mIssues[0].Star);
   Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Off, mIssues[1].Star);
   Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Unknown, mIssues[2].Star);

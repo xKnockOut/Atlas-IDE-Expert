@@ -131,8 +131,7 @@ begin
   begin
     Exit;
   end;
-  mMe := TAtlasYouTrackApi.OwnLogin(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport,
-    TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs)));
+  mMe := TAtlasYouTrackApi.OwnLogin(TAtlasYouTrackApi.Later(ACall, mWatch));
   Result := Parse(mText, mMe, AQueries);
   if not Result then
   begin

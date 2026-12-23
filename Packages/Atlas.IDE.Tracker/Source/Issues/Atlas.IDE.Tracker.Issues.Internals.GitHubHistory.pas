@@ -11,7 +11,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.History;
+  Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubJson;
 
 type
   /// <summary>Verlauf eines Issues bei GitHub (Ablauf von IAtlasTrackerHistory).</summary>
@@ -21,9 +22,10 @@ type
     cMaxPages = 10;
   public
     /// <summary>Siehe IAtlasTrackerHistory.ReadHistory. Die erste Seite trägt den ganzen Verlauf; ab einem Cursor
-    /// kommt nichts mehr. Fehlt eine Seite der Timeline, scheitert die Abfrage.</summary>
+    /// kommt nichts mehr. Fehlt eine Seite der Timeline, scheitert die Abfrage. AUserOf liest die Personen.
+    /// </summary>
     class function Read(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
-      out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult; static;
+      const AUserOf: TAtlasGitHubUserReader; out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult; static;
   end;
 
 implementation
@@ -36,7 +38,6 @@ uses
   Atlas.Text.Json,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.Internals.IssuePages;
 
 type
@@ -79,15 +80,19 @@ type
   strict private
     /// <summary>Gelesene Änderungen, älteste zuerst.</summary>
     FItems: TList<TAtlasIssueActivity>;
-    /// <summary>Repository des Issues; Erwähnungen von dort stehen ohne seinen Namen.</summary>
-    FProject: string;
+    /// <summary>Tracker des Issues; Erwähnungen aus seinem Repository stehen ohne dessen Namen.</summary>
+    FTarget: TAtlasTrackerTarget;
+    /// <summary>Liest Personen samt Bild.</summary>
+    FUserOf: TAtlasGitHubUserReader;
     /// <summary>Gelesene volle Seiten.</summary>
     FFullPages: Integer;
+    /// <summary>Person, die AEvent ausgelöst hat; leer bei einem gelöschten Konto.</summary>
+    function AuthorOf(AEvent: TJSONObject): TAtlasTrackerUser;
     /// <summary>Nimmt die bekannten Ereignisse einer Seite auf; immer True.</summary>
     function Take(AItems: TJSONArray): Boolean;
   public
-    /// <summary>Leere Sammlung für ein Issue aus AProject.</summary>
-    constructor Create(const AProject: string);
+    /// <summary>Leere Sammlung für ein Issue aus ATarget; AUserOf liest die Personen.</summary>
+    constructor Create(const ATarget: TAtlasTrackerTarget; const AUserOf: TAtlasGitHubUserReader);
     /// <summary>Gibt die Liste frei.</summary>
     destructor Destroy; override;
     /// <summary>Liest die Timeline AUrl (mit Query, ohne Seite), höchstens TAtlasGitHubHistory.cMaxPages Seiten.
@@ -96,22 +101,6 @@ type
     /// <summary>Änderungen, neueste zuerst; Truncated, wenn alle Seiten voll waren.</summary>
     function Page: TAtlasIssueActivityPage;
   end;
-
-/// <summary>Anmeldename der Person, die AEvent ausgelöst hat; leer bei einem gelöschten Konto.</summary>
-function AuthorOf(AEvent: TJSONObject): TAtlasTrackerUser;
-var
-  mField, mLogin: string;
-begin
-  mLogin := '';
-  for mField in cAuthorFields do
-  begin
-    if mLogin = '' then
-    begin
-      mLogin := TAtlasGitHubJson.LoginOf(TJsonRead.Obj(AEvent, mField));
-    end;
-  end;
-  Result := TAtlasTrackerUser.Create(mLogin, '');
-end;
 
 /// <summary>Zeichenkette AName aus AObject, einzeilig und gekürzt.</summary>
 function ShortText(AObject: TJSONObject; const AName: string): string;
@@ -199,15 +188,14 @@ begin
   Result := mNumber > 0;
 end;
 
-/// <summary>AEvent als Änderung an einem Issue aus AProject; False für unbekannte Ereignisse und solche ohne Wert.
-/// </summary>
+/// <summary>AEvent als Änderung an einem Issue aus AProject, ohne Urheber; False für unbekannte Ereignisse und solche
+/// ohne Wert.</summary>
 function ActivityOf(AEvent: TJSONObject; const AProject: string; out AActivity: TAtlasIssueActivity): Boolean;
 var
   mName: string;
 begin
   AActivity := Default(TAtlasIssueActivity);
   AActivity.Time := TJsonRead.IsoTime(AEvent, 'created_at', True);
-  AActivity.Author := AuthorOf(AEvent);
   mName := TJsonRead.Text(AEvent, 'event');
   if mName = 'renamed' then
   begin
@@ -225,10 +213,11 @@ end;
 
 { TActivityCollector }
 
-constructor TActivityCollector.Create(const AProject: string);
+constructor TActivityCollector.Create(const ATarget: TAtlasTrackerTarget; const AUserOf: TAtlasGitHubUserReader);
 begin
   inherited Create;
-  FProject := AProject;
+  FTarget := ATarget;
+  FUserOf := AUserOf;
   FItems := TList<TAtlasIssueActivity>.Create;
 end;
 
@@ -238,6 +227,20 @@ begin
   inherited Destroy;
 end;
 
+function TActivityCollector.AuthorOf(AEvent: TJSONObject): TAtlasTrackerUser;
+var
+  mField: string;
+begin
+  Result := Default(TAtlasTrackerUser);
+  for mField in cAuthorFields do
+  begin
+    if Result.Login = '' then
+    begin
+      Result := FUserOf(TJsonRead.Obj(AEvent, mField), FTarget.Server);
+    end;
+  end;
+end;
+
 function TActivityCollector.Take(AItems: TJSONArray): Boolean;
 var
   mItem: TJSONValue;
@@ -245,8 +248,9 @@ var
 begin
   for mItem in AItems do
   begin
-    if (mItem is TJSONObject) and ActivityOf(TJSONObject(mItem), FProject, mActivity) then
+    if (mItem is TJSONObject) and ActivityOf(TJSONObject(mItem), FTarget.Project, mActivity) then
     begin
+      mActivity.Author := AuthorOf(TJSONObject(mItem));
       FItems.Add(mActivity);
     end;
   end;
@@ -279,7 +283,7 @@ end;
 { TAtlasGitHubHistory }
 
 class function TAtlasGitHubHistory.Read(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
-  out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+  const AUserOf: TAtlasGitHubUserReader; out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
 var
   mUrl: string;
   mCollector: TActivityCollector;
@@ -295,7 +299,7 @@ begin
     Exit(TAtlasTrackerWriteResult.Ok);
   end;
   mUrl := mUrl + '/timeline?per_page=' + IntToStr(TAtlasIssuePages.cPageSize);
-  mCollector := TActivityCollector.Create(ACall.Target.Project);
+  mCollector := TActivityCollector.Create(ACall.Target, AUserOf);
   try
     Result := mCollector.Read(ACall, mUrl);
     if Result.Succeeded then

@@ -34,8 +34,8 @@ type
     class function ValidId(const AId: string): Boolean; static;
     /// <summary>Millisekunden seit 1970 zu einer UTC-Zeit.</summary>
     class function MsOf(ATime: TDateTime): Int64; static;
-    /// <summary>Urheber „author“ einer Aktivität AObject: Anmeldename und Anzeigename; '' ohne.</summary>
-    class procedure ReadAuthor(AObject: TJSONObject; out ALogin, AName: string); static;
+    /// <summary>Erstes Objekt eines Feldwerts (einzeln oder Liste); nil ohne.</summary>
+    class function FirstObject(AValue: TJSONValue): TJSONObject; static;
   end;
 
 implementation
@@ -174,18 +174,16 @@ begin
   Result := Round((ATime - UnixDateDelta) * MSecsPerDay);
 end;
 
-class procedure TAtlasYouTrackJson.ReadAuthor(AObject: TJSONObject; out ALogin, AName: string);
+class function TAtlasYouTrackJson.FirstObject(AValue: TJSONValue): TJSONObject;
 var
-  mAuthor: TJSONValue;
+  mValue: TJSONValue;
 begin
-  ALogin := '';
-  AName := '';
-  mAuthor := TJsonRead.Value(AObject, 'author');
-  if mAuthor is TJSONObject then
+  mValue := AValue;
+  if (AValue is TJSONArray) and (TJSONArray(AValue).Count > 0) then
   begin
-    ALogin := Trim(TJsonRead.Text(TJSONObject(mAuthor), 'login'));
-    AName := Shorten(TJsonRead.Text(TJSONObject(mAuthor), 'fullName'), TAtlasTrackerTextLimits.cPerson);
+    mValue := TJSONArray(AValue).Items[0];
   end;
+  Result := TJsonRead.AsObject(mValue);
 end;
 
 end.

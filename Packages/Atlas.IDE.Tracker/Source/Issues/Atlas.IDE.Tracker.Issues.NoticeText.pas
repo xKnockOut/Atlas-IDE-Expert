@@ -13,6 +13,7 @@
 /// Text der Meldung ist der Titel des Issues, bei einer Erwähnung der Kommentar
 /// („@anna kannst du …“), im Verlauf (#3743) der Titel mit Zitat:
 ///   Lesezeichen fehlen · „Tritt auch in der 32-Bit-IDE auf.“
+/// Dazu die Person, deren Bild an der Meldung steht.
 /// Fehler nennen den Server, nie das Token.</remarks>
 unit Atlas.IDE.Tracker.Issues.NoticeText;
 
@@ -20,6 +21,7 @@ interface
 
 uses
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -34,6 +36,9 @@ type
     /// <summary>Titel der Meldung zu einem Issue: Kennung und was neu ist (Zuweisung, Kommentare, Zustand).
     /// </summary>
     class function Title(const ANotice: TAtlasTrackerNotice): string; static;
+    /// <summary>Wer die Meldung ausgelöst hat; leer, wenn ihre Änderungen von mehreren oder von Unbekannten stammen.
+    /// </summary>
+    class function Person(const ANotice: TAtlasTrackerNotice): TAtlasTrackerUser; static;
     /// <summary>Text der Meldung: bei einer Erwähnung (#2461) der erwähnende Text in Anführungszeichen, sonst der
     /// Titel des Issues.</summary>
     class function Body(const ANotice: TAtlasTrackerNotice): string; static;
@@ -136,6 +141,15 @@ begin
   else
   begin
     Result := ANotice.Key + ': ' + string.Join(cSeparator, mParts);
+  end;
+end;
+
+class function TAtlasTrackerNoticeText.Person(const ANotice: TAtlasTrackerNotice): TAtlasTrackerUser;
+begin
+  Result := Default(TAtlasTrackerUser);
+  if (Length(ANotice.Authors) = 1) and (ANotice.Authors[0].Login <> '') then
+  begin
+    Result := ANotice.Authors[0];
   end;
 end;
 

@@ -139,6 +139,10 @@ begin
   WipeToken(mToken);
   // Anonym: weder Server noch Projekt.
   SavedOrFailed(Result);
+  if Result and Assigned(FParts.TokenSaved) then
+  begin
+    FParts.TokenSaved();
+  end;
 end;
 
 function TAtlasTrackerAccess.RemoveToken(const ATarget: TAtlasTrackerTarget): Boolean;

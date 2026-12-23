@@ -25,7 +25,9 @@
 ///                "attempt": "…", "error": "network", "at": "…",
 ///                "items": [{"key": "#753", "number": 753, "title": "…",
 ///                           "labels": ["plugin"], "state": "", "priority": "",
-///                           "sprint": "", "assignee": "…", "updated": "…",
+///                           "sprint": "", "assignee": "…",
+///                           "assigneeUser": {"login": "…", "name": "…",
+///                           "avatar": "https://…"}, "votes": 4, "updated": "…",
 ///                           "pr": 760, "checks": "success",
 ///                           "draft": false}, …],
 ///                "active": {"key": "#753", "title": "…", "mode": "branch",
@@ -122,6 +124,9 @@ type
     class function Empty: TAtlasIssuesState; static;
     /// <summary>Die Liste gehört zu ATarget (Anbieter, Server, Projekt und Abfrage gleich).</summary>
     function Matches(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Die Liste gehört zum Tracker von ATarget (Anbieter, Server und Projekt gleich), mit welcher Abfrage
+    /// auch immer.</summary>
+    function SameTracker(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Issue AKey in den gemerkten Issues; False ohne.</summary>
     function Find(const AKey: string; out AIssue: TAtlasTrackerIssue): Boolean;
     /// <summary>Trefferzahl der letzten Abfrage AName; -1 = noch keine.</summary>
@@ -277,6 +282,10 @@ type
     /// gehört.</summary>
     class procedure Recorded(var AState: TAtlasIssuesState; const ATarget: TAtlasTrackerTarget; ANowUtc: TDateTime;
       AOk: Boolean; const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError); static;
+    /// <summary>Issue AKey in AItems hat jetzt ACount Stimmen (#2457); False, wenn sich nichts ändert. Geändert wird
+    /// eine eigene Kopie: Die Ansicht zeigt dieselben Zeilen.</summary>
+    class function KeepVotes(var AItems: TArray<TAtlasTrackerIssue>; const AKey: string;
+      ACount: Integer): Boolean; static;
     /// <summary>Aktives Issue: gemerkt (mit Branch nur auf diesem Branch), sonst aus ABranch erkannt (außer
     /// EndedBranch); Titel aus der Liste.</summary>
     class function Effective(const AState: TAtlasIssuesState; const AProvider, AProject,
@@ -362,6 +371,7 @@ uses
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.Internals.StarJson,
   Atlas.IDE.Tracker.Issues.TagJson,
+  Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.VersionControl.Repository.BranchPlan;
@@ -629,10 +639,15 @@ begin
   Result.Active := TAtlasActiveIssue.Empty;
 end;
 
-function TAtlasIssuesState.Matches(const ATarget: TAtlasTrackerTarget): Boolean;
+function TAtlasIssuesState.SameTracker(const ATarget: TAtlasTrackerTarget): Boolean;
 begin
   Result := (Provider <> '') and SameText(Provider, ATarget.Provider) and SameText(Server, ATarget.Server) and
-    SameText(Project, ATarget.Project) and (Query = ATarget.Query);
+    SameText(Project, ATarget.Project);
+end;
+
+function TAtlasIssuesState.Matches(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := SameTracker(ATarget) and (Query = ATarget.Query);
 end;
 
 function TAtlasIssuesState.Find(const AKey: string; out AIssue: TAtlasTrackerIssue): Boolean;
@@ -921,6 +936,26 @@ begin
   begin
     AState.At := 0;
     AState.Items := nil;
+  end;
+end;
+
+class function TAtlasMyIssues.KeepVotes(var AItems: TArray<TAtlasTrackerIssue>; const AKey: string;
+  ACount: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(AItems) do
+  begin
+    if SameText(AItems[mIndex].Key, AKey) and (AItems[mIndex].Votes <> ACount) then
+    begin
+      if not Result then
+      begin
+        AItems := Copy(AItems);
+        Result := True;
+      end;
+      AItems[mIndex].Votes := ACount;
+    end;
   end;
 end;
 
@@ -1310,6 +1345,8 @@ begin
   TJsonBuild.AddText(Result, 'priority', AItem.Priority);
   TJsonBuild.AddText(Result, 'sprint', AItem.Sprint);
   TJsonBuild.AddText(Result, 'assignee', AItem.Assignee);
+  TAtlasTrackerUserJson.Write(Result, 'assigneeUser', AItem.AssigneeUser);
+  TJsonBuild.AddNumber(Result, 'votes', AItem.Votes);
   TJsonBuild.AddText(Result, 'assigneeLogin', AItem.AssigneeLogin);
   TJsonBuild.AddText(Result, 'author', AItem.Author);
   TAtlasStarJson.Add(Result, 'star', AItem.Star);
@@ -1408,6 +1445,8 @@ begin
     AItem.Priority := TJsonRead.Text(AEntry, 'priority');
     AItem.Sprint := TJsonRead.Text(AEntry, 'sprint');
     AItem.Assignee := TJsonRead.Text(AEntry, 'assignee');
+    AItem.AssigneeUser := TAtlasTrackerUserJson.Read(AEntry, 'assigneeUser');
+    AItem.Votes := Max(0, TJsonRead.Int(AEntry, 'votes'));
     AItem.AssigneeLogin := TJsonRead.Text(AEntry, 'assigneeLogin');
     AItem.Author := TJsonRead.Text(AEntry, 'author');
     AItem.Star := TAtlasStarJson.Read(AEntry, 'star');

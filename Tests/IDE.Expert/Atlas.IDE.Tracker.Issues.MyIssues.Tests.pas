@@ -44,6 +44,13 @@ type
     procedure FieldsOfGitHubAndYouTrack;
     [Test]
     procedure SectionRoundTripKeepsOtherFields;
+    /// <summary>Stimmen (#2457) und der Zuständige mit Bild (#2455) sind nach einem Neustart sofort da; unbekannte
+    /// und fremde Werte bleiben leer.</summary>
+    [Test]
+    procedure VotesAndAssigneeRoundTrip;
+    /// <summary>Neue Zahl der Stimmen (#2457) nur am genannten Issue, in einer eigenen Kopie der Zeilen.</summary>
+    [Test]
+    procedure VotesFollowTheIssue;
     /// <summary>Der Stern (#2435) steht auch nach einem Neustart in der Liste.</summary>
     [Test]
     procedure StarSurvivesARestart;
@@ -599,6 +606,21 @@ begin
   Assert.AreEqual('Sprint 42', mFields[2]);
 end;
 
+procedure TAtlasMyIssuesTests.VotesFollowTheIssue;
+var
+  mItems, mShown: TArray<TAtlasTrackerIssue>;
+begin
+  mItems := TArray<TAtlasTrackerIssue>.Create(Issue('#1', 1, 'a'), Issue('#2', 2, 'b'));
+  mShown := mItems;
+  Assert.IsTrue(TAtlasMyIssues.KeepVotes(mItems, '#2', 7));
+  Assert.AreEqual(7, mItems[1].Votes);
+  Assert.AreEqual('b', mItems[1].Title);
+  Assert.AreEqual(0, mItems[0].Votes);
+  Assert.AreEqual(0, mShown[1].Votes, 'die gezeigten Zeilen bleiben');
+  Assert.IsFalse(TAtlasMyIssues.KeepVotes(mItems, '#2', 7), 'nichts Neues');
+  Assert.IsFalse(TAtlasMyIssues.KeepVotes(mItems, '#3', 7), 'nicht in der Liste');
+end;
+
 procedure TAtlasMyIssuesTests.HiddenMentionsRoundTrip;
 var
   mState, mBack: TAtlasIssuesState;
@@ -612,6 +634,29 @@ begin
   Assert.IsTrue(mBack.MentionHidden('SHOP.KASSE'));
   Assert.IsTrue(mBack.HideMention('Shop.Kasse', False));
   Assert.AreEqual('Shop.Lager', string.Join(',', mBack.MentionsHidden));
+end;
+
+procedure TAtlasMyIssuesTests.VotesAndAssigneeRoundTrip;
+var
+  mState, mBack: TAtlasIssuesState;
+  mItem: TAtlasTrackerIssue;
+begin
+  mItem := Issue('ATL-7', 7, 'Avatare');
+  mItem.Votes := 4;
+  mItem.AssigneeUser := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  mItem.AssigneeUser.Avatar := 'https://beispiel.youtrack.cloud/hub/api/rest/avatar/1-2?s=48';
+  mState := TAtlasIssuesState.Empty;
+  mState.Items := [mItem, Issue('ATL-8', 8, 'ohne beides')];
+  Assert.IsTrue(TAtlasMyIssues.FromJson(TAtlasMyIssues.ToJson(mState), mBack));
+  Assert.AreEqual(4, mBack.Items[0].Votes);
+  Assert.AreEqual('anna', mBack.Items[0].AssigneeUser.Login);
+  Assert.AreEqual('Anna Berger', mBack.Items[0].AssigneeUser.Name);
+  Assert.AreEqual('https://beispiel.youtrack.cloud/hub/api/rest/avatar/1-2?s=48', mBack.Items[0].AssigneeUser.Avatar);
+  Assert.AreEqual(0, mBack.Items[1].Votes);
+  Assert.AreEqual('', mBack.Items[1].AssigneeUser.Login);
+  Assert.IsTrue(TAtlasMyIssues.FromJson('{"items": [{"key": "ATL-9", "votes": -3, "assigneeUser": "anna"}]}', mBack));
+  Assert.AreEqual(0, mBack.Items[0].Votes, 'nie unter 0');
+  Assert.AreEqual('', mBack.Items[0].AssigneeUser.Login);
 end;
 
 procedure TAtlasMyIssuesTests.StarSurvivesARestart;

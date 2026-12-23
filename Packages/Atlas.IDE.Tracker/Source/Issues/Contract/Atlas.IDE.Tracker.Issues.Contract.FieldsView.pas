@@ -8,7 +8,8 @@ unit Atlas.IDE.Tracker.Issues.Contract.FieldsView;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract;
 
 type
   /// <summary>Eine Zeile der Leiste: Name des Felds und sein Wert.</summary>
@@ -21,6 +22,8 @@ type
     Text: string;
     /// <summary>Farbe des Werts (#rrggbb); '' ohne.</summary>
     Color: string;
+    /// <summary>Person des Werts für Bild bzw. Initialen; Login leer = keine oder mehrere.</summary>
+    Person: TAtlasTrackerUser;
     /// <summary>Kein Wert gesetzt: Text gedämpft und kursiv.</summary>
     IsEmpty: Boolean;
     /// <summary>Nur lesen: Schloss statt Pfeil, kein Klick.</summary>
@@ -47,6 +50,8 @@ type
     Detail: string;
     /// <summary>Farbe (#rrggbb); '' ohne.</summary>
     Color: string;
+    /// <summary>Person zum Eintrag für Bild bzw. Initialen; Login leer = keine (auch „Leer“).</summary>
+    Person: TAtlasTrackerUser;
     /// <summary>Gewählt.</summary>
     Checked: Boolean;
   end;

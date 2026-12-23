@@ -160,7 +160,7 @@ var
   mPages: TAtlasYouTrackMentionPages;
 begin
   mPages := Default(TAtlasYouTrackMentionPages);
-  Result := mPages.Add(AJson, APoll);
+  Result := mPages.Add(AJson, YouTrackTarget.Server, APoll);
   AChanges := mPages.Changes;
 end;
 
@@ -330,7 +330,7 @@ begin
   mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
   mPages := Default(TAtlasYouTrackMentionPages);
   Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-7', '@marco', '1767225600000') + ',' +
-    CommentJson('WEB-7', 'ohne Namen', cTenPast) + ']', mPoll));
+    CommentJson('WEB-7', 'ohne Namen', cTenPast) + ']', YouTrackTarget.Server, mPoll));
   Assert.AreEqual(2, mPages.Count);
   Assert.AreEqual(1, Integer(Length(mPages.Changes)));
   mPages.Finish(mPoll, False);
@@ -339,7 +339,7 @@ begin
   mPages := Default(TAtlasYouTrackMentionPages);
   mPages.Finish(mPoll, False);
   Assert.AreEqual(Double(Since), Double(mPoll.MentionLatest), 1E-9, 'nichts Neues');
-  Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-7', '@marco', '1767182300000') + ']', mPoll));
+  Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-7', '@marco', '1767182300000') + ']', YouTrackTarget.Server, mPoll));
   mPages.Finish(mPoll, False);
   Assert.AreEqual(Double(Since), Double(mPoll.MentionLatest), 1E-9, 'nie zurück');
 end;
@@ -352,7 +352,8 @@ begin
   mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
   mPages := Default(TAtlasYouTrackMentionPages);
   Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-1', '@marco', '1767225600000') + ',' +
-    CommentJson('WEB-2', '@marco', cTenPast) + ',' + CommentJson('WEB-3', '@marco', cTenPast) + ']', mPoll));
+    CommentJson('WEB-2', '@marco', cTenPast) + ',' +
+    CommentJson('WEB-3', '@marco', cTenPast) + ']', YouTrackTarget.Server, mPoll));
   mPages.Finish(mPoll, True);
   Assert.AreEqual(3, mPoll.MentionCut);
   Assert.AreEqual(1, Integer(Length(mPages.Changes)), 'WEB-2 und WEB-3 kommen noch einmal');
@@ -362,7 +363,7 @@ begin
   // Alles zur selben Millisekunde: Ohne Fortschritt käme immer wieder dasselbe.
   mPages := Default(TAtlasYouTrackMentionPages);
   Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-2', '@marco', cTenPast) + ',' +
-    CommentJson('WEB-3', '@marco', cTenPast) + ']', mPoll));
+    CommentJson('WEB-3', '@marco', cTenPast) + ']', YouTrackTarget.Server, mPoll));
   mPages.Finish(mPoll, True);
   Assert.AreEqual(2, Integer(Length(mPages.Changes)));
   Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mPoll.MentionLatest, 1E-9);

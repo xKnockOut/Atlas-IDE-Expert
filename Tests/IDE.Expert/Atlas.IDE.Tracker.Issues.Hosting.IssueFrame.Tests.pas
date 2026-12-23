@@ -284,6 +284,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentHead,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
@@ -432,17 +433,17 @@ begin
   Result := nil;
 end;
 
-/// <summary>Label im Frame, dessen Text mit AStart beginnt; nil ohne.</summary>
-function LabelStarting(AFrame: TAtlasIssueFrame; const AStart: string): TLabel;
+/// <summary>Kopf eines Kommentars im Frame, dessen Text mit AStart beginnt; nil ohne.</summary>
+function HeadStarting(AFrame: TAtlasIssueFrame; const AStart: string): TAtlasIssueCommentHead;
 var
   mIndex: Integer;
 begin
   for mIndex := 0 to AFrame.ComponentCount - 1 do
   begin
-    if (AFrame.Components[mIndex] is TLabel) and
-      string(TLabel(AFrame.Components[mIndex]).Caption).StartsWith(AStart) then
+    if (AFrame.Components[mIndex] is TAtlasIssueCommentHead) and
+      TAtlasIssueCommentHead(AFrame.Components[mIndex]).Text.StartsWith(AStart) then
     begin
-      Exit(TLabel(AFrame.Components[mIndex]));
+      Exit(TAtlasIssueCommentHead(AFrame.Components[mIndex]));
     end;
   end;
   Result := nil;
@@ -1059,7 +1060,7 @@ begin
   mView := AFrame;
   mParts := mView.Parts;
   Result := cMarks[mParts.Checklist <> nil] + cMarks[mParts.Development <> nil] + cMarks[mParts.Fields <> nil] +
-    cMarks[mParts.History <> nil];
+    cMarks[mParts.History <> nil] + cMarks[mParts.Reactions <> nil];
 end;
 
 procedure TAtlasIssueFrameTests.ViewPartsNameTheParts;
@@ -1068,7 +1069,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    Assert.AreEqual('++++', PartsText(NewFrame(mHost, TAtlasIssueViewRules.Create)));
+    Assert.AreEqual('+++++', PartsText(NewFrame(mHost, TAtlasIssueViewRules.Create)));
   finally
     mHost.Free;
   end;
@@ -1324,7 +1325,7 @@ begin
       end;
     mLink := Default(TAtlasTrackerLink);
     mLink.Key := 'ATL-7';
-    mDeferred.TaskMenu(
+    mDeferred.ShowMenu(
       procedure
       begin
         mLog.Add('Menü');
@@ -1559,7 +1560,7 @@ var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
   mDetails: TAtlasTrackerDetails;
-  mHead: TLabel;
+  mHead: TAtlasIssueCommentHead;
   mCard: TAtlasIssueCard;
 begin
   mDetails := Sample(2);
@@ -1571,14 +1572,14 @@ begin
     mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
     mFrame.Parent := mHost;
     mFrame.ShowDetails(mDetails, cNow, '', False);
-    mHead := LabelStarting(mFrame, '🔒 Nur Entwicklung, Anna Berger · autor2 · ');
+    mHead := HeadStarting(mFrame, '🔒 Nur Entwicklung, Anna Berger · autor2 · ');
     Assert.IsNotNull(mHead, 'Schloss, Gruppe, Benutzer');
     Assert.IsTrue(mHead.Hint.StartsWith('Nur sichtbar für: Nur Entwicklung, Anna Berger' + sLineBreak), mHead.Hint);
-    Assert.AreEqual(Integer(TColor(TAtlasColors.Light.Warn)), Integer(mHead.Font.Color));
+    Assert.AreEqual(Integer(TAtlasColors.Light.Warn), Integer(mHead.Ink));
     mCard := mHead.Parent as TAtlasIssueCard;
     Assert.IsTrue(mCard.HasEdge, 'farbiger Rand');
     Assert.AreEqual(Integer(TAtlasColors.Light.Warn), Integer(mCard.Edge));
-    mHead := LabelStarting(mFrame, 'autor1 · ');
+    mHead := HeadStarting(mFrame, 'autor1 · ');
     Assert.IsNotNull(mHead, 'für alle ohne Schloss');
     Assert.IsFalse((mHead.Parent as TAtlasIssueCard).HasEdge);
     Assert.IsFalse(mHead.Hint.Contains(sLineBreak), mHead.Hint);
@@ -1592,7 +1593,7 @@ var
   mHost: TForm;
   mFrame: TAtlasIssueFrame;
   mDetails: TAtlasTrackerDetails;
-  mHead: TLabel;
+  mHead: TAtlasIssueCommentHead;
 begin
   mDetails := Sample(1);
   mDetails.Comments[0].Visibility.Limited := True;
@@ -1602,10 +1603,10 @@ begin
     mFrame.Parent := mHost;
     mFrame.SetAnchor(mDetails.Comments[0].Created);
     mFrame.ShowDetails(mDetails, cNow, '', False);
-    mHead := LabelStarting(mFrame, '🔒 eingeschränkt sichtbar · autor1 · ');
+    mHead := HeadStarting(mFrame, '🔒 eingeschränkt sichtbar · autor1 · ');
     Assert.IsNotNull(mHead);
     Assert.IsFalse(mHead.Hint.Contains(sLineBreak), mHead.Hint);
-    Assert.AreEqual(Integer(TColor(TAtlasColors.Light.Accent)), Integer(mHead.Font.Color), 'Anker der Meldung');
+    Assert.AreEqual(Integer(TAtlasColors.Light.Accent), Integer(mHead.Ink), 'Anker der Meldung');
     Assert.IsTrue((mHead.Parent as TAtlasIssueCard).HasEdge);
   finally
     mHost.Free;

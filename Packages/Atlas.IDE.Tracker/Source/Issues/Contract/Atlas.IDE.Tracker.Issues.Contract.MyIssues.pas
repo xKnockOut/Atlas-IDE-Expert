@@ -114,7 +114,9 @@ type
     /// <summary>Offen vor erledigt, dann nach Zustand, darin zuletzt geändert zuerst.</summary>
     State,
     /// <summary>Nach Quelle, darin in der Folge der Abfrage.</summary>
-    Source);
+    Source,
+    /// <summary>Die meisten Stimmen zuerst (#2457), bei gleich vielen zuletzt geändert zuerst.</summary>
+    Votes);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Gemeinsame Filter von „Alle zusammen“ (#2645).</summary>
@@ -217,7 +219,7 @@ type
     Target: TAtlasTrackerTarget;
   end;
 
-  /// <summary>Was „Alle zusammen“ (#2645) der Ansicht hinzufügt; leer sonst.</summary>
+  /// <summary>Was „Alle zusammen“ (#2645) der Ansicht hinzufügt; sonst stehen hier nur Sortierung und Filter.</summary>
   TAtlasIssuesTogether = record
     /// <summary>„Alle zusammen“ ist gewählt.</summary>
     Active: Boolean;
@@ -225,9 +227,10 @@ type
     Origins: TArray<TAtlasIssuesOrigin>;
     /// <summary>Je Zeile der Index ihrer Quelle in Origins.</summary>
     Rows: TArray<Integer>;
-    /// <summary>Geltende Sortierung.</summary>
+    /// <summary>Geltende Sortierung. Ohne „Alle zusammen“ ordnet nur Votes (#2457) die Zeilen eines Projekts bzw. jeder
+    /// Gruppe, sonst bleibt die Folge der Abfrage.</summary>
     Order: TAtlasMergeOrder;
-    /// <summary>Geltende Filter.</summary>
+    /// <summary>Geltende Filter; ohne „Alle zusammen“ nur gemerkt.</summary>
     Filter: TAtlasMergeFilter;
     /// <summary>Labels aller Quellen für den Filter, sortiert und ohne Dubletten.</summary>
     Labels: TArray<string>;
@@ -320,6 +323,8 @@ type
     Together: TAtlasIssuesTogether;
     /// <summary>Tracker des gezeigten Projekts; den einer Zeile liefert TargetOf.</summary>
     Target: TAtlasTrackerTarget;
+    /// <summary>Die Zeilen zeigen Stimmen (#2457, issues.reactions): die Sortierung danach anbieten.</summary>
+    OffersVotes: Boolean;
     /// <summary>Sperren je Zeile (#2437) in der Folge von Items; leer = alles frei.</summary>
     Locks: TArray<TAtlasIssueRowLocks>;
     /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>

@@ -30,7 +30,7 @@
           {"iterationId": "it2", "field": {"name": "Iteration"}}
         ]}, "content": {"number": 753, "title": "Board im Plugin", "url": "https://github.com/beispiel/atlas/issues/753", "state": "OPEN",
           "body": "- [x] A\n- [ ] B", "repository": {"nameWithOwner": "beispiel/atlas"},
-          "assignees": {"nodes": [{"login": "xKnockOut", "name": "Marco Bähring"}]}}},
+          "assignees": {"nodes": [{"login": "xKnockOut", "name": "Marco Bähring", "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"}]}}},
         {"id": "PVTI_2", "fieldValues": {"nodes": [
           {"name": "Todo", "optionId": "o1", "field": {"name": "Status"}},
           {"iterationId": "it2", "field": {"name": "Iteration"}}

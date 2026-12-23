@@ -5,6 +5,7 @@
 ///   [Suchen …            ]      nur mit Hinweis für das Suchfeld
 ///   ✓ ■ 2.1.0                   Häkchen, Farbe, Name, gedämpft dahinter der Zusatz (Anmeldename, Board)
 ///     ■ 2.2.0
+///   ✓ (AB) Anna Berger anna     bei Personen der Kreis mit Bild bzw. Initialen (#2455)
 ///   Werte werden geladen …      Zeile für Laden, Fehler, „Keine Treffer“
 ///   [ ] Mit Kommentar …         nur, wo ein Kommentar möglich ist; ebenso Strg+Klick und Strg+Enter
 /// Ein Wert: Enter oder Klick wählt. Mehrere: Leertaste oder Klick setzt Häkchen, Enter oder ein Klick daneben
@@ -14,6 +15,9 @@
 /// bleibt beim Klick daneben offen, damit nichts Getipptes verloren geht.
 /// Sucht der Tracker (Remote), ist nach der Antwort der erste Treffer markiert und bis dahin nichts: Enter wählt nie
 /// etwas, das der Benutzer nicht gesucht hat. Eine Markierung, die er seit der Suche selbst gesetzt hat, bleibt.
+/// Welche Einträge Personen sind, sagt TAtlasIssueFieldItem.Person (mit Anmeldenamen). Gibt es eine, haben alle Zeilen
+/// Platz für den Kreis, auch „Leer“: Die Namen stehen untereinander. Bei ausgeschalteten Bildern (issues.avatars)
+/// entfällt der Kreis samt Platz. Trifft ein Bild ein, zeichnet sich die Liste nur neu.
 /// Gewählt wird erst gemeldet, wenn das Fenster zu ist. Es lebt danach bis zur nächsten Nachricht weiter
 /// (TAtlasPopupForm.Dismiss); wer auf die Antwort hin einen Dialog öffnet, wartet diese ab. Die Zeilen legt
 /// TAtlasIssueStack ab. Die Rechnung steht ohne Fenster in TAtlasIssueFieldItems und TAtlasIssueFieldPopupLayout,
@@ -57,6 +61,8 @@ type
     class function SameIds(const ALeft, ARight: TArray<string>): Boolean; static;
     /// <summary>Index des Eintrags mit der Kennung AId; -1 ohne.</summary>
     class function IndexOf(const AItems: TArray<TAtlasIssueFieldItem>; const AId: string): Integer; static;
+    /// <summary>Trägt ein Eintrag eine Person?</summary>
+    class function HasPeople(const AItems: TArray<TAtlasIssueFieldItem>): Boolean; static;
   end;
 
   /// <summary>Rechnet Lage und Größe des Auswahlfensters, alles in Gerätepixeln.</summary>
@@ -85,6 +91,9 @@ type
     /// <summary>Kante des Kästchens und des Farbfelds.</summary>
     Mark: Integer;
     Swatch: Integer;
+    /// <summary>Durchmesser des Kreises vor dem Namen einer Person, ohne Person bleibt der Platz frei („Leer“); 0 =
+    /// keine Kreise.</summary>
+    Avatar: Integer;
   end;
 
   /// <summary>Zeichenbausteine der Feldleiste und ihrer Auswahl.</summary>
@@ -171,6 +180,8 @@ type
     procedure ShowItems(const AKeepId: string);
     /// <summary>Zeilen über und unter der Liste; AProblem '' = Stand der Auswahl.</summary>
     procedure ShowNotes(const AProblem: string);
+    /// <summary>Durchmesser der Kreise; 0, wenn kein Eintrag eine Person ist oder die Bilder aus sind.</summary>
+    function AvatarSize: Integer;
     /// <summary>Höhen und Lage zum Inhalt; das Fenster bleibt am Feld.</summary>
     procedure Arrange;
     /// <summary>Markierung in der Liste um ADelta Zeilen verschieben.</summary>
@@ -237,6 +248,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 type
@@ -258,6 +270,8 @@ const
   cMarkSize = 12;
   cSwatchSize = 10;
   cItemExtra = 72;
+  /// <summary>Kreis mit Bild bzw. Initialen vor einer Person.</summary>
+  cAvatarSize = 20;
   /// <summary>Oberer und unterer Rand der Liste zusammen.</summary>
   cListBorder = 4;
   cCheckMark = '✓';
@@ -492,6 +506,17 @@ begin
   end;
 end;
 
+class function TAtlasIssueFieldItems.HasPeople(const AItems: TArray<TAtlasIssueFieldItem>): Boolean;
+var
+  mItem: TAtlasIssueFieldItem;
+begin
+  Result := False;
+  for mItem in AItems do
+  begin
+    Result := Result or (mItem.Person.Login <> '');
+  end;
+end;
+
 { TAtlasIssueFieldPopupLayout }
 
 class function TAtlasIssueFieldPopupLayout.Place(const AField, AArea: TRect; const ASize: TSize;
@@ -593,6 +618,15 @@ begin
       TColor(ALook.Colors.Accent));
   end;
   mRest.Left := mMark.Right + ALook.Gap;
+  if ALook.Avatar > 0 then
+  begin
+    if AItem.Person.Login <> '' then
+    begin
+      TAtlasAvatarPainter.Paint(ACanvas, Square(mRest, ALook.Avatar), AItem.Person, ALook.Colors);
+    end;
+    // Auch ohne Person: Die Namen stehen untereinander.
+    Inc(mRest.Left, ALook.Avatar + ALook.Gap);
+  end;
   if Swatch(ACanvas, Square(mRest, ALook.Swatch), AItem.Color, ALook.Colors) then
   begin
     Inc(mRest.Left, ALook.Swatch + ALook.Gap);
@@ -626,6 +660,14 @@ begin
   FParts.Timer.Enabled := False;
   FParts.Timer.Interval := cSearchDelayMs;
   FParts.Timer.OnTimer := TimerTick;
+  TAtlasAvatarPainter.Listen(Self,
+    procedure
+    begin
+      if FParts.List <> nil then
+      begin
+        FParts.List.Invalidate;
+      end;
+    end);
 end;
 
 procedure TAtlasIssueFieldPopup.PlacePart(AControl: TControl);
@@ -860,21 +902,31 @@ begin
   end;
 end;
 
+function TAtlasIssueFieldPopup.AvatarSize: Integer;
+begin
+  Result := 0;
+  if TAtlasAvatarPainter.Enabled and TAtlasIssueFieldItems.HasPeople(FPrompt.Items) then
+  begin
+    Result := ScaleValue(cAvatarSize);
+  end;
+end;
+
 procedure TAtlasIssueFieldPopup.Arrange;
 var
-  mWidth, mLine, mFrame: Integer;
+  mWidth, mLine, mFrame, mAvatar: Integer;
   mSize: TSize;
 begin
   mFrame := ScaleValue(cFrame);
-  mWidth := TAtlasIssueFieldPopupLayout.Width(MeasureItems(Font, FPrompt.Items, mLine) + ScaleValue(cItemExtra),
-    ScaleValue(cMinWidth), ScaleValue(cMaxWidth));
+  mAvatar := AvatarSize;
+  mWidth := TAtlasIssueFieldPopupLayout.Width(MeasureItems(Font, FPrompt.Items, mLine) + ScaleValue(cItemExtra) +
+    mAvatar, ScaleValue(cMinWidth), ScaleValue(cMaxWidth));
   if FPrompt.Editor = TAtlasIssueFieldEditor.Memo then
   begin
     mWidth := ScaleValue(cMemoWidth);
   end;
   if FParts.List <> nil then
   begin
-    FParts.List.ItemHeight := mLine + ScaleValue(2 * cInnerGap);
+    FParts.List.ItemHeight := Max(mLine, mAvatar) + ScaleValue(2 * cInnerGap);
     FParts.List.Height := TAtlasIssueFieldPopupLayout.Rows(Length(FShown)) * FParts.List.ItemHeight +
       ScaleValue(cListBorder);
   end;
@@ -1131,6 +1183,7 @@ begin
   mLook.Gap := ScaleValue(cGap);
   mLook.Mark := ScaleValue(cMarkSize);
   mLook.Swatch := ScaleValue(cSwatchSize);
+  mLook.Avatar := AvatarSize;
   TAtlasIssueFieldDraw.Item(FParts.List.Canvas, Rect, FPrompt.Items[FShown[Index]], mLook);
 end;
 

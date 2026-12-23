@@ -28,23 +28,27 @@ type
     cProviderName = 'youtrack';
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
+    /// <summary>Felder einer Person mit ihrem Bild (#2455).</summary>
+    cUserFields = 'login,fullName,avatarUrl';
     /// <summary>Felder der Tags eines Issues (#3803).</summary>
     cTagFields = 'tags(id,name,color(background,foreground))';
-    /// <summary>Felder der Liste „Meine Issues“.</summary>
-    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
-      'reporter(login),watchers(hasStar),' + cTagFields;
+    /// <summary>Felder der Liste „Meine Issues“; votes: Zahl der Stimmen (#2457), reporter: Verfasser für die Rechte
+    /// (#2437), watchers: Stern (#2435).</summary>
+    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,' + cUserFields +
+      ')),updated,votes,reporter(login),watchers(hasStar),' + cTagFields;
     /// <summary>Felder der Freitextsuche: dazu angelegt und erledigt (#3805).</summary>
     cSearchFields = cFields + ',created,resolved';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
-    /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
-    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
-      'watchers(hasStar),' +
-      'customFields(name,value(name,presentation,login,fullName)),' + cTagFields + ',' +
+    /// <summary>Felder der Vorschau (#1264) ohne Kommentare; Stimmen und Urheber für #2457.</summary>
+    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,votes,' +
+      'voters(hasVote,original(login),duplicate(user(login))),reporter(login),watchers(hasStar),' +
+      'customFields(name,value(name,presentation,' + cUserFields + ')),' + cTagFields + ',' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';
-    cCommentFields = 'comments(text,created,deleted,author(login,fullName),' +
-      TAtlasYouTrackVisibilityJson.cFields + ')';
+    /// <summary>Kommentare samt Reaktionen (#2457) und Sichtbarkeit (#2436).</summary>
+    cCommentFields = 'comments(id,text,created,deleted,author(' + cUserFields +
+      '),reactions(id,reaction,author(login,fullName)),' + TAtlasYouTrackVisibilityJson.cFields + ')';
     /// <summary>Felder der Projekte für die Klapplisten (#1266).</summary>
     cProjectFields = 'shortName,customFields(field(name,fieldType(id)),bundle(values(name,archived)))';
     /// <summary>Höchstens so viele Werte je Klappliste.</summary>
@@ -56,7 +60,7 @@ type
       'localizedTargetToSource,aggregation';
     /// <summary>Felder der Änderungsabfrage (#1271).</summary>
     cChangeIssueFields = 'idReadable,summary,updated';
-    cActivityFields = 'timestamp,author(login,fullName),category(id),field(name),' +
+    cActivityFields = 'timestamp,author(' + cUserFields + '),category(id),field(name),' +
       'added(id,name,login,fullName,text,presentation,created),removed(id,name,login,fullName,presentation)';
     cActivityCategories = 'CommentsCategory,CustomFieldCategory';
     /// <summary>Höchstens so viele geänderte Issues je Abfrage bekommen ihre Einzelheiten.</summary>
@@ -379,7 +383,7 @@ begin
   // Etwas mehr als gezeigt: Gesperrte fallen heraus.
   mLimit := EnsureRange(AMax * 2, 1, cMaxValues);
   Result := ATarget.Url + '/api/users?query=' + TTextUris.PercentEncode(Trim(AText)) + '&fields=' +
-    TTextUris.PercentEncode('login,fullName,banned') + '&$top=' + IntToStr(mLimit);
+    TTextUris.PercentEncode(cUserFields + ',banned') + '&$top=' + IntToStr(mLimit);
 end;
 
 /// <summary>AMethod auf AUrl mit ABody, AText ist die Antwort; Fehler mit Status und Text von YouTrack.</summary>
@@ -623,7 +627,8 @@ end;
 
 class function TAtlasYouTrackApi.Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall;
 begin
-  Result := TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, Rest(AWatch, ACall.TimeoutMs));
+  Result := ACall;
+  Result.TimeoutMs := Rest(AWatch, ACall.TimeoutMs);
 end;
 
 class function TAtlasYouTrackApi.Load(const ACall: TAtlasTrackerCall; const AUrl: string;
@@ -663,12 +668,10 @@ end;
 
 class function TAtlasYouTrackApi.OwnLogin(const ACall: TAtlasTrackerCall): string;
 var
-  mUrl, mText: string;
-  mError: TAtlasCiFetchError;
+  mText: string;
 begin
   Result := '';
-  mUrl := MeUrl(ACall.Target);
-  if (mUrl <> '') and (ACall.Transport <> nil) and GetText(ACall.Transport, mUrl, ACall.TimeoutMs, mText, mError) then
+  if Load(ACall, MeUrl(ACall.Target), mText).Succeeded then
   begin
     Result := TAtlasTrackerNotify.LoginOf(mText);
   end;

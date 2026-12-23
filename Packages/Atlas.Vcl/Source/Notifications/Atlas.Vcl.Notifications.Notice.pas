@@ -4,7 +4,8 @@
 /// Nicht modaler Hinweis mit Aktionen (zuerst für #512 „uses nachziehen“): ein
 /// kleines Fenster unten rechts im IDE-Fenster mit Überschrift (fett), Text
 /// (gedämpft, auch mehrzeilig) und einer Zeile Aktionen als Links, getrennt
-/// durch „ · “. Es nimmt dem Editor nie den Fokus (TAtlasPopupWindow) und
+/// durch „ · “. Links davon steht auf Wunsch ein kleines Bild (Picture). Es
+/// nimmt dem Editor nie den Fokus (TAtlasPopupWindow) und
 /// verschwindet nach VisibleMs von selbst, solange die Maus nicht darüber
 /// steht; „×“ schließt sofort. Ein Klick auf eine Aktion schließt den Hinweis
 /// und meldet ihre Nummer an OnAction. Die Benachrichtigungszentrale (#601)
@@ -23,6 +24,7 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ExtCtrls,
+  Atlas.Plugin.Notifications.Contract,
   Atlas.Vcl.Popup.Window;
 
 type
@@ -40,9 +42,17 @@ type
     FHot: Integer;
     FTimer: TTimer;
     FOnAction: TProc<Integer>;
+    /// <summary>Bild links; nil = keins.</summary>
+    FPicture: TAtlasNotificationPicture;
+    /// <summary>Bereich aus dem letzten ShowNotice.</summary>
+    FArea: TRect;
+    /// <summary>Hinweis neu messen und unten rechts in FArea zeigen.</summary>
+    procedure Place;
     /// <summary>Nach cVisibleMs ohne Zutun schließt der Hinweis; steht die Maus darüber, bleibt er eine weitere Runde.
     /// Fehler gehen an TAtlasGuard statt in die VCL.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Linker Rand von Überschrift, Text und Aktionen: hinter dem Bild, falls es eins gibt.</summary>
+    function TextLeft: Integer;
     /// <summary>Breite des Fensters: Überschrift mit „×“, längste Textzeile, Zeile der Aktionen.</summary>
     function MeasureWidth: Integer;
     /// <summary>Zeile der Aktionen ab AX, AY; legt FActionRects an.</summary>
@@ -59,6 +69,9 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Zeigt den Hinweis unten rechts in AArea (Bildschirm, etwa das IDE-Fenster).</summary>
     procedure ShowNotice(const ATitle, AText: string; const AActions: TArray<string>; const AArea: TRect);
+    /// <summary>Anderes Bild (nil = keins) am offenen Hinweis: Mit bzw. ohne Bild ändert sich seine Größe, die Ecke
+    /// unten rechts bleibt. Seine Zeit läuft weiter; ein geschlossener bleibt zu.</summary>
+    procedure ReplacePicture(const APicture: TAtlasNotificationPicture);
     /// <summary>Schließt den Hinweis ohne Aktion und hält den Zeitgeber an; OnAction wird nicht gerufen.</summary>
     procedure Dismiss;
     /// <summary>Wie ein Klick auf Aktion AIndex; außerhalb der Aktionen ohne Wirkung.</summary>
@@ -77,6 +90,10 @@ type
     /// <summary>Beschriftungen der Aktionen aus dem letzten ShowNotice in Anzeigereihenfolge; der Index ist der Wert
     /// für OnAction.</summary>
     property Actions: TArray<string> read FActions;
+    /// <summary>Quadratisches Bild links von Überschrift, Text und Aktionen, 24 logische Pixel, oben ausgerichtet; nil
+    /// (Vorgabe) = keins, dann bleibt auch kein Platz frei. Vor ShowNotice setzen; am offenen Hinweis gilt
+    /// ReplacePicture.</summary>
+    property Picture: TAtlasNotificationPicture read FPicture write FPicture;
     /// <summary>Zeitgeber, der den Hinweis nach cVisibleMs schließt; gehört dem Fenster (für Tests sichtbar).</summary>
     property Timer: TTimer read FTimer;
     /// <summary>Gerufen mit dem Index der geklickten Aktion, nachdem der Hinweis geschlossen ist; nil = keine
@@ -90,11 +107,15 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Vcl.Popup.Accessibility;
+  Atlas.Vcl.Popup.Accessibility,
+  Atlas.Vcl.Popup.Draw;
 
 const
   cPad = 10;
   cRowGap = 4;
+  /// <summary>Kantenlänge des Bildes und sein Abstand zum Text, logische Pixel.</summary>
+  cPictureSize = 24;
+  cPictureGap = 8;
   cSeparator = '  ·  ';
   cCloseText = '×';
   /// <summary>HitTest: Schließen.</summary>
@@ -184,7 +205,7 @@ begin
   begin
     Canvas.Brush.Style := bsClear;
   end;
-  mX := Scale(cPad);
+  mX := TextLeft;
   mY := Scale(cPad);
   mWidth := MeasureWidth;
   Canvas.Font.Style := [fsBold];
@@ -213,10 +234,24 @@ begin
   end;
   if ADraw then
   begin
+    TAtlasDraw.Picture(Canvas, FPicture, Bounds(Scale(cPad), Scale(cPad), Scale(cPictureSize), Scale(cPictureSize)));
     Canvas.Brush.Style := bsSolid;
   end;
   Result.cx := mWidth;
   Result.cy := mY + mTextHeight + Scale(cPad);
+  if Assigned(FPicture) then
+  begin
+    Result.cy := Max(Result.cy, Scale(cPad) * 2 + Scale(cPictureSize));
+  end;
+end;
+
+function TAtlasNoticeWindow.TextLeft: Integer;
+begin
+  Result := Scale(cPad);
+  if Assigned(FPicture) then
+  begin
+    Inc(Result, Scale(cPictureSize) + Scale(cPictureGap));
+  end;
 end;
 
 function TAtlasNoticeWindow.MeasureWidth: Integer;
@@ -224,17 +259,17 @@ var
   mLine: string;
 begin
   Canvas.Font.Style := [fsBold];
-  Result := Scale(cPad) + Canvas.TextWidth(FTitle);
+  Result := TextLeft + Canvas.TextWidth(FTitle);
   Canvas.Font.Style := [];
   // „×“ rechts neben der Überschrift; die endgültige Lage folgt der Breite.
   Result := Result + Scale(cPad) * 2 + Canvas.TextWidth(cCloseText);
   for mLine in FText.Split([sLineBreak]) do
   begin
-    Result := Max(Result, Scale(cPad) + Canvas.TextWidth(mLine));
+    Result := Max(Result, TextLeft + Canvas.TextWidth(mLine));
   end;
   if Length(FActions) > 0 then
   begin
-    Result := Max(Result, Scale(cPad) + Canvas.TextWidth(string.Join(cSeparator, FActions)));
+    Result := Max(Result, TextLeft + Canvas.TextWidth(string.Join(cSeparator, FActions)));
   end;
   Result := Result + Scale(cPad);
 end;
@@ -292,20 +327,46 @@ end;
 
 procedure TAtlasNoticeWindow.ShowNotice(const ATitle, AText: string; const AActions: TArray<string>;
   const AArea: TRect);
-var
-  mSize: TSize;
 begin
   FTitle := ATitle;
   FText := AText;
   FActions := AActions;
-  FHot := cHitNone;
-  HandleNeeded;
-  mSize := Layout(False);
-  ShowAt(PlaceCorner(AArea, mSize.cx, mSize.cy, Scale(cMargin), WorkAreaAt(AArea.BottomRight)));
+  FArea := AArea;
+  Place;
   Announce(Trim(ATitle + ' ' + AText));
   FTimer.Enabled := False;
   FTimer.Interval := cVisibleMs;
   FTimer.Enabled := True;
+end;
+
+procedure TAtlasNoticeWindow.Place;
+var
+  mSize: TSize;
+begin
+  FHot := cHitNone;
+  HandleNeeded;
+  mSize := Layout(False);
+  ShowAt(PlaceCorner(FArea, mSize.cx, mSize.cy, Scale(cMargin), WorkAreaAt(FArea.BottomRight)));
+end;
+
+procedure TAtlasNoticeWindow.ReplacePicture(const APicture: TAtlasNotificationPicture);
+var
+  mResizes: Boolean;
+begin
+  mResizes := Assigned(FPicture) <> Assigned(APicture);
+  FPicture := APicture;
+  if not IsShown then
+  begin
+    Exit;
+  end;
+  if mResizes then
+  begin
+    Place;
+  end
+  else
+  begin
+    Invalidate;
+  end;
 end;
 
 procedure TAtlasNoticeWindow.Dismiss;

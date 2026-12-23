@@ -520,15 +520,16 @@ var
   mError: TAtlasCiFetchError;
 begin
   mUrl := TAtlasYouTrackApi.UsersUrl(YouTrackTarget, 'an na', 8);
-  Assert.AreEqual('https://yt.firma.de/api/users?query=an%20na&fields=login%2CfullName%2Cbanned&$top=16', mUrl);
+  Assert.AreEqual('https://yt.firma.de/api/users?query=an%20na&fields=login%2CfullName%2CavatarUrl%2Cbanned&$top=16',
+    mUrl);
   Assert.AreEqual('', TAtlasYouTrackApi.UsersUrl(TAtlasTrackerTarget.Create('youtrack', '', 'ATL', ''), 'a', 8),
     'ohne Server');
   Assert.IsTrue(TAtlasYouTrackParse.ParseUserList('[{"login":"anna","fullName":"Anna Berger"},' +
     '{"login":"alt","fullName":"Alter Account","banned":true},{"fullName":"ohne Login"},' +
-    '{"login":"mail","fullName":"Max Mail"}]', mUsers));
+    '{"login":"mail","fullName":"Max Mail"}]', YouTrackTarget.Server, mUsers));
   Assert.AreEqual('anna,mail', Logins(mUsers), 'gesperrte und ohne Login fallen weg');
   Assert.AreEqual('Anna Berger', mUsers[0].Name);
-  Assert.IsFalse(TAtlasYouTrackParse.ParseUserList('{"login":"anna"}', mUsers), 'keine Liste');
+  Assert.IsFalse(TAtlasYouTrackParse.ParseUserList('{"login":"anna"}', YouTrackTarget.Server, mUsers), 'keine Liste');
   mTransport := TFixedTransport.Create(200, '[{"login":"mail","fullName":"Max Mail"},' +
     '{"login":"anna","fullName":"Anna Berger"}]');
   mTransportRef := mTransport;
@@ -550,7 +551,7 @@ var
 begin
   Assert.IsTrue(TAtlasGitHubApi.AssigneesUrl(GitHubTarget).StartsWith('https://api.github.com/repos/'));
   Assert.IsTrue(TAtlasGitHubApi.AssigneesUrl(GitHubTarget).EndsWith('/assignees?per_page=100'));
-  Assert.IsTrue(TAtlasGitHubParse.ParseUsers('[{"login":"octocat"},{"login":"anna-b"},{"id":3}]', mUsers));
+  Assert.IsTrue(TAtlasGitHubParse.ParseUsers('[{"login":"octocat"},{"login":"anna-b"},{"id":3}]', '', mUsers));
   Assert.AreEqual('octocat,anna-b', Logins(mUsers));
   Assert.AreEqual('', mUsers[0].Name, 'GitHub liefert hier keinen Namen');
   mTransport := TFixedTransport.Create(200, '[{"login":"octocat"},{"login":"anna-b"},{"login":"banana"}]');

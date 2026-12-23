@@ -8,9 +8,9 @@
 /// - Zwei Arten von Einträgen: Sitzungseinträge (Key leer) werden zusammengefasst und gekürzt; Einträge eines Verlaufs
 ///   haben einen Schlüssel und behalten Zeit und Gelesen-Stand ihrer Quelle.
 /// - Einträge sind nach außen unveränderlich, Änderungen ersetzen sie durch Kopien. Alle Kopien teilen dieselben
-///   Aktionen, auch über Zusammenfassen und Ersetzen hinweg. Was die Liste verlässt, verliert seine Aktionen: Eine
-///   Kopie im offenen Fenster gibt so später keinen Code eines inzwischen entladenen Moduls frei, denn DropOwned
-///   erreicht nur Einträge der Liste.
+///   Aktionen und dasselbe Bild, auch über Zusammenfassen und Ersetzen hinweg. Was die Liste verlässt, verliert beides:
+///   Eine Kopie im offenen Fenster ruft so später keinen Code eines inzwischen entladenen Moduls und gibt keinen frei,
+///   denn DropOwned erreicht nur Einträge der Liste.
 /// </remarks>
 unit Atlas.Plugin.Notifications.Entries;
 
@@ -24,15 +24,25 @@ uses
   Atlas.Plugin.Notifications.Listeners;
 
 type
-  /// <summary>Aktionen eines Eintrags, geteilt von allen seinen Kopien; nur für die Zentrale.</summary>
-  IAtlasNotificationActions = interface
+  /// <summary>Was ein Eintrag aufruft.</summary>
+  TAtlasNotificationCode = record
+    /// <summary>Aktionen des Eintrags.</summary>
+    Actions: TArray<TAtlasNotificationAction>;
+    /// <summary>Bild des Eintrags; nil = keins.</summary>
+    Picture: TAtlasNotificationPicture;
+  end;
+
+  /// <summary>Aktionen und Bild eines Eintrags, geteilt von allen seinen Kopien; nur für die Zentrale.</summary>
+  IAtlasNotificationShared = interface
     ['{8B1F4C3E-6A2D-4E97-B05C-3D9E1A7F2C68}']
     /// <summary>Aktionen des Eintrags.</summary>
-    function Items: TArray<TAtlasNotificationAction>;
-    /// <summary>Aktionen für alle Kopien durch AItems ersetzen; Ergebnis: die bisherigen, damit der Aufrufer sie
-    /// außerhalb seiner Sperre freigibt.</summary>
-    function Exchange(const AItems: TArray<TAtlasNotificationAction>): TArray<TAtlasNotificationAction>;
-    /// <summary>Aktionen ohne Code von AOwned behalten; Ergebnis: Zahl der verworfenen.</summary>
+    function Actions: TArray<TAtlasNotificationAction>;
+    /// <summary>Bild des Eintrags; nil = keins.</summary>
+    function Picture: TAtlasNotificationPicture;
+    /// <summary>Aktionen und Bild für alle Kopien durch ACode ersetzen; die bisherigen kommen hinten an AReleased,
+    /// damit der Aufrufer sie außerhalb seiner Sperre freigibt.</summary>
+    procedure Exchange(const ACode: TAtlasNotificationCode; var AReleased: TArray<TAtlasNotificationCode>);
+    /// <summary>Aktionen und Bild mit Code von AOwned verwerfen; Ergebnis: Zahl der verworfenen.</summary>
     function DropOwned(const AOwned: TAtlasOwnedCode): Integer;
   end;
 
@@ -56,8 +66,8 @@ type
     Read: Boolean;
     /// <summary>Schlüssel im Verlauf der Quelle; leer bei Einträgen der Sitzung.</summary>
     Key: string;
-    /// <summary>Aktionen, geteilt mit allen Kopien.</summary>
-    Actions: IAtlasNotificationActions;
+    /// <summary>Aktionen und Bild, geteilt mit allen Kopien.</summary>
+    Shared: IAtlasNotificationShared;
     /// <summary>Hinweis der Sitzung für TAtlasNotificationEntries.Add, noch ohne Kennung und Aktionen.</summary>
     class function Notice(const ASource: string; ASeverity: TAtlasNotificationSeverity; const ATitle, AText: string;
       ATime: TDateTime): TAtlasNotificationData; static;
@@ -72,7 +82,7 @@ type
     ['{2E7A9D41-C85B-4F13-9A6E-0B4D7C2F81A5}']
     /// <summary>Schlüssel wie in Data, ohne die übrigen Werte zu kopieren (Suche in langen Verläufen).</summary>
     function Key: string;
-    /// <summary>Alle Werte des Eintrags samt Schlüssel und geteilten Aktionen.</summary>
+    /// <summary>Alle Werte des Eintrags samt Schlüssel, geteilten Aktionen und Bild.</summary>
     function Data: TAtlasNotificationData;
   end;
 
@@ -116,7 +126,8 @@ type
     function HistoryIndex(const ASource: string): Integer;
     /// <summary>Verhalten der Quelle; ausgeschaltet Show.</summary>
     function CurrentMode(const ASource: string): TAtlasNotificationMode;
-    /// <summary>Neuer, ungelesener Eintrag der Quelle ASource mit der nächsten Kennung und ohne Aktionen.</summary>
+    /// <summary>Neuer, ungelesener Eintrag der Quelle ASource mit der nächsten Kennung, ohne Aktionen und Bild.
+    /// </summary>
     function NewData(const ASource: string): TAtlasNotificationData;
     /// <summary>Stelle des gleichartigen Sitzungseintrags (dieselbe Quelle und derselbe Titel, letzte Meldung höchstens
     /// cMergeSeconds vor ANotice); -1 ohne.</summary>
@@ -126,18 +137,18 @@ type
     /// <summary>Stelle für den Eintrag AEntry eines Verlaufs: nach Zeit, neueste zuerst; bei gleicher Zeit nach
     /// Schlüssel, damit die Reihenfolge nach jedem Laden dieselbe ist.</summary>
     function IndexByTime(const AEntry: TAtlasNotificationData): Integer;
-    // AReleased sammelt in den folgenden Routinen die bisherigen Aktionen. Der Aufrufer hält sie, bis die Sperre frei
-    // ist: Was die Aktionen einfangen, darf beim Freigeben wieder melden.
+    // AReleased sammelt in den folgenden Routinen die bisherigen Aktionen und Bilder. Der Aufrufer hält sie, bis die
+    // Sperre frei ist: Was sie einfangen, darf beim Freigeben wieder melden.
     /// <summary>AEntry einsortieren oder seinen Eintrag ersetzen.</summary>
     procedure PutOne(const ASource: string; const AEntry: TAtlasKeptNotification;
-      var AReleased: TArray<TAtlasNotificationAction>);
-    /// <summary>Eintrag AIndex herausnehmen und seine Aktionen leeren.</summary>
-    procedure Take(AIndex: Integer; var AReleased: TArray<TAtlasNotificationAction>);
+      var AReleased: TArray<TAtlasNotificationCode>);
+    /// <summary>Eintrag AIndex herausnehmen und seine Aktionen und sein Bild leeren.</summary>
+    procedure Take(AIndex: Integer; var AReleased: TArray<TAtlasNotificationCode>);
     /// <summary>Die ältesten Sitzungseinträge über FMaxEntries herausnehmen.</summary>
-    procedure TakeSurplus(var AReleased: TArray<TAtlasNotificationAction>);
+    procedure TakeSurplus(var AReleased: TArray<TAtlasNotificationCode>);
     /// <summary>Einträge nach AMatch herausnehmen; Ergebnis: diese Einträge.</summary>
     function Cut(const AMatch: TAtlasNotificationMatch;
-      var AReleased: TArray<TAtlasNotificationAction>): TArray<TAtlasNotificationData>;
+      var AReleased: TArray<TAtlasNotificationCode>): TArray<TAtlasNotificationData>;
   public
     /// <summary>Leere, eingeschaltete Liste für höchstens AMaxEntries Sitzungseinträge.</summary>
     constructor Create(AMaxEntries: Integer);
@@ -162,8 +173,8 @@ type
     function MarkRead(const AMatch: TAtlasNotificationMatch): TArray<TAtlasNotificationData>;
     /// <summary>Einträge nach AMatch entfernen; Ergebnis: diese Einträge.</summary>
     function Remove(const AMatch: TAtlasNotificationMatch): TArray<TAtlasNotificationData>;
-    /// <summary>Aktionen, deren Code AOwned gehört, aus allen Einträgen und ihren Kopien nehmen; Ergebnis: ihre Zahl.
-    /// </summary>
+    /// <summary>Aktionen und Bilder, deren Code AOwned gehört, aus allen Einträgen und ihren Kopien nehmen; Ergebnis:
+    /// ihre Zahl.</summary>
     function DropOwned(const AOwned: TAtlasOwnedCode): Integer;
     /// <summary>Verhalten der Quelle; ausgeschaltet Show.</summary>
     function ModeOf(const ASource: string): TAtlasNotificationMode;
@@ -191,29 +202,31 @@ uses
   Atlas.Plugin.Notifications.Sources;
 
 type
-  /// <summary>Geteilte Aktionen; Änderungen ersetzen die Liste unter der Sperre; Leser behalten die Liste zum
+  /// <summary>Geteilte Aktionen und Bild; Änderungen ersetzen sie unter der Sperre; Leser behalten den Stand zum
   /// Zeitpunkt des Lesens.</summary>
-  TSharedActions = class(TInterfacedObject, IAtlasNotificationActions)
+  TSharedCode = class(TInterfacedObject, IAtlasNotificationShared)
   private
-    /// <summary>Schützt FItems.</summary>
+    /// <summary>Schützt FCode.</summary>
     FLock: TCriticalSection;
-    /// <summary>Aktionen; wird nur als Ganzes ersetzt.</summary>
-    FItems: TArray<TAtlasNotificationAction>;
+    /// <summary>Aktionen und Bild; die Liste der Aktionen wird nur als Ganzes ersetzt.</summary>
+    FCode: TAtlasNotificationCode;
   public
-    /// <summary>Ohne Aktionen.</summary>
+    /// <summary>Ohne Aktionen und Bild.</summary>
     constructor Create;
-    /// <summary>Gibt Aktionen und Sperre frei.</summary>
+    /// <summary>Gibt Aktionen, Bild und Sperre frei.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
-    function Items: TArray<TAtlasNotificationAction>;
+    function Actions: TArray<TAtlasNotificationAction>;
     /// <inheritdoc/>
-    function Exchange(const AItems: TArray<TAtlasNotificationAction>): TArray<TAtlasNotificationAction>;
+    function Picture: TAtlasNotificationPicture;
+    /// <inheritdoc/>
+    procedure Exchange(const ACode: TAtlasNotificationCode; var AReleased: TArray<TAtlasNotificationCode>);
     /// <inheritdoc/>
     function DropOwned(const AOwned: TAtlasOwnedCode): Integer;
   end;
 
   /// <summary>Unveränderlicher Eintrag mit den Werten FData.</summary>
-  TEntry = class(TInterfacedObject, IAtlasNotification, IAtlasNotificationEntry)
+  TEntry = class(TInterfacedObject, IAtlasNotification, IAtlasNotificationEntry, IAtlasNotificationPicture)
   private
     /// <summary>Werte des Eintrags.</summary>
     FData: TAtlasNotificationData;
@@ -239,6 +252,8 @@ type
     /// <inheritdoc/>
     function Actions: TArray<TAtlasNotificationAction>;
     /// <inheritdoc/>
+    function Picture: TAtlasNotificationPicture;
+    /// <inheritdoc/>
     function Caption: string;
     /// <inheritdoc/>
     function Key: string;
@@ -258,67 +273,84 @@ begin
   end;
 end;
 
-{ TSharedActions }
+{ TSharedCode }
 
-constructor TSharedActions.Create;
+constructor TSharedCode.Create;
 begin
   inherited Create;
   FLock := TCriticalSection.Create;
 end;
 
-destructor TSharedActions.Destroy;
+destructor TSharedCode.Destroy;
 begin
-  FItems := nil;
+  FCode := Default(TAtlasNotificationCode);
   FLock.Free;
   inherited Destroy;
 end;
 
-function TSharedActions.Items: TArray<TAtlasNotificationAction>;
+function TSharedCode.Actions: TArray<TAtlasNotificationAction>;
 begin
   FLock.Enter;
   try
-    Result := FItems;
+    Result := FCode.Actions;
   finally
     FLock.Leave;
   end;
 end;
 
-function TSharedActions.Exchange(const AItems: TArray<TAtlasNotificationAction>): TArray<TAtlasNotificationAction>;
+function TSharedCode.Picture: TAtlasNotificationPicture;
 begin
   FLock.Enter;
   try
-    Result := FItems;
-    FItems := Copy(AItems);
+    Result := FCode.Picture;
   finally
     FLock.Leave;
   end;
 end;
 
-function TSharedActions.DropOwned(const AOwned: TAtlasOwnedCode): Integer;
+procedure TSharedCode.Exchange(const ACode: TAtlasNotificationCode; var AReleased: TArray<TAtlasNotificationCode>);
+begin
+  FLock.Enter;
+  try
+    AReleased := AReleased + [FCode];
+    FCode := ACode;
+    FCode.Actions := Copy(ACode.Actions);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TSharedCode.DropOwned(const AOwned: TAtlasOwnedCode): Integer;
 var
-  mOld, mKept: TArray<TAtlasNotificationAction>;
+  mOld: TAtlasNotificationCode;
+  mKept: TArray<TAtlasNotificationAction>;
   mAction: TAtlasNotificationAction;
 begin
   mKept := nil;
   FLock.Enter;
   try
-    mOld := FItems;
-    for mAction in mOld do
+    mOld := FCode;
+    for mAction in mOld.Actions do
     begin
       if not Assigned(mAction.Run) or not AOwned(PPointer(@mAction.Run)^) then
       begin
         mKept := mKept + [mAction];
       end;
     end;
-    Result := Length(mOld) - Length(mKept);
+    Result := Length(mOld.Actions) - Length(mKept);
     if Result > 0 then
     begin
-      FItems := mKept;
+      FCode.Actions := mKept;
+    end;
+    if Assigned(mOld.Picture) and AOwned(PPointer(@mOld.Picture)^) then
+    begin
+      FCode.Picture := nil;
+      Inc(Result);
     end;
   finally
     FLock.Leave;
   end;
-  // mOld und mAction werden erst beim Verlassen frei, außerhalb der Sperre: Was die Aktionen einfangen, darf beim
+  // mOld und mAction werden erst beim Verlassen frei, außerhalb der Sperre: Was Aktionen und Bild einfangen, darf beim
   // Freigeben wieder melden.
 end;
 
@@ -372,7 +404,12 @@ end;
 
 function TEntry.Actions: TArray<TAtlasNotificationAction>;
 begin
-  Result := FData.Actions.Items;
+  Result := FData.Shared.Actions;
+end;
+
+function TEntry.Picture: TAtlasNotificationPicture;
+begin
+  Result := FData.Shared.Picture();
 end;
 
 function TEntry.Caption: string;
@@ -519,7 +556,7 @@ begin
   Result.Id := FNextId;
   Result.Source := ASource;
   Result.Count := 1;
-  Result.Actions := TSharedActions.Create;
+  Result.Shared := TSharedCode.Create;
 end;
 
 function TAtlasNotificationEntries.IndexToMerge(const ANotice: TAtlasNotificationData): Integer;
@@ -572,13 +609,13 @@ begin
   Result := FItems.Count;
 end;
 
-procedure TAtlasNotificationEntries.Take(AIndex: Integer; var AReleased: TArray<TAtlasNotificationAction>);
+procedure TAtlasNotificationEntries.Take(AIndex: Integer; var AReleased: TArray<TAtlasNotificationCode>);
 begin
-  AReleased := AReleased + FItems[AIndex].Data.Actions.Exchange(nil);
+  FItems[AIndex].Data.Shared.Exchange(Default(TAtlasNotificationCode), AReleased);
   FItems.Delete(AIndex);
 end;
 
-procedure TAtlasNotificationEntries.TakeSurplus(var AReleased: TArray<TAtlasNotificationAction>);
+procedure TAtlasNotificationEntries.TakeSurplus(var AReleased: TArray<TAtlasNotificationCode>);
 var
   mIndex, mCount: Integer;
 begin
@@ -605,7 +642,7 @@ begin
 end;
 
 function TAtlasNotificationEntries.Cut(const AMatch: TAtlasNotificationMatch;
-  var AReleased: TArray<TAtlasNotificationAction>): TArray<TAtlasNotificationData>;
+  var AReleased: TArray<TAtlasNotificationCode>): TArray<TAtlasNotificationData>;
 var
   mIndex: Integer;
   mEntry: TAtlasNotificationData;
@@ -632,8 +669,12 @@ function TAtlasNotificationEntries.Add(const ANotice: TAtlasNotificationData;
 var
   mIndex: Integer;
   mEntry: TAtlasNotificationData;
-  mReleased: TArray<TAtlasNotificationAction>;
+  mCode: TAtlasNotificationCode;
+  mReleased: TArray<TAtlasNotificationCode>;
 begin
+  mCode := Default(TAtlasNotificationCode);
+  mCode.Actions := AActions;
+  mReleased := nil;
   FLock.Enter;
   try
     AMode := CurrentMode(ANotice.Source);
@@ -659,7 +700,7 @@ begin
     mEntry.Text := ANotice.Text;
     mEntry.Time := ANotice.Time;
     mEntry.Read := False;
-    mReleased := mEntry.Actions.Exchange(AActions);
+    mEntry.Shared.Exchange(mCode, mReleased);
     FItems.Insert(0, TEntry.Create(mEntry));
     TakeSurplus(mReleased);
   finally
@@ -668,10 +709,11 @@ begin
 end;
 
 procedure TAtlasNotificationEntries.PutOne(const ASource: string; const AEntry: TAtlasKeptNotification;
-  var AReleased: TArray<TAtlasNotificationAction>);
+  var AReleased: TArray<TAtlasNotificationCode>);
 var
   mIndex: Integer;
   mEntry: TAtlasNotificationData;
+  mCode: TAtlasNotificationCode;
 begin
   mIndex := IndexOfKey(ASource, AEntry.Key);
   if mIndex >= 0 then
@@ -689,7 +731,9 @@ begin
   mEntry.Text := AEntry.Text;
   mEntry.Time := AEntry.Time;
   mEntry.Read := AEntry.Read;
-  AReleased := AReleased + mEntry.Actions.Exchange(AEntry.Actions);
+  mCode.Actions := AEntry.Actions;
+  mCode.Picture := AEntry.Picture;
+  mEntry.Shared.Exchange(mCode, AReleased);
   FItems.Insert(IndexByTime(mEntry), TEntry.Create(mEntry));
 end;
 
@@ -697,7 +741,7 @@ function TAtlasNotificationEntries.Put(const ASource: string; const AEntries: TA
   out AMode: TAtlasNotificationMode): Boolean;
 var
   mEntry: TAtlasKeptNotification;
-  mReleased: TArray<TAtlasNotificationAction>;
+  mReleased: TArray<TAtlasNotificationCode>;
 begin
   Result := False;
   mReleased := nil;
@@ -738,7 +782,7 @@ function TAtlasNotificationEntries.CloseHistory(const ASource: string): Boolean;
 var
   mIndex: Integer;
   mSource: string;
-  mReleased: TArray<TAtlasNotificationAction>;
+  mReleased: TArray<TAtlasNotificationCode>;
 begin
   mSource := ASource;
   mReleased := nil;
@@ -802,7 +846,7 @@ end;
 
 function TAtlasNotificationEntries.Remove(const AMatch: TAtlasNotificationMatch): TArray<TAtlasNotificationData>;
 var
-  mReleased: TArray<TAtlasNotificationAction>;
+  mReleased: TArray<TAtlasNotificationCode>;
 begin
   mReleased := nil;
   FLock.Enter;
@@ -820,7 +864,7 @@ begin
   Result := 0;
   for mEntry in ToArray do
   begin
-    Inc(Result, (mEntry as IAtlasNotificationEntry).Data.Actions.DropOwned(AOwned));
+    Inc(Result, (mEntry as IAtlasNotificationEntry).Data.Shared.DropOwned(AOwned));
   end;
 end;
 
@@ -882,7 +926,7 @@ end;
 
 function TAtlasNotificationEntries.SetEnabled(AValue: Boolean): Boolean;
 var
-  mReleased: TArray<TAtlasNotificationAction>;
+  mReleased: TArray<TAtlasNotificationCode>;
 begin
   mReleased := nil;
   FLock.Enter;
@@ -912,7 +956,7 @@ end;
 function TAtlasNotificationEntries.SetMaxEntries(AValue: Integer): Boolean;
 var
   mBefore: Integer;
-  mReleased: TArray<TAtlasNotificationAction>;
+  mReleased: TArray<TAtlasNotificationCode>;
 begin
   mReleased := nil;
   FLock.Enter;

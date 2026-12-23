@@ -11,12 +11,14 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.YouTrackFields,
   Atlas.IDE.Tracker.Issues.YouTrackHistory,
+  Atlas.IDE.Tracker.Issues.YouTrackReactions,
   Atlas.IDE.Tracker.Issues.YouTrackRights,
   Atlas.IDE.Tracker.Issues.YouTrackComments,
   Atlas.IDE.Tracker.Issues.YouTrackStars,
   Atlas.IDE.Tracker.Issues.YouTrackBulkParts,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups;
@@ -24,12 +26,14 @@ uses
 type
   /// <summary>Hält die Teile des Anbieters.</summary>
   TAtlasYouTrackParts = class(TAtlasYouTrackBulkParts, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
-    IAtlasTrackerRightsReader, IAtlasTrackerCommentGroups, IAtlasTrackerStars)
+    IAtlasTrackerReactions, IAtlasTrackerRightsReader, IAtlasTrackerCommentGroups, IAtlasTrackerStars)
   private
     /// <summary>Felder eines Issues (#2434).</summary>
     FFields: TAtlasYouTrackFieldsPart;
     /// <summary>Verlauf eines Issues (#2451).</summary>
     FHistory: TAtlasYouTrackHistoryPart;
+    /// <summary>Stimmen und Reaktionen (#2457).</summary>
+    FReactions: TAtlasYouTrackReactionsPart;
     /// <summary>Lesen der Rechte (#2437).</summary>
     FRights: TAtlasYouTrackRightsPart;
     /// <summary>Gruppen und Vorgabe der Sichtbarkeit (#2436).</summary>
@@ -47,6 +51,8 @@ type
     property IssueFields: TAtlasYouTrackFieldsPart read FFields implements IAtlasTrackerIssueFields;
     /// <summary>Verlauf eines Issues (#2451).</summary>
     property History: TAtlasYouTrackHistoryPart read FHistory implements IAtlasTrackerHistory;
+    /// <summary>Stimmen am Issue und Reaktionen auf Kommentare (#2457).</summary>
+    property Reactions: TAtlasYouTrackReactionsPart read FReactions implements IAtlasTrackerReactions;
     /// <summary>Rechte des angemeldeten Benutzers (#2437).</summary>
     property Rights: TAtlasYouTrackRightsPart read FRights implements IAtlasTrackerRightsReader;
     /// <summary>Sichtbarkeit von Kommentaren (#2436).</summary>
@@ -69,6 +75,7 @@ begin
   inherited Create;
   FFields := TAtlasYouTrackFieldsPart.Create(Self, ADefaults);
   FHistory := TAtlasYouTrackHistoryPart.Create(Self);
+  FReactions := TAtlasYouTrackReactionsPart.Create(Self);
   FRights := TAtlasYouTrackRightsPart.Create(Self);
   FGroups := TAtlasYouTrackGroupsPart.Create(Self, ADefaults);
   FStars := TAtlasYouTrackStarsPart.Create(Self);
@@ -79,6 +86,7 @@ begin
   FStars.Free;
   FGroups.Free;
   FRights.Free;
+  FReactions.Free;
   FHistory.Free;
   FFields.Free;
   inherited Destroy;

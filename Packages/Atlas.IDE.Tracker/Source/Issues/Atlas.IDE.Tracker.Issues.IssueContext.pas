@@ -84,6 +84,11 @@ type
     procedure Retire(AThread: TThread);
     /// <summary>Beendete Threads freigeben; AWait: auf alle warten (Anhalten).</summary>
     procedure ReleaseThreads(AWait: Boolean);
+    /// <summary>Eben gelesenes Issue ADetails in den Zwischenspeicher; Ergebnis ist der abgelegte Stand mit der Zeit
+    /// des Lesens. Ohne Kommentare gefragt, bleibt aus dem bisherigen Stand, was der Tracker dann über die Stimmen
+    /// nicht sagt (#2457), mit AKeepComments auch die Kommentare.</summary>
+    function Stored(const ATarget: TAtlasTrackerTarget; const ADetails: TAtlasTrackerDetails;
+      AKeepComments: Boolean): TAtlasTrackerDetails;
     /// <summary>AIssue zuerst unter „zuletzt geöffnet“ und speichern.</summary>
     procedure Remember(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
     /// <summary>Zuletzt geöffnete Issues des Trackers ATarget.</summary>
@@ -112,6 +117,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
+  Atlas.IDE.Tracker.Issues.Reactions,
   Atlas.IDE.Tracker.Issues.Views;
 
 { TAtlasIdeIssueContext }
@@ -287,6 +293,29 @@ end;
 procedure TAtlasIdeIssueContext.ReleaseThreads(AWait: Boolean);
 begin
   FWorkers.Release(AWait);
+end;
+
+function TAtlasIdeIssueContext.Stored(const ATarget: TAtlasTrackerTarget; const ADetails: TAtlasTrackerDetails;
+  AKeepComments: Boolean): TAtlasTrackerDetails;
+var
+  mCached: TAtlasTrackerDetails;
+begin
+  Result := ADetails;
+  // Wer die Abfrage zeitlich einordnen kann, nennt ihren Beginn; sonst zählt die Ankunft.
+  if Result.Fetched = 0 then
+  begin
+    Result.Fetched := NowUtc;
+  end;
+  if FCache.Get(ATarget, Result.Key, Result.Fetched, mCached) then
+  begin
+    Result.Votes := TAtlasReactions.KeptVotes(ADetails, mCached);
+    if AKeepComments and not Result.CommentsLoaded and mCached.CommentsLoaded then
+    begin
+      Result.CommentsLoaded := True;
+      Result.Comments := mCached.Comments;
+    end;
+  end;
+  FCache.Put(ATarget, Result);
 end;
 
 procedure TAtlasIdeIssueContext.Remember(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);

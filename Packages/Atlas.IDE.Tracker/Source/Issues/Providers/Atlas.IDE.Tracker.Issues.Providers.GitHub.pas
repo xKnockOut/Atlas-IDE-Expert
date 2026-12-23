@@ -36,6 +36,12 @@
 ///   "duplicate" ab (422), schließt Atlas als "not_planned" mit Kommentar.
 ///   „Mir zuweisen“ fragt vorher /user. Werte für die Klapplisten: Labels
 ///   (…/labels) und mögliche Zuständige (…/assignees).
+/// - Stimmen und Reaktionen (#2457): "reactions" von Issue und Kommentaren,
+///   Stimmen sind „+1“ am Issue. Mit TAtlasTrackerCall.Own nennt eine
+///   GraphQL-Abfrage danach die eigenen Reaktionen und die Personen
+///   (Atlas.IDE.Tracker.Issues.Internals.GitHubReactions).
+/// - Bilder der Personen (#2455): "avatar_url" bzw. "avatarUrl", geprüft mit
+///   TAtlasAvatars für den eingetragenen Server (TAtlasGitHubParse.UserOf).
 /// - Checklisten (#1273, IAtlasTrackerDescriptions): Beschreibung ungekürzt aus
 ///   GET …/issues/&lt;n&gt; ("body"), zurück mit PATCH …/issues/&lt;n&gt; und {"body": …}.
 /// - Verknüpfungen (#1279): …/sub_issues (Unteraufgaben),
@@ -80,8 +86,9 @@
 ///   Atlas.IDE.Tracker.Issues.GitHubCommitPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
-/// - Feldleiste (#2434, IAtlasTrackerIssueFields) und Verlauf (#2451,
-///   IAtlasTrackerHistory): siehe
+/// - Feldleiste (#2434, IAtlasTrackerIssueFields), Verlauf (#2451,
+///   IAtlasTrackerHistory), Stimmen und Reaktionen (#2457,
+///   IAtlasTrackerReactions): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart. IAtlasTrackerFields
 ///   fehlt hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit
 ///   benannten Feldern.
@@ -242,8 +249,6 @@ uses
   Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.GitHubMentions,
   Atlas.IDE.Tracker.Issues.GitHubReads,
-  System.Classes,
-  System.DateUtils,
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Uris,
@@ -254,6 +259,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls,
   Atlas.IDE.Tracker.Issues.GitHubCommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubReactions,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.Text.Json;
 
@@ -375,7 +381,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasGitHubParse.ParseIssues(mText, AMax, AIssues);
+  Result := TAtlasGitHubParse.ParseIssues(mText, ATarget.Server, AMax, AIssues);
   if Result then
   begin
     AddPullRequests(AIssues, TAtlasTrackerCall.Create(ATarget, ATransport, ATimeoutMs), mWatch);
@@ -423,7 +429,8 @@ end;
 function TAtlasGitHubTracker.ParseList(const AText: string; AMax: Integer;
   out AIssues: TArray<TAtlasTrackerIssue>): Boolean;
 begin
-  Result := TAtlasGitHubParse.ParseIssues(AText, AMax, AIssues);
+  // Das Ziel ist hier unbekannt, die Bilder bleiben leer; geprüft wird nur, ob die Abfrage Issues findet.
+  Result := TAtlasGitHubParse.ParseIssues(AText, '', AMax, AIssues);
 end;
 
 function TAtlasGitHubTracker.LocaleUrl(const ATarget: TAtlasTrackerTarget): string;
@@ -441,7 +448,7 @@ begin
   AComments := nil;
   Result := TAtlasGitHubApi.GetInTime(ACall, AWatch, AUrl + '/comments?per_page=' +
     IntToStr(TAtlasGitHubApi.cMaxPageSize) + '&page=' + IntToStr(APage), mText)
-    and TAtlasGitHubParse.ParseComments(mText, AComments);
+    and TAtlasGitHubParse.ParseComments(mText, ACall.Target.Server, AComments);
 end;
 
 /// <summary>Die neuesten MaxComments von ACount Kommentaren: letzte Seite, bei Bedarf die davor.</summary>
@@ -528,7 +535,7 @@ begin
   Result.Relation := cGitHubRelationDependsOn;
   Result.Page := TAtlasGitHubApi.IssuePage(ACall.Target, AKey);
   if TAtlasGitHubApi.GetInTime(ACall, AWatch, TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey), mText)
-    and TAtlasGitHubParse.ParseDetails(mText, mOther, mCount) then
+    and TAtlasGitHubParse.ParseDetails(mText, ACall.Target.Server, mOther, mCount) then
   begin
     Result.Title := TAtlasGitHubJson.Shorten(mOther.Title, TAtlasTrackerTextLimits.cTitle);
     Result.State := mOther.State;
@@ -596,7 +603,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasGitHubParse.ParseDetails(mText, ADetails, mCount);
+  Result := TAtlasGitHubParse.ParseDetails(mText, ACall.Target.Server, ADetails, mCount);
   if not Result then
   begin
     AError := TAtlasCiFetchError.Invalid;
@@ -612,6 +619,11 @@ begin
   ADetails.Links := TimelineLinks(ACall, mWatch, mUrl);
   LoadRelations(ACall, mUrl, TAtlasGitHubParse.ParseLinkSummary(mText), mWatch, ADetails);
   ADetails.Attachments := TAtlasGitHubParse.FileAttachments(ADetails);
+  // Eigene Stimme und Reaktionen (#2457) zuletzt: Fehlt dafür die Zeit, stehen wenigstens die Zahlen da.
+  if ACall.Own then
+  begin
+    TAtlasGitHubReactions.Load(ACall, mWatch, ADetails);
+  end;
 end;
 
 /// <summary>Interne ID des Issues AKey über GET; 0 mit AError.</summary>
@@ -1115,7 +1127,7 @@ begin
     AError := TAtlasGitHubApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasGitHubParse.ParseIssues(mText, AMax, AIssues) then
+  if not TAtlasGitHubParse.ParseIssues(mText, ACall.Target.Server, AMax, AIssues) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
@@ -1148,7 +1160,7 @@ begin
     AError := TAtlasGitHubApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasGitHubParse.ParseDetails(mText, mDetails, mComments) then
+  if not TAtlasGitHubParse.ParseDetails(mText, ATarget.Server, mDetails, mComments) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
@@ -1182,7 +1194,7 @@ begin
     AError := TAtlasGitHubApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasGitHubParse.ParseUsers(mText, mUsers) then
+  if not TAtlasGitHubParse.ParseUsers(mText, ACall.Target.Server, mUsers) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
@@ -1307,22 +1319,25 @@ function ThreadChanges(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch;
   const AThread: TAtlasGitHubThread; const APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
 var
   mIssueUrl, mText: string;
+  mThread: TAtlasGitHubThread;
   mMore: TArray<TAtlasTrackerChange>;
   mCommentsRead: Boolean;
 begin
   Result := nil;
+  mThread := AThread;
+  mThread.Server := ACall.Target.Server;
   mIssueUrl := ABase + '/repos/' + TTextUris.PercentEncode(AThread.Repository) + '/issues/' +
     IntToStr(AThread.Number);
   mCommentsRead := TAtlasGitHubApi.GetInTime(ACall, AWatch, mIssueUrl + '/comments?since=' +
     TTextUris.PercentEncode(TAtlasGitHubApi.IsoTime(APoll.Since)) + '&per_page=' +
     IntToStr(TAtlasGitHubApi.cMaxPageSize), mText)
-    and TAtlasGitHubParse.ParseCommentChanges(mText, AThread, APoll, mMore);
+    and TAtlasGitHubParse.ParseCommentChanges(mText, mThread, APoll, mMore);
   if mCommentsRead then
   begin
     Result := Result + mMore;
   end;
   if TAtlasGitHubApi.GetInTime(ACall, AWatch, mIssueUrl + '/events?per_page=' + IntToStr(TAtlasGitHubApi.cMaxPageSize),
-    mText) and TAtlasGitHubParse.ParseEventChanges(mText, AThread, APoll.Me, APoll.Since, mMore) then
+    mText) and TAtlasGitHubParse.ParseEventChanges(mText, mThread, APoll.Me, APoll.Since, mMore) then
   begin
     Result := Result + mMore;
   end;
@@ -1332,7 +1347,7 @@ begin
     begin
       mText := '';
     end;
-    Result := TAtlasGitHubMentions.Select(mText, AThread, APoll, Result, mCommentsRead);
+    Result := TAtlasGitHubMentions.Select(mText, mThread, APoll, Result, mCommentsRead);
   end
   // Nichts Erkennbares (z. B. ältere Ereignisse auf späteren Seiten): allgemeine Änderung.
   else if Length(Result) = 0 then

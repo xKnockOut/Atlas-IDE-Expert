@@ -1,4 +1,5 @@
-﻿/// <summary>Tests der Antworten von YouTrack zu den Feldern eines Issues (#2434), mit Beispieldateien.</summary>
+﻿/// <summary>Tests der Antworten von YouTrack zu den Feldern eines Issues (#2434), mit Beispieldateien; Bilder der
+/// Personen (#2455).</summary>
 unit Atlas.IDE.Tracker.Issues.YouTrackFieldsParse.Tests;
 
 interface
@@ -50,6 +51,9 @@ type
     /// <summary>Leere Person mit Text des Projekts; Personen ohne Anzeigenamen; eingeschränkt sichtbares Feld.</summary>
     [Test]
     procedure PeopleAndRestriction;
+    /// <summary>Bilder der Personen im Feld und in der Werteliste, geprüft gegen den eingetragenen Server.</summary>
+    [Test]
+    procedure PeopleCarryTheirPicture;
     /// <summary>Zahlen, Daten und Zeitraum stehen neutral in Raw.</summary>
     [TestCase('Whole', '82-7|5|', '|')]
     [TestCase('Decimal', '82-8|2.5|', '|')]
@@ -104,6 +108,10 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackFieldsParse,
   Atlas.Core.Tracker.TestSupport;
 
+const
+  /// <summary>Eingetragener Server der Beispieldateien.</summary>
+  cServer = 'https://beispiel.youtrack.cloud';
+
 /// <summary>Beispieldatei aus Tests\Data\YouTrack.</summary>
 function Data(const AName: string): string;
 begin
@@ -113,7 +121,8 @@ end;
 /// <summary>Blatt der Beispieldateien mit Boards.</summary>
 function SampleSheet: TAtlasIssueFieldSheet;
 begin
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), Data('issue-sprints.json'), Result));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), Data('issue-sprints.json'), cServer,
+    Result));
 end;
 
 /// <summary>Feld AId des Blatts der Beispieldateien.</summary>
@@ -144,7 +153,7 @@ var
   mSheet: TAtlasIssueFieldSheet;
 begin
   Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet('{"idReadable":"ATL-1","project":{"id":"0-1"},"customFields":[' +
-    AField + ']}', '', mSheet));
+    AField + ']}', '', cServer, mSheet));
   Result := mSheet.Fields[0];
 end;
 
@@ -226,6 +235,22 @@ begin
   Assert.AreEqual('1-2|Anna Muster|anna||;1-3|ben|ben||;', TextOf(mField.Values));
 end;
 
+procedure TAtlasYouTrackFieldsParseTests.PeopleCarryTheirPicture;
+const
+  cPicture = cServer + '/hub/api/rest/avatar/7a?s=48';
+var
+  mField: TAtlasIssueField;
+  mValues: TArray<TAtlasIssueFieldValue>;
+begin
+  mField := FieldOf('82-5');
+  Assert.AreEqual(cPicture, mField.Values[0].Avatar);
+  Assert.AreEqual('', mField.Values[1].Avatar, 'fremder Rechner');
+  Assert.AreEqual('', FieldOf('82-6').Values[0].Avatar, 'Gruppe');
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle(Data('field-users.json'), cServer, mValues));
+  Assert.AreEqual(cPicture, mValues[0].Avatar, 'zur Auswahl');
+  Assert.AreEqual('', mValues[1].Avatar, 'fremder Rechner');
+end;
+
 procedure TAtlasYouTrackFieldsParseTests.SimpleValues(const AId, ARaw, AShown: string);
 var
   mField: TAtlasIssueField;
@@ -283,7 +308,7 @@ var
   mSheet: TAtlasIssueFieldSheet;
   mField: TAtlasIssueField;
 begin
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), '', mSheet));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), '', cServer, mSheet));
   Assert.IsFalse(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField));
   Assert.IsTrue(mSheet.Find(TAtlasIssueFieldIds.cProject, mField));
   TAtlasYouTrackFieldsParse.AddUnreadBoards(mSheet, 'Kein Leserecht');
@@ -294,7 +319,7 @@ begin
   mSheet := Default(TAtlasIssueFieldSheet);
   TAtlasYouTrackFieldsParse.AddUnreadBoards(mSheet, 'Kein Leserecht');
   Assert.AreEqual(1, Integer(Length(mSheet.Fields)), 'auch ohne Projekt');
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), '[]', mSheet));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), '[]', cServer, mSheet));
   Assert.IsTrue(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField), 'in keinem Sprint: leere Zeile');
   Assert.IsTrue(mField.IsEmpty);
 end;
@@ -303,8 +328,8 @@ procedure TAtlasYouTrackFieldsParseTests.InvalidSheetFails;
 var
   mSheet: TAtlasIssueFieldSheet;
 begin
-  Assert.IsFalse(TAtlasYouTrackFieldsParse.Sheet('<html>', '', mSheet));
-  Assert.IsFalse(TAtlasYouTrackFieldsParse.Sheet('{"error":"x"}', '', mSheet));
+  Assert.IsFalse(TAtlasYouTrackFieldsParse.Sheet('<html>', '', cServer, mSheet));
+  Assert.IsFalse(TAtlasYouTrackFieldsParse.Sheet('{"error":"x"}', '', cServer, mSheet));
   Assert.AreEqual(0, Integer(Length(mSheet.Fields)));
 end;
 
@@ -312,7 +337,7 @@ procedure TAtlasYouTrackFieldsParseTests.BundleInOrderWithoutArchived;
 var
   mValues: TArray<TAtlasIssueFieldValue>;
 begin
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle(Data('field-values.json'), mValues));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle(Data('field-values.json'), cServer, mValues));
   Assert.AreEqual('67-3|Kritisch||#e30000|;67-1|Normal|||;67-4|Gering|||;', TextOf(mValues));
 end;
 
@@ -320,7 +345,7 @@ procedure TAtlasYouTrackFieldsParseTests.BundleUsersWithoutBanned;
 var
   mValues: TArray<TAtlasIssueFieldValue>;
 begin
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle(Data('field-users.json'), mValues));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle(Data('field-users.json'), cServer, mValues));
   Assert.AreEqual('1-2|Anna Muster|anna||;1-3|ben|ben||;', TextOf(mValues));
 end;
 
@@ -328,9 +353,9 @@ procedure TAtlasYouTrackFieldsParseTests.BundleMissingIsEmpty;
 var
   mValues: TArray<TAtlasIssueFieldValue>;
 begin
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle('{"$type":"SimpleProjectCustomField"}', mValues));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Bundle('{"$type":"SimpleProjectCustomField"}', cServer, mValues));
   Assert.AreEqual(0, Integer(Length(mValues)));
-  Assert.IsFalse(TAtlasYouTrackFieldsParse.Bundle('[]', mValues));
+  Assert.IsFalse(TAtlasYouTrackFieldsParse.Bundle('[]', cServer, mValues));
 end;
 
 procedure TAtlasYouTrackFieldsParseTests.BoardsOfProject;

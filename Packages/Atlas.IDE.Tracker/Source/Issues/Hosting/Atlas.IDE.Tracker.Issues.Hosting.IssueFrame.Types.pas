@@ -13,6 +13,7 @@ uses
   System.SysUtils,
   System.Actions,
   System.Generics.Collections,
+  Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
@@ -133,7 +134,7 @@ type
     /// <summary>„Als Kommentar übernehmen“ unter der Zusammenfassung (#2462); nil ohne.</summary>
     SummaryComment: TLabel;
     /// <summary>Kopf des hervorgehobenen Kommentars (#1271).</summary>
-    AnchorLabel: TLabel;
+    AnchorHead: TControl;
     /// <summary>Hervorgehobener Kommentar (Index in Details.Comments); -1 ohne.</summary>
     AnchorComment: Integer;
     /// <summary>Fortschritt in der Kopfzeile ("3/5"; '' ohne Checkliste oder ohne Checklists).</summary>

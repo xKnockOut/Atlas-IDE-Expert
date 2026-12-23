@@ -4,7 +4,8 @@
 /// Filter nach Quelle, darunter (#3743) der Filter „Alle | Ungelesen | Gelesen“ (TAtlasNotificationReadFilter), bei
 /// einer Quelle mit Verlauf ihre Aufbewahrung und „Alle als gelesen markieren“, das nur der gewählten Quelle gilt. Dann
 /// die Einträge der Zentrale, neueste zuerst: Symbol nach Schwere, Titel mit Zähler „3 × …“, rechts Quelle und Zeit, in
-/// der zweiten Zeile Text und Aktionen. Ungelesene haben einen Punkt und fetten Titel, gelesene sind gedämpft. Unten
+/// der zweiten Zeile Text und Aktionen; hat der Eintrag ein Bild (IAtlasNotificationPicture), steht es vor beiden
+/// Zeilen. Ungelesene haben einen Punkt und fetten Titel, gelesene sind gedämpft. Unten
 /// „Liste leeren“, ebenfalls nur für die gewählte Quelle, samt ihrem gespeicherten Verlauf.
 /// - Ein Klick auf einen Eintrag markiert ihn als gelesen, ebenso „Als gelesen“ hinter den Aktionen eines
 ///   ungelesenen; das Fenster bleibt offen. Ein Klick auf eine Aktion schließt es und führt sie danach aus (die
@@ -245,6 +246,8 @@ const
   cFrameInset = 4;
   cSeverityCenter = 18;
   cSeverityRadius = 8;
+  cPictureSize = 20;
+  cPictureGap = 8;
   cLinkGap = 6;
   cMinThumb = 16;
   cThumbOffset = 5;
@@ -271,8 +274,11 @@ type
     class function Create(AWindow: TAtlasNotificationsWindow): TNotificationsGeometry; static;
     /// <summary>Höhe des Bereichs der Einträge.</summary>
     function VisibleHeight: Integer;
-    /// <summary>Breite der Textspalte eines Eintrags.</summary>
-    function ColumnWidth: Integer;
+    /// <summary>Beginn der Textspalte von AItem ab dem linken Rand der Liste: hinter dem Symbol und, falls es eins
+    /// gibt, dem Bild.</summary>
+    function ColumnLeft(const AItem: IAtlasNotification): Integer;
+    /// <summary>Breite der Textspalte von AItem.</summary>
+    function ColumnWidth(const AItem: IAtlasNotification): Integer;
     /// <summary>Breite der Links ACaptions mit ihren Trennzeichen.</summary>
     function LinksWidth(const ACaptions: TArray<string>): Integer;
     /// <summary>Brauchen die Links von AItem eine eigene Zeile? Immer mit „Als gelesen“ gerechnet, damit der Eintrag
@@ -286,6 +292,8 @@ type
     function ListHeight: Integer;
     /// <summary>Eintrag AIndex mit Blättern.</summary>
     function EntryRect(AIndex: Integer): TRect;
+    /// <summary>Platz für ein Bild des Eintrags AIndex: hinter dem Symbol, mittig neben Titel und Text.</summary>
+    function PictureRect(AIndex: Integer): TRect;
     /// <summary>Text des Eintrags ARow in der zweiten Zeile, vor seinen Links gekürzt.</summary>
     function TextRect(ARow: Integer): TRect;
     /// <summary>Links des Eintrags ARow in der Reihenfolge von LinkCaptions.</summary>
@@ -349,6 +357,18 @@ begin
   if AMarkRead then
   begin
     Result[High(Result)] := TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsMarkReadLink);
+  end;
+end;
+
+/// <summary>Bild von AItem, bei jedem Zeichnen neu gefragt; nil = keins.</summary>
+function PictureOf(const AItem: IAtlasNotification): TAtlasNotificationPicture;
+var
+  mSource: IAtlasNotificationPicture;
+begin
+  Result := nil;
+  if Supports(AItem, IAtlasNotificationPicture, mSource) then
+  begin
+    Result := mSource.Picture();
   end;
 end;
 
@@ -447,9 +467,21 @@ begin
   Result := List.Bottom - List.Top;
 end;
 
-function TNotificationsGeometry.ColumnWidth: Integer;
+function TNotificationsGeometry.ColumnLeft(const AItem: IAtlasNotification): Integer;
+var
+  mPicture: TAtlasNotificationPicture;
 begin
-  Result := List.Right - List.Left - Window.ScaleValue(cTextColumn) - Window.ScaleValue(cEntryRight);
+  Result := Window.ScaleValue(cTextColumn);
+  mPicture := PictureOf(AItem);
+  if Assigned(mPicture) then
+  begin
+    Inc(Result, Window.ScaleValue(cPictureSize + cPictureGap));
+  end;
+end;
+
+function TNotificationsGeometry.ColumnWidth(const AItem: IAtlasNotification): Integer;
+begin
+  Result := List.Right - List.Left - ColumnLeft(AItem) - Window.ScaleValue(cEntryRight);
 end;
 
 function TNotificationsGeometry.LinksWidth(const ACaptions: TArray<string>): Integer;
@@ -459,7 +491,7 @@ end;
 
 function TNotificationsGeometry.LinksBelow(const AItem: IAtlasNotification): Boolean;
 begin
-  Result := LinksWidth(LinkCaptions(AItem, True)) > ColumnWidth div 2;
+  Result := LinksWidth(LinkCaptions(AItem, True)) > ColumnWidth(AItem) div 2;
 end;
 
 function TNotificationsGeometry.EntryHeight(const AItem: IAtlasNotification): Integer;
@@ -513,6 +545,17 @@ begin
   Result := Rect(List.Left, mTop, List.Right, mTop + Window.FRows.Heights[AIndex]);
 end;
 
+function TNotificationsGeometry.PictureRect(AIndex: Integer): TRect;
+var
+  mEntry: TRect;
+  mSize: Integer;
+begin
+  mEntry := EntryRect(AIndex);
+  mSize := Window.ScaleValue(cPictureSize);
+  Result := Bounds(mEntry.Left + Window.ScaleValue(cTextColumn),
+    mEntry.Top + Window.ScaleValue(cEntryPad) + (2 * Line - mSize) div 2, mSize, mSize);
+end;
+
 function TNotificationsGeometry.TextRect(ARow: Integer): TRect;
 var
   mItem: IAtlasNotification;
@@ -521,7 +564,7 @@ var
 begin
   mItem := Window.FRows.Items[ARow];
   mEntry := EntryRect(ARow);
-  mMost := ColumnWidth;
+  mMost := ColumnWidth(mItem);
   if not LinksBelow(mItem) then
   begin
     mLinks := LinksWidth(LinkCaptions(mItem, not mItem.Read));
@@ -530,7 +573,7 @@ begin
       Dec(mMost, mLinks + Window.ScaleValue(cLinkGap));
     end;
   end;
-  Result.Left := mEntry.Left + Window.ScaleValue(cTextColumn);
+  Result.Left := mEntry.Left + ColumnLeft(mItem);
   Result.Right := Result.Left + Min(mMost, Window.Canvas.TextWidth(mItem.Text));
   Result.Top := mEntry.Top + Window.ScaleValue(cEntryPad) + Line;
   Result.Bottom := Result.Top + Line;
@@ -737,6 +780,7 @@ var
 begin
   mEntry := Geometry.EntryRect(AIndex);
   DrawEntryBack(AIndex, mEntry);
+  TAtlasDraw.Picture(Canvas, PictureOf(Window.FRows.Items[AIndex]), Geometry.PictureRect(AIndex));
   DrawEntryTexts(AIndex, mEntry);
   DrawLinks(AIndex);
 end;

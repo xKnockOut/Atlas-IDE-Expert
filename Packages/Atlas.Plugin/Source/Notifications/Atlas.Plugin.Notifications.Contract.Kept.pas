@@ -30,6 +30,8 @@ type
     Read: Boolean;
     /// <summary>Aktionen am Eintrag; die Eingabetaste führt die erste aus.</summary>
     Actions: TArray<TAtlasNotificationAction>;
+    /// <summary>Bild am Eintrag; nil = keins.</summary>
+    Picture: TAtlasNotificationPicture;
   end;
 
   /// <summary>Was die Quelle eines Verlaufs von der Zentrale erfährt.</summary>

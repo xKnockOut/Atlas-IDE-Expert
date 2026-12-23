@@ -1,15 +1,16 @@
 ﻿/// <summary>Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“, abgelegt über TAtlasIssueLayout.</summary>
 /// <remarks>
 /// Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“ (#1264), abgelegt über TAtlasIssueLayout:
-///   Kopf als Karte: Kennung (mit Fortschritt der Checkliste, #1273), Titel, Abzeichen;
+///   Kopf als Karte: Kennung (mit Fortschritt der Checkliste, #1273), Titel, Abzeichen mit den Stimmen (#2457);
 ///   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
 ///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, dahinter ihre Tests (#2644),
 ///   „Punkt hinzufügen …“);
-///   Kommentare als Karten, ältere eingeklappt, der Anker einer Meldung (#1271) hervorgehoben; beschränkte (#2436)
-///   mit Schloss, Gruppen und farbigem Rand;
+///   Kommentare als Karten mit Person (#2455) und Reaktionen (#2457), ältere eingeklappt, der Anker einer Meldung
+///   (#1271) hervorgehoben; beschränkte (#2436) mit Schloss, Gruppen und farbigem Rand;
 ///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
 /// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
-/// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests.
+/// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests,
+/// Abzeichen, Personen und Reaktionen TAtlasIssueReactionsPart.
 /// Sperren mangels Recht (#2437) und „Schreiben abgelehnt“ gelten sofort an den stehenden Steuerelementen (SetLocks):
 /// Ein Neubau verlöre den Bildlauf und gäbe einen Knopf frei, dessen Klick noch läuft (Dialog offen).
 /// </remarks>
@@ -29,6 +30,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Reactions,
   Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -45,14 +47,14 @@ type
     FFlags: TAtlasIssueFlags;
     FRules: IAtlasIssueViewRules;
     FTaskTests: TAtlasIssueTaskTests;
+    /// <summary>Stimmen im Kopf, Personen und Reaktionen der Kommentare.</summary>
+    FReactions: TAtlasIssueReactionsPart;
     /// <summary>Doku-Feld für ASegment anlegen.</summary>
     function AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
     /// <summary>Bild für ASegment anlegen.</summary>
     procedure AddImage(const ASegment: TAtlasMarkdownSegment);
     /// <summary>Markdown AText als Doku und Bilder anlegen.</summary>
     procedure AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks);
-    /// <summary>Felder als Abzeichen anlegen.</summary>
-    procedure AddBadges;
     /// <summary>Kopf als Karte mit Fortschritt AProgress der Checkliste anlegen.</summary>
     procedure AddHeader(const AProgress: TAtlasChecklistProgress);
     /// <summary>Karte der Zusammenfassung (#2462), wenn sie zum gezeigten Issue gehört.</summary>
@@ -63,8 +65,6 @@ type
     procedure AddDescription(const AProgress: TAtlasChecklistProgress);
     /// <summary>Hinweis auf ACollapsed ältere Kommentare anlegen.</summary>
     procedure AddOlder(ACollapsed: Integer);
-    /// <summary>Kopf des Kommentars AComment anlegen.</summary>
-    procedure AddCommentHead(const AComment: TAtlasTrackerComment; AIndex, AAnchor: Integer);
     /// <summary>Kommentare anlegen.</summary>
     procedure AddComments;
     /// <summary>Anhänge anlegen.</summary>
@@ -115,6 +115,8 @@ type
     property Rules: IAtlasIssueViewRules read FRules write FRules;
     /// <summary>Checkliste der Beschreibung mit ihren Tests (#2644).</summary>
     property TaskTests: TAtlasIssueTaskTests read FTaskTests;
+    /// <summary>Stimmen im Kopf, Personen und Reaktionen der Kommentare (#2455, #2457).</summary>
+    property Reactions: TAtlasIssueReactionsPart read FReactions;
   end;
 
 implementation
@@ -123,15 +125,12 @@ uses
   System.Generics.Collections,
   System.UITypes,
   Atlas.Vcl.Controls.ListView.Rows,
-  Atlas.Vcl.Controls.ControlLocks,
   Winapi.Windows,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary;
 
 const
@@ -148,45 +147,6 @@ const
   /// <summary>Zeilen über die Einträge hinaus: Spaltenköpfe und Rand.</summary>
   cListExtraRows = 2;
   cKiloByte = 1024;
-
-function BadgeHint(AKind: TAtlasIssueBadgeKind): string;
-begin
-  case AKind of
-    TAtlasIssueBadgeKind.State:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldState);
-    TAtlasIssueBadgeKind.Priority:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldPriority);
-    TAtlasIssueBadgeKind.Kind:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldKind);
-    TAtlasIssueBadgeKind.Assignee:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldAssignee);
-    TAtlasIssueBadgeKind.Sprint:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldSprint);
-    TAtlasIssueBadgeKind.LabelName:
-      Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldLabel);
-  else
-    Result := '';
-  end;
-end;
-
-/// <summary>Text und Tooltip eines Abzeichens; Zeiten relativ zu ANow, Tooltip absolut.</summary>
-procedure BadgeText(const ABadge: TAtlasIssueBadge; ANow: TDateTime; out AText, AHint: string);
-begin
-  AText := ABadge.Text;
-  AHint := BadgeHint(ABadge.Kind) + ': ' + ABadge.Text;
-  if ABadge.Kind = TAtlasIssueBadgeKind.Created then
-  begin
-    AText := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewBadgeCreated,
-      [TAtlasIssueTimeText.Age(ABadge.Time, ANow)]);
-    AHint := TAtlasIssueTimeText.Absolute(ABadge.Time);
-  end
-  else if ABadge.Kind = TAtlasIssueBadgeKind.Updated then
-  begin
-    AText := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewBadgeUpdated,
-      [TAtlasIssueTimeText.Age(ABadge.Time, ANow)]);
-    AHint := TAtlasIssueTimeText.Absolute(ABadge.Time);
-  end;
-end;
 
 function SizeText(ASize: Int64): string;
 begin
@@ -218,6 +178,7 @@ begin
   inherited Create(AOwner);
   FLayout := TAtlasIssueLayout.Create(AOwner, ABox, AOnClick);
   FTaskTests := TAtlasIssueTaskTests.Create(Self, FLayout);
+  FReactions := TAtlasIssueReactionsPart.Create(Self, FLayout);
   FOnLink := AOnLink;
   FContent.Images := TList<TAtlasIssueImageBox>.Create;
   FContent.Docs := TList<TAtlasIssueDocBox>.Create;
@@ -240,6 +201,8 @@ var
   mImages: TList<TAtlasIssueImageBox>;
   mDocs: TList<TAtlasIssueDocBox>;
 begin
+  // Vor der Ablage: Sie fragt ihre Leisten nach dem Fokus.
+  FReactions.Clear;
   FLayout.Clear;
   FTaskTests.Clear;
   mImages := FContent.Images;
@@ -331,31 +294,6 @@ begin
   Result.ShowTags(ADetails.Tags, mReadOnly, ALayout.ContentColors);
 end;
 
-procedure TAtlasIssueSections.AddBadges;
-var
-  mBadge: TAtlasIssueBadge;
-  mTexts, mHints: TArray<string>;
-  mText, mHint: string;
-  mRow: Boolean;
-begin
-  mTexts := nil;
-  mHints := nil;
-  mRow := (TAtlasIssueFlag.Tags in FFlags) and (FState.Details.Tags <> nil);
-  for mBadge in FRules.Badges(FState.Details) do
-  begin
-    // Tags stehen in ihrer eigenen Zeile, nicht noch einmal als Abzeichen.
-    if not mRow or (mBadge.Kind <> TAtlasIssueBadgeKind.LabelName) then
-    begin
-      BadgeText(mBadge, FState.Now, mText, mHint);
-      mTexts := mTexts + [mText];
-      mHints := mHints + [mHint];
-    end;
-  end;
-  FContent.Badges := TAtlasIssueBadgeBar.Create(FLayout.Owner);
-  FLayout.Place(FContent.Badges);
-  FContent.Badges.SetBadges(mTexts, mHints, FLayout.ContentColors);
-end;
-
 /// <summary>Kennung (mit Fortschritt der Checkliste, #1273), Titel und Abzeichen.</summary>
 procedure TAtlasIssueSections.AddHeader(const AProgress: TAtlasChecklistProgress);
 var
@@ -381,7 +319,7 @@ begin
   FContent.TitleLabel.Font.Style := [fsBold];
   FContent.TitleLabel.Font.Color := TColor(FLayout.Colors.Text);
   FContent.TitleLabel.Font.Height := MulDiv(FLayout.Box.Font.Height, cTitleScale, cTitleScaleBase);
-  AddBadges;
+  FContent.Badges := FReactions.AddBadges(FRules, TAtlasIssueFlag.Tags in FFlags);
   FContent.Tags := NewTagRow(FLayout, FState.Details, FFlags);
   FLayout.EndCard;
 end;
@@ -519,57 +457,6 @@ begin
   FContent.Older := FLayout.AddLinkText(mText, TAtlasIssuePart.Older);
 end;
 
-/// <summary>Anfang der Kopfzeile eines beschränkten Kommentars (#2436): „🔒 Nur Entwicklung · “; '' bei allen anderen.
-/// </summary>
-function LimitedHead(const AVisibility: TAtlasCommentVisibility): string;
-var
-  mNames: string;
-begin
-  Result := '';
-  if AVisibility.Limited then
-  begin
-    mNames := AVisibility.Names;
-    if mNames = '' then
-    begin
-      mNames := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueCommentLimited);
-    end;
-    Result := TAtlasControlLocks.cLock + ' ' + mNames + ' · ';
-  end;
-end;
-
-/// <summary>Erste Zeile des Tooltips dazu: wer den Kommentar sieht; '' ohne Namen.</summary>
-function LimitedHint(const AVisibility: TAtlasCommentVisibility): string;
-begin
-  Result := '';
-  if AVisibility.Limited and (AVisibility.Names <> '') then
-  begin
-    Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueCommentVisibleTo, [AVisibility.Names]) + sLineBreak;
-  end;
-end;
-
-/// <summary>Kopf eines Kommentars; der Anker (#1271) in Akzentfarbe.</summary>
-procedure TAtlasIssueSections.AddCommentHead(const AComment: TAtlasTrackerComment; AIndex, AAnchor: Integer);
-var
-  mHead: TLabel;
-  mText: string;
-begin
-  mText := AComment.Author + ' · ' + TAtlasIssueTimeText.Age(AComment.Created, FState.Now);
-  mHead := FLayout.AddText(LimitedHead(AComment.Visibility) + mText, True);
-  mHead.Font.Color := TColor(FLayout.Colors.Muted);
-  mHead.Hint := LimitedHint(AComment.Visibility) + TAtlasIssueTimeText.Absolute(AComment.Created);
-  if AComment.Visibility.Limited then
-  begin
-    mHead.Font.Color := TColor(FLayout.Colors.Warn);
-  end;
-  mHead.ShowHint := True;
-  if AIndex = AAnchor then
-  begin
-    mHead.Font.Color := TColor(FLayout.Colors.Accent);
-    FContent.AnchorLabel := mHead;
-    FContent.AnchorComment := AIndex;
-  end;
-end;
-
 /// <summary>Kommentare: neueste unten, ältere eingeklappt; Checklisten darin nur als Kästchen.</summary>
 procedure TAtlasIssueSections.AddComments;
 var
@@ -577,6 +464,7 @@ var
   mCard: TAtlasIssueCard;
   mIndex, mCollapsed, mAnchor: Integer;
   mTasks: TAtlasMarkdownTasks;
+  mHead: TControl;
 begin
   mTasks := TAtlasMarkdownTasks.Plain;
   if TAtlasIssueFlag.Checklists in FFlags then
@@ -610,8 +498,14 @@ begin
     begin
       mCard.SetEdge(FLayout.Colors.Warn);
     end;
-    AddCommentHead(mComments[mIndex], mIndex, mAnchor);
+    mHead := FReactions.AddCommentHead(mComments[mIndex], mIndex = mAnchor);
+    if mIndex = mAnchor then
+    begin
+      FContent.AnchorHead := mHead;
+      FContent.AnchorComment := mIndex;
+    end;
     AddMarkdown(mComments[mIndex].Text, mTasks);
+    FReactions.AddReactions(mComments[mIndex]);
     FLayout.EndCard;
   end;
 end;
@@ -886,6 +780,7 @@ begin
     FLayout.EndUpdate;
     mKept.Free;
   end;
+  FReactions.RestoreFocus;
   AState.CommentsExpanded := FState.CommentsExpanded;
 end;
 
@@ -1026,11 +921,11 @@ end;
 function TAtlasIssueSections.RevealAnchor: Boolean;
 begin
   Result := False;
-  if FContent.AnchorLabel = nil then
+  if FContent.AnchorHead = nil then
   begin
     Exit;
   end;
-  FLayout.ScrollTo(FContent.AnchorLabel);
+  FLayout.ScrollTo(FContent.AnchorHead);
   Result := FRules.IsNew(FState.Details.Comments[FContent.AnchorComment], FState.MarkedAnchor);
 end;
 

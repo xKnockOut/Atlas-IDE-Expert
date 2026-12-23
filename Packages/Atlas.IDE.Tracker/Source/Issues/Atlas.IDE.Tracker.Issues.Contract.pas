@@ -183,6 +183,32 @@ type
     class function ChecksOf(const AKey: string): TAtlasTrackerChecks; static;
   end;
 
+  /// <summary>Benutzer des Trackers für @-Erwähnungen (#1278).</summary>
+  TAtlasTrackerUser = record
+    /// <summary>Anmeldename, wie ihn eine Erwähnung braucht ("anna").</summary>
+    Login: string;
+    /// <summary>Anzeigename ("Anna Berger"); '' ohne (GitHub).</summary>
+    Name: string;
+    /// <summary>Adresse seines Bildes (#2455), vom Anbieter geprüft: https beim eingetragenen Server bzw. dessen
+    /// Bildserver; '' ohne.</summary>
+    Avatar: string;
+    /// <summary>Benutzer mit Login und Namen, ohne Leerraum am Rand.</summary>
+    class function Create(const ALogin, AName: string): TAtlasTrackerUser; static;
+    /// <summary>Anmelde- oder Anzeigename enthält AText (ohne Groß-/Kleinschreibung); leerer Text passt immer.
+    /// </summary>
+    function Matches(const AText: string): Boolean;
+    /// <summary>Rang zu AText: 0 Anmeldename beginnt damit, 1 ein Wort des Anzeigenamens, 2 enthalten, 3 sonst.
+    /// </summary>
+    function Rank(const AText: string): Integer;
+    /// <summary>Nur passende Benutzer (Matches), nach Rang, sonst in der Reihenfolge der Liste; höchstens AMax,
+    /// ohne leere und doppelte Anmeldenamen.</summary>
+    class function Filter(const AUsers: TArray<TAtlasTrackerUser>; const AText: string;
+      AMax: Integer): TArray<TAtlasTrackerUser>; static;
+    /// <summary>Wie Filter, behält aber Benutzer ohne Treffer im Text (der Tracker hat sie gefunden, etwa über die
+    /// E-Mail-Adresse) hinter den passenden.</summary>
+    class function Ranked(const AUsers: TArray<TAtlasTrackerUser>; const AText: string;
+      AMax: Integer): TArray<TAtlasTrackerUser>; static;
+  end;
 {$SCOPEDENUMS ON}
   /// <summary>Beobachtet der Benutzer das Issue (Stern, #2435)? Unknown: nicht gelesen oder der Tracker kennt keinen
   /// Stern.</summary>
@@ -214,6 +240,10 @@ type
     PullRequest: TAtlasTrackerPullRequest;
     /// <summary>Zuständig (Anzeigename bzw. Login, mehrere mit ", "); '' ohne (#1270).</summary>
     Assignee: string;
+    /// <summary>Erster Zuständiger mit Bild (#2455); Login '' ohne.</summary>
+    AssigneeUser: TAtlasTrackerUser;
+    /// <summary>Zahl der Stimmen (#2457); 0 ohne bzw. unbekannt.</summary>
+    Votes: Integer;
     /// <summary>Anmeldenamen der Zuständigen (mehrere mit ", ") für „mir zugewiesen“: YouTrack zeigt in Assignee den
     /// vollen Namen; '' = unbekannt (kein Zuständiger oder ein älterer Zwischenspeicher).</summary>
     AssigneeLogin: string;
@@ -233,13 +263,55 @@ type
     class function Empty: TAtlasTrackerIssue; static;
   end;
 
+  /// <summary>Stimmen für ein Issue (#2457).</summary>
+  TAtlasTrackerVotes = record
+    /// <summary>Der Tracker hat Stimmen geliefert.</summary>
+    Known: Boolean;
+    Count: Integer;
+    /// <summary>Der angemeldete Benutzer hat abgestimmt.</summary>
+    Own: Boolean;
+    /// <summary>Own ist sicher: Der Tracker hat die eigene Stimme genannt bzw. verneint. Nur beim Laden von Belang.
+    /// </summary>
+    OwnKnown: Boolean;
+    /// <summary>Der angemeldete Benutzer darf nicht abstimmen, weil das Issue von ihm ist (YouTrack).</summary>
+    Mine: Boolean;
+    /// <summary>Die eigene Stimme steht nicht hier, sondern an einem Duplikat (YouTrack): Hier lässt sie sich nicht
+    /// zurücknehmen.</summary>
+    OnDuplicate: Boolean;
+    /// <summary>Mine und OnDuplicate sind sicher: Der Anmeldename war bekannt. Nur beim Laden von Belang.</summary>
+    MineKnown: Boolean;
+    /// <summary>Kann man abstimmen bzw. die eigene Stimme zurücknehmen? Nicht beim eigenen Issue, mit der Stimme an
+    /// einem Duplikat und ohne bekannte Stimmen.</summary>
+    function CanVote: Boolean;
+  end;
+
+  /// <summary>Eine Reaktion auf einen Kommentar, zusammengefasst über alle Personen (#2457).</summary>
+  TAtlasTrackerReaction = record
+    /// <summary>Name beim Tracker ("thumbs-up", "+1").</summary>
+    Name: string;
+    Count: Integer;
+    /// <summary>Der angemeldete Benutzer hat so reagiert.</summary>
+    Own: Boolean;
+    /// <summary>ID der eigenen Reaktion, falls der Tracker sie zum Entfernen braucht; sonst ''.</summary>
+    OwnId: string;
+    /// <summary>Namen der Personen für den Tooltip; kann kürzer als Count sein.</summary>
+    People: TArray<string>;
+  end;
+
   /// <summary>Kommentar eines Issues (#1264).</summary>
   TAtlasTrackerComment = record
+    /// <summary>ID beim Tracker, um darauf zu reagieren (#2457); '' unbekannt.</summary>
+    Id: string;
+    /// <summary>Anzeigename.</summary>
     Author: string;
+    /// <summary>Urheber mit Anmeldename und Bild (#2455); Login '' unbekannt.</summary>
+    User: TAtlasTrackerUser;
     /// <summary>UTC; 0 = unbekannt.</summary>
     Created: TDateTime;
     /// <summary>Markdown wie im Tracker.</summary>
     Text: string;
+    /// <summary>Reaktionen (#2457), in der Reihenfolge des Trackers; leer ohne.</summary>
+    Reactions: TArray<TAtlasTrackerReaction>;
     /// <summary>Wer ihn sieht (#2436).</summary>
     Visibility: TAtlasCommentVisibility;
   end;
@@ -287,30 +359,6 @@ type
     function Blocking: Boolean;
   end;
 
-  /// <summary>Benutzer des Trackers für @-Erwähnungen (#1278).</summary>
-  TAtlasTrackerUser = record
-    /// <summary>Anmeldename, wie ihn eine Erwähnung braucht ("anna").</summary>
-    Login: string;
-    /// <summary>Anzeigename ("Anna Berger"); '' ohne (GitHub).</summary>
-    Name: string;
-    /// <summary>Benutzer mit Login und Namen, ohne Leerraum am Rand.</summary>
-    class function Create(const ALogin, AName: string): TAtlasTrackerUser; static;
-    /// <summary>Anmelde- oder Anzeigename enthält AText (ohne Groß-/Kleinschreibung); leerer Text passt immer.
-    /// </summary>
-    function Matches(const AText: string): Boolean;
-    /// <summary>Rang zu AText: 0 Anmeldename beginnt damit, 1 ein Wort des Anzeigenamens, 2 enthalten, 3 sonst.
-    /// </summary>
-    function Rank(const AText: string): Integer;
-    /// <summary>Nur passende Benutzer (Matches), nach Rang, sonst in der Reihenfolge der Liste; höchstens AMax,
-    /// ohne leere und doppelte Anmeldenamen.</summary>
-    class function Filter(const AUsers: TArray<TAtlasTrackerUser>; const AText: string;
-      AMax: Integer): TArray<TAtlasTrackerUser>; static;
-    /// <summary>Wie Filter, behält aber Benutzer ohne Treffer im Text (der Tracker hat sie gefunden, etwa über die
-    /// E-Mail-Adresse) hinter den passenden.</summary>
-    class function Ranked(const AUsers: TArray<TAtlasTrackerUser>; const AText: string;
-      AMax: Integer): TArray<TAtlasTrackerUser>; static;
-  end;
-
   /// <summary>Ein Issue mit allem, was das Fenster „Atlas-Issue“ zeigt (#1264).</summary>
   TAtlasTrackerDetails = record
   public const
@@ -356,6 +404,10 @@ type
     Comments: TArray<TAtlasTrackerComment>;
     Attachments: TArray<TAtlasTrackerAttachment>;
     Links: TArray<TAtlasTrackerLink>;
+    /// <summary>Stimmen (#2457).</summary>
+    Votes: TAtlasTrackerVotes;
+    /// <summary>Erster Zuständiger mit Bild (#2455); Login '' ohne.</summary>
+    AssigneeUser: TAtlasTrackerUser;
     /// <summary>Zeitpunkt der Abfrage (UTC); für „Stand vom …“.</summary>
     Fetched: TDateTime;
     /// <summary>Zeitpunkt der Abfrage, aus der der Stern stammt (UTC), wenn der Stand seither selbst geändert wurde
@@ -452,6 +504,8 @@ type
     Author: string;
     /// <summary>Anzeigename des Urhebers; '' = wie Author.</summary>
     AuthorName: string;
+    /// <summary>Adresse seines Bildes wie TAtlasTrackerUser.Avatar; '' ohne.</summary>
+    AuthorAvatar: string;
     /// <summary>Zeitpunkt (UTC).</summary>
     Time: TDateTime;
     /// <summary>State: neuer Zustand; Assigned: neuer Zuständiger (Anzeigename); sonst ''.</summary>
@@ -571,9 +625,15 @@ type
     Target: TAtlasTrackerTarget;
     Transport: IAtlasCiTransport;
     TimeoutMs: Integer;
-    /// <summary>Aufruf beim Tracker ATarget über ATransport mit Zeitgrenze.</summary>
+    /// <summary>Auch fragen, was vom angemeldeten Benutzer stammt (#2457): seine Stimme, ob das Issue von ihm ist und,
+    /// mit Kommentaren, seine Reaktionen. Das kostet eine Anfrage mehr; wer keine Stimmen zeigt, lässt es weg.
+    /// </summary>
+    Own: Boolean;
+    /// <summary>Aufruf beim Tracker ATarget über ATransport mit Zeitgrenze, ohne Own.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       ATimeoutMs: Integer): TAtlasTrackerCall; static;
+    /// <summary>Derselbe Aufruf mit Own = AOwn.</summary>
+    function WithOwn(AOwn: Boolean): TAtlasTrackerCall;
   end;
 
 {$SCOPEDENUMS ON}
@@ -1094,6 +1154,13 @@ const
   /// <summary>Rang eines Benutzers ohne Treffer (TAtlasTrackerUser.Rank).</summary>
   cRankNone = 3;
 
+{ TAtlasTrackerVotes }
+
+function TAtlasTrackerVotes.CanVote: Boolean;
+begin
+  Result := Known and not Mine and not OnDuplicate;
+end;
+
 { TAtlasTrackerCall }
 
 class function TAtlasTrackerCall.Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -1102,6 +1169,13 @@ begin
   Result.Target := ATarget;
   Result.Transport := ATransport;
   Result.TimeoutMs := ATimeoutMs;
+  Result.Own := False;
+end;
+
+function TAtlasTrackerCall.WithOwn(AOwn: Boolean): TAtlasTrackerCall;
+begin
+  Result := Self;
+  Result.Own := AOwn;
 end;
 
 const
@@ -1243,6 +1317,7 @@ class function TAtlasTrackerUser.Create(const ALogin, AName: string): TAtlasTrac
 begin
   Result.Login := Trim(ALogin);
   Result.Name := Trim(AName);
+  Result.Avatar := '';
 end;
 
 function TAtlasTrackerUser.Matches(const AText: string): Boolean;
@@ -1366,6 +1441,8 @@ begin
   Result.Priority := Priority;
   Result.Sprint := Sprint;
   Result.Assignee := Assignee;
+  Result.AssigneeUser := AssigneeUser;
+  Result.Votes := Votes.Count;
   Result.Author := Author;
   Result.Star := Star;
 end;

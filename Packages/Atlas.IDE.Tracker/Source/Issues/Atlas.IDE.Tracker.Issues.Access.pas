@@ -42,6 +42,8 @@ type
     Transports: IAtlasCiTransports;
     /// <summary>Zeile in die Meldungsansicht, sichtbar gemacht (folgt immer auf eine Aktion des Benutzers).</summary>
     Notice: TProc<string>;
+    /// <summary>Ein Token des Issue-Trackers wurde gespeichert, im Hauptthread; nil = niemand fragt danach.</summary>
+    TokenSaved: TProc;
     /// <summary>AText an Notice, sofern gesetzt.</summary>
     procedure Say(const AText: string);
   end;

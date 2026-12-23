@@ -118,6 +118,13 @@ begin
   RevokeSection(FRegistration, FSectionRef);
 end;
 
+/// <summary>Bilder der Personen und Stimmen stehen in ASection auf dem Reiter ASheet.</summary>
+procedure AssertPeopleSheet(ASection: TAtlasTrackerSettingsSection; ASheet: TTabSheet);
+begin
+  Assert.AreSame(ASheet, SheetOf(ASection.General.View.Avatars), 'Bilder der Personen (#2455)');
+  Assert.AreSame(ASheet, SheetOf(ASection.General.View.Reactions), 'Stimmen und Reaktionen (#2457)');
+end;
+
 /// <summary>Reiter „Entwicklung“ und „Verlauf“ und die Feldleiste der Vorschau stehen auf ATracker.</summary>
 procedure AssertPreviewTabs(const AView: TAtlasTrackerGeneralView; ATracker: TTabSheet);
 begin
@@ -176,6 +183,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintCompare));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PaletteSearch), 'Palettensuche (#1270)');
     AssertPreviewTabs(FSection.General.View, mTracker);
+    AssertPeopleSheet(FSection, mTracker);
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
@@ -998,6 +1006,8 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewFields.Checked);
   Assert.AreEqual('', ASection.General.View.PreviewHiddenFields.Text);
   Assert.IsTrue(ASection.General.View.PreviewHistory.Checked);
+  Assert.IsTrue(ASection.General.View.Avatars.Checked);
+  Assert.IsTrue(ASection.General.View.Reactions.Checked);
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
   Assert.AreEqual('30', ASection.General.View.NotifyHistoryDays.Text);
@@ -1052,6 +1062,8 @@ begin
   ASection.General.View.PreviewFields.Checked := False;
   ASection.General.View.PreviewHiddenFields.Text := ' Geschätzter Aufwand, Behoben in ';
   ASection.General.View.PreviewHistory.Checked := False;
+  ASection.General.View.Avatars.Checked := False;
+  ASection.General.View.Reactions.Checked := False;
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
   ASection.General.View.NotifyHistoryDays.Text := ' 0 ';
@@ -1103,6 +1115,8 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewFields);
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASaved.IssuesPreviewHiddenFields);
   Assert.IsFalse(ASaved.IssuesPreviewHistory);
+  Assert.IsFalse(ASaved.IssuesAvatars);
+  Assert.IsFalse(ASaved.IssuesReactions);
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
   Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
@@ -1145,6 +1159,8 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewFields.Checked);
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASection.General.View.PreviewHiddenFields.Text);
   Assert.IsFalse(ASection.General.View.PreviewHistory.Checked);
+  Assert.IsFalse(ASection.General.View.Avatars.Checked);
+  Assert.IsFalse(ASection.General.View.Reactions.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
   Assert.AreEqual('0', ASection.General.View.NotifyHistoryDays.Text);
   Assert.IsFalse(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Created].Checked);

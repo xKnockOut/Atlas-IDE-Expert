@@ -63,7 +63,7 @@
 ///   &lt;Text&gt;&amp;fields=…&amp;$top=&lt;Max&gt; (Felder wie die Liste, dazu Zuständig); eine
 ///   Kennung liest Lookup direkt über /api/issues/&lt;Kennung&gt;?fields=….
 /// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): GET
-///   &lt;url&gt;/api/users?query=&lt;Text&gt;&amp;fields=login,fullName,banned&amp;$top=&lt;Max&gt;;
+///   &lt;url&gt;/api/users?query=&lt;Text&gt;&amp;fields=login,fullName,avatarUrl,banned&amp;$top=&lt;Max&gt;;
 ///   gesperrte Benutzer entfallen, passende Anmeldenamen kommen zuerst.
 /// - Entwicklung (#1269, #2456): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges,
 ///   die Änderungen und Pull Requests, die die VCS-Anbindung von YouTrack dem
@@ -103,6 +103,12 @@
 ///   Atlas.IDE.Tracker.Issues.YouTrackWorkItems, und von dessen Vorfahren die
 ///   Rechte (#2437, IAtlasTrackerRightsReader) aus dem Hub, siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackRights.
+/// - Bilder von Personen (#2455, avatarUrl): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackPeople.
+/// - Stimmen und Reaktionen (#2457, IAtlasTrackerReactions): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackReactions. Einzelheiten mit
+///   TAtlasTrackerCall.Own fragen dafür zusätzlich nach dem eigenen
+///   Anmeldenamen.
 /// - Sichtbarkeit von Kommentaren (#2436, IAtlasTrackerCommentGroups): Gruppen
 ///   lesen und beschränkt schreiben, siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackComments. Ohne eigene Wahl gilt bei
@@ -322,7 +328,7 @@ begin
     AError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasYouTrackParse.ParseIssues(mText, AMax, AIssues) then
+  if not TAtlasYouTrackParse.ParseIssues(mText, ATarget.Server, AMax, AIssues) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
@@ -358,7 +364,8 @@ end;
 function TAtlasYouTrackTracker.ParseList(const AText: string; AMax: Integer;
   out AIssues: TArray<TAtlasTrackerIssue>): Boolean;
 begin
-  Result := TAtlasYouTrackParse.ParseIssues(AText, AMax, AIssues);
+  // Ohne Ziel: Die Vorschau der Abfrage („Testen“) zeigt keine Bilder.
+  Result := TAtlasYouTrackParse.ParseIssues(AText, '', AMax, AIssues);
 end;
 
 function TAtlasYouTrackTracker.LocaleUrl(const ATarget: TAtlasTrackerTarget): string;
@@ -374,8 +381,10 @@ function TAtlasYouTrackTracker.Details(const ACall: TAtlasTrackerCall; const AKe
   out ADetails: TAtlasTrackerDetails; out AError: TAtlasCiFetchError): Boolean;
 var
   mStatus: Integer;
-  mText, mUrl: string;
+  mText, mUrl, mMe: string;
+  mWatch: TStopwatch;
 begin
+  mWatch := TStopwatch.StartNew;
   ADetails := TAtlasTrackerDetails.Empty;
   AError := TAtlasCiFetchError.None;
   Result := False;
@@ -394,7 +403,13 @@ begin
     AError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasYouTrackParse.ParseDetails(mText, ACall.Target, AComments, ADetails) then
+  // Nur für das eigene Issue und eigene Reaktionen (#2457); scheitert die Frage, fehlt allein das.
+  mMe := '';
+  if ACall.Own then
+  begin
+    mMe := TAtlasYouTrackApi.OwnLogin(TAtlasYouTrackApi.Later(ACall, mWatch));
+  end;
+  if not TAtlasYouTrackParse.ParseDetails(mText, mMe, ACall.Target, AComments, ADetails) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
@@ -873,7 +888,7 @@ begin
     AError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasYouTrackParse.ParseIssues(mText, AMax, AIssues) then
+  if not TAtlasYouTrackParse.ParseIssues(mText, ACall.Target.Server, AMax, AIssues) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
@@ -908,7 +923,7 @@ begin
   end;
   mValue := TJSONObject.ParseJSONValue(mText);
   try
-    Result := (mValue is TJSONObject) and TAtlasYouTrackParse.IssueOf(TJSONObject(mValue), AIssue);
+    Result := (mValue is TJSONObject) and TAtlasYouTrackParse.IssueOf(TJSONObject(mValue), ATarget.Server, AIssue);
   finally
     mValue.Free;
   end;
@@ -943,7 +958,7 @@ begin
     AError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
     Exit;
   end;
-  if not TAtlasYouTrackParse.ParseUserList(mText, mUsers) then
+  if not TAtlasYouTrackParse.ParseUserList(mText, ACall.Target.Server, mUsers) then
   begin
     AError := TAtlasCiFetchError.Invalid;
     Exit;
