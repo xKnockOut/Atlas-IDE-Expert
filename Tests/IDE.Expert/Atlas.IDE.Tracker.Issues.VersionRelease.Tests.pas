@@ -237,6 +237,12 @@ type
     /// <summary>Ohne Antwort heißt nicht abgelehnt: eigene Zeile, und weitere Blöcke gehen nicht mehr hinaus.</summary>
     [Test]
     procedure NoAnswerIsNotRejected;
+    /// <summary>Unklare Issues nennen je ihren eigenen Grund, der Hinweis steht einmal darunter.</summary>
+    [Test]
+    procedure UnclearIssuesKeepTheirReasons;
+    /// <summary>Meilensteine, die der Befehl nicht nennen kann, sind kein Ziel: Meldung statt leerem Dialog.</summary>
+    [Test]
+    procedure NoUsableTargetNoDialog;
     /// <summary>Bricht der Baustein mit einer Ausnahme ab oder fehlt ein Eintrag, gilt das Issue als ohne Antwort.
     /// </summary>
     [Test]
@@ -1012,10 +1018,44 @@ begin
   FFlow.MoveOpen(FStep);
   Assert.AreEqual(1, Integer(Length(FMoves)), 'nach der abgebrochenen Verbindung nichts mehr');
   Assert.AreEqual('49 von 120 Issues nach v2 verschoben.' + sLineBreak +
-    'ATL-7: Zeitlimit. Keine Antwort; bitte im Tracker nachsehen, ob das Issue verschoben ist.' + sLineBreak +
+    'ATL-7: Zeitlimit. Bitte im Tracker nachsehen, ob das Issue verschoben ist.' + sLineBreak +
     'Nicht begonnen (70): ATL-51, ATL-52, ATL-53, ATL-54, ATL-55, ATL-56, ATL-57, ATL-58, ATL-59, ATL-60 … und 60 ' +
     'weitere', string.Join('|', FPrompts.Warnings));
   Assert.AreEqual('written', FLog[High(FLog)]);
+end;
+
+procedure TAtlasTrackerVersionReleaseTests.UnclearIssuesKeepTheirReasons;
+begin
+  UseOpen(3);
+  FOutcome :=
+    function(const AKey: string): TAtlasTrackerVersionMoveItem
+    begin
+      Result := Default(TAtlasTrackerVersionMoveItem);
+      Result.Key := AKey;
+      Result.Outcome := TAtlasTrackerVersionMoveOutcome.Unclear;
+      Result.Reason := 'Grund ' + AKey + '.';
+    end;
+  FFlow.MoveOpen(FStep);
+  Assert.AreEqual('0 von 3 Issues nach v2 verschoben.' + sLineBreak + 'ATL-1: Grund ATL-1.' + sLineBreak +
+    'ATL-2: Grund ATL-2.' + sLineBreak + 'ATL-3: Grund ATL-3.' + sLineBreak +
+    'Bitte im Tracker nachsehen, ob diese 3 Issues verschoben sind.', string.Join('|', FPrompts.Warnings));
+end;
+
+procedure TAtlasTrackerVersionReleaseTests.NoUsableTargetNoDialog;
+var
+  mIndex: Integer;
+begin
+  UseMilestones;
+  for mIndex := 1 to High(FStep.Snapshot.Versions) do
+  begin
+    FStep.Snapshot.Versions[mIndex].Name := 'v2 "final"';
+  end;
+  FDialogs.Ask := Default(TAtlasTrackerVersionMoveAsk);
+  FFlow.MoveOpen(FStep);
+  Assert.AreEqual('', FDialogs.Ask.Source, 'kein Dialog');
+  Assert.AreEqual('Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
+    string.Join('|', FPrompts.Notes));
+  AssertNothingSent('kein Ziel');
 end;
 
 procedure TAtlasTrackerVersionReleaseTests.MissingAnswersAreUnclear;
@@ -1032,7 +1072,8 @@ begin
     end;
   FFlow.MoveOpen(FStep);
   Assert.AreEqual('1 von 3 Issues nach v2 verschoben.' + sLineBreak +
-    'Keine Antwort für 2 Issues; bitte im Tracker nachsehen, ob sie verschoben sind: ATL-1, ATL-3',
+    'ATL-1: Keine Antwort.' + sLineBreak + 'ATL-3: Keine Antwort.' + sLineBreak +
+    'Bitte im Tracker nachsehen, ob diese 2 Issues verschoben sind.',
     string.Join('|', FPrompts.Warnings));
   UseMover;
   FPrompts.Warnings := nil;
@@ -1044,7 +1085,8 @@ begin
     end;
   FFlow.MoveOpen(FStep);
   Assert.AreEqual('0 von 3 Issues nach v2 verschoben.' + sLineBreak +
-    'Keine Antwort für 3 Issues; bitte im Tracker nachsehen, ob sie verschoben sind: ATL-1, ATL-2, ATL-3',
+    'ATL-1: Keine Antwort.' + sLineBreak + 'ATL-2: Keine Antwort.' + sLineBreak + 'ATL-3: Keine Antwort.' +
+    sLineBreak + 'Bitte im Tracker nachsehen, ob diese 3 Issues verschoben sind.',
     string.Join('|', FPrompts.Warnings));
   Assert.AreEqual('written', FLog[High(FLog)], 'neu lesen');
   Assert.IsFalse(FFlow.Busy);

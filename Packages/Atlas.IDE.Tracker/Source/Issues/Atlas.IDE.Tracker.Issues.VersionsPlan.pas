@@ -29,7 +29,8 @@ type
     /// Trackers, Name, Id. AMore zählt, was über cMaxVersions liegt.</summary>
     class function Pending(const AVersions: TArray<TAtlasTrackerVersion>; out AMore: Integer):
       TArray<TAtlasTrackerVersion>; static;
-    /// <summary>Ziele für Issues aus AFrom: alle Versionen außer AFrom, die nächste spätere zuerst.</summary>
+    /// <summary>Ziele für Issues aus AFrom: alle Versionen außer AFrom, die nächste spätere zuerst. Meilensteine mit
+    /// einem Anführungszeichen im Titel fehlen: Der Befehl kann sie nicht nennen.</summary>
     class function Targets(const ASnapshot: TAtlasTrackerVersionSnapshot; const AFrom: string):
       TArray<TAtlasTrackerVersion>; static;
     /// <summary>AKeys in Blöcken zu höchstens AMax (0 = cDefaultPerRun).</summary>
@@ -176,17 +177,20 @@ end;
 class function TAtlasTrackerVersionPlan.Targets(const ASnapshot: TAtlasTrackerVersionSnapshot;
   const AFrom: string): TArray<TAtlasTrackerVersion>;
 var
-  mFrom, mIndex: Integer;
+  mOrdered: TArray<TAtlasTrackerVersion>;
+  mVersion: TAtlasTrackerVersion;
+  mFrom: Integer;
 begin
   Result := nil;
   mFrom := ASnapshot.IndexOf(AFrom);
-  for mIndex := mFrom + 1 to High(ASnapshot.Versions) do
+  mOrdered := Copy(ASnapshot.Versions, mFrom + 1, Length(ASnapshot.Versions));
+  mOrdered := mOrdered + Copy(ASnapshot.Versions, 0, Max(0, mFrom));
+  for mVersion in mOrdered do
   begin
-    Result := Result + [ASnapshot.Versions[mIndex]];
-  end;
-  for mIndex := 0 to mFrom - 1 do
-  begin
-    Result := Result + [ASnapshot.Versions[mIndex]];
+    if (ASnapshot.Kind <> TAtlasTrackerVersionKind.Milestone) or (Pos('"', mVersion.Name) = 0) then
+    begin
+      Result := Result + [mVersion];
+    end;
   end;
 end;
 

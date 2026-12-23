@@ -153,7 +153,8 @@ type
     MenuCancelMove, ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly,
     ReleaseOpenOnlyOne, CloseOpenOnly, CloseOpenOnlyOne, OpenUnknown, Released, Closed, StillOpen, StillOpenOne,
     MoveDone, MoveDoneOne, MovePartly, MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted,
-    MoveProgress, MoveNoTarget, MoveNoMilestone, MoveNoIssues, LockedBulk, LockedBusy, CountsMissing, FilterCapped);
+    MoveProgress, MoveNoTarget, MoveNoMilestone, MoveNoIssues, LockedBulk, LockedBusy, CountsMissing, FilterCapped,
+    MoveNoAnswer, CountsLate);
 
   /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
   TAtlasVersionMessages = class
@@ -162,6 +163,9 @@ type
     class function Text(AId: TAtlasVersionMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasVersionMessageId; const AArgs: array of const): string; static;
+    /// <summary>Grund AError als Satz, wenn der Tracker Versionen, Issues oder einen Befehl nicht lesen ließ; '' bei
+    /// None. Die Zeitgrenze ohne Zahl: Sie ist je Schritt eine andere.</summary>
+    class function ReadError(AError: TAtlasCiFetchError): string; static;
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
@@ -921,8 +925,8 @@ const
      '%d von %d Issues nach %s verschoben.',
      '%s: %s',
      '… und %d weitere',
-     'Keine Antwort; bitte im Tracker nachsehen, ob das Issue verschoben ist.',
-     'Keine Antwort für %d Issues; bitte im Tracker nachsehen, ob sie verschoben sind: %s',
+     'Bitte im Tracker nachsehen, ob das Issue verschoben ist.',
+     'Bitte im Tracker nachsehen, ob diese %d Issues verschoben sind.',
      'Nicht begonnen (%d): %s',
      'Verschiebe %d von %d …',
      'Es gibt keine andere unveröffentlichte Version. Legen Sie sie zuerst im Tracker an.',
@@ -931,7 +935,9 @@ const
      'Issues verschieben ist nicht verfügbar.',
      'Atlas ändert gerade eine Version.',
      'Zahlen fehlen: %s',
-     '%s, erste %d von %d'),
+     '%s, erste %d von %d',
+     'Keine Antwort.',
+     'Der Tracker hat nicht rechtzeitig gezählt.'),
     ('Mark %s as released …',
      'Close milestone %s …',
      'Move %d open issues …',
@@ -958,8 +964,8 @@ const
      '%d of %d issues moved to %s.',
      '%s: %s',
      '… and %d more',
-     'No answer; please check in the tracker whether the issue was moved.',
-     'No answer for %d issues; please check in the tracker whether they were moved: %s',
+     'Please check in the tracker whether the issue was moved.',
+     'Please check in the tracker whether these %d issues were moved.',
      'Not started (%d): %s',
      'Moving %d of %d …',
      'There is no other unreleased version. Create one in the tracker first.',
@@ -968,7 +974,9 @@ const
      'Moving issues is not available.',
      'Atlas is changing a version right now.',
      'Counts are missing: %s',
-     '%s, first %d of %d'));
+     '%s, first %d of %d',
+     'No answer.',
+     'The tracker did not finish counting in time.'));
 
 { TAtlasVersionMessages }
 
@@ -980,6 +988,21 @@ end;
 class function TAtlasVersionMessages.Fmt(AId: TAtlasVersionMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cVersionMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasVersionMessages.ReadError(AError: TAtlasCiFetchError): string;
+begin
+  case AError of
+    TAtlasCiFetchError.None:
+      Result := '';
+    TAtlasCiFetchError.Timeout:
+      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteTimeout);
+    // Verborgene Projekte melden die Tracker als „nicht gefunden“: Es fehlt der Zugang.
+    TAtlasCiFetchError.NotFound:
+      Result := TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Unauthorized, '');
+  else
+    Result := TAtlasIssueMessages.FetchError(AError, '');
+  end;
 end;
 
 const

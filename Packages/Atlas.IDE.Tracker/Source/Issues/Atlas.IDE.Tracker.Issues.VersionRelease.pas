@@ -148,6 +148,7 @@ type
 implementation
 
 uses
+  System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -418,25 +419,19 @@ begin
   end;
 end;
 
-/// <summary>Grund eines Lesefehlers. Der Zugang fehlt auch, wenn der Tracker das Projekt verschweigt (404).
-/// </summary>
-function ReadErrorText(AError: TAtlasCiFetchError): string;
-begin
-  case AError of
-    TAtlasCiFetchError.Timeout:
-      // Ohne Sekunden: Die Grenze gilt hier für mehrere Seiten zusammen.
-      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteTimeout);
-    TAtlasCiFetchError.NotFound:
-      Result := TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Unauthorized, '');
-  else
-    Result := TAtlasIssueMessages.FetchError(AError, '');
-  end;
-end;
-
 /// <summary>Hat der Tracker auf das Schreiben nicht geantwortet, kann es also trotzdem geschehen sein?</summary>
 function Unanswered(const AResult: TAtlasTrackerWriteResult): Boolean;
 begin
   Result := (AResult.Status = 0) and (AResult.Error in [TAtlasCiFetchError.Timeout, TAtlasCiFetchError.Network]);
+end;
+
+/// <summary>Es gibt keine andere Version bzw. keinen anderen Meilenstein.</summary>
+function NoTargetText(AKind: TAtlasTrackerVersionKind): string;
+const
+  cIds: array[TAtlasTrackerVersionKind] of TAtlasVersionMessageId = (TAtlasVersionMessageId.MoveNoTarget,
+    TAtlasVersionMessageId.MoveNoMilestone);
+begin
+  Result := TAtlasVersionMessages.Text(cIds[AKind]);
 end;
 
 /// <summary>Was der Dialog zu den gelesenen Issues AIssues zeigt, höchstens TAtlasTrackerVersionRelease.cMaxMove.
@@ -545,26 +540,29 @@ begin
   Result := Trim(Result + ' ' + RestText(Length(AItems)));
 end;
 
-/// <summary>Eine Zeile je abgelehntem Issue mit Grund, höchstens cMaxNamed, dann die Zahl der übrigen.</summary>
-function RejectedText(const AItems: TArray<TAtlasTrackerVersionMoveItem>): string;
+/// <summary>Eine Zeile je Issue aus AItems mit seinem Grund, ohne einen mit AFallback ('' = nur die Kennung);
+/// höchstens cMaxNamed, dann die Zahl der übrigen.</summary>
+function ReasonLines(const AItems: TArray<TAtlasTrackerVersionMoveItem>; const AFallback: string): string;
 var
+  mReason: string;
   mIndex: Integer;
 begin
   Result := '';
-  for mIndex := 0 to High(AItems) do
+  for mIndex := 0 to Min(Length(AItems), cMaxNamed) - 1 do
   begin
-    if mIndex = cMaxNamed then
+    mReason := AItems[mIndex].Reason;
+    if mReason = '' then
     begin
-      Break;
+      mReason := AFallback;
     end;
-    if AItems[mIndex].Reason = '' then
+    if mReason = '' then
     begin
       Result := Result + sLineBreak + AItems[mIndex].Key;
     end
     else
     begin
       Result := Result + sLineBreak + TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveItemReason,
-        [AItems[mIndex].Key, AItems[mIndex].Reason]);
+        [AItems[mIndex].Key, mReason]);
     end;
   end;
   if Length(AItems) > cMaxNamed then
@@ -573,31 +571,23 @@ begin
   end;
 end;
 
-/// <summary>Issues ohne Antwort, nie als abgelehnt; '' ohne. Sie stammen alle aus demselben Block, darum genügt ein
-/// Grund.</summary>
+/// <summary>Issues, bei denen offen ist, ob sie verschoben sind, nie als abgelehnt; '' ohne.</summary>
 function UnclearText(const AItems: TArray<TAtlasTrackerVersionMoveItem>): string;
-var
-  mReason: string;
 begin
   Result := '';
   if AItems = nil then
   begin
     Exit;
   end;
-  mReason := AItems[0].Reason;
-  if mReason <> '' then
-  begin
-    mReason := mReason + ' ';
-  end;
+  Result := ReasonLines(AItems, TAtlasVersionMessages.Text(TAtlasVersionMessageId.MoveNoAnswer));
   if Length(AItems) = 1 then
   begin
-    Result := sLineBreak + TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveItemReason, [AItems[0].Key,
-      mReason + TAtlasVersionMessages.Text(TAtlasVersionMessageId.MoveUnclear)]);
+    Result := Result + ' ' + TAtlasVersionMessages.Text(TAtlasVersionMessageId.MoveUnclear);
   end
   else
   begin
-    Result := sLineBreak + mReason + TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveUnclearMany,
-      [Integer(Length(AItems)), KeyList(AItems)]);
+    Result := Result + sLineBreak + TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveUnclearMany,
+      [Integer(Length(AItems))]);
   end;
 end;
 
@@ -621,7 +611,7 @@ var
   mOpen: TArray<TAtlasTrackerVersionMoveItem>;
 begin
   Result := TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MovePartly, [AChanged, Integer(Length(AItems)), ATarget]) +
-    RejectedText(ItemsWith(AItems, TAtlasTrackerVersionMoveOutcome.Rejected)) +
+    ReasonLines(ItemsWith(AItems, TAtlasTrackerVersionMoveOutcome.Rejected), '') +
     UnclearText(ItemsWith(AItems, TAtlasTrackerVersionMoveOutcome.Unclear));
   mOpen := ItemsWith(AItems, TAtlasTrackerVersionMoveOutcome.Open);
   if mOpen <> nil then
@@ -713,8 +703,6 @@ end;
 function TAtlasTrackerVersionRelease.MoveLocked(const ATarget: TAtlasTrackerTarget;
   const ASnapshot: TAtlasTrackerVersionSnapshot): string;
 const
-  cIds: array[TAtlasTrackerVersionKind] of TAtlasVersionMessageId = (TAtlasVersionMessageId.MoveNoTarget,
-    TAtlasVersionMessageId.MoveNoMilestone);
   cNeeded = 2;
 var
   mMover: TAtlasTrackerVersionMover;
@@ -727,7 +715,7 @@ begin
   Result := RightLock(ATarget, TAtlasTrackerRight.UpdateIssue);
   if (Result = '') and (Length(ASnapshot.Versions) < cNeeded) then
   begin
-    Result := TAtlasVersionMessages.Text(cIds[ASnapshot.Kind]);
+    Result := NoTargetText(ASnapshot.Kind);
   end;
 end;
 
@@ -948,7 +936,7 @@ begin
   end;
   if AError <> TAtlasCiFetchError.None then
   begin
-    TAtlasTrackerViews.Prompts.Warn(ReadErrorText(AError));
+    TAtlasTrackerViews.Prompts.Warn(TAtlasVersionMessages.ReadError(AError));
   end
   else
   begin
@@ -968,7 +956,12 @@ begin
   mSent := False;
   try
     mAsk := AskOf(AStep, AIssues);
-    if TAtlasTrackerViews.Versions.AskMove(mAsk, mAnswer) and not ARun.Stopped then
+    if mAsk.Targets = nil then
+    begin
+      // MoveLocked zählt nur die Versionen; hier steht fest, welche als Ziel taugen.
+      TAtlasTrackerViews.Prompts.Inform(NoTargetText(mAsk.Kind));
+    end
+    else if TAtlasTrackerViews.Versions.AskMove(mAsk, mAnswer) and not ARun.Stopped then
     begin
       mKeys := CheckedKeys(AIssues, mAnswer.Checked);
       mSent := (mKeys <> nil) and (mAnswer.Target >= 0) and (mAnswer.Target <= High(mAsk.Targets)) and

@@ -551,7 +551,7 @@ begin
   mSnapshot.CountsError := TAtlasCiFetchError.Timeout;
   FBench.Access.Snapshot := mSnapshot;
   Show;
-  Assert.AreEqual('Zahlen fehlen: Der Tracker antwortet nicht (Zeitlimit).', FVersions.View.CountsText);
+  Assert.AreEqual('Zahlen fehlen: Der Tracker hat nicht rechtzeitig gezählt.', FVersions.View.CountsText);
   Assert.AreEqual('', FVersions.View.ErrorText);
   FBench.Access.Error := TAtlasCiFetchError.Timeout;
   FBench.Advance(1);

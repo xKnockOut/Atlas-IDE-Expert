@@ -195,19 +195,16 @@ const
   /// <summary>Gesperrter Eintrag im Menü: Befehl und Grund.</summary>
   cLockedEntry = '%s – %s';
 
-/// <summary>Grund AError als Satz; '' bei None. Die Zeitgrenze ohne Zahl: Sie ist je Schritt eine andere.</summary>
-function FailureText(AError: TAtlasCiFetchError): string;
+/// <summary>Warum Zahlen fehlen. Zeitlimit heißt hier auch: Der Tracker hat geantwortet, aber noch gezählt.</summary>
+function CountsErrorText(AError: TAtlasCiFetchError): string;
 begin
-  case AError of
-    TAtlasCiFetchError.None:
-      Result := '';
-    TAtlasCiFetchError.Timeout:
-      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteTimeout);
-    // Verborgene Projekte melden die Tracker als „nicht gefunden“: Es fehlt der Zugang.
-    TAtlasCiFetchError.NotFound:
-      Result := TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Unauthorized, '');
+  if AError = TAtlasCiFetchError.Timeout then
+  begin
+    Result := TAtlasVersionMessages.Text(TAtlasVersionMessageId.CountsLate);
+  end
   else
-    Result := TAtlasIssueMessages.FetchError(AError, '');
+  begin
+    Result := TAtlasVersionMessages.ReadError(AError);
   end;
 end;
 
@@ -527,12 +524,12 @@ begin
   AView.Status := StatusOf(AState, ALoading);
   if AView.Status <> TAtlasTrackerVersionsStatus.NoField then
   begin
-    AView.ErrorText := FailureText(AState.Error);
+    AView.ErrorText := TAtlasVersionMessages.ReadError(AState.Error);
   end;
   if AState.Snapshot.CountsError <> TAtlasCiFetchError.None then
   begin
     AView.CountsText := TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.CountsMissing,
-      [FailureText(AState.Snapshot.CountsError)]);
+      [CountsErrorText(AState.Snapshot.CountsError)]);
   end;
 end;
 
@@ -616,7 +613,7 @@ begin
   Result := (AStep.Access <> nil) and (AStep.Call.Transport <> nil);
   if not Result then
   begin
-    TAtlasTrackerViews.Prompts.Warn(FailureText(TAtlasCiFetchError.Unauthorized));
+    TAtlasTrackerViews.Prompts.Warn(TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Unauthorized));
   end;
 end;
 
@@ -720,7 +717,7 @@ begin
   end;
   if not AJob.Succeeded then
   begin
-    TAtlasTrackerViews.Prompts.Warn(FailureText(AJob.Error));
+    TAtlasTrackerViews.Prompts.Warn(TAtlasVersionMessages.ReadError(AJob.Error));
   end
   else if AJob.Issues = nil then
   begin
