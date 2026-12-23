@@ -6,7 +6,8 @@
 /// Prüfung sbom (Regel release-sbom) entscheidet im Wächter. Nach einem erfolgreichen Release-Build schreibt der Server
 /// die Stückliste neben die exe, im Hintergrund, und die Projekt-Zusammenfassung merkt Datei, Format und Zahl der
 /// Komponenten. Die Abfrage und die Texte liegen im Hosting (Pipeline.Hosting.Sbom, .ReleaseGuard). Ohne laufenden
-/// Server entfällt beides mit einem Hinweis je Sitzung (Atlas startet ihn dafür nicht, #874). Nur im Hauptthread.
+/// Server entfällt beides mit einem Hinweis je Sitzung (Atlas startet ihn dafür nicht, #874); antwortet ein laufender
+/// Server nicht, meldet der Wächter „Stückliste nicht geprüft“ bei jedem Build. Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Sbom;
 
@@ -102,7 +103,6 @@ end;
 class procedure TAtlasPipelineSbom.Apply(var AOptions: TAtlasReleaseOptions);
 var
   mSettings: TAtlasPluginSettings;
-  mAnswer: TAtlasSbomAnswer;
 begin
   AOptions.SbomProblems := nil;
   mSettings := TAtlasSettings.Current;
@@ -116,10 +116,7 @@ begin
     NoticeNoServer;
     Exit;
   end;
-  if TAtlasIdeSbom.Check(TAtlasIdeHost.RunningSession, TargetOf(AOptions), mAnswer) then
-  begin
-    AOptions.SbomProblems := mAnswer.Problems;
-  end;
+  AOptions.SbomProblems := TAtlasIdeSbom.Problems(TAtlasIdeHost.RunningSession, TargetOf(AOptions));
 end;
 
 class procedure TAtlasPipelineSbom.AfterRelease(const AFolder: string; const AOptions: TAtlasReleaseOptions);

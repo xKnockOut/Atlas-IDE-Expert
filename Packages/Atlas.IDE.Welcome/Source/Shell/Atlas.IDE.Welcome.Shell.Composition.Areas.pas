@@ -297,6 +297,7 @@ begin
   begin
     FQuickActions.Refresh;
   end;
+  inherited Refresh;
 end;
 
 procedure TAtlasIdeWelcomeSources.Stop;

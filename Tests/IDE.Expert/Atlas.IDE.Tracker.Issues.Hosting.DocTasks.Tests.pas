@@ -40,9 +40,9 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Documentation.Typeset,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.DocTasks,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.Plugin.Markdown.Doc;
 
 const
   cWide = 600;
@@ -61,13 +61,13 @@ function IsTask(ATarget: string): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := TAtlasTrackerMarkdown.TaskIndexOf(ATarget, mIndex);
+  Result := TAtlasMarkdown.TaskIndexOf(ATarget, mIndex);
 end;
 
 /// <summary>Beschreibung AMarkdown, gesetzt auf AWidth Pixel.</summary>
 function LayoutOf(const AMarkdown: string; AWidth: Integer): TAtlasDocLayout;
 begin
-  Result := TAtlasDocTypeset.Build(TAtlasTrackerMarkdown.Segments(AMarkdown, TAtlasMarkdownTasks.Clickable)[0].Doc,
+  Result := TAtlasDocTypeset.Build(TAtlasMarkdown.Segments(AMarkdown, TAtlasMarkdownTasks.Clickable)[0].Doc,
     AWidth, TAtlasDocMetrics.Create(cLineHeight, cLineHeight, 1), Measure, TAtlasDocLabels.German);
 end;
 
@@ -82,7 +82,7 @@ begin
   for mLine := 0 to High(mLayout.Lines) do
   begin
     mLink := TAtlasDocTaskLines.TaskLinkOf(mLayout, mLine, IsTask);
-    if (mLink >= 0) and TAtlasTrackerMarkdown.TaskIndexOf(mLayout.Links[mLink].Url, mTask) then
+    if (mLink >= 0) and TAtlasMarkdown.TaskIndexOf(mLayout.Links[mLink].Url, mTask) then
     begin
       mParts := mParts + [IntToStr(mTask)];
     end

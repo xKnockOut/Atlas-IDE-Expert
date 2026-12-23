@@ -73,8 +73,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.Plugin.Markdown.Contract,
+  Atlas.Plugin.Markdown.Doc;
 
 class function TAtlasIssueTextLinksTests.GitHub(const ARepository: string): TAtlasTrackerTarget;
 begin
@@ -95,7 +95,7 @@ var
   mParts: TArray<string>;
 begin
   mParts := nil;
-  for mSegment in TAtlasIssueTextLinks.Linked(TAtlasTrackerMarkdown.Segments(AMarkdown), AScope, AState) do
+  for mSegment in TAtlasIssueTextLinks.Linked(TAtlasMarkdown.Segments(AMarkdown), AScope, AState) do
   begin
     for mSection in mSegment.Doc.Sections do
     begin
@@ -149,7 +149,7 @@ var
   mRun: TAtlasDocRun;
   mFound: Boolean;
 begin
-  mSegments := TAtlasIssueTextLinks.Linked(TAtlasTrackerMarkdown.Segments('Vor **fett #42 nach**'),
+  mSegments := TAtlasIssueTextLinks.Linked(TAtlasMarkdown.Segments('Vor **fett #42 nach**'),
     TAtlasIssueTextScope.Create(GitHub(cGitHubRepo), '#1', nil), nil);
   mRuns := mSegments[0].Doc.Sections[0].Runs;
   mFound := False;
@@ -253,7 +253,7 @@ var
   mLinks: TArray<TAtlasIssueTextLink>;
 begin
   mScope := TAtlasIssueTextScope.Create(GitHub(cGitHubRepo), '#1', [YouTrack('ATL')]);
-  mLinks := TAtlasIssueTextLinks.LinksIn(TAtlasIssueTextLinks.Linked(TAtlasTrackerMarkdown.Segments(
+  mLinks := TAtlasIssueTextLinks.LinksIn(TAtlasIssueTextLinks.Linked(TAtlasMarkdown.Segments(
     '#42, ATL-3' + #10#10 + '- firma/atlas#42' + #10 + '- [Seite](https://example.org)' + #10 + '- #7'), mScope, nil),
     mScope);
   Assert.AreEqual(3, Integer(Length(mLinks)));

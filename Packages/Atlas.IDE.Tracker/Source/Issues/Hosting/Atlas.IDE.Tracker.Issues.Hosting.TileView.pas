@@ -80,10 +80,7 @@ end;
 
 procedure TAtlasTrackerTileView.HeightChanged;
 begin
-  if Assigned(FOnHeightChanged) then
-  begin
-    FOnHeightChanged();
-  end;
+  TAtlasCalls.Call(FOnHeightChanged);
 end;
 
 function TAtlasTrackerTileView.HasWindow: Boolean;

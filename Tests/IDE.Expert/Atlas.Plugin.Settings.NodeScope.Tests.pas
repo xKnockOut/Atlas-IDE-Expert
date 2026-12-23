@@ -34,6 +34,13 @@ type
     procedure BatchCollectsChangesOfAllNodes;
     [Test]
     procedure BatchKeepsEmptiedText;
+    /// <summary>Zwei Knoten ändern dieselbe Liste (#3807): Verbindung im Tracker umbenannt, Kachel auf der
+    /// Willkommensseite angelegt; beides bleibt, in jeder Reihenfolge.</summary>
+    [Test]
+    procedure BatchMergesListsByEntry;
+    /// <summary>Listen ohne "id" und andere Texte überschreibt der spätere Knoten wie bisher.</summary>
+    [Test]
+    procedure BatchOverwritesOtherTexts;
     [Test]
     procedure BatchClearForgetsChanges;
   end;
@@ -245,6 +252,56 @@ begin
   mBatch.Add(mLoaded, mAfter);
   mStored := mLoaded;
   Assert.AreEqual('', mBatch.ApplyTo(mStored).ContinueCommentsBlockPrefix);
+end;
+
+/// <summary>Kacheln nach OK: Der Knoten mit AFirst schließt zuerst, dann der mit ASecond; geladen haben beide ALoaded.
+/// </summary>
+function TilesAfter(const ALoaded, AFirst, ASecond: string): string;
+var
+  mBatch: TAtlasSettingsBatch;
+  mLoaded, mNode: TAtlasPluginSettings;
+begin
+  mBatch := Default(TAtlasSettingsBatch);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.WelcomePageWidgetsItems := ALoaded;
+  mNode := mLoaded;
+  mNode.WelcomePageWidgetsItems := AFirst;
+  mBatch.Add(mLoaded, mNode);
+  mNode.WelcomePageWidgetsItems := ASecond;
+  mBatch.Add(mLoaded, mNode);
+  Result := mBatch.ApplyTo(mLoaded).WelcomePageWidgetsItems;
+end;
+
+procedure TAtlasSettingsNodeScopeTests.BatchMergesListsByEntry;
+const
+  cLoaded = '[{"id":"a","type":"query","query":"Q","connection":"Firma"}]';
+  cRenamed = '[{"id":"a","type":"query","query":"Q","connection":"Lager"}]';
+  cAdded = '[{"id":"a","type":"query","query":"Q","connection":"Firma"},{"id":"n","type":"numbers"}]';
+  cBoth = '[{"id":"a","type":"query","query":"Q","connection":"Lager"},{"id":"n","type":"numbers"}]';
+begin
+  Assert.AreEqual(cBoth, TilesAfter(cLoaded, cRenamed, cAdded), 'Tracker zuerst');
+  Assert.AreEqual(cBoth, TilesAfter(cLoaded, cAdded, cRenamed), 'Willkommensseite zuerst');
+  Assert.AreEqual(cRenamed, TilesAfter(cLoaded, cRenamed, cLoaded), 'nur angesehen');
+end;
+
+procedure TAtlasSettingsNodeScopeTests.BatchOverwritesOtherTexts;
+var
+  mBatch: TAtlasSettingsBatch;
+  mLoaded, mFirst, mSecond, mResult: TAtlasPluginSettings;
+begin
+  mBatch := Default(TAtlasSettingsBatch);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.IssuesQueries := '[{"name":"A","query":"a"}]';
+  mFirst := mLoaded;
+  mFirst.IssuesQueries := '[{"name":"A","query":"b"}]';
+  mFirst.CompletionListMode := 'all';
+  mSecond := mLoaded;
+  mSecond.IssuesQueries := '[{"name":"A","query":"a"},{"name":"B","query":"c"}]';
+  mBatch.Add(mLoaded, mFirst);
+  mBatch.Add(mLoaded, mSecond);
+  mResult := mBatch.ApplyTo(mLoaded);
+  Assert.AreEqual(mSecond.IssuesQueries, mResult.IssuesQueries);
+  Assert.AreEqual('all', mResult.CompletionListMode);
 end;
 
 procedure TAtlasSettingsNodeScopeTests.BatchClearForgetsChanges;

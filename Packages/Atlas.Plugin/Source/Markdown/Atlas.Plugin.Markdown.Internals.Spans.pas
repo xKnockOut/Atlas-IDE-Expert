@@ -1,11 +1,11 @@
-﻿/// <summary>Fließtext eines Markdown-Absatzes als Doku-Läufe für das Fenster „Atlas-Issue“, ohne VCL.</summary>
+﻿/// <summary>Fließtext eines Markdown-Absatzes als Doku-Läufe, ohne VCL.</summary>
 /// <remarks>
-/// Fließtext eines Markdown-Absatzes für das Fenster „Atlas-Issue“ (#1264), ohne VCL und Open Tools API: setzt
+/// Fließtext eines Markdown-Absatzes (#1264), ohne VCL und Open Tools API: setzt
 /// ihn in Doku-Läufe (TAtlasDoc, wie die XMLDoc in Hover und Detailpanel): **fett**, *kursiv*, ~~durchgestrichen~~,
 /// `Code`, [Links](url), &lt;https://…&gt;, nackte https-Adressen, Bilder im Fließtext als Link, HTML-Tags entfallen
 /// (&lt;br&gt; wird Umbruch, &lt;a&gt; und &lt;img&gt; werden Links), Entitäten werden ersetzt. Die Blöcke (Absätze,
-/// Listen, Tabellen …) zerlegt Atlas.IDE.Tracker.Issues.Markdown und gibt jeden Absatz hierher.</remarks>
-unit Atlas.IDE.Tracker.Issues.Markdown.Spans;
+/// Listen, Tabellen …) zerlegt Atlas.Plugin.Markdown.Doc und gibt jeden Absatz hierher.</remarks>
+unit Atlas.Plugin.Markdown.Internals.Spans;
 
 interface
 
@@ -13,6 +13,7 @@ uses
   Atlas.Plugin.Documentation.Contract;
 
 type
+  /// <summary>Fließtext in Doku-Läufe setzen.</summary>
   TAtlasMarkdownInline = record
   public
     /// <summary>Läufe eines Absatzes; ABold: alles fett (Überschrift, Kopfzeile), AItalic: alles kursiv (Zitat).

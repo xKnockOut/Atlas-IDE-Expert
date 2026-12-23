@@ -31,6 +31,21 @@ type
     /// Ansicht.</summary>
     [Test]
     procedure FailingTileLeavesPageStanding;
+    /// <summary>Gibt die Ansicht einen Zusatz für die Titelzeile, steht er dort: gelesen beim Anhängen und mit jedem
+    /// UpdateContent, leer nach dem Zurückziehen (#3807).</summary>
+    [Test]
+    procedure TitleNoteOfViewAppearsInTitleBar;
+    /// <summary>Wirft der Zusatz, bleibt er leer, und die Ansicht wird nicht mehr gerufen.</summary>
+    [Test]
+    procedure FailingTitleNoteStaysEmpty;
+    /// <summary>Die Ansicht erfährt mit jedem UpdateContent, ob der Rahmen einen Titel zeigt: auf der Tafel ja, auf der
+    /// Willkommensseite der IDE nicht.</summary>
+    [Test]
+    procedure ViewKnowsWhetherTheFrameShowsATitle;
+    /// <summary>Zahlen-Kachel als Plugin der IDE: Der Titel bleibt beim Projektwechsel gleich (sonst würde das Plugin
+    /// jedes Mal neu angemeldet) und ändert sich erst beim Umbenennen.</summary>
+    [Test]
+    procedure PluginTitleOfNumbersHasNoProject;
   end;
 
 implementation
@@ -46,8 +61,11 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
+  Atlas.IDE.Welcome.Page.OwnTiles.TestSupport,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Welcome.Shell.Tiles,
+  Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -64,6 +82,15 @@ type
     procedure UpdateContent;
   end;
 
+  /// <summary>Ansicht mit Zusatz für die Titelzeile.</summary>
+  TFakeNoteView = class(TFakeView, IAtlasWelcomeTileExtras)
+  public
+    /// <inheritdoc/>
+    function TitleNote: string;
+    /// <inheritdoc/>
+    procedure SetTitleShown(AShown: Boolean);
+  end;
+
   TFakeTile = class(TInterfacedObject, IAtlasWelcomeTile)
   public
     On_: Boolean;
@@ -77,11 +104,30 @@ type
     FailHeight: Boolean;
     FailCreate: Boolean;
     LastParent: THandle;
+    /// <summary>Mit Zusatz: dessen Text, und ob er wirft.</summary>
+    WithNote: Boolean;
+    Note: string;
+    FailNote: Boolean;
+    /// <summary>Was die Ansicht zuletzt über die Titelzeile erfuhr: "ja", "nein"; '' = noch nichts.</summary>
+    Titled: string;
     /// <summary>Wird beim Freigeben True gesetzt; nil = keiner.</summary>
     Freed: PBoolean;
     destructor Destroy; override;
     function Info: TAtlasWelcomeTileInfo;
     function Enabled: Boolean;
+    function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+  end;
+
+  /// <summary>Eigene Kachel, wie die Seite sie sieht: Titel mit Projekt.</summary>
+  TFakeOwnWelcomeTile = class(TFakeOwnTile, IAtlasWelcomeTile)
+  public
+    /// <summary>Titel für die Tafel.</summary>
+    Title: string;
+    /// <inheritdoc/>
+    function Info: TAtlasWelcomeTileInfo;
+    /// <inheritdoc/>
+    function Enabled: Boolean;
+    /// <inheritdoc/>
     function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 
@@ -124,6 +170,45 @@ begin
   Inc(FTile.Updates);
 end;
 
+{ TFakeNoteView }
+
+function TFakeNoteView.TitleNote: string;
+begin
+  if FTile.FailNote then
+  begin
+    raise Exception.Create('Zusatz nicht lesbar');
+  end;
+  Result := FTile.Note;
+end;
+
+procedure TFakeNoteView.SetTitleShown(AShown: Boolean);
+begin
+  FTile.Titled := 'nein';
+  if AShown then
+  begin
+    FTile.Titled := 'ja';
+  end;
+end;
+
+{ TFakeOwnWelcomeTile }
+
+function TFakeOwnWelcomeTile.Info: TAtlasWelcomeTileInfo;
+begin
+  Result := Default(TAtlasWelcomeTileInfo);
+  Result.Id := cTileId;
+  Result.Title := Title;
+end;
+
+function TFakeOwnWelcomeTile.Enabled: Boolean;
+begin
+  Result := True;
+end;
+
+function TFakeOwnWelcomeTile.CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+begin
+  Result := nil;
+end;
+
 { TFakeTile }
 
 destructor TFakeTile.Destroy;
@@ -157,7 +242,14 @@ begin
   begin
     raise Exception.Create('Ansicht nicht angelegt');
   end;
-  Result := TFakeView.Create(Self);
+  if WithNote then
+  begin
+    Result := TFakeNoteView.Create(Self);
+  end
+  else
+  begin
+    Result := TFakeView.Create(Self);
+  end;
 end;
 
 function NewAccess(const ASelected: string): TAtlasWelcomeProjectsAccess;
@@ -412,6 +504,152 @@ begin
   mRegistry := nil;
   // Die Fehler der Kachel zählt die gemeinsame Sicherung (TAtlasGuard.Fuse) prozessweit.
   TAtlasGuard.Fuse.ResetAll;
+end;
+
+procedure TAtlasIdeWelcomeTilesTests.TitleNoteOfViewAppearsInTitleBar;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mSections: TAtlasWelcomeSections;
+  mTiles: TAtlasIdeWelcomeTiles;
+  mTile: TFakeTile;
+  mKeep: IAtlasWelcomeTile;
+  mProvided: IAtlasRegistration;
+  mFrame: TAtlasWelcomeSectionFrame;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mSections := nil;
+  mTiles := nil;
+  mFrame := nil;
+  try
+    mSections := TAtlasWelcomeSections.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mTiles.Start(NewAccess(''));
+    mTile := TFakeTile.Create;
+    mTile.WithNote := True;
+    mTile.Note := 'Loading …';
+    mKeep := mTile;
+    mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
+    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    Assert.AreEqual('Loading …', (mFrame as TAtlasWelcomeTileFrame).TitleNote, 'beim Anhängen');
+    mTile.Note := '12 · 2 min ago';
+    mFrame.UpdateContent;
+    Assert.AreEqual('12 · 2 min ago', (mFrame as TAtlasWelcomeTileFrame).TitleNote, 'mit neuem Inhalt');
+    mProvided.Revoke;
+    Assert.AreEqual('', (mFrame as TAtlasWelcomeTileFrame).TitleNote, 'nach dem Zurückziehen leer');
+    mFrame.UpdateContent;
+    Assert.AreEqual('', (mFrame as TAtlasWelcomeTileFrame).TitleNote);
+    Assert.AreEqual(0, mTile.Views, 'Ansicht freigegeben');
+  finally
+    mFrame.Free;
+    mTiles.Free;
+    mSections.Free;
+  end;
+  mTile.LastHost := nil;
+  mKeep := nil;
+  mProvided := nil;
+  mRegistry := nil;
+end;
+
+procedure TAtlasIdeWelcomeTilesTests.FailingTitleNoteStaysEmpty;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mSections: TAtlasWelcomeSections;
+  mTiles: TAtlasIdeWelcomeTiles;
+  mTile: TFakeTile;
+  mKeep: IAtlasWelcomeTile;
+  mProvided: IAtlasRegistration;
+  mFrame: TAtlasWelcomeSectionFrame;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mSections := nil;
+  mTiles := nil;
+  mFrame := nil;
+  try
+    mSections := TAtlasWelcomeSections.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mTiles.Start(NewAccess(''));
+    mTile := TFakeTile.Create;
+    mTile.WithNote := True;
+    mTile.FailNote := True;
+    mKeep := mTile;
+    mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
+    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    Assert.AreEqual('', (mFrame as TAtlasWelcomeTileFrame).TitleNote);
+    mFrame.UpdateContent;
+    Assert.AreEqual(0, mTile.Updates, 'danach kein Aufruf mehr in die Ansicht');
+  finally
+    mFrame.Free;
+    mTiles.Free;
+    mSections.Free;
+  end;
+  mTile.LastHost := nil;
+  mKeep := nil;
+  mProvided := nil;
+  mRegistry := nil;
+  TAtlasGuard.Fuse.ResetAll;
+end;
+
+procedure TAtlasIdeWelcomeTilesTests.ViewKnowsWhetherTheFrameShowsATitle;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mSections: TAtlasWelcomeSections;
+  mTiles: TAtlasIdeWelcomeTiles;
+  mTile: TFakeTile;
+  mKeep: IAtlasWelcomeTile;
+  mProvided: IAtlasRegistration;
+  mFrame: TAtlasWelcomeSectionFrame;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mSections := nil;
+  mTiles := nil;
+  mFrame := nil;
+  try
+    mSections := TAtlasWelcomeSections.Create;
+    mTiles := TAtlasIdeWelcomeTiles.Create(mRegistry, mSections);
+    mTiles.Start(NewAccess(''));
+    mTile := TFakeTile.Create;
+    mTile.WithNote := True;
+    mKeep := mTile;
+    mProvided := mRegistry.Provide(IAtlasWelcomeTile, mKeep);
+    mFrame := TAtlasWelcomeViews.CreateView(cTileId, nil);
+    mFrame.UpdateContent;
+    Assert.AreEqual('ja', mTile.Titled);
+    mFrame.ShowTitle := False;
+    mFrame.UpdateContent;
+    Assert.AreEqual('nein', mTile.Titled);
+  finally
+    mFrame.Free;
+    mTiles.Free;
+    mSections.Free;
+  end;
+  mTile.LastHost := nil;
+  mTile.Titled := '';
+  mKeep := nil;
+  mProvided := nil;
+  mRegistry := nil;
+end;
+
+procedure TAtlasIdeWelcomeTilesTests.PluginTitleOfNumbersHasNoProject;
+var
+  mTile: TFakeOwnWelcomeTile;
+  mKeep: IAtlasWelcomeTile;
+  mSection: TAtlasWelcomeSection;
+begin
+  mTile := TFakeOwnWelcomeTile.Create;
+  mKeep := mTile;
+  mTile.Tile_.Kind := TAtlasOwnTileKind.Numbers;
+  mTile.Tile_.Title := 'Atlas numbers';
+  mTile.Title := 'Atlas numbers · App';
+  mSection := TAtlasIdeWelcomeTiles.SectionOf(mKeep, TAtlasIdeWelcomeTiles.NewLink(mKeep));
+  Assert.AreEqual('Atlas numbers · App', mSection.Title, 'Tafel');
+  Assert.AreEqual('Atlas numbers', mSection.PluginTitle, 'Seite der IDE');
+  mTile.Title := 'Atlas numbers · Lib';
+  mSection := TAtlasIdeWelcomeTiles.SectionOf(mKeep, TAtlasIdeWelcomeTiles.NewLink(mKeep));
+  Assert.AreEqual('Atlas numbers', mSection.PluginTitle, 'Projektwechsel');
+  mTile.Tile_.Title := 'Zahlen';
+  mTile.Title := 'Zahlen · Lib';
+  mSection := TAtlasIdeWelcomeTiles.SectionOf(mKeep, TAtlasIdeWelcomeTiles.NewLink(mKeep));
+  Assert.AreEqual('Zahlen', mSection.PluginTitle, 'umbenannt');
 end;
 
 end.

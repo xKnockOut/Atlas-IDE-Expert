@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Localization.Texts,
   Atlas.Tests.McpToolBench;
 
 type
@@ -16,6 +17,8 @@ type
     /// <summary>Meldet get_sbom mit einem Adapter an, der die Anfrage als Text liefert oder mit AError scheitert.
     /// </summary>
     procedure Prepare(const AError: string);
+    /// <summary>Beschreibung des Werkzeugs, angemeldet in der Sprache ALanguage.</summary>
+    function DescriptionIn(ALanguage: TTextLanguage): string;
   public
     [TearDown]
     procedure TearDown;
@@ -25,12 +28,18 @@ type
     procedure WithoutArgumentsWritesFile;
     [Test]
     procedure FailureIsToolError;
+    /// <summary>Die Beschreibung für den Client sagt, wann das Werkzeug ins Netz geht und Schwachstellen nennt.
+    /// </summary>
+    [Test]
+    procedure DescriptionNamesTheOsvQuery;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
+  System.JSON,
   Atlas.Common.Configuration.Contract,
   Mcp.Contract.Sbom,
   Mcp.Tools.Context,
@@ -95,6 +104,40 @@ procedure TMcpToolsSbomTests.FailureIsToolError;
 begin
   Prepare('Projekt fehlt');
   Assert.AreEqual('Projekt fehlt', FBench.Error('get_sbom', '{}'));
+end;
+
+function TMcpToolsSbomTests.DescriptionIn(ALanguage: TTextLanguage): string;
+var
+  mSaved: TTextLanguage;
+  mListed: TJSONObject;
+begin
+  mSaved := TAtlasLocale.Language;
+  TAtlasLocale.Use(ALanguage);
+  try
+    FreeAndNil(FBench);
+    Prepare('');
+    mListed := FBench.Server.ListTools;
+    try
+      Result := mListed.GetValue<TJSONArray>('tools').Items[0].GetValue<string>('description');
+    finally
+      mListed.Free;
+    end;
+  finally
+    TAtlasLocale.Use(mSaved);
+  end;
+end;
+
+procedure TMcpToolsSbomTests.DescriptionNamesTheOsvQuery;
+var
+  mLanguage: TTextLanguage;
+  mDescription: string;
+begin
+  for mLanguage := Low(TTextLanguage) to High(TTextLanguage) do
+  begin
+    mDescription := DescriptionIn(mLanguage);
+    Assert.IsTrue(mDescription.Contains('sbom.vulnerabilities'), 'Einstellung in ' + TAtlasLocale.Code(mLanguage));
+    Assert.IsTrue(mDescription.Contains('OSV.dev'), 'Netzzugriff in ' + TAtlasLocale.Code(mLanguage));
+  end;
 end;
 
 initialization

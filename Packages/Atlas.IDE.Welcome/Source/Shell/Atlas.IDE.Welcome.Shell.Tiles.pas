@@ -34,6 +34,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
+  Atlas.IDE.Welcome.Page.Hosting.TitleNote,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.Plugin.Registration.Contract;
 
@@ -89,6 +90,8 @@ type
     FHost: THost;
     FHostRef: IAtlasWelcomeTileHost;
     FView: IAtlasWelcomeTileView;
+    // Zusatz in der Titelzeile; nil, solange keine Ansicht einen gab.
+    FNote: TAtlasWelcomeTitleNote;
     // Ein Aufruf in die Ansicht hat geworfen: keiner mehr bis zum Detach.
     FFailed: Boolean;
     /// <summary>Hängt die Ansicht AView der Kachel in den Frame.</summary>
@@ -102,6 +105,9 @@ type
     procedure PlaceView;
     /// <summary>Ansicht aus dem Fenster der Fläche nehmen, bevor es verschwindet.</summary>
     procedure UnplaceView;
+    /// <summary>Zusatz der Ansicht (IAtlasWelcomeTileExtras) in die Titelzeile übernehmen; ohne Ansicht oder nach
+    /// einem Fehler leer.</summary>
+    procedure ShowNote;
   protected
     function BodyHeight: Integer; override;
   public
@@ -114,6 +120,8 @@ type
     function HasView: Boolean;
     /// <summary>Fläche der Ansicht; nil ohne Ansicht.</summary>
     function Area: TWinControl;
+    /// <summary>Zusatz rechts in der Titelzeile (#3807); '' ohne.</summary>
+    function TitleNote: string;
   end;
 
   TAtlasIdeWelcomeTiles = class
@@ -197,6 +205,8 @@ implementation
 
 uses
   System.Types,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
@@ -336,9 +346,16 @@ procedure TAtlasWelcomeTileFrame.UpdateContent;
 begin
   ViewCall(
     procedure
+    var
+      mExtras: IAtlasWelcomeTileExtras;
     begin
+      if Supports(FView, IAtlasWelcomeTileExtras, mExtras) then
+      begin
+        mExtras.SetTitleShown(ShowTitle);
+      end;
       FView.UpdateContent;
     end);
+  ShowNote;
   inherited UpdateContent;
 end;
 
@@ -354,6 +371,32 @@ begin
   FArea.Align := alClient;
   FArea.Parent := Body;
   PlaceView;
+  ShowNote;
+end;
+
+procedure TAtlasWelcomeTileFrame.ShowNote;
+var
+  mText: string;
+begin
+  mText := '';
+  ViewCall(
+    procedure
+    var
+      mExtras: IAtlasWelcomeTileExtras;
+    begin
+      if Supports(FView, IAtlasWelcomeTileExtras, mExtras) then
+      begin
+        mText := mExtras.TitleNote;
+      end;
+    end);
+  if (FNote = nil) and (mText <> '') then
+  begin
+    FNote := TAtlasWelcomeTitleNote.CreateFor(TitleLabel);
+  end;
+  if FNote <> nil then
+  begin
+    FNote.Note := mText;
+  end;
 end;
 
 procedure TAtlasWelcomeTileFrame.PlaceView;
@@ -395,12 +438,22 @@ begin
   FView := nil;
   FFailed := False;
   FreeAndNil(FArea);
+  ShowNote;
   Invalidate;
 end;
 
 function TAtlasWelcomeTileFrame.Area: TWinControl;
 begin
   Result := FArea;
+end;
+
+function TAtlasWelcomeTileFrame.TitleNote: string;
+begin
+  Result := '';
+  if FNote <> nil then
+  begin
+    Result := FNote.Note;
+  end;
 end;
 
 function TAtlasWelcomeTileFrame.HasView: Boolean;
@@ -720,6 +773,19 @@ begin
   Result := TTileLink.Create(ATile);
 end;
 
+/// <summary>Titel der Kachel ATile als Plugin der IDE-Seite, wenn er dort anders lautet: der einer eigenen Kachel ohne
+/// Projekt, sonst meldete jeder Projektwechsel sie dort neu an. '' bei Kacheln anderer Module.</summary>
+function IdeTitleOf(const ATile: IAtlasWelcomeTile): string;
+var
+  mSource: IAtlasOwnTileSource;
+begin
+  Result := '';
+  if Supports(ATile, IAtlasOwnTileSource, mSource) then
+  begin
+    Result := TAtlasOwnTileLines.Title(mSource.Tile, '');
+  end;
+end;
+
 class function TAtlasIdeWelcomeTiles.SectionOf(const ATile: IAtlasWelcomeTile;
   const ALink: IAtlasWelcomeTileLink): TAtlasWelcomeSection;
 var
@@ -741,6 +807,7 @@ begin
       Result := mLink.Enabled;
     end);
   Result.Description := mInfo.Description;
+  Result.IdeTitle := IdeTitleOf(ATile);
 end;
 
 end.

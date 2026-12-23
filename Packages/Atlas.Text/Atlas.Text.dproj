@@ -94,6 +94,7 @@
         <DCCReference Include="Source\Hashes\Atlas.Text.Hashes.pas"/>
         <DCCReference Include="Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="Source\AppData\Atlas.Text.AppData.pas"/>
+        <DCCReference Include="Source\WebAddress\Atlas.Text.WebAddress.pas"/>
         <DCCReference Include="Source\Diff\Atlas.Text.Diff.pas"/>
         <DCCReference Include="Source\Diff\Atlas.Text.Diff.Linear.pas"/>
         <DCCReference Include="Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
@@ -110,6 +111,7 @@
         <DCCReference Include="Source\Snippets\Atlas.Text.Snippets.pas"/>
         <DCCReference Include="Source\Numbers\Atlas.Text.Numbers.pas"/>
         <DCCReference Include="Source\Json\Atlas.Text.Json.pas"/>
+        <DCCReference Include="Source\Json\Atlas.Text.Json.Merge.pas"/>
         <DCCReference Include="Source\Jsonc\Atlas.Text.Jsonc.pas"/>
         <DCCReference Include="Source\Entities\Atlas.Text.Entities.pas"/>
         <DCCReference Include="Source\Defines\Atlas.Text.Defines.pas"/>

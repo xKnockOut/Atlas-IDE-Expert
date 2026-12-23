@@ -370,6 +370,10 @@
       "caption": "Freies Layout",
       "captionEn": "Custom layout"
     },
+    "welcome.ownTiles": {
+      "caption": "Eigene Kacheln",
+      "captionEn": "Own tiles"
+    },
     "rules.window": {
       "caption": "Prüffenster",
       "captionEn": "Findings window"
@@ -12153,6 +12157,43 @@
       "x-parent": "welcomePage.customLayout",
       "x-issue": "#767"
     },
+    "WelcomePageWidgets": {
+      "type": "boolean",
+      "default": true,
+      "description": "Eigene Kacheln auf der Atlas-Willkommensseite: Treffer einer Abfrage, Notiz mit abhakbaren Kästchen, Links (nur http(s) und Atlas-Befehle) und Zahlen des aktiven Projekts, höchstens 12. Persönliche Kacheln stehen in welcomePage.widgets.items, gemeinsame in der .atlas unter welcomeTiles. Aus: keine eigene Kachel, kein Netzzugriff.",
+      "x-key": "welcomePage.widgets.enabled",
+      "x-area": "welcome",
+      "x-feature": "WelcomePage",
+      "x-page": "Willkommensseite",
+      "x-node": "welcome.ownTiles",
+      "x-control": "Kontrollkästchen",
+      "x-quickToggle": true,
+      "x-caption": "Eigene Kacheln auf der Willkommensseite zeigen",
+      "x-captionEn": "Show own tiles on the welcome page",
+      "x-issue": "#3807"
+    },
+    "WelcomePageWidgetsItems": {
+      "type": "string",
+      "default": "[]",
+      "description": "Persönliche eigene Kacheln als JSON-Liste mit id, title, type (query, note, links, numbers), enabled und den Angaben der Art: query, saved, connection, rows, refresh (Minuten); text (Markdown); links mit caption und url oder command.",
+      "x-key": "welcomePage.widgets.items",
+      "x-area": "welcome",
+      "x-page": "Willkommensseite",
+      "x-control": "Tabelle Eigene Kacheln",
+      "x-parent": "welcomePage.widgets.enabled",
+      "x-issue": "#3807"
+    },
+    "WelcomePageWidgetsHidden": {
+      "type": "string",
+      "default": "",
+      "description": "Ausgeblendete Kacheln der .atlas, durch Komma getrennt; „Ausblenden“ im Kontextmenü der Kachel bzw. das Häkchen „Anzeigen“ setzen sie.",
+      "x-key": "welcomePage.widgets.hidden",
+      "x-area": "welcome",
+      "x-page": "Willkommensseite",
+      "x-control": "Tabelle Eigene Kacheln, Spalte „Anzeigen“",
+      "x-parent": "welcomePage.widgets.enabled",
+      "x-issue": "#3807"
+    },
     "NotificationsSources": {
       "type": "string",
       "default": "",
@@ -12576,6 +12617,16 @@
       "x-page": "Issue-Tracker",
       "x-control": "Kontrollkästchen",
       "x-issue": "#3803"
+    },
+    "IssuesBulkCommands": {
+      "type": "boolean",
+      "default": true,
+      "description": "Befehl auf mehrere Issues (#3804): „Auswählen“ in „Meine Issues“ schaltet Kontrollkästchen ein, „Befehl …“ wendet einen YouTrack-Befehl (etwa Sprint 42) bzw. bei GitHub label:, assignee: oder milestone: auf die Auswahl an. Vorher zeigt Atlas Wirkung, Zahl und Kennungen und fragt nach; höchstens 50 Issues je Durchlauf, jedes mit eigenem Ergebnis. Aus: keine Auswahl, kein Befehl.",
+      "x-key": "issues.bulkCommands",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3804"
     },
     "IssuesProjectPicker": {
       "type": "boolean",

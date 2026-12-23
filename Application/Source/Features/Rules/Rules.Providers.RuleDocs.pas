@@ -20,12 +20,15 @@ type
     function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
     /// <inheritdoc/>
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+    /// <inheritdoc/>
+    function RuleOn(const ARuleId: string; const ASettings: TServerSettings; const ARelativePath: string): Boolean;
   end;
 
 implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.Uris,
   Atlas.Common.Localization.Texts,
   Rules.Contract,
   Rules.Catalog,
@@ -93,6 +96,12 @@ begin
     end;
   end;
   Result.ProjectOptions := TRuleEngine.RuleOptions(ARuleId, ASettings);
+end;
+
+function TRuleDocsProvider.RuleOn(const ARuleId: string; const ASettings: TServerSettings;
+  const ARelativePath: string): Boolean;
+begin
+  Result := TRuleEngine.RuleOn(ARuleId, ASettings, ARelativePath, TTextUris.BaseName(ARelativePath));
 end;
 
 end.

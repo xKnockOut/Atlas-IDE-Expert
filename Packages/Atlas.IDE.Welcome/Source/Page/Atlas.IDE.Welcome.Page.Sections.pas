@@ -113,11 +113,17 @@ type
     /// <summary>AIds der gesammelten Meldungen enthält '' (Bereiche kamen, gingen oder wurden geschaltet): alles
     /// abgleichen statt einzelne Bereiche neu zu zeichnen.</summary>
     class function NeedsSync(const AIds: TArray<string>): Boolean; static;
+    /// <summary>Muss das Plugin APluginId für den Titel ANew neu angemeldet werden, weil es unter AOld steht? Nur bei
+    /// eigenen Kacheln (#3807): Ihre Titel ändert der Benutzer, die der anderen Bereiche nur die Sprache.</summary>
+    class function NeedsNewTitle(const APluginId, AOld, ANew: string): Boolean; static;
     /// <summary>AId zu AIds hinzufügen, wenn sie dort noch fehlt; False, wenn sie schon da war.</summary>
     class function Mark(var AIds: TArray<string>; const AId: string): Boolean; static;
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.OwnTiles.Store;
 
 const
   /// <summary>Präfix der Kennungen der Atlas-Bereiche.</summary>
@@ -322,6 +328,11 @@ end;
 class function TAtlasWelcomePlugins.NeedsSync(const AIds: TArray<string>): Boolean;
 begin
   Result := Contains(AIds, '');
+end;
+
+class function TAtlasWelcomePlugins.NeedsNewTitle(const APluginId, AOld, ANew: string): Boolean;
+begin
+  Result := (AOld <> ANew) and TAtlasOwnTiles.IsTileId(TAtlasWelcomeIds.SectionOf(APluginId));
 end;
 
 class function TAtlasWelcomePlugins.Mark(var AIds: TArray<string>; const AId: string): Boolean;

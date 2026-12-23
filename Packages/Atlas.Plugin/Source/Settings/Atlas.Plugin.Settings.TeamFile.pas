@@ -38,7 +38,9 @@
 ///        "location": "Bericht.Druck.*", "action": "continue"}],
 ///      "debugDisplayRules": {                                            #854
 ///        "FireDAC.Comp.Client.TFDConnection": "{ConnectionName} ({DriverName})",
-///        "TKunde": {"template": "{Name}, {Ort}", "children": ["Name", "Ort"]}}}
+///        "TKunde": {"template": "{Name}, {Ort}", "children": ["Name", "Ort"]}},
+///      "welcomeTiles": [{"id": "shop-links", "title": "Links", "type": "links",  #3807
+///        "links": [{"caption": "Wiki", "url": "https://wiki.example.com"}]}]}
 /// - Verboten und beim Lesen ignoriert (mit Meldung, Atlas.Text.Checkin):
 ///   Zugangsdaten (Schlüssel wie token oder password auf jeder Ebene, Adressen
 ///   mit Benutzer oder Token, Umgebungsvariablen wie DB_PASSWORD), absolute
@@ -214,6 +216,9 @@ type
     /// <summary>Exception-Regeln des Projekts (#838) als JSON-Text des Arrays "exceptionRules"; das Modul
     /// Debugger liest ihn. '' = keine.</summary>
     ExceptionRules: string;
+    /// <summary>Eigene Kacheln der Willkommensseite (#3807) als JSON-Text des Arrays "welcomeTiles";
+    /// Atlas.Plugin.OwnTiles.Store liest ihn. '' = keine (oder mit Zugangsdaten verworfen).</summary>
+    WelcomeTiles: string;
     Issues: TArray<TAtlasTeamIssue>;
     /// <summary>Es gibt eine Projektdatei (gültig oder nicht).</summary>
     function Exists: Boolean;
@@ -240,6 +245,7 @@ type
     cDisplayRulesKey = 'debugDisplayRules';
     cLaunchGroupsKey = 'launchGroups';
     cExceptionRulesKey = 'exceptionRules';
+    cWelcomeTilesKey = 'welcomeTiles';
     cCurrentVersion = 1;
   public
     /// <summary>Projektdatei zum Ordner einer .dproj ohne Projektgruppe (siehe Kopf); '' ohne.</summary>
@@ -491,7 +497,7 @@ end;
 
 const
   /// <summary>Gerüst der Teamdatei (TAtlasTeamFile.Skeleton) je Sprache.</summary>
-  cSkeletonLines: array[TAtlasLanguage, 0..33] of string = (
+  cSkeletonLines: array[TAtlasLanguage, 0..36] of string = (
     ('{',
      '  // Projekteinstellungen von Atlas für alle im Team (eingecheckt). Persönliche',
      '  // Einstellungen stehen unter Tools > Optionen > Atlas; ein Wert aus dieser',
@@ -525,6 +531,9 @@ const
      '  // "hidden": [{"setting": "BlockEndLabels", "file": "Source/Kunde.pas", "anchor": "TKunde.Speichern"}],',
      '  // Wertdarstellung beim Debuggen für fremde Klassen (eigene: // atlas-debug: über dem Typ, #854):',
      '  // "debugDisplayRules": {"FireDAC.Comp.Client.TFDConnection": "{ConnectionName} ({DriverName})"},',
+     '  // Kacheln der Willkommensseite (query, note, links, numbers; Links nur http(s) und Atlas-Befehle, #3807):',
+     '  // "welcomeTiles": [{"id": "shop-links", "title": "Team", "type": "links",',
+     '  //   "links": [{"caption": "Wiki", "url": "https://wiki.example.com"}]}],',
      '}'),
     ('{',
      '  // Atlas project settings for the whole team (checked in). Personal',
@@ -559,6 +568,9 @@ const
      '  // "hidden": [{"setting": "BlockEndLabels", "file": "Source/Customer.pas", "anchor": "TCustomer.Save"}],',
      '  // Value display while debugging for foreign classes (own ones: // atlas-debug: above the type, #854):',
      '  // "debugDisplayRules": {"FireDAC.Comp.Client.TFDConnection": "{ConnectionName} ({DriverName})"},',
+     '  // Tiles of the welcome page (query, note, links, numbers; links only http(s) and Atlas commands, #3807):',
+     '  // "welcomeTiles": [{"id": "shop-links", "title": "Team", "type": "links",',
+     '  //   "links": [{"caption": "Wiki", "url": "https://wiki.example.com"}]}],',
      '}'));
 
 class function TAtlasTeamFile.Skeleton: string;
@@ -814,6 +826,10 @@ begin
   if ATeam.ExceptionRules <> '' then
   begin
     AddValue(Result, cExceptionRulesKey, ATeam.ExceptionRules);
+  end;
+  if ATeam.WelcomeTiles <> '' then
+  begin
+    AddValue(Result, cWelcomeTilesKey, ATeam.WelcomeTiles);
   end;
 end;
 

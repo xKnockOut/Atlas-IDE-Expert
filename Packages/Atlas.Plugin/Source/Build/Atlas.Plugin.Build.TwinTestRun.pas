@@ -14,6 +14,9 @@ uses
   Atlas.Plugin.Build.Contract.Matrix;
 
 type
+  /// <summary>Quelltext der Unit AFileName; '', wenn sie sich nicht lesen lässt.</summary>
+  TAtlasTwinReadUnit = reference to function(const AFileName: string): string;
+
   /// <summary>Auswahl der Testprojekte und Zeile eines Testlaufs.</summary>
   TAtlasTwinTestRun = class
   public
@@ -24,8 +27,9 @@ type
     /// fehlt.</summary>
     class function MethodLine(const ASource, AFixture, AMethod: string): Integer; static;
     /// <summary>Zeile für den Testlauf AResult des Programms, das die Zeile ABuilt gebaut hat. Ohne lesbaren Bericht
-    /// mit AResult.Error als Grund.</summary>
-    class function RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult): TAtlasMatrixRow; static;
+    /// mit AResult.Error als Grund. AReadUnit liest die Unit eines roten Tests, um seine Methode zu finden.</summary>
+    class function RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult;
+      const AReadUnit: TAtlasTwinReadUnit): TAtlasMatrixRow; static;
   end;
 
 implementation
@@ -63,7 +67,8 @@ begin
 end;
 
 /// <summary>Meldung für den roten Test ACase aus der Projektdatei AProjectFile.</summary>
-function MessageOf(const ACase: TTestCaseResult; const AProjectFile: string): TAtlasCompilerMessage;
+function MessageOf(const ACase: TTestCaseResult; const AProjectFile: string; const AReadUnit: TAtlasTwinReadUnit):
+  TAtlasCompilerMessage;
 var
   mText: string;
 begin
@@ -78,7 +83,7 @@ begin
   Result.FileName := UnitFile(AProjectFile, ACase.UnitName);
   if Result.FileName <> '' then
   begin
-    Result.Line := TAtlasTwinTestRun.MethodLine(TTextFiles.ReadQuietly(Result.FileName), ACase.Fixture, ACase.Method);
+    Result.Line := TAtlasTwinTestRun.MethodLine(AReadUnit(Result.FileName), ACase.Fixture, ACase.Method);
   end;
 end;
 
@@ -118,7 +123,8 @@ begin
   end;
 end;
 
-class function TAtlasTwinTestRun.RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult): TAtlasMatrixRow;
+class function TAtlasTwinTestRun.RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult;
+  const AReadUnit: TAtlasTwinReadUnit): TAtlasMatrixRow;
 var
   mFailures: TArray<TTestCaseResult>;
   mIndex: Integer;
@@ -142,7 +148,7 @@ begin
   SetLength(Result.OnlyHere, Length(mFailures));
   for mIndex := 0 to High(mFailures) do
   begin
-    Result.Messages[mIndex] := MessageOf(mFailures[mIndex], ABuilt.Combo.Project);
+    Result.Messages[mIndex] := MessageOf(mFailures[mIndex], ABuilt.Combo.Project, AReadUnit);
   end;
   Result.State := TAtlasMatrixState.Succeeded;
   if Result.Errors > 0 then

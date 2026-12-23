@@ -64,6 +64,19 @@ type
     /// <summary>Das @ eines npm-Bereichs ist keine Version, ein @ hinter dem letzten / schon.</summary>
     [Test]
     procedure ScopeInThePurlIsNoVersion;
+    /// <summary>Eine vierte Stelle, die kein Buchstabe sein kann (Datum statt Zähler), gibt keine Kennung; 1.0.2zz
+    /// ist die letzte, die zählt.</summary>
+    [Test]
+    procedure OpenSslPartBeyondTheLettersIsNoVersion;
+    /// <summary>Eine Hauptversion über MaxInt gibt keine Kennung statt einer Ausnahme.</summary>
+    [Test]
+    procedure HugePostgresVersionIsNoVersion;
+    /// <summary>MySQL 5.1, PostgreSQL 9.2 und die Zwischenfassungen von MySQL stehen in der Tabelle.</summary>
+    [Test]
+    procedure OldAndInterimBranchesAreEndOfLife;
+    /// <summary>Älter als der älteste Eintrag des Produkts: Lebensende spätestens seit dessen Tag.</summary>
+    [Test]
+    procedure OlderThanTheTableIsEndOfLife;
   end;
 
 implementation
@@ -276,6 +289,51 @@ begin
   Assert.AreEqual('pkg:npm/@angular/core@17.0.1', PackageOf(mLibrary).Purl);
   mLibrary.Purl := 'pkg:npm/@angular/core@16.0.0?arch=x@y/z';
   Assert.AreEqual('pkg:npm/@angular/core@16.0.0?arch=x@y/z', PackageOf(mLibrary).Purl);
+end;
+
+procedure TSbomKnownLibrariesTests.OpenSslPartBeyondTheLettersIsNoVersion;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.AreEqual('1.0.2zz', PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2.52')).Version);
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', '1.0.2.53'), nil, mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', '1.0.2.20191220'), nil, mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', '1.0.2.20191220100000'), nil,
+    mPackage));
+end;
+
+procedure TSbomKnownLibrariesTests.HugePostgresVersionIsNoVersion;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libpq.dll', '20191220100000.1'), nil, mPackage));
+end;
+
+procedure TSbomKnownLibrariesTests.OldAndInterimBranchesAreEndOfLife;
+var
+  mNow: TDateTime;
+begin
+  mNow := EncodeDate(2026, 12, 15);
+  Assert.AreEqual('MySQL 5.1', EndOfLifeAt('libmysql.dll', '5.1.73.0', mNow).Branch);
+  Assert.AreEqual('MySQL 8.2', EndOfLifeAt('libmysql.dll', '8.2.0', mNow).Branch);
+  Assert.AreEqual('MySQL 9.1', EndOfLifeAt('libmysql.dll', '9.1.0', mNow).Branch);
+  Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '8.4.3', mNow).Branch, 'mit Updates');
+  Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '9.7.1', mNow).Branch, 'mit Updates');
+  Assert.AreEqual('PostgreSQL 9.2', EndOfLifeAt('libpq.dll', '9.2.24', mNow).Branch);
+end;
+
+procedure TSbomKnownLibrariesTests.OlderThanTheTableIsEndOfLife;
+var
+  mEnd: TSbomEndOfLife;
+begin
+  mEnd := EndOfLifeAt('libmysql.dll', '4.1.22.0', EncodeDate(2026, 12, 15));
+  Assert.AreEqual('MySQL 4.1', mEnd.Branch);
+  Assert.AreEqual('2012-01-01', FormatDateTime('yyyy-mm-dd', mEnd.Since));
+  Assert.AreEqual('PostgreSQL 7.4', EndOfLifeAt('libpq.dll', '7.4.30', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('OpenSSL 0.9.7', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2026, 12, 15)).Branch);
+  Assert.AreEqual('', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2015, 1, 1)).Branch,
+    'Tag des ältesten Eintrags');
+  Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '6.1.11.0', EncodeDate(2026, 12, 15)).Branch, 'nicht älter');
 end;
 
 end.

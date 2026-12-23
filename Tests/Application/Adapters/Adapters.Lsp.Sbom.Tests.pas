@@ -50,6 +50,10 @@ type
     /// <summary>Kennt der Server das Projekt nicht, steht sein Name im Grund.</summary>
     [Test]
     procedure UnloadedProjectGivesTheReason;
+    /// <summary>Das Fenster „Atlas Components“ (atlas.server.sbomComponents) zeigt keine Schwachstellen und fragt
+    /// OSV.dev deshalb nicht.</summary>
+    [Test]
+    procedure ComponentsWindowAsksNothing;
   end;
 
 implementation
@@ -57,12 +61,14 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Sbom.Contract,
   Adapters.Lsp.Sbom,
   Adapters.Sbom.Files,
   Atlas.Tests.FakeOsv,
-  Core.Sbom.Vulnerabilities;
+  Core.Sbom.Vulnerabilities,
+  Lsp.SbomComponents;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -127,6 +133,7 @@ begin
   mRequest := Default(TLspSbomRequest);
   mRequest.Project := FProject.ProjectFile;
   mRequest.Write := AWrite;
+  mRequest.CheckVulnerabilities := not AWrite;
   Result := mRunner(mRequest, AResult, AError);
 end;
 
@@ -243,6 +250,42 @@ begin
   mRequest.Project := 'C:\P\Fremd.dproj';
   Assert.IsFalse(mRunner(mRequest, mResult, mError));
   Assert.Contains(mError, 'Fremd.dproj');
+end;
+
+/// <summary>Kein Programm neben der Projektdatei.</summary>
+function NoProgram(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := '';
+  Result := False;
+end;
+
+procedure TLspSbomAdapterTests.ComponentsWindowAsksNothing;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mSettings: TServerSettings;
+  mArguments: TJSONArray;
+  mOptions: TJSONObject;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  FHost := TFakeOsv.Host(mHold);
+  mSettings := TFakeOsv.SpringSettings(FProject);
+  mOptions := TJSONObject.Create;
+  mOptions.AddPair('project', FProject.ProjectFile);
+  mArguments := TJSONArray.Create;
+  try
+    mArguments.AddElement(mOptions);
+    TLspSbomComponents.Run(mArguments, TLspSbomAdapter.Runner(
+      function(const AProject: string; out AOut: TServerSettings): Boolean
+      begin
+        AOut := mSettings;
+        Result := True;
+      end, HostFunc(FHost)), NoProgram).Free;
+  finally
+    mArguments.Free;
+  end;
+  Assert.AreEqual(0, Integer(mHttp.Urls.Count));
 end;
 
 end.

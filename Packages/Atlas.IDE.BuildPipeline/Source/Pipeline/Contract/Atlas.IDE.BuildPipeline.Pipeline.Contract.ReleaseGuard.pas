@@ -17,9 +17,10 @@ type
     BuildEventConfiguration);
   /// <summary>Art eines Befunds der Stückliste (#3617); wie atlas.server.sbom ihn nennt. Vulnerability = Komponente
   /// mit bekannten Schwachstellen oder ohne Updates, VulnerabilitiesUnchecked = keine Antwort von OSV.dev (#3616, nur
-  /// mit sbom.vulnerabilities osv).</summary>
+  /// mit sbom.vulnerabilities osv). NotChecked trägt das Plugin selbst ein: Der Server gab im Zeitlimit keine
+  /// brauchbare Antwort. Die beiden letzten sind Hinweise und halten den Build nie an.</summary>
   TAtlasReleaseSbomKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview, Vulnerability,
-    VulnerabilitiesUnchecked);
+    VulnerabilitiesUnchecked, NotChecked);
   /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
   TAtlasReleaseOutcome = (Passed, Reported, Blocked, Overridden);
 {$SCOPEDENUMS OFF}

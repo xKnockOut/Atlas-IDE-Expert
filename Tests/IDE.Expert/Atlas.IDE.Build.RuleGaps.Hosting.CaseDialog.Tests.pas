@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Build.RuleGaps.Hosting.CaseDialog.Tests;
 
-// Dialog „Minimalfall“ zu einer Regellücke (#3933): entsteht mit Fenster, zeigt Hinweis, Größe und Fall und kopiert den
-// Issue-Entwurf mit dem Fall, wie er im Feld steht.
+// Dialog „Minimalfall“ zu einer Regellücke (#3933): entsteht mit Fenster, zeigt Hinweis, Größe und Fall, warnt vor nicht
+// ersetzten Teilen des Projekts und kopiert den Issue-Entwurf ohne Angaben aus dem Projekt mit dem Fall, wie er im Feld
+// steht.
 
 interface
 
@@ -17,6 +18,8 @@ type
   private
     FDialog: TAtlasRuleGapCaseDialog;
     FCopied: string;
+    /// <summary>Dialog zu einem Fall, in dem AKept im Original steht; ersetzt FDialog.</summary>
+    procedure Open(AKept: TAtlasRuleGapCaseParts);
   public
     [Setup]
     procedure Setup;
@@ -26,12 +29,17 @@ type
     procedure ShowsNoteSizeAndCase;
     [Test]
     procedure CopiesDraftWithEditedCase;
+    /// <summary>Alles ersetzt: Hinweis ohne Warnung. Sonst nennt eine Warnung genau die nicht ersetzten Teile.
+    /// </summary>
+    [Test]
+    procedure WarnsOfKeptParts;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Style.Signal,
   Atlas.IDE.Build.RuleGaps.View,
   Atlas.IDE.Build.RuleGaps.Hosting.Texts,
   Atlas.Tests.DialogSmoke;
@@ -39,6 +47,11 @@ uses
 { TAtlasRuleGapCaseDialogTests }
 
 procedure TAtlasRuleGapCaseDialogTests.Setup;
+begin
+  Open([]);
+end;
+
+procedure TAtlasRuleGapCaseDialogTests.Open(AKept: TAtlasRuleGapCaseParts);
 var
   mGroup: TAtlasRuleGapGroup;
   mCase: TAtlasRuleGapCase;
@@ -46,10 +59,12 @@ var
 begin
   mGroup := Default(TAtlasRuleGapGroup);
   mGroup.Code := 'W1036';
-  mGroup.Draft := 'Entwurf';
+  mGroup.Draft := 'Entwurf mit Meier.pas';
+  mGroup.CaseDraft := 'Neutral';
   mCase := Default(TAtlasRuleGapCase);
   mCase.Text := 'unit U;';
   mCase.Holds := True;
+  mCase.Kept := AKept;
   mCase.Lines := 9;
   mCase.OriginalLines := 120;
   mServices := Default(TAtlasRuleGapServices);
@@ -59,6 +74,7 @@ begin
     begin
       FCopied := AText;
     end;
+  FreeAndNil(FDialog);
   FDialog := TAtlasRuleGapCaseDialog.CreateDialog(nil, mGroup, mCase, mServices);
 end;
 
@@ -81,10 +97,24 @@ begin
   TAtlasDialogSmoke.Realize(FDialog);
   FDialog.CaseMemo.Lines.Text := 'unit Kurz;';
   FDialog.CopyButton.Click;
-  Assert.IsTrue(FCopied.StartsWith('Entwurf'), FCopied);
+  Assert.IsTrue(FCopied.StartsWith('Neutral'), FCopied);
+  Assert.IsFalse(FCopied.Contains('Meier'), 'nichts aus dem Projekt: ' + FCopied);
   Assert.IsTrue(FCopied.Contains('```pascal' + sLineBreak + 'unit Kurz;' + sLineBreak + '```'), FCopied);
   Assert.IsTrue(FCopied.Contains(TAtlasRuleGapStrings.Text(TAtlasRuleGapTextId.CaseUnchecked)), 'Hinweis dabei');
   Assert.AreEqual(TAtlasRuleGapStrings.Fmt(TAtlasRuleGapTextId.Copied, ['W1036']), string(FDialog.Status.Caption));
+end;
+
+procedure TAtlasRuleGapCaseDialogTests.WarnsOfKeptParts;
+begin
+  TAtlasDialogSmoke.Realize(FDialog);
+  Assert.AreEqual(TAtlasRuleGapStrings.Text(TAtlasRuleGapTextId.CaseReplaced), string(FDialog.Privacy.Caption));
+  Assert.AreEqual(Ord(TAtlasSignalKind.Info), Ord(FDialog.Privacy.Kind));
+  Open([TAtlasRuleGapCasePart.Strings, TAtlasRuleGapCasePart.Names]);
+  TAtlasDialogSmoke.Realize(FDialog);
+  Assert.AreEqual(TAtlasRuleGapStrings.Fmt(TAtlasRuleGapTextId.CaseKept,
+    [TAtlasRuleGapStrings.Text(TAtlasRuleGapTextId.CaseKeptStrings) + ', ' +
+    TAtlasRuleGapStrings.Text(TAtlasRuleGapTextId.CaseKeptNames)]), string(FDialog.Privacy.Caption));
+  Assert.AreEqual(Ord(TAtlasSignalKind.Warn), Ord(FDialog.Privacy.Kind));
 end;
 
 end.

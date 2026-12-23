@@ -19,6 +19,9 @@ type
     function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
     /// <summary>Wirksamer Schweregrad von ARuleId unter ASettings, Herkunft und Optionen aus ASettings.</summary>
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+    /// <summary>Läuft ARuleId für die Datei ARelativePath (relativ zum Projekt)? Zählt anders als State auch
+    /// "overrides" und die Ausnahmen in den Optionen der Regel.</summary>
+    function RuleOn(const ARuleId: string; const ASettings: TServerSettings; const ARelativePath: string): Boolean;
   end;
 
 implementation

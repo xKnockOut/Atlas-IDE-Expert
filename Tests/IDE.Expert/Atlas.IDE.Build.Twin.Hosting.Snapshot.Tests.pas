@@ -78,6 +78,9 @@ type
     procedure NamesRevisionAndChangedFiles;
     [Test]
     procedure SavedStateCountsNoBuffers;
+    /// <summary>Von einer Datei außerhalb des kopierten Ordners wird der gespeicherte Stand gebaut.</summary>
+    [Test]
+    procedure BufferOutsideTheRootIsNamedNotCounted;
     [Test]
     procedure WithoutAnswerTheRevisionIsUnknown;
   end;
@@ -343,6 +346,22 @@ begin
   Assert.AreEqual(cHash, mPrepared.Revision);
   Assert.AreEqual(1, mPrepared.Changed);
   Assert.AreEqual(0, mPrepared.Unsaved, 'gebaut wird der gespeicherte Stand');
+end;
+
+procedure TAtlasTwinPreparationTests.BufferOutsideTheRootIsNamedNotCounted;
+var
+  mPrepared: TAtlasTwinPrepared;
+begin
+  AddBuffer('Lib/Lib.pas', 'unit Lib; // neu');
+  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  Assert.IsFalse(mPrepared.Note.Contains('Außerhalb'), mPrepared.Note);
+  AddBuffer('X.pas', 'unit X; // neu');
+  FRequest.Buffers[1].FileName := TPath.Combine(TPath.Combine(FBase, 'Fremd'), 'X.pas');
+  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  Assert.AreEqual(1, mPrepared.Unsaved);
+  Assert.AreEqual(1, mPrepared.Changed);
+  Assert.Contains(mPrepared.Note, '1 ungespeichert');
+  Assert.Contains(mPrepared.Note, 'Außerhalb des kopierten Ordners: 1 ungespeicherte Dateien');
 end;
 
 procedure TAtlasTwinPreparationTests.WithoutAnswerTheRevisionIsUnknown;

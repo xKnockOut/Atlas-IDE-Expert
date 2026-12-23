@@ -1,7 +1,9 @@
 ﻿/// <summary>„Seite anpassen“ für die Tafeln: reicht die Quelle an die Layouts der Seite weiter.</summary>
 /// <remarks>
 /// „Seite anpassen“ (#767) für die Tafeln: reicht IAtlasWelcomeArrangeSource an die Layouts der Seite
-/// (Atlas.IDE.Welcome.Shell.Layouts) weiter. Die Composition legt ihn an und gibt ihn der Steuerung mit.</remarks>
+/// (Atlas.IDE.Welcome.Shell.Layouts) weiter. Die Composition legt ihn an und gibt ihn der Steuerung mit.
+/// Das Kontextmenü der Tafel fragt dieselbe Quelle nach den Befehlen eigener Kacheln (IAtlasOwnTileMenu, #3807); sie
+/// kommen aus TAtlasIdeWelcomeLayouts.OwnTiles.</remarks>
 unit Atlas.IDE.Welcome.Shell.Layouts.Arrange;
 
 interface
@@ -9,11 +11,12 @@ interface
 uses
   System.Types,
   Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Shell.Layouts;
 
 type
-  TAtlasIdeWelcomeArrange = class(TInterfacedObject, IAtlasWelcomeArrangeSource)
+  TAtlasIdeWelcomeArrange = class(TInterfacedObject, IAtlasWelcomeArrangeSource, IAtlasOwnTileMenu)
   private
     FLayouts: TAtlasIdeWelcomeLayouts;
     // Hält die Layouts am Leben, solange eine Tafel diese Quelle hält.
@@ -54,6 +57,13 @@ type
     function DeleteLayout: Boolean;
     /// <inheritdoc/>
     procedure ResetLayout;
+    { IAtlasOwnTileMenu }
+    /// <inheritdoc/>
+    function ActionsOf(const AId: string): TAtlasOwnTileActions;
+    /// <inheritdoc/>
+    procedure EditTile(const AId: string);
+    /// <inheritdoc/>
+    procedure RefreshTile(const AId: string);
   end;
 
 implementation
@@ -145,6 +155,31 @@ end;
 procedure TAtlasIdeWelcomeArrange.ResetLayout;
 begin
   FLayouts.ResetLayout;
+end;
+
+function TAtlasIdeWelcomeArrange.ActionsOf(const AId: string): TAtlasOwnTileActions;
+begin
+  Result := [];
+  if FLayouts.OwnTiles <> nil then
+  begin
+    Result := FLayouts.OwnTiles.ActionsOf(AId);
+  end;
+end;
+
+procedure TAtlasIdeWelcomeArrange.EditTile(const AId: string);
+begin
+  if FLayouts.OwnTiles <> nil then
+  begin
+    FLayouts.OwnTiles.EditTile(AId);
+  end;
+end;
+
+procedure TAtlasIdeWelcomeArrange.RefreshTile(const AId: string);
+begin
+  if FLayouts.OwnTiles <> nil then
+  begin
+    FLayouts.OwnTiles.RefreshTile(AId);
+  end;
 end;
 
 end.

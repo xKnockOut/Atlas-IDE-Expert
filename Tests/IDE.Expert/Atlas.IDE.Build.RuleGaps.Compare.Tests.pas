@@ -54,6 +54,10 @@ type
     procedure StopsWithoutProgress;
     [Test]
     procedure ReportsUncheckedOnlyWithoutAnyComparison;
+    /// <summary>Meldungen, die nie zählen (F2063, Folgefehler), nennt der Server weder verglichen noch ungeprüft: Sie
+    /// verdecken nicht, dass nichts verglichen wurde.</summary>
+    [Test]
+    procedure ReportsUncheckedBesideExemptMessages;
     [Test]
     procedure NothingArrivesAfterClose;
   end;
@@ -223,11 +227,23 @@ begin
   Answer('{"skipped":1,"unchecked":1,"next":2,"files":2}');
   Assert.AreEqual(Ord(TAtlasRuleGapState.Unchecked), Ord(FCompare.State));
   Build(['A.pas', 'B.pas']);
-  Answer('{"unchecked":1,"next":2,"files":2}');
+  Answer('{"unchecked":1,"compared":1,"next":2,"files":2}');
   Assert.AreEqual(Ord(TAtlasRuleGapState.Done), Ord(FCompare.State), 'eine Meldung wurde verglichen');
   Build(['A.pas']);
   Answer('{"skipped":1,"next":1,"files":1}');
   Assert.AreEqual(Ord(TAtlasRuleGapState.Done), Ord(FCompare.State), 'nur Bibliotheken: nichts ausgeschaltet');
+end;
+
+procedure TAtlasRuleGapCompareTests.ReportsUncheckedBesideExemptMessages;
+begin
+  Build(['A.pas', 'B.pas', 'C.pas']);
+  Answer('{"unchecked":1,"next":1,"files":3}');
+  Answer('{"unchecked":1,"next":3,"files":3}');
+  Assert.AreEqual(Ord(TAtlasRuleGapState.Unchecked), Ord(FCompare.State), 'eine von dreien zählt nie');
+  Build(['A.pas', 'B.pas', 'C.pas']);
+  Answer('{"unchecked":1,"compared":1,"next":1,"files":3}');
+  Answer('{"unchecked":1,"next":3,"files":3}');
+  Assert.AreEqual(Ord(TAtlasRuleGapState.Done), Ord(FCompare.State), 'im ersten Abschnitt eine verglichen');
 end;
 
 procedure TAtlasRuleGapCompareTests.NothingArrivesAfterClose;
