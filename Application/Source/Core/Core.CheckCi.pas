@@ -12,7 +12,9 @@
 /// Die Packages laufen nacheinander (ein Lauf braucht viel Speicher). Die Änderungen kommen aus Git:
 ///   git rev-parse --show-toplevel                  Wurzel
 ///   git merge-base HEAD &lt;Integrationsbranch&gt;       Vorgabe für --since (origin/main-merging, main-merging, main)
-///   git diff --name-status &lt;Stand&gt;                 geänderte Dateien samt Arbeitsverzeichnis
+///   git rev-parse --verify --quiet &lt;Stand&gt;^{commit}   prüft ein angegebenes --since, bevor es an git diff geht
+///   git diff --name-status --no-renames &lt;Stand&gt; --    geänderte Dateien samt Arbeitsverzeichnis; umbenannte als
+///                                                  gelöscht und neu
 ///   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung geänderter Quelldateien (uses-Klausel)
 /// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
@@ -95,8 +97,10 @@ type
   TCheckCi = class
   public
     /// <summary>Vergleichsstand: ASince, sonst der Abzweig vom ersten vorhandenen Integrationsbranch
-    /// (origin/main-merging, main-merging, main); False, wenn keiner da ist.</summary>
-    class function Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean; static;
+    /// (origin/main-merging, main-merging, main); False, wenn keiner da ist (AError leer) oder Git den angegebenen
+    /// Stand nicht kennt (AError nennt ihn). Ein geprüfter Stand kann git nicht mehr als Option erreichen.</summary>
+    class function Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase, AError: string): Boolean;
+      static;
     /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
     class function PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage; static;
     /// <summary>Ermittelt Änderungen, prüft die betroffenen Packages und nennt die Skripte.</summary>
@@ -114,6 +118,10 @@ type
     /// </summary>
     class function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
       const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean; static;
+    /// <summary>Warum der Aufruf ARun von AExecutable gescheitert ist: stderr, ohne den das fehlende Programm oder das
+    /// Zeitlimit ATimeoutMs; '' ohne bekannten Grund.</summary>
+    class function FailureOf(const ARun: TAtlasVcsRunResult; const AExecutable: string; ATimeoutMs: Cardinal): string;
+      static;
     /// <summary>--check-ci: Bericht nach --format (text, json) auf stdout bzw. in --output; Exit-Code wie
     /// TCheckCiResult.ExitCode, 3 bei anderem Format.</summary>
     class function RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer; static;
@@ -138,7 +146,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
-    NoBase, TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated);
+    NoBase, TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated,
+    UnknownSince, ToolMissing, TimedOut);
 {$SCOPEDENUMS OFF}
 
 const
@@ -164,7 +173,10 @@ const
     (De: '  %s  (nur die Zahlen aus %s)'; En: '  %s  (only the numbers from %s)'),
     (De: '  Zurücksetzen: git checkout %s -- <Dateien>'; En: '  Reset: git checkout %s -- <files>'),
     (De: 'Ergebnis: %d erzeugte Dateien geändert (die CI würde scheitern)';
-    En: 'Result: %d generated files changed (CI would fail)'));
+    En: 'Result: %d generated files changed (CI would fail)'),
+    (De: 'Stand nicht gefunden: %s'; En: 'Revision not found: %s'),
+    (De: '%s nicht gefunden'; En: '%s not found'),
+    (De: '%s lief länger als %d Sekunden und wurde beendet'; En: '%s ran for more than %d seconds and was stopped'));
 
   cBaseCandidates: array[0..2] of string = ('origin/main-merging', 'main-merging', 'main');
 
@@ -292,12 +304,27 @@ begin
   TArray.Sort<TCheckCiFinding>(Result.Findings, TComparer<TCheckCiFinding>.Construct(CompareFindings));
 end;
 
-class function TCheckCi.Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: string): Boolean;
+class function TCheckCi.Base(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase, AError: string):
+  Boolean;
 var
   mCandidate: string;
 begin
-  ABase := ASince;
-  Result := ABase <> '';
+  ABase := '';
+  AError := '';
+  Result := False;
+  if ASince <> '' then
+  begin
+    // Mit „-“ am Anfang läse git den Stand als Option (--output=… überschriebe eine Datei).
+    if ASince.StartsWith('-') or not AGit(ARoot, ['rev-parse', '--verify', '--quiet', ASince + '^{commit}'], ABase) then
+    begin
+      ABase := '';
+      AError := cTexts[TCheckCiText.UnknownSince].Fmt([ASince]);
+      Exit;
+    end;
+    // Der Name aus dem Aufruf bleibt, damit Bericht und Rücksetzhinweis lesbar sind.
+    ABase := ASince;
+    Result := True;
+  end;
   for mCandidate in cBaseCandidates do
   begin
     if Result then
@@ -359,7 +386,7 @@ var
   mIndex: Integer;
 begin
   AChanges := nil;
-  Result := AHost.Git(ARoot, ['diff', '--name-status', ABase], mStatus) and
+  Result := AHost.Git(ARoot, ['diff', '--name-status', '--no-renames', ABase, '--'], mStatus) and
     AHost.Git(ARoot, ['ls-files', '--others', '--exclude-standard'], mUntracked);
   if not Result then
   begin
@@ -469,10 +496,13 @@ begin
     AResult.Error := cTexts[TCheckCiText.NoRepository].Fmt([ARequest.Folder]);
     Exit;
   end;
-  Result := TCheckCi.Base(AHost.Git, ARoot, ARequest.Since, AResult.Since);
+  Result := TCheckCi.Base(AHost.Git, ARoot, ARequest.Since, AResult.Since, AResult.Error);
   if not Result then
   begin
-    AResult.Error := cTexts[TCheckCiText.NoBase].Text;
+    if AResult.Error = '' then
+    begin
+      AResult.Error := cTexts[TCheckCiText.NoBase].Text;
+    end;
     Exit;
   end;
   Result := ChangesOf(AHost, ARoot, AResult.Since, AChanges, AResult.Error) and
@@ -756,7 +786,21 @@ begin
   Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode = 0);
   if not Result then
   begin
-    AOutput := Trim(mRun.ErrorText);
+    AOutput := FailureOf(mRun, AExecutable, ATimeoutMs);
+  end;
+end;
+
+class function TCheckCi.FailureOf(const ARun: TAtlasVcsRunResult; const AExecutable: string;
+  ATimeoutMs: Cardinal): string;
+begin
+  Result := Trim(ARun.ErrorText);
+  if (Result = '') and (ARun.Outcome = TAtlasVcsOutcome.ToolMissing) then
+  begin
+    Result := cTexts[TCheckCiText.ToolMissing].Fmt([AExecutable]);
+  end
+  else if (Result = '') and (ARun.Outcome = TAtlasVcsOutcome.TimedOut) then
+  begin
+    Result := cTexts[TCheckCiText.TimedOut].Fmt([ExtractFileName(AExecutable), Integer(ATimeoutMs div 1000)]);
   end;
 end;
 
@@ -766,7 +810,9 @@ begin
   Result.Git :=
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
-      Result := RunText(ARunner, AGit, ARoot, AArgs, cGitTimeoutMs, AOutput);
+      // Pfade mit Umlauten unverändert (UTF-8) statt in Anführungszeichen mit Oktalfolgen.
+      Result := RunText(ARunner, AGit, ARoot, TArray<string>.Create('-c', 'core.quotepath=off') + AArgs, cGitTimeoutMs,
+        AOutput);
     end;
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
