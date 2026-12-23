@@ -23,7 +23,7 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Contract,
   Atlas.Common.History.TextScan,
-  Atlas.VersionControl.Repository.Contract,
+  Core.GitCall,
   Core.VersionControlChanges,
   Core.Hotspots;
 
@@ -78,7 +78,7 @@ uses
   System.Classes,
   Atlas.Common.History.Commits,
   Atlas.Common.History.TextSearch,
-  Core.GitCall;
+  Atlas.VersionControl.Repository.Contract;
 
 /// <summary>Pfad oder Stand, der für git wie eine Option aussähe.</summary>
 function LooksLikeOption(const AText: string): Boolean;
