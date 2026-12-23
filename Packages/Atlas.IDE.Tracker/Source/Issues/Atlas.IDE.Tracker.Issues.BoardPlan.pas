@@ -246,18 +246,19 @@ begin
   end;
 end;
 
-/// <summary>Grund, warum ACard nicht zu ziehen ist; AChange: Grund ohne „Issue bearbeiten“. Projects v2 hat eigene
-/// Rechte: Das Ziehen ändert dort das Projekt, nicht das Issue.</summary>
-function MoveLock(const ACard: TAtlasBoardCard; const AChange: string): string;
+/// <summary>Grund, warum ACard nicht zu ziehen ist: ohne „Issue bearbeiten“. Bei GitHub öffnet und schließt das Ziehen
+/// nur, das darf jeder am eigenen Issue. Projects v2 hat eigene Rechte: Das Ziehen ändert dort das Projekt, nicht das
+/// Issue.</summary>
+function MoveLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): string;
 begin
-  Result := AChange;
-  if ACard.ItemId <> '' then
+  Result := '';
+  if ACard.ItemId = '' then
   begin
-    Result := '';
+    Result := RightLock(ASource, ACard, TAtlasTrackerRight.UpdateIssue);
   end;
 end;
 
-/// <summary>Sperren von ACard außer dem Ziehen; AChange: Grund ohne „Issue bearbeiten“. „Beginnen“ und
+/// <summary>Sperren von ACard außer dem Ziehen; AChange: Grund, warum sie nicht zuzuweisen ist. „Beginnen“ und
 /// „Prüfen …“ brauchen dasselbe Recht, wenn sie das Issue ändern: Ohne AChange sind sie frei, ohne zu fragen.</summary>
 function ActionLocks(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard;
   const AChange: string): TAtlasBoardCardLock;
@@ -301,13 +302,13 @@ begin
   try
     for mIndex := 0 to High(ACards) do
     begin
-      mChange := RightLock(ASource, ACards[mIndex], TAtlasTrackerRight.UpdateIssue);
+      mChange := RightLock(ASource, ACards[mIndex], TAtlasTrackerRightsPlan.AssignRight(ASource.Target));
       if not mKnown.TryGetValue(mChange, mLock) then
       begin
         mLock := ActionLocks(ASource, ACards[mIndex], mChange);
         mKnown.Add(mChange, mLock);
       end;
-      mLock.Move := MoveLock(ACards[mIndex], mChange);
+      mLock.Move := MoveLock(ASource, ACards[mIndex]);
       Result[mIndex] := mLock;
     end;
   finally

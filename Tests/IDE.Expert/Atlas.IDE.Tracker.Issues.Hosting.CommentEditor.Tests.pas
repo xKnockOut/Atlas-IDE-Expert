@@ -78,6 +78,15 @@ type
     /// Knöpfe, und ruht, solange das Feld gesperrt ist.</summary>
     [Test]
     procedure AudienceStandsInTheBar;
+    /// <summary>Der Entwurf nur für eine Gruppe wählt sie wieder, gleich beim Einsetzen bzw. mit „Übernehmen“;
+    /// „Verwerfen“ nimmt die Wahl zurück.</summary>
+    [Test]
+    [TestCase('leeres Feld', 'False')]
+    [TestCase('vorgefülltes Feld', 'True')]
+    procedure DraftBringsItsGroup(AOffered: Boolean);
+    /// <summary>Gespeichert wird mit der gewählten Gruppe; auch eine Wahl nach dem Tippen speichert neu.</summary>
+    [Test]
+    procedure DraftIsKeptWithTheGroup;
   end;
 
 implementation
@@ -107,13 +116,16 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   /// <summary>Assist mit festen Antworten, sofort im selben Aufruf.</summary>
   TFakeAssist = class(TInterfacedObject, IAtlasCommentAssist)
   public
     Draft: string;
+    /// <summary>Gruppe zum Entwurf; leer = keine.</summary>
+    Group: TAtlasCommentGroup;
     Saved: TArray<string>;
     Deleted: Integer;
     Cancelled: Integer;
@@ -125,7 +137,8 @@ type
     procedure Values(const ADone: TAtlasCommentValuesDone);
     procedure Cancel;
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
-    procedure SaveDraft(const AText: string);
+    function DraftGroup: TAtlasCommentGroup;
+    procedure SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
     procedure DeleteDraft;
   end;
 
@@ -177,8 +190,14 @@ begin
   Result := Draft <> '';
 end;
 
-procedure TFakeAssist.SaveDraft(const AText: string);
+function TFakeAssist.DraftGroup: TAtlasCommentGroup;
 begin
+  Result := Group;
+end;
+
+procedure TFakeAssist.SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
+begin
+  Group := AGroup;
   Saved := Saved + [AText];
   Draft := AText;
 end;
@@ -762,6 +781,79 @@ begin
     Assert.IsFalse(mEditor.Parts.Audience.Visible);
   finally
     mHost.Free;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.DraftBringsItsGroup(AOffered: Boolean);
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mAssist: TFakeAssist;
+  mRef: IAtlasCommentAssist;
+  mChoice: IAtlasAudienceChoice;
+begin
+  mAssist := TFakeAssist.Create;
+  mRef := mAssist;
+  mChoice := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
+  mHost := TForm.CreateNew(nil);
+  try
+    mAssist.Draft := 'nur für uns';
+    mAssist.Group := TAtlasCommentGroup.Create('3-2', 'Team B');
+    mEditor := NewEditor(mHost);
+    if AOffered then
+    begin
+      mEditor.SetText('Erledigt in x.');
+    end;
+    mEditor.Bind(mRef);
+    mEditor.BindAudience(mChoice);
+    if AOffered then
+    begin
+      Assert.IsFalse(mChoice.Audience.Limited, 'nur angeboten');
+      mEditor.Parts.DraftButton.Click;
+    end;
+    Assert.AreEqual('nur für uns', mEditor.Memo.Text);
+    Assert.AreEqual('Team B', mEditor.Parts.Audience.Audience.Group.Name);
+    if not AOffered then
+    begin
+      mEditor.Parts.DraftButton.Click;
+      Assert.AreEqual('', mEditor.Memo.Text);
+      Assert.IsFalse(mChoice.Audience.Limited, 'verworfen');
+    end;
+  finally
+    mHost.Free;
+    mRef := nil;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.DraftIsKeptWithTheGroup;
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mAssist: TFakeAssist;
+  mRef: IAtlasCommentAssist;
+  mChoice: IAtlasAudienceChoice;
+begin
+  mAssist := TFakeAssist.Create;
+  mRef := mAssist;
+  mChoice := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
+  mChoice.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+  mHost := TForm.CreateNew(nil);
+  try
+    mEditor := NewEditor(mHost);
+    mEditor.Bind(mRef);
+    mEditor.BindAudience(mChoice);
+    mEditor.Memo.Text := 'nur für uns';
+    mEditor.Draft.Keep;
+    Assert.AreEqual('', mAssist.Group.Name, 'für alle');
+    mEditor.Parts.Audience.Choice := 1;
+    mEditor.Parts.Audience.OnChange(mEditor.Parts.Audience);
+    Assert.IsTrue(mEditor.Draft.Waiting, 'die Wahl speichert den Entwurf neu');
+    mEditor.Unbind;
+    Assert.AreEqual('3-2', mAssist.Group.Id);
+    Assert.AreEqual('nur für uns', mAssist.Draft);
+  finally
+    mHost.Free;
+    mRef := nil;
   end;
 end;
 

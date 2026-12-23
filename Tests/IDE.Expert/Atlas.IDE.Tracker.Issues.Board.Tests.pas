@@ -138,6 +138,9 @@ type
     procedure LoadBoardWithoutProjectScopeFallsBack;
     [Test]
     procedure MoveInProjectSetsOption;
+    /// <summary>#2436: Scheitert das Verschieben nach dem Kommentar, sagt das Ergebnis, dass er schon steht.</summary>
+    [Test]
+    procedure FailedMoveTellsWrittenComment;
     /// <summary>Ohne Projekt: Kommentar zuerst, dann PATCH state.</summary>
     [Test]
     procedure MoveWithoutProjectClosesIssue;
@@ -1242,6 +1245,39 @@ begin
   Assert.IsFalse(mResult.Succeeded);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mResult.Error);
   Assert.IsTrue(Pos('read:project', mResult.Message) > 0);
+end;
+
+procedure TAtlasGitHubBoardTests.FailedMoveTellsWrittenComment;
+var
+  mTransport: TFakeBoardTransport;
+  mKeep: IAtlasCiTransport;
+  mBoards: IAtlasTrackerBoards;
+  mSnapshot: TAtlasBoardSnapshot;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mSnapshot := TAtlasBoardSnapshot.Empty;
+  mSnapshot.Kind := TAtlasBoardKind.Repository;
+  mSnapshot.Columns := [TAtlasBoardColumn.Create('open', TArray<string>.Create('open'), '', False),
+    TAtlasBoardColumn.Create('closed', TArray<string>.Create('closed'), '', True)];
+  mSnapshot.Cards := [Card('#753', 'open', nil)];
+  mTransport := TFakeBoardTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('https://api.github.com/repos/beispiel/atlas/issues/753/comments', '', 201, '{}');
+  mTransport.Answer('https://api.github.com/repos/beispiel/atlas/issues/753', '', 403, '{"message": "Forbidden"}');
+  mBoards := TAtlasGitHubBoards.Create;
+  mResult := mBoards.MoveCard(TAtlasBoardMove.Create(GitHubTarget, mKeep, mSnapshot.Cards[0], 1, 'Fertig', 15000),
+    mSnapshot);
+  Assert.AreEqual(403, mResult.Status);
+  Assert.IsTrue(mResult.CommentWritten);
+  mResult := mBoards.MoveCard(TAtlasBoardMove.Create(GitHubTarget, mKeep, mSnapshot.Cards[0], 1, '', 15000), mSnapshot);
+  Assert.IsFalse(mResult.Succeeded);
+  Assert.IsFalse(mResult.CommentWritten, 'ohne Kommentar');
+  // Eine Karte aus einem anderen Repository bekommt keinen Kommentar.
+  mSnapshot.Cards[0].Key := 'andere/lib#7';
+  mResult := mBoards.MoveCard(TAtlasBoardMove.Create(GitHubTarget, mKeep, mSnapshot.Cards[0], 1, 'Fertig', 15000),
+    mSnapshot);
+  Assert.IsFalse(mResult.Succeeded);
+  Assert.IsFalse(mResult.CommentWritten, 'anderes Repository');
 end;
 
 procedure TAtlasGitHubBoardTests.MoveWithoutProjectClosesIssue;

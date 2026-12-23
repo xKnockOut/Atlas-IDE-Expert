@@ -74,6 +74,10 @@ type
     procedure GitHubApplyAgainstFakeTransport;
     [Test]
     procedure GitHubForbiddenStopsBeforeChange;
+    /// <summary>#2436: Steht der Kommentar schon und scheitert danach die Änderung, sagt das Ergebnis es; ein zweiter
+    /// Versuch schreibt ihn sonst doppelt.</summary>
+    [Test]
+    procedure GitHubTellsWrittenComment;
     [Test]
     procedure GitHubValues;
     [Test]
@@ -758,6 +762,31 @@ begin
   mResult := mWriter.Apply(GitHubTarget, mKeep, '#8', mChange, 5000);
   Assert.AreEqual(Ord(TAtlasCiFetchError.NotFound), Ord(mResult.Error));
   Assert.AreEqual(404, mResult.Status);
+end;
+
+procedure TAtlasTrackerWriterTests.GitHubTellsWrittenComment;
+const
+  cIssue = 'https://api.github.com/repos/beispiel/atlas/issues/7';
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mWriter: IAtlasTrackerWriter;
+  mChange: TAtlasTrackerWrite;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mWriter := TAtlasGitHubTracker.Create;
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('POST', cIssue + '/comments', 201, '{"id":1}');
+  mTransport.Answer('GET', cIssue, 200, '{"number":7,"labels":[],"assignees":[]}');
+  mTransport.Answer('PATCH', cIssue, 422, '{"message":"Validation Failed"}');
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.State := 'Zur Prüfung';
+  Assert.IsFalse(mWriter.Apply(GitHubTarget, mKeep, '#7', mChange, 5000).CommentWritten, 'ohne Kommentar');
+  mChange.Comment := 'Bitte ansehen';
+  mResult := mWriter.Apply(GitHubTarget, mKeep, '#7', mChange, 5000);
+  Assert.AreEqual(422, mResult.Status);
+  Assert.IsTrue(mResult.CommentWritten);
 end;
 
 procedure TAtlasTrackerWriterTests.GitHubValues;

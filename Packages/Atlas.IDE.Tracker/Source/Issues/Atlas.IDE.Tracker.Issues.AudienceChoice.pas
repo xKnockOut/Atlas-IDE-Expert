@@ -35,8 +35,12 @@ type
     FChosen: TAtlasCommentGroup;
     /// <summary>Der Benutzer hat gewählt; sonst gilt FDefault.</summary>
     FPicked: Boolean;
-    /// <summary>Die Wahl gilt nur noch für den Text, der beim Schließen im Feld stand (Hold).</summary>
+    /// <summary>Die Wahl gilt nur für den Text im Feld (Hold, HoldGroup).</summary>
     FHeld: Boolean;
+    /// <summary>FChosen und FPicked, wie sie nach Release wieder gelten.</summary>
+    FPrior: TAtlasCommentGroup;
+    /// <summary>Nach Release gilt FPrior; sonst die Vorgabe.</summary>
+    FPriorPicked: Boolean;
     /// <summary>Liest die Gruppen; nil = keine zu lesen.</summary>
     FRead: TAtlasCommentGroupsRead;
     /// <summary>Eine Abfrage mit dem jetzigen Zugang läuft.</summary>
@@ -88,6 +92,8 @@ type
     procedure Reset;
     /// <inheritdoc/>
     procedure Hold;
+    /// <inheritdoc/>
+    procedure HoldGroup(const AGroup: TAtlasCommentGroup);
     /// <inheritdoc/>
     procedure Release;
     /// <inheritdoc/>
@@ -333,13 +339,35 @@ end;
 procedure TAtlasAudienceChoice.Hold;
 begin
   FHeld := True;
+  FPriorPicked := False;
+end;
+
+procedure TAtlasAudienceChoice.HoldGroup(const AGroup: TAtlasCommentGroup);
+begin
+  if AGroup.IsEmpty then
+  begin
+    Exit;
+  end;
+  if not FHeld then
+  begin
+    FPrior := FChosen;
+    FPriorPicked := FPicked;
+  end;
+  FChosen := AGroup;
+  FPicked := True;
+  FHeld := True;
+  Offer(TArray<TAtlasCommentGroup>.Create(AGroup));
 end;
 
 procedure TAtlasAudienceChoice.Release;
 begin
   if FHeld then
   begin
-    Reset;
+    FChosen := FPrior;
+    FPicked := FPriorPicked;
+    FHeld := False;
+    FDefault := TAtlasCommentGroup.Create('', FDefaultOf());
+    Changed;
   end;
 end;
 
