@@ -215,9 +215,12 @@ const
     'procedure NurBunt;'#13#10'begin'#13#10'end;'#13#10'{$ELSE}'#13#10'procedure NurGrau;'#13#10'begin'#13#10 +
     'end;'#13#10'{$ENDIF}'#13#10'end.'#13#10;
 begin
+  // Ein neuer Ordner: Der Index-Cache des laufenden erkennt eine Änderung nur am Zeitstempel.
+  FreeAndNil(FProject);
+  FProject := TTestMcpProject.Create;
   FProject.WriteFile('Defs.inc', '{$DEFINE BUNT}'#13#10);
   FProject.WriteFile('Farben.pas', cUnit);
-  FProject.Restart;
+  FProject.Start;
   Assert.Contains(FProject.Text('check_changes', ChangeArguments('Farben.pas', cUnit, '')),
     'Keine geänderten Deklarationen');
 end;
@@ -391,7 +394,7 @@ const
 begin
   Assert.DoesNotContain(Changes(cUnit), 'Projekte werden geladen');
   FBench.Workspace.Pending := 'Projekte werden geladen';
-  Assert.StartsWith('Projekte werden geladen', Changes(cUnit));
+  Assert.StartsWith('Hinweis: Projekte werden geladen', Changes(cUnit));
 end;
 
 procedure TMcpCheckChangesBenchTests.ComparesLargeUnitQuickly;
