@@ -56,6 +56,9 @@ type
     procedure ReraiseVariants;
     [Test]
     procedure ReraiseSilentCases;
+    /// <summary>Eine beendete anonyme Methode vor dem raise E macht den Handler nicht still.</summary>
+    [Test]
+    procedure ReraiseAfterAnonymousMethod;
     [Test]
     procedure ReraiseOffAndExclude;
     [Test]
@@ -94,8 +97,29 @@ type
     procedure NoDoubleFindingWithGenericException;
     [Test]
     procedure NestedHandlers;
+    /// <summary>Nur ein raise in der anonymen Methode selbst läuft später; hinter ihrem end läuft es im Handler.
+    /// </summary>
+    [Test]
+    procedure FinishedAnonymousMethodReports;
+    /// <summary>In der anonymen Methode bleibt es still: auch hinter ihrer eigenen lokalen Routine, einem
+    /// Verfahrenstyp als Variable und in einer zweiten anonymen Methode.</summary>
+    [Test]
+    procedure RaiseInAnonymousMethodIsSilent;
+    /// <summary>Text, der beim Tippen mitten im Handler endet: Die Regeln lesen nicht hinter das letzte Token.
+    /// </summary>
+    [Test]
+    [TestCase('Name am Ende', 'raise EMy.Create(E.Message); E')]
+    [TestCase('Name in Klammern am Ende', 'raise EMy.Create(E')]
+    [TestCase('Punkt am Ende', 'raise EMy.Create(E.')]
+    [TestCase('Punkt und Kommentar', 'raise EMy.Create(E. // Rest')]
+    [TestCase('Handlertyp mit Punkt und Kommentar', 'raise EMy.Create(E.Message); on F: System. // Rest')]
+    procedure TextEndsInHandler(const AStatements: string);
     [Test]
     procedure OffAndExclude;
+    /// <summary>Viele raise ohne einen Handler in der Datei: Die Handlerliste wird nur einmal gelesen.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyRaisesWithoutHandler;
   end;
 
 implementation
@@ -114,6 +138,9 @@ uses
   Rules.Builtin.Exceptions.CatchAllWithoutRaise,
   Rules.Builtin.Exceptions.Rewrapped,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
   Rules.Builtin.Exceptions.Shared;
@@ -489,6 +516,13 @@ begin
     '  raise E;'));
 end;
 
+procedure TExceptionRulesTests.ReraiseAfterAnonymousMethod;
+begin
+  Assert.AreEqual(1, TRuleAssert.FindingCount(TReraiseExceptionObjectRule.Create,
+    Handler('    on E: EDatenbank do'#10'    begin'#10'      TThread.Synchronize(nil, procedure begin Anzeigen; end);'#10 +
+    '      raise E;'#10'    end;'#10)));
+end;
+
 procedure TExceptionRulesTests.ReraiseOffAndExclude;
 var
   mSource: string;
@@ -756,6 +790,98 @@ begin
     '      except'#10'        raise EConfigError.Create(E.Message);'#10'      end;'#10));
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.Contains(mFindings[0].Message, '(EFOpenError)');
+end;
+
+procedure TExceptionRewrappedTests.FinishedAnonymousMethodReports;
+const
+  cBefore: array[0..3] of string = (
+    'TThread.Synchronize(nil, procedure begin Anzeigen; end);',
+    'Ausfuehren(function: Integer var X: Integer; begin if A then begin X := 1; end; Result := X; end);',
+    'Ausfuehren(procedure procedure Innen; begin Anzeigen; end; begin Innen; end, procedure begin end);',
+    'Ausfuehren(procedure var F: procedure; begin try F; except case A of 1: F; end; end; end);');
+var
+  mBefore: string;
+begin
+  for mBefore in cBefore do
+  begin
+    Assert.AreEqual(1, Integer(Length(Rewrapped(Handler('    on E: EConvertError do'#10'    begin'#10'      ' + mBefore +
+      #10'      raise EImport.Create(E.Message);'#10'    end;'#10)))), mBefore);
+  end;
+end;
+
+procedure TExceptionRewrappedTests.RaiseInAnonymousMethodIsSilent;
+const
+  cMethods: array[0..3] of string = (
+    'procedure begin Anzeigen; raise EImport.Create(E.Message); end',
+    'procedure procedure Innen; begin Anzeigen; end; begin Innen; raise EImport.Create(E.Message); end',
+    'procedure var F: procedure; begin F; raise EImport.Create(E.Message); end',
+    'procedure begin Anzeigen; end, procedure begin raise EImport.Create(E.Message); end');
+var
+  mMethod: string;
+begin
+  for mMethod in cMethods do
+  begin
+    Assert.AreEqual(0, Integer(Length(Rewrapped(Handler('    on E: EConvertError do'#10'      Spaeter(' + mMethod +
+      ');'#10)))), mMethod);
+  end;
+end;
+
+procedure TExceptionRewrappedTests.TextEndsInHandler(const AStatements: string);
+var
+  mTree: TSyntaxTree;
+  mTokens: TTokens;
+  mHandler: THandler;
+  mIndex, mClass, mRaises: Integer;
+begin
+  // Direkt gefragt: Die Regel-Engine finge eine Bereichsverletzung still ab.
+  mTree := TSyntaxTreeCache.Parse('unit U;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  try'#10 +
+    '    Laden;'#10'  except'#10'    on E: Exception do'#10'    begin'#10'      ' + AStatements);
+  try
+    mTokens := mTree.Tokens;
+    mRaises := 0;
+    for mIndex := 0 to High(mTokens) do
+    begin
+      if mTokens[mIndex].IsKeyword('raise') then
+      begin
+        Inc(mRaises);
+        RewrappedRaise(mTokens, Handlers(mTokens), mIndex, mHandler, mClass);
+      end;
+    end;
+    Assert.AreEqual(1, mRaises);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TExceptionRewrappedTests.ManyRaisesWithoutHandler;
+const
+  cBudgetMs = 1000;
+  cRoutines = 2000;
+var
+  mBuilder: TStringBuilder;
+  mText: string;
+  mIndex: Integer;
+  mBench: TTestBenchmark;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mBuilder.Append('unit U;'#10'interface'#10'implementation'#10);
+    for mIndex := 1 to cRoutines do
+    begin
+      mBuilder.Append('procedure P' + IntToStr(mIndex) + ';'#10'begin'#10'  if A > 1 then'#10 +
+        '    raise EFehler.Create(B);'#10'end;'#10);
+    end;
+    mBuilder.Append('end.');
+    mText := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+  mBench := TTestBenchmark.Measure(cBudgetMs, 3,
+    procedure
+    begin
+      Rewrapped(mText);
+    end);
+  Assert.IsTrue(mBench.Within(cBudgetMs), mBench.Describe(Format('%d raise ohne Handler', [cRoutines]), cBudgetMs));
 end;
 
 procedure TExceptionRewrappedTests.OffAndExclude;
