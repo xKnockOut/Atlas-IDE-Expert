@@ -1478,7 +1478,7 @@ begin
     Assert.StartsWith('Der Kommentar steht schon, der Rest nicht.', mDialog.Parts.Note.Caption);
     // Ein später fehlendes Recht sperrt nur, was noch offen ist.
     mDialog.SetLocks(LockComment(cReason));
-    Assert.IsFalse(mDialog.Parts.CommentLabel.Caption.Contains('🔒'));
+    Assert.IsFalse(string(mDialog.Parts.CommentLabel.Caption).Contains('🔒'));
     mDialog.Parts.Assignee.Value := 'anna';
     mDialog.Parts.Send.Click;
     Assert.IsTrue(mProgress.CommentWritten);
