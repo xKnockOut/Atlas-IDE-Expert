@@ -200,6 +200,9 @@ type
     function StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
     function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Wie FocusOn zum Beginnen eines eben angelegten Issues; ADialogProject: Projekt des Dialogs „Issue
+    /// anlegen“ (TAtlasMyIssuesPlan.StartProject), '' ohne.</summary>
+    function FocusToStart(const ATarget: TAtlasTrackerTarget; const ADialogProject: string): Boolean;
     /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
     function ActiveKeyOf(const AProject: string): string;
     /// <summary>Art der Versionsverwaltung für AProject: in eigenen Arbeitskopien (#1926) deren, sonst aus der
@@ -694,10 +697,19 @@ begin
 end;
 
 function TAtlasIdeIssuesSelection.FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := FocusToStart(ATarget, '');
+end;
+
+function TAtlasIdeIssuesSelection.FocusToStart(const ATarget: TAtlasTrackerTarget;
+  const ADialogProject: string): Boolean;
 var
+  mProjects: TArray<string>;
+  mTargets: TArray<TAtlasTrackerTarget>;
   mProject: string;
 begin
-  mProject := ProjectOf(ATarget);
+  mProjects := ShownTargets(Self, mTargets);
+  mProject := TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, ATarget, ADialogProject);
   Result := mProject <> '';
   if Result then
   begin
@@ -760,7 +772,6 @@ end;
 procedure TAtlasIdeIssuesSelection.AddChoices(var AView: TAtlasIssuesView);
 var
   mChoices: TArray<TAtlasTrackerChoice>;
-  mIndex: Integer;
 begin
   AView.ProjectPicker := TAtlasSettings.Current.IssuesProjectPicker;
   AView.AllProjects := TAtlasSettings.Current.IssuesAllProjects;
@@ -769,20 +780,8 @@ begin
   AView.ProjectChoices := mChoices;
   AView.ProjectKey := ChosenKey;
   AView.AutomaticName := FOwner.ProjectName(AutomaticProject);
-  // Fest gewählt: Titel „Meine Issues · <Verbindung · Projekt>“.
-  mIndex := TAtlasTrackerProjects.IndexOfChoice(mChoices, AView.ProjectKey);
-  if mIndex >= 0 then
-  begin
-    AView.ProjectName := mChoices[mIndex].Caption;
-  end
-  else if AView.ProjectKey = TAtlasTrackerProjects.cAllKey then
-  begin
-    AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectAll);
-  end
-  else if AView.ProjectKey = TAtlasTrackerProjects.cTogetherKey then
-  begin
-    AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectTogether);
-  end;
+  // Fest gewählt: Titel „Meine Issues · <Verbindung · Projekt>“ (die Kachel fragt dasselbe, TAtlasIdeIssuesTitle).
+  AView.ProjectName := TAtlasMyIssuesPlan.ChosenName(mChoices, AView.ProjectKey, AView.ProjectName);
 end;
 
 function TAtlasIdeIssuesSelection.ExtraOf(const AProject: string): string;

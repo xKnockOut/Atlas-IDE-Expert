@@ -9,6 +9,7 @@
 /// - das Projekt einer Zeile, für „Beginnen“, Vorschau und Statusfeld;
 /// - was nur für ein Projekt gilt (laufende Abfrage, Filter der Sprint-Kachel);
 /// - welche Zeilen ohne Recht im Tracker gesperrt sind (#2437), nach dem Recht im Projekt der Zeile;
+/// - Name und Punkt im Titel (#1271) nach der Wahl der Klappliste, für Kachel und Ansicht gleich;
 /// - was eine Aktion an einer Zeile auslöst („Prüfen“, „Weiterarbeiten“, wieder geöffnete Issues).</remarks>
 unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
@@ -63,6 +64,9 @@ type
   /// <summary>Tracker des Projekts AProject.</summary>
   TAtlasIssuesRowTrackerOf = reference to function(const AProject: string): TAtlasIssuesRowTracker;
 
+  /// <summary>Kennungen mit neuen Änderungen im Projekt AProject.</summary>
+  TAtlasIssuesUnseenOf = reference to function(const AProject: string): TArray<string>;
+
   TAtlasMyIssuesPlan = class
   public
     /// <summary>Abfragen aus AQueries, die es (nach Name) auch in AOther gibt.</summary>
@@ -87,9 +91,14 @@ type
       out AProject: string): Boolean; static;
     /// <summary>Erstes Projekt aus AProjects, dessen Tracker (gleicher Index in ATargets) ATarget ist: gleiche
     /// Verbindung und gleiches Tracker-Projekt, die Abfrage zählt nicht. Sonst das erste mit dieser Verbindung ohne
-    /// eigenes Tracker-Projekt (ganzes YouTrack); '' ohne.</summary>
+    /// eigenes Tracker-Projekt (ganzes YouTrack; nicht bei GitHub: „#12“ gilt je Repository); '' ohne.</summary>
     class function ProjectOfTracker(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
       const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Projekt aus AProjects, in dem ein Issue des Trackers ATarget beginnt: das zum Tracker (wie
+    /// ProjectOfTracker), sonst ADialogProject, wenn „Issue anlegen“ dort offen war und nur in ein anderes
+    /// Tracker-Projekt desselben Servers angelegt hat (nicht bei GitHub); '' = keines, dann nicht beginnen.</summary>
+    class function StartProject(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
+      const ATarget: TAtlasTrackerTarget; const ADialogProject: string): string; static;
     /// <summary>Gilt ein Stand für AOwner (gesetzt) im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
     class function SameProject(const AOwner, AProject: string): Boolean; static;
     /// <summary>Filter der Sprint-Kachel (ACaption, gesetzt in AFilterProject) für AProject?</summary>
@@ -103,6 +112,16 @@ type
     /// <summary>Issue AKey (ohne Groß-/Kleinschreibung) aus AItems, die Kennung wie gefragt; steht es nicht darin,
     /// nur mit Kennung.</summary>
     class function ItemOf(const AItems: TArray<TAtlasTrackerIssue>; const AKey: string): TAtlasTrackerIssue; static;
+    /// <summary>Projekt im Titel zur Wahl AKey der Klappliste AChoices: „Verbindung · Projekt“ der gewählten Zeile,
+    /// „Alle Tracker-Projekte“ bzw. „Alle zusammen“; automatisch (und ohne passende Zeile) AProjectName.</summary>
+    class function ChosenName(const AChoices: TArray<TAtlasTrackerChoice>; const AKey, AProjectName: string): string;
+      static;
+    /// <summary>Punkt im Titel: Hat eines der gezeigten Projekte AProjects neue Änderungen?</summary>
+    class function AnyUnseen(const AProjects: TArray<string>; const AUnseenOf: TAtlasIssuesUnseenOf): Boolean; static;
+    /// <summary>Titel der Kachel aus der Wahl AChoices, AKey, AProjectName (ChosenName) und den gezeigten Projekten
+    /// AProjects (AnyUnseen).</summary>
+    class function Title(const AChoices: TArray<TAtlasTrackerChoice>; const AKey, AProjectName: string;
+      const AProjects: TArray<string>; const AUnseenOf: TAtlasIssuesUnseenOf): string; static;
   end;
 
 implementation
@@ -114,8 +133,10 @@ uses
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesMerge,
+  Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.YouTrackQueryText;
 
 const
@@ -540,6 +561,44 @@ begin
   end;
 end;
 
+/// <summary>Index des ersten Trackers aus ATargets mit der Verbindung AConnection (ConnectionId) und dem
+/// Tracker-Projekt AProject; -1 ohne.</summary>
+function IndexOfTracker(const ATargets: TArray<TAtlasTrackerTarget>; const AConnection, AProject: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(ATargets) do
+  begin
+    if SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), AConnection) and
+      SameText(ATargets[mIndex].Project, AProject) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.StartProject(const AProjects: TArray<string>;
+  const ATargets: TArray<TAtlasTrackerTarget>; const ATarget: TAtlasTrackerTarget;
+  const ADialogProject: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := ProjectOfTracker(AProjects, ATargets, ATarget);
+  if (Result <> '') or (ADialogProject = '') or SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(AProjects) do
+  begin
+    if SameText(AProjects[mIndex], ADialogProject) and
+      SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), TAtlasTrackerNotify.ConnectionId(ATarget)) then
+    begin
+      Exit(AProjects[mIndex]);
+    end;
+  end;
+end;
+
 class function TAtlasMyIssuesPlan.ProjectOfTracker(const AProjects: TArray<string>;
   const ATargets: TArray<TAtlasTrackerTarget>; const ATarget: TAtlasTrackerTarget): string;
 var
@@ -552,20 +611,14 @@ begin
   begin
     Exit;
   end;
-  for mIndex := 0 to High(AProjects) do
+  mIndex := IndexOfTracker(ATargets, mConnection, ATarget.Project);
+  if (mIndex < 0) and not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
   begin
-    if not SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), mConnection) then
-    begin
-      Continue;
-    end;
-    if SameText(ATargets[mIndex].Project, ATarget.Project) then
-    begin
-      Exit(AProjects[mIndex]);
-    end;
-    if (Result = '') and (ATargets[mIndex].Project = '') then
-    begin
-      Result := AProjects[mIndex];
-    end;
+    mIndex := IndexOfTracker(ATargets, mConnection, '');
+  end;
+  if mIndex >= 0 then
+  begin
+    Result := AProjects[mIndex];
   end;
 end;
 
@@ -660,6 +713,48 @@ begin
     end;
   end;
   Result.Key := AKey;
+end;
+
+class function TAtlasMyIssuesPlan.ChosenName(const AChoices: TArray<TAtlasTrackerChoice>; const AKey,
+  AProjectName: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AProjectName;
+  mIndex := TAtlasTrackerProjects.IndexOfChoice(AChoices, AKey);
+  if mIndex >= 0 then
+  begin
+    Result := AChoices[mIndex].Caption;
+  end
+  else if AKey = TAtlasTrackerProjects.cAllKey then
+  begin
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectAll);
+  end
+  else if AKey = TAtlasTrackerProjects.cTogetherKey then
+  begin
+    Result := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectTogether);
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.AnyUnseen(const AProjects: TArray<string>;
+  const AUnseenOf: TAtlasIssuesUnseenOf): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  mIndex := 0;
+  while not Result and (mIndex <= High(AProjects)) do
+  begin
+    Result := Length(AUnseenOf(AProjects[mIndex])) > 0;
+    Inc(mIndex);
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.Title(const AChoices: TArray<TAtlasTrackerChoice>; const AKey, AProjectName: string;
+  const AProjects: TArray<string>; const AUnseenOf: TAtlasIssuesUnseenOf): string;
+begin
+  Result := TAtlasMyIssuesMessages.TitleText(ChosenName(AChoices, AKey, AProjectName),
+    AnyUnseen(AProjects, AUnseenOf));
 end;
 
 end.
