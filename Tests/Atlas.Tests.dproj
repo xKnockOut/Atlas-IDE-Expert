@@ -5962,6 +5962,7 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Blocks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Reach.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.BreakingChange.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.SearchDuration.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.TemporaryWorktree.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.TemporaryWorktree.Regressions.Tests.pas"/>

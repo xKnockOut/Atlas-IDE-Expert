@@ -5943,6 +5943,7 @@ uses
   Core.BreakingChange.Blocks.Tests in 'Application\Core\Core.BreakingChange.Blocks.Tests.pas',
   Core.BreakingChange.Reach.Tests in 'Application\Core\Core.BreakingChange.Reach.Tests.pas',
   Core.BreakingChange.Tests in 'Application\Core\Core.BreakingChange.Tests.pas',
+  Core.BreakingChange.Regressions.Tests in 'Application\Core\Core.BreakingChange.Regressions.Tests.pas',
   Core.SearchDuration.Tests in 'Application\Core\Core.SearchDuration.Tests.pas',
   Core.TemporaryWorktree.Tests in 'Application\Core\Core.TemporaryWorktree.Tests.pas',
   Core.TemporaryWorktree.Regressions.Tests in 'Application\Core\Core.TemporaryWorktree.Regressions.Tests.pas',

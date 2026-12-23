@@ -1421,6 +1421,7 @@ Core.ProjectInstallation.Tests
 Core.BreakingChange.Blocks.Tests
 Core.BreakingChange.Reach.Tests
 Core.BreakingChange.Tests
+Core.BreakingChange.Regressions.Tests
 Core.SearchDuration.Tests
 Core.TemporaryWorktree.Tests
 Core.TemporaryWorktree.Regressions.Tests

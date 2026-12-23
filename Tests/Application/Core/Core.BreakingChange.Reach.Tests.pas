@@ -9,7 +9,8 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Core.BreakingChange.Blocks;
+  Core.BreakingChange.Blocks,
+  Core.BreakingChange.Reach;
 
 type
   /// <summary>Tests der Klasse TBreakingChangeReach.</summary>
@@ -22,6 +23,10 @@ type
     FResolver: TNameResolver;
     /// <summary>Wie oft die Vorauswahl noch nach dem Abbruchwunsch fragen darf, bis er kommt; negativ = nie.</summary>
     FAsksLeft: Integer;
+    /// <summary>Millisekunden, die jeder Blick auf die Uhr weiter ist.</summary>
+    FTickMs: Int64;
+    /// <summary>Quellen aus dem Index mit der Uhr FTickMs.</summary>
+    function Sources: TBreakingChangeReachSources;
     /// <summary>Vorauswahl der Datei APath, in der sich die Zeile ALine (0-basiert) änderte; '' = scheidet aus.
     /// </summary>
     function Reached(const APath: string; ALine: Integer): string;
@@ -49,6 +54,10 @@ type
     [TestCase('vorher', '0')]
     [TestCase('mittendrin', '1')]
     procedure CancelEndsPreselection(AAsks: Integer);
+    /// <summary>Alle Dateien teilen sich ein Zeitlimit: Ist es verbraucht, bleiben die übrigen ungeprüft Kandidaten,
+    /// auch die, die sonst ausschieden.</summary>
+    [Test]
+    procedure ExhaustedTimeKeepsRemainingFiles;
   end;
 
 implementation
@@ -61,8 +70,7 @@ uses
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.References,
   Atlas.Common.Testing.AffectedTests.Types,
-  Core.AffectedTests,
-  Core.BreakingChange.Reach;
+  Core.AffectedTests;
 
 const
   /// <summary>Wurzel des Repositorys.</summary>
@@ -119,6 +127,7 @@ var
   mText: string;
 begin
   FAsksLeft := -1;
+  FTickMs := 0;
   FIndex := TSymbolIndex.Create;
   for mPath in TArray<string>.Create(cCashPath, cStorePath, cTestPath) do
   begin
@@ -134,18 +143,24 @@ begin
   FIndex := nil;
 end;
 
-function TBreakingChangeReachTests.Found(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock):
-  string;
+function TBreakingChangeReachTests.Sources: TBreakingChangeReachSources;
 var
-  mSources: TBreakingChangeReachSources;
   mRead: TReferenceReadText;
+  mNow: Int64;
 begin
   mRead := ReadUnit;
-  mSources := Default(TBreakingChangeReachSources);
-  mSources.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead);
-  mSources.Request.Files := [FullName(cCashPath), FullName(cStorePath), FullName(cTestPath)];
-  mSources.Request.Options := TImpactOptions.Default;
-  mSources.Cancelled :=
+  mNow := 0;
+  Result := Default(TBreakingChangeReachSources);
+  Result.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead);
+  Result.Request.Files := [FullName(cCashPath), FullName(cStorePath), FullName(cTestPath)];
+  Result.Request.Options := TImpactOptions.Default;
+  Result.Clock :=
+    function: Int64
+    begin
+      Result := mNow;
+      Inc(mNow, FTickMs);
+    end;
+  Result.Cancelled :=
     function: Boolean
     begin
       Result := FAsksLeft = 0;
@@ -154,23 +169,32 @@ begin
         Dec(FAsksLeft);
       end;
     end;
-  Result := string.Join(';', TBreakingChangeReach.Find(mSources, cRoot, [AFile], [ABlock], [cTestName]));
+end;
+
+function TBreakingChangeReachTests.Found(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock):
+  string;
+begin
+  Result := string.Join(';', TBreakingChangeReach.Find(Sources, cRoot, [AFile], [ABlock], [cTestName]));
+end;
+
+/// <summary>Datei APath mit einer geänderten Zeile.</summary>
+function ChangedFile(const APath: string): TBreakingChangeFile;
+begin
+  Result := Default(TBreakingChangeFile);
+  Result.Path := APath;
+  Result.OldLines := ['alt'];
+  Result.NewLines := ['neu'];
 end;
 
 function TBreakingChangeReachTests.Reached(const APath: string; ALine: Integer): string;
 var
-  mFile: TBreakingChangeFile;
   mBlock: TBreakingChangeBlock;
 begin
-  mFile := Default(TBreakingChangeFile);
-  mFile.Path := APath;
-  mFile.OldLines := ['alt'];
-  mFile.NewLines := ['neu'];
   mBlock := Default(TBreakingChangeBlock);
   mBlock.OldCount := 1;
   mBlock.NewStart := ALine;
   mBlock.NewCount := 1;
-  Result := Found(mFile, mBlock);
+  Result := Found(ChangedFile(APath), mBlock);
 end;
 
 procedure TBreakingChangeReachTests.KeepsFilesOnThePath;
@@ -202,6 +226,28 @@ begin
   FAsksLeft := AAsks;
   Assert.AreEqual('', Reached(cCashPath, 10), 'ohne Abbruch bliebe die Datei');
   Assert.AreEqual(0, FAsksLeft);
+end;
+
+procedure TBreakingChangeReachTests.ExhaustedTimeKeepsRemainingFiles;
+var
+  mFiles: TArray<TBreakingChangeFile>;
+  mBlocks: TArray<TBreakingChangeBlock>;
+  mIndex: Integer;
+begin
+  SetLength(mFiles, 5);
+  SetLength(mBlocks, 5);
+  for mIndex := 0 to High(mFiles) do
+  begin
+    mFiles[mIndex] := ChangedFile(cStorePath);
+    mBlocks[mIndex] := Default(TBreakingChangeBlock);
+    mBlocks[mIndex].FileIndex := mIndex;
+    mBlocks[mIndex].NewStart := 9;
+    mBlocks[mIndex].NewCount := 1;
+  end;
+  Assert.AreEqual(0, Integer(Length(TBreakingChangeReach.Find(Sources, cRoot, mFiles, mBlocks, [cTestName]))));
+  // Start, dann ein Blick vor jeder Datei: Die erste ist noch im Limit, danach ist es verbraucht.
+  FTickMs := TBreakingChangeReach.cTotalMs div 2 + 1;
+  Assert.AreEqual(4, Integer(Length(TBreakingChangeReach.Find(Sources, cRoot, mFiles, mBlocks, [cTestName]))));
 end;
 
 initialization

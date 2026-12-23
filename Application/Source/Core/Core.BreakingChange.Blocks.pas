@@ -6,13 +6,16 @@
 ///   (Formulare, Ressourcen), sind ein einziger Block.
 /// - Couple: Blöcke, die nur zusammen übersetzen, bilden eine Gruppe, die die Suche nie trennt. Gekoppelt wird nach
 ///   dem Text der geänderten Zeilen (alt und neu): Ein Block, der eine Routine, Methode, Property, einen Typ, ein
-///   Feld, eine Variable oder Konstante deklariert, gehört zu jedem Block, der den Namen nennt (Deklaration und
-///   Implementierung, neue Methode und Aufruf). Was nur in der Unit gilt (implementation-Teil, Programm, Parameter),
-///   koppelt nur in derselben Datei; Konstruktor und Destruktor koppeln mit Blöcken, die auch ihren Typ nennen
-///   (jede Klasse hat ein Create). Ein Block in einer uses-Klausel gehört zu den Blöcken seiner Unit,
+///   Feld, eine Variable, Konstante oder einen Aufzählungswert deklariert, gehört zu jedem Block, der den Namen nennt
+///   (Deklaration und Implementierung, neue Methode und Aufruf). Was nur in der Unit gilt (implementation-Teil,
+///   Programm, Parameter), koppelt nur in derselben Datei; Konstruktor und Destruktor koppeln mit Blöcken, die auch
+///   ihren Typ nennen (jede Klasse hat ein Create). Ein Block in einer uses-Klausel gehört zu den Blöcken seiner Unit,
 ///   die einen Namen aus dem interface-Teil einer hinzugekommenen oder entfallenen Unit nennen; kennt der
 ///   Symbolindex eine dieser Units nicht, zu allen Blöcken seiner Unit. Die Kopplung ist bewusst grob: lieber eine
 ///   Gruppe zu groß als eine Teilmenge, die nicht übersetzt.
+///   Formulare deklarieren nichts, sie nennen nur Namen (Ereignis und Methode, Komponente und Feld); Projektdateien
+///   koppeln nur über ihre Units. Wechselt eine Unit den Ordner, zählt der geänderte Pfad im uses-Eintrag und in der
+///   Projektdatei als Änderung dieser Unit.
 /// - Preselect: nur Gruppen mit einem Block in einer Datei, die der Test erreicht; die übrigen bleiben stehen.
 /// - Compose: der Text einer Datei, in dem nur die behaltenen Blöcke neu sind und alle anderen alt.</remarks>
 unit Core.BreakingChange.Blocks;
@@ -92,6 +95,19 @@ type
     Local: Boolean;
     /// <summary>Typ (klein), in dessen Deklaration sie steht; '' ohne.</summary>
     TypeName: string;
+    /// <summary>Aufzählungswerte (klein), die sie deklariert.</summary>
+    Values: TArray<string>;
+  end;
+
+  /// <summary>Stand beim Lesen der Aufzählungen einer Datei von Zeile zu Zeile.</summary>
+  TEnumState = record
+    /// <summary>In einem type-Abschnitt? Nur dort leitet „Name = (“ eine Aufzählung ein, sonst eine Konstante.
+    /// </summary>
+    InTypes: Boolean;
+    /// <summary>Klammertiefe in der Werteliste; 0 = in keiner.</summary>
+    Depth: Integer;
+    /// <summary>Ist der nächste Name ein Wert (nach der Klammer und nach jedem Komma)?</summary>
+    AtValue: Boolean;
   end;
 
   /// <summary>Wörter der geänderten Zeilen eines Blocks (klein).</summary>
@@ -105,8 +121,8 @@ type
     LocalDeclared: TArray<string>;
     /// <summary>Eine der Zeilen steht in einer uses-Klausel.</summary>
     InUses: Boolean;
-    /// <summary>Hinzugekommene und entfallene Units in den Zeilen der uses-Klausel, mit Punkten; bei einer
-    /// Projektdatei die ihrer DCCReference-Einträge.</summary>
+    /// <summary>Hinzugekommene, entfallene und in einen anderen Ordner verschobene Units in den Zeilen der
+    /// uses-Klausel, mit Punkten; bei einer Projektdatei die ihrer DCCReference-Einträge.</summary>
     Units: TArray<string>;
     /// <summary>Name aus „unit X;“, wenn der Block die Unit anlegt oder löscht; sonst ''.</summary>
     OwnUnit: string;
@@ -129,6 +145,14 @@ const
   cTypeWords: array[0..2] of string = ('class', 'record', 'interface');
   /// <summary>Wörter vor den Namen einer Deklaration von Feldern, Variablen und Konstanten.</summary>
   cSectionWords: array[0..3] of string = ('class', 'const', 'threadvar', 'var');
+  /// <summary>Wort vor einer Variablen, die ihren Wert gleich bekommen darf.</summary>
+  cVarWord = 'var';
+  /// <summary>Wort, mit dem ein Abschnitt von Typen beginnt.</summary>
+  cTypeWord = 'type';
+  /// <summary>Wörter, die in einer Klasse vor einem Abschnitt stehen.</summary>
+  cVisibilityWords: array[0..5] of string = ('class', 'private', 'protected', 'public', 'published', 'strict');
+  /// <summary>Wörter, die einen Abschnitt von Typen beenden.</summary>
+  cNoTypeWords: array[0..5] of string = ('begin', 'const', 'implementation', 'resourcestring', 'threadvar', 'var');
   /// <summary>Projektdatei, deren DCCReference-Einträge Units nennen.</summary>
   cProjectExt = '.dproj';
   /// <summary>Eintrag einer Unit in der Projektdatei (klein).</summary>
@@ -137,6 +161,8 @@ const
   cUnitWord = 'unit';
   /// <summary>Endung einer Unit.</summary>
   cPascalExt = '.pas';
+  /// <summary>Trennt in einem Eintrag die Unit von ihrer Pfadangabe.</summary>
+  cEntryMark = '|';
 
 /// <summary>Pfad zum Vergleichen: klein, mit Schrägstrich.</summary>
 function PathKey(const APath: string): string;
@@ -144,16 +170,22 @@ begin
   Result := LowerCase(APath).Replace('\', '/');
 end;
 
+/// <summary>Zeichen außerhalb von ASCII? Es gehört wie im Lexer immer zu einem Namen.</summary>
+function IsWide(AChar: Char): Boolean;
+begin
+  Result := Ord(AChar) >= 128;
+end;
+
 /// <summary>Zeichen eines Namens (auch Punkt für qualifizierte Namen)?</summary>
 function IsNameChar(AChar: Char): Boolean;
 begin
-  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_', '.']);
+  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_', '.']) or IsWide(AChar);
 end;
 
 /// <summary>Beginnt AWord wie ein Name (nicht mit einer Ziffer wie die Marke 0: einer case-Anweisung)?</summary>
 function IsName(const AWord: string): Boolean;
 begin
-  Result := CharInSet(AWord[1], ['a'..'z', '_']);
+  Result := CharInSet(AWord[1], ['a'..'z', '_']) or IsWide(AWord[1]);
 end;
 
 /// <summary>Index nach dem Kommentar oder String, der bei AIndex beginnt; AIndex selbst, wenn keiner beginnt.
@@ -187,10 +219,56 @@ begin
   Inc(Result);
 end;
 
+/// <summary>Wörter und einzelne Zeichen der Zeile ALine ohne Kommentare; mit AStrings auch die Strings samt ihren
+/// Anführungszeichen.</summary>
+function Scan(const ALine: string; AStrings: Boolean): TArray<string>;
+var
+  mIndex: Integer;
+  mStart: Integer;
+begin
+  Result := nil;
+  mIndex := 1;
+  while mIndex <= Length(ALine) do
+  begin
+    mStart := mIndex;
+    mIndex := SkipNoise(ALine, mIndex);
+    if mIndex <> mStart then
+    begin
+      if AStrings and (ALine[mStart] = '''') then
+      begin
+        Result := Result + [Copy(ALine, mStart, mIndex - mStart)];
+      end;
+      Continue;
+    end;
+    while (mIndex <= Length(ALine)) and IsNameChar(ALine[mIndex]) do
+    begin
+      Inc(mIndex);
+    end;
+    if mIndex = mStart then
+    begin
+      Inc(mIndex);
+      if ALine[mStart] > ' ' then
+      begin
+        Result := Result + [string(ALine[mStart])];
+      end;
+    end
+    else
+    begin
+      Result := Result + [Copy(ALine, mStart, mIndex - mStart)];
+    end;
+  end;
+end;
+
+/// <summary>AText klein, auch Umlaute: Delphi unterscheidet bei Namen nicht zwischen Ö und ö.</summary>
+function Lower(const AText: string): string;
+begin
+  Result := AText.ToLower;
+end;
+
 /// <summary>TBreakingChangeBlocks.Words, klein geschrieben.</summary>
 function Tokens(const ALine: string): TArray<string>;
 begin
-  Result := TBreakingChangeBlocks.Words(LowerCase(ALine));
+  Result := Scan(Lower(ALine), False);
 end;
 
 /// <summary>Letzter Teil eines qualifizierten Namens (TX.Foo: foo).</summary>
@@ -199,45 +277,98 @@ begin
   Result := AName.Substring(AName.LastIndexOf('.') + 1);
 end;
 
-/// <summary>Deklariert das Wort ATokens[AIndex] eine Routine oder Property (procedure Name)? Dann steht ihr Name in
-/// AName, wie er da steht.</summary>
-function DeclaresRoutine(const ATokens: TArray<string>; AIndex: Integer; out AName: string): Boolean;
+/// <summary>Index hinter der Liste der Typparameter „&lt;T: class&gt;“, die bei ATokens[AIndex] beginnt; AIndex, wenn
+/// dort keine steht.</summary>
+function AfterTypeParams(const ATokens: TArray<string>; AIndex: Integer): Integer;
+var
+  mIndex: Integer;
+  mDepth: Integer;
 begin
-  Result := (AIndex < High(ATokens)) and MatchStr(ATokens[AIndex], cRoutineWords);
-  if Result then
+  Result := AIndex;
+  if (AIndex > High(ATokens)) or (ATokens[AIndex] <> '<') then
   begin
-    AName := ATokens[AIndex + 1];
+    Exit;
+  end;
+  mDepth := 0;
+  for mIndex := AIndex to High(ATokens) do
+  begin
+    if ATokens[mIndex] = '<' then
+    begin
+      Inc(mDepth);
+    end
+    else if ATokens[mIndex] = '>' then
+    begin
+      Dec(mDepth);
+    end;
+    if mDepth = 0 then
+    begin
+      Exit(mIndex + 1);
+    end;
   end;
 end;
 
-/// <summary>Beginnt bei ATokens[AIndex] eine Typdeklaration (Name = class)? Dann steht ihr Name in AName.</summary>
-function DeclaresType(const ATokens: TArray<string>; AIndex: Integer; out AName: string): Boolean;
+/// <summary>Deklariert das Wort ATokens[AIndex] eine Routine oder Property (procedure Name)? Dann steht ihr Name in
+/// AName, wie er da steht, bei einer Methode eines generischen Typs ohne dessen Typparameter.</summary>
+function DeclaresRoutine(const ATokens: TArray<string>; AIndex: Integer; out AName: string): Boolean;
+var
+  mNext: Integer;
 begin
-  Result := (AIndex + 2 <= High(ATokens)) and (ATokens[AIndex + 1] = '=') and
-    MatchStr(ATokens[AIndex + 2], cTypeWords);
+  Result := (AIndex < High(ATokens)) and MatchStr(ATokens[AIndex], cRoutineWords);
+  if not Result then
+  begin
+    Exit;
+  end;
+  AName := ATokens[AIndex + 1];
+  mNext := AfterTypeParams(ATokens, AIndex + 2);
+  if (mNext > AIndex + 2) and (mNext <= High(ATokens)) and ATokens[mNext].StartsWith('.') then
+  begin
+    AName := AName + ATokens[mNext];
+  end;
+end;
+
+/// <summary>Beginnt bei ATokens[AIndex] eine Typdeklaration (Name = class, Name&lt;T&gt; = class)? Dann steht ihr Name
+/// in AName.</summary>
+function DeclaresType(const ATokens: TArray<string>; AIndex: Integer; out AName: string): Boolean;
+var
+  mNext: Integer;
+begin
+  mNext := AfterTypeParams(ATokens, AIndex + 1);
+  Result := (mNext < High(ATokens)) and (ATokens[mNext] = '=') and IsName(ATokens[AIndex]) and
+    MatchStr(ATokens[mNext + 1], cTypeWords);
   if Result then
   begin
     AName := LastPart(ATokens[AIndex]);
   end;
 end;
 
-/// <summary>Namen am Anfang der Zeile, die sie als Feld, Variable oder Konstante deklariert („FCount, FSize:
-/// Integer“, „const cMax = 3“); nil bei anderen Zeilen.</summary>
+/// <summary>Beendet das Wort ATokens[AIndex] die Namen einer Deklaration: „=“, „:“ oder, mit AWithValue, „:=“?
+/// </summary>
+function EndsNames(const ATokens: TArray<string>; AIndex: Integer; AWithValue: Boolean): Boolean;
+begin
+  Result := (AIndex <= High(ATokens)) and ((ATokens[AIndex] = '=') or ((ATokens[AIndex] = ':') and
+    (AWithValue or (AIndex = High(ATokens)) or (ATokens[AIndex + 1] <> '='))));
+end;
+
+/// <summary>Namen am Anfang der Zeile, die sie als Feld, Variable, Konstante oder Typ deklariert („FCount, FSize:
+/// Integer“, „const cMax = 3“, „var mZahl := 5“, „TFertig&lt;T&gt; = reference to …“); nil bei anderen
+/// Zeilen.</summary>
 function DeclaredData(const ATokens: TArray<string>): TArray<string>;
 var
   mIndex: Integer;
+  mWithValue: Boolean;
 begin
   Result := nil;
+  mWithValue := False;
   mIndex := 0;
   while (mIndex <= High(ATokens)) and MatchStr(ATokens[mIndex], cSectionWords) do
   begin
+    mWithValue := ATokens[mIndex] = cVarWord;
     Inc(mIndex);
   end;
   while (mIndex + 1 <= High(ATokens)) and IsName(ATokens[mIndex]) and (Pos('.', ATokens[mIndex]) = 0) do
   begin
     Result := Result + [ATokens[mIndex]];
-    if (ATokens[mIndex + 1] = '=') or ((ATokens[mIndex + 1] = ':') and
-      ((mIndex + 2 > High(ATokens)) or (ATokens[mIndex + 2] <> '='))) then
+    if EndsNames(ATokens, AfterTypeParams(ATokens, mIndex + 1), mWithValue) then
     begin
       Exit;
     end;
@@ -285,6 +416,16 @@ begin
   end;
 end;
 
+/// <summary>Nimmt das Wort AToken in die Namen von AWords auf, wenn es einer ist; einen mit Punkt in seinen Teilen.
+/// </summary>
+procedure AddName(var AWords: TBlockWords; const AToken: string);
+begin
+  if IsNameChar(AToken[1]) then
+  begin
+    AWords.Names := AWords.Names + AToken.Split(['.']);
+  end;
+end;
+
 /// <summary>Nimmt die Namen und deklarierten Namen der Zeile ALine mit der Lage AInfo in AWords auf.</summary>
 procedure AddWords(var AWords: TBlockWords; const ALine: string; const AInfo: TLineInfo);
 var
@@ -293,13 +434,10 @@ var
   mName: string;
 begin
   mTokens := Tokens(ALine);
-  AddDeclared(AWords, DeclaredData(mTokens), AInfo.Local);
+  AddDeclared(AWords, DeclaredData(mTokens) + AInfo.Values, AInfo.Local);
   for mIndex := 0 to High(mTokens) do
   begin
-    if IsNameChar(mTokens[mIndex][1]) then
-    begin
-      AWords.Names := AWords.Names + mTokens[mIndex].Split(['.']);
-    end;
+    AddName(AWords, mTokens[mIndex]);
     if DeclaresRoutine(mTokens, mIndex, mName) then
     begin
       AddRoutine(AWords, mTokens[mIndex], mName, AInfo);
@@ -332,9 +470,6 @@ end;
 
 /// <summary>Typ, in dessen Deklaration die Zeile nach ATokens steht; vor ATokens war es AType.</summary>
 function TypeAfter(const ATokens: TArray<string>; const AType: string): string;
-const
-  /// <summary>Wörter einer Vorwärtsdeklaration: Name = class ;</summary>
-  cForwardWords = 4;
 var
   mName: string;
 begin
@@ -343,10 +478,74 @@ begin
   begin
     Result := '';
   end
+  // Eine Vorwärtsdeklaration (Name = class;) hat keinen Rumpf.
   else if DeclaresType(ATokens, 0, mName) and
-    not ((Length(ATokens) = cForwardWords) and (ATokens[High(ATokens)] = ';')) then
+    not ((ATokens[High(ATokens)] = ';') and MatchStr(ATokens[High(ATokens) - 1], cTypeWords)) then
   begin
     Result := mName;
+  end;
+end;
+
+/// <summary>Beginnt die Zeile ATokens eine Aufzählung („Name = (“)? Dann steht AIndex hinter der Klammer. Hält in
+/// AState fest, ob ein Abschnitt von Typen beginnt oder endet.</summary>
+function StartsEnum(const ATokens: TArray<string>; var AState: TEnumState; out AIndex: Integer): Boolean;
+begin
+  AIndex := 0;
+  while (AIndex < High(ATokens)) and MatchStr(ATokens[AIndex], cVisibilityWords) do
+  begin
+    Inc(AIndex);
+  end;
+  if ATokens[AIndex] = cTypeWord then
+  begin
+    AState.InTypes := True;
+    Inc(AIndex);
+  end
+  else if ATokens[AIndex] = 'end' then
+  begin
+    // Nach einer Klasse geht der Abschnitt weiter, in dem sie steht; nach einer Routine folgt keine Aufzählung.
+    AState.InTypes := True;
+  end
+  else if MatchStr(ATokens[AIndex], cNoTypeWords) then
+  begin
+    AState.InTypes := False;
+  end;
+  Result := AState.InTypes and (AIndex + 2 <= High(ATokens)) and IsName(ATokens[AIndex]) and
+    (ATokens[AIndex + 1] = '=') and (ATokens[AIndex + 2] = '(');
+  Inc(AIndex, 3);
+end;
+
+/// <summary>Aufzählungswerte in der Zeile ATokens; AState ist der Stand davor und danach.</summary>
+function EnumValues(const ATokens: TArray<string>; var AState: TEnumState): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  mIndex := 0;
+  if AState.Depth = 0 then
+  begin
+    if not StartsEnum(ATokens, AState, mIndex) then
+    begin
+      Exit;
+    end;
+    AState.Depth := 1;
+    AState.AtValue := True;
+  end;
+  while (mIndex <= High(ATokens)) and (AState.Depth > 0) do
+  begin
+    if AState.AtValue and IsName(ATokens[mIndex]) then
+    begin
+      Result := Result + [ATokens[mIndex]];
+    end;
+    AState.AtValue := (AState.Depth = 1) and (ATokens[mIndex] = ',');
+    if ATokens[mIndex] = '(' then
+    begin
+      Inc(AState.Depth);
+    end
+    else if ATokens[mIndex] = ')' then
+    begin
+      Dec(AState.Depth);
+    end;
+    Inc(mIndex);
   end;
 end;
 
@@ -358,10 +557,13 @@ var
   mInfo: TLineInfo;
   mLocal: Boolean;
   mDepth: Integer;
+  mEnum: TEnumState;
+  mInValues: Boolean;
 begin
   Result := nil;
   SetLength(Result, Length(ALines));
   mInfo := Default(TLineInfo);
+  mEnum := Default(TEnumState);
   mLocal := False;
   mDepth := 0;
   for mIndex := 0 to High(ALines) do
@@ -374,10 +576,14 @@ begin
     if MatchStr(mTokens[0], cFreshWords) then
     begin
       mDepth := 0;
+      mEnum.Depth := 0;
     end;
+    mInValues := mEnum.Depth > 0;
+    mInfo.Values := EnumValues(mTokens, mEnum);
     mLocal := mLocal or MatchStr(mTokens[0], cLocalWords);
     mInfo.InUses := mInfo.InUses or (mTokens[0] = 'uses');
-    mInfo.Local := mLocal or (mDepth > 0);
+    // Die Klammer einer Aufzählung ist keine Parameterliste.
+    mInfo.Local := mLocal or ((mDepth > 0) and not mInValues);
     Result[mIndex] := mInfo;
     mInfo.InUses := mInfo.InUses and not MatchStr(';', mTokens);
     mInfo.TypeName := TypeAfter(mTokens, mInfo.TypeName);
@@ -385,22 +591,28 @@ begin
   end;
 end;
 
-/// <summary>Units in der Zeile ALine einer uses-Klausel (klein, mit Punkten).</summary>
+/// <summary>Einträge in der Zeile ALine einer uses-Klausel (klein): Unit mit Punkten, dahinter mit cEntryMark ihre
+/// Pfadangabe aus „in '…'“.</summary>
 function UnitsIn(const ALine: string): TArray<string>;
 var
   mToken: string;
 begin
   Result := nil;
-  for mToken in Tokens(ALine) do
+  for mToken in Scan(Lower(ALine), True) do
   begin
-    if IsNameChar(mToken[1]) and (mToken <> 'uses') and (mToken <> 'in') then
+    if (mToken[1] = '''') and (Result <> nil) then
+    begin
+      Result[High(Result)] := Result[High(Result)] + cEntryMark + mToken;
+    end
+    else if IsNameChar(mToken[1]) and (mToken <> 'uses') and (mToken <> 'in') then
     begin
       Result := Result + [mToken];
     end;
   end;
 end;
 
-/// <summary>Units der DCCReference-Einträge in den Zeilen ALines einer Projektdatei (klein, ohne Endung).</summary>
+/// <summary>Einträge der DCCReference in den Zeilen ALines einer Projektdatei (klein): Unit ohne Endung, dahinter mit
+/// cEntryMark die Pfadangabe.</summary>
 function ReferencedUnits(const ALines: TArray<string>): TArray<string>;
 var
   mLine: string;
@@ -419,7 +631,8 @@ begin
     begin
       if mToken.EndsWith(cPascalExt) then
       begin
-        Result := Result + [mToken.Substring(0, mToken.Length - Length(cPascalExt))];
+        Result := Result + [mToken.Substring(0, mToken.Length - Length(cPascalExt)) + cEntryMark +
+          string.Join('', mTokens)];
       end;
     end;
   end;
@@ -442,6 +655,35 @@ begin
   Result := '';
 end;
 
+/// <summary>Ist die Datei APath Pascal-Quelltext?</summary>
+function IsPascal(const APath: string): Boolean;
+begin
+  Result := MatchStr(LowerCase(ExtractFileExt(APath)), cPascalExtensions);
+end;
+
+/// <summary>Nimmt die Namen in den geänderten Zeilen des Formulars AFile in AWords auf. Es ist als Ganzes ein Block;
+/// seine übrigen Zeilen (Left, Top, Caption) haben mit der Änderung nichts zu tun.</summary>
+procedure AddFormNames(var AWords: TBlockWords; const AFile: TBreakingChangeFile);
+var
+  mHunk: TTextLineHunk;
+  mLines: TArray<string>;
+  mLine: string;
+  mToken: string;
+begin
+  for mHunk in TTextDiff.Hunks(AFile.OldLines, AFile.NewLines) do
+  begin
+    mLines := Copy(AFile.OldLines, mHunk.OldStart, mHunk.OldCount) + Copy(AFile.NewLines, mHunk.NewStart,
+      mHunk.NewCount);
+    for mLine in mLines do
+    begin
+      for mToken in Tokens(mLine) do
+      begin
+        AddName(AWords, mToken);
+      end;
+    end;
+  end;
+end;
+
 /// <summary>Nimmt die Zeilen AStart..AStart+ACount-1 mit ihrer Lage AInfos in AWords auf; InUses und Units, wenn eine
 /// davon in einer uses-Klausel steht.</summary>
 procedure AddLines(var AWords: TBlockWords; const ALines: TArray<string>; const AInfos: TArray<TLineInfo>;
@@ -460,30 +702,37 @@ begin
   end;
 end;
 
-/// <summary>Units, die nur in AFirst oder nur in ASecond stehen.</summary>
+/// <summary>Unit des Eintrags AEntry, ohne die Pfadangabe.</summary>
+function UnitOf(const AEntry: string): string;
+begin
+  Result := AEntry.Split([cEntryMark])[0];
+end;
+
+/// <summary>Units der Einträge, die nur in AFirst oder nur in ASecond stehen; eine mit geänderter Pfadangabe
+/// auch.</summary>
 function Exclusive(const AFirst, ASecond: TArray<string>): TArray<string>;
 var
-  mUnit: string;
+  mEntry: string;
 begin
   Result := nil;
-  for mUnit in AFirst do
+  for mEntry in AFirst do
   begin
-    if not MatchStr(mUnit, ASecond) then
+    if not MatchStr(mEntry, ASecond) then
     begin
-      Result := Result + [mUnit];
+      Result := Result + [UnitOf(mEntry)];
     end;
   end;
-  for mUnit in ASecond do
+  for mEntry in ASecond do
   begin
-    if not MatchStr(mUnit, AFirst) then
+    if not MatchStr(mEntry, AFirst) then
     begin
-      Result := Result + [mUnit];
+      Result := Result + [UnitOf(mEntry)];
     end;
   end;
 end;
 
 /// <summary>Ergänzt AWords um die eigene Unit einer neuen oder gelöschten Datei AFile und um die Units, deren
-/// DCCReference dazukommt oder entfällt.</summary>
+/// DCCReference dazukommt, entfällt oder ihren Pfad ändert.</summary>
 procedure AddUnits(var AWords: TBlockWords; const AFile: TBreakingChangeFile);
 begin
   if (AFile.OldLines = nil) or (AFile.NewLines = nil) then
@@ -494,6 +743,18 @@ begin
   begin
     AWords.Units := Exclusive(ReferencedUnits(AFile.OldLines), ReferencedUnits(AFile.NewLines));
   end;
+end;
+
+/// <summary>Wörter des Blocks, der eine Datei AFile ohne Pascal-Quelltext als Ganzes ist: nur Namen und Units, keine
+/// Deklarationen.</summary>
+function WordsOfFile(const AFile: TBreakingChangeFile): TBlockWords;
+begin
+  Result := Default(TBlockWords);
+  if not SameText(ExtractFileExt(AFile.Path), cProjectExt) then
+  begin
+    AddFormNames(Result, AFile);
+  end;
+  AddUnits(Result, AFile);
 end;
 
 /// <summary>Wörter je Block aus den alten und neuen Zeilen.</summary>
@@ -510,14 +771,23 @@ begin
   SetLength(mNewInfos, Length(AFiles));
   for mFile := 0 to High(AFiles) do
   begin
-    mOldInfos[mFile] := LineInfos(AFiles[mFile].OldLines);
-    mNewInfos[mFile] := LineInfos(AFiles[mFile].NewLines);
+    if IsPascal(AFiles[mFile].Path) then
+    begin
+      mOldInfos[mFile] := LineInfos(AFiles[mFile].OldLines);
+      mNewInfos[mFile] := LineInfos(AFiles[mFile].NewLines);
+    end;
   end;
   SetLength(Result, Length(ABlocks));
   for mIndex := 0 to High(ABlocks) do
   begin
     Result[mIndex] := Default(TBlockWords);
     mFile := ABlocks[mIndex].FileIndex;
+    // Whole: gleicher Text, nur Kodierung oder Zeilenenden sind anders.
+    if AFiles[mFile].Whole or not IsPascal(AFiles[mFile].Path) then
+    begin
+      Result[mIndex] := WordsOfFile(AFiles[mFile]);
+      Continue;
+    end;
     AddLines(Result[mIndex], AFiles[mFile].OldLines, mOldInfos[mFile], ABlocks[mIndex].OldStart,
       ABlocks[mIndex].OldCount);
     mOldUnits := Result[mIndex].Units;
@@ -616,8 +886,8 @@ begin
   end;
 end;
 
-/// <summary>Legt eine neue oder gelöschte Unit mit den uses-Klauseln und Projektdateien zusammen, die sie nennen.
-/// </summary>
+/// <summary>Legt eine neue oder gelöschte Unit mit den uses-Klauseln und Projektdateien zusammen, die sie nennen, und
+/// mit einer gleichnamigen anderen: Die Unit hat dann nur den Ordner gewechselt.</summary>
 procedure JoinOwnUnits(var AParents: TArray<Integer>; const AWords: TArray<TBlockWords>);
 var
   mOwn: Integer;
@@ -631,7 +901,8 @@ begin
     end;
     for mOther := 0 to High(AWords) do
     begin
-      if MatchStr(AWords[mOwn].OwnUnit, AWords[mOther].Units) then
+      if MatchStr(AWords[mOwn].OwnUnit, AWords[mOther].Units) or
+        (AWords[mOwn].OwnUnit = AWords[mOther].OwnUnit) then
       begin
         Join(AParents, mOwn, mOther);
       end;
@@ -659,7 +930,7 @@ begin
     Result := Result and (mNames <> nil);
     for mName in mNames do
     begin
-      ANames.Add(LowerCase(mName));
+      ANames.Add(Lower(mName));
     end;
   end;
 end;
@@ -734,37 +1005,8 @@ end;
 { TBreakingChangeBlocks }
 
 class function TBreakingChangeBlocks.Words(const ALine: string): TArray<string>;
-var
-  mIndex: Integer;
-  mStart: Integer;
 begin
-  Result := nil;
-  mIndex := 1;
-  while mIndex <= Length(ALine) do
-  begin
-    mStart := mIndex;
-    mIndex := SkipNoise(ALine, mIndex);
-    if mIndex <> mStart then
-    begin
-      Continue;
-    end;
-    while (mIndex <= Length(ALine)) and IsNameChar(ALine[mIndex]) do
-    begin
-      Inc(mIndex);
-    end;
-    if mIndex = mStart then
-    begin
-      Inc(mIndex);
-      if ALine[mStart] > ' ' then
-      begin
-        Result := Result + [string(ALine[mStart])];
-      end;
-    end
-    else
-    begin
-      Result := Result + [Copy(ALine, mStart, mIndex - mStart)];
-    end;
-  end;
+  Result := Scan(ALine, False);
 end;
 
 class function TBreakingChangeBlocks.Split(const AFiles: TArray<TBreakingChangeFile>): TArray<TBreakingChangeBlock>;
@@ -777,7 +1019,7 @@ begin
   for mFile := 0 to High(AFiles) do
   begin
     mBlock.FileIndex := mFile;
-    if not AFiles[mFile].Whole and MatchStr(LowerCase(ExtractFileExt(AFiles[mFile].Path)), cPascalExtensions) then
+    if not AFiles[mFile].Whole and IsPascal(AFiles[mFile].Path) then
     begin
       for mHunk in TTextDiff.Hunks(AFiles[mFile].OldLines, AFiles[mFile].NewLines) do
       begin
