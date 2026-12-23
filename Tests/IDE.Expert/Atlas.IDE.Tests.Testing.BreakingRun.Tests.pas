@@ -132,6 +132,10 @@ type
     [TestCase('Unveraendert', 'True')]
     [TestCase('Geaendert', 'False')]
     procedure RemovedLinesNeedSavedState(ASame: Boolean);
+    /// <summary>Schreibt ein anderes Programm während der Suche eine Zeile davor und lädt die IDE neu, sind Puffer und
+    /// Datei gleich; nur die Änderungszeit verrät, dass die Stelle entfernter Zeilen nicht mehr stimmt.</summary>
+    [Test]
+    procedure RemovedLinesStayAfterReload;
     /// <summary>Freigeben während der Suche bricht ab; späte Antworten und das Schließen des Fensters schaden nicht.
     /// </summary>
     [Test]
@@ -145,6 +149,7 @@ implementation
 
 uses
   System.IOUtils,
+  System.DateUtils,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Lsp.WorkspaceEdits,
@@ -576,6 +581,17 @@ begin
   begin
     Assert.StartsWith('Tests: Nicht zurückgenommen: Unit1.pas', LastSaid);
   end;
+end;
+
+procedure TAtlasIdeBreakingSearchTests.RemovedLinesStayAfterReload;
+begin
+  FStage.Choices := [TAtlasBreakingChoice.Revert];
+  FSearch.StartAtCursor(TAtlasBreakingKind.Change);
+  PutFile('davor'#10'a'#10'c', 'davor'#10'a'#10'c', True);
+  TFile.SetLastWriteTime(TPath.Combine(FFolder, 'Unit1.pas'), IncMinute(Now));
+  Answer(TAtlasServerToolOutcome.Answered, Format(cCause, ['[]']));
+  Assert.StartsWith('Tests: Nicht zurückgenommen: Unit1.pas', LastSaid);
+  Assert.AreEqual(-1, FStage.Said.IndexOf('Vorschau Zurücknehmen'), 'keine Vorschau');
 end;
 
 procedure TAtlasIdeBreakingSearchTests.DestroyCancelsAndIgnoresLateAnswers;

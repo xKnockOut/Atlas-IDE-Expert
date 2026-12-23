@@ -118,6 +118,10 @@ type
     /// <summary>#3990: Dateiinhalt im Verlauf: neu angelegt bzw. vor der ersten Revision leer, ohne Server.</summary>
     [Test]
     procedure SvnContentOfWithoutFormerState;
+    /// <summary>Submodul: Git kennt keinen Inhalt, ContentOf nennt den Commit wie git diff; andere Fehler bleiben
+    /// Fehler.</summary>
+    [Test]
+    procedure GitContentOfSubmoduleNamesCommit;
   end;
 
 implementation
@@ -1917,6 +1921,35 @@ begin
   Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnWorkingCopy, mWorkingCopy));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.ToolMissing, mWorkingCopy.WorkingRevisions('Packages', mText));
 end;
+procedure TAtlasVcsTests.GitContentOfSubmoduleNamesCommit;
+const
+  cSub = '3333333333333333333333333333333333333333';
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mHistory: IAtlasVcsHistory;
+  mFile: TAtlasVcsLogFile;
+  mContent: TBytes;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.FailWith(' show ', 'fatal: bad object');
+  mRunner.Answer(' -- sub', '160000 commit ' + cSub + #9'sub'#0);
+  mRunner.Answer(' -- A.pas', '100644 blob ' + cSub + #9'A.pas'#0);
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
+  mFile := Default(TAtlasVcsLogFile);
+  mFile.Kind := TAtlasVcsChangeKind.Modified;
+  mFile.RepositoryPath := 'sub';
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.ContentOf('abc1234', mFile, True, mContent));
+  Assert.AreEqual('Subproject commit ' + cSub, TEncoding.UTF8.GetString(mContent));
+  Assert.EndsWith('ls-tree -z --full-tree abc1234^1 -- sub', mRunner.Calls[1]);
+  mFile.RepositoryPath := 'A.pas';
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.ContentOf('abc1234', mFile, False, mContent));
+  Assert.AreEqual(0, Integer(Length(mContent)));
+end;
+
 procedure TAtlasVcsTests.SvnContentOfWithoutFormerState;
 var
   mRunner: TFakeRunner;

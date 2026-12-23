@@ -69,7 +69,9 @@
 ///                --format=… --name-status -z --no-renames --max-count=N
 ///   AllBranches  for-each-ref --format=… refs/heads refs/remotes
 ///   Distance     rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;
-///   ContentOf    show &lt;Revision&gt;:&lt;Pfad&gt; bzw. show &lt;Revision&gt;^1:&lt;Pfad&gt;
+///   ContentOf    show &lt;Revision&gt;:&lt;Pfad&gt; bzw. show &lt;Revision&gt;^1:&lt;Pfad&gt;; scheitert es,
+///                ls-tree -z --full-tree &lt;Revision&gt; -- &lt;Pfad&gt;: Ein Submodul hat
+///                keinen Inhalt, nur seinen Commit
 ///                (neue Datei davor bzw. gelöschte danach: leer ohne Prozess)
 /// Branch-Übersicht (IAtlasVcsBranchOverview, #2586), ohne Netz: ListBranches = for-each-ref und worktree list,
 /// MeasureBranch = rev-list, dazu merge-tree und rev-parse für gleichwertig enthaltene (Argumente aus
@@ -125,6 +127,8 @@ type
     /// <summary>Ausgabe von git rev-list --left-right --count mit AArguments; leere Argumente (unsicherer Name)
     /// Failed, ohne Ergebnis -1.</summary>
     function CountDistance(const AArguments: TArray<string>; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <summary>Ist APath in ARevision ein Submodul? AContent nennt dann seinen Commit wie git diff.</summary>
+    function SubmoduleOf(const ARevision, APath: string; out AContent: TBytes): Boolean;
     /// <summary>Ein Merge von ABranch in ABase änderte nichts: gleichwertig enthalten (Squash oder Rebase).</summary>
     function SameTree(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
     /// <summary>Nennt .git/info/attributes einen Merge-Treiber? Dafür hat git keinen Schalter. Nicht lesbar heißt ja.
@@ -1516,6 +1520,27 @@ begin
   Result := TAtlasVcsOutcome.Ok;
 end;
 
+function TAtlasGitHistoryPart.SubmoduleOf(const ARevision, APath: string; out AContent: TBytes): Boolean;
+const
+  cSubmodule = '160000 commit ';
+var
+  mOutput: TBytes;
+  mText: string;
+begin
+  AContent := nil;
+  Result := Git(['ls-tree', '-z', '--full-tree', ARevision, '--', APath], mOutput) = TAtlasVcsOutcome.Ok;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mText := VcsUtf8(mOutput);
+  Result := mText.StartsWith(cSubmodule);
+  if Result then
+  begin
+    AContent := TEncoding.UTF8.GetBytes('Subproject commit ' + mText.Substring(Length(cSubmodule)).Split([#9])[0]);
+  end;
+end;
+
 function TAtlasGitHistoryPart.ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile;
   ABefore: Boolean; out AContent: TBytes): TAtlasVcsOutcome;
 var
@@ -1538,6 +1563,10 @@ begin
     mRevision := mRevision + '^1';
   end;
   Result := Git(['show', mRevision + ':' + AFile.RepositoryPath], AContent);
+  if (Result = TAtlasVcsOutcome.Failed) and SubmoduleOf(mRevision, AFile.RepositoryPath, AContent) then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
 end;
 
 function TAtlasGitHistoryPart.TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
