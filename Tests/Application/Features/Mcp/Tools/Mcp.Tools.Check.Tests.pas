@@ -63,10 +63,14 @@ type
     /// gespeicherten: Eine unveränderte Unit hat keine geänderten Deklarationen.</summary>
     [Test]
     procedure ChangesKnowSymbolsOfIncludeFiles;
-    /// <summary>Ohne die Unit System im Index lassen sich entfernte Deklarationen in den Verwendern nicht finden;
-    /// check_changes sagt das, statt Entwarnung zu geben.</summary>
+    /// <summary>Ohne die Unit System im Index lassen sich entfernte Deklarationen außer Typen in den Verwendern nicht
+    /// finden; check_changes sagt das, statt Entwarnung zu geben.</summary>
     [Test]
     procedure ChangesWithoutSystemNameTheGap;
+    /// <summary>check_changes prüft im Server beide Dateien gegen die geplante Deklaration: Ein passender Aufruf ist kein
+    /// Fehler, einer mit falscher Argumentzahl ist einer.</summary>
+    [Test]
+    procedure ChangesAreCheckedAgainstEachOther;
     /// <summary>Eine Unit an neuem Ort ersetzt für check_changes die gespeicherte gleichen Namens.</summary>
     [Test]
     procedure ChangesCompareMovedUnitWithSavedOne;
@@ -229,11 +233,35 @@ procedure TMcpCheckToolTests.ChangesWithoutSystemNameTheGap;
 var
   mText: string;
 begin
+  mText := FProject.Text('check_changes', ChangeArguments('Farben.pas', 'unit Farben;'#10'interface'#10'type'#10 +
+    '  TFarbe = (fbRot, fbGruen);'#10'  TFarbTafel = class'#10'  end;'#10'implementation'#10'end.'#10, ''));
+  Assert.Contains(mText, 'TFarbTafel.Anzahl entfernt');
+  Assert.DoesNotContain(mText, 'keine unpassende Stelle gefunden');
+  Assert.Contains(mText, 'entfernte Deklarationen außer Typen');
   mText := FProject.Text('check_changes', ChangeArguments('Farben.pas',
     'unit Farben;'#10'interface'#10'type'#10'  TFarbe = (fbRot, fbGruen);'#10'implementation'#10'end.'#10, ''));
   Assert.Contains(mText, 'TFarbTafel entfernt');
-  Assert.DoesNotContain(mText, 'keine Stelle passt nicht mehr');
-  Assert.Contains(mText, 'entfernte Deklarationen');
+  Assert.Contains(mText, 'FTafel: TFarbTafel;', 'ein Typ fällt schon am Namen auf');
+end;
+
+/// <summary>check_changes für Farben mit Anzahl(AArt: Integer) und Wahl mit dem Aufruf ACall darauf.</summary>
+function ColourChanges(AProject: TTestMcpProject; const ACall: string): string;
+var
+  mColours, mChoice: string;
+begin
+  mColours := TFile.ReadAllText(AProject.PathOf('Farben.pas'), TEncoding.UTF8)
+    .Replace('Anzahl: Integer', 'Anzahl(AArt: Integer): Integer');
+  mChoice := TFile.ReadAllText(AProject.PathOf('Wahl.pas'), TEncoding.UTF8).Replace('implementation'#13#10,
+    'implementation'#13#10'function Zahl(ATafel: TFarbTafel): Integer;'#13#10'begin'#13#10'  Result := ATafel.' + ACall +
+    ';'#13#10'end;'#13#10);
+  Result := AProject.Text('check_changes', '{"files":[{"file":"Farben.pas","text":' + TJsonText.Quote(mColours) +
+    '},{"file":"Wahl.pas","text":' + TJsonText.Quote(mChoice) + '}]}');
+end;
+
+procedure TMcpCheckToolTests.ChangesAreCheckedAgainstEachOther;
+begin
+  Assert.DoesNotContain(ColourChanges(FProject, 'Anzahl(1)'), 'error [');
+  Assert.Contains(ColourChanges(FProject, 'Anzahl(1, 2)'), 'error [argument-count-mismatch]');
 end;
 
 procedure TMcpCheckToolTests.ChangesCompareMovedUnitWithSavedOne;

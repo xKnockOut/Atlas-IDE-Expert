@@ -38,12 +38,16 @@ type
     function Offered: Boolean;
     /// <summary>Je Zeile von AView ihr Tracker und Projekt.</summary>
     function Rows(const AView: TAtlasIssuesView): TArray<TAtlasPickRow>;
-    /// <summary>Holt im Hintergrund die Kennungen aller Treffer der gewählten Abfrage von AProject. ADone kommt im
-    /// Hauptthread, aber nicht mehr, wenn das Modul vorher geht.</summary>
-    procedure AllHits(const AProject: string; const ADone: TAtlasPickHitsProc);
+    /// <summary>Holt im Hintergrund die Kennungen aller Treffer der gewählten Abfrage von AProject. APlace ist der
+    /// Tracker der Zeilen (TAtlasPickRow.Place); gehört AProject inzwischen zu einem anderen, kommt nur der Grund.
+    /// ADone kommt im Hauptthread, aber nicht mehr, wenn das Modul vorher geht.</summary>
+    procedure AllHits(const AProject, APlace: string; const ADone: TAtlasPickHitsProc);
     /// <summary>Zeigt den Dialog für AIssues aus AProject modal; ASource nennt die Abfrage. Hat er etwas geändert,
-    /// fragt die Kachel danach neu.</summary>
-    function Apply(const AProject, ASource: string; const AIssues: TArray<TAtlasBulkIssue>): TAtlasBulkResult;
+    /// fragt die Kachel danach neu. APlace ist der Tracker, bei dem AIssues ausgewählt wurden: Gehört AProject
+    /// inzwischen zu einem anderen, geht kein Dialog auf, nichts bleibt ausgewählt, und Summary nennt den
+    /// Grund.</summary>
+    function Apply(const AProject, APlace, ASource: string; const AIssues: TArray<TAtlasBulkIssue>):
+      TAtlasBulkResult;
   end;
 
 implementation

@@ -62,7 +62,9 @@ type
     /// <summary>Alle Treffer: keine brauchbare Antwort.</summary>
     HitsFailed,
     /// <summary>Alle Treffer: Die Abfrage findet nichts mehr.</summary>
-    NoHits);
+    NoHits,
+    /// <summary>Auswahl: Das Projekt hat inzwischen einen anderen Tracker.</summary>
+    OtherTracker);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Meldungen in der Sprache der Oberfläche.</summary>
@@ -116,7 +118,8 @@ const
      'Der Befehl ließ sich nicht prüfen: Der Tracker hat nicht brauchbar geantwortet. Strg+Leertaste prüft erneut.',
      'Der Tracker hat nicht brauchbar geantwortet. Bitte am Issue nachsehen.',
      'Die Treffer ließen sich nicht holen: Der Tracker hat nicht brauchbar geantwortet.',
-     'Die Abfrage hat keine Treffer mehr.'),
+     'Die Abfrage hat keine Treffer mehr.',
+     'Das Projekt gehört jetzt zu einem anderen Tracker. Bitte die Issues neu auswählen.'),
     ('The command is not complete yet.',
      'The command deletes issues. Atlas does not do that.',
      'YouTrack does not know "%s".',
@@ -140,7 +143,8 @@ const
      'The command could not be checked: no usable answer from the tracker. Ctrl+Space checks again.',
      'No usable answer from the tracker. Please look at the issue.',
      'The results could not be fetched: no usable answer from the tracker.',
-     'The query no longer has any results.'));
+     'The query no longer has any results.',
+     'The project now belongs to a different tracker. Please select the issues again.'));
 
 /// <summary>Warum eine Anfrage an AError gescheitert ist; AOther, wenn der Zugang nicht schuld ist.</summary>
 function ProblemOf(AError: TAtlasCiFetchError; AOther: TAtlasBulkMessageId): string;

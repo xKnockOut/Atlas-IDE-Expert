@@ -2,6 +2,8 @@
 /// <remarks>
 /// - Ein Befehl geht an einen Tracker. YouTrack nimmt Issues aller Projekte
 ///   eines Servers in einem Befehl, GitHub nur die eines Repositorys.
+/// - Zwischen Auswählen und Befehl kann ein Projekt einen anderen Tracker
+///   bekommen. „#12“ wäre dort ein anderes Issue: Dann geht nichts hinaus.
 /// - Alle Treffer kommen im Hintergrund über dieselbe Adresse wie die Liste der
 ///   Kachel, nur mit höherer Grenze, ohne Pull Requests.
 /// - Geht das Modul, hält Stop den offenen Dialog an; danach ist alles
@@ -57,9 +59,10 @@ type
     /// <inheritdoc/>
     function Rows(const AView: TAtlasIssuesView): TArray<TAtlasPickRow>;
     /// <inheritdoc/>
-    procedure AllHits(const AProject: string; const ADone: TAtlasPickHitsProc);
+    procedure AllHits(const AProject, APlace: string; const ADone: TAtlasPickHitsProc);
     /// <inheritdoc/>
-    function Apply(const AProject, ASource: string; const AIssues: TArray<TAtlasBulkIssue>): TAtlasBulkResult;
+    function Apply(const AProject, APlace, ASource: string; const AIssues: TArray<TAtlasBulkIssue>):
+      TAtlasBulkResult;
     /// <summary>Beim Abmelden des Moduls: Lauf und Prüfung des offenen Dialogs beenden, Haken lösen; danach
     /// wirkungslos.</summary>
     procedure Stop;
@@ -210,7 +213,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssuesBulk.AllHits(const AProject: string; const ADone: TAtlasPickHitsProc);
+procedure TAtlasIdeIssuesBulk.AllHits(const AProject, APlace: string; const ADone: TAtlasPickHitsProc);
 var
   mProvider: IAtlasTrackerProvider;
   mTransport: TAtlasIssuePreviewTransportHook;
@@ -224,6 +227,11 @@ begin
     Exit;
   end;
   mCall := TAtlasTrackerCall.Create(FHooks.Target(AProject), nil, cHitsTimeoutMs);
+  if PlaceOf(mCall.Target) <> APlace then
+  begin
+    ADone(nil, TAtlasBulkMessages.Text(TAtlasBulkMessageId.OtherTracker));
+    Exit;
+  end;
   mProvider := FHooks.Tracker.Provider(mCall.Target.Provider);
   if mProvider = nil then
   begin
@@ -262,7 +270,7 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesBulk.Apply(const AProject, ASource: string;
+function TAtlasIdeIssuesBulk.Apply(const AProject, APlace, ASource: string;
   const AIssues: TArray<TAtlasBulkIssue>): TAtlasBulkResult;
 var
   mRequest: TAtlasBulkRequest;
@@ -277,6 +285,12 @@ begin
   mRequest := Default(TAtlasBulkRequest);
   mRequest.Source := ASource;
   mRequest.Target := FHooks.Target(AProject);
+  if PlaceOf(mRequest.Target) <> APlace then
+  begin
+    Result.Stay := nil;
+    Result.Summary := TAtlasBulkMessages.Text(TAtlasBulkMessageId.OtherTracker);
+    Exit;
+  end;
   // Der Befehl gilt den Issues, nicht der Abfrage.
   mRequest.Target.Query := '';
   mRequest.Issues := AIssues;

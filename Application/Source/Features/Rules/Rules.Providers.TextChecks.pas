@@ -5,7 +5,9 @@
 /// Projekten und Symbolen, die der Host beim Anlegen mitgibt, wie bisher bei den Prüfungen der MCP-Werkzeuge.
 /// CheckStored (get_diagnostics über das ganze Projekt, #3957) fragt zuerst den Befund-Cache des Hosts.
 /// CheckOver (get_merge_risks, #3637) ersetzt dabei den Index des Projekts durch eine Kopie mit einem anderen Stand
-/// und prüft auf Wunsch nur ausgewählte Regeln.
+/// und prüft auf Wunsch nur ausgewählte Regeln. Ohne Auswahl bleiben die Regeln weg, die in den Rümpfen anderer Units
+/// lesen (Reichweite Bodies, Rules.Scopes): Deren Texte kämen vom gespeicherten Stand, unused-public-member hielte ein
+/// Mitglied für ungenutzt, das erst der andere Stand einer Unit verwendet.
 /// </remarks>
 unit Rules.Providers.TextChecks;
 
@@ -52,27 +54,66 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.StrUtils,
   Atlas.Common.Findings.Scopes,
+  Atlas.Common.Pascal.StringLiterals,
   Rules.CodeActions,
   Rules.Scopes;
 
-/// <summary>Regeln aus ARules mit einer Id in AIds; alle ohne Ids.</summary>
+/// <summary>Läuft die Regel AId über einem fremden Index? Mit AIds nur die genannten, ohne alle, die nicht in den
+/// Rümpfen anderer Units lesen.</summary>
+function RunsOver(const AId: string; const AIds: TArray<string>): Boolean;
+begin
+  if AIds = nil then
+  begin
+    Result := TRuleScopes.ReachOf(AId) <> TRuleReach.Bodies;
+  end
+  else
+  begin
+    Result := MatchText(AId, AIds);
+  end;
+end;
+
+/// <summary>Regeln aus ARules für die Auswahl AIds (RunsOver).</summary>
 function RulesOf(const ARules: TArray<IRule>; const AIds: TArray<string>): TArray<IRule>;
 var
   mRule: IRule;
 begin
-  if AIds = nil then
-  begin
-    Result := ARules;
-    Exit;
-  end;
   Result := nil;
   for mRule in ARules do
   begin
-    if MatchText(mRule.Descriptor.Id, AIds) then
+    if RunsOver(mRule.Descriptor.Id, AIds) then
     begin
       Result := Result + [mRule];
+    end;
+  end;
+end;
+
+/// <summary>Kennt AIndex die Unit AUnitName, ASaved (der Index des Projekts, auch nil) aber nicht?</summary>
+function OnlyIn(const AIndex, ASaved: ISymbolIndex; const AUnitName: string): Boolean;
+var
+  mUnit: TUnitIndex;
+begin
+  Result := AIndex.FindUnit(AUnitName, mUnit) and ((ASaved = nil) or not ASaved.FindUnit(AUnitName, mUnit));
+end;
+
+/// <summary>AFindings ohne nicht gefundene Units in uses, die es nur in AIndex gibt: Die Unit-Suche des Projekts sieht
+/// die Platte, dort fehlt eine Unit, die erst der andere Stand anlegt.</summary>
+function WithoutNewUnits(const AFindings: TArray<TRuleFinding>; const AIndex, ASaved: ISymbolIndex;
+  const AText: string): TArray<TRuleFinding>;
+const
+  cRule = 'uses-unit-not-found';
+var
+  mFinding: TRuleFinding;
+begin
+  Result := nil;
+  for mFinding in AFindings do
+  begin
+    if not SameText(mFinding.RuleId, cRule) or
+      not OnlyIn(AIndex, ASaved, TStringLiterals.TextOf(AText, mFinding.Range)) then
+    begin
+      Result := Result + [mFinding];
     end;
   end;
 end;
@@ -127,14 +168,18 @@ function TRuleTextChecksProvider.CheckOver(const AIndex: ISymbolIndex; const ARu
   const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
 var
   mOrigin: TCheckOrigin;
+  mSaved: ISymbolIndex;
   mScopes: TFindingScopes;
 begin
   mOrigin := TCheckOrigin.ForFile(FProject, FSource, AFileName);
+  mSaved := mOrigin.Project.Services.Index;
   mOrigin.Project.Services.Index := AIndex;
   mOrigin.Project.Services.EnsureUnit := nil;
   mOrigin.Project.Services.NameFacts := nil;
   mOrigin.Project.Services.Memory := nil;
-  Result := TFileChecker.CheckText(RulesOf(FRules, ARules), ASettings, ARelativePath, AText, mOrigin, mScopes);
+  mOrigin.Project.Services.Queries := nil;
+  Result := WithoutNewUnits(TFileChecker.CheckText(RulesOf(FRules, ARules), ASettings, ARelativePath, AText, mOrigin,
+    mScopes), AIndex, mSaved, AText);
 end;
 
 function TRuleTextChecksProvider.Actions(const AFileName, ARelativePath, AText: string;

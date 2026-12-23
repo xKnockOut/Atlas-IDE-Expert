@@ -822,11 +822,19 @@ end;
 procedure TAtlasIdeVersions.Release(const AId: string);
 var
   mStep: TAtlasTrackerVersionStep;
+  mKeep: IInterface;
 begin
   if FStarted and not FRelease.Busy and StepOf(AId, mStep) then
   begin
+    // Während der Rückfrage kann das Modul gehen.
+    mKeep := Self;
     FReleaseTarget := mStep.Call.Target;
     FRelease.Release(mStep);
+    // „Nein“: Was während der Frage gezeichnet wurde, ist noch gesperrt. Läuft die Arbeit, meldet sie sich selbst.
+    if (mKeep <> nil) and FStarted and not FRelease.Busy then
+    begin
+      Changed;
+    end;
   end;
 end;
 

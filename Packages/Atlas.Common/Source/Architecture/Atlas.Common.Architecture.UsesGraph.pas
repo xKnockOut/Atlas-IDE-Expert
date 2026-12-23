@@ -127,8 +127,6 @@ type
     procedure ForgetUnresolved(ANode: Integer);
     /// <summary>Verknüpft alle aktiven Knoten neu, die in FUnresolved auf einen der Namen in ANames warten.</summary>
     procedure Relink(const ANames: TArray<string>);
-    /// <summary>Alle uses-Namen von ANode, erst interface, dann implementation.</summary>
-    function NamesOf(ANode: Integer): TArray<string>;
     /// <summary>Je Knoten, ob er bei einer interface-Änderung von ANode neu übersetzt wird (ohne ANode); ACount: Zahl
     /// der markierten. Neues Feld je Aufruf.</summary>
     function RecompileMarks(ANode: Integer; out ACount: Integer): TArray<Boolean>;
@@ -167,6 +165,9 @@ type
     function IndexOfFile(const AFileName: string): Integer;
     /// <summary>Aktive Knoten nach Unit-Name sortiert.</summary>
     function SortedNodes: TArray<Integer>;
+    /// <summary>Alle uses-Namen von ANode, wie sie im Quelltext stehen, erst interface, dann implementation; auch die
+    /// ohne Knoten im Graphen.</summary>
+    function NamesOf(ANode: Integer): TArray<string>;
     /// <summary>Direkte Abhängigkeiten von ANode (Ziele seiner uses) in Quelltextreihenfolge, ohne doppelte.</summary>
     function DirectDependencies(ANode: Integer; ASections: TUsesSections): TArray<Integer>;
     /// <summary>Direkte Abhängige (Units, die ANode verwenden), ohne doppelte, nach Name sortiert.</summary>

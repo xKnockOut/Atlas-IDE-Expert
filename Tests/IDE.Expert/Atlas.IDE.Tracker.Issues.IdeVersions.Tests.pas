@@ -99,6 +99,10 @@ type
     /// <summary>Stop bei offener Rückfrage: „Ja“ markiert nichts mehr und meldet nichts.</summary>
     [Test]
     procedure StopDuringTheQuestion;
+    /// <summary>„Nein“, nachdem die Ansicht während der Rückfrage gesperrt gezeichnet hat: Sie zeichnet neu und ist
+    /// wieder frei.</summary>
+    [Test]
+    procedure RefusedQuestionFreesTheRows;
     /// <summary>Die Ansicht zeigt noch das alte Projekt; im neuen gibt es dieselben Kennungen.</summary>
     [Test]
     procedure RowsOfTheOldProjectDoNothing;
@@ -120,6 +124,7 @@ type
     FEntries: TAtlasTrackerMenuEntries;
     FElsewhere: Boolean;
     FOnRisk: TProc;
+    FDeclines: Boolean;
     FOnWarn: TProc;
   public
     procedure Add(const AText: string);
@@ -146,6 +151,8 @@ type
     property Elsewhere: Boolean read FElsewhere write FElsewhere;
     /// <summary>Läuft bei der Rückfrage vor dem Markieren, danach „Ja“; nil = „Nein“.</summary>
     property OnRisk: TProc read FOnRisk write FOnRisk;
+    /// <summary>Auch nach OnRisk „Nein“.</summary>
+    property Declines: Boolean read FDeclines write FDeclines;
     /// <summary>Läuft, während eine Warnung offen ist; nil ohne.</summary>
     property OnWarn: TProc read FOnWarn write FOnWarn;
   end;
@@ -224,8 +231,8 @@ end;
 
 function TVersionDesk.ConfirmRisk(const AText: string): Boolean;
 begin
-  Result := Assigned(FOnRisk);
-  if Result then
+  Result := Assigned(FOnRisk) and not FDeclines;
+  if Assigned(FOnRisk) then
   begin
     FOnRisk();
   end;
@@ -829,6 +836,29 @@ begin
   FVersions.Release(RowOf('75-1'));
   CheckSynchronize(50);
   Assert.AreEqual('', FDesk.TakeLog);
+  Assert.AreEqual(0, FBench.Access.Marks);
+end;
+
+procedure TAtlasIdeVersionsTests.RefusedQuestionFreesTheRows;
+var
+  mVersions: TAtlasIdeVersions;
+  mDrawn: Integer;
+begin
+  Show;
+  mVersions := FVersions;
+  mDrawn := -1;
+  FDesk.Declines := True;
+  FDesk.OnRisk :=
+    procedure
+    begin
+      mVersions.RightsChanged;
+      Assert.AreNotEqual('', mVersions.View.Rows[0].ReleaseLocked, 'gesperrt gezeichnet');
+      mDrawn := FBench.Changes;
+    end;
+  FVersions.Release(RowOf('75-1'));
+  Assert.IsTrue(mDrawn >= 0, 'gefragt');
+  Assert.AreEqual(mDrawn + 1, FBench.Changes, 'neu gezeichnet');
+  Assert.AreEqual('', FVersions.View.Rows[0].ReleaseLocked);
   Assert.AreEqual(0, FBench.Access.Marks);
 end;
 
