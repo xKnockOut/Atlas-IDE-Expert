@@ -575,30 +575,33 @@ end;
 
 function TShellServerCommands.RunMentionNames(const AArguments: TJSONArray): TJSONValue;
 var
-  mIndexes: TArray<ISymbolIndex>;
-  mComplete: Boolean;
+  mIndex: ISymbolIndex;
+  mItems: TArray<TLspMentionWorkspace>;
 begin
-  mIndexes := nil;
-  mComplete := True;
-  // Auch Arbeitsbereiche ohne Projektdatei zählen für mComplete: Ihr Projekt wird noch gesucht oder geladen. Unter der
-  // Sperre: Der Befehl läuft nebenläufig, die Nachrichtenschleife kann derweil einen Arbeitsbereich entfernen. Die
-  // Indexe leben danach über ihre Referenz weiter.
+  mIndex := nil;
+  mItems := nil;
+  // Unter der Sperre: Der Befehl läuft nebenläufig, die Nachrichtenschleife kann derweil einen Arbeitsbereich entfernen.
+  // Der Index lebt danach über seine Referenz weiter.
   FServices.VisitWorkspaces(
     procedure(const AWorkspaces: TArray<TCoreWorkspace>)
     var
       mWorkspace: TCoreWorkspace;
+      mItem: TLspMentionWorkspace;
       mReason: string;
     begin
       for mWorkspace in AWorkspaces do
       begin
-        mComplete := mComplete and mWorkspace.RuleReady(mReason);
-        if mWorkspace.State.ProjectFileName <> '' then
-        begin
-          mIndexes := mIndexes + [mWorkspace.Index];
-        end;
+        // Erst Indexed, dann Ready: Wird das Projekt dazwischen geladen, gilt die Antwort als unvollständig.
+        mItem.Indexed := not mWorkspace.State.WithoutProject;
+        mItem.Ready := mWorkspace.RuleReady(mReason);
+        mItem.Project := mWorkspace.State.ProjectFileName;
+        mItem.Files := mWorkspace.State.OwnFiles;
+        mItems := mItems + [mItem];
+        // Alle Arbeitsbereiche teilen sich einen Index.
+        mIndex := mWorkspace.Index;
       end;
     end);
-  Result := TLspMentionNames.Run(AArguments, mIndexes, mComplete and (mIndexes <> nil));
+  Result := TLspMentionNames.Run(AArguments, mIndex, mItems);
 end;
 
 function TShellServerCommands.SettingsOf(const AProject: string): TServerSettings;

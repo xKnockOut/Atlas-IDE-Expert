@@ -149,6 +149,7 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
 - Offene Issues, die eine Unit nennen (`issues.mentions`, Vorgabe aus; GitHub und YouTrack):
   - gesucht wird in Titel und Beschreibung, auf Wunsch auch in Kommentaren (`issues.mentions.comments`), nach dem Namen der Unit, nach `TKlasse` und `TKlasse.Methode`, nach `Datei.pas:120` und nach Permalinks auf Zeilen (mit Commit; ein Verweis auf einen Branch zählt wie `Datei.pas:120`)
   - es zählen nur Units des Projekts und Klassen, die der Server genau einer dieser Units zuordnet; dafür muss der Atlas-Server laufen; eine gleichnamige Datei außerhalb des Projekts bleibt ohne Leiste und Marken
+  - in einer Projektgruppe zählt bei gleichen Namen das aktive Projekt; was nur ein anderes Projekt der Gruppe enthält, zählt auch. Mit `index.projectGroup` aus kommen die Units eines Projekts dazu, sobald es aktiv ist und eine Datei davon offen war
   - eine Leiste über dem Editor nennt Anzahl und Kennungen, „Anzeigen“ öffnet die Liste, „Für diese Unit ausblenden“ hält auch nach einem Neustart
   - hinter dem Kopf einer genannten Klasse oder Methode stehen bis zu drei Marken mit der Kennung, mit Kurzvorschau, Strg+Klick und Menü wie bei den Kennungen in Kommentaren; ab welcher Genauigkeit, sagt `issues.mentions.minimumKind` (`unit`, `symbol`, `line`)
   - *Offene Issues zu dieser Unit* zeigt Issues und Stellen im Ergebnisfenster und blendet eine ausgeblendete Leiste wieder ein

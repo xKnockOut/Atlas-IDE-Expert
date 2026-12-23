@@ -308,6 +308,8 @@ begin
   Inc(FAsked);
   Assert.AreEqual('atlas.server.mentionNames', ACommand);
   Assert.IsTrue(AArguments.Contains('TKasse'));
+  Assert.IsTrue(AArguments.Contains('"project":"') and AArguments.Contains(ExtractFileName(FProject)),
+    'gefragt wird für das aktive Projekt');
   Result := FAnswer <> '';
   if Result and FJobs.Delayed then
   begin

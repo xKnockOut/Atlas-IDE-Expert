@@ -41,6 +41,9 @@ type
     /// <summary>Anderes Projekt am selben Tracker: Namen neu zuordnen, nichts neu holen.</summary>
     [Test]
     procedure OtherProjectAsksNamesOnly;
+    /// <summary>Nach dem Projektwechsel gilt die Wartezeit des vorigen Projekts nicht.</summary>
+    [Test]
+    procedure OtherProjectDoesNotWait;
     /// <summary>„Jetzt abfragen“ holt sofort neu, auch in der Wartezeit nach einem Fehler.</summary>
     [Test]
     procedure ExpireFetchesNow;
@@ -166,6 +169,19 @@ begin
   mProgress.TakeNames(cProject, True, Later(0));
   Expect(TAtlasMentionStep.None, mProgress, 0, 'c:/p/SHOP.dproj');
   Expect(TAtlasMentionStep.Names, mProgress, 0, 'C:/P/Anderes.dproj');
+end;
+
+procedure TAtlasMentionProgressTests.OtherProjectDoesNotWait;
+var
+  mProgress: TAtlasMentionProgress;
+begin
+  mProgress := TAtlasMentionProgress.Start;
+  mProgress.TakeStored(Fetched(0));
+  mProgress.TakeNames(cProject, False, Later(0));
+  Expect(TAtlasMentionStep.None, mProgress, 0, cProject);
+  Expect(TAtlasMentionStep.Names, mProgress, 0, 'C:/P/Anderes.dproj');
+  mProgress.TakeNames('C:/P/Anderes.dproj', False, Later(0));
+  Expect(TAtlasMentionStep.None, mProgress, 0, 'C:/P/Anderes.dproj');
 end;
 
 procedure TAtlasMentionProgressTests.ExpireFetchesNow;

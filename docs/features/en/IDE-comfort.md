@@ -174,6 +174,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
 - Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
   - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
   - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - in a project group the active project decides when names are the same; what only another project of the group contains counts too. With `index.projectGroup` off, the units of a project are added once it is active and one of its files has been opened
   - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
   - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
   - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
