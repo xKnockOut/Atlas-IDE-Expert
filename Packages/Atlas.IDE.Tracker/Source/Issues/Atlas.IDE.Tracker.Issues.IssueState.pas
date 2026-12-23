@@ -604,7 +604,7 @@ begin
     // Gesperrt, während der Dialog offen war: Run lehnt ab, der Kommentar bleibt als Entwurf.
     if (mAssist <> nil) and (Locks.ReasonFor(mComment) <> '') then
     begin
-      mAssist.SaveDraft(mComment);
+      mAssist.SaveDraft(mComment, TAtlasAudienceChoices.AudienceOf(mAudience).Group);
     end;
     mChange := TAtlasTrackerWrite.CommentOnly(mComment);
     mChange.Audience := TAtlasAudienceChoices.AudienceOf(mAudience);

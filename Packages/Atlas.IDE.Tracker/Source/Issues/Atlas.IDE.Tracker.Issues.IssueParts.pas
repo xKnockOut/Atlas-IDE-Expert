@@ -195,7 +195,7 @@ begin
   FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, AHooks.Tests);
-  FTags := TAtlasIssueWiring.Tags(FContext, AHooks.Tags, AHooks.Reload);
+  FTags := TAtlasIssueWiring.Tags(FContext, AHooks.Tags);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);

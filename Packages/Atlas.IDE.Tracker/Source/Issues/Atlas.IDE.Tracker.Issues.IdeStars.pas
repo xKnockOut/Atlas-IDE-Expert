@@ -38,9 +38,17 @@ type
     Star: TAtlasTrackerStar;
     /// <summary>Zeitpunkt der Abfrage (UTC).</summary>
     Fetched: TDateTime;
+    /// <summary>Die Zeile kommt nicht aus der Abfrage um Fetched: Ein eigenes Umschalten geht ihr immer vor.</summary>
+    RowOnly: Boolean;
     /// <summary>Stern von AIssue bei ATarget aus einer Abfrage um AFetched.</summary>
     class function ForIssue(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue;
       AFetched: TDateTime): TAtlasTrackerStarAsk; static;
+    /// <summary>Stern der Zeile ARow von ATarget. AListed ist die Projektabfrage um AFetched.</summary>
+    /// <remarks>Unter einem Filter (Sprint-Kachel, Issues einer Unit) kommt die Zeile aus einer anderen Abfrage: Karten
+    /// kennen keinen Stern, und eine ältere Zeile gälte sonst als so jung wie die Projektabfrage. Kennt nur die Zeile
+    /// das Issue, geht ein eigenes Umschalten ihr deshalb immer vor.</remarks>
+    class function ForRow(const ATarget: TAtlasTrackerTarget; const ARow: TAtlasTrackerIssue;
+      const AListed: TArray<TAtlasTrackerIssue>; AFetched: TDateTime): TAtlasTrackerStarAsk; static;
   end;
 
   /// <summary>Stand und Umschalten des Sterns je Verbindung. Nur im Hauptthread.</summary>
@@ -161,6 +169,23 @@ begin
   Result.Author := AIssue.Author;
   Result.Star := AIssue.Star;
   Result.Fetched := AFetched;
+  Result.RowOnly := False;
+end;
+
+class function TAtlasTrackerStarAsk.ForRow(const ATarget: TAtlasTrackerTarget; const ARow: TAtlasTrackerIssue;
+  const AListed: TArray<TAtlasTrackerIssue>; AFetched: TDateTime): TAtlasTrackerStarAsk;
+var
+  mListed: TAtlasTrackerIssue;
+begin
+  Result := ForIssue(ATarget, ARow, AFetched);
+  Result.RowOnly := True;
+  for mListed in AListed do
+  begin
+    if SameText(mListed.Key, ARow.Key) then
+    begin
+      Result := ForIssue(ATarget, mListed, AFetched);
+    end;
+  end;
 end;
 
 { TAtlasIdeStars }
@@ -220,7 +245,7 @@ begin
   end;
   Result.Available := True;
   Result.Starred := (AAsk.Star = TAtlasTrackerStar.Starred) and (AAsk.Fetched >= FAccessAt);
-  if FKnown.TryGetValue(IdOf(AAsk), mKnown) and (mKnown.Changed >= AAsk.Fetched) then
+  if FKnown.TryGetValue(IdOf(AAsk), mKnown) and (AAsk.RowOnly or (mKnown.Changed >= AAsk.Fetched)) then
   begin
     Result.Starred := mKnown.Star = TAtlasTrackerStar.Starred;
   end;

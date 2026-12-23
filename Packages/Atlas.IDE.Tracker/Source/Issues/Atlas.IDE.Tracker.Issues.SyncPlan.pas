@@ -394,14 +394,11 @@ end;
 class function TAtlasTrackerSyncPlan.WriteLocks(const ARights: IAtlasTrackerRights;
   const AAsk: TAtlasTrackerRightAsk; const AOptions: TAtlasTrackerSyncOptions;
   const AProvider: IAtlasTrackerProvider): TAtlasTrackerWriteLocks;
-var
-  mUpdate: string;
 begin
-  mUpdate := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.UpdateIssue);
-  Result.Fields := mUpdate;
-  Result.Close := mUpdate;
-  Result.Assign := mUpdate;
-  Result.State := mUpdate;
+  Result.Fields := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.UpdateIssue);
+  Result.Close := Result.Fields;
+  Result.Assign := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRightsPlan.AssignRight(AAsk.Target));
+  Result.State := Result.Assign;
   if StateInProject(AOptions, AAsk.Target) then
   begin
     Result.State := '';

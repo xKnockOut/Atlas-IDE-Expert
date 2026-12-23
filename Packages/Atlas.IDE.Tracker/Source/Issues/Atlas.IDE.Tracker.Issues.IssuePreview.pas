@@ -265,6 +265,18 @@ begin
   inherited;
 end;
 
+/// <summary>Zugänge der Kommentare aus AHooks.</summary>
+function CommentHooks(const AHooks: TAtlasIssuePreviewHooks): TAtlasIssueCommentHooks;
+begin
+  Result := Default(TAtlasIssueCommentHooks);
+  Result.CanWrite := AHooks.CanWrite;
+  Result.IsActive := AHooks.IsActive;
+  Result.Comment := AHooks.Comment;
+  Result.CommentAssist := AHooks.CommentAssist;
+  Result.CommentSent := AHooks.CommentSent;
+  Result.Audience := AHooks.Audience;
+end;
+
 procedure TAtlasIdeIssuePreview.CreateParts(const ACacheFolder: string);
 var
   mOwner: TAtlasIdeIssuePreview;
@@ -286,13 +298,18 @@ begin
     procedure
     begin
       mOwner.FLoad.ShowCurrent;
+      // Bei GitHub ist das Tag auch ein Feld, und beide Tracker führen es im Verlauf.
+      mOwner.FParts.Fields.Load;
+      mOwner.FParts.History.Refresh;
     end;
-  mHooks.Comments.CanWrite := FHooks.CanWrite;
-  mHooks.Comments.IsActive := FHooks.IsActive;
-  mHooks.Comments.Comment := FHooks.Comment;
-  mHooks.Comments.CommentAssist := FHooks.CommentAssist;
-  mHooks.Comments.CommentSent := FHooks.CommentSent;
-  mHooks.Comments.Audience := FHooks.Audience;
+  mHooks.Tags.Reload :=
+    procedure(AEntry: TAtlasIssueHistoryEntry)
+    begin
+      // Die Felder lesen mit dem Issue neu, der Verlauf nicht.
+      mOwner.FParts.History.Refresh;
+      mOwner.FLoad.Reload(AEntry);
+    end;
+  mHooks.Comments := CommentHooks(FHooks);
   mHooks.Locks.Rights := FHooks.Rights;
   mHooks.Locks.StartLock := FHooks.StartLock;
   mHooks.Star := FHooks.Star;
@@ -498,7 +515,8 @@ begin
       end;
       if ALink.Local then
       begin
-        mOwner.Show(mOwner.FParts.Context.Current.Target, ALink.Key);
+        // Wie bei „Beginnen“: Angeklickt wird im gezeigten Issue, gewählt sein kann schon ein anderes.
+        mOwner.Show(mOwner.FParts.Context.Shown.Target, ALink.Key);
       end
       else
       begin

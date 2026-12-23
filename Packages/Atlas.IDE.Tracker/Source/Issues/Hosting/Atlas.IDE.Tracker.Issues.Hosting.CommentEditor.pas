@@ -50,6 +50,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker,
   Atlas.IDE.Tracker.Issues.Hosting.CommentSuggestList;
@@ -159,6 +160,10 @@ type
     FInitialText: string;
     FOffered: string;
     FRestored: Boolean;
+    /// <summary>Gruppe des Entwurfs, bis die Auswahl sie übernommen hat (TakeGroup); leer = keine.</summary>
+    FGroup: TAtlasCommentGroup;
+    /// <summary>Andere Gruppe gewählt: Der Entwurf wird mit ihr neu gespeichert.</summary>
+    procedure AudiencePicked(Sender: TObject);
     /// <summary>Verzögerung abgelaufen: geänderten Text als Entwurf sichern.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Hinweis AText mit Schalter AButton zeigen.</summary>
@@ -171,6 +176,8 @@ type
     destructor Destroy; override;
     /// <summary>Gebunden: Entwurf in ein leeres Feld setzen, sonst anbieten.</summary>
     procedure Offer;
+    /// <summary>Steht der Entwurf im Feld, seine Gruppe in der gebundenen Auswahl wählen (#2436).</summary>
+    procedure TakeGroup;
     /// <summary>Jetzt speichern, wenn sich der Text gegenüber der Vorgabe geändert hat.</summary>
     procedure Keep;
     /// <summary>Entwurf neu beginnen.</summary>
@@ -181,6 +188,8 @@ type
     procedure Reset(const AInitial: string);
     /// <summary>Weicht der Text vom Ausgangstext ab?</summary>
     function Changed: Boolean;
+    /// <summary>Wartet eine Änderung noch auf das Speichern?</summary>
+    function Waiting: Boolean;
     /// <summary>Entwurf, der angeboten, aber nicht eingesetzt wurde; '' ohne.</summary>
     property Offered: string read FOffered;
   end;
@@ -732,6 +741,7 @@ begin
   FTimer.Interval := cDelayMs;
   FTimer.OnTimer := TimerTick;
   AEditor.FParts.DraftButton.OnClick := ButtonClick;
+  AEditor.FParts.Audience.OnPicked := AudiencePicked;
 end;
 
 destructor TAtlasCommentDraft.Destroy;
@@ -739,9 +749,28 @@ begin
   FTimer.Enabled := False;
   FTimer.OnTimer := nil;
   FEditor.FParts.DraftButton.OnClick := nil;
+  FEditor.FParts.Audience.OnPicked := nil;
   FInitialText := '';
   FOffered := '';
   inherited;
+end;
+
+procedure TAtlasCommentDraft.AudiencePicked(Sender: TObject);
+begin
+  Restart;
+end;
+
+procedure TAtlasCommentDraft.TakeGroup;
+begin
+  if FOffered <> '' then
+  begin
+    Exit;
+  end;
+  if FEditor.FParts.Audience.Source <> nil then
+  begin
+    FEditor.FParts.Audience.Source.HoldGroup(FGroup);
+  end;
+  FGroup := Default(TAtlasCommentGroup);
 end;
 
 procedure TAtlasCommentDraft.TimerTick(Sender: TObject);
@@ -771,6 +800,7 @@ begin
   begin
     FEditor.SetMemoText(MemoText(FOffered));
     FOffered := '';
+    TakeGroup;
     ShowNote('', '');
     Restart;
   end
@@ -779,6 +809,10 @@ begin
     Discard;
     FEditor.SetMemoText(FInitialText);
     FRestored := False;
+    if FEditor.FParts.Audience.Source <> nil then
+    begin
+      FEditor.FParts.Audience.Source.Release;
+    end;
     ShowNote('', '');
   end;
   FocusMemo(FEditor.Memo);
@@ -800,6 +834,7 @@ begin
   begin
     Exit;
   end;
+  FGroup := FEditor.FAssist.DraftGroup;
   mWhen := FormatDateTime('dd.mm. hh:nn', TTimeZone.Local.ToLocalTime(mSaved), FormatSettings);
   if Trim(mMemo.Text) = '' then
   begin
@@ -826,7 +861,7 @@ begin
     Exit;
   end;
   // Leer gemacht heißt: kein Entwurf mehr.
-  FEditor.FAssist.SaveDraft(FEditor.Text);
+  FEditor.FAssist.SaveDraft(FEditor.Text, FEditor.FParts.Audience.Audience.Group);
 end;
 
 procedure TAtlasCommentDraft.Restart;
@@ -852,6 +887,7 @@ procedure TAtlasCommentDraft.Reset(const AInitial: string);
 begin
   FInitialText := AInitial;
   FOffered := '';
+  FGroup := Default(TAtlasCommentGroup);
   FRestored := False;
   ShowNote('', '');
 end;
@@ -859,6 +895,11 @@ end;
 function TAtlasCommentDraft.Changed: Boolean;
 begin
   Result := FEditor.FParts.Memo.Text <> FInitialText;
+end;
+
+function TAtlasCommentDraft.Waiting: Boolean;
+begin
+  Result := FTimer.Enabled;
 end;
 
 { TAtlasCommentPreview }
@@ -1433,6 +1474,7 @@ end;
 procedure TAtlasCommentEditor.BindAudience(const AChoice: IAtlasAudienceChoice);
 begin
   FParts.Audience.Bind(AChoice);
+  FDraft.TakeGroup;
   ShowBarParts(FParts, FEnhanced);
 end;
 
@@ -1446,6 +1488,7 @@ begin
   end;
   FAssist := nil;
   FDraft.FOffered := '';
+  FDraft.FGroup := Default(TAtlasCommentGroup);
   FDraft.ShowNote('', '');
 end;
 

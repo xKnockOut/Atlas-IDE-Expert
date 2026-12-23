@@ -89,6 +89,10 @@ type
     /// </summary>
     [Test]
     procedure RowLocksOfSingleProject;
+    /// <summary>Bei GitHub reicht das eigene Issue nicht: Zuständige und Labels übergeht es ohne die Rolle Triage.
+    /// </summary>
+    [Test]
+    procedure RowLocksOfOwnGitHubIssue;
     /// <summary>Führt „Beginnen“ den Tracker nicht nach, ist nur „Prüfen“ gesperrt.</summary>
     [Test]
     procedure LocalStartStaysFree;
@@ -142,17 +146,19 @@ uses
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
-/// <summary>Vollständige Auskunft zu AProjects; bearbeiten darf anna in AGranted, mit AOwn auch eigene Issues.
+/// <summary>Vollständige Auskunft zu AProjects; bearbeiten und verknüpfen darf anna in AGranted, mit AOwn eigene Issues
+/// auch sonst bearbeiten.
 /// </summary>
 function EditRights(const AProjects, AGranted: TArray<string>; AOwn: Boolean): IAtlasTrackerRights;
 var
   mRights: TAtlasTrackerRights;
 begin
   mRights := TAtlasTrackerRights.Unknown;
-  mRights.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue];
+  mRights.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue];
   mRights.Projects := AProjects;
   mRights.Grants[TAtlasTrackerRight.CreateIssue].Everywhere := True;
   mRights.Grants[TAtlasTrackerRight.UpdateIssue].Projects := AGranted;
+  mRights.Grants[TAtlasTrackerRight.LinkIssue].Projects := AGranted;
   mRights.Me := 'anna';
   if AOwn then
   begin
@@ -787,24 +793,46 @@ begin
   mAsked := nil;
 end;
 
+procedure TAtlasMyIssuesPlanTests.RowLocksOfOwnGitHubIssue;
+var
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  mView.Project := 'o/code.dproj';
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
+  mView.Items[0].Author := 'anna';
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, EditRights(TArray<string>.Create('o/code'), nil, True),
+    Trackers());
+  Assert.AreNotEqual('', mView.LocksOf(0).Start);
+  Assert.AreEqual(mView.LocksOf(0).Start, mView.LocksOf(0).Review);
+end;
+
 procedure TAtlasMyIssuesPlanTests.RowLocksOfSingleProject;
 var
+  mTrackers: TAtlasIssuesRowTrackerOf;
   mRights: IAtlasTrackerRights;
   mView: TAtlasIssuesView;
 begin
   mView := Default(TAtlasIssuesView);
   mView.Project := 'o/code.dproj';
-  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'), Issue('#2'), Issue('#3'));
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('ATL-1'), Issue('ATL-2'), Issue('ATL-3'));
   mView.Items[0].Author := 'Anna';
   mView.Items[1].Author := 'bert';
-  mRights := EditRights(TArray<string>.Create('o/code'), nil, True);
-  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  mTrackers :=
+    function(const AProject: string): TAtlasIssuesRowTracker
+    begin
+      Result := RepositoryOf(AProject, True);
+      Result.Target.Provider := TAtlasTrackerTarget.cYouTrack;
+    end;
+  mRights := EditRights(TArray<string>.Create('ATL'), nil, True);
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, mTrackers);
   Assert.AreEqual('', mView.LocksOf(0).Start, 'eigenes Issue');
   Assert.AreNotEqual('', mView.LocksOf(1).Start, 'fremdes Issue');
   Assert.AreEqual('', mView.LocksOf(2).Start, 'Melder unbekannt');
   mView.Project := '';
-  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, mTrackers);
   Assert.AreEqual('', mView.LocksOf(1).Start, 'ohne Projekt keine Aussage');
+  mTrackers := nil;
 end;
 
 procedure TAtlasMyIssuesPlanTests.LocalStartStaysFree;

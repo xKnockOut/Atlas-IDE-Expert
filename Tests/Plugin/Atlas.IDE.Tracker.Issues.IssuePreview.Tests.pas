@@ -12,6 +12,7 @@ uses
   System.SyncObjs,
   DUnitX.TestFramework,
   Atlas.Core.Tracker.TestSupport,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -23,6 +24,24 @@ uses
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport;
 
 type
+  /// <summary>Zugang, der die Abfragen von Feldleiste und Verlauf zählt; Schreiben gelingt, Lesen findet nichts.
+  /// </summary>
+  TCountingTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiSend)
+  strict private
+    /// <summary>Abfragen der Felder; der Hintergrund zählt.</summary>
+    FFieldReads: Integer;
+    /// <summary>Abfragen des Verlaufs; der Hintergrund zählt.</summary>
+    FHistoryReads: Integer;
+  public
+    /// <inheritdoc/>
+    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse): Boolean;
+    /// <summary>Stand „Felder/Verlauf“, etwa „1/0“.</summary>
+    function Reads: string;
+  end;
+
   /// <summary>Stimmen und Reaktionen am geöffneten Fenster.</summary>
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
@@ -46,6 +65,10 @@ type
     FPreview: TAtlasIdeIssuePreview;
     /// <summary>Hält Anbieter, Teilansichten, Rechte und Prüfling.</summary>
     FKeep: TArray<IInterface>;
+    /// <summary>Zählt die Abfragen, wenn ein Test ihn setzt; gehalten von FNetRef.</summary>
+    FNet: TCountingTransport;
+    /// <summary>Hält FNet.</summary>
+    FNetRef: IAtlasCiTransport;
     /// <summary>Es gibt ein Token.</summary>
     FWithToken: Boolean;
     /// <summary>Der Tracker antwortet auf die Frage nach dem Issue.</summary>
@@ -98,13 +121,19 @@ type
     /// <summary>Ohne Verbindung nennt die Sperre den Grund des Ladens.</summary>
     [Test]
     procedure FailedReadLocksWithTheReason;
+    /// <summary>Ein geändertes Tag steht auch in Feldleiste und Verlauf: Beide lesen neu.</summary>
+    [Test]
+    procedure WrittenTagRefreshesFieldsAndHistory;
+    /// <summary>Solange das gewählte Issue lädt, gehören die Verknüpfungen zum noch gezeigten: Der Klick bleibt in
+    /// dessen Projekt.</summary>
+    [Test]
+    procedure LinkOpensInTheShownProject;
   end;
 
 implementation
 
 uses
   System.Classes,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
@@ -112,6 +141,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Contract.ReactionsView,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views;
@@ -188,6 +218,38 @@ type
     /// <summary>Zeigt den Inhalt; beim ersten Mal bindet ihn die Steuerung an.</summary>
     function Show: IAtlasIssueView;
   end;
+
+{ TCountingTransport }
+
+function TCountingTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  if AUrl.Contains('/activities') then
+  begin
+    TInterlocked.Increment(FHistoryReads);
+  end
+  else if AUrl.Contains('/api/issues/ATL-12?') then
+  begin
+    TInterlocked.Increment(FFieldReads);
+  end;
+  AStatus := 404;
+  AText := '';
+  AError := TAtlasCiFetchError.None;
+  Result := True;
+end;
+
+function TCountingTransport.Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer;
+  out AResponse: TAtlasCiResponse): Boolean;
+begin
+  AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.None);
+  AResponse.Status := 200;
+  Result := True;
+end;
+
+function TCountingTransport.Reads: string;
+begin
+  Result := IntToStr(TInterlocked.Add(FFieldReads, 0)) + '/' + IntToStr(TInterlocked.Add(FHistoryReads, 0));
+end;
 
 { TOneIssueTracker }
 
@@ -321,8 +383,8 @@ end;
 
 function TAtlasIssuePreviewReactionsTests.Transport: IAtlasCiTransport;
 begin
-  Result := nil;
-  if FWithToken then
+  Result := FNetRef;
+  if FWithToken and (FNet = nil) then
   begin
     Result := TNotFoundTransport.Create;
   end;
@@ -406,6 +468,8 @@ begin
   FFakeView := nil;
   FView := nil;
   FReactionsView := nil;
+  FNet := nil;
+  FNetRef := nil;
   FReactions := nil;
   FRights := nil;
   FVoteCounts := '';
@@ -530,6 +594,51 @@ begin
         TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Network, 'ATL-12');
     end, 'Grund des Ladens');
   Assert.IsFalse(FView.State.HasDetails);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.WrittenTagRefreshesFieldsAndHistory;
+var
+  mEvents: TAtlasIssueViewEvents;
+begin
+  FNet := TCountingTransport.Create;
+  FNetRef := FNet;
+  ShowLoaded;
+  FView.SelectTab(TAtlasIssueTab.History);
+  mEvents := FView.GetEvents;
+  mEvents.Shown();
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FNet.Reads = '1/1';
+    end, 'Felder und Verlauf gelesen');
+  mEvents.Tag(TAtlasIssueTagRequest.Create(TAtlasIssueTagWish.Remove, TAtlasIssueTag.Create('6-5', 'wichtig', '', '')));
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FNet.Reads = '2/2';
+    end, 'nach dem Tag beides neu gelesen');
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.LinkOpensInTheShownProject;
+var
+  mEvents: TAtlasIssueViewEvents;
+  mOther: TAtlasTrackerTarget;
+  mLink: TAtlasTrackerLink;
+begin
+  ShowLoaded;
+  mOther := YouTrackTarget;
+  mOther.Project := 'KASSE';
+  FGate.ResetEvent;
+  FPreview.Show(mOther, 'KASSE-7');
+  Assert.AreEqual('KASSE', FPreview.Parts.Context.Current.Target.Project, 'gewählt, noch ohne Antwort');
+  mLink := Default(TAtlasTrackerLink);
+  mLink.Key := 'ATL-5';
+  mLink.Local := True;
+  mEvents := FView.GetEvents;
+  mEvents.OpenLink(mLink);
+  FGate.SetEvent;
+  WaitForIssue('ATL-5');
+  Assert.AreEqual(YouTrackTarget.Project, FPreview.Parts.Context.Current.Target.Project);
 end;
 
 initialization

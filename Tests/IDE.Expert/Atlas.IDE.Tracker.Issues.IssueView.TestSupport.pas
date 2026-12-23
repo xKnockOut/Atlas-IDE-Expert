@@ -128,6 +128,7 @@ procedure UseIssueView(const AView: IAtlasIssueView);
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Views;
 
 procedure UseIssueView(const AView: IAtlasIssueView);
@@ -203,7 +204,7 @@ begin
   begin
     if FMemo <> '' then
     begin
-      FAssist.SaveDraft(FMemo);
+      FAssist.SaveDraft(FMemo, TAtlasAudienceChoices.AudienceOf(FAudience).Group);
     end;
     FMemo := '';
   end;
@@ -212,6 +213,10 @@ begin
   if (FAssist <> nil) and FAssist.LoadDraft(mText, mSaved) then
   begin
     FMemo := mText;
+    if FAudience <> nil then
+    begin
+      FAudience.HoldGroup(FAssist.DraftGroup);
+    end;
   end;
   if (FAssist <> nil) and (FStoredDraft <> '') then
   begin

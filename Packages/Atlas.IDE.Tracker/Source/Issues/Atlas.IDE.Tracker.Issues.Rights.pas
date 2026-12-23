@@ -10,6 +10,7 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
@@ -74,13 +75,17 @@ type
     /// <summary>Tooltip der Sperre vom Dienst ARights; '' = erlaubt, auch ohne Dienst (nil).</summary>
     class function Lock(const ARights: IAtlasTrackerRights; const AAsk: TAtlasTrackerRightAsk;
       ARight: TAtlasTrackerRight): string; static;
+    /// <summary>Recht zum Zuweisen und für einen Zustand, der bei ATarget als Label am Issue steht.</summary>
+    /// <remarks>GitHub lässt jeden sein eigenes Issue bearbeiten und schließen, übergeht Labels, Zuständige und
+    /// Meilenstein ohne die Rolle Triage aber still. Die Rolle verlangt es auch zum Verknüpfen, dort ohne Ausnahme
+    /// für eigene Issues.</remarks>
+    class function AssignRight(const ATarget: TAtlasTrackerTarget): TAtlasTrackerRight; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasTrackerRightsCache }
@@ -203,6 +208,15 @@ begin
   if ARights <> nil then
   begin
     Result := ARights.Hint(AAsk, ARight);
+  end;
+end;
+
+class function TAtlasTrackerRightsPlan.AssignRight(const ATarget: TAtlasTrackerTarget): TAtlasTrackerRight;
+begin
+  Result := TAtlasTrackerRight.UpdateIssue;
+  if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    Result := TAtlasTrackerRight.LinkIssue;
   end;
 end;
 

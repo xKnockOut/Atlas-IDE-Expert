@@ -83,6 +83,10 @@ type
     /// <summary>Nur eigene Issues: an fremden gesperrt, an eigenen und bei unbekanntem Verfasser frei.</summary>
     [Test]
     procedure OwnIssuesStayFree;
+    /// <summary>GitHub weist auch das eigene Issue erst ab der Rolle Triage zu; ziehen (öffnen, schließen) geht ohne.
+    /// </summary>
+    [Test]
+    procedure OwnGitHubIssueNeedsRoleToAssign;
     /// <summary>GitHub Projects v2 hat eigene Rechte: Karten mit Eintrag im Projekt lassen sich immer ziehen. Was das
     /// Issue selbst ändert, braucht das Recht im Repository.</summary>
     [Test]
@@ -395,6 +399,21 @@ begin
   Assert.AreNotEqual('', LockOf('ATL-1', 'anna').Change, 'fremdes Issue');
   Assert.AreEqual('', LockOf('ATL-1', 'marco').Change, 'eigenes Issue');
   Assert.AreEqual('', LockOf('ATL-1', '').Change, 'Verfasser unbekannt');
+end;
+
+procedure TAtlasBoardLockTests.OwnGitHubIssueNeedsRoleToAssign;
+var
+  mLock: TAtlasBoardCardLock;
+begin
+  LockStart('gesperrt');
+  LockReview('nicht prüfen');
+  FRights.Rights := OwnIssuesRights;
+  FSource.Target := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'ATL', '');
+  mLock := LockOf('#12', 'marco');
+  Assert.AreNotEqual('', mLock.Change);
+  Assert.AreEqual('gesperrt', mLock.Start);
+  Assert.AreEqual('nicht prüfen', mLock.Review);
+  Assert.AreEqual('', mLock.Move);
 end;
 
 procedure TAtlasBoardLockTests.ProjectItemsMoveFreely;
