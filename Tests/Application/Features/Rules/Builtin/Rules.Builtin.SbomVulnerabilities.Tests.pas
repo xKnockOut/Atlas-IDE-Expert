@@ -39,6 +39,10 @@ type
     /// <summary>Ordnet OSV.dev ungenau zu (OpenSSL 1.0.2), ist auch hoch nur eine Warnung mit Hinweis.</summary>
     [Test]
     procedure ImpreciseProductsStayWarnings;
+    /// <summary>Gelten die Treffer für ein ganzes Produkt samt Server (PostgreSQL), ist auch hoch nur eine Warnung.
+    /// </summary>
+    [Test]
+    procedure WholeProductHitsStayWarnings;
     /// <summary>Lebensende ohne Treffer (auch ohne Netz) ist eine Warnung.</summary>
     [Test]
     procedure EndOfLifeAloneIsAWarning;
@@ -174,6 +178,15 @@ begin
   mFinding := Run(mCheck);
   Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(mFinding.Severity));
   Assert.Contains(mFinding.Message, 'Die Fassungen von OpenSSL ordnet OSV.dev ungenau zu');
+end;
+
+procedure TSbomVulnerabilitiesRuleTests.WholeProductHitsStayWarnings;
+var
+  mCheck: TSbomComponentCheck;
+begin
+  mCheck := Sqlite;
+  mCheck.Package.WholeProduct := True;
+  Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(Run(mCheck).Severity));
 end;
 
 procedure TSbomVulnerabilitiesRuleTests.EndOfLifeAloneIsAWarning;

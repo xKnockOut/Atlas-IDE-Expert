@@ -62,6 +62,9 @@ type
     /// <summary>Zu OpenSSL vor 3.0 und MySQL ist die Auskunft von OSV.dev lückenhaft oder veraltet.</summary>
     [Test]
     procedure OldOpenSslAndMySqlAreUnreliable;
+    /// <summary>libpq.dll und libmysql.dll sind nur der Client eines Produkts, das auch den Server umfasst.</summary>
+    [Test]
+    procedure DatabaseClientsArePartOfAProduct;
     /// <summary>Zusätze hinter der Version (Leerzeichen, - und +) zählen nicht zur Fassung.</summary>
     [Test]
     procedure VersionSuffixesAreCut;
@@ -279,6 +282,14 @@ begin
     'https://github.com/kzalewski/openssl-1.1.1@openssl-3.0.7', PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7')).Key);
   Assert.AreEqual('https://github.com/mysql/mysql-server@mysql-8.4.3',
     PackageOf(RuntimeLibrary('libmysql.dll', '8.4.3.0')).Key);
+end;
+
+procedure TSbomKnownLibrariesTests.DatabaseClientsArePartOfAProduct;
+begin
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libpq.dll', '16.1')).WholeProduct);
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libmysql.dll', '8.4.3.0')).WholeProduct);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1.0')).WholeProduct);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7.0')).WholeProduct);
 end;
 
 procedure TSbomKnownLibrariesTests.OldOpenSslAndMySqlAreUnreliable;

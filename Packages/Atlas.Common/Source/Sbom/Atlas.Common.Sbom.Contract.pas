@@ -332,6 +332,9 @@ type
     /// <summary>Zu dieser Fassung fehlen bei OSV.dev bekannte Schwachstellen oder stehen behobene als offen da
     /// (OpenSSL 1.0.2 und 1.1.x, MySQL): Der Bericht sagt das dazu, mit und ohne Treffer.</summary>
     Unreliable: Boolean;
+    /// <summary>Die Komponente ist nur der Client des Produkts (libpq.dll, libmysql.dll), die Treffer gelten für das
+    /// ganze samt Server: Ein Treffer ist ein Hinweis, kein Beleg.</summary>
+    WholeProduct: Boolean;
     /// <summary>Eindeutiger Text: Purl bzw. die Schlüssel der Abfragen.</summary>
     function Key: string;
   end;

@@ -82,9 +82,11 @@ uses
 type
   /// <summary>Texte des Abgleichs und des Berichts in beiden Sprachen (#1458).</summary>
   TVulnerabilityText = (Unreachable, Rejected, NoNetwork, Unreadable, TooManyPages, TimeLimit, NotChecked, NoneKnown,
-    Incomplete, Unlisted, EndOfLife, Unreliable, Stale, Counts, Unanswered, UnansweredType, NoRepository, Unsupported);
+    Incomplete, Unlisted, EndOfLife, Unreliable, WholeProduct, Stale, Counts, Unanswered, UnansweredType, NoRepository,
+    Unsupported);
   /// <summary>Teile der Meldung zu einer Komponente (FindingText).</summary>
-  TFindingText = (One, Several, More, Incomplete, Imprecise, EndOfLife, Unreliable, LoadedBy, Stale);
+  TFindingText = (One, Several, More, Incomplete, Imprecise, WholeProduct, EndOfLife, Unreliable,
+    LoadedBy, Stale);
 
 {$SCOPEDENUMS OFF}
 
@@ -105,6 +107,8 @@ const
     (De: '%s seit %s ohne öffentliche Updates'; En: '%s without public updates since %s'),
     (De: 'OSV.dev gibt zu %s keine verlässliche Auskunft: Schwachstellen können fehlen, gemeldete behoben sein';
      En: 'OSV.dev gives no reliable answer for %s: vulnerabilities may be missing, reported ones may be fixed'),
+    (De: 'Die Treffer gelten für ganz %s samt Server, nicht nur für die Client-Bibliothek: prüfen, ob sie zutreffen';
+     En: 'The hits apply to all of %s including the server, not only to the client library: check if they apply'),
     (De: 'Antwort vom %s, keine neue: %s'; En: 'answer of %s, no new one: %s'),
     (De: 'Geprüft: %d von %d Komponenten (%d ohne Paketkennung)';
       En: 'Checked: %d of %d components (%d without package id)'),
@@ -132,6 +136,8 @@ const
      En: ' The comparison is incomplete: one query got no answer.'),
     (De: ' Die Fassungen von %s ordnet OSV.dev ungenau zu: prüfen, ob es zutrifft.';
      En: ' OSV.dev assigns the versions of %s imprecisely: check whether it applies.'),
+    (De: ' Die Treffer gelten für ganz %s samt Server, nicht nur für die Client-Bibliothek: prüfen, ob sie zutreffen.';
+     En: ' The hits apply to all of %s including the server, not only to the client library: check if they apply.'),
     (De: ' %s bekommt seit %s keine öffentlichen Updates.'; En: ' %s has had no public updates since %s.'),
     (De: ' OSV.dev gibt zu %s keine verlässliche Auskunft: Schwachstellen können fehlen, gemeldete behoben sein.';
      En: ' OSV.dev gives no reliable answer for %s: vulnerabilities may be missing, reported ones may be fixed.'),
@@ -477,6 +483,10 @@ begin
   begin
     Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.Incomplete].Fmt([ACheck.Error]);
   end;
+  if ACheck.Package.WholeProduct and (ACheck.Vulnerabilities <> nil) then
+  begin
+    Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.WholeProduct].Fmt([ACheck.Package.Product]);
+  end;
   if ACheck.Unlisted > 0 then
   begin
     Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.Unlisted].Fmt([ACheck.Unlisted]);
@@ -547,6 +557,10 @@ begin
   begin
     Result := Result + cFindingTexts[TFindingText.Imprecise].Fmt([ACheck.Package.Product]);
   end;
+  if ACheck.Package.WholeProduct then
+  begin
+    Result := Result + cFindingTexts[TFindingText.WholeProduct].Fmt([ACheck.Package.Product]);
+  end;
 end;
 
 /// <summary>Ein Eintrag von items: Komponente, Paketkennung, Stand, Treffer und Lebensende.</summary>
@@ -561,6 +575,7 @@ begin
   AWriter.Text('checkedAt', TJsonBuild.IsoTime(ACheck.CheckedAt));
   AWriter.Flag('stale', ACheck.Stale);
   AWriter.Flag('unreliable', ACheck.Package.Unreliable);
+  AWriter.Flag('wholeProduct', ACheck.Package.WholeProduct);
   TSbomVulnerabilities.WriteList(AWriter, 'vulnerabilities', ACheck.Vulnerabilities);
   AWriter.Number('unlisted', ACheck.Unlisted);
   if ACheck.EndOfLife.Branch <> '' then

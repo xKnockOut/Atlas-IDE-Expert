@@ -65,6 +65,8 @@ type
     Scheme: TVersionScheme;
     /// <summary>Wie TSbomPackageId.Unreliable.</summary>
     Unreliable: Boolean;
+    /// <summary>Wie TSbomPackageId.WholeProduct.</summary>
+    WholeProduct: Boolean;
   end;
 
   TKnownEndOfLife = record
@@ -95,19 +97,22 @@ const
 
   cLibraries: array[0..5] of TKnownLibrary = (
     (Files: '|libeay32.dll|ssleay32.dll|'; Product: cOpenSsl; Repository: cOpenSslRepository; Fork: cOpenSslFork;
-      Bitnami: ''; TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter; Unreliable: True),
+      Bitnami: ''; TagPrefix: 'OpenSSL_'; Scheme: TVersionScheme.OpenSslLetter; Unreliable: True;
+      WholeProduct: False),
     (Files: '|libcrypto-1_1.dll|libcrypto-1_1-x64.dll|libssl-1_1.dll|libssl-1_1-x64.dll|'; Product: cOpenSsl;
       Repository: cOpenSslRepository; Fork: cOpenSslFork; Bitnami: ''; TagPrefix: 'OpenSSL_';
-      Scheme: TVersionScheme.OpenSslLetter; Unreliable: True),
+      Scheme: TVersionScheme.OpenSslLetter; Unreliable: True; WholeProduct: False),
     (Files: '|libcrypto-3.dll|libcrypto-3-x64.dll|libssl-3.dll|libssl-3-x64.dll|'; Product: cOpenSsl;
       Repository: cOpenSslRepository; Fork: cOpenSslFork; Bitnami: ''; TagPrefix: 'openssl-';
-      Scheme: TVersionScheme.Dotted; Unreliable: False),
+      Scheme: TVersionScheme.Dotted; Unreliable: False; WholeProduct: False),
     (Files: '|sqlite3.dll|'; Product: 'SQLite'; Repository: 'https://github.com/sqlite/sqlite'; Fork: '';
-      Bitnami: 'sqlite'; TagPrefix: 'version-'; Scheme: TVersionScheme.Dotted4; Unreliable: False),
+      Bitnami: 'sqlite'; TagPrefix: 'version-'; Scheme: TVersionScheme.Dotted4; Unreliable: False;
+      WholeProduct: False),
     (Files: '|libmysql.dll|'; Product: cMySql; Repository: 'https://github.com/mysql/mysql-server'; Fork: '';
-      Bitnami: ''; TagPrefix: 'mysql-'; Scheme: TVersionScheme.Dotted; Unreliable: True),
+      Bitnami: ''; TagPrefix: 'mysql-'; Scheme: TVersionScheme.Dotted; Unreliable: True; WholeProduct: True),
     (Files: '|libpq.dll|'; Product: cPostgres; Repository: 'https://github.com/postgres/postgres'; Fork: '';
-      Bitnami: 'postgresql'; TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres; Unreliable: False));
+      Bitnami: 'postgresql'; TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres; Unreliable: False;
+      WholeProduct: True));
 
   // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr). Je Produkt
   // steht die älteste Fassung vorn: Sie gilt auch für alle davor (OlderBranch).
@@ -356,6 +361,7 @@ begin
       APackage.Version := mVersion;
       APackage.Imprecise := mLibrary.Product = cOpenSsl;
       APackage.Unreliable := mLibrary.Unreliable;
+      APackage.WholeProduct := mLibrary.WholeProduct;
     end;
     Exit;
   end;

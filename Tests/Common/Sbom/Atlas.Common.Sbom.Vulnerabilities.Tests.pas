@@ -107,6 +107,10 @@ type
     /// <summary>Echte Antworten: Zu SQLite 3.45.1 und PostgreSQL 16.1 kennt nur Bitnami Schwachstellen.</summary>
     [Test]
     procedure PatchVersionsAreFoundAtBitnami;
+    /// <summary>Echte Antworten zu PostgreSQL 16.1: Bericht, Meldung und JSON sagen, dass die Treffer für das ganze
+    /// Produkt gelten, nicht nur für die Client-Bibliothek; ohne Treffer steht der Satz nicht da.</summary>
+    [Test]
+    procedure ClientLibraryHitsNameTheWholeProduct;
     /// <summary>Echte Antworten zu OpenSSL 3.0.7: Beide Repositorys zusammen, sortiert.</summary>
     [Test]
     procedure OpenSslHitsOfBothRepositoriesCount;
@@ -520,22 +524,29 @@ begin
   Assert.AreEqual('', mReport.Checks[2].Place);
 end;
 
-procedure TSbomVulnerabilitiesTests.WritesJson;
+/// <summary>AReport als JSON.</summary>
+function JsonOf(const AReport: TSbomVulnerabilityReport): string;
 var
   mWriter: TSbomJsonWriter;
+begin
+  mWriter := TSbomJsonWriter.Create;
+  try
+    mWriter.OpenObject;
+    TSbomVulnerabilities.Write(mWriter, AReport);
+    mWriter.CloseObject;
+    Result := mWriter.Json;
+  finally
+    mWriter.Free;
+  end;
+end;
+
+procedure TSbomVulnerabilitiesTests.WritesJson;
+var
   mRoot, mReport: TJSONObject;
   mItems, mVulns: TArray<TJSONObject>;
 begin
   FHttp.Say(cOpenSslTag, cHit);
-  mWriter := TSbomJsonWriter.Create;
-  try
-    mWriter.OpenObject;
-    TSbomVulnerabilities.Write(mWriter, Check(Kasse));
-    mWriter.CloseObject;
-    mRoot := TJsonRead.ParseObject(mWriter.Json);
-  finally
-    mWriter.Free;
-  end;
+  mRoot := TJsonRead.ParseObject(JsonOf(Check(Kasse)));
   try
     mReport := TJsonRead.Obj(mRoot, 'vulnerabilities');
     Assert.AreEqual('osv', TJsonRead.Text(mReport, 'source'));
@@ -627,6 +638,24 @@ begin
   Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high, CVE-2024-0232 medium', Hits(mReport.Checks[0]));
   Assert.AreEqual('CVE-2024-7348 high, CVE-2024-10977 low', Hits(mReport.Checks[1]));
   Assert.AreEqual(0, mReport.Unanswered);
+end;
+
+procedure TSbomVulnerabilitiesTests.ClientLibraryHitsNameTheWholeProduct;
+const
+  cText = 'Die Treffer gelten für ganz PostgreSQL samt Server, nicht nur für die Client-Bibliothek: prüfen, ob sie ' +
+    'zutreffen';
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.SayReal('"postgresql"', 'postgresql-16.1-bitnami.json');
+  mReport := Check([RuntimeLibrary('libpq.dll', '16.0.1.0')]);
+  Assert.Contains(TSbomVulnerabilities.Text(mReport), sLineBreak + '  ' + cText + sLineBreak);
+  Assert.Contains(TSbomVulnerabilities.FindingText(mReport.Checks[0]), ' ' + cText + '.');
+  Assert.Contains(JsonOf(mReport), '"wholeProduct": true');
+  FHttp.Answers.Clear;
+  mReport := Check([RuntimeLibrary('libpq.dll', '16.2'), RuntimeLibrary('libpq.dll', '12.5')]);
+  Assert.DoesNotContain(TSbomVulnerabilities.Text(mReport), 'Client-Bibliothek');
+  Assert.DoesNotContain(TSbomVulnerabilities.FindingText(mReport.Checks[1]), 'Client-Bibliothek', 'nur das Lebensende');
 end;
 
 procedure TSbomVulnerabilitiesTests.OpenSslHitsOfBothRepositoriesCount;
