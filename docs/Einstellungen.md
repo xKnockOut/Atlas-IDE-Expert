@@ -424,9 +424,6 @@ Riskante oder unreife Funktionen kommen als **experimentell** (#834): Sie haben 
   - <a id="setting-editor.breadcrumbsIdeColors"></a>`editor.breadcrumbsIdeColors`
   - <a id="setting-editor.breadcrumbsHideIdeToolbar"></a>`editor.breadcrumbsHideIdeToolbar`
   - <a id="setting-designer.enabled"></a>`designer.enabled`
-  - <a id="setting-editor.gitInlineDiff"></a>`editor.gitInlineDiff`
-  - <a id="setting-editor.gitStageHunks"></a>`editor.gitStageHunks`
-  - <a id="setting-editor.shelveHunks"></a>`editor.shelveHunks`
   - <a id="setting-editor.methodPlacement"></a>`editor.methodPlacement`
   - <a id="setting-editor.regionFolds"></a>`editor.regionFolds`
   - <a id="setting-editor.blockFolds"></a>`editor.blockFolds`
@@ -641,8 +638,11 @@ Riskante oder unreife Funktionen kommen als **experimentell** (#834): Sie haben 
 - **Änderungsmarken** (`editor.gitGutter`)
   - <a id="setting-editor.gitGutter"></a>`editor.gitGutter`
     - <a id="setting-editor.gitGutter.base"></a>`editor.gitGutter.base`
+    - <a id="setting-editor.gitInlineDiff"></a>`editor.gitInlineDiff`
+    - <a id="setting-editor.gitStageHunks"></a>`editor.gitStageHunks`
     - <a id="setting-keys.nextChange"></a>`keys.nextChange`
     - <a id="setting-keys.previousChange"></a>`keys.previousChange`
+  - <a id="setting-editor.shelveHunks"></a>`editor.shelveHunks`
   - <a id="setting-editor.gitBlame"></a>`editor.gitBlame`
 
 - **Atlas-Spalte** (`editor.gutterColumn`)
