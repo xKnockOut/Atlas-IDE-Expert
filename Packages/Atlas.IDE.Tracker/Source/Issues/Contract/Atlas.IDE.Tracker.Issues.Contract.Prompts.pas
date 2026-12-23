@@ -10,9 +10,12 @@ interface
 type
   /// <summary>Abfragen an den Benutzer; modal im Hauptthread.</summary>
   IAtlasTrackerPrompts = interface
-    ['{5544677A-31D3-4ECB-93E7-9C8C7E5347D1}']
+    ['{673705AE-632D-4E59-948C-4EA9F1DE165F}']
     /// <summary>Frage mit „Ja“ und „Nein“; True bei „Ja“.</summary>
     function Confirm(const AText: string): Boolean;
+    /// <summary>Wie Confirm für einen Schritt, den Atlas nicht zurücknehmen kann: Die Eingabetaste wählt „Nein“.
+    /// </summary>
+    function ConfirmRisk(const AText: string): Boolean;
     /// <summary>Hinweis mit „OK“.</summary>
     procedure Inform(const AText: string);
     /// <summary>Warnung mit „OK“.</summary>

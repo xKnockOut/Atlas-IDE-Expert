@@ -36,11 +36,20 @@ type
     procedure NoticeAndModeAfterStart;
     [Test]
     procedure OpenAndWorkAfterStart;
+    /// <summary>Vor dem Anlegen fragt „Beginnen“ den Tracker nach offenen Abhängigkeiten. Bis zur Antwort kann der
+    /// Benutzer eine Zeile eines anderen Projekts bedienen; der Branch gehört trotzdem in das Projekt vom Klick. Darum
+    /// lesen nur die Einstiege das gewählte Projekt, alles danach bekommt es übergeben.</summary>
+    [Test]
+    procedure OnlyEntryPointsReadTheCurrentProject;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  System.StrUtils,
+  System.IOUtils,
+  Atlas.Tests.Files,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.CommitHook,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -67,6 +76,35 @@ function ResultOf(AOutcome: TAtlasIssueStartOutcome): TAtlasIssueStartResult;
 begin
   Result := Default(TAtlasIssueStartResult);
   Result.Outcome := AOutcome;
+end;
+
+/// <summary>Routinen in ALines, die CurrentProject lesen und nicht zu AAllowed gehören, je mit Leerzeichen davor.
+/// </summary>
+function OtherReaders(const ALines, AAllowed: TArray<string>): string;
+const
+  cHeads: array[0..2] of string = ('procedure ', 'function ', 'class ');
+var
+  mLine, mHead, mRoutine: string;
+begin
+  Result := '';
+  mRoutine := '';
+  for mLine in ALines do
+  begin
+    // Routinen beginnen am Zeilenanfang; anonyme Methoden und Deklarationen in Klassen sind eingerückt.
+    for mHead in cHeads do
+    begin
+      if mLine.StartsWith(mHead) then
+      begin
+        mRoutine := mLine.Split(['(', ';', ':'])[0];
+        mRoutine := mRoutine.Substring(mRoutine.LastIndexOfAny([' ', '.']) + 1);
+      end;
+    end;
+    if mLine.Contains('.CurrentProject') and not MatchText(mRoutine, AAllowed) and
+      not Result.EndsWith(' ' + mRoutine) then
+    begin
+      Result := Result + ' ' + mRoutine;
+    end;
+  end;
 end;
 
 { TAtlasIssueStartPlanTests }
@@ -262,6 +300,17 @@ begin
   Assert.AreEqual(Integer(Ord(TAtlasStartWork.Restore)), Integer(Ord(TAtlasIssueStartFlow.WorkAfter('', True))));
   Assert.AreEqual(Integer(Ord(TAtlasStartWork.None)), Integer(Ord(TAtlasIssueStartFlow.WorkAfter('C:\p-ATL-7',
     True))));
+end;
+
+procedure TAtlasIssueStartPlanTests.OnlyEntryPointsReadTheCurrentProject;
+var
+  mFile: string;
+begin
+  mFile := TTestData.Path(TPath.Combine('..', TPath.Combine('Packages', TPath.Combine('Atlas.IDE.Tracker',
+    TPath.Combine('Source', TPath.Combine('Issues', 'Atlas.IDE.Tracker.Issues.IssueStart.pas'))))));
+  Assert.AreNotEqual('', mFile, 'Quelltext nicht gefunden');
+  Assert.AreEqual('', OtherReaders(TFile.ReadAllLines(mFile, TEncoding.UTF8),
+    TArray<string>.Create('Resume', 'EndActive')), 'liest das gewählte Projekt neu');
 end;
 
 end.

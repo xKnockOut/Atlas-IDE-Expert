@@ -71,6 +71,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Internals.IssuePages,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.VersionsPlan,
@@ -127,6 +128,8 @@ type
     function Ask(const AQuery: string; out ACount: Integer; out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Grund fehlender Zahlen festhalten; außer einer abgelehnten Abfrage endet damit das Zählen.</summary>
     procedure Fail(AError: TAtlasCiFetchError);
+    /// <summary>Ist ACount bekannt? Sonst zählt der Tracker noch; das hält das Zählen der übrigen nicht auf.</summary>
+    function Settled(ACount: Integer): Boolean;
     /// <summary>Offene Issues von AVersion über den ersten Feldnamen, den der Server annimmt.</summary>
     function CountOpen(const AVersion: string; out AOpen: Integer): Boolean;
     /// <summary>Offene Issues von AVersion, die von einem offenen Issue abhängen; cUnknown ohne Beschriftung.
@@ -402,6 +405,15 @@ begin
   FStopped := FStopped or (AError <> TAtlasCiFetchError.Invalid);
 end;
 
+function TVersionCounting.Settled(ACount: Integer): Boolean;
+begin
+  Result := ACount <> cAtlasCountUnknown;
+  if not Result and (FError = TAtlasCiFetchError.None) then
+  begin
+    FError := TAtlasCiFetchError.Timeout;
+  end;
+end;
+
 function TVersionCounting.CountOpen(const AVersion: string; out AOpen: Integer): Boolean;
 var
   mName: string;
@@ -472,7 +484,11 @@ begin
       ')', mBlocked, mError) then
     begin
       FPhrases := Copy(FPhrases, 0, 1);
-      Exit(mBlocked);
+      if Settled(mBlocked) then
+      begin
+        Result := mBlocked;
+      end;
+      Exit;
     end;
     if mError <> TAtlasCiFetchError.Invalid then
     begin
@@ -488,13 +504,17 @@ var
   mOpen, mTotal: Integer;
   mError: TAtlasCiFetchError;
 begin
-  if not CountOpen(AVersion.Name, mOpen) then
+  if not CountOpen(AVersion.Name, mOpen) or not Settled(mOpen) then
   begin
     Exit;
   end;
   if not Ask(VersionText(FNames[0], AVersion.Name), mTotal, mError) then
   begin
     Fail(mError);
+    Exit;
+  end;
+  if not Settled(mTotal) then
+  begin
     Exit;
   end;
   AVersion.Counts.Open := mOpen;

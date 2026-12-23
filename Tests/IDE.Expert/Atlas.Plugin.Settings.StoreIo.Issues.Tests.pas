@@ -565,7 +565,7 @@ begin
   Assert.AreEqual(AExpected, ASettings.IssuesTags, 'issues.tags');
 end;
 
-/// <summary>Vorgaben von Board, Ablauf-Karte und Sprint.</summary>
+/// <summary>Vorgaben von Board, Ablauf-Karte, Sprint und Versionen.</summary>
 procedure AssertIssuesBoardDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsTrue(ASettings.IssuesBoard, 'Board (#1272) an');
@@ -576,6 +576,7 @@ begin
   Assert.AreEqual(90, ASettings.IssuesFlowMapDays);
   Assert.AreEqual(5, ASettings.IssuesFlowMapStuckDays);
   Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
+  Assert.IsTrue(ASettings.WelcomePageVersions, 'Versionen-Kachel (#2453) an');
   Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
   Assert.IsTrue(ASettings.IssuesSprintReport, 'Burndown aus dem Bericht des Trackers (#2441) an');
   Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
@@ -812,6 +813,7 @@ begin
   ASettings.IssuesFlowMapDays := 30;
   ASettings.IssuesFlowMapStuckDays := 3;
   ASettings.WelcomePageSprint := False;
+  ASettings.WelcomePageVersions := False;
   ASettings.IssuesSprintBurndown := False;
   ASettings.IssuesSprintReport := False;
   ASettings.IssuesSprintCompare := False;
@@ -898,6 +900,7 @@ begin
   Assert.AreEqual(30, ALoaded.IssuesFlowMapDays);
   Assert.AreEqual(3, ALoaded.IssuesFlowMapStuckDays);
   Assert.IsFalse(ALoaded.WelcomePageSprint);
+  Assert.IsFalse(ALoaded.WelcomePageVersions);
   Assert.IsFalse(ALoaded.IssuesSprintBurndown);
   Assert.IsFalse(ALoaded.IssuesSprintReport);
   Assert.IsFalse(ALoaded.IssuesSprintCompare);

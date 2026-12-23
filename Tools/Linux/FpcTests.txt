@@ -2441,6 +2441,11 @@ Atlas.IDE.Tracker.Issues.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.SprintTile.Tests
 Atlas.IDE.Tracker.Issues.SprintReport.Tests
 Atlas.IDE.Tracker.Issues.VersionsPlan.Tests
+Atlas.IDE.Tracker.Issues.VersionsLoad.Tests
+Atlas.IDE.Tracker.Issues.VersionsQuery.Tests
+Atlas.IDE.Tracker.Issues.IdeVersions.Tests
+Atlas.IDE.Tracker.Issues.VersionMover.Tests
+Atlas.IDE.Tracker.Issues.VersionRelease.Tests
 Atlas.IDE.Tracker.Issues.CommentPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentEditor.Tests
 Atlas.IDE.Tracker.Issues.NotifyPlan.Tests

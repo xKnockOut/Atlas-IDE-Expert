@@ -38,6 +38,7 @@ Back to the [README](../../../README.md)
 - "Check" detects a German YouTrack interface and the default query follows it.
 - Personal assignment of Delphi projects, project groups or folders to a connection and tracker project (`issues.projects`, the `.atlas` wins)
 - Working copies per tracker project (`issues.projects[].paths`, column "Working copies"): "Start" creates the branch in the first one and then opens the project; "Check" shows kind and branch per folder
+- Version field per YouTrack project (`issues.projects[].versionField`, field "Version field"): empty means the "fix versions" field, otherwise the only version field; "Load values from tracker" suggests the fields of the project. GitHub uses milestones and needs no field
 - "Suggest…" finds working copies where Atlas has already been: the row's working copy, svn:externals or submodules, the projects of the group and, for GitHub, recently opened projects whose origin matches, worktrees included (`issues.suggestPaths`)
 - Picker "Project: … ▾" in "My issues": "Automatic" (follows the Delphi project) or a fixed tracker project, independent of the open folder (`issues.projectPicker`, remembered in `issues.welcomeProject`)
 - "All tracker projects": one group per tracker project with hit count, at most `issues.allProjects.perGroup` rows, one query for all, a note only on the group without access (`issues.allProjects`)
@@ -218,6 +219,13 @@ Back to the [README](../../../README.md)
   - with YouTrack the burndown follows the report of the sprint, so it also drops when issues are removed or estimates are reduced (`issues.sprint.report`); Atlas only reads the report and calculates the line itself without one
   - compared with the previous sprint plus the velocity of the last three sprints
   - clicking the numbers filters "My issues"
+- A *Versions* section (GitHub: *Milestones*) on the start page (`welcomePage.versions`) and in the *Atlas Board* window:
+  - name, release date, a bar for done, open and blocked, and the numbers for every unreleased version, the earliest first
+  - click or Enter shows the open issues of the version in "My issues"; if that section currently shows another project or is switched off, the version opens in the browser. The context menu opens the version in the browser
+  - *Mark v2.2.0 as released …* or *Close milestone v2.2.0 …* asks first; if issues are still open, Atlas then offers to move them
+  - *Move 3 open issues …* lists the issues to check or uncheck and the target version; nothing is written before you confirm, and other versions of an issue stay
+  - the message names rejected issues with the reason, and a running move can be cancelled
+  - without the permission the command is disabled and its tooltip names the reason
 
 <a id="window-atlasflowmap"></a>
 ### Flow map

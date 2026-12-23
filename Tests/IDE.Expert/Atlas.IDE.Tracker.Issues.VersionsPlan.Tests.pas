@@ -77,6 +77,10 @@ type
     /// <summary>Ziele: die nächste spätere zuerst, dann die übrigen; die Quelle fehlt.</summary>
     [Test]
     procedure TargetsStartAfterTheSource;
+    /// <summary>Ein Meilenstein mit Anführungszeichen im Titel lässt sich im Befehl nicht nennen; bei YouTrack
+    /// geht es.</summary>
+    [Test]
+    procedure QuotedMilestoneIsNoTarget;
     /// <summary>Ohne andere Version keine Ziele.</summary>
     [Test]
     procedure NoOtherVersionNoTarget;
@@ -159,7 +163,7 @@ begin
   mCounts.Open := AOpen;
   mCounts.Done := ADone;
   mCounts.Blocked := ABlocked;
-  mShares := TAtlasTrackerVersionPlan.Shares(mCounts, AWidth);
+  mShares := mCounts.Shares(AWidth);
   Result := Format('%d/%d/%d', [mShares[0], mShares[1], mShares[2]]);
 end;
 
@@ -322,6 +326,18 @@ begin
   Assert.AreEqual('1,2,3,4', Ids(TAtlasTrackerVersionPlan.Targets(mSnapshot, 'fremd')));
 end;
 
+procedure TAtlasTrackerVersionPlanTests.QuotedMilestoneIsNoTarget;
+var
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+begin
+  mSnapshot := Default(TAtlasTrackerVersionSnapshot);
+  mSnapshot.Versions := TArray<TAtlasTrackerVersion>.Create(Version('1', '2.0 "alt"', cDay, 1),
+    Version('2', '2.1', cDay + 1, 2), Version('3', '2.2 "final"', cDay + 2, 3), Version('4', '2.3', cDay + 3, 4));
+  Assert.AreEqual('3,4,1', Ids(TAtlasTrackerVersionPlan.Targets(mSnapshot, '2')), 'YouTrack');
+  mSnapshot.Kind := TAtlasTrackerVersionKind.Milestone;
+  Assert.AreEqual('4', Ids(TAtlasTrackerVersionPlan.Targets(mSnapshot, '2')), 'GitHub');
+end;
+
 procedure TAtlasTrackerVersionPlanTests.NoOtherVersionNoTarget;
 var
   mSnapshot: TAtlasTrackerVersionSnapshot;
@@ -336,7 +352,7 @@ begin
   Assert.AreEqual('', Sizes(0, 50));
   Assert.AreEqual('50', Sizes(50, 50));
   Assert.AreEqual('50,1', Sizes(51, 50));
-  Assert.AreEqual('50,50,20', Sizes(120, 0));
+  Assert.AreEqual('50,50,20', Sizes(120, 50));
   Assert.AreEqual('7,7,6', Sizes(20, 7));
 end;
 

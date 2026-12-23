@@ -64,8 +64,16 @@ uses
   Atlas.IDE.Tracker.Issues.VersionsPlan;
 
 const
-  // Suche nach den offenen Issues eines Meilensteins; der Name folgt in Anführungszeichen.
-  cOpenMilestone = 'is:open milestone:';
+  // Begriffe der Suchsprache; der Titel des Meilensteins folgt in Anführungszeichen.
+  cOpenTerm = 'is:open ';
+  cMilestoneTerm = 'milestone:';
+
+/// <summary>„milestone:"v2.2.0"“ für Suche und Sammelbefehl; ein Anführungszeichen im Titel lässt sich in der
+/// Suchsprache nicht schreiben und entfällt.</summary>
+function MilestoneTerm(const AVersion: TAtlasTrackerVersion): string;
+begin
+  Result := cMilestoneTerm + '"' + AVersion.Name.Replace('"', '') + '"';
+end;
 
 /// <summary>Nummer des Meilensteins AVersion; 0, wenn keine gültig ist.</summary>
 function NumberOf(const AVersion: TAtlasTrackerVersion): Integer;
@@ -261,7 +269,7 @@ end;
 function TAtlasGitHubVersions.OpenQuery(const AField: TAtlasTrackerVersionField;
   const AVersion: TAtlasTrackerVersion): string;
 begin
-  Result := cOpenMilestone + '"' + AVersion.Name.Replace('"', '') + '"';
+  Result := cOpenTerm + MilestoneTerm(AVersion);
 end;
 
 function TAtlasGitHubVersions.OpenIssues(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;
@@ -292,7 +300,7 @@ function TAtlasGitHubVersions.MoveOf(const AField: TAtlasTrackerVersionField; co
 begin
   Result := Default(TAtlasTrackerVersionMove);
   Result.Keys := Copy(AKeys);
-  Result.Milestone := NumberOf(ATo);
+  Result.Command := MilestoneTerm(ATo);
 end;
 
 function TAtlasGitHubVersions.MarkReleased(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;
