@@ -763,6 +763,8 @@ type
     MatchAll: Boolean;
     /// <summary>Grund oder nächster Schritt für die Meldung;  ohne.</summary>
     Why: string;
+    /// <summary>Platz in der Liste coChange der Datei, 0-basiert; ungültige Einträge davor zählen mit.</summary>
+    Index: Integer;
   end;
 
   /// <summary>Eintrag aus sbom.components (#3614): Angaben zu einer Bibliothek, die der Erkennung vorgehen.</summary>
