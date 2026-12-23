@@ -96,8 +96,6 @@ type
     function CleanUpIsDue(const ANowUtc: TDateTime): Boolean;
     /// <summary>Räumt auf; unter beiden Sperren.</summary>
     procedure Tidy(const ANowUtc: TDateTime);
-    /// <summary>Löscht daneben die Verläufe von Ordnern, die es nicht mehr gibt; ohne Sperre dieser Ablage.</summary>
-    procedure DropAbandoned(const ANowUtc: TDateTime);
   public
     /// <summary>Ablage nach ASources; liest und schreibt noch nichts.</summary>
     constructor Create(const ASources: TAtlasLocalHistorySources);
@@ -590,19 +588,6 @@ begin
   end;
 end;
 
-procedure TAtlasLocalHistoryStore.DropAbandoned(const ANowUtc: TDateTime);
-begin
-  try
-    TAtlasLocalHistoryAbandoned.DeleteOld(FSources.Base, ANowUtc, Rules.Days);
-  except
-    on E: Exception do
-    begin
-      // Betrifft nur fremde Ablagen: Der eigene Verlauf hat keinen Fehler.
-      TAtlasDataFile.ReportNotWritten(cKind, E);
-    end;
-  end;
-end;
-
 function TAtlasLocalHistoryStore.CleanUpIsDue(const ANowUtc: TDateTime): Boolean;
 begin
   FState.Enter;
@@ -632,7 +617,8 @@ begin
       // Ein gelungenes Aufräumen sagt nichts über die Aufzeichnung davor: Deren Fehler bleibt stehen.
       NoteError(Result.Error);
     end;
-    DropAbandoned(mNow);
+    // Ohne Sperre dieser Ablage; ein Fehler betrifft nur fremde, der eigene Verlauf hat keinen.
+    TAtlasLocalHistoryAbandoned.TryDeleteOld(FSources.Base, mNow, Rules.Days);
   end;
 end;
 

@@ -37,6 +37,8 @@ type
     /// ADays Tagen Aufbewahrung bleiben. Ohne Aufbewahrungsgrenze (ADays 0) bleibt alles. Ergebnis: Zahl der gelöschten
     /// Ablagen.</summary>
     class function DeleteOld(const ABase: string; const ANowUtc: TDateTime; ADays: Integer): Integer; static;
+    /// <summary>Wie DeleteOld; ein Fehler steht nur im Protokoll.</summary>
+    class procedure TryDeleteOld(const ABase: string; const ANowUtc: TDateTime; ADays: Integer); static;
   end;
 
 implementation
@@ -138,6 +140,19 @@ begin
       // Löscht nur einen leeren Ordner: Was eine andere IDE inzwischen neu begonnen hat, bleibt.
       RemoveDir(mStore);
       Inc(Result);
+    end;
+  end;
+end;
+
+class procedure TAtlasLocalHistoryAbandoned.TryDeleteOld(const ABase: string; const ANowUtc: TDateTime;
+  ADays: Integer);
+begin
+  try
+    DeleteOld(ABase, ANowUtc, ADays);
+  except
+    on E: Exception do
+    begin
+      TAtlasDataFile.ReportNotWritten('Verlassene Verläufe', E); // german-ok Protokoll
     end;
   end;
 end;
