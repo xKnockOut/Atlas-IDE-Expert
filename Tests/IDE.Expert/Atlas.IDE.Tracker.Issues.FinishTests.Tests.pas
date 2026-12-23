@@ -49,6 +49,10 @@ type
     /// <summary>Quellen außerhalb der Projekte stehen dabei, außer wenn ohnehin alle Tests nötig sind.</summary>
     [Test]
     procedure SourcesOutsideTheProjectsAreCounted;
+    /// <summary>Alle Tests nötig: Solange die Testliste ihre Units liest, läuft das Zählen noch, ohne zu warten.
+    /// </summary>
+    [Test]
+    procedure AllTestsDoNotWaitForReading;
     /// <summary>Ausgeführt werden die Tests aus der Antwort, bei „alle nötig“ alle.</summary>
     [Test]
     procedure RunsTheCountedTests;
@@ -187,6 +191,16 @@ begin
   Assert.IsTrue(FTests.Count.All);
   Assert.AreEqual(Integer(2), FTests.Count.Passed);
   Assert.AreEqual(Integer(0), FTests.Count.Outside);
+end;
+
+procedure TAtlasFinishAffectedTests.AllTestsDoNotWaitForReading;
+begin
+  FCatalog.Reading := True;
+  Compare(cAllJson);
+  Assert.IsTrue(FTests.Count.Progress = TAtlasFinishProgress.Running, 'liest noch');
+  FCatalog.Reading := False;
+  Assert.AreEqual(Integer(2), FTests.Count.Passed);
+  Assert.AreEqual(Integer(0), FCatalog.Waits, 'nie im Hauptthread gelesen');
 end;
 
 procedure TAtlasFinishAffectedTests.RunsTheCountedTests;

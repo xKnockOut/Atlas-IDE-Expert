@@ -7,7 +7,8 @@
 ///   Atlas.Text.DUnitX gelesen (Puffer der IDE, sonst Platte; ohne Server).
 ///   Gelesen wird beim Öffnen, nach jedem Lauf, nach dem Speichern einer
 ///   Unit des Testprojekts und mit „Neu einlesen“; ungeänderte Dateien kommen
-///   aus dem Zwischenspeicher (Änderungszeit, Atlas.IDE.Tests.Testing.UnitScans).
+///   aus dem Stand, den sich Fenster, Läufer und Testliste teilen (Änderungszeit,
+///   Atlas.IDE.Tests.Testing.UnitScans).
 /// - Ergebnisse: Nach jedem gemeldeten Lauf (Haken OnReported des Läufers)
 ///   merkt sich das Fenster die Ergebnisse je Testprojekt dieser Sitzung und
 ///   reicht den Lauf an ANext weiter; veraltete (#1770) und wackelnde Tests
@@ -90,8 +91,8 @@ type
     FResults: TDictionary<string, TProjectRun>;
     /// <summary>Protokoll je Test (#2168) je Testprojekt dieser Sitzung.</summary>
     FLogs: TAtlasIdeTestLogs;
-    /// <summary>Gelesene Units des Testprojekts.</summary>
-    FScans: TAtlasTestUnitScans;
+    /// <summary>Gelesene Units, mit dem Läufer und der Testliste geteilt.</summary>
+    FScans: IAtlasTestUnitScans;
     /// <summary>Gewähltes Testprojekt (.dproj); '' = noch keins.</summary>
     FProject: string;
     FProjects: TArray<string>;
@@ -140,7 +141,8 @@ type
     class function Wanted: Boolean; static;
     /// <summary>Ergebnisse aus ARun merken (Haken OnReported).</summary>
     procedure Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
-    /// <summary>Eine Datei wurde gespeichert: gehört sie zum Testprojekt, neu lesen.</summary>
+    /// <summary>Eine Datei wurde gespeichert: gehört sie zum gezeigten Testprojekt, das Fenster beim nächsten Takt neu
+    /// füllen. Den gemeinsamen Stand hat der Aufrufer schon verworfen.</summary>
     procedure FileSaved(const AFileName: string);
     /// <summary>Befehl „Atlas-Tests“: Fenster zeigen und füllen; mit AFlakyOnly („Wackelnde Tests zeigen“, #1773)
     /// mit genau dem Filter „wackelt“.</summary>
@@ -285,7 +287,7 @@ begin
   FQueries := AQueries;
   FNext := ANext;
   FResults := TDictionary<string, TProjectRun>.Create;
-  FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
+  FScans := ATests.Report.Scans;
   FLogs := TAtlasIdeTestLogs.Create;
   FTicker := TAtlasIdeTestExplorerTicker.Create(FTests, Reload, ShowBusy);
   // Stand des Fensters für die Aktionen zum hängenden Test und für „Debuggen bis zum Fehlschlag“ (#2403).
@@ -351,7 +353,6 @@ begin
   TAtlasTestsHost.ExplorerWindow.Release;
   FHang.Free;
   FResults.Free;
-  FScans.Free;
   FLogs.Free;
   FQueries := Default(TAtlasTestStateQueries);
   FNext := nil;
@@ -467,6 +468,7 @@ begin
   begin
     Exit;
   end;
+  FScans.NoteUnsaved(TAtlasTestsHost.Ide.UnsavedFiles);
   for mFileName in TAtlasTestsHost.Ide.ModuleFiles(mProject) do
   begin
     if not SameText(ExtractFileExt(mFileName), '.pas') then
@@ -731,10 +733,16 @@ begin
 end;
 
 procedure TAtlasIdeTestExplorer.FileSaved(const AFileName: string);
+var
+  mRef: TAtlasTestUnitRef;
 begin
-  if FScans.Forget(AFileName) then
+  for mRef in FRefs do
   begin
-    FTicker.MarkDirty;
+    if SameText(mRef.FileName, AFileName) then
+    begin
+      FTicker.MarkDirty;
+      Exit;
+    end;
   end;
 end;
 

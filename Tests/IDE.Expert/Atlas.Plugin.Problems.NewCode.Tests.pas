@@ -16,6 +16,9 @@ type
   public
     [Test]
     procedure ParamsNameBaseDaysAndUncommitted;
+    /// <summary>Offene Dateien nach ihrem Text im Editor.</summary>
+    [Test]
+    procedure EditorParamsAskForOpenDocuments;
     /// <summary>Abzweig von einem bestimmten Zweig (#2053).</summary>
     [Test]
     procedure BranchParamsNameTheRef;
@@ -113,6 +116,13 @@ begin
   Assert.IsTrue(mJson.Contains('"base":"days"'));
   Assert.IsTrue(mJson.Contains('"days":14'));
   Assert.IsTrue(mJson.Contains('"includeUncommitted":true'));
+end;
+
+procedure TAtlasNewCodeTests.EditorParamsAskForOpenDocuments;
+begin
+  Assert.AreEqual('{"textDocument":{"uri":"file:///C:/P/A.pas"},"base":"days","days":14,"includeUncommitted":true,' +
+    '"openDocuments":true,"onlyTexts":true}', TAtlasChangedLines.EditorParams('file:///C:/P/A.pas', 'days', 14, True));
+  Assert.Contains(TAtlasChangedLines.EditorParams('file:///C:/P/A.pas', 'branch', 14, False), '"onlyTexts":false');
 end;
 
 procedure TAtlasNewCodeTests.BranchParamsNameTheRef;

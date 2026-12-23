@@ -151,6 +151,7 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
 - Offene Issues, die eine Unit nennen (`issues.mentions`, Vorgabe aus; GitHub und YouTrack):
   - gesucht wird in Titel und Beschreibung, auf Wunsch auch in Kommentaren (`issues.mentions.comments`), nach dem Namen der Unit, nach `TKlasse` und `TKlasse.Methode`, nach `Datei.pas:120` und nach Permalinks auf Zeilen (mit Commit; ein Verweis auf einen Branch zählt wie `Datei.pas:120`)
   - es zählen nur Units des Projekts und Klassen, die der Server genau einer dieser Units zuordnet; dafür muss der Atlas-Server laufen; eine gleichnamige Datei außerhalb des Projekts bleibt ohne Leiste und Marken
+  - in einer Projektgruppe zählt bei gleichen Namen das aktive Projekt; was nur ein anderes Projekt der Gruppe enthält, zählt auch. Mit `index.projectGroup` aus kommen die Units eines Projekts dazu, sobald es aktiv ist und eine Datei davon offen war
   - eine Leiste über dem Editor nennt Anzahl und Kennungen, „Anzeigen“ öffnet die Liste, „Für diese Unit ausblenden“ hält auch nach einem Neustart
   - hinter dem Kopf einer genannten Klasse oder Methode stehen bis zu drei Marken mit der Kennung, mit Kurzvorschau, Strg+Klick und Menü wie bei den Kennungen in Kommentaren; ab welcher Genauigkeit, sagt `issues.mentions.minimumKind` (`unit`, `symbol`, `line`)
   - *Offene Issues zu dieser Unit* zeigt Issues und Stellen im Ergebnisfenster und blendet eine ausgeblendete Leiste wieder ein
@@ -165,7 +166,7 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
 - Fehler-Issue aus einem Absturz- oder Leckbericht und aus der Exception-Leiste (#2643):
   - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, ohne Adressen, Zahlen und Pfade
   - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt und der Tracker zum Repository der Arbeitskopie gehört; der volle Stapel eingeklappt
-  - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (`build.sourceInfo`) geht vor dem der Arbeitskopie
+  - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des letzten lokalen Builds (`build.sourceInfo`) geht vor dem der Arbeitskopie und heißt im Entwurf auch so, denn ein eingefügter Bericht kann von einer anderen Programmversion stammen; mit nicht eingecheckten Änderungen gebaut steht „geändert“ dabei, und Verweise ins Repository entfallen
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
 - Ähnliche Issues, bevor ein Duplikat entsteht (#3805): Kasten „Gibt es schon?“ unter dem Titel, der dem Tippen verzögert folgt
@@ -179,7 +180,8 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - nur bei Fehlern: Typ bzw. Label „Bug“, „Fehler“ und ähnliche oder eine Vorlage mit diesem Namen, Typ oder Label
   - keine Version genannt: Knopf fügt die des aktiven Projekts aus den Projektoptionen ein, die von Atlas nur im Repository von Atlas oder wenn die Vorlage `{version}` nutzt
   - Schritte, erwartetes und tatsächliches Verhalten fehlen oder sind leer, Schritte ohne Nummern: einfügen, ausfüllen, nummerieren
-  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte, Bibliothekspfade von Delphi bleiben
+  - Zwischenüberschriften gehören zu ihrem Abschnitt, ebenso eine zweite Kopfzeile derselben Art wie in der Standardvorlage von GitHub
+  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte; Bibliothekspfade von Delphi und Verweise in das GitHub-Repository des Trackers bleiben
   - GitHub-Formular: leere Pflichtfelder stehen in den Hinweisen, ihre Beschriftung in der Warnfarbe
   - „Anlegen“ bleibt immer möglich, Strg+Z nimmt die Änderung eines Knopfs zurück
 
@@ -192,9 +194,11 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - **Betroffene Tests** zu den geänderten Units mit dem letzten Ergebnis (`issues.finishCheck.tests`); „Jetzt laufen lassen“ führt genau diese aus, bei mehreren Testprojekten je Klick die des nächsten
     - Ergebnisse von vor der letzten Änderung zählen nicht als grün, auch nicht, wenn danach ein altes Testprogramm ohne Build lief (`tests.buildFirst` aus); Tests mit `[Ignore]` zählen gar nicht
     - geänderte Units, die in keinem offenen Projekt liegen, nennt das Fenster; zu ihnen sind keine Tests bekannt
+    - sind alle Tests nötig, liest Atlas ihre Units beim ersten Mal im Hintergrund; so lange wird der Abschnitt noch geprüft
   - **Befunde in geänderten Zeilen** gegen den Abzweigpunkt des Branches, Doppelklick springt zur Stelle (`issues.finishCheck.findings`)
   - verglichen wird mit `issues.branchBase`, ohne Angabe mit dem Hauptzweig des Projekts, sonst mit main bzw. master; zweigen neue Branches vom Stand auf dem Server ab (`vcs.branch.git.base`), zählt zuerst dieser
   - bei SVN und auf einem Branch ohne eigene Commits zählen nur nicht übertragene Änderungen, das steht dabei
+  - geprüft wird nur die erste Arbeitskopie des Projekts (`issues.projects`, `paths`); die weiteren nennt das Fenster als nicht geprüft und sagt dann „Alles Geprüfte ist grün“ statt „Alles grün“
   - ungespeicherte Quelltexte der Arbeitskopie nennt das Fenster; Tests und Befunde gelten dann nicht als geprüft
   - geprüft wird der Stand beim Öffnen; wer danach weitere Dateien ändert, öffnet das Fenster neu
   - die Prüfung läuft im Hintergrund, die IDE bleibt bedienbar; was nach `issues.finishCheck.timeoutSeconds` (20 s) fehlt, steht als „nicht geprüft“ da
@@ -758,7 +762,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
   - im Diagnosemodus schreibt Atlas nach dem Schließen eines Atlas-Fensters und nach dem Entladen eines Moduls den Unterschied zum Stand beim Öffnen ins Protokoll; wächst er bei jedem Durchgang desselben Fensters, nennt es der Tooltip. Die Werte sind geschätzt, weil auch die IDE nebenbei Handles anlegt
 - Serverabstürze stehen mit Ursache (Exit-Code, stderr) im Protokoll, und ein Server, der zweimal gleich abstürzt, wird nicht in einer Schleife neu gestartet
 - abgesicherter Start nach einem Absturz (ein langsamer Start ist keiner: Statt beim nächsten Start Funktionen abzuschalten, nennt Atlas, wie lange es den Start aufgehalten hat und welche seiner Teile am längsten brauchten; eine IDE mit `ATLAS_NO_SESSION_MARKER=1`, etwa eine per Skript gestartete Bau-IDE, zählt weder selbst als Absturz noch wertet sie Abstürze anderer aus)
-- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Bremsungen durch die Hänger-Sicherung (#4009), Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
+- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Bremsungen durch die Hänger-Sicherung (#4009), Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Ein Absturz steht zur Zeit des letzten Lebenszeichens der Sitzung (auf etwa zwei Minuten genau), nicht zur Zeit des nächsten Starts. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
 - eigene Datendateien (Favoriten, Verläufe, Lesezeichen, Notizen …) werden in einem Schritt ersetzt, eine beschädigte liegt danach als `.defekt` daneben statt still überschrieben zu werden
 - Fehlerbericht zum Anhängen
 - Anonyme Diagnose (#1478): Protokolle von Plugin und Server, Fehlerbericht, Status, Diagnosepaket und `--timings` nennen Projekte, Units, Pfade, Benutzer und Meldungen nur als `name#N`, `datei#N`, `text#N`; Klarnamen nur nach ausdrücklicher Wahl (`diagnostics.log.names`, „Fehlerbericht anonymisieren“ aus, `--log-names`), im Paket vermerkt. Vor dem Speichern zeigt Atlas jede Datei des Pakets.

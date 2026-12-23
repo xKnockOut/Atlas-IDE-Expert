@@ -46,6 +46,10 @@ type
     /// <summary>OpenStream: ohne Datei nil; nach dem Freigeben ist die Datei wieder zu.</summary>
     [Test]
     procedure StreamIsNilWithoutFileAndClosesOnFree;
+    /// <summary>Identify: neu geschrieben ändert die Schreibzeit, neu angelegt auch die Kennung (Logdatei, #4002).
+    /// </summary>
+    [Test]
+    procedure IdentifyTellsRewrittenAndNewFiles;
   end;
 
   [TestFixture]
@@ -473,6 +477,39 @@ begin
   mHandle := CreateFile(PChar(FFile), GENERIC_READ or GENERIC_WRITE, 0, nil, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
   Assert.AreNotEqual<THandle>(INVALID_HANDLE_VALUE, mHandle, 'ohne Freigabe zu öffnen: niemand hat sie mehr offen');
   CloseHandle(mHandle);
+end;
+
+/// <summary>Kennung und Schreibzeit von AFileName.</summary>
+procedure IdentifyFile(const AFileName: string; out AFileId, AWritten: UInt64);
+var
+  mStream: TStream;
+begin
+  mStream := TAtlasSharedRead.OpenStream(AFileName);
+  try
+    TAtlasSharedRead.Identify(mStream, AFileId, AWritten);
+  finally
+    mStream.Free;
+  end;
+end;
+
+procedure TAtlasSharedReadTests.IdentifyTellsRewrittenAndNewFiles;
+var
+  mFileId, mSameId, mOtherId, mWritten, mLater: UInt64;
+begin
+  TFile.SetLastWriteTime(FFile, EncodeDate(2020, 1, 2));
+  IdentifyFile(FFile, mFileId, mWritten);
+  Assert.IsTrue(mFileId <> 0, 'Kennung');
+  TFile.WriteAllText(FFile, '{}');
+  IdentifyFile(FFile, mSameId, mLater);
+  Assert.IsTrue(mSameId = mFileId, 'an Ort und Stelle geschrieben: dieselbe Datei');
+  Assert.IsTrue(mLater > mWritten, 'später geschrieben');
+  // Die alte Datei bleibt daneben: Ihre Kennung ist nicht frei.
+  Assert.IsTrue(RenameFile(FFile, FFile + '.1'));
+  TFile.WriteAllText(FFile, '{}');
+  IdentifyFile(FFile, mOtherId, mLater);
+  Assert.IsTrue(mOtherId <> mFileId, 'neu angelegt');
+  TAtlasSharedRead.Identify(nil, mFileId, mWritten);
+  Assert.IsTrue((mFileId = 0) and (mWritten = 0), 'ohne Datei');
 end;
 
 initialization

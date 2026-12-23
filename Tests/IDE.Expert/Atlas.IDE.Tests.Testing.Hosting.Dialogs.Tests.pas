@@ -41,6 +41,12 @@ type
     /// <summary>„Tests wählen“: Zeilen nach DoShow, Suche und Kreuz ändern die Auswahl.</summary>
     [Test]
     procedure PickTests;
+    /// <summary>„Tests wählen“ öffnet, bevor die Testunits gelesen sind, und füllt die Liste danach.</summary>
+    [Test]
+    procedure PickTestsWaitsForRows;
+    /// <summary>Haben die Testprojekte keine Tests, schließt sich das Fenster nach dem Lesen.</summary>
+    [Test]
+    procedure PickTestsClosesWithoutRows;
   end;
 
 implementation
@@ -77,6 +83,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Lists,
   Atlas.IDE.Tests.Testing.Contract.PickTests,
   Atlas.IDE.Tests.Testing.Hosting.PickTestsDialog,
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.IDE.Base.Foundation.Tests;
 
 { TAtlasTestsDialogSmokeTests }
@@ -263,6 +270,70 @@ begin
     mDialog.List.OnItemChecked(mDialog.List, mDialog.List.Items[0]);
     Assert.AreEqual('Kasse.Tests.TKasseTests.Summe,Laden.Tests.TLadenTests.OhneDatei',
       string.Join(',', mDialog.Pick.Chosen), 'die Suche lässt die Auswahl stehen');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.PickTestsWaitsForRows;
+var
+  mPick: TAtlasTestPickList;
+  mDialog: TAtlasTestsPickDialog;
+  mReading: Boolean;
+begin
+  mReading := True;
+  mPick := Default(TAtlasTestPickList);
+  mPick.Chosen := TArray<string>.Create('Kasse.Tests.TKasseTests.Summe');
+  mPick.Load :=
+    function(out ARows: TArray<TAtlasTestPickRow>): Boolean
+    begin
+      ARows := nil;
+      Result := not mReading;
+      if Result then
+      begin
+        ARows := TArray<TAtlasTestPickRow>.Create(
+          TAtlasTestPickRow.Make('Laden.Tests.TLadenTests.OhneDatei', TAtlasNamedTestState.Passed),
+          TAtlasTestPickRow.Make('Kasse.Tests.TKasseTests.Summe', TAtlasNamedTestState.Failed));
+      end;
+    end;
+  mDialog := TAtlasTestsPickDialog.CreateDialog(nil, mPick);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.Search.Text := 'kasse';
+    mDialog.Poll;
+    Assert.AreEqual(0, Integer(mDialog.List.Items.Count));
+    Assert.AreEqual(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsPickLoading, [1]),
+      mDialog.Note.Caption, 'liest noch');
+    mReading := False;
+    mDialog.Poll;
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'gelesen, der Suchtext gilt weiter');
+    Assert.IsTrue(mDialog.List.Items[0].Checked, 'die Wahl von vorher');
+    Assert.AreEqual(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsPickCount, [1, 1]),
+      mDialog.Note.Caption);
+    Assert.AreEqual(Integer(mrNone), Integer(mDialog.ModalResult), 'bleibt offen');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.PickTestsClosesWithoutRows;
+var
+  mPick: TAtlasTestPickList;
+  mDialog: TAtlasTestsPickDialog;
+begin
+  mPick := Default(TAtlasTestPickList);
+  mPick.Load :=
+    function(out ARows: TArray<TAtlasTestPickRow>): Boolean
+    begin
+      ARows := nil;
+      Result := True;
+    end;
+  mDialog := TAtlasTestsPickDialog.CreateDialog(nil, mPick);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.Poll;
+    Assert.AreEqual(Integer(mrCancel), Integer(mDialog.ModalResult));
+    Assert.IsFalse(Assigned(mDialog.Pick.Load), 'der Ablauf sagt danach, dass es keine Tests gibt');
   finally
     mDialog.Free;
   end;

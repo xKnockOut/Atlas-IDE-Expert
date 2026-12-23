@@ -59,6 +59,10 @@ type
     /// ohne Projektdatei zählt.</summary>
     [Test]
     procedure MentionNamesWaitForEveryWorkspace;
+    /// <summary>atlas.server.mentionNames mit Projekt: vollständig erst, wenn der Server dieses Projekt kennt und
+    /// nicht zurückgestellt hat (index.projectGroup aus).</summary>
+    [Test]
+    procedure MentionNamesAnswerForTheAskedProject;
   end;
 
 implementation
@@ -71,7 +75,9 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.JsonRpc.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Projects.Contract,
   Core.Workspace.Setup,
+  Core.Workspace.State,
   Shell.Composition.Platform,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Uris,
@@ -360,6 +366,39 @@ begin
   finally
     mLoading.Free;
     mReady.Free;
+  end;
+end;
+
+procedure TShellServerCommandsTests.MentionNamesAnswerForTheAskedProject;
+var
+  mWorkspace: TCoreWorkspace;
+
+  function CompleteFor(const AProject: string): Boolean;
+  var
+    mAnswer: TJSONValue;
+  begin
+    FWorkspaces := [mWorkspace];
+    mAnswer := Execute(TLspMentionNames.cCommand,
+      TJSONObject.ParseJSONValue('[{"project":"' + AProject + '","names":[]}]') as TJSONArray);
+    try
+      Result := TJsonRead.Flag(mAnswer as TJSONObject, 'complete');
+    finally
+      mAnswer.Free;
+    end;
+  end;
+
+begin
+  mWorkspace := NewWorkspace('Lager', True);
+  try
+    mWorkspace.Setup.ProjectFile := 'C:/P/Lager.dproj';
+    mWorkspace.State.SetProject(Default(TProjectInfo), Default(TCoreInstallInfo));
+    Assert.IsFalse(CompleteFor('C:/P/Lager.dproj'), 'zurückgestellt');
+    mWorkspace.State.WithoutProject := False;
+    Assert.IsTrue(CompleteFor('C:/P/Lager.dproj'));
+    Assert.IsFalse(CompleteFor('C:/P/Kasse.dproj'), 'nicht geladen');
+  finally
+    FWorkspaces := nil;
+    mWorkspace.Free;
   end;
 end;
 

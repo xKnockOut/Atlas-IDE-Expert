@@ -60,6 +60,9 @@ type
     /// <summary>Parameter der Anfrage als JSON: eine Datei des Arbeitsbereichs, Basis (uncommitted, branch, days),
     /// Tage und ob Nicht-Übertragenes mitzählt.</summary>
     class function Params(const AUri, ABase: string; ADays: Integer; AIncludeUncommitted: Boolean): string; static;
+    /// <summary>Wie Params mit nicht Übertragenem, aber für offene Dateien nach ihrem Text im Editor, wie ihn der
+    /// Server kennt. AOnlyTexts: Seit der letzten Anfrage hat sich nur solcher Text geändert.</summary>
+    class function EditorParams(const AUri, ABase: string; ADays: Integer; AOnlyTexts: Boolean): string; static;
     /// <summary>Parameter der Anfrage gegen den Abzweig vom Zweig ARef, samt Nicht-Übertragenem (#2053).</summary>
     class function BranchParams(const AUri, ARef: string): string; static;
     /// <summary>Antwort lesen; False, wenn sie kein Objekt ist. AUriToPath macht aus einer URI den Pfad.</summary>
@@ -113,14 +116,28 @@ begin
   Result.AddPair('base', ABase);
 end;
 
+/// <summary>Wie ParamsOf mit Tagen und Nicht-Übertragenem; der Aufrufer gibt sie frei.</summary>
+function DaysParams(const AUri, ABase: string; ADays: Integer; AIncludeUncommitted: Boolean): TJSONObject;
+begin
+  Result := ParamsOf(AUri, ABase);
+  Result.AddPair('days', TJSONNumber.Create(ADays));
+  Result.AddPair('includeUncommitted', TJSONBool.Create(AIncludeUncommitted));
+end;
+
 class function TAtlasChangedLines.Params(const AUri, ABase: string; ADays: Integer;
   AIncludeUncommitted: Boolean): string;
+begin
+  Result := TJsonBuild.TextAndFree(DaysParams(AUri, ABase, ADays, AIncludeUncommitted));
+end;
+
+class function TAtlasChangedLines.EditorParams(const AUri, ABase: string; ADays: Integer;
+  AOnlyTexts: Boolean): string;
 var
   mParams: TJSONObject;
 begin
-  mParams := ParamsOf(AUri, ABase);
-  mParams.AddPair('days', TJSONNumber.Create(ADays));
-  mParams.AddPair('includeUncommitted', TJSONBool.Create(AIncludeUncommitted));
+  mParams := DaysParams(AUri, ABase, ADays, True);
+  mParams.AddPair('openDocuments', TJSONBool.Create(True));
+  mParams.AddPair('onlyTexts', TJSONBool.Create(AOnlyTexts));
   Result := TJsonBuild.TextAndFree(mParams);
 end;
 

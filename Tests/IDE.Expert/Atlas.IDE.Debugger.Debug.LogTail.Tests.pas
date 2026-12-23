@@ -22,6 +22,8 @@ type
     FLocked: Boolean;
     /// <summary>Die Datei nennt ihre Länge, liefert aber keine Bytes (Netzlaufwerk hakt).</summary>
     FUnreadable: Boolean;
+    /// <summary>Kennung und Schreibzeit der Datei; anfangs unbekannt.</summary>
+    FStamp: TAtlasLogStamp;
     /// <summary>Die Datei ist offen, ihre Länge lässt sich aber nicht abfragen (Verbindung abgebrochen).</summary>
     FNoSize: Boolean;
     /// <summary>Mitlesen der Datei aus FBytes, noch nicht gestartet.</summary>
@@ -30,6 +32,8 @@ type
     procedure Append(const AText: string);
     /// <summary>Ersetzt den Inhalt durch AText in UTF-8.</summary>
     procedure Replace(const AText: string);
+    /// <summary>Die Datei hat die Kennung AFileId und wurde zuletzt zur Zeit AWritten geschrieben.</summary>
+    procedure Stamp(AFileId, AWritten: UInt64);
     /// <summary>Neue Zeilen, durch „|“ getrennt.</summary>
     function Lines(const ATail: IAtlasLogTail): string;
   public
@@ -49,6 +53,24 @@ type
     procedure ShorterFileIsReadFromItsBeginning;
     [Test]
     procedure NewFileOfSameOrGreaterLengthIsNoticed;
+    /// <summary>Beim Programmstart mit demselben Inhalt neu geschrieben: Länge und Bytes sagen nichts, die Schreibzeit
+    /// schon.</summary>
+    [Test]
+    procedure SameContentWrittenAgainIsRead;
+    /// <summary>Neu angelegt mit demselben Anfang und schon länger: An der Kennung zu erkennen.</summary>
+    [Test]
+    procedure SameContentInANewFileIsReadWhenLonger;
+    /// <summary>Angehängte Zeilen ändern die Schreibzeit auch; der Altbestand kommt nicht mit.</summary>
+    [Test]
+    procedure AppendedLinesAreNoNewFile;
+    /// <summary>Schließt das Programm die Datei nach dem Schreiben, ändert Windows die Schreibzeit noch einmal.
+    /// </summary>
+    [Test]
+    procedure LaterWriteTimeAfterReadingIsNoNewFile;
+    /// <summary>Ohne Angaben (Netzlaufwerk) gelten nur Länge und Inhalt; eine andere Kennung allein zählt nicht.
+    /// </summary>
+    [Test]
+    procedure UnknownStampIsNoNewFile;
     [Test]
     procedure BegunLineOfTheOldFileIsKept;
     [Test]
@@ -114,6 +136,7 @@ begin
   FLocked := False;
   FUnreadable := False;
   FNoSize := False;
+  FStamp := Default(TAtlasLogStamp);
 end;
 
 procedure TAtlasLogTailTests.TearDown;
@@ -124,11 +147,12 @@ end;
 function TAtlasLogTailTests.NewTail: IAtlasLogTail;
 begin
   Result := TAtlasLogTail.Create(cFileName,
-    function(const AFileName: string; out AMissing: Boolean): TStream
+    function(const AFileName: string; out AMissing: Boolean; out AStamp: TAtlasLogStamp): TStream
     begin
       Assert.AreEqual(cFileName, AFileName);
       Result := nil;
       AMissing := FMissing;
+      AStamp := FStamp;
       if FNoSize then
       begin
         Result := TClaimingStream.Create(-1);
@@ -152,6 +176,12 @@ end;
 procedure TAtlasLogTailTests.Replace(const AText: string);
 begin
   FBytes := TEncoding.UTF8.GetBytes(AText);
+end;
+
+procedure TAtlasLogTailTests.Stamp(AFileId, AWritten: UInt64);
+begin
+  FStamp.FileId := AFileId;
+  FStamp.Written := AWritten;
 end;
 
 function TAtlasLogTailTests.Lines(const ATail: IAtlasLogTail): string;
@@ -236,6 +266,81 @@ begin
   Assert.AreEqual('neu1', Lines(mTail), 'gleich lang');
   Replace('noch einmal neu'#10'und länger'#10);
   Assert.AreEqual('noch einmal neu|und länger', Lines(mTail), 'länger');
+end;
+
+procedure TAtlasLogTailTests.SameContentWrittenAgainIsRead;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('Start'#10'bereit'#10);
+  Stamp(7, 100);
+  mTail := NewTail;
+  mTail.Start;
+  Assert.AreEqual('', Lines(mTail));
+  Stamp(7, 200);
+  Assert.AreEqual('Start|bereit', Lines(mTail));
+  Append('weiter'#10);
+  Stamp(7, 300);
+  Assert.AreEqual('weiter', Lines(mTail), 'danach wie sonst');
+end;
+
+procedure TAtlasLogTailTests.SameContentInANewFileIsReadWhenLonger;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('Start'#10'bereit'#10);
+  Stamp(7, 100);
+  mTail := NewTail;
+  mTail.Start;
+  Append('weiter'#10);
+  Stamp(8, 200);
+  Assert.AreEqual('Start|bereit|weiter', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.AppendedLinesAreNoNewFile;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10);
+  Stamp(7, 100);
+  mTail := NewTail;
+  mTail.Start;
+  Append('heute'#10);
+  Stamp(7, 200);
+  Assert.AreEqual('heute', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.LaterWriteTimeAfterReadingIsNoNewFile;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10);
+  Stamp(7, 100);
+  mTail := NewTail;
+  mTail.Start;
+  Append('heute'#10);
+  Assert.AreEqual('heute', Lines(mTail));
+  Stamp(7, 200);
+  Assert.AreEqual('', Lines(mTail), 'geschlossen, nichts Neues');
+  Stamp(8, 300);
+  Assert.AreEqual('', Lines(mTail), 'auch nicht bei einer Kennung, die von selbst wechselt');
+end;
+
+procedure TAtlasLogTailTests.UnknownStampIsNoNewFile;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#10);
+  Stamp(7, 100);
+  mTail := NewTail;
+  mTail.Start;
+  Stamp(0, 0);
+  Assert.AreEqual('', Lines(mTail), 'diesmal ohne Angaben');
+  Stamp(8, 100);
+  Assert.AreEqual('', Lines(mTail), 'andere Kennung ohne neue Schreibzeit');
+  Append('heute'#10);
+  Stamp(0, 200);
+  Assert.AreEqual('heute', Lines(mTail), 'neue Schreibzeit ohne Kennung');
 end;
 
 procedure TAtlasLogTailTests.BegunLineOfTheOldFileIsKept;

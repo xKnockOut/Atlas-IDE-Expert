@@ -9,7 +9,8 @@
 ///   [ ] TLadenTests.MitDatei      | fehlgeschlagen | Laden.Tests
 ///   1 gewählt · 214 Tests                       [Übernehmen] [Abbrechen]
 /// Die Liste zeigt höchstens cMaxRows Zeilen; der Hinweis nennt dann die Zahl aller Treffer. Suche und Auswahl rechnet
-/// Atlas.IDE.Tests.Testing.Contract.PickTests: Wer weitersucht, behält seine Kreuze.</remarks>
+/// Atlas.IDE.Tests.Testing.Contract.PickTests: Wer weitersucht, behält seine Kreuze. Fehlen die Zeilen noch, holt
+/// sie ein Zeitgeber, bis dahin sagt es der Hinweis; Suchen und Abbrechen gehen schon.</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.PickTestsDialog;
 
 interface
@@ -17,6 +18,7 @@ interface
 uses
   System.Classes,
   Vcl.Controls,
+  Vcl.ExtCtrls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Tests.Testing.Contract.PickTests,
@@ -45,6 +47,8 @@ type
     cUnitWidth = 220;
     /// <summary>So viele Zeilen zeigt die Liste höchstens.</summary>
     cMaxRows = 500;
+    /// <summary>Abstand, in dem das Fenster nach fehlenden Zeilen fragt, Millisekunden.</summary>
+    cLoadMs = 100;
   private
     FPick: TAtlasTestPickList;
     /// <summary>Indizes in FPick.Rows der gezeigten Zeilen.</summary>
@@ -56,6 +60,10 @@ type
     FNote: TAtlasNoteLabel;
     /// <summary>Die Liste wird gerade gefüllt: Kreuze sind keine Wahl des Benutzers.</summary>
     FFilling: Boolean;
+    /// <summary>Fragt nach fehlenden Zeilen; nil, wenn von Anfang an alle da sind.</summary>
+    FLoadTimer: TTimer;
+    /// <summary>Takt von FLoadTimer: Poll unter der Sicherung.</summary>
+    procedure LoadTick(Sender: TObject);
     /// <summary>Zeile mit dem Zweck ACaption und Suchfeld anlegen.</summary>
     procedure BuildSearch(const ACaption: string);
     /// <summary>Liste mit ihren Spalten anlegen.</summary>
@@ -76,7 +84,11 @@ type
     constructor CreateDialog(AOwner: TComponent; const APick: TAtlasTestPickList);
     /// <summary>Zeilen zum Suchtext eintragen (auch für Tests).</summary>
     procedure Fill;
-    /// <summary>Modal zeigen; True mit „Übernehmen“, APick.Chosen ist dann die Wahl.</summary>
+    /// <summary>Fehlende Zeilen holen (auch für Tests): sind sie da, eintragen; gibt es keine, schließen; sonst fragt
+    /// der Zeitgeber wieder.</summary>
+    procedure Poll;
+    /// <summary>Modal zeigen; True mit „Übernehmen“, APick.Chosen ist dann die Wahl. APick.Rows und Load sind danach
+    /// der Stand des Fensters.</summary>
     class function Execute(var APick: TAtlasTestPickList): Boolean; static;
     /// <summary>Suchfeld (für Tests).</summary>
     property Search: TEdit read FSearch;
@@ -93,7 +105,7 @@ implementation
 uses
   Winapi.Windows,
   System.UITypes,
-  Vcl.ExtCtrls,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tests.Testing.Hosting.Texts;
@@ -117,6 +129,43 @@ begin
   ActiveControl := FSearch;
   FitHeight;
   AllowResize(FList.Parent);
+  if Assigned(FPick.Load) then
+  begin
+    FLoadTimer := TTimer.Create(Self);
+    FLoadTimer.Interval := cLoadMs;
+    FLoadTimer.OnTimer := LoadTick;
+    FLoadTimer.Enabled := True;
+  end;
+end;
+
+procedure TAtlasTestsPickDialog.LoadTick(Sender: TObject);
+begin
+  // Erst aus, dann fragen: Dauert die Antwort, stauen sich keine Takte, und ein Fehler wiederholt sich nicht.
+  FLoadTimer.Enabled := False;
+  TAtlasGuard.Run(TAtlasFeature.Build, Poll);
+end;
+
+procedure TAtlasTestsPickDialog.Poll;
+var
+  mRows: TArray<TAtlasTestPickRow>;
+begin
+  if not Assigned(FPick.Load) then
+  begin
+    Exit;
+  end;
+  if not FPick.Load(mRows) then
+  begin
+    FLoadTimer.Enabled := True;
+    Exit;
+  end;
+  FLoadTimer.Enabled := False;
+  FPick.Load := nil;
+  FPick.Rows := mRows;
+  Fill;
+  if FPick.Rows = nil then
+  begin
+    ModalResult := mrCancel;
+  end;
 end;
 
 procedure TAtlasTestsPickDialog.BuildSearch(const ACaption: string);
@@ -195,7 +244,12 @@ end;
 
 procedure TAtlasTestsPickDialog.ShowCount;
 begin
-  if FTotal > Length(FShown) then
+  if Assigned(FPick.Load) then
+  begin
+    FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsPickLoading,
+      [Integer(Length(FPick.Chosen))]), TAtlasSignalKind.Info);
+  end
+  else if FTotal > Length(FShown) then
   begin
     FNote.ShowNote(TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.TestsPickMore,
       [Integer(Length(FPick.Chosen)), Integer(Length(FShown)), FTotal]), TAtlasSignalKind.Info);
@@ -242,6 +296,8 @@ begin
   mDialog := TAtlasTestsPickDialog.CreateDialog(nil, APick);
   try
     Result := mDialog.ShowModal = mrOk;
+    APick.Rows := mDialog.Pick.Rows;
+    APick.Load := mDialog.Pick.Load;
     if Result then
     begin
       APick.Chosen := mDialog.Pick.Chosen;

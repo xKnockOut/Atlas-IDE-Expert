@@ -363,7 +363,13 @@ begin
   mHead := ARow.ProviderCaption;
   if ARow.Ci.HasBuild then
   begin
-    Result := [mHead + ' #' + IntToStr(ARow.Ci.Build.Number), BuildText(ARow.Ci.Build)];
+    mHead := mHead + ' #' + IntToStr(ARow.Ci.Build.Number);
+    // GitHub zählt je Workflow: Ohne den Namen sagt die Nummer nicht, welcher Lauf gemeint ist.
+    if ARow.Ci.Build.Workflow <> '' then
+    begin
+      mHead := mHead + ' (' + ARow.Ci.Build.Workflow + ')';
+    end;
+    Result := [mHead, BuildText(ARow.Ci.Build)];
     mFinished := FinishedUtc(ARow);
     if mFinished > 0 then
     begin

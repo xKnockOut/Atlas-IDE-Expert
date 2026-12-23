@@ -4,7 +4,10 @@
 /// Logdateien je Startprofil (#4002), Teil ohne VCL und Open Tools API: Das Ereignisprotokoll liest beim Debuggen die
 /// Logdateien des Programms mit. Sie stehen im aktiven Startprofil (persönlich oder in der .atlas des Teams); ohne
 /// aktives Profil gilt die Liste des Projekts (TAtlasStartProfileState.LogFiles). Pfade sind relativ zum Ordner der
-/// .atlas bzw. der .dproj oder beginnen mit einem Makro wie $(OUTPUTDIR); persönliche dürfen absolut sein.</remarks>
+/// .atlas bzw. der .dproj oder beginnen mit einem Makro wie $(OUTPUTDIR); persönliche dürfen absolut sein.
+/// Ein Startverbund startet mehrere Programme, jedes mit dem Profil seines Eintrags statt des aktiven:
+/// TAtlasStartLogPrograms führt, welche Programme zu einer Debug-Sitzung gehören und was davon schon gelesen wird.
+/// </remarks>
 unit Atlas.Plugin.StartProfiles.LogFiles;
 
 interface
@@ -37,6 +40,50 @@ type
     UnknownMacro: string;
   end;
 
+  /// <summary>Programm einer Debug-Sitzung, dessen Logdateien mitgelesen werden.</summary>
+  TAtlasStartLogProgram = record
+    /// <summary>Projekt (.dproj).</summary>
+    Project: string;
+    /// <summary>Startprofil, mit dem es startet; '' = das aktive des Projekts.</summary>
+    Profile: string;
+    /// <summary>Programm zu AProject mit dem Startprofil AProfile.</summary>
+    class function Create(const AProject, AProfile: string): TAtlasStartLogProgram; static;
+  end;
+
+  /// <summary>Programme einer Debug-Sitzung, deren Logdateien mitgelesen werden: das der IDE oder die eines
+  /// Startverbunds.</summary>
+  /// <remarks>
+  /// Der Verbund kündigt jedes Programm an, bevor er es startet, und zieht das am Ende seines Laufs zurück. Bis dahin
+  /// bleibt es angekündigt, auch wenn es läuft: Endet das erste Programm, bevor das zweite da ist, beginnt mit dem
+  /// zweiten eine neue Sitzung.</remarks>
+  TAtlasStartLogPrograms = record
+  private
+    /// <summary>Vom Startverbund angekündigt.</summary>
+    FAnnounced: TArray<TAtlasStartLogProgram>;
+    /// <summary>Programme dieser Sitzung.</summary>
+    FSession: TArray<TAtlasStartLogProgram>;
+    /// <summary>So viele aus FSession hat Next schon geliefert.</summary>
+    FTaken: Integer;
+    /// <summary>Dateien, die schon jemand liest.</summary>
+    FFiles: TArray<string>;
+  public
+    /// <summary>Der Startverbund startet AProgram gleich; läuft schon eine Sitzung (ASessionActive), gehört es dazu.
+    /// </summary>
+    procedure Announce(const AProgram: TAtlasStartLogProgram; ASessionActive: Boolean);
+    /// <summary>Der Lauf des Startverbunds ist zu Ende: Was danach startet, startet die IDE.</summary>
+    procedure Withdraw;
+    /// <summary>Neue Sitzung mit den angekündigten Programmen, ohne sie mit dem von AProject ('' = keins).</summary>
+    procedure StartSession(const AProject: string);
+    /// <summary>Alle Programme der Sitzung noch einmal lesen (Liste geändert, Mitlesen wieder eingeschaltet).</summary>
+    procedure Restart;
+    /// <summary>Nächstes Programm der Sitzung, dessen Dateien noch niemand liest; False ohne.</summary>
+    function Next(out AProgram: TAtlasStartLogProgram): Boolean;
+    /// <summary>Merkt AFileName als gelesen; False, wenn es ein anderes Programm der Sitzung schon nennt.</summary>
+    function AddFile(const AFileName: string): Boolean;
+    /// <summary>Erstes Programm der Sitzung; False ohne.</summary>
+    function First(out AProgram: TAtlasStartLogProgram): Boolean;
+  end;
+
   /// <summary>Liste der Logdateien eines Startprofils bzw. Projekts.</summary>
   TAtlasStartLogFiles = class
   public const
@@ -54,6 +101,9 @@ type
     /// aktives Profil die des Projekts.</summary>
     class function Current(const ATeam: TAtlasTeamSettings; const AState: TAtlasStartProfileState):
       TAtlasStartLogFileList; static;
+    /// <summary>Liste für einen Start mit dem Profil AProfile; ist es '' oder gibt es das nicht, wie Current.</summary>
+    class function ForProfile(const ATeam: TAtlasTeamSettings; const AState: TAtlasStartProfileState;
+      const AProfile: string): TAtlasStartLogFileList; static;
     /// <summary>Trägt AFiles dort ein, woher AList kommt; False bei einem Profil aus der .atlas.</summary>
     class function Put(var AState: TAtlasStartProfileState; const AList: TAtlasStartLogFileList;
       const AFiles: TArray<string>): Boolean; static;
@@ -68,6 +118,76 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Plugin.Settings.TeamFile.Reader;
+
+{ TAtlasStartLogProgram }
+
+class function TAtlasStartLogProgram.Create(const AProject, AProfile: string): TAtlasStartLogProgram;
+begin
+  Result.Project := AProject;
+  Result.Profile := AProfile;
+end;
+
+{ TAtlasStartLogPrograms }
+
+procedure TAtlasStartLogPrograms.Announce(const AProgram: TAtlasStartLogProgram; ASessionActive: Boolean);
+begin
+  FAnnounced := FAnnounced + [AProgram];
+  if ASessionActive then
+  begin
+    FSession := FSession + [AProgram];
+  end;
+end;
+
+procedure TAtlasStartLogPrograms.Withdraw;
+begin
+  FAnnounced := nil;
+end;
+
+procedure TAtlasStartLogPrograms.StartSession(const AProject: string);
+begin
+  FSession := Copy(FAnnounced);
+  if (FSession = nil) and (AProject <> '') then
+  begin
+    FSession := [TAtlasStartLogProgram.Create(AProject, '')];
+  end;
+  Restart;
+end;
+
+procedure TAtlasStartLogPrograms.Restart;
+begin
+  FTaken := 0;
+  FFiles := nil;
+end;
+
+function TAtlasStartLogPrograms.Next(out AProgram: TAtlasStartLogProgram): Boolean;
+begin
+  AProgram := Default(TAtlasStartLogProgram);
+  Result := FTaken < Length(FSession);
+  if Result then
+  begin
+    AProgram := FSession[FTaken];
+    Inc(FTaken);
+  end;
+end;
+
+function TAtlasStartLogPrograms.AddFile(const AFileName: string): Boolean;
+begin
+  Result := not MatchText(AFileName, FFiles);
+  if Result then
+  begin
+    FFiles := FFiles + [AFileName];
+  end;
+end;
+
+function TAtlasStartLogPrograms.First(out AProgram: TAtlasStartLogProgram): Boolean;
+begin
+  AProgram := Default(TAtlasStartLogProgram);
+  Result := FSession <> nil;
+  if Result then
+  begin
+    AProgram := FSession[0];
+  end;
+end;
 
 { TAtlasStartLogFiles }
 
@@ -117,6 +237,20 @@ begin
     Result.BaseFolder := FolderOf(AState.Project);
     Result.Files := AState.LogFiles;
   end;
+end;
+
+class function TAtlasStartLogFiles.ForProfile(const ATeam: TAtlasTeamSettings; const AState: TAtlasStartProfileState;
+  const AProfile: string): TAtlasStartLogFileList;
+var
+  mEntry: TAtlasStartProfileEntry;
+  mState: TAtlasStartProfileState;
+begin
+  mState := AState;
+  if TAtlasStartProfiles.Find(TAtlasStartProfiles.Merge(ATeam, AState), AProfile, mEntry) then
+  begin
+    mState.Active := mEntry.Profile.Name;
+  end;
+  Result := Current(ATeam, mState);
 end;
 
 class function TAtlasStartLogFiles.Put(var AState: TAtlasStartProfileState; const AList: TAtlasStartLogFileList;

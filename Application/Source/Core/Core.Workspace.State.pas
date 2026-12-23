@@ -103,6 +103,8 @@ type
     function IncludePaths: TArray<string>;
     /// <summary>Quelltexte des Projekts (Hauptdatei, Units).</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>Alle Dateien, für die ContainsFile gilt: Quelltexte des Projekts und Units der Suchpfade.</summary>
+    function OwnFiles: TArray<string>;
     /// <summary>True, wenn AFileName zum Projekt gehört (DCCReference, Hauptdatei oder Suchpfad-Unit).</summary>
     function ContainsFile(const AFileName: string): Boolean;
     /// <summary>Feste Projektdatei oder die des geladenen Projekts; '' ohne Projekt.</summary>
@@ -307,6 +309,16 @@ begin
   TMonitor.Enter(FLock);
   try
     Result := FFiles.ProjectFiles;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+function TCoreProjectState.OwnFiles: TArray<string>;
+begin
+  TMonitor.Enter(FLock);
+  try
+    Result := FFiles.ProjectFiles + FFiles.SearchFiles;
   finally
     TMonitor.Exit(FLock);
   end;

@@ -10,7 +10,9 @@
 ///   sie in Reihenfolge, ein Schritt je Takt (cTickMs): mit Debugger über
 ///   IOTADebuggerServices.CreateProcess (Parameter aus dem Startprofil bzw. den
 ///   Startoptionen des Projekts), ohne über CreateProcess von Windows (auch mit
-///   Arbeitsordner und Umgebung). Danach die Wartebedingung
+///   Arbeitsordner und Umgebung). Projekt und Startprofil eines Programms mit
+///   Debugger bekommt vorher das Ereignisprotokoll, damit es dessen
+///   Logdateien mitliest. Danach die Wartebedingung
 ///   (TAtlasIdeLaunchProbe im Hintergrund, abgelaufen nach Timeout).
 /// - Scheitert ein Schritt, hält der Lauf an; eine Rückfrage bietet „Trotzdem
 ///   weiter“ und „Alle beenden“. Eine Leiste (TAtlasStepsBar) zeigt den Lauf.
@@ -134,6 +136,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Processes,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
@@ -347,6 +350,7 @@ begin
     // Die Kennung kennt erst die Prozessliste: neuer Prozess mit diesem Pfad (TrackPid).
     FKnown := TAtlasDebugReattachSlot.Get.Pids(
       TAtlasIdeDebugProcesses.Named(TAtlasDebugReattachSlot.Get.NameOf(mStarted.Exe), False));
+    TAtlasIdeDebugEventLog.ProgramLaunching(ProjectPath(FFolder, mItem), mItem.Profile);
     TAtlasIdeDebugger.Services.CreateProcess(mStarted.Exe, mArgs);
   end
   else
@@ -439,6 +443,7 @@ begin
     Exit;
   end;
   FRun := nil;
+  TAtlasIdeDebugEventLog.LaunchingDone;
   if FBar <> nil then
   begin
     FBar.Dismiss;
@@ -631,6 +636,7 @@ begin
   FreeAndNil(FHandler);
   FreeAndNil(FBar);
   FRun := nil;
+  TAtlasIdeDebugEventLog.LaunchingDone;
   TAtlasIdeLaunchActive.Release;
   FMessage := nil;
   FStarted := nil;
@@ -711,6 +717,7 @@ begin
   FreeProbe;
   FRun := nil;
   FStarted := nil;
+  TAtlasIdeDebugEventLog.LaunchingDone;
   if not BuildChanged(mGroups[mIndex]) then
   begin
     Exit;

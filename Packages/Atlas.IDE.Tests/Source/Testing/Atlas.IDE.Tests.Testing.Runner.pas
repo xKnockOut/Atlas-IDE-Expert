@@ -49,7 +49,8 @@ uses
   Atlas.IDE.Tests.Testing.ExeRun,
   Atlas.IDE.Tests.Testing.Report,
   Atlas.IDE.Tests.Testing.Projects,
-  Atlas.IDE.Tests.Testing.Output;
+  Atlas.IDE.Tests.Testing.Output,
+  Atlas.IDE.Tests.Testing.UnitScans;
 
 type
   /// <summary>Ende des Builds vor den Tests: AError &lt;&gt; '' = nicht gebaut (Grund); sonst Erfolg und EXE.</summary>
@@ -101,8 +102,10 @@ type
     procedure Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
       const AExe: TAtlasTestsExeOutput);
   public
-    /// <summary>AOutput gehört dem Aufrufer und lebt länger.</summary>
-    constructor Create(const ANewRunner: TAtlasTestsRunnerFactory; AOutput: TAtlasIdeTestsOutput);
+    /// <summary>AOutput gehört dem Aufrufer und lebt länger; AScans: gelesene Units, mit dem Fenster „Atlas-Tests“ und
+    /// der Testliste geteilt.</summary>
+    constructor Create(const ANewRunner: TAtlasTestsRunnerFactory; AOutput: TAtlasIdeTestsOutput;
+      const AScans: IAtlasTestUnitScans);
     destructor Destroy; override;
     /// <summary>Alle Tests des Testprojekts.</summary>
     procedure RunAll;
@@ -245,7 +248,8 @@ end;
 
 { TAtlasIdeTests }
 
-constructor TAtlasIdeTests.Create(const ANewRunner: TAtlasTestsRunnerFactory; AOutput: TAtlasIdeTestsOutput);
+constructor TAtlasIdeTests.Create(const ANewRunner: TAtlasTestsRunnerFactory; AOutput: TAtlasIdeTestsOutput;
+  const AScans: IAtlasTestUnitScans);
 begin
   inherited Create;
   FNewRunner := ANewRunner;
@@ -253,7 +257,7 @@ begin
   FAlive := TAlive.Create;
   FAlive.Alive := True;
   FAliveRef := FAlive;
-  FReport := TAtlasIdeTestReport.Create(AOutput);
+  FReport := TAtlasIdeTestReport.Create(AOutput, AScans);
 end;
 
 destructor TAtlasIdeTests.Destroy;

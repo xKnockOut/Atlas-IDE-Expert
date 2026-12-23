@@ -34,6 +34,9 @@ type
     procedure QueryDefaults;
     [Test]
     procedure QueryReadsFields;
+    /// <summary>Ohne openDocuments zählen nur gespeicherte Dateien („Geänderter Code ohne Test“).</summary>
+    [Test]
+    procedure QueryReadsTheEditorFields;
   end;
 
 implementation
@@ -45,7 +48,8 @@ uses
   Atlas.Common.History.ChangedLinesReport,
   Core.ChangedLines,
   Shell.Composition.ChangedLines,
-  Atlas.Common.Logging.Providers.Logger;
+  Atlas.Common.Logging.Providers.Logger,
+  Atlas.Text.Json;
 
 const
   cUri = 'file:///C:/Projekt/Unit1.pas';
@@ -117,7 +121,7 @@ begin
     Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, ErrorCodeOf(
       procedure
       begin
-        TShellChangedLinesRequest.Handle(FServices, mParams, nil).Free;
+        TShellChangedLinesRequest.Handle(FServices, mParams, nil, nil).Free;
       end));
   finally
     mParams.Free;
@@ -134,7 +138,7 @@ begin
     Assert.AreEqual(TJsonRpcErrorCode.cRequestFailed, ErrorCodeOf(
       procedure
       begin
-        TShellChangedLinesRequest.Handle(FServices, mParams, nil).Free;
+        TShellChangedLinesRequest.Handle(FServices, mParams, nil, nil).Free;
       end));
   finally
     mParams.Free;
@@ -175,6 +179,26 @@ begin
     Assert.AreEqual(7, mQuery.Days);
     Assert.AreEqual('develop', mQuery.Ref);
     Assert.IsFalse(mQuery.IncludeUncommitted);
+  finally
+    mParams.Free;
+  end;
+end;
+
+procedure TShellChangedLinesRequestTests.QueryReadsTheEditorFields;
+var
+  mParams: TJSONObject;
+  mQuery: TCoreChangedQuery;
+begin
+  mParams := TJsonRead.ParseObject('{"base": "branch"}');
+  try
+    mQuery := TShellChangedLinesRequest.QueryOf(mParams, '');
+    Assert.IsFalse(mQuery.OpenDocuments);
+    Assert.IsFalse(mQuery.OnlyTexts);
+    mParams.AddPair('openDocuments', TJSONBool.Create(True));
+    mParams.AddPair('onlyTexts', TJSONBool.Create(True));
+    mQuery := TShellChangedLinesRequest.QueryOf(mParams, '');
+    Assert.IsTrue(mQuery.OpenDocuments);
+    Assert.IsTrue(mQuery.OnlyTexts);
   finally
     mParams.Free;
   end;

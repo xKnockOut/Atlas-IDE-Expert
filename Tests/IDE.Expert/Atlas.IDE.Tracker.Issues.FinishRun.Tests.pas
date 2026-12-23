@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Tracker.Issues.FinishCheck,
   Atlas.IDE.Tracker.Issues.FinishGuessRun,
   Atlas.IDE.Tracker.Issues.FinishRun,
+  Atlas.IDE.Tracker.Issues.FinishTests,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.Plugin.Localization.Language;
 
@@ -38,10 +39,11 @@ type
   private
     FLanguage: TAtlasLanguage;
     FAsked: TList<TFinishAsked>;
-    /// <summary>Takt des Zeitlimits mit seinem Abstand und Takt zum Wiederholen.</summary>
+    /// <summary>Takt des Zeitlimits mit seinem Abstand, Takt zum Wiederholen und Takt zum Zählen der Tests.</summary>
     FTick: TProc;
     FInterval: Integer;
     FRetry: TProc;
+    FCount: TProc;
     FDescribe: TProc<Boolean, string>;
     /// <summary>Testliste und die Referenz, die sie hält.</summary>
     FCatalog: TTestCatalogFake;
@@ -96,6 +98,9 @@ type
     /// <summary>issues.branchBase gilt für Tests und Befunde.</summary>
     [Test]
     procedure BranchBaseCountsForTestsAndFindings;
+    /// <summary>Weitere Arbeitskopien des Issues nennt das Ergebnis als nicht geprüft.</summary>
+    [Test]
+    procedure OtherCopiesReachTheResult;
     /// <summary>Ohne main gilt master; gibt es auch den nicht, sind Tests und Befunde nicht geprüft.</summary>
     [Test]
     procedure TriesMasterWithoutMain;
@@ -130,6 +135,17 @@ type
     /// geprüft.</summary>
     [Test]
     procedure AllTestsUseWholeCatalog;
+    /// <summary>Alle Tests nötig und die Testliste liest ihre Units noch: Der Abschnitt läuft, bis sie gelesen sind;
+    /// der Hauptthread wartet nie darauf.</summary>
+    [Test]
+    procedure AllTestsAreReadInTheBackground;
+    /// <summary>Dauert das Lesen über das Zeitlimit, sind die Tests nicht geprüft, und später zählt nichts mehr nach;
+    /// nach einem Testlauf gelten die neuen Ergebnisse trotzdem.</summary>
+    [Test]
+    procedure ReadingEndsWithTheTimeLimit;
+    /// <summary>Angehalten: Der Takt fragt die Testliste nicht mehr, auch wenn sie noch liest.</summary>
+    [Test]
+    procedure StopEndsReading;
     /// <summary>Ohne Modul Tests sind betroffene Tests nicht geprüft; ohne betroffene Tests ist alles gut.</summary>
     [Test]
     procedure WithoutTestsModule;
@@ -195,6 +211,8 @@ const
   cRun = 46000.5;
   /// <summary>Zwei betroffene Tests einer Unit.</summary>
   cAffected = '{"tests":[{"name":"Laden.Tests.TLaden.Ohne"},{"name":"Laden.Tests.TLaden.Mit"}]}';
+  /// <summary>Alle Tests nötig.</summary>
+  cAllTests = '{"all":true,"tests":[]}';
   /// <summary>Keine betroffenen Tests.</summary>
   cNoTests = '{"tests":[]}';
   /// <summary>Keine Befunde.</summary>
@@ -232,6 +250,7 @@ begin
   FRun := nil;
   FTick := nil;
   FRetry := nil;
+  FCount := nil;
   FDescribe := nil;
   FLimits := nil;
   FAi := nil;
@@ -249,6 +268,10 @@ begin
   if AIntervalMs = TAtlasFinishRun.cRetryMs then
   begin
     FRetry := ATick;
+  end
+  else if AIntervalMs = TAtlasFinishAffected.cReadMs then
+  begin
+    FCount := ATick;
   end
   else
   begin
@@ -421,6 +444,14 @@ begin
   Assert.IsTrue(FAsked[1].Params.Contains('"base":"develop"'), FAsked[1].Params);
 end;
 
+procedure TAtlasFinishRunTests.OtherCopiesReachTheResult;
+begin
+  FSubject.OtherCopies := TArray<string>.Create('Basis');
+  StartWith(ChangedJson(0));
+  Answer(1, cNoTests);
+  Assert.AreEqual('weitere Arbeitskopien nicht geprüft: Basis · keine betroffenen Tests', FRun.Outcome.Tests.Detail);
+end;
+
 procedure TAtlasFinishRunTests.TriesMasterWithoutMain;
 begin
   StartWith('');
@@ -547,6 +578,70 @@ begin
   StartWith(ChangedJson(0));
   Answer(1, cAll);
   Assert.AreEqual('nicht geprüft', FRun.Outcome.Tests.Detail, 'kein Testprojekt offen');
+end;
+
+procedure TAtlasFinishRunTests.AllTestsAreReadInTheBackground;
+var
+  mChanges: Integer;
+begin
+  FCatalog.Reading := True;
+  StartWith(ChangedJson(0));
+  Answer(1, cAllTests);
+  Assert.AreEqual(Integer(0), FCatalog.Waits, 'nicht im Hauptthread gelesen');
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Running)), Integer(Ord(FRun.Outcome.Tests.State)));
+  Assert.IsTrue(Assigned(FCount), 'fragt später noch einmal');
+  mChanges := FChanges;
+  FCount();
+  Assert.AreEqual(mChanges, FChanges, 'liest noch: nichts Neues zu zeigen');
+  FCatalog.Reading := False;
+  FCount();
+  Assert.AreEqual(mChanges + 1, FChanges);
+  Assert.AreEqual('2 von 2 grün · alle Tests nötig', FRun.Outcome.Tests.Detail);
+  FCount();
+  Assert.AreEqual(mChanges + 1, FChanges, 'gezählt: der Takt läuft leer');
+  // Nach einem Testlauf prüft die Testliste ihre Units wieder im Hintergrund.
+  FCatalog.Reading := True;
+  FRun.TestsFinished;
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Running)), Integer(Ord(FRun.Outcome.Tests.State)));
+  FCatalog.Reading := False;
+  FCount();
+  Assert.AreEqual('2 von 2 grün · alle Tests nötig', FRun.Outcome.Tests.Detail);
+  Assert.AreEqual(Integer(0), FCatalog.Waits);
+end;
+
+procedure TAtlasFinishRunTests.ReadingEndsWithTheTimeLimit;
+var
+  mChanges: Integer;
+begin
+  FCatalog.Reading := True;
+  StartWith(ChangedJson(0));
+  Answer(1, cAllTests);
+  FTick();
+  Assert.AreEqual('nicht geprüft', FRun.Outcome.Tests.Detail);
+  mChanges := FChanges;
+  FCatalog.Reading := False;
+  FCount();
+  Assert.AreEqual(mChanges, FChanges, 'zu spät');
+  Assert.AreEqual('nicht geprüft', FRun.Outcome.Tests.Detail);
+  FCatalog.Reading := True;
+  FRun.TestsFinished;
+  FCatalog.Reading := False;
+  FCount();
+  Assert.AreEqual('2 von 2 grün · alle Tests nötig', FRun.Outcome.Tests.Detail);
+end;
+
+procedure TAtlasFinishRunTests.StopEndsReading;
+var
+  mChanges: Integer;
+begin
+  FCatalog.Reading := True;
+  StartWith(ChangedJson(0));
+  Answer(1, cAllTests);
+  FRun.Stop;
+  mChanges := FChanges;
+  FCatalog.Reading := False;
+  FCount();
+  Assert.AreEqual(mChanges, FChanges);
 end;
 
 procedure TAtlasFinishRunTests.WithoutTestsModule;

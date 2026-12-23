@@ -61,6 +61,19 @@ type
     /// </summary>
     [Test]
     procedure RenamedRepositoryCounts;
+    /// <summary>Job ohne Workflow: Der schlechteste Lauf zum neuesten Commit zählt, mit dem Namen seines Workflows.
+    /// </summary>
+    [Test]
+    procedure WorstWorkflowOfCommitCounts;
+    /// <summary>Übersprungene und neutrale Läufe sagen nichts aus; gibt es nur solche, zählt der neueste.</summary>
+    [Test]
+    procedure SkippedWorkflowsDoNotCount;
+    /// <summary>Ältere Läufe desselben Workflows und Läufe zu älteren Commits zählen nicht.</summary>
+    [Test]
+    procedure OlderRunsDoNotCount;
+    /// <summary>Mit Workflow im Job zählt dessen letzter Lauf, auch ein übersprungener.</summary>
+    [Test]
+    procedure NamedWorkflowKeepsLastRun;
     /// <summary>Wiederholter Lauf: Von Artefakten gleichen Namens zählt nur das neueste.</summary>
     [Test]
     procedure RerunCountsNewestArtifactOnly;
@@ -419,6 +432,71 @@ begin
   Assert.AreEqual(Int64(901), mBuild.RunId);
   Assert.IsFalse(TAtlasGitHubActionsProvider.ParseRuns(Format(cRun, [815, 'fremd/atlas']), cRepository, mBuild,
     mError), 'Fork');
+end;
+
+/// <summary>Eigener Lauf AId des Workflows AWorkflow zum Commit ASha.</summary>
+function WorkflowRun(AId, AWorkflow: Integer; const ASha, AConclusion: string): string;
+begin
+  Result := Format('{"id": %d, "run_number": %d, "name": "Ablauf %d", "workflow_id": %d, "head_sha": "%s", ' +
+    '"status": "completed", "conclusion": "%s", "head_repository": {"full_name": "beispiel/atlas"}}',
+    [AId, AId - 900, AWorkflow, AWorkflow, ASha, AConclusion]);
+end;
+
+/// <summary>Kennung, Ergebnis und Workflow des Laufs, den der Job AJob bei den Läufen ARuns (neueste zuerst) zeigt.
+/// </summary>
+function ShownRun(const AJob: string; const ARuns: array of string): string;
+var
+  mTransport: TFakeTransport;
+  mKeep: IAtlasCiTransport;
+  mProvider: IAtlasCiProvider;
+  mJob: TAtlasCiJob;
+  mBuild: TAtlasCiBuild;
+  mError: TAtlasCiFetchError;
+begin
+  mTransport := TFakeTransport.Create;
+  mKeep := mTransport;
+  mJob := TAtlasCiJob.Create('github', 'https://github.com', AJob, False, '');
+  mTransport.Answer(TAtlasGitHubActionsProvider.RunsApiUrl(mJob), 200, '{"workflow_runs": [' +
+    string.Join(',', ARuns) + ']}');
+  mProvider := TAtlasGitHubActionsProvider.Create;
+  if mProvider.Fetch(mJob, mKeep, 5000, mBuild, mError) then
+  begin
+    Result := IntToStr(mBuild.RunId) + ' ' + TAtlasCiBuild.OutcomeKey(mBuild.Outcome) + ' ' + mBuild.Workflow;
+  end
+  else
+  begin
+    Result := TAtlasCiBuild.ErrorKey(mError);
+  end;
+end;
+
+procedure TAtlasGitHubActionsProviderTests.WorstWorkflowOfCommitCounts;
+begin
+  Assert.AreEqual('901 failure Ablauf 1', ShownRun(cRepository, [WorkflowRun(903, 3, 'b', 'success'),
+    WorkflowRun(902, 2, 'b', 'cancelled'), WorkflowRun(901, 1, 'b', 'failure')]));
+  Assert.AreEqual('902 aborted Ablauf 2', ShownRun(cRepository, [WorkflowRun(903, 3, 'b', 'success'),
+    WorkflowRun(902, 2, 'b', 'cancelled')]), 'abgebrochen vor erfolgreich');
+  Assert.AreEqual('902 failure Ablauf 2', ShownRun(cRepository, [WorkflowRun(902, 2, 'b', 'failure'),
+    WorkflowRun(901, 1, 'b', 'failure')]), 'gleich schlecht: der neueste');
+end;
+
+procedure TAtlasGitHubActionsProviderTests.SkippedWorkflowsDoNotCount;
+begin
+  Assert.AreEqual('901 success Ablauf 1', ShownRun(cRepository, [WorkflowRun(903, 3, 'c', 'skipped'),
+    WorkflowRun(902, 2, 'b', 'neutral'), WorkflowRun(901, 1, 'b', 'success')]));
+  Assert.AreEqual('903 notBuilt Ablauf 3', ShownRun(cRepository, [WorkflowRun(903, 3, 'b', 'skipped'),
+    WorkflowRun(902, 2, 'b', 'neutral')]));
+end;
+
+procedure TAtlasGitHubActionsProviderTests.OlderRunsDoNotCount;
+begin
+  Assert.AreEqual('904 success Ablauf 1', ShownRun(cRepository, [WorkflowRun(904, 1, 'b', 'success'),
+    WorkflowRun(903, 2, 'b', 'success'), WorkflowRun(902, 1, 'b', 'failure'), WorkflowRun(901, 2, 'a', 'failure')]));
+end;
+
+procedure TAtlasGitHubActionsProviderTests.NamedWorkflowKeepsLastRun;
+begin
+  Assert.AreEqual('902 notBuilt ', ShownRun(cRepository + '/ci.yml', [WorkflowRun(902, 1, 'b', 'skipped'),
+    WorkflowRun(901, 1, 'b', 'failure')]));
 end;
 
 procedure TAtlasGitHubActionsProviderTests.RerunCountsNewestArtifactOnly;

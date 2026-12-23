@@ -16,6 +16,8 @@
 ///   langsamer Start ist kein Absturz; was Atlas daran hatte,
 ///   meldet die Composition mit den Startanteilen.
 /// - RecordFailure: Fehler je Feature (#493) in die Marke.
+/// - Takt (TAtlasSessionBeat): frischt die Marke im Hintergrund auf, damit ein
+///   Absturz am richtigen Tag im Stabilitätsbuch steht (#4016).
 /// - Stop (sauberes Entladen): Marke löschen, Absturzzähler zurücksetzen.
 /// - ATLAS_NO_SESSION_MARKER=1 (Bau-IDE von Tools/Build-Ide.ps1): kein Sitzungsbuch, also
 ///   keine Marke, keine Auswertung fremder Marken, Zustand unberührt
@@ -69,13 +71,13 @@ type
     FLock: TCriticalSection;
     FBook: TAtlasSessionBook;
     FMarker: TAtlasSessionMarker;
+    FBeat: TAtlasSessionBeat;
     FStarted: Boolean;
     FDecision: TAtlasSafeDecision;
     FLevel: TAtlasSafeLevel;
     FAnswered: Boolean;
     FCrashed: TAtlasSessionMarker;
     FHasCrashed: Boolean;
-    FStartedLocal: TDateTime;
     FChangedKeys: TArray<string>;
     FRegistry: IAtlasStatusRegistry;
     FLine: TAtlasStatusLine;
@@ -184,6 +186,7 @@ end;
 destructor TAtlasIdeSafeMode.Destroy;
 begin
   HideLine;
+  FBeat.Free;
   FLock.Free;
   inherited Destroy;
 end;
@@ -209,6 +212,25 @@ begin
     begin
       FBook.SaveMarker(FMarker);
     end);
+end;
+
+/// <summary>Takt, der die Marke in ABook auffrischt; nil ohne Sitzungsbuch oder ohne freien Thread.</summary>
+function NewBeat(const ABook: TAtlasSessionBook): TAtlasSessionBeat;
+begin
+  Result := nil;
+  if not ABook.Tracked then
+  begin
+    Exit;
+  end;
+  try
+    Result := TAtlasSessionBeat.Create(ABook, TAtlasSessionBeat.cIntervalMs);
+  except
+    // Ohne Takt nennt die Marke nur ihre letzte Änderung; der Start darf daran nicht scheitern.
+    on E: EThread do
+    begin
+      TAtlasGuard.Log('Abgesicherter Start: kein Thread für die Sitzungsmarke'); // german-ok: Protokollzeile
+    end;
+  end;
 end;
 
 function Options: TAtlasSafeOptions;
@@ -451,7 +473,6 @@ begin
     GetEnvironmentVariable(TAtlasSafeMode.cNoMarkerEnvironmentName));
   FRegistry := ARegistry;
   mStartedAt := NowUtc;
-  FStartedLocal := Now;
   mSafeOptions := Options;
   ReadSessions(FBook, mState, mCrashed);
   Result := mCrashed;
@@ -481,6 +502,7 @@ begin
   FMarker := SessionMarker(mStartedAt, FLevel, FSettings);
   FStarted := True;
   WriteMarker;
+  FBeat := NewBeat(FBook);
   TAtlasGuard.Log(Format('Atlas gestartet (%s), Stufe %s, Grund %s%s%s', [TAtlasPluginVersion.cVersion,
     GetEnumName(TypeInfo(TAtlasSafeLevel), Ord(FLevel)),
     GetEnumName(TypeInfo(TAtlasSafeReason), Ord(FDecision.Reason)), NoBookNote(FBook), TAtlasIdeEdition.LogNote]));
@@ -521,6 +543,8 @@ begin
     Exit;
   end;
   FStarted := False;
+  // Vor dem Löschen der Marke: Danach greift niemand mehr auf die Datei zu.
+  FreeAndNil(FBeat);
   if FNotice <> nil then
   begin
     FreeAndNil(FNotice);
@@ -730,7 +754,7 @@ begin
   end;
   FNotice := TAtlasSafeModeNotice.CreateNotice(Self, mKind, NoticeText(mKind, FDecision.Reason),
     Suggestion(FSettings, FDecision, FChangedKeys, FCrashed), RestoreCaption(FSettings),
-    DetailLines(FHasCrashed, FDecision, FCrashed, FStartedLocal));
+    DetailLines(FHasCrashed, FDecision, FCrashed, TTimeZone.Local.ToLocalTime(FMarker.StartedAt)));
   FNotice.OnSafe :=
     procedure
     begin

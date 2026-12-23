@@ -2725,6 +2725,8 @@ uses
   Atlas.IDE.Tests.Testing.Traces.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.Traces.Tests.pas',
   Atlas.IDE.Tests.Testing.BenchmarkEval in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkEval.pas',
   Atlas.IDE.Tests.Testing.BenchmarkEval.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.BenchmarkEval.Tests.pas',
+  Atlas.IDE.Tests.Testing.UnitReading in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.UnitReading.pas',
+  Atlas.IDE.Tests.Testing.UnitReading.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.UnitReading.Tests.pas',
   Atlas.IDE.Tests.Testing.UnitScans in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas',
   Atlas.IDE.Tests.Testing.UnitScans.Tests in 'IDE.Expert\Atlas.IDE.Tests.Testing.UnitScans.Tests.pas',
   Atlas.IDE.Tests.Testing.Flaky in '..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Flaky.pas',

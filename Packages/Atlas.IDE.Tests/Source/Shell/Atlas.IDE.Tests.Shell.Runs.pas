@@ -15,7 +15,8 @@ uses
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.OnSaveRuns;
+  Atlas.IDE.Tests.Testing.OnSaveRuns,
+  Atlas.IDE.Tests.Testing.UnitScans;
 
 type
   /// <summary>Teile der Composition; Läufer, Debugger-Teil und Tests beim Speichern sind nil, solange der Teil
@@ -27,6 +28,9 @@ type
     MutationBusy: TFunc<Boolean>;
     WarnTestsOff: TProc;
     ExplorerFileSaved: TAtlasTestsFileProc;
+    /// <summary>Gelesene Units der Testprojekte, geteilt von Läufer, Fenster „Atlas-Tests“ und Testliste; lebt, solange
+    /// das Modul angemeldet ist.</summary>
+    Scans: IAtlasTestUnitScans;
   end;
 
   TAtlasTestsShellRuns = class
@@ -150,7 +154,8 @@ begin
     var
       mOnSave: TAtlasIdeTestsOnSave;
     begin
-      // Fenster „Atlas-Tests“ (#1776): gespeicherte Testunit neu lesen.
+      // Gespeicherte Unit beim nächsten Mal neu lesen; das Fenster „Atlas-Tests“ (#1776) füllt sich danach neu.
+      AParts.Scans.Forget(AFileName);
       AParts.ExplorerFileSaved(AFileName);
       // Betroffene Tests beim Speichern (#1775).
       mOnSave := AParts.OnSave();
@@ -222,7 +227,7 @@ begin
   AScope.Provide(IAtlasFollowsSaves, mRuns);
   AScope.Provide(IAtlasTestRunner, mRuns);
   AScope.Provide(IAtlasTestsSource, mRuns);
-  AScope.Provide(IAtlasTestCatalog, TAtlasIdeTestCatalog.Create(AParts.Tests) as IAtlasTestCatalog);
+  AScope.Provide(IAtlasTestCatalog, TAtlasIdeTestCatalog.Create(AParts.Tests, AParts.Scans) as IAtlasTestCatalog);
 end;
 
 end.
