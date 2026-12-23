@@ -190,19 +190,6 @@ begin
   end;
 end;
 
-/// <summary>Frage vor dem Umschalten auf ABranch bei ACount geänderten Dateien; -1 = nicht feststellbar.</summary>
-function SwitchQuestion(const ABranch: string; ACount: Integer): string;
-begin
-  if ACount < 0 then
-  begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAskUnknown, [ABranch]);
-  end
-  else
-  begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAsk, [ABranch, ACount]);
-  end;
-end;
-
 /// <summary>Hängt vor dem Löschen den Abschnitt der Arbeitskopie ARoot an die Wiederherstellungsliste AFile.</summary>
 function RestoreSaver(const APlan: IAtlasBranchOverviewPlan; const AFile, ARoot: string): TAtlasBranchRestoreSave;
 begin
@@ -564,7 +551,8 @@ begin
         FServices.Vcs.Report(TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.SwitchUnsaved));
         Finish('');
       end
-      else if (mCount = 0) or Confirmed(SwitchQuestion(mBranch.LocalName, mCount)) then
+      else if (mCount = 0) or Confirmed(TAtlasBranchOverviewCells.SwitchQuestion(mBranch.LocalName,
+        mCount)) then
       begin
         SwitchNow(mBranch);
       end

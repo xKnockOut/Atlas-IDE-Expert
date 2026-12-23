@@ -66,8 +66,6 @@ type
     class function RowKey(const AView: TAtlasUnitCompareView; const ARow: TAtlasCompareRow): string; static;
     /// <summary>Überschrift über dem Zeilenvergleich zu ARow.</summary>
     class function LinesTitle(const AView: TAtlasUnitCompareView; const ARow: TAtlasCompareRow): string; static;
-    /// <summary>Zeichen vor einer Zeile des Zeilenvergleichs: Leerzeichen, - oder +.</summary>
-    class function LineMark(AKind: TAtlasCompareLineKind): string; static;
     /// <summary>Warum sich die Stände nicht lesen ließen.</summary>
     class function OutcomeText(AKind: TAtlasVcsKind; AOutcome: TAtlasVcsOutcome;
       ASource: TAtlasCompareSource): string; static;
@@ -205,8 +203,10 @@ end;
 function LineTexts(const ATotals: TAtlasCompareTotals): TArray<string>;
 begin
   Result := nil;
-  Append(Result, F(TAtlasUnitCompareTextId.LinesAdded, [ATotals.LinesAdded]));
-  Append(Result, F(TAtlasUnitCompareTextId.LinesRemoved, [ATotals.LinesRemoved]));
+  Append(Result, TAtlasUnitCompareTexts.Counted(TAtlasUnitCompareTextId.LinesAddedOne,
+    TAtlasUnitCompareTextId.LinesAdded, ATotals.LinesAdded));
+  Append(Result, TAtlasUnitCompareTexts.Counted(TAtlasUnitCompareTextId.LinesRemovedOne,
+    TAtlasUnitCompareTextId.LinesRemoved, ATotals.LinesRemoved));
 end;
 
 { Units }
@@ -671,13 +671,6 @@ begin
   begin
     Result := F(TAtlasUnitCompareTextId.EntryLine, [Result, mOld + mNew]);
   end;
-end;
-
-class function TAtlasUnitCompareCells.LineMark(AKind: TAtlasCompareLineKind): string;
-const
-  cMarks: array[TAtlasCompareLineKind] of string = (' ', '-', '+', '…');
-begin
-  Result := cMarks[AKind];
 end;
 
 end.

@@ -32,6 +32,8 @@ type
     /// <summary>Warum sich ein Branch nicht löschen lässt; '' für löschbare und für Gründe, die erst die Haken des
     /// Dialogs entscheiden.</summary>
     class function BlockText(ABlock: TAtlasVcsCleanupBlock): string; static;
+    /// <summary>Frage vor dem Umschalten auf ABranch bei ACount geänderten Dateien; -1 = nicht feststellbar.</summary>
+    class function SwitchQuestion(const ABranch: string; ACount: Integer): string; static;
     /// <summary>Überschrift des Dialogs für ACount Befehle.</summary>
     class function DeleteHeader(AKind: TAtlasVcsKind; ACount: Integer): string; static;
     /// <summary>Befehle ASteps im Klartext, einer je Zeile.</summary>
@@ -65,6 +67,16 @@ begin
   if AKind = TAtlasVcsKind.Svn then
   begin
     Result := 'svn';
+  end;
+end;
+
+/// <summary>„1 Branch“ bzw. „3 Branches“.</summary>
+function BranchCount(ACount: Integer): string;
+begin
+  Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.BranchOne);
+  if ACount <> 1 then
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.BranchMany, [ACount]);
   end;
 end;
 
@@ -164,14 +176,23 @@ begin
   if AData.Kind = TAtlasVcsKind.Svn then
   begin
     Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusSvn, [AName, AData.SvnFolder,
-      ACounts.Total, ACounts.Merged]);
+      BranchCount(ACounts.Total), ACounts.Merged]);
   end
   else
   begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusGit, [AName, ACounts.Total,
-      ACounts.Merged, ACounts.Equivalent]);
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusGit, [AName,
+      BranchCount(ACounts.Total), ACounts.Merged, ACounts.Equivalent]);
   end;
-  if APending and (ACounts.Unknown > 0) then
+  if (AData.Base = '') and (ACounts.Total > 1) then
+  begin
+    // Ohne Basis gibt es nichts zu messen.
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusNoBase, [Result]);
+  end
+  else if APending and (ACounts.Unknown = 1) then
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusPendingOne, [Result]);
+  end
+  else if APending and (ACounts.Unknown > 0) then
   begin
     Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusPending, [Result, ACounts.Unknown]);
   end;
@@ -233,6 +254,22 @@ begin
   end;
 end;
 
+class function TAtlasBranchOverviewCells.SwitchQuestion(const ABranch: string; ACount: Integer): string;
+begin
+  if ACount < 0 then
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAskUnknown, [ABranch]);
+  end
+  else if ACount = 1 then
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAskOne, [ABranch]);
+  end
+  else
+  begin
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAsk, [ABranch, ACount]);
+  end;
+end;
+
 class function TAtlasBranchOverviewCells.DeleteHeader(AKind: TAtlasVcsKind; ACount: Integer): string;
 const
   cOne: array[Boolean] of TAtlasBranchOverviewTextId = (TAtlasBranchOverviewTextId.DeleteOne,
@@ -282,12 +319,13 @@ begin
   begin
     if ARun.Deleted > 0 then
     begin
-      Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.Deleted, [ARun.Deleted, AFile]);
+      Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.Deleted, [BranchCount(ARun.Deleted),
+        AFile]);
     end;
   end
   else
   begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.DeleteFailed, [ARun.Deleted,
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.DeleteFailed, [BranchCount(ARun.Deleted),
       Length(ARun.Failed) + ARun.Skipped, Reason(AKind, ARun.Reason),
       StringReplace(CommandText(AKind, ARun.Failed), #13#10, '; ', [rfReplaceAll]), AFile]);
   end;
