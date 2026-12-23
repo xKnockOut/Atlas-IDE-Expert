@@ -80,6 +80,9 @@ type
     /// <summary>Fehler beim Abruf eines Issues je Ursache.</summary>
     [Test]
     procedure FetchErrorPerFailure;
+    /// <summary>Lesefehler bei Versionen ohne Zahl der Sekunden; „nicht gefunden“ heißt dort ohne Zugang.</summary>
+    [Test]
+    procedure VersionReadErrorPerFailure;
     /// <summary>Restliche Fälle der Zeilen zu Projekt, Branch und Pull Request.</summary>
     [Test]
     procedure ProjectLinkAndPullLinesRemainingCases;
@@ -502,6 +505,18 @@ begin
     TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Network));
   Assert.AreNotEqual(TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.Unauthorized),
     TAtlasGitHubMessages.LinkError(TAtlasCiFetchError.NoCredentials));
+end;
+
+procedure TAtlasWorkflowMessagesTests.VersionReadErrorPerFailure;
+begin
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  Assert.AreEqual('', TAtlasVersionMessages.ReadError(TAtlasCiFetchError.None));
+  Assert.AreEqual('Der Tracker antwortet nicht (Zeitlimit).',
+    TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Timeout));
+  Assert.AreEqual(TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Unauthorized),
+    TAtlasVersionMessages.ReadError(TAtlasCiFetchError.NotFound), 'verborgen heißt ohne Zugang');
+  Assert.AreEqual(TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Network, ''),
+    TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Network));
 end;
 
 procedure TAtlasWorkflowMessagesTests.FetchErrorPerFailure;

@@ -1579,8 +1579,11 @@ begin
   // Die Suche meldet sich über ihre Filterleiste.
   if Sender = FParts.Search.Parent then
   begin
-    // Treffer beginnen oben, auch wenn weiter unten geklickt wurde.
-    FParts.Scroll.VertScrollBar.Position := 0;
+    // Treffer beginnen oben, auch wenn weiter unten geklickt wurde. Ohne Fenster legte die Bildlaufleiste eins an.
+    if FParts.Scroll.HandleAllocated then
+    begin
+      FParts.Scroll.VertScrollBar.Position := 0;
+    end;
     Rearrange;
   end
   else if (Sender = FParts.Boards) and FChoices.ChosenBoard(mId) and Assigned(FBoard.Events.Board) then

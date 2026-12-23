@@ -46,6 +46,7 @@ type
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
     procedure UseIdeColors(AEnabled: Boolean);
     procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
+    procedure Rearrange;
     procedure ShowNotice(const AText: string);
     procedure SetStatus(const AText: string);
     procedure SetLoading(AValue: Boolean);
@@ -266,6 +267,11 @@ begin
 end;
 
 procedure TFakeTilesBoard.SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
+begin
+  // Hier ohne Bedeutung.
+end;
+
+procedure TFakeTilesBoard.Rearrange;
 begin
   // Hier ohne Bedeutung.
 end;
