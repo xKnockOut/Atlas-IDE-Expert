@@ -2,7 +2,8 @@
 
 // Wirkungen einer Routine (#3928): blockierende Aufrufe über Aufrufketten, VCL-Zugriff, Threads, Tiefe, Rekursion,
 // mögliche Ziele virtueller Aufrufe, nicht verfolgte Aufrufe, Zwischenspeicher und Laufzeit. Dazu, welcher Rumpf und
-// welche Klasse gilt (Überladungen, lokale Routinen, geerbte Bibliotheksmethoden), und die Grenzen der Suche.
+// welche Klasse gilt (Überladungen, lokale Routinen, geerbte Bibliotheksmethoden), die Grenzen der Suche und was
+// außerhalb von Aufrufen zählt (Eigenschaften ohne Empfänger, Funktionen ohne Klammern, Getter und Setter).
 
 interface
 
@@ -150,6 +151,67 @@ type
     procedure CutBodyIsNotCached;
   end;
 
+  /// <summary>Zugriffe außerhalb von Aufrufzielen: Eigenschaften, Funktionen ohne Klammern und Routinen als Wert. Jeder
+  /// Test führt Anweisungen in einer Methode des Formulars TMaske aus.</summary>
+  [TestFixture]
+  TEffectAccessTests = class
+  private
+    /// <summary>Zusammenfassung von TMaske.Ruf mit den Anweisungen AStatements.</summary>
+    function SummaryOf(const AStatements: string): string;
+    /// <summary>Jeder Eintrag aus AStatements ergibt AExpected.</summary>
+    procedure CheckAll(const AExpected: string; const AStatements: TArray<string>);
+    /// <summary>Wie CheckAll hinter Sleep: Erst mit einer Wirkung steht „kein VCL“ da.</summary>
+    procedure CheckAfterSleep(const AExpected: string; const AStatements: TArray<string>);
+  public
+    [Test]
+    procedure PropertyWithoutReceiverIsVclAccess;
+    [Test]
+    procedure PropertyInWithIsVclAccess;
+    [Test]
+    procedure RedeclaredVclPropertyIsVclAccess;
+    [Test]
+    procedure VclVariableIsVclAccess;
+    /// <summary>Typen, Konstanten und Aufzählungswerte der VCL greifen auf nichts zu.</summary>
+    [Test]
+    procedure VclTypesAndConstantsAreNoAccess;
+    [Test]
+    procedure FunctionWithoutParensIsFollowed;
+    [Test]
+    procedure InheritedFunctionInExpressionIsFollowed;
+    /// <summary>Ohne Klammern gilt die Überladung ohne Parameter.</summary>
+    [Test]
+    procedure OverloadWithoutArgumentsIsChosen;
+    [Test]
+    procedure GetterAndSetterAreFollowed;
+    [Test]
+    procedure IndexedAndDefaultPropertyAreFollowed;
+    [Test]
+    procedure PropertyOnFieldHasNoEffect;
+    /// <summary>@Routine, Ereignis- und Prozedurtypen: Die Routine steht für sich selbst.</summary>
+    [Test]
+    procedure RoutineAsValueIsNotCalled;
+    /// <summary>Der Name der eigenen Funktion links von := und als var-Argument ist ihr Ergebnis.</summary>
+    [Test]
+    procedure OwnFunctionResultIsNotCalled;
+    [Test]
+    procedure NameWithoutResolutionForbidsNoVcl;
+    [Test]
+    procedure BuiltinNamesAndLocalsAllowNoVcl;
+    [Test]
+    procedure RoutineWithoutReadableBodyForbidsNoVcl;
+    [Test]
+    procedure PointerReadForItsResultIsIncomplete;
+    /// <summary>Eine Variable im Rumpf, eine Exception und with verdecken den Namen nur dort, wo sie gelten.</summary>
+    [Test]
+    procedure SameNameInOtherScopeIsResolvedAgain;
+    [Test]
+    procedure TimeLimitStopsBetweenAccesses;
+    /// <summary>Gleiche Namen werden je Rumpf einmal aufgelöst: Ein langer Rumpf kostet nicht mehr als ein kurzer.
+    /// </summary>
+    [Test]
+    procedure RepeatedNamesAreResolvedOnce;
+  end;
+
 implementation
 
 uses
@@ -213,6 +275,19 @@ const
     '  public'#10 +
     '    property Caption: string read FCaption write FCaption;'#10 +
     '  end;'#10 +
+    '  TForm = class'#10 +
+    '  private'#10 +
+    '    FCaption: string;'#10 +
+    '    FOnZeige: TNotifyEvent;'#10 +
+    '  public'#10 +
+    '    property Caption: string read FCaption write FCaption;'#10 +
+    '    property OnZeige: TNotifyEvent read FOnZeige write FOnZeige;'#10 +
+    '  end;'#10 +
+    '  TAusrichtung = (auLinks, auRechts);'#10 +
+    'const'#10 +
+    '  clRot = 255;'#10 +
+    'var'#10 +
+    '  Anwendung: TForm;'#10 +
     'implementation'#10 +
     'end.';
   cMain =
@@ -1246,6 +1321,308 @@ begin
   finally
     mCache.Free;
   end;
+end;
+
+{ TEffectAccessTests }
+
+const
+  cMaske =
+    '  TLesen = reference to function: string;'#10 +
+    '  TDaten = class'#10 +
+    '    FTitel: string;'#10 +
+    '    function Name: string;'#10 +
+    '    function Titel: string; virtual;'#10 +
+    '    function Hole(A: Integer): string; overload;'#10 +
+    '    function Hole: string; overload;'#10 +
+    '  end;'#10 +
+    '  TKind = class(TDaten)'#10 +
+    '    function Titel: string; override;'#10 +
+    '    procedure Start;'#10 +
+    '  end;'#10 +
+    '  TMeinLabel = class(TLabel)'#10 +
+    '  published'#10 +
+    '    property Caption;'#10 +
+    '  end;'#10 +
+    '  TMaske = class(TForm)'#10 +
+    '  private'#10 +
+    '    FLabel: TLabel;'#10 +
+    '    FMein: TMeinLabel;'#10 +
+    '    FDaten: TDaten;'#10 +
+    '    FMaske: TMaske;'#10 +
+    '    FLeser: TLesen;'#10 +
+    '    FEreignis: TProc<string>;'#10 +
+    '    FPruefer: TFunc<Boolean>;'#10 +
+    '    FAdresse: Pointer;'#10 +
+    '    FWert: string;'#10 +
+    '    FZahl: Integer;'#10 +
+    '    FZahlen: array of Integer;'#10 +
+    '    FNamen: TArray<string>;'#10 +
+    '    FOffen: TFremdeListe;'#10 +
+    '    FAusrichtung: TAusrichtung;'#10 +
+    '    function GetText: string;'#10 +
+    '    procedure SetText(const AText: string);'#10 +
+    '    function GetZeile(AIndex: Integer): string;'#10 +
+    '    procedure SetZeile(AIndex: Integer; const AText: string);'#10 +
+    '  public'#10 +
+    '    function LadeText: string;'#10 +
+    '    procedure Nimm(ALeser: TLesen);'#10 +
+    '    procedure Schreib(const AText: string);'#10 +
+    '    procedure Fremd;'#10 +
+    '    procedure Ruf;'#10 +
+    '    property Text: string read GetText write SetText;'#10 +
+    '    property Wert: string read FWert write FWert;'#10 +
+    '    property Zeilen[AIndex: Integer]: string read GetZeile write SetZeile; default;'#10 +
+    '  end;'#10;
+  cMaskeBodies =
+    'function TDaten.Name: string;'#10'begin'#10'  Result := TFile.ReadAllText(''n'');'#10'end;'#10 +
+    'function TDaten.Titel: string;'#10'begin'#10'  Titel := ''abc'';'#10'  SetLength(Titel, 2);'#10'  Sleep(1);'#10 +
+    'end;'#10 +
+    'function TDaten.Hole(A: Integer): string;'#10'begin'#10'  Sleep(1);'#10'end;'#10 +
+    'function TDaten.Hole: string;'#10'begin'#10'  Result := TFile.ReadAllText(''h'');'#10'end;'#10 +
+    'function TKind.Titel: string;'#10'begin'#10'  Result := TFile.ReadAllText(''t'');'#10'end;'#10 +
+    'procedure TKind.Start;'#10'begin'#10'  FTitel := inherited Titel;'#10'end;'#10 +
+    'function TMaske.GetText: string;'#10'begin'#10'  Result := TFile.ReadAllText(''g'');'#10'end;'#10 +
+    'procedure TMaske.SetText(const AText: string);'#10'begin'#10'  FLabel.Caption := AText;'#10'end;'#10 +
+    'function TMaske.GetZeile(AIndex: Integer): string;'#10'begin'#10'  Result := TFile.ReadAllText(''z'');'#10 +
+    'end;'#10 +
+    'procedure TMaske.SetZeile(AIndex: Integer; const AText: string);'#10'begin'#10'  FLabel.Caption := AText;'#10 +
+    'end;'#10 +
+    'function TMaske.LadeText: string;'#10'begin'#10'  Result := TFile.ReadAllText(''a'');'#10 +
+    '  Caption := Result;'#10'end;'#10 +
+    'procedure TMaske.Nimm(ALeser: TLesen);'#10'begin'#10'end;'#10 +
+    'procedure TMaske.Schreib(const AText: string);'#10'begin'#10'end;'#10 +
+    'procedure TMaske.Fremd; external ''fremd.dll'';'#10;
+  cWaits = 'blockiert (Warten: Sleep)';
+  cWaitsWithoutVcl = cWaits + ' · kein VCL';
+
+/// <summary>Unit mit dem Formular TMaske, dessen Methode Ruf AStatements ausführt.</summary>
+function MaskeText(const AStatements: string): string;
+begin
+  Result := CaseUnit(cMaske, cMaskeBodies + 'procedure TMaske.Ruf;'#10'var'#10'  mLokal: string;'#10'begin'#10'  ' +
+    AStatements + #10'end;'#10);
+end;
+
+/// <summary>Wirkungen der Routine an AMarker in AText.</summary>
+function EffectsAt(const AText, AMarker: string): TRoutineEffects;
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  FillCase(mIndex, AText);
+  Result := CaseEffects(mIndex, AText, AMarker);
+end;
+
+function TEffectAccessTests.SummaryOf(const AStatements: string): string;
+begin
+  Result := EffectsAt(MaskeText(AStatements), 'procedure TMaske.Ruf').Summary;
+end;
+
+procedure TEffectAccessTests.CheckAll(const AExpected: string; const AStatements: TArray<string>);
+var
+  mStatement: string;
+begin
+  for mStatement in AStatements do
+  begin
+    Assert.AreEqual(AExpected, SummaryOf(mStatement), mStatement);
+  end;
+end;
+
+procedure TEffectAccessTests.CheckAfterSleep(const AExpected: string; const AStatements: TArray<string>);
+var
+  mStatement: string;
+begin
+  for mStatement in AStatements do
+  begin
+    Assert.AreEqual(AExpected, SummaryOf('Sleep(1); ' + mStatement), mStatement);
+  end;
+end;
+
+procedure TEffectAccessTests.PropertyWithoutReceiverIsVclAccess;
+begin
+  CheckAfterSleep(cWaits + ' · VCL-Zugriff (TForm.Caption)', ['Caption := ''x'';', 'FWert := Caption;',
+    'mLokal := Self.Caption;', 'if Caption = '''' then ;', 'FWert := inherited Caption;']);
+end;
+
+procedure TEffectAccessTests.PropertyInWithIsVclAccess;
+begin
+  Assert.AreEqual(cWaits + ' · VCL-Zugriff (TLabel.Caption)', SummaryOf('Sleep(1); with FLabel do Caption := ''x'';'));
+end;
+
+procedure TEffectAccessTests.RedeclaredVclPropertyIsVclAccess;
+begin
+  Assert.AreEqual('VCL-Zugriff (TMeinLabel.Caption)', SummaryOf('FMein.Caption := ''x'';'));
+end;
+
+procedure TEffectAccessTests.VclVariableIsVclAccess;
+begin
+  Assert.AreEqual('VCL-Zugriff (Anwendung)', SummaryOf('if Anwendung <> nil then ;'));
+end;
+
+procedure TEffectAccessTests.VclTypesAndConstantsAreNoAccess;
+begin
+  CheckAfterSleep(cWaitsWithoutVcl, ['FZahl := clRot;', 'FAusrichtung := auLinks;',
+    'FAusrichtung := TAusrichtung.auLinks;', 'if FDaten is TLabel then ;',
+    'if FAusrichtung = Vcl.StdCtrls.auLinks then ;', 'FLabel := FMein as TLabel;', 'FLabel := FMein as TUnbekannt;']);
+end;
+
+procedure TEffectAccessTests.FunctionWithoutParensIsFollowed;
+begin
+  CheckAll('blockiert (Datei-IO über TMaske.LadeText → TFile.ReadAllText) · ' +
+    'VCL-Zugriff (TMaske.LadeText → TForm.Caption)', ['FWert := LadeText();', 'FWert := LadeText;',
+    'if LadeText = '''' then ;', 'Schreib(Self.LadeText);', 'Schreib(LadeText + ''x'');', 'Schreib(LadeText);',
+    'with FDaten do FTitel := LadeText;', 'if LadeText[1] = ''a'' then ;']);
+  CheckAll('blockiert (Datei-IO über TDaten.Name → TFile.ReadAllText) · kein VCL', ['FWert := FDaten.Name;',
+    'with FDaten do FWert := Name;', 'mLokal := FDaten.Name + FWert;']);
+end;
+
+procedure TEffectAccessTests.InheritedFunctionInExpressionIsFollowed;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  mEffects := EffectsAt(MaskeText(''), 'procedure TKind.Start');
+  Assert.IsTrue(mEffects.Find(TEffectKind.Wait, mSite));
+  Assert.AreEqual('TDaten.Titel', string.Join(',', mSite.Path));
+  Assert.IsFalse(mEffects.Find(TEffectKind.FileIo, mSite));
+end;
+
+procedure TEffectAccessTests.OverloadWithoutArgumentsIsChosen;
+begin
+  Assert.AreEqual('blockiert (Datei-IO über TDaten.Hole → TFile.ReadAllText) · kein VCL',
+    SummaryOf('FWert := FDaten.Hole;'));
+end;
+
+procedure TEffectAccessTests.GetterAndSetterAreFollowed;
+begin
+  CheckAll('blockiert (Datei-IO über TMaske.GetText → TFile.ReadAllText) · kein VCL', ['FWert := Text;',
+    'FWert := Self.Text;', 'Schreib(Text);']);
+  CheckAll('VCL-Zugriff (TMaske.SetText → TLabel.Caption)', ['Text := ''x'';', 'Self.Text := FWert;']);
+end;
+
+procedure TEffectAccessTests.IndexedAndDefaultPropertyAreFollowed;
+begin
+  CheckAll('blockiert (Datei-IO über TMaske.GetZeile → TFile.ReadAllText) · kein VCL', ['FWert := Zeilen[0];',
+    'FWert := Self.Zeilen[0];', 'FWert := FMaske[0];']);
+  CheckAll('VCL-Zugriff (TMaske.SetZeile → TLabel.Caption)', ['Zeilen[0] := ''x'';', 'FMaske[0] := ''x'';']);
+end;
+
+procedure TEffectAccessTests.PropertyOnFieldHasNoEffect;
+begin
+  CheckAfterSleep(cWaitsWithoutVcl, ['Wert := Wert + ''x'';', 'FWert := FMaske.Wert;', 'FZahl := FZahlen[0];',
+    'FZahlen[FZahl] := 1;', 'if Wert[1] = ''a'' then ;']);
+end;
+
+procedure TEffectAccessTests.RoutineAsValueIsNotCalled;
+begin
+  CheckAfterSleep(cWaitsWithoutVcl, ['FLeser := LadeText;', 'Nimm(LadeText);', 'Nimm(Self.LadeText);',
+    'FAdresse := @LadeText;', 'FAdresse := @TMaske.LadeText;', 'FEreignis := SetText;', 'Nimm(FLeser);',
+    'var mLeser: TLesen := LadeText;']);
+end;
+
+procedure TEffectAccessTests.OwnFunctionResultIsNotCalled;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  // TKind.Titel liest eine Datei: Als Aufruf gezählt, stünde sie hier als mögliche Umsetzung.
+  mEffects := EffectsAt(MaskeText(''), 'function TDaten.Titel');
+  Assert.IsTrue(mEffects.Find(TEffectKind.Wait, mSite));
+  Assert.IsFalse(mEffects.Find(TEffectKind.FileIo, mSite));
+end;
+
+procedure TEffectAccessTests.NameWithoutResolutionForbidsNoVcl;
+begin
+  CheckAfterSleep(cWaits, ['FWert := Unbekannt;', 'Unbekannt := FWert;', 'FWert := FLabel.Unbekannt;',
+    'with Unbekannt do FWert := Name;', 'FWert := FOffen[0];', 'FAdresse := THTTPClient.Create;', 'asm end;']);
+end;
+
+procedure TEffectAccessTests.BuiltinNamesAndLocalsAllowNoVcl;
+begin
+  CheckAfterSleep(cWaitsWithoutVcl, ['mLokal := FWert;', 'if True and not False then ;', 'FLabel := nil;',
+    'FMaske := Self;', 'var mNeu := 1; FZahl := mNeu;', 'try except on E: Exception do ; end;',
+    'goto Marke; Marke: FZahl := 1;']);
+end;
+
+procedure TEffectAccessTests.RoutineWithoutReadableBodyForbidsNoVcl;
+begin
+  Assert.AreEqual(cWaits, SummaryOf('Sleep(1); Fremd;'));
+end;
+
+procedure TEffectAccessTests.PointerReadForItsResultIsIncomplete;
+begin
+  CheckAfterSleep(cWaits + ' · unvollständig', ['if FPruefer then ;', 'FWert := FLeser;', 'Schreib(FLeser);']);
+end;
+
+procedure TEffectAccessTests.SameNameInOtherScopeIsResolvedAgain;
+begin
+  CheckAfterSleep(cWaits + ' · VCL-Zugriff (TForm.Caption)', [
+    'begin var Caption: string; Caption := ''a''; end; Caption := ''b'';',
+    'for var Caption in FNamen do FWert := Caption; FWert := Caption;',
+    'try except on Caption: Exception do raise Caption; end; FWert := Caption;']);
+  CheckAll('blockiert (Datei-IO über TMaske.GetText → TFile.ReadAllText) · VCL-Zugriff (TLabel.Caption)', [
+    'FWert := Text; with FLabel do FWert := Caption;']);
+end;
+
+/// <summary>Wirkungen von TMaske.Ruf mit den Anweisungen AStatements und der Uhr AClock.</summary>
+function TimedEffects(const AStatements: string; const AClock: TEffectClock): TRoutineEffects;
+var
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mSource: TEffectSource;
+  mText: string;
+begin
+  mText := MaskeText(AStatements);
+  mIndex := TSymbolIndex.Create;
+  FillCase(mIndex, mText);
+  mResolver := TNameResolver.Create(mIndex);
+  try
+    mSource := TEffectSource.Create(mResolver, mIndex, TTestSource.Reader(cCaseFile, mText), nil,
+      TEffectAnalysis.cDefaultDepth);
+    mSource.Clock := AClock;
+    Result := TEffectAnalysis.Collect(mSource, SymbolAt(mIndex, mText, 'procedure TMaske.Ruf'));
+  finally
+    mResolver.Free;
+  end;
+end;
+
+procedure TEffectAccessTests.TimeLimitStopsBetweenAccesses;
+const
+  // Vor dem Rumpf und vor dem ersten Zugriff; vor dem zweiten ist die Zeit um.
+  cInTime = 2;
+begin
+  Assert.AreEqual(cWaits + ' · unvollständig',
+    TimedEffects('Sleep(1); FWert := mLokal; Caption := FWert;', ClockAfter(cInTime)).Summary);
+end;
+
+/// <summary>Wie oft die Uhr gefragt wird, wenn dieselbe Anweisung ACount-mal dasteht: vor jedem Rumpf und vor jedem
+/// Zugriff, der aufzulösen ist.</summary>
+function ClockCallsOf(ACount: Integer): Integer;
+var
+  mAsked, mIndex: Integer;
+  mStatements: string;
+  mClock: TEffectClock;
+begin
+  mAsked := 0;
+  mClock :=
+    function: Int64
+    begin
+      Inc(mAsked);
+      Result := 0;
+    end;
+  mStatements := 'Sleep(1);';
+  for mIndex := 1 to ACount do
+  begin
+    mStatements := mStatements + #10'  FWert := Wert + mLokal + FDaten.FTitel;';
+  end;
+  Assert.AreEqual(cWaitsWithoutVcl, TimedEffects(mStatements, mClock).Summary);
+  Result := mAsked;
+end;
+
+procedure TEffectAccessTests.RepeatedNamesAreResolvedOnce;
+const
+  cMany = 100;
+begin
+  Assert.AreEqual(ClockCallsOf(1), ClockCallsOf(cMany));
 end;
 
 end.

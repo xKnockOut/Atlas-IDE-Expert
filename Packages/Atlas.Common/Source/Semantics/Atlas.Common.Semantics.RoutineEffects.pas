@@ -10,7 +10,7 @@
 /// Eine Stelle hinter einem virtuellen Aufruf oder einem Interface steht mit „möglicherweise“: Welche Umsetzung läuft,
 /// entscheidet erst die Laufzeit.
 /// „kein VCL“ steht nur, wenn die Suche vollständig war, keine Routine unterhalb der Tiefe ungelesen blieb und jeder
-/// Aufruf aufgelöst oder bekannt ist.</remarks>
+/// Aufruf und jeder Zugriff aufgelöst oder bekannt ist.</remarks>
 unit Atlas.Common.Semantics.RoutineEffects;
 
 interface
@@ -57,7 +57,8 @@ type
     /// Methodenzeiger.</summary>
     Virtuals: Integer;
     Pointers: Integer;
-    /// <summary>Aufrufe, die weder aufgelöst noch bekannt sind: Dann steht kein „kein VCL“.</summary>
+    /// <summary>Aufrufe und Zugriffe, die weder aufgelöst noch bekannt sind, asm-Blöcke und Routinen ohne lesbaren
+    /// Rumpf: Dann steht kein „kein VCL“.</summary>
     Unresolved: Integer;
     /// <summary>Knoten- oder Zeitgrenze erreicht: Es kann mehr geben.</summary>
     Truncated: Boolean;
@@ -196,6 +197,14 @@ const
 
 { TKnownEffects }
 
+/// <summary>Trifft AEntry den Namen AName? „*“ meint jede Methode; ein HTTP-Client anzulegen oder freizugeben ist aber
+/// kein Netzzugriff.</summary>
+function MatchesName(const AEntry: TKnownEffect; const AName: string): Boolean;
+begin
+  Result := SameText(AEntry.Name, AName) or ((AEntry.Name = '*') and
+    not ((AEntry.Kind = TEffectKind.Network) and MatchText(AName, ['Create', 'Destroy', 'Free'])));
+end;
+
 class function TKnownEffects.Classify(const AContainer, AName: string; out AKind: TEffectKind): Boolean;
 var
   mEntry: TKnownEffect;
@@ -207,7 +216,7 @@ begin
   end;
   for mEntry in cKnown do
   begin
-    if SameText(mEntry.Container, AContainer) and ((mEntry.Name = '*') or SameText(mEntry.Name, AName)) then
+    if SameText(mEntry.Container, AContainer) and MatchesName(mEntry, AName) then
     begin
       AKind := mEntry.Kind;
       Exit(True);
