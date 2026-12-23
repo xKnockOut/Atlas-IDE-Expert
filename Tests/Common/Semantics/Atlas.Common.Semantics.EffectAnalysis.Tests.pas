@@ -138,6 +138,16 @@ type
     procedure PointerCallWithoutParensIsIncomplete;
     [Test]
     procedure PointerInArrayIsIncomplete;
+    /// <summary>Je Methode eine Suche nach Umsetzungen, egal wie oft sie aufgerufen wird.</summary>
+    [Test]
+    procedure RepeatedVirtualCallsSearchOnce;
+    /// <summary>Die Zeitgrenze gilt auch zwischen den Aufrufen eines Rumpfs; dessen Wirkungen davor bleiben.</summary>
+    [Test]
+    procedure TimeLimitStopsWithinBody;
+    /// <summary>Ein abgebrochener Rumpf kommt nicht in den Zwischenspeicher: Der nächste Lauf untersucht ihn neu.
+    /// </summary>
+    [Test]
+    procedure CutBodyIsNotCached;
   end;
 
 implementation
@@ -147,7 +157,8 @@ uses
   System.Diagnostics,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Tests.SymbolIndex;
 
 const
   /// <summary>Alles → Reload → LadeIndex: die Dateistelle liegt auf der dritten Ebene.</summary>
@@ -806,22 +817,6 @@ const
     'implementation'#10 +
     'end.';
 
-type
-  /// <summary>Zählt die Fragen nach Nachfahren: So viele Suchen nach Umsetzungen liefen.</summary>
-  TCountingIndex = class(TSymbolIndex, ISymbolIndex)
-  private
-    FSearches: Integer;
-  public
-    function Descendants(const ATypeName: string): TArray<TSymbolLocation>;
-    property Searches: Integer read FSearches;
-  end;
-
-function TCountingIndex.Descendants(const ATypeName: string): TArray<TSymbolLocation>;
-begin
-  Inc(FSearches);
-  Result := inherited Descendants(ATypeName);
-end;
-
 /// <summary>Trägt die Bibliothek und die Unit AText in AIndex ein.</summary>
 procedure FillCase(const AIndex: ISymbolIndex; const AText: string);
 var
@@ -1156,6 +1151,101 @@ begin
   Assert.AreEqual('möglicherweise blockiert (Warten über TBasis.M1 → TKind.M1 → Sleep) · kein VCL',
     CaseEffects(mIndex, mText, 'procedure TBasis.Alles').Summary);
   Result := mCounting.Searches;
+end;
+
+procedure TEffectTargetTests.RepeatedVirtualCallsSearchOnce;
+const
+  cFew = 2;
+  cMany = 40;
+var
+  mFew: Integer;
+begin
+  mFew := SearchesOf(cFew);
+  Assert.IsTrue(mFew > 0);
+  Assert.AreEqual(mFew, SearchesOf(cMany));
+end;
+
+/// <summary>Gestellte Uhr: Die ersten ACalls Fragen liegen am Anfang des Laufs, alle weiteren hinter der Zeitgrenze.
+/// </summary>
+function ClockAfter(ACalls: Integer): TEffectClock;
+var
+  mAsked: Integer;
+begin
+  mAsked := 0;
+  Result :=
+    function: Int64
+    begin
+      Inc(mAsked);
+      Result := 0;
+      if mAsked > ACalls then
+      begin
+        Result := TEffectAnalysis.cTimeLimitMs + 1;
+      end;
+    end;
+end;
+
+/// <summary>Wartet, ruft M0 und dann M1 auf (jede einmal).</summary>
+function LimitText: string;
+begin
+  Result := VirtualCallsText(2).Replace('begin'#10'  M0;', 'begin'#10'  Sleep(1);'#10'  M0;');
+end;
+
+/// <summary>Wirkungen von TBasis.Alles aus LimitText mit der Uhr AClock (nil = Stoppuhr) und dem Speicher ACache.
+/// </summary>
+function LimitedEffects(const AIndex: ISymbolIndex; const AClock: TEffectClock; ACache: TEffectCache):
+  TRoutineEffects;
+var
+  mResolver: TNameResolver;
+  mSource: TEffectSource;
+begin
+  mResolver := TNameResolver.Create(AIndex);
+  try
+    mSource := TEffectSource.Create(mResolver, AIndex, TTestSource.Reader(cCaseFile, LimitText), ACache,
+      TEffectAnalysis.cDefaultDepth);
+    mSource.Clock := AClock;
+    Result := TEffectAnalysis.Collect(mSource, SymbolAt(AIndex, LimitText, 'procedure TBasis.Alles'));
+  finally
+    mResolver.Free;
+  end;
+end;
+
+procedure TEffectTargetTests.TimeLimitStopsWithinBody;
+const
+  // Vor dem Rumpf und vor der ersten Suche; vor der zweiten ist die Zeit um.
+  cInTime = 2;
+var
+  mCounting: TCountingIndex;
+  mIndex: ISymbolIndex;
+  mAll: Integer;
+  mEffects: TRoutineEffects;
+begin
+  mCounting := TCountingIndex.Create;
+  mIndex := mCounting;
+  FillCase(mIndex, LimitText);
+  Assert.IsFalse(LimitedEffects(mIndex, nil, nil).Truncated);
+  mAll := mCounting.Searches;
+  mEffects := LimitedEffects(mIndex, ClockAfter(cInTime), nil);
+  Assert.IsTrue(mEffects.Truncated);
+  Assert.AreEqual('blockiert (Warten: Sleep) · unvollständig', mEffects.Summary);
+  Assert.AreEqual(mAll div cInTime, mCounting.Searches - mAll);
+end;
+
+procedure TEffectTargetTests.CutBodyIsNotCached;
+var
+  mCache: TEffectCache;
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  FillCase(mIndex, LimitText);
+  mCache := TEffectCache.Create;
+  try
+    Assert.IsTrue(LimitedEffects(mIndex, ClockAfter(1), mCache).Truncated);
+    Assert.AreEqual(0, Integer(mCache.Count));
+    Assert.AreEqual('blockiert (Warten: Sleep) · kein VCL', LimitedEffects(mIndex, nil, mCache).Summary);
+    Assert.IsTrue(mCache.Count > 0);
+  finally
+    mCache.Free;
+  end;
 end;
 
 end.

@@ -42,6 +42,10 @@ type
     procedure RecursionEndsOnce;
     [Test]
     procedure VirtualCallsAndPointersAreCounted;
+    /// <summary>Virtuelle Aufrufe zählen nur; die Umsetzungen dafür zu suchen, kostet in großen Units Sekunden.
+    /// </summary>
+    [Test]
+    procedure VirtualCallsSearchNoImplementations;
     [Test]
     procedure PointerCallWithoutParensIsCounted;
     /// <summary>Überladungen und gleichnamige lokale Routinen: Es zählt der eigene Rumpf.</summary>
@@ -66,7 +70,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Tests.SymbolIndex;
 
 const
   cRtlFile = 'C:\RTL\System.SysUtils.pas';
@@ -376,6 +381,23 @@ begin
   Assert.AreEqual(1, mRaises.Pointers);
   Assert.IsFalse(mRaises.IsEmpty);
   Assert.AreNotEqual('', mRaises.ToMarkdown);
+end;
+
+procedure TRaiseAnalysisTests.VirtualCallsSearchNoImplementations;
+var
+  mCounting: TCountingIndex;
+  mUnit: TUnitIndex;
+begin
+  mCounting := TCountingIndex.Create;
+  FResolver.Free;
+  FIndex := mCounting;
+  FResolver := TNameResolver.Create(FIndex);
+  mUnit := TIndexExtractor.ExtractText(cRtl, cRtlFile, nil);
+  mUnit.Library_ := True;
+  FIndex.AddUnit(mUnit);
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cMain, cMainFile, nil));
+  Assert.AreEqual(1, RaisesOf('Offen').Virtuals);
+  Assert.AreEqual(0, mCounting.Searches);
 end;
 
 procedure TRaiseAnalysisTests.PointerCallWithoutParensIsCounted;

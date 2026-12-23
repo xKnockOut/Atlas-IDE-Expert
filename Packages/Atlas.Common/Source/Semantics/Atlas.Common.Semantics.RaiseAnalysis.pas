@@ -348,7 +348,6 @@ var
   mPosition: TTextPosition;
   mResolved: TResolvedSymbol;
   mCall: TRaiseCallFact;
-  mImplementations: Integer;
 begin
   if (ACallee.Name = '') or not NamePosition(ACallee, mPosition) then
   begin
@@ -378,7 +377,7 @@ begin
   mCall.Layers := ALayers;
   mCall.Library_ := IsLibrary(mResolved);
   mCall.Dispatched := (mResolved.SymbolKind <> TIndexSymbolKind.Constructor_) and
-    (THierarchies.DispatchOf(Index, mResolved, mImplementations) <> TReferenceReason.None);
+    (THierarchies.DispatchKindOf(Index, mResolved) <> TReferenceReason.None);
   Facts.Calls := Facts.Calls + [mCall];
 end;
 

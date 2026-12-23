@@ -296,23 +296,23 @@ end;
 function TSiteSearch.FindMethod(const AUnit: TUnitIndex; const ATypeName, AName: string;
   out AFound: TFoundMethod): Boolean;
 var
-  mSymbol: TIndexSymbol;
-  mCount: Integer;
+  mPosition, mCount: Integer;
 begin
-  // Erste Fundstelle ist die Deklaration in der Klasse, die letzte bei mehr als einer der Rumpf.
+  // Erste Fundstelle ist die Deklaration in der Klasse, die letzte bei mehr als einer der Rumpf. Nur gleichnamige
+  // Symbole: Die Suche läuft je Nachfahre, in großen Units mit vielen Klassen zählt jedes Symbol.
   AFound := Default(TFoundMethod);
   AFound.UnitIndex := AUnit;
   mCount := 0;
-  for mSymbol in AUnit.Symbols do
+  for mPosition in AUnit.SymbolsNamed(AName) do
   begin
-    if (mSymbol.Kind in cRoutineKinds) and SameText(mSymbol.Container, ATypeName) and
-      SameText(mSymbol.Name, AName) and IsWanted(mSymbol) then
+    if (AUnit.Symbols[mPosition].Kind in cRoutineKinds) and SameText(AUnit.Symbols[mPosition].Container, ATypeName) and
+      IsWanted(AUnit.Symbols[mPosition]) then
     begin
       if mCount = 0 then
       begin
-        AFound.Declaration := mSymbol;
+        AFound.Declaration := AUnit.Symbols[mPosition];
       end;
-      AFound.Body := mSymbol;
+      AFound.Body := AUnit.Symbols[mPosition];
       Inc(mCount);
     end;
   end;
