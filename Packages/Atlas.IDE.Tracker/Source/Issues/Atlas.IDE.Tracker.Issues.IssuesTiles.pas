@@ -388,13 +388,18 @@ begin
 end;
 
 procedure TAtlasIdeIssuesTiles.Start(const AFolder: string; const AOpenBoard, AUpdated: TProc);
+const
+  /// <summary>
+  ///   Quellen, die FRefs hält: Sprint, Versionen und Versionen des Boards.
+  /// </summary>
+  cSources = 3;
 var
   mHooks: TAtlasTrackerVersionHooks;
 begin
   Stop;
   FUpdated := AUpdated;
   // Jede Quelle ist gehalten, bevor sie startet.
-  SetLength(FRefs, 3);
+  SetLength(FRefs, cSources);
   FSprint := TAtlasIdeSprint.Create(SprintHooks(FContext, AOpenBoard), AFolder);
   FRefs[0] := FSprint;
   FSprint.Start;
