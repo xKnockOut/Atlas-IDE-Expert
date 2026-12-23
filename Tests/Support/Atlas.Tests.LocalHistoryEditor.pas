@@ -6,6 +6,7 @@
 interface
 
 uses
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Undo.Contract,
@@ -32,8 +33,8 @@ type
     function CurrentText(const AFileName: string): string;
     /// <summary>Text des Puffers AName; '' ohne.</summary>
     function BufferText(const AName: string): string;
-    /// <summary>Wendet AEdit an.</summary>
-    procedure Apply(const AEdit: TLspWorkspaceEdit);
+    /// <summary>Wendet AEdit an; das Ergebnis zählt die Dateien wie Base.</summary>
+    function Apply(const AEdit: TLspWorkspaceEdit): TAtlasWorkspaceEditResult;
     /// <summary>Was AEdit ändern wird, wie Base es vorher meldet (IAtlasCodeEditsListener).</summary>
     function ChangesOf(const AEdit: TLspWorkspaceEdit): TArray<TAtlasFileChange>;
     /// <summary>Trägt in AServices ein, was der Editor beantwortet.</summary>
@@ -123,11 +124,12 @@ begin
   end;
 end;
 
-procedure TLocalHistoryEditor.Apply(const AEdit: TLspWorkspaceEdit);
+function TLocalHistoryEditor.Apply(const AEdit: TLspWorkspaceEdit): TAtlasWorkspaceEditResult;
 var
   mCreate: TLspFileOperation;
   mFile: TLspFileEdits;
 begin
+  Result := Default(TAtlasWorkspaceEditResult);
   for mCreate in AEdit.Operations do
   begin
     if TFile.Exists(mCreate.FileName) then
@@ -135,9 +137,14 @@ begin
       raise EInvalidOpException.Create(mCreate.FileName + ' gibt es schon');
     end;
     WriteText(mCreate.FileName, '');
+    Inc(Result.Files);
   end;
   for mFile in AEdit.Files do
   begin
+    if CurrentText(mFile.FileName) <> '' then
+    begin
+      Inc(Result.Files);
+    end;
     WriteText(mFile.FileName, TLspEdits.Apply(CurrentText(mFile.FileName), mFile.Edits));
   end;
 end;

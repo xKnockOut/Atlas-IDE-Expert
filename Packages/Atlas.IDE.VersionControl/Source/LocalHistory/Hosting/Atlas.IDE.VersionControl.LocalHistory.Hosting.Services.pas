@@ -23,9 +23,10 @@ type
   TAtlasLocalHistoryConfirm = reference to function(const ATitle, AHint, AApply: string;
     const AEdit: TLspWorkspaceEdit): Boolean;
 
-  /// <summary>Wendet AEdit unter dem Namen AAction an; '' oder warum nichts geändert wurde.</summary>
+  /// <summary>Wendet AEdit unter dem Namen AAction an. Mit Error sagt Files, wie viele Dateien trotzdem geändert sind.
+  /// </summary>
   TAtlasLocalHistoryApply = reference to function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-    const AAction: string): string;
+    const AAction: string): TAtlasWorkspaceEditResult;
 
   /// <summary>Zeigt den Vergleich von AOld und ANew unter dem Titel ATitle.</summary>
   TAtlasLocalHistoryCompare = reference to procedure(const ATitle, AOld, ANew: string);

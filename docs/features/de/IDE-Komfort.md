@@ -448,7 +448,11 @@ Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem 
 - Unten die Dateien, die sich mit dem gewählten Stand geändert haben, und gedämpft die, die sich erst danach geändert haben. „+4 −1“ zählt die Zeilen, die seit dem Stand dazugekommen und weggefallen sind; sonst steht dort „unverändert“, „gelöscht“ oder „neu“. Ungespeicherte Änderungen im Editor zählen mit.
 - „Vergleichen“ (Enter, Doppelklick) zeigt die gewählte Datei: Stand gegen jetzt.
 - „Zurücknehmen ▾“ bringt *diese Datei* oder *alle Dateien* des Verlaufs auf den Stand. Strg+Z tut dasselbe: in der Dateiliste für die gewählte Datei, in der Liste der Stände für alle. Atlas zeigt vorher eine Vorschau und setzt die Marke „vor Rücknahme“; hat sich eine Datei bis dahin geändert, nimmt es nichts zurück.
-- Gelöschte Dateien legt die Rücknahme wieder an. Was es zum Stand noch nicht gab, löscht sie nicht, und Dateien, deren damaligen Inhalt der Verlauf nicht kennt, lässt sie, wie sie sind; beides nennt das Fenster. Kodierung und Zeilenenden bleiben. Ein Formular, das im Designer offen ist, müssen Sie vorher schließen oder als Text anzeigen.
+- Gelöschte Dateien legt die Rücknahme wieder an, trägt sie aber in kein Projekt ein: Den Eintrag bringt die Projektdatei des Stands zurück, wenn Sie alle Dateien zurücknehmen. Was es zum Stand noch nicht gab, löscht sie nicht.
+- Dateien, deren damaligen Inhalt der Verlauf nicht kennt, die Ihre Masken inzwischen auslassen oder die jetzt über 8 MB groß sind, lässt sie, wie sie sind. Alles Ausgelassene nennt das Fenster.
+- Kodierung und Zeilenenden bleiben. Enthält eine nicht geöffnete Datei jetzt nur ASCII ohne BOM, kommt mit den Umlauten auch die Kodierung des Stands zurück.
+- Ein Formular, das im Designer offen ist, müssen Sie vorher schließen oder als Text anzeigen. Gehört ein Formular zur Rücknahme, schreibt Atlas nicht geöffnete Dateien direkt, statt sie im Editor zu öffnen.
+- Ist eine Datei schreibgeschützt, ändert Atlas nichts und nennt sie. Bricht die Rücknahme mittendrin ab, steht im Fenster, wie viele Dateien schon zurückgenommen sind und wie Sie das rückgängig machen.
 - Eine Rücknahme ist eine Änderung wie jede von Atlas: „Letzte Atlas-Änderung zurücknehmen“ macht sie rückgängig, bei einer einzelnen offenen Datei Strg+Z im Editor.
 - „Marke setzen …“ (Strg+M) setzt eine eigene Marke. F5 liest neu; neue Stände zeigt das Fenster von selbst. Esc leert die Suche.
 

@@ -199,12 +199,12 @@ begin
       Result := True;
     end;
   Result.Apply :=
-    function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AAction: string): string
+    function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+      const AAction: string): TAtlasWorkspaceEditResult
     begin
       // Wie Base: erst melden, dann ändern.
       FEvents.BeforeCodeEdits(AAction, FEditor.ChangesOf(AEdit));
-      FEditor.Apply(AEdit);
-      Result := '';
+      Result := FEditor.Apply(AEdit);
     end;
 end;
 

@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
   Atlas.Tests.LocalHistoryFolder;
@@ -29,6 +30,10 @@ type
     procedure AddBuffer(const AName, AText: string);
     /// <summary>Plant die Rücknahme auf den Stand AEntryId nach FRestore; AName = '' für alle Dateien.</summary>
     procedure Plan(AEntryId: Integer; const AName: string = '');
+    /// <summary>Hält AName ab jetzt nicht mehr fest.</summary>
+    procedure Exclude(const AName: string);
+    /// <summary>Umgang mit nicht offenen Dateien für FRestore bei der Einstellung AWanted.</summary>
+    function PolicyFor(AWanted: TAtlasUnopenedPolicy; AJournal: Boolean): TAtlasUnopenedPolicy;
     /// <summary>Bytes der Datei AName, nachdem FRestore auf der Platte angewendet ist.</summary>
     function Restored(const AName: string): TBytes;
     /// <summary>Text der Datei AName in FRestore: Änderungen angewendet auf die Grundlage.</summary>
@@ -56,6 +61,17 @@ type
     procedure EmptiedFileGetsItsLineBreaks;
     [Test]
     procedure MixedLineBreaksComeBack;
+    /// <summary>Eine einzelne Zeile mit anderem Umbruch stellt nicht die ganze Datei um.</summary>
+    [Test]
+    procedure MixedLineBreaksOfNowDoNotSpread;
+    /// <summary>Jetzt ohne Umlaute und ohne BOM: Mit den Umlauten kommt auch ihre Kodierung wieder.</summary>
+    [Test]
+    procedure PlainAsciiGetsTheEncodingBack;
+    /// <summary>ANSI ohne Vorgabe in atlas.json: Als UTF-8 geschrieben läse Delphi falsche Umlaute.</summary>
+    [Test]
+    procedure PlainAsciiGetsAnsiBack;
+    [Test]
+    procedure EncodingOfNowStaysWithoutNeed;
     [Test]
     procedure DeletedFileComesBack;
     [Test]
@@ -78,6 +94,14 @@ type
     procedure FileOnlyInTheEditorIsSkipped;
     [Test]
     procedure LostCharactersAreSkipped;
+    /// <summary>Die Marke „vor Rücknahme“ hielte ihren jetzigen Inhalt nicht fest.</summary>
+    [Test]
+    procedure ExcludedFileIsSkipped;
+    [Test]
+    procedure TooLargeFileIsSkipped;
+    /// <summary>Projektdateien bekommen ihren alten Text, und neue Dateien trägt die IDE nicht ein.</summary>
+    [Test]
+    procedure EditIsVerbatim;
     [Test]
     procedure EntryGoneMeansNothingToDo;
     [Test]
@@ -86,6 +110,9 @@ type
     procedure SeveralFilesFollowTheSetting;
     [Test]
     procedure WithoutJournalEverythingOpens;
+    /// <summary>Eine Unit zu öffnen lädt ihr Formular mit dem jetzigen Stand in den Designer.</summary>
+    [Test]
+    procedure WithAFormNothingOpens;
   end;
 
 implementation
@@ -94,9 +121,9 @@ uses
   System.IOUtils,
   System.TypInfo,
   Atlas.Text.Lines,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.LocalHistory.Filter,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.VersionControl.LocalHistory.Restore,
@@ -172,6 +199,21 @@ begin
   FRestore := TAtlasLocalHistoryRestorePlan.Restore(FFolder.History, mRequest);
 end;
 
+procedure TAtlasLocalHistoryRestorePlanTests.Exclude(const AName: string);
+var
+  mRules: TAtlasLocalHistoryRules;
+begin
+  mRules := Default(TAtlasLocalHistoryRules);
+  mRules.Exclude := TArray<string>.Create(AName);
+  FFolder.History.UseRules(mRules);
+end;
+
+function TAtlasLocalHistoryRestorePlanTests.PolicyFor(AWanted: TAtlasUnopenedPolicy;
+  AJournal: Boolean): TAtlasUnopenedPolicy;
+begin
+  Result := TAtlasLocalHistoryRestorePlan.Policy(FRestore, AWanted, AJournal);
+end;
+
 function TAtlasLocalHistoryRestorePlanTests.RestoredText(const AName: string): string;
 var
   mBase: TAtlasLocalHistoryBase;
@@ -201,7 +243,10 @@ var
 begin
   if TFile.Exists(FFolder.PathOf(AName)) then
   begin
-    mContent := TAtlasTextFile.Load(FFolder.PathOf(AName), 0);
+    if not FRestore.Edit.TryEncodingOf(FFolder.PathOf(AName), mContent) then
+    begin
+      mContent := TAtlasTextFile.Load(FFolder.PathOf(AName), 0);
+    end;
   end
   else
   begin
@@ -320,6 +365,58 @@ begin
   Save('A.pas', 'eins'#13#10, 2);
   Plan(mFirst);
   Assert.AreEqual('eins'#13#10'zwei'#10'drei'#13#10, RestoredText('A.pas'));
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.MixedLineBreaksOfNowDoNotSpread;
+var
+  mFirst: Integer;
+begin
+  mFirst := Save('A.pas', 'eins'#10'zwei'#10, 1);
+  Save('A.pas', 'eins'#10'drei'#13#10'vier'#10, 2);
+  Plan(mFirst);
+  Assert.AreEqual('eins'#10'zwei'#10, RestoredText('A.pas'));
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.PlainAsciiGetsTheEncodingBack;
+var
+  mFirst: Integer;
+  mBytes: TBytes;
+begin
+  mBytes := TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('grün'#13#10);
+  mFirst := SaveBytes('A.pas', mBytes, 1);
+  SaveBytes('A.pas', BytesOf(cRedAnsi), 2);
+  Plan(mFirst);
+  Assert.AreEqual(TTestData.Hex(mBytes), TTestData.Hex(Restored('A.pas')));
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.PlainAsciiGetsAnsiBack;
+var
+  mFirst: Integer;
+  mEncoding: TAtlasTextFileContent;
+begin
+  mFirst := SaveBytes('A.pas', BytesOf(cGreenAnsi), 1);
+  SaveBytes('A.pas', BytesOf(cRedAnsi), 2);
+  Plan(mFirst);
+  Assert.AreEqual('A.pas', Touched);
+  Assert.IsTrue(FRestore.Edit.TryEncodingOf(FFolder.PathOf('A.pas'), mEncoding));
+  Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Ansi, mEncoding.Encoding);
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.EncodingOfNowStaysWithoutNeed;
+var
+  mFirst: Integer;
+begin
+  // Damals reines ASCII: Beide Kodierungen passen, es bleibt die jetzige.
+  mFirst := SaveBytes('A.pas', TEncoding.UTF8.GetPreamble + BytesOf(cRedAnsi), 1);
+  Save('A.pas', 'blau'#13#10, 2);
+  Plan(mFirst);
+  Assert.AreEqual(0, Integer(Length(FRestore.Edit.Encodings)));
+  // Jetzt mit Umlauten: Der Benutzer hat die Kodierung gewählt.
+  mFirst := SaveBytes('B.pas', TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('grün'#13#10), 3);
+  Save('B.pas', 'weiß'#13#10, 4);
+  Plan(mFirst, 'B.pas');
+  Assert.AreEqual('B.pas', Touched);
+  Assert.AreEqual(0, Integer(Length(FRestore.Edit.Encodings)));
 end;
 
 procedure TAtlasLocalHistoryRestorePlanTests.DeletedFileComesBack;
@@ -464,6 +561,57 @@ begin
   Assert.AreEqual('A.pas=Encoding', Skipped);
 end;
 
+procedure TAtlasLocalHistoryRestorePlanTests.ExcludedFileIsSkipped;
+var
+  mFirst: Integer;
+begin
+  Save('A.pas', 'eins', 1);
+  Save('Alt.pas', 'eins', 2);
+  Save('Gleich.pas', 'eins', 3);
+  mFirst := Save('B.pas', 'eins', 4);
+  Save('A.pas', 'zwei', 5);
+  Save('B.pas', 'zwei', 6);
+  FFolder.Remove('Alt.pas');
+  Exclude('?l*.pas');
+  Plan(mFirst);
+  Assert.AreEqual('B.pas,A.pas', Touched);
+  Assert.AreEqual('Alt.pas=Excluded', Skipped);
+  Exclude('A.pas');
+  Plan(mFirst);
+  Assert.AreEqual('B.pas,Alt.pas', Touched);
+  Assert.AreEqual('A.pas=Excluded', Skipped);
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.TooLargeFileIsSkipped;
+var
+  mFirst: Integer;
+  mLarge: string;
+begin
+  mLarge := string.Create('x', TAtlasLocalHistoryFilter.cMaxFileBytes + 1);
+  Save('A.txt', 'eins', 1);
+  mFirst := Save('B.txt', 'eins', 2);
+  FFolder.Write('A.txt', mLarge, 3);
+  Save('B.txt', 'zwei', 4);
+  Plan(mFirst);
+  Assert.AreEqual('B.txt', Touched);
+  Assert.AreEqual('A.txt=TooLarge', Skipped);
+  // Auch der Text eines Puffers passt nicht in die Marke.
+  AddBuffer('B.txt', mLarge);
+  Plan(mFirst);
+  Assert.AreEqual('', Touched);
+  Assert.AreEqual('B.txt=TooLarge,A.txt=TooLarge', Skipped);
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.EditIsVerbatim;
+var
+  mFirst: Integer;
+begin
+  mFirst := Save('A.pas', 'eins', 1);
+  Save('A.pas', 'zwei', 2);
+  Plan(mFirst);
+  Assert.IsTrue(FRestore.Edit.Verbatim);
+end;
+
 procedure TAtlasLocalHistoryRestorePlanTests.EntryGoneMeansNothingToDo;
 begin
   Save('A.pas', 'eins', 1);
@@ -516,6 +664,34 @@ begin
   Plan(mFirst);
   Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasLocalHistoryRestorePlan.Policy(FRestore, TAtlasUnopenedPolicy.WriteToDisk, False));
+end;
+
+procedure TAtlasLocalHistoryRestorePlanTests.WithAFormNothingOpens;
+var
+  mFirst: Integer;
+begin
+  Save('Haupt.dfm', 'object A: TA'#13#10'end'#13#10, 1);
+  mFirst := Save('Haupt.pas', 'eins', 2);
+  Save('Haupt.dfm', 'object B: TB'#13#10'end'#13#10, 3);
+  Save('Haupt.pas', 'zwei', 4);
+  Plan(mFirst);
+  Assert.AreEqual('Haupt.pas,Haupt.dfm', Touched);
+  Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.WriteToDisk,
+    PolicyFor(TAtlasUnopenedPolicy.OpenInEditor, True), 'mit Protokoll');
+  Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.WriteToDisk,
+    PolicyFor(TAtlasUnopenedPolicy.OpenInEditor, False), 'ohne Protokoll');
+  // Nur die Unit ist anders: Ihr Formular passt zum Stand und darf aufgehen.
+  Plan(mFirst, 'Haupt.pas');
+  Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.OpenInEditor,
+    PolicyFor(TAtlasUnopenedPolicy.OpenInEditor, True), 'ohne Formular');
+  // Ein gelöschtes Formular entsteht vor der Änderung der Unit nicht: Auch dann öffnet Atlas sie nicht.
+  Save('Mobil.FMX', 'object C: TC'#13#10'end'#13#10, 5);
+  mFirst := Save('Mobil.pas', 'eins', 6);
+  FFolder.Remove('Mobil.FMX');
+  Save('Mobil.pas', 'zwei', 7);
+  Plan(mFirst);
+  Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.WriteToDisk,
+    PolicyFor(TAtlasUnopenedPolicy.OpenInEditor, True), 'gelöschtes Formular');
 end;
 
 initialization

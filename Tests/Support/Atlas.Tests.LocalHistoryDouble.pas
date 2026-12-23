@@ -59,6 +59,7 @@ type
     function Root: string;
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
     function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+    function Accepts(const AFileName: string): Boolean;
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
@@ -216,6 +217,11 @@ end;
 function TLocalHistoryDouble.Root: string;
 begin
   Result := FRoot;
+end;
+
+function TLocalHistoryDouble.Accepts(const AFileName: string): Boolean;
+begin
+  Result := True;
 end;
 
 procedure TLocalHistoryDouble.UseRules(const ARules: TAtlasLocalHistoryRules);

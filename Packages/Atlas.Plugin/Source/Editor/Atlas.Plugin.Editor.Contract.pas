@@ -276,7 +276,8 @@ type
     Edits: Integer;
     /// <summary>Davon direkt auf die Platte geschrieben.</summary>
     Written: Integer;
-    /// <summary>Leer bei Erfolg, sonst warum nichts geändert wurde.</summary>
+    /// <summary>Leer bei Erfolg, sonst warum es nicht ging. Mit Files = 0 ist nichts geändert, sonst brach das
+    /// Anwenden mittendrin ab: So viele Dateien sind geändert, der Rest fehlt.</summary>
     Error: string;
   end;
 

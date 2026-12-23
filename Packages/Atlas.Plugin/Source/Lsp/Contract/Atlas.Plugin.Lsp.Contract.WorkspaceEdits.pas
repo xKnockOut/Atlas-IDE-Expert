@@ -60,6 +60,14 @@ type
     Confidence: TAtlasConfidence;
   end;
 
+  /// <summary>Kodierung, in der eine vorhandene Datei geschrieben wird (#4005).</summary>
+  TLspFileEncoding = record
+    /// <summary>Voller Pfad.</summary>
+    FileName: string;
+    /// <summary>Kodierung und Codepage; der Text zählt nicht.</summary>
+    Encoding: TAtlasTextFileContent;
+  end;
+
   TLspWorkspaceEdit = record
     Files: TArray<TLspFileEdits>;
     /// <summary>atlasUnchanged der Antwort auf textDocument/rename (#1119); sonst leer.</summary>
@@ -68,6 +76,12 @@ type
     Operations: TArray<TLspFileOperation>;
     /// <summary>Dateioperationen, die Atlas nicht lesen kann (unbekannte Art, fehlende Adresse).</summary>
     Unsupported: Integer;
+    /// <summary>Rücknahme (#4005): Die Änderungen gelten genau so, wie sie hier stehen, auch an Projektdateien, und
+    /// neue Dateien kommen in kein Projekt. Vorgabe False: Eine neue Unit trägt die IDE ein (#274).</summary>
+    Verbatim: Boolean;
+    /// <summary>Andere Kodierung für vorhandene Dateien, die Atlas auf die Platte schreibt (#4005); in der Regel leer:
+    /// Dann bleibt die der Datei. Im Editor bestimmt die IDE die Kodierung.</summary>
+    Encodings: TArray<TLspFileEncoding>;
     /// <summary>Zahl der Textänderungen über alle Dateien.</summary>
     function EditCount: Integer;
     /// <summary>Keine Textänderungen und keine Dateioperationen?</summary>
@@ -76,6 +90,8 @@ type
     function ProjectFile: string;
     /// <summary>Ohne die Änderungen an AProject (.dproj) und seiner Hauptdatei (.dpr, .dpk).</summary>
     function WithoutProject(const AProject: string): TLspWorkspaceEdit;
+    /// <summary>Eintrag von AFileName in Encodings; False ohne.</summary>
+    function TryEncodingOf(const AFileName: string; out AEncoding: TAtlasTextFileContent): Boolean;
   end;
 
 implementation
@@ -125,6 +141,22 @@ begin
       not SameText(mFileEdits.FileName, ChangeFileExt(AProject, '.dpk')) then
     begin
       Result.Files := Result.Files + [mFileEdits];
+    end;
+  end;
+end;
+
+function TLspWorkspaceEdit.TryEncodingOf(const AFileName: string; out AEncoding: TAtlasTextFileContent): Boolean;
+var
+  mEncoding: TLspFileEncoding;
+begin
+  AEncoding := Default(TAtlasTextFileContent);
+  Result := False;
+  for mEncoding in Encodings do
+  begin
+    if SameText(mEncoding.FileName, AFileName) then
+    begin
+      AEncoding := mEncoding.Encoding;
+      Result := True;
     end;
   end;
 end;

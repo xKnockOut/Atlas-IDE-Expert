@@ -34,6 +34,7 @@ uses
   System.DateUtils,
   System.UITypes,
   Vcl.Dialogs,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.ToolsApi.Files.Service,
@@ -89,9 +90,10 @@ begin
   Result := TAtlasVcsFeatureServices.CodeEdits.Confirm(ATitle, AHint, AApply, AEdit);
 end;
 
-function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AAction: string): string;
+function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+  const AAction: string): TAtlasWorkspaceEditResult;
 begin
-  Result := TAtlasVcsFeatureServices.CodeEdits.Apply(AEdit, APolicy, AAction).Error;
+  Result := TAtlasVcsFeatureServices.CodeEdits.Apply(AEdit, APolicy, AAction);
 end;
 
 procedure Compare(const ATitle, AOld, ANew: string);

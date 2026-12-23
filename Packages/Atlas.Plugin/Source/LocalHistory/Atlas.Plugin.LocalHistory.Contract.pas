@@ -202,6 +202,9 @@ type
     /// auch ihr Formular. Einen Stand gibt es erst mit der ersten Änderung: SecureBaseline und RecordSaved legen ihn
     /// an.</summary>
     function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+    /// <summary>Hält der Verlauf die Datei AFileName (voller Pfad) nach den jetzigen Regeln fest? Es zählen nur Ort und
+    /// Name, nicht Größe und Inhalt. False auch für eine Datei, von der er noch alte Versionen kennt.</summary>
+    function Accepts(const AFileName: string): Boolean;
     /// <summary>Sichert die Dateien AFiles so, wie sie auf der Platte stehen, vor ihrer ersten Änderung: unbekannte
     /// als Ausgangsstand, bekannte nur, wenn sie inzwischen außerhalb geändert wurden; zu einer Unit auch ihr
     /// Formular. Zeigt kein vorhandener Stand diesen Zustand, entsteht einer der Art Baseline.</summary>

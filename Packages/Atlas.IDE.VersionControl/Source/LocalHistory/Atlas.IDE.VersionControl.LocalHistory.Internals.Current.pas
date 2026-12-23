@@ -32,6 +32,8 @@ type
       const ABuffers: TArray<TAtlasLocalHistoryBuffer>): TAtlasLocalHistoryCurrent; static;
     /// <summary>Hat die Datei auf der Platte den Inhalt mit dem Hash AHash? Ein Puffer zählt nicht.</summary>
     function HasHash(const AHash: string): Boolean;
+    /// <summary>Ist der Inhalt größer, als der Verlauf festhält? Bei einem Puffer zählt sein Text als UTF-8.</summary>
+    function IsTooLarge: Boolean;
     /// <summary>Text und Kodierung; mit Error, wenn beides nicht lesbar ist. Für einen Puffer ohne Kodierung.
     /// </summary>
     function Read: TAtlasLocalHistoryContent;
@@ -42,7 +44,8 @@ implementation
 uses
   Atlas.Text.Hashes,
   Atlas.Plugin.Files.EncodingDefault,
-  Atlas.Plugin.Files.TextFile;
+  Atlas.Plugin.Files.TextFile,
+  Atlas.Plugin.LocalHistory.Filter;
 
 const
   /// <summary>Kennzeichen einer Datei, die es nicht gibt; die anderen beginnen mit einem Buchstaben.</summary>
@@ -90,6 +93,18 @@ var
 begin
   Result := not Buffered and Stamp.Exists and TAtlasTextFile.TryReadAllBytes(FFileName, mBytes) and
     (TTextHashes.Sha256(mBytes) = AHash);
+end;
+
+function TAtlasLocalHistoryCurrent.IsTooLarge: Boolean;
+var
+  mBytes: Int64;
+begin
+  mBytes := Stamp.Size;
+  if Buffered then
+  begin
+    mBytes := TEncoding.UTF8.GetByteCount(FText);
+  end;
+  Result := mBytes > TAtlasLocalHistoryFilter.cMaxFileBytes;
 end;
 
 function TAtlasLocalHistoryCurrent.Read: TAtlasLocalHistoryContent;

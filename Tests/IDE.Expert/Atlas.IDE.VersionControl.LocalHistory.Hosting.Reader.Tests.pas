@@ -105,6 +105,7 @@ type
     function Root: string;
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
     function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+    function Accepts(const AFileName: string): Boolean;
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
@@ -123,6 +124,11 @@ type
 function TBrokenHistory.Root: string;
 begin
   Result := 'C:\Kaputt';
+end;
+
+function TBrokenHistory.Accepts(const AFileName: string): Boolean;
+begin
+  raise ENotSupportedException.Create('Accepts');
 end;
 
 procedure TBrokenHistory.UseRules(const ARules: TAtlasLocalHistoryRules);
