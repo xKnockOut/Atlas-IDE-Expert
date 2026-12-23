@@ -51,6 +51,9 @@ type
     /// <summary>Im ersten Commit ist die Unit neu.</summary>
     [Test]
     procedure FirstCommitHasNewUnit;
+    /// <summary>Im flachen Klon fehlt der Vorgänger nur: keine neue Unit.</summary>
+    [Test]
+    procedure ShallowCloneHasNoNewUnit;
     /// <summary>Branch: nur Units, sortiert, neu, entfernt und umbenannt; Texte noch nicht.</summary>
     [Test]
     procedure BranchListsUnits;
@@ -307,6 +310,32 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mReading.Outcome);
   Assert.AreEqual(Ord(TAtlasCompareUnitKind.NewUnit), Ord(mReading.Units[0].Kind));
   Assert.AreEqual('erster Stand', mReading.Units[0].NewText);
+end;
+
+procedure TAtlasUnitCompareStandsTests.ShallowCloneHasNoNewUnit;
+var
+  mQuery: TAtlasCompareQuery;
+  mReading: TAtlasCompareReading;
+begin
+  Open(False);
+  FRunner.Answer('cat-file -p ' + cCommit, 'tree ' + cPoint + #10'parent ' + cPoint + #10#10'Text'#10);
+  FRunner.Fail('^1');
+  FRunner.Answer('rev-parse', cCommit + #10);
+  FRunner.Answer('show', 'Stand');
+  mQuery := Query(TAtlasCompareSource.Commit);
+  mQuery.Revision := cCommit;
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mReading.Outcome);
+  Assert.IsTrue(mReading.Stand.Shallow);
+  Assert.AreEqual(0, Integer(Length(mReading.Units)));
+  Open(False);
+  // Der erste Commit: „parent“ steht nur in seiner Nachricht.
+  FRunner.Answer('cat-file -p ' + cCommit, 'tree ' + cPoint + #10#10'parent '#10);
+  FRunner.Fail('^1');
+  FRunner.Answer('rev-parse', cCommit + #10);
+  FRunner.Answer('show', 'Stand');
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.NewUnit), Ord(mReading.Units[0].Kind));
 end;
 
 procedure TAtlasUnitCompareStandsTests.BranchListsUnits;

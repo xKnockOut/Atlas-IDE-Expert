@@ -83,6 +83,7 @@
 ///                Abzweigpunkt: for-each-ref (origin vor lokal), dann merge-base HEAD &lt;Commit&gt;
 ///   ContentAt    show &lt;Commit&gt;:&lt;Pfad&gt;, bei einem Fehler dazu
 ///                ls-tree --name-only &lt;Commit&gt; -- &lt;Pfad&gt; (leer: Datei fehlt)
+///   Fehlt der erste Vorgänger eines Commits: cat-file -p nennt ihn auch, wenn er nur im flachen Klon fehlt
 /// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), ohne Netz:
 ///   ChangesSince diff --name-status -z -M &lt;Commit&gt; --, dann ls-files -z --others --exclude-standard
 ///   RenamedFrom  diff --name-status -z -M --diff-filter=R &lt;alt&gt; [&lt;neu&gt;] --
@@ -204,6 +205,8 @@ type
     function BranchCommit(const AName: string; out ACommit: string): TAtlasVcsOutcome;
     /// <summary>Gibt es den Commit ARevision, aber AFileName darin nicht?</summary>
     function FileMissing(const AFileName, ARevision: string): Boolean;
+    /// <summary>Hat der Commit ACommit einen Vorgänger, auch wenn der im flachen Klon fehlt?</summary>
+    function HasParent(const ACommit: string): Boolean;
     /// <summary>Gemeinsamer Vorgänger von HEAD und dem Hauptbranch AMainBranch ('' = main, sonst master).</summary>
     function BranchPoint(const AMainBranch: string; out ACommit: string): TAtlasVcsOutcome;
     /// <summary>Geänderte Dateien zwischen den Ständen AStands (einer: gegen die Arbeitskopie), Umbenennungen
@@ -1685,8 +1688,32 @@ begin
   end;
 end;
 
+function TAtlasGitComparisonPart.HasParent(const ACommit: string): Boolean;
+var
+  mOutput: TBytes;
+  mLine: string;
+begin
+  Result := False;
+  if RunGit(FCommand, ['cat-file', '-p', ACommit + '^{commit}'], mOutput) <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  for mLine in VcsUtf8(mOutput).Split([#10]) do
+  begin
+    if mLine = '' then
+    begin
+      // Dahinter steht die Nachricht.
+      Break;
+    end;
+    Result := Result or mLine.StartsWith('parent ');
+  end;
+end;
+
 function TAtlasGitComparisonPart.ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
   out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
+const
+  /// <summary>Zusatz für den ersten Vorgänger.</summary>
+  cFirstParent = '^1';
 begin
   AStand := TAtlasVcsBaseStand.Make('', '');
   Result := TAtlasVcsOutcome.Ok;
@@ -1703,6 +1730,8 @@ begin
       if SafeName(ABase.Name) then
       begin
         Result := OneLine(['rev-parse', '--verify', '--quiet', ABase.Name + '^{commit}'], AStand.Revision);
+        AStand.Shallow := (Result = TAtlasVcsOutcome.Failed) and ABase.Name.EndsWith(cFirstParent) and
+          HasParent(ABase.Name.Substring(0, Length(ABase.Name) - Length(cFirstParent)));
       end
       else
       begin

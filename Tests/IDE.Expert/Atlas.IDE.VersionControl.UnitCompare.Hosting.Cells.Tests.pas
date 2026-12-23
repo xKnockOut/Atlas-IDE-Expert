@@ -346,6 +346,10 @@ begin
     TAtlasUnitCompareCells.EmptyText(FView));
   FView.Reading.Outcome := TAtlasVcsOutcome.Failed;
   Assert.AreEqual('Die Stände ließen sich nicht lesen.', TAtlasUnitCompareCells.EmptyText(FView));
+  FView.Reading.Stand.Shallow := True;
+  Assert.AreEqual('Der Stand davor fehlt, weil der Klon flach ist. „git fetch --unshallow“ holt ihn.',
+    TAtlasUnitCompareCells.EmptyText(FView));
+  FView.Reading.Stand.Shallow := False;
   FView.Query.Source := TAtlasCompareSource.BranchPoint;
   Assert.AreEqual('Zum aktuellen Branch gibt es keinen Abzweigpunkt.', TAtlasUnitCompareCells.EmptyText(FView));
   FView.Reading.Outcome := TAtlasVcsOutcome.Ok;

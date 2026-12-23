@@ -25,6 +25,9 @@ type
     /// <summary>Ein Feld gleichen Namens in einer anderen Klasse ist nicht umgezogen.</summary>
     [Test]
     procedure FieldAcrossUnitsStaysInItsClass;
+    /// <summary>Eine umbenannte Tabelle mit einem geänderten Wert findet ihr Gegenstück nach dem Inhalt.</summary>
+    [Test]
+    procedure RenamedTableIsFoundByItsText;
   end;
 
 implementation
@@ -106,6 +109,15 @@ begin
     ['type', '  TB = class(TObject, IB)', '    FName: string;', '  end;'], True));
   Assert.AreEqual('TA=TA TA.FName=TA.FName', Pairs(['type', '  TA = class', '    FName: string;', '  end;'],
     ['type', '  TA = class(TObject, IB)', '    FName: string;', '  end;'], True));
+end;
+
+procedure TStructuredMatchingTests.RenamedTableIsFoundByItsText;
+const
+  cTable = ': array[0..11] of string = (''Anna'', ''Bert'', ''Carl'', ''Dora'', ''Emil'', ''%s'', ''Gerd'', ' +
+    '''Hans'', ''Ida'', ''Jan'', ''Karl'', ''Lena'');';
+begin
+  Assert.AreEqual('cNeu=cAlt', Pairs(['const', '  cAlt' + Format(cTable, ['Fritz']), '  cWeg = 1;'],
+    ['const', '  cNeu' + Format(cTable, ['Frida']), '  cDazu = ''x'';'], False));
 end;
 
 initialization

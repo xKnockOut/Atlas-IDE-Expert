@@ -152,6 +152,59 @@ begin
   Result := (Int64(Length(mText)) shl cHashBits) or Int64(Cardinal(mText.GetHashCode));
 end;
 
+/// <summary>Prüfsumme je Zeile von AText.</summary>
+function HashesOf(const AText: string): TArray<Integer>;
+var
+  mLines: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mLines := TTextLines.SplitLines(AText);
+  SetLength(Result, Length(mLines));
+  for mIndex := 0 to High(mLines) do
+  begin
+    Result[mIndex] := mLines[mIndex].GetHashCode;
+  end;
+end;
+
+/// <summary>AHashes als Texte, wie sie der Zeilenvergleich braucht.</summary>
+function HashLines(const AHashes: TArray<Integer>): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AHashes));
+  for mIndex := 0 to High(AHashes) do
+  begin
+    Result[mIndex] := IntToStr(AHashes[mIndex]);
+  end;
+end;
+
+/// <summary>Zeile in ALater, die der Zeile ALine in AEarlier entspricht; ist sie dort geändert, der Anfang der
+/// Änderung.</summary>
+function LineIn(const ALater, AEarlier: TArray<string>; ALine: Integer): Integer;
+var
+  mHunks: TArray<TTextLineHunk>;
+  mHunk: TTextLineHunk;
+begin
+  mHunks := TTextDiff.Hunks(ALater, AEarlier);
+  Result := TAtlasLineChanges.BlameLine(mHunks, ALine);
+  for mHunk in mHunks do
+  begin
+    if (Result < 0) and (ALine < mHunk.NewStart + mHunk.NewCount) then
+    begin
+      Result := mHunk.OldStart;
+    end;
+  end;
+end;
+
+/// <summary>Zeile in AText, die der Zeile ALine im verglichenen Stand der freigegebenen Unit AUnit entspricht.
+/// </summary>
+function LineByHash(const AUnit: TAtlasCompareUnit; const AText: string; ALine: Integer): Integer;
+begin
+  Result := LineIn(HashLines(HashesOf(AText)), HashLines(AUnit.LineHashes), ALine);
+end;
+
 /// <summary>Zeile (0-basiert) der ersten neuen Zeile in ALines; 0 ohne.</summary>
 function FirstAdded(const ALines: TArray<TAtlasCompareLine>): Integer;
 var
@@ -232,6 +285,7 @@ begin
   begin
     Result.Fingerprint := FingerprintOf(AUnit.NewText);
     Result.FirstChange := FirstAdded(Lines(AUnit, nil));
+    Result.LineHashes := HashesOf(AUnit.NewText);
   end;
   Result.Texts := TAtlasCompareTexts.Released;
 end;
@@ -344,27 +398,28 @@ begin
       Result := TAtlasCompareRows.PlaceOf(AUnit, mEntry);
     end;
   end;
+  if (Result >= 0) and (AUnit.Texts = TAtlasCompareTexts.Outdated) then
+  begin
+    // Die Einträge gehören zum verglichenen Stand, der Zeilenvergleich zum neu gelesenen.
+    Result := LineByHash(AUnit, AUnit.NewText, Result);
+  end;
 end;
 
 function TAtlasUnitComparePlan.PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string;
   ALine: Integer): Integer;
-var
-  mHunks: TArray<TTextLineHunk>;
-  mHunk: TTextLineHunk;
 begin
   Result := ALine;
-  if (AEditorText = '') or (ALine < 0) or WithoutTexts(AUnit) then
+  if (AEditorText = '') or (ALine < 0) then
   begin
     Exit;
   end;
-  mHunks := TTextDiff.Hunks(TTextLines.SplitLines(AEditorText), TTextLines.SplitLines(AUnit.NewText));
-  Result := TAtlasLineChanges.BlameLine(mHunks, ALine);
-  for mHunk in mHunks do
+  if WithoutTexts(AUnit) then
   begin
-    if (Result < 0) and (ALine < mHunk.NewStart + mHunk.NewCount) then
-    begin
-      Result := mHunk.OldStart;
-    end;
+    Result := LineByHash(AUnit, AEditorText, ALine);
+  end
+  else
+  begin
+    Result := LineIn(TTextLines.SplitLines(AEditorText), TTextLines.SplitLines(AUnit.NewText), ALine);
   end;
 end;
 

@@ -776,8 +776,9 @@ begin
   CompareBranch(2, 0);
   FHold := True;
   ChooseUnit('U1.pas');
+  FText := '1'#10'2'#10'b'#10'B'#10'a';
   FFrame.OpenButton.OnClick(FFrame.OpenButton);
-  Assert.AreEqual('open C:\k\U1.pas:1|', FCalls, 'erste Änderung der Unit');
+  Assert.AreEqual('open C:\k\U1.pas:3|', FCalls, 'erste Änderung der Unit, im Editor zwei Zeilen tiefer');
 end;
 
 procedure TAtlasUnitCompareSessionTests.TextsOfOldComparisonExpire;

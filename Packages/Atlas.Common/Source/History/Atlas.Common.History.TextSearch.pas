@@ -87,7 +87,8 @@ type
     /// aufwendigen Muster.</summary>
     class function Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer; static;
     /// <summary>Vorkommen je Commit und Datei aus den Unterschieden von git log -p. Bei einem regulären Ausdruck
-    /// fehlen Commits ohne gezähltes Vorkommen: git wählt mit dem übersetzten Muster etwas großzügiger aus.</summary>
+    /// und einem ganzen Wort fehlen Commits ohne gezähltes Vorkommen: git wählt etwas großzügiger aus, neben Umlauten
+    /// sieht es Wortgrenzen, wo keine sind.</summary>
     class function Evaluate(const ACommits: TArray<TSymbolLineCommit>;
       const AQuery: TTextHistoryQuery): TArray<TTextHistoryCommit>; static;
     /// <summary>Wie Evaluate zur Ausgabe von BytesArguments: nur Dateien, in denen sich die Zahl der Vorkommen geändert
@@ -150,12 +151,23 @@ const
   /// <summary>--format für die Liste zu einer Datei: Satz (#$1E) und Commit, danach die geänderten Dateien.</summary>
   cRevisionFormat = '%x1e%H';
 
-/// <summary>AText als ganzes Wort in POSIX-ERE: \b neben einem Bezeichnerzeichen, neben einem Satzzeichen \B. Beides
-/// heißt dort, dass außen kein Bezeichnerzeichen steht.</summary>
+/// <summary>Wortgrenze für git neben dem Zeichen AChar am Rand eines Worts: \b neben einem Bezeichnerzeichen, neben
+/// einem Satzzeichen \B. Beides heißt dort, dass außen kein Bezeichnerzeichen steht. Neben einem Umlaut keine:
+/// Vergleicht git Bytes, ist er kein Bezeichnerzeichen, und \b träfe nie.</summary>
+function WordEdge(AChar: Char): string;
+begin
+  Result := '';
+  if Ord(AChar) < 128 then
+  begin
+    Result := IfThen(TTextChars.IsIdentChar(AChar), '\b', '\B');
+  end;
+end;
+
+/// <summary>AText als ganzes Wort in POSIX-ERE.</summary>
 function WordPattern(const AText: string): string;
 begin
-  Result := IfThen(TTextChars.IsIdentChar(TTextChars.CharAt(AText, 1)), '\b', '\B') + TGitRegex.Escape(AText) +
-    IfThen(TTextChars.IsIdentChar(TTextChars.CharAt(AText, Length(AText))), '\b', '\B');
+  Result := WordEdge(TTextChars.CharAt(AText, 1)) + TGitRegex.Escape(AText) +
+    WordEdge(TTextChars.CharAt(AText, Length(AText)));
 end;
 
 /// <summary>Regulärer Ausdruck APattern für git; '' wenn er sich nicht übersetzen lässt.</summary>
@@ -637,7 +649,7 @@ begin
     finally
       mCounter.Free;
     end;
-    if (AQuery.Mode <> TTextHistoryMode.Regex) or (Length(Result[mCount].Files) > 0) then
+    if (AQuery.Mode = TTextHistoryMode.Text) or (Length(Result[mCount].Files) > 0) then
     begin
       Inc(mCount);
     end;

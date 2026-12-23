@@ -97,6 +97,7 @@ begin
   Assert.AreEqual('Meine Units/Neu.pas', mReader.NewPath);
   Assert.AreEqual('Meine Units/Neu.pas', mReader.Path);
   Assert.AreEqual('Src/'#$00FC'.pas', ReaderAfter(['+++ "b/Src/\303\274.pas"']).NewPath);
+  Assert.AreEqual('', ReaderAfter(['--- ', '+++ ']).Path, 'Kopf ohne Namen');
   // svn schreibt keinen Vorsatz.
   mReader := ReaderAfter(['+++ Src/A.pas'#9'(working copy)']);
   Assert.AreEqual('Src/A.pas', mReader.NewName);

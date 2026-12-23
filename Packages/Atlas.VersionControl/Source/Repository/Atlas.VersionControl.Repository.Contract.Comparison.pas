@@ -49,6 +49,9 @@ type
     /// <summary>SVN, Branch: Ordner im Repository ohne "^/" ("Kasse/trunk"), aus dem statt aus dem eigenen Pfad
     /// gelesen wird; sonst ''.</summary>
     Path: string;
+    /// <summary>Git, Revision: Den ersten Vorgänger (^1) gibt es, er fehlt nur im flachen Klon; das Ergebnis ist dann
+    /// Failed.</summary>
+    Shallow: Boolean;
     /// <summary>Stand ARevision im Ordner APath.</summary>
     class function Make(const ARevision, APath: string): TAtlasVcsBaseStand; static;
   end;
@@ -136,6 +139,7 @@ class function TAtlasVcsBaseStand.Make(const ARevision, APath: string): TAtlasVc
 begin
   Result.Revision := ARevision;
   Result.Path := APath;
+  Result.Shallow := False;
 end;
 
 end.
