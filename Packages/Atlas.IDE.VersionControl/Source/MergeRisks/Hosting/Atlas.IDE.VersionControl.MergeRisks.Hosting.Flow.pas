@@ -89,6 +89,8 @@ type
     class procedure IssueEnded(const AProject: string); static;
     /// <summary>Der Editor zeigt eine andere Ansicht oder das Thema hat gewechselt: Leiste neu einordnen.</summary>
     class procedure RefreshBar; static;
+    /// <summary>Die Einstellungen haben sich geändert: Mit vcs.mergeRisks aus verschwindet die Leiste.</summary>
+    class procedure ApplySettings; static;
     /// <summary>Dienste aus der Shell; leer (Default), solange das Feature nicht läuft.</summary>
     class property Services: TAtlasMergeRisksServices read FServices write SetServices;
   end;
@@ -223,6 +225,14 @@ begin
   if FServices.Bar <> nil then
   begin
     FServices.Bar.Refresh;
+  end;
+end;
+
+class procedure TAtlasIdeMergeRisks.ApplySettings;
+begin
+  if not CheckWanted then
+  begin
+    HideBar;
   end;
 end;
 
