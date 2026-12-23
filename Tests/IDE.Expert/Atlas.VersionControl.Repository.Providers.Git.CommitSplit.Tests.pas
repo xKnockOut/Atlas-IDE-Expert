@@ -83,6 +83,50 @@ type
     procedure UndoNamesFilesChangedSince;
     [Test]
     procedure BackupOfLinkedWorktreeSurvivesGc;
+    /// <summary>Ein Commit, der während des Anlegens von anderswo kommt, bleibt mit allem, was darin steht.</summary>
+    [Test]
+    procedure ForeignCommitDuringRunSurvives;
+    /// <summary>Wechselt der Branch währenddessen, bleiben beide stehen, wo sie sind.</summary>
+    [Test]
+    procedure SwitchedBranchIsNotMoved;
+    /// <summary>Was seit dem Vorschlag ausgewählt wurde, gerät in keinen Commit.</summary>
+    [Test]
+    procedure LaterSelectionIsRefused;
+    /// <summary>Die Sicherung, auf die eine Meldung verwies, steht auch nach dem nächsten Lauf noch bereit.</summary>
+    [Test]
+    procedure NamedBackupSurvivesNextRun;
+    /// <summary>Scheitert der nächste Lauf sauber, bleibt keine zweite Sicherung zurück.</summary>
+    [Test]
+    procedure RejectedRunLeavesOneBackup;
+    /// <summary>Ein Ordner mit eigenem Repository ohne Commit hält das Aufteilen nicht auf; fehlt er in einer Sicherung,
+    /// die gebraucht wird, nennt das Ergebnis ihn.</summary>
+    [Test]
+    procedure ForeignRepositoryDoesNotBlock;
+    /// <summary>core.safecrlf lehnt nur Dateien ab, die in einen Commit sollen.</summary>
+    [Test]
+    procedure UnrelatedMixedLineEndingsDoNotBlock;
+    /// <summary>Eine Datei, deren Blob ein Filter erzeugt (LFS), kommt als Ganzes in ihren Commit.</summary>
+    [Test]
+    procedure FilteredFileIsCommittedAsWhole;
+    /// <summary>Ein Ordner an der Stelle einer Datei: Der Commit mit ihrer Löschung entfällt.</summary>
+    [Test]
+    procedure FolderInPlaceOfFile;
+    /// <summary>Scheitert ein zweites Aufteilen, lässt sich das erste weiter zurücknehmen.</summary>
+    [Test]
+    procedure RejectedSecondSplitKeepsUndo;
+    /// <summary>Eine verfolgte Datei, die .gitignore nennt, wird mit aufgeteilt.</summary>
+    [Test]
+    procedure TrackedButIgnoredFileIsCommitted;
+    /// <summary>Dateien außerhalb von sparse-checkout gelten nicht als gelöscht.</summary>
+    [Test]
+    procedure SparseCheckoutKeepsOtherFolders;
+    [Test]
+    procedure SplitIndexIsRead;
+    [Test]
+    procedure FolderWithUmlautAndSpace;
+    /// <summary>Die Sperre eines am Zeitlimit beendeten git hält das Zurücknehmen nicht auf.</summary>
+    [Test]
+    procedure TimedOutCommitIsTakenBack;
   end;
 
   /// <summary>Ohne echtes git: fehlendes Programm und Zeitlimit.</summary>
@@ -97,6 +141,9 @@ type
     /// <summary>Scheitert das Schreiben der Merkdatei, bleibt die vorige vollständig.</summary>
     [Test]
     procedure RunFileIsReplacedInOneStep;
+    /// <summary>Zwei Arbeitsverzeichnisse mit ähnlichem Namen teilen sich keine Sicherung.</summary>
+    [Test]
+    procedure LinkedWorktreesKeepTheirOwnBackup;
   end;
 
 implementation
@@ -107,6 +154,7 @@ uses
   Atlas.Core.VersionControl.TestSupport,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.CommitSplit.GitCalls,
+  Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
@@ -120,6 +168,49 @@ const
   /// <summary>Blöcke von Kasse.pas: Zeile 1 im ersten, neue Zeile 4 im zweiten Commit.</summary>
   cFirstCommit = 0;
   cSecondCommit = 1;
+
+type
+  /// <summary>Reicht Aufrufe an echtes git weiter; der ANumber-te mit APart in der Befehlszeile lässt stattdessen eine
+  /// Sperre liegen und endet am Zeitlimit.</summary>
+  TTimeoutRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  private
+    FInner: IAtlasVcsRunner;
+    FPart: string;
+    FLock: string;
+    FLeft: Integer;
+  public
+    constructor Create(const AInner: IAtlasVcsRunner; const APart, ALock: string; ANumber: Integer);
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+{ TTimeoutRunner }
+
+constructor TTimeoutRunner.Create(const AInner: IAtlasVcsRunner; const APart, ALock: string; ANumber: Integer);
+begin
+  inherited Create;
+  FInner := AInner;
+  FPart := APart;
+  FLock := ALock;
+  FLeft := ANumber;
+end;
+
+function TTimeoutRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  if Pos(FPart, string.Join(' ', AArguments)) > 0 then
+  begin
+    Dec(FLeft);
+    if FLeft = 0 then
+    begin
+      TFile.WriteAllBytes(FLock, nil);
+      Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.TimedOut, 1, nil);
+      Exit;
+    end;
+  end;
+  Result := FInner.Run(AExecutable, AArguments, AWorkingDir, ATimeoutMs);
+end;
 
 { TAtlasGitCommitSplitTests }
 
@@ -641,6 +732,348 @@ begin
   end;
 end;
 
+procedure TAtlasGitCommitSplitTests.ForeignCommitDuringRunSurvives;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  WriteHook('post-commit', 'if [ ! -e .git/einmal ]; then touch .git/einmal; echo fremd > Fremd.txt;' +
+    ' git add Fremd.txt; git commit -q -m Fremd; fi');
+  mResult := Apply(TAtlasVcsSplitProblem.HeadMoved);
+  Assert.AreEqual('Fremd', Git(['log', '-1', '--format=%s']));
+  Assert.AreEqual('fremd', Git(['show', 'HEAD:Fremd.txt']));
+  Assert.AreEqual(Trim(cNeu), Git(['show', mResult.Backup + ':Neu.pas']));
+  Assert.AreEqual(cKasseNeu, TFile.ReadAllText(TPath.Combine(FFolder, 'Kasse.pas'), TEncoding.UTF8));
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Nothing);
+end;
+
+procedure TAtlasGitCommitSplitTests.SwitchedBranchIsNotMoved;
+var
+  mOld, mFirst: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  mOld := Git(['symbolic-ref', 'HEAD']);
+  WriteHook('post-commit', 'git branch andere; git symbolic-ref HEAD refs/heads/andere');
+  Apply(TAtlasVcsSplitProblem.HeadMoved);
+  Assert.AreEqual('refs/heads/andere', Git(['symbolic-ref', 'HEAD']));
+  mFirst := Git(['rev-parse', 'HEAD']);
+  Assert.AreEqual(mFirst, Git(['rev-parse', mOld]));
+  Assert.AreEqual('Erste Änderung', Git(['log', '-1', '--format=%s']));
+end;
+
+procedure TAtlasGitCommitSplitTests.LaterSelectionIsRefused;
+var
+  mBefore: string;
+  mStaging: IAtlasVcsStaging;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  Git(['add', 'Kasse.pas']);
+  FPlan := Default(TAtlasVcsSplitPlan);
+  FPlan.StagedFirst := True;
+  Assert.IsTrue(Supports(FSplit, IAtlasVcsStaging, mStaging));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mStaging.StagedStamp(FPlan.StagedStamp));
+  FPlan.Messages := ['Ausgewählt', 'Rest'];
+  Plan('Alt.pas', [[0, 2, 0, 0, cSecondCommit]]);
+  Git(['add', 'Neu.pas']);
+  mBefore := State;
+  Apply(TAtlasVcsSplitProblem.Changed);
+  Assert.AreEqual(mBefore, State);
+  Git(['reset', '-q', 'Neu.pas']);
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('?? Neu.pas', Git(['status', '--porcelain']));
+  // War beim Vorschlag nichts ausgewählt, gerät eine spätere Auswahl auch in keinen Commit.
+  FPlan := Default(TAtlasVcsSplitPlan);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mStaging.StagedStamp(FPlan.StagedStamp));
+  FPlan.Messages := ['Neu'];
+  Plan('Neu.pas', [[0, 0, 0, 2, cFirstCommit]]);
+  Write('Extra.pas', cNeu);
+  Git(['add', 'Extra.pas']);
+  mBefore := State;
+  Apply(TAtlasVcsSplitProblem.Changed);
+  Assert.AreEqual(mBefore, State);
+end;
+
+procedure TAtlasGitCommitSplitTests.NamedBackupSurvivesNextRun;
+var
+  mBackup: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  WriteHook('pre-commit', 'echo weg > Neu.pas; exit 1');
+  mBackup := Git(['rev-parse', Apply(TAtlasVcsSplitProblem.Rejected).Backup]);
+  TFile.Delete(TPath.Combine(FFolder, '.git/hooks/pre-commit'));
+  FPlan.Files[1].Blocks[0].NewCount := 1;
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(2, Integer(Length(Git(['for-each-ref', '--format=%(objectname)', 'refs/atlas/split-backup'])
+    .Split([#10]))));
+  Assert.Contains(Git(['for-each-ref', '--format=%(objectname)', 'refs/atlas/split-backup']), mBackup);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(mBackup, Git(['for-each-ref', '--format=%(objectname)', 'refs/atlas/split-backup']));
+  Assert.AreEqual(Trim(cNeu), Git(['show', mBackup + ':Neu.pas']));
+end;
+
+procedure TAtlasGitCommitSplitTests.RejectedRunLeavesOneBackup;
+var
+  mBefore: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  WriteHook('pre-commit', 'echo weg > Neu.pas; exit 1');
+  Apply(TAtlasVcsSplitProblem.Rejected);
+  WriteHook('pre-commit', 'exit 1');
+  FPlan.Files[1].Blocks[0].NewCount := 1;
+  mBefore := State;
+  Apply(TAtlasVcsSplitProblem.Rejected);
+  Assert.AreEqual(mBefore, State);
+end;
+
+procedure TAtlasGitCommitSplitTests.ForeignRepositoryDoesNotBlock;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  ForceDirectories(TPath.Combine(FFolder, 'Fremd'));
+  InitGit(FRunner, FGit, TPath.Combine(FFolder, 'Fremd'), 'Andere');
+  Write('Fremd/Text.txt', 'x'#10);
+  WriteHook('pre-commit', 'echo weg > Neu.pas; exit 1');
+  mResult := Apply(TAtlasVcsSplitProblem.Rejected);
+  Assert.AreEqual(1, Integer(Length(mResult.NotInBackup)));
+  Assert.AreEqual(IncludeTrailingPathDelimiter(TPath.Combine(FFolder, 'Fremd')), mResult.NotInBackup[0]);
+  TFile.Delete(TPath.Combine(FFolder, '.git/hooks/pre-commit'));
+  Write('Neu.pas', cNeu);
+  mResult := Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(0, Integer(Length(mResult.NotInBackup)));
+  Assert.AreEqual('?? Fremd/', Git(['status', '--porcelain']));
+end;
+
+procedure TAtlasGitCommitSplitTests.UnrelatedMixedLineEndingsDoNotBlock;
+var
+  mBefore: string;
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  Git(['config', 'core.autocrlf', 'input']);
+  Git(['config', 'core.safecrlf', 'true']);
+  Write('Gemischt.txt', 'a'#13#10'b'#10);
+  mBefore := State;
+  Plan('Gemischt.txt', [[0, 0, 0, 2, cSecondCommit]]);
+  mResult := Apply(TAtlasVcsSplitProblem.Rejected);
+  Assert.Contains(mResult.Details, 'Gemischt.txt');
+  Assert.AreEqual(mBefore, State);
+  SetLength(FPlan.Files, 3);
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('?? Gemischt.txt', Git(['status', '--porcelain']));
+end;
+
+procedure TAtlasGitCommitSplitTests.FilteredFileIsCommittedAsWhole;
+const
+  cContent = 'eins'#10'zwei'#10'drei'#10;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  // Wie LFS: Im Repository steht nur ein Verweis.
+  Git(['config', 'filter.verweis.clean', 'echo verweis; wc -c']);
+  Write('.gitattributes', '*.txt filter=verweis'#10);
+  Write('Gross.txt', 'eins'#10);
+  Git(['add', '-A']);
+  Git(['commit', '-q', '-m', 'Start']);
+  Write('Gross.txt', cContent);
+  FPlan.Messages := ['Inhalt'];
+  Plan('Gross.txt', [[0, 2, 0, 3, cFirstCommit]]);
+  FPlan.Files[0].Stamp := TAtlasVcsSplitContent.Stamp(TEncoding.UTF8.GetBytes(cContent));
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('verweis'#10'15', Git(['show', 'HEAD:Gross.txt']).Replace(' ', ''));
+end;
+
+procedure TAtlasGitCommitSplitTests.FolderInPlaceOfFile;
+var
+  mBefore: string;
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Write('Teil', cAlt);
+  Git(['add', '-A']);
+  Git(['commit', '-q', '-m', 'Start']);
+  TFile.Delete(TPath.Combine(FFolder, 'Teil'));
+  ForceDirectories(TPath.Combine(FFolder, 'Teil'));
+  Write('Teil/Neu.pas', cNeu);
+  FPlan.Messages := ['Ordner', 'Datei weg'];
+  Plan('Teil/Neu.pas', [[0, 0, 0, 2, cFirstCommit]]);
+  Plan('Teil', [[0, 2, 0, 0, cSecondCommit]]);
+  mBefore := State;
+  mResult := Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(2, Integer(Length(mResult.Commits)));
+  Assert.AreEqual(Git(['rev-parse', 'HEAD']), mResult.Commits[0]);
+  Assert.AreEqual('', mResult.Commits[1]);
+  Assert.AreEqual('Teil/Neu.pas', Git(['ls-tree', '-r', '--name-only', 'HEAD']));
+  Assert.AreEqual('', Git(['status', '--porcelain']));
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(mBefore, State);
+end;
+
+procedure TAtlasGitCommitSplitTests.RejectedSecondSplitKeepsUndo;
+var
+  mStart, mAfterFirst: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  mStart := Git(['rev-parse', 'HEAD']);
+  Apply(TAtlasVcsSplitProblem.None);
+  Write('Neu.pas', cNeu + #10);
+  FPlan := Default(TAtlasVcsSplitPlan);
+  FPlan.Messages := ['Leerzeile'];
+  Plan('Neu.pas', [[2, 0, 2, 1, cFirstCommit]]);
+  WriteHook('commit-msg', 'exit 1');
+  mAfterFirst := State;
+  Apply(TAtlasVcsSplitProblem.Rejected);
+  Assert.AreEqual(mAfterFirst, State);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(mStart, Git(['rev-parse', 'HEAD']));
+end;
+
+procedure TAtlasGitCommitSplitTests.TrackedButIgnoredFileIsCommitted;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Write('.gitignore', '*.res'#10);
+  Write('App.res', 'a'#0'b');
+  Git(['add', '-A', '-f']);
+  Git(['commit', '-q', '-m', 'Start']);
+  Write('App.res', 'a'#0'c');
+  FPlan.Messages := ['Ressource'];
+  Plan('App.res', [[0, 0, 0, 0, cFirstCommit]]);
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('App.res', Git(['diff-tree', '-r', '--no-commit-id', '--name-only', 'HEAD']));
+  Assert.AreEqual('', Git(['status', '--porcelain']));
+end;
+
+procedure TAtlasGitCommitSplitTests.SparseCheckoutKeepsOtherFolders;
+var
+  mBefore: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ForceDirectories(TPath.Combine(FFolder, 'Fern'));
+  ForceDirectories(TPath.Combine(FFolder, 'Nah'));
+  Write('Fern/Weit.pas', cAlt);
+  Write('Nah/Kasse.pas', cKasse);
+  Git(['add', '-A']);
+  Git(['commit', '-q', '-m', 'Start']);
+  Git(['sparse-checkout', 'set', 'Nah']);
+  Assert.IsFalse(FileExists(TPath.Combine(FFolder, 'Fern/Weit.pas')));
+  Write('Nah/Kasse.pas', cKasseNeu);
+  FPlan.Messages := ['Nah'];
+  Plan('Nah/Kasse.pas', [[1, 1, 1, 1, cFirstCommit], [4, 0, 4, 1, cFirstCommit]]);
+  mBefore := State;
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('Nah/Kasse.pas', Git(['diff-tree', '-r', '--no-commit-id', '--name-only', 'HEAD']));
+  Assert.AreEqual('', Git(['status', '--porcelain']));
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(mBefore, State);
+end;
+
+procedure TAtlasGitCommitSplitTests.SplitIndexIsRead;
+var
+  mBefore: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Git(['config', 'core.splitIndex', 'true']);
+  ChangeThreeFiles;
+  Git(['update-index', '--split-index']);
+  mBefore := State;
+  Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('', Git(['status', '--porcelain']));
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
+  Assert.AreEqual(mBefore, State);
+end;
+
+procedure TAtlasGitCommitSplitTests.FolderWithUmlautAndSpace;
+var
+  mMain, mBefore: string;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  mMain := FFolder;
+  FFolder := TPath.Combine(mMain, 'Prüfung ä');
+  try
+    ForceDirectories(FFolder);
+    InitGit(FRunner, FGit, FFolder, 'Atlas Test');
+    FSplit := TAtlasGitVersionControl.Create(FFolder, FRunner, FGit) as IAtlasVcsCommitSplit;
+    ChangeThreeFiles;
+    mBefore := State;
+    Apply(TAtlasVcsSplitProblem.None);
+    Assert.AreEqual('', Git(['status', '--porcelain']));
+    ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
+    Assert.AreEqual(mBefore, State);
+  finally
+    FFolder := mMain;
+  end;
+end;
+
+procedure TAtlasGitCommitSplitTests.TimedOutCommitIsTakenBack;
+var
+  mBefore, mLock: string;
+  mRunner: IAtlasVcsRunner;
+  mSplit: IAtlasVcsCommitSplit;
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  mLock := TPath.Combine(FFolder, '.git/index.lock');
+  mRunner := TTimeoutRunner.Create(FRunner, 'commit --quiet', mLock, 2);
+  mSplit := TAtlasGitVersionControl.Create(FFolder, mRunner, FGit) as IAtlasVcsCommitSplit;
+  mBefore := State;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mSplit.Apply(FPlan, mResult));
+  Assert.IsFalse(FileExists(mLock), 'die eigene Sperre ist weg');
+  Assert.AreEqual(mBefore, State);
+end;
+
 { TAtlasGitCommitSplitToolTests }
 
 procedure TAtlasGitCommitSplitToolTests.MissingToolIsReported;
@@ -695,6 +1128,38 @@ begin
   finally
     mCalls.Free;
     RemoveFolder(mFolder);
+  end;
+end;
+
+procedure TAtlasGitCommitSplitToolTests.LinkedWorktreesKeepTheirOwnBackup;
+
+  /// <summary>Referenz der Sicherung des verknüpften Arbeitsverzeichnisses AName.</summary>
+  function RefFor(const AMain, AName: string): string;
+  var
+    mFolder: string;
+    mCalls: TAtlasGitSplitCalls;
+  begin
+    mFolder := TPath.Combine(AMain, AName);
+    ForceDirectories(mFolder);
+    TFile.WriteAllText(TPath.Combine(mFolder, 'commondir'), '../..', TEncoding.ASCII);
+    mCalls := TAtlasGitSplitCalls.Create(nil, mFolder, mFolder);
+    try
+      Result := mCalls.BackupRef;
+    finally
+      mCalls.Free;
+    end;
+  end;
+
+var
+  mMain: string;
+begin
+  mMain := TPath.Combine(TPath.GetTempPath, 'Atlas-Split-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  try
+    Assert.AreNotEqual(RefFor(mMain, 'v1.0'), RefFor(mMain, 'v1-0'));
+    Assert.AreNotEqual(RefFor(mMain, 'v1-002E0'), RefFor(mMain, 'v1.0'));
+    Assert.AreEqual('refs/atlas/split-backup/worktrees/haupt_2', RefFor(mMain, 'haupt_2'));
+  finally
+    RemoveFolder(mMain);
   end;
 end;
 

@@ -11,7 +11,12 @@
 ///   und update-index in den Index und wird mit "commit -F" übernommen, mit den Hooks des Repositorys. Ist eine Datei
 ///   vollständig, gilt der Blob der Sicherung selbst. Kein git apply: Es verschöbe Blöcke und stolperte über CR LF.
 /// - Scheitert etwas, gehen erst der Index, dann HEAD zurück auf den Stand davor. Endet die IDE mittendrin, bleibt die
-///   Merkdatei liegen, und Undo holt es nach (Interrupted).
+///   Merkdatei liegen, und Undo holt es nach (Interrupted). Steht HEAD inzwischen auf einem fremden Commit oder einem
+///   anderen Branch, bleibt beides, wie es ist (HeadMoved): Das Zurücknehmen verwürfe fremde Arbeit.
+/// - Eine Sicherung, auf die eine Meldung verwiesen hat, überschreibt der nächste Lauf nicht: Sie bekommt einen eigenen
+///   Namen (BackupRef mit Zeitstempel) und bleibt, bis der Benutzer sie löscht.
+/// - Bleibt für einen Commit nichts übrig, weil git beim Ersetzen einer Datei durch einen gleichnamigen Ordner die
+///   Löschung schon mitnahm, entfällt er.
 /// Dateien im Arbeitsverzeichnis fasst nichts davon an. Ein Hook oder der Benutzer kann es tun: Nach einem Fehler und
 /// nach Undo vergleicht es das Arbeitsverzeichnis mit der Sicherung und lässt sie bei einem Unterschied stehen.
 /// Der gesicherte Index ist eine Datei, kein Baum: read-tree verlöre die Vormerkungen (add -N) und Markierungen
@@ -57,6 +62,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.IOUtils,
   System.Generics.Collections,
   Atlas.VersionControl.Repository.CommitSplit,
@@ -75,6 +81,8 @@ const
   /// </summary>
   cIndexMessage = 'Atlas: index before splitting commits';
   cTreeMessage = 'Atlas: working tree before splitting commits';
+  /// <summary>So viele Zeichen ihres Hashs stehen im Namen einer Sicherung, die ein neuer Lauf behält.</summary>
+  cKeptHash = 8;
 
 type
   /// <summary>Eine Datei in den Bäumen von Index und Sicherung.</summary>
@@ -99,12 +107,14 @@ type
     OldPath: string;
     /// <summary>Modi und Blobs; bei umbenannten der alte unter OldPath.</summary>
     Entry: TTreeEntry;
-    /// <summary>Inhalt im Index; nur für Dateien mit Zeilen.</summary>
+    /// <summary>Inhalt im Index; nur mit NeedsContent.</summary>
     Old: TBytes;
-    /// <summary>Inhalt in der Sicherung; nur für Dateien mit Zeilen.</summary>
+    /// <summary>Inhalt in der Sicherung; nur mit NeedsContent.</summary>
     New: TBytes;
-    /// <summary>Hat die Datei Zeilen, oder zählt sie nur als Ganzes?</summary>
-    function HasLines: Boolean;
+    /// <summary>Müssen die Inhalte beider Bäume gelesen und gegen die Blöcke geprüft werden? Nicht ohne Zeilen und
+    /// nicht, wenn die Datei mit Kennung schon mit ihrem ersten Commit vollständig ist: Dann gilt der Blob der Sicherung,
+    /// der bei einem Filter von Git (LFS) anders aussieht als die Datei auf der Platte.</summary>
+    function NeedsContent: Boolean;
   end;
 
   /// <summary>Legt die Commits eines Plans mit git an, ohne Dateien im Arbeitsverzeichnis zu ändern.</summary>
@@ -117,31 +127,54 @@ type
     FTemp: string;
     /// <summary>HEAD vor dem Aufteilen.</summary>
     FHead: string;
+    /// <summary>Branch vor dem Aufteilen; '' bei losgelöstem HEAD.</summary>
+    FBranch: string;
+    /// <summary>Stand, auf den dieser Lauf HEAD zuletzt gebracht hat; anfangs FHead.</summary>
+    FLast: string;
+    /// <summary>Baum und Titel des Commits, den git gerade anlegt; '' davor und danach.</summary>
+    FNextTree: string;
+    FNextTitle: string;
     /// <summary>Baum des Index vor dem Aufteilen.</summary>
     FIndexTree: string;
     /// <summary>Baum des Arbeitsverzeichnisses samt neuer Dateien.</summary>
     FBackupTree: string;
+    /// <summary>Dateien und Ordner, die darin fehlen, weil git sie nicht aufnehmen konnte.</summary>
+    FNotInBackup: TArray<string>;
     /// <summary>Sicherung eines früheren Laufs; '' ohne.</summary>
     FFormerBackup: string;
+    /// <summary>Name, unter dem KeepFormer sie behalten hat; '' ohne.</summary>
+    FKeptRef: string;
     /// <summary>Ist die Sicherung dieses Laufs angelegt? Erst danach ändert er etwas.</summary>
     FBackedUp: Boolean;
     FItems: TArray<TSplitItem>;
-    /// <summary>Hashes der angelegten Commits.</summary>
+    /// <summary>Hashes der angelegten Commits, '' für entfallene.</summary>
     FCommits: TArray<string>;
-    /// <summary>Prüft, dass nichts läuft und es einen Commit gibt; setzt FHead.</summary>
+    /// <summary>Prüft, dass nichts läuft und es einen Commit gibt; setzt FHead und FBranch.</summary>
     procedure CheckStart;
     /// <summary>Hält Index und Arbeitsverzeichnis als Bäume fest.</summary>
     procedure ReadTrees;
-    /// <summary>Legt die Sicherung an: Index, Referenz und Merkdatei.</summary>
+    /// <summary>Vollständige Pfade der Dateien des Plans, aus denen etwas in einen Commit kommt.</summary>
+    function PlannedPaths: TArray<string>;
+    /// <summary>Legt die Sicherung an: Index, Referenz und Merkdatei. Eine frühere, die niemand mehr zurücknehmen kann,
+    /// behält unter eigenem Namen ihren Stand (KeepFormer).</summary>
     procedure Backup;
+    /// <summary>Legt FFormerBackup unter FKeptRef ab, wenn sie zu keinem zurücknehmbaren Aufteilen gehört: Dann hat eine
+    /// Meldung den Benutzer auf sie verwiesen.</summary>
+    procedure KeepFormer;
+    /// <summary>Hat dieser Lauf HEAD auf AHead gebracht? Auch ein Commit, den git noch anlegte, bevor es scheiterte oder
+    /// beendet wurde: direkt nach FLast, mit dem angekündigten Baum und dem Titel aus dem Plan.</summary>
+    function IsOwnHead(const AHead: string): Boolean;
     /// <summary>Setzt Sicherung und gesicherten Index des vorigen Laufs wieder ein.</summary>
     procedure RestoreFormer;
     /// <summary>Unterschiede beider Bäume je Pfad; der Aufrufer gibt sie frei.</summary>
     function Entries: TDictionary<string, TTreeEntry>;
+    /// <summary>Setzt AItem.Entry aus den Unterschieden AEntries; False ohne Unterschied. EAtlasVcsSplitStopped mit der
+    /// Meldung von git, wenn es die Datei nicht aufnehmen konnte.</summary>
+    function HasEntry(AEntries: TDictionary<string, TTreeEntry>; var AItem: TSplitItem): Boolean;
     /// <summary>Setzt FItems aus dem Plan; EAtlasVcsSplitStopped mit Changed, wenn eine Datei keinen Unterschied oder
-    /// inzwischen einen anderen Inhalt hat.</summary>
+    /// inzwischen einen anderen Inhalt hat, mit Rejected, wenn git sie nicht aufnehmen konnte.</summary>
     procedure ReadItems;
-    /// <summary>Liest die Inhalte aller Dateien mit Zeilen und prüft die Blöcke dagegen.</summary>
+    /// <summary>Liest die Inhalte aller Dateien mit NeedsContent und prüft die Blöcke dagegen.</summary>
     procedure ReadContents;
     /// <summary>Inhalte der Blobs AHashes in ihrer Reihenfolge, mit wenigen Aufrufen.</summary>
     function Blobs(const AHashes: TArray<string>): TArray<TBytes>;
@@ -152,7 +185,8 @@ type
     procedure Collect(ACommit: Integer; out AGone, AReady: TArray<string>);
     /// <summary>Bringt den Index auf den Stand nach dem Commit ACommit.</summary>
     procedure Stage(ACommit: Integer);
-    /// <summary>Übernimmt den Index mit der Nachricht des Commits ACommit.</summary>
+    /// <summary>Übernimmt den Index mit der Nachricht des Commits ACommit; ohne Unterschied zu HEAD entfällt er.
+    /// EAtlasVcsSplitStopped mit HeadMoved, wenn HEAD nicht mehr dort steht, wo der Lauf ihn ließ.</summary>
     procedure Commit(ACommit: Integer);
   public
     /// <summary>Lauf zu APlan in der Arbeitskopie ARoot; AGit gehört dem Aufrufer.</summary>
@@ -161,11 +195,11 @@ type
     /// <summary>Legt die Commits an; EAtlasVcsSplitStopped, wenn es nicht geht.</summary>
     procedure Execute;
     /// <summary>Stellt HEAD, Index und eine frühere Sicherung wieder her. Hat ein Hook Dateien geändert, bleibt die
-    /// eigene Sicherung stehen.</summary>
+    /// eigene Sicherung stehen, ebenso mit HeadMoved.</summary>
     procedure Rollback(var AResult: TAtlasVcsSplitResult); override;
     /// <inheritdoc/>
     function Current: Integer; override;
-    /// <summary>Hashes der angelegten Commits.</summary>
+    /// <summary>Hashes der angelegten Commits, '' für entfallene.</summary>
     property Commits: TArray<string> read FCommits;
   end;
 
@@ -192,9 +226,11 @@ end;
 
 { TSplitItem }
 
-function TSplitItem.HasLines: Boolean;
+function TSplitItem.NeedsContent: Boolean;
 begin
-  Result := (Length(Source.Blocks) > 0) and not TAtlasVcsSplitContent.IsWhole(Source.Blocks[0]);
+  Result := (Length(Source.Blocks) > 0) and not TAtlasVcsSplitContent.IsWhole(Source.Blocks[0]) and
+    ((Source.Stamp = '') or
+    not TAtlasVcsSplitContent.IsComplete(Source, TAtlasVcsSplitContent.FirstCommit(Source)));
 end;
 
 { TSplitRun }
@@ -229,6 +265,8 @@ begin
   begin
     raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.NoCommit, '');
   end;
+  FBranch := FGit.Branch;
+  FLast := FHead;
   FFormerBackup := FGit.Resolve(FGit.BackupRef);
   if (FFormerBackup <> '') and FGit.IsInterrupted(FHead, FGit.Resolve(FFormerBackup + '^1')) then
   begin
@@ -236,14 +274,42 @@ begin
   end;
 end;
 
+function TSplitRun.PlannedPaths: TArray<string>;
+var
+  mFile: TAtlasVcsSplitFile;
+begin
+  Result := nil;
+  for mFile in FPlan.Files do
+  begin
+    if TAtlasVcsSplitContent.FirstCommit(mFile) <> TAtlasVcsSplitBlock.cNoCommit then
+    begin
+      Result := Result + [mFile.Path];
+    end;
+  end;
+end;
+
 procedure TSplitRun.ReadTrees;
 begin
   FIndexTree := FGit.Line(['write-tree']);
-  if (FIndexTree <> FGit.Resolve('HEAD^{tree}')) <> FPlan.StagedFirst then
+  if ((FIndexTree <> FGit.Resolve('HEAD^{tree}')) <> FPlan.StagedFirst) or
+    ((FPlan.StagedStamp <> '') and
+    (TAtlasVcsSplitContent.Stamp(FGit.Run(TAtlasVcsSplitContent.StagedArguments)) <> FPlan.StagedStamp)) then
   begin
     raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Changed, '');
   end;
-  FBackupTree := FGit.WorkingTree;
+  FBackupTree := FGit.WorkingTree(PlannedPaths);
+  FNotInBackup := FGit.LeftOut;
+end;
+
+procedure TSplitRun.KeepFormer;
+begin
+  if (FFormerBackup = '') or (FGit.Resolve(FGit.ResultRef) <> '') then
+  begin
+    Exit;
+  end;
+  FKeptRef := FGit.BackupRef + '-' + FormatDateTime('yyyymmdd-hhnnss', Now, TFormatSettings.Invariant) + '-' +
+    FFormerBackup.Substring(0, cKeptHash);
+  FGit.Run(['update-ref', FKeptRef, FFormerBackup]);
 end;
 
 procedure TSplitRun.Backup;
@@ -256,6 +322,7 @@ begin
   begin
     TFile.Copy(FGit.SavedIndex, TPath.Combine(FTemp, TAtlasGitSplitCalls.cSavedIndex));
   end;
+  KeepFormer;
   FGit.SaveIndex;
   FBackedUp := True;
   FGit.Run(['update-ref', FGit.BackupRef, mBackup]);
@@ -270,6 +337,10 @@ begin
   if FFormerBackup <> '' then
   begin
     FGit.Run(['update-ref', FGit.BackupRef, FFormerBackup]);
+    if FKeptRef <> '' then
+    begin
+      FGit.Run(['update-ref', '-d', FKeptRef]);
+    end;
   end
   else
   begin
@@ -286,11 +357,24 @@ begin
   end;
 end;
 
+/// <summary>Erste nicht leere Zeile der Nachricht AMessage; '' ohne.</summary>
+function TitleOf(const AMessage: string): string;
+var
+  mEnd: Integer;
+begin
+  Result := Trim(AMessage);
+  mEnd := Pos(#10, Result);
+  if mEnd > 0 then
+  begin
+    Result := Trim(Copy(Result, 1, mEnd - 1));
+  end;
+end;
+
 /// <summary>Hat AFile auf der Platte noch den Inhalt, aus dem der Plan entstand? Ohne Kennung immer.</summary>
 function IsUnchanged(const AFile: TAtlasVcsSplitFile): Boolean;
 begin
   Result := (AFile.Stamp = '') or (FileExists(AFile.Path) and
-    (TAtlasVcsSplitContent.Stamp(TFile.ReadAllBytes(AFile.Path)) = AFile.Stamp));
+    (TAtlasVcsSplitContent.StampOfFile(AFile.Path) = AFile.Stamp));
 end;
 
 function TSplitRun.Entries: TDictionary<string, TTreeEntry>;
@@ -324,6 +408,15 @@ begin
   end;
 end;
 
+function TSplitRun.HasEntry(AEntries: TDictionary<string, TTreeEntry>; var AItem: TSplitItem): Boolean;
+begin
+  Result := AEntries.TryGetValue(AItem.Path, AItem.Entry);
+  if not Result and MatchStr(AItem.Source.Path, FGit.LeftOut) then
+  begin
+    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Rejected, FGit.AddMessage);
+  end;
+end;
+
 procedure TSplitRun.ReadItems;
 var
   mEntries: TDictionary<string, TTreeEntry>;
@@ -339,8 +432,8 @@ begin
     begin
       mItem := Default(TSplitItem);
       mItem.Source := FPlan.Files[mFile];
-      if not VcsRelativePath(FRoot, mItem.Source.Path, mItem.Path) or
-        not mEntries.TryGetValue(mItem.Path, mItem.Entry) or not IsUnchanged(mItem.Source) then
+      if not VcsRelativePath(FRoot, mItem.Source.Path, mItem.Path) or not IsUnchanged(mItem.Source) or
+        not HasEntry(mEntries, mItem) then
       begin
         raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Changed, mItem.Source.Path);
       end;
@@ -448,7 +541,7 @@ begin
   mHashes := nil;
   for mFile := 0 to High(FItems) do
   begin
-    if FItems[mFile].HasLines then
+    if FItems[mFile].NeedsContent then
     begin
       Ask(FItems[mFile].Entry.OldMode, FItems[mFile].Entry.OldHash);
       Ask(FItems[mFile].Entry.NewMode, FItems[mFile].Entry.NewHash);
@@ -458,7 +551,7 @@ begin
   mNext := 0;
   for mFile := 0 to High(FItems) do
   begin
-    if not FItems[mFile].HasLines then
+    if not FItems[mFile].NeedsContent then
     begin
       Continue;
     end;
@@ -543,21 +636,47 @@ begin
   end;
 end;
 
+function TSplitRun.IsOwnHead(const AHead: string): Boolean;
+begin
+  Result := (AHead = FHead) or (AHead = FLast) or ((FNextTree <> '') and (FGit.Resolve(AHead + '^1') = FLast) and
+    (FGit.Resolve(AHead + '^{tree}') = FNextTree) and
+    (Pos(FNextTitle, FGit.Line(['log', '-1', '--format=%B', AHead])) > 0));
+end;
+
 procedure TSplitRun.Commit(ACommit: Integer);
 var
-  mMessage, mTree: string;
+  mTree, mHead, mMessage: string;
 begin
   mTree := FGit.Line(['write-tree']);
-  FGit.Announce(FGit.Resolve('HEAD'), mTree);
+  // Auf einem fremden Commit nähme der Index dessen Änderungen wieder zurück.
+  if (FGit.Resolve('HEAD') <> FLast) or (FGit.Branch <> FBranch) then
+  begin
+    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.HeadMoved, '');
+  end;
+  FGit.Announce(FLast, mTree);
+  if FGit.Resolve('HEAD^{tree}') = mTree then
+  begin
+    FCommits := FCommits + [''];
+    Exit;
+  end;
   mMessage := TPath.Combine(FTemp, 'message');
   TFile.WriteAllBytes(mMessage, TEncoding.UTF8.GetBytes(FPlan.Messages[ACommit]));
+  FNextTree := mTree;
+  FNextTitle := TitleOf(FPlan.Messages[ACommit]);
   // whitespace: Zeilen mit # bleiben stehen, auch wenn commit.cleanup anderes sagt.
   FGit.Run(['commit', '--quiet', '--cleanup=whitespace', '-F', mMessage]);
+  mHead := FGit.Resolve('HEAD');
+  if FGit.Resolve(mHead + '^1') <> FLast then
+  begin
+    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.HeadMoved, '');
+  end;
+  FLast := mHead;
+  FNextTree := '';
   if FGit.Resolve('HEAD^{tree}') <> mTree then
   begin
     raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.HookChanged, '');
   end;
-  FCommits := FCommits + [FGit.Resolve('HEAD')];
+  FCommits := FCommits + [FLast];
 end;
 
 procedure TSplitRun.Execute;
@@ -569,6 +688,11 @@ begin
   ReadItems;
   ReadContents;
   Backup;
+  // Zwischen Prüfung und Sicherung kann anderswo git add gelaufen sein.
+  if FGit.Line(['write-tree']) <> FIndexTree then
+  begin
+    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Changed, '');
+  end;
   for mCommit := 0 to High(FPlan.Messages) do
   begin
     if (mCommit > 0) or not FPlan.StagedFirst then
@@ -577,7 +701,7 @@ begin
     end;
     Commit(mCommit);
   end;
-  FGit.Run(['update-ref', FGit.ResultRef, 'HEAD']);
+  FGit.Run(['update-ref', FGit.ResultRef, FLast]);
   FGit.Finish;
 end;
 
@@ -591,21 +715,33 @@ begin
 end;
 
 procedure TSplitRun.Rollback(var AResult: TAtlasVcsSplitResult);
+var
+  mHead: string;
 begin
   if not FBackedUp then
   begin
     Exit;
   end;
   AResult.Backup := FGit.BackupRef;
+  AResult.NotInBackup := FNotInBackup;
+  mHead := FGit.Resolve('HEAD');
+  if (FGit.Branch <> FBranch) or not IsOwnHead(mHead) then
+  begin
+    AResult.Problem := TAtlasVcsSplitProblem.HeadMoved;
+    FGit.Run(['update-ref', '-d', FGit.ResultRef]);
+    FGit.Finish;
+    Exit;
+  end;
   // Scheitert ein Schritt, macht Undo später hier weiter.
-  FGit.Announce(FGit.Resolve('HEAD'), '');
+  FGit.Announce(mHead, '');
   FGit.RestoreIndex(FGit.SavedIndex);
-  FGit.MoveHead(FHead, '');
+  FGit.MoveHead(FHead, mHead);
   FGit.Finish;
   if FGit.ChangedSince(FBackupTree, AResult.ChangedFiles) and (AResult.ChangedFiles = nil) then
   begin
     RestoreFormer;
     AResult.Backup := '';
+    AResult.NotInBackup := nil;
   end
   else
   begin

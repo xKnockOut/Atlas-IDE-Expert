@@ -78,6 +78,8 @@
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
 ///   StagingMarker Zeitstempel von .git/index
+///   StagedStamp   Hash über diff-index --cached --raw -z --no-renames --no-abbrev HEAD --
+///   UnstagedPaths diff --name-only -z --no-renames --no-ext-diff
 /// Commits aufteilen (IAtlasVcsCommitSplit, #2589): Atlas.VersionControl.Repository.Providers.Git.CommitSplit.
 /// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
 /// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
@@ -205,6 +207,10 @@ type
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagingMarker: string;
+    /// <inheritdoc/>
+    function StagedStamp(out AStamp: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function UnstagedPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
     { IAtlasVcsChangedFiles }
     /// <inheritdoc/>
     function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
@@ -325,6 +331,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.VersionControl.Repository.BranchCleanup,
+  Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.GitParser;
 
@@ -1565,6 +1572,37 @@ begin
   if mDir <> '' then
   begin
     Result := Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
+  end;
+end;
+
+function TAtlasGitComparisonPart.StagedStamp(out AStamp: string): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  AStamp := '';
+  Result := RunGit(FCommand, TAtlasVcsSplitContent.StagedArguments, mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    AStamp := TAtlasVcsSplitContent.Stamp(mOutput);
+  end;
+end;
+
+function TAtlasGitComparisonPart.UnstagedPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+  mIndex: Integer;
+begin
+  APaths := nil;
+  // Die Einstellung entscheidet, ob git Dateien mit gleichem Inhalt weglässt.
+  Result := RunGit(FCommand, ['-c', 'diff.autoRefreshIndex=true', 'diff', '--name-only', '-z', '--no-renames',
+    '--no-ext-diff'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    APaths := VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty);
+    for mIndex := 0 to High(APaths) do
+    begin
+      APaths[mIndex] := VcsFullPath(FRoot, APaths[mIndex]);
+    end;
   end;
 end;
 
