@@ -61,6 +61,7 @@ contains
   Atlas.Text.BuildEvents in 'Source\BuildEvents\Atlas.Text.BuildEvents.pas',
   Atlas.Text.AppData in 'Source\AppData\Atlas.Text.AppData.pas',
   Atlas.Text.Diff in 'Source\Diff\Atlas.Text.Diff.pas',
+  Atlas.Text.Diff.Slide in 'Source\Diff\Atlas.Text.Diff.Slide.pas',
   Atlas.Text.Fuzzy in 'Source\Fuzzy\Atlas.Text.Fuzzy.pas',
   Atlas.Text.Glob in 'Source\Glob\Atlas.Text.Glob.pas',
   Atlas.Text.DocFolders in 'Source\DocFolders\Atlas.Text.DocFolders.pas',

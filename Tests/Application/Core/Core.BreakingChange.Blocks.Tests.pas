@@ -19,6 +19,9 @@ type
     /// <summary>Zwei getrennte Änderungen in einer Unit ergeben zwei Blöcke mit ihren Zeilen.</summary>
     [Test]
     procedure SplitsUnitIntoHunks;
+    /// <summary>Eine neue Methode beginnt mit ihrem Kopf, nicht mit dem end der Methode davor.</summary>
+    [Test]
+    procedure NewMethodStartsWithItsHeading;
     /// <summary>Eine Formulardatei ist ein einziger Block, auch bei getrennten Änderungen.</summary>
     [Test]
     procedure FormFileIsOneBlock;
@@ -147,6 +150,24 @@ begin
   Assert.AreEqual(1, mBlocks[1].OldCount);
   Assert.AreEqual(5, mBlocks[1].NewStart);
   Assert.AreEqual(2, mBlocks[1].NewCount);
+end;
+
+procedure TBreakingChangeBlocksTests.NewMethodStartsWithItsHeading;
+var
+  mFile: TBreakingChangeFile;
+  mBlocks: TArray<TBreakingChangeBlock>;
+begin
+  mFile := FileOf('A.pas', ['procedure A;', 'begin', '  x;', 'end;', '', 'procedure B;', 'begin', '  y;', 'end;'],
+    ['procedure A;', 'begin', '  x;', 'end;', '', 'procedure N;', 'begin', '  n;', 'end;', '', 'procedure B;', 'begin',
+    '  y;', 'end;']);
+  mBlocks := TBreakingChangeBlocks.Split([mFile]);
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
+  Assert.AreEqual(string.Join('|', mFile.NewLines), string.Join('|', TBreakingChangeBlocks.Compose(mFile, 0, mBlocks,
+    [True])));
+  Assert.AreEqual(string.Join('|', mFile.OldLines), string.Join('|', TBreakingChangeBlocks.Compose(mFile, 0, mBlocks,
+    [False])));
+  Assert.AreEqual(5, mBlocks[0].NewCount);
+  Assert.AreEqual('procedure N;', mFile.NewLines[mBlocks[0].NewStart]);
 end;
 
 procedure TBreakingChangeBlocksTests.FormFileIsOneBlock;

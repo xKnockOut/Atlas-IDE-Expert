@@ -3,7 +3,8 @@
 /// <remarks>
 /// Host-Rolle Core: Blöcke von find_breaking_change (#4003), ohne Dateizugriff, Git und Bau.
 /// - Split: Je geänderte Datei die geänderten Zeilenblöcke (Atlas.Text.Diff); Dateien, die kein Pascal-Quelltext sind
-///   (Formulare, Ressourcen), sind ein einziger Block.
+///   (Formulare, Ressourcen), sind ein einziger Block. Eine eingefügte oder entfernte Methode beginnt mit ihrem Kopf,
+///   nicht mit dem end der Methode davor (Atlas.Text.Diff.Slide).
 /// - Couple: Blöcke, die nur zusammen übersetzen, bilden eine Gruppe, die die Suche nie trennt. Gekoppelt wird nach
 ///   dem Text der geänderten Zeilen (alt und neu): Ein Block, der eine Routine, Methode, Property, einen Typ, ein
 ///   Feld, eine Variable oder Konstante deklariert, gehört zu jedem Block, der den Namen nennt (Deklaration und
@@ -81,7 +82,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Text.Diff;
+  Atlas.Text.Diff,
+  Atlas.Text.Diff.Slide;
 
 type
   /// <summary>Lage einer Zeile in ihrer Datei.</summary>
@@ -779,7 +781,7 @@ begin
     mBlock.FileIndex := mFile;
     if not AFiles[mFile].Whole and MatchStr(LowerCase(ExtractFileExt(AFiles[mFile].Path)), cPascalExtensions) then
     begin
-      for mHunk in TTextDiff.Hunks(AFiles[mFile].OldLines, AFiles[mFile].NewLines) do
+      for mHunk in TTextDiffSlide.Hunks(AFiles[mFile].OldLines, AFiles[mFile].NewLines) do
       begin
         mBlock.OldStart := mHunk.OldStart;
         mBlock.OldCount := mHunk.OldCount;
