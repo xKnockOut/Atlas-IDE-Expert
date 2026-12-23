@@ -406,7 +406,7 @@ end;
 
 class procedure TAtlasIdeBranching.CreateFor(const AProject: string; const ADone: TProc);
 var
-  mProject, mFolder: string;
+  mProject, mGroup, mFolder: string;
   mFacts: TAtlasVcsBranchFacts;
   mBaseText: string;
   mDone: TProc;
@@ -422,6 +422,7 @@ begin
   mFacts := TAtlasVcsBranchFacts.Empty;
   mBaseText := TAtlasSettings.Current.IssuesBranchBase;
   mSvn := SvnOptions(AProject);
+  mGroup := TAtlasIdeFiles.GroupOfProject(mProject); // Open Tools API: nur im Hauptthread
   // Stand der Arbeitskopie im Hintergrund, dann der Dialog im Hauptthread.
   if not BranchVcs.Run(
     procedure
@@ -437,7 +438,7 @@ begin
         mKind := mVcs.Kind;
       end;
       mFacts := TAtlasVcsBranchPlan.Inspect(mVcs, TAtlasVcsBranchNames.Bases(mKind = TAtlasVcsKind.Svn, mBaseText,
-        BranchVcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject))));
+        BranchVcs.MainBranchOf(mProject, mGroup)));
       // Geänderte Dateien für die Zeile „Offene Änderungen“ im Dialog (#1289).
       if (mFacts.Outcome = TAtlasVcsOutcome.Ok) and (mVcs.Changes(mItems) = TAtlasVcsOutcome.Ok) then
       begin
