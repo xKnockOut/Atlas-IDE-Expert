@@ -2,17 +2,17 @@
 /// <remarks>
 /// Fenster „Atlas – Tastenkürzel“ (#520), reine VCL: oben das Suchfeld (Taste
 /// wie „Strg+Umschalt+P“ oder Text aus Befehl, Kategorie, Herkunft), „Nur
-/// Konflikte“, „Auch Befehle ohne Taste“ (#2938: dazu die Palettenbefehle von
-/// Atlas ohne Taste) und die Anzahl; darunter die Liste mit Taste, Befehl, Herkunft
-/// (IDE, Atlas, Erweiterung), Kontext (global, Editor, Designer,
+/// Konflikte“, „Auch Befehle ohne Taste“ (dazu die Palettenbefehle von Atlas
+/// ohne Taste, #2938, und die Befehle der IDE ohne Taste, #3759) und die
+/// Anzahl; darunter die Liste mit Taste, Befehl, Herkunft (IDE, Atlas, Erweiterung), Kontext (global, Editor, Designer,
 /// Willkommensseite), „Selten per Tastatur“ (Zählung der Tastenkürzel-Tipps,
 /// #600: „5× Maus, 0× Tastatur“) und Hinweis. Doppelt belegte Kürzel stehen rot, der
 /// Hinweis sagt, welche Belegung gewinnt und warum. Unten „Als HTML
 /// exportieren“ (OnExport; die IDE-Schicht schreibt die Datei und öffnet sie im
 /// Browser), „Tastenkonflikte…“ (OnSettings), „Aktualisieren“ (OnRefresh),
 /// „Zuweisen …“ (OnAssign mit der markierten Zeile, auch per Doppelklick; nur
-/// für Atlas-Zeilen, TAtlasKeyItem.Assignable, #2938) und „Schließen“. Das
-/// Fenster ist nicht modal und schließt mit Esc; es zeigt, was
+/// für zuweisbare Zeilen, TAtlasKeyItem.Assignable: Atlas-Befehle, #2938, und
+/// Befehle der IDE, #3759) und „Schließen“. Das Fenster ist nicht modal und schließt mit Esc; es zeigt, was
 /// SetItems bekommt (ausgewertet mit TAtlasKeyMap.Analyze).
 /// Grundlage ist TAtlasDialog: Fläche, Liste und Knöpfe zeichnet das IDE-Thema,
 /// auch nach einem Themenwechsel; eigene Farbe hat nur die Schrift der
@@ -78,7 +78,8 @@ type
     class function ContextText(AContext: TAtlasKeyContext): string; static;
     /// <summary>Anzeigetext des Grunds AReason für den Gewinner eines Konflikts.</summary>
     class function ReasonText(AReason: TAtlasKeyReason): string; static;
-    /// <summary>Hinweis zur Belegung AItems[AIndex]: wer gewinnt und warum; '' ohne Konflikt.</summary>
+    /// <summary>Hinweis zur Belegung AItems[AIndex]: wer gewinnt und warum; ohne Konflikt „in Atlas zugewiesen“
+    /// bei einer zusätzlichen Taste für einen Befehl der IDE (#3759), sonst ''.</summary>
     class function HintText(const AItems: TArray<TAtlasKeyItem>; AIndex: Integer): string; static;
     /// <summary>Spaltenköpfe: Taste, Befehl, Herkunft, Kontext, Hinweis.</summary>
     class function Headers: TArray<string>; static;
@@ -688,12 +689,19 @@ var
   mItem: TAtlasKeyItem;
 begin
   Result := '';
-  if (AIndex < 0) or (AIndex > High(AItems)) or not AItems[AIndex].Conflict then
+  if (AIndex < 0) or (AIndex > High(AItems)) then
   begin
     Exit;
   end;
   mItem := AItems[AIndex];
-  if mItem.Winner < 0 then
+  if not mItem.Conflict then
+  begin
+    if mItem.Custom and (mItem.IdeCommand <> '') then
+    begin
+      Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyMapAssignedInAtlas);
+    end;
+  end
+  else if mItem.Winner < 0 then
   begin
     Result := ReasonText(TAtlasKeyReason.NoneActive);
   end

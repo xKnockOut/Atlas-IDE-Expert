@@ -11,7 +11,9 @@
 ///   solange sind die Knöpfe gesperrt und der Dialog schließt nicht. Fehler
 ///   stehen im Dialog, nichts wird wiederholt.
 /// - SetTrackingOff (Zeiterfassung im YouTrack-Projekt aus): Hinweis, „Buchen“
-///   gesperrt, die Zeit bleibt lokal.</remarks>
+///   gesperrt, die Zeit bleibt lokal.
+/// - SetLock (#2437, Recht fehlt): genauso, dazu Schloss und Tooltip; '' gibt
+///   wieder frei. Bei GitHub ist nur das Häkchen gesperrt, solange es aus ist.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.TimeDialog;
 
 interface
@@ -25,6 +27,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 
@@ -59,6 +62,10 @@ type
     FDecision: TAtlasTimeDecision;
     FItem: TAtlasTrackerWorkItem;
     FSent: Boolean;
+    /// <summary>Sperrt „Buchen“ bzw. „Als Kommentar senden“ mit Schloss und Tooltip (#2437).</summary>
+    FLocks: TAtlasControlLocks;
+    /// <summary>Warum das Buchen im Tracker gesperrt ist; '' = frei.</summary>
+    FLock: string;
     /// <summary>Zeile für die Dauer AMinutes anlegen.</summary>
     procedure AddDuration(AMinutes: Integer);
     /// <summary>Art der Arbeit und Haken „Als Kommentar“ anlegen.</summary>
@@ -77,6 +84,12 @@ type
     procedure DialogCloseQuery(Sender: TObject; var CanClose: Boolean);
     /// <summary>Buchungszustand AValue setzen.</summary>
     procedure SetBusy(AValue: Boolean);
+    /// <summary>„Buchen“, das Häkchen „Als Kommentar senden“ und Enter nach Sperre und Zustand stellen; Sender ist
+    /// das umgeschaltete Häkchen, sonst nil.</summary>
+    procedure UpdateBook(Sender: TObject);
+    /// <summary>Hinweis ohne laufende Buchung und Fehler: Zeiterfassung aus, Grund der Sperre, nur lokal, sonst
+    /// keiner.</summary>
+    procedure ShowIdle;
     /// <summary>Hinweis AText zeigen, als Fehler in eigener Farbe.</summary>
     procedure ShowNote(const AText: string; AError: Boolean);
   public
@@ -88,6 +101,8 @@ type
     procedure SetTrackingOff;
     /// <summary>Erkennt am Fehler des Buchens „Zeiterfassung im Projekt aus“ (wie IsTrackingOff).</summary>
     procedure SetOffCheck(const ACheck: TAtlasTimeOffCheck);
+    /// <inheritdoc/>
+    procedure SetLock(const AReason: string);
     /// <summary>Buchung nach den Feldern; False bei ungültiger Dauer.</summary>
     function Item(out AItem: TAtlasTrackerWorkItem): Boolean;
     /// <summary>Ergebnis von OnBook: gebucht schließt den Dialog, sonst steht der Grund im Dialog.</summary>
@@ -165,6 +180,7 @@ begin
   FItem := TAtlasTrackerWorkItem.Create(0, ARequest.Date, '', '');
   Caption := TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookCaption);
   OnCloseQuery := DialogCloseQuery;
+  FLocks := TAtlasControlLocks.Create(Self);
   mMinutes := TAtlasTimeRounding.Minutes(ARequest.Seconds, ARequest.Rounding);
 
   mRow := AddRow(cQuestionRowHeight);
@@ -219,6 +235,7 @@ begin
     FParts.AsComment.Top := ScaleValue(cCheckBoxTop);
     FParts.AsComment.Width := ScaleValue(cDialogWidth - 2 * cGap);
     FParts.AsComment.Checked := False;
+    FParts.AsComment.OnClick := UpdateBook;
   end;
 end;
 
@@ -246,10 +263,7 @@ begin
   FParts.Note.Parent := Result;
   FParts.Note.Align := alClient;
   FParts.Note.Caption := '';
-  if FRequest.Mode = TAtlasTimeBookMode.Comment then
-  begin
-    ShowNote(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookLocalOnly), False);
-  end;
+  ShowIdle;
 end;
 
 procedure TAtlasTrackerTimeDialog.AddButtons(ATop: Integer);
@@ -280,7 +294,7 @@ procedure TAtlasTrackerTimeDialog.BookClick(Sender: TObject);
 var
   mDialog: TAtlasTrackerTimeDialog;
 begin
-  if FSending or FTrackingOff then
+  if FSending or FTrackingOff or (FLocks.ReasonOf(FParts.Book) <> '') then
   begin
     Exit;
   end;
@@ -339,10 +353,48 @@ begin
   FParts.Duration.ReadOnly := AValue;
   FParts.WorkType.Enabled := not AValue;
   FParts.Text.ReadOnly := AValue;
-  FParts.AsComment.Enabled := not AValue;
-  FParts.Book.Enabled := not AValue and not FTrackingOff;
+  UpdateBook(nil);
   FParts.Later.Enabled := not AValue;
   FParts.Discard.Enabled := not AValue;
+end;
+
+procedure TAtlasTrackerTimeDialog.UpdateBook(Sender: TObject);
+var
+  mBook, mBox: string;
+begin
+  mBook := FLock;
+  mBox := '';
+  // Ohne Häkchen wird die Zeit nur lokal vermerkt: Dann ist nur das Häkchen gesperrt. Mit Häkchen bleibt es
+  // bedienbar, damit nichts still nur lokal landet.
+  if (FRequest.Mode = TAtlasTimeBookMode.Comment) and not FParts.AsComment.Checked then
+  begin
+    mBook := '';
+    mBox := FLock;
+  end;
+  FLocks.Apply(FParts.Book, not FSending and not FTrackingOff, mBook);
+  FLocks.Apply(FParts.AsComment, not FSending, mBox);
+  FParts.Later.Default := FTrackingOff or (mBook <> '');
+  FParts.Book.Default := not FParts.Later.Default;
+  if (Sender <> nil) and (FLock <> '') then
+  begin
+    ShowIdle;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialog.ShowIdle;
+var
+  mNote: string;
+begin
+  mNote := FLocks.ReasonOf(FParts.Book);
+  if FTrackingOff then
+  begin
+    mNote := TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookOff);
+  end
+  else if (mNote = '') and (FRequest.Mode = TAtlasTimeBookMode.Comment) then
+  begin
+    mNote := TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookLocalOnly);
+  end;
+  ShowNote(mNote, False);
 end;
 
 procedure TAtlasTrackerTimeDialog.ShowNote(const AText: string; AError: Boolean);
@@ -368,10 +420,8 @@ end;
 procedure TAtlasTrackerTimeDialog.SetTrackingOff;
 begin
   FTrackingOff := True;
-  FParts.Book.Enabled := False;
-  FParts.Book.Default := False;
-  FParts.Later.Default := True;
-  ShowNote(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookOff), False);
+  UpdateBook(nil);
+  ShowIdle;
 end;
 
 function TAtlasTrackerTimeDialog.Item(out AItem: TAtlasTrackerWorkItem): Boolean;
@@ -419,6 +469,21 @@ end;
 procedure TAtlasTrackerTimeDialog.SetOffCheck(const ACheck: TAtlasTimeOffCheck);
 begin
   FIsTrackingOff := ACheck;
+end;
+
+procedure TAtlasTrackerTimeDialog.SetLock(const AReason: string);
+begin
+  // Unverändert: Eine Fehlerzeile bleibt stehen.
+  if AReason = FLock then
+  begin
+    Exit;
+  end;
+  FLock := AReason;
+  UpdateBook(nil);
+  if not FSending then
+  begin
+    ShowIdle;
+  end;
 end;
 
 class function TAtlasTrackerTimeDialog.QuestionText(const AKey: string; AMinutes: Integer): string;

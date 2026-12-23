@@ -62,6 +62,8 @@ type
     StateChanged: Boolean;
     /// <summary>Erster neuer Kommentar (UTC): dort öffnet die Vorschau; 0 ohne.</summary>
     Anchor: TDateTime;
+    /// <summary>Erste Änderung (UTC); mit Time der Zeitraum, den die Meldung zusammenfasst.</summary>
+    First: TDateTime;
     /// <summary>Letzte Änderung (UTC).</summary>
     Time: TDateTime;
     /// <summary>Gleiches Issue (Kennung und Projekt ohne Groß-/Kleinschreibung).</summary>
@@ -560,6 +562,11 @@ begin
   if AChange.Title <> '' then
   begin
     ANotice.Title := AChange.Title;
+  end;
+  // Älteste zuerst: Die erste Änderung mit Zeitpunkt ist die früheste.
+  if ANotice.First = 0 then
+  begin
+    ANotice.First := AChange.Time;
   end;
   if AChange.Time > ANotice.Time then
   begin

@@ -13,8 +13,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.AiSummary,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
@@ -110,63 +108,6 @@ type
     function GetEvents: TAtlasIssueFieldsEvents;
     /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasIssueFieldsEvents);
-  end;
-
-  /// <summary>Fenster „Atlas-Issue“ mit Feldleiste und Schaltern; der Rest ist leer.</summary>
-  TFakeFieldsWindow = class(TInterfacedObject, IAtlasIssueView)
-  private
-    /// <summary>Feldleiste; nil ohne.</summary>
-    FFields: IAtlasIssueFieldsView;
-    /// <summary>Gesetzte Schalter.</summary>
-    FFlags: TAtlasIssueFlags;
-  public
-    /// <summary>Fenster mit der Feldleiste AFields.</summary>
-    constructor Create(const AFields: IAtlasIssueFieldsView);
-    /// <inheritdoc/>
-    procedure ShowEmpty;
-    /// <inheritdoc/>
-    procedure ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-      ACommentsOff: Boolean);
-    /// <inheritdoc/>
-    procedure SetAnchor(AAnchor: TDateTime);
-    /// <inheritdoc/>
-    procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    /// <inheritdoc/>
-    procedure ShowNotice(const AText: string);
-    /// <inheritdoc/>
-    function SetImage(const AUrl: string; const AData: TBytes): Boolean;
-    /// <inheritdoc/>
-    procedure SetHistory(ACanBack, ACanForward: Boolean);
-    /// <inheritdoc/>
-    procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
-    /// <inheritdoc/>
-    procedure CommentDone(const AError: string);
-    /// <inheritdoc/>
-    procedure AddCommentDraft(const ADraft: string);
-    /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
-    /// <inheritdoc/>
-    procedure ReplaceDescription(const AText: string);
-    /// <inheritdoc/>
-    function Parts: TAtlasIssueViewParts;
-    /// <inheritdoc/>
-    procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-    /// <inheritdoc/>
-    procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <inheritdoc/>
-    function StatusText: string;
-    /// <inheritdoc/>
-    function ActiveTab: TAtlasIssueTab;
-    /// <inheritdoc/>
-    procedure SelectTab(ATab: TAtlasIssueTab);
-    /// <inheritdoc/>
-    function GetState: TAtlasIssueViewState;
-    /// <inheritdoc/>
-    function GetFlags: TAtlasIssueFlags;
-    /// <inheritdoc/>
-    function GetEvents: TAtlasIssueViewEvents;
-    /// <inheritdoc/>
-    procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
   end;
 
   TAtlasIssueFieldsBench = class;
@@ -314,6 +255,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract.Files,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
 
 function Letters(const AText: string): TArray<TAtlasIssueFieldValue>;
@@ -513,116 +455,6 @@ begin
   FEvents := AEvents;
 end;
 
-{ TFakeFieldsWindow }
-
-constructor TFakeFieldsWindow.Create(const AFields: IAtlasIssueFieldsView);
-begin
-  inherited Create;
-  FFields := AFields;
-end;
-
-procedure TFakeFieldsWindow.ShowEmpty;
-begin
-end;
-
-procedure TFakeFieldsWindow.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-  ACommentsOff: Boolean);
-begin
-end;
-
-procedure TFakeFieldsWindow.SetAnchor(AAnchor: TDateTime);
-begin
-end;
-
-procedure TFakeFieldsWindow.ShowError(const AText: string; AFix: TAtlasIssueFix);
-begin
-end;
-
-procedure TFakeFieldsWindow.ShowNotice(const AText: string);
-begin
-end;
-
-function TFakeFieldsWindow.SetImage(const AUrl: string; const AData: TBytes): Boolean;
-begin
-  Result := False;
-end;
-
-procedure TFakeFieldsWindow.SetHistory(ACanBack, ACanForward: Boolean);
-begin
-end;
-
-procedure TFakeFieldsWindow.ShowSummary(const AShown: TAtlasIssueSummaryShown);
-begin
-end;
-
-procedure TFakeFieldsWindow.CommentDone(const AError: string);
-begin
-end;
-
-procedure TFakeFieldsWindow.AddCommentDraft(const ADraft: string);
-begin
-end;
-
-procedure TFakeFieldsWindow.BindComment(const AAssist: IAtlasCommentAssist);
-begin
-end;
-
-procedure TFakeFieldsWindow.ReplaceDescription(const AText: string);
-begin
-end;
-
-function TFakeFieldsWindow.Parts: TAtlasIssueViewParts;
-begin
-  Result := Default(TAtlasIssueViewParts);
-  Result.Fields := FFields;
-end;
-
-procedure TFakeFieldsWindow.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-begin
-  Exclude(FFlags, AFlag);
-  if AValue then
-  begin
-    Include(FFlags, AFlag);
-  end;
-end;
-
-procedure TFakeFieldsWindow.SetRules(const ARules: IAtlasIssueViewRules);
-begin
-end;
-
-function TFakeFieldsWindow.StatusText: string;
-begin
-  Result := '';
-end;
-
-function TFakeFieldsWindow.ActiveTab: TAtlasIssueTab;
-begin
-  Result := TAtlasIssueTab.Details;
-end;
-
-procedure TFakeFieldsWindow.SelectTab(ATab: TAtlasIssueTab);
-begin
-end;
-
-function TFakeFieldsWindow.GetState: TAtlasIssueViewState;
-begin
-  Result := Default(TAtlasIssueViewState);
-end;
-
-function TFakeFieldsWindow.GetFlags: TAtlasIssueFlags;
-begin
-  Result := FFlags;
-end;
-
-function TFakeFieldsWindow.GetEvents: TAtlasIssueViewEvents;
-begin
-  Result := Default(TAtlasIssueViewEvents);
-end;
-
-procedure TFakeFieldsWindow.SetEvents(const AEvents: TAtlasIssueViewEvents);
-begin
-end;
-
 { TFakeFieldsTransport }
 
 constructor TFakeFieldsTransport.Create(ABench: TAtlasIssueFieldsBench);
@@ -713,10 +545,17 @@ begin
 end;
 
 procedure TAtlasIssueFieldsBench.NewWindow;
+var
+  mWindow: TFakeIssueView;
+  mParts: TAtlasIssueViewParts;
 begin
   View := TFakeFieldsView.Create;
   KeepAlive(View);
-  Window := TFakeFieldsWindow.Create(View);
+  mParts := Default(TAtlasIssueViewParts);
+  mParts.Fields := View;
+  mWindow := TFakeIssueView.Create;
+  mWindow.UseParts(mParts);
+  Window := mWindow;
 end;
 
 procedure TAtlasIssueFieldsBench.Restart;

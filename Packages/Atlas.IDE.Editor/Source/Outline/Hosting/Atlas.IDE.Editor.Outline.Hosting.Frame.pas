@@ -23,6 +23,12 @@
 /// Kontextmenü zeigt dann „n Mitglieder ausgewählt“ und die Umbauten, die der
 /// Server für sie anbietet (OnMemberActions), ein Klick meldet OnRefactor. Neu
 /// aufgebaute Zeilen (Filter, Zuklappen, neuer Stand) beginnen mit einer Auswahl.
+/// Geänderte Mitglieder (#2576): Mit einem Vergleichsstand aus der
+/// Versionsverwaltung steht vor neuen und geänderten Einträgen ein Punkt in der
+/// Farbe der Änderungsmarke am Rand, hinter Mitgliedern „neu“ bzw. „geändert“;
+/// „Zeilen gelöscht (n)“ steht am Ende eines Typs, wo sonst nichts darauf
+/// hinweist. „Nur geänderte“ im Menü „Art“ blendet den Rest aus; der Wunsch
+/// bleibt über den Dateiwechsel, gilt aber nur mit Vergleichsstand.
 /// Umordnen (#2373): Ein Mitglied einer Klasse lässt sich ziehen; eine Linie
 /// zeigt die Einfügestelle, ein Hinweis, was geschieht (TAtlasOutlineReorderPlan).
 /// Loslassen meldet OnReorder (mit Strg: nur die Deklaration), Strg+Alt+↑/↓
@@ -39,7 +45,7 @@
 /// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
 /// Die Kette der Vorfahren liegt je Stufe in eigenen Units (#3096):
 /// Frame.Parts (Steuerelemente), Frame.Rows (Zeilen und Zeichnen),
-/// Frame.Plans (Aufrufe, Geerbtes), Frame.Bodies (RÃ¼mpfe), Frame.Members
+/// Frame.Plans (Aufrufe, Geerbtes, Änderungen), Frame.Bodies (RÃ¼mpfe), Frame.Members
 /// (Mehrfachauswahl, Umordnen); hier Aufbau und Bedienung.</remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.Frame;
 
@@ -181,6 +187,7 @@ begin
   FFilter := TAtlasOutlineFilter.All;
   FFollowCursor := True;
   FShowConditions := True;
+  ShowChanges := True;
   FCollapsed := TStringList.Create;
   FCollapsed.Sorted := True;
   FCollapsed.Duplicates := dupIgnore;
@@ -275,6 +282,10 @@ begin
   FKindMenu.Items.Add(NewLine);
   FInheritedItem := TAtlasMenus.Add(FKindMenu,
     TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineShowInherited), cTagAll, InheritedItemClick);
+  // Erst mit Änderungen aus der Versionsverwaltung zu sehen (#2576).
+  FOnlyChangedItem := TAtlasMenus.Add(FKindMenu,
+    TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineOnlyChanged), cTagAll, OnlyChangedItemClick);
+  FOnlyChangedItem.Visible := False;
 
   FListMenu := TPopupMenu.Create(Self);
   FListMenu.OnPopup := ListMenuPopup;
@@ -602,8 +613,8 @@ var
   mExtra: TAtlasOutlineExtraRow;
 begin
   mNode := SelectedNode;
-  // Geerbte Zeilen springen mit „Zur Deklaration“ in den Vorfahr (#2581).
-  FListMenu.Items[0].Enabled := (mNode >= 0) or SelectedExtra(mExtra);
+  // Geerbte Zeilen springen mit „Zur Deklaration“ in den Vorfahr (#2581), „Zeilen gelöscht“ nirgendwohin.
+  FListMenu.Items[0].Enabled := (mNode >= 0) or (SelectedExtra(mExtra) and (mExtra.FileName <> ''));
   FListMenu.Items[1].Enabled := (mNode >= 0) and (FNodes[mNode].Body >= 0);
   UpdateBodyItems(mNode);
   UpdateOverrideItem;

@@ -119,7 +119,8 @@ type
     procedure RunTaskPart(APart: TAtlasIssuePart; ASender: TObject);
     /// <summary>Kästchen ATask melden, wenn die Checkliste geschrieben werden darf.</summary>
     procedure ToggleTask(ATask: Integer);
-    /// <summary>Darf die Checkliste gerade geschrieben werden (Schreibrecht, nicht schon beim Speichern)?</summary>
+    /// <summary>Darf die Checkliste gerade geschrieben werden (Schreibrecht, Recht im Tracker, nicht schon beim
+    /// Speichern)?</summary>
     function CanWriteTasks: Boolean;
   public
     /// <summary>AModel: Zustand, Schalter und Ereignisse des Frames (lebt mit ihm).</summary>
@@ -138,6 +139,8 @@ type
     procedure LinkOpened(const AUrl: string);
     /// <summary>Ausgewählter (und sichtbarer) Reiter.</summary>
     function ActiveTab: TAtlasIssueTab;
+    /// <summary>Wünsche nach dem Klick.</summary>
+    property Deferred: TAtlasIssueDeferred read FDeferred;
   end;
 
   TAtlasIssueFrame = class(TFrame, IAtlasIssueView)
@@ -145,7 +148,6 @@ type
     /// <summary>Teile des Frames; sie gehören ihm (TComponent) und gehen mit ihm.</summary>
     FChrome: TAtlasIssueChrome;
     FSections: TAtlasIssueSections;
-    FDeferred: TAtlasIssueDeferred;
     FClicks: TAtlasIssueFrameClicks;
     FView: TAtlasIssueFrameModel;
     /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen. AInPlace: der Bildlauf bleibt, ohne Issue
@@ -196,6 +198,8 @@ type
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Schalter AFlag setzen und sofort anwenden.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+    /// <inheritdoc/>
+    procedure SetLocks(const ALocks: TAtlasIssueLocks);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
@@ -356,9 +360,11 @@ var
   mHas, mLoading: Boolean;
   mEvents: TAtlasIssueViewEvents;
   mFlags: TAtlasIssueFlags;
+  mLocks: TAtlasIssueLocks;
 begin
   mEvents := FModel^.Events;
   mFlags := FModel^.Flags;
+  mLocks := FModel^.State.Locks;
   mHas := FModel^.State.HasDetails;
   mLoading := TAtlasIssueFlag.Loading in mFlags;
   case ATool of
@@ -367,17 +373,17 @@ begin
     TAtlasIssueTool.Forward:
       FireIf(FChrome.Parts.Forward.Enabled, mEvents.Forward);
     TAtlasIssueTool.Start:
-      TAtlasCalls.Call(mEvents.Start);
+      FireIf(mLocks.Start = '', mEvents.Start);
     TAtlasIssueTool.Finish:
       FireIf(mHas and (TAtlasIssueFlag.CanEnd in mFlags), mEvents.Finish);
     TAtlasIssueTool.Review:
-      FireIf(mHas and (TAtlasIssueFlag.CanReview in mFlags), mEvents.Review);
+      FireIf(mHas and (TAtlasIssueFlag.CanReview in mFlags) and (mLocks.Review = ''), mEvents.Review);
     TAtlasIssueTool.Browse:
       TAtlasCalls.Call(mEvents.Browse);
     TAtlasIssueTool.CopyKey:
       TAtlasCalls.Call(mEvents.CopyKey);
     TAtlasIssueTool.Attach:
-      FireIf(mHas and (TAtlasIssueFlag.CanAttach in mFlags), mEvents.Attach);
+      FireIf(mHas and (TAtlasIssueFlag.CanAttach in mFlags) and (mLocks.Attach = ''), mEvents.Attach);
     TAtlasIssueTool.Refresh:
       begin
         FireIf(mLoading, mEvents.Cancel);
@@ -391,8 +397,8 @@ begin
         end;
       end;
     TAtlasIssueTool.CommentSend:
-      SendComment(mEvents, FChrome.CommentText,
-        mHas and (mFlags * [TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CommentSending] = [TAtlasIssueFlag.CanWrite]));
+      SendComment(mEvents, FChrome.CommentText, mHas and (mLocks.Comment = '') and
+        (mFlags * [TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CommentSending] = [TAtlasIssueFlag.CanWrite]));
     TAtlasIssueTool.Pages:
       begin
         FireIf(ActiveTab = TAtlasIssueTab.Development, mEvents.DevelopmentShown);
@@ -437,9 +443,9 @@ begin
         end;
       end;
     TAtlasIssuePart.CreateSubtask:
-      TAtlasCalls.Call(FModel^.Events.CreateSubtask);
+      FireIf(FModel^.State.Locks.Subtask = '', FModel^.Events.CreateSubtask);
     TAtlasIssuePart.AddLink:
-      TAtlasCalls.Call(FModel^.Events.AddLink);
+      FireIf(FModel^.State.Locks.Links = '', FModel^.Events.AddLink);
     TAtlasIssuePart.SummaryUnit, TAtlasIssuePart.SummaryAgain, TAtlasIssuePart.SummaryComment:
       RunSummaryPart(APart, ASender);
   end;
@@ -469,7 +475,8 @@ end;
 
 function TAtlasIssueFrameClicks.CanWriteTasks: Boolean;
 begin
-  Result := FModel^.Flags * [TAtlasIssueFlag.ChecklistReadOnly, TAtlasIssueFlag.ChecklistBusy] = [];
+  Result := (FModel^.Flags * [TAtlasIssueFlag.ChecklistReadOnly, TAtlasIssueFlag.ChecklistBusy] = []) and
+    (FModel^.State.Locks.Edit = '');
 end;
 
 procedure TAtlasIssueFrameClicks.ToggleTask(ATask: Integer);
@@ -546,7 +553,7 @@ begin
     begin
       KeepRevealed(FChrome.Parts.Scroll, FSections, FChrome.Parts.Scroll.VertScrollBar.Position, FView.State);
     end;
-  FDeferred := TAtlasIssueDeferred.Create(Self, cWM_ATLAS_ISSUE_DEFERRED);
+  FClicks.Attach(FChrome, FSections, TAtlasIssueDeferred.Create(Self, cWM_ATLAS_ISSUE_DEFERRED));
   FSections.TaskTests.OnRebuild :=
     procedure
     begin
@@ -555,14 +562,13 @@ begin
   FSections.TaskTests.OnSend :=
     procedure(ARequest: TAtlasChecklistTestRequest)
     begin
-      FDeferred.TaskTest(ARequest);
+      FClicks.Deferred.TaskTest(ARequest);
     end;
   FSections.TaskTests.OnDefer :=
     procedure(AShow: TProc)
     begin
-      FDeferred.TaskMenu(AShow);
+      FClicks.Deferred.TaskMenu(AShow);
     end;
-  FClicks.Attach(FChrome, FSections, FDeferred);
   FChrome.UpdateButtons(False, FView.Flags);
 end;
 
@@ -633,7 +639,7 @@ end;
 
 procedure TAtlasIssueFrame.WMDeferred(var AMessage: TMessage);
 begin
-  FDeferred.Run(FView.Events,
+  FClicks.Deferred.Run(FView.Events,
     procedure
     begin
       Rebuild(False);
@@ -656,6 +662,8 @@ begin
   FChrome.HideStatus;
   Rebuild(False);
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
+  // Ohne Issue gibt es kein Recht, nach dem man fragen könnte.
+  SetLocks(TAtlasIssueLocks.None);
 end;
 
 procedure TAtlasIssueFrame.SetAnchor(AAnchor: TDateTime);
@@ -791,7 +799,9 @@ begin
     Exclude(FView.Flags, AFlag);
   end;
   case AFlag of
-    TAtlasIssueFlag.Checklists, TAtlasIssueFlag.ChecklistReadOnly:
+    TAtlasIssueFlag.ChecklistReadOnly:
+      FSections.SetLocks(FView.State.Locks, FView.Flags);
+    TAtlasIssueFlag.Checklists:
       begin
         if mChanged and FView.State.HasDetails then
         begin
@@ -821,6 +831,13 @@ begin
       end;
   end;
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
+end;
+
+procedure TAtlasIssueFrame.SetLocks(const ALocks: TAtlasIssueLocks);
+begin
+  FView.State.Locks := ALocks;
+  FSections.SetLocks(ALocks, FView.Flags);
+  FChrome.SetLocks(ALocks);
 end;
 
 procedure TAtlasIssueFrame.SetMonoFont(AValue: TFont);

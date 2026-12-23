@@ -45,10 +45,6 @@ type
     FKeep: IInterface;
     /// <summary>Inhalt des Fensters; nil = kein Fenster.</summary>
     FView: IAtlasIssueView;
-    /// <summary>Gewählter Reiter.</summary>
-    FTab: TAtlasIssueTab;
-    /// <summary>Schalter des Fensters.</summary>
-    FFlags: TAtlasIssueFlags;
     /// <summary>Was der Reiter der Reihe nach gezeigt hat.</summary>
     FShown: TArray<string>;
     /// <summary>Zuletzt gezeigter Verlauf.</summary>
@@ -79,6 +75,8 @@ type
     FSettings: TAtlasSettingsSource;
     /// <summary>Sprache vor dem Test.</summary>
     FLanguage: TAtlasLanguage;
+    /// <summary>Neues Fenster, in dem der Reiter ATab gewählt ist.</summary>
+    function NewView(ATab: TAtlasIssueTab): IAtlasIssueView;
     /// <summary>Verbindungen der Steuerung auf die Felder dieser Klasse.</summary>
     function Hooks: TAtlasIssueHistoryHooks;
     /// <summary>Anbieter und Zugang nach FWithHistory und FWithToken.</summary>
@@ -222,8 +220,7 @@ uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport;
 
 const
   cMinutesPerDay = 24 * 60;
@@ -278,66 +275,6 @@ type
     function GetEvents: TAtlasIssueHistoryEvents;
     /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasIssueHistoryEvents);
-  end;
-
-  /// <summary>Gefälschter Inhalt des Fensters „Atlas-Issue“: Schalter, Reiter und Ereignisse, der Rest ist leer.
-  /// </summary>
-  TFakeView = class(TInterfacedObject, IAtlasIssueView)
-  private
-    /// <summary>Test mit Schaltern und Reiter.</summary>
-    FTests: TAtlasIdeIssueHistoryTests;
-    /// <summary>Inhalt des Reiters „Verlauf“.</summary>
-    FHistory: IAtlasIssueHistoryView;
-    /// <summary>Ereignisse des Fensters.</summary>
-    FEvents: TAtlasIssueViewEvents;
-  public
-    /// <summary>Inhalt mit einem leeren Reiter „Verlauf“ für ATests.</summary>
-    constructor Create(ATests: TAtlasIdeIssueHistoryTests);
-    /// <inheritdoc/>
-    procedure ShowEmpty;
-    /// <inheritdoc/>
-    procedure ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-      ACommentsOff: Boolean);
-    /// <inheritdoc/>
-    procedure SetAnchor(AAnchor: TDateTime);
-    /// <inheritdoc/>
-    procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    /// <inheritdoc/>
-    procedure ShowNotice(const AText: string);
-    /// <inheritdoc/>
-    function SetImage(const AUrl: string; const AData: TBytes): Boolean;
-    /// <inheritdoc/>
-    procedure SetHistory(ACanBack, ACanForward: Boolean);
-    /// <inheritdoc/>
-    procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
-    /// <inheritdoc/>
-    procedure CommentDone(const AError: string);
-    /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
-    /// <inheritdoc/>
-    procedure AddCommentDraft(const ADraft: string);
-    /// <inheritdoc/>
-    procedure ReplaceDescription(const AText: string);
-    /// <inheritdoc/>
-    function Parts: TAtlasIssueViewParts;
-    /// <inheritdoc/>
-    procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-    /// <inheritdoc/>
-    procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <inheritdoc/>
-    function StatusText: string;
-    /// <inheritdoc/>
-    function ActiveTab: TAtlasIssueTab;
-    /// <inheritdoc/>
-    procedure SelectTab(ATab: TAtlasIssueTab);
-    /// <inheritdoc/>
-    function GetState: TAtlasIssueViewState;
-    /// <inheritdoc/>
-    function GetFlags: TAtlasIssueFlags;
-    /// <inheritdoc/>
-    function GetEvents: TAtlasIssueViewEvents;
-    /// <inheritdoc/>
-    procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
   end;
 
 { TFakeHistory }
@@ -444,128 +381,20 @@ begin
   FEvents := AEvents;
 end;
 
-{ TFakeView }
-
-constructor TFakeView.Create(ATests: TAtlasIdeIssueHistoryTests);
-begin
-  inherited Create;
-  FTests := ATests;
-  FHistory := TFakeHistoryView.Create(ATests);
-end;
-
-procedure TFakeView.ShowEmpty;
-begin
-end;
-
-procedure TFakeView.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-  ACommentsOff: Boolean);
-begin
-end;
-
-procedure TFakeView.SetAnchor(AAnchor: TDateTime);
-begin
-end;
-
-procedure TFakeView.ShowError(const AText: string; AFix: TAtlasIssueFix);
-begin
-end;
-
-procedure TFakeView.ShowNotice(const AText: string);
-begin
-end;
-
-function TFakeView.SetImage(const AUrl: string; const AData: TBytes): Boolean;
-begin
-  Result := False;
-end;
-
-procedure TFakeView.SetHistory(ACanBack, ACanForward: Boolean);
-begin
-end;
-
-procedure TFakeView.ShowSummary(const AShown: TAtlasIssueSummaryShown);
-begin
-end;
-
-procedure TFakeView.CommentDone(const AError: string);
-begin
-end;
-
-procedure TFakeView.BindComment(const AAssist: IAtlasCommentAssist);
-begin
-end;
-
-procedure TFakeView.AddCommentDraft(const ADraft: string);
-begin
-end;
-
-procedure TFakeView.ReplaceDescription(const AText: string);
-begin
-end;
-
-function TFakeView.Parts: TAtlasIssueViewParts;
-begin
-  Result := Default(TAtlasIssueViewParts);
-  Result.History := FHistory;
-end;
-
-procedure TFakeView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-begin
-  if AValue then
-  begin
-    Include(FTests.FFlags, AFlag);
-  end
-  else
-  begin
-    Exclude(FTests.FFlags, AFlag);
-  end;
-end;
-
-procedure TFakeView.SetRules(const ARules: IAtlasIssueViewRules);
-begin
-end;
-
-function TFakeView.StatusText: string;
-begin
-  Result := '';
-end;
-
-function TFakeView.ActiveTab: TAtlasIssueTab;
-begin
-  // Wie im Fenster: Ein abgeschalteter Reiter ist nicht gewählt.
-  Result := FTests.FTab;
-  if (Result = TAtlasIssueTab.History) and not (TAtlasIssueFlag.History in FTests.FFlags) then
-  begin
-    Result := TAtlasIssueTab.Details;
-  end;
-end;
-
-procedure TFakeView.SelectTab(ATab: TAtlasIssueTab);
-begin
-  FTests.FTab := ATab;
-end;
-
-function TFakeView.GetState: TAtlasIssueViewState;
-begin
-  Result := Default(TAtlasIssueViewState);
-end;
-
-function TFakeView.GetFlags: TAtlasIssueFlags;
-begin
-  Result := FTests.FFlags;
-end;
-
-function TFakeView.GetEvents: TAtlasIssueViewEvents;
-begin
-  Result := FEvents;
-end;
-
-procedure TFakeView.SetEvents(const AEvents: TAtlasIssueViewEvents);
-begin
-  FEvents := AEvents;
-end;
-
 { TAtlasIdeIssueHistoryTests }
+
+function TAtlasIdeIssueHistoryTests.NewView(ATab: TAtlasIssueTab): IAtlasIssueView;
+var
+  mView: TFakeIssueView;
+  mParts: TAtlasIssueViewParts;
+begin
+  mParts := Default(TAtlasIssueViewParts);
+  mParts.History := TFakeHistoryView.Create(Self);
+  mView := TFakeIssueView.Create;
+  mView.UseParts(mParts);
+  mView.SelectTab(ATab);
+  Result := mView;
+end;
 
 function TAtlasIdeIssueHistoryTests.Hooks: TAtlasIssueHistoryHooks;
 begin
@@ -657,7 +486,7 @@ end;
 
 procedure TAtlasIdeIssueHistoryTests.ClickTab(ATab: TAtlasIssueTab);
 begin
-  FTab := ATab;
+  FView.SelectTab(ATab);
   if ATab = TAtlasIssueTab.History then
   begin
     FView.Events.HistoryShown();
@@ -736,8 +565,6 @@ begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   UseSetting(True);
-  FTab := TAtlasIssueTab.History;
-  FFlags := [];
   FConnects := 0;
   FCancels := 0;
   FWithHistory := True;
@@ -746,7 +573,7 @@ begin
   FAtOnce := False;
   FRaise := False;
   FNow := EncodeDate(2026, 12, 22) + 0.5;
-  FView := TFakeView.Create(Self);
+  FView := NewView(TAtlasIssueTab.History);
   FHistory := TAtlasIdeIssueHistory.Create(Hooks);
   FKeep := FHistory;
   FHistory.Wire(FView);
@@ -770,10 +597,10 @@ end;
 
 procedure TAtlasIdeIssueHistoryTests.LoadsWhenTheTabIsShown;
 begin
-  FTab := TAtlasIssueTab.Details;
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags, 'Reiter ist da');
+  FView.SelectTab(TAtlasIssueTab.Details);
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags, 'Reiter ist da');
   Select('#7');
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags, 'Reiter bleibt');
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags, 'Reiter bleibt');
   Assert.AreEqual(0, Integer(Length(FJobs)), 'verdeckt fragt niemand');
   Assert.AreEqual('', LastShown);
   ClickTab(TAtlasIssueTab.History);
@@ -1148,7 +975,7 @@ procedure TAtlasIdeIssueHistoryTests.WithoutTokenNothingIsAsked;
 begin
   FWithToken := False;
   Select('#7');
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags, 'der Reiter sagt, was fehlt');
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags, 'der Reiter sagt, was fehlt');
   Assert.AreEqual(0, Integer(Length(FJobs)));
   Assert.AreEqual('Hinweis: Kein Zugang zum Tracker oder Token abgelehnt.', LastShown);
   FWithToken := True;
@@ -1162,13 +989,13 @@ procedure TAtlasIdeIssueHistoryTests.ProviderWithoutHistoryHidesTheTab;
 begin
   FWithHistory := False;
   Select('#7');
-  Assert.IsFalse(TAtlasIssueFlag.History in FFlags);
+  Assert.IsFalse(TAtlasIssueFlag.History in FView.Flags);
   FHistory.Refresh;
   Assert.AreEqual(0, Integer(Length(FJobs)));
   Assert.AreEqual('', LastShown);
   FWithHistory := True;
   Select('#8');
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags, 'anderer Tracker');
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags, 'anderer Tracker');
 end;
 
 procedure TAtlasIdeIssueHistoryTests.SettingHidesTheTab;
@@ -1176,17 +1003,17 @@ begin
   UseSetting(False);
   Assert.IsFalse(TAtlasIdeIssueHistory.Active);
   FHistory.Wire(FView);
-  Assert.IsFalse(TAtlasIssueFlag.History in FFlags);
+  Assert.IsFalse(TAtlasIssueFlag.History in FView.Flags);
   Select('#7');
   FHistory.Shown;
   FHistory.Refresh;
-  Assert.IsFalse(TAtlasIssueFlag.History in FFlags);
+  Assert.IsFalse(TAtlasIssueFlag.History in FView.Flags);
   Assert.AreEqual(0, Integer(Length(FJobs)));
   Assert.AreEqual(0, FConnects, 'auch kein Zugriff auf das Token');
   UseSetting(True);
   Assert.IsTrue(TAtlasIdeIssueHistory.Active);
   Select('#8');
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags, 'ab dem nächsten Issue');
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags, 'ab dem nächsten Issue');
 end;
 
 procedure TAtlasIdeIssueHistoryTests.SwitchedOffWhileShown;
@@ -1200,7 +1027,7 @@ begin
   Assert.AreEqual('1; älter', LastShown);
   Wishes.Filter(True);
   FHistory.Refresh;
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags, 'der Reiter bleibt bis zum nächsten Issue');
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags, 'der Reiter bleibt bis zum nächsten Issue');
   Assert.AreEqual(0, Integer(Length(FJobs)));
   Assert.AreEqual(0, FConnects);
 end;
@@ -1210,11 +1037,9 @@ begin
   Select('#7');
   Answer([Field('Offen', 5)], '');
   Finish;
-  FView := TFakeView.Create(Self);
-  FTab := TAtlasIssueTab.Details;
-  FFlags := [];
+  FView := NewView(TAtlasIssueTab.Details);
   FHistory.Wire(FView);
-  Assert.IsTrue(TAtlasIssueFlag.History in FFlags);
+  Assert.IsTrue(TAtlasIssueFlag.History in FView.Flags);
   FShown := nil;
   ClickTab(TAtlasIssueTab.History);
   Assert.AreEqual('Offen;', LastShown);
@@ -1272,13 +1097,13 @@ begin
   FHistory.Refresh;
   FHistory.Cancel;
   FHistory.CatchUp;
-  FFlags := [];
+  FView.SetFlag(TAtlasIssueFlag.History, False);
   FHistory.Wire(FView);
   FHistory.Stop;
   Assert.AreEqual(mCount, Integer(Length(FShown)), 'nichts gezeigt');
   Assert.AreEqual(mConnects, FConnects, 'nichts gefragt');
   Assert.AreEqual(0, Integer(Length(FJobs)));
-  Assert.IsFalse(TAtlasIssueFlag.History in FFlags);
+  Assert.IsFalse(TAtlasIssueFlag.History in FView.Flags);
 end;
 
 initialization

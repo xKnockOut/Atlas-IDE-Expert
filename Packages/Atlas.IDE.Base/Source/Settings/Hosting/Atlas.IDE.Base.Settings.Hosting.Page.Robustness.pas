@@ -142,6 +142,14 @@ begin
   // Einfrier-Wächter (#501).
   BindText('HangThresholdMs', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsHangThreshold)));
   BindCheck('HangHint', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsHangHint)));
+  // Hänger-Sicherung je Funktion (#4009).
+  BindCheck('DiagnosticsHangGuard',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsHangGuard)));
+  BindText('DiagnosticsHangGuardThresholdMs',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsHangGuardMs)));
+  // Hinweis vor der Grenze für GDI- und USER-Handles (#4010).
+  BindText('DiagnosticsHandleWarnPercent',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsDiagnosticsHandleWarn)));
   // Blockierschutz für Datenquellen (#493).
   BindText('ProviderTimeLimitMs',
     AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProviderTimeLimit)));

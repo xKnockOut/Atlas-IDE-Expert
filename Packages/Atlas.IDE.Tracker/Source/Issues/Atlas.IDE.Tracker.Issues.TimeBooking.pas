@@ -8,6 +8,10 @@
 ///   Commit-Betreffen (Versionsverwaltung im Hintergrund). „Buchen“ und
 ///   „Verwerfen“ ziehen die angezeigte Zeit ab, „Später“ behält sie.
 /// - „Offene Zeitbuchungen …“: Liste aus time.json, buchen oder verwerfen.
+/// - Rechte (#2437): Ohne Recht ist „Buchen“ gesperrt, auch wenn die Rechte erst
+///   bei offenem Dialog ankommen (RightsChanged). Von selbst (Suggest) zeigt
+///   Atlas den Dialog dann nicht; eine Zeile nennt den Grund, die Zeit bleibt
+///   unter „Offene Zeitbuchungen …“.
 /// Gebucht wird nur nach Klick, im Hintergrund über TAtlasIdeTrackerSync.
 /// Protokoll anonym: Anbieter und Entscheidung, nie Kennung, Adresse oder
 /// Beschreibung.</remarks>
@@ -18,6 +22,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.TimeStore,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.IdeWorkflow;
@@ -30,11 +35,17 @@ type
   private
     FSync: TAtlasIdeTrackerSync;
     FProvider: TAtlasIdeTimeProvider;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    FRights: IAtlasTrackerRights;
     FReport: TProc<string>;
     FStore: TAtlasTimeStore;
     FSettled: TProc;
     FOffering: Boolean;
+    /// <summary>Sitzung des offenen Buchungsdialogs (IAtlasTimeBookSession); nil ohne.</summary>
+    FSession: IInterface;
     FStopped: Boolean;
+    /// <summary>Anbieter von AIssue; nil ohne.</summary>
+    function ProviderOf(const AIssue: TAtlasTimeIssue): IAtlasTrackerProvider;
     /// <summary>Bucht im Hintergrund: Work Item bzw. (GitHub) Kommentar mit Aufwand und Beschreibung.</summary>
     function BookHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; AMode: TAtlasTimeBookMode): TAtlasTimeBookEvent;
@@ -47,15 +58,22 @@ type
     /// </summary>
     procedure Settle(const AIssue: TAtlasTimeIssue; ASeconds: Int64);
   public
-    /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; AReport: Zeile in die Meldungsansicht;
-    /// AStore: Ablage (gehört dem Aufrufer); ASettled: nach jedem Abziehen (Statusfeld nachführen).</summary>
+    /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
+    /// sein); AReport: Zeile in die Meldungsansicht; AStore: Ablage (gehört dem Aufrufer); ASettled: nach jedem
+    /// Abziehen (Statusfeld nachführen).</summary>
     constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
-      const AReport: TProc<string>; AStore: TAtlasTimeStore; const ASettled: TProc);
+      const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore;
+      const ASettled: TProc);
     /// <summary>issues.timeTracking an?</summary>
     class function Active: Boolean; static;
     /// <summary>Buchen von AIssue anbieten; mit AFolder und ABranch die Commits gegen ABase als Beschreibung.
     /// </summary>
     procedure Offer(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string);
+    /// <summary>Wie Offer, aber von selbst (nach Wechsel bzw. Ende): Ist das Buchen gesperrt (#2437), statt des Dialogs
+    /// eine Zeile mit dem Grund; die Zeit bleibt.</summary>
+    procedure Suggest(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string);
+    /// <summary>Rechte im Tracker gelesen (#2437): offenen Buchungsdialog sperren bzw. freigeben.</summary>
+    procedure RightsChanged;
     /// <summary>Befehl „Offene Zeitbuchungen …“.</summary>
     procedure ShowOpen;
     /// <summary>Rückrufe lösen; danach wirkungslos (beim Entladen).</summary>
@@ -84,17 +102,36 @@ type
     ['{2F6E4A81-9C3B-4D57-B0A2-6E1D8F4C3B97}']
     function Dialog: IAtlasTimeBookView;
     procedure SetDialog(const ADialog: IAtlasTimeBookView);
+    /// <summary>Issue, auf das gebucht wird.</summary>
+    function Issue: TAtlasTimeIssue;
   end;
 
   TAtlasTimeBookSession = class(TInterfacedObject, IAtlasTimeBookSession)
   private
     FDialog: IAtlasTimeBookView;
+    /// <summary>Issue, auf das gebucht wird.</summary>
+    FIssue: TAtlasTimeIssue;
   public
+    /// <summary>Sitzung für eine Buchung auf AIssue.</summary>
+    constructor Create(const AIssue: TAtlasTimeIssue);
     function Dialog: IAtlasTimeBookView;
     procedure SetDialog(const ADialog: IAtlasTimeBookView);
+    /// <inheritdoc/>
+    function Issue: TAtlasTimeIssue;
   end;
 
 { TAtlasTimeBookSession }
+
+constructor TAtlasTimeBookSession.Create(const AIssue: TAtlasTimeIssue);
+begin
+  inherited Create;
+  FIssue := AIssue;
+end;
+
+function TAtlasTimeBookSession.Issue: TAtlasTimeIssue;
+begin
+  Result := FIssue;
+end;
 
 function TAtlasTimeBookSession.Dialog: IAtlasTimeBookView;
 begin
@@ -108,11 +145,6 @@ end;
 
 const
   cDecisionNames: array[TAtlasTimeDecision] of string = ('später', 'gebucht', 'verworfen');
-
-function TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
-begin
-  Result := TAtlasTrackerTarget.Create(AIssue.Provider, AIssue.Url, AIssue.Project, '');
-end;
 
 /// <summary>Fehlertext im Buchungsdialog: wie beim Schreiben ins Issue.</summary>
 function ErrorTextOf(const AKey: string): TAtlasTimeErrorText;
@@ -137,11 +169,12 @@ end;
 { TAtlasIdeTimeBooking }
 
 constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasIdeTimeProvider;
-  const AReport: TProc<string>; AStore: TAtlasTimeStore; const ASettled: TProc);
+  const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore; const ASettled: TProc);
 begin
   inherited Create;
   FSync := ASync;
   FProvider := AProvider;
+  FRights := ARights;
   FReport := AReport;
   FStore := AStore;
   FSettled := ASettled;
@@ -209,6 +242,8 @@ begin
       mWriter: IAtlasTrackerTimeWriter;
     begin
       mSession.SetDialog(ADialog);
+      // Fehlt das Recht, gleich gesperrt zeigen; was erst jetzt gelesen wird, meldet RightsChanged.
+      mOwner.RightsChanged;
       mWriter := TAtlasIdeTrackerSync.TimeWriterOf(mProvider);
       if (mWriter = nil) or (mOwner.FSync = nil) then
       begin
@@ -297,6 +332,48 @@ begin
   end;
 end;
 
+function TAtlasIdeTimeBooking.ProviderOf(const AIssue: TAtlasTimeIssue): IAtlasTrackerProvider;
+begin
+  Result := nil;
+  if Assigned(FProvider) then
+  begin
+    Result := FProvider(AIssue.Provider);
+  end;
+end;
+
+procedure TAtlasIdeTimeBooking.Suggest(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string);
+var
+  mMode: TAtlasTimeBookMode;
+  mLock: string;
+  mTotal: Int64;
+begin
+  mMode := ModeOf(ProviderOf(AIssue));
+  mLock := TAtlasTimePlan.BookLock(FRights, AIssue, mMode);
+  if TAtlasTimePlan.Suggests(mMode, mLock) then
+  begin
+    Offer(AIssue, AFolder, ABranch, ABase);
+    Exit;
+  end;
+  // Der Dialog ließe sich nur wegklicken. Die Zeit bleibt in time.json; damit sie niemand übersieht, eine Zeile.
+  FStore.Flush;
+  mTotal := FStore.SavedTotal(AIssue);
+  if Active and TAtlasTimePlan.Offers(mTotal) and Assigned(FReport) then
+  begin
+    FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookLocked,
+      [TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1)), AIssue.Key, mLock]));
+  end;
+end;
+
+procedure TAtlasIdeTimeBooking.RightsChanged;
+var
+  mSession: IAtlasTimeBookSession;
+begin
+  if Supports(FSession, IAtlasTimeBookSession, mSession) and (mSession.Dialog <> nil) then
+  begin
+    mSession.Dialog.SetLock(TAtlasTimePlan.BookLock(FRights, mSession.Issue, ModeOf(ProviderOf(mSession.Issue))));
+  end;
+end;
+
 procedure TAtlasIdeTimeBooking.ShowBook(const AIssue: TAtlasTimeIssue; const AText: string);
 var
   mTotal: Int64;
@@ -318,15 +395,12 @@ begin
   begin
     Exit;
   end;
-  mProvider := nil;
-  if Assigned(FProvider) then
-  begin
-    mProvider := FProvider(AIssue.Provider);
-  end;
-  mTarget := TargetOf(AIssue);
+  mProvider := ProviderOf(AIssue);
+  mTarget := TAtlasTimePlan.TargetOf(AIssue);
   mMode := ModeOf(mProvider);
   FOffering := True;
-  mSession := TAtlasTimeBookSession.Create;
+  mSession := TAtlasTimeBookSession.Create(AIssue);
+  FSession := mSession;
   try
     mRequest := TAtlasTimeRequest.Create(AIssue.Key, mTotal, TAtlasSettings.Current.IssuesTimeRounding, Date, AText,
       mMode);
@@ -336,6 +410,7 @@ begin
   finally
     // Nachgeladene Werte kommen danach nicht mehr an den freigegebenen Dialog.
     mSession.SetDialog(nil);
+    FSession := nil;
     FOffering := False;
   end;
   if FStopped then
@@ -403,6 +478,7 @@ begin
   FStopped := True;
   FSync := nil;
   FProvider := nil;
+  FRights := nil;
   FReport := nil;
   FSettled := nil;
 end;

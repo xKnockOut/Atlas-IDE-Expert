@@ -41,7 +41,6 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.Shell.EditorFeatures,
-  Atlas.IDE.VersionControl.Shell.FormCompare,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
@@ -54,6 +53,7 @@ uses
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
+  Atlas.IDE.VersionControl.Shell.Comparisons,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
@@ -104,21 +104,21 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  // Commit-Nachricht (#2587).
+  // Commit-Nachricht (#2587) und Fenster „Atlas-Commits aufteilen“ (#2589).
   TAtlasVcsShellCommits.Start(GScope, mVcs);
+  // Fenster „Atlas-Vergleich“ (#2055) und „Atlas-Formularvergleich“ (#2583).
+  TAtlasVcsShellComparisons.Start(GScope, mVcs);
   // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
   TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
-  // Fenster „Atlas-Formularvergleich“ (#2583).
-  TAtlasVcsShellFormCompare.Start(GScope, mVcs);
   GStarted := True;
 end;
 
 procedure StopVcs;
 begin
   GStarted := False;
-  TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasVcsShellEditorFeatures.Stop;
+  TAtlasVcsShellComparisons.Stop;
   TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
@@ -190,15 +190,17 @@ begin
       TAtlasVcsShellEditorFeatures.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
       TAtlasVcsShellCommits.ApplySettings;
+      TAtlasVcsShellComparisons.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
     begin
       TAtlasVcsShellEditorFeatures.ThemeChanged;
-      TAtlasVcsShellFormCompare.ThemeChanged;
       TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
+      TAtlasVcsShellCommits.ThemeChanged;
+      TAtlasVcsShellComparisons.ThemeChanged;
       TAtlasVcsMergeRisksPart.RefreshBar;
     end;
   Result.FeaturesViewChanged :=
@@ -268,9 +270,9 @@ begin
 end;
 
 initialization
-  RegisterModule;
+  TAtlasModuleHost.Load(TAtlasVcsModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  UnregisterModule;
+  TAtlasModuleHost.Unload(TAtlasVcsModule.cModuleId, HInstance, UnregisterModule);
 
 end.

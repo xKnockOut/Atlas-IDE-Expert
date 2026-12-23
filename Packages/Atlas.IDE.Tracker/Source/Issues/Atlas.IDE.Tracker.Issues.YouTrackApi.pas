@@ -27,10 +27,11 @@ type
     cProviderName = 'youtrack';
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
-    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated';
+    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
+      'reporter(login)';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
-    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,' +
+    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
       'customFields(name,value(name,presentation,login,fullName)),tags(name),' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
@@ -45,8 +46,6 @@ type
     /// <summary>Felder der Linktypen (#1279).</summary>
     cLinkTypeFields = 'id,name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation';
-    /// <summary>Felder der VCS-Änderungen (#1269).</summary>
-    cVcsChangeFields = 'version,text,date,user(login,fullName)';
     /// <summary>Felder der Änderungsabfrage (#1271).</summary>
     cChangeIssueFields = 'idReadable,summary,updated';
     cActivityFields = 'timestamp,author(login,fullName),category(id),field(name),' +
@@ -122,9 +121,6 @@ type
     /// YouTrack.</summary>
     class function Post(const ACall: TAtlasTrackerCall; const AUrl, ABody: string; out AText: string):
       TAtlasTrackerWriteResult; static;
-    /// <summary>Adresse der VCS-Änderungen eines Issues (#1269); '' bei ungültiger Kennung oder ohne Server.
-    /// </summary>
-    class function VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
     /// <summary>Wert für den Benutzer AMe in einer Suchabfrage: der Anmeldename, mit Sonderzeichen in geschweiften
     /// Klammern; ohne Anmeldename „me“ bzw. in Deutsch „meine“.</summary>
     class function UserValue(const AMe, ALanguage: string): string; static;
@@ -615,17 +611,6 @@ begin
   begin
     Result := PostText(mSend, AUrl, ABody, ACall.TimeoutMs, AText);
   end;
-end;
-
-class function TAtlasYouTrackApi.VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
-begin
-  Result := '';
-  if (ATarget.Server = '') or not TAtlasYouTrackJson.ValidKey(Trim(AKey)) then
-  begin
-    Exit;
-  end;
-  Result := ATarget.Url + '/api/issues/' + Trim(AKey) + '/vcsChanges?fields=' +
-    TTextUris.PercentEncode(cVcsChangeFields) + '&$top=' + IntToStr(TAtlasTrackerDevelopment.cMaxChanges);
 end;
 
 class function TAtlasYouTrackApi.UserValue(const AMe, ALanguage: string): string;

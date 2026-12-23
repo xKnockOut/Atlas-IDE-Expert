@@ -154,6 +154,8 @@ type
     procedure Close;
     /// <summary>Anhalten: Abfragen abbrechen, Verbindungen lösen; danach wirkungslos.</summary>
     procedure Stop;
+    /// <summary>Zuletzt geöffnetes Feld (ID); '' = keins offen.</summary>
+    property OpenId: string read FOpenId;
   end;
 
 implementation

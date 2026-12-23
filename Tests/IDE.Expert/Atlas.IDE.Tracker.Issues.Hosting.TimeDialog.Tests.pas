@@ -3,7 +3,8 @@
 // Tests des Dialogs „… buchen?“ (#1267) und der Liste offener Buchungen:
 // Frage und gerundete Dauer, Buchung aus den Feldern, ungültige Dauer,
 // Fehler im Dialog ohne Wiederholung, Zeiterfassung aus, GitHub ohne
-// Kommentar nur lokal, Verwerfen und die Zeilen der Liste.
+// Kommentar nur lokal, Verwerfen und die Zeilen der Liste. Rechte (#2437):
+// „Buchen“ bzw. „Als Kommentar senden“ gesperrt und wieder frei.
 
 interface
 
@@ -39,6 +40,27 @@ type
     procedure DiscardAndLater;
     [Test]
     procedure ListRowText;
+    /// <summary>#2437: Ohne Recht ist „Buchen“ gesperrt (Schloss, Tooltip, Hinweiszeile, Klick, Enter); mit Recht
+    /// geht alles wieder.</summary>
+    [Test]
+    procedure MissingRightLocksBook;
+    /// <summary>#2437: Die Fehlerzeile und „Wird gebucht …“ bleiben stehen, wenn Rechte gelesen werden.</summary>
+    [Test]
+    procedure LockKeepsNotes;
+    /// <summary>#2437: Zeiterfassung aus bleibt aus, auch wenn das Recht kommt.</summary>
+    [Test]
+    procedure TrackingOffOutlivesLock;
+    /// <summary>#2437: GitHub ohne Recht zum Kommentieren: nur das Häkchen ist gesperrt, lokal vermerken geht.
+    /// </summary>
+    [Test]
+    procedure CommentLockKeepsLocalBooking;
+    /// <summary>#2437: Häkchen schon gesetzt, wenn die Sperre kommt: nichts wird still nur lokal vermerkt.</summary>
+    [Test]
+    procedure LateCommentLockBlocksChecked;
+    /// <summary>#2437: Während der Buchung gibt auch ein neu gelesenes Recht nichts frei; ohne Sperre lässt das Häkchen
+    /// die Fehlerzeile stehen.</summary>
+    [Test]
+    procedure RightsLeaveSendingLocked;
   end;
 
 implementation
@@ -54,11 +76,42 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.Vcl.Controls.ControlLocks;
+
+const
+  /// <summary>Grund einer Sperre (#2437).</summary>
+  cReason = 'Kein Recht in ATL';
+
+type
+  /// <summary>Buchungsweg der Tests: zählt und hält die Antwort zurück.</summary>
+  TBooker = class
+  private
+    /// <summary>Wie oft gebucht wurde.</summary>
+    FCalls: Integer;
+    /// <summary>Antwort der letzten Buchung.</summary>
+    FPending: TAtlasTrackerSendDone;
+  public
+    /// <summary>Dialog für 30 Minuten auf ATL-123 mit diesem Buchungsweg.</summary>
+    function Open(AMode: TAtlasTimeBookMode): TAtlasTrackerTimeDialog;
+  end;
 
 function Day: TDateTime;
 begin
   Result := EncodeDate(2026, 10, 28);
+end;
+
+{ TBooker }
+
+function TBooker.Open(AMode: TAtlasTimeBookMode): TAtlasTrackerTimeDialog;
+begin
+  Result := TAtlasTrackerTimeDialog.CreateDialog(nil, TAtlasTimeRequest.Create('ATL-123', 30 * 60, 5, Day, '', AMode));
+  Result.OnBook :=
+    procedure(const AItem: TAtlasTrackerWorkItem; const ADone: TAtlasTrackerSendDone)
+    begin
+      Inc(FCalls);
+      FPending := ADone;
+    end;
 end;
 
 { TAtlasTrackerTimeDialogTests }
@@ -290,6 +343,170 @@ begin
   Assert.IsTrue(mText.Contains(DateToStr(Day - 1)) and mText.Contains(DateToStr(Day)), mText);
   mItem.FirstDay := mItem.LastDay;
   Assert.AreEqual('ATL-123 · 1 h 25 min · ' + DateToStr(Day), TAtlasTrackerTimeListDialog.RowText(mItem));
+end;
+
+procedure TAtlasTrackerTimeDialogTests.MissingRightLocksBook;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+  mCaption: string;
+begin
+  mBooker := TBooker.Create;
+  mDialog := mBooker.Open(TAtlasTimeBookMode.WorkItem);
+  try
+    mCaption := string(mDialog.Parts.Book.Caption);
+    mDialog.SetLock(cReason);
+    Assert.IsFalse(mDialog.Parts.Book.Enabled);
+    Assert.AreEqual(TAtlasControlLocks.LockedCaption(mCaption, cReason), string(mDialog.Parts.Book.Caption));
+    Assert.AreEqual(cReason, mDialog.Parts.Book.Hint);
+    Assert.AreEqual(cReason, string(mDialog.Parts.Note.Caption), 'Hinweiszeile');
+    Assert.IsTrue(mDialog.Parts.Later.Default and not mDialog.Parts.Book.Default, 'Enter: später');
+    mDialog.Parts.Book.OnClick(mDialog.Parts.Book);
+    Assert.AreEqual(0, mBooker.FCalls, 'Klick bucht nicht');
+    Assert.AreEqual(Integer(mrNone), Integer(mDialog.ModalResult), 'offen');
+    Assert.IsTrue(mDialog.Parts.Later.Enabled and mDialog.Parts.Discard.Enabled and mDialog.Parts.Duration.Enabled,
+      'der Rest bleibt');
+    mDialog.SetLock('');
+    Assert.IsTrue(mDialog.Parts.Book.Enabled);
+    Assert.AreEqual(mCaption, string(mDialog.Parts.Book.Caption));
+    Assert.AreEqual('', string(mDialog.Parts.Note.Caption));
+    Assert.IsTrue(mDialog.Parts.Book.Default and not mDialog.Parts.Later.Default, 'Enter: buchen');
+    mDialog.Parts.Book.Click;
+    Assert.AreEqual(1, mBooker.FCalls);
+  finally
+    mDialog.Free;
+    mBooker.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.LockKeepsNotes;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+begin
+  mBooker := TBooker.Create;
+  mDialog := mBooker.Open(TAtlasTimeBookMode.WorkItem);
+  try
+    mDialog.SetOffCheck(nil);
+    mDialog.Parts.Duration.Text := 'viel';
+    mDialog.Parts.Book.Click;
+    mDialog.SetLock('');
+    Assert.AreEqual(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookInvalid), string(mDialog.Parts.Note.Caption),
+      'nichts geändert: Fehlerzeile bleibt');
+    mDialog.Parts.Duration.Text := '0:30';
+    mDialog.Parts.Book.Click;
+    mDialog.SetLock(cReason);
+    Assert.AreEqual(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookSending), string(mDialog.Parts.Note.Caption),
+      'während der Buchung');
+    mBooker.FPending(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, ''));
+    Assert.IsFalse(mDialog.Parts.Book.Enabled, 'danach gesperrt');
+    Assert.AreEqual(cReason, mDialog.Parts.Book.Hint);
+    mDialog.SetLock('');
+    Assert.IsTrue(mDialog.Parts.Book.Enabled);
+  finally
+    mDialog.Free;
+    mBooker.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.TrackingOffOutlivesLock;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+begin
+  mBooker := TBooker.Create;
+  mDialog := mBooker.Open(TAtlasTimeBookMode.WorkItem);
+  try
+    mDialog.SetTrackingOff;
+    mDialog.SetLock(cReason);
+    mDialog.SetLock('');
+    Assert.IsFalse(mDialog.Parts.Book.Enabled);
+    Assert.IsTrue(mDialog.Parts.Later.Default and not mDialog.Parts.Book.Default);
+    Assert.AreEqual(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookOff), string(mDialog.Parts.Note.Caption));
+  finally
+    mDialog.Free;
+    mBooker.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.CommentLockKeepsLocalBooking;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+begin
+  mBooker := TBooker.Create;
+  mDialog := mBooker.Open(TAtlasTimeBookMode.Comment);
+  try
+    mDialog.SetLock(cReason);
+    Assert.IsFalse(mDialog.Parts.AsComment.Enabled);
+    Assert.AreEqual(cReason, mDialog.Parts.AsComment.Hint);
+    Assert.IsTrue(mDialog.Parts.Book.Enabled, 'lokal vermerken');
+    Assert.AreEqual(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookLocalOnly), string(mDialog.Parts.Note.Caption));
+    mDialog.SetLock('');
+    Assert.IsTrue(mDialog.Parts.AsComment.Enabled, 'wieder frei');
+    Assert.AreEqual('', mDialog.Parts.AsComment.Hint);
+    mDialog.SetLock(cReason);
+    mDialog.Parts.Book.Click;
+    Assert.AreEqual(0, mBooker.FCalls);
+    Assert.AreEqual(Ord(TAtlasTimeDecision.Booked), Ord(mDialog.Decision));
+  finally
+    mDialog.Free;
+    mBooker.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.LateCommentLockBlocksChecked;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+begin
+  mBooker := TBooker.Create;
+  mDialog := mBooker.Open(TAtlasTimeBookMode.Comment);
+  try
+    mDialog.Parts.AsComment.Checked := True;
+    mDialog.SetLock(cReason);
+    Assert.IsFalse(mDialog.Parts.Book.Enabled, 'Kommentar geht nicht');
+    Assert.AreEqual(cReason, string(mDialog.Parts.Note.Caption));
+    Assert.IsTrue(mDialog.Parts.AsComment.Enabled, 'Häkchen lässt sich entfernen');
+    mDialog.Parts.Book.OnClick(mDialog.Parts.Book);
+    Assert.AreEqual(Ord(TAtlasTimeDecision.Later), Ord(mDialog.Decision));
+    mDialog.Parts.AsComment.Checked := False;
+    Assert.IsTrue(mDialog.Parts.Book.Enabled, 'lokal vermerken');
+    Assert.IsFalse(mDialog.Parts.AsComment.Enabled);
+    Assert.AreEqual(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookLocalOnly), string(mDialog.Parts.Note.Caption));
+  finally
+    mDialog.Free;
+    mBooker.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.RightsLeaveSendingLocked;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+  mError: string;
+begin
+  mBooker := TBooker.Create;
+  mDialog := mBooker.Open(TAtlasTimeBookMode.Comment);
+  try
+    mDialog.Parts.AsComment.Checked := True;
+    mDialog.Parts.Book.Click;
+    Assert.AreEqual(1, mBooker.FCalls);
+    mDialog.SetLock(cReason);
+    mDialog.SetLock('');
+    Assert.IsFalse(mDialog.Parts.Book.Enabled, 'Buchen');
+    Assert.IsFalse(mDialog.Parts.AsComment.Enabled, 'Häkchen');
+    mBooker.FPending(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, ''));
+    Assert.IsTrue(mDialog.Parts.Book.Enabled, 'nach dem Fehler wieder frei');
+    Assert.IsTrue(mDialog.Parts.AsComment.Enabled, 'nach dem Fehler wieder frei');
+    mError := string(mDialog.Parts.Note.Caption);
+    Assert.AreNotEqual(TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookLocalOnly), mError);
+    mDialog.Parts.AsComment.Checked := False;
+    Assert.AreEqual(mError, string(mDialog.Parts.Note.Caption), 'der Fehler bleibt lesbar');
+  finally
+    mDialog.Free;
+    mBooker.Free;
+  end;
 end;
 
 end.

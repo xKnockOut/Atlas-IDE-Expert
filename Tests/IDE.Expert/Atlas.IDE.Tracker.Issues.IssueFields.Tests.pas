@@ -300,6 +300,42 @@ type
     procedure StartPrunesTheCache;
   end;
 
+  /// <summary>Sperren von außen, etwa mangels Recht im Tracker.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueFieldsLockTests = class
+  private
+    /// <summary>Prüfstand mit gelesenen Feldern.</summary>
+    FBench: TAtlasIssueFieldsBench;
+    /// <summary>Feld AFieldId sperren ('' = keins) und die Leiste nachziehen, wie nach dem Lesen der Rechte.</summary>
+    procedure LockField(const AFieldId: string);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Kommen die Rechte später, folgt die Zeile: gesperrt mit Grund, dann wieder frei; gelesen wird nichts.
+    /// </summary>
+    [Test]
+    procedure RowFollowsTheRights;
+    /// <summary>Ein Klick auf das gesperrte Feld öffnet nichts, andere Felder gehen weiter.</summary>
+    [Test]
+    procedure LockedFieldDoesNotOpen;
+    /// <summary>Wird das offene Feld gesperrt, schließt seine Auswahl; eine späte Antwort schreibt nichts.</summary>
+    [Test]
+    procedure LockClosesTheOpenChoice;
+    /// <summary>Die offene Auswahl eines anderen Felds bleibt stehen.</summary>
+    [Test]
+    procedure OtherChoiceStaysOpen;
+    /// <summary>Fehlt das Recht erst nach dem Kommentardialog, wird nichts geschrieben, und der Grund steht da.
+    /// </summary>
+    [Test]
+    procedure RightLostDuringTheDialog;
+    /// <summary>Ohne Fenster und nach Stop geschieht nichts.</summary>
+    [Test]
+    procedure NothingToFollow;
+  end;
+
 implementation
 
 uses
@@ -1497,10 +1533,129 @@ begin
   Assert.IsFalse(TFile.Exists(mFile));
 end;
 
+{ TAtlasIssueFieldsLockTests }
+
+procedure TAtlasIssueFieldsLockTests.Setup;
+begin
+  FBench := TAtlasIssueFieldsBench.Create;
+  LoadLists(FBench);
+end;
+
+procedure TAtlasIssueFieldsLockTests.TearDown;
+begin
+  FBench.Free;
+  FBench := nil;
+end;
+
+procedure TAtlasIssueFieldsLockTests.LockField(const AFieldId: string);
+begin
+  FBench.LockedId := AFieldId;
+  FBench.Fields.UpdateLocks;
+end;
+
+procedure TAtlasIssueFieldsLockTests.RowFollowsTheRights;
+begin
+  LockField(cPrio);
+
+  Assert.IsTrue(FBench.Row(cPrio).Locked);
+  Assert.AreEqual('Kein Recht an ATL-1', FBench.Row(cPrio).Hint);
+  Assert.AreEqual('H', FBench.Row(cPrio).Text);
+  Assert.IsFalse(FBench.Row(cPoints).Locked);
+
+  LockField('');
+
+  Assert.IsFalse(FBench.Row(cPrio).Locked);
+  Assert.AreEqual(0, FBench.Pending);
+end;
+
+procedure TAtlasIssueFieldsLockTests.LockedFieldDoesNotOpen;
+var
+  mPrompts: Integer;
+begin
+  LockField(cPrio);
+  mPrompts := FBench.View.Prompts;
+  FBench.Click(cPrio);
+
+  Assert.AreEqual(mPrompts, FBench.View.Prompts);
+
+  FBench.Click(cPoints);
+
+  Assert.AreEqual(mPrompts + 1, FBench.View.Prompts);
+end;
+
+procedure TAtlasIssueFieldsLockTests.LockClosesTheOpenChoice;
+var
+  mClosed: Integer;
+begin
+  FBench.Click(cPrio);
+  mClosed := FBench.View.Closed;
+  LockField(cPrio);
+
+  Assert.AreEqual(mClosed + 1, FBench.View.Closed);
+
+  FBench.Choose(cPrio, 'N');
+
+  Assert.AreEqual(0, FBench.Pending);
+  Assert.AreEqual('H', FBench.Row(cPrio).Text);
+end;
+
+procedure TAtlasIssueFieldsLockTests.OtherChoiceStaysOpen;
+var
+  mClosed: Integer;
+begin
+  FBench.Click(cPoints);
+  mClosed := FBench.View.Closed;
+  LockField(cPrio);
+
+  Assert.AreEqual(mClosed, FBench.View.Closed);
+
+  FBench.Submit(cPoints, '13');
+
+  Assert.AreEqual(1, FBench.Pending);
+end;
+
+procedure TAtlasIssueFieldsLockTests.RightLostDuringTheDialog;
+begin
+  FBench.Comment := 'Eilt';
+  FBench.DuringDialog :=
+    procedure
+    begin
+      LockField(cPrio);
+    end;
+  FBench.Click(cPrio);
+  FBench.ChooseWithComment(cPrio, 'N');
+
+  Assert.AreEqual(0, FBench.Pending);
+  Assert.Contains(FBench.Row(cPrio).Problem, 'Kein Recht an ATL-1');
+end;
+
+procedure TAtlasIssueFieldsLockTests.NothingToFollow;
+var
+  mShown: Integer;
+begin
+  FBench.Window := nil;
+  mShown := FBench.View.Shown;
+  LockField(cPrio);
+
+  Assert.AreEqual(mShown, FBench.View.Shown, 'ohne Fenster');
+
+  FBench.NewWindow;
+  FBench.Fields.Wire(FBench.Window);
+
+  Assert.IsTrue(FBench.Row(cPrio).Locked, 'ein neues Fenster kennt die Sperre');
+
+  FBench.Fields.Stop;
+  mShown := FBench.View.Shown;
+  LockField('');
+
+  Assert.AreEqual(mShown, FBench.View.Shown, 'nach Stop');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldsReadTests);
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldsWriteTests);
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldsDialogTests);
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldsLifeTests);
+  TDUnitX.RegisterTestFixture(TAtlasIssueFieldsLockTests);
 
 end.

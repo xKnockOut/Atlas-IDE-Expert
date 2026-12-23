@@ -41,6 +41,10 @@ type
     procedure CancelDropsLateItems;
     [Test]
     procedure NewQueryReplacesRunningQuery;
+    /// <summary>Eine vom Selbsttest ausgelöste Störung (#4013) trifft die Abfrage der Quelle: Sie scheitert wie an
+    /// einem echten Fehler, die übrigen Quellen liefern, und nach drei Fehlern ist nur sie abgeschaltet.</summary>
+    [Test]
+    procedure InjectedFaultHitsTheQueryOfOneProvider;
     [Test]
     procedure WithoutSessionCompletesEmpty;
   end;
@@ -99,6 +103,9 @@ uses
   System.Classes,
   System.SyncObjs,
   System.IOUtils,
+  Atlas.Plugin.Diagnostics.Contract.Faults,
+  Atlas.Plugin.Diagnostics.FaultPoints,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   System.JSON,
   System.Generics.Collections,
@@ -530,6 +537,45 @@ begin
   Assert.AreEqual('X', mSecond.Names);
   Assert.AreEqual(0, mFirst.Completed, 'Der ersetzte Query wurde noch beendet');
   Assert.AreEqual('', mFirst.Names);
+end;
+
+procedure TAtlasCompletionProviderTests.InjectedFaultHitsTheQueryOfOneProvider;
+const
+  cBroken = 'CompletionFaultTest';
+var
+  mBroken: TAtlasFixedCompletionProvider;
+  mProviders: TAtlasCompletionProviders;
+  mProvider: IAtlasCompletionProvider;
+  mSink: TCollectingSink;
+  mSinkRef: IAtlasCompletionSink;
+  mQuery: Integer;
+begin
+  mProviders := TAtlasCompletionProviders.Create;
+  mProvider := mProviders;
+  mBroken := TAtlasFixedCompletionProvider.Create([Item('Kaputt')]);
+  mBroken.Name := cBroken;
+  mProviders.Add(mBroken);
+  mProviders.Add(TAtlasFixedCompletionProvider.Create([Item('Alpha')]));
+  TAtlasFaultPoints.Use(
+    function(AKind: TAtlasFaultKind; const AName: string; out AFault: TAtlasFault): Boolean
+    begin
+      Result := (AKind = TAtlasFaultKind.ProviderThrow) and (AName = cBroken);
+    end);
+  try
+    for mQuery := 1 to TAtlasFuse.cLimit do
+    begin
+      Assert.IsFalse(TAtlasGuard.ProviderDisabled(cBroken), 'noch nicht');
+      mSink := TCollectingSink.Create;
+      mSinkRef := mSink;
+      mProvider.Query(Context, mSinkRef);
+      Assert.IsTrue(mSink.WaitDone(3000), 'Complete kam nicht');
+      Assert.AreEqual('Alpha', mSink.Names);
+    end;
+    Assert.IsTrue(TAtlasGuard.ProviderDisabled(cBroken), 'abgeschaltet');
+  finally
+    TAtlasFaultPoints.Use(nil);
+    TAtlasGuard.EnableProvider(cBroken);
+  end;
 end;
 
 procedure TAtlasCompletionProviderTests.WithoutSessionCompletesEmpty;

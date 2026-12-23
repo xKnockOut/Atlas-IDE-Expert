@@ -254,6 +254,8 @@ begin
   BindCheck('OutlineInherited', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineInherited)));
   BindCheck('OutlineDragMembers',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineDragMembers)));
+  BindCheck('OutlineChangeMarks',
+    AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineChangeMarks)));
   FOutlineStructureView := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOutlineStructureView),
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.StructureViewReplace),
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.StructureViewFallback),

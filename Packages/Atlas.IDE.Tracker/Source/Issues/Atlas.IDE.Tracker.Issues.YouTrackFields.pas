@@ -70,6 +70,20 @@ type
       out ANewKey: string): TAtlasTrackerWriteResult; static;
   end;
 
+  /// <summary>Felder als Teil des Anbieters, der auch die Referenzen zählt.</summary>
+  TAtlasYouTrackFieldsPart = class(TAggregatedObject, IAtlasTrackerIssueFields)
+  public
+    /// <inheritdoc/>
+    function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
+      out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
+      const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function WriteField(const ACall: TAtlasTrackerCall; const AKey: string; const AChange: TAtlasIssueFieldChange;
+      out ANewKey: string): TAtlasTrackerWriteResult;
+  end;
+
 implementation
 
 uses
@@ -536,6 +550,26 @@ begin
   else
     Result := PostValue(ACall, mUrl, AChange, ANewKey);
   end;
+end;
+
+{ TAtlasYouTrackFieldsPart }
+
+function TAtlasYouTrackFieldsPart.ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
+  out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackFields.Read(ACall, AKey, ASheet);
+end;
+
+function TAtlasYouTrackFieldsPart.ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
+  const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackFields.Choices(ACall, ASheet, AField, AValues);
+end;
+
+function TAtlasYouTrackFieldsPart.WriteField(const ACall: TAtlasTrackerCall; const AKey: string;
+  const AChange: TAtlasIssueFieldChange; out ANewKey: string): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackFields.Write(ACall, AKey, AChange, ANewKey);
 end;
 
 end.

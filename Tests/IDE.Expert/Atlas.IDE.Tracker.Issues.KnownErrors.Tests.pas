@@ -35,13 +35,18 @@ type
     procedure CommentNamesExceptionPlaceAndStack;
     [Test]
     procedure BranchFromHead;
+    /// <summary>Der Kommentar zum besten Treffer braucht das Recht „Kommentieren“ (#2437).</summary>
+    [Test]
+    procedure CommentNeedsRight;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Tracker.Issues.KnownErrors;
 
@@ -219,6 +224,33 @@ procedure TAtlasKnownErrorsTests.BranchFromHead;
 begin
   Assert.AreEqual('feature/7', TAtlasKnownErrorSearch.BranchOfHead('ref: refs/heads/feature/7' + #10));
   Assert.AreEqual('0123abcd', TAtlasKnownErrorSearch.BranchOfHead('0123abcdef0123'));
+end;
+
+procedure TAtlasKnownErrorsTests.CommentNeedsRight;
+var
+  mRights: IAtlasTrackerRights;
+  mTarget: TAtlasTrackerTarget;
+  mErrors: TArray<TAtlasKnownError>;
+  mReason: string;
+begin
+  mRights := TFixedRights.Create(RightsWithout([TAtlasTrackerRight.Comment]));
+  mTarget := TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', '');
+  mReason := mRights.Hint(TAtlasTrackerRightAsk.ForProject(mTarget, 'ATL'), TAtlasTrackerRight.Comment);
+  Assert.IsTrue(mReason.Contains('ATL'), mReason);
+  Assert.AreEqual(mReason, TAtlasKnownErrorSearch.CommentLock(mRights, mTarget, 'ATL-1'));
+  Assert.AreEqual('', TAtlasKnownErrorSearch.CommentLock(mRights, mTarget, 'WEB-7'), 'das Projekt des Issues zählt');
+  Assert.AreEqual(mReason, TAtlasKnownErrorSearch.CommentLock(mRights, mTarget, ''),
+    'ohne Treffer das eingestellte');
+  Assert.AreEqual('', TAtlasKnownErrorSearch.CommentLock(nil, mTarget, 'ATL-1'), 'issues.rights aus');
+  // Die Leiste kommentiert den besten Treffer.
+  Assert.AreEqual('', TAtlasKnownErrorSearch.BestKey(nil));
+  SetLength(mErrors, 2);
+  mErrors[0].Key := 'WEB-7';
+  mErrors[1].Key := 'ATL-1';
+  Assert.AreEqual('WEB-7', TAtlasKnownErrorSearch.BestKey(mErrors));
+  SetLength(mErrors, 1);
+  Assert.AreEqual('WEB-7', TAtlasKnownErrorSearch.BestKey(mErrors), 'auch als einziger');
+  mErrors := nil;
 end;
 
 end.

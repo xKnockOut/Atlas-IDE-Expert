@@ -65,11 +65,13 @@
 /// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): GET
 ///   &lt;url&gt;/api/users?query=&lt;Text&gt;&amp;fields=login,fullName,banned&amp;$top=&lt;Max&gt;;
 ///   gesperrte Benutzer entfallen, passende Anmeldenamen kommen zuerst.
-/// - Entwicklung (#1269): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges?fields=
-///   version,text,date,user(login,fullName)&amp;$top=100, die Änderungen, die die
-///   VCS-Anbindung von YouTrack dem Issue zugeordnet hat. Ohne Anbindung
-///   (404) ist die Liste leer, kein Fehler. Pull Requests kennt YouTrack hier
-///   nicht.
+/// - Entwicklung (#1269, #2456): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges,
+///   die Änderungen und Pull Requests, die die VCS-Anbindung von YouTrack dem
+///   Issue zugeordnet hat ($type trennt sie), bei Status 400 einmal ohne die
+///   Felder der Pull Requests, danach …/activities mit
+///   PullRequestChangeCategory für Pull Requests und ihren Zustand; siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackDevelopment. Ohne Anbindung (404) ist die
+///   Liste leer, kein Fehler.
 /// - Änderungen (#1271): GET &lt;url&gt;/api/issues?query=&lt;Umfang&gt; updated: &lt;Tag&gt;
 ///   .. *&amp;fields=idReadable,summary,updated über alle Projekte des Servers
 ///   (Umfang "for: me", dazu "reporter: me", dazu "has: star"; der Tag liegt
@@ -90,7 +92,8 @@
 ///   Atlas.IDE.Tracker.Issues.YouTrackFields.
 /// - Verlauf eines Issues (#2451, IAtlasTrackerHistory): siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackHistory.
-/// Felder, Verlauf und Anhänge liegen im Teil TAtlasYouTrackIssuePart.</remarks>
+/// - Rechte (#2437, IAtlasTrackerRightsReader): aus dem Hub, siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackRights.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -102,64 +105,24 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackParts,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  /// <summary>Felder (#2434), Verlauf (#2451) und Anhänge (#1276) eines Issues, Teil von TAtlasYouTrackTracker, der
-  /// auch die Referenzen zählt. Ohne eigenen Zustand.</summary>
-  TAtlasYouTrackIssuePart = class(TAggregatedObject, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
-    IAtlasTrackerAttach)
-  public
-    { IAtlasTrackerIssueFields: über TAtlasYouTrackFields }
-    /// <inheritdoc/>
-    function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
-      out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
-    /// <inheritdoc/>
-    function ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
-      const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
-    /// <inheritdoc/>
-    function WriteField(const ACall: TAtlasTrackerCall; const AKey: string; const AChange: TAtlasIssueFieldChange;
-      out ANewKey: string): TAtlasTrackerWriteResult;
-    { IAtlasTrackerHistory: über TAtlasYouTrackHistory }
-    /// <inheritdoc/>
-    function ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
-      out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
-    { IAtlasTrackerAttach }
-    /// <inheritdoc/>
-    function CanUpload: Boolean;
-    /// <inheritdoc/>
-    function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
-      const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <inheritdoc/>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey, AMarkdown: string;
-      ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <inheritdoc/>
-    function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
-  end;
-
-  TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasYouTrackTracker = class(TAtlasYouTrackParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
-    IAtlasTrackerFlow, IAtlasTrackerOpenIssues, IAtlasTrackerIssueFields, IAtlasTrackerHistory)
+    IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
     cMaxValues = TAtlasYouTrackApi.cMaxValues;
-  private
-    /// <summary>Teil für Felder, Verlauf und Anhänge; gehört dem Anbieter.</summary>
-    FIssuePart: TAtlasYouTrackIssuePart;
   public
-    /// <summary>Anbieter mit seinem Teil für Felder, Verlauf und Anhänge.</summary>
-    constructor Create;
-    /// <summary>Gibt den Teil frei.</summary>
-    destructor Destroy; override;
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
     function Name: string;
@@ -265,9 +228,17 @@ type
     /// <inheritdoc/>
     function Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>IAtlasTrackerIssueFields, IAtlasTrackerHistory und IAtlasTrackerAttach.</summary>
-    property IssuePart: TAtlasYouTrackIssuePart read FIssuePart
-      implements IAtlasTrackerIssueFields, IAtlasTrackerHistory, IAtlasTrackerAttach;
+    { IAtlasTrackerAttach }
+    /// <inheritdoc/>
+    function CanUpload: Boolean;
+    /// <inheritdoc/>
+    function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
+      const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey, AMarkdown: string;
+      ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
   end;
 
 implementation
@@ -281,25 +252,12 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
-  Atlas.IDE.Tracker.Issues.YouTrackFields,
-  Atlas.IDE.Tracker.Issues.YouTrackHistory,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
-  Atlas.IDE.Tracker.Issues.YouTrackOpenIssues;
+  Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
+  Atlas.IDE.Tracker.Issues.YouTrackDevelopment;
 
 { TAtlasYouTrackTracker }
-
-constructor TAtlasYouTrackTracker.Create;
-begin
-  inherited Create;
-  FIssuePart := TAtlasYouTrackIssuePart.Create(Self);
-end;
-
-destructor TAtlasYouTrackTracker.Destroy;
-begin
-  FreeAndNil(FIssuePart);
-  inherited Destroy;
-end;
 
 function TAtlasYouTrackTracker.Name: string;
 begin
@@ -966,50 +924,16 @@ begin
   Result := True;
 end;
 
-/// <summary>Antwort von …/vcsChanges. Ohne VCS-Anbindung gibt es die Liste nicht (404): leer, kein Fehler.
-/// </summary>
-function ReadVcsChanges(AStatus: Integer; const AText: string; var ADevelopment: TAtlasTrackerDevelopment;
-  out AError: TAtlasCiFetchError): Boolean;
-var
-  mChanges: TArray<TAtlasTrackerVcsChange>;
-begin
-  AError := TAtlasCiFetchError.None;
-  Result := AStatus = TAtlasHttpStatus.cNotFound;
-  if Result then
-  begin
-    Exit;
-  end;
-  if AStatus <> TAtlasHttpStatus.cOk then
-  begin
-    AError := TAtlasYouTrackApi.ErrorOfStatus(AStatus);
-  end
-  else if TAtlasYouTrackParse.ParseVcsChanges(AText, mChanges) then
-  begin
-    ADevelopment.Changes := mChanges;
-    Result := True;
-  end
-  else
-  begin
-    AError := TAtlasCiFetchError.Invalid;
-  end;
-end;
-
 function TAtlasYouTrackTracker.Development(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
   const AKey: string; ATimeoutMs: Integer; out ADevelopment: TAtlasTrackerDevelopment;
   out AError: TAtlasCiFetchError): Boolean;
-var
-  mStatus: Integer;
-  mText, mUrl: string;
 begin
-  ADevelopment := TAtlasTrackerDevelopment.Empty;
-  AError := TAtlasCiFetchError.NotConfigured;
-  Result := False;
-  mUrl := TAtlasYouTrackApi.VcsChangesUrl(ATarget, AKey);
-  if (mUrl = '') or (ATransport = nil) or not ATransport.Get(mUrl, ATimeoutMs, mStatus, mText, AError) then
+  Result := TAtlasYouTrackDevelopment.Load(TAtlasTrackerCall.Create(ATarget, ATransport, ATimeoutMs), AKey,
+    ADevelopment, AError);
+  if Length(ADevelopment.Pulls) > 0 then
   begin
-    Exit;
+    ADevelopment.PullSource := Caption;
   end;
-  Result := ReadVcsChanges(mStatus, mText, ADevelopment, AError);
 end;
 
 /// <summary>Platzhalter für den Anmeldenamen im Protokoll; '' ohne Anmeldename.</summary>
@@ -1153,33 +1077,7 @@ begin
   APoll.Latest := LatestOf(AChanges, APoll.Latest);
 end;
 
-{ TAtlasYouTrackIssuePart }
-
-function TAtlasYouTrackIssuePart.ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
-  out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasYouTrackFields.Read(ACall, AKey, ASheet);
-end;
-
-function TAtlasYouTrackIssuePart.ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
-  const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasYouTrackFields.Choices(ACall, ASheet, AField, AValues);
-end;
-
-function TAtlasYouTrackIssuePart.WriteField(const ACall: TAtlasTrackerCall; const AKey: string;
-  const AChange: TAtlasIssueFieldChange; out ANewKey: string): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasYouTrackFields.Write(ACall, AKey, AChange, ANewKey);
-end;
-
-function TAtlasYouTrackIssuePart.ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
-  out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasYouTrackHistory.Read(ACall, AKey, ACursor, APage);
-end;
-
-function TAtlasYouTrackIssuePart.CanUpload: Boolean;
+function TAtlasYouTrackTracker.CanUpload: Boolean;
 begin
   Result := True;
 end;
@@ -1198,7 +1096,7 @@ begin
   end;
 end;
 
-function TAtlasYouTrackIssuePart.Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
+function TAtlasYouTrackTracker.Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
   const AKey: string; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
 var
   mBoundary: string;
@@ -1208,14 +1106,14 @@ begin
     TAtlasAttachMultipart.Build(mBoundary, AFiles), ATimeoutMs, AError);
 end;
 
-function TAtlasYouTrackIssuePart.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
+function TAtlasYouTrackTracker.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
   AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := PostTo(ASend, TAtlasYouTrackApi.CommentsUrl(ATarget, AKey), 'application/json',
     TAtlasAttachComment.JsonBody('text', AMarkdown), ATimeoutMs, AError);
 end;
 
-function TAtlasYouTrackIssuePart.CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
+function TAtlasYouTrackTracker.CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
 begin
   Result := TAtlasAttachComment.Referencing(AComment, AFiles);
 end;

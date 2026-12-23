@@ -117,10 +117,14 @@ type
     Older: TLabel;
     /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
     TaskBox: TAtlasIssueDocBox;
-    /// <summary>„Punkt hinzufügen …“; nil ohne Checkliste, ohne Schreibrecht oder ohne Checklists.</summary>
+    /// <summary>„Punkt hinzufügen …“; nil ohne Checkliste oder ohne Checklists, verborgen mit ChecklistReadOnly.
+    /// </summary>
     AddTask: TLabel;
-    /// <summary>„2 Punkte sind jetzt durch Tests belegt · Abhaken“ (#2644); nil ohne belegte offene Punkte.</summary>
+    /// <summary>„2 Punkte sind jetzt durch Tests belegt · Abhaken“ (#2644); nil ohne belegte offene Punkte, verborgen
+    /// mit ChecklistReadOnly.</summary>
     Covered: TLabel;
+    /// <summary>„Als Kommentar übernehmen“ unter der Zusammenfassung (#2462); nil ohne.</summary>
+    SummaryComment: TLabel;
     /// <summary>Kopf des hervorgehobenen Kommentars (#1271).</summary>
     AnchorLabel: TLabel;
     /// <summary>Hervorgehobener Kommentar (Index in Details.Comments); -1 ohne.</summary>

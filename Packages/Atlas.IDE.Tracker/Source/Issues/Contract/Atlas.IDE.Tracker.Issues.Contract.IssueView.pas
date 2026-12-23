@@ -93,6 +93,27 @@ type
     Text: string;
   end;
 
+  /// <summary>Gründe, warum der Benutzer etwas am gezeigten Issue nicht darf (#2437), als Tooltip; '' = frei.
+  /// </summary>
+  TAtlasIssueLocks = record
+    /// <summary>„Beginnen“.</summary>
+    Start: string;
+    /// <summary>„Prüfen …“.</summary>
+    Review: string;
+    /// <summary>Issue bearbeiten: Checkliste.</summary>
+    Edit: string;
+    /// <summary>Kommentarfeld und „Senden“.</summary>
+    Comment: string;
+    /// <summary>„Anhängen …“ in Leiste und Kontextmenü.</summary>
+    Attach: string;
+    /// <summary>„Verknüpfen …“ über dem Baum.</summary>
+    Links: string;
+    /// <summary>„Unteraufgabe anlegen …“ über dem Baum.</summary>
+    Subtask: string;
+    /// <summary>Nichts gesperrt.</summary>
+    class function None: TAtlasIssueLocks; static;
+  end;
+
   /// <summary>Zustand des Frames zwischen den Aufrufen.</summary>
   TAtlasIssueViewState = record
     Details: TAtlasTrackerDetails;
@@ -110,6 +131,8 @@ type
     RevealedAt: Integer;
     /// <summary>Zusammenfassung (#2462); Kind None ohne.</summary>
     Summary: TAtlasIssueSummaryShown;
+    /// <summary>Was mangels Recht gesperrt ist (SetLocks).</summary>
+    Locks: TAtlasIssueLocks;
     /// <summary>Anker des Kommentars, der hervorgehoben sein soll: der gesuchte, sonst der schon gefundene.</summary>
     function MarkedAnchor: TDateTime;
   end;
@@ -258,6 +281,10 @@ type
     function Parts: TAtlasIssueViewParts;
     /// <summary>Schalter AFlag setzen bzw. löschen.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+    /// <summary>Sperren mangels Recht (#2437) setzen bzw. lösen, auch solange das Issue gezeigt wird: Der Inhalt bleibt
+    /// stehen (kein Neubau, auch nicht in einem laufenden Klick). Vor ShowDetails eines anderen Issues dessen Sperren
+    /// setzen; ShowEmpty löst alle.</summary>
+    procedure SetLocks(const ALocks: TAtlasIssueLocks);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Text der Statuszeile ('' ohne).</summary>
@@ -298,6 +325,13 @@ type
   end;
 
 implementation
+
+{ TAtlasIssueLocks }
+
+class function TAtlasIssueLocks.None: TAtlasIssueLocks;
+begin
+  Result := Default(TAtlasIssueLocks);
+end;
 
 { TAtlasIssueViewState }
 

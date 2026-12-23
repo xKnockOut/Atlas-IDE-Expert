@@ -14,6 +14,8 @@
 ///   Felder werden still neu gelesen, die Meldung verschwindet erst, wenn der neue Wert dasteht.
 /// - Eine offene Auswahl schließt nur, wenn ein anderes Issue kommt, die Felder gesperrt werden oder das Fenster
 ///   verschwindet; dasselbe Issue darf darunter neu laden.
+/// - Fehlt ein Recht im Tracker, ist die Zeile gesperrt und nennt den Grund (LockReason, #2437). Rechte und Autor des
+///   Issues sind oft erst später bekannt: Wer sie ändert, ruft UpdateLocks.
 /// - issues.preview.fields aus oder ein Anbieter ohne Felder: Die Leiste fehlt, nichts wird abgefragt. Steht im Fenster
 ///   noch der Text eines anderen Issues (Cover), fehlt sie auch.
 /// - Alles Fremde (Fenster, Zugang, Hintergrund, Uhr, Dialoge) kommt über TAtlasIssueFieldsHooks. Nur im Hauptthread;
@@ -127,9 +129,6 @@ type
     FStopped: Boolean;
     /// <summary>Leiste im Fenster; nil ohne.</summary>
     function Bar: IAtlasIssueFieldsView;
-    /// <summary>Leiste in AView (darf nil sein) zeigen, wenn es sie gibt und sie zum Text passt, sonst verbergen.
-    /// </summary>
-    procedure ApplyFlag(const AView: IAtlasIssueView);
     /// <summary>Verbindungen der Auswahl: dieselben, gezeigt wird in der Leiste.</summary>
     function PromptHooks: TAtlasIssueFieldPromptHooks;
     /// <summary>Wünsche der Leiste; jeder hält die Steuerung am Leben.</summary>
@@ -197,6 +196,9 @@ type
     /// <summary>Das Issue ließ sich nicht laden: Felder bleiben gesperrt mit AReason. '' = abgebrochen: Schon frisch
     /// gelesene Felder bleiben änderbar, CatchUp liest nach.</summary>
     procedure Failed(const AReason: string);
+    /// <summary>LockReason kann jetzt anders antworten (Rechte gelesen, Autor des Issues bekannt): Zeilen nachziehen.
+    /// Eine offene Auswahl schließt nur, wenn ihr Feld jetzt gesperrt ist.</summary>
+    procedure UpdateLocks;
     /// <summary>issues.preview.fields an?</summary>
     class function Active: Boolean; static;
   end;
@@ -271,6 +273,15 @@ begin
     end;
     Result := Assigned(AConfirm) and AConfirm(TAtlasIssueFieldMessages.Fmt(TAtlasIssueFieldMessageId.AskProject,
       [AKey, mProject]));
+  end;
+end;
+
+/// <summary>Leiste in AView (darf nil sein) zeigen oder verbergen.</summary>
+procedure ShowBar(const AView: IAtlasIssueView; AVisible: Boolean);
+begin
+  if AView <> nil then
+  begin
+    AView.SetFlag(TAtlasIssueFlag.Fields, AVisible);
   end;
 end;
 
@@ -465,14 +476,6 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueFields.ApplyFlag(const AView: IAtlasIssueView);
-begin
-  if AView <> nil then
-  begin
-    AView.SetFlag(TAtlasIssueFlag.Fields, FEnabled and not FCovered);
-  end;
-end;
-
 function TAtlasIdeIssueFields.Connect: TAtlasIssueFieldsSource;
 begin
   Result := Default(TAtlasIssueFieldsSource);
@@ -486,7 +489,7 @@ begin
     // Vor dem Verbergen: Eine verlassene Eingabe gälte sonst als Antwort.
     ClosePrompts;
   end;
-  ApplyFlag(FHooks.View());
+  ShowBar(FHooks.View(), FEnabled and not FCovered);
 end;
 
 procedure TAtlasIdeIssueFields.ShowIn(const ABar: IAtlasIssueFieldsView);
@@ -534,6 +537,19 @@ begin
   end;
 end;
 
+procedure TAtlasIdeIssueFields.UpdateLocks;
+begin
+  if FStopped then
+  begin
+    Exit;
+  end;
+  if (FPrompts.OpenId <> '') and (FState.Blocked(FPrompts.OpenId, FHooks.LockReason) <> '') then
+  begin
+    ClosePrompts;
+  end;
+  Show;
+end;
+
 procedure TAtlasIdeIssueFields.DropRead;
 begin
   TAtlasCiCancels.Cancel(FReadCancel);
@@ -551,7 +567,7 @@ begin
   end;
   // Eine Auswahl gehörte dem vorigen Fenster.
   FPrompts.Close;
-  ApplyFlag(AView);
+  ShowBar(AView, FEnabled and not FCovered);
   mBar := AView.Parts.Fields;
   if mBar <> nil then
   begin
@@ -642,7 +658,7 @@ begin
     ClosePrompts;
   end;
   FCovered := ACovered;
-  ApplyFlag(FHooks.View());
+  ShowBar(FHooks.View(), FEnabled and not FCovered);
 end;
 
 procedure TAtlasIdeIssueFields.Load;

@@ -1,4 +1,5 @@
-﻿/// <summary>Befehle zu einem Block der Änderungsmarken: Zurücksetzen, Beiseitelegen und Stagen.</summary>
+﻿/// <summary>Befehle zu einem Block der Änderungsmarken: Zurücksetzen, Beiseitelegen, Stagen und nach Methoden
+/// vergleichen.</summary>
 /// <remarks>
 /// Befehle zu einem Block der Änderungsmarken (#507, #898), für das Fenster „alter Stand“ und die Befehle am Cursor:
 /// - Revert setzt den Block auf den Stand der Vergleichsbasis zurück, als ein Rückgängig-Schritt im Puffer (#397).
@@ -6,6 +7,8 @@
 ///   sobald er gespeichert ist. Ohne Ablage (editor.shelveHunks aus) gibt es den Befehl nicht.
 /// - Stage nimmt den Block, so wie er im Editor steht, im Hintergrund in den Staging-Bereich auf (nur Git, nur
 ///   gegenüber der Arbeitskopie; editor.gitStageHunks).
+/// - CompareUnit zeigt die ganze Unit gegen den letzten Commit im Fenster „Atlas-Vergleich“ (#2055), nur gegenüber der
+///   Arbeitskopie, weil das Fenster keinen anderen Stand kennt; ohne vcs.structuredDiff gibt es den Befehl nicht.
 /// Alles gilt nur, solange der Vergleich zum Text im Puffer passt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.Actions;
 
@@ -17,7 +20,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Was sich mit einem Block tun lässt, in der Reihenfolge der Anzeige.</summary>
-  TAtlasLineAction = (Revert, Shelve, Stage);
+  TAtlasLineAction = (Revert, Shelve, Stage, CompareUnit);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Angebotene Befehle, in der Reihenfolge der Anzeige.</summary>
@@ -69,7 +72,8 @@ const
   /// <summary>So viele Zeilen Umgebung je Seite hält ein beiseitegelegter Block fest, wie git.</summary>
   cContext = 3;
   cCaptions: array[TAtlasLineAction] of TAtlasVcsLineChangesTextId = (TAtlasVcsLineChangesTextId.ChangeRevert,
-    TAtlasVcsLineChangesTextId.ChangeShelve, TAtlasVcsLineChangesTextId.ChangeStage);
+    TAtlasVcsLineChangesTextId.ChangeShelve, TAtlasVcsLineChangesTextId.ChangeStage,
+    TAtlasVcsLineChangesTextId.CompareUnit);
 
   /// <summary>Meldungen, wenn der Block nicht neu im Staging-Bereich steht; Erfolg zeigen die Marken.</summary>
   cStageReports: array[TAtlasStageOutcome.UpToDate..TAtlasStageOutcome.Failed] of TAtlasVcsLineChangesTextId = (
@@ -114,6 +118,10 @@ begin
   begin
     Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.Stage);
   end;
+  if FData.Head.IsWorkingCopy and FServices.UnitCompare.Offers(FData.FileName) then
+  begin
+    Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.CompareUnit);
+  end;
 end;
 
 class function TAtlasLineActions.Captions(const AActions: TAtlasLineActionList): TArray<string>;
@@ -142,6 +150,8 @@ begin
       Shelve(AChange);
     TAtlasLineAction.Stage:
       Stage(AChange);
+    TAtlasLineAction.CompareUnit:
+      FServices.UnitCompare.Editor();
   end;
 end;
 

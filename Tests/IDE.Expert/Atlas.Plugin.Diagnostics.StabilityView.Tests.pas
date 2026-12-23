@@ -113,6 +113,7 @@ begin
   Assert.AreEqual('Absturz', TAtlasStabilityView.KindText(TStabilityKind.Crash));
   Assert.AreEqual('Hänger', TAtlasStabilityView.KindText(TStabilityKind.Hang));
   Assert.AreEqual('Abschaltung', TAtlasStabilityView.KindText(TStabilityKind.Trip));
+  Assert.AreEqual('Bremsung', TAtlasStabilityView.KindText(TStabilityKind.Brake));
   Assert.AreEqual('Server neu', TAtlasStabilityView.KindText(TStabilityKind.ServerCrash));
   Assert.AreEqual('Compilerfehler', TAtlasStabilityView.KindText(TStabilityKind.CompilerInternal));
 end;

@@ -6,6 +6,7 @@
 /// - Auswahl der Tracker: der des aktiven Projekts zuerst, dahinter die übrigen persönlichen Verbindungen, und ihre
 ///   Beschriftung („Firma (GitHub · github.com)“);
 /// - ob GitHub-Vorlagen der Arbeitskopie gelten (#2137) und ob eine Seite im Browser öffnen darf;
+/// - warum „Anlegen“ im gewählten Projekt gesperrt ist (#2437);
 /// - Regeln des Dialogs (TAtlasNewIssueRules) und Texte zum Ergebnis.</remarks>
 unit Atlas.IDE.Tracker.Issues.NewIssuePlan;
 
@@ -15,7 +16,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
-  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
   /// <summary>Eintrag der Tracker-Auswahl im Dialog.</summary>
@@ -49,6 +51,9 @@ type
     /// Projekts AProject ('' ohne), Wurzeln ARoot (Arbeitskopie, '' ohne) und Projektordner. Benutzernamen und Sprache
     /// setzt der Aufrufer.</summary>
     class procedure AddHints(var ASetup: TAtlasNewIssueSetup; const AProject, AVersion, ARoot: string); static;
+    /// <summary>Grund, warum im Projekt von ATarget kein Issue entstehen darf (#2437, Setup.LockOf); '' = erlaubt
+    /// bzw. unbekannt.</summary>
+    class function LockOf(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget): string; static;
   end;
 
   /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
@@ -97,6 +102,7 @@ uses
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.NewIssueHints,
+  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -203,6 +209,13 @@ begin
   begin
     ASetup.HintFacts.Roots := ASetup.HintFacts.Roots + [ExtractFileDir(AProject)];
   end;
+end;
+
+class function TAtlasNewIssuePlan.LockOf(const ARights: IAtlasTrackerRights;
+  const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForProject(ATarget, ATarget.Project),
+    TAtlasTrackerRight.CreateIssue);
 end;
 
 { TAtlasNewIssueRules }

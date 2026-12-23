@@ -1,7 +1,8 @@
 ﻿/// <summary>Befehle des Plugins rund um den Commit (#2587).</summary>
 /// <remarks>
 /// Internals-Rolle Shell: verbindet atlas.server.commitMessage (Lsp.CommitMessage) mit dem Vorschlag des Hosts
-/// (TCoreCommitMessage) und den Einstellungen vcs.* zur Datei der Anfrage. Nebenläufig: git bzw. svn läuft im
+/// (TCoreCommitMessage) und atlas.server.commitSplit (Core.CommitSplit.Protocol, #2589) mit dem Laden der Änderungen,
+/// beide mit den Einstellungen vcs.* zur Datei der Anfrage. Nebenläufig: git bzw. svn läuft im
 /// Arbeitsthread, der Editor wartet nicht.</remarks>
 unit Shell.Composition.CommitCommands;
 
@@ -9,6 +10,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
+  Core.CommitSplit.Source,
   Lsp.Commands,
   Lsp.CommitMessage,
   Shell.Composition.Settings;
@@ -25,6 +27,10 @@ type
     /// </summary>
     class function Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
       out ASuggestion: TLspCommitSuggestion): Boolean; static;
+    /// <summary>Änderungen der Arbeitskopie zu AFileName für die Aufteilung in Commits (#2589). False mit dem Grund
+    /// in AError ohne Arbeitskopie, bei Konflikten oder wenn git bzw. svn fehlt oder scheitert.</summary>
+    class function LoadSplit(const ASettings: TServerSettings; const AFileName: string;
+      out AState: TCommitSplitState; out AError: string): Boolean; static;
   end;
 
 implementation
@@ -35,6 +41,7 @@ uses
   System.JSON,
   Atlas.Common.Compiler.Contract,
   Core.CommitMessage,
+  Core.CommitSplit.Protocol,
   Core.VersionControlChanges,
   Shell.Composition.Platform;
 
@@ -59,12 +66,38 @@ begin
     end;
 end;
 
+/// <summary>Laden für die Aufteilung mit den Einstellungen aus ASettings.</summary>
+function SplitLoadOf(ASettings: TShellSettings): TCommitSplitLoad;
+begin
+  Result :=
+    function(const AFileName: string; out AState: TCommitSplitState; out AError: string): Boolean
+    begin
+      Result := TShellCommitCommands.LoadSplit(ASettings.SettingsFor(AFileName), AFileName, AState, AError);
+    end;
+end;
+
+/// <summary>Meldet atlas.server.commitSplit an ACommands an; die Anmeldung hält AProtocol.</summary>
+procedure AttachSplit(ACommands: TLspCommands; const AProtocol: ICommitSplitProtocol);
+var
+  mProtocol: ICommitSplitProtocol;
+begin
+  mProtocol := AProtocol;
+  ACommands.RegisterConcurrent(TCommitSplitProtocol.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mProtocol.Execute(AArguments);
+    end);
+end;
+
 { TShellCommitCommands }
 
 class procedure TShellCommitCommands.Attach(ACommands: TLspCommands; ASettings: TShellSettings);
 var
   mSource: TLspCommitMessageSource;
+  mSplit: ICommitSplitProtocol;
 begin
+  mSplit := TCommitSplitProtocol.Create(SplitLoadOf(ASettings));
+  AttachSplit(ACommands, mSplit);
   mSource := SourceOf(ASettings);
   ACommands.RegisterConcurrent(TLspCommitMessage.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
@@ -91,6 +124,29 @@ begin
     on E: ECompilerError do
     begin
       ASuggestion.Error := E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+class function TShellCommitCommands.LoadSplit(const ASettings: TServerSettings; const AFileName: string;
+  out AState: TCommitSplitState; out AError: string): Boolean;
+begin
+  AState := Default(TCommitSplitState);
+  AError := '';
+  try
+    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName));
+    Result := True;
+  except
+    on E: EVcsChanges do
+    begin
+      AError := E.Message;
+      Result := False;
+    end;
+    // git bzw. svn lässt sich nicht starten.
+    on E: ECompilerError do
+    begin
+      AError := E.Message;
       Result := False;
     end;
   end;

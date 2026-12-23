@@ -45,7 +45,8 @@ type
     SettingsProblemsList, SettingsPairColorsLight, SettingsPairColorsDark, SettingsPairColorsReset,
     SettingsPairColorsHint, SettingsAfterSaveNone, SettingsAfterSaveCheck, SettingsAfterSaveCompile,
     SettingsMethodToggle, SettingsMethodToggleUp, SettingsDiagnosticMode, SettingsSetupChecklist,
-    SettingsKeyOverview, SettingsKeyStartupCheck, SettingsShortcutTips, SettingsShortcutTipsScope,
+    SettingsKeyOverview, SettingsKeyStartupCheck, SettingsAssignIdeCommands, SettingsShortcutTips,
+    SettingsShortcutTipsScope,
     SettingsShortcutTipsAtlas, SettingsShortcutTipsAll, SettingsMetricsAll, SettingsMetricsReport, SettingsTodoList,
     SettingsGenerateMenu, SettingsGenerateMenuGroups, SettingsGenerateMenuHidden, SettingsGenerateMenuRecentFirst,
     SettingsGenerateMenuShowCommandNames, SettingsTeamFile, SettingsTeamFileHint, SettingsTeamFileOpen,
@@ -111,13 +112,15 @@ type
     SettingsTabColors, SettingsTabInsert, SettingsTabCommands, SettingsTabStartup, SettingsTabUndo,
     SettingsTabUnitSearch, SettingsTabTeamFile, SettingsTransferTitle, SettingsTabRules, OutlineSortSource,
     OutlineSortAlphabetical, OutlineSortCalls, SettingsOutlineInherited, SettingsOutlineDragMembers,
+    SettingsOutlineChangeMarks,
     SettingsOutlineStructureView, StructureViewReplace, StructureViewFallback, StructureViewOff,
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
     SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsDiagnosticsStabilityLog,
     SettingsDiagnosticsStabilityDays, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
-    SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto);
+    SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto, SettingsDiagnosticsHangGuard,
+    SettingsDiagnosticsHangGuardMs, SettingsDiagnosticsHandleWarn);
 
   TAtlasSettingsStrings = class
   public
@@ -301,6 +304,7 @@ const
      'Einrichtung: Prüfliste beim Start zeigen, solange nicht alles grün ist',
      'Menüeintrag und Befehl „Tastenkürzel-Übersicht“',
      'Beim Start die Atlas-Tasten prüfen und Konflikte in der Meldungsansicht melden',
+     'Tasten für Befehle der IDE zuweisen (Fenster „Atlas – Tastenkürzel“)',
      'Tastenkürzel-Tipps zeigen (nach Aufruf per Maus)',
      'Tipps für:',
      'Nur Atlas-Befehle',
@@ -566,6 +570,7 @@ const
      'Aufrufe',
      'Geerbte Mitglieder in der Gliederung zeigen',
      'Mitglieder in der Gliederung durch Ziehen umordnen',
+     'Geänderte Mitglieder in der Gliederung kennzeichnen',
      'Atlas-Gliederung in der Strukturansicht',
      'Ersetzen',
      'Wenn leer',
@@ -585,7 +590,10 @@ const
      'Offene Dateien je Branch merken:',
      'Aus',
      'Nach einem Wechsel fragen',
-     'Immer wiederherstellen'),
+     'Immer wiederherstellen',
+     'Funktionen nach wiederholten Hängern erst bremsen, dann abschalten',
+     'Hänger zählen für die Sicherung ab (ms):',
+     'Warnen, wenn Handles diesen Anteil der Grenze erreichen (%, 0 = nie):'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -751,6 +759,7 @@ const
      'Setup: show the checklist at startup until everything is green',
      'Menu item and command "Keyboard shortcuts"',
      'Check the Atlas keys at startup and report conflicts in the Messages view',
+     'Assign keys to IDE commands (window “Atlas – Keyboard shortcuts”)',
      'Show keyboard shortcut tips (after using the mouse)',
      'Tips for:',
      'Atlas commands only',
@@ -1016,6 +1025,7 @@ const
      'Calls',
      'Show inherited members in the outline',
      'Reorder members in the outline by dragging',
+     'Mark changed members in the outline',
      'Atlas outline in the Structure view',
      'Replace',
      'When empty',
@@ -1035,7 +1045,10 @@ const
      'Remember open files per branch:',
      'Off',
      'Ask after a switch',
-     'Always restore'));
+     'Always restore',
+     'Slow features down after repeated hangs, then switch them off',
+     'Hangs count for the guard from (ms):',
+     'Warn when handles reach this share of the limit (%, 0 = never):'));
 
 { TAtlasSettingsStrings }
 

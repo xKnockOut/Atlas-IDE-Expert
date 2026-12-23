@@ -42,6 +42,10 @@ type
     procedure UsedNoticeIsReturnedUntilCleared;
     [Test]
     procedure RegisteredIsEmptyWithoutRegistry;
+    /// <summary>„Bekannte Fehler neu“ erreicht jede angemeldete Ansicht; ohne Registry geschieht nichts (#2437).
+    /// </summary>
+    [Test]
+    procedure KnownErrorsChangedReachesViews;
   end;
 
 implementation
@@ -49,6 +53,9 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Base.Foundation.KnownErrors,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
@@ -72,6 +79,128 @@ type
     procedure CloseNotice;
     function Minimized: Boolean;
   end;
+
+  /// <summary>Zählt die Meldungen „Bekannte Fehler neu“.</summary>
+  TCountingKnownErrors = class(TInterfacedObject, IAtlasKnownErrorsView)
+  strict private
+    /// <summary>So oft gemeldet.</summary>
+    FChanges: Integer;
+  public
+    /// <inheritdoc/>
+    procedure KnownErrorsChanged;
+    /// <summary>So oft gemeldet.</summary>
+    property Changes: Integer read FChanges;
+  end;
+
+  /// <summary>Registry, die nur unter einer IID etwas bereitstellt; Module gibt es keine.</summary>
+  TFixedRegistry = class(TInterfacedObject, IAtlasModuleRegistry)
+  strict private
+    /// <summary>IID der Objekte.</summary>
+    FIID: TGUID;
+    /// <summary>Bereitgestellte Objekte.</summary>
+    FObjects: TArray<IInterface>;
+  public
+    /// <summary>Stellt AObjects unter AIID bereit.</summary>
+    constructor Create(const AIID: TGUID; const AObjects: TArray<IInterface>);
+    /// <inheritdoc/>
+    function RegisterModule(const AModule: IAtlasModule): IAtlasModuleScope;
+    /// <inheritdoc/>
+    function UnregisterModule(const AModuleId: string): TArray<string>;
+    /// <inheritdoc/>
+    function Modules: TArray<IAtlasModule>;
+    /// <inheritdoc/>
+    function FindModule(const AModuleId: string; out AModule: IAtlasModule): Boolean;
+    /// <inheritdoc/>
+    function Known: TArray<TAtlasKnownModule>;
+    /// <inheritdoc/>
+    function ForgetModule(const AModuleId: string): Boolean;
+    /// <inheritdoc/>
+    function IsModuleHandle(AHandle: NativeUInt): Boolean;
+    /// <inheritdoc/>
+    function Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+    /// <inheritdoc/>
+    function FindAll(const AIID: TGUID): TArray<IInterface>;
+    /// <inheritdoc/>
+    function Provisions(const AIID: TGUID): TArray<TAtlasProvided>;
+    /// <inheritdoc/>
+    function Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
+  end;
+
+{ TCountingKnownErrors }
+
+procedure TCountingKnownErrors.KnownErrorsChanged;
+begin
+  Inc(FChanges);
+end;
+
+{ TFixedRegistry }
+
+constructor TFixedRegistry.Create(const AIID: TGUID; const AObjects: TArray<IInterface>);
+begin
+  inherited Create;
+  FIID := AIID;
+  FObjects := AObjects;
+end;
+
+function TFixedRegistry.RegisterModule(const AModule: IAtlasModule): IAtlasModuleScope;
+begin
+  Result := nil;
+end;
+
+function TFixedRegistry.UnregisterModule(const AModuleId: string): TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TFixedRegistry.Modules: TArray<IAtlasModule>;
+begin
+  Result := nil;
+end;
+
+function TFixedRegistry.FindModule(const AModuleId: string; out AModule: IAtlasModule): Boolean;
+begin
+  AModule := nil;
+  Result := False;
+end;
+
+function TFixedRegistry.Known: TArray<TAtlasKnownModule>;
+begin
+  Result := nil;
+end;
+
+function TFixedRegistry.ForgetModule(const AModuleId: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TFixedRegistry.IsModuleHandle(AHandle: NativeUInt): Boolean;
+begin
+  Result := False;
+end;
+
+function TFixedRegistry.Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+begin
+  Result := nil;
+end;
+
+function TFixedRegistry.FindAll(const AIID: TGUID): TArray<IInterface>;
+begin
+  Result := nil;
+  if IsEqualGUID(AIID, FIID) then
+  begin
+    Result := FObjects;
+  end;
+end;
+
+function TFixedRegistry.Provisions(const AIID: TGUID): TArray<TAtlasProvided>;
+begin
+  Result := nil;
+end;
+
+function TFixedRegistry.Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
+begin
+  Result := nil;
+end;
 
 { TCountingNotice }
 
@@ -147,9 +276,10 @@ var
   mComment: string;
 begin
   mIndex := 5;
-  Assert.IsTrue(TAtlasTimeDecision.Later =
+  Assert.AreEqual<TAtlasTimeDecision>(TAtlasTimeDecision.Later,
     TAtlasTrackerViews.Time.Book(Default(TAtlasTimeRequest), nil, nil, mItem));
-  Assert.IsTrue(TAtlasTimeListAction.Close = TAtlasTrackerViews.Time.ChooseOpen(nil, mIndex));
+  Assert.AreEqual<TAtlasTimeListAction>(TAtlasTimeListAction.Close,
+    TAtlasTrackerViews.Time.ChooseOpen(nil, mIndex));
   Assert.AreEqual(-1, mIndex);
   mEntry := 5;
   mComment := 'x';
@@ -175,9 +305,9 @@ begin
   mOther := 'z';
   Assert.IsFalse(TAtlasTrackerViews.Links.LinkIssue('ATL-1', 'YouTrack', mKind, mOther));
   Assert.AreEqual('', mOther);
-  Assert.IsTrue(TAtlasBlockedChoice.Cancel = TAtlasTrackerViews.Links.AskBlocked(nil));
+  Assert.AreEqual<TAtlasBlockedChoice>(TAtlasBlockedChoice.Cancel, TAtlasTrackerViews.Links.AskBlocked(nil));
   mDontAsk := True;
-  Assert.IsTrue(TAtlasSprintAnswer.Cancel =
+  Assert.AreEqual<TAtlasSprintAnswer>(TAtlasSprintAnswer.Cancel,
     TAtlasTrackerViews.Links.AskSprint('ATL-1', 'Titel', Default(TAtlasTrackerSprintRef), mDontAsk));
   Assert.IsFalse(mDontAsk);
 end;
@@ -204,7 +334,7 @@ var
 begin
   mStartNow := True;
   Assert.IsFalse(TAtlasTrackerViews.NewIssue.Execute(Default(TAtlasNewIssueSetup), nil, nil, mResult, mStartNow));
-  Assert.IsTrue(TAtlasNewIssueOutcome.NotConfigured = mResult.Outcome);
+  Assert.AreEqual<TAtlasNewIssueOutcome>(TAtlasNewIssueOutcome.NotConfigured, mResult.Outcome);
   Assert.IsFalse(mStartNow);
 end;
 
@@ -260,6 +390,34 @@ end;
 procedure TAtlasTrackerViewsTests.RegisteredIsEmptyWithoutRegistry;
 begin
   Assert.AreEqual(0, Integer(Length(TAtlasTrackerViews.Registered(IInterface))));
+end;
+
+procedure TAtlasTrackerViewsTests.KnownErrorsChangedReachesViews;
+var
+  mWindows: TAtlasTrackerWindows;
+  mRegistry: IAtlasModuleRegistry;
+  mFirst, mSecond: TCountingKnownErrors;
+  mFirstView, mSecondView: IAtlasKnownErrorsView;
+begin
+  mFirst := TCountingKnownErrors.Create;
+  mFirstView := mFirst;
+  mSecond := TCountingKnownErrors.Create;
+  mSecondView := mSecond;
+  TAtlasTrackerViews.KnownErrorsChanged;
+  mRegistry := TFixedRegistry.Create(IAtlasKnownErrorsView, TArray<IInterface>.Create(mFirstView, mSecondView));
+  mWindows := Default(TAtlasTrackerWindows);
+  mWindows.Services.Registry :=
+    function: IAtlasModuleRegistry
+    begin
+      Result := mRegistry;
+    end;
+  TAtlasTrackerViews.Use(mWindows);
+  TAtlasTrackerViews.KnownErrorsChanged;
+  Assert.AreEqual(1, mFirst.Changes);
+  Assert.AreEqual(1, mSecond.Changes);
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  mWindows := Default(TAtlasTrackerWindows);
+  mRegistry := nil;
 end;
 
 initialization

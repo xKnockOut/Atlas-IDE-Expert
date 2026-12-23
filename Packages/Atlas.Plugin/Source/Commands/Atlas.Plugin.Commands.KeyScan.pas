@@ -81,7 +81,8 @@ type
     /// Taste hat.</summary>
     class procedure MarkAtlasBinding(AItems: TList<TAtlasKeyItem>; AKey: Word); static;
     /// <summary>Belegung der IDE auf AKey: vorhandene IDE-Zeile wirksam, Ergebnis False. True, wenn es keine gibt
-    /// und die Taste auch Atlas oder einer Erweiterung gehört: Dann braucht die Belegung eine neue Zeile.</summary>
+    /// und die Taste auch Atlas oder einer Erweiterung gehört oder Atlas sie einem Befehl der IDE gegeben hat
+    /// (Custom): Dann braucht die Belegung eine neue Zeile.</summary>
     class function MarkIdeBinding(AItems: TList<TAtlasKeyItem>; AKey: Word): Boolean; static;
     /// <summary>Befehl, unter dem die Zählung einer Zeile steht (#600); '' ohne (Fenster-Tasten, fremde
     /// Tastaturbelegungen).</summary>
@@ -437,7 +438,7 @@ begin
     begin
       mFound := mIndex;
     end;
-    mShared := mShared or (AItems[mIndex].Origin <> TAtlasKeyOrigin.Ide);
+    mShared := mShared or AItems[mIndex].Custom or (AItems[mIndex].Origin <> TAtlasKeyOrigin.Ide);
   end;
   Result := (mFound < 0) and mShared;
   if mFound >= 0 then

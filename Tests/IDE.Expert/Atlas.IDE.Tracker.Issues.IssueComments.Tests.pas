@@ -73,9 +73,9 @@ implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Views;
 
 type
@@ -107,55 +107,6 @@ type
     procedure SaveDraft(const AText: string);
     /// <summary>Vergisst den Entwurf.</summary>
     procedure DeleteDraft;
-  end;
-
-  /// <summary>Inhalt des Fensters: merkt sich Schalter und Entwürfe.</summary>
-  TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
-  private
-    FFlags: TAtlasIssueFlags;
-    FEvents: TAtlasIssueViewEvents;
-    /// <summary>Gebundene Hilfe; nil ohne.</summary>
-    FAssist: IAtlasCommentAssist;
-  public
-    /// <summary>Texte aus AddCommentDraft, mit „|“ getrennt.</summary>
-    Drafts: string;
-    /// <summary>Text im Kommentarfeld.</summary>
-    Memo: string;
-    procedure ShowEmpty;
-    procedure ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-      ACommentsOff: Boolean);
-    procedure SetAnchor(AAnchor: TDateTime);
-    procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    procedure ShowNotice(const AText: string);
-    function SetImage(const AUrl: string; const AData: TBytes): Boolean;
-    procedure SetHistory(ACanBack, ACanForward: Boolean);
-    procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
-    procedure CommentDone(const AError: string);
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
-    procedure AddCommentDraft(const ADraft: string);
-    procedure ReplaceDescription(const AText: string);
-    function Parts: TAtlasIssueViewParts;
-    procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-    procedure SetRules(const ARules: IAtlasIssueViewRules);
-    function StatusText: string;
-    function ActiveTab: TAtlasIssueTab;
-    procedure SelectTab(ATab: TAtlasIssueTab);
-    function GetState: TAtlasIssueViewState;
-    function GetFlags: TAtlasIssueFlags;
-    function GetEvents: TAtlasIssueViewEvents;
-    procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
-  end;
-
-  /// <summary>Offenes Fenster „Atlas-Issue“ mit festem Inhalt.</summary>
-  TFakeIssueWindow = class(TInterfacedObject, IAtlasIssueWindow)
-  private
-    FView: IAtlasIssueView;
-  public
-    constructor Create(const AView: IAtlasIssueView);
-    procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
-    procedure Release;
-    function Show: IAtlasIssueView;
-    function Existing: IAtlasIssueView;
   end;
 
 { TFakeCommentAssist }
@@ -213,172 +164,6 @@ begin
   FDrafts.Remove(FKey);
 end;
 
-{ TFakeIssueView }
-
-procedure TFakeIssueView.ShowEmpty;
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-procedure TFakeIssueView.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-  ACommentsOff: Boolean);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-procedure TFakeIssueView.SetAnchor(AAnchor: TDateTime);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-procedure TFakeIssueView.ShowError(const AText: string; AFix: TAtlasIssueFix);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-procedure TFakeIssueView.ShowNotice(const AText: string);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-function TFakeIssueView.SetImage(const AUrl: string; const AData: TBytes): Boolean;
-begin
-  Result := False;
-end;
-
-procedure TFakeIssueView.SetHistory(ACanBack, ACanForward: Boolean);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-procedure TFakeIssueView.ShowSummary(const AShown: TAtlasIssueSummaryShown);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-procedure TFakeIssueView.CommentDone(const AError: string);
-begin
-  SetFlag(TAtlasIssueFlag.CommentSending, False);
-end;
-
-procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist);
-var
-  mText: string;
-  mSaved: TDateTime;
-begin
-  // Wie das Fenster: Lösen speichert den getippten Text und leert das Feld, Binden setzt den Entwurf ein.
-  if FAssist <> nil then
-  begin
-    if Memo <> '' then
-    begin
-      FAssist.SaveDraft(Memo);
-    end;
-    Memo := '';
-  end;
-  FAssist := AAssist;
-  if (FAssist <> nil) and FAssist.LoadDraft(mText, mSaved) then
-  begin
-    Memo := mText;
-  end;
-end;
-
-procedure TFakeIssueView.AddCommentDraft(const ADraft: string);
-begin
-  Drafts := Drafts + ADraft + '|';
-  Memo := Memo + ADraft;
-end;
-
-procedure TFakeIssueView.ReplaceDescription(const AText: string);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-function TFakeIssueView.Parts: TAtlasIssueViewParts;
-begin
-  // ohne Bedeutung für das Kommentarfeld
-  Result := Default(TAtlasIssueViewParts);
-end;
-
-procedure TFakeIssueView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-begin
-  if AValue then
-  begin
-    Include(FFlags, AFlag);
-  end
-  else
-  begin
-    Exclude(FFlags, AFlag);
-  end;
-end;
-
-procedure TFakeIssueView.SetRules(const ARules: IAtlasIssueViewRules);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-function TFakeIssueView.StatusText: string;
-begin
-  Result := '';
-end;
-
-function TFakeIssueView.ActiveTab: TAtlasIssueTab;
-begin
-  Result := TAtlasIssueTab.Details;
-end;
-
-procedure TFakeIssueView.SelectTab(ATab: TAtlasIssueTab);
-begin
-  // ohne Bedeutung für das Kommentarfeld
-end;
-
-function TFakeIssueView.GetState: TAtlasIssueViewState;
-begin
-  Result := Default(TAtlasIssueViewState);
-end;
-
-function TFakeIssueView.GetFlags: TAtlasIssueFlags;
-begin
-  Result := FFlags;
-end;
-
-function TFakeIssueView.GetEvents: TAtlasIssueViewEvents;
-begin
-  Result := FEvents;
-end;
-
-procedure TFakeIssueView.SetEvents(const AEvents: TAtlasIssueViewEvents);
-begin
-  FEvents := AEvents;
-end;
-
-{ TFakeIssueWindow }
-
-constructor TFakeIssueWindow.Create(const AView: IAtlasIssueView);
-begin
-  inherited Create;
-  FView := AView;
-end;
-
-procedure TFakeIssueWindow.Prepare(const AOnView: TProc<IAtlasIssueView>);
-begin
-  // Der Inhalt steht fest.
-end;
-
-procedure TFakeIssueWindow.Release;
-begin
-  // Der Inhalt steht fest.
-end;
-
-function TFakeIssueWindow.Show: IAtlasIssueView;
-begin
-  Result := FView;
-end;
-
-function TFakeIssueWindow.Existing: IAtlasIssueView;
-begin
-  Result := FView;
-end;
-
 /// <summary>Tracker der Tests.</summary>
 function Target: TAtlasTrackerTarget;
 begin
@@ -391,15 +176,11 @@ end;
 { TAtlasIssueCommentsTests }
 
 procedure TAtlasIssueCommentsTests.Setup;
-var
-  mWindows: TAtlasTrackerWindows;
 begin
   FReported := '';
   FDrafts := TDictionary<string, string>.Create;
   FView := TFakeIssueView.Create;
-  mWindows := Default(TAtlasTrackerWindows);
-  mWindows.Issue := TFakeIssueWindow.Create(FView);
-  TAtlasTrackerViews.Use(mWindows);
+  UseIssueView(FView);
   FOwner := TInterfacedObject.Create;
   FOwnerRef := FOwner;
   FContext := TAtlasIdeIssueContext.Create(FOwner, nil, nil, '');

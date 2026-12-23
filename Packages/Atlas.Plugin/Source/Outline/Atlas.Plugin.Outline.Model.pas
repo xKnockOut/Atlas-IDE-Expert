@@ -9,10 +9,11 @@
 ///   deklariert sind, sind verborgen: Sie gehören zu ihrer Deklaration (Body),
 ///   und der Cursor in ihnen hebt die Deklaration hervor (NodeAt). Lokale
 ///   Routinen und Typen in Rümpfen erscheinen nicht.
-/// - Rows filtert unscharf nach Namen, nach Sichtbarkeit und nach Art und
-///   sortiert in Quelltextreihenfolge oder alphabetisch. Eltern von Treffern
-///   bleiben als Rahmen stehen. Die Ordnung „Aufrufe“ (#2580) baut das
-///   Gliederungsfenster aus diesen Zeilen; hier gilt sie wie Quelltext.
+/// - Rows filtert unscharf nach Namen, nach Sichtbarkeit, nach Art und nach
+///   einer Auswahl von Knoten (#2576) und sortiert in Quelltextreihenfolge oder
+///   alphabetisch. Eltern von Treffern bleiben als Rahmen stehen. Die Ordnung
+///   „Aufrufe“ (#2580) baut das Gliederungsfenster aus diesen Zeilen; hier gilt
+///   sie wie Quelltext.
 /// </remarks>
 unit Atlas.Plugin.Outline.Model;
 
@@ -30,6 +31,9 @@ type
   /// Data: Kopfzeile „Daten“ unter dem Typ Node (#2580); Extra: Zeile ohne eigenen Knoten unter dem Typ Node,
   /// beschrieben vom Eintrag Extra der Gliederung (geerbte Mitglieder, #2581).</summary>
   TAtlasOutlineRowKind = (Node, Reference, Data, Extra);
+  /// <summary>Änderung eines Eintrags gegenüber der Vergleichsbasis (#2576): keine bzw. unbekannt, neu,
+  /// geändert.</summary>
+  TAtlasOutlineChange = (None, Added, Modified);
 {$SCOPEDENUMS OFF}
   /// <summary>Sichtbarkeit, Kategorie und Knoten liegen in Atlas.Plugin.Outline.Contract.</summary>
   TAtlasOutlineVisibility = Atlas.Plugin.Outline.Contract.TAtlasOutlineVisibility;
@@ -47,18 +51,28 @@ type
     Kind: TAtlasOutlineRowKind;
     /// <summary>Bei Kind Extra: Index der beschreibenden Zeile; sonst -1 bzw. 0.</summary>
     Extra: Integer;
+    /// <summary>Punkt vor dem Namen (#2576); None, solange niemand die Änderungen einträgt.</summary>
+    Change: TAtlasOutlineChange;
   end;
 
   TAtlasOutlineFilter = record
     Text: string;
     Visibilities: TAtlasOutlineVisibilities;
     Categories: TAtlasOutlineCategories;
-    /// <summary>Kein Filter: alle Sichtbarkeiten und Arten, kein Text.</summary>
+    /// <summary>Je Knoten: Darf er Treffer sein (#2576)? nil ohne diesen Filter; fehlende Knoten sind keine
+    /// Treffer.</summary>
+    Only: TArray<Boolean>;
+    /// <summary>Kein Filter: alle Sichtbarkeiten und Arten, kein Text, alle Knoten.</summary>
     class function All: TAtlasOutlineFilter; static;
     /// <summary>Sind alle Sichtbarkeiten des Filters gewählt?</summary>
     function AllVisibilities: Boolean;
     /// <summary>Sind alle Arten gewählt?</summary>
     function AllCategories: Boolean;
+    /// <summary>Sucht der Filter bestimmte Einträge (Suchtext, Auswahl von Knoten)? Dann ist die Gliederung ganz
+    /// aufgeklappt und zeigt nur eigene Treffer.</summary>
+    function Narrows: Boolean;
+    /// <summary>Darf der Knoten AIndex nach Only Treffer sein?</summary>
+    function Allows(AIndex: Integer): Boolean;
   end;
 
   TAtlasOutline = class
@@ -134,6 +148,7 @@ begin
   Result.Text := '';
   Result.Visibilities := [Low(TAtlasOutlineVisibility)..High(TAtlasOutlineVisibility)];
   Result.Categories := [Low(TAtlasOutlineCategory)..High(TAtlasOutlineCategory)];
+  Result.Only := nil;
 end;
 
 function TAtlasOutlineFilter.AllVisibilities: Boolean;
@@ -153,6 +168,16 @@ end;
 function TAtlasOutlineFilter.AllCategories: Boolean;
 begin
   Result := Categories = [Low(TAtlasOutlineCategory)..High(TAtlasOutlineCategory)];
+end;
+
+function TAtlasOutlineFilter.Narrows: Boolean;
+begin
+  Result := (Text <> '') or (Only <> nil);
+end;
+
+function TAtlasOutlineFilter.Allows(AIndex: Integer): Boolean;
+begin
+  Result := (Only = nil) or ((AIndex <= High(Only)) and Only[AIndex]);
 end;
 
 { TAtlasOutline }
@@ -584,7 +609,7 @@ begin
   begin
     Exit;
   end;
-  if not (mNode.Category in AFilter.Categories) then
+  if not (mNode.Category in AFilter.Categories) or not AFilter.Allows(AIndex) then
   begin
     Exit;
   end;

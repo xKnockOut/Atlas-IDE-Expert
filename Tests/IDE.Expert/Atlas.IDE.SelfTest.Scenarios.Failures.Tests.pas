@@ -16,6 +16,10 @@ type
     /// <summary>Welche Protokollzeilen als Ausnahme gelten.</summary>
     [Test]
     procedure RecognisesLogExceptions;
+    /// <summary>Eine Ausnahme, die der Selbsttest selbst ausgelöst hat (#4013), zählt nicht als Fehler im
+    /// Protokoll.</summary>
+    [Test]
+    procedure InjectedFaultIsNoLogException;
     /// <summary>Art, Schritt und Text eines Fehlschlags stehen in den Daten.</summary>
     [Test]
     procedure MessageFailureCarriesKindStepAndText;
@@ -55,8 +59,16 @@ begin
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('2026-12-08 10:00:00.000 Atlas 2.4.0 · Fehler in Hover: x'));
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('EAccessViolation at 0x0000'));
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('Unhandled Exception: boom'));
+  Assert.IsTrue(TAtlasScenarioFailures.IsLogException(
+    '2026-12-22 10:00:00.000 Module atlas.notes not unregistered cleanly: Notes: EInvalidOp: x'));
   Assert.IsFalse(TAtlasScenarioFailures.IsLogException('2026-12-08 10:00:00.000 Server started'));
   Assert.IsFalse(TAtlasScenarioFailures.IsLogException(''));
+end;
+
+procedure TAtlasScenarioFailuresTests.InjectedFaultIsNoLogException;
+begin
+  Assert.IsFalse(TAtlasScenarioFailures.IsLogException(
+    '2026-12-22 10:00:00.000 Atlas 2.6.0 · Fehler in Hover: EAtlasInjectedFault: Injected by the self-test: Hover'));
 end;
 
 procedure TAtlasScenarioFailuresTests.MessageFailureCarriesKindStepAndText;
@@ -157,6 +169,21 @@ begin
   mStep.Kind := TAtlasScenarioStepKind.WaitFor;
   mStep.Condition := TestContains('hover.text', 'x');
   Assert.AreEqual('hover.text', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Kind := TAtlasScenarioStepKind.Hold;
+  Assert.AreEqual('hover.text', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Command := 'atlas.notes';
+  mStep.Kind := TAtlasScenarioStepKind.Unload;
+  Assert.AreEqual('unload atlas.notes', TAtlasScenarioFailures.StepText(mStep));
+  mStep.WholePackage := True;
+  Assert.AreEqual('unload package atlas.notes', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Kind := TAtlasScenarioStepKind.Load;
+  Assert.AreEqual('load atlas.notes', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Kind := TAtlasScenarioStepKind.Fault;
+  mStep.Command := 'server.kill';
+  Assert.AreEqual('server.kill', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Command := 'provider.throw';
+  mStep.Fault.Name := 'Hover';
+  Assert.AreEqual('provider.throw Hover', TAtlasScenarioFailures.StepText(mStep));
 end;
 
 procedure TAtlasScenarioFailuresTests.LogExceptionNamesLineAndStep;

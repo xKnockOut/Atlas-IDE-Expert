@@ -1861,6 +1861,18 @@ type
     /// </summary>
     property DiagnosticsStabilityDays: Integer read FGeneralServer.DiagnosticsStabilityDays
       write FGeneralServer.DiagnosticsStabilityDays;
+    /// <summary>Hänger-Sicherung je Funktion (#4009, diagnostics.hangGuard): wiederholte Hänger bremsen den Takt
+    /// der Funktion erst und schalten sie danach ab; Vorgabe an.</summary>
+    property DiagnosticsHangGuard: Boolean read FGeneralServer.DiagnosticsHangGuard
+      write FGeneralServer.DiagnosticsHangGuard;
+    /// <summary>Ab so vielen Millisekunden zählt ein Hänger für die Hänger-Sicherung (#4009,
+    /// diagnostics.hangGuardThresholdMs, 100 bis 10000); Vorgabe 1000.</summary>
+    property DiagnosticsHangGuardThresholdMs: Integer read FGeneralServer.DiagnosticsHangGuardThresholdMs
+      write FGeneralServer.DiagnosticsHangGuardThresholdMs;
+    /// <summary>Hinweis ab diesem Anteil der Grenze für GDI- und USER-Handles in Prozent (#4010,
+    /// diagnostics.handleWarnPercent, 0 bis 100, 0 = kein Hinweis); Vorgabe 80.</summary>
+    property DiagnosticsHandleWarnPercent: Integer read FGeneralServer.DiagnosticsHandleWarnPercent
+      write FGeneralServer.DiagnosticsHandleWarnPercent;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -2137,6 +2149,10 @@ type
     /// </summary>
     property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
       write FEditorNavigation.OutlineDragMembers;
+    /// <summary>Punkt vor neuen und geänderten Einträgen und Filter „Nur geänderte“ (#2576, outline.changeMarks).
+    /// </summary>
+    property OutlineChangeMarks: Boolean read FEditorNavigation.OutlineChangeMarks
+      write FEditorNavigation.OutlineChangeMarks;
     /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
     /// 'fallback' oder 'off'.</summary>
     property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
@@ -3048,6 +3064,12 @@ type
       write FEditingKeys.MultiCursorSequenceKey;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands; TAtlasCommandKeys).</summary>
     property CommandKeys: string read FEditingKeys.CommandKeys write FEditingKeys.CommandKeys;
+    /// <summary>Im Fenster „Atlas – Tastenkürzel“ auch Befehlen der IDE Tasten geben (#3759,
+    /// keys.assignIdeCommands); aus = Atlas nimmt sie zurück, IdeCommandKeys bleibt gespeichert.</summary>
+    property AssignIdeCommands: Boolean read FEditingKeys.AssignIdeCommands write FEditingKeys.AssignIdeCommands;
+    /// <summary>Zusätzliche Tasten der IDE-Befehle (#3759, keys.ideCommands): „Aktionsname=Taste“ durch „;“
+    /// getrennt (TAtlasCommandKeys).</summary>
+    property IdeCommandKeys: string read FEditingKeys.IdeCommandKeys write FEditingKeys.IdeCommandKeys;
     /// <summary>Modul-Schalter debug.enabled (#1454): Debugger; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>
@@ -3287,6 +3309,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     property IssuesPreview: Boolean read FIssueWork.IssuesPreview write FIssueWork.IssuesPreview;
+    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
+    /// keine Abfrage, keine Sperre.</summary>
+    property IssuesRights: Boolean read FIssueWork.IssuesRights write FIssueWork.IssuesRights;
     /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
     property IssuesPreviewIssueLinks: Boolean read FIssueWork.IssuesPreviewIssueLinks
       write FIssueWork.IssuesPreviewIssueLinks;
@@ -3456,6 +3481,16 @@ type
     /// (Registry).</summary>
     property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
       write FVcs.VcsCommitMessageFillDialog;
+    /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
+    /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
+    property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;
+    /// <summary>Fenster „Atlas-Vergleich“ (#2055, vcs.structuredDiff): zwei Stände einer Unit nach Klassen und Methoden
+    /// vergleichen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
+    property VcsStructuredDiff: Boolean read FVcs.VcsStructuredDiff write FVcs.VcsStructuredDiff;
+    /// <summary>„Verschobene ausblenden“ im Fenster „Atlas-Vergleich“ ab Werk an (#2055,
+    /// vcs.structuredDiff.hideMoved). Persönlich (Registry).</summary>
+    property VcsStructuredDiffHideMoved: Boolean read FVcs.VcsStructuredDiffHideMoved
+      write FVcs.VcsStructuredDiffHideMoved;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>
@@ -3663,6 +3698,10 @@ type
     /// MaxIssuesNotifyMinutes.</summary>
     property IssuesNotifyIntervalMinutes: Integer read FIssueWork.IssuesNotifyIntervalMinutes
       write FIssueWork.IssuesNotifyIntervalMinutes;
+    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
+    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
+    property IssuesNotifyHistoryDays: Integer read FIssueWork.IssuesNotifyHistoryDays
+      write FIssueWork.IssuesNotifyHistoryDays;
     /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
     /// (Vorgabe) oder IssuesNotifyWatched.</summary>
     property IssuesNotifyScope: string read FIssueWork.IssuesNotifyScope write FIssueWork.IssuesNotifyScope;

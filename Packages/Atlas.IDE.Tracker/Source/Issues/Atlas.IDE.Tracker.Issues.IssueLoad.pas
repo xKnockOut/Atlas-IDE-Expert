@@ -11,7 +11,8 @@
 ///   TAtlasMainThread.
 /// - Zeigt Baum oder Liste der Verknüpfungen (#1279), Knöpfe nur, wenn der
 ///   Anbieter schreiben kann; Meldungen der Checklisten (#1273) und
-///   Verknüpfungen über dem frischen Stand.
+///   Verknüpfungen über dem frischen Stand. Sperren mangels Recht (#2437) vor
+///   dem Inhalt, damit er gleich gesperrt entsteht.
 /// - Die Felder (#2434) werden nach dem Issue gelesen. Solange im Fenster noch
 ///   der Text des vorigen Issues steht, fehlt die Feldleiste. Nach einer
 ///   Änderung lädt das Issue neu (FieldWritten), nach einem Projektwechsel
@@ -213,8 +214,11 @@ begin
     FHooks.CanStart(mContext.Current.Target));
   AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
+  FParts.Locks.Apply(AView, ADetails);
   AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
+  // Erst jetzt ist bekannt, wer das Issue angelegt hat; davon hängen die Rechte an den Feldern ab.
+  FParts.Fields.UpdateLocks;
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
   FParts.Summary.Shown(AView, ADetails);
   // Marken der Tests (#2644) unter der Beschreibung, sobald sie steht.
@@ -432,6 +436,8 @@ begin
   FParts.Media.Cancel;
   AGeneration := mContext.Select(AEntry);
   FParts.Comments.UpdateWrite;
+  // Kommentar und Anhang gehen ab jetzt an das neue Issue, auch wenn noch das alte zu sehen ist.
+  FParts.Locks.Update;
   FParts.Development.Select(AEntry.Target, AEntry.Key);
   FParts.History.Select(AEntry.Target, AEntry.Key);
   // Bis zum neuen Text (ShowOn) stünde die Feldleiste neben dem des vorigen Issues.

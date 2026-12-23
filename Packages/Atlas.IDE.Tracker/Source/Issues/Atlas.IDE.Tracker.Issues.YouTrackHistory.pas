@@ -37,6 +37,14 @@ type
       out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult; static;
   end;
 
+  /// <summary>Verlauf als Teil des Anbieters, der auch die Referenzen zählt.</summary>
+  TAtlasYouTrackHistoryPart = class(TAggregatedObject, IAtlasTrackerHistory)
+  public
+    /// <inheritdoc/>
+    function ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
+      out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+  end;
+
 implementation
 
 uses
@@ -293,6 +301,14 @@ begin
   begin
     Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');
   end;
+end;
+
+{ TAtlasYouTrackHistoryPart }
+
+function TAtlasYouTrackHistoryPart.ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
+  out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackHistory.Read(ACall, AKey, ACursor, APage);
 end;
 
 end.

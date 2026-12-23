@@ -3,7 +3,8 @@
 /// <remarks>
 /// Stabilitätsbuch (#4016), Teil der IDE ohne VCL und Windows. Die Quellen meldet die Kompositionswurzel: Absturz einer
 /// früheren Sitzung (abgesicherter Start, #722), Hänger (Einfrier-Wächter, #501), Abschaltung einer Funktion
-/// (Sicherung, #493), Absturz des Servers und interne Compilerfehler.
+/// (Sicherung, #493), Bremsung einer Funktion (Hänger-Sicherung, #4009), Absturz des Servers und interne
+/// Compilerfehler.
 /// - Kein Ereignis wartet auf die Datei: TStabilityBook.Append wartet bis zu zwei Sekunden, wenn eine andere IDE gerade
 ///   schreibt. Jede Meldung kommt darum in eine Warteschlange, die ein eigener Thread in ihrer Reihenfolge abarbeitet.
 /// - Die Warteschlange lebt für sich (IStabilityQueue): Wartet der Thread beim Entladen noch auf die Datei, hält er sie
@@ -81,6 +82,8 @@ type
     function NewEvent(AKind: TStabilityKind): TStabilityEvent;
     /// <summary>Schreibt AEvent im Hintergrund.</summary>
     procedure Add(const AEvent: TStabilityEvent);
+    /// <summary>Schreibt ein Ereignis der Art AKind zur Funktion AFeature mit dem Detail AReason.</summary>
+    procedure AddFor(AKind: TStabilityKind; const AFeature, AReason: string);
   public
     /// <summary>Rekorder für AHost; zunächst abgeschaltet.</summary>
     constructor Create(const AHost: TAtlasStabilityHost);
@@ -94,6 +97,8 @@ type
     procedure Hang(ADurationMs: Int64; AThresholdMs: Integer; const AFeature, AFrame: string);
     /// <summary>Die Sicherung hat AFeature abgeschaltet; AReason = Klasse der Ausnahme, nie ihre Meldung.</summary>
     procedure Trip(const AFeature, AReason: string);
+    /// <summary>Die Hänger-Sicherung (#4009) hat AFeature gebremst; AReason = Hänger und Takt.</summary>
+    procedure Brake(const AFeature, AReason: string);
     /// <summary>Der Server endete von selbst; ACause = Ursache aus dem Exit-Code.</summary>
     procedure ServerCrash(const ACause: string);
     /// <summary>Compilerlauf beendet: Enthält AMessages einen internen Compilerfehler, kommt er mit seinen Codes und
@@ -419,14 +424,24 @@ begin
   Add(mEvent);
 end;
 
-procedure TAtlasStabilityRecorder.Trip(const AFeature, AReason: string);
+procedure TAtlasStabilityRecorder.AddFor(AKind: TStabilityKind; const AFeature, AReason: string);
 var
   mEvent: TStabilityEvent;
 begin
-  mEvent := NewEvent(TStabilityKind.Trip);
+  mEvent := NewEvent(AKind);
   mEvent.Feature := AFeature;
   mEvent.Detail := AReason;
   Add(mEvent);
+end;
+
+procedure TAtlasStabilityRecorder.Trip(const AFeature, AReason: string);
+begin
+  AddFor(TStabilityKind.Trip, AFeature, AReason);
+end;
+
+procedure TAtlasStabilityRecorder.Brake(const AFeature, AReason: string);
+begin
+  AddFor(TStabilityKind.Brake, AFeature, AReason);
 end;
 
 procedure TAtlasStabilityRecorder.ServerCrash(const ACause: string);

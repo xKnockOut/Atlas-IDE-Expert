@@ -2,6 +2,7 @@
   {
     "idReadable": "ATL-123",
     "numberInProject": 123,
+    "reporter": {"login": "anna", "$type": "User"},
     "summary": "Tracker im Plugin anbinden",
     "updated": 1796026500000,
     "customFields": [
