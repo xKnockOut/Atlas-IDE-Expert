@@ -1,13 +1,14 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IssueComments.Tests;
 
 // Weitergegebene Notizen im Kommentarfeld von „Atlas-Issue“ (#3336): wann der Entwurf ins Feld kommt und wann die Notiz
-// als gesendet gilt. Dazu, wer den Kommentar sieht (#2436): die Auswahl je Tracker-Projekt. Fenster und Tracker sind
-// Ersatz im Speicher.
+// als gesendet gilt. Getippter Text nach einem Projektwechsel (#2434). Dazu, wer den Kommentar sieht (#2436): die
+// Auswahl je Tracker-Projekt. Fenster und Tracker sind Ersatz im Speicher.
 
 interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueComments,
@@ -32,11 +33,17 @@ type
     FSent: TAtlasTrackerSendDone;
     /// <summary>Gemeldete Notizen, mit „|“ getrennt.</summary>
     FReported: string;
+    /// <summary>Gespeicherte Entwürfe je Kennung.</summary>
+    FDrafts: TDictionary<string, string>;
     function Hooks: TAtlasIssueCommentHooks;
     /// <summary>Zeigt das Issue AKey.</summary>
     procedure ShowIssue(const AKey: string);
     /// <summary>Gibt die Notiz ADraft an AKey weiter; meldet sie sich, steht ADraft in FReported.</summary>
     procedure HandOver(const AKey, ADraft: string);
+    /// <summary>Ab jetzt speichert das Kommentarfeld Entwürfe in FDrafts.</summary>
+    procedure UseAssist;
+    /// <summary>Das gezeigte Issue AKey heißt jetzt ANewKey und wird so gezeigt.</summary>
+    procedure MoveIssue(const AKey, ANewKey: string);
     /// <summary>Texte, die ins Kommentarfeld kamen, mit „|“ getrennt.</summary>
     function Drafts: string;
   public
@@ -57,6 +64,14 @@ type
     /// das Neuladen das Feld sofort nachführt.</summary>
     [Test]
     procedure DraftDuringSendingIsKept;
+    /// <summary>Ein Projektwechsel ändert die Kennung: Getippter Text und weitergegebene Notizen gehören danach zur
+    /// neuen, unter der alten bleibt kein Entwurf.</summary>
+    [Test]
+    procedure MovedIssueKeepsTypedText;
+    /// <summary>Ohne Kommentar-Editor (issues.commentEditor aus) gibt es keinen Entwurf; der Text bleibt im
+    /// Feld.</summary>
+    [Test]
+    procedure MovedIssueWithoutAssist;
   end;
 
   /// <summary>Wer den Kommentar aus dem Fenster „Atlas-Issue“ sieht (#2436).</summary>
@@ -152,6 +167,12 @@ type
     /// <summary>Ohne Kommentar-Editor bleibt der Text beim Wechsel des Issues stehen und mit ihm seine Wahl.</summary>
     [Test]
     procedure KeptChoiceFollowsPlainText;
+    /// <summary>Das Issue wechselt das Projekt (#2434): Text nur für eine Gruppe bleibt für sie, bis er gesendet ist;
+    /// ohne Text gilt die Auswahl des neuen Projekts.</summary>
+    [Test]
+    [TestCase('mit Editor', 'True')]
+    [TestCase('ohne Editor', 'False')]
+    procedure MovedTextKeepsItsGroup(AEditor: Boolean);
     /// <summary>Nach dem Wiederöffnen neu gewählt: Diese Wahl gilt wie jede andere auch nach dem Senden.</summary>
     [Test]
     procedure NewChoiceForKeptTextStays;
@@ -177,6 +198,92 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Views;
 
+type
+  /// <summary>Hilfe des Kommentarfelds: nur die Entwürfe, je Kennung im Speicher.</summary>
+  TFakeCommentAssist = class(TInterfacedObject, IAtlasCommentAssist)
+  private
+    /// <summary>Entwürfe der Testklasse.</summary>
+    FDrafts: TDictionary<string, string>;
+    /// <summary>Kennung, zu der die Hilfe gehört.</summary>
+    FKey: string;
+  public
+    /// <summary>Hilfe zum Issue AKey über den Entwürfen ADrafts.</summary>
+    constructor Create(ADrafts: TDictionary<string, string>; const AKey: string);
+    /// <summary>Ohne Bedeutung.</summary>
+    function Target: TAtlasTrackerTarget;
+    /// <summary>Keine Textbausteine.</summary>
+    function Snippets: TArray<TAtlasCommentSnippet>;
+    /// <summary>Ohne Antwort.</summary>
+    procedure FindUsers(const AText: string; const ADone: TAtlasCommentUsersDone);
+    /// <summary>Ohne Antwort.</summary>
+    procedure FindIssues(const AQuery: TAtlasIssueSearchQuery; const ADone: TAtlasCommentIssuesDone);
+    /// <summary>Ohne Antwort.</summary>
+    procedure Values(const ADone: TAtlasCommentValuesDone);
+    /// <summary>Nichts läuft.</summary>
+    procedure Cancel;
+    /// <summary>Entwurf zur Kennung.</summary>
+    function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
+    /// <summary>Merkt den Entwurf.</summary>
+    procedure SaveDraft(const AText: string);
+    /// <summary>Vergisst den Entwurf.</summary>
+    procedure DeleteDraft;
+  end;
+
+{ TFakeCommentAssist }
+
+constructor TFakeCommentAssist.Create(ADrafts: TDictionary<string, string>; const AKey: string);
+begin
+  inherited Create;
+  FDrafts := ADrafts;
+  FKey := AKey;
+end;
+
+function TFakeCommentAssist.Target: TAtlasTrackerTarget;
+begin
+  Result := Default(TAtlasTrackerTarget);
+end;
+
+function TFakeCommentAssist.Snippets: TArray<TAtlasCommentSnippet>;
+begin
+  Result := nil;
+end;
+
+procedure TFakeCommentAssist.FindUsers(const AText: string; const ADone: TAtlasCommentUsersDone);
+begin
+  // ohne Bedeutung für Entwürfe
+end;
+
+procedure TFakeCommentAssist.FindIssues(const AQuery: TAtlasIssueSearchQuery; const ADone: TAtlasCommentIssuesDone);
+begin
+  // ohne Bedeutung für Entwürfe
+end;
+
+procedure TFakeCommentAssist.Values(const ADone: TAtlasCommentValuesDone);
+begin
+  // ohne Bedeutung für Entwürfe
+end;
+
+procedure TFakeCommentAssist.Cancel;
+begin
+  // ohne Bedeutung für Entwürfe
+end;
+
+function TFakeCommentAssist.LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
+begin
+  ASaved := 0;
+  Result := FDrafts.TryGetValue(FKey, AText);
+end;
+
+procedure TFakeCommentAssist.SaveDraft(const AText: string);
+begin
+  FDrafts.AddOrSetValue(FKey, AText);
+end;
+
+procedure TFakeCommentAssist.DeleteDraft;
+begin
+  FDrafts.Remove(FKey);
+end;
+
 /// <summary>Tracker der Tests.</summary>
 function Target: TAtlasTrackerTarget;
 begin
@@ -191,6 +298,7 @@ end;
 procedure TAtlasIssueCommentsTests.Setup;
 begin
   FReported := '';
+  FDrafts := TDictionary<string, string>.Create;
   FView := TFakeIssueView.Create;
   UseIssueView(FView);
   FOwner := TInterfacedObject.Create;
@@ -216,6 +324,7 @@ begin
   FSent := nil;
   FReported := '';
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  FreeAndNil(FDrafts);
 end;
 
 function TAtlasIssueCommentsTests.Hooks: TAtlasIssueCommentHooks;
@@ -248,6 +357,26 @@ begin
       FReported := FReported + ADraft + '|';
     end);
   FComments.UpdateWrite;
+end;
+
+procedure TAtlasIssueCommentsTests.UseAssist;
+var
+  mHooks: TAtlasIssueCommentHooks;
+begin
+  mHooks := Hooks;
+  mHooks.CommentAssist :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasCommentAssist
+    begin
+      Result := TFakeCommentAssist.Create(FDrafts, AKey);
+    end;
+  FComments.Free;
+  FComments := TAtlasIdeIssueComments.Create(FContext, mHooks, nil);
+end;
+
+procedure TAtlasIssueCommentsTests.MoveIssue(const AKey, ANewKey: string);
+begin
+  FComments.Moved(TAtlasIssueHistoryEntry.Create(Target, AKey), TAtlasIssueHistoryEntry.Create(Target, ANewKey));
+  ShowIssue(ANewKey);
 end;
 
 function TAtlasIssueCommentsTests.Drafts: string;
@@ -306,6 +435,41 @@ begin
   FComments.Send('Summe prüfen');
   FSent(TAtlasTrackerWriteResult.Ok);
   Assert.AreEqual('Rundung prüfen|Summe prüfen|', FReported, 'die zweite ist noch bekannt');
+end;
+
+procedure TAtlasIssueCommentsTests.MovedIssueKeepsTypedText;
+var
+  mView: TFakeIssueView;
+begin
+  UseAssist;
+  mView := FView as TFakeIssueView;
+  ShowIssue('ATL-5');
+  HandOver('ATL-5', 'Rundung prüfen');
+  mView.Memo := mView.Memo + ' und mehr';
+  MoveIssue('ATL-5', 'NEU-7');
+  Assert.AreEqual('Rundung prüfen und mehr', mView.Memo, 'der Text steht wieder im Feld');
+  Assert.IsFalse(FDrafts.ContainsKey('ATL-5'), 'unter der alten Kennung bleibt nichts');
+  FComments.Send('Rundung prüfen');
+  FSent(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, ''));
+  ShowIssue('ATL-6');
+  Assert.AreEqual('', mView.Memo);
+  Assert.AreEqual('Rundung prüfen und mehr', FDrafts['NEU-7']);
+  MoveIssue('ATL-6', 'NEU-8');
+  Assert.IsFalse(FDrafts.ContainsKey('NEU-8'), 'ohne Text kein Entwurf');
+end;
+
+procedure TAtlasIssueCommentsTests.MovedIssueWithoutAssist;
+var
+  mView: TFakeIssueView;
+begin
+  mView := FView as TFakeIssueView;
+  ShowIssue('ATL-5');
+  HandOver('ATL-5', 'Rundung prüfen');
+  MoveIssue('ATL-5', 'NEU-7');
+  Assert.AreEqual('Rundung prüfen', mView.Memo);
+  FComments.Send('Rundung prüfen');
+  FSent(TAtlasTrackerWriteResult.Ok);
+  Assert.AreEqual('Rundung prüfen|', FReported, 'die Notiz gehört zur neuen Kennung');
 end;
 
 { TAtlasIssueAudienceTests }
@@ -504,11 +668,11 @@ begin
   ShowIssue('ATL-1', nil);
   ShowIssue('WEB-1', nil);
   ShowIssue('ATL-1', nil);
-  View.CommentText := 'halb fertig';
+  View.Memo := 'halb fertig';
   FDefault := 'Team B';
   FComments.UpdateWrite;
   Assert.AreEqual('Team B', Choice.Audience.Group.Name, 'gezeigt');
-  Assert.AreEqual('halb fertig', View.CommentText, 'nicht neu gebunden');
+  Assert.AreEqual('halb fertig', View.Memo, 'nicht neu gebunden');
   Assert.AreEqual('Team B', SentFor);
   ShowIssue('WEB-1', nil);
   Assert.AreEqual('Team B', SentFor, 'auch die nicht gezeigte Auswahl');
@@ -546,10 +710,10 @@ begin
   Choice.Select(1);
   ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
   Choice.Select(1);
-  View.CommentText := 'nur für uns';
+  View.Memo := 'nur für uns';
   FComments.WindowClosed;
   FComments.UpdateWrite;
-  Assert.AreEqual('nur für uns', View.CommentText);
+  Assert.AreEqual('nur für uns', View.Memo);
   Assert.AreEqual('Team B', SentFor, 'die Wahl zum Text');
   Assert.IsFalse(Choice.Audience.Limited, 'gesendet: wieder die Vorgabe');
   ShowIssue('WEB-1', nil);
@@ -574,7 +738,7 @@ begin
   UseCommentEditor;
   ShowIssue('ATL-1', nil);
   Choice.Select(0);
-  View.CommentText := 'für alle';
+  View.Memo := 'für alle';
   FComments.WindowClosed;
   Assert.IsFalse(Choice.Audience.Limited, 'der Text steht noch');
   ShowIssue('ATL-7', nil);
@@ -586,11 +750,11 @@ begin
   UseCommentEditor;
   ShowIssue('ATL-1', nil);
   Choice.Select(0);
-  View.CommentText := 'für alle';
+  View.Memo := 'für alle';
   FComments.WindowClosed;
   View.StoredDraft := 'interner Entwurf';
   ShowIssue('ATL-7', nil);
-  Assert.AreEqual('interner Entwurf', View.CommentText);
+  Assert.AreEqual('interner Entwurf', View.Memo);
   Assert.AreEqual('Team A', SentFor);
 end;
 
@@ -599,25 +763,53 @@ begin
   FDefault := '';
   ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
   Choice.Select(1);
-  View.CommentText := 'nur für uns';
+  View.Memo := 'nur für uns';
   FComments.WindowClosed;
   ShowIssue('ATL-7', nil);
-  Assert.AreEqual('nur für uns', View.CommentText);
+  Assert.AreEqual('nur für uns', View.Memo);
   Assert.AreEqual('Team B', SentFor);
+end;
+
+procedure TAtlasIssueAudienceTests.MovedTextKeepsItsGroup(AEditor: Boolean);
+
+  procedure Move(const ANewKey, ADraft: string);
+  begin
+    FComments.Moved(FContext.Current, TAtlasIssueHistoryEntry.Create(FContext.Current.Target, ANewKey));
+    View.StoredDraft := ADraft;
+    ShowIssue(ANewKey, nil);
+  end;
+
+begin
+  if AEditor then
+  begin
+    UseCommentEditor;
+  end;
+  FDefault := '';
+  ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+  Choice.Select(1);
+  View.Memo := 'nur für uns';
+  Move('WEB-1', 'nur für uns');
+  Assert.AreEqual('nur für uns', View.Memo);
+  Assert.AreEqual('Team B', SentFor);
+  Assert.IsFalse(Choice.Audience.Limited, 'gesendet: Vorgabe des neuen Projekts');
+  ShowIssue('ATL-2', nil);
+  Assert.AreEqual('Team B', Choice.Audience.Group.Name, 'die Wahl im alten Projekt bleibt');
+  Move('WEB-2', '');
+  Assert.IsFalse(Choice.Audience.Limited, 'ohne Text');
 end;
 
 procedure TAtlasIssueAudienceTests.NewChoiceForKeptTextStays;
 begin
   FDefault := '';
   ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
-  View.CommentText := 'steht noch';
+  View.Memo := 'steht noch';
   FComments.WindowClosed;
   FComments.UpdateWrite;
   Choice.Select(1);
   Assert.AreEqual('Team B', SentFor);
-  Assert.AreEqual('', View.CommentText);
+  Assert.AreEqual('', View.Memo);
   Assert.AreEqual('Team B', SentFor, 'auch der nächste Kommentar');
-  View.CommentText := 'noch einer';
+  View.Memo := 'noch einer';
   FComments.WindowClosed;
   Assert.AreEqual('Team B', SentFor, 'beim zweiten Schließen wieder die Wahl zum Text');
   Assert.IsFalse(Choice.Audience.Limited);
@@ -626,9 +818,9 @@ end;
 procedure TAtlasIssueAudienceTests.ChoiceAfterKeptOneStays;
 begin
   ShowIssue('ATL-1', nil);
-  View.CommentText := 'steht noch';
+  View.Memo := 'steht noch';
   FComments.WindowClosed;
-  View.CommentText := '';
+  View.Memo := '';
   FComments.UpdateWrite;
   Assert.IsTrue(Choice.Audience.Limited, 'Vorgabe');
   Choice.Select(0);

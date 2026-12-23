@@ -13,6 +13,8 @@
 /// - Weitergegebene Notizen (#3336, AddDraft): Der Entwurf wartet, bis das Feld
 ///   sein Issue zeigt, und meldet sich, wenn ein Kommentar damit gesendet ist
 ///   (TAtlasHandoffJobs).
+/// - Wechselt das Issue mit der Kennung (#2434, anderes Projekt), ziehen Entwurf, weitergegebene Notizen und die
+///   Gruppe, für die der Text gedacht war, mit (Moved).
 /// - Wer sieht den Kommentar? (#2436, Hook Audience): Die Auswahl gilt je Tracker-Projekt und bleibt, bis das Fenster
 ///   geschlossen wird; ohne eigene Wahl folgt sie der Vorgabe des Projekts, auch einer geänderten. Gruppen an den
 ///   gezeigten Kommentaren kommen dazu, auch wenn der Tracker keine nennt.</remarks>
@@ -27,6 +29,7 @@ uses
   Atlas.IDE.Tracker.Issues.HandoffPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice;
 
 type
@@ -76,6 +79,8 @@ type
     FAccessAt: TDateTime;
     /// <summary>Auswahl für das gezeigte Issue; nil, wenn der Tracker keine Sichtbarkeit kennt.</summary>
     function CurrentChoice: IAtlasAudienceChoice;
+    /// <summary>Das Kommentarfeld gilt als ungebunden; Auswahl und Notizen bleiben.</summary>
+    procedure ForgetBinding;
   public
     /// <summary>Kommentare über den Kontext AContext und die Haken AHooks.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueCommentHooks;
@@ -98,6 +103,9 @@ type
     /// <summary>ADraft ins Kommentarfeld von AKey, sobald es das Issue zeigt (#3336); ASent, wenn ein Kommentar damit
     /// gesendet ist.</summary>
     procedure AddDraft(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string; const ASent: TProc);
+    /// <summary>Das gezeigte Issue ABefore heißt jetzt AAfter (Projektwechsel): Sein ungesendeter Text und die
+    /// weitergegebenen Notizen ziehen um; ins Feld kommt der Text mit dem nächsten UpdateWrite.</summary>
+    procedure Moved(const ABefore, AAfter: TAtlasIssueHistoryEntry);
     /// <summary>Rückmeldungen von AddDraft vergessen (Modulregel 3); die Entwürfe bleiben.</summary>
     procedure ForgetDrafts;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
@@ -111,7 +119,6 @@ uses
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 /// <summary>Der Text, der beim Schließen im Feld stand, ist gesendet oder einem anderen Issue gewichen: Hat der
@@ -123,6 +130,36 @@ begin
     AOwner.FKept.Release;
     AOwner.FKept := nil;
   end;
+end;
+
+/// <summary>Der Text im Feld zieht mit dem Issue ABefore nach AAfter (Projektwechsel): War er nur für eine Gruppe
+/// gedacht, bleibt er es im neuen Projekt, bis er gesendet ist (#2436).</summary>
+procedure MoveAudience(AOwner: TAtlasIdeIssueComments; const ABefore, AAfter: TAtlasIssueHistoryEntry);
+var
+  mOld, mNew: IAtlasAudienceChoice;
+  mGroup: TAtlasCommentGroup;
+  mRows: TArray<TAtlasCommentGroup>;
+  mIndex: Integer;
+begin
+  mOld := AOwner.FChoices.Choice(ABefore.Target, ABefore.Key);
+  mNew := AOwner.FChoices.Choice(AAfter.Target, AAfter.Key);
+  if (mOld = nil) or (mNew = nil) or (mOld = mNew) or not mOld.Audience.Limited then
+  begin
+    Exit;
+  end;
+  mGroup := mOld.Audience.Group;
+  ReleaseKept(AOwner);
+  mNew.Offer(TArray<TAtlasCommentGroup>.Create(mGroup));
+  mRows := mNew.Rows;
+  for mIndex := 0 to High(mRows) do
+  begin
+    if mRows[mIndex].SameAs(mGroup) then
+    begin
+      mNew.Select(mIndex);
+    end;
+  end;
+  mNew.Hold;
+  AOwner.FKept := mNew;
 end;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
@@ -301,11 +338,16 @@ begin
   ShowDrafts(Self, mView);
 end;
 
-procedure TAtlasIdeIssueComments.Unbind;
+procedure TAtlasIdeIssueComments.ForgetBinding;
 begin
   FBoundKey := '';
   FBoundActive := False;
   FBoundAssist := False;
+end;
+
+procedure TAtlasIdeIssueComments.Unbind;
+begin
+  ForgetBinding;
   FKept := nil;
   FChoices.Clear;
 end;
@@ -370,6 +412,39 @@ procedure TAtlasIdeIssueComments.AddDraft(const ATarget: TAtlasTrackerTarget; co
   const ASent: TProc);
 begin
   FHandoffs.Add(TAtlasCommentDrafts.TrackerKey(ATarget), AKey, ADraft, ASent);
+end;
+
+procedure TAtlasIdeIssueComments.Moved(const ABefore, AAfter: TAtlasIssueHistoryEntry);
+var
+  mView: IAtlasIssueView;
+  mOld, mNew: IAtlasCommentAssist;
+  mText: string;
+  mSaved: TDateTime;
+begin
+  mView := FContext.View;
+  if (mView <> nil) and (FBoundKey <> '') then
+  begin
+    if mView.HasCommentText then
+    begin
+      MoveAudience(Self, ABefore, AAfter);
+    end;
+    // Das Lösen speichert den getippten Text als Entwurf der alten Kennung.
+    mView.BindComment(nil, nil);
+    ForgetBinding;
+  end;
+  FHandoffs.Move(TAtlasCommentDrafts.TrackerKey(ABefore.Target), ABefore.Key,
+    TAtlasCommentDrafts.TrackerKey(AAfter.Target), AAfter.Key);
+  if not Assigned(FHooks.CommentAssist) then
+  begin
+    Exit;
+  end;
+  mOld := FHooks.CommentAssist(ABefore.Target, ABefore.Key);
+  mNew := FHooks.CommentAssist(AAfter.Target, AAfter.Key);
+  if (mOld <> nil) and (mNew <> nil) and mOld.LoadDraft(mText, mSaved) then
+  begin
+    mNew.SaveDraft(mText);
+    mOld.DeleteDraft;
+  end;
 end;
 
 procedure TAtlasIdeIssueComments.ForgetDrafts;

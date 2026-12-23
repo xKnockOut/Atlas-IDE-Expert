@@ -163,6 +163,10 @@ type
     /// <summary>Ohne eigene Wahl gilt die Vorgabe des Projekts, „für alle“ setzt sich durch.</summary>
     [Test]
     procedure ProviderUsesDefault;
+    /// <summary>Kommentar zu einem Feld der Feldleiste (#2434): ebenfalls mit der Vorgabe; gibt es die Gruppe nicht,
+    /// bleibt auch das Feld.</summary>
+    [Test]
+    procedure FieldCommentUsesDefault;
     /// <summary>Kommentar zu Anhängen: ebenfalls mit der Vorgabe.</summary>
     [Test]
     procedure AttachCommentUsesDefault;
@@ -202,6 +206,7 @@ implementation
 
 uses
   Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
@@ -632,6 +637,34 @@ begin
   Assert.IsTrue(mWriter.Apply(YouTrackTarget, FTransport, 'WEB-1', TAtlasTrackerWrite.CommentOnly('c'),
     5000).Succeeded, 'anderes Projekt ohne Vorgabe');
   Assert.DoesNotContain(FServer.Bodies[2], 'visibility');
+end;
+
+procedure TAtlasYouTrackAudienceTests.FieldCommentUsesDefault;
+var
+  mFields: IAtlasTrackerIssueFields;
+  mChange: TAtlasIssueFieldChange;
+  mResult: TAtlasTrackerWriteResult;
+  mKey: string;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field.Id := '82-1';
+  mChange.Field.Kind := TAtlasIssueFieldType.Choice;
+  mChange.Field.TypeName := 'SingleEnumIssueCustomField';
+  mChange.Values := [TAtlasIssueFieldValue.Create('67-1', 'Hoch')];
+  mChange.Comment := 'intern';
+  mFields := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
+  Assert.IsTrue(mFields.WriteField(Call, 'ATL-1', mChange, mKey).Succeeded);
+  Assert.AreEqual(2, Integer(Length(FServer.Bodies)), 'Kommentar und Wert');
+  CheckGroup(FServer.Bodies[0], 'intern', '3-5');
+  mChange.Audience := TAtlasCommentAudience.Everyone;
+  Assert.IsTrue(mFields.WriteField(Call, 'ATL-1', mChange, mKey).Succeeded);
+  Assert.AreEqual('{"text":"intern"}', FServer.Bodies[2]);
+  mChange.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Vertrieb'));
+  mResult := mFields.WriteField(Call, 'ATL-1', mChange, mKey);
+  Assert.AreEqual('Vertrieb', mResult.MissingGroup);
+  Assert.AreEqual(4, Integer(Length(FServer.Bodies)), 'nichts geschrieben');
 end;
 
 procedure TAtlasYouTrackAudienceTests.AttachCommentUsesDefault;

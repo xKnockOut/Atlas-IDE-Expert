@@ -16,7 +16,8 @@
 ///   Skipped" label="Error" duration="…"&gt;.
 /// - JUnit (TDUnitXXMLJUnitFileLogger): &lt;testsuite&gt; mit &lt;testcase
 ///   classname="Unit.Fixture" name="Methode" time="…"&gt; und &lt;failure&gt;, &lt;error&gt;
-///   bzw. &lt;skipped&gt;.
+///   bzw. &lt;skipped&gt;. DUnitX schreibt in classname nur die Fixture, die Unit
+///   ist dort der Name der testsuite.
 /// Der volle Name wird in Unit, Fixture, Methode und Testfall zerlegt; die
 /// Fixture kommt aus der umgebenden test-suite (NUnit) bzw. aus classname
 /// (JUnit), weil Unit-Namen selbst Punkte enthalten. Aus Meldungen wie
@@ -45,6 +46,9 @@ type
     FullName: string;
     /// <summary>Unit (Namensraum der Fixture); '' unbekannt.</summary>
     UnitName: string;
+    /// <summary>Nennt der Bericht keine Unit: die Namespace-Suiten um die Fixture, mit Punkt verbunden (NUnit-Logger
+    /// von DUnitX); sonst ''. Sie beginnen wie die Unit, Ebenen mit nur einem Kind lässt DUnitX weg.</summary>
+    UnitScope: string;
     Fixture: string;
     Method: string;
     /// <summary>Name des Testfalls bei [TestCase]; sonst ''.</summary>
@@ -124,6 +128,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Math,
+  Atlas.Text.Chars,
   Atlas.Text.Xml;
 
 { TTestCaseResult }
@@ -404,13 +409,20 @@ end;
 type
   /// <summary>Liest einen Bericht Knoten für Knoten; der Zustand gilt für einen Aufruf von Read.</summary>
   TReportReader = class
+  private type
+    /// <summary>Art einer test-suite (NUnit): Fixture, Namensraum oder etwas anderes (Assembly, Projekt).</summary>
+    TSuiteKind = (Other, Namespace, Fixture);
   private
     FCursor: TXmlCursor;
     FResult: TTestRunResult;
     /// <summary>Fixture der umgebenden test-suite je Ebene (NUnit).</summary>
     FFixtures: TArray<string>;
-    /// <summary>Je offener test-suite: ist sie eine Fixture?</summary>
-    FSuites: TArray<Boolean>;
+    /// <summary>Namensraum der umgebenden test-suite je Ebene (NUnit).</summary>
+    FNamespaces: TArray<string>;
+    /// <summary>Art jeder offenen test-suite.</summary>
+    FSuites: TArray<TSuiteKind>;
+    /// <summary>Name der offenen testsuite (JUnit); '' ohne.</summary>
+    FJUnitSuite: string;
     FCurrent: TTestCaseResult;
     FInCase: Boolean;
     FInMessage: Boolean;
@@ -420,6 +432,8 @@ type
     FSumMs: Int64;
     procedure SetRunTime(const ASeconds: string);
     procedure DetectFormat(const AElement: string);
+    /// <summary>Unit der Fixture AFixture nach dem Namen der offenen testsuite (JUnit); '' ohne.</summary>
+    function JUnitUnitOf(const AFixture: string): string;
     procedure StartSuite;
     procedure EndSuite;
     procedure StartJUnitCase;
@@ -444,6 +458,23 @@ end;
 function IsFailureElement(const AElement: string): Boolean;
 begin
   Result := (AElement = 'failure') or (AElement = 'error');
+end;
+
+/// <summary>Kann AText der Name einer Unit sein: Bezeichner, mit Punkten verbunden?</summary>
+function IsUnitName(const AText: string): Boolean;
+var
+  mPart: string;
+  mIndex: Integer;
+begin
+  Result := AText <> '';
+  for mPart in AText.Split(['.']) do
+  begin
+    Result := Result and (mPart <> '') and TTextChars.IsIdentStart(mPart[1]);
+    for mIndex := 2 to Length(mPart) do
+    begin
+      Result := Result and TTextChars.IsIdentChar(mPart[mIndex]);
+    end;
+  end;
 end;
 
 // Ergebnis eines NUnit-Testfalls aus den Attributen result und label (klein geschrieben).
@@ -515,7 +546,8 @@ end;
 
 procedure TReportReader.StartSuite;
 var
-  mIsFixture: Boolean;
+  mType: string;
+  mKind: TSuiteKind;
 begin
   // Äußerste Suite (Assembly): Dauer des ganzen Laufs (NUnit 2).
   if not FRunTimeKnown and (FCursor.Attribute('time') <> '') then
@@ -526,12 +558,19 @@ begin
   begin
     Exit;
   end;
-  mIsFixture := Pos('fixture', LowerCase(FCursor.Attribute('type'))) > 0;
-  FSuites := FSuites + [mIsFixture];
-  if mIsFixture then
+  mType := LowerCase(FCursor.Attribute('type'));
+  mKind := TSuiteKind.Other;
+  if Pos('fixture', mType) > 0 then
   begin
+    mKind := TSuiteKind.Fixture;
     FFixtures := FFixtures + [FCursor.Attribute('name')];
+  end
+  else if mType = 'namespace' then
+  begin
+    mKind := TSuiteKind.Namespace;
+    FNamespaces := FNamespaces + [FCursor.Attribute('name')];
   end;
+  FSuites := FSuites + [mKind];
 end;
 
 procedure TReportReader.EndSuite;
@@ -540,11 +579,28 @@ begin
   begin
     Exit;
   end;
-  if FSuites[High(FSuites)] and (Length(FFixtures) > 0) then
+  if FSuites[High(FSuites)] = TSuiteKind.Fixture then
   begin
     SetLength(FFixtures, Length(FFixtures) - 1);
+  end
+  else if FSuites[High(FSuites)] = TSuiteKind.Namespace then
+  begin
+    SetLength(FNamespaces, Length(FNamespaces) - 1);
   end;
   SetLength(FSuites, Length(FSuites) - 1);
+end;
+
+function TReportReader.JUnitUnitOf(const AFixture: string): string;
+begin
+  Result := FJUnitSuite;
+  if EndsText('.' + AFixture, Result) then
+  begin
+    SetLength(Result, Length(Result) - Length(AFixture) - 1);
+  end;
+  if SameText(Result, AFixture) or not IsUnitName(Result) then
+  begin
+    Result := '';
+  end;
 end;
 
 procedure TReportReader.StartJUnitCase;
@@ -558,6 +614,14 @@ begin
   mDot := LastDelimiter('.', mClassName);
   FCurrent.UnitName := Copy(mClassName, 1, mDot - 1);
   FCurrent.Fixture := Copy(mClassName, mDot + 1, MaxInt);
+  if mDot = 0 then
+  begin
+    FCurrent.UnitName := JUnitUnitOf(mClassName);
+    if FCurrent.UnitName <> '' then
+    begin
+      FCurrent.FullName := FCurrent.UnitName + '.' + FCurrent.FullName;
+    end;
+  end;
   // Testfall: "Methode.Fall" bzw. "Methode(1, 2)" im Namen.
   SplitMethodName(mName, FCurrent.Method, FCurrent.CaseName);
   FCurrent.DurationMs := TTestResults.SecondsToMs(FCursor.Attribute('time'));
@@ -580,6 +644,10 @@ begin
   end;
   TTestResults.SplitName(FCurrent.FullName, mSuiteFixture, FCurrent.UnitName, FCurrent.Fixture, FCurrent.Method,
     FCurrent.CaseName);
+  if FCurrent.UnitName = '' then
+  begin
+    FCurrent.UnitScope := string.Join('.', FNamespaces);
+  end;
   mDuration := FCursor.Attribute('duration');
   if mDuration = '' then
   begin
@@ -693,6 +761,10 @@ begin
   begin
     StartSuite;
   end
+  else if (AElement = 'testsuite') and not FCursor.SelfClosing then
+  begin
+    FJUnitSuite := FCursor.Attribute('name');
+  end
   else if IsCaseElement(AElement) then
   begin
     StartCase;
@@ -712,6 +784,10 @@ begin
   if AElement = 'test-suite' then
   begin
     EndSuite;
+  end
+  else if AElement = 'testsuite' then
+  begin
+    FJUnitSuite := '';
   end
   else if FInCase and IsCaseElement(AElement) then
   begin

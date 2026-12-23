@@ -101,9 +101,20 @@ begin
   end;
 end;
 
-/// <summary>Verknüpfte Issues zu APulls eintragen. False nur ohne Netz: Dann fragt Atlas später noch einmal. Kann der
-/// Transport nicht senden, darf der Token es nicht oder kennt der Server GraphQL nicht, bleiben sie leer; der Hover
-/// zeigt dann die Issues aus den Texten.</summary>
+/// <summary>Verknüpfte Issues von APulls als unbekannt kennzeichnen.</summary>
+procedure MarkLinkedUnknown(var APulls: TArray<TAtlasCommitPull>);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(APulls) do
+  begin
+    APulls[mIndex].LinkedUnknown := True;
+  end;
+end;
+
+/// <summary>Verknüpfte Issues zu APulls eintragen. False nur ohne Netz: Dann gilt die ganze Abfrage als gescheitert.
+/// Bei jedem anderen Fehler (Zeitgrenze, Serverfehler, Kontingent, Token, Server ohne GraphQL) bleiben sie leer und
+/// unbekannt: Der Hover zeigt die Issues aus den Texten, und Atlas fragt am nächsten Tag wieder.</summary>
 function AddLinked(const ACall: TAtlasTrackerCall; var APulls: TArray<TAtlasCommitPull>): Boolean;
 var
   mSend: IAtlasCiSend;
@@ -121,6 +132,7 @@ begin
   if not TAtlasGitHubGraphQl.Query(mSend, TAtlasGitHubGraphQl.Url(ACall.Target),
     TAtlasGitHubGraphQl.Body(LinkedQuery(APulls), ['owner', mOwner, 'name', mName]), ACall.TimeoutMs, mReply) then
   begin
+    MarkLinkedUnknown(APulls);
     Exit(mReply.Error <> TAtlasCiFetchError.Network);
   end;
   Result := True;

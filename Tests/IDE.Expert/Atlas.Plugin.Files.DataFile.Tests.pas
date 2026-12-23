@@ -58,6 +58,8 @@ type
     procedure LoadIntoResetsAndNamesKeptFile;
     [Test]
     procedure ReportsNotWrittenOncePerKind;
+    [Test]
+    procedure ChangedOnIsZeroWithoutFile;
   end;
 
 implementation
@@ -138,6 +140,17 @@ begin
   TAtlasDataFile.RemoveQuietly(DataFile('ide-context-1.json'));
   // Fehlende Datei ohne Fehler. Kein Assert.Pass: Der Leckmonitor zählt dessen Meldung als Leck.
   Assert.IsFalse(FileExists(DataFile('ide-context-1.json')));
+end;
+
+procedure TAtlasDataFileTests.ChangedOnIsZeroWithoutFile;
+var
+  mWritten: TDateTime;
+begin
+  Assert.IsTrue(TAtlasDataFile.ChangedOn(DataFile('fehlt.json')) = 0);
+  mWritten := EncodeDate(2026, 3, 14);
+  TFile.WriteAllText(DataFile('alt.json'), '{}');
+  TFile.SetLastWriteTime(DataFile('alt.json'), mWritten);
+  Assert.AreEqual('2026-03-14', FormatDateTime('yyyy-mm-dd', TAtlasDataFile.ChangedOn(DataFile('alt.json'))));
 end;
 
 procedure TAtlasDataFileTests.MissingFileIsMissing;

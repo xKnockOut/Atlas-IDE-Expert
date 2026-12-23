@@ -57,6 +57,20 @@ type
     /// <summary>Eine Unteraufgabe braucht verknüpfen und anlegen, „Verknüpfen“ nur das eine.</summary>
     [Test]
     procedure SubtaskNeedsTheRightToCreate;
+    /// <summary>Ein Feld der Feldleiste braucht „Issue bearbeiten“, ein privates sein eigenes Recht.</summary>
+    [Test]
+    procedure FieldAsksForItsRight;
+    /// <summary>GitHub: Labels, Zuständige und Meilenstein brauchen Triage auch am eigenen Issue, das man sonst
+    /// bearbeiten darf.</summary>
+    [Test]
+    procedure GitHubFieldNeedsTriageOnOwnIssues;
+    /// <summary>Wer das Issue angelegt hat, ist nur vom gezeigten bekannt; am anderen fragt das Feld ohne ihn.
+    /// </summary>
+    [Test]
+    procedure FieldOfAnotherIssueHasNoAuthor;
+    /// <summary>Ohne Dienst und nach dem Abmelden sperrt kein Recht ein Feld.</summary>
+    [Test]
+    procedure FieldWithoutRightsIsFree;
     /// <summary>Gelesene Rechte sperren und geben frei, solange das Issue gezeigt wird.</summary>
     [Test]
     procedure UpdateFollowsTheRights;
@@ -92,6 +106,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Views;
@@ -200,6 +215,63 @@ begin
   ShowIssue(YouTrackTarget, 'ATL-12');
   Assert.AreEqual('', FView.State.Locks.Links);
   Assert.AreEqual('CreateIssue ATL-12 anna', FView.State.Locks.Subtask);
+end;
+
+/// <summary>Feld der Feldleiste; APrivate: nur für einen Teil der Benutzer sichtbar.</summary>
+function FieldOf(APrivate: Boolean): TAtlasIssueField;
+begin
+  Result := Default(TAtlasIssueField);
+  Result.Id := 'prio';
+  Result.Restricted := APrivate;
+end;
+
+procedure TAtlasIdeIssueLocksTests.FieldAsksForItsRight;
+begin
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.AreEqual('', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)), 'alles erlaubt');
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
+  Assert.AreEqual('UpdateIssue ATL-12 anna', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)));
+  Assert.AreEqual('', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(True)));
+  FRights.Denied := [TAtlasTrackerRight.UpdatePrivate];
+  Assert.AreEqual('', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)));
+  Assert.AreEqual('UpdatePrivate ATL-12 anna', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(True)));
+end;
+
+procedure TAtlasIdeIssueLocksTests.GitHubFieldNeedsTriageOnOwnIssues;
+begin
+  ShowIssue(GitHubTarget, '#12');
+  Assert.AreEqual('', FLocks.FieldLock(GitHubTarget, '#12', FieldOf(False)), 'alles erlaubt');
+  // Wie an einem eigenen Issue ohne Triage: bearbeiten ja, verknüpfen nein.
+  FRights.Denied := [TAtlasTrackerRight.LinkIssue];
+  Assert.AreEqual('LinkIssue #12 anna', FLocks.FieldLock(GitHubTarget, '#12', FieldOf(False)));
+end;
+
+procedure TAtlasIdeIssueLocksTests.FieldOfAnotherIssueHasNoAuthor;
+begin
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue];
+  Assert.AreEqual('UpdateIssue ATL-12', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)),
+    'noch kein Issue im Fenster');
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.AreEqual('UpdateIssue KASSE-3', FLocks.FieldLock(YouTrackTarget, 'KASSE-3', FieldOf(False)));
+  Assert.AreEqual('LinkIssue ATL-12', FLocks.FieldLock(GitHubTarget, 'ATL-12', FieldOf(False)),
+    'gleiche Kennung in einem anderen Tracker');
+end;
+
+procedure TAtlasIdeIssueLocksTests.FieldWithoutRightsIsFree;
+var
+  mFree: TAtlasIdeIssueLocks;
+begin
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  mFree := TAtlasIdeIssueLocks.Create(FContext, FChecklists, Default(TAtlasIssueLockHooks));
+  try
+    Assert.AreEqual('', mFree.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)), 'ohne Dienst');
+  finally
+    mFree.Free;
+  end;
+  Assert.AreNotEqual('', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)));
+  FLocks.Stop;
+  Assert.AreEqual('', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)), 'abgemeldet');
 end;
 
 procedure TAtlasIdeIssueLocksTests.UpdateFollowsTheRights;

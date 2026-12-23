@@ -2,7 +2,8 @@
 
 // Tests des Dialogs „Mit Kommentar …“ am Statusfeld (#2124): Auswahl mit
 // „Zustand behalten“ vorn, Vorwahl, gewählter Eintrag und Kommentar ohne
-// Leerraum außen; größer ziehen gibt dem Kommentar die Höhe.
+// Leerraum außen; größer ziehen gibt dem Kommentar die Höhe. Ohne Übergang
+// (Feldleiste, #2434) bleibt nur der Kommentar.
 
 interface
 
@@ -29,12 +30,17 @@ type
     /// <summary>#2436: Die Auswahl steht am Kommentar; ohne sie bleibt das Feld wie bisher.</summary>
     [Test]
     procedure AudienceIsOffered;
+    /// <summary>Nur Kommentar (#2434): eigene Überschrift, keine Auswahl; Senden im Editor schließt mit OK, Esc
+    /// bricht ab.</summary>
+    [Test]
+    procedure CommentAloneHasNoChoice;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.UITypes,
   Vcl.Forms,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings,
@@ -131,7 +137,36 @@ begin
   finally
     mDialog.Free;
   end;
+  mDialog := mDialogs.NewCommentDialog('Kommentar zu „Priorität“', mAudience, 'Eilt');
+  try
+    Assert.IsTrue(mDialog.Editor.Parts.Audience.Source = mAudience, 'Feldleiste');
+    Assert.AreEqual('Eilt', mDialog.Comment);
+  finally
+    mDialog.Free;
+  end;
   mRef := nil;
+end;
+
+procedure TAtlasTrackerStateDialogTests.CommentAloneHasNoChoice;
+const
+  cTitle = 'Kommentar zu „Priorität“';
+var
+  mDialog: TAtlasTrackerStateDialog;
+begin
+  mDialog := TAtlasTrackerStateDialog.CreateComment(nil, cTitle);
+  try
+    Assert.AreEqual(cTitle, mDialog.Caption);
+    Assert.IsNull(mDialog.ChoiceBox);
+    Assert.AreEqual(-1, mDialog.Entry);
+    mDialog.Editor.SetText('  Erste Zeile'#10'Zweite Zeile'#10);
+    Assert.AreEqual('Erste Zeile'#10'Zweite Zeile', mDialog.Comment);
+    mDialog.Editor.Events.Send(mDialog.Editor);
+    Assert.AreEqual(Integer(mrOk), Integer(mDialog.ModalResult));
+    mDialog.Editor.Events.Cancel(mDialog.Editor);
+    Assert.AreEqual(Integer(mrCancel), Integer(mDialog.ModalResult));
+  finally
+    mDialog.Free;
+  end;
 end;
 
 initialization

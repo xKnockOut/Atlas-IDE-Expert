@@ -10,8 +10,9 @@
 /// - Fällig ist eine Notiz, wenn ihre Bedingung eingetreten ist und „Später erinnern“ (NotBefore) vorbei ist.
 /// - Gemeldet wird sie einmal: beim ersten Fälligwerden (Reminded = 0). „Später erinnern“ setzt Reminded zurück,
 ///   eine neue Erinnerung im Dialog ebenso.
-/// - Branch gemergt: Git, wenn der Branch keine Commits mehr vor dem Hauptbranch hat; SVN kennt den Abstand nicht,
-///   dort gilt der Branch als gemergt, sobald er unter ^/branches fehlt (nach dem Reintegrieren entfernt).</remarks>
+/// - Branch gemergt: Git, wenn der Branch keine Commits mehr vor dem Hauptbranch hat; SVN, wenn alle eigenen
+///   Revisionen des Branchs übernommen sind oder er unter ^/branches fehlt (nach dem Reintegrieren entfernt). Ein
+///   Branch ohne eigene Revision und ein Server ohne Merge-Verfolgung (Abstand unbekannt) warten bis dahin.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.NoteRemind;
 
 interface
@@ -47,7 +48,8 @@ type
     /// <summary>Zustand eines Issues aus dem Tracker als Bedingung.</summary>
     class function IssueCheck(AStatus: TAtlasIssueWorkStatus): TAtlasNoteCheckResult; static;
     /// <summary>Branch gemergt? AGit: Git (sonst SVN); AFound: Branch vorhanden; AAhead: Commits vor dem
-    /// Hauptbranch, -1 unbekannt (SVN ohne Merge-Verfolgung: gemergt, sobald der Branch fehlt).</summary>
+    /// Hauptbranch, -1 unbekannt (SVN ohne Merge-Verfolgung oder ohne eigene Revision: gemergt, sobald der Branch
+    /// fehlt).</summary>
     class function MergedCheck(const ABranch: string; AGit, AFound: Boolean; AAhead: Integer): TAtlasNoteCheckResult;
       static;
     /// <summary>Bedingung eingetreten und „Später“ vorbei.</summary>
@@ -203,7 +205,7 @@ class function TAtlasNoteReminds.MergedCheck(const ABranch: string; AGit, AFound
 begin
   if not AGit and (AAhead < 0) then
   begin
-    // SVN ohne Merge-Verfolgung: Nach dem Reintegrieren wird der Branch üblicherweise entfernt.
+    // SVN ohne bekannten Abstand: Nach dem Reintegrieren wird der Branch üblicherweise entfernt.
     if AFound then
     begin
       Result := TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Waiting,

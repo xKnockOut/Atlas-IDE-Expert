@@ -28,6 +28,15 @@ type
     procedure ReadsNUnit3Report;
     [Test]
     procedure ReadsJUnitReport;
+    /// <summary>Der JUnit-Logger von DUnitX nennt die Unit nur an der umgebenden testsuite.</summary>
+    [Test]
+    procedure TakesJUnitUnitFromTheSuite;
+    /// <summary>Eine testsuite, deren Name keine Unit ist, ergibt keine.</summary>
+    [Test]
+    procedure IgnoresJUnitSuitesThatAreNoUnit;
+    /// <summary>Ohne Unit im Bericht nennt der Fall die Namespace-Suiten um seine Fixture.</summary>
+    [Test]
+    procedure KeepsNamespacesWithoutUnit;
     [Test]
     procedure CommaSecondsAndInvalid;
     [Test]
@@ -261,6 +270,64 @@ begin
   Assert.AreEqual('EZeroDivide', mRun.Cases[2].Message, 'erste Zeile ohne Attribut');
   Assert.AreEqual<TTestOutcome>(TTestOutcome.Skipped, mRun.Cases[3].Outcome);
   Assert.AreEqual('später', mRun.Cases[3].Message);
+end;
+
+procedure TTestResultsTests.TakesJUnitUnitFromTheSuite;
+var
+  mRun: TTestRunResult;
+begin
+  // So schreibt TDUnitXXMLJUnitFileLogger: classname ist nur die Klasse, der Name der Suite die Unit.
+  mRun := TTestResults.Parse('<testsuites name="C:\P\Rechner.Tests.exe" tests="4" time="0.100">' +
+    '<testsuite name="Rechner.Tests" tests="2"><testcase classname="TRechnerTests" name="Addiert" time="0.010">' +
+    '</testcase><testcase classname="TRechnerTests" name="Mal(1.5, 2)" time="0.010"></testcase></testsuite>' +
+    '<testsuite name="Kasse.Tests" tests="1"><testcase classname="TKasseTests" name="Summe.Gross"/></testsuite>' +
+    '<testsuite name="Lager.Tests.TLagerTests"><testcase classname="TLagerTests" name="Leert"/></testsuite>' +
+    '</testsuites>');
+  Assert.AreEqual(4, mRun.Total);
+  Assert.AreEqual('Rechner.Tests', mRun.Cases[0].UnitName);
+  Assert.AreEqual('TRechnerTests', mRun.Cases[0].Fixture);
+  Assert.AreEqual('Addiert', mRun.Cases[0].Method);
+  Assert.AreEqual('Rechner.Tests.TRechnerTests.Addiert', mRun.Cases[0].FullName);
+  Assert.AreEqual('Rechner.Tests', mRun.Cases[1].UnitName);
+  Assert.AreEqual('(1.5, 2)', mRun.Cases[1].CaseName);
+  Assert.AreEqual('Kasse.Tests', mRun.Cases[2].UnitName, 'die nächste Suite');
+  Assert.AreEqual('Kasse.Tests.TKasseTests.Summe.Gross', mRun.Cases[2].FullName);
+  Assert.AreEqual('Lager.Tests', mRun.Cases[3].UnitName, 'Suite mit Unit und Klasse');
+end;
+
+procedure TTestResultsTests.IgnoresJUnitSuitesThatAreNoUnit;
+var
+  mRun: TTestRunResult;
+begin
+  mRun := TTestResults.Parse('<testsuites><testsuite name="Alle Tests"><testcase classname="TFoo" name="A"/>' +
+    '</testsuite><testsuite name="TBar"><testcase classname="TBar" name="B"/></testsuite>' +
+    '<testcase classname="TBaz" name="C"/></testsuites>');
+  Assert.AreEqual(3, mRun.Total);
+  Assert.AreEqual('', mRun.Cases[0].UnitName, 'kein Name einer Unit');
+  Assert.AreEqual('TFoo.A', mRun.Cases[0].FullName);
+  Assert.AreEqual('', mRun.Cases[1].UnitName, 'die Suite heißt wie die Klasse');
+  Assert.AreEqual('TBar.B', mRun.Cases[1].FullName);
+  Assert.AreEqual('', mRun.Cases[2].UnitName, 'ohne Suite');
+end;
+
+procedure TTestResultsTests.KeepsNamespacesWithoutUnit;
+var
+  mRun: TTestRunResult;
+begin
+  Assert.AreEqual('Rechner.Tests', TTestResults.Parse(cDUnitXNUnit).Cases[0].UnitScope);
+  Assert.AreEqual('', TTestResults.Parse(cNUnit2).Cases[0].UnitScope, 'der Name nennt die Unit');
+  // DUnitX lässt Ebenen mit nur einem Kind weg: Rechner.Tests steht als „Rechner“, danach folgt die nächste Unit.
+  mRun := TTestResults.Parse('<test-results><test-suite type="Assembly" name="T.exe"><results>' +
+    '<test-suite type="Namespace" name="Rechner"><results>' +
+    '<test-suite type="Fixture" name="TRechnerTests"><results><test-case name="Addiert" result="Success"/></results>' +
+    '</test-suite></results></test-suite>' +
+    '<test-suite type="Namespace" name="Kasse"><results>' +
+    '<test-suite type="Fixture" name="TKasseTests"><results><test-case name="Summe" result="Success"/></results>' +
+    '</test-suite></results></test-suite></results></test-suite></test-results>');
+  Assert.AreEqual(2, mRun.Total);
+  Assert.AreEqual('', mRun.Cases[0].UnitName);
+  Assert.AreEqual('Rechner', mRun.Cases[0].UnitScope);
+  Assert.AreEqual('Kasse', mRun.Cases[1].UnitScope);
 end;
 
 procedure TTestResultsTests.CommaSecondsAndInvalid;

@@ -27,6 +27,10 @@ type
     /// <summary>Datei mit Zeile, andere Art, leerer Text: nichts zu fragen; erzwungen trotz Datei mit Zeile.</summary>
     [Test]
     procedure SkipsLinesWithOwnTarget;
+    /// <summary>Was schon vorgemerkt ist, wird nicht noch einmal nach einem eigenen Sprungziel durchsucht; erst nach
+    /// der Antwort gilt es nicht mehr als vorgemerkt.</summary>
+    [Test]
+    procedure WaitingTextIsNotSearchedAgain;
     /// <summary>„Wort.Wort“ im Text (Servername, Datei) ist kein Grund, nicht zu fragen.</summary>
     [Test]
     procedure AsksForLinesWithDottedWords;
@@ -189,6 +193,21 @@ begin
   Assert.IsFalse(mSites.Want(Entry('   '), True), 'leer');
   Assert.IsFalse(mSites.Want(TAtlasEventEntry.Create(0, TAtlasEventKind.Module, '', 'x.dll geladen'), True), 'Modul');
   Assert.IsTrue(mSites.Want(Entry('Fehler in Main.pas(12)'), True), 'erzwungen');
+end;
+
+procedure TAtlasEventSitesTests.WaitingTextIsNotSearchedAgain;
+var
+  mSites: IAtlasEventSites;
+begin
+  mSites := TAtlasEventSites.Create;
+  Assert.IsFalse(mSites.Want(Entry('Fehler in Main.pas(12)'), False), 'nennt die Stelle selbst');
+  Assert.IsFalse(mSites.Want(Entry('Fehler in Main.pas(12)'), False), 'noch einmal gezeichnet');
+  Assert.IsTrue(mSites.Want(Entry('Fehler in Main.pas(12)'), True), 'erzwungen');
+  Assert.IsTrue(mSites.Want(Entry('Fehler in Main.pas(12)'), False), 'wartet schon auf die Anfrage');
+  mSites.Clear;
+  Assert.IsFalse(mSites.Want(Entry('Fehler in Main.pas(12)'), False), 'nach Clear neu geprüft');
+  Assert.IsFalse(mSites.Want(Entry('Fehler'#10'in Main.pas(12)'), False), 'Stelle in der zweiten Zeile');
+  Assert.IsTrue(mSites.Want(Entry('Fehler'), False), 'dieselbe erste Zeile ohne Stelle');
 end;
 
 procedure TAtlasEventSitesTests.AsksForLinesWithDottedWords;
@@ -361,17 +380,24 @@ const
   cKept: array[0..4] of string = ('1.2.34 geladen', '08:15 Uhr Termin', '192.168.10.20 verbunden', '10:20:30',
     'Start 08:15:03');
 var
+  mSites: TAtlasEventSites;
   mText: string;
 begin
-  for mText in cStamped do
-  begin
-    Assert.AreEqual('Start', TAtlasEventSites.TextOf(LogEntry(mText)), mText);
+  mSites := TAtlasEventSites.Create;
+  try
+    for mText in cStamped do
+    begin
+      Assert.AreEqual('Start', mSites.TextOf(LogEntry(mText)), mText);
+    end;
+    for mText in cKept do
+    begin
+      Assert.AreEqual(mText, mSites.TextOf(LogEntry(mText)), mText);
+    end;
+    Assert.AreEqual('Start', mSites.TextOf(LogEntry('08:15:03 Start')));
+    Assert.AreEqual('08:15:03 Start', mSites.TextOf(Entry('08:15:03 Start')), 'nur in Logdateien');
+  finally
+    mSites.Free;
   end;
-  for mText in cKept do
-  begin
-    Assert.AreEqual(mText, TAtlasEventSites.TextOf(LogEntry(mText)), mText);
-  end;
-  Assert.AreEqual('08:15:03 Start', TAtlasEventSites.TextOf(Entry('08:15:03 Start')), 'nur in Logdateien');
 end;
 
 procedure TAtlasEventSitesTests.PlaceNamesUnitAndLine;

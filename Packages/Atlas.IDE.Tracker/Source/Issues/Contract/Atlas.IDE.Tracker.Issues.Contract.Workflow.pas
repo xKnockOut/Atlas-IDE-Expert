@@ -328,6 +328,10 @@ type
     /// Kommentar sieht (#2436); nil = keine Auswahl.</summary>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       const AAudience: IAtlasAudienceChoice; out AEntry: Integer; out AComment: string): Boolean;
+    /// <summary>Kommentar zu einer anderen Änderung (#2434) mit der Überschrift ACaption; False bei Abbrechen.
+    /// AComment: Vorgabe für das Feld, danach die Eingabe, mit #10 als Zeilenumbruch, '' = keiner. AAudience: Auswahl,
+    /// wer ihn sieht (nil = keine).</summary>
+    function AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AComment: string): Boolean;
   end;
 
 implementation

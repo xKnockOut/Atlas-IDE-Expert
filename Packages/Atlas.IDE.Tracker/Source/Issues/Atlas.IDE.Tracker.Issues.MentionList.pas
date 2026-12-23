@@ -16,10 +16,10 @@ type
   /// <summary>Baut die Liste und findet die Zeile zu einer Stelle.</summary>
   TAtlasMentionLists = class
   public
-    /// <summary>Liste zu AUnitName aus ABook (nil = noch keins), Stand AFetched (Ortszeit); AExpects: Issues oder
-    /// Zuordnung kommen noch, eine leere Liste wartet dann; AError: Grund der letzten gescheiterten Abfrage.</summary>
+    /// <summary>Liste zu AUnitName aus ABook (nil = noch keins), Stand in Ortszeit; AExpects: Issues oder Zuordnung
+    /// kommen noch, eine leere Liste wartet dann; AError: Grund der letzten gescheiterten Abfrage.</summary>
     class function ListOf(const ABook: IAtlasMentionBook; const AUnitName: string; AExpects: Boolean;
-      AFetched: TDateTime; AError: TAtlasCiFetchError): TAtlasMentionList; static;
+      AError: TAtlasCiFetchError): TAtlasMentionList; static;
     /// <summary>Text der Stelle AMention.</summary>
     class function PlaceText(const AMention: TAtlasIssueMention): string; static;
     /// <summary>Zeile (ab 1) in AText zu AMention: Kopf der Klasse oder Methode, sonst die genannte Zeile, höchstens
@@ -31,6 +31,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.Math,
   Atlas.Text.Lines,
   Atlas.IDE.Tracker.Issues.MentionHeads,
@@ -41,7 +42,7 @@ const
   cShortCommit = 7;
 
 /// <summary>Titel der Liste mit ACount Issues; ABook ist nil, solange noch nie Issues ankamen.</summary>
-function TitleOf(const ABook: IAtlasMentionBook; const AUnitName: string; ACount: Integer; AFetched: TDateTime;
+function TitleOf(const ABook: IAtlasMentionBook; const AUnitName: string; ACount: Integer;
   AError: TAtlasCiFetchError): string;
 var
   mReason, mWhen: string;
@@ -51,7 +52,7 @@ begin
   begin
     Exit(TAtlasMentionMessages.Fmt(TAtlasMentionMessageId.Failed, [AUnitName, mReason]));
   end;
-  mWhen := FormatDateTime('dd.mm.yyyy hh:nn', AFetched, TFormatSettings.Invariant);
+  mWhen := FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(ABook.Fetched), TFormatSettings.Invariant);
   if ACount = 0 then
   begin
     Result := TAtlasMentionMessages.Fmt(TAtlasMentionMessageId.None, [AUnitName, mWhen]);
@@ -93,7 +94,7 @@ end;
 { TAtlasMentionLists }
 
 class function TAtlasMentionLists.ListOf(const ABook: IAtlasMentionBook; const AUnitName: string; AExpects: Boolean;
-  AFetched: TDateTime; AError: TAtlasCiFetchError): TAtlasMentionList;
+  AError: TAtlasCiFetchError): TAtlasMentionList;
 var
   mKeys: TArray<string>;
   mIndex: Integer;
@@ -110,7 +111,7 @@ begin
     Result.Title := TAtlasMentionMessages.Fmt(TAtlasMentionMessageId.Waiting, [AUnitName]);
     Exit;
   end;
-  Result.Title := TitleOf(ABook, AUnitName, Length(mKeys), AFetched, AError);
+  Result.Title := TitleOf(ABook, AUnitName, Length(mKeys), AError);
   SetLength(Result.Rows, Length(mKeys));
   for mIndex := 0 to High(mKeys) do
   begin

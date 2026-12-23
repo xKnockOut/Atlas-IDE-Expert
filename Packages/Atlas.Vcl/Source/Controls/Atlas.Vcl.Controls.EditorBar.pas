@@ -10,7 +10,8 @@
 /// - Farben (SetColors), Fläche und Trennlinie zum Editor (PaintChrome).
 /// - Hervorhebung beim Überfahren: Die Leiste fragt PartAt; ändert sich das
 ///   Element, setzt sie Hot, Mauszeiger (PartEnabled), Tooltip (PartHint) und
-///   zeichnet neu. Das Verlassen löscht Hot.
+///   zeichnet neu. Das Verlassen löscht Hot. Außerhalb der Elemente gilt
+///   PartHint(cPartNone), auch gleich nach dem Betreten.
 /// - Klick erst beim Loslassen über dem Element (#1101): Nur wer auf einem
 ///   anderen Element gedrückt hat, bricht ab. Das Verlassen der Leiste
 ///   zwischen Drücken und Loslassen bricht nicht ab: In der IDE kommt es bei
@@ -60,6 +61,9 @@ type
     /// <summary>Mit FixedHeight Höhe und Grenzen auf BarHeight(APPI) festlegen; sonst die Grenzen lösen, damit das
     /// Elternteil die Höhe bestimmt.</summary>
     procedure FixHeight(APPI: Integer);
+    /// <summary>Maus betritt die Leiste: Tooltip außerhalb der Elemente setzen; dort ändert sich Hot nicht, MouseMove
+    /// setzt ihn also nicht. Meldet ein Steuerelement in der Leiste sein Betreten, bleibt der des Elements.</summary>
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
     /// <summary>Maus verlässt die Leiste: Hervorhebung aufheben und HotChanged melden; ein gedrückter Knopf bleibt
     /// gedrückt, weil die IDE das Verlassen auch mitten im Klick schickt.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
@@ -76,7 +80,7 @@ type
     function Scale(AValue: Integer): Integer;
     /// <summary>Element unter dem Punkt (Client); PartNone = keins.</summary>
     function PartAt(AX, AY: Integer): Integer; virtual;
-    /// <summary>Tooltip des Elements; '' = keiner.</summary>
+    /// <summary>Tooltip des Elements, mit cPartNone der außerhalb der Elemente; '' = keiner.</summary>
     function PartHint(APart: Integer): string; virtual;
     /// <summary>Handzeiger über dem Element?</summary>
     function PartEnabled(APart: Integer): Boolean; virtual;
@@ -254,6 +258,15 @@ begin
   Constraints.MaxHeight := Height;
 end;
 
+procedure TAtlasEditorBar.CMMouseEnter(var Message: TMessage);
+begin
+  inherited;
+  if FHot = cPartNone then
+  begin
+    Hint := PartHint(cPartNone);
+  end;
+end;
+
 procedure TAtlasEditorBar.CMMouseLeave(var Message: TMessage);
 begin
   inherited;
@@ -263,6 +276,7 @@ begin
     Exit;
   end;
   FHot := cPartNone;
+  Hint := PartHint(cPartNone);
   HotChanged;
 end;
 

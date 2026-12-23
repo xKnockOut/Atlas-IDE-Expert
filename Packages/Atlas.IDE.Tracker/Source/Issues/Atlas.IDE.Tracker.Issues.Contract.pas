@@ -917,8 +917,9 @@ type
     /// <summary>Gruppe, für die der Kommentar bestimmt war und die es nicht gibt oder die der Benutzer nicht sehen
     /// darf (#2436): Nichts wurde geschrieben. '' sonst.</summary>
     MissingGroup: string;
-    /// <summary>Gescheitert, aber der Kommentar steht schon (#2436): Ein beschränkter geht einzeln vor der Änderung
-    /// hinaus. Eine Wiederholung schreibt nur noch den Rest.</summary>
+    /// <summary>Gescheitert, aber der Kommentar steht schon am Issue: Zu einer Änderung an einem Feld (#2434) und
+    /// beschränkt auf eine Gruppe (#2436) geht er als eigene Anfrage voraus. Eine Wiederholung schreibt nur noch den
+    /// Rest.</summary>
     CommentWritten: Boolean;
     /// <summary>Erfolgreich.</summary>
     class function Ok: TAtlasTrackerWriteResult; static;

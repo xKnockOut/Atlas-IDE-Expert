@@ -27,7 +27,10 @@
 ///   TAtlasRecentIssues (&lt;Zwischenspeicher&gt;\recent.json); die Befehlspalette
 ///   zeigt sie bei leerem "#".
 /// - Reiter „Entwicklung“ (#1269): TAtlasIdeIssueDevelopment folgt dem
-///   gezeigten Issue, „Aktualisieren“ und „Abbrechen“ gelten auch dort.
+///   gezeigten Issue, „Aktualisieren“ und „Abbrechen“ gelten auch dort; ebenso
+///   der Reiter „Verlauf“ (#2451, TAtlasIdeIssueHistory).
+/// - Feldleiste (#2434, TAtlasIdeIssueFields) im Reiter „Details“; nach einer
+///   Änderung lädt das Issue neu.
 /// - „Anhängen …“ (#1276, issues.attach) im Fenster ruft den Hook Attach mit
 ///   Tracker und Kennung des gezeigten Issues.
 /// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse,
@@ -47,6 +50,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueStar,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.FieldPrompts,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.IssueLoad,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -104,6 +108,10 @@ type
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
+    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434); nil bzw. '' = unbekannt.</summary>
+    Me: TAtlasIssueFieldsMe;
+    /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
+    KeepMe: TAtlasIssueFieldsKeepMe;
     /// <summary>„Meine Issues“ auf ein Tag eingrenzen und zeigen (#3803); False, wenn die Kachel den Tracker nicht
     /// zeigen kann.</summary>
     FilterTag: TAtlasTagFilterHook;
@@ -121,14 +129,14 @@ type
     procedure Wire(AView: IAtlasIssueView);
     /// <summary>Behebung AFix des gezeigten Fehlers ausführen (Token, Zuordnung …).</summary>
     procedure Fix(AFix: TAtlasIssueFix);
-    /// <summary>Zurück, Vor, Aktualisieren, Abbrechen, Schließen und Browser.</summary>
+    /// <summary>Zurück, Vor, Aktualisieren, Abbrechen, Schließen und Wiederzeigen.</summary>
     procedure AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
-    /// <summary>Laden des Issues, Zustände der Kennungen im Text (#2645) und Suche im Reiter „Entwicklung“
-    /// abbrechen.</summary>
+    /// <summary>Laden des Issues, Zustände der Kennungen im Text (#2645) und Suche in den Reitern „Entwicklung“ und
+    /// „Verlauf“ abbrechen.</summary>
     procedure CancelLoading;
-    /// <summary>„Prüfen …“ (#2126) für das gezeigte Issue.</summary>
-    procedure AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
-    /// <summary>Beginnen, Beenden, Kennung kopieren, Anhängen und Beobachten.</summary>
+    /// <summary>„Prüfen …“ (#2126) und „★ Beobachten“ (#2435) für das gezeigte Issue.</summary>
+    procedure AddHeadEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Beginnen, Beenden, Browser, Kennung kopieren, Anhängen und Beobachten.</summary>
     procedure AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Verknüpftes Issue, Beheben, Anhang, Adresse und Bilder öffnen bzw. laden.</summary>
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -239,7 +247,7 @@ destructor TAtlasIdeIssuePreview.Destroy;
 begin
   if FParts <> nil then
   begin
-    FParts.Development.Stop;
+    FParts.StopWorkers;
   end;
   if FLoad <> nil then
   begin
@@ -263,6 +271,8 @@ begin
   mHooks.Transport := FHooks.Transport;
   mHooks.LinkTargets := FHooks.LinkTargets;
   mHooks.Tests := FHooks.Tests;
+  mHooks.Me := FHooks.Me;
+  mHooks.KeepMe := FHooks.KeepMe;
   mHooks.Tags.Filter := FHooks.FilterTag;
   mHooks.Tags.Rights := FHooks.Rights;
   mHooks.Tags.Redraw :=
@@ -299,6 +309,11 @@ begin
     procedure
     begin
       mOwner.Refresh;
+    end;
+  mHooks.FieldWritten :=
+    procedure(AEntry: TAtlasIssueHistoryEntry)
+    begin
+      mOwner.FLoad.FieldWritten(AEntry);
     end;
   FParts := TAtlasIdeIssueParts.Create(Self, mHooks, ACacheFolder);
 end;
@@ -346,19 +361,21 @@ begin
   AEvents.Hidden :=
     procedure
     begin
-      // Fenster geschlossen: auch die Bilder abbrechen.
+      // Fenster geschlossen: auch die Bilder abbrechen; eine offene Auswahl stünde beim nächsten Zeigen noch da.
       if mKeep <> nil then
       begin
+        mOwner.FParts.Fields.ClosePrompts;
         mOwner.CancelLoading;
         mOwner.FParts.Media.Cancel;
       end;
     end;
-  AEvents.Browse :=
+  AEvents.Shown :=
     procedure
     begin
-      if (mKeep <> nil) and mOwner.FParts.Context.HasCurrent then
+      if mKeep <> nil then
       begin
-        mOwner.Fix(TAtlasIssueFix.Browser);
+        mOwner.FParts.Fields.CatchUp;
+        mOwner.FParts.History.CatchUp;
       end;
     end;
 end;
@@ -368,9 +385,10 @@ begin
   FLoad.CancelLoad;
   FParts.TextLinks.Cancel;
   FParts.Development.Cancel;
+  FParts.History.Cancel;
 end;
 
-procedure TAtlasIdeIssuePreview.AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+procedure TAtlasIdeIssuePreview.AddHeadEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssuePreview;
@@ -386,6 +404,14 @@ begin
       if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails and Assigned(mOwner.FHooks.Review) then
       begin
         mOwner.FHooks.Review(mOwner.FParts.Context.Shown.Target, mView.State.Details.Issue);
+      end;
+    end;
+  AEvents.Star :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.Star.Toggle;
       end;
     end;
 end;
@@ -419,6 +445,15 @@ begin
         mOwner.FHooks.EndIssue(mCurrent.Target, mCurrent.Key);
       end;
     end;
+  AEvents.Browse :=
+    procedure
+    begin
+      // Ohne Issue tut Fix nichts.
+      if mKeep <> nil then
+      begin
+        mOwner.Fix(TAtlasIssueFix.Browser);
+      end;
+    end;
   AEvents.CopyKey :=
     procedure
     var
@@ -436,14 +471,6 @@ begin
       if (mKeep <> nil) and mOwner.FParts.Context.HasCurrent and Assigned(mOwner.FHooks.Attach) then
       begin
         mOwner.FHooks.Attach(mOwner.FParts.Context.Current.Target, mOwner.FParts.Context.Current.Key);
-      end;
-    end;
-  AEvents.Star :=
-    procedure
-    begin
-      if mKeep <> nil then
-      begin
-        mOwner.FParts.Star.Toggle;
       end;
     end;
 end;
@@ -599,14 +626,17 @@ begin
   mEvents := Default(TAtlasIssueViewEvents);
   AddMoveEvents(mKeep, mEvents);
   AddIssueEvents(mKeep, mEvents);
-  AddReviewEvent(mKeep, mEvents);
+  AddHeadEvents(mKeep, mEvents);
   AddOpenEvents(mKeep, mEvents);
   AddWriteEvents(mKeep, mEvents);
   FParts.Tests.AddEvents(mKeep, mEvents);
   FParts.Tags.AddEvents(mKeep, mEvents);
   FParts.Summary.AddEvents(mKeep, mEvents);
   AView.Events := mEvents;
+  // Verlauf ergänzt die Ereignisse; die Feldleiste zeigt ihren Stand, bevor das Issue kommt.
   FParts.Development.Wire(AView);
+  FParts.History.Wire(AView);
+  FParts.Fields.Wire(AView);
   FLoad.ApplyHookFlags(AView);
   FLoad.ShowCurrent;
 end;
@@ -670,6 +700,8 @@ begin
       end;
     end);
   FParts.Context.Start;
+  // Räumt im Hintergrund auf, den der Kontext erst ab jetzt annimmt.
+  FParts.Fields.Start;
 end;
 
 procedure TAtlasIdeIssuePreview.Stop;
@@ -681,7 +713,7 @@ begin
   FParts.Context.Stop;
   FLoad.CancelLoad;
   FParts.Media.Cancel;
-  FParts.Development.Stop;
+  FParts.StopWorkers;
   FLoad.ReleaseThreads(True);
   // Rückrufe des Editors nicht mehr aufrufen.
   FParts.TextLinks.Stop;
@@ -735,6 +767,7 @@ begin
   end;
   FParts.Development.Refresh;
   FParts.Comments.ReloadGroups;
+  FParts.History.Refresh;
   FLoad.Load(FParts.Context.Current);
 end;
 
@@ -770,6 +803,7 @@ procedure TAtlasIdeIssuePreview.UpdateWrite;
 begin
   FParts.Comments.UpdateWrite;
   FParts.Locks.Update;
+  FParts.Fields.UpdateLocks;
   FParts.Tags.Update;
   FParts.Star.Update;
 end;
@@ -792,7 +826,7 @@ begin
   mView := FParts.Context.View;
   if mView <> nil then
   begin
-    mView.ChecklistView.Reveal;
+    mView.Parts.Checklist.Reveal;
   end;
 end;
 

@@ -70,6 +70,7 @@ type
     SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto,
     SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
     SettingsIssuesFinishCheckTimeout,
+    SettingsIssuesPreviewFields, SettingsIssuesPreviewHiddenFields, SettingsIssuesPreviewHistory,
     SettingsIssuesProjectComments, SettingsIssuesProjectCommentsHint);
 
   TAtlasOptionsStrings = class
@@ -300,6 +301,9 @@ const
      'Letzte Ergebnisse der betroffenen Tests zeigen',
      'Neue Befunde in geänderten Zeilen zeigen',
      'Zeitlimit der Prüfung in Sekunden',
+     'Feldleiste in der Vorschau (Felder des Issues zeigen und per Klick ändern)',
+     'Ausgeblendete Felder (mit Komma getrennt):',
+     'Reiter „Verlauf“ in der Vorschau (wer wann was geändert hat)',
      'Kommentare für',
      'Gruppe in YouTrack; leer = für alle'),
     ('Provider:',
@@ -504,6 +508,9 @@ const
      'Show the last results of the affected tests',
      'Show new findings in changed lines',
      'Time limit of the check in seconds',
+     'Field bar in the preview (show the fields of the issue and change them with a click)',
+     'Hidden fields (comma-separated):',
+     '“History” tab in the preview (who changed what and when)',
      'Comments for',
      'Group in YouTrack; empty = everyone'));
 

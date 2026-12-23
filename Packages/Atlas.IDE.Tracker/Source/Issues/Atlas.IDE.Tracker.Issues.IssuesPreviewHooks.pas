@@ -12,7 +12,8 @@ type
   /// <summary>Baut die Hooks der Vorschau.</summary>
   TAtlasIssuesPreviewHooks = class
   public
-    /// <summary>Zugriff, Beginnen, Beenden, Prüfen, Kommentare, Tests und Beobachten der Vorschau über ALink.</summary>
+    /// <summary>Zugriff, Beginnen, Feldleiste, Beenden, Prüfen, Kommentare, Tests und Beobachten der Vorschau über
+    /// ALink.</summary>
     class function Build(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks; static;
   end;
 
@@ -27,6 +28,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.IdeStars,
   Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.FieldPrompts,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Base.Foundation.Tests;
@@ -106,6 +108,55 @@ begin
     function: TArray<TAtlasTrackerTarget>
     begin
       Result := mLink.LinkTargets;
+    end;
+end;
+
+/// <summary>Merkt den Anmeldenamen, der ab jetzt bei ATarget erfragt wird; mit einem anderen Zugang gilt er nicht mehr.
+/// </summary>
+function KeepLoginOf(const ALink: TAtlasIssuesLink; const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsLogin;
+var
+  mLink: TAtlasIssuesLink;
+  mTarget: TAtlasTrackerTarget;
+  mAccess: Integer;
+begin
+  Result := nil;
+  if (ALink.Keep = nil) or (ALink.Services.Notify = nil) then
+  begin
+    Exit;
+  end;
+  mLink := ALink;
+  mTarget := ATarget;
+  mAccess := ALink.Services.Notify.Access;
+  Result :=
+    procedure(const ALogin: string)
+    begin
+      if (mLink.Keep <> nil) and (mLink.Services.Notify <> nil) then
+      begin
+        mLink.Services.Notify.KeepLogin(mTarget, ALogin, mAccess);
+      end;
+    end;
+end;
+
+/// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434): der, den die Meldungen zu meinen Issues schon
+/// kennen. Fragt die Feldleiste ihn selbst ab, merken ihn die Meldungen.</summary>
+procedure PreviewFieldHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Me :=
+    function(const ATarget: TAtlasTrackerTarget): string
+    begin
+      Result := '';
+      if (mLink.Keep <> nil) and (mLink.Services.Notify <> nil) then
+      begin
+        Result := mLink.Services.Notify.LoginOf(ATarget);
+      end;
+    end;
+  AHooks.KeepMe :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsLogin
+    begin
+      Result := KeepLoginOf(mLink, ATarget);
     end;
 end;
 
@@ -233,6 +284,7 @@ begin
   Result := Default(TAtlasIssuePreviewHooks);
   PreviewAccessHooks(ALink, Result);
   PreviewAttachHooks(ALink, Result);
+  PreviewFieldHooks(ALink, Result);
   PreviewWorkHooks(ALink, Result);
   PreviewReviewHooks(ALink, Result);
   // Klick auf ein Tag der Vorschau (#3803); die Shell prüft selbst, ob es die Kachel gerade gibt.

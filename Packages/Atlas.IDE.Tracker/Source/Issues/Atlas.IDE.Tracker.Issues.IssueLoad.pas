@@ -13,6 +13,10 @@
 ///   Anbieter schreiben kann; Meldungen der Checklisten (#1273) und
 ///   Verknüpfungen über dem frischen Stand. Sperren mangels Recht (#2437) vor
 ///   dem Inhalt, damit er gleich gesperrt entsteht.
+/// - Die Felder (#2434) werden nach dem Issue gelesen. Solange im Fenster noch
+///   der Text des vorigen Issues steht, fehlt die Feldleiste. Nach einer
+///   Änderung lädt das Issue neu (FieldWritten), nach einem Projektwechsel
+///   unter der neuen Kennung; Zurück und Vor führen dann auch dorthin.
 /// Protokoll anonym: Anbieter und Ergebnis, nie Kennung oder Adresse.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueLoad;
 
@@ -69,6 +73,8 @@ type
       const ADetails: TAtlasTrackerDetails);
     /// <summary>Nicht geladen: ohne Netz der letzte Stand mit Grund, sonst die Meldung; abgebrochen nichts.</summary>
     procedure ShowFailed(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
+    /// <summary>Nicht geladen: Die Felder von AEntry bleiben gesperrt, mit dem Grund zu AError.</summary>
+    procedure LockFields(const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
     /// <summary>Sofort der letzte Stand aus dem Zwischenspeicher; frisch geladen ersetzt ihn.</summary>
     procedure ShowCached(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Issue im Frame zeigen; Baum oder Liste (#1279), die Knöpfe nur, wenn der Anbieter schreiben kann.
@@ -82,6 +88,10 @@ type
     destructor Destroy; override;
     /// <summary>AEntry laden und zeigen; läuft schon eine Abfrage, folgt dieser Wunsch ihr.</summary>
     procedure Load(const AEntry: TAtlasIssueHistoryEntry);
+    /// <summary>Ein Feld des gezeigten Issues ist geändert: neu laden, auch den Verlauf. Nennt AEntry nach einem
+    /// Projektwechsel eine andere Kennung, gilt sie ab jetzt, auch für einen ungesendeten Kommentar. Wartet schon ein
+    /// anderes Issue, lädt das.</summary>
+    procedure FieldWritten(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Gezeigtes Issue aus dem Zwischenspeicher zeigen (neuer Frame).</summary>
     procedure ShowCurrent;
     /// <summary>Schalter aus den Hooks, die nicht am Issue hängen: „Anhängen …“.</summary>
@@ -195,6 +205,7 @@ begin
     // Kennungen im Text und „Beginnen“ gelten für den Tracker des gezeigten Textes (#2645).
     mContext.Shown := mContext.Current;
     FParts.TextLinks.Select(mContext.Shown);
+    FParts.Fields.Cover(False);
   end;
   mLinks := TAtlasSettings.Current.IssuesPreviewLinks;
   AView.SetFlag(TAtlasIssueFlag.LinksAsTree, mLinks);
@@ -207,6 +218,8 @@ begin
   FParts.Star.Apply(AView, ADetails);
   AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
+  // Erst jetzt ist bekannt, wer das Issue angelegt hat; davon hängen die Rechte an den Feldern ab.
+  FParts.Fields.UpdateLocks;
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
   FParts.Summary.Shown(AView, ADetails);
   // Marken der Tests (#2644) unter der Beschreibung, sobald sie steht.
@@ -270,6 +283,18 @@ begin
   begin
     AView.ShowError(TAtlasIssueMessages.FetchError(AError, AEntry.Key), TAtlasIssuePreview.FixOf(AError));
   end;
+end;
+
+procedure TAtlasIdeIssueLoad.LockFields(const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
+var
+  mReason: string;
+begin
+  mReason := '';
+  if AError <> TAtlasCiFetchError.Cancelled then
+  begin
+    mReason := TAtlasIssueMessages.FetchError(AError, AEntry.Key);
+  end;
+  FParts.Fields.Failed(mReason);
 end;
 
 procedure TAtlasIdeIssueLoad.ShowCached(const AEntry: TAtlasIssueHistoryEntry);
@@ -362,6 +387,38 @@ begin
   end;
 end;
 
+procedure TAtlasIdeIssueLoad.FieldWritten(const AEntry: TAtlasIssueHistoryEntry);
+var
+  mContext: TAtlasIdeIssueContext;
+  mBefore, mEntry: TAtlasIssueHistoryEntry;
+begin
+  mContext := FParts.Context;
+  if not mContext.Started or not mContext.HasCurrent then
+  begin
+    Exit;
+  end;
+  mBefore := mContext.Current;
+  mEntry := AEntry;
+  if SameText(mBefore.Key, mEntry.Key) then
+  begin
+    FParts.History.Refresh;
+  end
+  else
+  begin
+    mEntry.Target := FParts.TextLinks.MovedTo(mBefore.Target, mEntry.Key);
+    FHistory.Rename(mBefore, mEntry);
+    // Vor dem Laden: Das bindet das Kommentarfeld an die neue Kennung.
+    FParts.Comments.Moved(mBefore, mEntry);
+    if mContext.Shown.SameAs(mBefore) then
+    begin
+      // Der Text im Fenster ist schon der des umgezogenen Issues.
+      mContext.Shown := mEntry;
+    end;
+  end;
+  // Hat der Benutzer inzwischen ein anderes Issue gewählt, folgt das; dieses kommt frisch, sobald er zurückgeht.
+  FFlow.RequestAgain(mBefore, mEntry);
+end;
+
 function TAtlasIdeIssueLoad.StartFor(const AEntry: TAtlasIssueHistoryEntry; out AGeneration: Integer;
   out AError: TAtlasCiFetchError): Boolean;
 var
@@ -386,6 +443,10 @@ begin
   // Kommentar und Anhang gehen ab jetzt an das neue Issue, auch wenn noch das alte zu sehen ist.
   FParts.Locks.Update;
   FParts.Development.Select(AEntry.Target, AEntry.Key);
+  FParts.History.Select(AEntry.Target, AEntry.Key);
+  // Bis zum neuen Text (ShowOn) stünde die Feldleiste neben dem des vorigen Issues.
+  FParts.Fields.Cover(not mContext.Shown.SameAs(AEntry));
+  FParts.Fields.Select(AEntry.Target, AEntry.Key);
   FParts.TextLinks.Cancel;
   UpdateHistory;
   ShowCached(AEntry);
@@ -423,9 +484,16 @@ begin
   end;
   case AStep of
     TAtlasIssueLoadStep.Show:
-      ShowLoaded(mContext.View, AAnswer.Entry, AAnswer.Details);
+      begin
+        ShowLoaded(mContext.View, AAnswer.Entry, AAnswer.Details);
+        // Erst nach dem Issue selbst; auch ohne Fenster, damit ein später geöffnetes die Felder findet.
+        FParts.Fields.Load;
+      end;
     TAtlasIssueLoadStep.Fail:
-      ShowFailed(mContext.View, AAnswer.Entry, AAnswer.Error);
+      begin
+        ShowFailed(mContext.View, AAnswer.Entry, AAnswer.Error);
+        LockFields(AAnswer.Entry, AAnswer.Error);
+      end;
     TAtlasIssueLoadStep.Pending:
       begin
         // Ein anderer Wunsch wartet und folgt gleich: nichts zeigen.

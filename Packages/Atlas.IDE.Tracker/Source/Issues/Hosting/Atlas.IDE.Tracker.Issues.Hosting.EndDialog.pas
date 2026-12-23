@@ -392,6 +392,11 @@ type
     /// <summary>Dialog von AskState, noch nicht gezeigt; der Aufrufer gibt ihn frei.</summary>
     function NewStateDialog(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       const AAudience: IAtlasAudienceChoice): TAtlasTrackerStateDialog;
+    /// <inheritdoc/>
+    function AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AComment: string): Boolean;
+    /// <summary>Dialog von AskComment mit AText im Feld, noch nicht gezeigt; der Aufrufer gibt ihn frei.</summary>
+    function NewCommentDialog(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+      const AText: string): TAtlasTrackerStateDialog;
   end;
 
   /// <summary>Texte des Beenden-Dialogs ohne Fenster.</summary>
@@ -1820,6 +1825,33 @@ begin
     AEntry := mDialog.Entry;
     AComment := mDialog.Comment;
     mDialog.Editor.Sent;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+function TAtlasWorkflowDialogs.NewCommentDialog(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+  const AText: string): TAtlasTrackerStateDialog;
+begin
+  Result := TAtlasTrackerStateDialog.CreateComment(nil, ACaption);
+  Result.Editor.Rules := FCommentRules;
+  Result.Editor.Enhanced := False;
+  Result.Editor.BindAudience(AAudience);
+  Result.Editor.SetText(AText);
+end;
+
+function TAtlasWorkflowDialogs.AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+  var AComment: string): Boolean;
+var
+  mDialog: TAtlasTrackerStateDialog;
+begin
+  mDialog := NewCommentDialog(ACaption, AAudience, AComment);
+  try
+    Result := mDialog.ShowModal = mrOk;
+    if Result then
+    begin
+      AComment := mDialog.Comment;
+    end;
   finally
     mDialog.Free;
   end;

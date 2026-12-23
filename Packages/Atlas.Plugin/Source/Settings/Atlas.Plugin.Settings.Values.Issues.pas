@@ -355,6 +355,15 @@ type
     /// <summary>Reiter „Entwicklung“ in der Vorschau (#1269, issues.preview.development): Branches, Commits, Pull
     /// Requests und geänderte Units zum Issue; aus = Reiter fehlt, kein Log wird abgefragt.</summary>
     IssuesPreviewDevelopment: Boolean;
+    /// <summary>Feldleiste in der Vorschau (#2434, issues.preview.fields): alle Felder des Issues, jeder Wert per
+    /// Klick änderbar; aus = Leiste fehlt, die Felder werden nicht abgefragt.</summary>
+    IssuesPreviewFields: Boolean;
+    /// <summary>Felder, die in der Feldleiste fehlen (#2434, issues.preview.hiddenFields): Namen, mit Komma
+    /// getrennt, ohne Groß-/Kleinschreibung verglichen; '' = alle zeigen.</summary>
+    IssuesPreviewHiddenFields: string;
+    /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
+    /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
+    IssuesPreviewHistory: Boolean;
     /// <summary>„Zusammenfassen“ im Fenster „Atlas-Issue“ (#2462, issues.aiSummary) über den KI-Anbieter des
     /// Moduls KI-Assistenten; aus = kein Knopf, nichts geht an den Anbieter.</summary>
     IssuesAiSummary: Boolean;
@@ -404,6 +413,11 @@ type
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
+  private
+    /// <summary>Vorgaben der Vorschau (issues.preview und issues.preview.*); Teil von Defaults.</summary>
+    procedure SetPreviewDefaults;
+    /// <summary>Werte der Vorschau über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
+    procedure ExchangePreview(const AIo: TAtlasSettingsExchange);
     /// <summary>Vorgaben der Zeiterfassung; Teil von Defaults.</summary>
     procedure SetTimeDefaults;
     /// <summary>Werte der Zeiterfassung über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
@@ -667,10 +681,8 @@ end;
 
 class function TAtlasPluginIssueWorkSettings.Defaults: TAtlasPluginIssueWorkSettings;
 begin
-  Result.IssuesPreview := True;
+  Result.SetPreviewDefaults;
   Result.IssuesRights := True;
-  Result.IssuesPreviewIssueLinks := True;
-  Result.IssuesPreviewComments := True;
   Result.IssuesCodeLinks := True;
   Result.IssuesBlameLinks := True;
   Result.IssuesBlamePullRequests := True;
@@ -684,7 +696,6 @@ begin
   Result.IssuesCreateFromCrash := True;
   Result.IssuesCreateBugCheck := True;
   Result.SetTimeDefaults;
-  Result.IssuesPreviewChecklists := True;
   Result.IssuesChecklistTests := True;
   Result.IssuesChecklistTestsAutoCheck := False;
   Result.IssuesFinishCheck := True;
@@ -696,7 +707,6 @@ begin
   Result.IssuesDebugKnownErrors := True;
   Result.IssuesStatusState := True;
   Result.IssuesSprintOnStart := cIssuesSprintAsk;
-  Result.IssuesPreviewLinks := True;
   Result.IssuesWarnBlocked := True;
   Result.IssuesBoard := True;
   Result.IssuesBoardConfirmMove := True;
@@ -711,14 +721,27 @@ begin
   Result.IssuesPaletteSearch := True;
   Result.IssuesCommentEditor := True;
   Result.IssuesCommentSnippets := cDefaultIssuesCommentSnippets;
-  Result.IssuesPreviewDevelopment := True;
   Result.IssuesAiSummary := True;
   Result.IssuesAiSummaryMinComments := cDefaultIssuesAiSummaryComments;
   Result.DefaultMessages;
 end;
 
+procedure TAtlasPluginIssueWorkSettings.SetPreviewDefaults;
+begin
+  IssuesPreview := True;
+  IssuesPreviewIssueLinks := True;
+  IssuesPreviewComments := True;
+  IssuesPreviewChecklists := True;
+  IssuesPreviewLinks := True;
+  IssuesPreviewDevelopment := True;
+  IssuesPreviewFields := True;
+  IssuesPreviewHiddenFields := '';
+  IssuesPreviewHistory := True;
+end;
+
 procedure TAtlasPluginIssueWorkSettings.Normalize;
 begin
+  IssuesPreviewHiddenFields := NormalizedIssuesTemplate(IssuesPreviewHiddenFields);
   IssuesAttachLogFiles := Trim(IssuesAttachLogFiles);
   IssuesAttachMaxImageWidth := EnsureRange(IssuesAttachMaxImageWidth, cMinAttachImageWidth, cMaxAttachImageWidth);
   IssuesBlameMaxRevisions := EnsureRange(IssuesBlameMaxRevisions, cMinIssuesBlameMaxRevisions,
@@ -749,10 +772,8 @@ end;
 
 procedure TAtlasPluginIssueWorkSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
-  AIo.Flag('IssuesPreview', IssuesPreview);
+  ExchangePreview(AIo);
   AIo.Flag('IssuesRights', IssuesRights);
-  AIo.Flag('IssuesPreviewIssueLinks', IssuesPreviewIssueLinks);
-  AIo.Flag('IssuesPreviewComments', IssuesPreviewComments);
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);
   AIo.Flag('IssuesBlameLinks', IssuesBlameLinks);
   AIo.Flag('IssuesBlamePullRequests', IssuesBlamePullRequests);
@@ -766,7 +787,6 @@ begin
   AIo.Flag('IssuesCreateFromCrash', IssuesCreateFromCrash);
   AIo.Flag('IssuesCreateBugCheck', IssuesCreateBugCheck);
   ExchangeTime(AIo);
-  AIo.Flag('IssuesPreviewChecklists', IssuesPreviewChecklists);
   AIo.Flag('IssuesChecklistTests', IssuesChecklistTests);
   AIo.Flag('IssuesChecklistTestsAutoCheck', IssuesChecklistTestsAutoCheck);
   AIo.Flag('IssuesFinishCheck', IssuesFinishCheck);
@@ -778,7 +798,6 @@ begin
   AIo.Flag('IssuesDebugKnownErrors', IssuesDebugKnownErrors);
   AIo.Flag('IssuesStatusState', IssuesStatusState);
   AIo.Text('IssuesSprintOnStart', IssuesSprintOnStart);
-  AIo.Flag('IssuesPreviewLinks', IssuesPreviewLinks);
   AIo.Flag('IssuesWarnBlocked', IssuesWarnBlocked);
   AIo.Flag('IssuesBoard', IssuesBoard);
   AIo.Flag('IssuesBoardConfirmMove', IssuesBoardConfirmMove);
@@ -793,10 +812,22 @@ begin
   AIo.Flag('IssuesPaletteSearch', IssuesPaletteSearch);
   AIo.Flag('IssuesCommentEditor', IssuesCommentEditor);
   AIo.Text('IssuesCommentSnippets', IssuesCommentSnippets);
-  AIo.Flag('IssuesPreviewDevelopment', IssuesPreviewDevelopment);
   AIo.Flag('IssuesAiSummary', IssuesAiSummary);
   AIo.Number('IssuesAiSummaryMinComments', IssuesAiSummaryMinComments);
   ExchangeMessages(AIo);
+end;
+
+procedure TAtlasPluginIssueWorkSettings.ExchangePreview(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('IssuesPreview', IssuesPreview);
+  AIo.Flag('IssuesPreviewIssueLinks', IssuesPreviewIssueLinks);
+  AIo.Flag('IssuesPreviewComments', IssuesPreviewComments);
+  AIo.Flag('IssuesPreviewChecklists', IssuesPreviewChecklists);
+  AIo.Flag('IssuesPreviewLinks', IssuesPreviewLinks);
+  AIo.Flag('IssuesPreviewDevelopment', IssuesPreviewDevelopment);
+  AIo.Flag('IssuesPreviewFields', IssuesPreviewFields);
+  AIo.Text('IssuesPreviewHiddenFields', IssuesPreviewHiddenFields);
+  AIo.Flag('IssuesPreviewHistory', IssuesPreviewHistory);
 end;
 
 procedure TAtlasPluginIssueWorkSettings.SetTimeDefaults;

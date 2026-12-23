@@ -24,7 +24,8 @@
 ///   keine laufende Funktion (#4009), Menüs und Verschieben nur, solange
 ///   der Hook läuft (MenusExcluded). RefreshModules füllt den Reiter, Report und
 ///   das Diagnosepaket enthalten die Tabelle. „Anhalten“ hält auch diesen Reiter
-///   an (die Messung läuft weiter), „Zurücksetzen“ beginnt auch sie neu.
+///   und den Bericht an: HoldModules merkt den Stand, die Messung läuft weiter;
+///   „Zurücksetzen“ beginnt auch sie neu.
 /// - HookCode nennt dem Einfrier-Wächter den Code des Hooks: Er reicht nur
 ///   durch, seine Adressen in Stapelresten zählen nicht als Atlas (#3504).</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.PluginTimings;
@@ -36,10 +37,14 @@ uses
   System.SysUtils,
   Vcl.AppEvnts,
   Atlas.Plugin.Diagnostics.Hangs,
+  Atlas.Plugin.Diagnostics.ModuleLoad,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
 
 type
   TAtlasIdePluginTimings = class
+  private class var
+    /// <summary>Stand je Modul beim Anhalten; leer, solange die Anzeige läuft.</summary>
+    FHeldModules: TAtlasModuleLoadSnapshot;
   private
     FShownVersion: Integer;
     FEvents: TApplicationEvents;
@@ -49,6 +54,13 @@ type
     procedure ModalEnd(Sender: TObject);
     /// <summary>Hook für die eigenen Nachrichtenschleifen nur bei laufender Messung (AOn).</summary>
     class procedure HookLoops(AOn: Boolean); static;
+    /// <summary>Hält „Anhalten“ die Anzeige gerade an? Nur, solange die Plugin-Zeiten messen: Sonst fehlt der Knopf.
+    /// </summary>
+    class function IsPaused: Boolean; static;
+    /// <summary>Merkt den Stand je Modul bei angehaltener Anzeige; sonst vergisst es ihn.</summary>
+    class procedure HoldModules; static;
+    /// <summary>Stand je Modul für Reiter und Bericht: angehalten der gemerkte, sonst der aktuelle.</summary>
+    class function ModuleSnapshot: TAtlasModuleLoadSnapshot; static;
   public
     /// <summary>Zeiten mit Hörern auf modale Dialoge.</summary>
     constructor Create;
@@ -61,7 +73,7 @@ type
     /// <summary>Frame mit dem aktuellen Stand füllen, ohne AForce nur bei neuem Stand.</summary>
     procedure Refresh(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
     /// <summary>Reiter „Hauptthread je Modul“ füllen; ohne AForce nur, wenn er zu sehen und die Anzeige nicht
-    /// angehalten ist.</summary>
+    /// angehalten ist. Angehalten bleibt der Stand auch mit AForce derselbe.</summary>
     class procedure RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean); static;
     /// <summary>Zählt jede Änderung der Messung; 0, solange sie aus ist.</summary>
     class function Version: Integer; static;
@@ -185,11 +197,12 @@ end;
 procedure TAtlasIdePluginTimings.Apply(AModeOn: Boolean; AFrame: TAtlasDiagnosticsFrame);
 var
   mSettings: TAtlasPluginSettings;
-  mWanted: Boolean;
+  mSwitched, mWanted: Boolean;
 begin
   mSettings := TAtlasSettings.Current;
   mWanted := AModeOn and mSettings.DiagnosticPluginTimings;
-  if mWanted and not TAtlasPluginTimings.Enabled then
+  mSwitched := mWanted <> TAtlasPluginTimings.Enabled;
+  if mWanted and mSwitched then
   begin
     TAtlasPluginTimings.Shared.Reset;
     TAtlasGuard.Log(cLogTimingsOn);
@@ -198,6 +211,11 @@ begin
   TAtlasPluginTimings.Enabled := mWanted;
   HookLoops(mWanted);
   TAtlasModuleTime.Enabled := mSettings.DiagnosticsMainThreadByModule;
+  if mSwitched then
+  begin
+    // Der Rekorder bleibt über Aus und Ein angehalten, beginnt aber neu.
+    HoldModules;
+  end;
   if AFrame <> nil then
   begin
     AFrame.SetPluginTimings(mWanted);
@@ -216,6 +234,7 @@ begin
     procedure(APause: Boolean)
     begin
       TAtlasPluginTimings.Shared.Paused := APause;
+      HoldModules;
       Fill(mFrame);
       // Auch der gerade verdeckte Reiter zeigt danach den Stand beim Anhalten.
       RefreshModules(mFrame, True);
@@ -225,6 +244,7 @@ begin
     begin
       TAtlasPluginTimings.Shared.Reset;
       TAtlasModuleTime.Reset;
+      HoldModules;
       Fill(mFrame);
       RefreshModules(mFrame, True);
     end;
@@ -258,15 +278,38 @@ begin
   Fill(AFrame);
 end;
 
-class procedure TAtlasIdePluginTimings.RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
-var
-  mPaused: Boolean;
+class function TAtlasIdePluginTimings.IsPaused: Boolean;
 begin
-  mPaused := TAtlasPluginTimings.Enabled and TAtlasPluginTimings.Shared.Paused;
-  // Jeder Eintrag ändert den Stand: Gefüllt wird im Takt, aber nur für den sichtbaren Reiter.
-  if (AFrame <> nil) and (AForce or (not mPaused and (AFrame.ActivePage = TAtlasDiagnosticPage.Modules))) then
+  Result := TAtlasPluginTimings.Enabled and TAtlasPluginTimings.Shared.Paused;
+end;
+
+class procedure TAtlasIdePluginTimings.HoldModules;
+begin
+  FHeldModules := Default(TAtlasModuleLoadSnapshot);
+  if IsPaused then
   begin
-    AFrame.Modules.SetSnapshot(TAtlasModuleTime.Snapshot, TAtlasModuleTime.Enabled);
+    FHeldModules := TAtlasModuleTime.Snapshot;
+  end;
+end;
+
+class function TAtlasIdePluginTimings.ModuleSnapshot: TAtlasModuleLoadSnapshot;
+begin
+  if IsPaused then
+  begin
+    Result := FHeldModules;
+  end
+  else
+  begin
+    Result := TAtlasModuleTime.Snapshot;
+  end;
+end;
+
+class procedure TAtlasIdePluginTimings.RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
+begin
+  // Jeder Eintrag ändert den Stand: Gefüllt wird im Takt, aber nur für den sichtbaren Reiter.
+  if (AFrame <> nil) and (AForce or (not IsPaused and (AFrame.ActivePage = TAtlasDiagnosticPage.Modules))) then
+  begin
+    AFrame.Modules.SetSnapshot(ModuleSnapshot, TAtlasModuleTime.Enabled);
   end;
 end;
 
@@ -299,7 +342,7 @@ begin
   end;
   if TAtlasModuleTime.Enabled then
   begin
-    Result := Result + TAtlasModuleLoadReport.Text(TAtlasModuleTime.Snapshot);
+    Result := Result + TAtlasModuleLoadReport.Text(ModuleSnapshot);
   end;
 end;
 

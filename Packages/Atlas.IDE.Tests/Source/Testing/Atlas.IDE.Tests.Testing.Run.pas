@@ -126,6 +126,9 @@ type
     /// <summary>Stand des Codes in der Test-EXE (UTC, #2053): Beginn des Builds vor dem Lauf, sonst die Zeit der EXE; 0
     /// ohne EXE. Was danach gespeichert wurde, hat der Lauf nicht geprüft.</summary>
     function BuiltUtc: TDateTime;
+    /// <summary>Dasselbe Ziel mit den Namen ATests: ein weiterer Lauf derselben EXE mit demselben Stand des Codes.
+    /// </summary>
+    function WithTests(const ATests: TArray<string>): TAtlasTestTarget;
   end;
 
   /// <summary>Fehlgeschlagener Test mit Fundstelle.</summary>
@@ -220,9 +223,13 @@ type
     /// sind die Schlüssel der veralteten Tests (TAtlasTestStamps.StaleIn, #1770); nil ohne.</summary>
     class function StaleOf(const AKeys: TArray<string>; const AUnitName, AFixture: string): TAtlasTestStaleFunc;
       static;
-    /// <summary>Ergebnisse ACases, ersetzt bzw. ergänzt um AFresh (voller Name, ohne Groß-/Kleinschreibung): der
-    /// Stand nach einem weiteren Lauf.</summary>
+    /// <summary>Ergebnisse ACases, ersetzt bzw. ergänzt um AFresh (TAtlasTestCaseMatch.SameTest): der Stand nach einem
+    /// weiteren Lauf.</summary>
     class function Merged(const ACases, AFresh: TArray<TTestCaseResult>): TArray<TTestCaseResult>; static;
+    /// <summary>Wie Merged, ohne Ergebnisse von Tests, die nicht in AKnown stehen: Fälle, die es nicht mehr gibt, hat
+    /// das Ergebnisbuch schon verworfen.</summary>
+    class function MergedKnown(const ACases, AFresh, AKnown: TArray<TTestCaseResult>): TArray<TTestCaseResult>;
+      static;
     /// <summary>Ergebnisse zu Unit AUnitName, Fixture AFixture, Methode AMethod ('' = alle) und Fall ACaseName
     /// ('' = alle) in Berichtsreihenfolge (Fenster „Atlas-Tests“, #1776).</summary>
     class function ResultsOf(const ACases: TArray<TTestCaseResult>; const AUnitName, AFixture, AMethod,
@@ -247,6 +254,7 @@ uses
   Atlas.Text.Files,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Tests.Testing.AssertLine,
+  Atlas.IDE.Tests.Testing.CaseMatch,
   Atlas.IDE.Tests.Testing.Durations;
 
 { TAtlasTestTally }
@@ -302,6 +310,12 @@ begin
   begin
     Result := 0;
   end;
+end;
+
+function TAtlasTestTarget.WithTests(const ATests: TArray<string>): TAtlasTestTarget;
+begin
+  Result := Self;
+  Result.Tests := ATests;
 end;
 
 { TAtlasTestRun }
@@ -821,24 +835,14 @@ begin
 end;
 
 class function TAtlasTestRun.Merged(const ACases, AFresh: TArray<TTestCaseResult>): TArray<TTestCaseResult>;
-var
-  mItem, mNew: TTestCaseResult;
-  mReplaced: Boolean;
 begin
-  Result := nil;
-  for mItem in ACases do
-  begin
-    mReplaced := False;
-    for mNew in AFresh do
-    begin
-      mReplaced := mReplaced or SameText(mNew.FullName, mItem.FullName);
-    end;
-    if not mReplaced then
-    begin
-      Result := Result + [mItem];
-    end;
-  end;
-  Result := Result + AFresh;
+  Result := TAtlasTestCaseMatch.Merged(ACases, AFresh, nil);
+end;
+
+class function TAtlasTestRun.MergedKnown(const ACases, AFresh,
+  AKnown: TArray<TTestCaseResult>): TArray<TTestCaseResult>;
+begin
+  Result := TAtlasTestCaseMatch.Among(Merged(ACases, AFresh), AKnown);
 end;
 
 class function TAtlasTestRun.ResultsOf(const ACases: TArray<TTestCaseResult>; const AUnitName, AFixture, AMethod,

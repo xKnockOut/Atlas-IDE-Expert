@@ -51,6 +51,13 @@ type
     procedure AppendKeepsUmlauts;
     [Test]
     procedure CompactRemovesOldEventsOnce;
+    /// <summary>Aufräumen schreibt gültige Zeilen unverändert zurück: Aus „F2084 URW1147“ darf nicht „F2084“ werden.
+    /// </summary>
+    [Test]
+    procedure CompactKeepsBothCompilerCodes;
+    /// <summary>PeekText liest mit, während ein anderer die Datei offen hält.</summary>
+    [Test]
+    procedure PeekDoesNotWaitForOthers;
     [Test]
     procedure LoadOfMissingFileIsEmpty;
     /// <summary>Ein abgerissenes Zeichen (ungültiges UTF-8) kostet nur seine Zeile: Delphis TEncoding.UTF8 wirft dabei
@@ -367,6 +374,35 @@ begin
   Assert.AreEqual(1, Integer(Length(TStabilityBook.Load(FileName).Events)));
   Assert.IsFalse(TStabilityBook.Compact(FileName, cNow, 90));
   Assert.IsFalse(TStabilityBook.Compact(FileName + '.fehlt', cNow, 90));
+end;
+
+procedure TStabilityBookTests.PeekDoesNotWaitForOthers;
+var
+  mError, mText: string;
+  mViewer: TFileStream;
+begin
+  Assert.IsTrue(TStabilityBook.PeekText(FileName, mText, mError), 'noch kein Buch');
+  Assert.AreEqual('', mText);
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow), mError), mError);
+  mViewer := TFileStream.Create(FileName, fmOpenRead or fmShareDenyWrite);
+  try
+    Assert.IsTrue(TStabilityBook.PeekText(FileName, mText, mError), mError);
+  finally
+    mViewer.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(TStabilityBook.Parse(mText).Events)));
+end;
+
+procedure TStabilityBookTests.CompactKeepsBothCompilerCodes;
+var
+  mError: string;
+begin
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow - 120), mError), mError);
+  Assert.IsTrue(TStabilityBook.Append(FileName, CompilerEvent('F2084: Interner Fehler: URW1147'), mError), mError);
+  Assert.IsTrue(TStabilityBook.Compact(FileName, cNow, 90));
+  Assert.IsFalse(TStabilityBook.Compact(FileName, cNow, 90));
+  Assert.AreEqual(1, Integer(Length(TStabilityBook.Load(FileName).Events)));
+  Assert.AreEqual('F2084 URW1147', TStabilityBook.Load(FileName).Events[0].Detail);
 end;
 
 procedure TStabilityBookTests.LoadOfMissingFileIsEmpty;

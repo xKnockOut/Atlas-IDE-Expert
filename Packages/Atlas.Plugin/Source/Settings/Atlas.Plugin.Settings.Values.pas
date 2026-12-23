@@ -3699,6 +3699,16 @@ type
     /// Requests und geänderte Units zum Issue; aus = Reiter fehlt, kein Log wird abgefragt.</summary>
     property IssuesPreviewDevelopment: Boolean read FIssueWork.IssuesPreviewDevelopment
       write FIssueWork.IssuesPreviewDevelopment;
+    /// <summary>Feldleiste in der Vorschau (#2434, issues.preview.fields): alle Felder des Issues, jeder Wert per
+    /// Klick änderbar; aus = Leiste fehlt, die Felder werden nicht abgefragt.</summary>
+    property IssuesPreviewFields: Boolean read FIssueWork.IssuesPreviewFields write FIssueWork.IssuesPreviewFields;
+    /// <summary>Felder, die in der Feldleiste fehlen (#2434, issues.preview.hiddenFields): Namen, mit Komma
+    /// getrennt, ohne Groß-/Kleinschreibung verglichen; '' = alle zeigen.</summary>
+    property IssuesPreviewHiddenFields: string read FIssueWork.IssuesPreviewHiddenFields
+      write FIssueWork.IssuesPreviewHiddenFields;
+    /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
+    /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
+    property IssuesPreviewHistory: Boolean read FIssueWork.IssuesPreviewHistory write FIssueWork.IssuesPreviewHistory;
     /// <summary>„Zusammenfassen“ im Fenster „Atlas-Issue“ (#2462, issues.aiSummary) über den KI-Anbieter des
     /// Moduls KI-Assistenten; aus = kein Knopf, nichts geht an den Anbieter.</summary>
     property IssuesAiSummary: Boolean read FIssueWork.IssuesAiSummary write FIssueWork.IssuesAiSummary;

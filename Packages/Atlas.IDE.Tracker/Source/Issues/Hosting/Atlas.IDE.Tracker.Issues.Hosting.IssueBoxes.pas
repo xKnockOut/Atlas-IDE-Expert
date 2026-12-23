@@ -115,8 +115,8 @@ type
     FNextOrder: Integer;
     /// <summary>Steuerelement hinzugefügt oder entfernt: Reihenfolge merken.</summary>
     procedure CMControlListChange(var AMessage: TCMControlListChange); message CM_CONTROLLISTCHANGE;
-    /// <summary>Sichtbare, lebende direkte Kinder in der Reihenfolge des Einhängens.</summary>
-    function OrderedItems: TArray<TControl>;
+    /// <summary>Lebende direkte Kinder in der Reihenfolge des Einhängens; AHidden: auch verborgene.</summary>
+    function OrderedItems(AHidden: Boolean): TArray<TControl>;
     /// <summary>Einträge ohne lebendes Kind entfernen, wenn die Tabelle deutlich größer ist als nötig.</summary>
     procedure PruneOrder;
   protected
@@ -128,6 +128,10 @@ type
     destructor Destroy; override;
     /// <summary>Jetzt ablegen, auch ohne Fenster (die VCL richtet erst mit Fenster aus).</summary>
     procedure Arrange;
+    /// <summary>AControl einhängen und direkt hinter AAnchor stellen (#2434); liegt AAnchor nicht in der Fläche, ganz
+    /// nach oben. Teile, die später dazukommen, stehen immer weiter unten: nach einem Neuaufbau erneut rufen.
+    /// </summary>
+    procedure PlaceBehind(AControl, AAnchor: TControl);
   end;
 
   /// <summary>Abgesetzte Fläche mit Rahmen (Kopf des Issues, ein Kommentar); wächst mit ihrem Inhalt.
@@ -566,7 +570,7 @@ begin
   end;
 end;
 
-function TAtlasIssueStack.OrderedItems: TArray<TControl>;
+function TAtlasIssueStack.OrderedItems(AHidden: Boolean): TArray<TControl>;
 var
   mKeys: TArray<Int64>;
   mItem: TControl;
@@ -580,7 +584,7 @@ begin
   for mIndex := 0 to ControlCount - 1 do
   begin
     mItem := Controls[mIndex];
-    if not mItem.Visible or (csDestroying in mItem.ComponentState) then
+    if not (AHidden or mItem.Visible) or (csDestroying in mItem.ComponentState) then
     begin
       Continue;
     end;
@@ -622,7 +626,7 @@ begin
   Inc(Rect.Top, Padding.Top);
   Dec(Rect.Right, Padding.Right);
   mTop := Rect.Top;
-  for mItem in OrderedItems do
+  for mItem in OrderedItems(False) do
   begin
     mMargins := ItemMargins(mItem);
     mItem.SetBounds(Rect.Left + mMargins.Left, mTop + mMargins.Top,
@@ -653,6 +657,38 @@ begin
   finally
     EnableAlign;
   end;
+end;
+
+procedure TAtlasIssueStack.PlaceBehind(AControl, AAnchor: TControl);
+var
+  mItem: TControl;
+  mItems: TArray<TControl>;
+begin
+  if AControl.Parent <> Self then
+  begin
+    AControl.Parent := Self;
+  end;
+  mItems := OrderedItems(True);
+  if (AAnchor = nil) or (AAnchor.Parent <> Self) then
+  begin
+    Inc(FNextOrder);
+    FOrder.AddOrSetValue(AControl, FNextOrder);
+  end;
+  // Alle neu numerieren: Zwischen zwei Nummern ist kein Platz.
+  for mItem in mItems do
+  begin
+    if mItem <> AControl then
+    begin
+      Inc(FNextOrder);
+      FOrder.AddOrSetValue(mItem, FNextOrder);
+    end;
+    if mItem = AAnchor then
+    begin
+      Inc(FNextOrder);
+      FOrder.AddOrSetValue(AControl, FNextOrder);
+    end;
+  end;
+  Realign;
 end;
 
 procedure TAtlasIssueStack.CreateWnd;

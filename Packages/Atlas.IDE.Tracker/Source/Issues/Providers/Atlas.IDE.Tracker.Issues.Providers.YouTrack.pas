@@ -88,6 +88,10 @@
 ///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+/// - Felder eines Issues (#2434, IAtlasTrackerIssueFields): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackFields.
+/// - Verlauf eines Issues (#2451, IAtlasTrackerHistory): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackHistory.
 /// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
 ///   Zählen ohne Laden (#2440): erbt der Anbieter von
 ///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
@@ -655,12 +659,6 @@ begin
   Result := True;
 end;
 
-/// <summary>Derselbe Aufruf mit der restlichen Zeit seit AWatch.</summary>
-function Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall;
-begin
-  Result := TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, TAtlasYouTrackApi.Rest(AWatch, ACall.TimeoutMs));
-end;
-
 /// <summary>POST an AUrl; True bei 200 oder 201 mit der Antwort in AText, sonst AError.</summary>
 function PostCreated(const ACall: TAtlasTrackerCall; const AUrl, ABody: string; out AText: string;
   out AError: TAtlasCiFetchError): Boolean;
@@ -775,9 +773,9 @@ begin
   mWatch := TStopwatch.StartNew;
   // Linktyp vor dem Anlegen: ohne Subtask-Typ entsteht kein loses Issue.
   Result := ParentProject(ACall, AParentKey, mProject, AError) and
-    FindLinkType(Later(ACall, mWatch), TAtlasTrackerLinkKind.Subtask, mType, AError) and
-    CreateIssue(Later(ACall, mWatch), mProject, ATitle, ADescription, AKey, AError) and
-    PostLink(Later(ACall, mWatch), AParentKey, mType, AKey, AError);
+    FindLinkType(TAtlasYouTrackApi.Later(ACall, mWatch), TAtlasTrackerLinkKind.Subtask, mType, AError) and
+    CreateIssue(TAtlasYouTrackApi.Later(ACall, mWatch), mProject, ATitle, ADescription, AKey, AError) and
+    PostLink(TAtlasYouTrackApi.Later(ACall, mWatch), AParentKey, mType, AKey, AError);
 end;
 
 function TAtlasYouTrackTracker.AddLink(const ACall: TAtlasTrackerCall; const AKey: string;
@@ -801,7 +799,7 @@ begin
   end;
   mWatch := TStopwatch.StartNew;
   Result := FindLinkType(ACall, AKind, mType, AError) and
-    PostLink(Later(ACall, mWatch), AKey, mType, AOtherKey, AError);
+    PostLink(TAtlasYouTrackApi.Later(ACall, mWatch), AKey, mType, AOtherKey, AError);
 end;
 
 

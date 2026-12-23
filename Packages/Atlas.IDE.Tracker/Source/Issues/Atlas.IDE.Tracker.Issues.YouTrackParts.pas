@@ -9,19 +9,27 @@ unit Atlas.IDE.Tracker.Issues.YouTrackParts;
 interface
 
 uses
+  Atlas.IDE.Tracker.Issues.YouTrackFields,
+  Atlas.IDE.Tracker.Issues.YouTrackHistory,
   Atlas.IDE.Tracker.Issues.YouTrackRights,
   Atlas.IDE.Tracker.Issues.YouTrackComments,
   Atlas.IDE.Tracker.Issues.YouTrackStars,
   Atlas.IDE.Tracker.Issues.YouTrackQueryParts,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups;
 
 type
   /// <summary>Hält die Teile des Anbieters.</summary>
-  TAtlasYouTrackParts = class(TAtlasYouTrackQueryParts, IAtlasTrackerRightsReader,
-    IAtlasTrackerCommentGroups, IAtlasTrackerStars)
+  TAtlasYouTrackParts = class(TAtlasYouTrackQueryParts, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
+    IAtlasTrackerRightsReader, IAtlasTrackerCommentGroups, IAtlasTrackerStars)
   private
+    /// <summary>Felder eines Issues (#2434).</summary>
+    FFields: TAtlasYouTrackFieldsPart;
+    /// <summary>Verlauf eines Issues (#2451).</summary>
+    FHistory: TAtlasYouTrackHistoryPart;
     /// <summary>Lesen der Rechte (#2437).</summary>
     FRights: TAtlasYouTrackRightsPart;
     /// <summary>Gruppen und Vorgabe der Sichtbarkeit (#2436).</summary>
@@ -35,6 +43,10 @@ type
     constructor Create(const ADefaults: IAtlasCommentDefaults); overload;
     /// <summary>Gibt die Teile frei.</summary>
     destructor Destroy; override;
+    /// <summary>Felder eines Issues lesen und ändern (#2434).</summary>
+    property IssueFields: TAtlasYouTrackFieldsPart read FFields implements IAtlasTrackerIssueFields;
+    /// <summary>Verlauf eines Issues (#2451).</summary>
+    property History: TAtlasYouTrackHistoryPart read FHistory implements IAtlasTrackerHistory;
     /// <summary>Rechte des angemeldeten Benutzers (#2437).</summary>
     property Rights: TAtlasYouTrackRightsPart read FRights implements IAtlasTrackerRightsReader;
     /// <summary>Sichtbarkeit von Kommentaren (#2436).</summary>
@@ -55,6 +67,8 @@ end;
 constructor TAtlasYouTrackParts.Create(const ADefaults: IAtlasCommentDefaults);
 begin
   inherited Create;
+  FFields := TAtlasYouTrackFieldsPart.Create(Self, ADefaults);
+  FHistory := TAtlasYouTrackHistoryPart.Create(Self);
   FRights := TAtlasYouTrackRightsPart.Create(Self);
   FGroups := TAtlasYouTrackGroupsPart.Create(Self, ADefaults);
   FStars := TAtlasYouTrackStarsPart.Create(Self);
@@ -65,6 +79,8 @@ begin
   FStars.Free;
   FGroups.Free;
   FRights.Free;
+  FHistory.Free;
+  FFields.Free;
   inherited Destroy;
 end;
 

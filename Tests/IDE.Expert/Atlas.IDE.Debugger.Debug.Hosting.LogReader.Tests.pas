@@ -27,6 +27,13 @@ type
     /// <summary>Ein Fehler beim Lesen beendet den Thread; was bis dahin kam, bleibt abholbar.</summary>
     [Test]
     procedure ErrorEndsReadingAndKeepsTheLines;
+    /// <summary>Hängt der Dateizugriff (Netzlaufwerk ohne Verbindung), kehrt der Abbau trotzdem zurück; die Threads
+    /// werden frei, sobald sie enden.</summary>
+    [Test]
+    procedure StopAllDoesNotWaitForHangingFiles;
+    /// <summary>Wartende Leser enden sofort und sind danach freigegeben.</summary>
+    [Test]
+    procedure StopAllFreesIdleReaders;
   end;
 
 implementation
@@ -34,12 +41,17 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.SyncObjs,
+  System.Diagnostics,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Debugger.Debug.Contract.LogTail,
   Atlas.IDE.Debugger.Debug.Hosting.LogReader;
 
 const
   /// <summary>Gruppe, bei der TFakeTail nicht lesen kann.</summary>
   cBroken = '!';
+  /// <summary>Erfundenes Package der hängenden Threads: Der Test entlädt nichts und hält nichts fest.</summary>
+  cModule = $5A5B0000;
 
 type
   /// <summary>Logdatei, deren Zeilen feststehen: je Aufruf von Poll eine Gruppe; bei der Gruppe cBroken scheitert das
@@ -58,6 +70,59 @@ type
     function Flush: TArray<string>;
     function FileName: string;
   end;
+
+  /// <summary>Logdatei, deren Zugriff hängt, bis das Tor aufgeht.</summary>
+  THangingTail = class(TInterfacedObject, IAtlasLogTail)
+  private
+    FGate: TEvent;
+    FEntered: TEvent;
+  public
+    /// <summary>Poll meldet Entered und wartet auf AGate, das dem Test gehört.</summary>
+    constructor Create(AGate: TEvent);
+    destructor Destroy; override;
+    procedure Start;
+    function Poll(out ALines: TArray<string>): Boolean;
+    function Flush: TArray<string>;
+    function FileName: string;
+    /// <summary>Gesetzt, sobald das Lesen begonnen hat.</summary>
+    property Entered: TEvent read FEntered;
+  end;
+
+constructor THangingTail.Create(AGate: TEvent);
+begin
+  inherited Create;
+  FGate := AGate;
+  FEntered := TEvent.Create(nil, True, False, '');
+end;
+
+destructor THangingTail.Destroy;
+begin
+  FreeAndNil(FEntered);
+  inherited Destroy;
+end;
+
+procedure THangingTail.Start;
+begin
+  // Erst das Lesen hängt.
+end;
+
+function THangingTail.Poll(out ALines: TArray<string>): Boolean;
+begin
+  ALines := nil;
+  Result := False;
+  FEntered.SetEvent;
+  FGate.WaitFor(10000);
+end;
+
+function THangingTail.Flush: TArray<string>;
+begin
+  Result := nil;
+end;
+
+function THangingTail.FileName: string;
+begin
+  Result := '\\server\log\app.log';
+end;
 
 constructor TFakeTail.Create(const AParts: TArray<string>; const ARest: string);
 begin
@@ -110,6 +175,18 @@ begin
   Result := TAtlasIdeLogReader.Create(ATail);
   Result.Finish;
   Result.WaitFor;
+end;
+
+/// <summary>Thread, dessen Dateizugriff gerade auf AGate wartet.</summary>
+function HangingReader(AGate: TEvent): TAtlasIdeLogReader;
+var
+  mHanging: THangingTail;
+  mTail: IAtlasLogTail;
+begin
+  mHanging := THangingTail.Create(AGate);
+  mTail := mHanging;
+  Result := TAtlasIdeLogReader.Create(mTail);
+  Assert.IsTrue(mHanging.Entered.WaitFor(5000) = wrSignaled, 'Lesen begonnen');
 end;
 
 /// <summary>Eine Logdatei mit den Gruppen AParts und der angefangenen Zeile ARest.</summary>
@@ -228,6 +305,37 @@ begin
   finally
     mReader.Free;
   end;
+end;
+
+procedure TAtlasIdeLogReaderTests.StopAllDoesNotWaitForHangingFiles;
+var
+  mGate: TEvent;
+  mReaders: TArray<TAtlasIdeLogReader>;
+  mWatch: TStopwatch;
+begin
+  mGate := TEvent.Create(nil, True, False, '');
+  try
+    mReaders := TArray<TAtlasIdeLogReader>.Create(HangingReader(mGate), HangingReader(mGate));
+    mWatch := TStopwatch.StartNew;
+    TAtlasIdeLogReader.StopAll(mReaders, cModule);
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, 'eine Zeitgrenze für alle Leser');
+    Assert.AreEqual(2, TAtlasOverdueThreads.Pending(cModule), 'beide hängen noch');
+  finally
+    mGate.SetEvent;
+    Assert.IsTrue(TAtlasOverdueThreads.Settle(cModule, 5000), 'nach dem Zugriff beendet und freigegeben');
+    mReaders := nil;
+    mGate.Free;
+  end;
+end;
+
+procedure TAtlasIdeLogReaderTests.StopAllFreesIdleReaders;
+var
+  mReaders: TArray<TAtlasIdeLogReader>;
+begin
+  mReaders := TArray<TAtlasIdeLogReader>.Create(TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('a'))),
+    TAtlasIdeLogReader.Create(Tail(TArray<string>.Create('b'))));
+  TAtlasIdeLogReader.StopAll(mReaders, cModule);
+  Assert.AreEqual(0, TAtlasOverdueThreads.Pending(cModule), 'keiner bleibt übrig');
 end;
 
 end.

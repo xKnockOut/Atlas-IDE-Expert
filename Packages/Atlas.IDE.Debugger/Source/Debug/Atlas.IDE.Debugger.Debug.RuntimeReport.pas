@@ -25,6 +25,9 @@ type
   public const
     cCommand = cAtlasRuntimeReportCommand;
     cClearCommand = cAtlasRuntimeReportClearCommand;
+  private class var
+    /// <summary>Nummer der letzten Anfrage (NewestOnly).</summary>
+    FRequest: Integer;
   public
     /// <summary>[uri, {text}] für den Bericht AText zum Projekt AProject.</summary>
     class function ArgumentsJson(const AProject, AText: string): string; static;
@@ -32,6 +35,9 @@ type
     class function ClearArgumentsJson(const AProject: string): string; static;
     /// <summary>Antwort des Servers; False bei unlesbarer Antwort.</summary>
     class function FromJson(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean; static;
+    /// <summary>Empfänger für die Antwort auf eine neue Anfrage: ruft ADone nur, solange danach keine weitere gestellt
+    /// ist. Nur im Hauptthread.</summary>
+    class function NewestOnly(const ADone: TProc<string>): TProc<string>; static;
   end;
 
 implementation
@@ -207,6 +213,22 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+class function TAtlasRuntimeReports.NewestOnly(const ADone: TProc<string>): TProc<string>;
+var
+  mRequest: Integer;
+begin
+  Inc(FRequest);
+  mRequest := FRequest;
+  Result :=
+    procedure(AAnswer: string)
+    begin
+      if mRequest = FRequest then
+      begin
+        ADone(AAnswer);
+      end;
+    end;
 end;
 
 end.

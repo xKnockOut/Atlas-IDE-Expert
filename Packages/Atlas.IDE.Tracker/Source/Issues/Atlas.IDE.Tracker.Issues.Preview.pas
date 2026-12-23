@@ -4,7 +4,8 @@
 /// Entscheidungen des Fensters „Atlas-Issue“ (#1264) ohne VCL und Open Tools
 /// API, damit sie ohne Fenster testbar sind:
 /// - TAtlasIssueHistory: Verlauf Zurück/Vor (Alt+Links/Alt+Rechts), höchstens
-///   MaxEntries Einträge; ein neues Issue verwirft die Vor-Einträge.
+///   MaxEntries Einträge; ein neues Issue verwirft die Vor-Einträge, eine neue
+///   Kennung (Projektwechsel, #2434) benennt die Einträge des Issues um.
 /// - TAtlasIssuePreview.Badges: Felder als Abzeichen in fester Reihenfolge
 ///   (Zustand, Priorität, Typ, Zuständig, Sprint/Meilenstein, Labels, erstellt,
 ///   aktualisiert).
@@ -56,6 +57,8 @@ type
     function Current(out AEntry: TAtlasIssueHistoryEntry): Boolean;
     /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
+    /// <summary>Das Issue AOld heißt jetzt ANew: in allen Einträgen ersetzen.</summary>
+    procedure Rename(const AOld, ANew: TAtlasIssueHistoryEntry);
     /// <summary>Verlauf leeren.</summary>
     procedure Clear;
   end;
@@ -187,6 +190,19 @@ end;
 function TAtlasIssueHistory.Count: Integer;
 begin
   Result := Length(FEntries);
+end;
+
+procedure TAtlasIssueHistory.Rename(const AOld, ANew: TAtlasIssueHistoryEntry);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FEntries) do
+  begin
+    if FEntries[mIndex].SameAs(AOld) then
+    begin
+      FEntries[mIndex] := ANew;
+    end;
+  end;
 end;
 
 procedure TAtlasIssueHistory.Clear;
