@@ -632,6 +632,8 @@ begin
     TAtlasVcsOutcome.Ok);
   Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith(
     'checkout --quiet --track -b feature/y refs/remotes/upstream/feature/y --'), mRunner.Calls[High(mRunner.Calls)]);
+  Assert.AreEqual(Int64(TAtlasVcsBranchStep.cLongTimeoutMs), Int64(mRunner.Timeouts[High(mRunner.Timeouts)]),
+    'so lange wie beim lokalen Branch');
   mRunner.Fail('for-each-ref refs/heads/feature/y', TAtlasVcsOutcome.TimedOut);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default, mBranch) =
     TAtlasVcsOutcome.TimedOut);

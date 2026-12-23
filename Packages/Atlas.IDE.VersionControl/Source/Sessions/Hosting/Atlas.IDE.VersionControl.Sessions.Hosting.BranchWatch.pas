@@ -51,7 +51,7 @@ type
     private
       FWatch: TAtlasVcsWatch;
       FOwner: TAtlasBranchSessionWatch;
-      /// <summary>Zuletzt gemeldeter Branch; gilt nur mit FReported.</summary>
+      /// <summary>Name der zuletzt gemeldeten Sitzung (SessionNameOf); gilt nur mit FReported.</summary>
       FBranch: string;
       /// <summary>Ein Branch ist gemeldet.</summary>
       FReported: Boolean;
@@ -149,10 +149,10 @@ procedure TAtlasBranchSessionWatch.TQuestion.Check;
 begin
   FWatch.Check;
   // Nach einem gescheiterten Aufruf nennt Head noch den alten Branch: Der Stand könnte schon zum neuen gehören.
-  FSettled := FWatch.UpToDate and ((FReported and SameText(FWatch.Head.Branch, FBranch)) or Unlocked);
+  FSettled := FWatch.UpToDate and ((FReported and SameText(SessionNameOf(FWatch.Head), FBranch)) or Unlocked);
   if FSettled then
   begin
-    FBranch := FWatch.Head.Branch;
+    FBranch := SessionNameOf(FWatch.Head);
     FReported := True;
   end;
 end;

@@ -729,6 +729,13 @@ begin
   Result := TKnownEffects.IsUiUnit(AResolved.UnitName);
 end;
 
+/// <summary>Gehört AName zur Sprache selbst (Length, Exit, Integer)? Solche Namen stehen in keinem Index und bewirken
+/// nichts.</summary>
+function IsBuiltinName(const AName: string): Boolean;
+begin
+  Result := TSystemIntrinsics.IsKnown(AName) or TResolverText.IsBuiltinTypeName(AName);
+end;
+
 procedure TEffectScan.AddUnresolved(ACallee: TSyntaxNode);
 var
   mReceiver: TSyntaxNode;
@@ -746,7 +753,7 @@ begin
   begin
     AddDirect(mKind, DisplayOf(mContainer, ACallee.Name), ACallee);
   end
-  else
+  else if (mReceiver <> nil) or not IsBuiltinName(ACallee.Name) then
   begin
     Inc(Facts.Unresolved);
   end;
@@ -906,6 +913,10 @@ end;
 /// Angabe einer Variablen im Rumpf. In einem Ausdruck darum herum (Vergleich, Bedingung, vor einem Punkt) ist es nie
 /// die Routine selbst.</summary>
 function TEffectScan.ExpectedValue(ANode: TSyntaxNode): TExpectedValue;
+const
+  // Eingebaute Routinen, die einen Wert brauchen und nie den Zeiger selbst (anders SizeOf, Assigned, Finalize).
+  cValueRoutines: array[0..12] of string = ('Abs', 'Chr', 'Concat', 'Copy', 'Length', 'Odd', 'Ord', 'Pred', 'Round',
+    'Succ', 'Trunc', 'Write', 'Writeln');
 var
   mParent: TSyntaxNode;
   mSymbol, mType: TResolvedSymbol;
@@ -921,7 +932,17 @@ begin
         mTypeName := mSymbol.TypeName;
       end;
     TSyntaxKind.Call:
-      mTypeName := TExpectedTypes.At(Resolver, Tree, FileName, ANode.StartPos);
+      begin
+        mTypeName := TExpectedTypes.At(Resolver, Tree, FileName, ANode.StartPos);
+        if (mTypeName = '') and MatchText(mParent[0].Name, cValueRoutines) then
+        begin
+          Exit(TExpectedValue.Plain);
+        end;
+        if (mTypeName = '') and SameText(mParent[0].Name, 'Exit') then
+        begin
+          mTypeName := Own.TypeName;
+        end;
+      end;
     TSyntaxKind.InlineVar, TSyntaxKind.InlineConst:
       begin
         if mParent[0].Kind = TSyntaxKind.ProcedureType then
@@ -1152,7 +1173,7 @@ begin
   begin
     AddUnresolved(ANode);
   end
-  else if not TSystemIntrinsics.IsKnown(ANode.Name) and not TResolverText.IsBuiltinTypeName(ANode.Name) then
+  else if not IsBuiltinName(ANode.Name) then
   begin
     Inc(Facts.Unresolved);
   end;

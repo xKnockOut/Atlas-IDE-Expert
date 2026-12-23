@@ -64,6 +64,10 @@ type
     /// CVE-Kennung und dem höheren Schweregrad.</summary>
     [Test]
     procedure SourcesOfSqliteAreMerged;
+    /// <summary>Bitnami nennt zu einigen Schwachstellen keine behobene Fassung: Die Tabelle in KnownLibraries ergänzt
+    /// sie, sonst träfe der Eintrag jede künftige Fassung.</summary>
+    [Test]
+    procedure FixedVersionIsNoHitWithoutUpperBound;
     /// <summary>Nicht aufgeführte Treffer zählen je Schwachstelle einmal und nicht, wenn eine andere Quelle sie als
     /// Treffer nennt.</summary>
     [Test]
@@ -288,8 +292,21 @@ begin
   mLookup := TSbomLookup.Bitnami('sqlite', '3.45.1');
   Assert.AreEqual('{"package":{"name":"sqlite","ecosystem":"Bitnami"},"version":"3.45.1"}',
     TSbomOsv.RequestBody(mLookup, ''));
-  Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high, CVE-2024-0232 medium',
+  Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high',
     Severities(HitsOf('sqlite-3.45.1-bitnami.json', mLookup)));
+end;
+
+procedure TSbomOsvTests.FixedVersionIsNoHitWithoutUpperBound;
+const
+  cFile = 'sqlite-3.45.1-bitnami.json';
+begin
+  // CVE-2025-6965 steht dort ohne „fixed“, behoben ist sie seit 3.50.2.
+  Assert.Contains(Severities(HitsOf(cFile, TSbomLookup.Bitnami('sqlite', '3.50.1'))), 'CVE-2025-6965');
+  Assert.DoesNotContain(Severities(HitsOf(cFile, TSbomLookup.Bitnami('sqlite', '3.50.2'))), 'CVE-2025-6965');
+  Assert.DoesNotContain(Severities(HitsOf(cFile, TSbomLookup.Bitnami('sqlite', '3.100.0'))), 'CVE-2025-6965');
+  // Dasselbe für CVE-2024-0232: behoben seit 3.43.2.
+  Assert.Contains(Severities(HitsOf(cFile, TSbomLookup.Bitnami('sqlite', '3.43.1'))), 'CVE-2024-0232');
+  Assert.DoesNotContain(Severities(HitsOf(cFile, TSbomLookup.Bitnami('sqlite', '3.43.2'))), 'CVE-2024-0232');
 end;
 
 procedure TSbomOsvTests.SourcesOfSqliteAreMerged;
@@ -299,11 +316,11 @@ begin
   mGit := HitsOf('sqlite-3.45.0.json', TSbomLookup.Git('https://github.com/sqlite/sqlite', ['version-3.45.0']));
   mBitnami := HitsOf('sqlite-3.45.0-bitnami.json', TSbomLookup.Bitnami('sqlite', '3.45.0'));
   Assert.AreEqual(4, Integer(Length(mGit)));
-  Assert.AreEqual(4, Integer(Length(mBitnami)));
+  Assert.AreEqual(3, Integer(Length(mBitnami)));
   mAll := TSbomOsv.Distinct(mGit + mBitnami);
   TSbomOsv.Sort(mAll);
-  Assert.AreEqual('CVE-2025-29087 high, CVE-2025-6965 high, CVE-2026-11824 high, CVE-2026-154740 high, ' +
-    'CVE-2024-0232 medium', Severities(mAll));
+  Assert.AreEqual('CVE-2025-29087 high, CVE-2025-6965 high, CVE-2026-11824 high, CVE-2026-154740 high',
+    Severities(mAll));
   Assert.AreEqual(Severities(mAll).Length, Severities(TSbomOsv.Distinct(mBitnami + mGit)).Length,
     'gleich viele in anderer Reihenfolge');
 end;

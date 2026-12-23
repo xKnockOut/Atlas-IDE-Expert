@@ -636,7 +636,7 @@ begin
   FHttp.SayReal('postgres/postgres', 'postgresql-16.1.json');
   FHttp.SayReal('"postgresql"', 'postgresql-16.1-bitnami.json');
   mReport := Check([RuntimeLibrary('sqlite3.dll', '3.45.1.0'), RuntimeLibrary('libpq.dll', '16.0.1.0')]);
-  Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high, CVE-2024-0232 medium', Hits(mReport.Checks[0]));
+  Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high', Hits(mReport.Checks[0]));
   Assert.AreEqual('CVE-2024-7348 high, CVE-2024-10977 low', Hits(mReport.Checks[1]));
   Assert.AreEqual(0, mReport.Unanswered);
 end;
@@ -735,7 +735,7 @@ begin
   Assert.AreEqual(1, Integer(FHttp.Bodies.Count));
   Assert.Contains(FHttp.Bodies[0], 'Bitnami');
   Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
-  Assert.AreEqual(5, Integer(Length(mReport.Checks[0].Vulnerabilities)),
+  Assert.AreEqual(4, Integer(Length(mReport.Checks[0].Vulnerabilities)),
     'auch aus dem Zwischenspeicher zusammengeführt');
 end;
 

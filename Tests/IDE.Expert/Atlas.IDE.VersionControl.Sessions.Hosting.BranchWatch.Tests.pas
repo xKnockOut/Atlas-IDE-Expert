@@ -74,6 +74,9 @@ type
     /// <summary>SVN: Branches in einem Ordner heißen gekürzt gleich; ihre Sitzungen trennt der ganze Pfad.</summary>
     [Test]
     procedure NestedSvnBranchesAreDifferent;
+    /// <summary>Auch zwischen ihnen wartet die Beobachtung auf das Ende von svn switch.</summary>
+    [Test]
+    procedure LockedNestedSvnBranchIsNotReported;
     /// <summary>Nach der Freigabe erreicht die Antwort niemanden.</summary>
     [Test]
     procedure AnswerAfterFreeIsDropped;
@@ -374,6 +377,25 @@ begin
   Answer;
   Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj Kasse/branches/features/x;' +
     'Look Shop.groupproj;Found Shop.groupproj Kasse/branches/features/ü;', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.LockedNestedSvnBranchIsNotReported;
+begin
+  TSwitchingVcs(FVcs).FPath := 'Kasse/branches/features/x';
+  CheckOut('branches/features');
+  FWatch.Tick;
+  Answer;
+  TakeLog;
+  TSwitchingVcs(FVcs).FPath := 'Kasse/branches/features/y';
+  CheckOut('branches/features');
+  TSwitchingVcs(FVcs).FLocked := True;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;', TakeLog, 'svn switch läuft noch');
+  TSwitchingVcs(FVcs).FLocked := False;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj Kasse/branches/features/y;', TakeLog);
 end;
 
 procedure TAtlasBranchSessionWatchTests.RefusedRunIsRepeated;

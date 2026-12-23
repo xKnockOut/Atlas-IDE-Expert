@@ -8,6 +8,8 @@
 ///   Punkt, nicht im Dokument deklariert, keine Kandidat-Unit schon im uses).
 ///   Je Name einmal, in Reihenfolge des ersten Vorkommens; ein Name mit
 ///   mehreren Kandidaten bleibt mehrdeutig, Atlas wählt dann nicht selbst.
+///   Was auch System deklariert (TMonitor, TArray<T>), fehlt nicht: Eine
+///   zweite Unit mit dem Namen würde den aus System verdecken.
 /// - UsesEdits trägt die gewählten Units ein: Liegt die Einfügestelle im
 ///   interface-Teil, ins interface-uses, sonst ins implementation-uses (bei
 ///   Programmen und Units ohne implementation ins einzige uses). Eine Unit,
@@ -93,6 +95,26 @@ begin
   end;
 end;
 
+/// <summary>Meint der Name AName an ATokens[AIndex] die Deklaration aus System? ADeclaring nennt die Units mit dem
+/// Namen. TArray ohne Typargumente ist die Klasse aus System.Generics.Collections.</summary>
+function ComesFromSystem(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AName: string;
+  const ADeclaring: TUnitsDeclaringFunc): Boolean;
+var
+  mUnitName: string;
+  mGeneric: Boolean;
+begin
+  Result := False;
+  mGeneric := (AIndex < High(ATokens)) and (ATokens[AIndex + 1].Text = '<');
+  if SameText(AName, 'TArray') and not mGeneric then
+  begin
+    Exit;
+  end;
+  for mUnitName in ADeclaring(AName) do
+  begin
+    Result := Result or TPascalUses.IsImplicit(mUnitName);
+  end;
+end;
+
 { TSmartPaste }
 
 class function TSmartPaste.Missing(const ATokens: TArray<TPascalToken>; ATree: TSyntaxTree;
@@ -126,12 +148,16 @@ begin
     begin
       Continue;
     end;
-    mSeen := mSeen + [mName];
     // Eingefügte uses-Einträge sind keine Bezeichner, die fehlen.
     if TPascalUses.InClause(ATokens, mClauses, mToken.Offset) then
     begin
       Continue;
     end;
+    if ComesFromSystem(ATokens, mIndex, mName, ADeclaring) then
+    begin
+      Continue;
+    end;
+    mSeen := mSeen + [mName];
     mItem.Name := mName;
     mItem.Units := TUsesActions.MissingUnits(ATokens, ATree, mToken.StartPos, ADeclaring, ANamespaces);
     if mItem.Units <> nil then
