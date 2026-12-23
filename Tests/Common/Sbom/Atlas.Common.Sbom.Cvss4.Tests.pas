@@ -1,8 +1,8 @@
 ﻿/// <summary>Tests des Werts eines CVSS-4.0-Vektors.</summary>
 unit Atlas.Common.Sbom.Cvss4.Tests;
 
-// Tests des Werts aus einem CVSS-4.0-Vektor (Atlas.Common.Sbom.Cvss4). Die erwarteten Werte stammen aus der Referenz von
-// FIRST (https://github.com/FIRSTdotorg/cvss-v4-calculator), nicht aus der eigenen Rechnung.
+// Tests des Werts aus einem CVSS-4.0-Vektor (Atlas.Common.Sbom.Cvss4). Die erwarteten Werte stammen aus der Referenz
+// von FIRST (https://github.com/FIRSTdotorg/cvss-v4-calculator), nicht aus der eigenen Rechnung.
 
 interface
 

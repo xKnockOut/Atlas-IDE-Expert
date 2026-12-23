@@ -16,11 +16,12 @@
 /// und Version. Eine Komponente kann mehrere Abfragen haben (Repository und Bitnami): Ihre Treffer gelten zusammen,
 /// dieselbe Schwachstelle zählt einmal. Geprüft ist sie erst, wenn jede Abfrage eine Antwort hat; fehlt eine, stehen
 /// die Treffer der übrigen trotzdem im Bericht, mit dem Hinweis, dass der Abgleich unvollständig ist. Gemerkt wird je
-/// Abfrage: Der nächste Lauf fragt nur, was noch fehlt. Netzzugriff (ISbomHttp) und Zwischenspeicher (ISbomVulnerabilityCache) kommen vom Host. Eine gemerkte
-/// Antwort erspart die Anfrage, solange sie jung genug ist; kommt keine neue, gilt die alte mit dem Hinweis auf ihr
-/// Alter. Ohne Netz bleibt es bei einer Anfrage: Die übrigen Komponenten tragen denselben Grund, das Lebensende
-/// bekannter Fassungen steht trotzdem im Bericht. Lehnt OSV.dev nur eine Anfrage ab, betrifft das nur ihre Komponente.
-/// Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs. „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
+/// Abfrage: Der nächste Lauf fragt nur, was noch fehlt. Netzzugriff (ISbomHttp) und Zwischenspeicher
+/// (ISbomVulnerabilityCache) kommen vom Host. Eine gemerkte Antwort erspart die Anfrage, solange sie jung genug ist;
+/// kommt keine neue, gilt die alte mit dem Hinweis auf ihr Alter. Ohne Netz bleibt es bei einer Anfrage: Die übrigen
+/// Komponenten tragen denselben Grund, das Lebensende bekannter Fassungen steht trotzdem im Bericht. Lehnt OSV.dev nur
+/// eine Anfrage ab, betrifft das nur ihre Komponente. Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs.
+/// „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
 /// nicht zu jedem Tag alle Schwachstellen, die es kennt. Der Text sagt das und nennt Tag bzw. Package-URL, nach denen
 /// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nicht
 /// beantworten kann (Atlas.Common.Sbom.PackageUrl), gehen nicht hinaus und gelten als nicht geprüft.</remarks>

@@ -15,8 +15,8 @@
 /// Für MySQL gibt es keine zweite (Bitnami führt unter mysql-client die Schwachstellen von MariaDB). MySQL und OpenSSL
 /// vor 3.0 sind deshalb als Unreliable gekennzeichnet.
 ///
-/// Zu Bibliotheken mit Package-URL aus sbom.components bildet Atlas.Common.Sbom.PackageUrl die Abfrage; weitere DLLs nennt
-/// sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne
+/// Zu Bibliotheken mit Package-URL aus sbom.components bildet Atlas.Common.Sbom.PackageUrl die Abfrage; weitere DLLs
+/// nennt sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne
 /// Treffer in der Datenbank zählt.</remarks>
 unit Atlas.Common.Sbom.KnownLibraries;
 

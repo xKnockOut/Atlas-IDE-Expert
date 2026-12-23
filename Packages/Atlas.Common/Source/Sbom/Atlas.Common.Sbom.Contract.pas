@@ -347,8 +347,8 @@ type
     Since: TDateTime;
   end;
 
-  /// <summary>Stand des Abgleichs einer Komponente: abgefragt, mindestens eine Abfrage schlug fehl, oder OSV.dev kann ihre
-  /// Paketkennung nicht beantworten und wird nicht gefragt (Unsupported).</summary>
+  /// <summary>Stand des Abgleichs einer Komponente: abgefragt, mindestens eine Abfrage schlug fehl, oder OSV.dev kann
+  /// ihre Paketkennung nicht beantworten und wird nicht gefragt (Unsupported).</summary>
   TSbomCheckState = (Checked, Failed, Unsupported);
 
   /// <summary>Abgleich einer Komponente mit Paketkennung (#3616).</summary>

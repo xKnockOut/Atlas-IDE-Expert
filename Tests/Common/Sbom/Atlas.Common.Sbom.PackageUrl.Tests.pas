@@ -18,7 +18,8 @@ type
     /// </summary>
     [Test]
     procedure RepositoriesBecomeGitLookups;
-    /// <summary>Nennt die Package-URL den Tag mit v, zählt er auch ohne; andere Tags gelten nur, wie sie sind.</summary>
+    /// <summary>Nennt die Package-URL den Tag mit v, zählt er auch ohne; andere Tags gelten nur so, wie sie sind.
+    /// </summary>
     [Test]
     procedure TagsAreAcceptedWithAndWithoutV;
     /// <summary>GitLab kennt Untergruppen, GitHub und Bitbucket nur Besitzer und Name.</summary>
@@ -139,7 +140,8 @@ procedure TSbomPackageUrlTests.VersionIsAddedOnce;
 begin
   Assert.AreEqual('pkg:npm/@angular/core@17.0.1?arch=x#a/b',
     TSbomPackageUrl.WithVersion('pkg:npm/@angular/core?arch=x#a/b', '17.0.1'));
-  Assert.AreEqual('pkg:github/a/b@release%2F1.0%2B2%20x', TSbomPackageUrl.WithVersion('pkg:github/a/b', 'release/1.0+2 x'));
+  Assert.AreEqual('pkg:github/a/b@release%2F1.0%2B2%20x',
+    TSbomPackageUrl.WithVersion('pkg:github/a/b', 'release/1.0+2 x'));
   Assert.AreEqual('pkg:github/a/b@2.1.5#x@y', TSbomPackageUrl.WithVersion('pkg:github/a/b@2.1.5#x@y', '3'));
   Assert.AreEqual('', TSbomPackageUrl.WithVersion('pkg:github/a/b', ''));
 end;

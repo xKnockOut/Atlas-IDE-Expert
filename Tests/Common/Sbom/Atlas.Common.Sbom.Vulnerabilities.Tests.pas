@@ -479,7 +479,8 @@ begin
   FOptions.Cache := TMemoryVulnerabilityCache.Create;
   mSqlite := [RuntimeLibrary('sqlite3.dll', '3.45.1.0')];
   FHttp.Say(cSqliteTag, '{"vulns":[{"id":"CVE-2025-6965","affected":[{"versions":["version-3.44.0"]}]}]}');
-  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), 'zu version-3.45.1, Bitnami sqlite 3.45.1 (kein Beleg für Sicherheit)' +
+  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)),
+    'zu version-3.45.1, Bitnami sqlite 3.45.1 (kein Beleg für Sicherheit)' +
     sLineBreak + cLine);
   Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), cLine);
   Assert.AreEqual(2, Integer(FHttp.Bodies.Count), 'der zweite Lauf fragt nicht mehr');
@@ -734,7 +735,8 @@ begin
   Assert.AreEqual(1, Integer(FHttp.Bodies.Count));
   Assert.Contains(FHttp.Bodies[0], 'Bitnami');
   Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
-  Assert.AreEqual(5, Integer(Length(mReport.Checks[0].Vulnerabilities)), 'auch aus dem Zwischenspeicher zusammengeführt');
+  Assert.AreEqual(5, Integer(Length(mReport.Checks[0].Vulnerabilities)),
+    'auch aus dem Zwischenspeicher zusammengeführt');
 end;
 
 procedure TSbomVulnerabilitiesTests.OldestAnswerGivesTheAge;

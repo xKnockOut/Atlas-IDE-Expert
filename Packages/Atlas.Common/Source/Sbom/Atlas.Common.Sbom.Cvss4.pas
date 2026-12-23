@@ -1,9 +1,9 @@
 ﻿/// <summary>Berechnet den Wert einer Sicherheitslücke aus ihrem CVSS-4.0-Vektor.</summary>
 /// <remarks>
-/// CVSS 4.0 hat keine Formel wie CVSS 3: Sechs Gruppen von Metriken (EQ1 bis EQ6) ergeben einen Makrovektor, dessen Wert
-/// in einer Tabelle steht. Davon geht ab, wie weit der Vektor unter dem schwersten seines Makrovektors liegt, im Schnitt
-/// der Gruppen. Bedrohung (E) und Umgebung (CR, MAV …) zählen mit, wenn der Vektor sie nennt; ohne Angabe gilt der
-/// schlimmste Fall. Tabellen, Rechenweg und Rundung folgen der Referenz von FIRST
+/// CVSS 4.0 hat keine Formel wie CVSS 3: Sechs Gruppen von Metriken (EQ1 bis EQ6) ergeben einen Makrovektor, dessen
+/// Wert in einer Tabelle steht. Davon geht ab, wie weit der Vektor unter dem schwersten seines Makrovektors liegt, im
+/// Schnitt der Gruppen. Bedrohung (E) und Umgebung (CR, MAV …) zählen mit, wenn der Vektor sie nennt; ohne Angabe gilt
+/// der schlimmste Fall. Tabellen, Rechenweg und Rundung folgen der Referenz von FIRST
 /// (https://github.com/FIRSTdotorg/cvss-v4-calculator, BSD-2-Clause, Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and
 /// contributors; Lizenztext in THIRD-PARTY-NOTICES.md).</remarks>
 unit Atlas.Common.Sbom.Cvss4;
@@ -31,7 +31,8 @@ type
   /// <summary>Die Metriken, aus denen der Wert entsteht, in der Reihenfolge der Gruppen; Next steht für angeschlossene
   /// Systeme, Need für den Bedarf in der Umgebung. Ergänzende Metriken (S, AU, R …) ändern den Wert nicht.</summary>
   TMetric = (AttackVector, Privileges, Interaction, Complexity, Requirements, Confidentiality, Integrity, Availability,
-    NeedConfidentiality, NeedIntegrity, NeedAvailability, NextConfidentiality, NextIntegrity, NextAvailability, Exploit);
+    NeedConfidentiality, NeedIntegrity, NeedAvailability, NextConfidentiality, NextIntegrity, NextAvailability,
+    Exploit);
 
   /// <summary>Der wirksame Buchstabe je Metrik.</summary>
   TMetricValues = array[TMetric] of Char;
@@ -431,7 +432,8 @@ begin
   Result := Result + ReductionOf(StepOf(DistanceTo(AValues, cHighestEQ2[AMacro.EQ2], TMetric.Complexity),
     cDepthEQ2[AMacro.EQ2], ScoreAt(AMacro.EQ1, AMacro.EQ2 + 1, AMacro.EQ3, AMacro.EQ4, AMacro.EQ5, AMacro.EQ6)),
     AScore, mCount);
-  Result := Result + ReductionOf(StepOf(DistanceTo(AValues, cHighestEQ3EQ6[AMacro.EQ3, AMacro.EQ6], TMetric.Confidentiality),
+  Result := Result + ReductionOf(StepOf(DistanceTo(AValues, cHighestEQ3EQ6[AMacro.EQ3, AMacro.EQ6],
+    TMetric.Confidentiality),
     cDepthEQ3EQ6[AMacro.EQ3, AMacro.EQ6], LowerImpact(AMacro)), AScore, mCount);
   Result := Result + ReductionOf(StepOf(DistanceTo(AValues, cHighestEQ4[AMacro.EQ4], TMetric.NextConfidentiality),
     cDepthEQ4[AMacro.EQ4], ScoreAt(AMacro.EQ1, AMacro.EQ2, AMacro.EQ3, AMacro.EQ4 + 1, AMacro.EQ5, AMacro.EQ6)),
