@@ -33,6 +33,12 @@ type
     /// daneben und mit AGroup Index und Projektdienste (#1112) wie im Server.</summary>
     class function ProjectOf(const AFileName: string; const APackages: TArray<TPackageSource>;
       const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup): TCheckProject; static;
+    /// <summary>Wie ProjectOf mit Index und Projekt je Datei aus AIndexed statt aus einer Gruppe (#2585); nil = ohne
+    /// Index.</summary>
+    class function ProjectWith(const AFileName: string; const APackages: TArray<TPackageSource>;
+      const APrograms: TArray<TProgramFacts>; const AIndexed: TCheckProjectFunc): TCheckProject; static;
+    /// <summary>Index und Projekt je Datei aus AGroup; nil ohne Gruppe.</summary>
+    class function ProjectsOf(AGroup: TCoreWorkspaceGroup): TCheckProjectFunc; static;
     /// <summary>Speicher eines Laufs mit --timings (#1480), misst ab jetzt im Hintergrund den Gipfel; der
     /// Aufrufer gibt ihn nach der Gruppe frei.</summary>
     class function MemoryTrack: TCheckMemoryTrack; static;
@@ -172,8 +178,27 @@ begin
   Result.StartSampling;
 end;
 
+class function TLinterIndex.ProjectsOf(AGroup: TCoreWorkspaceGroup): TCheckProjectFunc;
+begin
+  Result := nil;
+  if AGroup <> nil then
+  begin
+    Result :=
+      function(const AFileName: string): TCheckProject
+      begin
+        Result := AGroup.RuleProject(AFileName);
+      end;
+  end;
+end;
+
 class function TLinterIndex.ProjectOf(const AFileName: string; const APackages: TArray<TPackageSource>;
   const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup): TCheckProject;
+begin
+  Result := ProjectWith(AFileName, APackages, APrograms, ProjectsOf(AGroup));
+end;
+
+class function TLinterIndex.ProjectWith(const AFileName: string; const APackages: TArray<TPackageSource>;
+  const APrograms: TArray<TProgramFacts>; const AIndexed: TCheckProjectFunc): TCheckProject;
 var
   mIndexed: TCheckProject;
 begin
@@ -190,13 +215,13 @@ begin
   end;
   // Formulardatei und Dateien neben der Unit wie im Server (form-resource-missing, #1054).
   Result.FileName := TPath.GetFullPath(AFileName);
-  if AGroup = nil then
+  if not Assigned(AIndexed) then
   begin
     Exit;
   end;
   // Index, Nachladen und Projekte der Gruppe auf demselben Weg wie Server und MCP (#1112); gehört die
   // Datei zu einem geladenen Projekt, gelten dessen Anwendungsart und Formulare.
-  mIndexed := AGroup.RuleProject(Result.FileName);
+  mIndexed := AIndexed(Result.FileName);
   Result.Services := mIndexed.Services;
   if mIndexed.Application <> TApplicationKind.Unknown then
   begin

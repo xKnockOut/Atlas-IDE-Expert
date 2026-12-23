@@ -13,6 +13,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Notifications.Notice,
+  Atlas.Vcl.Notifications.Waiting,
   Atlas.IDE.VersionControl.Sessions.Contract;
 
 type
@@ -32,12 +33,10 @@ type
   TAtlasBranchSessionNotice = class
   private
     FServices: TAtlasBranchSessionNoticeServices;
-    FToast: TAtlasNoticeWindow;
+    FNotice: TAtlasWaitingNotice;
     FBranch: string;
-    /// <summary>Text des Angebots, das noch nicht zu sehen war; '' ohne.</summary>
-    FWaiting: string;
-    /// <summary>Blendet das Angebot AText ein.</summary>
-    procedure Display(const AText: string);
+    /// <summary>Fenster des Hinweises; nil, solange keiner eingeblendet wurde.</summary>
+    function GetToast: TAtlasNoticeWindow;
     /// <summary>Klick auf die Antwort AIndex; „Nicht jetzt“ schließt nur.</summary>
     procedure Answered(AIndex: Integer);
   public
@@ -54,26 +53,21 @@ type
     /// <summary>Nimmt das Angebot weg, ohne zu antworten.</summary>
     procedure Dismiss;
     /// <summary>Fenster des Hinweises; nil, solange keiner eingeblendet wurde.</summary>
-    property Toast: TAtlasNoticeWindow read FToast;
+    property Toast: TAtlasNoticeWindow read GetToast;
   end;
 
 implementation
 
 uses
-  System.Types,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Vcl.Popup.Area,
-  Atlas.Vcl.Popup.Window,
   Atlas.IDE.VersionControl.Sessions.Hosting.Texts;
 
 const
   /// <summary>Nummern der Antworten in der Reihenfolge der Anzeige; dazwischen liegt „Nicht jetzt“.</summary>
   cAnswerRestore = 0;
   cAnswerAlways = 2;
-  /// <summary>Schriftgröße des Hinweises in Punkt.</summary>
-  cFontSize = 10;
 
 /// <summary>Beschriftungen der Antworten.</summary>
 function Captions: TArray<string>;
@@ -90,52 +84,37 @@ constructor TAtlasBranchSessionNotice.Create(const AServices: TAtlasBranchSessio
 begin
   inherited Create;
   FServices := AServices;
+  FNotice := TAtlasWaitingNotice.Create(AServices.Colors, AServices.Active,
+    procedure(AIndex: Integer)
+    begin
+      Answered(AIndex);
+    end);
 end;
 
 destructor TAtlasBranchSessionNotice.Destroy;
 begin
   // Regel 3: Der Hinweis hält einen Rückruf in dieses Objekt und geht mit ihm.
-  FreeAndNil(FToast);
+  FreeAndNil(FNotice);
   inherited Destroy;
 end;
 
 procedure TAtlasBranchSessionNotice.Offer(const ANews: TAtlasBranchSessionNews);
 var
-  mText: string;
+  mTitle, mText: string;
 begin
   FBranch := ANews.Branch;
+  mTitle := TAtlasBranchSessionTexts.Text(TAtlasBranchSessionTextId.Title);
   mText := TAtlasBranchSessionTexts.NewsText(ANews);
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cBranchSession,
-    TAtlasNotificationSeverity.Info, TAtlasBranchSessionTexts.Text(TAtlasBranchSessionTextId.Title),
-    mText) = TAtlasNotificationMode.Show then
+    TAtlasNotificationSeverity.Info, mTitle, mText) = TAtlasNotificationMode.Show then
   begin
-    FWaiting := mText;
-    ShowWaiting;
+    FNotice.Show(mTitle, mText, Captions);
   end;
 end;
 
 procedure TAtlasBranchSessionNotice.ShowWaiting;
 begin
-  if (FWaiting <> '') and FServices.Active() then
-  begin
-    Display(FWaiting);
-    FWaiting := '';
-  end;
-end;
-
-procedure TAtlasBranchSessionNotice.Display(const AText: string);
-var
-  mArea: TRect;
-begin
-  if FToast = nil then
-  begin
-    FToast := TAtlasNoticeWindow.Create(nil);
-    FToast.OnAction := Answered;
-  end;
-  mArea := TAtlasPopupArea.Area;
-  FToast.Colors := FServices.Colors();
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', cFontSize);
-  FToast.ShowNotice(TAtlasBranchSessionTexts.Text(TAtlasBranchSessionTextId.Title), AText, Captions, mArea);
+  FNotice.ShowWaiting;
 end;
 
 procedure TAtlasBranchSessionNotice.Answered(AIndex: Integer);
@@ -158,11 +137,12 @@ end;
 
 procedure TAtlasBranchSessionNotice.Dismiss;
 begin
-  FWaiting := '';
-  if FToast <> nil then
-  begin
-    FToast.Dismiss;
-  end;
+  FNotice.Dismiss;
+end;
+
+function TAtlasBranchSessionNotice.GetToast: TAtlasNoticeWindow;
+begin
+  Result := FNotice.Toast;
 end;
 
 end.

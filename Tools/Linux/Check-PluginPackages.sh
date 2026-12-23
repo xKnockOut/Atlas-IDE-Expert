@@ -27,7 +27,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SERVER=""
-if [[ $# -gt 0 && "$1" != Atlas.IDE.* ]]; then
+if [[ $# -gt 0 && "$1" != Atlas.IDE.* && "$1" != --* ]]; then
   SERVER="$1"
   shift
 elif [[ -x "$ROOT/Output/Linux64/Bin/AtlasServer" ]]; then
@@ -66,6 +66,7 @@ fi
 #    Tools/ (außer Tools/Linux) ändern nichts.
 #  - Alles andere (atlas.json im Wurzelordner, Tools/Linux, unbekannte Pfade) kann jedes Package betreffen: alle Packages,
 #    alle Treffer.
+# Eingabe: die Änderungen seit $SEIT in $WORK/alle.txt.
 # Ergebnis: Packages auf stdout, die geänderten Dateien nach $WORK/geaendert.txt, Packages mit allen Treffern nach
 # $WORK/voll.txt; Rückgabe 1 für „alles prüfen, nichts filtern“.
 betroffene_packages() {
@@ -90,7 +91,7 @@ betroffene_packages() {
       echo "$PFAD betrifft alle Packages" >&2
       return 1
     fi
-  done < <(git -C "$ROOT" diff --name-only "$SEIT" HEAD)
+  done < "$WORK/alle.txt"
   local NAME
   for NAME in "${PACKAGES[@]}"; do
     [[ -n "${PAKET[$NAME]:-}" ]] && echo "$NAME"
@@ -106,6 +107,12 @@ trap 'rm -rf "$WORK"' EXIT
 FILTER=0
 
 if [[ -n "$SEIT" ]]; then
+  # Hier und nicht in einer Prozessersetzung: Deren Exit-Code geht verloren, und ein unbekannter Stand ergäbe „keine
+  # Änderungen“, also einen grünen Lauf ohne Prüfung.
+  if ! git -C "$ROOT" -c core.quotepath=off diff --name-only "$SEIT" HEAD > "$WORK/alle.txt"; then
+    echo "Änderungen seit $SEIT nicht ermittelt" >&2
+    exit 3
+  fi
   if AUSWAHL="$(betroffene_packages)"; then
     FILTER=1
     mapfile -t PACKAGES <<< "$AUSWAHL"

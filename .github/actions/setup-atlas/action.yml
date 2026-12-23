@@ -1,9 +1,10 @@
 # Action setup-atlas (#1431): lädt AtlasServer.exe aus dem GitHub Release von Atlas, prüft die Prüfsumme und legt
 # die Datei in den PATH. Danach läuft z. B. `AtlasServer --check . --format github` ohne weitere Schritte.
 #
-#   - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.3.0
+#   - id: atlas
+#     uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
 #     with:
-#       version: latest        # oder ein Tag wie v2.3.0
+#       version: latest        # oder ein Tag ab v2.6.0 (--format github)
 #   - run: AtlasServer.exe --check App.dproj --format github --index-cache "${{ steps.atlas.outputs.index-cache }}"
 #
 # Nur Windows: AtlasServer.exe ist ein Win64-Programm (eine offizielle Linux-Ausgabe gibt es nicht).

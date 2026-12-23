@@ -81,7 +81,7 @@ end;
 
 function TMcpBreakingChangeAdapterTests.Host: TBreakingChangeHost;
 begin
-  Result := TMcpBreakingChangeAdapter.GitHost(FGit.Git);
+  Result := TMcpBreakingChangeAdapter.GitHost(FGit.Git());
   Result.Worktree :=
     function: string
     begin
@@ -182,7 +182,7 @@ var
   mHost: TBreakingChangeHost;
   mFirst: string;
 begin
-  mHost := TMcpBreakingChangeAdapter.GitHost(FGit.Git);
+  mHost := TMcpBreakingChangeAdapter.GitHost(FGit.Git());
   Assert.IsFalse(Assigned(mHost.Probe));
   mFirst := mHost.Worktree();
   Assert.IsTrue(mFirst.StartsWith(TPath.GetTempPath), mFirst);
@@ -209,7 +209,7 @@ begin
   mSettings.Tests.Affected := False;
   mWorkspace := TFakeMcpWorkspace.Create(mSettings);
   mWorkspace.Index.AddUnit(TIndexExtractor.ExtractText(cKasse, 'Kasse.pas', nil, nil, True));
-  mHost := TMcpBreakingChangeAdapter.WorkspaceHost(FGit.Git, mWorkspace, mOptions);
+  mHost := TMcpBreakingChangeAdapter.WorkspaceHost(FGit.Git(), mWorkspace, mOptions);
   Assert.IsTrue(mHost.WaitIndex(0));
   Assert.AreEqual('TKasse Buchen', string.Join(' ', mHost.Exported('kasse')));
   Assert.AreEqual(0, Integer(Length(mHost.Exported('Fremd'))));
