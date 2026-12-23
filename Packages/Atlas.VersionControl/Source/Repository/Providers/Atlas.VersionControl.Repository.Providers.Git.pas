@@ -264,8 +264,6 @@ type
     /// bei unlesbarer Ausgabe.</summary>
     function Status(AUntracked: Boolean; out AHead: TAtlasVcsHead;
       out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
-    /// <summary>Nach dem Vorspulen von Pull die Submodule nachziehen, wenn submodule.recurse gesetzt ist.</summary>
-    function UpdateSubmodules: TAtlasVcsOutcome;
   public
     /// <summary>ARoot: Ordner mit .git. AExecutable: vollständiger Pfad von git ('' = nicht installiert).</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
@@ -377,7 +375,7 @@ const
   cRefSeparator = ':';
   /// <summary>Befehle, die den Index sperren.</summary>
   cIndexWriters: array[0..4] of string = ('add', 'apply', 'checkout', 'merge', 'stash');
-  /// <summary>So oft und mit dieser Pause versucht RunGitWrite die Sperre zu löschen: Der beendete Prozess hält sie
+  /// <summary>So oft und mit dieser Pause versucht DeleteHeldFile die Sperre zu löschen: Der beendete Prozess hält sie
   /// noch einen Moment offen.</summary>
   cLockAttempts = 10;
   cLockPauseMs = 50;
@@ -511,6 +509,30 @@ begin
     'log.showSignature=false', '-c', 'i18n.logOutputEncoding=UTF-8'] + AArguments, AOutput);
 end;
 
+/// <summary>Löscht AFileName, auch wenn ein gerade beendeter Prozess die Datei noch einen Moment offen hält.</summary>
+procedure DeleteHeldFile(const AFileName: string);
+var
+  mAttempt: Integer;
+begin
+  for mAttempt := 1 to cLockAttempts do
+  begin
+    if not FileExists(AFileName) or System.SysUtils.DeleteFile(AFileName) then
+    begin
+      Exit;
+    end;
+    Sleep(cLockPauseMs);
+  end;
+end;
+
+/// <summary>Ist die Einstellung AName von git eingeschaltet? Nicht gesetzt oder nicht lesbar gilt als aus.</summary>
+function ConfigFlag(ACommand: TAtlasVcsCommand; const AName: string): Boolean;
+var
+  mOutput: TBytes;
+begin
+  Result := (RunGit(ACommand, ['config', '--type=bool', '--get', AName], mOutput) = TAtlasVcsOutcome.Ok) and
+    (Trim(VcsUtf8(mOutput)) = 'true');
+end;
+
 /// <summary>Wie RunGit für einen Befehl, der den Index von ARoot schreibt: Wird er abgebrochen, räumt er seine Sperre
 /// weg. Eine, die es vorher schon gab, bleibt.</summary>
 function RunGitWrite(ACommand: TAtlasVcsCommand; const ARoot: string; const AArguments: TArray<string>;
@@ -518,21 +540,14 @@ function RunGitWrite(ACommand: TAtlasVcsCommand; const ARoot: string; const AArg
 var
   mDir, mLock: string;
   mForeign: Boolean;
-  mAttempt: Integer;
 begin
   mDir := TAtlasGitVersionControl.GitDir(ARoot);
   mLock := IncludeTrailingPathDelimiter(mDir) + 'index.lock';
   mForeign := (mDir = '') or FileExists(mLock);
   Result := RunGit(ACommand, AArguments, AOutput);
-  if not (Result in [TAtlasVcsOutcome.TimedOut, TAtlasVcsOutcome.Cancelled]) or mForeign then
+  if (Result in [TAtlasVcsOutcome.TimedOut, TAtlasVcsOutcome.Cancelled]) and not mForeign then
   begin
-    Exit;
-  end;
-  mAttempt := 0;
-  while FileExists(mLock) and not System.SysUtils.DeleteFile(mLock) and (mAttempt < cLockAttempts) do
-  begin
-    Inc(mAttempt);
-    Sleep(cLockPauseMs);
+    DeleteHeldFile(mLock);
   end;
 end;
 
@@ -550,8 +565,7 @@ begin
   end;
   mPaths := VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty);
   if (Length(mPaths) = 1) and (mPaths[0] <> ARelative) and SameText(mPaths[0], ARelative) and
-    ((PathDelim = '\') or ((RunGit(ACommand, ['config', '--type=bool', '--get', 'core.ignorecase'], mOutput) =
-    TAtlasVcsOutcome.Ok) and (Trim(VcsUtf8(mOutput)) = 'true'))) then
+    ((PathDelim = '\') or ConfigFlag(ACommand, 'core.ignorecase')) then
   begin
     Result := mPaths[0];
   end;
@@ -1108,19 +1122,6 @@ begin
   end;
 end;
 
-function TAtlasGitVersionControl.UpdateSubmodules: TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
-begin
-  Result := TAtlasVcsOutcome.Ok;
-  if FileExists(IncludeTrailingPathDelimiter(FRoot) + '.gitmodules') and
-    (Git(['config', '--type=bool', '--get', 'submodule.recurse'], mOutput) = TAtlasVcsOutcome.Ok) and
-    (Trim(VcsUtf8(mOutput)) = 'true') then
-  begin
-    Result := RunStep(TAtlasVcsBranchStep.Make(['submodule', 'update', '--recursive'], True, False, True));
-  end;
-end;
-
 function TAtlasGitVersionControl.Pull: TAtlasVcsOutcome;
 var
   mCommit: string;
@@ -1147,9 +1148,10 @@ begin
   end;
   // Nur vorwärts: kein Merge-Commit; weicht der Branch ab, endet git mit Fehler.
   Result := RunStep(TAtlasVcsBranchStep.Make(['merge', '--ff-only', '--quiet', mCommit], False, False, True));
-  if Result = TAtlasVcsOutcome.Ok then
+  if (Result = TAtlasVcsOutcome.Ok) and FileExists(IncludeTrailingPathDelimiter(FRoot) + '.gitmodules') and
+    ConfigFlag(FCommand, 'submodule.recurse') then
   begin
-    Result := UpdateSubmodules;
+    Result := RunStep(TAtlasVcsBranchStep.Make(['submodule', 'update', '--recursive'], True, False, True));
   end;
 end;
 
@@ -1526,6 +1528,8 @@ end;
 function TAtlasGitHistoryPart.SubmoduleOf(const ARevision, APath: string; out AContent: TBytes): Boolean;
 const
   cSubmodule = '160000 commit ';
+  // Wie git diff.
+  cSubproject = 'Subproject commit ';
 var
   mOutput: TBytes;
   mText: string;
@@ -1540,7 +1544,7 @@ begin
   Result := mText.StartsWith(cSubmodule);
   if Result then
   begin
-    AContent := TEncoding.UTF8.GetBytes('Subproject commit ' + mText.Substring(Length(cSubmodule)).Split([#9])[0]);
+    AContent := TEncoding.UTF8.GetBytes(cSubproject + mText.Substring(Length(cSubmodule)).Split([#9])[0]);
   end;
 end;
 

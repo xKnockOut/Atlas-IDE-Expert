@@ -64,7 +64,8 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Text.Lines,
-  Atlas.Text.Diff;
+  Atlas.Text.Diff,
+  Atlas.Text.Diff.TestSupport;
 
 function Labels: TTextDiffLabels;
 begin
@@ -190,18 +191,6 @@ begin
   end;
 end;
 
-/// <summary>Geänderte Zeilen (alt + neu) aller Blöcke.</summary>
-function ChangedCount(const AHunks: TArray<TTextLineHunk>): Integer;
-var
-  mHunk: TTextLineHunk;
-begin
-  Result := 0;
-  for mHunk in AHunks do
-  begin
-    Inc(Result, mHunk.OldCount + mHunk.NewCount);
-  end;
-end;
-
 procedure TTextDiffTests.HunksFarApartStaySeparate;
 const
   cCount = 5000;
@@ -238,12 +227,12 @@ begin
   mNew := Copy(mOld, 0, cPart) + Copy(mOld, 2 * cPart, cCount) + Copy(mOld, cPart, cPart);
   mHunks := TTextDiff.Hunks(mOld, mNew);
   CheckHunks(mOld, mNew, mHunks, 'verschoben');
-  Assert.AreEqual<Integer>(2 * cPart, ChangedCount(mHunks));
+  Assert.AreEqual<Integer>(2 * cPart, TTextDiffTestSupport.ChangedLines(mHunks));
   // Der alte Text doppelt: Keine Zeile ist mehr eindeutig.
   mNew := mOld + mOld;
   mHunks := TTextDiff.Hunks(mOld, mNew);
   CheckHunks(mOld, mNew, mHunks, 'doppelt');
-  Assert.AreEqual<Integer>(cCount, ChangedCount(mHunks));
+  Assert.AreEqual<Integer>(cCount, TTextDiffTestSupport.ChangedLines(mHunks));
   // Umgekehrt; die Ränder sind verschieden, und in der Mitte ist nichts eindeutig.
   mOld := TArray<string>.Create('alt') + mNew + TArray<string>.Create('alt');
   mNew := TArray<string>.Create('neu') + UnitLines(cCount) + TArray<string>.Create('neu');
@@ -327,7 +316,8 @@ begin
     mNew := RandomlyEdited(mOld, cEdits);
     mHunks := TTextDiff.Hunks(mOld, mNew);
     CheckHunks(mOld, mNew, mHunks, 'Lauf ' + IntToStr(mRun));
-    Assert.IsTrue(ChangedCount(mHunks) <= cMostChanged, Format('Lauf %d: %d Zeilen', [mRun, ChangedCount(mHunks)]));
+    Assert.IsTrue(TTextDiffTestSupport.ChangedLines(mHunks) <= cMostChanged, Format('Lauf %d: %d Zeilen', [mRun,
+      TTextDiffTestSupport.ChangedLines(mHunks)]));
   end;
 end;
 

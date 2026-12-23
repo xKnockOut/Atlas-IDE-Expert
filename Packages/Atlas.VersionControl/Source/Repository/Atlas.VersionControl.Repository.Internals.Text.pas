@@ -149,6 +149,9 @@ begin
 end;
 
 function VcsMixedText(const ABytes: TBytes): string;
+const
+  // Ende eines Stücks: #0, Zeilenende und die Trennzeichen der eigenen git-Formate.
+  cPartEnds = [0, 10, $1E, $1F];
 var
   mText: TStringBuilder;
   mStart, mEnd: Integer;
@@ -163,7 +166,7 @@ begin
     while mStart < Length(ABytes) do
     begin
       mEnd := mStart;
-      while (mEnd < High(ABytes)) and not (ABytes[mEnd] in [0, 10, $1E, $1F]) do
+      while (mEnd < High(ABytes)) and not (ABytes[mEnd] in cPartEnds) do
       begin
         Inc(mEnd);
       end;

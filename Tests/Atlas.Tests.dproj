@@ -70,6 +70,7 @@
         <DCCReference Include="Text\Atlas.Text.PortablePaths.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.BuildEvents.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.AppData.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Diff.TestSupport.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Slide.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Linear.Tests.pas"/>

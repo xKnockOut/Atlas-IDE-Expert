@@ -35,6 +35,7 @@ uses
   Atlas.Text.PortablePaths.Tests in 'Text\Atlas.Text.PortablePaths.Tests.pas',
   Atlas.Text.BuildEvents.Tests in 'Text\Atlas.Text.BuildEvents.Tests.pas',
   Atlas.Text.AppData.Tests in 'Text\Atlas.Text.AppData.Tests.pas',
+  Atlas.Text.Diff.TestSupport in 'Text\Atlas.Text.Diff.TestSupport.pas',
   Atlas.Text.Diff.Tests in 'Text\Atlas.Text.Diff.Tests.pas',
   Atlas.Text.Diff.Slide.Tests in 'Text\Atlas.Text.Diff.Slide.Tests.pas',
   Atlas.Text.Diff.Linear.Tests in 'Text\Atlas.Text.Diff.Linear.Tests.pas',

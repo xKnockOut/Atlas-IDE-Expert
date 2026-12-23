@@ -336,6 +336,17 @@ begin
     'obstructed']) or MatchStr(AEntry.Props, ['modified', 'conflicted']);
 end;
 
+/// <summary>Pfad der Arbeitskopie im Repository, wie svn ihn nennt. Der ganze Pfad: Branch kürzt "Kasse/trunk" auf
+/// "trunk", und "../" in den Externals zeigte ins Falsche.</summary>
+function PathInRepository(const AHead: TAtlasVcsHead): string;
+begin
+  Result := AHead.Path;
+  if Result = '' then
+  begin
+    Result := AHead.Branch;
+  end;
+end;
+
 { TAtlasVcsWorkingCopies }
 
 class function TAtlasVcsWorkingCopies.Collect(const AVcs: IAtlasVersionControl): TAtlasVcsWorkingCopyList;
@@ -369,12 +380,7 @@ begin
     Result.Rows := FromSubmodules(Result.Root, mHead.Branch, mHead.ShortRevision(TAtlasVcsKind.Git), mText);
     Exit;
   end;
-  // Der ganze Pfad: Branch kürzt "Kasse/trunk" auf "trunk", und "../" in den Externals zeigte ins Falsche.
-  mPath := mHead.Path;
-  if mPath = '' then
-  begin
-    mPath := mHead.Branch;
-  end;
+  mPath := PathInRepository(mHead);
   mStatusXml := '';
   if Supports(AVcs, IAtlasVcsSvnExternals, mStatus) and (mStatus.StatusXml(mStatusXml) <> TAtlasVcsOutcome.Ok) then
   begin
