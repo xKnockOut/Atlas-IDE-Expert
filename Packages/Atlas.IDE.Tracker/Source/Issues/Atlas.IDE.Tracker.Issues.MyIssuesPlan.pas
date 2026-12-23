@@ -15,6 +15,7 @@ unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -77,10 +78,16 @@ type
     class function TogetherView(const ABase: TAtlasIssuesView; const ASources: TArray<TAtlasIssuesTogetherSource>;
       AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter): TAtlasIssuesView; static;
     /// <summary>Projekt der Zeile mit AIssue in AView bei „Alle Tracker-Projekte“ bzw. „Alle zusammen“; '' ohne.
-    /// Kennung, Titel und letzte Änderung müssen gleich sein: „#12“ kann es in zwei Repositorys geben.</summary>
+    /// Kennung und Titel müssen gleich sein und bei mehreren auch die letzte Änderung: „#12“ kann es in zwei
+    /// Repositorys geben. Kam nach dem Klick eine neuere Liste, zählt die einzige passende Zeile.</summary>
     class function ProjectOfRow(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string; static;
+    /// <summary>Vorderstes Projekt aus AWaiting, das ACanFetch gelten lässt; es und die davor fallen aus AWaiting.
+    /// False, wenn keines übrig ist.</summary>
+    class function TakeWaiting(var AWaiting: TArray<string>; const ACanFetch: TFunc<string, Boolean>;
+      out AProject: string): Boolean; static;
     /// <summary>Erstes Projekt aus AProjects, dessen Tracker (gleicher Index in ATargets) ATarget ist: gleiche
-    /// Verbindung und gleiches Tracker-Projekt, die Abfrage zählt nicht; '' ohne.</summary>
+    /// Verbindung und gleiches Tracker-Projekt, die Abfrage zählt nicht. Sonst das erste mit dieser Verbindung ohne
+    /// eigenes Tracker-Projekt (ganzes YouTrack); '' ohne.</summary>
     class function ProjectOfTracker(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
       const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Gilt ein Stand für AOwner (gesetzt) im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
@@ -102,8 +109,8 @@ implementation
 
 uses
   System.StrUtils,
-  System.SysUtils,
   System.Generics.Collections,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesMerge,
@@ -253,6 +260,7 @@ begin
   Result.ReviewStates := ASource.View.ReviewStates;
   Result.Options := ASource.View.Options;
   Result.VcsKind := ASource.View.VcsKind;
+  Result.Target := ASource.Target;
 end;
 
 /// <summary>Quelle ASource zum Zusammenführen; dasselbe Tracker-Projekt am selben Server zählt nur einmal.</summary>
@@ -285,6 +293,28 @@ begin
   if (Trim(ALabel) <> '') and ((mIndex > High(ALabels)) or not SameText(ALabels[mIndex], ALabel)) then
   begin
     Insert(ALabel, ALabels, mIndex);
+  end;
+end;
+
+/// <summary>Labels der Zeilen von AView in ALabels, mit issues.tags (#3803) auch die Tags, die dann an den Zeilen
+/// stehen.</summary>
+procedure AddLabelsOf(const AView: TAtlasIssuesView; var ALabels: TArray<string>);
+var
+  mIssue: TAtlasTrackerIssue;
+  mLabel: string;
+  mNames: TArray<string>;
+begin
+  for mIssue in AView.Items do
+  begin
+    mNames := mIssue.Labels;
+    if AView.Options.Tags then
+    begin
+      mNames := mNames + TAtlasIssueTag.Names(mIssue.Tags);
+    end;
+    for mLabel in mNames do
+    begin
+      AddLabelSorted(ALabels, mLabel);
+    end;
   end;
 end;
 
@@ -425,8 +455,7 @@ var
   mIndex: Integer;
   mMerge: TArray<TAtlasMergeSource>;
   mList: TAtlasMergedList;
-  mIssue: TAtlasTrackerIssue;
-  mLabel, mMark: string;
+  mMark: string;
   mViews: TArray<TAtlasIssuesView>;
 begin
   Result := EmptyOverview(ABase);
@@ -448,13 +477,7 @@ begin
     Result.Status := TAtlasIssuesStatus.Ready;
     Result.Queries := CommonQueries(Result.Queries, ASources[mIndex].View.Queries);
     mViews := mViews + [ASources[mIndex].View];
-    for mIssue in ASources[mIndex].View.Items do
-    begin
-      for mLabel in mIssue.Labels do
-      begin
-        AddLabelSorted(Result.Together.Labels, mLabel);
-      end;
-    end;
+    AddLabelsOf(ASources[mIndex].View, Result.Together.Labels);
   end;
   KeepQuery(ABase, Result);
   AddCountsUp(mViews, Result);
@@ -463,20 +486,57 @@ begin
   TakeMerged(mList, Result);
 end;
 
+/// <summary>Zeile von AIssue in AView: gleiche Kennung, gleicher Titel und gleiche letzte Änderung, sonst die
+/// einzige mit gleicher Kennung und gleichem Titel; -1 ohne oder bei mehreren.</summary>
+function RowOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Integer;
+var
+  mIndex, mCount: Integer;
+begin
+  Result := -1;
+  mCount := 0;
+  for mIndex := 0 to High(AView.Items) do
+  begin
+    if SameText(AView.Items[mIndex].Key, AIssue.Key) and (AView.Items[mIndex].Title = AIssue.Title) then
+    begin
+      Inc(mCount);
+      Result := mIndex;
+      if AView.Items[mIndex].Updated = AIssue.Updated then
+      begin
+        Exit;
+      end;
+    end;
+  end;
+  if mCount > 1 then
+  begin
+    Result := -1;
+  end;
+end;
+
 class function TAtlasMyIssuesPlan.ProjectOfRow(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
 var
   mIndex: Integer;
 begin
   Result := '';
-  mIndex := 0;
-  while (mIndex <= High(AView.Items)) and not (SameText(AView.Items[mIndex].Key, AIssue.Key) and
-    (AView.Items[mIndex].Title = AIssue.Title) and (AView.Items[mIndex].Updated = AIssue.Updated)) do
-  begin
-    Inc(mIndex);
-  end;
-  if mIndex <= High(AView.Items) then
+  mIndex := RowOf(AView, AIssue);
+  if mIndex >= 0 then
   begin
     Result := ProjectAt(AView, mIndex);
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.TakeWaiting(var AWaiting: TArray<string>;
+  const ACanFetch: TFunc<string, Boolean>; out AProject: string): Boolean;
+begin
+  Result := False;
+  AProject := '';
+  while not Result and (Length(AWaiting) > 0) do
+  begin
+    Result := ACanFetch(AWaiting[0]);
+    if Result then
+    begin
+      AProject := AWaiting[0];
+    end;
+    Delete(AWaiting, 0, 1);
   end;
 end;
 
@@ -494,10 +554,17 @@ begin
   end;
   for mIndex := 0 to High(AProjects) do
   begin
-    if SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), mConnection) and
-      SameText(ATargets[mIndex].Project, ATarget.Project) then
+    if not SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), mConnection) then
+    begin
+      Continue;
+    end;
+    if SameText(ATargets[mIndex].Project, ATarget.Project) then
     begin
       Exit(AProjects[mIndex]);
+    end;
+    if (Result = '') and (ATargets[mIndex].Project = '') then
+    begin
+      Result := AProjects[mIndex];
     end;
   end;
 end;

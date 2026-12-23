@@ -23,8 +23,6 @@ type
   public
     /// <summary>Adresse der Suchen; '' ohne Server.</summary>
     class function ListUrl(const ATarget: TAtlasTrackerTarget): string; static;
-    /// <summary>Adresse des angemeldeten Benutzers; '' ohne Server.</summary>
-    class function MeUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Liest die Antwort AText; AMe ist der Anmeldename. Einträge ohne Kennung oder Suchtext entfallen, die
     /// eigenen stehen vorn, je nach Name geordnet. False, wenn AText keine Liste ist.</summary>
     class function Parse(const AText, AMe: string; out AQueries: TArray<TAtlasSavedQuery>): Boolean; static;
@@ -64,19 +62,6 @@ begin
   end;
 end;
 
-/// <summary>Anmeldename aus der Antwort auf MeUrl; '' ohne.</summary>
-function LoginOf(const AText: string): string;
-var
-  mUser: TJSONObject;
-begin
-  mUser := TJsonRead.ParseObjectOrEmpty(AText);
-  try
-    Result := TJsonRead.TrimmedText(mUser, 'login');
-  finally
-    mUser.Free;
-  end;
-end;
-
 { TAtlasYouTrackSavedQueries }
 
 class function TAtlasYouTrackSavedQueries.ListUrl(const ATarget: TAtlasTrackerTarget): string;
@@ -86,15 +71,6 @@ begin
   begin
     Result := ATarget.Url + '/api/savedQueries?fields=' + TTextUris.PercentEncode(cFields) + '&$top=' +
       IntToStr(cMaxQueries);
-  end;
-end;
-
-class function TAtlasYouTrackSavedQueries.MeUrl(const ATarget: TAtlasTrackerTarget): string;
-begin
-  Result := '';
-  if ATarget.Server <> '' then
-  begin
-    Result := ATarget.Url + '/api/users/me?fields=login';
   end;
 end;
 
@@ -142,7 +118,6 @@ class function TAtlasYouTrackSavedQueries.Load(const ACall: TAtlasTrackerCall;
 var
   mWatch: TStopwatch;
   mMe, mText: string;
-  mIgnored: TAtlasCiFetchError;
 begin
   AQueries := nil;
   if (ACall.Transport = nil) or (ACall.Target.Server = '') then
@@ -156,12 +131,8 @@ begin
   begin
     Exit;
   end;
-  mMe := '';
-  if TAtlasYouTrackApi.GetText(ACall.Transport, MeUrl(ACall.Target),
-    TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs), mMe, mIgnored) then
-  begin
-    mMe := LoginOf(mMe);
-  end;
+  mMe := TAtlasYouTrackApi.OwnLogin(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport,
+    TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs)));
   Result := Parse(mText, mMe, AQueries);
   if not Result then
   begin

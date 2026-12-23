@@ -36,6 +36,12 @@ type
     procedure TogetherViewNamesFailedSourcesBelow;
     [Test]
     procedure TogetherViewAppliesOrderAndFilter;
+    /// <summary>#3803: Zur Wahl stehen auch Tags, aber nur, wenn die Zeilen sie zeigen (issues.tags).</summary>
+    [Test]
+    procedure TogetherViewOffersShownTags;
+    /// <summary>#3803: Der Tracker einer Zeile kommt aus ihrer Quelle bzw. Gruppe, sonst aus der Ansicht.</summary>
+    [Test]
+    procedure TargetOfRowFindsTracker;
     [Test]
     procedure TogetherViewRowFactsPerSource;
     [Test]
@@ -44,10 +50,18 @@ type
     procedure MarksNameConnectionOrProject;
     [Test]
     procedure ProjectOfRowFindsSource;
+    [Test]
+    procedure ProjectOfRowAfterNewList;
+    [Test]
+    procedure TakeWaitingSkipsUnusable;
     /// <summary>„Beginnen“ in der Vorschau: nur das Projekt mit demselben Tracker, nie das zufällig gewählte.
     /// </summary>
     [Test]
     procedure ProjectOfTrackerFindsOwner;
+    /// <summary>Verbindung ohne eigenes Tracker-Projekt (ganzes YouTrack): Sie nimmt jedes Issue des Servers, das
+    /// kein genaueres Projekt hat.</summary>
+    [Test]
+    procedure ProjectOfTrackerTakesWholeServer;
     [Test]
     procedure ProjectBoundState;
     [Test]
@@ -93,6 +107,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
@@ -388,6 +403,46 @@ begin
   Assert.IsFalse(Together(TArray<TAtlasIssuesTogetherSource>.Create(mTexts)).Together.KnowsMe);
 end;
 
+procedure TAtlasMyIssuesPlanTests.TogetherViewOffersShownTags;
+var
+  mCode, mTeam: TAtlasIssuesTogetherSource;
+begin
+  mCode := Origin('Code', 'o/code', TArray<string>.Create('#1'));
+  mCode.View.Items[0].Labels := TArray<string>.Create('ui');
+  mCode.View.Items[0].Tags := TArray<TAtlasIssueTag>.Create(TAtlasIssueTag.Create('UI', 'UI', '', ''),
+    TAtlasIssueTag.Create('api', 'api', '', ''));
+  mTeam := Origin('Team', 'ATL', TArray<string>.Create('ATL-1'));
+  mTeam.View.Items[0].Tags := TArray<TAtlasIssueTag>.Create(TAtlasIssueTag.Create('6-5', 'Star', '', ''));
+  Assert.AreEqual('ui', string.Join(',', Together(TArray<TAtlasIssuesTogetherSource>.Create(mCode,
+    mTeam)).Together.Labels), 'issues.tags aus');
+  mCode.View.Options.Tags := True;
+  mTeam.View.Options.Tags := True;
+  Assert.AreEqual('api,Star,ui', string.Join(',', Together(TArray<TAtlasIssuesTogetherSource>.Create(mCode,
+    mTeam)).Together.Labels), 'sortiert, ohne Dubletten');
+end;
+
+procedure TAtlasMyIssuesPlanTests.TargetOfRowFindsTracker;
+var
+  mFirst, mSecond, mEmpty: TAtlasIssuesGroupView;
+  mBase, mView: TAtlasIssuesView;
+begin
+  mView := Together(TArray<TAtlasIssuesTogetherSource>.Create(Origin('Code', 'o/code', TArray<string>.Create('#1')),
+    Origin('Texte', 'o/doku', TArray<string>.Create('#1'))));
+  Assert.AreEqual('o/code', mView.TargetOf(0).Project);
+  Assert.AreEqual('o/doku', mView.TargetOf(1).Project);
+  mFirst := Group('A', TArray<string>.Create('A-1', 'A-2'), nil, False);
+  mFirst.View.Target := YouTrackTarget;
+  mEmpty := Group('B', nil, nil, False);
+  mSecond := Group('C', TArray<string>.Create('#7'), nil, False);
+  mSecond.View.Target := GitHubTarget;
+  mBase := Default(TAtlasIssuesView);
+  mBase.Target := TAtlasTrackerTarget.Create('github', '', 'o/gezeigt', '');
+  Assert.AreEqual('o/gezeigt', mBase.TargetOf(0).Project, 'ein Projekt');
+  mView := TAtlasMyIssuesPlan.AllView(mBase, TArray<TAtlasIssuesGroupView>.Create(mFirst, mEmpty, mSecond), 5);
+  Assert.AreEqual('ATL', mView.TargetOf(1).Project);
+  Assert.AreEqual(GitHubTarget.Project, mView.TargetOf(2).Project, 'nach einer leeren Gruppe');
+end;
+
 procedure TAtlasMyIssuesPlanTests.TogetherViewRowFactsPerSource;
 var
   mCode, mTexts: TAtlasIssuesTogetherSource;
@@ -463,6 +518,48 @@ begin
   Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.ProjectOfRow(mView, mView.Items[1]), '„Alle Tracker-Projekte“');
 end;
 
+procedure TAtlasMyIssuesPlanTests.ProjectOfRowAfterNewList;
+var
+  mCode, mTexts: TAtlasIssuesTogetherSource;
+  mView: TAtlasIssuesView;
+  mClicked: TAtlasTrackerIssue;
+begin
+  mCode := Origin('Code', 'o/code', TArray<string>.Create('#1', '#2'));
+  mTexts := Origin('Texte', 'o/doku', TArray<string>.Create('#2'));
+  mCode.View.Items[1].Title := 'Roadmap';
+  mTexts.View.Items[0].Title := 'Roadmap';
+  mTexts.View.Items[0].Updated := 5;
+  mView := Together(TArray<TAtlasIssuesTogetherSource>.Create(mCode, mTexts));
+  // Zwischen Klick und Ausführung kam eine neuere Liste: Die letzte Änderung passt nicht mehr.
+  mClicked := mCode.View.Items[0];
+  mClicked.Updated := 7;
+  Assert.AreEqual('o/code.dproj', TAtlasMyIssuesPlan.ProjectOfRow(mView, mClicked), 'Kennung und Titel eindeutig');
+  mClicked := mCode.View.Items[1];
+  mClicked.Updated := 7;
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfRow(mView, mClicked), 'zwei Projekte kommen in Frage');
+end;
+
+procedure TAtlasMyIssuesPlanTests.TakeWaitingSkipsUnusable;
+var
+  mWaiting: TArray<string>;
+  mProject: string;
+  mUsable: TFunc<string, Boolean>;
+begin
+  mUsable :=
+    function(AProject: string): Boolean
+    begin
+      Result := not AProject.StartsWith('ohne');
+    end;
+  mWaiting := TArray<string>.Create('ohne1', 'A', 'ohne2', 'ohne3', 'B', 'ohne4');
+  Assert.IsTrue(TAtlasMyIssuesPlan.TakeWaiting(mWaiting, mUsable, mProject));
+  Assert.AreEqual('A', mProject);
+  Assert.IsTrue(TAtlasMyIssuesPlan.TakeWaiting(mWaiting, mUsable, mProject));
+  Assert.AreEqual('B', mProject);
+  Assert.IsFalse(TAtlasMyIssuesPlan.TakeWaiting(mWaiting, mUsable, mProject));
+  Assert.AreEqual('', mProject);
+  Assert.AreEqual(0, Integer(Length(mWaiting)));
+end;
+
 procedure TAtlasMyIssuesPlanTests.ProjectOfTrackerFindsOwner;
 const
   cServer = 'https://github.com';
@@ -484,6 +581,24 @@ begin
     TAtlasTrackerTarget.Create('youtrack', 'https://andere.example', 'KASSE', '')), 'anderer Server');
   Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, TArray<TAtlasTrackerTarget>.Create(
     Default(TAtlasTrackerTarget)), Default(TAtlasTrackerTarget)), 'ohne Tracker');
+end;
+
+procedure TAtlasMyIssuesPlanTests.ProjectOfTrackerTakesWholeServer;
+const
+  cServer = 'https://tracker.example';
+var
+  mProjects: TArray<string>;
+  mTargets: TArray<TAtlasTrackerTarget>;
+begin
+  mProjects := TArray<string>.Create('A.dproj', 'B.dproj');
+  mTargets := TArray<TAtlasTrackerTarget>.Create(TAtlasTrackerTarget.Create('youtrack', cServer, '', ''),
+    TAtlasTrackerTarget.Create('youtrack', cServer, 'KASSE', ''));
+  Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('youtrack', cServer, 'KASSE', '')), 'das genaue geht vor');
+  Assert.AreEqual('A.dproj', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('youtrack', cServer, 'LAGER', '')));
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('youtrack', 'https://andere.example', 'LAGER', '')), 'anderer Server');
 end;
 
 procedure TAtlasMyIssuesPlanTests.ProjectBoundState;

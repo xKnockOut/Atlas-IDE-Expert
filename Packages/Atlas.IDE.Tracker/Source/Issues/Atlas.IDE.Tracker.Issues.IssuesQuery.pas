@@ -79,7 +79,10 @@ type
     procedure HitsCounted(AProject: string; AInfo: TAtlasQueryInfo);
     /// <summary>Andere gespeicherte Suchen: Klappliste und Wahl neu; fehlt die gewählte, gilt die erste.</summary>
     procedure SavedChanged;
-    /// <summary>Nächstes Projekt: zuerst die noch zu fragenden, sonst das erste fällige; False ohne.</summary>
+    /// <summary>Hat AProject einen vollständigen Tracker mit bekanntem Anbieter?</summary>
+    function CanFetch(AProject: string): Boolean;
+    /// <summary>Nächstes Projekt: zuerst die noch zu fragenden, sonst das erste fällige; nicht eingerichtete werden
+    /// übergangen. False ohne.</summary>
     function NextProject(AForce: Boolean; out AProject: string; out AForced: Boolean): Boolean;
     /// <summary>Abfrage vorbereiten; False, wenn aus, ohne Transport, ohne fälliges Projekt oder wenn eine
     /// läuft.</summary>
@@ -134,6 +137,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.NotifyPlan,
   Atlas.Plugin.Settings.Access,
@@ -285,6 +289,14 @@ begin
   end;
 end;
 
+function TAtlasIdeIssuesQuery.CanFetch(AProject: string): Boolean;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := FContext.CachedTargetOf(AProject).Target;
+  Result := mTarget.Configured and (FContext.ProviderOf(mTarget.Provider) <> nil);
+end;
+
 function TAtlasIdeIssuesQuery.NextProject(AForce: Boolean; out AProject: string; out AForced: Boolean): Boolean;
 var
   mProjects: TArray<string>;
@@ -295,17 +307,15 @@ begin
   begin
     FForced := Copy(mProjects);
   end;
-  AForced := Length(FForced) > 0;
+  AForced := TAtlasMyIssuesPlan.TakeWaiting(FForced, CanFetch, AProject);
   if AForced then
   begin
-    AProject := FForced[0];
-    Delete(FForced, 0, 1);
     Exit(True);
   end;
   for mProject in mProjects do
   begin
-    if TAtlasMyIssues.Due(FContext.StateOf(mProject), FContext.CachedTargetOf(mProject).Target,
-      TAtlasIdeIssuesTargets.NowUtc, False) then
+    if CanFetch(mProject) and TAtlasMyIssues.Due(FContext.StateOf(mProject),
+      FContext.CachedTargetOf(mProject).Target, TAtlasIdeIssuesTargets.NowUtc, False) then
     begin
       AProject := mProject;
       Exit(True);

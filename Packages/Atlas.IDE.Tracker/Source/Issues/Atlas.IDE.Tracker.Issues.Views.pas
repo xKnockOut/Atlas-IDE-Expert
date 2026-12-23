@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.TagDialog,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
@@ -38,6 +39,8 @@ type
     Workflow: IAtlasWorkflowDialogs;
     /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; nil = still (Abbrechen).</summary>
     Links: IAtlasLinkDialogs;
+    /// <summary>Dialog „Tag setzen“ (#3803); nil = still (abgebrochen).</summary>
+    Tags: IAtlasTagDialogs;
     /// <summary>Dialog „An Issue anhängen …“ und Zwischenablage; nil = still (Abbrechen, nichts kopiert).</summary>
     Attach: IAtlasAttachDialogs;
     /// <summary>Dialog „Prüfen“ (#2126); nil = still (kein Dialog).</summary>
@@ -85,6 +88,8 @@ type
     /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; ohne Fenster die stille Fassung (nie nil).
     /// </summary>
     class function Links: IAtlasLinkDialogs; static;
+    /// <summary>Dialog „Tag setzen“; ohne Fenster die stille Fassung (nie nil).</summary>
+    class function Tags: IAtlasTagDialogs; static;
     /// <summary>Dialog „An Issue anhängen …“; ohne Fenster die stille Fassung (nie nil).</summary>
     class function Attach: IAtlasAttachDialogs; static;
     /// <summary>Dialog „Prüfen“; ohne Fenster die stille Fassung (nie nil, Open liefert nil).</summary>
@@ -114,6 +119,7 @@ uses
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
@@ -178,6 +184,13 @@ type
       out ADontAsk: Boolean): TAtlasSprintAnswer;
   end;
 
+  /// <summary>Ohne Fenster: kein Tag gewählt.</summary>
+  TSilentTags = class(TInterfacedObject, IAtlasTagDialogs)
+  public
+    /// <inheritdoc/>
+    function Choose(const AAsk: TAtlasTagAsk; out ATag: TAtlasIssueTag): Boolean;
+  end;
+
   /// <summary>Ohne Fenster: kein Projekt, Dialog abgebrochen, nichts kopiert.</summary>
   TSilentAttach = class(TInterfacedObject, IAtlasAttachDialogs)
   public
@@ -222,6 +235,14 @@ type
     function Show: IAtlasIssueView;
     function Existing: IAtlasIssueView;
   end;
+
+{ TSilentTags }
+
+function TSilentTags.Choose(const AAsk: TAtlasTagAsk; out ATag: TAtlasIssueTag): Boolean;
+begin
+  ATag := Default(TAtlasIssueTag);
+  Result := False;
+end;
 
 { TSilentReview }
 
@@ -529,6 +550,15 @@ begin
   if Result = nil then
   begin
     Result := TSilentLinks.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Tags: IAtlasTagDialogs;
+begin
+  Result := FWindows.Tags;
+  if Result = nil then
+  begin
+    Result := TSilentTags.Create;
   end;
 end;
 

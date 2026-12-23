@@ -44,6 +44,8 @@ type
     TimeTracking: TCheckBox;
     IdleMinutes: TEdit;
     TimeRounding: TEdit;
+    /// <summary>issues.tags (#3803).</summary>
+    Tags: TCheckBox;
     /// <summary>issues.timeWeek (#2441).</summary>
     TimeWeek: TCheckBox;
     PreviewChecklists: TCheckBox;
@@ -178,6 +180,8 @@ begin
   // Issues in der Befehlspalette (#1270) und Kommentar-Editor (#1278).
   FView.PaletteSearch := Check('issues.paletteSearch', TAtlasOptionsTextId.SettingsIssuesPaletteSearch);
   FView.CommentEditor := Check('issues.commentEditor', TAtlasOptionsTextId.SettingsIssuesCommentEditor);
+  // Tags zeigen und setzen (#3803).
+  FView.Tags := Check('issues.tags', TAtlasOptionsTextId.SettingsIssuesTags);
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildMentions;
