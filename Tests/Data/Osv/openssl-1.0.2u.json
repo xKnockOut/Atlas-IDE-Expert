@@ -1,0 +1,241 @@
+{
+  "vulns": [
+    {
+      "id": "CVE-2016-7052",
+      "details": "crypto/x509/x509_vfy.c in OpenSSL 1.0.2i allows remote attackers to cause a denial of service (NULL pointer dereference and application crash) by triggering a C",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/nodejs/node",
+              "events": [
+                {
+                  "introduced": "f9f837885343a2a3f5ba2b8c510eaac395c8c865"
+                },
+                {
+                  "last_affected": "85df6ada477715020dbd22e2fb5e687d84d663ff"
+                },
+                {
+                  "introduced": "6dc12b1042d5d4727f77e8a1c5758dab91400069"
+                },
+                {
+                  "fixed": "57ca7390d03372b99d9cf8563c75a3895d93a6e6"
+                },
+                {
+                  "introduced": "ce3e3c5fe15479475c068482c48eb9cbf1ac9df5"
+                },
+                {
+                  "fixed": "d87ad0ceea3f8ecf14b15cf95776fdbb277e0f07"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "v6.6.0",
+            "v6.5.0",
+            "v4.0.0"
+          ]
+        },
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "last_affected": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.0.2i",
+            "OpenSSL_1_0_2u"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2016-8610",
+      "details": "A denial of service flaw was found in OpenSSL 0.9.8, 1.0.1, 1.0.2 through 1.0.2h, and 1.1.0 in the way the TLS/SSL protocol defined processing of ALERT packets ",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "last_affected": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "introduced": "c2ef67100cd0ca2321b5f1a437abb93fc7e11e37"
+                },
+                {
+                  "last_affected": "7ea5bd2b52d0e81eaef3d109b3b12545306f201c"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.1.0",
+            "OpenSSL_1_0_2u"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2017-3737",
+      "details": "OpenSSL 1.0.2 (starting from version 1.0.2b) introduced an \"error state\" mechanism. The intent was that if a fatal error occurred during a handshake then OpenSS",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "last_affected": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "898fb884b706aaeb283de4812340bb0bde8476dc"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.0.2b",
+            "OpenSSL_1_0_2u"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2016-0701",
+      "details": "The DH_check_pub_key function in crypto/dh/dh_check.c in OpenSSL 1.0.2 before 1.0.2f does not ensure that prime numbers are appropriate for Diffie-Hellman (DH) ",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "4ac0329582829f5378d8078c8d314ad37db87736"
+                },
+                {
+                  "fixed": "95605f3ae1ec8857e8cb612ce35805a3b0207d21"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.0.2",
+            "1.0.2-beta1",
+            "OpenSSL_1_0_2"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2016-0702",
+      "details": "The MOD_EXP_CTIME_COPY_FROM_PREBUF function in crypto/bn/bn_exp.c in OpenSSL 1.0.1 before 1.0.1s and 1.0.2 before 1.0.2g does not properly consider cache-bank a",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/nodejs/node",
+              "events": [
+                {
+                  "introduced": "f9f837885343a2a3f5ba2b8c510eaac395c8c865"
+                },
+                {
+                  "last_affected": "85df6ada477715020dbd22e2fb5e687d84d663ff"
+                },
+                {
+                  "introduced": "6dc12b1042d5d4727f77e8a1c5758dab91400069"
+                },
+                {
+                  "fixed": "c23f6087966be0b8944b71bc238d383080f87573"
+                },
+                {
+                  "introduced": "384e6c2dfe968002800bc3d3224a57aa19ffdfee"
+                },
+                {
+                  "fixed": "805f054cc7791c447dbb960fbf3b179ea05294ac"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "v5.7.0",
+            "v4.3.1",
+            "v4.0.0"
+          ]
+        },
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "888759a1d38197f29de7227876c3b58fbff8549f"
+                },
+                {
+                  "last_affected": "2c5db8dac3a06fe5b2c889838a606138ee3542ed"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.0.1",
+            "1.0.1-beta1",
+            "1.0.2-beta3"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
+        }
+      ]
+    }
+  ]
+}

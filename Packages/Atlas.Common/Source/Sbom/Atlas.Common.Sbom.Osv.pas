@@ -1,12 +1,17 @@
-﻿/// <summary>Anfrage an OSV.dev und Lesen der Antwort (#3616); ein Treffer zählt nur, wenn OSV die Fassung selbst
-/// nennt.</summary>
+﻿/// <summary>Anfrage an OSV.dev und Lesen der Antwort (#3616); ein Treffer zählt nur, wenn er die gefragte Fassung
+/// betrifft.</summary>
 /// <remarks>
 /// Abfrage bei OSV.dev (#3616, https://osv.dev, POST /v1/query): Rumpf der Anfrage und Lesen der Antwort. Hinaus gehen
-/// nur die Paketkennung (Package-URL bzw. Git-Repository mit Tag) und, bei Folgeseiten, page_token.
+/// nur die Angaben einer Abfrage (Package-URL, Git-Repository mit Tag bzw. Paket von Bitnami mit Fassung) und, bei
+/// Folgeseiten, page_token.
 ///
 /// Machbarkeit (#3616): Bei Git-Repositorys meldet OSV.dev auch Lücken, die im Zweig der Fassung längst behoben sind
 /// (OpenSSL 1.0.2u: 46 Treffer, 42 davon vor der Veröffentlichung von 1.0.2u bekannt). Ein Treffer zählt deshalb nur,
-/// wenn OSV den Tag selbst unter affected[].versions nennt.</remarks>
+/// wenn OSV den Tag selbst unter affected[].versions nennt. In den übrigen Ökosystemen vergleicht OSV.dev die Fassung
+/// selbst.
+///
+/// Dieselbe Lücke kommt aus mehreren Quellen unter eigenen Kennungen (CVE-…, BIT-…, GHSA-…), die sich über aliases
+/// nennen. Distinct führt sie zusammen.</remarks>
 unit Atlas.Common.Sbom.Osv;
 
 interface
@@ -19,8 +24,9 @@ type
   TSbomOsvPage = record
     /// <summary>Treffer, nach Schweregrad (höchster zuerst) und Kennung sortiert.</summary>
     Vulnerabilities: TArray<TSbomVulnerability>;
-    /// <summary>Zahl der Treffer, die den Tag der Fassung nicht aufführen; sie fehlen in Vulnerabilities.</summary>
-    Unlisted: Integer;
+    /// <summary>Kennungen der Treffer, die den Tag der Fassung nicht aufführen; sie fehlen in Vulnerabilities.
+    /// </summary>
+    Unlisted: TArray<string>;
     /// <summary>next_page_token; '' = letzte Seite.</summary>
     NextToken: string;
   end;
@@ -31,21 +37,22 @@ type
     /// <summary>Höchstlänge der Kurzbeschreibung eines Treffers.</summary>
     cSummaryLength = 100;
   public
-    /// <summary>JSON-Rumpf der Anfrage für APackage; APageToken aus next_page_token, '' für die erste Seite.
+    /// <summary>JSON-Rumpf der Anfrage für ALookup; APageToken aus next_page_token, '' für die erste Seite.
     /// </summary>
-    class function RequestBody(const APackage: TSbomPackageId; const APageToken: string): string; static;
-    /// <summary>Liest die Antwort AJson zu APackage. Nennt sie eine Schwachstelle unter zwei Kennungen (aliases),
-    /// zählt die erste. False, wenn AJson kein JSON-Objekt ist.</summary>
-    class function TryParse(const AJson: string; const APackage: TSbomPackageId; out APage: TSbomOsvPage): Boolean;
+    class function RequestBody(const ALookup: TSbomLookup; const APageToken: string): string; static;
+    /// <summary>Liest die Antwort AJson auf ALookup. Nennt sie eine Schwachstelle unter zwei Kennungen, steht sie wie
+    /// bei Distinct einmal darin. False, wenn AJson kein JSON-Objekt ist.</summary>
+    class function TryParse(const AJson: string; const ALookup: TSbomLookup; out APage: TSbomOsvPage): Boolean;
       static;
-    /// <summary>AVulns ohne die, die unter anderer Kennung (aliases, in beiden Richtungen) schon davor stehen.
-    /// </summary>
+    /// <summary>Jede Schwachstelle von AVulns einmal, auch wenn sie unter mehreren Kennungen darin steht (id und
+    /// aliases, in beiden Richtungen): mit der CVE-Kennung, wenn es eine gibt, dem höchsten Schweregrad und allen
+    /// Kennungen in Aliases. Zwei verschiedene CVE-Kennungen bleiben immer zwei Schwachstellen.</summary>
     class function Distinct(const AVulns: TArray<TSbomVulnerability>): TArray<TSbomVulnerability>; static;
+    /// <summary>Zahl verschiedener Kennungen in AUnlisted, die weder als Id noch als Alias in AVulns stehen.</summary>
+    class function UnlistedCount(const AUnlisted: TArray<string>; const AVulns: TArray<TSbomVulnerability>): Integer;
+      static;
     /// <summary>Treffer sortieren: höchster Schweregrad zuerst, dann nach Kennung.</summary>
     class procedure Sort(var AVulns: TArray<TSbomVulnerability>); static;
-    /// <summary>Art der Package-URL (pkg:github), wenn OSV.dev sie nicht führt: Die Antwort wäre immer leer, auch bei
-    /// bekannten Schwachstellen. '' = OSV.dev kann APackage beantworten.</summary>
-    class function UnansweredType(const APackage: TSbomPackageId): string; static;
   end;
 
 implementation
@@ -61,8 +68,18 @@ uses
 
 const
   cEllipsis = '…';
-  /// <summary>Arten von Package-URLs ohne Ökosystem bei OSV.dev: Quelltextablagen statt Paketregister.</summary>
-  cUnansweredTypes: array[0..2] of string = ('pkg:github', 'pkg:gitlab', 'pkg:bitbucket');
+  /// <summary>Beginn der Kennungen, die alle Quellen gemeinsam haben.</summary>
+  cCvePrefix = 'CVE-';
+
+/// <summary>Der höhere von zwei Schweregraden; ein bekannter geht Unknown vor.</summary>
+function HigherSeverity(ALeft, ARight: TSbomSeverity): TSbomSeverity;
+begin
+  Result := ALeft;
+  if ARight > ALeft then
+  begin
+    Result := ARight;
+  end;
+end;
 
 /// <summary>Stufe aus database_specific.severity (GitHub: LOW, MODERATE, HIGH, CRITICAL); Unknown sonst.</summary>
 function DatabaseSeverity(const AText: string): TSbomSeverity;
@@ -84,6 +101,7 @@ begin
   end;
 end;
 
+/// <summary>Schweregrad nach der Datenbank, sonst der höchste aus den CVSS-Vektoren; Unknown ohne beides.</summary>
 function SeverityOf(AVuln: TJSONObject): TSbomSeverity;
 var
   mScore: TJSONObject;
@@ -95,11 +113,7 @@ begin
   end;
   for mScore in TJsonRead.Objects(AVuln, 'severity') do
   begin
-    Result := TSbomCvss.Severity(TJsonRead.Text(mScore, 'score'));
-    if Result <> TSbomSeverity.Unknown then
-    begin
-      Exit;
-    end;
+    Result := HigherSeverity(Result, TSbomCvss.Severity(TJsonRead.Text(mScore, 'score')));
   end;
 end;
 
@@ -124,14 +138,14 @@ begin
   end;
 end;
 
-/// <summary>Bei einem Git-Repository nennt OSV den Tag unter affected[].versions; bei einer Package-URL zählt jeder
-/// Treffer (OSV vergleicht dort selbst die Version).</summary>
-function Affects(AVuln: TJSONObject; const APackage: TSbomPackageId): Boolean;
+/// <summary>Bei einem Git-Repository nennt OSV den Tag unter affected[].versions; sonst zählt jeder Treffer (OSV
+/// vergleicht dort selbst die Version).</summary>
+function Affects(AVuln: TJSONObject; const ALookup: TSbomLookup): Boolean;
 var
   mAffected: TJSONObject;
   mVersion: string;
 begin
-  if APackage.Tag = '' then
+  if ALookup.Ecosystem <> TSbomLookup.cGit then
   begin
     Exit(True);
   end;
@@ -139,7 +153,7 @@ begin
   begin
     for mVersion in TJsonRead.Strings(mAffected, 'versions') do
     begin
-      if mVersion = APackage.Tag then
+      if MatchStr(mVersion, ALookup.Tags) then
       begin
         Exit(True);
       end;
@@ -148,20 +162,101 @@ begin
   Result := False;
 end;
 
-/// <summary>True, wenn AVuln unter seiner oder einer anderen Kennung (aliases) schon in AKnown steht.</summary>
-function IsKnown(const AVuln: TSbomVulnerability; const AKnown: TArray<TSbomVulnerability>): Boolean;
-var
-  mKnown: TSbomVulnerability;
+/// <summary>AVuln trägt selbst eine CVE-Kennung.</summary>
+function HasCveId(const AVuln: TSbomVulnerability): Boolean;
 begin
-  for mKnown in AKnown do
+  Result := StartsText(cCvePrefix, AVuln.Id);
+end;
+
+/// <summary>ALeft und ARight haben eine Kennung gemeinsam (id oder aliases); zwei mit eigener CVE-Kennung nur, wenn es
+/// dieselbe ist.</summary>
+function IsSame(const ALeft, ARight: TSbomVulnerability): Boolean;
+var
+  mAlias: string;
+begin
+  Result := ALeft.Id = ARight.Id;
+  if Result or (HasCveId(ALeft) and HasCveId(ARight)) then
   begin
-    // Oft nennt nur einer der beiden Einträge den anderen.
-    if (mKnown.Id = AVuln.Id) or MatchStr(mKnown.Id, AVuln.Aliases) or MatchStr(AVuln.Id, mKnown.Aliases) then
+    Exit;
+  end;
+  // Oft nennt nur einer der beiden Einträge den anderen, oder beide nennen nur einen dritten.
+  Result := MatchStr(ALeft.Id, ARight.Aliases) or MatchStr(ARight.Id, ALeft.Aliases);
+  for mAlias in ALeft.Aliases do
+  begin
+    Result := Result or MatchStr(mAlias, ARight.Aliases);
+  end;
+end;
+
+/// <summary>Ergänzt AVuln um die Kennungen, den Schweregrad und die Kurzbeschreibung von AOther.</summary>
+procedure Merge(var AVuln: TSbomVulnerability; const AOther: TSbomVulnerability);
+var
+  mNames: TArray<string>;
+  mName: string;
+begin
+  mNames := AOther.Aliases + [AOther.Id];
+  for mName in mNames do
+  begin
+    if (mName <> AVuln.Id) and not MatchStr(mName, AVuln.Aliases) then
     begin
-      Exit(True);
+      AVuln.Aliases := AVuln.Aliases + [mName];
     end;
   end;
-  Result := False;
+  AVuln.Severity := HigherSeverity(AVuln.Severity, AOther.Severity);
+  if AVuln.Summary = '' then
+  begin
+    AVuln.Summary := AOther.Summary;
+  end;
+end;
+
+/// <summary>AVuln unter der CVE-Kennung aus seinen Aliassen; die bisherige Kennung wird zum Alias. Ohne CVE-Alias
+/// bleibt AVuln, wie es ist.</summary>
+function WithCveId(const AVuln: TSbomVulnerability): TSbomVulnerability;
+var
+  mAlias: string;
+begin
+  Result := AVuln;
+  if HasCveId(AVuln) then
+  begin
+    Exit;
+  end;
+  for mAlias in AVuln.Aliases do
+  begin
+    if StartsText(cCvePrefix, mAlias) then
+    begin
+      Result := Default(TSbomVulnerability);
+      Result.Id := mAlias;
+      Merge(Result, AVuln);
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Führt die Einträge von AVulns mit (ACve) bzw. ohne eigene CVE-Kennung in AInto zusammen.</summary>
+procedure MergeInto(var AInto: TArray<TSbomVulnerability>; const AVulns: TArray<TSbomVulnerability>; ACve: Boolean);
+var
+  mVuln: TSbomVulnerability;
+  mIndex: Integer;
+begin
+  for mVuln in AVulns do
+  begin
+    if HasCveId(mVuln) <> ACve then
+    begin
+      Continue;
+    end;
+    mIndex := 0;
+    while (mIndex < Length(AInto)) and not IsSame(AInto[mIndex], mVuln) do
+    begin
+      Inc(mIndex);
+    end;
+    if mIndex < Length(AInto) then
+    begin
+      Merge(AInto[mIndex], mVuln);
+    end
+    else
+    begin
+      AInto := AInto + [WithCveId(mVuln)];
+    end;
+  end;
 end;
 
 /// <summary>Kennungen, Kurzbeschreibung und Schweregrad des Treffers AItem.</summary>
@@ -176,16 +271,16 @@ end;
 
 { TSbomOsv }
 
-class function TSbomOsv.RequestBody(const APackage: TSbomPackageId; const APageToken: string): string;
+class function TSbomOsv.RequestBody(const ALookup: TSbomLookup; const APageToken: string): string;
 begin
-  if APackage.Purl <> '' then
+  if ALookup.Ecosystem = '' then
   begin
-    Result := '{"package":{"purl":' + TJsonText.Quote(APackage.Purl) + '}';
+    Result := '{"package":{"purl":' + TJsonText.Quote(ALookup.Name) + '}';
   end
   else
   begin
-    Result := '{"package":{"name":' + TJsonText.Quote(APackage.Repository) + ',"ecosystem":"GIT"},"version":' +
-      TJsonText.Quote(APackage.Tag);
+    Result := '{"package":{"name":' + TJsonText.Quote(ALookup.Name) + ',"ecosystem":' +
+      TJsonText.Quote(ALookup.Ecosystem) + '},"version":' + TJsonText.Quote(ALookup.Version);
   end;
   if APageToken <> '' then
   begin
@@ -194,7 +289,7 @@ begin
   Result := Result + '}';
 end;
 
-class function TSbomOsv.TryParse(const AJson: string; const APackage: TSbomPackageId;
+class function TSbomOsv.TryParse(const AJson: string; const ALookup: TSbomLookup;
   out APage: TSbomOsvPage): Boolean;
 var
   mRoot, mItem: TJSONObject;
@@ -210,9 +305,9 @@ begin
     APage.NextToken := TJsonRead.TrimmedText(mRoot, 'next_page_token');
     for mItem in TJsonRead.Objects(mRoot, 'vulns') do
     begin
-      if not Affects(mItem, APackage) then
+      if not Affects(mItem, ALookup) then
       begin
-        Inc(APage.Unlisted);
+        APage.Unlisted := APage.Unlisted + [WithCveId(VulnerabilityOf(mItem)).Id];
       end
       else
       begin
@@ -227,31 +322,34 @@ begin
 end;
 
 class function TSbomOsv.Distinct(const AVulns: TArray<TSbomVulnerability>): TArray<TSbomVulnerability>;
-var
-  mVuln: TSbomVulnerability;
 begin
+  // Zuerst die CVE-Einträge: Sie stehen für sich, die übrigen ordnen sich ihnen zu.
   Result := nil;
-  for mVuln in AVulns do
-  begin
-    if not IsKnown(mVuln, Result) then
-    begin
-      Result := Result + [mVuln];
-    end;
-  end;
+  MergeInto(Result, AVulns, True);
+  MergeInto(Result, AVulns, False);
 end;
 
-class function TSbomOsv.UnansweredType(const APackage: TSbomPackageId): string;
+class function TSbomOsv.UnlistedCount(const AUnlisted: TArray<string>;
+  const AVulns: TArray<TSbomVulnerability>): Integer;
 var
-  mType: string;
+  mSeen: TArray<string>;
+  mVuln: TSbomVulnerability;
+  mId: string;
 begin
-  for mType in cUnansweredTypes do
+  mSeen := nil;
+  for mVuln in AVulns do
   begin
-    if StartsText(mType + '/', APackage.Purl) then
+    mSeen := mSeen + [mVuln.Id] + mVuln.Aliases;
+  end;
+  Result := 0;
+  for mId in AUnlisted do
+  begin
+    if not MatchStr(mId, mSeen) then
     begin
-      Exit(mType);
+      mSeen := mSeen + [mId];
+      Inc(Result);
     end;
   end;
-  Result := '';
 end;
 
 class procedure TSbomOsv.Sort(var AVulns: TArray<TSbomVulnerability>);

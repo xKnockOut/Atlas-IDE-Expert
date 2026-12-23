@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Erzeugt THIRD-PARTY-NOTICES.md (#77) aus den festen Einträgen (WebView2, Free Pascal, DUnitX).
+  Erzeugt THIRD-PARTY-NOTICES.md (#77) aus den festen Einträgen (WebView2, CVSS, Free Pascal, DUnitX).
   Den Stand von Free Pascal liest es aus FPC_COMMIT in Tools/Linux/Build-AtlasServer.sh.
   Mit -Check nur prüfen, ob die Datei aktuell ist (Exit-Code 1 sonst).
 #>
@@ -29,6 +29,17 @@ $Lines.Add('')
 $Lines.Add('- Zweck: eingebetteter Browser im Reiter „Bericht“ von AtlasMonitor.exe (#1900)')
 $Lines.Add('- Quelle: Ordner `Redist` von RAD Studio (weitergebbare Datei), ursprünglich aus dem WebView2-SDK von Microsoft')
 $Lines.Add('- Lizenz: https://www.nuget.org/packages/Microsoft.Web.WebView2 (Lizenz des SDK)')
+$Lines.Add('')
+$Lines.Add('### CVSS v4.0 Calculator (FIRST)')
+$Lines.Add('')
+$Lines.Add('- Zweck: Wert einer Sicherheitslücke aus ihrem CVSS-4.0-Vektor; `Atlas.Common.Sbom.Cvss4` übernimmt Tabellen und')
+$Lines.Add('  Rechenweg der Referenz')
+$Lines.Add('- Quelle: https://github.com/FIRSTdotorg/cvss-v4-calculator')
+$Lines.Add('- Lizenz: BSD-2-Clause')
+$Lines.Add('')
+$Lines.Add('```')
+foreach ($Line in (Get-Content (Join-Path $PSScriptRoot 'Licenses/BSD-2-Clause-FIRST.txt'))) { $Lines.Add($Line.TrimEnd()) }
+$Lines.Add('```')
 $Lines.Add('')
 $Lines.Add('## Nur für den Linux-Server (nicht in den Plugin-Releases enthalten)')
 $Lines.Add('')

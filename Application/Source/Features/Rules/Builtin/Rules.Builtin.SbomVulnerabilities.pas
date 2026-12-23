@@ -5,9 +5,9 @@
 /// öffentlichen Updates mehr. Der Befund steht am Eintrag der .dpr, über den das Programm die Bibliothek bzw. die
 /// ladende Unit zuerst erreicht, und nennt Version, Kennungen und Schweregrad (TSbomVulnerabilities.FindingText). Ab
 /// Schweregrad hoch ist er ein Fehler, sonst eine Warnung; eine Warnung auch, wenn OSV.dev die Fassungen des Produkts
-/// ungenau zuordnet (OpenSSL). Den Abgleich rechnet der Host (TRuleContext.Libraries); ohne
-/// sbom.vulnerabilities osv, live oder ohne Programm schweigt die Regel. Kein Befund heißt nicht, dass eine Komponente
-/// sicher ist, nur dass OSV.dev nichts kennt.</remarks>
+/// ungenau zuordnet (OpenSSL) oder die Treffer für ein ganzes Produkt samt Server gelten (PostgreSQL, MySQL). Den
+/// Abgleich rechnet der Host (TRuleContext.Libraries); ohne sbom.vulnerabilities osv, live oder ohne Programm schweigt
+/// die Regel. Kein Befund heißt nicht, dass eine Komponente sicher ist, nur dass OSV.dev nichts kennt.</remarks>
 unit Rules.Builtin.SbomVulnerabilities;
 
 interface
@@ -52,12 +52,13 @@ const
     (De: 'Komponente mit bekannten Schwachstellen oder ohne Updates.';
      En: 'Component with known vulnerabilities or without updates.'));
 
-/// <summary>Fehler ab Schweregrad hoch, außer bei ungenauer Zuordnung; sonst der Schweregrad der Regel.</summary>
+/// <summary>Fehler ab Schweregrad hoch, außer bei ungenauer Zuordnung und bei Treffern für ein ganzes Produkt samt
+/// Server; sonst der Schweregrad der Regel.</summary>
 function SeverityOf(const ACheck: TSbomComponentCheck): TRuleSeverity;
 begin
   Result := TRuleSeverity.Default;
   if (ACheck.Vulnerabilities <> nil) and not ACheck.Package.Imprecise and
-    (ACheck.Vulnerabilities[0].Severity >= TSbomSeverity.High) then
+    not ACheck.Package.WholeProduct and (ACheck.Vulnerabilities[0].Severity >= TSbomSeverity.High) then
   begin
     Result := TRuleSeverity.Error;
   end;

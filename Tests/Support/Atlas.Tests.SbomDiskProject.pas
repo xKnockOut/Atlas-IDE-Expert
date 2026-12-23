@@ -32,6 +32,12 @@ type
     function Path(const ARelative: string): string;
     /// <summary>Schreibt Text (UTF-8) unter ARelative.</summary>
     procedure Add(const ARelative, AText: string);
+    /// <summary>Aktiviert im Projekt Kasse neben Win32 auch Win64 und Linux64.</summary>
+    procedure EnableMorePlatforms;
+    /// <summary>MainForm lädt sqlite3.dll.</summary>
+    procedure LoadSqlite;
+    /// <summary>Legt sqlite3.dll der Fassung 3.45.AFix neben die exe der Plattform APlatform.</summary>
+    procedure AddSqlite(const APlatform: string; AFix: Word);
     /// <summary>Einstellungen mit einem Eintrag sbom.components für Lib\Spring (Version und Lizenz).</summary>
     function SpringSettings(const AVersion, ALicense: string): TServerSettings;
     /// <summary>Host mit den Dateien auf der Platte. Eigene Routine: Fängt eine zweite anonyme Methode derselben
@@ -46,6 +52,7 @@ uses
   System.IOUtils,
   Atlas.Common.Sbom.Contract,
   Adapters.Sbom.Files,
+  Atlas.Tests.PeFile,
   Atlas.Tests.TempFolder;
 
 const
@@ -149,6 +156,30 @@ end;
 procedure TSbomDiskProject.Add(const ARelative, AText: string);
 begin
   WriteFile(ARelative, AText);
+end;
+
+procedure TSbomDiskProject.EnableMorePlatforms;
+const
+  cWin32 = '<Platform value="Win32">True</Platform>';
+begin
+  Add('Kasse' + PathDelim + 'Kasse.dproj', cKasse.Replace(cWin32, cWin32 +
+    '<Platform value="Win64">True</Platform><Platform value="Linux64">True</Platform>'));
+end;
+
+procedure TSbomDiskProject.LoadSqlite;
+begin
+  Add('Kasse' + PathDelim + 'MainForm.pas', 'unit MainForm; interface uses System.SysUtils; implementation'#13#10 +
+    'procedure sqlite3_open; external ''sqlite3.dll'';'#13#10'end.'#13#10);
+end;
+
+procedure TSbomDiskProject.AddSqlite(const APlatform: string; AFix: Word);
+var
+  mFolder: string;
+begin
+  mFolder := Path('Kasse' + PathDelim + 'Bin' + PathDelim + APlatform + PathDelim + 'Release');
+  TDirectory.CreateDirectory(mFolder);
+  TFile.WriteAllBytes(TPath.Combine(mFolder, 'sqlite3.dll'), TTestPeFile.WithVersion(3, 45, AFix, 0, 'SQLite',
+    'SQLite', ''));
 end;
 
 function TSbomDiskProject.Path(const ARelative: string): string;

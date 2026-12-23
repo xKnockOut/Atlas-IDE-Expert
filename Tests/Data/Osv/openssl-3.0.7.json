@@ -1,0 +1,87 @@
+{
+  "vulns": [
+    {
+      "id": "CVE-2022-3996",
+      "aliases": [
+        "GHSA-vr8j-hgmm-jh9r"
+      ],
+      "summary": "X.509 Policy Constraints Double Locking",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "7725e7bfe6f2ce8146b6552b44e0d226be7638e7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "openssl-3.0.7",
+            "openssl-3.0.6"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2022-4203",
+      "aliases": [
+        "GHSA-w67w-mw4j-8qrv",
+        "RUSTSEC-2023-0008"
+      ],
+      "summary": "X.509 Name Constraints Read Buffer Overflow",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "31157bc0b46e04227b8468d3e6915e4d0332777c"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl/",
+              "events": [
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "31157bc0b46e04227b8468d3e6915e4d0332777c"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "openssl-3.0.7",
+            "openssl-3.0.6"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    }
+  ]
+}

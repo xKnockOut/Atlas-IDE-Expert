@@ -7,18 +7,24 @@
 ///   libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)
 ///     CVE-2023-0286  hoch  X.400 address type confusion
 ///     OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates
-///   sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1 (kein Beleg für Sicherheit)
+///     OSV.dev gibt zu OpenSSL 1.0.2u keine verlässliche Auskunft: Schwachstellen können fehlen, gemeldete behoben sein
+///   sqlite3.dll 3.55.1.0 (SQLite 3.55.1): keine Treffer bei OSV.dev zu version-3.55.1, Bitnami sqlite 3.55.1 (kein
+///     Beleg für Sicherheit)
 ///   Geprüft: 2 von 9 Komponenten (7 ohne Paketkennung)
 ///
 /// Abgefragt werden nur Komponenten mit Paketkennung (Atlas.Common.Sbom.KnownLibraries); hinaus gehen nur Paketkennung
-/// und Version. Netzzugriff (ISbomHttp) und Zwischenspeicher (ISbomVulnerabilityCache) kommen vom Host. Eine gemerkte
-/// Antwort erspart die Anfrage, solange sie jung genug ist; kommt keine neue, gilt die alte mit dem Hinweis auf ihr
-/// Alter. Ohne Netz bleibt es bei einer Anfrage: Die übrigen Komponenten tragen denselben Grund, das Lebensende
-/// bekannter Fassungen steht trotzdem im Bericht. Lehnt OSV.dev nur eine Anfrage ab, betrifft das nur ihre Komponente.
-/// Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs. „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
+/// und Version. Eine Komponente kann mehrere Abfragen haben (Repository und Bitnami): Ihre Treffer gelten zusammen,
+/// dieselbe Schwachstelle zählt einmal. Geprüft ist sie erst, wenn jede Abfrage eine Antwort hat; fehlt eine, stehen
+/// die Treffer der übrigen trotzdem im Bericht, mit dem Hinweis, dass der Abgleich unvollständig ist. Gemerkt wird je
+/// Abfrage: Der nächste Lauf fragt nur, was noch fehlt. Netzzugriff (ISbomHttp) und Zwischenspeicher
+/// (ISbomVulnerabilityCache) kommen vom Host. Eine gemerkte Antwort erspart die Anfrage, solange sie jung genug ist;
+/// kommt keine neue, gilt die alte mit dem Hinweis auf ihr Alter. Ohne Netz bleibt es bei einer Anfrage: Die übrigen
+/// Komponenten tragen denselben Grund, das Lebensende bekannter Fassungen steht trotzdem im Bericht. Lehnt OSV.dev nur
+/// eine Anfrage ab, betrifft das nur ihre Komponente. Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs.
+/// „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
 /// nicht zu jedem Tag alle Schwachstellen, die es kennt. Der Text sagt das und nennt Tag bzw. Package-URL, nach denen
-/// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nie
-/// beantwortet (pkg:github), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
+/// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nicht
+/// beantworten kann (Atlas.Common.Sbom.PackageUrl), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
 unit Atlas.Common.Sbom.Vulnerabilities;
 
 interface
@@ -53,7 +59,7 @@ type
     /// <summary>Warum AReport nicht auf dem heutigen Stand ist: der Grund der ersten Komponente ohne Antwort, sonst Tag
     /// und Grund der ersten, für die nur eine alte gilt; '' = alle haben eine neue.</summary>
     class function MissingText(const AReport: TSbomVulnerabilityReport): string; static;
-    /// <summary>Schreibt AVulns als Liste AName (id, severity, summary) in AWriter.</summary>
+    /// <summary>Schreibt AVulns als Liste AName (id, aliases, severity, summary) in AWriter.</summary>
     class procedure WriteList(AWriter: TSbomJsonWriter; const AName: string;
       const AVulns: TArray<TSbomVulnerability>); static;
   end;
@@ -65,19 +71,23 @@ uses
   System.DateUtils,
   System.Diagnostics,
   System.Math,
+  System.StrUtils,
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Sbom.KnownLibraries,
-  Atlas.Common.Sbom.Osv;
+  Atlas.Common.Sbom.Osv,
+  Atlas.Common.Sbom.PackageUrl;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte des Abgleichs und des Berichts in beiden Sprachen (#1458).</summary>
   TVulnerabilityText = (Unreachable, Rejected, NoNetwork, Unreadable, TooManyPages, TimeLimit, NotChecked, NoneKnown,
-    Unlisted, EndOfLife, Stale, Counts, Unanswered, UnansweredType, Unsupported);
+    Incomplete, Unlisted, EndOfLife, Unreliable, WholeProduct, Stale, Counts, Unanswered, UnansweredType, NoRepository,
+    Unsupported);
   /// <summary>Teile der Meldung zu einer Komponente (FindingText).</summary>
-  TFindingText = (One, Several, More, Imprecise, EndOfLife, LoadedBy, Stale);
+  TFindingText = (One, Several, More, Incomplete, Imprecise, WholeProduct, EndOfLife, Unreliable,
+    LoadedBy, Stale);
 
 {$SCOPEDENUMS OFF}
 
@@ -92,15 +102,22 @@ const
     (De: '%s: nicht geprüft (%s)'; En: '%s: not checked (%s)'),
     (De: '%s: keine Treffer bei OSV.dev zu %s (kein Beleg für Sicherheit)';
       En: '%s: no hits at OSV.dev for %s (no proof of safety)'),
+    (De: 'Abgleich unvollständig: %s'; En: 'comparison incomplete: %s'),
     (De: 'Treffer zum selben Repository, die diese Fassung nicht aufführen: %d (zählen nicht)';
      En: 'hits for the same repository that do not list this version: %d (not counted)'),
     (De: '%s seit %s ohne öffentliche Updates'; En: '%s without public updates since %s'),
+    (De: 'OSV.dev gibt zu %s keine verlässliche Auskunft: Schwachstellen können fehlen, gemeldete behoben sein';
+     En: 'OSV.dev gives no reliable answer for %s: vulnerabilities may be missing, reported ones may be fixed'),
+    (De: 'Die Treffer gelten für ganz %s samt Server, nicht nur für die Client-Bibliothek: prüfen, ob sie zutreffen';
+     En: 'The hits apply to all of %s including the server, not only to the client library: check if they apply'),
     (De: 'Antwort vom %s, keine neue: %s'; En: 'answer of %s, no new one: %s'),
     (De: 'Geprüft: %d von %d Komponenten (%d ohne Paketkennung)';
       En: 'Checked: %d of %d components (%d without package id)'),
     (De: 'Ohne Antwort von OSV.dev: %d'; En: 'Without an answer from OSV.dev: %d'),
     (De: 'OSV.dev beantwortet keine Package-URLs der Art %s';
       En: 'OSV.dev does not answer package URLs of type %s'),
+    (De: 'die Package-URL nennt kein Repository bei %s mit einem Tag als Fassung';
+     En: 'the package URL names no repository at %s with a tag as version'),
     (De: 'Von OSV.dev nicht zu beantworten: %d'; En: 'Not answerable by OSV.dev: %d'));
 
   cSeverityTexts: array[TSbomSeverity] of TAtlasText = (
@@ -116,15 +133,21 @@ const
     (De: ' OSV.dev kennt %d Schwachstellen, höchster Schweregrad %s: %s.';
      En: ' OSV.dev knows %d vulnerabilities, highest severity %s: %s.'),
     (De: ' und %d weitere'; En: ' and %d more'),
+    (De: ' Der Abgleich ist unvollständig: Eine Abfrage blieb ohne Antwort.';
+     En: ' The comparison is incomplete: one query got no answer.'),
     (De: ' Die Fassungen von %s ordnet OSV.dev ungenau zu: prüfen, ob es zutrifft.';
      En: ' OSV.dev assigns the versions of %s imprecisely: check whether it applies.'),
+    (De: ' Die Treffer gelten für ganz %s samt Server, nicht nur für die Client-Bibliothek: prüfen, ob sie zutreffen.';
+     En: ' The hits apply to all of %s including the server, not only to the client library: check if they apply.'),
     (De: ' %s bekommt seit %s keine öffentlichen Updates.'; En: ' %s has had no public updates since %s.'),
+    (De: ' OSV.dev gibt zu %s keine verlässliche Auskunft: Schwachstellen können fehlen, gemeldete behoben sein.';
+     En: ' OSV.dev gives no reliable answer for %s: vulnerabilities may be missing, reported ones may be fixed.'),
     (De: ' Geladen von %s.'; En: ' Loaded by %s.'),
     (De: ' Stand der Antwort: %s.'; En: ' Answer as of %s.'));
 
   /// <summary>So viele Kennungen nennt FindingText; alle stehen in Text und Write.</summary>
   cMaxIds = 3;
-  /// <summary>Höchstzahl der Seiten je Komponente (OSV teilt große Antworten mit next_page_token).</summary>
+  /// <summary>Höchstzahl der Seiten je Abfrage (OSV teilt große Antworten mit next_page_token).</summary>
   cMaxPages = 10;
   /// <summary>Zeitlimit einer Anfrage in Millisekunden, auch wenn der Lauf keine Grenze hat.</summary>
   cMaxRequestMs = 20000;
@@ -152,21 +175,24 @@ type
     /// <summary>Zeitlimit der nächsten Anfrage in Millisekunden: der Rest des Laufs, höchstens cMaxRequestMs; 0,
     /// wenn er verbraucht ist.</summary>
     function RestMs: Integer;
-    /// <summary>Holt die Seite APageToken zu APackage; False mit Grund in AError. Kommt keine Antwort, steht der Grund
+    /// <summary>Holt die Seite APageToken zu ALookup; False mit Grund in AError. Kommt keine Antwort, steht der Grund
     /// auch in FUnreachable (dann fragt der Lauf nicht weiter).</summary>
-    function Fetch(const APackage: TSbomPackageId; const APageToken: string; out APage: TSbomOsvPage;
+    function Fetch(const ALookup: TSbomLookup; const APageToken: string; out APage: TSbomOsvPage;
       out AError: string): Boolean;
-    /// <summary>Fragt OSV.dev nach APackage, Seite für Seite, und setzt Treffer und Zahl der übrigen in AEntry; False
-    /// mit Grund in AError.</summary>
-    function Query(const APackage: TSbomPackageId; var AEntry: TSbomCachedVulnerabilities;
+    /// <summary>Fragt OSV.dev nach ALookup, Seite für Seite, und setzt Treffer und die Kennungen der übrigen in AEntry;
+    /// False mit Grund in AError.</summary>
+    function Query(const ALookup: TSbomLookup; var AEntry: TSbomCachedVulnerabilities;
       out AError: string): Boolean;
-    /// <summary>Gemerkte Antwort zu ACheck.Package in AEntry; AFresh = jung genug.</summary>
-    function Remembered(const ACheck: TSbomComponentCheck; out AEntry: TSbomCachedVulnerabilities;
+    /// <summary>Gemerkte Antwort zu ALookup in AEntry; AFresh = jung genug.</summary>
+    function Remembered(const ALookup: TSbomLookup; out AEntry: TSbomCachedVulnerabilities;
       out AFresh: Boolean): Boolean;
+    /// <summary>Antwort auf ALookup in AEntry: eine gemerkte junge, sonst eine neue, sonst eine gemerkte alte (dann
+    /// steht in AError, warum keine neue kam); False ohne jede, mit Grund in AError.</summary>
+    function Ask(const ALookup: TSbomLookup; out AEntry: TSbomCachedVulnerabilities; out AError: string): Boolean;
   public
     /// <summary>Lauf mit AOptions.</summary>
     constructor Create(const AOptions: TSbomCheckOptions);
-    /// <summary>Setzt Treffer, Stand und Grund in ACheck.</summary>
+    /// <summary>Setzt Treffer, Stand und Grund in ACheck, aus allen Abfragen seines Pakets.</summary>
     procedure Answer(var ACheck: TSbomComponentCheck);
   end;
 
@@ -190,7 +216,7 @@ begin
   end;
 end;
 
-function TVulnerabilityRun.Fetch(const APackage: TSbomPackageId; const APageToken: string; out APage: TSbomOsvPage;
+function TVulnerabilityRun.Fetch(const ALookup: TSbomLookup; const APageToken: string; out APage: TSbomOsvPage;
   out AError: string): Boolean;
 var
   mResponse, mError: string;
@@ -205,7 +231,7 @@ begin
   mOutcome := TSbomHttpOutcome.TimedOut;
   if mRestMs > 0 then
   begin
-    mOutcome := FOptions.Http.Post(TSbomOsv.cQueryUrl, TSbomOsv.RequestBody(APackage, APageToken), mRestMs, mResponse,
+    mOutcome := FOptions.Http.Post(TSbomOsv.cQueryUrl, TSbomOsv.RequestBody(ALookup, APageToken), mRestMs, mResponse,
       mError);
   end;
   case mOutcome of
@@ -216,7 +242,7 @@ begin
     TSbomHttpOutcome.Rejected:
       AError := cTexts[TVulnerabilityText.Rejected].Fmt([mError]);
   else
-    if not TSbomOsv.TryParse(mResponse, APackage, APage) then
+    if not TSbomOsv.TryParse(mResponse, ALookup, APage) then
     begin
       AError := cTexts[TVulnerabilityText.Unreadable].Text;
     end;
@@ -228,7 +254,7 @@ begin
   Result := AError = '';
 end;
 
-function TVulnerabilityRun.Query(const APackage: TSbomPackageId; var AEntry: TSbomCachedVulnerabilities;
+function TVulnerabilityRun.Query(const ALookup: TSbomLookup; var AEntry: TSbomCachedVulnerabilities;
   out AError: string): Boolean;
 var
   mPage: TSbomOsvPage;
@@ -249,61 +275,103 @@ begin
     end;
     // Eigene Variable: mPage wird beim Aufruf geleert, der Verweis auf die Folgeseite wäre sonst weg.
     mToken := mPage.NextToken;
-    Result := Fetch(APackage, mToken, mPage, AError);
+    Result := Fetch(ALookup, mToken, mPage, AError);
     AEntry.Vulnerabilities := AEntry.Vulnerabilities + mPage.Vulnerabilities;
-    Inc(AEntry.Unlisted, mPage.Unlisted);
+    AEntry.Unlisted := AEntry.Unlisted + mPage.Unlisted;
   end;
   // Eine Schwachstelle und ihr Alias können auf verschiedenen Seiten stehen.
   AEntry.Vulnerabilities := TSbomOsv.Distinct(AEntry.Vulnerabilities);
   TSbomOsv.Sort(AEntry.Vulnerabilities);
 end;
 
-function TVulnerabilityRun.Remembered(const ACheck: TSbomComponentCheck; out AEntry: TSbomCachedVulnerabilities;
+function TVulnerabilityRun.Remembered(const ALookup: TSbomLookup; out AEntry: TSbomCachedVulnerabilities;
   out AFresh: Boolean): Boolean;
 begin
   AEntry := Default(TSbomCachedVulnerabilities);
-  Result := (FOptions.Cache <> nil) and FOptions.Cache.TryGet(ACheck.Package.Key, AEntry);
+  Result := (FOptions.Cache <> nil) and FOptions.Cache.TryGet(ALookup.Key, AEntry);
   // Ein Zeitpunkt in der Zukunft (Uhr verstellt) zählt als alt, sonst bliebe die Antwort zu lange stehen.
   AFresh := Result and (AEntry.CheckedAt <= FOptions.Now) and
     (HourSpan(FOptions.Now, AEntry.CheckedAt) < FOptions.CacheHours);
 end;
 
-procedure TVulnerabilityRun.Answer(var ACheck: TSbomComponentCheck);
+function TVulnerabilityRun.Ask(const ALookup: TSbomLookup; out AEntry: TSbomCachedVulnerabilities;
+  out AError: string): Boolean;
 var
-  mEntry, mNew: TSbomCachedVulnerabilities;
-  mKnown, mFresh: Boolean;
-  mType: string;
+  mNew: TSbomCachedVulnerabilities;
+  mFresh: Boolean;
 begin
-  mType := TSbomOsv.UnansweredType(ACheck.Package);
-  if mType <> '' then
-  begin
-    ACheck.State := TSbomCheckState.Unsupported;
-    ACheck.Error := cTexts[TVulnerabilityText.UnansweredType].Fmt([mType]);
-    Exit;
-  end;
-  mKnown := Remembered(ACheck, mEntry, mFresh);
+  AError := '';
+  Result := Remembered(ALookup, AEntry, mFresh);
   mNew := Default(TSbomCachedVulnerabilities);
-  if not mFresh and Query(ACheck.Package, mNew, ACheck.Error) then
+  if not mFresh and Query(ALookup, mNew, AError) then
   begin
-    mNew.Package := ACheck.Package.Key;
+    mNew.Package := ALookup.Key;
     mNew.CheckedAt := FOptions.Now;
-    mEntry := mNew;
-    mKnown := True;
-    mFresh := True;
+    AEntry := mNew;
+    Result := True;
     if FOptions.Cache <> nil then
     begin
-      FOptions.Cache.Put(mEntry);
+      FOptions.Cache.Put(AEntry);
     end;
   end;
-  ACheck.State := TSbomCheckState.Failed;
-  if mKnown then
+end;
+
+/// <summary>Warum OSV.dev die Package-URL APurl nicht beantworten kann.</summary>
+function UnsupportedText(const APurl: string): string;
+var
+  mKind, mHost: string;
+begin
+  mKind := TSbomPackageUrl.KindOf(APurl);
+  mHost := TSbomPackageUrl.RepositoryHost(mKind);
+  if mHost <> '' then
   begin
-    ACheck.State := TSbomCheckState.Checked;
-    ACheck.Vulnerabilities := mEntry.Vulnerabilities;
-    ACheck.Unlisted := mEntry.Unlisted;
-    ACheck.CheckedAt := mEntry.CheckedAt;
-    ACheck.Stale := not mFresh;
+    Result := cTexts[TVulnerabilityText.NoRepository].Fmt([mHost]);
+  end
+  else
+  begin
+    Result := cTexts[TVulnerabilityText.UnansweredType].Fmt([mKind]);
   end;
+end;
+
+procedure TVulnerabilityRun.Answer(var ACheck: TSbomComponentCheck);
+var
+  mLookup: TSbomLookup;
+  mEntry: TSbomCachedVulnerabilities;
+  mUnlisted: TArray<string>;
+  mError: string;
+begin
+  if ACheck.Package.Lookups = nil then
+  begin
+    ACheck.State := TSbomCheckState.Unsupported;
+    ACheck.Error := UnsupportedText(ACheck.Package.Purl);
+    Exit;
+  end;
+  mUnlisted := nil;
+  ACheck.State := TSbomCheckState.Checked;
+  for mLookup in ACheck.Package.Lookups do
+  begin
+    if not Ask(mLookup, mEntry, mError) then
+    begin
+      ACheck.State := TSbomCheckState.Failed;
+    end
+    else
+    begin
+      ACheck.Stale := ACheck.Stale or (mError <> '');
+      ACheck.Vulnerabilities := ACheck.Vulnerabilities + mEntry.Vulnerabilities;
+      mUnlisted := mUnlisted + mEntry.Unlisted;
+      if (ACheck.CheckedAt = 0) or (mEntry.CheckedAt < ACheck.CheckedAt) then
+      begin
+        ACheck.CheckedAt := mEntry.CheckedAt;
+      end;
+    end;
+    if ACheck.Error = '' then
+    begin
+      ACheck.Error := mError;
+    end;
+  end;
+  ACheck.Vulnerabilities := TSbomOsv.Distinct(ACheck.Vulnerabilities);
+  TSbomOsv.Sort(ACheck.Vulnerabilities);
+  ACheck.Unlisted := TSbomOsv.UnlistedCount(mUnlisted, ACheck.Vulnerabilities);
 end;
 
 /// <summary>Übernimmt die Antwort eines früheren Eintrags zum selben Paket (libssl und libcrypto); False ohne.
@@ -352,14 +420,28 @@ begin
   Result := TrimRight(cIndent + AVuln.Id + cIndent + cSeverityTexts[AVuln.Severity].Text + cIndent + AVuln.Summary);
 end;
 
-/// <summary>Wonach OSV.dev gefragt wurde: Tag bzw. Package-URL.</summary>
+/// <summary>Wonach OSV.dev gefragt wurde: Tag, Paket von Bitnami bzw. Package-URL. Zwei Repositorys mit demselben Tag
+/// nennen ihn einmal.</summary>
 function AskedFor(const APackage: TSbomPackageId): string;
+var
+  mAsked: TArray<string>;
+  mLookup: TSbomLookup;
 begin
-  Result := APackage.Tag;
-  if APackage.Purl <> '' then
+  mAsked := nil;
+  for mLookup in APackage.Lookups do
   begin
-    Result := APackage.Purl;
+    if not MatchStr(mLookup.Asked, mAsked) then
+    begin
+      mAsked := mAsked + [mLookup.Asked];
+    end;
   end;
+  Result := string.Join(cNameSeparator, mAsked);
+end;
+
+/// <summary>Produkt mit Fassung: „OpenSSL 1.0.2u“.</summary>
+function ProductOf(const APackage: TSbomPackageId): string;
+begin
+  Result := APackage.Product + ' ' + APackage.Version;
 end;
 
 /// <summary>Dass zu ACheck nur eine alte Antwort gilt, mit ihrem Tag und dem Grund.</summary>
@@ -368,26 +450,43 @@ begin
   Result := cTexts[TVulnerabilityText.Stale].Fmt([IsoDay(ACheck.CheckedAt), ACheck.Error]);
 end;
 
-function CheckText(const ACheck: TSbomComponentCheck): string;
+/// <summary>Das Ergebnis zu ACheck: die Treffer, auch wenn eine Abfrage fehlschlug, sonst dass es keine gibt oder nicht
+/// geprüft ist.</summary>
+function ResultText(const ACheck: TSbomComponentCheck): string;
 var
   mVuln: TSbomVulnerability;
 begin
-  if ACheck.State <> TSbomCheckState.Checked then
+  Result := TSbomVulnerabilities.LabelOf(ACheck);
+  if (ACheck.Vulnerabilities = nil) and (ACheck.State <> TSbomCheckState.Checked) then
   begin
-    Result := cTexts[TVulnerabilityText.NotChecked].Fmt([TSbomVulnerabilities.LabelOf(ACheck), ACheck.Error]);
+    Result := cTexts[TVulnerabilityText.NotChecked].Fmt([Result, ACheck.Error]);
   end
-  else if Length(ACheck.Vulnerabilities) = 0 then
+  else if ACheck.Vulnerabilities = nil then
   begin
-    Result := cTexts[TVulnerabilityText.NoneKnown].Fmt([TSbomVulnerabilities.LabelOf(ACheck),
-      AskedFor(ACheck.Package)]);
-  end
-  else
+    Result := cTexts[TVulnerabilityText.NoneKnown].Fmt([Result, AskedFor(ACheck.Package)]);
+  end;
+  for mVuln in ACheck.Vulnerabilities do
   begin
-    Result := TSbomVulnerabilities.LabelOf(ACheck);
-    for mVuln in ACheck.Vulnerabilities do
-    begin
-      Result := Result + sLineBreak + VulnerabilityLine(mVuln);
-    end;
+    Result := Result + sLineBreak + VulnerabilityLine(mVuln);
+  end;
+end;
+
+/// <summary>Der Abgleich von ACheck hat Treffer, aber mindestens eine Abfrage blieb ohne Antwort.</summary>
+function IsIncomplete(const ACheck: TSbomComponentCheck): Boolean;
+begin
+  Result := (ACheck.State = TSbomCheckState.Failed) and (ACheck.Vulnerabilities <> nil);
+end;
+
+function CheckText(const ACheck: TSbomComponentCheck): string;
+begin
+  Result := ResultText(ACheck);
+  if IsIncomplete(ACheck) then
+  begin
+    Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.Incomplete].Fmt([ACheck.Error]);
+  end;
+  if ACheck.Package.WholeProduct and (ACheck.Vulnerabilities <> nil) then
+  begin
+    Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.WholeProduct].Fmt([ACheck.Package.Product]);
   end;
   if ACheck.Unlisted > 0 then
   begin
@@ -397,6 +496,11 @@ begin
   begin
     Result := Result + sLineBreak + cIndent + cTexts[TVulnerabilityText.EndOfLife].Fmt([ACheck.EndOfLife.Branch,
       IsoDay(ACheck.EndOfLife.Since)]);
+  end;
+  if ACheck.Package.Unreliable then
+  begin
+    Result := Result + sLineBreak + cIndent +
+      cTexts[TVulnerabilityText.Unreliable].Fmt([ProductOf(ACheck.Package)]);
   end;
   if ACheck.Stale then
   begin
@@ -445,9 +549,18 @@ begin
     Result := cFindingTexts[TFindingText.Several].Fmt([Length(ACheck.Vulnerabilities), mSeverity,
       IdsOf(ACheck.Vulnerabilities)]);
   end;
-  if ACheck.Package.Imprecise then
+  if IsIncomplete(ACheck) then
+  begin
+    Result := Result + cFindingTexts[TFindingText.Incomplete].Text;
+  end;
+  // Unreliable sagt mehr als Imprecise und steht auch ohne Treffer (FindingText).
+  if ACheck.Package.Imprecise and not ACheck.Package.Unreliable then
   begin
     Result := Result + cFindingTexts[TFindingText.Imprecise].Fmt([ACheck.Package.Product]);
+  end;
+  if ACheck.Package.WholeProduct then
+  begin
+    Result := Result + cFindingTexts[TFindingText.WholeProduct].Fmt([ACheck.Package.Product]);
   end;
 end;
 
@@ -462,6 +575,8 @@ begin
   AWriter.Text('error', ACheck.Error);
   AWriter.Text('checkedAt', TJsonBuild.IsoTime(ACheck.CheckedAt));
   AWriter.Flag('stale', ACheck.Stale);
+  AWriter.Flag('unreliable', ACheck.Package.Unreliable);
+  AWriter.Flag('wholeProduct', ACheck.Package.WholeProduct);
   TSbomVulnerabilities.WriteList(AWriter, 'vulnerabilities', ACheck.Vulnerabilities);
   AWriter.Number('unlisted', ACheck.Unlisted);
   if ACheck.EndOfLife.Branch <> '' then
@@ -558,7 +673,7 @@ begin
   mPackage := ACheck.Package.Purl;
   if mPackage = '' then
   begin
-    mPackage := ACheck.Package.Product + ' ' + ACheck.Package.Version;
+    mPackage := ProductOf(ACheck.Package);
   end;
   Result := Trim(ACheck.Component + ' ' + ACheck.ComponentVersion) + ' (' + mPackage + ')';
 end;
@@ -570,6 +685,10 @@ begin
   begin
     Result := Result + cFindingTexts[TFindingText.EndOfLife].Fmt([ACheck.EndOfLife.Branch,
       IsoDay(ACheck.EndOfLife.Since)]);
+  end;
+  if ACheck.Package.Unreliable then
+  begin
+    Result := Result + cFindingTexts[TFindingText.Unreliable].Fmt([ProductOf(ACheck.Package)]);
   end;
   if ACheck.LoadedBy <> '' then
   begin
@@ -591,6 +710,7 @@ begin
   begin
     AWriter.OpenObject;
     AWriter.Text('id', mVuln.Id);
+    AWriter.Texts('aliases', mVuln.Aliases);
     AWriter.Text('severity', mVuln.SeverityKey);
     AWriter.Text('summary', mVuln.Summary);
     AWriter.CloseObject;

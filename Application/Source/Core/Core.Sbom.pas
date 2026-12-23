@@ -90,6 +90,11 @@ type
     /// dann, was bis dahin entstand.</summary>
     class function Run(const ARequest: TCoreSbomRequest; const ASettings: TServerSettings;
       const AHost: TCoreSbomHost; out AEntries: TArray<TCoreSbomEntry>; out AError: string): Boolean; static;
+    /// <summary>DLLs, die nur neben der exe einer anderen aktivierten Windows-Plattform des Projekts AProjectFile
+    /// liegen (oder dort in anderer Fassung) und in der Stückliste ADocument deshalb fehlen. Die Quelltexte liest das
+    /// nicht noch einmal: Die ladende Unit kommt aus ADocument.</summary>
+    class function LibrariesOfOtherPlatforms(const AProjectFile: string; const ADocument: TSbomDocument;
+      const ASettings: TServerSettings; const AHost: TCoreSbomHost): TArray<TSbomComponent>; static;
   end;
 
 implementation
@@ -131,6 +136,8 @@ const
 
   cDefaultConfig = 'Release';
   cDefaultPlatform = 'Win32';
+  /// <summary>So beginnen die Namen der Windows-Plattformen (Win32, Win64, Win64x, WinARM64EC).</summary>
+  cWindowsPrefix = 'Win';
   /// <summary>Makro für den Ordner des Katalogs von GetIt; in den Variablen der Installation steht es nicht.</summary>
   cCatalogRepository = 'BDSCatalogRepository';
 
@@ -158,6 +165,8 @@ type
     function Prepare(const AProjectFile: string; out AError: string): Boolean;
     function Build(const AProjectFile: string; const AGroup: TArray<string>; out AEntry: TCoreSbomEntry;
       out AError: string): Boolean;
+    /// <summary>Siehe TCoreSbom.LibrariesOfOtherPlatforms.</summary>
+    function OtherLibraries(const AProjectFile: string; const ADocument: TSbomDocument): TArray<TSbomComponent>;
   end;
 
 function ProjectOfFolder(const AFolder: string; out AProject: string; out AError: string): Boolean;
@@ -321,6 +330,23 @@ begin
       end;
       AEntries := AEntries + [mEntry];
     end;
+  finally
+    mJob.Free;
+  end;
+end;
+
+class function TCoreSbom.LibrariesOfOtherPlatforms(const AProjectFile: string; const ADocument: TSbomDocument;
+  const ASettings: TServerSettings; const AHost: TCoreSbomHost): TArray<TSbomComponent>;
+var
+  mRequest: TCoreSbomRequest;
+  mJob: TSbomJob;
+begin
+  mRequest := Default(TCoreSbomRequest);
+  mRequest.Config := ADocument.Config;
+  mRequest.Platform := ADocument.Platform;
+  mJob := TSbomJob.Create(mRequest, ASettings, AHost, False);
+  try
+    Result := mJob.OtherLibraries(AProjectFile, ADocument);
   finally
     mJob.Free;
   end;
@@ -498,6 +524,55 @@ begin
   if not Result then
   begin
     AError := cTexts[TCoreSbomText.NotWritten].Fmt([ExtractFileName(AEntry.FileName), AError]);
+  end;
+end;
+
+/// <summary>AComponents enthält die DLL ALibrary schon in derselben Fassung; sonst bekommt ALibrary die ladende Unit
+/// der gleichnamigen DLL.</summary>
+function KnownLibrary(const AComponents: TArray<TSbomComponent>; var ALibrary: TSbomComponent): Boolean;
+var
+  mComponent: TSbomComponent;
+begin
+  Result := False;
+  for mComponent in AComponents do
+  begin
+    if (mComponent.Kind = ALibrary.Kind) and SameText(mComponent.Name, ALibrary.Name) then
+    begin
+      ALibrary.LoadedBy := mComponent.LoadedBy;
+      Result := Result or (mComponent.Version = ALibrary.Version);
+    end;
+  end;
+end;
+
+function TSbomJob.OtherLibraries(const AProjectFile: string; const ADocument: TSbomDocument): TArray<TSbomComponent>;
+var
+  mProject: TProjectInfo;
+  mPlatform, mError: string;
+  mFiles: ISbomFiles;
+  mLibrary, mFound: TSbomComponent;
+begin
+  Result := nil;
+  if not Prepare(AProjectFile, mError) then
+  begin
+    Exit;
+  end;
+  mFiles := FHost.Files();
+  mProject := ReadProject(AProjectFile);
+  for mPlatform in mProject.Platforms do
+  begin
+    if not StartsText(cWindowsPrefix, mPlatform) or SameText(mPlatform, ADocument.Platform) then
+    begin
+      Continue;
+    end;
+    FPlatform := mPlatform;
+    for mFound in TSbom.LibrariesBesideExe(mFiles, ReadProject(AProjectFile)) do
+    begin
+      mLibrary := mFound;
+      if not KnownLibrary(ADocument.Components + Result, mLibrary) then
+      begin
+        Result := Result + [mLibrary];
+      end;
+    end;
   end;
 end;
 

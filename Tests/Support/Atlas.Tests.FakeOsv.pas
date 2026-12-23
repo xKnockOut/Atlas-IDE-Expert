@@ -35,6 +35,8 @@ type
     destructor Destroy; override;
     /// <summary>Antwortet mit AAnswer, wenn der Rumpf APart enthält.</summary>
     procedure Say(const APart, AAnswer: string);
+    /// <summary>Wie Say mit der abgelegten echten Antwort AFixture (Tests/Data/Osv).</summary>
+    procedure SayReal(const APart, AFixture: string);
     /// <inheritdoc/>
     function Post(const AUrl, ABody: string; ATimeoutMs: Integer; out AResponse, AError: string): TSbomHttpOutcome;
   end;
@@ -55,8 +57,9 @@ type
   public
     const
       /// <summary>Antwort mit einem Treffer (hoch) für OpenSSL 1.0.2u.</summary>
-      cOpenSslHit = '{"vulns":[{"id":"CVE-2023-0286","summary":"X.400 address type confusion",' +
-        '"database_specific":{"severity":"HIGH"},"affected":[{"versions":["OpenSSL_1_0_2u"]}]}]}';
+      cOpenSslHit = '{"vulns":[{"id":"CVE-2016-7052","summary":"NULL pointer dereference in CRL handling",' +
+        '"severity":[{"type":"CVSS_V3","score":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"}],' +
+        '"affected":[{"versions":["OpenSSL_1_0_2u"]}]}]}';
       /// <summary>Kennung der Bibliothek Spring in SpringSettings.</summary>
       cSpringPurl = 'pkg:npm/spring@1.2.3';
       /// <summary>Antwort mit einem Treffer (kritisch) für cSpringPurl.</summary>
@@ -73,7 +76,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Tests.Files;
 
 { TRecordingHttp }
 
@@ -99,6 +103,11 @@ end;
 procedure TRecordingHttp.Say(const APart, AAnswer: string);
 begin
   Answers.Add(TPair<string, string>.Create(APart, AAnswer));
+end;
+
+procedure TRecordingHttp.SayReal(const APart, AFixture: string);
+begin
+  Say(APart, TTestData.Fixture('Osv', AFixture));
 end;
 
 function TRecordingHttp.Post(const AUrl, ABody: string; ATimeoutMs: Integer;

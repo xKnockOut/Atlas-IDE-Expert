@@ -1,0 +1,161 @@
+{
+  "vulns": [
+    {
+      "id": "CVE-2022-4450",
+      "aliases": [
+        "GHSA-v5w6-wcm8-jm4q",
+        "RUSTSEC-2023-0010"
+      ],
+      "summary": "Double free after calling PEM_read_bio_ex",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/kzalewski/openssl-1.1.1",
+              "events": [
+                {
+                  "introduced": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                },
+                {
+                  "fixed": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "31157bc0b46e04227b8468d3e6915e4d0332777c"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl/",
+              "events": [
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "31157bc0b46e04227b8468d3e6915e4d0332777c"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "openssl-3.0.7",
+            "openssl-3.0.6"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2023-0286",
+      "aliases": [
+        "GHSA-x4qr-2fvf-3mr5",
+        "PYSEC-2026-800",
+        "RUSTSEC-2023-0006"
+      ],
+      "summary": "X.400 address type confusion in X.509 GeneralName",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/kzalewski/openssl-1.1.1",
+              "events": [
+                {
+                  "introduced": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                },
+                {
+                  "fixed": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "31157bc0b46e04227b8468d3e6915e4d0332777c"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl/",
+              "events": [
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "31157bc0b46e04227b8468d3e6915e4d0332777c"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "openssl-3.0.7",
+            "openssl-3.0.6"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:H"
+        }
+      ]
+    }
+  ]
+}

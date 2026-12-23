@@ -2,7 +2,8 @@
 
 // Tests der Abfrage bei OSV.dev (#3616, Atlas.Common.Sbom.Osv): Was im Rumpf der Anfrage steht (nur Paketkennung und
 // Version) und wie die Antwort gelesen wird: Treffer eines Git-Repositorys zählen nur, wenn OSV den Tag als betroffen
-// nennt (sonst Fehlalarme aus anderen Zweigen), Schweregrad aus der Datenbank oder dem CVSS-Vektor.
+// nennt (sonst Fehlalarme aus anderen Zweigen), Schweregrad aus der Datenbank oder dem CVSS-Vektor, Treffer mehrerer
+// Quellen zusammengeführt. Tests/Data/Osv enthält gekürzte echte Antworten.
 
 interface
 
@@ -26,6 +27,13 @@ type
     /// </summary>
     [Test]
     procedure SeverityFromDatabaseOrCvss;
+    /// <summary>Echte Antwort zu zlib 1.3.1: Zwei der vier Treffer nennen nur CVSS 4.0; auch sie haben eine Stufe und
+    /// stehen danach sortiert.</summary>
+    [Test]
+    procedure HitsWithOnlyCvss4HaveASeverity;
+    /// <summary>Nennt ein Treffer mehrere Vektoren, gilt der höchste Schweregrad.</summary>
+    [Test]
+    procedure HighestVectorCounts;
     /// <summary>Ohne summary die erste Zeile von details, gekürzt.</summary>
     [Test]
     procedure SummaryFallsBackToTheFirstLineOfDetails;
@@ -44,10 +52,25 @@ type
     /// <summary>Nennt erst der frühere Treffer den späteren als Alias, zählt trotzdem nur einer.</summary>
     [Test]
     procedure AliasOfTheEarlierHitCountsOnce;
-    /// <summary>pkg:github, pkg:gitlab und pkg:bitbucket führt OSV.dev nicht; Paketregister und Git-Tags schon.
+    /// <summary>Zwei verschiedene CVE-Kennungen bleiben zwei Schwachstellen, auch wenn ein dritter Eintrag beide
+    /// nennt.</summary>
+    [Test]
+    procedure DifferentCvesStaySeparate;
+    /// <summary>Paket von Bitnami: name, ecosystem und version; jeder Treffer zählt, OSV.dev vergleicht selbst.
     /// </summary>
     [Test]
-    procedure RepositoryPurlsHaveNoAnswer;
+    procedure BitnamiComparesItself;
+    /// <summary>Echte Antworten zu SQLite 3.45.0: Was Repository und Bitnami beide kennen, steht einmal da, mit der
+    /// CVE-Kennung und dem höheren Schweregrad.</summary>
+    [Test]
+    procedure SourcesOfSqliteAreMerged;
+    /// <summary>Nicht aufgeführte Treffer zählen je Schwachstelle einmal und nicht, wenn eine andere Quelle sie als
+    /// Treffer nennt.</summary>
+    [Test]
+    procedure UnlistedCountIgnoresKnownHits;
+    /// <summary>OSV.dev führt Repositorys klein geschrieben: So geht die Adresse hinaus.</summary>
+    [Test]
+    procedure RepositoryIsAskedInLowerCase;
   end;
 
 implementation
@@ -55,19 +78,16 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.Osv;
+  Atlas.Common.Sbom.Osv,
+  Atlas.Tests.Files;
 
 const
   cRepository = 'https://github.com/openssl/openssl';
   cTag = 'OpenSSL_1_0_2u';
 
-function GitPackage: TSbomPackageId;
+function OpenSsl: TSbomLookup;
 begin
-  Result := Default(TSbomPackageId);
-  Result.Repository := cRepository;
-  Result.Tag := cTag;
-  Result.Product := 'OpenSSL';
-  Result.Version := '1.0.2u';
+  Result := TSbomLookup.Git(cRepository, [cTag]);
 end;
 
 /// <summary>Ein Eintrag der Antwort; AVersions als JSON-Liste ohne Klammern, ASeverity/ACvss leer = ohne.</summary>
@@ -93,7 +113,7 @@ end;
 /// <summary>AJson als Antwort zu OpenSSL 1.0.2u.</summary>
 function PageOf(const AJson: string): TSbomOsvPage;
 begin
-  Assert.IsTrue(TSbomOsv.TryParse(AJson, GitPackage, Result), AJson);
+  Assert.IsTrue(TSbomOsv.TryParse(AJson, OpenSsl, Result), AJson);
 end;
 
 function Parsed(const AJson: string): TArray<TSbomVulnerability>;
@@ -113,23 +133,45 @@ begin
   Result := Trim(Result);
 end;
 
+/// <summary>Treffer der abgelegten Antwort AFixture auf ALookup.</summary>
+function HitsOf(const AFixture: string; const ALookup: TSbomLookup): TArray<TSbomVulnerability>;
+var
+  mPage: TSbomOsvPage;
+begin
+  Assert.IsTrue(TSbomOsv.TryParse(TTestData.Fixture('Osv', AFixture), ALookup, mPage), AFixture);
+  Result := mPage.Vulnerabilities;
+end;
+
+/// <summary>Kennung und Schweregrad je Treffer.</summary>
+function Severities(const AVulns: TArray<TSbomVulnerability>): string;
+var
+  mVuln: TSbomVulnerability;
+  mTexts: TArray<string>;
+begin
+  mTexts := nil;
+  for mVuln in AVulns do
+  begin
+    mTexts := mTexts + [mVuln.Id + ' ' + mVuln.SeverityKey];
+  end;
+  Result := string.Join(', ', mTexts);
+end;
+
 { TSbomOsvTests }
 
 procedure TSbomOsvTests.GitRequestCarriesOnlyRepositoryAndTag;
 begin
   Assert.AreEqual('{"package":{"name":"https://github.com/openssl/openssl","ecosystem":"GIT"},' +
-    '"version":"OpenSSL_1_0_2u"}', TSbomOsv.RequestBody(GitPackage, ''));
+    '"version":"OpenSSL_1_0_2u"}', TSbomOsv.RequestBody(OpenSsl, ''));
 end;
 
 procedure TSbomOsvTests.PurlRequestAndNextPage;
 var
-  mPackage: TSbomPackageId;
+  mLookup: TSbomLookup;
 begin
-  mPackage := Default(TSbomPackageId);
-  mPackage.Purl := 'pkg:github/pyscripter/synedit@2.1.6';
-  Assert.AreEqual('{"package":{"purl":"pkg:github/pyscripter/synedit@2.1.6"}}', TSbomOsv.RequestBody(mPackage, ''));
-  Assert.AreEqual('{"package":{"purl":"pkg:github/pyscripter/synedit@2.1.6"},"page_token":"abc"}',
-    TSbomOsv.RequestBody(mPackage, 'abc'));
+  mLookup := TSbomLookup.PackageUrl('pkg:npm/spring@1.2.3');
+  Assert.AreEqual('{"package":{"purl":"pkg:npm/spring@1.2.3"}}', TSbomOsv.RequestBody(mLookup, ''));
+  Assert.AreEqual('{"package":{"purl":"pkg:npm/spring@1.2.3"},"page_token":"abc"}',
+    TSbomOsv.RequestBody(mLookup, 'abc'));
 end;
 
 procedure TSbomOsvTests.GitHitsNeedTheTagInVersions;
@@ -150,6 +192,25 @@ begin
   Assert.AreEqual(Ord(TSbomSeverity.High), Ord(mVulns[0].Severity), 'CVSS 7.5');
   Assert.AreEqual(Ord(TSbomSeverity.Medium), Ord(mVulns[1].Severity), 'MODERATE geht dem Vektor vor');
   Assert.AreEqual(Ord(TSbomSeverity.Unknown), Ord(mVulns[2].Severity));
+end;
+
+procedure TSbomOsvTests.HitsWithOnlyCvss4HaveASeverity;
+var
+  mVulns: TArray<TSbomVulnerability>;
+begin
+  mVulns := HitsOf('zlib-1.3.1.json', TSbomLookup.Git('https://github.com/madler/zlib', ['v1.3.1']));
+  Assert.AreEqual('CVE-2026-3381 critical, CVE-2026-85091 high, CVE-2026-22184 medium, CVE-2026-27171 low',
+    Severities(mVulns));
+end;
+
+procedure TSbomOsvTests.HighestVectorCounts;
+var
+  mVulns: TArray<TSbomVulnerability>;
+begin
+  mVulns := Parsed('{"vulns":[{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}],"severity":[' +
+    '{"type":"CVSS_V3","score":"CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"},' +
+    '{"type":"CVSS_V4","score":"CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}]}]}');
+  Assert.AreEqual(Ord(TSbomSeverity.High), Ord(mVulns[0].Severity));
 end;
 
 procedure TSbomOsvTests.SummaryFallsBackToTheFirstLineOfDetails;
@@ -177,16 +238,16 @@ var
 begin
   mPage := PageOf('{}');
   Assert.AreEqual(0, Integer(Length(mPage.Vulnerabilities)));
-  Assert.AreEqual(0, mPage.Unlisted);
+  Assert.AreEqual(0, Integer(Length(mPage.Unlisted)));
   Assert.AreEqual('', mPage.NextToken);
   Assert.AreEqual('p2', PageOf('{"vulns":[],"next_page_token":"p2"}').NextToken);
-  Assert.IsFalse(TSbomOsv.TryParse('<html>Bad Gateway</html>', GitPackage, mPage));
+  Assert.IsFalse(TSbomOsv.TryParse('<html>Bad Gateway</html>', OpenSsl, mPage));
 end;
 
 procedure TSbomOsvTests.HitsWithoutTheTagAreCounted;
 begin
-  Assert.AreEqual(2, PageOf(Answer([Vuln('CVE-1', '"OpenSSL_1_0_2e"', '', ''), Vuln('CVE-2', '', '', ''),
-    Vuln('CVE-3', '"' + cTag + '"', '', '')])).Unlisted);
+  Assert.AreEqual('CVE-1 CVE-2', string.Join(' ', PageOf(Answer([Vuln('CVE-1', '"OpenSSL_1_0_2e"', '', ''),
+    Vuln('CVE-2', '', '', ''), Vuln('CVE-3', '"' + cTag + '"', '', '')])).Unlisted));
 end;
 
 procedure TSbomOsvTests.AliasesCountOnce;
@@ -199,29 +260,64 @@ end;
 
 procedure TSbomOsvTests.AliasOfTheEarlierHitCountsOnce;
 begin
-  Assert.AreEqual('GHSA-a', Ids(Parsed(
+  Assert.AreEqual('CVE-1', Ids(Parsed(
     '{"vulns":[{"id":"GHSA-a","aliases":["CVE-1"],"affected":[{"versions":["' + cTag + '"]}]},' +
     '{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}]}]}')));
 end;
 
-/// <summary>Art der Package-URL APurl, die OSV.dev nicht beantwortet; '' = beantwortet.</summary>
-function UnansweredType(const APurl: string): string;
-var
-  mPackage: TSbomPackageId;
+/// <summary>Treffer AId mit den weiteren Kennungen AAliases und dem Schweregrad ASeverity.</summary>
+function Hit(const AId: string; const AAliases: TArray<string>; ASeverity: TSbomSeverity): TSbomVulnerability;
 begin
-  mPackage := Default(TSbomPackageId);
-  mPackage.Purl := APurl;
-  Result := TSbomOsv.UnansweredType(mPackage);
+  Result := Default(TSbomVulnerability);
+  Result.Id := AId;
+  Result.Aliases := AAliases;
+  Result.Severity := ASeverity;
 end;
 
-procedure TSbomOsvTests.RepositoryPurlsHaveNoAnswer;
+procedure TSbomOsvTests.DifferentCvesStaySeparate;
 begin
-  Assert.AreEqual('pkg:github', UnansweredType('pkg:github/pyscripter/synedit@2.1.6'));
-  Assert.AreEqual('pkg:gitlab', UnansweredType('PKG:GitLab/a/b@1'));
-  Assert.AreEqual('pkg:bitbucket', UnansweredType('pkg:bitbucket/a/b@1'));
-  Assert.AreEqual('', UnansweredType('pkg:npm/spring@1.2.3'));
-  Assert.AreEqual('', UnansweredType('pkg:nuget/github/x@1'));
-  Assert.AreEqual('', TSbomOsv.UnansweredType(GitPackage));
+  Assert.AreEqual('CVE-1 high, CVE-2 low', Severities(TSbomOsv.Distinct([
+    Hit('GHSA-a', ['CVE-1', 'CVE-2'], TSbomSeverity.High), Hit('CVE-1', ['GHSA-a'], TSbomSeverity.Medium),
+    Hit('CVE-2', ['GHSA-a'], TSbomSeverity.Low)])));
+end;
+
+procedure TSbomOsvTests.BitnamiComparesItself;
+var
+  mLookup: TSbomLookup;
+begin
+  mLookup := TSbomLookup.Bitnami('sqlite', '3.45.1');
+  Assert.AreEqual('{"package":{"name":"sqlite","ecosystem":"Bitnami"},"version":"3.45.1"}',
+    TSbomOsv.RequestBody(mLookup, ''));
+  Assert.AreEqual('CVE-2025-3277 critical, CVE-2025-6965 high, CVE-2024-0232 medium',
+    Severities(HitsOf('sqlite-3.45.1-bitnami.json', mLookup)));
+end;
+
+procedure TSbomOsvTests.SourcesOfSqliteAreMerged;
+var
+  mGit, mBitnami, mAll: TArray<TSbomVulnerability>;
+begin
+  mGit := HitsOf('sqlite-3.45.0.json', TSbomLookup.Git('https://github.com/sqlite/sqlite', ['version-3.45.0']));
+  mBitnami := HitsOf('sqlite-3.45.0-bitnami.json', TSbomLookup.Bitnami('sqlite', '3.45.0'));
+  Assert.AreEqual(4, Integer(Length(mGit)));
+  Assert.AreEqual(4, Integer(Length(mBitnami)));
+  mAll := TSbomOsv.Distinct(mGit + mBitnami);
+  TSbomOsv.Sort(mAll);
+  Assert.AreEqual('CVE-2025-29087 high, CVE-2025-6965 high, CVE-2026-11824 high, CVE-2026-154740 high, ' +
+    'CVE-2024-0232 medium', Severities(mAll));
+  Assert.AreEqual(Severities(mAll).Length, Severities(TSbomOsv.Distinct(mBitnami + mGit)).Length,
+    'gleich viele in anderer Reihenfolge');
+end;
+
+procedure TSbomOsvTests.UnlistedCountIgnoresKnownHits;
+begin
+  Assert.AreEqual(1, TSbomOsv.UnlistedCount(['CVE-1', 'CVE-2', 'CVE-3', 'CVE-3', 'GHSA-a'],
+    [Hit('CVE-1', ['GHSA-a'], TSbomSeverity.High), Hit('CVE-2', nil, TSbomSeverity.High)]));
+end;
+
+procedure TSbomOsvTests.RepositoryIsAskedInLowerCase;
+begin
+  Assert.AreEqual('{"package":{"name":"https://github.com/davegamble/cjson","ecosystem":"GIT"},"version":"v1.7.17"}',
+    TSbomOsv.RequestBody(TSbomLookup.Git('https://github.com/DaveGamble/cJSON', ['v1.7.17']), ''));
 end;
 
 end.

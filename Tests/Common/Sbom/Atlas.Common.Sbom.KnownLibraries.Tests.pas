@@ -55,6 +55,16 @@ type
     /// <summary>OpenSSL ordnet OSV.dev in allen Fassungen ungenau zu, die übrigen Bibliotheken genau.</summary>
     [Test]
     procedure OpenSslIsImprecise;
+    /// <summary>SQLite und PostgreSQL fragen auch Bitnami, OpenSSL auch das Repository mit den fehlenden Einträgen,
+    /// MySQL nur das eigene.</summary>
+    [Test]
+    procedure LibrariesAskASecondSource;
+    /// <summary>Zu OpenSSL vor 3.0 und MySQL ist die Auskunft von OSV.dev lückenhaft oder veraltet.</summary>
+    [Test]
+    procedure OldOpenSslAndMySqlAreUnreliable;
+    /// <summary>libpq.dll und libmysql.dll sind nur der Client eines Produkts, das auch den Server umfasst.</summary>
+    [Test]
+    procedure DatabaseClientsArePartOfAProduct;
     /// <summary>Zusätze hinter der Version (Leerzeichen, - und +) zählen nicht zur Fassung.</summary>
     [Test]
     procedure VersionSuffixesAreCut;
@@ -102,13 +112,14 @@ begin
   Assert.IsTrue(TSbomKnownLibraries.TryIdentify(AComponent, nil, Result), AComponent.Name + ' ' + AComponent.Version);
 end;
 
-/// <summary>Kennung als "Repository|Tag|Produkt Version" für knappe Vergleiche.</summary>
+/// <summary>Kennung als "Repository|Tag|Produkt Version" der ersten Abfrage, für knappe Vergleiche.</summary>
 function Described(const AComponent: TSbomComponent): string;
 var
   mPackage: TSbomPackageId;
 begin
   mPackage := PackageOf(AComponent);
-  Result := mPackage.Repository + '|' + mPackage.Tag + '|' + mPackage.Product + ' ' + mPackage.Version;
+  Result := mPackage.Lookups[0].Name + '|' + mPackage.Lookups[0].Version + '|' + mPackage.Product + ' ' +
+    mPackage.Version;
 end;
 
 function EndOfLifeAt(const AName, AVersion: string; ANow: TDateTime): TSbomEndOfLife;
@@ -176,7 +187,7 @@ begin
   mLibrary.Purl := 'pkg:github/pyscripter/synedit';
   mPackage := PackageOf(mLibrary);
   Assert.AreEqual('pkg:github/pyscripter/synedit@2.1.6', mPackage.Purl);
-  Assert.AreEqual('', mPackage.Repository + mPackage.Tag);
+  Assert.AreEqual('', mPackage.Product);
   mLibrary.Purl := 'pkg:github/pyscripter/synedit@2.1.5';
   Assert.AreEqual('pkg:github/pyscripter/synedit@2.1.5', PackageOf(mLibrary).Purl);
 end;
@@ -237,7 +248,7 @@ begin
   Assert.AreEqual('zlib 1.3.1', mPackage.Product + ' ' + mPackage.Version);
   Assert.IsTrue(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('zlib1.dll', '1, 2, 11, 4'),
     [SettingOf('zlib1.dll', 'R{major}_{minor}_{patch}_{build}')], mPackage));
-  Assert.AreEqual('R1_2_11_4', mPackage.Tag);
+  Assert.AreEqual('R1_2_11_4', mPackage.Lookups[0].Version);
   Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('zlibwapi.dll', '1.3.1'),
     [SettingOf('zlib1.dll', 'v{version}')], mPackage), 'andere Datei');
 end;
@@ -261,11 +272,41 @@ begin
   Assert.IsFalse(PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1.0')).Imprecise);
 end;
 
+procedure TSbomKnownLibrariesTests.LibrariesAskASecondSource;
+begin
+  Assert.AreEqual('https://github.com/sqlite/sqlite@version-3.45.1 + Bitnami:sqlite@3.45.1',
+    PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1.0')).Key);
+  Assert.AreEqual('https://github.com/postgres/postgres@REL_16_1 + Bitnami:postgresql@16.1',
+    PackageOf(RuntimeLibrary('libpq.dll', '16.0.1.0')).Key);
+  Assert.AreEqual('https://github.com/openssl/openssl@openssl-3.0.7 + ' +
+    'https://github.com/kzalewski/openssl-1.1.1@openssl-3.0.7', PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7')).Key);
+  Assert.AreEqual('https://github.com/mysql/mysql-server@mysql-8.4.3',
+    PackageOf(RuntimeLibrary('libmysql.dll', '8.4.3.0')).Key);
+end;
+
+procedure TSbomKnownLibrariesTests.DatabaseClientsArePartOfAProduct;
+begin
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libpq.dll', '16.1')).WholeProduct);
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libmysql.dll', '8.4.3.0')).WholeProduct);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1.0')).WholeProduct);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7.0')).WholeProduct);
+end;
+
+procedure TSbomKnownLibrariesTests.OldOpenSslAndMySqlAreUnreliable;
+begin
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2.21')).Unreliable);
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libssl-1_1.dll', '1.1.1.11')).Unreliable);
+  Assert.IsTrue(PackageOf(RuntimeLibrary('libmysql.dll', '8.4.3.0')).Unreliable);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7.0')).Unreliable);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1.0')).Unreliable);
+  Assert.IsFalse(PackageOf(RuntimeLibrary('libpq.dll', '16.1')).Unreliable);
+end;
+
 procedure TSbomKnownLibrariesTests.VersionSuffixesAreCut;
 begin
   Assert.AreEqual('3.45.1', PackageOf(RuntimeLibrary('sqlite3.dll', '3.45.1 (abc)')).Version);
-  Assert.AreEqual('OpenSSL_1_0_2u', PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2u-fips')).Tag);
-  Assert.AreEqual('openssl-3.0.7', PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7+quic')).Tag);
+  Assert.AreEqual('OpenSSL_1_0_2u', PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2u-fips')).Lookups[0].Version);
+  Assert.AreEqual('openssl-3.0.7', PackageOf(RuntimeLibrary('libssl-3.dll', '3.0.7+quic')).Lookups[0].Version);
 end;
 
 procedure TSbomKnownLibrariesTests.TwoPartVersionsAreKept;
@@ -274,7 +315,7 @@ var
 begin
   Assert.IsTrue(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('zlib1.dll', '1.3'),
     [SettingOf('zlib*.dll', 'v{version}')], mPackage));
-  Assert.AreEqual('v1.3', mPackage.Tag);
+  Assert.AreEqual('v1.3', mPackage.Lookups[0].Version);
 end;
 
 procedure TSbomKnownLibrariesTests.ScopeInThePurlIsNoVersion;
