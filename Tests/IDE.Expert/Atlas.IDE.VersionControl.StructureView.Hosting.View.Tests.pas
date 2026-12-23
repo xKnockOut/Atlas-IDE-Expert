@@ -68,6 +68,7 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
+  System.Generics.Collections,
   System.JSON,
   System.NetEncoding,
   Atlas.Text.Json,
