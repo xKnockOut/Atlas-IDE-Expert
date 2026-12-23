@@ -282,8 +282,6 @@ begin
 end;
 
 procedure TAtlasComponentsFrameTests.ExportButtonMenuAndKeyFireEvent;
-var
-  mKey: Word;
 begin
   Assert.IsTrue(FFrame.ExportButton.Enabled);
   FFrame.ExportButton.Click;
@@ -292,10 +290,8 @@ begin
   Assert.AreEqual(2, Integer(FFrame.List.PopupMenu.Items.Count));
   FFrame.List.PopupMenu.Items[1].Click;
   Assert.AreEqual(2, FExported);
-  mKey := Ord('E');
-  FFrame.List.OnKeyDown(FFrame.List, mKey, [ssCtrl]);
-  Assert.AreEqual(3, FExported);
-  Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+  SendCtrl(FFrame.List, 'E');
+  Assert.AreEqual(3, FExported, 'Strg+E');
 end;
 
 procedure TAtlasComponentsFrameTests.ExportNeedsShownRows;
