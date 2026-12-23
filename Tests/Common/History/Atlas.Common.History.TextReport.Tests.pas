@@ -298,13 +298,18 @@ end;
 procedure TTextHistoryReportTests.UmlautGivesEncodingHint;
 var
   mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
 begin
   mQuery := Query('');
-  Assert.DoesNotContain(Answer(nil, mQuery, False), 'UTF-8');
+  Assert.DoesNotContain(Answer(nil, mQuery, False), 'ANSI');
   mQuery.Text := 'Größe';
-  Assert.Contains(Answer(nil, mQuery, False), 'Umlaute werden nur in UTF-8-Units gefunden');
-  Assert.Contains(Answer([TextCommit('a1', 'A.pas', 1, 0)], mQuery, False), 'Umlaute werden nur in UTF-8-Units');
+  Assert.Contains(Answer(nil, mQuery, False), 'Umlaute findet git in ANSI-Units nicht immer.');
   Assert.Contains(Answer(nil, mQuery, True), '"hint":"Umlaute');
+  Assert.DoesNotContain(Answer([TextCommit('a1', 'A.pas', 1, 0)], mQuery, False), 'ANSI', 'mit Treffern');
+  mResult := Stopped([TextCommit('a1', 'A.pas', 1, 0)], TTextHistoryStop.None, 40);
+  mResult.AnsiMissed := True;
+  Assert.Contains(AnswerOf(mResult, mQuery, False), 'Umlaute findet git in ANSI-Units nicht immer.');
+  Assert.Contains(AnswerOf(mResult, mQuery, True), '"hint":"Umlaute');
 end;
 
 procedure TTextHistoryReportTests.UncountedCommitIsNamed;

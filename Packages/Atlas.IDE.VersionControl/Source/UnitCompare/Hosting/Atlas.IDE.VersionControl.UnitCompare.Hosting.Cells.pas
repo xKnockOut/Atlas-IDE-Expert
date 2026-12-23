@@ -50,7 +50,7 @@ type
     class function Title(const AView: TAtlasUnitCompareView): string; static;
     /// <summary>Statuszeile: Zahl der Einträge je Zustand bzw. der Zeilen.</summary>
     class function Status(const AView: TAtlasUnitCompareView): string; static;
-    /// <summary>Hinweis über dem Baum, warum AUnit nur nach Zeilen verglichen ist; '' sonst.</summary>
+    /// <summary>Hinweis über dem Baum, warum AUnit nur nach Zeilen dasteht oder ihr Text fehlt; '' sonst.</summary>
     class function Note(const AUnit: TAtlasCompareUnit): string; static;
     /// <summary>Datei eines Vergleichs zweier Fassungen ANew und AOld: die mit Pascal-Endung, zuerst die neue; sonst
     /// die neue bzw. alte ohne den Zusatz einer Sicherung (Kasse.pas.~2~).</summary>
@@ -64,7 +64,7 @@ type
       static;
     /// <summary>Schlüssel der Zeile ARow, an dem sie nach einem Neuaufbau wiederzufinden ist.</summary>
     class function RowKey(const AView: TAtlasUnitCompareView; const ARow: TAtlasCompareRow): string; static;
-    /// <summary>Überschrift über dem Zeilenvergleich zu ARow.</summary>
+    /// <summary>Überschrift über dem Zeilenvergleich zu ARow; nennt, wenn der Text noch gelesen wird.</summary>
     class function LinesTitle(const AView: TAtlasUnitCompareView; const ARow: TAtlasCompareRow): string; static;
     /// <summary>Warum sich die Stände nicht lesen ließen.</summary>
     class function OutcomeText(AKind: TAtlasVcsKind; AOutcome: TAtlasVcsOutcome;
@@ -427,6 +427,14 @@ end;
 class function TAtlasUnitCompareCells.Note(const AUnit: TAtlasCompareUnit): string;
 begin
   Result := '';
+  case AUnit.Texts of
+    TAtlasCompareTexts.Outdated:
+      Exit(T(TAtlasUnitCompareTextId.TextsOutdated));
+    TAtlasCompareTexts.Lost:
+      Exit(T(TAtlasUnitCompareTextId.TextsLost));
+  else
+    ; // Present und Released: der Grund für den Zeilenvergleich.
+  end;
   if AUnit.Progress <> TAtlasCompareProgress.ByLines then
   begin
     Exit;
@@ -674,21 +682,21 @@ begin
   end;
 end;
 
-class function TAtlasUnitCompareCells.LinesTitle(const AView: TAtlasUnitCompareView;
-  const ARow: TAtlasCompareRow): string;
+/// <summary>Überschrift zu ARow in AUnit, solange der Vergleich gilt.</summary>
+function RowTitle(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): string;
 var
   mEntry: TAtlasCompareEntry;
   mOld, mNew: Integer;
 begin
-  if ARow.Kind = TAtlasCompareRowKind.UnitRow then
+  if (ARow.Kind = TAtlasCompareRowKind.UnitRow) or (AUnit.Texts = TAtlasCompareTexts.Outdated) then
   begin
-    Exit(ExtractFileName(AView.Reading.Units[ARow.UnitIndex].FileName));
+    Exit(ExtractFileName(AUnit.FileName));
   end;
   if (ARow.Entry < 0) or (Length(ARow.Shown) <> 1) or (ARow.Shown[0] <> ARow.Entry) then
   begin
     Exit(HeadingText(ARow));
   end;
-  mEntry := AView.Reading.Units[ARow.UnitIndex].Entries[ARow.Entry];
+  mEntry := AUnit.Entries[ARow.Entry];
   Result := EntryName(mEntry);
   if (ARow.Kind = TAtlasCompareRowKind.EntryRow) and (mEntry.Owner <> '') then
   begin
@@ -703,6 +711,19 @@ begin
   else
   begin
     Result := F(TAtlasUnitCompareTextId.EntryLine, [Result, mOld + mNew]);
+  end;
+end;
+
+class function TAtlasUnitCompareCells.LinesTitle(const AView: TAtlasUnitCompareView;
+  const ARow: TAtlasCompareRow): string;
+var
+  mUnit: TAtlasCompareUnit;
+begin
+  mUnit := AView.Reading.Units[ARow.UnitIndex];
+  Result := RowTitle(mUnit, ARow);
+  if mUnit.Texts = TAtlasCompareTexts.Released then
+  begin
+    Result := F(TAtlasUnitCompareTextId.TextsReading, [Result]);
   end;
 end;
 

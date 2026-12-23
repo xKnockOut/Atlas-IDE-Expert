@@ -148,13 +148,14 @@ begin
     end;
 end;
 
-/// <summary>Eingabe der Analyse für die Datei AIndex aus AFiles im Repository ARoot.</summary>
+/// <summary>Eingabe der Analyse für die Datei AIndex aus AFiles im Repository ARoot. Eine andere Kodierung und andere
+/// Zeilenenden betreffen jede ihrer Zeilen.</summary>
 function InputOf(const ARoot: string; const AFiles: TArray<TBreakingChangeFile>; AIndex: Integer;
   const ABlocks: TArray<TBreakingChangeBlock>): TAffectedInput;
 begin
   Result := Default(TAffectedInput);
   Result.FileName := TChangedFiles.FullPath(ARoot, AFiles[AIndex].Path);
-  Result.HasLines := not AFiles[AIndex].Whole;
+  Result.HasLines := not (AFiles[AIndex].Whole or AFiles[AIndex].OwnFormat);
   if Result.HasLines then
   begin
     Result.Lines := ChangedLinesOf(AFiles[AIndex].Path, AIndex, ABlocks);

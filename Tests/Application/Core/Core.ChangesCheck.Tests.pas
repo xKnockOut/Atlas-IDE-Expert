@@ -96,20 +96,26 @@ uses
   Shell.Composition.Platform;
 
 type
-  /// <summary>git bzw. svn mit einer festen Antwort je Teil der Befehlszeile; sonst ohne Ausgabe.</summary>
-  TFixedProcess = class(TInterfacedObject, ICompilerProcess)
+  /// <summary>git (IAtlasVcsRunner) bzw. svn (ICompilerProcess) mit einer festen Antwort je Teil der Befehlszeile;
+  /// sonst ohne Ausgabe.</summary>
+  TFixedProcess = class(TInterfacedObject, ICompilerProcess, IAtlasVcsRunner)
   private
     FParts: TArray<string>;
     FAnswers: TArray<TArray<string>>;
     FExitCode: Integer;
     FMissing: Boolean;
+    /// <summary>Antwort auf die Befehlszeile ACommand; nil ohne.</summary>
+    function AnswerTo(const ACommand: string): TArray<string>;
   public
     /// <summary>Jeder Lauf endet mit AExitCode; AMissing: das Programm startet nicht.</summary>
     constructor Create(AExitCode: Integer = 0; AMissing: Boolean = False);
     /// <summary>Zeilen ALines für Befehlszeilen, die APart enthalten.</summary>
     procedure Answer(const APart: string; const ALines: TArray<string>);
     /// <inheritdoc/>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer; overload;
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult; overload;
     /// <inheritdoc/>
     procedure Cancel;
   end;
@@ -134,9 +140,22 @@ begin
   FAnswers[High(FAnswers)] := ALines;
 end;
 
-function TFixedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFixedProcess.AnswerTo(const ACommand: string): TArray<string>;
 var
   mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := High(FParts) downto 0 do
+  begin
+    if ACommand.Contains(FParts[mIndex]) then
+    begin
+      Result := FAnswers[mIndex];
+    end;
+  end;
+end;
+
+function TFixedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+var
   mLine: string;
 begin
   if FMissing then
@@ -144,17 +163,21 @@ begin
     raise ECompilerError.Create('nicht gefunden');
   end;
   Result := FExitCode;
-  for mIndex := 0 to High(FParts) do
+  for mLine in AnswerTo(string.Join(' ', ARequest.Arguments)) do
   begin
-    if string.Join(' ', ARequest.Arguments).Contains(FParts[mIndex]) then
-    begin
-      for mLine in FAnswers[mIndex] do
-      begin
-        AOnLine(mLine);
-      end;
-      Exit;
-    end;
+    AOnLine(mLine);
   end;
+end;
+
+function TFixedProcess.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  if FMissing then
+  begin
+    Exit(TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing, -1, nil));
+  end;
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, FExitCode,
+    TEncoding.UTF8.GetBytes(string.Join(#10, AnswerTo(string.Join(' ', AArguments)))));
 end;
 
 procedure TFixedProcess.Cancel;
@@ -201,6 +224,11 @@ begin
       Result.Runner := mRunner;
       mRunner.Answer('status', AStatus);
       mRunner.Answer('cat', ABase);
+      // Ohne Status von svn geht es um git.
+      if AStatus = '' then
+      begin
+        Result.Runner := AProcess as IAtlasVcsRunner;
+      end;
     end;
 end;
 

@@ -5,6 +5,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.CommitMessage.Progress,
   Lsp.CommitMessage;
 
 type
@@ -19,7 +20,8 @@ type
     /// <summary>Dateien, die die Quelle zum Vorschlag nennt.</summary>
     FFiles: TArray<string>;
     /// <summary>Quelle der Tests: merkt die Anfrage in FAsked und antwortet mit FText.</summary>
-    function Suggest(const AFileName, ATitle: string; out ASuggestion: TLspCommitSuggestion): Boolean;
+    function Suggest(const ARequest: TLspCommitRequest; const AStep: TCommitStep;
+      out ASuggestion: TLspCommitSuggestion): Boolean;
     /// <summary>Antwort des Befehls auf das Argument AArgument als JSON-Text.</summary>
     function Run(const AArgument: string): string;
   public
@@ -50,7 +52,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Atlas.Text.Json;
 
 { TLspCommitMessageTests }
 
@@ -68,10 +71,10 @@ begin
   FFiles := nil;
 end;
 
-function TLspCommitMessageTests.Suggest(const AFileName, ATitle: string;
+function TLspCommitMessageTests.Suggest(const ARequest: TLspCommitRequest; const AStep: TCommitStep;
   out ASuggestion: TLspCommitSuggestion): Boolean;
 begin
-  FAsked := AFileName + '|' + ATitle;
+  FAsked := ARequest.FileName + '|' + ARequest.Title;
   ASuggestion.Text := FText;
   ASuggestion.Files := FFiles;
   ASuggestion.Error := 'keine Arbeitskopie';
@@ -80,16 +83,16 @@ end;
 
 function TLspCommitMessageTests.Run(const AArgument: string): string;
 var
-  mArguments, mAnswer: TJSONValue;
+  mArgument, mAnswer: TJSONObject;
 begin
   mAnswer := nil;
-  mArguments := TJSONObject.ParseJSONValue(AArgument);
+  mArgument := TJsonRead.ParseObject(AArgument);
   try
-    mAnswer := TLspCommitMessage.Execute(mArguments as TJSONArray, Suggest);
+    mAnswer := TLspCommitMessage.Answer(TLspCommitMessage.RequestOf(mArgument), Suggest, nil);
     Result := mAnswer.ToJSON([]);
   finally
     mAnswer.Free;
-    mArguments.Free;
+    mArgument.Free;
   end;
 end;
 
@@ -97,7 +100,7 @@ procedure TLspCommitMessageTests.PassesFileAndTitle;
 begin
   FText := 'Titel'#10#10'- Kasse: geändert';
   Assert.AreEqual('{"vcs":true,"text":"Titel\n\n- Kasse: geändert"}',
-    Run('[{"uri": "Kasse.dproj", "title": "Titel"}]'));
+    Run('{"uri": "Kasse.dproj", "title": "Titel"}'));
   Assert.AreEqual('Kasse.dproj|Titel', FAsked);
 end;
 
@@ -106,23 +109,23 @@ begin
   FText := 'Titel'#10#10'- Kasse: geändert';
   FFiles := TArray<string>.Create('Kasse.pas', 'Alt/Kasse.pas');
   Assert.AreEqual('{"vcs":true,"text":"Titel\n\n- Kasse: geändert","files":["Kasse.pas","Alt/Kasse.pas"]}',
-    Run('[{"uri": "Kasse.dproj", "title": "Titel"}]').Replace('\/', '/'));
+    Run('{"uri": "Kasse.dproj", "title": "Titel"}').Replace('\/', '/'));
 end;
 
 procedure TLspCommitMessageTests.TitleOnlyIsEmpty;
 begin
   FText := 'Titel';
-  Assert.AreEqual('{"vcs":true,"text":"Titel","empty":true}', Run('[{"uri": "Kasse.dproj", "title": "Titel"}]'));
+  Assert.AreEqual('{"vcs":true,"text":"Titel","empty":true}', Run('{"uri": "Kasse.dproj", "title": "Titel"}'));
 end;
 
 procedure TLspCommitMessageTests.WithoutWorkingCopyTheReasonAnswers;
 begin
-  Assert.AreEqual('{"vcs":false,"message":"keine Arbeitskopie"}', Run('[{"uri": "Kasse.dproj"}]'));
+  Assert.AreEqual('{"vcs":false,"message":"keine Arbeitskopie"}', Run('{"uri": "Kasse.dproj"}'));
 end;
 
 procedure TLspCommitMessageTests.WithoutArgument;
 begin
-  Assert.AreEqual('{"vcs":false,"message":"keine Arbeitskopie"}', Run('[]'));
+  Assert.AreEqual('{"vcs":false,"message":"keine Arbeitskopie"}', Run(''));
   Assert.AreEqual('|', FAsked);
 end;
 

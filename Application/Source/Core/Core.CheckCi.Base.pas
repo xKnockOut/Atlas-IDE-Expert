@@ -16,11 +16,10 @@ unit Core.CheckCi.Base;
 
 interface
 
-type
-  /// <summary>git mit AArgs im Ordner ARoot; False, wenn git fehlt oder scheitert (AOutput dann der Grund).</summary>
-  TCheckCiGit = reference to function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string):
-    Boolean;
+uses
+  Core.GitCall;
 
+type
   /// <summary>Aufgelöster Vergleichsstand.</summary>
   TCheckCiBase = record
     /// <summary>Hash des Commits; '' ohne Vergleichsstand.</summary>
@@ -41,11 +40,11 @@ type
     /// Datei).</summary>
     class function IsRef(const AText: string): Boolean; static;
     /// <summary>Ausgabe von git mit AArgs; False mit Befehl und Grund in AError, auch wenn git keinen nennt.</summary>
-    class function TryGit(const AGit: TCheckCiGit; const ARoot: string; const AArgs: TArray<string>;
+    class function TryGit(const AGit: TGitCall; const ARoot: string; const AArgs: TArray<string>;
       out AOutput, AError: string): Boolean; static;
     /// <summary>Abzweig von ASince (Branch, Tag, Commit), ohne ASince vom nächsten Integrationsbranch; False mit dem
     /// Grund in AError.</summary>
-    class function Resolve(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: TCheckCiBase;
+    class function Resolve(const AGit: TGitCall; const ARoot, ASince: string; out ABase: TCheckCiBase;
       out AError: string): Boolean; static;
   end;
 
@@ -133,7 +132,7 @@ begin
 end;
 
 /// <summary>Vorhandene Integrationsbranches nach Vorrang, je Name höchstens einer.</summary>
-function IntegrationRefs(const AGit: TCheckCiGit; const ARoot: string): TArray<string>;
+function IntegrationRefs(const AGit: TGitCall; const ARoot: string): TArray<string>;
 var
   mBranch, mRef, mOutput: string;
   mRefs: TArray<string>;
@@ -141,7 +140,7 @@ begin
   Result := nil;
   // Muster passen nur auf ganze Namen bis zum "/": Prepare statt Prepare/v. Sortiert nach Version, höchste zuerst.
   if not AGit(ARoot, ['for-each-ref', '--sort=-version:refname', '--format=%(refname)', cRemote + 'Prepare',
-    cRemote + 'main-merging', cRemote + 'main', cLocal + 'Prepare', cLocal + 'main-merging', cLocal + 'main'],
+    cRemote + 'main-merging', cRemote + 'main', cLocal + 'Prepare', cLocal + 'main-merging', cLocal + 'main']).Ok(
     mOutput) then
   begin
     Exit;
@@ -162,16 +161,16 @@ begin
 end;
 
 /// <summary>Gemeinsamer Vorfahr von HEAD und AStand; False ohne einen.</summary>
-function ForkFrom(const AGit: TCheckCiGit; const ARoot, AStand: string; out ACommit: string): Boolean;
+function ForkFrom(const AGit: TGitCall; const ARoot, AStand: string; out ACommit: string): Boolean;
 begin
-  Result := AGit(ARoot, ['merge-base', 'HEAD', AStand], ACommit);
+  Result := AGit(ARoot, ['merge-base', 'HEAD', AStand]).Ok(ACommit);
   ACommit := Trim(ACommit);
   Result := Result and (ACommit <> '');
 end;
 
 /// <summary>Abzweig vom nächsten Integrationsbranch, also dem, dem gegenüber HEAD die wenigsten eigenen Commits hat;
 /// bei gleicher Zahl geht der Vorrang vor. False ohne Integrationsbranch.</summary>
-function FindFork(const AGit: TCheckCiGit; const ARoot: string; out ABase: TCheckCiBase): Boolean;
+function FindFork(const AGit: TGitCall; const ARoot: string; out ABase: TCheckCiBase): Boolean;
 var
   mRef, mNearest, mOutput: string;
   mCount, mLeast: Integer;
@@ -181,7 +180,7 @@ begin
   mLeast := High(Integer);
   for mRef in IntegrationRefs(AGit, ARoot) do
   begin
-    if AGit(ARoot, ['rev-list', '--count', mRef + '..HEAD'], mOutput) and TryStrToInt(Trim(mOutput), mCount) and
+    if AGit(ARoot, ['rev-list', '--count', mRef + '..HEAD']).Ok(mOutput) and TryStrToInt(Trim(mOutput), mCount) and
       (mCount < mLeast) then
     begin
       mLeast := mCount;
@@ -196,9 +195,9 @@ end;
 /// <summary>Gehört der genannte Stand ASince mit dem Commit ACommit zu einem Prepare-Branch? Bei einem Branch sagt es
 /// der Name. Ein Commit oder Tag zählt nur ab dem Abzweig des aktuellen Branchs: Ein älterer Stand enthielte die
 /// Dateien, die die CI auf Prepare erzeugt hat.</summary>
-function NamedFromPrepare(const AGit: TCheckCiGit; const ARoot, ASince, ACommit: string): Boolean;
+function NamedFromPrepare(const AGit: TGitCall; const ARoot, ASince, ACommit: string): Boolean;
 var
-  mBranch, mOutput: string;
+  mBranch: string;
   mFork: TCheckCiBase;
 begin
   mBranch := BranchName(ASince);
@@ -206,18 +205,18 @@ begin
   if not Result and (IndexStr(mBranch, cBranches) < 0) then
   begin
     Result := FindFork(AGit, ARoot, mFork) and mFork.FromPrepare and
-      AGit(ARoot, ['merge-base', '--is-ancestor', mFork.Commit, ACommit], mOutput);
+      AGit(ARoot, ['merge-base', '--is-ancestor', mFork.Commit, ACommit]).Ok;
   end;
 end;
 
 /// <summary>Abzweig vom genannten Stand ASince; False, wenn es ihn nicht gibt.</summary>
-function FindNamed(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: TCheckCiBase): Boolean;
+function FindNamed(const AGit: TGitCall; const ARoot, ASince: string; out ABase: TCheckCiBase): Boolean;
 var
   mTip: string;
 begin
   ABase := Default(TCheckCiBase);
   Result := TCheckCiBases.IsRef(ASince) and AGit(ARoot, ['rev-parse', '--verify', '--quiet', '--end-of-options',
-    ASince + '^{commit}'], mTip) and (Trim(mTip) <> '');
+    ASince + '^{commit}']).Ok(mTip) and (Trim(mTip) <> '');
   if not Result then
   begin
     Exit;
@@ -238,18 +237,18 @@ begin
   Result := not AText.StartsWith('-');
 end;
 
-class function TCheckCiBases.TryGit(const AGit: TCheckCiGit; const ARoot: string; const AArgs: TArray<string>;
+class function TCheckCiBases.TryGit(const AGit: TGitCall; const ARoot: string; const AArgs: TArray<string>;
   out AOutput, AError: string): Boolean;
 begin
   AError := '';
-  Result := AGit(ARoot, AArgs, AOutput);
+  Result := AGit(ARoot, AArgs).Ok(AOutput);
   if not Result then
   begin
     AError := cTexts[TCheckCiBaseText.GitFailed].Fmt([AArgs[0], Trim(AOutput)]);
   end;
 end;
 
-class function TCheckCiBases.Resolve(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: TCheckCiBase;
+class function TCheckCiBases.Resolve(const AGit: TGitCall; const ARoot, ASince: string; out ABase: TCheckCiBase;
   out AError: string): Boolean;
 var
   mSince: string;

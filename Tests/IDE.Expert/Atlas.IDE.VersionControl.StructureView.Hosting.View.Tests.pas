@@ -61,12 +61,15 @@ type
     [Test]
     [Category('Benchmark')]
     procedure WholeDiffOfLargeUnitIsFast;
-    /// <summary>Der Zeilenvergleich erscheint mit dem passenden Grund, wenn die Liste nicht genügt.</summary>
+    /// <summary>Zugleich verschoben und anderer Ort stehen in der Spalte „Änderung“.</summary>
     [Test]
-    procedure WholeDiffHasItsReason;
-    /// <summary>Neben Änderungen an Elementen nennt die Statuszeile auch die übrigen.</summary>
+    procedure ChangeNamesMoveAndPlace;
+    /// <summary>Andere Parameter: Der Name zeigt beide Fassungen.</summary>
     [Test]
-    procedure SummaryNamesOtherChanges;
+    procedure OtherParametersShowBothNames;
+    /// <summary>Deklaration und Rumpf stehen untereinander.</summary>
+    [Test]
+    procedure DetailsShowEveryBlock;
   end;
 
 implementation
@@ -79,16 +82,16 @@ uses
   System.NetEncoding,
   Atlas.Text.Json,
   Atlas.IDE.VersionControl.StructureView.Contract,
-  Atlas.IDE.VersionControl.StructureView.Hosting.Texts,
   Atlas.IDE.VersionControl.StructureView.Hosting.View;
 
 const
   cOldText = 'unit Kasse;'#13#10'A'#13#10'B'#13#10'C'#13#10'end.';
   cNewText = 'unit Kasse;'#13#10'A'#13#10'X'#13#10'C'#13#10'end.';
   cAnswer = '{"parsed":true,"unchanged":18,"changes":[' +
-    '{"kind":"changed","name":"TKasse.Buchen","added":12,"removed":4,"oldFrom":2,"oldTo":4,"newFrom":2,"newTo":4},' +
-    '{"kind":"added","name":"TKasse.Storno","newFrom":3,"newTo":3},' +
-    '{"kind":"removed","name":"TKasse.Alt","oldFrom":3,"oldTo":3},' +
+    '{"kind":"changed","name":"TKasse.Buchen","added":12,"removed":4,"oldFrom":2,"oldTo":4,"old":[1,1,2,4],' +
+    '"newFrom":2,"newTo":4,"new":[1,1,2,4]},' +
+    '{"kind":"added","name":"TKasse.Storno","newFrom":3,"newTo":3,"new":[3,3]},' +
+    '{"kind":"removed","name":"TKasse.Alt","oldFrom":3,"oldTo":3,"old":[3,3]},' +
     '{"kind":"moved","name":"TKasse.Free"},' +
     '{"kind":"movedToUnit","name":"TKasse.ParseBon","targetUnit":"Kasse.Bon.pas","targetName":"TBon.Parse",' +
     '"targetLine":12,"bodyChanged":true},' +
@@ -110,17 +113,29 @@ begin
   Assert.IsTrue(TAtlasStructureCompareView.Parse(cAnswer, Result));
 end;
 
-/// <summary>Änderung AKind mit den Zeilen AOldFirst bis AOldLast und ANewFirst bis ANewLast.</summary>
+/// <summary>Block AFirst bis ALast; ohne Zeilen, wenn AFirst 0 ist.</summary>
+function Block(AFirst, ALast: Integer): TArray<TAtlasStructureLines>;
+begin
+  Result := nil;
+  if AFirst > 0 then
+  begin
+    SetLength(Result, 1);
+    Result[0].First := AFirst;
+    Result[0].Last := ALast;
+  end;
+end;
+
+/// <summary>Änderung AKind mit den Zeilen AOldFirst bis AOldLast und ANewFirst bis ANewLast; 0 = keine.</summary>
 function Change(AKind: TAtlasStructureChangeKind; AOldFirst, AOldLast, ANewFirst, ANewLast: Integer):
   TAtlasStructureChange;
 begin
   Result := Default(TAtlasStructureChange);
   Result.Kind := AKind;
   Result.Name := 'Buchen';
-  Result.OldLines.First := AOldFirst;
-  Result.OldLines.Last := AOldLast;
-  Result.NewLines.First := ANewFirst;
-  Result.NewLines.Last := ANewLast;
+  Result.OldLines := Block(AOldFirst, AOldLast);
+  Result.NewLines := Block(ANewFirst, ANewLast);
+  Result.OldLine := AOldFirst;
+  Result.NewLine := ANewFirst;
 end;
 
 /// <summary>ACount Zeilen „Zeile n“, dahinter ALast.</summary>
@@ -199,8 +214,10 @@ begin
   end;
   Assert.AreEqual(12, mAnswer.Changes[0].AddedLines);
   Assert.AreEqual(4, mAnswer.Changes[0].RemovedLines);
-  Assert.AreEqual(2, mAnswer.Changes[0].OldLines.First);
-  Assert.AreEqual(4, mAnswer.Changes[0].NewLines.Last);
+  Assert.AreEqual(2, Integer(Length(mAnswer.Changes[0].OldLines)));
+  Assert.AreEqual(2, mAnswer.Changes[0].OldLines[1].First);
+  Assert.AreEqual(4, mAnswer.Changes[0].NewLines[1].Last);
+  Assert.AreEqual(2, mAnswer.Changes[0].NewLine);
 end;
 
 procedure TAtlasStructureViewTests.ReportsSyntaxErrorAndBrokenAnswer;
@@ -271,7 +288,7 @@ begin
   mAnswer.Changes := Copy(mAnswer.Changes, 0, 1);
   Assert.AreEqual('1 Änderung', TAtlasStructureCompareView.Summary(mAnswer));
   mAnswer.Changes := nil;
-  Assert.AreEqual('Keine Änderungen an Klassen und Methoden', TAtlasStructureCompareView.Summary(mAnswer));
+  Assert.AreEqual('Keine Änderungen am Inhalt', TAtlasStructureCompareView.Summary(mAnswer));
 end;
 
 procedure TAtlasStructureViewTests.HeadingNamesFileAndVersions;
@@ -398,38 +415,44 @@ begin
   Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, mWatch.ElapsedMilliseconds.ToString + ' ms');
 end;
 
-procedure TAtlasStructureViewTests.WholeDiffHasItsReason;
+procedure TAtlasStructureViewTests.ChangeNamesMoveAndPlace;
 
-  procedure Check(const AAnswer: string; ANeeds: Boolean; AReason: TAtlasStructureTextId);
+  procedure Check(const AFields, AText: string);
   var
     mAnswer: TAtlasStructureAnswer;
-    mReason: TAtlasStructureTextId;
   begin
-    Assert.IsTrue(TAtlasStructureCompareView.Parse(AAnswer, mAnswer), AAnswer);
-    Assert.AreEqual<Boolean>(ANeeds, TAtlasStructureCompareView.NeedsWholeDiff(mAnswer, mReason), AAnswer);
-    if ANeeds then
-    begin
-      Assert.AreEqual<TAtlasStructureTextId>(AReason, mReason, AAnswer);
-    end;
+    Assert.IsTrue(TAtlasStructureCompareView.Parse('{"parsed":true,"changes":[{"name":"A",' + AFields + '}]}',
+      mAnswer), AFields);
+    Assert.AreEqual(AText, TAtlasStructureCompareView.Cells(mAnswer.Changes[0])[2]);
   end;
 
 begin
-  Check('{"parsed":false,"unchanged":0,"changes":[]}', True, TAtlasStructureTextId.NotParsed);
-  Check('{"parsed":false,"unchanged":0,"noUnit":true,"changes":[]}', True, TAtlasStructureTextId.NotUnit);
-  Check('{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[]}', True, TAtlasStructureTextId.OnlyOther);
-  Check('{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[{"kind":"added","name":"A"}]}', False,
-    TAtlasStructureTextId.OnlyOther);
-  Check('{"parsed":true,"unchanged":3,"changes":[]}', False, TAtlasStructureTextId.OnlyOther);
+  Check('"kind":"changed","added":2,"relocated":true', 'geändert und in der Datei verschoben (+2 −0)');
+  Check('"kind":"renamed","added":2,"removed":1,"relocated":true',
+    'umbenannt und in der Datei verschoben (+2 −1)');
+  Check('"kind":"changed","added":2,"place":"public","oldPlace":"private"', 'geändert (+2 −0), private → public');
+  Check('"kind":"changed","place":"public","oldPlace":"private"', 'private → public');
 end;
 
-procedure TAtlasStructureViewTests.SummaryNamesOtherChanges;
+procedure TAtlasStructureViewTests.OtherParametersShowBothNames;
 var
-  mAnswer: TAtlasStructureAnswer;
+  mChange: TAtlasStructureChange;
 begin
-  Assert.IsTrue(TAtlasStructureCompareView.Parse(
-    '{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[{"kind":"added","name":"A"}]}', mAnswer));
-  Assert.AreEqual('1 Änderung · außerdem außerhalb von Klassen und Methoden geändert (Strg+T) · ' +
-    '3 unverändert, ausgeblendet', TAtlasStructureCompareView.Summary(mAnswer));
+  mChange := Change(TAtlasStructureChangeKind.Changed, 2, 4, 2, 4);
+  mChange.Name := 'Buchen(Integer, string)';
+  mChange.OldName := 'Buchen(Integer)';
+  Assert.AreEqual('Buchen(Integer) → Buchen(Integer, string)', TAtlasStructureCompareView.Cells(mChange)[1]);
+end;
+
+procedure TAtlasStructureViewTests.DetailsShowEveryBlock;
+var
+  mChange: TAtlasStructureChange;
+begin
+  mChange := Change(TAtlasStructureChangeKind.Changed, 3, 4, 3, 4);
+  mChange.OldLines := Block(1, 1) + mChange.OldLines;
+  mChange.NewLines := Block(1, 1) + mChange.NewLines;
+  Assert.AreEqual('  unit Kasse;|- B|+ X|  C', Body(TAtlasStructureCompareView.Details(Versions(cOldText, cNewText),
+    mChange)));
 end;
 
 initialization

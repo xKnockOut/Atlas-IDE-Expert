@@ -45,6 +45,9 @@ type
     /// <summary>Während der Server rechnet, ist nur „Commits anlegen“ gesperrt, beim Anlegen alles.</summary>
     [Test]
     procedure WaitingAndBusyLock;
+    /// <summary>Solange es noch keine Aufteilung gibt, bricht „Neu vorschlagen“ als „Abbrechen“ das Laden ab.</summary>
+    [Test]
+    procedure LoadingOffersStop;
     /// <summary>Nach dem Anlegen geht nur noch „Rückgängig“ und „Neu vorschlagen“.</summary>
     [Test]
     procedure CreatedAllowsUndo;
@@ -128,6 +131,11 @@ begin
     procedure
     begin
       FCalls := FCalls + 'propose|';
+    end;
+  Result.Stop :=
+    procedure
+    begin
+      FCalls := FCalls + 'stop|';
     end;
   Result.Move :=
     procedure(ABlocks: TArray<Integer>; AGroup: Integer)
@@ -247,6 +255,23 @@ begin
   Assert.IsFalse(FFrame.GroupButton.Enabled);
   Assert.IsFalse(FFrame.ProposeButton.Enabled);
   Assert.IsTrue(FFrame.Memo.ReadOnly);
+end;
+
+procedure TAtlasCommitSplitFrameTests.LoadingOffersStop;
+var
+  mLoading: TAtlasCommitSplitView;
+begin
+  mLoading := Default(TAtlasCommitSplitView);
+  mLoading.Data.Status := TAtlasCommitSplitStatus.Failed;
+  mLoading.Notice := 'Änderungen werden gelesen … 5 von 9 Dateien';
+  mLoading.Waiting := True;
+  FFrame.ShowView(mLoading);
+  Assert.AreEqual('Abbrechen', FFrame.ProposeButton.Caption);
+  FFrame.ProposeButton.Click;
+  FFrame.ShowView(FView);
+  Assert.AreEqual('Neu vorschlagen', FFrame.ProposeButton.Caption);
+  FFrame.ProposeButton.Click;
+  Assert.AreEqual('stop|propose|', FCalls);
 end;
 
 procedure TAtlasCommitSplitFrameTests.CreatedAllowsUndo;

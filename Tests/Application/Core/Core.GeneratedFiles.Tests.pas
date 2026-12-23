@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   [TestFixture]
@@ -16,7 +16,7 @@ type
     FRoot: string;
     FCalls: TArray<string>;
     FBase: Boolean;
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
     procedure WriteTable(const AText: string);
   public
     [Setup]
@@ -44,6 +44,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.TempFolder,
   Core.CheckCi.Plan,
   Core.GeneratedFiles;
@@ -81,9 +82,9 @@ const
   cAnswers: array[0..5] of string = ('docs/Regeln.md'#10, 'Src/DataA.pas'#10'Src/DataB.pas'#10,
     'refs/remotes/origin/Prepare/v2.6.0'#10, '3'#10, 'abc123'#10, 'Src/DataB.pas'#10);
 
-function TGeneratedFilesTests.Git: TCheckCiGit;
+function TGeneratedFilesTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mCall: string;
@@ -104,19 +105,19 @@ begin
           end;
         end;
       end;
-    end;
+    end);
 end;
 
 /// <summary>AGit, dessen Befehl ACommand scheitert.</summary>
-function Failing(const AGit: TCheckCiGit; const ACommand: string): TCheckCiGit;
+function Failing(const AGit: TGitCall; const ACommand: string): TGitCall;
 begin
   Result :=
-    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
     begin
-      Result := AGit(ARoot, AArgs, AOutput) and (AArgs[0] <> ACommand);
+      Result := AGit(AFolder, AArgs);
       if AArgs[0] = ACommand then
       begin
-        AOutput := 'fatal: kaputt';
+        Result := TFakeGit.Ended(TGitCalls.cFatal, 'fatal: kaputt');
       end;
     end;
 end;
@@ -164,12 +165,12 @@ procedure TGeneratedFilesTests.ReportsErrors;
 var
   mResult: TGeneratedFilesResult;
 begin
-  mResult := TGeneratedFiles.Run('Ordner', '',
+  mResult := TGeneratedFiles.Run('Ordner', '', TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := '';
       Result := False;
-    end);
+    end));
   Assert.Contains(mResult.Error, 'Ordner');
   WriteTable('[kaputt');
   mResult := TGeneratedFiles.Run('Ordner', '', Git());
@@ -184,7 +185,7 @@ var
 begin
   for mCommand in ['diff', 'ls-files'] do
   begin
-    mResult := TGeneratedFiles.Run('Ordner', '', Failing(Git, mCommand));
+    mResult := TGeneratedFiles.Run('Ordner', '', Failing(Git(), mCommand));
     Assert.Contains(mResult.Error, mCommand);
     Assert.Contains(mResult.Error, 'fatal: kaputt');
     Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));

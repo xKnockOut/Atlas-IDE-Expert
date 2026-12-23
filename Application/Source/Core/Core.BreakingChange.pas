@@ -9,9 +9,10 @@
 /// allen Änderungen noch einmal und nimmt die bekannten Ergebnisse mit; sie zählen nicht als Läufe. Bleibt der
 /// Ausgangsstand rot, liegt die Ursache nicht unter den Änderungen (Umgebung, Daten).
 /// Der Bericht zeigt je Block seine geänderten Stellen; ein Formular oder eine Projektdatei ist ein Block mit mehreren.
-/// Gefunden ist eine kleinste Menge, nicht jede: Eine zweite, unabhängige Ursache kann bleiben. Hat eine Datei der
-/// Ursache auch eine andere Kodierung oder andere Zeilenenden, nennt der Bericht das, denn die Arbeitskopie nimmt
-/// beides nur mit allen Blöcken der Datei zurück.
+/// Gefunden ist eine kleinste Menge, nicht jede: Eine zweite, unabhängige Ursache kann bleiben. Eine andere Kodierung,
+/// ein anderes BOM und andere Zeilenenden sind ein eigener Block ihrer Datei, den der Bericht mit altem und neuem
+/// Format nennt. Lassen sie sich nicht für sich zurücknehmen (Core.BreakingChange.Format), nimmt die Arbeitskopie sie
+/// nur mit allen Blöcken der Datei zurück; der Bericht sagt dann, dass auch sie die Ursache sein können.
 /// Nur für Git; Dateien des Benutzers werden nie geschrieben, die Arbeitskopie verschwindet auch nach Abbruch und
 /// Fehler.</remarks>
 unit Core.BreakingChange;
@@ -22,7 +23,7 @@ uses
   System.SysUtils,
   Core.BreakingChange.Blocks,
   Core.BreakingChange.Search,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
 {$SCOPEDENUMS ON}
@@ -72,7 +73,7 @@ type
   /// <summary>Was die Suche von außen braucht.</summary>
   TBreakingChangeHost = record
     /// <summary>Zugang zu Git.</summary>
-    Git: TCheckCiGit;
+    Git: TGitCall;
     /// <summary>Neuer, noch nicht vorhandener Ordner für die Arbeitskopie.</summary>
     Worktree: TFunc<string>;
     /// <summary>Bau und Testlauf; nil: nur DryRun möglich.</summary>
@@ -118,8 +119,13 @@ type
     /// <summary>Als Ganzes geändert: Daten, Kodierung oder Zeilenenden (dann ohne Zeilen), neue oder gelöschte Datei
     /// (Zeilen nur auf einer Seite).</summary>
     Whole: Boolean;
-    /// <summary>In dieser Datei haben sich auch Kodierung, BOM oder Zeilenenden geändert.</summary>
+    /// <summary>Kodierung, BOM oder Zeilenenden haben sich geändert: Mit Whole ist das die Stelle selbst, ohne ließ
+    /// es sich nicht für sich prüfen und kann ebenfalls die Ursache sein.</summary>
     FormatChanged: Boolean;
+    /// <summary>Format im Ausgangsstand in der aktuellen Sprache; '', wenn die Stelle nicht das Format ist.</summary>
+    OldFormat: string;
+    /// <summary>Format jetzt; sonst wie OldFormat.</summary>
+    NewFormat: string;
   end;
 
   /// <summary>Ergebnis der Suche.</summary>
@@ -183,6 +189,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
+  Core.BreakingChange.Format,
   Core.BreakingChange.WorkingCopy,
   Core.SearchDuration,
   Core.TemporaryWorktree;
@@ -192,7 +199,8 @@ type
   /// <summary>Texte des Berichts.</summary>
   TBreakingChangeText = (Cause, DryRun, NoChanges, NotRed, NotBuildable, Flaky, BaseNotGreen, BaseNotBuildable,
     RunLimit, Cancelled, Narrowed, Unavailable, NoRepository, UnknownBase, CopyFailed, Runs, Step, Green, Red,
-    Unresolved, Duration, More, Whole, NewFile, DeletedFile, OtherCause, FormatChanged);
+    Unresolved, Duration, More, Whole, NewFile, DeletedFile, OtherCause, FormatChanged,
+    FormatBlock);
 {$SCOPEDENUMS OFF}
 
 const
@@ -237,7 +245,9 @@ const
     (De: 'Bleibt der Test nach dem Beheben rot, gibt es eine weitere, unabhängige Ursache; dann noch einmal suchen.';
     En: 'If the test stays red after fixing this, there is another, independent cause; search again then.'),
     (De: 'In %s haben sich auch Kodierung, BOM oder Zeilenenden geändert; auch das kann die Ursache sein.';
-    En: 'In %s the encoding, BOM or line endings have changed as well; that can also be the cause.'));
+    En: 'In %s the encoding, BOM or line endings have changed as well; that can also be the cause.'),
+    (De: 'Kodierung, BOM oder Zeilenenden geändert: %s → %s';
+    En: 'encoding, BOM or line endings changed: %s → %s'));
 
   /// <summary>Namen der Ausgänge in JSON.</summary>
   cStatusNames: array[TBreakingChangeStatus] of string = ('found', 'dryRun', 'noChanges', 'notRed', 'flaky',
@@ -314,7 +324,7 @@ type
     /// <summary>Sucht, bei zu enger Vorauswahl noch einmal unter allen Gruppen.</summary>
     procedure Search;
     /// <summary>Block AIndex als Stellen des Berichts: eine, bei einem Formular oder einer Projektdatei je geändertem
-    /// Abschnitt eine.</summary>
+    /// Abschnitt eine; das Format einer Datei mit seinen beiden Ständen.</summary>
     function PlacesOfBlock(AIndex: Integer): TArray<TBreakingChangePlace>;
     /// <summary>Nimmt die Kandidaten ACulprits als Ursache in den Bericht auf.</summary>
     procedure AddCause(const ACulprits: TArray<Integer>);
@@ -383,7 +393,7 @@ begin
   begin
     Exit(Fail(cTexts[TBreakingChangeText.NoRepository].Fmt([FRequest.Folder])));
   end;
-  Result := FHost.Git(FRoot, ['rev-parse', '--verify', FReport.Base + '^{commit}'], mOutput) or
+  Result := FHost.Git(FRoot, ['rev-parse', '--verify', FReport.Base + '^{commit}']).Ok(mOutput) or
     Fail(cTexts[TBreakingChangeText.UnknownBase].Fmt([FReport.Base, Trim(mOutput)]));
 end;
 
@@ -565,7 +575,7 @@ begin
   Result.FileName := AFile.Path;
   Result.Line := ABlock.NewStart + 1;
   // Eine neue bzw. gelöschte Datei: Zeilen zu ersetzen nimmt sie nicht zurück.
-  Result.Whole := AFile.Whole or (AFile.OldLines = nil) or (AFile.NewLines = nil);
+  Result.Whole := AFile.Whole or ABlock.IsFormat or (AFile.OldLines = nil) or (AFile.NewLines = nil);
   // Daten haben statt ihrer Zeilen eine leere: So bleibt erkennbar, ob die Datei neu, gelöscht oder geändert ist.
   if not AFile.Whole or (AFile.OldLines = nil) or (AFile.NewLines = nil) then
   begin
@@ -605,11 +615,13 @@ function TBreakingChangeRunner.PlacesOfBlock(AIndex: Integer): TArray<TBreakingC
 var
   mBlock: TBreakingChangeBlock;
   mFile: TBreakingChangeFile;
+  mFormats: TBreakingChangeFormats;
   mSections: TArray<TBreakingChangeBlock>;
   mSection: Integer;
 begin
   mBlock := FCopy.Blocks[AIndex];
   mFile := FCopy.Files[mBlock.FileIndex];
+  mFormats := FCopy.Formats[mBlock.FileIndex];
   mSections := [mBlock];
   if (mBlock.OldCount = Length(mFile.OldLines)) and (mBlock.NewCount = Length(mFile.NewLines)) then
   begin
@@ -620,7 +632,13 @@ begin
   for mSection := 0 to High(mSections) do
   begin
     Result[mSection] := PlaceOf(mFile, mSections[mSection]);
-    Result[mSection].FormatChanged := not Result[mSection].Whole and FCopy.FormatChanged(mBlock.FileIndex);
+    Result[mSection].FormatChanged := mBlock.IsFormat or (not Result[mSection].Whole and not mFile.OwnFormat and
+      mFormats.Changed);
+    if mBlock.IsFormat then
+    begin
+      Result[mSection].OldFormat := TBreakingChangeFormats.Text(mFormats.Old);
+      Result[mSection].NewFormat := TBreakingChangeFormats.Text(mFormats.New);
+    end;
   end;
 end;
 
@@ -771,8 +789,8 @@ begin
   end;
 end;
 
-/// <summary>Sätze, die zur Ursache in AReport gehören: Dateien, deren Kodierung sich auch geändert hat, und dass es
-/// eine zweite Ursache geben kann; nil ohne Ursache.</summary>
+/// <summary>Sätze, die zur Ursache in AReport gehören: Dateien, deren Format sich auch geändert hat, ohne dass es für
+/// sich zu prüfen war, und dass es eine zweite Ursache geben kann; nil ohne Ursache.</summary>
 function NotesOf(const AReport: TBreakingChangeReport): TArray<string>;
 var
   mPlace: TBreakingChangePlace;
@@ -782,7 +800,7 @@ begin
   mFiles := nil;
   for mPlace in AReport.Places do
   begin
-    if mPlace.FormatChanged and not MatchStr(mPlace.FileName, mFiles) then
+    if mPlace.FormatChanged and not mPlace.Whole and not MatchStr(mPlace.FileName, mFiles) then
     begin
       mFiles := mFiles + [mPlace.FileName];
     end;
@@ -828,7 +846,11 @@ end;
 /// <summary>Was mit der ganzen Datei von APlace geschah.</summary>
 function WholeText(const APlace: TBreakingChangePlace): string;
 begin
-  if (APlace.OldLines = nil) = (APlace.NewLines = nil) then
+  if APlace.NewFormat <> '' then
+  begin
+    Result := cTexts[TBreakingChangeText.FormatBlock].Fmt([APlace.OldFormat, APlace.NewFormat]);
+  end
+  else if (APlace.OldLines = nil) = (APlace.NewLines = nil) then
   begin
     Result := cTexts[TBreakingChangeText.Whole].Text;
   end
@@ -938,6 +960,8 @@ begin
       mItem.AddPair('wholeFile', TJSONBool.Create(True));
     end;
     TJsonBuild.AddFlag(mItem, 'formatChanged', mPlace.FormatChanged);
+    TJsonBuild.AddText(mItem, 'oldFormat', mPlace.OldFormat);
+    TJsonBuild.AddText(mItem, 'newFormat', mPlace.NewFormat);
   end;
 end;
 

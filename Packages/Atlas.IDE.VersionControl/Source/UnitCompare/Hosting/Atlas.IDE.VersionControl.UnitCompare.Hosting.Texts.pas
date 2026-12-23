@@ -15,9 +15,9 @@ type
     UnitRemoved, UnitWaiting, UnitLines, UnitUnreadable, UnitSame, UnitRenamed, CountChanged, CountMoved, CountAdded,
     CountRemoved, CountRenamed, CountNewUnitOne, CountNewUnits, CountRemovedUnitOne, CountRemovedUnits,
     CountWaitingOne, CountWaiting, LinesAddedOne, LinesAdded, LinesRemovedOne, LinesRemoved, EntryLines, EntryLine,
-    OldBroken, NewBroken, NoServer, NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyParts, EmptyMovedOne, EmptyMoved,
-    EmptyBranch, Loading, Comparing, NothingYet, NoUnit, NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded,
-    ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
+    OldBroken, NewBroken, NoServer, NoAnswer, NotPascal, TextsReading, TextsOutdated, TextsLost, EmptySame, EmptySpace,
+    EmptyParts, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing, NothingYet, NoUnit, NoVcs, NoBranchPoint,
+    ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasUnitCompareTexts = class
@@ -95,6 +95,9 @@ const
      'Der Atlas-Server läuft nicht. Atlas zeigt den Vergleich nach Zeilen.',
      'Der Atlas-Server hat nicht geantwortet. Atlas zeigt den Vergleich nach Zeilen.',
      'Die Datei ist kein Pascal-Quelltext. Atlas zeigt den Vergleich nach Zeilen.',
+     '%s · wird gelesen …',
+     'Die Unit ist seit dem Vergleich geändert. Atlas zeigt sie ganz nach Zeilen; „Aktualisieren“ vergleicht neu.',
+     'Der Text der Unit ließ sich nicht noch einmal lesen. „Aktualisieren“ vergleicht neu.',
      'Die Unit ist unverändert.',
      'An der Unit hat sich nur Leerraum geändert.',
      'An Klassen und Methoden hat sich nichts geändert.',
@@ -173,6 +176,9 @@ const
      'The Atlas server is not running. Atlas shows the comparison by lines.',
      'The Atlas server did not answer. Atlas shows the comparison by lines.',
      'The file is not Pascal source code. Atlas shows the comparison by lines.',
+     '%s · reading …',
+     'The unit has changed since the comparison. Atlas shows all of it by lines; “Refresh” compares again.',
+     'The text of the unit could not be read again. “Refresh” compares again.',
      'The unit is unchanged.',
      'Only whitespace has changed in the unit.',
      'Nothing has changed in classes and methods.',

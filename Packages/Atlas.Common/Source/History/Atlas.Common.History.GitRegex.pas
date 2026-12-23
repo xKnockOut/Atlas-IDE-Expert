@@ -13,26 +13,43 @@
 ///
 /// Was keine Entsprechung hat (Vorausschau, benannte Gruppen, \p, \x, Schalter wie (?i), besitzergreifende Mengen),
 /// lehnt TryTranslate mit der Stelle ab. Das Ergebnis passt mindestens auf jede Zeile, auf die der Ausdruck passt; git
-/// wählt damit nur aus, gezählt wird mit dem ursprünglichen Ausdruck.</remarks>
+/// wählt damit nur aus, gezählt wird mit dem ursprünglichen Ausdruck.
+///
+/// Mit TryTranslateBytes und EscapeBytes passt das Muster auch auf Text in ANSI, wenn git einzelne Bytes vergleicht
+/// (LC_ALL=C): Ein Zeichen außerhalb von ASCII ist dort ein Byte in ANSI und zwei bis vier in UTF-8. Dafür steht
+/// cAnyBytes, auch in Klassen, Bereichen und beim Punkt; Wortgrenzen fallen weg, weil git an einem Umlaut keine
+/// sieht. So passt das Muster auf mehr Zeilen, als gemeint sind.</remarks>
 unit Atlas.Common.History.GitRegex;
 
 interface
 
 type
   TGitRegex = class
+  public const
+    /// <summary>Ein Zeichen außerhalb von ASCII, gleich in welcher Kodierung: ein bis vier Bytes, für git mit
+    /// LC_ALL=C.</summary>
+    cAnyBytes = '[^[:cntrl:] -~]{1,4}';
   public
     /// <summary>AText als wörtliches Muster in POSIX-ERE.</summary>
     class function Escape(const AText: string): string; static;
+    /// <summary>Wie Escape; jedes Zeichen außerhalb von ASCII passt in jeder Kodierung.</summary>
+    class function EscapeBytes(const AText: string): string; static;
+    /// <summary>Enthält AText ein Zeichen außerhalb von ASCII, das je nach Kodierung andere Bytes hat?</summary>
+    class function HasNonAscii(const AText: string): Boolean; static;
     /// <summary>APattern (PCRE, gültig) als Muster AGitPattern für git. False, wenn git etwas daraus nicht kennt;
     /// ARejected nennt es dann, z. B. "(?=".</summary>
     class function TryTranslate(const APattern: string; out AGitPattern, ARejected: string): Boolean; static;
+    /// <summary>Wie TryTranslate; das Muster passt auch auf Text in ANSI, wenn git einzelne Bytes vergleicht.
+    /// </summary>
+    class function TryTranslateBytes(const APattern: string; out AGitPattern: string): Boolean; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.Encoding;
 
 const
   /// <summary>Zeichen, die in POSIX-ERE eine Bedeutung haben.</summary>
@@ -45,6 +62,10 @@ const
 type
   /// <summary>Inhalt einer Zeichenklasse, getrennt nach Zeichen, deren Platz in POSIX festliegt.</summary>
   TBracketContent = record
+    /// <summary>Zeichen außerhalb von ASCII kommen nicht in Body, sondern setzen HasWide.</summary>
+    Bytes: Boolean;
+    /// <summary>Auch Zeichen außerhalb von ASCII gehören dazu bzw. sind ausgenommen (Negated).</summary>
+    HasWide: Boolean;
     Body: string;
     Negated: Boolean;
     HasClose: Boolean;
@@ -55,6 +76,8 @@ type
     procedure Add(AChar: Char);
     /// <summary>Nimmt eine Menge oder einen Bereich auf („0-9“, „[:space:]“).</summary>
     procedure AddSet(const ASet: string);
+    /// <summary>Nimmt den Bereich AFirst bis ALast auf.</summary>
+    procedure AddRange(AFirst, ALast: Char);
     /// <summary>Klasse in POSIX: "]" vorn, "[", "^" und "-" hinten; '' ohne Inhalt.</summary>
     function Text: string;
   end;
@@ -70,14 +93,21 @@ type
     FGroups: TArray<Integer>;
     /// <summary>Gruppen im Muster für git, auch die aus „(?:“.</summary>
     FOpened: Integer;
+    /// <summary>Zeichen außerhalb von ASCII passen in jeder Kodierung (cAnyBytes).</summary>
+    FBytes: Boolean;
     /// <summary>Zeichen AOffset hinter der aktuellen Stelle; #0 hinter dem Ende.</summary>
     function Ahead(AOffset: Integer): Char;
     /// <summary>Hält die nächsten ALength Zeichen als unbekannt fest; die Übersetzung endet.</summary>
     procedure Reject(ALength: Integer);
     procedure Literal(AChar: Char);
+    /// <summary>Menge ASet, die auch alle Zeichen außerhalb von ASCII enthält; AAnyByte: ASet passt schon auf jedes
+    /// ihrer Bytes. ANext: Abstand zum nächsten Zeichen im Muster.</summary>
+    procedure WideSet(const ASet: string; AAnyByte: Boolean; ANext: Integer);
     /// <summary>Zeichen bzw. Menge hinter einem Rückstrich.</summary>
     procedure TakeEscape;
     procedure TakeReference;
+    /// <summary>\b oder \B.</summary>
+    procedure TakeBoundary;
     procedure TakeGroup;
     /// <summary>„{“: Menge oder Zeichen.</summary>
     procedure TakeBrace;
@@ -93,7 +123,8 @@ type
     function TakeRange(AFirst: Char; var AContent: TBracketContent): Boolean;
     procedure Step;
   public
-    constructor Create(const APattern: string);
+    /// <summary>Übersetzung von APattern; ABytes: Zeichen außerhalb von ASCII passen in jeder Kodierung.</summary>
+    constructor Create(const APattern: string; ABytes: Boolean);
     destructor Destroy; override;
     /// <summary>Übersetzt das ganze Muster; False mit der Stelle in ARejected.</summary>
     function Run(out AGitPattern, ARejected: string): Boolean;
@@ -113,13 +144,39 @@ begin
     '-':
       HasHyphen := True;
   else
-    Body := Body + AChar;
+    if Bytes and TGitRegex.HasNonAscii(AChar) then
+    begin
+      HasWide := True;
+    end
+    else
+    begin
+      Body := Body + AChar;
+    end;
   end;
 end;
 
 procedure TBracketContent.AddSet(const ASet: string);
 begin
   Body := Body + ASet;
+  // „[:alpha:]“ und \w: Ob Umlaute dazugehören, entscheidet erst die Zählung.
+  HasWide := HasWide or (Bytes and ContainsStr(ASet, '[:'));
+end;
+
+procedure TBracketContent.AddRange(AFirst, ALast: Char);
+const
+  /// <summary>Letztes druckbares Zeichen von ASCII.</summary>
+  cLastAscii = '~';
+begin
+  if not Bytes or not TGitRegex.HasNonAscii(ALast) then
+  begin
+    Body := Body + AFirst + '-' + ALast;
+    Exit;
+  end;
+  HasWide := True;
+  if not TGitRegex.HasNonAscii(AFirst) then
+  begin
+    Body := Body + AFirst + '-' + cLastAscii;
+  end;
 end;
 
 function TBracketContent.Text: string;
@@ -139,10 +196,11 @@ end;
 
 { TPatternTranslator }
 
-constructor TPatternTranslator.Create(const APattern: string);
+constructor TPatternTranslator.Create(const APattern: string; ABytes: Boolean);
 begin
   inherited Create;
   FPattern := APattern;
+  FBytes := ABytes;
   FPos := 1;
   FGit := TStringBuilder.Create;
 end;
@@ -169,11 +227,33 @@ end;
 
 procedure TPatternTranslator.Literal(AChar: Char);
 begin
+  if FBytes and TGitRegex.HasNonAscii(AChar) then
+  begin
+    WideSet('', False, 0);
+    Exit;
+  end;
   if Pos(AChar, cPosixSpecial) > 0 then
   begin
     FGit.Append('\');
   end;
   FGit.Append(AChar);
+end;
+
+procedure TPatternTranslator.WideSet(const ASet: string; AAnyByte: Boolean; ANext: Integer);
+begin
+  // „.*“ läuft auch ohne die Bytes eines Zeichens zusammenzuhalten darüber und kostet git viel weniger Zeit.
+  if not FBytes or (AAnyByte and CharInSet(Ahead(ANext), ['*', '+'])) then
+  begin
+    FGit.Append(ASet);
+    Exit;
+  end;
+  FGit.Append('(');
+  Inc(FOpened);
+  if ASet <> '' then
+  begin
+    FGit.Append(ASet).Append('|');
+  end;
+  FGit.Append(TGitRegex.cAnyBytes).Append(')');
 end;
 
 procedure TPatternTranslator.TakeReference;
@@ -195,6 +275,23 @@ begin
   FPos := mEnd;
 end;
 
+/// <summary>Steuerzeichen, für das \t, \r, \f, \e oder \a steht; AChar ist der Buchstabe.</summary>
+function ControlChar(AChar: Char): Char;
+begin
+  case AChar of
+    't':
+      Result := #9;
+    'r':
+      Result := #13;
+    'f':
+      Result := #12;
+    'e':
+      Result := #27;
+  else
+    Result := #7;
+  end;
+end;
+
 procedure TPatternTranslator.TakeEscape;
 var
   mChar: Char;
@@ -204,23 +301,21 @@ begin
     'd':
       FGit.Append('[0-9]');
     'D':
-      FGit.Append('[^0-9]');
+      WideSet('[^0-9]', True, 2);
     'h':
       FGit.Append('[ '#9']');
     'H':
-      FGit.Append('[^ '#9']');
-    'w', 'W', 's', 'S', 'b', 'B':
-      FGit.Append('\').Append(mChar);
-    't':
-      FGit.Append(#9);
-    'r':
-      FGit.Append(#13);
-    'f':
-      FGit.Append(#12);
-    'e':
-      FGit.Append(#27);
-    'a':
-      FGit.Append(#7);
+      WideSet('[^ '#9']', True, 2);
+    'w':
+      WideSet('\w', False, 2);
+    'W', 'S':
+      WideSet('\' + mChar, True, 2);
+    'b', 'B':
+      TakeBoundary;
+    's':
+      FGit.Append('\s');
+    't', 'r', 'f', 'e', 'a':
+      FGit.Append(ControlChar(mChar));
     'A':
       FGit.Append('^');
     'z', 'Z':
@@ -240,6 +335,20 @@ begin
     Literal(mChar);
   end;
   Inc(FPos, 2);
+end;
+
+procedure TPatternTranslator.TakeBoundary;
+begin
+  if FBytes then
+  begin
+    // Leere Gruppe statt gar nichts: Dahinter oder daneben („\b|x“) braucht git einen Ausdruck.
+    FGit.Append('()');
+    Inc(FOpened);
+  end
+  else
+  begin
+    FGit.Append('\').Append(Ahead(1));
+  end;
 end;
 
 procedure TPatternTranslator.TakeGroup;
@@ -387,7 +496,7 @@ begin
     FRejected := Copy(FPattern, mStart, FPos - mStart);
     Exit;
   end;
-  AContent.AddSet(AFirst + '-' + mLast);
+  AContent.AddRange(AFirst, mLast);
 end;
 
 procedure TPatternTranslator.TakeBracket;
@@ -400,6 +509,7 @@ var
 begin
   mStart := FPos;
   mContent := Default(TBracketContent);
+  mContent.Bytes := FBytes;
   mContent.Negated := Ahead(1) = '^';
   Inc(FPos, 1 + Ord(mContent.Negated));
   mFirst := True;
@@ -422,12 +532,24 @@ begin
     end;
   end;
   Inc(FPos);
-  if (FRejected = '') and (mContent.Text = '') and not mContent.Negated then
+  if (FRejected = '') and (mContent.Text = '') and not mContent.Negated and not mContent.HasWide then
   begin
     // Nur „\n“: Eine Zeile enthält kein Zeilenende.
     FRejected := Copy(FPattern, mStart, FPos - mStart);
   end;
-  FGit.Append(IfThen(mContent.Text = '', '.', mContent.Text));
+  mSet := mContent.Text;
+  if mContent.Negated then
+  begin
+    WideSet(IfThen(mSet = '', '.', mSet), True, 0);
+  end
+  else if mContent.HasWide then
+  begin
+    WideSet(mSet, False, 0);
+  end
+  else
+  begin
+    FGit.Append(mSet);
+  end;
 end;
 
 procedure TPatternTranslator.Step;
@@ -455,13 +577,18 @@ begin
         FGit.Append(cLineEnd);
         Inc(FPos);
       end;
-    '}', ']':
+    '^', '|', ')':
       begin
-        Literal(mChar);
+        FGit.Append(mChar);
+        Inc(FPos);
+      end;
+    '.':
+      begin
+        WideSet('.', True, 1);
         Inc(FPos);
       end;
   else
-    FGit.Append(mChar);
+    Literal(mChar);
     Inc(FPos);
   end;
 end;
@@ -479,7 +606,8 @@ end;
 
 { TGitRegex }
 
-class function TGitRegex.Escape(const AText: string): string;
+/// <summary>AText als wörtliches Muster; mit ABytes steht für jedes Zeichen außerhalb von ASCII cAnyBytes.</summary>
+function Escaped(const AText: string; ABytes: Boolean): string;
 var
   mBuilder: TStringBuilder;
   mChar: Char;
@@ -488,6 +616,11 @@ begin
   try
     for mChar in AText do
     begin
+      if ABytes and TGitRegex.HasNonAscii(mChar) then
+      begin
+        mBuilder.Append(TGitRegex.cAnyBytes);
+        Continue;
+      end;
       if Pos(mChar, cPosixSpecial) > 0 then
       begin
         mBuilder.Append('\');
@@ -500,16 +633,50 @@ begin
   end;
 end;
 
-class function TGitRegex.TryTranslate(const APattern: string; out AGitPattern, ARejected: string): Boolean;
+class function TGitRegex.Escape(const AText: string): string;
+begin
+  Result := Escaped(AText, False);
+end;
+
+class function TGitRegex.HasNonAscii(const AText: string): Boolean;
+var
+  mChar: Char;
+begin
+  Result := False;
+  for mChar in AText do
+  begin
+    Result := Result or (Ord(mChar) >= TTextEncodingProbe.cFirstNonAscii);
+  end;
+end;
+
+class function TGitRegex.EscapeBytes(const AText: string): string;
+begin
+  Result := Escaped(AText, True);
+end;
+
+/// <summary>Übersetzt APattern; ABytes wie im Konstruktor des Übersetzers.</summary>
+function Translated(const APattern: string; ABytes: Boolean; out AGitPattern, ARejected: string): Boolean;
 var
   mTranslator: TPatternTranslator;
 begin
-  mTranslator := TPatternTranslator.Create(APattern);
+  mTranslator := TPatternTranslator.Create(APattern, ABytes);
   try
     Result := mTranslator.Run(AGitPattern, ARejected);
   finally
     mTranslator.Free;
   end;
+end;
+
+class function TGitRegex.TryTranslate(const APattern: string; out AGitPattern, ARejected: string): Boolean;
+begin
+  Result := Translated(APattern, False, AGitPattern, ARejected);
+end;
+
+class function TGitRegex.TryTranslateBytes(const APattern: string; out AGitPattern: string): Boolean;
+var
+  mRejected: string;
+begin
+  Result := Translated(APattern, True, AGitPattern, mRejected);
 end;
 
 end.

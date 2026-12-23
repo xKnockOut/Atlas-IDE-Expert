@@ -74,6 +74,13 @@ type
     /// <summary>Als Ganzes geändert: neue oder gelöschte Datei (Zeilen nur auf einer Seite), sonst Daten, Kodierung
     /// oder Zeilenenden (ohne Zeilen).</summary>
     WholeFile: Boolean;
+    /// <summary>Kodierung, BOM und Zeilenenden im Ausgangsstand, wenn sie die verursachende Änderung sind (WholeFile
+    /// ist dann auch gesetzt); sonst ''.</summary>
+    OldFormat: string;
+    /// <summary>Kodierung, BOM und Zeilenenden im jetzigen Stand; sonst wie OldFormat.</summary>
+    NewFormat: string;
+    /// <summary>Sind Kodierung, BOM oder Zeilenenden die Änderung, nicht der Text?</summary>
+    function IsFormat: Boolean;
   end;
 
   /// <summary>Gelesene Antwort.</summary>
@@ -140,6 +147,13 @@ begin
   begin
     Result := Copy(AId, 1, cShortLength);
   end;
+end;
+
+{ TAtlasBreakingBlock }
+
+function TAtlasBreakingBlock.IsFormat: Boolean;
+begin
+  Result := NewFormat <> '';
 end;
 
 /// <summary>Ausgang zum Namen AName der Antwort.</summary>
@@ -223,6 +237,8 @@ begin
     mBlock.OldLines := TJsonRead.Strings(mItem, 'old');
     mBlock.NewLines := TJsonRead.Strings(mItem, 'new');
     mBlock.WholeFile := TJsonRead.Flag(mItem, 'wholeFile');
+    mBlock.OldFormat := TJsonRead.Text(mItem, 'oldFormat');
+    mBlock.NewFormat := TJsonRead.Text(mItem, 'newFormat');
     Result := Result + [mBlock];
   end;
 end;

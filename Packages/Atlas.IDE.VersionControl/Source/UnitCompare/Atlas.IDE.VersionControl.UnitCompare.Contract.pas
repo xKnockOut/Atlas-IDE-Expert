@@ -4,7 +4,8 @@
 /// Eine Unit steht mit beiden Ständen im Speicher. Was sich nach Klassen und Methoden geändert hat, rechnet der Server
 /// (atlas.server.compareUnits mit "tree"); Baum, Zählung und Zeilenvergleich entstehen daraus im Plugin
 /// (IAtlasUnitComparePlan). Woher die Stände kommen, sagt TAtlasCompareQuery; gelesen werden sie über die
-/// Versionsverwaltung (IAtlasUnitCompareStands), Git und SVN gleich.</remarks>
+/// Versionsverwaltung (IAtlasUnitCompareStands), Git und SVN gleich. Beim Branch hält der Ablauf nur die Texte der
+/// gewählten Unit (Release); für eine andere liest er sie neu (WithTexts).</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Contract;
 
 interface
@@ -27,6 +28,10 @@ type
   /// <summary>Wie weit der Vergleich einer Unit ist. ByLines: Ein Stand lässt sich nicht zerlegen, oder der Server
   /// fehlt; dann gilt der Zeilenvergleich. Unreadable: Ein Stand ließ sich nicht lesen.</summary>
   TAtlasCompareProgress = (Waiting, Ready, ByLines, Unreadable);
+  /// <summary>Ob eine verglichene Unit ihre Texte noch hat. Released: freigegeben, sie lassen sich neu lesen.
+  /// Outdated: neu gelesen, aber der neue Stand ist seit dem Vergleich ein anderer; Zeilen aus Entries passen nicht
+  /// dazu. Lost: Sie ließen sich nicht noch einmal lesen.</summary>
+  TAtlasCompareTexts = (Present, Released, Outdated, Lost);
   /// <summary>Warum es nur den Zeilenvergleich gibt.</summary>
   TAtlasCompareReason = (None, OldBroken, NewBroken, NoServer, NoAnswer, NotPascal);
   /// <summary>Welche Stände verglichen werden. LastCommit: eine Unit, Git HEAD bzw. SVN BASE gegen die Arbeitskopie.
@@ -83,8 +88,14 @@ type
     Outcome: TAtlasVcsOutcome;
     /// <summary>Zeile des ersten Syntaxfehlers ab 1 bei OldBroken und NewBroken.</summary>
     BrokenLine: Integer;
+    /// <summary>Beide Stände; leer, wenn Texts Released oder Lost ist.</summary>
     OldText: string;
     NewText: string;
+    Texts: TAtlasCompareTexts;
+    /// <summary>Ohne Texte: Kennung des verglichenen neuen Standes und die Zeile (0-basiert) seiner ersten Änderung.
+    /// </summary>
+    Fingerprint: Int64;
+    FirstChange: Integer;
     Entries: TArray<TAtlasCompareEntry>;
     /// <summary>Neue und entfallene Zeilen bei ByLines.</summary>
     LinesAdded: Integer;
@@ -188,19 +199,26 @@ type
     function Read(const AUnit: TAtlasCompareUnit; const AJson: string): TAtlasCompareUnit;
     /// <summary>AUnit, für die nur der Zeilenvergleich gilt.</summary>
     function ByLines(const AUnit: TAtlasCompareUnit; AReason: TAtlasCompareReason): TAtlasCompareUnit;
+    /// <summary>Verglichene Unit AUnit ohne ihre Texte; WithTexts gibt sie ihr wieder.</summary>
+    function Release(const AUnit: TAtlasCompareUnit): TAtlasCompareUnit;
+    /// <summary>AUnit mit den Texten aus ARead, der neu gelesenen Unit. Outdated, wenn der neue Stand nicht mehr der
+    /// verglichene ist; Zeilenenden und Leerzeilen am Schluss zählen nicht, weil sie im Editor andere sind als auf der
+    /// Platte.</summary>
+    function WithTexts(const AUnit, ARead: TAtlasCompareUnit): TAtlasCompareUnit;
     /// <summary>Zeilen des Baums von oben nach unten. ATree: Units als oberste Ebene (Branch); sonst steht nur die
     /// erste ohne eigene Zeile da.</summary>
     function Rows(const AUnits: TArray<TAtlasCompareUnit>; ATree: Boolean;
       const AFilter: TAtlasCompareFilter): TArray<TAtlasCompareRow>;
     /// <summary>Zählung über AUnits.</summary>
     function Totals(const AUnits: TArray<TAtlasCompareUnit>): TAtlasCompareTotals;
-    /// <summary>Zeilenvergleich der Einträge AEntries von AUnit; leer: die ganze Unit, um Änderungen herum.</summary>
+    /// <summary>Zeilenvergleich der Einträge AEntries von AUnit; leer oder Outdated: die ganze Unit, um Änderungen
+    /// herum. Nichts ohne Texte.</summary>
     function Lines(const AUnit: TAtlasCompareUnit; const AEntries: TArray<Integer>): TArray<TAtlasCompareLine>;
     /// <summary>Zeile (0-basiert) im neuen Stand, an der der Editor aufgehen soll; -1, wenn es dort nichts gibt.
     /// </summary>
     function PlaceOf(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): Integer;
     /// <summary>Zeile (0-basiert) in AEditorText, die der Zeile ALine im verglichenen neuen Stand von AUnit entspricht;
-    /// ist sie seitdem geändert, der Anfang der Änderung. Ohne AEditorText ALine.</summary>
+    /// ist sie seitdem geändert, der Anfang der Änderung. Ohne AEditorText oder Texte in AUnit ALine.</summary>
     function PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string; ALine: Integer): Integer;
   end;
 

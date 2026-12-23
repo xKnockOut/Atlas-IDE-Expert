@@ -3,6 +3,7 @@
 /// - CompareActive und Compare zeigen das andockbare Fenster und beginnen einen Vergleich; ShowWindow zeigt den
 ///   letzten. Den Ablauf darin führt Hosting.Session; hier hängt er nur am Fenster der IDE.
 /// - Hat der Desktop der IDE das Fenster wiederhergestellt, wird es gefüllt, sobald der Aufbau durch ist.
+/// - Wartet der Ablauf darauf, dass das Fenster wieder zu sehen ist, fragt ein Timer nach; sonst steht er.
 /// - vcs.structuredDiff aus hält den laufenden Vergleich an und versteckt das Fenster, und es gibt keinen Befehl.
 /// Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall erreicht nichts mehr das Fenster. Nur im
 /// Hauptthread.</remarks>
@@ -11,6 +12,7 @@ unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow;
 interface
 
 uses
+  Vcl.ExtCtrls,
   Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session;
@@ -21,6 +23,10 @@ type
   private class var
     FSession: IAtlasUnitCompareSession;
     FDock: TAtlasFrameDock;
+    /// <summary>Läuft, solange der Ablauf auf das Fenster wartet.</summary>
+    FWaiting: TTimer;
+    /// <summary>Weiter, wenn das Fenster wieder zu sehen ist.</summary>
+    class procedure WaitingTick(Sender: TObject);
     /// <summary>Zeigt das Fenster; False, wenn die Funktion aus ist oder die IDE keins liefert.</summary>
     class function Reveal: Boolean; static;
   public
@@ -60,6 +66,8 @@ uses
 const
   /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
   cIdentifier = 'AtlasUnitCompare';
+  /// <summary>So oft fragt der Timer nach dem Fenster (ms).</summary>
+  cWaitingMs = 500;
 
 /// <summary>Füllt ein Fenster, das die IDE mit ihrem Desktop wieder gezeigt hat.</summary>
 procedure FillRestored;
@@ -95,6 +103,20 @@ begin
     begin
       Result := CurrentFrame;
     end;
+  mServices.Visible :=
+    function: Boolean
+    begin
+      Result := (FDock <> nil) and FDock.Visible;
+    end;
+  mServices.Waiting :=
+    procedure(AWaiting: Boolean)
+    begin
+      FWaiting.Enabled := AWaiting;
+    end;
+  FWaiting := TTimer.Create(nil);
+  FWaiting.Enabled := False;
+  FWaiting.Interval := cWaitingMs;
+  FWaiting.OnTimer := WaitingTick;
   FSession := TAtlasUnitCompareSession.Create(mServices, TAtlasSettings.Current.VcsStructuredDiffHideMoved);
   FDock := TAtlasFrameDock.Create(cIdentifier,
     function: string
@@ -111,8 +133,19 @@ end;
 
 class procedure TAtlasIdeUnitCompare.Uninstall;
 begin
+  // Zuerst der Timer: Er ruft den Ablauf.
+  FreeAndNil(FWaiting);
   TAtlasDockFlow.Release(FSession, FDock);
   FSession := nil;
+end;
+
+class procedure TAtlasIdeUnitCompare.WaitingTick(Sender: TObject);
+begin
+  TAtlasGuard.Run(TAtlasFeature.UnitCompare,
+    procedure
+    begin
+      FSession.ResumeWhenVisible;
+    end);
 end;
 
 class function TAtlasIdeUnitCompare.Reveal: Boolean;

@@ -34,11 +34,14 @@ type
     /// <summary>Zeilen ab 0, samt Kommentaren darüber.</summary>
     FirstLine: Integer;
     LastLine: Integer;
-    /// <summary>Anfang im Quelltext ab 0, für die Reihenfolge.</summary>
+    /// <summary>Anfang im Quelltext ab 0, für die Reihenfolge, und Ende dahinter.</summary>
     Offset: Integer;
+    EndOffset: Integer;
     /// <summary>Text für den Vergleich (TStructuredParts.Normalize); in Rümpfen ohne den Typ vor dem Namen, in losen
     /// Blöcken nur die Token, die zählen.</summary>
     Text: string;
+    /// <summary>Abstand in Text hinter dem Namen einer Routine, einer Konstante oder eines Felds; sonst 0.</summary>
+    NameEnd: Integer;
   end;
 
   /// <summary>Teil einer Unit.</summary>
@@ -69,6 +72,16 @@ type
     Pieces: TArray<TStructuredPiece>;
     /// <summary>Text aller Stücke.</summary>
     function Text: string;
+    /// <summary>Text hinter dem Namen, bei einer Routine der ihres Rumpfs, wenn sie einen hat, bei einem Typ der ganze
+    /// samt Mitgliedern: In verschiedenen Klassen und Units (TKasse.Lesen, TBon.Lesen) ist er gleich, wenn der Teil es
+    /// ist.</summary>
+    function AfterName: string;
+    /// <summary>Erster Name, den der Teil deklariert, klein, ohne Typ davor und ohne Parameter.</summary>
+    function DeclaredName: string;
+    /// <summary>Anzeigename mit Typ davor (TFoo.Bar(Integer)); beim Rest leer.</summary>
+    function FullName: string;
+    /// <summary>Hat der Teil nichts zu zeigen (ein Rest ohne lose Zeilen)?</summary>
+    function IsEmpty: Boolean;
     /// <summary>Schlüssel in der ganzen Unit, wenn der Typ davor AOwnerKey heißt.</summary>
     function KeyIn(const AOwnerKey: string): string;
     /// <summary>Hat der Teil ein Stück der Art ABody (Rumpf bzw. Deklaration)? AIndex: das erste davon, -1
@@ -184,10 +197,11 @@ type
     function ReadTypeParams(var AToken: Integer; out AKey: string): string;
     function ReadName(AToken: Integer): TPartName;
     function NewPart(AKind: TStructuredPartKind; const AScope: TPartScope; const AName, AKey: string): Integer;
-    /// <summary>Gibt die Token AFirst bis ALast dem Teil APart und hängt sie als Stück mit dem Text AText an.</summary>
-    procedure Claim(APart, AFirst, ALast: Integer; ABody: Boolean; const AText: string);
-    /// <summary>Wie Claim mit dem Quelltext der Token als Text.</summary>
-    procedure ClaimSource(APart, AFirst, ALast: Integer);
+    /// <summary>Gibt die Token AFirst bis ALast dem Teil APart und hängt sie als Stück mit dem Text AText an, in dem
+    /// der Name vor ANameEnd steht (0 ohne).</summary>
+    procedure Claim(APart, AFirst, ALast: Integer; ABody: Boolean; const AText: string; ANameEnd: Integer = 0);
+    /// <summary>Wie Claim mit dem Quelltext der Token als Text; AName: Token des Namens, cFree ohne.</summary>
+    procedure ClaimSource(APart, AFirst, ALast: Integer; AName: Integer = cFree);
     function SourceOf(AFirst, ALast: Integer): string;
     procedure ScanChildren(ANode: TSyntaxNode; const AScope: TPartScope);
     procedure ScanChild(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
@@ -233,6 +247,49 @@ begin
     Result := Result + cLine + mPiece.Text;
   end;
   Result := Result.Substring(1);
+end;
+
+function TStructuredPart.AfterName: string;
+var
+  mPiece: Integer;
+begin
+  if Kind = TStructuredPartKind.TypeDecl then
+  begin
+    Exit(TStructuredParts.Normalize(Content.Substring(Length(ShortName))));
+  end;
+  if not FindPiece(True, mPiece) then
+  begin
+    mPiece := 0;
+  end;
+  Result := '';
+  if not IsEmpty then
+  begin
+    Result := Pieces[mPiece].Text.Substring(Pieces[mPiece].NameEnd);
+  end;
+end;
+
+function TStructuredPart.DeclaredName: string;
+begin
+  Result := Key.Split(['#'])[0];
+  if ShortName <> '' then
+  begin
+    Result := ShortName.Split(['`'])[0];
+  end;
+end;
+
+function TStructuredPart.FullName: string;
+begin
+  Result := Owner;
+  if (Owner <> '') and (Name <> '') then
+  begin
+    Result := Result + '.';
+  end;
+  Result := Result + Name;
+end;
+
+function TStructuredPart.IsEmpty: Boolean;
+begin
+  Result := Length(Pieces) = 0;
 end;
 
 function TStructuredPart.KeyIn(const AOwnerKey: string): string;
@@ -450,7 +507,7 @@ begin
   FByKey.Add(mPart.KeyIn(AScope.OwnerKey), Result);
 end;
 
-procedure TPartScanner.Claim(APart, AFirst, ALast: Integer; ABody: Boolean; const AText: string);
+procedure TPartScanner.Claim(APart, AFirst, ALast: Integer; ABody: Boolean; const AText: string; ANameEnd: Integer);
 var
   mPart: TStructuredPart;
   mPiece: TStructuredPiece;
@@ -465,7 +522,9 @@ begin
   mPiece.FirstLine := FTokens[AFirst].StartPos.Line;
   mPiece.LastLine := FTokens[ALast].EndPos.Line;
   mPiece.Offset := FTokens[AFirst].Offset;
+  mPiece.EndOffset := FTokens[ALast].Offset + Length(FTokens[ALast].Text);
   mPiece.Text := AText;
+  mPiece.NameEnd := ANameEnd;
   mPart := FParts[APart];
   if (mPart.Pieces = nil) and (mPart.LastLine = 0) then
   begin
@@ -476,9 +535,16 @@ begin
   FParts[APart] := mPart;
 end;
 
-procedure TPartScanner.ClaimSource(APart, AFirst, ALast: Integer);
+procedure TPartScanner.ClaimSource(APart, AFirst, ALast, AName: Integer);
+var
+  mNameEnd: Integer;
 begin
-  Claim(APart, AFirst, ALast, False, TStructuredParts.Normalize(SourceOf(AFirst, ALast)));
+  mNameEnd := 0;
+  if AName <> cFree then
+  begin
+    mNameEnd := Length(TStructuredParts.Normalize(SourceOf(AFirst, AName)));
+  end;
+  Claim(APart, AFirst, ALast, False, TStructuredParts.Normalize(SourceOf(AFirst, ALast)), mNameEnd);
 end;
 
 procedure TPartScanner.ScanChildren(ANode: TSyntaxNode; const AScope: TPartScope);
@@ -598,7 +664,7 @@ begin
   end;
   // Schlüssel ist der erste Name: „FA: Integer“ und „FA, FB: Integer“ sind dasselbe Feld, geändert.
   ClaimSource(NewPart(AKind, AScope, mName, mName.Split([','])[0].ToLower), Leading(AStart),
-    Trailing(LastToken(ANode)));
+    Trailing(LastToken(ANode)), FirstToken(ANode));
 end;
 
 function TPartScanner.HeadingEnd(ADecl, AType: TSyntaxNode): Integer;
@@ -807,7 +873,8 @@ begin
   FParts[mIndex] := mPart;
   mFirst := Leading(AStart, mClass);
   mLast := Trailing(LastToken(ANode));
-  Claim(mIndex, mFirst, mLast, mBody, BodyText(mFirst, mLast, mName));
+  Claim(mIndex, mFirst, mLast, mBody, BodyText(mFirst, mLast, mName),
+    Length(BodyText(mFirst, mName.LastToken, mName)));
 end;
 
 procedure TPartScanner.AddSection(ANode: TSyntaxNode);

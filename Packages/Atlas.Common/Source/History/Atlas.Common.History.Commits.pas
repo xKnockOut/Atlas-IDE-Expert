@@ -50,7 +50,8 @@ implementation
 uses
   System.StrUtils,
   System.DateUtils,
-  System.Character;
+  System.Character,
+  Atlas.Common.History.DiffReader;
 
 class function TSymbolCommits.PatchOptions: TArray<string>;
 begin
@@ -213,51 +214,35 @@ end;
 
 class function TSymbolCommits.PatchPath(const APatch: TArray<string>): string;
 var
+  mReader: TDiffReader;
   mLine: string;
 begin
   Result := '';
+  mReader := Default(TDiffReader);
   for mLine in APatch do
   begin
-    if StartsStr('+++ b/', mLine) then
+    if (mReader.Read(mLine) = TDiffLineKind.NewName) and (mReader.NewPath <> '') then
     begin
-      Exit(TrimRight(Copy(mLine, 7, MaxInt)));
+      Exit(mReader.NewPath);
     end;
   end;
 end;
 
-/// <summary>Kopf eines Abschnitts, der im Stand davor keine Zeile hatte: "@@ -0,0 +4,12 @@" oder "@@ -57,0 +58,17 @@".
-/// </summary>
-function IsEmptyHunk(const ALine: string): Boolean;
-var
-  mPos: Integer;
-begin
-  Result := False;
-  if not StartsStr('@@ -', ALine) then
-  begin
-    Exit;
-  end;
-  mPos := 5;
-  while (mPos <= Length(ALine)) and IsDigit(ALine[mPos]) do
-  begin
-    Inc(mPos);
-  end;
-  Result := (mPos > 5) and (Copy(ALine, mPos, 4) = ',0 +');
-end;
-
 class function TSymbolCommits.IsIntroduction(const APatch: TArray<string>): Boolean;
 var
+  mReader: TDiffReader;
   mLine: string;
 begin
   Result := False;
+  mReader := Default(TDiffReader);
   for mLine in APatch do
   begin
-    if IsEmptyHunk(mLine) then
-    begin
-      Result := True;
-    end
-    else if StartsStr('-', mLine) and not StartsStr('---', mLine) then
-    begin
-      Exit(False);
+    case mReader.Read(mLine) of
+      TDiffLineKind.Hunk:
+        // Kein Text im Stand davor: "@@ -0,0 +4,12 @@" oder "@@ -57,0 +58,17 @@".
+        Result := Result or (mReader.Hunk.OldCount = 0);
+      TDiffLineKind.Removed:
+        Exit(False);
     end;
   end;
 end;

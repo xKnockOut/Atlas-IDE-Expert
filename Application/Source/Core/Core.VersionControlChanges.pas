@@ -1,8 +1,8 @@
 ﻿/// <summary>Geänderte Dateien und Zeilen aus der Versionsverwaltung für --changed und --diff.</summary>
 /// <remarks>
 /// Host-Rolle Core: geänderte Dateien und Zeilen aus der Versionsverwaltung für
-/// --changed und --diff. Startet git bzw. svn über ICompilerProcess und wertet
-/// die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
+/// --changed und --diff. Startet git über den gemeinsamen Zugang (TGitCall) und
+/// svn über ICompilerProcess und wertet die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
 /// über die gemeinsame Schnittstelle der Versionsverwaltung (#571,
 /// Atlas.Core.VersionControl.*): die nächstliegende Arbeitskopie (.git oder .svn, bei
 /// Gleichstand Git) nach vcs.provider (auto/git/svn/off).
@@ -20,8 +20,8 @@
 ///   git diff --name-status -M &lt;Ref&gt; [HEAD]     geänderte Dateien; ohne HEAD mit
 ///                                              Index und Arbeitsverzeichnis
 ///   git ls-files --others --exclude-standard   neue Dateien bei --include-uncommitted
-///   git diff -U0 &lt;Ref&gt; [HEAD]                  geänderte Zeilen, Kopfzeilen immer mit a/ und b/, auch mit
-///                                              diff.noprefix oder diff.mnemonicPrefix
+///   git diff -U0 &lt;Ref&gt; [HEAD]                  geänderte Zeilen (TGitCalls.Patch); ist die Ausgabe größer, als
+///                                              der Prozessläufer annimmt, je Datei einzeln
 ///
 /// SVN (#276): Änderungen liegen immer in der Arbeitskopie. Wurzel, geänderte
 /// und neue Dateien kommen aus derselben Umsetzung wie im Plugin
@@ -41,9 +41,12 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Contents,
+  Core.GitCall;
 
 type
 {$SCOPEDENUMS ON}
@@ -68,15 +71,24 @@ type
     const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
 
   /// <summary>Zugriff auf git und svn, den die Shell zusammensetzt (TShellPlatformAdapters.VcsAccess): Prozess für
-  /// die Kommandozeile, Prozessläufer der gemeinsamen Umsetzung (der Hauptthread darf warten, ohne Abbruch) und ihr
+  /// svn, Prozessläufer für git und die gemeinsame Umsetzung (der Hauptthread darf warten, ohne Abbruch) und ihr
   /// Erzeuger. Host-Core erzeugt keine Adapter selbst (Konzept 8.1).</summary>
   TCoreVcsAccess = record
     Process: ICompilerProcess;
     Runner: IAtlasVcsRunner;
     Open: TCoreVcsOpen;
     /// <summary>Will niemand mehr das Ergebnis? Vor jedem Aufruf von git bzw. svn gefragt, dann ECompilerCancelled;
-    /// nil = nie.</summary>
+    /// nil = nie. TVcsChanges.BaseText fragt nicht: Wer die Änderungen behält, liest die Vorversion auch noch, wenn
+    /// die Anfrage dazu längst beendet ist.</summary>
     Cancelled: TFunc<Boolean>;
+  end;
+
+  /// <summary>Text einer Datei im verglichenen Stand.</summary>
+  TVcsBaseText = record
+    /// <summary>Gibt es die Datei dort, und ließ sie sich lesen?</summary>
+    Found: Boolean;
+    /// <summary>Inhalt; nur mit Found.</summary>
+    Text: string;
   end;
 
   TVcsChanges = class
@@ -86,6 +98,12 @@ type
     FWorkingDir: string;
     /// <summary>Zeitlimit je Aufruf in Millisekunden; 0 = keines.</summary>
     FTimeoutMs: Cardinal;
+    /// <summary>AFileName unter der Wurzel, die FVcs kennt: git kann RepoRoot anders schreiben als die gefundene
+    /// (Verknüpfung, subst). Unverändert außerhalb der Arbeitskopie.</summary>
+    function VcsPath(const AFileName: string): string;
+    /// <summary>Inhalte der Dateien AFileNames im verglichenen Stand mit einem Aufruf von Read; EVcsChanges, wenn git
+    /// bzw. svn scheitert.</summary>
+    function ReadBase(const AFileNames: TArray<string>): TArray<TAtlasVcsContent>;
   protected
     FRepoRoot: string;
     FFiles: TArray<string>;
@@ -96,8 +114,8 @@ type
     FBase: string;
     /// <summary>Gemeinsame Umsetzung für die Arbeitskopie; liest Inhalte als Bytes.</summary>
     FVcs: IAtlasVersionControl;
-    /// <summary>Startet AExecutable und wartet höchstens FTimeoutMs; Ausnahme, wenn es länger läuft, mit ACheck auch
-    /// bei Exit-Code &lt;&gt; 0. Abgebrochen startet nichts mehr (ECompilerCancelled).</summary>
+    /// <summary>Startet AExecutable (svn) und wartet höchstens FTimeoutMs; Ausnahme, wenn es länger läuft, mit ACheck
+    /// auch bei Exit-Code &lt;&gt; 0. Abgebrochen startet nichts mehr (ECompilerCancelled).</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
     /// <summary>AItems mit vollständigen Pfaden statt der Pfade unterhalb der Wurzel der Arbeitskopie.</summary>
@@ -148,8 +166,12 @@ type
     function ExistingBranch(const ANames: TArray<string>): string; virtual;
     /// <summary>Text der Datei AFileName (voller Pfad, bei umbenannten der alte) im verglichenen Stand nach Load
     /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
-    /// scheitert.</summary>
+    /// scheitert. Unabhängig von TCoreVcsAccess.Cancelled, das Zeitlimit gilt je Aufruf.</summary>
     function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
+    /// <summary>Wie BaseText für viele Dateien, in der Reihenfolge von AFileNames; Git liest sie gebündelt.
+    /// AStep (nil erlaubt) hört, wie viele gelesen sind. EVcsChanges, wenn git bzw. svn scheitert oder zu lange
+    /// braucht.</summary>
+    function BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep = nil): TArray<TVcsBaseText>;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Wurzel der Arbeitskopie, geschrieben wie beim Aufrufer.</summary>
@@ -168,12 +190,23 @@ type
     FGit: string;
     /// <summary>Wurzel der gefundenen Arbeitskopie, geschrieben wie der angegebene Ordner.</summary>
     FFoundRoot: string;
-    /// <summary>Führt git mit AArguments aus; Ausgabezeilen, mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
-    function Git(const AArguments: TArray<string>; ACheck: Boolean = True): TArray<string>;
-    /// <summary>Wie oben ohne Ausnahme bei einem Exit-Code ungleich 0; er steht in AExitCode.</summary>
-    function TryGit(const AArguments: TArray<string>; out AExitCode: Integer): TArray<string>;
-    /// <summary>Wurzel der Arbeitskopie zu ATopLevel aus "rev-parse --show-toplevel", geschrieben wie die gefundene, wenn
-    /// beide derselbe Ordner sind.</summary>
+    /// <summary>git im Arbeitsordner mit dem Zeitlimit und dem Abbruch aus AAccess.</summary>
+    FCall: TGitCall;
+    /// <summary>Ausnahme, wenn AResult des Aufrufs ACommand kein Ergebnis hat (abgebrochen, git startet nicht,
+    /// Zeitlimit), mit ACheck auch bei Exit-Code &lt;&gt; 0.</summary>
+    procedure CheckResult(const AResult: TToolResult; const ACommand: string; ACheck: Boolean);
+    /// <summary>Führt git mit AArguments aus; Ausnahme ohne Ergebnis, den Exit-Code wertet der Aufrufer aus.</summary>
+    function Call(const AArguments: TArray<string>): TToolResult;
+    /// <summary>Ausgabezeilen von git mit AArguments; Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
+    function Git(const AArguments: TArray<string>): TArray<string>;
+    /// <summary>Erste Zeile davon ohne Leerzeichen am Rand; '' ohne Ausgabe.</summary>
+    function FirstLine(const AArguments: TArray<string>): string;
+    /// <summary>Geänderte Zeilen im Bereich ARange. Ist der Unterschied für einen Aufruf zu groß, je Datei aus AItems
+    /// (Pfade unterhalb der Wurzel); passt auch der einer einzelnen Datei nicht, gilt sie als vollständig
+    /// geändert.</summary>
+    function LinesIn(const ARange: TArray<string>; const AItems: TArray<TChangedFile>): TArray<TChangedLines>;
+    /// <summary>Wurzel der Arbeitskopie zu ATopLevel aus "rev-parse --show-toplevel", geschrieben wie die gefundene,
+    /// wenn beide derselbe Ordner sind.</summary>
     function RootOf(const ATopLevel: string): string;
   public const
     /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
@@ -222,6 +255,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Common.Compiler.LimitedRun,
+  Atlas.VersionControl.Repository.Contents,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Documents.FileEncoding,
@@ -231,7 +265,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TVcsChangesText = (Failed, NotFound, NoSvn, NoWorkingCopy, NoProviderCopy, NoGit, NoMergeBase, SvnStatus,
-    TimedOut, Cancelled);
+    TimedOut, Cancelled, BaseUnreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -250,7 +284,9 @@ const
     (De: 'svn status ist fehlgeschlagen (%s)'; En: 'svn status failed (%s)'),
     (De: '%s %s lief länger als %d Sekunden und wurde beendet (vcs.timeoutSeconds)';
     En: '%s %s ran for more than %d seconds and was stopped (vcs.timeoutSeconds)'),
-    (De: 'Abgebrochen'; En: 'Cancelled'));
+    (De: 'Abgebrochen'; En: 'Cancelled'),
+    (De: 'Der Stand vor den Änderungen lässt sich nicht lesen (%s)';
+    En: 'The state before the changes cannot be read (%s)'));
   /// <summary>Volle Namen der Zweige: von origin und lokal.</summary>
   cOriginRefs = 'refs/remotes/origin/';
   cLocalRefs = 'refs/heads/';
@@ -296,7 +332,7 @@ begin
   try
     mRun := TLimitedRuns.Run(FProcess, mRequest, mLimits);
   except
-    // git bzw. svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
+    // svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
     on E: ECompilerError do
     begin
       Exception.RaiseOuterException(EVcsChanges.CreateFor(TVcsFailure.ToolMissing, E.Message));
@@ -478,19 +514,77 @@ begin
   Result := '';
 end;
 
-function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+function TVcsChanges.VcsPath(const AFileName: string): string;
 var
   mRelative: string;
-  mBytes: TBytes;
+begin
+  Result := AFileName;
+  if TAtlasVcsDetection.RelativePath(FRepoRoot, AFileName, mRelative) then
+  begin
+    Result := TChangedFiles.FullPath(FVcs.WorkingCopy.Root, mRelative);
+  end;
+end;
+
+/// <summary>ABytes der Datei AFileName als Text, dekodiert wie die Datei auf der Platte.</summary>
+function DecodedText(const AFileName: string; const ABytes: TBytes): string;
+var
   mFormat: TFileFormat;
 begin
+  Result := TFileEncoding.DecodeWithCodePage(ABytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+end;
+
+function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mBytes: TBytes;
+begin
   AText := '';
-  // Über den relativen Pfad: git kann die Wurzel anders schreiben als die gefundene (Verknüpfung, subst).
-  Result := TAtlasVcsDetection.RelativePath(FRepoRoot, AFileName, mRelative) and
-    (FVcs.FileAt(TChangedFiles.FullPath(FVcs.WorkingCopy.Root, mRelative), FBase, mBytes) = TAtlasVcsOutcome.Ok);
+  Result := FVcs.FileAt(VcsPath(AFileName), FBase, mBytes) = TAtlasVcsOutcome.Ok;
   if Result then
   begin
-    AText := TFileEncoding.DecodeWithCodePage(mBytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+    AText := DecodedText(AFileName, mBytes);
+  end;
+end;
+
+function TVcsChanges.ReadBase(const AFileNames: TArray<string>): TArray<TAtlasVcsContent>;
+var
+  mAsks: TArray<TAtlasVcsContentAsk>;
+  mOutcome: TAtlasVcsOutcome;
+  mIndex: Integer;
+begin
+  mAsks := nil;
+  SetLength(mAsks, Length(AFileNames));
+  for mIndex := 0 to High(AFileNames) do
+  begin
+    mAsks[mIndex] := TAtlasVcsContentAsk.InRevision(VcsPath(AFileNames[mIndex]), FBase);
+  end;
+  mOutcome := TAtlasVcsContentReader.Read(FVcs, mAsks, MaxInt, Result);
+  if mOutcome <> TAtlasVcsOutcome.Ok then
+  begin
+    raise EVcsChanges.Create(cTexts[TVcsChangesText.BaseUnreadable].Fmt([AtlasVcsOutcomeName(mOutcome)]));
+  end;
+end;
+
+function TVcsChanges.BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep): TArray<TVcsBaseText>;
+var
+  mContents: TArray<TAtlasVcsContent>;
+  mFrom, mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AFileNames));
+  mFrom := 0;
+  while mFrom < Length(AFileNames) do
+  begin
+    TCommitProgress.Report(AStep, TCommitStage.Reading, mFrom, Length(AFileNames));
+    mContents := ReadBase(Copy(AFileNames, mFrom, TAtlasVcsContentReader.BatchSize(FVcs)));
+    for mIndex := 0 to High(mContents) do
+    begin
+      Result[mFrom + mIndex].Found := mContents[mIndex].Found and not mContents[mIndex].TooLarge;
+      if Result[mFrom + mIndex].Found then
+      begin
+        Result[mFrom + mIndex].Text := DecodedText(AFileNames[mFrom + mIndex], mContents[mIndex].Bytes);
+      end;
+    end;
+    Inc(mFrom, Length(mContents));
   end;
 end;
 
@@ -501,29 +595,34 @@ constructor TGitChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir:
 begin
   inherited Create(AAccess, AWorkingDir, AWorkingCopy, AGit, ATimeoutMs);
   FGit := AGit;
+  if FGit = '' then
+  begin
+    FGit := 'git';
+  end;
+  FCall := TGitCalls.New(AAccess.Runner, FindProgram(FGit), ATimeoutMs, AAccess.Cancelled);
   FFoundRoot := ExcludeTrailingPathDelimiter(AWorkingCopy.Root);
 end;
 
 procedure TGitChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
 var
-  mOutput, mRange, mNew: TArray<string>;
+  mRange, mNew: TArray<string>;
+  mItems: TArray<TChangedFile>;
   mRef, mPath: string;
 begin
-  mOutput := Git(['rev-parse', '--show-toplevel']);
-  if Length(mOutput) = 0 then
+  mPath := FirstLine(['rev-parse', '--show-toplevel']);
+  if mPath = '' then
   begin
     raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy, cTexts[TVcsChangesText.NoGit].Text);
   end;
-  FRepoRoot := RootOf(Trim(mOutput[0]));
+  FRepoRoot := RootOf(mPath);
   mRef := ARef;
   if AMergeBase then
   begin
-    mOutput := Git(['merge-base', ARef, 'HEAD']);
-    if Length(mOutput) = 0 then
+    mRef := FirstLine(['merge-base', ARef, 'HEAD']);
+    if mRef = '' then
     begin
       raise EVcsChanges.Create(cTexts[TVcsChangesText.NoMergeBase].Fmt([ARef]));
     end;
-    mRef := Trim(mOutput[0]);
   end;
   FBase := mRef;
   // Ohne HEAD vergleicht git diff mit dem Arbeitsverzeichnis, Index eingeschlossen.
@@ -535,12 +634,12 @@ begin
   begin
     mRange := [mRef, 'HEAD'];
   end;
-  SetItems(FullItems(TChangedFiles.ParseChanges(Git(['diff', '--name-status', '-M', '--no-color'] + mRange))));
+  mItems := TChangedFiles.ParseChanges(Git(TArray<string>.Create('diff', '--name-status', '-M') + mRange));
+  SetItems(FullItems(mItems));
   FLines := nil;
   if AWithLines then
   begin
-    FLines := TChangedFiles.ParseHunks(Git(['diff', '-U0', '-M', '--no-color', '--no-ext-diff', '--src-prefix=a/',
-      '--dst-prefix=b/'] + mRange));
+    FLines := LinesIn(mRange, mItems);
   end;
   if AIncludeUncommitted then
   begin
@@ -556,6 +655,45 @@ begin
   end;
 end;
 
+function TGitChanges.LinesIn(const ARange: TArray<string>; const AItems: TArray<TChangedFile>): TArray<TChangedLines>;
+const
+  // Zu jeder der beiden Fassungen, damit git die Umbenennung erkennt; unabhängig vom Arbeitsordner.
+  cFromRoot = ':(top,literal)';
+var
+  mArguments, mPaths: TArray<string>;
+  mResult: TToolResult;
+  mItem: TChangedFile;
+begin
+  mArguments := TArray<string>.Create('-U0', '-M') + ARange;
+  mResult := TGitCalls.Patch(FCall, FWorkingDir, mArguments);
+  if not mResult.TooLarge then
+  begin
+    CheckResult(mResult, 'diff ' + string.Join(' ', mArguments), True);
+    Exit(TChangedFiles.ParseHunks(mResult.Lines));
+  end;
+  Result := nil;
+  for mItem in AItems do
+  begin
+    if mItem.Kind = TChangedFileKind.Removed then
+    begin
+      Continue;
+    end;
+    mPaths := TArray<string>.Create('--', cFromRoot + mItem.Path);
+    if mItem.OldPath <> '' then
+    begin
+      mPaths := mPaths + [cFromRoot + mItem.OldPath];
+    end;
+    mResult := TGitCalls.Patch(FCall, FWorkingDir, mArguments + mPaths);
+    if mResult.TooLarge then
+    begin
+      Result := Result + [TChangedFiles.WholeFile(mItem.Path)];
+      Continue;
+    end;
+    CheckResult(mResult, 'diff ' + string.Join(' ', mArguments + mPaths), True);
+    Result := Result + TChangedFiles.ParseHunks(mResult.Lines);
+  end;
+end;
+
 function TGitChanges.RootOf(const ATopLevel: string): string;
 var
   mOutput: TArray<string>;
@@ -565,9 +703,10 @@ begin
   begin
     Exit;
   end;
-  // git löst Verknüpfungen auf, der Aufrufer kennt die Dateien unter dem angegebenen Pfad. Derselbe Ordner ist es, wenn git
-  // in der gefundenen Wurzel dieselbe nennt und von dort kein Weg nach oben führt (core.worktree zeigt anderswohin).
-  mOutput := Git(['-C', FFoundRoot, 'rev-parse', '--show-toplevel', '--show-cdup'], False);
+  // git löst Verknüpfungen auf, der Aufrufer kennt die Dateien unter dem angegebenen Pfad. Derselbe Ordner ist es,
+  // wenn git in der gefundenen Wurzel dieselbe nennt und von dort kein Weg nach oben führt (core.worktree zeigt
+  // anderswohin).
+  mOutput := Call(['-C', FFoundRoot, 'rev-parse', '--show-toplevel', '--show-cdup']).Lines;
   if (Length(mOutput) > 0) and (Trim(mOutput[0]) = ATopLevel) and
     (Trim(string.Join('', Copy(mOutput, 1, MaxInt))) = '') then
   begin
@@ -592,10 +731,10 @@ end;
 
 function TGitChanges.BaseIsHead: Boolean;
 var
-  mOutput: TArray<string>;
+  mHead: string;
 begin
-  mOutput := Git(['rev-parse', 'HEAD']);
-  Result := (Length(mOutput) > 0) and SameText(Trim(mOutput[0]), FBase);
+  mHead := FirstLine(['rev-parse', 'HEAD']);
+  Result := (mHead <> '') and SameText(mHead, FBase);
 end;
 
 /// <summary>Steht die Ref ARef unter den Zeilen ALines?</summary>
@@ -642,52 +781,71 @@ begin
 end;
 
 function TGitChanges.RefBefore(ADays: Integer; ANow: TDateTime): string;
-var
-  mOutput: TArray<string>;
 begin
   // Der letzte Commit, der vor dem Stichtag liegt; git liest die Zeit als Ortszeit.
-  mOutput := Git(['rev-list', '-1', '--before=' + FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', ANow - ADays, TFormatSettings.Invariant), 'HEAD']);
-  Result := cEmptyTree;
-  if (Length(mOutput) > 0) and (Trim(mOutput[0]) <> '') then
+  Result := FirstLine(['rev-list', '-1', '--before=' + FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', ANow - ADays,
+    TFormatSettings.Invariant), 'HEAD']);
+  if Result = '' then
   begin
-    Result := Trim(mOutput[0]);
+    Result := cEmptyTree;
   end;
 end;
 
 function TGitChanges.HasCommit: Boolean;
-var
-  mExitCode: Integer;
 begin
-  TryGit(['rev-parse', '--verify', '--quiet', 'HEAD'], mExitCode);
   // Andere Fehler als „gibt es nicht“ soll der folgende Aufruf melden.
-  Result := mExitCode <> 1;
+  Result := Call(['rev-parse', '--verify', '--quiet', 'HEAD']).ExitCode <> 1;
 end;
 
-function TGitChanges.TryGit(const AArguments: TArray<string>; out AExitCode: Integer): TArray<string>;
+procedure TGitChanges.CheckResult(const AResult: TToolResult; const ACommand: string; ACheck: Boolean);
 var
-  mGit: string;
+  mReason: TVcsFailure;
 begin
-  mGit := FGit;
-  if mGit = '' then
-  begin
-    mGit := 'git';
-  end;
-  Result := Run(mGit, AArguments, False, AExitCode);
-end;
-
-function TGitChanges.Git(const AArguments: TArray<string>; ACheck: Boolean): TArray<string>;
-var
-  mExitCode: Integer;
-begin
-  // Pfade mit Sonderzeichen kommen als Oktalfolgen (core.quotepath) und damit
-  // unabhängig von der Codepage, in der der Prozessläufer liest.
-  if FGit <> '' then
-  begin
-    Result := Run(FGit, ['-c', 'core.quotepath=on'] + AArguments, ACheck, mExitCode);
-  end
+  case AResult.Outcome of
+    TAtlasVcsOutcome.Ok:
+      if ACheck and not AResult.Ok then
+      begin
+        raise EVcsChanges.Create(cTexts[TVcsChangesText.Failed].Fmt([FGit, ACommand, AResult.ExitCode,
+          Trim(AResult.ErrorText)]));
+      end;
+    TAtlasVcsOutcome.Cancelled:
+      raise ECompilerCancelled.Create(cTexts[TVcsChangesText.Cancelled].Text);
+    TAtlasVcsOutcome.TimedOut:
+      raise EVcsChanges.Create(cTexts[TVcsChangesText.TimedOut].Fmt([FGit, ACommand, Integer(FTimeoutMs div 1000)]));
   else
+    mReason := TVcsFailure.ToolMissing;
+    if AResult.TooLarge then
+    begin
+      mReason := TVcsFailure.Failed;
+    end;
+    raise EVcsChanges.CreateFor(mReason, AResult.Reason);
+  end;
+end;
+
+function TGitChanges.Call(const AArguments: TArray<string>): TToolResult;
+begin
+  Result := FCall(FWorkingDir, AArguments);
+  CheckResult(Result, string.Join(' ', AArguments), False);
+end;
+
+function TGitChanges.Git(const AArguments: TArray<string>): TArray<string>;
+var
+  mResult: TToolResult;
+begin
+  mResult := FCall(FWorkingDir, AArguments);
+  CheckResult(mResult, string.Join(' ', AArguments), True);
+  Result := mResult.Lines;
+end;
+
+function TGitChanges.FirstLine(const AArguments: TArray<string>): string;
+var
+  mLines: TArray<string>;
+begin
+  mLines := Git(AArguments);
+  Result := '';
+  if mLines <> nil then
   begin
-    Result := Run('git', ['-c', 'core.quotepath=on'] + AArguments, ACheck, mExitCode);
+    Result := Trim(mLines[0]);
   end;
 end;
 

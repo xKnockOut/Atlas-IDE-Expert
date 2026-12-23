@@ -2,13 +2,14 @@
 /// <remarks>
 /// Internals-Rolle Shell: verbindet atlas.server.commitMessage (Lsp.CommitMessage) mit dem Vorschlag des Hosts
 /// (TCoreCommitMessage) und atlas.server.commitSplit (Core.CommitSplit.Protocol, #2589) mit dem Laden der Änderungen,
-/// beide mit den Einstellungen vcs.* zur Datei der Anfrage. Nebenläufig: git bzw. svn läuft im
-/// Arbeitsthread, der Editor wartet nicht.</remarks>
+/// beide mit den Einstellungen vcs.* zur Datei der Anfrage. Nebenläufig und als Auftrag (Core.CommitJobs): git bzw. svn
+/// läuft in einem eigenen Thread, der Editor wartet nicht, und die Anfrage endet vor requestTimeoutMs.</remarks>
 unit Shell.Composition.CommitCommands;
 
 interface
 
 uses
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Core.CommitSplit.Source,
@@ -23,14 +24,15 @@ type
     /// <summary>Meldet die Befehle an ACommands an; ASettings liefert die Einstellungen zur Datei der Anfrage und
     /// muss so lange bestehen wie ACommands. ALogger nennt Dateien, die im Vorschlag fehlen.</summary>
     class procedure Attach(ACommands: TLspCommands; ASettings: TShellSettings; const ALogger: ILogger); static;
-    /// <summary>Commit-Nachricht zur Arbeitskopie der Datei (oder des Ordners) AFileName mit der ersten Zeile
-    /// ATitle. False mit dem Grund in ASuggestion ohne Arbeitskopie oder wenn git bzw. svn fehlt oder scheitert.
-    /// ALogger nennt Dateien, die sich nicht lesen ließen.</summary>
-    class function Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
-      out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger = nil): Boolean; static;
+    /// <summary>Commit-Nachricht zur Arbeitskopie zu ARequest. False mit dem Grund in ASuggestion ohne Arbeitskopie
+    /// oder wenn git bzw. svn fehlt oder scheitert. AStep (nil erlaubt) hört den Fortschritt, ALogger nennt Dateien,
+    /// die sich nicht lesen ließen.</summary>
+    class function Suggest(const ASettings: TServerSettings; const ARequest: TLspCommitRequest;
+      const AStep: TCommitStep; out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger = nil): Boolean; static;
     /// <summary>Änderungen der Arbeitskopie zu AFileName für die Aufteilung in Commits (#2589). False mit dem Grund
-    /// in AError ohne Arbeitskopie, bei Konflikten oder wenn git bzw. svn fehlt oder scheitert.</summary>
-    class function LoadSplit(const ASettings: TServerSettings; const AFileName: string;
+    /// in AError ohne Arbeitskopie, bei Konflikten oder wenn git bzw. svn fehlt oder scheitert. AStep wie bei Suggest.
+    /// </summary>
+    class function LoadSplit(const ASettings: TServerSettings; const AFileName: string; const AStep: TCommitStep;
       out AState: TCommitSplitState; out AError: string): Boolean; static;
   end;
 
@@ -41,6 +43,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Common.Compiler.Contract,
+  Core.CommitJobs,
   Core.CommitMessage,
   Core.CommitSplit.Protocol,
   Core.VersionControlChanges,
@@ -56,33 +59,78 @@ begin
   end;
 end;
 
-/// <summary>Vorschlag mit den Einstellungen aus ASettings. Eigene Funktion: Fängt eine anonyme Methode in Attach eine
-/// andere derselben Routine ein, hält sich der gemeinsame Rahmen fest und wird nie frei.</summary>
+/// <summary>Vorschlag mit den Einstellungen aus ASettings. Je Methodenreferenz eine eigene Funktion: Fängt eine anonyme
+/// Methode eine andere derselben Routine ein, hält sich der gemeinsame Rahmen fest und wird nie frei.</summary>
 function SourceOf(ASettings: TShellSettings; const ALogger: ILogger): TLspCommitMessageSource;
 var
   mLogger: ILogger;
 begin
   mLogger := ALogger;
   Result :=
-    function(const AFileName, ATitle: string; out ASuggestion: TLspCommitSuggestion): Boolean
+    function(const ARequest: TLspCommitRequest; const AStep: TCommitStep;
+      out ASuggestion: TLspCommitSuggestion): Boolean
     var
       mRoot: string;
     begin
-      Result := TShellCommitCommands.Suggest(ASettings.ProjectSettingsOf(AFileName, mRoot), AFileName, ATitle,
+      Result := TShellCommitCommands.Suggest(ASettings.ProjectSettingsOf(ARequest.FileName, mRoot), ARequest, AStep,
         ASuggestion, mLogger);
     end;
+end;
+
+/// <summary>Rechnung der Commit-Nachricht zu ARequest für den Auftrag.</summary>
+function MessageWorkOf(const ARequest: TLspCommitRequest; const ASource: TLspCommitMessageSource): TCommitJobWork;
+var
+  mRequest: TLspCommitRequest;
+  mSource: TLspCommitMessageSource;
+begin
+  mRequest := ARequest;
+  mSource := ASource;
+  Result :=
+    function(const AStep: TCommitStep): TJSONObject
+    begin
+      Result := TLspCommitMessage.Answer(mRequest, mSource, AStep);
+    end;
+end;
+
+/// <summary>Macht aus dem Argument von atlas.server.commitMessage die Rechnung mit ASource.</summary>
+function MessageStartOf(const ASource: TLspCommitMessageSource): TCommitJobStart;
+var
+  mSource: TLspCommitMessageSource;
+begin
+  mSource := ASource;
+  Result :=
+    function(AArgument: TJSONObject): TCommitJobWork
+    begin
+      Result := MessageWorkOf(TLspCommitMessage.RequestOf(AArgument), mSource);
+    end;
+end;
+
+/// <summary>Meldet atlas.server.commitMessage an ACommands an; die Anmeldung hält AJobs.</summary>
+procedure AttachMessage(ACommands: TLspCommands; const AJobs: ICommitJobs; const AStart: TCommitJobStart);
+var
+  mJobs: ICommitJobs;
+  mStart: TCommitJobStart;
+begin
+  mJobs := AJobs;
+  mStart := AStart;
+  ACommands.RegisterConcurrent(TLspCommitMessage.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mJobs.Execute(AArguments, mStart);
+    end);
 end;
 
 /// <summary>Laden für die Aufteilung mit den Einstellungen aus ASettings.</summary>
 function SplitLoadOf(ASettings: TShellSettings): TCommitSplitLoad;
 begin
   Result :=
-    function(const AFileName: string; out AState: TCommitSplitState; out AError: string): Boolean
+    function(const AFileName: string; const AStep: TCommitStep; out AState: TCommitSplitState;
+      out AError: string): Boolean
     var
       mRoot: string;
     begin
-      Result := TShellCommitCommands.LoadSplit(ASettings.ProjectSettingsOf(AFileName, mRoot), AFileName, AState,
-        AError);
+      Result := TShellCommitCommands.LoadSplit(ASettings.ProjectSettingsOf(AFileName, mRoot), AFileName, AStep,
+        AState, AError);
     end;
 end;
 
@@ -104,26 +152,22 @@ end;
 class procedure TShellCommitCommands.Attach(ACommands: TLspCommands; ASettings: TShellSettings;
   const ALogger: ILogger);
 var
-  mSource: TLspCommitMessageSource;
+  mJobs: ICommitJobs;
   mSplit: ICommitSplitProtocol;
 begin
   mSplit := TCommitSplitProtocol.Create(SplitLoadOf(ASettings));
   AttachSplit(ACommands, mSplit);
-  mSource := SourceOf(ASettings, ALogger);
-  ACommands.RegisterConcurrent(TLspCommitMessage.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := TLspCommitMessage.Execute(AArguments, mSource);
-    end);
+  mJobs := TCommitJobs.Create;
+  AttachMessage(ACommands, mJobs, MessageStartOf(SourceOf(ASettings, ALogger)));
 end;
 
-class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
-  out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger): Boolean;
+class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const ARequest: TLspCommitRequest;
+  const AStep: TCommitStep; out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger): Boolean;
 begin
   ASuggestion := Default(TLspCommitSuggestion);
   try
-    ASuggestion.Text := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName),
-      ATitle, ASuggestion.Files, ALogger);
+    ASuggestion.Text := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, ASettings,
+      FolderOf(ARequest.FileName), ARequest.Title, ASuggestion.Files, ALogger, AStep);
     Result := True;
   except
     on E: EVcsChanges do
@@ -141,14 +185,12 @@ begin
 end;
 
 class function TShellCommitCommands.LoadSplit(const ASettings: TServerSettings; const AFileName: string;
-  out AState: TCommitSplitState; out AError: string): Boolean;
+  const AStep: TCommitStep; out AState: TCommitSplitState; out AError: string): Boolean;
 begin
   AState := Default(TCommitSplitState);
   AError := '';
   try
-    // Vor dem Abbruch der Anfrage aufhören: Danach käme beim Plugin kein Grund mehr an.
-    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName),
-      ASettings.RequestTimeoutMs div 5 * 4);
+    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName), AStep);
     Result := True;
   except
     on E: EVcsChanges do

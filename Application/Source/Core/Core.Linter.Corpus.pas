@@ -30,12 +30,10 @@ uses
   Atlas.Common.Findings.Corpus,
   Atlas.Common.Findings.CorpusRun,
   Atlas.VersionControl.Repository.Contract,
-  Core.CommandLine;
+  Core.CommandLine,
+  Core.GitCall;
 
 type
-  /// <summary>git mit AArgs im Ordner AWorkingDir; False mit dem Grund in AOutput.</summary>
-  TCorpusGit = reference to function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string):
-    Boolean;
   /// <summary>Prüft ATarget wie --check --format json; AJson die Ausgabe, sonst False mit AError.</summary>
   TCorpusCheck = reference to function(const ATarget: string; out AJson, AError: string): Boolean;
   /// <summary>Meldung, wenn ein Projekt fertig ist (im Thread des Aufrufers, in der Reihenfolge der Liste).</summary>
@@ -43,7 +41,7 @@ type
 
   /// <summary>Was der Korpuslauf von außen braucht.</summary>
   TCorpusHost = record
-    Git: TCorpusGit;
+    Git: TGitCall;
     Check: TCorpusCheck;
   end;
 
@@ -57,11 +55,13 @@ type
     cRunExtension = '.run.json';
     /// <summary>Bewertungsdatei neben der Liste.</summary>
     cRatingsFile = 'bewertungen.csv';
+    /// <summary>Höchstdauer einer Kopie von github.com.</summary>
+    cCloneTimeoutMs = 30 * 60 * 1000;
   public
-    /// <summary>git und Prüfläufe desselben Servers über ARunner; Meldungen der Prüfläufe in der Sprache dieses
-    /// Prozesses.</summary>
-    class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
-      TCorpusHost; static;
+    /// <summary>Host mit dem Zugang AGit zu git und Prüfläufen des Servers AServer über ARunner; Meldungen der
+    /// Prüfläufe in der Sprache dieses Prozesses.</summary>
+    class function ProcessHost(const AGit: TGitCall; const ARunner: IAtlasVcsRunner; const AServer,
+      AIndexCache: string): TCorpusHost; static;
     /// <summary>Ordner des Projekts: "folder" relativ zu AListFolder, sonst die Kopie unter cCacheFolder.</summary>
     class function RootOf(const AProject: TCorpusProject; const AListFolder: string): string; static;
     /// <summary>Kopiert bei Bedarf und prüft ein Projekt. Scheitert etwas, steht der Grund in Error, auch bei einer
@@ -91,7 +91,6 @@ uses
   Atlas.Common.Findings.CorpusReport,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
-  Core.CheckCi,
   Core.Linter.Output,
   Core.Linter.Files;
 
@@ -120,8 +119,6 @@ const
     'unchanged until they are corrected'),
     (De: 'Die Ablage %s ließ sich nicht ersetzen, der nächste Lauf vergleicht wieder mit dem Vorlauf. Grund: %s';
     En: 'The stored run %s could not be replaced, the next run compares with the previous one again. Reason: %s'));
-  /// <summary>Höchstdauer einer Kopie von github.com.</summary>
-  cCloneTimeoutMs = 30 * 60 * 1000;
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
   cCheckTimeoutMs = 60 * 60 * 1000;
   /// <summary>So viele nicht deutbare Zeilen der Bewertungsdatei nennt der Bericht.</summary>
@@ -138,14 +135,10 @@ begin
   end;
 end;
 
-class function TLinterCorpus.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
-  TCorpusHost;
+class function TLinterCorpus.ProcessHost(const AGit: TGitCall; const ARunner: IAtlasVcsRunner; const AServer,
+  AIndexCache: string): TCorpusHost;
 begin
-  Result.Git :=
-    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
-    begin
-      Result := TCheckCi.RunText(ARunner, AGit, AWorkingDir, AArgs, cCloneTimeoutMs, AOutput);
-    end;
+  Result.Git := AGit;
   Result.Check :=
     function(const ATarget: string; out AJson, AError: string): Boolean
     var
@@ -166,7 +159,7 @@ begin
       begin
         mArgs := mArgs + ['--index-cache', AIndexCache];
       end;
-      Result := TCheckCi.RunText(ARunner, AServer, mFolder, mArgs, cCheckTimeoutMs, AJson);
+      Result := TGitCalls.RunTool(ARunner, AServer, mFolder, mArgs, cCheckTimeoutMs).Ok(AJson);
       AError := '';
       if not Result then
       begin
@@ -199,7 +192,7 @@ begin
   TDirectory.CreateDirectory(mCache);
   TAtomicFile.WriteBytes(AMark, nil);
   Result := AHost.Git(mCache, ['clone', '--depth', '1', '--quiet', TCorpus.RepoUrl(AProject.Repo),
-    AProject.Name], AError);
+    AProject.Name]).Ok(AError);
   if Result then
   begin
     TFile.Delete(AMark);

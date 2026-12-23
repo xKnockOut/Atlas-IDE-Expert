@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi.Base,
+  Core.GitCall,
   Core.GeneratedFiles;
 
 type
@@ -22,7 +22,7 @@ type
     FDiffFails: Boolean;
     /// <summary>Gefälschtes git: FListed für ls-files, FDeleted für gelöschte Dateien; mit FDiffFails scheitert git
     /// diff, der Stand „gibtesnicht“ ist unbekannt.</summary>
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
   public
     [Setup]
     procedure Setup;
@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.StrUtils,
+  Atlas.Tests.FakeGit,
   Core.CheckCi.Plan;
 
 procedure TGeneratedFilesRegressionTests.Setup;
@@ -75,9 +76,9 @@ begin
   FDeleted := '';
 end;
 
-function TGeneratedFilesRegressionTests.Git: TCheckCiGit;
+function TGeneratedFilesRegressionTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       FCalls := FCalls + [string.Join(' ', AArgs)];
@@ -101,7 +102,7 @@ begin
       begin
         AOutput := FDeleted;
       end;
-    end;
+    end);
 end;
 
 procedure TGeneratedFilesRegressionTests.InvalidSinceNeverReachesDiff;
@@ -112,7 +113,7 @@ begin
   for mSince in TArray<string>.Create('--output=x', 'gibtesnicht') do
   begin
     FCalls := nil;
-    mResult := TGeneratedFiles.Run('Ordner', mSince, Git);
+    mResult := TGeneratedFiles.Run('Ordner', mSince, Git());
     Assert.Contains(mResult.Error, mSince);
     for mCall in FCalls do
     begin
@@ -126,7 +127,7 @@ var
   mResult: TGeneratedFilesResult;
 begin
   FDiffFails := True;
-  mResult := TGeneratedFiles.Run('Ordner', 'main', Git);
+  mResult := TGeneratedFiles.Run('Ordner', 'main', Git());
   Assert.Contains(mResult.Error, 'fatal: Zeitlimit');
   Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));
 end;
@@ -134,7 +135,7 @@ end;
 procedure TGeneratedFilesRegressionTests.ConflictedFileCountsOnce;
 begin
   FListed := 'docs/Regeln.md'#10'docs/Regeln.md'#10'docs/Regeln.md'#10;
-  Assert.AreEqual(1, Integer(Length(TGeneratedFiles.Run('Ordner', 'main', Git).Files)));
+  Assert.AreEqual(1, Integer(Length(TGeneratedFiles.Run('Ordner', 'main', Git()).Files)));
 end;
 
 procedure TGeneratedFilesRegressionTests.DeletedFileCountsAsChanged;
@@ -143,7 +144,7 @@ var
 begin
   FListed := '';
   FDeleted := 'docs/Weg.md'#10;
-  mResult := TGeneratedFiles.Run('Ordner', 'main', Git);
+  mResult := TGeneratedFiles.Run('Ordner', 'main', Git());
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual(1, mResult.ChangedCount);
   Assert.AreEqual('docs/Weg.md', mResult.Files[0].Path);

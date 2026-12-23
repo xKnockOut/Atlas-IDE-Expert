@@ -1,6 +1,8 @@
 ﻿/// <summary>Befehl atlas.server.commitSplit: Aufteilung der Änderungen in Commits für das Plugin (#2589).</summary>
 /// <remarks>
-/// Host-Rolle Core, nebenläufig im Arbeitsthread. Übernommen wird hier nichts; Commits legt das Plugin an.
+/// Host-Rolle Core, nebenläufig im Arbeitsthread. Übernommen wird hier nichts; Commits legt das Plugin an. Dauert es
+/// länger, nennt die Antwort nur den Stand und eine Kennung, unter der das Plugin weiterfragt oder abbricht
+/// (Core.CommitJobs).
 ///
 ///   Argument: {"uri": Datei oder Ordner in der Arbeitskopie}; für eine geänderte Aufteilung dazu "stamp" aus der
 ///     Antwort davor und "groups": [{"kind", "title", "reason", "blocks": [Index …]}] in der Reihenfolge der Commits;
@@ -26,12 +28,28 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.CommitMessage.Progress,
+  Core.CommitJobs,
+  Core.CommitSplit,
   Core.CommitSplit.Source;
 
 type
-  /// <summary>Stände zur Arbeitskopie von AFileName; False mit dem Grund in AError.</summary>
-  TCommitSplitLoad = reference to function(const AFileName: string; out AState: TCommitSplitState;
-    out AError: string): Boolean;
+  /// <summary>Stände zur Arbeitskopie von AFileName, mit dem Fortschritt an AStep; False mit dem Grund in AError.
+  /// </summary>
+  TCommitSplitLoad = reference to function(const AFileName: string; const AStep: TCommitStep;
+    out AState: TCommitSplitState; out AError: string): Boolean;
+
+  /// <summary>Argument des Befehls.</summary>
+  TCommitSplitRequest = record
+    /// <summary>Datei oder Ordner in der Arbeitskopie.</summary>
+    FileName: string;
+    /// <summary>Kennung aus der Antwort davor; '' für einen neuen Vorschlag.</summary>
+    Stamp: string;
+    /// <summary>Dateien neu lesen?</summary>
+    Check: Boolean;
+    /// <summary>Gewünschte Gruppen in der Reihenfolge der Commits.</summary>
+    Groups: TArray<TCommitSplitGroup>;
+  end;
 
   /// <summary>Beantwortet den Befehl und merkt sich die Stände des letzten Vorschlags.</summary>
   ICommitSplitProtocol = interface
@@ -49,6 +67,7 @@ type
     cMaxLines = 200;
   private
     FLoad: TCommitSplitLoad;
+    FJobs: ICommitJobs;
     /// <summary>Schützt FStates.</summary>
     FLock: TObject;
     /// <summary>Gemerkte Stände: zuerst der des letzten Vorschlags, dann der davor; Stamp '' ohne.</summary>
@@ -58,13 +77,19 @@ type
     /// <summary>Merkt sich den neu geladenen AState; von den anderen bleibt der mit der Kennung AStamp, sonst der
     /// letzte.</summary>
     procedure Remember(const AState: TCommitSplitState; const AStamp: string);
-    /// <summary>Stände zu AStamp, gemerkt oder zu AFileName neu geladen, mit ACheck immer neu; AStale: Sie haben eine
-    /// andere Kennung. False mit dem Grund in AError.</summary>
-    function StateFor(const AFileName, AStamp: string; ACheck: Boolean; out AState: TCommitSplitState;
+    /// <summary>Stände zu ARequest, gemerkt oder neu geladen; AStale: Sie haben eine andere Kennung als verlangt. False
+    /// mit dem Grund in AError.</summary>
+    function StateFor(const ARequest: TCommitSplitRequest; const AStep: TCommitStep; out AState: TCommitSplitState;
       out AStale: Boolean; out AError: string): Boolean;
+    /// <summary>Schreibt die Antwort auf ARequest nach AAnswer.</summary>
+    procedure Fill(AAnswer: TJSONObject; const ARequest: TCommitSplitRequest; const AStep: TCommitStep);
+    /// <summary>Rechnung zu AArgument für den Auftrag.</summary>
+    function WorkFor(AArgument: TJSONObject): TCommitJobWork;
   public
-    /// <summary>Befehl, der die Stände mit ALoad lädt.</summary>
-    constructor Create(const ALoad: TCommitSplitLoad);
+    /// <summary>Befehl, der die Stände mit ALoad lädt; eine Anfrage wartet höchstens AWaitMs auf ihre Antwort.
+    /// </summary>
+    constructor Create(const ALoad: TCommitSplitLoad; AWaitMs: Integer = TCommitJobs.cWaitMs);
+    /// <summary>Bricht laufende Aufträge ab und wartet auf sie.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
     function Execute(const AArguments: TJSONArray): TJSONValue;
@@ -82,9 +107,9 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.Json,
   Atlas.Text.Lines.Contract,
+  Atlas.Text.Locked,
   Atlas.VersionControl.Repository.Tools,
   Core.BreakingChange.Blocks,
-  Core.CommitSplit,
   Core.CommitSplit.Needs;
 
 const
@@ -261,8 +286,8 @@ begin
 end;
 
 /// <summary>Je Block von AInput die Routine, in der er steht; '' außerhalb von Routinen, in anderen Dateien als
-/// Pascal-Quelltext und wo nur Zeilen entfernt sind.</summary>
-function SymbolsOf(const AInput: TCommitSplitInput): TArray<string>;
+/// Pascal-Quelltext und wo nur Zeilen entfernt sind. Meldet je Datei den Fortschritt an AStep.</summary>
+function SymbolsOf(const AInput: TCommitSplitInput; const AStep: TCommitStep): TArray<string>;
 var
   mFile: Integer;
 begin
@@ -270,6 +295,7 @@ begin
   SetLength(Result, Length(AInput.Blocks));
   for mFile := 0 to High(AInput.Files) do
   begin
+    TCommitProgress.Report(AStep, TCommitStage.Symbols, mFile, Length(AInput.Files));
     if MatchText(ExtractFileExt(AInput.Files[mFile].Path), cPascalExtensions) then
     begin
       AddSymbols(AInput, mFile, Result);
@@ -277,15 +303,13 @@ begin
   end;
 end;
 
-/// <summary>Blöcke von AInput.</summary>
-function BlocksOf(const AInput: TCommitSplitInput): TJSONArray;
+/// <summary>Blöcke von AInput; ASymbols nennt zu jedem seine Routine.</summary>
+function BlocksOf(const AInput: TCommitSplitInput; const ASymbols: TArray<string>): TJSONArray;
 var
   mBlock: Integer;
   mEntry: TJSONObject;
-  mSymbols: TArray<string>;
 begin
   Result := TJSONArray.Create;
-  mSymbols := SymbolsOf(AInput);
   for mBlock := 0 to High(AInput.Blocks) do
   begin
     mEntry := TJSONObject.Create;
@@ -295,7 +319,7 @@ begin
     TJsonBuild.AddNumber(mEntry, 'oldCount', AInput.Blocks[mBlock].OldCount);
     TJsonBuild.AddNumber(mEntry, 'newStart', AInput.Blocks[mBlock].NewStart);
     TJsonBuild.AddNumber(mEntry, 'newCount', AInput.Blocks[mBlock].NewCount);
-    TJsonBuild.AddText(mEntry, 'symbol', mSymbols[mBlock]);
+    TJsonBuild.AddText(mEntry, 'symbol', ASymbols[mBlock]);
     TJsonBuild.AddText(mEntry, 'text', TextOf(AInput.Files[AInput.Blocks[mBlock].FileIndex], AInput.Blocks[mBlock]));
   end;
 end;
@@ -357,17 +381,29 @@ begin
   end;
 end;
 
+/// <summary>Liest das Argument AArgument (nil erlaubt).</summary>
+function RequestOf(AArgument: TJSONObject): TCommitSplitRequest;
+begin
+  Result.FileName := TDocumentUris.PathOrSelf(TJsonRead.Text(AArgument, 'uri'));
+  Result.Stamp := TJsonRead.Text(AArgument, 'stamp');
+  Result.Check := TJsonRead.Flag(AArgument, 'check');
+  Result.Groups := AskedGroups(AArgument);
+end;
+
 { TCommitSplitProtocol }
 
-constructor TCommitSplitProtocol.Create(const ALoad: TCommitSplitLoad);
+constructor TCommitSplitProtocol.Create(const ALoad: TCommitSplitLoad; AWaitMs: Integer);
 begin
   inherited Create;
   FLoad := ALoad;
-  FLock := TObject.Create;
+  FLock := TAtlasSharedLock.New;
+  FJobs := TCommitJobs.Create(AWaitMs);
 end;
 
 destructor TCommitSplitProtocol.Destroy;
 begin
+  // Zuerst: Die Threads der Aufträge benutzen dieses Objekt.
+  FJobs := nil;
   FLock.Free;
   inherited;
 end;
@@ -411,60 +447,78 @@ begin
   end;
 end;
 
-function TCommitSplitProtocol.StateFor(const AFileName, AStamp: string; ACheck: Boolean;
+function TCommitSplitProtocol.StateFor(const ARequest: TCommitSplitRequest; const AStep: TCommitStep;
   out AState: TCommitSplitState; out AStale: Boolean; out AError: string): Boolean;
 begin
   AStale := False;
   AError := '';
-  if not ACheck and Remembered(AStamp, AState) then
+  if not ARequest.Check and Remembered(ARequest.Stamp, AState) then
   begin
     Exit(True);
   end;
   AState := Default(TCommitSplitState);
-  Result := FLoad(AFileName, AState, AError);
+  Result := FLoad(ARequest.FileName, AStep, AState, AError);
   if Result then
   begin
-    AStale := (AStamp <> '') and (AState.Stamp <> AStamp);
-    Remember(AState, AStamp);
+    AStale := (ARequest.Stamp <> '') and (AState.Stamp <> ARequest.Stamp);
+    Remember(AState, ARequest.Stamp);
   end;
 end;
 
-function TCommitSplitProtocol.Execute(const AArguments: TJSONArray): TJSONValue;
+procedure TCommitSplitProtocol.Fill(AAnswer: TJSONObject; const ARequest: TCommitSplitRequest;
+  const AStep: TCommitStep);
 var
-  mArgument, mAnswer: TJSONObject;
   mState: TCommitSplitState;
-  mStamp, mError: string;
+  mError: string;
   mStale: Boolean;
 begin
-  mArgument := nil;
-  if (AArguments <> nil) and (AArguments.Count > 0) then
+  if not StateFor(ARequest, AStep, mState, mStale, mError) then
   begin
-    mArgument := TJsonRead.AsObject(AArguments.Items[0]);
-  end;
-  mStamp := TJsonRead.Text(mArgument, 'stamp');
-  mAnswer := TJSONObject.Create;
-  Result := mAnswer;
-  if not StateFor(TDocumentUris.PathOrSelf(TJsonRead.Text(mArgument, 'uri')), mStamp,
-    TJsonRead.Flag(mArgument, 'check'), mState, mStale, mError) then
-  begin
-    mAnswer.AddPair('vcs', TJSONBool.Create(False));
-    TJsonBuild.AddText(mAnswer, 'message', mError);
+    AAnswer.AddPair('vcs', TJSONBool.Create(False));
+    TJsonBuild.AddText(AAnswer, 'message', mError);
     Exit;
   end;
-  mAnswer.AddPair('vcs', TJSONBool.Create(True));
-  TJsonBuild.AddText(mAnswer, 'kind', TAtlasVcsTools.ProgramName(mState.Kind));
-  TJsonBuild.AddText(mAnswer, 'root', mState.Root);
-  TJsonBuild.AddText(mAnswer, 'stamp', mState.Stamp);
-  TJsonBuild.AddText(mAnswer, 'stagedStamp', mState.StagedStamp);
-  TJsonBuild.AddFlag(mAnswer, 'stale', mStale);
-  if (mStamp <> '') and not mStale then
+  AAnswer.AddPair('vcs', TJSONBool.Create(True));
+  TJsonBuild.AddText(AAnswer, 'kind', TAtlasVcsTools.ProgramName(mState.Kind));
+  TJsonBuild.AddText(AAnswer, 'root', mState.Root);
+  TJsonBuild.AddText(AAnswer, 'stamp', mState.Stamp);
+  TJsonBuild.AddText(AAnswer, 'stagedStamp', mState.StagedStamp);
+  TJsonBuild.AddFlag(AAnswer, 'stale', mStale);
+  if (ARequest.Stamp <> '') and not mStale then
   begin
-    mAnswer.AddPair('groups', GroupsOf(TCommitSplit.Arrange(mState.Input, AskedGroups(mArgument))));
+    AAnswer.AddPair('groups', GroupsOf(TCommitSplit.Arrange(mState.Input, ARequest.Groups, AStep)));
     Exit;
   end;
-  mAnswer.AddPair('files', FilesOf(mState.Input));
-  mAnswer.AddPair('blocks', BlocksOf(mState.Input));
-  mAnswer.AddPair('groups', GroupsOf(TCommitSplit.Propose(mState.Input)));
+  AAnswer.AddPair('files', FilesOf(mState.Input));
+  AAnswer.AddPair('blocks', BlocksOf(mState.Input, SymbolsOf(mState.Input, AStep)));
+  AAnswer.AddPair('groups', GroupsOf(TCommitSplit.Propose(mState.Input, AStep)));
+end;
+
+function TCommitSplitProtocol.WorkFor(AArgument: TJSONObject): TCommitJobWork;
+var
+  mRequest: TCommitSplitRequest;
+begin
+  mRequest := RequestOf(AArgument);
+  Result :=
+    function(const AStep: TCommitStep): TJSONObject
+    begin
+      Result := TJSONObject.Create;
+      try
+        Fill(Result, mRequest, AStep);
+      except
+        Result.Free;
+        raise;
+      end;
+    end;
+end;
+
+function TCommitSplitProtocol.Execute(const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := FJobs.Execute(AArguments,
+    function(AArgument: TJSONObject): TCommitJobWork
+    begin
+      Result := WorkFor(AArgument);
+    end);
 end;
 
 end.
