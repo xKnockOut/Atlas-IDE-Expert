@@ -320,10 +320,11 @@ end;
 
 procedure TAtlasNewCodeCacheTests.NewOnlyKeepsProblemsInChangedLines;
 var
+  mLines: IAtlasNewCodeLines;
   mShown: TArray<TAtlasProblem>;
 begin
-  mShown := TAtlasNewCodeCache.NewOnly(cFile, [Problem(1, 1), Problem(5, 5), Problem(2, 4), Problem(7, 9)],
-    TAtlasNewCodeLines.Create(AnswerFor(cFile, [Span(4, 6)])));
+  mLines := TAtlasNewCodeLines.Create(AnswerFor(cFile, [Span(4, 6)]));
+  mShown := TAtlasNewCodeCache.NewOnly(cFile, [Problem(1, 1), Problem(5, 5), Problem(2, 4), Problem(7, 9)], mLines);
   Assert.AreEqual(2, Integer(Length(mShown)));
   Assert.AreEqual(5, mShown[0].StartLine);
   Assert.AreEqual(2, mShown[1].StartLine, 'mehrzeilig, letzte Zeile geändert');

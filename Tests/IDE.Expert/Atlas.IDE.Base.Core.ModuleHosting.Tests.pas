@@ -29,8 +29,12 @@ type
     /// <summary>StopAll der Tabelle stoppt bereitgestellte Teile vor ihrem Modul.</summary>
     [Test]
     procedure StopAllStopsProvidedParts;
-    /// <summary>Wirft Stop eines zurückgezogenen Teils, steht das in TakeFailures; das Teil ist trotzdem weg.
-    /// </summary>
+    /// <summary>Das Stoppen eines zurückgezogenen Teils darf selbst Teile zurückziehen und bereitstellen (der
+    /// Selbsttest holt dabei Module zurück): Jedes stoppt genau einmal, das neue bleibt.</summary>
+    [Test]
+    procedure StoppingPartMayChangeTheRegistry;
+    /// <summary>Wirft Stop eines zurückgezogenen Teils, steht das in TakeFailures und im Protokoll; das Teil ist
+    /// trotzdem weg.</summary>
     [Test]
     procedure WithdrawnPartStopFailureIsReported;
     /// <summary>Ein zweites Teil mit demselben Namen lehnt der Aufruf ab; das erste bleibt.</summary>
@@ -47,8 +51,10 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.ModuleHosting,
   Atlas.IDE.Base.Core.FeatureTable,
+  Atlas.Plugin.Registration.Contract,
   Atlas.Tests.Lists,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.Text.Reporting;
 
 type
   TLog = class
@@ -129,6 +135,26 @@ begin
     begin
       AActive^ := False;
       ALog.Add('stop:' + AName);
+    end);
+end;
+
+/// <summary>Teil, das beim Stoppen AOnStop ruft und bis dahin noch als laufend gilt.</summary>
+function StoppingPart(ALog: TLog; const AName: string; AActive: PBoolean; const AOnStop: TProc): IAtlasFeaturePart;
+begin
+  Result := TAtlasFeaturePart.AtLevel(AName, TAtlasSafeLevel.Normal,
+    function: Boolean
+    begin
+      Result := AActive^;
+    end,
+    procedure
+    begin
+      AActive^ := True;
+    end,
+    procedure
+    begin
+      ALog.Add('stop:' + AName);
+      AOnStop();
+      AActive^ := False;
     end);
 end;
 
@@ -443,6 +469,59 @@ begin
     end);
 end;
 
+procedure TModuleHostingTests.StoppingPartMayChangeTheRegistry;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mTable: TAtlasFeatureTable;
+  mHost: TAtlasModuleHosting;
+  mScope: IAtlasModuleScope;
+  mFirst, mSecond: IAtlasRegistration;
+  mFirstActive, mSecondActive, mThirdActive: Boolean;
+  mStop: TProc;
+begin
+  mFirstActive := False;
+  mSecondActive := False;
+  mThirdActive := False;
+  mLog := TLog.Create;
+  mTable := TAtlasFeatureTable.Create;
+  try
+    mRegistry := TAtlasModuleRegistry.Create;
+    mScope := mRegistry.RegisterModule(Module(mLog, 'atlas.a'));
+    mHost := TAtlasModuleHosting.Create(mRegistry, mTable);
+    try
+      mStop :=
+        procedure
+        begin
+          if mSecond.IsRevoked then
+          begin
+            Exit;
+          end;
+          mSecond.Revoke;
+          mScope.Provide(IAtlasFeaturePart, LoggedPart(mLog, 'Third', @mThirdActive));
+        end;
+      mFirst := mScope.Provide(IAtlasFeaturePart, StoppingPart(mLog, 'First', @mFirstActive, mStop));
+      mSecond := mScope.Provide(IAtlasFeaturePart, LoggedPart(mLog, 'Second', @mSecondActive));
+      mTable.StartWanted(TAtlasSafeLevel.Normal);
+      mLog.Text := '';
+      mFirst.Revoke;
+      Assert.AreEqual('stop:First,stop:Second', mLog.Text, 'jedes einmal');
+      Assert.IsFalse(mTable.Contains('First'), 'First');
+      Assert.IsFalse(mTable.Contains('Second'), 'Second');
+      Assert.IsTrue(mTable.Contains('Third'), 'Third');
+      mStop := nil;
+      mScope := nil;
+      mRegistry.UnregisterModule('atlas.a');
+    finally
+      mHost.Free;
+    end;
+    mRegistry := nil;
+  finally
+    mTable.Free;
+    mLog.Free;
+  end;
+end;
+
 procedure TModuleHostingTests.WithdrawnPartStopFailureIsReported;
 var
   mLog: TLog;
@@ -451,7 +530,15 @@ var
   mHost: TAtlasModuleHosting;
   mScope: IAtlasModuleScope;
   mFailures: TArray<string>;
+  mOld: TReportingSink;
+  mReported: string;
 begin
+  mReported := '';
+  mOld := TReporting.ReplaceSink(
+    procedure(const AWhere: string; AE: Exception)
+    begin
+      mReported := AWhere + ' ' + AE.ClassName;
+    end);
   mLog := TLog.Create;
   mTable := TAtlasFeatureTable.Create;
   try
@@ -463,6 +550,7 @@ begin
       mFailures := mHost.TakeFailures;
       Assert.AreEqual(1, Integer(Length(mFailures)));
       Assert.AreEqual('Broken: EInvalidOp: ' + TLogMarks.Text('Stop kaputt'), mFailures[0]);
+      Assert.AreEqual('Broken EInvalidOp', mReported, 'Protokoll');
       Assert.IsFalse(mTable.Contains('Broken'), 'trotzdem aus der Tabelle');
       Assert.AreEqual(0, Integer(Length(mHost.TakeFailures)), 'einmal abgeholt');
       mScope := nil;
@@ -472,6 +560,7 @@ begin
     end;
     mRegistry := nil;
   finally
+    TReporting.ReplaceSink(mOld);
     mTable.Free;
     mLog.Free;
   end;

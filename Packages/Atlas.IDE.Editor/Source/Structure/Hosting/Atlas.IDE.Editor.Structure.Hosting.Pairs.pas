@@ -699,6 +699,7 @@ begin
   FEvents.OnEditorBeginPaint := BeginPaint;
   FEvents.OnEditorPaintText := PaintText;
   FEvents.OnEditorPaintLine := PaintLine;
+  TAtlasPairsCatchUp.Reset;
   if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
     FIndex := mServices.AddEditorEventsNotifier(FEventsRef);
