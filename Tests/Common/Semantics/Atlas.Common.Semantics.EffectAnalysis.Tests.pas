@@ -197,6 +197,14 @@ type
     procedure NameWithoutResolutionForbidsNoVcl;
     [Test]
     procedure BuiltinNamesAndLocalsAllowNoVcl;
+    /// <summary>Eingebaute Routinen, Anweisungen wie Exit und Umwandlungen in eingebaute Typen bewirken
+    /// nichts.</summary>
+    [Test]
+    procedure BuiltinCallsAllowNoVcl;
+    /// <summary>Ein Methodenzeiger als Argument einer eingebauten Routine wird aufgerufen; Assigned prüft nur
+    /// ihn.</summary>
+    [Test]
+    procedure PointerInBuiltinCallIsIncomplete;
     [Test]
     procedure RoutineWithoutReadableBodyForbidsNoVcl;
     [Test]
@@ -1541,6 +1549,21 @@ begin
   CheckAfterSleep(cWaitsWithoutVcl, ['mLokal := FWert;', 'if True and not False then ;', 'FLabel := nil;',
     'FMaske := Self;', 'var mNeu := 1; FZahl := mNeu;', 'try except on E: Exception do ; end;',
     'goto Marke; Marke: FZahl := 1;']);
+end;
+
+procedure TEffectAccessTests.BuiltinCallsAllowNoVcl;
+begin
+  CheckAfterSleep(cWaitsWithoutVcl, ['FZahl := Length(FWert);', 'Inc(FZahl);', 'SetLength(FWert, 2);',
+    'if Assigned(FLeser) then ;', 'if FZahl = 1 then Exit;', 'while True do Break;', 'FZahl := Integer(FLabel);']);
+end;
+
+procedure TEffectAccessTests.PointerInBuiltinCallIsIncomplete;
+begin
+  // Length braucht das Ergebnis der Funktion hinter dem Zeiger.
+  CheckAfterSleep(cWaits + ' · unvollständig', ['FZahl := Length(FLeser);']);
+  Assert.AreEqual(cWaits + ' · unvollständig', EffectsAt(MaskeText('Sleep(1); Exit(FLeser);').Replace('procedure Ruf;',
+    'function Ruf: string;').Replace('procedure TMaske.Ruf;', 'function TMaske.Ruf: string;'),
+    'function TMaske.Ruf').Summary);
 end;
 
 procedure TEffectAccessTests.RoutineWithoutReadableBodyForbidsNoVcl;

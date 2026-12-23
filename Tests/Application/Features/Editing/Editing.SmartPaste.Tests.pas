@@ -17,6 +17,10 @@ type
     procedure FindsMissingNamesInRange;
     [Test]
     procedure InterfacePasteGoesToInterfaceUses;
+    /// <summary>Was System deklariert, übersetzt ohne weitere Unit. Nur TArray ohne Typargumente ist die Klasse aus
+    /// System.Generics.Collections.</summary>
+    [Test]
+    procedure NamesOfSystemNeedNoUnit;
     [Test]
     procedure ImplementationPasteGoesToImplementationUses;
     [Test]
@@ -163,6 +167,44 @@ begin
     mTree.Free;
   end;
   mNames := nil;
+end;
+
+procedure TSmartPasteTests.NamesOfSystemNeedNoUnit;
+const
+  cText = 'unit Ziel;'#10'interface'#10'implementation'#10'procedure Run;'#10'var'#10'  A: TArray<string>;'#10 +
+    'begin'#10'  TMonitor.Enter(nil);'#10'  %s'#10'end;'#10'end.'#10;
+
+  function Missing(const AStatement: string): string;
+  var
+    mText: string;
+    mTree: TSyntaxTree;
+  begin
+    mText := cText.Replace('%s', AStatement);
+    mTree := TPascalParser.Parse(mText);
+    try
+      Result := string.Join('|', TSmartPaste.Certain(TSmartPaste.Missing(TPascalLexer.Tokenize(mText), mTree,
+        Range(5, 8),
+        function(const AName: string): TArray<string>
+        begin
+          Result := nil;
+          if SameText(AName, 'TArray') then
+          begin
+            Result := ['System', 'System.Generics.Collections'];
+          end
+          else if SameText(AName, 'TMonitor') then
+          begin
+            Result := ['System', 'Vcl.Forms'];
+          end;
+        end, nil)));
+    finally
+      mTree.Free;
+    end;
+  end;
+
+begin
+  Assert.AreEqual('', Missing('A := nil;'));
+  // Geteilt, weil die Aufbereitung für FPC TArray.Sort< auch in Zeichenketten umschreibt.
+  Assert.AreEqual('System.Generics.Collections', Missing('TArray' + '.Sort<string>(A);'));
 end;
 
 procedure TSmartPasteTests.InterfacePasteGoesToInterfaceUses;

@@ -10,7 +10,9 @@
 /// nennt, fragt Allows dasselbe ohne Fehler. Beide Wege öffnen keinen fremden
 /// Netzwerkpfad: Windows meldet den Benutzer dabei am genannten Rechner an.
 /// Einer Verknüpfung im Arbeitsordner folgt der Kanonisierer auch dann, wenn
-/// sie ins Netz zeigt.
+/// sie ins Netz zeigt. Liegt der Arbeitsordner selbst hinter einer Verknüpfung im
+/// Netz, gelten seine Pfade wie geöffnet und wie aufgelöst. Der Vorsatz \\?\ für
+/// lange Pfade zählt nicht.
 /// Ohne Windows-Abhängigkeit: den Kanonisierer liefert die Shell.</remarks>
 unit Mcp.Paths;
 
@@ -23,6 +25,8 @@ type
   TMcpPathGuard = class
   private
     FRoot: string;
+    /// <summary>Arbeitsordner, wie ihn der Aufrufer nennt: Verknüpfungen sind nicht aufgelöst.</summary>
+    FGivenRoot: string;
     FExtraRoots: TFunc<TArray<string>>;
     FCanonicalize: TFunc<string, string>;
     /// <summary>Vollständiger Pfad zu APath ohne abschließenden Trenner. Ohne AFollowLinks bleiben Verknüpfungen
@@ -31,7 +35,7 @@ type
     /// <summary>Liegt APath in einem der AFolders? Ohne AFollowLinks nur als Text verglichen, ohne einen der Pfade zu
     /// öffnen.</summary>
     function LiesIn(const APath: string; const AFolders: TArray<string>; AFollowLinks: Boolean): Boolean;
-    /// <summary>Arbeitsordner und die weiteren erlaubten Ordner.</summary>
+    /// <summary>Arbeitsordner (wie genannt und wie aufgelöst) und die weiteren erlaubten Ordner.</summary>
     function Folders: TArray<string>;
   public
     /// <summary>ARoot: Arbeitsordner; AExtraRoots: weitere erlaubte Ordner (zur Laufzeit, z. B. erst nach dem
@@ -84,6 +88,31 @@ const
 
 {$SCOPEDENUMS OFF}
 
+/// <summary>APath ohne den Vorsatz für lange Pfade: X:\… statt \\?\X:\…, \\Rechner\… statt \\?\UNC\Rechner\…, mit
+/// jedem Trenner. Andere Pfade bleiben, wie sie sind.</summary>
+function WithoutLongPrefix(const APath: string): string;
+const
+  cPrefix = '\\?\';
+  cNetwork = 'UNC\';
+var
+  mRest: string;
+begin
+  Result := APath;
+  if not APath.Replace('/', '\').StartsWith(cPrefix) then
+  begin
+    Exit;
+  end;
+  mRest := APath.Substring(Length(cPrefix));
+  if StartsText(cNetwork, mRest.Replace('/', '\')) then
+  begin
+    Result := APath.Substring(0, 2) + mRest.Substring(Length(cNetwork));
+  end
+  else if (Length(mRest) > 2) and (mRest[2] = ':') then
+  begin
+    Result := mRest;
+  end;
+end;
+
 { TMcpPathGuard }
 
 constructor TMcpPathGuard.Create(const ARoot: string; const AExtraRoots: TFunc<TArray<string>>;
@@ -93,6 +122,7 @@ begin
   FExtraRoots := AExtraRoots;
   FCanonicalize := ACanonicalize;
   FRoot := Normalize(ARoot);
+  FGivenRoot := Normalize(ARoot, False);
 end;
 
 constructor TMcpPathGuard.Create(const ARoot: string; const AExtraRoots: TFunc<TArray<string>>);
@@ -107,7 +137,7 @@ end;
 
 function TMcpPathGuard.Normalize(const APath: string; AFollowLinks: Boolean): string;
 begin
-  Result := ExcludeTrailingPathDelimiter(TPath.GetFullPath(APath.Replace('/', '\')));
+  Result := ExcludeTrailingPathDelimiter(TPath.GetFullPath(WithoutLongPrefix(APath).Replace('/', '\')));
   if AFollowLinks and Assigned(FCanonicalize) then
   begin
     Result := ExcludeTrailingPathDelimiter(FCanonicalize(Result));
@@ -145,7 +175,7 @@ end;
 
 function TMcpPathGuard.Folders: TArray<string>;
 begin
-  Result := TArray<string>.Create(FRoot);
+  Result := TArray<string>.Create(FRoot, FGivenRoot);
   if Assigned(FExtraRoots) then
   begin
     Result := Result + FExtraRoots();
@@ -155,16 +185,18 @@ end;
 function TMcpPathGuard.Allows(const APath: string; const AMoreRoots: TArray<string>): Boolean;
 var
   mFolders: TArray<string>;
+  mPath: string;
 begin
   Result := False;
-  if not TPortablePaths.IsAbsolute(APath) then
+  mPath := WithoutLongPrefix(APath);
+  if not TPortablePaths.IsAbsolute(mPath) then
   begin
     Exit;
   end;
   mFolders := Folders + AMoreRoots;
   try
     // Verknüpfungen aufzulösen öffnet den Pfad: vorher als Text prüfen, was ein Netzwerkpfad sein kann.
-    Result := (HasDrive(APath) or LiesIn(APath, mFolders, False)) and LiesIn(APath, mFolders, True);
+    Result := (HasDrive(mPath) or LiesIn(mPath, mFolders, False)) and LiesIn(mPath, mFolders, True);
   except
     // Kein gültiger Pfad (unzulässige Zeichen, zu lang): liegt nirgends.
     on E: Exception do
@@ -178,23 +210,26 @@ begin
 end;
 
 function TMcpPathGuard.Resolve(const APath: string): string;
+var
+  mPath: string;
 begin
   if Trim(APath) = '' then
   begin
     raise EMcpToolError.Create(cTexts[TPathsText.PathMissing].Text);
   end;
+  mPath := WithoutLongPrefix(APath);
   // Verknüpfungen aufzulösen öffnet den Pfad: einen Netzwerkpfad vorher als Text prüfen.
-  if LooksLikeNetwork(APath) and not LiesIn(APath, Folders, False) then
+  if LooksLikeNetwork(mPath) and not LiesIn(mPath, Folders, False) then
   begin
     raise EMcpToolError.CreateFmt(cTexts[TPathsText.LiesOutsideTheWorkspaceAnd].Text, [APath, FRoot]);
   end;
-  if TPath.IsRelativePath(APath) then
+  if TPath.IsRelativePath(mPath) then
   begin
-    Result := Normalize(TPath.Combine(FRoot, APath));
+    Result := Normalize(TPath.Combine(FRoot, mPath));
   end
   else
   begin
-    Result := Normalize(APath);
+    Result := Normalize(mPath);
   end;
   if IsInside(FRoot, Result) or (Assigned(FExtraRoots) and LiesIn(Result, FExtraRoots(), True)) then
   begin

@@ -64,7 +64,8 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Common.Sbom.Cvss;
+  Atlas.Common.Sbom.Cvss,
+  Atlas.Common.Sbom.KnownLibraries;
 
 const
   cEllipsis = '…';
@@ -139,7 +140,7 @@ begin
 end;
 
 /// <summary>Bei einem Git-Repository nennt OSV den Tag unter affected[].versions; sonst zählt jeder Treffer (OSV
-/// vergleicht dort selbst die Version).</summary>
+/// vergleicht dort selbst die Version), außer die Datenbank verschweigt, dass die Fassung behoben ist.</summary>
 function Affects(AVuln: TJSONObject; const ALookup: TSbomLookup): Boolean;
 var
   mAffected: TJSONObject;
@@ -147,7 +148,7 @@ var
 begin
   if ALookup.Ecosystem <> TSbomLookup.cGit then
   begin
-    Exit(True);
+    Exit(not TSbomKnownLibraries.IsFixed(TJsonRead.Text(AVuln, 'id'), ALookup.Version));
   end;
   for mAffected in TJsonRead.Objects(AVuln, 'affected') do
   begin
@@ -307,7 +308,11 @@ begin
     begin
       if not Affects(mItem, ALookup) then
       begin
-        APage.Unlisted := APage.Unlisted + [WithCveId(VulnerabilityOf(mItem)).Id];
+        // Behobene ohne Angabe der Datenbank sind keine offene Frage.
+        if ALookup.Ecosystem = TSbomLookup.cGit then
+        begin
+          APage.Unlisted := APage.Unlisted + [WithCveId(VulnerabilityOf(mItem)).Id];
+        end;
       end
       else
       begin
