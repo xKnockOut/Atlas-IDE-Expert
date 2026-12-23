@@ -63,6 +63,20 @@ type
     /// <summary>Der Patch steht unverändert in der Datei, die git apply --cached liest, und ist danach weg.</summary>
     [Test]
     procedure GitStagesPatchFromFile;
+    /// <summary>Attribute und core.autocrlf entscheiden, ob git Kodierung und Zeilenenden umwandelt.</summary>
+    [Test]
+    [TestCase('Plain', 'unspecified,unspecified,unspecified,,False,False')]
+    [TestCase('AutoCrLf', 'unspecified,unspecified,unspecified,true,False,True')]
+    [TestCase('AutoCrLfInput', 'unspecified,unspecified,unspecified,input,False,True')]
+    [TestCase('AutoCrLfOff', 'unspecified,unspecified,unspecified,false,False,False')]
+    [TestCase('Text', 'unspecified,set,unspecified,,False,True')]
+    [TestCase('TextAuto', 'unspecified,auto,unspecified,,False,True')]
+    [TestCase('NoText', 'unspecified,unset,unspecified,true,False,False')]
+    [TestCase('EndOfLine', 'unspecified,unspecified,crlf,,False,True')]
+    [TestCase('Encoding', 'windows-1252,unset,unspecified,,True,False')]
+    procedure GitTellsStagedForm(const AEncoding, AText, AEndOfLine, AAutoCrLf: string; AUtf8, ALineFeeds: Boolean);
+    [Test]
+    procedure GitWithoutAnswerTellsNoStagedForm;
     [Test]
     procedure OnlyGitOffersStaging;
     [Test]
@@ -453,6 +467,50 @@ begin
   Assert.IsFalse(FileExists(mCall.Substring(mCall.LastIndexOf('nowarn ') + 7)), 'Datei bleibt nicht liegen');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mStaging.StagePatch(nil), 'leerer Patch');
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
+end;
+
+procedure TAtlasVcsComparisonTests.GitTellsStagedForm(const AEncoding, AText, AEndOfLine, AAutoCrLf: string; AUtf8,
+  ALineFeeds: Boolean);
+const
+  cPath = 'src/A.pas'#0;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mStaging: IAtlasVcsStaging;
+  mForm: TAtlasVcsStagedForm;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('check-attr', cPath + 'working-tree-encoding'#0 + AEncoding + #0 + cPath + 'text'#0 + AText + #0 +
+    cPath + 'eol'#0 + AEndOfLine + #0);
+  if AAutoCrLf = '' then
+  begin
+    mRunner.Fail('core.autocrlf');
+  end
+  else
+  begin
+    mRunner.Answer('core.autocrlf', AAutoCrLf + #10);
+  end;
+  Assert.IsTrue(Supports(GitVcs(mRunnerRef), IAtlasVcsStaging, mStaging));
+  mForm := mStaging.StagedForm(Under('src/A.pas'));
+  Assert.AreEqual(cGitPrefix + 'check-attr -z working-tree-encoding text eol -- src/A.pas', mRunner.Calls[0]);
+  Assert.AreEqual(AUtf8, mForm.Utf8, 'Kodierung');
+  Assert.AreEqual(ALineFeeds, mForm.LineFeeds, 'Zeilenenden');
+end;
+
+procedure TAtlasVcsComparisonTests.GitWithoutAnswerTellsNoStagedForm;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mStaging: IAtlasVcsStaging;
+  mForm: TAtlasVcsStagedForm;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Fail('check-attr');
+  Assert.IsTrue(Supports(GitVcs(mRunnerRef), IAtlasVcsStaging, mStaging));
+  mForm := mStaging.StagedForm(Under('src/A.pas'));
+  Assert.IsFalse(mForm.Utf8 or mForm.LineFeeds);
 end;
 
 procedure TAtlasVcsComparisonTests.OnlyGitOffersStaging;

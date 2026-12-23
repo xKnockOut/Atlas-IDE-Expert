@@ -6,7 +6,8 @@
 ///   vereinigten Diff für "git apply --cached". Andere Blöcke der Datei bleiben, wie sie sind, auch wenn sie dicht
 ///   daneben stehen; hängt die Stelle mit ihnen zusammen, gibt es keinen Patch.
 /// - git vergleicht Bytes: Der Patch hat die Kodierung (samt BOM) und die Zeilenenden des Staging-Bereichs. Kennt die
-///   Kodierung ein Zeichen nicht, gibt es keinen Patch statt eines „?“.
+///   Kodierung ein Zeichen nicht, gibt es keinen Patch statt eines „?“. Hat der Staging-Bereich noch keinen Umbruch,
+///   gilt der des Puffers.
 /// - StagedFlags sagt je Block, ob er schon im Staging-Bereich steht.
 /// Zeilen sind 0-basiert.</remarks>
 unit Atlas.Plugin.Editor.LineChanges.Staging;
@@ -63,8 +64,9 @@ const
   cNoLineBreakNote = #10'\ No newline at end of file';
 
 /// <summary>Text AText des Staging-Bereichs mit den Zeilen AStaged, in dem ANew die Stelle ASpan ersetzt. Alle anderen
-/// Zeilen behalten ihren Umbruch.</summary>
-function Replaced(const AText: string; const AStaged, ANew: TArray<string>; const ASpan: TAtlasStagedSpan): string;
+/// Zeilen behalten ihren Umbruch; ALineBreak gilt, solange AText keinen hat ('' = LF).</summary>
+function Replaced(const AText, ALineBreak: string; const AStaged, ANew: TArray<string>;
+  const ASpan: TAtlasStagedSpan): string;
 var
   mKept, mRows: TArray<string>;
   mLineBreak: string;
@@ -75,7 +77,11 @@ begin
   // Endet der Text mit einem Umbruch, zählt AStaged dahinter noch eine leere Zeile.
   SetLength(mKept, Length(AStaged));
   mLineBreak := #10;
-  if TTextLines.DominantOf(AText, mMixed) = TTextLineBreak.CRLF then
+  if (AText.IndexOfAny([#13, #10]) < 0) and (ALineBreak <> '') then
+  begin
+    mLineBreak := ALineBreak;
+  end
+  else if TTextLines.DominantOf(AText, mMixed) = TTextLineBreak.CRLF then
   begin
     mLineBreak := #13#10;
   end;
@@ -196,7 +202,7 @@ begin
   begin
     Result := TAtlasStageFit.Mixed;
   end
-  else if TryDiff(mContent, Replaced(mContent.Text, mStaged,
+  else if TryDiff(mContent, Replaced(mContent.Text, ADiff.LineBreak, mStaged,
     Copy(ADiff.New, ADiff.Changes[AChange].Line, ADiff.Changes[AChange].Count), mSpan), mBody) then
   begin
     APatch := TEncoding.UTF8.GetBytes(Format('--- a/%0:s'#10'+++ b/%0:s'#10, [APath])) + mBody;
