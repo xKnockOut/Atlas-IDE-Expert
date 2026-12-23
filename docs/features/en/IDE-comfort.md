@@ -413,6 +413,7 @@ Adds a single block to the staging area of Git; source and file stay as they are
 - If the staging area already has something else at the same place, Atlas leaves it as it is and names the reason in the Messages view.
 - It only works while the change marks compare with the working copy. SVN has no staging area; the command is missing there.
 
+<a id="window-atlasshelf"></a>
 #### Set a block aside (#898, `editor.shelveHunks`)
 
 Takes a changed block out of the source and keeps it, the same for Git and SVN.

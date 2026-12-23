@@ -358,6 +358,7 @@ Nimmt unter Git einen einzelnen Block in den Staging-Bereich auf; Quelltext und 
 - Steht im Staging-Bereich an derselben Stelle schon etwas anderes, lässt Atlas ihn, wie er ist, und nennt den Grund in der Meldungsansicht.
 - Es geht nur, solange die Änderungsmarken mit der Arbeitskopie vergleichen. SVN kennt keinen Staging-Bereich; der Befehl fehlt dort.
 
+<a id="window-atlasshelf"></a>
 ### Block beiseitelegen (#898, `editor.shelveHunks`)
 
 Nimmt einen geänderten Block aus dem Quelltext und hebt ihn auf, unter Git und SVN gleich.
