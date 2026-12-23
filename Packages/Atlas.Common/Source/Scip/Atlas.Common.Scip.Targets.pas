@@ -458,8 +458,8 @@ function TScipTargets.IsExternal(ATable: TScipUnitTargets; AIndex: Integer): Boo
 var
   mPath: string;
 begin
-  Result := ATable.UnitIndex.Library_ or
-    not FDocumentFiles.ContainsKey(TScipPaths.KeyOf(ATable.UnitIndex.FileName)) or
+  // Library_ zählt nicht: Der Index führt auch nachgeladene Units des Ziels so, die in keinem Projekt stehen.
+  Result := not FDocumentFiles.ContainsKey(TScipPaths.KeyOf(ATable.UnitIndex.FileName)) or
     ((ATable.UnitIndex.Symbols[AIndex].FileName <> '') and
     not IsIncludeDocument(ATable.UnitIndex.Symbols[AIndex].FileName, mPath));
 end;

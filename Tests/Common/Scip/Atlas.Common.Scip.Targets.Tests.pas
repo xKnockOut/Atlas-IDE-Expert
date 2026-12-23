@@ -42,6 +42,10 @@ type
     /// <summary>Unit ohne Dokument ist extern, in jeder Schreibweise dieselbe.</summary>
     [Test]
     procedure WrittenUnitsHaveOneSpelling;
+    /// <summary>Unit, die der Index als Bibliothek führt und die zugleich ein Dokument wird: nicht extern, egal ob ihr
+    /// Dokument oder das der Unit, die sie verwendet, zuerst entsteht.</summary>
+    [Test]
+    procedure LibraryUnitWithDocumentIsNotExternal;
     /// <summary>Unit mit Dokument ist nicht extern und heißt wie in ihrem Kopf.</summary>
     [Test]
     procedure DocumentUnitsAreSpelledLikeTheirHeader;
@@ -178,6 +182,32 @@ begin
   Assert.AreEqual('atlas delphi . . `System.SYSUTILS`/', FTargets.OfWrittenUnit('System.SysUtils'));
   Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit('Andere'));
   Assert.AreEqual('Andere/ 30 Andere|`System.SYSUTILS`/ 30 System.SYSUTILS|', Externals);
+end;
+
+procedure TScipTargetsTests.LibraryUnitWithDocumentIsNotExternal;
+const
+  cLibFile = 'C:\P\Lib.pas';
+var
+  mLibrary, mOwn: TUnitIndex;
+  mTarget: TScipTarget;
+  mOwnFirst: Boolean;
+begin
+  mOwn := AddUnit(cLibFile, 'unit Lib;'#10'interface'#10'type'#10'  TLib = class'#10'  end;'#10'implementation'#10'end.');
+  mLibrary := mOwn;
+  mLibrary.Library_ := True;
+  FIndex.AddUnit(mLibrary);
+  for mOwnFirst := False to True do
+  begin
+    FreeAndNil(FTargets);
+    FTargets := TScipTargets.Create(FIndex, [cHauptFile, cLibFile], 'C:\P');
+    if mOwnFirst then
+    begin
+      FTargets.TableOf(mOwn);
+    end;
+    Assert.IsTrue(FTargets.Find(FTargets.TableOf(FUnit), TargetAt(cLibFile, 'Lib', 3, 2), mTarget));
+    Assert.AreEqual('atlas delphi . . Lib/TLib#', mTarget.Symbol);
+    Assert.AreEqual('', Externals, 'eigenes Dokument zuerst: ' + BoolToStr(mOwnFirst, True));
+  end;
 end;
 
 procedure TScipTargetsTests.DocumentUnitsAreSpelledLikeTheirHeader;
