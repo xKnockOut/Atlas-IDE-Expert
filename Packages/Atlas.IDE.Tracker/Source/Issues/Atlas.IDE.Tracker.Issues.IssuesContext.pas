@@ -156,8 +156,8 @@ type
     FFilter: TAtlasMergeFilter;
     /// <summary>Abfragen, ihre Wahl und der zusätzliche Filter (#2438, #2439).</summary>
     FChoice: TAtlasQueryChoice;
-    /// <summary>Das erste aus AProjects, dessen Tracker ATarget ist; '' ohne.</summary>
-    function FirstWith(const AProjects: TArray<string>; const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Tracker der Projekte AProjects, in deren Reihenfolge.</summary>
+    function TargetsOf(const AProjects: TArray<string>): TArray<TAtlasTrackerTarget>;
   public
     /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
@@ -196,13 +196,11 @@ type
     function ProjectOf(const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Projekt, in dem ein Issue von ATarget begonnen wird, das nicht aus der Liste kommt (Kennung im
     /// Editor): wie ProjectOf, dazu das aktive Projekt der IDE und AutomaticProject, auch wenn im Bereich ein anderes
-    /// Tracker-Projekt gewählt ist; '' ohne.</summary>
-    function StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
+    /// Tracker-Projekt gewählt ist; '' ohne. ADialogProject: Projekt des Dialogs „Issue anlegen“, wenn das Issue von
+    /// dort kommt (TAtlasMyIssuesPlan.StartProject), sonst ''.</summary>
+    function StartProjectOf(const ATarget: TAtlasTrackerTarget; const ADialogProject: string): string;
     /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
     function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
-    /// <summary>Wie FocusOn zum Beginnen eines eben angelegten Issues; ADialogProject: Projekt des Dialogs „Issue
-    /// anlegen“ (TAtlasMyIssuesPlan.StartProject), '' ohne.</summary>
-    function FocusToStart(const ATarget: TAtlasTrackerTarget; const ADialogProject: string): Boolean;
     /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
     function ActiveKeyOf(const AProject: string): string;
     /// <summary>Art der Versionsverwaltung für AProject: in eigenen Arbeitskopien (#1926) deren, sonst aus der
@@ -672,44 +670,40 @@ begin
   FFocus := AProject;
 end;
 
-function TAtlasIdeIssuesSelection.FirstWith(const AProjects: TArray<string>;
-  const ATarget: TAtlasTrackerTarget): string;
+function TAtlasIdeIssuesSelection.TargetsOf(const AProjects: TArray<string>): TArray<TAtlasTrackerTarget>;
 var
-  mTargets: TArray<TAtlasTrackerTarget>;
   mIndex: Integer;
 begin
-  SetLength(mTargets, Length(AProjects));
+  Result := nil;
+  SetLength(Result, Length(AProjects));
   for mIndex := 0 to High(AProjects) do
   begin
-    mTargets[mIndex] := FOwner.TargetOf(AProjects[mIndex]);
+    Result[mIndex] := FOwner.TargetOf(AProjects[mIndex]);
   end;
-  Result := TAtlasMyIssuesPlan.ProjectOfTracker(AProjects, mTargets, ATarget);
 end;
 
 function TAtlasIdeIssuesSelection.ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+var
+  mProjects: TArray<string>;
 begin
-  Result := FirstWith(TArray<string>.Create(CurrentProject) + Projects, ATarget);
+  mProjects := TArray<string>.Create(CurrentProject) + Projects;
+  Result := TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, TargetsOf(mProjects), ATarget);
 end;
 
-function TAtlasIdeIssuesSelection.StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
+function TAtlasIdeIssuesSelection.StartProjectOf(const ATarget: TAtlasTrackerTarget;
+  const ADialogProject: string): string;
+var
+  mProjects: TArray<string>;
 begin
-  Result := FirstWith(TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects, ATarget);
+  mProjects := TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects;
+  Result := TAtlasMyIssuesPlan.StartProject(mProjects, TargetsOf(mProjects), ATarget, ADialogProject);
 end;
 
 function TAtlasIdeIssuesSelection.FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
-begin
-  Result := FocusToStart(ATarget, '');
-end;
-
-function TAtlasIdeIssuesSelection.FocusToStart(const ATarget: TAtlasTrackerTarget;
-  const ADialogProject: string): Boolean;
 var
-  mProjects: TArray<string>;
-  mTargets: TArray<TAtlasTrackerTarget>;
   mProject: string;
 begin
-  mProjects := ShownTargets(Self, mTargets);
-  mProject := TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, ATarget, ADialogProject);
+  mProject := ProjectOf(ATarget);
   Result := mProject <> '';
   if Result then
   begin
