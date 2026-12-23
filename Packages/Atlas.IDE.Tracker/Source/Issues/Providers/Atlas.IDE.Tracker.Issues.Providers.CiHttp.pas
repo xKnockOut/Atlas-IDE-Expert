@@ -23,8 +23,8 @@
 /// Die Issue-Vorschau (#1264) lädt darüber auch Bilder und Anhänge
 /// (IAtlasCiDownload) und bricht beim Schließen des Fensters ab
 /// (IAtlasCiCancel). Abgehakte Checklisten (#1273) schreibt sie mit POST bzw.
-/// PATCH zurück (IAtlasCiSend): nur mit Token, nur über https an den
-/// eingetragenen Server, ohne Weiterleitungen.
+/// PATCH zurück (IAtlasCiSend, dort auch DELETE ohne Inhalt): nur mit Token, nur
+/// über https an den eingetragenen Server, ohne Weiterleitungen.
 /// Die Meldungen zu Issues (#1271) fragen GitHub bedingt
 /// (IAtlasCiConditional: If-Modified-Since, Last-Modified, X-Poll-Interval).
 /// „An Issue anhängen“ (#1276) sendet darüber Anhänge und Kommentare
@@ -51,8 +51,8 @@ type
   TAtlasCiHttpTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiDownload, IAtlasCiArtifacts,
     IAtlasCiSend, IAtlasCiPost, IAtlasCiCancel, IAtlasCiConditional)
   private type
-    /// <summary>Eine Anfrage: AMethod "GET", "POST" oder "PATCH"; Body nur beim Schreiben, mit ContentType;
-    /// IfModifiedSince '' = ohne (#1271).</summary>
+    /// <summary>Eine Anfrage: AMethod "GET", "POST", "PATCH" oder "DELETE"; Body nur bei POST und PATCH, mit
+    /// ContentType; IfModifiedSince '' = ohne (#1271).</summary>
     TRequest = record
       Method: string;
       Url: string;
@@ -86,7 +86,7 @@ type
     /// <summary>Anfrage ARequest samt Weiterleitungen ausführen; False mit AReply.Error bei Abbruch, Netzfehler oder
     /// Zeitgrenze.</summary>
     function Request(const ARequest: TRequest; out AReply: TReply): Boolean;
-    /// <summary>Anfrage an AUrl (nach Weiterleitungen) beginnen; ASource nur beim Schreiben.</summary>
+    /// <summary>Anfrage an AUrl (nach Weiterleitungen) beginnen; ASource nur bei POST und PATCH.</summary>
     function StartRequest(AClient: THTTPClient; const ARequest: TRequest; const AUrl: string;
       ASource, AContent: TBytesStream): IAsyncResult;
     /// <summary>Auf das Ende von AAsync warten; False mit AError bei Zeitgrenze, Abbruch oder Entladen.</summary>
@@ -150,6 +150,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Plugin.Diagnostics.AsyncWait,
+  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
 const
@@ -250,6 +251,13 @@ begin
   end;
 end;
 
+/// <summary>ABytes als Text; was kein UTF-8 ist (Fehlerseite eines Proxys in ANSI), als ANSI. TEncoding.UTF8 wirft
+/// dabei in Delphi, und aus „Anmeldung abgelehnt“ oder „nicht gefunden“ würde ein Netzwerkfehler.</summary>
+function TextOf(const ABytes: TBytes): string;
+begin
+  Result := TAtlasTextFile.Decode(ABytes).Text;
+end;
+
 /// <summary>Antwort für die Aufrufer; Inhalt und X-Poll-Interval nur, wenn AOk.</summary>
 function ResponseOf(const AReply: TAtlasCiHttpTransport.TReply; AOk: Boolean): TAtlasCiResponse;
 begin
@@ -258,7 +266,7 @@ begin
   Result.LastModified := AReply.LastModified;
   if AOk then
   begin
-    Result.Text := TEncoding.UTF8.GetString(AReply.Bytes);
+    Result.Text := TextOf(AReply.Bytes);
     if not TryStrToInt(Trim(AReply.PollInterval), Result.PollSeconds) or (Result.PollSeconds < 0) then
     begin
       Result.PollSeconds := 0;
@@ -300,7 +308,7 @@ begin
   AError := mReply.Error;
   if Result then
   begin
-    AText := TEncoding.UTF8.GetString(mReply.Bytes);
+    AText := TextOf(mReply.Bytes);
   end;
 end;
 
@@ -342,7 +350,7 @@ var
 begin
   Result := False;
   AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.Unauthorized);
-  if (IndexText(AMethod, ['POST', 'PATCH', 'DELETE']) < 0) or not MayWrite(AUrl) then
+  if not MatchText(AMethod, ['POST', 'PATCH', 'DELETE']) or not MayWrite(AUrl) then
   begin
     Exit;
   end;

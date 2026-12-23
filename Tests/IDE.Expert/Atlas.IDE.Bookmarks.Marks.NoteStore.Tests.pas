@@ -47,6 +47,17 @@ type
     procedure ParsesDocumentedFormat;
     [Test]
     procedure KeepsUnknownFields;
+    /// <summary>Notiz in einer Quelle der Installation (#3337): Nach dem Wechsel der Delphi-Version (andere
+    /// BDS-Wurzel) zeigt sie auf dieselbe Datei der neuen.</summary>
+    [Test]
+    procedure IdeFilesFollowDelphiVersion;
+    /// <summary>Ein Projekt unter einer Wurzel der IDE (Beispiele) wechselt nicht mit: Seine Dateien bleiben
+    /// absolut.</summary>
+    [Test]
+    procedure ProjectFilesStayAbsoluteUnderVariable;
+    /// <summary>Unbekannte Variable: verwaist, der Pfad bleibt, und „verwaist“ steht nicht in der Datei.</summary>
+    [Test]
+    procedure UnknownVariableOrphansAndKeepsPath;
     [Test]
     procedure RejectsInvalidAndNewerFormat;
     [Test]
@@ -101,6 +112,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
+  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Plugin.Projects.Summary,
   Atlas.Tests.TempFolder,
   Atlas.Text.AppData;
@@ -155,10 +167,13 @@ end;
 procedure TAtlasNoteStoreTests.Setup;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasNotes' + IntToStr(Random(1000000)));
+  // Ohne Variablen aus der Umgebung: jeder Test setzt seine eigenen.
+  TAtlasMarkPaths.Use(nil);
 end;
 
 procedure TAtlasNoteStoreTests.TearDown;
 begin
+  TAtlasMarkPaths.Use(nil);
   TTestTempFolder.Remove(FFolder);
 end;
 
@@ -395,6 +410,54 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+procedure TAtlasNoteStoreTests.IdeFilesFollowDelphiVersion;
+var
+  mBook, mBack: TAtlasNoteBook;
+  mOld, mNew, mSource: string;
+begin
+  mOld := TPath.Combine(FFolder, '23.0');
+  mNew := TPath.Combine(FFolder, '37.0');
+  mSource := TPath.Combine('source', 'Vcl.Controls.pas');
+  TAtlasMarkPaths.Use([TPair<string, string>.Create('BDS', mOld)]);
+  mBook := TAtlasNoteBook.Create(cProject);
+  mBook.Add(TPath.Combine(mOld, mSource), Code, 8, 'VCL', At(2026, 10, 15, 9, 0, 0));
+  // Gespeichert unter der alten Version, gelesen unter der neuen.
+  Assert.IsTrue(TAtlasNotes.Save(FFolder, mBook));
+  TAtlasMarkPaths.Use([TPair<string, string>.Create('BDS', mNew)]);
+  Assert.IsTrue(TAtlasNotes.Load(FFolder, cProject, mBack));
+  Assert.AreEqual(TPath.Combine(mNew, mSource), mBack.Notes[0].FileName);
+  Assert.IsFalse(mBack.Notes[0].Orphaned);
+end;
+
+procedure TAtlasNoteStoreTests.ProjectFilesStayAbsoluteUnderVariable;
+var
+  mBook, mBack: TAtlasNoteBook;
+  mFile: string;
+begin
+  mFile := TPath.Combine(FFolder, 'Kunde.pas');
+  TAtlasMarkPaths.Use([TPair<string, string>.Create('BDSCOMMONDIR', FFolder)]);
+  mBook := TAtlasNoteBook.Create(TPath.Combine(FFolder, 'Demo.dproj'));
+  mBook.Add(mFile, Code, 8, 'Beispiel', At(2026, 10, 15, 9, 0, 0));
+  Assert.DoesNotContain(TAtlasNotes.ToJson(mBook), '$(');
+  TAtlasMarkPaths.Use([TPair<string, string>.Create('BDSCOMMONDIR', FFolder + '2')]);
+  Assert.IsTrue(TAtlasNotes.Parse(TAtlasNotes.ToJson(mBook), mBack));
+  Assert.AreEqual(mFile, mBack.Notes[0].FileName);
+end;
+
+procedure TAtlasNoteStoreTests.UnknownVariableOrphansAndKeepsPath;
+var
+  mBook, mBack: TAtlasNoteBook;
+begin
+  Assert.IsTrue(TAtlasNotes.Parse('{"format": 1, "project": "p", "notes": [{"id": "a1", "text": "t", ' +
+    '"file": "$(SPRING)\\Source\\Spring.pas", "line": 3}]}', mBook));
+  Assert.IsTrue(mBook.Notes[0].Orphaned);
+  Assert.IsTrue(mBook.Notes[0].FileName.StartsWith('$(SPRING)'), mBook.Notes[0].FileName);
+  TAtlasMarkPaths.Use([TPair<string, string>.Create('SPRING', FFolder)]);
+  Assert.IsTrue(TAtlasNotes.Parse(TAtlasNotes.ToJson(mBook), mBack));
+  Assert.AreEqual(TPath.Combine(FFolder, TPath.Combine('Source', 'Spring.pas')), mBack.Notes[0].FileName);
+  Assert.IsFalse(mBack.Notes[0].Orphaned, 'nur hier unbekannt: nicht gespeichert');
 end;
 
 procedure TAtlasNoteStoreTests.RejectsInvalidAndNewerFormat;

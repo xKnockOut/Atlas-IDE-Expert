@@ -181,7 +181,7 @@ procedure TAtlasIssueDeferred.RunTasks(const AEvents: TAtlasIssueViewEvents);
 var
   mTask: Integer;
   mRequest: TAtlasChecklistTestRequest;
-  mHasRequest: Boolean;
+  mAdd, mHasRequest: Boolean;
 begin
   mTask := FTask;
   FTask := -1;
@@ -189,12 +189,13 @@ begin
   begin
     AEvents.ToggleTask(mTask);
   end;
-  if FAddTask and Assigned(AEvents.AddTask) then
+  // Immer vor dem Aufruf vergessen: Die Dialoge sind modal und lassen Nachrichten zu, Run läuft dann noch einmal.
+  mAdd := FAddTask;
+  FAddTask := False;
+  if mAdd and Assigned(AEvents.AddTask) then
   begin
     AEvents.AddTask();
   end;
-  FAddTask := False;
-  // Vor dem Aufruf vergessen: „Tests wählen“ ist modal und lässt Nachrichten zu.
   mRequest := FTaskTest;
   mHasRequest := FHasTaskTest;
   FHasTaskTest := False;
@@ -220,6 +221,7 @@ end;
 procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
 var
   mMenu: TProc;
+  mSummarize: Boolean;
 begin
   if FRebuild then
   begin
@@ -229,11 +231,12 @@ begin
   RunOpen(AEvents);
   RunTasks(AEvents);
   RunTag(AEvents);
-  if FSummarize and Assigned(AEvents.Summarize) then
+  mSummarize := FSummarize;
+  FSummarize := False;
+  if mSummarize and Assigned(AEvents.Summarize) then
   begin
     AEvents.Summarize();
   end;
-  FSummarize := False;
   // Ganz zuletzt: Solange das Menü offen ist, laufen weitere Nachrichten.
   mMenu := FTaskMenu;
   FTaskMenu := nil;

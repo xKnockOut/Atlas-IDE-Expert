@@ -3,11 +3,12 @@
 /// Gemeinsamer Aufbau der Werkzeugfenster mit einer Liste (#2583, #3954), von oben nach unten: Überschrift, Befehle,
 /// eigene Zeilen des Fensters (BuildHeader), Suche, eigene Hinweise (BuildNotes), Liste, Einzelheiten der gewählten
 /// Zeile, Statuszeile und Tastenzeile. Der Nachfahre liefert nur Spalten, Zeilen und Texte:
-/// - Fill holt die Zeilen zur Suche neu (RowsFor) und behält die Auswahl über ihren Schlüssel; ohne Fenster füllt erst
-///   CreateWnd.
+/// - Fill holt die Zeilen zur Suche neu (RowsFor) und behält die Auswahl über ihren Schlüssel; die gewählte Zeile
+///   bleibt dabei an ihrem Platz im Fenster. Ist sie nicht zu sehen oder fort, bleibt die oberste Zeile stehen; eine
+///   neue Suche ohne Auswahl beginnt oben. Ohne Fenster füllt erst CreateWnd.
 /// - ShowRows zeigt die Liste, ShowMessage an ihrer Stelle einen Grund (leer, lädt, gescheitert).
 /// - Enter und Doppelklick rufen RunRow; die Tasten der Befehle gelten in der Liste, solange der Knopf gilt.
-/// - Wird es eng, geben die Einzelheiten vor der Liste nach (DetailsHeight).
+/// - Wird es eng, geben die Einzelheiten vor der Liste nach (DetailsHeight), auch wenn später ein Hinweis erscheint.
 /// Die leere .dfm dieser Unit gilt auch für die Nachfahren (Frames brauchen eine Ressource). Nur im Hauptthread.
 /// </remarks>
 unit Atlas.Vcl.Forms.ListDetailsFrame;
@@ -76,6 +77,8 @@ type
     FListHadFocus: Boolean;
     /// <summary>Schlüssel der gezeigten Zeilen, um die Auswahl wiederzufinden.</summary>
     FKeys: TArray<string>;
+    /// <summary>Suche, zu der die gezeigten Zeilen gehören.</summary>
+    FFilledFor: string;
     /// <summary>Überschrift, Befehle, Suche und was der Nachfahre dazwischen legt.</summary>
     procedure BuildTop;
     /// <summary>Liste und der Text, der sie ersetzt, wenn sie leer ist.</summary>
@@ -84,9 +87,6 @@ type
     procedure BuildBottom;
     /// <summary>Hat die Liste ein Fenster (bei Bedarf angelegt)? Legt dann auch die Spalten an.</summary>
     function ListReady: Boolean;
-    /// <summary>Gibt der Liste den Fokus zurück, den ihr ein Grund genommen hat; nicht, wenn inzwischen ein anderes
-    /// Steuerelement ihn hat.</summary>
-    procedure RestoreFocus;
     /// <summary>Suche geändert: Zeilen neu holen.</summary>
     procedure SearchChanged(Sender: TObject);
     /// <summary>Andere Zeile gewählt: Einzelheiten neu.</summary>
@@ -157,6 +157,7 @@ implementation
 
 uses
   Winapi.Windows,
+  System.Types,
   System.StrUtils,
   System.Math,
   System.UITypes,
@@ -171,6 +172,14 @@ uses
 type
   /// <summary>Zugriff auf das geschützte AutoSize von TControl (Knöpfe zeigen es nicht).</summary>
   TAutoSizeAccess = class(TControl);
+
+  /// <summary>Lage der Liste vor dem Neufüllen.</summary>
+  TPlace = record
+    /// <summary>Oberste Zeile.</summary>
+    Top: Integer;
+    /// <summary>Wie viele Zeilen darunter die gewählte steht; -1, wenn sie die Lage nicht bestimmt.</summary>
+    Line: Integer;
+  end;
 
 const
   cBaseDpi = 96;
@@ -214,6 +223,100 @@ end;
 function NextTop(AFrame: TWinControl): Integer;
 begin
   Result := (AFrame.ControlCount + 1) * cRowStep;
+end;
+
+/// <summary>Rollt AList so, dass die Zeile AIndex wieder ALine Zeilen unter der obersten steht, und holt sie in Sicht:
+/// Nach dem Leeren steht die Liste am Anfang.</summary>
+procedure KeepInPlace(AList: TAtlasListView; AIndex, ALine: Integer);
+var
+  mTop: TListItem;
+begin
+  mTop := AList.TopItem;
+  if mTop <> nil then
+  begin
+    AList.Scroll(0, (AIndex - ALine - mTop.Index) * mTop.DisplayRect(drBounds).Height);
+  end;
+  AList.Items[AIndex].MakeVisible(False);
+end;
+
+/// <summary>Lage der Liste von AFrame, die nach dem Neufüllen wieder gelten soll; ASameSearch: Die Suche ist noch
+/// dieselbe.</summary>
+function PlaceToKeep(AFrame: TAtlasListDetailsFrame; ASameSearch: Boolean): TPlace;
+var
+  mTop: TListItem;
+  mSelected, mLine: Integer;
+begin
+  Result.Top := 0;
+  Result.Line := -1;
+  mTop := AFrame.List.TopItem;
+  if mTop = nil then
+  begin
+    Exit;
+  end;
+  mSelected := AFrame.SelectedIndex;
+  mLine := mSelected - mTop.Index;
+  if ASameSearch then
+  begin
+    Result.Top := mTop.Index;
+  end;
+  if (mSelected >= 0) and InRange(mLine, 0, AFrame.List.VisibleRowCount - 1) then
+  begin
+    Result.Line := mLine;
+  end
+  else if (mSelected >= 0) and not ASameSearch then
+  begin
+    // Eine andere Suche zeigt andere Zeilen: Die gewählte in Sicht holen.
+    Result.Line := 0;
+  end;
+end;
+
+/// <summary>Stellt die Lage APlace in AFrame wieder her; ASelected ist die gewählte Zeile (-1 = keine mehr).</summary>
+procedure RestorePlace(AFrame: TAtlasListDetailsFrame; const APlace: TPlace; ASelected: Integer);
+begin
+  if (ASelected >= 0) and (APlace.Line >= 0) then
+  begin
+    KeepInPlace(AFrame.List, ASelected, APlace.Line);
+  end
+  else if AFrame.List.Items.Count > 0 then
+  begin
+    KeepInPlace(AFrame.List, Min(APlace.Top, AFrame.List.Items.Count - 1), 0);
+  end;
+end;
+
+/// <summary>Gibt AList den Fokus zurück, den ihr ein Grund genommen hat; nicht, wenn inzwischen ein anderes
+/// Steuerelement ihn hat.</summary>
+procedure RestoreFocus(AList: TAtlasListView);
+var
+  mActive: TWinControl;
+begin
+  mActive := Screen.ActiveControl;
+  if ((mActive = nil) or mActive.ContainsControl(AList)) and TAtlasControls.CanFocusNow(AList) then
+  begin
+    AList.SetFocus;
+  end;
+end;
+
+/// <summary>Verteilt den Platz, den die übrigen Zeilen von AFrame samt Rändern lassen, auf Liste und Einzelheiten.
+/// </summary>
+procedure FitDetails(AFrame: TAtlasListDetailsFrame);
+var
+  mFree: Integer;
+  mIndex: Integer;
+begin
+  if (AFrame.Details = nil) or not AFrame.HandleAllocated then
+  begin
+    Exit;
+  end;
+  // Was die übrigen Zeilen lassen, teilen sich Liste und Einzelheiten.
+  mFree := AFrame.ClientHeight;
+  for mIndex := 0 to AFrame.ControlCount - 1 do
+  begin
+    if (AFrame.Controls[mIndex].Align in [alTop, alBottom]) and (AFrame.Controls[mIndex] <> AFrame.Details) then
+    begin
+      Dec(mFree, TAtlasControls.OuterHeight(AFrame.Controls[mIndex]));
+    end;
+  end;
+  AFrame.Details.Height := Scaled(AFrame, AFrame.DetailsHeight(MulDiv(mFree, cBaseDpi, Max(AFrame.CurrentPPI, 1))));
 end;
 
 { TAtlasListDetailsColumn }
@@ -378,6 +481,7 @@ var
   mKeys: TArray<string>;
   mRows: TArray<TAtlasListDetailsRow>;
   mItem: TListItem;
+  mPlace: TPlace;
   mIndex: Integer;
 begin
   if not FShowsRows or not ListReady then
@@ -389,9 +493,11 @@ begin
   begin
     mKeep := FKeys[SelectedIndex];
   end;
+  mPlace := PlaceToKeep(Self, FFilledFor = FParts.Search.FilterText);
+  FFilledFor := FParts.Search.FilterText;
   // Während des Umbaus gibt es keine gewählte Zeile: Clear meldet das Abwählen.
   FKeys := nil;
-  mRows := RowsFor(FParts.Search.FilterText);
+  mRows := RowsFor(FFilledFor);
   SetLength(mKeys, Length(mRows));
   FParts.List.Items.BeginUpdate;
   try
@@ -407,26 +513,19 @@ begin
     FParts.List.Items.EndUpdate;
   end;
   FKeys := mKeys;
-  FParts.List.SelectRow(IndexText(mKeep, mKeys));
+  mIndex := IndexText(mKeep, mKeys);
+  FParts.List.SelectRow(mIndex);
   FParts.Empty.Caption := EmptyText;
   FListHadFocus := FListHadFocus or FParts.List.Focused;
   FParts.Empty.ShowIf(mRows = nil);
   UpdateDisplay;
-  RestoreFocus;
-end;
-
-procedure TAtlasListDetailsFrame.RestoreFocus;
-var
-  mActive: TWinControl;
-begin
+  FitDetails(Self);
+  // Erst jetzt: Die Liste ist wieder zu sehen und hat ihre Höhe.
+  RestorePlace(Self, mPlace, mIndex);
   if FListHadFocus and FParts.List.Visible then
   begin
     FListHadFocus := False;
-    mActive := Screen.ActiveControl;
-    if ((mActive = nil) or mActive.ContainsControl(FParts.List)) and TAtlasControls.CanFocusNow(FParts.List) then
-    begin
-      FParts.List.SetFocus;
-    end;
+    RestoreFocus(FParts.List);
   end;
 end;
 
@@ -443,6 +542,7 @@ begin
   FParts.Empty.Caption := AText;
   FParts.Empty.ShowIf(True);
   UpdateDisplay;
+  FitDetails(Self);
 end;
 
 procedure TAtlasListDetailsFrame.UpdateDisplay;
@@ -471,26 +571,9 @@ begin
 end;
 
 procedure TAtlasListDetailsFrame.Resize;
-var
-  mFree: Integer;
-  mIndex: Integer;
 begin
   inherited Resize;
-  if (FParts.Details = nil) or not HandleAllocated then
-  begin
-    Exit;
-  end;
-  // Was die übrigen Zeilen lassen, teilen sich Liste und Einzelheiten.
-  mFree := ClientHeight;
-  for mIndex := 0 to ControlCount - 1 do
-  begin
-    if Controls[mIndex].Visible and (Controls[mIndex].Align in [alTop, alBottom]) and
-      (Controls[mIndex] <> FParts.Details) then
-    begin
-      Dec(mFree, Controls[mIndex].Height);
-    end;
-  end;
-  FParts.Details.Height := Scaled(Self, DetailsHeight(MulDiv(mFree, cBaseDpi, Max(CurrentPPI, 1))));
+  FitDetails(Self);
 end;
 
 { Ereignisse }

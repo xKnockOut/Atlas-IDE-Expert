@@ -240,7 +240,7 @@ type
     WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser,
     CiLoginUserOptional, CiLoginToken, WelcomeTestsCiTimeout, WelcomeTestsCiServerError,
     WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried, WelcomeTestsCiUnreachable, WelcomeTestsStale,
-    WelcomeTestsSlowest, CiLoginCommand);
+    WelcomeTestsSlowest, CiLoginCommand, WelcomeTestsCiNoBuild, WelcomeTestsCiRateLimited);
 
   TAtlasTestResultsStrings = class
   public
@@ -277,6 +277,31 @@ type
     class function Text(AId: TAtlasMentionBarTextId): string; static;
     /// <summary>Text der Leiste für ACount Issues; AList nennt sie.</summary>
     class function BarText(ACount: Integer; const AList: string): string; static;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Texte der Feldleiste und ihrer Auswahl (#2434); Feldnamen und Werte kommen vom Tracker.</summary>
+  TAtlasFieldsBarTextId = (Loading, NoMatch, NoValues, MultiKeys, MemoKeys, Saving);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Liest die Texte der Feldleiste in der Sprache der Oberfläche.</summary>
+  TAtlasFieldsBarStrings = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasFieldsBarTextId): string; static;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Texte des Reiters „Verlauf“ (#2451).</summary>
+  TAtlasIssueHistoryTextId = (Tab, OnlyFields, OnlyFieldsHint, All, AllHint, Loading, Empty, Older, OlderHint,
+    OlderLoading);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Liest die Texte des Reiters „Verlauf“ in der Sprache der Oberfläche.</summary>
+  TAtlasIssueHistoryStrings = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasIssueHistoryTextId): string; static;
   end;
 
 implementation
@@ -1619,7 +1644,9 @@ const
      'nicht erreichbar',
      'Stand vom %s',
      'Langsamste Tests',
-     'Zugang zum Build-Server hinterlegen …'),
+     'Zugang zum Build-Server hinterlegen …',
+     'noch kein fertiger Lauf',
+     'Abfragelimit erreicht'),
     ('Project not found: %s',
      'Query build server now',
      'Open project',
@@ -1668,7 +1695,9 @@ const
      'not reachable',
      'as of %s',
      'Slowest tests',
-     'Store build server access …'));
+     'Store build server access …',
+     'no finished run yet',
+     'request limit reached'));
 
 { TAtlasTestResultsStrings }
 
@@ -1797,6 +1826,58 @@ begin
   begin
     Result := Format(Text(TAtlasMentionBarTextId.BarMany), [ACount, AList]);
   end;
+end;
+
+const
+  cFieldsBarTexts: array[TAtlasLanguage, TAtlasFieldsBarTextId] of string = (
+    ('Werte werden geladen …',
+     'Keine Treffer',
+     'Keine Werte',
+     'Leertaste (beim Suchen Strg+Leertaste): Häkchen · Enter: übernehmen · Esc: verwerfen',
+     'Strg+Enter: übernehmen · Esc: verwerfen',
+     'Wird gespeichert …'),
+    ('Loading values …',
+     'No matches',
+     'No values',
+     'Space (Ctrl+Space while searching): check mark · Enter: apply · Esc: discard',
+     'Ctrl+Enter: apply · Esc: discard',
+     'Saving …'));
+
+{ TAtlasFieldsBarStrings }
+
+class function TAtlasFieldsBarStrings.Text(AId: TAtlasFieldsBarTextId): string;
+begin
+  Result := cFieldsBarTexts[TAtlasStrings.Language, AId];
+end;
+
+const
+  cIssueHistoryTexts: array[TAtlasLanguage, TAtlasIssueHistoryTextId] of string = (
+    ('Verlauf',
+     'Nur Felder',
+     'Nur Änderungen an Feldern zeigen, etwa Zustand, Zuständig und Sprint',
+     'Alles',
+     'Auch Kommentare, Verknüpfungen, Anhänge, Titel und Beschreibung zeigen',
+     'Verlauf wird geladen …',
+     'Noch keine Änderungen.',
+     'Ältere …',
+     'Ältere Änderungen laden',
+     'Wird geladen …'),
+    ('History',
+     'Fields only',
+     'Show only changes to fields such as state, assignee and sprint',
+     'Everything',
+     'Also show comments, links, attachments, title and description',
+     'Loading history…',
+     'No changes yet.',
+     'Older…',
+     'Load older changes',
+     'Loading…'));
+
+{ TAtlasIssueHistoryStrings }
+
+class function TAtlasIssueHistoryStrings.Text(AId: TAtlasIssueHistoryTextId): string;
+begin
+  Result := cIssueHistoryTexts[TAtlasStrings.Language, AId];
 end;
 
 end.

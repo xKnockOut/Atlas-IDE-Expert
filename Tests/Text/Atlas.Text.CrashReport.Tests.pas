@@ -28,6 +28,9 @@ type
     procedure ReadsExceptionTextOnly;
     [Test]
     procedure ReadsGermanExceptionText;
+    /// <summary>„(offset …)“ ab Delphi 12 ergibt die Ladeadresse des Moduls.</summary>
+    [Test]
+    procedure ReadsLoadedBaseFromOffset;
     [Test]
     procedure ReadsPastedMadExceptStack;
     [Test]
@@ -180,6 +183,19 @@ begin
   Assert.AreEqual<TCrashReportKind>(TCrashReportKind.ExceptionText, mReport.Kind);
   Assert.AreEqual<UInt64>($50012A3C, mReport.Address);
   Assert.AreEqual('Kunden.Core.bpl', mReport.Module);
+end;
+
+procedure TCrashReportTests.ReadsLoadedBaseFromOffset;
+var
+  mReport: TCrashReport;
+begin
+  mReport := TCrashReports.Parse(
+    'Access violation at address 0069A1B2 in module ''Kunden.exe'' (offset 5A1B2). Read of address 00000064');
+  Assert.AreEqual<UInt64>($69A1B2, mReport.Address);
+  Assert.AreEqual<UInt64>($640000, mReport.LoadedBase);
+  mReport := TCrashReports.Parse(
+    'Access violation at address 0069A1B2 in module ''Kunden.exe''. Read of address 00000064');
+  Assert.AreEqual<UInt64>(0, mReport.LoadedBase);
 end;
 
 procedure TCrashReportTests.ReadsPastedMadExceptStack;

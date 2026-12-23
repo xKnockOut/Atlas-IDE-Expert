@@ -88,6 +88,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Context.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Macros.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ActionMessage.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.InlineValues.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.pas"/>
@@ -98,6 +99,16 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LineEnd.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Notice.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Notice.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BulkTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkCommands.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackBulkParts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackCommands.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Fields.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.FieldsView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.History.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackFields.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackFieldsParse.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BoardSearch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TagAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TagDialog.pas"/>
@@ -426,6 +437,7 @@
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.Diagnostics.TimingWindow.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.Projects.Context.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Base.Platform.TeamFile.Tests.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Debugger.Debug.Hosting.ActionMessage.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPopup.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.Hosting.Notice.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.IssuesTiles.Tests.pas"/>

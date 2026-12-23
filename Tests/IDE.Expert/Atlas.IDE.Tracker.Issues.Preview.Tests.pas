@@ -20,6 +20,10 @@ type
     procedure HistoryBackForwardAndTruncate;
     [Test]
     procedure HistoryKeepsMaxEntries;
+    /// <summary>Neue Kennung nach einem Projektwechsel: Jeder Eintrag zum Issue nennt sie, Stelle und übrige
+    /// Einträge bleiben.</summary>
+    [Test]
+    procedure HistoryRenamesAnIssue;
     [Test]
     procedure BadgesInFixedOrder;
     [Test]
@@ -162,6 +166,36 @@ begin
       // Bis zum ältesten Eintrag zurück.
     until not mHistory.GoBack(mEntry);
     Assert.AreEqual('#6', mEntry.Key, 'die ältesten fallen heraus');
+  finally
+    mHistory.Free;
+  end;
+end;
+
+procedure TAtlasIssuePreviewTests.HistoryRenamesAnIssue;
+var
+  mHistory: TAtlasIssueHistory;
+  mEntry, mMoved: TAtlasIssueHistoryEntry;
+begin
+  mMoved := TAtlasIssueHistoryEntry.Create(TAtlasTrackerTarget.Create('youtrack', 'https://beispiel.youtrack.cloud',
+    'NEU', ''), 'NEU-7');
+  mHistory := TAtlasIssueHistory.Create;
+  try
+    mHistory.Rename(Entry('#1'), mMoved);
+    Assert.AreEqual(Integer(0), mHistory.Count, 'leer bleibt leer');
+    mHistory.Visit(Entry('#1'));
+    mHistory.Visit(Entry('#2'));
+    mHistory.Visit(Entry('#1'));
+    mHistory.Visit(Entry('#3'));
+    mHistory.GoBack(mEntry);
+    mHistory.Rename(Entry('#1'), mMoved);
+    Assert.IsTrue(mHistory.Current(mEntry));
+    Assert.AreEqual('NEU-7', mEntry.Key);
+    Assert.AreEqual('NEU', mEntry.Target.Project);
+    Assert.IsTrue(mHistory.CanForward, 'die Stelle bleibt');
+    Assert.IsTrue(mHistory.GoBack(mEntry));
+    Assert.AreEqual('#2', mEntry.Key);
+    Assert.IsTrue(mHistory.GoBack(mEntry));
+    Assert.AreEqual('NEU-7', mEntry.Key);
   finally
     mHistory.Free;
   end;

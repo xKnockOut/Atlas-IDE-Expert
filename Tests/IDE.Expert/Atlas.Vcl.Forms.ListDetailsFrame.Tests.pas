@@ -1,7 +1,8 @@
 ﻿unit Atlas.Vcl.Forms.ListDetailsFrame.Tests;
 
 // Gemeinsamer Aufbau der Fenster mit Liste und Einzelheiten (#2583, #3954): Spalten und Zeilen, Auswahl über den
-// Schlüssel, Gründe anstelle der Liste, Tasten der Befehle und die Höhe der Einzelheiten.
+// Schlüssel, Gründe anstelle der Liste, Tasten der Befehle, die Höhe der Einzelheiten und die Lage der gewählten Zeile
+// nach dem Neufüllen.
 
 interface
 
@@ -9,6 +10,7 @@ uses
   System.Classes,
   Vcl.Forms,
   DUnitX.TestFramework,
+  Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Forms.ListDetailsFrame;
 
 type
@@ -18,9 +20,13 @@ type
     FItems: TArray<string>;
     FLastRun: Integer;
     FClicks: Integer;
+    FNote: TAtlasWrapLabel;
+    FShowsNote: Boolean;
     procedure CommandClick(Sender: TObject);
   protected
     procedure BuildHeader; override;
+    procedure BuildNotes; override;
+    procedure UpdateDisplay; override;
     function Columns: TArray<TAtlasListDetailsColumn>; override;
     function RowsFor(const ASearch: string): TArray<TAtlasListDetailsRow>; override;
     function DetailsText(AIndex: Integer): string; override;
@@ -35,6 +41,10 @@ type
     property LastRun: Integer read FLastRun write FLastRun;
     /// <summary>Wie oft der Befehl (F5) lief.</summary>
     property Clicks: Integer read FClicks;
+    /// <summary>Zeigt UpdateDisplay den Hinweis über der Liste (wie im Formularvergleich)?</summary>
+    property ShowsNote: Boolean read FShowsNote write FShowsNote;
+    /// <summary>Hinweis über der Liste.</summary>
+    property Note: TAtlasWrapLabel read FNote;
   end;
 
   [TestFixture]
@@ -44,6 +54,8 @@ type
     FFrame: TAtlasListDetailsProbe;
     /// <summary>Taste AKey in der Liste.</summary>
     procedure PressInList(AKey: Word);
+    /// <summary>Macht das Fenster so hoch, dass Liste und Einzelheiten zusammen AHeight (96 dpi) haben.</summary>
+    procedure LeaveForListAndDetails(AHeight: Integer);
   public
     [Setup]
     procedure SetUp;
@@ -65,6 +77,17 @@ type
     procedure KeyRunsTheCommandOnlyWhileEnabled;
     [Test]
     procedure DetailsGiveWayBeforeTheList;
+    /// <summary>Ränder der Zeilen und ein später eingeblendeter Hinweis gehen von den Einzelheiten ab, nicht von
+    /// der Liste.</summary>
+    [Test]
+    procedure ListKeepsItsMinimumHeight;
+    /// <summary>Neufüllen lässt die gewählte Zeile an ihrem Platz im Fenster.</summary>
+    [Test]
+    procedure RefillKeepsTheSelectedRowInPlace;
+    /// <summary>Ist die gewählte Zeile fort oder nicht zu sehen, bleibt die oberste Zeile stehen; eine neue Suche ohne
+    /// Auswahl beginnt oben.</summary>
+    [Test]
+    procedure RefillKeepsTheTopRowOtherwise;
     [Test]
     procedure PartsStandInTheirOrder;
     [Test]
@@ -92,6 +115,18 @@ end;
 procedure TAtlasListDetailsProbe.BuildHeader;
 begin
   AddCommand('Neu', VK_F5, CommandClick).Name := 'btnNew';
+end;
+
+procedure TAtlasListDetailsProbe.BuildNotes;
+begin
+  FNote := AddNote('Hinweis');
+  FNote.Visible := False;
+end;
+
+procedure TAtlasListDetailsProbe.UpdateDisplay;
+begin
+  inherited UpdateDisplay;
+  FNote.Visible := FShowsNote;
 end;
 
 function TAtlasListDetailsProbe.Columns: TArray<TAtlasListDetailsColumn>;
@@ -164,6 +199,11 @@ var
 begin
   mKey := AKey;
   TWinControlAccess(FFrame.List).KeyDown(mKey, []);
+end;
+
+procedure TAtlasListDetailsFrameTests.LeaveForListAndDetails(AHeight: Integer);
+begin
+  FForm.ClientHeight := FForm.ClientHeight - FFrame.List.Height - FFrame.Details.Height + FFrame.ScaleValue(AHeight);
 end;
 
 /// <summary>Gibt AFrame ein Fenster in AForm.</summary>
@@ -268,6 +308,91 @@ begin
   Assert.AreEqual(120, TAtlasListDetailsFrame.DetailsHeight(500));
   Assert.AreEqual(80, TAtlasListDetailsFrame.DetailsHeight(180));
   Assert.AreEqual(60, TAtlasListDetailsFrame.DetailsHeight(90));
+end;
+
+procedure TAtlasListDetailsFrameTests.ListKeepsItsMinimumHeight;
+begin
+  Show(FForm, FFrame);
+  FFrame.ShowItems(['Alt']);
+  LeaveForListAndDetails(190);
+  // Ein Pixel Spielraum fürs Runden bei anderer Auflösung.
+  Assert.IsTrue(FFrame.List.Height >= FFrame.ScaleValue(TAtlasListDetailsFrame.cMinListHeight) - 1,
+    Format('ohne Hinweis: %d', [FFrame.List.Height]));
+  FFrame.ShowsNote := True;
+  FFrame.ShowItems(['Alt']);
+  Assert.IsTrue(FFrame.Note.Visible);
+  Assert.IsTrue(FFrame.List.Height >= FFrame.ScaleValue(TAtlasListDetailsFrame.cMinListHeight) - 1,
+    Format('mit Hinweis: %d', [FFrame.List.Height]));
+end;
+
+/// <summary>ACount Zeilen „Zeile 1“, „Zeile 2“ …</summary>
+function ManyItems(ACount: Integer): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, ACount);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := 'Zeile ' + (mIndex + 1).ToString;
+  end;
+end;
+
+procedure TAtlasListDetailsFrameTests.RefillKeepsTheSelectedRowInPlace;
+var
+  mTop: Integer;
+begin
+  Show(FForm, FFrame);
+  FFrame.ShowItems(ManyItems(200));
+  FFrame.List.SelectRow(120);
+  FFrame.List.Items[120].MakeVisible(False);
+  mTop := FFrame.List.TopItem.Index;
+  Assert.IsTrue((mTop > 0) and (mTop <= 120), 'Voraussetzung: gerollt');
+  FFrame.ShowItems(ManyItems(200));
+  Assert.AreEqual(120, FFrame.SelectedIndex);
+  Assert.AreEqual(mTop, Integer(FFrame.List.TopItem.Index), 'gleiche Zeilen, gleiche Sicht');
+  // Zeilen davor kommen dazu: Die gewählte Zeile bleibt im Fenster an derselben Stelle.
+  FFrame.ShowItems(TArray<string>.Create('Davor') + ManyItems(200));
+  Assert.AreEqual(121, FFrame.SelectedIndex);
+  Assert.AreEqual(mTop + 1, Integer(FFrame.List.TopItem.Index), 'mit einer Zeile davor');
+  // Eine Suche ohne Rollen und zurück: Die gewählte Zeile ist weiter zu sehen.
+  FFrame.Search.Edit.Text := 'Zeile 121';
+  FFrame.Search.FilterNow;
+  Assert.AreEqual(0, FFrame.SelectedIndex);
+  FFrame.Search.Edit.Text := '';
+  FFrame.Search.FilterNow;
+  Assert.AreEqual(121, FFrame.SelectedIndex);
+  Assert.AreEqual(121, Integer(FFrame.List.TopItem.Index), 'nach der Suche');
+end;
+
+procedure TAtlasListDetailsFrameTests.RefillKeepsTheTopRowOtherwise;
+var
+  mItems: TArray<string>;
+  mTop: Integer;
+begin
+  Show(FForm, FFrame);
+  mItems := ManyItems(200);
+  FFrame.ShowItems(mItems);
+  FFrame.List.SelectRow(120);
+  FFrame.List.Items[120].MakeVisible(False);
+  mTop := FFrame.List.TopItem.Index;
+  // Die gewählte Zeile ist fort, wie nach dem Verwerfen.
+  Delete(mItems, 120, 1);
+  FFrame.ShowItems(mItems);
+  Assert.AreEqual(-1, FFrame.SelectedIndex);
+  Assert.AreEqual(mTop, Integer(FFrame.List.TopItem.Index), 'gewählte Zeile fort');
+  // Von der gewählten Zeile weggerollt.
+  FFrame.List.SelectRow(0);
+  FFrame.ShowItems(mItems);
+  Assert.AreEqual(0, FFrame.SelectedIndex);
+  Assert.AreEqual(mTop, Integer(FFrame.List.TopItem.Index), 'gewählte Zeile nicht zu sehen');
+  // Weniger Zeilen als vorher: Die letzte ist zu sehen.
+  FFrame.List.Selected := nil;
+  FFrame.ShowItems(ManyItems(50));
+  Assert.IsTrue((FFrame.List.TopItem.Index > 0) and (FFrame.List.TopItem.Index < 50), 'weniger Zeilen');
+  FFrame.Search.Edit.Text := 'Zeile';
+  FFrame.Search.FilterNow;
+  Assert.AreEqual(0, Integer(FFrame.List.TopItem.Index), 'neue Suche ohne Auswahl');
 end;
 
 procedure TAtlasListDetailsFrameTests.PartsStandInTheirOrder;

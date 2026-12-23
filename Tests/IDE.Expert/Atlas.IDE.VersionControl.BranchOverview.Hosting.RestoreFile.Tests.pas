@@ -23,9 +23,15 @@ type
     /// <summary>Der neue Abschnitt kommt ans Ende, mit einer Leerzeile dazwischen.</summary>
     [Test]
     procedure AppendsBehindEarlierEntries;
-    /// <summary>Lässt sich die Datei nicht schreiben, meldet Append das statt einer Ausnahme.</summary>
+    /// <summary>Steht ein Ordner gleichen Namens im Weg, meldet Append das statt einer Ausnahme.</summary>
     [Test]
-    procedure ReportsUnwritableFile;
+    procedure ReportsFolderInTheWay;
+    /// <summary>Eine gesperrte Liste wird nicht durch den neuen Abschnitt ersetzt: Frühere Stände bleiben.</summary>
+    [Test]
+    procedure LockedListIsKept;
+    /// <summary>Scheitert erst das Schreiben, meldet Append auch das: Der Ablauf löscht dann nichts.</summary>
+    [Test]
+    procedure ReportsFailedWrite;
     /// <summary>Vorgabe unter den Daten von Atlas.</summary>
     [Test]
     procedure DefaultFileIsInDataFolder;
@@ -35,7 +41,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
+  Atlas.Plugin.Files.DataFile,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile;
 
 { TAtlasBranchRestoreFileTests }
@@ -50,6 +58,8 @@ procedure TAtlasBranchRestoreFileTests.TearDown;
 begin
   TDirectory.Delete(FFolder, True);
   FFolder := '';
+  // Das Register der gemeldeten Datendateien bliebe sonst als Leck stehen.
+  TAtlasDataFile.ForgetReports;
 end;
 
 procedure TAtlasBranchRestoreFileTests.AppendsBehindEarlierEntries;
@@ -62,10 +72,36 @@ begin
   Assert.AreEqual('eins'#13#10#13#10'zwei: für später'#13#10, TFile.ReadAllText(mFile, TEncoding.UTF8));
 end;
 
-procedure TAtlasBranchRestoreFileTests.ReportsUnwritableFile;
+procedure TAtlasBranchRestoreFileTests.ReportsFolderInTheWay;
 begin
-  // Ein Ordner gleichen Namens steht im Weg.
   Assert.IsFalse(TAtlasBranchRestoreFile.Append(FFolder, 'eins'));
+end;
+
+procedure TAtlasBranchRestoreFileTests.LockedListIsKept;
+var
+  mFile: string;
+  mLock: TFileStream;
+begin
+  mFile := TPath.Combine(FFolder, 'liste.txt');
+  Assert.IsTrue(TAtlasBranchRestoreFile.Append(mFile, 'eins'#13#10));
+  mLock := TFileStream.Create(mFile, fmOpenRead or fmShareExclusive);
+  try
+    Assert.IsFalse(TAtlasBranchRestoreFile.Append(mFile, 'zwei'#13#10));
+  finally
+    mLock.Free;
+  end;
+  Assert.AreEqual('eins'#13#10, TFile.ReadAllText(mFile, TEncoding.UTF8));
+end;
+
+procedure TAtlasBranchRestoreFileTests.ReportsFailedWrite;
+var
+  mFile: string;
+begin
+  // Der Ordner der Liste ist eine Datei: Es gibt nichts zu lesen, und das Anlegen scheitert.
+  mFile := TPath.Combine(FFolder, 'datei');
+  TFile.WriteAllText(mFile, 'im Weg');
+  Assert.IsFalse(TAtlasBranchRestoreFile.Append(TPath.Combine(mFile, 'liste.txt'), 'eins'));
+  Assert.AreEqual('im Weg', TFile.ReadAllText(mFile));
 end;
 
 procedure TAtlasBranchRestoreFileTests.DefaultFileIsInDataFolder;

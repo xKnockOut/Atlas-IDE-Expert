@@ -70,13 +70,25 @@ begin
 end;
 
 class function TAtlasIdeLineBase.CurrentText: string;
+var
+  mBase: TAtlasVcsBase;
+  mKind: TAtlasVcsKind;
+  mMainBranch: string;
 begin
   Result := '';
-  if Installed then
+  if not Installed then
   begin
-    Result := TAtlasLineChangesCaptions.BaseText(FServices.Comparison.Current, FServices.Kind(),
-      FServices.Comparison.MainBranch);
+    Exit;
   end;
+  mBase := FServices.Comparison.Current;
+  mKind := FServices.Kind();
+  mMainBranch := '';
+  // Den Hauptbranch zu bestimmen fragt die Platte, und Menüs holen den Text je Eintrag: nur, wenn er im Text steht.
+  if (mBase.Kind = TAtlasVcsBaseKind.BranchPoint) and (mKind <> TAtlasVcsKind.Svn) then
+  begin
+    mMainBranch := FServices.Comparison.MainBranch;
+  end;
+  Result := TAtlasLineChangesCaptions.BaseText(mBase, mKind, mMainBranch);
 end;
 
 /// <summary>Zeigt den Dialog zu AQuestion; True mit der gewählten Basis in ABase.</summary>

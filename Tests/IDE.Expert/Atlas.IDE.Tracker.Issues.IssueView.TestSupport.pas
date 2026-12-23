@@ -7,12 +7,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
-  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Hinweise und Entwürfe.</summary>
+  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Reiter, Kommentarfeld, Hinweise und Entwürfe.
+  /// </summary>
   TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
   private
     /// <summary>Gesetzte Schalter.</summary>
@@ -21,11 +21,21 @@ type
     FEvents: TAtlasIssueViewEvents;
     /// <summary>Texte aus AddCommentDraft.</summary>
     FDrafts: string;
+    /// <summary>Text im Kommentarfeld.</summary>
+    FMemo: string;
+    /// <summary>Gebundene Hilfe des Kommentarfelds; nil ohne.</summary>
+    FAssist: IAtlasCommentAssist;
+    /// <summary>Teilansichten.</summary>
+    FParts: TAtlasIssueViewParts;
+    /// <summary>Gewählter Reiter.</summary>
+    FTab: TAtlasIssueTab;
   public
     /// <summary>Gezeigtes Issue und Sperren; ShowDetails und SetLocks setzen sie.</summary>
     State: TAtlasIssueViewState;
     /// <summary>Hinweise aus ShowNotice.</summary>
     Notices: TArray<string>;
+    /// <summary>Teilansichten AParts einsetzen; ohne diesen Aufruf fehlen alle.</summary>
+    procedure UseParts(const AParts: TAtlasIssueViewParts);
     /// <inheritdoc/>
     procedure ShowEmpty;
     /// <inheritdoc/>
@@ -52,7 +62,7 @@ type
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
-    function ChecklistView: IAtlasIssueChecklistView; virtual;
+    function Parts: TAtlasIssueViewParts; virtual;
     /// <inheritdoc/>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
@@ -62,11 +72,9 @@ type
     /// <inheritdoc/>
     function StatusText: string;
     /// <inheritdoc/>
-    function DevelopmentActive: Boolean;
+    function ActiveTab: TAtlasIssueTab;
     /// <inheritdoc/>
-    procedure SelectTab(ADevelopment: Boolean);
-    /// <inheritdoc/>
-    function DevelopmentView: IAtlasIssueDevelopmentView;
+    procedure SelectTab(ATab: TAtlasIssueTab);
     /// <inheritdoc/>
     function GetState: TAtlasIssueViewState;
     /// <inheritdoc/>
@@ -77,6 +85,8 @@ type
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Texte aus AddCommentDraft, mit „|“ getrennt.</summary>
     property Drafts: string read FDrafts;
+    /// <summary>Text im Kommentarfeld.</summary>
+    property Memo: string read FMemo write FMemo;
   end;
 
   /// <summary>Offenes Fenster „Atlas-Issue“ mit festem Inhalt.</summary>
@@ -116,6 +126,11 @@ begin
 end;
 
 { TFakeIssueView }
+
+procedure TFakeIssueView.UseParts(const AParts: TAtlasIssueViewParts);
+begin
+  FParts := AParts;
+end;
 
 procedure TFakeIssueView.ShowEmpty;
 begin
@@ -165,13 +180,30 @@ begin
 end;
 
 procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist);
+var
+  mText: string;
+  mSaved: TDateTime;
 begin
-  // ohne Bedeutung für die Steuerung
+  // Wie das Fenster: Lösen speichert den getippten Text und leert das Feld, Binden setzt den Entwurf ein.
+  if FAssist <> nil then
+  begin
+    if FMemo <> '' then
+    begin
+      FAssist.SaveDraft(FMemo);
+    end;
+    FMemo := '';
+  end;
+  FAssist := AAssist;
+  if (FAssist <> nil) and FAssist.LoadDraft(mText, mSaved) then
+  begin
+    FMemo := mText;
+  end;
 end;
 
 procedure TFakeIssueView.AddCommentDraft(const ADraft: string);
 begin
   FDrafts := FDrafts + ADraft + '|';
+  FMemo := FMemo + ADraft;
 end;
 
 procedure TFakeIssueView.ReplaceDescription(const AText: string);
@@ -179,10 +211,9 @@ begin
   State.Details.Description := AText;
 end;
 
-function TFakeIssueView.ChecklistView: IAtlasIssueChecklistView;
+function TFakeIssueView.Parts: TAtlasIssueViewParts;
 begin
-  // ohne Bedeutung für die Steuerung
-  Result := nil;
+  Result := FParts;
 end;
 
 procedure TFakeIssueView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
@@ -212,19 +243,22 @@ begin
   Result := '';
 end;
 
-function TFakeIssueView.DevelopmentActive: Boolean;
+function TFakeIssueView.ActiveTab: TAtlasIssueTab;
+const
+  cSwitches: array[TAtlasIssueTab] of TAtlasIssueFlags = ([], [TAtlasIssueFlag.Development],
+    [TAtlasIssueFlag.History]);
 begin
-  Result := False;
+  // Wie im Fenster: Ein abgeschalteter Reiter ist nicht gewählt.
+  Result := FTab;
+  if FFlags * cSwitches[Result] <> cSwitches[Result] then
+  begin
+    Result := TAtlasIssueTab.Details;
+  end;
 end;
 
-procedure TFakeIssueView.SelectTab(ADevelopment: Boolean);
+procedure TFakeIssueView.SelectTab(ATab: TAtlasIssueTab);
 begin
-  // ohne Bedeutung für die Steuerung
-end;
-
-function TFakeIssueView.DevelopmentView: IAtlasIssueDevelopmentView;
-begin
-  Result := nil;
+  FTab := ATab;
 end;
 
 function TFakeIssueView.GetState: TAtlasIssueViewState;

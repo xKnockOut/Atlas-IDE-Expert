@@ -5,7 +5,8 @@
 /// unter --root liegt (Atlas.Common.Notes.Files). Ohne mcp.notes liest das Werkzeug die Notizbücher gar nicht. Zeilen
 /// werden gegen den Text auf der Platte neu verankert (nur im Speicher, die Ablage bleibt unverändert) und über den
 /// Index dem innersten Typ bzw. der Routine um die Zeile zugeordnet. mcp.disabledTools schaltet das ganze Werkzeug
-/// ab.</remarks>
+/// ab. Die Lesezeichen-Dateien kommen mit dem Repository, ihre Pfade also von außen: Geöffnet wird nur, was
+/// TMcpPathGuard und die Ordner der IDE erlauben, alles andere gilt als nicht gefunden.</remarks>
 unit Mcp.Tools.Notes;
 
 interface
@@ -21,6 +22,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Generics.Collections,
+  Mcp.Paths,
   Mcp.Server,
   Atlas.Text.Json,
   Atlas.Common.Index.Contract,
@@ -130,14 +133,42 @@ begin
   end;
 end;
 
-/// <summary>Innerster Typ bzw. innerste Routine um die Zeile von AMark aus dem Index; '' ohne.</summary>
+/// <summary>Liest für Lesezeichen nur Dateien unter dem Arbeitsordner, den Such- und Bibliothekspfaden und den
+/// Ordnern AVariables der IDE; jede andere gilt als nicht lesbar und wird nicht geöffnet.</summary>
+function GuardedReader(const AContext: TMcpToolContext;
+  const AVariables: TArray<TPair<string, string>>): TCodeMarkReadText;
+var
+  mGuard: TMcpPathGuard;
+  mFolders: TArray<string>;
+  mVariable: TPair<string, string>;
+begin
+  mGuard := AContext.Guard;
+  mFolders := TArray<string>.Create(AContext.Root);
+  for mVariable in AVariables do
+  begin
+    mFolders := mFolders + TArray<string>.Create(mVariable.Value);
+  end;
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := mGuard.Allows(AFileName, mFolders) and ReadSourceText(AFileName, AText);
+    end;
+end;
+
+/// <summary>Innerster Typ bzw. innerste Routine um die Zeile von AMark aus dem Index, für einen verwaisten Eintrag die
+/// Methode aus seinem Anker; '' ohne.</summary>
 function SymbolAt(const AIndex: ISymbolIndex; const AMark: TCodeMark): string;
 var
   mUnit: TUnitIndex;
   mSymbol: TIndexSymbol;
 begin
   Result := '';
-  if (AIndex <> nil) and not AMark.Orphaned and AIndex.FindFile(AMark.FileName, mUnit) and
+  if AMark.Orphaned then
+  begin
+    Result := AMark.Anchor.Method;
+  end
+  else if (AIndex <> nil) and AIndex.FindFile(AMark.FileName, mUnit) and
     EnclosingTypeAt(mUnit, AMark.Line, cSymbolKinds, 0, True, mSymbol) then
   begin
     Result := mSymbol.QualifiedName;
@@ -148,27 +179,33 @@ end;
 function CollectMarks(const AContext: TMcpToolContext; AKinds: TCodeMarkKinds;
   out ASources: TCodeMarkSources): TArray<TCodeMark>;
 var
+  mVariables: TArray<TPair<string, string>>;
+  mNotes: TArray<TCodeMark>;
   mBook: TCodeMarkBook;
   mIndex: Integer;
 begin
   Result := nil;
+  mNotes := nil;
+  mVariables := TCodeMarkFiles.IdeVariables;
   ASources := Default(TCodeMarkSources);
   ASources.NotesEnabled := AContext.Workspace.Settings.McpNotes;
   if TCodeMarkKind.Bookmark in AKinds then
   begin
-    Result := TCodeMarkFiles.ReadBookmarks(BookmarkFolders(AContext.Root), TCodeMarkFiles.IdeVariables,
-      ASources.BookmarkFileFound);
+    Result := TCodeMarkFiles.ReadBookmarks(BookmarkFolders(AContext.Root), mVariables, ASources.BookmarkFileFound);
+    TCodeMarkFiles.Relocate(Result, GuardedReader(AContext, mVariables));
   end;
   // Ohne mcp.notes bleiben die Notizbücher ungelesen.
   if ASources.NotesEnabled and (TCodeMarkKind.Note in AKinds) then
   begin
-    for mBook in TCodeMarkFiles.ReadNoteBooks(TCodeMarkFiles.NotesFolder, AContext.Root) do
+    for mBook in TCodeMarkFiles.ReadNoteBooks(TCodeMarkFiles.NotesFolder, AContext.Root, mVariables) do
     begin
       ASources.NoteBookFound := True;
-      Result := Result + mBook.Marks;
+      mNotes := mNotes + mBook.Marks;
     end;
+    // Die Pfade der Notizen stammen aus dem Notizbuch des Benutzers, nicht aus dem Repository.
+    TCodeMarkFiles.Relocate(mNotes, ReadSourceText);
+    Result := Result + mNotes;
   end;
-  TCodeMarkFiles.Relocate(Result, ReadSourceText);
   for mIndex := 0 to High(Result) do
   begin
     Result[mIndex].Symbol := SymbolAt(AContext.Workspace.Index, Result[mIndex]);

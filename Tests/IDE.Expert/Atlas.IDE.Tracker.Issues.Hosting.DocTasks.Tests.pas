@@ -25,6 +25,9 @@ type
     /// <summary>Unterpunkte ohne Kästchen gehören zum übergeordneten Punkt, solche mit Kästchen sind eigene.</summary>
     [Test]
     procedure NestedItems;
+    /// <summary>Ein Codeblock unter der Liste ist eingerückt, gehört aber zu keinem Punkt.</summary>
+    [Test]
+    procedure CodeBelowTheListIsNoItem;
     /// <summary>Außerhalb der Zeilen und ohne Checkliste gibt es keinen Punkt.</summary>
     [Test]
     procedure OutsideThereIsNoItem;
@@ -104,6 +107,14 @@ end;
 procedure TAtlasDocTaskLinesTests.NestedItems;
 begin
   Assert.AreEqual('0 0 1 2', TasksOf('- [ ] eins'#10'  - Notiz'#10'  - [ ] innen'#10'- [ ] zwei', cWide));
+end;
+
+procedure TAtlasDocTaskLinesTests.CodeBelowTheListIsNoItem;
+begin
+  Assert.AreEqual('0 -', TasksOf('- [ ] eins'#10#10'```'#10'code'#10'```', cWide));
+  Assert.AreEqual('0 - -', TasksOf('- [ ] eins'#10#10'```'#10'code'#10'```'#10#10'Danach', cWide));
+  Assert.AreEqual('0 -', TasksOf('- [ ] eins'#10#10'> Zitat', cWide), 'Zitat');
+  Assert.AreEqual('0 - -', TasksOf('- [ ] eins'#10#10'| A | B |'#10'|---|---|'#10'| c | d |', cWide), 'Tabelle');
 end;
 
 procedure TAtlasDocTaskLinesTests.OutsideThereIsNoItem;

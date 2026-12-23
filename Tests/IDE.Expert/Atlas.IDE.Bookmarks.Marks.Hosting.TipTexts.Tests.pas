@@ -25,6 +25,9 @@ type
     procedure SeveralNotesShowPlaceOnce;
     [Test]
     procedure BookmarksShowNameAndPlace;
+    /// <summary>Lesezeichen einer Gruppe haben keinen Namen; es gilt der, den auch die Liste zeigt.</summary>
+    [Test]
+    procedure UnnamedBookmarksShowDisplayName;
     [Test]
     procedure NothingWithoutMarks;
     [Test]
@@ -53,6 +56,7 @@ function Bookmark(const AName: string): TAtlasBookmarkView;
 begin
   Result := Default(TAtlasBookmarkView);
   Result.Name := AName;
+  Result.DisplayName := AName;
   Result.Location := cPlace;
 end;
 
@@ -106,6 +110,19 @@ begin
   TAtlasMarksTipTexts.Bookmarks([Bookmark('Rundung'), Bookmark('Faktor')], mTitle, mText);
   Assert.AreEqual('2 Lesezeichen an dieser Zeile', mTitle);
   Assert.AreEqual('Rundung'#10'Faktor'#10 + cPlace, mText);
+end;
+
+procedure TAtlasMarksTipTextTests.UnnamedBookmarksShowDisplayName;
+var
+  mUnnamed: TAtlasBookmarkView;
+  mTitle, mText: string;
+begin
+  mUnnamed := Bookmark('');
+  mUnnamed.DisplayName := 'Kunde.pas:42';
+  TAtlasMarksTipTexts.Bookmarks([mUnnamed], mTitle, mText);
+  Assert.AreEqual('Kunde.pas:42 · ' + cPlace, mText);
+  TAtlasMarksTipTexts.Bookmarks([mUnnamed, Bookmark('Faktor')], mTitle, mText);
+  Assert.AreEqual('Kunde.pas:42'#10'Faktor'#10 + cPlace, mText);
 end;
 
 procedure TAtlasMarksTipTextTests.NothingWithoutMarks;

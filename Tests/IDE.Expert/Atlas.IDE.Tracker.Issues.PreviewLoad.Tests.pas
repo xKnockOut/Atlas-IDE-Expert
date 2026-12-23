@@ -3,7 +3,8 @@
 // Ablauf des Ladens im Fenster „Atlas-Issue“ (#1264) gegen einen gefälschten
 // Lader: eine Abfrage zur Zeit, ein zweiter Wunsch bricht ab und folgt, eine
 // veraltete Antwort lässt den Abbruch der laufenden wirksam, Abbrechen ohne
-// Lauf, Fehler ohne Abfrage und Zurücksetzen beim Abmelden.
+// Lauf, Fehler ohne Abfrage, Zurücksetzen beim Abmelden und Neuladen nach der
+// Änderung an einem Feld.
 
 interface
 
@@ -51,6 +52,10 @@ type
     procedure AnswerAfterStopIsOutdated;
     [Test]
     procedure ResetForgetsRunAndPending;
+    /// <summary>Ein Feld ist geschrieben, während schon ein anderes Issue vorgemerkt ist: Das andere folgt trotzdem;
+    /// ein Wunsch nach demselben gilt unter der neuen Kennung.</summary>
+    [Test]
+    procedure ReloadKeepsWishForOtherIssue;
   end;
 
 implementation
@@ -204,6 +209,22 @@ begin
   FFake.Calls.Clear;
   FFlow.Request(Entry('ATL-3'));
   Assert.AreEqual('start:ATL-3:2', FFake.CallText, 'danach startet ein Wunsch sofort');
+end;
+
+procedure TAtlasIssueLoadFlowTests.ReloadKeepsWishForOtherIssue;
+begin
+  FFlow.RequestAgain(Entry('ATL-1'), Entry('ATL-1'));
+  Assert.AreEqual('start:ATL-1:1', FFake.CallText, 'ohne Vormerkung sofort');
+  FFlow.Request(Entry('ATL-2'));
+  FFlow.RequestAgain(Entry('ATL-1'), Entry('NEU-7'));
+  FFake.Calls.Clear;
+  FFlow.Finished(Answer(1, 'ATL-1', False, TAtlasCiFetchError.Cancelled));
+  Assert.AreEqual('ended,arrived:ATL-1:Pending,start:ATL-2:2', FFake.CallText, 'das andere Issue');
+  FFlow.RequestAgain(Entry('ATL-2'), Entry('ATL-2'));
+  FFlow.RequestAgain(Entry('ATL-2'), Entry('NEU-8'));
+  FFake.Calls.Clear;
+  FFlow.Finished(Answer(2, 'ATL-2', False, TAtlasCiFetchError.Cancelled));
+  Assert.AreEqual('ended,arrived:ATL-2:Pending,start:NEU-8:3', FFake.CallText, 'dasselbe unter der neuen Kennung');
 end;
 
 initialization

@@ -42,7 +42,8 @@ type
     Orphaned: Boolean;
     /// <summary>Lesezeichen aus der Datei für das Team (eingecheckt, nicht privat).</summary>
     Shared: Boolean;
-    /// <summary>Symbol um die Zeile aus dem Index (TFoo.Bar); '' ohne.</summary>
+    /// <summary>Symbol um die Zeile aus dem Index (TFoo.Bar), bei Orphaned die Methode aus dem Anker; '' ohne.
+    /// </summary>
     Symbol: string;
     /// <summary>Zeile, 0-basiert.</summary>
     function Line: Integer;

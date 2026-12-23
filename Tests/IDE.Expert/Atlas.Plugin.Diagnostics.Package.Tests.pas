@@ -37,6 +37,14 @@ type
     /// Ereignisse in dieser Zeit keine Datei.</summary>
     [Test]
     procedure StabilityLogKeepsThirtyDays;
+    /// <summary>Hält ein Betrachter das Buch offen, steht es trotzdem im Paket, und der Dialog wartet nicht.</summary>
+    [Test]
+    procedure OpenStabilityLogIsReadAtOnce;
+    /// <summary>Heißt der Benutzer „max“, bleibt der Schlüssel maxUs lesbar; in den Werten wird er ersetzt.</summary>
+    [Test]
+    procedure UserNameKeepsTheKeysOfMainThread;
+    [Test]
+    procedure MachineNameKeepsTheKeysOfTheStabilityLog;
     /// <summary>GDI, USER und Adressraum der IDE (#4010) stehen in atlas-info.txt; ohne Messung fehlt die Zeile.
     /// </summary>
     [Test]
@@ -64,6 +72,10 @@ uses
   System.Classes,
   System.IOUtils,
   System.Zip,
+  System.Diagnostics,
+  Atlas.Text.HangReport.MainThread,
+  Atlas.Text.Stability.Book,
+  Atlas.Text.Stability.Contract,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.IDE.Welcome.Page.Help,
   Atlas.Tests.TempFolder;
@@ -73,6 +85,7 @@ const
   cUser = 'marco';
   cMachine = 'WS-MARCO42';
   cDomain = 'BUERO';
+  cStabilityLine = '{"t":"2026-10-01T08:00:00.000Z","kind":"crash","atlas":"2.6.0","delphi":"Delphi 13"}';
 
 function Joined(const AFiles: TAtlasPackageFiles): string;
 var
@@ -291,6 +304,66 @@ begin
   Assert.AreEqual(mNew + #10, mItem.Text);
   Assert.IsFalse(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Versions]),
     'plugin/stability.jsonl', mItem), 'gehört zu den Logs');
+end;
+
+procedure TAtlasDiagnosticPackageTests.OpenStabilityLogIsReadAtOnce;
+var
+  mInput: TAtlasPackageInput;
+  mItem: TAtlasPackageFile;
+  mViewer: TFileStream;
+  mWatch: TStopwatch;
+begin
+  mInput := PackageInput(FFolder);
+  mInput.StabilityLog := TPath.Combine(FFolder, 'stability.jsonl');
+  mInput.CreatedUtc := EncodeDate(2026, 10, 15);
+  TFile.WriteAllText(mInput.StabilityLog, cStabilityLine + #10, TEncoding.ASCII);
+  mViewer := TFileStream.Create(mInput.StabilityLog, fmOpenRead or fmShareDenyWrite);
+  try
+    mWatch := TStopwatch.StartNew;
+    Assert.IsTrue(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Logs]), 'plugin/stability.jsonl',
+      mItem));
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < 1000, 'ohne Warten');
+  finally
+    mViewer.Free;
+  end;
+  Assert.AreEqual(cStabilityLine + #10, mItem.Text);
+end;
+
+procedure TAtlasDiagnosticPackageTests.UserNameKeepsTheKeysOfMainThread;
+var
+  mInput: TAtlasPackageInput;
+  mItem: TAtlasPackageFile;
+  mText: string;
+begin
+  mInput := PackageInput(FFolder);
+  mInput.Identity := ['max'];
+  mInput.MainThreadJson := '{"windowSeconds":60,"slowUs":50000,"modules":[{"module":"Atlas.IDE.Editor",' +
+    '"windowUs":62000,"windowCalls":2,"windowSlow":1,"totalUs":62000,"totalCalls":2,"totalSlow":1,"maxUs":60000,' +
+    '"frequent":{"name":"TMaxView.Run","calls":2,"totalUs":62000,"maxUs":60000},' +
+    '"costly":{"name":"TMaxView.Run","calls":2,"totalUs":62000,"maxUs":60000}}]}';
+  Assert.IsTrue(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Logs]), 'main-thread.json', mItem));
+  Assert.AreEqual(mInput.MainThreadJson.Replace('TMaxView', 'T<benutzer>View'), mItem.Text);
+  mText := THangMainThread.Section(mItem.Text, False);
+  Assert.IsTrue(mText.Contains('| Atlas.IDE.Editor | 62.0 | 1 | 62.0 | 60.0 |'), mText);
+end;
+
+procedure TAtlasDiagnosticPackageTests.MachineNameKeepsTheKeysOfTheStabilityLog;
+var
+  mInput: TAtlasPackageInput;
+  mItem: TAtlasPackageFile;
+  mRead: TStabilityRead;
+begin
+  mInput := PackageInput(FFolder);
+  mInput.Identity := ['atlas', 'Delphi'];
+  mInput.StabilityLog := TPath.Combine(FFolder, 'stability.jsonl');
+  mInput.CreatedUtc := EncodeDate(2026, 10, 15);
+  TFile.WriteAllText(mInput.StabilityLog, cStabilityLine + #10 + cStabilityLine + #10, TEncoding.ASCII);
+  Assert.IsTrue(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Logs]), 'plugin/stability.jsonl',
+    mItem));
+  mRead := TStabilityBook.Parse(mItem.Text);
+  Assert.AreEqual(2, Integer(Length(mRead.Events)));
+  Assert.AreEqual('2.6.0', mRead.Events[1].AtlasVersion);
+  Assert.AreEqual('<benutzer> 13', mRead.Events[1].DelphiVersion, 'Werte ohne den Namen');
 end;
 
 procedure TAtlasDiagnosticPackageTests.InfoNamesHandlesOfTheIde;

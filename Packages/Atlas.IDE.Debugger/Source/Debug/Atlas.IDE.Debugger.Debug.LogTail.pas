@@ -2,7 +2,8 @@
 /// <remarks>
 /// Logdatei beim Debuggen mitlesen (#4002), ohne IDE und VCL:
 /// - Start merkt das Ende der Datei; Poll liest, was seitdem dazukam, höchstens cMaxBytes je Aufruf, und öffnet die
-///   Datei nur dafür.
+///   Datei nur dafür. Ist sie beim Start gesperrt oder nicht lesbar, zählt ihr Ende beim ersten gelungenen Lesen: Der
+///   Altbestand gehört nicht zur Sitzung.
 /// - Rotation und Neuanlage: Ist die Datei kürzer als die gelesene Stelle oder stehen davor andere Bytes als beim
 ///   letzten Lesen (die letzten cMarkBytes), beginnt das Lesen wieder am Anfang. Zeilen, die das Programm zwischen dem
 ///   letzten Lesen und der Rotation schrieb, stehen nur noch in der umbenannten Datei und fehlen.
@@ -40,8 +41,14 @@ type
     FMark: TBytes;
     /// <summary>Die nächste Zeile ist die erste der Datei und kann mit der Kennung von UTF-8 beginnen.</summary>
     FFirstLine: Boolean;
+    /// <summary>Das Ende der Datei steht noch nicht fest, weil sie sich seit dem Start nicht lesen ließ.</summary>
+    FFromEnd: Boolean;
     /// <summary>Beginnt am Anfang der Datei neu.</summary>
     procedure Restart;
+    /// <summary>Beginnt am Ende von AStream mit ASize Bytes.</summary>
+    procedure StartAtEnd(AStream: TStream; ASize: Int64);
+    /// <summary>Öffnet die Datei; nil, wenn sie fehlt oder gesperrt ist.</summary>
+    function OpenFile: TStream;
     /// <summary>Liest aus AStream mit ASize Bytes die Marke vor FPosition nach AMark. False, wenn die Datei sie nicht
     /// hergibt, obwohl sie lang genug ist (gerade nicht lesbar).</summary>
     function TryReadMark(AStream: TStream; ASize: Int64; out AMark: TBytes): Boolean;
@@ -125,20 +132,44 @@ begin
   FFirstLine := True;
 end;
 
+procedure TAtlasLogTail.StartAtEnd(AStream: TStream; ASize: Int64);
+begin
+  FFromEnd := False;
+  FPosition := ASize;
+  FMark := ReadAt(AStream, Max(0, FPosition - cMarkBytes), Min(cMarkBytes, FPosition));
+  FFirstLine := FPosition = 0;
+end;
+
+function TAtlasLogTail.OpenFile: TStream;
+var
+  mMissing: Boolean;
+begin
+  Result := FOpen(FFileName, mMissing);
+  if (Result = nil) and mMissing then
+  begin
+    // Was nach dem Start erst entsteht, ist ganz neu.
+    FFromEnd := False;
+  end;
+end;
+
 procedure TAtlasLogTail.Start;
 var
   mStream: TStream;
+  mSize: Int64;
 begin
   Restart;
-  mStream := FOpen(FFileName);
+  FFromEnd := True;
+  mStream := OpenFile;
   if mStream = nil then
   begin
     Exit;
   end;
   try
-    FPosition := mStream.Size;
-    FMark := ReadAt(mStream, Max(0, FPosition - cMarkBytes), Min(cMarkBytes, FPosition));
-    FFirstLine := FPosition = 0;
+    mSize := mStream.Size;
+    if mSize >= 0 then
+    begin
+      StartAtEnd(mStream, mSize);
+    end;
   finally
     mStream.Free;
   end;
@@ -173,7 +204,7 @@ var
 begin
   Result := False;
   ALines := nil;
-  mStream := FOpen(FFileName);
+  mStream := OpenFile;
   if mStream = nil then
   begin
     Exit;
@@ -181,8 +212,14 @@ begin
   try
     // Einmal gefragt: Die Datei kann während des Lesens wachsen oder geleert werden.
     mSize := mStream.Size;
-    if not TryReadMark(mStream, mSize, mMark) then
+    // Eine gescheiterte Abfrage (-1) ist keine kürzere, also neue Datei.
+    if (mSize < 0) or not TryReadMark(mStream, mSize, mMark) then
     begin
+      Exit;
+    end;
+    if FFromEnd then
+    begin
+      StartAtEnd(mStream, mSize);
       Exit;
     end;
     if (mSize < FPosition) or not SameBytes(FMark, mMark) then

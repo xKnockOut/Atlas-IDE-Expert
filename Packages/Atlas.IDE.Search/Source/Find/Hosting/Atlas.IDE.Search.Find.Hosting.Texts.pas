@@ -44,7 +44,7 @@ type
     SearchScopeHistoryUnit, SearchScopeHistoryProject, HistoryLastRemoved, HistoryLastRemovedHint, HistoryTitle,
     HistoryRepository, HistoryMoved, HistoryMoreFiles, HistoryRunning, HistoryCommitNone, HistoryCommitOne,
     HistoryCommitMany, HistoryDone, HistoryPaused, HistoryContinue, HistoryFailed, HistoryShallow,
-    HistoryChangeMissing, HistoryNoReplace);
+    HistoryChangeMissing, HistoryNoReplace, HistoryOff);
 
   TAtlasFindStrings = class
   public
@@ -215,7 +215,8 @@ const
      'Der Atlas-Server hat nicht geantwortet oder git ist gescheitert.',
      'Flacher Klon: Ältere Commits fehlen in dieser Arbeitskopie.',
      'Atlas-Suche: Der Unterschied ließ sich nicht lesen.',
-     'Im Verlauf wird nur gesucht, nicht ersetzt.'),
+     'Im Verlauf wird nur gesucht, nicht ersetzt.',
+     'Atlas-Suche: Die Suche im Verlauf ist in den Einstellungen ausgeschaltet.'),
     ('Find',
      'Scope',
      'Method',
@@ -365,7 +366,8 @@ const
      'The Atlas server did not answer or git failed.',
      'Shallow clone: older commits are missing in this working copy.',
      'Atlas search: the difference could not be read.',
-     'The history can only be searched, not replaced.'));
+     'The history can only be searched, not replaced.',
+     'Atlas search: searching the history is switched off in the settings.'));
 
 { TAtlasFindStrings }
 

@@ -6,9 +6,11 @@
 /// Text baut Atlas.Text.IssueDraft. Hier steht, was dazwischen gehört:
 /// - Umgebung: Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (build.sourceInfo)
 ///   geht vor dem der Arbeitskopie.
-/// - Verweise ins Repository nur bei GitHub und nur, wenn der Commit auf dem Server liegt: HEAD ohne ungepushte
+/// - Verweise ins Repository nur bei GitHub, nur wenn der Tracker zum Repository der Arbeitskopie gehört (Remote
+///   origin, kein eigenes Issue-Repository) und nur, wenn der Commit auf dem Server liegt: HEAD ohne ungepushte
 ///   Commits und derselbe Commit wie im Programm. Sonst bleibt Datei:Zeile Text.
-/// - Vorwahl „Fehler“: Typ bzw. Vorlage nach Name, Typ oder Label (TBugChecks.IsBug).
+/// - Vorwahl „Fehler“: Typ bzw. Vorlage nach Name, Typ oder Label (TBugChecks.IsBug). Als Fehler (Hinweise im
+///   Dialog) gilt auch eine Vorlage, deren Name das Wort enthält („Bug report“).
 /// - Suchtext für ähnliche Issues: Exception-Klasse (bzw. Leck) und oberste eigene Routine. Er gilt, solange der
 ///   vorgeschlagene Titel steht; gesucht wird im Dialog (IAtlasNewIssueSimilar).</remarks>
 unit Atlas.IDE.Tracker.Issues.BugDraft;
@@ -33,6 +35,8 @@ type
     Commit: string;
     /// <summary>HEAD liegt auf dem Server (verfolgter Branch, keine ungepushten Commits).</summary>
     Pushed: Boolean;
+    /// <summary>URL des Remote origin; '' = Fill liest sie aus der Arbeitskopie Root.</summary>
+    Origin: string;
   end;
 
   /// <summary>Was der Tracker zu den Angaben des Debuggers ergänzt.</summary>
@@ -60,12 +64,12 @@ type
     /// </summary>
     class procedure Fill(var ASetup: TAtlasNewIssueSetup; const ASource: TAtlasIssueDraftSource;
       const AFacts: TAtlasBugDraftFacts); static;
-    /// <summary>Ist ein Issue mit Typ bzw. Label AIssueType und Vorlage AForm (Name, Typ, Labels) ein Fehler?
-    /// </summary>
+    /// <summary>Ist ein Issue mit Typ bzw. Label AIssueType und Vorlage AForm ein Fehler? Typ und Labels zählen nur
+    /// ganz, im Namen der Vorlage genügt das Wort („Bug report“).</summary>
     class function IsBug(const AIssueType: string; const AForm: TAtlasIssueForm): Boolean; static;
     /// <summary>Der Typ für Fehler aus ATypes; '' ohne.</summary>
     class function BugTypeOf(const ATypes: TArray<string>): string; static;
-    /// <summary>Index der Vorlage für Fehler (Typ, Label oder Name); -1 ohne.</summary>
+    /// <summary>Index der Vorlage, die ganz so heißt wie ein Fehler (Typ, Label oder Name); -1 ohne.</summary>
     class function BugFormOf(const AForms: TArray<TAtlasIssueForm>): Integer; static;
     /// <summary>Suchtext für ähnliche Issues: Klasse bzw. Leck und oberste eigene Routine; ohne Routine Klasse und
     /// Wörter der Meldung; '' wenn die Suche zu viel träfe.</summary>
@@ -76,11 +80,14 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Chars,
   Atlas.Text.CrashReport,
   Atlas.Text.IssueDraft.BugCheck,
   Atlas.Text.Uris,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.KnownErrors,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub;
+  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 /// <summary>Namen, unter denen Tracker Fehler führen (Typ, Label, Vorlage).</summary>
 function BugNames: TArray<string>;
@@ -111,17 +118,21 @@ begin
   Result := Trim(Copy(AIde, 1, Pos('(', AIde + '(') - 1));
 end;
 
-/// <summary>Adresse der Wurzel im Repository zu HEAD; '' ohne GitHub, ohne Push oder wenn das Programm aus einem
-/// anderen Commit stammt.</summary>
+/// <summary>Adresse der Wurzel im Repository zu HEAD; '' ohne GitHub, ohne Push, bei einem Tracker zu einem anderen
+/// Repository oder wenn das Programm aus einem anderen Commit stammt.</summary>
 function LinkBaseOf(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead;
   const ATarget: TAtlasTrackerTarget): string;
 var
   mPage: string;
 begin
   Result := '';
+  if not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) or not AHead.Pushed then
+  begin
+    Exit;
+  end;
   mPage := TAtlasGitHubNewIssue.RepositoryPage(ATarget);
-  if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) and (mPage <> '') and AHead.Pushed and
-    (AHead.Commit <> '') and AHead.Commit.StartsWith(ASource.Commit, True) then
+  if (mPage <> '') and (AHead.Commit <> '') and AHead.Commit.StartsWith(ASource.Commit, True) and
+    TAtlasGitHubLinkedBranches.SameRepository(ATarget, AHead.Origin) then
   begin
     Result := mPage + '/blob/' + AHead.Commit + '/';
   end;
@@ -203,6 +214,10 @@ begin
   mFacts := AFacts;
   mFacts.AtlasVersion := ASetup.Facts.Version;
   mFacts.Ide := ASetup.Facts.Ide;
+  if (mFacts.Head.Origin = '') and (mFacts.Head.Root <> '') then
+  begin
+    mFacts.Head.Origin := TAtlasTrackerPathSuggestions.OriginOfFolder(mFacts.Head.Root);
+  end;
   mInput := InputOf(ASource, mFacts, ChosenTarget(ASetup));
   mDraft := TIssueDrafts.Build(mInput);
   ASetup.Bug := True;
@@ -212,9 +227,34 @@ begin
   ASetup.Facts.Stack := TIssueDrafts.StackText(mInput);
 end;
 
+/// <summary>Die Wörter von AText.</summary>
+function WordsOf(const AText: string): TArray<string>;
+var
+  mIndex, mEnd: Integer;
+begin
+  Result := nil;
+  mIndex := 1;
+  while mIndex <= Length(AText) do
+  begin
+    mEnd := TTextChars.IdentEnd(AText, mIndex);
+    if mEnd > mIndex then
+    begin
+      Result := Result + [Copy(AText, mIndex, mEnd - mIndex)];
+      mIndex := mEnd;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Heißt AForm ganz wie ein Fehler: Name, Typ oder ein Label?</summary>
+function IsBugForm(const AForm: TAtlasIssueForm): Boolean;
+begin
+  Result := TBugChecks.IsBug(AForm.Name, AForm.Labels + [AForm.IssueType], BugNames);
+end;
+
 class function TAtlasBugDrafts.IsBug(const AIssueType: string; const AForm: TAtlasIssueForm): Boolean;
 begin
-  Result := TBugChecks.IsBug(AIssueType, AForm.Labels + [AForm.Name, AForm.IssueType], BugNames);
+  Result := IsBugForm(AForm) or TBugChecks.IsBug(AIssueType, WordsOf(AForm.Name), BugNames);
 end;
 
 class function TAtlasBugDrafts.BugTypeOf(const ATypes: TArray<string>): string;
@@ -236,9 +276,10 @@ var
   mIndex: Integer;
 begin
   Result := -1;
+  // Nicht IsBug: Die Vorwahl ersetzt den Text im Dialog, dafür muss die Vorlage eindeutig sein.
   for mIndex := 0 to High(AForms) do
   begin
-    if IsBug('', AForms[mIndex]) then
+    if IsBugForm(AForms[mIndex]) then
     begin
       Exit(mIndex);
     end;

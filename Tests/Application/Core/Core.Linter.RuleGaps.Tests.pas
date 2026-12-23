@@ -13,6 +13,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Setup lenkt es um, damit die globale settings.json des Benutzers nicht gilt.
+    /// </summary>
+    FAppData: string;
     FCompilerOutput: string;
     FStore: string;
     function Run(const AArgs: TArray<string>): Integer;
@@ -56,6 +59,7 @@ uses
   Atlas.Common.Compiler.RuleGapReport,
   Atlas.Common.Findings.Output,
   Core.CommandLine,
+  Core.VersionControl.TestSupport,
   Shell.Linter,
   Core.Workspace.Listings;
 
@@ -77,10 +81,13 @@ begin
   FStore := TPath.Combine(FFolder, 'regelluecken.json');
   TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'Gappy.pas'), cUnit);
   TFile.WriteAllText(FCompilerOutput, cCompilerOutput);
+  FAppData := RedirectAppData(TPath.Combine(FFolder, 'appdata'));
 end;
 
 procedure TLinterRuleGapsTests.TearDown;
 begin
+  RedirectAppData(FAppData);
+  FAppData := '';
   TSharedUnitListings.Clear;
   if TDirectory.Exists(FFolder) then
   begin

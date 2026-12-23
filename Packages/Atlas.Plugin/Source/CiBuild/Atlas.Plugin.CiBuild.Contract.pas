@@ -20,9 +20,10 @@ type
   /// <summary>Ergebnis eines Builds auf dem Server.</summary>
   TAtlasCiOutcome = (Unknown, Success, Unstable, Failure, Aborted, NotBuilt);
 
-  /// <summary>Warum eine Abfrage nichts brachte.</summary>
+  /// <summary>Warum eine Abfrage nichts brachte. NoBuild: Der Job ist da, hat aber noch keinen fertigen Lauf (z. B.
+  /// ein neuer Branch); RateLimited: Der Server nimmt gerade keine weiteren Anfragen an.</summary>
   TAtlasCiFetchError = (None, NotConfigured, Network, Timeout, Unauthorized, NotFound, Server, Invalid, Cancelled,
-    UnknownProvider, NoCredentials);
+    UnknownProvider, NoCredentials, NoBuild, RateLimited);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Fehlgeschlagener Test auf dem Server.</summary>
@@ -127,7 +128,7 @@ const
   cOutcomeKeys: array[TAtlasCiOutcome] of string = ('unknown', 'success', 'unstable', 'failure', 'aborted',
     'notBuilt');
   cErrorKeys: array[TAtlasCiFetchError] of string = ('', 'notConfigured', 'network', 'timeout', 'unauthorized',
-    'notFound', 'server', 'invalid', 'cancelled', 'unknownProvider', 'noCredentials');
+    'notFound', 'server', 'invalid', 'cancelled', 'unknownProvider', 'noCredentials', 'noBuild', 'rateLimited');
 
 { TAtlasCiBuild }
 

@@ -16,6 +16,8 @@
 ///   (#2552) meldet OnLogpoint, ShowEntry springt zu einem Treffer.
 /// - Logdateien des Startprofils liest TAtlasIdeDebugLogFiles mit (#4002); ihre
 ///   Zeilen kommen als Art „Log“ dazu.
+/// - Ein verdecktes Fenster füllt sich, sobald es zu sehen ist: Eine Meldung
+///   beim Wechsel des Reiters gibt es nicht, also fragt der Zeitgeber weiter.
 /// - Gemerkte Filter je Projekt in TAtlasIdeEventLogFilters.
 /// - Sprung: Datei mit Zeile über TAtlasIdeDebugSources.Resolve, Unit.Routine
 ///   über die Arbeitsbereichssymbole des Servers (nur, wenn er läuft), sonst
@@ -68,7 +70,11 @@ type
     FTimer: TTimer;
     FTicker: TTicker;
     FStartTick: UInt64;
+    /// <summary>Seit dem letzten Füllen des Fensters hat sich etwas geändert.</summary>
     FDirty: Boolean;
+    /// <summary>debug.eventLog wurde abgeschaltet, während Logdateien liefen; wieder eingeschaltet, liest die Sitzung
+    /// weiter.</summary>
+    FLogFilesPaused: Boolean;
     FMerger: IAtlasLogpointMerger;
     /// <summary>Liest die neuen Zeilen aus dem Ereignisprotokoll der IDE und ordnet sie ein.</summary>
     class procedure Poll; static;
@@ -81,8 +87,8 @@ type
     class procedure StartLogFiles; static;
     /// <summary>Bearbeitet die Logdateien des Startprofils („Logdatei mitlesen …“).</summary>
     class procedure EditLogFiles; static;
-    /// <summary>Aktualisiert das Fenster, wenn sich etwas geändert hat; nach der Sitzung hält der Zeitgeber an,
-    /// sobald auch die Logdateien zu Ende gelesen sind.</summary>
+    /// <summary>Aktualisiert das Fenster, wenn sich etwas geändert hat und es zu sehen ist; nach der Sitzung hält der
+    /// Zeitgeber an, sobald auch die Logdateien zu Ende gelesen sind und kein verdecktes Fenster mehr wartet.</summary>
     class procedure Refresh; static;
     /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugEventLogFrame); static;
@@ -105,7 +111,8 @@ type
     /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
     /// steht.</summary>
     class function Started: Boolean; static;
-    /// <summary>Weiter beobachten: Leiste zu und Halte neu setzen.</summary>
+    /// <summary>Wendet die Einstellungen an; abgeschaltet, verbirgt es das Fenster und liest keine Logdateien mehr.
+    /// </summary>
     class procedure ApplySettings; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
@@ -348,25 +355,26 @@ end;
 class procedure TAtlasIdeDebugEventLog.Refresh;
 var
   mFrame: TAtlasDebugEventLogFrame;
+  mStep: TAtlasEventLogRefresh;
 begin
-  if not FDirty then
-  begin
-    if not TAtlasIdeDebugSession.Active and not TAtlasIdeDebugLogFiles.Busy and (FTimer <> nil) then
-    begin
-      FTimer.Enabled := False;
-    end;
-    Exit;
-  end;
-  FDirty := False;
   mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
-  if (mFrame <> nil) and TAtlasIdeDebugEventLogWindow.Visible then
+  // Abgeschaltet wartet kein Fenster; beim Einschalten füllt ApplySettings.
+  mStep := TAtlasDebugEventLogSlot.Get.EventRefreshStep(FDirty,
+    (mFrame <> nil) and TAtlasSettings.Current.DebugEventLog, TAtlasIdeDebugEventLogWindow.Visible,
+    TAtlasIdeDebugSession.Active or TAtlasIdeDebugLogFiles.Busy);
+  if mStep = TAtlasEventLogRefresh.Fill then
   begin
     FillFrame(mFrame);
+  end;
+  if FTimer <> nil then
+  begin
+    FTimer.Enabled := mStep <> TAtlasEventLogRefresh.Stop;
   end;
 end;
 
 class procedure TAtlasIdeDebugEventLog.FillFrame(AFrame: TAtlasDebugEventLogFrame);
 begin
+  FDirty := False;
   AFrame.ShowSites(TAtlasIdeEventLogSites.Enabled);
   AFrame.SetLog(FLog, TAtlasDebugEventLogSlot.Get.EventColorsParse(TAtlasSettings.Current.DebugEventLogColors),
     TAtlasIdeEventLogFilters.Items);
@@ -506,6 +514,9 @@ begin
     procedure(AFrame: TAtlasDebugEventLogFrame)
     begin
       WireFrame(AFrame);
+      // Der Frame ist leer, auch einer, den die IDE mit dem Desktop anlegt: Der nächste Takt füllt ihn.
+      FDirty := True;
+      FTimer.Enabled := True;
     end;
   TAtlasIdeDebugEventLogWindow.Prepare;
   if FListener = nil then
@@ -533,6 +544,7 @@ begin
   TAtlasIdeEventLogFilters.Release;
   FLog := nil;
   FMerger := nil;
+  FLogFilesPaused := False;
   FServices := Default(TAtlasEventLogServices);
 end;
 
@@ -550,12 +562,24 @@ begin
   if not TAtlasSettings.Current.DebugEventLog then
   begin
     TAtlasIdeDebugEventLogWindow.Hide;
+    FLogFilesPaused := FLogFilesPaused or TAtlasIdeDebugLogFiles.Busy;
+    TAtlasIdeDebugLogFiles.EndSession;
     Exit;
   end;
   TAtlasIdeEventLogSites.ApplySettings;
   // debug.eventLogColors oder debug.eventLog.findOutputSite geändert: neu zeichnen.
   FDirty := True;
   Refresh;
+  if FLogFilesPaused then
+  begin
+    FLogFilesPaused := False;
+    if TAtlasIdeDebugSession.Active then
+    begin
+      // Zuletzt und gesichert wie in DebugStarted: Scheitert es (Profildatei, Makros), gelten die übrigen
+      // Einstellungen trotzdem.
+      TAtlasGuard.Run(TAtlasFeature.Debugger, StartLogFiles);
+    end;
+  end;
 end;
 
 class procedure TAtlasIdeDebugEventLog.ThemeChanged;

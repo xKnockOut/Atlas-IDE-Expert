@@ -57,8 +57,8 @@ type
     NewCodeCounter, NewCodeBaseBranch, NewCodeBaseUncommitted, NewCodeBaseDays, NewCodeSubstituted, NewCodeNoVcs,
     NewCodeBranchNeedsGit,
     // Nur neuer Code (#2374): Stand der Anfrage, Schalter und Klappmenü der Basis in der Leiste.
-    NewCodeLoading, NewCodeFailed, NewCodeSwitch, NewCodeSwitchHint, NewCodeBaseHint, NewCodeMenuUncommitted,
-    NewCodeMenuBranch, NewCodeMenuDays);
+    NewCodeLoading, NewCodeFailed, NewCodeFailedReason, NewCodeOtherCopy, NewCodeSwitch, NewCodeSwitchHint,
+    NewCodeBaseHint, NewCodeMenuUncommitted, NewCodeMenuBranch, NewCodeMenuDays);
 
   TAtlasProblemsStrings = class
   public
@@ -198,6 +198,8 @@ const
      'SVN kennt keinen Abzweig vom Hauptzweig: Basis „nicht übertragen“ oder „letzte Tage“ wählen.',
      'geänderte Zeilen werden ermittelt …',
      'geänderte Zeilen nicht ermittelt (kein Server oder Fehler der Versionsverwaltung)',
+     'geänderte Zeilen nicht ermittelt: %s',
+     'verglichen wurde eine andere Arbeitskopie (%s)',
      'Nur neu',
      'Nur Befunde in geänderten Zeilen zeigen (gegenüber der Basis)',
      'Basis für „Nur neu“ wählen',
@@ -326,6 +328,8 @@ const
      'SVN has no branch point from the main branch: choose the base “uncommitted” or “last days”.',
      'determining changed lines …',
      'changed lines not determined (no server or version control error)',
+     'changed lines not determined: %s',
+     'another working copy was compared (%s)',
      'New only',
      'Show only findings in changed lines (compared with the base)',
      'Choose the base for “New only”',

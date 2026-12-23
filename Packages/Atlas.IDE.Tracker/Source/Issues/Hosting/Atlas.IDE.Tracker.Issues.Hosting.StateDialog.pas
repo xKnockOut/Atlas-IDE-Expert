@@ -8,7 +8,9 @@
 ///                                 [Senden] [Abbrechen]
 /// Die Liste bringt die erlaubten Übergänge bzw. die Werte des Zustandsfeldes
 /// in der Reihenfolge des Menüs; davor „Zustand behalten“. Strg+Enter sendet,
-/// Esc bricht ab. Geschrieben wird in der IDE-Schicht.</remarks>
+/// Esc bricht ab. Geschrieben wird in der IDE-Schicht.
+/// Zu einem Feld der Feldleiste (#2434) entfällt die Zeile „Übergang“
+/// (CreateComment): Die Änderung steht da schon fest.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.StateDialog;
 
 interface
@@ -26,6 +28,10 @@ type
     FChoice: TAtlasChoiceBox;
     FEditor: TAtlasCommentEditor;
     FSend: TButton;
+    /// <summary>Zeile „Übergang“ mit „Zustand behalten“ und AChoices; APreselect wie bei CreateDialog.</summary>
+    procedure AddChoices(const AChoices: TArray<string>; APreselect: Integer);
+    /// <summary>Kommentar und Knöpfe darunter; der Kommentar bekommt den Fokus.</summary>
+    procedure AddComment;
     /// <summary>Senden im Editor: Dialog mit OK schließen.</summary>
     procedure EditorSend(Sender: TObject);
     /// <summary>Esc im Editor: Dialog abbrechen.</summary>
@@ -35,11 +41,13 @@ type
     /// behalten).</summary>
     constructor CreateDialog(AOwner: TComponent; const AKey: string; const AChoices: TArray<string>;
       APreselect: Integer);
-    /// <summary>Gewählter Eintrag in AChoices; -1 = Zustand behalten.</summary>
+    /// <summary>Dialog mit der Überschrift ACaption nur für den Kommentar.</summary>
+    constructor CreateComment(AOwner: TComponent; const ACaption: string);
+    /// <summary>Gewählter Eintrag in AChoices; -1 = Zustand behalten, auch ohne Zeile „Übergang“.</summary>
     function Entry: Integer;
     /// <summary>Kommentar mit #10 als Zeilenumbruch, ohne Leerraum außen; '' = keiner.</summary>
     function Comment: string;
-    /// <summary>Auswahl des Übergangs.</summary>
+    /// <summary>Auswahl des Übergangs; nil nach CreateComment.</summary>
     property ChoiceBox: TAtlasChoiceBox read FChoice;
     /// <summary>Kommentarfeld.</summary>
     property Editor: TAtlasCommentEditor read FEditor;
@@ -66,12 +74,23 @@ const
 
 constructor TAtlasTrackerStateDialog.CreateDialog(AOwner: TComponent; const AKey: string;
   const AChoices: TArray<string>; APreselect: Integer);
-var
-  mRow: TPanel;
-  mButtons: TAtlasButtonRow;
 begin
   inherited CreateDialog(AOwner, TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.StatusDialogTitle, [AKey]),
     cDialogWidth);
+  AddChoices(AChoices, APreselect);
+  AddComment;
+end;
+
+constructor TAtlasTrackerStateDialog.CreateComment(AOwner: TComponent; const ACaption: string);
+begin
+  inherited CreateDialog(AOwner, ACaption, cDialogWidth);
+  AddComment;
+end;
+
+procedure TAtlasTrackerStateDialog.AddChoices(const AChoices: TArray<string>; APreselect: Integer);
+var
+  mRow: TPanel;
+begin
   mRow := AddRow(cRowHeight);
   AddLabel(mRow, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.StatusDialogChoice));
   FChoice := TAtlasChoiceBox.Create(Self);
@@ -83,7 +102,13 @@ begin
     AChoices);
   FChoice.Choice := APreselect + 1;
   FitRight(FChoice);
+end;
 
+procedure TAtlasTrackerStateDialog.AddComment;
+var
+  mRow: TPanel;
+  mButtons: TAtlasButtonRow;
+begin
   mRow := AddRow(cRowHeight);
   AddLabel(mRow, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndComment));
   FEditor := TAtlasCommentEditor.Create(Self);
@@ -119,7 +144,11 @@ end;
 
 function TAtlasTrackerStateDialog.Entry: Integer;
 begin
-  Result := FChoice.Choice - 1;
+  Result := -1;
+  if FChoice <> nil then
+  begin
+    Result := FChoice.Choice - 1;
+  end;
 end;
 
 function TAtlasTrackerStateDialog.Comment: string;

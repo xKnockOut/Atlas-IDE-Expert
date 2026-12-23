@@ -43,6 +43,8 @@ type
     procedure Load(const ADetails: TAtlasTrackerDetails);
     /// <summary>Tracker und Kennung zum Ziel AUrl eines Links; False bei anderen Adressen.</summary>
     function Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
+    /// <summary>Tracker des Issues, das in AHome lag und nach einem Projektwechsel (#2434) AKey heißt.</summary>
+    function MovedTo(const AHome: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerTarget;
     /// <summary>Nachladen beenden: anderes Issue gewählt, „Abbrechen“ oder Fenster geschlossen.</summary>
     procedure Cancel;
     /// <summary>Nachladen beenden und den Hook lösen (Anhalten).</summary>
@@ -141,6 +143,18 @@ end;
 function TAtlasIdeIssueTextLinks.Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
 begin
   Result := TAtlasIssueTextLinks.Resolve(AUrl, FScope, ALink);
+end;
+
+function TAtlasIdeIssueTextLinks.MovedTo(const AHome: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerTarget;
+var
+  mTargets: TArray<TAtlasTrackerTarget>;
+begin
+  mTargets := nil;
+  if Assigned(FTargets) then
+  begin
+    mTargets := FTargets();
+  end;
+  Result := TAtlasIssueTextLinks.MovedTo(AHome, AKey, mTargets);
 end;
 
 procedure TAtlasIdeIssueTextLinks.Cancel;

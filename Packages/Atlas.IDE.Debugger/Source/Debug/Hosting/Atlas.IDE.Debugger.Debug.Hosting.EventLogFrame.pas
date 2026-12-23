@@ -8,7 +8,8 @@
 /// Wunsch der Ausgabestelle (ShowSites, #4002), Farben nach
 /// debug.eventLogColors. Unten die Summe bzw. der Hinweis auf einen
 /// ungültigen Ausdruck. Neue Einträge rollen die Liste mit, solange keine
-/// Zeile gewählt ist.
+/// Zeile gewählt ist; eine gewählte bleibt derselbe Eintrag, auch wenn am Limit
+/// vorn welche wegfallen, und holt den Bildlauf nicht zurück.
 /// Bedienung: Doppelklick oder Enter springt zum Quelltext (Events.Open), Strg+C
 /// kopiert die Zeile. Kontextmenü: Springen, Kopieren, Als Textdatei speichern,
 /// Gemerkten Filter entfernen, Leeren.
@@ -82,6 +83,25 @@ type
       /// <summary>Legt das Kontextmenü für AFrame an.</summary>
       constructor CreateFor(AFrame: TAtlasDebugEventLogFrame);
     end;
+    /// <summary>Gezeigte Zeilen der Liste. Zwischen zwei Aktualisierungen kann das Protokoll vorn Einträge verwerfen;
+    /// TryEntry und IndexOf rechnen das ein.</summary>
+    TShownRows = record
+      /// <summary>Je Zeile der Index im Protokoll, als die Liste gefüllt wurde.</summary>
+      Indexes: TArray<Integer>;
+      /// <summary>Damals schon verworfene Einträge.</summary>
+      Dropped: Integer;
+      /// <summary>Übernimmt die Einträge von ALog (nil = keins), die AFilter erfüllen.</summary>
+      procedure Fill(const ALog: IAtlasEventLog; const AFilter: TAtlasEventFilter);
+      /// <summary>Heutiger Index des Eintrags in Zeile ARow; -1 ohne.</summary>
+      function IndexOf(const ALog: IAtlasEventLog; ARow: Integer): Integer;
+      /// <summary>Eintrag in Zeile ARow; False, wenn es ihn nicht mehr gibt.</summary>
+      function TryEntry(const ALog: IAtlasEventLog; ARow: Integer; out AEntry: TAtlasEventEntry): Boolean;
+      /// <summary>Zeile, die den Eintrag AIndex zeigt; -1 ohne.</summary>
+      function RowOf(AIndex: Integer): Integer;
+      /// <summary>Wählt in AList den Eintrag AIndex (AShow: und holt ihn ins Bild); ohne (-1) oder ausgefiltert rollt
+      /// sie ans Ende.</summary>
+      procedure Select(AList: TAtlasListView; AIndex: Integer; AShow: Boolean);
+    end;
   private
     FKindBox: TComboBox;
     FFilter: TComboBox;
@@ -94,8 +114,8 @@ type
     FLog: IAtlasEventLog;
     FColors: TAtlasEventColors;
     FSavedFilters: TArray<string>;
-    /// <summary>Indizes der gezeigten Einträge im Protokoll.</summary>
-    FShown: TArray<Integer>;
+    /// <summary>Gezeigte Zeilen.</summary>
+    FRows: TShownRows;
     /// <summary>Rückrufe an den Besitzer des Fensters.</summary>
     FEvents: TAtlasEventLogEvents;
     /// <summary>Legt die Leiste mit Art, Filter, „Filter merken“ und „Logdatei mitlesen …“ an.</summary>
@@ -106,7 +126,7 @@ type
     procedure CreateList;
     /// <summary>Füllt die Auswahl der Arten und behält die Wahl.</summary>
     procedure FillKinds;
-    /// <summary>Füllt die gemerkten Filter in die Auswahl und behält den Text.</summary>
+    /// <summary>Füllt die gemerkten Filter in die Auswahl und behält Text und Schreibmarke.</summary>
     procedure FillSavedFilters;
     /// <summary>Filter aus Text und gewählter Art.</summary>
     function CurrentFilter: TAtlasEventFilter;
@@ -139,8 +159,9 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Protokoll (gehört der IDE-Schicht), Farben und gemerkte Filter des Projekts zeigen.</summary>
     procedure SetLog(const ALog: IAtlasEventLog; const AColors: TAtlasEventColors; const ASavedFilters: TArray<string>);
-    /// <summary>Liste neu filtern; Auswahl bleibt, ohne Auswahl rollt sie ans Ende.</summary>
-    procedure Refill;
+    /// <summary>Liste neu filtern; Auswahl und Bildlauf bleiben, ohne Auswahl rollt sie ans Ende. AShowSelected holt
+    /// die gewählte Zeile ins Bild, sonst bleibt sie nur dort, wenn sie es vorher war.</summary>
+    procedure Refill(AShowSelected: Boolean);
     /// <summary>Gewählter Eintrag; False ohne Auswahl.</summary>
     function TrySelected(out AEntry: TAtlasEventEntry): Boolean;
     /// <summary>Eintrag mit Zeit AElapsedMs und Text AText wählen und zeigen (Sprung aus dem Logpunkt-Verlauf);
@@ -216,6 +237,86 @@ begin
     AEntry.Thread, AEntry.Text);
 end;
 
+/// <summary>Setzt die Zeilenzahl der virtuellen Liste AList, ohne zu rollen. Items.Count := … holt jedes Mal die Zeile
+/// mit dem Fokus bzw. die erste ins Bild.</summary>
+procedure SetRowCount(AList: TAtlasListView; ACount: Integer);
+begin
+  ListView_SetItemCountEx(AList.Handle, ACount, LVSICF_NOINVALIDATEALL or LVSICF_NOSCROLL);
+end;
+
+{ TAtlasDebugEventLogFrame.TShownRows }
+
+procedure TAtlasDebugEventLogFrame.TShownRows.Fill(const ALog: IAtlasEventLog; const AFilter: TAtlasEventFilter);
+begin
+  Indexes := nil;
+  Dropped := 0;
+  if ALog <> nil then
+  begin
+    Indexes := ALog.Filter(AFilter);
+    Dropped := ALog.Dropped;
+  end;
+end;
+
+function TAtlasDebugEventLogFrame.TShownRows.IndexOf(const ALog: IAtlasEventLog; ARow: Integer): Integer;
+begin
+  Result := -1;
+  if (ALog <> nil) and (ARow >= 0) and (ARow <= High(Indexes)) then
+  begin
+    Result := ALog.IndexNow(Indexes[ARow], Dropped);
+  end;
+end;
+
+function TAtlasDebugEventLogFrame.TShownRows.TryEntry(const ALog: IAtlasEventLog; ARow: Integer;
+  out AEntry: TAtlasEventEntry): Boolean;
+var
+  mIndex: Integer;
+begin
+  AEntry := Default(TAtlasEventEntry);
+  mIndex := IndexOf(ALog, ARow);
+  Result := mIndex >= 0;
+  if Result then
+  begin
+    AEntry := ALog[mIndex];
+  end;
+end;
+
+function TAtlasDebugEventLogFrame.TShownRows.RowOf(AIndex: Integer): Integer;
+var
+  mRow: Integer;
+begin
+  Result := -1;
+  for mRow := 0 to High(Indexes) do
+  begin
+    if Indexes[mRow] = AIndex then
+    begin
+      Exit(mRow);
+    end;
+  end;
+end;
+
+procedure TAtlasDebugEventLogFrame.TShownRows.Select(AList: TAtlasListView; AIndex: Integer; AShow: Boolean);
+var
+  mRow: Integer;
+begin
+  ListView_SetItemState(AList.Handle, -1, 0, LVIS_SELECTED);
+  if Indexes = nil then
+  begin
+    Exit;
+  end;
+  mRow := RowOf(AIndex);
+  if mRow < 0 then
+  begin
+    // Ohne Auswahl, auch wenn der Filter sie gerade ausblendet, rollt die Liste mit.
+    AList.Items[High(Indexes)].MakeVisible(False);
+    Exit;
+  end;
+  AList.Items[mRow].Selected := True;
+  if AShow then
+  begin
+    AList.Items[mRow].MakeVisible(False);
+  end;
+end;
+
 { TAtlasDebugEventLogFrame }
 
 constructor TAtlasDebugEventLogFrame.Create(AOwner: TComponent);
@@ -239,7 +340,7 @@ begin
   // Auswahllisten und Items.Count der virtuellen Liste brauchen ein Fenster.
   FillKinds;
   FillSavedFilters;
-  Refill;
+  Refill(False);
 end;
 
 procedure TAtlasDebugEventLogFrame.CreateFilterBar;
@@ -423,12 +524,15 @@ procedure TAtlasDebugEventLogFrame.FillSavedFilters;
 var
   mText: string;
   mFilter: string;
+  mStart, mLength: Integer;
 begin
   if not HandleAllocated then
   begin
     Exit;
   end;
   mText := FFilter.Text;
+  mStart := FFilter.SelStart;
+  mLength := FFilter.SelLength;
   FFilter.Items.BeginUpdate;
   try
     FFilter.Items.Clear;
@@ -440,6 +544,9 @@ begin
     FFilter.Items.EndUpdate;
   end;
   FFilter.Text := mText;
+  // Neuer Text setzt die Schreibmarke an den Anfang; der Benutzer kann gerade tippen.
+  FFilter.SelStart := mStart;
+  FFilter.SelLength := mLength;
 end;
 
 function TAtlasDebugEventLogFrame.CurrentFilter: TAtlasEventFilter;
@@ -456,7 +563,7 @@ end;
 
 procedure TAtlasDebugEventLogFrame.FilterChange(Sender: TObject);
 begin
-  Refill;
+  Refill(True);
 end;
 
 procedure TAtlasDebugEventLogFrame.RememberClick(Sender: TObject);
@@ -492,11 +599,10 @@ var
   mTexts: TArray<string>;
   mPart: Integer;
 begin
-  if (FLog = nil) or (Item.Index > High(FShown)) or (FShown[Item.Index] >= FLog.Count) then
+  if not FRows.TryEntry(FLog, Item.Index, mEntry) then
   begin
     Exit;
   end;
-  mEntry := FLog[FShown[Item.Index]];
   mTexts := Cells(mEntry);
   Item.Caption := mTexts[0];
   for mPart := 1 to High(mTexts) do
@@ -535,6 +641,7 @@ end;
 
 procedure TAtlasDebugEventLogFrame.RowColor(AItem: TListItem);
 var
+  mEntry: TAtlasEventEntry;
   mColor: Cardinal;
 begin
   if AItem = nil then
@@ -544,12 +651,11 @@ begin
   // Fläche und Schrift über den Stil (TAtlasUiTheme.RowColors): Sobald der Handler die Canvas anfasst, malt die
   // Liste mit Canvas.Brush; eine Systemfarbe dort wäre im dunklen IDE-Thema weiß.
   TAtlasUiTheme.RowColors(FList.Canvas, FList, AItem.Selected, False);
-  if AItem.Selected or (FLog = nil) or (AItem.Index > High(FShown)) or
-    (FShown[AItem.Index] >= FLog.Count) then
+  if AItem.Selected or not FRows.TryEntry(FLog, AItem.Index, mEntry) then
   begin
     Exit;
   end;
-  if TAtlasDebugEventLogSlot.Get.EventColorOf(FColors, FLog[FShown[AItem.Index]].Text, mColor) then
+  if TAtlasDebugEventLogSlot.Get.EventColorOf(FColors, mEntry.Text, mColor) then
   begin
     FList.Canvas.Font.Color := TColor(mColor);
   end;
@@ -557,18 +663,26 @@ end;
 
 procedure TAtlasDebugEventLogFrame.SetLog(const ALog: IAtlasEventLog; const AColors: TAtlasEventColors;
   const ASavedFilters: TArray<string>);
+var
+  mNewFilters: Boolean;
 begin
   FLog := ALog;
   FColors := AColors;
+  // Läuft bei jeder neuen Zeile: Das Feld, in dem der Benutzer tippt, nur anfassen, wenn sich etwas geändert hat.
+  mNewFilters := string.Join(#10, ASavedFilters) <> string.Join(#10, FSavedFilters);
   FSavedFilters := ASavedFilters;
-  FillSavedFilters;
-  Refill;
+  if mNewFilters then
+  begin
+    FillSavedFilters;
+  end;
+  Refill(False);
 end;
 
-procedure TAtlasDebugEventLogFrame.Refill;
+procedure TAtlasDebugEventLogFrame.Refill(AShowSelected: Boolean);
 var
   mFilter: TAtlasEventFilter;
-  mSelected, mIndex, mTotal: Integer;
+  mSelected, mRow, mTop, mTotal: Integer;
+  mShow: Boolean;
 begin
   // Items.Count der virtuellen Liste braucht ein Fenster (CreateWnd ruft erneut).
   if not FList.HandleAllocated then
@@ -576,34 +690,25 @@ begin
     Exit;
   end;
   mSelected := -1;
-  if (FList.Selected <> nil) and (FList.Selected.Index <= High(FShown)) then
+  mShow := AShowSelected;
+  if FList.Selected <> nil then
   begin
-    mSelected := FShown[FList.Selected.Index];
+    mRow := FList.Selected.Index;
+    mSelected := FRows.IndexOf(FLog, mRow);
+    // Weggerollt bleibt weggerollt, auch wenn laufend Zeilen dazukommen.
+    mTop := ListView_GetTopIndex(FList.Handle);
+    mShow := mShow or ((mRow >= mTop) and (mRow < mTop + ListView_GetCountPerPage(FList.Handle)));
   end;
   mFilter := CurrentFilter;
-  FShown := nil;
+  FRows.Fill(FLog, mFilter);
   mTotal := 0;
   if FLog <> nil then
   begin
-    FShown := FLog.Filter(mFilter);
     mTotal := FLog.Count;
   end;
-  FList.Items.Count := Length(FShown);
+  SetRowCount(FList, Length(FRows.Indexes));
   FList.FitColumns;
-  ListView_SetItemState(FList.Handle, -1, 0, LVIS_SELECTED);
-  for mIndex := 0 to High(FShown) do
-  begin
-    if FShown[mIndex] = mSelected then
-    begin
-      FList.Items[mIndex].Selected := True;
-      FList.Items[mIndex].MakeVisible(False);
-    end;
-  end;
-  if (mSelected < 0) and (Length(FShown) > 0) then
-  begin
-    // Ohne Auswahl rollt die Liste mit.
-    FList.Items[High(FShown)].MakeVisible(False);
-  end;
+  FRows.Select(FList, mSelected, mShow);
   FList.Invalidate;
   FEmpty.Visible := mTotal = 0;
   FList.Visible := mTotal > 0;
@@ -613,22 +718,15 @@ begin
   end
   else
   begin
-    FSummary.Caption := TAtlasEventLogStrings.Fmt(TAtlasEventLogTextId.DebugEventLogSummary, [Length(FShown), mTotal]);
+    FSummary.Caption := TAtlasEventLogStrings.Fmt(TAtlasEventLogTextId.DebugEventLogSummary, [Length(FRows.Indexes),
+      mTotal]);
   end;
 end;
 
 function TAtlasDebugEventLogFrame.TrySelected(out AEntry: TAtlasEventEntry): Boolean;
 begin
-  Result := (FLog <> nil) and (FList.Selected <> nil) and (FList.Selected.Index <= High(FShown)) and
-    (FShown[FList.Selected.Index] < FLog.Count);
-  if Result then
-  begin
-    AEntry := FLog[FShown[FList.Selected.Index]];
-  end
-  else
-  begin
-    AEntry := Default(TAtlasEventEntry);
-  end;
+  AEntry := Default(TAtlasEventEntry);
+  Result := (FList.Selected <> nil) and FRows.TryEntry(FLog, FList.Selected.Index, AEntry);
 end;
 
 function TAtlasDebugEventLogFrame.SelectEntry(AElapsedMs: Int64; const AText: string): Boolean;
@@ -641,10 +739,9 @@ begin
   begin
     Exit;
   end;
-  for mIndex := High(FShown) downto 0 do
+  for mIndex := High(FRows.Indexes) downto 0 do
   begin
-    mEntry := FLog[FShown[mIndex]];
-    if (mEntry.ElapsedMs = AElapsedMs) and (mEntry.Text = AText) then
+    if FRows.TryEntry(FLog, mIndex, mEntry) and (mEntry.ElapsedMs = AElapsedMs) and (mEntry.Text = AText) then
     begin
       ListView_SetItemState(FList.Handle, -1, 0, LVIS_SELECTED);
       FList.Items[mIndex].Selected := True;

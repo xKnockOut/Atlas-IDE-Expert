@@ -97,6 +97,10 @@ type
     /// <summary>Namen der fehlgeschlagenen Tests zum erneuten Lauf; die des Servers nur mit AUseServer.</summary>
     class function RerunNames(const ALocal: TAtlasProjectTests; const AServer: TAtlasCiBuild;
       AUseServer: Boolean): TArray<string>; static;
+    /// <summary>ATests als volle Namen Unit.Fixture.Methode[.Fall]: Ein Name vom Server kann die Unit weglassen; sie
+    /// kommt aus den Testmethoden AMethods des Projekts. Haben mehrere Units den Test, stehen alle da; ein
+    /// unbekannter Name bleibt.</summary>
+    class function FullNames(const ATests, AMethods: TArray<string>): TArray<string>; static;
     /// <summary>Server wieder fragen: ohne Versuch, nach Ablauf des Abstands oder wenn die Uhr zurückging.
     /// </summary>
     class function Due(ALastAttemptUtc, ANowUtc: TDateTime; AIntervalMinutes: Integer): Boolean; static;
@@ -128,6 +132,10 @@ uses
   System.Math,
   System.StrUtils,
   System.DateUtils;
+
+const
+  // Teile von „Fixture.Methode“.
+  cFixtureParts = 2;
 
 { TAtlasTestResults }
 
@@ -401,6 +409,54 @@ begin
     if not mSeen then
     begin
       Result := Result + [mFailure.Test];
+    end;
+  end;
+end;
+
+/// <summary>Meint ATest (Fixture.Methode[.Fall], ohne Unit) die Testmethode AMethod (Unit.Fixture.Methode)? AUnit ist
+/// dann deren Unit mit Punkt am Ende.</summary>
+function UnitFor(const ATest, AMethod: string; out AUnit: string): Boolean;
+var
+  mParts: TArray<string>;
+  mShort, mNext: string;
+begin
+  AUnit := '';
+  mParts := AMethod.Split(['.']);
+  Result := Length(mParts) > cFixtureParts;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mShort := string.Join('.', mParts, Length(mParts) - cFixtureParts, cFixtureParts);
+  // Dahinter das Ende, „.Fall“ oder „(1, 2)“; sonst ist es eine andere Methode mit demselben Anfang.
+  mNext := Copy(ATest, Length(mShort) + 1, 1);
+  Result := StartsText(mShort, ATest) and MatchStr(mNext, ['', '.', '(']);
+  if Result then
+  begin
+    AUnit := Copy(AMethod, 1, Length(AMethod) - Length(mShort));
+  end;
+end;
+
+class function TAtlasTestResults.FullNames(const ATests, AMethods: TArray<string>): TArray<string>;
+var
+  mTest, mMethod, mUnit: string;
+  mFound: Boolean;
+begin
+  Result := nil;
+  for mTest in ATests do
+  begin
+    mFound := False;
+    for mMethod in AMethods do
+    begin
+      if UnitFor(mTest, mMethod, mUnit) then
+      begin
+        Result := Result + [mUnit + mTest];
+        mFound := True;
+      end;
+    end;
+    if not mFound then
+    begin
+      Result := Result + [mTest];
     end;
   end;
 end;

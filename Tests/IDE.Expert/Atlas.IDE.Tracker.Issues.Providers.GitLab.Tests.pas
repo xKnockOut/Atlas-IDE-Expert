@@ -23,7 +23,7 @@ type
     [Test]
     procedure MapsPipelineStatus;
     [Test]
-    procedure EmptyListIsNotFound;
+    procedure EmptyListIsNoBuild;
     [Test]
     procedure RejectsInvalidAnswers;
     [Test]
@@ -112,14 +112,14 @@ begin
   Assert.AreEqual<TAtlasCiOutcome>(TAtlasCiOutcome.Unknown, StatusOf('pending'));
 end;
 
-procedure TAtlasGitLabCiProviderTests.EmptyListIsNotFound;
+procedure TAtlasGitLabCiProviderTests.EmptyListIsNoBuild;
 var
   mBuild: TAtlasCiBuild;
   mId: Int64;
   mError: TAtlasCiFetchError;
 begin
   Assert.IsFalse(TAtlasGitLabCiProvider.ParsePipelines('[]', mBuild, mId, mError));
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
 end;
 
 procedure TAtlasGitLabCiProviderTests.RejectsInvalidAnswers;
@@ -200,7 +200,7 @@ begin
   mKeep := mTransport;
   mTransport.Answer(cProject + '/pipelines?', 200, '[]');
   Assert.IsFalse(mProvider.Fetch(Job, mKeep, 5000, mBuild, mError));
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
   Assert.AreEqual(1, Integer(Length(mTransport.Calls)));
   mTransport := TFakeTransport.Create;
   mKeep := mTransport;
