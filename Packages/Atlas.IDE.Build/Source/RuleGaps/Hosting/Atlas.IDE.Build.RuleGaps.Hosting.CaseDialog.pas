@@ -49,6 +49,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Vcl.Controls,
   Vcl.ExtCtrls,
   System.UITypes,
@@ -107,7 +108,7 @@ end;
 procedure TAtlasRuleGapCaseDialog.AddPrivacy(AKept: TAtlasRuleGapCaseParts);
 var
   mPart: TAtlasRuleGapCasePart;
-  mNames: string;
+  mNames: TArray<string>;
 begin
   FPrivacy := AddNote(cNoteHeight);
   FPrivacy.ShowAccelChar := False;
@@ -116,16 +117,13 @@ begin
     FPrivacy.ShowNote(TAtlasRuleGapStrings.Text(TAtlasRuleGapTextId.CaseReplaced), TAtlasSignalKind.Info);
     Exit;
   end;
-  mNames := '';
+  mNames := nil;
   for mPart in AKept do
   begin
-    if mNames <> '' then
-    begin
-      mNames := mNames + ', ';
-    end;
-    mNames := mNames + TAtlasRuleGapStrings.Text(cKeptTexts[mPart]);
+    mNames := mNames + [TAtlasRuleGapStrings.Text(cKeptTexts[mPart])];
   end;
-  FPrivacy.ShowNote(TAtlasRuleGapStrings.Fmt(TAtlasRuleGapTextId.CaseKept, [mNames]), TAtlasSignalKind.Warn);
+  FPrivacy.ShowNote(TAtlasRuleGapStrings.Fmt(TAtlasRuleGapTextId.CaseKept, [string.Join(', ', mNames)]),
+    TAtlasSignalKind.Warn);
 end;
 
 procedure TAtlasRuleGapCaseDialog.CopyClick(Sender: TObject);

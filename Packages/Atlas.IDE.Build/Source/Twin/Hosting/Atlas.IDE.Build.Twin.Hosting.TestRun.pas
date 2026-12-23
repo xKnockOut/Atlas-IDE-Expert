@@ -34,6 +34,7 @@ uses
   Atlas.Text.Files,
   Atlas.Text.TestResults,
   Atlas.Plugin.Build.TwinTestRun,
+  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Build.Twin.Hosting.Texts;
 
 const
@@ -88,6 +89,19 @@ begin
   end;
 end;
 
+/// <summary>Quelltext der Unit AFileName; '' ohne lesbare Datei.</summary>
+function ReadUnit(const AFileName: string): string;
+var
+  mBytes: TBytes;
+begin
+  Result := '';
+  // Nicht TTextFiles: Das liest nur UTF-8, und eine Unit in ANSI mit einem Umlaut käme unter Delphi leer zurück.
+  if TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) then
+  begin
+    Result := TAtlasTextFile.Decode(mBytes).Text;
+  end;
+end;
+
 /// <summary>Zeile zu ABuilt ohne Testergebnis mit dem Grund AReason.</summary>
 function WithoutResult(const ABuilt: TAtlasMatrixRow; AReason: TAtlasTwinTextId): TAtlasMatrixRow;
 var
@@ -95,7 +109,7 @@ var
 begin
   mResult := Default(TTestRunResult);
   mResult.Error := TAtlasTwinStrings.Text(AReason);
-  Result := TAtlasTwinTestRun.RowOf(ABuilt, mResult);
+  Result := TAtlasTwinTestRun.RowOf(ABuilt, mResult, ReadUnit);
 end;
 
 { TAtlasTwinTestProgram }
@@ -123,7 +137,7 @@ begin
   finally
     TTextFiles.DeleteQuietly(mReport);
   end;
-  Result := TAtlasTwinTestRun.RowOf(ABuilt, mResult);
+  Result := TAtlasTwinTestRun.RowOf(ABuilt, mResult, ReadUnit);
 end;
 
 end.

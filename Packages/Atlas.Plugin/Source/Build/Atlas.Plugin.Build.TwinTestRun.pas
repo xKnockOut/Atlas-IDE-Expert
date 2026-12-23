@@ -14,6 +14,9 @@ uses
   Atlas.Plugin.Build.Contract.Matrix;
 
 type
+  /// <summary>Quelltext der Unit AFileName; '', wenn sie sich nicht lesen lässt.</summary>
+  TAtlasTwinReadUnit = reference to function(const AFileName: string): string;
+
   /// <summary>Auswahl der Testprojekte und Zeile eines Testlaufs.</summary>
   TAtlasTwinTestRun = class
   public
@@ -24,8 +27,9 @@ type
     /// fehlt.</summary>
     class function MethodLine(const ASource, AFixture, AMethod: string): Integer; static;
     /// <summary>Zeile für den Testlauf AResult des Programms, das die Zeile ABuilt gebaut hat. Ohne lesbaren Bericht
-    /// mit AResult.Error als Grund.</summary>
-    class function RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult): TAtlasMatrixRow; static;
+    /// mit AResult.Error als Grund. AReadUnit liest die Unit eines roten Tests, um seine Methode zu finden.</summary>
+    class function RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult;
+      const AReadUnit: TAtlasTwinReadUnit): TAtlasMatrixRow; static;
   end;
 
 implementation
@@ -39,8 +43,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Names,
   Atlas.Text.Wildcards,
-  Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Files.TextFile;
+  Atlas.Plugin.Build.Contract;
 
 /// <summary>Datei der Unit AUnitName laut den Einträgen der Projektdatei AProjectFile; '' ohne Eintrag.</summary>
 function UnitFile(const AProjectFile, AUnitName: string): string;
@@ -63,22 +66,9 @@ begin
   end;
 end;
 
-/// <summary>Zeile der Methode des Tests ACase in seiner Unit AFileName; 0, wenn sie dort fehlt oder die Datei nicht
-/// lesbar ist.</summary>
-function PlaceOf(const ACase: TTestCaseResult; const AFileName: string): Integer;
-var
-  mBytes: TBytes;
-begin
-  Result := 0;
-  // Nicht TTextFiles: Das liest nur UTF-8, und eine Unit in ANSI mit einem Umlaut käme unter Delphi leer zurück.
-  if TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) then
-  begin
-    Result := TAtlasTwinTestRun.MethodLine(TAtlasTextFile.Decode(mBytes).Text, ACase.Fixture, ACase.Method);
-  end;
-end;
-
 /// <summary>Meldung für den roten Test ACase aus der Projektdatei AProjectFile.</summary>
-function MessageOf(const ACase: TTestCaseResult; const AProjectFile: string): TAtlasCompilerMessage;
+function MessageOf(const ACase: TTestCaseResult; const AProjectFile: string; const AReadUnit: TAtlasTwinReadUnit):
+  TAtlasCompilerMessage;
 var
   mText: string;
 begin
@@ -93,7 +83,7 @@ begin
   Result.FileName := UnitFile(AProjectFile, ACase.UnitName);
   if Result.FileName <> '' then
   begin
-    Result.Line := PlaceOf(ACase, Result.FileName);
+    Result.Line := TAtlasTwinTestRun.MethodLine(AReadUnit(Result.FileName), ACase.Fixture, ACase.Method);
   end;
 end;
 
@@ -133,7 +123,8 @@ begin
   end;
 end;
 
-class function TAtlasTwinTestRun.RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult): TAtlasMatrixRow;
+class function TAtlasTwinTestRun.RowOf(const ABuilt: TAtlasMatrixRow; const AResult: TTestRunResult;
+  const AReadUnit: TAtlasTwinReadUnit): TAtlasMatrixRow;
 var
   mFailures: TArray<TTestCaseResult>;
   mIndex: Integer;
@@ -157,7 +148,7 @@ begin
   SetLength(Result.OnlyHere, Length(mFailures));
   for mIndex := 0 to High(mFailures) do
   begin
-    Result.Messages[mIndex] := MessageOf(mFailures[mIndex], ABuilt.Combo.Project);
+    Result.Messages[mIndex] := MessageOf(mFailures[mIndex], ABuilt.Combo.Project, AReadUnit);
   end;
   Result.State := TAtlasMatrixState.Succeeded;
   if Result.Errors > 0 then

@@ -6,7 +6,6 @@
 interface
 
 uses
-  System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Text.TestResults,
   Atlas.Plugin.Build.Contract.Matrix;
@@ -22,8 +21,6 @@ type
     class function Report(const AOutcomes: TArray<TTestOutcome>): TTestRunResult; static;
     /// <summary>Schreibt AText nach AName im Testordner.</summary>
     procedure Put(const AName, AText: string);
-    /// <summary>Zeile, auf die die Meldung zum roten Test zeigt, wenn seine Unit aus ABytes besteht.</summary>
-    function PlaceIn(const ABytes: TBytes): Integer;
   public
     [Setup]
     procedure SetUp;
@@ -38,8 +35,6 @@ type
     [Test]
     procedure RedTestBecomesAMessageWithItsPlace;
     [Test]
-    procedure PlaceIsFoundInAnyEncodingOfTheIde;
-    [Test]
     procedure UnknownUnitKeepsTheMessage;
     [Test]
     procedure RunWithoutReportIsNotBuilt;
@@ -50,10 +45,17 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.IOUtils,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.TwinTestRun,
   Atlas.Tests.Files;
+
+/// <summary>Quelltext der Testunit AFileName.</summary>
+function ReadUnit(const AFileName: string): string;
+begin
+  Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+end;
 
 procedure TAtlasTwinTestRunTests.SetUp;
 begin
@@ -116,7 +118,8 @@ procedure TAtlasTwinTestRunTests.PassedRunCountsAllTests;
 var
   mRow: TAtlasMatrixRow;
 begin
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Passed, TTestOutcome.Passed, TTestOutcome.Skipped]));
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Passed, TTestOutcome.Passed, TTestOutcome.Skipped]),
+    ReadUnit);
   Assert.IsTrue(mRow.IsTestRun);
   Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(mRow.State));
   Assert.AreEqual(2, mRow.TestsPassed);
@@ -138,7 +141,7 @@ begin
   mResult := Report([TTestOutcome.Passed, TTestOutcome.Failed]);
   mResult.Cases[1].CaseName := 'Leer';
   mResult.Cases[1].Message := 'Expected 1'#13#10'but got 2';
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult);
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult, ReadUnit);
   Assert.AreEqual(Ord(TAtlasMatrixState.Failed), Ord(mRow.State));
   Assert.AreEqual(1, mRow.Errors);
   Assert.AreEqual(1, Integer(Length(mRow.Messages)));
@@ -148,29 +151,12 @@ begin
   Assert.AreEqual(2, mRow.Messages[0].Line);
 end;
 
-function TAtlasTwinTestRunTests.PlaceIn(const ABytes: TBytes): Integer;
-begin
-  Put('App.Tests.dproj', '<DCCReference Include="App.Suche.Tests.pas"/>');
-  TFile.WriteAllBytes(TPath.Combine(FFolder, 'App.Suche.Tests.pas'), ABytes);
-  Result := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Failed])).Messages[0].Line;
-end;
-
-procedure TAtlasTwinTestRunTests.PlaceIsFoundInAnyEncodingOfTheIde;
-const
-  cSource = ' Suche'#13#10'procedure TSucheTests.Findet;'#13#10;
-begin
-  // Ein Umlaut in ANSI ($E4) ist kein gültiges UTF-8: Delphis TEncoding.UTF8 löst dafür eine Ausnahme aus.
-  Assert.AreEqual(2, PlaceIn(TBytes.Create($2F, $2F, $E4) + TEncoding.ASCII.GetBytes(cSource)), 'ANSI');
-  Assert.AreEqual(2, PlaceIn(TEncoding.UTF8.GetBytes('//ä' + cSource)), 'UTF-8 ohne BOM');
-  Assert.AreEqual(2, PlaceIn(TEncoding.Unicode.GetPreamble + TEncoding.Unicode.GetBytes('//ä' + cSource)), 'UTF-16');
-end;
-
 procedure TAtlasTwinTestRunTests.UnknownUnitKeepsTheMessage;
 var
   mRow: TAtlasMatrixRow;
 begin
   Put('App.Tests.dproj', '<DCCReference Include="Andere.App.Suche.Tests.pas"/>');
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Error]));
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, Report([TTestOutcome.Error]), ReadUnit);
   Assert.AreEqual(1, mRow.Errors);
   Assert.AreEqual('TSucheTests.Findet', mRow.Messages[0].Text, 'ohne Meldung kein Doppelpunkt');
   Assert.AreEqual('', mRow.Messages[0].FileName);
@@ -184,7 +170,7 @@ var
 begin
   mResult := Default(TTestRunResult);
   mResult.Error := 'kein Bericht';
-  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult);
+  mRow := TAtlasTwinTestRun.RowOf(FBuilt, mResult, ReadUnit);
   Assert.IsTrue(mRow.IsTestRun);
   Assert.AreEqual(Ord(TAtlasMatrixState.NotBuilt), Ord(mRow.State));
   Assert.AreEqual('kein Bericht', mRow.Reason);

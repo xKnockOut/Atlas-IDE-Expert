@@ -39,6 +39,8 @@ type
     function Row: TAtlasMatrixRow;
     /// <summary>Der Testlauf hat kein Ergebnis und nennt AReason.</summary>
     procedure CheckNoResult(const AReason: string);
+    /// <summary>Zeile, auf die die Meldung zum roten Test zeigt, wenn seine Unit aus ABytes besteht.</summary>
+    function PlaceIn(const ABytes: TBytes): Integer;
   public
     [Setup]
     procedure SetUp;
@@ -46,6 +48,8 @@ type
     procedure TearDown;
     [Test]
     procedure ReadsTheReport;
+    [Test]
+    procedure PlaceIsFoundInAnyEncodingOfTheIde;
     [Test]
     procedure StartsTheProgramInItsFolder;
     [Test]
@@ -74,7 +78,8 @@ implementation
 
 uses
   System.StrUtils,
-  System.IOUtils;
+  System.IOUtils,
+  Atlas.Tests.Files;
 
 const
   cReport = '<?xml version="1.0" encoding="UTF-8"?><test-results total="2" failures="1"><test-suite type="Fixture" ' +
@@ -154,6 +159,32 @@ begin
   Assert.AreEqual(2, mRow.TestsTotal);
   Assert.AreEqual('Win64', mRow.Combo.Platform);
   Assert.Contains(mRow.Messages[0].Text, 'Storniert');
+end;
+
+function TAtlasTwinTestProgramTests.PlaceIn(const ABytes: TBytes): Integer;
+var
+  mFolder: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-twinplace-' + TGUID.NewGuid.ToString.Trim(['{', '}']));
+  ForceDirectories(mFolder);
+  try
+    FBuilt.Combo.Project := TPath.Combine(mFolder, 'Kasse.Tests.dproj');
+    TFile.WriteAllText(FBuilt.Combo.Project, '<DCCReference Include="Kasse.Tests.pas"/>');
+    TFile.WriteAllBytes(TPath.Combine(mFolder, 'Kasse.Tests.pas'), ABytes);
+    Result := Row.Messages[0].Line;
+  finally
+    TTestData.DeleteFolder(mFolder);
+  end;
+end;
+
+procedure TAtlasTwinTestProgramTests.PlaceIsFoundInAnyEncodingOfTheIde;
+const
+  cSource = ' Kasse'#13#10'procedure TKasseTests.Storniert;'#13#10;
+begin
+  // Ein Umlaut in ANSI ($E4) ist kein gültiges UTF-8: Delphis TEncoding.UTF8 löst dafür eine Ausnahme aus.
+  Assert.AreEqual(2, PlaceIn(TBytes.Create($2F, $2F, $E4) + TEncoding.ASCII.GetBytes(cSource)), 'ANSI');
+  Assert.AreEqual(2, PlaceIn(TEncoding.UTF8.GetBytes('//ä' + cSource)), 'UTF-8 ohne BOM');
+  Assert.AreEqual(2, PlaceIn(TEncoding.Unicode.GetPreamble + TEncoding.Unicode.GetBytes('//ä' + cSource)), 'UTF-16');
 end;
 
 procedure TAtlasTwinTestProgramTests.StartsTheProgramInItsFolder;
