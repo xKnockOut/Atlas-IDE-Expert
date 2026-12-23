@@ -1091,10 +1091,10 @@ begin
     Exit;
   end;
   // Zeile: Hash, Tab, "not-for-merge" oder leer, Tab, Herkunft.
-  for mLine in VcsMixedText(TFile.ReadAllBytes(mFileName)).Split([#10]) do
+  for mLine in VcsMixedText(TFile.ReadAllBytes(mFileName)).Split([#10], TStringSplitOptions.ExcludeEmpty) do
   begin
     mCommit := mLine.Split([#9])[0];
-    if (mLine <> '') and mLine.StartsWith(mCommit + #9#9) then
+    if mLine.StartsWith(mCommit + #9#9) then
     begin
       if (Result <> '') or not IsHash(mCommit) then
       begin
