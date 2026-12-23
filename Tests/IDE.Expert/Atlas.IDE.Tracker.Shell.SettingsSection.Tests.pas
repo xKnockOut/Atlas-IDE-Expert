@@ -138,6 +138,7 @@ begin
     Assert.AreSame(mIssues, TreeNodeOf(mPage, mTracker), 'Hauptknoten Issue-Tracker');
     Assert.AreSame(mTracker, SheetOf(FSection.Queries.View.List));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Login));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.Rights));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Preview), 'Vorschau (#1264)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewComments));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewIssueLinks));
@@ -161,6 +162,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyScope));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Attach), 'Anhängen (#1276)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.AttachLogFiles));
@@ -862,6 +864,7 @@ begin
   Assert.IsTrue(ASection.Queries.View.CreateIssue.Checked, '„Issue anlegen …“ an (#1268)');
   Assert.IsTrue(ASection.Queries.View.CreateIncludeCode.Checked, 'Codeausschnitt vorgeschlagen (#1268)');
   Assert.IsTrue(ASection.General.View.Login.Checked);
+  Assert.IsTrue(ASection.General.View.Rights.Checked);
   Assert.IsTrue(ASection.General.View.Preview.Checked);
   Assert.IsTrue(ASection.General.View.PreviewComments.Checked);
   Assert.IsTrue(ASection.General.View.PreviewIssueLinks.Checked);
@@ -894,6 +897,7 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
+  Assert.AreEqual('30', ASection.General.View.NotifyHistoryDays.Text);
   Assert.AreEqual(1, ASection.General.View.NotifyScope.Choice);
   Assert.IsTrue(ASection.General.View.Attach.Checked);
   Assert.AreEqual('', ASection.General.View.AttachLogFiles.Text);
@@ -908,6 +912,7 @@ begin
   ASection.Queries.View.CreateIssue.Checked := False;
   ASection.Queries.View.CreateIncludeCode.Checked := False;
   ASection.General.View.Login.Checked := False;
+  ASection.General.View.Rights.Checked := False;
   ASection.General.View.PreviewComments.Checked := False;
   ASection.General.View.PreviewIssueLinks.Checked := False;
   ASection.General.View.CodeLinks.Checked := False;
@@ -937,6 +942,7 @@ begin
   ASection.General.View.PreviewDevelopment.Checked := False;
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
+  ASection.General.View.NotifyHistoryDays.Text := ' 0 ';
   ASection.General.View.NotifyScope.Choice := 2;
 end;
 
@@ -948,6 +954,7 @@ begin
   Assert.IsFalse(ASaved.IssuesCreate, 'Befehl abschaltbar (#1268)');
   Assert.IsFalse(ASaved.IssuesCreateIncludeCode);
   Assert.IsFalse(ASaved.TrackerLogin);
+  Assert.IsFalse(ASaved.IssuesRights);
   Assert.IsTrue(ASaved.IssuesPreview);
   Assert.IsFalse(ASaved.IssuesPreviewComments);
   Assert.IsFalse(ASaved.IssuesPreviewIssueLinks);
@@ -979,6 +986,7 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
   Assert.AreEqual('watched', ASaved.IssuesNotifyScope);
 end;
 
@@ -987,6 +995,7 @@ procedure AssertSectionReloaded(ASection: TAtlasTrackerSettingsSection);
 begin
   Assert.AreEqual(2, ASection.General.View.Tracker.Choice);
   Assert.IsFalse(ASection.General.View.Login.Checked);
+  Assert.IsFalse(ASection.General.View.Rights.Checked);
   Assert.IsFalse(ASection.General.View.PreviewComments.Checked);
   Assert.IsFalse(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
@@ -1014,6 +1023,7 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
   Assert.AreEqual(2, ASection.General.View.NotifyScope.Choice);
+  Assert.AreEqual('0', ASection.General.View.NotifyHistoryDays.Text);
 end;
 
 procedure TTrackerSettingsSectionTests.SettingsRoundTrip;

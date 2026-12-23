@@ -96,6 +96,8 @@ type
     destructor Destroy; override;
     /// <inheritdoc/>
     function Running: Boolean;
+    /// <inheritdoc/>
+    function Kill(AExitCode: Cardinal): Boolean;
   end;
 
 { TIdleModule }
@@ -138,6 +140,12 @@ end;
 function TFakeServer.Running: Boolean;
 begin
   Result := not FConnection.IsClosed;
+end;
+
+function TFakeServer.Kill(AExitCode: Cardinal): Boolean;
+begin
+  Result := Running;
+  FConnection.Close;
 end;
 
 { TAtlasServerToolsTests }

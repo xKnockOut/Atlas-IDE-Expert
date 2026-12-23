@@ -5,7 +5,8 @@
 /// IDE an, überträgt diagnostics.stabilityLog und diagnostics.stabilityDays und nimmt die Meldungen der Quellen an:
 /// abgesicherter Start (Startup), Einfrier-Wächter (Background), Sicherung (Wurzel), Ende des Servers (Session) und
 /// Compilermeldungen (Build). Vor StartStability und nach StopStability tun die Meldungen nichts. Abgebaut wird erst
-/// nach allen Quellen und vor dem Warten auf überfällige Threads.</remarks>
+/// nach allen Quellen und vor dem Warten auf überfällige Threads. Was der Selbsttest an Störungen auslöst (#4013),
+/// kommt nicht ins Buch: Es sagt nichts über die Stabilität beim Benutzer.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Stability;
 
 interface
@@ -50,6 +51,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.TimeSpan,
+  Atlas.Plugin.Diagnostics.FaultPoints,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Choices,
   Atlas.Plugin.Updates.Check,
@@ -85,6 +87,13 @@ begin
     begin
       TAtlasGuard.Log(AText);
     end;
+end;
+
+/// <summary>Kommen Hänger, Abschaltungen und Serverenden gerade ins Buch? Nicht ohne Schreiber und nicht, solange der
+/// Selbsttest Störungen auslöst. Aus jedem Thread.</summary>
+function Records: Boolean;
+begin
+  Result := (RecorderInstance <> nil) and not TAtlasFaultPoints.Active;
 end;
 
 /// <summary>Belegter Adressraum der IDE in MB; 0, wenn die Abfrage scheitert.</summary>
@@ -159,7 +168,7 @@ end;
 
 procedure RecordHang(const AHang: TAtlasHang; AThresholdMs: Integer);
 begin
-  if RecorderInstance <> nil then
+  if Records then
   begin
     RecorderInstance.Hang(AHang.DurationMs, AThresholdMs, AHang.Activity, AHang.AtlasFrame);
   end;
@@ -167,7 +176,7 @@ end;
 
 procedure RecordTrip(AFeature: TAtlasFeature; const AClassName: string);
 begin
-  if RecorderInstance <> nil then
+  if Records then
   begin
     RecorderInstance.Trip(TAtlasGuard.FeatureName(AFeature), AClassName);
   end;
@@ -177,7 +186,7 @@ procedure RecordHangStage(const AVerdict: TAtlasHangVerdict);
 var
   mFeature: string;
 begin
-  if RecorderInstance = nil then
+  if not Records then
   begin
     Exit;
   end;
@@ -194,7 +203,7 @@ end;
 
 procedure RecordServerCrash(ACause: string);
 begin
-  if RecorderInstance <> nil then
+  if Records then
   begin
     RecorderInstance.ServerCrash(ACause);
   end;

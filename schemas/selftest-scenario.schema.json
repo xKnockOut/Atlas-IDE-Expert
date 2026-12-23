@@ -84,7 +84,7 @@
           "items": {
             "$ref": "#/definitions/step"
           },
-          "description": "Schritte in dieser Reihenfolge: Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten."
+          "description": "Schritte in dieser Reihenfolge: Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten, eine Bedingung halten, ein Modul ab- oder anmelden, eine Störung auslösen."
         },
         "expect": {
           "type": "array",
@@ -113,6 +113,9 @@
           "type": "string",
           "minLength": 1,
           "description": "Anweisung für den Handschritt."
+        },
+        "forEachModule": {
+          "$ref": "#/definitions/forEachModule"
         }
       },
       "allOf": [
@@ -178,6 +181,18 @@
         },
         {
           "$ref": "#/definitions/waitStep"
+        },
+        {
+          "$ref": "#/definitions/holdStep"
+        },
+        {
+          "$ref": "#/definitions/unloadStep"
+        },
+        {
+          "$ref": "#/definitions/loadStep"
+        },
+        {
+          "$ref": "#/definitions/faultStep"
         }
       ]
     },
@@ -243,6 +258,11 @@
         "notEmpty": {
           "const": true,
           "description": "Der Wert ist nicht leer; nur true ist erlaubt."
+        },
+        "below": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Der Wert ist eine Zahl kleiner als diese (bei einer Liste: die Anzahl der Einträge), z. B. hang.max unter 500."
         }
       },
       "oneOf": [
@@ -280,8 +300,321 @@
           "required": [
             "notEmpty"
           ]
+        },
+        {
+          "required": [
+            "below"
+          ]
         }
       ]
+    },
+    "holdStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hold",
+        "forMs"
+      ],
+      "properties": {
+        "hold": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Die Bedingung für den Prüfpunkt muss forMs lang gelten; sobald sie es nicht tut, scheitert das Szenario."
+        },
+        "argument": {
+          "type": "string"
+        },
+        "forMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000,
+          "description": "Wie lange die Bedingung gelten muss, in Millisekunden."
+        },
+        "contains": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Der Wert enthält den Text (bei einer Liste: ein Eintrag enthält ihn), mit Groß- und Kleinschreibung."
+        },
+        "equals": {
+          "description": "Der Wert ist gleich: ein Text gegen einen Text, eine Liste von Texten gegen eine Liste (Reihenfolge zählt).",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ein Eintrag der Liste ist gleich dem Text (bei einem Text: der ganze Text)."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Anzahl der Einträge der Liste (ein Text zählt 0 oder 1)."
+        },
+        "countAtLeast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Mindestens so viele Einträge."
+        },
+        "empty": {
+          "const": true,
+          "description": "Der Wert ist leer (Liste ohne Einträge, Text ''); nur true ist erlaubt."
+        },
+        "notEmpty": {
+          "const": true,
+          "description": "Der Wert ist nicht leer; nur true ist erlaubt."
+        },
+        "below": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Der Wert ist eine Zahl kleiner als diese (bei einer Liste: die Anzahl der Einträge), z. B. hang.max unter 500."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "contains"
+          ]
+        },
+        {
+          "required": [
+            "equals"
+          ]
+        },
+        {
+          "required": [
+            "item"
+          ]
+        },
+        {
+          "required": [
+            "count"
+          ]
+        },
+        {
+          "required": [
+            "countAtLeast"
+          ]
+        },
+        {
+          "required": [
+            "empty"
+          ]
+        },
+        {
+          "required": [
+            "notEmpty"
+          ]
+        },
+        {
+          "required": [
+            "below"
+          ]
+        }
+      ]
+    },
+    "unloadStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unload"
+      ],
+      "properties": {
+        "unload": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Kennung des Moduls, das abgemeldet wird (z. B. atlas.notes; {module} bei forEachModule). Am Ende des Szenarios meldet der Selbsttest es wieder an."
+        },
+        "package": {
+          "type": "boolean",
+          "default": false,
+          "description": "Das Package entladen, statt das Modul nur abzumelden. Ein Fehler kann die IDE beenden, daher nur in eigenen Sätzen."
+        }
+      }
+    },
+    "loadStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "load"
+      ],
+      "properties": {
+        "load": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Kennung des Moduls, das wieder angemeldet wird."
+        }
+      }
+    },
+    "faultStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fault"
+      ],
+      "properties": {
+        "fault": {
+          "type": "string",
+          "enum": [
+            "server.kill",
+            "server.stall",
+            "provider.throw",
+            "module.timerThrow",
+            "module.timerStall"
+          ],
+          "description": "Störung: Serverprozess hart beenden, Antworten des Servers zurückhalten (ms), Datenquelle wirft (name, count), geschützter Aufruf einer Funktion wirft (name, count) oder hält den Hauptthread auf (name, ms, count)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Datenquelle (provider.throw) oder Funktion (module.timerThrow, module.timerStall), z. B. DesignerBar."
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000,
+          "description": "Dauer in Millisekunden."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 1,
+          "description": "So viele Aufrufe trifft die Störung."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "fault": {
+                "enum": [
+                  "server.kill"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fault"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "name"
+                  ]
+                },
+                {
+                  "required": [
+                    "ms"
+                  ]
+                },
+                {
+                  "required": [
+                    "count"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "fault": {
+                "enum": [
+                  "server.stall"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "ms"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "name"
+                  ]
+                },
+                {
+                  "required": [
+                    "count"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "fault": {
+                "enum": [
+                  "provider.throw",
+                  "module.timerThrow"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ms"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "fault": {
+                "enum": [
+                  "module.timerStall"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "ms"
+            ]
+          }
+        }
+      ]
+    },
+    "forEachModule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Aus dem Szenario wird je Modul der laufenden IDE eins; {module} in Titel, Schritten und Erwartungen steht für dessen Kennung, und die Kennung des Szenarios endet darauf.",
+      "properties": {
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Kennungen der Module, die ausgenommen sind."
+        }
+      }
     },
     "expectation": {
       "type": "object",
@@ -346,6 +679,11 @@
         "notEmpty": {
           "const": true,
           "description": "Der Wert ist nicht leer; nur true ist erlaubt."
+        },
+        "below": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Der Wert ist eine Zahl kleiner als diese (bei einer Liste: die Anzahl der Einträge), z. B. hang.max unter 500."
         }
       },
       "oneOf": [
@@ -382,6 +720,11 @@
         {
           "required": [
             "notEmpty"
+          ]
+        },
+        {
+          "required": [
+            "below"
           ]
         }
       ]

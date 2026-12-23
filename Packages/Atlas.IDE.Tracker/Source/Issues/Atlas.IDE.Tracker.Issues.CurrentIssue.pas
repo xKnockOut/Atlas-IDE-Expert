@@ -122,8 +122,8 @@ begin
     if FServices.Preview <> nil then
     begin
       // Fehlt der Stand oder ist er alt, frischt ihn Prefetch im Hintergrund auf (höchstens alle paar Minuten).
-      FServices.Preview.Checklists.Prefetch(mSource.Target, AActive.Key);
-      mSource.HasDetails := FServices.Preview.Lookups.Peek(mSource.Target, AActive.Key, mSource.Details);
+      FServices.Preview.Parts.Checklists.Prefetch(mSource.Target, AActive.Key);
+      mSource.HasDetails := FServices.Preview.Parts.Lookups.Peek(mSource.Target, AActive.Key, mSource.Details);
     end;
   end;
   LogFailure(TAtlasCurrentIssuePlan.Sync(mGitDir, mShare, AActive.Active, TAtlasCurrentIssuePlan.Build(mSource)));

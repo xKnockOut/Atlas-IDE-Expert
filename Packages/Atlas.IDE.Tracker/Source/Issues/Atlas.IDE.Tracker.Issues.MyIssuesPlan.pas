@@ -8,6 +8,7 @@
 ///   Sortierung, Filter und den Labels zur Auswahl; Quellen ohne frisches Ergebnis als Hinweis darunter;
 /// - das Projekt einer Zeile, für „Beginnen“, Vorschau und Statusfeld;
 /// - was nur für ein Projekt gilt (laufende Abfrage, Filter der Sprint-Kachel);
+/// - welche Zeilen ohne Recht im Tracker gesperrt sind (#2437), nach dem Recht im Projekt der Zeile;
 /// - was eine Aktion an einer Zeile auslöst („Prüfen“, „Weiterarbeiten“, wieder geöffnete Issues).</remarks>
 unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
@@ -15,6 +16,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -47,6 +49,19 @@ type
     View: TAtlasIssuesView;
   end;
 
+  /// <summary>Tracker eines Projekts, für die Sperren seiner Zeilen (#2437).</summary>
+  TAtlasIssuesRowTracker = record
+    /// <summary>Aufgelöstes Ziel.</summary>
+    Target: TAtlasTrackerTarget;
+    /// <summary>„Beginnen“ ändert dort das Issue im Tracker, braucht also ein Recht.</summary>
+    StartNeedsRight: Boolean;
+    /// <summary>„Prüfen …“ ändert das Issue selbst, braucht also ein Recht.</summary>
+    ReviewNeedsRight: Boolean;
+  end;
+
+  /// <summary>Tracker des Projekts AProject.</summary>
+  TAtlasIssuesRowTrackerOf = reference to function(const AProject: string): TAtlasIssuesRowTracker;
+
   TAtlasMyIssuesPlan = class
   public
     /// <summary>Abfragen aus AQueries, die es (nach Name) auch in AOther gibt.</summary>
@@ -74,15 +89,24 @@ type
     class function FilterApplies(const ACaption, AFilterProject, AProject: string): Boolean; static;
     /// <summary>Was AAction auslöst; AHasReopened: Dienst der wieder geöffneten Issues läuft.</summary>
     class function StepOf(AAction: TAtlasIssueRowAction; AHasReopened: Boolean): TAtlasIssueRowStep; static;
+    /// <summary>Sperren der Zeilen von AView (#2437): Recht „Issue bearbeiten“ im Projekt der Zeile. ATrackerOf wird
+    /// einmal je Projekt gefragt; ohne ARights (nil) leer.</summary>
+    class function RowLocks(const AView: TAtlasIssuesView; const ARights: IAtlasTrackerRights;
+      const ATrackerOf: TAtlasIssuesRowTrackerOf): TArray<TAtlasIssueRowLocks>; static;
+    /// <summary>Issue AKey (ohne Groß-/Kleinschreibung) aus AItems, die Kennung wie gefragt; steht es nicht darin,
+    /// nur mit Kennung.</summary>
+    class function ItemOf(const AItems: TArray<TAtlasTrackerIssue>; const AKey: string): TAtlasTrackerIssue; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
-  Atlas.IDE.Tracker.Issues.MyIssuesMerge;
+  Atlas.IDE.Tracker.Issues.MyIssuesMerge,
+  Atlas.IDE.Tracker.Issues.Rights;
 
 /// <summary>Ansicht für mehrere Tracker-Projekte auf ABase: ohne Zeilen, Gruppen, Punkte und den Filter der
 /// Sprint-Kachel (er gilt nur für ein Board).</summary>
@@ -225,6 +249,70 @@ begin
   end;
 end;
 
+/// <summary>Projekt der Zeile AIndex: bei „Alle zusammen“ das ihrer Quelle, bei „Alle Tracker-Projekte“ das ihrer
+/// Gruppe; '' ohne beides.</summary>
+function ProjectAt(const AView: TAtlasIssuesView; AIndex: Integer): string;
+var
+  mGroup: Integer;
+  mOrigin: TAtlasIssuesOrigin;
+begin
+  Result := '';
+  if AView.Together.OriginOf(AIndex, mOrigin) then
+  begin
+    Exit(mOrigin.Project);
+  end;
+  mGroup := TAtlasMyIssues.GroupOf(AView, AIndex);
+  if mGroup >= 0 then
+  begin
+    Result := AView.Groups[mGroup].Project;
+  end;
+end;
+
+/// <summary>Projekt, dessen Tracker für die Zeile AIndex gilt; ohne Quelle und Gruppe das der Ansicht, '' unbekannt.
+/// </summary>
+function TrackerProjectAt(const AView: TAtlasIssuesView; AIndex: Integer): string;
+begin
+  Result := ProjectAt(AView, AIndex);
+  if (Result = '') and not AView.Together.Active then
+  begin
+    Result := AView.Project;
+  end;
+end;
+
+/// <summary>Grund, warum „Weiterarbeiten“ an der Zeile AIndex gesperrt ist; AStart sperrt dort „Beginnen“. Auf dem
+/// gemerkten Branch weiterzuarbeiten schreibt nichts in den Tracker (#2127) und ist frei.</summary>
+function ResumeLock(const AView: TAtlasIssuesView; AIndex: Integer; const AStart: string): string;
+var
+  mReopen: TAtlasTrackerReopen;
+begin
+  Result := AStart;
+  if (AStart <> '') and AView.ForRow(AIndex).ReopenOf(AView.Items[AIndex].Key, mReopen) and
+    (mReopen.Branch <> '') then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Sperren der Zeile AIndex beim Tracker ATracker nach ARights.</summary>
+function LocksAt(const AView: TAtlasIssuesView; AIndex: Integer; const ATracker: TAtlasIssuesRowTracker;
+  const ARights: IAtlasTrackerRights): TAtlasIssueRowLocks;
+var
+  mReason: string;
+begin
+  Result := Default(TAtlasIssueRowLocks);
+  mReason := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target,
+    AView.Items[AIndex].Key, AView.Items[AIndex].Author), TAtlasTrackerRight.UpdateIssue);
+  if ATracker.StartNeedsRight then
+  begin
+    Result.Start := mReason;
+  end;
+  Result.Resume := ResumeLock(AView, AIndex, Result.Start);
+  if ATracker.ReviewNeedsRight then
+  begin
+    Result.Review := mReason;
+  end;
+end;
+
 class function TAtlasMyIssuesPlan.CommonQueries(const AQueries,
   AOther: TArray<TAtlasTrackerQuery>): TArray<TAtlasTrackerQuery>;
 var
@@ -304,8 +392,7 @@ end;
 
 class function TAtlasMyIssuesPlan.ProjectOfRow(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
 var
-  mIndex, mGroup: Integer;
-  mOrigin: TAtlasIssuesOrigin;
+  mIndex: Integer;
 begin
   Result := '';
   mIndex := 0;
@@ -314,18 +401,9 @@ begin
   begin
     Inc(mIndex);
   end;
-  if mIndex > High(AView.Items) then
+  if mIndex <= High(AView.Items) then
   begin
-    Exit;
-  end;
-  if AView.Together.OriginOf(mIndex, mOrigin) then
-  begin
-    Exit(mOrigin.Project);
-  end;
-  mGroup := TAtlasMyIssues.GroupOf(AView, mIndex);
-  if mGroup >= 0 then
-  begin
-    Result := AView.Groups[mGroup].Project;
+    Result := ProjectAt(AView, mIndex);
   end;
 end;
 
@@ -387,6 +465,59 @@ begin
       Result := TAtlasIssueRowStep.Skip;
     end;
   end;
+end;
+
+class function TAtlasMyIssuesPlan.RowLocks(const AView: TAtlasIssuesView; const ARights: IAtlasTrackerRights;
+  const ATrackerOf: TAtlasIssuesRowTrackerOf): TArray<TAtlasIssueRowLocks>;
+var
+  mIndex: Integer;
+  mProject: string;
+  mTrackers: TDictionary<string, TAtlasIssuesRowTracker>;
+  mTracker: TAtlasIssuesRowTracker;
+begin
+  Result := nil;
+  if ARights = nil then
+  begin
+    Exit;
+  end;
+  SetLength(Result, Length(AView.Items));
+  mTrackers := TDictionary<string, TAtlasIssuesRowTracker>.Create;
+  try
+    for mIndex := 0 to High(AView.Items) do
+    begin
+      mProject := TrackerProjectAt(AView, mIndex);
+      if mProject = '' then
+      begin
+        // Keine Aussage möglich: Die Zeile bleibt frei.
+        Continue;
+      end;
+      if not mTrackers.TryGetValue(mProject, mTracker) then
+      begin
+        mTracker := ATrackerOf(mProject);
+        mTrackers.Add(mProject, mTracker);
+      end;
+      Result[mIndex] := LocksAt(AView, mIndex, mTracker, ARights);
+    end;
+  finally
+    mTrackers.Free;
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.ItemOf(const AItems: TArray<TAtlasTrackerIssue>;
+  const AKey: string): TAtlasTrackerIssue;
+var
+  mIssue: TAtlasTrackerIssue;
+begin
+  Result := TAtlasTrackerIssue.Empty;
+  for mIssue in AItems do
+  begin
+    if SameText(mIssue.Key, AKey) then
+    begin
+      Result := mIssue;
+      Break;
+    end;
+  end;
+  Result.Key := AKey;
 end;
 
 end.

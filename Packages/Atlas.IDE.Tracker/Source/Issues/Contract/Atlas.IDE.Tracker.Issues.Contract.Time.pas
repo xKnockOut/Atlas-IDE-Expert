@@ -102,6 +102,9 @@ type
     procedure SetTrackingOff;
     /// <summary>Erkennt am Fehler des Buchens „Zeiterfassung im Projekt aus“.</summary>
     procedure SetOffCheck(const ACheck: TAtlasTimeOffCheck);
+    /// <summary>Grund AReason, warum das Buchen im Tracker gesperrt ist (#2437), bei TAtlasTimeBookMode.Comment der
+    /// Kommentar; '' gibt wieder frei. Verwerfen, Später und lokales Vermerken bleiben.</summary>
+    procedure SetLock(const AReason: string);
   end;
 
   /// <summary>Der Buchungsdialog ist offen (vor dem Zeigen); AView gilt bis zum Schließen.</summary>

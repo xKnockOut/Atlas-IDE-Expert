@@ -53,7 +53,7 @@ type
     cWorkDaysPath = '/api/admin/timeTrackingSettings/workTimeSettings?fields=workDays';
     /// <summary>Felder einer Karte: wie die Vorschau (#1264) ohne Anhänge und Tags, dazu login, Farbe und minutes
     /// (Schätzung als Zeitraum, #1277).</summary>
-    cCardFields = 'idReadable,numberInProject,summary,description,resolved,' +
+    cCardFields = 'idReadable,numberInProject,summary,description,resolved,reporter(login),' +
       'customFields(' + TAtlasYouTrackWorkflow.cCardFieldParts +
       ',name,value(name,presentation,login,fullName,minutes,color(background))),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
@@ -680,6 +680,7 @@ begin
         mCard.Number := mDetails.Number;
         mCard.Title := Copy(mDetails.Title, 1, TAtlasBoardCard.cMaxTitle);
         mCard.Assignee := mDetails.Assignee;
+        mCard.Author := mDetails.Author;
         mCard.Priority := mDetails.Priority;
         mCard.Checklist := TAtlasTrackerChecklist.Progress(mDetails.Description);
         mCard.Locked := TAtlasTrackerLinks.Locked(mDetails);

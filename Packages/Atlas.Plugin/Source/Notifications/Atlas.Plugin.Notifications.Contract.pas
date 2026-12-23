@@ -95,7 +95,8 @@ type
     function UnreadCount: Integer;
     /// <summary>Schwerster ungelesener Eintrag; False ohne ungelesene.</summary>
     function WorstUnread(out ASeverity: TAtlasNotificationSeverity): Boolean;
-    /// <summary>Höchstens so viele Einträge; ältere fallen weg.</summary>
+    /// <summary>Höchstens so viele Einträge der Sitzung; ältere fallen weg. Einträge eines Verlaufs
+    /// (IAtlasNotificationHistory) zählen nicht mit.</summary>
     function MaxEntries: Integer;
     /// <summary>Setzt die Höchstzahl der Einträge (begrenzt auf cMinEntries..cMaxMaxEntries); ältere fallen
     /// weg.</summary>

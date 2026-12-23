@@ -8900,6 +8900,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2373"
     },
+    "OutlineChangeMarks": {
+      "description": "In der Gliederung vor jedem Eintrag, der gegenüber der Vergleichsbasis der Änderungsmarken (editor.gitGutter.base) neu oder geändert ist, einen Punkt in der Farbe der Marke am Rand zeigen, hinter Mitgliedern „neu“ bzw. „geändert“; Deklaration und Rumpf zählen zusammen. Wo in einem Typ nur Zeilen fehlen, steht „Zeilen gelöscht (n)“. Im Menü „Art“ kommt „Nur geänderte“ dazu. Ohne Repository oder mit ausgeschalteten Änderungsmarken (editor.gitGutter) ohne Wirkung.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.changeMarks",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2576"
+    },
     "OutlineStructureView": {
       "type": "string",
       "enum": [
@@ -12624,6 +12634,16 @@
       "x-captionEn": "Issue preview",
       "x-issue": "#1264"
     },
+    "IssuesRights": {
+      "type": "boolean",
+      "default": true,
+      "description": "Rechte im Issue-Tracker vorab lesen (issues.rights) und Bedienelemente sperren, für die ein Recht fehlt; der Hinweis nennt das fehlende Recht. YouTrack: die eigenen Rechte aus dem Hub, GitHub: die Rolle im Repository. Solange die Rechte unbekannt sind, z. B. ohne Zugriff auf den Hub, bleibt alles bedienbar. Aus: keine Abfrage, keine Sperre; ein fehlendes Recht zeigt sich erst beim Schreiben.",
+      "x-key": "issues.rights",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2437"
+    },
     "IssuesPreviewIssueLinks": {
       "type": "boolean",
       "default": true,
@@ -13755,6 +13775,18 @@
       "x-page": "Issue-Tracker",
       "x-control": "Zahl (2–1440)",
       "x-issue": "#1271"
+    },
+    "IssuesNotifyHistoryDays": {
+      "type": "integer",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 365,
+      "description": "So viele Tage bleiben die Meldungen in der Benachrichtigungszentrale (Quelle „Issues“) stehen, gelesen oder ungelesen, auch nach einem Neustart der IDE; höchstens 200 je Verbindung, gespeichert ohne Token in notify-history.json neben notify.json. 0: Meldungen nur für diese Sitzung, der gespeicherte Verlauf wird gelöscht.",
+      "x-key": "issues.notify.historyDays",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Zahl (0–365)",
+      "x-issue": "#3743"
     },
     "IssuesNotifyScope": {
       "type": "string",

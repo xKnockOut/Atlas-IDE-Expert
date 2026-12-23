@@ -57,11 +57,11 @@ begin
     GScope, mRegistry);
   if Result then
   begin
-    TAtlasSelfTestService.Configure(mRegistry);
     mModule := TAtlasSelfTestModule.Create(TAtlasSelfTestStrings.Text(TAtlasSelfTestTextId.ModuleName),
       SelfTestModuleParts);
     mRef := mModule as IAtlasModule;
     GScope := mRegistry.RegisterModule(mModule);
+    TAtlasSelfTestService.Configure(mRegistry, GScope);
     GScope.Provide(IAtlasFeaturePart, SessionPart);
     GScope.Provide(IAtlasCommandSource, mRef);
     GScope.Provide(IAtlasMenuSource, mRef);
@@ -75,7 +75,7 @@ end;
 procedure ReleaseModule;
 begin
   TAtlasSelfTestService.Stop;
-  TAtlasSelfTestService.Configure(nil);
+  TAtlasSelfTestService.Configure(nil, nil);
   if GModule <> nil then
   begin
     GModule.ReleaseParts;
@@ -85,6 +85,7 @@ end;
 
 procedure UnregisterModule;
 begin
+  TAtlasSelfTestService.EndRun;
   TAtlasModuleHost.Unregister(GScope, TAtlasSelfTestModule.cModuleId, HInstance, ReleaseModule);
 end;
 

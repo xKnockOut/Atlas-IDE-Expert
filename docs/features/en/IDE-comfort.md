@@ -47,6 +47,13 @@ Back to the [README](../../../README.md)
   - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
   - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
+- Permissions known in advance (`issues.rights`): controls for which you lack the permission in the tracker are greyed out right away, with a lock and the reason as a tooltip ("No permission 'Update issue' in ATL")
+  - locked are "Start" (only if it updates the tracker), comments, "Attach…", subtask and link, checklist, dragging and "Assign to me" on the board, the state in the status panel, "Review…", booking time and "New issue"; "Attach as comment" for known errors in the debugger is not shown without the permission
+  - "Finish" always stays available; its dialog only locks the sections the tracker would reject
+  - YouTrack reports the permissions through its Hub, GitHub through your role in the repository (everything is locked in archived ones); in both you can usually change issues you reported even without this permission
+  - they are read in the background; "Refresh" in "My issues", in the issue window or on the board and a new sign-in read them again
+  - cards from GitHub Projects can always be dragged, the project has its own permissions; "Continue" on a remembered branch is never locked
+  - if the permissions are unknown (no access to the Hub), everything stays available; workflow rules can still reject a change you are permitted to make
 
 ### Queries
 
@@ -219,6 +226,7 @@ Notifications about my issues (`issues.notify`):
 - new comments, assignments and state changes in the notification center
 - "Open" jumps to the new comment
 - a dot in "My issues" until opened
+- history (#3743, `issues.notify.historyDays`, default 30 days, at most 365): each notification stays as an entry of its own, read or unread, also after a restart of the IDE; "Open" only marks it as read; 0 = only for this session
 
 ### Attach to issue
 
@@ -577,8 +585,14 @@ Commit 2 of 2: Change to Till.Print
 |---|---|
 | **Command palette** for all Atlas commands | Ctrl+Shift+P |
 | **Atlas status field** with index progress and quick switches | Ctrl+Shift+Alt+A |
-| **Notification centre**: collects messages from builds, checks and the server | Ctrl+Shift+Alt+N |
+| **Notification centre**: collects messages from builds, checks, the server and the issue tracker | Ctrl+Shift+Alt+N |
 | **Find selection** | F3 or Shift+F3 |
+
+Notification centre:
+
+- filter by source and by "All", "Unread", "Read"; unread entries have a dot and a bold title
+- "Mark as read" on the entry, "Mark all as read" and "Clear list" for the selected source; for "Issues" the header also shows how long the notifications stay
+- for "Issues" and "All sources" "Clear list" also deletes the stored history of the issues
 
 <a id="window-atlasserverstatus"></a>
 ### Atlas server window (#1356, `server.statusWindow`)

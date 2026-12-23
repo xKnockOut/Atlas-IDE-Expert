@@ -28,6 +28,13 @@ Zurück zum [README](../../../README_DE.md)
   - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Typ) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
   - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
+- Rechte vorab (`issues.rights`): Bedienelemente, für die im Tracker ein Recht fehlt, sind gleich grau, mit Schloss und Grund als Tooltip („Kein Recht ‚Issue bearbeiten‘ in ATL“)
+  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
+  - „Beenden“ bleibt immer bedienbar; im Dialog sind nur die Abschnitte gesperrt, die der Tracker ablehnen würde
+  - YouTrack nennt die Rechte über den Hub, GitHub über die Rolle im Repository (in archivierten ist alles gesperrt); eigene Issues darf man in beiden meist auch ohne dieses Recht ändern
+  - gelesen wird im Hintergrund; „Aktualisieren“ in „Meine Issues“, im Issue-Fenster oder im Board und ein neuer Zugang lesen sie neu
+  - Karten aus GitHub Projects lassen sich immer ziehen, das Projekt hat eigene Rechte; „Weiterarbeiten“ auf einem gemerkten Branch ist nie gesperrt
+  - sind die Rechte nicht bekannt (kein Zugriff auf den Hub), bleibt alles bedienbar; Workflow-Regeln können auch mit Recht ablehnen
 
 ### Abfragen
 
@@ -193,6 +200,7 @@ Issues in der Befehlspalette suchen (`issues.paletteSearch`: `#Text`, `#42` oder
   - neue Kommentare, Zuweisungen und Zustandswechsel in der Benachrichtigungszentrale
   - „Öffnen“ springt zum neuen Kommentar
   - Punkt in „Meine Issues“ bis zum Öffnen
+  - Verlauf (#3743, `issues.notify.historyDays`, Vorgabe 30 Tage, höchstens 365): jede Meldung bleibt als eigener Eintrag stehen, gelesen oder ungelesen, auch nach einem Neustart der IDE; „Öffnen“ markiert sie nur als gelesen; 0 = nur für diese Sitzung
 - *An Issue anhängen …* (`issues.attach`: Atlas-Menü, Befehlspalette, Vorschaufenster, Statusfeld) schickt in einem Schritt:
   - Bildschirmfoto des laufenden Programms oder des Formulars im Designer (mit Rahmen, Pfeil und Schwärzen)
   - Logdatei (letzte N Zeilen)
@@ -508,9 +516,13 @@ Commit 2 von 2: Änderung an Kasse.Drucken
 |---|---|
 | **Befehlspalette** für alle Atlas-Befehle | Strg+Umschalt+P |
 | **Atlas-Statusfeld** mit Indexfortschritt und Schnellschaltern | Strg+Umschalt+Alt+A |
-| **Benachrichtigungszentrale** sammelt Hinweise von Builds, Prüfungen und Server | Strg+Umschalt+Alt+N |
+| **Benachrichtigungszentrale** sammelt Hinweise von Builds, Prüfungen, Server und Issue-Tracker | Strg+Umschalt+Alt+N |
 | **Markierung suchen** | F3 bzw. Umschalt+F3 |
 
+- **Benachrichtigungszentrale:**
+  - Filter nach Quelle und nach „Alle“, „Ungelesen“, „Gelesen“; ungelesene Einträge haben einen Punkt und einen fetten Titel
+  - „Als gelesen“ am Eintrag, „Alle als gelesen markieren“ und „Liste leeren“ für die gewählte Quelle; bei „Issues“ steht im Kopf auch, wie lange die Meldungen bleiben
+  - bei „Issues“ und „Alle Quellen“ löscht „Liste leeren“ auch den gespeicherten Verlauf der Issues
 - **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE oder einer gewählten [Vergleichsbasis](#vergleichsbasis-der-änderungsmarken-898-editorgitgutterbase)
 - **Leiste über erzeugten Dateien** (`vcs.generatedFiles`, Vorgabe an, #3855): Steht die Datei in `Tools/CI/generated-files.json` ihres Repositorys, zeigt der Editor „Diese Datei wird erzeugt von …“. *Befehl kopieren* legt den Aufruf des Skripts in die Zwischenablage, *Änderungen verwerfen* lädt nach einer Rückfrage den Stand des Hauptbranches in den Editor (Strg+Z nimmt es zurück, gespeichert wird erst von Hand), *Quelle öffnen* zeigt das Skript. Dateien der Liste `mixed` (z. B. `README.md`) sind von Hand gepflegt und bekommen keine Leiste.
 - **Atlas-Fenster unter *Ansicht › Atlas*** (`commands.viewMenu.windows`): Jedes andockbare Atlas-Fenster lässt sich dort öffnen, wie die Fenster der IDE unter *Ansicht*. Direkt darin stehen *Prüfung*, *Ergebnisse*, *Gliederung*, *Atlas-Server* und die Fenster der Module (etwa Willkommensseite, Architektur, Hotspots, Unit-Beziehungen, Abfrage, Ersetzen, Lesezeichen, Tests, Compiler-Schalter, Board und Ablauf-Karte); die Fenster des Debuggers stehen im Untermenü *Debuggen* (auch ohne offenes Projekt, damit sich das Layout einrichten lässt), *Atlas-Struktur* und *Ereignis-Karte* im Untermenü *Designer*. Ein Eintrag erscheint nur, solange seine Funktion an ist; die Fenster der Designer-Leiste brauchen dazu die Designer-Leiste (`editor.designerBar`). Ein offenes Fenster holt der Eintrag nach vorn, er schließt es nicht.

@@ -17,7 +17,10 @@
 ///   oder per Klick gewählt; Fenster der IDE selbst gelten nicht. „Per Klick
 ///   wählen“ holt das debuggte Programm dafür nach vorn
 ///   (issues.attach.raiseProgram) und danach den Dialog zurück.
-/// - Ein Pfad bei „Logdatei“ setzt den Haken davor.</remarks>
+/// - Ein Pfad bei „Logdatei“ setzt den Haken davor.
+/// - Fehlt das Recht für Dateien (#2437, Lock), sind alle Quellen gesperrt
+///   (Schloss, Tooltip) und liefern nichts; Auswahl und Bilder bleiben für den
+///   Fall, dass ein anderes Issue oder neue Rechte sie wieder erlauben.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.AttachSources;
 
 interface
@@ -29,6 +32,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Graphics,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.IDE.Tracker.Issues.Hosting.Capture,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
@@ -103,6 +107,10 @@ type
     /// <summary>„Per Klick wählen“ hat das Programm nach vorn geholt: danach den Dialog zurückholen.</summary>
     FRaised: Boolean;
     FOnChanged: TNotifyEvent;
+    /// <summary>Sperrt die Steuerelemente der Gruppe (#2437); gehört dem Dialog.</summary>
+    FLocks: TAtlasControlLocks;
+    /// <summary>Warum keine Dateien hinausgehen dürfen; '' = erlaubt.</summary>
+    FLock: string;
     /// <summary>Zeilen für das Bildschirmfoto in AGroup ab ARow anlegen.</summary>
     procedure AddScreenshotRows(AGroup: TWinControl; var ARow: Integer);
     /// <summary>Zeile für das Formular im Designer in AGroup ab ARow anlegen.</summary>
@@ -143,9 +151,9 @@ type
     /// <summary>Einträge der Auswahllisten (brauchen das Fenster); nimmt das Hauptfenster des Programms auf.
     /// True, wenn dabei schon OnChanged kam.</summary>
     function FillLists: Boolean;
-    /// <summary>Knöpfe nach den Bildern sperren bzw. freigeben.</summary>
+    /// <summary>Jede Quelle freigeben, zu der es etwas gibt und die Lock nicht sperrt.</summary>
     procedure UpdateState;
-    /// <summary>Gewählte Quellen als Dateien an AFiles anhängen.</summary>
+    /// <summary>Gewählte Quellen als Dateien an AFiles anhängen; mit Lock keine.</summary>
     procedure Collect(var AFiles: TAtlasAttachFiles);
     /// <summary>Bildschirmfoto setzen (übernimmt eine Kopie; nil löscht); auch für Tests.</summary>
     procedure SetScreenshot(ABitmap: TBitmap);
@@ -155,6 +163,9 @@ type
     property Parts: TAtlasAttachSourceParts read FParts;
     /// <summary>Meldet geänderte Auswahl.</summary>
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
+    /// <summary>Warum keine Dateien hinausgehen dürfen (#2437); '' = erlaubt. Gilt ab dem nächsten UpdateState.
+    /// </summary>
+    property Lock: string read FLock write FLock;
   end;
 
 implementation
@@ -340,6 +351,7 @@ begin
   FDialog := ADialog;
   FInput := AInput;
   FPicker := TAtlasWindowPicker.Create;
+  FLocks := TAtlasControlLocks.Create(ADialog);
   if FInput.FormImage <> nil then
   begin
     FImages.Form := TBitmap.Create;
@@ -398,7 +410,6 @@ begin
   end;
   FParts.FormCheck := AddCheck(FDialog, AGroup, ARow, mCaption, Changed);
   FParts.FormCheck.Width := FParts.FormCheck.ScaleValue(cFormWidth);
-  FParts.FormCheck.Enabled := FImages.Form <> nil;
   FParts.FormMarkup := AddButton(FDialog, AGroup, Bounds(cMarkupLeft, ARow - cButtonRaise, cMarkupWidth, cButtonHeight),
     TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachMarkup), MarkupClick);
   Inc(ARow, cFormRow);
@@ -448,7 +459,6 @@ begin
   end;
   FParts.DebugNote := AddCheck(FDialog, AGroup, ARow, mCaption, Changed);
   FParts.DebugNote.Width := FParts.DebugNote.ScaleValue(cInfoWidth);
-  FParts.DebugNote.Enabled := FInput.DebugNote <> '';
   Inc(ARow, cNoteRow);
   mCaption := TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachExceptionsNone);
   if FInput.ExceptionCount > 0 then
@@ -457,13 +467,11 @@ begin
   end;
   FParts.Exceptions := AddCheck(FDialog, AGroup, ARow, mCaption, Changed);
   FParts.Exceptions.Width := FParts.Exceptions.ScaleValue(cInfoWidth);
-  FParts.Exceptions.Enabled := (FInput.ExceptionCount > 0) and (FInput.ExceptionsText <> '');
   Inc(ARow, cNoteRow);
   FParts.Extra := AddCheck(FDialog, AGroup, ARow,
     TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachCrashCase, [Length(FInput.Extra)]), Changed);
   FParts.Extra.Width := FParts.Extra.ScaleValue(cInfoWidth);
-  FParts.Extra.Enabled := Length(FInput.Extra) > 0;
-  FParts.Extra.Checked := FParts.Extra.Enabled;
+  FParts.Extra.Checked := Length(FInput.Extra) > 0;
 end;
 
 procedure TAtlasAttachSources.Build(var ATop: Integer);
@@ -487,8 +495,7 @@ begin
   begin
     FWindows := TAtlasWindowCapture.WindowsOf(FInput.ProcessId);
   end;
-  FParts.WindowBox.Enabled := Length(FWindows) > 0;
-  FParts.Pick.Enabled := True;
+  UpdateState;
 end;
 
 function TAtlasAttachSources.FillLists: Boolean;
@@ -536,9 +543,20 @@ end;
 
 procedure TAtlasAttachSources.UpdateState;
 begin
-  FParts.ShotMarkup.Enabled := FImages.Shot <> nil;
-  FParts.Screenshot.Enabled := FImages.Shot <> nil;
-  FParts.FormMarkup.Enabled := FImages.Form <> nil;
+  FLocks.Apply(FParts.Screenshot, FImages.Shot <> nil, FLock);
+  FLocks.Apply(FParts.WindowBox, Length(FWindows) > 0, FLock);
+  FLocks.Apply(FParts.Pick, not FPicker.Active, FLock);
+  FLocks.Apply(FParts.ShotMarkup, FImages.Shot <> nil, FLock);
+  FLocks.Apply(FParts.FormCheck, FImages.Form <> nil, FLock);
+  FLocks.Apply(FParts.FormMarkup, FImages.Form <> nil, FLock);
+  FLocks.Apply(FParts.Log, True, FLock);
+  FLocks.Apply(FParts.LogBox, True, FLock);
+  FLocks.Apply(FParts.LogBrowse, True, FLock);
+  FLocks.Apply(FParts.LogLines, True, FLock);
+  FLocks.Apply(FParts.LogCount, True, FLock);
+  FLocks.Apply(FParts.DebugNote, FInput.DebugNote <> '', FLock);
+  FLocks.Apply(FParts.Exceptions, (FInput.ExceptionCount > 0) and (FInput.ExceptionsText <> ''), FLock);
+  FLocks.Apply(FParts.Extra, Length(FInput.Extra) > 0, FLock);
 end;
 
 /// <summary>Gewählte Bilder als PNG anhängen.</summary>
@@ -584,6 +602,10 @@ end;
 
 procedure TAtlasAttachSources.Collect(var AFiles: TAtlasAttachFiles);
 begin
+  if FLock <> '' then
+  begin
+    Exit;
+  end;
   AddImages(AFiles);
   AddLog(FInput, FParts, AFiles);
   AddNotes(AFiles);
@@ -630,7 +652,7 @@ end;
 
 procedure TAtlasAttachSources.Picked(AWindow: HWND);
 begin
-  FParts.Pick.Enabled := True;
+  UpdateState;
   // Das Programm liegt über dem Dialog: ihn nach dem Bild wieder nach vorn holen.
   try
     PickedWindow(AWindow);

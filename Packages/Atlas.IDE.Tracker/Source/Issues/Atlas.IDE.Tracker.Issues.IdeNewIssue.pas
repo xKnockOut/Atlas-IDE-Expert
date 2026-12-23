@@ -35,6 +35,8 @@
 ///   abschaltbar mit issues.create.fromCrash): Entwurf aus TAtlasBugDrafts mit
 ///   dem Stand der Arbeitskopie; ähnliche Issues sucht der Dialog über
 ///   LoadSimilar im Hintergrund.
+/// - Rechte (#2437): Fehlt „Issue anlegen“ im gewählten Projekt, sperrt der
+///   Dialog „Anlegen“ (Setup.LockOf); RightsRead meldet ihm neu gelesene.
 /// Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
 /// Dialog und Editor über TAtlasTrackerViews (IAtlasNewIssueDialogs,
 /// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
@@ -66,6 +68,8 @@ type
     /// <summary>Beim Entladen: auf laufende Anfragen warten (höchstens deren Zeitgrenze), danach wirkungslos.
     /// </summary>
     class procedure Stop; static;
+    /// <summary>Rechte im Tracker gelesen (#2437): Der offene Dialog prüft „Anlegen“ neu.</summary>
+    class procedure RightsRead; static;
     /// <summary>issues.create an und gestartet.</summary>
     class function Enabled: Boolean; static;
     /// <summary>Aus dem Editor: Auswahl bzw. TODO an der Schreibmarke.</summary>
@@ -156,6 +160,8 @@ var
   /// <summary>Projekt des offenen Dialogs (NewSetup): Nur für dessen Tracker gelten die Vorlagen der Arbeitskopie.
   /// </summary>
   DialogProject: string;
+  /// <summary>Prüft „Anlegen“ im offenen Dialog neu (#2437, Setup.Watch); nil = keiner offen.</summary>
+  Recheck: TProc;
 
 function Labels: TAtlasNewIssueLabels;
 begin
@@ -528,6 +534,23 @@ begin
   end;
 end;
 
+/// <summary>Grund, warum im Projekt von ATarget kein Issue entstehen darf (#2437); '' = erlaubt bzw. unbekannt.
+/// </summary>
+function CreateLock(ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := '';
+  if Issues <> nil then
+  begin
+    Result := TAtlasNewIssuePlan.LockOf(Issues.Services.Rights.Link, ATarget);
+  end;
+end;
+
+/// <summary>ARecheck nach jedem Lesen der Rechte ausführen; nil, sobald der Dialog weg ist.</summary>
+procedure WatchRights(ARecheck: TProc);
+begin
+  Recheck := ARecheck;
+end;
+
 /// <summary>Vorbelegung für das Projekt AProject; ARoot ist die Arbeitskopie ('' unbekannt).</summary>
 function NewSetup(const AProject, ARoot: string): TAtlasNewIssueSetup;
 begin
@@ -552,6 +575,8 @@ begin
     begin
       OpenPage(AUrl);
     end;
+  Result.LockOf := CreateLock;
+  Result.Watch := WatchRights;
 end;
 
 /// <summary>Dialog mit dem Entwurf zu ASource (#2643); der Code bleibt, wie er ist.</summary>
@@ -598,8 +623,17 @@ begin
   Issues := nil;
   IssuesRef := nil;
   Report := nil;
+  Recheck := nil;
   LastTarget := Default(TAtlasTrackerTarget);
   DialogProject := '';
+end;
+
+class procedure TAtlasIdeNewIssue.RightsRead;
+begin
+  if Assigned(Recheck) then
+  begin
+    Recheck();
+  end;
 end;
 
 class function TAtlasIdeNewIssue.Enabled: Boolean;

@@ -290,9 +290,9 @@ begin
 end;
 
 initialization
-  RegisterModule;
+  TAtlasModuleHost.Load(TAtlasBookmarksModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  UnregisterModule;
+  TAtlasModuleHost.Unload(TAtlasBookmarksModule.cModuleId, HInstance, UnregisterModule);
 
 end.

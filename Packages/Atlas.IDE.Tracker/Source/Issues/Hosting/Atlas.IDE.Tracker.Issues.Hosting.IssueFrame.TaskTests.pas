@@ -5,6 +5,8 @@
 /// Doppelklickzeit ab. „kein Test“ öffnet die Auswahl. Rechtsklick auf einen Punkt zeigt sein Menü: je verknüpftem
 /// Test ein Untermenü (Zum Test, Ausführen, Verknüpfung lösen), darunter „Mit Test verknüpfen …“ und „Test am Cursor
 /// verknüpfen“. Unter der Beschreibung stehen belegte Punkte zum Abhaken und verwaiste Verknüpfungen.
+/// SetLock macht die Kästchen nur lesend, weil der Tracker abgelehnt hat oder das Recht fehlt (#2437), und gibt sie
+/// wieder frei, ohne neu zu bauen.
 /// Alles wird nur als Wunsch gemeldet; der Ablauf liegt in Atlas.IDE.Tracker.Issues.ChecklistTestFlow.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests;
 
@@ -31,6 +33,8 @@ type
     FShown: TAtlasChecklistTestsShown;
     /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
     FBox: TAtlasIssueDocBox;
+    /// <summary>Vorbereitete Doku-Flächen der Beschreibung.</summary>
+    FDocs: TArray<TAtlasIssueDocBox>;
     /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
     FReveal: Boolean;
     FOnSend: TProc<TAtlasChecklistTestRequest>;
@@ -73,11 +77,14 @@ type
     procedure ContentShown;
     /// <summary>Der Inhalt wird abgeräumt.</summary>
     procedure Clear;
-    /// <summary>Kästchen, Marken und Menü in ADoc vorbereiten; AReadOnly: nur lesend.</summary>
-    procedure Prepare(ADoc: TAtlasIssueDocBox; AReadOnly: Boolean);
-    /// <summary>Zeilen unter der Beschreibung: verwaiste Verknüpfungen lösen und, ohne AReadOnly, belegte Punkte
-    /// abhaken; Ergebnis ist die Zeile zum Abhaken, nil ohne.</summary>
-    function AddLines(AReadOnly: Boolean): TLabel;
+    /// <summary>Marken und Menü in ADoc vorbereiten; ob die Kästchen anklickbar sind, sagt SetLock.</summary>
+    procedure Prepare(ADoc: TAtlasIssueDocBox);
+    /// <summary>Kästchen der vorbereiteten Flächen mit AReadOnly nur lesend; AReason: Grund im Tooltip, '' = der
+    /// Tracker hat das Schreiben abgelehnt.</summary>
+    procedure SetLock(AReadOnly: Boolean; const AReason: string);
+    /// <summary>Zeilen unter der Beschreibung: belegte Punkte abhaken und verwaiste Verknüpfungen lösen; Ergebnis ist
+    /// die Zeile zum Abhaken, nil ohne.</summary>
+    function AddLines: TLabel;
     /// <summary>Punkt der verwaisten Verknüpfung zur Zeile ASender aus AddLines; ohne Wortlaut, wenn es keine ist.
     /// </summary>
     function OrphanOf(ASender: TObject): TAtlasChecklistItemRef;
@@ -170,22 +177,43 @@ end;
 procedure TAtlasIssueTaskTests.Clear;
 begin
   FBox := nil;
+  FDocs := nil;
   FUnlinks := nil;
 end;
 
-procedure TAtlasIssueTaskTests.Prepare(ADoc: TAtlasIssueDocBox; AReadOnly: Boolean);
+procedure TAtlasIssueTaskTests.SetLock(AReadOnly: Boolean; const AReason: string);
+var
+  mDoc: TAtlasIssueDocBox;
+  mHints: TAtlasIssueTaskHints;
+  mHint: string;
+begin
+  mHint := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistToggleHint);
+  if AReason <> '' then
+  begin
+    mHint := AReason;
+  end
+  else if AReadOnly then
+  begin
+    mHint := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly);
+  end;
+  for mDoc in FDocs do
+  begin
+    mHints := mDoc.Hints;
+    mHints.Task := mHint;
+    mDoc.Hints := mHints;
+    mDoc.TasksLocked := AReadOnly;
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.Prepare(ADoc: TAtlasIssueDocBox);
 var
   mHints: TAtlasIssueTaskHints;
 begin
-  mHints.Task := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistToggleHint);
-  if AReadOnly then
-  begin
-    mHints.Task := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly);
-  end;
+  FDocs := FDocs + [ADoc];
+  mHints := Default(TAtlasIssueTaskHints);
   mHints.Test := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsHint);
   mHints.NoTest := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsNoneHint);
   ADoc.Hints := mHints;
-  ADoc.TasksLocked := AReadOnly;
   ADoc.OnTaskMenu :=
     function(ATask: Integer; const APoint: TPoint): Boolean
     begin
@@ -197,7 +225,7 @@ begin
   end;
 end;
 
-function TAtlasIssueTaskTests.AddLines(AReadOnly: Boolean): TLabel;
+function TAtlasIssueTaskTests.AddLines: TLabel;
 var
   mCount: Integer;
   mText: string;
@@ -206,7 +234,7 @@ var
 begin
   Result := nil;
   mCount := FShown.Report.CoveredCount;
-  if (mCount > 0) and not AReadOnly then
+  if mCount > 0 then
   begin
     mText := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsCoveredOne);
     if mCount > 1 then

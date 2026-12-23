@@ -115,6 +115,8 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Contract.LateCalls,
+  Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot;
@@ -289,6 +291,7 @@ begin
   begin
     TAtlasModuleTime.Start(mPending.Proc, mTick);
     try
+      TAtlasLateCalls.Note(TAtlasLateCallKind.Queued, mPending.Proc);
       mPending.Proc();
     finally
       TAtlasModuleTime.Stop(mTick);
@@ -363,6 +366,7 @@ begin
     mProc := Guarded(AFeature, AProc);
     TAtlasModuleTime.Start(AProc, mTick);
     try
+      TAtlasLateCalls.Note(TAtlasLateCallKind.Queued, AProc);
       mProc();
     finally
       TAtlasModuleTime.Stop(mTick);

@@ -2149,6 +2149,10 @@ type
     /// </summary>
     property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
       write FEditorNavigation.OutlineDragMembers;
+    /// <summary>Punkt vor neuen und geänderten Einträgen und Filter „Nur geänderte“ (#2576, outline.changeMarks).
+    /// </summary>
+    property OutlineChangeMarks: Boolean read FEditorNavigation.OutlineChangeMarks
+      write FEditorNavigation.OutlineChangeMarks;
     /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
     /// 'fallback' oder 'off'.</summary>
     property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
@@ -3305,6 +3309,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     property IssuesPreview: Boolean read FIssueWork.IssuesPreview write FIssueWork.IssuesPreview;
+    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
+    /// keine Abfrage, keine Sperre.</summary>
+    property IssuesRights: Boolean read FIssueWork.IssuesRights write FIssueWork.IssuesRights;
     /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
     property IssuesPreviewIssueLinks: Boolean read FIssueWork.IssuesPreviewIssueLinks
       write FIssueWork.IssuesPreviewIssueLinks;
@@ -3681,6 +3688,10 @@ type
     /// MaxIssuesNotifyMinutes.</summary>
     property IssuesNotifyIntervalMinutes: Integer read FIssueWork.IssuesNotifyIntervalMinutes
       write FIssueWork.IssuesNotifyIntervalMinutes;
+    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
+    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
+    property IssuesNotifyHistoryDays: Integer read FIssueWork.IssuesNotifyHistoryDays
+      write FIssueWork.IssuesNotifyHistoryDays;
     /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
     /// (Vorgabe) oder IssuesNotifyWatched.</summary>
     property IssuesNotifyScope: string read FIssueWork.IssuesNotifyScope write FIssueWork.IssuesNotifyScope;
