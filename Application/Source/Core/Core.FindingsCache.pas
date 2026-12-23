@@ -139,6 +139,8 @@ type
 
   /// <summary>Was der Cache zu einer Datei weiß.</summary>
   TCoreFindingsLookup = record
+    /// <summary>Voller Name der Datei.</summary>
+    FileName: string;
     /// <summary>Stand der Datei bei der Abfrage. Unter ihm wird auch das Ergebnis der folgenden Prüfung abgelegt:
     /// Ändert sich die Formulardatei währenddessen, gilt der Eintrag beim nächsten Mal nicht.</summary>
     State: TFindingsCacheState;
@@ -169,7 +171,8 @@ type
       const AScopes: TFindingScopes);
     /// <summary>Verwirft alle Einträge.</summary>
     procedure Clear;
-    /// <summary>Schreibt die Einträge zurück, wenn sich welche geändert haben; False, wenn das scheitert.</summary>
+    /// <summary>Entfernt die Einträge gelöschter und umbenannter Dateien und schreibt die übrigen zurück, wenn sich
+    /// etwas geändert hat; False, wenn das scheitert.</summary>
     function Save: Boolean;
   end;
 
@@ -551,6 +554,7 @@ var
   mEntry: TFindingsCacheEntry;
 begin
   Result := Default(TCoreFindingsLookup);
+  Result.FileName := AFileName;
   Result.State := AState.StateOf(AFileName, AText);
   // Ohne Eintrag ist er leer: Dann passt auch der Schlüssel nicht.
   FCache.TryGet(APath, mEntry);
@@ -619,6 +623,7 @@ begin
   end;
   mEntry := Default(TFindingsCacheEntry);
   mEntry.State := ALookup.State;
+  mEntry.FileName := ALookup.FileName;
   mEntry.Findings := AFindings;
   mEntry.Scopes := AScopes;
   FCache.Put(APath, mEntry);
@@ -631,6 +636,7 @@ end;
 
 function TCoreFindingsCache.Save: Boolean;
 begin
+  FCache.RemoveMissing;
   Result := FCache.Save(FFileName);
 end;
 

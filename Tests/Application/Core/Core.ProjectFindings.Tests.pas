@@ -91,6 +91,9 @@ type
     procedure OlderRunDoesNotEndNewerOne;
     [Test]
     procedure CloseWritesInterruptedRun;
+    /// <summary>Am Ende des Laufs verlassen Dateien, die es nicht mehr gibt, den Cache.</summary>
+    [Test]
+    procedure DeletedFileLeavesTheCache;
     [Test]
     procedure BuildsOncePerRun;
     [Test]
@@ -110,6 +113,7 @@ implementation
 
 uses
   System.IOUtils,
+  System.StrUtils,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
   Atlas.Common.Findings.Contract,
@@ -472,6 +476,29 @@ begin
   Assert.AreEqual(1, FRuns, 'Der neuere Lauf behält seine Einträge');
   mStore.EndRun(2);
   Assert.IsTrue(TFile.Exists(FServer.FileName));
+end;
+
+procedure TProjectFindingsTests.DeletedFileLeavesTheCache;
+var
+  mStore: ICoreProjectFindings;
+  mOld, mKept: string;
+begin
+  mOld := TPath.Combine(FFolder, 'Alt.pas');
+  mKept := TPath.Combine(FFolder, 'Bleibt.pas');
+  TFile.WriteAllText(mOld, cText);
+  TFile.WriteAllText(mKept, cText);
+  mStore := NewStore;
+  mStore.BeginRun(1);
+  Check(mStore, mOld, cText);
+  Check(mStore, mKept, cText);
+  mStore.EndRun(1);
+  TFile.Delete(mOld);
+  mStore := NewStore;
+  mStore.BeginRun(1);
+  Check(mStore, mKept, cText);
+  mStore.EndRun(1);
+  Assert.IsFalse(ContainsText(TFile.ReadAllText(FServer.FileName, TEncoding.UTF8), 'alt.pas'));
+  Assert.IsTrue(ContainsText(TFile.ReadAllText(FServer.FileName, TEncoding.UTF8), 'bleibt.pas'));
 end;
 
 procedure TProjectFindingsTests.CloseWritesInterruptedRun;

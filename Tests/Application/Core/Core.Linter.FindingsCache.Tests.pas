@@ -158,6 +158,9 @@ type
     /// <summary>Vorfahren sucht TAncestry im ganzen Index, nicht nur in der uses-Hülle.</summary>
     [Test]
     procedure SameNamedClassElsewhereRechecksAncestry;
+    /// <summary>Der Lauf entfernt Einträge gelöschter Dateien, die übrigen bleiben.</summary>
+    [Test]
+    procedure DeletedFilesLeaveTheCache;
   end;
 
 implementation
@@ -807,6 +810,21 @@ begin
   Assert.Contains(Check('P', []), 'interface-object-mixed');
   Change('P/uD.pas', TypesUnit('uD', '  TBasis = class' + cNl + '  end;'));
   AssertSameAsFresh('P');
+end;
+
+procedure TLinterFindingsCacheTargetTests.DeletedFilesLeaveTheCache;
+var
+  mCacheFile: string;
+begin
+  AddDeprecatedProject('', '');
+  Put('P/Alt9.pas', Format(cEmptyUnit, ['Alt9']));
+  Check('P', []);
+  mCacheFile := NewestCacheFile;
+  Assert.IsTrue(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'alt9.pas'));
+  TFile.Delete(Path('P/Alt9.pas'));
+  Check('P', []);
+  Assert.IsFalse(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'alt9.pas'));
+  Assert.IsTrue(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'unit1.pas'));
 end;
 
 end.
