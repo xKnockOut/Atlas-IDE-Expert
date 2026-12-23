@@ -72,6 +72,10 @@ type
       static;
     /// <summary>Beschreibung wie aus dem Browser-Formular; bei einer Markdown-Vorlage ihr Text.</summary>
     class function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string; static;
+    /// <summary>Text ohne das, was die Vorlage AForm mitbringt: bei Markdown ADescription ohne ihre Zeilen, bei einem
+    /// Formular die Beschreibung aus den mehrzeiligen Feldern von AAnswers ohne die Zeilen von ADefaults.</summary>
+    class function OwnText(const AForm: TAtlasIssueForm; const ADescription: string;
+      const AAnswers, ADefaults: TAtlasIssueFormAnswers): string; static;
     /// <summary>"id=wert; id2=wert2" lesen (auch Zeilen statt ";"); leere Ids fallen weg.</summary>
     class function ParseMapping(const AText: string): TAtlasIssueFormMappings; static;
     /// <summary>AOver ersetzt Einträge gleicher Id in ABase und kommt sonst dazu.</summary>
@@ -610,6 +614,61 @@ begin
     end;
   end;
   Result := string.Join(#10#10, mParts);
+end;
+
+/// <summary>AText ohne die Zeilen, die in ATemplate stehen (Leerraum am Rand zählt nicht). Leere Zeilen bleiben, ebenso
+/// Anfang und Ende eines Codeblocks: Sonst wäre der Code darin Text.</summary>
+function WithoutLines(const AText, ATemplate: string): string;
+var
+  mLine, mTrimmed: string;
+  mKnown, mKept: TArray<string>;
+  mIndex: Integer;
+begin
+  mKnown := Unified(ATemplate).Split([#10]);
+  for mIndex := 0 to High(mKnown) do
+  begin
+    mKnown[mIndex] := Trim(mKnown[mIndex]);
+  end;
+  mKept := nil;
+  for mLine in Unified(AText).Split([#10]) do
+  begin
+    mTrimmed := Trim(mLine);
+    if (mTrimmed = '') or mTrimmed.StartsWith('```') or mTrimmed.StartsWith('~~~') or
+      not MatchStr(mTrimmed, mKnown) then
+    begin
+      mKept := mKept + [mLine];
+    end;
+  end;
+  Result := string.Join(#10, mKept);
+end;
+
+class function TAtlasIssueForms.OwnText(const AForm: TAtlasIssueForm; const ADescription: string;
+  const AAnswers, ADefaults: TAtlasIssueFormAnswers): string;
+var
+  mForm: TAtlasIssueForm;
+  mOwn: TAtlasIssueFormAnswers;
+  mAnswer: TAtlasIssueFormAnswer;
+  mIndex: Integer;
+begin
+  if AForm.IsMarkdown then
+  begin
+    Exit(WithoutLines(ADescription, AForm.Body));
+  end;
+  // Einzeilige Felder und Auswahlen (Version, IDE, „bestätigt“) sagen nichts über den Inhalt.
+  mForm := AForm;
+  mForm.Fields := nil;
+  mOwn := nil;
+  for mIndex := 0 to High(AForm.Fields) do
+  begin
+    if AForm.Fields[mIndex].Kind = TAtlasIssueFormKind.Textarea then
+    begin
+      mAnswer := AnswerOf(AAnswers, mIndex);
+      mAnswer.Text := WithoutLines(mAnswer.Text, AnswerOf(ADefaults, mIndex).Text);
+      mForm.Fields := mForm.Fields + [AForm.Fields[mIndex]];
+      mOwn := mOwn + [mAnswer];
+    end;
+  end;
+  Result := Body(mForm, mOwn);
 end;
 
 { Vorbelegung }

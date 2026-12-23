@@ -62,10 +62,11 @@ end;
 
 procedure TAtlasIssuePaletteSearchPlanTests.LogIsAnonymous;
 begin
-  Assert.AreEqual('Palettensuche: GitHub, 3 Treffer', TAtlasIssuePaletteSearchPlan.AnswerLog('GitHub', True, 3,
-    TAtlasCiFetchError.None));
-  Assert.AreEqual('Palettensuche: YouTrack, keine Antwort (' + TAtlasCiBuild.ErrorKey(TAtlasCiFetchError.Timeout) +
-    ')', TAtlasIssuePaletteSearchPlan.AnswerLog('YouTrack', False, 0, TAtlasCiFetchError.Timeout));
+  Assert.AreEqual('Palettensuche: GitHub, 3 Treffer', TAtlasIssuePaletteSearchPlan.AnswerLog('Palettensuche',
+    'GitHub', True, 3, TAtlasCiFetchError.None));
+  Assert.AreEqual('Ähnliche Issues: YouTrack, keine Antwort (' + TAtlasCiBuild.ErrorKey(TAtlasCiFetchError.Timeout) +
+    ')', TAtlasIssuePaletteSearchPlan.AnswerLog('Ähnliche Issues', 'YouTrack', False, 0,
+    TAtlasCiFetchError.Timeout));
 end;
 
 procedure TAtlasIssuePaletteSearchPlanTests.IssueFromAnswerOrRow;
