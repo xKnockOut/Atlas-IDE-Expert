@@ -531,6 +531,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.MethodBreakpoints.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Profiler.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Baselines.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.ChangesCheck.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Overviews.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.SearchCommands.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.CommitCommands.pas"/>
@@ -728,6 +729,7 @@
         <DCCReference Include="Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.FileCheck.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="Source\Core\Core.VersionControlChanges.pas"/>
@@ -736,6 +738,10 @@
         <DCCReference Include="Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="Source\Core\Core.ChangedLines.pas"/>
         <DCCReference Include="Source\Core\Core.CoChange.pas"/>
+        <DCCReference Include="Source\Core\Core.ChangesCheck.pas"/>
+        <DCCReference Include="Source\Core\Core.ChangesCheck.Buffers.pas"/>
+        <DCCReference Include="Source\Core\Core.ChangesCheck.Files.pas"/>
+        <DCCReference Include="Source\Core\Core.ChangesCheck.Run.pas"/>
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
@@ -1065,6 +1071,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.BulkFix.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DeprecatedUsages.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RulePreview.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ChangesCheck.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RuleGaps.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerExplain.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CompilerBulkFix.pas"/>

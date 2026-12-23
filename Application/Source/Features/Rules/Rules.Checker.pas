@@ -140,6 +140,7 @@ uses
   System.IOUtils,
   Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.LanguageFeatures,
@@ -162,8 +163,9 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Formulardatei (.dfm, sonst .fmx) neben einer .pas-Datei; leer ohne oder wenn nicht lesbar.</summary>
-procedure LoadForm(var AContext: TRuleContext; const AFileName: string);
+/// <summary>Formulardatei (.dfm, sonst .fmx) neben einer .pas-Datei, über AReadForm oder (nil) von der Platte; leer
+/// ohne oder wenn nicht lesbar.</summary>
+procedure LoadForm(var AContext: TRuleContext; const AFileName: string; const AReadForm: TProjectReadText);
 var
   mExtension, mFormFile: string;
   mFileFormat: TFileFormat;
@@ -177,6 +179,14 @@ begin
     mFormFile := TRuleFolderFiles.OnDisk(ChangeFileExt(AFileName, mExtension));
     if TFile.Exists(mFormFile) then
     begin
+      if Assigned(AReadForm) then
+      begin
+        if AReadForm(mFormFile, AContext.FormText) then
+        begin
+          AContext.FormFile := mFormFile;
+        end;
+        Exit;
+      end;
       try
         AContext.FormText := TFileEncoding.LoadFromFile(mFormFile, mFileFormat);
         AContext.FormFile := mFormFile;
@@ -296,11 +306,12 @@ begin
     end;
 end;
 
-/// <summary>Formulardatei neben AFileName und Dateizugriff relativ zu ihrem Ordner, wie im Server (#1054).</summary>
-procedure SetFiles(var AContext: TRuleContext; const AFileName: string);
+/// <summary>Formulardatei neben AFileName, gelesen über AReadForm (nil = von der Platte), und Dateizugriff relativ zu
+/// ihrem Ordner, wie im Server (#1054).</summary>
+procedure SetFiles(var AContext: TRuleContext; const AFileName: string; const AReadForm: TProjectReadText);
 begin
   AContext.FileName := AFileName;
-  LoadForm(AContext, AFileName);
+  LoadForm(AContext, AFileName, AReadForm);
   AContext.ReadFile := TRuleFolderFiles.Reader(ExtractFilePath(AFileName));
   AContext.FileExists := TRuleFolderFiles.Exists(ExtractFilePath(AFileName));
   AContext.FolderExists := TRuleFolderFiles.FolderExists(ExtractFilePath(AFileName));
@@ -544,7 +555,7 @@ begin
     end;
     if mFileName <> '' then
     begin
-      SetFiles(mContext, mFileName);
+      SetFiles(mContext, mFileName, AOrigin.Project.ReadForm);
     end;
     Result := mSyntax + TRuleEngine.Run(ARules, ASettings, mContext);
   finally

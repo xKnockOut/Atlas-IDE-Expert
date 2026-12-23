@@ -75,6 +75,9 @@ type
     /// <summary>Arbeitssitzung je Branch (#513): Angebot nach einem Branch-Wechsel. Nicht in Known: abgeschaltet wird
     /// über vcs.sessionPerBranch.</summary>
     cBranchSession = 'branchSession';
+    /// <summary>Änderungen vor dem Commit prüfen (#2585): Befunde bei geöffnetem Commit-Dialog. Nicht in Known:
+    /// abgeschaltet wird über vcs.checkChanges.beforeCommit.</summary>
+    cChangesCheck = 'changesCheck';
   public
     /// <summary>Bekannte Quellen in fester Reihenfolge (Optionsseite, Filter).</summary>
     class function Known: TArray<string>; static;

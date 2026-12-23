@@ -25,8 +25,8 @@ type
     /// <summary>Lädt den Arbeitsbereich AName unter FFolder mit der atlas.json AConfig; Ergebnis ist die Projektdatei
     /// darin.</summary>
     function AddWorkspace(const AName, AConfig: string): string;
-    /// <summary>Antwort des Suchbefehls ACommand auf das Argument ARequest, das dem Befehl gehört, als JSON-Text.
-    /// </summary>
+    /// <summary>Antwort des Suchbefehls ACommand oder der Prüfung der Änderungen auf das Argument ARequest, das dem
+    /// Befehl gehört, als JSON-Text.</summary>
     function Ask(const ACommand: string; ARequest: TJSONObject): string;
   public
     [Setup]
@@ -50,6 +50,10 @@ type
     /// </summary>
     [Test]
     procedure RequiredFilesUseTheProjectOfTheGroup;
+    /// <summary>atlas.server.checkChanges ist angeschlossen (#2585): Ohne Arbeitsbereich lädt kein Index, und
+    /// außerhalb einer Arbeitskopie steht der Grund in der Antwort.</summary>
+    [Test]
+    procedure ChangesCheckAnswers;
   end;
 
 implementation
@@ -70,6 +74,7 @@ uses
   Atlas.Tests.TempFolder,
   Core.Workspace,
   Core.Workspace.Setup,
+  Lsp.ChangesCheck,
   Lsp.CoChange,
   Lsp.Commands,
   Lsp.LoadedLibraries,
@@ -133,6 +138,7 @@ begin
   mCommands := TLspCommands.Create;
   try
     FArea.Search.RegisterCommands(mCommands);
+    FArea.ChangesCheck.RegisterCommand(mCommands);
     mAnswer := mCommands.Execute(ACommand, mArguments);
     try
       Result := mAnswer.ToJSON([]);
@@ -184,6 +190,7 @@ begin
   Assert.IsNotNull(FArea.Analysis);
   Assert.IsNotNull(FArea.Overviews);
   Assert.IsNotNull(FArea.Baselines);
+  Assert.IsNotNull(FArea.ChangesCheck);
 end;
 
 procedure TShellAnalysisAreaTests.AffectedTestsAttached;
@@ -234,6 +241,12 @@ begin
     mFirst)), '"required":[]');
   Assert.Contains(Ask(TLspLoadedLibraries.cCommand, TJSONObject.Create.AddPair('platform', 'Win32').AddPair('project',
     mSecond)), '"required":["app.ini"]');
+end;
+
+procedure TShellAnalysisAreaTests.ChangesCheckAnswers;
+begin
+  Assert.Contains(Ask(TLspChangesCheck.cCommand, TJSONObject.Create.AddPair('folder', FFolder)),
+    '"error":"noWorkingCopy"');
 end;
 
 initialization
