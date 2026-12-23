@@ -44,6 +44,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
+  Atlas.Common.Index.ActiveProjects,
   Atlas.Common.Index.Memory,
   Atlas.Common.Index.UsageCounts;
 
@@ -127,7 +128,7 @@ type
     function OverBudget(ABudget: Int64): Boolean;
   end;
 
-  TSymbolIndex = class(TInterfacedObject, ISymbolIndex, IIndexGaps)
+  TSymbolIndex = class(TInterfacedObject, ISymbolIndex, IIndexGaps, IIndexActiveProjects)
   public const
     /// <summary>Ab so vielen toten Verweisen (und mehr tot als lebend) werden die Tabellen neu gebaut.</summary>
     cRebuildDeadRefs = 4096;
@@ -161,6 +162,8 @@ type
     FAliases: TArray<TPair<string, string>>;
     // Gründe fehlender Units (#2993); der Builder trägt sie ein, IIndexGaps leitet hierher weiter.
     FGaps: IIndexGaps;
+    // Projekte, die den Index füllen (#3983); der Builder meldet sie an, IIndexActiveProjects leitet hierher weiter.
+    FActiveProjects: IIndexActiveProjects;
     /// <summary>Legt AUnit unter dem Dateischlüssel AKey ab: Namenstabelle, Unit-Name (die vorrangige Datei gewinnt),
     /// Zähler, Verweistabellen; erhöht Generation. Nur unter FLock; AKey darf noch nicht abgelegt sein.</summary>
     procedure AddLocked(const AKey: string; const AUnit: TUnitIndex);
@@ -237,6 +240,8 @@ type
     class function DeclaredIn(const AIndex: ISymbolIndex): TDeclaredFunc; static;
     /// <summary>Gründe fehlender Units (#2993).</summary>
     property Gaps: IIndexGaps read FGaps implements IIndexGaps;
+    /// <summary>Projekte, die den Index gerade füllen (#3983).</summary>
+    property ActiveProjects: IIndexActiveProjects read FActiveProjects implements IIndexActiveProjects;
   end;
 
 implementation
@@ -286,6 +291,7 @@ begin
   FUsageCounts := TIndexUsageCounts.Create;
   FAliases := TUnitAliases.Defaults;
   FGaps := TIndexGaps.Create;
+  FActiveProjects := TIndexActiveProjects.Create;
 end;
 
 destructor TSymbolIndex.Destroy;

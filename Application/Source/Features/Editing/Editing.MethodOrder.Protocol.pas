@@ -38,7 +38,8 @@ type
   public
     /// <summary>Antwort für AResult (siehe Kopf der Unit); der Aufrufer übernimmt das Objekt.</summary>
     class function Json(const AResult: TMethodOrderResult): TJSONObject; static;
-    /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
+    /// <summary>Führt den Befehl aus; EJsonRpcError, wenn das Dokument Merge-Konflikte enthält. Der Aufrufer
+    /// übernimmt das Ergebnis.</summary>
     class function Execute(const AStore: IDocumentStore; const AArguments: TJSONArray): TJSONValue; overload;
       static;
     /// <summary>Wie oben mit den Einstellungen AOptionsFor der Datei; nil = ohne Vorziehen und neuen Kommentar.
@@ -53,6 +54,7 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Localization.Texts;
@@ -106,6 +108,10 @@ begin
   end;
 end;
 
+const
+  /// <summary>scope: nur neue Methoden einordnen.</summary>
+  cScopeNew = 'new';
+
 type
   /// <summary>Argumente hinter der URI.</summary>
   TMethodOrderArguments = record
@@ -137,6 +143,19 @@ begin
     begin
       Result.Before := '';
     end;
+  end;
+end;
+
+/// <summary>Enthält AText Merge-Konflikte? Der Befehl „Methoden ordnen“ lehnt dann mit Meldung ab; das Einordnen neuer
+/// Methoden beim Vervollständigen (scope new) entfällt nur.</summary>
+function InConflict(const AText: string; const AArguments: TMethodOrderArguments): Boolean;
+var
+  mReason: string;
+begin
+  Result := TConflictGuard.Blocks(AText, mReason);
+  if Result and not SameText(AArguments.Scope, cScopeNew) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
   end;
 end;
 
@@ -173,10 +192,10 @@ begin
     mOptions.Placement := TMethodOrder.PlacementOf(mArguments.Mode);
   end;
   mAnswer := Default(TMethodOrderResult);
-  if mOptions.Placement <> TMethodPlacement.Off then
+  if (mOptions.Placement <> TMethodPlacement.Off) and not InConflict(mDocument.Text, mArguments) then
   begin
     mShared := TSyntaxTreeCache.Get(mDocument);
-    if SameText(mArguments.Scope, 'new') then
+    if SameText(mArguments.Scope, cScopeNew) then
     begin
       mAnswer := TMethodOrder.PlaceNew(mShared.Tree, mDocument.Text, mArguments.Before, mOptions);
     end

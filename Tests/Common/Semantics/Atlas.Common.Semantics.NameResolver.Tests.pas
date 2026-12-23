@@ -66,6 +66,10 @@ type
     /// <summary>Unit zu einem uses-Eintrag: genau, über die Namespaces, sonst keine.</summary>
     [Test]
     procedure FindUnitFollowsNamespaces;
+    /// <summary>UnitChoice entscheidet je anfragender Datei unter gleichnamigen Units, auch über Namespaces und für
+    /// denselben Resolver nacheinander; ohne Antwort und für genau so heißende Units bleibt der Index.</summary>
+    [Test]
+    procedure UnitChoiceDependsOnTheAskingFile;
     [Test]
     procedure LoadsOnlyUnitsMissingFromIndex;
     [Test]
@@ -788,6 +792,63 @@ begin
   FResolver.Namespaces := nil;
   R := ResolveAt(cSource, 'TWerkzeug');
   Assert.IsFalse(R.Found, 'Namespace wieder entfernt');
+end;
+
+procedure TNameResolverTests.UnitChoiceDependsOnTheAskingFile;
+const
+  cSource = 'unit %s; interface uses Main, Lager; implementation procedure P; begin Run; Hol; end; end.';
+var
+  mChoice: TUnitChoiceFunc;
+
+  /// <summary>Dateien der Ziele von Run und Hol in der Datei AFileName.</summary>
+  function FilesFrom(const AFileName: string): string;
+  var
+    mText, mMarker: string;
+    mTree: TSyntaxTree;
+  begin
+    mText := Format(cSource, [ChangeFileExt(ExtractFileName(AFileName.Replace('\', PathDelim)), '')]);
+    Result := '';
+    mTree := TPascalParser.Parse(mText);
+    try
+      for mMarker in TArray<string>.Create('Run', 'Hol') do
+      begin
+        Result := Result + FResolver.Resolve(mTree, AFileName, TTestSource.PositionOf(mText, mMarker)).FileName + ' ';
+      end;
+    finally
+      mTree.Free;
+    end;
+  end;
+
+begin
+  AddUnit('C:\A\Main.pas', 'unit Main; interface procedure Run; implementation procedure Run; begin end; end.');
+  AddUnit('C:\B\Main.pas', 'unit Main; interface procedure Run; implementation procedure Run; begin end; end.');
+  AddUnit('C:\A\Lager.pas', 'unit Firma.Lager; interface procedure Hol; implementation procedure Hol; begin end; end.');
+  AddUnit('C:\B\Lager.pas', 'unit Firma.Lager; interface procedure Hol; implementation procedure Hol; begin end; end.');
+  mChoice :=
+    function(const AUnitName, AFromFile: string): string
+    begin
+      Result := '';
+      if AFromFile.StartsWith('C:\B') and SameText(AUnitName, 'Main') then
+      begin
+        Result := 'C:\B\Main.pas';
+      end;
+      if AFromFile.StartsWith('C:\B') and SameText(AUnitName, 'Firma.Lager') then
+      begin
+        Result := 'C:\B\Lager.pas';
+      end;
+    end;
+  FResolver.Namespaces := ['Firma'];
+  FResolver.UnitChoice := mChoice;
+  Assert.AreEqual('C:\A\Main.pas C:\A\Lager.pas ', FilesFrom('C:\A\Eins.pas'));
+  Assert.AreEqual('C:\B\Main.pas C:\B\Lager.pas ', FilesFrom('C:\B\Zwei.pas'));
+  Assert.AreEqual('C:\A\Main.pas C:\A\Lager.pas ', FilesFrom('C:\A\Drei.pas'), 'danach wieder');
+  AddUnit('C:\C\Lager.pas', 'unit Lager; interface procedure Hol; implementation procedure Hol; begin end; end.');
+  // Der Resolver merkt sich Antworten; die neue Unit sieht erst ein neuer.
+  FreeAndNil(FResolver);
+  FResolver := TNameResolver.Create(FIndex);
+  FResolver.Namespaces := ['Firma'];
+  FResolver.UnitChoice := mChoice;
+  Assert.AreEqual('C:\B\Main.pas C:\C\Lager.pas ', FilesFrom('C:\B\Vier.pas'), 'heißt genau so');
 end;
 
 procedure TNameResolverTests.FindUnitFollowsNamespaces;

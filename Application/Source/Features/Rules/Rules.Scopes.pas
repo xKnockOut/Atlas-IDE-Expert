@@ -41,7 +41,8 @@ type
     /// </summary>
     class function ReachAt(AHit: TFindingsCacheHit): TRuleReach; static;
     /// <summary>Die Regeln aus ARules ab der Reichweite AReach, dazu die, die neue Namen vorgeben (IRuleNewNames):
-    /// Korrekturen tragen so dieselben Namen wie in der Prüfung mit allen Regeln. Befunde danach mit FindingsFrom
+    /// Korrekturen tragen so dieselben Namen wie in der Prüfung mit allen Regeln. Ebenso die, vor denen eine von ihnen
+    /// zurücktritt (IRuleYields), sonst stünde neben deren Befund ein zweiter. Befunde danach mit FindingsFrom
     /// auswählen.</summary>
     class function RulesFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TArray<IRule>; static;
     /// <summary>Die Befunde aus AFindings, deren Regel mindestens die Reichweite AReach hat, dazu jede gescheiterte
@@ -188,15 +189,34 @@ begin
   end;
 end;
 
-class function TRuleScopes.RulesFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TArray<IRule>;
+/// <summary>Kennungen der Regeln, vor denen die Regeln aus ARules ab der Reichweite AReach zurücktreten.</summary>
+function CoveringIds(AReach: TRuleReach; const ARules: TArray<IRule>): TArray<string>;
 var
   mRule: IRule;
-  mNames: IRuleNewNames;
+  mYields: IRuleYields;
 begin
   Result := nil;
   for mRule in ARules do
   begin
-    if (ReachOf(mRule.Descriptor.Id) >= AReach) or Supports(mRule, IRuleNewNames, mNames) then
+    if Supports(mRule, IRuleYields, mYields) and (TRuleScopes.ReachOf(mRule.Descriptor.Id) >= AReach) then
+    begin
+      Result := Result + [mYields.YieldsTo];
+    end;
+  end;
+end;
+
+class function TRuleScopes.RulesFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TArray<IRule>;
+var
+  mRule: IRule;
+  mNames: IRuleNewNames;
+  mCovering: TArray<string>;
+begin
+  Result := nil;
+  mCovering := CoveringIds(AReach, ARules);
+  for mRule in ARules do
+  begin
+    if (ReachOf(mRule.Descriptor.Id) >= AReach) or Supports(mRule, IRuleNewNames, mNames) or
+      MatchText(mRule.Descriptor.Id, mCovering) then
     begin
       Result := Result + [mRule];
     end;

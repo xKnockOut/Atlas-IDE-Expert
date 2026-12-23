@@ -15,6 +15,9 @@
 /// Für MySQL gibt es keine zweite (Bitnami führt unter mysql-client die Schwachstellen von MariaDB). MySQL und OpenSSL
 /// vor 3.0 sind deshalb als Unreliable gekennzeichnet.
 ///
+/// Bitnami nennt zu einigen Schwachstellen von SQLite keine behobene Fassung: OSV.dev meldet sie dann zu jeder
+/// späteren, auch zur neuesten. Zu diesen Einträgen steht die Fassung mit der Korrektur hier (IsFixed).
+///
 /// Zu Bibliotheken mit Package-URL aus sbom.components bildet Atlas.Common.Sbom.PackageUrl die Abfrage; weitere DLLs
 /// nennt sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne
 /// Treffer in der Datenbank zählt.</remarks>
@@ -37,6 +40,9 @@ type
     /// <summary>Lebensende der Fassung von APackage, wenn es am Tag ANow schon erreicht ist; sonst Branch = ''. Eine
     /// Fassung vor der ältesten bekannten trägt deren Tag: Spätestens seitdem gibt es keine Updates.</summary>
     class function EndOfLife(const APackage: TSbomPackageId; ANow: TDateTime): TSbomEndOfLife; static;
+    /// <summary>Ist die Schwachstelle AId (Kennung bei OSV.dev), zu der die Datenbank keine behobene Fassung nennt, in
+    /// AVersion behoben? False bei jeder anderen.</summary>
+    class function IsFixed(const AId, AVersion: string): Boolean; static;
   end;
 
 implementation
@@ -74,6 +80,13 @@ type
     Branch: string;
     /// <summary>Erster Tag ohne öffentliche Updates, yyyy-mm-dd.</summary>
     Since: string;
+  end;
+
+  /// <summary>Eintrag der Datenbank ohne behobene Fassung und die Fassung, in der die Schwachstelle behoben ist.
+  /// </summary>
+  TKnownFix = record
+    Id: string;
+    Version: string;
   end;
 
 {$SCOPEDENUMS OFF}
@@ -163,6 +176,12 @@ const
     (Product: cPostgres; Branch: '12'; Since: '2024-12-01'),
     (Product: cPostgres; Branch: '13'; Since: '2025-12-01'),
     (Product: cPostgres; Branch: '14'; Since: '2026-12-01'));
+
+  // Fassungen laut CVE-Eintrag. Nennt Bitnami sie später selbst, liefert OSV.dev den Eintrag dafür nicht mehr.
+  cFixes: array[0..2] of TKnownFix = (
+    (Id: 'BIT-sqlite-2024-0232'; Version: '3.43.2'),
+    (Id: 'BIT-sqlite-2025-29088'; Version: '3.49.1'),
+    (Id: 'BIT-sqlite-2025-6965'; Version: '3.50.2'));
 
 function IsNumber(const AText: string): Boolean;
 var
@@ -539,6 +558,43 @@ begin
       Exit;
     end;
   end;
+end;
+
+/// <summary>Ist die Fassung AVersion (3.50.4) mindestens AMinimum? Fehlende Stellen zählen als 0.</summary>
+function IsAtLeast(const AVersion, AMinimum: string): Boolean;
+var
+  mVersion, mMinimum: TArray<string>;
+  mIndex, mPart: Integer;
+begin
+  mVersion := VersionParts(AVersion);
+  mMinimum := VersionParts(AMinimum);
+  for mIndex := 0 to High(mMinimum) do
+  begin
+    mPart := 0;
+    if mIndex <= High(mVersion) then
+    begin
+      mPart := StrToIntDef(mVersion[mIndex], 0);
+    end;
+    if mPart <> StrToInt(mMinimum[mIndex]) then
+    begin
+      Exit(mPart > StrToInt(mMinimum[mIndex]));
+    end;
+  end;
+  Result := True;
+end;
+
+class function TSbomKnownLibraries.IsFixed(const AId, AVersion: string): Boolean;
+var
+  mFix: TKnownFix;
+begin
+  for mFix in cFixes do
+  begin
+    if mFix.Id = AId then
+    begin
+      Exit(IsAtLeast(AVersion, mFix.Version));
+    end;
+  end;
+  Result := False;
 end;
 
 end.

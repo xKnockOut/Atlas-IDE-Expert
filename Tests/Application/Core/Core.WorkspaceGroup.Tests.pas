@@ -29,6 +29,10 @@ type
     /// der übrigen Projekte der Gruppe wie in der IDE im Index (#1895).</summary>
     [Test]
     procedure LoadIndexesEnclosingGroup;
+    /// <summary>Geänderte Dateien (vor jedem MCP-Aufruf, bei --doc-serve): Eine Unit nur des anderen Projekts
+    /// behält dessen Zweige, eine gemeinsame die des kleinsten Defines-Schlüssels.</summary>
+    [Test]
+    procedure ChangesKeepDefinesOfOwningProject;
   end;
 
 implementation
@@ -190,6 +194,74 @@ begin
     Assert.IsTrue(mGroup.Index.FindUnit('Teil', mFound), 'Unit des anderen Projekts der Gruppe im Index');
     // Der Index liefert Pfade mit PathDelim; unter Windows ist das '\', nicht '/'.
     Assert.AreEqual(Path('Bib' + PathDelim + 'Teil.pas'), mFound.FileName);
+    mGroup.Stop;
+  finally
+    mGroup.Free;
+  end;
+end;
+
+/// <summary>Projektdatei mit dem Hauptquelltext AName.dpr, dem Define ADefine und den Units AUnits.</summary>
+function ProjectText(const AName, ADefine: string; const AUnits: TArray<string>): string;
+var
+  mUnit: string;
+begin
+  Result := '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup><MainSource>' + AName +
+    '.dpr</MainSource><DCC_Define>' + ADefine + '</DCC_Define></PropertyGroup><ItemGroup>';
+  for mUnit in AUnits do
+  begin
+    Result := Result + '<DCCReference Include="' + mUnit + '"/>';
+  end;
+  Result := Result + '</ItemGroup></Project>';
+end;
+
+/// <summary>Unit AName mit je einer Routine für die Defines ALPHA und BETA.</summary>
+function BranchUnit(const AName: string): string;
+begin
+  Result := 'unit ' + AName + ';'#13#10'interface'#13#10'{$IFDEF ALPHA}procedure NurAlpha;{$ENDIF}'#13#10 +
+    '{$IFDEF BETA}procedure NurBeta;{$ENDIF}'#13#10'implementation'#13#10'end.'#13#10;
+end;
+
+/// <summary>Hängt an die Unit AUnitName aus AGroup eine Zeile an, mit neuem Zeitstempel, und meldet die Änderung der
+/// Gruppe; liefert danach ihre Symbole.</summary>
+function SymbolsAfterChange(AGroup: TCoreWorkspaceGroup; const AUnitName: string): string;
+var
+  mUnit: TUnitIndex;
+  mSymbol: TIndexSymbol;
+begin
+  Assert.IsTrue(AGroup.Index.FindUnit(AUnitName, mUnit), AUnitName);
+  TFile.AppendAllText(mUnit.FileName, '// geändert'#13#10);
+  TFile.SetLastWriteTime(mUnit.FileName, TFile.GetLastWriteTime(mUnit.FileName) + 1);
+  AGroup.ApplyChanges(TArray<TFileChange>.Create(TFileChange.Create(mUnit.FileName, TFileChangeKind.Changed)));
+  Assert.IsTrue(AGroup.Index.FindUnit(AUnitName, mUnit), AUnitName);
+  Result := '';
+  for mSymbol in mUnit.Symbols do
+  begin
+    Result := Trim(Result + ' ' + mSymbol.Name);
+  end;
+end;
+
+procedure TCoreWorkspaceGroupTests.ChangesKeepDefinesOfOwningProject;
+var
+  mGroup: TCoreWorkspaceGroup;
+begin
+  ForceDirectories(Path('App'));
+  ForceDirectories(Path('Bib'));
+  TFile.WriteAllText(Path('Gruppe.groupproj'), StringReplace(cGruppe, 'Lauf.dproj', 'App.dproj', []));
+  // Hauptprojekt mit dem größeren Schlüssel (BETA).
+  TFile.WriteAllText(Path('App/App.dproj'), ProjectText('App', 'BETA', ['Gemeinsam.pas']));
+  TFile.WriteAllText(Path('App/App.dpr'), 'program App;'#13#10'begin'#13#10'end.'#13#10);
+  TFile.WriteAllText(Path('App/Gemeinsam.pas'), BranchUnit('Gemeinsam'));
+  TFile.WriteAllText(Path('Bib/Bib.dproj'), ProjectText('Bib', 'ALPHA', ['Teil.pas', '..\App\Gemeinsam.pas']));
+  TFile.WriteAllText(Path('Bib/Bib.dpr'), 'program Bib;'#13#10'begin'#13#10'end.'#13#10);
+  TFile.WriteAllText(Path('Bib/Teil.pas'), BranchUnit('Teil'));
+  mGroup := NewGroup(Path('App'));
+  try
+    mGroup.Main.Setup.ProjectFile := Path('App/App.dproj');
+    mGroup.CacheRoot := Path('Cache');
+    mGroup.Load('');
+    Assert.IsTrue(mGroup.WaitForIndex(60000), 'Index fertig');
+    Assert.AreEqual('NurAlpha', SymbolsAfterChange(mGroup, 'Teil'), 'Unit nur des anderen Projekts');
+    Assert.AreEqual('NurAlpha', SymbolsAfterChange(mGroup, 'Gemeinsam'), 'kleinster Schlüssel');
     mGroup.Stop;
   finally
     mGroup.Free;

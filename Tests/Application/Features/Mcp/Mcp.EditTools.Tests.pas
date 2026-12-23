@@ -63,6 +63,13 @@ type
     /// <summary>#1358: Syntaxfehler: nicht formatiert, Fehler statt Änderung.</summary>
     [Test]
     procedure FormatCodeRefusesSyntaxErrors;
+    /// <summary>Betrifft ein Umbau eine Datei mit Merge-Konflikt, ändert der Aufruf nichts und nennt sie, auch in der
+    /// Vorschau und bei zu löschenden Dateien.</summary>
+    [Test]
+    procedure RefusesConflictedFiles;
+    /// <summary>apply_code_action löst den Konflikt mit der Korrektur von merge-conflict-marker auf.</summary>
+    [Test]
+    procedure CodeActionResolvesConflict;
   end;
 
 implementation
@@ -82,6 +89,7 @@ uses
   Rules.Builtin,
   Mcp.Server,
   Mcp.Contract,
+  Rules.Builtin.MergeConflicts,
   Mcp.Contract.Formatting,
   Shell.Composition.Mcp,
   Mcp.Confirm,
@@ -846,6 +854,77 @@ begin
         mEdit.FormatCode(TFormatStyle.Default, 'U.pas', TMcpFormatLines.All, False);
       end, EMcpToolError);
     Assert.AreEqual(0, mFiles.Writes);
+  finally
+    mEdit.Free;
+    mFiles.Free;
+  end;
+end;
+
+const
+  cConflicted = 'unit K;'#10'interface'#10'implementation'#10'<<<<<<< HEAD'#10'procedure A; begin end;'#10'======='#10 +
+    'procedure B; begin end;'#10'>>>>>>> x'#10'end.';
+
+/// <summary>Meldung, mit der AEdit die Änderungen AChanges ablehnt; '' wenn sie durchgehen.</summary>
+function RefusalOf(AEdit: TMcpEditTools; const AChanges: TMcpFileChanges; ADryRun: Boolean): string;
+begin
+  Result := '';
+  try
+    AEdit.ApplyChanges('refactor', AChanges, ADryRun);
+  except
+    on E: EMcpToolError do
+    begin
+      Result := E.Message;
+    end;
+  end;
+end;
+
+procedure TMcpEditToolsTests.RefusesConflictedFiles;
+var
+  mFiles: TMemoryFiles;
+  mEdit: TMcpEditTools;
+  mChanges, mDeleting: TMcpFileChanges;
+begin
+  mFiles := TMemoryFiles.Create;
+  mEdit := Tools(mFiles);
+  try
+    mFiles.Files.Add('A.pas', 'Alt'#10);
+    mFiles.Files.Add('K.pas', cConflicted);
+    mChanges := Default(TMcpFileChanges);
+    mChanges.Edits := [TMcpFileEdit.Create('A.pas', TTextRange.Create(0, 0, 0, 3), 'Neu'),
+      TMcpFileEdit.Create('K.pas', TTextRange.Create(0, 5, 0, 6), 'L')];
+    Assert.Contains(RefusalOf(mEdit, mChanges, True), 'K.pas', 'Vorschau');
+    Assert.Contains(RefusalOf(mEdit, mChanges, False), 'K.pas', 'Schreiben');
+    mDeleting := Default(TMcpFileChanges);
+    mDeleting.Deleted := ['K.pas'];
+    Assert.Contains(RefusalOf(mEdit, mDeleting, False), 'K.pas', 'Löschen');
+    Assert.WillRaise(
+      procedure
+      begin
+        mEdit.FormatCode(TFormatStyle.Default, 'K.pas', cConflicted, TMcpFormatLines.All);
+      end, EMcpToolError);
+    Assert.AreEqual(0, mFiles.Writes);
+    mFiles.Files['K.pas'] := 'unit K;'#10'end.';
+    Assert.AreEqual('', RefusalOf(mEdit, mChanges, False), 'aufgelöst');
+    Assert.AreEqual(2, mFiles.Writes);
+  finally
+    mEdit.Free;
+    mFiles.Free;
+  end;
+end;
+
+procedure TMcpEditToolsTests.CodeActionResolvesConflict;
+var
+  mFiles: TMemoryFiles;
+  mEdit: TMcpEditTools;
+begin
+  mFiles := TMemoryFiles.Create;
+  mEdit := Tools(mFiles);
+  try
+    mFiles.Files.Add('K.pas', cConflicted);
+    mEdit.ApplyCodeAction(ScopeWith(TMergeConflictMarkerRule.Create), 'K.pas', 4, 'Andere Fassung nehmen ("x")',
+      False);
+    Assert.AreEqual('unit K;'#10'interface'#10'implementation'#10'procedure B; begin end;'#10'end.',
+      mFiles.Files['K.pas']);
   finally
     mEdit.Free;
     mFiles.Free;

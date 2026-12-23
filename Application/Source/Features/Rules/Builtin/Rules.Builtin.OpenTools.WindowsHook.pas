@@ -3,24 +3,35 @@
 /// <remarks>
 /// Prüfregel windows-hook-unsafe (#4011, eigene Registrierung über RegisterWindowsHookRules). Eingesetzte Prozeduren:
 ///   - Hook-Prozeduren, deren Adresse an SetWindowsHookEx(A|W) geht,
-///   - Fensterprozeduren aus SetWindowLong(Ptr)(A|W)(Fenster, GWL(P)_WNDPROC, …) (auch über MakeObjectInstance),
+///   - Fensterprozeduren aus SetWindowLong(Ptr)(A|W)(Fenster, GWL(P)_WNDPROC, …), auch über MakeObjectInstance und
+///     eine Variable mit dessen Ergebnis (FInstance := MakeObjectInstance(SubProc)),
 ///   - Methoden, die einer WindowProc eines fremden Steuerelements zugewiesen werden (FEdit.WindowProc := …);
 ///     WindowProc := … am eigenen Objekt und überschriebene WndProc-Methoden bleiben still.
 /// Befunde:
 ///   1. ohne Grenze: Die Hook- bzw. rohe Fensterprozedur kann werfen (Bewertung wie ota-entry-without-guard, Unit
 ///      OpenTools.ThrowRisk) außerhalb eines try … except, das alles fängt, und außerhalb einer Schutzroutine aus
-///      "guards". Nicht bei WindowProc: Die VCL fängt Ausnahmen daraus in TWinControl.MainWndProc.
+///      "guards". Strenger als dort zählen Aufrufe auch, wenn der Rumpf nur aus Zuweisungen besteht (Result :=
+///      GHook.Handle(…)); steht die Methode in der Unit, darf die Grenze in ihr liegen. Gängige Routinen der
+///      Windows-API (GetKeyState, PostMessage) melden Fehler über ihren Rückgabewert und zählen nicht. Nicht bei
+///      WindowProc: Die VCL fängt Ausnahmen daraus in TWinControl.MainWndProc.
 ///      Korrektur: Rumpf an die erste Schutzroutine übergeben bzw. in try … except mit Meldung legen.
 ///   2. Kette unterbrochen: Die Prozedur ruft auf keinem Weg weiter (Hook: CallNextHookEx; Fenster: die gemerkte
 ///      alte Prozedur, CallWindowProc, DefWindowProc, DefaultHandler, Dispatch, inherited oder die Weitergabe des
-///      var-Nachrichtenparameters an eine andere Routine). Gezielt verschluckte Nachrichten (Exit(1) in einem Zweig)
-///      bleiben still, solange ein anderer Weg weiterleitet.
+///      var-Nachrichtenparameters an eine andere Routine). Routinen und Methoden der Unit, an die sie übergibt,
+///      zählen mit (bis vier Ebenen tief); geht der Aufruf mit allen Nachrichtenwerten (nCode, wParam, lParam) aus
+///      der Unit hinaus, bleibt die Regel still. Gezielt verschluckte Nachrichten (Exit(1) in einem Zweig) bleiben
+///      still, solange ein anderer Weg weiterleitet.
 ///   3. nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld oder einer Unit-Variablen und wird beim
 ///      Abbau nicht mit UnhookWindowsHookEx gelöst; ebenso eine Fensterprozedur, die beim Abbau nicht auf die
 ///      gemerkte zurückgesetzt wird. Abbau sind Destroy, BeforeDestruction, finalization, finally-Blöcke und Routinen
 ///      aus der Option "teardown", samt der Routinen der Unit, die sie (bis vier Ebenen tief) aufrufen. Still bleibt,
 ///      was dieselbe Routine wieder löst (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen
 ///      Variablen. In Programmen und Bibliotheken (.dpr) zählt der Hauptblock mit zum Abbau: Er reicht bis zum Ende.
+///      Hängt eine Klasse ihre eigene Methode in WindowProc eines Steuerelements, das ihr gehört (published-Feld
+///      eines Formulars, mit Create(Self) angelegt), bleibt die Regel ebenfalls still: Es stirbt mit der Klasse.
+///      Zurückgesetzt ist nur, was die Variable mit der alten Prozedur genau dieses Fensters bekommt; lässt sie sich
+///      in der einsetzenden Routine nicht zuordnen, genügt jede gemerkte alte Prozedur.
+/// Von der IDE sprechen die Meldungen nur in Packages und ohne bekanntes Projekt, vom Entladen auch in Bibliotheken.
 /// </remarks>
 unit Rules.Builtin.OpenTools.WindowsHook;
 
@@ -53,6 +64,7 @@ uses
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract.Group,
   Rules.Derived,
   Rules.Trees,
   Rules.Builtin.Concurrency.Syntax,
@@ -65,7 +77,8 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen.</summary>
   TWindowsHookText = (Title, KindHook, KindWindow, EscapesCall, EscapesRaise, EscapesAs, ChainHook, ChainWindow,
-    NotUnhooked, NotRestored);
+    NotUnhooked, NotRestored, HostIde, HostProgram, HooksOfIde, HooksOfProgram, HookUnloaded, HookAlive,
+    WindowUnloaded, WindowAlive);
 
   /// <summary>Art der eingesetzten Prozedur.</summary>
   TWindowsHookKind = (Hook, RawWindow, VclWindow);
@@ -77,31 +90,42 @@ const
     (De: 'Hook-Prozedur'; En: 'Hook procedure'),
     (De: 'Fensterprozedur'; En: 'Window procedure'),
     (De: '%0:s „%1:s“ (%2:s) ruft „%3:s“ außerhalb einer Exception-Grenze; eine Ausnahme läuft durch Windows ' +
-      'zurück und kann die IDE beenden.';
+      'zurück und kann %4:s beenden.';
      En: '%0:s "%1:s" (%2:s) calls "%3:s" outside an exception boundary; an exception runs back through Windows ' +
-      'and can terminate the IDE.'),
+      'and can terminate %4:s.'),
     (De: '%0:s „%1:s“ (%2:s) löst außerhalb einer Exception-Grenze eine Ausnahme aus (raise); sie läuft durch ' +
-      'Windows zurück und kann die IDE beenden.';
+      'Windows zurück und kann %3:s beenden.';
      En: '%0:s "%1:s" (%2:s) raises an exception outside an exception boundary; it runs back through Windows and ' +
-      'can terminate the IDE.'),
+      'can terminate %3:s.'),
     (De: '%0:s „%1:s“ (%2:s) wandelt außerhalb einer Exception-Grenze mit as um; eine fehlschlagende Umwandlung ' +
-      'läuft durch Windows zurück und kann die IDE beenden.';
+      'läuft durch Windows zurück und kann %3:s beenden.';
      En: '%0:s "%1:s" (%2:s) casts with as outside an exception boundary; a failing cast runs back through ' +
-      'Windows and can terminate the IDE.'),
-    (De: 'Hook-Prozedur „%s“ ruft CallNextHookEx auf keinem Weg; andere Hooks der IDE bekommen die Nachricht nicht.';
-     En: 'Hook procedure "%s" calls CallNextHookEx on no path; other hooks of the IDE do not get the message.'),
+      'Windows and can terminate %3:s.'),
+    (De: 'Hook-Prozedur „%0:s“ ruft CallNextHookEx auf keinem Weg; %1:s bekommen die Nachricht nicht.';
+     En: 'Hook procedure "%0:s" calls CallNextHookEx on no path; %1:s do not get the message.'),
     (De: 'Fensterprozedur „%s“ gibt die Nachricht auf keinem Weg weiter (alte Fensterprozedur, CallWindowProc, ' +
       'DefWindowProc oder inherited); das Fenster und andere Erweiterungen bekommen sie nicht.';
      En: 'Window procedure "%s" passes the message on on no path (old window procedure, CallWindowProc, ' +
       'DefWindowProc or inherited); the window and other extensions do not get it.'),
     (De: 'Hook „%0:s“ aus SetWindowsHookEx wird beim Abbau von %1:s (Destruktor, BeforeDestruction, finalization) ' +
-      'nicht mit UnhookWindowsHookEx gelöst; nach dem Entladen springt Windows in freigegebenen Speicher.';
+      'nicht mit UnhookWindowsHookEx gelöst; %2:s.';
      En: 'Hook "%0:s" from SetWindowsHookEx is not released with UnhookWindowsHookEx on teardown of %1:s ' +
-      '(destructor, BeforeDestruction, finalization); after unloading, Windows jumps into freed memory.'),
+      '(destructor, BeforeDestruction, finalization); %2:s.'),
     (De: 'Fensterprozedur von „%0:s“ wird beim Abbau von %1:s (Destruktor, BeforeDestruction, finalization) nicht ' +
-      'zurückgesetzt; nach dem Entladen ruft Windows freigegebenen Code.';
+      'zurückgesetzt; %2:s.';
      En: 'The window procedure of "%0:s" is not restored on teardown of %1:s (destructor, BeforeDestruction, ' +
-      'finalization); after unloading, Windows calls freed code.'));
+      'finalization); %2:s.'),
+    (De: 'die IDE'; En: 'the IDE'),
+    (De: 'das Programm'; En: 'the program'),
+    (De: 'andere Hooks der IDE'; En: 'other hooks of the IDE'),
+    (De: 'andere Hooks'; En: 'other hooks'),
+    (De: 'nach dem Entladen springt Windows in freigegebenen Speicher';
+     En: 'after unloading, Windows jumps into freed memory'),
+    (De: 'der Hook ruft seine Prozedur weiter, auch wenn ihre Objekte schon freigegeben sind';
+     En: 'the hook keeps calling its procedure even after its objects are freed'),
+    (De: 'nach dem Entladen ruft Windows freigegebenen Code'; En: 'after unloading, Windows calls freed code'),
+    (De: 'das Fenster ruft sie weiter, auch wenn ihr Objekt schon freigegeben ist';
+     En: 'the window keeps calling it even after its object is freed'));
 
 {$SCOPEDENUMS OFF}
 
@@ -116,11 +140,32 @@ const
   /// <summary>Aufrufe, die eine Fensternachricht weitergeben.</summary>
   cWindowForwards: array[0..7] of string = ('CallWindowProc', 'CallWindowProcA', 'CallWindowProcW', 'DefWindowProc',
     'DefWindowProcA', 'DefWindowProcW', 'DefaultHandler', 'Dispatch');
-  /// <summary>Weiterleitungen, die selbst nicht werfen (für die Bewertung "kann werfen").</summary>
-  cSafeForwards: array[0..6] of string = ('CallNextHookEx', 'CallWindowProc', 'CallWindowProcA', 'CallWindowProcW',
-    'DefWindowProc', 'DefWindowProcA', 'DefWindowProcW');
+  cNextHook = 'CallNextHookEx';
+  cObjectInstance = 'MakeObjectInstance';
+  /// <summary>Senden an ein anderes Fenster oder einen Thread: keine Weitergabe in der Kette.</summary>
+  cSenders: array[0..14] of string = ('SendMessage', 'SendMessageA', 'SendMessageW', 'SendMessageTimeout',
+    'SendMessageTimeoutA', 'SendMessageTimeoutW', 'SendNotifyMessage', 'SendNotifyMessageA', 'SendNotifyMessageW',
+    'PostMessage', 'PostMessageA', 'PostMessageW', 'PostThreadMessage', 'PostThreadMessageA',
+    'PostThreadMessageW');
+  /// <summary>Routinen der Windows-API, die nicht werfen: Sie melden Fehler über ihren Rückgabewert und rufen keine
+  /// Fensterprozedur im selben Thread auf (darum fehlen SendMessage, SendNotifyMessage und GetWindowText).</summary>
+  cSafeCalls: array[0..69] of string = (cNextHook, cUnhook, 'CallWindowProc', 'CallWindowProcA', 'CallWindowProcW',
+    'DefWindowProc', 'DefWindowProcA', 'DefWindowProcW', 'PostMessage', 'PostMessageA', 'PostMessageW',
+    'PostThreadMessage', 'PostThreadMessageA', 'PostThreadMessageW', 'GetKeyState', 'GetAsyncKeyState',
+    'GetKeyboardState', 'GetWindowRect', 'GetClientRect', 'GetClassName', 'GetClassNameA', 'GetClassNameW',
+    'GetCursorPos', 'GetMessagePos', 'GetMessageTime', 'WindowFromPoint', 'ChildWindowFromPoint', 'ScreenToClient',
+    'ClientToScreen', 'MapWindowPoints', 'PtInRect', 'IsWindow', 'IsWindowVisible', 'IsWindowEnabled', 'IsChild',
+    'IsIconic', 'GetParent', 'GetAncestor', 'GetWindow', 'GetForegroundWindow', 'GetActiveWindow', 'GetFocus',
+    'GetCapture', 'GetWindowLong', 'GetWindowLongA', 'GetWindowLongW', 'GetWindowLongPtr', 'GetWindowLongPtrA',
+    'GetWindowLongPtrW', 'GetWindowThreadProcessId', 'GetCurrentThreadId', 'GetCurrentProcessId', 'GetTickCount',
+    'GetTickCount64', 'QueryPerformanceCounter', 'GetLastError', 'SetEvent', 'ResetEvent', 'SetTimer', 'KillTimer',
+    'InvalidateRect', 'OutputDebugString', 'OutputDebugStringA', 'OutputDebugStringW', 'LoWord', 'HiWord',
+    'MakeLong', 'MakeWParam', 'MakeLParam', 'MakeLResult');
+  /// <summary>Vorfahren ohne Formulardatei: Ihre Felder füllt kein Streaming.</summary>
+  cPlainAncestors: array[0..5] of string = ('TObject', 'TInterfacedObject', 'TPersistent', 'TInterfacedPersistent',
+    'TThread', 'TNotifierObject');
   cTeardownMethods: array[0..1] of string = ('Destroy', 'BeforeDestruction');
-  /// <summary>Wie tief die Abbau-Suche Aufrufen von Routinen der Unit folgt.</summary>
+  /// <summary>Wie tief die Suchen nach Abbau und Weiterleitung Aufrufen von Routinen der Unit folgen.</summary>
   cMaxDepth = 4;
 
 type
@@ -139,6 +184,16 @@ type
     ProcName: string;
     /// <summary>Art des Hooks (WH_MOUSE_LL) bzw. Index (GWLP_WNDPROC).</summary>
     TypeText: string;
+  end;
+
+  /// <summary>Eine Variable mit dem Ergebnis von MakeObjectInstance.</summary>
+  TObjectInstance = record
+    /// <summary>Oberste Routine mit der Zuweisung; nil im initialization-Abschnitt und im Hauptblock.</summary>
+    Routine: TSyntaxNode;
+    /// <summary>Name der Variablen oder des Felds.</summary>
+    Name: string;
+    /// <summary>Methode, die MakeObjectInstance bekommt.</summary>
+    Method: string;
   end;
 
 /// <summary>Letzter Name in einem Ausdruck: X, Self.X, @X, (X), T(X), MakeObjectInstance(X); '' sonst.</summary>
@@ -208,6 +263,388 @@ begin
     MatchText(mTarget.Name, ANames);
 end;
 
+/// <summary>Namen eines Parameters, Felds oder einer Variablendeklaration: A und B bei "A, B: Integer".</summary>
+function DeclaredNames(ANode: TSyntaxNode): TArray<string>;
+begin
+  Result := StringReplace(ANode.Name, ' ', '', [rfReplaceAll]).Split([',']);
+end;
+
+/// <summary>Namen aller Parameter von ARoutine, in Reihenfolge.</summary>
+function ParameterNames(ARoutine: TSyntaxNode): TArray<string>;
+var
+  mNames: TArray<string>;
+begin
+  mNames := nil;
+  ARoutine.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      Result := not (ANode.Kind in [TSyntaxKind.Block, TSyntaxKind.RoutineDecl]) or (ANode = ARoutine);
+      if ANode.Kind = TSyntaxKind.Parameter then
+      begin
+        mNames := mNames + DeclaredNames(ANode);
+      end;
+    end);
+  Result := mNames;
+end;
+
+/// <summary>Bekommt der Aufruf ACall alle Werte der Nachricht von ARoutine: bei drei Parametern alle (nCode, wParam,
+/// lParam), bei vier alle hinter dem Fenster (uMsg, wParam, lParam)?</summary>
+function HandsOverAll(ARoutine, ACall: TSyntaxNode): Boolean;
+var
+  mNames, mGiven: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := False;
+  mNames := ParameterNames(ARoutine);
+  if not (Length(mNames) in [3, 4]) or (ACall.Kind <> TSyntaxKind.Call) then
+  begin
+    Exit;
+  end;
+  SetLength(mGiven, ACall.ChildCount - 1);
+  for mIndex := 0 to High(mGiven) do
+  begin
+    mGiven[mIndex] := LastName(ACall[mIndex + 1]);
+  end;
+  for mIndex := Length(mNames) - 3 to High(mNames) do
+  begin
+    if not MatchText(mNames[mIndex], mGiven) then
+    begin
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
+
+/// <summary>Steht das Feld AName im Klassenrumpf ABody published oder vor der ersten Sichtbarkeit? Dort legt der
+/// Formulardesigner die Komponenten ab.</summary>
+function IsStreamedField(ABody: TSyntaxNode; const AName: string): Boolean;
+var
+  mIndex: Integer;
+  mStreamed: Boolean;
+begin
+  mStreamed := True;
+  for mIndex := 0 to ABody.ChildCount - 1 do
+  begin
+    if ABody[mIndex].Kind = TSyntaxKind.Visibility then
+    begin
+      mStreamed := SameText(ABody[mIndex].Name, 'published');
+    end
+    else if mStreamed and (ABody[mIndex].Kind = TSyntaxKind.Field) and
+      MatchText(AName, DeclaredNames(ABody[mIndex])) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>AAll als dynamisches Array.</summary>
+function ToArray(const AAll: array of string): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AAll));
+  for mIndex := 0 to High(AAll) do
+  begin
+    Result[mIndex] := AAll[mIndex];
+  end;
+end;
+
+/// <summary>AYes, wenn ACondition gilt, sonst ANo, in der Sprache der Meldungen.</summary>
+function Choice(ACondition: Boolean; AYes, ANo: TWindowsHookText): string;
+begin
+  if ACondition then
+  begin
+    Result := cTexts[AYes].Text;
+  end
+  else
+  begin
+    Result := cTexts[ANo].Text;
+  end;
+end;
+
+/// <summary>Ist AName in ARoutine als lokale oder Inline-Variable (mit AWithParams auch als Parameter)
+/// deklariert?</summary>
+function IsLocal(ARoutine: TSyntaxNode; const AName: string; AWithParams: Boolean): Boolean;
+var
+  mRoutine: TSyntaxNode;
+  mKinds: TSyntaxKinds;
+begin
+  mRoutine := ARoutine;
+  mKinds := [TSyntaxKind.VarDecl, TSyntaxKind.InlineVar];
+  if AWithParams then
+  begin
+    Include(mKinds, TSyntaxKind.Parameter);
+  end;
+  Result := ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if (ANode.Kind = TSyntaxKind.RoutineDecl) and (ANode <> mRoutine) then
+      begin
+        Result := TSyntaxSearchStep.Skip;
+      end
+      else if (ANode.Kind in mKinds) and MatchText(AName, DeclaredNames(ANode)) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+end;
+
+/// <summary>Name des ersten var-Parameters (die Nachricht einer TWndMethod); '' ohne.</summary>
+function MessageParam(ARoutine: TSyntaxNode): string;
+var
+  mParam: TSyntaxNode;
+begin
+  Result := '';
+  mParam := ARoutine.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if ANode.Kind = TSyntaxKind.Block then
+      begin
+        Result := TSyntaxSearchStep.Skip;
+      end
+      else if (ANode.Kind = TSyntaxKind.Parameter) and (ANode.Modifier = TParameterModifier.VarParam) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end);
+  if mParam <> nil then
+  begin
+    Result := mParam.Name;
+  end;
+end;
+
+/// <summary>Kann die Klasse AClass Komponenten aus einer Formulardatei bekommen? Sie erreicht TComponent, oder
+/// ihre Vorfahren enden an einer Klasse ohne Quelltext (TForm der VCL).</summary>
+function IsStreamedClass(AAncestry: TAncestry; const AClass: string): Boolean;
+var
+  mName, mParent: string;
+  mDepth: Integer;
+begin
+  mName := AClass;
+  mParent := AAncestry.ParentOf(mName);
+  mDepth := 0;
+  while (mParent <> '') and not SameText(mName, 'TComponent') and not MatchText(mName, cPlainAncestors) and
+    (mDepth < 64) do
+  begin
+    mName := mParent;
+    mParent := AAncestry.ParentOf(mName);
+    Inc(mDepth);
+  end;
+  Result := not MatchText(mName, cPlainAncestors);
+end;
+
+/// <summary>Routine der Unit AClass.AName, sonst die freie Routine AName; nil ohne.</summary>
+function FindRoutine(const ARoutines: TArray<TSyntaxNode>; const AClass, AName: string): TSyntaxNode;
+var
+  mRoutine: TSyntaxNode;
+begin
+  Result := nil;
+  for mRoutine in ARoutines do
+  begin
+    if not IsUnitRoutine(mRoutine) then
+    begin
+      Continue;
+    end;
+    if (AClass <> '') and SameText(mRoutine.Name, AClass + '.' + AName) then
+    begin
+      Exit(mRoutine);
+    end;
+    if (Result = nil) and SameText(mRoutine.Name, AName) then
+    begin
+      Result := mRoutine;
+    end;
+  end;
+end;
+
+type
+  /// <summary>Sucht, ob eine Prozedur ihre Nachricht weiterleitet, auch über Routinen der Unit.</summary>
+  TMessageForwards = class
+  private
+    FRoutines: TArray<TSyntaxNode>;
+    /// <summary>Löst X.M auf; gehört dem Aufrufer.</summary>
+    FRiskScan: TThrowRiskScan;
+    /// <summary>Variablen mit einer alten Fensterprozedur.</summary>
+    FOldNames: TArray<string>;
+    /// <summary>Gibt ANode selbst die Nachricht weiter? AMessage: var-Nachrichtenparameter der Routine.</summary>
+    function IsForward(ANode: TSyntaxNode; AKind: TWindowsHookKind; const AMessage: string): Boolean;
+    /// <summary>Routinen der Unit, die der Aufruf von ATarget in ACaller erreichen kann; AKnown: Das Ziel steht fest
+    /// und liegt in der Unit.</summary>
+    function TargetsOf(ACaller, ATarget: TSyntaxNode; out AKnown: Boolean): TArray<TSyntaxNode>;
+    /// <summary>Kann der Aufruf ACall in ACaller die Nachricht außerhalb der verfolgten Routinen weiterleiten? Hängt
+    /// Routinen der Unit, denen die Suche folgt, an ARoutines an.</summary>
+    function LeavesUnit(ACaller, ACall: TSyntaxNode; AKind: TWindowsHookKind; AFollow: Boolean;
+      var ARoutines: TArray<TSyntaxNode>): Boolean;
+    /// <summary>Leitet der Rumpf von ARoutine die Nachricht weiter? AFollow und ARoutines wie bei LeavesUnit.
+    /// </summary>
+    function ForwardsHere(ARoutine: TSyntaxNode; AKind: TWindowsHookKind; AFollow: Boolean;
+      var ARoutines: TArray<TSyntaxNode>): Boolean;
+  public
+    /// <summary>ARoutines sind die Routinen der Unit, AOldNames die Variablen mit einer alten Fensterprozedur;
+    /// ARiskScan gehört dem Aufrufer.</summary>
+    constructor Create(const ARoutines: TArray<TSyntaxNode>; ARiskScan: TThrowRiskScan;
+      const AOldNames: TArray<string>);
+    /// <summary>Gibt die Listen frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Leitet AProc die Nachricht auf irgendeinem Weg weiter, auch über Routinen der Unit?</summary>
+    function Forwards(AProc: TSyntaxNode; AKind: TWindowsHookKind): Boolean;
+  end;
+
+{ TMessageForwards }
+
+constructor TMessageForwards.Create(const ARoutines: TArray<TSyntaxNode>; ARiskScan: TThrowRiskScan;
+  const AOldNames: TArray<string>);
+begin
+  inherited Create;
+  FRoutines := ARoutines;
+  FRiskScan := ARiskScan;
+  FOldNames := AOldNames;
+end;
+
+destructor TMessageForwards.Destroy;
+begin
+  FRoutines := nil;
+  FOldNames := nil;
+  inherited;
+end;
+
+function TMessageForwards.IsForward(ANode: TSyntaxNode; AKind: TWindowsHookKind; const AMessage: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  if AKind = TWindowsHookKind.Hook then
+  begin
+    Exit(CallsAny(ANode, [cNextHook]));
+  end;
+  Result := (ANode.Kind = TSyntaxKind.InheritedExpr) or CallsAny(ANode, cWindowForwards) or
+    ((CallTarget(ANode) <> nil) and MatchText(LastName(CallTarget(ANode)), FOldNames));
+  // Weitergabe der Nachricht an eine andere Routine (CallOld(AMessage), FHandler(AMessage)).
+  if not Result and (ANode.Kind = TSyntaxKind.Call) and (AMessage <> '') then
+  begin
+    for mIndex := 1 to ANode.ChildCount - 1 do
+    begin
+      if (ANode[mIndex].Kind = TSyntaxKind.Identifier) and SameText(ANode[mIndex].Name, AMessage) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+end;
+
+// M und Self.M wie beim Abbau; X.M über den Typ von X, sonst jede Methode der Unit mit diesem Namen.
+function TMessageForwards.TargetsOf(ACaller, ATarget: TSyntaxNode; out AKnown: Boolean): TArray<TSyntaxNode>;
+var
+  mRoutine: TSyntaxNode;
+begin
+  Result := nil;
+  if VariableName(ATarget) <> '' then
+  begin
+    mRoutine := FindRoutine(FRoutines, ClassPart(TSyntaxNodes.OutermostRoutine(ACaller).Name), VariableName(ATarget));
+  end
+  else
+  begin
+    mRoutine := FRiskScan.ReceiverMethod(ATarget);
+  end;
+  AKnown := mRoutine <> nil;
+  if AKnown then
+  begin
+    Result := [mRoutine];
+    Exit;
+  end;
+  for mRoutine in FRoutines do
+  begin
+    if (mRoutine.Parent = ACaller) and SameText(mRoutine.Name, ATarget.Name) or (IsUnitRoutine(mRoutine) and
+      (ATarget.Kind = TSyntaxKind.MemberAccess) and (ClassPart(mRoutine.Name) <> '') and
+      SameText(MethodPart(mRoutine.Name), ATarget.Name)) then
+    begin
+      Result := Result + [mRoutine];
+      AKnown := AKnown or (mRoutine.Parent = ACaller);
+    end;
+  end;
+end;
+
+function TMessageForwards.LeavesUnit(ACaller, ACall: TSyntaxNode; AKind: TWindowsHookKind; AFollow: Boolean;
+  var ARoutines: TArray<TSyntaxNode>): Boolean;
+var
+  mTarget, mRoutine: TSyntaxNode;
+  mAll, mKnown: Boolean;
+begin
+  mTarget := CallTarget(ACall);
+  Result := False;
+  if (mTarget = nil) or not (mTarget.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) then
+  begin
+    Exit;
+  end;
+  mAll := HandsOverAll(ACaller, ACall);
+  // Ein inherited oder Dispatch in einer Hilfsroutine sagt nur etwas, wenn sie die Nachricht bekommen hat;
+  // CallNextHookEx ist überall eindeutig.
+  if (AKind <> TWindowsHookKind.Hook) and not mAll then
+  begin
+    Exit;
+  end;
+  for mRoutine in TargetsOf(ACaller, mTarget, mKnown) do
+  begin
+    if AFollow and not TSyntaxNodes.Contains(ARoutines, mRoutine) then
+    begin
+      ARoutines := ARoutines + [mRoutine];
+    end;
+  end;
+  Result := mAll and (not mKnown or not AFollow) and not MatchText(mTarget.Name, cSenders);
+end;
+
+// Auch in anonymen Methoden (Schutzroutinen laufen sofort).
+function TMessageForwards.ForwardsHere(ARoutine: TSyntaxNode; AKind: TWindowsHookKind; AFollow: Boolean;
+  var ARoutines: TArray<TSyntaxNode>): Boolean;
+var
+  mBody: TSyntaxNode;
+  mMessage: string;
+  mRoutines: TArray<TSyntaxNode>;
+begin
+  mBody := ARoutine.FindChild(TSyntaxKind.Block);
+  if mBody = nil then
+  begin
+    Exit(True);
+  end;
+  mMessage := MessageParam(ARoutine);
+  mRoutines := ARoutines;
+  Result := mBody.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if IsForward(ANode, AKind, mMessage) or LeavesUnit(ARoutine, ANode, AKind, AFollow, mRoutines) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+  ARoutines := mRoutines;
+end;
+
+// Ebene für Ebene durch die aufgerufenen Routinen der Unit. Hinter der letzten Ebene bleibt offen, was sie tun.
+function TMessageForwards.Forwards(AProc: TSyntaxNode; AKind: TWindowsHookKind): Boolean;
+var
+  mRoutines: TArray<TSyntaxNode>;
+  mLevel, mAt, mLast: Integer;
+begin
+  mRoutines := [AProc];
+  mAt := 0;
+  for mLevel := 0 to cMaxDepth do
+  begin
+    mLast := High(mRoutines);
+    while mAt <= mLast do
+    begin
+      if ForwardsHere(mRoutines[mAt], AKind, mLevel < cMaxDepth, mRoutines) then
+      begin
+        Exit(True);
+      end;
+      Inc(mAt);
+    end;
+  end;
+  Result := False;
+end;
+
 type
   /// <summary>Ein Lauf der Regel über eine Unit.</summary>
   TWindowsHookScan = class
@@ -217,21 +654,33 @@ type
     FRoutines: TArray<TSyntaxNode>;
     FAncestry: TAncestry;
     FRiskScan: TThrowRiskScan;
+    /// <summary>Suche nach der Weiterleitung; entsteht nach dem Sammeln der alten Fensterprozeduren.</summary>
+    FForwards: TMessageForwards;
     FTeardownOption: TArray<string>;
     /// <summary>Variablen, in denen eine alte Fensterprozedur liegt (FOld := X.WindowProc).</summary>
     FOldNames: TArray<string>;
+    /// <summary>Variablen mit dem Ergebnis von MakeObjectInstance.</summary>
+    FInstances: TArray<TObjectInstance>;
     FInstalls: TArray<TWindowsHookInstall>;
     /// <summary>Schon geprüfte Prozeduren (Befunde 1 und 2 je Prozedur einmal).</summary>
     FChecked: TArray<TSyntaxNode>;
     /// <summary>Abbau-Routinen samt finalization, beim ersten Bedarf berechnet.</summary>
     FTeardown: TArray<TSyntaxNode>;
     FTeardownReady: Boolean;
+    /// <summary>Läuft der Code in der IDE? Ja in Packages und, solange kein Projekt bekannt ist, auch sonst.
+    /// </summary>
+    function InIde: Boolean;
     /// <summary>Quelltext von ANode ohne Leerzeichen.</summary>
     function TargetText(ANode: TSyntaxNode): string;
     /// <summary>SetWindowLong(Ptr) bzw. GetWindowLong(Ptr) mit dem Index GWL(P)_WNDPROC?</summary>
     function IsWndProcCall(ANode: TSyntaxNode): Boolean;
     /// <summary>Sammelt die Variablen, in denen eine alte Fensterprozedur liegt (FOldNames).</summary>
     procedure CollectOldNames;
+    /// <summary>Sammelt die Variablen mit dem Ergebnis von MakeObjectInstance (FInstances).</summary>
+    procedure CollectInstances;
+    /// <summary>Methode hinter der Variablen AName aus FInstances, zuerst aus ARoutine, dann aus ihrer Klasse, dann
+    /// aus der Unit; AName selbst, wenn die Variable dort nicht steht.</summary>
+    function InstanceMethod(ARoutine: TSyntaxNode; const AName: string): string;
     /// <summary>Merkt eine Stelle, die AProc einsetzt; das Einsetzen einer gemerkten alten Prozedur zählt nicht.
     /// </summary>
     procedure AddInstall(AKind: TWindowsHookKind; ANode, AProc, AWindow: TSyntaxNode; const AHandle,
@@ -244,8 +693,6 @@ type
     function TryHookInstall(ANode: TSyntaxNode): Boolean;
     /// <summary>Merkt ANode, wenn es X.WindowProc := … für ein fremdes Steuerelement ist.</summary>
     function TryWindowProcInstall(ANode: TSyntaxNode): Boolean;
-    /// <summary>Routine der Unit AClass.AName, sonst die freie Routine AName; nil ohne.</summary>
-    function FindRoutine(const AClass, AName: string): TSyntaxNode;
     /// <summary>Destroy, BeforeDestruction oder eine Routine aus der Option teardown?</summary>
     function IsTeardownStart(ARoutine: TSyntaxNode): Boolean;
     /// <summary>Routinen der Unit, die ANode direkt aufruft (Name, Self.Name; Klasse der umgebenden Routine
@@ -254,21 +701,26 @@ type
     /// <summary>Abbau-Routinen, finalization, finally-Blöcke und die von dort aufgerufenen Routinen der Unit.
     /// </summary>
     function TeardownNodes: TArray<TSyntaxNode>;
-    /// <summary>Löst ARoot den Hook bzw. setzt die alte Fensterprozedur zurück?</summary>
-    function Releases(ARoot: TSyntaxNode; const AInstall: TWindowsHookInstall): Boolean;
-    /// <summary>Ist AName in ARoutine als lokale oder Inline-Variable (mit AWithParams auch als Parameter)
-    /// deklariert?</summary>
-    function IsLocal(ARoutine: TSyntaxNode; const AName: string; AWithParams: Boolean): Boolean;
-    /// <summary>Name des ersten var-Parameters (die Nachricht einer TWndMethod); '' ohne.</summary>
-    function MessageParam(ARoutine: TSyntaxNode): string;
-    /// <summary>Leitet AProc die Nachricht auf irgendeinem Weg weiter?</summary>
-    function Forwards(AProc: TSyntaxNode; AKind: TWindowsHookKind): Boolean;
+    /// <summary>Variablen, in die AInstall.Routine die alte Prozedur dieses Fensters legt; ohne Zuordnung alle aus
+    /// FOldNames.</summary>
+    function OldNamesOf(const AInstall: TWindowsHookInstall): TArray<string>;
+    /// <summary>Löst ARoot den Hook bzw. setzt die alte Fensterprozedur (in einer Variablen aus AOldNames) zurück?
+    /// </summary>
+    function Releases(ARoot: TSyntaxNode; const AInstall: TWindowsHookInstall;
+      const AOldNames: TArray<string>): Boolean;
     /// <summary>Befund 1: AProc lässt eine Ausnahme nach Windows durch.</summary>
     procedure CheckBoundary(AProc: TSyntaxNode; const AInstall: TWindowsHookInstall);
     /// <summary>Befunde 1 und 2 an der eingesetzten Prozedur, je Prozedur einmal.</summary>
     procedure CheckProc(const AInstall: TWindowsHookInstall);
     /// <summary>Klasse der einsetzenden Routine, sonst der Name der Unit.</summary>
     function OwnerText(const AInstall: TWindowsHookInstall): string;
+    /// <summary>Weist die Klasse AClass ihrem Feld AField etwas anderes zu als T.Create(Self) oder nil? ACreated:
+    /// mindestens einmal T.Create(Self).</summary>
+    function AssignsForeign(const AClass, AField: string; out ACreated: Boolean): Boolean;
+    /// <summary>Hängt die Klasse eine eigene Methode in ein Steuerelement, das ihr gehört und mit ihr stirbt?</summary>
+    function OwnsControl(const AInstall: TWindowsHookInstall): Boolean;
+    /// <summary>Lebt das Handle bzw. Steuerelement nur in der Routine oder mit der Klasse?</summary>
+    function NeedsNoRelease(const AInstall: TWindowsHookInstall): Boolean;
     /// <summary>Befund 3 an der Stelle, die einsetzt.</summary>
     procedure CheckRelease(const AInstall: TWindowsHookInstall);
   public
@@ -290,22 +742,30 @@ begin
   FRoutines := TRuleDerived.Routines(TRuleDerived.Open(FContext), FContext);
   FAncestry := TAncestry.Create(FContext.Index, TRuleDerived.UnitIndex(TRuleDerived.Open(FContext), FContext));
   FRiskScan := TThrowRiskScan.Create(FContext, FRoutines, FAncestry, TRuleOptions.Strings(FContext.Options, 'guards',
-    []), TArray<string>.Create(cSafeForwards[0], cSafeForwards[1], cSafeForwards[2], cSafeForwards[3],
-    cSafeForwards[4], cSafeForwards[5], cSafeForwards[6]));
+    []), ToArray(cSafeCalls));
+  FRiskScan.ForHooks := True;
   FTeardownOption := TRuleOptions.Strings(FContext.Options, 'teardown', []);
 end;
 
 destructor TWindowsHookScan.Destroy;
 begin
+  FForwards.Free;
   FRiskScan.Free;
   FAncestry.Free;
   FRoutines := nil;
   FTeardownOption := nil;
   FOldNames := nil;
+  FInstances := nil;
   FInstalls := nil;
   FChecked := nil;
   FTeardown := nil;
   inherited;
+end;
+
+function TWindowsHookScan.InIde: Boolean;
+begin
+  Result := (FContext.Application in [TApplicationKind.Package, TApplicationKind.Unknown]) and
+    (FContext.Tree.Root.Kind <> TSyntaxKind.ProgramFile);
 end;
 
 function TWindowsHookScan.TargetText(ANode: TSyntaxNode): string;
@@ -352,6 +812,69 @@ begin
     end);
 end;
 
+// FInstance := MakeObjectInstance(SubProc), auch hinter Umwandlungen: FreeObjectInstance braucht den Zeiger später.
+procedure TWindowsHookScan.CollectInstances;
+begin
+  FInstances := nil;
+  FContext.Tree.Root.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    var
+      mAssign: TSyntaxNode;
+      mInstance: TObjectInstance;
+    begin
+      Result := True;
+      if (ANode.Kind <> TSyntaxKind.Call) or (ANode.ChildCount <> 2) or not CallsAny(ANode, [cObjectInstance]) then
+      begin
+        Exit;
+      end;
+      mAssign := ANode.Parent;
+      // Nur Klammern und Umwandlungen: In SetWindowLongPtr(…) steht die Methode schon an der Stelle selbst.
+      while (mAssign <> nil) and ((mAssign.Kind = TSyntaxKind.ParenExpr) or ((mAssign.Kind = TSyntaxKind.Call) and
+        (mAssign.ChildCount = 2))) do
+      begin
+        mAssign := mAssign.Parent;
+      end;
+      if (mAssign <> nil) and (mAssign.Kind = TSyntaxKind.AssignStatement) and (LastName(mAssign[0]) <> '') then
+      begin
+        mInstance.Routine := TSyntaxNodes.OutermostRoutine(ANode);
+        mInstance.Name := LastName(mAssign[0]);
+        mInstance.Method := LastName(ANode[1]);
+        FInstances := FInstances + [mInstance];
+      end;
+    end);
+end;
+
+function TWindowsHookScan.InstanceMethod(ARoutine: TSyntaxNode; const AName: string): string;
+var
+  mInstance: TObjectInstance;
+  mRank, mBest: Integer;
+begin
+  Result := AName;
+  mBest := 0;
+  for mInstance in FInstances do
+  begin
+    if not SameText(mInstance.Name, AName) then
+    begin
+      Continue;
+    end;
+    mRank := 1;
+    if mInstance.Routine = ARoutine then
+    begin
+      mRank := 3;
+    end
+    else if (ARoutine <> nil) and (mInstance.Routine <> nil) and
+      SameText(ClassPart(ARoutine.Name), ClassPart(mInstance.Routine.Name)) then
+    begin
+      mRank := 2;
+    end;
+    if mRank > mBest then
+    begin
+      mBest := mRank;
+      Result := mInstance.Method;
+    end;
+  end;
+end;
+
 procedure TWindowsHookScan.AddInstall(AKind: TWindowsHookKind; ANode, AProc, AWindow: TSyntaxNode; const AHandle,
   ATypeText: string);
 var
@@ -367,6 +890,7 @@ begin
   // Eine gemerkte alte Prozedur einsetzen heißt zurücksetzen, nicht einhängen.
   if (mInstall.ProcName <> '') and not MatchText(mInstall.ProcName, FOldNames) then
   begin
+    mInstall.ProcName := InstanceMethod(mInstall.Routine, mInstall.ProcName);
     FInstalls := FInstalls + [mInstall];
   end;
 end;
@@ -420,29 +944,6 @@ begin
   end;
 end;
 
-// Routine der Unit: AClass.AName, sonst die freie Routine AName.
-function TWindowsHookScan.FindRoutine(const AClass, AName: string): TSyntaxNode;
-var
-  mRoutine: TSyntaxNode;
-begin
-  Result := nil;
-  for mRoutine in FRoutines do
-  begin
-    if not IsUnitRoutine(mRoutine) then
-    begin
-      Continue;
-    end;
-    if (AClass <> '') and SameText(mRoutine.Name, AClass + '.' + AName) then
-    begin
-      Exit(mRoutine);
-    end;
-    if (Result = nil) and SameText(mRoutine.Name, AName) then
-    begin
-      Result := mRoutine;
-    end;
-  end;
-end;
-
 function TWindowsHookScan.IsTeardownStart(ARoutine: TSyntaxNode): Boolean;
 var
   mPattern: string;
@@ -482,7 +983,7 @@ begin
       mTarget := CallTarget(AItem);
       if (mTarget <> nil) and (VariableName(mTarget) <> '') then
       begin
-        mRoutine := FindRoutine(mClass, VariableName(mTarget));
+        mRoutine := FindRoutine(FRoutines, mClass, VariableName(mTarget));
         if mRoutine <> nil then
         begin
           mFound := mFound + [mRoutine];
@@ -540,12 +1041,53 @@ begin
   Result := FTeardown;
 end;
 
-// Löst ARoot den Hook bzw. setzt die alte Fensterprozedur zurück?
-function TWindowsHookScan.Releases(ARoot: TSyntaxNode; const AInstall: TWindowsHookInstall): Boolean;
+// X := FEdit.WindowProc bzw. X := GetWindowLongPtr(FWnd, GWLP_WNDPROC) neben dem Einsetzen in dasselbe Fenster,
+// X := SetWindowLongPtr(…) an der Stelle selbst.
+function TWindowsHookScan.OldNamesOf(const AInstall: TWindowsHookInstall): TArray<string>;
 var
   mInstall: TWindowsHookInstall;
+  mScope, mAssign: TSyntaxNode;
+begin
+  Result := nil;
+  mInstall := AInstall;
+  mScope := AInstall.Routine;
+  if mScope = nil then
+  begin
+    mScope := FContext.Tree.Root;
+  end;
+  for mAssign in TSyntaxNodes.OfKind(mScope, TSyntaxKind.AssignStatement) do
+  begin
+    if (mAssign.ChildCount = 2) and MatchText(LastName(mAssign[0]), FOldNames) and (mAssign[1].Search(
+      function(ANode: TSyntaxNode): TSyntaxSearchStep
+      begin
+        Result := TSyntaxSearchStep.Descend;
+        if (ANode = mInstall.Node) or (IsWndProcCall(ANode) and StartsText('Get', ANode[0].Name) and
+          SameText(TargetText(ANode[1]), mInstall.Handle)) or ((ANode.Kind = TSyntaxKind.MemberAccess) and
+          (ANode.ChildCount = 1) and SameText(ANode.Name, cWindowProc) and
+          SameText(TargetText(ANode[0]), mInstall.Handle)) then
+        begin
+          Result := TSyntaxSearchStep.Found;
+        end;
+      end) <> nil) then
+    begin
+      Result := Result + [LastName(mAssign[0])];
+    end;
+  end;
+  if Result = nil then
+  begin
+    Result := FOldNames;
+  end;
+end;
+
+// Löst ARoot den Hook bzw. setzt die alte Fensterprozedur zurück?
+function TWindowsHookScan.Releases(ARoot: TSyntaxNode; const AInstall: TWindowsHookInstall;
+  const AOldNames: TArray<string>): Boolean;
+var
+  mInstall: TWindowsHookInstall;
+  mOldNames: TArray<string>;
 begin
   mInstall := AInstall;
+  mOldNames := AOldNames;
   Result := ARoot.Search(
     function(ANode: TSyntaxNode): TSyntaxSearchStep
     var
@@ -557,11 +1099,11 @@ begin
           mHit := CallsAny(ANode, [cUnhook]) and (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount > 1) and
             SameText(LastName(ANode[1]), mInstall.Handle);
         TWindowsHookKind.RawWindow:
-          mHit := IsWndProcCall(ANode) and (ANode.ChildCount >= 4) and MatchText(LastName(ANode[3]), FOldNames);
+          mHit := IsWndProcCall(ANode) and (ANode.ChildCount >= 4) and MatchText(LastName(ANode[3]), mOldNames);
       else
         mHit := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
           (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, cWindowProc) and
-          MatchText(LastName(ANode[1]), FOldNames);
+          MatchText(LastName(ANode[1]), mOldNames);
       end;
       if mHit then
       begin
@@ -570,130 +1112,27 @@ begin
     end) <> nil;
 end;
 
-function TWindowsHookScan.IsLocal(ARoutine: TSyntaxNode; const AName: string; AWithParams: Boolean): Boolean;
-var
-  mRoutine: TSyntaxNode;
-  mKinds: TSyntaxKinds;
-begin
-  mRoutine := ARoutine;
-  mKinds := [TSyntaxKind.VarDecl, TSyntaxKind.InlineVar];
-  if AWithParams then
-  begin
-    Include(mKinds, TSyntaxKind.Parameter);
-  end;
-  Result := ARoutine.Search(
-    function(ANode: TSyntaxNode): TSyntaxSearchStep
-    begin
-      Result := TSyntaxSearchStep.Descend;
-      if (ANode.Kind = TSyntaxKind.RoutineDecl) and (ANode <> mRoutine) then
-      begin
-        Result := TSyntaxSearchStep.Skip;
-      end
-      else if (ANode.Kind in mKinds) and
-        MatchText(AName, SplitString(StringReplace(ANode.Name, ' ', '', [rfReplaceAll]), ',')) then
-      begin
-        Result := TSyntaxSearchStep.Found;
-      end;
-    end) <> nil;
-end;
-
-// Name des ersten var-Parameters (die Nachricht einer TWndMethod); '' ohne.
-function TWindowsHookScan.MessageParam(ARoutine: TSyntaxNode): string;
-var
-  mParam: TSyntaxNode;
-begin
-  Result := '';
-  mParam := ARoutine.Search(
-    function(ANode: TSyntaxNode): TSyntaxSearchStep
-    begin
-      Result := TSyntaxSearchStep.Descend;
-      if ANode.Kind = TSyntaxKind.Block then
-      begin
-        Result := TSyntaxSearchStep.Skip;
-      end
-      else if (ANode.Kind = TSyntaxKind.Parameter) and (ANode.Modifier = TParameterModifier.VarParam) then
-      begin
-        Result := TSyntaxSearchStep.Found;
-      end;
-    end);
-  if mParam <> nil then
-  begin
-    Result := mParam.Name;
-  end;
-end;
-
-// Leitet AProc die Nachricht auf irgendeinem Weg weiter? Auch in anonymen Methoden (Schutzroutinen laufen sofort).
-function TWindowsHookScan.Forwards(AProc: TSyntaxNode; AKind: TWindowsHookKind): Boolean;
-var
-  mBody: TSyntaxNode;
-  mMessage: string;
-begin
-  mBody := AProc.FindChild(TSyntaxKind.Block);
-  if mBody = nil then
-  begin
-    Exit(True);
-  end;
-  mMessage := MessageParam(AProc);
-  Result := mBody.Search(
-    function(ANode: TSyntaxNode): TSyntaxSearchStep
-    var
-      mIndex: Integer;
-    begin
-      Result := TSyntaxSearchStep.Descend;
-      if AKind = TWindowsHookKind.Hook then
-      begin
-        if CallsAny(ANode, ['CallNextHookEx']) then
-        begin
-          Result := TSyntaxSearchStep.Found;
-        end;
-        Exit;
-      end;
-      if (ANode.Kind = TSyntaxKind.InheritedExpr) or CallsAny(ANode, cWindowForwards) or
-        ((CallTarget(ANode) <> nil) and MatchText(LastName(CallTarget(ANode)), FOldNames)) then
-      begin
-        Exit(TSyntaxSearchStep.Found);
-      end;
-      // Weitergabe der Nachricht an eine andere Routine (CallOld(AMessage), FHandler(AMessage)).
-      if (ANode.Kind = TSyntaxKind.Call) and (mMessage <> '') then
-      begin
-        for mIndex := 1 to ANode.ChildCount - 1 do
-        begin
-          if (ANode[mIndex].Kind = TSyntaxKind.Identifier) and SameText(ANode[mIndex].Name, mMessage) then
-          begin
-            Exit(TSyntaxSearchStep.Found);
-          end;
-        end;
-      end;
-    end) <> nil;
-end;
-
 procedure TWindowsHookScan.CheckBoundary(AProc: TSyntaxNode; const AInstall: TWindowsHookInstall);
 var
-  mKind, mName: string;
+  mKind, mName, mHost: string;
 begin
   if FRiskScan.Escaping(AProc) = nil then
   begin
     Exit;
   end;
-  if AInstall.Kind = TWindowsHookKind.Hook then
-  begin
-    mKind := cTexts[TWindowsHookText.KindHook].Text;
-  end
-  else
-  begin
-    mKind := cTexts[TWindowsHookText.KindWindow].Text;
-  end;
+  mHost := Choice(InIde, TWindowsHookText.HostIde, TWindowsHookText.HostProgram);
+  mKind := Choice(AInstall.Kind = TWindowsHookKind.Hook, TWindowsHookText.KindHook, TWindowsHookText.KindWindow);
   mName := MethodPart(AProc.Name);
   case FRiskScan.Risk of
     TThrowRisk.Raising:
       FReport.Add(HeaderNameRange(FContext, AProc), cTexts[TWindowsHookText.EscapesRaise].Fmt([mKind, mName,
-        AInstall.TypeText]), TRuleConfidence.Medium, FRiskScan.Fixes(AProc));
+        AInstall.TypeText, mHost]), TRuleConfidence.Medium, FRiskScan.Fixes(AProc));
     TThrowRisk.AsCast:
       FReport.Add(HeaderNameRange(FContext, AProc), cTexts[TWindowsHookText.EscapesAs].Fmt([mKind, mName,
-        AInstall.TypeText]), TRuleConfidence.Medium, FRiskScan.Fixes(AProc));
+        AInstall.TypeText, mHost]), TRuleConfidence.Medium, FRiskScan.Fixes(AProc));
   else
     FReport.Add(HeaderNameRange(FContext, AProc), cTexts[TWindowsHookText.EscapesCall].Fmt([mKind, mName,
-      AInstall.TypeText, FRiskScan.RiskText]), TRuleConfidence.Medium, FRiskScan.Fixes(AProc));
+      AInstall.TypeText, FRiskScan.RiskText, mHost]), TRuleConfidence.Medium, FRiskScan.Fixes(AProc));
   end;
 end;
 
@@ -708,7 +1147,7 @@ begin
   begin
     mClass := ClassPart(AInstall.Routine.Name);
   end;
-  mProc := FindRoutine(mClass, AInstall.ProcName);
+  mProc := FindRoutine(FRoutines, mClass, AInstall.ProcName);
   if (mProc = nil) or TSyntaxNodes.Contains(FChecked, mProc) then
   begin
     Exit;
@@ -719,14 +1158,14 @@ begin
   begin
     CheckBoundary(mProc, AInstall);
   end;
-  if Forwards(mProc, AInstall.Kind) then
+  if FForwards.Forwards(mProc, AInstall.Kind) then
   begin
     Exit;
   end;
   if AInstall.Kind = TWindowsHookKind.Hook then
   begin
-    FReport.Add(HeaderNameRange(FContext, mProc), cTexts[TWindowsHookText.ChainHook].Fmt([MethodPart(mProc.Name)]),
-      TRuleConfidence.Medium);
+    FReport.Add(HeaderNameRange(FContext, mProc), cTexts[TWindowsHookText.ChainHook].Fmt([MethodPart(mProc.Name),
+      Choice(InIde, TWindowsHookText.HooksOfIde, TWindowsHookText.HooksOfProgram)]), TRuleConfidence.Medium);
   end
   else
   begin
@@ -753,42 +1192,102 @@ begin
   end;
 end;
 
+function TWindowsHookScan.AssignsForeign(const AClass, AField: string; out ACreated: Boolean): Boolean;
+var
+  mAssign, mRoutine, mValue: TSyntaxNode;
+begin
+  ACreated := False;
+  Result := False;
+  for mAssign in TSyntaxNodes.OfKind(FContext.Tree.Root, TSyntaxKind.AssignStatement) do
+  begin
+    mRoutine := TSyntaxNodes.OutermostRoutine(mAssign);
+    if (mAssign.ChildCount <> 2) or (mRoutine = nil) or not SameText(ClassPart(mRoutine.Name), AClass) or
+      not SameText(VariableName(mAssign[0]), AField) then
+    begin
+      Continue;
+    end;
+    mValue := mAssign[1];
+    if CallsAny(mValue, ['Create']) and (mValue.Kind = TSyntaxKind.Call) and (mValue.ChildCount = 2) and
+      SameText(TargetText(mValue[1]), 'Self') then
+    begin
+      ACreated := True;
+    end
+    else if not SameText(TargetText(mValue), 'nil') then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TWindowsHookScan.OwnsControl(const AInstall: TWindowsHookInstall): Boolean;
+var
+  mClass, mField: string;
+  mBody: TSyntaxNode;
+  mCreated: Boolean;
+begin
+  Result := False;
+  mField := VariableName(AInstall.Window);
+  // Die Methode eines anderen Objekts kann vor dem Steuerelement sterben.
+  if (AInstall.Kind <> TWindowsHookKind.VclWindow) or (AInstall.Routine = nil) or (mField = '') or
+    (VariableName(AInstall.Node[1]) = '') then
+  begin
+    Exit;
+  end;
+  mClass := ClassPart(AInstall.Routine.Name);
+  if (mClass = '') or ((AInstall.Window.Kind = TSyntaxKind.Identifier) and
+    IsLocal(AInstall.Routine, mField, True)) or AssignsForeign(mClass, mField, mCreated) then
+  begin
+    Exit;
+  end;
+  mBody := FindTypeBody(FContext.Tree.Root, ShortName(mClass));
+  Result := mCreated or ((mBody <> nil) and IsStreamedField(mBody, mField) and IsStreamedClass(FAncestry, mClass));
+end;
+
+function TWindowsHookScan.NeedsNoRelease(const AInstall: TWindowsHookInstall): Boolean;
+begin
+  if AInstall.Kind = TWindowsHookKind.Hook then
+  begin
+    Result := (AInstall.Handle = '') or ((AInstall.Routine <> nil) and
+      IsLocal(AInstall.Routine, AInstall.Handle, True));
+  end
+  else
+  begin
+    Result := ((AInstall.Routine <> nil) and IsLocal(AInstall.Routine, RootName(AInstall.Window), False)) or
+      OwnsControl(AInstall);
+  end;
+end;
+
 // Befund 3 an der Stelle, die einsetzt.
 procedure TWindowsHookScan.CheckRelease(const AInstall: TWindowsHookInstall);
 var
   mNode: TSyntaxNode;
+  mOldNames: TArray<string>;
+  mUnloads: Boolean;
 begin
-  if (AInstall.Routine <> nil) and Releases(AInstall.Routine, AInstall) then
-  begin
-    Exit;
-  end;
-  // Handle bzw. Steuerelement lebt nur in der Routine (lokale Variable): kein Abbau nötig.
-  if (AInstall.Kind = TWindowsHookKind.Hook) and ((AInstall.Handle = '') or
-    ((AInstall.Routine <> nil) and IsLocal(AInstall.Routine, AInstall.Handle, True))) then
-  begin
-    Exit;
-  end;
-  if (AInstall.Kind <> TWindowsHookKind.Hook) and (AInstall.Routine <> nil) and
-    IsLocal(AInstall.Routine, RootName(AInstall.Window), False) then
+  mOldNames := OldNamesOf(AInstall);
+  if ((AInstall.Routine <> nil) and Releases(AInstall.Routine, AInstall, mOldNames)) or NeedsNoRelease(AInstall) then
   begin
     Exit;
   end;
   for mNode in TeardownNodes do
   begin
-    if Releases(mNode, AInstall) then
+    if Releases(mNode, AInstall, mOldNames) then
     begin
       Exit;
     end;
   end;
+  mUnloads := InIde or (FContext.Application = TApplicationKind.Library_);
   if AInstall.Kind = TWindowsHookKind.Hook then
   begin
     FReport.Add(NodeRange(AInstall.Node), cTexts[TWindowsHookText.NotUnhooked].Fmt([AInstall.Handle,
-      OwnerText(AInstall)]), TRuleConfidence.Medium);
+      OwnerText(AInstall), Choice(mUnloads, TWindowsHookText.HookUnloaded, TWindowsHookText.HookAlive)]),
+      TRuleConfidence.Medium);
   end
   else
   begin
     FReport.Add(NodeRange(AInstall.Node), cTexts[TWindowsHookText.NotRestored].Fmt([AInstall.Handle,
-      OwnerText(AInstall)]), TRuleConfidence.Medium);
+      OwnerText(AInstall), Choice(mUnloads, TWindowsHookText.WindowUnloaded, TWindowsHookText.WindowAlive)]),
+      TRuleConfidence.Medium);
   end;
 end;
 
@@ -797,6 +1296,8 @@ var
   mInstall: TWindowsHookInstall;
 begin
   CollectOldNames;
+  CollectInstances;
+  FForwards := TMessageForwards.Create(FRoutines, FRiskScan, FOldNames);
   FInstalls := nil;
   FContext.Tree.Root.Walk(
     function(ANode: TSyntaxNode): Boolean

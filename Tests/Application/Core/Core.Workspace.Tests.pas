@@ -29,6 +29,10 @@ type
     /// Index in dieser Lücke als fertig.</summary>
     [Test]
     procedure StartingIsNotReady;
+    /// <summary>Andere Symbole gewählt (SelectBuild): Der Index zeigt danach die Zweige der neuen Wahl, auch wenn
+    /// deren Defines-Schlüssel größer ist; zurück ebenso.</summary>
+    [Test]
+    procedure SelectBuildSwitchesBranches;
   end;
 
 implementation
@@ -46,7 +50,13 @@ uses
   Core.Workspace.RuleProjects,
   Atlas.Common.Localization.Texts,
   Core.Workspace,
+  Core.Workspace.Listings,
   Shell.Composition.Platform,
+  System.IOUtils,
+  System.SyncObjs,
+  Atlas.Tests.TempFolder,
+  Atlas.Tests.Wait,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Projects.Contract.Group;
 
@@ -184,6 +194,90 @@ begin
     Assert.IsTrue(mWorkspace.RuleReady(mReason), mReason);
   finally
     mWorkspace.Free;
+  end;
+end;
+
+/// <summary>Wählt für AWorkspace die Symbole ADefine ('' = nur laden) und wartet, bis der Index danach fertig ist;
+/// AFinished zählt die fertigen Aufbauten.</summary>
+procedure BuildWith(AWorkspace: TCoreWorkspace; const ADefine: string; const AFinished: TFunc<Integer>);
+var
+  mBefore: Integer;
+  mError: string;
+begin
+  mBefore := AFinished();
+  if ADefine = '' then
+  begin
+    AWorkspace.Load;
+  end
+  else
+  begin
+    Assert.IsTrue(AWorkspace.SelectBuild('', '', TArray<string>.Create(ADefine), True, mError), mError);
+  end;
+  Assert.IsTrue(TTestWait.Reached(
+    function: Boolean
+    begin
+      Result := AFinished() > mBefore;
+    end, 60000), 'Index fertig');
+end;
+
+/// <summary>Namen der Symbole von AFileName im Index AIndex.</summary>
+function SymbolNames(const AIndex: ISymbolIndex; const AFileName: string): string;
+var
+  mUnit: TUnitIndex;
+  mSymbol: TIndexSymbol;
+begin
+  Result := '';
+  Assert.IsTrue(AIndex.FindFile(AFileName, mUnit), AFileName);
+  for mSymbol in mUnit.Symbols do
+  begin
+    Result := Trim(Result + ' ' + mSymbol.Name);
+  end;
+end;
+
+procedure TCoreWorkspaceTests.SelectBuildSwitchesBranches;
+const
+  cProject = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>' +
+    '<MainSource>P.dpr</MainSource><DCC_Define>ALT</DCC_Define></PropertyGroup>' +
+    '<ItemGroup><DCCReference Include="A.pas"/></ItemGroup></Project>';
+  cUnit = 'unit A;'#10'interface'#10'{$IFDEF ALT}procedure NurAlt;{$ENDIF}'#10 +
+    '{$IFDEF NEU}procedure NurNeu;{$ENDIF}'#10'implementation'#10'end.';
+var
+  mWorkspace: TCoreWorkspace;
+  mFolder, mUnitFile: string;
+  mFinished: Integer;
+  mCount: TFunc<Integer>;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Workspace-' + TGUID.NewGuid.ToString);
+  ForceDirectories(mFolder);
+  mUnitFile := TPath.Combine(mFolder, 'A.pas');
+  TFile.WriteAllText(TPath.Combine(mFolder, 'P.dpr'), 'program P;'#10'uses A in ''A.pas'';'#10'begin'#10'end.');
+  TFile.WriteAllText(TPath.Combine(mFolder, 'P.dproj'), cProject);
+  TFile.WriteAllText(mUnitFile, cUnit);
+  mFinished := 0;
+  mCount :=
+    function: Integer
+    begin
+      Result := TInterlocked.CompareExchange(mFinished, 0, 0);
+    end;
+  mWorkspace := NewWorkspace('P');
+  try
+    mWorkspace.Setup.ProjectFile := TPath.Combine(mFolder, 'P.dproj');
+    mWorkspace.Setup.CacheRoot := TPath.Combine(mFolder, 'Cache');
+    mWorkspace.Events.OnIndexFinished :=
+      procedure
+      begin
+        TInterlocked.Increment(mFinished);
+      end;
+    BuildWith(mWorkspace, '', mCount);
+    Assert.AreEqual('NurAlt', SymbolNames(mWorkspace.Index, mUnitFile), 'nach dem Laden');
+    BuildWith(mWorkspace, 'NEU', mCount);
+    Assert.AreEqual('NurNeu', SymbolNames(mWorkspace.Index, mUnitFile), 'nach der Umschaltung');
+    BuildWith(mWorkspace, 'ALT', mCount);
+    Assert.AreEqual('NurAlt', SymbolNames(mWorkspace.Index, mUnitFile), 'zurückgeschaltet');
+  finally
+    mWorkspace.Free;
+    TSharedUnitListings.Clear;
+    TTestTempFolder.Remove(mFolder);
   end;
 end;
 

@@ -11,6 +11,9 @@
 ///                      als ein Rückgängig-Schritt je Datei (#397)
 ///   format_code        Datei oder geplanten Text nach den Formatregeln des
 ///                      Projekts formatieren (#1358), ganz oder einen Zeilenbereich
+/// Dateien mit ungelösten Merge-Konflikten lehnen alle Werkzeuge ab, auch in der Vorschau: Umbauten und Formatierer
+/// kennen nur die eigene Fassung. Ausgenommen sind die Korrekturen der Regeln, die einen Konflikt auflösen oder nicht
+/// anfassen (Rules.Conflicts).
 /// ApplyChanges nimmt außer Edits auch neue und zu löschende Dateien an (refactor,
 /// #2150): Neue Dateien entstehen vor den Edits und verschwinden wieder, wenn das
 /// Schreiben scheitert; gelöscht wird zuletzt, ein Fehler dabei steht im Bericht.
@@ -84,6 +87,9 @@ type
     Edits: TArray<TMcpFileEdit>;
     Created: TArray<TMcpNewFile>;
     Deleted: TArray<string>;
+    /// <summary>Korrektur einer Prüfregel: Sie löst einen Merge-Konflikt auf oder fasst ihn nicht an (Rules.Conflicts)
+    /// und darf deshalb in Dateien mit Konfliktmarken schreiben.</summary>
+    RuleFix: Boolean;
     /// <summary>Zahl der Änderungen: Edits, neue und gelöschte Dateien.</summary>
     function Count: Integer;
   end;
@@ -230,6 +236,9 @@ type
     /// <summary>Eingaben der Sammelkorrektur für AFiles; Dateien, die liegen bleiben, in AUntouched.</summary>
     function FixInputs(const AScope: TMcpRuleScope; const AFiles: TArray<string>; ADryRun: Boolean;
       out AUntouched: TArray<string>): TArray<TMcpFixInput>;
+    /// <summary>Bricht ab, wenn eine der Dateien ANames noch Merge-Konflikte enthält: Umbauten kennen nur die eigene
+    /// Fassung.</summary>
+    procedure RefuseConflicts(const ANames: TArray<string>);
   public
     /// <summary>Werkzeuge über dem Index AIndex mit Leser, Schreiber, Projektdateien und Nachladen.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
@@ -284,6 +293,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.Renames,
@@ -1045,6 +1055,16 @@ begin
   Result := ApplyChanges(ATool, mChanges, ADryRun);
 end;
 
+procedure TMcpEditTools.RefuseConflicts(const ANames: TArray<string>);
+var
+  mReason: string;
+begin
+  if TConflictGuard.BlocksAny(ANames, ReadText, mReason) then
+  begin
+    raise EMcpToolError.Create(mReason);
+  end;
+end;
+
 /// <summary>Bericht zum Plan: Kopfzeile, Diffs neuer, geänderter und gelöschter Dateien; AProtected (geschützte
 /// Dateien, #2608) nur in der Vorschau.</summary>
 function PlanReport(const APlan: TMcpChangePlan; ACount: Integer; ADryRun: Boolean; const AProtected: string): string;
@@ -1118,6 +1138,10 @@ begin
   end;
   // Edits in gelöschten Dateien entfallen mit der Datei.
   mGroups := GroupByFile(EditsOutside(AChanges.Edits, mNewFiles + AChanges.Deleted), mPlan.Names);
+  if not AChanges.RuleFix then
+  begin
+    RefuseConflicts(mPlan.Names + AChanges.Deleted);
+  end;
   ReadAll(mPlan.Names, mGroups, mPlan.OldTexts, mPlan.NewTexts);
   mPlan.Deleted := AChanges.Deleted;
   SetLength(mGroups, Length(mPlan.Deleted));
@@ -1206,7 +1230,7 @@ var
   mActions: TArray<TCodeAction>;
   mChosen: Integer;
   mEdit: TTextEdit;
-  mEdits: TArray<TMcpFileEdit>;
+  mChanges: TMcpFileChanges;
 begin
   mActions := ActionsAt(AScope, AFileName, ALine);
   if Length(mActions) = 0 then
@@ -1226,13 +1250,14 @@ begin
   begin
     Exit(ActionList(mActions, '', ALine));
   end;
-  mEdits := nil;
+  mChanges := Default(TMcpFileChanges);
+  mChanges.RuleFix := True;
   for mEdit in mActions[mChosen].Edits do
   begin
-    mEdits := mEdits + [TMcpFileEdit.Create(AFileName, mEdit.Range, mEdit.NewText)];
+    mChanges.Edits := mChanges.Edits + [TMcpFileEdit.Create(AFileName, mEdit.Range, mEdit.NewText)];
   end;
   Result := Format('Korrektur: %s', [mActions[mChosen].Title]) + sLineBreak +
-    Apply('apply_code_action', mEdits, ADryRun);
+    ApplyChanges('apply_code_action', mChanges, ADryRun);
 end;
 
 /// <summary>Bericht von fix_findings: Zusammenfassung, nicht angefasste Dateien und Diff je geänderter Datei.
@@ -1368,10 +1393,17 @@ begin
   Result := string.Join(sLineBreak, mLines);
 end;
 
-/// <summary>Formatiert AText; EMcpToolError bei Syntaxfehlern.</summary>
+/// <summary>Formatiert AText; EMcpToolError bei Syntaxfehlern und Merge-Konflikten (die Marken bekämen eine
+/// Einrückung).</summary>
 function FormatOrFail(const AFormatting: IMcpFormatting; const AStyle: TFormatStyle; const AFileName,
   AText: string; const ALines: TMcpFormatLines; const ASource: TPascalSource): TMcpFormatOutcome;
+var
+  mReason: string;
 begin
+  if TConflictGuard.Blocks(AText, mReason) then
+  begin
+    raise EMcpToolError.Create(mReason);
+  end;
   Result := AFormatting.Format(AText, AStyle, ALines, ASource);
   if Result.HasSyntaxError then
   begin

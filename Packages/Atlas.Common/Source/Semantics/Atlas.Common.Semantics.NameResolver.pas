@@ -82,6 +82,10 @@ type
     function GetNamespaces: TArray<string>;
     /// <summary>Setzt die Namespaces im Unit-Teil des Kerns.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
+    /// <summary>Wahl unter gleichnamigen Units, aus dem Unit-Teil des Kerns.</summary>
+    function GetUnitChoice: TUnitChoiceFunc;
+    /// <summary>Setzt die Wahl unter gleichnamigen Units im Unit-Teil des Kerns.</summary>
+    procedure SetUnitChoice(const AValue: TUnitChoiceFunc);
     /// <summary>Kandidatensuche des Kerns; gehört dem Kern.</summary>
     function GetCandidates: TResolverCandidates;
     /// <summary>Abfragen des Kerns; gehören dem Kern.</summary>
@@ -199,6 +203,9 @@ type
     function PropertyReadsField(const AProperty: TResolvedSymbol; out AReadsField: Boolean): Boolean;
     /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für uses ohne Präfix.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
+    /// <summary>Wahl unter gleichnamigen Units je anfragender Datei; vor der ersten Abfrage setzen. Ohne sie (nil)
+    /// gilt für alle Dateien die Unit, die der Index unter dem Namen führt.</summary>
+    property UnitChoice: TUnitChoiceFunc read GetUnitChoice write SetUnitChoice;
     /// <summary>Kandidaten für die Vervollständigung (sichtbare Namen, Mitglieder, inherited, NameFilter).</summary>
     property Candidates: TResolverCandidates read GetCandidates;
     /// <summary>Abfragen für Regeln und Codeaktionen (fehlende Interface-Methoden, Accessoren, Überschreibungen,
@@ -244,6 +251,16 @@ end;
 procedure TNameResolver.SetNamespaces(const AValue: TArray<string>);
 begin
   FCore.Units.Namespaces := AValue;
+end;
+
+function TNameResolver.GetUnitChoice: TUnitChoiceFunc;
+begin
+  Result := FCore.Units.UnitChoice;
+end;
+
+procedure TNameResolver.SetUnitChoice(const AValue: TUnitChoiceFunc);
+begin
+  FCore.Units.UnitChoice := AValue;
 end;
 
 function TNameResolver.GetCandidates: TResolverCandidates;

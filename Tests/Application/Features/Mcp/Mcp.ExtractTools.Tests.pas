@@ -18,6 +18,10 @@ type
     procedure WritesWithNameAndOnlySelection;
     [Test]
     procedure RefusesBadLinesNamesAndStatements;
+    /// <summary>extract_method über einen Merge-Konflikt rückte die Marken ein, danach erkannte sie niemand mehr: Der
+    /// Aufruf lehnt ab.</summary>
+    [Test]
+    procedure RefusesConflict;
   end;
 
 implementation
@@ -170,6 +174,35 @@ begin
         TMcpExtractTools.ExtractMethod(mEdit, Request(12, 12, '', True, True));
       end, EMcpToolError);
     Assert.AreEqual(0, mFile.Writes);
+  finally
+    mEdit.Free;
+    mFile.Free;
+  end;
+end;
+
+procedure TMcpExtractToolsTests.RefusesConflict;
+var
+  mFile: TMemoryFile;
+  mEdit: TMcpEditTools;
+  mText, mReason: string;
+begin
+  mFile := TMemoryFile.Create;
+  mEdit := Tools(mFile);
+  try
+    mText := StringReplace(cSource, '  Writeln(FCount);'#10, '<<<<<<< HEAD'#10'  Writeln(FCount);'#10'======='#10 +
+      '  Writeln(AValue);'#10'>>>>>>> x'#10, []);
+    mFile.Text := mText;
+    mReason := '';
+    try
+      TMcpExtractTools.ExtractMethod(mEdit, Request(14, 19, 'Count', False, False));
+    except
+      on E: EMcpToolError do
+      begin
+        mReason := E.Message;
+      end;
+    end;
+    Assert.Contains(mReason, 'Merge-Konflikt');
+    Assert.AreEqual(mText, mFile.Text);
   finally
     mEdit.Free;
     mFile.Free;

@@ -49,6 +49,9 @@ type
     /// <summary>refactor mit kind führt diesen Umbau aus; title muss dazu passen.</summary>
     [Test]
     procedure RefactorRunsTheNamedKindAndTitle;
+    /// <summary>rename_symbol ändert nichts, wenn eine betroffene Datei Merge-Konflikte enthält.</summary>
+    [Test]
+    procedure RenameSymbolRefusesConflict;
   end;
 
 implementation
@@ -161,6 +164,17 @@ begin
     '"title":"In if-Kette umwandeln","dryRun":false}');
   Assert.DoesNotContain(FileText('Wahl.pas'), 'case AFarbe');
   Assert.Contains(FileText('Wahl.pas'), 'if AFarbe = fbRot then');
+end;
+
+procedure TMcpEditingToolTests.RenameSymbolRefusesConflict;
+var
+  mText: string;
+begin
+  mText := FileText('Lager.pas') + #10'<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10;
+  TFile.WriteAllText(FProject.PathOf('Lager.pas'), mText, TEncoding.UTF8);
+  Assert.Contains(FProject.Error('rename_symbol',
+    '{"file":"Lager.pas","line":4,"column":4,"newName":"TKasten","dryRun":false}'), 'Merge-Konflikte in Lager.pas');
+  Assert.AreEqual(mText, FileText('Lager.pas'));
 end;
 
 initialization

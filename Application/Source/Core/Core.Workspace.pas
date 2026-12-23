@@ -71,9 +71,11 @@ type
     procedure ReleaseCache;
     /// <summary>Lädt die Unit AUnitName in den Index, wenn sie fehlt; True, wenn sie danach da ist.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
-    /// <summary>Übernimmt Dateiänderungen in den Index; Zahl der übernommenen.</summary>
+    /// <summary>Übernimmt Dateiänderungen in den Index; Zahl der übernommenen. Nur Units dieses Projekts und solche,
+    /// die keinem gehören: Änderungen deshalb an alle Arbeitsbereiche der Gruppe geben.</summary>
     function ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
-    /// <summary>Übernimmt den Text AText von AFileName in den Index; True bei Änderung.</summary>
+    /// <summary>Übernimmt den Text AText von AFileName in den Index; True bei Änderung. Zuständig ist wie bei
+    /// ApplyChanges das Projekt der Unit.</summary>
     function ApplyText(const AFileName, AText: string): Boolean;
     /// <summary>atlas-baseline.json des Ordners (#97), neu gelesen, sobald sich die Datei ändert; nil ohne oder
     /// bei ungültiger Datei. Threadsicher.</summary>

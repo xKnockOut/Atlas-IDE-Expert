@@ -176,8 +176,11 @@ const
     'n steht die Position am Ende: Das Lesen liefert nichts, ohne Fehler (leere Liste, leeres Bild, leerer Upload). Als Strom gelten Variablen, Parameter und Felder vom Typ TStream oder eines Nachfahren (I' +
     'ndex) und Namen, die in der Routine einen neuen Strom erhalten. Still, wenn dazwischen Position oder Size zugewiesen, Seek, Clear, SetSize(0) oder eine andere Methode des Stroms aufgerufen, der Strom ' +
     'neu belegt oder an fremden Code übergeben wird, auch wenn das nur in einem Zweig geschieht; still, wenn das Schreiben in einem Zweig oder einer Schleife steht, in der das Lesen nicht steht, und wenn d' +
-    'ie Routine die Position des Stroms liest (Anhängen ab einer gemerkten Position). CopyFrom(Strom, 0) setzt die Quelle selbst auf den Anfang und bleibt still. Ströme, die über Felder in andere Routinen ' +
-    'wandern, verfolgt die Regel nicht. Konfidenz hoch. Schnellkorrektur (sicher): Strom.Position := 0; vor der lesenden Anweisung einfügen."',
+    'ie Routine die Position des Stroms liest (Anhängen ab einer gemerkten Position). Still auch, wenn die Routine den Strom vor dem Schreiben selbst gesetzt hat (Position, Seek, Size, LoadFromFile): Das S' +
+    'chreiben hat dann womöglich etwas in der Mitte ersetzt und das Lesen liefert das Nächste, bis der Strom neu belegt, geleert oder ans Ende gesetzt wird. CopyFrom(Strom, 0) setzt die Quelle selbst auf d' +
+    'en Anfang und bleibt still. Ströme, die über Felder in andere Routinen wandern, verfolgt die Regel nicht. Konfidenz hoch und sichere Schnellkorrektur nur bei Speicherströmen (TMemoryStream, TBytesStre' +
+    'am, TStringStream und Nachfahren oder eine Variable vom Typ TStream, die nur solche erhält). Jeder andere Strom kann eine Pipe, ein Socket oder ein Gerät sein, wo auf die Anfrage die Antwort folgt und' +
+    ' Position scheitert: Konfidenz mittel, die Schnellkorrektur ist nicht sicher. Schnellkorrektur: Strom.Position := 0; vor der lesenden Anweisung einfügen."',
     '    },',
     '{',
     '      "id": "registry-hklm-write",',

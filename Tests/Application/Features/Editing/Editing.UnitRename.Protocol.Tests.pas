@@ -14,6 +14,10 @@ type
   public
     [Test]
     procedure AdjustsUsingUnits;
+    /// <summary>Nennt eine Datei mit Merge-Konflikt den alten Namen, lehnt der Befehl alles ab und nennt sie; Konflikte
+    /// in anderen Dateien stören nicht.</summary>
+    [Test]
+    procedure RefusesConflictedUsers;
   end;
 
 implementation
@@ -22,6 +26,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Editing.UnitRename.Protocol;
 
@@ -82,6 +87,41 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+/// <summary>Meldung, mit der das Umbenennen von Kunden in KundenDaten für A.pas und AOther abgelehnt wird; '' ohne.
+/// AOther verwendet AUnit nur in der anderen Fassung eines Konflikts.</summary>
+function RefusalFor(const AOther, AUnit: string): string;
+var
+  mOther, mUnit: string;
+begin
+  Result := '';
+  mOther := AOther;
+  mUnit := AUnit;
+  try
+    TUnitRenameProtocol.Execute('C:\P\Kunden.pas', 'C:\P\KundenDaten.pas', ['C:\P\A.pas', AOther],
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        AText := TextOf(AFileName);
+        if AFileName = mOther then
+        begin
+          AText := 'unit Z;'#10'interface'#10'<<<<<<< HEAD'#10'uses System.Classes;'#10'======='#10'uses ' + mUnit +
+            ';'#10'>>>>>>> x'#10'implementation'#10'end.'#10;
+        end;
+        Result := True;
+      end).Free;
+  except
+    on E: EJsonRpcError do
+    begin
+      Result := E.Message;
+    end;
+  end;
+end;
+
+procedure TUnitRenameProtocolTests.RefusesConflictedUsers;
+begin
+  Assert.Contains(RefusalFor('C:\P\Z.pas', 'Kunden'), 'Z.pas');
+  Assert.AreEqual('', RefusalFor('C:\P\Z.pas', 'Lager'), 'nennt die Unit nicht');
 end;
 
 initialization

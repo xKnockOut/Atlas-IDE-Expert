@@ -56,6 +56,10 @@ type
     /// <summary>Eine andere Abfrage beginnt mit leerer Auswahl; das Auswählen bleibt an.</summary>
     [Test]
     procedure OtherQueryClears;
+    /// <summary>Hat das Projekt der Auswahl inzwischen einen anderen Tracker, ist sie leer; ein anderes Projekt
+    /// stört sie nicht.</summary>
+    [Test]
+    procedure OtherTrackerOfTheProjectClears;
     /// <summary>Alle Treffer ersetzen die Auswahl, auch nicht gezeigte.</summary>
     [Test]
     procedure AllHitsAreTaken;
@@ -243,6 +247,22 @@ begin
   Assert.AreEqual('ATL-2', Keys, 'auch der Anfang des Bereichs ist vergessen');
 end;
 
+procedure TAtlasIssuesSelectionTests.OtherTrackerOfTheProjectClears;
+var
+  mTicket: Integer;
+begin
+  FPick.Toggle(0);
+  FPick.Show(cContext, TArray<TAtlasPickRow>.Create(TAtlasPickRow.Create('gh', 'P3', '#4', 'vier')));
+  Assert.AreEqual('ATL-1', Keys, 'nur das andere Projekt ist zu sehen');
+  mTicket := FPick.AskAll;
+  FPick.Show(cContext, TArray<TAtlasPickRow>.Create(TAtlasPickRow.Create('gh', 'P1', '#1', 'neuer Tracker')));
+  Assert.AreEqual('', Keys);
+  Assert.IsTrue(FPick.CanChoose(0), 'der neue Tracker ist frei');
+  Assert.IsTrue(FPick.Active);
+  FPick.TakeAll(mTicket, TArray<TAtlasBulkIssue>.Create(TAtlasBulkIssue.Create('ATL-1', 'eins')), '');
+  Assert.AreEqual('', Keys, 'Treffer des alten Trackers');
+end;
+
 procedure TAtlasIssuesSelectionTests.AllHitsAreTaken;
 var
   mTicket: Integer;
@@ -399,6 +419,9 @@ begin
   mView := ViewOf(4, -1, True);
   Assert.AreEqual(4, TAtlasPickHits.ForView(mView).Count);
   Assert.IsFalse(TAtlasPickHits.ForView(mView).Asks);
+  mView := ViewOf(10, -1, True);
+  Assert.AreEqual(-1, TAtlasPickHits.ForView(mView).Count, 'volle Liste, Zahl dieser Abfrage unbekannt');
+  Assert.IsTrue(TAtlasPickHits.ForView(mView).Asks);
   mView := ViewOf(10, 37, True);
   mView.Filter := 'Sprint 12';
   Assert.AreEqual(10, TAtlasPickHits.ForView(mView).Count, 'der Filter zeigt alles');

@@ -815,6 +815,9 @@ begin
   Assert.IsFalse(RunEvent('/event Button1.OnGibtsNicht', mKeep, mText));
   Assert.IsFalse(RunEvent('/event Click', mKeep, mText));
   Assert.IsFalse(RunEvent('/event OnCreate', nil, mText));
+  // Ohne die Formulardatei zu ändern, entstünde ein Handler ohne Verbindung.
+  mHost.Files.AddOrSetValue('Main.dfm', cEventForm + '<<<<<<< HEAD'#13#10'======='#13#10'>>>>>>> x'#13#10);
+  Assert.IsFalse(RunEvent('/event OnCreate', mKeep, mText), 'Merge-Konflikt');
   mHost.Files.Remove('Main.dfm');
   Assert.IsFalse(RunEvent('/event OnCreate', mKeep, mText));
   Assert.AreEqual(0, Integer(Length(mHost.WrittenFiles)));

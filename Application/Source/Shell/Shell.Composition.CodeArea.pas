@@ -466,6 +466,7 @@ begin
   mCore := FCore;
   Result := Default(TShellCodeActionServices);
   Result.Documents := FServices.Documents;
+  Result.ReadText := ReadText;
   Result.Index := FServices.Index;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.RuleContextFor :=

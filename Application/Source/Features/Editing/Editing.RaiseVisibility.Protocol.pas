@@ -28,8 +28,8 @@ type
     class function Actions(const AUri, AText: string; ATree: TSyntaxTree; const ARange: TTextRange):
       TArray<TJSONObject>; static;
     /// <summary>Alle Aktionen für das Mitglied AName, dessen Deklaration an APosition in AText steht, als
-    /// JSON-Array von Code-Aktionen; leer, wenn es keine gibt. Parst AText selbst. Der Aufrufer übernimmt das
-    /// Array.</summary>
+    /// JSON-Array von Code-Aktionen; leer, wenn es keine gibt. Aktionen, die einen Merge-Konflikt berühren, fehlen.
+    /// Parst AText selbst. Der Aufrufer übernimmt das Array.</summary>
     class function Execute(const AUri, AText: string; const APosition: TTextPosition; const AName: string):
       TJSONArray; static;
   end;
@@ -38,6 +38,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443),
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.CodeActions.Contract,
@@ -63,13 +64,18 @@ class function TRaiseVisibilityProtocol.Execute(const AUri, AText: string; const
 var
   mTree: TSyntaxTree;
   mAction: TCodeAction;
+  mConflicts: TArray<TTextRange>;
 begin
+  mConflicts := TConflictGuard.Areas(AText);
   Result := TJSONArray.Create;
   mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText);
   try
     for mAction in TRaiseVisibility.Actions(AText, mTree, APosition, AName, True) do
     begin
-      Result.AddElement(TCodeActionsJson.ActionToJson(AUri, mAction));
+      if not TConflictGuard.Touches(mConflicts, mAction.Edits) then
+      begin
+        Result.AddElement(TCodeActionsJson.ActionToJson(AUri, mAction));
+      end;
     end;
   finally
     mTree.Free;

@@ -322,18 +322,22 @@ const
     '{',
     '      "id": "windows-hook-unsafe",',
     '      "name": "Hook- oder Fensterprozedur ohne Grenze, Weiterleitung oder Abbau",',
-    '      "description": "Eine Hook-Prozedur (SetWindowsHookEx) oder eine ersetzte Fensterprozedur (SetWindowLong(Ptr) mit GWL(P)_WNDPROC, auch über MakeObjectInstance, oder WindowProc := eines fremden St' +
-    'euerelements) läuft in einem IDE-Plugin für jede passende Nachricht der IDE. Drei Befunde: 1. Ohne Grenze: Die Hook- bzw. rohe Fensterprozedur enthält etwas, das werfen kann (gleiche Bewertung wie ota' +
-    '-entry-without-guard: Aufrufe, raise, Umwandlungen mit as), außerhalb eines try … except, das alles fängt, und außerhalb einer Schutzroutine aus der Option guards; die Ausnahme läuft durch Windows-Cod' +
-    'e zurück und beendet die IDE oder hinterlässt sie in einem kaputten Zustand. Methoden, die WindowProc zugewiesen werden, prüft die Regel darauf nicht, ihre Ausnahmen fängt die VCL in TWinControl.MainW' +
-    'ndProc. 2. Kette unterbrochen: Die Prozedur gibt die Nachricht auf keinem Weg weiter: Eine Hook-Prozedur ruft nie CallNextHookEx, eine Fensterprozedur weder die gemerkte alte Prozedur (CallWindowProc,' +
-    ' FOldWndProc(Message)) noch DefWindowProc, DefaultHandler, Dispatch oder inherited und gibt ihren var-Nachrichtenparameter auch nicht an eine andere Routine weiter; anderen Plugins und der IDE fehlen ' +
-    'Nachrichten. Eine absichtlich verschluckte Nachricht (Exit(1) in einem Zweig) bleibt still, solange ein anderer Weg weiterleitet. 3. Nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld ' +
-    'oder einer Unit-Variablen, und weder Destruktor, BeforeDestruction, der finalization-Abschnitt, ein finally-Block noch eine Routine aus der Option teardown ruft damit UnhookWindowsHookEx auf; ebenso e' +
-    'ine Fensterprozedur, die nicht auf die gemerkte zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, der in derse' +
-    'lben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen, in Programmen und Bibliotheken alles, was der Hauptblock oder eine von ihm aufgeru' +
-    'fene Routine löst, und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := am eigenen Objekt). Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen ' +
-    'lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
+    '      "description": "Eine Hook-Prozedur (SetWindowsHookEx) oder eine ersetzte Fensterprozedur (SetWindowLong(Ptr) mit GWL(P)_WNDPROC, auch über MakeObjectInstance direkt oder in einer Variablen, oder' +
+    ' WindowProc := eines fremden Steuerelements) läuft in einem IDE-Plugin für jede passende Nachricht der IDE. Drei Befunde: 1. Ohne Grenze: Die Hook- bzw. rohe Fensterprozedur enthält etwas, das werfen ' +
+    'kann (gleiche Bewertung wie ota-entry-without-guard: Aufrufe, raise, Umwandlungen mit as), außerhalb eines try … except, das alles fängt, und außerhalb einer Schutzroutine aus der Option guards; die A' +
+    'usnahme läuft durch Windows-Code zurück und beendet die IDE oder hinterlässt sie in einem kaputten Zustand. Anders als dort zählen Aufrufe auch, wenn der Rumpf nur aus Zuweisungen besteht (Result := G' +
+    'Hook.HandleHook(…)); steht die aufgerufene Methode in der Unit, darf die Grenze in ihr liegen. Gängige Routinen der Windows-API, die Fehler über ihren Rückgabewert melden (GetKeyState, PostMessage, Ge' +
+    'tWindowRect, SetEvent), zählen nicht; SendMessage zählt. Methoden, die WindowProc zugewiesen werden, prüft die Regel darauf nicht, ihre Ausnahmen fängt die VCL in TWinControl.MainWndProc. 2. Kette unt' +
+    'erbrochen: Die Prozedur gibt die Nachricht auf keinem Weg weiter: Eine Hook-Prozedur ruft nie CallNextHookEx, eine Fensterprozedur weder die gemerkte alte Prozedur (CallWindowProc, FOldWndProc(Message' +
+    ')) noch DefWindowProc, DefaultHandler, Dispatch oder inherited und gibt ihren var-Nachrichtenparameter auch nicht an eine andere Routine weiter; anderen Plugins und der IDE fehlen Nachrichten. Routine' +
+    'n und Methoden der Unit, an die sie übergibt, zählen mit (bis vier Ebenen); geht der Aufruf mit allen Werten der Nachricht in eine andere Unit, bleibt die Regel still. Eine absichtlich verschluckte Na' +
+    'chricht (Exit(1) in einem Zweig) bleibt still, solange ein anderer Weg weiterleitet. 3. Nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld oder einer Unit-Variablen, und weder Destrukt' +
+    'or, BeforeDestruction, der finalization-Abschnitt, ein finally-Block noch eine Routine aus der Option teardown ruft damit UnhookWindowsHookEx auf; ebenso eine Fensterprozedur, die nicht auf die gemerk' +
+    'te zurückgesetzt wird, auch wenn ein zweites Steuerelement zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, d' +
+    'er in derselben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen, in Programmen und Bibliotheken alles, was der Hauptblock oder eine von ' +
+    'ihm aufgerufene Routine löst, und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := am eigenen Objekt, beim dritten Befund auch eine eigene Methode an WindowProc einer pub' +
+    'lished-Komponente des Formulars oder eines mit Create(Self) angelegten Felds: Sie sterben mit der Klasse). Außerhalb von Packages sprechen die Meldungen vom Programm statt von der IDE. Sicherheit mitt' +
+    'el. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
     '      "options": [',
     '        {',
     '          "name": "guards",',
@@ -379,12 +383,12 @@ const
     'fier in unerwarteter Reihenfolge, Abstürze beim Schließen. Einstiegspunkte sind die public- und published-Methoden einer Klasse, die ein Interface aus der Option callbacks umsetzt, auch über Vorfahren' +
     '; ein Eintrag ist Interface.Methode (Muster mit * und ?), ohne Methodenteil zählt jede Methode (Vorgabe BeforeCompile, AfterCompile und FileNotification von IOTAIDENotifier*, alle Methoden von IOTACom' +
     'pileNotifier*, IOTADebuggerNotifier*, IOTAModuleNotifier*, IOTAEditorNotifier*). Die Regel folgt Aufrufen über den Index auch in andere Units bis maxDepth Aufrufebenen (Vorgabe 5), nur wo der Index ge' +
-    'nau ein Ziel kennt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der' +
-    ' ganzen Kette in der Meldung; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskDialog). Ein Feld, eine Variable oder Eigenschaft mit einem solchen Namen ist kei' +
-    'n Aufruf. Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue, ForceQueue und Post, TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an eine' +
-    'm Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routinen, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme ' +
-    'Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine' +
-    ' Korrektur: nach dem Ereignis fragen (in den Hauptthread einreihen und beim Entladen entfernen) oder vor dem Build.",',
+    'nau ein Ziel kennt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jede Aufrufstelle im Einstiegspunkt, die einen Aufruf aus modalCalls erreic' +
+    'ht, mit ihrer kürzesten Kette in der Meldung, auch wenn mehrere Stellen über dieselbe Routine dorthin kommen; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskD' +
+    'ialog). Ein Feld, eine Variable oder Eigenschaft mit einem solchen Namen ist kein Aufruf. Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue, ForceQueue und Post,' +
+    ' TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routinen, die einem Ereignis' +
+    ' (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (e' +
+    'in Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis fragen (in den Hauptthread einreihen und beim Entladen entfernen) oder vor dem Build.",',
     '      "options": [',
     '        {',
     '          "name": "callbacks",',

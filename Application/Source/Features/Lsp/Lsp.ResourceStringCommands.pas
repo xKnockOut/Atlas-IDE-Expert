@@ -34,7 +34,8 @@ type
     /// <summary>AEdit auf AText angewandt (Zeilen mit #10, #13 bleibt erhalten).</summary>
     class function Applied(const AText: string; const AEdit: TTextEdit): string; static;
     /// <summary>Führt atlas.server.addResourceString [datei, name, wert] über ARead und AWrite aus; EJsonRpcError bei
-    /// fehlenden Argumenten, ungültigem Namen, leerem Wert oder nicht lesbarer Datei.</summary>
+    /// fehlenden Argumenten, ungültigem Namen, leerem Wert, nicht lesbarer Datei oder einer mit Merge-Konflikt.
+    /// </summary>
     class function ExecuteAdd(const ARead: TResourceStringRead; const AWrite: TResourceStringWrite;
       const AArguments: TJSONArray): TJSONValue; static;
   end;
@@ -43,6 +44,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -132,7 +134,7 @@ end;
 class function TResourceStringCommands.ExecuteAdd(const ARead: TResourceStringRead;
   const AWrite: TResourceStringWrite; const AArguments: TJSONArray): TJSONValue;
 var
-  mFileName, mName, mValue, mText: string;
+  mFileName, mName, mValue, mText, mReason: string;
   mEdit: TTextEdit;
 begin
   if (AArguments = nil) or (AArguments.Count < 3) or not (AArguments.Items[0] is TJSONString) or
@@ -153,6 +155,10 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
       cTexts[TResourceStringCommandsText.FileNotReadable].Text + ExtractFileName(mFileName));
+  end;
+  if TConflictGuard.Blocks(mText, mReason) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
   end;
   if AddEdit(mText, mName, mValue, mEdit) then
   begin

@@ -33,6 +33,8 @@ type
     FHost: TSlashHostAdapter;
     /// <summary>Hält FHost am Leben.</summary>
     FHostRef: ISlashHost;
+    /// <summary>Hält den Host mit eigenen Quellen am Leben (ConflictedFileIsNotWritten).</summary>
+    FHostSecond: ISlashHost;
     FDispatcher: TJsonRpcDispatcher;
     /// <summary>Nachrichten an den Editor; gehört dem Transport des Hosts.</summary>
     FOutput: TBytesStream;
@@ -53,6 +55,10 @@ type
     procedure RejectedEditTellsReason;
     [Test]
     procedure SourceEditDoesNotReload;
+    /// <summary>Vorhandene Dateien mit Merge-Konflikt ändert der Host nicht und nennt den Grund; neue entstehen
+    /// dann auch nicht.</summary>
+    [Test]
+    procedure ConflictedFileIsNotWritten;
     [Test]
     procedure MessagesWaitForLoop;
     [Test]
@@ -241,6 +247,7 @@ end;
 procedure TSlashHostClientTests.TearDown;
 begin
   FHost := nil;
+  FHostSecond := nil;
   FHostRef := nil;
   FreeAndNil(FDispatcher);
   FOutput := nil;
@@ -296,6 +303,32 @@ begin
   Assert.Contains(Sent, '"newText":"cNeu"');
   AnswerEdit('{"applied":true}');
   Assert.AreEqual(0, FWorkspaceCalls);
+end;
+
+procedure TSlashHostClientTests.ConflictedFileIsNotWritten;
+var
+  mSources: TSlashHostSources;
+begin
+  mSources := EmptySources(@FWorkspaceCalls);
+  mSources.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'program App;'#10'<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10'end.';
+      Result := AFileName = 'C:\P\App.dpr';
+    end;
+  FHost := TSlashHostAdapter.Create(mSources, TJsonRpcStreamTransport.Create(nil, FOutput, False), TLogger.Create,
+    FDispatcher,
+    function: Boolean
+    begin
+      Result := True;
+    end);
+  FHostSecond := FHost;
+  FHost.WriteFiles(cUnitUri, [TSlashFile.Create('C:\P\Neu.pas', 'unit Neu;', True),
+    TSlashFile.Create('C:\P\App.dpr', 'program App;', False)], 'C:\P\Neu.pas');
+  FHost.EditFile(cUnitUri, 'C:\P\App.dpr', 'program App;', TTextEdit.Create(TTextRange.Create(0, 0, 0, 0), 'x'));
+  Assert.IsFalse(Sent.Contains('workspace/applyEdit'), Sent);
+  Assert.Contains(Sent, 'window/showMessage');
+  Assert.Contains(Sent, 'Merge-Konflikte in App.dpr');
 end;
 
 procedure TSlashHostClientTests.MessagesWaitForLoop;

@@ -178,10 +178,12 @@ const
     ' Delete. If the field has a reference type (string, Variant, dynamic array, interface IName, class of the unit or a common RTL class such as TList, TStringList, TDictionary<K, V>), the rule also repor' +
     'ts unguarded reads: another thread can replace or free the value in between. Locks are TMonitor.Enter/Exit(X) (also on an object from TAtlasSharedLock.New), X.Enter/Leave or Enter/Exit (TCriticalSecti' +
     'on, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead and X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer, TLightweightMREW), X.Lock/Unlock, EnterCriticalSection/LeaveCriticalSection(X) a' +
-    'nd pairs from the lockPairs option (as X.M and as routine M(X)), also if not TryEnter(X) then Exit; the region reaches from the lock to the release in the same statement list or in the finally part of' +
-    ' a following try. Constructors, destructors, class methods, AfterConstruction and BeforeDestruction do not count (no other thread sees the object yet or any more). A private method that the class call' +
-    's only under the same lock counts as guarded. A field with the comment // lock-free: <reason> at its declaration stays silent. Anonymous methods, local routines, locks in base classes and through help' +
-    'er objects are not considered. Medium confidence.",',
+    'nd pairs from the lockPairs option (as X.M and as routine M(X)), also if not TryEnter(X) then Exit and the then branch of if TryEnter(X) then (likewise TryAcquire and TMonitor.Enter(X, Timeout)); the ' +
+    'region reaches from the lock to the release in the same statement list or in the finally part of a following try. Of nested locks all that are held count: the field is guarded if one of them is the on' +
+    'e it is written under elsewhere. Constructors, destructors, class methods, AfterConstruction and BeforeDestruction do not count (no other thread sees the object yet or any more), nor do private and pr' +
+    'otected methods that only they call. A private or protected method that the class calls only under the same lock counts as guarded; calls from constructors and destructors and calls of itself do not c' +
+    'hange that. A field with the comment // lock-free: <reason> at its declaration stays silent. Anonymous methods, local routines, locks in base classes and through helper objects are not considered. Med' +
+    'ium confidence.",',
     '      "bad": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  Sy' +
     'stem.TMonitor.Enter(FLock);\n  try\n    Dec(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Reset;\nbegin\n  FCount := 0;\nend;",',
     '      "good": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  S' +

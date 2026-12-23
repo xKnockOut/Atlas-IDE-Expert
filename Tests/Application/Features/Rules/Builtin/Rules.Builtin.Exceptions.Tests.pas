@@ -95,6 +95,13 @@ type
     procedure SilentCases;
     [Test]
     procedure NoDoubleFindingWithGenericException;
+    /// <summary>Steht die Meldung von exception-rewrapped nicht im Ergebnis (aus, unter der Mindestkonfidenz), meldet
+    /// generic-exception-raised die Stelle selbst.</summary>
+    [Test]
+    procedure GenericExceptionReportsWithoutRewrapped;
+    /// <summary>Unterdrückungen an der Stelle: nur exception-rewrapped, nur generic-exception-raised, beide.</summary>
+    [Test]
+    procedure SuppressionsDecideWhichFindingStays;
     [Test]
     procedure NestedHandlers;
     /// <summary>Nur ein raise in der anonymen Methode selbst läuft später; hinter ihrem end läuft es im Handler.
@@ -128,6 +135,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
+  Rules.Contract,
   Rules.Builtin.Exceptions,
   Rules.Builtin.Exceptions.ReraiseOutsideHandler,
   Rules.Builtin.Exceptions.InheritedConstructorAfterTry,
@@ -759,20 +767,70 @@ begin
   Assert.AreEqual(0, Integer(Length(Rewrapped(InRoutine('  raise EImport.Create(E.Message);')))));
 end;
 
+/// <summary>Befunde von generic-exception-raised und exception-rewrapped aus einem gemeinsamen Lauf.</summary>
+function BothRules(const ASource, AConfig: string): TArray<TRuleFinding>;
+var
+  mRules: TArray<IRule>;
+begin
+  SetLength(mRules, 2);
+  mRules[0] := TGenericExceptionRaisedRule.Create;
+  mRules[1] := TExceptionRewrappedRule.Create;
+  Result := TRuleAssert.FindingsOfAll(mRules, ASource, AConfig);
+end;
+
 procedure TExceptionRewrappedTests.NoDoubleFindingWithGenericException;
 var
   mSource: string;
   mFindings: TArray<TRuleFinding>;
 begin
   mSource := Handler('    on E: EFOpenError do'#10'      raise Exception.Create(''Konfiguration: '' + E.Message);'#10);
-  TRuleAssert.Silent(TGenericExceptionRaisedRule.Create, mSource);
-  mFindings := Rewrapped(mSource);
+  mFindings := BothRules(mSource, cRewrappedOn);
   Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('exception-rewrapped', mFindings[0].RuleId);
   Assert.IsTrue(mFindings[0].Message.EndsWith(
     ' Die neue Klasse Exception ist außerdem zu allgemein (generic-exception-raised).'));
   // Ohne Umpacken bleibt es bei generic-exception-raised.
   TRuleAssert.Reports(TGenericExceptionRaisedRule.Create,
     Handler('    on E: EFOpenError do'#10'      raise Exception.Create(''Konfiguration'');'#10));
+end;
+
+procedure TExceptionRewrappedTests.GenericExceptionReportsWithoutRewrapped;
+const
+  cConfigs: array[0..1] of string = ('{"rules": {"exception-rewrapped": "off"}}', '{"minConfidence": "high"}');
+var
+  mConfig: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  for mConfig in cConfigs do
+  begin
+    mFindings := BothRules(Handler('    on E: EFOpenError do'#10 +
+      '      raise Exception.Create(''Konfiguration: '' + E.Message);'#10), mConfig);
+    Assert.AreEqual(1, Integer(Length(mFindings)), mConfig);
+    Assert.AreEqual('generic-exception-raised', mFindings[0].RuleId, mConfig);
+  end;
+end;
+
+procedure TExceptionRewrappedTests.SuppressionsDecideWhichFindingStays;
+const
+  cIgnored: array[0..2] of string = ('exception-rewrapped', 'generic-exception-raised',
+    'exception-rewrapped, generic-exception-raised');
+  cLeft: array[0..2] of string = ('generic-exception-raised', 'exception-rewrapped', '');
+var
+  mIndex: Integer;
+  mFinding: TRuleFinding;
+  mIds: string;
+begin
+  for mIndex := Low(cIgnored) to High(cIgnored) do
+  begin
+    mIds := '';
+    for mFinding in BothRules(Handler('    on E: EFOpenError do'#10 +
+      '      raise Exception.Create(''Konfiguration: '' + E.Message); // lsp-ignore: ' + cIgnored[mIndex] + #10),
+      cRewrappedOn) do
+    begin
+      mIds := Trim(mIds + ' ' + mFinding.RuleId);
+    end;
+    Assert.AreEqual(cLeft[mIndex], mIds, cIgnored[mIndex]);
+  end;
 end;
 
 procedure TExceptionRewrappedTests.NestedHandlers;

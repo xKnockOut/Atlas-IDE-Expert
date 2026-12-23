@@ -8,7 +8,8 @@ interface
 
 uses
   System.SysUtils,
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Tests.Scip;
 
 type
   [TestFixture]
@@ -27,6 +28,11 @@ type
     /// <summary>Projekt Src\App\App.dproj mit Units daneben und den Ordnern Src\Common und Fremd auf seinem Suchpfad.
     /// </summary>
     procedure WriteProject;
+    /// <summary>Schreibt AText (Zeilen mit #10) als AName unter FFolder, Ordner mit /.</summary>
+    procedure WriteFolderSource(const AName, AText: string);
+    /// <summary>Exportiert ATarget unter FFolder mit einem und mit vier Threads, prüft gleiche Bytes und liest die
+    /// Datei; gehört dem Aufrufer.</summary>
+    function ExportOf(const ATarget: string): TScipTestFile;
   public
     [Setup]
     procedure Setup;
@@ -52,6 +58,24 @@ type
     /// <summary>Zieldatei in einem Ordner, der sich nicht anlegen lässt: Exit-Code 3.</summary>
     [Test]
     procedure FailsWithoutWritableFile;
+    /// <summary>Projekt als Ziel mit einer Unit über ..\: Sie bekommt kein Dokument mit absolutem Pfad, ihre Symbole
+    /// sind extern.</summary>
+    [Test]
+    procedure UnitOutsideTheFolderIsExternal;
+    /// <summary>Ordner mit einem Projekt und Units, die in keinem stehen: Ihre Verweise untereinander und auf das
+    /// Projekt lösen auf, auch Beziehungen; eine Unit daneben, die wie eine des Projekts heißt, verdeckt diese nicht.</summary>
+    [Test]
+    procedure UnitsWithoutProjectReferToEachOther;
+    /// <summary>Eine Unit ohne Projekt heißt wie eine auf dem Suchpfad des Projekts: Das Projekt verweist auf die
+    /// des Suchpfads (extern), die Units daneben auf ihre.</summary>
+    [Test]
+    procedure SearchPathUnitStaysWithItsProject;
+    /// <summary>Ordner mit zwei Programmen, deren Unit Main gleich heißt: je Unit eigene Symbolnamen, und jedes
+    /// Programm verweist auf seine, mit und ohne Projektgruppe.</summary>
+    [Test]
+    [TestCase('Ordner', 'False')]
+    [TestCase('Projektgruppe', 'True')]
+    procedure SameNamedUnitsStaySeparate(AWithGroup: Boolean);
   end;
 
 implementation
@@ -243,6 +267,189 @@ procedure TLinterExportScipTests.FailsWithoutWritableFile;
 begin
   // Eine Datei als Ordner der Zieldatei: lässt sich nicht anlegen.
   Assert.AreEqual(3, Run(TPath.Combine(TPath.Combine(FFolder, 'Src' + PathDelim + 'Haupt.pas'), 'x.scip')));
+end;
+
+/// <summary>Projektdatei mit dem Hauptquelltext AMain und den Units AUnits.</summary>
+function ProjectText(const AMain: string; const AUnits: array of string): string;
+var
+  mUnit: string;
+begin
+  Result := '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup><MainSource>' + AMain +
+    '</MainSource></PropertyGroup><ItemGroup><DelphiCompile Include="$(MainSource)"><MainSource>MainSource' +
+    '</MainSource></DelphiCompile>';
+  for mUnit in AUnits do
+  begin
+    Result := Result + '<DCCReference Include="' + mUnit + '"/>';
+  end;
+  Result := Result + '</ItemGroup></Project>'#13#10;
+end;
+
+procedure TLinterExportScipTests.WriteFolderSource(const AName, AText: string);
+var
+  mFile: string;
+begin
+  mFile := TPath.Combine(FFolder, AName.Replace('/', PathDelim));
+  ForceDirectories(ExtractFileDir(mFile));
+  TFile.WriteAllText(mFile, AText.Replace(#10, #13#10));
+end;
+
+function TLinterExportScipTests.ExportOf(const ATarget: string): TScipTestFile;
+var
+  mOne, mFour: TBytes;
+  mThreads: string;
+begin
+  mOne := nil;
+  for mThreads in TArray<string>.Create('1', '4') do
+  begin
+    TSharedUnitListings.Clear;
+    Assert.AreEqual(0, TLinterShell.ExportScip(TCommandLineOptions.Parse(['--export-scip', FOutput, '--check',
+      TPath.Combine(FFolder, ATarget.Replace('/', PathDelim)), '--threads', mThreads, '--index-cache',
+      TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache')])));
+    mFour := TFile.ReadAllBytes(FOutput);
+    if mOne = nil then
+    begin
+      mOne := mFour;
+    end;
+  end;
+  Assert.AreEqual<Integer>(Length(mOne), Length(mFour));
+  Assert.IsTrue(CompareMem(@mOne[0], @mFour[0], Length(mOne)), 'andere Bytes mit vier Threads');
+  Result := TScipTestFile.Create(FOutput);
+end;
+
+procedure TLinterExportScipTests.UnitOutsideTheFolderIsExternal;
+var
+  mFile: TScipTestFile;
+begin
+  WriteFolderSource('Aussen/App/App.dproj', ProjectText('App.dpr', ['Anfang.pas', '..\Common\Teilen.pas']));
+  WriteFolderSource('Aussen/App/App.dpr', 'program App;'#10'uses'#10'  Anfang in ''Anfang.pas'','#10 +
+    '  Teilen in ''..\Common\Teilen.pas'';'#10'begin'#10'  Lauf;'#10'end.'#10);
+  WriteFolderSource('Aussen/App/Anfang.pas', 'unit Anfang;'#10'interface'#10'uses Teilen;'#10'procedure Lauf;'#10 +
+    'implementation'#10'procedure Lauf;'#10'begin'#10'  Teile;'#10'end;'#10'end.'#10);
+  WriteFolderSource('Aussen/Common/Teilen.pas', 'unit Teilen;'#10'interface'#10'procedure Teile;'#10 +
+    'implementation'#10'procedure Teile;'#10'begin'#10'end;'#10'end.'#10);
+  mFile := ExportOf('Aussen/App/App.dproj');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('Anfang.pas|App.dpr', mFile.Paths);
+    Assert.AreEqual('. . Teilen/Teile().', mFile.SymbolAt('Anfang.pas', 7, 2));
+    Assert.AreEqual('. . Teilen/|. . Teilen/Teile().', mFile.Externals);
+  finally
+    mFile.Free;
+  end;
+  // Der gemeinsame Oberordner als Ziel enthält beide.
+  mFile := ExportOf('Aussen');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('App/Anfang.pas|App/App.dpr|Common/Teilen.pas', mFile.Paths);
+    Assert.AreEqual('', mFile.Externals);
+  finally
+    mFile.Free;
+  end;
+end;
+
+procedure TLinterExportScipTests.UnitsWithoutProjectReferToEachOther;
+var
+  mFile: TScipTestFile;
+begin
+  WriteFolderSource('Werk/App.dproj', ProjectText('App.dpr', ['Basis.pas']));
+  WriteFolderSource('Werk/App.dpr', 'program App;'#10'uses'#10'  Basis in ''Basis.pas'';'#10'begin'#10'end.'#10);
+  WriteFolderSource('Werk/Basis.pas', 'unit Basis;'#10'interface'#10'type'#10'  TBasis = class'#10 +
+    '    procedure Geh; virtual;'#10'  end;'#10'implementation'#10'uses Hilfe;'#10'procedure TBasis.Geh;'#10'begin'#10 +
+    'end;'#10'end.'#10);
+  WriteFolderSource('Werk/Tools/Extra.pas', 'unit Extra;'#10'interface'#10'uses Basis;'#10'type'#10 +
+    '  TExtra = class(TBasis)'#10'    procedure Geh; override;'#10'  end;'#10'implementation'#10 +
+    'procedure TExtra.Geh;'#10'begin'#10'  inherited Geh;'#10'end;'#10'end.'#10);
+  WriteFolderSource('Werk/Tools/Noch.pas', 'unit Noch;'#10'interface'#10'uses Extra;'#10'type'#10 +
+    '  TNoch = class(TExtra)'#10'    procedure Geh; override;'#10'  end;'#10'implementation'#10 +
+    'procedure TNoch.Geh;'#10'var'#10'  E: TExtra;'#10'begin'#10'  inherited Geh;'#10'  E.Geh;'#10'end;'#10'end.'#10);
+  WriteFolderSource('Werk/Andere/Basis.pas', 'unit Basis;'#10'interface'#10'type'#10'  TBasis = class'#10'  end;'#10 +
+    'implementation'#10'end.'#10);
+  mFile := ExportOf('Werk');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('Andere/Basis.pas|App.dpr|Basis.pas|Tools/Extra.pas|Tools/Noch.pas', mFile.Paths);
+    Assert.AreEqual('Basis.pas . Basis/', mFile.SymbolAt('App.dpr', 2, 2));
+    Assert.AreEqual('Basis.pas . Basis/TBasis#', mFile.SymbolAt('Tools/Extra.pas', 4, 17));
+    Assert.AreEqual('Basis.pas . Basis/TBasis#Geh().', mFile.SymbolAt('Tools/Extra.pas', 10, 12));
+    Assert.AreEqual('. . Extra/', mFile.SymbolAt('Tools/Noch.pas', 2, 5));
+    Assert.AreEqual('. . Extra/TExtra#', mFile.SymbolAt('Tools/Noch.pas', 4, 16));
+    Assert.AreEqual('. . Extra/TExtra#Geh().', mFile.SymbolAt('Tools/Noch.pas', 12, 12));
+    Assert.AreEqual('. . Extra/TExtra#Geh().', mFile.SymbolAt('Tools/Noch.pas', 13, 4));
+    Assert.AreEqual('. . Extra/TExtra#', mFile.RelationsOf('. . Noch/TNoch#'));
+    Assert.AreEqual('. . Extra/TExtra#Geh().|Basis.pas . Basis/TBasis#Geh().',
+      mFile.RelationsOf('. . Noch/TNoch#Geh().'));
+  finally
+    mFile.Free;
+  end;
+end;
+
+procedure TLinterExportScipTests.SearchPathUnitStaysWithItsProject;
+const
+  cHilfe = 'unit Hilfe;'#10'interface'#10'procedure Hilf;'#10'implementation'#10'procedure Hilf;'#10'begin'#10'end;'#10 +
+    'end.'#10;
+  cUser = 'unit %s;'#10'interface'#10'procedure Tu;'#10'implementation'#10'uses Hilfe;'#10'procedure Tu;'#10'begin'#10 +
+    '  Hilf;'#10'end;'#10'end.'#10;
+var
+  mFile: TScipTestFile;
+begin
+  WriteFolderSource('Pfad/Werk/App.dproj', ProjectText('App.dpr', ['Basis.pas']).Replace('</PropertyGroup>',
+    '<DCC_UnitSearchPath>..\Fremd</DCC_UnitSearchPath></PropertyGroup>'));
+  WriteFolderSource('Pfad/Werk/App.dpr', 'program App;'#10'uses'#10'  Basis in ''Basis.pas'';'#10'begin'#10'end.'#10);
+  WriteFolderSource('Pfad/Werk/Basis.pas', Format(cUser, ['Basis']));
+  WriteFolderSource('Pfad/Werk/Tools/Hilfe.pas', cHilfe);
+  WriteFolderSource('Pfad/Werk/Tools/Extra.pas', Format(cUser, ['Extra']));
+  WriteFolderSource('Pfad/Fremd/Hilfe.pas', cHilfe);
+  mFile := ExportOf('Pfad/Werk');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('App.dpr|Basis.pas|Tools/Extra.pas|Tools/Hilfe.pas', mFile.Paths);
+    Assert.AreEqual('D Tools/Hilfe.pas . Hilfe/Hilf().', mFile.SymbolAt('Tools/Hilfe.pas', 2, 10));
+    Assert.AreEqual('Tools/Hilfe.pas . Hilfe/', mFile.SymbolAt('Tools/Extra.pas', 4, 5));
+    Assert.AreEqual('Tools/Hilfe.pas . Hilfe/Hilf().', mFile.SymbolAt('Tools/Extra.pas', 7, 2));
+    Assert.AreEqual('. . Hilfe/', mFile.SymbolAt('Basis.pas', 4, 5));
+    Assert.AreEqual('. . Hilfe/Hilf().', mFile.SymbolAt('Basis.pas', 7, 2));
+    Assert.AreEqual('. . Hilfe/|. . Hilfe/Hilf().', mFile.Externals);
+  finally
+    mFile.Free;
+  end;
+end;
+
+procedure TLinterExportScipTests.SameNamedUnitsStaySeparate(AWithGroup: Boolean);
+var
+  mName, mPackage: string;
+  mFile: TScipTestFile;
+begin
+  if AWithGroup then
+  begin
+    WriteFolderSource('Zwei/Zwei.groupproj', '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">' +
+      '<ItemGroup><Projects Include="App\App.dproj"/><Projects Include="Two\Two.dproj"/></ItemGroup></Project>'#10);
+  end;
+  for mName in TArray<string>.Create('App', 'Two') do
+  begin
+    WriteFolderSource('Zwei/' + mName + '/' + mName + '.dproj', ProjectText(mName + '.dpr', ['Main.pas']));
+    WriteFolderSource('Zwei/' + mName + '/' + mName + '.dpr', 'program ' + mName + ';'#10'uses'#10 +
+      '  Main in ''Main.pas'';'#10'begin'#10'  Run;'#10'  Main.Run;'#10'end.'#10);
+    WriteFolderSource('Zwei/' + mName + '/Main.pas', 'unit Main;'#10'interface'#10'procedure Run;'#10 +
+      'implementation'#10'procedure Run;'#10'begin'#10'end;'#10'end.'#10);
+  end;
+  mFile := ExportOf('Zwei');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('App/App.dpr|App/Main.pas|Two/Main.pas|Two/Two.dpr', mFile.Paths);
+    for mName in TArray<string>.Create('App', 'Two') do
+    begin
+      mPackage := mName + '/Main.pas . ';
+      Assert.AreEqual('D ' + mPackage + 'Main/', mFile.SymbolAt(mName + '/Main.pas', 0, 5));
+      Assert.AreEqual('D ' + mPackage + 'Main/Run().', mFile.SymbolAt(mName + '/Main.pas', 2, 10));
+      Assert.AreEqual('D . . ' + mName + '/', mFile.SymbolAt(mName + '/' + mName + '.dpr', 0, 8), 'eindeutig');
+      Assert.AreEqual(mPackage + 'Main/', mFile.SymbolAt(mName + '/' + mName + '.dpr', 2, 2));
+      Assert.AreEqual(mPackage + 'Main/Run().', mFile.SymbolAt(mName + '/' + mName + '.dpr', 4, 2));
+      Assert.AreEqual(mPackage + 'Main/', mFile.SymbolAt(mName + '/' + mName + '.dpr', 5, 2));
+      Assert.AreEqual(mPackage + 'Main/Run().', mFile.SymbolAt(mName + '/' + mName + '.dpr', 5, 7));
+    end;
+  finally
+    mFile.Free;
+  end;
 end;
 
 initialization

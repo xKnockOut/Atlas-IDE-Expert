@@ -68,6 +68,10 @@ type
     procedure ActiveChanged;
     /// <summary>Kommentar aus „Atlas-Issue“ an ATarget möglich (issues.preview, issues.syncState, Anbieter)?</summary>
     function CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Tracker für Issue-Kennungen im Text (#2645): der des aktuellen Projekts (auch aus der .atlas),
+    /// dann Tracker-Projekte und Verbindungen aus den Einstellungen. Leer, solange „Meine Issues“ nicht
+    /// läuft.</summary>
+    function LinkTargets: TArray<TAtlasTrackerTarget>;
     /// <summary>Token eingetragen oder entfernt: Rechte, Sterne und Gruppen, die mit dem alten gelesen wurden, gelten
     /// nicht mehr.</summary>
     procedure AccessChanged;
@@ -396,6 +400,11 @@ begin
   begin
     FSet.Board.UpdateActive;
   end;
+end;
+
+function TAtlasIdeIssuesServices.LinkTargets: TArray<TAtlasTrackerTarget>;
+begin
+  Result := TAtlasIssuesLink.Create(FContext, @FSet).LinkTargets;
 end;
 
 function TAtlasIdeIssuesServices.CanComment(const ATarget: TAtlasTrackerTarget): Boolean;

@@ -493,9 +493,9 @@ begin
   end
   else if Result = TAtlasVcsOutcome.Ok then
   begin
-    // Der Name allein ist mehrdeutig, sobald ihn zwei Remotes haben.
+    // Der Name allein ist mehrdeutig, sobald ihn zwei Remotes haben. Auschecken kann lange dauern.
     Result := mBranching.RunStep(TAtlasVcsBranchStep.Make(['checkout', '--quiet', '--track', '-b', ABranch.LocalName,
-      TAtlasVcsBranchCleanup.RefOf(ABranch), '--'], False, False));
+      TAtlasVcsBranchCleanup.RefOf(ABranch), '--'], False, False, True));
   end;
 end;
 

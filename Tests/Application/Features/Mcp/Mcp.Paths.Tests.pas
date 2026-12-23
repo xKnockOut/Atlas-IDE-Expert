@@ -33,6 +33,13 @@ type
     /// auf.</summary>
     [Test]
     procedure ResolveNeverTouchesForeignNetworkPaths;
+    /// <summary>Führt der Arbeitsordner im Netz über eine Verknüpfung, gelten seine Pfade wie geöffnet und wie
+    /// aufgelöst.</summary>
+    [Test]
+    procedure LinkedNetworkRootKeepsItsPaths;
+    /// <summary>Der Vorsatz \\?\ für lange Pfade ändert nicht, wo eine Datei liegt.</summary>
+    [Test]
+    procedure LongPathPrefixIsIgnored;
   end;
 
 implementation
@@ -230,6 +237,46 @@ begin
       '//./UNC/fremd.example/Freigabe/x.pas']);
     Assert.IsFalse(mOpened.Contains('fremd.example'), mOpened);
     Assert.IsTrue(mGuard.Resolve('//eigen.example/Lib/x.pas').Contains('eigen.example'), 'erlaubter Netzwerkpfad');
+  finally
+    mGuard.Free;
+  end;
+end;
+
+procedure TMcpPathGuardTests.LinkedNetworkRootKeepsItsPaths;
+var
+  mGuard: TMcpPathGuard;
+begin
+  mGuard := TMcpPathGuard.Create('//srv.example/aktuell/App', nil,
+    function(APath: string): string
+    begin
+      Result := APath.Replace('aktuell', 'v7');
+    end);
+  try
+    Assert.IsTrue(mGuard.Resolve('//srv.example/aktuell/App/x.pas').Contains('v7'), 'wie geöffnet');
+    Assert.IsTrue(mGuard.Resolve('//srv.example/v7/App/x.pas').Contains('v7'), 'aufgelöst');
+    Assert.IsTrue(mGuard.Allows('//srv.example/aktuell/App/x.pas', nil));
+    RejectsAll(mGuard, ['//srv.example/anderes/x.pas']);
+  finally
+    mGuard.Free;
+  end;
+end;
+
+procedure TMcpPathGuardTests.LongPathPrefixIsIgnored;
+var
+  mGuard: TMcpPathGuard;
+begin
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'),
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create('//eigen.example/Lib');
+    end);
+  try
+    Assert.IsTrue(mGuard.Resolve('//?/UNC/eigen.example/Lib/x.pas').Contains('eigen.example'));
+    Assert.IsTrue(mGuard.Allows('//?/UNC/eigen.example/Lib/x.pas', nil));
+{$IFDEF MSWINDOWS}
+    Assert.AreEqual('C:\Projekte\App\x.pas', mGuard.Resolve('\\?\C:\Projekte\App\x.pas'));
+    Assert.IsTrue(mGuard.Allows('\\?\C:\Projekte\App\x.pas', nil));
+{$ENDIF}
   finally
     mGuard.Free;
   end;

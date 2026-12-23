@@ -27,6 +27,19 @@ type
     /// <summary>Ein Fehler der Liste kommt durch; ohne Anmeldenamen gibt es die Liste trotzdem.</summary>
     [Test]
     procedure ErrorsOfListAndLogin;
+    /// <summary>Mehr Suchen als eine Seite: Eigene von der zweiten Seite stehen vorn, doppelte zählen einmal.
+    /// </summary>
+    [Test]
+    procedure LaterPagesAreRead;
+    /// <summary>Scheitert eine Folgeseite, gibt es keine halbe Liste.</summary>
+    [Test]
+    procedure FailedLaterPageFails;
+    /// <summary>Alle Seiten zusammen haben die Zeitgrenze einer Anfrage.</summary>
+    [Test]
+    procedure PagesShareTheTime;
+    /// <summary>Nach der fünften Seite ist Schluss.</summary>
+    [Test]
+    procedure PagesAreLimited;
     /// <summary>Der Anbieter YouTrack bietet die Suchen an, GitHub nicht.</summary>
     [Test]
     procedure OnlyYouTrackOffersThem;
@@ -49,6 +62,10 @@ uses
 const
   /// <summary>Server der Tests.</summary>
   cServer = 'https://tracker.example';
+  /// <summary>So lange braucht eine langsame Antwort.</summary>
+  cSlowMs = 200;
+  /// <summary>Eine fremde Suche; „%d“ wird zur Nummer.</summary>
+  cShared = '{"id":"20-%d","name":"Fremd %d","query":"x","owner":{"login":"anna"}}';
   /// <summary>Suchen in der Reihenfolge des Servers.</summary>
   cQueries = '[{"id":"10-3","name":"Team","query":"for: team","owner":{"login":"anna"}},' +
     '{"id":"10-2","name":"zuletzt","query":"sort by: updated","owner":{"login":"Marco"}},' +
@@ -59,6 +76,12 @@ const
 function CallOf(const APages: IAtlasCiTransport): TAtlasTrackerCall;
 begin
   Result := TTrackerPages.CallOf(APages, 'youtrack', cServer, 'ATL');
+end;
+
+/// <summary>Adresse der Seite ab der Suche ASkip.</summary>
+function PageUrl(ASkip: Integer): string;
+begin
+  Result := TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target) + '&$skip=' + IntToStr(ASkip);
 end;
 
 /// <summary>Suchen als „Name(m)“ bzw. „Name(g)“ für eigene und geteilte, mit Semikolon.</summary>
@@ -129,6 +152,90 @@ begin
   Assert.AreEqual(4, Integer(Length(mQueries)));
   Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(CallOf(nil), mQueries, mError));
   Assert.AreEqual(Ord(TAtlasCiFetchError.NotConfigured), Ord(mError));
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.LaterPagesAreRead;
+var
+  mPages: TTrackerPages;
+  mTransport: IAtlasCiTransport;
+  mQueries: TArray<TAtlasSavedQuery>;
+  mError: TAtlasCiFetchError;
+begin
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), TTrackerPages.Items(cShared, 1, 100));
+  mPages.Answer(PageUrl(100), '[{"id":"20-100","name":"Fremd 100","query":"x"},' +
+    '{"id":"10-1","name":"Meine","query":"for: me","owner":{"login":"marco"}}]');
+  mPages.Answer(TAtlasYouTrackApi.MeUrl(CallOf(nil).Target), '{"login":"marco"}');
+  Assert.IsTrue(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(101, Integer(Length(mQueries)));
+  Assert.AreEqual('Meine', mQueries[0].Name);
+  Assert.IsTrue(mQueries[0].Mine);
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.FailedLaterPageFails;
+var
+  mPages: TTrackerPages;
+  mTransport: IAtlasCiTransport;
+  mQueries: TArray<TAtlasSavedQuery>;
+  mError: TAtlasCiFetchError;
+begin
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), TTrackerPages.Items(cShared, 1, 100));
+  mPages.Reject(PageUrl(100), TAtlasHttpStatus.cUnauthorized);
+  Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Unauthorized), Ord(mError));
+  Assert.AreEqual(0, Integer(Length(mQueries)));
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), TTrackerPages.Items(cShared, 1, 100));
+  mPages.Answer(PageUrl(100), '<html>');
+  Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mError));
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.PagesShareTheTime;
+var
+  mPages: TTrackerPages;
+  mTransport: IAtlasCiTransport;
+  mCall: TAtlasTrackerCall;
+  mQueries: TArray<TAtlasSavedQuery>;
+  mError: TAtlasCiFetchError;
+begin
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), TTrackerPages.Items(cShared, 1, 100));
+  mPages.Answer(PageUrl(100), '[]');
+  mPages.OnGet :=
+    procedure
+    begin
+      Sleep(cSlowMs);
+    end;
+  mCall := CallOf(mTransport);
+  mCall.TimeoutMs := cSlowMs div 2;
+  Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(mCall, mQueries, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Timeout), Ord(mError));
+  Assert.AreEqual(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), mPages.Calls, 'keine Anfrage ohne Zeit');
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.PagesAreLimited;
+var
+  mPages: TTrackerPages;
+  mTransport: IAtlasCiTransport;
+  mQueries: TArray<TAtlasSavedQuery>;
+  mError: TAtlasCiFetchError;
+  mPage: Integer;
+begin
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), TTrackerPages.Items(cShared, 1, 100));
+  for mPage := 1 to 5 do
+  begin
+    mPages.Answer(PageUrl(mPage * 100), TTrackerPages.Items(cShared, mPage * 100 + 1, 100));
+  end;
+  Assert.IsTrue(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(500, Integer(Length(mQueries)));
 end;
 
 procedure TAtlasYouTrackSavedQueriesTests.OnlyYouTrackOffersThem;

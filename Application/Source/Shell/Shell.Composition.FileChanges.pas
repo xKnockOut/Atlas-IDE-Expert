@@ -203,7 +203,7 @@ var
   mUpdated: Integer;
   mNames: TArray<string>;
 begin
-  // Jeder Ordner aktualisiert die Units, die sein Aufbau kennt.
+  // Alle Ordner: Jeder liest nur die Units seines Projekts neu, mit dessen Defines (TIndexBuilder.ApplyChanges).
   mUpdated := 0;
   for mWorkspace in FServices.Workspaces.Items.ToArray do
   begin

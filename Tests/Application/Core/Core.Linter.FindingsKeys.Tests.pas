@@ -77,6 +77,10 @@ type
     /// <summary>Dasselbe für eine Include-Datei, die neuer ist als die Fassung, mit der der Index entstand.</summary>
     [Test]
     procedure IncludeNewerThanIndexHasOwnKeys;
+    /// <summary>Nach einem Checkout hat die Include-Datei einen neuen Zeitstempel und denselben Inhalt; liest der Index
+    /// sie neu ein, gelten die alten Schlüssel weiter.</summary>
+    [Test]
+    procedure SameIncludeWithNewTimeKeepsKeys;
     [Test]
     procedure FileOutsideIndexFollowsProject;
     [Test]
@@ -194,21 +198,35 @@ end;
 function TLinterFindingsKeysTests.NewKeys: TLinterFindingsKeys;
 var
   mTexts, mStamps: TDictionary<string, string>;
+  mFiles: TLinterFileStates;
 begin
   mTexts := FTexts;
   mStamps := FStamps;
-  Result := TLinterFindingsKeys.Create(FUnits, nil,
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := mTexts.TryGetValue(AFileName, AText);
-    end,
+  mFiles.Stamp :=
     function(const AFileName: string): string
     begin
       if not mStamps.TryGetValue(AFileName, Result) then
       begin
         Result := '';
       end;
-    end);
+    end;
+  // Der Index vergleicht Zeitstempel; hier ist es dieselbe Zahl.
+  mFiles.IndexStamp :=
+    function(const AFileName: string): Int64
+    var
+      mStamp: string;
+    begin
+      Result := -1;
+      if mStamps.TryGetValue(AFileName, mStamp) then
+      begin
+        Result := StrToInt64(mStamp);
+      end;
+    end;
+  Result := TLinterFindingsKeys.Create(FUnits, nil,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := mTexts.TryGetValue(AFileName, AText);
+    end, mFiles);
 end;
 
 function TLinterFindingsKeysTests.AllKeys: TDictionary<string, string>;
@@ -409,6 +427,50 @@ begin
   mStale := AllKeys;
   FUnits[0].IncludeStamps := [2];
   Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mStale));
+end;
+
+procedure TLinterFindingsKeysTests.SameIncludeWithNewTimeKeepsKeys;
+var
+  mBefore, mAfter: string;
+  mTime: Int64;
+
+  function KeyAt(AIndexTime: Int64): string;
+  var
+    mFiles: TLinterFileStates;
+    mKeys: TLinterFindingsKeys;
+  begin
+    FUnits[0].IncludeStamps := [AIndexTime];
+    mFiles.Stamp :=
+      function(const AFileName: string): string
+      begin
+        Result := 'Inhalt';
+      end;
+    mFiles.IndexStamp :=
+      function(const AFileName: string): Int64
+      begin
+        Result := mTime;
+      end;
+    mKeys := TLinterFindingsKeys.Create(FUnits, nil,
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        AText := '';
+        Result := False;
+      end, mFiles);
+    try
+      Result := mKeys.ProjectKey + mKeys.UnitKey(FileOf('Basis'), '');
+    finally
+      mKeys.Free;
+    end;
+  end;
+
+begin
+  FUnits[0].Includes := ['/projekt/Basis.inc'];
+  mTime := 100;
+  mBefore := KeyAt(100);
+  mTime := 200;
+  Assert.AreNotEqual(mBefore, KeyAt(100), 'der Index kennt noch die alte Fassung');
+  mAfter := KeyAt(200);
+  Assert.AreEqual(mBefore, mAfter);
 end;
 
 procedure TLinterFindingsKeysTests.FileOutsideIndexFollowsProject;

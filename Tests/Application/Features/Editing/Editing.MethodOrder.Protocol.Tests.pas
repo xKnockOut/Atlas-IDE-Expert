@@ -29,6 +29,10 @@ type
     procedure OffGivesNothing;
     [Test]
     procedure UnknownDocumentGivesError;
+    /// <summary>Mit Merge-Konflikt lehnt „Methoden ordnen“ ab; das Einordnen neuer Methoden beim Vervollständigen
+    /// bleibt nur aus.</summary>
+    [Test]
+    procedure WaitsForMergeConflict;
   end;
 
 implementation
@@ -167,6 +171,26 @@ begin
       EJsonRpcError);
   finally
     mArguments.Free;
+  end;
+end;
+
+procedure TMethodOrderProtocolTests.WaitsForMergeConflict;
+var
+  mReply: TJSONObject;
+  mText: string;
+begin
+  mText := cKopf + cRumpfB + '<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10 + cRumpfA + cEnde;
+  Assert.WillRaise(
+    procedure
+    begin
+      Run(mText, '').Free;
+    end,
+    EJsonRpcError);
+  mReply := Run(mText, '{"scope": "new", "before": ""}');
+  try
+    Assert.AreEqual(0, (mReply.GetValue('edits') as TJSONArray).Count);
+  finally
+    mReply.Free;
   end;
 end;
 

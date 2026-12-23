@@ -11,7 +11,8 @@
 ///   Methoden.
 /// - Vorwärtssuche über den Index: Die Regel folgt Aufrufen über Unit-Grenzen bis maxDepth Aufrufebenen, nur wo der
 ///   Index genau ein Ziel kennt (Interface oder virtuelle Methode mit genau einem Rumpf, sonst still).
-/// - Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der ganzen Kette.
+/// - Gemeldet wird jede Aufrufstelle im Einstiegspunkt, die einen Aufruf aus modalCalls erreicht, mit ihrer kürzesten
+///   Kette; auch wenn mehrere Stellen über dieselbe Routine dorthin kommen.
 /// - Still: Aufrufe innerhalb des Aufrufs einer Routine aus deferrers (TAtlasMainThread.Queue, TThread.Queue …; dort
 ///   übergebene anonyme Methoden und Methodenzeiger laufen nach dem Ereignis) und Routinen, die einem Ereignis (On…)
 ///   oder Timer zugewiesen werden.
@@ -154,14 +155,26 @@ type
   TModalStep = record
     /// <summary>Die Routine.</summary>
     Item: THierarchyItem;
-    /// <summary>Glied der Kette: Name, bei einem Wechsel der Unit mit der Unit in Klammern.</summary>
-    Link: string;
-    /// <summary>Schritt, der diese Routine aufruft; -1 beim Einstiegspunkt.</summary>
-    Parent: Integer;
-    /// <summary>Aufrufebene ab dem Einstiegspunkt (0).</summary>
+    /// <summary>Kleinste Aufrufebene ab dem Einstiegspunkt (0).</summary>
     Level: Integer;
-    /// <summary>Aufruf im Einstiegspunkt, über den die Suche hierher kam (beim Einstiegspunkt selbst leer).</summary>
-    Site: TTextRange;
+    /// <summary>Erster Aufruf aus modalCalls im Rumpf; '' ohne.</summary>
+    Modal: string;
+    /// <summary>Aufgerufene Routinen (Schritte) in der Reihenfolge des Rumpfs.</summary>
+    Callees: TArray<Integer>;
+    /// <summary>Aufrufe bis zur nächsten Routine mit Modal; -1, solange keine erreicht ist.</summary>
+    Distance: Integer;
+    /// <summary>Nächster Schritt auf der kürzesten Kette (bei Distance über 0).</summary>
+    Next: Integer;
+  end;
+
+  /// <summary>Ein Aufruf im Rumpf des Einstiegspunkts.</summary>
+  TModalSite = record
+    /// <summary>Name des aufgerufenen Ziels.</summary>
+    Range: TTextRange;
+    /// <summary>Glied für die Kette, wenn die Stelle selbst einen Aufruf aus modalCalls enthält; sonst ''.</summary>
+    Modal: string;
+    /// <summary>Aufgerufener Schritt, wenn Modal leer ist.</summary>
+    Target: Integer;
   end;
 
   /// <summary>Ein Lauf der Regel über eine Unit.</summary>
@@ -176,9 +189,13 @@ type
     // Bäume fremder Dateien (gehören dem Lauf) und ihre Texte.
     FTrees: TObjectDictionary<string, TSyntaxTree>;
     FTexts: TDictionary<string, string>;
+    /// <summary>Einstiegspunkt der laufenden Suche.</summary>
+    FEntry: TSyntaxNode;
     FSteps: TList<TModalStep>;
-    FSeen: TDictionary<string, Boolean>;
-    FReported: TDictionary<string, Boolean>;
+    /// <summary>Schritt je Routine (KeyOf): Jede wird nur einmal durchgegangen.</summary>
+    FSeen: TDictionary<string, Integer>;
+    /// <summary>Aufrufstellen im Einstiegspunkt, in der Reihenfolge des Quelltexts.</summary>
+    FSites: TList<TModalSite>;
     /// <summary>Setzt die Klasse AClass oder ein Vorfahr ein Interface um, das APattern trifft?</summary>
     function Implements(const AClass, APattern: string): Boolean;
     /// <summary>Ist AMethod in der Klasse AType public oder published deklariert?</summary>
@@ -197,14 +214,19 @@ type
     function KeyOf(const AItem: THierarchyItem): string;
     /// <summary>Glied der Kette für AItem, mit der Unit, wenn sie von der des Schritts AParent abweicht.</summary>
     function LinkOf(const AItem: THierarchyItem; AParent: Integer): string;
-    /// <summary>Meldet den Aufruf ARange aus modalCalls im Schritt AStep am Aufruf im Einstiegspunkt.</summary>
-    procedure ReportModal(AStep: Integer; const ARange: TTextRange; const ADisplay: string);
-    /// <summary>Nimmt die Routine AResolved, die AStep an ARange aufruft, als Schritt auf.</summary>
+    /// <summary>Merkt den Aufruf ARange aus modalCalls im Schritt AStep.</summary>
+    procedure NoteModal(AStep: Integer; const ARange: TTextRange; const ADisplay: string);
+    /// <summary>Merkt den Aufruf von AResolved im Schritt AStep an ARange; eine neue Routine wird ein Schritt.</summary>
     procedure AddCallee(AStep: Integer; const ARange: TTextRange; const AResolved: TResolvedSymbol);
     /// <summary>Geht den Rumpf ABody des Schritts AStep durch.</summary>
     procedure Visit(AStep: Integer; ABody: TSyntaxNode; ATree: TSyntaxTree; const AText: string);
     /// <summary>Sucht den Rumpf des Schritts AStep und geht ihn durch.</summary>
     procedure VisitStep(AStep: Integer);
+    /// <summary>Setzt Distance und Next aller Schritte.</summary>
+    procedure MeasureDistances;
+    /// <summary>Meldet die Stelle ASite, wenn sie innerhalb von maxDepth einen Aufruf aus modalCalls erreicht.
+    /// </summary>
+    procedure ReportSite(const ASite: TModalSite);
     /// <summary>Breitensuche ab dem Einstiegspunkt ARoutine.</summary>
     procedure Search(ARoutine: TSyntaxNode);
   public
@@ -231,13 +253,13 @@ begin
   FTrees := TObjectDictionary<string, TSyntaxTree>.Create([doOwnsValues]);
   FTexts := TDictionary<string, string>.Create;
   FSteps := TList<TModalStep>.Create;
-  FSeen := TDictionary<string, Boolean>.Create;
-  FReported := TDictionary<string, Boolean>.Create;
+  FSeen := TDictionary<string, Integer>.Create;
+  FSites := TList<TModalSite>.Create;
 end;
 
 destructor TModalScan.Destroy;
 begin
-  FReported.Free;
+  FSites.Free;
   FSeen.Free;
   FSteps.Free;
   FTexts.Free;
@@ -469,57 +491,63 @@ begin
   end;
 end;
 
-// Meldet den Aufruf ARange aus modalCalls im Schritt AStep am Aufruf im Einstiegspunkt, einmal je Aufrufstelle dort.
-procedure TModalScan.ReportModal(AStep: Integer; const ARange: TTextRange; const ADisplay: string);
+procedure TModalScan.NoteModal(AStep: Integer; const ARange: TTextRange; const ADisplay: string);
 var
-  mSite: TTextRange;
-  mKey, mChain: string;
-  mAt: Integer;
-begin
-  mSite := FSteps[AStep].Site;
-  if AStep = 0 then
-  begin
-    mSite := ARange;
-  end;
-  mKey := IntToStr(mSite.StartPos.Line) + ':' + IntToStr(mSite.StartPos.Character);
-  if FReported.ContainsKey(mKey) then
-  begin
-    Exit;
-  end;
-  FReported.Add(mKey, True);
-  mChain := ADisplay;
-  mAt := AStep;
-  while mAt >= 0 do
-  begin
-    mChain := FSteps[mAt].Link + cArrow + mChain;
-    mAt := FSteps[mAt].Parent;
-  end;
-  FReport.Add(mSite, cTexts[TModalCallbackText.Found].Fmt([mChain]), TRuleConfidence.Medium);
-end;
-
-// Nimmt die aufgerufene Routine als weiteren Schritt auf, wenn sie neu ist und die Tiefe es erlaubt.
-procedure TModalScan.AddCallee(AStep: Integer; const ARange: TTextRange; const AResolved: TResolvedSymbol);
-var
+  mSite: TModalSite;
   mStep: TModalStep;
 begin
-  if (FSteps[AStep].Level >= FMaxDepth) or (FSteps.Count >= cMaxVisits) or not TargetOf(AResolved, mStep.Item) or
-    FSeen.ContainsKey(KeyOf(mStep.Item)) then
+  if AStep = 0 then
+  begin
+    mSite := Default(TModalSite);
+    mSite.Range := ARange;
+    mSite.Modal := ADisplay;
+    FSites.Add(mSite);
+    Exit;
+  end;
+  mStep := FSteps[AStep];
+  if mStep.Modal = '' then
+  begin
+    mStep.Modal := ADisplay;
+    FSteps[AStep] := mStep;
+  end;
+end;
+
+// Auch der Aufruf einer schon besuchten Routine zählt: Jede Stelle im Einstiegspunkt bekommt ihren eigenen Befund.
+procedure TModalScan.AddCallee(AStep: Integer; const ARange: TTextRange; const AResolved: TResolvedSymbol);
+var
+  mNew, mCaller: TModalStep;
+  mSite: TModalSite;
+  mAt: Integer;
+begin
+  mNew := Default(TModalStep);
+  if (FSteps[AStep].Level >= FMaxDepth) or not TargetOf(AResolved, mNew.Item) then
   begin
     Exit;
   end;
-  FSeen.Add(KeyOf(mStep.Item), True);
-  mStep.Link := LinkOf(mStep.Item, AStep);
-  mStep.Parent := AStep;
-  mStep.Level := FSteps[AStep].Level + 1;
-  mStep.Site := FSteps[AStep].Site;
+  if not FSeen.TryGetValue(KeyOf(mNew.Item), mAt) then
+  begin
+    if FSteps.Count >= cMaxVisits then
+    begin
+      Exit;
+    end;
+    mNew.Level := FSteps[AStep].Level + 1;
+    mAt := FSteps.Add(mNew);
+    FSeen.Add(KeyOf(mNew.Item), mAt);
+  end;
   if AStep = 0 then
   begin
-    mStep.Site := ARange;
+    mSite := Default(TModalSite);
+    mSite.Range := ARange;
+    mSite.Target := mAt;
+    FSites.Add(mSite);
+    Exit;
   end;
-  FSteps.Add(mStep);
+  mCaller := FSteps[AStep];
+  mCaller.Callees := mCaller.Callees + [mAt];
+  FSteps[AStep] := mCaller;
 end;
 
-// Geht die Bezeichner im Rumpf ABody durch: Aufrufe aus modalCalls melden, andere Routinen als Schritte aufnehmen.
+// Geht die Bezeichner im Rumpf ABody durch: Aufrufe aus modalCalls merken, andere Routinen als Schritte aufnehmen.
 procedure TModalScan.Visit(AStep: Integer; ABody: TSyntaxNode; ATree: TSyntaxTree; const AText: string);
 var
   mBlock: TSyntaxNode;
@@ -557,7 +585,7 @@ begin
       // Ein Feld, eine Variable oder Eigenschaft gleichen Namens öffnet nichts; unbekannt (VCL ohne Quelltext) zählt.
       if mRoutine or not mKnown then
       begin
-        ReportModal(AStep, TTextRange.Create(mToken.StartPos, mToken.EndPos), mDisplay);
+        NoteModal(AStep, TTextRange.Create(mToken.StartPos, mToken.EndPos), mDisplay);
       end;
     end
     else if mRoutine then
@@ -578,34 +606,105 @@ begin
     Exit;
   end;
   mBody := THierarchies.BodyOf(mTree, FSteps[AStep].Item);
-  if mBody <> nil then
+  // Ruft eine Routine den Einstiegspunkt zurück, stehen dessen Stellen schon in FSites.
+  if (mBody <> nil) and (mBody <> FEntry) then
   begin
     Visit(AStep, mBody, mTree, mText);
   end;
 end;
 
-// Breitensuche ab dem Einstiegspunkt ARoutine: Die erste Kette je Aufrufstelle ist die kürzeste.
+// Von den Routinen mit modalem Aufruf rückwärts, je Runde ein Aufruf weiter.
+procedure TModalScan.MeasureDistances;
+var
+  mIndex, mCallee, mRound: Integer;
+  mStep: TModalStep;
+begin
+  for mIndex := 0 to FSteps.Count - 1 do
+  begin
+    mStep := FSteps[mIndex];
+    mStep.Distance := -1;
+    if mStep.Modal <> '' then
+    begin
+      mStep.Distance := 0;
+    end;
+    FSteps[mIndex] := mStep;
+  end;
+  for mRound := 1 to FMaxDepth - 1 do
+  begin
+    for mIndex := 0 to FSteps.Count - 1 do
+    begin
+      mStep := FSteps[mIndex];
+      if mStep.Distance >= 0 then
+      begin
+        Continue;
+      end;
+      for mCallee in mStep.Callees do
+      begin
+        if FSteps[mCallee].Distance = mRound - 1 then
+        begin
+          mStep.Distance := mRound;
+          mStep.Next := mCallee;
+          FSteps[mIndex] := mStep;
+          Break;
+        end;
+      end;
+    end;
+  end;
+end;
+
+procedure TModalScan.ReportSite(const ASite: TModalSite);
+var
+  mChain, mModal: string;
+  mAt, mParent, mLink: Integer;
+begin
+  mChain := FSteps[0].Item.QualifiedName;
+  mModal := ASite.Modal;
+  if mModal = '' then
+  begin
+    mAt := ASite.Target;
+    if (FSteps[mAt].Distance < 0) or (FSteps[mAt].Distance >= FMaxDepth) then
+    begin
+      Exit;
+    end;
+    mParent := 0;
+    for mLink := 0 to FSteps[mAt].Distance do
+    begin
+      mChain := mChain + cArrow + LinkOf(FSteps[mAt].Item, mParent);
+      mModal := FSteps[mAt].Modal;
+      mParent := mAt;
+      mAt := FSteps[mAt].Next;
+    end;
+  end;
+  FReport.Add(ASite.Range, cTexts[TModalCallbackText.Found].Fmt([mChain + cArrow + mModal]), TRuleConfidence.Medium);
+end;
+
+// Breitensuche ab dem Einstiegspunkt ARoutine: Level ist damit die kleinste Ebene jeder Routine.
 procedure TModalScan.Search(ARoutine: TSyntaxNode);
 var
   mStart: TModalStep;
+  mSite: TModalSite;
   mAt: Integer;
 begin
   FSteps.Clear;
   FSeen.Clear;
-  FReported.Clear;
+  FSites.Clear;
+  FEntry := ARoutine;
   mStart := Default(TModalStep);
   mStart.Item := THierarchies.RoutineOf(FContext.Tree, FContext.FileName, ARoutine);
   mStart.Item.UnitName := FContext.UnitName;
-  mStart.Link := mStart.Item.QualifiedName;
-  mStart.Parent := -1;
   FSteps.Add(mStart);
-  FSeen.Add(KeyOf(mStart.Item), True);
+  FSeen.Add(KeyOf(mStart.Item), 0);
   Visit(0, ARoutine, FContext.Tree, FContext.Text);
   mAt := 1;
   while mAt < FSteps.Count do
   begin
     VisitStep(mAt);
     Inc(mAt);
+  end;
+  MeasureDistances;
+  for mSite in FSites do
+  begin
+    ReportSite(mSite);
   end;
 end;
 

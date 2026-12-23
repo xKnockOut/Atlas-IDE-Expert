@@ -5,9 +5,9 @@
 /// Parameter oder Literale geändert sind (Typ-2-Klon wie bei PMD CPD mit --ignore-identifiers und --ignore-literals).
 ///
 /// Normalisiert wird wie bei den wortgleichen Rümpfen (TDuplicateBodies.Normalized), zusätzlich:
-/// - lokale Namen und Parameter (Parameter, lokale Variablen und Konstanten, Inline-Variablen, auch die lokaler
-///   Routinen und anonymer Methoden) werden zu Platzhaltern je erster Verwendung: $0, $1, ...; ein Name hinter einem
-///   Punkt ist ein Mitglied und bleibt;
+/// - lokale Namen und Parameter (Parameter, lokale Variablen und Konstanten, Inline-Variablen, die Variable aus
+///   "on E: Exception do", auch die lokaler Routinen und anonymer Methoden) werden zu Platzhaltern je erster
+///   Verwendung: $0, $1, ...; ein Name hinter einem Punkt ist ein Mitglied und bleibt;
 /// - Literale werden zu ihrem Typ: Zahlen zu #n, Strings und Zeichen zu #s (aneinanderhängende als eines).
 /// Aufrufe fremder Routinen, Felder, Typen und Schlüsselwörter bleiben, sonst gäbe es zu viele Fehlalarme.
 ///
@@ -71,7 +71,7 @@ begin
   for mNode in TSyntaxNode.PreOrder(ARoutine) do
   begin
     if mNode.Kind in [TSyntaxKind.Parameter, TSyntaxKind.VarDecl, TSyntaxKind.ConstDecl, TSyntaxKind.InlineVar,
-      TSyntaxKind.InlineConst] then
+      TSyntaxKind.InlineConst, TSyntaxKind.ExceptionHandler] then
     begin
       for mName in mNode.Name.Split([',']) do
       begin

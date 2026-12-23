@@ -25,6 +25,12 @@ type
     /// <summary>WorkspaceEdit {"changes": {AUri: [...]}} für Befehle, die Änderungen liefern (#668). Der Aufrufer
     /// übernimmt das Objekt.</summary>
     class function WorkspaceEditJson(const AUri: string; const AEdits: TArray<TTextEdit>): TJSONObject; static;
+    /// <summary>Bestehende Dateien, die das WorkspaceEdit AEdit ändert, umbenennt oder löscht (changes und
+    /// documentChanges), je Eintrag mit seinen Änderungen; neu angelegte nennt nur ihr eigener Eintrag mit dem Inhalt.
+    /// nil ohne AEdit oder ohne Änderungen.</summary>
+    class function FileEdits(AEdit: TJSONObject): TArray<TFileTextEdits>; static;
+    /// <summary>Namen der Dateien aus FileEdits.</summary>
+    class function FileNames(AEdit: TJSONObject): TArray<string>; static;
   end;
 
 implementation
@@ -177,6 +183,83 @@ begin
   mChanges.AddPair(AUri, TLspPositions.EditsToJson(AEdits));
   Result := TJSONObject.Create;
   Result.AddPair('changes', mChanges);
+end;
+
+/// <summary>Datei AUri mit den Änderungen AEdits; ohne Array ohne Änderungen.</summary>
+function FileEdit(const AUri: string; AEdits: TJSONValue): TFileTextEdits;
+var
+  mItem: TJSONValue;
+begin
+  Result.FileName := TDocumentUris.ToPath(AUri);
+  Result.Edits := nil;
+  if AEdits is TJSONArray then
+  begin
+    for mItem in TJSONArray(AEdits) do
+    begin
+      Result.Edits := Result.Edits + [TTextEdit.Create(TLspPositions.ReadRange(mItem.GetValue<TJSONValue>('range')),
+        mItem.GetValue<string>('newText', ''))];
+    end;
+  end;
+end;
+
+/// <summary>Datei des Eintrags AChange aus documentChanges: geändert, gelöscht (uri) oder umbenannt (oldUri); False
+/// bei neuen Dateien.</summary>
+function DocumentChange(AChange: TJSONValue; out AFile: TFileTextEdits): Boolean;
+var
+  mUri: string;
+begin
+  AFile := Default(TFileTextEdits);
+  if AChange.GetValue<string>('kind', '') = 'create' then
+  begin
+    Exit(False);
+  end;
+  Result := AChange.TryGetValue<string>('textDocument.uri', mUri) or AChange.TryGetValue<string>('oldUri', mUri) or
+    AChange.TryGetValue<string>('uri', mUri);
+  if Result then
+  begin
+    AFile := FileEdit(mUri, TJSONObject(AChange).GetValue('edits'));
+  end;
+end;
+
+class function TCodeActionsJson.FileEdits(AEdit: TJSONObject): TArray<TFileTextEdits>;
+var
+  mPair: TJSONPair;
+  mItem: TJSONValue;
+  mFile: TFileTextEdits;
+begin
+  Result := nil;
+  if AEdit = nil then
+  begin
+    Exit;
+  end;
+  if AEdit.Values['changes'] is TJSONObject then
+  begin
+    for mPair in TJSONObject(AEdit.Values['changes']) do
+    begin
+      Result := Result + [FileEdit(mPair.JsonString.Value, mPair.JsonValue)];
+    end;
+  end;
+  if AEdit.Values['documentChanges'] is TJSONArray then
+  begin
+    for mItem in TJSONArray(AEdit.Values['documentChanges']) do
+    begin
+      if (mItem is TJSONObject) and DocumentChange(mItem, mFile) then
+      begin
+        Result := Result + [mFile];
+      end;
+    end;
+  end;
+end;
+
+class function TCodeActionsJson.FileNames(AEdit: TJSONObject): TArray<string>;
+var
+  mFile: TFileTextEdits;
+begin
+  Result := nil;
+  for mFile in FileEdits(AEdit) do
+  begin
+    Result := Result + [mFile.FileName];
+  end;
 end;
 
 end.

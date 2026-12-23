@@ -6,6 +6,7 @@
 ///   genau einen. Ist nichts mehr ausgewählt, sind wieder alle Zeilen frei.
 /// - Eine andere Abfrage, ein anderes Projekt oder ein anderer Filter beginnt
 ///   mit leerer Auswahl: Niemand soll ändern, was er nicht mehr vor sich hat.
+///   Dasselbe gilt, wenn das Projekt der Auswahl einen anderen Tracker bekommt.
 /// - Antworten, die danach noch kommen (alle Treffer, Ergebnis des Dialogs),
 ///   zählen nicht (Generation). Ihre Empfänger halten das Objekt als IInterface,
 ///   nicht die Kachel.</remarks>
@@ -49,6 +50,8 @@ type
     function HasRow(AIndex: Integer): Boolean;
     /// <summary>Nimmt die Zeile AIndex dazu, wenn das geht und sie fehlt.</summary>
     procedure Add(AIndex: Integer);
+    /// <summary>Gehört das Projekt der Auswahl laut ARows inzwischen zu einem anderen Tracker?</summary>
+    function HasMoved(const ARows: TArray<TAtlasPickRow>): Boolean;
     /// <summary>Übernimmt AIssues als Auswahl; eine leere gibt den Tracker frei.</summary>
     procedure Take(const AIssues: TArray<TAtlasBulkIssue>);
   public
@@ -67,6 +70,8 @@ type
     property Issues: TArray<TAtlasBulkIssue> read FIssues;
     /// <summary>Projekt, dessen Tracker den Befehl bekommt; '' ohne Auswahl.</summary>
     property Project: string read FProject;
+    /// <summary>Tracker der Auswahl, wie ihn TAtlasPickRow.Place nennt; '' ohne Auswahl.</summary>
+    property Place: string read FPlace;
   end;
 
   /// <summary>Welche Issues ausgewählt sind; aufrufen nur im Hauptthread.</summary>
@@ -105,8 +110,8 @@ type
     procedure Start;
     /// <summary>Auswählen beenden und alles vergessen.</summary>
     procedure Finish;
-    /// <summary>Die Kachel zeigt ARows; bei einem anderen AContext (Projekt, Abfrage, Filter) ist die Auswahl danach
-    /// leer. Meldet nichts: Der Aufrufer zeichnet ohnehin neu.</summary>
+    /// <summary>Die Kachel zeigt ARows; bei einem anderen AContext (Projekt, Abfrage, Filter) oder einem anderen
+    /// Tracker des Projekts ist die Auswahl danach leer. Meldet nichts: Der Aufrufer zeichnet ohnehin neu.</summary>
     procedure Show(const AContext: string; const ARows: TArray<TAtlasPickRow>);
     /// <summary>Klick: Zeile AIndex auswählen bzw. abwählen.</summary>
     procedure Toggle(AIndex: Integer);
@@ -128,6 +133,8 @@ type
     procedure TakeResult(const AResult: TAtlasBulkResult);
     /// <summary>Auswählen ist an.</summary>
     property Active: Boolean read FActive;
+    /// <summary>Zeile, für deren Projekt und Tracker AskAll zuletzt gefragt hat.</summary>
+    property Asked: TAtlasPickRow read FAsked;
     /// <summary>Alle Treffer sind ausgewählt.</summary>
     property HasAll: Boolean read FHasAll;
     /// <summary>Alle Treffer sind angefragt.</summary>
@@ -162,9 +169,9 @@ begin
   begin
     Exit;
   end;
-  // Gezählt ist die Abfrage ohne den Zusatzfilter.
+  // Gezählt ist die Abfrage ohne den Zusatzfilter; eine negative Zahl ist noch unbekannt.
   if AView.QueryCountsExact and (AView.Extra = '') and (AView.QueryIndex >= 0) and
-    (AView.QueryIndex <= High(AView.QueryCounts)) then
+    (AView.QueryIndex <= High(AView.QueryCounts)) and (AView.QueryCounts[AView.QueryIndex] >= 0) then
   begin
     Result.Count := Max(mShown, AView.QueryCounts[AView.QueryIndex]);
   end
@@ -207,6 +214,17 @@ begin
     begin
       Dec(Result);
     end;
+  end;
+end;
+
+function TAtlasIssuesPickRows.HasMoved(const ARows: TArray<TAtlasPickRow>): Boolean;
+var
+  mRow: TAtlasPickRow;
+begin
+  Result := False;
+  for mRow in ARows do
+  begin
+    Result := Result or ((FPlace <> '') and (mRow.Project = FProject) and (mRow.Place <> FPlace));
   end;
 end;
 
@@ -287,7 +305,7 @@ end;
 
 procedure TAtlasIssuesSelection.Show(const AContext: string; const ARows: TArray<TAtlasPickRow>);
 begin
-  if AContext <> FContext then
+  if (AContext <> FContext) or HasMoved(ARows) then
   begin
     FContext := AContext;
     Clear;

@@ -277,8 +277,10 @@ const
     'is at the end: the read gets nothing, without an error (empty list, empty image, empty upload). Streams are variables, parameters and fields of type TStream or a descendant (index) and names that get ' +
     'a new stream in the routine. Silent when in between Position or Size is assigned, Seek, Clear, SetSize(0) or another method of the stream is called, the stream is assigned anew or passed to other code' +
     ', also when that happens only in a branch; silent when the write is in a branch or loop the read is not in, and when the routine reads the position of the stream (appending from a remembered position)' +
-    '. CopyFrom(Stream, 0) rewinds the source itself and stays silent. Streams that move between routines through fields are not followed. High confidence. Quick fix (safe): insert Stream.Position := 0; be' +
-    'fore the reading statement.",',
+    '. Also silent when the routine placed the stream itself before writing (Position, Seek, Size, LoadFromFile): the write may then have replaced something in the middle and the read gets what follows, un' +
+    'til the stream is assigned anew, cleared or moved to its end. CopyFrom(Stream, 0) rewinds the source itself and stays silent. Streams that move between routines through fields are not followed. High c' +
+    'onfidence and a safe quick fix only for memory streams (TMemoryStream, TBytesStream, TStringStream and descendants, or a TStream variable that only gets such streams). Any other stream can be a pipe, ' +
+    'a socket or a device, where the answer follows the request and Position fails: medium confidence, the quick fix is not safe. Quick fix: insert Stream.Position := 0; before the reading statement.",',
     '      "bad": "mStream.WriteString(AText);\nAList.LoadFromStream(mStream);",',
     '      "good": "mStream.WriteString(AText);\nmStream.Position := 0;\nAList.LoadFromStream(mStream);",',
     '      "safeFix": true',

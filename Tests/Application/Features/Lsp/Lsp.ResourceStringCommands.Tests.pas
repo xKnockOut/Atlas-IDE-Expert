@@ -24,6 +24,9 @@ type
     procedure ExecuteReadsAndWrites;
     [Test]
     procedure ExecuteRejectsBadArguments;
+    /// <summary>In eine Unit mit Merge-Konflikt schreibt der Befehl nichts.</summary>
+    [Test]
+    procedure ExecuteRefusesConflict;
   end;
 
 implementation
@@ -161,6 +164,34 @@ begin
         Arguments.Free;
       end;
     end, EJsonRpcError);
+end;
+
+procedure TResourceStringCommandsTests.ExecuteRefusesConflict;
+var
+  mArguments: TJSONArray;
+  mWrites: Integer;
+begin
+  mWrites := 0;
+  mArguments := TJSONObject.ParseJSONValue('["C:\\P\\Texte.pas","SFrage","\u0027x\u0027"]') as TJSONArray;
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        TResourceStringCommands.ExecuteAdd(
+          function(const AFileName: string; out AText: string): Boolean
+          begin
+            AText := cTexte + '<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10;
+            Result := True;
+          end,
+          procedure(const AFileName, ANewText: string; const AEdit: TTextEdit)
+          begin
+            Inc(mWrites);
+          end, mArguments).Free;
+      end, EJsonRpcError);
+  finally
+    mArguments.Free;
+  end;
+  Assert.AreEqual(0, mWrites);
 end;
 
 initialization

@@ -27,6 +27,8 @@ type
     FOutcome: TAtlasBulkResult;
     /// <summary>Aufrufe, je mit Semikolon.</summary>
     FLog: string;
+    /// <summary>Tracker des letzten Aufrufs.</summary>
+    FAskedPlace: string;
   public const
     /// <summary>Tracker der Zeilen ohne eigene Angabe.</summary>
     cPlace = 'github|beispiel/atlas';
@@ -38,9 +40,10 @@ type
     /// <inheritdoc/>
     function Rows(const AView: TAtlasIssuesView): TArray<TAtlasPickRow>;
     /// <inheritdoc/>
-    procedure AllHits(const AProject: string; const ADone: TAtlasPickHitsProc);
+    procedure AllHits(const AProject, APlace: string; const ADone: TAtlasPickHitsProc);
     /// <inheritdoc/>
-    function Apply(const AProject, ASource: string; const AIssues: TArray<TAtlasBulkIssue>): TAtlasBulkResult;
+    function Apply(const AProject, APlace, ASource: string; const AIssues: TArray<TAtlasBulkIssue>):
+      TAtlasBulkResult;
     /// <summary>Beantwortet „Alle Treffer“ mit den Kennungen AKeys (mit Komma) bzw. dem Grund AProblem.</summary>
     procedure Answer(const AKeys, AProblem: string);
     /// <summary>Liefert die Aufrufe seit dem letzten Mal.</summary>
@@ -49,6 +52,8 @@ type
     class function KeysOf(const AIssues: TArray<TAtlasBulkIssue>): string; static;
     /// <summary>Tracker je Zeile.</summary>
     property Places: TArray<string> read FPlaces write FPlaces;
+    /// <summary>Tracker, den „Alle Treffer“ bzw. der Dialog zuletzt bekam.</summary>
+    property AskedPlace: string read FAskedPlace;
     /// <summary>issues.bulkCommands.</summary>
     property IsOffered: Boolean read FOffered write FOffered;
     /// <summary>Was der Dialog hinterlässt.</summary>
@@ -111,30 +116,35 @@ end;
 function TFakeIssuesBulk.Rows(const AView: TAtlasIssuesView): TArray<TAtlasPickRow>;
 var
   mIndex: Integer;
-  mPlace: string;
+  mPlace, mProject: string;
 begin
   Result := nil;
   SetLength(Result, Length(AView.Items));
   for mIndex := 0 to High(Result) do
   begin
     mPlace := cPlace;
+    mProject := AView.Project;
     if mIndex <= High(FPlaces) then
     begin
+      // Ein Projekt hat genau einen Tracker.
       mPlace := FPlaces[mIndex];
+      mProject := mProject + '@' + mPlace;
     end;
-    Result[mIndex] := TAtlasPickRow.Create(mPlace, AView.Project, AView.Items[mIndex].Key, AView.Items[mIndex].Title);
+    Result[mIndex] := TAtlasPickRow.Create(mPlace, mProject, AView.Items[mIndex].Key, AView.Items[mIndex].Title);
   end;
 end;
 
-procedure TFakeIssuesBulk.AllHits(const AProject: string; const ADone: TAtlasPickHitsProc);
+procedure TFakeIssuesBulk.AllHits(const AProject, APlace: string; const ADone: TAtlasPickHitsProc);
 begin
+  FAskedPlace := APlace;
   FLog := FLog + 'alle ' + AProject + ';';
   FDone := ADone;
 end;
 
-function TFakeIssuesBulk.Apply(const AProject, ASource: string;
+function TFakeIssuesBulk.Apply(const AProject, APlace, ASource: string;
   const AIssues: TArray<TAtlasBulkIssue>): TAtlasBulkResult;
 begin
+  FAskedPlace := APlace;
   FLog := FLog + 'dialog ' + AProject + ' „' + ASource + '“ ' + KeysOf(AIssues) + ';';
   Result := FOutcome;
 end;
