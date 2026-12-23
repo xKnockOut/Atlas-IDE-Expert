@@ -74,6 +74,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport;
 
@@ -106,6 +107,8 @@ type
     procedure EditQueries;
     /// <inheritdoc/>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+    /// <inheritdoc/>
+    function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
   end;
 
 { TFakeTools }
@@ -152,6 +155,12 @@ function TFakeTools.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TA
 begin
   Result := False;
   Assert.Fail('Die Zeile kennt keine Tags');
+end;
+
+function TFakeTools.StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+begin
+  Result := Default(TAtlasTrackerStarState);
+  Assert.Fail('Die Zeile kennt keinen Stern');
 end;
 
 { TAtlasIssuesNarrowBarTests }

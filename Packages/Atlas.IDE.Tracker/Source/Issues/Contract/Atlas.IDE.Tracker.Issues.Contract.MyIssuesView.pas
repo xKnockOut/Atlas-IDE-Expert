@@ -39,7 +39,7 @@ type
     function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
   end;
 
-  /// <summary>Was die Klappliste „Abfrage“ über die Wahl hinaus kann (#2438, #2439).</summary>
+  /// <summary>Was die Liste über das Zeigen und Beginnen hinaus kann (#2435, #2438, #2439, #3803).</summary>
   IAtlasIssuesTools = interface
     ['{4C8E1B73-A2D9-4F05-B6E4-9D17C3A85F20}']
     /// <summary>Im Tracker gespeicherte Suche AKey (TAtlasTrackerQuery.Key) als eigene Abfrage in issues.queries
@@ -60,6 +60,9 @@ type
     /// Filter der gemeinsamen Liste, sonst als zusätzlicher Filter seines Projekts. True, wenn die Kachel jetzt
     /// danach filtert; False, wenn sie diesen Tracker nicht zeigen kann, dann ist nichts geändert.</summary>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+    /// <summary>Beobachtet der Benutzer die Zeile AIssue der gezeigten Listen AView (#2435)? Gefragt, wenn das
+    /// Kontextmenü aufgeht.</summary>
+    function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)
@@ -98,8 +101,6 @@ type
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <summary>„Tracker-Projekte bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditProjects;
-    /// <summary>Beobachtet der Benutzer die Zeile AIssue (#2435)? Gefragt, wenn das Kontextmenü aufgeht.</summary>
-    function StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
     /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126, beobachten #2435).</summary>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
     /// <summary>Klappliste „Abfrage“: übernehmen, zusätzlich filtern, bearbeiten; nie nil.</summary>

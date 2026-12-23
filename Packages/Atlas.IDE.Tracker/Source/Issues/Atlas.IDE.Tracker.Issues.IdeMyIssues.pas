@@ -135,7 +135,6 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesQuery,
   Atlas.IDE.Tracker.Issues.IssueStart,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 
 type
@@ -212,8 +211,6 @@ type
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <inheritdoc/>
     procedure EditProjects;
-    /// <inheritdoc/>
-    function StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
     /// <inheritdoc/>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
     /// <inheritdoc/>
@@ -649,23 +646,6 @@ procedure TAtlasIdeIssues.EditProjects;
 begin
   // Dieselbe Seite Issue-Tracker wie „Abfragen bearbeiten …“; danach gelten Zeilen und Wahl neu.
   FQuery.Tools.EditQueries;
-end;
-
-function TAtlasIdeIssues.StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
-var
-  mProject: string;
-begin
-  // Nur fragen: Die Zeile unter dem Mauszeiger wird nicht zum Projekt der nächsten Aktion.
-  mProject := '';
-  if FContext.Selection.AllMode then
-  begin
-    mProject := TAtlasMyIssuesPlan.ProjectOfRow(View, AIssue);
-  end;
-  if mProject = '' then
-  begin
-    mProject := FContext.Selection.CurrentProject;
-  end;
-  Result := FServices.Stars.RowState(mProject, AIssue);
 end;
 
 procedure TAtlasIdeIssues.IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);

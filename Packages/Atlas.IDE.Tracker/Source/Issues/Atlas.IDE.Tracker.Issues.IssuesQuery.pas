@@ -138,6 +138,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -213,6 +214,10 @@ begin
     procedure
     begin
       Fetch(False);
+    end,
+    function(AProject: string; AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState
+    begin
+      Result := FServices.Stars.RowState(AProject, AIssue);
     end);
   FToolsRef := FTools;
 end;

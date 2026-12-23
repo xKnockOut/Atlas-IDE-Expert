@@ -44,6 +44,9 @@ type
     procedure FieldsOfGitHubAndYouTrack;
     [Test]
     procedure SectionRoundTripKeepsOtherFields;
+    /// <summary>Der Stern (#2435) steht auch nach einem Neustart in der Liste.</summary>
+    [Test]
+    procedure StarSurvivesARestart;
     /// <summary>Ausgeblendete Leisten je Unit (#2139) überstehen Schreiben und Lesen.</summary>
     [Test]
     procedure HiddenMentionsRoundTrip;
@@ -611,6 +614,19 @@ begin
   Assert.AreEqual('Shop.Lager', string.Join(',', mBack.MentionsHidden));
 end;
 
+procedure TAtlasMyIssuesTests.StarSurvivesARestart;
+var
+  mState, mBack: TAtlasIssuesState;
+  mItem: TAtlasTrackerIssue;
+begin
+  mState := TAtlasIssuesState.Empty;
+  mItem := Issue('ATL-7', 7, 'Atlas-Bereiche');
+  mItem.Star := TAtlasTrackerStar.Starred;
+  TAtlasMyIssues.Recorded(mState, GitHub, Now0, True, [mItem], TAtlasCiFetchError.None);
+  Assert.IsTrue(TAtlasMyIssues.FromJson(TAtlasMyIssues.ToJson(mState), mBack));
+  Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Starred, mBack.Items[0].Star);
+end;
+
 procedure TAtlasMyIssuesTests.SectionRoundTripKeepsOtherFields;
 var
   mSummary, mLoaded: TAtlasProjectSummary;
@@ -630,7 +646,6 @@ begin
   mItem.Assignee := 'Jana J, Ben B';
   mItem.AssigneeLogin := 'jana, ben';
   mItem.Author := 'anna';
-  mItem.Star := TAtlasTrackerStar.Starred;
   TAtlasMyIssues.Recorded(mState, GitHub, Now0, True, [mItem], TAtlasCiFetchError.None);
   TAtlasMyIssues.Recorded(mState, GitHub, IncMinute(Now0, 30), False, nil, TAtlasCiFetchError.Timeout);
   TAtlasMyIssues.Started(mState, mItem, TAtlasIssueStart.Branch, 'feature/753-atlas-bereiche', Now0);
@@ -657,7 +672,6 @@ begin
   Assert.AreEqual('Jana J, Ben B', mBack.Items[0].Assignee);
   Assert.AreEqual('jana, ben', mBack.Items[0].AssigneeLogin, 'Filter „mir zugewiesen“ nach einem Neustart');
   Assert.AreEqual('anna', mBack.Items[0].Author, 'Rechte an eigenen Issues nach einem Neustart');
-  Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Starred, mBack.Items[0].Star, 'Stern nach einem Neustart');
   Assert.AreEqual('#753', mBack.Active.Key);
   Assert.AreEqual<TAtlasIssueStart>(TAtlasIssueStart.Branch, mBack.Active.Mode);
   Assert.AreEqual('feature/753-atlas-bereiche', mBack.Active.Branch);

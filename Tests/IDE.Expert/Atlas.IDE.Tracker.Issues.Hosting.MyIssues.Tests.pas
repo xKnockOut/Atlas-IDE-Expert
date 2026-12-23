@@ -191,7 +191,7 @@ type
     procedure SelectProject(const AKey: string);
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     procedure EditProjects;
-    function StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+    function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
     function Tools: IAtlasIssuesTools;
     procedure TakeOver(const AKey: string);
@@ -397,7 +397,7 @@ begin
   Calls := Calls + ['editProjects'];
 end;
 
-function TFakeIssues.StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+function TFakeIssues.StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
 begin
   Result := Star;
 end;

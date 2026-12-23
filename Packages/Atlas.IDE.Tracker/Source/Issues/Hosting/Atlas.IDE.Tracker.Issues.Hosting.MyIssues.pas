@@ -76,9 +76,6 @@ type
 
   /// <summary>Aktion der Quelle, nach dem eigenen Ereignis ausgeführt.</summary>
   TAtlasIssuesAction = reference to procedure(const ASource: IAtlasIssuesSource);
-  /// <summary>Aktion der Quelle mit dem Issue AIssue, nach dem eigenen Ereignis ausgeführt.</summary>
-  TAtlasIssuesItemAction = reference to procedure(const ASource: IAtlasIssuesSource;
-    const AIssue: TAtlasTrackerIssue);
 
   /// <summary>Zeile der Chips beim Zeichnen: Zeichenfläche, nächste linke Kante, Oberkante, rechte Grenze.</summary>
   TAtlasIssuesChipLine = record
@@ -234,8 +231,6 @@ type
     procedure StartRememberClick(Sender: TObject);
     /// <summary>Issue prüfen.</summary>
     procedure ReviewClick(Sender: TObject);
-    /// <summary>Issue beobachten oder nicht mehr (#2435).</summary>
-    procedure StarClick(Sender: TObject);
     /// <summary>Abfrage jetzt ausführen.</summary>
     procedure QueryClick(Sender: TObject);
     /// <summary>Zugang eintragen.</summary>
@@ -1104,7 +1099,7 @@ begin
   FStartRememberItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember),
     StartRememberClick);
   FReviewItem := AddItem(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), ReviewClick);
-  FStarItem := TAtlasTrackerIssuesStarItem.CreateIn(FMenu, StarClick);
+  FStarItem := TAtlasTrackerIssuesStarItem.CreateIn(FMenu, SendMenuItem);
   mLine := TMenuItem.Create(AOwner);
   mLine.Caption := cMenuLine;
   FMenu.Items.Add(mLine);
@@ -1182,7 +1177,7 @@ begin
   FReviewItem.Visible := FTarget.HasItem and mBranching and not SameText(FTarget.Item.Key, mView.Active.Key);
   TAtlasTrackerIssuesStarItem.Lock(FReviewItem, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand),
     mLocks.Review, FOwner.CanStart);
-  FStarItem.ShowFor(FOwner.Source, FTarget.HasItem, FTarget.Item);
+  FStarItem.ShowFor(FOwner.Source, FOwner.View, FTarget.HasItem, FTarget.Item);
   FQueryItem.Visible := mConfigured;
   FQueryItem.Enabled := not mView.Querying;
   FCredentialsItem.Visible := mConfigured and (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials;
@@ -1237,15 +1232,6 @@ begin
         ASource.IssueAction(AIssue, TAtlasIssueAction.Review);
       end);
   end;
-end;
-
-procedure TAtlasTrackerIssuesMenu.StarClick(Sender: TObject);
-begin
-  SendMenuItem(
-    procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-    begin
-      ASource.IssueAction(AIssue, TAtlasIssueAction.Star);
-    end);
 end;
 
 procedure TAtlasTrackerIssuesMenu.QueryClick(Sender: TObject);
