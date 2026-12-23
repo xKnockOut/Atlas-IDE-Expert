@@ -59,8 +59,14 @@ type
     /// <summary>True, wenn APart (als Zeiger verglichen) in AParts steht.</summary>
     class function Contains(const AParts: TArray<IAtlasFeaturePart>; const APart: IAtlasFeaturePart): Boolean;
       static;
-    /// <summary>Teile, die nicht mehr in AWanted stehen, stoppen und austragen.</summary>
-    procedure DropWithdrawn(const AWanted: TArray<IAtlasFeaturePart>);
+    /// <summary>Teile, die die Registry gerade bereitstellt, in der Reihenfolge der Bereitstellung.</summary>
+    function ProvidedParts: TArray<IAtlasFeaturePart>;
+    /// <summary>Trägt das letzte zurückgezogene Teil aus der Tabelle aus und gibt es in AEntry zurück; False ohne.
+    /// </summary>
+    function TakeWithdrawn(out AEntry: TPartEntry): Boolean;
+    /// <summary>Stoppt das ausgetragene Teil AEntry, falls es läuft; ein Fehler steht in TakeFailures und im
+    /// Protokoll.</summary>
+    procedure StopWithdrawn(const AEntry: TPartEntry);
     /// <summary>Neuen Teil eintragen; wirft, wenn sein Name schon in der Tabelle steht.</summary>
     procedure AppendPart(const AItem: TAtlasProvided; const APart: IAtlasFeaturePart);
     /// <summary>Schalter des Moduls AOwnerId; leer ohne Modul oder Schalter.</summary>
@@ -100,6 +106,7 @@ implementation
 
 uses
   Atlas.Text.LogMarks,
+  Atlas.Text.Reporting,
   Atlas.IDE.Base.Core.Modules.Watch;
 
 { TAtlasModuleHosting }
@@ -193,24 +200,19 @@ end;
 
 function TAtlasModuleHosting.SyncParts: Boolean;
 var
-  mProvided: TArray<TAtlasProvided>;
+  mWithdrawn: TPartEntry;
   mItem: TAtlasProvided;
-  mWanted: TArray<IAtlasFeaturePart>;
   mPart: IAtlasFeaturePart;
 begin
   Result := False;
-  mProvided := FRegistry.Provisions(IAtlasFeaturePart);
-  mWanted := nil;
-  for mItem in mProvided do
+  // Erst austragen, dann stoppen, und jedes Mal neu suchen: Stop darf selbst Teile zurückziehen und bereitstellen
+  // (der Selbsttest holt dabei Module zurück).
+  while TakeWithdrawn(mWithdrawn) do
   begin
-    if Supports(mItem.Instance, IAtlasFeaturePart, mPart) then
-    begin
-      mWanted := mWanted + [mPart];
-    end;
+    StopWithdrawn(mWithdrawn);
   end;
-  DropWithdrawn(mWanted);
   // Neu: in Reihenfolge der Bereitstellung anhängen.
-  for mItem in mProvided do
+  for mItem in FRegistry.Provisions(IAtlasFeaturePart) do
   begin
     if Supports(mItem.Instance, IAtlasFeaturePart, mPart) and (IndexOfPart(mPart) < 0) then
     begin
@@ -235,31 +237,55 @@ begin
   end;
 end;
 
-procedure TAtlasModuleHosting.DropWithdrawn(const AWanted: TArray<IAtlasFeaturePart>);
+function TAtlasModuleHosting.ProvidedParts: TArray<IAtlasFeaturePart>;
 var
+  mItem: TAtlasProvided;
+  mPart: IAtlasFeaturePart;
+begin
+  Result := nil;
+  for mItem in FRegistry.Provisions(IAtlasFeaturePart) do
+  begin
+    if Supports(mItem.Instance, IAtlasFeaturePart, mPart) then
+    begin
+      Result := Result + [mPart];
+    end;
+  end;
+end;
+
+function TAtlasModuleHosting.TakeWithdrawn(out AEntry: TPartEntry): Boolean;
+var
+  mProvided: TArray<IAtlasFeaturePart>;
   mIndex: Integer;
 begin
-  // Zurückgezogen: stoppen, falls es läuft, und aus der Tabelle (rückwärts).
+  Result := False;
+  AEntry := Default(TPartEntry);
+  mProvided := ProvidedParts;
   for mIndex := High(FParts) downto 0 do
   begin
-    if Contains(AWanted, FParts[mIndex].Part) then
+    if not Contains(mProvided, FParts[mIndex].Part) then
     begin
-      Continue;
+      AEntry := FParts[mIndex];
+      FFeatures.Remove(AEntry.Name);
+      Delete(FParts, mIndex, 1);
+      Result := True;
+      Exit;
     end;
-    try
-      if FParts[mIndex].Part.IsActive then
-      begin
-        FParts[mIndex].Part.Stop;
-      end;
-    except
-      on mError: Exception do
-      begin
-        FFailures := FFailures + [FParts[mIndex].Name + ': ' + mError.ClassName + ': ' +
-          TLogMarks.Text(mError.Message)];
-      end;
+  end;
+end;
+
+procedure TAtlasModuleHosting.StopWithdrawn(const AEntry: TPartEntry);
+begin
+  try
+    if AEntry.Part.IsActive then
+    begin
+      AEntry.Part.Stop;
     end;
-    FFeatures.Remove(FParts[mIndex].Name);
-    Delete(FParts, mIndex, 1);
+  except
+    on mError: Exception do
+    begin
+      FFailures := FFailures + [AEntry.Name + ': ' + mError.ClassName + ': ' + TLogMarks.Text(mError.Message)];
+      TReporting.Failed(AEntry.Name, mError);
+    end;
   end;
 end;
 

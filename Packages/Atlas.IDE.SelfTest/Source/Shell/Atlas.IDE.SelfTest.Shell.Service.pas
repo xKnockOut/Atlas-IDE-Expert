@@ -19,13 +19,18 @@ uses
 type
   TAtlasSelfTestService = class
   public
-    /// <summary>Registry, aus der die Prüfpunkte der Module kommen; nil gibt sie frei. Vor Start.</summary>
-    class procedure Configure(const ARegistry: IAtlasModuleRegistry); static;
+    /// <summary>Registry, aus der die Prüfpunkte der Module kommen, und Scope des Selbsttests, über den er Störungen
+    /// anmeldet; nil gibt beide frei. Vor Start.</summary>
+    class procedure Configure(const ARegistry: IAtlasModuleRegistry; const AScope: IAtlasModuleScope); static;
     /// <summary>Gibt es die Sitzung (Start ist gelaufen, Stop noch nicht)?</summary>
     class function Active: Boolean; static;
     /// <summary>Beim Start des Moduls: Umgebung, Zugang zur IDE und Sitzung anlegen, dazu der Lauf ohne Bedienung,
     /// falls verlangt.</summary>
     class procedure Start; static;
+    /// <summary>Beendet einen laufenden Lauf und stellt zurück, was er gestört hat; die Sitzung bleibt. Vor dem
+    /// Abmelden des Moduls: Das Zurückstellen meldet andere Module an und darf nicht in dessen Abmeldung fallen.
+    /// </summary>
+    class procedure EndRun; static;
     /// <summary>Beim Stoppen des Moduls: Fenster lösen und freigeben, danach Lauf ohne Bedienung und Sitzung.</summary>
     class procedure Stop; static;
     /// <summary>Fenster zeigen; ist es nicht schon sichtbar, vorher die Szenarien neu lesen.</summary>
@@ -47,12 +52,15 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Frame,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Window,
   Atlas.IDE.SelfTest.Shell.AutoRun,
+  Atlas.IDE.SelfTest.Shell.Disruption,
   Atlas.IDE.SelfTest.Adapters.Environment,
   Atlas.IDE.SelfTest.Adapters.IdeHost,
+  Atlas.IDE.SelfTest.Adapters.Module,
   Atlas.IDE.SelfTest.Adapters.Probes;
 
 var
   GRegistry: IAtlasModuleRegistry;
+  GScope: IAtlasModuleScope;
   GEnvironment: IAtlasSelfTestEnvironment;
   GSession: TAtlasSelfTestSession;
   GAutoRun: TAtlasSelfTestAutoRun;
@@ -142,9 +150,11 @@ end;
 
 { TAtlasSelfTestService }
 
-class procedure TAtlasSelfTestService.Configure(const ARegistry: IAtlasModuleRegistry);
+class procedure TAtlasSelfTestService.Configure(const ARegistry: IAtlasModuleRegistry;
+  const AScope: IAtlasModuleScope);
 begin
   GRegistry := ARegistry;
+  GScope := AScope;
 end;
 
 class function TAtlasSelfTestService.Active: Boolean;
@@ -168,7 +178,8 @@ begin
   end;
   mEnvironment := TAtlasIdeSelfTestEnvironment.Create;
   GEnvironment := mEnvironment;
-  mHost := TAtlasIdeScenarioHost.Create(SourcesOf(GRegistry));
+  mHost := TAtlasIdeScenarioHost.Create(SourcesOf(GRegistry),
+    TAtlasSelfTestDisruption.New(GRegistry, GScope, TAtlasSelfTestModule.cModuleId));
   GSession := TAtlasSelfTestSession.Create(mHost, GEnvironment);
   StartAutoRun(mEnvironment);
   TAtlasIdeSelfTestWindow.OnFrame :=
@@ -185,10 +196,21 @@ begin
   end;
 end;
 
+class procedure TAtlasSelfTestService.EndRun;
+begin
+  // Zuerst der Lauf ohne Bedienung: Sonst schriebe er jetzt einen Bericht und beendete die IDE.
+  FreeAndNil(GAutoRun);
+  if GSession <> nil then
+  begin
+    GSession.Stop;
+  end;
+end;
+
 class procedure TAtlasSelfTestService.Stop;
 var
   mFrame: TAtlasSelfTestFrame;
 begin
+  EndRun;
   mFrame := TAtlasIdeSelfTestWindow.ExistingFrame;
   if mFrame <> nil then
   begin
@@ -196,8 +218,7 @@ begin
   end;
   // Fenster zuerst: kein Ereignis des Frames erreicht die Sitzung mehr.
   TAtlasIdeSelfTestWindow.Release;
-  // Die Sitzung hält den Lauf an und den Zeitgeber der Umgebung; danach fällt die Umgebung mit ihm.
-  FreeAndNil(GAutoRun);
+  // Die Sitzung hält den Zeitgeber der Umgebung; danach fällt die Umgebung mit ihm.
   FreeAndNil(GSession);
   GEnvironment := nil;
 end;
