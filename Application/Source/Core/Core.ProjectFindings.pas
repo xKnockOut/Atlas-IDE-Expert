@@ -71,7 +71,8 @@ type
     procedure EndRun(ARun: Integer);
     /// <summary>Der nächste Lauf übernimmt nichts aus dem Cache („neu prüfen“).</summary>
     procedure Forget;
-    /// <summary>Beenden: bricht einen laufenden Aufbau des Stands ab; danach prüft alles ohne Cache.</summary>
+    /// <summary>Beenden: bricht einen laufenden Aufbau des Stands ab; danach prüft alles ohne Cache. Auch eine Datei,
+    /// deren Prüfung vorher begann, kommt nicht mehr hinein: Der Abbau nimmt dem Parser seine Anbieter.</summary>
     procedure Cancel;
     /// <summary>Beenden, nachdem die Prüfthreads fertig sind: schreibt, was ein unterbrochener Lauf abgelegt hat.
     /// </summary>
@@ -116,8 +117,8 @@ type
     FChange: Integer;
     /// <summary>Frühester nächster Aufbau auf FClock in ms.</summary>
     FNextBuild: Int64;
-    /// <summary>Geltender Stand; False ohne. Übernimmt einen neuen Stamp, wenn die Projekt-Units dieselben sind.
-    /// </summary>
+    /// <summary>Geltender Stand; False ohne und nach Cancel. Übernimmt einen neuen Stamp, wenn die Projekt-Units
+    /// dieselben sind.</summary>
     function Current(out ACurrent: TCurrent): Boolean;
     /// <summary>True, wenn der laufende Lauf jetzt einen Stand bilden soll.</summary>
     function NeedsBuild: Boolean;
@@ -229,7 +230,11 @@ var
 begin
   TMonitor.Enter(FLock);
   try
-    ACurrent := FCurrent;
+    ACurrent := Default(TCurrent);
+    if not FClosed then
+    begin
+      ACurrent := FCurrent;
+    end;
   finally
     TMonitor.Exit(FLock);
   end;

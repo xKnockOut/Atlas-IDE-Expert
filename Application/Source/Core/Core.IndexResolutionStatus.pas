@@ -9,7 +9,8 @@
 /// - Ein älterer Stand ist da: dessen Zahlen mit Stale = True; die neue Zählung startet.
 /// - Noch keine Zählung: IndexResolutionKnown bleibt False.
 /// Während eines Indexaufbaus (IIndexGaps.Building), bei leerem Index und in der Pause nach dem Start einer Zählung
-/// startet keine neue. Beim Freigeben bricht die laufende Zählung vor der nächsten Unit ab.
+/// startet keine neue. Beim Beenden (Stop, Freigeben) bricht die laufende Zählung ab; die Unit, die sie gerade zählt,
+/// kommt nicht ins Gedächtnis.
 ///
 /// Neu gezählt werden nur Units, deren Eingaben sich geändert haben: Das Gedächtnis (TResolutionStore) hält die Zahlen
 /// je Unit mit einem Schlüssel aus Text, Include- und Formulardateien, sichtbarem Teil der uses-Hülle
@@ -89,6 +90,9 @@ type
     constructor Create(const AReadText: TDocumentReadText = nil; APauseMs: Integer = 60000);
     /// <summary>Bricht eine laufende Zählung ab und wartet auf sie.</summary>
     destructor Destroy; override;
+    /// <summary>Beenden: bricht eine laufende Zählung ab und wartet auf sie; danach startet keine mehr. Der Server ruft
+    /// es, bevor der Parser seine Anbieter (Defines, Include-Dateien, Declared) verliert.</summary>
+    procedure Stop;
     /// <summary>Trägt die Auflösungsgüte der Projekt-Units in AStatus ein (IndexResolutionKnown, IndexResolution)
     /// und startet bei Bedarf eine Zählung im Hintergrund; ohne Index (nil) oder Units bleibt der Status
     /// unverändert.</summary>
@@ -262,6 +266,11 @@ begin
   inherited Destroy;
 end;
 
+procedure TCoreIndexResolutionStatus.Stop;
+begin
+  FJob.Stop;
+end;
+
 procedure TCoreIndexResolutionStatus.OpenStore(const AScope: TIndexResolutionScope);
 var
   mFile: string;
@@ -335,7 +344,7 @@ begin
   Result :=
     function(const ACancelled: TFunc<Boolean>): string
     begin
-      // Abgebrochen nur beim Freigeben; TDocTreeJob verwirft das Ergebnis dann.
+      // Abgebrochen nur beim Beenden; TDocTreeJob verwirft das Ergebnis dann.
       Result := TotalJson(CountUnits(mIndex, mScope, ACancelled).Total);
     end;
 end;

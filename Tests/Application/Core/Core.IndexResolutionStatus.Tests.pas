@@ -64,6 +64,10 @@ type
     /// <summary>Eine Änderung im implementation-Teil zählt nur diese Unit neu.</summary>
     [Test]
     procedure ImplementationChangeCountsOneUnit;
+    /// <summary>Beim Beenden kommt die Unit, die gerade gezählt wird, nicht in die Datei: Dem Parser können seine
+    /// Anbieter schon fehlen. Danach startet keine Zählung mehr.</summary>
+    [Test]
+    procedure StoppedCountIsNotKept;
     /// <summary>Eine Änderung im interface-Teil zählt auch die Units neu, die ihn sehen.</summary>
     [Test]
     procedure InterfaceChangeCountsUsersToo;
@@ -83,7 +87,10 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.SyncObjs,
   System.IOUtils,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Gaps,
@@ -296,6 +303,39 @@ begin
   Assert.AreEqual(2, CountNow);
   AddUsingUnit('Basis', '', 'procedure Lauf;', 'procedure Lauf;'#10'begin'#10'  Lauf; Lauf;'#10'end;');
   Assert.AreEqual(1, CountNow, 'nur Basis');
+end;
+
+procedure TCoreIndexResolutionStatusTests.StoppedCountIsNotKept;
+var
+  mStarted: TEvent;
+  mStatus: TServerStatus;
+  mStore: TResolutionStore;
+begin
+  AddUnit('A1', cSure);
+  mStarted := TEvent.Create(nil, True, False, '');
+  mStore := TResolutionStore.Create;
+  try
+    // Die Zählung fragt die Defines jeder Unit; dort hält der Test sie an, bis das Beenden begonnen hat.
+    TSyntaxTreeCache.SetDefinesProvider(
+      function(const AUri: string; out ADefines: TArray<string>): Boolean
+      begin
+        ADefines := nil;
+        mStarted.SetEvent;
+        TThread.Sleep(300);
+        Result := False;
+      end);
+    mStatus := Default(TServerStatus);
+    FStatus.Fill(FIndex, CachedScope, mStatus);
+    Assert.AreEqual(Ord(wrSignaled), Ord(mStarted.WaitFor(10000)), 'Zählung läuft');
+    FreeAndNil(FStatus);
+    mStore.Load(TResolutionStore.FileBeside(CachedScope.CacheFile));
+    Assert.AreEqual(0, mStore.Count);
+  finally
+    FreeAndNil(FStatus);
+    TSyntaxTreeCache.SetDefinesProvider(nil);
+    mStore.Free;
+    mStarted.Free;
+  end;
 end;
 
 procedure TCoreIndexResolutionStatusTests.InterfaceChangeCountsUsersToo;

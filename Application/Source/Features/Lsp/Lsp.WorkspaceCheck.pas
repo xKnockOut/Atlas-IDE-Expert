@@ -361,6 +361,9 @@ type
       const AReadText: TWorkspaceCheckRead; const AIsOpen: TWorkspaceCheckOpen;
       const ADiagnose: TWorkspaceCheckDiagnose);
     destructor Destroy; override;
+    /// <summary>Beenden: bricht die laufenden Dateien ab, wartet auf die Arbeitsthreads und nimmt keine Datei mehr an.
+    /// Befunde und Zähler bleiben bis zum Freigeben abrufbar.</summary>
+    procedure Stop;
     /// <summary>Lauf über alle Projektdateien. AForce: auch unveränderte neu prüfen (Einstellungen, Index,
     /// „neu prüfen“). Ohne Anfrage workspace/diagnostic (Want) ohne Wirkung.</summary>
     procedure Start(AForce: Boolean);
@@ -1292,7 +1295,7 @@ begin
   FPauses.QuietMs := cDefaultTypingQuietMs;
 end;
 
-destructor TLspWorkspaceCheck.Destroy;
+procedure TLspWorkspaceCheck.Stop;
 var
   mWorker: TWorker;
 begin
@@ -1303,6 +1306,7 @@ begin
   finally
     TMonitor.Exit(FLock);
   end;
+  // Ohne Sperre: Seit FStopping legt EnsureWorkers keinen Arbeitsthread mehr an.
   for mWorker in FWorkers do
   begin
     if mWorker <> nil then
@@ -1311,6 +1315,12 @@ begin
       mWorker.Free;
     end;
   end;
+  FWorkers.Clear;
+end;
+
+destructor TLspWorkspaceCheck.Destroy;
+begin
+  Stop;
   FWorkers.Free;
   FPauses.Reasons.Free;
   FProgress.Profiler.Free;

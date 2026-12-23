@@ -101,6 +101,10 @@ type
     /// <summary>Nach dem Beenden beginnt kein Aufbau mehr.</summary>
     [Test]
     procedure CancelPreventsBuild;
+    /// <summary>Beim Beenden kann eine laufende Prüfung schon ohne Defines und Includes rechnen: Was nach Cancel fertig
+    /// wird, kommt nicht in den Cache, frühere Befunde schon.</summary>
+    [Test]
+    procedure CancelDuringCheckIsNotKept;
     /// <summary>Melden sich zwei Starts in falscher Reihenfolge, beendet das Ende des jüngeren den Lauf.</summary>
     [Test]
     procedure LateStartOfOlderRunKeepsNewerOne;
@@ -563,6 +567,36 @@ begin
   Assert.AreEqual(0, FServer.Builds);
   Assert.AreEqual(1, FRuns);
   Assert.AreEqual(0, FServer.Lines.Count);
+end;
+
+procedure TProjectFindingsTests.CancelDuringCheckIsNotKept;
+const
+  cEarlier = '/projekt/V.pas';
+var
+  mStore: ICoreProjectFindings;
+begin
+  mStore := NewStore;
+  mStore.BeginRun(1);
+  Check(mStore, cEarlier, cText);
+  FDuring :=
+    procedure
+    begin
+      mStore.Cancel;
+    end;
+  try
+    Check(mStore, cUnit, cText);
+  finally
+    // Die Methode hält den Speicher fest.
+    FDuring := nil;
+  end;
+  mStore.Close;
+  FRuns := 0;
+  mStore := NewStore;
+  mStore.BeginRun(1);
+  Check(mStore, cEarlier, cText);
+  Assert.AreEqual(0, FRuns, 'vor dem Beenden geprüft');
+  Check(mStore, cUnit, cText);
+  Assert.AreEqual(1, FRuns, 'nach Cancel fertig geworden');
 end;
 
 initialization
