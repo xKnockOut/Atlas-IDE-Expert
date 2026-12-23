@@ -1,9 +1,9 @@
 ﻿/// <summary>Teil „Meine Issues“ des Moduls Tracker: Sitzung, Kacheln, „Issue anlegen“, Arbeitsstand, bekannte Fehler,
 /// „Prüfen“.</summary>
 /// <remarks>
-/// Teil „Meine Issues“ (#765) des Moduls Tracker, Rolle Shell: Sitzung mit Vorschau, Beginnen, Board,
-/// Zeiterfassung, Anhängen und „Issue anlegen“ (#1268); die Kacheln „Meine Issues“, „Sprint“ (#1277) und
-/// „Versionen“, IAtlasIssueCreation für Base (#1355), der Arbeitsstand je Issue (#2052), bekannte Fehler (#2460) und „Prüfen“
+/// Teil „Meine Issues“ (#765) des Moduls Tracker, Rolle Shell: Sitzung mit Vorschau, Beginnen, Board, Zeiterfassung,
+/// Anhängen und „Issue anlegen“ (#1268); die Kacheln „Meine Issues“, „Sprint“ (#1277) und „Versionen“,
+/// IAtlasIssueCreation für Base (#1355), der Arbeitsstand je Issue (#2052), bekannte Fehler (#2460) und „Prüfen“
 /// (#2126). Haken der Sitzung über die Dienste der IDE. Alle Anmeldungen laufen über den Scope des Moduls (Regel 4).
 /// Hauptthread; nur der Transport des Trackers läuft auch im Hintergrund.</remarks>
 unit Atlas.IDE.Tracker.Shell.MyIssues;

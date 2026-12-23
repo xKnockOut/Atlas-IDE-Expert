@@ -314,7 +314,10 @@ begin
       Break;
     end;
     Inc(mSent, Length(mBlock));
-    Progress(mSent, Length(Items));
+    if Assigned(Progress) then
+    begin
+      Progress(mSent, Length(Items));
+    end;
   end;
 end;
 
@@ -324,6 +327,10 @@ var
   mAnswer: TAtlasTrackerVersionMoveItem;
   mIndex: Integer;
 begin
+  if not Assigned(Mover) then
+  begin
+    Exit(False);
+  end;
   mMove := Step.Access.MoveOf(Step.Snapshot.Field, Step.Version, Target, AKeys);
   // Ab jetzt ist gesendet: Was keine Antwort bekommt, auch durch eine Ausnahme, gilt als unklar.
   for mIndex := AFirst to AFirst + High(AKeys) do

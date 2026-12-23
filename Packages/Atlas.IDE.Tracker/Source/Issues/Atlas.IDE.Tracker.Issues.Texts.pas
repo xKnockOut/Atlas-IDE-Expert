@@ -150,10 +150,10 @@ type
   /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues
   /// verschieben.</summary>
   TAtlasVersionMessageId = (ReleaseCaption, CloseCaption, MoveCaption, MoveCaptionOne, MenuOpen, MenuBrowse,
-    MenuCancelMove, ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
-    CloseOpenOnly, CloseOpenOnlyOne, OpenUnknown, Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne,
-    MovePartly, MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted, MoveProgress, MoveNoTarget,
-    MoveNoMilestone, MoveNoIssues, LockedBulk, LockedBusy, CountsMissing, FilterCapped);
+    MenuCancelMove, ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly,
+    ReleaseOpenOnlyOne, CloseOpenOnly, CloseOpenOnlyOne, OpenUnknown, Released, Closed, StillOpen, StillOpenOne,
+    MoveDone, MoveDoneOne, MovePartly, MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted,
+    MoveProgress, MoveNoTarget, MoveNoMilestone, MoveNoIssues, LockedBulk, LockedBusy, CountsMissing, FilterCapped);
 
   /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
   TAtlasVersionMessages = class
