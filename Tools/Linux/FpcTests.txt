@@ -2813,6 +2813,7 @@ Shell.Composition.BackgroundBuild.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.MinimalCase.Directives.Tests
 Atlas.Common.Findings.MinimalCase.Site.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
 Atlas.Common.Findings.BaselineReport.Tests

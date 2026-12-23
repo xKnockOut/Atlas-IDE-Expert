@@ -6441,6 +6441,7 @@ uses
   Atlas.Common.Dfm.FormCompare.Tests in 'Common\Dfm\Atlas.Common.Dfm.FormCompare.Tests.pas',
   Atlas.Common.Dfm.DataFieldNames.Tests in 'Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas',
   Atlas.Common.Findings.MinimalCase.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas',
+  Atlas.Common.Findings.MinimalCase.Directives.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Directives.Tests.pas',
   Atlas.Common.Findings.MinimalCase.Site.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Site.Tests.pas',
   Atlas.Common.Findings.SuppressionPatterns.Tests in 'Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas',
   Atlas.Common.Findings.BaselineReport.Tests in 'Common\Findings\Atlas.Common.Findings.BaselineReport.Tests.pas',

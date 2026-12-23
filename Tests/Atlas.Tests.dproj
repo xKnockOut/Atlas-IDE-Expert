@@ -7567,6 +7567,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.ExeSize.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.MinimalCase.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.MinimalCase.Directives.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.MinimalCase.Site.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Assistants.Access.Hosting.LinkDiffView.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.SelfTest.pas"/>

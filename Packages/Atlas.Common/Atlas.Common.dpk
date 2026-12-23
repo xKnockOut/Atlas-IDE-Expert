@@ -631,6 +631,7 @@ contains
   Atlas.Common.Findings.MinimalCase in 'Source\Findings\Atlas.Common.Findings.MinimalCase.pas',
   Atlas.Common.Findings.MinimalCase.Candidates in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Candidates.pas',
   Atlas.Common.Findings.MinimalCase.Contract in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Contract.pas',
+  Atlas.Common.Findings.MinimalCase.Directives in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Directives.pas',
   Atlas.Common.Findings.MinimalCase.Neutralizer in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Neutralizer.pas',
   Atlas.Common.Findings.MinimalCase.Reducer in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas',
   Atlas.Common.Findings.MinimalCase.Stubs in 'Source\Findings\Atlas.Common.Findings.MinimalCase.Stubs.pas',

@@ -54,6 +54,9 @@ type
     /// <summary>Freie Texte in Direktiven, auch mit AKeepFormats; Dateinamen und Schalter bleiben.</summary>
     [Test]
     procedure ScrubsTextsInDirectives;
+    /// <summary>Text hinter {$ELSE} und {$ENDIF} übergeht der Compiler; er entfällt.</summary>
+    [Test]
+    procedure DropsRemarksInDirectives;
     /// <summary>Eine GUID wird eine gültige neutrale, gleiche GUIDs bekommen dieselbe.</summary>
     [Test]
     procedure ScrubsGuidsToValidOnes;
@@ -67,6 +70,9 @@ type
     procedure RenamingKeepsLanguageWords;
     [Test]
     procedure RenamesProjectUnitsButKeepsLibraryUnits;
+    /// <summary>Bezeichner in Direktiven heißen wie im Code, auch zwischen den Units einer uses-Klausel.</summary>
+    [Test]
+    procedure RenamesNamesInDirectivesLikeInCode;
   end;
 
   [TestFixture]
@@ -83,6 +89,16 @@ type
     /// <summary>Bleiben Formatketten stehen, weil die Regel sie braucht, steht die Stufe auch in Kept.</summary>
     [Test]
     procedure ReportsKeptFormats;
+    /// <summary>Eigene Bedingungssymbole und Dateinamen stehen nicht mehr im Fall.</summary>
+    [Test]
+    procedure NeutralizesDirectives;
+    /// <summary>Hängt die Regel an einem Symbol, bleiben die Direktiven und stehen in Kept; die übrigen Namen werden
+    /// trotzdem neutral.</summary>
+    [Test]
+    procedure KeepsDirectivesWhenTheRuleDependsOnThem;
+    /// <summary>Hängt die Regel an einem Bezeichner, werden die Direktiven trotzdem neutral.</summary>
+    [Test]
+    procedure NeutralizesDirectivesWhenNamesStay;
     [Test]
     procedure CountsLines;
     [Test]
@@ -141,6 +157,22 @@ const
     '  FName := '''';' + cNl +
     'end;' + cNl +
     cNl +
+    'end.' + cNl;
+
+  cDirectives =
+    'unit Kunden;' + cNl +
+    '{$I ..\Meier\Kunde.inc}' + cNl +
+    'interface' + cNl +
+    'var' + cNl +
+    '  FKunde: TObject;' + cNl +
+    'implementation' + cNl +
+    'procedure Buche;' + cNl +
+    'begin' + cNl +
+    '  {$IFDEF KUNDE_MEIER}' + cNl +
+    '  Beep;' + cNl +
+    '  {$ENDIF KUNDE_MEIER}' + cNl +
+    '  FKunde.Free;' + cNl +
+    'end;' + cNl +
     'end.' + cNl;
 
 /// <summary>Wie oft ASub in AText vorkommt (ohne Überlappung).</summary>
@@ -431,6 +463,12 @@ begin
   Assert.AreEqual('{$MESSAGE HINT ''''}', TMinimalCaseNeutralizer.ScrubStrings('{$MESSAGE HINT ''''}', False));
 end;
 
+procedure TMinimalCaseNeutralizerTests.DropsRemarksInDirectives;
+begin
+  Assert.AreEqual('{$IFDEF KUNDE}A{$ELSE}B{$ENDIF}',
+    TMinimalCaseNeutralizer.ScrubStrings('{$IFDEF KUNDE}A{$ELSE ohne Meier}B{$ENDIF KUNDE}', False));
+end;
+
 procedure TMinimalCaseNeutralizerTests.ScrubsGuidsToValidOnes;
 const
   cFirst = '''{00000000-0000-0000-0000-000000000001}''';
@@ -510,6 +548,13 @@ begin
       Result := SameText(AName, 'System.Classes');
     end);
   Assert.AreEqual('unit U1; interface uses System.Classes, U2; implementation end.', mText);
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamesNamesInDirectivesLikeInCode;
+begin
+  Assert.AreEqual('uses U1, {$IF Declared(TA)}U2,{$ENDIF} U3; TA.A; {$NODEFINE TA}{$IF SizeOf(Integer) = cA}',
+    TMinimalCaseNeutralizer.RenameNames('uses Meier, {$IF Declared(TKunde)}Lohn,{$ENDIF} Basis; TKunde.Buche; ' +
+    '{$NODEFINE TKUNDE}{$IF SizeOf(Integer) = cKunde}', nil));
 end;
 
 { TMinimalCaseTests }
@@ -598,6 +643,60 @@ begin
   Assert.IsTrue(TMinimalCaseStep.Strings in mResult.Applied, 'Lohn ist ersetzt');
   Assert.IsFalse(Contains(mResult.Text, 'Lohn'), mResult.Text);
   Assert.IsTrue(TMinimalCaseStep.Strings in mResult.Kept, 'Meier %d steht noch da');
+end;
+
+procedure TMinimalCaseTests.NeutralizesDirectives;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build(cDirectives,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, '.Free;') and Contains(AText, '{$IFDEF') and Contains(AText, '{$I ');
+    end, nil,
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'TObject') or SameText(AName, 'Free');
+    end, TMinimalCaseOptions.Default);
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Applied);
+  Assert.IsFalse(TMinimalCaseStep.Names in mResult.Kept);
+  Assert.IsFalse(mResult.Text.ToUpper.Contains('KUNDE'), mResult.Text);
+  Assert.IsFalse(Contains(mResult.Text, 'Meier'), mResult.Text);
+  Assert.IsTrue(Contains(mResult.Text, '{$I File1.inc}'), mResult.Text);
+  Assert.IsTrue(Contains(mResult.Text, '{$IFDEF SYMBOL1}'), mResult.Text);
+end;
+
+procedure TMinimalCaseTests.KeepsDirectivesWhenTheRuleDependsOnThem;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build(cDirectives,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, '.Free;') and Contains(AText, '{$IFDEF KUNDE_MEIER}');
+    end, nil,
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'TObject') or SameText(AName, 'Free');
+    end, TMinimalCaseOptions.Default);
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Kept, 'Symbol steht noch da');
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Applied, 'Bezeichner sind neutral');
+  Assert.IsTrue(Contains(mResult.Text, '{$IFDEF KUNDE_MEIER}'), mResult.Text);
+  Assert.IsFalse(Contains(mResult.Text, 'FKunde'), mResult.Text);
+end;
+
+procedure TMinimalCaseTests.NeutralizesDirectivesWhenNamesStay;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build(cDirectives,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'FKunde.Free;') and Contains(AText, '{$IFDEF');
+    end, nil, nil, TMinimalCaseOptions.Default);
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Kept, 'FKunde steht noch da');
+  Assert.IsTrue(TMinimalCaseStep.Names in mResult.Applied, 'Symbol ist neutral');
+  Assert.IsFalse(Contains(mResult.Text, 'KUNDE_MEIER'), mResult.Text);
 end;
 
 procedure TMinimalCaseTests.CountsLines;
