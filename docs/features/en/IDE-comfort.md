@@ -208,6 +208,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - **Affected tests** of the changed units with their last result (`issues.finishCheck.tests`); "Run now" runs exactly these, with several test projects those of the next one per click
     - results from before the last change do not count as passed, not even if an old test program ran afterwards without a build (`tests.buildFirst` off); tests with `[Ignore]` do not count at all
     - the window names changed units that belong to no open project; no tests are known for them
+    - if all tests are needed, Atlas reads their units in the background the first time; until then the section is still being checked
   - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
   - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
   - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says

@@ -1,12 +1,11 @@
-﻿/// <summary>Gelesene Units eines Testprojekts für das Fenster „Atlas-Tests“, nur bei Änderung neu gelesen.</summary>
+﻿/// <summary>Gelesene Units der Testprojekte, nur bei Änderung neu gelesen.</summary>
 /// <remarks>
-/// Gelesene Units eines Testprojekts für das Fenster „Atlas-Tests“ (#1776): liest
-/// eine Datei nur neu, wenn sich ihre Änderungszeit geändert hat oder sie als
-/// gespeichert gemeldet wurde; nur Testunits (DUnitX mit mindestens einer
-/// Fixture) behalten ihren Text, den die Suche nach veralteten Tests (#1770)
-/// braucht. Ohne IDE: Text und Änderungszeit kommen über die beiden
-/// Funktionen des Konstruktors (in der IDE Puffer bzw. Platte). Nur im
-/// Hauptthread.</remarks>
+/// Gelesene Units der Testprojekte: ein gemeinsamer Stand für das Fenster „Atlas-Tests“ (#1776), das Ende eines
+/// Testlaufs und die Testliste für andere Module (#2644), damit jede Unit nur einmal gelesen wird. Liest eine Datei
+/// nur neu, wenn sich ihre Änderungszeit geändert hat oder sie als gespeichert gemeldet wurde; nur Testunits (DUnitX
+/// mit mindestens einer Fixture) behalten ihren Text, den die Suche nach veralteten Tests (#1770) braucht. Ohne IDE:
+/// Text und Änderungszeit kommen über die beiden Funktionen des Konstruktors (in der IDE Puffer bzw. Platte). Nur im
+/// Hauptthread; was Atlas.IDE.Tests.Testing.UnitReading im Hintergrund gelesen hat, übernimmt Adopt dort.</remarks>
 unit Atlas.IDE.Tests.Testing.UnitScans;
 
 interface
@@ -24,6 +23,9 @@ type
     IsTest: Boolean;
     Lines: TArray<string>;
     Found: TDUnitXUnit;
+    /// <summary>Stand einer Unit mit der Änderungszeit AAge und den Zeilen ALines (nil, wenn sie sich nicht lesen
+    /// ließ). Rechnet nur, auch im Hintergrund.</summary>
+    class function Make(AAge: TDateTime; const ALines: TArray<string>): TAtlasTestUnitScan; static;
   end;
 
   /// <summary>Zeilen einer Datei; False, wenn sie sich nicht lesen lässt.</summary>
@@ -31,7 +33,34 @@ type
   /// <summary>Änderungszeit einer Datei; 0, wenn es sie nicht gibt.</summary>
   TAtlasTestAgeOf = reference to function(const AFileName: string): TDateTime;
 
-  TAtlasTestUnitScans = class
+  /// <summary>Gemeinsamer Stand der gelesenen Units.</summary>
+  IAtlasTestUnitScans = interface
+    ['{5C2F0B7E-9A41-4D0B-8E57-3B7C1D6A9F24}']
+    /// <summary>AFiles sind jetzt die Dateien mit ungespeichertem Text im Editor (ersetzt die vorige Liste): Ihre
+    /// Änderungszeit sagt nichts über ihn, darum liest Scan sie jedes Mal und behält sie nicht.</summary>
+    procedure NoteUnsaved(const AFiles: TArray<string>);
+    /// <summary>Hat AFileName nach NoteUnsaved ungespeicherten Text?</summary>
+    function IsUnsaved(const AFileName: string): Boolean;
+    /// <summary>Stand von AFileName, aus dem Speicher, solange die Änderungszeit gleich ist.</summary>
+    function Scan(const AFileName: string): TAtlasTestUnitScan;
+    /// <summary>Gemerkter Stand von AFileName, ohne die Änderungszeit zu prüfen; False ohne.</summary>
+    function TryKnown(const AFileName: string; out AScan: TAtlasTestUnitScan): Boolean;
+    /// <summary>Wie Scan, ein gemerkter Stand gilt aber ohne Blick auf die Platte.</summary>
+    function Latest(const AFileName: string): TAtlasTestUnitScan;
+    /// <summary>AFileName wurde gespeichert: beim nächsten Scan neu lesen. False, wenn die Datei nicht gelesen war.
+    /// </summary>
+    function Forget(const AFileName: string): Boolean;
+    /// <summary>Alles beim nächsten Scan neu lesen („Neu einlesen“).</summary>
+    procedure Clear;
+    /// <summary>Zählt mit jedem Forget und Clear weiter: Was vorher zu lesen begann, ist danach womöglich veraltet.
+    /// </summary>
+    function Revision: Integer;
+    /// <summary>Im Hintergrund von der Platte gelesenen Stand AScan merken; nicht für ungespeicherte Dateien.</summary>
+    procedure Adopt(const AFileName: string; const AScan: TAtlasTestUnitScan);
+  end;
+
+  /// <summary>IAtlasTestUnitScans über zwei Funktionen für Text und Änderungszeit.</summary>
+  TAtlasTestUnitScans = class(TInterfacedObject, IAtlasTestUnitScans)
   private
     /// <summary>Gelesene Units je Datei (Schlüssel klein).</summary>
     FScanned: TDictionary<string, TAtlasTestUnitScan>;
@@ -39,20 +68,29 @@ type
     FUnsaved: TDictionary<string, Boolean>;
     FReadLines: TAtlasTestReadLines;
     FAgeOf: TAtlasTestAgeOf;
+    FRevision: Integer;
   public
     /// <summary>AAgeOf: Änderungszeit; nil = die der Datei auf der Platte.</summary>
     constructor Create(const AReadLines: TAtlasTestReadLines; const AAgeOf: TAtlasTestAgeOf);
     destructor Destroy; override;
-    /// <summary>AFiles sind jetzt die Dateien mit ungespeichertem Text im Editor (ersetzt die vorige Liste): Ihre
-    /// Änderungszeit sagt nichts über ihn, darum liest Scan sie jedes Mal und behält sie nicht.</summary>
+    /// <inheritdoc/>
     procedure NoteUnsaved(const AFiles: TArray<string>);
-    /// <summary>Stand von AFileName, aus dem Speicher, solange die Änderungszeit gleich ist.</summary>
+    /// <inheritdoc/>
+    function IsUnsaved(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Scan(const AFileName: string): TAtlasTestUnitScan;
-    /// <summary>AFileName wurde gespeichert: beim nächsten Scan neu lesen. False, wenn die Datei nicht gelesen war
-    /// (gehört nicht zum gezeigten Testprojekt).</summary>
+    /// <inheritdoc/>
+    function TryKnown(const AFileName: string; out AScan: TAtlasTestUnitScan): Boolean;
+    /// <inheritdoc/>
+    function Latest(const AFileName: string): TAtlasTestUnitScan;
+    /// <inheritdoc/>
     function Forget(const AFileName: string): Boolean;
-    /// <summary>Alles beim nächsten Scan neu lesen („Neu einlesen“).</summary>
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
+    function Revision: Integer;
+    /// <inheritdoc/>
+    procedure Adopt(const AFileName: string; const AScan: TAtlasTestUnitScan);
   end;
 
 implementation
@@ -63,6 +101,25 @@ uses
 function KeyOf(const AFileName: string): string;
 begin
   Result := AnsiLowerCase(AFileName);
+end;
+
+{ TAtlasTestUnitScan }
+
+class function TAtlasTestUnitScan.Make(AAge: TDateTime; const ALines: TArray<string>): TAtlasTestUnitScan;
+begin
+  Result := Default(TAtlasTestUnitScan);
+  Result.Age := AAge;
+  if not TDUnitXSource.UsesDUnitX(ALines) then
+  begin
+    Exit;
+  end;
+  Result.Found := TDUnitXSource.Scan(ALines);
+  Result.IsTest := Length(Result.Found.Fixtures) > 0;
+  if Result.IsTest then
+  begin
+    // Nur Testunits behalten ihren Text (veraltete Tests); andere Units merken sich nur die Zeit.
+    Result.Lines := ALines;
+  end;
 end;
 
 { TAtlasTestUnitScans }
@@ -93,14 +150,20 @@ begin
   for mFileName in AFiles do
   begin
     FUnsaved.AddOrSetValue(KeyOf(mFileName), True);
-    Forget(mFileName);
+    FScanned.Remove(KeyOf(mFileName));
   end;
+end;
+
+function TAtlasTestUnitScans.IsUnsaved(const AFileName: string): Boolean;
+begin
+  Result := FUnsaved.ContainsKey(KeyOf(AFileName));
 end;
 
 function TAtlasTestUnitScans.Scan(const AFileName: string): TAtlasTestUnitScan;
 var
   mAge: TDateTime;
   mKnown: TAtlasTestUnitScan;
+  mLines: TArray<string>;
 begin
   // Ohne eigene Funktion: Änderungszeit auf der Platte, 0 ohne Datei.
   if Assigned(FAgeOf) then
@@ -116,26 +179,38 @@ begin
     Result := mKnown;
     Exit;
   end;
-  Result := Default(TAtlasTestUnitScan);
-  Result.Age := mAge;
-  if FReadLines(AFileName, Result.Lines) and TDUnitXSource.UsesDUnitX(Result.Lines) then
+  if not FReadLines(AFileName, mLines) then
   begin
-    Result.Found := TDUnitXSource.Scan(Result.Lines);
-    Result.IsTest := Length(Result.Found.Fixtures) > 0;
+    mLines := nil;
   end;
-  if not Result.IsTest then
+  Result := TAtlasTestUnitScan.Make(mAge, mLines);
+  Adopt(AFileName, Result);
+end;
+
+function TAtlasTestUnitScans.TryKnown(const AFileName: string; out AScan: TAtlasTestUnitScan): Boolean;
+begin
+  Result := FScanned.TryGetValue(KeyOf(AFileName), AScan);
+end;
+
+function TAtlasTestUnitScans.Latest(const AFileName: string): TAtlasTestUnitScan;
+begin
+  if not TryKnown(AFileName, Result) then
   begin
-    // Nur Testunits behalten ihren Text (veraltete Tests); andere Units merken sich nur die Zeit.
-    Result.Lines := nil;
+    Result := Scan(AFileName);
   end;
-  if not FUnsaved.ContainsKey(KeyOf(AFileName)) then
+end;
+
+procedure TAtlasTestUnitScans.Adopt(const AFileName: string; const AScan: TAtlasTestUnitScan);
+begin
+  if not IsUnsaved(AFileName) then
   begin
-    FScanned.AddOrSetValue(KeyOf(AFileName), Result);
+    FScanned.AddOrSetValue(KeyOf(AFileName), AScan);
   end;
 end;
 
 function TAtlasTestUnitScans.Forget(const AFileName: string): Boolean;
 begin
+  Inc(FRevision);
   Result := FScanned.ContainsKey(KeyOf(AFileName));
   if Result then
   begin
@@ -145,7 +220,13 @@ end;
 
 procedure TAtlasTestUnitScans.Clear;
 begin
+  Inc(FRevision);
   FScanned.Clear;
+end;
+
+function TAtlasTestUnitScans.Revision: Integer;
+begin
+  Result := FRevision;
 end;
 
 end.

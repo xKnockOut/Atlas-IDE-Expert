@@ -2,7 +2,8 @@
 /// <remarks>
 /// Tests nach Namen wählen (#2644, IAtlasTestCatalog.Pick): Der Ablauf liest die Namen und Stände, das Fenster zeigt
 /// sie und hält die Auswahl hier fest. Gewählte Namen, die in keiner Zeile stehen (Test umbenannt oder Testprojekt
-/// nicht offen), bleiben gewählt: Das Fenster zeigt sie nicht und löst sie deshalb auch nicht.</remarks>
+/// nicht offen), bleiben gewählt: Das Fenster zeigt sie nicht und löst sie deshalb auch nicht. Sind die Testunits noch
+/// nicht gelesen, öffnet das Fenster ohne Zeilen und fragt sie über Load ab, bis sie da sind.</remarks>
 unit Atlas.IDE.Tests.Testing.Contract.PickTests;
 
 interface
@@ -23,11 +24,16 @@ type
     class function Make(const AFullName: string; AState: TAtlasNamedTestState): TAtlasTestPickRow; static;
   end;
 
+  /// <summary>Zeilen der Auswahl holen; False, solange die Testunits noch gelesen werden.</summary>
+  TAtlasTestPickLoad = reference to function(out ARows: TArray<TAtlasTestPickRow>): Boolean;
+
   /// <summary>Liste der Auswahl.</summary>
   TAtlasTestPickList = record
     /// <summary>Wofür die Tests gewählt werden, z. B. der Wortlaut des Punkts einer Checkliste.</summary>
     Caption: string;
     Rows: TArray<TAtlasTestPickRow>;
+    /// <summary>Holt die Zeilen, die noch fehlen; nil, wenn Rows vollständig ist.</summary>
+    Load: TAtlasTestPickLoad;
     /// <summary>Volle Namen der gewählten Tests in der Reihenfolge der Wahl.</summary>
     Chosen: TArray<string>;
     /// <summary>Ist der Test AFullName gewählt?</summary>

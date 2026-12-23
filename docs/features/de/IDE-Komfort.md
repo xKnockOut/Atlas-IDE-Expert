@@ -186,6 +186,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - **Betroffene Tests** zu den geänderten Units mit dem letzten Ergebnis (`issues.finishCheck.tests`); „Jetzt laufen lassen“ führt genau diese aus, bei mehreren Testprojekten je Klick die des nächsten
     - Ergebnisse von vor der letzten Änderung zählen nicht als grün, auch nicht, wenn danach ein altes Testprogramm ohne Build lief (`tests.buildFirst` aus); Tests mit `[Ignore]` zählen gar nicht
     - geänderte Units, die in keinem offenen Projekt liegen, nennt das Fenster; zu ihnen sind keine Tests bekannt
+    - sind alle Tests nötig, liest Atlas ihre Units beim ersten Mal im Hintergrund; so lange wird der Abschnitt noch geprüft
   - **Befunde in geänderten Zeilen** gegen den Abzweigpunkt des Branches, Doppelklick springt zur Stelle (`issues.finishCheck.findings`)
   - verglichen wird mit `issues.branchBase`, ohne Angabe mit dem Hauptzweig des Projekts, sonst mit main bzw. master; zweigen neue Branches vom Stand auf dem Server ab (`vcs.branch.git.base`), zählt zuerst dieser
   - bei SVN und auf einem Branch ohne eigene Commits zählen nur nicht übertragene Änderungen, das steht dabei

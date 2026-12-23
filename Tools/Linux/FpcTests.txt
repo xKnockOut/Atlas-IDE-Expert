@@ -2551,6 +2551,7 @@ Atlas.IDE.Tests.Testing.Benchmark.Tests
 Atlas.IDE.Tests.Testing.SettingsFile.Tests
 Atlas.IDE.Tests.Testing.Traces.Tests
 Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
+Atlas.IDE.Tests.Testing.UnitReading.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
