@@ -119,13 +119,7 @@ end;
 
 procedure TLinterAffectedTestsTests.TearDown;
 begin
-  RedirectAppData(FAppData);
-  FAppData := '';
-  // Wie Shell.Linter.Tests: Der Leckmonitor misst den Saldo von Setup und TearDown.
-  RemoveLinterRun(FFolder, FOutput);
-  RemoveFolder(FFolder + '-appdata');
-  FFolder := '';
-  FOutput := '';
+  EndLinterRun(FFolder, FOutput, FAppData);
 end;
 
 function TLinterAffectedTestsTests.CommitProject(out AGit: string): Boolean;
