@@ -10,7 +10,8 @@
 ///     dieselbe Taste zwischen beiden.
 /// Bei Überladungen gehören nur Deklaration und Implementierung derselben
 /// Variante (gleiche Parametertypen) zusammen; steht der Cursor auf einer
-/// Routine der Datei, gilt deren Variante.
+/// Routine der Datei, gilt deren Variante. Eine Überladung ohne Rumpf
+/// (Interface, abstrakt) führt zu sich selbst.
 /// Unit-Namen (z. B. in uses) führen an den Anfang der Unit-Datei.
 /// Das Typziel führt von Variablen, Feldern, Parametern, Properties und
 /// Funktionen zur Deklaration ihres Typs.</remarks>
@@ -154,6 +155,16 @@ begin
   Result := AResolved.ParamTypes;
 end;
 
+/// <summary>Sind die gleichnamigen Routinen AFirst und ASecond zwei Überladungen statt Deklaration und Rumpf? Der
+/// Rumpf einer Methode trägt overload nicht. Der einer freien Routine darf es wiederholen; dort hat nur das Paar
+/// eine Deklaration im interface-Abschnitt oder mit forward.</summary>
+function AreOverloads(const AFirst, ASecond: TIndexSymbol): Boolean;
+begin
+  Result := AFirst.HasDirective('overload') and ASecond.HasDirective('overload') and
+    ((AFirst.Container <> '') or ((AFirst.InInterface = ASecond.InInterface) and
+    not AFirst.HasDirective('forward') and not ASecond.HasDirective('forward')));
+end;
+
 /// <summary>Fundstellen der Routine AResolved in AOwner: erst die Variante mit AParams, ohne zweite Fundstelle
 /// das einzige Paar ohne Überladungen (die Implementierung darf ihre Parameter weglassen). False ohne Paar.
 /// </summary>
@@ -178,7 +189,7 @@ begin
       end;
     end;
   end;
-  if (Length(AVariant) < 2) and (Length(mSame) = 2) then
+  if (Length(AVariant) < 2) and (Length(mSame) = 2) and not AreOverloads(mSame[0], mSame[1]) then
   begin
     AVariant := mSame;
   end;

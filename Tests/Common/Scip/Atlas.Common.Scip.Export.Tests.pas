@@ -45,6 +45,10 @@ type
     /// <summary>Überladungen: verschiedene Namen, zwei Läufe gleich.</summary>
     [Test]
     procedure OverloadsAreDistinctAndStable;
+    /// <summary>Genau zwei Überladungen in einem Interface: Jede Deklaration definiert ihr eigenes Symbol, jeder
+    /// Aufruf zeigt auf seines.</summary>
+    [Test]
+    procedure TwoInterfaceOverloadsHaveTheirOwnPlaces;
     /// <summary>Symbolinformation: Signatur und Doku-Kommentar als Hover, Vorfahr als Implementierung.</summary>
     [Test]
     procedure SymbolsCarryHoverAndAncestor;
@@ -79,6 +83,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.References,
+  Atlas.Tests.Scip,
   Atlas.Tests.SourceText;
 
 const
@@ -325,6 +330,25 @@ begin
   for mIndex := 0 to High(mFirst.Occurrences) do
   begin
     Assert.AreEqual(mFirst.Occurrences[mIndex].Symbol, mSecond.Occurrences[mIndex].Symbol);
+  end;
+end;
+
+procedure TScipExportTests.TwoInterfaceOverloadsHaveTheirOwnPlaces;
+var
+  mProject: TScipTestProject;
+begin
+  mProject := TScipTestProject.Create;
+  try
+    mProject.AddUnit('Lager', 'unit Lager;'#10'interface'#10'type'#10'  IStore = interface'#10 +
+      '    procedure Save(const AName: string); overload;'#10'    procedure Save(AId: Integer); overload;'#10 +
+      '  end;'#10'implementation'#10'procedure Lauf(AStore: IStore);'#10'begin'#10'  AStore.Save(1);'#10 +
+      '  AStore.Save(''a'');'#10'end;'#10'end.');
+    Assert.AreEqual('D Lager/IStore#Save(string).', mProject.SymbolAt('Lager', 'Save(const'));
+    Assert.AreEqual('D Lager/IStore#Save(Integer).', mProject.SymbolAt('Lager', 'Save(AId'));
+    Assert.AreEqual('Lager/IStore#Save(Integer).', mProject.SymbolAt('Lager', 'Save(1'));
+    Assert.AreEqual('Lager/IStore#Save(string).', mProject.SymbolAt('Lager', 'Save(''a'));
+  finally
+    mProject.Free;
   end;
 end;
 
