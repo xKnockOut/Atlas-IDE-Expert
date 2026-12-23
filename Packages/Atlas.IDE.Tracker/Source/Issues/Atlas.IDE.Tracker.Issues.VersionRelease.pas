@@ -5,8 +5,8 @@
 /// (TAtlasTrackerViews.Prompts bzw. Versions); ohne Zustimmung geht nichts an den Tracker, und nichts wird von selbst
 /// wiederholt:
 /// - Release: fragen, markieren; danach fragt MoveOpen nach dem Ziel der offenen Issues.
-/// - MoveOpen: offene Issues lesen, Liste und Ziel bestätigen lassen, in Blöcken verschieben. Abbrechen hält zwischen
-///   zwei Blöcken an, ebenso ein Block, zu dem eine Antwort fehlt; Verschobenes bleibt verschoben. Die Meldung nennt
+/// - MoveOpen: offene Issues lesen, Liste und Ziel bestätigen lassen, in Blöcken verschieben. Abbrechen hält nach
+///   dem laufenden Issue an, ebenso ein Block, zu dem eine Antwort fehlt; Verschobenes bleibt verschoben. Die Meldung nennt
 ///   die Zahl der verschobenen Issues und die übrigen, getrennt nach abgelehnt, ohne Antwort und nicht begonnen.
 /// Rechte prüft der Ablauf beim Klick und nach der Zustimmung noch einmal: Sie können ankommen, während die Rückfrage
 /// offen ist.
@@ -67,7 +67,7 @@ type
     /// <summary>Der Ablauf ist angehalten und womöglich freigegeben: ihn nicht mehr anfassen, nichts mehr
     /// melden.</summary>
     function Stopped: Boolean;
-    /// <summary>Nach dem laufenden Block aufhören.</summary>
+    /// <summary>Nach dem laufenden Issue aufhören.</summary>
     procedure Cancel;
     /// <summary>Der Auftrag ist fertig.</summary>
     procedure Finish;

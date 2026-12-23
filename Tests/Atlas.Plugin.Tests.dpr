@@ -60,6 +60,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Notice.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Notice.pas',
   Atlas.IDE.Tracker.Issues.GitHubTags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.GitHubTags.pas',
+  Atlas.IDE.Tracker.Issues.BulkRun in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BulkRun.pas',
   Atlas.IDE.Base.Foundation.IssueWork in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas',
   Atlas.IDE.Tracker.Issues.Development in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas',
   Atlas.IDE.Tracker.Issues.IdeReview in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IdeReview.pas',
