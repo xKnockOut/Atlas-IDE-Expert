@@ -56,6 +56,11 @@ type
   public
     /// <summary>AOpen öffnet die Versionsverwaltung zu einem Ordner.</summary>
     constructor Create(const AOpen: TAtlasCompareOpen);
+    /// <summary>Öffner über AForFolder (Ordner, Zeitlimit je Aufruf von git bzw. svn in ms). Das Zeitlimit nennt
+    /// AAtLeast zum Mindestwert AMinimumMs bei jedem Öffnen neu: Eine geänderte Einstellung gilt ohne
+    /// Neustart.</summary>
+    class function Opener(const AForFolder: TFunc<string, Cardinal, IAtlasVersionControl>;
+      const AAtLeast: TFunc<Cardinal, Cardinal>; AMinimumMs: Cardinal): TAtlasCompareOpen; static;
   end;
 
 implementation
@@ -227,6 +232,21 @@ constructor TAtlasUnitCompareStands.Create(const AOpen: TAtlasCompareOpen);
 begin
   inherited Create;
   FOpen := AOpen;
+end;
+
+class function TAtlasUnitCompareStands.Opener(const AForFolder: TFunc<string, Cardinal, IAtlasVersionControl>;
+  const AAtLeast: TFunc<Cardinal, Cardinal>; AMinimumMs: Cardinal): TAtlasCompareOpen;
+var
+  mForFolder: TFunc<string, Cardinal, IAtlasVersionControl>;
+  mAtLeast: TFunc<Cardinal, Cardinal>;
+begin
+  mForFolder := AForFolder;
+  mAtLeast := AAtLeast;
+  Result :=
+    function(AFolder: string): IAtlasVersionControl
+    begin
+      Result := mForFolder(AFolder, mAtLeast(AMinimumMs));
+    end;
 end;
 
 function TAtlasUnitCompareStands.Comparison(const AFileName: string; out AVcs: IAtlasVersionControl;

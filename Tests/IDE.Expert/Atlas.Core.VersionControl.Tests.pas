@@ -84,6 +84,9 @@ type
     /// </summary>
     [Test]
     procedure SvnDeletedPathsListFilesOfFolders;
+    /// <summary>Sperre der Arbeitskopie (#513): nur der Eintrag der Wurzel, ohne Externals und ohne Server.</summary>
+    [Test]
+    procedure SvnLockIsReadFromStatus;
     /// <summary>#1292: status --xml samt Externals, update mit und ohne Externals, log -q
     /// zählt nur Einträge nach der Revision und prüft Revision und Pfad vor dem Aufruf, propset aus Temp-Datei, die
     /// danach wieder weg ist; git submodule status --recursive.</summary>
@@ -1358,6 +1361,28 @@ begin
   Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mPaths.DeletedPaths(nil, mDeleted));
   Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
+end;
+
+procedure TAtlasVcsTests.SvnLockIsReadFromStatus;
+var
+  mRunner: TFakeRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mLock: IAtlasVcsSvnLock;
+  mLocked: Boolean;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunnerRef := mRunner;
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnLock, mLock));
+  mRunner.Answer('status', '<status><target path="."><entry path="."><wc-status'#10'   wc-locked="true"'#10 +
+    '   item="normal" props="none"/></entry></target></status>');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLock.Locked(mLocked));
+  Assert.IsTrue(mLocked);
+  Assert.AreEqual('status --xml --depth empty --ignore-externals . --non-interactive', mRunner.Calls[0]);
+  mRunner.Answer('status', '<status><target path="."/></status>');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLock.Locked(mLocked));
+  Assert.IsFalse(mLocked);
 end;
 
 procedure TAtlasVcsTests.SvnExternalsCommands;

@@ -35,12 +35,16 @@ type
     /// <summary>Kommt während des Vergleichs ein neuer Stand, gilt das Ergebnis nur bis zum nächsten Takt.</summary>
     [Test]
     procedure ResultOvertakenByANewStandIsStale;
+    /// <summary>„Block stagen“ fehlt unter SVN und ohne Arbeitskopie, ohne Marken und ausgeschaltet.</summary>
+    [Test]
+    procedure StageOnlyUnderGit;
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Editor.Contract;
+  Atlas.Plugin.Editor.Contract,
+  Atlas.VersionControl.Repository.Contract;
 
 { TAtlasComparedLinesTests }
 
@@ -133,6 +137,15 @@ begin
   FCompared.Busy := True;
   FCompared.Take(mDone);
   Assert.IsFalse(FCompared.Pending('neu'), 'nur einmal wiederholt');
+end;
+
+procedure TAtlasComparedLinesTests.StageOnlyUnderGit;
+begin
+  Assert.IsTrue(TAtlasComparedLines.StageOffered(True, True, TAtlasVcsKind.Git));
+  Assert.IsFalse(TAtlasComparedLines.StageOffered(True, True, TAtlasVcsKind.Svn));
+  Assert.IsFalse(TAtlasComparedLines.StageOffered(True, True, TAtlasVcsKind.None));
+  Assert.IsFalse(TAtlasComparedLines.StageOffered(False, True, TAtlasVcsKind.Git));
+  Assert.IsFalse(TAtlasComparedLines.StageOffered(True, False, TAtlasVcsKind.Git));
 end;
 
 initialization

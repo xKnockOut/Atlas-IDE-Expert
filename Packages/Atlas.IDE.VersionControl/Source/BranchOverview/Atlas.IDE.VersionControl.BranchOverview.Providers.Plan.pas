@@ -25,17 +25,12 @@ type
     function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>;
-    /// <inheritdoc/>
-    function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
-      const ABranches: TArray<TAtlasVcsBranchStatus>): string;
-    /// <inheritdoc/>
     function Bases(const AData: TAtlasBranchOverviewData): TArray<string>;
     /// <inheritdoc/>
     function Shown(const AData: TAtlasBranchOverviewData; AFilter: TAtlasBranchFilter;
       const ASearch: string): TArray<Integer>;
     /// <inheritdoc/>
-    function RoleOf(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasBranchRole;
+    function Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>;
     /// <inheritdoc/>
     function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;
     /// <inheritdoc/>
@@ -87,18 +82,6 @@ begin
   Result := TAtlasBranchOverviewPlan.Switch(AVcs, AOptions, ABranch);
 end;
 
-function TAtlasBranchOverviewPlanProvider.Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>)
-  : TArray<TAtlasVcsBranchStatus>;
-begin
-  Result := TAtlasBranchOverviewPlan.Arranged(ABranches);
-end;
-
-function TAtlasBranchOverviewPlanProvider.MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
-  const ABranches: TArray<TAtlasVcsBranchStatus>): string;
-begin
-  Result := TAtlasBranchOverviewPlan.MainOf(AKind, AConfigured, ABranches);
-end;
-
 function TAtlasBranchOverviewPlanProvider.Bases(const AData: TAtlasBranchOverviewData): TArray<string>;
 begin
   Result := TAtlasBranchOverviewPlan.Bases(AData);
@@ -110,10 +93,9 @@ begin
   Result := TAtlasBranchOverviewPlan.Shown(AData, AFilter, ASearch);
 end;
 
-function TAtlasBranchOverviewPlanProvider.RoleOf(const AData: TAtlasBranchOverviewData;
-  AIndex: Integer): TAtlasBranchRole;
+function TAtlasBranchOverviewPlanProvider.Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>;
 begin
-  Result := TAtlasBranchOverviewPlan.RoleOf(AData, AIndex);
+  Result := TAtlasBranchOverviewPlan.Roles(AData);
 end;
 
 function TAtlasBranchOverviewPlanProvider.Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;

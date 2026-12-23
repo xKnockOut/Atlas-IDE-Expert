@@ -16,6 +16,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Setup lenkt es um, damit die globale settings.json des Benutzers nicht gilt.
+    /// </summary>
+    FAppData: string;
     function Path(const AName: string): string;
     function Run(const AArgs: TArray<string>): Integer;
   public
@@ -59,6 +62,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.CommandLine,
+  Core.VersionControl.TestSupport,
   Core.Workspace.Listings,
   Shell.Linter;
 
@@ -93,10 +97,13 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-LinterFix-' + TGUID.NewGuid.ToString.Substring(1, 8));
   ForceDirectories(Path('Src'));
   FOutput := Path('ergebnis.txt');
+  FAppData := RedirectAppData(TPath.Combine(FFolder, 'appdata'));
 end;
 
 procedure TLinterFixTests.TearDown;
 begin
+  RedirectAppData(FAppData);
+  FAppData := '';
   TTestTempFolder.Remove(FFolder);
   // Wie Shell.Linter.Tests: Der Leckmonitor misst den Saldo von Setup und TearDown.
   TFileEncodingDefaults.Clear;

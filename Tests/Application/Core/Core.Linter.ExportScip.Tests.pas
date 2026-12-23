@@ -16,6 +16,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Setup lenkt es um, damit die globale settings.json des Benutzers nicht gilt.
+    /// </summary>
+    FAppData: string;
     function Run(const AOutput: string): Integer;
     /// <summary>Bytes des Exports mit AThreads Arbeitsthreads.</summary>
     function ExportWith(AThreads: Integer): TBytes;
@@ -48,6 +51,7 @@ uses
   System.IOUtils,
   Atlas.Tests.Files,
   Core.CommandLine,
+  Core.VersionControl.TestSupport,
   Shell.Linter,
   Core.Workspace.Listings;
 
@@ -67,6 +71,7 @@ begin
   FOutput := TPath.Combine(FFolder, 'atlas.scip');
   WriteSource('Werkzeug.pas', cWerkzeug);
   WriteSource('Haupt.pas', cHaupt);
+  FAppData := RedirectAppData(TPath.Combine(FFolder, 'appdata'));
 end;
 
 procedure TLinterExportScipTests.WriteSource(const AName, AText: string);
@@ -76,6 +81,8 @@ end;
 
 procedure TLinterExportScipTests.TearDown;
 begin
+  RedirectAppData(FAppData);
+  FAppData := '';
   TSharedUnitListings.Clear;
   TTestData.DeleteFolder(FFolder);
   FFolder := '';
