@@ -315,6 +315,7 @@ begin
   Result.ProjectSourceFiles := ProjectFiles;
   Result.ReadText := ReadText;
   Result.Workspaces := CommandWorkspaces;
+  Result.VisitWorkspaces := VisitWorkspaces;
   Result.IsSelectedProject :=
     function(AWorkspace: TCoreWorkspace): Boolean
     begin

@@ -10,6 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Compiler.Backend,
   Core.Workspace,
+  Shell.Composition.Contract,
   Shell.Composition.ServerCommands;
 
 type
@@ -20,6 +21,8 @@ type
     FCompiled: TArray<string>;
     FRetried: string;
     FRechecks: Integer;
+    /// <summary>So oft fragte ein Befehl Workspaces, also Arbeitsbereiche ohne die Sperre.</summary>
+    FListed: Integer;
     /// <summary>Arbeitsbereiche des Servers; leer in den meisten Tests.</summary>
     FWorkspaces: TArray<TCoreWorkspace>;
     function NewServices: TShellServerCommandServices;
@@ -28,6 +31,8 @@ type
     function Compile(const AFileName: string; out AChoice: TCompilerBackendChoice): Boolean;
     /// <summary>FWorkspaces für jede Datei.</summary>
     function Workspaces(const AUri: string): TArray<TCoreWorkspace>;
+    /// <summary>Reicht FWorkspaces an AVisit; danach gelten sie wie nach dem Lösen der Sperre als entfernt.</summary>
+    procedure VisitWorkspaces(const AVisit: TShellWorkspacesProc);
     /// <summary>Antwort „complete“ von atlas.server.mentionNames für AWorkspaces.</summary>
     function NamesComplete(const AWorkspaces: TArray<TCoreWorkspace>): Boolean;
     function Retry(const AUri: string): Integer;
@@ -140,6 +145,7 @@ begin
   Result.Logger := TCollectingLogger.Create(Logged);
   Result.Compile := Compile;
   Result.Workspaces := Workspaces;
+  Result.VisitWorkspaces := VisitWorkspaces;
   Result.RetryCrashCase := Retry;
   Result.Recheck := Recheck;
   Result.ActiveProject :=
@@ -184,7 +190,14 @@ end;
 
 function TShellServerCommandsTests.Workspaces(const AUri: string): TArray<TCoreWorkspace>;
 begin
+  Inc(FListed);
   Result := FWorkspaces;
+end;
+
+procedure TShellServerCommandsTests.VisitWorkspaces(const AVisit: TShellWorkspacesProc);
+begin
+  AVisit(FWorkspaces);
+  FWorkspaces := nil;
 end;
 
 function TShellServerCommandsTests.NamesComplete(const AWorkspaces: TArray<TCoreWorkspace>): Boolean;
@@ -332,6 +345,7 @@ procedure TShellServerCommandsTests.MentionNamesWaitForEveryWorkspace;
 var
   mReady, mLoading: TCoreWorkspace;
 begin
+  FListed := 0;
   mLoading := nil;
   mReady := NewWorkspace('Kasse', True);
   try
@@ -342,6 +356,7 @@ begin
     Assert.IsFalse(NamesComplete([mReady, mLoading]), 'das zweite Projekt lädt noch');
     mReady.State.Starting := True;
     Assert.IsFalse(NamesComplete([mReady]), 'der Aufbau beginnt gerade');
+    Assert.AreEqual(0, FListed, 'nur unter der Sperre: Außerhalb kann ein Arbeitsbereich schon frei sein');
   finally
     mLoading.Free;
     mReady.Free;
