@@ -306,7 +306,7 @@ begin
     mIssue.Key := AResult.Key;
     mIssue.Number := AResult.Number;
     mIssue.Title := ATitle;
-    Issues.Commands.StartIssue(mIssue);
+    Issues.Commands.StartIssue(LastTarget, mIssue);
   end;
 end;
 

@@ -50,6 +50,11 @@ begin
     begin
       Result := (mLink.Keep <> nil) and mLink.Context.CanEnterCredentials and
         mLink.Context.Hooks.Credentials(AProvider, ATarget);
+      // Mit dem neuen Token auch die Issue-Nennungen gleich neu holen, nicht erst nach ihrer Sperre.
+      if Result and Assigned(mLink.Context.Hooks.Requeried) then
+      begin
+        mLink.Context.Hooks.Requeried();
+      end;
     end;
   AHooks.Rights := ALink.Services.Rights.Link;
   AHooks.StartLock :=
@@ -201,6 +206,8 @@ begin
   PreviewAttachHooks(ALink, Result);
   PreviewWorkHooks(ALink, Result);
   PreviewReviewHooks(ALink, Result);
+  // Klick auf ein Tag der Vorschau (#3803); die Shell prüft selbst, ob es die Kachel gerade gibt.
+  Result.FilterTag := ALink.Context.Hooks.FilterTag;
   PreviewTestHooks(ALink, Result);
 end;
 

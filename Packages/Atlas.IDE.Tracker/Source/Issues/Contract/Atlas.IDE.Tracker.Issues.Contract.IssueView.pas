@@ -19,6 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
@@ -58,7 +59,13 @@ type
     CanSummarize,
     /// <summary>Knopf „Zusammenfassen“ in der Werkzeugleiste (genug Kommentare, issues.aiSummary.minComments).
     /// </summary>
-    SummaryButton);
+    SummaryButton,
+    /// <summary>issues.tags (#3803): Tags als farbige Chips in einer eigenen Zeile statt als Abzeichen.</summary>
+    Tags,
+    /// <summary>Tags nur zeigen: kein „×“ und kein „+“. Filtern geht weiter.</summary>
+    TagsReadOnly,
+    /// <summary>Ein Tag wird gerade gesetzt oder entfernt: „×“ und „+“ ruhen.</summary>
+    TagsBusy);
   /// <summary>Zustand der Zusammenfassung (#2462).</summary>
   TAtlasIssueSummaryKind = (None, Running, Ready, Failed);
 {$SCOPEDENUMS OFF}
@@ -167,6 +174,8 @@ type
     Summarize: TProc;
     /// <summary>Unit aus der Zusammenfassung im Editor öffnen (Pfad).</summary>
     OpenUnit: TProc<string>;
+    /// <summary>Klick in der Tag-Zeile (#3803); nach dem Klick gemeldet.</summary>
+    Tag: TProc<TAtlasIssueTagRequest>;
   end;
 
   /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Root); die Steuerung setzt sie mit SetRules.</summary>

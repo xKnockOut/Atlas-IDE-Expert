@@ -5,9 +5,11 @@
 ///   ┃ATL-123   ⛔ 3/5 MB
 ///   ┃Titel in zwei
 ///   ┃Zeilen …
+///   ┃(Star) (Needs review)
 /// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
 /// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
-/// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
+/// „hängt ab von“ (#1279), Tags als Chips (#3803, TAtlasBoardTagRow), Rahmen in
+/// Akzentfarbe beim aktuellen Issue (#765).
 /// Schmal tragen die Kopfzeilen einen Pfeil zum Auf- und Zuklappen; mit
 /// Swimlanes steht links je Zeile ihr Name, die eigene Zeile ist in
 /// Akzentfarbe markiert. Beim Ziehen ist die Zielspalte hervorgehoben, wenn der
@@ -88,6 +90,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardTags,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
@@ -100,11 +103,10 @@ const
   cWebColorLength = 7;
   /// <summary>Breite des Farbbalkens der Priorität links in der Karte.</summary>
   cPriorityBar = 4;
-  /// <summary>Abstand zwischen den Zeichen rechts in der Kopfzeile der Karte und zu ihrem Rand.</summary>
+  /// <summary>Abstand zwischen den Zeichen rechts in der Kopfzeile der Karte.</summary>
   cMarkGap = 6;
-  /// <summary>Innenabstand der Karte oben und links (rechts vom Farbbalken).</summary>
+  /// <summary>Innenabstand der Karte oben.</summary>
   cCardTop = 4;
-  cCardLeft = 10;
   /// <summary>Titel unter der Kopfzeile: Abstand, Zeilen.</summary>
   cTitleTop = 8;
   cTitleLines = 2;
@@ -213,7 +215,7 @@ function PaintMarks(ACanvas: TCanvas; const AColors: TAtlasColors; const ACard: 
 var
   mMark: string;
 begin
-  Result := ABounds.Right - cMarkGap;
+  Result := ABounds.Right - TAtlasBoardCards.cTextRight;
   ACanvas.Font.Style := [];
   ACanvas.Font.Color := ToColor(AColors.Muted);
   mMark := TAtlasBoardCards.Initials(ACard.Assignee);
@@ -264,16 +266,20 @@ begin
   mRight := PaintMarks(FCanvas, FInput.Colors, mCard, ABounds, mLine);
   FCanvas.Font.Style := [fsBold];
   FCanvas.Font.Color := ToColor(FInput.Colors.Accent);
-  mText := Rect(ABounds.Left + cCardLeft, ABounds.Top + cCardTop, Max(mRight, ABounds.Left + cCardLeft),
-    ABounds.Top + cCardTop + mLine);
+  mText := Rect(ABounds.Left + TAtlasBoardCards.cTextLeft, ABounds.Top + cCardTop,
+    Max(mRight, ABounds.Left + TAtlasBoardCards.cTextLeft), ABounds.Top + cCardTop + mLine);
   DrawText(FCanvas.Handle, PChar(mCard.Key), Length(mCard.Key), mText, DT_LEFT or DT_SINGLELINE or DT_END_ELLIPSIS);
   // Titel in zwei Zeilen.
   FCanvas.Font.Style := [];
   FCanvas.Font.Color := ToColor(FInput.Colors.Text);
-  mText := Rect(ABounds.Left + cCardLeft, ABounds.Top + cTitleTop + mLine, ABounds.Right - cMarkGap,
-    ABounds.Top + cTitleTop + (1 + cTitleLines) * mLine);
+  mText := Rect(ABounds.Left + TAtlasBoardCards.cTextLeft, ABounds.Top + cTitleTop + mLine,
+    ABounds.Right - TAtlasBoardCards.cTextRight, ABounds.Top + cTitleTop + (1 + cTitleLines) * mLine);
   DrawText(FCanvas.Handle, PChar(mCard.Title), Length(mCard.Title), mText,
     DT_LEFT or DT_WORDBREAK or DT_END_ELLIPSIS or DT_EDITCONTROL or DT_NOPREFIX);
+  if FInput.Layout.TagRow > 0 then
+  begin
+    TAtlasBoardTagRow.Paint(FCanvas, mCard, ABounds, FInput.Colors, FInput.PixelsPerInch);
+  end;
 end;
 
 /// <summary>Kopfzeile einer Spalte: „NAME (n)“, schmal mit Pfeil zum Auf- und Zuklappen.</summary>

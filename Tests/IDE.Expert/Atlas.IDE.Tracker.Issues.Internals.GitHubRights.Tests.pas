@@ -35,7 +35,7 @@ type
     /// <summary>Gibt Antworten und Rechte frei.</summary>
     [TearDown]
     procedure TearDown;
-    /// <summary>Nur Lesen: Bearbeiten nur an eigenen Issues, Verknüpfen und Meilensteine gar nicht.</summary>
+    /// <summary>Nur Lesen: Bearbeiten nur an eigenen Issues, Verknüpfen, Labels und Meilensteine gar nicht.</summary>
     [Test]
     procedure ReaderMayOnlyEditOwnIssues;
     /// <summary>Triage reicht für Issues, nicht für Meilensteine.</summary>
@@ -113,6 +113,7 @@ begin
   CheckState(TAtlasTrackerRightState.OwnOnly, TAtlasTrackerRight.UpdateIssue);
   CheckState(TAtlasTrackerRightState.OwnOnly, TAtlasTrackerRight.UpdatePrivate);
   CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.LinkIssue);
+  CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.SetTag);
   CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.UpdateProject);
 end;
 
@@ -121,6 +122,7 @@ begin
   LoadPermissions('{"admin":false,"maintain":false,"push":false,"triage":true,"pull":true}');
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.UpdateIssue);
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.UpdatePrivate);
+  CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.SetTag);
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.LinkIssue);
   CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.UpdateProject);
 end;
@@ -139,6 +141,7 @@ begin
   CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.UpdateIssue);
   CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.UpdatePrivate);
   CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.LinkIssue);
+  CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.SetTag);
   CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.UpdateProject);
 end;
 

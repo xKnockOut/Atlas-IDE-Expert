@@ -28,6 +28,10 @@ type
     /// <summary>„Nur meine“ nach Anmeldenamen; ohne bekannten Namen filtert es nicht.</summary>
     [Test]
     procedure VisibleFiltersMineAndSearch;
+    /// <summary>tag:"…" zeigt nur Karten mit genau diesem Tag, ein Wort auch solche mit passendem Tag-Namen; Kennung,
+    /// Titel und Zuständig findet es wie zuvor (#3803).</summary>
+    [Test]
+    procedure VisibleSearchesTags;
     [Test]
     procedure CanMoveOnlyToOtherColumnWithValue;
     /// <summary>Übergänge nach Spalten benannt: nur deren Spalten erreichbar; benannte Ereignisse („Beginnen“)
@@ -163,6 +167,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.Tests.Files,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
@@ -342,6 +347,34 @@ begin
   mVisible := TAtlasBoardCards.ColumnCards(mSnapshot, mVisible, -1);
   Assert.AreEqual(Integer(1), Integer(Length(mVisible)));
   Assert.AreEqual(2, mVisible[0]);
+end;
+
+/// <summary>Kennungen der Karten von ASnapshot, die ASearch zeigt, mit Komma.</summary>
+function Found(const ASnapshot: TAtlasBoardSnapshot; const ASearch: string): string;
+var
+  mCard: Integer;
+begin
+  Result := '';
+  for mCard in TAtlasTrackerBoard.Visible(ASnapshot, False, ASearch) do
+  begin
+    Result := Result + ASnapshot.Cards[mCard].Key + ',';
+  end;
+end;
+
+procedure TAtlasTrackerBoardTests.VisibleSearchesTags;
+var
+  mSnapshot: TAtlasBoardSnapshot;
+begin
+  mSnapshot := Sample;
+  mSnapshot.Cards[0].Tags := [TAtlasIssueTag.Create('6-1', 'Needs review', '', '')];
+  mSnapshot.Cards[1].Tags := [TAtlasIssueTag.Create('6-2', 'Needs', '', '')];
+  mSnapshot.Cards[2].Title := 'Needs review';
+  Assert.AreEqual('ATL-1,', Found(mSnapshot, 'tag:"needs review"'));
+  Assert.AreEqual('ATL-2,', Found(mSnapshot, 'tag:Needs'));
+  Assert.AreEqual('ATL-1,ATL-3,', Found(mSnapshot, 'review'));
+  Assert.AreEqual('ATL-1,ATL-2,', Found(mSnapshot, 'needs atl titel'));
+  Assert.AreEqual('ATL-2,', Found(mSnapshot, 'tag:Needs anna'));
+  Assert.AreEqual('', Found(mSnapshot, 'tag:Needs marco'));
 end;
 
 procedure TAtlasTrackerBoardTests.CanMoveOnlyToOtherColumnWithValue;

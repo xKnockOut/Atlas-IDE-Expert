@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests;
 
 // Tests der Regeln für die Ansicht „Meine Issues“ (#3093): „Prüfen …“ nur im
-// Prüfzustand mit Git oder SVN, Felder einer Zeile wie TAtlasMyIssues.Fields,
+// Prüfzustand mit Git oder SVN, Felder einer Zeile wie TAtlasMyIssues.Fields und
+// mit issues.tags (#3803) ohne Labels,
 // Branch für „Beginnen“ nach Muster, leer beim bloßen Merken oder ohne
 // Versionsverwaltung.
 
@@ -29,6 +30,7 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -66,15 +68,20 @@ end;
 procedure TAtlasMyIssuesRulesTests.FieldsFollowTracker;
 var
   mRules: IAtlasMyIssuesRules;
+  mView: TAtlasIssuesView;
   mIssue: TAtlasTrackerIssue;
   mExpected, mFields: TArray<string>;
 begin
   mRules := TAtlasMyIssuesRules.Create;
   mIssue := SampleIssue;
-  mExpected := TAtlasMyIssues.Fields(mIssue);
-  mFields := mRules.Fields(mIssue);
+  mIssue.Tags := TArray<TAtlasIssueTag>.Create(TAtlasIssueTag.Create('plugin', 'plugin', 'e30000', ''));
+  mView := Default(TAtlasIssuesView);
+  mExpected := TAtlasMyIssues.Fields(mIssue, False);
+  mFields := mRules.Fields(mView, mIssue);
   Assert.AreEqual(string.Join('|', mExpected), string.Join('|', mFields));
   Assert.IsTrue(Length(mFields) > 0, 'Labels als Felder');
+  mView.Options.Tags := True;
+  Assert.AreEqual(0, Integer(Length(mRules.Fields(mView, mIssue))), 'Labels stehen als Tags da');
 end;
 
 procedure TAtlasMyIssuesRulesTests.StartBranchFollowsPattern;
