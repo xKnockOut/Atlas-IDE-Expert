@@ -56,9 +56,10 @@ type
     /// <summary>Mehr als so viel Prozent der Tests einer Fixture betroffen: die ganze Fixture.</summary>
     cFixturePercent = 80;
   public
-    /// <summary>Geänderte Stellen einer Pascal-Datei (Text AText, Unit AUnitName) zu den Zeilen ALines.</summary>
-    class function MapPascal(const AFileName, AText: string; const ALines: TChangedLines): TArray<TAffectedChange>;
-      overload; static;
+    /// <summary>Geänderte Stellen einer Pascal-Datei (Text AText, Unit AUnitName) zu den Zeilen ALines. Mit
+    /// AOutermost steht für eine lokale Routine die, in der sie liegt.</summary>
+    class function MapPascal(const AFileName, AText: string; const ALines: TChangedLines;
+      AOutermost: Boolean = False): TArray<TAffectedChange>; overload; static;
     /// <summary>Wie oben für einzelne Zeilen AAt (0-basiert, z. B. die eines {$I}); APlace ersetzt die Angabe
     /// interface/implementation.</summary>
     class function MapPascal(const AFileName, AText: string; const AAt: TArray<Integer>;
@@ -140,6 +141,8 @@ type
     FCode: TArray<TTextPosition>;
     FImplementationLine: Integer;
     FInitializationLine: Integer;
+    /// <summary>Statt einer lokalen Routine die, in der sie liegt.</summary>
+    FOutermost: Boolean;
     function SectionOf(ALine: Integer): string;
     function KeyOf(const AChange: TAffectedChange): string;
     function UnitChange(const APlace: string): TAffectedChange;
@@ -149,7 +152,8 @@ type
     /// <summary>Merkt sich die Zeile von implementation und initialization/finalization.</summary>
     procedure NoteSection(const AToken: TPascalToken);
   public
-    constructor Create(const AFileName, AText: string);
+    /// <summary>Zuordnung für den Text AText der Datei AFileName; AOutermost: siehe TAffectedTests.MapPascal.</summary>
+    constructor Create(const AFileName, AText: string; AOutermost: Boolean = False);
     destructor Destroy; override;
     /// <summary>Geänderte Stelle an der Zeile ALine (mit Code); APlace '' = Abschnitt der Zeile.</summary>
     function ChangeAt(ALine: Integer; const APlace: string): TAffectedChange;
@@ -162,13 +166,14 @@ type
 
 { TAffectedSource }
 
-constructor TAffectedSource.Create(const AFileName, AText: string);
+constructor TAffectedSource.Create(const AFileName, AText: string; AOutermost: Boolean);
 var
   mToken: TPascalToken;
   mLine: Integer;
 begin
   inherited Create;
   FFileName := AFileName;
+  FOutermost := AOutermost;
   SetLength(FCode, Length(TTextLines.SplitLines(AText)));
   for mLine := 0 to High(FCode) do
   begin
@@ -301,8 +306,8 @@ begin
     Result.Place := SectionOf(ALine);
   end;
   mPosition := FCode[ALine];
-  // Rumpf und Kopf einer Routine: die Routine (bei lokalen Routinen die innerste).
-  if THierarchies.RoutineAt(FTree, FFileName, mPosition, Result.Item) then
+  // Rumpf und Kopf einer Routine: die Routine (bei lokalen Routinen die innerste oder mit FOutermost die äußerste).
+  if THierarchies.RoutineAt(FTree, FFileName, mPosition, Result.Item, FOutermost) then
   begin
     Result.Kind := TAffectedChangeKind.Symbol;
     Result.Item.UnitName := FUnit.UnitName;
@@ -396,7 +401,7 @@ end;
 { TAffectedTests }
 
 class function TAffectedTests.MapPascal(const AFileName, AText: string;
-  const ALines: TChangedLines): TArray<TAffectedChange>;
+  const ALines: TChangedLines; AOutermost: Boolean): TArray<TAffectedChange>;
 var
   mSource: TAffectedSource;
   mSpan: TLineSpan;
@@ -404,7 +409,7 @@ var
   mChange: TAffectedChange;
 begin
   Result := nil;
-  mSource := TAffectedSource.Create(AFileName, AText);
+  mSource := TAffectedSource.Create(AFileName, AText, AOutermost);
   try
     for mSpan in ALines.Spans do
     begin

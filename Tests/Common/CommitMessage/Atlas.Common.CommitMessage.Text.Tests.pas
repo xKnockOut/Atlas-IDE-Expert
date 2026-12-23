@@ -19,6 +19,9 @@ type
     FLanguage: TTextLanguage;
     function UnitFile(const AOldBody, ANewBody: string): TCommitFile;
   public
+    /// <summary>Neue Dateien, die kein Symbol nennen, stehen als neu da.</summary>
+    [Test]
+    procedure NewFilesWithoutSymbolsAreNew;
     [Setup]
     procedure Setup;
     [TearDown]
@@ -303,6 +306,17 @@ begin
   Assert.AreEqual(cExpected, TCommitMessage.Build('T', [mA, mB, mForm]));
   Assert.AreEqual(cExpected, TCommitMessage.Build('T', [mForm, mB, mA]));
   Assert.AreEqual(cExpected, TCommitMessage.Build('T', [mB, mForm, mA]));
+end;
+
+procedure TCommitMessageTests.NewFilesWithoutSymbolsAreNew;
+const
+  cExpected = 'T'#10#10'- Kasse: neu'#10'- Kasse.inc: neu'#10'- Kasse.Start: neu'#10'- Paket: neu';
+begin
+  Assert.AreEqual(cExpected, TCommitMessage.Build('T', [TCommitFile.Added('C:\K\Kasse.inc', '{$DEFINE X}'#10),
+    TCommitFile.Added('C:\K\Kasse.dpr', 'program Kasse;'#10'begin'#10'end.'#10),
+    TCommitFile.Added('C:\K\Paket.dpk', 'package Paket;'#10'requires rtl;'#10'end.'#10),
+    TCommitFile.Added('C:\K\Kasse.Start.pas', 'unit Kasse.Start;'#10'interface'#10'implementation'#10 +
+    'initialization'#10'  Beep;'#10'end.'#10)]));
 end;
 
 initialization
