@@ -286,8 +286,34 @@ begin
   end;
 end;
 
+/// <summary>ALine ohne die Steuerfolgen einer Konsole (ESC [ … Schlusszeichen), mit denen etwa pwsh 7 Fehler färbt, und
+/// ohne Leerraum an den Enden.</summary>
+function PlainText(const ALine: string): string;
+const
+  /// <summary>Beginn einer Steuerfolge.</summary>
+  cSequence = #27'[';
+var
+  mStart, mStop: Integer;
+begin
+  Result := ALine;
+  mStart := Pos(cSequence, Result);
+  while mStart > 0 do
+  begin
+    // Zahlen und Trennzeichen liegen vor „@“, das Schlusszeichen dahinter.
+    mStop := mStart + Length(cSequence);
+    while (mStop <= Length(Result)) and (Result[mStop] < '@') do
+    begin
+      Inc(mStop);
+    end;
+    Delete(Result, mStart, mStop - mStart + 1);
+    mStart := Pos(cSequence, Result);
+  end;
+  Result := Trim(Result);
+end;
+
 class function TCompilerOutputParser.ReasonOf(const ALog, AConsole: TArray<string>): string;
 var
+  mLine: string;
   mIndex, mTaken: Integer;
 begin
   Result := '';
@@ -295,7 +321,7 @@ begin
   begin
     if Result = '' then
     begin
-      Result := Trim(ALog[mIndex]);
+      Result := PlainText(ALog[mIndex]);
     end;
   end;
   if Result = '' then
@@ -303,9 +329,10 @@ begin
     mTaken := 0;
     for mIndex := High(AConsole) downto 0 do
     begin
-      if (mTaken < cReasonLines) and (Trim(AConsole[mIndex]) <> '') then
+      mLine := PlainText(AConsole[mIndex]);
+      if (mTaken < cReasonLines) and (mLine <> '') then
       begin
-        Result := Trim(Trim(AConsole[mIndex]) + ' ' + Result);
+        Result := Trim(mLine + ' ' + Result);
         Inc(mTaken);
       end;
     end;

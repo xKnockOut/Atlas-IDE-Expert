@@ -20,8 +20,8 @@ type
     /// Datei ARoot.</summary>
     class function ConfigRootOf(const ASettingsFile, ARoot: string): string; static;
     /// <summary>Befunde co-change-missing der Änderungen unter ARoot gegenüber ABase ('' = nicht eingecheckte);
-    /// Muster relativ zu AConfigRoot. Ohne Regeln nil, ohne Frage an AVcs. Ohne Arbeitskopie nil und in ANote der
-    /// Hinweis samt Grund, sonst ANote ''.</summary>
+    /// Muster relativ zu AConfigRoot. Ohne Regeln oder mit abgeschalteter Regel nil, ohne Frage an AVcs. Ohne
+    /// Arbeitskopie nil und in ANote der Hinweis samt Grund, sonst ANote ''.</summary>
     class function Findings(const AVcs: IMcpVcs; const ASettings: TServerSettings; const ARoot, AConfigRoot,
       ABase: string; out ANote: string): TArray<TCheckedFile>; static;
     /// <summary>Nur die Einträge aus AFindings, deren voller Pfad in AFileNames steht.</summary>
@@ -72,11 +72,11 @@ var
 begin
   ANote := '';
   Result := nil;
-  if Length(ASettings.CoChange) = 0 then
+  if not TCoChange.HasRules(ASettings) then
   begin
     Exit;
   end;
-  if (AVcs = nil) or not AVcs.Changes(ARoot, ABase, ASettings, mChanges, mError) then
+  if (AVcs = nil) or not AVcs.Changes(ARoot, ABase, ASettings, False, mChanges, mError) then
   begin
     ANote := cTexts[TMcpCoChangeText.NoChanges].Fmt([mError]);
     Exit;

@@ -33,10 +33,11 @@ type
   IMcpVcs = interface
     ['{4C2F7B1E-93A8-4D65-B0E1-6A9F2C83D714}']
     /// <summary>Änderungen unter ARoot: ohne ABase die nicht eingecheckten gegenüber HEAD (SVN: BASE), mit ABase
-    /// die seit der Abzweigung von ABase, jeweils mit neuen Dateien und geänderten Zeilen. False mit dem Grund in
-    /// AError ohne Arbeitskopie, bei vcs.provider = off oder fehlendem Programm.</summary>
-    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; out AChanges: IMcpVcsChanges;
-      out AError: string): Boolean;
+    /// die seit der Abzweigung von ABase, jeweils mit neuen Dateien. Die geänderten Zeilen (LineChanged) nur mit
+    /// AWithLines: Sie kosten einen zweiten Diff. False mit dem Grund in AError ohne Arbeitskopie, bei vcs.provider =
+    /// off oder fehlendem Programm.</summary>
+    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
+      out AChanges: IMcpVcsChanges; out AError: string): Boolean;
     /// <summary>Verlauf für Hotspots unter AFolder; False mit AError wie Changes.</summary>
     function Hotspots(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
       out AError: string): Boolean;

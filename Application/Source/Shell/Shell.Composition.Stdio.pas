@@ -78,9 +78,6 @@ begin
   Result := Default(TShellStdioChannel);
   // Stacktraces für das Absturzprotokoll (Exception.StackTrace).
   TStackTrace.Install;
-  // Schutzseite nach Stapelüberlauf (#1094) und Lesen mit FILE_SHARE_DELETE, soweit die
-  // Plattform sie braucht.
-  TServerPlatform.InstallGuards;
   mLoggerImpl := NewLogger(AOptions, Result.RecentLog, Result.Anonymizer);
   Result.Logger := mLoggerImpl;
   Result.Transport := NewTransport(AOptions, Result.Logger, Result.Tracing);

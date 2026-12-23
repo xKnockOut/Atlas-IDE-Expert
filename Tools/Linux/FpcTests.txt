@@ -1454,6 +1454,7 @@ Core.Linter.Sbom.Tests
 Core.Linter.Build.Tests
 Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
+Core.CheckCi.Base.Tests
 Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
 Core.BreakingCommit.Search.Tests

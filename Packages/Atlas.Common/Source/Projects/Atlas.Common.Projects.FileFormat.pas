@@ -5,16 +5,23 @@
 /// CRLF, .inc und .dfm UTF-8 (BOM freigestellt) mit CRLF; andere Endungen (Baseline-JSONs mit LF ohne BOM, Skripte)
 /// prüft die Unit nicht. .editorconfig geht den Vorgaben vor: charset = utf-8 verlangt keinen BOM, ein anderer
 /// Zeichensatz (latin1, utf-16…) schaltet die Prüfung der Kodierung ab, end_of_line = lf bzw. crlf setzt die
-/// Zeilenenden. Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile) und
-/// UTF-16/UTF-32.
+/// Zeilenenden. Für Quelltexte (.pas, .dpr, .dpk, .inc) gilt format.endOfLine wie beim Formatieren (TFormatStyles):
+/// aus atlas.json vor .editorconfig, aus settings.json dahinter; sonst verlangten beide Prüfungen Gegensätzliches.
+/// Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile),
+/// UTF-16/UTF-32 und Binäres.
 ///
 /// Die Korrektur arbeitet auf den Bytes: Sie ergänzt den BOM und setzt jeden Umbruch (CRLF, LF, CR) auf die Vorgabe,
 /// sonst bleibt jedes Byte. Ungültiges UTF-8 und UTF-16/UTF-32 meldet sie nur; einer Datei mit ungültigem UTF-8
 /// ergänzt sie keinen BOM, weil der Compiler sie dann anders läse (ohne BOM als ANSI).
 ///
+/// Binäres (Formular mit TPF0 oder Ressourcen-Kopf, jede Datei mit einem NUL-Byte) hat keine Zeilen: 0A und 0D sind
+/// dort Längen, Werte oder halbe Zeichen, und eine Korrektur zerstörte die Datei. Es ist deshalb ein eigener Befund
+/// ohne weitere Prüfung. UTF-16 ohne BOM fällt darunter; verlangt .editorconfig kein UTF-8, ist es kein Befund.
+///
 /// TFileFormatScan ist der gemeinsame Lauf von AtlasServer --check-file-format und dem MCP-Werkzeug
 /// check_file_format: Dateien und Ordner (rekursiv, ohne versteckte Ordner und Sicherungen der IDE mit "__" am
-/// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON.</remarks>
+/// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON. Eine einzeln
+/// genannte Datei anderer Art (Skript, Bild) nennt er als nicht geprüft und fasst sie nicht an.</remarks>
 unit Atlas.Common.Projects.FileFormat;
 
 interface
@@ -26,7 +33,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TFileFormatIssue = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8);
+  TFileFormatIssue = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary);
 {$SCOPEDENUMS OFF}
   TFileFormatIssues = set of TFileFormatIssue;
 
@@ -63,7 +70,7 @@ type
   TFileFormatCheck = class
   public
     /// <summary>Prüft ABytes gegen AExpect: BOM, gültiges UTF-8 (mit erster ungültiger Stelle) und Zeilenenden;
-    /// UTF-16/32 meldet nur NotUtf8, wenn UTF-8 verlangt ist.</summary>
+    /// UTF-16/32 meldet nur NotUtf8, wenn UTF-8 verlangt ist, Binäres nur Binary.</summary>
     class function Check(const ABytes: TBytes; const AExpect: TFileFormatExpectation): TFileFormatResult; static;
     /// <summary>AFixed: ABytes mit BOM und Zeilenenden nach AExpect; False (AFixed = ABytes), wenn nichts zu
     /// korrigieren ist.</summary>
@@ -72,20 +79,30 @@ type
     /// <summary>Meldung zum Befund AIssue in der Sprache der Oberfläche.</summary>
     class function Describe(AIssue: TFileFormatIssue; const AResult: TFileFormatResult;
       const AExpect: TFileFormatExpectation): string; static;
-    /// <summary>Name des Befunds in JSON (missingBom, lineBreaks, mixedLineBreaks, invalidUtf8, notUtf8).</summary>
+    /// <summary>Name des Befunds in JSON (missingBom, lineBreaks, mixedLineBreaks, invalidUtf8, notUtf8, binary).
+    /// </summary>
     class function Key(AIssue: TFileFormatIssue): string; static;
   end;
 
   /// <summary>Ist der Pfad relativ zu TFileFormatScanOptions.Root ausgeschlossen?</summary>
   TFileFormatExcluded = reference to function(const ARelativePath: string): Boolean;
 
+  /// <summary>Grund, die Datei AFileName nicht zu korrigieren; '' ohne.</summary>
+  TFileFormatHold = reference to function(const AFileName: string): string;
+
   TFileFormatScanOptions = record
     /// <summary>Bezug der Pfade in der Ausgabe und der Ausschlüsse.</summary>
     Root: string;
     /// <summary>nil = nichts ausgeschlossen.</summary>
     Excluded: TFileFormatExcluded;
+    /// <summary>"format" aus atlas.json und settings.json; daraus gilt endOfLine für Quelltexte. Ohne Angabe nur
+    /// .editorconfig und die Vorgaben.</summary>
+    Formatting: TFormatStyle;
     /// <summary>Korrigierbare Befunde beheben und die Dateien schreiben.</summary>
     Fix: Boolean;
+    /// <summary>Nimmt Dateien vom Beheben aus, die gerade jemand anderem gehören (in der IDE offen); nil = keine.
+    /// </summary>
+    Hold: TFileFormatHold;
   end;
 
   /// <summary>Eine Datei mit Befund oder Fehler.</summary>
@@ -99,6 +116,8 @@ type
     Fixed: TFileFormatIssues;
     /// <summary>Fehler beim Lesen oder Schreiben; '' ohne.</summary>
     Error: string;
+    /// <summary>Grund aus TFileFormatScanOptions.Hold, warum nichts behoben wurde; '' ohne.</summary>
+    NotCorrected: string;
     /// <summary>Befunde, die nach dem Beheben noch offen sind.</summary>
     function Remaining: TFileFormatIssues;
   end;
@@ -107,10 +126,15 @@ type
     /// <summary>Zahl der geprüften Dateien.</summary>
     Files: Integer;
     Entries: TArray<TFileFormatEntry>;
+    /// <summary>Einzeln genannte Dateien einer Art, die die Unit nicht prüft (Pfade wie TFileFormatEntry.Path); in
+    /// Files nicht gezählt.</summary>
+    Unchecked: TArray<string>;
     /// <summary>Dateien mit verbliebenem Befund oder Fehler.</summary>
     function Remaining: Integer;
     /// <summary>Zahl der Dateien, bei denen etwas behoben wurde.</summary>
     function FixedFiles: Integer;
+    /// <summary>Gab es einen Fehler beim Lesen oder Schreiben? Der Lauf ist dann unvollständig.</summary>
+    function Failed: Boolean;
   end;
 
   TFileFormatScan = class
@@ -118,9 +142,11 @@ type
     /// <summary>Prüft (und korrigiert) die Dateien bzw. Ordner ATargets.</summary>
     class function Run(const ATargets: TArray<string>; const AOptions: TFileFormatScanOptions): TFileFormatReport;
       static;
-    /// <summary>Je Befund eine Zeile "Pfad[:Zeile]: Meldung", am Ende die Zusammenfassung.</summary>
+    /// <summary>Je Befund eine Zeile "Pfad[:Zeile]: Meldung", je nicht geprüfter Datei eine, am Ende die
+    /// Zusammenfassung.</summary>
     class function Text(const AReport: TFileFormatReport): string; static;
-    /// <summary>Bericht als JSON-Text mit files, remaining, fixedFiles und findings (je Datei ein Eintrag).</summary>
+    /// <summary>Bericht als JSON-Text mit files, remaining, fixedFiles, unchecked (Pfade) und findings (je Datei ein
+    /// Eintrag).</summary>
     class function Json(const AReport: TFileFormatReport): string; static;
     /// <summary>Ausschlüsse ("exclude") aus ASettings, Pfade relativ zum Ordner der atlas.json.</summary>
     class function ExcludedBy(const ASettings: TServerSettings): TFileFormatExcluded; static;
@@ -135,13 +161,15 @@ uses
   System.Generics.Collections,
   Atlas.Text.Encoding,
   Atlas.Text.Json,
+  Atlas.Text.Names,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Projects.EditorConfig,
   Atlas.Common.Localization.Texts;
 
 type
 {$SCOPEDENUMS ON}
-  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Corrected, Summary);
+  TFileFormatText = (MissingBom, LineBreaks, MixedLineBreaks, InvalidUtf8, NotUtf8, Binary, Corrected, NotCorrected,
+    Unchecked, Summary);
 {$SCOPEDENUMS OFF}
 
 const
@@ -153,12 +181,16 @@ const
     (De: 'ungültiges UTF-8 ab Byte %d; wird nicht korrigiert'; En: 'invalid UTF-8 from byte %d on; not corrected'),
     (De: 'kein UTF-8 (UTF-16 oder UTF-32); wird nicht korrigiert';
     En: 'not UTF-8 (UTF-16 or UTF-32); not corrected'),
+    (De: 'binär (Formular, UTF-16 ohne BOM oder NUL-Bytes); wird nicht korrigiert';
+    En: 'binary (form, UTF-16 without a BOM or NUL bytes); not corrected'),
     (De: '%s (korrigiert)'; En: '%s (corrected)'),
+    (De: '%s: nicht korrigiert, %s'; En: '%s: not corrected, %s'),
+    (De: '%s: Dateiart wird nicht geprüft'; En: '%s: file type is not checked'),
     (De: 'Dateiformat: %d Dateien geprüft, %d mit Befunden, %d korrigiert';
     En: 'File format: %d files checked, %d with findings, %d corrected'));
 
   cKeys: array[TFileFormatIssue] of string = ('missingBom', 'lineBreaks', 'mixedLineBreaks', 'invalidUtf8',
-    'notUtf8');
+    'notUtf8', 'binary');
   cStyleNames: array[TLineBreakStyle] of string = ('CRLF', 'LF', 'CR');
   cUtf8Bom: array[0..2] of Byte = ($EF, $BB, $BF);
   cCr = 13;
@@ -275,6 +307,49 @@ begin
   end;
 end;
 
+/// <summary>Steht ein NUL-Byte in ABytes? In UTF-8 und ANSI kommt es nicht vor, in Binärem und UTF-16 fast immer.
+/// </summary>
+function HasNulByte(const ABytes: TBytes): Boolean;
+var
+  mByte: Byte;
+begin
+  Result := False;
+  for mByte in ABytes do
+  begin
+    if mByte = 0 then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>ABytes ohne Zeilen, die sich prüfen ließen: UTF-16/UTF-32 und Binäres. AResult bekommt den Befund dazu;
+/// ohne verlangtes UTF-8 ist nur ein binäres Formular einer.</summary>
+function IsWithoutLines(const ABytes: TBytes; ABom: TTextBom; const AExpect: TFileFormatExpectation;
+  var AResult: TFileFormatResult): Boolean;
+begin
+  Result := True;
+  if (ABom in [TTextBom.Utf16LE, TTextBom.Utf16BE]) or TFileEncoding.HasUtf32Bom(ABytes) then
+  begin
+    if AExpect.Utf8 then
+    begin
+      Include(AResult.Issues, TFileFormatIssue.NotUtf8);
+    end;
+  end
+  else if TFileEncoding.IsBinaryForm(ABytes) then
+  begin
+    Include(AResult.Issues, TFileFormatIssue.Binary);
+  end
+  else if not HasNulByte(ABytes) then
+  begin
+    Result := False;
+  end
+  else if AExpect.Utf8 then
+  begin
+    Include(AResult.Issues, TFileFormatIssue.Binary);
+  end;
+end;
+
 class function TFileFormatCheck.Check(const ABytes: TBytes; const AExpect: TFileFormatExpectation):
   TFileFormatResult;
 var
@@ -284,12 +359,8 @@ begin
   Result := Default(TFileFormatResult);
   Result.InvalidOffset := -1;
   mBom := TTextEncodingProbe.BomOf(ABytes);
-  if (mBom in [TTextBom.Utf16LE, TTextBom.Utf16BE]) or TFileEncoding.HasUtf32Bom(ABytes) then
+  if IsWithoutLines(ABytes, mBom, AExpect, Result) then
   begin
-    if AExpect.Utf8 then
-    begin
-      Include(Result.Issues, TFileFormatIssue.NotUtf8);
-    end;
     Exit;
   end;
   mStart := TTextEncodingProbe.BomLength(mBom);
@@ -400,6 +471,8 @@ begin
       Result := cTexts[TFileFormatText.InvalidUtf8].Fmt([AResult.InvalidOffset]);
     TFileFormatIssue.NotUtf8:
       Result := cTexts[TFileFormatText.NotUtf8].Text;
+    TFileFormatIssue.Binary:
+      Result := cTexts[TFileFormatText.Binary].Text;
   else
     Result := cTexts[TFileFormatText.MissingBom].Text;
   end;
@@ -444,6 +517,17 @@ begin
     begin
       Inc(Result);
     end;
+  end;
+end;
+
+function TFileFormatReport.Failed: Boolean;
+var
+  mEntry: TFileFormatEntry;
+begin
+  Result := False;
+  for mEntry in Entries do
+  begin
+    Result := Result or (mEntry.Error <> '');
   end;
 end;
 
@@ -538,13 +622,27 @@ begin
     end;
 end;
 
-/// <summary>Prüft AEntry.FileName und schreibt mit AFix die korrigierte Fassung.</summary>
-procedure CheckFile(var AEntry: TFileFormatEntry; AFix: Boolean);
+/// <summary>Was für AFileName gilt: Vorgaben der Endung, .editorconfig und bei Quelltexten AConfigured. Formulare und
+/// Projektdateien schreibt der Formatierer nicht, für sie gilt format.* deshalb auch hier nicht.</summary>
+function ExpectationOf(const AFileName: string; const AConfigured: TFormatStyle): TFileFormatExpectation;
+var
+  mConfigured: TFormatStyle;
+begin
+  mConfigured := TFormatStyle.Default;
+  if TTextNames.IsPascalFile(AFileName) or SameText(ExtractFileExt(AFileName), '.inc') then
+  begin
+    mConfigured := AConfigured;
+  end;
+  Result := TFileFormatExpectation.ForFile(AFileName).WithStyle(
+    TFormatStyles.Resolve(nil, AFileName, mConfigured, EditorConfigReader()));
+end;
+
+/// <summary>Prüft AEntry.FileName und schreibt mit AOptions.Fix die korrigierte Fassung.</summary>
+procedure CheckFile(var AEntry: TFileFormatEntry; const AOptions: TFileFormatScanOptions);
 var
   mBytes, mFixed: TBytes;
 begin
-  AEntry.Expectation := TFileFormatExpectation.ForFile(AEntry.FileName).WithStyle(
-    TEditorConfig.ForFile(AEntry.FileName, EditorConfigReader(), TFormatStyle.Default));
+  AEntry.Expectation := ExpectationOf(AEntry.FileName, AOptions.Formatting);
   try
     mBytes := TFileEncoding.ReadAllBytes(AEntry.FileName);
   except
@@ -555,9 +653,13 @@ begin
     end;
   end;
   AEntry.Found := TFileFormatCheck.Check(mBytes, AEntry.Expectation);
-  if AFix and TFileFormatCheck.Fix(mBytes, AEntry.Expectation, mFixed) then
+  if AOptions.Fix and TFileFormatCheck.Fix(mBytes, AEntry.Expectation, mFixed) then
   begin
-    if TAtomicFile.TryWriteBytes(AEntry.FileName, mFixed, AEntry.Error) then
+    if Assigned(AOptions.Hold) then
+    begin
+      AEntry.NotCorrected := AOptions.Hold(AEntry.FileName);
+    end;
+    if (AEntry.NotCorrected = '') and TAtomicFile.TryWriteBytes(AEntry.FileName, mFixed, AEntry.Error) then
     begin
       AEntry.Fixed := AEntry.Found.Fixable;
     end;
@@ -573,10 +675,15 @@ begin
   Result := Default(TFileFormatReport);
   for mFileName in FilesOf(ATargets, AOptions) do
   begin
+    if not TFileFormatExpectation.ForFile(mFileName).Checked then
+    begin
+      Result.Unchecked := Result.Unchecked + [RelativeOf(AOptions.Root, mFileName)];
+      Continue;
+    end;
     mEntry := Default(TFileFormatEntry);
     mEntry.FileName := mFileName;
     mEntry.Path := RelativeOf(AOptions.Root, mFileName);
-    CheckFile(mEntry, AOptions.Fix);
+    CheckFile(mEntry, AOptions);
     Inc(Result.Files);
     if (mEntry.Found.Issues <> []) or (mEntry.Error <> '') then
     begin
@@ -585,7 +692,7 @@ begin
   end;
 end;
 
-/// <summary>Zeilen eines Eintrags: Fehler, dann je Befund, behobene mit Zusatz.</summary>
+/// <summary>Zeilen eines Eintrags: Fehler, Grund des Auslassens, dann je Befund, behobene mit Zusatz.</summary>
 function EntryLines(const AEntry: TFileFormatEntry): string;
 var
   mIssue: TFileFormatIssue;
@@ -595,6 +702,10 @@ begin
   if AEntry.Error <> '' then
   begin
     Result := AEntry.Path + ': ' + AEntry.Error + sLineBreak;
+  end;
+  if AEntry.NotCorrected <> '' then
+  begin
+    Result := Result + cTexts[TFileFormatText.NotCorrected].Fmt([AEntry.Path, AEntry.NotCorrected]) + sLineBreak;
   end;
   for mIssue in AEntry.Found.Issues do
   begin
@@ -615,11 +726,16 @@ end;
 class function TFileFormatScan.Text(const AReport: TFileFormatReport): string;
 var
   mEntry: TFileFormatEntry;
+  mPath: string;
 begin
   Result := '';
   for mEntry in AReport.Entries do
   begin
     Result := Result + EntryLines(mEntry);
+  end;
+  for mPath in AReport.Unchecked do
+  begin
+    Result := Result + cTexts[TFileFormatText.Unchecked].Fmt([mPath]) + sLineBreak;
   end;
   Result := Result + cTexts[TFileFormatText.Summary].Fmt([AReport.Files, AReport.Remaining, AReport.FixedFiles]);
 end;
@@ -654,6 +770,7 @@ begin
     mMessages := mMessages + [TFileFormatCheck.Describe(mIssue, AEntry.Found, AEntry.Expectation)];
   end;
   Result.AddPair('messages', TJsonBuild.Strings(mMessages));
+  TJsonBuild.AddText(Result, 'notCorrected', AEntry.NotCorrected);
   TJsonBuild.AddText(Result, 'error', AEntry.Error);
 end;
 
@@ -667,6 +784,7 @@ begin
   mRoot.AddPair('files', TJSONNumber.Create(AReport.Files));
   mRoot.AddPair('remaining', TJSONNumber.Create(AReport.Remaining));
   mRoot.AddPair('fixedFiles', TJSONNumber.Create(AReport.FixedFiles));
+  mRoot.AddPair('unchecked', TJsonBuild.Strings(AReport.Unchecked));
   mFindings := TJSONArray.Create;
   mRoot.AddPair('findings', mFindings);
   for mEntry in AReport.Entries do

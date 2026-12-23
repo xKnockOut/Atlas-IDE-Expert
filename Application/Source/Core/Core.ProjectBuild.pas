@@ -66,12 +66,12 @@ type
     Settings: TFunc<TServerSettings>;
     /// <summary>Ordner, die in Arbeitskopien immer fehlen; nil = keine.</summary>
     Lacking: TProjectPathLacking;
-    /// <summary>Protokoll der Suche nach der Installation.</summary>
+    /// <summary>Protokoll der Suche nach der Installation und des Wartens auf einen anderen Bau.</summary>
     Logger: ILogger;
     /// <summary>Ablage der erkannten Ausgaben (TCoreCompilerEditions.DefaultFile); '' = nicht merken.</summary>
     EditionsFile: string;
-    /// <summary>Sperrdatei, mit der Bauten aller Atlas-Prozesse aufeinander warten (TProjectBuilds.DefaultLockFile);
-    /// '' = nicht warten.</summary>
+    /// <summary>Datei, deren Sperre (Endung .lock) Bauten aller Atlas-Prozesse aufeinander warten lässt
+    /// (TProjectBuilds.DefaultLockFile); '' = nicht warten.</summary>
     LockFile: string;
   end;
 
@@ -106,6 +106,8 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
+  Atlas.Text.Files,
+  Atlas.Text.LogMarks,
   Core.Compiler,
   Core.ProjectInstallation;
 
@@ -283,28 +285,51 @@ begin
   end;
 end;
 
-/// <summary>Wartet, bis kein anderer Bau AFileName sperrt, und sperrt sie dann (ALock); ohne Sperrdatei oder wenn ihr
-/// Ordner nicht anzulegen ist, gleich. False nach einem Abbruch.</summary>
-function WaitForTurn(const AFileName: string; const ACancelled: TFunc<Boolean>; out ALock: TStream): Boolean;
+/// <summary>Versucht, AFileName zu öffnen, bis kein anderer sie mehr sperrt oder ACancelled True liefert (Ergebnis dann
+/// Locked). ALock nur bei Opened; AError: Grund bei Failed.</summary>
+function PollLock(const AFileName: string; const ACancelled: TFunc<Boolean>; out ALock: TStream; out AError: string):
+  TTextExclusiveOpen;
 const
   /// <summary>Pause zwischen zwei Versuchen.</summary>
   cPollMs = 250;
 begin
+  Result := TTextFiles.OpenExclusive(AFileName, True, ALock, AError);
+  while (Result = TTextExclusiveOpen.Locked) and not (Assigned(ACancelled) and ACancelled()) do
+  begin
+    TThread.Sleep(cPollMs);
+    Result := TTextFiles.OpenExclusive(AFileName, True, ALock, AError);
+  end;
+end;
+
+/// <summary>Wartet, bis kein anderer Bau die Sperrdatei von AHost hält, und sperrt sie dann (ALock); ohne Sperrdatei
+/// gleich. Lässt sie sich nie öffnen (Rechte, Ordner), baut er ohne Sperre: Zwei Bauten zugleich sind langsam, Warten
+/// endete nie. Beides steht im Protokoll. False nach einem Abbruch.</summary>
+function WaitForTurn(const AHost: TProjectBuildHost; const ACancelled: TFunc<Boolean>; out ALock: TStream): Boolean;
+var
+  mFile, mError: string;
+  mOpened: TTextExclusiveOpen;
+begin
   ALock := nil;
   Result := True;
-  if AFileName = '' then
+  if AHost.LockFile = '' then
   begin
     Exit;
   end;
-  ALock := TIndexCacheDirectory.TryLock(AFileName);
-  while (ALock = nil) and TDirectory.Exists(ExtractFileDir(AFileName)) do
+  mFile := AHost.LockFile + TIndexCacheDirectory.cLockExtension;
+  ForceDirectories(ExtractFileDir(mFile));
+  mOpened := TTextFiles.OpenExclusive(mFile, True, ALock, mError);
+  if mOpened = TTextExclusiveOpen.Locked then
   begin
-    if Assigned(ACancelled) and ACancelled() then
-    begin
-      Exit(False);
-    end;
-    TThread.Sleep(cPollMs);
-    ALock := TIndexCacheDirectory.TryLock(AFileName);
+    AHost.Logger.Info(Format(
+      'Wartet auf einen anderen Bau mit dem Kommandozeilen-Compiler (%s ist gesperrt)', // german-ok: Diagnoseprotokoll
+      [TLogMarks.Path(mFile)]));
+    mOpened := PollLock(mFile, ACancelled, ALock, mError);
+    Result := mOpened <> TTextExclusiveOpen.Locked;
+  end;
+  if mOpened = TTextExclusiveOpen.Failed then
+  begin
+    AHost.Logger.Warning(Format('Baut ohne Sperre, %s lässt sich nicht öffnen: %s', // german-ok: Diagnoseprotokoll
+      [TLogMarks.Path(mFile), TLogMarks.Text(mError)]));
   end;
 end;
 
@@ -318,7 +343,7 @@ var
 begin
   Result := Default(TLimitedRun);
   Result.EndKind := TLimitedRunEnd.Cancelled;
-  if not WaitForTurn(AHost.LockFile, ACancelled, mLock) then
+  if not WaitForTurn(AHost, ACancelled, mLock) then
   begin
     Exit;
   end;
@@ -364,7 +389,9 @@ begin
   Result := Default(TProjectBuildResult);
   mSettings := AHost.Settings();
   mInstallation := TProjectInstallation.Choose(ARequest.Project, mSettings.DelphiVersion, AHost.Factories);
-  if not CommandOf(ARequest, mInstallation, AHost.Lacking, mCommand, Result.RepositorySources) then
+  // compiler.backend "off": auch kein Probelauf des Compilers.
+  if not CommandOf(ARequest, mInstallation, AHost.Lacking, mCommand, Result.RepositorySources) or
+    (mSettings.Compiler.Backend = TCompilerBackendSetting.Off) then
   begin
     Exit;
   end;
