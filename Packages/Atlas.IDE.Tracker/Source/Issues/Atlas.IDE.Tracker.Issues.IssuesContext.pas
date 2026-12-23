@@ -331,8 +331,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
 const
   cAppFolder = 'Atlas';
@@ -695,7 +694,9 @@ function TAtlasIdeIssuesSelection.StartProjectOf(const ATarget: TAtlasTrackerTar
 var
   mProjects: TArray<string>;
 begin
-  mProjects := TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects;
+  // Aus einer Notiz kann der Dialog zu einem Projekt offen sein, das der Bereich nicht zeigt.
+  mProjects := TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects +
+    TArray<string>.Create(ADialogProject);
   Result := TAtlasMyIssuesPlan.StartProject(mProjects, TargetsOf(mProjects), ATarget, ADialogProject);
 end;
 

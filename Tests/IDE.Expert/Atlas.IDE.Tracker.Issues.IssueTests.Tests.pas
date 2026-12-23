@@ -365,6 +365,8 @@ begin
   FChecklists.OnWriteEnded(True);
   // Ohne Transport endet jedes Schreiben sofort als Ablehnung des Trackers: Der Hinweis heißt, es kam an.
   Assert.AreEqual(1, Integer(Length(FView.Notices)), 'nachgeholt');
+  // Die Ablehnung sperrt die Checkliste; mit der Sperre käme auch ein überzähliger Versuch nicht an.
+  FView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
   FChecklists.OnWriteEnded(True);
   Assert.AreEqual(1, Integer(Length(FView.Notices)), 'nur einmal');
   FView.State.Locks.Edit := 'Kein Recht';

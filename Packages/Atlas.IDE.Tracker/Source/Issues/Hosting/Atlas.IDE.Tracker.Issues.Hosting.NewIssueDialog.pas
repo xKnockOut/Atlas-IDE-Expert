@@ -103,6 +103,9 @@ type
     /// <summary>Höhe einer Zeile ändern (0 = ausgeblendet, ihre Steuerelemente unsichtbar); das Fenster wächst bzw.
     /// schrumpft mit.</summary>
     procedure Resize(ARow: TWinControl; AHeight: Integer);
+    /// <summary>Fenster um AMore höher machen (0 = nur einpassen) und in der Arbeitsfläche AArea halten; was fehlt,
+    /// rollen die Zeilen.</summary>
+    procedure FitIn(const AArea: TRect; AMore: Integer);
     /// <summary>Lage ABounds in der Arbeitsfläche AArea: ragt sie unten hinaus, höher gerückt (nicht über den oberen
     /// Rand), dann niedriger.</summary>
     class function InArea(const ABounds, AArea: TRect): TRect; static;
@@ -559,22 +562,35 @@ end;
 
 procedure TAtlasNewIssueLayout.Grow(AMore: Integer);
 var
+  mArea: TRect;
+begin
+  // Vor dem Zeigen steht die Lage noch nicht fest; DoShow passt das Fenster ein.
+  mArea := FForm.BoundsRect;
+  Inc(mArea.Bottom, AMore);
+  if FForm.Showing then
+  begin
+    mArea := FForm.Monitor.WorkareaRect;
+  end;
+  FitIn(mArea, AMore);
+end;
+
+procedure TAtlasNewIssueLayout.FitIn(const AArea: TRect; AMore: Integer);
+var
   mBounds: TRect;
-  mMissing: Integer;
+  mMissing, mMinimum: Integer;
 begin
   mBounds := FForm.BoundsRect;
   Inc(mBounds.Bottom, AMore);
-  // Vor dem Zeigen steht die Lage noch nicht fest.
-  if FForm.Showing then
-  begin
-    mBounds := InArea(mBounds, FForm.Monitor.WorkareaRect);
-  end;
+  mBounds := InArea(mBounds, AArea);
   // Aus der gewünschten Höhe, nicht aus der danach: Windows kappt ein zu hohes Fenster selbst, dann fehlte scheinbar
   // weniger, und die Mindesthöhe hielte es unter der Taskleiste fest.
   mMissing := FForm.Height + AMore - mBounds.Height;
   Inc(FMissing, mMissing);
+  mMinimum := Max(0, FForm.Constraints.MinHeight + AMore - mMissing);
+  // Zuerst senken: Ein schon zu hohes Fenster hielte die alte Mindesthöhe fest.
+  FForm.Constraints.MinHeight := Min(FForm.Constraints.MinHeight, mMinimum);
   FForm.BoundsRect := mBounds;
-  FForm.Constraints.MinHeight := FForm.Constraints.MinHeight + AMore - mMissing;
+  FForm.Constraints.MinHeight := mMinimum;
 end;
 
 { TAtlasNewIssueContent }
@@ -1015,6 +1031,8 @@ end;
 procedure TAtlasNewIssueDialog.DoShow;
 begin
   inherited DoShow;
+  // Auf einem niedrigen Bildschirm ist schon der leere Dialog zu hoch.
+  FParts.FitIn(Monitor.WorkareaRect, 0);
   LoadFields;
 end;
 
@@ -1122,6 +1140,7 @@ end;
 
 procedure TAtlasNewIssueDialog.TemplateChange(Sender: TObject);
 begin
+  FParts.Content.TakeTyped(FSetup);
   ApplyTemplate(FParts.TemplateBox.Choice - FParts.TemplateBox.Tag);
 end;
 

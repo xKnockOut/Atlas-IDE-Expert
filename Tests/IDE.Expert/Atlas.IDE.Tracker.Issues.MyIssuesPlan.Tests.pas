@@ -850,6 +850,11 @@ begin
   mTarget := TAtlasTrackerTarget.Create('youtrack', cYouTrack, 'KASSE', '');
   Assert.AreEqual('C.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'B.dproj'),
     'das Projekt des Trackers geht vor');
+  mTargets[1].Project := 'KASSE';
+  Assert.AreEqual('C.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'c.dproj'),
+    'zwei mit diesem Tracker: das des Dialogs');
+  Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, ''), 'ohne Dialog');
+  mTargets[1].Project := 'BON';
   mTarget.Project := 'WEB';
   Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'b.dproj'), 'Dialog');
   Assert.AreEqual('', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, ''), 'Link im Code');

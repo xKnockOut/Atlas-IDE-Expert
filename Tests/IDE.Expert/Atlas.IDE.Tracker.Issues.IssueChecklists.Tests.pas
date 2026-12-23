@@ -74,7 +74,7 @@ uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Markdown.Checklist,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,

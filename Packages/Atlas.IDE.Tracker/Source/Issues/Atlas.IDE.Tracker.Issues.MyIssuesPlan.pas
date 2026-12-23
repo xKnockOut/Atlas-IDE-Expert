@@ -94,9 +94,10 @@ type
     /// eigenes Tracker-Projekt (ganzes YouTrack; nicht bei GitHub: „#12“ gilt je Repository); '' ohne.</summary>
     class function ProjectOfTracker(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
       const ATarget: TAtlasTrackerTarget): string; static;
-    /// <summary>Projekt aus AProjects, in dem ein Issue des Trackers ATarget beginnt: das zum Tracker (wie
-    /// ProjectOfTracker), sonst ADialogProject, wenn „Issue anlegen“ dort offen war und nur in ein anderes
-    /// Tracker-Projekt desselben Servers angelegt hat (nicht bei GitHub); '' = keines, dann nicht beginnen.</summary>
+    /// <summary>Projekt aus AProjects, in dem ein Issue des Trackers ATarget beginnt: ADialogProject, wenn „Issue
+    /// anlegen“ dort offen war und es diesen Tracker hat; sonst das zum Tracker (wie ProjectOfTracker); sonst
+    /// ADialogProject auch, wenn der Dialog nur in ein anderes Tracker-Projekt desselben Servers angelegt hat (nicht
+    /// bei GitHub); '' = keines, dann nicht beginnen.</summary>
     class function StartProject(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
       const ATarget: TAtlasTrackerTarget; const ADialogProject: string): string; static;
     /// <summary>Gilt ein Stand für AOwner (gesetzt) im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
@@ -582,19 +583,29 @@ class function TAtlasMyIssuesPlan.StartProject(const AProjects: TArray<string>;
   const ATargets: TArray<TAtlasTrackerTarget>; const ATarget: TAtlasTrackerTarget;
   const ADialogProject: string): string;
 var
+  mConnection, mDialog: string;
+  mExact: Boolean;
   mIndex: Integer;
 begin
-  Result := ProjectOfTracker(AProjects, ATargets, ATarget);
-  if (Result <> '') or (ADialogProject = '') or SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
-  begin
-    Exit;
-  end;
+  mConnection := TAtlasTrackerNotify.ConnectionId(ATarget);
+  mDialog := '';
+  mExact := False;
   for mIndex := 0 to High(AProjects) do
   begin
-    if SameText(AProjects[mIndex], ADialogProject) and
-      SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), TAtlasTrackerNotify.ConnectionId(ATarget)) then
+    if (mConnection <> '') and (ADialogProject <> '') and SameText(AProjects[mIndex], ADialogProject) and
+      SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), mConnection) then
     begin
-      Exit(AProjects[mIndex]);
+      mDialog := AProjects[mIndex];
+      mExact := SameText(ATargets[mIndex].Project, ATarget.Project);
+    end;
+  end;
+  Result := mDialog;
+  if not mExact then
+  begin
+    Result := ProjectOfTracker(AProjects, ATargets, ATarget);
+    if (Result = '') and not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+    begin
+      Result := mDialog;
     end;
   end;
 end;

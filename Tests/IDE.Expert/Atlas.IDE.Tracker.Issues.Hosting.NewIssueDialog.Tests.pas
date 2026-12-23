@@ -112,6 +112,13 @@ type
     /// Text.</summary>
     [Test]
     procedure LateTemplateKeepsTypedText;
+    /// <summary>Vorlage von Hand gewechselt: Geschriebenes bleibt.</summary>
+    [Test]
+    procedure ChosenTemplateKeepsTypedText;
+    /// <summary>Schon beim Zeigen höher als der Bildschirm: Das Fenster passt sich ein und wächst danach nicht
+    /// darüber hinaus.</summary>
+    [Test]
+    procedure TallWindowFitsIntoScreen;
     /// <summary>Erlaubt das Repository kein leeres Issue, nimmt die Vorlage den schon geschriebenen Text auf.</summary>
     [Test]
     procedure RequiredTemplateTakesTypedText;
@@ -1279,6 +1286,34 @@ begin
   mFields := TAtlasNewIssueFields.Empty;
 end;
 
+procedure TAtlasNewIssueDialogTests.ChosenTemplateKeepsTypedText;
+const
+  cTyped = '1. Kasse öffnen';
+var
+  mDialog: TAtlasNewIssueDialog;
+
+  procedure Choose(AIndex: Integer);
+  begin
+    mDialog.Parts.TemplateBox.Choice := AIndex;
+    mDialog.Parts.TemplateBox.OnChange(mDialog.Parts.TemplateBox);
+  end;
+
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.ShowFields(MarkdownFields(True), True);
+    Choose(0);
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    Choose(2);
+    Assert.AreEqual('## Schritte'#13#10#13#10 + cTyped, mDialog.Parts.Content.DescriptionMemo.Text, 'gewählt');
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped + '!';
+    Choose(0);
+    Assert.AreEqual(cTyped + '!', mDialog.Parts.Content.DescriptionMemo.Text, 'abgewählt');
+  finally
+    mDialog.Free;
+  end;
+end;
+
 procedure TAtlasNewIssueDialogTests.RequiredTemplateTakesTypedText;
 const
   cTyped = 'Schritte:'#13#10'1. Kasse öffnen';
@@ -1492,6 +1527,29 @@ begin
     Assert.IsTrue(mDialog.Parts.Body.AutoScroll and mDialog.Parts.Body.VertScrollBar.IsScrollBarVisible, 'sie rollen');
     mDialog.ClientHeight := mDialog.ClientHeight + cMissing;
     Assert.IsFalse(mDialog.Parts.Body.VertScrollBar.IsScrollBarVisible, 'wieder hoch genug');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.TallWindowFitsIntoScreen;
+const
+  cMissing = 200;
+  cMore = 40;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mArea: TRect;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
+  try
+    mDialog.Top := 0;
+    mArea := TRect.Create(0, 0, mDialog.Width, mDialog.Height - cMissing);
+    mDialog.Parts.FitIn(mArea, 0);
+    Assert.AreEqual(mArea.Height, mDialog.Height, 'eingepasst');
+    Assert.IsTrue(mDialog.Constraints.MinHeight <= mArea.Height, 'die Mindesthöhe hält es nicht fest');
+    mDialog.Parts.FitIn(mArea, cMore);
+    Assert.AreEqual(mArea.Height, mDialog.Height, 'wächst nicht darüber hinaus');
+    Assert.IsTrue(BottomIn(mDialog.Parts.StatusLabel) <= TopIn(mDialog.Parts.Buttons), 'Stand über den Knöpfen');
   finally
     mDialog.Free;
   end;
