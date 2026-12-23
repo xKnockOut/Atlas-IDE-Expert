@@ -123,7 +123,8 @@ begin
   end;
 end;
 
-/// <summary>Zeichenketten: erst alle, sonst alle ohne Formatketten (die Regel hängt vielleicht am Inhalt).</summary>
+/// <summary>Zeichenketten: erst alle, sonst alle ohne Formatketten (die Regel hängt vielleicht am Inhalt). Die
+/// Formatketten stehen dann im Original da, die Stufe also auch in Kept.</summary>
 procedure TCaseRun.ScrubStrings;
 var
   mAll, mFormats: string;
@@ -144,11 +145,8 @@ begin
   begin
     FText := mFormats;
     Include(FResult.Applied, TMinimalCaseStep.Strings);
-  end
-  else
-  begin
-    Include(FResult.Kept, TMinimalCaseStep.Strings);
   end;
+  Include(FResult.Kept, TMinimalCaseStep.Strings);
 end;
 
 procedure TCaseRun.Neutralize;

@@ -6,11 +6,11 @@
 /// die Kopie des Arbeitsstands vor dem ersten Ziel und die Tests nach dem Bau (Atlas.IDE.Build.Shell.TwinJobs), Fenster
 /// und Statusfeld (Atlas.IDE.Build.Shell.TwinWindow). Ein Zeitgeber fragt während eines Laufs jede Sekunde den Prozess
 /// ab und führt die Anzeige nach. Nur im Hauptthread.
-/// Auslöser commit und idle (build.twin.trigger): Ein zweiter Zeitgeber fragt alle cAutoPollMs den Stand (Marke der
-/// Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe, eigener Build oder
-/// Debugger) und lässt TAtlasTwinAuto entscheiden. Ein Lauf auf Befehl öffnet das Fenster, ein automatischer nicht: Ihn
-/// zeigt nur das Statusfeld. In der Bau-IDE selbst (Tools\Build-Ide.ps1) ruhen die Auslöser, sonst startete sie bei
-/// einem neuen Stand eine dritte IDE.</remarks>
+/// Auslöser commit und idle (build.twin.trigger): Ein zweiter Zeitgeber fragt alle cAutoPollMs den Stand (Ordner des
+/// Projekts, Marke der Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe,
+/// eigener Build oder Debugger) und lässt TAtlasTwinAuto entscheiden; ein Lauf auf Befehl gilt auch ihm als gebaut. Ein
+/// Lauf auf Befehl öffnet das Fenster, ein automatischer nicht: Ihn zeigt nur das Statusfeld. In der Bau-IDE selbst
+/// (Tools\Build-Ide.ps1) ruhen die Auslöser, sonst startete sie bei einem neuen Stand eine dritte IDE.</remarks>
 unit Atlas.IDE.Build.Shell.Twin;
 
 interface
@@ -253,20 +253,17 @@ begin
   Result := OwnBuildRuns or TAtlasIdeStartOptions.Debugging;
 end;
 
-/// <summary>Marke der Arbeitskopie des Projektordners ('' ohne); die Arbeitskopie wird je Ordner einmal gesucht.
-/// </summary>
-function WorkingCopyMarker: string;
-var
-  mFolder: string;
+/// <summary>Marke der Arbeitskopie des Projektordners AFolder ('' ohne); die Arbeitskopie wird je Ordner einmal
+/// gesucht.</summary>
+function WorkingCopyMarker(const AFolder: string): string;
 begin
-  mFolder := ExtractFilePath(ProjectToBuild);
-  if not SameText(mFolder, GAutoState.Folder) then
+  if not SameText(AFolder, GAutoState.Folder) then
   begin
-    GAutoState.Folder := mFolder;
+    GAutoState.Folder := AFolder;
     GAutoState.Vcs := nil;
-    if mFolder <> '' then
+    if AFolder <> '' then
     begin
-      GAutoState.Vcs := TAtlasVersionControl.Open(mFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create);
+      GAutoState.Vcs := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create);
     end;
   end;
   Result := '';
@@ -297,7 +294,8 @@ var
   mIdle: Cardinal;
 begin
   Result := Default(TAtlasTwinAutoState);
-  Result.Marker := WorkingCopyMarker;
+  Result.Folder := ExtractFilePath(ProjectToBuild);
+  Result.Marker := WorkingCopyMarker(Result.Folder);
   Result.Saves := GAutoState.Saves;
   if TAtlasUserIdle.IdleMs(mIdle) then
   begin
@@ -322,11 +320,18 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Build, PollTrigger);
 end;
 
-/// <summary>Startet einen Lauf auf Wunsch des Benutzers und zeigt ihn im Fenster.</summary>
+/// <summary>Startet einen Lauf auf Wunsch des Benutzers und zeigt ihn im Fenster. Der Stand gilt dann auch den
+/// Auslösern als gebaut: Sonst bräche der nächste Takt den Lauf ab oder baute denselben Stand noch einmal.</summary>
 procedure Build;
+var
+  mState: TAtlasTwinAutoState;
 begin
+  // Vor dem Start gelesen: Was sich danach ändert, ist noch nicht gebaut.
+  FollowTriggerSetting;
+  mState := AutoState;
   if GService.Start then
   begin
+    GAutoState.Auto.Remember(mState);
     TAtlasBuildShellTwinWindow.Show;
   end;
 end;

@@ -33,6 +33,9 @@ type
     /// <summary>--fail-on-match: Exit-Code 1 bei Stellen ohne Befund, sonst 0.</summary>
     [Test]
     procedure FailOnMatchFollowsGaps;
+    /// <summary>Baseline und Mindestschweregrad nehmen Befunde aus dem Bericht, nicht aus dem Abgleich.</summary>
+    [Test]
+    procedure BaselineAndSeverityMakeNoGaps;
     /// <summary>Unlesbarer Bericht, unlesbare Map, unbekanntes Format: Exit-Code 3.</summary>
     [Test]
     procedure BadInputGivesFailure;
@@ -161,6 +164,21 @@ begin
   Assert.AreEqual(Integer(TFindingsOutput.cExitFindings), Run(['--fail-on-match']));
   TFile.WriteAllText(FReport, '24 Bytes in 1 Blöcken angelegt bei:'#13#10'Atlas.Tests.exe+$3000 System.Foo'#13#10);
   Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run(['--fail-on-match']));
+end;
+
+procedure TLinterLeakGapsTests.BaselineAndSeverityMakeNoGaps;
+const
+  // Zeile 20 der Unit: Text hinter dem letzten end (text-after-final-end).
+  cCovered = '48 Bytes in 1 Blöcken angelegt bei:'#13#10'Atlas.Tests.exe+$2000 Leaky.Count (Leaky.pas:20)'#13#10;
+begin
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'Leaky.pas'), cUnit + 'Rest hinter dem Ende'#13#10);
+  TFile.WriteAllText(FReport, cCovered);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run(['--fail-on-match']), 'gedeckt');
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run(['--fail-on-match', '--min-severity', 'error']),
+    'Mindestschweregrad');
+  Assert.AreEqual(0, TLinterShell.Run(TCommandLineOptions.Parse(['--check', TPath.Combine(FFolder, 'Src'),
+    '--update-baseline', '--no-index'])));
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run(['--fail-on-match']), 'Baseline');
 end;
 
 procedure TLinterLeakGapsTests.BadInputGivesFailure;

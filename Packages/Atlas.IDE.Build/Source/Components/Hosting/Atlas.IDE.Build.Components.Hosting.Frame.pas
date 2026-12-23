@@ -88,8 +88,8 @@ type
     procedure FilterChanged(Sender: TObject);
     /// <summary>Auswahl geändert: aktualisiert die Anzeige.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
-    /// <summary>Tasten der Liste: Eingabe öffnet den Ordner, F2 ergänzt die Angaben, F5 liest neu, Strg+E exportiert
-    /// als CSV. Strg+S gehört dem Kontextmenü.</summary>
+    /// <summary>Tasten der Liste: Eingabe öffnet den Ordner, F2 ergänzt die Angaben, F5 liest neu. Strg+S und
+    /// Strg+E gehören dem Kontextmenü.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Doppelklick öffnet den Ordner der gewählten Zeile.</summary>
     procedure ListDoubleClick(Sender: TObject);
@@ -284,8 +284,8 @@ end;
 
 procedure BuildList(AFrame: TAtlasComponentsFrame);
 begin
-  // Kontextmenü der Liste: Stückliste speichern und CSV-Export (#3886) mit ihren Tastenkürzeln. Strg+S nur hier,
-  // nicht in ListKeyDown: Dort käme es nie an, das Fenster der IDE nimmt es vorher.
+  // Kontextmenü der Liste: Stückliste speichern und CSV-Export (#3886) mit ihren Tastenkürzeln. Beide nur hier,
+  // nicht in ListKeyDown: Dort kämen sie nie an, die VCL nimmt sie vorher für dieses Menü.
   AFrame.FParts.Menu := TPopupMenu.Create(AFrame);
   AFrame.FParts.SaveItem := TAtlasMenus.Add(AFrame.FParts.Menu,
     TAtlasComponentsStrings.Text(TAtlasComponentsTextId.SaveSbom), cCommandSave, AFrame.CommandClick);
@@ -611,10 +611,6 @@ begin
   else if (Key = VK_F5) and Assigned(FEvents.Refresh) then
   begin
     FEvents.Refresh(Self);
-  end
-  else if (Key = Ord('E')) and (ssCtrl in Shift) and Assigned(FEvents.ExportCsv) then
-  begin
-    CommandClick(FParts.ExportCsv);
   end
   else
   begin

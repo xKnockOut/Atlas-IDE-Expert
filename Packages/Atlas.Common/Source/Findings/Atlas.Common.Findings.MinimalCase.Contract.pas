@@ -5,8 +5,8 @@
 /// behalten, solange die Regel im Ergebnis weiter anschlägt:
 ///   Stubs       Deklarationen aus anderen Units des Projekts kommen als Stummel in den Fall.
 ///   Reduce      Deklarationen, Mitglieder, uses-Einträge und Anweisungen entfallen, solange die Regel anschlägt.
-///   Comments    Kommentare entfallen.
-///   Strings     Zeichenketten werden zu 'x'.
+///   Comments    Kommentare und Bereiche ({$REGION}) entfallen.
+///   Strings     Zeichenketten werden zu 'x', auch in Direktiven ({$MESSAGE}); GUIDs bleiben gültig.
 ///   Names       Bezeichner des Projekts werden neutral (TA, B, C1); die der RTL, VCL und Bibliotheken bleiben.
 /// Die Prüfung "schlägt die Regel noch an?" reicht der Aufrufer als Rückruf herein; die Logik kennt weder Regeln noch
 /// Index.</remarks>
@@ -54,7 +54,8 @@ type
     Reduced: Boolean;
     /// <summary>Stufen, die angewendet wurden.</summary>
     Applied: TMinimalCaseSteps;
-    /// <summary>Stufen, die die Regel zerstört hätten und deshalb unterblieben (Names bei Namensregeln).</summary>
+    /// <summary>Stufen, die die Regel zerstört hätten und deshalb ganz oder zum Teil unterblieben (Names bei
+    /// Namensregeln). Strings steht auch in Applied, wenn nur die Formatketten im Original stehen.</summary>
     Kept: TMinimalCaseSteps;
     /// <summary>Zahl der Prüfungen beim Verkleinern und Neutralisieren.</summary>
     Checks: Integer;

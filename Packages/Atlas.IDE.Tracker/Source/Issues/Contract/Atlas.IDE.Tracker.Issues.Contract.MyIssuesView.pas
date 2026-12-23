@@ -12,6 +12,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.BulkPick,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
@@ -58,6 +59,8 @@ type
     /// Filter der gemeinsamen Liste, sonst als zusätzlicher Filter seines Projekts. True, wenn die Kachel jetzt
     /// danach filtert; False, wenn sie diesen Tracker nicht zeigen kann, dann ist nichts geändert.</summary>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+    /// <summary>Auswahl mehrerer Issues für einen Befehl (#3804).</summary>
+    function Bulk: IAtlasIssuesBulk;
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)

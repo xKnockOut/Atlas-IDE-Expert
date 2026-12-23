@@ -3,6 +3,7 @@
 /// <remarks>
 /// Ausgabe der Regellücken (#3933): der lokale Speicher als JSON, der Text je Code für die Kommandozeile und der
 /// Issue-Entwurf („Als Issue-Entwurf kopieren“) als Markdown mit Meldung, Stellen, Ausschnitt und Delphi-Version.
+/// Meldungen stehen dort als Code, sonst hielte die Anzeige Typparameter (TList&lt;T&gt;) für HTML.
 ///
 /// JSON (Format 1, Zeilen ab 1, Datum ISO 8601 in UTC):
 ///   {"format": 1, "gaps": [{"code": "E2010", "message": "…", "file": "C:\\Src\\Main.pas", "line": 12,
@@ -18,6 +19,8 @@ type
   TRuleGapReport = class
   public const
     cFormat = 1;
+    /// <summary>So viele Stellen nennt der Issue-Entwurf; die übrigen zählt er nur.</summary>
+    cMaxDraftSites = 50;
   public
     /// <summary>Lücken als JSON wie im Kopf der Unit.</summary>
     class function Json(const AGaps: TArray<TRuleGap>): string; static;
@@ -25,8 +28,12 @@ type
     class function Parse(const AJson: string): TArray<TRuleGap>; static;
     /// <summary>Text für Menschen: Zusammenfassung, je Code eine Zeile, darunter die Stellen.</summary>
     class function Text(const AGroups: TArray<TRuleGapGroup>): string; static;
-    /// <summary>Issue-Entwurf zu einer Gruppe als Markdown.</summary>
+    /// <summary>Issue-Entwurf zu einer Gruppe als Markdown, mit höchstens cMaxDraftSites Stellen.</summary>
     class function IssueDraft(const AGroup: TRuleGapGroup): string; static;
+    /// <summary>Issue-Entwurf zu einer Gruppe für einen neutralisierten Minimalfall, den der Aufrufer anhängt: Code
+    /// mit dem Namen aus dem Meldungskatalog, Anzahl und Delphi-Version, aber nichts aus dem Projekt (Meldung,
+    /// Dateien, Quellzeilen).</summary>
+    class function CaseDraft(const AGroup: TRuleGapGroup): string; static;
   end;
 
 implementation
@@ -34,14 +41,17 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  System.Math,
+  Atlas.Common.Compiler.MessageCatalog,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.IssueDraft,
   Atlas.Text.Json,
   Atlas.Text.Uris;
 
 {$SCOPEDENUMS ON}
 
 type
-  TRuleGapReportText = (Summary, Nothing, DraftSummary, Sites, Proposal, ProposalText, UnknownVersion);
+  TRuleGapReportText = (Summary, Nothing, DraftSummary, Sites, MoreSites, Proposal, ProposalText, UnknownVersion);
 
 {$SCOPEDENUMS OFF}
 
@@ -54,9 +64,10 @@ const
     (De: '%d Meldungen von Delphi %s ohne passenden Atlas-Befund, zuletzt am %s.';
     En: '%d messages from Delphi %s without a matching Atlas finding, last on %s.'),
     (De: 'Stellen'; En: 'Sites'),
+    (De: '… und %d weitere Stellen'; En: '… and %d more sites'),
     (De: 'Vorschlag'; En: 'Proposal'),
-    (De: 'Eine Prüfregel, die diese Meldung schon beim Tippen bringt (Regellücke aus Atlas, #3933).';
-    En: 'A check rule that reports this message while typing (rule gap from Atlas, #3933).'),
+    (De: 'Eine Prüfregel, die diese Meldung schon beim Tippen bringt (Regellücke aus Atlas).';
+    En: 'A check rule that reports this message while typing (rule gap from Atlas).'),
     (De: '(Version unbekannt)'; En: '(version unknown)'));
 
 function Site(const AGap: TRuleGap): string;
@@ -87,14 +98,15 @@ begin
   Result.Date := TJsonRead.IsoTime(AObject, 'date', True);
 end;
 
-function GroupText(const AGroup: TRuleGapGroup): string;
+/// <summary>Hängt AGroup als Text an AText an: der Code mit Anzahl und Beispiel, darunter die Stellen.</summary>
+procedure AddGroup(AText: TStringBuilder; const AGroup: TRuleGapGroup);
 var
   mGap: TRuleGap;
 begin
-  Result := Format('%s (%d): %s', [AGroup.Code, AGroup.Count, AGroup.Example]) + sLineBreak;
+  AText.Append(Format('%s (%d): %s', [AGroup.Code, AGroup.Count, AGroup.Example])).Append(sLineBreak);
   for mGap in AGroup.Gaps do
   begin
-    Result := Result + Format('  %s  %s', [Site(mGap), mGap.Text]) + sLineBreak;
+    AText.Append('  ').Append(Site(mGap)).Append('  ').Append(mGap.Text).Append(sLineBreak);
   end;
 end;
 
@@ -108,13 +120,36 @@ begin
 end;
 
 function DraftSite(const AGap: TRuleGap): string;
+var
+  mFence: string;
 begin
-  Result := Format('- `%s`: %s', [Site(AGap), AGap.Text]) + sLineBreak;
+  Result := Format('- %s: %s', [TIssueDrafts.CodeSpan(Site(AGap)), TIssueDrafts.CodeSpan(AGap.Text)]) + sLineBreak;
   if AGap.Snippet <> '' then
   begin
-    Result := Result + sLineBreak + '  ```pascal' + sLineBreak + '  ' + AGap.Snippet + sLineBreak + '  ```' +
-      sLineBreak;
+    mFence := TIssueDrafts.Fence(AGap.Snippet);
+    Result := Result + sLineBreak + '  ' + mFence + 'pascal' + sLineBreak + '  ' + AGap.Snippet + sLineBreak + '  ' +
+      mFence + sLineBreak;
   end;
+end;
+
+/// <summary>Anfang eines Entwurfs: Überschrift aus Code und ATitle ('' = nur der Code), darunter Anzahl,
+/// Delphi-Version und Datum.</summary>
+function DraftHead(const AGroup: TRuleGapGroup; const ATitle: string): string;
+begin
+  Result := '## ' + AGroup.Code;
+  if ATitle <> '' then
+  begin
+    Result := Result + ': ' + ATitle;
+  end;
+  Result := Result + sLineBreak + sLineBreak + cTexts[TRuleGapReportText.DraftSummary].Fmt([AGroup.Count,
+    VersionText(AGroup.DelphiVersion), FormatDateTime('yyyy-mm-dd', AGroup.Last)]) + sLineBreak;
+end;
+
+/// <summary>Ende eines Entwurfs: der Vorschlag, daraus eine Prüfregel zu machen.</summary>
+function DraftProposal: string;
+begin
+  Result := sLineBreak + '### ' + cTexts[TRuleGapReportText.Proposal].Text + sLineBreak + sLineBreak +
+    cTexts[TRuleGapReportText.ProposalText].Text + sLineBreak;
 end;
 
 { TRuleGapReport }
@@ -139,7 +174,8 @@ end;
 class function TRuleGapReport.Parse(const AJson: string): TArray<TRuleGap>;
 var
   mRoot: TJSONObject;
-  mItem: TJSONObject;
+  mItems: TArray<TJSONObject>;
+  mIndex: Integer;
 begin
   Result := nil;
   mRoot := TJsonRead.ParseObject(AJson);
@@ -148,9 +184,11 @@ begin
     begin
       Exit;
     end;
-    for mItem in TJsonRead.Objects(mRoot, 'gaps') do
+    mItems := TJsonRead.Objects(mRoot, 'gaps');
+    SetLength(Result, Length(mItems));
+    for mIndex := 0 to High(mItems) do
     begin
-      Result := Result + [GapOf(mItem)];
+      Result[mIndex] := GapOf(mItems[mIndex]);
     end;
   finally
     mRoot.Free;
@@ -161,6 +199,7 @@ class function TRuleGapReport.Text(const AGroups: TArray<TRuleGapGroup>): string
 var
   mGroup: TRuleGapGroup;
   mCount: Integer;
+  mText: TStringBuilder;
 begin
   if AGroups = nil then
   begin
@@ -171,27 +210,44 @@ begin
   begin
     Inc(mCount, mGroup.Count);
   end;
-  Result := cTexts[TRuleGapReportText.Summary].Fmt([mCount, Length(AGroups)]) + sLineBreak + sLineBreak;
-  for mGroup in AGroups do
-  begin
-    Result := Result + GroupText(mGroup);
+  mText := TStringBuilder.Create;
+  try
+    mText.Append(cTexts[TRuleGapReportText.Summary].Fmt([mCount, Length(AGroups)])).Append(sLineBreak).Append(sLineBreak);
+    for mGroup in AGroups do
+    begin
+      AddGroup(mText, mGroup);
+    end;
+    Result := mText.ToString;
+  finally
+    mText.Free;
   end;
 end;
 
 class function TRuleGapReport.IssueDraft(const AGroup: TRuleGapGroup): string;
 var
-  mGap: TRuleGap;
+  mIndex, mSites: Integer;
 begin
-  Result := Format('## %s: %s', [AGroup.Code, AGroup.Example]) + sLineBreak + sLineBreak +
-    cTexts[TRuleGapReportText.DraftSummary].Fmt([AGroup.Count, VersionText(AGroup.DelphiVersion),
-    FormatDateTime('yyyy-mm-dd', AGroup.Last)]) + sLineBreak + sLineBreak +
-    '### ' + cTexts[TRuleGapReportText.Sites].Text + sLineBreak + sLineBreak;
-  for mGap in AGroup.Gaps do
+  Result := DraftHead(AGroup, TIssueDrafts.CodeSpan(AGroup.Example)) + sLineBreak + '### ' +
+    cTexts[TRuleGapReportText.Sites].Text + sLineBreak + sLineBreak;
+  mSites := Min(Length(AGroup.Gaps), cMaxDraftSites);
+  for mIndex := 0 to mSites - 1 do
   begin
-    Result := Result + DraftSite(mGap);
+    Result := Result + DraftSite(AGroup.Gaps[mIndex]);
   end;
-  Result := Result + sLineBreak + '### ' + cTexts[TRuleGapReportText.Proposal].Text + sLineBreak + sLineBreak +
-    cTexts[TRuleGapReportText.ProposalText].Text + sLineBreak;
+  if mSites < AGroup.Count then
+  begin
+    Result := Result + sLineBreak + cTexts[TRuleGapReportText.MoreSites].Fmt([AGroup.Count - mSites]) + sLineBreak;
+  end;
+  Result := Result + DraftProposal;
+end;
+
+class function TRuleGapReport.CaseDraft(const AGroup: TRuleGapGroup): string;
+var
+  mEntry: TCompilerMessageEntry;
+begin
+  // Ohne Eintrag bleibt mEntry.Name leer: Die Meldung selbst nennt Namen des Projekts und kommt nie in den Entwurf.
+  TCompilerMessageCatalog.TryFind(AGroup.Code, TAtlasLocale.Language, mEntry);
+  Result := DraftHead(AGroup, mEntry.Name) + DraftProposal;
 end;
 
 initialization

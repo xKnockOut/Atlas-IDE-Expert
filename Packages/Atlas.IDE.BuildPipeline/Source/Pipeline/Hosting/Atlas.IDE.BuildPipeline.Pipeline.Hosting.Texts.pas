@@ -44,7 +44,7 @@ type
     ReleaseSbomWritten, ReleaseSbomFailed, ReleaseSbomNoServer, ReleaseIssueBuildEventPath,
     ReleaseIssueBuildEventUnchecked, ReleaseIssueBuildEventConfiguration, ReleaseIssueSbomVulnerability,
     ReleaseIssueSbomUnchecked, GateCoChangeFindings, GateCoChangeSkipped, GateCoChangeUnanswered,
-    StepGateCoChangeOne, StepGateCoChangeMany, StepGateCoChangeSkipped);
+    StepGateCoChangeOne, StepGateCoChangeMany, StepGateCoChangeSkipped, ReleaseIssueSbomNotChecked);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -212,7 +212,8 @@ const
      'Prüfung vor dem Compile: Begleitänderungen nicht geprüft, keine Antwort im Zeitlimit (build.gateTimeoutMs).',
      ', 1 Begleitänderung fehlt',
      ', %d Begleitänderungen fehlen',
-     ', Begleitänderungen nicht geprüft'),
+     ', Begleitänderungen nicht geprüft',
+     'Stückliste nicht geprüft: keine brauchbare Antwort des Atlas-Servers (%s, %s).'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -359,7 +360,8 @@ const
      'Check before compiling: accompanying changes not checked, no answer within the time limit (build.gateTimeoutMs).',
      ', 1 accompanying change missing',
      ', %d accompanying changes missing',
-     ', accompanying changes not checked'));
+     ', accompanying changes not checked',
+     'Bill of materials not checked: no usable answer from the Atlas server (%s, %s).'));
 
 { TAtlasBuildPipelineTexts }
 

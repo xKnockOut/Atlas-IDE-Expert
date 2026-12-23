@@ -33,6 +33,9 @@ type
     /// <summary>Ohne Fenster keine Prüfung beim Beenden (#2053): Es geht weiter wie bisher.</summary>
     [Test]
     procedure SilentFinishHasNoDialog;
+    /// <summary>Ohne Fenster wendet niemand einen Befehl an (#3804): Alles bleibt ausgewählt.</summary>
+    [Test]
+    procedure SilentBulkKeepsTheSelection;
     [Test]
     procedure SilentNewIssueIsNotConfigured;
     [Test]
@@ -61,6 +64,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.BulkDialog,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Links,
@@ -340,6 +344,16 @@ end;
 procedure TAtlasTrackerViewsTests.SilentFinishHasNoDialog;
 begin
   Assert.IsNull(TAtlasTrackerViews.Finish.Open(Default(TAtlasFinishResult), Default(TAtlasFinishDialogEvents)));
+end;
+
+procedure TAtlasTrackerViewsTests.SilentBulkKeepsTheSelection;
+var
+  mRequest: TAtlasBulkRequest;
+begin
+  mRequest := Default(TAtlasBulkRequest);
+  mRequest.Issues := TArray<TAtlasBulkIssue>.Create(TAtlasBulkIssue.Create('ATL-1', 'a'),
+    TAtlasBulkIssue.Create('ATL-2', 'b'));
+  Assert.AreEqual('ATL-1,ATL-2', string.Join(',', TAtlasTrackerViews.Bulk.Execute(mRequest, nil).Stay));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentNewIssueIsNotConfigured;

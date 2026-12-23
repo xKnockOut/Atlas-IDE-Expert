@@ -4,12 +4,14 @@
 /// Dienste der IDE für „Prüfen“ (#2126, Atlas.IDE.Tracker.Issues.IdeReview) und „Issue anlegen“ (#1268,
 /// Atlas.IDE.Tracker.Issues.IdeNewIssue), Rolle Shell: Builds des Moduls Build-Pipeline über die Registry,
 /// Befehle der Palette, aktives Projekt und tracker.templateFields der .atlas. Atlas.IDE.Tracker.Shell.Parts trägt
-/// sie in TAtlasTrackerServices ein.</remarks>
+/// sie in TAtlasTrackerServices ein. Dazu der Bericht des Debuggers für den Dialog „Anhängen“ (#1455).</remarks>
 unit Atlas.IDE.Tracker.Shell.IssueServices;
 
 interface
 
 uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract.Services;
 
@@ -21,12 +23,14 @@ type
     /// <summary>Abbrechbare Anfrage an den laufenden Server (startet keinen) über AScope; die Antwort kommt nur,
     /// solange das Modul angemeldet ist (#2053).</summary>
     class function Requester(const AScope: IAtlasModuleScope): TAtlasTrackerRequest; static;
+    /// <summary>Bericht des Debuggers (#1455) aus der Registry; nil, solange kein laufendes Modul ihn liefert.
+    /// </summary>
+    class function DebugReports: TFunc<IAtlasDebugReportSource>; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.TeamFile,
@@ -107,6 +111,15 @@ begin
     begin
       Result := TAtlasIdeHost.RunRequestAsync(AScope, TAtlasFeature.Tracker,
         TAtlasServerRequest.Create(AMethod, AParamsJson, ATimeoutMs, ACancelled), ADone);
+    end;
+end;
+
+class function TAtlasTrackerIssueServices.DebugReports: TFunc<IAtlasDebugReportSource>;
+begin
+  Result :=
+    function: IAtlasDebugReportSource
+    begin
+      TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasDebugReportSource, Result);
     end;
 end;
 

@@ -59,6 +59,9 @@ type
     /// <summary>Was die Stückliste (#3613) vom Host braucht (Shell.Composition.Sbom); gemeinsam für --sbom, get_sbom,
     /// atlas.server.sbom und die Regeln zur Stückliste.</summary>
     class function SbomHost: TCoreSbomHost; static;
+    /// <summary>Wie SbomHost für die Befehle einer Sitzung von LSP- oder MCP-Server: Alle Aufrufe des Ergebnisses
+    /// liefern denselben Host und teilen sich so einen gemerkten Ausfall von OSV.dev.</summary>
+    class function SbomSession: TFunc<TCoreSbomHost>; static;
     /// <summary>git und svn für Kommandozeile und Server: neuer Prozess, Prozessläufer der gemeinsamen Umsetzung
     /// (der Hauptthread darf warten, ohne Abbruch) und ihr Erzeuger.</summary>
     class function VcsAccess: TCoreVcsAccess; static;
@@ -194,6 +197,11 @@ end;
 class function TShellPlatformAdapters.SbomHost: TCoreSbomHost;
 begin
   Result := TShellSbom.Host(BasicFactories, NewSbomRunner);
+end;
+
+class function TShellPlatformAdapters.SbomSession: TFunc<TCoreSbomHost>;
+begin
+  Result := TShellSbom.Session(BasicFactories, NewSbomRunner);
 end;
 
 class function TShellPlatformAdapters.WorkspaceFactories: TCoreWorkspaceFactories;

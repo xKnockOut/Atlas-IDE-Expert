@@ -198,6 +198,7 @@ begin
     Assert.AreEqual(2, TJsonRead.Int(mAnswer, 'components'));
     Assert.AreEqual('C:\P\Bin\Kasse.cdx.json', TJsonRead.Text(mAnswer, 'file'));
     Assert.IsFalse(TJsonRead.Flag(mAnswer, 'written'));
+    Assert.IsTrue(GRequest.CheckVulnerabilities, 'vor dem Build mit Abgleich');
     Assert.AreEqual(1, TJsonRead.Items(mAnswer, 'problems').Count);
     mProblem := ProblemAt(mAnswer, 0);
     Assert.AreEqual('licenseDenied', TJsonRead.Text(mProblem, 'kind'));
@@ -222,6 +223,7 @@ begin
     Assert.AreEqual('Win64', GRequest.Platform);
     Assert.AreEqual(Ord(TSbomFormat.Spdx), Ord(GRequest.Format));
     Assert.IsTrue(GRequest.Write);
+    Assert.IsFalse(GRequest.CheckVulnerabilities, 'beim Schreiben fragt niemand nach Schwachstellen');
     Assert.AreEqual('SPDX 3.0.1', TJsonRead.Text(mAnswer, 'format'));
     Assert.IsTrue(TJsonRead.Flag(mAnswer, 'written'));
   finally

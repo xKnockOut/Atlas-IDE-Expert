@@ -43,6 +43,9 @@ type
     /// <summary>Mit sbom.vulnerabilities osv enthält die Antwort den Abgleich, als Text und in JSON.</summary>
     [Test]
     procedure VulnerabilitiesFollowTheSetting;
+    /// <summary>Stückliste und Abgleich einer Anfrage teilen sich einen Host.</summary>
+    [Test]
+    procedure OneHostPerRequest;
   end;
 
 implementation
@@ -208,6 +211,25 @@ begin
   Assert.Contains(mText, '"vulnerabilities": {');
   Assert.IsTrue(Build(Query, mText, mError), mError);
   Assert.DoesNotContain(mText, 'Geprüft: ');
+end;
+
+procedure TMcpSbomAdapterTests.OneHostPerRequest;
+var
+  mWorkspace: IMcpWorkspace;
+  mSbom: IMcpSbom;
+  mText, mError: string;
+  mHosts: Integer;
+begin
+  mHosts := 0;
+  mWorkspace := TFakeMcpWorkspace.Create(TFakeOsv.SpringSettings(FProject));
+  mSbom := TMcpSbomAdapter.New(mWorkspace,
+    function: TCoreSbomHost
+    begin
+      Inc(mHosts);
+      Result := OsvHost;
+    end);
+  Assert.IsTrue(mSbom.Build(Query, mText, mError), mError);
+  Assert.AreEqual(1, mHosts);
 end;
 
 initialization

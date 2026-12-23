@@ -7,9 +7,11 @@
 ///   geändert hat. Ohne Arbeitskopie (Marke leer) nie.
 /// - idle: wenn seit dem letzten Lauf gespeichert oder committet wurde und die letzte Eingabe mindestens die
 ///   Ruhezeit zurückliegt.
-/// Der erste Takt merkt sich nur den Stand: Der Start der IDE baut nicht. Läuft in der eigenen IDE ein Build oder der
-/// Debugger, wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus;
-/// läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab und beginnt neu (TAtlasTwinService.Retrigger).
+/// Der erste Takt und jeder Takt mit einem anderen Projektordner merken sich nur den Stand: Der Start der IDE und das
+/// Öffnen, Wechseln oder Schließen eines Projekts bauen nicht. Läuft in der eigenen IDE ein Build oder der Debugger,
+/// wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus; auch ein
+/// Start von Hand merkt ihn als gebaut (Remember). Läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab
+/// und beginnt neu (TAtlasTwinService.Retrigger).
 /// </remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Auto;
 
@@ -22,6 +24,8 @@ type
 
   /// <summary>Stand der IDE bei einem Takt.</summary>
   TAtlasTwinAutoState = record
+    /// <summary>Ordner des Projekts, das der Zwilling baute; '' ohne geöffnetes Projekt.</summary>
+    Folder: string;
     /// <summary>Marke der Arbeitskopie (ändert sich mit Commit, Pull, Branch); '' ohne Arbeitskopie.</summary>
     Marker: string;
     /// <summary>Zahl der Speichervorgänge seit dem Laden des Moduls.</summary>
@@ -36,15 +40,22 @@ type
   private
     FTrigger: TAtlasTwinTrigger;
     FQuietMs: Cardinal;
-    FKey: string;
-    FKnown: Boolean;
-    /// <summary>Schlüssel des Stands AState: Marke der Arbeitskopie, bei idle mit Zahl der Speichervorgänge.</summary>
-    function KeyOf(const AState: TAtlasTwinAutoState): string;
+    /// <summary>Projektordner des gemerkten Stands; '' = noch keiner oder ohne Projekt.</summary>
+    FFolder: string;
+    /// <summary>Marke der Arbeitskopie im gemerkten Stand.</summary>
+    FMarker: string;
+    /// <summary>Speichervorgänge im gemerkten Stand.</summary>
+    FSaves: Integer;
+    /// <summary>Weicht AState im selben Projektordner so vom gemerkten Stand ab, dass der Auslöser bauen soll?
+    /// </summary>
+    function IsNew(const AState: TAtlasTwinAutoState): Boolean;
   public
     /// <summary>AQuietMs: Ruhezeit für idle.</summary>
     constructor Create(ATrigger: TAtlasTwinTrigger; AQuietMs: Cardinal);
     /// <summary>True: jetzt bauen (bzw. den laufenden Bau neu beginnen); der Stand gilt dann als gebaut.</summary>
     function Poll(const AState: TAtlasTwinAutoState): Boolean;
+    /// <summary>Merkt AState als gebaut: Er löst nicht mehr aus. Auch für einen Start von Hand.</summary>
+    procedure Remember(const AState: TAtlasTwinAutoState);
     /// <summary>manual, commit oder idle (ohne Groß-/Kleinschreibung); sonst manual.</summary>
     class function ParseTrigger(const AText: string): TAtlasTwinTrigger; static;
   end;
@@ -54,9 +65,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Exchange;
-
-const
-  cKeySeparator = '|';
 
 { TAtlasTwinAuto }
 
@@ -81,33 +89,34 @@ begin
   Result := TAtlasTwinTrigger.Manual;
 end;
 
-function TAtlasTwinAuto.KeyOf(const AState: TAtlasTwinAutoState): string;
+function TAtlasTwinAuto.IsNew(const AState: TAtlasTwinAutoState): Boolean;
 begin
-  Result := AState.Marker;
+  // Eine leere Marke ist kein Stand: Es gibt keine Arbeitskopie, oder ihre Verwaltungsdaten waren gerade nicht lesbar.
+  Result := (AState.Marker <> '') and (AState.Marker <> FMarker);
   // Speichern zählt nur für idle; commit sieht allein die Marke der Arbeitskopie.
   if FTrigger = TAtlasTwinTrigger.Idle then
   begin
-    Result := Result + cKeySeparator + IntToStr(AState.Saves);
+    Result := Result or (AState.Saves <> FSaves);
   end;
 end;
 
+procedure TAtlasTwinAuto.Remember(const AState: TAtlasTwinAutoState);
+begin
+  FFolder := AState.Folder;
+  FMarker := AState.Marker;
+  FSaves := AState.Saves;
+end;
+
 function TAtlasTwinAuto.Poll(const AState: TAtlasTwinAutoState): Boolean;
-var
-  mKey: string;
 begin
   Result := False;
-  if FTrigger = TAtlasTwinTrigger.Manual then
+  if (AState.Folder = '') or not SameText(AState.Folder, FFolder) then
   begin
+    // Erster Takt, Projekt geöffnet, gewechselt oder geschlossen: nichts davon ist eine Änderung am Projekt.
+    Remember(AState);
     Exit;
   end;
-  mKey := KeyOf(AState);
-  if not FKnown then
-  begin
-    FKnown := True;
-    FKey := mKey;
-    Exit;
-  end;
-  if (mKey = FKey) or AState.Busy then
+  if (FTrigger = TAtlasTwinTrigger.Manual) or AState.Busy or not IsNew(AState) then
   begin
     Exit;
   end;
@@ -115,7 +124,7 @@ begin
   begin
     Exit;
   end;
-  FKey := mKey;
+  Remember(AState);
   Result := True;
 end;
 

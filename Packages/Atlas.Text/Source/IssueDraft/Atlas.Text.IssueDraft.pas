@@ -113,6 +113,12 @@ type
     /// <summary>Überschrift des Abschnitts ASection mit Vorlage (Schritte: „1. …“, „2. …“), jede Zeile mit
     /// sLineBreak abgeschlossen; englisch mit AEnglish.</summary>
     class function SectionTemplate(ASection: TIssueDraftSection; AEnglish: Boolean): string; static;
+    /// <summary>Zaun eines Codeblocks um AText: länger als jede Reihe von Rückstrichen darin, mindestens drei.
+    /// </summary>
+    class function Fence(const AText: string): string; static;
+    /// <summary>AText als Code im Fließtext, Zeilenumbrüche als Leerzeichen: So bleiben Typparameter (TList&lt;T&gt;)
+    /// stehen, die Markdown sonst für HTML hält. '' bleibt ''.</summary>
+    class function CodeSpan(const AText: string): string; static;
   end;
 
 implementation
@@ -660,6 +666,24 @@ begin
     Result.Markdown := mBuilder.ToString;
   finally
     mBuilder.Free;
+  end;
+end;
+
+class function TIssueDrafts.Fence(const AText: string): string;
+begin
+  Result := cFence;
+  while Pos(Result, AText) > 0 do
+  begin
+    Result := Result + cBacktick;
+  end;
+end;
+
+class function TIssueDrafts.CodeSpan(const AText: string): string;
+begin
+  Result := AText.Replace(#13#10, ' ').Replace(#13, ' ').Replace(#10, ' ');
+  if Result <> '' then
+  begin
+    Result := InlineCode(Result);
   end;
 end;
 

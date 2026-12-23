@@ -73,6 +73,9 @@ type
     /// <summary>Wirksamer Schweregrad von ARuleId unter ASettings, woher er kommt, und die Optionen aus ASettings;
     /// eine unbekannte Regel gilt mit Schweregrad Default.</summary>
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+    /// <summary>Läuft ARuleId für die Datei ARelativePath (relativ zum Projekt)? Zählt anders als State auch
+    /// "overrides" und die Ausnahmen in den Optionen der Regel.</summary>
+    function RuleOn(const ARuleId: string; const ASettings: TServerSettings; const ARelativePath: string): Boolean;
   end;
 
   /// <summary>Prüfregeln für ein Dokument der Diagnose im Editor; das Umfeld (Regeln, Einstellungen, Baseline)
