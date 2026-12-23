@@ -487,7 +487,17 @@ type
     MentionError: TAtlasCiFetchError;
     /// <summary>HTTP-Status zu MentionError; 0 ohne Antwort oder ohne Anfrage.</summary>
     MentionStatus: Integer;
-    /// <summary>Abfrage der Änderungen seit ASince für AMe im Umfang AScope.</summary>
+    /// <summary>Eigener Stand der Erwähnungen (UTC), wenn der Anbieter sie eigens abfragt: Was danach kam, ist neu.
+    /// </summary>
+    MentionSince: TDateTime;
+    /// <summary>Bis hierher sind die Erwähnungen gelesen (UTC), mindestens MentionSince; 0 = nicht eigens abgefragt.
+    /// Wird zum nächsten MentionSince. Latest und MentionLatest heben einander nicht: Was bei einer der Abfragen
+    /// scheitert, holt die nächste nach.</summary>
+    MentionLatest: TDateTime;
+    /// <summary>So viele Aktivitäten sind gelesen, wenn es mehr gibt, als die Abfrage der Erwähnungen schaffte; 0 =
+    /// alle gelesen.</summary>
+    MentionCut: Integer;
+    /// <summary>Abfrage der Änderungen und Erwähnungen seit ASince für AMe im Umfang AScope.</summary>
     class function Create(ASince: TDateTime; const AMe: string; AScope: TAtlasTrackerNotifyScope): TAtlasTrackerPoll;
       static;
     /// <summary>Anmeldename, nach dem Texte durchsucht werden (#2461); '' ohne Mentioned im Umfang.</summary>
@@ -1158,6 +1168,7 @@ class function TAtlasTrackerPoll.Create(ASince: TDateTime; const AMe: string;
 begin
   Result := Default(TAtlasTrackerPoll);
   Result.Since := ASince;
+  Result.MentionSince := ASince;
   Result.Me := AMe;
   Result.Scope := AScope;
 end;

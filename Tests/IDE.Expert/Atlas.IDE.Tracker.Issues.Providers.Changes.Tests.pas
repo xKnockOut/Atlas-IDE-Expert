@@ -27,6 +27,10 @@ type
     /// (400), gilt die deutsche, und die gelungene Sprache kommt beim nächsten Mal zuerst.</summary>
     [Test]
     procedure YouTrackChangesInServerLanguage;
+    /// <summary>Der Server stempelt eine Aktivität später als ihr Issue: Der Stand folgt ihr, sonst käme sie mit der
+    /// nächsten Abfrage noch einmal.</summary>
+    [Test]
+    procedure YouTrackLaterActivityMovesStand;
     [Test]
     procedure GitHubNotificationsOnlyIssues;
     [Test]
@@ -204,6 +208,30 @@ begin
   Assert.IsTrue(mProvider.Changes(YouTrackTarget, mTransportRef, 5000, mPoll, mChanges, mError));
   Assert.AreEqual(Integer(1), Integer(Length(mChanges)));
   Assert.AreEqual<TAtlasTrackerChangeKind>(TAtlasTrackerChangeKind.Other, mChanges[0].Kind);
+end;
+
+procedure TAtlasTrackerChangesTests.YouTrackLaterActivityMovesStand;
+const
+  // 01.01.2026 00:05 UTC, eine Minute nach dem Issue.
+  cActivity = '[{"id":"1-1","timestamp":1767225900000,"author":{"login":"anna"},"category":{"id":"CommentsCategory"},' +
+    '"added":[{"id":"4-1","text":"Nachtrag"}],"removed":[]}]';
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+begin
+  mProvider := TAtlasYouTrackTracker.Create;
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer('https://beispiel.youtrack.cloud/api/issues?', 200, Fixture('YouTrack', 'changed-issues.json'));
+  mTransport.Answer('https://beispiel.youtrack.cloud/api/issues/ATL-1/activities', 200, cActivity);
+  mPoll := TAtlasTrackerPoll.Create(Since, 'marco', [TAtlasTrackerNotifyPart.Assigned]);
+  Assert.IsTrue(mProvider.Changes(YouTrackTarget, mTransportRef, 5000, mPoll, mChanges, mError));
+  Assert.AreEqual(Integer(1), Integer(Length(mChanges)));
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 5, 0, 0), mPoll.Latest, 1 / MSecsPerDay);
 end;
 
 procedure TAtlasTrackerChangesTests.YouTrackChangesInServerLanguage;

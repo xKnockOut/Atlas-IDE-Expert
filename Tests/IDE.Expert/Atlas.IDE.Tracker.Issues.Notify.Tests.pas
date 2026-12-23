@@ -67,6 +67,10 @@ type
     procedure LoginFromProbe;
     [Test]
     procedure JsonRoundTrip;
+    /// <summary>Eigener Stand der Erwähnungen und gemeldete Kommentare (#2461); eine Datei ohne sie bleibt lesbar.
+    /// </summary>
+    [Test]
+    procedure JsonKeepsMentions;
     [Test]
     procedure LoadAndSave;
   end;
@@ -500,6 +504,41 @@ begin
   // Verbindung ohne Stand fällt heraus.
   Assert.IsTrue(TAtlasTrackerNotify.FromJson('{"version":1,"connections":[{"id":"github|x"}]}', mRead));
   Assert.AreEqual(Integer(0), Integer(Length(mRead.Connections)));
+end;
+
+procedure TAtlasTrackerNotifyTests.JsonKeepsMentions;
+const
+  cOldFile = '{"version":1,"enabled":true,"connections":[{"id":"youtrack|x","since":"2026-01-01T10:03:00.000Z",' +
+    '"me":"marco","lastModified":"","language":"de","unseen":[]}]}';
+  cBrokenTold = '{"version":1,"connections":[{"id":"youtrack|x","since":"2026-01-01T10:03:00.000Z",' +
+    '"told":[null,{},{"key":"ATL-1"},{"time":"2026-01-01T10:03:00.000Z"}]}]}';
+var
+  mFile, mRead: TAtlasTrackerNotifyFile;
+  mConnection: TAtlasTrackerNotifyConnection;
+  mTold: TAtlasTrackerTold;
+begin
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(cOldFile, mRead));
+  Assert.AreEqual(At(3), mRead.Connections[0].Since, 1E-9);
+  Assert.AreEqual(Double(0), Double(mRead.Connections[0].MentionsSince), 'es gilt der allgemeine Stand');
+  Assert.AreEqual(cOldFile, TAtlasTrackerNotify.ToJson(mRead), 'ohne Neues wie bisher');
+
+  mConnection := mRead.Connections[0];
+  mConnection.MentionsSince := IncMilliSecond(At(1), 7);
+  mTold.Key := 'ATL-1';
+  mTold.Time := IncMilliSecond(At(2), 12);
+  mConnection.Told := [mTold];
+  mFile := TAtlasTrackerNotifyFile.Empty;
+  mFile.Put(mConnection);
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(TAtlasTrackerNotify.ToJson(mFile), mRead));
+  mConnection := mRead.Connections[0];
+  Assert.AreEqual(At(3), mConnection.Since, 1E-9);
+  Assert.AreEqual(IncMilliSecond(At(1), 7), mConnection.MentionsSince, 1E-9);
+  Assert.AreEqual(1, Integer(Length(mConnection.Told)));
+  Assert.AreEqual('ATL-1', mConnection.Told[0].Key);
+  Assert.AreEqual(IncMilliSecond(At(2), 12), mConnection.Told[0].Time, 1E-9);
+
+  Assert.IsTrue(TAtlasTrackerNotify.FromJson(cBrokenTold, mRead));
+  Assert.AreEqual(0, Integer(Length(mRead.Connections[0].Told)), 'Unvollständiges fällt weg');
 end;
 
 procedure TAtlasTrackerNotifyTests.LoadAndSave;

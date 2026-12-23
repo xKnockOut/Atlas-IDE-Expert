@@ -13,7 +13,7 @@ type
   [Category('Atlas.IDE.Tracker')]
   TAtlasYouTrackMentionsTests = class
   public
-    /// <summary>Adresse mit Anmeldename, Zeitpunkt und neueste zuerst.</summary>
+    /// <summary>Adresse mit Anmeldename, dem Stand der Erwähnungen und der Seite, älteste zuerst.</summary>
     [Test]
     procedure UrlAsksForLogin;
     /// <summary>Ohne Anmeldename, Server oder „mentioned“ im Umfang keine Adresse.</summary>
@@ -38,6 +38,14 @@ type
     /// <summary>Antwort ohne Liste ist ein Fehler.</summary>
     [Test]
     procedure NoListIsError;
+    /// <summary>Vollständig gelesen steigt der Stand der Erwähnungen bis zur jüngsten Aktivität, auch zu einer ohne
+    /// Erwähnung, und nie zurück.</summary>
+    [Test]
+    procedure FinishKeepsStand;
+    /// <summary>Vor dem Ende aufgehört: Der Stand bleibt vor der letzten gelesenen Millisekunde, zu der noch etwas
+    /// kommen kann; deren Erwähnungen kommen mit der nächsten Abfrage.</summary>
+    [Test]
+    procedure CutStopsBeforeLastInstant;
     /// <summary>Dieselbe Erwähnung aus beiden Abfragen zählt einmal.</summary>
     [Test]
     procedure MergeDropsDoubles;
@@ -65,6 +73,19 @@ type
     /// <summary>Scheitern die Erwähnungen, bleiben die Änderungen.</summary>
     [Test]
     procedure FailedMentionsKeepChanges;
+    /// <summary>Beide Abfragen haben ihren eigenen Stand: Keine hebt den der anderen, und was bei den Erwähnungen
+    /// scheiterte, fragt die nächste Abfrage noch einmal.</summary>
+    [Test]
+    procedure MentionsHaveOwnStand;
+    /// <summary>Eine volle Seite: Atlas liest weiter, bis eine nicht mehr voll ist.</summary>
+    [Test]
+    procedure ReadsAllPages;
+    /// <summary>Höchstens 1000 Aktivitäten je Abfrage; der Stand steigt nur so weit, wie gelesen wurde.</summary>
+    [Test]
+    procedure StopsAtLimit;
+    /// <summary>Scheitert eine spätere Seite, gilt, was gelesen ist.</summary>
+    [Test]
+    procedure LaterPageFails;
     /// <summary>Nur „mentioned“: eine Anfrage; scheitert sie, scheitert die Abfrage.</summary>
     [Test]
     procedure OnlyMentions;
@@ -127,6 +148,17 @@ begin
   Result := mProvider.Changes(YouTrackTarget, mTransport, ATimeoutMs, APoll, AChanges, AError);
 end;
 
+/// <summary>Erwähnungen aus der einen Seite AJson; False, wenn sie keine Liste ist.</summary>
+function Parse(const AJson: string; const APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>):
+  Boolean;
+var
+  mPages: TAtlasYouTrackMentionPages;
+begin
+  mPages := Default(TAtlasYouTrackMentionPages);
+  Result := mPages.Add(AJson, APoll);
+  AChanges := mPages.Changes;
+end;
+
 /// <summary>Neuer Kommentar AText von anna in AKey um AMs.</summary>
 function CommentJson(const AKey, AText, AMs: string): string;
 begin
@@ -135,17 +167,45 @@ begin
     '"target":{"idReadable":"' + AKey + '","summary":"Fremdes Issue"}}';
 end;
 
+/// <summary>Zeit der Aktivität AIndex (ab 0) aus Page: je eine Sekunde nach der vorigen, ab 01.01.2026.</summary>
+function PageTime(AIndex: Integer): TDateTime;
+begin
+  Result := IncSecond(EncodeDateTime(2026, 1, 1, 0, 0, 0, 0), AIndex);
+end;
+
+/// <summary>Seite mit ACount Aktivitäten ab der Nummer AFirst, je eine Erwähnung in WEB-(Nummer).</summary>
+function Page(AFirst, ACount: Integer): string;
+var
+  mItems: TArray<string>;
+  mIndex: Integer;
+begin
+  mItems := nil;
+  SetLength(mItems, ACount);
+  for mIndex := 0 to High(mItems) do
+  begin
+    mItems[mIndex] := CommentJson('WEB-' + IntToStr(AFirst + mIndex), '@marco',
+      IntToStr(DateTimeToUnix(PageTime(AFirst + mIndex))) + '000');
+  end;
+  Result := '[' + string.Join(',', mItems) + ']';
+end;
+
 { TAtlasYouTrackMentionsTests }
 
 procedure TAtlasYouTrackMentionsTests.UrlAsksForLogin;
 var
   mUrl: string;
+  mPoll: TAtlasTrackerPoll;
 begin
-  mUrl := TAtlasYouTrackMentions.Url(YouTrackTarget, Poll([TAtlasTrackerNotifyPart.Mentioned]));
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  // Zählt nur für die übrigen Änderungen.
+  mPoll.Since := IncDay(Since, 1);
+  mUrl := TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 0);
   Assert.IsTrue(mUrl.StartsWith(cActivities + 'categories=CommentsCategory,CommentTextCategory,DescriptionCategory,'
     + 'IssueCreatedCategory&issueQuery=' + TTextUris.PercentEncode('mentions: marco') + '&start=1767182400001'),
     mUrl);
-  Assert.IsTrue(mUrl.Contains('&reverse=true&$top=200&fields='), mUrl);
+  Assert.IsTrue(mUrl.Contains('&reverse=false&$skip=0&$top=200&fields='), mUrl);
+  mUrl := TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 400);
+  Assert.IsTrue(mUrl.Contains('&start=1767182400001&reverse=false&$skip=400&$top=200&fields='), mUrl);
 end;
 
 procedure TAtlasYouTrackMentionsTests.UrlOnlyWhenWanted;
@@ -153,19 +213,19 @@ var
   mPoll: TAtlasTrackerPoll;
 begin
   mPoll := Poll([TAtlasTrackerNotifyPart.Assigned, TAtlasTrackerNotifyPart.Starred]);
-  Assert.AreEqual('', TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll), 'nicht im Umfang');
+  Assert.AreEqual('', TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 0), 'nicht im Umfang');
   mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
-  Assert.AreEqual('', TAtlasYouTrackMentions.Url(TAtlasTrackerTarget.Create('youtrack', '', '', ''), mPoll));
+  Assert.AreEqual('', TAtlasYouTrackMentions.Url(TAtlasTrackerTarget.Create('youtrack', '', '', ''), mPoll, 0));
   // „me“ versteht nur ein englischer Server: ohne Anmeldename keine Abfrage.
   mPoll.Me := ' ';
-  Assert.AreEqual('', TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll), 'ohne Anmeldename');
+  Assert.AreEqual('', TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 0), 'ohne Anmeldename');
 end;
 
 procedure TAtlasYouTrackMentionsTests.NewComment;
 var
   mChanges: TArray<TAtlasTrackerChange>;
 begin
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse('[' + CommentJson('WEB-7', '@Marco kannst du?', cTenPast) + ']',
+  Assert.IsTrue(Parse('[' + CommentJson('WEB-7', '@Marco kannst du?', cTenPast) + ']',
     Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
   Assert.AreEqual(Integer(1), Integer(Length(mChanges)));
   Assert.AreEqual('WEB-7', mChanges[0].Key);
@@ -186,10 +246,10 @@ const
 var
   mChanges: TArray<TAtlasTrackerChange>;
 begin
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse(Format(cJson, [',"created":1767226140000']),
+  Assert.IsTrue(Parse(Format(cJson, [',"created":1767226140000']),
     Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
   Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 9, 0, 0), mChanges[0].Anchor, 1 / MSecsPerDay);
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse(Format(cJson, ['']), Poll([TAtlasTrackerNotifyPart.Mentioned]),
+  Assert.IsTrue(Parse(Format(cJson, ['']), Poll([TAtlasTrackerNotifyPart.Mentioned]),
     mChanges));
   Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mChanges[0].Anchor, 1 / MSecsPerDay);
 end;
@@ -200,7 +260,7 @@ var
   mPoll: TAtlasTrackerPoll;
 begin
   mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse(Format(cEditedComment, ['kannst du?', '@marco kannst du?']), mPoll,
+  Assert.IsTrue(Parse(Format(cEditedComment, ['kannst du?', '@marco kannst du?']), mPoll,
     mChanges));
   Assert.AreEqual(Integer(1), Integer(Length(mChanges)));
   Assert.AreEqual('WEB-7', mChanges[0].Key);
@@ -210,7 +270,7 @@ begin
   Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 0, 0, 0), mChanges[0].Anchor, 1 / MSecsPerDay,
     'Kommentar entstand vor der Änderung');
   Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mChanges[0].Time, 1 / MSecsPerDay);
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse(Format(cEditedComment, ['@marco kanst du?', '@marco kannst du?']),
+  Assert.IsTrue(Parse(Format(cEditedComment, ['@marco kanst du?', '@marco kannst du?']),
     mPoll, mChanges));
   Assert.AreEqual(Integer(0), Integer(Length(mChanges)), 'war schon erwähnt');
 end;
@@ -225,7 +285,7 @@ const
 var
   mChanges: TArray<TAtlasTrackerChange>;
 begin
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse(cJson, Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
+  Assert.IsTrue(Parse(cJson, Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
   Assert.AreEqual(Integer(2), Integer(Length(mChanges)));
   Assert.AreEqual('WEB-8', mChanges[0].Key);
   Assert.AreEqual<TAtlasTrackerChangeKind>(TAtlasTrackerChangeKind.Description, mChanges[0].Kind);
@@ -240,7 +300,7 @@ procedure TAtlasYouTrackMentionsTests.SkipsEverythingElse;
 var
   mChanges: TArray<TAtlasTrackerChange>;
 begin
-  Assert.IsTrue(TAtlasYouTrackMentions.Parse('[null,{},{"category":{"id":"SprintCategory"}},' +
+  Assert.IsTrue(Parse('[null,{},{"category":{"id":"SprintCategory"}},' +
     CommentJson('WEB-7', 'ohne Namen', cTenPast) + ',' +
     CommentJson('WEB-7', 'im Code: `@marco`', cTenPast) + ',' +
     CommentJson('WEB-7', '@marco, alt', '1767182400000') + ',' +
@@ -253,8 +313,54 @@ procedure TAtlasYouTrackMentionsTests.NoListIsError;
 var
   mChanges: TArray<TAtlasTrackerChange>;
 begin
-  Assert.IsFalse(TAtlasYouTrackMentions.Parse('{"error":"x"}', Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
-  Assert.IsFalse(TAtlasYouTrackMentions.Parse('<html>', Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
+  Assert.IsFalse(Parse('{"error":"x"}', Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
+  Assert.IsFalse(Parse('<html>', Poll([TAtlasTrackerNotifyPart.Mentioned]), mChanges));
+end;
+
+procedure TAtlasYouTrackMentionsTests.FinishKeepsStand;
+var
+  mPages: TAtlasYouTrackMentionPages;
+  mPoll: TAtlasTrackerPoll;
+begin
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  mPages := Default(TAtlasYouTrackMentionPages);
+  Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-7', '@marco', '1767225600000') + ',' +
+    CommentJson('WEB-7', 'ohne Namen', cTenPast) + ']', mPoll));
+  Assert.AreEqual(2, mPages.Count);
+  Assert.AreEqual(1, Integer(Length(mPages.Changes)));
+  mPages.Finish(mPoll, False);
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mPoll.MentionLatest, 1E-9);
+  Assert.AreEqual(0, mPoll.MentionCut, 'alles gelesen');
+  mPages := Default(TAtlasYouTrackMentionPages);
+  mPages.Finish(mPoll, False);
+  Assert.AreEqual(Double(Since), Double(mPoll.MentionLatest), 1E-9, 'nichts Neues');
+  Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-7', '@marco', '1767182300000') + ']', mPoll));
+  mPages.Finish(mPoll, False);
+  Assert.AreEqual(Double(Since), Double(mPoll.MentionLatest), 1E-9, 'nie zurück');
+end;
+
+procedure TAtlasYouTrackMentionsTests.CutStopsBeforeLastInstant;
+var
+  mPages: TAtlasYouTrackMentionPages;
+  mPoll: TAtlasTrackerPoll;
+begin
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  mPages := Default(TAtlasYouTrackMentionPages);
+  Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-1', '@marco', '1767225600000') + ',' +
+    CommentJson('WEB-2', '@marco', cTenPast) + ',' + CommentJson('WEB-3', '@marco', cTenPast) + ']', mPoll));
+  mPages.Finish(mPoll, True);
+  Assert.AreEqual(3, mPoll.MentionCut);
+  Assert.AreEqual(1, Integer(Length(mPages.Changes)), 'WEB-2 und WEB-3 kommen noch einmal');
+  Assert.AreEqual('WEB-1', mPages.Changes[0].Key);
+  mPoll.MentionSince := mPoll.MentionLatest;
+  Assert.IsTrue(TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 0).Contains('&start=' + cTenPast + '&'));
+  // Alles zur selben Millisekunde: Ohne Fortschritt käme immer wieder dasselbe.
+  mPages := Default(TAtlasYouTrackMentionPages);
+  Assert.IsTrue(mPages.Add('[' + CommentJson('WEB-2', '@marco', cTenPast) + ',' +
+    CommentJson('WEB-3', '@marco', cTenPast) + ']', mPoll));
+  mPages.Finish(mPoll, True);
+  Assert.AreEqual(2, Integer(Length(mPages.Changes)));
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mPoll.MentionLatest, 1E-9);
 end;
 
 procedure TAtlasYouTrackMentionsTests.MergeDropsDoubles;
@@ -379,7 +485,9 @@ begin
   Assert.AreEqual('ATL-1', mChanges[0].Key);
   Assert.IsTrue(mChanges[0].Mention, 'auch im eigenen Issue');
   Assert.AreEqual('WEB-7', mChanges[1].Key);
-  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mPoll.Latest, 1 / MSecsPerDay, 'nächster Stand');
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 4, 0, 0), mPoll.Latest, 1 / MSecsPerDay,
+    'die Erwähnung in WEB-7 hebt ihn nicht');
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 10, 0, 0), mPoll.MentionLatest, 1 / MSecsPerDay);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mPoll.MentionError);
 end;
 
@@ -399,6 +507,7 @@ begin
   Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
   Assert.AreEqual(Integer(2), Integer(Length(mTransport.Calls)));
   Assert.IsFalse(mChanges[0].Mention, 'nur ein Kommentar');
+  Assert.AreEqual(Double(0), Double(mPoll.MentionLatest), 'kein eigener Stand');
   mTransportRef := nil;
 end;
 
@@ -418,6 +527,110 @@ begin
   Assert.AreEqual(Integer(3), Integer(Length(mChanges)));
   Assert.AreEqual(Integer(0), mPoll.FailedStatus);
   Assert.AreNotEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mPoll.MentionError, 'fürs Protokoll');
+end;
+
+procedure TAtlasYouTrackMentionPollTests.MentionsHaveOwnStand;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+begin
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer(cIssues, 200, Fixture('YouTrack', 'changed-issues.json'));
+  mTransport.Answer(cIssueActivities, 200, '[]');
+  mTransport.Answer(cActivities, 503, '');
+  mPoll := Poll([TAtlasTrackerNotifyPart.Assigned, TAtlasTrackerNotifyPart.Mentioned]);
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 4, 0, 0), mPoll.Latest, 1E-9);
+  Assert.AreEqual(Double(Since), Double(mPoll.MentionLatest), 1E-9, 'nichts gelesen');
+  // Die Erwähnung liegt vor dem allgemeinen Stand, aber nach dem eigenen.
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer(cIssues, 200, '[]');
+  mTransport.Answer(cActivities, 200, '[' + CommentJson('WEB-7', '@marco', '1767225660000') + ']');
+  mPoll.Since := mPoll.Latest;
+  mPoll.Latest := 0;
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.IsTrue(mTransport.Calls[1].Contains('&start=1767182400001&'), mTransport.Calls[1]);
+  Assert.AreEqual(1, Integer(Length(mChanges)));
+  Assert.AreEqual('WEB-7', mChanges[0].Key);
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 1, 0, 0), mPoll.MentionLatest, 1E-9);
+  Assert.AreEqual(Double(0), Double(mPoll.Latest), 'keine geänderten Issues');
+  mTransportRef := nil;
+end;
+
+procedure TAtlasYouTrackMentionPollTests.ReadsAllPages;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+begin
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer(TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 0), 200, Page(0, 200));
+  mTransport.Answer(TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 200), 200, Page(200, 1));
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(2, Integer(Length(mTransport.Calls)));
+  Assert.AreEqual(201, Integer(Length(mChanges)));
+  Assert.AreEqual('WEB-0', mChanges[0].Key);
+  Assert.AreEqual('WEB-200', mChanges[200].Key);
+  Assert.AreEqual(Double(PageTime(200)), Double(mPoll.MentionLatest), 1E-9);
+  Assert.AreEqual(0, mPoll.MentionCut);
+  mTransportRef := nil;
+end;
+
+procedure TAtlasYouTrackMentionPollTests.StopsAtLimit;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+  mPage: Integer;
+begin
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  for mPage := 0 to 9 do
+  begin
+    mTransport.Answer(TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, mPage * 200), 200, Page(mPage * 200, 200));
+  end;
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(5, Integer(Length(mTransport.Calls)));
+  Assert.AreEqual(1000, mPoll.MentionCut, 'fürs Protokoll');
+  Assert.AreEqual(999, Integer(Length(mChanges)));
+  Assert.IsTrue(mPoll.MentionLatest < PageTime(999), 'die 1000. kommt noch einmal');
+  Assert.IsTrue(mPoll.MentionLatest > PageTime(998));
+  mTransportRef := nil;
+end;
+
+procedure TAtlasYouTrackMentionPollTests.LaterPageFails;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+begin
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer(TAtlasYouTrackMentions.Url(YouTrackTarget, mPoll, 0), 200, Page(0, 200));
+  mTransport.Answer(cActivities, 503, '');
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(2, Integer(Length(mTransport.Calls)));
+  Assert.AreEqual(199, Integer(Length(mChanges)));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mPoll.MentionError, 'der Rest kommt noch');
+  Assert.AreEqual(0, mPoll.MentionStatus);
+  Assert.AreEqual(200, mPoll.MentionCut);
+  Assert.IsTrue(mPoll.MentionLatest < PageTime(199));
+  mTransportRef := nil;
 end;
 
 procedure TAtlasYouTrackMentionPollTests.OnlyMentions;
