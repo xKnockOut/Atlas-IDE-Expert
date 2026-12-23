@@ -75,6 +75,7 @@ type
     procedure EditQueries;
     /// <inheritdoc/>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+    /// <inheritdoc/>
     function Bulk: IAtlasIssuesBulk;
   end;
 
