@@ -71,6 +71,7 @@ uses
   Atlas.Common.Todos.Scanner,
   Atlas.Common.Todos.Report,
   Atlas.Common.Todos.Keywords,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names;
 
@@ -218,6 +219,7 @@ begin
     mChecked := 0;
     for mFileName in AFiles do
     begin
+      TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
       if not AReadText(mFileName, mText) then
       begin
         mLines.Add(cTexts[TCheckToolsText.NotReadable].Fmt([mFileName]));
