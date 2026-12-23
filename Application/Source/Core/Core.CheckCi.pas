@@ -134,6 +134,7 @@ uses
   System.StrUtils,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.Encoding,
   Atlas.Text.Files,
   Atlas.Text.GeneratedFiles,
   Core.Linter.Output;
