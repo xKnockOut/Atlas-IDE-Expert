@@ -3,7 +3,8 @@
 /// - ShowWindow zeigt das Fenster und liest die Branches des aktiven Projekts im Hintergrund (IAtlasVcsService.Run).
 ///   Zuerst steht die Liste, dann folgen Abstand und Stand Branch für Branch. Jedes neue Lesen zählt FGeneration
 ///   weiter; spätere Ergebnisse des alten verfallen.
-/// - Umschalten zählt vorher die lokalen Änderungen und fragt, wenn es welche gibt.
+/// - Umschalten zählt vorher die lokalen Änderungen und fragt, wenn es welche gibt. Mit ungespeicherten Dateien der
+///   Arbeitskopie im Editor schaltet es nicht um: Beim Speichern überschriebe die IDE den neuen Branch.
 /// - Löschen zeigt immer erst den Dialog mit den Befehlen. Danach kommen die letzten Stände in die
 ///   Wiederherstellungsliste (Hosting.RestoreFile); lässt sie sich nicht schreiben, wird nichts gelöscht.
 /// - vcs.branches.show aus schließt das Fenster.
@@ -32,6 +33,8 @@ type
     SvnOptions: TFunc<string, TAtlasVcsSvnBranchOptions>;
     /// <summary>Projektdatei des aktiven Projekts; '' ohne.</summary>
     ActiveProject: TFunc<string>;
+    /// <summary>Im Editor geänderte, nicht gespeicherte Dateien mit vollem Pfad.</summary>
+    UnsavedFiles: TFunc<TArray<string>>;
     /// <summary>Issue zu einem Branch; nil ohne Tracker. Wird bei jedem Lesen neu gefragt, weil Module kommen und
     /// gehen.</summary>
     Issues: TFunc<IAtlasBranchIssues>;
@@ -97,7 +100,7 @@ type
     /// <summary>Liest die Branches des aktiven Projekts neu; nichts, solange umgeschaltet oder gelöscht wird (danach
     /// liest der Ablauf selbst neu).</summary>
     procedure Load;
-    /// <summary>Liest, wenn seit dem Start noch nicht gelesen wurde.</summary>
+    /// <summary>Liest, wenn der Frame neu und noch leer ist.</summary>
     procedure EnsureData;
   end;
 
@@ -108,6 +111,8 @@ type
     FClosed: Boolean;
     /// <summary>Umschalten oder Löschen läuft.</summary>
     FBusy: Boolean;
+    /// <summary>Der Frame ist neu (auch nach dem Wechsel des Desktops) und noch leer.</summary>
+    FNewFrame: Boolean;
     /// <summary>Zählt jedes Lesen; Ergebnisse eines älteren verfallen.</summary>
     FGeneration: Integer;
     FProject: string;
@@ -148,6 +153,8 @@ type
     procedure Switch(AIndex: Integer);
     /// <summary>Umschalten ohne weitere Frage.</summary>
     procedure SwitchNow(const ABranch: TAtlasVcsBranchStatus);
+    /// <summary>Gibt es im Editor ungespeicherte Dateien der Arbeitskopie?</summary>
+    function Unsaved: Boolean;
     /// <summary>Dialog zum Löschen der Branches AIndexes und nach der Bestätigung DeleteNow.</summary>
     procedure Delete(const AIndexes: TArray<Integer>);
     /// <summary>Bestätigten Auftrag ARequest im Hintergrund ausführen (neu lesen, Wiederherstellungsliste, löschen) und
@@ -180,19 +187,6 @@ begin
     Result := mDialog.ShowModal = mrYes;
   finally
     mDialog.Free;
-  end;
-end;
-
-/// <summary>Frage vor dem Umschalten auf ABranch bei ACount geänderten Dateien; -1 = nicht feststellbar.</summary>
-function SwitchQuestion(const ABranch: string; ACount: Integer): string;
-begin
-  if ACount < 0 then
-  begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAskUnknown, [ABranch]);
-  end
-  else
-  begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.SwitchAsk, [ABranch, ACount]);
   end;
 end;
 
@@ -360,11 +354,12 @@ begin
       Guarded(OpenRestoreList);
     end;
   AFrame.Bind(FServices.Plan, mHandlers);
+  FNewFrame := True;
 end;
 
 procedure TBranchOverviewState.EnsureData;
 begin
-  if FGeneration = 0 then
+  if FNewFrame then
   begin
     Load;
   end;
@@ -377,11 +372,13 @@ var
   mOpen: TFunc<IAtlasVersionControl>;
   mOptions: TAtlasVcsSvnBranchOptions;
   mData: TAtlasBranchOverviewData;
+  mEmpty: Boolean;
 begin
   if (Frame = nil) or FBusy then
   begin
     Exit;
   end;
+  mEmpty := FNewFrame;
   mProject := FServices.ActiveProject();
   Inc(FGeneration);
   if not SameText(mProject, FProject) or (Length(FData.Branches) = 0) then
@@ -389,6 +386,10 @@ begin
     FBase := '';
     FData := Default(TAtlasBranchOverviewData);
     FProject := mProject;
+    mEmpty := True;
+  end;
+  if mEmpty then
+  begin
     Frame.ShowNotice(ProjectName, TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.Loading));
   end;
   if mProject = '' then
@@ -396,6 +397,7 @@ begin
     Frame.ShowNotice('', TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.NoVcs));
     Exit;
   end;
+  FNewFrame := False;
   FOptions := FServices.SvnOptions(mProject);
   mConfigured := FServices.Vcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject));
   mBase := FBase;
@@ -544,7 +546,13 @@ begin
     end,
     procedure
     begin
-      if (mCount = 0) or Confirmed(SwitchQuestion(mBranch.LocalName, mCount)) then
+      if Unsaved then
+      begin
+        FServices.Vcs.Report(TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.SwitchUnsaved));
+        Finish('');
+      end
+      else if (mCount = 0) or Confirmed(TAtlasBranchOverviewCells.SwitchQuestion(mBranch.LocalName,
+        mCount)) then
       begin
         SwitchNow(mBranch);
       end
@@ -553,6 +561,12 @@ begin
         Finish('');
       end;
     end);
+end;
+
+function TBranchOverviewState.Unsaved: Boolean;
+begin
+  Result := Assigned(FServices.UnsavedFiles) and
+    TAtlasVcsBranchPlan.AnyInFolder(FServices.UnsavedFiles(), FData.Root);
 end;
 
 procedure TBranchOverviewState.SwitchNow(const ABranch: TAtlasVcsBranchStatus);

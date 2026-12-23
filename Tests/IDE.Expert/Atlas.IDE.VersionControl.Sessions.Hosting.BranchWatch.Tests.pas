@@ -74,6 +74,21 @@ type
     /// <summary>Nach der Freigabe erreicht die Antwort niemanden.</summary>
     [Test]
     procedure AnswerAfterFreeIsDropped;
+    /// <summary>svn switch läuft noch: weder den neuen noch den alten Branch melden, danach den neuen.</summary>
+    [Test]
+    procedure LockedWorkingCopyIsNotReported;
+    /// <summary>Antwortet svn auf die Frage nach der Sperre nicht, gilt der neue Branch als ungewiss.</summary>
+    [Test]
+    procedure UnknownLockIsAskedAgain;
+    /// <summary>Auf demselben Branch (svn update) stört die Sperre nicht und kostet keine Frage.</summary>
+    [Test]
+    procedure LockOnTheSameBranchIsNoSwitch;
+    /// <summary>Nach dem Eintragen von git.exe findet der nächste Takt die Arbeitskopie.</summary>
+    [Test]
+    procedure ProviderSwitchedOnIsNoticed;
+    /// <summary>Nach dem Ausschalten der Versionsverwaltung fragt nichts mehr.</summary>
+    [Test]
+    procedure ProviderSwitchedOffStopsAsking;
   end;
 
 implementation
@@ -88,15 +103,19 @@ const
 
 type
   /// <summary>Arbeitskopie, deren Branch der Test setzt.</summary>
-  TSwitchingVcs = class(TAtlasNullVersionControl, IAtlasVersionControl)
+  TSwitchingVcs = class(TAtlasNullVersionControl, IAtlasVersionControl, IAtlasVcsSvnLock)
   private
     FBranch: string;
+    FLocked: Boolean;
+    FLockUnknown: Boolean;
+    FLockAsked: Integer;
     FMarker: Integer;
     FSilent: Boolean;
   public
     function Kind: TAtlasVcsKind;
     function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
     function ChangeMarker: string;
+    function Locked(out ALocked: Boolean): TAtlasVcsOutcome;
   end;
 
 { TSwitchingVcs }
@@ -122,6 +141,17 @@ end;
 function TSwitchingVcs.ChangeMarker: string;
 begin
   Result := IntToStr(FMarker);
+end;
+
+function TSwitchingVcs.Locked(out ALocked: Boolean): TAtlasVcsOutcome;
+begin
+  Inc(FLockAsked);
+  ALocked := FLocked;
+  Result := TAtlasVcsOutcome.Ok;
+  if FLockUnknown then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
 end;
 
 { TAtlasBranchSessionWatchTests }
@@ -345,6 +375,78 @@ begin
   FreeAndNil(FWatch);
   Answer;
   Assert.AreEqual('', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.LockedWorkingCopyIsNotReported;
+begin
+  FWatch.Tick;
+  Answer;
+  TakeLog;
+  CheckOut('branches/x');
+  TSwitchingVcs(FVcs).FLocked := True;
+  FWatch.Tick;
+  Answer;
+  // Die Marke bleibt über mehrere Takte gleich, während eine große Datei kommt.
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Look Shop.groupproj;', TakeLog);
+  TSwitchingVcs(FVcs).FLocked := False;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj branches/x;', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.UnknownLockIsAskedAgain;
+begin
+  TSwitchingVcs(FVcs).FLockUnknown := True;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;', TakeLog);
+  TSwitchingVcs(FVcs).FLockUnknown := False;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj main;', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.LockOnTheSameBranchIsNoSwitch;
+begin
+  FWatch.Tick;
+  Answer;
+  TakeLog;
+  TSwitchingVcs(FVcs).FLocked := True;
+  CheckOut('main');
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj main;', TakeLog);
+  Assert.AreEqual(1, TSwitchingVcs(FVcs).FLockAsked, 'nur beim ersten Mal');
+end;
+
+procedure TAtlasBranchSessionWatchTests.ProviderSwitchedOnIsNoticed;
+var
+  mVcs: IAtlasVersionControl;
+begin
+  mVcs := FVcsRef;
+  FVcsRef := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.ToolMissing);
+  FWatch.Tick;
+  TakeLog;
+  FVcsRef := mVcs;
+  FWatch.Reset;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj main;', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.ProviderSwitchedOffStopsAsking;
+begin
+  FWatch.Tick;
+  Answer;
+  TakeLog;
+  FVcsRef := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.Disabled);
+  FWatch.Reset;
+  FWatch.Tick;
+  Assert.IsFalse(Assigned(FWork), 'keine Frage im Hintergrund');
+  FWatch.Tick;
+  Assert.AreEqual('Look Shop.groupproj;None Shop.groupproj ;', TakeLog);
 end;
 
 initialization

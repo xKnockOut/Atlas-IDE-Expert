@@ -388,9 +388,14 @@ begin
     Assert.AreEqual('PairColors', mSubject.ParentOf('PairGuides'));
     Assert.AreEqual('MultiCursor', mSubject.ParentOf('MultiCursorNextKey'));
     Assert.AreEqual('', mSubject.ParentOf('MetricsReport'), 'Metrikbericht hängt nicht an den Kennzahlen');
+    Assert.AreEqual('GitGutter', mSubject.ParentOf('GitInlineDiff'));
+    Assert.AreEqual('GitGutter', mSubject.ParentOf('GitStageHunks'));
+    Assert.AreEqual('', mSubject.ParentOf('ShelveHunks'), 'die Liste gibt es auch ohne Änderungsmarken');
     // Unterpunkte.
     Assert.AreEqual('editor.minimap', mSubject.NodeOf('Minimap'));
     Assert.AreEqual('editor.minimap', mSubject.NodeOf('MinimapWidth'));
+    Assert.AreEqual('editor.gitGutter', mSubject.NodeOf('GitInlineDiff'));
+    Assert.AreEqual('editor.gitGutter', mSubject.NodeOf('ShelveHunks'));
     Assert.AreEqual('', mSubject.NodeOf('PairColorsLight'), 'Reiter Farben: Hauptknoten');
     Assert.IsTrue(mSubject.IsMaster('Minimap'));
     Assert.IsTrue(mSubject.IsExperimental('MinimapWidth'));

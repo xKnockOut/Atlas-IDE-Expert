@@ -175,6 +175,21 @@ end;
 
 { Anmeldung }
 
+/// <summary>Teile des Moduls für die Feature-Tabelle.</summary>
+function Parts: TArray<IAtlasFeaturePart>;
+begin
+  Result := TArray<IAtlasFeaturePart>.Create(
+    TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs),
+    TAtlasFeaturePart.When('VcsStructureView', TAtlasVcsShellStructureView.Wanted,
+      TAtlasVcsShellStructureView.Started, StartStructureView, StopStructureView),
+    TAtlasFeaturePart.When('VcsShelf', TAtlasVcsShellShelf.Wanted, TAtlasVcsShellShelf.Started, StartShelf,
+      StopShelf),
+    TAtlasFeaturePart.When('VcsSessions', TAtlasVcsShellSessions.Wanted, TAtlasVcsShellSessions.Started,
+      StartSessions, StopSessions));
+end;
+
+/// <summary>Was das Modul nach geänderten Einstellungen, bei einem anderen Thema und einer anderen Ansicht tut.
+/// </summary>
 function ModuleHooks: TAtlasVcsModuleHooks;
 begin
   Result := Default(TAtlasVcsModuleHooks);
@@ -187,6 +202,11 @@ begin
   Result.ApplyFeatures :=
     procedure
     begin
+      // Zuerst anhalten, was jetzt ausgeschaltet ist: Die Änderungsmarken zeichnen danach neu und lassen den Knopf
+      // „Beiseitelegen“ nur weg, wenn die Ablage schon abgemeldet ist.
+      TAtlasFeaturePart.StopUnwanted(Parts, TAtlasSafeLevel.Normal);
+      TAtlasVcsShellSessions.ApplySettings;
+      TAtlasVcsMergeRisksPart.ApplySettings;
       TAtlasVcsShellEditorFeatures.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
       TAtlasVcsShellCommits.ApplySettings;
@@ -208,18 +228,6 @@ begin
     begin
       TAtlasVcsMergeRisksPart.RefreshBar;
     end;
-end;
-
-function Parts: TArray<IAtlasFeaturePart>;
-begin
-  Result := TArray<IAtlasFeaturePart>.Create(
-    TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs),
-    TAtlasFeaturePart.When('VcsStructureView', TAtlasVcsShellStructureView.Wanted,
-      TAtlasVcsShellStructureView.Started, StartStructureView, StopStructureView),
-    TAtlasFeaturePart.When('VcsShelf', TAtlasVcsShellShelf.Wanted, TAtlasVcsShellShelf.Started, StartShelf,
-      StopShelf),
-    TAtlasFeaturePart.When('VcsSessions', TAtlasVcsShellSessions.Wanted, TAtlasVcsShellSessions.Started,
-      StartSessions, StopSessions));
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

@@ -50,6 +50,10 @@ type
     /// <summary>Eine Messung ändert nur ihre Zeile.</summary>
     [Test]
     procedure MeasuredBranchUpdatesRow;
+    /// <summary>„Nur gemergte“: Eine Messung füllt die Liste nur neu, wenn der Branch jetzt dazugehört; sonst bleiben
+    /// ihre Zeilen stehen.</summary>
+    [Test]
+    procedure MergedFilterRefillsOnlyForNewRows;
     /// <summary>Nachgereichte Issues füllen die Spalte; die Auswahl bleibt.</summary>
     [Test]
     procedure LateIssuesKeepSelection;
@@ -189,6 +193,28 @@ begin
   FFrame.SetBranch(cRemoteOpen, mBranch, False);
   Assert.AreEqual('gemergt', FFrame.List.Items[cRemoteOpen].SubItems[cStateItem]);
   Assert.AreEqual(8, Integer(FFrame.List.Items.Count));
+end;
+
+procedure TAtlasBranchOverviewFrameTests.MergedFilterRefillsOnlyForNewRows;
+const
+  cMergedFilter = 3;
+var
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  FFrame.FilterBox.HandleNeeded;
+  FFrame.SetData(SampleBranches, 'Kasse', True);
+  FFrame.FilterBox.ItemIndex := cMergedFilter;
+  FFrame.FilterBox.OnChange(FFrame.FilterBox);
+  Assert.AreEqual(4, Integer(FFrame.List.Items.Count));
+  // Ein Neuaufbau verlöre die Beschriftung, die nur in der Zeile steht.
+  FFrame.List.Items[0].Caption := 'steht noch';
+  mBranch := SampleBranches.Branches[cOpen];
+  FFrame.SetBranch(cOpen, mBranch, True);
+  Assert.AreEqual('steht noch', FFrame.List.Items[0].Caption);
+  mBranch.State := TAtlasVcsBranchMergeState.Contained;
+  FFrame.SetBranch(cOpen, mBranch, True);
+  Assert.AreEqual(5, Integer(FFrame.List.Items.Count));
+  Assert.AreEqual('feature/kasse-41', FFrame.List.Items[0].Caption);
 end;
 
 procedure TAtlasBranchOverviewFrameTests.LateIssuesKeepSelection;
