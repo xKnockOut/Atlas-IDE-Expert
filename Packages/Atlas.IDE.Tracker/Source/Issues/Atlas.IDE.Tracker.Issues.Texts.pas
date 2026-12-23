@@ -58,7 +58,7 @@ type
     IssueChecklistProgress, IssuePreviewAttachHint, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
     KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed,
     ChecklistTestNoneAtCursor, ChecklistTestGone, ChecklistTestNotStarted, ChecklistTestItem, ChecklistTestMore,
-    ChecklistTestEndFailed, ChecklistTestEndWithout);
+    ChecklistTestEndFailed, ChecklistTestEndWithout, IssueTagNotSet, IssueTagNotRemoved, IssueTagForeign);
 
   TAtlasIssueMessages = class
   public
@@ -128,7 +128,7 @@ type
     IssuesProjectTogether, IssuesQueryTaken, IssuesQueryKnown,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
-    WelcomeIssuesFollowFailed, IssueNotifyQuote);
+    WelcomeIssuesFollowFailed, IssueNotifyQuote, WelcomeIssuesRowGone);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -467,7 +467,10 @@ const
      '„%s“',
      '%s und %d weitere',
      'Punkte mit rotem Test: %s',
-     'Punkte ohne Test: %s'),
+     'Punkte ohne Test: %s',
+     'Tag „%s“ nicht gesetzt: %s',
+     'Tag „%s“ nicht entfernt: %s',
+     '„Meine Issues“ zeigt diesen Tracker nicht.'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -529,7 +532,10 @@ const
      '“%s”',
      '%s and %d more',
      'Items with a failed test: %s',
-     'Items without a test: %s'));
+     'Items without a test: %s',
+     'Tag “%s” not set: %s',
+     'Tag “%s” not removed: %s',
+     '“My issues” does not show this tracker.'));
 
 { TAtlasIssueMessages }
 
@@ -768,7 +774,9 @@ const
      'Weitere Arbeitskopie %s: lokale Änderungen, nicht umgeschaltet.',
      'Weitere Arbeitskopie %s: keine Arbeitskopie gefunden.',
      'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).',
-     '„%s“'),
+     '„%s“',
+     'Meine Issues: Die Liste ist inzwischen neu, %s ist darin nicht eindeutig zu finden. Bitte in der neuen Liste '
+       + 'wählen.'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -837,7 +845,9 @@ const
      'Further working copy %s: local changes, not switched.',
      'Further working copy %s: no working copy found.',
      'Further working copy %s: branch %s not created (%s).',
-     '“%s”'));
+     '“%s”',
+     'My issues: the list has changed in the meantime and no longer identifies %s clearly. Please choose it in the new '
+       + 'list.'));
 
 { TAtlasMyIssuesMessages }
 
@@ -1666,7 +1676,8 @@ const
      'Issues verknüpfen',
      'Zeit buchen',
      'Datei anhängen',
-     'Projekt bearbeiten'),
+     'Projekt bearbeiten',
+     'Tags setzen'),
     ('Create Issue',
      'Update Issue',
      'Update Private Fields',
@@ -1674,7 +1685,8 @@ const
      'Link Issues',
      'Create Work Item',
      'Add Attachment',
-     'Update Project'));
+     'Update Project',
+     'Set Tags'));
   /// <summary>Fehlendes Recht (Name, Projekt), ohne und mit Ausnahme für eigene Issues.</summary>
   cMissingRight: array[TAtlasLanguage, Boolean] of string = (
     ('Kein Recht „%s“ in %s', 'Kein Recht „%s“ in %s (nur an eigenen Issues)'),

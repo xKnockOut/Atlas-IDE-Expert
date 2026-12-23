@@ -13,11 +13,14 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
-  Atlas.IDE.Tracker.Issues.Contract.QueryAssist;
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.TagAccess,
+  Atlas.IDE.Tracker.Issues.Contract.Tags;
 
 type
   /// <summary>Abfragen bei GitHub; zustandslos.</summary>
-  TAtlasGitHubQueryParts = class(TInterfacedObject, IAtlasTrackerQueryAssist, IAtlasTrackerIssueCounts)
+  TAtlasGitHubQueryParts = class(TInterfacedObject, IAtlasTrackerQueryAssist, IAtlasTrackerIssueCounts,
+    IAtlasTrackerTags)
   public
     { IAtlasTrackerQueryAssist }
     /// <inheritdoc/>
@@ -32,13 +35,23 @@ type
       out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function MentionText(const AText: string): string;
+    { IAtlasTrackerTags }
+    /// <inheritdoc/>
+    function Tags(const ACall: TAtlasTrackerCall; out ATags: TArray<TAtlasIssueTag>;
+      out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function SetTag(const ACall: TAtlasTrackerCall; const AKey: string; const ATag: TAtlasIssueTag;
+      ASet: Boolean): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function TagQuery(const ATag: TAtlasIssueTag): string;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Tracker.Issues.GitHubCounts,
-  Atlas.IDE.Tracker.Issues.GitHubQueryAssist;
+  Atlas.IDE.Tracker.Issues.GitHubQueryAssist,
+  Atlas.IDE.Tracker.Issues.GitHubTags;
 
 { TAtlasGitHubQueryParts }
 
@@ -65,6 +78,23 @@ end;
 function TAtlasGitHubQueryParts.MentionText(const AText: string): string;
 begin
   Result := TAtlasGitHubCounts.MentionText(AText);
+end;
+
+function TAtlasGitHubQueryParts.Tags(const ACall: TAtlasTrackerCall; out ATags: TArray<TAtlasIssueTag>;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasGitHubTags.Load(ACall, ATags, AError);
+end;
+
+function TAtlasGitHubQueryParts.SetTag(const ACall: TAtlasTrackerCall; const AKey: string;
+  const ATag: TAtlasIssueTag; ASet: Boolean): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasGitHubTags.SetTag(ACall, AKey, ATag, ASet);
+end;
+
+function TAtlasGitHubQueryParts.TagQuery(const ATag: TAtlasIssueTag): string;
+begin
+  Result := TAtlasGitHubTags.Query(ATag);
 end;
 
 end.

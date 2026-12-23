@@ -184,6 +184,18 @@ begin
   TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
 end;
 
+/// <summary>Steht die Liste AList im Ergebnisfenster? Legt es nicht an.</summary>
+function ListShown(AList: Integer): Boolean;
+begin
+  Result := TAtlasIdeResultsWindow.ShowsIssues(AList);
+end;
+
+/// <summary>Ersetzt die gezeigte Liste durch AIssues (Nummer AList); holt das Fenster nicht nach vorn.</summary>
+procedure FillRows(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
+begin
+  TAtlasIdeResultsWindow.FillIssues(ATitle, AList, AIssues);
+end;
+
 /// <summary>Text von AFileName, aus dem Editor oder von der Platte; '' ohne.</summary>
 function TextOf(AFileName: string): string;
 begin
@@ -208,6 +220,8 @@ function ListHooks: TAtlasMentionListHooks;
 begin
   Result.Mentions := CurrentMentions;
   Result.ShowList := ShowRows;
+  Result.FillList := FillRows;
+  Result.IsShown := ListShown;
   Result.ShowIssue := TAtlasTrackerShellLink.ShowIssue;
   Result.TextOf := TextOf;
   Result.GoToLine := GoToLine;

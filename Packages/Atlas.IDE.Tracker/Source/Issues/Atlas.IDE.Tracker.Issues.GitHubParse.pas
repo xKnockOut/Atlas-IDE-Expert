@@ -144,6 +144,7 @@ uses
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
+  Atlas.IDE.Tracker.Issues.GitHubTags,
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract.Markdown;
 
@@ -213,7 +214,9 @@ begin
   AIssue.Title := TAtlasGitHubJson.Shorten(TJsonRead.Text(mItem, 'title'), TAtlasTrackerIssue.cMaxTitle);
   AIssue.State := TJsonRead.Text(mItem, 'state');
   AIssue.Assignee := TAtlasGitHubJson.AssigneesOf(mItem);
+  AIssue.AssigneeLogin := AIssue.Assignee;
   AIssue.Labels := IssueLabelsOf(mItem.Values['labels'], TAtlasTrackerIssue.cMaxLabels);
+  AIssue.Tags := TAtlasGitHubTags.OfIssue(mItem);
   AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
   AIssue.Author := TAtlasGitHubJson.LoginOf(mItem.Values['user']);
 end;
@@ -556,6 +559,7 @@ begin
   ADetails.Updated := TJsonRead.IsoTime(ARoot, 'updated_at', True);
   ADetails.Author := TAtlasGitHubJson.LoginOf(ARoot.Values['user']);
   ADetails.Labels := IssueLabelsOf(ARoot.Values['labels'], MaxInt);
+  ADetails.Tags := TAtlasGitHubTags.OfIssue(ARoot);
   ADetails.Assignee := TAtlasGitHubJson.AssigneesOf(ARoot);
   ADetails.Sprint := NestedText(ARoot, 'milestone', 'title', TAtlasTrackerTextLimits.cName);
   // Issue-Typen (Bug, Feature …) der Organisation.

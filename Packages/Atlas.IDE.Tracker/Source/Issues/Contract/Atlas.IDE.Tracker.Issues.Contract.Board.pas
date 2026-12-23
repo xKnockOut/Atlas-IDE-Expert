@@ -11,6 +11,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
@@ -109,6 +110,8 @@ type
     Lane: string;
     /// <summary>Kennung des Werts (Anmeldename bzw. Name), um ihn den Werten des Boards zuzuordnen.</summary>
     LaneId: string;
+    /// <summary>Tags bzw. Labels mit Farben (#3803).</summary>
+    Tags: TArray<TAtlasIssueTag>;
     /// <summary>Workflow-Regeln des Spaltenfeldes (YouTrack); ohne Zustandsmaschine leer. Nicht im
     /// Zwischenspeicher, ohne Netz wird ohnehin nicht verschoben.</summary>
     Workflow: TAtlasTrackerStateRules;
@@ -269,6 +272,8 @@ type
     procedure UseIdeColors(AEnabled: Boolean);
     /// <summary>Stand zeigen; AStatus: Zeile über den Karten ("Stand vom …", Fehler), '' = keine.</summary>
     procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
+    /// <summary>Gezeigten Stand neu anordnen, nachdem sich eine Einstellung geändert hat (issues.tags).</summary>
+    procedure Rearrange;
     /// <summary>Kein Board zu zeigen (kein Tracker, kein Board): Text in der Mitte.</summary>
     procedure ShowNotice(const AText: string);
     /// <summary>Statuszeile über den Karten setzen; '' blendet sie aus.</summary>

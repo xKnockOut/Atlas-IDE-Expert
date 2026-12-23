@@ -91,6 +91,10 @@ type
       const AResult: TAtlasDataFlowResult; AMaxDepth: Integer; AOnlyProject, AExcludeTests: Boolean); static;
     /// <summary>Issues zu einer Methode bzw. Unit (#1275); AList kennzeichnet die Liste.</summary>
     class procedure ShowIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>); static;
+    /// <summary>Steht die Liste AList gerade im Fenster? Legt nichts an.</summary>
+    class function ShowsIssues(AList: Integer): Boolean; static;
+    /// <summary>Wie ShowIssues, aber nur im vorhandenen Fenster; legt nichts an und holt nichts nach vorn.</summary>
+    class procedure FillIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>); static;
     /// <summary>Text eines Issues nachtragen, solange die Liste AList gezeigt wird; holt nichts nach vorn.</summary>
     class procedure SetIssueText(AList, AId: Integer; const AText: string); static;
     /// <summary>Frame, falls das Fenster schon existiert; legt nichts an und holt nichts nach vorn.</summary>
@@ -496,6 +500,26 @@ var
   mTarget: TAtlasResultsFrame;
 begin
   mTarget := Frame;
+  if mTarget <> nil then
+  begin
+    mTarget.Issues.Show(ATitle, AList, AIssues);
+  end;
+end;
+
+class function TAtlasIdeResultsWindow.ShowsIssues(AList: Integer): Boolean;
+var
+  mTarget: TAtlasResultsFrame;
+begin
+  mTarget := ExistingFrame;
+  Result := (mTarget <> nil) and mTarget.Issues.Shows and (mTarget.Issues.List = AList);
+end;
+
+class procedure TAtlasIdeResultsWindow.FillIssues(const ATitle: string; AList: Integer;
+  const AIssues: TArray<TAtlasResultIssue>);
+var
+  mTarget: TAtlasResultsFrame;
+begin
+  mTarget := ExistingFrame;
   if mTarget <> nil then
   begin
     mTarget.Issues.Show(ATitle, AList, AIssues);

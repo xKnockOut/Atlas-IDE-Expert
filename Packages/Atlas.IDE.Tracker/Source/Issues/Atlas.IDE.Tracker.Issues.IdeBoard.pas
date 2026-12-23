@@ -505,8 +505,16 @@ begin
 end;
 
 procedure TAtlasIdeBoard.UpdateSettings;
+var
+  mFrame: IAtlasBoardView;
 begin
-  if FStarted and not Active then
+  mFrame := Frame;
+  if FStarted and Active and (mFrame <> nil) then
+  begin
+    // issues.tags ändert die Höhe der Karten.
+    mFrame.Rearrange;
+  end
+  else if FStarted and not Active then
   begin
     FLoad.CancelLoad;
     if FWindow <> nil then

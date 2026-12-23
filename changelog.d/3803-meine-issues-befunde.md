@@ -1,0 +1,7 @@
+﻿### Behoben
+- „Meine Issues“: Kommt bei offenem Kontextmenü eine neue Liste, gelten Befehle und Sperren weiter dem Issue, auf dem das Menü aufging, nicht der Zeile; „Beginnen“ und „Prüfen …“ laufen nicht mehr im falschen Projekt, wenn das Issue in der neuen Liste nicht eindeutig ist, sondern sagen es (#3803)
+- „Beginnen“ nach „Issue anlegen …“ und an einer Kennung im Editor legt keinen Branch mehr im falschen Projekt an, wenn das Issue zu einem anderen Tracker gehört als das gezeigte Projekt (#3803)
+- „Alle zusammen“: „Mir zugewiesen“ findet auch YouTrack-Issues, denn Atlas vergleicht den Anmeldenamen statt des vollen Namens; ein Label-Filter findet YouTrack-Issues über ihre Tags; der Filter der Sprint-Kachel gilt nur noch in der Ansicht seines Projekts (#3803)
+- „Jetzt abfragen“ über alle Tracker-Projekte überspringt nicht eingerichtete Projekte, statt beim ersten aufzuhören. Nach dem Eintragen eines Tokens kommen Listen, Zahlen und Issue-Nennungen gleich neu, nicht erst nach ihrer Wartezeit (#3803)
+- Beim Entladen des Moduls Tracker schreibt „Meine Issues“ nicht mehr in schon freigegebenen Speicher; bei vielen Zeilen kostet eine Mausbewegung keine quadratische Rechnung mehr (#3803)
+- „Offene Issues zu dieser Unit“: Kommt die Antwort erst, wenn „Atlas-Ergebnisse“ schon etwas anderes zeigt, bleibt dessen Inhalt stehen. Sonst füllt Atlas die Liste nach, ohne das Fenster nach vorn zu holen (#3803)

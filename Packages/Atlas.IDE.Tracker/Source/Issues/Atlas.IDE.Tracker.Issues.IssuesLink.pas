@@ -230,11 +230,18 @@ begin
 end;
 
 procedure TAtlasIssuesLink.Start(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+var
+  mProject: string;
 begin
-  // Issue aus einem anderen Tracker-Projekt (#2645): nie in der Arbeitskopie des gerade gewählten beginnen.
-  if (Keep <> nil) and (Context.Actions <> nil) and Context.Selection.FocusOn(ATarget) then
+  if (Keep = nil) or (Context.Actions = nil) then
   begin
-    Context.Actions.Start(AIssue, Options.Start);
+    Exit;
+  end;
+  // Issue aus einem anderen Tracker-Projekt (#2645): nie in der Arbeitskopie des gerade gewählten beginnen.
+  mProject := Context.Selection.ProjectOf(ATarget);
+  if mProject <> '' then
+  begin
+    Context.Actions.StartIn(mProject, AIssue, Options.Start);
   end;
 end;
 

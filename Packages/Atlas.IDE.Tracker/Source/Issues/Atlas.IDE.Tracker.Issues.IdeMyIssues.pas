@@ -237,19 +237,26 @@ const
     TAtlasIssueRowAction.Dismiss, TAtlasIssueRowAction.Reason, TAtlasIssueRowAction.Review);
 
 /// <summary>Bei „Alle Tracker-Projekte“ und „Alle zusammen“: das Projekt der Zeile AIssue gilt für die folgende
-/// Aktion.</summary>
-procedure FocusIssue(AIssues: TAtlasIdeIssues; const AIssue: TAtlasTrackerIssue);
+/// Aktion. Steht sie nicht mehr eindeutig in der Liste, eine Meldung und False: Die Aktion träfe sonst das Projekt
+/// der zuletzt bedienten Zeile.</summary>
+function FocusIssue(AIssues: TAtlasIdeIssues; const AIssue: TAtlasTrackerIssue): Boolean;
 var
   mProject: string;
 begin
   if not AIssues.Context.Selection.AllMode then
   begin
-    Exit;
+    Exit(True);
   end;
   mProject := TAtlasMyIssuesPlan.ProjectOfRow(AIssues.View, AIssue);
-  if mProject <> '' then
+  Result := mProject <> '';
+  if Result then
   begin
     AIssues.Context.Selection.Focus(mProject);
+  end
+  else
+  begin
+    AIssues.Context.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesRowGone,
+      [AIssue.Key]));
   end;
 end;
 
@@ -419,6 +426,17 @@ begin
   AView.CanNarrow := ACached.Target.Configured and not AContext.Selection.AllMode;
 end;
 
+/// <summary>Filter der Sprint-Kachel (#1277) in AView, wenn er für das Projekt gesetzt wurde. Nur in der Ansicht eines
+/// Projekts: Bei „Alle“ und „Alle zusammen“ nennt ihn nichts und hebt ihn nichts auf.</summary>
+procedure AddSprintFilter(AContext: TAtlasIdeIssuesContext; var AView: TAtlasIssuesView);
+begin
+  if TAtlasMyIssuesPlan.FilterApplies(AContext.Filter.Caption, AContext.Filter.Project, AView.Project) then
+  begin
+    AView.Filter := AContext.Filter.Caption;
+    AView.Items := AContext.Filter.Issues;
+  end;
+end;
+
 /// <summary>Sperren der Zeilen von AView nach den Rechten im Tracker (#2437); Tracker je Projekt nur einmal
 /// bestimmt.</summary>
 function LocksFor(AIssues: TAtlasIdeIssues; const AView: TAtlasIssuesView): TArray<TAtlasIssueRowLocks>;
@@ -469,12 +487,6 @@ begin
   Result.Options := FServices.Options;
   Result.Options.MainBranch := TAtlasTrackerVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject));
   Result.VcsKind := FContext.Selection.VcsKindOf(AProject);
-  // Filter der Sprint-Kachel (#1277): nur für das Projekt, in dem er gesetzt wurde.
-  if TAtlasMyIssuesPlan.FilterApplies(FContext.Filter.Caption, FContext.Filter.Project, AProject) then
-  begin
-    Result.Filter := FContext.Filter.Caption;
-    Result.Items := FContext.Filter.Issues;
-  end;
   Result.Unseen := FServices.UnseenOf(mTarget);
   // Wieder geöffnete Issues (#2127).
   if FServices.Reopened <> nil then
@@ -504,6 +516,10 @@ begin
   else if FContext.Selection.AllMode then
   begin
     Result := AllView(Self, Result);
+  end
+  else
+  begin
+    AddSprintFilter(FContext, Result);
   end;
   Result.Locks := LocksFor(Self, Result);
   FContext.Selection.AddChoices(Result);
@@ -527,8 +543,10 @@ end;
 procedure TAtlasIdeIssues.Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
 begin
   // Bei „Alle“ nimmt „Beginnen“ das Tracker-Projekt der Zeile und dessen Arbeitskopie (#1928).
-  FocusIssue(Self, AIssue);
-  FStarter.Start(FContext.Selection.CurrentProject, AIssue, AMode);
+  if FocusIssue(Self, AIssue) then
+  begin
+    FStarter.Start(FContext.Selection.CurrentProject, AIssue, AMode);
+  end;
 end;
 
 procedure TAtlasIdeIssues.StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
@@ -540,20 +558,26 @@ end;
 
 procedure TAtlasIdeIssues.Browse(const AIssue: TAtlasTrackerIssue);
 begin
-  FocusIssue(Self, AIssue);
-  FCommands.Browse(AIssue);
+  if FocusIssue(Self, AIssue) then
+  begin
+    FCommands.Browse(AIssue);
+  end;
 end;
 
 procedure TAtlasIdeIssues.Preview(const AIssue: TAtlasTrackerIssue);
 begin
-  FocusIssue(Self, AIssue);
-  FCommands.Preview(AIssue);
+  if FocusIssue(Self, AIssue) then
+  begin
+    FCommands.Preview(AIssue);
+  end;
 end;
 
 procedure TAtlasIdeIssues.BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
 begin
-  FocusIssue(Self, AIssue);
-  FCommands.BrowsePullRequest(AIssue);
+  if FocusIssue(Self, AIssue) then
+  begin
+    FCommands.BrowsePullRequest(AIssue);
+  end;
 end;
 
 procedure TAtlasIdeIssues.QueryNow;
@@ -623,7 +647,10 @@ var
   mReopen: TAtlasTrackerReopen;
   mProject: string;
 begin
-  FocusIssue(Self, AIssue);
+  if not FocusIssue(Self, AIssue) then
+  begin
+    Exit;
+  end;
   mProject := FContext.Selection.CurrentProject;
   case TAtlasMyIssuesPlan.StepOf(cRowActions[AAction], FServices.Reopened <> nil) of
     TAtlasIssueRowStep.Review:

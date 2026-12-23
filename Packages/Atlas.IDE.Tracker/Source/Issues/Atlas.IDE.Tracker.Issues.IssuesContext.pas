@@ -61,6 +61,9 @@ type
     RightsRead: TProc;
     /// <summary>Tests der Projektgruppe aus dem Modul Tests (#2644); nil ohne das Modul.</summary>
     TestCatalog: TFunc<IAtlasTestCatalog>;
+    /// <summary>„Meine Issues“ auf ein Tag eingrenzen und auf der Startseite zeigen (#3803); False, wenn es die Kachel
+    /// gerade nicht gibt oder sie den Tracker nicht zeigen kann.</summary>
+    FilterTag: TAtlasTagFilterHook;
   end;
 
   /// <summary>Tracker eines Projekts mit Verbindung und Abfragen.</summary>
@@ -130,7 +133,7 @@ type
     /// <summary>AUrl im Browser, nur Web-Adressen (http, https).</summary>
     class procedure OpenPage(const AUrl: string); static;
     /// <summary>Optionen für „Meine Issues“ aus den Einstellungen (issues.start, Branch-Muster, Basis,
-    /// Commit-Präfix); Vorschau nur mit issues.preview und APreviewAvailable.</summary>
+    /// Commit-Präfix, issues.tags); Vorschau nur mit issues.preview und APreviewAvailable.</summary>
     class function IssuesOptions(APreviewAvailable: Boolean): TAtlasIssuesOptions; static;
     /// <summary>Tracker der persönlichen Verbindungen (issues.connections), nur mit Server.</summary>
     class function ConnectionTargets: TArray<TAtlasTrackerTarget>; static;
@@ -441,6 +444,7 @@ begin
     mSettings.IssuesBranchPattern, mSettings.IssuesBranchBase,
     mSettings.IssuesCommitPattern);
   Result.Preview := mSettings.IssuesPreview and APreviewAvailable;
+  Result.Tags := mSettings.IssuesTags;
 end;
 
 class function TAtlasIdeIssuesTargets.ConnectionTargets: TArray<TAtlasTrackerTarget>;

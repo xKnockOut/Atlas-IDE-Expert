@@ -44,8 +44,9 @@ type
     /// <summary>„Beginnen“ für AKey im Projekt mit dem Tracker ATarget, auch wenn „Meine Issues“ gerade ein anderes
     /// zeigt; ohne ein solches nur eine Meldung. Der Titel aus dem Zwischenspeicher bzw. einer Kurzabfrage.</summary>
     procedure StartIssue(const ATarget: TAtlasTrackerTarget; const AKey: string); overload;
-    /// <summary>„gleich beginnen“ nach „Issue anlegen …“ (#1268): wie „Beginnen“ mit issues.start.</summary>
-    procedure StartIssue(const AIssue: TAtlasTrackerIssue); overload;
+    /// <summary>„gleich beginnen“ nach „Issue anlegen …“ (#1268) bei ATarget: wie „Beginnen“ mit issues.start.
+    /// </summary>
+    procedure StartIssue(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue); overload;
     /// <summary>Befehl Atlas.IssueAttach (#1276): Dialog „An Issue anhängen“ für den Tracker des aktiven Projekts,
     /// das aktuelle Issue vorgewählt.</summary>
     procedure AttachPrompt;
@@ -218,6 +219,20 @@ begin
   end;
 end;
 
+/// <summary>Projekt, in dem das Issue AKey von ATarget begonnen wird; False mit einer Meldung, wenn kein offenes
+/// Projekt diesen Tracker hat.</summary>
+function ProjectToStart(AContext: TAtlasIdeIssuesContext; const ATarget: TAtlasTrackerTarget; const AKey: string;
+  out AProject: string): Boolean;
+begin
+  // Nie in der Arbeitskopie eines Projekts mit anderem Tracker beginnen, nur weil es gerade gewählt ist.
+  AProject := AContext.Selection.StartProjectOf(ATarget);
+  Result := AProject <> '';
+  if not Result then
+  begin
+    AContext.Messages.Say(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueStartNoProject, [AKey]));
+  end;
+end;
+
 /// <summary>Nach der Kurzabfrage von AKey in AProject beginnen, auch wenn der Benutzer inzwischen eine Zeile eines
 /// anderen Projekts bedient hat (eigene Routine: hält nur diese Werte).</summary>
 function StartAfterLookup(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices; const AProject,
@@ -252,15 +267,9 @@ var
   mProject: string;
   mDetails: TAtlasTrackerDetails;
 begin
-  if not FContext.CanStart or (AKey = '') or (FServices.Preview = nil) or (FContext.Actions = nil) then
+  if not FContext.CanStart or (AKey = '') or (FServices.Preview = nil) or (FContext.Actions = nil) or
+    not ProjectToStart(FContext, ATarget, AKey, mProject) then
   begin
-    Exit;
-  end;
-  // Nie in der Arbeitskopie eines Projekts mit anderem Tracker beginnen, nur weil es gerade gewählt ist.
-  mProject := FContext.Selection.StartProjectOf(ATarget);
-  if mProject = '' then
-  begin
-    FContext.Messages.Say(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueStartNoProject, [AKey]));
     Exit;
   end;
   // Der Titel gehört in Branch-Namen und Präfix: aus dem Zwischenspeicher, sonst erst fragen.
@@ -274,11 +283,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueCommands.StartIssue(const AIssue: TAtlasTrackerIssue);
+procedure TAtlasIdeIssueCommands.StartIssue(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+var
+  mProject: string;
 begin
-  if FContext.CanStart and (FContext.Actions <> nil) then
+  if FContext.CanStart and (FContext.Actions <> nil) and
+    ProjectToStart(FContext, ATarget, AIssue.Key, mProject) then
   begin
-    FContext.Actions.Start(AIssue, FServices.Options.Start);
+    FContext.Actions.StartIn(mProject, AIssue, FServices.Options.Start);
   end;
 end;
 

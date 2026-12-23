@@ -9,9 +9,12 @@
 ///   ┃ATL-123   ⛔ 3/5 MB
 ///   ┃Titel in zwei
 ///   ┃Zeilen …
+///   ┃(Star) (Needs review)
 /// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
 /// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
 /// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
+/// Tags stehen als Chips darunter (#3803, issues.tags), sobald eine gezeigte
+/// Karte welche hat; Klick auf einen Chip setzt die Suche auf tag:"Name".
 /// Schmaler als 360 px: Spalten untereinander als einklappbare Gruppen (Klick
 /// auf die Kopfzeile). Hat das Board Swimlanes (TAtlasBoardLanes), steht breit
 /// links eine Spalte mit einer Zeile je Wert (z. B. je Zuständigem), die Karten
@@ -48,6 +51,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardTags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -64,8 +68,21 @@ type
     Refused: TProc<string>;
     /// <summary>Rechtsklick auf eine Karte; Punkt in Bildschirmkoordinaten.</summary>
     Context: TProc<Integer, TPoint>;
+    /// <summary>Klick auf einen Chip: Name des Tags, nach dem gefiltert werden soll.</summary>
+    Tag: TProc<string>;
     /// <summary>Beschriftung einer Spalte (Board-Nummer, -1 = ohne Spalte).</summary>
     ColumnName: TFunc<Integer, string>;
+  end;
+
+  /// <summary>Letzter Druck mit der linken Maustaste.</summary>
+  TAtlasBoardPress = record
+    /// <summary>Wo gedrückt wurde.</summary>
+    Point: TPoint;
+    /// <summary>Die gedrückte Karte ist gesperrt, der Versuch gemeldet.</summary>
+    Refused: Boolean;
+    /// <summary>Der letzte Klick galt einem Chip: Ein Doppelklick beginnt und öffnet dann nichts, denn nach dem
+    /// Filtern kann eine andere Karte unter der Maus liegen.</summary>
+    TagClicked: Boolean;
   end;
 
   /// <summary>Zeichenfläche des Boards: Spalten, Karten, Ziehen.</summary>
@@ -83,13 +100,13 @@ type
     FCanDrag: Boolean;
     /// <summary>Gedrückte Karte (-1 = keine) und ihr Ziehen.</summary>
     FDrag: TAtlasBoardPaintDrag;
-    FPressPoint: TPoint;
-    /// <summary>Die gedrückte Karte ist gesperrt, der Versuch gemeldet.</summary>
-    FRefused: Boolean;
+    FPress: TAtlasBoardPress;
     /// <summary>Sperren je Karte des Stands; kürzer = Rest frei.</summary>
     FLocks: TArray<TAtlasBoardCardLock>;
     FEvents: TAtlasBoardViewEvents;
     FRules: IAtlasBoardRules;
+    /// <summary>Tag und Hinweis unter APoint; leer, wenn die Karten keine Tags zeigen.</summary>
+    function SpotAt(const APoint: TPoint): TAtlasBoardTagSpot;
     /// <summary>Maße der Karten und Spalten für die aktuelle Schrift.</summary>
     function Metrics: TAtlasBoardMetrics;
     /// <summary>Laufendes Ziehen abbrechen.</summary>
@@ -99,7 +116,7 @@ type
     procedure LiftCard;
     /// <summary>Maus verlässt das Board: gedrückte Karte vergessen, außer beim Ziehen.</summary>
     procedure CMMouseLeave(var AMessage: TMessage); message CM_MOUSELEAVE;
-    /// <summary>Tooltip der gesperrten Karte unter der Maus; über allem anderen keiner.</summary>
+    /// <summary>Tooltip des Tags bzw. der gesperrten Karte unter der Maus; über allem anderen keiner.</summary>
     procedure CMHintShow(var AMessage: TCMHintShow); message CM_HINTSHOW;
   protected
     procedure Paint; override;
@@ -272,6 +289,8 @@ type
     /// <inheritdoc/>
     procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
     /// <inheritdoc/>
+    procedure Rearrange;
+    /// <inheritdoc/>
     procedure ShowNotice(const AText: string);
     /// <inheritdoc/>
     procedure SetStatus(const AText: string);
@@ -320,6 +339,7 @@ implementation
 
 uses
   Atlas.Vcl.Controls.FilterBar,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Color,
   System.Math,
   Winapi.Windows,
@@ -327,6 +347,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
+  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
@@ -352,6 +373,8 @@ const
   cEmptyWidth = 300;
   cEmptyMinWidth = 100;
   cEmptyHeight = 60;
+  /// <summary>Kennung des Suchfelds in „Leiste anpassen“.</summary>
+  cSearchItem = 'search';
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -385,6 +408,7 @@ var
   mCard: Integer;
 begin
   inherited;
+  FPress.TagClicked := FPress.TagClicked and (ssDouble in Shift);
   // CanFocus prüft das Formular nicht: in einem unsichtbaren wirft SetFocus.
   if Showing and CanFocus then
   begin
@@ -399,18 +423,18 @@ begin
     end;
     Exit;
   end;
-  if Button <> mbLeft then
+  if (Button <> mbLeft) or FPress.TagClicked then
   begin
     Exit;
   end;
   // Das Loslassen kann ausbleiben (Meldung, Wechsel des Programms): Ein alter Versuch verwirft kein neues Ziehen.
-  if FRefused then
+  if FPress.Refused then
   begin
     CancelDrag;
   end;
   FDrag.Card := mCard;
   FDrag.Dragging := False;
-  FPressPoint := Point(X, Y);
+  FPress.Point := Point(X, Y);
   // Schmal: Klick auf die Kopfzeile klappt die Gruppe; breit: Klick auf den Namen die Swimlane.
   if (mCard < 0) and FLayout.Narrow and (FLayout.HeaderAt(Point(X, Y)) <> TAtlasBoardLayout.cNoColumn) then
   begin
@@ -443,9 +467,9 @@ begin
     FDrag.Dragging := True;
     MouseCapture := True;
   end
-  else if not FRefused then
+  else if not FPress.Refused then
   begin
-    FRefused := True;
+    FPress.Refused := True;
     // Beim Drücken gefangen (csCaptureMouse): Solange wechselt Windows den Mauszeiger nicht.
     MouseCapture := False;
     Cursor := crNoDrop;
@@ -461,19 +485,23 @@ var
   mDistance: Integer;
 begin
   inherited;
+  if not (ssLeft in Shift) then
+  begin
+    SpotAt(Point(X, Y)).ShowOn(Self);
+  end;
   if (FDrag.Card < 0) or not (ssLeft in Shift) then
   begin
     Exit;
   end;
   mDistance := MulDiv(cDragDistance, CurrentPPI, cDesignPpi);
   if not FDrag.Dragging and FCanDrag and
-    ((Abs(X - FPressPoint.X) > mDistance) or (Abs(Y - FPressPoint.Y) > mDistance)) then
+    ((Abs(X - FPress.Point.X) > mDistance) or (Abs(Y - FPress.Point.Y) > mDistance)) then
   begin
     LiftCard;
   end;
   if FDrag.Dragging then
   begin
-    FDrag.Offset := Point(X - FPressPoint.X, Y - FPressPoint.Y);
+    FDrag.Offset := Point(X - FPress.Point.X, Y - FPress.Point.Y);
     FDrag.DropColumn := FLayout.ColumnAt(Point(X, Y));
     // Spalten, die der Workflow des Trackers sicher nicht zulässt, nehmen nichts an (Grund beim Loslassen).
     FDrag.DropAllowed := (FRules <> nil) and FRules.Allowed(FSnapshot, FDrag.Card, FDrag.DropColumn);
@@ -489,11 +517,30 @@ begin
   end;
 end;
 
+/// <summary>Klick auf die Karte ACard an AEvents melden. APressed und AReleased sind die Tags unter der Maus beim
+/// Drücken und Loslassen ('' neben den Chips): dasselbe filtert, keines öffnet, verschiedene tun nichts.</summary>
+procedure FireClick(const AEvents: TAtlasBoardViewEvents; ACard: Integer; const APressed, AReleased: string);
+begin
+  if APressed <> AReleased then
+  begin
+    Exit;
+  end;
+  if (APressed <> '') and Assigned(AEvents.Tag) then
+  begin
+    AEvents.Tag(APressed);
+  end
+  else if (APressed = '') and Assigned(AEvents.Open) then
+  begin
+    AEvents.Open(ACard);
+  end;
+end;
+
 procedure TAtlasBoardView.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
   mCard, mColumn: Integer;
   mDragging: Boolean;
   mRefused: Boolean;
+  mPressed, mReleased: string;
 begin
   inherited;
   if Button <> mbLeft then
@@ -502,7 +549,7 @@ begin
   end;
   mCard := FDrag.Card;
   mDragging := FDrag.Dragging;
-  mRefused := FRefused;
+  mRefused := FPress.Refused;
   mColumn := FLayout.ColumnAt(Point(X, Y));
   CancelDrag;
   // Nach dem Versuch an einer gesperrten Karte ist das Loslassen kein Klick.
@@ -517,9 +564,12 @@ begin
       FEvents.Move(mCard, mColumn);
     end;
   end
-  else if (FLayout.CardAt(Point(X, Y)) = mCard) and Assigned(FEvents.Open) then
+  else if FLayout.CardAt(Point(X, Y)) = mCard then
   begin
-    FEvents.Open(mCard);
+    mPressed := SpotAt(FPress.Point).Name;
+    mReleased := SpotAt(Point(X, Y)).Name;
+    FPress.TagClicked := (mPressed <> '') or (mReleased <> '');
+    FireClick(FEvents, mCard, mPressed, mReleased);
   end;
 end;
 
@@ -529,7 +579,7 @@ var
 begin
   inherited;
   mCard := FLayout.CardAt(ScreenToClient(Mouse.CursorPos));
-  if (mCard >= 0) and Assigned(FEvents.Start) then
+  if (mCard >= 0) and not FPress.TagClicked and Assigned(FEvents.Start) then
   begin
     FEvents.Start(mCard);
   end;
@@ -564,9 +614,19 @@ begin
   Result := True;
 end;
 
+function TAtlasBoardView.SpotAt(const APoint: TPoint): TAtlasBoardTagSpot;
+begin
+  Result := Default(TAtlasBoardTagSpot);
+  if (FLayout.TagRow > 0) and HandleAllocated then
+  begin
+    Canvas.Font := Font;
+    Result := TAtlasBoardTagSpot.At(Canvas, FSnapshot, FLayout, APoint, CurrentPPI);
+  end;
+end;
+
 function TAtlasBoardView.Metrics: TAtlasBoardMetrics;
 var
-  mLine: Integer;
+  mLine, mTagRow: Integer;
 begin
   mLine := Abs(Font.Height);
   if HandleAllocated then
@@ -578,8 +638,13 @@ begin
   begin
     mLine := cDefaultLine;
   end;
-  // Zeilenhöhe ist schon in Bildschirmpixeln; Breiten und Abstände skalieren mit der Schrift.
-  Result := TAtlasBoardMetrics.Create(mLine).Scaled(CurrentPPI, cDesignPpi);
+  mTagRow := 0;
+  if TAtlasSettings.CurrentRef.IssuesTags then
+  begin
+    mTagRow := TAtlasBoardTagRow.HeightFor(FSnapshot, FVisible, mLine, CurrentPPI);
+  end;
+  // Beide Höhen sind schon in Bildschirmpixeln; Breiten und Abstände skalieren mit der Schrift.
+  Result := TAtlasBoardMetrics.Create(mLine, mTagRow).Scaled(CurrentPPI, cDesignPpi);
 end;
 
 procedure TAtlasBoardView.Paint;
@@ -615,7 +680,7 @@ begin
   FDrag := Default(TAtlasBoardPaintDrag);
   FDrag.Card := -1;
   FDrag.DropColumn := TAtlasBoardLayout.cNoColumn;
-  FRefused := False;
+  FPress.Refused := False;
   Cursor := crDefault;
   Invalidate;
 end;
@@ -623,7 +688,7 @@ end;
 procedure TAtlasBoardView.CMMouseLeave(var AMessage: TMessage);
 begin
   inherited;
-  if FRefused then
+  if FPress.Refused then
   begin
     CancelDrag;
   end
@@ -633,31 +698,57 @@ begin
   end;
 end;
 
+/// <summary>Tooltip über einer Karte: auf einem Chip der des Tags ASpot, sonst der Grund AReason ihrer Sperre und
+/// darunter ihre Tags, wenn nicht alle zu sehen sind; '' ohne beides.</summary>
+function CardHint(const ASpot: TAtlasBoardTagSpot; const AReason: string): string;
+begin
+  Result := ASpot.Hint;
+  if (ASpot.Name = '') and (AReason <> '') then
+  begin
+    Result := AReason;
+    if ASpot.Hint <> '' then
+    begin
+      Result := AReason + sLineBreak + ASpot.Hint;
+    end;
+  end;
+end;
+
 procedure TAtlasBoardView.CMHintShow(var AMessage: TCMHintShow);
 var
   mPlace: TAtlasBoardPlace;
-  mReason: string;
+  mText: string;
 begin
-  mReason := '';
+  mText := '';
   if FLayout.PlaceOf(FLayout.CardAt(AMessage.HintInfo.CursorPos), mPlace) then
   begin
-    mReason := LockOf(mPlace.Card).Move;
+    mText := CardHint(SpotAt(AMessage.HintInfo.CursorPos), LockOf(mPlace.Card).Move);
   end;
-  if mReason = '' then
+  if mText = '' then
   begin
     // Kein Hinweis: Als gezeigter gälte er für die ganze Fläche, und die nächste Karte bliebe stumm.
     AMessage.Result := 1;
     Exit;
   end;
-  AMessage.HintInfo.HintStr := mReason;
+  // Zwischen Chip und Karte wechselt MouseMove den Hinweis (TAtlasBoardTagSpot.ShowOn).
+  AMessage.HintInfo.HintStr := mText;
   AMessage.HintInfo.CursorRect := mPlace.Bounds;
   AMessage.Result := 0;
 end;
 
 procedure TAtlasBoardView.Relayout(AWidth: Integer);
+var
+  mLeft, mTop: Integer;
 begin
   FLayout := TAtlasBoardLayout.Build(FSnapshot, FVisible, AWidth, FFolds.Columns, FFolds.Lanes, Metrics);
-  SetBounds(0, 0, FLayout.Width, Max(FLayout.Height, 1));
+  // Die Lage in einer Scrollbox zählt ab dem sichtbaren Bereich.
+  mLeft := 0;
+  mTop := 0;
+  if Parent is TScrollBox then
+  begin
+    mLeft := -TScrollBox(Parent).HorzScrollBar.Position;
+    mTop := -TScrollBox(Parent).VertScrollBar.Position;
+  end;
+  SetBounds(mLeft, mTop, FLayout.Width, Max(FLayout.Height, 1));
   Invalidate;
 end;
 
@@ -1034,6 +1125,28 @@ begin
   FParts.Refresh.OnClick := ButtonClick;
 end;
 
+/// <summary>Suche ASearch auf das Tag AName setzen. Ein über ABars ausgeblendetes Suchfeld kommt zurück: Einen
+/// unsichtbaren Filter könnte niemand lösen.</summary>
+procedure FilterByTag(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string);
+var
+  mHidden: TArray<string>;
+  mItem: string;
+begin
+  if ABars.IsHidden(cSearchItem) then
+  begin
+    mHidden := nil;
+    for mItem in ABars.Hidden do
+    begin
+      if mItem <> cSearchItem then
+      begin
+        mHidden := mHidden + [mItem];
+      end;
+    end;
+    ABars.SetHidden(mHidden);
+  end;
+  ASearch.Text := TAtlasBoardSearch.TagTerm(AName);
+end;
+
 function TAtlasBoardFrame.ViewEvents: TAtlasBoardViewEvents;
 var
   mFrame: TAtlasBoardFrame;
@@ -1075,6 +1188,11 @@ begin
     procedure(ACard: Integer; APoint: TPoint)
     begin
       mFrame.FCardMenu.Popup(ACard, APoint);
+    end;
+  Result.Tag :=
+    procedure(AName: string)
+    begin
+      FilterByTag(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
     end;
 end;
 
@@ -1144,8 +1262,8 @@ begin
       mAll.Down := True;
       mClick(mAll);
     end);
-  mBars.Add('search', TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search.Parent]);
-  mBars.SetOnHide('search',
+  mBars.Add(cSearchItem, TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search.Parent]);
+  mBars.SetOnHide(cSearchItem,
     procedure
     begin
       mSearch.Text := '';
@@ -1264,7 +1382,7 @@ begin
   Result := FBoard.HasSnapshot;
 end;
 
-/// <summary>Alle Karten ohne Regeln (vor SetRules).</summary>
+/// <summary>Alle Karten von ASnapshot, solange die Regeln fehlen (vor SetRules).</summary>
 function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>;
 var
   mIndex: Integer;
@@ -1333,7 +1451,7 @@ begin
       FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmpty);
     end;
     FParts.Empty.Visible := True;
-    FParts.Empty.Top := FParts.View.Height + ScaleValue(cEmptyGap);
+    FParts.Empty.Top := FParts.View.Top + FParts.View.Height + ScaleValue(cEmptyGap);
   end
   else if FBoard.HasSnapshot then
   begin
@@ -1364,6 +1482,14 @@ begin
   end;
   SetStatus(AStatus);
   UpdateView;
+end;
+
+procedure TAtlasBoardFrame.Rearrange;
+begin
+  if FBoard.HasSnapshot then
+  begin
+    UpdateView;
+  end;
 end;
 
 procedure TAtlasBoardFrame.ShowNotice(const AText: string);
@@ -1453,10 +1579,9 @@ begin
   // Die Suche meldet sich über ihre Filterleiste.
   if Sender = FParts.Search.Parent then
   begin
-    if FBoard.HasSnapshot then
-    begin
-      UpdateView;
-    end;
+    // Treffer beginnen oben, auch wenn weiter unten geklickt wurde.
+    FParts.Scroll.VertScrollBar.Position := 0;
+    Rearrange;
   end
   else if (Sender = FParts.Boards) and FChoices.ChosenBoard(mId) and Assigned(FBoard.Events.Board) then
   begin
