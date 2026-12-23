@@ -27,7 +27,7 @@ type
     /// <summary>Was sicher nicht zum Pfad gehört, bleibt: Zeilennummer, Meldung, nächste Zeile.</summary>
     [Test]
     procedure TextBehindPathStays;
-    /// <summary>Ein Schrägstrich im Satz hinter einem Pfad mit Backslash („und/oder“) ist kein Teil des Pfads.</summary>
+    /// <summary>Ein Schrägstrich im Satz hinter einem Pfad mit Backslash („und/oder“) ist nicht Teil davon.</summary>
     [Test]
     procedure SlashInTheSentenceIsNoPath;
     /// <summary>Ein Pfad mit Schrägstrichen geht auch hinter einem Leerzeichen mit einem weiter.</summary>

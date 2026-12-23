@@ -2,9 +2,9 @@
 /// <remarks>
 /// Der Einfrier-Wächter fragt während eines Hängers alle paar Millisekunden, welche Funktion läuft
 /// (TAtlasRunningFeature.Current), und nennt am Ende die mit der längsten Zeit. Eine einzige Frage in dem Augenblick,
-/// in dem die Schwelle überschritten ist, träfe die Falsche: Lädt die IDE acht Sekunden ein Projekt und läuft dabei gerade
-/// für Millisekunden eine Funktion, trüge diese die acht Sekunden; begänne eine erst nach der Schwelle, fiele
-/// sie nie auf. Ohne Windows und Open Tools API, ohne Speicher anzufordern.</remarks>
+/// in dem die Schwelle überschritten ist, träfe die Falsche: Lädt die IDE acht Sekunden ein Projekt und läuft dabei
+/// gerade für Millisekunden eine Funktion, trüge diese die acht Sekunden; begänne eine erst nach der Schwelle,
+/// fiele sie nie auf. Ohne Windows und Open Tools API, ohne Speicher anzufordern.</remarks>
 unit Atlas.Plugin.Diagnostics.HangShare;
 
 interface

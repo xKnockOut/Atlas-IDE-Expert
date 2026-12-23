@@ -82,7 +82,7 @@ type
     FFiles: TArray<TChangesRunFile>;
     /// <summary>Stelle der ersten Datei: Davor liegen die Scheiben, die nur ermittelt haben.</summary>
     FFirst: Integer;
-    /// <summary>Tut den nächsten Schritt vor der Prüfung; auf git und svn wartet er höchstens AWaitMs und nie länger als
+    /// <summary>Tut den nächsten Schritt vor der Prüfung; auf git und svn wartet er höchstens AWaitMs, nie länger als
     /// cLoadWaitMs.</summary>
     procedure Prepare(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken);
     /// <summary>Hält die Texte des Editors fest und beginnt, die Änderungen zu ermitteln.</summary>
