@@ -1090,9 +1090,10 @@ type
     Stale: Boolean;
     /// <summary>Kein Ziel: State NoWorkingCopy, Reason Ok, sonst leer.</summary>
     class function Empty: TAtlasVcsMergeTarget; static;
-    /// <summary>Anzeigename und Argument für --merge-risks: "origin/main" bzw. "main".</summary>
+    /// <summary>Anzeigename: "origin/main" bzw. "main".</summary>
     function Name: string;
-    /// <summary>Voller Ref: "refs/remotes/origin/main" bzw. "refs/heads/main".</summary>
+    /// <summary>Voller Ref, auch Argument für --merge-risks: "refs/remotes/origin/main" bzw. "refs/heads/main".
+    /// </summary>
     function Ref: string;
   end;
 

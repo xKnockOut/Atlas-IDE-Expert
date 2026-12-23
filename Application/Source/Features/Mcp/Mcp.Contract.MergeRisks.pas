@@ -16,7 +16,8 @@ type
     Root: string;
     /// <summary>Eigener Branch; '' = aktueller.</summary>
     Branch: string;
-    /// <summary>Ziel; '' = Vorgabe des Hosts (Hauptbranch aus Projects, sonst origin/HEAD, main, master).</summary>
+    /// <summary>Ziel; '' = Vorgabe des Hosts (Hauptbranch aus .atlas oder Projects, sonst origin/HEAD, origin/main,
+    /// origin/master, main, master).</summary>
     Target: string;
     /// <summary>Zuordnungen aus vcs.projects der Einstellungen (JSON-Liste); '' = keine.</summary>
     Projects: string;
@@ -26,7 +27,8 @@ type
     Json: Boolean;
   end;
 
-  /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text.</summary>
+  /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text; eine im Stand
+  /// fehlende Unit ist mit Missing dabei.</summary>
   TMcpMergeRiskUnit = record
     /// <summary>Pfad relativ zur Wurzel mit „/“.</summary>
     Path: string;
@@ -34,6 +36,8 @@ type
     FileName: string;
     /// <summary>Text im Stand, ohne BOM.</summary>
     Text: string;
+    /// <summary>Die Unit gibt es in diesem Stand nicht, auch wenn der Index sie aus der Arbeitskopie kennt.</summary>
+    Missing: Boolean;
   end;
 
   /// <summary>Befund der Prüfung eines Stands.</summary>

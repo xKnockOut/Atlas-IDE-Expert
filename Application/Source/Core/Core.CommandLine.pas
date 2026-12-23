@@ -114,8 +114,9 @@
 /// Fehler erst nach dem Zusammenführen (#3637):
 ///   --merge-risks [&lt;Ziel&gt;] statt der Prüfung die Fehler, die erst beim Zusammenführen zweier
 ///                         Branches entstehen, wie das MCP-Werkzeug get_merge_risks (Git ab 2.38);
-///                         ohne &lt;Ziel&gt; der Hauptbranch des Projekts aus vcs.projects, sonst
-///                         origin/HEAD, main oder master. Der Index kommt aus dem Projekt aus --check.
+///                         ohne &lt;Ziel&gt; der Hauptbranch des Projekts aus .atlas bzw. vcs.projects,
+///                         sonst origin/HEAD, origin/main, origin/master, main oder master. Der Index
+///                         kommt aus dem Projekt aus --check.
 ///                         --format text oder json, --output; Exit-Code 0, 1 bei neuen Fehlern oder
 ///                         Textkonflikten, 3, wenn die Prüfung nicht möglich ist
 ///   --branch &lt;Branch&gt;     mit --merge-risks: eigener Branch (Standard: aktueller Stand)

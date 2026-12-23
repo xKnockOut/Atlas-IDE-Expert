@@ -46,6 +46,10 @@ type
     procedure LoadGlobalSettings_NoFile_Empty;
     [Test]
     procedure LoadGlobalSettings_File_ReturnsText;
+    /// <summary>vcs.git.path aus der globalen Datei; '' ohne Datei, ohne Angabe und bei einer unlesbaren Datei.
+    /// </summary>
+    [Test]
+    procedure GlobalGitPath_FromGlobalFile;
     [Test]
     procedure ProjectSettings_NoFile_Defaults;
     /// <summary>#1458: --locale vor language aus settings.json vor Englisch.</summary>
@@ -302,6 +306,18 @@ begin
   Assert.AreEqual<TTextLanguage>(TTextLanguage.German, TCoreBootstrap.TextLanguage('', '{"language": "de"}'));
   Assert.AreEqual<TTextLanguage>(TTextLanguage.English, TCoreBootstrap.TextLanguage('', '{"language": ""}'));
   Assert.AreEqual<TTextLanguage>(TTextLanguage.English, TCoreBootstrap.TextLanguage('', ''));
+end;
+
+procedure TCoreBootstrapTests.GlobalGitPath_FromGlobalFile;
+var
+  mFileName: string;
+begin
+  mFileName := TPath.Combine(FFolder, 'eigene.json');
+  Assert.AreEqual('', TCoreBootstrap.GlobalGitPath(mFileName));
+  TFile.WriteAllText(mFileName, '{"language": "de"}');
+  Assert.AreEqual('', TCoreBootstrap.GlobalGitPath(mFileName));
+  TFile.WriteAllText(mFileName, '{"vcs": {"git": {"path": "/opt/git/bin/git"}}}');
+  Assert.AreEqual('/opt/git/bin/git', TCoreBootstrap.GlobalGitPath(mFileName));
 end;
 
 procedure TCoreBootstrapTests.ProjectSettings_McpGlobalSettingsOff;
