@@ -1,0 +1,6 @@
+[
+  {"id": "115-1", "date": 1797811200000, "duration": {"minutes": 90, "$type": "DurationValue"}, "type": {"name": "Entwicklung", "$type": "WorkItemType"}, "issue": {"idReadable": "ATL-9", "summary": "Export bricht ab", "$type": "Issue"}, "$type": "IssueWorkItem"},
+  {"id": "115-2", "date": 1797854400000, "duration": {"minutes": 45, "$type": "DurationValue"}, "type": {"name": "Entwicklung", "$type": "WorkItemType"}, "issue": {"idReadable": "ATL-9", "summary": "Export bricht ab", "$type": "Issue"}, "$type": "IssueWorkItem"},
+  {"id": "115-3", "date": 1797984000000, "duration": {"minutes": 480, "$type": "DurationValue"}, "type": {"name": "Test", "$type": "WorkItemType"}, "issue": {"idReadable": "ATL-10", "summary": "Import für große Dateien", "$type": "Issue"}, "$type": "IssueWorkItem"},
+  {"id": "115-4", "date": 1798329600000, "duration": {"minutes": 30, "$type": "DurationValue"}, "type": null, "issue": {"idReadable": "WRK-3", "summary": "Rufbereitschaft", "$type": "Issue"}, "$type": "IssueWorkItem"}
+]
