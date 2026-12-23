@@ -7,9 +7,10 @@
 /// nicht mit; die Überlagerung hat nur Deklarationen, und auf der Platte steht noch der alte Text.
 /// Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten Units,
 /// die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
-/// (nicht mehr auflösbar), Aufrufe, deren Argumentzahl nur zur alten Signatur passt, Overrides mit der alten
-/// Parameterzahl, und Verwendungen von Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen
-/// genannt).</remarks>
+/// (nicht mehr auflösbar oder nur noch privat, auch als Typ einer Deklaration), Aufrufe, deren Argumentzahl nur zur
+/// alten Signatur passt, Overrides und Umsetzungen von Interface-Methoden in der alten Form, Zuweisungen geänderter
+/// Routinen, Aufrufe entfernter Überladungen und Verwendungen von Routinen, Feldern und Eigenschaften mit geänderten
+/// Typen (zum Prüfen genannt). Es ersetzt den Compiler nicht; der Bericht nennt, wonach er gesucht hat.</remarks>
 unit Mcp.ChangeCheck;
 
 interface
@@ -67,9 +68,12 @@ uses
   System.Diagnostics,
   System.StrUtils,
   System.Generics.Collections,
+  System.Math,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Semantics.UnresolvedNames,
   Mcp.Server,
   Atlas.Text.Names,
@@ -80,19 +84,28 @@ uses
 type
 {$SCOPEDENUMS ON}
   TChangeCheckText = (TooManyFiles, FileTwice, EntryInvalid, Header, NoDeclarationChanges, DeclarationChanges,
-    Removed, Changed, DependentsOff, DependentsClean, DependentsFound, RemovedUse, ArityUse, OverrideUse, TypesUse,
-    MoreSites, MoreDependents, TimeLimit, Cancelled, SameNames, DependentsPartly, RemovedUnchecked);
+    Removed, Changed, OverloadChanged, DependentsOff, DependentsClean, DependentsFound, RemovedUse, ArityUse,
+    OverrideUse, ImplementationUse, TypesUse, MoreSites, MoreDependents, TimeLimit, Cancelled, SameNames,
+    DependentsPartly, RemovedUnchecked);
 
-  /// <summary>Art einer geänderten Deklaration: entfernt, andere Parameterzahl, andere Typen.</summary>
-  TChangeKind = (Removed, Arity, Types);
+  /// <summary>Art einer geänderten Deklaration: entfernt, andere Parameterzahl, andere Typen, eine von mehreren
+  /// Überladungen entfernt oder geändert (welche neue ihr entspricht, ist offen).</summary>
+  TChangeKind = (Removed, Arity, Types, Overload);
 {$SCOPEDENUMS OFF}
 
   TDeclarationChange = record
     Kind: TChangeKind;
     UnitName: string;
+    /// <summary>Frühere Deklaration; bei Overload die Fassung, die es so nicht mehr gibt.</summary>
     Before: TIndexSymbol;
-    /// <summary>Neue Deklaration; leer bei Removed.</summary>
-    After: TIndexSymbol;
+    /// <summary>Jetzige Deklarationen des Namens, bei Overload alle Fassungen; leer bei Removed.</summary>
+    Versions: TArray<TIndexSymbol>;
+    /// <summary>Mitglied eines Interface: Klassen setzen es ohne override um.</summary>
+    OfInterface: Boolean;
+    /// <summary>Passt eine der jetzigen Fassungen zu ACount Argumenten?</summary>
+    function FitsNow(ACount: Integer): Boolean;
+    /// <summary>Köpfe der jetzigen Fassungen.</summary>
+    function NowText: string;
   end;
 
   /// <summary>Symbole nach qualifiziertem Namen in Großschrift, je Name alle Überladungen.</summary>
@@ -122,10 +135,44 @@ type
     Code: string;
   end;
 
+  /// <summary>Nachfahren von Typen in der Überlagerung (abgeleitete Klassen und Interfaces, umsetzende Klassen, über
+  /// alle Stufen); je Typ einmal ermittelt, weil jeder Verwender danach fragt.</summary>
+  TTypeHeirs = class
+  private
+    FIndex: ISymbolIndex;
+    FKnown: TObjectDictionary<string, TDictionary<string, Boolean>>;
+    /// <summary>Nachfahren von ATypeName nach qualifiziertem Namen in Großschrift; gehört FKnown.</summary>
+    function HeirsOf(const ATypeName: string): TDictionary<string, Boolean>;
+  public
+    /// <summary>Nachfahren nach dem Index AIndex.</summary>
+    constructor Create(const AIndex: ISymbolIndex);
+    destructor Destroy; override;
+    /// <summary>Stammt AHeir (qualifiziert) von ATypeName ab?</summary>
+    function IsHeir(const ATypeName, AHeir: string): Boolean;
+  end;
+
+  /// <summary>Womit die Verwender geprüft werden: Werkzeuge und Nachfahren über der Überlagerung Overlay, Regeln und
+  /// Einstellungen aus Scope.</summary>
+  TDependentTools = record
+    Code: TMcpCodeTools;
+    Overlay: ISymbolIndex;
+    Heirs: TTypeHeirs;
+    Scope: TMcpRuleScope;
+  end;
+
 const
   cMaxFiles = 20;
   cMaxDependents = 200;
   cMaxSites = 100;
+  /// <summary>ArgumentsAfter: Name ohne Klammer, also Aufruf ohne Argumente oder die Routine als Wert.</summary>
+  cNoCall = -1;
+  /// <summary>Regel, die Zugriffe auf Mitglieder findet, die es nur noch als private gibt; die Namensprüfung löst sie
+  /// noch auf.</summary>
+  cPrivateUseRule = 'inaccessible-member';
+  /// <summary>Arten von Symbolen, die ein Typ sind.</summary>
+  cTypeKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
+    TIndexSymbolKind.InterfaceType, TIndexSymbolKind.HelperType, TIndexSymbolKind.EnumType,
+    TIndexSymbolKind.TypeAlias];
 
   cTexts: array[TChangeCheckText] of TAtlasText = (
     (De: 'Höchstens %d Dateien, angegeben sind %d'; En: 'At most %d files, %d are given'),
@@ -139,14 +186,19 @@ const
     (De: 'Geänderte Deklarationen im interface: %d'; En: 'Changed declarations in the interface: %d'),
     (De: '  %s: %s entfernt'; En: '  %s: %s removed'),
     (De: '  %s: %s → %s'; En: '  %s: %s → %s'),
+    (De: '  %s: Überladung %s entfernt oder geändert, jetzt %s';
+     En: '  %s: overload %s removed or changed, now %s'),
     (De: 'Verwender nicht geprüft (dependents = false).'; En: 'Dependents not checked (dependents = false).'),
-    (De: 'Verwender: %d Units geprüft, keine Stelle passt nicht mehr.';
-     En: 'Dependents: %d units checked, no place stopped fitting.'),
+    (De: 'Verwender: %d Units geprüft, keine unpassende Stelle gefunden (gesucht: entfernte Namen, Argumentzahl, ' +
+      'Zuweisungen von Routinen, Overrides, Umsetzungen von Interface-Methoden).';
+     En: 'Dependents: %d units checked, no unfitting place found (searched for: removed names, argument count, ' +
+      'assignments of routines, overrides, implementations of interface methods).'),
     (De: 'Verwender: %d Units geprüft, %d Stellen passen nicht mehr oder sind zu prüfen:';
      En: 'Dependents: %d units checked, %d places no longer fit or need a check:'),
     (De: '"%s" gibt es nicht mehr (%s)'; En: '"%s" no longer exists (%s)'),
     (De: '%d Argumente, erwartet jetzt %s'; En: '%d arguments, now expects %s'),
     (De: 'override %s passt nicht mehr zu %s'; En: 'override %s no longer matches %s'),
+    (De: '%s setzt die Interface-Methode nicht mehr um: %s'; En: '%s no longer implements the interface method: %s'),
     (De: 'prüfen: jetzt %s, vorher %s'; En: 'check: now %s, before %s'),
     (De: '  … %d weitere Stellen'; En: '  … %d more places'),
     (De: 'Höchstzahl von %d Verwendern erreicht: %d nicht geprüft.';
@@ -157,12 +209,12 @@ const
     (De: 'Hinweis: Verwender werden über den Namen gefunden; gleichnamige Mitglieder anderer Typen können ' +
       'mitgezählt sein.';
      En: 'Note: dependents are found by name; members of the same name in other types may be included.'),
-    (De: 'Verwender: %d Units geprüft, keine Stelle gefunden; entfernte Deklarationen wurden dort nicht geprüft: ' +
-      'Unit System ist nicht im Index.';
-     En: 'Dependents: %d units checked, no place found; removed declarations were not checked there: unit System ' +
-      'is not in the index.'),
-    (De: 'Entfernte Deklarationen wurden dort nicht geprüft: Unit System ist nicht im Index.';
-     En: 'Removed declarations were not checked there: unit System is not in the index.'));
+    (De: 'Verwender: %d Units geprüft, keine Stelle gefunden; entfernte Deklarationen außer Typen wurden dort ' +
+      'nicht geprüft: Unit System ist nicht im Index.';
+     En: 'Dependents: %d units checked, no place found; removed declarations other than types were not checked ' +
+      'there: unit System is not in the index.'),
+    (De: 'Entfernte Deklarationen außer Typen wurden dort nicht geprüft: Unit System ist nicht im Index.';
+     En: 'Removed declarations other than types were not checked there: unit System is not in the index.'));
 
 { TMcpChangeCheckRequest }
 
@@ -283,29 +335,33 @@ begin
   end;
 end;
 
-/// <summary>Art der Änderung von ABefore (eine Deklaration) zu AAfter; False ohne Änderung oder bei
-/// Überladungen, die sich nicht eindeutig zuordnen lassen.</summary>
-function KindOf(const ABefore: TArray<TIndexSymbol>; const AAfter: TArray<TIndexSymbol>;
-  out AKind: TChangeKind): Boolean;
+/// <summary>Art der Änderung von ABefore zu AAfter, der einzigen Deklaration des Namens vorher und nachher; False ohne
+/// Änderung.</summary>
+function KindOf(const ABefore, AAfter: TIndexSymbol; out AKind: TChangeKind): Boolean;
 begin
-  AKind := TChangeKind.Removed;
-  if Length(AAfter) = 0 then
-  begin
-    Exit(True);
-  end;
-  if (Length(ABefore) <> 1) or (Length(AAfter) <> 1) then
-  begin
-    Exit(False);
-  end;
   AKind := TChangeKind.Types;
-  if IsRoutine(ABefore[0].Kind) and ((ABefore[0].MinArgs <> AAfter[0].MinArgs) or
-    (ABefore[0].MaxArgs <> AAfter[0].MaxArgs)) then
+  if IsRoutine(ABefore.Kind) and ((ABefore.MinArgs <> AAfter.MinArgs) or (ABefore.MaxArgs <> AAfter.MaxArgs)) then
   begin
     AKind := TChangeKind.Arity;
     Exit(True);
   end;
-  Result := (IsRoutine(ABefore[0].Kind) or (ABefore[0].Kind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_,
-    TIndexSymbolKind.Variable, TIndexSymbolKind.Constant])) and not SameTypes(ABefore[0], AAfter[0]);
+  Result := (IsRoutine(ABefore.Kind) or (ABefore.Kind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_,
+    TIndexSymbolKind.Variable, TIndexSymbolKind.Constant])) and not SameTypes(ABefore, AAfter);
+end;
+
+/// <summary>Gibt es die Routine AOld mit denselben Parametern und demselben Ergebnis in AVersions?</summary>
+function HasVersion(const AVersions: TArray<TIndexSymbol>; const AOld: TIndexSymbol): Boolean;
+var
+  mVersion: TIndexSymbol;
+begin
+  for mVersion in AVersions do
+  begin
+    if (mVersion.MinArgs = AOld.MinArgs) and (mVersion.MaxArgs = AOld.MaxArgs) and SameTypes(AOld, mVersion) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 /// <summary>Mitglied eines Typs, den AAfter nicht mehr hat: Das meldet schon der Typ.</summary>
@@ -314,28 +370,66 @@ begin
   Result := (ASymbol.Container <> '') and not AAfter.ContainsKey(UpperCase(ASymbol.Container));
 end;
 
-/// <summary>Änderung der Deklarationen ABefore (alle Überladungen eines Namens) in der Unit AUnitName zu denen in
-/// AAfter; False ohne.</summary>
-function ChangeOf(const AUnitName: string; const ABefore: TArray<TIndexSymbol>; AAfter: TSymbolsByName;
-  out AChange: TDeclarationChange): Boolean;
+/// <summary>Je Routine aus ABefore, die es unter den jetzigen Fassungen AChange.Versions nicht mehr gibt, eine Kopie
+/// von AChange.</summary>
+function OverloadChanges(const AChange: TDeclarationChange; const ABefore: TArray<TIndexSymbol>):
+  TArray<TDeclarationChange>;
 var
-  mNew: TArray<TIndexSymbol>;
+  mOld: TIndexSymbol;
+  mChange: TDeclarationChange;
 begin
-  AChange := Default(TDeclarationChange);
-  if not AAfter.TryGetValue(UpperCase(ABefore[0].QualifiedName), mNew) then
+  Result := nil;
+  for mOld in ABefore do
   begin
-    mNew := nil;
-  end;
-  Result := KindOf(ABefore, mNew, AChange.Kind) and not ((AChange.Kind = TChangeKind.Removed) and
-    InRemovedType(ABefore[0], AAfter));
-  if Result then
-  begin
-    AChange.UnitName := AUnitName;
-    AChange.Before := ABefore[0];
-    if Length(mNew) > 0 then
+    if IsRoutine(mOld.Kind) and not HasVersion(AChange.Versions, mOld) then
     begin
-      AChange.After := mNew[0];
+      mChange := AChange;
+      mChange.Kind := TChangeKind.Overload;
+      mChange.Before := mOld;
+      Result := Result + [mChange];
     end;
+  end;
+end;
+
+/// <summary>Ist der Typ, zu dem ASymbol gehört, in AAfter ein Interface?</summary>
+function InInterfaceType(const ASymbol: TIndexSymbol; AAfter: TSymbolsByName): Boolean;
+var
+  mTypes: TArray<TIndexSymbol>;
+begin
+  Result := (ASymbol.Container <> '') and AAfter.TryGetValue(UpperCase(ASymbol.Container), mTypes) and
+    (mTypes[0].Kind = TIndexSymbolKind.InterfaceType);
+end;
+
+/// <summary>Änderungen der Deklarationen ABefore (alle Überladungen eines Namens) in der Unit AUnitName zu denen in
+/// AAfter; leer ohne.</summary>
+function ChangesOfName(const AUnitName: string; const ABefore: TArray<TIndexSymbol>; AAfter: TSymbolsByName):
+  TArray<TDeclarationChange>;
+var
+  mChange: TDeclarationChange;
+  mKept: Boolean;
+begin
+  Result := nil;
+  mChange := Default(TDeclarationChange);
+  mChange.UnitName := AUnitName;
+  mChange.Before := ABefore[0];
+  mChange.OfInterface := InInterfaceType(ABefore[0], AAfter);
+  mKept := AAfter.TryGetValue(UpperCase(ABefore[0].QualifiedName), mChange.Versions);
+  if not mKept then
+  begin
+    mChange.Kind := TChangeKind.Removed;
+    mChange.Versions := nil;
+    if not InRemovedType(ABefore[0], AAfter) then
+    begin
+      Result := Result + [mChange];
+    end;
+  end
+  else if (Length(ABefore) <> 1) or (Length(mChange.Versions) <> 1) then
+  begin
+    Result := OverloadChanges(mChange, ABefore);
+  end
+  else if KindOf(ABefore[0], mChange.Versions[0], mChange.Kind) then
+  begin
+    Result := Result + [mChange];
   end;
 end;
 
@@ -347,7 +441,6 @@ var
   mSymbol: TIndexSymbol;
   mKey: string;
   mOld: TArray<TIndexSymbol>;
-  mChange: TDeclarationChange;
 begin
   mAfter := nil;
   mChanges := nil;
@@ -362,10 +455,7 @@ begin
       if Visible(mSymbol) and mBefore.TryGetValue(mKey, mOld) then
       begin
         mBefore.Remove(mKey);
-        if ChangeOf(ABefore.UnitName, mOld, mAfter, mChange) then
-        begin
-          mChanges.Add(mChange);
-        end;
+        mChanges.AddRange(ChangesOfName(ABefore.UnitName, mOld, mAfter));
       end;
     end;
     Result := mChanges.ToArray;
@@ -399,16 +489,49 @@ begin
     ATokens[mBefore].IsKeyword('property'));
 end;
 
-/// <summary>Zahl der Argumente hinter dem Namen an AIndex: 0 ohne Klammer, sonst die Kommas auf oberster Ebene
-/// plus eins.</summary>
+/// <summary>Stelle hinter den Typargumenten "&lt;…&gt;", die bei AIndex beginnen; AIndex selbst, wenn dort keine
+/// stehen (auch kein Vergleich).</summary>
+function AfterTypeArguments(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
+var
+  mDepth, mPos: Integer;
+begin
+  mDepth := 0;
+  mPos := AIndex;
+  while mPos <= High(ATokens) do
+  begin
+    if ATokens[mPos].IsSymbol('<') then
+    begin
+      Inc(mDepth);
+    end
+    else if (mDepth > 0) and ATokens[mPos].IsSymbol('>') then
+    begin
+      Dec(mDepth);
+      if mDepth = 0 then
+      begin
+        Exit(mPos + 1);
+      end;
+    end
+    else if (mDepth = 0) or ((ATokens[mPos].Kind <> TPascalTokenKind.Identifier) and
+      not ATokens[mPos].IsSymbol('.') and not ATokens[mPos].IsSymbol(',') and
+      not ATokens[mPos].IsKeyword('string')) then
+    begin
+      Break;
+    end;
+    Inc(mPos);
+  end;
+  Result := AIndex;
+end;
+
+/// <summary>Zahl der Argumente hinter dem Namen an AIndex (und seinen Typargumenten): cNoCall ohne Klammer, sonst die
+/// Kommas auf oberster Ebene plus eins.</summary>
 function ArgumentsAfter(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
 var
   mDepth, mPos: Integer;
 begin
-  mPos := AIndex + 1;
+  mPos := AfterTypeArguments(ATokens, AIndex + 1);
   if (mPos > High(ATokens)) or not ATokens[mPos].IsSymbol('(') then
   begin
-    Exit(0);
+    Exit(cNoCall);
   end;
   if (mPos < High(ATokens)) and ATokens[mPos + 1].IsSymbol(')') then
   begin
@@ -443,6 +566,98 @@ begin
   Result := (ACount >= ASymbol.MinArgs) and (ACount <= ASymbol.MaxArgs);
 end;
 
+/// <summary>Kopf der Deklaration; ohne gespeicherten Kopf Name und Typ.</summary>
+function HeadOf(const ASymbol: TIndexSymbol): string;
+begin
+  Result := ASymbol.Signature;
+  if Result = '' then
+  begin
+    Result := ASymbol.QualifiedName + ': ' + ASymbol.TypeName;
+  end;
+end;
+
+{ TDeclarationChange }
+
+function TDeclarationChange.FitsNow(ACount: Integer): Boolean;
+var
+  mVersion: TIndexSymbol;
+begin
+  Result := False;
+  for mVersion in Versions do
+  begin
+    Result := Result or Fits(mVersion, ACount);
+  end;
+end;
+
+function TDeclarationChange.NowText: string;
+var
+  mVersion: TIndexSymbol;
+begin
+  Result := '';
+  for mVersion in Versions do
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + ' | ';
+    end;
+    Result := Result + HeadOf(mVersion);
+  end;
+end;
+
+{ TTypeHeirs }
+
+constructor TTypeHeirs.Create(const AIndex: ISymbolIndex);
+begin
+  inherited Create;
+  FIndex := AIndex;
+  FKnown := TObjectDictionary<string, TDictionary<string, Boolean>>.Create([doOwnsValues]);
+end;
+
+destructor TTypeHeirs.Destroy;
+begin
+  FKnown.Free;
+  inherited Destroy;
+end;
+
+function TTypeHeirs.HeirsOf(const ATypeName: string): TDictionary<string, Boolean>;
+var
+  mPending: TQueue<string>;
+  mHeir: TSymbolLocation;
+  mName: string;
+begin
+  if FKnown.TryGetValue(UpperCase(ATypeName), Result) then
+  begin
+    Exit;
+  end;
+  Result := TDictionary<string, Boolean>.Create;
+  FKnown.Add(UpperCase(ATypeName), Result);
+  mPending := TQueue<string>.Create;
+  try
+    mPending.Enqueue(ATypeName);
+    while mPending.Count > 0 do
+    begin
+      for mHeir in FIndex.Descendants(mPending.Dequeue) do
+      begin
+        mName := mHeir.Symbol.QualifiedName;
+        if not Result.ContainsKey(UpperCase(mName)) then
+        begin
+          Result.Add(UpperCase(mName), True);
+          mPending.Enqueue(mName);
+        end;
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+function TTypeHeirs.IsHeir(const ATypeName, AHeir: string): Boolean;
+begin
+  Result := HeirsOf(ATypeName).ContainsKey(UpperCase(AHeir));
+end;
+
+{ Stellen in einem Verwender: Aufrufe, Overrides, entfernte Namen }
+
 function SiteOf(const AFileName: string; ALine: Integer; const AMessage: string): TSite;
 begin
   Result.FileName := AFileName;
@@ -451,9 +666,52 @@ begin
   Result.Code := '';
 end;
 
-/// <summary>Meldung zur Stelle ATokens[AIndex] für AChange; '' wenn sie passt.</summary>
-function UseMessage(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AChange: TDeclarationChange):
-  string;
+/// <summary>Trägt ein Feld, ein Parameter oder eine Variable in ATokens den Namen AName ("AName: Typ")? Dann meint
+/// er dort meist diese und nicht die Routine.</summary>
+function NamesValue(const ATokens: TArray<TPascalToken>; const AName: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(ATokens) - 1 do
+  begin
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and ATokens[mIndex + 1].IsSymbol(':') and
+      SameText(ATokens[mIndex].Text, AName) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Meldung zu einer Verwendung der geänderten Routine mit ACount Argumenten (ArgumentsAfter); '' wenn sie
+/// passt oder schon vorher nicht passte.</summary>
+function CallMessage(const AChange: TDeclarationChange; ACount: Integer): string;
+var
+  mCount: Integer;
+  mAsValue: Boolean;
+begin
+  Result := '';
+  mCount := Max(ACount, 0);
+  // Ohne Klammer, obwohl sie Argumente braucht: Methodenzeiger, dessen Typ zur neuen Form passen muss.
+  mAsValue := (ACount = cNoCall) and (AChange.Before.MinArgs > 0);
+  if not mAsValue and not Fits(AChange.Before, mCount) then
+  begin
+    Exit;
+  end;
+  if not mAsValue and not AChange.FitsNow(mCount) then
+  begin
+    Result := cTexts[TChangeCheckText.ArityUse].Fmt([mCount, AChange.NowText]);
+  end
+  else if mAsValue or (AChange.Kind = TChangeKind.Overload) then
+  begin
+    Result := cTexts[TChangeCheckText.TypesUse].Fmt([AChange.NowText, HeadOf(AChange.Before)]);
+  end;
+end;
+
+/// <summary>Meldung zur Stelle ATokens[AIndex] für AChange; '' wenn sie passt. ANamesValue: Der Verwender hat einen
+/// eigenen Wert dieses Namens (NamesValue).</summary>
+function UseMessage(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AChange: TDeclarationChange;
+  ANamesValue: Boolean): string;
 var
   mCount: Integer;
 begin
@@ -462,41 +720,42 @@ begin
   begin
     Exit;
   end;
-  case AChange.Kind of
-    TChangeKind.Arity:
-      begin
-        mCount := ArgumentsAfter(ATokens, AIndex);
-        if Fits(AChange.Before, mCount) and not Fits(AChange.After, mCount) then
-        begin
-          Result := cTexts[TChangeCheckText.ArityUse].Fmt([mCount, AChange.After.Signature]);
-        end;
-      end;
-    TChangeKind.Types:
-      Result := cTexts[TChangeCheckText.TypesUse].Fmt([AChange.After.Signature, AChange.Before.Signature]);
-    TChangeKind.Removed:
-      ; // Entfernte Deklarationen meldet die Verwender-Prüfung gesondert.
+  if AChange.Kind = TChangeKind.Types then
+  begin
+    Exit(cTexts[TChangeCheckText.TypesUse].Fmt([AChange.NowText, HeadOf(AChange.Before)]));
+  end;
+  mCount := ArgumentsAfter(ATokens, AIndex);
+  if (mCount <> cNoCall) or not ANamesValue then
+  begin
+    Result := CallMessage(AChange, mCount);
   end;
 end;
 
 /// <summary>Aufrufe und Verwendungen in ATokens, die zu einer geänderten Signatur oder einem geänderten Typ nicht
-/// mehr passen; je Zeile und Änderung eine Stelle.</summary>
+/// mehr passen; je Zeile und Änderung eine Stelle. Entfernte Deklarationen meldet RemovedSites.</summary>
 function UseSites(const AFileName: string; const ATokens: TArray<TPascalToken>;
   const AChanges: TArray<TDeclarationChange>): TArray<TSite>;
 var
   mIndex, mLastLine: Integer;
   mChange: TDeclarationChange;
+  mNamesValue: Boolean;
   mMessage: string;
 begin
   Result := nil;
   for mChange in AChanges do
   begin
+    if mChange.Kind = TChangeKind.Removed then
+    begin
+      Continue;
+    end;
     mLastLine := -1;
+    mNamesValue := NamesValue(ATokens, mChange.Before.Name);
     for mIndex := 0 to High(ATokens) do
     begin
       if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and (ATokens[mIndex].StartPos.Line <> mLastLine) and
         SameText(ATokens[mIndex].Text, mChange.Before.Name) then
       begin
-        mMessage := UseMessage(ATokens, mIndex, mChange);
+        mMessage := UseMessage(ATokens, mIndex, mChange, mNamesValue);
         if mMessage <> '' then
         begin
           mLastLine := ATokens[mIndex].StartPos.Line;
@@ -507,29 +766,92 @@ begin
   end;
 end;
 
-/// <summary>Overrides in AUnit, deren Parameterzahl nur zur alten Signatur einer geänderten Methode passt.
-/// </summary>
-function OverrideSites(const AUnit: TUnitIndex; const AChanges: TArray<TDeclarationChange>): TArray<TSite>;
+/// <summary>Hat die Methode ASymbol die frühere Form der Deklaration in AChange und keine der jetzigen? Bei anderer
+/// Parameterzahl entscheidet nur diese: Ein neuer Vorgabewert allein stört keinen Override.</summary>
+function HasOldForm(const ASymbol: TIndexSymbol; const AChange: TDeclarationChange): Boolean;
+var
+  mVersion: TIndexSymbol;
+begin
+  if AChange.Kind = TChangeKind.Arity then
+  begin
+    Exit((Length(ASymbol.ParamTypes) = Length(AChange.Before.ParamTypes)) and
+      (Length(ASymbol.ParamTypes) <> Length(AChange.Versions[0].ParamTypes)));
+  end;
+  Result := SameTypes(ASymbol, AChange.Before);
+  for mVersion in AChange.Versions do
+  begin
+    Result := Result and not SameTypes(ASymbol, mVersion);
+  end;
+end;
+
+/// <summary>Meldung zur Methode ASymbol eines Verwenders, die als Override oder Umsetzung einer Interface-Methode zur
+/// früheren Form in AChange gehört; '' sonst.</summary>
+function MemberMessage(const ASymbol: TIndexSymbol; const AChange: TDeclarationChange; AHeirs: TTypeHeirs): string;
+var
+  mOverride: Boolean;
+begin
+  Result := '';
+  mOverride := ASymbol.HasDirective('override');
+  if not SameText(ASymbol.Name, AChange.Before.Name) or not IsRoutine(AChange.Before.Kind) or
+    not (mOverride or (AChange.OfInterface and (AChange.Kind <> TChangeKind.Removed))) then
+  begin
+    Exit;
+  end;
+  if not HasOldForm(ASymbol, AChange) or not AHeirs.IsHeir(AChange.Before.Container, ASymbol.Container) then
+  begin
+    Exit;
+  end;
+  if AChange.Kind = TChangeKind.Removed then
+  begin
+    Result := cTexts[TChangeCheckText.RemovedUse].Fmt([AChange.Before.QualifiedName, AChange.UnitName]);
+  end
+  else if mOverride then
+  begin
+    Result := cTexts[TChangeCheckText.OverrideUse].Fmt([ASymbol.QualifiedName, AChange.NowText]);
+  end
+  else
+  begin
+    Result := cTexts[TChangeCheckText.ImplementationUse].Fmt([ASymbol.QualifiedName, AChange.NowText]);
+  end;
+end;
+
+/// <summary>Overrides und Umsetzungen von Interface-Methoden in AUnit, die nur zur früheren Form einer geänderten
+/// Methode passen, an ihrer Deklaration.</summary>
+function MemberSites(const AUnit: TUnitIndex; const AChanges: TArray<TDeclarationChange>; AHeirs: TTypeHeirs):
+  TArray<TSite>;
 var
   mSymbol: TIndexSymbol;
   mChange: TDeclarationChange;
+  mSeen: TDictionary<string, Boolean>;
+  mKey, mMessage: string;
 begin
   Result := nil;
-  for mSymbol in AUnit.Symbols do
-  begin
-    if not mSymbol.HasDirective('override') then
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    for mSymbol in AUnit.Symbols do
     begin
-      Continue;
-    end;
-    for mChange in AChanges do
-    begin
-      if (mChange.Kind = TChangeKind.Arity) and SameText(mSymbol.Name, mChange.Before.Name) and
-        (mSymbol.MinArgs = mChange.Before.MinArgs) and (mSymbol.MaxArgs = mChange.Before.MaxArgs) then
+      if (mSymbol.Container = '') or not IsRoutine(mSymbol.Kind) then
       begin
-        Result := Result + [SiteOf(AUnit.FileName, mSymbol.SelectionRange.StartPos.Line + 1,
-          cTexts[TChangeCheckText.OverrideUse].Fmt([mSymbol.QualifiedName, mChange.After.Signature]))];
+        Continue;
+      end;
+      // Der Rumpf steht unter demselben Namen noch einmal im Index, hinter der Deklaration.
+      mKey := UpperCase(mSymbol.QualifiedName + '(' + string.Join(',', mSymbol.ParamTypes));
+      if mSeen.ContainsKey(mKey) then
+      begin
+        Continue;
+      end;
+      mSeen.Add(mKey, True);
+      for mChange in AChanges do
+      begin
+        mMessage := MemberMessage(mSymbol, mChange, AHeirs);
+        if mMessage <> '' then
+        begin
+          Result := Result + [SiteOf(AUnit.FileName, mSymbol.SelectionRange.StartPos.Line + 1, mMessage)];
+        end;
       end;
     end;
+  finally
+    mSeen.Free;
   end;
 end;
 
@@ -674,13 +996,15 @@ begin
   end;
 end;
 
-function HasRemoved(const AChanges: TArray<TDeclarationChange>): Boolean;
+/// <summary>Gibt es in AChanges eine entfernte Deklaration, die kein Typ ist? Nur sie braucht die Namensauflösung,
+/// Typen findet RemovedTypeSites am Namen.</summary>
+function HasRemovedValue(const AChanges: TArray<TDeclarationChange>): Boolean;
 var
   mChange: TDeclarationChange;
 begin
   for mChange in AChanges do
   begin
-    if mChange.Kind = TChangeKind.Removed then
+    if (mChange.Kind = TChangeKind.Removed) and not (mChange.Before.Kind in cTypeKinds) then
     begin
       Exit(True);
     end;
@@ -701,31 +1025,137 @@ begin
   end;
 end;
 
-/// <summary>Stellen eines Verwenders: Aufrufe und Verwendungen geänderter Signaturen, Overrides und nicht mehr
-/// auflösbare entfernte Deklarationen über ATools (über der Überlagerung AOverlay).</summary>
-function DependentSites(ATools: TMcpCodeTools; const AOverlay: ISymbolIndex; const AText: string;
-  const ADependent: TDependent): TArray<TSite>;
+/// <summary>Sieht AUnit den Typ AName noch, weil sie ihn selbst deklariert oder eine andere Unit ihrer uses-Listen (er
+/// ist umgezogen oder heißt wie ein anderer)?</summary>
+function SeesType(const AOverlay: ISymbolIndex; const AUnit: TUnitIndex; const AName: string): Boolean;
+var
+  mFound: TSymbolLocation;
+begin
+  for mFound in AOverlay.FindSymbols(AName) do
+  begin
+    if (mFound.Symbol.Kind in cTypeKinds) and (SameText(mFound.FileName, AUnit.FileName) or
+      (mFound.Symbol.InInterface and UsesUnit(AUnit, mFound.UnitName))) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Jede Nennung des entfernten Typs aus AChange in ATokens, einem Verwender: als Vorfahr, Feld-, Parameter-
+/// und Variablentyp oder im Ausdruck. Über den Namen statt über die Regel unresolved-type: Die schweigt in Klassen mit
+/// unbekanntem Vorfahren, etwa in Formularen ohne VCL im Index.</summary>
+function TypeSites(const AFileName: string; const ATokens: TArray<TPascalToken>; const AChange: TDeclarationChange):
+  TArray<TSite>;
+var
+  mToken: TPascalToken;
+begin
+  Result := nil;
+  for mToken in ATokens do
+  begin
+    if (mToken.Kind = TPascalTokenKind.Identifier) and SameText(mToken.Text, AChange.Before.Name) then
+    begin
+      Result := Result + [SiteOf(AFileName, mToken.StartPos.Line + 1,
+        cTexts[TChangeCheckText.RemovedUse].Fmt([AChange.Before.Name, AChange.UnitName]))];
+    end;
+  end;
+end;
+
+/// <summary>Nennungen aller entfernten Typen in AText, dem Inhalt des Verwenders ADependent mit dem Index-Eintrag
+/// AUnit.</summary>
+function RemovedTypeSites(const ATools: TDependentTools; const AText: string; const ADependent: TDependent;
+  const AUnit: TUnitIndex): TArray<TSite>;
+var
+  mTokens: TArray<TPascalToken>;
+  mChange: TDeclarationChange;
+begin
+  Result := nil;
+  mTokens := CodeTokens(AText);
+  for mChange in ADependent.Changes do
+  begin
+    if (mChange.Kind = TChangeKind.Removed) and (mChange.Before.Kind in cTypeKinds) and
+      not SeesType(ATools.Overlay, AUnit, mChange.Before.Name) then
+    begin
+      Result := Result + TypeSites(ADependent.FileName, mTokens, mChange);
+    end;
+  end;
+end;
+
+/// <summary>Verwendungen entfernter Deklarationen in AText, dem Inhalt des Verwenders ADependent, die sich über der
+/// Überlagerung nicht mehr auflösen lassen oder nur noch private Mitglieder meinen.</summary>
+function RemovedSites(const ATools: TDependentTools; const AText: string; const ADependent: TDependent):
+  TArray<TSite>;
 var
   mName: TUnresolvedName;
+  mFinding: TRuleFinding;
   mChange: TDeclarationChange;
+begin
+  Result := nil;
+  // Zuerst die Namen: Sie laden benutzte Units in die Überlagerung nach, CheckOver lädt selbst nichts.
+  for mName in ATools.Code.UnresolvedNames(ADependent.FileName, AText) do
+  begin
+    if RemovedNamed(ADependent.Changes, mName.Name, mChange) then
+    begin
+      Result := Result + [SiteOf(ADependent.FileName, mName.Range.StartPos.Line + 1,
+        cTexts[TChangeCheckText.RemovedUse].Fmt([mName.Name, mChange.UnitName]))];
+    end;
+  end;
+  for mFinding in ATools.Scope.Checks.CheckOver(ATools.Overlay, TArray<string>.Create(cPrivateUseRule),
+    ADependent.FileName, TTextNames.RelativeTo(ATools.Scope.Root, ADependent.FileName), AText,
+    ATools.Scope.Settings) do
+  begin
+    // Syntaxfehler und Sprachmerkmale meldet CheckOver auch bei einer Auswahl der Regeln.
+    if SameText(mFinding.RuleId, cPrivateUseRule) and
+      RemovedNamed(ADependent.Changes, TStringLiterals.TextOf(AText, mFinding.Range), mChange) then
+    begin
+      Result := Result + [SiteOf(ADependent.FileName, mFinding.Range.StartPos.Line + 1, mFinding.Message)];
+    end;
+  end;
+end;
+
+/// <summary>ASites eines Verwenders ohne Wiederholungen (gleiche Zeile und Meldung): Zwei geänderte Überladungen und
+/// zwei Wege zu einem entfernten Namen nennen dieselbe Stelle.</summary>
+function DistinctSites(const ASites: TArray<TSite>): TArray<TSite>;
+var
+  mSeen: TDictionary<string, Boolean>;
+  mSite: TSite;
+  mKey: string;
+begin
+  Result := nil;
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    for mSite in ASites do
+    begin
+      mKey := IntToStr(mSite.Line) + '|' + mSite.Message;
+      if not mSeen.ContainsKey(mKey) then
+      begin
+        mSeen.Add(mKey, True);
+        Result := Result + [mSite];
+      end;
+    end;
+  finally
+    mSeen.Free;
+  end;
+end;
+
+/// <summary>Stellen eines Verwenders: Aufrufe und Verwendungen geänderter Signaturen, Overrides und Umsetzungen in der
+/// alten Form und entfernte Deklarationen.</summary>
+function DependentSites(const ATools: TDependentTools; const AText: string; const ADependent: TDependent):
+  TArray<TSite>;
+var
   mUnit: TUnitIndex;
 begin
   Result := UseSites(ADependent.FileName, CodeTokens(AText), ADependent.Changes);
-  if AOverlay.FindFile(ADependent.FileName, mUnit) then
+  if ATools.Overlay.FindFile(ADependent.FileName, mUnit) then
   begin
-    Result := Result + OverrideSites(mUnit, ADependent.Changes);
+    Result := Result + MemberSites(mUnit, ADependent.Changes, ATools.Heirs) + RemovedTypeSites(ATools, AText,
+      ADependent, mUnit);
   end;
-  if HasRemoved(ADependent.Changes) then
+  if HasRemovedValue(ADependent.Changes) then
   begin
-    for mName in ATools.UnresolvedNames(ADependent.FileName, AText) do
-    begin
-      if RemovedNamed(ADependent.Changes, mName.Name, mChange) then
-      begin
-        Result := Result + [SiteOf(ADependent.FileName, mName.Range.StartPos.Line + 1,
-          cTexts[TChangeCheckText.RemovedUse].Fmt([mName.Name, mChange.UnitName]))];
-      end;
-    end;
+    Result := Result + RemovedSites(ATools, AText, ADependent);
   end;
+  Result := DistinctSites(Result);
   AddCode(Result, AText);
 end;
 
@@ -745,16 +1175,6 @@ begin
   else if AChecked >= cMaxDependents then
   begin
     Result := cTexts[TChangeCheckText.MoreDependents].Fmt([cMaxDependents, ATotal - AChecked]);
-  end;
-end;
-
-/// <summary>Kopf der Deklaration; ohne gespeicherten Kopf Name und Typ.</summary>
-function HeadOf(const ASymbol: TIndexSymbol): string;
-begin
-  Result := ASymbol.Signature;
-  if Result = '' then
-  begin
-    Result := ASymbol.QualifiedName + ': ' + ASymbol.TypeName;
   end;
 end;
 
@@ -785,14 +1205,14 @@ begin
   ALines.Add(cTexts[TChangeCheckText.DeclarationChanges].Fmt([Length(AChanges)]));
   for mChange in AChanges do
   begin
-    if mChange.Kind = TChangeKind.Removed then
-    begin
-      ALines.Add(cTexts[TChangeCheckText.Removed].Fmt([mChange.UnitName, mChange.Before.QualifiedName]));
-    end
+    case mChange.Kind of
+      TChangeKind.Removed:
+        ALines.Add(cTexts[TChangeCheckText.Removed].Fmt([mChange.UnitName, mChange.Before.QualifiedName]));
+      TChangeKind.Overload:
+        ALines.Add(cTexts[TChangeCheckText.OverloadChanged].Fmt([mChange.UnitName, HeadOf(mChange.Before),
+          mChange.NowText]));
     else
-    begin
-      ALines.Add(cTexts[TChangeCheckText.Changed].Fmt([mChange.UnitName, HeadOf(mChange.Before),
-        HeadOf(mChange.After)]));
+      ALines.Add(cTexts[TChangeCheckText.Changed].Fmt([mChange.UnitName, HeadOf(mChange.Before), mChange.NowText]));
     end;
   end;
 end;
@@ -836,9 +1256,9 @@ end;
 
 /// <summary>Prüft die Verwender der geänderten Deklarationen bis zum Zeitlimit, zum Abbruch oder zur Höchstzahl
 /// und hängt die Stellen an ALines.</summary>
-procedure AddDependents(ALines: TStrings; ATools: TMcpCodeTools; const AOverlay: ISymbolIndex;
-  const AReadText: TReferenceReadText; const APlanned: TArray<TPlannedUnit>;
-  const AChanges: TArray<TDeclarationChange>; const ARequest: TMcpChangeCheckRequest; const ARoot: string);
+procedure AddDependents(ALines: TStrings; const ATools: TDependentTools; const AReadText: TReferenceReadText;
+  const APlanned: TArray<TPlannedUnit>; const AChanges: TArray<TDeclarationChange>;
+  const ARequest: TMcpChangeCheckRequest);
 var
   mDependents: TArray<TDependent>;
   mSites: TArray<TSite>;
@@ -846,7 +1266,7 @@ var
   mChecked: Integer;
   mText, mStop: string;
 begin
-  mDependents := DependentsOf(AOverlay, APlanned, AChanges);
+  mDependents := DependentsOf(ATools.Overlay, APlanned, AChanges);
   mWatch := TStopwatch.StartNew;
   mSites := nil;
   mChecked := 0;
@@ -860,12 +1280,12 @@ begin
     end;
     if AReadText(mDependents[mChecked].FileName, mText) then
     begin
-      mSites := mSites + DependentSites(ATools, AOverlay, mText, mDependents[mChecked]);
+      mSites := mSites + DependentSites(ATools, mText, mDependents[mChecked]);
     end;
     Inc(mChecked);
   end;
-  AddSites(ALines, ARoot, mChecked, mSites, (mChecked > 0) and HasRemoved(AChanges) and
-    not TUnresolvedNames.Available(AOverlay));
+  AddSites(ALines, ATools.Scope.Root, mChecked, mSites, (mChecked > 0) and HasRemovedValue(AChanges) and
+    not TUnresolvedNames.Available(ATools.Overlay));
   if mStop <> '' then
   begin
     ALines.Add(mStop);
@@ -876,22 +1296,24 @@ function TMcpChangeCheck.Run(const AScope: TMcpRuleScope; const ARequest: TMcpCh
 var
   mPlanned: TArray<TPlannedUnit>;
   mPlannedUnit: TPlannedUnit;
-  mOverlay: ISymbolIndex;
-  mTools: TMcpCodeTools;
+  mTools: TDependentTools;
   mLines: TStringList;
   mChanges: TArray<TDeclarationChange>;
 begin
   mPlanned := PlannedUnits(FCode, FIndex, FReadText, ARequest.Files);
-  mOverlay := OverlayOf(FIndex, mPlanned);
-  mTools := FCode.OverIndex(mOverlay);
+  mTools := Default(TDependentTools);
+  mTools.Scope := AScope;
+  mTools.Overlay := OverlayOf(FIndex, mPlanned);
   mLines := TStringList.Create;
   try
+    mTools.Code := FCode.OverIndex(mTools.Overlay);
+    mTools.Heirs := TTypeHeirs.Create(mTools.Overlay);
     mLines.Add(cTexts[TChangeCheckText.Header].Fmt([Length(mPlanned)]));
     for mPlannedUnit in mPlanned do
     begin
       TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
       mLines.Add('');
-      mLines.Add(mTools.CheckCode(AScope, mPlannedUnit.FileName, mPlannedUnit.Text, 0, 0));
+      mLines.Add(mTools.Code.CheckCode(AScope, mPlannedUnit.FileName, mPlannedUnit.Text, 0, 0));
     end;
     mChanges := AllChanges(mPlanned);
     AddChanges(mLines, mChanges);
@@ -901,12 +1323,13 @@ begin
     end
     else if Length(mChanges) > 0 then
     begin
-      AddDependents(mLines, mTools, mOverlay, FReadText, mPlanned, mChanges, ARequest, AScope.Root);
+      AddDependents(mLines, mTools, FReadText, mPlanned, mChanges, ARequest);
     end;
     Result := TrimRight(mLines.Text);
   finally
+    mTools.Heirs.Free;
+    mTools.Code.Free;
     mLines.Free;
-    mTools.Free;
   end;
 end;
 

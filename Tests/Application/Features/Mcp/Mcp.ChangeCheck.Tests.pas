@@ -43,6 +43,51 @@ type
     procedure LoadedUnitIsKnownToTheRules;
     [Test]
     procedure LeavesIndexUnchanged;
+    /// <summary>Ein entfernter Typ fehlt auch, wo er nur als Vorfahr, Feld- oder Parametertyp steht.</summary>
+    [Test]
+    procedure ReportsRemovedTypeWhereItIsOnlyNamed;
+    /// <summary>Auch in einer Klasse, deren Vorfahr nicht im Index steht (Formular ohne VCL), fällt der entfernte Typ
+    /// eines Feldes auf.</summary>
+    [Test]
+    procedure ReportsRemovedTypeBelowUnknownAncestor;
+    /// <summary>Ein umgezogener Typ fehlt nur dem Verwender, der die neue Unit nicht einbindet.</summary>
+    [Test]
+    procedure MovedTypeIsStillKnown;
+    /// <summary>Ein Mitglied, das nur noch privat ist, steht noch in der Klasse, ist aber nicht erreichbar.</summary>
+    [Test]
+    procedure ReportsUseOfMemberMadePrivate;
+    /// <summary>Klassen, die eine geänderte Interface-Methode in der alten Form umsetzen, auch über ein abgeleitetes
+    /// Interface.</summary>
+    [Test]
+    procedure ReportsImplementationsOfChangedInterfaceMethod;
+    /// <summary>Geänderter Parametertyp bei gleicher Zahl: Der alte Override passt nicht mehr.</summary>
+    [Test]
+    procedure ReportsOverrideWithOldParameterType;
+    /// <summary>Entfernte virtuelle Methode: Der Override hat kein Ziel mehr; eine gleichnamige Methode einer fremden
+    /// Klasse bleibt unerwähnt.</summary>
+    [Test]
+    procedure ReportsOverrideOfRemovedMethod;
+    /// <summary>Zuweisung einer Routine ohne Klammer: zu prüfen, denn eine Argumentzahl gibt es dort nicht.</summary>
+    [Test]
+    procedure ReportsAssignmentOfChangedRoutine;
+    /// <summary>Eine Variable mit dem Namen der Routine ist keine Zuweisung der Routine.</summary>
+    [Test]
+    procedure SkipsVariableNamedLikeChangedRoutine;
+    /// <summary>Aufruf mit Typargumenten: Die Klammer steht hinter der spitzen.</summary>
+    [Test]
+    procedure ReportsGenericCallWithOldArgumentCount;
+    /// <summary>Eine entfernte Überladung ist eine geänderte Deklaration; ihre Aufrufe sind zu prüfen.</summary>
+    [Test]
+    procedure ReportsRemovedOverload;
+    /// <summary>Ein Aufruf, dessen Argumentzahl zu keiner Fassung mehr passt.</summary>
+    [Test]
+    procedure ReportsCallsThatFitNoOverloadAnyMore;
+    /// <summary>Eine weitere Überladung ändert an den vorhandenen Aufrufen nichts.</summary>
+    [Test]
+    procedure AddedOverloadIsNoChange;
+    /// <summary>Ohne Fund behauptet der Bericht nicht, dass alles passt.</summary>
+    [Test]
+    procedure NamesWhatWasLookedFor;
     [Test]
     procedure SkipsDependentsWhenTurnedOff;
     [Test]
@@ -79,6 +124,8 @@ const
   cNutzerFile = 'C:\P\Nutzer.pas';
   cPartnerFile = 'C:\P\Partner.pas';
   cErbeFile = 'C:\P\Erbe.pas';
+  cLagerFile = 'C:\P\Lager.pas';
+  cKundeFile = 'C:\P\Kunde.pas';
   cSystem =
     'unit System;'#10 +
     'interface'#10 +
@@ -161,6 +208,118 @@ const
     'begin'#10 +
     'end;'#10 +
     'end.';
+  cLager =
+    'unit Lager;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  IStore = interface'#10 +
+    '    procedure Save(A: Integer);'#10 +
+    '  end;'#10 +
+    '  IArchiv = interface(IStore)'#10 +
+    '  end;'#10 +
+    '  TMotor = class'#10 +
+    '  public'#10 +
+    '    procedure Start(A: Integer); virtual;'#10 +
+    '    procedure Stopp;'#10 +
+    '  end;'#10 +
+    '  TWerkzeug = class'#10 +
+    '  public'#10 +
+    '    procedure Exec<T>(A: T);'#10 +
+    '  end;'#10 +
+    'function Wahl(A: Integer): Integer; overload;'#10 +
+    'function Wahl(A: string): Integer; overload;'#10 +
+    'procedure Sende(A: Integer);'#10 +
+    'implementation'#10 +
+    'procedure TMotor.Start(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TMotor.Stopp;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TWerkzeug.Exec<T>(A: T);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'function Wahl(A: Integer): Integer;'#10 +
+    'begin'#10 +
+    '  Result := A;'#10 +
+    'end;'#10 +
+    'function Wahl(A: string): Integer;'#10 +
+    'begin'#10 +
+    '  Result := 0;'#10 +
+    'end;'#10 +
+    'procedure Sende(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+  cKunde =
+    'unit Kunde;'#10 +
+    'interface'#10 +
+    'uses Lager;'#10 +
+    'type'#10 +
+    '  TKiste = class(TInterfacedObject, IStore)'#10 +
+    '  public'#10 +
+    '    procedure Save(A: Integer);'#10 +
+    '  end;'#10 +
+    '  TMappe = class(TInterfacedObject, IArchiv)'#10 +
+    '  public'#10 +
+    '    procedure Save(A: Integer);'#10 +
+    '  end;'#10 +
+    '  TSport = class(TMotor)'#10 +
+    '  private'#10 +
+    '    FStore: IStore;'#10 +
+    '  public'#10 +
+    '    procedure Start(A: Integer); override;'#10 +
+    '    procedure Nimm(const S: IStore);'#10 +
+    '  end;'#10 +
+    '  TBasis = class'#10 +
+    '    procedure Start(A: Integer); virtual;'#10 +
+    '  end;'#10 +
+    '  TFremd = class(TBasis)'#10 +
+    '    procedure Start(A: Integer); override;'#10 +
+    '  end;'#10 +
+    '  TMelder = procedure(A: Integer);'#10 +
+    'implementation'#10 +
+    'procedure TKiste.Save(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TMappe.Save(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TSport.Start(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TSport.Nimm(const S: IStore);'#10 +
+    'begin'#10 +
+    '  FStore := S;'#10 +
+    'end;'#10 +
+    'procedure TBasis.Start(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TFremd.Start(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure Zeige(Start: Integer);'#10 +
+    'var'#10 +
+    '  Ende: Integer;'#10 +
+    'begin'#10 +
+    '  Ende := Start;'#10 +
+    'end;'#10 +
+    'procedure Los;'#10 +
+    'var'#10 +
+    '  M: TSport;'#10 +
+    '  W: TWerkzeug;'#10 +
+    '  F: TMelder;'#10 +
+    'begin'#10 +
+    '  M := TSport.Create;'#10 +
+    '  W := TWerkzeug.Create;'#10 +
+    '  M.Stopp;'#10 +
+    '  W.Exec<Integer>(1);'#10 +
+    '  F := Sende;'#10 +
+    '  F(Wahl(''abc''));'#10 +
+    'end;'#10 +
+    'initialization'#10 +
+    '  Los;'#10 +
+    'end.';
 
 type
   TSaved = record
@@ -170,8 +329,9 @@ type
 
 function SavedFiles: TArray<TSaved>;
 const
-  cFiles: array[0..4] of string = (cSystemFile, cBasisFile, cNutzerFile, cPartnerFile, cErbeFile);
-  cTexts: array[0..4] of string = (cSystem, cBasis, cNutzer, cPartner, cErbe);
+  cFiles: array[0..6] of string = (cSystemFile, cBasisFile, cNutzerFile, cPartnerFile, cErbeFile, cLagerFile,
+    cKundeFile);
+  cTexts: array[0..6] of string = (cSystem, cBasis, cNutzer, cPartner, cErbe, cLager, cKunde);
 var
   mIndex: Integer;
 begin
@@ -288,6 +448,21 @@ begin
   Result := BasisWith('implementation', 'procedure Neu;'#10'implementation'#10'procedure Neu;'#10'begin'#10'end;');
 end;
 
+/// <summary>Bericht zu Lager mit ANew statt AOld (überall); AOld muss vorkommen. Kunde bleibt unverändert.</summary>
+function RunLager(const AOld, ANew: string): string;
+begin
+  Assert.IsTrue(cLager.Contains(AOld), AOld);
+  Result := Run(RequestOf([Planned(cLagerFile, StringReplace(cLager, AOld, ANew, [rfReplaceAll]))]));
+end;
+
+/// <summary>Lager ohne die Überladung von Wahl mit einem String.</summary>
+function LagerWithOneChoice: string;
+begin
+  Result := cLager.Replace('function Wahl(A: string): Integer; overload;'#10, '')
+    .Replace('function Wahl(A: string): Integer;'#10'begin'#10'  Result := 0;'#10'end;'#10, '');
+  Assert.IsFalse(Result.Contains('A: string'), Result);
+end;
+
 { TMcpChangeCheckTests }
 
 procedure TMcpChangeCheckTests.ReportsCallsThatFitOnlyTheOldSignature;
@@ -396,6 +571,143 @@ begin
       end;
     end, ['System']);
   Assert.Contains(mText, 'error [argument-count-mismatch] [Konfidenz hoch] Trage erwartet', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsRemovedTypeWhereItIsOnlyNamed;
+var
+  mText: string;
+begin
+  mText := RunLager('IStore', 'IDing');
+  Assert.Contains(mText, 'Kunde.pas(5): TKiste = class(TInterfacedObject, IStore)', 'Vorfahr: ' + mText);
+  Assert.Contains(mText, 'Kunde.pas(15): FStore: IStore;', 'Feld: ' + mText);
+  Assert.Contains(mText, 'Kunde.pas(18): procedure Nimm(const S: IStore);', 'Parameter: ' + mText);
+  mText := RunLager('TWerkzeug', 'TGeraet');
+  Assert.Contains(mText, 'W: TWerkzeug;', 'lokale Variable: ' + mText);
+  Assert.Contains(mText, 'W := TWerkzeug.Create;', 'Ausdruck: ' + mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsRemovedTypeBelowUnknownAncestor;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([Planned(cLagerFile, cLager.Replace('IStore', 'IDing').Replace('TMotor', 'TAntrieb'))]));
+  Assert.Contains(mText, 'Kunde.pas(13): TSport = class(TMotor)', 'Vorfahr: ' + mText);
+  Assert.Contains(mText, 'Kunde.pas(15): FStore: IStore;', 'Feld in der Klasse ohne bekannten Vorfahren: ' + mText);
+end;
+
+procedure TMcpChangeCheckTests.MovedTypeIsStillKnown;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([
+    Planned(cLagerFile, cLager.Replace('TWerkzeug', 'TGeraet')),
+    Planned(cBasisFile, cBasis.Replace('type'#10, 'type'#10'  TWerkzeug = class'#10'  end;'#10))]));
+  Assert.Contains(mText, 'W: TWerkzeug;', 'Kunde bindet Basis nicht ein: ' + mText);
+  mText := Run(RequestOf([
+    Planned(cLagerFile, cLager.Replace('TWerkzeug', 'TGeraet')),
+    Planned(cBasisFile, cBasis.Replace('type'#10, 'type'#10'  TWerkzeug = class'#10'  end;'#10)),
+    Planned(cKundeFile, cKunde.Replace('uses Lager;', 'uses Lager, Basis;'))]));
+  Assert.DoesNotContain(mText, '"TWerkzeug" gibt es nicht mehr', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsUseOfMemberMadePrivate;
+var
+  mText: string;
+begin
+  mText := RunLager('    procedure Stopp;'#10, '  private'#10'    procedure Stopp;'#10);
+  Assert.Contains(mText, 'TMotor.Stopp entfernt', mText);
+  Assert.Contains(mText, ': M.Stopp;', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsImplementationsOfChangedInterfaceMethod;
+var
+  mText: string;
+begin
+  mText := RunLager('Save(A: Integer)', 'Save(A, B: Integer)');
+  Assert.Contains(mText, 'Kunde.pas(7): procedure Save(A: Integer);', mText);
+  Assert.Contains(mText, 'Kunde.pas(11): procedure Save(A: Integer);', 'abgeleitetes Interface: ' + mText);
+  mText := RunLager('Save(A: Integer)', 'Save(A: Int64)');
+  Assert.Contains(mText, 'Kunde.pas(7): procedure Save(A: Integer);', 'anderer Typ: ' + mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsOverrideWithOldParameterType;
+var
+  mText: string;
+begin
+  mText := RunLager('Start(A: Integer)', 'Start(A: Int64)');
+  Assert.Contains(mText, 'Kunde.pas(17): procedure Start(A: Integer); override;', mText);
+  Assert.DoesNotContain(mText, 'TFremd.Start', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsOverrideOfRemovedMethod;
+var
+  mText: string;
+begin
+  mText := RunLager('Start(', 'Beginne(');
+  Assert.Contains(mText, 'Kunde.pas(17): procedure Start(A: Integer); override;', mText);
+  Assert.DoesNotContain(mText, 'Kunde.pas(24)', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsAssignmentOfChangedRoutine;
+var
+  mText: string;
+begin
+  mText := RunLager('Sende(A: Integer)', 'Sende(A, B: Integer)');
+  Assert.Contains(mText, ': F := Sende; – prüfen', mText);
+end;
+
+procedure TMcpChangeCheckTests.SkipsVariableNamedLikeChangedRoutine;
+var
+  mText: string;
+begin
+  mText := RunLager('Start(A: Integer)', 'Start(A, B: Integer)');
+  Assert.Contains(mText, 'Kunde.pas(17)', mText);
+  Assert.DoesNotContain(mText, 'Ende := Start;', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsGenericCallWithOldArgumentCount;
+var
+  mText: string;
+begin
+  mText := RunLager('Exec<T>(A: T)', 'Exec<T>(A: T; B: Integer)');
+  Assert.Contains(mText, ': W.Exec<Integer>(1); – 1 Argumente', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsRemovedOverload;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([Planned(cLagerFile, LagerWithOneChoice)]));
+  Assert.Contains(mText, 'Geänderte Deklarationen im interface: 1', mText);
+  Assert.Contains(mText, 'Wahl(A: string)', mText);
+  Assert.Contains(mText, ': F(Wahl(''abc'')); – prüfen', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsCallsThatFitNoOverloadAnyMore;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([Planned(cLagerFile, LagerWithOneChoice.Replace('Wahl(A: Integer)',
+    'Wahl(A, B: Integer)'))]));
+  Assert.Contains(mText, 'Geänderte Deklarationen im interface: 2', mText);
+  Assert.Contains(mText, ': F(Wahl(''abc'')); – 1 Argumente', mText);
+end;
+
+procedure TMcpChangeCheckTests.AddedOverloadIsNoChange;
+var
+  mText: string;
+begin
+  mText := RunLager('procedure Sende(A: Integer);', 'procedure Sende(A: Integer); overload;'#10 +
+    'procedure Sende(A, B: Integer); overload;');
+  Assert.Contains(mText, 'Keine geänderten Deklarationen', mText);
+end;
+
+procedure TMcpChangeCheckTests.NamesWhatWasLookedFor;
+var
+  mText: string;
+begin
+  mText := RunLager('    procedure Stopp;', '    procedure Stopp(A: Integer = 0);');
+  Assert.Contains(mText, 'keine unpassende Stelle gefunden', mText);
 end;
 
 procedure TMcpChangeCheckTests.LeavesIndexUnchanged;

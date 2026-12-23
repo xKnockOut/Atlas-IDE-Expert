@@ -142,12 +142,13 @@ const
       'liegen als Überlagerung über dem Index (der Index bleibt unverändert); jede Datei prüft es wie check_code ' +
       'gegen die anderen geplanten Dateien. Dazu die geänderten Deklarationen im interface und mit dependents die ' +
       'nicht geänderten Verwender, die nicht mehr passen: entfernte oder umbenannte Deklarationen, Aufrufe mit der ' +
-      'alten Argumentzahl, Overrides mit der alten Parameterzahl; Verwendungen geänderter Typen zum Prüfen.';
+      'alten Argumentzahl, Overrides und Interface-Umsetzungen mit den alten Parametern; Verwendungen geänderter ' +
+      'Typen und Überladungen zum Prüfen.';
      En: 'Checks planned changes to several files together without writing (#3923): the planned texts lie as an ' +
       'overlay over the index (the index stays unchanged); each file is checked like check_code against the other ' +
       'planned files. Plus the changed declarations in the interface and, with dependents, the unchanged users ' +
-      'that no longer fit: removed or renamed declarations, calls with the old argument count, overrides with the ' +
-      'old parameter count; uses of changed types to check.'),
+      'that no longer fit: removed or renamed declarations, calls with the old argument count, overrides and ' +
+      'interface implementations with the old parameters; uses of changed types and overloads to check.'),
     (De: 'Geplante Texte, höchstens 20: je Datei file und text, wahlweise startLine/endLine wie bei check_code';
      En: 'Planned texts, at most 20: per file file and text, optionally startLine/endLine as for check_code'),
     (De: 'Nicht geänderte Verwender geänderter Deklarationen prüfen (Vorgabe true)';
