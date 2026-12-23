@@ -125,11 +125,7 @@ end;
 
 function TChangesBuffers.Reader: TProjectReadText;
 begin
-  Result :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := Read(AFileName, AText);
-    end;
+  Result := Read;
 end;
 
 end.
