@@ -22,8 +22,8 @@
 /// bekannter Fassungen steht trotzdem im Bericht. Lehnt OSV.dev nur eine Anfrage ab, betrifft das nur ihre Komponente.
 /// Alle Anfragen eines Laufs teilen sich TSbomCheckOptions.LimitMs. „Keine Treffer“ heißt nicht „sicher“: OSV.dev führt
 /// nicht zu jedem Tag alle Schwachstellen, die es kennt. Der Text sagt das und nennt Tag bzw. Package-URL, nach denen
-/// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nie
-/// beantwortet (pkg:github), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
+/// gefragt wurde, und die Zahl der Treffer, die diese Fassung nicht aufführen. Package-URLs, die OSV.dev nicht
+/// beantworten kann (Atlas.Common.Sbom.PackageUrl), gehen nicht hinaus und gelten als nicht geprüft.</remarks>
 unit Atlas.Common.Sbom.Vulnerabilities;
 
 interface
@@ -74,14 +74,15 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Sbom.KnownLibraries,
-  Atlas.Common.Sbom.Osv;
+  Atlas.Common.Sbom.Osv,
+  Atlas.Common.Sbom.PackageUrl;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte des Abgleichs und des Berichts in beiden Sprachen (#1458).</summary>
   TVulnerabilityText = (Unreachable, Rejected, NoNetwork, Unreadable, TooManyPages, TimeLimit, NotChecked, NoneKnown,
-    Incomplete, Unlisted, EndOfLife, Unreliable, Stale, Counts, Unanswered, UnansweredType, Unsupported);
+    Incomplete, Unlisted, EndOfLife, Unreliable, Stale, Counts, Unanswered, UnansweredType, NoRepository, Unsupported);
   /// <summary>Teile der Meldung zu einer Komponente (FindingText).</summary>
   TFindingText = (One, Several, More, Incomplete, Imprecise, EndOfLife, Unreliable, LoadedBy, Stale);
 
@@ -110,6 +111,8 @@ const
     (De: 'Ohne Antwort von OSV.dev: %d'; En: 'Without an answer from OSV.dev: %d'),
     (De: 'OSV.dev beantwortet keine Package-URLs der Art %s';
       En: 'OSV.dev does not answer package URLs of type %s'),
+    (De: 'die Package-URL nennt kein Repository bei %s mit einem Tag als Fassung';
+     En: 'the package URL names no repository at %s with a tag as version'),
     (De: 'Von OSV.dev nicht zu beantworten: %d'; En: 'Not answerable by OSV.dev: %d'));
 
   cSeverityTexts: array[TSbomSeverity] of TAtlasText = (
@@ -306,18 +309,34 @@ begin
   end;
 end;
 
+/// <summary>Warum OSV.dev die Package-URL APurl nicht beantworten kann.</summary>
+function UnsupportedText(const APurl: string): string;
+var
+  mKind, mHost: string;
+begin
+  mKind := TSbomPackageUrl.KindOf(APurl);
+  mHost := TSbomPackageUrl.RepositoryHost(mKind);
+  if mHost <> '' then
+  begin
+    Result := cTexts[TVulnerabilityText.NoRepository].Fmt([mHost]);
+  end
+  else
+  begin
+    Result := cTexts[TVulnerabilityText.UnansweredType].Fmt([mKind]);
+  end;
+end;
+
 procedure TVulnerabilityRun.Answer(var ACheck: TSbomComponentCheck);
 var
   mLookup: TSbomLookup;
   mEntry: TSbomCachedVulnerabilities;
   mUnlisted: TArray<string>;
-  mType, mError: string;
+  mError: string;
 begin
-  mType := TSbomOsv.UnansweredType(ACheck.Package);
-  if mType <> '' then
+  if ACheck.Package.Lookups = nil then
   begin
     ACheck.State := TSbomCheckState.Unsupported;
-    ACheck.Error := cTexts[TVulnerabilityText.UnansweredType].Fmt([mType]);
+    ACheck.Error := UnsupportedText(ACheck.Package.Purl);
     Exit;
   end;
   mUnlisted := nil;

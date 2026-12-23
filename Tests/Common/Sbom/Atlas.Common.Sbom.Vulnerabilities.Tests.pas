@@ -97,9 +97,13 @@ type
     /// <summary>Steht eine Schwachstelle auf Seite 1 und unter ihrem Alias auf Seite 2, zählt sie einmal.</summary>
     [Test]
     procedure AliasOnTheNextPageCountsOnce;
-    /// <summary>pkg:github kann OSV.dev nicht beantworten: keine Anfrage, nicht „geprüft“, kein Ausfall.</summary>
+    /// <summary>pkg:conan kann OSV.dev nicht beantworten, pkg:github ohne Tag auch nicht: keine Anfrage, nicht
+    /// „geprüft“, kein Ausfall.</summary>
     [Test]
-    procedure RepositoryPurlIsNotChecked;
+    procedure UnanswerablePurlIsNotChecked;
+    /// <summary>pkg:github fragt nach dem Repository; ein Treffer zählt auch mit dem Tag v1.3.1.</summary>
+    [Test]
+    procedure RepositoryPurlIsAskedAsGit;
     /// <summary>Echte Antworten: Zu SQLite 3.45.1 und PostgreSQL 16.1 kennt nur Bitnami Schwachstellen.</summary>
     [Test]
     procedure PatchVersionsAreFoundAtBitnami;
@@ -167,6 +171,20 @@ function Kasse: TArray<TSbomComponent>;
 begin
   Result := [Library_('Zeos'), RuntimeLibrary('libeay32.dll', '1.0.2.21'), RuntimeLibrary('midas.dll', '29.0'),
     RuntimeLibrary('sqlite3.dll', '3.45.1.0')];
+end;
+
+/// <summary>Kennungen der Treffer von ACheck mit Schweregrad.</summary>
+function Hits(const ACheck: TSbomComponentCheck): string;
+var
+  mVuln: TSbomVulnerability;
+  mTexts: TArray<string>;
+begin
+  mTexts := nil;
+  for mVuln in ACheck.Vulnerabilities do
+  begin
+    mTexts := mTexts + [mVuln.Id + ' ' + mVuln.SeverityKey];
+  end;
+  Result := string.Join(', ', mTexts);
 end;
 
 { TSbomVulnerabilitiesTests }
@@ -554,39 +572,47 @@ begin
   Assert.AreEqual('CVE-2', mReport.Checks[0].Vulnerabilities[1].Id);
 end;
 
-procedure TSbomVulnerabilitiesTests.RepositoryPurlIsNotChecked;
+procedure TSbomVulnerabilitiesTests.RepositoryPurlIsAskedAsGit;
 var
-  mSynEdit: TSbomComponent;
+  mZlib: TSbomComponent;
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.SayReal('https://github.com/madler/zlib', 'zlib-1.3.1.json');
+  mZlib := Library_('zlib');
+  mZlib.Version := '1.3.1';
+  mZlib.Purl := 'pkg:github/madler/zlib';
+  mReport := Check([mZlib]);
+  Assert.AreEqual(1, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual('CVE-2026-3381 critical, CVE-2026-85091 high, CVE-2026-22184 medium, CVE-2026-27171 low',
+    Hits(mReport.Checks[0]));
+  Assert.StartsWith('zlib 1.3.1 (pkg:github/madler/zlib@1.3.1)' + sLineBreak, TSbomVulnerabilities.Text(mReport));
+  FHttp.Answers.Clear;
+  Assert.Contains(TSbomVulnerabilities.Text(Check([mZlib])), 'keine Treffer bei OSV.dev zu 1.3.1 / v1.3.1 (');
+end;
+
+procedure TSbomVulnerabilitiesTests.UnanswerablePurlIsNotChecked;
+var
+  mSynEdit, mPng: TSbomComponent;
   mReport: TSbomVulnerabilityReport;
 begin
   mSynEdit := Library_('SynEdit');
-  mSynEdit.Purl := 'pkg:github/pyscripter/synedit@2.1.6';
-  mReport := Check([mSynEdit, RuntimeLibrary('sqlite3.dll', '3.45.1.0')]);
+  mSynEdit.Purl := 'pkg:github/pyscripter/synedit@da39a3ee5e6b4b0d3255bfef95601890afd80709';
+  mPng := Library_('libpng');
+  mPng.Purl := 'pkg:conan/libpng@1.6.40';
+  mReport := Check([mSynEdit, mPng, RuntimeLibrary('sqlite3.dll', '3.45.1.0')]);
   Assert.AreEqual(2, Integer(FHttp.Bodies.Count), 'nur SQLite');
   Assert.AreEqual(Ord(TSbomCheckState.Unsupported), Ord(mReport.Checks[0].State));
-  Assert.AreEqual(1, mReport.Unsupported);
+  Assert.AreEqual(2, mReport.Unsupported);
   Assert.AreEqual(0, mReport.Unanswered);
   Assert.AreEqual(
-    'SynEdit 1.0 (pkg:github/pyscripter/synedit@2.1.6): nicht geprüft (OSV.dev beantwortet keine Package-URLs der ' +
-    'Art pkg:github)' + sLineBreak +
+    'SynEdit 1.0 (pkg:github/pyscripter/synedit@da39a3ee5e6b4b0d3255bfef95601890afd80709): nicht geprüft (die ' +
+    'Package-URL nennt kein Repository bei github.com mit einem Tag als Fassung)' + sLineBreak +
+    'libpng 1.0 (pkg:conan/libpng@1.6.40): nicht geprüft (OSV.dev beantwortet keine Package-URLs der Art ' +
+    'pkg:conan)' + sLineBreak +
     'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine Treffer bei OSV.dev zu version-3.45.1, Bitnami sqlite 3.45.1 ' +
     '(kein Beleg für Sicherheit)' + sLineBreak +
-    'Geprüft: 1 von 2 Komponenten (0 ohne Paketkennung)' + sLineBreak +
-    'Von OSV.dev nicht zu beantworten: 1', TSbomVulnerabilities.Text(mReport));
-end;
-
-/// <summary>Kennungen der Treffer von ACheck mit Schweregrad.</summary>
-function Hits(const ACheck: TSbomComponentCheck): string;
-var
-  mVuln: TSbomVulnerability;
-  mTexts: TArray<string>;
-begin
-  mTexts := nil;
-  for mVuln in ACheck.Vulnerabilities do
-  begin
-    mTexts := mTexts + [mVuln.Id + ' ' + mVuln.SeverityKey];
-  end;
-  Result := string.Join(', ', mTexts);
+    'Geprüft: 1 von 3 Komponenten (0 ohne Paketkennung)' + sLineBreak +
+    'Von OSV.dev nicht zu beantworten: 2', TSbomVulnerabilities.Text(mReport));
 end;
 
 procedure TSbomVulnerabilitiesTests.PatchVersionsAreFoundAtBitnami;

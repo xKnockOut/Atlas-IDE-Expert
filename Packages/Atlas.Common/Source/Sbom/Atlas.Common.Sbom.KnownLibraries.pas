@@ -15,7 +15,7 @@
 /// Für MySQL gibt es keine zweite (Bitnami führt unter mysql-client die Schwachstellen von MariaDB). MySQL und OpenSSL
 /// vor 3.0 sind deshalb als Unreliable gekennzeichnet.
 ///
-/// Bibliotheken mit Package-URL aus sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt
+/// Zu Bibliotheken mit Package-URL aus sbom.components bildet Atlas.Common.Sbom.PackageUrl die Abfrage; weitere DLLs nennt
 /// sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne
 /// Treffer in der Datenbank zählt.</remarks>
 unit Atlas.Common.Sbom.KnownLibraries;
@@ -42,7 +42,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Sbom.PackageUrl;
 
 {$SCOPEDENUMS ON}
 
@@ -415,30 +416,6 @@ begin
   end;
 end;
 
-/// <summary>APurl mit der Version vor Qualifiern (?…) und Unterpfad (#…), wenn sie noch keine hat. Als Version zählt
-/// nur ein @ hinter dem letzten /: Das @ in pkg:npm/@angular/core gehört zum Namen.</summary>
-function PurlWithVersion(const APurl, AVersion: string): string;
-var
-  mPath: string;
-  mEnd: Integer;
-begin
-  mPath := APurl;
-  mEnd := APurl.IndexOfAny(['?', '#']);
-  if mEnd >= 0 then
-  begin
-    mPath := Copy(APurl, 1, mEnd);
-  end;
-  if mPath.LastIndexOf('@') > mPath.LastIndexOf('/') then
-  begin
-    Exit(APurl);
-  end;
-  if AVersion = '' then
-  begin
-    Exit('');
-  end;
-  Result := mPath + '@' + AVersion + Copy(APurl, Length(mPath) + 1, MaxInt);
-end;
-
 function DateOf(const AIso: string): TDateTime;
 var
   mParts: TArray<string>;
@@ -508,9 +485,9 @@ begin
   APackage := Default(TSbomPackageId);
   if AComponent.Purl <> '' then
   begin
-    APackage.Purl := PurlWithVersion(Trim(AComponent.Purl), Trim(AComponent.Version));
+    APackage.Purl := TSbomPackageUrl.WithVersion(Trim(AComponent.Purl), Trim(AComponent.Version));
     Result := APackage.Purl <> '';
-    APackage.Lookups := [TSbomLookup.PackageUrl(APackage.Purl)];
+    APackage.Lookups := TSbomPackageUrl.Lookups(APackage.Purl);
   end
   else
   begin

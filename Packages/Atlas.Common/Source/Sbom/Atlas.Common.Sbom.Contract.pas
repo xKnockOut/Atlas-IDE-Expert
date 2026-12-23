@@ -310,7 +310,8 @@ type
     /// <summary>Eindeutiger Text für den Zwischenspeicher: Repository@Tag, Bitnami:sqlite@3.45.1 bzw. die
     /// Package-URL.</summary>
     function Key: string;
-    /// <summary>Wonach gefragt wird, für den Bericht: Tag, „Bitnami sqlite 3.45.1“ bzw. die Package-URL.</summary>
+    /// <summary>Wonach gefragt wird, für den Bericht: Tag in allen Schreibweisen (1.3.1 / v1.3.1), „Bitnami sqlite
+    /// 3.45.1“ bzw. die Package-URL.</summary>
     function Asked: string;
   end;
 
@@ -319,7 +320,7 @@ type
     /// <summary>Package-URL mit Version (pkg:nuget/newtonsoft.json@13.0.1); '' bei einer DLL.</summary>
     Purl: string;
     /// <summary>Abfragen, deren Treffer zusammen gelten: Oft kennt eine Quelle Schwachstellen oder Fassungen, die der
-    /// anderen fehlen.</summary>
+    /// anderen fehlen. nil = OSV.dev kann die Paketkennung nicht beantworten.</summary>
     Lookups: TArray<TSbomLookup>;
     /// <summary>Produkt (OpenSSL), '' bei Purl.</summary>
     Product: string;
@@ -501,7 +502,7 @@ begin
   Result := Name;
   if Ecosystem = cGit then
   begin
-    Result := Version;
+    Result := string.Join(' / ', Tags);
   end
   else if Ecosystem <> '' then
   begin

@@ -332,6 +332,7 @@ contains
   Atlas.Common.Sbom.CvssMetrics in 'Source\Sbom\Atlas.Common.Sbom.CvssMetrics.pas',
   Atlas.Common.Sbom.Cvss4 in 'Source\Sbom\Atlas.Common.Sbom.Cvss4.pas',
   Atlas.Common.Sbom.Cvss in 'Source\Sbom\Atlas.Common.Sbom.Cvss.pas',
+  Atlas.Common.Sbom.PackageUrl in 'Source\Sbom\Atlas.Common.Sbom.PackageUrl.pas',
   Atlas.Common.Sbom.KnownLibraries in 'Source\Sbom\Atlas.Common.Sbom.KnownLibraries.pas',
   Atlas.Common.Sbom.Osv in 'Source\Sbom\Atlas.Common.Sbom.Osv.pas',
   Atlas.Common.Sbom.Vulnerabilities in 'Source\Sbom\Atlas.Common.Sbom.Vulnerabilities.pas',

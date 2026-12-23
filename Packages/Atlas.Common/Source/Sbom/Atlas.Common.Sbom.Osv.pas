@@ -53,9 +53,6 @@ type
       static;
     /// <summary>Treffer sortieren: höchster Schweregrad zuerst, dann nach Kennung.</summary>
     class procedure Sort(var AVulns: TArray<TSbomVulnerability>); static;
-    /// <summary>Art der Package-URL (pkg:github), wenn OSV.dev sie nicht führt: Die Antwort wäre immer leer, auch bei
-    /// bekannten Schwachstellen. '' = OSV.dev kann APackage beantworten.</summary>
-    class function UnansweredType(const APackage: TSbomPackageId): string; static;
   end;
 
 implementation
@@ -73,8 +70,6 @@ const
   cEllipsis = '…';
   /// <summary>Beginn der Kennungen, die alle Quellen gemeinsam haben.</summary>
   cCvePrefix = 'CVE-';
-  /// <summary>Arten von Package-URLs ohne Ökosystem bei OSV.dev: Quelltextablagen statt Paketregister.</summary>
-  cUnansweredTypes: array[0..2] of string = ('pkg:github', 'pkg:gitlab', 'pkg:bitbucket');
 
 /// <summary>Der höhere von zwei Schweregraden; ein bekannter geht Unknown vor.</summary>
 function HigherSeverity(ALeft, ARight: TSbomSeverity): TSbomSeverity;
@@ -355,20 +350,6 @@ begin
       Inc(Result);
     end;
   end;
-end;
-
-class function TSbomOsv.UnansweredType(const APackage: TSbomPackageId): string;
-var
-  mType: string;
-begin
-  for mType in cUnansweredTypes do
-  begin
-    if StartsText(mType + '/', APackage.Purl) then
-    begin
-      Exit(mType);
-    end;
-  end;
-  Result := '';
 end;
 
 class procedure TSbomOsv.Sort(var AVulns: TArray<TSbomVulnerability>);

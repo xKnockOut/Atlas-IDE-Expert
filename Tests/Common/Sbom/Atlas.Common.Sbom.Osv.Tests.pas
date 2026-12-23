@@ -71,10 +71,6 @@ type
     /// <summary>OSV.dev führt Repositorys klein geschrieben: So geht die Adresse hinaus.</summary>
     [Test]
     procedure RepositoryIsAskedInLowerCase;
-    /// <summary>pkg:github, pkg:gitlab und pkg:bitbucket führt OSV.dev nicht; Paketregister und Git-Tags schon.
-    /// </summary>
-    [Test]
-    procedure RepositoryPurlsHaveNoAnswer;
   end;
 
 implementation
@@ -322,26 +318,6 @@ procedure TSbomOsvTests.RepositoryIsAskedInLowerCase;
 begin
   Assert.AreEqual('{"package":{"name":"https://github.com/davegamble/cjson","ecosystem":"GIT"},"version":"v1.7.17"}',
     TSbomOsv.RequestBody(TSbomLookup.Git('https://github.com/DaveGamble/cJSON', ['v1.7.17']), ''));
-end;
-
-/// <summary>Art der Package-URL APurl, die OSV.dev nicht beantwortet; '' = beantwortet.</summary>
-function UnansweredType(const APurl: string): string;
-var
-  mPackage: TSbomPackageId;
-begin
-  mPackage := Default(TSbomPackageId);
-  mPackage.Purl := APurl;
-  Result := TSbomOsv.UnansweredType(mPackage);
-end;
-
-procedure TSbomOsvTests.RepositoryPurlsHaveNoAnswer;
-begin
-  Assert.AreEqual('pkg:github', UnansweredType('pkg:github/pyscripter/synedit@2.1.6'));
-  Assert.AreEqual('pkg:gitlab', UnansweredType('PKG:GitLab/a/b@1'));
-  Assert.AreEqual('pkg:bitbucket', UnansweredType('pkg:bitbucket/a/b@1'));
-  Assert.AreEqual('', UnansweredType('pkg:npm/spring@1.2.3'));
-  Assert.AreEqual('', UnansweredType('pkg:nuget/github/x@1'));
-  Assert.AreEqual('', TSbomOsv.UnansweredType(Default(TSbomPackageId)));
 end;
 
 end.
