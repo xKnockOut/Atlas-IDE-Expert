@@ -87,6 +87,33 @@ begin
   Result := string.Join(#10#10, mParts);
 end;
 
+/// <summary>Erste Zeile von AText.</summary>
+function FirstLine(const AText: string): string;
+var
+  mEnd: Integer;
+begin
+  mEnd := AText.IndexOfAny([#13, #10]);
+  if mEnd < 0 then
+  begin
+    mEnd := Length(AText);
+  end;
+  Result := Copy(AText, 1, mEnd);
+end;
+
+/// <summary>ANew mit der ersten Zeile AShown, wenn sich beide nur in Leerraum am Rand unterscheiden: Der Benutzer tippt
+/// vielleicht gerade weiter.</summary>
+function WithTypedTitle(const ANew, AShown: string): string;
+var
+  mTitle: string;
+begin
+  Result := ANew;
+  mTitle := FirstLine(ANew);
+  if Trim(AShown) = Trim(mTitle) then
+  begin
+    Result := AShown + Copy(ANew, Length(mTitle) + 1, Length(ANew));
+  end;
+end;
+
 { TAtlasCommitSplitMessageEdit }
 
 constructor TAtlasCommitSplitMessageEdit.Create(ACaption: TLabel; AMemo: TMemo;
@@ -116,6 +143,7 @@ procedure TAtlasCommitSplitMessageEdit.SetText(const ACaption, AText: string; AG
 var
   mStart, mLength: Integer;
   mSame: Boolean;
+  mText: string;
 begin
   FCaption.Caption := ACaption;
   mSame := (AGroup = FGroup) and (AGroup >= 0);
@@ -134,9 +162,14 @@ begin
   begin
     Exit;
   end;
+  mText := TTextLines.NormalizeLineBreaks(AText, sLineBreak);
+  if mSame then
+  begin
+    mText := WithTypedTitle(mText, FirstLine(FMemo.Text));
+  end;
   FFilling := True;
   try
-    FMemo.Text := TTextLines.NormalizeLineBreaks(AText, sLineBreak);
+    FMemo.Text := mText;
     if FMemo.HandleAllocated then
     begin
       FMemo.SelStart := Min(mStart, Length(FMemo.Text));
@@ -180,8 +213,6 @@ begin
 end;
 
 procedure TAtlasCommitSplitMessageEdit.EditTitle;
-var
-  mEnd: Integer;
 begin
   if (FGroup < 0) or not TAtlasControls.CanFocusNow(FMemo) then
   begin
@@ -189,8 +220,7 @@ begin
   end;
   FMemo.SetFocus;
   FMemo.SelStart := 0;
-  mEnd := FMemo.Text.IndexOfAny([#13, #10]);
-  FMemo.SelLength := IfThen(mEnd < 0, Length(FMemo.Text), mEnd);
+  FMemo.SelLength := Length(FirstLine(FMemo.Text));
   FTitleOnly := True;
 end;
 

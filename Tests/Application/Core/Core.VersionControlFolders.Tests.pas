@@ -157,7 +157,8 @@ end;
 procedure TVcsFoldersTests.FolderPropertiesAreNoFileChange;
 begin
   Touch(['Src/A.pas']);
-  Assert.AreEqual('M:Src/A.pas', Tracked([Entry('Src', TAtlasVcsChangeKind.Modified, ''),
+  // Ersetzt ohne Vorlage: svn kennt zu A.pas keinen Stand davor.
+  Assert.AreEqual('A:Src/A.pas', Tracked([Entry('Src', TAtlasVcsChangeKind.Modified, ''),
     Entry('Src/A.pas', TAtlasVcsChangeKind.Replaced, ''), Entry('Src/B.pas', TAtlasVcsChangeKind.Untracked, ''),
     Entry('Src/C.pas', TAtlasVcsChangeKind.Conflicted, '')], []));
 end;

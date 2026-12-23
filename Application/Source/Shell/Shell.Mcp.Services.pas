@@ -581,7 +581,7 @@ begin
     TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(
     TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
-  Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess);
+  Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess, Group.Logger);
   Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;
 end;

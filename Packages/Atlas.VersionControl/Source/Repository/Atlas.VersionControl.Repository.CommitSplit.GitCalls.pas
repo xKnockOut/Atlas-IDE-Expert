@@ -3,6 +3,8 @@
 /// <remarks>
 /// - WorkingTree liest das Arbeitsverzeichnis in einem eigenen git-Ordner mit einer Kopie des Index (commondir zeigt
 ///   auf das Repository): Der Index des Benutzers bleibt unberührt, auch wenn die IDE mittendrin endet.
+///   Eine Datei, die git nicht aufnehmen kann (Ordner mit eigenem Repository ohne Commit, nicht lesbar), hält die
+///   übrigen nicht auf; LeftOut nennt sie, AddMessage den Grund.
 /// - RestoreIndex schreibt den Index unter der Sperre von git daneben und ersetzt ihn in einem Schritt.
 /// - Die Merkdatei cRunFile steht im git-Ordner, solange HEAD und Index nicht zusammenpassen müssen. Liegt sie beim
 ///   nächsten Mal noch da und passt HEAD zu ihr, brach ein Lauf ab (IsInterrupted).
@@ -32,6 +34,10 @@ type
     FRoot: string;
     FGitDir: string;
     FWrites: Boolean;
+    /// <summary>Letzte Meldung von git add, das Dateien ausließ.</summary>
+    FAddMessage: string;
+    /// <summary>Dateien, die im letzten Baum fehlen.</summary>
+    FLeftOut: TArray<string>;
     /// <summary>Ordner mit Objekten und Referenzen; bei verknüpften Arbeitsverzeichnissen nicht FGitDir.</summary>
     function CommonDir: string;
     /// <summary>Name der Referenz für AKind in diesem Arbeitsverzeichnis.</summary>
@@ -41,6 +47,12 @@ type
     procedure CopyGitDir(const AFolder: string);
     /// <summary>Voller Pfad der Datei AName im git-Ordner.</summary>
     function InGitDir(const AName: string): string;
+    /// <summary>Nimmt die Dateien AFiles (vollständige Pfade) mit der Einstellung core.safecrlf des Benutzers in den
+    /// Index des git-Ordners aus APlace auf, wenn sie Dateien ablehnen kann; EAtlasVcsSplitStopped mit der Meldung von
+    /// git, wenn eine nicht geht.</summary>
+    procedure AddStrictly(const APlace, AFiles: TArray<string>);
+    /// <summary>Pfade aus der Ausgabe AOutput (mit Nullzeichen getrennt), vollständig.</summary>
+    function FullPaths(const AOutput: TBytes): TArray<string>;
   public
     /// <summary>Aufrufe über ACommand für die Arbeitskopie ARoot mit dem git-Ordner AGitDir.</summary>
     constructor Create(ACommand: TAtlasVcsCommand; const ARoot, AGitDir: string);
@@ -55,8 +67,12 @@ type
     function Resolve(const ARevision: string): string;
     /// <summary>Läuft gerade ein Merge, ein Rebase oder ein anderer Aufruf von git?</summary>
     function IsBusy: Boolean;
-    /// <summary>Baum des Arbeitsverzeichnisses samt neuer Dateien.</summary>
-    function WorkingTree: string;
+    /// <summary>Voller Name des Branchs, auf dem HEAD steht; '' bei losgelöstem HEAD.</summary>
+    function Branch: string;
+    /// <summary>Baum des Arbeitsverzeichnisses samt neuer Dateien; setzt AddMessage und LeftOut. AStrict nennt Dateien,
+    /// die git mit den Einstellungen des Benutzers annehmen muss, sonst EAtlasVcsSplitStopped mit seiner Meldung.
+    /// </summary>
+    function WorkingTree(const AStrict: TArray<string>): string;
     /// <summary>Dateien, die im Arbeitsverzeichnis anders sind als im Baum ATree, als vollständige Pfade. False, wenn
     /// git es nicht sagen konnte.</summary>
     function ChangedSince(const ATree: string; out AFiles: TArray<string>): Boolean;
@@ -86,6 +102,11 @@ type
     /// <summary>Schreibt der Lauf gerade? Dann stammt eine Sperre, die ein beendetes git liegen lässt, von ihm und wird
     /// gelöscht.</summary>
     property Writes: Boolean read FWrites write FWrites;
+    /// <summary>Meldung von git beim letzten WorkingTree, wenn es nicht alles aufnehmen konnte, sonst ''.</summary>
+    property AddMessage: string read FAddMessage;
+    /// <summary>Dateien und Ordner, die im letzten WorkingTree fehlen oder darin alt sind; vollständige Pfade.
+    /// </summary>
+    property LeftOut: TArray<string> read FLeftOut;
   end;
 
 implementation
@@ -125,6 +146,10 @@ const
     'rebase-apply', cIndexLock);
   /// <summary>Eintrag im Reflog, wenn HEAD zurückgeht.</summary>
   cReflog = 'atlas: undo split commits';
+  /// <summary>Exit-Code von git add --ignore-errors, wenn einzelne Dateien fehlen.</summary>
+  cSomeLeftOut = 1;
+  /// <summary>Höchstens so viele Dateien je Aufruf (Länge der Befehlszeile).</summary>
+  cBatch = 50;
 
 /// <summary>Kopiert ASource nach ATarget, wenn es die Datei gibt, und legt den Ordner dafür an.</summary>
 procedure CopyIfExists(const ASource, ATarget: string);
@@ -147,19 +172,24 @@ begin
   {$ENDIF}
 end;
 
-/// <summary>AName mit Strichen statt aller Zeichen, die in einer Referenz stören könnten.</summary>
+/// <summary>AName als Teil einer Referenz: Jedes Zeichen, das darin stören könnte, und der Strich selbst stehen als
+/// Strich mit vier Hexziffern da, damit verschiedene Namen verschieden bleiben.</summary>
 function RefName(const AName: string): string;
 var
   mIndex: Integer;
+  mParts: TArray<string>;
 begin
-  Result := AName;
-  for mIndex := 1 to Length(Result) do
+  mParts := nil;
+  SetLength(mParts, Length(AName));
+  for mIndex := 1 to Length(AName) do
   begin
-    if not CharInSet(Result[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+    mParts[mIndex - 1] := AName[mIndex];
+    if not CharInSet(AName[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
     begin
-      Result[mIndex] := '-';
+      mParts[mIndex - 1] := '-' + IntToHex(Ord(AName[mIndex]), 4);
     end;
   end;
+  Result := string.Join('', mParts);
 end;
 
 /// <summary>Macht die Datei ANew zur Sperre ALock; False, wenn ein anderer Lauf von git sie hält. Unter Windows ist das
@@ -240,6 +270,18 @@ begin
   end;
 end;
 
+function TAtlasGitSplitCalls.Branch: string;
+var
+  mAnswer: TAtlasVcsRunResult;
+begin
+  Result := '';
+  mAnswer := Answer(['symbolic-ref', '-q', 'HEAD']);
+  if mAnswer.ExitCode = 0 then
+  begin
+    Result := Trim(VcsUtf8(mAnswer.Output));
+  end;
+end;
+
 function TAtlasGitSplitCalls.IsBusy: Boolean;
 var
   mMark: string;
@@ -284,17 +326,77 @@ begin
   end;
 end;
 
-function TAtlasGitSplitCalls.WorkingTree: string;
+function TAtlasGitSplitCalls.FullPaths(const AOutput: TBytes): TArray<string>;
+var
+  mPath: string;
+begin
+  Result := nil;
+  for mPath in VcsUtf8(AOutput).Split([#0]) do
+  begin
+    if mPath <> '' then
+    begin
+      Result := Result + [IncludeTrailingPathDelimiter(FRoot) + mPath.Replace('/', PathDelim)];
+    end;
+  end;
+end;
+
+procedure TAtlasGitSplitCalls.AddStrictly(const APlace, AFiles: TArray<string>);
+var
+  mPaths: TArray<string>;
+  mFile, mPath: string;
+  mFrom: Integer;
+  mSetting: TAtlasVcsRunResult;
+begin
+  // Nur mit "true" lehnt git Dateien ab; "warn" ist kein Wahrheitswert und endet mit einem Fehler.
+  mSetting := Answer(['config', '--type=bool', '--get', 'core.safecrlf']);
+  if (mSetting.ExitCode <> 0) or (Trim(VcsUtf8(mSetting.Output)) <> 'true') then
+  begin
+    Exit;
+  end;
+  mPaths := nil;
+  for mFile in AFiles do
+  begin
+    if FileExists(mFile) and VcsRelativePath(FRoot, mFile, mPath) then
+    begin
+      mPaths := mPaths + [mPath];
+    end;
+  end;
+  mFrom := 0;
+  while mFrom < Length(mPaths) do
+  begin
+    Run(TArray<string>.Create('--literal-pathspecs') + APlace + TArray<string>.Create('add', '--') +
+      Copy(mPaths, mFrom, cBatch));
+    Inc(mFrom, cBatch);
+  end;
+end;
+
+function TAtlasGitSplitCalls.WorkingTree(const AStrict: TArray<string>): string;
 var
   mFolder: string;
   mPlace: TArray<string>;
+  mAnswer: TAtlasVcsRunResult;
 begin
+  FAddMessage := '';
+  FLeftOut := nil;
   mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-' + TGUID.NewGuid.ToString.Trim(['{', '}']));
   ForceDirectories(mFolder);
   try
     CopyGitDir(mFolder);
     mPlace := ['--git-dir=' + mFolder, '--work-tree=' + FRoot];
-    Run(mPlace + ['add', '-A', '--', ':/']);
+    AddStrictly(mPlace, AStrict);
+    // Eine Datei, die nicht zum Plan gehört, darf das Aufteilen nicht verhindern: safecrlf bräche alles ab.
+    mAnswer := Answer(TArray<string>.Create('-c', 'core.safecrlf=false') + mPlace +
+      TArray<string>.Create('add', '-A', '--ignore-errors', '--', ':/'));
+    if mAnswer.ExitCode = cSomeLeftOut then
+    begin
+      FAddMessage := Trim(mAnswer.ErrorText);
+      FLeftOut := FullPaths(Run(mPlace + ['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff'])) +
+        FullPaths(Run(mPlace + ['ls-files', '--others', '--exclude-standard', '-z', '--', ':/']));
+    end
+    else
+    begin
+      EAtlasVcsSplitStopped.Check(mAnswer);
+    end;
     Result := Line(mPlace + ['write-tree']);
   finally
     TDirectory.Delete(mFolder, True);
@@ -302,19 +404,10 @@ begin
 end;
 
 function TAtlasGitSplitCalls.ChangedSince(const ATree: string; out AFiles: TArray<string>): Boolean;
-var
-  mNow, mPath: string;
 begin
   AFiles := nil;
   try
-    mNow := WorkingTree;
-    for mPath in VcsUtf8(Run(['diff-tree', '-r', '-z', '--name-only', '--no-renames', ATree, mNow])).Split([#0]) do
-    begin
-      if mPath <> '' then
-      begin
-        AFiles := AFiles + [IncludeTrailingPathDelimiter(FRoot) + mPath.Replace('/', PathDelim)];
-      end;
-    end;
+    AFiles := FullPaths(Run(['diff-tree', '-r', '-z', '--name-only', '--no-renames', ATree, WorkingTree(nil)]));
     Result := True;
   except
     on E: EAtlasVcsSplitStopped do

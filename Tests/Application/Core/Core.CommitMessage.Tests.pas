@@ -75,12 +75,22 @@ type
     /// <summary>svn copy: die Kopie ist neu, auch wenn sie ihrer Vorlage gleicht.</summary>
     [Test]
     procedure SvnCopiedUnitIsAdded;
+    /// <summary>svn delete und svn add derselben Datei: svn kennt keinen Stand davor, die Unit ist neu.</summary>
+    [Test]
+    procedure SvnReplacedUnitIsAdded;
+    /// <summary>Scheitert git show, fehlt die Unit im Vorschlag, statt als neu dazustehen.</summary>
+    [Test]
+    procedure UnreadableOldStandIsNotNew;
+    /// <summary>Vor dem ersten Commit ist alles neu, im Index und daneben.</summary>
+    [Test]
+    procedure FirstCommitListsNewUnits;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.VersionControl.Repository.Contract,
@@ -97,6 +107,39 @@ const
   cGreeting = 'unit Kasse.Gruss;'#10'interface'#10'procedure Gruss;'#10'procedure Zaehle;'#10'implementation'#10 +
     'procedure Gruss;'#10'begin'#10'  Writeln(''Schöne Grüße'');'#10'end;'#10 +
     'procedure Zaehle;'#10'begin'#10'  Writeln(1);'#10'end;'#10'end.'#10;
+
+type
+  /// <summary>git, das bei „show“ scheitert.</summary>
+  TNoShowRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  private
+    /// <summary>Echtes git.</summary>
+    FInner: IAtlasVcsRunner;
+  public
+    /// <summary>Reicht alles andere an AInner weiter.</summary>
+    constructor Create(const AInner: IAtlasVcsRunner);
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+{ TNoShowRunner }
+
+constructor TNoShowRunner.Create(const AInner: IAtlasVcsRunner);
+begin
+  inherited Create;
+  FInner := AInner;
+end;
+
+function TNoShowRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := FInner.Run(AExecutable, AArguments, AWorkingDir, ATimeoutMs);
+  if MatchStr('show', AArguments) or MatchStr('cat-file', AArguments) then
+  begin
+    Result.ExitCode := 128;
+    Result.Output := nil;
+  end;
+end;
 
 { TCoreCommitMessageTests }
 
@@ -374,6 +417,51 @@ begin
   Svn(['copy', '-q', 'Drei.pas', 'Kopie.pas']);
   Svn(['copy', '-q', 'Alt', 'Neu']);
   Assert.AreEqual('- Drei: neu TDrei'#10'- Eins: neu TEins'#10'- Zwei: neu TZwei', Suggested);
+end;
+
+procedure TCoreCommitMessageTests.SvnReplacedUnitIsAdded;
+begin
+  if not CommitSvnUnits then
+  begin
+    Exit;
+  end;
+  Svn(['delete', '-q', 'Drei.pas']);
+  WriteUnit('Drei.pas', 'TErsatz');
+  Svn(['add', '-q', 'Drei.pas']);
+  Assert.AreEqual('- Drei: neu TErsatz', Suggested);
+end;
+
+procedure TCoreCommitMessageTests.UnreadableOldStandIsNotNew;
+var
+  mAccess: TCoreVcsAccess;
+  mText: string;
+begin
+  if not CommitUnit then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.Drucken.pas', cOld.Replace('Writeln(1)', 'Writeln(2)'));
+  WriteUnit('Neu.pas', 'TNeu');
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess.Runner := TNoShowRunner.Create(mAccess.Runner);
+  mText := TCoreCommitMessage.Suggest(mAccess, TServerSettings.Default, FFolder, 'Titel');
+  Assert.AreEqual('Titel'#10#10'- Neu: neu TNeu', mText);
+end;
+
+procedure TCoreCommitMessageTests.FirstCommitListsNewUnits;
+var
+  mGit: string;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  InitGit(TShellPlatformAdapters.CreateVcsRunner(True, nil), mGit, FFolder, 'Atlas Test');
+  WriteUnit('Eins.pas', 'TEins');
+  WriteUnit('Zwei.pas', 'TZwei');
+  Git(['add', 'Eins.pas']);
+  Assert.AreEqual('- Eins: neu TEins'#10'- Zwei: neu TZwei', Suggested);
 end;
 
 initialization

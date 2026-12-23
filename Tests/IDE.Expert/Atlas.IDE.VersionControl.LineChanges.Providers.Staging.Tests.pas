@@ -68,6 +68,10 @@ type
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     function StagingMarker: string;
+    /// <inheritdoc/>
+    function StagedStamp(out AStamp: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function UnstagedPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
 /// <summary>Stand im Repository.</summary>
@@ -119,6 +123,18 @@ end;
 function TStagingVcs.StagingMarker: string;
 begin
   Result := '';
+end;
+
+function TStagingVcs.StagedStamp(out AStamp: string): TAtlasVcsOutcome;
+begin
+  AStamp := '';
+  Result := TAtlasVcsOutcome.Failed;
+end;
+
+function TStagingVcs.UnstagedPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
+begin
+  APaths := nil;
+  Result := TAtlasVcsOutcome.Failed;
 end;
 
 { TAtlasLineStagingTests }

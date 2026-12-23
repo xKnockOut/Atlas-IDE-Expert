@@ -10,6 +10,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Logging.Contract,
   Core.CommitSplit.Source,
   Lsp.Commands,
   Lsp.CommitMessage,
@@ -20,13 +21,13 @@ type
   TShellCommitCommands = class
   public
     /// <summary>Meldet die Befehle an ACommands an; ASettings liefert die Einstellungen zur Datei der Anfrage und
-    /// muss so lange bestehen wie ACommands.</summary>
-    class procedure Attach(ACommands: TLspCommands; ASettings: TShellSettings); static;
+    /// muss so lange bestehen wie ACommands. ALogger nennt Dateien, die im Vorschlag fehlen.</summary>
+    class procedure Attach(ACommands: TLspCommands; ASettings: TShellSettings; const ALogger: ILogger); static;
     /// <summary>Commit-Nachricht zur Arbeitskopie der Datei (oder des Ordners) AFileName mit der ersten Zeile
     /// ATitle. False mit dem Grund in ASuggestion ohne Arbeitskopie oder wenn git bzw. svn fehlt oder scheitert.
-    /// </summary>
+    /// ALogger nennt Dateien, die sich nicht lesen ließen.</summary>
     class function Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
-      out ASuggestion: TLspCommitSuggestion): Boolean; static;
+      out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger = nil): Boolean; static;
     /// <summary>Änderungen der Arbeitskopie zu AFileName für die Aufteilung in Commits (#2589). False mit dem Grund
     /// in AError ohne Arbeitskopie, bei Konflikten oder wenn git bzw. svn fehlt oder scheitert.</summary>
     class function LoadSplit(const ASettings: TServerSettings; const AFileName: string;
@@ -57,12 +58,15 @@ end;
 
 /// <summary>Vorschlag mit den Einstellungen aus ASettings. Eigene Funktion: Fängt eine anonyme Methode in Attach eine
 /// andere derselben Routine ein, hält sich der gemeinsame Rahmen fest und wird nie frei.</summary>
-function SourceOf(ASettings: TShellSettings): TLspCommitMessageSource;
+function SourceOf(ASettings: TShellSettings; const ALogger: ILogger): TLspCommitMessageSource;
+var
+  mLogger: ILogger;
 begin
+  mLogger := ALogger;
   Result :=
     function(const AFileName, ATitle: string; out ASuggestion: TLspCommitSuggestion): Boolean
     begin
-      Result := TShellCommitCommands.Suggest(ASettings.SettingsFor(AFileName), AFileName, ATitle, ASuggestion);
+      Result := TShellCommitCommands.Suggest(ASettings.SettingsFor(AFileName), AFileName, ATitle, ASuggestion, mLogger);
     end;
 end;
 
@@ -91,14 +95,15 @@ end;
 
 { TShellCommitCommands }
 
-class procedure TShellCommitCommands.Attach(ACommands: TLspCommands; ASettings: TShellSettings);
+class procedure TShellCommitCommands.Attach(ACommands: TLspCommands; ASettings: TShellSettings;
+  const ALogger: ILogger);
 var
   mSource: TLspCommitMessageSource;
   mSplit: ICommitSplitProtocol;
 begin
   mSplit := TCommitSplitProtocol.Create(SplitLoadOf(ASettings));
   AttachSplit(ACommands, mSplit);
-  mSource := SourceOf(ASettings);
+  mSource := SourceOf(ASettings, ALogger);
   ACommands.RegisterConcurrent(TLspCommitMessage.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -107,12 +112,12 @@ begin
 end;
 
 class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
-  out ASuggestion: TLspCommitSuggestion): Boolean;
+  out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger): Boolean;
 begin
   ASuggestion := Default(TLspCommitSuggestion);
   try
     ASuggestion.Text := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName),
-      ATitle, ASuggestion.Files);
+      ATitle, ASuggestion.Files, ALogger);
     Result := True;
   except
     on E: EVcsChanges do
@@ -135,7 +140,9 @@ begin
   AState := Default(TCommitSplitState);
   AError := '';
   try
-    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName));
+    // Vor dem Abbruch der Anfrage aufhören: Danach käme beim Plugin kein Grund mehr an.
+    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName),
+      ASettings.RequestTimeoutMs div 5 * 4);
     Result := True;
   except
     on E: EVcsChanges do

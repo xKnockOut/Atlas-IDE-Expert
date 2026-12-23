@@ -21,6 +21,8 @@ type
     FProtocol: ICommitSplitProtocol;
     /// <summary>Antwort auf {"uri": …, AExtra}; der Aufrufer gibt sie frei.</summary>
     function Ask(const AExtra: string): TJSONObject;
+    /// <summary>Symbol des einzigen Blocks, wenn Kasse.pas von AOld nach ANew geändert ist.</summary>
+    function SymbolOf(const AOld, ANew: string): string;
   public
     [Setup]
     procedure Setup;
@@ -39,15 +41,39 @@ type
     procedure LongBlockIsCut;
     [Test]
     procedure ErrorNamesReason;
+    /// <summary>„check“ liest neu; ohne Änderung bleibt die Aufteilung.</summary>
+    [Test]
+    procedure CheckedSplitIsLoadedAgain;
+    /// <summary>Bleibt das Plugin nach „check“ bei seiner Aufteilung, rechnet der Server mit dem alten Stand weiter.
+    /// </summary>
+    [Test]
+    procedure KeptSplitIsStillKnown;
+    /// <summary>Eine neue Methode gibt dem Block ihren Namen, nicht die Methode davor.</summary>
+    [Test]
+    procedure NewMethodNamesItsBlock;
+    /// <summary>Ein Block in einer lokalen Routine nennt sie, nicht die Methode darum.</summary>
+    [Test]
+    procedure LocalRoutineNamesItsBlock;
+    /// <summary>Was der Server schreibt, liest das Plugin: Dateien, Blöcke und Kennungen kommen im Plan an.</summary>
+    [Test]
+    procedure PluginReadsAnswer;
+    /// <summary>Große Dateien mit vielen Blöcken bleiben schnell; die Routinen werden einmal gesammelt.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyConstantsStayFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
+  Atlas.IDE.VersionControl.CommitSplit.Contract,
+  Atlas.IDE.VersionControl.CommitSplit.Providers.Plan,
   Core.BreakingChange.Blocks,
   Core.CommitSplit;
 
@@ -219,6 +245,172 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+procedure TCommitSplitProtocolTests.CheckedSplitIsLoadedAgain;
+const
+  cChecked = ', "stamp": "s1", "check": true, "groups": [{"kind": "change", "title": "Frist", "blocks": [0, 1]}]';
+var
+  mAnswer: TJSONObject;
+begin
+  Ask('').Free;
+  mAnswer := Ask(cChecked);
+  try
+    Assert.AreEqual(2, FLoads);
+    Assert.IsFalse(TJsonRead.Flag(mAnswer, 'stale'));
+    Assert.IsNull(TJsonRead.Items(mAnswer, 'files'));
+  finally
+    mAnswer.Free;
+  end;
+  FState := StateOf('s2');
+  mAnswer := Ask(cChecked);
+  try
+    Assert.AreEqual(3, FLoads);
+    Assert.IsTrue(TJsonRead.Flag(mAnswer, 'stale'));
+    Assert.AreEqual('s2', TJsonRead.Text(mAnswer, 'stamp'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TCommitSplitProtocolTests.KeptSplitIsStillKnown;
+const
+  cGroups = ', "stamp": "s1", "groups": [{"kind": "change", "title": "Frist", "blocks": [0, 1]}]';
+var
+  mAnswer: TJSONObject;
+begin
+  Ask('').Free;
+  FState := StateOf('s2');
+  Ask(cGroups + ', "check": true').Free;
+  FState := StateOf('s3');
+  Ask(cGroups + ', "check": true').Free;
+  Assert.AreEqual(3, FLoads);
+  mAnswer := Ask(cGroups);
+  try
+    Assert.AreEqual(3, FLoads);
+    Assert.IsFalse(TJsonRead.Flag(mAnswer, 'stale'));
+    Assert.AreEqual('s1', TJsonRead.Text(mAnswer, 'stamp'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+function TCommitSplitProtocolTests.SymbolOf(const AOld, ANew: string): string;
+var
+  mAnswer: TJSONObject;
+begin
+  FState.Input.Files[0].OldLines := AOld.Split([#10]);
+  FState.Input.Files[0].NewLines := ANew.Split([#10]);
+  FState.Input := TCommitSplitInput.Create(FState.Input.Files, 0);
+  mAnswer := Ask('');
+  try
+    Assert.AreEqual(1, Integer(TJsonRead.Items(mAnswer, 'blocks').Count));
+    Result := TJsonRead.Text(TJsonRead.Objects(mAnswer, 'blocks')[0], 'symbol');
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TCommitSplitProtocolTests.NewMethodNamesItsBlock;
+const
+  cAlt = 'unit Kasse;'#10'implementation'#10'procedure TKasse.Alt;'#10'begin'#10'end;'#10#10;
+  cZwei = 'procedure TKasse.Zwei;'#10'begin'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('TKasse.Neu', SymbolOf(cAlt + cZwei, cAlt + 'procedure TKasse.Neu;'#10'begin'#10'  Tu;'#10 +
+    'end;'#10#10 + cZwei));
+  // Beim Entfernen gibt es im neuen Stand keine Zeile, die ihn nennen könnte.
+  Assert.AreEqual('', SymbolOf(cAlt + 'procedure TKasse.Neu;'#10'begin'#10'end;'#10#10 + cZwei, cAlt + cZwei));
+end;
+
+procedure TCommitSplitProtocolTests.LocalRoutineNamesItsBlock;
+const
+  cText = 'unit Kasse;'#10'implementation'#10'procedure Aussen;'#10'  procedure Innen;'#10'  begin'#10'    A(1);'#10 +
+    '  end;'#10'begin'#10'  B(1);'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('Innen', SymbolOf(cText, cText.Replace('A(1)', 'A(2)')));
+  Assert.AreEqual('Aussen', SymbolOf(cText, cText.Replace('B(1)', 'B(2)')));
+  Assert.AreEqual('', SymbolOf(cText, cText.Replace('unit Kasse', 'unit Kassen')));
+end;
+
+procedure TCommitSplitProtocolTests.PluginReadsAnswer;
+var
+  mFiles: TArray<TBreakingChangeFile>;
+  mPlan: IAtlasCommitSplitPlan;
+  mData: TAtlasCommitSplitData;
+  mResult: TAtlasVcsSplitPlan;
+  mAnswer: TJSONObject;
+  mBlock: Integer;
+begin
+  mFiles := nil;
+  SetLength(mFiles, 4);
+  mFiles[0] := FState.Input.Files[0];
+  mFiles[1] := FState.Input.Files[0];
+  mFiles[1].Path := 'src/Neu.pas';
+  mFiles[1].OldPath := 'src/Alt.pas';
+  mFiles[2] := FState.Input.Files[0];
+  mFiles[2].Path := 'src/Zwei.pas';
+  mFiles[3].Path := 'src/Bild.png';
+  FState.Input := TCommitSplitInput.Create(mFiles, 1);
+  FState.Input.Stamps := TArray<string>.Create('', 'k1', 'k2', 'k3');
+  FState.StagedStamp := 'index';
+  mPlan := TAtlasCommitSplitPlan.Create;
+  mAnswer := Ask('');
+  try
+    mData := mPlan.Read(mAnswer.ToJSON);
+  finally
+    mAnswer.Free;
+  end;
+  Assert.IsTrue(mData.Status = TAtlasCommitSplitStatus.Ready);
+  Assert.AreEqual(4, Integer(Length(mData.Files)));
+  Assert.IsTrue(mData.Files[0].Staged);
+  Assert.IsFalse(mData.Files[1].Staged);
+  Assert.IsTrue(mData.Files[3].Whole);
+  Assert.IsFalse(mData.Files[2].Whole);
+  Assert.AreEqual('src/Kasse.pas', mData.Files[0].Path);
+  Assert.AreEqual(Integer(Length(FState.Input.Blocks)), Integer(Length(mData.Blocks)));
+  for mBlock := 0 to High(mData.Blocks) do
+  begin
+    Assert.AreEqual(FState.Input.Blocks[mBlock].FileIndex, mData.Blocks[mBlock].FileIndex);
+    Assert.AreEqual(FState.Input.Blocks[mBlock].OldStart, mData.Blocks[mBlock].OldStart);
+    Assert.AreEqual(FState.Input.Blocks[mBlock].OldCount, mData.Blocks[mBlock].OldCount);
+    Assert.AreEqual(FState.Input.Blocks[mBlock].NewStart, mData.Blocks[mBlock].NewStart);
+    Assert.AreEqual(FState.Input.Blocks[mBlock].NewCount, mData.Blocks[mBlock].NewCount);
+  end;
+  mResult := mPlan.ToPlan(mData);
+  Assert.IsTrue(mResult.StagedFirst);
+  Assert.AreEqual('index', mResult.StagedStamp);
+  Assert.AreEqual(3, Integer(Length(mResult.Files)));
+  Assert.AreEqual('src/Neu.pas', mResult.Files[0].Path);
+  Assert.AreEqual('src/Alt.pas', mResult.Files[0].OldPath);
+  Assert.AreEqual('k1', mResult.Files[0].Stamp);
+  Assert.AreEqual(2, Integer(Length(mResult.Files[0].Blocks)));
+end;
+
+procedure TCommitSplitProtocolTests.ManyConstantsStayFast;
+const
+  cLines = 20000;
+var
+  mLines: TArray<string>;
+  mLine: Integer;
+  mWatch: TStopwatch;
+begin
+  mLines := nil;
+  SetLength(mLines, cLines + 5);
+  mLines[0] := 'unit Kasse;';
+  mLines[1] := 'interface';
+  mLines[2] := 'const';
+  for mLine := 1 to cLines do
+  begin
+    mLines[mLine + 2] := '  cWert' + mLine.ToString + ' = ' + mLine.ToString + ';';
+  end;
+  mLines[cLines + 3] := 'implementation';
+  mLines[cLines + 4] := 'end.';
+  FState.Input.Files[0].OldLines := nil;
+  FState.Input.Files[0].NewLines := mLines;
+  FState.Input := TCommitSplitInput.Create(FState.Input.Files, 0);
+  mWatch := TStopwatch.StartNew;
+  Ask('').Free;
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 4000, mWatch.ElapsedMilliseconds.ToString);
 end;
 
 initialization

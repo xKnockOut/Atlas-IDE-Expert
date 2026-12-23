@@ -67,9 +67,10 @@ type
     /// <summary>Meldung zur Aufteilung: Commit, der sich allein nicht bauen ließe, sonst der Hinweis zu SVN bzw. dass
     /// der Vorschlag neu ist.</summary>
     class function DataNote(const AData: TAtlasCommitSplitData): TAtlasSplitNote; static;
-    /// <summary>Meldung nach dem Anlegen; ASkipped sind Dateien, die unter SVN außen vor blieben.</summary>
+    /// <summary>Meldung nach dem Anlegen von ACount Teilen; unter SVN mit den Dateien aus AResult, die außen vor
+    /// blieben. Eine Warnung, wenn nichts entstand oder Dateien nur mit ihrem Ordner übertragbar sind.</summary>
     class function CreatedNote(AKind: TAtlasVcsKind; ACount: Integer;
-      const ASkipped: TArray<string>): TAtlasSplitNote; static;
+      const AResult: TAtlasVcsSplitResult): TAtlasSplitNote; static;
     /// <summary>Meldung, warum nichts angelegt wurde und was seitdem anders ist.</summary>
     class function ApplyNote(AKind: TAtlasVcsKind; const AResult: TAtlasVcsSplitResult): TAtlasSplitNote; static;
     /// <summary>Meldung nach „Rückgängig“: was seitdem anders ist oder warum es nicht ging.</summary>
@@ -227,25 +228,34 @@ begin
   end;
 end;
 
-/// <summary>AText, dahinter die seitdem geänderten Dateien aus AResult und wo der Stand davor liegt.</summary>
-function WithChanges(const AText: string; const AResult: TAtlasVcsSplitResult): string;
+/// <summary>AText, dahinter der Text AId mit den Namen der Dateien APaths; ohne Dateien nur AText.</summary>
+function WithFiles(const AText: string; AId: TAtlasCommitSplitTextId; const APaths: TArray<string>): string;
 var
   mNames: TArray<string>;
   mIndex: Integer;
 begin
   Result := AText;
-  mNames := Copy(AResult.ChangedFiles);
+  if APaths = nil then
+  begin
+    Exit;
+  end;
+  mNames := Copy(APaths);
   for mIndex := 0 to High(mNames) do
   begin
-    mNames[mIndex] := ExtractFileName(mNames[mIndex]);
+    mNames[mIndex] := ExtractFileName(ExcludeTrailingPathDelimiter(mNames[mIndex]));
   end;
-  if mNames <> nil then
-  begin
-    Result := Result + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.FilesChanged, [Enumerated(mNames)]);
-  end;
+  Result := Trim(AText + ' ' + TAtlasCommitSplitTexts.Fmt(AId, [Enumerated(mNames)]));
+end;
+
+/// <summary>AText, dahinter die seitdem geänderten Dateien aus AResult, wo der Stand davor liegt und was dort fehlt.
+/// </summary>
+function WithChanges(const AText: string; const AResult: TAtlasVcsSplitResult): string;
+begin
+  Result := WithFiles(AText, TAtlasCommitSplitTextId.FilesChanged, AResult.ChangedFiles);
   if AResult.Backup <> '' then
   begin
-    Result := Result + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.BackupIn, [AResult.Backup]);
+    Result := WithFiles(Result + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.BackupIn, [AResult.Backup]),
+      TAtlasCommitSplitTextId.NotInBackup, AResult.NotInBackup);
   end;
 end;
 
@@ -626,7 +636,7 @@ begin
 end;
 
 class function TAtlasCommitSplitCells.CreatedNote(AKind: TAtlasVcsKind; ACount: Integer;
-  const ASkipped: TArray<string>): TAtlasSplitNote;
+  const AResult: TAtlasVcsSplitResult): TAtlasSplitNote;
 var
   mId: TAtlasCommitSplitTextId;
 begin
@@ -636,19 +646,20 @@ begin
     mId := TAtlasCommitSplitTextId.CreatedLists;
   end;
   Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Info, '');
-  if ACount > 0 then
-  begin
-    Result.Text := TAtlasCommitSplitTexts.Fmt(mId, [PartCount(AKind, ACount)]);
-  end
-  else
+  if (ACount = 0) or (AResult.NeedFolder <> nil) then
   begin
     Result.Level := TAtlasSplitNoteLevel.Warning;
   end;
-  if ASkipped <> nil then
+  if ACount > 0 then
+  begin
+    Result.Text := TAtlasCommitSplitTexts.Fmt(mId, [PartCount(AKind, ACount)]);
+  end;
+  if AResult.Skipped <> nil then
   begin
     Result.Text := Trim(Result.Text + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.LeftOut,
-      [FileCount(Length(ASkipped))]));
+      [FileCount(Length(AResult.Skipped))]));
   end;
+  Result.Text := WithFiles(Result.Text, TAtlasCommitSplitTextId.NeedFolder, AResult.NeedFolder);
 end;
 
 class function TAtlasCommitSplitCells.ApplyNote(AKind: TAtlasVcsKind;
@@ -681,6 +692,8 @@ begin
     TAtlasVcsSplitProblem.NotRestored:
       Result.Text := WithChanges(TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemNotRestored,
         [mPart, mDetails]), AResult);
+    TAtlasVcsSplitProblem.HeadMoved:
+      Result.Text := WithChanges(TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.ProblemHeadMoved), AResult);
   else
     Result.Text := WithRestored(TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.ProblemRejected,
       [mPart, mDetails]), AResult);

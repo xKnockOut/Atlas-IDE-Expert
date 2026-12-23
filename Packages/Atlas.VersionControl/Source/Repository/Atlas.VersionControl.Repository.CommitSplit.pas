@@ -36,6 +36,12 @@ type
     class function FirstCommit(const AFile: TAtlasVcsSplitFile): Integer; static;
     /// <summary>Kennung des Inhalts ABytes einer Datei auf der Platte: Server und Plugin rechnen sie gleich.</summary>
     class function Stamp(const ABytes: TBytes): string; static;
+    /// <summary>Wie Stamp für die Datei AFileName auf der Platte, stückweise gelesen: Große Dateien stehen nie ganz im
+    /// Speicher. EStreamError, wenn sie sich nicht lesen lässt.</summary>
+    class function StampOfFile(const AFileName: string): string; static;
+    /// <summary>Argumente für git, deren Ausgabe den ausgewählten Teil beschreibt; Stamp davon ist seine Kennung. Liest
+    /// nur: git write-tree schriebe den Index neu und sperrte ihn dafür.</summary>
+    class function StagedArguments: TArray<string>; static;
   end;
 
   /// <summary>Bricht das Verteilen oder Zurücknehmen ab; verlässt die Umsetzungen nie.</summary>
@@ -65,13 +71,14 @@ type
     function Current: Integer; virtual; abstract;
     /// <summary>Nimmt den Lauf nach dem Fehler AError zurück und beschreibt ihn in AResult. Ein Abbruch (Entladen der
     /// IDE) hält das nicht auf. Scheitert es, ist das Problem NotRestored und das Ergebnis Ok, auch nach einem
-    /// Zeitlimit: Sonst erführe niemand davon.</summary>
+    /// Zeitlimit: Sonst erführe niemand davon. Dasselbe gilt für HeadMoved, das Rollback selbst setzt.</summary>
     function Undo(AError: Exception; var AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
   end;
 
 implementation
 
 uses
+  System.Classes,
   System.Hash,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Tools;
@@ -79,6 +86,8 @@ uses
 const
   cLf = 10;
   cCr = 13;
+  /// <summary>So viele Bytes liest StampOfFile auf einmal.</summary>
+  cChunk = 1024 * 1024;
 
 type
   /// <summary>Hängt Zeilen aneinander.</summary>
@@ -311,6 +320,36 @@ begin
   Result := mHash.HashAsString;
 end;
 
+class function TAtlasVcsSplitContent.StampOfFile(const AFileName: string): string;
+var
+  mHash: THashSHA2;
+  mStream: TFileStream;
+  mBuffer: TBytes;
+  mCount: Integer;
+begin
+  mHash := THashSHA2.Create;
+  mBuffer := nil;
+  SetLength(mBuffer, cChunk);
+  mStream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  try
+    repeat
+      mCount := mStream.Read(mBuffer[0], cChunk);
+      if mCount > 0 then
+      begin
+        mHash.Update(mBuffer, mCount);
+      end;
+    until mCount <= 0;
+  finally
+    mStream.Free;
+  end;
+  Result := mHash.HashAsString;
+end;
+
+class function TAtlasVcsSplitContent.StagedArguments: TArray<string>;
+begin
+  Result := ['diff-index', '--cached', '--raw', '-z', '--no-renames', '--no-abbrev', 'HEAD', '--'];
+end;
+
 { EAtlasVcsSplitStopped }
 
 constructor EAtlasVcsSplitStopped.CreateFor(AProblem: TAtlasVcsSplitProblem; const ADetails: string);
@@ -363,6 +402,11 @@ begin
     end;
   finally
     TAtlasVcsCancellation.Unblock;
+  end;
+  if AResult.Problem = TAtlasVcsSplitProblem.HeadMoved then
+  begin
+    // Auch nach einem Zeitlimit: Der Benutzer muss wissen, dass nichts zurückgenommen ist.
+    Result := TAtlasVcsOutcome.Ok;
   end;
 end;
 

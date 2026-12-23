@@ -102,6 +102,8 @@ type
       MenuSkip: TMenuItem;
       /// <summary>Ziele von „Verschieben nach“; wird bei jedem Öffnen neu gefüllt.</summary>
       Targets: TPopupMenu;
+      /// <summary>Kennung der Stände, für die Targets gefüllt ist.</summary>
+      TargetStamp: string;
     end;
 
     /// <summary>Ereignisse der Steuerelemente; gehört dem Frame.</summary>
@@ -121,9 +123,12 @@ type
       procedure MoveClick(Sender: TObject);
       /// <summary>„Verschieben nach“ im Menü bzw. Strg+M: Ziele unter der Zeile.</summary>
       procedure MoveKey(Sender: TObject);
-      /// <summary>Ziel gewählt; Tag des Eintrags ist die Gruppe.</summary>
+      /// <summary>Gilt der Eintrag Sender noch? Ein Ziel von „Verschieben nach“ nicht mehr, wenn seit dem Öffnen eine
+      /// andere Aufteilung kam: Auswahl und Nummern der Gruppen sind dann andere.</summary>
+      function IsCurrent(Sender: TObject): Boolean;
+      /// <summary>Ziel gewählt oder „Nicht aufnehmen“ im Kontextmenü; Tag des Eintrags ist die Gruppe.</summary>
       procedure TargetClick(Sender: TObject);
-      /// <summary>„Neue Gruppe“.</summary>
+      /// <summary>„Neue Gruppe“ als Knopf und als Ziel.</summary>
       procedure GroupClick(Sender: TObject);
       /// <summary>„Im Editor öffnen“.</summary>
       procedure OpenClick(Sender: TObject);
@@ -397,6 +402,7 @@ var
   mCaption: string;
 begin
   AFrame.FParts.Targets.Items.Clear;
+  AFrame.FParts.TargetStamp := AFrame.FView.Data.Stamp;
   for mGroup := 0 to High(AFrame.FView.Data.Groups) do
   begin
     if not IsStaged(AFrame, mGroup) then
@@ -657,9 +663,18 @@ begin
   FFrame.FParts.Rows.PopupAtCurrent(FFrame.FParts.Targets);
 end;
 
+function TAtlasCommitSplitFrame.TEvents.IsCurrent(Sender: TObject): Boolean;
+begin
+  Result := not (Sender is TMenuItem) or (TMenuItem(Sender).GetParentMenu <> FFrame.FParts.Targets) or
+    (FFrame.FParts.TargetStamp = FFrame.FView.Data.Stamp);
+end;
+
 procedure TAtlasCommitSplitFrame.TEvents.TargetClick(Sender: TObject);
 begin
-  MoveTo(FFrame, (Sender as TMenuItem).Tag);
+  if IsCurrent(Sender) then
+  begin
+    MoveTo(FFrame, (Sender as TMenuItem).Tag);
+  end;
 end;
 
 procedure TAtlasCommitSplitFrame.TEvents.GroupClick(Sender: TObject);
@@ -667,7 +682,7 @@ var
   mBlocks: TArray<Integer>;
 begin
   mBlocks := MovableBlocks(FFrame);
-  if CanEdit(FFrame) and (mBlocks <> nil) and Assigned(FFrame.FHandlers.Group) then
+  if IsCurrent(Sender) and CanEdit(FFrame) and (mBlocks <> nil) and Assigned(FFrame.FHandlers.Group) then
   begin
     FFrame.FHandlers.Group(mBlocks);
   end;

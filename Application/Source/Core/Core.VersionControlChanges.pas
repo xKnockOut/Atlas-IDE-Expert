@@ -140,6 +140,8 @@ type
     FGit: string;
     /// <summary>Führt git mit AArguments aus; Ausgabezeilen.</summary>
     function Git(const AArguments: TArray<string>): TArray<string>;
+    /// <summary>Wie oben ohne Ausnahme bei einem Exit-Code ungleich 0; er steht in AExitCode.</summary>
+    function TryGit(const AArguments: TArray<string>; out AExitCode: Integer): TArray<string>;
   public const
     /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
     cEmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
@@ -155,6 +157,9 @@ type
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
     function BaseIsHead: Boolean; override;
+    /// <summary>Gibt es im Repository schon einen Commit, mit dem sich vergleichen lässt? Vor dem ersten hat HEAD
+    /// kein Ziel.</summary>
+    function HasCommit: Boolean;
   end;
 
   TSvnChanges = class(TVcsChanges)
@@ -519,6 +524,27 @@ begin
   begin
     Result := Trim(mOutput[0]);
   end;
+end;
+
+function TGitChanges.HasCommit: Boolean;
+var
+  mExitCode: Integer;
+begin
+  TryGit(['rev-parse', '--verify', '--quiet', 'HEAD'], mExitCode);
+  // Andere Fehler als „gibt es nicht“ soll der folgende Aufruf melden.
+  Result := mExitCode <> 1;
+end;
+
+function TGitChanges.TryGit(const AArguments: TArray<string>; out AExitCode: Integer): TArray<string>;
+var
+  mGit: string;
+begin
+  mGit := FGit;
+  if mGit = '' then
+  begin
+    mGit := 'git';
+  end;
+  Result := Run(mGit, AArguments, False, AExitCode);
 end;
 
 function TGitChanges.Git(const AArguments: TArray<string>): TArray<string>;

@@ -16,6 +16,8 @@ type
   private
     function MapUnit(const AOld, ANew: string): TCommitUnit;
     function Describe(const AUnit: TCommitUnit): string;
+    /// <summary>Prüft, dass sich von AOld nach cOld nichts geändert hat.</summary>
+    procedure CheckNothing(const AOld: string);
   public
     [Test]
     procedure NewMethodIsAddedOnce;
@@ -51,6 +53,30 @@ type
     /// <summary>Gelöschte Unit ohne Symbole, gelöschtes Formular und gelöschte Include-Datei.</summary>
     [Test]
     procedure RemovedFilesWithoutPascalSymbols;
+    /// <summary>Eine lokale Routine steht für die Methode, in der sie liegt.</summary>
+    [Test]
+    procedure ChangedLocalRoutineNamesItsMethod;
+    /// <summary>Eine neue Methode mit lokaler Routine ist neu, nicht auch geändert.</summary>
+    [Test]
+    procedure NewMethodWithLocalRoutineIsOnlyAdded;
+    /// <summary>Eine auskommentierte Anweisung ändert ihre Methode.</summary>
+    [Test]
+    procedure CommentedOutLineCounts;
+    /// <summary>Eine durch einen Kommentar ersetzte Anweisung ändert ihre Methode.</summary>
+    [Test]
+    procedure CodeReplacedByCommentCounts;
+    /// <summary>Eine entfernte Leerzeile zählt nicht.</summary>
+    [Test]
+    procedure RemovedBlankLineCountsNothing;
+    /// <summary>Eine entfernte Kommentarzeile zählt nicht.</summary>
+    [Test]
+    procedure RemovedCommentLineCountsNothing;
+    /// <summary>Auch zwischen zwei Routinen zählt eine entfernte Leerzeile nicht.</summary>
+    [Test]
+    procedure RemovedBlankLineBetweenRoutinesCountsNothing;
+    /// <summary>Neue Dateien ohne Symbole gelten als Ganzes und als neu.</summary>
+    [Test]
+    procedure NewFileWithoutSymbolsIsWholeUnit;
   end;
 
 implementation
@@ -80,6 +106,16 @@ const
     '  Writeln(2);'#10 +
     'end;'#10;
   cOld = cHead + cDrucke + cAlt + 'end.'#10;
+  /// <summary>Alt mit einer lokalen Routine.</summary>
+  cLocal =
+    'procedure TBelegDrucker.Alt;'#10 +
+    '  procedure Zeile;'#10 +
+    '  begin'#10 +
+    '    Writeln(3);'#10 +
+    '  end;'#10 +
+    'begin'#10 +
+    '  Zeile;'#10 +
+    'end;'#10;
 
 { TCommitSymbolsTests }
 
@@ -108,6 +144,15 @@ begin
     Result := Result + ' ';
   end;
   Result := Trim(Result);
+end;
+
+procedure TCommitSymbolsTests.CheckNothing(const AOld: string);
+var
+  mUnit: TCommitUnit;
+begin
+  mUnit := MapUnit(AOld, cOld);
+  Assert.AreEqual('', Describe(mUnit));
+  Assert.IsFalse(mUnit.WholeUnit);
 end;
 
 procedure TCommitSymbolsTests.NewMethodIsAddedOnce;
@@ -256,6 +301,61 @@ begin
   Assert.IsTrue(mUnit.Form and mUnit.Removed, 'Formular');
   Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Removed('C:\Kasse\Defs.inc', '{$DEFINE X}'), mUnit));
   Assert.IsTrue(mUnit.WholeUnit and mUnit.Removed, 'Include-Datei');
+end;
+
+procedure TCommitSymbolsTests.ChangedLocalRoutineNamesItsMethod;
+var
+  mOld: string;
+begin
+  mOld := cHead + cDrucke + cLocal + 'end.'#10;
+  Assert.AreEqual('*TBelegDrucker.Alt', Describe(MapUnit(mOld, mOld.Replace('(3)', '(4)'))));
+end;
+
+procedure TCommitSymbolsTests.NewMethodWithLocalRoutineIsOnlyAdded;
+var
+  mUnit: TCommitUnit;
+begin
+  mUnit := MapUnit(cHead.Replace('    procedure Alt;'#10, '') + cDrucke + 'end.'#10,
+    cHead + cDrucke + cLocal + 'end.'#10);
+  Assert.AreEqual('+TBelegDrucker.Alt', Describe(mUnit));
+  Assert.IsFalse(mUnit.WholeUnit);
+end;
+
+procedure TCommitSymbolsTests.CommentedOutLineCounts;
+begin
+  Assert.AreEqual('*TBelegDrucker.Drucke', Describe(MapUnit(cOld, cOld.Replace('Writeln(1);', '// Writeln(1);'))));
+end;
+
+procedure TCommitSymbolsTests.CodeReplacedByCommentCounts;
+begin
+  Assert.AreEqual('*TBelegDrucker.Drucke', Describe(MapUnit(cOld.Replace('  Writeln(1);'#10,
+    '  Vorher;'#10'  Writeln(1);'#10), cOld.Replace('  Writeln(1);', '  // offen'))));
+end;
+
+procedure TCommitSymbolsTests.RemovedBlankLineCountsNothing;
+begin
+  CheckNothing(cOld.Replace('  Writeln(1);'#10, '  Writeln(1);'#10#10));
+end;
+
+procedure TCommitSymbolsTests.RemovedCommentLineCountsNothing;
+begin
+  CheckNothing(cOld.Replace('  Writeln(1);'#10, '  Writeln(1);'#10'  // Kopie'#10));
+end;
+
+procedure TCommitSymbolsTests.RemovedBlankLineBetweenRoutinesCountsNothing;
+begin
+  CheckNothing(cOld.Replace(cAlt, #10#10 + cAlt).Replace(#10#10#10, #10#10));
+end;
+
+procedure TCommitSymbolsTests.NewFileWithoutSymbolsIsWholeUnit;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Added('C:\Kasse\Kasse.dpk', 'package Kasse;'#10'end.'), mUnit));
+  Assert.IsTrue(mUnit.WholeUnit);
+  Assert.IsTrue(mUnit.Added);
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Added('C:\Kasse\Kasse.Drucken.pas', cOld), mUnit));
+  Assert.IsFalse(mUnit.WholeUnit);
 end;
 
 initialization

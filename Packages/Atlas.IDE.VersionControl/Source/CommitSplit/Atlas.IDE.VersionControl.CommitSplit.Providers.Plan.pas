@@ -17,7 +17,7 @@ type
     /// <summary>Vorschlag aus dem Objekt AAnswer; Status Failed, wenn ein Index ins Leere zeigt.</summary>
     function Parsed(AAnswer: TJSONObject): TAtlasCommitSplitData;
     /// <inheritdoc/>
-    function Arguments(const AUri: string; const AData: TAtlasCommitSplitData): string;
+    function Arguments(const AUri: string; const AData: TAtlasCommitSplitData; ACheck: Boolean): string;
     /// <inheritdoc/>
     function Read(const AJson: string): TAtlasCommitSplitData;
     /// <inheritdoc/>
@@ -289,6 +289,20 @@ begin
   ARest := AText.Substring(mAt);
 end;
 
+/// <summary>Nachricht AMessage des Servers; ist die erste Zeile von AShown leer, mit leerer erster Zeile: Der Benutzer
+/// hat den Titel gelöscht und schreibt gerade einen neuen.</summary>
+function WithTitleOf(const AShown, AMessage: string): string;
+var
+  mRest: string;
+begin
+  Result := AMessage;
+  if Trim(SplitFirstLine(AShown, mRest)) = '' then
+  begin
+    SplitFirstLine(AMessage, mRest);
+    Result := mRest;
+  end;
+end;
+
 /// <summary>Gruppe als Teil der Anfrage.</summary>
 function GroupJson(const AKind, ATitle, AReason: string; const ABlocks: TArray<Integer>): TJSONObject;
 var
@@ -309,7 +323,8 @@ end;
 
 { TAtlasCommitSplitPlan }
 
-function TAtlasCommitSplitPlan.Arguments(const AUri: string; const AData: TAtlasCommitSplitData): string;
+function TAtlasCommitSplitPlan.Arguments(const AUri: string; const AData: TAtlasCommitSplitData;
+  ACheck: Boolean): string;
 var
   mObject: TJSONObject;
   mGroups: TJSONArray;
@@ -320,6 +335,7 @@ begin
   if AData.Stamp <> '' then
   begin
     mObject.AddPair('stamp', AData.Stamp);
+    TJsonBuild.AddFlag(mObject, 'check', ACheck);
     mGroups := TJSONArray.Create;
     mObject.AddPair('groups', mGroups);
     for mGroup in AData.Groups do
@@ -352,6 +368,7 @@ begin
   end;
   Result.Root := TJsonRead.Text(AAnswer, 'root');
   Result.Stamp := TJsonRead.Text(AAnswer, 'stamp');
+  Result.StagedStamp := TJsonRead.Text(AAnswer, 'stagedStamp');
   Result.Stale := TJsonRead.Flag(AAnswer, 'stale');
   Result.Files := FilesOf(AAnswer);
   Result.Blocks := BlocksOf(AAnswer);
@@ -416,7 +433,7 @@ begin
   begin
     if not Result.Groups[mGroup].OwnMessage then
     begin
-      Result.Groups[mGroup].Message := AAnswer.Groups[mGroup].Message;
+      Result.Groups[mGroup].Message := WithTitleOf(Result.Groups[mGroup].Message, AAnswer.Groups[mGroup].Message);
     end;
     Result.Groups[mGroup].Needs := Copy(AAnswer.Groups[mGroup].Needs);
     for mNeed := 0 to High(Result.Groups[mGroup].Needs) do
@@ -437,7 +454,7 @@ var
 begin
   Result := AData;
   mHomes := HomesOf(AData);
-  if not IsStaged(AData, AGroup) and Rehome(AData, ABlocks, AGroup, mHomes) then
+  if (AGroup <= High(AData.Groups)) and not IsStaged(AData, AGroup) and Rehome(AData, ABlocks, AGroup, mHomes) then
   begin
     Settle(Result, mHomes);
   end;
@@ -473,7 +490,7 @@ begin
   SplitFirstLine(AData.Groups[AGroup].Message.TrimRight, mOldRest);
   Result.Groups := Copy(AData.Groups);
   Result.Groups[AGroup].Message := mText;
-  Result.Groups[AGroup].OwnMessage := AData.Groups[AGroup].OwnMessage or (mRest <> mOldRest) or (mTitle = '');
+  Result.Groups[AGroup].OwnMessage := AData.Groups[AGroup].OwnMessage or (mRest <> mOldRest);
   if mTitle <> '' then
   begin
     Result.Groups[AGroup].Title := mTitle;
@@ -510,15 +527,18 @@ var
   mBlock: TAtlasVcsSplitBlock;
   mIndex, mFile: Integer;
   mGroup: TAtlasSplitGroup;
+  mRest: string;
 begin
   Result := Default(TAtlasVcsSplitPlan);
   Result.StagedFirst := IsStaged(AData, 0);
+  Result.StagedStamp := AData.StagedStamp;
   for mGroup in AData.Groups do
   begin
     Result.Messages := Result.Messages + [mGroup.Message];
-    if Trim(mGroup.Message) = '' then
+    // Ohne erste Zeile nähme git die Liste darunter als Titel.
+    if Trim(SplitFirstLine(mGroup.Message, mRest)) = '' then
     begin
-      Result.Messages[High(Result.Messages)] := mGroup.Title;
+      Result.Messages[High(Result.Messages)] := mGroup.Title + mRest.TrimRight;
     end;
   end;
   mFiles := nil;
