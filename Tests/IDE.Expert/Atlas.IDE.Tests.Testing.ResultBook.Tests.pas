@@ -24,6 +24,16 @@ type
     procedure MergeKeepsResultsOfEarlierRuns;
     [Test]
     procedure MergeReplacesResultOfSameTest;
+    /// <summary>Ohne Unit heißt der Test in zwei Fixtures gleich: Ein Lauf der einen lässt Ergebnis und Stand der
+    /// anderen stehen.</summary>
+    [Test]
+    procedure MergeKeepsSameMethodOfOtherFixture;
+    /// <summary>Lief die Methode ganz, verschwindet das rote Ergebnis eines umbenannten Falls.</summary>
+    [Test]
+    procedure WholeMethodDropsRenamedCase;
+    /// <summary>Dasselbe für einen hängenden Fall.</summary>
+    [Test]
+    procedure WholeMethodEndsHangOfRenamedCase;
     /// <summary>Zu jedem Ergebnis gehört der Beginn seines Laufs; ohne Ergebnis 0 (#2053).</summary>
     [Test]
     procedure ResultKnowsTheCodeOfItsRun;
@@ -39,6 +49,9 @@ type
     procedure RunWithoutHungTestKeepsHang;
     [Test]
     procedure NewHangDropsAnsweredOnes;
+    /// <summary>Hängt das TearDown der Fixture, haben ihre Tests schon ein Ergebnis: Sie hängt trotzdem.</summary>
+    [Test]
+    procedure HungFixtureStaysDespiteResultsBefore;
     [Test]
     procedure HangsOfProjectsAreSeparate;
     [Test]
@@ -122,6 +135,54 @@ begin
   Assert.AreEqual(0.0, Double(FBook.BuiltUtc(CaseOf('Fremd', TTestOutcome.Passed))), 0.0001);
 end;
 
+/// <summary>Ergebnis des Falls ACase der Methode AMethod.</summary>
+function TestCaseOf(const AMethod, ACase: string; AOutcome: TTestOutcome): TTestCaseResult;
+begin
+  Result := CaseOf(AMethod, AOutcome);
+  Result.CaseName := ACase;
+  Result.FullName := Result.FullName + '.' + ACase;
+end;
+
+procedure TAtlasTestResultBookTests.MergeKeepsSameMethodOfOtherFixture;
+var
+  mCash, mBill: TTestCaseResult;
+begin
+  mCash := Default(TTestCaseResult);
+  mCash.Fixture := 'TKasseTests';
+  mCash.Method := 'Summe';
+  mCash.FullName := 'Summe';
+  mBill := mCash;
+  mBill.Fixture := 'TRechnungTests';
+  FBook.Merge(cProject, [mCash, mBill], cRun);
+  FBook.Merge(cProject, [mBill], cRun + 1);
+  Assert.AreEqual(2, Integer(Length(FBook.Cases)));
+  Assert.AreEqual(cRun, Double(FBook.BuiltUtc(mCash)), 0.0001, 'lief nicht mit');
+  Assert.AreEqual(cRun + 1, Double(FBook.BuiltUtc(mBill)), 0.0001);
+end;
+
+procedure TAtlasTestResultBookTests.WholeMethodDropsRenamedCase;
+begin
+  FBook.Merge(cProject, [TestCaseOf('Summe', 'Eins', TTestOutcome.Passed),
+    TestCaseOf('Summe', 'Zwei', TTestOutcome.Failed), CaseOf('Laedt', TTestOutcome.Failed)], cRun);
+  FBook.Merge(cProject, [TestCaseOf('Summe', 'Eins', TTestOutcome.Passed),
+    TestCaseOf('Summe', 'Drei', TTestOutcome.Passed)], cRun + 1,
+    TArray<string>.Create(cUnit + '.' + cFixture + '.Summe'));
+  Assert.AreEqual(3, Integer(Length(FBook.Cases)));
+  Assert.AreEqual('Laedt', FBook.Cases[0].Method, 'lief nicht mit');
+  Assert.AreEqual('Eins', FBook.Cases[1].CaseName);
+  Assert.AreEqual('Drei', FBook.Cases[2].CaseName);
+end;
+
+procedure TAtlasTestResultBookTests.WholeMethodEndsHangOfRenamedCase;
+begin
+  FBook.NoteHung(cProject, nil, HungOf('Summe.Zwei'));
+  FBook.Merge(cProject, [TestCaseOf('Summe', 'Eins', TTestOutcome.Passed)], cRun);
+  Assert.AreEqual(1, Integer(Length(FBook.HungOf(cProject))), 'ein anderer Fall lief');
+  FBook.Merge(cProject, [TestCaseOf('Summe', 'Eins', TTestOutcome.Passed)], cRun,
+    TArray<string>.Create(cUnit + '.' + cFixture + '.Summe'));
+  Assert.AreEqual(0, Integer(Length(FBook.HungOf(cProject))));
+end;
+
 procedure TAtlasTestResultBookTests.MergeReplacesResultOfSameTest;
 begin
   FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Failed)], cRun);
@@ -182,6 +243,20 @@ begin
   mHung := FBook.HungOf(cProject);
   Assert.AreEqual(1, Integer(Length(mHung)));
   Assert.AreEqual(cUnit + '.' + cFixture + '.Speichert', mHung[0].Running.Name);
+end;
+
+procedure TAtlasTestResultBookTests.HungFixtureStaysDespiteResultsBefore;
+var
+  mHung: TAtlasTestHung;
+begin
+  mHung := HungOf('Laedt');
+  mHung.Running.Kind := TAtlasTestRunningKind.FixtureSetup;
+  mHung.Running.Name := cUnit + '.' + cFixture;
+  mHung.BuiltUtc := cRun;
+  FBook.NoteHung(cProject, [CaseOf('Laedt', TTestOutcome.Passed)], mHung);
+  Assert.AreEqual(1, Integer(Length(FBook.HungOf(cProject))));
+  Assert.AreEqual(1, Integer(Length(FBook.Cases)), 'das Ergebnis davor zählt');
+  Assert.AreEqual(cRun, Double(FBook.BuiltUtc(CaseOf('Laedt', TTestOutcome.Passed))), 0.0001);
 end;
 
 procedure TAtlasTestResultBookTests.HangsOfProjectsAreSeparate;

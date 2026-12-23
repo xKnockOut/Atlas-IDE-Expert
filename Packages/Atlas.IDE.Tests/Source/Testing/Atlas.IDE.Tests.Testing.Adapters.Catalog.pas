@@ -2,10 +2,10 @@
 /// <remarks>
 /// Erfüllt IAtlasTestCatalog (Atlas.IDE.Base.Foundation.Tests, #2644) über die offenen Testprojekte:
 /// - Stand: die abgelegten letzten Läufe (tests.lastRun, eine Datei je Testprojekt, nur bei Änderung neu gelesen),
-///   darüber die Ergebnisse dieser Sitzung. Ein Lauf einzelner Tests ersetzt die Datei; was sie vorher sagte, bleibt in
-///   dieser Sitzung bekannt.
+///   darüber die Ergebnisse und die hängenden Tests dieser Sitzung. Ein Lauf einzelner Tests ersetzt die Datei; was sie
+///   vorher sagte, bleibt in dieser Sitzung bekannt.
 /// - Auswahl: die Testmethoden aller Testunits der Projektgruppe. Gelesen wird beim Öffnen des Fensters, danach nur,
-///   was sich geändert hat.
+///   was sich geändert hat; Units mit ungespeichertem Text jedes Mal aus dem Editor.
 /// - Lauf: über den Läufer des Moduls; mit „Tests ausführen“ aus nennt RunTest den Grund.
 /// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.TestCatalog. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.Adapters.Catalog;
@@ -26,12 +26,11 @@ type
   private
     FTests: TFunc<TAtlasIdeTests>;
     FStates: TAtlasNamedTestStates;
+    /// <summary>Abgelegte letzte Läufe.</summary>
+    FStored: TAtlasStoredTestRuns;
     FScans: TAtlasTestUnitScans;
-    /// <summary>Änderungszeit der schon übernommenen letzten Läufe je Datei.</summary>
-    FRead: TDictionary<string, TDateTime>;
-    /// <summary>Letzten Lauf aus der Datei AFileName übernehmen, wenn sie neu oder geändert ist.</summary>
-    procedure TakeFile(const AFileName: string);
-    /// <summary>Stände auffrischen: abgelegte Läufe, danach die Ergebnisse dieser Sitzung.</summary>
+    /// <summary>Stände auffrischen: abgelegte Läufe, danach die Ergebnisse und die hängenden Tests dieser Sitzung.
+    /// </summary>
     procedure Refresh;
     /// <summary>Testprojekt und Testunit des Tests AFullName; False, wenn er in keinem offenen steht.</summary>
     function Locate(const AFullName: string; out AProject, AFileName: string): Boolean;
@@ -73,12 +72,12 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.Lines,
   Atlas.Text.TestResults,
-  Atlas.Text.TestRunFile,
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.Contract.PickTests,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Debugger,
+  Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.LastRunStore,
   Atlas.IDE.Tests.Testing.Projects,
@@ -93,58 +92,37 @@ begin
   FTests := ATests;
   FStates := TAtlasNamedTestStates.Create;
   FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
-  FRead := TDictionary<string, TDateTime>.Create;
+  FStored := TAtlasStoredTestRuns.Create(FStates,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TAtlasDataFile.TryRead(AFileName, AText);
+    end,
+    function(const AFileName: string): TDateTime
+    begin
+      Result := TAtlasDataFile.ChangedOn(AFileName);
+    end);
 end;
 
 destructor TAtlasIdeTestCatalog.Destroy;
 begin
-  FRead.Free;
+  FStored.Free;
   FScans.Free;
   FStates.Free;
   FTests := nil;
   inherited Destroy;
 end;
 
-procedure TAtlasIdeTestCatalog.TakeFile(const AFileName: string);
-var
-  mAge, mKnown: TDateTime;
-  mText: string;
-  mRun: TTestRunFile;
-  mCases: TArray<TTestCaseResult>;
-  mIndex: Integer;
-  mBuiltUtc: TDateTime;
-begin
-  if not FileAge(AFileName, mAge) or (FRead.TryGetValue(AFileName, mKnown) and (mKnown = mAge)) then
-  begin
-    Exit;
-  end;
-  FRead.AddOrSetValue(AFileName, mAge);
-  if TAtlasDataFile.TryRead(AFileName, mText) and TTestRunFiles.Parse(mText, mRun) then
-  begin
-    mCases := nil;
-    SetLength(mCases, Length(mRun.Cases));
-    for mIndex := 0 to High(mRun.Cases) do
-    begin
-      mCases[mIndex] := mRun.Cases[mIndex].Test;
-    end;
-    // Eine Ablage aus älteren Fassungen nennt den Stand nicht (0): Ihre Ergebnisse gelten als veraltet.
-    mBuiltUtc := mRun.BuiltAtUtc;
-    FStates.Take(mCases,
-      function(const ACase: TTestCaseResult): TDateTime
-      begin
-        Result := mBuiltUtc;
-      end);
-  end;
-end;
-
 procedure TAtlasIdeTestCatalog.Refresh;
 var
   mProject: string;
+  mProjects: TArray<string>;
   mTests: TAtlasIdeTests;
+  mHangs: TArray<TAtlasTestHung>;
 begin
-  for mProject in TAtlasIdeTestProjects.TestProjects('') do
+  mProjects := TAtlasIdeTestProjects.TestProjects('');
+  for mProject in mProjects do
   begin
-    TakeFile(TAtlasIdeTestLastRun.FileOf(mProject));
+    FStored.Take(TAtlasIdeTestLastRun.FileOf(mProject));
   end;
   mTests := FTests();
   if mTests <> nil then
@@ -154,6 +132,12 @@ begin
       begin
         Result := mTests.Report.BuiltUtc(ACase);
       end);
+    mHangs := nil;
+    for mProject in mProjects do
+    begin
+      mHangs := mHangs + mTests.Report.HungOf(mProject);
+    end;
+    FStates.NoteHangs(mHangs);
   end;
 end;
 
@@ -250,6 +234,7 @@ begin
   mAll := TList<string>.Create;
   mIgnored := TList<string>.Create;
   try
+    FScans.NoteUnsaved(TAtlasTestsHost.Ide.UnsavedFiles);
     for mFileName in AFiles do
     begin
       // Units ohne Fixtures haben keine Namen.
@@ -355,6 +340,7 @@ begin
   begin
     Exit;
   end;
+  FScans.NoteUnsaved(TAtlasTestsHost.Ide.UnsavedFiles);
   Result := Locate(AFullName, mProject, mFileName) and
     TAtlasTestDebug.SelectByName(FScans.Scan(mFileName).Found, AFullName, mSelection);
   if Result then

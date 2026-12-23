@@ -21,6 +21,9 @@ type
     procedure TitleWithoutOwnFrameNamesClassAndMessage;
     [Test]
     procedure TitleIsShortened;
+    /// <summary>Eine mehrzeilige Meldung steht im Titel in einer Zeile.</summary>
+    [Test]
+    procedure TitleIsOneLine;
     /// <summary>Ohne Klasse (JclDebug nennt sie nur in der Meldung) beginnt der Titel mit der Routine.</summary>
     [Test]
     procedure TitleWithoutClassStartsWithRoutine;
@@ -38,6 +41,15 @@ type
     procedure MarkdownWithoutOwnFramesShowsFullStack;
     [Test]
     procedure MarkdownAnonymizesPathsAndIdentity;
+    /// <summary>Die Meldung steht als Code: „&lt;pfad&gt;“, „@name“ und „#12“ darin bleiben Text.</summary>
+    [Test]
+    procedure MarkdownKeepsMessageLiteral;
+    /// <summary>Eine mehrzeilige Meldung steht als Codeblock, den ihr Text nicht schließen kann.</summary>
+    [Test]
+    procedure MarkdownFencesMultilineMessage;
+    /// <summary>Generische Namen stehen als Code, sonst verschwände „&lt;T&gt;“.</summary>
+    [Test]
+    procedure MarkdownKeepsGenericNames;
     [Test]
     procedure MarkdownNamesEnvironmentAndSteps;
     [Test]
@@ -141,6 +153,20 @@ begin
   Assert.IsTrue(mTitle.EndsWith(cEllipsis), mTitle);
 end;
 
+/// <summary>Exception EKunde mit der Meldung AMessage, ohne Rahmen.</summary>
+function MessageInput(const AMessage: string): TIssueDraftInput;
+begin
+  Result := Default(TIssueDraftInput);
+  Result.ExceptionClass := 'EKunde';
+  Result.ExceptionMessage := AMessage;
+end;
+
+procedure TIssueDraftTests.TitleIsOneLine;
+begin
+  Assert.AreEqual('EKunde: Speichern fehlgeschlagen Datei gesperrt',
+    TIssueDrafts.Title(MessageInput('Speichern fehlgeschlagen'#13#10'Datei gesperrt.')));
+end;
+
 procedure TIssueDraftTests.TitleWithoutClassStartsWithRoutine;
 var
   mInput: TIssueDraftInput;
@@ -230,6 +256,36 @@ begin
   Assert.DoesNotContain(mText, 'C:\');
   Assert.Contains(mText, '`Kunden.Daten.pas:12` TDaten.Lade');
   Assert.Contains(mText, '0045A1B2 Kunden.exe Kunden.Daten.pas:12 TDaten.Lade');
+end;
+
+procedure TIssueDraftTests.MarkdownKeepsMessageLiteral;
+begin
+  Assert.AreEqual('**EKunde**: `Cannot open file "<pfad>"`',
+    TIssueDrafts.Details(MessageInput('Cannot open file "C:\Kunden\daten.txt"')));
+  Assert.AreEqual('**EKunde**: ``@anna `x` #12 fehlt``', TIssueDrafts.Details(MessageInput('@anna `x` #12 fehlt')));
+  Assert.AreEqual('**EKunde**: `` `x` ``', TIssueDrafts.Details(MessageInput('`x`')), 'Backtick am Rand');
+  Assert.AreEqual('**EKunde**', TIssueDrafts.Details(MessageInput('')));
+end;
+
+procedure TIssueDraftTests.MarkdownFencesMultilineMessage;
+begin
+  Assert.AreEqual('**EKunde**:' + sLineBreak + '```text' + sLineBreak + 'Speichern *fehlgeschlagen*' + sLineBreak +
+    '` ` `' + sLineBreak + '<b>gesperrt</b>' + sLineBreak + '```',
+    TIssueDrafts.Details(MessageInput('Speichern *fehlgeschlagen*'#10'```'#10'<b>gesperrt</b>')));
+end;
+
+procedure TIssueDraftTests.MarkdownKeepsGenericNames;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.LeakName := 'TListe<T>';
+  mInput.LeakCount := 3;
+  mInput.Frames := [Frame('Kunden.Liste', 'TListe<T>.Lade', 42)];
+  Assert.Contains(TIssueDrafts.Details(mInput), '**Speicherleck: `TListe<T>` (3' + #$00D7 + ')**');
+  Assert.Contains(TIssueDrafts.Details(mInput), '- `Kunden.Liste.pas:42` `TListe<T>.Lade`');
+  Assert.IsTrue(TIssueDrafts.StackText(mInput).StartsWith('Speicherleck: TListe<T> (3' + #$00D7 + ')'));
+  Assert.AreEqual('Speicherleck: TListe<T> (3' + #$00D7 + ') in TListe<T>.Lade', TIssueDrafts.Title(mInput));
 end;
 
 procedure TIssueDraftTests.MarkdownNamesEnvironmentAndSteps;

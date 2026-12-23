@@ -2,7 +2,8 @@
 /// <remarks>
 /// Marken der verknüpften Tests in der Beschreibung des Fensters „Atlas-Issue“ (#2644), ohne VCL und Open Tools API:
 /// - Hinter jedem Punkt steht je Test „Fixture.Methode“ mit dem Stand ✓ (grün), ✖ (rot, fett) oder ○ (nicht gelaufen)
-///   als Link. Hat mindestens ein Punkt einen Test, sagen die übrigen „kein Test“.
+///   als Link. Hat mindestens ein Punkt einen Test, sagen die übrigen „kein Test“; ein Punkt ohne Text (leere
+///   Vorlagenzeile) lässt sich nicht verknüpfen und bekommt keine Marke.
 /// - Das Ziel „atlas-test:Punkt:Name“ nennt Punkt und vollen Namen; MarkOf liest es wieder.
 /// - Die Punkte zählen wie die Kästchen (TAtlasTrackerMarkdown.TaskTarget), also wie TAtlasTrackerChecklist.Items.
 /// </remarks>
@@ -64,13 +65,13 @@ begin
   Result[1].Bold := ABold;
 end;
 
-/// <summary>Marken des Punkts AItem; nichts außerhalb des Berichts.</summary>
+/// <summary>Marken des Punkts AItem; nichts außerhalb des Berichts und ohne Text.</summary>
 function ItemRuns(const AReport: TAtlasChecklistTestsReport; AItem: Integer; const ANoTest: string): TAtlasDocRuns;
 var
   mTest: TAtlasLinkedTest;
 begin
   Result := nil;
-  if (AItem < 0) or (AItem > High(AReport.Items)) then
+  if (AItem < 0) or (AItem > High(AReport.Items)) or (Trim(AReport.Items[AItem].Item.Text) = '') then
   begin
     Exit;
   end;

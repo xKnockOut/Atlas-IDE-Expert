@@ -3,7 +3,8 @@
 /// Gegenstück zu Lsp.MentionNames im Server (#2139, dort steht das Format). Das
 /// Modul kennt den Symbolindex nicht; es fragt einmal für alle Namen und baut
 /// aus der Antwort den Index, gegen den Atlas.IDE.Tracker.Issues.Mentions die
-/// Issues liest.</remarks>
+/// Issues liest. Auch ein Symbol nennt die Datei seiner Unit: Ein Issue, das nur
+/// die Klasse nennt, gilt sonst für jede gleichnamige Unit an anderer Stelle.</remarks>
 unit Atlas.IDE.Tracker.Issues.MentionNames;
 
 interface
@@ -31,7 +32,39 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
+
+const
+  /// <summary>„kind“ einer Methode in der Antwort.</summary>
+  cMethodKind = 'method';
+
+/// <summary>Nimmt den Eintrag ASymbol der Antwort in AIndex auf; ohne Namen ist er ungültig.</summary>
+procedure AddSymbol(AIndex: TAtlasMentionIndex; ASymbol: TJSONObject);
+var
+  mName, mUnitName, mFileName, mKindName: string;
+  mKind: TAtlasMentionKind;
+begin
+  mName := TJsonRead.Text(ASymbol, 'name');
+  if mName = '' then
+  begin
+    Exit;
+  end;
+  mUnitName := TJsonRead.Text(ASymbol, 'unit');
+  mFileName := TJsonRead.Text(ASymbol, 'file');
+  if mFileName <> '' then
+  begin
+    AIndex.AddFile(mUnitName, mFileName);
+  end;
+  mKindName := TJsonRead.Text(ASymbol, 'kind');
+  mKind := TAtlasMentionKind.ClassName;
+  // Ein älterer Server nennt keine Art; ein Punkt heißt dann „TKlasse.Methode“.
+  if (mKindName = cMethodKind) or ((mKindName = '') and (Pos('.', mName) > 0)) then
+  begin
+    mKind := TAtlasMentionKind.Method;
+  end;
+  AIndex.AddSymbol(mUnitName, mName, mKind);
+end;
 
 { TAtlasMentionNames }
 
@@ -67,10 +100,7 @@ begin
     end;
     for mSymbol in TJsonRead.Objects(mRoot, 'symbols') do
     begin
-      if TJsonRead.Text(mSymbol, 'name') <> '' then
-      begin
-        AIndex.AddSymbol(TJsonRead.Text(mSymbol, 'unit'), TJsonRead.Text(mSymbol, 'name'));
-      end;
+      AddSymbol(AIndex, mSymbol);
     end;
   finally
     mRoot.Free;

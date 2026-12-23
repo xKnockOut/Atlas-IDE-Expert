@@ -757,7 +757,7 @@ begin
   // Vor dem Leeren der Meldungen: Ein laufender Lauf schreibt noch „Angehalten“.
   if not TAtlasSettings.Current.SearchHistoryVcs or not mListed then
   begin
-    TAtlasIdeSearchVcsHistory.Drop;
+    TAtlasIdeSearchVcsHistory.Release;
   end;
   if not mListed then
   begin

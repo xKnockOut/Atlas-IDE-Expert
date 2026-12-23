@@ -73,7 +73,8 @@ end;
 
 { Markdown }
 
-/// <summary>AText als Zelle einer Markdown-Tabelle; '' wird „–“.</summary>
+/// <summary>AText als Zelle einer Markdown-Tabelle, ohne dass Zeichen darin als Auszeichnung, HTML oder Link gelten;
+/// '' wird „–“.</summary>
 function Cell(const AText: string): string;
 var
   mBuilder: TStringBuilder;
@@ -84,8 +85,8 @@ begin
     for mIndex := 1 to Length(AText) do
     begin
       case AText[mIndex] of
-        '|':
-          mBuilder.Append('\|');
+        '\', '`', '*', '_', '[', ']', '<', '&', '|':
+          mBuilder.Append('\').Append(AText[mIndex]);
         #10:
           // Bei #13#10 hat #13 das Leerzeichen schon gesetzt.
           if (mIndex = 1) or (AText[mIndex - 1] <> #13) then

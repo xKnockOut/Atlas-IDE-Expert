@@ -18,6 +18,11 @@ type
     procedure PointsToTheLogAndTheLastData;
     [Test]
     procedure BuildsTheInfoFile;
+    [Test]
+    procedure PointsToTheStabilityBook;
+    /// <summary>Hauptthread-Zeit je Modul nur, solange sie gemessen wird.</summary>
+    [Test]
+    procedure TakesTheModuleTimesWhenMeasured;
   end;
 
 implementation
@@ -29,6 +34,8 @@ uses
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Diagnostics.Export,
+  Atlas.Plugin.Diagnostics.ModuleTime,
+  Atlas.Text.Stability.Book,
   Atlas.IDE.Base.Platform.Diagnostics.PackageInput;
 
 procedure TAtlasIdePackageInputTests.TakesVersionsFromThisSession;
@@ -59,6 +66,32 @@ begin
   Assert.AreEqual(1, Integer(Length(mFiles)));
   Assert.AreEqual(TAtlasDiagnosticPackage.cInfoFileName, mFiles[0].Name);
   Assert.IsTrue(ContainsText(mFiles[0].Text, TAtlasPluginVersion.cVersion));
+end;
+
+procedure TAtlasIdePackageInputTests.PointsToTheStabilityBook;
+var
+  mInput: TAtlasPackageInput;
+begin
+  mInput := TAtlasIdePackageInput.Current;
+  Assert.AreEqual(TStabilityBook.DefaultFile, mInput.StabilityLog);
+  // Die Zeiten im Buch sind UTC: Der Zeitraum rechnet ab demselben Augenblick.
+  Assert.IsTrue(SecondsBetween(TTimeZone.Local.ToUniversalTime(mInput.Created), mInput.CreatedUtc) < 1);
+end;
+
+procedure TAtlasIdePackageInputTests.TakesTheModuleTimesWhenMeasured;
+var
+  mWasEnabled: Boolean;
+begin
+  mWasEnabled := TAtlasModuleTime.Enabled;
+  try
+    TAtlasModuleTime.Enabled := False;
+    Assert.AreEqual('', TAtlasIdePackageInput.Current.MainThreadJson);
+    TAtlasModuleTime.Enabled := True;
+    Assert.IsTrue(ContainsText(TAtlasIdePackageInput.Current.MainThreadJson, '"modules"'));
+  finally
+    TAtlasModuleTime.Enabled := False;
+    TAtlasModuleTime.Enabled := mWasEnabled;
+  end;
 end;
 
 initialization

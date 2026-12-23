@@ -1,7 +1,7 @@
 ﻿/// <summary>Gezeichnete Tabelle des Diagnose-Fensters, die sich auch mit der Tastatur bedienen lässt.</summary>
 /// <remarks>
-/// TAtlasDiagnosticGrid mit Tastatur (Reiter „Stabilität“, #4016), reine VCL: Die Tabelle liegt in der Tabulatorfolge
-/// und nimmt mit einem Klick den Fokus. Pfeiltasten, Bild auf und ab, Pos1 und Ende wählen eine Zeile und rollen sie
+/// TAtlasDiagnosticGrid mit Tastatur (Reiter „Stabilität“, #4016), reine VCL: Die Tabelle liegt in der
+/// Tabulatorfolge. Pfeiltasten, Bild auf und ab, Pos1 und Ende wählen eine Zeile und rollen sie
 /// ins Bild (Rechnung in TAtlasGridLayout), Enter meldet OnEnterKey, Strg+C OnCopyKey. Mit Fokus steht um die gewählte
 /// Zeile ein Rahmen; ohne Wahl wählt der Fokus die erste Zeile. Ist die Tabelle schmaler als die Mindestbreiten
 /// ihrer Spalten, rollt sie waagerecht, auch mit den Pfeiltasten nach links und rechts. Die übrigen Reiter behalten
@@ -46,8 +46,6 @@ type
     procedure DoExit; override;
     /// <summary>Wie geerbt, dazu mit Fokus ein Rahmen um die gewählte Zeile.</summary>
     procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean); override;
-    /// <summary>Wie geerbt; nimmt vorher den Fokus.</summary>
-    procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     /// <summary>Leere Tabelle in der Tabulatorfolge.</summary>
     constructor Create(AOwner: TComponent); override;
@@ -212,15 +210,6 @@ begin
     ACanvas.Brush.Color := TColor(Colors.Selection);
     ACanvas.DrawFocusRect(Rect(0, ATop, Box.Width, ATop + RowHeight));
   end;
-end;
-
-procedure TAtlasKeyGrid.BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-begin
-  if TAtlasControls.CanFocusNow(Self) then
-  begin
-    SetFocus;
-  end;
-  inherited BoxMouseDown(Sender, Button, Shift, X, Y);
 end;
 
 end.

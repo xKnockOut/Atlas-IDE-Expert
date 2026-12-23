@@ -130,7 +130,8 @@ type
     procedure Compared(const AAnswer: TAtlasChangedAnswer);
     /// <summary>Es gibt nichts zu vergleichen: Tests und Befunde sind nicht geprüft.</summary>
     procedure NothingCompared;
-    /// <summary>Zahl der ungespeicherten Quelltexte in der Arbeitskopie.</summary>
+    /// <summary>Zahl der ungespeicherten Quelltexte in der Arbeitskopie, mit Include-Dateien und Formularen; Unit und
+    /// Formular zählen zusammen.</summary>
     function CountUnsaved: Integer;
     /// <summary>Befunde der geänderten Dateien aus AAnswer verlangen.</summary>
     procedure AskFindings(const AAnswer: TAtlasChangedAnswer);
@@ -173,6 +174,7 @@ implementation
 
 uses
   System.Math,
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Lsp.Session.Json,
@@ -439,24 +441,43 @@ begin
   Changed;
 end;
 
+/// <summary>Quelltext, zu dem AFileName zählt: zu einem Formular seine Unit, sonst die Datei selbst; '' für andere
+/// Dateien.</summary>
+function SourceOf(const AFileName: string): string;
+begin
+  Result := '';
+  if TAtlasSourceFiles.IsPascal(AFileName) then
+  begin
+    Result := AFileName;
+  end
+  else if MatchText(ExtractFileExt(AFileName), ['.dfm', '.fmx']) then
+  begin
+    Result := ChangeFileExt(AFileName, '.pas');
+  end;
+end;
+
 function TAtlasFinishRun.CountUnsaved: Integer;
 var
-  mFileName: string;
+  mFileName, mSource: string;
+  mCounted: TArray<string>;
 begin
-  Result := 0;
+  mCounted := nil;
   if not Assigned(FHooks.Unsaved) then
   begin
-    Exit;
+    Exit(0);
   end;
   for mFileName in FHooks.Unsaved() do
   begin
+    mSource := SourceOf(mFileName);
     // Die Wurzel nennt Git, bei einem subst-Laufwerk anders als die IDE: Der Ordner des Projekts zählt deshalb mit.
-    if TAtlasSourceFiles.IsCompiled(mFileName) and ((TAtlasFinishSubject.ProjectIn(mFileName, FRoot) <> '') or
-      (TAtlasFinishSubject.ProjectIn(mFileName, ExtractFileDir(FSubject.ProjectFile)) <> '')) then
+    if (mSource <> '') and not MatchText(mSource, mCounted) and
+      ((TAtlasFinishSubject.ProjectIn(mSource, FRoot) <> '') or
+      (TAtlasFinishSubject.ProjectIn(mSource, ExtractFileDir(FSubject.ProjectFile)) <> '')) then
     begin
-      Inc(Result);
+      mCounted := mCounted + [mSource];
     end;
   end;
+  Result := Length(mCounted);
 end;
 
 procedure TAtlasFinishRun.CloseFindings;

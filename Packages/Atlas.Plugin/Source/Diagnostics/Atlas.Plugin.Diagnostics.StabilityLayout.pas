@@ -87,6 +87,8 @@ type
     /// hoch. AHighest Ereignisse reichen bis ATop.</summary>
     class function Segments(const ACounts: TStabilityCounts; AHighest, ATop, ABottom, AMinSize: Integer):
       TArray<TAtlasStabilitySegment>; static;
+    /// <summary>Tage aus ADays, an denen der Name einer Version steht: der erste mit Version und jede Grenze.</summary>
+    class function VersionDays(const ADays: TArray<TStabilityDay>): TArray<Integer>; static;
     /// <summary>Größte Zahl der Ereignisse eines Tages, mindestens 1.</summary>
     class function Highest(const ADays: TArray<TStabilityDay>): Integer; static;
   end;
@@ -99,22 +101,33 @@ uses
 const
   cDefaultPpi = 96;
 
-/// <summary>Verteilt AHeight auf die Stücke ACounts, jedes mindestens AMinSize; den Rest nimmt das größte.</summary>
+/// <summary>Index des ersten größten Werts von AValues; 0 ohne Werte.</summary>
+function IndexOfLargest(const AValues: TArray<Integer>): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 0;
+  for mIndex := 1 to High(AValues) do
+  begin
+    if AValues[mIndex] > AValues[Result] then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
+
+/// <summary>Verteilt AHeight auf die Stücke ACounts, jedes mindestens AMinSize; den Rest nimmt das größte. AHeight
+/// reicht für die Mindesthöhe aller Stücke.</summary>
 function ShareHeight(const ACounts: TArray<Integer>; AHeight, AMinSize: Integer): TArray<Integer>;
 var
-  mIndex, mLargest, mTotal, mUsed: Integer;
+  mIndex, mTotal, mUsed: Integer;
 begin
   Result := nil;
   SetLength(Result, Length(ACounts));
   mTotal := 0;
-  mLargest := 0;
   for mIndex := 0 to High(ACounts) do
   begin
     Inc(mTotal, ACounts[mIndex]);
-    if ACounts[mIndex] > ACounts[mLargest] then
-    begin
-      mLargest := mIndex;
-    end;
   end;
   mUsed := 0;
   for mIndex := 0 to High(ACounts) do
@@ -122,9 +135,15 @@ begin
     Result[mIndex] := Max(AMinSize, Integer(Int64(ACounts[mIndex]) * AHeight div mTotal));
     Inc(mUsed, Result[mIndex]);
   end;
+  // Was die Mindesthöhe zu viel vergibt, geht Punkt für Punkt vom jeweils höchsten Stück ab.
+  while mUsed > AHeight do
+  begin
+    Dec(Result[IndexOfLargest(Result)]);
+    Dec(mUsed);
+  end;
   if Length(Result) > 0 then
   begin
-    Inc(Result[mLargest], AHeight - mUsed);
+    Inc(Result[IndexOfLargest(ACounts)], AHeight - mUsed);
   end;
 end;
 
@@ -234,6 +253,21 @@ begin
     Result[mIndex].Bottom := mBottom;
     Dec(mBottom, mHeights[mIndex]);
     Result[mIndex].Top := mBottom;
+  end;
+end;
+
+class function TAtlasStabilityBarMath.VersionDays(const ADays: TArray<TStabilityDay>): TArray<Integer>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to High(ADays) do
+  begin
+    // Vor dem ersten Ereignis des Buchs haben die Tage keine Version.
+    if ADays[mIndex].VersionStart or ((Result = nil) and (ADays[mIndex].Version <> '')) then
+    begin
+      Result := Result + [mIndex];
+    end;
   end;
 end;
 

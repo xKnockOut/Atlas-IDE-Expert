@@ -102,6 +102,10 @@ type
     /// <inheritdoc/>
     function Count: Integer;
     /// <inheritdoc/>
+    function Dropped: Integer;
+    /// <inheritdoc/>
+    function IndexNow(AIndex, ADropped: Integer): Integer;
+    /// <inheritdoc/>
     function Filter(const AFilter: TAtlasEventFilter): TArray<Integer>;
     /// <inheritdoc/>
     function ToText: string;
@@ -112,8 +116,6 @@ type
     class function Classify(const ALine: string; out AText, AThread: string): TAtlasEventKind; static;
     /// <inheritdoc/>
     property Items[AIndex: Integer]: TAtlasEventEntry read GetItem; default;
-    /// <summary>Wegen Limit verworfene Einträge seit Clear.</summary>
-    property Dropped: Integer read FDropped;
     /// <summary>Höchstzahl der Einträge.</summary>
     property Limit: Integer read FLimit;
   end;
@@ -270,6 +272,21 @@ end;
 function TAtlasEventLog.Count: Integer;
 begin
   Result := FEntries.Count;
+end;
+
+function TAtlasEventLog.Dropped: Integer;
+begin
+  Result := FDropped;
+end;
+
+function TAtlasEventLog.IndexNow(AIndex, ADropped: Integer): Integer;
+begin
+  Result := AIndex - (FDropped - ADropped);
+  // Weniger verworfen als gemerkt: Das Protokoll ist seitdem geleert.
+  if (AIndex < 0) or (Result < 0) or (Result >= FEntries.Count) or (FDropped < ADropped) then
+  begin
+    Result := -1;
+  end;
 end;
 
 /// <summary>Wörter des Filters in Großbuchstaben.</summary>

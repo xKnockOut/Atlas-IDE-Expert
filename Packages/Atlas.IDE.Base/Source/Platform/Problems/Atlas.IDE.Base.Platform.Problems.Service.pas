@@ -181,6 +181,7 @@ uses
   Atlas.IDE.Base.Platform.Problems.UnitSummary,
   Atlas.IDE.Base.Platform.Problems.NewCodeIde,
   Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Language;
 
@@ -1077,8 +1078,15 @@ end;
 procedure UpdateNewCode;
 var
   mLine: Integer;
+  mOpen: TArray<string>;
 begin
-  TAtlasIdeNewCode.Update(TAtlasIdeProblems.Enabled, TopFile(mLine), OpenFiles);
+  mOpen := nil;
+  // Ausgeschaltet zählt nur, ob es eine Arbeitskopie gibt.
+  if TAtlasIdeProblems.Enabled and Settings.ProblemsNewCode then
+  begin
+    mOpen := OpenFiles;
+  end;
+  TAtlasIdeNewCode.Update(TAtlasIdeProblems.Enabled, TopFile(mLine), TAtlasIdeFiles.ActiveProjectFile, mOpen);
 end;
 
 /// <summary>Schalter „Nur neu“ und Klappmenü der Basis (#2374): merken, dann gleich neu filtern.</summary>

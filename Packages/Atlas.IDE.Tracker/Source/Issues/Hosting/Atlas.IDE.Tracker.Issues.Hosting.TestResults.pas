@@ -586,6 +586,14 @@ begin
       begin
         Result := TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsCiNotFound);
       end;
+    TAtlasCiFetchError.NoBuild:
+      begin
+        Result := TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsCiNoBuild);
+      end;
+    TAtlasCiFetchError.RateLimited:
+      begin
+        Result := TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsCiRateLimited);
+      end;
     TAtlasCiFetchError.Timeout:
       begin
         Result := TAtlasTestResultsStrings.Text(TAtlasTestResultsTextId.WelcomeTestsCiTimeout);

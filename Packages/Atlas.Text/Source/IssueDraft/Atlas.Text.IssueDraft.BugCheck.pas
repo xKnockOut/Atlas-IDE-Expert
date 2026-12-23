@@ -69,7 +69,8 @@ type
     /// die Überschrift, wenn er leer ist und dort keine steht.</summary>
     class function WithSection(const AText: string; ASection: TIssueDraftSection; AEnglish: Boolean): string; static;
     /// <summary>AText mit nummerierten Schritten: jede nicht leere Zeile des Abschnitts Schritte außerhalb von
-    /// Codeblöcken wird „1. “, „2. “ … (Aufzählungszeichen entfallen).</summary>
+    /// Codeblöcken wird „1. “, „2. “ … (Aufzählungszeichen entfallen); ein Schritt neben der Überschrift
+    /// („Schritte: …“) rückt als erster darunter.</summary>
     class function WithNumberedSteps(const AText: string): string; static;
   end;
 
@@ -99,14 +100,15 @@ type
     Last: Integer;
   end;
 
-  /// <summary>Zeilen des Berichts mit Masken für Codeblöcke und HTML-Kommentare.</summary>
+  /// <summary>Zeilen des Berichts mit der Maske der Codeblöcke und ohne HTML-Kommentare.</summary>
   TReport = record
     Lines: TArray<string>;
     LineBreak: string;
     /// <summary>Zeile gehört zu einem Codeblock (auch die Zäune).</summary>
     Code: TArray<Boolean>;
-    /// <summary>Zeile steht ganz in einem HTML-Kommentar.</summary>
-    Comment: TArray<Boolean>;
+    /// <summary>Zeile ohne die HTML-Kommentare an ihrem Anfang und ohne Leerraum außen; '' für eine Zeile, die ganz
+    /// in einem Kommentar steht.</summary>
+    Shown: TArray<string>;
     Sections: TArray<TSectionSpan>;
   end;
 
@@ -116,6 +118,9 @@ const
   cBoldMarkupLength = 4;
   /// <summary>Erste Stelle hinter „c:“ in einem Pfad ab dem Laufwerk.</summary>
   cAfterDrive = 3;
+  /// <summary>Anfang und Ende eines HTML-Kommentars.</summary>
+  cCommentStart = '<!--';
+  cCommentEnd = '-->';
   cLibraryMarker = '\embarcadero\studio\';
   cPrivateMarkers: array[0..1] of string = ('\users\', '\documents\');
   cPathEnd: TSysCharSet = [#0..' ', '"', '''', '|', '`', '(', ')', '[', ']', '{', '}', ',', ';', '<', '>', '*',
@@ -174,28 +179,38 @@ begin
   end;
 end;
 
-/// <summary>Maske der Zeilen, die ganz in einem HTML-Kommentar stehen (&lt;!-- bis --&gt;, auch über Zeilen).
-/// </summary>
-function CommentMask(const ALines: TArray<string>): TArray<Boolean>;
+/// <summary>ALine hinter den HTML-Kommentaren an ihrem Anfang; AInside: Die Zeile beginnt in einem Kommentar, danach:
+/// die nächste.</summary>
+function BehindComments(const ALine: string; var AInside: Boolean): string;
+var
+  mEnd: Integer;
+begin
+  Result := ALine.Trim;
+  AInside := AInside or Result.StartsWith(cCommentStart);
+  while AInside do
+  begin
+    mEnd := Pos(cCommentEnd, Result);
+    if mEnd = 0 then
+    begin
+      Result := '';
+      Exit;
+    end;
+    Result := Copy(Result, mEnd + Length(cCommentEnd), MaxInt).Trim;
+    AInside := Result.StartsWith(cCommentStart);
+  end;
+end;
+
+/// <summary>Die Zeilen ohne HTML-Kommentare an ihrem Anfang (siehe TReport.Shown).</summary>
+function ShownLines(const ALines: TArray<string>): TArray<string>;
 var
   mIndex: Integer;
   mInside: Boolean;
-  mLine: string;
 begin
   SetLength(Result, Length(ALines));
   mInside := False;
   for mIndex := 0 to High(ALines) do
   begin
-    mLine := ALines[mIndex].Trim;
-    if not mInside and mLine.StartsWith('<!--') then
-    begin
-      mInside := True;
-    end;
-    Result[mIndex] := mInside;
-    if mInside and mLine.EndsWith('-->') then
-    begin
-      mInside := False;
-    end;
+    Result[mIndex] := BehindComments(ALines[mIndex], mInside);
   end;
 end;
 
@@ -281,6 +296,21 @@ begin
   Result := AKind <> TSectionKind.None;
 end;
 
+/// <summary>AInline (Text hinter dem Doppelpunkt einer Überschrift) ohne das Ende ihrer Fettschrift („**Schritte:**“)
+/// und ohne HTML-Kommentare davor.</summary>
+function RestOf(const AInline: string): string;
+var
+  mInside: Boolean;
+begin
+  Result := AInline;
+  if Result.StartsWith('**') or Result.StartsWith('__') then
+  begin
+    Result := Copy(Result, cBoldMarkupLength div 2 + 1, MaxInt);
+  end;
+  mInside := False;
+  Result := BehindComments(Result, mInside);
+end;
+
 /// <summary>Abschnitte in Textreihenfolge; Überschriften in Codeblöcken zählen nicht.</summary>
 function ScanSections(const AReport: TReport): TArray<TSectionSpan>;
 var
@@ -298,6 +328,7 @@ begin
     begin
       Result[High(Result)].Last := mIndex - 1;
     end;
+    mSpan.Rest := RestOf(mSpan.Rest);
     mSpan.Head := mIndex;
     mSpan.First := mIndex + 1;
     mSpan.Last := High(AReport.Lines);
@@ -305,12 +336,12 @@ begin
   end;
 end;
 
-/// <summary>Bericht in Zeilen mit Masken und Abschnitten.</summary>
+/// <summary>Bericht in Zeilen mit ihrer Einordnung und Abschnitten.</summary>
 function ReportOf(const AText: string): TReport;
 begin
   Result.Lines := TTextLines.SplitLines(AText, Result.LineBreak);
   Result.Code := CodeMask(Result.Lines);
-  Result.Comment := CommentMask(Result.Lines);
+  Result.Shown := ShownLines(Result.Lines);
   Result.Sections := ScanSections(Result);
 end;
 
@@ -323,7 +354,7 @@ end;
 { Inhalt }
 
 /// <summary>Länge eines Listenzeichens am Anfang von ALine (ohne Einrückung): „- “, „* “, „+ “ oder „1. “ bzw.
-/// „1) “ mit Leerzeichen; 0 ohne.</summary>
+/// „1) “ mit Leerzeichen, die Nummer auch allein in der Zeile; 0 ohne.</summary>
 function ListMarkerLength(const ALine: string; out ANumbered: Boolean): Integer;
 var
   mIndex: Integer;
@@ -339,8 +370,8 @@ begin
     Inc(mIndex);
   end;
   Result := 0;
-  if (mIndex > 1) and (mIndex < Length(ALine)) and CharInSet(ALine[mIndex], ['.', ')']) and
-    (ALine[mIndex + 1] = ' ') then
+  if (mIndex > 1) and (mIndex <= Length(ALine)) and CharInSet(ALine[mIndex], ['.', ')']) and
+    ((mIndex = Length(ALine)) or (ALine[mIndex + 1] = ' ')) then
   begin
     ANumbered := True;
     Result := mIndex + 1;
@@ -382,8 +413,13 @@ function IsContentLine(const AReport: TReport; AIndex: Integer): Boolean;
 var
   mNumbered: Boolean;
 begin
-  Result := not AReport.Comment[AIndex] and not IsFence(AReport.Lines[AIndex]) and
-    IsMeaningful(ItemText(AReport.Lines[AIndex], mNumbered));
+  Result := not IsFence(AReport.Lines[AIndex]) and IsMeaningful(ItemText(AReport.Shown[AIndex], mNumbered));
+end;
+
+/// <summary>Kann WithNumberedSteps Zeile AIndex nummerieren: Inhalt außerhalb von Codeblöcken?</summary>
+function IsStepLine(const AReport: TReport; AIndex: Integer): Boolean;
+begin
+  Result := not AReport.Code[AIndex] and IsContentLine(AReport, AIndex);
 end;
 
 /// <summary>Ist Zeile AIndex ein nummerierter Listenpunkt mit Inhalt außerhalb von Codeblöcken?</summary>
@@ -391,8 +427,7 @@ function IsNumberedLine(const AReport: TReport; AIndex: Integer): Boolean;
 var
   mNumbered: Boolean;
 begin
-  Result := not AReport.Code[AIndex] and IsContentLine(AReport, AIndex) and
-    (ItemText(AReport.Lines[AIndex], mNumbered) <> '') and mNumbered;
+  Result := IsStepLine(AReport, AIndex) and (ItemText(AReport.Shown[AIndex], mNumbered) <> '') and mNumbered;
 end;
 
 /// <summary>Hat der Abschnitt ASpan Inhalt (in der Zeile der Überschrift oder darunter)?</summary>
@@ -414,19 +449,21 @@ begin
   Result := False;
 end;
 
-/// <summary>Hat der Abschnitt ASpan einen nummerierten Punkt?</summary>
-function HasNumberedLine(const AReport: TReport; const ASpan: TSectionSpan): Boolean;
+/// <summary>Hat der Abschnitt ASpan Schritte, aber keinen nummerierten? Schritte nur im Codeblock zählen nicht:
+/// Dort setzt WithNumberedSteps keine Nummern.</summary>
+function LacksNumbers(const AReport: TReport; const ASpan: TSectionSpan): Boolean;
 var
   mIndex: Integer;
 begin
+  Result := IsMeaningful(ASpan.Rest);
   for mIndex := ASpan.First to ASpan.Last do
   begin
     if IsNumberedLine(AReport, mIndex) then
     begin
-      Exit(True);
+      Exit(False);
     end;
+    Result := Result or IsStepLine(AReport, mIndex);
   end;
-  Result := False;
 end;
 
 /// <summary>Anzahl nummerierter Punkte mit Inhalt im ganzen Bericht.</summary>
@@ -518,7 +555,7 @@ var
 begin
   for mIndex := 0 to High(AReport.Lines) do
   begin
-    if not AReport.Code[mIndex] and not AReport.Comment[mIndex] and HasVersion(AReport.Lines[mIndex]) then
+    if not AReport.Code[mIndex] and HasVersion(AReport.Shown[mIndex]) then
     begin
       Exit(True);
     end;
@@ -638,7 +675,7 @@ begin
   begin
     AFindings := AFindings + [Finding(TBugCheckKind.MissingSteps, AReport.Sections[mIndex].Head + 1, '')];
   end
-  else if not HasNumberedLine(AReport, AReport.Sections[mIndex]) then
+  else if LacksNumbers(AReport, AReport.Sections[mIndex]) then
   begin
     AFindings := AFindings + [Finding(TBugCheckKind.UnnumberedSteps, AReport.Sections[mIndex].Head + 1, '')];
   end;
@@ -770,6 +807,37 @@ begin
   end;
 end;
 
+/// <summary>AReport mit dem Schritt aus der Kopfzeile von ASpan („Schritte: Datei öffnen“) als erstem Punkt darunter;
+/// die Kopfzeile endet dann mit dem Doppelpunkt samt Auszeichnung („**Schritte:**“).</summary>
+procedure MoveStepBelowHead(var AReport: TReport; const ASpan: TSectionSpan);
+var
+  mHead, mStep: string;
+  mEnd: Integer;
+  mNumbered: Boolean;
+begin
+  mHead := AReport.Lines[ASpan.Head];
+  mEnd := Pos(':', mHead);
+  while (mEnd < Length(mHead)) and CharInSet(mHead[mEnd + 1], ['*', '_']) do
+  begin
+    Inc(mEnd);
+  end;
+  mStep := '1. ' + ItemText(Copy(mHead, mEnd + 1, MaxInt), mNumbered);
+  AReport.Lines[ASpan.Head] := Copy(mHead, 1, mEnd);
+  AReport.Lines := TTextLines.ReplaceRange(AReport.Lines, ASpan.First, 0, TArray<string>.Create(mStep));
+end;
+
+/// <summary>Zeile AIndex von AReport als Schritt ANumber: ohne Einrückung und Aufzählungszeichen, ein Kommentar
+/// davor bleibt.</summary>
+function NumberedLine(const AReport: TReport; AIndex, ANumber: Integer): string;
+var
+  mLine: string;
+  mNumbered: Boolean;
+begin
+  mLine := AReport.Lines[AIndex].Trim;
+  Result := Copy(mLine, 1, Length(mLine) - Length(AReport.Shown[AIndex])) + IntToStr(ANumber) + '. ' +
+    ItemText(AReport.Shown[AIndex], mNumbered);
+end;
+
 { TBugChecks }
 
 class function TBugChecks.IsBug(const AIssueType: string; const ALabels, ABugNames: TArray<string>): Boolean;
@@ -855,7 +923,6 @@ var
   mReport: TReport;
   mSpan: TSectionSpan;
   mIndex, mNumber: Integer;
-  mNumbered: Boolean;
 begin
   mReport := ReportOf(AText);
   mIndex := SectionIndex(mReport, TSectionKind.Steps);
@@ -864,14 +931,19 @@ begin
     Exit(AText);
   end;
   mSpan := mReport.Sections[mIndex];
-  mNumber := 0;
+  // Der Schritt neben der Überschrift ist der erste.
+  mNumber := Ord(IsMeaningful(mSpan.Rest));
   for mIndex := mSpan.First to mSpan.Last do
   begin
-    if not mReport.Code[mIndex] and IsContentLine(mReport, mIndex) then
+    if IsStepLine(mReport, mIndex) then
     begin
       Inc(mNumber);
-      mReport.Lines[mIndex] := IntToStr(mNumber) + '. ' + ItemText(mReport.Lines[mIndex], mNumbered);
+      mReport.Lines[mIndex] := NumberedLine(mReport, mIndex, mNumber);
     end;
+  end;
+  if IsMeaningful(mSpan.Rest) then
+  begin
+    MoveStepBelowHead(mReport, mSpan);
   end;
   Result := TextOf(mReport);
 end;

@@ -37,6 +37,14 @@ type
     /// <summary>Auch die Wahl der Sammelzeile bleibt beim nächsten Stand.</summary>
     [Test]
     procedure SelectionOfTheRestStays;
+    /// <summary>Die Wahl folgt auch bei den Einträgen dem Namen; ein anderes Modul beginnt ohne Wahl.</summary>
+    [Test]
+    procedure EntrySelectionFollowsName;
+    /// <summary>Im flach angedockten Fenster bleiben Teiler, Einträge und Summenzeile zu sehen.</summary>
+    [Test]
+    procedure LowModulePageKeepsTheEntries;
+    [Test]
+    procedure DraggedModuleHeightReturns;
     [Test]
     procedure StabilityWorksWithoutTimings;
     [Test]
@@ -67,6 +75,7 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Controls,
+  Vcl.ExtCtrls,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
@@ -333,6 +342,100 @@ begin
   finally
     mLoad.Free;
     mPage.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.EntrySelectionFollowsName;
+const
+  cSecondUs = 1000000;
+var
+  mPage: TAtlasModulePage;
+  mLoad: TAtlasModuleLoad;
+begin
+  mPage := NewModulePage;
+  mLoad := TAtlasModuleLoad.Create(TAtlasModuleLoad.cDefaultSlowUs);
+  try
+    mLoad.Add('Editor', 'TCaret.Moved', cSecondUs, 3000);
+    mLoad.Add('Editor', 'THints.Show', cSecondUs, 2000);
+    mLoad.Add('Search', 'TQuery.Run', cSecondUs, 1000);
+    mLoad.Add('Search', 'TQuery.Stop', cSecondUs, 1000);
+    mPage.SetSnapshot(mLoad.Snapshot(cSecondUs), True);
+    mPage.Modules.SelectRow(0);
+    mPage.Modules.OnOpen(mPage.Modules);
+    mPage.Entries.SelectRow(1);
+    mLoad.Add('Editor', 'THints.Show', cSecondUs, 5000);
+    mPage.SetSnapshot(mLoad.Snapshot(cSecondUs), True);
+    Assert.AreEqual('THints.Show', mPage.Entries.Rows[0].Cells[0]);
+    Assert.AreEqual(0, mPage.Entries.Selected, 'die Wahl folgt dem Eintrag');
+    mPage.Modules.OnOpen(mPage.Modules);
+    Assert.AreEqual(0, mPage.Entries.Selected, 'dasselbe Modul');
+    mPage.Modules.SelectRow(1);
+    mPage.Modules.OnOpen(mPage.Modules);
+    Assert.AreEqual(2, Integer(Length(mPage.Entries.Rows)));
+    Assert.AreEqual(-1, mPage.Entries.Selected, 'anderes Modul');
+  finally
+    mLoad.Free;
+    mPage.Free;
+  end;
+end;
+
+/// <summary>Seite mit zwei Modulen, die AForm in der Höhe AHeight (96 dpi) füllt.</summary>
+function ShownModulePage(AForm: TForm; AHeight: Integer): TAtlasModulePage;
+begin
+  Result := TAtlasModulePage.Create(AForm);
+  Result.Parent := AForm;
+  Result.Align := alClient;
+  Result.SetSnapshot(ModuleSnapshot, True);
+  AForm.ClientWidth := AForm.ScaleValue(600);
+  AForm.ClientHeight := AForm.ScaleValue(AHeight);
+  AForm.Show;
+  Application.ProcessMessages;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.LowModulePageKeepsTheEntries;
+var
+  mForm: TForm;
+  mPage: TAtlasModulePage;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mPage := ShownModulePage(mForm, 200);
+    Assert.IsTrue(mPage.Modules.Height >= 2 * mPage.Modules.RowHeight, 'Module');
+    Assert.IsTrue(mPage.Entries.Height >= 2 * mPage.Entries.RowHeight, 'Einträge');
+    Assert.IsTrue(mPage.Entries.Top + mPage.Entries.Height <= mPage.Total.Top, 'Summenzeile frei');
+    mForm.ClientHeight := mForm.ScaleValue(600);
+    Application.ProcessMessages;
+    Assert.AreEqual(mForm.ScaleValue(250), mPage.Modules.Height, 'mit Platz die volle Höhe');
+  finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.DraggedModuleHeightReturns;
+var
+  mForm: TForm;
+  mIndex: Integer;
+  mPage: TAtlasModulePage;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mPage := ShownModulePage(mForm, 600);
+    mPage.Modules.Height := mForm.ScaleValue(150);
+    for mIndex := 0 to mPage.Body.ControlCount - 1 do
+    begin
+      if mPage.Body.Controls[mIndex] is TSplitter then
+      begin
+        TSplitter(mPage.Body.Controls[mIndex]).OnMoved(mPage.Body.Controls[mIndex]);
+      end;
+    end;
+    mForm.ClientHeight := mForm.ScaleValue(200);
+    Application.ProcessMessages;
+    Assert.IsTrue(mPage.Modules.Height < mForm.ScaleValue(150));
+    mForm.ClientHeight := mForm.ScaleValue(600);
+    Application.ProcessMessages;
+    Assert.AreEqual(mForm.ScaleValue(150), mPage.Modules.Height, 'wie gezogen');
+  finally
+    mForm.Free;
   end;
 end;
 

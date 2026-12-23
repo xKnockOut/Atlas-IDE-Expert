@@ -328,6 +328,8 @@ begin
     Assert.AreEqual('Anmeldung abgelehnt (Zugang hinterlegen)',
       TAtlasTrackerTestResultsText.ErrorText(TAtlasCiFetchError.Unauthorized));
     Assert.AreEqual('keine Antwort in 5 s', TAtlasTrackerTestResultsText.ErrorText(TAtlasCiFetchError.Timeout));
+    Assert.AreEqual('noch kein fertiger Lauf', TAtlasTrackerTestResultsText.ErrorText(TAtlasCiFetchError.NoBuild));
+    Assert.AreEqual('Abfragelimit erreicht', TAtlasTrackerTestResultsText.ErrorText(TAtlasCiFetchError.RateLimited));
   finally
     TAtlasStrings.Language := mSaved;
   end;

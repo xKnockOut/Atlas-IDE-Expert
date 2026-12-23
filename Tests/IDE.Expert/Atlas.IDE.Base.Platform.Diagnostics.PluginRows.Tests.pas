@@ -194,6 +194,10 @@ begin
   Assert.AreEqual('20.0', mRows[0].Cells[3]);
   Assert.AreEqual('60.0', mRows[0].Cells[4]);
   Assert.AreEqual(Ord(TAtlasGridMark.Warn), Ord(mRows[0].Mark(4)));
+  mEntry.Calls := 3000000;
+  mEntry.TotalUs := 6000000000;
+  mRows := TAtlasPluginGridRows.Entries(TArray<TAtlasEntryLoad>.Create(mEntry), 50000);
+  Assert.AreEqual('2.0', mRows[0].Cells[3], 'sehr viele Aufrufe laufen nicht über');
 end;
 
 initialization

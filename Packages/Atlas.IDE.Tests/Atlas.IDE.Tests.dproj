@@ -156,6 +156,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ExplorerCauses.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CaseMatch.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestCatalog.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Adapters.Catalog.pas"/>
