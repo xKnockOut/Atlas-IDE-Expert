@@ -456,7 +456,7 @@ Kasse: Belege lassen sich erneut drucken (#412)
 <a id="window-atlasunitcompare"></a>
 ### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
 
-„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich nach Methoden* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
 
 - Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
 - Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.

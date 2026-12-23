@@ -520,7 +520,7 @@ Till: receipts can be printed again (#412)
 <a id="window-atlasunitcompare"></a>
 ### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
-"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
+"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare by method* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
 
 - Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
 - The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
