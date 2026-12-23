@@ -39,6 +39,12 @@ type
     procedure CallbacksOptionNamesEntryPoints;
     [Test]
     procedure ModalCallsAndDeferrersOptions;
+    /// <summary>Namen, die nur mit ShowMessage oder MessageDlg beginnen, öffnen keine Nachrichtenschleife.</summary>
+    [Test]
+    procedure SimilarNamesAreSilent;
+    /// <summary>Ein Feld, eine Variable oder Eigenschaft mit dem Namen einer Dialogroutine ist kein Aufruf.</summary>
+    [Test]
+    procedure FieldsAndVariablesAreSilent;
     [Test]
     [Category('Benchmark')]
     procedure ChainSearchStaysCheap;
@@ -72,7 +78,7 @@ const
   cRunnerFile = 'Runner.pas';
   cHelperFile = 'Helfer.pas';
   cAdvice = ' Die IDE steht mitten im Ereignis (Build, Speichern, Laden, Debugger); die Frage nach dem Ereignis ' +
-    'stellen (TAtlasMainThread.Queue) oder vorher.';
+    'stellen (in den Hauptthread einreihen, beim Entladen entfernen) oder vorher.';
   cEntry = 'TRunner.BeforeCompile';
   cDepthOne = '{"rules": {"modal-in-ide-callback": {"maxDepth": 1}}}';
 
@@ -420,6 +426,41 @@ begin
   Assert.AreEqual(Integer(1), Integer(Length(Run(mDeferred, cRunnerFile, ''))));
   Assert.AreEqual(Integer(0), Integer(Length(Run(mDeferred, cRunnerFile,
     '{"rules": {"modal-in-ide-callback": {"deferrers": ["TPlan.Spaeter"]}}}'))));
+end;
+
+procedure TModalInIdeCallbackTests.SimilarNamesAreSilent;
+var
+  mScenario: TModalScenario;
+  mFound: TArray<TRuleFinding>;
+  mName: string;
+begin
+  // ShowMessageView (IOTAMessageServices) blendet nur das Meldungsfenster ein.
+  mScenario := Default(TModalScenario);
+  mScenario.Put(cRunnerFile, RunnerUnit('', '', [
+    '  (BorlandIDEServices as IOTAMessageServices).ShowMessageView(nil);', '  ShowMessageLater(''x'');',
+    '  MessageDlgCount := 0;']));
+  mFound := RunRunner(mScenario);
+  Assert.AreEqual(Integer(0), Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+  for mName in TArray<string>.Create('ShowMessage', 'ShowMessageFmt', 'ShowMessagePos', 'MessageDlg', 'MessageDlgPos',
+    'MessageDlgPosHelp', 'TaskMessageDlg', 'TaskMessageDlgPos', 'TaskMessageDlgPosHelp') do
+  begin
+    mScenario := Default(TModalScenario);
+    mScenario.Put(cRunnerFile, RunnerUnit('', '', ['  ' + mName + '(''x'');']));
+    Assert.AreEqual(Expect(cEntry + ' → ' + mName) + '|', TRuleAssert.Messages(RunRunner(mScenario), '|'));
+  end;
+end;
+
+procedure TModalInIdeCallbackTests.FieldsAndVariablesAreSilent;
+var
+  mScenario: TModalScenario;
+  mFound: TArray<TRuleFinding>;
+begin
+  mScenario := Default(TModalScenario);
+  mScenario.Put(cRunnerFile, RunnerUnit('', '    ShowMessage: Boolean;' + #10, ['  var InputBox: Integer := 0;',
+    '  if ShowMessage then', '    Inc(InputBox);', '  Self.ShowMessage := False;']));
+  mFound := RunRunner(mScenario);
+  // Hilfe ruft im Text der Unit ShowMessage auf, ist hier aber nicht erreichbar.
+  Assert.AreEqual(Integer(0), Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
 end;
 
 procedure TModalInIdeCallbackTests.ChainSearchStaysCheap;

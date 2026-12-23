@@ -16,6 +16,8 @@ type
     [Test]
     procedure FmtOutsideRoutineFails;
     [Test]
+    procedure FmtWaitsForMergeConflict;
+    [Test]
     procedure MeasureWrapsAndAddsUses;
     [Test]
     procedure MeasureOutsideRoutineFails;
@@ -107,6 +109,16 @@ begin
     '/fmt'#10'implementation', []);
   Assert.IsFalse(Run(mText, 4, mEdits));
   Assert.AreEqual(1, Integer(Length(TSlashCommandRegistry.Shared.Problems(mText, nil))));
+end;
+
+procedure TRefactoringCommandsTests.FmtWaitsForMergeConflict;
+var
+  mEdits: TArray<TTextEdit>;
+  mText: string;
+begin
+  mText := StringReplace(Format(cRoutineUnit, ['/fmt']), '  Liste.Free;'#10,
+    '<<<<<<< HEAD'#10'  Liste.Free;'#10'======='#10'  FreeAndNil(Liste);'#10'>>>>>>> feature'#10, []);
+  Assert.IsFalse(Run(mText, 10, mEdits));
 end;
 
 procedure TRefactoringCommandsTests.MeasureWrapsAndAddsUses;

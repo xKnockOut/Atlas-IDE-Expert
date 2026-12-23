@@ -59,6 +59,18 @@ type
     procedure ReadInMethodsCalledOnlyUnderLockIsSilent;
     [Test]
     procedure ReadInMethodAlsoCalledWithoutLockReports;
+    /// <summary>SetLength, Include, Exclude, FreeAndNil, Insert und Delete ändern das Feld wie eine Zuweisung.
+    /// </summary>
+    [Test]
+    procedure IntrinsicsThatChangeTheFieldAreWrites;
+    /// <summary>Eine eigene Methode Delete oder Insert ändert ihr Argument nicht.</summary>
+    [Test]
+    procedure OwnMethodsNamedLikeIntrinsicsAreNoWrites;
+    /// <summary>Große Klassen: ohne Sperre endet die Regel sofort, mit Sperre schlägt sie Felder und Methoden nach.
+    /// </summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure LargeClassStaysCheap;
   end;
 
 implementation
@@ -68,6 +80,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Builtin.Concurrency.FieldLock,
+  Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
 
@@ -381,6 +394,100 @@ begin
   Assert.AreEqual(1, Count(ChainUnit('', Plain('Clear', 'WriteLocked;'))), 'direkt');
   Assert.AreEqual(1, Count(ChainUnit('', Locked('Clear', 'Run(procedure begin WriteLocked; end);'))), 'anonym');
   Assert.AreEqual(1, Count(ChainUnit('  public'#10, '')), 'public');
+end;
+
+procedure TFieldLockInconsistentRuleTests.IntrinsicsThatChangeTheFieldAreWrites;
+
+  function MessageOf(const AType, AStatement: string): string;
+  var
+    mFindings: TArray<TRuleFinding>;
+  begin
+    mFindings := TRuleAssert.Findings(TFieldLockInconsistentRule.Create, CacheUnit('    FItem: ' + AType + ';'#10,
+      Locked('Add', AStatement) + Locked('Remove', AStatement) + Plain('Reset', AStatement)), cOn);
+    Assert.AreEqual(1, Integer(Length(mFindings)), AStatement);
+    Result := mFindings[0].Message;
+  end;
+
+const
+  // Als Schreibstelle gemeldet, nicht als Lesestelle.
+  cWritten = 'FItem wird an 2 Stellen unter FLock geschrieben (Add, Remove), hier ohne Sperre. Andere';
+begin
+  Assert.StartsWith(cWritten, MessageOf('TArray<string>', 'SetLength(FItem, 5);'));
+  Assert.StartsWith(cWritten, MessageOf('TStates', 'Include(FItem, stA);'));
+  Assert.StartsWith(cWritten, MessageOf('TStates', 'Exclude(FItem, stA);'));
+  Assert.StartsWith(cWritten, MessageOf('TStringList', 'FreeAndNil(FItem);'));
+  Assert.StartsWith(cWritten, MessageOf('string', 'Insert(''x'', FItem, 1);'));
+  Assert.StartsWith(cWritten, MessageOf('string', 'Delete(FItem, 1, 1);'));
+end;
+
+procedure TFieldLockInconsistentRuleTests.OwnMethodsNamedLikeIntrinsicsAreNoWrites;
+const
+  cMembers = '    FIndex: Integer;'#10;
+  cOwn = '    procedure Exclude(AIndex, AKind: Integer);'#10;
+begin
+  // Listenklassen: Delete(Index) und Insert(Index, Eintrag) sind Methoden (auch geerbte), nicht die der System-Unit.
+  Assert.AreEqual(0, Count(CacheUnit(cMembers, Locked('Add', 'FIndex := 1;') + Locked('Remove', 'FIndex := 2;') +
+    Plain('Reset', 'Delete(FIndex); Insert(0, FIndex);'))), 'Anzahl der Argumente');
+  Assert.AreEqual(0, Count(CacheUnit(cMembers + cOwn, Locked('Add', 'FIndex := 1;') + Locked('Remove',
+    'FIndex := 2;') + Plain('Reset', 'Exclude(FIndex, 1);'))), 'in der Klasse deklariert');
+end;
+
+/// <summary>Klasse mit AFields Feldern und AMethods Methoden, die je fünf Felder schreiben und die vorige Methode
+/// aufrufen; ALocked setzt vorn eine Methode mit Sperre dazu.</summary>
+function LargeUnit(AFields, AMethods: Integer; ALocked: Boolean): string;
+var
+  mText: TStringBuilder;
+  mMembers: string;
+  mIndex, mWrite: Integer;
+begin
+  mMembers := '';
+  mText := TStringBuilder.Create;
+  try
+    for mIndex := 0 to AFields - 1 do
+    begin
+      mMembers := mMembers + Format('    FValue%d: string;'#10, [mIndex]);
+    end;
+    for mIndex := 0 to AMethods - 1 do
+    begin
+      mMembers := mMembers + Format('    procedure Step%d;'#10, [mIndex]);
+      mText.Append(Format('procedure TCache.Step%d;'#10'begin'#10, [mIndex]));
+      for mWrite := 0 to 4 do
+      begin
+        mText.Append(Format('  FValue%d := Trim(FValue%d);'#10, [(mIndex + mWrite) mod AFields,
+          (mIndex * 7 + mWrite) mod AFields]));
+      end;
+      mText.Append(Format('  Step%d;'#10'end;'#10, [(mIndex + AMethods - 1) mod AMethods]));
+    end;
+    if ALocked then
+    begin
+      mText.Append(GuardedTwice + Plain('Reset', 'FCount := 0;'));
+    end;
+    Result := CacheUnit(mMembers, mText.ToString);
+  finally
+    mText.Free;
+  end;
+end;
+
+procedure TFieldLockInconsistentRuleTests.LargeClassStaysCheap;
+const
+  cBudgetMs = 2500;
+var
+  mSource: string;
+  mLocked: Boolean;
+  mBenchmark: TTestBenchmark;
+begin
+  for mLocked := False to True do
+  begin
+    mSource := LargeUnit(300, 1500, mLocked);
+    Assert.AreEqual(Ord(mLocked), Count(mSource));
+    mBenchmark := TTestBenchmark.Measure(cBudgetMs, 3,
+      procedure
+      begin
+        Count(mSource);
+      end);
+    Assert.IsTrue(mBenchmark.Within(cBudgetMs), mBenchmark.Describe('field-lock-inconsistent, Sperre ' +
+      BoolToStr(mLocked, True), cBudgetMs));
+  end;
 end;
 
 initialization

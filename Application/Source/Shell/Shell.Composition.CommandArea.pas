@@ -186,6 +186,7 @@ begin
   FEditorCommands := TShellEditorCommands.Create(EditorServices);
   FEditorCommands.RegisterMarkCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);
+  FAnalysis.ChangesCheck.RegisterCommand(FCommands);
   RegisterSlashCommands;
   FEditorCommands.RegisterTextCommands(FCommands);
   // Reine Lesebefehle laufen nebenläufig (#874), auch der Fehlerbericht und das Diagnosepaket.
@@ -315,6 +316,7 @@ begin
   Result.ProjectSourceFiles := ProjectFiles;
   Result.ReadText := ReadText;
   Result.Workspaces := CommandWorkspaces;
+  Result.VisitWorkspaces := VisitWorkspaces;
   Result.IsSelectedProject :=
     function(AWorkspace: TCoreWorkspace): Boolean
     begin

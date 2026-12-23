@@ -300,7 +300,7 @@ Compilerfehler schon beim Tippen, ohne Build.
 
 - Lässt Git oder SVN einen Konfliktblock in der Datei stehen (Zwei- oder Dreiwege), meldet Atlas je Block einen Fehler über den ganzen Block (`merge-conflict-marker`), der beide Fassungen nennt, statt Syntax- und Folgefehlern.
 - Schnellkorrekturen: „Meine Fassung nehmen“, „Andere Fassung nehmen“, „Beide Fassungen nehmen“ (eigene zuerst, ohne Basis), jede ein Rückgängig-Schritt. Keine läuft beim Speichern oder als Sammelkorrektur.
-- Den Rest der Unit liest Atlas mit der eigenen Fassung: Gliederung, Hover, Vervollständigung und die übrigen Regeln gehen weiter. Formatieren wartet, bis der Konflikt gelöst ist.
+- Den Rest der Unit liest Atlas mit der eigenen Fassung: Gliederung, Hover, Vervollständigung und die übrigen Regeln gehen weiter. Formatieren, „uses aufräumen“ und die Schnellbefehle `/fmt`, `/sortuses` und `/cleanuses` ändern nichts, bis der Konflikt gelöst ist; Formatieren und die Schnellbefehle nennen den Grund.
 - `--check` und das MCP-Werkzeug `get_diagnostics` melden Marken auch in Formularen (`.dfm`, `.fmx`), Includes und Projektdateien (`.dproj`, `.groupproj`).
 
 #### Deklarationen und Implementierung
