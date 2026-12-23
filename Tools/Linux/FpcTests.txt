@@ -265,6 +265,7 @@ Atlas.IDE.Tests.Testing.AffectedHook.Tests
 Atlas.IDE.Tests.Testing.CoveredBy.Tests
 Atlas.IDE.Tests.Testing.Debug.Tests
 Atlas.IDE.Tests.Testing.Explorer.Tests
+Atlas.IDE.Tests.Testing.Host.Tests
 Atlas.IDE.Tests.Testing.Hosting.LensLayout.Tests
 Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel.Tests
 Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel.Tests
@@ -2579,6 +2580,11 @@ Atlas.IDE.Tracker.Issues.YouTrackHistory.Tests
 Atlas.IDE.Tracker.Issues.Development.Tests
 Atlas.IDE.Tracker.Issues.TimePlan.Tests
 Atlas.IDE.Tracker.Issues.TimeBooking.Tests
+Atlas.IDE.Tracker.Issues.TimeBooking.Offer.Tests
+Atlas.IDE.Tracker.Issues.IdeWorkflow.Tests
+Atlas.IDE.Tracker.Issues.BoardLoad.Tests
+Atlas.IDE.Tracker.Issues.BoardMove.Tests
+Atlas.IDE.Tracker.Issues.IdeBoard.Actions.Tests
 Atlas.IDE.Tracker.Issues.TimeWeek.Tests
 Atlas.IDE.Tracker.Issues.BoardPlan.Tests
 Atlas.IDE.Tracker.Issues.SyncPlan.Tests

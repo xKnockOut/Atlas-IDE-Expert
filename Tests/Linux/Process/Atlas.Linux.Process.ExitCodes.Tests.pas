@@ -30,6 +30,10 @@ type
     /// Kernel das Kind.</summary>
     [Test]
     procedure EndsWithParentThread;
+    /// <summary>KillLeftGroup beendet, was der Prozess in seiner Gruppe zurückgelassen hat; ohne Rest geschieht
+    /// nichts.</summary>
+    [Test]
+    procedure KillsWhatTheGroupLeft;
   private
     /// <summary>TProcess.OnForkEvent: EndWithParent.</summary>
     procedure JoinParent(ASender: TObject);
@@ -42,8 +46,10 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  BaseUnix,
   Process,
-  Atlas.Linux.Process.ExitCodes;
+  Atlas.Linux.Process.ExitCodes,
+  Atlas.Tests.Wait;
 
 /// <summary>Startet /bin/sh -c AScript und wartet auf das Ende; der Exit-Code über TLinuxExitCodes.</summary>
 function ShellCode(const AScript: string): Integer;
@@ -150,6 +156,39 @@ begin
     end;
     // SIGKILL ist 9.
     Assert.AreEqual(128 + 9, TLinuxExitCodes.WaitFor(mChild));
+  finally
+    mChild.Free;
+  end;
+end;
+
+procedure TLinuxExitCodesTests.KillsWhatTheGroupLeft;
+var
+  mChild: TProcess;
+  mRead: Integer;
+  mBytes: TBytes;
+  mLeft: Integer;
+begin
+  mChild := TProcess.Create(nil);
+  try
+    mChild.Executable := '/usr/bin/setsid';
+    mChild.Parameters.Add('/bin/sh');
+    mChild.Parameters.Add('-c');
+    // Der Rest hält die Ausgabe nicht offen, die Shell endet sofort.
+    mChild.Parameters.Add('sleep 30 >/dev/null 2>&1 & printf %s $!');
+    mChild.Options := [poUsePipes];
+    mChild.Execute;
+    SetLength(mBytes, 16);
+    mRead := mChild.Output.Read(mBytes[0], Length(mBytes));
+    mLeft := StrToInt(TEncoding.ASCII.GetString(mBytes, 0, mRead));
+    Assert.AreEqual(0, TLinuxExitCodes.WaitFor(mChild));
+    Assert.AreEqual(0, Integer(FpKill(mLeft, 0)), 'der Rest läuft noch');
+    TLinuxExitCodes.KillLeftGroup(mChild);
+    Assert.IsTrue(TTestWait.Reached(
+      function: Boolean
+      begin
+        Result := FpKill(mLeft, 0) <> 0;
+      end, 5000), 'der Rest ist beendet');
+    TLinuxExitCodes.KillLeftGroup(mChild);
   finally
     mChild.Free;
   end;

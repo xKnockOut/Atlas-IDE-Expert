@@ -19,6 +19,9 @@ type
     /// <summary>Die Meldung nennt die angeforderte Version.</summary>
     [Test]
     procedure CreateRaisesProjectError;
+    /// <summary>Auch eine Ableitung, die sich anlegen lässt, kennt keine Pfade und keine Variablen.</summary>
+    [Test]
+    procedure KnowsNoPaths;
   end;
 {$ENDIF}
 
@@ -29,6 +32,21 @@ uses
   System.SysUtils,
   Atlas.Common.Projects.Contract,
   Atlas.Linux.Projects.Adapters.DelphiInstallation;
+
+type
+  /// <summary>Installation, die ohne Prüfung der Version entsteht.</summary>
+  TUncheckedInstallation = class(TDelphiInstallation)
+  public
+    /// <summary>Ohne Version; der geerbte Konstruktor endet unter Linux immer mit EProjectError.</summary>
+    constructor Create;
+  end;
+
+{ TUncheckedInstallation }
+
+constructor TUncheckedInstallation.Create;
+begin
+  // Kein inherited: Es gibt keine Version, die der geerbte Konstruktor annähme.
+end;
 
 { TLinuxDelphiInstallationTests }
 
@@ -50,6 +68,21 @@ begin
       mMessage := E.Message;
   end;
   Assert.IsTrue(mMessage.Contains('23.0'), mMessage);
+end;
+
+procedure TLinuxDelphiInstallationTests.KnowsNoPaths;
+var
+  mInstallation: TUncheckedInstallation;
+begin
+  mInstallation := TUncheckedInstallation.Create;
+  try
+    Assert.AreEqual('', mInstallation.Version);
+    Assert.AreEqual(0, Integer(Length(mInstallation.LibraryPaths('Win32'))));
+    Assert.AreEqual(0, Integer(Length(mInstallation.BrowsingPaths('Win64'))));
+    Assert.AreEqual(0, Integer(Length(mInstallation.Variables)));
+  finally
+    mInstallation.Free;
+  end;
 end;
 {$ENDIF}
 

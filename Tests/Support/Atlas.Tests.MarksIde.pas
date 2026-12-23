@@ -31,6 +31,8 @@ type
     NoteChoice: TAtlasNoteChoice;
     /// <summary>Eingabe im Notizdialog; '' lässt den Text der Notiz stehen.</summary>
     NoteText: string;
+    /// <summary>Im Notizdialog eingegebene Erinnerung; Kind None lässt die der Notiz stehen.</summary>
+    NoteRemind: TAtlasNoteRemind;
     /// <summary>Läuft einmal, während Notizdialog bzw. Rückfrage offen ist, wie eine Antwort in deren
     /// Nachrichtenschleife.</summary>
     WhileOpen: TProc;
@@ -111,6 +113,10 @@ begin
   if NoteText <> '' then
   begin
     AAsk.Text := NoteText;
+  end;
+  if NoteRemind.Kind <> TAtlasNoteRemindKind.None then
+  begin
+    AAsk.Remind := NoteRemind;
   end;
   Result := NoteChoice;
 end;

@@ -2,7 +2,8 @@
 
 // Befehle an Notizen (TAtlasIdeNotes) mit Editor, Dialog und Notizordner als Ersatz: Speichern im Dialog bestätigt
 // „Zeile geändert“ an der jetzigen Stelle (#3334), und was während eines offenen Dialogs am Notizbuch geschieht
-// (Antwort des Trackers nach dem Weitergeben, #3336), bleibt erhalten.
+// (Antwort des Trackers nach dem Weitergeben, #3336), bleibt erhalten. Dazu Rinne und Verankern (#545), Liste im
+// Ergebnisfenster (#400) und Aktionen fälliger Erinnerungen (#2553).
 
 interface
 
@@ -11,11 +12,30 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
+  Atlas.IDE.Bookmarks.Marks.Texts,
   Atlas.Tests.MarksIde;
 
 type
+  /// <summary>Ergebnisfenster als Ersatz: merkt sich die gezeigte Liste und zählt das Auffrischen.</summary>
+  TNoteResultsFake = class(TInterfacedObject, IAtlasResultsItems)
+  public
+    /// <summary>Zuletzt gezeigte bzw. aufgefrischte Liste.</summary>
+    List: TAtlasResultsItemList;
+    /// <summary>Wie oft die Liste aufgefrischt wurde.</summary>
+    Refreshed: Integer;
+    /// <summary>Besitzer der zuletzt vergessenen Liste.</summary>
+    Released: string;
+    /// <inheritdoc/>
+    procedure ShowItems(const AList: TAtlasResultsItemList);
+    /// <inheritdoc/>
+    function RefreshItems(const AList: TAtlasResultsItemList): Boolean;
+    /// <inheritdoc/>
+    procedure ReleaseItems(const AOwner: string);
+  end;
+
   [TestFixture]
   [Category('Atlas.IDE.Bookmarks')]
   TAtlasNoteServiceTests = class
@@ -25,11 +45,29 @@ type
     FTexts: TDictionary<string, string>;
     FFake: TTestMarksIde;
     FIde: IAtlasMarksIde;
+    /// <summary>Ergebnisfenster; nil ohne.</summary>
+    FResults: IAtlasResultsItems;
+    /// <summary>Projekt jeder Datei; '' = keins.</summary>
+    FProject: string;
+    /// <summary>In der Rinne gewählte Zeile (0-basiert); -1 ohne.</summary>
+    FGutterLine: Integer;
+    /// <summary>Meldungen und Sprünge, je mit Semikolon.</summary>
+    FLog: string;
+    /// <summary>Antwort der Versionsverwaltung, die noch aussteht.</summary>
+    FBranchDone: TProc<TAtlasNoteCheckResult>;
     /// <summary>Dienste der Tests: Texte aus FTexts, alles gehört zu Demo.dproj.</summary>
     function Base: TAtlasMarksBase;
     /// <summary>Legt das Notizbuch mit je einer Notiz an den Zeilen ALines (0-basiert) von Kunde.pas ab, startet den
     /// Dienst und zeigt die Liste; liefert die Kennungen.</summary>
     function StartWith(const ALines: TArray<Integer>): TArray<string>;
+    /// <summary>Wie StartWith mit einer Notiz an cNoteLine und ihrer Erinnerung AKind mit AValue.</summary>
+    function StartWithRemind(AKind: TAtlasNoteRemindKind; const AValue: string): string;
+    /// <summary>Notizen (notes) aus.</summary>
+    procedure DisableNotes;
+    /// <summary>Führt die Aktion AIndex der einzigen Meldung über fällige Notizen aus.</summary>
+    procedure RunAction(AIndex: Integer);
+    /// <summary>Genau die Meldung AId kam ACount-mal an, sonst nichts.</summary>
+    procedure AssertSaid(AId: TAtlasMarksTextId; ACount: Integer);
     /// <summary>Notizbuch, wie es auf der Platte liegt.</summary>
     function Stored: TAtlasNoteBook;
     /// <summary>Löscht die Notiz AId, während ein Dialog offen ist.</summary>
@@ -62,14 +100,64 @@ type
     /// <summary>Die Notiz selbst ist weg, bevor der Dialog schließt: Sie kommt nicht zurück.</summary>
     [Test]
     procedure VanishedNoteStaysAway;
+    /// <summary>Mit abgeschalteten Notizen öffnet kein Befehl etwas; jeder sagt warum.</summary>
+    [Test]
+    procedure DisabledNotesAreReported;
+    /// <summary>Ohne Datei im Editor gibt es keine Zeile für eine Notiz.</summary>
+    [Test]
+    procedure MissingEditorIsReported;
+    /// <summary>Ohne Projekt gibt es kein Notizbuch.</summary>
+    [Test]
+    procedure MissingProjectIsReported;
+    /// <summary>An einer Zeile ohne Notiz gibt es nichts zu löschen.</summary>
+    [Test]
+    procedure LineWithoutNoteIsReported;
+    /// <summary>Lässt sich das Notizbuch nicht schreiben, sagt es eine Meldung.</summary>
+    [Test]
+    procedure FailedSaveIsReported;
+    /// <summary>Eine Zeile aus der Rinne gilt vor der Schreibmarke.</summary>
+    [Test]
+    procedure GutterLineWinsOverCursor;
+    /// <summary>Notizen folgen dem Text im Editor, und die Rinne zeichnet sie an der neuen Zeile.</summary>
+    [Test]
+    procedure TrackedNotesFollowTheText;
+    /// <summary>Die Rinne zeichnet nur, solange der Zeilentext zum Anker passt.</summary>
+    [Test]
+    procedure MarkNeedsMatchingLine;
+    /// <summary>Ohne Datei, ohne Projekt und vor dem Start hat keine Datei Notizen.</summary>
+    [Test]
+    procedure UnknownFilesHaveNoNotes;
+    /// <summary>Abbrechen lässt die Notiz stehen, „Löschen“ im Dialog entfernt sie.</summary>
+    [Test]
+    procedure DialogChoiceDecides;
+    /// <summary>Eine gültige Erinnerung wird gespeichert, eine ungültige gemeldet; der Text gilt trotzdem.</summary>
+    [Test]
+    procedure OnlyValidRemindersAreStored;
+    /// <summary>Bearbeiten, Löschen und Abmelden über die Liste im Ergebnisfenster.</summary>
+    [Test]
+    procedure ListActionsReachTheNotes;
+    /// <summary>„Zur Stelle“ einer fälligen Erinnerung springt zur Zeile der Notiz.</summary>
+    [Test]
+    procedure DueReminderOpensItsLine;
+    /// <summary>„Morgen“ verschiebt eine fällige Erinnerung, „Erinnerung entfernen“ löscht sie.</summary>
+    [Test]
+    procedure DueReminderIsSnoozedAndCleared;
+    /// <summary>Kommt die Antwort der Versionsverwaltung später, wird das Projekt neu geprüft und gespeichert.
+    /// </summary>
+    [Test]
+    procedure LateBranchAnswerIsStored;
   end;
 
 implementation
 
 uses
   System.IOUtils,
+  Atlas.Plugin.Notifications.Center,
+  Atlas.Plugin.Notifications.Contract,
+  Atlas.Plugin.Notifications.Sources,
   Atlas.Text.Anchors.Line,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Bookmarks.Marks.NoteList,
   Atlas.IDE.Bookmarks.Marks.NoteService,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder;
@@ -86,6 +174,29 @@ const
   cRebuilt = 'unit Kunde;'#10'interface'#10'implementation'#10'function TKunde.Runde(X: Double): Double;'#10'begin'#10 +
     '  if X > 0 then'#10'    Exit(X);'#10'  Result := 0;'#10'end;'#10'end.'#10;
 
+  /// <summary>Längst vergangener Tag einer Erinnerung.</summary>
+  cPastDay = '2020-01-01';
+
+{ TNoteResultsFake }
+
+procedure TNoteResultsFake.ShowItems(const AList: TAtlasResultsItemList);
+begin
+  List := AList;
+end;
+
+function TNoteResultsFake.RefreshItems(const AList: TAtlasResultsItemList): Boolean;
+begin
+  List := AList;
+  Inc(Refreshed);
+  Result := True;
+end;
+
+procedure TNoteResultsFake.ReleaseItems(const AOwner: string);
+begin
+  Released := AOwner;
+  List := Default(TAtlasResultsItemList);
+end;
+
 { TAtlasNoteServiceTests }
 
 procedure TAtlasNoteServiceTests.Setup;
@@ -98,12 +209,21 @@ begin
   FFake := TTestMarksIde.Create;
   FIde := FFake;
   FFake.Active(cFile, cNoteLine);
+  FProject := cProject;
+  FGutterLine := -1;
+  FLog := '';
+  TAtlasNotificationCenter.DefaultCenter.Enabled := True;
 end;
 
 procedure TAtlasNoteServiceTests.TearDown;
 begin
   TAtlasIdeNotes.Release;
   TAtlasIdeNotes.Folder := '';
+  TAtlasNotificationCenter.ReleaseDefault;
+  FBranchDone := nil;
+  FResults := nil;
+  FProject := '';
+  FLog := '';
   FFake := nil;
   FIde := nil;
   FreeAndNil(FTexts);
@@ -130,7 +250,29 @@ begin
   Result.ProjectOf :=
     function(const AFileName: string): string
     begin
-      Result := cProject;
+      Result := FProject;
+    end;
+  Result.Message :=
+    procedure(AText: string)
+    begin
+      FLog := FLog + AText + ';';
+    end;
+  Result.Open :=
+    procedure(const AFileName: string; ALine: Integer)
+    begin
+      FLog := FLog + AFileName + ':' + IntToStr(ALine) + ';';
+    end;
+  Result.TakeLine :=
+    function(const AFileName: string; out ALine: Integer): Boolean
+    begin
+      ALine := FGutterLine;
+      Result := FGutterLine >= 0;
+    end;
+  Result.BranchCheck :=
+    function(const AProject, ABranch: string; const ADone: TProc<TAtlasNoteCheckResult>): Boolean
+    begin
+      FBranchDone := ADone;
+      Result := True;
     end;
 end;
 
@@ -148,8 +290,56 @@ begin
   end;
   Assert.IsTrue(TAtlasNotes.Save(FFolder, mBook), 'Vorbedingung: Notizbuch geschrieben');
   TAtlasIdeNotes.Folder := FFolder;
-  TAtlasIdeNotes.Start(Base, FIde, nil);
+  TAtlasIdeNotes.Start(Base, FIde, FResults);
   TAtlasIdeNotes.ShowList;
+end;
+
+function TAtlasNoteServiceTests.StartWithRemind(AKind: TAtlasNoteRemindKind; const AValue: string): string;
+var
+  mBook: TAtlasNoteBook;
+  mRemind: TAtlasNoteRemind;
+begin
+  mRemind := Default(TAtlasNoteRemind);
+  mRemind.Kind := AKind;
+  mRemind.Value := AValue;
+  mBook := TAtlasNoteBook.Create(cProject);
+  Result := mBook.Add(cFile, TAtlasLineAnchors.Lines(cCode), cNoteLine, 'Notiz', Now);
+  mBook.SetRemind(Result, mRemind);
+  Assert.IsTrue(TAtlasNotes.Save(FFolder, mBook), 'Vorbedingung: Notizbuch geschrieben');
+  TAtlasIdeNotes.Folder := FFolder;
+  TAtlasIdeNotes.Start(Base, FIde, FResults);
+  TAtlasIdeNotes.ShowList;
+end;
+
+procedure TAtlasNoteServiceTests.DisableNotes;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.Notes := False;
+  TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+end;
+
+procedure TAtlasNoteServiceTests.RunAction(AIndex: Integer);
+var
+  mItems: TArray<IAtlasNotification>;
+begin
+  mItems := TAtlasNotificationCenter.Default.Items(TAtlasNotificationSources.cNotes);
+  Assert.AreEqual(1, Integer(Length(mItems)), 'eine Meldung');
+  TAtlasNotificationCenter.Default.RunAction(mItems[0].Id, AIndex);
+end;
+
+procedure TAtlasNoteServiceTests.AssertSaid(AId: TAtlasMarksTextId; ACount: Integer);
+var
+  mExpected: string;
+  mIndex: Integer;
+begin
+  mExpected := '';
+  for mIndex := 1 to ACount do
+  begin
+    mExpected := mExpected + TAtlasMarksTexts.Text(AId) + ';';
+  end;
+  Assert.AreEqual(mExpected, FLog);
 end;
 
 function TAtlasNoteServiceTests.Stored: TAtlasNoteBook;
@@ -282,6 +472,184 @@ begin
   TAtlasIdeNotes.EditNote(mIds[1]);
   Assert.AreEqual(1, Integer(Stored.Count));
   Assert.AreEqual(mIds[0], Stored.Notes[0].Id);
+end;
+
+procedure TAtlasNoteServiceTests.DisabledNotesAreReported;
+begin
+  StartWith([cNoteLine]);
+  DisableNotes;
+  FFake.NoteChoice := TAtlasNoteChoice.Delete;
+  TAtlasIdeNotes.AddOrEdit;
+  TAtlasIdeNotes.DeleteAtLine;
+  TAtlasIdeNotes.ShowList;
+  AssertSaid(TAtlasMarksTextId.NotesDisabled, 3);
+  Assert.AreEqual(1, Integer(Stored.Count));
+end;
+
+procedure TAtlasNoteServiceTests.MissingEditorIsReported;
+begin
+  StartWith([cNoteLine]);
+  FFake.Active('', 0);
+  TAtlasIdeNotes.AddOrEdit;
+  TAtlasIdeNotes.DeleteAtLine;
+  AssertSaid(TAtlasMarksTextId.NotesNoEditor, 2);
+end;
+
+procedure TAtlasNoteServiceTests.MissingProjectIsReported;
+begin
+  StartWith([cNoteLine]);
+  FProject := '';
+  TAtlasIdeNotes.AddOrEdit;
+  TAtlasIdeNotes.DeleteAtLine;
+  TAtlasIdeNotes.ShowList;
+  AssertSaid(TAtlasMarksTextId.NotesNoProject, 3);
+end;
+
+procedure TAtlasNoteServiceTests.LineWithoutNoteIsReported;
+begin
+  StartWith([cOtherLine]);
+  TAtlasIdeNotes.DeleteAtLine;
+  AssertSaid(TAtlasMarksTextId.NotesNone, 1);
+  Assert.AreEqual(1, Integer(Stored.Count));
+end;
+
+procedure TAtlasNoteServiceTests.FailedSaveIsReported;
+var
+  mFile: string;
+begin
+  StartWith([]);
+  ForceDirectories(FFolder);
+  mFile := TPath.Combine(FFolder, 'keinOrdner');
+  TFile.WriteAllText(mFile, 'x');
+  TAtlasIdeNotes.Folder := mFile;
+  FFake.NoteChoice := TAtlasNoteChoice.Save;
+  FFake.NoteText := 'neue Notiz';
+  TAtlasIdeNotes.AddOrEdit;
+  AssertSaid(TAtlasMarksTextId.NotesSaveFailed, 1);
+end;
+
+procedure TAtlasNoteServiceTests.GutterLineWinsOverCursor;
+begin
+  StartWith([]);
+  FGutterLine := cOtherLine;
+  FFake.NoteChoice := TAtlasNoteChoice.Save;
+  FFake.NoteText := 'aus der Rinne';
+  TAtlasIdeNotes.AddOrEdit;
+  Assert.AreEqual(1, Integer(Stored.Count));
+  Assert.AreEqual(cOtherLine, Stored.Notes[0].Line);
+end;
+
+procedure TAtlasNoteServiceTests.TrackedNotesFollowTheText;
+begin
+  StartWith([cNoteLine]);
+  Assert.IsFalse(TAtlasIdeNotes.Track(cFile, cCode), 'nichts bewegt');
+  Assert.IsTrue(TAtlasIdeNotes.HasNotes(cFile));
+  Assert.IsTrue(TAtlasIdeNotes.Track(cFile, '// neu'#10 + cCode), 'eine Zeile tiefer');
+  Assert.AreEqual(0, Integer(Length(TAtlasIdeNotes.NotesAt(cFile, cNoteLine))));
+  Assert.AreEqual(1, Integer(Length(TAtlasIdeNotes.NotesAt(cFile, cNoteLine + 1))));
+  Assert.AreEqual('Notiz 6', TAtlasIdeNotes.NotesAt(cFile, cNoteLine + 1)[0].Text);
+  Assert.AreEqual(cNoteLine + 1, Stored.Notes[0].Line, 'gespeichert');
+end;
+
+procedure TAtlasNoteServiceTests.MarkNeedsMatchingLine;
+begin
+  StartWith([cNoteLine]);
+  Assert.IsTrue(TAtlasIdeNotes.MarkAt(cFile, cNoteLine, '    Result := Round(X);', True), 'Einzug zählt nicht');
+  Assert.IsFalse(TAtlasIdeNotes.MarkAt(cFile, cNoteLine, '  Result := 0;', True), 'gerade getippt');
+  Assert.IsTrue(TAtlasIdeNotes.MarkAt(cFile, cNoteLine, '', False), 'ohne Text gilt die Zeile');
+  Assert.IsFalse(TAtlasIdeNotes.MarkAt(cFile, cOtherLine, '', False), 'keine Notiz');
+end;
+
+procedure TAtlasNoteServiceTests.UnknownFilesHaveNoNotes;
+begin
+  Assert.IsFalse(TAtlasIdeNotes.Track(cFile, cCode), 'vor dem Start');
+  Assert.IsFalse(TAtlasIdeNotes.HasNotes(cFile), 'vor dem Start');
+  StartWith([cNoteLine]);
+  Assert.IsFalse(TAtlasIdeNotes.HasNotes('C:\Projekte\Fremd.pas'));
+  Assert.IsFalse(TAtlasIdeNotes.Track('', cCode), 'ohne Datei');
+  FProject := '';
+  Assert.IsFalse(TAtlasIdeNotes.Track('C:\Projekte\Fremd.pas', cCode), 'ohne Projekt');
+  Assert.AreEqual(0, Integer(Length(TAtlasIdeNotes.NotesAt('C:\Projekte\Fremd.pas', cNoteLine))));
+end;
+
+procedure TAtlasNoteServiceTests.DialogChoiceDecides;
+begin
+  StartWith([cNoteLine]);
+  FFake.NoteText := 'verworfen';
+  FFake.NoteChoice := TAtlasNoteChoice.Cancel;
+  TAtlasIdeNotes.AddOrEdit;
+  Assert.AreEqual('Notiz 6', Stored.Notes[0].Text);
+  FFake.NoteChoice := TAtlasNoteChoice.Delete;
+  TAtlasIdeNotes.AddOrEdit;
+  Assert.AreEqual(0, Integer(Stored.Count));
+end;
+
+procedure TAtlasNoteServiceTests.OnlyValidRemindersAreStored;
+begin
+  StartWith([cNoteLine]);
+  FFake.NoteChoice := TAtlasNoteChoice.Save;
+  FFake.NoteText := 'mit Tag';
+  FFake.NoteRemind.Kind := TAtlasNoteRemindKind.Date;
+  FFake.NoteRemind.Value := '2999-12-24';
+  TAtlasIdeNotes.AddOrEdit;
+  Assert.AreEqual('2999-12-24', Stored.Notes[0].Remind.Value);
+  Assert.AreEqual('', FLog);
+  FFake.NoteText := 'ohne Tag';
+  FFake.NoteRemind.Value := 'bald';
+  TAtlasIdeNotes.AddOrEdit;
+  AssertSaid(TAtlasMarksTextId.RemindInvalid, 1);
+  Assert.AreEqual('ohne Tag', Stored.Notes[0].Text);
+  Assert.AreEqual('2999-12-24', Stored.Notes[0].Remind.Value, 'die bisherige bleibt');
+end;
+
+procedure TAtlasNoteServiceTests.ListActionsReachTheNotes;
+var
+  mFake: TNoteResultsFake;
+  mIds: TArray<string>;
+begin
+  mFake := TNoteResultsFake.Create;
+  FResults := mFake;
+  mIds := StartWith([cOtherLine, cNoteLine]);
+  Assert.AreEqual(1, Integer(Length(mFake.List.Groups)), 'eine Datei');
+  Assert.IsTrue(Length(mFake.List.Menu(mIds[0])) > 0, 'weitere Einträge');
+  FFake.NoteChoice := TAtlasNoteChoice.Save;
+  FFake.NoteText := 'aus der Liste';
+  mFake.List.OnEdit(mIds[1]);
+  Assert.AreEqual('aus der Liste', Stored.Notes[Stored.IndexOf(mIds[1])].Text);
+  Assert.AreEqual(mIds[1], mFake.List.SelectId, 'die bearbeitete bleibt gewählt');
+  mFake.List.OnDelete(mIds[0]);
+  Assert.AreEqual(1, Integer(Stored.Count));
+  Assert.IsTrue(mFake.Refreshed > 1);
+  TAtlasIdeNotes.Release;
+  Assert.AreEqual(TAtlasNotesList.cOwner, mFake.Released);
+end;
+
+procedure TAtlasNoteServiceTests.DueReminderOpensItsLine;
+begin
+  StartWithRemind(TAtlasNoteRemindKind.Date, cPastDay);
+  RunAction(0);
+  Assert.AreEqual(cFile + ':' + IntToStr(cNoteLine) + ';', FLog);
+end;
+
+procedure TAtlasNoteServiceTests.DueReminderIsSnoozedAndCleared;
+begin
+  StartWithRemind(TAtlasNoteRemindKind.Date, cPastDay);
+  Assert.IsTrue(Stored.Notes[0].Reminded > 0, 'Vorbedingung: gemeldet');
+  RunAction(1);
+  Assert.IsTrue(Stored.Notes[0].Remind.NotBefore > Now, 'erst morgen wieder');
+  Assert.IsTrue(Stored.Notes[0].Reminded = 0, 'wird neu gemeldet');
+  RunAction(3);
+  Assert.AreEqual(Ord(TAtlasNoteRemindKind.None), Ord(Stored.Notes[0].Remind.Kind));
+end;
+
+procedure TAtlasNoteServiceTests.LateBranchAnswerIsStored;
+begin
+  StartWithRemind(TAtlasNoteRemindKind.Merged, 'feature/x');
+  Assert.IsTrue(Stored.Notes[0].Reminded = 0, 'Antwort steht aus');
+  FBranchDone(TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Met, ''));
+  Assert.IsTrue(Stored.Notes[0].Reminded > 0, 'gemeldet und gespeichert');
+  RunAction(0);
+  Assert.AreEqual(cFile + ':' + IntToStr(cNoteLine) + ';', FLog);
 end;
 
 initialization
