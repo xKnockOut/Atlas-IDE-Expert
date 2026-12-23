@@ -58,16 +58,18 @@ type
     FDone: TProc;
     /// <summary>Hintergrundarbeit läuft nicht an.</summary>
     FRefused: Boolean;
+    /// <summary>Die Projekte P1 und P2 gehören inzwischen zu GitHub.</summary>
+    FMoved: Boolean;
     /// <summary>Was angekommen ist, je mit Semikolon.</summary>
     FLog: string;
     /// <summary>Stellt issues.bulkCommands auf AOn.</summary>
     procedure UseSetting(AOn: Boolean);
     /// <summary>Tracker des Projekts AProject.</summary>
-    class function TargetOf(const AProject: string): TAtlasTrackerTarget; static;
+    function TargetOf(const AProject: string): TAtlasTrackerTarget;
     /// <summary>Haken des Prüflings.</summary>
     function Hooks: TAtlasIssuesBulkHooks;
-    /// <summary>Holt alle Treffer von AProject; schreibt sie in FLog.</summary>
-    procedure Ask(const AProject: string);
+    /// <summary>Holt alle Treffer von AProject beim Tracker APlace; schreibt sie in FLog.</summary>
+    procedure Ask(const AProject, APlace: string);
     /// <summary>Beendet die Hintergrundarbeit.</summary>
     procedure Work;
   public
@@ -99,6 +101,10 @@ type
     /// <summary>Der Dialog bekommt Tracker, Abfrage und Issues; nach einer Änderung fragt die Kachel neu.</summary>
     [Test]
     procedure ApplyOpensTheDialog;
+    /// <summary>Gehört das Projekt nach dem Auswählen zu einem anderen Tracker, geht kein Dialog auf und keine
+    /// Anfrage hinaus; der Grund steht da.</summary>
+    [Test]
+    procedure OtherTrackerGetsNothing;
     /// <summary>Hat der Lauf nichts geändert, fragt nichts neu.</summary>
     [Test]
     procedure UnchangedDoesNotRefresh;
@@ -123,6 +129,8 @@ uses
   Atlas.IDE.Tracker.Issues.Views;
 
 const
+  /// <summary>Tracker der Projekte P1 und P2.</summary>
+  cYouTrackPlace = 'youtrack|https://beispiel.youtrack.cloud';
   /// <summary>Anfang der Adresse der Liste.</summary>
   cListUrl = 'https://beispiel.youtrack.cloud/api/issues';
   /// <summary>Zwei Treffer.</summary>
@@ -184,6 +192,7 @@ begin
   TAtlasTrackerViews.Use(mWindows);
   FLog := '';
   FRefused := False;
+  FMoved := False;
   FBulk := TAtlasIdeIssuesBulk.Create(Hooks);
   FRef := FBulk;
 end;
@@ -215,16 +224,16 @@ begin
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
-class function TAtlasIdeIssuesBulkTests.TargetOf(const AProject: string): TAtlasTrackerTarget;
+function TAtlasIdeIssuesBulkTests.TargetOf(const AProject: string): TAtlasTrackerTarget;
 begin
   Result := Default(TAtlasTrackerTarget);
-  if AProject.StartsWith('P') then
+  if AProject.StartsWith('P') and not FMoved then
   begin
     Result := YouTrackTarget;
     Result.Project := AProject;
     Result.Query := 'tag: Release';
   end
-  else if AProject.StartsWith('G') then
+  else if AProject.StartsWith('G') or FMoved then
   begin
     Result := GitHubTarget;
     Result.Project := 'Beispiel/' + AProject;
@@ -274,9 +283,9 @@ begin
     end;
 end;
 
-procedure TAtlasIdeIssuesBulkTests.Ask(const AProject: string);
+procedure TAtlasIdeIssuesBulkTests.Ask(const AProject, APlace: string);
 begin
-  FRef.AllHits(AProject,
+  FRef.AllHits(AProject, APlace,
     procedure(const AIssues: TArray<TAtlasBulkIssue>; const AProblem: string)
     var
       mIssue: TAtlasBulkIssue;
@@ -300,7 +309,7 @@ begin
   Assert.IsTrue(FRef.Offered);
   UseSetting(False);
   Assert.IsFalse(FRef.Offered);
-  Assert.AreEqual(2, Integer(Length(FRef.Apply('P1', '', TwoIssues).Stay)), 'alles bleibt ausgewählt');
+  Assert.AreEqual(2, Integer(Length(FRef.Apply('P1', cYouTrackPlace, '', TwoIssues).Stay)), 'alles bleibt ausgewählt');
   Assert.AreEqual(0, FDialogs.FCount);
 end;
 
@@ -313,7 +322,7 @@ begin
   mView.Project := 'P1';
   mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('P1-1', 1, 'eins'), Issue('P1-2', 2, 'zwei'));
   mRows := FRef.Rows(mView);
-  Assert.AreEqual('P1=youtrack|https://beispiel.youtrack.cloud;P1=youtrack|https://beispiel.youtrack.cloud',
+  Assert.AreEqual('P1=' + cYouTrackPlace + ';P1=' + cYouTrackPlace,
     PlacesOf(mRows));
   Assert.AreEqual('P1-2', mRows[1].Issue.Key);
   Assert.AreEqual('zwei', mRows[1].Issue.Title);
@@ -338,7 +347,7 @@ begin
     mView.Together.Origins[mIndex].Project := cProjects[mIndex];
     mView.Together.Rows[mIndex] := mIndex;
   end;
-  Assert.AreEqual('P1=youtrack|https://beispiel.youtrack.cloud;G1=github|https://github.com|beispiel/g1;' +
+  Assert.AreEqual('P1=' + cYouTrackPlace + ';G1=github|https://github.com|beispiel/g1;' +
     'P2=youtrack|https://beispiel.youtrack.cloud;G2=github|https://github.com|beispiel/g2;N=',
     PlacesOf(FRef.Rows(mView)));
 end;
@@ -356,14 +365,14 @@ begin
   mView.Groups[1].Project := 'G1';
   mView.Groups[1].First := 1;
   mView.Groups[1].Shown := 1;
-  Assert.AreEqual('P1=youtrack|https://beispiel.youtrack.cloud;G1=github|https://github.com|beispiel/g1',
+  Assert.AreEqual('P1=' + cYouTrackPlace + ';G1=github|https://github.com|beispiel/g1',
     PlacesOf(FRef.Rows(mView)));
 end;
 
 procedure TAtlasIdeIssuesBulkTests.AllHitsArrive;
 begin
   FTransport.Answer('GET', cListUrl, TAtlasHttpStatus.cOk, cTwoHits);
-  Ask('P1');
+  Ask('P1', cYouTrackPlace);
   Assert.AreEqual('', FLog, 'erst im Hintergrund');
   Work;
   Assert.AreEqual('ATL-1 eins;ATL-70 weit unten;|', FLog);
@@ -380,7 +389,7 @@ procedure TAtlasIdeIssuesBulkTests.HitsNameTheReason;
     FTransportRef := FTransport;
     FTransport.Answer('GET', cListUrl, AStatus, AText);
     FLog := '';
-    Ask('P1');
+    Ask('P1', cYouTrackPlace);
     Work;
     Assert.AreEqual(AExpected + '|', FLog);
   end;
@@ -394,15 +403,15 @@ begin
   FTransport := nil;
   FTransportRef := nil;
   FLog := '';
-  Ask('P1');
+  Ask('P1', cYouTrackPlace);
   Work;
   Assert.AreEqual(TAtlasBulkMessages.HitsProblem(TAtlasCiFetchError.NoCredentials) + '|', FLog);
   FLog := '';
-  Ask('N');
+  Ask('N', '');
   Assert.AreEqual(TAtlasBulkMessages.HitsProblem(TAtlasCiFetchError.UnknownProvider) + '|', FLog, 'sofort');
   FLog := '';
   FRefused := True;
-  Ask('P1');
+  Ask('P1', cYouTrackPlace);
   Assert.AreEqual(TAtlasBulkMessages.Text(TAtlasBulkMessageId.HitsFailed) + '|', FLog, 'nicht angelaufen');
 end;
 
@@ -412,7 +421,7 @@ var
 begin
   FDialogs.FResult.Stay := TArray<string>.Create('ATL-2');
   FDialogs.FResult.Summary := '1 geändert, 1 abgelehnt.';
-  mResult := FRef.Apply('P1', 'Mir zugewiesen', TwoIssues);
+  mResult := FRef.Apply('P1', cYouTrackPlace, 'Mir zugewiesen', TwoIssues);
   Assert.AreEqual('ATL-2', string.Join(',', mResult.Stay));
   Assert.AreEqual('1 geändert, 1 abgelehnt.', mResult.Summary);
   Assert.AreEqual('Mir zugewiesen', FDialogs.FRequest.Source);
@@ -422,16 +431,31 @@ begin
   Assert.AreEqual('neu;', FLog);
 end;
 
+procedure TAtlasIdeIssuesBulkTests.OtherTrackerGetsNothing;
+var
+  mResult: TAtlasBulkResult;
+begin
+  FMoved := True;
+  mResult := FRef.Apply('P1', cYouTrackPlace, '', TwoIssues);
+  Assert.AreEqual(0, FDialogs.FCount);
+  Assert.AreEqual(TAtlasBulkMessages.Text(TAtlasBulkMessageId.OtherTracker), mResult.Summary);
+  Assert.AreEqual(0, Integer(Length(mResult.Stay)), 'die alte Auswahl gilt nicht mehr');
+  Assert.AreEqual('', FLog, 'nichts geändert, also nicht neu fragen');
+  Ask('P1', cYouTrackPlace);
+  Assert.IsFalse(Assigned(FWork));
+  Assert.AreEqual(TAtlasBulkMessages.Text(TAtlasBulkMessageId.OtherTracker) + '|', FLog);
+end;
+
 procedure TAtlasIdeIssuesBulkTests.UnchangedDoesNotRefresh;
 begin
   FDialogs.FResult := TAtlasBulkResult.Untouched(TwoIssues);
-  FRef.Apply('P1', '', TwoIssues);
+  FRef.Apply('P1', cYouTrackPlace, '', TwoIssues);
   Assert.AreEqual(1, FDialogs.FCount);
-  FRef.Apply('P1', '', nil);
+  FRef.Apply('P1', cYouTrackPlace, '', nil);
   Assert.AreEqual(1, FDialogs.FCount, 'ohne Issues kein Dialog');
   Assert.AreEqual('', FLog);
   FDialogs.FResult.Summary := '2 unklar.';
-  FRef.Apply('P1', '', TwoIssues);
+  FRef.Apply('P1', cYouTrackPlace, '', TwoIssues);
   Assert.AreEqual('neu;', FLog, 'ohne Antwort kann der Tracker trotzdem geändert haben');
 end;
 
@@ -441,12 +465,12 @@ begin
   FDialogs.FOnOpen :=
     procedure
     begin
-      FRef.Apply('P1', '', TwoIssues);
+      FRef.Apply('P1', cYouTrackPlace, '', TwoIssues);
     end;
-  FRef.Apply('P1', '', TwoIssues);
+  FRef.Apply('P1', cYouTrackPlace, '', TwoIssues);
   Assert.AreEqual(1, FDialogs.FCount);
   FDialogs.FOnOpen := nil;
-  FRef.Apply('P1', '', TwoIssues);
+  FRef.Apply('P1', cYouTrackPlace, '', TwoIssues);
   Assert.AreEqual(2, FDialogs.FCount, 'danach wieder');
 end;
 
@@ -459,10 +483,10 @@ begin
     begin
       FBulk.Stop;
     end;
-  Assert.AreEqual(0, Integer(Length(FRef.Apply('P1', '', TwoIssues).Stay)), 'das Ergebnis kommt noch an');
+  Assert.AreEqual(0, Integer(Length(FRef.Apply('P1', cYouTrackPlace, '', TwoIssues).Stay)), 'das Ergebnis kommt noch an');
   Assert.AreEqual('', FLog);
   Assert.IsFalse(FRef.Offered);
-  Ask('P1');
+  Ask('P1', cYouTrackPlace);
   Assert.AreEqual('', FLog);
   mView := Default(TAtlasIssuesView);
   SetLength(mView.Items, 1);

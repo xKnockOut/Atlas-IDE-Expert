@@ -31,6 +31,9 @@ type
     /// <summary>Auch beim Entfernen gilt ein unbekanntes Label als Tippfehler.</summary>
     [Test]
     procedure UnknownLabelToRemoveIsRefused;
+    /// <summary>Wer nicht mehr zuweisbar ist und ein geschlossener Meilenstein lassen sich entfernen.</summary>
+    [Test]
+    procedure FormerValuesCanBeRemoved;
     /// <summary>Meldungen zu Fehlern der Schreibweise.</summary>
     [Test]
     procedure SyntaxProblemsAreNamed;
@@ -155,6 +158,19 @@ end;
 procedure TAtlasGitHubCommandCheckTests.UnknownLabelToRemoveIsRefused;
 begin
   AssertRefused('-label:xyzxyz', 'Das Label „xyzxyz“ gibt es in diesem Repository nicht.');
+end;
+
+procedure TAtlasGitHubCommandCheckTests.FormerValuesCanBeRemoved;
+var
+  mCheck: TAtlasCommandCheck;
+begin
+  mCheck := Checked('-assignee:ehemalig -milestone:"v2.5.0"');
+  Assert.AreEqual('', mCheck.Problem);
+  Assert.IsTrue(mCheck.Valid);
+  Assert.AreEqual('Zuständig: ehemalig weg|Meilenstein „v2.5.0“ weg', string.Join('|', mCheck.Effects));
+  AssertRefused('assignee:ehemalig', '„ehemalig“ lassen sich hier keine Issues zuweisen.');
+  Assert.IsTrue(Checked('-assignee:ehemalig', 18).Valid, 'fertig getippt');
+  AssertRefused('-assignee:ki', cIncomplete, 12);
 end;
 
 procedure TAtlasGitHubCommandCheckTests.SyntaxProblemsAreNamed;
