@@ -60,8 +60,8 @@ type
     procedure AddTest(const AItem: TAtlasChecklistItemRef; const ATest: TAtlasLinkedTest);
     /// <summary>Menüeintrag gewählt.</summary>
     procedure MenuClick(Sender: TObject);
-    /// <summary>Punkt ATask des gezeigten Berichts; False ohne Tests (Einstellung, Modul) oder ohne den Punkt.
-    /// </summary>
+    /// <summary>Punkt ATask des gezeigten Berichts; False ohne Tests (Einstellung, Modul), ohne den Punkt
+    /// oder ohne seinen Text.</summary>
     function TryItem(ATask: Integer; out AItem: TAtlasChecklistItemTests): Boolean;
   public
     /// <summary>Teil von AOwner; Zeilen unter der Beschreibung entstehen über ALayout.</summary>
@@ -89,7 +89,7 @@ type
     /// </summary>
     function OrphanOf(ASender: TObject): TAtlasChecklistItemRef;
     /// <summary>Klick auf die Marke AMark; der zweite auf dieselbe innerhalb der Doppelklickzeit führt den Test aus.
-    /// </summary>
+    /// Eine Marke, die der Punkt nicht zeigt, zählt nicht.</summary>
     procedure ClickMark(const AMark: TAtlasChecklistTestMark);
     /// <summary>Menü für den Punkt ATask füllen; False, wenn er keines hat.</summary>
     function PrepareMenu(ATask: Integer): Boolean;
@@ -120,6 +120,63 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
+/// <summary>Zeigen AOld und ANew dieselben Marken: gleiche Tests im selben Stand?</summary>
+function SameMarks(const AOld, ANew: TArray<TAtlasLinkedTest>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AOld) = Length(ANew);
+  mIndex := 0;
+  while Result and (mIndex < Length(ANew)) do
+  begin
+    Result := (AOld[mIndex].Name = ANew[mIndex].Name) and (AOld[mIndex].State = ANew[mIndex].State);
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Ergeben AOld und ANew dieselben Zeilen zu verwaisten Verknüpfungen?</summary>
+function SameOrphans(const AOld, ANew: TArray<TAtlasChecklistTestLink>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AOld) = Length(ANew);
+  mIndex := 0;
+  while Result and (mIndex < Length(ANew)) do
+  begin
+    Result := (AOld[mIndex].ItemText = ANew[mIndex].ItemText) and
+      (string.Join(#10, AOld[mIndex].Tests) = string.Join(#10, ANew[mIndex].Tests));
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Sehen AOld und ANew im Fenster gleich aus? Kästchen und Wortlaut kommen aus der Beschreibung, nicht aus
+/// dem Bericht.</summary>
+function LooksSame(const AOld, ANew: TAtlasChecklistTestsReport): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (Length(AOld.Items) = Length(ANew.Items)) and (AOld.CoveredCount = ANew.CoveredCount) and
+    SameOrphans(AOld.Orphans, ANew.Orphans);
+  mIndex := 0;
+  while Result and (mIndex < Length(ANew.Items)) do
+  begin
+    Result := SameMarks(AOld.Items[mIndex].Tests, ANew.Items[mIndex].Tests);
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Zeigt der Punkt AItem die Marke des Tests ATest ('' = „kein Test“)?</summary>
+function HasMark(const AItem: TAtlasChecklistItemTests; const ATest: string): Boolean;
+var
+  mTest: TAtlasLinkedTest;
+begin
+  Result := (ATest = '') and (Length(AItem.Tests) = 0);
+  for mTest in AItem.Tests do
+  begin
+    Result := Result or (mTest.Name = ATest);
+  end;
+end;
+
 { TAtlasIssueTaskTests }
 
 constructor TAtlasIssueTaskTests.Create(AOwner: TComponent; ALayout: TAtlasIssueLayout);
@@ -145,8 +202,9 @@ procedure TAtlasIssueTaskTests.ShowTests(const AShown: TAtlasChecklistTestsShown
 var
   mVisible: Boolean;
 begin
-  // Ohne Verknüpfungen ändert sich nichts Sichtbares (nur das Menü): kein Neuaufbau.
-  mVisible := FShown.Report.AnyLink or AShown.Report.AnyLink;
+  // Ohne Verknüpfungen (nur das Menü) und bei gleichen Marken und Zeilen kein Neuaufbau: Er kostet Auswahl, Fokus und
+  // aufgeklappte Knoten, und jedes Ende eines Testlaufs kommt hier an.
+  mVisible := (FShown.Report.AnyLink or AShown.Report.AnyLink) and not LooksSame(FShown.Report, AShown.Report);
   FShown := AShown;
   if mVisible then
   begin
@@ -286,7 +344,9 @@ end;
 function TAtlasIssueTaskTests.TryItem(ATask: Integer; out AItem: TAtlasChecklistItemTests): Boolean;
 begin
   AItem := Default(TAtlasChecklistItemTests);
-  Result := FShown.Available and (ATask >= 0) and (ATask < Length(FShown.Report.Items));
+  // Ein Punkt ohne Text ist nicht wiederzuerkennen, eine Verknüpfung verfiele.
+  Result := FShown.Available and (ATask >= 0) and (ATask < Length(FShown.Report.Items)) and
+    (FShown.Report.Items[ATask].Item.Text <> '');
   if Result then
   begin
     AItem := FShown.Report.Items[ATask];
@@ -300,7 +360,8 @@ var
 begin
   mSecond := FTimer.Enabled and (FPending.Test = AMark.Test);
   FTimer.Enabled := False;
-  if not TryItem(AMark.Item, mItem) then
+  // Nur, was hinter dem Punkt steht: Die Marke kommt als Adresse eines Links an.
+  if not TryItem(AMark.Item, mItem) or not HasMark(mItem, AMark.Test) then
   begin
     Exit;
   end;

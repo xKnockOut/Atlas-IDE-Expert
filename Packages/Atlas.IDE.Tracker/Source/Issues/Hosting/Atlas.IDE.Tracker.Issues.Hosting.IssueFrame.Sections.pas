@@ -91,12 +91,12 @@ type
       const AOnLink: TProc<string>); reintroduce;
     destructor Destroy; override;
     /// <summary>Bisherigen Inhalt freigeben und zu AState neu bauen (ohne Details leer). Liegt der Anker bei den
-    /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded).</summary>
-    procedure Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags);
+    /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded). Ergebnis: Adressen der Bilder, die
+    /// geladen werden sollen. AKeepImages: Geladene Bilder bleiben stehen, und ohne neues Bild ist nichts zu laden.
+    /// </summary>
+    function Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags; AKeepImages: Boolean): TArray<string>;
     /// <summary>Sperren ALocks (#2437) und ChecklistReadOnly aus AFlags zeigen, ohne neu zu bauen.</summary>
     procedure SetLocks(const ALocks: TAtlasIssueLocks; AFlags: TAtlasIssueFlags);
-    /// <summary>Adressen der Bilder, die geladen werden sollen.</summary>
-    function ImageUrls: TArray<string>;
     /// <summary>Bild zu AUrl ist geladen (übernimmt AGraphic); nil = bleibt als Link.</summary>
     procedure SetImage(const AUrl: string; AGraphic: TGraphic);
     /// <summary>Gewählte Verknüpfung in der Liste (APart = Link) bzw. im Baum (LinkTree; Gruppen zählen nicht).
@@ -807,21 +807,84 @@ begin
   mLayout.LockButton(mContent.AddLink, cLinkWidth, ALocks.Links);
 end;
 
-procedure TAtlasIssueSections.Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags);
+/// <summary>Bilder der Flächen AImages je Adresse nach AKept, das sie besitzt; nil = noch nicht geladen.</summary>
+procedure KeepImages(AImages: TList<TAtlasIssueImageBox>; AKept: TObjectDictionary<string, TGraphic>);
+var
+  mImage: TAtlasIssueImageBox;
+begin
+  for mImage in AImages do
+  begin
+    if not AKept.ContainsKey(mImage.Url) then
+    begin
+      AKept.Add(mImage.Url, mImage.TakeGraphic);
+    end;
+  end;
+end;
+
+/// <summary>Bilder aus AKept in die neuen Flächen von ASections; die Adressen bleiben in AKept.</summary>
+procedure RestoreImages(ASections: TAtlasIssueSections; AKept: TObjectDictionary<string, TGraphic>);
+var
+  mUrl: string;
+  mGraphic: TGraphic;
+begin
+  for mUrl in AKept.Keys.ToArray do
+  begin
+    // SetImage übernimmt das Bild und gibt es frei, wenn keine Fläche es mehr zeigt.
+    mGraphic := AKept.ExtractPair(mUrl).Value;
+    AKept.Add(mUrl, nil);
+    ASections.SetImage(mUrl, mGraphic);
+  end;
+end;
+
+/// <summary>Adressen der Flächen AImages, die noch zu laden sind. Leer, solange keine neu gegenüber AKept ist: Was
+/// dort ohne Bild steht, ist schon angefordert, und eine neue Anforderung bräche das laufende Laden ab.</summary>
+function UrlsToLoad(AImages: TList<TAtlasIssueImageBox>; AKept: TObjectDictionary<string, TGraphic>): TArray<string>;
+var
+  mImage: TAtlasIssueImageBox;
+  mNew: Boolean;
+begin
+  Result := nil;
+  mNew := False;
+  for mImage in AImages do
+  begin
+    if (mImage.Url <> '') and (mImage.Graphic = nil) then
+    begin
+      Result := Result + [mImage.Url];
+      mNew := mNew or not AKept.ContainsKey(mImage.Url);
+    end;
+  end;
+  if not mNew then
+  begin
+    Result := nil;
+  end;
+end;
+
+function TAtlasIssueSections.Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags;
+  AKeepImages: Boolean): TArray<string>;
+var
+  mKept: TObjectDictionary<string, TGraphic>;
 begin
   FState := AState;
   FFlags := AFlags;
+  mKept := TObjectDictionary<string, TGraphic>.Create([doOwnsValues]);
   // Einmal ablegen, wenn alles steht, statt nach jedem Teil.
   FLayout.BeginUpdate;
   try
+    if AKeepImages then
+    begin
+      KeepImages(FContent.Images, mKept);
+    end;
     ClearContent;
     if FState.HasDetails and (FRules <> nil) then
     begin
       BuildDetails;
       ApplyLocks(Self, FState.Locks, FFlags);
     end;
+    RestoreImages(Self, mKept);
+    Result := UrlsToLoad(FContent.Images, mKept);
   finally
     FLayout.EndUpdate;
+    mKept.Free;
   end;
   AState.CommentsExpanded := FState.CommentsExpanded;
 end;
@@ -858,20 +921,6 @@ begin
   else
   begin
     AddLinkList;
-  end;
-end;
-
-function TAtlasIssueSections.ImageUrls: TArray<string>;
-var
-  mImage: TAtlasIssueImageBox;
-begin
-  Result := nil;
-  for mImage in FContent.Images do
-  begin
-    if mImage.Url <> '' then
-    begin
-      Result := Result + [mImage.Url];
-    end;
   end;
 end;
 

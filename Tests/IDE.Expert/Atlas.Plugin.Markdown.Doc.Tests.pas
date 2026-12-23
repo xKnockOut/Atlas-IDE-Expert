@@ -44,6 +44,10 @@ type
     procedure NumberedTasksAndLines;
     [Test]
     procedure TaskModesBoxesPlainClickable;
+    /// <summary>A12-1: Eine Adresse mit einem Anfang, den Atlas für Kästchen, Testmarken und Kennungen vergibt, bleibt
+    /// im Text des Trackers Text: Ein Klick darauf hakte sonst einen Punkt ab oder startete einen Test.</summary>
+    [Test]
+    procedure InternalAddressesStayText;
   end;
 
 implementation
@@ -51,6 +55,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
+  Atlas.IDE.Tracker.Issues.ChecklistTestChips,
+  Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.Plugin.Markdown.Doc,
   Atlas.Plugin.Markdown.Internals.Spans,
   Atlas.Plugin.Markdown.Contract;
@@ -329,6 +335,37 @@ begin
   // Über Bilder hinweg weiter gezählt.
   Assert.AreEqual(TAtlasMarkdown.TaskTarget(1), TAtlasMarkdown.Segments('- [ ] a'#10#10'![](b.png)'#10#10 +
     '- [ ] c', TAtlasMarkdownTasks.Clickable)[2].Doc.Sections[0].Runs[0].Target);
+end;
+
+procedure TAtlasMarkdownTests.InternalAddressesStayText;
+var
+  mTarget, mText: string;
+  mRuns: TAtlasDocRuns;
+  mSegments: TArray<TAtlasMarkdownSegment>;
+begin
+  for mTarget in TArray<string>.Create(TAtlasMarkdown.TaskTarget(0),
+    TAtlasChecklistTestChips.TargetOf(0, 'Lauf.Tests.TLauf.Grenze'), TAtlasIssueTextLinks.cPrefix + '#42',
+    TAtlasMarkdown.TaskTarget(0).ToUpper) do
+  begin
+    for mText in TArray<string>.Create('[Log](' + mTarget + ')', '![Log](' + mTarget + ')',
+      '<a href="' + mTarget + '">Log</a>', '<img alt="Log" src="' + mTarget + '">') do
+    begin
+      mRuns := TAtlasMarkdown.InlineRuns('Siehe ' + mText + ' dort.');
+      Assert.AreEqual(Integer(1), Integer(Length(mRuns)), mText);
+      Assert.AreEqual<TAtlasDocRunKind>(TAtlasDocRunKind.Text, mRuns[0].Kind, mText);
+      Assert.AreEqual('Siehe Log dort.', mRuns[0].Text, mText);
+    end;
+  end;
+  mRuns := TAtlasMarkdown.InlineRuns('[](atlas-task:0)');
+  Assert.AreEqual('atlas-task:0', mRuns[0].Text, 'ohne Text steht die Adresse da');
+  Assert.AreEqual<TAtlasDocRunKind>(TAtlasDocRunKind.Text, mRuns[0].Kind);
+  mRuns := TAtlasMarkdown.InlineRuns('[Plan](atlas-plan.md)');
+  Assert.AreEqual<TAtlasDocRunKind>(TAtlasDocRunKind.Link, mRuns[0].Kind, 'eine Datei ist keine interne Adresse');
+  // Das eigene Ziel steht am Kästchen, nicht am Text dahinter.
+  mSegments := TAtlasMarkdown.Segments('- [ ] [Log](atlas-task:0)', TAtlasMarkdownTasks.Clickable);
+  mRuns := mSegments[0].Doc.Sections[0].Runs;
+  Assert.AreEqual(TAtlasMarkdown.TaskTarget(0), mRuns[0].Target);
+  Assert.AreEqual<TAtlasDocRunKind>(TAtlasDocRunKind.Text, mRuns[1].Kind);
 end;
 
 initialization

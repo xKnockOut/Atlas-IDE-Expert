@@ -38,7 +38,8 @@ type
     FLanguage: TAtlasLanguage;
     /// <summary>Verbindungen auf die Felder dieser Klasse.</summary>
     function Hooks: TAtlasIssueTestHooks;
-    /// <summary>Einstellungen mit issues.checklistTests AEnabled und issues.preview.checklists AChecklists.</summary>
+    /// <summary>Einstellungen mit issues.checklistTests AEnabled und issues.preview.checklists AChecklists; abgehakt
+    /// wird am Ende eines Laufs ohne Rückfrage.</summary>
     procedure UseSettings(AEnabled, AChecklists: Boolean);
     /// <summary>Das Fenster zeigt das Issue AKey, und der Kontext nennt es.</summary>
     procedure ShowIssue(const AKey: string);
@@ -60,6 +61,10 @@ type
     /// </summary>
     [Test]
     procedure EventsAndWritesReachTheFlow;
+    /// <summary>Kann die Checkliste am Ende eines Laufs nicht schreiben, hakt sie nach dem Schreiben ab (A12-10);
+    /// lädt vorher ein Issue, nicht.</summary>
+    [Test]
+    procedure RefusedAutoCheckIsMadeUp;
     /// <summary>Die Hinweise beim Beenden kommen aus dem zuletzt geladenen Stand.</summary>
     [Test]
     procedure EndNotesUseTheCachedIssue;
@@ -246,12 +251,14 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.IssuesChecklistTests := AEnabled;
   mSettings.IssuesPreviewChecklists := AChecklists;
+  mSettings.IssuesChecklistTestsAutoCheck := True;
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
 procedure TAtlasIdeIssueTestsTests.ShowIssue(const AKey: string);
 begin
   FContext.Select(TAtlasIssueHistoryEntry.Create(GitHubTarget, AKey));
+  FContext.Shown := FContext.Current;
   FView.State.Details := TAtlasTrackerDetails.Empty;
   FView.State.Details.Key := AKey;
   FView.State.Details.Description := cDescription;
@@ -344,8 +351,28 @@ begin
   Assert.AreEqual(0, Integer(Length(FLinks)), 'gelöst und gespeichert');
   Assert.AreEqual(2, Integer(Length(FShown)));
   // Wie nach dem Abhaken: Die Checkliste meldet die geschriebene Beschreibung.
-  FChecklists.OnWritten();
+  FChecklists.OnWriteEnded(True);
   Assert.AreEqual(3, Integer(Length(FShown)));
+end;
+
+procedure TAtlasIdeIssueTestsTests.RefusedAutoCheckIsMadeUp;
+begin
+  ShowIssue('#812');
+  FView.State.Locks.Edit := 'Kein Recht';
+  FTests.TestsFinished;
+  Assert.AreEqual(0, Integer(Length(FView.Notices)), 'abgelehnt');
+  FView.State.Locks.Edit := '';
+  FChecklists.OnWriteEnded(True);
+  // Ohne Transport endet jedes Schreiben sofort als Ablehnung des Trackers: Der Hinweis heißt, es kam an.
+  Assert.AreEqual(1, Integer(Length(FView.Notices)), 'nachgeholt');
+  FChecklists.OnWriteEnded(True);
+  Assert.AreEqual(1, Integer(Length(FView.Notices)), 'nur einmal');
+  FView.State.Locks.Edit := 'Kein Recht';
+  FTests.TestsFinished;
+  FView.State.Locks.Edit := '';
+  ShowIssue('#813');
+  FChecklists.OnWriteEnded(True);
+  Assert.AreEqual(1, Integer(Length(FView.Notices)), 'anderes Issue');
 end;
 
 procedure TAtlasIdeIssueTestsTests.EndNotesUseTheCachedIssue;

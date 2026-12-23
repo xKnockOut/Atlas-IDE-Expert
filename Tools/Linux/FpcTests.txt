@@ -2144,6 +2144,9 @@ Atlas.IDE.Tracker.Issues.IssueQueryPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueQueries.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.IDE.Tracker.Issues.IssueLocks.Tests
+Atlas.IDE.Tracker.Issues.IssueChecklists.Tests
+Atlas.IDE.Tracker.Issues.IssueLinkWrites.Tests
+Atlas.IDE.Tracker.Issues.IssueTextLinks.Tests
 Atlas.IDE.Tracker.Issues.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests

@@ -33,6 +33,10 @@ type
     FShown: TAtlasChecklistTestsShown;
     FShows: Integer;
     FChecked: TArray<string>;
+    /// <summary>Die Checkliste schreibt gerade selbst und lehnt das Abhaken ab.</summary>
+    FBusy: Boolean;
+    /// <summary>So oft kam das Abhaken an, auch abgelehnt.</summary>
+    FChecks: Integer;
     FNotice: string;
     FCalls: string;
     FLanguage: TAtlasLanguage;
@@ -75,6 +79,21 @@ type
     /// <summary>Beim ersten Zeigen merkt sich die Verknüpfung, woran ihr Punkt zu erkennen ist.</summary>
     [Test]
     procedure ShowingStoresWhatIdentifiesTheItem;
+    /// <summary>Schreibt die Checkliste am Ende des Laufs gerade selbst, folgt das Abhaken nach dem Schreiben, genau
+    /// einmal (A12-10).</summary>
+    [Test]
+    procedure RefusedCheckFollowsTheWrite;
+    /// <summary>Ein frisch gezeigtes Issue, der nächste Lauf und das nächste Schreiben beenden das Warten: Ein späteres
+    /// Schreiben hakt nichts ab, was dazu nicht gehört.</summary>
+    [Test]
+    procedure RefusedCheckIsForgotten;
+    /// <summary>Nachgeholt wird nur, was abgelehnt wurde: Nimmt der Benutzer mit dem laufenden Schreiben ein Häkchen
+    /// weg, bleibt es weg.</summary>
+    [Test]
+    procedure RetryKeepsWhatTheUserUnchecked;
+    /// <summary>Scheitert das Schreiben am gezeigten Issue, verfällt das Abhaken.</summary>
+    [Test]
+    procedure FailedWriteForgetsTheRefusedCheck;
     /// <summary>„Abhaken“ in der Zeile hakt alle belegten Punkte ab.</summary>
     [Test]
     procedure CheckCoveredChecksPassedItems;
@@ -297,9 +316,14 @@ begin
       Inc(FShows);
     end;
   AHooks.Check :=
-    procedure(AItems: TArray<TAtlasChecklistItem>)
+    function(AItems: TArray<TAtlasChecklistItem>): Boolean
     begin
-      Remember(AItems);
+      Inc(FChecks);
+      Result := not FBusy;
+      if Result then
+      begin
+        Remember(AItems);
+      end;
     end;
   AHooks.Notice :=
     procedure(AText: string)
@@ -330,6 +354,8 @@ begin
   FDescription := cChecklist;
   FSaves := 0;
   FShows := 0;
+  FBusy := False;
+  FChecks := 0;
   FFlow := TAtlasChecklistTestFlow.Create(Hooks);
 end;
 
@@ -431,6 +457,87 @@ begin
   FFlow.Refresh;
   Assert.AreEqual(0, Integer(Length(FShown.Report.Items[0].Tests)), 'der Nachbar erbt nichts');
   Assert.AreEqual(1, Integer(Length(FShown.Report.Orphans)));
+end;
+
+procedure TAtlasChecklistTestFlowTests.RefusedCheckFollowsTheWrite;
+begin
+  FOptions.AutoCheck := True;
+  Link('Zeitgrenze einstellbar', cPassed);
+  FBusy := True;
+  FFlow.TestsFinished;
+  Assert.AreEqual(1, FChecks);
+  Assert.AreEqual(0, Integer(Length(FChecked)), 'abgelehnt');
+  FBusy := False;
+  FFlow.WriteEnded(True);
+  Assert.AreEqual('Zeitgrenze einstellbar', string.Join('|', FChecked), 'nachgeholt');
+  Assert.AreEqual(2, FShows, 'die Marken gehören zur neuen Beschreibung');
+  FFlow.WriteEnded(True);
+  Assert.AreEqual(2, FChecks, 'nur einmal');
+  Assert.AreEqual(3, FShows);
+end;
+
+procedure TAtlasChecklistTestFlowTests.RefusedCheckIsForgotten;
+begin
+  FOptions.AutoCheck := True;
+  Link('Zeitgrenze einstellbar', cPassed);
+  FBusy := True;
+  FFlow.TestsFinished;
+  FBusy := False;
+  FFlow.Shown;
+  FFlow.WriteEnded(True);
+  Assert.AreEqual(1, FChecks, 'frisch gezeigt');
+  FBusy := True;
+  FFlow.TestsFinished;
+  FBusy := False;
+  FRan := cFailed;
+  FFlow.TestsFinished;
+  FRan := cPassed;
+  FFlow.WriteEnded(True);
+  Assert.AreEqual(2, FChecks, 'der letzte Lauf hatte nichts abzuhaken');
+  FBusy := True;
+  FFlow.TestsFinished;
+  FBusy := False;
+  FOptions.AutoCheck := False;
+  FFlow.WriteEnded(True);
+  FOptions.AutoCheck := True;
+  FFlow.WriteEnded(True);
+  Assert.AreEqual(3, FChecks, 'beim nächsten Schreiben war autoCheck aus');
+end;
+
+procedure TAtlasChecklistTestFlowTests.RetryKeepsWhatTheUserUnchecked;
+begin
+  FOptions.AutoCheck := True;
+  FDescription := '- [x] Zeitgrenze einstellbar' + #10 + '- [ ] Ergebnis bleibt';
+  Link('Zeitgrenze einstellbar', cPassed);
+  Link('Ergebnis bleibt', cPassed);
+  FBusy := True;
+  FFlow.TestsFinished;
+  FBusy := False;
+  FDescription := '- [ ] Zeitgrenze einstellbar' + #10 + '- [ ] Ergebnis bleibt';
+  FFlow.WriteEnded(True);
+  Assert.AreEqual('Ergebnis bleibt', string.Join('|', FChecked), 'nur der abgelehnte Punkt');
+  FChecked := nil;
+  FDescription := '- [x] Zeitgrenze einstellbar';
+  FBusy := True;
+  FFlow.TestsFinished;
+  FBusy := False;
+  FDescription := '- [ ] Zeitgrenze einstellbar';
+  FFlow.WriteEnded(True);
+  Assert.AreEqual('', string.Join('|', FChecked), 'nichts wurde abgelehnt');
+end;
+
+procedure TAtlasChecklistTestFlowTests.FailedWriteForgetsTheRefusedCheck;
+begin
+  FOptions.AutoCheck := True;
+  Link('Zeitgrenze einstellbar', cPassed);
+  FBusy := True;
+  FFlow.TestsFinished;
+  FBusy := False;
+  FFlow.WriteEnded(False);
+  Assert.AreEqual(1, FChecks, 'nach dem Fehler nichts nachholen');
+  Assert.AreEqual(1, FShows, 'die Beschreibung ist dieselbe');
+  FFlow.WriteEnded(True);
+  Assert.AreEqual(1, FChecks, 'auch nicht beim nächsten Schreiben');
 end;
 
 procedure TAtlasChecklistTestFlowTests.CheckCoveredChecksPassedItems;
