@@ -140,7 +140,7 @@ const
     // Export über den Speichern-Dialog.
     'Atlas.IDE.Base.Settings.Hosting.Transfer.pas',
     // Erzeugter Metrikbericht, jederzeit neu erzeugbar.
-    'Atlas.IDE.Base.Shell.Composition.Build.pas',
+    'Atlas.IDE.Base.Core.MetricsReport.pas',
     // Skript und Bericht im Arbeitsordner eines Laufs.
     'Atlas.IDE.Build.Shell.InternalActions.pas',
     // Export über den Speichern-Dialog.

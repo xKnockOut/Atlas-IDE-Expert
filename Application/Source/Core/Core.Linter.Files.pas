@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Index.Contract,
@@ -22,8 +23,10 @@ type
     class function IsSourceFile(const AFileName: string): Boolean; static;
     /// <summary>Endung einer Berichtsdatei erlaubt (.md, .html, .htm, .json)?</summary>
     class function IsReportFile(const AFileName: string): Boolean; static;
-    /// <summary>Symbole und Include-Dateien der Prüfung (#860): ADefines und die Suchpfade des Projekts.</summary>
-    class function SourcesOf(const ADefines, AIncludePaths: TArray<string>): TPascalSourceFunc; static;
+    /// <summary>Symbole und Include-Dateien der Prüfung (#860): ADefines und die Suchpfade des Projekts; AReadText
+    /// liest die Include-Dateien, etwa aus dem Editor (#2585), nil = von der Platte.</summary>
+    class function SourcesOf(const ADefines, AIncludePaths: TArray<string>; const AReadText: TProjectReadText = nil):
+      TPascalSourceFunc; static;
     /// <summary>Dateien von ATarget; ARoot ist der Ordner, zu dem die Pfade relativ sind. AVersions nennt die
     /// installierten Delphi-Versionen (TCoreLinterHost.InstalledVersions).</summary>
     class function Collect(const ATarget: string; const ASettings: TServerSettings;
@@ -88,12 +91,28 @@ begin
   Result := (mExt = '.md') or (mExt = '.html') or (mExt = '.htm') or (mExt = '.json');
 end;
 
-class function TLinterFiles.SourcesOf(const ADefines, AIncludePaths: TArray<string>): TPascalSourceFunc;
+/// <summary>AReadText als Leser von TIncludeFiles; nil bleibt nil. Eigene Routine: Im Rahmen von SourcesOf hielten sich
+/// Leser und Resolver gegenseitig fest (Referenzzyklus, Leck).</summary>
+function IncludeReaderOf(const AReadText: TProjectReadText): TIncludeReadText;
+begin
+  Result := nil;
+  if Assigned(AReadText) then
+  begin
+    Result :=
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        Result := AReadText(AFileName, AText);
+      end;
+  end;
+end;
+
+class function TLinterFiles.SourcesOf(const ADefines, AIncludePaths: TArray<string>;
+  const AReadText: TProjectReadText): TPascalSourceFunc;
 var
   mResolver: TIncludeResolver;
   mDefines: TArray<string>;
 begin
-  mResolver := TIncludeFiles.Resolver(AIncludePaths);
+  mResolver := TIncludeFiles.Resolver(AIncludePaths, nil, IncludeReaderOf(AReadText));
   mDefines := ADefines;
   Result :=
     function(const AFileName: string): TPascalSource

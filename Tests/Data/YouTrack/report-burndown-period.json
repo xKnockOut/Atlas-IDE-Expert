@@ -1,0 +1,19 @@
+{
+  "id": "135-7",
+  "data": {
+    "remainingEstimation": [
+      {"time": "2025-10-27", "value": 960, "$type": "BurndownPoint"},
+      {"time": "2025-10-28", "value": 90, "$type": "BurndownPoint"}
+    ],
+    "yaxisType": {"id": "period", "name": "period", "$type": "YAxisType"},
+    "$type": "BurndownReportData"
+  },
+  "status": {
+    "calculationInProgress": false,
+    "error": false,
+    "errorMessage": null,
+    "isOutdated": false,
+    "$type": "ReportStatus"
+  },
+  "$type": "SprintBasedBurndownReport"
+}

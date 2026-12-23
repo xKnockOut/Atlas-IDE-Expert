@@ -278,6 +278,9 @@ type
     IssuesIdleMinutes: Integer;
     /// <summary>Rundung der vorgeschlagenen Dauer in Minuten (#1267, issues.timeRounding, 1–60).</summary>
     IssuesTimeRounding: Integer;
+    /// <summary>Reiter „Diese Woche“ mit den eigenen Buchungen aus dem Tracker im Dialog „Offene Zeitbuchungen“
+    /// (#2441, issues.timeWeek); aus = kein Reiter, keine Anfrage.</summary>
+    IssuesTimeWeek: Boolean;
     /// <summary>Checklisten in der Vorschau als Häkchen, Abhaken schreibt die Beschreibung zurück (#1273,
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     IssuesPreviewChecklists: Boolean;
@@ -338,6 +341,9 @@ type
     /// <summary>Burndown-Linie in der Sprint-Kachel (#1277, issues.sprint.burndown); aus = nur Kopf und Zahlen.
     /// </summary>
     IssuesSprintBurndown: Boolean;
+    /// <summary>Burndown aus dem Bericht des Trackers zum Sprint, wo es einen gibt (#2441, issues.sprint.report); aus =
+    /// immer eigene Rechnung, keine Anfrage nach dem Bericht.</summary>
+    IssuesSprintReport: Boolean;
     /// <summary>Vergleich mit dem vorherigen Sprint und Velocity der letzten drei (#1277, issues.sprint.compare);
     /// aus = kein früherer Sprint wird gefragt.</summary>
     IssuesSprintCompare: Boolean;
@@ -416,6 +422,10 @@ type
     procedure SetPreviewDefaults;
     /// <summary>Werte der Vorschau über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
     procedure ExchangePreview(const AIo: TAtlasSettingsExchange);
+    /// <summary>Vorgaben der Zeiterfassung; Teil von Defaults.</summary>
+    procedure SetTimeDefaults;
+    /// <summary>Werte der Zeiterfassung über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
+    procedure ExchangeTime(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
@@ -705,9 +715,7 @@ begin
   Result.IssuesCreateTemplates := True;
   Result.IssuesCreateFromCrash := True;
   Result.IssuesCreateBugCheck := True;
-  Result.IssuesTimeTracking := False;
-  Result.IssuesIdleMinutes := cDefaultIssuesIdleMinutes;
-  Result.IssuesTimeRounding := cDefaultIssuesTimeRounding;
+  Result.SetTimeDefaults;
   Result.IssuesChecklistTests := True;
   Result.IssuesChecklistTestsAutoCheck := False;
   Result.IssuesFinishCheck := True;
@@ -728,6 +736,7 @@ begin
   Result.IssuesFlowMapDays := cDefaultIssuesFlowMapDays;
   Result.IssuesFlowMapStuckDays := cDefaultIssuesFlowMapStuckDays;
   Result.IssuesSprintBurndown := True;
+  Result.IssuesSprintReport := True;
   Result.IssuesSprintCompare := True;
   Result.IssuesPaletteSearch := True;
   Result.IssuesCommentEditor := True;
@@ -797,9 +806,7 @@ begin
   AIo.Flag('IssuesCreateTemplates', IssuesCreateTemplates);
   AIo.Flag('IssuesCreateFromCrash', IssuesCreateFromCrash);
   AIo.Flag('IssuesCreateBugCheck', IssuesCreateBugCheck);
-  AIo.Flag('IssuesTimeTracking', IssuesTimeTracking);
-  AIo.Number('IssuesIdleMinutes', IssuesIdleMinutes);
-  AIo.Number('IssuesTimeRounding', IssuesTimeRounding);
+  ExchangeTime(AIo);
   AIo.Flag('IssuesChecklistTests', IssuesChecklistTests);
   AIo.Flag('IssuesChecklistTestsAutoCheck', IssuesChecklistTestsAutoCheck);
   AIo.Flag('IssuesFinishCheck', IssuesFinishCheck);
@@ -820,6 +827,7 @@ begin
   AIo.Number('IssuesFlowMapDays', IssuesFlowMapDays);
   AIo.Number('IssuesFlowMapStuckDays', IssuesFlowMapStuckDays);
   AIo.Flag('IssuesSprintBurndown', IssuesSprintBurndown);
+  AIo.Flag('IssuesSprintReport', IssuesSprintReport);
   AIo.Flag('IssuesSprintCompare', IssuesSprintCompare);
   AIo.Flag('IssuesPaletteSearch', IssuesPaletteSearch);
   AIo.Flag('IssuesCommentEditor', IssuesCommentEditor);
@@ -840,6 +848,22 @@ begin
   AIo.Flag('IssuesPreviewFields', IssuesPreviewFields);
   AIo.Text('IssuesPreviewHiddenFields', IssuesPreviewHiddenFields);
   AIo.Flag('IssuesPreviewHistory', IssuesPreviewHistory);
+end;
+
+procedure TAtlasPluginIssueWorkSettings.SetTimeDefaults;
+begin
+  IssuesTimeTracking := False;
+  IssuesIdleMinutes := cDefaultIssuesIdleMinutes;
+  IssuesTimeRounding := cDefaultIssuesTimeRounding;
+  IssuesTimeWeek := True;
+end;
+
+procedure TAtlasPluginIssueWorkSettings.ExchangeTime(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('IssuesTimeTracking', IssuesTimeTracking);
+  AIo.Number('IssuesIdleMinutes', IssuesIdleMinutes);
+  AIo.Number('IssuesTimeRounding', IssuesTimeRounding);
+  AIo.Flag('IssuesTimeWeek', IssuesTimeWeek);
 end;
 
 end.

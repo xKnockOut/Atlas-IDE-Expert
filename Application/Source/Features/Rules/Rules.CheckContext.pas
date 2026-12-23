@@ -74,6 +74,9 @@ type
     /// <summary>Regelkontext für AText und ATree mit allen Diensten und Angaben dieses Umfelds (wie für Findings).
     /// </summary>
     function RuleContext(const AText: string; ATree: TSyntaxTree): TRuleContext;
+    /// <summary>Projekt der Datei AFileName und Dienste dieses Umfelds für eine Prüfung wie bei --check
+    /// (Rules.Checker).</summary>
+    function Project(const AFileName: string): TCheckProject;
     /// <summary>Wie Findings über Memo (#1761): Treffer am selben Text aus dem Memo, nach Warten auf einen
     /// laufenden Lauf am selben Text oder selbst gerechnet und abgelegt. Ohne Memo wie Findings.
     /// AWaitCancelled (nil = nie) beendet nur das Warten auf einen fremden Lauf (ERuleCheckCancelled).</summary>
@@ -137,6 +140,17 @@ begin
   Result.ProjectMainSource := ProjectMainSource;
   Result.Cancelled := Cancelled;
   Result.Live := Live;
+end;
+
+function TRuleCheckContext.Project(const AFileName: string): TCheckProject;
+begin
+  Result := Default(TCheckProject);
+  Result.Application := Application;
+  Result.Name := ProjectName;
+  Result.AutoCreateForms := AutoCreateForms;
+  Result.ProjectMainSource := ProjectMainSource;
+  Result.FileName := AFileName;
+  Result.Services := Services;
 end;
 
 function TRuleCheckContext.Findings(const AText: string; ATree: TSyntaxTree): TArray<TRuleFinding>;

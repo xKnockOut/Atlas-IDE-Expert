@@ -102,7 +102,7 @@ var
   mResult: TGeneratedFilesResult;
   mJson: TJSONValue;
 begin
-  mResult := TGeneratedFiles.Run('Ordner', '', Git);
+  mResult := TGeneratedFiles.Run('Ordner', '', Git());
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual('abc123', mResult.Since);
   Assert.AreEqual(3, Integer(Length(mResult.Files)));
@@ -129,7 +129,7 @@ var
   mResult: TGeneratedFilesResult;
 begin
   FBase := False;
-  mResult := TGeneratedFiles.Run('Ordner', '', Git);
+  mResult := TGeneratedFiles.Run('Ordner', '', Git());
   Assert.AreEqual('', mResult.Since);
   Assert.AreEqual(3, Integer(Length(mResult.Files)));
   Assert.AreEqual(0, mResult.ChangedCount);
@@ -148,7 +148,7 @@ begin
     end);
   Assert.Contains(mResult.Error, 'Ordner');
   WriteTable('[kaputt');
-  mResult := TGeneratedFiles.Run('Ordner', '', Git);
+  mResult := TGeneratedFiles.Run('Ordner', '', Git());
   Assert.Contains(mResult.Error, TCheckCiPlan.cGeneratedFile);
   Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));
 end;

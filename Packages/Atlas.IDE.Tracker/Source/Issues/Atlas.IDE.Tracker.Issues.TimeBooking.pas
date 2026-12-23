@@ -1,13 +1,17 @@
 ﻿/// <summary>Erfasste Zeit buchen, nur mit issues.timeTracking.</summary>
 /// <remarks>
-/// Erfasste Zeit buchen (#1267), nur mit issues.timeTracking. Die Uhr und das
-/// Statusfeld stehen in Atlas.IDE.Tracker.Issues.TimeTracking, die Ablage in
-/// Atlas.IDE.Tracker.Issues.TimeStore, die Dialoge hinter IAtlasTimeDialogs.
+/// Die Uhr und das Statusfeld stehen in Atlas.IDE.Tracker.Issues.TimeTracking,
+/// die Ablage in Atlas.IDE.Tracker.Issues.TimeStore, die Dialoge hinter
+/// IAtlasTimeDialogs.
 /// - Der Dialog „… buchen?“ mit Dauer, Arbeitstyp
 ///   (YouTrack, nachgeladen) bzw. Kommentar (GitHub) und Beschreibung aus den
 ///   Commit-Betreffen (Versionsverwaltung im Hintergrund). „Buchen“ und
 ///   „Verwerfen“ ziehen die angezeigte Zeit ab, „Später“ behält sie.
-/// - „Offene Zeitbuchungen …“: Liste aus time.json, buchen oder verwerfen.
+/// - „Offene Zeitbuchungen …“: Liste aus time.json, buchen oder verwerfen; mit
+///   issues.timeWeek und einem Tracker, der Buchungen liest (YouTrack), daneben
+///   die eigene gebuchte Zeit dieser Woche. Sie wird bei jedem Öffnen neu
+///   geladen und nirgends abgelegt: persönliche Daten, und nach einer Buchung
+///   wäre jeder Zwischenstand falsch.
 /// - Rechte (#2437): Ohne Recht ist „Buchen“ gesperrt, auch wenn die Rechte erst
 ///   bei offenem Dialog ankommen (RightsChanged). Von selbst (Suggest) zeigt
 ///   Atlas den Dialog dann nicht; eine Zeile nennt den Grund, die Zeit bleibt
@@ -25,6 +29,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.TimeStore,
   Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
   Atlas.IDE.Tracker.Issues.IdeWorkflow;
 
 type
@@ -74,8 +79,13 @@ type
     procedure Suggest(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string);
     /// <summary>Rechte im Tracker gelesen (#2437): offenen Buchungsdialog sperren bzw. freigeben.</summary>
     procedure RightsChanged;
-    /// <summary>Befehl „Offene Zeitbuchungen …“.</summary>
-    procedure ShowOpen;
+    /// <summary>Tracker, auf dem AIssue liegt.</summary>
+    class function TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget; static;
+    /// <summary>Lädt den Reiter „Diese Woche“ mit den eigenen Buchungen bei ATarget; nil mit issues.timeWeek aus, ohne
+    /// Server oder wenn der Anbieter keine Buchungen liest.</summary>
+    function WeekHandler(const ATarget: TAtlasTrackerTarget): TAtlasTimeWeekOpen;
+    /// <summary>Befehl „Offene Zeitbuchungen …“; „Diese Woche“ kommt von ATarget.</summary>
+    procedure ShowOpen(const ATarget: TAtlasTrackerTarget);
     /// <summary>Rückrufe lösen; danach wirkungslos (beim Entladen).</summary>
     procedure Stop;
     /// <summary>Ein Buchungsdialog ist offen.</summary>
@@ -88,6 +98,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.TimePlan,
+  Atlas.IDE.Tracker.Issues.TimeWeek,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Settings.Access,
@@ -156,6 +167,26 @@ begin
     end;
 end;
 
+/// <summary>Gibt die gelesenen Buchungen als Woche ab AMonday an AView, sonst den Grund.</summary>
+function WeekDone(const AView: IAtlasTimeWeekView; AMonday: Integer): TAtlasIdeTimeReadDone;
+var
+  mView: IAtlasTimeWeekView;
+begin
+  mView := AView;
+  Result :=
+    procedure(const ARead: TAtlasTrackerTimeRead)
+    begin
+      if ARead.Succeeded then
+      begin
+        mView.ShowWeek(TAtlasTimeWeekPlan.Build(AMonday, ARead));
+      end
+      else
+      begin
+        mView.ShowFailed(TAtlasTimeWeekPlan.ErrorText(ARead.Error));
+      end;
+    end;
+end;
+
 /// <summary>Work Item, wenn der Anbieter Zeit buchen kann, sonst Kommentar (GitHub).</summary>
 function ModeOf(const AProvider: IAtlasTrackerProvider): TAtlasTimeBookMode;
 begin
@@ -183,6 +214,11 @@ end;
 class function TAtlasIdeTimeBooking.Active: Boolean;
 begin
   Result := TAtlasSettings.Current.IssuesTimeTracking;
+end;
+
+class function TAtlasIdeTimeBooking.TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
+begin
+  Result := TAtlasTrackerTarget.Create(AIssue.Provider, AIssue.Url, AIssue.Project, '');
 end;
 
 function TAtlasIdeTimeBooking.BookHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -436,7 +472,41 @@ begin
   end;
 end;
 
-procedure TAtlasIdeTimeBooking.ShowOpen;
+function TAtlasIdeTimeBooking.WeekHandler(const ATarget: TAtlasTrackerTarget): TAtlasTimeWeekOpen;
+var
+  mOwner: TAtlasIdeTimeBooking;
+  mProvider: IAtlasTrackerProvider;
+  mTarget: TAtlasTrackerTarget;
+begin
+  Result := nil;
+  mProvider := nil;
+  if Assigned(FProvider) then
+  begin
+    mProvider := FProvider(ATarget.Provider);
+  end;
+  if not TAtlasSettings.Current.IssuesTimeWeek or (ATarget.Server = '') or
+    (TAtlasTimeWeekPlan.ReaderOf(mProvider) = nil) then
+  begin
+    Exit;
+  end;
+  // Eigene Routine wie BookHandler: kein Rahmen von ShowOpen.
+  mOwner := Self;
+  mTarget := ATarget;
+  Result :=
+    procedure(const AView: IAtlasTimeWeekView)
+    var
+      mMonday: Integer;
+    begin
+      if mOwner.FSync <> nil then
+      begin
+        mMonday := TAtlasTimeWeekPlan.Monday(Date);
+        mOwner.FSync.ReadTime(mProvider, mTarget, mMonday, mMonday + TAtlasTimeWeekPlan.cDays - 1,
+          WeekDone(AView, mMonday));
+      end;
+    end;
+end;
+
+procedure TAtlasIdeTimeBooking.ShowOpen(const ATarget: TAtlasTrackerTarget);
 var
   mLog: TAtlasTimeLog;
   mItems: TArray<TAtlasTimeOpen>;
@@ -453,7 +523,7 @@ begin
     mLog := TAtlasTimeLog.Empty;
   end;
   mItems := mLog.Open;
-  mAction := TAtlasTrackerViews.Time.ChooseOpen(mItems, mIndex);
+  mAction := TAtlasTrackerViews.Time.ChooseOpen(mItems, WeekHandler(ATarget), mIndex);
   if (mIndex < 0) or (mIndex > High(mItems)) then
   begin
     Exit;

@@ -72,6 +72,7 @@ uses
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Shell.SettingsGeneral,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -115,6 +116,15 @@ procedure TTrackerSettingsSectionTests.TearDown;
 begin
   FSection := nil;
   RevokeSection(FRegistration, FSectionRef);
+end;
+
+/// <summary>Reiter „Entwicklung“ und „Verlauf“ und die Feldleiste der Vorschau stehen auf ATracker.</summary>
+procedure AssertPreviewTabs(const AView: TAtlasTrackerGeneralView; ATracker: TTabSheet);
+begin
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewDevelopment));
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewFields), 'Feldleiste (#2434)');
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewHiddenFields));
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewHistory), 'Reiter „Verlauf“ (#2451)');
 end;
 
 procedure TTrackerSettingsSectionTests.IssuesTrackerOwnPage;
@@ -161,12 +171,11 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BoardConfirmMove));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BoardOnlyMine));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintBurndown));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintReport));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.TimeWeek));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintCompare));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PaletteSearch), 'Palettensuche (#1270)');
-    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
-    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewFields), 'Feldleiste (#2434)');
-    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewHiddenFields));
-    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewHistory), 'Reiter „Verlauf“ (#2451)');
+    AssertPreviewTabs(FSection.General.View, mTracker);
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
@@ -975,6 +984,8 @@ begin
   Assert.IsTrue(ASection.General.View.BoardOnlyMine.Checked);
   Assert.IsTrue(ASection.General.View.IdeColors.Checked);
   Assert.IsTrue(ASection.General.View.SprintBurndown.Checked);
+  Assert.IsTrue(ASection.General.View.SprintReport.Checked);
+  Assert.IsTrue(ASection.General.View.TimeWeek.Checked);
   Assert.IsTrue(ASection.General.View.SprintCompare.Checked);
   Assert.IsTrue(ASection.General.View.PaletteSearch.Checked);
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
@@ -1023,6 +1034,8 @@ begin
   ASection.General.View.BoardOnlyMine.Checked := False;
   ASection.General.View.IdeColors.Checked := False;
   ASection.General.View.SprintBurndown.Checked := False;
+  ASection.General.View.SprintReport.Checked := False;
+  ASection.General.View.TimeWeek.Checked := False;
   ASection.General.View.SprintCompare.Checked := False;
   ASection.General.View.PaletteSearch.Checked := False;
   ASection.General.View.PreviewDevelopment.Checked := False;
@@ -1070,6 +1083,8 @@ begin
   Assert.IsFalse(ASaved.IssuesBoardOnlyMine);
   Assert.IsFalse(ASaved.IssuesIdeColors);
   Assert.IsFalse(ASaved.IssuesSprintBurndown);
+  Assert.IsFalse(ASaved.IssuesSprintReport);
+  Assert.IsFalse(ASaved.IssuesTimeWeek);
   Assert.IsFalse(ASaved.IssuesSprintCompare);
   Assert.IsFalse(ASaved.IssuesPaletteSearch);
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
@@ -1110,6 +1125,8 @@ begin
   Assert.IsFalse(ASection.General.View.BoardOnlyMine.Checked);
   Assert.IsFalse(ASection.General.View.IdeColors.Checked);
   Assert.IsFalse(ASection.General.View.SprintBurndown.Checked);
+  Assert.IsFalse(ASection.General.View.SprintReport.Checked);
+  Assert.IsFalse(ASection.General.View.TimeWeek.Checked);
   Assert.IsFalse(ASection.General.View.SprintCompare.Checked);
   Assert.IsFalse(ASection.General.View.PaletteSearch.Checked);
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);

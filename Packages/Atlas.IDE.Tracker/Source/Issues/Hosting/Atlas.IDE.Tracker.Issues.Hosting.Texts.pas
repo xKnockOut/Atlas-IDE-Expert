@@ -127,7 +127,9 @@ type
 
   TAtlasTimeTextId = (TimeBookCaption, TimeBookQuestion, TimeBookDuration, TimeBookWorkType, TimeBookText,
     TimeBookAsComment, TimeBookBook, TimeBookLater, TimeBookDiscard, TimeBookSending, TimeBookOff, TimeBookInvalid,
-    TimeBookLocalOnly, TimeOpenCaption, TimeOpenEmpty, TimeOpenRow, TimeOpenBook, TimeOpenDiscard, TimeOpenClose);
+    TimeBookLocalOnly, TimeOpenCaption, TimeOpenEmpty, TimeOpenRow, TimeOpenBook, TimeOpenDiscard, TimeOpenClose,
+    TimeOpenTab, TimeWeekTab, TimeWeekLoading, TimeWeekEmpty, TimeWeekSummary, TimeWeekTruncated, TimeWeekIssue,
+    TimeWeekWorkType, TimeWeekNoType, TimeWeekSum);
 
   TAtlasTimeStrings = class
   public
@@ -211,7 +213,8 @@ type
     WelcomeSprintMineOpen, WelcomeSprintMineDone, WelcomeSprintTeamLeft, WelcomeSprintPoints, WelcomeSprintIssues,
     WelcomeSprintCompare, WelcomeSprintVelocity, WelcomeSprintNoProject, WelcomeSprintNoBoard,
     WelcomeSprintNoBoardFound, WelcomeSprintNoSprint, WelcomeSprintLoading, WelcomeSprintStale,
-    WelcomeSprintDayHint, WelcomeSprintDayHintPrevious, WelcomeSprintHintOpen, WelcomeSprintHintDone,
+    WelcomeSprintDayHint, WelcomeSprintDayHintPrevious, WelcomeSprintDayHintReport, WelcomeSprintHintOpen,
+    WelcomeSprintHintDone,
     WelcomeSprintHintBoard, WelcomeSprintHintBrowse, WelcomeSprintHintAssign, SprintStartTitle, SprintStartQuestion,
     SprintStartAdd, SprintStartAddOpen, SprintStartDate, SprintStartDontAsk, SprintStartWithout, SprintStartAccept,
     SprintStartCancel);
@@ -1022,7 +1025,17 @@ const
      '%s · %s · %s',
      'Buchen …',
      'Verwerfen …',
-     'Schließen'),
+     'Schließen',
+     'Offen',
+     'Diese Woche',
+     'Lade …',
+     'Diese Woche ist noch nichts gebucht.',
+     '%s gebucht, %s bis %s',
+     'Nur die ersten %d Buchungen.',
+     'Issue',
+     'Arbeitstyp',
+     '(ohne)',
+     'Summe'),
     ('Log time',
      'Log %s on %s?',
      'Duration:',
@@ -1041,7 +1054,17 @@ const
      '%s · %s · %s',
      'Log …',
      'Discard …',
-     'Close'));
+     'Close',
+     'Pending',
+     'This week',
+     'Loading …',
+     'No time logged this week.',
+     '%s logged, %s to %s',
+     'Only the first %d entries.',
+     'Issue',
+     'Work type',
+     '(none)',
+     'Total'));
 
 { TAtlasTimeStrings }
 
@@ -1496,6 +1519,7 @@ const
      'Stand vom %s · %s',
      'Tag %d (%s): Rest %s · ideal %s',
      'Vorsprint %s',
+     'YouTrack-Bericht',
      'Meine offenen Issues dieses Sprints in „Meine Issues“ zeigen',
      'Meine erledigten Issues dieses Sprints in „Meine Issues“ zeigen',
      'Board öffnen (Atlas-Board)',
@@ -1530,6 +1554,7 @@ const
      'As of %s · %s',
      'Day %d (%s): left %s · ideal %s',
      'previous sprint %s',
+     'YouTrack report',
      'Show my open issues of this sprint in “My issues”',
      'Show my finished issues of this sprint in “My issues”',
      'Open the board (Atlas board)',
