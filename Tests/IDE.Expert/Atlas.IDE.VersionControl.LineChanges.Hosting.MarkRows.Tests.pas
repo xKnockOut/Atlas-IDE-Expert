@@ -186,7 +186,10 @@ var
 begin
   Paint(cTopRow, 0, cTopRow);
   PaintIn(cOtherEditor, cTopRow, 0, cTopRow);
+  Assert.IsTrue(FRows.Holds(cEditor));
   FRows.ClearEditor(cEditor);
+  Assert.IsFalse(FRows.Holds(cEditor));
+  Assert.IsTrue(FRows.Holds(cOtherEditor));
   Assert.IsFalse(FRows.At(cEditor, 44, 5, cTopRow, mRow));
   Assert.IsTrue(FRows.At(cOtherEditor, 44, 5, cTopRow, mRow));
 end;

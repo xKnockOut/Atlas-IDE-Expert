@@ -78,6 +78,8 @@ type
     procedure Clear;
     /// <summary>Vergisst die Marken des Fensters AWnd: Der Editor zeichnet sich ganz neu.</summary>
     procedure ClearEditor(AWnd: THandle);
+    /// <summary>Sind Marken im Fenster AWnd gemerkt, seit es sich zuletzt ganz neu gezeichnet hat?</summary>
+    function Holds(AWnd: THandle): Boolean;
     /// <summary>Marke unter AX, AY im Fenster AWnd, solange ATopRow seine oberste Zeile ist; False ohne.</summary>
     function At(AWnd: THandle; AX, AY, ATopRow: Integer; out ARow: TAtlasMarkRow): Boolean;
     /// <summary>Sichtbare Zeilen der Änderung AChange im Editor AWnd, solange ATopRow seine oberste Zeile ist; ohne
@@ -158,6 +160,11 @@ begin
     end;
   end;
   FHeights.Remove(AWnd);
+end;
+
+function TAtlasLineMarkRows.Holds(AWnd: THandle): Boolean;
+begin
+  Result := FHeights.ContainsKey(AWnd);
 end;
 
 function TAtlasLineMarkRows.At(AWnd: THandle; AX, AY, ATopRow: Integer; out ARow: TAtlasMarkRow): Boolean;

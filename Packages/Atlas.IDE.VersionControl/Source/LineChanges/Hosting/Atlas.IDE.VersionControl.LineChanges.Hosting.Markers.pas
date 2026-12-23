@@ -155,6 +155,15 @@ type
     function AllowedLineStages: TPaintLineStages; override;
   end;
 
+  /// <summary>Gezeichnete Marken, die dem Neuzeichnen und dem Bildlauf der Editoren folgen.</summary>
+  TPaintedRows = class(TAtlasLineMarkRows)
+  public
+    /// <summary>Editor zeichnet sich ganz neu: Die Marken dieses Fensters kommen dabei wieder.</summary>
+    procedure EditorBeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
+    /// <summary>Nach einem Bildlauf die verschobenen Zeilen neu zeichnen, damit ihre Marken wieder gelten.</summary>
+    procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
+  end;
+
   /// <summary>Gezeichnete Randanzeige der Zeilenhistorie.</summary>
   TBlameMark = record
     Rect: TRect;
@@ -182,7 +191,7 @@ type
     /// <summary>Aufgeklappter Block (#898).</summary>
     FInline: TAtlasInlineDiff;
     // Gezeichnete Marken je Bildschirmzeile und der Text der Historie.
-    FRows: TAtlasLineMarkRows;
+    FRows: TPaintedRows;
     FBlame: TBlameMark;
     // Überfahren der Historie.
     FHovering: Boolean;
@@ -222,10 +231,6 @@ type
     /// <summary>Cursor auf die nächste (AForward) bzw. vorige Änderung ab der Zeile AFrom (0-basiert); ein offener
     /// Inline-Diff zieht mit.</summary>
     procedure GoFrom(AFrom: Integer; AForward: Boolean);
-    /// <summary>Editor zeichnet sich ganz neu: Die Marken dieses Fensters kommen dabei wieder.</summary>
-    procedure EditorBeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
-    /// <summary>Nach einem Bildlauf die verschobenen Zeilen neu zeichnen, damit ihre Marken wieder gelten.</summary>
-    procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   public
@@ -338,6 +343,35 @@ begin
   Result := [plsEndPaint];
 end;
 
+{ TPaintedRows }
+
+procedure TPaintedRows.EditorBeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
+begin
+  try
+    if ForceFullRepaint and (Editor <> nil) and Editor.HandleAllocated then
+    begin
+      ClearEditor(Editor.Handle);
+    end;
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.LineChanges, E);
+  end;
+end;
+
+procedure TPaintedRows.EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
+begin
+  try
+    // Der Editor verschiebt beim Bildlauf die gemalten Zeilen und zeichnet nur die neuen (#1228).
+    if (Editor <> nil) and Editor.HandleAllocated and Holds(Editor.Handle) then
+    begin
+      Editor.Invalidate;
+    end;
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.LineChanges, E);
+  end;
+end;
+
 { TLineChangesState }
 
 constructor TLineChangesState.Create;
@@ -351,7 +385,7 @@ begin
   FBlame.Entry := -1;
   FData := TAtlasIdeLineChangesData.Create(DataHooks());
   FActions := TAtlasLineActions.Create(FData, TAtlasIdeLineChanges.FServices);
-  FRows := TAtlasLineMarkRows.Create;
+  FRows := TPaintedRows.Create;
   mParts.Data := FData;
   mParts.Actions := FActions;
   mParts.Rows := FRows;
@@ -366,8 +400,8 @@ begin
   FTip.GuardFeature := TAtlasFeature.LineChanges;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
-  FEvents.OnEditorBeginPaint := EditorBeginPaint;
-  FEvents.OnEditorScrolled := EditorScrolled;
+  FEvents.OnEditorBeginPaint := FRows.EditorBeginPaint;
+  FEvents.OnEditorScrolled := FRows.EditorScrolled;
   FEvents.OnEditorPaintGutter := PaintGutter;
   FEvents.OnEditorPaintLine := PaintLine;
   FEvents.OnEditorMouseMove := EditorMouseMove;
@@ -802,33 +836,6 @@ begin
   // Nur, wenn die Marke noch dort steht: gleiche Datei, nicht gescrollt.
   Result := FRows.At(AWnd, AX, AY, mView.TopRow, ARow) and Plan.MarkStillThere(ARow.FileName,
     mView.Buffer.FileName, ARow.TopRow, mView.TopRow, ARow.Change, High(FData.Changes));
-end;
-
-procedure TLineChangesState.EditorBeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
-begin
-  try
-    if ForceFullRepaint and (Editor <> nil) and Editor.HandleAllocated then
-    begin
-      FRows.ClearEditor(Editor.Handle);
-    end;
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.LineChanges, E);
-  end;
-end;
-
-procedure TLineChangesState.EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
-begin
-  try
-    // Der Editor verschiebt beim Bildlauf die gemalten Zeilen und zeichnet nur die neuen (#1228).
-    if FGutterOn and (FData.Changes <> nil) and (Editor <> nil) then
-    begin
-      Editor.Invalidate;
-    end;
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.LineChanges, E);
-  end;
 end;
 
 procedure TLineChangesState.EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
