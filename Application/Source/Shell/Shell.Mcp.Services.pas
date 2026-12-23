@@ -606,8 +606,7 @@ begin
   Result.Corpus := TMcpCorpusAdapter.New(CorpusHost);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
   Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.GitHost(mCheckCi.Git));
-  Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
-    TLinterShell.GitTool));
+  Result.MergeRisks := TMcpMergeRiskAdapter.New(TLinterShell.GitCall(TMergeRisks.cGitTimeoutMs));
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
 end;
 

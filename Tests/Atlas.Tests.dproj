@@ -951,6 +951,7 @@
         <DCCReference Include="Support\Atlas.Tests.FakeTestProgram.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FakeTestProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FakeWorktreeGit.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.FakeGit.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SourceText.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Scip.pas"/>
         <DCCReference Include="Support\Atlas.Tests.TextEdits.pas"/>
@@ -6141,6 +6142,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.TestCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.GitCall.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.Search.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.pas"/>
@@ -6198,6 +6200,7 @@
         <DCCReference Include="Application\Core\Core.Linter.TestCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Plan.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.GitCall.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>

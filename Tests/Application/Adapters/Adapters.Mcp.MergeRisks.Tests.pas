@@ -79,6 +79,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Index.Contract,
   Shell.Composition.Platform,
+  Core.GitCall,
   Core.MergeRisks,
   Atlas.Common.Configuration.Contract,
   Rules.Builtin,
@@ -122,8 +123,8 @@ begin
     mQuery.Projects := AProjects;
     mQuery.Depth := 1;
     mQuery.Json := True;
-    Result := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.CreateVcsRunner(True, nil),
-      FRepository.GitTool)).Run(mQuery, TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(
+    Result := TMcpMergeRiskAdapter.New(TGitCalls.New(TShellPlatformAdapters.CreateVcsRunner(True, nil),
+      FRepository.GitTool, TMergeRisks.cGitTimeoutMs, nil)).Run(mQuery, TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(
       TMcpTextChecksAdapter.Create(TRuleTextChecksProvider.Create(BuiltinRules, nil, nil), nil),
       TServerSettings.Default, FRepository.Folder)), AFailed);
   finally

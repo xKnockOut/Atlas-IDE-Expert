@@ -696,6 +696,7 @@
         <DCCReference Include="Source\Core\Core.Linter.TestCoverage.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.pas"/>
+        <DCCReference Include="Source\Core\Core.GitCall.pas"/>
         <DCCReference Include="Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingCommit.Search.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingCommit.pas"/>

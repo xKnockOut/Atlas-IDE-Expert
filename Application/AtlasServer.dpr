@@ -651,6 +651,7 @@ uses
   Core.Linter.TestCoverage in 'Source\Core\Core.Linter.TestCoverage.pas',
   Core.CheckCi.Plan in 'Source\Core\Core.CheckCi.Plan.pas',
   Core.CheckCi in 'Source\Core\Core.CheckCi.pas',
+  Core.GitCall in 'Source\Core\Core.GitCall.pas',
   Core.GeneratedFiles in 'Source\Core\Core.GeneratedFiles.pas',
   Core.BreakingCommit.Search in 'Source\Core\Core.BreakingCommit.Search.pas',
   Core.BreakingCommit in 'Source\Core\Core.BreakingCommit.pas',

@@ -81,6 +81,7 @@ interface
 uses
   Core.CommandLine,
   Core.CheckCi,
+  Core.GitCall,
   Core.Linter.Host;
 
 type
@@ -167,6 +168,10 @@ type
     /// <summary>Wie oben mit dem eigenen Pfad AConfigured ('' = suchen). Fehlt die Datei, kommt der Pfad trotzdem
     /// zurück: Der Aufruf meldet dann git mit diesem Pfad als nicht gefunden.</summary>
     class function GitTool(const AConfigured: string): string; overload; static;
+    /// <summary>Zugang zum git aus GitTool mit dem Zeitlimit ATimeoutMs je Aufruf.</summary>
+    class function GitCall(ATimeoutMs: Cardinal): TGitCall; overload; static;
+    /// <summary>Wie oben mit dem eigenen Pfad AConfigured ('' = suchen).</summary>
+    class function GitCall(const AConfigured: string; ATimeoutMs: Cardinal): TGitCall; overload; static;
     /// <summary>--write-instructions bzw. --check-instructions (#2615): Anweisungsdateien für KI-Assistenten, siehe
     /// Core.Linter.Instructions.</summary>
     class function Instructions(const AOptions: TCommandLineOptions): Integer; static;
@@ -463,6 +468,16 @@ begin
   begin
     Result := 'git';
   end;
+end;
+
+class function TLinterShell.GitCall(ATimeoutMs: Cardinal): TGitCall;
+begin
+  Result := TGitCalls.New(TShellPlatformAdapters.VcsAccess.Runner, GitTool, ATimeoutMs, nil);
+end;
+
+class function TLinterShell.GitCall(const AConfigured: string; ATimeoutMs: Cardinal): TGitCall;
+begin
+  Result := TGitCalls.New(TShellPlatformAdapters.VcsAccess.Runner, GitTool(AConfigured), ATimeoutMs, nil);
 end;
 
 class function TLinterShell.CheckCiHost(const AIndexCache: string): TCheckCiHost;
