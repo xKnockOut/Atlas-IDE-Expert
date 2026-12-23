@@ -25,6 +25,10 @@ type
     procedure CompareLocalAndServer;
     [Test]
     procedure SameTestAcceptsMissingUnit;
+    /// <summary>Namen vom Server ohne Unit: --run und der Sprung brauchen den vollen Namen aus dem Testprojekt.
+    /// </summary>
+    [Test]
+    procedure FullNamesAddTheUnit;
     /// <summary>Abnahme: 412 bestanden, 2 fehlgeschlagen → beide mit Meldung und Zeile.</summary>
     [Test]
     procedure ViewShowsLocalFailures;
@@ -235,6 +239,24 @@ begin
   Assert.IsTrue(TAtlasTestResults.SameTest('Atlas.U.TFix.Method', 'TFix.Method'));
   Assert.IsFalse(TAtlasTestResults.SameTest('U.TFix.Method', 'Fix.Method'), 'nur ganze Namensteile');
   Assert.IsFalse(TAtlasTestResults.SameTest('', ''));
+end;
+
+procedure TAtlasTestResultsTests.FullNamesAddTheUnit;
+
+  function Full(const ATest: string): string;
+  begin
+    Result := string.Join('|', TAtlasTestResults.FullNames([ATest], ['Kasse.Tests.TRechner.Summe',
+      'Kasse.Tests.TRechner.SummeNetto', 'Kunde.Tests.TKunde.Laden', 'Lager.Tests.TKunde.Laden', 'Kurz.Test']));
+  end;
+
+begin
+  Assert.AreEqual('Kasse.Tests.TRechner.Summe', Full('TRechner.Summe'));
+  Assert.AreEqual('Kasse.Tests.TRechner.Summe.Gross', Full('TRechner.Summe.Gross'), 'Testfall bleibt');
+  Assert.AreEqual('Kasse.Tests.TRechner.Summe(1, 2)', Full('TRechner.Summe(1, 2)'));
+  Assert.AreEqual('Kasse.Tests.TRechner.Summe', Full('Kasse.Tests.TRechner.Summe'), 'schon voll');
+  Assert.AreEqual('Kunde.Tests.TKunde.Laden|Lager.Tests.TKunde.Laden', Full('TKunde.Laden'), 'zwei Units');
+  Assert.AreEqual('TFremd.Laden', Full('TFremd.Laden'), 'unbekannt bleibt');
+  Assert.AreEqual(0, Integer(Length(TAtlasTestResults.FullNames(nil, ['A.TB.C']))));
 end;
 
 procedure TAtlasTestResultsTests.ViewShowsLocalFailures;

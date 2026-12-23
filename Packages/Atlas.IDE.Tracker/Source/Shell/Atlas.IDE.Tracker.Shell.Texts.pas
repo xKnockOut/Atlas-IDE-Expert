@@ -68,7 +68,8 @@ type
     SettingsIssuesMentionUnit, SettingsIssuesMentionSymbol, SettingsIssuesMentionLine,
     SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto,
     SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
-    SettingsIssuesFinishCheckTimeout);
+    SettingsIssuesFinishCheckTimeout,
+    SettingsIssuesPreviewFields, SettingsIssuesPreviewHiddenFields, SettingsIssuesPreviewHistory);
 
   TAtlasOptionsStrings = class
   public
@@ -295,7 +296,10 @@ const
      'Vor dem Beenden prüfen: Checkliste, Tests und Befunde',
      'Letzte Ergebnisse der betroffenen Tests zeigen',
      'Neue Befunde in geänderten Zeilen zeigen',
-     'Zeitlimit der Prüfung in Sekunden'),
+     'Zeitlimit der Prüfung in Sekunden',
+     'Feldleiste in der Vorschau (Felder des Issues zeigen und per Klick ändern)',
+     'Ausgeblendete Felder (mit Komma getrennt):',
+     'Reiter „Verlauf“ in der Vorschau (wer wann was geändert hat)'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -495,7 +499,10 @@ const
      'Check before finishing: checklist, tests and findings',
      'Show the last results of the affected tests',
      'Show new findings in changed lines',
-     'Time limit of the check in seconds'));
+     'Time limit of the check in seconds',
+     'Field bar in the preview (show the fields of the issue and change them with a click)',
+     'Hidden fields (comma-separated):',
+     '“History” tab in the preview (who changed what and when)'));
 
 { TAtlasOptionsStrings }
 

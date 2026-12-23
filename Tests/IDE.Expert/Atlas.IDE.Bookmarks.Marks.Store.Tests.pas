@@ -114,6 +114,9 @@ type
     /// <summary>Unbekannte Variable: „nicht gefunden“, der Pfad bleibt beim Speichern erhalten.</summary>
     [Test]
     procedure UnknownVariableIsLostAndKept;
+    /// <summary>Ein verlorenes Lesezeichen mit auflösbarem Pfad behält „lost“ in der Datei.</summary>
+    [Test]
+    procedure LostSurvivesRoundTrip;
     [Test]
     procedure ParsesDocumentedFormat;
     [Test]
@@ -865,6 +868,7 @@ end;
 procedure TAtlasBookmarkStorageTests.UnknownVariableIsLostAndKept;
 var
   mList: TAtlasBookmarkList;
+  mJson: string;
 begin
   TAtlasMarkPaths.Use(PathVariable('BDS', BdsRoot('37.0')));
   Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "Lib", ' +
@@ -872,8 +876,25 @@ begin
   Assert.AreEqual(1, Integer(mList.Count), 'nichts wird gelöscht');
   Assert.IsTrue(mList.Bookmarks[0].Lost);
   Assert.IsTrue(mList.Bookmarks[0].FileName.StartsWith('$(SPRING)'), mList.Bookmarks[0].FileName);
-  Assert.AreEqual('$(SPRING)/Source/Spring.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList,
-    IncludeTrailingPathDelimiter(FFolder))));
+  mJson := TAtlasBookmarks.ToJson(mList, IncludeTrailingPathDelimiter(FFolder));
+  Assert.AreEqual('$(SPRING)/Source/Spring.pas', StoredFileOf(mJson));
+  Assert.IsFalse(mJson.Contains('"lost"'), 'nur auf diesem Rechner unbekannt: ' + mJson);
+  // Was ein Kollege mit der Variablen festgestellt hat, bleibt stehen.
+  Assert.IsTrue(TAtlasBookmarks.Parse(mJson.Replace('"line":', '"lost": true, "line":'),
+    IncludeTrailingPathDelimiter(FFolder), mList));
+  Assert.IsTrue(TAtlasBookmarks.ToJson(mList, IncludeTrailingPathDelimiter(FFolder)).Contains('"lost"'));
+end;
+
+procedure TAtlasBookmarkStorageTests.LostSurvivesRoundTrip;
+var
+  mList, mBack: TAtlasBookmarkList;
+begin
+  mList := TAtlasBookmarkList.Create(Project);
+  mList.Add(UnitFile, Join(Code), 18, 'Rundung', 0);
+  Assert.IsTrue(mList.LoseFile(UnitFile), 'Vorbedingung: verloren');
+  Assert.IsTrue(TAtlasBookmarks.Parse(TAtlasBookmarks.ToJson(mList, IncludeTrailingPathDelimiter(FFolder)),
+    IncludeTrailingPathDelimiter(FFolder), mBack));
+  Assert.IsTrue(mBack.Bookmarks[0].Lost);
 end;
 
 procedure TAtlasBookmarkStorageTests.ParsesDocumentedFormat;

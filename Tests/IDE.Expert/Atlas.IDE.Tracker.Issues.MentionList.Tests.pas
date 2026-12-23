@@ -47,6 +47,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.MentionBook,
   Atlas.IDE.Tracker.Issues.MentionList;
@@ -81,7 +82,8 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.German;
   FBook := TAtlasMentionBook.Create([TAtlasIssueText.Create('#7', 'Buchen', ''), TAtlasIssueText.Create('#8', '', '')],
     [Symbol('#7', 'TKasse.Buchen'), Lines('#7', '', 120, 120), Lines('#7', '', 5, 9), Symbol('#7', 'TKasse.Buchen'),
-    Symbol('#8', ''), Lines('#8', 'ab12cd34ef', 3, 3)], nil);
+    Symbol('#8', ''), Lines('#8', 'ab12cd34ef', 3, 3)], nil,
+    TTimeZone.Local.ToUniversalTime(EncodeDate(2026, 12, 22) + EncodeTime(8, 5, 0, 0)));
 end;
 
 procedure TAtlasMentionListTests.TearDown;
@@ -94,8 +96,7 @@ procedure TAtlasMentionListTests.RowsWithPlaces;
 var
   mList: TAtlasMentionList;
 begin
-  mList := TAtlasMentionLists.ListOf(FBook, cUnit, False, EncodeDate(2026, 12, 22) + EncodeTime(8, 5, 0, 0),
-    TAtlasCiFetchError.None);
+  mList := TAtlasMentionLists.ListOf(FBook, cUnit, False, TAtlasCiFetchError.None);
   Assert.AreEqual('Offene Issues zu Shop.Kasse: 2 (Stand 22.12.2026 08:05)', mList.Title);
   Assert.AreEqual(2, Integer(Length(mList.Rows)));
   Assert.AreEqual('#7 Buchen', mList.Rows[0].Text);
@@ -110,30 +111,27 @@ begin
 end;
 
 procedure TAtlasMentionListTests.TitlesWithoutRows;
-var
-  mAt: TDateTime;
 begin
-  mAt := EncodeDate(2026, 1, 2);
-  Assert.AreEqual('Kein offenes Issue nennt Shop.Lager (Stand 02.01.2026 00:00)',
-    TAtlasMentionLists.ListOf(FBook, 'Shop.Lager', False, mAt, TAtlasCiFetchError.None).Title);
+  Assert.AreEqual('Kein offenes Issue nennt Shop.Lager (Stand 22.12.2026 08:05)',
+    TAtlasMentionLists.ListOf(FBook, 'Shop.Lager', False, TAtlasCiFetchError.None).Title);
   Assert.AreEqual('Offene Issues zu Shop.Lager: werden noch geholt und zugeordnet …',
-    TAtlasMentionLists.ListOf(nil, 'Shop.Lager', True, mAt, TAtlasCiFetchError.None).Title);
+    TAtlasMentionLists.ListOf(nil, 'Shop.Lager', True, TAtlasCiFetchError.None).Title);
   Assert.AreEqual('Offene Issues zu Shop.Lager nicht abrufbar: Tracker nicht erreichbar.',
-    TAtlasMentionLists.ListOf(nil, 'Shop.Lager', False, mAt, TAtlasCiFetchError.Network).Title);
-  Assert.AreEqual('Kein offenes Issue nennt Shop.Lager (Stand 02.01.2026 00:00) · letzte Abfrage gescheitert: ' +
+    TAtlasMentionLists.ListOf(nil, 'Shop.Lager', False, TAtlasCiFetchError.Network).Title);
+  Assert.AreEqual('Kein offenes Issue nennt Shop.Lager (Stand 22.12.2026 08:05) · letzte Abfrage gescheitert: ' +
     'Tracker nicht erreichbar.',
-    TAtlasMentionLists.ListOf(FBook, 'Shop.Lager', False, mAt, TAtlasCiFetchError.Network).Title);
+    TAtlasMentionLists.ListOf(FBook, 'Shop.Lager', False, TAtlasCiFetchError.Network).Title);
 end;
 
 procedure TAtlasMentionListTests.WaitsOnlyWithoutRows;
 var
   mList: TAtlasMentionList;
 begin
-  mList := TAtlasMentionLists.ListOf(FBook, 'Shop.Lager', True, 0, TAtlasCiFetchError.Network);
+  mList := TAtlasMentionLists.ListOf(FBook, 'Shop.Lager', True, TAtlasCiFetchError.Network);
   Assert.IsTrue(mList.Waiting, 'das Buch stammt aus einem anderen Projekt');
   Assert.AreEqual('Offene Issues zu Shop.Lager: werden noch geholt und zugeordnet …', mList.Title);
-  Assert.IsFalse(TAtlasMentionLists.ListOf(FBook, cUnit, True, 0, TAtlasCiFetchError.None).Waiting);
-  Assert.IsFalse(TAtlasMentionLists.ListOf(nil, cUnit, False, 0, TAtlasCiFetchError.Network).Waiting);
+  Assert.IsFalse(TAtlasMentionLists.ListOf(FBook, cUnit, True, TAtlasCiFetchError.None).Waiting);
+  Assert.IsFalse(TAtlasMentionLists.ListOf(nil, cUnit, False, TAtlasCiFetchError.Network).Waiting);
 end;
 
 procedure TAtlasMentionListTests.LineOfPlace;

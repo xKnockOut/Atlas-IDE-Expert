@@ -94,6 +94,11 @@ function VcsRelativeOrRoot(const ARoot, AFileName: string; out ARelative: string
 function VcsFullPath(const ARoot, ARelative: string): string;
 /// <summary>Ordner ohne abschließenden Trenner, "/" unter Windows als "\".</summary>
 function VcsNormalizeDir(const ADir: string): string;
+/// <summary>APath vollständig: absolut (Laufwerk, "/" oder UNC) unverändert, sonst relativ zu ARoot.</summary>
+function VcsAbsolutePath(const ARoot, APath: string): string;
+/// <summary>Text einer kleinen Datei der Verwaltungsablage (HEAD, Refs, Verweis auf den git-Ordner) ohne Leerraum am
+/// Rand; '' ohne Datei, über 4096 Bytes oder solange sie gesperrt ist.</summary>
+function VcsSmallFile(const AFileName: string): string;
 /// <summary>"2026-10-01T08:00:00.123456Z" als UTC; False bei anderem Format.</summary>
 function VcsParseIsoDate(const AText: string; out ADate: TDateTime): Boolean;
 /// <summary>Unix-Sekunden als UTC.</summary>
@@ -108,12 +113,15 @@ function VcsSafeBranchName(const AName: string): Boolean;
 implementation
 
 uses
+  System.Classes,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Text.Encoding,
   Atlas.Text.Entities,
   Atlas.Text.Timestamps;
 
 const
+  /// <summary>Größte Datei, die VcsSmallFile liest.</summary>
+  cSmallFileLimit = 4096;
   // Gründe von EAtlasVcsParse. Die Aufrufer fangen die Ausnahme und melden nur, dass das Lesen scheiterte; die
   // Texte erscheinen nie in der Oberfläche.
   cXmlNoName = 'XML: Element ohne Namen';
@@ -285,6 +293,53 @@ begin
     Delete(mRelative, 1, 2);
   end;
   Result := IncludeTrailingPathDelimiter(VcsNormalizeDir(ARoot)) + mRelative;
+end;
+
+function VcsAbsolutePath(const ARoot, APath: string): string;
+begin
+  if (Pos(':', APath) = 2) or (Copy(APath, 1, 1) = '/') or (Copy(APath, 1, 2) = '\\') then
+  begin
+    Result := VcsNormalizeDir(APath);
+  end
+  else
+  begin
+    Result := VcsFullPath(ARoot, APath);
+  end;
+end;
+
+function VcsSmallFile(const AFileName: string): string;
+var
+  mStream: TFileStream;
+  mBytes: TBytes;
+begin
+  Result := '';
+  if not FileExists(AFileName) then
+  begin
+    Exit;
+  end;
+  try
+    mStream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+    try
+      if mStream.Size > cSmallFileLimit then
+      begin
+        Exit;
+      end;
+      SetLength(mBytes, mStream.Size);
+      if Length(mBytes) > 0 then
+      begin
+        mStream.ReadBuffer(mBytes[0], Length(mBytes));
+      end;
+    finally
+      mStream.Free;
+    end;
+    Result := Trim(VcsUtf8(mBytes));
+  except
+    // Gerade von git geschrieben oder gesperrt: dann eben ohne.
+    on EStreamError do
+      Result := '';
+    on EOSError do
+      Result := '';
+  end;
 end;
 
 function VcsParseIsoDate(const AText: string; out ADate: TDateTime): Boolean;

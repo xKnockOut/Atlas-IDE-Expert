@@ -97,7 +97,7 @@ var
   mText: string;
 begin
   Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run(['--resolve-address',
-    'Exception ERangeError in Modul Kunden.exe bei 00401115.', '--map', FMap]));
+    'Exception ERangeError in Modul Kunden.exe bei 00001115.', '--map', FMap]));
   mText := OutputText;
   Assert.IsTrue(mText.Contains('Segment 0001, Offset 00000115'), mText);
   Assert.IsTrue(mText.Contains('Kunden.Liste.pas:42'), mText);

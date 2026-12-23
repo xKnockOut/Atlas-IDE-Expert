@@ -3,7 +3,8 @@
 /// <remarks>
 /// Aktionen der Kachel „Testergebnisse“ (#763), Umsetzung von
 /// IAtlasTestResultsActions in der Shell (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
-/// Fehlschläge vom Server über die Testunit im Projekt gesucht),
+/// Fehlschläge vom Server über die Testunit im Projekt gesucht; nennt der
+/// Bericht die Unit nicht, über die Namen aller Testmethoden),
 /// „Fehlgeschlagene erneut ausführen“ (#69) und „Im Debugger“ (#585) über das
 /// Modul Tests aus der Registry (IAtlasTestRunner, IAtlasTestsSource),
 /// „Vergleichen“ (#1779) über IAtlasTestValues desselben Moduls, „Im
@@ -30,9 +31,18 @@ type
     FMessage: TAtlasMessageSink;
     /// <summary>Projekt AProject öffnen, falls nötig; False mit Meldung, wenn es fehlt.</summary>
     function EnsureOpen(const AProject: string): Boolean;
-    /// <summary>Datei und Zeile des Tests AItem; vom Server über die Testunit im Projekt gesucht.</summary>
+    /// <summary>Datei und Zeile des Tests namens ATest im Testprojekt der Zeile.</summary>
+    function LocateName(const ARow: TAtlasTestRow; const ATest: string; out AFileName: string;
+      out ALine: Integer): Boolean;
+    /// <summary>Wie LocateName, auch für einen Namen ohne Unit.</summary>
     function Locate(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem; out AFileName: string;
       out ALine: Integer): Boolean;
+    /// <summary>ATests als volle Namen für --run. Das Lesen aller Testunits kostet beim ersten Mal Zeit: nur, wenn ein
+    /// Name so nicht zu finden ist.</summary>
+    function FullNames(const ARow: TAtlasTestRow; const ATests: TArray<string>): TArray<string>;
+    /// <summary>Voller Name des Tests ATest im Testprojekt der Zeile, bei mehreren Units der erste; ATest selbst, wenn
+    /// er dort nicht steht.</summary>
+    function NameInProject(const ARow: TAtlasTestRow; const ATest: string): string;
     /// <summary>Testprojekt der Zeile; ohne eigenes das Projekt.</summary>
     class function TestProjectOf(const ARow: TAtlasTestRow): string; static;
     /// <summary>Ist die Datei AFileName in der IDE geöffnet?</summary>
@@ -72,6 +82,7 @@ uses
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.TestFetch,
+  Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -122,7 +133,7 @@ begin
   end;
 end;
 
-function TAtlasTestResultsActions.Locate(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem;
+function TAtlasTestResultsActions.LocateName(const ARow: TAtlasTestRow; const ATest: string;
   out AFileName: string; out ALine: Integer): Boolean;
 var
   mItem: IInterface;
@@ -136,7 +147,47 @@ begin
   begin
     if not Result and Supports(mItem, IAtlasTestsSource, mTests) then
     begin
-      Result := mTests.LocateByName(TestProjectOf(ARow), AItem.Test, AFileName, ALine);
+      Result := mTests.LocateByName(TestProjectOf(ARow), ATest, AFileName, ALine);
+    end;
+  end;
+end;
+
+function TAtlasTestResultsActions.FullNames(const ARow: TAtlasTestRow; const ATests: TArray<string>): TArray<string>;
+var
+  mTest, mFileName: string;
+  mLine: Integer;
+  mMissing: Boolean;
+  mCatalog: IAtlasTestCatalog;
+begin
+  Result := ATests;
+  mMissing := False;
+  for mTest in ATests do
+  begin
+    mMissing := mMissing or not LocateName(ARow, mTest, mFileName, mLine);
+  end;
+  if mMissing and TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestCatalog, mCatalog) then
+  begin
+    Result := TAtlasTestResults.FullNames(ATests, mCatalog.AllMethods);
+  end;
+end;
+
+function TAtlasTestResultsActions.Locate(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem;
+  out AFileName: string; out ALine: Integer): Boolean;
+begin
+  Result := LocateName(ARow, NameInProject(ARow, AItem.Test), AFileName, ALine);
+end;
+
+function TAtlasTestResultsActions.NameInProject(const ARow: TAtlasTestRow; const ATest: string): string;
+var
+  mName, mFileName: string;
+  mLine: Integer;
+begin
+  Result := ATest;
+  for mName in FullNames(ARow, [ATest]) do
+  begin
+    if LocateName(ARow, mName, mFileName, mLine) then
+    begin
+      Exit(mName);
     end;
   end;
 end;
@@ -203,7 +254,7 @@ begin
   begin
     if Supports(mItem, IAtlasTestRunner, mRunner) then
     begin
-      mRunner.RunTests(TestProjectOf(ARow), ATests);
+      mRunner.RunTests(TestProjectOf(ARow), FullNames(ARow, ATests));
       Exit;
     end;
   end;
@@ -214,17 +265,18 @@ procedure TAtlasTestResultsActions.Debug(const ARow: TAtlasTestRow; const AItem:
 var
   mItem: IInterface;
   mTests: IAtlasTestsSource;
-  mReason: string;
+  mName, mReason: string;
 begin
   if not EnsureOpen(ARow.Project) then
   begin
     Exit;
   end;
+  mName := NameInProject(ARow, AItem.Test);
   for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTestsSource) do
   begin
     if Supports(mItem, IAtlasTestsSource, mTests) then
     begin
-      if not mTests.DebugByName(TestProjectOf(ARow), AItem.Test, mReason) and (mReason <> '') then
+      if not mTests.DebugByName(TestProjectOf(ARow), mName, mReason) and (mReason <> '') then
       begin
         FMessage.Say(mReason);
       end;

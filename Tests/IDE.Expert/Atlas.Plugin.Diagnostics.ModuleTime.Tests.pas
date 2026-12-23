@@ -98,6 +98,9 @@ type
     procedure TearDown;
     [Test]
     procedure GuardRunIsAnEntry;
+    /// <summary>Am Zähler erkennt der Diagnosemodus neue Daten.</summary>
+    [Test]
+    procedure VersionRisesWithEveryChange;
     [Test]
     procedure FailingEntryIsClosed;
     [Test]
@@ -583,6 +586,22 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Minimap, Counting(@mCount));
   Assert.AreEqual(1, mCount);
   Assert.AreEqual(1, Calls);
+end;
+
+procedure TAtlasModuleTimeTests.VersionRisesWithEveryChange;
+var
+  mBefore, mCount: Integer;
+begin
+  mCount := 0;
+  mBefore := TAtlasModuleTime.Version;
+  TAtlasGuard.Run(TAtlasFeature.Minimap, Counting(@mCount));
+  Assert.IsTrue(TAtlasModuleTime.Version > mBefore, 'neuer Eintrag');
+  mBefore := TAtlasModuleTime.Version;
+  Assert.AreEqual(mBefore, TAtlasModuleTime.Version, 'ohne Eintrag gleich');
+  TAtlasModuleTime.Reset;
+  Assert.IsTrue(TAtlasModuleTime.Version > mBefore, 'zurückgesetzt');
+  TAtlasModuleTime.Enabled := False;
+  Assert.AreEqual(0, TAtlasModuleTime.Version, 'ausgeschaltet');
 end;
 
 procedure TAtlasModuleTimeTests.FailingEntryIsClosed;

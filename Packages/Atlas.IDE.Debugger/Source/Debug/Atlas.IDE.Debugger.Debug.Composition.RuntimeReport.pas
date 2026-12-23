@@ -20,6 +20,7 @@ procedure ReleaseRuntimeReportLogic;
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.RuntimeIssue,
@@ -41,6 +42,11 @@ begin
     function(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean
     begin
       Result := TAtlasRuntimeReports.FromJson(AJson, AReport);
+    end;
+  Result.NewestOnly :=
+    function(const ADone: TProc<string>): TProc<string>
+    begin
+      Result := TAtlasRuntimeReports.NewestOnly(ADone);
     end;
   Result.IssueStacks :=
     function(const ADrafts: IAtlasIssueDrafts; const AReport: TAtlasRuntimeReport): TArray<Integer>

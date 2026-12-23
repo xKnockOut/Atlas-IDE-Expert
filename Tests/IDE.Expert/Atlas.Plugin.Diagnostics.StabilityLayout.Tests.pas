@@ -42,6 +42,13 @@ type
     procedure SegmentsStackFromTheBottom;
     [Test]
     procedure SmallCountsStayVisible;
+    /// <summary>Ein niedriger Balken mit vielen Arten: Der Ausgleich geht von den höchsten Stücken ab, keins fällt
+    /// unter die Mindesthöhe.</summary>
+    [Test]
+    procedure LowBarKeepsEverySegment;
+    /// <summary>Beginnt das Buch erst im Zeitraum, steht die erste Version am ersten Tag mit Ereignis.</summary>
+    [Test]
+    procedure FirstVersionIsNamedAtItsFirstDay;
     [Test]
     procedure HighestIsAtLeastOne;
   end;
@@ -262,6 +269,51 @@ begin
   Assert.AreEqual(10, mSegments[2].Top, 'nicht über den Rand');
   Assert.AreEqual(mSegments[1].Top, mSegments[2].Bottom);
   Assert.AreEqual(mSegments[0].Top, mSegments[1].Bottom);
+end;
+
+procedure TAtlasStabilityLayoutTests.LowBarKeepsEverySegment;
+const
+  cMinSize = 2;
+var
+  mCounts: TStabilityCounts;
+  mSegments: TArray<TAtlasStabilitySegment>;
+  mSegment: TAtlasStabilitySegment;
+begin
+  mCounts := Counts(6, 6, 1);
+  mCounts[TStabilityKind.ServerCrash] := 1;
+  mCounts[TStabilityKind.CompilerInternal] := 1;
+  // 15 von 111 Ereignissen auf 74 Pixeln: 10 Pixel für fünf Arten.
+  mSegments := TAtlasStabilityBarMath.Segments(mCounts, 111, 0, 74, cMinSize);
+  Assert.AreEqual(5, Integer(Length(mSegments)));
+  for mSegment in mSegments do
+  begin
+    Assert.IsTrue(mSegment.Bottom - mSegment.Top >= cMinSize, IntToStr(mSegment.Bottom - mSegment.Top));
+  end;
+  Assert.AreEqual(64, mSegments[4].Top, 'der Balken bleibt so hoch wie sein Anteil');
+end;
+
+procedure TAtlasStabilityLayoutTests.FirstVersionIsNamedAtItsFirstDay;
+var
+  mDays: TArray<TStabilityDay>;
+  mIndex: Integer;
+  mLabels: TArray<Integer>;
+begin
+  mDays := nil;
+  Assert.AreEqual(0, Integer(Length(TAtlasStabilityBarMath.VersionDays(mDays))));
+  SetLength(mDays, 6);
+  for mIndex := 0 to High(mDays) do
+  begin
+    mDays[mIndex] := Default(TStabilityDay);
+  end;
+  Assert.AreEqual(0, Integer(Length(TAtlasStabilityBarMath.VersionDays(mDays))), 'ohne Ereignis keine Version');
+  mDays[3].Version := '2.6.0';
+  mDays[4].Version := '2.6.0';
+  mDays[5].Version := '2.6.1';
+  mDays[5].VersionStart := True;
+  mLabels := TAtlasStabilityBarMath.VersionDays(mDays);
+  Assert.AreEqual(2, Integer(Length(mLabels)));
+  Assert.AreEqual(3, mLabels[0]);
+  Assert.AreEqual(5, mLabels[1]);
 end;
 
 procedure TAtlasStabilityLayoutTests.HighestIsAtLeastOne;

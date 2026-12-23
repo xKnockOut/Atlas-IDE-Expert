@@ -6,7 +6,8 @@
 ///   [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
 ///   Ladeleiste und Statuszeile (Stand, Fehler mit Knopf zum Beheben, „Wird gespeichert …“);
 ///   Kommentarfeld unten (#1266, #1278);
-///   Reiter „Details“ (Bildlauf des Inhalts) und „Entwicklung“ (#1269).
+///   Reiter „Details“ (Bildlauf des Inhalts, daneben oder darin die Feldleiste, #2434), „Entwicklung“ (#1269) und
+///   „Verlauf“ (#2451).
 /// Was die Knöpfe bewirken, entscheidet der Frame: Jeder Klick geht an AOnClick, der Tag ist
 /// cAtlasIssueToolTag + Ord(TAtlasIssueTool). Freischalten, Statuszeile und Reiter folgen dem Zustand, den der Frame
 /// übergibt. Ohne Recht im Tracker (#2437) bleiben Beginnen, Prüfen, Anhängen und das Kommentarfeld stehen, grau mit
@@ -26,6 +27,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
@@ -59,8 +61,6 @@ type
     function AddHintedTool(ACaption, AHint: TAtlasIssueTextId; ATool: TAtlasIssueTool): TButton;
     /// <summary>Kontextmenü der Werkzeugleiste anlegen.</summary>
     procedure AddMenu;
-    /// <summary>Eintrag mit Text AText für das Werkzeug ATool anlegen.</summary>
-    function AddMenuItem(AText: TAtlasIssueTextId; ATool: TAtlasIssueTool): TMenuItem;
     /// <summary>Kommentarfeld (#1266) nach Schreibrecht, laufendem Senden und Sperre; der Text bleibt.</summary>
     procedure UpdateComment(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
     /// <summary>Werkzeugleiste anlegen.</summary>
@@ -71,10 +71,10 @@ type
     function AddCommentLabel(AAlign: TAlign; const ACaption: string): TLabel;
     /// <summary>Kommentarfeld anlegen.</summary>
     procedure AddCommentPanel;
-    /// <summary>Verborgenen Reiter mit Text AText anlegen.</summary>
-    function AddSheet(AText: TAtlasIssueTextId): TTabSheet;
     /// <summary>Reiter anlegen.</summary>
     procedure AddPages;
+    /// <summary>Bildlauf und Leertext des Reiters „Details“ anlegen.</summary>
+    procedure AddDetails;
     /// <summary>Aktionen für Zurück und Vor anlegen.</summary>
     procedure AddActions;
     /// <summary>Mausrad scrollt den Inhalt.</summary>
@@ -83,6 +83,9 @@ type
   public
     /// <summary>Legt alle festen Steuerelemente in AFrame an; Klicks gehen an AOnClick.</summary>
     constructor Create(AFrame: TFrame; AOnClick: TNotifyEvent); reintroduce;
+    /// <summary>Feldleiste (#2434) neben dem Bildlauf bzw. in seiner Ablagefläche AStack anlegen, noch abgeschaltet;
+    /// einmal, sobald es AStack gibt.</summary>
+    procedure AddFields(AStack: TAtlasIssueStack);
     /// <summary>Knöpfe, Menü und Kommentarfeld nach Issue (AHasDetails) und Schaltern freischalten.</summary>
     procedure UpdateButtons(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
     /// <summary>Sperren mangels Recht (#2437) übernehmen und zeigen; ohne Grund wieder freigeben.</summary>
@@ -110,12 +113,13 @@ type
     procedure AddCommentDraft(const ADraft: string);
     /// <summary>Text im Kommentarfeld ohne Leerraum außen, Zeilenenden als #10.</summary>
     function CommentText: string;
-    /// <summary>Reiter „Entwicklung“ zeigen oder verbergen; ohne Fenster bleibt es beim nächsten Aufruf.</summary>
-    procedure ApplyTabs(AShowDevelopment: Boolean);
-    /// <summary>Reiter wählen; True, wenn „Entwicklung“ dadurch neu gewählt wurde.</summary>
-    function SelectPage(ADevelopment: Boolean): Boolean;
-    /// <summary>Ist der Reiter „Entwicklung“ gewählt?</summary>
-    function DevelopmentSelected: Boolean;
+    /// <summary>Reiter nach den Schaltern Development und History zeigen; verschwindet der gewählte, gilt „Details“.
+    /// Ohne Fenster bleibt es beim nächsten Aufruf.</summary>
+    procedure ApplyTabs(AFlags: TAtlasIssueFlags);
+    /// <summary>Reiter ATab wählen; True, wenn er dadurch neu gewählt wurde.</summary>
+    function SelectPage(ATab: TAtlasIssueTab): Boolean;
+    /// <summary>Gewählter Reiter.</summary>
+    function SelectedPage: TAtlasIssueTab;
     /// <summary>Zurück mit ACanBack und Vor mit ACanForward freigeben.</summary>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Farben AColors übernehmen.</summary>
@@ -141,6 +145,8 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
+  Atlas.IDE.Tracker.Issues.Hosting.FieldsPlace,
+  Atlas.IDE.Tracker.Issues.Hosting.HistoryView,
   Atlas.Vcl.Theme.Scaling;
 
 const
@@ -252,25 +258,29 @@ begin
   Result.Hint := TAtlasIssueStrings.Text(AHint);
 end;
 
+/// <summary>Verborgener Eintrag mit Text AText für das Werkzeug ATool in AMenu; Klicks gehen wie die der Knöpfe an
+/// AOnClick.</summary>
+function NewMenuItem(AMenu: TPopupMenu; AText: TAtlasIssueTextId; ATool: TAtlasIssueTool;
+  const AOnClick: TNotifyEvent): TMenuItem;
+begin
+  Result := TMenuItem.Create(AMenu);
+  Result.Caption := TAtlasIssueStrings.Text(AText);
+  Result.Tag := cAtlasIssueToolTag + Ord(ATool);
+  Result.OnClick := AOnClick;
+  Result.Visible := False;
+  AMenu.Items.Add(Result);
+end;
+
 /// <summary>Kontextmenü des Fensters (#1276): Kinder ohne eigenes Menü übernehmen es.</summary>
 procedure TAtlasIssueChrome.AddMenu;
 begin
   FParts.Menu := TPopupMenu.Create(FFrame);
-  FParts.AttachItem := AddMenuItem(TAtlasIssueTextId.IssuePreviewAttachMenu, TAtlasIssueTool.Attach);
+  FParts.AttachItem := NewMenuItem(FParts.Menu, TAtlasIssueTextId.IssuePreviewAttachMenu, TAtlasIssueTool.Attach,
+    FOnClick);
   // Zusammenfassen (#2462) im Kontextmenü auch dann, wenn der Knopf wegen weniger Kommentare fehlt.
-  FParts.SummarizeItem := AddMenuItem(TAtlasIssueTextId.IssueSummaryMenu, TAtlasIssueTool.Summarize);
+  FParts.SummarizeItem := NewMenuItem(FParts.Menu, TAtlasIssueTextId.IssueSummaryMenu, TAtlasIssueTool.Summarize,
+    FOnClick);
   FFrame.PopupMenu := FParts.Menu;
-end;
-
-/// <summary>Verborgener Eintrag im Kontextmenü; Klicks wie die Knöpfe.</summary>
-function TAtlasIssueChrome.AddMenuItem(AText: TAtlasIssueTextId; ATool: TAtlasIssueTool): TMenuItem;
-begin
-  Result := TMenuItem.Create(FParts.Menu);
-  Result.Caption := TAtlasIssueStrings.Text(AText);
-  Result.Tag := cAtlasIssueToolTag + Ord(ATool);
-  Result.OnClick := FOnClick;
-  Result.Visible := False;
-  FParts.Menu.Items.Add(Result);
 end;
 
 /// <summary>Werkzeugleiste: Zurück, Vor, Beginnen, Beenden, Prüfen, Browser, Kennung, Anhängen, Zusammenfassen,
@@ -386,28 +396,40 @@ begin
   FParts.CommentEdit := FParts.Comment.Memo;
 end;
 
-function TAtlasIssueChrome.AddSheet(AText: TAtlasIssueTextId): TTabSheet;
+/// <summary>Verborgener Reiter mit der Beschriftung ACaption in APages, im Besitz von AFrame.</summary>
+function NewSheet(AFrame: TFrame; APages: TPageControl; const ACaption: string): TTabSheet;
 begin
-  Result := TTabSheet.Create(FFrame);
+  Result := TTabSheet.Create(AFrame);
   Result.TabVisible := False;
-  Result.PageControl := FParts.Pages;
-  Result.Caption := TAtlasIssueStrings.Text(AText);
+  Result.PageControl := APages;
+  Result.Caption := ACaption;
 end;
 
-/// <summary>Reiter „Details“ (Bildlauf mit dem Inhalt) und „Entwicklung“ (#1269).</summary>
+/// <summary>Reiter „Details“ (Bildlauf mit dem Inhalt), „Entwicklung“ (#1269) und „Verlauf“ (#2451).</summary>
 procedure TAtlasIssueChrome.AddPages;
 begin
   FParts.Pages := TPageControl.Create(FFrame);
   FParts.Pages.Parent := FFrame;
   FParts.Pages.Align := alClient;
   // Ohne Reiter einhängen: Ein sichtbarer Reiter braucht das Fenster des PageControls (ApplyTabs in CreateWnd).
-  FParts.DetailsSheet := AddSheet(TAtlasIssueTextId.IssuePreviewTabDetails);
-  FParts.DevelopmentSheet := AddSheet(TAtlasIssueTextId.IssuePreviewTabDevelopment);
+  FParts.DetailsSheet := NewSheet(FFrame, FParts.Pages,
+    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDetails));
+  FParts.DevelopmentSheet := NewSheet(FFrame, FParts.Pages,
+    TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDevelopment));
+  FParts.HistorySheet := NewSheet(FFrame, FParts.Pages, TAtlasIssueHistoryStrings.Text(TAtlasIssueHistoryTextId.Tab));
   FParts.Pages.Tag := cAtlasIssueToolTag + Ord(TAtlasIssueTool.Pages);
   FParts.Pages.OnChange := FOnClick;
   FParts.Development := TAtlasIssueDevelopmentView.Create(FFrame);
   FParts.Development.Parent := FParts.DevelopmentSheet;
   FParts.Development.Align := alClient;
+  FParts.History := TAtlasIssueHistoryList.Create(FFrame);
+  FParts.History.Parent := FParts.HistorySheet;
+  FParts.History.Align := alClient;
+  AddDetails;
+end;
+
+procedure TAtlasIssueChrome.AddDetails;
+begin
   FParts.Scroll := TScrollBox.Create(FFrame);
   FParts.Scroll.Parent := FParts.DetailsSheet;
   FParts.Scroll.Align := alClient;
@@ -422,6 +444,13 @@ begin
   FParts.Empty.AlignWithMargins := True;
   FParts.Empty.ShowAccelChar := False;
   FParts.Empty.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewEmpty);
+end;
+
+procedure TAtlasIssueChrome.AddFields(AStack: TAtlasIssueStack);
+begin
+  FParts.Fields := TAtlasIssueFieldsPlace.Create(FParts.DetailsSheet, FParts.Scroll, AStack);
+  // Wie die Schalter des Frames: Die Steuerung schaltet sie ein (issues.preview.fields).
+  FParts.Fields.Enabled := False;
 end;
 
 /// <summary>Alt+Links und Alt+Rechts blättern im Verlauf.</summary>
@@ -640,36 +669,66 @@ begin
   Result := StringReplace(Trim(FParts.CommentEdit.Text), #13#10, #10, [rfReplaceAll]);
 end;
 
-procedure TAtlasIssueChrome.ApplyTabs(AShowDevelopment: Boolean);
+/// <summary>Reiter ATab von AParts.</summary>
+function SheetOf(const AParts: TAtlasIssueFrameParts; ATab: TAtlasIssueTab): TTabSheet;
 begin
-  // Sichtbare Reiter brauchen das Fenster des PageControls; ohne bleibt es beim Schalter Development.
+  Result := AParts.DetailsSheet;
+  case ATab of
+    TAtlasIssueTab.Development:
+      Result := AParts.DevelopmentSheet;
+    TAtlasIssueTab.History:
+      Result := AParts.HistorySheet;
+    TAtlasIssueTab.Details:
+      begin
+        // Vorgabe oben.
+      end;
+  end;
+end;
+
+procedure TAtlasIssueChrome.ApplyTabs(AFlags: TAtlasIssueFlags);
+var
+  mActive: TTabSheet;
+begin
+  // Sichtbare Reiter brauchen das Fenster des PageControls; ohne bleibt es bei den Schaltern.
   if not FFrame.HandleAllocated then
   begin
     Exit;
   end;
-  FParts.DevelopmentSheet.TabVisible := AShowDevelopment;
+  mActive := FParts.Pages.ActivePage;
+  FParts.DevelopmentSheet.TabVisible := TAtlasIssueFlag.Development in AFlags;
+  FParts.HistorySheet.TabVisible := TAtlasIssueFlag.History in AFlags;
   // Mit nur einem Reiter keine Reiterleiste.
-  FParts.DetailsSheet.TabVisible := AShowDevelopment;
-  FParts.Pages.ActivePage := FParts.DetailsSheet;
+  FParts.DetailsSheet.TabVisible := FParts.DevelopmentSheet.TabVisible or FParts.HistorySheet.TabVisible;
+  if (mActive = nil) or not mActive.TabVisible then
+  begin
+    mActive := FParts.DetailsSheet;
+  end;
+  FParts.Pages.ActivePage := mActive;
 end;
 
-function TAtlasIssueChrome.SelectPage(ADevelopment: Boolean): Boolean;
+function TAtlasIssueChrome.SelectPage(ATab: TAtlasIssueTab): Boolean;
+var
+  mSheet: TTabSheet;
 begin
-  Result := False;
-  if not ADevelopment then
+  mSheet := SheetOf(FParts, ATab);
+  Result := FParts.Pages.ActivePage <> mSheet;
+  if Result then
   begin
-    FParts.Pages.ActivePage := FParts.DetailsSheet;
-  end
-  else if FParts.Pages.ActivePage <> FParts.DevelopmentSheet then
-  begin
-    FParts.Pages.ActivePage := FParts.DevelopmentSheet;
-    Result := True;
+    FParts.Pages.ActivePage := mSheet;
   end;
 end;
 
-function TAtlasIssueChrome.DevelopmentSelected: Boolean;
+function TAtlasIssueChrome.SelectedPage: TAtlasIssueTab;
 begin
-  Result := FParts.Pages.ActivePage = FParts.DevelopmentSheet;
+  Result := TAtlasIssueTab.Details;
+  if FParts.Pages.ActivePage = FParts.DevelopmentSheet then
+  begin
+    Result := TAtlasIssueTab.Development;
+  end
+  else if FParts.Pages.ActivePage = FParts.HistorySheet then
+  begin
+    Result := TAtlasIssueTab.History;
+  end;
 end;
 
 procedure TAtlasIssueChrome.SetHistory(ACanBack, ACanForward: Boolean);
@@ -683,6 +742,8 @@ begin
   FParts.Scroll.Color := TColor(AColors.Surface);
   FParts.Scroll.ParentBackground := False;
   FParts.Development.ApplyColors(AColors);
+  FParts.History.ApplyColors(AColors);
+  FParts.Fields.ApplyColors(AColors);
   FParts.Empty.Font.Color := TColor(AColors.Muted);
   FParts.CommentHint.Font.Color := TColor(AColors.Muted);
   FParts.CommentNote.Font.Color := TColor(AColors.Muted);

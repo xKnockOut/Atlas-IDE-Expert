@@ -10,13 +10,15 @@
 /// - Lauf: .../actions/runs bzw. .../actions/workflows/&lt;wf&gt;/runs mit
 ///   status=completed, bei Multibranch dazu branch=&lt;Branch&gt;. Es zählt der erste
 ///   aus dem Repository selbst: Der Filter trifft auch Pull Requests aus Forks.
+///   Nach einer Umbenennung nennt GitHub den neuen Namen, der Job noch den alten;
+///   dann entscheidet die Kennung des Repositorys.
 ///   Nummer = run_number, Kennung = id, Ergebnis aus conclusion; ein Lauf, der (bei älteren
 ///   Servern trotz Filter) nicht fertig ist, bleibt ohne Ergebnis. Keine Läufe
-///   = NotFound.
+///   = NoBuild.
 /// - Testbericht: GitHub hat keinen eigenen. Gelesen werden die Artefakte des
 ///   Laufs (.../runs/&lt;id&gt;/artifacts), deren Name „junit“, „nunit“ oder
 ///   „dunitx“ enthält, ohne solche die mit „test-results“ oder „test-report“,
-///   sonst die mit „test“, als ZIP mit JUnit- oder NUnit-Dateien
+///   sonst die mit „test“ (nicht „latest“, „attest“), als ZIP mit JUnit- oder NUnit-Dateien
 ///   (TAtlasCiTestArchive); je Name das neueste, weil ein wiederholter Lauf die
 ///   alten behält. Lässt sich eines davon nicht laden (abgelaufen, zu groß, ohne
 ///   Token), bleiben die Tests unbekannt; das ist kein Fehler der Abfrage.
@@ -48,7 +50,7 @@ type
     /// <summary>Adresse der Läufe (letzter abgeschlossener zuerst); '' ohne Server oder ohne "owner/repo".</summary>
     class function RunsApiUrl(const AJob: TAtlasCiJob): string; static;
     /// <summary>Letzten Lauf des Repositorys ARepository ("owner/repo") aus der Antwort von .../runs lesen; Läufe aus
-    /// Forks zählen nicht, auch wenn ihr Branch gleich heißt. False mit NotFound ohne Lauf, mit Invalid bei
+    /// Forks zählen nicht, auch wenn ihr Branch gleich heißt. False mit NoBuild ohne Lauf, mit Invalid bei
     /// ungültiger Antwort.</summary>
     class function ParseRuns(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
       out AError: TAtlasCiFetchError): Boolean; static;
@@ -221,6 +223,19 @@ begin
   ABuild.DurationMs := TAtlasCiReports.DurationMs(ABuild.StartedUtc, TJsonRead.IsoTime(ARun, 'updated_at', True));
 end;
 
+/// <summary>Entstand der Lauf ARun im Repository ARepository selbst? Entscheidend ist der Name oder, nach einer
+/// Umbenennung, dieselbe Kennung wie die des Repositorys, dem der Lauf gehört. Ein gelöschter Fork hat keine.</summary>
+function IsOwnRun(ARun: TJSONObject; const ARepository: string): Boolean;
+var
+  mHead: TJSONObject;
+  mHeadId, mOwnId: Int64;
+begin
+  mHead := TJsonRead.Obj(ARun, 'head_repository');
+  Result := SameText(TJsonRead.Text(mHead, 'full_name'), ARepository) or
+    (TJsonRead.TryInt64(mHead, 'id', mHeadId) and
+    TJsonRead.TryInt64(TJsonRead.Obj(ARun, 'repository'), 'id', mOwnId) and (mHeadId = mOwnId));
+end;
+
 /// <summary>Erster Lauf in ARoot, der im Repository ARepository selbst entstand; nil ohne. Der Filter „branch“ der API
 /// trifft auch Pull Requests aus Forks, deren Branch gleich heißt.</summary>
 function OwnRun(ARoot: TJSONObject; const ARepository: string): TJSONObject;
@@ -230,7 +245,7 @@ begin
   Result := nil;
   for mRun in TJsonRead.Objects(ARoot, 'workflow_runs') do
   begin
-    if SameText(TJsonRead.Text(TJsonRead.Obj(mRun, 'head_repository'), 'full_name'), ARepository) then
+    if IsOwnRun(mRun, ARepository) then
     begin
       Exit(mRun);
     end;
@@ -252,7 +267,7 @@ begin
       Result := (mRun <> nil) and ReadRun(mRun, ABuild);
       if mRun = nil then
       begin
-        AError := TAtlasCiFetchError.NotFound;
+        AError := TAtlasCiFetchError.NoBuild;
       end;
     end;
   finally
@@ -310,14 +325,29 @@ begin
   end;
 end;
 
+/// <summary>AName ohne die Wörter, die „test“ enthalten, aber keinen Test meinen („latest-setup“, „attestation“).
+/// In „FormatTests“ und „FormulaTests“ stecken sie nur der Buchstabenfolge nach; dort trennt das große T.</summary>
+function WithoutFalseTests(const AName: string): string;
+const
+  cFalseTests: array[0..5] of string = ('latest', 'Latest', 'LATEST', 'attest', 'Attest', 'ATTEST');
+var
+  mWord: string;
+begin
+  Result := AName;
+  for mWord in cFalseTests do
+  begin
+    Result := Result.Replace(mWord, '');
+  end;
+end;
+
 /// <summary>Enthält AName, ohne Leerzeichen, "-" und "_", eines der Wörter AWords (ohne Groß-/Kleinschreibung)?
-/// </summary>
+/// „latest“ und „attestation“ zählen nicht als „test“.</summary>
 function ContainsAny(const AName: string; const AWords: array of string): Boolean;
 var
   mWord, mName: string;
 begin
   Result := False;
-  mName := AName.Replace(' ', '').Replace('-', '').Replace('_', '');
+  mName := WithoutFalseTests(AName).Replace(' ', '').Replace('-', '').Replace('_', '');
   for mWord in AWords do
   begin
     Result := Result or ContainsText(mName, mWord);

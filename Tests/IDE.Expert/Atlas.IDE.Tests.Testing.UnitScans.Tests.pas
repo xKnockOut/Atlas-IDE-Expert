@@ -31,6 +31,9 @@ type
     procedure ForgottenIsReadAgain;
     [Test]
     procedure OtherUnitKeepsNoText;
+    /// <summary>Ungespeicherter Text steht nur im Editor: jedes Mal neu lesen und danach nicht behalten.</summary>
+    [Test]
+    procedure UnsavedIsReadEveryTime;
     [Test]
     procedure WithoutAgeFunctionUsesDisk;
   end;
@@ -113,6 +116,27 @@ begin
   Assert.IsFalse(mScan.IsTest);
   Assert.AreEqual(0, Integer(Length(mScan.Lines)));
   Assert.AreEqual(1.0, Double(mScan.Age), 0);
+end;
+
+procedure TAtlasTestUnitScansTests.UnsavedIsReadEveryTime;
+var
+  mTyped, mSaved: TArray<string>;
+begin
+  mSaved := Copy(FText);
+  FScans.Scan('C:\P\T.pas');
+  mTyped := Copy(FText);
+  mTyped[8] := '    [Test] procedure A; [Test] procedure Neu;';
+  FText := mTyped;
+  FScans.NoteUnsaved(TArray<string>.Create('c:\p\t.pas'));
+  Assert.AreEqual(2, FScans.Scan('C:\P\T.pas').Found.TestCount, 'neue Methode im Editor');
+  FScans.Scan('C:\P\T.pas');
+  Assert.AreEqual(3, FReads, 'ungespeichert: jedes Mal');
+  // Ohne Speichern geschlossen: Es gilt wieder die Datei, ihre Änderungszeit blieb gleich.
+  FText := mSaved;
+  FScans.NoteUnsaved(nil);
+  Assert.AreEqual(1, FScans.Scan('C:\P\T.pas').Found.TestCount, 'verworfen');
+  FScans.Scan('C:\P\T.pas');
+  Assert.AreEqual(4, FReads, 'gespeichert: gemerkt');
 end;
 
 procedure TAtlasTestUnitScansTests.WithoutAgeFunctionUsesDisk;

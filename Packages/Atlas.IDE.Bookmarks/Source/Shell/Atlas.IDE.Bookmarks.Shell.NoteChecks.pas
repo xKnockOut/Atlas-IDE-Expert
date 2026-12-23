@@ -4,7 +4,9 @@
 /// Bedingungen der Erinnerungen an Notizen (#2553) aus anderen Modulen, über die Verträge von Base (Modulregeln 6
 /// und 9): Zustand eines Issues beim Tracker (IAtlasIssueWorkSource, aus dessen Zwischenspeicher), ob ein Branch
 /// gemergt ist, bei der Versionsverwaltung (TAtlasIdeVcs, im Hintergrund). Fehlt ein Modul, bleibt die Bedingung
-/// offen; die Shell reicht beides über TAtlasMarksBase an die Notizen.</remarks>
+/// offen; die Shell reicht beides über TAtlasMarksBase an die Notizen. SVN meldet auch für einen eben angelegten
+/// Branch keine offenen Revisionen; als gemergt gilt er deshalb erst wie in der Branch-Übersicht (#2586), wenn er
+/// eigene Revisionen hat und alle übernommen sind.</remarks>
 unit Atlas.IDE.Bookmarks.Shell.NoteChecks;
 
 interface
@@ -23,6 +25,7 @@ implementation
 
 uses
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -89,6 +92,38 @@ begin
   end;
 end;
 
+/// <summary>Git: Commits von ABranch vor AMain; -1 unbekannt.</summary>
+function GitAhead(const AHistory: IAtlasVcsHistory; const ABranch, AMain: string;
+  const AOptions: TAtlasVcsSvnBranchOptions): Integer;
+var
+  mAhead, mBehind: Integer;
+begin
+  Result := -1;
+  if (AMain <> '') and (AHistory.Distance(ABranch, AMain, AOptions, mAhead, mBehind) = TAtlasVcsOutcome.Ok) then
+  begin
+    Result := mAhead;
+  end;
+end;
+
+/// <summary>SVN: Revisionen von ABranch, die AMain ('' = trunk) fehlen; -1 unbekannt und bei einem Branch ohne eigene
+/// Revision (gerade angelegt), der nichts zu übernehmen hat und doch nicht gemergt ist.</summary>
+function SvnAhead(const AVcs: IAtlasVersionControl; const ABranch, AMain: string;
+  const AOptions: TAtlasVcsSvnBranchOptions): Integer;
+var
+  mOverview: IAtlasVcsBranchOverview;
+  mStatus: TAtlasVcsBranchStatus;
+begin
+  Result := -1;
+  mStatus := Default(TAtlasVcsBranchStatus);
+  mStatus.Name := ABranch;
+  if Supports(AVcs, IAtlasVcsBranchOverview, mOverview) and
+    (mOverview.MeasureBranch(AMain, AOptions, mStatus) = TAtlasVcsOutcome.Ok) and
+    ((mStatus.Ahead > 0) or (mStatus.State = TAtlasVcsBranchMergeState.Contained)) then
+  begin
+    Result := mStatus.Ahead;
+  end;
+end;
+
 /// <summary>Im Hintergrund: Branch ABranch gegen den Hauptbranch der Arbeitskopie in AFolder; AOptions nennt bei
 /// SVN den Ort der Branches.</summary>
 function MergedState(const AFolder, ABranch, AMain: string; const AOptions: TAtlasVcsSvnBranchOptions)
@@ -98,8 +133,7 @@ var
   mHistory: IAtlasVcsHistory;
   mRefs: TArray<TAtlasVcsRef>;
   mGit, mFound: Boolean;
-  mAhead, mBehind: Integer;
-  mMain: string;
+  mAhead: Integer;
 begin
   mVcs := TAtlasIdeVcs.ForFolder(AFolder);
   if (mVcs = nil) or not Supports(mVcs, IAtlasVcsHistory, mHistory) or
@@ -112,16 +146,14 @@ begin
   mGit := mVcs.Kind = TAtlasVcsKind.Git;
   mFound := HasRef(mRefs, ABranch);
   mAhead := -1;
-  mMain := AMain;
-  if mGit then
+  if mFound and mGit then
   begin
-    mMain := MainOf(AMain, mRefs);
-  end;
-  // SVN: Der Hauptbranch steht nicht in der Liste; ohne Angabe gilt trunk.
-  if mFound and (not mGit or (mMain <> '')) and
-    (mHistory.Distance(ABranch, mMain, AOptions, mAhead, mBehind) <> TAtlasVcsOutcome.Ok) then
+    mAhead := GitAhead(mHistory, ABranch, MainOf(AMain, mRefs), AOptions);
+  end
+  else if mFound then
   begin
-    mAhead := -1;
+    // Der Hauptbranch steht nicht in der Liste der Branches; ohne Angabe gilt trunk.
+    mAhead := SvnAhead(mVcs, ABranch, AMain, AOptions);
   end;
   Result := TAtlasNoteReminds.MergedCheck(ABranch, mGit, mFound, mAhead);
 end;

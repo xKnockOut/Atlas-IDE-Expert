@@ -33,7 +33,7 @@ type
     /// <summary>Zeigt den Dialog zu den Logdateien des Startprofils; True, wenn die Liste gespeichert ist. Fehler gehen
     /// als Meldung an AMessage.</summary>
     class function Edit(const AMessage: TProc<string>): Boolean; static;
-    /// <summary>Bricht das Mitlesen ab.</summary>
+    /// <summary>Bricht das Mitlesen ab; wartet auf hängende Dateizugriffe höchstens bis zur Zeitgrenze.</summary>
     class procedure Release; static;
   end;
 
@@ -119,13 +119,30 @@ begin
   end;
 end;
 
+/// <summary>Heißt AError beim Öffnen von AFileName, dass es die Datei sicher nicht gibt? Eine gesperrte Datei und eine
+/// auf einem gerade nicht erreichbaren Netzlaufwerk zählen nicht dazu.</summary>
+function IsMissing(const AFileName: string; AError: Cardinal): Boolean;
+var
+  mRoot: string;
+begin
+  Result := AError = ERROR_FILE_NOT_FOUND;
+  if AError = ERROR_PATH_NOT_FOUND then
+  begin
+    // Auch ein nicht verbundener Laufwerksbuchstabe meldet „Pfad nicht gefunden“, nicht nur ein fehlender Ordner.
+    mRoot := IncludeTrailingPathDelimiter(ExtractFileDrive(AFileName));
+    Result := GetFileAttributes(PChar(mRoot)) <> INVALID_FILE_ATTRIBUTES;
+  end;
+end;
+
 /// <summary>Mitlesen der Datei AFileName, geöffnet ohne ihren Schreiber zu stören.</summary>
 function NewTail(const AFileName: string): IAtlasLogTail;
 begin
   Result := TAtlasDebugLogTailSlot.Get.NewLogTail(AFileName,
-    function(const AName: string): TStream
+    function(const AName: string; out AMissing: Boolean): TStream
     begin
       Result := TAtlasSharedRead.OpenStream(AName);
+      // Der Fehler des Öffnens selbst: Ein zweiter Zugriff könnte auf dem Netzlaufwerk noch einmal so lange hängen.
+      AMissing := (Result = nil) and IsMissing(AName, GetLastError);
     end, Integer(GetACP));
 end;
 
@@ -234,8 +251,18 @@ begin
 end;
 
 class procedure TAtlasIdeDebugLogFiles.Release;
+var
+  mReaders: TArray<TAtlasIdeLogReader>;
 begin
+  if FReaders = nil then
+  begin
+    Exit;
+  end;
+  // Ab hier gibt StopAll die Threads frei, auch einen, dessen Dateizugriff noch hängt.
+  mReaders := FReaders.ToArray;
+  FReaders.OwnsObjects := False;
   FreeAndNil(FReaders);
+  TAtlasIdeLogReader.StopAll(mReaders, HInstance);
 end;
 
 end.

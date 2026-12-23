@@ -23,6 +23,10 @@ type
     procedure EscAndClickHideAndChain;
     [Test]
     procedure NoTipWithoutPreview;
+    /// <summary>Der Hinweis der Zeile (Ort) erschiene an derselben Stelle: Er steht in der Vorschau, solange es eine
+    /// gibt, sonst bleibt er.</summary>
+    [Test]
+    procedure HintMovesIntoPreview;
   end;
 
 implementation
@@ -54,9 +58,13 @@ type
     destructor Destroy; override;
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
+    /// <summary>Hinweis der Liste zur Zeile AItem.</summary>
+    function Hint(AItem: TListItem): string;
   end;
 
 const
+  cPlace = 'C:\P\Kunde.pas:42 › TKunde.Laden';
   cRow: TRect = (Left: 100; Top: 100; Right: 300; Bottom: 116);
 
 function SourceOf(AFixture: TFixture): TAtlasListPreviewSource;
@@ -92,6 +100,7 @@ begin
   List.Parent := Host;
   List.OnMouseDown := ListMouseDown;
   List.OnKeyDown := ListKeyDown;
+  List.OnInfoTip := ListInfoTip;
   Wanted := True;
   Cursor := Point(150, 108);
   Preview := TAtlasListPreview.Create(List, SourceOf(Self));
@@ -112,6 +121,17 @@ end;
 procedure TFixture.ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   Inc(Keys);
+end;
+
+procedure TFixture.ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
+begin
+  InfoTip := cPlace;
+end;
+
+function TFixture.Hint(AItem: TListItem): string;
+begin
+  Result := AItem.Caption;
+  List.OnInfoTip(List, AItem, Result);
 end;
 
 { TAtlasListPreviewTests }
@@ -201,6 +221,32 @@ begin
     mFixture.Preview.Check(TThread.GetTickCount64 + TAtlasListPreview.cDelayMs + 1);
     Assert.IsFalse(mFixture.Preview.Tip.IsShown);
     Assert.AreEqual(1, mFixture.Asked);
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TAtlasListPreviewTests.HintMovesIntoPreview;
+var
+  mFixture: TFixture;
+  mItem: TListItem;
+begin
+  mFixture := TFixture.Create;
+  try
+    mItem := mFixture.List.Items.Add;
+    mFixture.Preview.Hover(0, cRow);
+    Assert.AreEqual('', mFixture.Hint(mItem), 'schon bevor die Vorschau steht');
+    mFixture.Preview.Check(TThread.GetTickCount64 + TAtlasListPreview.cDelayMs + 1);
+    Assert.IsTrue(mFixture.Preview.Tip.IsShown);
+    Assert.AreEqual(cPlace, mFixture.Preview.Tip.Text);
+    Assert.AreEqual('', mFixture.Hint(mItem));
+    Assert.AreEqual(1, mFixture.Asked, 'je Zeile einmal');
+    mFixture.Preview.Hide;
+    mFixture.Wanted := False;
+    mFixture.Preview.Hover(0, cRow);
+    Assert.AreEqual(cPlace, mFixture.Hint(mItem), 'Vorschau aus');
+    mFixture.Preview.Hide;
+    Assert.AreEqual(cPlace, mFixture.Hint(mItem), 'keine Zeile überfahren');
   finally
     mFixture.Free;
   end;

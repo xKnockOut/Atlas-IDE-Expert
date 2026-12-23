@@ -116,7 +116,6 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Service,
   Atlas.IDE.Base.Platform.Status.ServerWindow,
   Atlas.Plugin.Notifications.MessageSink;
@@ -583,7 +582,8 @@ begin
     Exit;
   end;
   mFileName := mView.Buffer.FileName;
-  if not TAtlasStatusBarContent.NextOf(TAtlasProblemsController.Current.ForFile(mFileName), AKind,
+  // Dieselben Befunde, die der Zähler zählt.
+  if not TAtlasStatusBarContent.NextOf(TAtlasStatusBarViews.FindingsOf(mFileName), AKind,
     TAtlasSettings.Current.ProblemsWindowCompiler, mLine, mCharacter, mTarget) then
   begin
     TAtlasIdeStatusBar.Say(TAtlasStatusBarStrings.Text(TAtlasStatusBarTextId.StatusBarNoFindingOfKind));

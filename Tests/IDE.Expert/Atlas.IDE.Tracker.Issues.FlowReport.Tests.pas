@@ -23,6 +23,14 @@ type
     /// <summary>Senkrechte Striche und Zeilenumbrüche zerlegen die Tabelle nicht.</summary>
     [Test]
     procedure MarkdownEscapesStuckCells;
+    /// <summary>Typparameter, Bilder und Auszeichnungen im Titel bleiben Text.</summary>
+    [Test]
+    [TestCase('Typ', 'TList<TKunde>;TList\<TKunde>', ';')]
+    [TestCase('Backslash', 'a\|b;a\\\|b', ';')]
+    [TestCase('Bild', '![x](https://example.org/a.png);!\[x\](https://example.org/a.png)', ';')]
+    [TestCase('Schrift', '*A* _b_ `c`;\*A\* \_b\_ \`c\`', ';')]
+    [TestCase('Entität', 'A &lt B;A \&lt B', ';')]
+    procedure MarkdownKeepsTitlesAsText(const ATitle, AExpected: string);
     /// <summary>Ohne Zustände nur der Hinweis, ohne liegen gebliebene Issues „nichts“.</summary>
     [Test]
     procedure MarkdownWithoutStates;
@@ -174,6 +182,15 @@ begin
   AssertLines(mText, ['| Kennung | Titel | Zustand | seit | Zuständig |', '| --- | --- | --- | ---: | --- |',
     '| ATL-4 | Alt \| mit Umbruch | Zurückgestellt | über 90 Tagen | – |',
     '| ATL-2 | Hover | In Bearbeitung | 16 Tagen | Marco B. |']);
+end;
+
+procedure TAtlasFlowReportTests.MarkdownKeepsTitlesAsText(const ATitle, AExpected: string);
+var
+  mMap: TAtlasFlowMap;
+begin
+  mMap := SampleMap;
+  mMap.Stuck[1].Title := ATitle;
+  AssertLines(GermanMarkdown(mMap), ['| ATL-2 | ' + AExpected + ' | In Bearbeitung | 16 Tagen | Marco B. |']);
 end;
 
 procedure TAtlasFlowReportTests.MarkdownWithoutStates;

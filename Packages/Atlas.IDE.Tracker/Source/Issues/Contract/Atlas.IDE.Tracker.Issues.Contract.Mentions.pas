@@ -79,6 +79,8 @@ type
   /// <summary>Nennungen der offenen Issues eines Trackers, nachgeschlagen je Unit; unveränderlich.</summary>
   IAtlasMentionBook = interface
     ['{6C0F3B52-93D1-4B0E-8A57-1C2E9B7D4F10}']
+    /// <summary>Zeitpunkt (UTC), zu dem die Issues dieses Buchs beim Tracker geholt wurden.</summary>
+    function Fetched: TDateTime;
     /// <summary>Unit in AFileName; '' für alles außer .pas und für eine gleichnamige Datei an anderer Stelle als die
     /// genannte Unit des Projekts.</summary>
     function UnitOf(const AFileName: string): string;

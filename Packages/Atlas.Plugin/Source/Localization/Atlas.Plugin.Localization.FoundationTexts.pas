@@ -1,10 +1,10 @@
 ﻿/// <summary>Oberflächentexte der IDE-Grundlagen von Base auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Oberflächentexte der IDE-Grundlagen von Base (Tastenkonflikte, Teamdatei .atlas, Startparameter, Ergebnisfenster,
-/// abgeschaltete Funktionen der IDE) auf Deutsch und Englisch. Platform, damit Host-Rollen und Features von Base sie
-/// gleichermaßen sehen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit,
-/// damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort
-/// bleiben gemeinsame Texte.
+/// abgeschaltete Funktionen der IDE, einzelne Zeilen der Optionsseite) auf Deutsch und Englisch. Platform, damit
+/// Host-Rollen und Features von Base sie gleichermaßen sehen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder
+/// Aufruf liest sie neu. Eigene Unit, damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die
+/// fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
 /// </remarks>
 unit Atlas.Plugin.Localization.FoundationTexts;
 
@@ -18,7 +18,8 @@ type
     TeamFileCreated, TeamFileCreateFailed, TeamFileIssueSyntax, TeamFileIssueSyntaxAt, TeamFileIssueVersion,
     TeamFileIssueUnknownKey, TeamFileIssueWrongType, TeamFileIssueInvalidValue, TeamFileIssueCredential,
     TeamFileIssueAbsolutePath, TeamFileIssueOutsidePath, StartProfilesTemporaryRestored, PairGuidesIdeOff,
-    PairGuidesIdeOn, HelpInsightIdeOff, HelpInsightIdeOn, TooltipWatchesIdeOff, TooltipWatchesIdeOn);
+    PairGuidesIdeOn, HelpInsightIdeOff, HelpInsightIdeOn, TooltipWatchesIdeOff, TooltipWatchesIdeOn,
+    SettingsProblemsNewCode, SettingsQuickOpenSignatures);
 
   TAtlasFoundationStrings = class
   public
@@ -64,7 +65,9 @@ const
      'Atlas zeigt Werte beim Debuggen im eigenen Tooltip und hat die Ausdrucksauswertung im Kurzhinweis der IDE ' +
        'abgeschaltet; wirkt nach dem nächsten Start von Delphi.',
      'Atlas hat die Ausdrucksauswertung im Kurzhinweis der IDE wieder eingeschaltet; wirkt nach dem nächsten ' +
-       'Start von Delphi.'),
+       'Start von Delphi.',
+     'Nur neuer Code: nur Befunde in geänderten Zeilen zeigen',
+     'Routinen mit fn( nach ihrer Signatur suchen'),
     ('Atlas: %0:s is already assigned (%1:s); Atlas leaves the key and does not use it for %2:s. ' +
        'Decide under Tools > Options > Third Party > Atlas > Key conflicts.',
      'Atlas: %s brings its own code completion. Running both interferes; ' +
@@ -93,7 +96,9 @@ const
      'Atlas shows values while debugging in its own tooltip and switched off the IDE''s tooltip expression ' +
        'evaluation; takes effect after the next start of Delphi.',
      'Atlas switched the IDE''s tooltip expression evaluation back on; takes effect after the next start of ' +
-       'Delphi.'));
+       'Delphi.',
+     'New code only: show only findings in changed lines',
+     'Search routines by signature with fn('));
 
 { TAtlasFoundationStrings }
 

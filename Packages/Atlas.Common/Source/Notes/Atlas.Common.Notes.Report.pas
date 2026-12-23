@@ -39,6 +39,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.JSON,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -137,7 +138,7 @@ begin
   end;
 end;
 
-/// <summary>Zeile einer Notiz mit Ort, Symbol und Datum, darunter ihr Text eingerückt.</summary>
+/// <summary>Zeile einer Notiz mit Ort, Symbol und Datum (Ortszeit), darunter ihr Text eingerückt.</summary>
 function NoteLines(const AMark: TCodeMark; const ARoot: string): string;
 var
   mLine: string;
@@ -149,8 +150,8 @@ begin
   end;
   if AMark.Created > 0 then
   begin
-    Result := Result + ' · ' + FormatDateTime(cTexts[TNotesText.DateFormat].Text, AMark.Created,
-      TFormatSettings.Invariant);
+    Result := Result + ' · ' + FormatDateTime(cTexts[TNotesText.DateFormat].Text,
+      TTimeZone.Local.ToLocalTime(AMark.Created), TFormatSettings.Invariant);
   end;
   if AMark.Orphaned then
   begin

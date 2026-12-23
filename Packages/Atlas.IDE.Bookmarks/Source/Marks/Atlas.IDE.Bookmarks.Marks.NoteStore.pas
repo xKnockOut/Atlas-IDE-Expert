@@ -28,6 +28,10 @@
 ///        "reminded": "…"}
 ///     ]
 ///   }
+/// "file" ist der volle Pfad; außerhalb des Projektordners steht eine Wurzel
+/// der IDE als $(Name) davor (#3337, TAtlasMarkPaths), damit die Notiz nach
+/// einem Wechsel der Delphi-Version ihre Datei findet. Kennt diese IDE die
+/// Variable nicht, ist die Notiz verwaist und behält den Pfad.
 /// "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
 /// die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
 /// Verankerung (Atlas.Text.Anchors.Line). "orphaned" steht nur bei verwaisten
@@ -211,6 +215,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Text.Json,
+  Atlas.Text.PortablePaths,
   Atlas.Text.Uris,
   Atlas.Text.AppData;
 
@@ -733,6 +738,8 @@ begin
 end;
 
 function NoteOf(AObject: TJSONObject; out ANote: TAtlasNote): Boolean;
+var
+  mUnknown: Boolean;
 begin
   ANote := Default(TAtlasNote);
   ANote.Id := TJsonRead.Text(AObject, 'id');
@@ -749,19 +756,26 @@ begin
   ANote.LineChanged := TJsonRead.Flag(AObject, 'lineChanged');
   ANote.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
   ANote.Changed := SummaryTimeOf(TJsonRead.Text(AObject, 'changed'));
-  ANote.Orphaned := TJsonRead.Flag(AObject, 'orphaned');
+  mUnknown := False;
+  if ANote.FileName.StartsWith(TAtlasMarkPaths.cVariableStart) then
+  begin
+    ANote.FileName := TPortablePaths.Resolve(ANote.FileName, '', TAtlasMarkPaths.Variables, mUnknown);
+  end;
+  // Unbekannte Variable: Die Datei lässt sich nicht finden, die Notiz bleibt mit ihr stehen.
+  ANote.Orphaned := TJsonRead.Flag(AObject, 'orphaned') or mUnknown;
   ANote.Remind := RemindOf(AObject);
   ANote.Reminded := SummaryTimeOf(TJsonRead.Text(AObject, 'reminded'));
   ANote.Extra := ExtraOf(AObject);
 end;
 
-function NoteJson(const ANote: TAtlasNote): TJSONObject;
+/// <summary>AProjectFolder: Ordner der Projektdatei; Dateien darunter bleiben absolut.</summary>
+function NoteJson(const ANote: TAtlasNote; const AProjectFolder: string): TJSONObject;
 var
   mExtra: TJSONObject;
 begin
   Result := TJSONObject.Create;
   Result.AddPair('id', ANote.Id);
-  Result.AddPair('file', ANote.FileName);
+  Result.AddPair('file', TAtlasMarkPaths.Portable(ANote.FileName, AProjectFolder));
   Result.AddPair('text', ANote.Text);
   TAtlasMethodAnchors.AddTo(Result, ANote.MethodAnchor);
   if ANote.LineChanged then
@@ -776,7 +790,8 @@ begin
   begin
     Result.AddPair('changed', SummaryTimeText(ANote.Changed));
   end;
-  if ANote.Orphaned then
+  // Mit Variable im Pfad war sie beim Lesen unbekannt; die nächste IDE, die das Notizbuch liest, kennt sie vielleicht.
+  if ANote.Orphaned and not ANote.FileName.StartsWith(TAtlasMarkPaths.cVariableStart) then
   begin
     Result.AddPair('orphaned', TJSONBool.Create(True));
   end;
@@ -871,7 +886,7 @@ begin
     mRoot.AddPair('notes', mList);
     for mNote in ABook.Notes do
     begin
-      mList.AddElement(NoteJson(mNote));
+      mList.AddElement(NoteJson(mNote, ExtractFilePath(ABook.Project)));
     end;
     KeepUnknown(mRoot, mOriginal, cTopKeys);
     Result := mRoot.ToJSON;

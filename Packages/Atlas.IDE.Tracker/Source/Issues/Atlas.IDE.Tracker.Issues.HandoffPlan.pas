@@ -72,6 +72,8 @@ type
     function TakeDraft(const ATracker, AKey: string): string;
     /// <summary>Kommentar AText an AKey ist gesendet: enthaltene Entwürfe melden und vergessen.</summary>
     procedure Sent(const ATracker, AKey, AText: string);
+    /// <summary>Issue AKey heißt jetzt ANewKey (Projektwechsel): Weitergaben daran gelten dort weiter.</summary>
+    procedure Move(const ATracker, AKey, ANewTracker, ANewKey: string);
     /// <summary>Rückmeldungen vergessen (Modulregel 3); wartende Entwürfe bleiben.</summary>
     procedure Forget;
   end;
@@ -208,6 +210,20 @@ begin
   mJob.Done := ADone;
   FJobs := FJobs + [mJob];
   Result := FLastId;
+end;
+
+procedure TAtlasHandoffJobs.Move(const ATracker, AKey, ANewTracker, ANewKey: string);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FJobs) do
+  begin
+    if FJobs[mIndex].IsFor(ATracker, AKey) then
+    begin
+      FJobs[mIndex].Tracker := ANewTracker;
+      FJobs[mIndex].Key := ANewKey;
+    end;
+  end;
 end;
 
 procedure TAtlasHandoffJobs.Finish(AId: Integer; ASucceeded: Boolean);

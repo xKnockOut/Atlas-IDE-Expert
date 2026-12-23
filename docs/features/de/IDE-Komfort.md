@@ -29,7 +29,7 @@ Zurück zum [README](../../../README_DE.md)
   - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 - Rechte vorab (`issues.rights`): Bedienelemente, für die im Tracker ein Recht fehlt, sind gleich grau, mit Schloss und Grund als Tooltip („Kein Recht ‚Issue bearbeiten‘ in ATL“)
-  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
+  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, die Felder der Feldleiste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
   - „Beenden“ bleibt immer bedienbar; im Dialog sind nur die Abschnitte gesperrt, die der Tracker ablehnen würde
   - YouTrack nennt die Rechte über den Hub, GitHub über die Rolle im Repository (in archivierten ist alles gesperrt); eigene Issues darf man in beiden meist auch ohne dieses Recht ändern
   - gelesen wird im Hintergrund; „Aktualisieren“ in „Meine Issues“, im Issue-Fenster oder im Board und ein neuer Zugang lesen sie neu
@@ -64,6 +64,14 @@ Zurück zum [README](../../../README_DE.md)
   - lehnt der Tracker ab, steht sein Grund im Fenster und die Tags bleiben
   - klein auch in den Zeilen von „Meine Issues“ und auf den Karten des Boards
   - ein Klick auf einen Chip grenzt „Meine Issues“ auf dieses Tag ein (`tag: {Name}` bzw. `label:Name`, zusätzlich zur gewählten Abfrage), auf dem Board füllt er das Suchfeld
+- Feldleiste zum Ändern der Felder (`issues.preview.fields`), rechts neben dem Inhalt, im schmalen Fenster unter dem Kopf:
+  - YouTrack: alle eigenen Felder in der Reihenfolge des Projekts, dahinter Boards und Projekt; GitHub: Zuständige, Labels und Meilenstein, die Felder eines GitHub-Projekts fehlen noch
+  - Klick auf den Wert (Tastatur: Tab, dann Enter) öffnet die Auswahl: Werteliste mit Suche und „Ich“ oben bei Personen, Häkchen bei mehreren Werten, sonst eine Eingabe, die Atlas vor dem Schreiben prüft; Esc verwirft
+  - ein Zustand mit festen Übergängen zeigt nur die erlaubten; „Mit Kommentar …“ oder Strg+Klick fragt vorher nach einem Kommentar
+  - die Änderung geht sofort an den Tracker; lehnt er ab, bleibt der alte Wert, und seine Meldung steht unter dem Feld
+  - ein Wechsel des Projekts fragt vorher nach, weil sich die Kennung des Issues ändert
+  - ohne Token, Verbindung oder das nötige Recht im Tracker (`issues.rights`) nur lesbar; das Schloss nennt im Tooltip den Grund
+  - `issues.preview.hiddenFields` blendet Felder aus, z. B. „Geschätzter Aufwand, Subsystem“
 - Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
@@ -86,6 +94,10 @@ Zurück zum [README](../../../README_DE.md)
   - Commits (Diff, Sprung zur Änderung)
   - Pull Requests mit CI-Ampel (GitHub) bzw. mit Autor und Zustand aus der VCS-Anbindung von YouTrack, dort auch die verknüpften Änderungen
   - die geänderten Units nach Projekt
+- Reiter *Verlauf* (`issues.preview.history`):
+  - wer wann was geändert hat, das Neueste oben, mit altem (durchgestrichen) und neuem Wert; der Tooltip nennt den genauen Zeitpunkt
+  - „Nur Felder“ blendet Kommentare, Verknüpfungen, Erwähnungen, Anhänge, Titel und Beschreibung aus, „Alles“ zeigt sie
+  - „Ältere …“ lädt bei YouTrack die nächsten 50 Einträge; bei GitHub kommt der ganze Verlauf auf einmal, höchstens 1000 Einträge (bei mehr fehlen die neuesten, das steht darunter)
 
 ### Issues im Code
 
@@ -122,7 +134,7 @@ Zurück zum [README](../../../README_DE.md)
 - danach `// TODO ATL-130: …` im Code, Kennung in der Zwischenablage
 - Fehler-Issue aus einem Absturz- oder Leckbericht und aus der Exception-Leiste (#2643):
   - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, ohne Adressen, Zahlen und Pfade
-  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt; der volle Stapel eingeklappt
+  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt und der Tracker zum Repository der Arbeitskopie gehört; der volle Stapel eingeklappt
   - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (`build.sourceInfo`) geht vor dem der Arbeitskopie
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)

@@ -29,6 +29,9 @@ type
     /// <summary>Issues, die der Pull Request laut Anbieter schließt, auch von Hand verknüpfte: "owner/repo#42".
     /// </summary>
     Linked: TArray<string>;
+    /// <summary>Der Anbieter hat zu Linked nicht geantwortet (Zeitgrenze, Serverfehler, Kontingent, Token): Leer heißt
+    /// dann nicht „keine“.</summary>
+    LinkedUnknown: Boolean;
     /// <summary>Offen, Entwurf, gemergt oder geschlossen.</summary>
     State: TAtlasTrackerPullState;
   end;

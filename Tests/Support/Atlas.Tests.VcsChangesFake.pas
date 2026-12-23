@@ -25,6 +25,8 @@ type
     BeforeNow: TDateTime;
     /// <summary>Antwort von BaseIsHead.</summary>
     AtHead: Boolean;
+    /// <summary>Zweige, die es gibt ("origin/main", "main"); die Suche nimmt den ersten aus den gefragten.</summary>
+    Branches: TArray<string>;
     /// <summary>Änderungen wie von Git (ASvn = False) bzw. SVN.</summary>
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
@@ -45,6 +47,8 @@ type
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
     function BaseIsHead: Boolean; override;
+    /// <inheritdoc/>
+    function ExistingBranch(const ANames: TArray<string>): string; override;
     /// <inheritdoc/>
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
     /// <inheritdoc/>
@@ -151,6 +155,23 @@ end;
 function TVcsChangesFake.BaseIsHead: Boolean;
 begin
   Result := AtHead;
+end;
+
+function TVcsChangesFake.ExistingBranch(const ANames: TArray<string>): string;
+var
+  mName, mBranch: string;
+begin
+  Result := '';
+  for mName in ANames do
+  begin
+    for mBranch in Branches do
+    begin
+      if (Result = '') and ((mBranch = mName) or (mBranch = 'origin/' + mName)) then
+      begin
+        Result := mBranch;
+      end;
+    end;
+  end;
 end;
 
 function TVcsChangesFake.RefBefore(ADays: Integer; ANow: TDateTime): string;

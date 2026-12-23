@@ -1,6 +1,6 @@
 ﻿/// <summary>Fähigkeiten des Anbieters GitHub rund um Abfragen: Hilfe beim Tippen und Zählen.</summary>
 /// <remarks>
-/// Vorfahr von TAtlasGitHubTracker (Atlas.IDE.Tracker.Issues.Providers.GitHub):
+/// Vorfahr von TAtlasGitHubParts und damit von TAtlasGitHubTracker:
 /// Supports findet die Schnittstellen am Anbieter, ohne dass dessen Klasse
 /// weiterwächst. Die Arbeit machen TAtlasGitHubQueryAssist (#2438) und
 /// TAtlasGitHubCounts (#2440). Gespeicherte Suchen (#2439) kennt GitHub nicht,

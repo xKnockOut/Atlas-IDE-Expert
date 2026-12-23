@@ -59,6 +59,8 @@ type
     Running: TAtlasTestRunning;
     /// <summary>So lange war er offen, als Atlas die Test-EXE beendete (Sekunden, mindestens 1).</summary>
     Seconds: Integer;
+    /// <summary>Stand des Codes (UTC) in der Test-EXE; 0 unbekannt.</summary>
+    BuiltUtc: TDateTime;
   end;
 
   TAtlasTestHangs = class
@@ -77,11 +79,18 @@ type
     /// (ohne Groß-/Kleinschreibung) wird ersetzt.</summary>
     class function Added(const AKnown: TArray<TAtlasTestHung>; const ANew: TAtlasTestHung): TArray<TAtlasTestHung>;
       static;
+    /// <summary>Unit, Fixture, Methode und Fall des Hängers AHung; ohne Methode, wenn eine Fixture oder ihr Setup bzw.
+    /// TearDown hängt.</summary>
+    class function TestOf(const AHung: TAtlasTestHung): TTestCaseResult; static;
     /// <summary>Was von AKnown nach einem Lauf mit den Ergebnissen ACases noch hängt: Ein Test hängt nicht mehr,
     /// sobald er ein Ergebnis hat; ein Hänger im Setup bzw. in einer Fixture, sobald ein Test dieser Fixture eins
-    /// hat. Ein Lauf ohne den Test (Rest-Lauf) lässt die Marke stehen.</summary>
+    /// hat. Ein Lauf ohne den Test (Rest-Lauf) lässt die Marke stehen. Lief seine Methode ganz (AWhole, volle Namen),
+    /// gibt es den Fall nicht mehr.</summary>
+    class function StillHung(const AKnown: TArray<TAtlasTestHung>; const ACases: TArray<TTestCaseResult>;
+      const AWhole: TArray<string>): TArray<TAtlasTestHung>; overload; static;
+    /// <summary>Wie oben ohne ganz gelaufene Methoden.</summary>
     class function StillHung(const AKnown: TArray<TAtlasTestHung>;
-      const ACases: TArray<TTestCaseResult>): TArray<TAtlasTestHung>; static;
+      const ACases: TArray<TTestCaseResult>): TArray<TAtlasTestHung>; overload; static;
   end;
 
   /// <summary>Zeitgrenze je Test: Update bei jeder Abfrage der Seitendatei, True, wenn derselbe Eintrag die Grenze
@@ -112,6 +121,7 @@ implementation
 uses
   System.Math,
   System.StrUtils,
+  Atlas.IDE.Tests.Testing.CaseMatch,
   Atlas.IDE.Tests.Testing.Log;
 
 const
@@ -432,33 +442,61 @@ begin
   Result := Result + [ANew];
 end;
 
-/// <summary>Hat ACase (ein Ergebnis) den Eintrag AHung beendet?</summary>
-function Ends(const AHung: TAtlasTestHung; const ACase: TTestCaseResult): Boolean;
+class function TAtlasTestHangs.TestOf(const AHung: TAtlasTestHung): TTestCaseResult;
+var
+  mFixture: string;
 begin
+  Result := Default(TTestCaseResult);
+  Result.FullName := AHung.Running.Name;
   if AHung.Running.Kind = TAtlasTestRunningKind.Test then
   begin
-    Result := SameText(ACase.FullName, AHung.Running.Name);
+    TTestResults.SplitName(AHung.Running.Name, ShortName(AHung.Running.Fixture), Result.UnitName, Result.Fixture,
+      Result.Method, Result.CaseName);
   end
   else
   begin
-    Result := SameText(ACase.UnitName + '.' + ACase.Fixture, AHung.Running.Name);
+    mFixture := ShortName(AHung.Running.Name);
+    Result.Fixture := mFixture;
+    Result.UnitName := Copy(AHung.Running.Name, 1, Length(AHung.Running.Name) - Length(mFixture) - 1);
+  end;
+end;
+
+/// <summary>Beendet das Ergebnis ACase den Hänger ATest (aus TestOf)? Ohne Methode genügt ein Test der Fixture.
+/// </summary>
+function Ends(const ATest, ACase: TTestCaseResult): Boolean;
+begin
+  if ATest.Method = '' then
+  begin
+    Result := SameText(ACase.Fixture, ATest.Fixture) and
+      ((ACase.UnitName = '') or SameText(ACase.UnitName, ATest.UnitName));
+  end
+  else
+  begin
+    Result := SameText(ACase.FullName, ATest.FullName) or TAtlasTestCaseMatch.SameTest(ACase, ATest);
   end;
 end;
 
 class function TAtlasTestHangs.StillHung(const AKnown: TArray<TAtlasTestHung>;
   const ACases: TArray<TTestCaseResult>): TArray<TAtlasTestHung>;
+begin
+  Result := StillHung(AKnown, ACases, nil);
+end;
+
+class function TAtlasTestHangs.StillHung(const AKnown: TArray<TAtlasTestHung>; const ACases: TArray<TTestCaseResult>;
+  const AWhole: TArray<string>): TArray<TAtlasTestHung>;
 var
   mHung: TAtlasTestHung;
-  mCase: TTestCaseResult;
+  mTest, mCase: TTestCaseResult;
   mEnded: Boolean;
 begin
   Result := nil;
   for mHung in AKnown do
   begin
-    mEnded := False;
+    mTest := TestOf(mHung);
+    mEnded := MatchText(TAtlasTestCaseMatch.MethodName(mTest), AWhole);
     for mCase in ACases do
     begin
-      if Ends(mHung, mCase) then
+      if mEnded or Ends(mTest, mCase) then
       begin
         mEnded := True;
         Break;

@@ -2,8 +2,9 @@
 /// <remarks>
 /// Zeile der Meldungsansicht, die beim Doppelklick eine Aktion ausführt (#2643): „Issue anlegen …“ unter einem Stapel
 /// des Laufzeitberichts. Die Zeile hat keine Stelle im Quelltext; der einfache Klick tut nichts. Die Meldungsansicht
-/// hält das Objekt, bis die Zeile verschwindet: Der Aufrufer entfernt seine Gruppe vor dem Entladen des Moduls.
-/// </remarks>
+/// hält das Objekt, bis die Zeile verschwindet: Der Aufrufer entfernt seine Gruppe vor dem Entladen des Moduls. Die
+/// Aktion läuft erst, wenn die Meldungsansicht den Doppelklick verarbeitet hat: Sie darf einen modalen Dialog öffnen
+/// oder die Zeile selbst entfernen.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ActionMessage;
 
 interface
@@ -18,7 +19,7 @@ type
     FText: string;
     FOnRun: TProc;
   public
-    /// <summary>Zeile AText; Doppelklick ruft AOnRun im Hauptthread.</summary>
+    /// <summary>Zeile AText; ein Doppelklick reiht AOnRun im Hauptthread ein.</summary>
     constructor Create(const AText: string; const AOnRun: TProc);
     { IOTACustomMessage }
     /// <summary>Ohne Stelle: 0.</summary>
@@ -41,11 +42,15 @@ type
     function CanGotoSource(var DefaultHandling: Boolean): Boolean;
     /// <summary>Einfacher Klick: nichts.</summary>
     procedure TrackSource(var DefaultHandling: Boolean);
-    /// <summary>Doppelklick: führt die Aktion aus.</summary>
+    /// <summary>Doppelklick: reiht die Aktion ein.</summary>
     procedure GotoSource(var DefaultHandling: Boolean);
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 { TAtlasDebugActionMessage }
 
@@ -104,12 +109,21 @@ begin
 end;
 
 procedure TAtlasDebugActionMessage.GotoSource(var DefaultHandling: Boolean);
+var
+  mRun: TProc;
 begin
   DefaultHandling := False;
-  if Assigned(FOnRun) then
+  mRun := FOnRun;
+  if not Assigned(mRun) then
   begin
-    FOnRun();
+    Exit;
   end;
+  // ForceQueue: Queue liefe im Hauptthread sofort, also noch in diesem Aufruf der Meldungsansicht.
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+    procedure
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Debugger, mRun);
+    end);
 end;
 
 end.

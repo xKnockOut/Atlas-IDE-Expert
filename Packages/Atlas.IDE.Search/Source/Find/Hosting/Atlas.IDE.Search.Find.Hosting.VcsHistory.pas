@@ -35,9 +35,13 @@ type
     /// <summary>Lauf der Leiste vergessen, wenn er nicht zur letzten Suche gehört. Eine laufende Suche im ganzen
     /// Repository läuft weiter, wenn nur der Reiter im Editor gewechselt hat.</summary>
     class procedure Follow; static;
-    /// <summary>Lauf der Leiste beenden und vergessen (Leiste geschlossen, Einstellung aus).</summary>
+    /// <summary>Lauf der Leiste beenden und vergessen (Leiste geschlossen).</summary>
     class procedure Drop; static;
-    /// <summary>Alle Läufe beenden und vergessen, auch die von „Neu suchen“ (Entladen).</summary>
+    /// <summary>Knöpfe der Leiste zum aktuellen Lauf zeigen. Sucht die Leiste gerade über Dateien (AFiles), gehört
+    /// „Abbrechen“ dieser Suche und bleibt, wie es ist.</summary>
+    class procedure ShowState(AFiles: Boolean); static;
+    /// <summary>Alle Läufe beenden und vergessen, auch die von „Neu suchen“ (Entladen, Einstellung aus). Eine
+    /// ausstehende Antwort öffnet auch keinen Unterschied mehr.</summary>
     class procedure Release; static;
     /// <summary>Unterschied des jüngsten Commits zeigen, der den Suchtext entfernt hat.</summary>
     class procedure ShowLastRemoved; static;
@@ -161,6 +165,8 @@ var
   GCurrent: IHistoryRun;
   /// <summary>Läufe von „Neu suchen“, höchstens einer je festgehaltener Liste.</summary>
   GRenewed: TArray<IHistoryRun>;
+  /// <summary>Nummer der letzten Anfrage nach einem Unterschied: Nur ihre Antwort öffnet das Fenster.</summary>
+  GChangeRequest: Integer;
 
 /// <summary>„3 Commits mit Änderungen“.</summary>
 function CommitsText(ACount: Integer): string;
@@ -175,6 +181,15 @@ begin
   end;
 end;
 
+/// <summary>Knopf „Zuletzt entfernt“ der Leiste zum Lauf ARun (nil = keiner).</summary>
+procedure ShowLastRemovedButton(const ARun: IHistoryRun);
+begin
+  if TAtlasIdeSearchSession.Bar <> nil then
+  begin
+    TAtlasIdeSearchSession.Bar.Parts.LastRemovedButton.Visible := (ARun <> nil) and (ARun.State.LastRemoved >= 0);
+  end;
+end;
+
 /// <summary>Knöpfe „Zuletzt entfernt“ und „Abbrechen“ der Leiste zum Lauf ARun (nil = keiner).</summary>
 procedure ShowButtons(const ARun: IHistoryRun);
 begin
@@ -182,7 +197,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Bar.Parts.LastRemovedButton.Visible := (ARun <> nil) and (ARun.State.LastRemoved >= 0);
+  ShowLastRemovedButton(ARun);
   TAtlasIdeSearchSession.Bar.SetSearching((ARun <> nil) and ARun.Running);
 end;
 
@@ -499,6 +514,7 @@ procedure THistoryRun.OpenChange(ACommit, AFile: Integer);
 var
   mCommit: TAtlasVcsHistoryCommit;
   mTitle: string;
+  mRequest: Integer;
 begin
   mCommit := FState.Commits[ACommit];
   if (AFile < 0) or (AFile > High(mCommit.Files)) then
@@ -506,11 +522,18 @@ begin
     Exit;
   end;
   mTitle := FindVcsHistory.CommitLine(mCommit, TAtlasFindStrings.Text(TAtlasFindTextId.HistoryMoved), False);
+  Inc(GChangeRequest);
+  mRequest := GChangeRequest;
   if not RunFindCommand(cChangeCommand, FindVcsHistory.ChangeArguments(FQuery, FUri, mCommit.Revision,
     mCommit.Files[AFile].Path), cTimeoutMs,
     procedure(AJson: string)
     begin
-      ShowChange(mTitle, FindVcsHistory.ReadChange(AJson));
+      // Überholt oder Suche ausgeschaltet: Sonst lägen zwei modale Fenster übereinander, und den Dienst gibt es
+      // nicht mehr.
+      if mRequest = GChangeRequest then
+      begin
+        ShowChange(mTitle, FindVcsHistory.ReadChange(AJson));
+      end;
     end) then
   begin
     TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
@@ -579,10 +602,23 @@ begin
   end;
 end;
 
+class procedure TAtlasIdeSearchVcsHistory.ShowState(AFiles: Boolean);
+begin
+  if AFiles then
+  begin
+    ShowLastRemovedButton(GCurrent);
+  end
+  else
+  begin
+    ShowButtons(GCurrent);
+  end;
+end;
+
 class procedure TAtlasIdeSearchVcsHistory.Release;
 var
   mRun: IHistoryRun;
 begin
+  Inc(GChangeRequest);
   Drop;
   for mRun in GRenewed do
   begin

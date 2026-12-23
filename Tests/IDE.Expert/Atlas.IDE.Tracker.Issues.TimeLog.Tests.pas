@@ -72,6 +72,10 @@ type
     procedure JsonRoundTrip;
     [Test]
     procedure InvalidJsonOrVersionIsRejected;
+    /// <summary>Datei unter TAppData.Local\Atlas, nie relativ (#4068), auch wenn die Ablage keine Umgebung liefert.
+    /// </summary>
+    [Test]
+    procedure DefaultPathIsAbsolute;
     [Test]
     procedure FileUpdateAndRead;
     /// <summary>Eine unlesbare Datei wird nicht überschrieben.</summary>
@@ -125,6 +129,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.Text.AppData,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
@@ -446,6 +451,14 @@ begin
   Assert.AreEqual(1, Integer(Length(mRead.Entries)));
   Assert.AreEqual('ATL-3', mRead.Entries[0].Issue.Key);
   Assert.AreEqual<TDateTime>(0, mRead.Entries[0].Last);
+end;
+
+procedure TAtlasTimeLogTests.DefaultPathIsAbsolute;
+begin
+  // Ohne Ablage liefert TAtlasTrackerFiles.Files.Environment immer ''.
+  TAtlasTrackerFiles.Uninstall;
+  Assert.AreEqual(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas' + PathDelim + TAtlasTimeFile.cFileName,
+    TAtlasTimeFile.DefaultPath);
 end;
 
 procedure TAtlasTimeLogTests.FileUpdateAndRead;
