@@ -26,18 +26,16 @@ jobs:
       branch: ${{ steps.branch.outputs.branch }}
       sha: ${{ steps.branch.outputs.sha }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/CI
       - name: Stand der Entwicklung
         id: branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          branch=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/Prepare/v" --jq '.[].ref' \
-            | sed 's|^refs/heads/||' | sort -V | tail -n 1)
-          branch=${branch:-main-merging}
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)
-          echo "$branch $sha"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          python3 -I Tools/CI/Get-DevelopmentBranch.py >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
   modulgrenzen:
     needs: stand

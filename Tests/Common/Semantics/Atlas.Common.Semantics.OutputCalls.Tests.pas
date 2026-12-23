@@ -32,6 +32,10 @@ type
     [Test]
     procedure OtherArgumentOfFormatRoutineHasNoCall;
     [Test]
+    procedure StatementEndClosesTheCall;
+    [Test]
+    procedure UnmatchedBracketsAreHarmless;
+    [Test]
     procedure BuiltInOutputRoutines;
     [Test]
     procedure CustomMethodMatchesAnyQualifier;
@@ -39,6 +43,9 @@ type
     procedure CustomRoutineNeedsWholeName;
     [Test]
     procedure InnermostImplementationIsTheRoutine;
+    /// <summary>Gleicher Anfang, überlappende Bereiche und beliebige Reihenfolge der Symbole.</summary>
+    [Test]
+    procedure RoutinesInAnyOrder;
     [Test]
     procedure NoRoutineOutsideImplementations;
   end;
@@ -56,16 +63,22 @@ uses
 function TOutputCallsTests.CallAroundLiteral(const AText: string): string;
 var
   mTokens: TArray<TPascalToken>;
+  mCalls: TOutputCalls;
   mIndex: Integer;
 begin
   Result := '?';
   mTokens := TPascalLexer.CodeTokens(AText);
-  for mIndex := 0 to High(mTokens) do
-  begin
-    if mTokens[mIndex].Kind = TPascalTokenKind.StringLiteral then
+  mCalls := TOutputCalls.Create(mTokens, nil);
+  try
+    for mIndex := 0 to High(mTokens) do
     begin
-      Exit(TOutputCalls.CallOf(mTokens, mIndex));
+      if mTokens[mIndex].Kind = TPascalTokenKind.StringLiteral then
+      begin
+        Exit(mCalls.CallOf(mIndex));
+      end;
     end;
+  finally
+    mCalls.Free;
   end;
 end;
 
@@ -114,6 +127,21 @@ begin
   Assert.AreEqual('', CallAroundLiteral('Log(StrFmt(''Puffer'', F, [X]));'));
 end;
 
+procedure TOutputCallsTests.StatementEndClosesTheCall;
+begin
+  // Unfertiger Text: Die offene Klammer von Log gehört nicht mehr zum Text der nächsten Anweisung.
+  Assert.AreEqual('', CallAroundLiteral('Log(mName; S := ''Server bereit'';'));
+  // Ein Ende in einer inneren Klammer berührt den äußeren Aufruf nicht.
+  Assert.AreEqual('Log', CallAroundLiteral('Log(Los(A; B), ''Server bereit'');'));
+end;
+
+procedure TOutputCallsTests.UnmatchedBracketsAreHarmless;
+begin
+  Assert.AreEqual('', CallAroundLiteral(')) ''Server bereit'''));
+  Assert.AreEqual('Log', CallAroundLiteral(')]; Log(''Server bereit'));
+  Assert.AreEqual('', CallAroundLiteral('(''Server bereit'')'));
+end;
+
 procedure TOutputCallsTests.BuiltInOutputRoutines;
 begin
   Assert.IsTrue(TOutputCalls.IsOutputRoutine('OutputDebugString', nil));
@@ -145,6 +173,19 @@ begin
   Assert.IsFalse(TOutputCalls.IsOutputRoutine('LogFile', mRoutines));
 end;
 
+/// <summary>Routine an APosition laut ASymbols; '' ohne.</summary>
+function RoutineOf(const ASymbols: TArray<TIndexSymbol>; const APosition: TTextPosition): string;
+var
+  mCalls: TOutputCalls;
+begin
+  mCalls := TOutputCalls.Create(nil, ASymbols);
+  try
+    Result := mCalls.RoutineAt(APosition);
+  finally
+    mCalls.Free;
+  end;
+end;
+
 function Symbol(const AName, AContainer: string; AKind: TIndexSymbolKind; AFirst, ALast: Integer;
   AInterface: Boolean): TIndexSymbol;
 begin
@@ -164,9 +205,27 @@ begin
     Symbol('Connect', 'TData', TIndexSymbolKind.Method, 70, 90, False),
     Symbol('Retry', '', TIndexSymbolKind.Routine, 71, 75, False),
     Symbol('Start', '', TIndexSymbolKind.Routine, 100, 110, False)];
-  Assert.AreEqual('TData.Connect', TOutputCalls.RoutineAt(mSymbols, TTextPosition.Create(77, 6)));
-  Assert.AreEqual('Retry', TOutputCalls.RoutineAt(mSymbols, TTextPosition.Create(74, 2)));
-  Assert.AreEqual('Start', TOutputCalls.RoutineAt(mSymbols, TTextPosition.Create(105, 2)));
+  Assert.AreEqual('TData.Connect', RoutineOf(mSymbols, TTextPosition.Create(77, 6)));
+  Assert.AreEqual('Retry', RoutineOf(mSymbols, TTextPosition.Create(74, 2)));
+  Assert.AreEqual('Start', RoutineOf(mSymbols, TTextPosition.Create(105, 2)));
+end;
+
+procedure TOutputCallsTests.RoutinesInAnyOrder;
+var
+  mSymbols: TArray<TIndexSymbol>;
+begin
+  mSymbols := [Symbol('Letzte', '', TIndexSymbolKind.Routine, 60, 70, False),
+    Symbol('Aussen', '', TIndexSymbolKind.Routine, 10, 50, False),
+    Symbol('Innen', '', TIndexSymbolKind.Routine, 20, 25, False),
+    Symbol('Danach', '', TIndexSymbolKind.Routine, 30, 35, False),
+    Symbol('Zweite', '', TIndexSymbolKind.Routine, 10, 12, False)];
+  Assert.AreEqual('Aussen', RoutineOf(mSymbols, TTextPosition.Create(11, 0)));
+  Assert.AreEqual('Aussen', RoutineOf(mSymbols, TTextPosition.Create(27, 0)));
+  Assert.AreEqual('Danach', RoutineOf(mSymbols, TTextPosition.Create(30, 0)));
+  Assert.AreEqual('Aussen', RoutineOf(mSymbols, TTextPosition.Create(40, 0)));
+  Assert.AreEqual('', RoutineOf(mSymbols, TTextPosition.Create(55, 0)));
+  Assert.AreEqual('Letzte', RoutineOf(mSymbols, TTextPosition.Create(60, 0)));
+  Assert.AreEqual('', RoutineOf(mSymbols, TTextPosition.Create(70, 4)));
 end;
 
 procedure TOutputCallsTests.NoRoutineOutsideImplementations;
@@ -175,9 +234,9 @@ var
 begin
   mSymbols := [Symbol('Connect', 'TData', TIndexSymbolKind.Method, 5, 5, True),
     Symbol('cText', '', TIndexSymbolKind.Constant, 12, 12, False)];
-  Assert.AreEqual('', TOutputCalls.RoutineAt(mSymbols, TTextPosition.Create(5, 6)));
-  Assert.AreEqual('', TOutputCalls.RoutineAt(mSymbols, TTextPosition.Create(12, 6)));
-  Assert.AreEqual('', TOutputCalls.RoutineAt(nil, TTextPosition.Create(12, 6)));
+  Assert.AreEqual('', RoutineOf(mSymbols, TTextPosition.Create(5, 6)));
+  Assert.AreEqual('', RoutineOf(mSymbols, TTextPosition.Create(12, 6)));
+  Assert.AreEqual('', RoutineOf(nil, TTextPosition.Create(12, 6)));
 end;
 
 initialization

@@ -18,7 +18,7 @@ eingefügt (dann schreibt das Skript die Datei im Format von --update). Fehlt ei
 
 Mit --area ohne --update (#4052, Measure-Coverage.sh --area) prüft es nur die genannten Bereiche: Die Tabelle nennt
 nur sie, die übrigen Bereiche und der Gesamtwert fehlen in einer Teilmessung zwangsläufig. Ein genannter Bereich, der
-in der Messung fehlt, gilt als fehlend, auch ohne Untergrenze (Exit-Code 1).
+in der Messung fehlt, gilt als fehlend, auch ohne Untergrenze (Exit-Code 1). Groß-/Kleinschreibung ist egal.
 
 Ohne --update ändert das Skript nichts. --summary schreibt die Tabelle als Markdown (für die Job-Zusammenfassung).
 """
@@ -91,6 +91,12 @@ def only_areas(rows, names):
     """Zeilen der Bereiche names (Teilmessung, #4052); ein genannter Bereich ohne Zeile fehlt in der Messung."""
     known = {r[0]: r for r in rows}
     return [known.get(name, (name, None, None, 'fehlt')) for name in names]
+
+
+def spelled(names, *known):
+    """names in der Schreibung, in der sie in den Mappings known stehen; unbekannte unverändert."""
+    spellings = {name.lower(): name for names_of in known for name in names_of}
+    return [spellings.get(name.lower(), name) for name in names]
 
 
 def failed(rows):
@@ -207,6 +213,7 @@ def main(argv):
     units_path, baseline_path = args[0], args[1]
     baseline = read_baseline(baseline_path)
     values = measured(read_areas(units_path))
+    names = spelled(names, baseline.get('areas', {}), values)
     rows = evaluate(baseline, values)
     if names and not do_update:
         rows = only_areas(rows, names)

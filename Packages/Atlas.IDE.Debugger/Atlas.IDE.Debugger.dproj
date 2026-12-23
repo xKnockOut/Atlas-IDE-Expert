@@ -135,6 +135,7 @@
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.StopProgress.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.Threads.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AssistantControl.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Elapsed.pas"/>
@@ -151,6 +152,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.StopProgress.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Threads.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Evaluate.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Variables.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Dialogs.pas"/>
@@ -337,6 +339,8 @@
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InlineValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ConditionLogic.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WhyHereFlow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Elapsed.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.NextStatement.pas"/>
@@ -344,6 +348,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.PinsFlow.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Pins.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Elapsed.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.NextStatement.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn.pas"/>
@@ -523,6 +528,11 @@
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPopup.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts.pas"/>

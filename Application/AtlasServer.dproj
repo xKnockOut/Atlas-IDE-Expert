@@ -1164,6 +1164,9 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.BreakpointCheck.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MethodBreakpoints.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.EnclosingConditions.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ConditionTypes.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ConditionSafety.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DebugVariables.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.DebugScope.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.RoutineParameters.pas"/>

@@ -13,7 +13,8 @@
 ///     angehaltenen Thread, entfällt die Meldung.
 ///   - Fortgesetzt: Running nach einem Halt.
 ///   - Beendet: letzter Prozess abgebaut.
-/// Zustandswechsel zwischen BeginInternal und EndInternal (eigene Auswertungen) zählen nicht. Ein Halt, den
+/// Zustandswechsel zwischen BeginInternal und EndInternal (eigene Auswertungen) zählen nicht; hält ihr Aufruf
+/// selbst an, holt CatchUpStop den Halt nach. Ein Halt, den
 /// ein Filter erledigt, erreicht die Zuhörer nicht, auch nicht das Weiterlaufen danach. Filter stehen unter einem
 /// Namen (je Funktion einer); der erste, der den Halt erledigt, beendet die Runde. Jeder Zuhörer und jeder Filter
 /// läuft einzeln über IAtlasDebugTarget.Run (in der IDE unter der Sicherung).
@@ -58,6 +59,18 @@ type
     function AtStop: Int64;
   end;
 
+  /// <summary>Eigene Auswertungen von Atlas und der Halt, den sie verdecken.</summary>
+  TAtlasDebugInternalRuns = record
+    /// <summary>So viele laufen gerade.</summary>
+    Count: Integer;
+    /// <summary>Hält das Programm nach dem letzten Zustandswechsel in einer von ihnen?</summary>
+    Covered: Boolean;
+    /// <summary>Zustand dieses Halts.</summary>
+    State: TAtlasDebugProcessState;
+    /// <summary>Den Halt mit dem Ende der letzten melden?</summary>
+    CatchUp: Boolean;
+  end;
+
   TAtlasDebugPhases = class(TInterfacedObject, IAtlasDebugPhases)
   private type
     TNamedFilter = record
@@ -70,7 +83,7 @@ type
     FFilters: TArray<TNamedFilter>;
     FProcesses: Integer;
     FStopped: Boolean;
-    FInternal: Integer;
+    FInternal: TAtlasDebugInternalRuns;
     FStopCount: Integer;
     FPendingStop: TAtlasDebugStop;
     FPendingCount: Integer;
@@ -127,6 +140,8 @@ type
     procedure BeginInternal;
     /// <inheritdoc/>
     procedure EndInternal;
+    /// <inheritdoc/>
+    procedure CatchUpStop;
     { Zustand }
     /// <inheritdoc/>
     function Active: Boolean;
@@ -195,7 +210,7 @@ begin
   FListeners.Clear;
   FProcesses := 0;
   FStopped := False;
-  FInternal := 0;
+  FInternal := Default(TAtlasDebugInternalRuns);
 end;
 
 procedure TAtlasDebugPhases.AddListener(const AListener: IAtlasDebugListener);
@@ -308,7 +323,9 @@ end;
 
 procedure TAtlasDebugPhases.StateChanged(AState: TAtlasDebugProcessState);
 begin
-  if FInternal > 0 then
+  FInternal.Covered := (FInternal.Count > 0) and IsStop(AState);
+  FInternal.State := AState;
+  if FInternal.Count > 0 then
   begin
     Exit;
   end;
@@ -410,14 +427,31 @@ end;
 
 procedure TAtlasDebugPhases.BeginInternal;
 begin
-  Inc(FInternal);
+  if FInternal.Count = 0 then
+  begin
+    FInternal.Covered := False;
+  end;
+  Inc(FInternal.Count);
 end;
 
 procedure TAtlasDebugPhases.EndInternal;
 begin
-  if FInternal > 0 then
+  if FInternal.Count > 0 then
   begin
-    Dec(FInternal);
+    Dec(FInternal.Count);
+  end;
+  if FInternal.CatchUp then
+  begin
+    CatchUpStop;
+  end;
+end;
+
+procedure TAtlasDebugPhases.CatchUpStop;
+begin
+  FInternal.CatchUp := FInternal.Count > 0;
+  if FInternal.Covered and not FInternal.CatchUp then
+  begin
+    StateChanged(FInternal.State);
   end;
 end;
 

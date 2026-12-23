@@ -23,6 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Der Head des Pull Requests: Die Vorgabe ist der Merge-Commit, und dessen
+          # Zeilennummern passen nicht zum Diff, sobald der Zielbranch weiter ist.
+          ref: ${{ github.event.pull_request.head.sha }}
           # Für die Merge-Base braucht git die Historie beider Branches.
           fetch-depth: 0
       - id: atlas

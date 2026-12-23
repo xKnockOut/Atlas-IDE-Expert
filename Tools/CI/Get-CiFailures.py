@@ -5,7 +5,7 @@ Je roter Lauf (GitHub Actions) die gescheiterten Jobs mit Schritt und Exit-Code,
 (`::error`, im Log `##[error]`), gescheiterte Tests (`FAIL …`), die Meldungen der Duplikatprüfung („New copy: …“
 bzw. „Neue Kopie: …“ mit den Fundstellen) und die letzte Ausgabe vor dem Abbruch. Sammeljobs, die nur Ergebnisse
 anderer Jobs auswerten (bauen, check: Zeile „server: success, pruefen: failure“), erscheinen als Folgefehler mit
-Verweis auf die eigentlich gescheiterten Jobs.
+Verweis auf die eigentlich gescheiterten Jobs. Ein abgebrochener Job ohne Log erscheint nur mit seinem Ergebnis.
 
 Aufruf: python3 Tools/CI/Get-CiFailures.py (--pr <Nummer> | --sha <Commit> | --run <Lauf-ID>) [--repo owner/name]
 
@@ -123,9 +123,16 @@ def job_lines(job, summary, jobs):
 def run_lines(api, repo, run):
     jobs = api.json('repos/%s/actions/runs/%s/jobs?per_page=100' % (repo, run['id']))['jobs']
     lines = ['Lauf „%s“ %s (%s, %s): %s' % (run['name'], run['id'], run['event'], run['head_branch'], run['html_url'])]
-    for job in [j for j in jobs if j.get('conclusion') in RED]:
-        summary = summarize_log(api.text('repos/%s/actions/jobs/%s/logs' % (repo, job['id'])))
-        lines += job_lines(job, summary, jobs)
+    red = [j for j in jobs if j.get('conclusion') in RED]
+    if not red:
+        lines.append('  %s, kein roter Job%s' % (run['conclusion'], ': Workflow-Datei ungültig?'
+                                                 if run['conclusion'] == 'startup_failure' else ''))
+    for job in red:
+        log, problem = github.job_log(api, repo, job)
+        if problem:
+            lines.append('  %s – %s' % (problem, job['html_url']))
+        else:
+            lines += job_lines(job, summarize_log(log), jobs)
     return lines
 
 

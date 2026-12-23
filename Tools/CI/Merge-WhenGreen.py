@@ -4,9 +4,10 @@
 Prüft den Head-Commit des Pull Requests und mergt nur mit dem Schalter --merge; ohne ihn meldet das Skript nur, ob
 alle Bedingungen erfüllt sind. Es mergt nie von selbst, etwa aus einem Workflow.
 
-1. Check-Runs des Head-Commits: alle abgeschlossen mit success oder skipped; neutral nur bei „Delphi-Bau und Tests“
-   (ohne Delphi-Runner meldet dieser Job neutral). Bei wiederholten Läufen zählt der jüngste je Name. Commit-Status
-   (Statuses-API), falls vorhanden, muss success sein.
+1. Check-Runs des Head-Commits: Die Pflichtprüfungen check, bauen und fpc-tests sind da (Prepare/** hat keinen
+   Branch-Schutz, der sie verlangt; kurz nach einem Push gibt es sie noch nicht), alle Check-Runs sind abgeschlossen
+   mit success oder skipped; neutral nur bei „Delphi-Bau und Tests“ (ohne Delphi-Runner meldet dieser Job neutral).
+   Bei wiederholten Läufen zählt der jüngste je Name. Commit-Status (Statuses-API), falls vorhanden, muss success sein.
 2. mergeable_state lesen, bis er clean ist: Nach einem Merge auf der Basis steht er eine Weile auf unknown (Vorgabe:
    höchstens 300 s, alle 15 s). dirty heißt Konflikt: Basis einmergen. Ändert sich der Head unterdessen, bricht es ab.
 3. Squash-Merge mit festem sha des geprüften Heads: Wurde inzwischen gepusht, lehnt GitHub den Merge ab.
@@ -16,8 +17,10 @@ Danach Hinweise: „Closes #N“ gegen eine Basis, die nicht der Standardbranch 
 
 Aufruf: python3 Tools/CI/Merge-WhenGreen.py --pr <Nummer> [--merge] [--wait 300] [--interval 15] [--repo owner/name]
 
-Exit-Code: 0 gemergt bzw. (ohne --merge) mergebar; 1 Prüfungen nicht grün; 2 nicht mergebar (geschlossen, Konflikt,
-anderer Zustand, Zeit abgelaufen, Head geändert); 3 GitHub lehnt den Merge ab. Netz über `gh api` (REST).
+Exit-Code: 0 gemergt bzw. (ohne --merge) mergebar; 1 Prüfungen nicht grün oder ein Aufruf der API vor dem Merge
+gescheitert (nichts gemergt); 2 nicht mergebar (geschlossen, Konflikt, anderer Zustand, Zeit abgelaufen, Head geändert);
+3 GitHub lehnt den Merge ab. Lassen sich danach nur die Hinweise nicht ermitteln, bleibt es bei 0. Netz über `gh api`
+(REST).
 """
 
 import importlib.util
@@ -36,6 +39,9 @@ def load_helper():
 
 
 github = load_helper()
+# Pflichtprüfungen wie im Branch-Schutz von main-merging (docs/Zusammenfuehren.md). GitHub legt die Check-Runs eines
+# wartenden Laufs und der Jobs hinter needs erst beim Start an; ohne diese Liste gälte ein solcher Head als grün.
+REQUIRED_CHECKS = ('check', 'bauen', 'fpc-tests')
 NEUTRAL_ALLOWED = ('Delphi-Bau und Tests',)
 OK_CONCLUSIONS = ('success', 'skipped')
 FPC_ONLY_LABEL = 'Ungebaut in Delphi (nur FPC)'
@@ -54,10 +60,14 @@ class Stop(Exception):
         self.code = code
 
 
+def missing_checks(check_runs, required):
+    """Pflichtprüfungen, zu denen es am Head-Commit noch keinen Check-Run gibt."""
+    names = {item['name'] for item in check_runs}
+    return ['%s: noch nicht gestartet' % name for name in required if name not in names]
+
+
 def check_problems(check_runs, neutral_allowed):
     """Liste „Name: Zustand“ der Check-Runs, die einem Merge im Weg stehen (jüngster Lauf je Name)."""
-    if not check_runs:
-        return ['keine Check-Runs am Head-Commit']
     latest = {}
     for item in sorted(check_runs, key=lambda c: c['id']):
         latest[item['name']] = item
@@ -102,9 +112,22 @@ class Merger:
     def read_pull(self):
         return self.api.json(self.base)
 
+    def read_check_runs(self, sha):
+        """Alle Check-Runs des Commits; die API liefert höchstens 100 je Seite."""
+        runs = []
+        page = 1
+        while True:
+            answer = self.api.json('repos/%s/commits/%s/check-runs?per_page=100&page=%d' % (self.repo, sha, page))
+            runs += answer['check_runs']
+            if len(runs) >= answer['total_count']:
+                return runs
+            if not answer['check_runs']:
+                raise Stop(1, 'Check-Runs unvollständig gelesen (%d von %d)' % (len(runs), answer['total_count']))
+            page += 1
+
     def verify_checks(self, sha):
-        runs = self.api.json('repos/%s/commits/%s/check-runs?per_page=100' % (self.repo, sha))['check_runs']
-        problems = check_problems(runs, NEUTRAL_ALLOWED)
+        runs = self.read_check_runs(sha)
+        problems = missing_checks(runs, REQUIRED_CHECKS) + check_problems(runs, NEUTRAL_ALLOWED)
         problems += status_problems(self.api.json('repos/%s/commits/%s/status' % (self.repo, sha)))
         if problems:
             raise Stop(1, 'Prüfungen nicht grün:\n  ' + '\n  '.join(problems))
@@ -135,8 +158,13 @@ class Merger:
         self.out.write('Gemergt (Squash): %s\n' % (result.get('sha') or '')[:8])
 
     def show_hints(self, pr):
-        default_branch = self.api.json('repos/%s' % self.repo)['default_branch']
-        files = self.api.json(self.base + '/files?per_page=100')
+        """Hinweise nach dem Merge; ein Fehler beim Lesen ändert am Ergebnis nichts mehr."""
+        try:
+            default_branch = self.api.json('repos/%s' % self.repo)['default_branch']
+            files = self.api.json(self.base + '/files?per_page=100')
+        except github.ApiError as error:
+            self.out.write('Hinweise nicht ermittelt: %s\n' % error)
+            return
         for hint in hints(pr, default_branch, files):
             self.out.write('Hinweis: %s\n' % hint)
 

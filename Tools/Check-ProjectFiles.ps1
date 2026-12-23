@@ -17,7 +17,8 @@
       der .dpk und als DCCReference in der .dproj. Sonst bricht Delphi mit F2613
       ab oder meldet W1033; Free Pascal baut die IDE-Packages nicht und merkt es
       nicht.
-    - Programme (.dpr) und ihre .dproj nennen dieselben Units.
+    - .dpk bzw. .dpr und ihre .dproj nennen dieselben Units, und jede genannte
+      Datei ist vorhanden (sonst F1026).
 
     Exit-Code 0: keine Verstöße, 1: mindestens ein Verstoß.
 
@@ -90,7 +91,23 @@ function Get-Missing([string[]] $Expected, [string[]] $Actual) {
     # Namen aus $Expected, die in $Actual fehlen; ohne Groß-/Kleinschreibung wie Delphi.
     $Known = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($Name in $Actual) { $null = $Known.Add($Name) }
-    @($Expected | Where-Object { -not $Known.Contains($_) })
+    @($Expected | Where-Object { $_ -and -not $Known.Contains($_) } | Select-Object -Unique)
+}
+
+function Get-DeadPaths([string] $File, [string] $Pattern) {
+    # Einträge einer .dpk, .dpr oder .dproj, deren Datei es nicht gibt (F1026).
+    $Comments = if ($File.EndsWith('.dproj')) { '(?s)<!--.*?-->' } else { '(?s)\{.*?\}|\(\*.*?\*\)|//[^\r\n]*' }
+    $Code = [regex]::Replace([IO.File]::ReadAllText($File), $Comments, ' ')
+    foreach ($Match in [regex]::Matches($Code, $Pattern)) {
+        $Path = $Match.Groups[1].Value
+        $Full = Join-Path ([IO.Path]::GetDirectoryName($File)) $Path.Replace('\', [IO.Path]::DirectorySeparatorChar)
+        if (-not [IO.File]::Exists($Full)) { "$([IO.Path]::GetFileName($File)): Datei $Path fehlt (F1026)" }
+    }
+}
+
+function Get-DeadEntries([string] $Source, [string] $Project) {
+    Get-DeadPaths $Source "[A-Za-z_][\w.]*\s+in\s+'([^']+\.pas)'"
+    Get-DeadPaths $Project '<DCCReference Include="([^"]+\.pas)"'
 }
 
 function Get-IncompleteFiles([string] $Folder) {
@@ -101,12 +118,15 @@ function Get-IncompleteFiles([string] $Folder) {
             $Source = Join-Path $Dpk.DirectoryName 'Source'
             if (-not (Test-Path $Source)) { continue }
             $Units = @(Get-ChildItem -Path $Source -Recurse -File -Filter '*.pas' | ForEach-Object { $_.BaseName })
-            Get-Missing $Units (Get-SourceUnits ([IO.File]::ReadAllText($Dpk.FullName))) |
-                ForEach-Object { "$($Dpk.Name): $_ fehlt unter contains (F2613 oder W1033)" }
+            $InSource = @(Get-SourceUnits ([IO.File]::ReadAllText($Dpk.FullName)))
             $Project = [IO.Path]::ChangeExtension($Dpk.FullName, '.dproj')
             if (-not (Test-Path $Project)) { "$($Dpk.Name): $($Dpk.BaseName).dproj fehlt"; continue }
-            Get-Missing $Units (Get-ProjectUnits ([IO.File]::ReadAllText($Project))) |
+            $InProject = @(Get-ProjectUnits ([IO.File]::ReadAllText($Project)))
+            Get-Missing ($Units + $InProject) $InSource |
+                ForEach-Object { "$($Dpk.Name): $_ fehlt unter contains (F2613 oder W1033)" }
+            Get-Missing ($Units + $InSource) $InProject |
                 ForEach-Object { "$($Dpk.BaseName).dproj: DCCReference für $_ fehlt" }
+            Get-DeadEntries $Dpk.FullName $Project
         }
     }
     foreach ($Name in 'Application', 'Tests') {
@@ -119,6 +139,7 @@ function Get-IncompleteFiles([string] $Folder) {
             $InProject = Get-ProjectUnits ([IO.File]::ReadAllText($Project))
             Get-Missing $InSource $InProject | ForEach-Object { "$($Dpr.BaseName).dproj: DCCReference für $_ fehlt" }
             Get-Missing $InProject $InSource | ForEach-Object { "$($Dpr.Name): $_ fehlt in uses, steht aber in der .dproj" }
+            Get-DeadEntries $Dpr.FullName $Project
         }
     }
 }
@@ -133,14 +154,19 @@ function Test-IncompleteFiles {
             [IO.File]::WriteAllText((Join-Path $Package "Source/$Unit.pas"), '')
         }
         [IO.File]::WriteAllText((Join-Path $Package 'Probe.dpk'),
-            "contains`n  probe.a in 'Source\Probe.A.pas', // Probe.C in 'Source\Shell\Probe.C.pas'`n  Probe.B in 'Source\Shell\Probe.B.pas';")
+            "contains`n  probe.a in 'Source\Probe.A.pas', // Probe.C in 'Source\Shell\Probe.C.pas'`n  Probe.B in 'Source\Shell\Probe.B.pas',`n  Alt in '..\Alt.pas';")
         [IO.File]::WriteAllText((Join-Path $Package 'Probe.dproj'),
             '<DCCReference Include="Source\Probe.A.pas"/><DCCReference Include="Source\Shell\Probe.C.pas"><Form>F</Form></DCCReference>')
+        foreach ($Unit in 'X.One', 'X.Two', 'X.Three') { [IO.File]::WriteAllText((Join-Path $Folder "Tests/$Unit.pas"), '') }
+        [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Leer.dpr'), 'begin end.')
+        [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Leer.dproj'), '<Project/>')
         [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Run.dpr'), "uses`n  X.One in 'X.One.pas',`n  X.Two in 'X.Two.pas';")
         [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Run.dproj'),
-            '<DCCReference Include="X.One.pas"/><DCCReference Include="X.Three.pas"/>')
+            '<DCCReference Include="X.One.pas"/><DCCReference Include="Falsch\X.Three.pas"/>')
         $Expected = @('Probe.dpk: Probe.C fehlt unter contains (F2613 oder W1033)', 'Probe.dproj: DCCReference für Probe.B fehlt',
-            'Run.dproj: DCCReference für X.Two fehlt', 'Run.dpr: X.Three fehlt in uses, steht aber in der .dproj')
+            'Probe.dproj: DCCReference für Alt fehlt', 'Probe.dpk: Datei ..\Alt.pas fehlt (F1026)',
+            'Run.dproj: DCCReference für X.Two fehlt', 'Run.dpr: X.Three fehlt in uses, steht aber in der .dproj',
+            'Run.dproj: Datei Falsch\X.Three.pas fehlt (F1026)')
         $Got = @(Get-IncompleteFiles $Folder)
         if (($Got -join '|') -cne ($Expected -join '|')) {
             Write-Host "FEHLER: fehlende Einträge: [$($Got -join '; ')] statt [$($Expected -join '; ')]"
