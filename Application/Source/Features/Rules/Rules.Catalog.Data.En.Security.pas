@@ -71,9 +71,10 @@ const
     'r counts for 24 hours (sbom.vulnerabilityCacheHours); without a network the last answer applies with its date. Error from severity high, otherwise warning; also only a warning when OSV.dev assigns the' +
     ' versions of a product imprecisely (OpenSSL). Reported at the .dpr entry through which the program first reaches the library or the unit that loads the file. After a review suppress it with a reason (' +
     '// lsp-ignore: component-known-vulnerability -- not affected, because ...). Only AtlasServer --check asks OSV.dev; the check tools of the MCP server report what is already remembered, the editor repor' +
-    'ts nothing. If a component stays without an answer, stderr says so. No finding does not mean that a component is secure, only that OSV.dev knows nothing.",',
+    'ts nothing. If a component stays without an answer, stderr says so. No finding is no proof of safety: OSV.dev does not list all vulnerabilities it knows for every version and never answers package URL' +
+    's such as pkg:github.",',
     '      "bad": "// atlas.json: \"sbom\": { \"vulnerabilities\": \"osv\" }; sqlite3.dll 3.39.0 is next to Kasse.exe\nuses\n  Datenbank in ''Datenbank.pas'';  // loads sqlite3.dll",',
-    '      "good": "// sqlite3.dll replaced by a version OSV.dev knows no vulnerability for\nuses\n  Datenbank in ''Datenbank.pas'';",',
+    '      "good": "// sqlite3.dll replaced by a newer version without hits at OSV.dev\nuses\n  Datenbank in ''Datenbank.pas'';",',
     '      "safeFix": false',
     '    },',
     '{',
