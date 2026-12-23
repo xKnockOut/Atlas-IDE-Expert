@@ -367,6 +367,11 @@ begin
     AReading.Outcome := mBase;
     Exit;
   end;
+  if AReading.Stand.Shallow then
+  begin
+    AReading.Outcome := TAtlasVcsOutcome.Failed;
+    Exit;
+  end;
   // Der erste Commit hat keinen Vorgänger: Dann ist die Unit dort neu.
   if mBase = TAtlasVcsOutcome.Ok then
   begin

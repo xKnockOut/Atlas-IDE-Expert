@@ -102,6 +102,10 @@ type
     function IsCancelled: Boolean;
     /// <summary>Hat das Repository noch keinen Commit? Dann fehlt HEAD, obwohl git da ist.</summary>
     function IsUnborn: Boolean;
+    /// <summary>Hält HEAD in FQuery.Start fest, wenn die Anfrage keinen Commit nennt: Ein Merge an der Spitze fehlt in
+    /// der Liste, ihr erster Eintrag stünde nur für einen der Zweige. Unverändert, wenn git HEAD nicht nennt.
+    /// </summary>
+    procedure ResolveStart;
     /// <summary>Liest die Liste der Commits und ob der Klon flach ist.</summary>
     function ReadRevisions: TTextHistoryRunOutcome;
     /// <summary>Commits im nächsten Stück, höchstens so viele wie noch ungeprüft.</summary>
@@ -189,10 +193,22 @@ begin
     (FHost.Run(TArray<string>.Create('rev-parse', '--git-dir'), ProcessTimeout, mText) = TTextHistoryRunOutcome.Ok);
 end;
 
+procedure TScanRun.ResolveStart;
+var
+  mText: string;
+begin
+  if (FQuery.Start = '') and (FHost.Run(TArray<string>.Create('rev-parse', '--verify', '--quiet', 'HEAD'),
+    ProcessTimeout, mText) = TTextHistoryRunOutcome.Ok) then
+  begin
+    FQuery.Start := Trim(mText);
+  end;
+end;
+
 function TScanRun.ReadRevisions: TTextHistoryRunOutcome;
 var
   mText: string;
 begin
+  ResolveStart;
   Result := FHost.Run(TTextHistory.RevisionArguments(FQuery), ProcessTimeout, mText);
   if Result <> TTextHistoryRunOutcome.Ok then
   begin
@@ -208,7 +224,11 @@ begin
   FResult.Checked := Min(FQuery.Skip, FResult.Total);
   if FResult.Total > 0 then
   begin
-    FResult.Start := FRevisions[0].Id;
+    FResult.Start := FQuery.Start;
+    if FResult.Start = '' then
+    begin
+      FResult.Start := FRevisions[0].Id;
+    end;
   end;
   Result := FHost.Run(TArray<string>.Create('rev-parse', '--is-shallow-repository'), ProcessTimeout, mText);
   FResult.Shallow := SameText(Trim(mText), 'true');

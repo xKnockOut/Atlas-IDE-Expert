@@ -485,7 +485,8 @@ begin
   Assert.AreEqual('', Diff(mReleased, nil));
   Assert.AreEqual(2, FPlan.PlaceOf(mReleased, mRows[0]), 'erste Änderung der Unit');
   Assert.AreEqual(2, FPlan.PlaceOf(mReleased, mRows[1]), 'Methode');
-  Assert.AreEqual(2, FPlan.PlaceIn(mReleased, 'x'#10'y', 2), 'ohne Text kein Vergleich mit dem Editor');
+  Assert.AreEqual(4, FPlan.PlaceIn(mReleased, 'x'#10'y'#10 + mUnit.NewText, 2), 'im Editor verschoben');
+  Assert.AreEqual(2, FPlan.PlaceIn(mReleased, '', 2), 'nicht im Editor');
   mUnit.NewText := mUnit.NewText.Replace(#10, #13#10) + #13#10;
   mBack := FPlan.WithTexts(mReleased, mUnit);
   Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Present, mBack.Texts, 'nur andere Zeilenenden');
@@ -495,14 +496,18 @@ end;
 procedure TAtlasUnitComparePlanTests.OtherTextIsOutdated;
 var
   mUnit, mRead: TAtlasCompareUnit;
+  mRows: TArray<TAtlasCompareRow>;
 begin
   mUnit := FPlan.Release(ComparedUnit(FPlan));
+  mRows := FPlan.Rows([mUnit], True, Default(TAtlasCompareFilter));
   mRead := ComparedUnit(FPlan);
   mRead.NewText := 'neu'#10 + mRead.NewText;
   mUnit := FPlan.WithTexts(mUnit, mRead);
   Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Outdated, mUnit.Texts);
   Assert.AreEqual('+neu| a| b|-c|+C| d', Diff(mUnit, [0]).TrimRight(['|', ' ']));
   Assert.AreEqual(3, FPlan.PlaceIn(mUnit, 'neu'#10'a'#10'b'#10'C'#10'd', 3), 'Zeilen des gelesenen Standes');
+  Assert.AreEqual(0, FPlan.PlaceOf(mUnit, mRows[0]), 'erste Änderung des gelesenen Standes');
+  Assert.AreEqual(3, FPlan.PlaceOf(mUnit, mRows[1]), 'die Methode ist gewandert');
   mUnit := FPlan.WithTexts(FPlan.Release(mUnit), mRead);
   Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Outdated, mUnit.Texts, 'gemessen am verglichenen Stand');
 end;

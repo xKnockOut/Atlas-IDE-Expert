@@ -538,7 +538,11 @@ begin
   else
     ; // Shown: unten.
   end;
-  if AView.Reading.Outcome <> TAtlasVcsOutcome.Ok then
+  if AView.Reading.Stand.Shallow then
+  begin
+    Result := T(TAtlasUnitCompareTextId.ShallowClone);
+  end
+  else if AView.Reading.Outcome <> TAtlasVcsOutcome.Ok then
   begin
     Result := OutcomeText(AView.Reading.Kind, AView.Reading.Outcome, AView.Query.Source);
   end

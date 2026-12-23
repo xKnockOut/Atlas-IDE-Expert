@@ -17,7 +17,7 @@ type
     CountWaitingOne, CountWaiting, LinesAddedOne, LinesAdded, LinesRemovedOne, LinesRemoved, EntryLines, EntryLine,
     OldBroken, NewBroken, NoServer, NoAnswer, NotPascal, TextsReading, TextsOutdated, TextsLost, EmptySame, EmptySpace,
     EmptyParts, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing, NothingYet, NoUnit, NoVcs, NoBranchPoint,
-    ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
+    ToolMissing, TimedOut, LoginNeeded, ReadFailed, ShallowClone, Copy, PrevChange, NextChange, Base, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasUnitCompareTexts = class
@@ -114,6 +114,7 @@ const
      '%s hat nicht rechtzeitig geantwortet.',
      '%s braucht eine Anmeldung am Server.',
      'Die Stände ließen sich nicht lesen.',
+     'Der Stand davor fehlt, weil der Klon flach ist. „git fetch --unshallow“ holt ihn.',
      'Kopieren',
      'Vorige Änderung',
      'Nächste Änderung',
@@ -195,6 +196,7 @@ const
      '%s did not answer in time.',
      '%s needs a login on the server.',
      'The versions could not be read.',
+     'The version before is missing because the clone is shallow. “git fetch --unshallow” gets it.',
      'Copy',
      'Previous change',
      'Next change',

@@ -254,7 +254,7 @@ var
   mText: string;
 begin
   FGit.ChangeBytes('A.pas', WithBom(cOldUnit), TEncoding.UTF8.GetBytes(cNewUnit));
-  mReport := Search(RedWithoutBom, 0);
+  mReport := Search(RedWithoutBom(), 0);
   mText := TBreakingChanges.Text(mReport).Replace(#13, '');
   Assert.AreEqual(3, mReport.Blocks, 'zwei Zeilen und das Format');
   Assert.AreEqual(1, Integer(Length(mReport.Places)));
@@ -270,7 +270,7 @@ var
   mReport: TBreakingChangeReport;
 begin
   FGit.ChangeBytes('A.pas', WithBom(cOldUnit), TEncoding.UTF8.GetBytes(cOldUnit));
-  mReport := Search(RedWithoutBom, 0);
+  mReport := Search(RedWithoutBom(), 0);
   Assert.AreEqual(1, mReport.Blocks);
   Assert.Contains(TBreakingChanges.Text(mReport), cFormatCause + 'UTF-8 mit BOM, LF → UTF-8 ohne BOM, LF');
 end;

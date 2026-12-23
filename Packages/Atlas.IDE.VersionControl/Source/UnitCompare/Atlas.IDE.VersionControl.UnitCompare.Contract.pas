@@ -96,6 +96,9 @@ type
     /// </summary>
     Fingerprint: Int64;
     FirstChange: Integer;
+    /// <summary>Ohne Texte: Prüfsumme je Zeile des verglichenen neuen Standes; PlaceOf und PlaceIn finden damit die
+    /// Zeilen der Einträge in einem späteren Text wieder.</summary>
+    LineHashes: TArray<Integer>;
     Entries: TArray<TAtlasCompareEntry>;
     /// <summary>Neue und entfallene Zeilen bei ByLines.</summary>
     LinesAdded: Integer;
@@ -214,11 +217,11 @@ type
     /// <summary>Zeilenvergleich der Einträge AEntries von AUnit; leer oder Outdated: die ganze Unit, um Änderungen
     /// herum. Nichts ohne Texte.</summary>
     function Lines(const AUnit: TAtlasCompareUnit; const AEntries: TArray<Integer>): TArray<TAtlasCompareLine>;
-    /// <summary>Zeile (0-basiert) im neuen Stand, an der der Editor aufgehen soll; -1, wenn es dort nichts gibt.
-    /// </summary>
+    /// <summary>Zeile (0-basiert) im neuen Stand, an der der Editor aufgehen soll; -1, wenn es dort nichts gibt. Bei
+    /// Outdated im neu gelesenen Text, wie die Zeilen aus Lines.</summary>
     function PlaceOf(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): Integer;
-    /// <summary>Zeile (0-basiert) in AEditorText, die der Zeile ALine im verglichenen neuen Stand von AUnit entspricht;
-    /// ist sie seitdem geändert, der Anfang der Änderung. Ohne AEditorText oder Texte in AUnit ALine.</summary>
+    /// <summary>Zeile (0-basiert) in AEditorText, die der Zeile ALine im neuen Stand von AUnit (bei Outdated im neu
+    /// gelesenen) entspricht; ist sie seitdem geändert, der Anfang der Änderung. Ohne AEditorText ALine.</summary>
     function PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string; ALine: Integer): Integer;
   end;
 
