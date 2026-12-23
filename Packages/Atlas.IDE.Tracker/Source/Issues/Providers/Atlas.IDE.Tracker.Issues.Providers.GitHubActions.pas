@@ -245,8 +245,8 @@ begin
     TJsonRead.TryInt64(TJsonRead.Obj(ARun, 'repository'), 'id', mOwnId) and (mHeadId = mOwnId));
 end;
 
-/// <summary>Läufe in ARoot, die im Repository ARepository selbst entstanden, neueste zuerst. Der Filter „branch“ der API
-/// trifft auch Pull Requests aus Forks, deren Branch gleich heißt.</summary>
+/// <summary>Läufe in ARoot, die im Repository ARepository selbst entstanden, neueste zuerst. Der Filter „branch“ der
+/// API trifft auch Pull Requests aus Forks, deren Branch gleich heißt.</summary>
 function OwnRuns(ARoot: TJSONObject; const ARepository: string): TArray<TJSONObject>;
 var
   mRun: TJSONObject;
@@ -308,8 +308,8 @@ begin
   end;
 end;
 
-/// <summary>Schlechtester Lauf aus ARuns mit dem Namen seines Workflows, bei Gleichstand der vordere; False, wenn keiner
-/// lesbar ist.</summary>
+/// <summary>Schlechtester Lauf aus ARuns mit dem Namen seines Workflows, bei Gleichstand der vordere; False, wenn
+/// keiner lesbar ist.</summary>
 function ReadWorstRun(const ARuns: TArray<TJSONObject>; out ABuild: TAtlasCiBuild): Boolean;
 const
   // Je höher, desto schlechter.
