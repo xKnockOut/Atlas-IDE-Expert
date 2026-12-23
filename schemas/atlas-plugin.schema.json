@@ -12534,6 +12534,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2438"
     },
+    "IssuesTags": {
+      "type": "boolean",
+      "default": true,
+      "description": "Tags (YouTrack) bzw. Labels (GitHub) als Chips in ihren Farben (#3803): im Fenster „Atlas-Issue“ unter dem Titel mit „×“ zum Entfernen und „+“ zum Setzen aus einer filterbaren Liste, klein in „Meine Issues“ und auf den Karten des Boards. Ein Klick auf einen Chip filtert danach. Wer nicht schreiben darf, sieht die Chips ohne „×“ und „+“. Aus: keine Chips, Labels erscheinen wie vorher als Text.",
+      "x-key": "issues.tags",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3803"
+    },
     "IssuesProjectPicker": {
       "type": "boolean",
       "default": true,

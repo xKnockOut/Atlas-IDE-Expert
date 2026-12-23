@@ -8,10 +8,14 @@ erstem Argument nur die dieser Units.
 
 <Liste> nennt je Zeile eine Testunit (Leerzeilen und Zeilen mit # zählen nicht). Das Programm ruft jede
 [Test]-Methode und jeden [TestCase] dieser Units auf, mit [Setup] und [TearDown] der Klasse; [Ignore]-Tests
-entfallen. Es zählt bestandene und fehlgeschlagene Tests, schreibt fehlgeschlagene mit Meldung auf stdout
-und endet mit Exit-Code 1, wenn einer fehlschlug. Den Rest (DUnitX-Attribute entfernen, Umwandlung für
-FPC) erledigt Convert-ForFpc.py --tests.
+entfallen. Wie in DUnitX teilen sich alle Tests einer Klasse eine Instanz. Es zählt bestandene und fehlgeschlagene
+Tests, schreibt fehlgeschlagene mit Meldung auf stdout und endet mit Exit-Code 1, wenn einer fehlschlug. Den Rest
+(DUnitX-Attribute entfernen, Umwandlung für FPC) erledigt Convert-ForFpc.py --tests.
+
+Ergibt ein [Test] oder [TestCase] keinen Aufruf (Schreibweise, die das Skript nicht kennt), endet es mit Exit-Code 2 und
+nennt die Methode: Der Test fehlte sonst unbemerkt, und der Lauf wäre trotzdem grün. Ebenso bei fehlender Testunit.
 """
+import itertools
 import os
 import re
 import sys
@@ -66,48 +70,110 @@ def parameter_types(text):
     return types
 
 
+class LostTest(Exception):
+    """Ein [Test] oder [TestCase] ergibt keinen Aufruf."""
+
+
+TEST_ATTRIBUTE = re.compile(r'\[(Test|TestCase)\b', re.I)
+CODE_PART = re.compile(r"'[^']*'|//.*|.", re.S)
+
+
+def code_only(text):
+    """text ohne Zeichenketten und Kommentar bis zum Zeilenende; für das Zählen von Klammern."""
+    return ''.join(p for p in CODE_PART.findall(text) if not p.startswith(("'", '//')))
+
+
+def without_comment(line):
+    return ''.join(p for p in CODE_PART.findall(line) if not p.startswith('//')).rstrip()
+
+
+def complete(text):
+    """Ist das Attribut bzw. der Kopf der Methode zu Ende: alle Klammern zu und der Kopf mit Semikolon?"""
+    code = code_only(text)
+    if any(code.count(a) > code.count(b) for a, b in ('()', '[]')):
+        return False
+    return text.startswith('[') or ';' in code
+
+
+def declarations(body):
+    """Zeilen des Klassenrumpfs; Attribute und Methodenköpfe über mehrere Zeilen zu einer zusammengesetzt."""
+    pending = ''
+    for line in body.split('\n'):
+        text = line.strip()
+        if pending:
+            pending += ' ' + without_comment(text)
+        elif re.match(r'(?i)\[|((class\s+)?(procedure|function|constructor|destructor)\b)', text):
+            pending = without_comment(text)
+        else:
+            yield text
+            continue
+        if complete(pending):
+            yield pending
+            pending = ''
+    if pending:
+        yield pending
+
+
+def test_calls(name, attrs, types):
+    """[(Name, Aufruf)] der Methode name mit den Attributen attrs und den Parametertypen types."""
+    if not types:
+        return [(name, name)]
+    cases = re.findall(r"\[TestCase\('([^']*)'\s*,\s*'((?:[^']|'')*)'(?:\s*,\s*'([^']*)')?\)\]", attrs)
+    if not cases or len(cases) != len(re.findall(r'(?i)\[TestCase\b', attrs)):
+        raise LostTest('%s: Parameter ohne lesbaren TestCase' % name)
+    calls = []
+    for case, args, sep in cases:
+        values = args.replace("''", "'").split(sep or ',')
+        call = '%s(%s)' % (name, ', '.join(literal(v, types[i]) for i, v in enumerate(values)))
+        calls.append((name + '[' + case + ']', call))
+    return calls
+
+
+def fixture_calls(cls, body):
+    """(Klasse, Name, Aufruf, Setup, TearDown) je Test der Testklasse cls mit dem Rumpf body."""
+    setup = teardown = None
+    tests = []
+    attrs = ''
+    for text in declarations(body):
+        if text.startswith('['):
+            attrs += ' ' + text
+            continue
+        if not text or text.startswith('//'):
+            continue
+        method = re.match(r'(?i)procedure\s+(\w+)\s*(\((.*)\))?\s*;', text)
+        if method and re.search(r'\[Setup\]', attrs, re.I):
+            setup = method.group(1)
+        elif method and re.search(r'\[TearDown\]', attrs, re.I):
+            teardown = method.group(1)
+        elif TEST_ATTRIBUTE.search(attrs) and not re.search(r'\[Ignore\b', attrs) and not skipped_category(attrs):
+            if not method:
+                raise LostTest('%s: [Test] vor "%s"' % (cls, text))
+            try:
+                tests += test_calls(method.group(1), attrs, parameter_types(method.group(3)))
+            except LostTest as e:
+                raise LostTest('%s.%s' % (cls, e))
+        attrs = ''
+    return [(cls, name, call, setup, teardown) for name, call in tests]
+
+
 def calls_of(path):
-    """(Klasse, Name, Aufruf, Setup, TearDown) je Test der Unit."""
+    """(Klasse, Name, Aufruf, Setup, TearDown) je Test der Unit; LostTest, wenn einer verloren ginge."""
     with open(path, encoding='utf-8-sig') as f:
         src = f.read().replace('\r\n', '\n')
     intf = src[:re.search(r'(?im)^implementation\b', src).start()]
     result = []
+    rest = ''
+    end = 0
     # Die Klasse endet mit "end;" am Zeilenanfang: Ein "end;" in einem Kommentar (<summary> mit Beispielcode)
     # schnitte sonst die Klasse ab, und ihre Tests fehlten ohne Meldung.
     fixtures = re.finditer(r'\[TestFixture[^\]]*\](?:\s*\[[^\]]*\])*\s*(\w+)\s*=\s*class\b(.*?)^[ \t]*end;', intf,
                            re.S | re.M)
     for fixture in fixtures:
-        cls, body = fixture.group(1), fixture.group(2)
-        setup = teardown = None
-        tests = []
-        attrs = []
-        for line in body.split('\n'):
-            s = line.strip()
-            if s.startswith('['):
-                attrs.append(s)
-                continue
-            m = re.match(r'(?i)procedure\s+(\w+)\s*(\((.*)\))?\s*;', s)
-            if m:
-                name, joined = m.group(1), ' '.join(attrs)
-                if re.search(r'\[Setup\]', joined, re.I):
-                    setup = name
-                elif re.search(r'\[TearDown\]', joined, re.I):
-                    teardown = name
-                elif re.search(r'\[(Test|TestCase)\b', joined) and not re.search(r'\[Ignore\b', joined) \
-                        and not skipped_category(joined):
-                    types = parameter_types(m.group(3))
-                    cases = re.findall(r"\[TestCase\('([^']*)'\s*,\s*'((?:[^']|'')*)'(?:\s*,\s*'([^']*)')?\)\]", joined)
-                    if types and cases:
-                        for case, args, sep in cases:
-                            values = args.replace("''", "'").split(sep or ',')
-                            call = '%s(%s)' % (name, ', '.join(literal(v, types[i]) for i, v in enumerate(values)))
-                            tests.append((name + '[' + case + ']', call))
-                    elif not types:
-                        tests.append((name, name))
-                attrs = []
-            elif s and not s.startswith('//'):
-                attrs = []
-        result.extend((cls, name, call, setup, teardown) for name, call in tests)
+        rest += intf[end:fixture.start()]
+        end = fixture.end()
+        result += fixture_calls(fixture.group(1), fixture.group(2))
+    if re.search(r'(?im)^\s*\[(Test|TestCase)\b', rest + intf[end:]):
+        raise LostTest('[Test] außerhalb einer erkannten Testklasse')
     return result
 
 
@@ -120,23 +186,36 @@ def ascii_only(text):
     return re.sub(r'[^\x00-\x7f]', '?', text)
 
 
-def test_procedure(number, cls, test, call, setup, teardown):
+def test_procedure(number, instance, cls, test, call, setup, teardown):
+    # Eine Instanz je Klasse wie in DUnitX: Ein Feld, das weder Setup noch TearDown zurücksetzen, fällt so auch hier auf
+    # und nicht erst im Lauf unter Delphi.
     # Wie der LeakMonitor unter Delphi (Atlas.Tests.LeakMonitor): Jeder Test beginnt mit deutschen Texten; die Sprache
     # gilt prozessweit, und ein Test, der Einstellungen anwendet (TShellSettings.SetLoose), ließe sonst nachfolgende
     # Tests je nach Reihenfolge englisch prüfen.
-    lines = ['procedure T%d;' % number, 'var', '  F: %s;' % cls, 'begin', '  TAtlasLocale.Use(TTextLanguage.German);',
-             '  F := %s.Create;' % cls, '  try', '    try']
+    lines = ['procedure T%d;' % number, 'begin', '  TAtlasLocale.Use(TTextLanguage.German);', '  try',
+             '    if %s = nil then' % instance, '      %s := %s.Create;' % (instance, cls)]
     if setup:
-        lines.append('      F.%s;' % setup)
-    lines += ['      try', '        F.%s;' % call, '      finally']
+        lines.append('    %s.%s;' % (instance, setup))
+    lines += ['    try', '      %s.%s;' % (instance, call), '    finally']
     if teardown:
-        lines.append('        F.%s;' % teardown)
-    lines += ['      end;', '      Inc(Passed);', '    except',
-              '      on E: ETestPass do Inc(Passed);',
-              "      on E: Exception do begin Inc(Failed); WriteLn('FAIL %s.%s: ', E.ClassName, ': ', E.Message); end;"
+        lines.append('      %s.%s;' % (instance, teardown))
+    lines += ['    end;', '    Inc(Passed);', '  except',
+              '    on E: ETestPass do Inc(Passed);',
+              "    on E: Exception do begin Inc(Failed); WriteLn('FAIL %s.%s: ', E.ClassName, ': ', E.Message); end;"
               % (cls, test.replace("'", "''")),
-              '    end;', '  finally', '    F.Free;', '  end;', 'end;', '']
+              '  end;', 'end;', '']
     return lines
+
+
+def parts_of(calls):
+    """calls in Teile zu höchstens PART_SIZE Tests; eine Klasse bleibt ganz in einem Teil (eine Instanz)."""
+    parts = []
+    for _, group in itertools.groupby(calls, key=lambda c: c[0]):
+        tests = list(group)
+        if not parts or len(parts[-1]) + len(tests) > PART_SIZE:
+            parts.append([])
+        parts[-1] += tests
+    return parts
 
 
 def write_file(path, lines):
@@ -147,19 +226,25 @@ def write_file(path, lines):
 def write_part(directory, number, part):
     """AtlasFpcTestsPart<N>.pas mit den Tests aus part: Eine einzige Unit mit allen Tests braucht über 10 GB
     Speicher im Compiler; je Teil bleibt er klein."""
-    units = []
+    units, classes = [], []
     for call in part:
         unit = call[0].rsplit('.', 1)[0]
         if unit not in units:
             units.append(unit)
+        if call[0] not in classes:
+            classes.append(call[0])
     lines = ['unit AtlasFpcTestsPart%d;' % number, PART_HEAD, '', 'interface', '',
              "/// Fuehrt die Tests dieses Teils aus; AOnly nennt Testunits mit Komma getrennt ('' = alle).",
              'procedure Run(const AOnly: string);', '', 'implementation', '', 'uses', '  SysUtils, DUnitX.TestFramework,',
-             '  Atlas.Common.Localization.Texts, AtlasFpcTestsCounts,', '  ' + ',\n  '.join(units) + ';', '']
+             '  Atlas.Common.Localization.Texts, AtlasFpcTestsCounts,', '  ' + ',\n  '.join(units) + ';', '', 'var']
+    lines += ['  F%d: %s;' % (n, cls) for n, cls in enumerate(classes, 1)] + ['']
     for n, call in enumerate(part, 1):
-        lines += test_procedure(n, *call)
+        lines += test_procedure(n, 'F%d' % (classes.index(call[0]) + 1), *call)
     lines += ['procedure Run(const AOnly: string);', 'begin']
-    lines += ["  if Wanted(AOnly, '%s') then T%d;" % (call[0].rsplit('.', 1)[0], n) for n, call in enumerate(part, 1)]
+    for n, call in enumerate(part, 1):
+        lines.append("  if Wanted(AOnly, '%s') then T%d;" % (call[0].rsplit('.', 1)[0], n))
+        if n == len(part) or part[n][0] != call[0]:
+            lines.append('  FreeAndNil(F%d);' % (classes.index(call[0]) + 1))
     lines += ['end;', '', 'end.']
     write_file(os.path.join(directory, 'AtlasFpcTestsPart%d.pas' % number), lines)
 
@@ -171,12 +256,18 @@ def main():
     if missing:
         sys.stderr.write('Testunit nicht gefunden: %s\n' % ', '.join(missing))
         sys.exit(2)
-    calls = []
+    calls, lost = [], []
     for u in units:
         # Mit dem Unit-Namen davor: Gleichnamige Testklassen in zwei Units verdecken sich sonst je nach uses-Reihenfolge.
-        calls.extend((u + '.' + c[0],) + c[1:] for c in calls_of(index[u.lower()]))
+        try:
+            calls.extend((u + '.' + c[0],) + c[1:] for c in calls_of(index[u.lower()]))
+        except LostTest as e:
+            lost.append('%s: %s' % (u, e))
+    if lost:
+        sys.stderr.write('Tests ohne Aufruf:\n  %s\n' % '\n  '.join(lost))
+        sys.exit(2)
     directory = os.path.dirname(os.path.abspath(PROGRAM))
-    parts = [calls[i:i + PART_SIZE] for i in range(0, len(calls), PART_SIZE)]
+    parts = parts_of(calls)
     for number, part in enumerate(parts):
         write_part(directory, number, part)
     write_file(os.path.join(directory, 'AtlasFpcTestsCounts.pas'),
@@ -193,10 +284,13 @@ def main():
     # der FPC-RTL rechnet über AnsiString; mit 1252 würden Zeichen außerhalb davon umschrieben (→ zu ->), was unter
     # Delphi nicht passiert.
     # Mit dem Namen einer Testunit als erstem Argument läuft nur diese Unit (Absturz oder Fehlschlag eingrenzen).
-    # Zeichenketten streng vergleichen wie Atlas.Tests.dpr (#4046): DUnitX und sein Ersatz vergleichen in
-    # Assert.AreEqual(string, string) sonst ohne Groß-/Kleinschreibung.
+    # Zeichenketten streng vergleichen wie Atlas.Tests.dpr (#4046): DUnitX und sein Ersatz vergleichen sonst ohne
+    # Groß-/Kleinschreibung.
+    # Randomize wie dort, weil Tests ihre Arbeitsordner mit Random benennen. FPC nimmt unter Linux die Sekunde als
+    # Startwert; erst mit der Prozessnummer unterscheiden sich zwei zugleich gestartete Läufe.
     lines = ['program %s;' % name, '', 'uses', '  SysUtils, DUnitX.TestFramework, Atlas.Common.Localization.Texts, AtlasFpcTestsCounts,',
              '  ' + ',\n  '.join(['AtlasFpcTestsPart%d' % n for n in range(len(parts))] + units) + ';', '', 'begin',
+             '  Randomize;', '  RandSeed := RandSeed xor LongInt(GetProcessID);',
              '  Assert.IgnoreCaseDefault := False;']
     lines += ['  AtlasFpcTestsPart%d.Run(ParamStr(1));' % n for n in range(len(parts))]
     lines += ["  WriteLn('passed ', Passed, ' failed ', Failed);", '  if Failed > 0 then', '    Halt(1);', 'end.']

@@ -337,8 +337,9 @@ type
     class function CommitPrefix(const AActive: TAtlasActiveIssue; const APattern: string): string; static;
     /// <summary>Nummer aus einer Kennung ("#753" → 753, "ATL-123" → 123); 0 ohne.</summary>
     class function NumberOfKey(const AKey: string): Integer; static;
-    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint.</summary>
-    class function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>; static;
+    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint. Mit AShowsTags zeigt
+    /// die Zeile die Tags daneben (#3803): dann ohne Labels, außer das Issue kennt noch keine Tags.</summary>
+    class function Fields(const AIssue: TAtlasTrackerIssue; AShowsTags: Boolean): TArray<string>; static;
     /// <summary>Abschnitt "issues" aus der Zusammenfassung; False ohne.</summary>
     class function Read(const ASummary: TAtlasProjectSummary; out AState: TAtlasIssuesState): Boolean; static;
     /// <summary>Abschnitt "issues" in die Zusammenfassung (über Raw; TAtlasProjectSummaries.ToJson behält ihn).
@@ -359,6 +360,7 @@ uses
   System.JSON,
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.IDE.Tracker.Issues.Naming,
+  Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.VersionControl.Repository.BranchPlan;
@@ -963,6 +965,7 @@ begin
   Result.Items := nil;
   Result.Unseen := nil;
   Result.Reopened := nil;
+  Result.Target := ATarget;
   Result.Active := Effective(AState, ATarget.Provider, ATarget.Project, ABranch);
   if not ATarget.Configured then
   begin
@@ -1006,6 +1009,7 @@ begin
   mGroup.Status := AGroup.Status;
   mGroup.Error := AGroup.Error;
   mGroup.Querying := AGroup.Querying;
+  mGroup.Target := AGroup.Target;
   for mIndex := 0 to mGroup.Shown - 1 do
   begin
     AView.Items := AView.Items + [AGroup.Items[mIndex]];
@@ -1016,17 +1020,8 @@ begin
 end;
 
 class function TAtlasMyIssues.GroupOf(const AView: TAtlasIssuesView; AIndex: Integer): Integer;
-var
-  mIndex: Integer;
 begin
-  Result := -1;
-  for mIndex := 0 to High(AView.Groups) do
-  begin
-    if AView.Groups[mIndex].First <= AIndex then
-    begin
-      Result := mIndex;
-    end;
-  end;
+  Result := AView.GroupOf(AIndex);
 end;
 
 class function TAtlasMyIssues.QueryCounts(const AState: TAtlasIssuesState;
@@ -1255,10 +1250,11 @@ begin
   end;
 end;
 
-class function TAtlasMyIssues.Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+class function TAtlasMyIssues.Fields(const AIssue: TAtlasTrackerIssue; AShowsTags: Boolean): TArray<string>;
 begin
   Result := nil;
-  if Length(AIssue.Labels) > 0 then
+  // Als Chip steht jedes Label schon da. Ein Zwischenspeicher von vor #3803 kennt keine Tags: dann bleiben sie grau.
+  if (Length(AIssue.Labels) > 0) and not (AShowsTags and (Length(AIssue.Tags) > 0)) then
   begin
     Result := Copy(AIssue.Labels);
   end;
@@ -1308,10 +1304,12 @@ begin
       mLabels.Add(mLabelName);
     end;
   end;
+  TAtlasTagJson.Save(Result, AItem.Tags);
   TJsonBuild.AddText(Result, 'state', AItem.State);
   TJsonBuild.AddText(Result, 'priority', AItem.Priority);
   TJsonBuild.AddText(Result, 'sprint', AItem.Sprint);
   TJsonBuild.AddText(Result, 'assignee', AItem.Assignee);
+  TJsonBuild.AddText(Result, 'assigneeLogin', AItem.AssigneeLogin);
   TJsonBuild.AddText(Result, 'author', AItem.Author);
   AddTime(Result, 'updated', AItem.Updated);
   if AItem.PullRequest.Number > 0 then
@@ -1403,10 +1401,12 @@ begin
     AItem.Number := Max(0, TJsonRead.Int(AEntry, 'number'));
     AItem.Title := TJsonRead.Text(AEntry, 'title');
     AItem.Labels := LabelsOf(AEntry);
+    AItem.Tags := TAtlasTagJson.Load(AEntry);
     AItem.State := TJsonRead.Text(AEntry, 'state');
     AItem.Priority := TJsonRead.Text(AEntry, 'priority');
     AItem.Sprint := TJsonRead.Text(AEntry, 'sprint');
     AItem.Assignee := TJsonRead.Text(AEntry, 'assignee');
+    AItem.AssigneeLogin := TJsonRead.Text(AEntry, 'assigneeLogin');
     AItem.Author := TJsonRead.Text(AEntry, 'author');
     AItem.Updated := SummaryTimeOf(TJsonRead.Text(AEntry, 'updated'));
     AItem.PullRequest.Number := Max(0, TJsonRead.Int(AEntry, 'pr'));

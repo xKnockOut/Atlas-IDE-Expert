@@ -7,7 +7,8 @@
 #   steps:
 #     - uses: actions/checkout@v4
 #       with:
-#         fetch-depth: 0                 # Merge-Base für --changed
+#         ref: ${{ github.event.pull_request.head.sha }}   # sonst der Merge-Commit mit anderen Zeilennummern
+#         fetch-depth: 0                                   # Merge-Base für --changed
 #     - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/setup-atlas@v2.6.0
 #     - uses: xKnockOut/Atlas-IDE-Expert/.github/actions/atlas-review@v2.6.0
 #       with:

@@ -4,7 +4,12 @@ name: Testabdeckung (Linux)
 # und zeigt sie je Bereich in der Job-Zusammenfassung; je Unit im Artefakt coverage (coverage-units.tsv). Der Job
 # schlägt fehl, wenn ein Bereich unter seine Untergrenze in Tools/Linux/CoverageBaseline.json fällt (Exit-Code 4).
 # Etwa zwei Stunden (16 700 Tests unter Callgrind), deshalb kein Auslöser für Pull Requests und keine Pflichtprüfung.
-# Von Hand: workflow_dispatch.
+#
+# Nachts gilt der Stand der Entwicklung wie in module-boundaries-nightly.yml: der höchste Branch Prepare/v*, ohne einen
+# solchen main-merging (Tools/CI/Get-DevelopmentBranch.py). Rot meldet der Lauf wie dort als Issue „<Branch> rot“.
+# Von Hand (workflow_dispatch) misst er den gewählten Branch und meldet nichts.
+#
+# GitHub startet Zeitpläne nur aus der Datei auf dem Standardbranch (main).
 
 on:
   schedule:
@@ -19,14 +24,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  stand:
+    runs-on: ubuntu-latest
+    outputs:
+      branch: ${{ steps.branch.outputs.branch }}
+      sha: ${{ steps.branch.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/CI
+      - name: Zu messender Stand
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            python3 -I Tools/CI/Get-DevelopmentBranch.py >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   abdeckung:
+    needs: stand
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with:
-          # Nachts den Integrationsstand messen, von Hand den gewählten Branch.
-          ref: ${{ github.event_name == 'schedule' && 'main-merging' || github.ref }}
+          ref: ${{ needs.stand.outputs.sha }}
 
       - name: Stand von FPC trunk
         id: fpc
@@ -60,9 +87,14 @@ jobs:
 
       - name: Bericht in die Zusammenfassung
         if: always()
+        env:
+          BRANCH: ${{ needs.stand.outputs.branch }}
+          SHA: ${{ needs.stand.outputs.sha }}
         run: |
           # Auch ins Protokoll: Die Zusammenfassung ist nur im Browser lesbar, nicht über die API.
           {
+            # Ein Nachtlauf steht in der Liste der Läufe unter main; gemessen ist dieser Branch.
+            printf 'Stand: %s (%s)\n\n' "$BRANCH" "$SHA"
             cat "$RUNNER_TEMP/coverage/summary.md" || echo "Kein Bericht"
             printf '\n'
             cat "$RUNNER_TEMP/coverage/baseline-check.md" || true
@@ -81,3 +113,26 @@ jobs:
             ${{ runner.temp }}/coverage/baseline-check.md
             ${{ runner.temp }}/coverage/tests.log
           retention-days: 14
+
+  melden:
+    needs: [stand, abdeckung]
+    if: always() && github.event_name == 'schedule' && needs.stand.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.stand.outputs.sha }}
+          sparse-checkout: Tools/CI
+      - name: Stand des Branches melden
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.stand.outputs.branch }}
+          SHA: ${{ needs.stand.outputs.sha }}
+        run: |
+          # Wie in module-boundaries-nightly.yml: Der Zeitplan läuft auf main, gemeint ist der gemessene Branch.
+          GITHUB_REF_NAME="$BRANCH" GITHUB_SHA="$SHA" python3 Tools/CI/Melde-Integrationsstand.py \
+            --workflow "${{ github.workflow }}" --ergebnis "${{ needs.abdeckung.result }}"

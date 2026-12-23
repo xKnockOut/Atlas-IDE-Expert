@@ -148,6 +148,7 @@ implementation
 uses
   System.NetConsts,
   System.Math,
+  System.StrUtils,
   Atlas.Plugin.Diagnostics.AsyncWait,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
@@ -199,6 +200,12 @@ begin
   if ARequest.Method = 'GET' then
   begin
     Result := AClient.BeginGet(AUrl, AContent, mHeaders);
+    Exit;
+  end;
+  if ARequest.Method = 'DELETE' then
+  begin
+    // Ohne Inhalt, also auch ohne Inhaltstyp.
+    Result := AClient.BeginDelete(AUrl, AContent, mHeaders);
     Exit;
   end;
   mHeaders := mHeaders + [TNetHeader.Create('Content-Type', ARequest.ContentType)];
@@ -335,7 +342,7 @@ var
 begin
   Result := False;
   AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.Unauthorized);
-  if not (SameText(AMethod, 'POST') or SameText(AMethod, 'PATCH')) or not MayWrite(AUrl) then
+  if (IndexText(AMethod, ['POST', 'PATCH', 'DELETE']) < 0) or not MayWrite(AUrl) then
   begin
     Exit;
   end;

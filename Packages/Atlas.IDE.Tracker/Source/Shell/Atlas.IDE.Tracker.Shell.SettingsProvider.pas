@@ -599,7 +599,7 @@ begin
         mAccess.EnterToken(mAccess.Provider(AConnection.Provider), AConnection.Target) then
       begin
         TAtlasTrackerChecks.Forget(AConnection);
-        TAtlasTrackerShellMyIssues.AccessChanged;
+        TAtlasTrackerShellMyIssues.TokenEntered;
       end;
     end;
   ASection.Hooks.OnRemove :=

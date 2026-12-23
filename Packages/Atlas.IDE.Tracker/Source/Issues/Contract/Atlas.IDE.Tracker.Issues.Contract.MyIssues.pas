@@ -164,6 +164,8 @@ type
     /// <summary>SVN-Optionen (#1290, vcs.branch.svn.*): Ort, Quelle, Danach und Nachricht; Create setzt die
     /// Vorgaben, der Aufrufer die Einstellungen und den Projektnamen.</summary>
     Svn: TAtlasVcsSvnBranchOptions;
+    /// <summary>issues.tags (#3803): Tags bzw. Labels als farbige Chips an der Zeile. Create setzt False.</summary>
+    Tags: Boolean;
     /// <summary>Optionen von „Beginnen“ mit Modus AStart und Branch-Vorgaben ohne Leerraum am Rand.</summary>
     class function Create(AStart: TAtlasIssueStart; const ABranchPattern, ABranchBase,
       ACommitPattern: string): TAtlasIssuesOptions; static;
@@ -183,6 +185,8 @@ type
     Status: TAtlasIssuesStatus;
     Error: TAtlasCiFetchError;
     Querying: Boolean;
+    /// <summary>Tracker der Zeilen dieser Gruppe.</summary>
+    Target: TAtlasTrackerTarget;
     /// <summary>Weitere, nicht gezeigte Zeilen („+ N weitere“).</summary>
     function More: Integer;
   end;
@@ -209,6 +213,8 @@ type
     Options: TAtlasIssuesOptions;
     /// <summary>Versionsverwaltung dieses Projekts.</summary>
     VcsKind: TAtlasVcsKind;
+    /// <summary>Tracker der Zeilen dieser Quelle.</summary>
+    Target: TAtlasTrackerTarget;
   end;
 
   /// <summary>Was „Alle zusammen“ (#2645) der Ansicht hinzufügt; leer sonst.</summary>
@@ -312,6 +318,8 @@ type
     AllTogether: Boolean;
     /// <summary>„Alle zusammen“ (#2645): Quellen der Zeilen, Sortierung und Filter.</summary>
     Together: TAtlasIssuesTogether;
+    /// <summary>Tracker des gezeigten Projekts; den einer Zeile liefert TargetOf.</summary>
+    Target: TAtlasTrackerTarget;
     /// <summary>Sperren je Zeile (#2437) in der Folge von Items; leer = alles frei.</summary>
     Locks: TArray<TAtlasIssueRowLocks>;
     /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>
@@ -323,6 +331,11 @@ type
     /// <summary>Ansicht für die Zeile AIndex: bei „Alle zusammen“ gelten Punkt, Marke „wieder offen“, aktuelles Issue,
     /// Prüfzustände und „Beginnen“ der Quelle dieser Zeile, sonst die Ansicht selbst.</summary>
     function ForRow(AIndex: Integer): TAtlasIssuesView;
+    /// <summary>Gruppe der Zeile AIndex bei „Alle“ (#1928); -1 ohne.</summary>
+    function GroupOf(AIndex: Integer): Integer;
+    /// <summary>Tracker der Zeile AIndex: bei „Alle zusammen“ der ihrer Quelle, bei „Alle“ der ihrer Gruppe, sonst
+    /// Target.</summary>
+    function TargetOf(AIndex: Integer): TAtlasTrackerTarget;
     /// <summary>Sperren der Zeile AIndex; ohne Angabe alles frei.</summary>
     function LocksOf(AIndex: Integer): TAtlasIssueRowLocks;
   end;
@@ -430,6 +443,7 @@ begin
   Result.Preview := False;
   Result.MainBranch := '';
   Result.Svn := TAtlasVcsSvnBranchOptions.Default;
+  Result.Tags := False;
 end;
 
 { TAtlasMergeFilter }
@@ -502,6 +516,37 @@ begin
     Result.ReviewStates := mOrigin.ReviewStates;
     Result.Options := mOrigin.Options;
     Result.VcsKind := mOrigin.VcsKind;
+  end;
+end;
+
+function TAtlasIssuesView.GroupOf(AIndex: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(Groups) do
+  begin
+    if Groups[mIndex].First <= AIndex then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
+
+function TAtlasIssuesView.TargetOf(AIndex: Integer): TAtlasTrackerTarget;
+var
+  mOrigin: TAtlasIssuesOrigin;
+  mGroup: Integer;
+begin
+  Result := Target;
+  if Together.OriginOf(AIndex, mOrigin) then
+  begin
+    Exit(mOrigin.Target);
+  end;
+  mGroup := GroupOf(AIndex);
+  if mGroup >= 0 then
+  begin
+    Result := Groups[mGroup].Target;
   end;
 end;
 

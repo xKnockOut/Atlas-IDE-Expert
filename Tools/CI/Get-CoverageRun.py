@@ -91,7 +91,10 @@ def red_run_rows(api, repo, run, out):
     jobs = api.json('repos/%s/actions/runs/%s/jobs?per_page=100' % (repo, run['id']))['jobs']
     rows = []
     for job in [j for j in jobs if j.get('conclusion') in RED]:
-        rows += coverage_rows(api.text('repos/%s/actions/jobs/%s/logs' % (repo, job['id'])))
+        log, problem = github.job_log(api, repo, job)
+        if problem:
+            out.write('\n%s\n' % problem)
+        rows += coverage_rows(log)
     if rows:
         out.write('\nLetzter roter Lauf %s (%s):\n\n%s\n' % (run['id'], run['html_url'], '\n'.join(table_lines(rows))))
     else:

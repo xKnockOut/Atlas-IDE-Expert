@@ -14,12 +14,15 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.TagAccess,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries;
 
 type
   /// <summary>Abfragen bei YouTrack; zustandslos.</summary>
   TAtlasYouTrackQueryParts = class(TInterfacedObject, IAtlasTrackerSavedQueries, IAtlasTrackerQueryAssist,
-    IAtlasTrackerIssueCounts)
+    IAtlasTrackerIssueCounts,
+    IAtlasTrackerTags)
   public
     { IAtlasTrackerSavedQueries }
     /// <inheritdoc/>
@@ -38,6 +41,15 @@ type
       out ACount: TAtlasMentionCount; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function MentionText(const AText: string): string;
+    { IAtlasTrackerTags }
+    /// <inheritdoc/>
+    function Tags(const ACall: TAtlasTrackerCall; out ATags: TArray<TAtlasIssueTag>;
+      out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function SetTag(const ACall: TAtlasTrackerCall; const AKey: string; const ATag: TAtlasIssueTag;
+      ASet: Boolean): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function TagQuery(const ATag: TAtlasIssueTag): string;
   end;
 
 implementation
@@ -45,6 +57,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.YouTrackCounts,
   Atlas.IDE.Tracker.Issues.YouTrackQueryAssist,
+  Atlas.IDE.Tracker.Issues.YouTrackTags,
   Atlas.IDE.Tracker.Issues.YouTrackSavedQueries;
 
 { TAtlasYouTrackQueryParts }
@@ -76,6 +89,23 @@ end;
 function TAtlasYouTrackQueryParts.MentionText(const AText: string): string;
 begin
   Result := TAtlasYouTrackCounts.MentionText(AText);
+end;
+
+function TAtlasYouTrackQueryParts.Tags(const ACall: TAtlasTrackerCall; out ATags: TArray<TAtlasIssueTag>;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasYouTrackTags.Load(ACall, ATags, AError);
+end;
+
+function TAtlasYouTrackQueryParts.SetTag(const ACall: TAtlasTrackerCall; const AKey: string;
+  const ATag: TAtlasIssueTag; ASet: Boolean): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackTags.SetTag(ACall, AKey, ATag, ASet);
+end;
+
+function TAtlasYouTrackQueryParts.TagQuery(const ATag: TAtlasIssueTag): string;
+begin
+  Result := TAtlasYouTrackTags.Query(ATag);
 end;
 
 end.

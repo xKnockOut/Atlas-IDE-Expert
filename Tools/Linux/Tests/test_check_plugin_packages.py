@@ -74,10 +74,13 @@ class CheckPluginPackagesTests(unittest.TestCase):
             json.dump(files, f)
 
     def run_script(self, *args):
+        return self.run_without_server(self.server, *args)
+
+    def run_without_server(self, *args):
         env = dict(os.environ, FAKE_DIR=self.folder.name)
         env.pop('ATLAS_SHARD', None)
-        return subprocess.run(['bash', os.path.join(self.root, 'Tools/Linux/Check-PluginPackages.sh'), self.server,
-                               *args], env=env, capture_output=True, text=True, encoding='utf-8')
+        return subprocess.run(['bash', os.path.join(self.root, 'Tools/Linux/Check-PluginPackages.sh'), *args], env=env,
+                              capture_output=True, text=True, encoding='utf-8')
 
     def call(self, package):
         """Argumente des Laufs über das Package; None, wenn es nicht geprüft wurde."""
@@ -122,6 +125,37 @@ class CheckPluginPackagesTests(unittest.TestCase):
         self.assertEqual(0, self.run_script('--seit', 'HEAD^1').returncode)
         self.assertIsNone(self.units(SEARCH))
         self.assertIsNone(self.units(BUILD))
+
+    def test_unknown_base_is_an_error_not_an_empty_selection(self):
+        # Sonst prüfte der Lauf kein Package und wäre grün.
+        self.change(SEARCH + '/Source/A.pas')
+        for base in ('gibt-es-nicht', 'origin/main'):
+            with self.subTest(base):
+                result = self.run_script('--seit', base)
+                self.assertEqual(3, result.returncode, result.stderr)
+                self.assertIn(base, result.stderr)
+                self.assertNotIn('0 Package(s) betroffen', result.stderr)
+                self.assertIsNone(self.call(SEARCH))
+
+    def test_changed_unit_with_umlaut_is_checked(self):
+        # Mit core.quotepath schreibt git den Pfad in Anführungszeichen und \303\274 statt ü.
+        self.change(SEARCH + '/Source/Prüfung.pas')
+        self.findings(SEARCH, {'Source/Prüfung.pas': [], 'Source/B.pas': ['with-statement']})
+        result = self.run_script('--seit', 'HEAD^1')
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(['Source/Prüfung.pas'], self.units(SEARCH))
+        self.assertIsNone(self.call(BUILD))
+
+    def test_server_is_optional(self):
+        # Ohne Programm gilt der gebaute Server unter Output; --seit ist kein Programm.
+        self.change(SEARCH + '/Source/A.pas')
+        built = os.path.join(self.root, 'Output/Linux64/Bin/AtlasServer')
+        os.makedirs(os.path.dirname(built))
+        shutil.copy(self.server, built)
+        result = self.run_without_server('--seit', 'HEAD^1')
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(['Source/A.pas'], self.units(SEARCH))
+        self.assertIsNone(self.call(BUILD))
 
     def test_package_with_only_deleted_files_is_not_checked(self):
         # Ohne Auswahl prüfte der Server alle Dateien des Packages, auch fremde Treffer.
