@@ -33,7 +33,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
@@ -50,6 +49,8 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.IDE.VersionControl.FormCompare.Contract,
+  Atlas.IDE.VersionControl.FormCompare.Versions,
+  Atlas.IDE.VersionControl.FormCompare.Hosting.View,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.Shell.Branches;
 
@@ -109,31 +110,6 @@ end;
 
 { Versionsverwaltung }
 
-/// <summary>Inhalt von AFormFile im Stand ABase; läuft im Hintergrund.</summary>
-function ReadVersion(const AVcs: IAtlasVersionControl; const AFormFile: string;
-  const ABase: TAtlasVcsBase): TAtlasFormVersion;
-var
-  mComparison: IAtlasVcsComparison;
-  mStand: TAtlasVcsBaseStand;
-  mFound: Boolean;
-begin
-  Result := Default(TAtlasFormVersion);
-  Result.Outcome := TAtlasVcsOutcome.NoWorkingCopy;
-  if Supports(AVcs, IAtlasVcsComparison, mComparison) then
-  begin
-    Result.Outcome := mComparison.ResolveBase(ABase, '', mStand);
-    if Result.Outcome = TAtlasVcsOutcome.Ok then
-    begin
-      Result.Outcome := mComparison.ContentAt(AFormFile, mStand, Result.Content, mFound);
-      if (Result.Outcome = TAtlasVcsOutcome.Ok) and not mFound then
-      begin
-        // Das Fenster sagt dann, dass es das Formular in diesem Stand nicht gibt.
-        Result.Outcome := TAtlasVcsOutcome.Failed;
-      end;
-    end;
-  end;
-end;
-
 function LoadVersion(const AFormFile: string; const ABase: TAtlasVcsBase; const ADone: TAtlasFormVersionDone): Boolean;
 var
   mFormFile: string;
@@ -150,7 +126,7 @@ begin
   Result := GVcs.Run(
     procedure
     begin
-      mVersion := ReadVersion(mVcs, mFormFile, mBase);
+      mVersion := TAtlasFormVersions.Read(mVcs, mFormFile, mBase);
     end,
     procedure
     begin
@@ -182,41 +158,10 @@ begin
     mLocate.ShowFormHit(AFormFile, AComponent, AProperty);
 end;
 
-/// <summary>Fassung eines Formulars als Text; binäre Formulare werden umgewandelt.</summary>
-function FormText(const AContent: TBytes): string;
-const
-  /// <summary>Erstes Byte des Ressourcenkopfs, den die IDE vor binäre Formulare schreibt.</summary>
-  cResourceMark = $FF;
-var
-  mInput: TBytesStream;
-  mOutput: TStringStream;
-begin
-  if not TAtlasTextFile.IsBinaryForm(AContent) then
-  begin
-    Exit(TAtlasTextFile.Decode(AContent).Text);
-  end;
-  mOutput := nil;
-  mInput := TBytesStream.Create(AContent);
-  try
-    mOutput := TStringStream.Create('', TEncoding.UTF8);
-    if AContent[0] = cResourceMark then
-    begin
-      ObjectResourceToText(mInput, mOutput);
-    end
-    else
-    begin
-      ObjectBinaryToText(mInput, mOutput);
-    end;
-    Result := mOutput.DataString;
-  finally
-    mOutput.Free;
-    mInput.Free;
-  end;
-end;
-
 procedure CompareText(const ATitle: string; const AOld, ANew: TBytes);
 begin
-  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(FormText(AOld), FormText(ANew)));
+  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(TAtlasFormCompareView.VersionText(AOld),
+    TAtlasFormCompareView.VersionText(ANew)));
 end;
 
 { TAtlasVcsShellFormCompare }

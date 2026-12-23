@@ -394,11 +394,11 @@ Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 ### Merge-Risiken vor dem Zusammenführen (#3637)
 
 - **Hauptbranch zusammenführen** und **Merge-Risiken prüfen** in der Befehlspalette (nur Git, Git ab 2.38)
-- prüft im Hintergrund wie [`AtlasServer --merge-risks`](Kommandozeile.md), was erst nach dem Zusammenführen nicht mehr passt: geänderte Signaturen, entfernte oder umbenannte Namen, Textkonflikte
+- prüft im Hintergrund wie [`AtlasServer --merge-risks`](Kommandozeile.md), was erst nach dem Zusammenführen nicht mehr passt: geänderte Signaturen, entfernte oder umbenannte Namen und Units, Textkonflikte
 - ohne Risiko führt „Hauptbranch zusammenführen“ gleich zusammen
 - mit Risiko erscheint über dem Code-Editor eine Leiste „Nach dem Zusammenführen mit <Hauptbranch> passen n Stellen nicht mehr“ mit
   - *Anzeigen*: Stellen und Textkonflikte im Ergebnisfenster, je Stelle mit dem Commit der Gegenseite
-  - *Trotzdem zusammenführen*
+  - *Trotzdem zusammenführen* (nicht bei Textkonflikten; die löst man nach einem Merge mit Git selbst)
   - *✕*: schließen, ohne zusammenzuführen
 - Nach dem Beenden eines Issues prüft Atlas von selbst (ohne Abruf vom Server); passt alles, steht nur eine Zeile in der Meldungsansicht.
 - Zusammengeführt wird nur ohne geänderte und ungespeicherte Dateien. Lehnt Git ab, nimmt Atlas den Versuch zurück und sagt, ob die Arbeitskopie wieder wie vorher ist.
@@ -551,8 +551,10 @@ Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem 
 
 - Unten steht der Zeilenunterschied nur des gewählten Elements, bei einem überall ersetzten Bezeichner die Stellen mit Zeilennummer.
 - Enter oder Doppelklick zeigt die Stelle im Editor, „Zeilenvergleich …“ (Strg+T) beide Stände der ganzen Datei.
+- „Nur umbenannt“ heißt: Im Element ist nur ein Bezeichner überall durch einen anderen ersetzt, und seine Deklaration heißt jetzt auch so. Steht an einer Stelle nur ein anderer Name, etwa `True` statt `False`, gilt das Element als geändert.
+- Hat sich etwas außerhalb von Klassen und Methoden geändert, etwa uses oder Direktiven, sagt das Fenster es; der Zeilenvergleich zeigt es.
 - „Verschoben nach …“ nennt Atlas nur beim Vergleich der Arbeitskopie mit HEAD bzw. BASE: Nur dann steht fest, welche anderen Units zur selben Änderung gehören (höchstens 50). Bei Sicherungen und älteren Fassungen steht das Element als entfernt.
-- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es kein Delphi-Quelltext oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
+- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es keine Unit (auch bei `.dpr` und `.dpk`) oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
 - Der Vergleich läuft im Hintergrund auf dem Atlas-Server; die IDE wartet nicht darauf.
 
 <a id="window-atlasbranches"></a>
@@ -600,7 +602,8 @@ Kasse: Belege lassen sich erneut drucken (#412)
 
 - Erste Zeile: in der IDE das aktuelle Issue, beim Werkzeug der übergebene Titel (`title`), sonst leer zum Ausfüllen.
 - Je Unit die neuen, geänderten und entfernten Klassen, Methoden und Routinen; Felder, Konstanten, Variablen und Properties nur gezählt („2 Felder/Konstanten“), mehr als acht Namen je Zustand ebenso („geändert 14 Symbole“). Mitglieder einer neuen oder entfernten Klasse stehen nicht einzeln da.
-- „Geändert“ ordnet die geänderten Zeilen den Symbolen zu wie *Betroffene Tests* (#1353); Leerzeilen, Kommentare und Einrückung zählen nicht. Eine Änderung außerhalb jedes Symbols (uses, initialization) ergibt „Unit: geändert“, eine `.dfm`/`.fmx` die Formularklasse („Kasse.Main (Formular): geändert TMainForm“), eine `.inc` die Datei.
+- „Geändert“ ordnet die geänderten Zeilen den Symbolen zu wie *Betroffene Tests* (#1353); Leerzeilen, Kommentare und Einrückung zählen nicht. Eine Änderung außerhalb jedes Symbols (uses, initialization) ergibt „Unit: geändert“, eine `.dfm`/`.fmx` die Formularklasse („Kasse.Main (Formular): geändert TMainForm“), eine `.inc` die Datei. Eine neue Datei ohne Klassen und Routinen steht als „neu“ da.
+- Gelöschte Units erscheinen mit ihren Klassen und Routinen als entfernt.
 - Umbenannte Units nennen den alten Namen („Kasse.Beleg: umbenannt aus Kasse.Drucken“), in einen anderen Ordner verschobene und dabei geänderte stehen als „verschoben“ da. Nur verschobene Dateien kommen in eine gemeinsame Zeile („Verschoben: Eins, Zwei“), ab neun als Anzahl. Das gilt für `git mv` und `svn move`, auch von ganzen Ordnern.
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
@@ -638,13 +641,14 @@ Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl, Fenster, *Nach 
 
 „Änderungen in Commits aufteilen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Commits aufteilen* öffnet das andockbare Fenster „Atlas-Commits aufteilen“. Es ordnet die nicht übertragenen Änderungen des aktiven Projekts nach Zusammenhang zu Gruppen, aus denen auf Klick Commits werden, unter SVN Änderungslisten.
 
-- Links stehen die Gruppen in der Reihenfolge der Commits mit ihren Blöcken (Datei, Zeilen, Symbol), rechts die Nachricht der gewählten Gruppe. Was schon im Index liegt (`git add`), bildet die erste Gruppe.
+- Oben stehen die Gruppen in der Reihenfolge der Commits mit ihren Blöcken (Datei, Zeilen, Symbol), darunter die Nachricht der gewählten Gruppe. Was schon im Index liegt (`git add`), bildet die erste Gruppe.
 - Umsortieren: Blöcke in eine andere Gruppe ziehen oder mit „Verschieben nach“ (Strg+M), „Neue Gruppe“, Gruppen mit Strg+↑/↓ in der Reihenfolge verschieben, Entf nimmt Blöcke nicht mit auf. Enter bzw. Doppelklick zeigt den Block im Editor.
 - F2 springt in die erste Zeile der Nachricht, den Titel der Gruppe. Eine selbst geschriebene Nachricht bleibt beim Umsortieren stehen, die übrigen rechnet Atlas neu.
+- Beim erneuten Öffnen vergleicht Atlas die Aufteilung mit den Dateien. Haben sie sich geändert, steht ein neuer Vorschlag da. Eine von Hand geänderte Aufteilung bleibt dagegen mit einer Warnung stehen, bis „Neu vorschlagen“ sie ersetzt.
 - Verwendet eine Gruppe Bezeichner, die erst eine spätere Gruppe einführt oder die nicht aufgenommen sind, steht das mit ⚠ an der Gruppe und über dem Baum: Der Commit ließe sich allein nicht bauen.
-- „Commits anlegen“ legt genau die gezeigten Commits an, mit den Hooks des Repositorys. Dateien im Arbeitsverzeichnis bleiben, wie sie sind; übrig bleiben genau die nicht aufgenommenen Blöcke. Haben sich die Dateien seit dem Vorschlag geändert oder läuft ein Merge oder Rebase, legt Atlas nichts an. Dateien, deren Kodierung sich geändert hat, und Dateien mit eigenem Git-Filter lassen sich nicht nach Blöcken teilen; sie erscheinen als ganze Datei. Geänderte Dateien in Submodulen fehlen. Lehnt ein Hook einen Commit ab, stehen HEAD und Index wieder wie davor.
-- „Rückgängig“ stellt HEAD und Index genau so wieder her, wie sie vor dem Anlegen waren, auch nach einem Neustart der IDE. Es geht, solange kein weiterer Commit dazugekommen, keiner davon übertragen und seitdem nichts ausgewählt ist. Dateien fasst es nicht an: Hat ein Hook oder ein anderes Programm sie seit dem Anlegen geändert, nennt die Meldung sie und die Referenz, unter der der Stand davor samt neuen Dateien liegt (`refs/atlas/split-backup/…`, je Arbeitsverzeichnis eine). Endet die IDE mitten im Anlegen, weist das Fenster beim nächsten Öffnen darauf hin, und „Rückgängig“ räumt auf.
-- SVN überträgt nur ganze Dateien. Jede Gruppe wird deshalb eine Änderungsliste „Atlas 1: …“, und eine Datei kommt mit allen Blöcken in die erste Gruppe, die einen davon enthält. Nicht versionierte Dateien und solche in eigenen Änderungslisten bleiben außen vor. Übertragen wird danach je Liste, etwa mit `svn commit --changelist`.
+- „Commits anlegen“ legt genau die gezeigten Commits an, mit den Hooks des Repositorys. Dateien im Arbeitsverzeichnis bleiben, wie sie sind; übrig bleiben genau die nicht aufgenommenen Blöcke. Haben sich die Dateien oder die Auswahl (`git add`) seit dem Vorschlag geändert oder läuft ein Merge oder Rebase, legt Atlas nichts an. Dateien, deren Kodierung sich geändert hat, und Dateien mit eigenem Git-Filter lassen sich nicht nach Blöcken teilen; sie erscheinen als ganze Datei, ebenso Dateien über 5 MB. Geänderte Dateien in Submodulen fehlen, ebenso Dateien, die sich nur in den Zeilenenden unterscheiden, wenn Git sie angleicht. Lehnt ein Hook einen Commit ab, stehen HEAD und Index wieder wie davor. Kommt beim Anlegen ein fremder Commit dazu oder wechselt der Branch, hört Atlas auf und nimmt nichts zurück.
+- „Rückgängig“ stellt HEAD und Index genau so wieder her, wie sie vor dem Anlegen waren, auch nach einem Neustart der IDE. Es geht, solange kein weiterer Commit dazugekommen, keiner davon übertragen und seitdem nichts ausgewählt ist. Dateien fasst es nicht an: Hat ein Hook oder ein anderes Programm sie seit dem Anlegen geändert, nennt die Meldung sie und die Referenz, unter der der Stand davor samt neuen Dateien liegt (`refs/atlas/split-backup/…`). Eine Sicherung, die eine Meldung genannt hat, überschreibt kein späteres Aufteilen; sie bleibt, bis `git update-ref -d <Referenz>` sie löscht, und `git for-each-ref refs/atlas/split-backup` zeigt alle. Endet die IDE mitten im Anlegen, weist das Fenster beim nächsten Öffnen darauf hin, und „Rückgängig“ räumt auf.
+- SVN überträgt nur ganze Dateien. Jede Gruppe wird deshalb eine Änderungsliste „Atlas 1: …“, und eine Datei kommt mit allen Blöcken in die erste Gruppe, die einen davon enthält. Nicht versionierte Dateien und solche in eigenen Änderungslisten bleiben außen vor. Übertragen wird danach je Liste, etwa mit `svn commit --changelist`. Dateien aus neuen, verschobenen oder gelöschten Ordnern kommen in keine Liste, weil SVN sie nur mit dem Ordner überträgt (`svn commit <Ordner>`), fehlende Dateien erst nach `svn delete`; die Meldung nennt sie.
 - Ungespeicherte Dateien im Editor fehlen in der Aufteilung; das Fenster weist darauf hin.
 
 Einstellung: `vcs.commitSplit` (Vorgabe aus) blendet Befehl und Fenster ein.

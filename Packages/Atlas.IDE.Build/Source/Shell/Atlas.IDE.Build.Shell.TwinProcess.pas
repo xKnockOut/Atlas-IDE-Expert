@@ -2,9 +2,11 @@
 /// <remarks>
 /// Bauprozess des Bau-Zwillings (#2303): der AtlasServer des Plugins mit --build. stdout (das Ergebnis) und stderr (der
 /// Fortschritt, je Zeile ein JSON-Objekt) gehen je in eine temporäre Datei; Poll fragt ab, ob Neues dazukam und ob der
-/// Prozess fertig ist. Beendet wird nur der eigene Prozessbaum (taskkill /T auf die Prozessnummer des Servers), nie
-/// eine andere IDE. Das Ende meldet Poll erst, wenn auch taskkill fertig ist: Ein neuer Lauf träfe sonst auf MSBuild
-/// oder die Bau-IDE des alten. Es läuft höchstens ein Prozess. Nur im Hauptthread.</remarks>
+/// Prozess fertig ist. Beendet wird nur, was der Server selbst gestartet hat, nie eine andere IDE: Er läuft in einem
+/// Job (TAtlasProcessJob), in den auch MSBuild und die Bau-IDE fallen; der endet als Ganzes, auch wenn die eigene IDE
+/// abstürzt. So baut niemand mehr in der Kopie, sobald deren Sperre fort ist. Nimmt Windows den Server nicht in den Job
+/// auf, endet nur er selbst und beendet dabei seine eigenen Kindprozesse. Es läuft höchstens ein Prozess. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.TwinProcess;
 
 interface
@@ -24,8 +26,9 @@ type
     /// <summary>Gibt neuen Fortschritt an AProgress (alles, was der Server seit seinem Start gemeldet hat) und ruft
     /// nach dem Ende des Prozesses ADone aus Run. Nichts, solange keiner läuft.</summary>
     class procedure Poll(const AProgress: TProc<string>); static;
-    /// <summary>Beendet den Prozessbaum des Servers samt MSBuild bzw. der Bau-IDE; das Ende meldet Poll.</summary>
-    class procedure Kill; static;
+    /// <summary>Beendet den Server samt MSBuild bzw. der Bau-IDE; das Ende meldet Poll. False mit AReason, wenn er sich
+    /// nicht beenden lässt; True auch, wenn keiner läuft.</summary>
+    class function Kill(out AReason: string): Boolean; static;
     /// <summary>Vergisst den Prozess und löscht seine Dateien; ADone aus Run kommt nicht mehr.</summary>
     class procedure Release; static;
   end;
@@ -37,6 +40,7 @@ uses
   System.IOUtils,
   Atlas.Text.CommandLine,
   Atlas.WinBase.Process,
+  Atlas.WinBase.Process.Job,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Base.Core.Session.Paths;
@@ -62,10 +66,8 @@ type
   TTwinProcess = record
     /// <summary>Prozess; 0 = keiner läuft.</summary>
     Handle: THandle;
-    /// <summary>Prozessnummer für das Beenden.</summary>
-    Pid: Cardinal;
-    /// <summary>Laufendes taskkill; 0 = keins.</summary>
-    Killer: THandle;
+    /// <summary>Job des Prozesses und aller, die er startet; nil = keiner läuft.</summary>
+    Job: TAtlasProcessJob;
     /// <summary>stdout: das Ergebnis.</summary>
     Output: TOutputFile;
     /// <summary>stderr: der Fortschritt.</summary>
@@ -79,8 +81,10 @@ type
 const
   /// <summary>Sprache der Gründe und Meldungen des Servers.</summary>
   cArgLocale = ' --locale ';
-  /// <summary>Beendet einen Prozess samt allem, was er gestartet hat.</summary>
-  cKillCommand = 'taskkill.exe /T /F /PID ';
+  /// <summary>Exit-Code eines abgebrochenen Laufs.</summary>
+  cKilledExitCode = 1;
+  /// <summary>So lange wartet Kill höchstens auf einen Prozess, der schon im Enden ist.</summary>
+  cEndingMs = 1000;
 
 var
   /// <summary>Der laufende Prozess.</summary>
@@ -137,22 +141,27 @@ end;
 function Launch(const AFolder, AArguments: string; out AReason: string): Boolean;
 var
   mInfo: TProcessInformation;
+  mLaunch: TAtlasProcessLaunch;
   mServer, mLspArguments: string;
 begin
   AReason := '';
   // Die Argumente aus den Optionen gelten dem Sprachserver, nicht diesem Lauf.
   mServer := TAtlasCodeInsightPaths.ServerPath(mLspArguments);
-  Result := TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create(mServer, TTextCommandLine.Quote(mServer) + ' ' +
-    AArguments + cArgLocale + TAtlasTextLanguage.Code, AFolder, 0, GProcess.Output.Handle, GProcess.Progress.Handle),
-    mInfo);
+  mLaunch := TAtlasProcessLaunch.Create(mServer, TTextCommandLine.Quote(mServer) + ' ' + AArguments + cArgLocale +
+    TAtlasTextLanguage.Code, AFolder, 0, GProcess.Output.Handle, GProcess.Progress.Handle);
+  // Erst in den Job, dann laufen lassen: Sonst entkäme ein Prozess, den der Server sofort startet.
+  mLaunch.Flags := mLaunch.Flags or CREATE_SUSPENDED;
+  Result := TAtlasProcessLauncher.Launch(mLaunch, mInfo);
   if not Result then
   begin
     AReason := SysErrorMessage(GetLastError) + ' (' + mServer + ')';
     Exit;
   end;
-  CloseHandle(mInfo.hThread);
   GProcess.Handle := mInfo.hProcess;
-  GProcess.Pid := mInfo.dwProcessId;
+  GProcess.Job := TAtlasProcessJob.Create;
+  GProcess.Job.Assign(mInfo.hProcess);
+  ResumeThread(mInfo.hThread);
+  CloseHandle(mInfo.hThread);
 end;
 
 { TAtlasBuildShellTwinProcess }
@@ -193,8 +202,7 @@ begin
     Exit;
   end;
   // Erst das Ende abfragen, dann lesen: So fehlt die letzte Zeile des Fortschritts nicht.
-  mEnded := (WaitForSingleObject(GProcess.Handle, 0) = WAIT_OBJECT_0) and
-    ((GProcess.Killer = 0) or (WaitForSingleObject(GProcess.Killer, 0) = WAIT_OBJECT_0));
+  mEnded := WaitForSingleObject(GProcess.Handle, 0) = WAIT_OBJECT_0;
   mText := GProcess.Progress.Text;
   if mText <> GProcess.Seen then
   begin
@@ -217,19 +225,20 @@ begin
   end;
 end;
 
-class procedure TAtlasBuildShellTwinProcess.Kill;
-var
-  mInfo: TProcessInformation;
+class function TAtlasBuildShellTwinProcess.Kill(out AReason: string): Boolean;
 begin
-  if (GProcess.Pid = 0) or (GProcess.Killer <> 0) then
+  AReason := '';
+  Result := True;
+  if GProcess.Handle = 0 then
   begin
     Exit;
   end;
-  if TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create('', cKillCommand + IntToStr(GProcess.Pid), '', 0, 0, 0),
-    mInfo) then
+  GProcess.Job.Terminate(cKilledExitCode);
+  // Auch einzeln, falls Windows ihn nicht in den Job aufnahm. Endet er schon, lehnt Windows das ab.
+  if not TerminateProcess(GProcess.Handle, cKilledExitCode) then
   begin
-    CloseHandle(mInfo.hThread);
-    GProcess.Killer := mInfo.hProcess;
+    AReason := SysErrorMessage(GetLastError);
+    Result := WaitForSingleObject(GProcess.Handle, cEndingMs) = WAIT_OBJECT_0;
   end;
 end;
 
@@ -239,10 +248,7 @@ begin
   begin
     CloseHandle(GProcess.Handle);
   end;
-  if GProcess.Killer <> 0 then
-  begin
-    CloseHandle(GProcess.Killer);
-  end;
+  GProcess.Job.Free;
   GProcess.Output.Remove;
   GProcess.Progress.Remove;
   GProcess := Default(TTwinProcess);

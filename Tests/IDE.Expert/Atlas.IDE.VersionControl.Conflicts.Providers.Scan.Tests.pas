@@ -43,12 +43,23 @@ type
     /// binär schon.</summary>
     [Test]
     procedure CleanMeansNoMarkerOnDisk;
+    /// <summary>UTF-8 mit BOM auf der einen, ANSI auf der anderen Seite: Die Datei enthält ungültige Folgen, ihre
+    /// Marken zählen trotzdem.</summary>
+    [Test]
+    procedure FindsBlocksInBomFileWithAnsiBytes;
+    /// <summary>Gelöst bei gleicher Größe: Die neue Änderungszeit genügt, um neu zu lesen.</summary>
+    [Test]
+    procedure SeesResolvedFileOfSameSize;
+    /// <summary>Unverändert nach Zeit und Größe: Das Gemerkte gilt, gelesen wird nicht noch einmal.</summary>
+    [Test]
+    procedure KeepsResultOfUnchangedFile;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.IOUtils,
   Atlas.IDE.VersionControl.Conflicts.Providers.Scan;
 
@@ -139,6 +150,48 @@ begin
   Assert.IsTrue(FScan.IsClean(Write('Geloest.pas', 'unit Geloest;'#10'======='#10)));
   Assert.IsTrue(FScan.IsClean(TPath.Combine(FFolder, 'Fehlt.pas')));
   Assert.IsTrue(FScan.IsClean(Write('Binaer.dfm', 'TPF0'#10 + cBlock)));
+end;
+
+procedure TAtlasConflictScanTests.FindsBlocksInBomFileWithAnsiBytes;
+var
+  mFound: TArray<TAtlasConflictFile>;
+  mFile: string;
+begin
+  mFile := TPath.Combine(FFolder, 'Gemischt.pas');
+  TFile.WriteAllBytes(mFile, TBytes.Create($EF, $BB, $BF) +
+    TEncoding.ASCII.GetBytes('unit A;'#13#10'<<<<<<< HEAD'#13#10'x'#13#10'======='#13#10) + TBytes.Create($F6) +
+    TEncoding.ASCII.GetBytes(#13#10'>>>>>>> f'#13#10));
+  mFound := FScan.Find([mFile], nil);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.AreEqual(1, mFound[0].Lines[0]);
+  Assert.IsFalse(FScan.IsClean(mFile));
+end;
+
+procedure TAtlasConflictScanTests.SeesResolvedFileOfSameSize;
+var
+  mFile: string;
+  mWritten: TDateTime;
+begin
+  mFile := Write('A.pas', cBlock);
+  mWritten := TFile.GetLastWriteTime(mFile);
+  Assert.AreEqual(1, Integer(Length(FScan.Find([mFile], nil))));
+  Write('A.pas', StringOfChar('x', Length(cBlock)));
+  TFile.SetLastWriteTime(mFile, IncSecond(mWritten, 2));
+  Assert.AreEqual(0, Integer(Length(FScan.Find([mFile], nil))));
+end;
+
+procedure TAtlasConflictScanTests.KeepsResultOfUnchangedFile;
+var
+  mFile: string;
+  mWritten: TDateTime;
+begin
+  mFile := Write('A.pas', cBlock);
+  mWritten := RecodeMilliSecond(TFile.GetLastWriteTime(mFile), 0);
+  TFile.SetLastWriteTime(mFile, mWritten);
+  Assert.AreEqual(1, Integer(Length(FScan.Find([mFile], nil))));
+  Write('A.pas', StringOfChar('x', Length(cBlock)));
+  TFile.SetLastWriteTime(mFile, mWritten);
+  Assert.AreEqual(1, Integer(Length(FScan.Find([mFile], nil))));
 end;
 
 initialization

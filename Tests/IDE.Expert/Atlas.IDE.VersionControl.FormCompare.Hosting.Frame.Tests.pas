@@ -176,12 +176,17 @@ begin
 end;
 
 procedure TAtlasFormCompareFrameTests.SelectionShowsDetails;
+var
+  mText: string;
 begin
   Assert.AreEqual('', FFrame.Details.Text);
   FFrame.List.SelectRow(2);
-  Assert.IsTrue(FFrame.Details.Text.Contains('''Speichern'''));
+  // TCaption hat unter Delphi keine String-Helfer.
+  mText := FFrame.Details.Text;
+  Assert.IsTrue(mText.Contains('''Speichern'''));
   FFrame.List.SelectRow(1);
-  Assert.IsTrue(FFrame.Details.Text.Contains('Left: 8 → 16'));
+  mText := FFrame.Details.Text;
+  Assert.IsTrue(mText.Contains('Left: 8 → 16'));
 end;
 
 procedure TAtlasFormCompareFrameTests.SearchNarrowsTheList;
@@ -196,12 +201,17 @@ begin
 end;
 
 procedure TAtlasFormCompareFrameTests.StatusLineCountsAndCarriesTheNotice;
+var
+  mStatus: string;
 begin
   Assert.AreEqual('3 Änderungen · 2 Positionszeilen zusammengefasst', FFrame.Status.Caption);
   FFrame.ShowNotice('Hinweis.');
   Assert.AreEqual('3 Änderungen · 2 Positionszeilen zusammengefasst · Hinweis.', FFrame.Status.Caption);
   FFrame.SetChanges(Sample);
-  Assert.IsFalse(FFrame.Status.Caption.Contains('Hinweis'));
+  mStatus := FFrame.Status.Caption;
+  Assert.IsFalse(mStatus.Contains('Hinweis'));
+  FFrame.ShowState(TAtlasFormCompareState.Loading, '', '');
+  Assert.AreEqual('', FFrame.Status.Caption);
 end;
 
 procedure TAtlasFormCompareFrameTests.NoteOnlyWithInheritedComponents;
@@ -213,6 +223,8 @@ begin
   mChanges[3].IsInherited := True;
   FFrame.SetChanges(mChanges);
   Assert.IsTrue(FFrame.Note.Visible);
+  FFrame.ShowState(TAtlasFormCompareState.Loading, '', '');
+  Assert.IsFalse(FFrame.Note.Visible);
 end;
 
 procedure TAtlasFormCompareFrameTests.StatesReplaceTheList;

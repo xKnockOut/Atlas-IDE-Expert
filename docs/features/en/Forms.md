@@ -67,11 +67,11 @@ From code to the designer:
 <a id="window-atlasformcompare"></a>**Compare form …** (#2583, command palette, *Atlas › Version control*, *View › Atlas*, editor context menu in units with a form and in a `.dfm` opened as text) opens the dockable window “Atlas form compare” and shows what changed in the current form against version control, per component instead of per DFM line:
 
 - **Base:** HEAD (Git) or BASE (SVN) by default, a branch (list from the repository) or a revision (commit, tag, SVN revision). The state in the designer or editor is compared, also when it is not saved.
-- **List:** new, removed, renamed and moved components and changed properties with old and new value. A rename with the same properties is one row, not “removed” plus “new”.
+- **List:** new, removed, renamed and moved components and changed properties with old and new value. A rename with the same properties is one row, not “removed” plus “new”; a renamed frame is one row, too. Texts are readable (`'Löschen'` instead of `'L'#246'schen'`), and the details show lists such as `SQL.Strings` with one line per item. If several frames contain the same name, the frame comes first (`Frame1.Edit1`).
 - **Positions:** only `Left`, `Top`, `Width`, `Height` and the like are joined to one row per component (“4 positions ▸”); Enter or a double-click expands them. The status line counts both: “6 changes · 14 position lines summarized”.
-- **Binary data** (images, image lists) is shown with its size: “changed (12 KB → 9.0 KB)”.
+- **Binary data** (images, image lists) is shown with its size: “changed (12 KB → 9.0 KB)”, in new or removed collection items in bytes: `Image.Data = {8000}`.
 - **Double-click** or Enter on any other row selects the component in the designer; the status line tells when it was removed.
-- **Text compare …** (Ctrl+T) shows the same two versions as text, also for binary forms. F5 compares again, the search field filters by component, property and value.
+- **Text compare …** (Ctrl+T) shows the same two versions as text, also for binary forms. If a binary version is damaged, the reason is shown in its place. F5 compares again, the search field filters by component, property and value.
 - **Inherited forms:** Atlas compares `inherited` components only by the values stored in this file; changes in the ancestor are not listed. The window says so.
 
 The comparison runs in the background on the Atlas server. With version control switched off (`vcs.enabled`) the command is gone.

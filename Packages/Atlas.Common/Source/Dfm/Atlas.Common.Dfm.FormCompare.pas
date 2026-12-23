@@ -5,14 +5,20 @@
 /// Windows, damit IDE, Server und Kommandozeile ihn nutzen können. Beide Fassungen liest TDfmParser, binäre
 /// Formulare (TPF0) also über die Umwandlung in Text.
 ///
-/// - Komponenten werden über ihren Namen zugeordnet; in Inline-Rahmen steht der Rahmen davor (Frame1.Button1),
-///   weil zwei Rahmen derselben Klasse gleich benannte Objekte enthalten.
+/// - Komponenten werden über ihren Namen zugeordnet, zuerst unter denselben Eltern, dann in der ganzen Datei
+///   (verschoben). In Inline-Rahmen steht der Rahmen davor (Frame1.Button1), weil zwei Rahmen derselben Klasse gleich
+///   benannte Objekte enthalten. Rahmen aus dem Vorfahr und Rahmen in Rahmen schreibt Delphi als inherited: Kommt ein
+///   Name mehrfach vor, stehen deshalb die Eltern davor (Frame1.Edit1).
+/// - Objekte ohne Namen (object TLabel) werden unter denselben Eltern zuerst über gleichen Inhalt zugeordnet, dann nach
+///   Ähnlichkeit und zuletzt nach der Reihenfolge.
 /// - Die Reihenfolge der Objekte zählt nicht: umsortierte Objekte ohne inhaltliche Änderung ergeben keine Zeile.
 /// - Umbenannt heißt: gleiche Klasse, gleiche Eltern, anderer Name und mindestens die Hälfte der Eigenschaften
 ///   gleich. Sonst bleiben "entfernt" und "neu" zwei Zeilen.
 /// - Unterobjekte einer neuen oder entfernten Komponente erscheinen nicht eigens.
 /// - Kollektionen (Columns, Items) werden je Index verglichen (Columns[2].Width).
 /// - Binärdaten ({..}) erscheinen als geändert mit der Größe in Bytes, nicht als Hex.
+/// - Werte stehen lesbar da (Atlas.Common.Dfm.FormValues): 'Löschen' statt 'L'#246'schen'; Gleitkommawerte vergleicht
+///   der Wert, nicht die Schreibweise.
 /// - Geerbte Objekte (inherited) speichern nur Abweichungen vom Vorfahr; verglichen werden die gespeicherten
 ///   Werte.</remarks>
 unit Atlas.Common.Dfm.FormCompare;
@@ -33,8 +39,8 @@ type
   TFormChange = record
     /// <summary>Was sich geändert hat.</summary>
     Kind: TFormChangeKind;
-    /// <summary>Name der Komponente in der neuen Fassung (bei Removed in der alten), in Inline-Rahmen mit dem
-    /// Rahmen davor (Frame1.Button1).</summary>
+    /// <summary>Name der Komponente in der neuen Fassung (bei Removed in der alten), in Inline-Rahmen und bei
+    /// mehrfachen Namen mit dem Rahmen bzw. den Eltern davor (Frame1.Button1).</summary>
     Component: string;
     /// <summary>Klasse der Komponente, z. B. TButton.</summary>
     TypeName: string;
@@ -46,7 +52,7 @@ type
     /// Komponente.</summary>
     PropertyName: string;
     /// <summary>Wert vorher (bei Renamed der alte Name, bei Moved die alten Eltern, bei TypeChanged "object
-    /// TEdit"); leer bei neuen Eigenschaften und Binärdaten.</summary>
+    /// TEdit"), zum Lesen aufbereitet; leer bei neuen Eigenschaften und Binärdaten.</summary>
     OldValue: string;
     /// <summary>Wert nachher, entsprechend OldValue.</summary>
     NewValue: string;
@@ -79,7 +85,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Dfm.Parser;
+  Atlas.Common.Dfm.Parser,
+  Atlas.Common.Dfm.FormValues;
 
 const
   /// <summary>Eigenschaften, die nur Position oder Größe beschreiben (VCL und FMX).</summary>
@@ -90,39 +97,75 @@ const
   cKeywords: array[TDfmObjectKind] of string = ('object', 'inherited', 'inline', 'item');
 
 type
-  /// <summary>Komponente einer Fassung mit Schlüssel, Eltern und zugeordneter Komponente der anderen
+  /// <summary>Komponente einer Fassung mit Schlüssel, Eltern, Unterobjekten und zugeordneter Komponente der anderen
   /// Fassung.</summary>
   TCompareEntry = class
+  private
+    FObject: TDfmObject;
+    FName: string;
+    FKey: string;
+    FParent: TCompareEntry;
+    FMatch: TCompareEntry;
+    FChildren: TList<TCompareEntry>;
+    /// <summary>Namen der Eigenschaften in Großbuchstaben, erst zum Suchen ähnlicher Komponenten gebildet.</summary>
+    FNames: TArray<string>;
+    /// <summary>Werte zu FNames.</summary>
+    FValues: TArray<TDfmComparableValue>;
+    /// <summary>Bildet FNames und FValues einmal.</summary>
+    procedure Prepare;
+    /// <summary>Stelle der Eigenschaft AName (Großbuchstaben), zuerst an AHint gesucht; -1 ohne.</summary>
+    function IndexOf(const AName: string; AHint: Integer): Integer;
   public
-    /// <summary>Objekt der Datei; gehört dem Dokument.</summary>
-    Obj: TDfmObject;
-    /// <summary>Name, in Inline-Rahmen mit dem Rahmen davor.</summary>
-    Key: string;
+    /// <summary>Komponente zu AObject; AParent ist nil direkt unter dem Formular.</summary>
+    constructor Create(AObject: TDfmObject; const AName: string; AParent: TCompareEntry);
+    /// <summary>Gibt die Liste der Unterobjekte frei, nicht die Unterobjekte.</summary>
+    destructor Destroy; override;
+    /// <summary>Anzahl der Eigenschaften, die AOther mit gleichem Wert hat.</summary>
+    function SharedWith(AOther: TCompareEntry): Integer;
+    /// <summary>Zahl der Eigenschaften der Komponente mit den meisten: dieser oder AOther.</summary>
+    function MostProperties(AOther: TCompareEntry): Integer;
+    /// <summary>Hat das Objekt keinen Namen (object TLabel)?</summary>
+    function IsNameless: Boolean;
+    /// <summary>Objekt der Datei; gehört dem Dokument. Nil beim obersten Eintrag einer fehlenden Fassung.</summary>
+    property Obj: TDfmObject read FObject;
+    /// <summary>Name, in Inline-Rahmen mit dem Rahmen davor; in geerbten Rahmen nicht eindeutig.</summary>
+    property Name: string read FName;
+    /// <summary>Anzeigename: Name, bei mehrfachen Namen mit den Eltern davor.</summary>
+    property Key: string read FKey write FKey;
     /// <summary>Eltern; nil direkt unter dem Formular.</summary>
-    Parent: TCompareEntry;
+    property Parent: TCompareEntry read FParent;
+    /// <summary>Unterobjekte in Dateireihenfolge.</summary>
+    property Children: TList<TCompareEntry> read FChildren;
     /// <summary>Gegenstück der anderen Fassung; nil ohne.</summary>
-    Match: TCompareEntry;
+    property Match: TCompareEntry read FMatch write FMatch;
   end;
 
-  /// <summary>Objekte einer Fassung in Dateireihenfolge, über den Schlüssel auffindbar.</summary>
+  /// <summary>Objekte einer Fassung in Dateireihenfolge.</summary>
   TCompareSide = class
   private
     FEntries: TObjectList<TCompareEntry>;
-    FKeys: TDictionary<string, TCompareEntry>;
+    FTop: TCompareEntry;
     FRoot: TDfmObject;
-    /// <summary>Nimmt die Unterobjekte von AObject auf (ohne Kollektionseinträge).</summary>
-    procedure Collect(AObject: TDfmObject; const AScope: string; AParent: TCompareEntry);
+    /// <summary>Nimmt die Unterobjekte von AObject auf (ohne Kollektionseinträge) und hängt sie an AOwner;
+    /// AParent ist nil direkt unter dem Formular.</summary>
+    procedure Collect(AObject: TDfmObject; const AScope: string; AOwner, AParent: TCompareEntry);
+    /// <summary>Bildet die Anzeigenamen: mehrfach vorkommenden Namen stehen die Eltern voran, Objekte ohne Namen
+    /// heißen nach Klasse und Stelle unter den Eltern (Form1.TLabel[0]).</summary>
+    procedure AssignKeys;
   public
     /// <summary>Liest alle Komponenten unter ARoot; ARoot darf nil sein.</summary>
     constructor Create(ARoot: TDfmObject);
     /// <summary>Gibt die Einträge frei, nicht die Objekte.</summary>
     destructor Destroy; override;
-    /// <summary>Komponente mit dem Schlüssel AKey (Groß-/Kleinschreibung egal); nil ohne.</summary>
-    function Find(const AKey: string): TCompareEntry;
+    /// <summary>Noch nicht zugeordnete Komponenten nach Name (Großbuchstaben); nil statt der Komponente, wenn der Name
+    /// mehrfach vorkommt. Der Aufrufer gibt das Verzeichnis frei.</summary>
+    function UnmatchedByName: TDictionary<string, TCompareEntry>;
     /// <summary>Anzeigename der Eltern von AEntry: Schlüssel der Eltern oder Name des Formulars.</summary>
     function ParentName(AEntry: TCompareEntry): string;
     /// <summary>Alle Komponenten ohne das Formular, Eltern vor Kindern.</summary>
     property Entries: TObjectList<TCompareEntry> read FEntries;
+    /// <summary>Eintrag des Formulars selbst mit den obersten Komponenten; steht nicht in Entries.</summary>
+    property Top: TCompareEntry read FTop;
     /// <summary>Formular; nil bei unlesbarer Datei.</summary>
     property Root: TDfmObject read FRoot;
   end;
@@ -135,13 +178,23 @@ type
     FChanges: TList<TFormChange>;
     /// <summary>Vorlage für Zeilen der Komponente, deren Eigenschaften gerade verglichen werden.</summary>
     FCurrent: TFormChange;
-    /// <summary>Ordnet Komponenten mit gleichem Schlüssel einander zu.</summary>
+    /// <summary>Ordnet AOld und ANew einander zu, danach ihre Unterobjekte mit gleichem Namen.</summary>
+    procedure Pair(AOld, ANew: TCompareEntry);
+    /// <summary>Ordnet Komponenten mit gleichem Namen zu: zuerst unter denselben Eltern, dann in der ganzen
+    /// Datei.</summary>
     procedure MatchByName;
+    /// <summary>Ordnet Objekte ohne Namen in Dateireihenfolge zu; AEqual: nur solche mit gleichem Inhalt.</summary>
+    procedure MatchNameless(AEqual: Boolean);
     /// <summary>Ordnet übrige Komponenten als umbenannt zu, wenn sie ähnlich genug sind.</summary>
     procedure MatchRenamed;
     /// <summary>Unzugeordnete Komponente der neuen Fassung, die AOld am ähnlichsten ist; nil ohne
     /// ausreichende Ähnlichkeit.</summary>
     function RenameCandidate(AOld: TCompareEntry): TCompareEntry;
+    /// <summary>Erstes unzugeordnetes Objekt ohne Namen, das zu AOld passt; AEqual: nur mit gleichem Inhalt. Nil
+    /// ohne.</summary>
+    function NamelessCandidate(AOld: TCompareEntry; AEqual: Boolean): TCompareEntry;
+    /// <summary>Ist ANew frei und von gleicher Klasse, Art und gleichen Eltern wie AOld?</summary>
+    function IsCandidate(AOld, ANew: TCompareEntry): Boolean;
     /// <summary>Haben AOld und ANew dieselben Eltern (auch umbenannte)?</summary>
     function SameParent(AOld, ANew: TCompareEntry): Boolean;
     /// <summary>Setzt die Vorlage FCurrent auf die Komponente AObject.</summary>
@@ -166,7 +219,8 @@ type
       const APrefix: string);
     /// <summary>Zeile für eine Eigenschaft; Binärdaten mit Größe statt Wert.</summary>
     procedure ReportProperty(AKind: TFormChangeKind; const AName, AOldValue, ANewValue: string);
-    /// <summary>Kollektion je Index: gemeinsame Einträge nach Eigenschaften, übrige als ganze Zeile.</summary>
+    /// <summary>Kollektion je Index: gemeinsame Einträge nach Eigenschaften, übrige als ganze Zeile. Eine leere
+    /// Kollektion (&lt;&gt;), die nur auf einer Seite steht, ist eine eigene Zeile.</summary>
     procedure CompareCollection(AOld, ANew: TDfmObject; const AOldProp, ANewProp: TDfmProperty;
       const AName: string);
   public
@@ -177,55 +231,6 @@ type
     /// <summary>Ordnet zu und liefert alle Zeilen.</summary>
     function Run: TArray<TFormChange>;
   end;
-
-/// <summary>Wert ohne Zeilenumbrüche: Leerraum außerhalb von Strings wird zu einem Leerzeichen, in Binärdaten
-/// entfällt er.</summary>
-function Normalized(const AValue: string): string;
-var
-  mIndex: Integer;
-  mQuoted, mSpace, mData: Boolean;
-begin
-  Result := '';
-  mQuoted := False;
-  mSpace := False;
-  mData := (AValue <> '') and (AValue[1] = '{');
-  for mIndex := 1 to Length(AValue) do
-  begin
-    if AValue[mIndex] = '''' then
-    begin
-      mQuoted := not mQuoted;
-    end;
-    if not mQuoted and CharInSet(AValue[mIndex], [' ', #9, #10, #13]) then
-    begin
-      mSpace := not mData;
-      Continue;
-    end;
-    if mSpace and (Result <> '') then
-    begin
-      Result := Result + ' ';
-    end;
-    mSpace := False;
-    Result := Result + AValue[mIndex];
-  end;
-end;
-
-/// <summary>Binärdaten ({..})?</summary>
-function IsData(const AValue: string): Boolean;
-begin
-  Result := (AValue <> '') and (AValue[1] = '{');
-end;
-
-/// <summary>Kollektion (&lt;item .. end&gt;)?</summary>
-function IsCollection(const AValue: string): Boolean;
-begin
-  Result := (AValue <> '') and (AValue[1] = '<');
-end;
-
-/// <summary>Größe der Binärdaten AValue ({..}) in Bytes.</summary>
-function DataSize(const AValue: string): Integer;
-begin
-  Result := (Length(Normalized(AValue)) - 2) div 2;
-end;
 
 /// <summary>Eigenschaft, die nur Position oder Größe beschreibt?</summary>
 function IsPositionName(const AName: string): Boolean;
@@ -278,37 +283,46 @@ begin
   end;
 end;
 
-/// <summary>Eigenschaften eines Kollektionseintrags als eine Zeile: Name = Wert; Name = Wert.</summary>
+function ItemsText(const AItems: TArray<TDfmObject>): string; forward;
+
+/// <summary>Eigenschaften eines Kollektionseintrags als eine Zeile: Name = Wert; Name = Wert. Binärdaten stehen mit
+/// ihrer Größe da, auch in Kollektionen des Eintrags.</summary>
 function ItemText(AItem: TDfmObject): string;
 var
-  mProp: TDfmProperty;
+  mParts: TArray<string>;
+  mIndex: Integer;
+  mValue: string;
 begin
-  Result := '';
-  for mProp in AItem.Properties do
+  mParts := nil;
+  SetLength(mParts, Length(AItem.Properties));
+  for mIndex := 0 to High(mParts) do
   begin
-    if Result <> '' then
+    if TDfmFormValue.IsCollection(AItem.Properties[mIndex].Value) then
     begin
-      Result := Result + '; ';
+      mValue := '<' + ItemsText(CollectionItems(AItem, AItem.Properties[mIndex])) + '>';
+    end
+    else
+    begin
+      mValue := TDfmFormValue.DisplayText(AItem.Properties[mIndex].Value).Replace(TDfmFormValue.cLineBreak, ' ');
     end;
-    Result := Result + mProp.Name + ' = ' + Normalized(mProp.Value);
+    mParts[mIndex] := AItem.Properties[mIndex].Name + ' = ' + mValue;
   end;
+  Result := string.Join('; ', mParts);
 end;
 
-/// <summary>Anzahl der Eigenschaften von AOld, die ANew mit gleichem Wert hat.</summary>
-function SharedProperties(AOld, ANew: TDfmObject): Integer;
+/// <summary>Mehrere Kollektionseinträge in einer Zeile, mit Komma getrennt.</summary>
+function ItemsText(const AItems: TArray<TDfmObject>): string;
 var
-  mProp: TDfmProperty;
+  mTexts: TArray<string>;
   mIndex: Integer;
 begin
-  Result := 0;
-  for mProp in AOld.Properties do
+  mTexts := nil;
+  SetLength(mTexts, Length(AItems));
+  for mIndex := 0 to High(AItems) do
   begin
-    mIndex := IndexOfProperty(ANew, mProp.Name);
-    if (mIndex >= 0) and (Normalized(ANew.Properties[mIndex].Value) = Normalized(mProp.Value)) then
-    begin
-      Inc(Result);
-    end;
+    mTexts[mIndex] := ItemText(AItems[mIndex]);
   end;
+  Result := string.Join(', ', mTexts);
 end;
 
 /// <summary>Klasse mit Art, z. B. "inherited TEdit".</summary>
@@ -317,28 +331,109 @@ begin
   Result := cKeywords[AObject.Kind] + ' ' + AObject.TypeName;
 end;
 
+{ TCompareEntry }
+
+constructor TCompareEntry.Create(AObject: TDfmObject; const AName: string; AParent: TCompareEntry);
+begin
+  inherited Create;
+  FObject := AObject;
+  FName := AName;
+  FKey := AName;
+  FParent := AParent;
+  FChildren := TList<TCompareEntry>.Create;
+end;
+
+destructor TCompareEntry.Destroy;
+begin
+  FChildren.Free;
+  inherited;
+end;
+
+procedure TCompareEntry.Prepare;
+var
+  mIndex: Integer;
+begin
+  if Length(FNames) = Length(FObject.Properties) then
+  begin
+    Exit;
+  end;
+  SetLength(FNames, Length(FObject.Properties));
+  SetLength(FValues, Length(FObject.Properties));
+  for mIndex := 0 to High(FNames) do
+  begin
+    FNames[mIndex] := UpperCase(FObject.Properties[mIndex].Name);
+    FValues[mIndex] := TDfmComparableValue.Make(FObject.Properties[mIndex].Value);
+  end;
+end;
+
+function TCompareEntry.IndexOf(const AName: string; AHint: Integer): Integer;
+begin
+  // Dieselbe Klasse speichert ihre Eigenschaften in derselben Reihenfolge: meist trifft AHint.
+  Result := AHint;
+  if (AHint > High(FNames)) or (FNames[AHint] <> AName) then
+  begin
+    Result := High(FNames);
+    while (Result >= 0) and (FNames[Result] <> AName) do
+    begin
+      Dec(Result);
+    end;
+  end;
+end;
+
+function TCompareEntry.SharedWith(AOther: TCompareEntry): Integer;
+var
+  mIndex, mOther: Integer;
+begin
+  Prepare;
+  AOther.Prepare;
+  Result := 0;
+  for mIndex := 0 to High(FNames) do
+  begin
+    mOther := AOther.IndexOf(FNames[mIndex], mIndex);
+    if (mOther >= 0) and FValues[mIndex].SameAs(AOther.FValues[mOther]) then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+function TCompareEntry.MostProperties(AOther: TCompareEntry): Integer;
+begin
+  Result := Length(FObject.Properties);
+  if Length(AOther.FObject.Properties) > Result then
+  begin
+    Result := Length(AOther.FObject.Properties);
+  end;
+end;
+
+function TCompareEntry.IsNameless: Boolean;
+begin
+  Result := FObject.Name = '';
+end;
+
 { TCompareSide }
 
 constructor TCompareSide.Create(ARoot: TDfmObject);
 begin
   inherited Create;
   FEntries := TObjectList<TCompareEntry>.Create(True);
-  FKeys := TDictionary<string, TCompareEntry>.Create;
+  FTop := TCompareEntry.Create(ARoot, '', nil);
   FRoot := ARoot;
   if ARoot <> nil then
   begin
-    Collect(ARoot, '', nil);
+    Collect(ARoot, '', FTop, nil);
+    AssignKeys;
   end;
 end;
 
 destructor TCompareSide.Destroy;
 begin
-  FKeys.Free;
+  FTop.Free;
   FEntries.Free;
   inherited;
 end;
 
-procedure TCompareSide.Collect(AObject: TDfmObject; const AScope: string; AParent: TCompareEntry);
+procedure TCompareSide.Collect(AObject: TDfmObject; const AScope: string; AOwner, AParent: TCompareEntry);
 var
   mChild: TDfmObject;
   mEntry: TCompareEntry;
@@ -350,32 +445,71 @@ begin
     begin
       Continue;
     end;
-    mEntry := TCompareEntry.Create;
+    mEntry := TCompareEntry.Create(mChild, AScope + mChild.Name, AParent);
     FEntries.Add(mEntry);
-    mEntry.Obj := mChild;
-    mEntry.Parent := AParent;
-    mEntry.Key := AScope + mChild.Name;
-    if mChild.Name = '' then
-    begin
-      // Namenlose Objekte (object TFoo) über Klasse und Stelle unter den Eltern.
-      mEntry.Key := AScope + ParentName(mEntry) + '.' + mChild.TypeName + '[' +
-        IntToStr(AObject.Children.IndexOf(mChild)) + ']';
-    end;
-    FKeys.AddOrSetValue(UpperCase(mEntry.Key), mEntry);
+    AOwner.Children.Add(mEntry);
     mScope := AScope;
-    if mChild.Kind = TDfmObjectKind.Inline_ then
+    if (mChild.Kind = TDfmObjectKind.Inline_) and not mEntry.IsNameless then
     begin
-      mScope := mEntry.Key + '.';
+      mScope := mEntry.Name + '.';
     end;
-    Collect(mChild, mScope, mEntry);
+    Collect(mChild, mScope, mEntry, mEntry);
   end;
 end;
 
-function TCompareSide.Find(const AKey: string): TCompareEntry;
+procedure TCompareSide.AssignKeys;
+var
+  mNames: TDictionary<string, TCompareEntry>;
+  mEntry, mFound: TCompareEntry;
+  mSiblings: TObjectList<TDfmObject>;
 begin
-  if not FKeys.TryGetValue(UpperCase(AKey), Result) then
+  // Noch ist nichts zugeordnet: nil heißt, dass der Name mehrfach vorkommt.
+  mNames := UnmatchedByName;
+  try
+    for mEntry in FEntries do
+    begin
+      // Eltern vor Kindern: Der Schlüssel der Eltern steht schon fest.
+      if mEntry.IsNameless then
+      begin
+        mSiblings := FRoot.Children;
+        if mEntry.Parent <> nil then
+        begin
+          mSiblings := mEntry.Parent.Obj.Children;
+        end;
+        mEntry.Key := ParentName(mEntry) + '.' + mEntry.Obj.TypeName + '[' + IntToStr(mSiblings.IndexOf(mEntry.Obj)) +
+          ']';
+      end
+      else if (mEntry.Parent <> nil) and mNames.TryGetValue(UpperCase(mEntry.Name), mFound) and (mFound = nil) then
+      begin
+        mEntry.Key := mEntry.Parent.Key + '.' + mEntry.Obj.Name;
+      end;
+    end;
+  finally
+    mNames.Free;
+  end;
+end;
+
+function TCompareSide.UnmatchedByName: TDictionary<string, TCompareEntry>;
+var
+  mEntry: TCompareEntry;
+  mName: string;
+begin
+  Result := TDictionary<string, TCompareEntry>.Create;
+  for mEntry in FEntries do
   begin
-    Result := nil;
+    if (mEntry.Match <> nil) or mEntry.IsNameless then
+    begin
+      Continue;
+    end;
+    mName := UpperCase(mEntry.Name);
+    if Result.ContainsKey(mName) then
+    begin
+      Result[mName] := nil;
+    end
+    else
+    begin
+      Result.Add(mName, mEntry);
+    end;
   end;
 end;
 
@@ -414,7 +548,9 @@ var
   mEntry: TCompareEntry;
 begin
   MatchByName;
+  MatchNameless(True);
   MatchRenamed;
+  MatchNameless(False);
   CompareRoot;
   for mEntry in FNew.Entries do
   begin
@@ -424,17 +560,84 @@ begin
   Result := FChanges.ToArray;
 end;
 
+procedure TFormComparer.Pair(AOld, ANew: TCompareEntry);
+var
+  mNames: TDictionary<string, TCompareEntry>;
+  mOld, mNew: TCompareEntry;
+begin
+  AOld.Match := ANew;
+  ANew.Match := AOld;
+  mNames := TDictionary<string, TCompareEntry>.Create;
+  try
+    for mOld in AOld.Children do
+    begin
+      if (mOld.Match = nil) and not mOld.IsNameless then
+      begin
+        mNames.AddOrSetValue(UpperCase(mOld.Obj.Name), mOld);
+      end;
+    end;
+    for mNew in ANew.Children do
+    begin
+      if (mNew.Match = nil) and mNames.TryGetValue(UpperCase(mNew.Obj.Name), mOld) and (mOld.Match = nil) then
+      begin
+        Pair(mOld, mNew);
+      end;
+    end;
+  finally
+    mNames.Free;
+  end;
+end;
+
 procedure TFormComparer.MatchByName;
 var
+  mNames: TDictionary<string, TCompareEntry>;
   mNew, mOld: TCompareEntry;
 begin
+  Pair(FOld.Top, FNew.Top);
+  mNames := FOld.UnmatchedByName;
+  try
+    for mNew in FNew.Entries do
+    begin
+      // Verschoben ist nur, was eindeutig ist: Gleiche Namen in zwei geerbten Rahmen sind verschiedene Komponenten.
+      if (mNew.Match = nil) and mNames.TryGetValue(UpperCase(mNew.Name), mOld) and (mOld <> nil) and
+        (mOld.Match = nil) then
+      begin
+        Pair(mOld, mNew);
+      end;
+    end;
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TFormComparer.MatchNameless(AEqual: Boolean);
+var
+  mOld, mNew: TCompareEntry;
+begin
+  for mOld in FOld.Entries do
+  begin
+    if (mOld.Match = nil) and mOld.IsNameless then
+    begin
+      mNew := NamelessCandidate(mOld, AEqual);
+      if mNew <> nil then
+      begin
+        Pair(mOld, mNew);
+      end;
+    end;
+  end;
+end;
+
+function TFormComparer.NamelessCandidate(AOld: TCompareEntry; AEqual: Boolean): TCompareEntry;
+var
+  mNew: TCompareEntry;
+begin
+  Result := nil;
   for mNew in FNew.Entries do
   begin
-    mOld := FOld.Find(mNew.Key);
-    if mOld <> nil then
+    if mNew.IsNameless and IsCandidate(AOld, mNew) and
+      (not AEqual or (AOld.SharedWith(mNew) = AOld.MostProperties(mNew))) then
     begin
-      mOld.Match := mNew;
-      mNew.Match := mOld;
+      Exit(mNew);
     end;
   end;
 end;
@@ -451,8 +654,7 @@ begin
       mNew := RenameCandidate(mOld);
       if mNew <> nil then
       begin
-        mOld.Match := mNew;
-        mNew.Match := mOld;
+        Pair(mOld, mNew);
       end;
     end;
   end;
@@ -461,30 +663,30 @@ end;
 function TFormComparer.RenameCandidate(AOld: TCompareEntry): TCompareEntry;
 var
   mNew: TCompareEntry;
-  mShared, mBest, mCount: Integer;
+  mShared, mBest: Integer;
 begin
   Result := nil;
   mBest := 0;
   for mNew in FNew.Entries do
   begin
-    if (mNew.Match <> nil) or not SameText(mNew.Obj.TypeName, AOld.Obj.TypeName) or
-      (mNew.Obj.Kind <> AOld.Obj.Kind) or not SameParent(AOld, mNew) then
+    if not IsCandidate(AOld, mNew) then
     begin
       Continue;
     end;
-    mShared := SharedProperties(AOld.Obj, mNew.Obj);
-    mCount := Length(AOld.Obj.Properties);
-    if Length(mNew.Obj.Properties) > mCount then
-    begin
-      mCount := Length(mNew.Obj.Properties);
-    end;
+    mShared := AOld.SharedWith(mNew);
     // Mindestens die Hälfte der Eigenschaften gleich; im Zweifel bleiben "entfernt" und "neu".
-    if (mShared > mBest) and (2 * mShared >= mCount) then
+    if (mShared > mBest) and (2 * mShared >= AOld.MostProperties(mNew)) then
     begin
       mBest := mShared;
       Result := mNew;
     end;
   end;
+end;
+
+function TFormComparer.IsCandidate(AOld, ANew: TCompareEntry): Boolean;
+begin
+  Result := (ANew.Match = nil) and (ANew.Obj.Kind = AOld.Obj.Kind) and SameParent(AOld, ANew) and
+    SameText(ANew.Obj.TypeName, AOld.Obj.TypeName);
 end;
 
 function TFormComparer.SameParent(AOld, ANew: TCompareEntry): Boolean;
@@ -628,7 +830,7 @@ begin
   end;
   FCurrent.IsPosition := (APrefix = '') and IsPositionName(mName);
   FCurrent.IsEvent := TDfmProperty.IsEventName(mName);
-  if IsCollection(AOldProp.Value) or IsCollection(ANewProp.Value) then
+  if TDfmFormValue.IsCollection(AOldProp.Value) or TDfmFormValue.IsCollection(ANewProp.Value) then
   begin
     CompareCollection(AOld, ANew, AOldProp, ANewProp, APrefix + mName);
   end
@@ -640,7 +842,7 @@ begin
   begin
     ReportProperty(TFormChangeKind.PropertyRemoved, APrefix + mName, AOldProp.Value, '');
   end
-  else if Normalized(AOldProp.Value) <> Normalized(ANewProp.Value) then
+  else if not TDfmFormValue.Same(AOldProp.Value, ANewProp.Value) then
   begin
     ReportProperty(TFormChangeKind.PropertyChanged, APrefix + mName, AOldProp.Value, ANewProp.Value);
   end;
@@ -648,24 +850,24 @@ end;
 
 procedure TFormComparer.ReportProperty(AKind: TFormChangeKind; const AName, AOldValue, ANewValue: string);
 begin
-  FCurrent.IsData := IsData(AOldValue) or IsData(ANewValue);
+  FCurrent.IsData := TDfmFormValue.IsData(AOldValue) or TDfmFormValue.IsData(ANewValue);
   if FCurrent.IsData then
   begin
     FCurrent.OldDataSize := 0;
     FCurrent.NewDataSize := 0;
     if AOldValue <> '' then
     begin
-      FCurrent.OldDataSize := DataSize(AOldValue);
+      FCurrent.OldDataSize := TDfmFormValue.DataSize(AOldValue);
     end;
     if ANewValue <> '' then
     begin
-      FCurrent.NewDataSize := DataSize(ANewValue);
+      FCurrent.NewDataSize := TDfmFormValue.DataSize(ANewValue);
     end;
     Add(AKind, AName, '', '');
   end
   else
   begin
-    Add(AKind, AName, Normalized(AOldValue), Normalized(ANewValue));
+    Add(AKind, AName, TDfmFormValue.DisplayText(AOldValue), TDfmFormValue.DisplayText(ANewValue));
   end;
   FCurrent.IsData := False;
   FCurrent.OldDataSize := 0;
@@ -681,10 +883,22 @@ var
 begin
   mOldItems := CollectionItems(AOld, AOldProp);
   mNewItems := CollectionItems(ANew, ANewProp);
+  // In geerbten Formularen überschreibt <> die Einträge des Vorfahren, ohne die Zeile gelten sie.
+  if (AOld = nil) and (mNewItems = nil) then
+  begin
+    ReportProperty(TFormChangeKind.PropertyAdded, AName, '', ANewProp.Value);
+  end
+  else if (ANew = nil) and (mOldItems = nil) then
+  begin
+    ReportProperty(TFormChangeKind.PropertyRemoved, AName, AOldProp.Value, '');
+  end;
   mIndex := 0;
   while (mIndex < Length(mOldItems)) or (mIndex < Length(mNewItems)) do
   begin
     mName := AName + '[' + IntToStr(mIndex) + ']';
+    // Der Eintrag davor kann mit einem Ereignis geendet haben.
+    FCurrent.IsEvent := False;
+    FCurrent.IsPosition := False;
     if mIndex >= Length(mOldItems) then
     begin
       Add(TFormChangeKind.PropertyAdded, mName, '', ItemText(mNewItems[mIndex]));

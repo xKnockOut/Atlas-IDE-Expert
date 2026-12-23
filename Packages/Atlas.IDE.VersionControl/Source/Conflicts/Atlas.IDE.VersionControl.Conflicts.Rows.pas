@@ -46,7 +46,7 @@ end;
 function Distributed(const AGround, ASide: TArray<string>): TAlignedSide;
 var
   mHunk: TTextLineHunk;
-  mIndex, mBehind: Integer;
+  mIndex: Integer;
 begin
   Result := Default(TAlignedSide);
   SetLength(Result.Cells, Length(AGround));
@@ -57,14 +57,14 @@ begin
   end;
   for mHunk in TTextDiff.Hunks(AGround, ASide) do
   begin
-    mBehind := mHunk.OldStart + mHunk.OldCount;
-    for mIndex := 0 to Max(mHunk.OldCount, mHunk.NewCount) - 1 do
+    if mHunk.NewCount > mHunk.OldCount then
     begin
-      if mIndex >= mHunk.OldCount then
-      begin
-        Result.Inserted[mBehind] := Result.Inserted[mBehind] + [ASide[mHunk.NewStart + mIndex]];
-      end
-      else if mIndex >= mHunk.NewCount then
+      Result.Inserted[mHunk.OldStart + mHunk.OldCount] := Copy(ASide, mHunk.NewStart + mHunk.OldCount,
+        mHunk.NewCount - mHunk.OldCount);
+    end;
+    for mIndex := 0 to mHunk.OldCount - 1 do
+    begin
+      if mIndex >= mHunk.NewCount then
       begin
         Result.Cells[mHunk.OldStart + mIndex] := Default(TAtlasConflictCell);
       end
@@ -101,6 +101,30 @@ begin
   end;
 end;
 
+/// <summary>Legt ARows ab Stelle ANext in ATarget ab und zählt ANext weiter; ATarget hat dafür Platz.</summary>
+procedure Put(const ARows: TArray<TAtlasConflictRow>; const ATarget: TArray<TAtlasConflictRow>; var ANext: Integer);
+var
+  mRow: TAtlasConflictRow;
+begin
+  for mRow in ARows do
+  begin
+    ATarget[ANext] := mRow;
+    Inc(ANext);
+  end;
+end;
+
+/// <summary>Zeilen des Vergleichs: je Zeile der Grundlage eine und an jeder Stelle die längere Einfügung.</summary>
+function RowCount(const AMine, ATheirs: TAlignedSide): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AMine.Cells);
+  for mIndex := 0 to High(AMine.Inserted) do
+  begin
+    Inc(Result, Max(Length(AMine.Inserted[mIndex]), Length(ATheirs.Inserted[mIndex])));
+  end;
+end;
+
 { TAtlasConflictRows }
 
 class function TAtlasConflictRows.Align(const ABlock: TConflictBlock): TArray<TAtlasConflictRow>;
@@ -108,7 +132,7 @@ var
   mGround: TArray<string>;
   mMine, mTheirs: TAlignedSide;
   mRow: TAtlasConflictRow;
-  mIndex: Integer;
+  mIndex, mNext: Integer;
   mHasBase: Boolean;
 begin
   mHasBase := ABlock.BaseLine >= 0;
@@ -120,7 +144,11 @@ begin
   end;
   mMine := Distributed(mGround, ABlock.Mine);
   mTheirs := Distributed(mGround, ABlock.Theirs);
-  Result := InsertedRows(mMine.Inserted[0], mTheirs.Inserted[0]);
+  // In einem Stück anlegen: Ist eine Datei neu formatiert, hat der Block leicht zehntausend Zeilen.
+  Result := nil;
+  SetLength(Result, RowCount(mMine, mTheirs));
+  mNext := 0;
+  Put(InsertedRows(mMine.Inserted[0], mTheirs.Inserted[0]), Result, mNext);
   for mIndex := 0 to High(mGround) do
   begin
     mRow := Default(TAtlasConflictRow);
@@ -134,7 +162,9 @@ begin
     begin
       mRow.Mine.Changed := not mRow.Theirs.Has or mRow.Theirs.Changed;
     end;
-    Result := Result + [mRow] + InsertedRows(mMine.Inserted[mIndex + 1], mTheirs.Inserted[mIndex + 1]);
+    Result[mNext] := mRow;
+    Inc(mNext);
+    Put(InsertedRows(mMine.Inserted[mIndex + 1], mTheirs.Inserted[mIndex + 1]), Result, mNext);
   end;
 end;
 

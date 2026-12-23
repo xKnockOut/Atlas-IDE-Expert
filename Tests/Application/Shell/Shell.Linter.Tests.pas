@@ -1181,6 +1181,13 @@ begin
   TFile.WriteAllText(Path('Src/Gut.dproj'), '<Project><ItemGroup><DCCReference Include="Gut.pas"/></ItemGroup></Project>');
   Assert.AreEqual(1, Run(['--check', Path('Src/Gut.dproj'), '--format', 'text']));
   Assert.Contains(OutputText, 'Gut.dfm(2,1): error merge-conflict-marker');
+  // Marken in der Projektdatei selbst: gemeldet, geprüft wird mit der eigenen Fassung.
+  TFile.WriteAllText(Path('Src/Gut.dproj'), '<Project><ItemGroup>'#13#10'<<<<<<< HEAD'#13#10 +
+    '<DCCReference Include="Gut.pas"/>'#13#10'======='#13#10'<DCCReference Include="Fremd.pas"/>'#13#10 +
+    '>>>>>>> x'#13#10'</ItemGroup></Project>');
+  Assert.AreEqual(1, Run(['--check', Path('Src/Gut.dproj'), '--format', 'text']));
+  Assert.Contains(OutputText, 'Gut.dproj(2,1): error merge-conflict-marker');
+  Assert.Contains(OutputText, 'Gut.dfm(2,1): error merge-conflict-marker');
   Assert.AreEqual(0, Run(['--check', FFolder, '--metrics']));
   Assert.DoesNotContain(OutputText, 'Gut.dfm');
 end;

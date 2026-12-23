@@ -449,11 +449,11 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 ### Merge risks before merging (#3637)
 
 - **Merge main branch** and **Check merge risks** in the command palette (Git only, Git 2.38 or later)
-- checks in the background, like [`AtlasServer --merge-risks`](Command-line.md), what no longer fits only after the merge: changed signatures, removed or renamed names, text conflicts
+- checks in the background, like [`AtlasServer --merge-risks`](Command-line.md), what no longer fits only after the merge: changed signatures, removed or renamed names and units, text conflicts
 - without a risk "Merge main branch" merges right away
 - with a risk a bar appears above the code editor: "After merging <main branch>, n places no longer fit" with
   - *Show*: places and text conflicts in the results window, each place with the commit of the other side
-  - *Merge anyway*
+  - *Merge anyway* (not with text conflicts; resolve those after a merge with Git itself)
   - *✕*: close without merging
 - After ending an issue Atlas checks by itself (without fetching from the server); if everything fits, there is only a line in the message view.
 - Atlas only merges without changed and unsaved files. If Git rejects the merge, Atlas undoes the attempt and says whether the working copy is as before again.
@@ -610,8 +610,10 @@ The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each
 
 - Below the list: the line difference of the selected element only; for an identifier replaced everywhere, its places with line numbers.
 - Enter or double-click shows the place in the editor, “Line compare …” (Ctrl+T) both versions of the whole file.
+- “Renamed only” means: in the element just one identifier is replaced by another everywhere, and its declaration has the new name too. If only a different name is used at some place, such as `True` instead of `False`, the element counts as changed.
+- If something outside of classes and methods has changed, such as uses or directives, the window says so; the line compare shows it.
 - Atlas says “moved to …” only when comparing the working copy with HEAD or BASE: only then it is certain which other units belong to the same change (at most 50). For backups and older versions the element is listed as removed.
-- If a version cannot be read because of a syntax error, if it is not Delphi source, or if the Atlas server is not running, the window names the reason and shows the line compare below.
+- If a version cannot be read because of a syntax error, if it is not a unit (this includes `.dpr` and `.dpk`), or if the Atlas server is not running, the window names the reason and shows the line compare below.
 - The comparison runs in the background on the Atlas server; the IDE does not wait for it.
 
 ### Bar above generated files (#3855, `vcs.generatedFiles`)
@@ -668,7 +670,8 @@ Till: receipts can be printed again (#412)
 
 - First line: in the IDE the current issue, for the tool the title passed in (`title`), else empty to fill in.
 - Per unit the new, changed and removed classes, methods and routines; fields, constants, variables and properties only counted ("2 fields/constants"), more than eight names per state as well ("changed 14 symbols"). Members of a new or removed class are not listed one by one.
-- "Changed" maps the changed lines to symbols like *Affected tests* (#1353); blank lines, comments and indentation do not count. A change outside every symbol (uses, initialization) gives "Unit: changed", a `.dfm`/`.fmx` the form class ("Till.Main (form): changed TMainForm"), an `.inc` the file.
+- "Changed" maps the changed lines to symbols like *Affected tests* (#1353); blank lines, comments and indentation do not count. A change outside every symbol (uses, initialization) gives "Unit: changed", a `.dfm`/`.fmx` the form class ("Till.Main (form): changed TMainForm"), an `.inc` the file. A new file without classes and routines is listed as "new".
+- Deleted units appear with their classes and routines as removed.
 - Renamed units name the old one ("Till.Receipt: renamed from Till.Print"); units moved to another folder and changed on the way are listed as "moved". Files that were only moved share one line ("Moved: One, Two"), from nine on as a count. This works for `git mv` and `svn move`, also of whole folders.
 - Own lines for new settings (new `x-key` in `*.schema.json`), new DUnitX tests per test unit and changelog fragments (`changelog.d/*.md`).
 - The words follow the language of Atlas (German or English).
@@ -706,13 +709,14 @@ Settings: `vcs.structuredDiff` (on by default) offers command, window, *Compare 
 
 "Split changes into commits" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Split into commits* opens the dockable window "Atlas Split Commits". It sorts the uncommitted changes of the active project by context into groups that become commits on a click, with SVN changelists.
 
-- On the left are the groups in the order of the commits with their blocks (file, lines, symbol), on the right the message of the selected group. What is already in the index (`git add`) forms the first group.
+- At the top are the groups in the order of the commits with their blocks (file, lines, symbol), below them the message of the selected group. What is already in the index (`git add`) forms the first group.
 - Rearranging: drag blocks to another group or use "Move to" (Ctrl+M), "New group", move groups with Ctrl+↑/↓, Del leaves blocks out. Enter or double click shows the block in the editor.
 - F2 jumps to the first line of the message, the title of the group. A message you wrote yourself stays when rearranging, the others are recalculated.
+- When the window opens again, Atlas compares the split with the files. If they changed, a new proposal appears. A split edited by hand stays with a warning instead until "Suggest again" replaces it.
 - If a group uses identifiers that only a later group introduces or that are left out, ⚠ marks the group and a note above the tree says so: the commit would not build on its own.
-- "Create commits" creates exactly the commits shown, with the hooks of the repository. Files in the working directory stay as they are; exactly the blocks left out remain. If the files changed since the proposal, or a merge or rebase is in progress, Atlas creates nothing. Files whose encoding changed and files with their own Git filter cannot be split into blocks; they appear as a whole file. Changed files inside submodules are left out. If a hook rejects a commit, HEAD and index are back as before.
-- "Undo" restores HEAD and index exactly as they were before, also after restarting the IDE. It works as long as there is no further commit, none of them has been pushed and nothing has been staged since. It does not touch files: if a hook or another program changed them after creating the commits, the message names them and the reference that keeps the previous state including new files (`refs/atlas/split-backup/…`, one per working tree). If the IDE ends in the middle of creating the commits, the window says so the next time you open it, and "Undo" cleans up.
-- SVN commits whole files only. Every group therefore becomes a changelist "Atlas 1: …", and a file goes with all its blocks into the first group that contains one of them. Unversioned files and files in changelists of your own stay out. Commit each list afterwards, for example with `svn commit --changelist`.
+- "Create commits" creates exactly the commits shown, with the hooks of the repository. Files in the working directory stay as they are; exactly the blocks left out remain. If the files or the staged part (`git add`) changed since the proposal, or a merge or rebase is in progress, Atlas creates nothing. Files whose encoding changed and files with their own Git filter cannot be split into blocks; they appear as a whole file, and so do files over 5 MB. Changed files inside submodules are left out, and so are files that differ only in line endings when Git normalizes them. If a hook rejects a commit, HEAD and index are back as before. If someone else's commit is added meanwhile or the branch is switched, Atlas stops and undoes nothing.
+- "Undo" restores HEAD and index exactly as they were before, also after restarting the IDE. It works as long as there is no further commit, none of them has been pushed and nothing has been staged since. It does not touch files: if a hook or another program changed them after creating the commits, the message names them and the reference that keeps the previous state including new files (`refs/atlas/split-backup/…`). A later split never overwrites a backup that a message has named; it stays until `git update-ref -d <reference>` deletes it, and `git for-each-ref refs/atlas/split-backup` lists all of them. If the IDE ends in the middle of creating the commits, the window says so the next time you open it, and "Undo" cleans up.
+- SVN commits whole files only. Every group therefore becomes a changelist "Atlas 1: …", and a file goes with all its blocks into the first group that contains one of them. Unversioned files and files in changelists of your own stay out. Commit each list afterwards, for example with `svn commit --changelist`. Files from new, moved or deleted folders go into no list because SVN commits them only with the folder (`svn commit <folder>`), missing files only after `svn delete`; the message names them.
 - Files not saved in the editor are missing in the split; the window points that out.
 
 Setting: `vcs.commitSplit` (off by default) shows the command and the window.

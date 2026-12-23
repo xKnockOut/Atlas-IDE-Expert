@@ -51,6 +51,10 @@ type
     /// <summary>„Verschieben nach“ nennt jede Gruppe und meldet die gewählten Blöcke.</summary>
     [Test]
     procedure MovesToTarget;
+    /// <summary>Kam bei offenem Menü „Verschieben nach“ eine andere Aufteilung, bewirken seine Einträge nichts mehr;
+    /// Knopf und Kontextmenü gelten weiter.</summary>
+    [Test]
+    procedure StaleTargetsDoNothing;
     /// <summary>Die Gruppe im Index steht nicht zur Wahl, ihre Blöcke bleiben liegen.</summary>
     [Test]
     procedure StagedGroupIsFixed;
@@ -267,6 +271,22 @@ begin
   MenuItem(FFrame.TargetMenu, 'Neue Gruppe').Click;
   MenuItem(FFrame.TargetMenu, 'Nicht aufnehmen').Click;
   Assert.AreEqual(Format('move 1,3>0|group 1,3|move 1,3>%d|', [cAtlasSplitSkipped]), FCalls);
+end;
+
+procedure TAtlasCommitSplitFrameTests.StaleTargetsDoNothing;
+begin
+  Select(cSecondBlock);
+  MenuItem(FFrame.TreeMenu, 'Verschieben nach ▾').Click;
+  FView.Data.Stamp := 'S2';
+  FFrame.ShowView(FView);
+  MenuItem(FFrame.TargetMenu, 'Commit 1: Eins').Click;
+  MenuItem(FFrame.TargetMenu, 'Neue Gruppe').Click;
+  MenuItem(FFrame.TargetMenu, 'Nicht aufnehmen').Click;
+  Assert.AreEqual('', FCalls);
+  Select(cSecondBlock);
+  FFrame.GroupButton.Click;
+  MenuItem(FFrame.TreeMenu, 'Nicht aufnehmen').Click;
+  Assert.AreEqual(Format('group 1|move 1>%d|', [cAtlasSplitSkipped]), FCalls);
 end;
 
 procedure TAtlasCommitSplitFrameTests.StagedGroupIsFixed;

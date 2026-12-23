@@ -43,6 +43,9 @@ type
     procedure UnitsAnswerAllEntriesAsTree;
     [Test]
     procedure UnitsRefuseBrokenArguments;
+    /// <summary>Eine geänderte uses-Klausel und ein Programm stehen in der Antwort.</summary>
+    [Test]
+    procedure UnitsReportWhatTheListLeavesOut;
   end;
 
 implementation
@@ -291,6 +294,14 @@ begin
   finally
     mArguments.Free;
   end;
+end;
+
+procedure TLspVersionCompareTests.UnitsReportWhatTheListLeavesOut;
+begin
+  Assert.AreEqual('{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[]}',
+    ComparedUnits(cUnit, StringReplace(cUnit, 'implementation', 'implementation'#13#10'uses Bon;', []), '[]'));
+  Assert.AreEqual('{"parsed":false,"unchanged":0,"noUnit":true,"changes":[]}',
+    ComparedUnits('program P;'#13#10'begin'#13#10'end.', 'program P;'#13#10'begin'#13#10'  Run;'#13#10'end.', '[]'));
 end;
 
 end.

@@ -2,16 +2,18 @@
 /// Commit-Nachricht, #2587).</summary>
 /// <remarks>
 /// Zuordnung für den Vorschlag einer Commit-Nachricht (#2587). Beide Stände einer Datei kommen vom Aufrufer (Git
-/// oder SVN), die geänderten Zeilen bestimmt TTextDiff, so sieht das Ergebnis für beide Versionsverwaltungen
+/// oder SVN), die geänderten Zeilen bestimmt Atlas.Text.Diff, so sieht das Ergebnis für beide Versionsverwaltungen
 /// gleich aus.
 ///
 /// - Neu und entfernt: Symbole des Index (Typen, Methoden, Routinen, Felder, Konstanten …), die es nur im neuen
 ///   bzw. nur im alten Stand gibt. Mitglieder eines neuen bzw. entfernten Typs erscheinen nicht einzeln.
 /// - Geändert: die Zuordnung geänderter Zeilen zu Symbolen der betroffenen Tests (TAffectedTests.MapPascal).
 ///   Verglichen werden die Zeilen ohne Kommentare und Einrückung, so zählen Leerzeilen, Kommentare und Einrückung
-///   nicht. Ein eingefügter bzw. entfernter Block wird wie bei git so weit wie möglich nach unten geschoben, damit
-///   ein angehängtes "end;" nicht der Routine davor zugeschlagen wird. Liegt die Änderung außerhalb jedes Symbols
-///   (uses, initialization), gilt die Unit als geändert (WholeUnit).
+///   nicht. Eine Anweisung, die auskommentiert oder durch einen Kommentar ersetzt ist, zählt wie eine entfernte. Eine
+///   lokale Routine steht für die Methode, in der sie liegt. Ein eingefügter bzw. entfernter Block wird wie bei git so
+///   weit wie möglich nach unten geschoben (Atlas.Text.Diff.Slide), damit ein angehängtes "end;" nicht der Routine
+///   davor zugeschlagen wird. Liegt die Änderung außerhalb jedes Symbols (uses, initialization), gilt die Unit als
+///   geändert (WholeUnit).
 /// - .dfm/.fmx: die Formularklasse der gleichnamigen Unit; .inc: die Datei als Ganzes.
 /// - Umbenannte oder verschobene Datei: verglichen mit dem Stand unter dem alten Namen, dazu der alte Name (OldName).
 /// - Gelöschte Datei: ihre Typen und Routinen als entfernt, Name der Unit aus dem alten Stand (Removed).
@@ -67,12 +69,15 @@ type
     UnitName: string;
     FileName: string;
     Symbols: TArray<TCommitSymbol>;
-    /// <summary>Geändert, ohne dass sich ein Symbol zuordnen lässt (uses, initialization, Include-Datei).</summary>
+    /// <summary>Geändert, neu oder gelöscht, ohne dass sich ein Symbol zuordnen lässt (uses, initialization,
+    /// Include-Datei, neues Projekt).</summary>
     WholeUnit: Boolean;
     /// <summary>Die Änderung betrifft das Formular (.dfm, .fmx).</summary>
     Form: Boolean;
     /// <summary>Die Datei ist gelöscht; WholeUnit heißt dann: gelöscht, ohne Symbole zu nennen.</summary>
     Removed: Boolean;
+    /// <summary>Die Datei ist neu; WholeUnit heißt dann: neu, ohne Symbole zu nennen.</summary>
+    Added: Boolean;
     /// <summary>Bisheriger Name einer umbenannten Unit; gleich UnitName, wenn nur der Ordner ein anderer ist; ''
     /// ohne Umbenennung und bei Formularen, die der Unit folgen.</summary>
     OldName: string;
@@ -99,6 +104,7 @@ uses
   Atlas.Common.Testing.AffectedTests,
   Atlas.Common.Testing.AffectedTests.Types,
   Atlas.Text.Diff,
+  Atlas.Text.Diff.Slide,
   Atlas.Text.Lines;
 
 type
@@ -156,44 +162,6 @@ begin
       Result[mLine] := Result[mLine] + ' ';
     end;
     Result[mLine] := Result[mLine] + mToken.Text;
-  end;
-end;
-
-/// <summary>Schiebt den Block ab AStart mit ACount Zeilen von ALines nach unten, solange seine erste Zeile der
-/// Zeile hinter ihm gleicht; AOtherStart (Stelle auf der anderen Seite) wandert mit, ALimit: Anfang des nächsten
-/// Blocks.</summary>
-procedure SlideDown(var AStart, AOtherStart: Integer; ACount, ALimit: Integer; const ALines: TArray<string>);
-begin
-  while (AStart + ACount < ALimit) and (ALines[AStart] = ALines[AStart + ACount]) do
-  begin
-    Inc(AStart);
-    Inc(AOtherStart);
-  end;
-end;
-
-/// <summary>Geänderte Blöcke von AOld nach ANew, eingefügte und entfernte Blöcke nach unten geschoben.</summary>
-function SlidHunks(const AOld, ANew: TArray<string>): TArray<TTextLineHunk>;
-var
-  mIndex, mOldLimit, mNewLimit: Integer;
-begin
-  Result := TTextDiff.Hunks(AOld, ANew);
-  for mIndex := 0 to High(Result) do
-  begin
-    mOldLimit := Length(AOld);
-    mNewLimit := Length(ANew);
-    if mIndex < High(Result) then
-    begin
-      mOldLimit := Result[mIndex + 1].OldStart;
-      mNewLimit := Result[mIndex + 1].NewStart;
-    end;
-    if (Result[mIndex].OldCount = 0) and (Result[mIndex].NewCount > 0) then
-    begin
-      SlideDown(Result[mIndex].NewStart, Result[mIndex].OldStart, Result[mIndex].NewCount, mNewLimit, ANew);
-    end
-    else if (Result[mIndex].NewCount = 0) and (Result[mIndex].OldCount > 0) then
-    begin
-      SlideDown(Result[mIndex].OldStart, Result[mIndex].NewStart, Result[mIndex].OldCount, mOldLimit, AOld);
-    end;
   end;
 end;
 
@@ -328,20 +296,37 @@ begin
   end;
 end;
 
+/// <summary>Steht in den Zeilen AStart..AStart+ACount-1 von ALines (aus CodeLines) Code?</summary>
+function HasCode(const ALines: TArray<string>; AStart, ACount: Integer): Boolean;
+var
+  mLine: Integer;
+begin
+  Result := False;
+  for mLine := AStart to AStart + ACount - 1 do
+  begin
+    Result := Result or (ALines[mLine] <> '');
+  end;
+end;
+
 function TCommitPascal.ChangedLines: TChangedLines;
 var
   mHunk: TTextLineHunk;
   mSpan: TLineSpan;
-  mNew: TArray<string>;
+  mOld, mNew: TArray<string>;
   mLine: Integer;
 begin
   Result := Default(TChangedLines);
+  mOld := CodeLines(FFile.OldText);
   mNew := CodeLines(FFile.NewText);
-  for mHunk in SlidHunks(CodeLines(FFile.OldText), mNew) do
+  for mHunk in TTextDiffSlide.Hunks(mOld, mNew) do
   begin
-    if mHunk.NewCount = 0 then
+    // Kein Code mehr: Es zählt nur, ob vorher welcher da stand.
+    if not HasCode(mNew, mHunk.NewStart, mHunk.NewCount) then
     begin
-      Result.Gaps := Result.Gaps + [mHunk.NewStart];
+      if HasCode(mOld, mHunk.OldStart, mHunk.OldCount) then
+      begin
+        Result.Gaps := Result.Gaps + [mHunk.NewStart];
+      end;
       Continue;
     end;
     for mLine := mHunk.NewStart to mHunk.NewStart + mHunk.NewCount - 1 do
@@ -356,16 +341,19 @@ end;
 procedure TCommitPascal.AddChanged;
 var
   mChange: TAffectedChange;
+  mKey: string;
 begin
-  for mChange in TAffectedTests.MapPascal(FFile.FileName, FFile.NewText, ChangedLines) do
+  for mChange in TAffectedTests.MapPascal(FFile.FileName, FFile.NewText, ChangedLines, True) do
   begin
-    if mChange.Kind = TAffectedChangeKind.WholeUnit then
-    begin
-      FUnit.WholeUnit := True;
-    end
-    else if FOld.ContainsKey(KeyOf(mChange.Item.Container, mChange.Item.Name)) then
+    mKey := KeyOf(mChange.Item.Container, mChange.Item.Name);
+    if (mChange.Kind <> TAffectedChangeKind.WholeUnit) and FOld.ContainsKey(mKey) then
     begin
       Add(mChange.Item.QualifiedName, TCommitSymbolState.Changed, IsMember(mChange.Item.SymbolKind));
+    end
+    // Neue Symbole nennt schon AddOnlyIn; was keiner der beiden Stände führt, ist wenigstens eine geänderte Unit.
+    else if (mChange.Kind = TAffectedChangeKind.WholeUnit) or not FNew.ContainsKey(mKey) then
+    begin
+      FUnit.WholeUnit := True;
     end;
   end;
 end;
@@ -400,8 +388,8 @@ begin
     FUnit.OldName := '';
   end;
   AddOnlyIn(mNew, FOld, TCommitSymbolState.Added);
-  // Eine gelöschte Datei gilt als Ganzes; ihre Symbole gibt es alle nur noch im alten Stand.
-  FUnit.WholeUnit := FFile.IsRemoved;
+  // Eine neue oder gelöschte Datei gilt als Ganzes, wenn sie kein Symbol nennt.
+  FUnit.WholeUnit := FFile.IsRemoved or not FFile.HasOld;
   if FFile.HasOld and not FFile.IsRemoved then
   begin
     AddChanged;
@@ -488,6 +476,7 @@ begin
     Result := False;
   end;
   AUnit.Removed := AFile.IsRemoved;
+  AUnit.Added := not AFile.HasOld;
 end;
 
 end.

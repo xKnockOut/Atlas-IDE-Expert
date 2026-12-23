@@ -63,6 +63,7 @@ contains
   Atlas.Text.AppData in 'Source\AppData\Atlas.Text.AppData.pas',
   Atlas.Text.WebAddress in 'Source\WebAddress\Atlas.Text.WebAddress.pas',
   Atlas.Text.Diff in 'Source\Diff\Atlas.Text.Diff.pas',
+  Atlas.Text.Diff.Slide in 'Source\Diff\Atlas.Text.Diff.Slide.pas',
   Atlas.Text.Diff.Linear in 'Source\Diff\Atlas.Text.Diff.Linear.pas',
   Atlas.Text.Fuzzy in 'Source\Fuzzy\Atlas.Text.Fuzzy.pas',
   Atlas.Text.Words in 'Source\Words\Atlas.Text.Words.pas',

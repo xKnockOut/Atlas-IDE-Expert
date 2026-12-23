@@ -36,6 +36,12 @@ type
     procedure SvnDiffCountsOnlyAddedLines;
     [Test]
     procedure GitAndSvnAgreeOnGaps;
+    /// <summary>git hängt an Pfade mit Leerzeichen einen Tabulator an; er gehört nicht zum Pfad.</summary>
+    [Test]
+    procedure HunksOfPathWithSpace;
+    /// <summary>Eine neue Zeile, die mit „++ “ beginnt, ist kein Kopf einer Datei.</summary>
+    [Test]
+    procedure AddedPlusPlusLineIsNoHeader;
     /// <summary>Projekt- und Konfigurationsdateien weiten die Auswahl aus; SelectAffected bleibt bei den betroffenen
     /// Dateien (#2585).</summary>
     [Test]
@@ -264,6 +270,22 @@ begin
   Assert.AreEqual(1, Integer(Length(mSvn[0].Gaps)));
   Assert.AreEqual(1, mSvn[0].Gaps[0]);
   Assert.AreEqual(1, TChangedFiles.ParseHunks(['+++ b/Src/A.pas', '@@ -2,2 +1,0 @@'])[0].Gaps[0]);
+end;
+
+procedure TChangedFilesTests.HunksOfPathWithSpace;
+begin
+  Assert.AreEqual('Meine Units/A.pas', TChangedFiles.ParseHunks(['+++ b/Meine Units/A.pas'#9, '@@ -1 +1 @@'])[0].Path);
+end;
+
+procedure TChangedFilesTests.AddedPlusPlusLineIsNoHeader;
+var
+  mChanges: TArray<TChangedLines>;
+begin
+  mChanges := TChangedFiles.ParseHunks(['diff --git a/A.md b/A.md', '--- a/A.md', '+++ b/A.md', '@@ -1,0 +2 @@',
+    '+++ b/x', '@@ -8,0 +10 @@', '+neu', 'diff --git a/B.md b/B.md', '--- a/B.md', '+++ b/B.md', '@@ -1 +1 @@']);
+  Assert.AreEqual(2, Integer(Length(mChanges)));
+  Assert.AreEqual(2, Integer(Length(mChanges[0].Spans)));
+  Assert.AreEqual('B.md', mChanges[1].Path);
 end;
 
 procedure TChangedFilesTests.WideningNamesProjectFiles;

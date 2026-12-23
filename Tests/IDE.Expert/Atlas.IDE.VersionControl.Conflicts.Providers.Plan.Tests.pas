@@ -66,6 +66,9 @@ type
     /// <summary>Geprüft werden Projektquelltext, Units und ihre Formulare, keine Ressourcen oder Packages.</summary>
     [Test]
     procedure BuildCoversForms;
+    /// <summary>Mit dem Projektquelltext speichert die IDE die .dproj; andere Dateien haben keine.</summary>
+    [Test]
+    procedure NamesTheProjectFileSavedAlong;
   end;
 
 implementation
@@ -326,6 +329,14 @@ begin
     FPlan.BuildSources(['P.dproj', 'A.pas', 'B.PAS', 'Defs.inc', 'P.res', 'rtl.dcp', ''])));
   Assert.AreEqual('A.dfm;A.fmx', string.Join(';', FPlan.FormsOf('A.pas')));
   Assert.AreEqual(0, Integer(Length(FPlan.FormsOf('A.dfm'))));
+end;
+
+procedure TAtlasConflictPlanTests.NamesTheProjectFileSavedAlong;
+begin
+  Assert.AreEqual('P.dproj', FPlan.ProjectFileOf('P.dpr'));
+  Assert.AreEqual('P.dproj', FPlan.ProjectFileOf('P.DPK'));
+  Assert.AreEqual('', FPlan.ProjectFileOf('A.pas'));
+  Assert.AreEqual('', FPlan.ProjectFileOf('P.dproj'));
 end;
 
 initialization

@@ -62,6 +62,10 @@ type
     /// <summary>Freie Texte in Direktiven gehören zum Projekt und fallen weg.</summary>
     [Test]
     procedure CompilerMessageLosesTextsInDirectives;
+    /// <summary>Eigene Bedingungssymbole und Dateinamen in der Routine der Meldung werden neutral, die Meldung behält
+    /// ihre Stelle.</summary>
+    [Test]
+    procedure CompilerMessageLosesNamesInDirectives;
   end;
 
 implementation
@@ -436,6 +440,18 @@ begin
     '  {$MESSAGE HINT ''Kennwort geheim''}'#10'  {$ENDREGION}'#10), 'E2010', 'mNamen[High');
   Assert.IsFalse(Pos('Meier', mAnswer.Text) > 0, mAnswer.Text);
   Assert.IsFalse(Pos('geheim', mAnswer.Text) > 0, mAnswer.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageLosesNamesInDirectives;
+var
+  mAnswer: TRuleMinimalCaseAnswer;
+begin
+  mAnswer := NeutralCase((cHead + cSetLength + cTail).Replace('  mNamen: TArray<string>;'#10'begin'#10,
+    '  mNamen: TArray<string>;'#10'begin'#10'  {$I Meier.inc}'#10'  {$IF Defined(KUNDE_MEIER) or Defined(WIN32)}'#10 +
+    '  Fremd;'#10'  {$ENDIF KUNDE_MEIER}'#10), 'E2010', 'mNamen[High');
+  Assert.IsFalse(Pos('MEIER', UpperCase(mAnswer.Text)) > 0, mAnswer.Text);
+  Assert.IsTrue(Pos('{$I File1.inc}', mAnswer.Text) > 0, mAnswer.Text);
+  Assert.IsTrue(Pos('{$IF Defined(SYMBOL1) or Defined(WIN32)}', mAnswer.Text) > 0, mAnswer.Text);
 end;
 
 initialization

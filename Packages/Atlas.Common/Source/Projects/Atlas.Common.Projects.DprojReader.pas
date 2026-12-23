@@ -36,7 +36,8 @@ type
   public
     /// <summary>Wertet den Inhalt AText der Datei AFileName aus. EProjectError bei ungültigem XML.</summary>
     class function Read(const AFileName, AText: string; const AOptions: TDprojOptions): TProjectInfo; static;
-    /// <summary>Liest die Datei von der Platte (Kodierung wird erkannt) und wertet sie aus.</summary>
+    /// <summary>Liest die Datei von der Platte (Kodierung wird erkannt) und wertet sie aus. Mit einem Merge-Konflikt
+    /// gilt wie bei Units und Formularen die eigene Fassung.</summary>
     class function Load(const AFileName: string; const AOptions: TDprojOptions): TProjectInfo; static;
     /// <summary>'' wenn AConfig und APlatform ('' = unverändert) im Projekt vorkommen, sonst der Grund (#46).</summary>
     class function CheckTarget(const AProject: TProjectInfo; const AConfig, APlatform: string): string; static;
@@ -52,6 +53,8 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.ConflictMarkers,
+  Atlas.Text.ConflictMarkers.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.Internals.Xml,
@@ -409,8 +412,10 @@ end;
 class function TDprojReader.Load(const AFileName: string; const AOptions: TDprojOptions): TProjectInfo;
 var
   mFileFormat: TFileFormat;
+  mBlocks: TArray<TConflictBlock>;
 begin
-  Result := Read(AFileName, TFileEncoding.LoadFromFile(AFileName, mFileFormat), AOptions);
+  Result := Read(AFileName, TConflictMarkers.OwnVersion(TFileEncoding.LoadFromFile(AFileName, mFileFormat), mBlocks),
+    AOptions);
 end;
 
 class function TDprojReader.ParseOrigin(const AOrigin: string; out AIsBase: Boolean; out AConfig,

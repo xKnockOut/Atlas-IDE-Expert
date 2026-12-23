@@ -7568,7 +7568,7 @@
       "x-caption": "Bau-Zwilling: Kopie des Arbeitsstands bauen",
       "x-captionEn": "Build twin: build a copy of the working state",
       "x-control": "Kontrollkästchen",
-      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; die Ausgaben des Arbeitsordners bleiben unberührt, und man kann während des Baus weiterschreiben. Aus = der Stand auf der Platte im Arbeitsordner",
+      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; der Arbeitsordner bleibt unberührt, und man kann während des Baus weiterschreiben. In einen festen Ausgabeordner außerhalb der Arbeitskopie schreiben Zwilling und eigene IDE beide. Aus = der Stand auf der Platte im Arbeitsordner",
       "x-issue": "#2303",
       "x-parent": "build.twin.enabled"
     },
@@ -13311,7 +13311,7 @@
     "VcsMergeRisks": {
       "type": "boolean",
       "default": true,
-      "description": "Git: Fehler suchen, die erst beim Zusammenführen des Branches mit dem Hauptbranch entstehen (geänderte Signatur, entfernte Methode, Textkonflikte): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues, im Hintergrund. Passt etwas nicht, zeigt eine Leiste über dem Editor die Zahl der Stellen mit „Anzeigen“ und „Trotzdem zusammenführen“. Braucht Git ab 2.38. Aus: „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.",
+      "description": "Git: Fehler suchen, die erst beim Zusammenführen des Branches mit dem Hauptbranch entstehen (geänderte Signatur, entfernte Methode, Textkonflikte): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues, im Hintergrund. Passt etwas nicht, zeigt eine Leiste über dem Editor die Zahl der Stellen mit „Anzeigen“ und „Trotzdem zusammenführen“ (nicht bei Textkonflikten; die löst man nach einem Merge mit Git selbst). Braucht Git ab 2.38. Aus: „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.",
       "x-key": "vcs.mergeRisks",
       "x-area": "vcs",
       "x-page": "Versionsverwaltung",

@@ -322,16 +322,26 @@ var
   mLine, mHeader: string;
   mCurrent, mStart, mCount: Integer;
   mItem: TChangedLines;
+  mGitHeader, mInBody: Boolean;
 begin
   Result := nil;
   mCurrent := -1;
+  mGitHeader := False;
+  mInBody := False;
   for mLine in ALines do
   begin
-    if StartsStr('+++ ', mLine) then
+    if StartsStr('diff --git ', mLine) then
+    begin
+      mGitHeader := True;
+      mInBody := False;
+    end
+    // Hinter "@@" ist "+++ x" eine neue Zeile "++ x"; der nächste Kopf beginnt mit "diff --git".
+    else if StartsStr('+++ ', mLine) and not mInBody then
     begin
       mCurrent := -1;
       // "+++ b/Pfad", "+++ "b/Pfad"" bzw. "+++ /dev/null" bei gelöschten Dateien
-      mHeader := UnquotePath(Copy(mLine, Length('+++ ') + 1, MaxInt));
+      // git hängt an Pfade mit Leerzeichen einen Tabulator an.
+      mHeader := UnquotePath(mLine.Substring(Length('+++ ')).TrimRight([#9]));
       if StartsStr('b/', mHeader) then
       begin
         mItem := Default(TChangedLines);
@@ -340,9 +350,13 @@ begin
         mCurrent := High(Result);
       end;
     end
-    else if StartsStr('@@ ', mLine) and (mCurrent >= 0) and HunkRange(mLine, mStart, mCount) then
+    else if StartsStr('@@ ', mLine) then
     begin
-      AddHunk(Result[mCurrent], mStart, mCount);
+      mInBody := mGitHeader;
+      if (mCurrent >= 0) and HunkRange(mLine, mStart, mCount) then
+      begin
+        AddHunk(Result[mCurrent], mStart, mCount);
+      end;
     end;
   end;
 end;

@@ -51,7 +51,8 @@ uses
 const
   /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
   cIdentifier = 'AtlasFormCompare';
-  /// <summary>Der Vergleich rechnet nur; die Grenze gilt einer hängenden Verbindung.</summary>
+  /// <summary>Grenze für eine hängende Verbindung. Einen zu langen Vergleich bricht vorher der Server ab, nach
+  /// requestTimeoutMs (Vorgabe 10 Sekunden).</summary>
   cCompareTimeoutMs = 60000;
 
 type
@@ -229,7 +230,7 @@ begin
   if AVersion.Outcome <> TAtlasVcsOutcome.Ok then
   begin
     Frame.SelectedBase(mBase);
-    Frame.ShowState(TAtlasFormCompareState.Failed, FFormFile, TAtlasFormCompareView.Failure(AVersion.Outcome, mBase));
+    Frame.ShowState(TAtlasFormCompareState.Failed, FFormFile, TAtlasFormCompareView.Failure(AVersion, mBase));
     Exit;
   end;
   FOld := AVersion.Content;
@@ -302,13 +303,8 @@ procedure TFormCompareWindow.ShowComponent(Sender: TObject; const AChange: TAtla
 var
   mComponent: string;
 begin
-  // Das Formular selbst hat keine Eltern: leerer Pfad.
-  mComponent := AChange.Component;
-  if AChange.Parent = '' then
-  begin
-    mComponent := '';
-  end;
-  if not FServices.SelectComponent(FFormFile, mComponent, AChange.PropertyName) then
+  if not TAtlasFormCompareView.DesignerPath(AChange, mComponent) or
+    not FServices.SelectComponent(FFormFile, mComponent, AChange.PropertyName) then
   begin
     Frame.ShowNotice(TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.NotSelected, [AChange.Component]));
   end;

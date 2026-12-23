@@ -251,6 +251,7 @@ contains
   Atlas.IDE.Build.Twin.Hosting.Status in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Status.pas',
   Atlas.IDE.Build.Twin.Hosting.Service in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas',
   Atlas.IDE.Build.Twin.Hosting.Auto in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas',
+  Atlas.IDE.Build.Twin.Hosting.Revision in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Revision.pas',
   Atlas.IDE.Build.Twin.Hosting.WindowTexts in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.WindowTexts.pas',
   Atlas.IDE.Build.Twin.Hosting.View in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.View.pas',
   Atlas.IDE.Build.Twin.Hosting.Format in 'Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Format.pas',

@@ -72,12 +72,23 @@ type
     /// <summary>Ein geändertes vcs.timeoutSeconds gilt beim nächsten Öffnen, der Mindestwert bleibt.</summary>
     [Test]
     procedure TimeoutIsReadAtEachOpen;
+    /// <summary>Ein Zeitlimit beim Vorgänger macht aus der Unit keine neue.</summary>
+    [Test]
+    procedure PreviousTimedOutIsNoNewUnit;
+    /// <summary>Warum sich eine Unit nicht lesen ließ, bleibt am Ergebnis stehen.</summary>
+    [Test]
+    procedure ReadingFailureKeepsReason;
+    /// <summary>Eine Datei, die ein anderes Programm zum Schreiben offen hält, ist lesbar.</summary>
+    [Test]
+    procedure ReadsFileOpenForWriting;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.IOUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Providers.Git,
@@ -434,6 +445,84 @@ begin
   mSettingMs := 120000;
   mOpen('Repo');
   Assert.AreEqual<Cardinal>(120000, mUsedMs);
+end;
+
+/// <summary>Stände über Git mit dem Aufrufer ARunner; Wurzel der Arbeitskopie ist ARoot.</summary>
+function GitStands(const ARoot: string; const ARunner: IAtlasVcsRunner): IAtlasUnitCompareStands;
+var
+  mVcs: IAtlasVersionControl;
+begin
+  mVcs := TAtlasGitVersionControl.Create(ARoot, ARunner, 'git.exe');
+  Result := TAtlasUnitCompareStands.Create(
+    function(AFolder: string): IAtlasVersionControl
+    begin
+      Result := mVcs;
+    end);
+end;
+
+procedure TAtlasUnitCompareStandsTests.PreviousTimedOutIsNoNewUnit;
+var
+  mRunner: TFakeRunner;
+  mQuery: TAtlasCompareQuery;
+  mReading: TAtlasCompareReading;
+begin
+  mRunner := TFakeRunner.Create;
+  FStands := GitStands(Root, mRunner);
+  mRunner.Answer('rev-parse', cCommit + #10);
+  mRunner.Fail('rev-parse ' + cCommit + '^1^{commit}', TAtlasVcsOutcome.TimedOut);
+  mRunner.Answer('show', 'Stand');
+  mQuery := Query(TAtlasCompareSource.Commit);
+  mQuery.Revision := cCommit;
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mReading.Outcome, string.Join('|', mRunner.Calls));
+  Assert.AreEqual(0, Integer(Length(mReading.Units)));
+end;
+
+procedure TAtlasUnitCompareStandsTests.ReadingFailureKeepsReason;
+var
+  mRunner: TFakeRunner;
+  mReading: TAtlasCompareReading;
+  mUnit: TAtlasCompareUnit;
+begin
+  mRunner := TFakeRunner.Create;
+  FStands := GitStands(Root, mRunner);
+  mRunner.Fail('show', TAtlasVcsOutcome.TimedOut);
+  mReading := FStands.Read(Query(TAtlasCompareSource.LastCommit));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mReading.Outcome);
+  Assert.AreEqual(0, Integer(Length(mReading.Units)));
+  mUnit := Default(TAtlasCompareUnit);
+  mUnit.FileName := Under('src/Foo.pas');
+  mUnit := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, 'unit Foo;');
+  Assert.AreEqual(Ord(TAtlasCompareProgress.Unreadable), Ord(mUnit.Progress));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mUnit.Outcome);
+end;
+
+procedure TAtlasUnitCompareStandsTests.ReadsFileOpenForWriting;
+var
+  mFolder, mFile: string;
+  mUnit: TAtlasCompareUnit;
+  mWriter: TFileStream;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-compare-' + TGUID.NewGuid.ToString.Trim(['{', '}']));
+  TDirectory.CreateDirectory(mFolder);
+  try
+    mFile := TPath.Combine(mFolder, 'Foo.pas');
+    TFile.WriteAllText(mFile, 'unit Foo;');
+    mUnit := Default(TAtlasCompareUnit);
+    mUnit.FileName := mFile;
+    mUnit.Kind := TAtlasCompareUnitKind.NewUnit;
+    Open(False);
+    mWriter := TFileStream.Create(mFile, fmOpenReadWrite or fmShareDenyNone);
+    try
+      mUnit := FStands.ReadUnit(Default(TAtlasCompareReading), mUnit, '');
+    finally
+      mWriter.Free;
+    end;
+    Assert.AreEqual(Ord(TAtlasCompareProgress.Waiting), Ord(mUnit.Progress));
+    Assert.AreEqual('unit Foo;', mUnit.NewText);
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
 end;
 
 initialization

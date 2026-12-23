@@ -885,6 +885,7 @@ Atlas.Text.Defines.Tests
 Atlas.Text.AppData.Tests
 Atlas.Text.WebAddress.Tests
 Atlas.Text.Diff.Tests
+Atlas.Text.Diff.Slide.Tests
 Atlas.Text.Diff.Linear.Tests
 Atlas.Text.Encoding.Tests
 Atlas.Text.Entities.Tests
@@ -1115,6 +1116,7 @@ Editing.SmartIndent.Tests
 Editing.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
 Atlas.Common.Dfm.Conflicts.Tests
+Atlas.Common.Dfm.FormValues.Tests
 Atlas.Common.Dfm.FormCompare.Tests
 Atlas.Common.Pascal.StatementText.Tests
 Atlas.Common.Pascal.StringLiterals.Tests
@@ -1147,6 +1149,7 @@ Atlas.Common.Hotspots.Report.Tests
 Atlas.Common.History.Similarity.Tests
 Atlas.Common.History.StructuredTree.Tests
 Atlas.Common.History.StructuredParts.Tests
+Atlas.Common.History.ComparedParts.Tests
 Atlas.Common.History.PartMatching.Tests
 Atlas.Common.History.StructuredDiff.Tests
 Atlas.Common.History.StructuredChanges.Tests
@@ -1464,6 +1467,7 @@ Core.CheckCi.Plan.Tests
 Core.CheckCi.Base.Tests
 Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
+Core.GeneratedFiles.Regressions.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
 Core.BreakingCommit.Symbols.Tests
@@ -2084,12 +2088,14 @@ Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.Plugin.Build.ErrorInsightCheck.Tests
 Atlas.Plugin.Build.Matrix.Tests
 Atlas.Plugin.Build.Twin.Tests
+Atlas.Plugin.Build.TwinCopyLock.Tests
 Atlas.Plugin.Build.TwinSnapshot.Tests
 Atlas.Plugin.Build.TwinTestRun.Tests
 Atlas.IDE.Build.Twin.Hosting.Snapshot.Tests
 Atlas.IDE.Build.Twin.Hosting.TestRun.Tests
 Atlas.IDE.Build.Twin.Hosting.Service.Tests
 Atlas.IDE.Build.Twin.Hosting.Auto.Tests
+Atlas.IDE.Build.Twin.Hosting.Revision.Tests
 Atlas.IDE.Build.Twin.Hosting.Status.Tests
 Atlas.IDE.Build.Twin.Hosting.View.Tests
 Atlas.IDE.Build.Twin.Hosting.Format.Tests
@@ -2385,6 +2391,7 @@ Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
+Atlas.IDE.VersionControl.FormCompare.Versions.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.News.Tests
@@ -2842,6 +2849,7 @@ Shell.Composition.BackgroundBuild.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.MinimalCase.Directives.Tests
 Atlas.Common.Findings.MinimalCase.Site.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
 Atlas.Common.Findings.BaselineReport.Tests

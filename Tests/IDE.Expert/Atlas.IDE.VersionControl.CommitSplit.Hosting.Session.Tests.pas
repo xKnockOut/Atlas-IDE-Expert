@@ -131,9 +131,20 @@ type
     /// <summary>Ließ sich der alte Stand nicht wiederherstellen, bleibt „Rückgängig“ möglich.</summary>
     [Test]
     procedure NotRestoredKeepsUndo;
-    /// <summary>Beim erneuten Zeigen bleibt die Aufteilung desselben Projekts, bei einem anderen nicht.</summary>
+    /// <summary>Beim erneuten Zeigen bleibt die Aufteilung desselben Projekts und wird geprüft, bei einem anderen
+    /// nicht.</summary>
     [Test]
     procedure RefreshKeepsSplit;
+    /// <summary>Haben sich die Dateien geändert, ersetzt der neue Vorschlag eine unberührte Aufteilung.</summary>
+    [Test]
+    procedure RefreshReplacesUntouchedSplit;
+    /// <summary>Eine von Hand geänderte Aufteilung bleibt dann mit einer Warnung, bis der Benutzer neu vorschlägt.
+    /// </summary>
+    [Test]
+    procedure RefreshKeepsEditedSplit;
+    /// <summary>Kommt die Prüfung während einer anderen Anfrage, holt die nächste sie nach.</summary>
+    [Test]
+    procedure CheckWaitsForRunningAnswer;
     /// <summary>Die Antwort eines früheren Ladens verfällt.</summary>
     [Test]
     procedure AnswerOfEarlierLoadExpires;
@@ -163,6 +174,12 @@ const
     '{"kind":"change","title":"Eins","message":"Eins\n\n- neu","blocks":[3]},' +
     '{"kind":"change","title":"Zwei","message":"Zwei","blocks":[1,2]},' +
     '{"kind":"files","title":"Bild","message":"Bild","blocks":[4]}]}';
+
+/// <summary>GitSplitAnswer als neuer Vorschlag, weil sich die Dateien geändert haben.</summary>
+function StaleAnswer: string;
+begin
+  Result := GitSplitAnswer.Replace('"stamp":"s1"', '"stamp":"s2"').Replace('"vcs":true', '"vcs":true,"stale":true');
+end;
 
 { TFakeCommitSplit }
 
@@ -333,7 +350,7 @@ begin
   FServer := True;
   FSession.Load;
   Reply('');
-  Assert.AreEqual('Der Server hat keine Aufteilung geliefert.', FFrame.EmptyNote.Caption);
+  Assert.StartsWith('Der Server hat keine Aufteilung geliefert.', FFrame.EmptyNote.Caption);
   FProject := '';
   FSession.Load;
   Assert.AreEqual('Das aktive Projekt liegt in keiner Arbeitskopie von Git oder SVN.', FFrame.EmptyNote.Caption);
@@ -348,6 +365,7 @@ begin
   FFrame.TargetMenu.Items[1].Click;
   Assert.AreEqual(2, FAskCount);
   Assert.Contains(FAsked, '"stamp":"s1"');
+  Assert.DoesNotContain(FAsked, '"check"', 'Umsortieren liest die Dateien nicht neu');
   Assert.AreEqual(2, Integer(Length(FFrame.View.Data.Groups[2].Blocks)));
   Assert.IsFalse(FFrame.ApplyButton.Enabled, 'der Server rechnet noch');
   Assert.IsTrue(FFrame.MoveButton.Enabled);
@@ -438,6 +456,7 @@ begin
   Assert.StartsWith('1  Index', FFrame.Tree.Items[0].Text);
   Assert.IsFalse(FFrame.UndoButton.Enabled);
   Assert.AreEqual(2, FAskCount, 'die Stände werden geprüft');
+  Assert.Contains(FAsked, '"check":true');
   Assert.AreEqual('changed|changed|', FCalls);
 end;
 
@@ -562,11 +581,59 @@ begin
   LoadGit;
   FSession.Refresh;
   Assert.Contains(FAsked, '"groups"');
+  Assert.Contains(FAsked, '"check":true');
   Assert.AreEqual('4 Commits anlegen', FFrame.ApplyButton.Caption);
   FProject := '/k/Lager.dproj';
   FSession.Refresh;
   Assert.DoesNotContain(FAsked, '"groups"');
   Assert.AreEqual('Änderungen werden gelesen und gruppiert …', FFrame.EmptyNote.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.RefreshReplacesUntouchedSplit;
+begin
+  LoadGit;
+  FSession.Refresh;
+  Reply(StaleAnswer);
+  Assert.AreEqual('s2', FFrame.View.Data.Stamp);
+  Assert.AreEqual('Die Dateien haben sich geändert; der Vorschlag ist neu.', FFrame.NoteLabel.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.RefreshKeepsEditedSplit;
+begin
+  LoadGit;
+  Select(cOne);
+  FFrame.Memo.Text := 'Anders';
+  FSession.Refresh;
+  Reply(StaleAnswer);
+  Assert.AreEqual('s1', FFrame.View.Data.Stamp);
+  Assert.AreEqual('Anders', FFrame.View.Data.Groups[1].Title);
+  Assert.StartsWith('Die Dateien haben sich geändert. Diese Aufteilung bleibt stehen', FFrame.NoteLabel.Caption);
+  Assert.IsTrue(FFrame.ApplyButton.Enabled);
+  FFrame.ProposeButton.Click;
+  Reply(StaleAnswer);
+  Assert.AreEqual('s2', FFrame.View.Data.Stamp);
+  FSession.Refresh;
+  Reply(GitSplitAnswer.Replace('"vcs":true', '"vcs":true,"stale":true'));
+  Assert.AreEqual('s1', FFrame.View.Data.Stamp, 'der neue Vorschlag ist unberührt');
+end;
+
+procedure TAtlasCommitSplitSessionTests.CheckWaitsForRunningAnswer;
+begin
+  LoadGit;
+  Select(cOne);
+  FFrame.TreeMenu.Items[6].Click;
+  FSession.Refresh;
+  Assert.DoesNotContain(FAsked, '"check"');
+  Reply(cRecalculated);
+  Assert.AreEqual(3, FAskCount);
+  Assert.Contains(FAsked, '"check":true');
+  Reply(StaleAnswer);
+  Assert.AreEqual('s1', FFrame.View.Data.Stamp);
+  Assert.AreEqual(4, FAskCount, 'Nachrichten und Abhängigkeiten fehlen noch');
+  Assert.DoesNotContain(FAsked, '"check"');
+  Reply(cRecalculated);
+  Assert.IsTrue(FFrame.ApplyButton.Enabled);
+  Assert.StartsWith('Die Dateien haben sich geändert.', FFrame.NoteLabel.Caption);
 end;
 
 procedure TAtlasCommitSplitSessionTests.AnswerOfEarlierLoadExpires;

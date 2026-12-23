@@ -139,9 +139,10 @@ type
     class function CallerAt(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       out AItem: THierarchyItem): Boolean; static;
     /// <summary>Routine mit Rumpf, in der APosition steht, samt ihrem Kopf (procedure TFoo.Bar → Bar in TFoo), für
-    /// geänderte Zeilen (#1353). False außerhalb von Routinen.</summary>
+    /// geänderte Zeilen (#1353): die innerste, mit AOutermost statt einer lokalen Routine die, in der sie liegt.
+    /// False außerhalb von Routinen.</summary>
     class function RoutineAt(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
-      out AItem: THierarchyItem): Boolean; static;
+      out AItem: THierarchyItem; AOutermost: Boolean = False): Boolean; static;
     /// <summary>Element zur Routine ARoutine (RoutineDecl mit Rumpf), ohne sie von der Wurzel aus zu suchen: Wer alle
     /// Rümpfe einer großen Unit durchgeht, sucht sonst je Rumpf über alle Routinen.</summary>
     class function RoutineOf(ATree: TSyntaxTree; const AFileName: string; ARoutine: TSyntaxNode): THierarchyItem;
@@ -828,12 +829,24 @@ begin
 end;
 
 class function THierarchies.RoutineAt(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
-  out AItem: THierarchyItem): Boolean;
+  out AItem: THierarchyItem; AOutermost: Boolean): Boolean;
 var
-  mRoutine: TSyntaxNode;
+  mRoutine, mParent: TSyntaxNode;
 begin
   mRoutine := EnclosingRoutine(ATree.Root, APosition);
   Result := mRoutine <> nil;
+  if Result and AOutermost then
+  begin
+    mParent := mRoutine.Parent;
+    while mParent <> nil do
+    begin
+      if IsRoutineWithBody(mParent) then
+      begin
+        mRoutine := mParent;
+      end;
+      mParent := mParent.Parent;
+    end;
+  end;
   if Result then
   begin
     AItem := RoutineItem(ATree, mRoutine, AFileName);

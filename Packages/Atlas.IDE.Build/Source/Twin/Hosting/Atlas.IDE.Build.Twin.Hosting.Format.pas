@@ -250,7 +250,7 @@ begin
   begin
     Exit(T(TId.StateNotBuilt));
   end;
-  if AState.Phase = TAtlasTwinPhase.Copying then
+  if AState.Phase in [TAtlasTwinPhase.Copying, TAtlasTwinPhase.CopyInUse] then
   begin
     Exit('');
   end;
@@ -308,6 +308,7 @@ begin
   end;
   case AState.Phase of
     TAtlasTwinPhase.Copying: Result := T(TId.StepCopying);
+    TAtlasTwinPhase.CopyInUse: Result := T(TId.StepCopyInUse);
     TAtlasTwinPhase.Waiting: Result := F(TId.StepWaiting, [AState.Target, AState.Targets, mTarget]);
     TAtlasTwinPhase.Target: Result := F(TId.StepTarget, [AState.Target, AState.Targets, mTarget]);
     TAtlasTwinPhase.Project:

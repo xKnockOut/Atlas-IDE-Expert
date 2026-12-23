@@ -335,7 +335,7 @@ begin
   Assert.AreEqual('def000', mResult.Base.Commit);
   Assert.IsTrue(MatchStr('rev-parse --verify --quiet --end-of-options v2.5.0^{commit}', FCalls));
   Assert.IsTrue(MatchStr('merge-base HEAD def456', FCalls));
-  Assert.IsTrue(MatchStr('diff --name-status def000', FCalls));
+  Assert.IsTrue(MatchStr('diff --name-status --no-renames def000', FCalls));
   // Die Änderung liegt in Atlas.IDE.A, gewählt ist nur Atlas.IDE.B.
   Assert.AreEqual(0, Integer(Length(FChecked)));
   Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);

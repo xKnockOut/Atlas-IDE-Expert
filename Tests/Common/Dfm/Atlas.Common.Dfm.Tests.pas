@@ -16,6 +16,10 @@ type
     /// <summary>#1235: Langen String schreibt Delphi ab der Zeile nach "=" ('Bla'#123 + …); kein Fehler.</summary>
     [Test]
     procedure ReadsValueOnNextLine;
+    /// <summary>Unicode-Bezeichner als Komponenten-, Klassen- und Eigenschaftsname; ein Zeichencode endet vor dem
+    /// Umlaut.</summary>
+    [Test]
+    procedure ReadsUnicodeNames;
     [Test]
     procedure MarksEvents;
     [Test]
@@ -219,6 +223,29 @@ begin
     Assert.AreEqual(2, mDocument.Root.Properties[0].ValueRange.StartPos.Line, 'Wert beginnt in der nächsten Zeile');
     Assert.AreEqual('''Bla''#123''Bla''', mDocument.Root.Properties[1].Value);
     Assert.AreEqual('Left', mDocument.Root.Properties[2].Name);
+  finally
+    mDocument.Free;
+  end;
+end;
+
+procedure TDfmTests.ReadsUnicodeNames;
+var
+  mDocument: TDfmDocument;
+  mButton: TDfmObject;
+begin
+  mDocument := TDfmParser.Parse('object Form1: TForm1'#13#10 +
+    '  object btnL' + #$00F6 + 'schen: TKn' + #$00F6 + 'pfchen'#13#10 +
+    '    ' + #$00DC + 'berschrift = ''A''#13'#13#10 +
+    '    OnClick = L' + #$00F6 + 'schenClick'#13#10 +
+    '  end'#13#10 +
+    'end'#13#10);
+  try
+    Assert.AreEqual(0, Integer(Length(mDocument.Errors)));
+    mButton := mDocument.Root.Children[0];
+    Assert.AreEqual('btnL' + #$00F6 + 'schen', mButton.Name);
+    Assert.AreEqual('TKn' + #$00F6 + 'pfchen', mButton.TypeName);
+    Assert.AreEqual(#$00DC + 'berschrift', mButton.Properties[0].Name);
+    Assert.AreEqual('L' + #$00F6 + 'schenClick', mButton.Properties[1].Value);
   finally
     mDocument.Free;
   end;

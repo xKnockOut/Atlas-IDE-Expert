@@ -50,6 +50,10 @@ type
     Messages: TArray<string>;
     /// <summary>Der erste Commit ist der Index, wie er ist (nur Git); er hat keine Blöcke in Files.</summary>
     StagedFirst: Boolean;
+    /// <summary>Kennung des ausgewählten Teils, aus dem die Verteilung entstand (IAtlasVcsStaging.StagedStamp). Ist
+    /// inzwischen etwas anderes ausgewählt, legt Apply nichts an; '' prüft nur, ob überhaupt etwas ausgewählt ist.
+    /// </summary>
+    StagedStamp: string;
     /// <summary>Geänderte Dateien gegenüber dem Index bzw. BASE.</summary>
     Files: TArray<TAtlasVcsSplitFile>;
   end;
@@ -62,18 +66,20 @@ type
   /// NotLatest: Seit dem Aufteilen gibt es einen neueren Commit. Published: Ein Commit ist schon übertragen.
   /// IndexChanged: Seit dem Aufteilen wurde etwas ausgewählt (git add). Nothing: Es gibt nichts zurückzunehmen.
   /// Interrupted: Ein Aufteilen oder Zurücknehmen brach mittendrin ab (IDE beendet, Datei gesperrt); Undo stellt den
-  /// Stand davor her.</summary>
+  /// Stand davor her. HeadMoved: Während des Anlegens kam ein fremder Commit dazu, oder der Branch wechselte; Commits
+  /// und Index bleiben, wie sie sind, weil das Zurücknehmen fremde Arbeit verwürfe.</summary>
   TAtlasVcsSplitProblem = (None, Changed, Busy, NoCommit, Rejected, HookChanged, NotRestored, NotLatest, Published,
-    IndexChanged, Nothing, Interrupted);
+    IndexChanged, Nothing, Interrupted, HeadMoved);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ergebnis von Apply und Undo.</summary>
   TAtlasVcsSplitResult = record
-    /// <summary>Je Commit des Plans der Hash bzw. unter SVN der Name der Änderungsliste, dort '', wenn keine Datei
-    /// hineinkam. Leer mit Problem und nach Undo.</summary>
+    /// <summary>Je Commit des Plans der Hash bzw. unter SVN der Name der Änderungsliste; '', wenn keine Datei
+    /// hineinkam oder für den Commit nichts übrig blieb, weil ein früherer die Änderung schon enthält (Datei durch
+    /// einen gleichnamigen Ordner ersetzt). Leer mit Problem und nach Undo.</summary>
     Commits: TArray<string>;
-    /// <summary>Grund, wenn nichts angelegt bzw. zurückgenommen wurde; außer bei NotRestored und mit ChangedFiles ist
-    /// dann alles wie vorher.</summary>
+    /// <summary>Grund, wenn nichts angelegt bzw. zurückgenommen wurde; außer bei NotRestored, HeadMoved und mit
+    /// ChangedFiles ist dann alles wie vorher.</summary>
     Problem: TAtlasVcsSplitProblem;
     /// <summary>Index des Commits, an dem es scheiterte; -1 ohne.</summary>
     FailedCommit: Integer;
@@ -82,12 +88,20 @@ type
     /// <summary>SVN: Dateien, die außen vor blieben: nicht versioniert oder schon in einer eigenen Änderungsliste.
     /// Vollständige Pfade.</summary>
     Skipped: TArray<string>;
+    /// <summary>SVN: Dateien, die in keine Liste kamen, weil sich eine Liste mit ihnen nicht übertragen ließe: Ein
+    /// Ordner darüber ist selbst neu, verschoben oder gelöscht, oder die Datei fehlt ohne svn delete. Vollständige
+    /// Pfade.</summary>
+    NeedFolder: TArray<string>;
     /// <summary>Git: Dateien, die jetzt anders sind als vor dem Aufteilen, weil ein Hook oder der Benutzer sie geändert
     /// hat; ihr Stand davor liegt in Backup. Vollständige Pfade.</summary>
     ChangedFiles: TArray<string>;
     /// <summary>Git: Referenz mit dem Arbeitsverzeichnis samt neuer Dateien vor dem Aufteilen; Eltern sind HEAD und der
-    /// Index von vorher. Nur gesetzt, wenn sie gebraucht wird: bei NotRestored und mit ChangedFiles.</summary>
+    /// Index von vorher. Nur gesetzt, wenn sie gebraucht wird: bei NotRestored, HeadMoved und mit ChangedFiles.
+    /// </summary>
     Backup: string;
+    /// <summary>Git: Dateien und Ordner, die git nicht lesen konnte und die deshalb in Backup fehlen, etwa ein Ordner
+    /// mit eigenem Repository ohne Commit. Nur mit Backup gesetzt. Vollständige Pfade.</summary>
+    NotInBackup: TArray<string>;
   end;
 
   /// <summary>Verteilen und zurücknehmen. Git und SVN bieten diese Schnittstelle zusätzlich zu IAtlasVersionControl

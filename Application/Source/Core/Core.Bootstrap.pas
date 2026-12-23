@@ -62,6 +62,9 @@ type
     /// <summary>Setzt die Sprache nach TextLanguage mit der globalen settings.json; eine unlesbare Datei zählt
     /// als leer. Der LSP-Server wählt nach initialize mit der Sprache des Clients neu.</summary>
     class procedure UseTextLanguage(const ALocale: string); static;
+    /// <summary>Eigener Pfad von git (vcs.git.path) aus der globalen settings.json AFileName, der einzigen Datei, in
+    /// der er gilt; '' ohne Angabe und bei einer unlesbaren Datei.</summary>
+    class function GlobalGitPath(const AFileName: string): string; static;
   end;
 
 implementation
@@ -278,12 +281,11 @@ begin
   Result := TAtlasLocale.Resolve(ALocale, TConfigurationParser.Parse(AGlobalText, mIssues).Language);
 end;
 
-class procedure TCoreBootstrap.UseTextLanguage(const ALocale: string);
-var
-  mGlobal: string;
+/// <summary>Text der globalen settings.json AFileName; '' ohne sie und bei einer unlesbaren Datei.</summary>
+function GlobalTextOrEmpty(const AFileName: string): string;
 begin
   try
-    mGlobal := LoadGlobalSettings(nil);
+    Result := TCoreBootstrap.LoadGlobalSettings(AFileName, nil);
   except
     on E: Exception do
     begin
@@ -291,10 +293,21 @@ begin
       begin
         raise;
       end;
-      mGlobal := '';
+      Result := '';
     end;
   end;
-  TAtlasLocale.Use(TextLanguage(ALocale, mGlobal));
+end;
+
+class procedure TCoreBootstrap.UseTextLanguage(const ALocale: string);
+begin
+  TAtlasLocale.Use(TextLanguage(ALocale, GlobalTextOrEmpty(GlobalSettingsFile)));
+end;
+
+class function TCoreBootstrap.GlobalGitPath(const AFileName: string): string;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Result := TConfigurationParser.Parse(GlobalTextOrEmpty(AFileName), mIssues).VcsGitPath;
 end;
 
 end.

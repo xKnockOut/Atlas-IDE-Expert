@@ -70,7 +70,7 @@ var
 begin
   mCommands := TLspCommands.Create;
   try
-    TShellCommitCommands.Attach(mCommands, nil);
+    TShellCommitCommands.Attach(mCommands, nil, nil);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspCommitMessage.cCommand));
   finally
     mCommands.Free;

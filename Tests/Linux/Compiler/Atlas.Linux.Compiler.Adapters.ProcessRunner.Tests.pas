@@ -9,7 +9,8 @@ interface
 
 {$IFDEF LINUX}
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Common.Compiler.Contract;
 
 type
   [TestFixture]
@@ -17,6 +18,9 @@ type
   private
     /// <summary>Führt AScript mit /bin/sh -c aus; die Zeilen mit '|' verbunden.</summary>
     function Shell(const AScript, AWorkingDir: string; out ALines: string): Integer;
+    /// <summary>Führt AScript mit /bin/sh -c und WholeTree aus und gibt jede Zeile an AOnLine. Der Lauf muss enden,
+    /// lange bevor ein zurückgelassener Enkelprozess (sleep 20) es tut.</summary>
+    function ShellTree(const AScript: string; const AOnLine: TCompilerLineEvent): Integer;
   public
     /// <summary>stderr steht in derselben Folge wie stdout; der Exit-Code des Skripts kommt zurück.</summary>
     [Test]
@@ -47,6 +51,27 @@ type
     /// <summary>WholeTree: Stürzt der Prozess selbst ab, endet auch, was er gestartet hat.</summary>
     [Test]
     procedure CrashStopsWholeTree;
+    /// <summary>WholeTree: Der Lauf endet mit dem Prozess, auch wenn ein Enkel die Ausgabe offen hält; Zeilen und
+    /// Exit-Code sind die des Prozesses, und der Enkel endet.</summary>
+    [Test]
+    procedure WholeTreeEndsWithProcess;
+    /// <summary>WholeTree: Ein Enkel in eigener Sitzung (setsid) gehört nicht mehr zur Prozessgruppe und hält den Lauf
+    /// trotzdem nicht auf.</summary>
+    [Test]
+    procedure DetachedGrandchildDoesNotDelay;
+    /// <summary>WholeTree: Ein Enkel, der ununterbrochen schreibt, hält den Lauf nicht auf.</summary>
+    [Test]
+    procedure WritingGrandchildDoesNotDelay;
+    /// <summary>WholeTree: Was der Prozess vor seinem Ende geschrieben hat, kommt vollständig an, auch wenn es beim
+    /// Ende noch ungelesen in der Pipe steht.</summary>
+    [Test]
+    procedure WholeTreeKeepsAllOutput;
+    /// <summary>WholeTree: Schließt der Prozess seine Ausgabe vorzeitig, gilt trotzdem erst sein Ende.</summary>
+    [Test]
+    procedure ClosedOutputWaitsForExitCode;
+    /// <summary>Ohne WholeTree liest der Lauf wie bisher bis zum Ende der Ausgabe, auch die eines Enkels.</summary>
+    [Test]
+    procedure WithoutTreeReadsToEnd;
     /// <summary>LowPriority gilt auch für alles, was der Prozess startet.</summary>
     [Test]
     procedure LowPriorityIsInherited;
@@ -65,7 +90,6 @@ uses
   System.Classes,
   System.IOUtils,
   System.Diagnostics,
-  Atlas.Common.Compiler.Contract,
   Atlas.Linux.Documents.PathCanonicalizer,
   Atlas.Linux.Compiler.Adapters.ProcessRunner;
 
@@ -89,6 +113,24 @@ begin
       mLines := mLines + ALine + '|';
     end);
   ALines := mLines;
+end;
+
+function TLinuxProcessRunnerTests.ShellTree(const AScript: string; const AOnLine: TCompilerLineEvent): Integer;
+const
+  cLimitMs = 10000;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mWatch: TStopwatch;
+begin
+  mRunner := TProcessRunner.Create;
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := '/bin/sh';
+  mRequest.Arguments := ['-c', AScript];
+  mRequest.WholeTree := True;
+  mWatch := TStopwatch.StartNew;
+  Result := mRunner.Run(mRequest, AOnLine);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, 'Dauer in ms: ' + IntToStr(mWatch.ElapsedMilliseconds));
 end;
 
 procedure TLinuxProcessRunnerTests.MergesStdErrAndReturnsExitCode;
@@ -300,6 +342,93 @@ begin
     Sleep(10);
   end;
   Assert.IsFalse(IsRunning(mPid), 'Enkel ' + mPid + ' läuft weiter');
+end;
+
+procedure TLinuxProcessRunnerTests.WholeTreeEndsWithProcess;
+var
+  mLines: string;
+  mPid: string;
+  mWatch: TStopwatch;
+begin
+  mLines := '';
+  Assert.AreEqual(3, ShellTree('sleep 20 & echo $!; printf "fertig"; exit 3',
+    procedure(const ALine: string)
+    begin
+      mLines := mLines + ALine + '|';
+    end));
+  mPid := mLines.Substring(0, mLines.IndexOf('|'));
+  Assert.AreEqual(mPid + '|fertig|', mLines);
+  mWatch := TStopwatch.StartNew;
+  while IsRunning(mPid) and (mWatch.ElapsedMilliseconds < 5000) do
+  begin
+    Sleep(10);
+  end;
+  Assert.IsFalse(IsRunning(mPid), 'Enkel ' + mPid + ' läuft weiter');
+end;
+
+procedure TLinuxProcessRunnerTests.DetachedGrandchildDoesNotDelay;
+var
+  mLines: string;
+begin
+  mLines := '';
+  // Erst nach der Zeile des Enkels steht fest, dass er seine eigene Sitzung hat.
+  Assert.AreEqual(4, ShellTree('setsid sh -c "echo los; exec sleep 20" & sleep 0.5; echo fertig; exit 4',
+    procedure(const ALine: string)
+    begin
+      mLines := mLines + ALine + '|';
+    end));
+  Assert.AreEqual('los|fertig|', mLines);
+end;
+
+procedure TLinuxProcessRunnerTests.WritingGrandchildDoesNotDelay;
+var
+  mDone: Boolean;
+begin
+  mDone := False;
+  Assert.AreEqual(0, ShellTree('timeout 20 yes & sleep 0.2; echo fertig; exit 0',
+    procedure(const ALine: string)
+    begin
+      mDone := mDone or (ALine = 'fertig');
+    end));
+  Assert.IsTrue(mDone, 'Die Zeile des Prozesses fehlt');
+end;
+
+procedure TLinuxProcessRunnerTests.WholeTreeKeepsAllOutput;
+const
+  cLines = 100000;
+  // Ab hier passt der Rest in die Pipe (64 KB): Der Prozess endet, während der Leser noch wartet.
+  cPauseAt = 95000;
+var
+  mCount: Integer;
+  mLast: string;
+begin
+  mCount := 0;
+  mLast := '';
+  Assert.AreEqual(5, ShellTree('sleep 20 & seq 1 ' + IntToStr(cLines) + '; exit 5',
+    procedure(const ALine: string)
+    begin
+      Inc(mCount);
+      mLast := ALine;
+      if mCount = cPauseAt then
+      begin
+        Sleep(500);
+      end;
+    end));
+  Assert.AreEqual(cLines, mCount);
+  Assert.AreEqual(IntToStr(cLines), mLast);
+end;
+
+procedure TLinuxProcessRunnerTests.ClosedOutputWaitsForExitCode;
+begin
+  Assert.AreEqual(6, ShellTree('exec >&- 2>&-; sleep 0.3; exit 6', nil));
+end;
+
+procedure TLinuxProcessRunnerTests.WithoutTreeReadsToEnd;
+var
+  mLines: string;
+begin
+  Assert.AreEqual(2, Shell('(sleep 0.5; echo spaet) & echo fertig; exit 2', '', mLines));
+  Assert.AreEqual('fertig|spaet|', mLines);
 end;
 
 procedure TLinuxProcessRunnerTests.RunAfterCancelStartsNothing;

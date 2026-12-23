@@ -132,9 +132,15 @@ end;
 { TAtlasMergeRisksPlanTests }
 
 procedure TAtlasMergeRisksPlanTests.ServerIsAskedForJson;
+var
+  mRequest: TAtlasMergeRiskRequest;
 begin
-  Assert.AreEqual('--check|C:\Repo\Kasse.groupproj|--merge-risks|origin/main|--format|json|--locale|de',
-    string.Join('|', TAtlasMergeRisksPlan.Arguments(Request)));
+  // Der volle Ref, damit ein Tag „origin/main“ oder „main“ nicht vorgeht.
+  mRequest := Request;
+  Assert.AreEqual('--check|C:\Repo\Kasse.groupproj|--merge-risks|refs/remotes/origin/main|--format|json|--locale|de',
+    string.Join('|', TAtlasMergeRisksPlan.Arguments(mRequest)));
+  mRequest.Target.Remote := '';
+  Assert.AreEqual('refs/heads/main', TAtlasMergeRisksPlan.Arguments(mRequest)[3]);
 end;
 
 procedure TAtlasMergeRisksPlanTests.OtherBranchIsNamed;
@@ -143,7 +149,7 @@ var
 begin
   mRequest := Request;
   mRequest.Target.CheckedOut := False;
-  Assert.EndsWith('|--branch|feature/x', string.Join('|', TAtlasMergeRisksPlan.Arguments(mRequest)));
+  Assert.EndsWith('|--branch|aaaa', string.Join('|', TAtlasMergeRisksPlan.Arguments(mRequest)));
 end;
 
 procedure TAtlasMergeRisksPlanTests.GroupOfSameWorkingCopyIsChecked;

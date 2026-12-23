@@ -6,7 +6,9 @@
 ///
 /// - Schlüssel: Art, Name mit Typ (samt Zahl der Typparameter) und Parametertypen. Der Ort (interface, implementation,
 ///   Sichtbarkeit) steht daneben: Wer eine Methode nur öffentlich macht, ändert sie, er ersetzt sie nicht.
-/// - Zu einem Teil gehören die Kommentare direkt darüber, seine Attribute und der Kommentar am Zeilenende.
+/// - Zu einem Teil gehören die Kommentare direkt darüber, seine Attribute und der Kommentar am Zeilenende. Die Marke
+///   { TFoo } über den Methoden einer Klasse gehört keiner von ihnen und zählt nicht (IsClassMark): Sonst änderte sich
+///   die erste Methode, sobald eine andere vor sie rückt.
 /// - Was zu keinem Teil gehört (Name der Unit, lose Kommentare, Direktiven), steht im Kopf des umgebenden Typs bzw. im
 ///   Teil Rest. So geht dem Vergleich keine Änderung verloren. Schlüsselwörter wie const, private oder end zählen dort
 ///   nicht: Sie kommen und gehen mit den Teilen.</remarks>
@@ -15,6 +17,7 @@ unit Atlas.Common.History.StructuredParts;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
 type
@@ -82,6 +85,12 @@ type
     class function Normalize(const AText: string): string; static;
     /// <summary>Typen der Parameter aus dem Text zwischen den Klammern; ohne Typ der Modifizierer (var).</summary>
     class function ParamTypes(const AParameters: string): TArray<string>; static;
+    /// <summary>Ist der Kommentar AComment nur die Marke der Klasse AClass (TFoo, TFoo.TInner) über ihren Methoden, wie
+    /// sie die IDE anlegt: { TFoo }, { TFoo&lt;T&gt; }? Die Marke der äußeren Klasse zählt auch für innere.</summary>
+    class function IsClassMark(const AComment, AClass: string): Boolean; static;
+    /// <summary>Zählt AToken im Vergleich, wenn es zu keinem Teil gehört? Satzzeichen und Wörter, die mit den Teilen
+    /// kommen und gehen (const, uses, end), zählen nicht.</summary>
+    class function CountsLoose(const AToken: TPascalToken): Boolean; static;
   end;
 
 implementation
@@ -90,15 +99,15 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclarationParts,
+  Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.TokenCursor;
 
 const
   /// <summary>Token ohne Teil.</summary>
   cFree = -1;
-  /// <summary>Token einer Sichtbarkeit: gehört zu keinem Teil und zählt nicht.</summary>
+  /// <summary>Token einer Sichtbarkeit oder Klassenmarke: gehört zu keinem Teil und zählt nicht.</summary>
   cIgnored = -2;
   cLine = #10;
   /// <summary>Schlüssel und Anzeigename einer Vorwärtsdeklaration (TFoo = class;).</summary>
@@ -167,8 +176,9 @@ type
     function NodeText(ANode: TSyntaxNode): string;
     /// <summary>Endet vor dem Token AToken auf derselben Zeile ein anderes?</summary>
     function FollowsOnLine(AToken: Integer): Boolean;
-    /// <summary>Erstes Token eines Teils, der bei AToken beginnt: samt class und Kommentaren darüber.</summary>
-    function Leading(AToken: Integer): Integer;
+    /// <summary>Erstes Token eines Teils, der bei AToken beginnt: samt class und Kommentaren darüber. Bei einem
+    /// Methodenrumpf nennt AClass seine Klasse; ihre Marke darüber gehört nicht dazu und zählt nicht.</summary>
+    function Leading(AToken: Integer; const AClass: string = ''): Integer;
     /// <summary>Letztes Token eines Teils, der bei AToken endet: samt Kommentar am Zeilenende.</summary>
     function Trailing(AToken: Integer): Integer;
     function ReadTypeParams(var AToken: Integer; out AKey: string): string;
@@ -193,6 +203,8 @@ type
     /// <summary>Merkt den Teil AIndex unter seinem Namen ohne Parameter; ein zweiter macht den Namen
     /// mehrdeutig.</summary>
     procedure NoteName(const AByName: string; AIndex: Integer);
+    /// <summary>Token, das im Kopf AHeader vor dem Namen steht (procedure, function, operator …).</summary>
+    function RoutineWord(AHeader: TSyntaxNode): Integer;
     procedure AddRoutine(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
     /// <summary>Teil zur Routine mit dem Schlüssel AKey bzw. ohne Parameterliste mit dem Namen AByName; cFree, wenn sie
     /// neu ist.</summary>
@@ -200,8 +212,6 @@ type
     /// <summary>Text eines Rumpfs ohne den Typ vor dem Namen.</summary>
     function BodyText(AFirst, ALast: Integer; const AName: TPartName): string;
     procedure AddSection(ANode: TSyntaxNode);
-    /// <summary>Zählt das lose Token AToken im Vergleich?</summary>
-    function IsSignificant(AToken: Integer): Boolean;
     procedure AddLoose;
   public
     /// <summary>Zerlegung von ATree, gelesen aus AText.</summary>
@@ -316,7 +326,7 @@ begin
   Result := (AToken > 0) and (FTokens[AToken - 1].EndPos.Line = FTokens[AToken].StartPos.Line);
 end;
 
-function TPartScanner.Leading(AToken: Integer): Integer;
+function TPartScanner.Leading(AToken: Integer; const AClass: string): Integer;
 begin
   Result := AToken;
   if (Result > 0) and FTokens[Result - 1].IsKeyword(cClass) and (FPartOf[Result - 1] = cFree) then
@@ -324,9 +334,15 @@ begin
     Dec(Result);
   end;
   while (Result > 0) and (FTokens[Result - 1].Kind = TPascalTokenKind.Comment) and (FPartOf[Result - 1] = cFree) and
-    (FTokens[Result].StartPos.Line - FTokens[Result - 1].EndPos.Line <= 2) and not FollowsOnLine(Result - 1) do
+    (FTokens[Result].StartPos.Line - FTokens[Result - 1].EndPos.Line <= 2) and not FollowsOnLine(Result - 1) and
+    not TStructuredParts.IsClassMark(FTokens[Result - 1].Text, AClass) do
   begin
     Dec(Result);
+  end;
+  if (Result > 0) and (FTokens[Result - 1].Kind = TPascalTokenKind.Comment) and
+    TStructuredParts.IsClassMark(FTokens[Result - 1].Text, AClass) then
+  begin
+    FPartOf[Result - 1] := cIgnored;
   end;
 end;
 
@@ -726,6 +742,15 @@ begin
   end;
 end;
 
+function TPartScanner.RoutineWord(AHeader: TSyntaxNode): Integer;
+begin
+  Result := FirstToken(AHeader);
+  while (Result < LastToken(AHeader)) and not MatchText(FTokens[Result].Text, cRoutineWords) do
+  begin
+    Inc(Result);
+  end;
+end;
+
 procedure TPartScanner.AddRoutine(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
 var
   mHeader: TSyntaxNode;
@@ -733,7 +758,7 @@ var
   mScope: TPartScope;
   mPart: TStructuredPart;
   mToken, mIndex, mFirst, mLast: Integer;
-  mShown, mByName, mTypes: string;
+  mShown, mByName, mTypes, mClass: string;
   mBody: Boolean;
 begin
   mHeader := ANode;
@@ -746,11 +771,7 @@ begin
     Exit;
   end;
   mBody := (ANode.FindChild(TSyntaxKind.Block) <> nil) or (ANode.FindChild(TSyntaxKind.AsmBlock) <> nil);
-  mToken := FirstToken(mHeader);
-  while (mToken < LastToken(mHeader)) and not MatchText(FTokens[mToken].Text, cRoutineWords) do
-  begin
-    Inc(mToken);
-  end;
+  mToken := RoutineWord(mHeader);
   mName := ReadName(NextCode(FTokens, mToken + 1, High(FTokens)));
   mScope := AScope;
   if (AScope.Owner = '') and (mName.Owner <> '') then
@@ -775,15 +796,17 @@ begin
     mIndex := NewPart(TStructuredPartKind.Routine, mScope, mShown, mTypes);
     NoteName(mByName, mIndex);
   end;
-  mFirst := Leading(AStart);
-  mLast := Trailing(LastToken(ANode));
   mPart := FParts[mIndex];
   mPart.ShortName := mName.LastKey;
+  mClass := '';
   if mBody then
   begin
+    mClass := mName.Owner;
     mPart.Content := NodeText(ANode);
   end;
   FParts[mIndex] := mPart;
+  mFirst := Leading(AStart, mClass);
+  mLast := Trailing(LastToken(ANode));
   Claim(mIndex, mFirst, mLast, mBody, BodyText(mFirst, mLast, mName));
 end;
 
@@ -796,19 +819,6 @@ begin
   mWord := FTokens[mFirst].Text.ToLower;
   ClaimSource(NewPart(TStructuredPartKind.Section, Default(TPartScope), mWord, mWord), Leading(mFirst),
     LastToken(ANode));
-end;
-
-function TPartScanner.IsSignificant(AToken: Integer): Boolean;
-begin
-  case FTokens[AToken].Kind of
-    TPascalTokenKind.Identifier, TPascalTokenKind.Number, TPascalTokenKind.StringLiteral,
-    TPascalTokenKind.CharLiteral, TPascalTokenKind.Comment, TPascalTokenKind.Directive:
-      Result := True;
-    TPascalTokenKind.Keyword:
-      Result := not MatchText(FTokens[AToken].Text, cSilentWords);
-  else
-    Result := False;
-  end;
 end;
 
 procedure TPartScanner.AddLoose;
@@ -834,11 +844,11 @@ begin
   for mIndex := 0 to High(FTokens) do
   begin
     if (FPartOf[mIndex] <> cFree)
-      or (FTokens[mIndex].Kind = TPascalTokenKind.Keyword) and not IsSignificant(mIndex) then
+      or (FTokens[mIndex].Kind = TPascalTokenKind.Keyword) and not TStructuredParts.CountsLoose(FTokens[mIndex]) then
     begin
       Close;
     end
-    else if IsSignificant(mIndex) then
+    else if TStructuredParts.CountsLoose(FTokens[mIndex]) then
     begin
       mTarget := FTypeOf[mIndex];
       if mTarget = cFree then
@@ -913,6 +923,31 @@ begin
     begin
       Result[mIndex] := mParameters[mIndex].Modifier;
     end;
+  end;
+end;
+
+class function TStructuredParts.IsClassMark(const AComment, AClass: string): Boolean;
+const
+  /// <summary>Kommentarzeichen, Leerraum und Zierstriche um den Namen.</summary>
+  cAround: array[0..11] of Char = ('{', '}', '(', ')', '*', '/', '-', '=', ' ', #9, #13, #10);
+var
+  mMark, mClass: string;
+begin
+  mMark := TRoutineSignatures.WithoutTypeParams(AComment.Trim(cAround)).ToLower;
+  mClass := TRoutineSignatures.WithoutTypeParams(AClass).ToLower;
+  Result := (mMark <> '') and ((mMark = mClass) or mClass.StartsWith(mMark + '.'));
+end;
+
+class function TStructuredParts.CountsLoose(const AToken: TPascalToken): Boolean;
+begin
+  case AToken.Kind of
+    TPascalTokenKind.Identifier, TPascalTokenKind.Number, TPascalTokenKind.StringLiteral,
+    TPascalTokenKind.CharLiteral, TPascalTokenKind.Comment, TPascalTokenKind.Directive:
+      Result := True;
+    TPascalTokenKind.Keyword:
+      Result := not MatchText(AToken.Text, cSilentWords);
+  else
+    Result := False;
   end;
 end;
 

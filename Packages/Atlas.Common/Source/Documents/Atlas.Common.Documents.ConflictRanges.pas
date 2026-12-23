@@ -17,8 +17,10 @@ type
     /// <summary>Bereich von ABlock: Anfang der ersten bis Ende der letzten Marke samt Bezeichnung.</summary>
     class function RangeOf(const ABlock: TConflictBlock): TTextRange; static;
     /// <summary>Änderungen, die ABlock nach AChoice auflösen: nur ganze Zeilen löschen
-    /// (TConflictMarkers.LinesToRemove).</summary>
-    class function EditsFor(const ABlock: TConflictBlock; AChoice: TConflictChoice): TArray<TTextEdit>; static;
+    /// (TConflictMarkers.LinesToRemove). Endet der Text mit der letzten Marke ohne Umbruch, enden sie mit ihr:
+    /// ALineCount ist die Zahl der Zeilen, eine Position dahinter lehnt der Editor ab.</summary>
+    class function EditsFor(const ABlock: TConflictBlock; AChoice: TConflictChoice;
+      ALineCount: Integer): TArray<TTextEdit>; static;
     /// <summary>Meldung zu ABlock mit beiden Bezeichnungen („Ungelöster Merge-Konflikt: "HEAD" gegen "x"“).</summary>
     class function Describe(const ABlock: TConflictBlock): string; static;
   end;
@@ -60,7 +62,8 @@ begin
   Result := TTextRange.Create(ABlock.StartLine, 0, ABlock.EndLine, TConflictMarkers.EndLength(ABlock));
 end;
 
-class function TConflictRanges.EditsFor(const ABlock: TConflictBlock; AChoice: TConflictChoice): TArray<TTextEdit>;
+class function TConflictRanges.EditsFor(const ABlock: TConflictBlock; AChoice: TConflictChoice;
+  ALineCount: Integer): TArray<TTextEdit>;
 var
   mLines: TArray<TConflictLines>;
   mIndex: Integer;
@@ -71,6 +74,10 @@ begin
   for mIndex := 0 to High(mLines) do
   begin
     Result[mIndex] := TTextEdit.Create(TTextRange.Create(mLines[mIndex].First, 0, mLines[mIndex].Next, 0), '');
+    if mLines[mIndex].Next >= ALineCount then
+    begin
+      Result[mIndex].Range.EndPos := RangeOf(ABlock).EndPos;
+    end;
   end;
 end;
 

@@ -3,8 +3,10 @@
 /// Prüfung je Stand für get_merge_risks (#3637): Die Units eines Stands (Branch, Ziel oder zusammengeführt) liegen als
 /// Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert, wie bei check_changes), und jede Unit
 /// wird gegen diese Kopie auf nicht auflösbare Namen geprüft (Regel unresolved-identifier wie bei check_code) und mit
-/// den Compiler-Regeln für Typen, Aufrufe und Signaturen über IMcpTextChecks.CheckOver gegen dieselbe Kopie. Ohne
-/// die Unit System im Index ist die Prüfung nicht aussagekräftig.</remarks>
+/// den Compiler-Regeln für Typen, Aufrufe und Signaturen über IMcpTextChecks.CheckOver gegen dieselbe Kopie. Units,
+/// die im Stand fehlen, fehlen auch in der Kopie; ein uses-Eintrag, der eine von ihnen meint, ist ein Befund
+/// (uses-unit-not-found) und ersetzt in seiner Unit die Namensprüfung, die sonst jeden Namen aus der fehlenden Unit als
+/// Folgefehler nennt. Ohne die Unit System im Index ist die Prüfung nicht aussagekräftig.</remarks>
 unit Mcp.MergeRiskCheck;
 
 interface
@@ -31,8 +33,11 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.StringLiterals,
+  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.UnresolvedNames,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -42,14 +47,18 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Meldungen der Namensprüfung.</summary>
-  TMergeRiskCheckText = (Undeclared);
+  /// <summary>Meldungen der Namensprüfung und der fehlenden Units.</summary>
+  TMergeRiskCheckText = (Undeclared, UnitGone);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TMergeRiskCheckText] of TAtlasText = (
-    (De: 'Nicht deklarierter Bezeichner: "%s"'; En: 'Undeclared identifier: "%s"'));
+    (De: 'Nicht deklarierter Bezeichner: "%s"'; En: 'Undeclared identifier: "%s"'),
+    (De: 'Unit "%s" aus uses gibt es in diesem Stand nicht (gelöscht oder umbenannt)';
+    En: 'Unit "%s" from uses does not exist in this state (deleted or renamed)'));
   cRule = 'unresolved-identifier';
+  /// <summary>Kennung der Prüfregel für unbekannte Units im uses.</summary>
+  cUnitGoneRule = 'uses-unit-not-found';
   /// <summary>Regeln wie Fehler des Compilers, die ein anderer Stand einer benutzten Unit auslösen kann (#3637);
   /// unresolved-identifier kommt aus der Namensprüfung.</summary>
   cCompilerRules: array[0..6] of string = ('unresolved-type', 'argument-count-mismatch', 'overload-resolution',
@@ -135,9 +144,38 @@ begin
   end;
 end;
 
-/// <summary>Kopie von AIndex mit den Units des Stands statt der gespeicherten; AIndex bleibt unverändert.</summary>
-function StateIndex(ACode: TMcpCodeTools; const AIndex: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>):
-  ISymbolIndex;
+/// <summary>Die Units aus AUnits, die im Stand fehlen (AMissing) bzw. vorhanden sind.</summary>
+function UnitsWith(const AUnits: TArray<TMcpMergeRiskUnit>; AMissing: Boolean): TArray<TMcpMergeRiskUnit>;
+var
+  mUnit: TMcpMergeRiskUnit;
+begin
+  Result := nil;
+  for mUnit in AUnits do
+  begin
+    if mUnit.Missing = AMissing then
+    begin
+      Result := Result + [mUnit];
+    end;
+  end;
+end;
+
+/// <summary>Dateinamen der Units AUnits in derselben Reihenfolge.</summary>
+function FileNamesOf(const AUnits: TArray<TMcpMergeRiskUnit>): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AUnits));
+  for mIndex := 0 to High(AUnits) do
+  begin
+    Result[mIndex] := AUnits[mIndex].FileName;
+  end;
+end;
+
+/// <summary>Kopie von AIndex mit den Units des Stands statt der gespeicherten und ohne die aus den Dateien AGone;
+/// AIndex bleibt unverändert.</summary>
+function StateIndex(ACode: TMcpCodeTools; const AIndex: ISymbolIndex; const AUnits: TArray<TMcpMergeRiskUnit>;
+  const AGone: TArray<string>): ISymbolIndex;
 var
   mState: TArray<TUnitIndex>;
   mIndex: Integer;
@@ -147,7 +185,7 @@ begin
   begin
     mState[mIndex] := ACode.UnitOf(AUnits[mIndex].FileName, AUnits[mIndex].Text);
   end;
-  Result := TMcpCodeTools.Overlay(AIndex, mState);
+  Result := TMcpCodeTools.Overlay(AIndex, mState, AGone);
 end;
 
 /// <summary>Befund zu einem nicht auflösbaren Namen in AUnit.</summary>
@@ -203,26 +241,95 @@ begin
   end;
 end;
 
+/// <summary>Meint der uses-Eintrag AName eine der Dateien AGone, auch ohne einen der Namespaces ANamespaces?</summary>
+function MeansGoneUnit(const AName: string; const AGone, ANamespaces: TArray<string>): Boolean;
+var
+  mFileName, mUnitName, mNamespace: string;
+begin
+  for mFileName in AGone do
+  begin
+    mUnitName := ChangeFileExt(ExtractFileName(mFileName), '');
+    if SameText(mUnitName, AName) then
+    begin
+      Exit(True);
+    end;
+    for mNamespace in ANamespaces do
+    begin
+      if SameText(mUnitName, mNamespace + '.' + AName) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Befunde zu den uses-Einträgen in AUnit, die eine der im Stand fehlenden Dateien AGone meinen und sich über
+/// ATools (Index des Stands) auch sonst nicht finden.</summary>
+function GoneFindings(ATools: TMcpCodeTools; const AGone: TArray<string>;
+  const AUnit: TMcpMergeRiskUnit): TArray<TMcpMergeRiskFinding>;
+var
+  mReference: TUsesReference;
+  mFinding: TMcpMergeRiskFinding;
+begin
+  Result := nil;
+  if AGone = nil then
+  begin
+    Exit;
+  end;
+  for mReference in TUsesLocator.UsesReferences(AUnit.Text,
+    TPascalSources.ForFile(ATools.CheckSource, AUnit.FileName).Defines) do
+  begin
+    if MeansGoneUnit(mReference.Name, AGone, ATools.Namespaces) and not ATools.KnowsUnit(mReference.Name) then
+    begin
+      mFinding := Default(TMcpMergeRiskFinding);
+      mFinding.Path := AUnit.Path;
+      mFinding.Line := mReference.Range.StartPos.Line + 1;
+      mFinding.Rule := cUnitGoneRule;
+      mFinding.Name := mReference.Name;
+      mFinding.Message := cTexts[TMergeRiskCheckText.UnitGone].Fmt([mReference.Name]);
+      Result := Result + [mFinding];
+    end;
+  end;
+end;
+
+/// <summary>Befunde zu den nicht auflösbaren Namen in AUnit über ATools (Index des Stands).</summary>
+function NameFindings(ATools: TMcpCodeTools; const AUnit: TMcpMergeRiskUnit): TArray<TMcpMergeRiskFinding>;
+var
+  mName: TUnresolvedName;
+begin
+  Result := nil;
+  for mName in ATools.UnresolvedNames(AUnit.FileName, AUnit.Text) do
+  begin
+    Result := Result + [FindingOf(AUnit, mName)];
+  end;
+end;
+
 /// <summary>Befunde aller Units des Stands AUnits über eine Kopie von AIndex.</summary>
 function StateFindings(ACode: TMcpCodeTools; const AIndex: ISymbolIndex; const AScope: TMcpRuleScope;
   const AUnits: TArray<TMcpMergeRiskUnit>): TArray<TMcpMergeRiskFinding>;
 var
+  mPresent: TArray<TMcpMergeRiskUnit>;
+  mGone: TArray<string>;
   mState: ISymbolIndex;
   mTools: TMcpCodeTools;
   mUnit: TMcpMergeRiskUnit;
-  mName: TUnresolvedName;
+  mFindings: TArray<TMcpMergeRiskFinding>;
 begin
   Result := nil;
-  mState := StateIndex(ACode, AIndex, AUnits);
-  mTools := ACode.OverIndex(mState);
+  mPresent := UnitsWith(AUnits, False);
+  mGone := FileNamesOf(UnitsWith(AUnits, True));
+  mState := StateIndex(ACode, AIndex, mPresent, mGone);
+  mTools := ACode.OverIndex(mState, mGone);
   try
-    for mUnit in AUnits do
+    for mUnit in mPresent do
     begin
-      for mName in mTools.UnresolvedNames(mUnit.FileName, mUnit.Text) do
+      mFindings := GoneFindings(mTools, mGone, mUnit);
+      if mFindings = nil then
       begin
-        Result := Result + [FindingOf(mUnit, mName)];
+        mFindings := NameFindings(mTools, mUnit);
       end;
-      Result := Result + RuleFindings(AScope, mState, AUnits, mUnit);
+      Result := Result + mFindings + RuleFindings(AScope, mState, mPresent, mUnit);
     end;
   finally
     mTools.Free;

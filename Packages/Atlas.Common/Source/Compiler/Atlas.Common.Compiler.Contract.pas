@@ -40,8 +40,10 @@ type
     /// <summary>Ausgabe in UTF-8 lesen (eigener Server) statt im ANSI-Zeichensatz des Systems (Compiler); unter Linux
     /// gilt immer UTF-8.</summary>
     Utf8Output: Boolean;
-    /// <summary>Mit dem Prozess endet alles, was er selbst gestartet hat, auch bei Cancel (Windows: Job, Linux: eigene
-    /// Prozessgruppe). Sonst beendet Cancel nur den Prozess selbst.</summary>
+    /// <summary>Der Lauf endet mit dem Prozess, und mit ihm endet alles, was er selbst gestartet hat, auch bei Cancel
+    /// (Windows: Job, Linux: eigene Prozessgruppe). Hält ein Kind die Ausgabe offen, wartet Run nicht darauf; was der
+    /// Prozess selbst geschrieben hat, kommt vollständig an. Sonst beendet Cancel nur den Prozess selbst, und Run liest
+    /// bis zum Ende der Ausgabe.</summary>
     WholeTree: Boolean;
     /// <summary>Der Prozess und alles, was er startet, rechnet nur, wenn sonst nichts zu tun ist (Windows: Priorität
     /// „niedriger als normal“, Linux: nice): Ein Bau im Hintergrund bremst die Arbeit in der IDE nicht.</summary>

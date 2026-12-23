@@ -28,6 +28,8 @@ type
     function Lines(const AUnit: TAtlasCompareUnit; const AEntries: TArray<Integer>): TArray<TAtlasCompareLine>;
     /// <inheritdoc/>
     function PlaceOf(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): Integer;
+    /// <inheritdoc/>
+    function PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string; ALine: Integer): Integer;
   end;
 
 implementation
@@ -38,7 +40,10 @@ uses
   System.JSON,
   System.NetEncoding,
   System.Generics.Collections,
+  Atlas.Text.Diff,
   Atlas.Text.Json,
+  Atlas.Text.Lines,
+  Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.VersionControl.UnitCompare.Lines,
   Atlas.IDE.VersionControl.UnitCompare.Rows;
 
@@ -266,6 +271,28 @@ begin
     if Result < 0 then
     begin
       Result := TAtlasCompareRows.PlaceOf(AUnit, mEntry);
+    end;
+  end;
+end;
+
+function TAtlasUnitComparePlan.PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string;
+  ALine: Integer): Integer;
+var
+  mHunks: TArray<TTextLineHunk>;
+  mHunk: TTextLineHunk;
+begin
+  Result := ALine;
+  if (AEditorText = '') or (ALine < 0) then
+  begin
+    Exit;
+  end;
+  mHunks := TTextDiff.Hunks(TTextLines.SplitLines(AEditorText), TTextLines.SplitLines(AUnit.NewText));
+  Result := TAtlasLineChanges.BlameLine(mHunks, ALine);
+  for mHunk in mHunks do
+  begin
+    if (Result < 0) and (ALine < mHunk.NewStart + mHunk.NewCount) then
+    begin
+      Result := mHunk.OldStart;
     end;
   end;
 end;

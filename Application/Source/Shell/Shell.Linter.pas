@@ -161,8 +161,12 @@ type
     /// <summary>Host von --check-ci und check_ci: git und Prüfläufe mit diesem Server (AIndexCache wie
     /// --index-cache, '' = Vorgabe).</summary>
     class function CheckCiHost(const AIndexCache: string): TCheckCiHost; static;
-    /// <summary>Pfad von git aus der Versionsverwaltung, sonst "git" (über PATH).</summary>
-    class function GitTool: string; static;
+    /// <summary>Pfad von git nach vcs.git.path der globalen settings.json, sonst aus der Versionsverwaltung, sonst
+    /// "git" (über PATH).</summary>
+    class function GitTool: string; overload; static;
+    /// <summary>Wie oben mit dem eigenen Pfad AConfigured ('' = suchen). Fehlt die Datei, kommt der Pfad trotzdem
+    /// zurück: Der Aufruf meldet dann git mit diesem Pfad als nicht gefunden.</summary>
+    class function GitTool(const AConfigured: string): string; overload; static;
     /// <summary>--write-instructions bzw. --check-instructions (#2615): Anweisungsdateien für KI-Assistenten, siehe
     /// Core.Linter.Instructions.</summary>
     class function Instructions(const AOptions: TCommandLineOptions): Integer; static;
@@ -442,7 +446,19 @@ end;
 
 class function TLinterShell.GitTool: string;
 begin
-  Result := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  Result := GitTool(TCoreBootstrap.GlobalGitPath(TCoreBootstrap.GlobalSettingsFile));
+end;
+
+class function TLinterShell.GitTool(const AConfigured: string): string;
+begin
+  try
+    Result := TVcsChanges.ToolFor(TAtlasVcsKind.Git, AConfigured);
+  except
+    on EVcsChanges do
+    begin
+      Result := AConfigured;
+    end;
+  end;
   if Result = '' then
   begin
     Result := 'git';

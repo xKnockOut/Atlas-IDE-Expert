@@ -425,6 +425,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.Similarity.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredTree.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredParts.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.ComparedParts.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.PartMatching.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextScan.pas"/>
@@ -504,6 +505,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DocComments.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.SqlText.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.Conflicts.pas"/>
+        <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.FormValues.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.FormCompare.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.DataFieldNames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.GuardFree.pas"/>
@@ -669,6 +671,7 @@
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Candidates.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Directives.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Neutralizer.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>

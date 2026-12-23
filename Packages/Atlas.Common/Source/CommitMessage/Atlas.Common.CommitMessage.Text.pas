@@ -14,6 +14,7 @@
 /// Je Unit die Symbole aus TCommitSymbols nach neu, geändert und entfernt; Felder, Konstanten, Variablen,
 /// Properties und Enum-Werte nur gezählt. Mehr als cMaxNames Namen eines Zustands werden nur gezählt. Eine Unit,
 /// die sich nur außerhalb jedes Symbols geändert hat (uses, initialization, Include-Datei), steht mit „geändert“ da,
+/// eine neue ohne Symbole (Projekt, Package, Include-Datei) mit „neu“,
 /// eine gelöschte mit ihren Typen und Routinen als „entfernt“, eine umbenannte mit ihrem alten Namen. Units, die nur
 /// den Ordner gewechselt haben, stehen zusammen in einer Zeile, ihre Formulare nicht;
 /// reine Kommentar- und Leerzeilenänderungen ergeben keine Zeile. Neue Einstellungen sind neue Werte von "x-key" in
@@ -78,8 +79,6 @@ const
     (De: '%d Dateien'; En: '%d files'));
   cStateTexts: array[TCommitSymbolState] of TCommitMessageText = (TCommitMessageText.Added,
     TCommitMessageText.Changed, TCommitMessageText.Removed);
-  /// <summary>Zustand einer Datei, zu der kein Symbol genannt wird: geändert, gelöscht.</summary>
-  cWholeStates: array[Boolean] of TCommitSymbolState = (TCommitSymbolState.Changed, TCommitSymbolState.Removed);
   cKeyField = '"x-key"';
   cSchemaSuffix = '.schema.json';
   cChangelogFolder = '/changelog.d/';
@@ -123,6 +122,20 @@ begin
     mItems := mItems + [cTexts[TCommitMessageText.Members].Fmt([mMembers])];
   end;
   Result := string.Join(', ', mItems);
+end;
+
+/// <summary>Zustand der Datei AUnit, zu der kein Symbol genannt wird.</summary>
+function WholeState(const AUnit: TCommitUnit): TCommitSymbolState;
+begin
+  Result := TCommitSymbolState.Changed;
+  if AUnit.Removed then
+  begin
+    Result := TCommitSymbolState.Removed;
+  end
+  else if AUnit.Added then
+  begin
+    Result := TCommitSymbolState.Added;
+  end;
 end;
 
 /// <summary>Hat AUnit nur den Ordner gewechselt?</summary>
@@ -169,7 +182,7 @@ begin
   // Eine umbenannte Unit hat immer eine andere erste Zeile; das sagt schon der alte Name.
   if AUnit.WholeUnit and (AUnit.Symbols = nil) and ((AUnit.OldName = '') or (AUnit.OldName = AUnit.UnitName)) then
   begin
-    mParts := mParts + [cTexts[cStateTexts[cWholeStates[AUnit.Removed]]].Text];
+    mParts := mParts + [cTexts[cStateTexts[WholeState(AUnit)]].Text];
   end;
   if mParts = nil then
   begin

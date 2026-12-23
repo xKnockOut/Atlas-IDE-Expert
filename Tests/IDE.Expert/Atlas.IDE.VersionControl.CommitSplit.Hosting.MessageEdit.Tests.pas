@@ -58,6 +58,13 @@ type
     /// <summary>Antwortet der Server während des Umbenennens, bleibt der Titel gewählt.</summary>
     [Test]
     procedure NewBodyKeepsRenaming;
+    /// <summary>Antwortet der Server beim Tippen des Titels, bleibt das Leerzeichen am Zeilenende stehen und die
+    /// Schreibmarke an ihrer Stelle.</summary>
+    [Test]
+    procedure NewBodyKeepsTypedSpace;
+    /// <summary>Ein anderer Titel und eine andere Gruppe ersetzen auch die erste Zeile.</summary>
+    [Test]
+    procedure OtherTitleReplacesLine;
   end;
 
 implementation
@@ -200,6 +207,31 @@ begin
   Assert.AreEqual(4, Integer(FMemo.SelLength));
   Assert.AreEqual(0, Ord(Press(#13)));
   Assert.AreEqual('done|', FCalls);
+end;
+
+procedure TAtlasCommitSplitMessageEditTests.NewBodyKeepsTypedSpace;
+begin
+  ShowRow(cGroup, True);
+  FEdit.EditTitle;
+  FMemo.Text := 'Belege ';
+  FMemo.SelStart := 7;
+  FData.Groups[1].Message := 'Belege'#10#10'- Liste';
+  ShowRow(cGroup, True);
+  Assert.AreEqual('Belege ' + sLineBreak + sLineBreak + '- Liste', FMemo.Text);
+  Assert.AreEqual(7, Integer(FMemo.SelStart));
+  Assert.AreEqual('1=Belege |', FCalls);
+end;
+
+procedure TAtlasCommitSplitMessageEditTests.OtherTitleReplacesLine;
+begin
+  ShowRow(cGroup, True);
+  FMemo.Text := 'Zwei ';
+  FData.Groups[1].Message := 'Drei'#10#10'- Los';
+  ShowRow(cGroup, True);
+  Assert.AreEqual('Drei' + sLineBreak + sLineBreak + '- Los', FMemo.Text);
+  FMemo.Text := 'Drei ' + sLineBreak + '- X';
+  ShowRow(cGroup, False);
+  Assert.AreEqual('Drei' + sLineBreak + sLineBreak + '- Los', FMemo.Text);
 end;
 
 end.

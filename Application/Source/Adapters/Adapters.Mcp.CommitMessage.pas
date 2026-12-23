@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Logging.Contract,
   Mcp.Contract.CommitMessage,
   Mcp.Contract.Workspace,
   Core.VersionControlChanges;
@@ -22,13 +23,16 @@ type
     FWorkspace: IMcpWorkspace;
     /// <summary>Neuer Zugang zur Versionsverwaltung je Anfrage.</summary>
     FAccess: TFunc<TCoreVcsAccess>;
+    /// <summary>Protokoll für Dateien, die im Vorschlag fehlen; nil ohne.</summary>
+    FLogger: ILogger;
   public
     /// <summary>AWorkspace liefert die Einstellungen vcs.*; AAccess für jede Anfrage einen neuen Zugang zur
-    /// Versionsverwaltung.</summary>
-    constructor Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>);
+    /// Versionsverwaltung; ALogger nennt Dateien, die sich nicht lesen ließen.</summary>
+    constructor Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
+      const ALogger: ILogger = nil);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
-    class function New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>): IMcpCommitMessage;
-      static;
+    class function New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
+      const ALogger: ILogger = nil): IMcpCommitMessage; static;
     /// <inheritdoc/>
     function Suggest(const AQuery: TMcpCommitMessageQuery; out AText, AError: string): Boolean;
   end;
@@ -40,17 +44,19 @@ uses
 
 { TMcpCommitMessageAdapter }
 
-constructor TMcpCommitMessageAdapter.Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>);
+constructor TMcpCommitMessageAdapter.Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
+  const ALogger: ILogger);
 begin
   inherited Create;
   FWorkspace := AWorkspace;
   FAccess := AAccess;
+  FLogger := ALogger;
 end;
 
 class function TMcpCommitMessageAdapter.New(const AWorkspace: IMcpWorkspace;
-  const AAccess: TFunc<TCoreVcsAccess>): IMcpCommitMessage;
+  const AAccess: TFunc<TCoreVcsAccess>; const ALogger: ILogger): IMcpCommitMessage;
 begin
-  Result := TMcpCommitMessageAdapter.Create(AWorkspace, AAccess);
+  Result := TMcpCommitMessageAdapter.Create(AWorkspace, AAccess, ALogger);
 end;
 
 function TMcpCommitMessageAdapter.Suggest(const AQuery: TMcpCommitMessageQuery; out AText, AError: string): Boolean;
@@ -68,7 +74,7 @@ begin
     end
     else
     begin
-      AText := TCoreCommitMessage.Suggest(mAccess, FWorkspace.Settings, AQuery.Root, AQuery.Title);
+      AText := TCoreCommitMessage.Suggest(mAccess, FWorkspace.Settings, AQuery.Root, AQuery.Title, FLogger);
     end;
     Result := True;
   except
