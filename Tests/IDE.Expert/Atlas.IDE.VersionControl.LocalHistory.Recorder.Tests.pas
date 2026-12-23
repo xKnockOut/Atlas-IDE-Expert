@@ -92,7 +92,7 @@ type
     /// <summary>Wer gleich nach dem Speichern weitertippt, verliert den gespeicherten Stand nicht.</summary>
     [Test]
     procedure SaveIsRecordedWhileTyping;
-    /// <summary>Gespeichert und sofort das Projekt gewechselt: Der Stand gehört noch in den bisherigen Ordner.</summary>
+    /// <summary>Gespeichert und sofort das Projekt gewechselt: Der Stand gehört noch in den alten Ordner.</summary>
     [Test]
     procedure SaveIsRecordedBeforeTheFolderChanges;
     /// <summary>Der Ausgangsstand kommt beim ersten Ändern, nach dem Speichern wieder.</summary>
@@ -157,7 +157,8 @@ type
     /// <summary>Anhalten zeichnet Gemeldetes noch auf; danach passiert nichts mehr.</summary>
     [Test]
     procedure StopKeepsWhatWasReported;
-    /// <summary>Viele offene Dateien und eine Marke kosten den Hauptthread kaum Zeit, auch wenn die Ablage hängt.</summary>
+    /// <summary>Viele offene Dateien und eine Marke kosten den Hauptthread kaum Zeit, auch bei hängender
+    /// Ablage.</summary>
     [Test]
     [Category('Benchmark')]
     procedure ReportingCostsTheMainThreadNothing;

@@ -199,8 +199,8 @@ type
     /// <summary>Setzt die Regeln; ohne gelten keine Masken und keine Grenzen.</summary>
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
     /// <summary>Merkt die Dateien AFiles, eben im Editor geöffnet, so, wie sie auf der Platte stehen, zu einer Unit
-    /// auch ihr Formular. Einen Stand gibt es erst mit der ersten Änderung: SecureBaseline und RecordSaved legen ihn an.
-    /// </summary>
+    /// auch ihr Formular. Einen Stand gibt es erst mit der ersten Änderung: SecureBaseline und RecordSaved legen ihn
+    /// an.</summary>
     function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     /// <summary>Sichert die Dateien AFiles so, wie sie auf der Platte stehen, vor ihrer ersten Änderung: unbekannte
     /// als Ausgangsstand, bekannte nur, wenn sie inzwischen außerhalb geändert wurden; zu einer Unit auch ihr
