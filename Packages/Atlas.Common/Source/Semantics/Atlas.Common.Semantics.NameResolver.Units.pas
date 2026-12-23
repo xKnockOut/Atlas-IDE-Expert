@@ -77,8 +77,8 @@ type
     /// <summary>Datei, die die aktuelle Unit unter mehreren mit dem Namen AName bzw. Namespace.AName meint
     /// (UnitChoice); '', wenn der Index entscheidet.</summary>
     function ChosenFile(const AName: string): string;
-    /// <summary>ChosenFile ohne gemerkte Antworten.</summary>
-    function SearchChoice(const AName: string): string;
+    /// <summary>ChosenFile ohne gemerkte Antworten; AChoice entscheidet.</summary>
+    function SearchChoice(const AChoice: TUnitChoiceFunc; const AName: string): string;
     /// <summary>AName bzw. Namespace.AName im Index, ohne Nachladen; unter gleichnamigen die gewählte.</summary>
     function SearchIndex(const AName: string; out AUnit: TUnitIndex): Boolean;
     /// <summary>Lädt AName über die Suchpfade nach und sucht dann im Index; misst die Zeit (#647).</summary>
@@ -184,12 +184,12 @@ begin
   end;
 end;
 
-function TResolverUnits.SearchChoice(const AName: string): string;
+function TResolverUnits.SearchChoice(const AChoice: TUnitChoiceFunc; const AName: string): string;
 var
   mNamespace: string;
   mUnit: TUnitIndex;
 begin
-  Result := FUnitChoice(AName, FPlace.Current.FileName);
+  Result := AChoice(AName, FPlace.Current.FileName);
   // Eine Unit, die genau so heißt, geht der mit Namespace vor.
   if (Result <> '') or (FNamespaces = nil) or FPlace.Index.FindUnit(AName, mUnit) then
   begin
@@ -197,7 +197,7 @@ begin
   end;
   for mNamespace in FNamespaces do
   begin
-    Result := FUnitChoice(mNamespace + '.' + AName, FPlace.Current.FileName);
+    Result := AChoice(mNamespace + '.' + AName, FPlace.Current.FileName);
     if Result <> '' then
     begin
       Exit;
@@ -225,7 +225,7 @@ begin
   mKey := UpperCase(AName);
   if not FChoices.TryGetValue(mKey, Result) then
   begin
-    Result := SearchChoice(AName);
+    Result := SearchChoice(FUnitChoice, AName);
     FChoices.Add(mKey, Result);
   end;
 end;
