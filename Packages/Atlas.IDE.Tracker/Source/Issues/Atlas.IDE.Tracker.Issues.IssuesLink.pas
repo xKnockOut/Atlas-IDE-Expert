@@ -42,7 +42,7 @@ type
     Board: TAtlasIdeBoard;
     /// <summary>Fenster „Atlas-Ablauf“ (#2125).</summary>
     FlowMap: TAtlasIdeFlowMap;
-    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277).</summary>
+    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277, und Versionen).</summary>
     Tiles: TAtlasIdeIssuesTiles;
     /// <summary>Tracker nachführen, Zeiterfassung, Statusfeld und „Prüfen“.</summary>
     Tracking: TAtlasIdeIssuesTracking;
@@ -132,7 +132,7 @@ type
     function CanAttach: Boolean;
     /// <summary>Fenster „Atlas-Board“ zeigen.</summary>
     procedure OpenBoard;
-    /// <summary>Issues haben sich geändert: Board und Sprint neu laden.</summary>
+    /// <summary>Issues haben sich geändert: Board, Sprint und gezeigte Versionen neu laden.</summary>
     procedure Updated;
     /// <summary>Tracker des aktiven Projekts der IDE, sonst der des Bereichs.</summary>
     function ActiveTarget: TAtlasTrackerTarget;
@@ -178,7 +178,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.ChecklistTestStore;
 
 { TAtlasIssuesLink }
@@ -242,11 +241,18 @@ begin
 end;
 
 procedure TAtlasIssuesLink.Start(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+var
+  mProject: string;
 begin
-  // Issue aus einem anderen Tracker-Projekt (#2645): nie in der Arbeitskopie des gerade gewählten beginnen.
-  if (Keep <> nil) and (Context.Actions <> nil) and Context.Selection.FocusOn(ATarget) then
+  if (Keep = nil) or (Context.Actions = nil) then
   begin
-    Context.Actions.StartFocused(AIssue, Options.Start);
+    Exit;
+  end;
+  // Issue aus einem anderen Tracker-Projekt (#2645): nie in der Arbeitskopie des gerade gewählten beginnen.
+  mProject := Context.Selection.ProjectOf(ATarget);
+  if mProject <> '' then
+  begin
+    Context.Actions.StartIn(mProject, AIssue, Options.Start);
   end;
 end;
 
@@ -420,7 +426,7 @@ begin
   begin
     Exit;
   end;
-  // Das Board lädt nur, wenn es sichtbar ist; der Sprint lädt sofort neu.
+  // Das Board lädt nur, wenn es sichtbar ist; Sprint und gezeigte Versionen laden sofort neu.
   if Services.Board <> nil then
   begin
     Services.Board.Refresh;
@@ -470,7 +476,7 @@ begin
     function(const AProject: string): TArray<TAtlasIssueTestLinks>
     begin
       Result := mContext.StateOf(AProject).Tests;
-    end, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+    end, TAtlasChecklistTestStore.TrackerOf(ATarget), AKey);
   if Result = '' then
   begin
     Result := WorkProject(ATarget);
@@ -491,7 +497,7 @@ begin
   if mProject <> '' then
   begin
     Result := TAtlasChecklistTestStore.LinksOf(Context.StateOf(mProject).Tests,
-      TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+      TAtlasChecklistTestStore.TrackerOf(ATarget), AKey);
   end;
 end;
 
@@ -505,7 +511,7 @@ begin
   if mProject <> '' then
   begin
     mState := Context.StateOf(mProject);
-    TAtlasChecklistTestStore.Put(mState.Tests, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey, ALinks);
+    TAtlasChecklistTestStore.Put(mState.Tests, TAtlasChecklistTestStore.TrackerOf(ATarget), AKey, ALinks);
     Context.SaveState(mProject, mState);
   end;
 end;

@@ -22,8 +22,8 @@ uses
 type
   TAtlasTrackerAdapters = class
   public
-    /// <summary>Kacheln „Meine Issues“ und „Sprint“ (#765, #1277) und „Issue anlegen“ für Base (#1355) über
-    /// AScope; die Registrierungen gibt der Aufrufer rückwärts frei.</summary>
+    /// <summary>Kacheln „Meine Issues“, „Sprint“ (#765, #1277) und „Versionen“ und „Issue anlegen“ für Base (#1355)
+    /// über AScope; die Registrierungen gibt der Aufrufer rückwärts frei.</summary>
     class function ProvideIssues(const AScope: IAtlasModuleScope;
       AIssues: TAtlasIdeIssues): TArray<IAtlasRegistration>; static;
     /// <summary>„Prüfen“ (#2126) hört als IAtlasTestsListener auf das Ende der betroffenen Tests.</summary>

@@ -28,6 +28,9 @@ type
     /// <summary>Freigeben während der Rechnung: ACancelled meldet True, Free wartet auf den Arbeiter.</summary>
     [Test]
     procedure FreeCancelsRunningJob;
+    /// <summary>Stop bricht die Rechnung ab und wartet; Take danach liefert Pending, ohne zu rechnen.</summary>
+    [Test]
+    procedure StopEndsJobAndStartsNone;
     /// <summary>Peek liefert dasselbe wie Take, startet aber nie eine Rechnung.</summary>
     [Test]
     procedure PeekNeverStarts;
@@ -210,6 +213,30 @@ begin
     mJob.Free;
     Assert.IsTrue(mSeen);
   finally
+    mStarted.Free;
+  end;
+end;
+
+procedure TDocTreeJobTests.StopEndsJobAndStartsNone;
+var
+  mJob: TDocTreeJob;
+  mStarted: TEvent;
+  mSeen: Boolean;
+begin
+  mSeen := False;
+  mJob := nil;
+  mStarted := TEvent.Create(nil, True, False, '');
+  try
+    mJob := TDocTreeJob.Create;
+    mJob.Take('s', 'a', UntilCancelled(mStarted, @mSeen));
+    Assert.AreEqual(Ord(wrSignaled), Ord(mStarted.WaitFor(5000)));
+    mJob.Stop;
+    Assert.IsTrue(mSeen, 'Stop wartet auf den Arbeiter');
+    mStarted.ResetEvent;
+    Assert.AreEqual(Ord(TDocTreeState.Pending), Ord(mJob.Take('s', 'b', UntilCancelled(mStarted, @mSeen)).State));
+    Assert.AreEqual(Ord(wrTimeout), Ord(mStarted.WaitFor(50)), 'keine neue Rechnung');
+  finally
+    mJob.Free;
     mStarted.Free;
   end;
 end;

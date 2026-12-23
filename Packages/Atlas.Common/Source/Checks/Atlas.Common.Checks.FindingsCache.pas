@@ -13,12 +13,12 @@
 ///   interface-Teil der uses-Hülle). Er vergleicht ihn auch: Der Cache gibt den Eintrag zum Pfad zurück.
 /// - Stand des Projekts (Teil 2) und der Deklarationen (Teil 4) je Eintrag: die Schlüssel, unter denen die Befunde der
 ///   projektweiten Regeln galten; der Aufrufer entscheidet, welche davon neu rechnen.
-/// - Format 4 (Teil 4; Texttabelle seit Teil 3): JSON {"format", "run", "units": [{"path", "key", "project",
-///   "declarations", "scopes", "findings"}], "texts"}, Befunde wie TFindingsJson mit Texttabelle: Ganze Dateitexte,
-///   die Korrekturen als Basis tragen (etwa die .dproj bei project-form-comment in jeder Formular-Unit), stehen nur
-///   einmal in "texts". Im Projekt mit 800 Formularen schrumpft die Datei so von 34 MB auf unter 1 MB. Eine
-///   beschädigte oder fremde Datei ergibt einen leeren Cache, ohne Meldung; Dateien älterer Formate daneben entfernt
-///   Save.
+/// - Format 5 (Texttabelle seit 3, Deklarationen seit 4, Dateiname seit 5): JSON {"format", "run", "units": [{"path",
+///   "file", "key", "project", "declarations", "scopes", "findings"}], "texts"}, Befunde wie TFindingsJson mit
+///   Texttabelle: Ganze Dateitexte, die Korrekturen als Basis tragen (etwa die .dproj bei project-form-comment in jeder
+///   Formular-Unit), stehen nur einmal in "texts". Im Projekt mit 800 Formularen schrumpft die Datei so von 34 MB auf
+///   unter 1 MB. Eine beschädigte oder fremde Datei ergibt einen leeren Cache, ohne Meldung; Dateien älterer Formate
+///   daneben entfernt Save.
 /// Threadsicher: TryGet und Put rufen die Arbeitsthreads der Prüfung (#2952).</remarks>
 unit Atlas.Common.Checks.FindingsCache;
 
@@ -44,16 +44,21 @@ type
   /// <summary>Ergebnis einer Datei im Befund-Cache mit allem, wovon es abhängt.</summary>
   TFindingsCacheEntry = record
     State: TFindingsCacheState;
+    /// <summary>Voller Name der Datei; ohne ihn (oder wenn es sie nicht mehr gibt) entfernt RemoveMissing den
+    /// Eintrag.</summary>
+    FileName: string;
     Findings: TArray<TRuleFinding>;
     Scopes: TFindingScopes;
   end;
 
   TFindingsCache = class
   public const
-    cFormatVersion = 4;
+    cFormatVersion = 5;
   private
     FRunKey: string;
     FEntries: TDictionary<string, TFindingsCacheEntry>;
+    /// <summary>Pfade (PathKey), nach denen seit dem Laden gefragt wurde oder deren Ergebnis dazukam.</summary>
+    FUsed: TDictionary<string, Boolean>;
     FChanged: Boolean;
     /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“, damit Schreibweise und Trenner nicht
     /// zählen.</summary>
@@ -90,6 +95,9 @@ type
     function TryGet(const APath: string; out AEntry: TFindingsCacheEntry): Boolean;
     /// <summary>Nimmt das Ergebnis AEntry der Datei APath auf oder ersetzt es.</summary>
     procedure Put(const APath: string; const AEntry: TFindingsCacheEntry);
+    /// <summary>Entfernt die Einträge der Dateien, die es nicht mehr gibt. Nach Dateien, die seit dem Laden schon
+    /// vorkamen, fragt es nicht: Nach einem ganzen Lauf bleiben so nur die gelöschten und umbenannten.</summary>
+    procedure RemoveMissing;
     /// <summary>Verwirft alle Einträge; Save schreibt danach auch einen leeren Cache.</summary>
     procedure Clear;
     /// <summary>Zahl der Einträge.</summary>
@@ -109,8 +117,9 @@ uses
 
 const
   cUnits = 'units';
+  cFile = 'file';
   cTexts = 'texts';
-  /// <summary>Name der Datei mit Formatversion (findings-4.atlasidx).</summary>
+  /// <summary>Name der Datei mit Formatversion (findings-5.atlasidx).</summary>
   cFileName = 'findings-%d.atlasidx';
   /// <summary>Dasselbe für die Projektprüfung des Servers.</summary>
   cProjectFileName = 'project-findings-%d.atlasidx';
@@ -124,10 +133,12 @@ begin
   inherited Create;
   FRunKey := ARunKey;
   FEntries := TDictionary<string, TFindingsCacheEntry>.Create;
+  FUsed := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TFindingsCache.Destroy;
 begin
+  FUsed.Free;
   FEntries.Free;
   inherited Destroy;
 end;
@@ -179,6 +190,7 @@ begin
     end;
     for mItem in TJsonRead.Objects(mRoot, cUnits) do
     begin
+      mEntry.FileName := TJsonRead.Text(mItem, cFile);
       mEntry.State.Key := TJsonRead.Text(mItem, 'key');
       mEntry.State.Project := TJsonRead.Text(mItem, 'project');
       mEntry.State.Declarations := TJsonRead.Text(mItem, 'declarations');
@@ -198,6 +210,7 @@ begin
   TMonitor.Enter(FEntries);
   try
     FEntries.Clear;
+    FUsed.Clear;
     FChanged := False;
     Result := False;
     if not TFile.Exists(AFileName) then
@@ -247,6 +260,7 @@ begin
     begin
       mItem := TJSONObject.Create;
       TJsonBuild.AddText(mItem, 'path', mPair.Key);
+      TJsonBuild.AddText(mItem, cFile, mPair.Value.FileName);
       TJsonBuild.AddText(mItem, 'key', mPair.Value.State.Key);
       TJsonBuild.AddText(mItem, 'project', mPair.Value.State.Project);
       TJsonBuild.AddText(mItem, 'declarations', mPair.Value.State.Declarations);
@@ -309,6 +323,7 @@ begin
   TMonitor.Enter(FEntries);
   try
     Result := FEntries.TryGetValue(PathKey(APath), AEntry);
+    FUsed.AddOrSetValue(PathKey(APath), True);
   finally
     TMonitor.Exit(FEntries);
   end;
@@ -324,9 +339,40 @@ begin
   TMonitor.Enter(FEntries);
   try
     FEntries.AddOrSetValue(PathKey(APath), AEntry);
+    FUsed.AddOrSetValue(PathKey(APath), True);
     FChanged := True;
   finally
     TMonitor.Exit(FEntries);
+  end;
+end;
+
+procedure TFindingsCache.RemoveMissing;
+var
+  mPair: TPair<string, TFindingsCacheEntry>;
+  mMissing: TList<string>;
+  mPath: string;
+begin
+  mMissing := TList<string>.Create;
+  try
+    TMonitor.Enter(FEntries);
+    try
+      for mPair in FEntries do
+      begin
+        if not FUsed.ContainsKey(mPair.Key) and not FileExists(mPair.Value.FileName) then
+        begin
+          mMissing.Add(mPair.Key);
+        end;
+      end;
+      for mPath in mMissing do
+      begin
+        FEntries.Remove(mPath);
+      end;
+      FChanged := FChanged or (mMissing.Count > 0);
+    finally
+      TMonitor.Exit(FEntries);
+    end;
+  finally
+    mMissing.Free;
   end;
 end;
 

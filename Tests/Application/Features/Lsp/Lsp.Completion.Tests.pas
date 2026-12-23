@@ -101,6 +101,15 @@ type
     /// (#4020); eingebundene Units und andere Zieltypen nicht.</summary>
     [Test]
     procedure LibraryHelpersAppearAtTheirType;
+    /// <summary>System und SysInit bindet der Compiler immer ein: Namen und Helfer daraus bekommen keinen uses-Eintrag,
+    /// ob sie im Namensindex der Bibliothek stehen oder im Index.</summary>
+    [Test]
+    procedure ImplicitUnitsGetNoUsesEdit;
+    /// <summary>Tausende Units im Index und im Namensindex der Bibliothek: Der Aufwand je Unit hängt nicht von der Zahl
+    /// der uses-Einträge und Namespaces ab.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyUnitsWithNamespacesStayFast;
     [Test]
     procedure MembersCarryContainerDepthAndOverloads;
   end;
@@ -112,6 +121,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
+  System.Diagnostics,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
@@ -1098,6 +1108,86 @@ begin
     Assert.AreEqual('Vcl.Neu (uses ergänzen)', ItemNamed(mItems, 'ZweiteHilfe').Detail);
     Assert.AreEqual('', ItemNamed(mItems, 'Eingebunden').Name);
     Assert.AreEqual('', ItemNamed(mItems, 'Falsch').Name);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspCompletionTests.ImplicitUnitsGetNoUsesEdit;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mItems: TCompletionItems;
+  mUnit: TUnitIndex;
+begin
+  FResolver.Namespaces := TArray<string>.Create('System', 'Winapi', 'Vcl');
+  mText := WithCode('  HInst');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  HInst',
+      TLibraryNameIndex.Snapshot([LibraryUnit('SysInit', ['HInstance'], [TIndexSymbolKind.Variable]),
+      LibraryUnit('System', ['HInstanceSystem'], [TIndexSymbolKind.Variable]),
+      LibraryUnit('System.Andere', ['HInstanceAndere'], [TIndexSymbolKind.Variable])]));
+    Assert.AreEqual('', ItemNamed(mItems, 'HInstance').Name);
+    Assert.AreEqual('', ItemNamed(mItems, 'HInstanceSystem').Name);
+    Assert.AreEqual('System.Andere (uses ergänzen)', ItemNamed(mItems, 'HInstanceAndere').Detail);
+  finally
+    mTree.Free;
+  end;
+  mUnit := TIndexExtractor.ExtractText('unit SysInit;'#10'interface'#10'var'#10'  HInstance: HINST;'#10 +
+    'implementation'#10'end.', 'C:\Src\SysInit.pas', nil);
+  mUnit.Library_ := True;
+  FIndex.AddUnit(mUnit);
+  Assert.AreEqual('', ItemNamed(ItemsAt(mText, '  HInst'), 'HInstance').Name, 'SysInit im Index');
+  mText := WithCode('  Wert.');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, 'Wert.',
+      TLibraryNameIndex.Snapshot([HelperUnit('System', 'TFoo', 'Hilfe')]));
+    Assert.AreEqual('', ItemNamed(mItems, 'Hilfe').Name, 'Helfer aus System');
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspCompletionTests.ManyUnitsWithNamespacesStayFast;
+const
+  cUnits = 5000;
+  cLimitMs = 1000;
+var
+  mText, mUses: string;
+  mTree: TSyntaxTree;
+  mUnits: TArray<TLibraryNameUnit>;
+  mNames: TLibraryNames;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  SetLength(mUnits, cUnits);
+  for mIndex := 0 to cUnits - 1 do
+  begin
+    mUnits[mIndex] := LibraryUnit('Lib' + IntToStr(mIndex), ['TncBibliothek' + IntToStr(mIndex)],
+      [TIndexSymbolKind.ClassType]);
+    FIndex.AddUnit(TIndexExtractor.ExtractText(Format('unit uGross%d;'#10'interface'#10'procedure TncProjekt%d;'#10 +
+      'implementation'#10'end.', [mIndex, mIndex]), Format('C:\P\uGross%d.pas', [mIndex]), nil));
+  end;
+  mNames := TLibraryNameIndex.Snapshot(mUnits);
+  mUses := 'uses Werkzeug';
+  for mIndex := 1 to 43 do
+  begin
+    mUses := mUses + ', Teil' + IntToStr(mIndex);
+  end;
+  FResolver.Namespaces := TestNamespaces;
+  // Kein Name passt, aber jeder besteht die Zeichenmaske: Jede Unit wird geprüft, kein Eintrag entsteht.
+  mText := StringReplace(WithCode('  Ctn'), 'uses Werkzeug', mUses, []);
+  mTree := TPascalParser.Parse(mText);
+  try
+    // Der erste Lauf legt den Namensindex der Index-Units an.
+    ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  Ctn', mNames);
+    mWatch := TStopwatch.StartNew;
+    ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  Ctn', mNames);
+    mWatch.Stop;
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms für je %d Units', [mWatch.ElapsedMilliseconds,
+      cUnits]));
   finally
     mTree.Free;
   end;

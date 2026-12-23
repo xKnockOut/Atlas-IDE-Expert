@@ -331,8 +331,9 @@ const
     'Nachrichten. Eine absichtlich verschluckte Nachricht (Exit(1) in einem Zweig) bleibt still, solange ein anderer Weg weiterleitet. 3. Nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld ' +
     'oder einer Unit-Variablen, und weder Destruktor, BeforeDestruction, der finalization-Abschnitt, ein finally-Block noch eine Routine aus der Option teardown ruft damit UnhookWindowsHookEx auf; ebenso e' +
     'ine Fensterprozedur, die nicht auf die gemerkte zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, der in derse' +
-    'lben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := ' +
-    'am eigenen Objekt). Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
+    'lben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen, in Programmen und Bibliotheken alles, was der Hauptblock oder eine von ihm aufgeru' +
+    'fene Routine löst, und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := am eigenen Objekt). Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen ' +
+    'lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
     '      "options": [',
     '        {',
     '          "name": "guards",',
@@ -373,16 +374,17 @@ const
     '{',
     '      "id": "modal-in-ide-callback",',
     '      "name": "Modaler Dialog mitten in einem IDE-Ereignis",',
-    '      "description": "Ein modaler Dialog (ShowModal, MessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) oder Application.ProcessMessages in einem IDE-Ereignis ' +
-    'öffnet eine Nachrichtenschleife, während die IDE mitten im Übersetzen, Speichern, Laden oder Anhalten des Debuggers steht: Wiedereintritt (zweiter Build, zweiter Speichervorgang), Notifier in unerwart' +
-    'eter Reihenfolge, Abstürze beim Schließen. Einstiegspunkte sind die public- und published-Methoden einer Klasse, die ein Interface aus der Option callbacks umsetzt, auch über Vorfahren; ein Eintrag is' +
-    't Interface.Methode (Muster mit * und ?), ohne Methodenteil zählt jede Methode (Vorgabe BeforeCompile, AfterCompile und FileNotification von IOTAIDENotifier*, alle Methoden von IOTACompileNotifier*, I' +
-    'OTADebuggerNotifier*, IOTAModuleNotifier*, IOTAEditorNotifier*). Die Regel folgt Aufrufen über den Index auch in andere Units bis maxDepth Aufrufebenen (Vorgabe 5), nur wo der Index genau ein Ziel ken' +
-    'nt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der ganzen Kette in' +
-    ' der Meldung; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskDialog). Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue' +
-    ', ForceQueue und Post, TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routin' +
-    'en, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieh' +
-    't keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis fragen (TAtlasMainThread.Queue) oder vor dem Build.",',
+    '      "description": "Ein modaler Dialog (ShowModal, MessageDlg, TaskMessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) oder Application.ProcessMessages in ein' +
+    'em IDE-Ereignis öffnet eine Nachrichtenschleife, während die IDE mitten im Übersetzen, Speichern, Laden oder Anhalten des Debuggers steht: Wiedereintritt (zweiter Build, zweiter Speichervorgang), Noti' +
+    'fier in unerwarteter Reihenfolge, Abstürze beim Schließen. Einstiegspunkte sind die public- und published-Methoden einer Klasse, die ein Interface aus der Option callbacks umsetzt, auch über Vorfahren' +
+    '; ein Eintrag ist Interface.Methode (Muster mit * und ?), ohne Methodenteil zählt jede Methode (Vorgabe BeforeCompile, AfterCompile und FileNotification von IOTAIDENotifier*, alle Methoden von IOTACom' +
+    'pileNotifier*, IOTADebuggerNotifier*, IOTAModuleNotifier*, IOTAEditorNotifier*). Die Regel folgt Aufrufen über den Index auch in andere Units bis maxDepth Aufrufebenen (Vorgabe 5), nur wo der Index ge' +
+    'nau ein Ziel kennt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der' +
+    ' ganzen Kette in der Meldung; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskDialog). Ein Feld, eine Variable oder Eigenschaft mit einem solchen Namen ist kei' +
+    'n Aufruf. Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue, ForceQueue und Post, TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an eine' +
+    'm Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routinen, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme ' +
+    'Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine' +
+    ' Korrektur: nach dem Ereignis fragen (in den Hauptthread einreihen und beim Entladen entfernen) oder vor dem Build.",',
     '      "options": [',
     '        {',
     '          "name": "callbacks",',

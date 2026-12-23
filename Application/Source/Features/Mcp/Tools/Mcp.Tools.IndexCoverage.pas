@@ -29,6 +29,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Coverage,
   Atlas.Common.Index.Coverage.Report,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Semantics.ResolutionCoverage,
   Atlas.Common.Semantics.ResolutionCoverage.Report,
   Atlas.Common.Localization.Texts,
@@ -163,7 +164,13 @@ begin
   mOptions.Namespaces := AContext.Workspace.Namespaces;
   mOptions.ReadText := ReadSourceText;
   mOptions.EnsureUnit := AContext.Workspace.UnitLoader();
+  mOptions.Cancelled := TJsonRpcCurrentRequest.Cancelled();
   mResult := TResolutionCoverageAnalysis.Analyze(AContext.Workspace.Index, mOptions);
+  if mResult.Cancelled then
+  begin
+    // Eine Zählung über einen Teil der Units wäre als Ergebnis falsch.
+    TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
+  end;
   if AFormat = 'json' then
   begin
     Result := TResolutionCoverageReport.Json(mResult, ALimit);

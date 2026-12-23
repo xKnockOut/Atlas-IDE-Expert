@@ -71,6 +71,7 @@ uses
   Atlas.Common.Todos.Scanner,
   Atlas.Common.Todos.Report,
   Atlas.Common.Todos.Keywords,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names;
 
@@ -218,6 +219,7 @@ begin
     mChecked := 0;
     for mFileName in AFiles do
     begin
+      TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
       if not AReadText(mFileName, mText) then
       begin
         mLines.Add(cTexts[TCheckToolsText.NotReadable].Fmt([mFileName]));
@@ -321,7 +323,7 @@ class function TMcpCheckTools.FindingLine(const AFinding: TRuleFinding): string;
 begin
   Result := cTexts[TCheckToolsText.Confidence].Fmt([AFinding.Range.StartPos.Line + 1,
     AFinding.Range.StartPos.Character + 1, SeverityName(AFinding.Severity), AFinding.RuleId,
-    ConfidenceText(AFinding.Confidence), AFinding.Message]);
+    TFindingsOutput.ConfidenceText(AFinding.Confidence), AFinding.Message]);
 end;
 
 initialization

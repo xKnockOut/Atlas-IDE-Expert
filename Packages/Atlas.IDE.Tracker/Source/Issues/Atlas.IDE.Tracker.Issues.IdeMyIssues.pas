@@ -139,13 +139,6 @@ uses
 
 type
   TAtlasIdeIssues = class(TInterfacedObject, IAtlasIdeIssuesActions, IAtlasIssuesSource)
-  public const
-    /// <summary>Kennung der Kachel; dieselbe wie früher als Bereich der Willkommensseite (Layouts bleiben).
-    /// </summary>
-    cTileId = TAtlasIdeIssuesContext.cTileId;
-    /// <summary>Reihenfolge außerhalb des Atlas-Layouts: nach „Testergebnisse“ (rechte Spalte, im
-    /// Atlas-Layout ohne festen Platz).</summary>
-    cOrder = 26;
   private
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
@@ -174,8 +167,6 @@ type
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
     /// <inheritdoc/>
     function ViewOf(const AProject: string): TAtlasIssuesView;
-    /// <inheritdoc/>
-    procedure StartFocused(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     { IAtlasIssuesSource }
     /// <inheritdoc/>
     function View: TAtlasIssuesView;
@@ -185,6 +176,8 @@ type
     procedure Shown;
     /// <inheritdoc/>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart); overload;
+    /// <inheritdoc/>
+    procedure StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <inheritdoc/>
     procedure Browse(const AIssue: TAtlasTrackerIssue);
     /// <inheritdoc/>
@@ -284,7 +277,7 @@ end;
 
 function TAtlasIdeIssues.Rules: IAtlasMyIssuesRules;
 begin
-  // Ohne Zustand.
+  // Ohne Zustand; die Ansicht hält sie.
   Result := TAtlasMyIssuesRules.Create;
 end;
 
@@ -553,13 +546,15 @@ begin
   // Bei „Alle“ nimmt „Beginnen“ das Tracker-Projekt der Zeile und dessen Arbeitskopie (#1928).
   if FocusIssue(Self, AIssue) then
   begin
-    StartFocused(AIssue, AMode);
+    FStarter.Start(FContext.Selection.CurrentProject, AIssue, AMode);
   end;
 end;
 
-procedure TAtlasIdeIssues.StartFocused(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+procedure TAtlasIdeIssues.StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
 begin
-  FStarter.Start(AIssue, AMode);
+  // Bei „Alle“ zeigt der Bereich danach das Projekt, in dem begonnen wurde.
+  FContext.Selection.Focus(AProject);
+  FStarter.Start(AProject, AIssue, AMode);
 end;
 
 procedure TAtlasIdeIssues.Browse(const AIssue: TAtlasTrackerIssue);

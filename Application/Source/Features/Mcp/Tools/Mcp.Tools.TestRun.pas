@@ -36,6 +36,7 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Mutation.Report,
+  Atlas.Common.JsonRpc.Contract,
   Mcp.CompilerMessageTools,
   Mcp.IndexTools,
   Mcp.Paths,
@@ -153,7 +154,8 @@ begin
   end;
 end;
 
-/// <summary>Startet die Test-EXE und liefert den Bericht; EMcpToolError nach dem Zeitlimit ATimeout.</summary>
+/// <summary>Startet die Test-EXE und liefert den Bericht; EMcpToolError nach dem Zeitlimit ATimeout,
+/// EJsonRpcRequestCancelled, wenn der Client die Anfrage abbricht oder fort ist.</summary>
 function RunTestExe(const AProcess: ICompilerProcess; const ATarget: TMcpTestTarget; const ATests: TArray<string>;
   ATimeout: Integer; const AInfo: TProjectInfo): string;
 var
@@ -162,11 +164,15 @@ var
 begin
   mRequest.Target := ATarget;
   mRequest.Tests := ATests;
-  mRequest.Limits := TRunLimits.Make(Int64(ATimeout) * 1000, nil);
+  mRequest.Limits := TRunLimits.Make(Int64(ATimeout) * 1000, CancelledOfRequest());
   mRun := TMcpTestRuns.Run(AProcess, mRequest);
   if mRun.EndKind = TLimitedRunEnd.TimedOut then
   begin
     raise EMcpToolError.Create(cTexts[TMcpTestRunText.TimedOut].Fmt([ATimeout]));
+  end;
+  if mRun.EndKind = TLimitedRunEnd.Cancelled then
+  begin
+    raise EJsonRpcRequestCancelled.Create;
   end;
   Result := TMcpTestTools.Report(ATarget, ATests, mRun.Results, mRun.Process, AInfo.Units, ReadSourceLines);
 end;

@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
   TAtlasBoardProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
@@ -59,6 +60,8 @@ type
     Audience: TAtlasAudienceHook;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     Message: TProc<string>;
+    /// <summary>Quelle des Abschnitts „Versionen“; liefert nil ohne.</summary>
+    Versions: TFunc<IAtlasTrackerVersionsSource>;
   end;
 
   TAtlasIdeBoardLoad = class(TInterfacedObject)

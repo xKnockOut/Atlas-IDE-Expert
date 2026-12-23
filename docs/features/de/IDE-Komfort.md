@@ -20,6 +20,7 @@ Zurück zum [README](../../../README_DE.md)
 - mehrere Tracker-Verbindungen nebeneinander (`issues.connections`) mit Token-Zustand und „Prüfen“, das Token nur im Anmeldespeicher von Windows
 - persönliche Zuordnung von Delphi-Projekten, Projektgruppen oder Ordnern zu Verbindung und Tracker-Projekt (`issues.projects`, die `.atlas` gewinnt), mit „Kein Tracker für dieses Projekt – zuordnen …“ in „Meine Issues“
 - Arbeitskopien je Tracker-Projekt (`issues.projects[].paths`, Spalte „Arbeitskopien“): „Beginnen“ legt den Branch in der ersten an und öffnet danach das Projekt; „Prüfen“ zeigt Art und Branch je Ordner
+- Versionsfeld je YouTrack-Projekt (`issues.projects[].versionField`, Feld „Versionsfeld“): leer gilt das Feld „behoben in“ (z. B. „Fix versions“), sonst das einzige Versionsfeld; „Werte vom Tracker laden“ schlägt die Felder des Projekts vor. GitHub nimmt Meilensteine und braucht kein Feld
 - „Vorschlagen …“ findet Arbeitskopien dort, wo Atlas schon war: Arbeitskopie der Zeile, svn:externals bzw. Submodule, Projekte der Gruppe und bei GitHub die zuletzt geöffneten Projekte mit passendem origin, auch Worktrees (`issues.suggestPaths`)
 - Klappliste „Projekt: … ▾“ in „Meine Issues“: „Automatisch“ (nach dem Delphi-Projekt) oder ein festes Tracker-Projekt, unabhängig vom geöffneten Ordner (`issues.projectPicker`, gemerkt in `issues.welcomeProject`)
 - „Alle Tracker-Projekte“: eine Gruppe je Tracker-Projekt mit Trefferzahl, höchstens `issues.allProjects.perGroup` Zeilen, eine Abfrage für alle, Hinweis nur bei der Gruppe ohne Zugang (`issues.allProjects`)
@@ -212,6 +213,13 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - bei YouTrack folgt der Burndown dem Bericht des Sprints und sinkt auch, wenn Issues entfernt oder Schätzungen verkleinert werden (`issues.sprint.report`); Atlas liest den Bericht nur und rechnet ohne ihn selbst
   - Vergleich mit dem Vorsprint und Velocity der letzten drei Sprints
   - Klick auf die Zahlen filtert „Meine Issues“
+- Bereich *Versionen* (GitHub: *Meilensteine*) auf der Startseite (`welcomePage.versions`) und im Fenster *Atlas-Board*:
+  - je unveröffentlichter Version Name, Release-Datum, Balken erledigt/offen/blockiert und Zahlen, die früheste zuerst
+  - Klick oder Enter zeigt die offenen Issues der Version in „Meine Issues“; zeigt der Bereich das Projekt gerade nicht oder ist er ausgeschaltet, öffnet sich die Version im Browser. Das Kontextmenü öffnet die Version im Browser
+  - *v2.2.0 als veröffentlicht markieren …* bzw. *Meilenstein v2.2.0 schließen …* fragt vorher nach; sind noch Issues offen, bietet Atlas danach an, sie zu verschieben
+  - *3 offene Issues verschieben …* zeigt die Issues zum An- und Abwählen und die Zielversion; geschrieben wird erst nach der Bestätigung, andere Versionen eines Issues bleiben
+  - abgelehnte Issues nennt die Meldung mit Grund, ein laufendes Verschieben lässt sich abbrechen
+  - fehlt das Recht dazu, ist der Befehl gesperrt und nennt den Grund im Tooltip
 
 <a id="window-atlasflowmap"></a>
 ### Ablauf-Karte

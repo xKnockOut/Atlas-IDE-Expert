@@ -21,6 +21,9 @@ type
     procedure ReadsReferencesWithPositions;
     [Test]
     procedure KnowsUnitsWithoutNamespace;
+    /// <summary>Die Menge antwortet wie IsUsed; aufgenommene Namen, System und SysInit gehören dazu.</summary>
+    [Test]
+    procedure UsedUnitSetAnswersLikeIsUsed;
     [Test]
     procedure DUnitXUses_IsTestUnit;
     [Test]
@@ -147,6 +150,35 @@ begin
   Assert.IsTrue(TPascalUses.IsUsed(['system.sysutils'], 'System.SysUtils', nil));
   Assert.IsFalse(TPascalUses.IsUsed(['SysUtils'], 'System.SysUtils', nil));
   Assert.IsFalse(TPascalUses.IsUsed(['Classes'], 'System.SysUtils', ['System']));
+end;
+
+procedure TPascalUsesTests.UsedUnitSetAnswersLikeIsUsed;
+var
+  mUsed, mNamespaces: TArray<string>;
+  mName: string;
+  mSet: TUsedUnitSet;
+begin
+  mUsed := TArray<string>.Create('sysutils', 'Vcl.Forms', 'Werkzeug');
+  mNamespaces := TArray<string>.Create('System', 'Vcl');
+  mSet := TUsedUnitSet.Create(mUsed, mNamespaces);
+  try
+    for mName in TArray<string>.Create('System.SysUtils', 'SysUtils', 'Vcl.SysUtils', 'FMX.SysUtils', 'VCL.FORMS',
+      'Vcl.Vcl.Forms', 'Forms', 'System.Werkzeug', 'Haupt', '') do
+    begin
+      Assert.AreEqual<Boolean>(TPascalUses.IsUsed(mUsed, mName, mNamespaces), mSet.Contains(mName), mName);
+    end;
+    mSet.Add('Haupt');
+    Assert.IsTrue(mSet.Contains('HAUPT'));
+  finally
+    mSet.Free;
+  end;
+  mSet := TUsedUnitSet.Create(nil, nil);
+  try
+    Assert.IsFalse(mSet.Contains('System.SysUtils'));
+    Assert.IsTrue(mSet.Contains('SYSTEM') and mSet.Contains('SysInit'), 'immer eingebunden');
+  finally
+    mSet.Free;
+  end;
 end;
 
 procedure TPascalUsesTests.DUnitXUses_IsTestUnit;

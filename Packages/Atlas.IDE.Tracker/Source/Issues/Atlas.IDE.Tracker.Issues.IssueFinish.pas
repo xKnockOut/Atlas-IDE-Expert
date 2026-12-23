@@ -6,7 +6,9 @@
 /// „Trotzdem beenden“ und „Ohne Prüfung beenden“ rufen das eigentliche Beenden, Abbrechen lässt alles, wie es ist.
 /// Offen ist höchstens ein Dialog: Dasselbe Issue holt ihn nach vorn, ein anderes ersetzt ihn. Nach Stop erreicht
 /// kein Rückruf mehr den Ablauf (Regel 3). Fenster und Befehle reicht TAtlasIdeIssueFinish herein
-/// (Atlas.IDE.Tracker.Issues.IdeFinish). Hauptthread.</remarks>
+/// (Atlas.IDE.Tracker.Issues.IdeFinish). TAtlasIssueEndFlow entscheidet zwischen Prüfung und Beenden: ob noch gefragt
+/// wird und ob das geprüfte Issue noch das begonnene ist; das Beenden selbst liegt bei TAtlasIdeIssueStart
+/// (Atlas.IDE.Tracker.Issues.IssueStart). Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueFinish;
 
 interface
@@ -39,6 +41,35 @@ type
     Finish: TProc;
     /// <summary>Sagt, dass es nichts mehr zu beenden gibt.</summary>
     Gone: TProc;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Wie das Beenden weitergeht: Dialog „… beenden“ des Trackers, Rückfrage oder ohne weitere Frage.</summary>
+  TAtlasIssueEndStep = (Tracker, Confirm, Direct);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Umgebung von TAtlasIssueEndFlow, für ein Projekt.</summary>
+  TAtlasIssueEndHooks = record
+    /// <summary>Kennung des begonnenen Issues; '' ohne.</summary>
+    Current: TFunc<string>;
+    /// <summary>Prüfung des Issues mit Dialog beginnen, der danach beendet; False = keine Prüfung.</summary>
+    Check: TFunc<string, TAtlasFinishEnding, Boolean>;
+    /// <summary>Beendet das begonnene Issue; True = der Dialog der Prüfung hat schon gefragt.</summary>
+    Finish: TProc<Boolean>;
+    /// <summary>Sagt, dass das geprüfte Issue nicht mehr das begonnene ist.</summary>
+    Gone: TProc<string>;
+  end;
+
+  /// <summary>Entscheidungen zwischen Prüfung und Beenden.</summary>
+  TAtlasIssueEndFlow = class
+  public
+    /// <summary>„Beenden“: prüfen, ohne Prüfung gleich beenden; ohne begonnenes Issue nichts.</summary>
+    class procedure Run(const AHooks: TAtlasIssueEndHooks); static;
+    /// <summary>Beenden nach der Prüfung des Issues AKey, nur solange es das begonnene ist.</summary>
+    class function AfterCheck(const AKey: string; const AHooks: TAtlasIssueEndHooks): TAtlasFinishEnding; static;
+    /// <summary>Nächster Schritt; AChecked: Der Dialog der Prüfung hat schon gefragt, ASync: Der Tracker wird
+    /// nachgeführt.</summary>
+    class function StepOf(AChecked, ASync: Boolean): TAtlasIssueEndStep; static;
   end;
 
   /// <summary>Ablauf beim Beenden.</summary>
@@ -96,6 +127,57 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard;
+
+{ TAtlasIssueEndFlow }
+
+class procedure TAtlasIssueEndFlow.Run(const AHooks: TAtlasIssueEndHooks);
+var
+  mKey: string;
+begin
+  mKey := AHooks.Current();
+  if (mKey <> '') and not AHooks.Check(mKey, AfterCheck(mKey, AHooks)) then
+  begin
+    AHooks.Finish(False);
+  end;
+end;
+
+class function TAtlasIssueEndFlow.AfterCheck(const AKey: string; const AHooks: TAtlasIssueEndHooks):
+  TAtlasFinishEnding;
+var
+  mKey: string;
+  mHooks: TAtlasIssueEndHooks;
+begin
+  mKey := AKey;
+  mHooks := AHooks;
+  Result.Still :=
+    function: Boolean
+    begin
+      Result := SameText(mHooks.Current(), mKey);
+    end;
+  Result.Finish :=
+    procedure
+    begin
+      mHooks.Finish(True);
+    end;
+  Result.Gone :=
+    procedure
+    begin
+      mHooks.Gone(mKey);
+    end;
+end;
+
+class function TAtlasIssueEndFlow.StepOf(AChecked, ASync: Boolean): TAtlasIssueEndStep;
+begin
+  Result := TAtlasIssueEndStep.Confirm;
+  if ASync then
+  begin
+    Result := TAtlasIssueEndStep.Tracker;
+  end
+  else if AChecked then
+  begin
+    Result := TAtlasIssueEndStep.Direct;
+  end;
+end;
 
 { TAtlasIssueFinish }
 

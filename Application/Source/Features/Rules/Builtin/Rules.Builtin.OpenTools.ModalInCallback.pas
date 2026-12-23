@@ -75,9 +75,10 @@ const
   cTexts: array[TModalCallbackText] of TAtlasText = (
     (De: 'Modaler Dialog mitten in einem IDE-Ereignis'; En: 'Modal dialog in the middle of an IDE event'),
     (De: 'Modaler Aufruf im IDE-Ereignis: %s. Die IDE steht mitten im Ereignis (Build, Speichern, Laden, ' +
-      'Debugger); die Frage nach dem Ereignis stellen (TAtlasMainThread.Queue) oder vorher.';
+      'Debugger); die Frage nach dem Ereignis stellen (in den Hauptthread einreihen, beim Entladen entfernen) ' +
+      'oder vorher.';
      En: 'Modal call in an IDE event: %s. The IDE is in the middle of the event (build, save, load, debugger); ask ' +
-      'after the event (TAtlasMainThread.Queue) or before it.'));
+      'after the event (queue it to the main thread, remove it on unload) or before it.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -101,8 +102,10 @@ end;
 /// <summary>Vorgabe der Option modalCalls.</summary>
 function DefaultModalCalls: TArray<string>;
 begin
-  Result := TArray<string>.Create('ShowModal', 'MessageDlg*', 'ShowMessage*', 'TTaskDialog.Execute',
-    'Application.MessageBox', 'Application.ProcessMessages', 'InputQuery', 'InputBox');
+  // Ganze Namen: "ShowMessage*" träfe auch ShowMessageView der Open Tools API, das nur ein Fenster einblendet.
+  Result := TArray<string>.Create('ShowModal', 'MessageDlg', 'MessageDlgPos', 'MessageDlgPosHelp', 'TaskMessageDlg',
+    'TaskMessageDlgPos', 'TaskMessageDlgPosHelp', 'ShowMessage', 'ShowMessageFmt', 'ShowMessagePos',
+    'TTaskDialog.Execute', 'Application.MessageBox', 'Application.ProcessMessages', 'InputQuery', 'InputBox');
 end;
 
 /// <summary>Vorgabe der Option deferrers.</summary>
@@ -186,7 +189,7 @@ type
     function TreeOf(const AFileName: string; out ATree: TSyntaxTree; out AText: string): Boolean;
     /// <summary>Teile von ABlock, die nach dem Ereignis laufen.</summary>
     function Deferred(ABlock: TSyntaxNode; const AText: string): TArray<TSyntaxNode>;
-    /// <summary>Ist das Token AToken ein Aufruf aus modalCalls? ADisplay: Glied für die Kette.</summary>
+    /// <summary>Trifft der Bezeichner AToken ein Muster aus modalCalls? ADisplay: Glied für die Kette.</summary>
     function ModalAt(ATree: TSyntaxTree; const AFileName: string; AToken: Integer; out ADisplay: string): Boolean;
     /// <summary>Einziges Ziel des Aufrufs AResolved; False bei mehreren.</summary>
     function TargetOf(const AResolved: TResolvedSymbol; out AItem: THierarchyItem): Boolean;
@@ -361,7 +364,7 @@ begin
   end;
 end;
 
-// Ist der Bezeichner AToken ein Aufruf aus modalCalls? ADisplay: Text für die Kette.
+// Trifft der Bezeichner AToken ein Muster aus modalCalls? ADisplay: Text für die Kette.
 function TModalScan.ModalAt(ATree: TSyntaxTree; const AFileName: string; AToken: Integer;
   out ADisplay: string): Boolean;
 var
@@ -525,6 +528,7 @@ var
   mToken: TPascalToken;
   mDisplay, mFile: string;
   mResolved: TResolvedSymbol;
+  mModal, mKnown, mRoutine: Boolean;
 begin
   mBlock := ABody.FindChild(TSyntaxKind.Block);
   if mBlock = nil then
@@ -544,13 +548,19 @@ begin
     begin
       Continue;
     end;
-    if ModalAt(ATree, mFile, mIndex, mDisplay) then
-    begin
-      ReportModal(AStep, TTextRange.Create(mToken.StartPos, mToken.EndPos), mDisplay);
-      Continue;
-    end;
+    mModal := ModalAt(ATree, mFile, mIndex, mDisplay);
     mResolved := FResolver.Resolve(ATree, mFile, mToken.StartPos);
-    if (mResolved.Kind in [TResolvedKind.Symbol, TResolvedKind.Local]) and (mResolved.SymbolKind in cRoutineKinds) then
+    mKnown := mResolved.Kind in [TResolvedKind.Symbol, TResolvedKind.Local];
+    mRoutine := mKnown and (mResolved.SymbolKind in cRoutineKinds);
+    if mModal then
+    begin
+      // Ein Feld, eine Variable oder Eigenschaft gleichen Namens öffnet nichts; unbekannt (VCL ohne Quelltext) zählt.
+      if mRoutine or not mKnown then
+      begin
+        ReportModal(AStep, TTextRange.Create(mToken.StartPos, mToken.EndPos), mDisplay);
+      end;
+    end
+    else if mRoutine then
     begin
       AddCallee(AStep, TTextRange.Create(mToken.StartPos, mToken.EndPos), mResolved);
     end;

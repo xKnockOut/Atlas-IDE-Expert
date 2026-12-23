@@ -13,6 +13,9 @@ type
   public
     [Test]
     procedure OrganizeImportsAsSourceAction;
+    /// <summary>Zwischen den Marken eines offenen Merge-Konflikts mischte das Umschreiben beide Fassungen.</summary>
+    [Test]
+    procedure OrganizeImportsWaitsForMergeConflict;
     [Test]
     procedure SwapAssignmentsIsRewrite;
   end;
@@ -39,6 +42,18 @@ begin
   Assert.AreEqual('B', mAction.Edits[0].NewText);
   Assert.IsFalse(TCodeActions.OrganizeImports('unit A;' + cLB + 'interface' + cLB + 'uses B, C;' + cLB +
     'implementation' + cLB + 'end.', True, mAction));
+end;
+
+procedure TCodeActionTests.OrganizeImportsWaitsForMergeConflict;
+const
+  cHead = 'unit A;' + cLB + 'interface' + cLB + 'uses' + cLB;
+  cTail = 'implementation' + cLB + 'end.';
+var
+  mAction: TCodeAction;
+begin
+  Assert.IsFalse(TCodeActions.OrganizeImports(cHead + '<<<<<<< HEAD' + cLB + '  B, C,' + cLB + '=======' + cLB +
+    '  B, D,' + cLB + '>>>>>>> feature' + cLB + '  E;' + cLB + cTail, True, mAction), 'offen');
+  Assert.IsTrue(TCodeActions.OrganizeImports(cHead + '  C, B,' + cLB + '  E;' + cLB + cTail, True, mAction), 'gelöst');
 end;
 
 procedure TCodeActionTests.SwapAssignmentsIsRewrite;
