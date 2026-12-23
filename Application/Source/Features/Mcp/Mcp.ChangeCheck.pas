@@ -64,8 +64,8 @@ uses
   System.Classes,
   System.Diagnostics,
   System.StrUtils,
-  Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Extractor,
+  System.Generics.Collections,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Semantics.UnresolvedNames,
@@ -79,7 +79,7 @@ type
 {$SCOPEDENUMS ON}
   TChangeCheckText = (TooManyFiles, FileTwice, EntryInvalid, Header, NoDeclarationChanges, DeclarationChanges,
     Removed, Changed, DependentsOff, DependentsClean, DependentsFound, RemovedUse, ArityUse, OverrideUse, TypesUse,
-    MoreSites, MoreDependents, TimeLimit, Cancelled, SameNames);
+    MoreSites, MoreDependents, TimeLimit, Cancelled, SameNames, DependentsPartly, RemovedUnchecked);
 
   /// <summary>Art einer geänderten Deklaration: entfernt, andere Parameterzahl, andere Typen.</summary>
   TChangeKind = (Removed, Arity, Types);
@@ -92,6 +92,9 @@ type
     /// <summary>Neue Deklaration; leer bei Removed.</summary>
     After: TIndexSymbol;
   end;
+
+  /// <summary>Symbole nach qualifiziertem Namen in Großschrift, je Name alle Überladungen.</summary>
+  TSymbolsByName = TDictionary<string, TArray<TIndexSymbol>>;
 
   /// <summary>Geplante Unit: neuer Text, Stand im Index vorher (HasBefore) und nachher.</summary>
   TPlannedUnit = record
@@ -150,7 +153,13 @@ const
     (De: 'Abgebrochen: %d Verwender nicht geprüft.'; En: 'Cancelled: %d dependents not checked.'),
     (De: 'Hinweis: Verwender werden über den Namen gefunden; gleichnamige Mitglieder anderer Typen können ' +
       'mitgezählt sein.';
-     En: 'Note: dependents are found by name; members of the same name in other types may be included.'));
+     En: 'Note: dependents are found by name; members of the same name in other types may be included.'),
+    (De: 'Verwender: %d Units geprüft, keine Stelle gefunden; entfernte Deklarationen wurden dort nicht geprüft: ' +
+      'Unit System ist nicht im Index.';
+     En: 'Dependents: %d units checked, no place found; removed declarations were not checked there: unit System ' +
+      'is not in the index.'),
+    (De: 'Entfernte Deklarationen wurden dort nicht geprüft: Unit System ist nicht im Index.';
+     En: 'Removed declarations were not checked there: unit System is not in the index.'));
 
 { TMcpChangeCheckRequest }
 
@@ -237,17 +246,25 @@ begin
     not (ASymbol.Visibility in [TIndexVisibility.Private, TIndexVisibility.StrictPrivate]);
 end;
 
-/// <summary>Sichtbare Symbole in AUnit mit dem qualifizierten Namen AQualified (Überladungen).</summary>
-function Named(const AUnit: TUnitIndex; const AQualified: string): TArray<TIndexSymbol>;
+/// <summary>Sichtbare Symbole in AUnit nach ihrem qualifizierten Namen in Großschrift (je Name die Überladungen).
+/// Eine erzeugte Unit hat Tausende Konstanten; je Name alle zu durchlaufen dauerte Minuten.</summary>
+function VisibleByName(const AUnit: TUnitIndex): TSymbolsByName;
 var
   mSymbol: TIndexSymbol;
+  mKey: string;
+  mSame: TArray<TIndexSymbol>;
 begin
-  Result := nil;
+  Result := TSymbolsByName.Create(Length(AUnit.Symbols));
   for mSymbol in AUnit.Symbols do
   begin
-    if Visible(mSymbol) and SameText(mSymbol.QualifiedName, AQualified) then
+    if Visible(mSymbol) then
     begin
-      Result := Result + [mSymbol];
+      mKey := UpperCase(mSymbol.QualifiedName);
+      if not Result.TryGetValue(mKey, mSame) then
+      begin
+        mSame := nil;
+      end;
+      Result.AddOrSetValue(mKey, mSame + [mSymbol]);
     end;
   end;
 end;
@@ -289,48 +306,70 @@ begin
 end;
 
 /// <summary>Mitglied eines Typs, den AAfter nicht mehr hat: Das meldet schon der Typ.</summary>
-function InRemovedType(const ASymbol: TIndexSymbol; const AAfter: TUnitIndex): Boolean;
+function InRemovedType(const ASymbol: TIndexSymbol; AAfter: TSymbolsByName): Boolean;
 begin
-  Result := (ASymbol.Container <> '') and (Length(Named(AAfter, ASymbol.Container)) = 0);
+  Result := (ASymbol.Container <> '') and not AAfter.ContainsKey(UpperCase(ASymbol.Container));
+end;
+
+/// <summary>Änderung der Deklarationen ABefore (alle Überladungen eines Namens) in der Unit AUnitName zu denen in
+/// AAfter; False ohne.</summary>
+function ChangeOf(const AUnitName: string; const ABefore: TArray<TIndexSymbol>; AAfter: TSymbolsByName;
+  out AChange: TDeclarationChange): Boolean;
+var
+  mNew: TArray<TIndexSymbol>;
+begin
+  AChange := Default(TDeclarationChange);
+  if not AAfter.TryGetValue(UpperCase(ABefore[0].QualifiedName), mNew) then
+  begin
+    mNew := nil;
+  end;
+  Result := KindOf(ABefore, mNew, AChange.Kind) and not ((AChange.Kind = TChangeKind.Removed) and
+    InRemovedType(ABefore[0], AAfter));
+  if Result then
+  begin
+    AChange.UnitName := AUnitName;
+    AChange.Before := ABefore[0];
+    if Length(mNew) > 0 then
+    begin
+      AChange.After := mNew[0];
+    end;
+  end;
 end;
 
 /// <summary>Geänderte Deklarationen im interface von ABefore zu AAfter.</summary>
 function ChangesOf(const ABefore, AAfter: TUnitIndex): TArray<TDeclarationChange>;
 var
-  mSeen: TStringList;
+  mBefore, mAfter: TSymbolsByName;
+  mChanges: TList<TDeclarationChange>;
   mSymbol: TIndexSymbol;
-  mOld, mNew: TArray<TIndexSymbol>;
+  mKey: string;
+  mOld: TArray<TIndexSymbol>;
   mChange: TDeclarationChange;
 begin
-  Result := nil;
-  mSeen := TStringList.Create;
+  mAfter := nil;
+  mChanges := nil;
+  mBefore := VisibleByName(ABefore);
   try
-    mSeen.Sorted := True;
-    mSeen.CaseSensitive := False;
+    mAfter := VisibleByName(AAfter);
+    mChanges := TList<TDeclarationChange>.Create;
+    // In der Reihenfolge der Unit; jeder Name einmal, bei seiner ersten Deklaration.
     for mSymbol in ABefore.Symbols do
     begin
-      if not Visible(mSymbol) or (mSeen.IndexOf(mSymbol.QualifiedName) >= 0) then
+      mKey := UpperCase(mSymbol.QualifiedName);
+      if Visible(mSymbol) and mBefore.TryGetValue(mKey, mOld) then
       begin
-        Continue;
-      end;
-      mSeen.Add(mSymbol.QualifiedName);
-      mOld := Named(ABefore, mSymbol.QualifiedName);
-      mNew := Named(AAfter, mSymbol.QualifiedName);
-      if KindOf(mOld, mNew, mChange.Kind) and not ((mChange.Kind = TChangeKind.Removed) and
-        InRemovedType(mSymbol, AAfter)) then
-      begin
-        mChange.UnitName := ABefore.UnitName;
-        mChange.Before := mOld[0];
-        mChange.After := Default(TIndexSymbol);
-        if Length(mNew) > 0 then
+        mBefore.Remove(mKey);
+        if ChangeOf(ABefore.UnitName, mOld, mAfter, mChange) then
         begin
-          mChange.After := mNew[0];
+          mChanges.Add(mChange);
         end;
-        Result := Result + [mChange];
       end;
     end;
+    Result := mChanges.ToArray;
   finally
-    mSeen.Free;
+    mChanges.Free;
+    mAfter.Free;
+    mBefore.Free;
   end;
 end;
 
@@ -521,13 +560,31 @@ begin
   FReadText := AReadText;
 end;
 
-/// <summary>Geplante Units: neuer Text samt Stand vorher (Index, sonst gespeicherte Datei) und nachher.</summary>
+/// <summary>Stand der geplanten Unit AAfter vorher: aus dem Index, sonst aus der gespeicherten Datei, sonst die
+/// gleichnamige Unit an ihrem alten Ort; False für eine neue Unit.</summary>
+function FindBefore(ACode: TMcpCodeTools; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+  const AAfter: TUnitIndex; out ABefore: TUnitIndex): Boolean;
+var
+  mSaved: string;
+begin
+  Result := AIndex.FindFile(AAfter.FileName, ABefore);
+  if Result then
+  begin
+    Exit;
+  end;
+  if Assigned(AReadText) and AReadText(AAfter.FileName, mSaved) then
+  begin
+    ABefore := ACode.UnitOf(AAfter.FileName, mSaved);
+    Exit(True);
+  end;
+  Result := TMcpCodeTools.SavedUnit(AIndex, AAfter, ABefore);
+end;
+
+/// <summary>Geplante Units: neuer Text samt Stand vorher und nachher, beide gelesen wie der Index.</summary>
 function PlannedUnits(ACode: TMcpCodeTools; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
   const AFiles: TArray<TMcpPlannedFile>): TArray<TPlannedUnit>;
 var
   mIndex: Integer;
-  mSaved: string;
-  mDefines: TArray<string>;
 begin
   SetLength(Result, Length(AFiles));
   for mIndex := 0 to High(AFiles) do
@@ -535,14 +592,8 @@ begin
     Result[mIndex].FileName := AFiles[mIndex].FileName;
     Result[mIndex].Text := ACode.CheckedText(AFiles[mIndex].FileName, AFiles[mIndex].Text, AFiles[mIndex].StartLine,
       AFiles[mIndex].EndLine);
-    mDefines := TPascalSources.ForFile(ACode.CheckSource, AFiles[mIndex].FileName).Defines;
-    Result[mIndex].After := TIndexExtractor.ExtractText(Result[mIndex].Text, AFiles[mIndex].FileName, mDefines);
-    Result[mIndex].HasBefore := AIndex.FindFile(AFiles[mIndex].FileName, Result[mIndex].Before);
-    if not Result[mIndex].HasBefore and Assigned(AReadText) and AReadText(AFiles[mIndex].FileName, mSaved) then
-    begin
-      Result[mIndex].Before := TIndexExtractor.ExtractText(mSaved, AFiles[mIndex].FileName, mDefines);
-      Result[mIndex].HasBefore := True;
-    end;
+    Result[mIndex].After := ACode.UnitOf(AFiles[mIndex].FileName, Result[mIndex].Text);
+    Result[mIndex].HasBefore := FindBefore(ACode, AIndex, AReadText, Result[mIndex].After, Result[mIndex].Before);
   end;
 end;
 
@@ -563,21 +614,15 @@ end;
 /// <summary>Kopie von AIndex mit den geplanten Units statt der gespeicherten; AIndex bleibt unverändert.</summary>
 function OverlayOf(const AIndex: ISymbolIndex; const APlanned: TArray<TPlannedUnit>): ISymbolIndex;
 var
-  mUnit: TUnitIndex;
-  mPlanned: TPlannedUnit;
+  mUnits: TArray<TUnitIndex>;
+  mIndex: Integer;
 begin
-  Result := TSymbolIndex.Create;
-  for mUnit in AIndex.Units do
+  SetLength(mUnits, Length(APlanned));
+  for mIndex := 0 to High(APlanned) do
   begin
-    if not IsPlanned(APlanned, mUnit.FileName) then
-    begin
-      Result.AddUnit(mUnit);
-    end;
+    mUnits[mIndex] := APlanned[mIndex].After;
   end;
-  for mPlanned in APlanned do
-  begin
-    Result.AddUnit(mPlanned.After);
-  end;
+  Result := TMcpCodeTools.Overlay(AIndex, mUnits);
 end;
 
 function UsesUnit(const AUnit: TUnitIndex; const AUnitName: string): Boolean;
@@ -594,8 +639,9 @@ begin
   Result := False;
 end;
 
-/// <summary>Nicht geänderte Projekt-Units, die eine Unit mit geänderten Deklarationen einbinden.</summary>
-function DependentsOf(const AIndex: ISymbolIndex; const APlanned: TArray<TPlannedUnit>;
+/// <summary>Nicht geänderte Projekt-Units der Überlagerung AOverlay, die eine Unit mit geänderten Deklarationen
+/// einbinden.</summary>
+function DependentsOf(const AOverlay: ISymbolIndex; const APlanned: TArray<TPlannedUnit>;
   const AChanges: TArray<TDeclarationChange>): TArray<TDependent>;
 var
   mUnit: TUnitIndex;
@@ -603,7 +649,7 @@ var
   mDependent: TDependent;
 begin
   Result := nil;
-  for mUnit in AIndex.Units do
+  for mUnit in AOverlay.Units do
   begin
     if mUnit.Library_ or IsPlanned(APlanned, mUnit.FileName) then
     begin
@@ -653,8 +699,8 @@ begin
 end;
 
 /// <summary>Stellen eines Verwenders: Aufrufe und Verwendungen geänderter Signaturen, Overrides und nicht mehr
-/// auflösbare entfernte Deklarationen über ATools (die Überlagerung).</summary>
-function DependentSites(ATools: TMcpCodeTools; const AIndex: ISymbolIndex; const AText: string;
+/// auflösbare entfernte Deklarationen über ATools (über der Überlagerung AOverlay).</summary>
+function DependentSites(ATools: TMcpCodeTools; const AOverlay: ISymbolIndex; const AText: string;
   const ADependent: TDependent): TArray<TSite>;
 var
   mName: TUnresolvedName;
@@ -662,7 +708,7 @@ var
   mUnit: TUnitIndex;
 begin
   Result := UseSites(ADependent.FileName, CodeTokens(AText), ADependent.Changes);
-  if AIndex.FindFile(ADependent.FileName, mUnit) then
+  if AOverlay.FindFile(ADependent.FileName, mUnit) then
   begin
     Result := Result + OverrideSites(mUnit, ADependent.Changes);
   end;
@@ -748,14 +794,23 @@ begin
   end;
 end;
 
-procedure AddSites(ALines: TStrings; const ARoot: string; AChecked: Integer; const ASites: TArray<TSite>);
+/// <summary>Trägt die Stellen ASites aus AChecked Verwendern ein. ARemovedUnchecked: Entfernte Deklarationen ließen
+/// sich dort nicht prüfen; keine Stelle ist dann keine Entwarnung.</summary>
+procedure AddSites(ALines: TStrings; const ARoot: string; AChecked: Integer; const ASites: TArray<TSite>;
+  ARemovedUnchecked: Boolean);
 var
   mIndex: Integer;
+  mNone: TChangeCheckText;
 begin
   ALines.Add('');
   if Length(ASites) = 0 then
   begin
-    ALines.Add(cTexts[TChangeCheckText.DependentsClean].Fmt([AChecked]));
+    mNone := TChangeCheckText.DependentsClean;
+    if ARemovedUnchecked then
+    begin
+      mNone := TChangeCheckText.DependentsPartly;
+    end;
+    ALines.Add(cTexts[mNone].Fmt([AChecked]));
     Exit;
   end;
   ALines.Add(cTexts[TChangeCheckText.DependentsFound].Fmt([AChecked, Length(ASites)]));
@@ -770,11 +825,15 @@ begin
       ASites[mIndex].Code, ASites[mIndex].Message]));
   end;
   ALines.Add(cTexts[TChangeCheckText.SameNames].Text);
+  if ARemovedUnchecked then
+  begin
+    ALines.Add(cTexts[TChangeCheckText.RemovedUnchecked].Text);
+  end;
 end;
 
 /// <summary>Prüft die Verwender der geänderten Deklarationen bis zum Zeitlimit, zum Abbruch oder zur Höchstzahl
 /// und hängt die Stellen an ALines.</summary>
-procedure AddDependents(ALines: TStrings; ATools: TMcpCodeTools; const AIndex: ISymbolIndex;
+procedure AddDependents(ALines: TStrings; ATools: TMcpCodeTools; const AOverlay: ISymbolIndex;
   const AReadText: TReferenceReadText; const APlanned: TArray<TPlannedUnit>;
   const AChanges: TArray<TDeclarationChange>; const ARequest: TMcpChangeCheckRequest; const ARoot: string);
 var
@@ -784,7 +843,7 @@ var
   mChecked: Integer;
   mText, mStop: string;
 begin
-  mDependents := DependentsOf(AIndex, APlanned, AChanges);
+  mDependents := DependentsOf(AOverlay, APlanned, AChanges);
   mWatch := TStopwatch.StartNew;
   mSites := nil;
   mChecked := 0;
@@ -798,11 +857,12 @@ begin
     end;
     if AReadText(mDependents[mChecked].FileName, mText) then
     begin
-      mSites := mSites + DependentSites(ATools, AIndex, mText, mDependents[mChecked]);
+      mSites := mSites + DependentSites(ATools, AOverlay, mText, mDependents[mChecked]);
     end;
     Inc(mChecked);
   end;
-  AddSites(ALines, ARoot, mChecked, mSites);
+  AddSites(ALines, ARoot, mChecked, mSites, (mChecked > 0) and HasRemoved(AChanges) and
+    not TUnresolvedNames.Available(AOverlay));
   if mStop <> '' then
   begin
     ALines.Add(mStop);
@@ -813,17 +873,20 @@ function TMcpChangeCheck.Run(const AScope: TMcpRuleScope; const ARequest: TMcpCh
 var
   mPlanned: TArray<TPlannedUnit>;
   mPlannedUnit: TPlannedUnit;
+  mOverlay: ISymbolIndex;
   mTools: TMcpCodeTools;
   mLines: TStringList;
   mChanges: TArray<TDeclarationChange>;
 begin
   mPlanned := PlannedUnits(FCode, FIndex, FReadText, ARequest.Files);
-  mTools := FCode.OverIndex(OverlayOf(FIndex, mPlanned));
+  mOverlay := OverlayOf(FIndex, mPlanned);
+  mTools := FCode.OverIndex(mOverlay);
   mLines := TStringList.Create;
   try
     mLines.Add(cTexts[TChangeCheckText.Header].Fmt([Length(mPlanned)]));
     for mPlannedUnit in mPlanned do
     begin
+      TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
       mLines.Add('');
       mLines.Add(mTools.CheckCode(AScope, mPlannedUnit.FileName, mPlannedUnit.Text, 0, 0));
     end;
@@ -835,7 +898,7 @@ begin
     end
     else if Length(mChanges) > 0 then
     begin
-      AddDependents(mLines, mTools, FIndex, FReadText, mPlanned, mChanges, ARequest, AScope.Root);
+      AddDependents(mLines, mTools, mOverlay, FReadText, mPlanned, mChanges, ARequest, AScope.Root);
     end;
     Result := TrimRight(mLines.Text);
   finally

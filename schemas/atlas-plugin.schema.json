@@ -338,6 +338,10 @@
       "caption": "Sprint",
       "captionEn": "Sprint"
     },
+    "welcome.versions": {
+      "caption": "Versionen",
+      "captionEn": "Versions"
+    },
     "welcome.quickActions": {
       "caption": "Schnellaktionen",
       "captionEn": "Quick actions"
@@ -12093,6 +12097,22 @@
       "x-issue": "#1277",
       "x-parent": "issues.enabled"
     },
+    "WelcomePageVersions": {
+      "type": "boolean",
+      "default": true,
+      "description": "Kachel „Versionen“ auf der Atlas-Startseite: je unveröffentlichter Version (YouTrack: Werte des Versionsfelds, siehe issues.projects[].versionField; GitHub: offene Meilensteine) Name, Release-Datum, Balken erledigt/offen/blockiert und Zahlen; Klick zeigt die offenen Issues in „Meine Issues“. Von dort lässt sich eine Version nach Rückfrage als veröffentlicht markieren und lassen sich ihre offenen Issues verschieben. Lädt mit „Meine Issues“ (höchstens alle 10 Minuten), zwischengespeichert. Aus: keine Kachel, keine Abfrage für sie.",
+      "x-key": "welcomePage.versions",
+      "x-area": "welcome",
+      "x-feature": "WelcomePage",
+      "x-page": "Willkommensseite",
+      "x-node": "welcome.versions",
+      "x-control": "Kontrollkästchen",
+      "x-quickToggle": true,
+      "x-caption": "Versionen und Releases aus dem Tracker",
+      "x-captionEn": "Versions and releases from the tracker",
+      "x-issue": "#2453",
+      "x-parent": "issues.enabled"
+    },
     "WelcomePageCustomLayout": {
       "type": "boolean",
       "default": true,
@@ -12343,7 +12363,7 @@
     "IssuesEnabled": {
       "type": "boolean",
       "default": true,
-      "description": "Modul Issue-Tracker und Build-Server (#1454); aus = kein Netzzugriff auf Tracker oder Build-Server, keine Bereiche „Meine Issues“, „Sprint“ und Build-Server-Zeilen auf der Willkommensseite, keine Issue-Kennungen im Code. Die Einzelschalter behalten ihre Werte.",
+      "description": "Modul Issue-Tracker und Build-Server (#1454); aus = kein Netzzugriff auf Tracker oder Build-Server, keine Bereiche „Meine Issues“, „Sprint“, „Versionen“ und Build-Server-Zeilen auf der Willkommensseite, keine Issue-Kennungen im Code. Die Einzelschalter behalten ihre Werte.",
       "x-key": "issues.enabled",
       "x-area": "issues",
       "x-page": "Issue-Tracker",

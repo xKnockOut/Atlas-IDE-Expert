@@ -43,6 +43,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Output,
   Rules.Contract,
   Rules.Engine,
   Atlas.Tests.RuleAssert;
@@ -163,8 +164,8 @@ end;
 
 procedure TRuleConfidenceTests.ConfidenceNamesForTextAndMachines;
 begin
-  Assert.AreEqual('mittel', ConfidenceText(TRuleConfidence.Medium));
-  Assert.AreEqual('niedrig', ConfidenceText(TRuleConfidence.Low));
+  Assert.AreEqual('mittel', TFindingsOutput.ConfidenceText(TRuleConfidence.Medium));
+  Assert.AreEqual('niedrig', TFindingsOutput.ConfidenceText(TRuleConfidence.Low));
   Assert.AreEqual('high', ConfidenceName(TRuleConfidence.High));
   Assert.AreEqual('medium', ConfidenceName(TRuleConfidence.Medium));
   Assert.AreEqual('low', ConfidenceName(TRuleConfidence.Low));

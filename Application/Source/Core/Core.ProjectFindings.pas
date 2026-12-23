@@ -71,7 +71,8 @@ type
     procedure EndRun(ARun: Integer);
     /// <summary>Der nächste Lauf übernimmt nichts aus dem Cache („neu prüfen“).</summary>
     procedure Forget;
-    /// <summary>Beenden: bricht einen laufenden Aufbau des Stands ab; danach prüft alles ohne Cache.</summary>
+    /// <summary>Beenden: bricht einen laufenden Aufbau des Stands ab; danach prüft alles ohne Cache. Auch eine Datei,
+    /// deren Prüfung vorher begann, kommt nicht mehr hinein: Der Abbau nimmt dem Parser seine Anbieter.</summary>
     procedure Cancel;
     /// <summary>Beenden, nachdem die Prüfthreads fertig sind: schreibt, was ein unterbrochener Lauf abgelegt hat.
     /// </summary>
@@ -114,15 +115,22 @@ type
     FClosed: Boolean;
     /// <summary>Steigt mit jedem BeginRun und Invalidate: Ein Aufbau, der davor begann, gilt nicht mehr.</summary>
     FChange: Integer;
+    /// <summary>Steigt nur mit BeginRun: Die Pause nach einem Aufbau gilt nur in dem Lauf, in dem er begann.</summary>
+    FRunStart: Integer;
     /// <summary>Frühester nächster Aufbau auf FClock in ms.</summary>
     FNextBuild: Int64;
-    /// <summary>Geltender Stand; False ohne. Übernimmt einen neuen Stamp, wenn die Projekt-Units dieselben sind.
-    /// </summary>
+    /// <summary>Geltender Stand; False ohne und nach Cancel. Übernimmt einen neuen Stamp, wenn die Projekt-Units
+    /// dieselben sind.</summary>
     function Current(out ACurrent: TCurrent): Boolean;
     /// <summary>True, wenn der laufende Lauf jetzt einen Stand bilden soll.</summary>
     function NeedsBuild: Boolean;
     /// <summary>Bildet den Stand und lädt die Cache-Datei; nur unter FBuildLock.</summary>
     procedure Build;
+    /// <summary>Zähler des laufenden Laufs für PauseBuilds.</summary>
+    function RunStart: Integer;
+    /// <summary>Kein neuer Aufbau vor ANextBuild (FClock in ms), solange noch der Lauf ARunStart gilt; ein seither
+    /// begonnener bildet seinen Stand sofort.</summary>
+    procedure PauseBuilds(ARunStart: Integer; ANextBuild: Int64);
     /// <summary>Lädt die Cache-Datei zum Laufschlüssel ARunKey oder behält die geladene; nur unter FBuildLock.
     /// </summary>
     function CacheFor(const ARunKey, AFileName: string; AWrites: Boolean): ICoreFindingsCache;
@@ -229,7 +237,11 @@ var
 begin
   TMonitor.Enter(FLock);
   try
-    ACurrent := FCurrent;
+    ACurrent := Default(TCurrent);
+    if not FClosed then
+    begin
+      ACurrent := FCurrent;
+    end;
   finally
     TMonitor.Exit(FLock);
   end;
@@ -306,17 +318,41 @@ begin
   end;
 end;
 
+function TCoreProjectFindings.RunStart: Integer;
+begin
+  TMonitor.Enter(FLock);
+  try
+    Result := FRunStart;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCoreProjectFindings.PauseBuilds(ARunStart: Integer; ANextBuild: Int64);
+begin
+  TMonitor.Enter(FLock);
+  try
+    if FRunStart = ARunStart then
+    begin
+      FNextBuild := ANextBuild;
+    end;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
 procedure TCoreProjectFindings.Build;
 var
   mNew: TCurrent;
   mFileName: string;
   mWrites: Boolean;
-  mChange: Integer;
-  mStarted, mEnded: Int64;
+  mChange, mRunStart: Integer;
+  mStarted, mNext: Int64;
 begin
   TMonitor.Enter(FLock);
   try
     mChange := FChange;
+    mRunStart := FRunStart;
   finally
     TMonitor.Exit(FLock);
   end;
@@ -334,25 +370,28 @@ begin
   begin
     mNew.Cache := CacheFor(mNew.State.RunKey, mFileName, mWrites);
   end;
-  mEnded := FClock.ElapsedMilliseconds;
+  mNext := FClock.ElapsedMilliseconds;
+  mNext := mNext + cBuildPauseFactor * (mNext - mStarted);
+  if mNew.State = nil then
+  begin
+    // Ohne Cache bleibt es in diesem Lauf dabei.
+    mNext := High(Int64);
+  end;
   TMonitor.Enter(FLock);
   try
     if FChange = mChange then
     begin
       FCurrent := mNew;
     end;
-    FNextBuild := mEnded + cBuildPauseFactor * (mEnded - mStarted);
-    if mNew.State = nil then
-    begin
-      // Ohne Cache bleibt es in diesem Lauf dabei.
-      FNextBuild := High(Int64);
-    end;
   finally
     TMonitor.Exit(FLock);
   end;
+  PauseBuilds(mRunStart, mNext);
 end;
 
 procedure TCoreProjectFindings.Prepare;
+var
+  mRunStart: Integer;
 begin
   if not NeedsBuild then
   begin
@@ -361,6 +400,7 @@ begin
   TMonitor.Enter(FBuildLock);
   try
     // Ein anderer Prüfthread kann den Stand inzwischen gebildet haben.
+    mRunStart := RunStart;
     if NeedsBuild then
     begin
       try
@@ -369,12 +409,7 @@ begin
         on E: Exception do
         begin
           // Der Lauf geht ohne Cache weiter; beim Beenden bricht der Aufbau mit EAbort ab.
-          TMonitor.Enter(FLock);
-          try
-            FNextBuild := High(Int64);
-          finally
-            TMonitor.Exit(FLock);
-          end;
+          PauseBuilds(mRunStart, High(Int64));
           if not (E is EAbort) then
           begin
             Log(cTexts[TProjectFindingsMessage.NotBuilt].Fmt([E.ClassName, E.Message]));
@@ -425,6 +460,7 @@ begin
     // Zwei Starts zugleich können sich hier überholen: Das Ende meldet nur der jüngere.
     FRun := Max(FRun, ARun);
     FActive := True;
+    Inc(FRunStart);
     Inc(FChange);
     FCurrent := Default(TCurrent);
     FNextBuild := 0;

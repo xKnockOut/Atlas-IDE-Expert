@@ -92,7 +92,8 @@ function RangeOf(const ATokens: TTokens; AFirst, ALast: Integer): TTextRange;
 /// <summary>Handler "on … do" in den Token ATokens.</summary>
 function Handlers(const ATokens: TTokens): TArray<THandler>;
 
-/// <summary>Liegt das Token ARaise in einer anonymen Methode innerhalb des Handlers?</summary>
+/// <summary>Liegt das Token ARaise in einer anonymen Methode innerhalb des Handlers? Eine, die davor schon mit end
+/// abgeschlossen ist, zählt nicht.</summary>
 function InAnonymousMethod(const ATokens: TTokens; const AHandler: THandler; ARaise: Integer): Boolean;
 
 /// <summary>Packt das raise beim Token ARaise die Ausnahme eines Handlers aus AHandlers um (raise X.Create(…
@@ -162,6 +163,8 @@ end;
 /// <summary>Liest ab ANext den Typ eines Handlers (auch qualifiziert: System.SysUtils.Exception) bis zum do;
 /// False, wenn dort kein Typ mit do steht.</summary>
 function ReadHandlerType(const ATokens: TTokens; ANext: Integer; var AHandler: THandler): Boolean;
+var
+  mName: Integer;
 begin
   Result := (ANext <= High(ATokens)) and (ATokens[ANext].Kind = TPascalTokenKind.Identifier);
   if not Result then
@@ -172,8 +175,13 @@ begin
   AHandler.DoToken := NextCode(ATokens, ANext + 1);
   while (AHandler.DoToken < High(ATokens)) and ATokens[AHandler.DoToken].IsSymbol('.') do
   begin
-    AHandler.TypeName := ATokens[NextCode(ATokens, AHandler.DoToken + 1)].Text;
-    AHandler.DoToken := NextCode(ATokens, NextCode(ATokens, AHandler.DoToken + 1) + 1);
+    mName := NextCode(ATokens, AHandler.DoToken + 1);
+    if mName > High(ATokens) then
+    begin
+      Exit(False);
+    end;
+    AHandler.TypeName := ATokens[mName].Text;
+    AHandler.DoToken := NextCode(ATokens, mName + 1);
   end;
   Result := (AHandler.DoToken <= High(ATokens)) and ATokens[AHandler.DoToken].IsKeyword('do');
 end;
@@ -233,6 +241,15 @@ begin
     SameText(AName, 'OutputDebugString');
 end;
 
+/// <summary>Steht hinter dem Token AIndex ein Punkt? False auch am Ende des Texts.</summary>
+function BeforeDot(const ATokens: TTokens; AIndex: Integer): Boolean;
+var
+  mNext: Integer;
+begin
+  mNext := NextCode(ATokens, AIndex + 1);
+  Result := (mNext <= High(ATokens)) and ATokens[mNext].IsSymbol('.');
+end;
+
 /// <summary>Gibt der Handler seine Ausnahme bewusst weiter oder protokolliert er: RaiseOuterException,
 /// ThrowOuterException, E ohne Punkt (an eine Routine, an die neue Ausnahme, raise E) oder ein Protokollaufruf?
 /// </summary>
@@ -248,8 +265,7 @@ begin
     end;
     if MatchText(ATokens[mIndex].Text, ['RaiseOuterException', 'ThrowOuterException']) or
       IsLogName(ATokens[mIndex].Text) or (SameText(ATokens[mIndex].Text, AHandler.Name) and
-      ((mIndex = 0) or not ATokens[PreviousCode(ATokens, mIndex)].IsSymbol('.')) and
-      not ATokens[NextCode(ATokens, mIndex + 1)].IsSymbol('.')) then
+      not AfterDot(ATokens, mIndex) and not BeforeDot(ATokens, mIndex)) then
     begin
       Exit(True);
     end;
@@ -290,7 +306,7 @@ end;
 /// <summary>Liest das Argument ab AOpen (öffnende Klammer) E.Message oder E.ToString?</summary>
 function ReadsMessage(const ATokens: TTokens; AOpen: Integer; const AName: string): Boolean;
 var
-  mIndex, mDepth, mDot: Integer;
+  mIndex, mDepth, mMember: Integer;
 begin
   mDepth := 0;
   mIndex := AOpen;
@@ -310,9 +326,9 @@ begin
     end
     else if SameText(ATokens[mIndex].Text, AName) and (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) then
     begin
-      mDot := NextCode(ATokens, mIndex + 1);
-      if (mDot < High(ATokens)) and ATokens[mDot].IsSymbol('.') and
-        MatchText(ATokens[NextCode(ATokens, mDot + 1)].Text, ['Message', 'ToString']) then
+      mMember := NextCode(ATokens, NextCode(ATokens, mIndex + 1) + 1);
+      if BeforeDot(ATokens, mIndex) and (mMember <= High(ATokens)) and
+        MatchText(ATokens[mMember].Text, ['Message', 'ToString']) then
       begin
         Exit(True);
       end;
@@ -322,16 +338,59 @@ begin
   Result := False;
 end;
 
+/// <summary>Beginnt am Token AIndex eine Routine mit Rumpf? Nicht bei einem Verfahrenstyp (F: procedure,
+/// reference to function, T = function).</summary>
+function StartsRoutine(const ATokens: TTokens; AIndex: Integer): Boolean;
+var
+  mBefore: Integer;
+begin
+  Result := ATokens[AIndex].IsKeyword('procedure') or ATokens[AIndex].IsKeyword('function');
+  mBefore := PreviousCode(ATokens, AIndex);
+  if Result and (mBefore >= 0) then
+  begin
+    Result := not (ATokens[mBefore].IsSymbol(':') or ATokens[mBefore].IsSymbol('=') or
+      ATokens[mBefore].IsKeyword('to'));
+  end;
+end;
+
+/// <summary>Letztes Token der Routine, die am Token AFirst beginnt: das end ihres Rumpfs, hinter ihren eigenen lokalen
+/// Routinen; ohne Rumpf das letzte Token des Texts.</summary>
+function RoutineEnd(const ATokens: TTokens; AFirst: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  mIndex := AFirst + 1;
+  while mIndex <= High(ATokens) do
+  begin
+    if ATokens[mIndex].IsKeyword('begin') or ATokens[mIndex].IsKeyword('asm') then
+    begin
+      Exit(StatementEnd(ATokens, mIndex));
+    end;
+    if StartsRoutine(ATokens, mIndex) then
+    begin
+      mIndex := RoutineEnd(ATokens, mIndex);
+    end;
+    Inc(mIndex);
+  end;
+  Result := High(ATokens);
+end;
+
 function InAnonymousMethod(const ATokens: TTokens; const AHandler: THandler; ARaise: Integer): Boolean;
 var
   mPosition: Integer;
 begin
-  for mPosition := AHandler.First to ARaise do
+  mPosition := AHandler.First;
+  while mPosition <= ARaise do
   begin
-    if ATokens[mPosition].IsKeyword('procedure') or ATokens[mPosition].IsKeyword('function') then
+    if StartsRoutine(ATokens, mPosition) then
     begin
-      Exit(True);
+      mPosition := RoutineEnd(ATokens, mPosition);
+      if mPosition >= ARaise then
+      begin
+        Exit(True);
+      end;
     end;
+    Inc(mPosition);
   end;
   Result := False;
 end;

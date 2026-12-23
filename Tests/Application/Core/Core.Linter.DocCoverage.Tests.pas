@@ -30,6 +30,9 @@ type
     /// <summary>Ordner als Ziel: Markdown und JSON, Exit-Code nach der Untergrenze.</summary>
     [Test]
     procedure ReportsFolderAndFailsBelowMinimum;
+    /// <summary>Die Meldung zur Untergrenze nennt einen kleineren Wert als die Untergrenze.</summary>
+    [Test]
+    procedure BelowMessageShowsSmallerValue;
     /// <summary>--fail-on 80 auf der Befehlszeile ohne Warnung; Befehl doc-coverage.</summary>
     [Test]
     procedure CommandLineAcceptsPercent;
@@ -131,6 +134,16 @@ begin
   Assert.AreEqual(1, Run(['--fail-on', '80%']));
   Assert.AreEqual(3, Run(['--fail-on', 'viel']));
   Assert.AreEqual(3, Run(['--format', 'sarif']));
+end;
+
+procedure TLinterDocCoverageTests.BelowMessageShowsSmallerValue;
+var
+  mText: string;
+begin
+  // Eine Lücke unter 2501 Mitgliedern.
+  mText := TLinterDocCoverage.BelowText(2500 * 100 / 2501, 100);
+  Assert.Contains(mText, Format(' %.1f %% ', [99.9]));
+  Assert.Contains(mText, Format(' %.1f %%', [100.0]));
 end;
 
 procedure TLinterDocCoverageTests.CommandLineAcceptsPercent;

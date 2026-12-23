@@ -39,9 +39,10 @@ type
     class function OfNumber(AValue: Int64): TQueryValue; static;
     /// <summary>Textwert.</summary>
     class function OfText(const AValue: string): TQueryValue; static;
-    /// <summary>Wahrheitswert; True steht als Number = 1, False als 0.</summary>
-    class function OfFlag(AValue: Boolean): TQueryValue; static;
-    /// <summary>Anzeige: Zahl, Text, "ja"/"nein"; '' bei None.</summary>
+    /// <summary>Wahrheitswert; True steht als Number = 1, False als 0. ACaption ist die Anzeige in der Sprache der
+    /// Ausgabe ("ja"), '' bei Werten der Abfrage selbst.</summary>
+    class function OfFlag(AValue: Boolean; const ACaption: string): TQueryValue; static;
+    /// <summary>Anzeige: Zahl, Text, Anzeige des Wahrheitswerts; '' bei None.</summary>
     function Display: string;
   end;
 
@@ -217,10 +218,11 @@ begin
   Result.Text := AValue;
 end;
 
-class function TQueryValue.OfFlag(AValue: Boolean): TQueryValue;
+class function TQueryValue.OfFlag(AValue: Boolean; const ACaption: string): TQueryValue;
 begin
   Result := Default(TQueryValue);
   Result.Kind := TQueryValueKind.Flag;
+  Result.Text := ACaption;
   if AValue then
   begin
     Result.Number := 1;
@@ -232,17 +234,8 @@ begin
   case Kind of
     TQueryValueKind.Number:
       Result := IntToStr(Number);
-    TQueryValueKind.Text:
+    TQueryValueKind.Text, TQueryValueKind.Flag:
       Result := Text;
-    TQueryValueKind.Flag:
-      if Number <> 0 then
-      begin
-        Result := 'ja';
-      end
-      else
-      begin
-        Result := 'nein';
-      end;
   else
     Result := '';
   end;

@@ -35,6 +35,10 @@ type
     /// <summary>Ein schneller Katalog antwortet schon der ersten Anfrage.</summary>
     [Test]
     procedure FastCatalogAnswersWithinTheWait;
+    /// <summary>Hat eine Anfrage vergeblich gewartet, antworten die nächsten sofort, bis das Lesen endet; ein anderer
+    /// Katalog behält seine Wartezeit.</summary>
+    [Test]
+    procedure OnlyFirstRequestWaits;
     /// <summary>Mehrere Anfragen lesen einen Katalog nur einmal.</summary>
     [Test]
     procedure CatalogIsReadOnce;
@@ -55,7 +59,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Diagnostics;
 
 type
   /// <summary>Katalog mit einer Unit, dessen Lesen auf ein Ereignis wartet und die Aufrufe zählt.</summary>
@@ -151,6 +156,30 @@ begin
   mCatalog := TFakeCatalog.Create(FRelease, False);
   FRelease.SetEvent;
   Assert.AreEqual(1, Integer(Length(FLoader.Files(mCatalog, 5000))));
+end;
+
+procedure TUnitFileLoaderTests.OnlyFirstRequestWaits;
+var
+  mCatalog, mOther: IUnitFileCatalog;
+  mWatch: TStopwatch;
+begin
+  mCatalog := TFakeCatalog.Create(FRelease, False);
+  mOther := TFakeCatalog.Create(FRelease, False);
+  // Eine Anfrage ohne Wartezeit verbraucht die erste nicht.
+  FLoader.Files(mCatalog, 0);
+  mWatch := TStopwatch.StartNew;
+  FLoader.Files(mCatalog, 60);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds >= 40, 'erste Anfrage wartet');
+  mWatch := TStopwatch.StartNew;
+  FLoader.Files(mOther, 60);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds >= 40, 'anderer Katalog wartet');
+  mWatch := TStopwatch.StartNew;
+  Assert.AreEqual(0, Integer(Length(FLoader.Files(mCatalog, 3000))));
+  Assert.AreEqual(0, Integer(Length(FLoader.Files(mOther, 3000))));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 2000, 'weitere Anfragen warten nicht');
+  FRelease.SetEvent;
+  FLoader.WaitIdle;
+  Assert.AreEqual(1, Integer(Length(FLoader.Files(mCatalog, 0))), 'nach dem Lesen');
 end;
 
 procedure TUnitFileLoaderTests.CatalogIsReadOnce;

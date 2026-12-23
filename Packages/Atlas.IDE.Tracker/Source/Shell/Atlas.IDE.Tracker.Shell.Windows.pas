@@ -43,6 +43,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.DesignerImage,
   Atlas.IDE.Tracker.Issues.Hosting.FinishDialog,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
@@ -85,6 +86,7 @@ begin
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.Finish := TAtlasFinishDialogs.Create;
   Result.Bulk := TAtlasBulkDialogs.Create;
+  Result.Versions := TAtlasTrackerVersionDialogs.Create;
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);

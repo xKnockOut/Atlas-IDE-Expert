@@ -24,13 +24,19 @@ procedure ConfigureServer(AServer: TMcpServer; const AServices: TMcpServices; AR
   const ALogger: ILogger; const AEnsureLoaded: TProc<string>);
 /// <summary>Prompts und Ressourcenvorlagen (#1357), abschaltbar mit mcp.prompts.</summary>
 function NewPrompts(AServer: TMcpServer; const AServices: TMcpServices): TMcpPrompts;
+/// <summary>server.statusFile (#1901) und server.statusPort (#1902) gelten ab dem Laden der Einstellungen des
+/// Hauptprojekts und nach jeder Änderung; ein belegter Port steht einmal in ALogger. Vor dem Laden rufen, im
+/// Hauptthread.</summary>
+procedure FollowStatusSettings(const AServices: TMcpServices; const ALogger: ILogger);
 
 implementation
 
 uses
   System.Generics.Collections,
   System.StrUtils,
+  Shell.Composition.StatusPage,
   Shell.Mcp.Loading,
+  Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
   Atlas.Common.JsonRpc.Contract,
@@ -209,6 +215,22 @@ begin
         begin
           Result := (Token <> nil) and Token.IsCancellationRequested;
         end;
+    end;
+end;
+
+procedure FollowStatusSettings(const AServices: TMcpServices; const ALogger: ILogger);
+var
+  mPage: TShellStatusPage;
+  mReport: TShellStatusPageReport;
+begin
+  // Hier und nicht erst im Ereignis: Es läuft im Ladethread, und Shared legt die Seite ohne Sperre an.
+  mPage := TShellStatusPage.Shared;
+  mReport := TShellStatusPage.LogReport(ALogger);
+  AServices.Workspace.Events.OnSettingsChanged :=
+    procedure(ASettings: TServerSettings)
+    begin
+      TServerActivity.Shared.Enabled := ASettings.ServerStatusFile;
+      mPage.ApplySetting(ASettings.ServerStatusPort, mReport);
     end;
 end;
 

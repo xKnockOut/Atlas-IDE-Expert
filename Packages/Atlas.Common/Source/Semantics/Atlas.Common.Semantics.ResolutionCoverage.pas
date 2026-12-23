@@ -127,7 +127,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>Lädt fehlende Units nach (wie bei find_references); nil = nur der Index.</summary>
     EnsureUnit: TEnsureUnitFunc;
-    /// <summary>Abbruchabfrage vor jeder Unit (Zählung im Hintergrund); nil = nie abbrechen.</summary>
+    /// <summary>Abbruchabfrage vor und nach jeder Unit; nil = nie abbrechen. Eine Unit, nach der abgebrochen wird,
+    /// zählt nicht und kommt nicht in Memory.</summary>
     Cancelled: TFunc<Boolean>;
     /// <summary>Zahlen aus einer früheren Zählung; nil = jede Unit neu zählen.</summary>
     Memory: IResolutionMemory;
@@ -605,19 +606,33 @@ begin
   Result.UnitName := AUnit.UnitName;
 end;
 
-/// <summary>Zahlen der Unit AUnit aus dem Gedächtnis oder neu gezählt; ACounted zählt die neuen.</summary>
-function RecallOrCount(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AUnit: TUnitIndex;
-  const AText: string; const AOptions: TResolutionCoverageOptions; var ACounted: Integer): TUnitResolution;
+/// <summary>True, wenn der Aufrufer die Zählung nicht mehr will.</summary>
+function IsCancelled(const AOptions: TResolutionCoverageOptions): Boolean;
 begin
-  if (AOptions.Memory <> nil) and AOptions.Memory.Find(AUnit, AText, Result) then
+  Result := Assigned(AOptions.Cancelled) and AOptions.Cancelled();
+end;
+
+/// <summary>Zahlen ACount der Unit AUnit aus dem Gedächtnis oder neu gezählt; ACounted zählt die neuen. False, wenn
+/// währenddessen abgebrochen wurde: Beim Beenden des Servers kann der Parser seine Anbieter schon verloren haben, dann
+/// wären die Zahlen falsch und blieben im Gedächtnis.</summary>
+function RecallOrCount(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AUnit: TUnitIndex;
+  const AText: string; const AOptions: TResolutionCoverageOptions; var ACounted: Integer;
+  out ACount: TUnitResolution): Boolean;
+begin
+  if (AOptions.Memory <> nil) and AOptions.Memory.Find(AUnit, AText, ACount) then
+  begin
+    Exit(True);
+  end;
+  ACount := CountUnit(AResolver, AIndex, AUnit, AText, AOptions);
+  Result := not IsCancelled(AOptions);
+  if not Result then
   begin
     Exit;
   end;
-  Result := CountUnit(AResolver, AIndex, AUnit, AText, AOptions);
   Inc(ACounted);
   if AOptions.Memory <> nil then
   begin
-    AOptions.Memory.Remember(AUnit, AText, Result);
+    AOptions.Memory.Remember(AUnit, AText, ACount);
   end;
 end;
 
@@ -678,7 +693,7 @@ begin
     mResolver.Namespaces := AOptions.Namespaces;
     for mUnit in AIndex.Units do
     begin
-      if Assigned(AOptions.Cancelled) and AOptions.Cancelled() then
+      if IsCancelled(AOptions) then
       begin
         Result.Cancelled := True;
         Break;
@@ -692,7 +707,11 @@ begin
         Inc(Result.Unreadable);
         Continue;
       end;
-      mCount := RecallOrCount(mResolver, AIndex, mUnit, mText, AOptions, Result.Counted);
+      if not RecallOrCount(mResolver, AIndex, mUnit, mText, AOptions, Result.Counted, mCount) then
+      begin
+        Result.Cancelled := True;
+        Break;
+      end;
       mItems.Add(mCount);
       Result.Total.AddCounts(mCount);
     end;

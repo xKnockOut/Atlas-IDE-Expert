@@ -877,7 +877,7 @@ procedure TCompletionCollector.AddIdeTypes;
 var
   mKnown: TDictionary<string, Boolean>;
   mType: TIdeTypeEntry;
-  mUsed: TArray<string>;
+  mUsed: TUsedUnitSet;
   mOwn: string;
   mAdded: Integer;
 begin
@@ -885,15 +885,16 @@ begin
   begin
     Exit;
   end;
+  mUsed := nil;
   mKnown := KnownNames(Self);
   try
-    mUsed := TPascalUses.UsedUnits(FRequest.Tree.Tokens);
+    mUsed := TUsedUnitSet.Create(UsedUnits, FRequest.Resolver.Namespaces);
     mOwn := TPascalUses.OwnName(FRequest.Tree.Tokens);
     mAdded := 0;
     for mType in FRequest.IdeTypes do
     begin
       if mKnown.ContainsKey(UpperCase(mType.Name)) or SameText(mType.UnitName, mOwn) or not UnitFits(mType.UnitName) or
-        not AddIdeType(Self, mType, TPascalUses.IsUsed(mUsed, mType.UnitName, FRequest.Resolver.Namespaces)) then
+        not AddIdeType(Self, mType, mUsed.Contains(mType.UnitName)) then
       begin
         Continue;
       end;
@@ -906,6 +907,7 @@ begin
       end;
     end;
   finally
+    mUsed.Free;
     mKnown.Free;
   end;
 end;
@@ -997,8 +999,7 @@ end;
 procedure TCompletionCollector.AddHelpersFromOtherUnits(const ATypes: TArray<TResolvedSymbol>);
 var
   mKnown: TDictionary<string, Boolean>;
-  mUsed: TArray<string>;
-  mOwn: string;
+  mProvided: TUsedUnitSet;
   mNames: TImportNameIndex;
   mEntry: TImportNameEntry;
   mUnitInfo: TUnitIndex;
@@ -1010,15 +1011,15 @@ begin
   begin
     Exit;
   end;
+  mProvided := nil;
   mKnown := KnownNames(Self);
   try
-    mUsed := TPascalUses.UsedUnits(FRequest.Tree.Tokens);
-    mOwn := TPascalUses.OwnName(FRequest.Tree.Tokens);
+    mProvided := ProvidedUnits(Self, ['System']);
     mNames := TImportNames.Current(FRequest.Index);
     for mEntry in mNames.Helpers do
     begin
       mUnitInfo := mNames.Units[mEntry.UnitPos];
-      if HelperUnitSkipped(Self, mUnitInfo.UnitName, mOwn, mUsed) then
+      if mProvided.Contains(mUnitInfo.UnitName) then
       begin
         Continue;
       end;
@@ -1039,6 +1040,7 @@ begin
       AddLibraryHelperMembers(Self, FRequest.LibraryNames(), ATypes, mKnown);
     end;
   finally
+    mProvided.Free;
     mKnown.Free;
   end;
 end;

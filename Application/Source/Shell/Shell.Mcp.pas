@@ -73,7 +73,6 @@ uses
   Shell.Mcp.Startup,
   Shell.Mcp.ServerSetup,
   Shell.Mcp.Loading,
-  Shell.Composition.StatusPage,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts;
 
@@ -277,14 +276,12 @@ begin
   ADispatcher.OnRequestFailed := RequestFailedOf(Result, AServices.Workspace);
 end;
 
-/// <summary>Statusdatei (#1901): Ordner des Servers, laufende Werkzeuge, server.statusFile aus den Einstellungen;
-/// Statusseite (#1902) nach server.statusPort, ein belegter Port steht einmal in ALogger.</summary>
+/// <summary>Statusdatei (#1901): Ordner des Servers und laufende Werkzeuge; server.statusFile und server.statusPort
+/// gelten, sobald die Einstellungen geladen sind (FollowStatusSettings).</summary>
 procedure DescribeActivity(ADispatcher: TJsonRpcDispatcher; const AServices: TMcpServices; const ALogger: ILogger);
 begin
   TServerActivity.Shared.Describe(TServerStatusEntry.cKindMcp, '', AServices.Root);
-  TServerActivity.Shared.Enabled := AServices.Workspace.Configuration.Settings.ServerStatusFile;
-  TShellStatusPage.Shared.ApplySetting(AServices.Workspace.Configuration.Settings.ServerStatusPort,
-    TShellStatusPage.LogReport(ALogger));
+  FollowStatusSettings(AServices, ALogger);
   ADispatcher.Observer := TServerActivityObserver.Create(TServerActivity.Shared, nil);
 end;
 

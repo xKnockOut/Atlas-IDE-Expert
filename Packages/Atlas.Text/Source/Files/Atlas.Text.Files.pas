@@ -89,8 +89,9 @@ type
     class function IsLink(const AEntry: TSearchRec): Boolean; static;
     /// <summary>Löscht AFileName, wenn es sie gibt; Dateifehler (gesperrt, keine Rechte) bleiben still.</summary>
     class procedure DeleteQuietly(const AFileName: string); static;
-    /// <summary>Löscht den Ordner AFolder mit Inhalt, wenn es ihn gibt; von Verknüpfungen auf Ordner nur die
-    /// Verknüpfung. False bei einem Dateifehler (gesperrt, keine Rechte); andere Fehler gehen weiter.</summary>
+    /// <summary>Löscht den Ordner AFolder mit Inhalt, wenn es ihn gibt; von Verknüpfungen auf Ordner, auch AFolder
+    /// selbst, nur die Verknüpfung. False bei einem Dateifehler (gesperrt, keine Rechte); andere Fehler gehen weiter.
+    /// </summary>
     class function DeleteFolder(const AFolder: string): Boolean; static;
     /// <summary>Letzte Änderung der Datei oder des Ordners APath in UTC. False (AUtc 0), wenn es ihn nicht gibt
     /// oder er gerade gelöscht oder gesperrt ist.</summary>
@@ -642,13 +643,33 @@ begin
   end;
 end;
 
-class function TTextFiles.DeleteFolder(const AFolder: string): Boolean;
+/// <summary>Ist der Ordner AFolder (ohne Trennzeichen am Ende) selbst eine Verknüpfung?</summary>
+function IsFolderLink(const AFolder: string): Boolean;
+var
+  mSearch: TSearchRec;
 begin
+  Result := FindFirst(AFolder, TTextFiles.cAnyEntry, mSearch) = 0;
+  if Result then
+  begin
+    Result := TTextFiles.IsLink(mSearch);
+    FindClose(mSearch);
+  end;
+end;
+
+class function TTextFiles.DeleteFolder(const AFolder: string): Boolean;
+var
+  mFolder: string;
+begin
+  mFolder := ExcludeTrailingPathDelimiter(AFolder);
   Result := True;
   try
-    if TDirectory.Exists(AFolder) then
+    // Delphis TDirectory.Delete folgt Verknüpfungen und löschte den Inhalt ihres Ziels.
+    if IsFolderLink(mFolder) then
     begin
-      // Delphis TDirectory.Delete folgt Verknüpfungen und löschte den Inhalt ihres Ziels.
+      Result := RemoveFolderLink(mFolder);
+    end
+    else if TDirectory.Exists(AFolder) then
+    begin
       Result := RemoveFolderLinks(AFolder);
       if Result then
       begin

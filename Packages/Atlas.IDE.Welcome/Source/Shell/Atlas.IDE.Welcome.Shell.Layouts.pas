@@ -249,6 +249,10 @@ begin
   begin
     Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescSprint);
   end
+  else if SameText(AId, TAtlasWelcomeIds.cVersions) then
+  begin
+    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescVersions);
+  end
   else if SameText(AId, TAtlasWelcomeIds.cHelp) then
   begin
     Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescHelp);

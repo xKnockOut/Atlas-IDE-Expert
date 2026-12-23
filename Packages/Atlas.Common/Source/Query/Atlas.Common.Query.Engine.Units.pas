@@ -67,6 +67,9 @@ type
     procedure LoadMetrics(const ASource: TQuerySource; ACollector: TMetricsCollector);
     /// <summary>Token ohne Kommentare und Direktiven.</summary>
     procedure LoadTokens(const ASource: TQuerySource);
+    /// <summary>Verwendungsstellen des Namens AName (Kurzname). Zerlegt die Unit nur, wenn ihr Text den Namen enthält,
+    /// und hält die Token nicht fest: Eine Abfrage läuft über alle Units des Umfangs.</summary>
+    function UsagesOf(const ASource: TQuerySource; const AName: string): TArray<TQueryUsage>;
     /// <summary>Formularklasse und Zahl der Komponenten aus der Formulardatei.</summary>
     procedure LoadForm(const ASource: TQuerySource);
   end;
@@ -110,6 +113,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.RoutineSignatures,
@@ -401,32 +405,49 @@ begin
   end;
 end;
 
+/// <summary>Token von AText ohne Kommentare und Direktiven.</summary>
+function CodeTokens(const AText: string): TArray<TPascalToken>;
+var
+  mToken: TPascalToken;
+  mCount: Integer;
+begin
+  Result := TPascalLexer.Tokenize(AText);
+  mCount := 0;
+  for mToken in Result do
+  begin
+    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+    begin
+      Result[mCount] := mToken;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
 procedure TQueryUnit.LoadTokens(const ASource: TQuerySource);
 var
   mText: string;
-  mToken: TPascalToken;
-  mCount: Integer;
 begin
   if HasTokens then
   begin
     Exit;
   end;
   HasTokens := True;
-  if not (Assigned(ASource.ReadText) and ASource.ReadText(Data.FileName, mText)) then
+  if Assigned(ASource.ReadText) and ASource.ReadText(Data.FileName, mText) then
   begin
-    Exit;
+    Tokens := CodeTokens(mText);
   end;
-  Tokens := TPascalLexer.Tokenize(mText);
-  mCount := 0;
-  for mToken in Tokens do
+end;
+
+function TQueryUnit.UsagesOf(const ASource: TQuerySource; const AName: string): TArray<TQueryUsage>;
+var
+  mText: string;
+begin
+  Result := nil;
+  if Assigned(ASource.ReadText) and ASource.ReadText(Data.FileName, mText) and ContainsText(mText, AName) then
   begin
-    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
-    begin
-      Tokens[mCount] := mToken;
-      Inc(mCount);
-    end;
+    Result := TQueryUsages.Find(AName, CodeTokens(mText), Data.Symbols);
   end;
-  SetLength(Tokens, mCount);
 end;
 
 function CountComponents(AObject: TDfmObject): Integer;

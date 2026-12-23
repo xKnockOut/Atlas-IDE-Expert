@@ -93,7 +93,8 @@ type
     WhatsNew: TAtlasChoiceBox;
   end;
 
-  /// <summary>Bereiche Weiterarbeiten, Projekte, Projektverlauf, Testergebnisse, Meine Issues und Sprint.</summary>
+  /// <summary>Bereiche Weiterarbeiten, Projekte, Projektverlauf, Testergebnisse, Meine Issues, Sprint und Versionen.
+  /// </summary>
   TAtlasWelcomeTilesView = record
     Continue: TCheckBox;
     ContinueCount: TEdit;

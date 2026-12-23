@@ -278,8 +278,7 @@ begin
   mAccess := TAtlasGitHubVersions.Create;
   mMove := mAccess.MoveOf(Default(TAtlasTrackerVersionField), Milestone('3', 'v2.2.0'), Milestone('5', 'v2.3.0'),
     TArray<string>.Create('#10', '#12'));
-  Assert.AreEqual(5, mMove.Milestone);
-  Assert.AreEqual('', mMove.Command);
+  Assert.AreEqual('milestone:"v2.3.0"', mMove.Command);
   Assert.AreEqual('#10,#12', string.Join(',', mMove.Keys));
 end;
 

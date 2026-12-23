@@ -227,6 +227,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -800,7 +801,7 @@ begin
   if Ord(AConfidence) < Ord(ASetting) then
   begin
     AError := cTexts[TBulkFixText.MinConfidenceBelow].Fmt([Trim(ARequested),
-      ConfidenceText(ASetting)]);
+      TFindingsOutput.ConfidenceText(ASetting)]);
     Result := False;
   end;
 end;

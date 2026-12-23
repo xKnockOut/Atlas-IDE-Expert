@@ -79,10 +79,10 @@ const
     En: '%d groups of identical bodies, %d known; %d with new copies, %d dead baseline entries'),
     (De: 'Neue Kopien zusammenlegen (gemeinsame Routine), nicht in die Baseline aufnehmen.';
     En: 'Merge new copies into a shared routine instead of adding them to the baseline.'),
-    (De: 'Baseline nach dem Entfernen von Kopien neu schreiben: AtlasServer --check <Ziel> --check-duplicates ' +
-    '--update-baseline';
-    En: 'Rewrite the baseline after removing copies: AtlasServer --check <target> --check-duplicates ' +
-    '--update-baseline'),
+    (De: 'Baseline nach dem Entfernen von Kopien neu schreiben: AtlasServer --check <Ziel> ' +
+    '--check-duplicates%s --update-baseline';
+    En: 'Rewrite the baseline after removing copies: AtlasServer --check <target> ' +
+    '--check-duplicates%s --update-baseline'),
     (De: 'Baseline geschrieben: %s (%d Gruppen, %d Fassungen, %d Dateien)';
     En: 'Baseline written: %s (%d groups, %d versions, %d files)'),
     (De: 'Baseline "%s" nicht lesbar: %s'; En: 'Baseline "%s" not readable: %s'),
@@ -288,6 +288,20 @@ begin
     Length(AComparison.NewCopies), StaleCount(AComparison)]);
 end;
 
+/// <summary>Rat zu toten Einträgen: im strukturgleichen Lauf (AShapes >= 0) mit dessen Schalter, denn der wortgleiche
+/// übernimmt strukturgleiche Einträge unverändert.</summary>
+function StaleAdviceOf(AShapes: Integer): string;
+var
+  mMode: string;
+begin
+  mMode := '';
+  if AShapes >= 0 then
+  begin
+    mMode := '=structure';
+  end;
+  Result := cTexts[TLinterDuplicatesText.StaleAdvice].Fmt([mMode]);
+end;
+
 class function TLinterDuplicates.RenderText(const AComparison: TDuplicateComparison; AGroups: Integer;
   AShapes: Integer): string;
 var
@@ -316,7 +330,7 @@ begin
     end;
     if Length(AComparison.Stale) > 0 then
     begin
-      mBuilder.Append(cTexts[TLinterDuplicatesText.StaleAdvice].Text).Append(#10);
+      mBuilder.Append(StaleAdviceOf(AShapes)).Append(#10);
     end;
     Result := mBuilder.ToString;
   finally

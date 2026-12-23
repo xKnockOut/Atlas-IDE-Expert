@@ -4,7 +4,9 @@
 /// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
 /// - Warnung beim Beginnen (#1279, issues.warnBlocked): vorher liest die
 ///   Vorschau die Verknüpfungen; ist ein „hängt ab von“-Issue offen, fragt
-///   Atlas mit „Trotzdem beginnen“ und „ATL-129 ansehen“.
+///   Atlas mit „Trotzdem beginnen“ und „ATL-129 ansehen“. Bis zur Antwort kann
+///   der Benutzer ein anderes Projekt bedienen: Das Projekt steht mit dem Klick
+///   fest, danach liest keine Routine das gewählte neu.
 /// - Git legt den Branch nach Muster von der Basis an (main, sonst master) und
 ///   checkt ihn aus, SVN kopiert ^/trunk nach ^/branches/&lt;Name&gt;; ein
 ///   vorhandener Branch wird nur ausgecheckt. Fehlt der Branch noch, zeigt
@@ -111,24 +113,25 @@ type
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
     FStatus: TAtlasIdeIssuesStatus;
-    /// <summary>Vor dem Beginnen blockierende Issues im Hintergrund lesen.</summary>
-    procedure CheckBlocked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    /// <summary>Vor dem Beginnen in AProject blockierende Issues im Hintergrund lesen.</summary>
+    procedure CheckBlocked(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <summary>Ergebnis der Prüfung: bei Blockern warnen, sonst weiter.</summary>
     procedure Blocked(const AProject: string; const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue;
       AMode: TAtlasIssueStart; AKnown: Boolean; const ADetails: TAtlasTrackerDetails);
-    /// <summary>Fehlt das Recht, das Issue im Tracker zu ändern (#2437)? Dann nichts beginnen und den Grund
-    /// melden.</summary>
-    function Locked(const AIssue: TAtlasTrackerIssue): Boolean;
-    /// <summary>Nach der Prüfung: Sprint fragen und beginnen.</summary>
-    procedure StartChecked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
-    /// <summary>Sprint für „Beginnen“ (#2128): ASprint gesetzt = aufnehmen; False = abgebrochen.</summary>
-    function AskSprint(const AIssue: TAtlasTrackerIssue; out ASprint: TAtlasTrackerSprintRef): Boolean;
+    /// <summary>Fehlt das Recht, das Issue im Tracker von AProject zu ändern (#2437)? Dann nichts beginnen und den
+    /// Grund melden.</summary>
+    function Locked(const AProject: string; const AIssue: TAtlasTrackerIssue): Boolean;
+    /// <summary>Nach der Prüfung: Sprint fragen und in AProject beginnen.</summary>
+    procedure StartChecked(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    /// <summary>Sprint für „Beginnen“ in AProject (#2128): ASprint gesetzt = aufnehmen; False = abgebrochen.</summary>
+    function AskSprint(const AProject: string; const AIssue: TAtlasTrackerIssue;
+      out ASprint: TAtlasTrackerSprintRef): Boolean;
     /// <summary>Laufender Sprint ohne AKey im Zwischenspeicher von Sprint-Kachel bzw. Board.</summary>
     class function CachedSprint(const ATarget: TAtlasTrackerTarget; const AKey: string;
       out ASprint: TAtlasTrackerSprintRef): Boolean; static;
-    /// <summary>Beginnen als Auftrag; ohne Dialoge der Versionsverwaltung nicht.</summary>
-    procedure StartJob(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart; const AResumeBranch: string;
-      const ASprint: TAtlasTrackerSprintRef);
+    /// <summary>Beginnen in AProject als Auftrag; ohne Dialoge der Versionsverwaltung nicht.</summary>
+    procedure StartJob(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart;
+      const AResumeBranch: string; const ASprint: TAtlasTrackerSprintRef);
     /// <summary>Nach dem Nachführen: Board und Sprint-Kachel neu laden.</summary>
     function SprintWritten: TProc;
     /// <summary>„Weiterarbeiten“, Branch fehlt: neu anlegen? (sonst abbrechen)</summary>
@@ -172,21 +175,22 @@ type
       const ATarget: TAtlasTrackerTarget; const AState: TAtlasIssuesState);
     /// <summary>Aktuelles Issue von AProject; False ohne oder nach Stop.</summary>
     function EndingOf(const AProject: string; out AEnding: TAtlasIssueEnding): Boolean;
-    /// <summary>AEnding beenden; AAsk: ohne Tracker vorher fragen.</summary>
-    procedure EndNow(const AEnding: TAtlasIssueEnding; AAsk: Boolean);
-    /// <summary>Beendet AKey in AProject nach der Prüfung (#2053), wenn es dann noch das aktuelle Issue ist.</summary>
-    function EndAfterCheck(const AProject, AKey: string): TAtlasFinishEnding;
+    /// <summary>AEnding beenden; AChecked: Der Dialog der Prüfung (#2053) hat schon gefragt.</summary>
+    procedure EndNow(const AEnding: TAtlasIssueEnding; AChecked: Boolean);
+    /// <summary>Aktuelles Issue, Prüfung und Beenden in AProject; die Entscheidungen dazwischen trifft
+    /// TAtlasIssueEndFlow.</summary>
+    function EndHooks(const AProject: string): TAtlasIssueEndHooks;
   public
     /// <summary>Über Kontext, Dienste und Zustand der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       AStatus: TAtlasIdeIssuesStatus);
-    /// <summary>„Beginnen“ für AIssue (Bereich an, kein Beginnen läuft, Projekt vorhanden).</summary>
-    procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    /// <summary>„Beginnen“ für AIssue in AProject (Bereich an, kein Beginnen läuft); '' tut nichts.</summary>
+    procedure Start(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <summary>Das aktuelle Issue beenden: erst die Prüfung (#2053), dann der Dialog mit issues.syncState, sonst
     /// ohne Prüfung die Rückfrage.</summary>
     procedure EndActive;
-    /// <summary>„Weiterarbeiten“ an einem wieder geöffneten Issue (#2127) auf ABranch ('' = wie „Beginnen“).
-    /// </summary>
+    /// <summary>„Weiterarbeiten“ an einem wieder geöffneten Issue (#2127) im jetzt gewählten Projekt auf ABranch ('' =
+    /// wie „Beginnen“).</summary>
     procedure Resume(const AIssue: TAtlasTrackerIssue; const ABranch: string);
   end;
 
@@ -434,7 +438,8 @@ begin
   FStatus := AStatus;
 end;
 
-procedure TAtlasIdeIssueStart.CheckBlocked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+procedure TAtlasIdeIssueStart.CheckBlocked(const AProject: string; const AIssue: TAtlasTrackerIssue;
+  AMode: TAtlasIssueStart);
 var
   mKeep: IAtlasIdeIssuesActions;
   mOwner: TAtlasIdeIssueStart;
@@ -445,7 +450,7 @@ begin
   mKeep := FContext.Actions;
   mOwner := Self;
   mIssue := AIssue;
-  mProject := FContext.Selection.CurrentProject;
+  mProject := AProject;
   mTarget := FContext.TargetOf(mProject);
   // Sperrt ein zweites „Beginnen“, solange die Prüfung läuft.
   FContext.StartProject := mProject;
@@ -482,7 +487,7 @@ begin
   end;
   if mChoice = TAtlasBlockedChoice.StartAnyway then
   begin
-    StartChecked(AIssue, AMode);
+    StartChecked(AProject, AIssue, AMode);
     Exit;
   end;
   Cancelled(AProject);
@@ -492,33 +497,34 @@ begin
   end;
 end;
 
-function TAtlasIdeIssueStart.Locked(const AIssue: TAtlasTrackerIssue): Boolean;
+function TAtlasIdeIssueStart.Locked(const AProject: string; const AIssue: TAtlasTrackerIssue): Boolean;
 var
-  mProject, mReason: string;
+  mReason: string;
 begin
-  mProject := FContext.Selection.CurrentProject;
-  mReason := FServices.Rights.StartLock(FContext.TargetOf(mProject), AIssue);
+  mReason := FServices.Rights.StartLock(FContext.TargetOf(AProject), AIssue);
   Result := mReason <> '';
   if Result then
   begin
     mReason := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStartLocked, [AIssue.Key, mReason]);
-    FContext.Notice := TAtlasIssuesNotice.Create(mProject, mReason, True);
+    FContext.Notice := TAtlasIssuesNotice.Create(AProject, mReason, True);
     FContext.Changed;
     FContext.Messages.Say(mReason);
   end;
 end;
 
-procedure TAtlasIdeIssueStart.StartChecked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+procedure TAtlasIdeIssueStart.StartChecked(const AProject: string; const AIssue: TAtlasTrackerIssue;
+  AMode: TAtlasIssueStart);
 var
   mSprint: TAtlasTrackerSprintRef;
 begin
-  if FContext.CanStart and AskSprint(AIssue, mSprint) then
+  if FContext.CanStart and AskSprint(AProject, AIssue, mSprint) then
   begin
-    StartJob(AIssue, AMode, '', mSprint);
+    StartJob(AProject, AIssue, AMode, '', mSprint);
   end;
 end;
 
-function TAtlasIdeIssueStart.AskSprint(const AIssue: TAtlasTrackerIssue; out ASprint: TAtlasTrackerSprintRef): Boolean;
+function TAtlasIdeIssueStart.AskSprint(const AProject: string; const AIssue: TAtlasTrackerIssue;
+  out ASprint: TAtlasTrackerSprintRef): Boolean;
 var
   mMode: string;
   mTarget: TAtlasTrackerTarget;
@@ -532,7 +538,7 @@ begin
   ASprint := TAtlasTrackerSprintRef.None;
   Result := True;
   mMode := TAtlasSettings.Current.IssuesSprintOnStart;
-  mTarget := FContext.TargetOf(FContext.Selection.CurrentProject);
+  mTarget := FContext.TargetOf(AProject);
   // Den Zwischenspeicher nur lesen, wenn überhaupt aufgenommen werden kann.
   mWrites := (mMode <> TAtlasPluginSettings.cIssuesSprintNever) and (FServices.Tracking.Sync <> nil) and
     FServices.Tracking.Sync.Enabled(FContext.ProviderOf(mTarget.Provider), mTarget);
@@ -568,8 +574,8 @@ begin
     AKey, TAtlasIdeIssuesTargets.NowUtc, ASprint);
 end;
 
-procedure TAtlasIdeIssueStart.StartJob(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart;
-  const AResumeBranch: string; const ASprint: TAtlasTrackerSprintRef);
+procedure TAtlasIdeIssueStart.StartJob(const AProject: string; const AIssue: TAtlasTrackerIssue;
+  AMode: TAtlasIssueStart; const AResumeBranch: string; const ASprint: TAtlasTrackerSprintRef);
 var
   mJob: TAtlasIssueStartJob;
 begin
@@ -579,9 +585,9 @@ begin
     Exit;
   end;
   // Arbeitsstand je Issue (#2052): den des bisher aktiven Issues sichern, bevor der Branch wechselt.
-  TAtlasTrackerIssueWorkLink.BeforeStart(FContext, FContext.Selection.CurrentProject, AIssue.Key);
+  TAtlasTrackerIssueWorkLink.BeforeStart(FContext, AProject, AIssue.Key);
   mJob := Default(TAtlasIssueStartJob);
-  mJob.Project := FContext.Selection.CurrentProject;
+  mJob.Project := AProject;
   mJob.Folder := TAtlasIdeTrackerWorkingCopies.FolderOf(mJob.Project);
   mJob.Others := TAtlasIdeTrackerWorkingCopies.FoldersOf(mJob.Project);
   mJob.Issue := AIssue;
@@ -1089,20 +1095,21 @@ begin
     end);
 end;
 
-procedure TAtlasIdeIssueStart.Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+procedure TAtlasIdeIssueStart.Start(const AProject: string; const AIssue: TAtlasTrackerIssue;
+  AMode: TAtlasIssueStart);
 begin
-  if not FContext.CanStart or (AIssue.Key = '') or Locked(AIssue) then
+  if not FContext.CanStart or (AProject = '') or (AIssue.Key = '') or Locked(AProject, AIssue) then
   begin
     Exit;
   end;
   // Erst prüfen, ob ein „hängt ab von“-Issue noch offen ist (#1279).
   if TAtlasSettings.Current.IssuesWarnBlocked and (FServices.Preview <> nil) then
   begin
-    CheckBlocked(AIssue, AMode);
+    CheckBlocked(AProject, AIssue, AMode);
   end
   else
   begin
-    StartChecked(AIssue, AMode);
+    StartChecked(AProject, AIssue, AMode);
   end;
 end;
 
@@ -1122,58 +1129,69 @@ begin
   Result := AEnding.Issue.Active;
 end;
 
-procedure TAtlasIdeIssueStart.EndNow(const AEnding: TAtlasIssueEnding; AAsk: Boolean);
+procedure TAtlasIdeIssueStart.EndNow(const AEnding: TAtlasIssueEnding; AChecked: Boolean);
 var
   mProvider: IAtlasTrackerProvider;
+  mStep: TAtlasIssueEndStep;
 begin
   // Arbeitsstand je Issue (#2052) vor dem Beenden sichern.
   TAtlasTrackerIssueWorkLink.BeforeEnd(AEnding.Project, AEnding.Branch, AEnding.Issue);
   // Tracker nachführen (#1266): Dialog statt Rückfrage; ohne issues.syncState wie bisher.
   mProvider := FContext.ProviderOf(AEnding.Target.Provider);
-  if (FServices.Tracking.Sync <> nil) and FServices.Tracking.Sync.Enabled(mProvider, AEnding.Target) then
+  mStep := TAtlasIssueEndFlow.StepOf(AChecked, (FServices.Tracking.Sync <> nil) and
+    FServices.Tracking.Sync.Enabled(mProvider, AEnding.Target));
+  if mStep = TAtlasIssueEndStep.Tracker then
   begin
     EndWithTracker(AEnding.Project, AEnding.Branch, AEnding.Issue.Key, mProvider, AEnding.Target, AEnding.State);
   end
-  else if not AAsk or TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
+  else if (mStep = TAtlasIssueEndStep.Direct) or TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
     TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm, [AEnding.Issue.Key])) then
   begin
     EndedLocally(AEnding.Project, AEnding.Branch, AEnding.Issue.Key, '', False);
   end;
 end;
 
-function TAtlasIdeIssueStart.EndAfterCheck(const AProject, AKey: string): TAtlasFinishEnding;
+function TAtlasIdeIssueStart.EndHooks(const AProject: string): TAtlasIssueEndHooks;
 var
   mKeep: IAtlasIdeIssuesActions;
   mOwner: TAtlasIdeIssueStart;
-  mProject, mKey: string;
+  mProject: string;
 begin
   mKeep := FContext.Actions;
   mOwner := Self;
   mProject := AProject;
-  mKey := AKey;
-  Result.Still :=
-    function: Boolean
+  Result.Current :=
+    function: string
     var
       mEnding: TAtlasIssueEnding;
     begin
-      Result := (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) and SameText(mEnding.Issue.Key, mKey);
+      Result := '';
+      if (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) then
+      begin
+        Result := mEnding.Issue.Key;
+      end;
+    end;
+  Result.Check :=
+    function(AKey: string; AEnding: TAtlasFinishEnding): Boolean
+    begin
+      Result := (mOwner.FServices.Finish <> nil) and mOwner.FServices.Finish.Check(mProject, AKey, AEnding);
     end;
   Result.Finish :=
-    procedure
+    procedure(AChecked: Boolean)
     var
       mEnding: TAtlasIssueEnding;
     begin
       if (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) then
       begin
-        mOwner.EndNow(mEnding, False);
+        mOwner.EndNow(mEnding, AChecked);
       end;
     end;
   Result.Gone :=
-    procedure
+    procedure(AKey: string)
     begin
       if mKeep <> nil then
       begin
-        mOwner.FContext.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndGone, [mKey]));
+        mOwner.FContext.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndGone, [AKey]));
       end;
     end;
 end;
@@ -1182,31 +1200,24 @@ procedure TAtlasIdeIssueStart.EndActive;
 begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
-    var
-      mEnding: TAtlasIssueEnding;
     begin
-      if not EndingOf(FContext.Selection.CurrentProject, mEnding) then
-      begin
-        Exit;
-      end;
-      if (FServices.Finish = nil) or not FServices.Finish.Check(mEnding.Project, mEnding.Issue.Key,
-        EndAfterCheck(mEnding.Project, mEnding.Issue.Key)) then
-      begin
-        EndNow(mEnding, True);
-      end;
+      TAtlasIssueEndFlow.Run(EndHooks(FContext.Selection.CurrentProject));
     end);
 end;
 
 procedure TAtlasIdeIssueStart.Resume(const AIssue: TAtlasTrackerIssue; const ABranch: string);
+var
+  mProject: string;
 begin
+  mProject := FContext.Selection.CurrentProject;
   // Auf dem gemerkten Branch wird der Tracker nicht nachgeführt, das braucht kein Recht (#2437).
-  if not FContext.CanStart or (AIssue.Key = '') or ((ABranch = '') and Locked(AIssue)) then
+  if not FContext.CanStart or (AIssue.Key = '') or ((ABranch = '') and Locked(mProject, AIssue)) then
   begin
     Exit;
   end;
   // Mit gemerktem Branch immer als Branch, auch wenn issues.start „merken“ sagt: Es gab ihn schon.
-  StartJob(AIssue, TAtlasIssueStartFlow.ResumeMode(ABranch, FServices.Options.Start), ABranch,
-    TAtlasTrackerSprintRef.None);
+  StartJob(mProject, AIssue,
+    TAtlasIssueStartFlow.ResumeMode(ABranch, FServices.Options.Start), ABranch, TAtlasTrackerSprintRef.None);
 end;
 
 end.

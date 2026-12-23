@@ -7,7 +7,9 @@
 /// - Je Rumpf: jeder Aufruf, genau aufgelöst über TNameResolver. Ein Aufruf mit Quelltext außerhalb der Bibliothek
 ///   wird in der Breite bis ASource.Depth verfolgt (der erste Weg ist der kürzeste); ein Aufruf der Bibliothek bzw.
 ///   ohne Auflösung wird nach Typ und Name eingeordnet (TKnownEffects, z. B. TFile.*, Sleep, TTask.Run). Der Typ ist
-///   der des aufgelösten Symbols, sonst der Name vor dem Punkt (TFile.ReadAllText ohne indizierte RTL).
+///   die Klasse, die den Aufgerufenen deklariert, sonst der Typ des Empfängers oder einer seiner Vorfahren bis zu
+///   dieser Klasse (TIdHTTP.Get aus TIdCustomHTTP); ohne Auflösung der Name vor dem Punkt (TFile.ReadAllText ohne
+///   indizierte RTL).
 /// - VCL-Zugriff: ein aufgerufenes oder gelesenes Mitglied (FLabel.Caption) aus einer Unit Vcl.* bzw. FMX.*.
 /// - Threads: die Tabelle und Konstruktoren von TThread-Nachfahren.
 /// - Code in anonymen Methoden zählt nicht: TTask.Run(procedure …) läuft nicht im Aufrufer.
@@ -15,9 +17,11 @@
 ///   (TImplementationSites), nach allen sicheren Aufrufen. Ihre Stellen zählen als möglich (TEffectSite.Possible) und
 ///   nur, wenn es für die Art keine sichere gibt. Bleibt eine Umsetzung offen (Bibliothek, ohne Rumpf, zu viele), zählt
 ///   der Aufruf in Virtuals. „inherited“ ist statisch gebunden.
-/// - Methodenzeiger werden nicht geraten, sondern gezählt.
-/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
-///   TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
+/// - Methodenzeiger werden nicht geraten, sondern gezählt, mit und ohne Klammern (AProc(); AProc; FProcs[0]();).
+/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Die Zeit gilt vor jedem Rumpf und vor
+///   jeder Suche nach Umsetzungen, die je Methode nur einmal läuft. Bleibt unterhalb von Depth eine Routine
+///   ungelesen, die auch kein kürzerer Weg erreicht: DepthReached. Was je Rumpf gefunden wurde, hält TEffectCache je
+///   Routine, Dateiinhalt und Indexstand.</remarks>
 unit Atlas.Common.Semantics.EffectAnalysis;
 
 interface
@@ -52,11 +56,17 @@ type
     Calls: TArray<TEffectCallFact>;
     Pointers: Integer;
     Unresolved: Integer;
+    /// <summary>Die Zeitgrenze endete mitten im Rumpf: Was danach kommt, fehlt. Kommt nicht in den Zwischenspeicher.
+    /// </summary>
+    Cut: Boolean;
   end;
 
   /// <summary>Zwischenspeicher der Rümpfe über Läufe hinweg (TFactCache).</summary>
   TEffectCache = class(TFactCache<TEffectRoutineFacts>)
   end;
+
+  /// <summary>Vergangene Millisekunden seit Beginn des Laufs.</summary>
+  TEffectClock = reference to function: Int64;
 
   TEffectSource = record
     Resolver: TNameResolver;
@@ -67,6 +77,8 @@ type
     Depth: Integer;
     MaxRoutines: Integer;
     TimeLimitMs: Integer;
+    /// <summary>Uhr für TimeLimitMs; nil = eigene Stoppuhr je Lauf.</summary>
+    Clock: TEffectClock;
     /// <summary>Mit den Grenzen aus TEffectAnalysis; ADepth wird auf cMinDepth..cMaxDepth begrenzt.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
       ACache: TEffectCache; ADepth: Integer): TEffectSource; static;
@@ -90,6 +102,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Math,
   System.Generics.Collections,
   System.Diagnostics,
@@ -103,6 +116,9 @@ uses
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
   cPointerKinds = [TIndexSymbolKind.Variable, TIndexSymbolKind.Field, TIndexSymbolKind.Property_];
+  /// <summary>Aufgerufene Ausdrücke ohne eigenen Namen (FProcs[0](), FZeiger^(), Hole()()): immer ein Zeiger.
+  /// </summary>
+  cPointerNodes = [TSyntaxKind.IndexAccess, TSyntaxKind.Dereference, TSyntaxKind.Call];
   cMaxAncestors = 32;
 
 { TEffectSource }
@@ -122,11 +138,26 @@ end;
 
 { Rümpfe }
 
+/// <summary>Direkter Vorfahr der Klasse AClassName (ohne Unit) laut Index, ohne Unit und Typargumente; '' ohne.
+/// </summary>
+function AncestorName(const AIndex: ISymbolIndex; const AClassName: string): string;
+var
+  mLocation: TSymbolLocation;
+begin
+  for mLocation in AIndex.FindSymbols(AClassName) do
+  begin
+    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (Length(mLocation.Symbol.Ancestors) > 0) then
+    begin
+      Exit(TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]));
+    end;
+  end;
+  Result := '';
+end;
+
 /// <summary>Stammt die Klasse AClassName (ohne Unit) laut Index von TThread ab oder ist sie es?</summary>
 function IsThreadClass(const AIndex: ISymbolIndex; const AClassName: string): Boolean;
 var
-  mName, mNext: string;
-  mLocation: TSymbolLocation;
+  mName: string;
   mStep: Integer;
 begin
   mName := AClassName;
@@ -136,33 +167,131 @@ begin
     begin
       Exit(True);
     end;
-    mNext := '';
-    for mLocation in AIndex.FindSymbols(mName) do
-    begin
-      if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (Length(mLocation.Symbol.Ancestors) > 0) then
-      begin
-        mNext := TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]);
-        Break;
-      end;
-    end;
-    if mNext = '' then
+    mName := AncestorName(AIndex, mName);
+    if mName = '' then
     begin
       Break;
     end;
-    mName := mNext;
   end;
   Result := False;
+end;
+
+/// <summary>Uhr, die mit dem Aufruf beginnt.</summary>
+function StopwatchClock: TEffectClock;
+var
+  mWatch: TStopwatch;
+begin
+  mWatch := TStopwatch.StartNew;
+  Result :=
+    function: Int64
+    begin
+      Result := mWatch.ElapsedMilliseconds;
+    end;
+end;
+
+type
+  /// <summary>Verfolgte Umsetzungen einer Methode, wie in TEffectCallFact.</summary>
+  TEffectTargets = record
+    Targets: TArray<TResolvedSymbol>;
+    OpenTargets: Boolean;
+  end;
+
+  /// <summary>Was ein Lauf im Index nachschlägt und sich über seine Rümpfe merkt, dazu seine Zeitgrenze.</summary>
+  TEffectLookup = class
+  private
+    FIndex: ISymbolIndex;
+    FClock: TEffectClock;
+    FTimeLimitMs: Integer;
+    /// <summary>Umsetzungen je Methode (TRoutineBodies.RoutineKey): Die Suche geht über alle Nachfahren.</summary>
+    FTargets: TDictionary<string, TEffectTargets>;
+    /// <summary>„THANDLEOBJECT.WAITFOR“, „TIDCUSTOMHTTP.*“: Methoden von Vorfahren der Klassen aus der Tabelle.
+    /// </summary>
+    FInherited: TDictionary<string, Boolean>;
+    procedure FillInherited;
+  public
+    constructor Create(const ASource: TEffectSource);
+    destructor Destroy; override;
+    /// <summary>Ist die Zeit des Laufs abgelaufen?</summary>
+    function IsTimeUp: Boolean;
+    /// <summary>Schon gesuchte Umsetzungen je Methode.</summary>
+    property Targets: TDictionary<string, TEffectTargets> read FTargets;
+    /// <summary>Kann eine Klasse der Tabelle die Methode ADeclarer.AName geerbt haben? Erspart sonst je Aufruf der
+    /// Bibliothek, den Typ des Empfängers zu bestimmen.</summary>
+    function MayBeInherited(const ADeclarer, AName: string): Boolean;
+  end;
+
+constructor TEffectLookup.Create(const ASource: TEffectSource);
+begin
+  inherited Create;
+  FIndex := ASource.Index;
+  FTimeLimitMs := ASource.TimeLimitMs;
+  FClock := ASource.Clock;
+  if not Assigned(FClock) then
+  begin
+    FClock := StopwatchClock();
+  end;
+  FTargets := TDictionary<string, TEffectTargets>.Create;
+  FInherited := nil;
+end;
+
+destructor TEffectLookup.Destroy;
+begin
+  FInherited.Free;
+  FTargets.Free;
+  inherited Destroy;
+end;
+
+function TEffectLookup.IsTimeUp: Boolean;
+begin
+  Result := FClock() > FTimeLimitMs;
+end;
+
+procedure TEffectLookup.FillInherited;
+var
+  mEntry, mName, mMember: string;
+  mDot, mStep: Integer;
+begin
+  for mEntry in TKnownEffects.ClassEntries do
+  begin
+    mDot := Pos('.', mEntry);
+    mMember := Copy(mEntry, mDot, MaxInt);
+    mName := AncestorName(FIndex, Copy(mEntry, 1, mDot - 1));
+    for mStep := 1 to cMaxAncestors do
+    begin
+      if (mName = '') or TKnownEffects.IsCommonBase(mName) then
+      begin
+        Break;
+      end;
+      FInherited.AddOrSetValue(UpperCase(mName + mMember), True);
+      mName := AncestorName(FIndex, mName);
+    end;
+  end;
+end;
+
+function TEffectLookup.MayBeInherited(const ADeclarer, AName: string): Boolean;
+begin
+  if FInherited = nil then
+  begin
+    FInherited := TDictionary<string, Boolean>.Create;
+    FillInherited;
+  end;
+  Result := FInherited.ContainsKey(UpperCase(ADeclarer + '.' + AName)) or
+    FInherited.ContainsKey(UpperCase(ADeclarer + '.*'));
 end;
 
 type
   /// <summary>Durchgang durch einen Rumpf.</summary>
   TEffectScan = record
+    /// <summary>Gehört dem Lauf.</summary>
+    Lookup: TEffectLookup;
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     Tree: TSyntaxTree;
     FileName: string;
     /// <summary>Name der untersuchten Routine, für „inherited;“ ohne Namen.</summary>
     Routine: string;
+    /// <summary>Klasse der untersuchten Routine, für Aufrufe ohne Empfänger; '' ohne.</summary>
+    Container: string;
     Facts: TEffectRoutineFacts;
     procedure Visit(ANode: TSyntaxNode);
     procedure VisitNode(ANode: TSyntaxNode);
@@ -171,11 +300,14 @@ type
     function ResolveInherited(ACallee: TSyntaxNode): TResolvedSymbol;
     function Resolve(ACallee: TSyntaxNode; out AResolved: TResolvedSymbol): Boolean;
     function IsLibrary(const ASymbol: TResolvedSymbol): Boolean;
-    function KindOf(const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
+    function UsedClass(ACallee: TSyntaxNode): string;
+    function KindOfUse(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
+    function KindOf(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
     procedure AddUnresolved(ACallee: TSyntaxNode);
-    procedure AddTargets(var ACall: TEffectCallFact; AInterface: Boolean);
+    function FindTargets(const ACallee: TResolvedSymbol; AInterface: Boolean): TEffectTargets;
+    function AddTargets(var ACall: TEffectCallFact; AInterface: Boolean): Boolean;
     procedure AddFollowed(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; const ADisplay: string);
-    procedure AddCall(ACallee: TSyntaxNode; AParens: Boolean);
+    procedure AddCall(ACallee: TSyntaxNode);
     procedure CheckAccess(ANode: TSyntaxNode);
   end;
 
@@ -202,6 +334,10 @@ var
 begin
   for mIndex := 0 to ANode.ChildCount - 1 do
   begin
+    if Facts.Cut then
+    begin
+      Exit;
+    end;
     VisitNode(ANode[mIndex]);
   end;
 end;
@@ -214,13 +350,13 @@ begin
     TSyntaxKind.Call:
       if ANode.ChildCount > 0 then
       begin
-        AddCall(ANode[0], True);
+        AddCall(ANode[0]);
       end;
     TSyntaxKind.CallStatement:
       // Foo(1); steht als CallStatement über einem Call: der zählt beim Abstieg.
       if (ANode.ChildCount > 0) and (ANode[0].Kind <> TSyntaxKind.Call) then
       begin
-        AddCall(ANode[0], False);
+        AddCall(ANode[0]);
       end;
     TSyntaxKind.MemberAccess:
       if not IsCallee(ANode) then
@@ -307,15 +443,68 @@ begin
   Result := (ASymbol.FileName = '') or (Resolver.DeclaringUnit(ASymbol, mUnit) and mUnit.Library_);
 end;
 
-/// <summary>Wirkung eines aufgelösten Symbols der Bibliothek: Tabelle, Konstruktor eines Threads, Unit der VCL.
-/// </summary>
-function TEffectScan.KindOf(const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
+/// <summary>Klasse (ohne Unit), an der ACallee aufgerufen wird: Typ des Empfängers, ohne ihn die der untersuchten
+/// Routine; '' bei unbekanntem Typ.</summary>
+function TEffectScan.UsedClass(ACallee: TSyntaxNode): string;
+var
+  mReceiver: TSyntaxNode;
+  mSymbol, mType: TResolvedSymbol;
+  mTypeFound: Boolean;
+begin
+  mReceiver := TStepCalls.ReceiverOf(ACallee);
+  if mReceiver = nil then
+  begin
+    Exit(TTextNames.BareTypeName(Container));
+  end;
+  Result := '';
+  if Resolver.NodeType(Tree, FileName, mReceiver, mSymbol, mType, mTypeFound) and mTypeFound then
+  begin
+    Result := TTextNames.BareTypeName(mType.Name);
+  end;
+end;
+
+/// <summary>Wirkung einer geerbten Methode nach der Klasse, an der sie aufgerufen wird, und deren Vorfahren bis zu der,
+/// die sie deklariert.</summary>
+function TEffectScan.KindOfUse(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind):
+  Boolean;
+var
+  mDeclarer, mName: string;
+  mStep: Integer;
+  mFound: Boolean;
+begin
+  Result := False;
+  AKind := TEffectKind.Wait;
+  mDeclarer := TTextNames.BareTypeName(AResolved.Container);
+  // Ein geerbter Konstruktor legt nur an: TIdHTTP.Create ist kein Netzzugriff.
+  if (mDeclarer = '') or (AResolved.SymbolKind = TIndexSymbolKind.Constructor_) or
+    not Lookup.MayBeInherited(mDeclarer, AResolved.Name) then
+  begin
+    Exit;
+  end;
+  mFound := False;
+  mName := UsedClass(ACallee);
+  for mStep := 1 to cMaxAncestors do
+  begin
+    if (mName = '') or SameText(mName, mDeclarer) then
+    begin
+      Break;
+    end;
+    mFound := mFound or TKnownEffects.Classify(mName, AResolved.Name, AKind);
+    mName := AncestorName(Index, mName);
+  end;
+  // Nur wenn der Weg bei der deklarierenden Klasse ankommt, ist die Methode auch geerbt.
+  Result := mFound and SameText(mName, mDeclarer);
+end;
+
+/// <summary>Wirkung des Aufrufs ACallee eines aufgelösten Symbols der Bibliothek: Tabelle, Konstruktor eines Threads,
+/// Unit der VCL.</summary>
+function TEffectScan.KindOf(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
 var
   mContainer: string;
 begin
   mContainer := TTextNames.BareTypeName(AResolved.Container);
   Result := True;
-  if TKnownEffects.Classify(mContainer, AResolved.Name, AKind) then
+  if TKnownEffects.Classify(mContainer, AResolved.Name, AKind) or KindOfUse(ACallee, AResolved, AKind) then
   begin
     Exit;
   end;
@@ -352,6 +541,16 @@ begin
   end;
 end;
 
+/// <summary>Die aufgerufene Methode ACallee für die Suche nach Umsetzungen, bei Überladungen nur diese Fassung.
+/// </summary>
+function MethodOf(const ACallee: TResolvedSymbol; AInterface: Boolean): TImplementationMethod;
+begin
+  Result := TImplementationMethod.Create(ACallee.Container, ACallee.Name, ACallee.FileName, AInterface);
+  // Eine überschreibende Methode wiederholt „overload“ nicht, hat aber genau die Parameter ihrer Fassung.
+  Result.Overloaded := MatchText('overload', ACallee.Directives) or MatchText('override', ACallee.Directives);
+  Result.ParamTypes := ACallee.ParamTypes;
+end;
+
 /// <summary>Die Methode der Umsetzung ASite als Ziel eines Aufrufs.</summary>
 function TargetOf(const ASite: TImplementationSite): TResolvedSymbol;
 begin
@@ -366,33 +565,56 @@ begin
   Result.SelectionRange := ASite.SelectionRange;
 end;
 
-/// <summary>Trägt die Umsetzungen des Aufrufs ACall ein; abstrakte Deklarationen laufen nie und zählen nicht.</summary>
-procedure TEffectScan.AddTargets(var ACall: TEffectCallFact; AInterface: Boolean);
+/// <summary>Sucht die Umsetzungen von ACallee; abstrakte Deklarationen laufen nie und zählen nicht.</summary>
+function TEffectScan.FindTargets(const ACallee: TResolvedSymbol; AInterface: Boolean): TEffectTargets;
 var
   mSite: TImplementationSite;
   mTarget: TResolvedSymbol;
 begin
-  for mSite in TImplementationSites.Find(Index, nil, ACall.Callee.Container, ACall.Callee.Name, ACall.Callee.FileName,
-    AInterface) do
+  Result := Default(TEffectTargets);
+  for mSite in TImplementationSites.Find(Index, MethodOf(ACallee, AInterface)) do
   begin
     if mSite.Kind = TImplementationKind.Abstract_ then
     begin
       Continue;
     end;
     mTarget := TargetOf(mSite);
-    if mSite.HasBody and (Length(ACall.Targets) < TEffectAnalysis.cMaxTargets) and not IsLibrary(mTarget) then
+    if mSite.HasBody and (Length(Result.Targets) < TEffectAnalysis.cMaxTargets) and not IsLibrary(mTarget) then
     begin
-      ACall.Targets := ACall.Targets + [mTarget];
+      Result.Targets := Result.Targets + [mTarget];
     end
     else
     begin
-      ACall.OpenTargets := True;
+      Result.OpenTargets := True;
     end;
   end;
-  if Length(ACall.Targets) = 0 then
+  if Length(Result.Targets) = 0 then
   begin
-    ACall.OpenTargets := True;
+    Result.OpenTargets := True;
   end;
+end;
+
+/// <summary>Trägt die Umsetzungen des Aufrufs ACall ein, gesucht je Methode nur einmal im Lauf; False, wenn die Zeit
+/// für die Suche nicht mehr reicht.</summary>
+function TEffectScan.AddTargets(var ACall: TEffectCallFact; AInterface: Boolean): Boolean;
+var
+  mKey: string;
+  mTargets: TEffectTargets;
+begin
+  mKey := TRoutineBodies.RoutineKey(ACall.Callee);
+  Result := Lookup.Targets.TryGetValue(mKey, mTargets);
+  if not Result then
+  begin
+    if Lookup.IsTimeUp then
+    begin
+      Exit;
+    end;
+    mTargets := FindTargets(ACall.Callee, AInterface);
+    Lookup.Targets.Add(mKey, mTargets);
+    Result := True;
+  end;
+  ACall.Targets := mTargets.Targets;
+  ACall.OpenTargets := mTargets.OpenTargets;
 end;
 
 procedure TEffectScan.AddFollowed(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; const ADisplay: string);
@@ -409,20 +631,26 @@ begin
   begin
     mReason := THierarchies.DispatchKindOf(Index, AResolved);
     mCall.Dispatched := mReason <> TReferenceReason.None;
-    if mCall.Dispatched then
+    if mCall.Dispatched and not AddTargets(mCall, mReason = TReferenceReason.Interface_) then
     begin
-      AddTargets(mCall, mReason = TReferenceReason.Interface_);
+      Facts.Cut := True;
+      Exit;
     end;
   end;
   Facts.Calls := Facts.Calls + [mCall];
 end;
 
-procedure TEffectScan.AddCall(ACallee: TSyntaxNode; AParens: Boolean);
+procedure TEffectScan.AddCall(ACallee: TSyntaxNode);
 var
   mResolved: TResolvedSymbol;
   mKind: TEffectKind;
   mDisplay: string;
 begin
+  if ACallee.Kind in cPointerNodes then
+  begin
+    Inc(Facts.Pointers);
+    Exit;
+  end;
   if (ACallee.Name = '') and (ACallee.Kind <> TSyntaxKind.InheritedExpr) then
   begin
     Exit;
@@ -438,8 +666,8 @@ begin
   end;
   if not (mResolved.SymbolKind in cRoutineKinds) then
   begin
-    // Variable, Feld oder Property mit Klammern: Methodenzeiger bzw. prozeduraler Typ.
-    if AParens and (mResolved.SymbolKind in cPointerKinds) then
+    // Variable, Feld oder Property als Aufruf, auch ohne Klammern: Methodenzeiger bzw. prozeduraler Typ.
+    if mResolved.SymbolKind in cPointerKinds then
     begin
       Inc(Facts.Pointers);
     end;
@@ -451,7 +679,7 @@ begin
   begin
     AddFollowed(ACallee, mResolved, mDisplay);
   end
-  else if KindOf(mResolved, mKind) then
+  else if KindOf(ACallee, mResolved, mKind) then
   begin
     AddDirect(mKind, mDisplay, ACallee);
   end;
@@ -489,8 +717,10 @@ type
     FSource: TEffectSource;
     FResult: TRoutineEffects;
     FBodies: TRoutineBodies;
+    FLookup: TEffectLookup;
     FVisited: TDictionary<string, Boolean>;
-    FClock: TStopwatch;
+    /// <summary>Schlüssel der Routinen, die auf einem Weg unter der Tiefe lagen.</summary>
+    FCutOff: TDictionary<string, Boolean>;
     /// <summary>Sichere Aufrufe und solche hinter virtual bzw. einem Interface, je Liste in der Reihenfolge des
     /// Fundes.</summary>
     FCertain: TList<TEffectStep>;
@@ -505,6 +735,7 @@ type
     procedure Process(const AStep: TEffectStep);
     procedure Visit(const AStep: TEffectStep);
     procedure Follow(ASteps: TList<TEffectStep>);
+    function IsCutOff: Boolean;
   public
     constructor Create(const ASource: TEffectSource);
     destructor Destroy; override;
@@ -516,7 +747,9 @@ begin
   inherited Create;
   FSource := ASource;
   FBodies := TRoutineBodies.Create(ASource.ReadText, ASource.Index);
+  FLookup := TEffectLookup.Create(ASource);
   FVisited := TDictionary<string, Boolean>.Create;
+  FCutOff := TDictionary<string, Boolean>.Create;
   FCertain := TList<TEffectStep>.Create;
   FPossible := TList<TEffectStep>.Create;
 end;
@@ -525,7 +758,9 @@ destructor TEffectRun.Destroy;
 begin
   FPossible.Free;
   FCertain.Free;
+  FCutOff.Free;
   FVisited.Free;
+  FLookup.Free;
   FBodies.Free;
   inherited Destroy;
 end;
@@ -543,11 +778,13 @@ begin
     Exit;
   end;
   mScan := Default(TEffectScan);
+  mScan.Lookup := FLookup;
   mScan.Resolver := FSource.Resolver;
   mScan.Index := FSource.Index;
   mScan.Tree := mTree;
   mScan.FileName := ASymbol.FileName;
   mScan.Routine := ASymbol.Name;
+  mScan.Container := ASymbol.Container;
   mScan.Facts.Found := True;
   mScan.Visit(mBlock);
   Result := mScan.Facts;
@@ -567,7 +804,7 @@ begin
     Exit;
   end;
   Result := ScanFacts(ASymbol);
-  if Assigned(FSource.Cache) then
+  if Assigned(FSource.Cache) and not Result.Cut then
   begin
     FSource.Cache.Put(mKey, Result);
   end;
@@ -592,7 +829,7 @@ begin
   end;
 end;
 
-/// <summary>Merkt ASymbol als nächsten Schritt hinter AFrom; tiefer als Depth nicht mehr.</summary>
+/// <summary>Merkt ASymbol als nächsten Schritt hinter AFrom, tiefer als Depth nur in FCutOff.</summary>
 procedure TEffectRun.AddStep(const AFrom: TEffectStep; const ASymbol: TResolvedSymbol; const ADisplay: TArray<string>;
   APossible: Boolean);
 var
@@ -600,6 +837,7 @@ var
 begin
   if AFrom.Level >= FSource.Depth then
   begin
+    FCutOff.AddOrSetValue(TRoutineBodies.RoutineKey(ASymbol), True);
     Exit;
   end;
   mNext.Symbol := ASymbol;
@@ -666,6 +904,7 @@ begin
   begin
     Exit;
   end;
+  FResult.Truncated := FResult.Truncated or mFacts.Cut;
   AddSites(AStep, mFacts);
   Inc(FResult.Pointers, mFacts.Pointers);
   Inc(FResult.Unresolved, mFacts.Unresolved);
@@ -682,7 +921,7 @@ begin
   begin
     Exit;
   end;
-  if (FVisited.Count >= FSource.MaxRoutines) or (FClock.ElapsedMilliseconds > FSource.TimeLimitMs) then
+  if (FVisited.Count >= FSource.MaxRoutines) or FLookup.IsTimeUp then
   begin
     FResult.Truncated := True;
     Exit;
@@ -711,6 +950,22 @@ begin
   end;
 end;
 
+/// <summary>Blieb eine Routine unter der Tiefe ungelesen? Erst am Ende zu fragen: Ein kürzerer Weg kann sie später
+/// erreicht haben.</summary>
+function TEffectRun.IsCutOff: Boolean;
+var
+  mKey: string;
+begin
+  for mKey in FCutOff.Keys do
+  begin
+    if not FVisited.ContainsKey(mKey) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function TEffectRun.Run(const ARoutine: TResolvedSymbol): TRoutineEffects;
 var
   mStart: TEffectStep;
@@ -718,13 +973,13 @@ begin
   FResult := Default(TRoutineEffects);
   FResult.Target := ARoutine.Name;
   FResult.Depth := FSource.Depth;
-  FClock := TStopwatch.StartNew;
   mStart := Default(TEffectStep);
   mStart.Symbol := ARoutine;
   mStart.Level := 1;
   FCertain.Add(mStart);
   Follow(FCertain);
   Follow(FPossible);
+  FResult.DepthReached := IsCutOff;
   Result := FResult;
 end;
 
