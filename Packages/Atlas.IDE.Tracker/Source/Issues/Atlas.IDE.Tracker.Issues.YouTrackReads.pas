@@ -1,8 +1,8 @@
 ﻿/// <summary>Lesende Zusatzfähigkeiten des Anbieters YouTrack, ausgelagert aus seiner Klasse.</summary>
 /// <remarks>
 /// Vorfahr von TAtlasYouTrackTracker (Atlas.IDE.Tracker.Issues.Providers.YouTrack), selbst über den gehaltenen Teilen
-/// (TAtlasYouTrackParts). Hier stehen Fähigkeiten, die nur lesen und eine Anfrage an eine eigene Unit weiterreichen; die
-/// Klasse des Anbieters bleibt so überschaubar. Supports findet sie am Anbieter wie seine eigenen.</remarks>
+/// (TAtlasYouTrackParts). Hier stehen Fähigkeiten, die nur lesen und eine Anfrage an eine eigene Unit weiterreichen;
+/// die Klasse des Anbieters bleibt so überschaubar. Supports findet sie am Anbieter wie seine eigenen.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackReads;
 
 interface

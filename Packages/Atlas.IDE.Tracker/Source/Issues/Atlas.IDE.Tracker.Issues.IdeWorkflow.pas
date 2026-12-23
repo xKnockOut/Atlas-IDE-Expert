@@ -179,9 +179,6 @@ type
       const AKey: string; const AChange: TAtlasTrackerWrite; const AField: string; const AWritten: TProc);
     /// <summary>Ergebnis von „Beginnen“ melden.</summary>
     procedure ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
-    /// <summary>Schreiben beim Anbieter protokollieren.</summary>
-    class procedure Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
-      const AResult: TAtlasTrackerWriteResult); static;
   public
     /// <summary>AReport: Zeile in die Meldungsansicht.</summary>
     constructor Create(const ATransport: TAtlasIdeTrackerTransport; const AReport: TProc<string>);
@@ -355,6 +352,13 @@ begin
   Result.PullRequest := APullRequest;
   Result.Title := '';
   Result.Author := '';
+end;
+
+/// <summary>Schreiben beim Anbieter protokollieren.</summary>
+procedure Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
+  const AResult: TAtlasTrackerWriteResult);
+begin
+  TAtlasGuard.Log(TAtlasTrackerSyncPlan.LogLine(AProvider, AWhat, AResult));
 end;
 
 { TAtlasIdeTrackerSync }
@@ -677,12 +681,6 @@ begin
         mWritten();
       end;
     end);
-end;
-
-class procedure TAtlasIdeTrackerSync.Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
-  const AResult: TAtlasTrackerWriteResult);
-begin
-  TAtlasGuard.Log(TAtlasTrackerSyncPlan.LogLine(AProvider, AWhat, AResult));
 end;
 
 procedure TAtlasIdeTrackerSync.Stop;
