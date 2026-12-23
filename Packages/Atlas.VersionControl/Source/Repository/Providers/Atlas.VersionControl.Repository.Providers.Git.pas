@@ -1410,7 +1410,7 @@ begin
   begin
     Exit;
   end;
-  mFileName := AbsoluteGitPath(FRoot, Trim(VcsUtf8(mOutput)));
+  mFileName := VcsAbsolutePath(FRoot, Trim(VcsUtf8(mOutput)));
   try
     if FileExists(mFileName) then
     begin
