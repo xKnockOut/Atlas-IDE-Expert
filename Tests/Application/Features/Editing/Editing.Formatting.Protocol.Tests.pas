@@ -23,6 +23,10 @@ type
     /// bleiben; ohne Schalter oder bei einer Auswahl nicht.</summary>
     [Test]
     procedure FormattingSortsUsesWhenSwitchedOn;
+    /// <summary>Mit Konfliktmarken in Rumpf oder uses gibt es keine Änderungen, sondern einen Fehler: Eingerückte oder
+    /// verschobene Marken erkennt danach niemand mehr.</summary>
+    [Test]
+    procedure FormattingWaitsForMergeConflict;
   end;
 
 implementation
@@ -310,6 +314,44 @@ begin
     mSortUses := False;
     mResult := ResultOf(mDispatcher, cWhole);
     Assert.AreEqual(0, Pos('Alpha', mResult), mResult);
+  finally
+    mFormatting.Free;
+    mDispatcher.Free;
+  end;
+end;
+
+procedure TFormattingProtocolTests.FormattingWaitsForMergeConflict;
+const
+  cBody = 'unit Unit1;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'<<<<<<< HEAD'#10'  X := 1;'#10 +
+    '======='#10'  X := 2;'#10'>>>>>>> feature'#10'end;'#10'end.';
+  cUses = 'unit Unit1;'#10'interface'#10'uses'#10'<<<<<<< HEAD'#10'  Zeta;'#10'======='#10'  Alpha;'#10 +
+    '>>>>>>> feature'#10'implementation'#10'end.';
+  cRequest = '{"jsonrpc":"2.0","id":1,"method":"textDocument/%s","params":{"textDocument":{"uri":"' + cCancelUri +
+    '"},"range":{"start":{"line":0,"character":0},"end":{"line":9,"character":0}},' +
+    '"options":{"tabSize":2,"insertSpaces":true}}}';
+var
+  mStore: IDocumentStore;
+  mFormatting: TFormattingProtocol;
+  mDispatcher: TJsonRpcDispatcher;
+  mText, mMethod: string;
+begin
+  mStore := TDocumentStore.Create;
+  mDispatcher := nil;
+  mFormatting := nil;
+  try
+    mDispatcher := TJsonRpcDispatcher.Create;
+    mFormatting := TFormattingProtocol.Create(mStore, nil, nil);
+    mFormatting.Attach(mDispatcher);
+    for mText in TArray<string>.Create(cBody, cUses) do
+    begin
+      mStore.Open(cCancelUri, 'objectpascal', 1, mText);
+      for mMethod in TArray<string>.Create('formatting', 'rangeFormatting') do
+      begin
+        Assert.AreEqual(TJsonRpcErrorCode.cRequestFailed, ErrorCodeOf(mDispatcher, Format(cRequest, [mMethod])),
+          mMethod);
+      end;
+      mStore.Close(cCancelUri);
+    end;
   finally
     mFormatting.Free;
     mDispatcher.Free;

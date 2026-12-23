@@ -51,6 +51,8 @@ type
     function BuildSources(const AFiles: TArray<string>): TArray<string>;
     /// <inheritdoc/>
     function FormsOf(const AFileName: string): TArray<string>;
+    /// <inheritdoc/>
+    function ProjectFileOf(const AFileName: string): string;
   end;
 
 implementation
@@ -362,6 +364,15 @@ begin
   if SameText(ExtractFileExt(AFileName), '.pas') then
   begin
     Result := TArray<string>.Create(ChangeFileExt(AFileName, '.dfm'), ChangeFileExt(AFileName, '.fmx'));
+  end;
+end;
+
+function TAtlasConflictPlan.ProjectFileOf(const AFileName: string): string;
+begin
+  Result := '';
+  if MatchText(ExtractFileExt(AFileName), ['.dpr', '.dpk']) then
+  begin
+    Result := ChangeFileExt(AFileName, '.dproj');
   end;
 end;
 

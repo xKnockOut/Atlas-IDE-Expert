@@ -3,7 +3,9 @@
 /// Merge-Konfliktblöcke im Text (#1892): svn update und git merge schreiben bei einem Konflikt beide
 /// Fassungen untereinander in die Datei, getrennt durch Marken (&lt;&lt;&lt;&lt;&lt;&lt;&lt; eigene, ||||||| Basis bei
 /// Dreiwege, =======, &gt;&gt;&gt;&gt;&gt;&gt;&gt; andere). Erkennt die Blöcke (Git und SVN, CRLF/LF) und löst sie auf:
-/// die eigene, die andere oder beide Fassungen; Zeilenenden bleiben, wie sie sind. Gemeinsam für den Server (Regel,
+/// die eigene, die andere oder beide Fassungen; Zeilenenden bleiben, wie sie sind. Steht "=======" auch im Inhalt, ist
+/// der Block nur mit Basismarke eindeutig; sonst zählen seine Marken einzeln, und der Benutzer löst ihn von Hand.
+/// Ebenso die Marken, die SVN an eine letzte Zeile ohne Umbruch hängt. Gemeinsam für den Server (Regel,
 /// Parser, Formulare) und das Plugin (Farben, Knöpfe und Sprünge im Editor).</remarks>
 unit Atlas.Text.ConflictMarkers;
 
@@ -42,6 +44,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Lines;
 
@@ -59,12 +62,17 @@ type
     FOpen: Integer;
     FBase: Integer;
     FSeparator: Integer;
+    /// <summary>Weitere Trennmarken des offenen Blocks: Welche trennt, ist dann nicht zu erkennen.</summary>
+    FSurplus: TArray<Integer>;
     procedure Reset;
     procedure AddStray(ALine: Integer);
     procedure DropOpen;
     procedure Emit(AEndLine: Integer);
+    /// <summary>Basismarke in ALine. Trennmarken davor waren Inhalt der eigenen Fassung.</summary>
     procedure MarkBase(ALine: Integer);
     procedure MarkSeparator(ALine: Integer);
+    /// <summary>Endmarke in ALine: schließt den offenen Block, wenn genau eine Trennmarke davorsteht.</summary>
+    procedure MarkFinish(ALine: Integer);
     procedure Step(ALine: Integer);
   public
     constructor Create(const AText: string);
@@ -76,6 +84,8 @@ const
   cMarkerLength = 7;
   /// <summary>Zeichen der Marken; #0 für None.</summary>
   cMarkers: array[TMarkerKind] of Char = (#0, '<', '|', '=', '>');
+  /// <summary>Zeichen der Bezeichnungen, die SVN selbst vergibt (.r12, .merge-right.r5).</summary>
+  cSvnLabelChars = ['a'..'z', 'A'..'Z', '0'..'9', '.', '-'];
 
 /// <summary>Art der Marke in ALine (sieben gleiche Zeichen am Zeilenanfang, danach Zeilenende oder Leerzeichen
 /// und Bezeichnung) samt Bezeichnung; "=======" ohne Bezeichnung.</summary>
@@ -106,6 +116,26 @@ var
   mLabel: string;
 begin
   Result := MarkerOf(ALine, mLabel);
+end;
+
+/// <summary>Endet ALine mit einer angehängten Basis- oder Endmarke von SVN ("end.&gt;&gt;&gt;&gt;&gt;&gt;&gt; .r12")?
+/// So schreibt es sie, wenn die Datei ohne Umbruch endet. Dahinter darf nur die Bezeichnung stehen, sonst zählten auch
+/// Zeichenketten mit Marken.</summary>
+function EndsWithSvnMarker(const ALine: string): Boolean;
+var
+  mLine: string;
+  mStart: Integer;
+begin
+  mLine := TrimRight(ALine);
+  mStart := Length(mLine);
+  while (mStart > 0) and CharInSet(mLine[mStart], cSvnLabelChars) do
+  begin
+    Dec(mStart);
+  end;
+  // mLine[mStart] ist jetzt das Leerzeichen zwischen Marke und Bezeichnung.
+  Result := (mStart > cMarkerLength + 1) and (Copy(mLine, mStart, 2) = ' .') and
+    MatchStr(Copy(mLine, mStart - cMarkerLength, cMarkerLength), [StringOfChar(cMarkers[TMarkerKind.Base],
+    cMarkerLength), StringOfChar(cMarkers[TMarkerKind.Finish], cMarkerLength)]);
 end;
 
 function LabelOf(const ALine: string): string;
@@ -151,6 +181,7 @@ begin
   FOpen := -1;
   FBase := -1;
   FSeparator := -1;
+  FSurplus := nil;
 end;
 
 procedure TConflictScan.AddStray(ALine: Integer);
@@ -162,10 +193,16 @@ begin
 end;
 
 procedure TConflictScan.DropOpen;
+var
+  mLine: Integer;
 begin
   AddStray(FOpen);
   AddStray(FBase);
   AddStray(FSeparator);
+  for mLine in FSurplus do
+  begin
+    AddStray(mLine);
+  end;
   Reset;
 end;
 
@@ -194,26 +231,40 @@ end;
 
 procedure TConflictScan.MarkBase(ALine: Integer);
 begin
-  if (FBase >= 0) or (FSeparator >= 0) then
+  if FBase >= 0 then
   begin
     AddStray(ALine);
-  end
-  else
-  begin
-    FBase := ALine;
+    Exit;
   end;
+  FBase := ALine;
+  FSeparator := -1;
+  FSurplus := nil;
 end;
 
 procedure TConflictScan.MarkSeparator(ALine: Integer);
 begin
   if FSeparator >= 0 then
   begin
-    AddStray(ALine);
+    FSurplus := FSurplus + [ALine];
   end
   else
   begin
     FSeparator := ALine;
   end;
+end;
+
+procedure TConflictScan.MarkFinish(ALine: Integer);
+begin
+  if (FSeparator >= 0) and (FSurplus = nil) then
+  begin
+    Emit(ALine);
+    Exit;
+  end;
+  if FSurplus <> nil then
+  begin
+    DropOpen;
+  end;
+  AddStray(ALine);
 end;
 
 procedure TConflictScan.Step(ALine: Integer);
@@ -229,14 +280,11 @@ begin
   end
   else if mKind = TMarkerKind.Finish then
   begin
-    if FSeparator >= 0 then
-    begin
-      Emit(ALine);
-    end
-    else
-    begin
-      AddStray(ALine);
-    end;
+    MarkFinish(ALine);
+  end
+  else if (mKind = TMarkerKind.None) and EndsWithSvnMarker(FLines[ALine]) then
+  begin
+    AddStray(ALine);
   end
   // Basis- und Trennmarken außerhalb eines Blocks sind gewöhnlicher Text.
   else if (mKind = TMarkerKind.Base) and (FOpen >= 0) then

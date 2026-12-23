@@ -50,6 +50,7 @@ uses
   System.SysUtils,
   Atlas.Text.ConflictMarkers,
   Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.Encoding,
   Atlas.Plugin.Files.TextFile;
 
 /// <summary>Anfangszeilen der vollständigen Blöcke in AText.</summary>
@@ -64,6 +65,24 @@ begin
   for mIndex := 0 to High(mBlocks) do
   begin
     Result[mIndex] := mBlocks[mIndex].StartLine;
+  end;
+end;
+
+/// <summary>Text von ABytes zum Suchen nach Marken, nie zum Zurückschreiben. Trifft beim Merge eine Fassung in UTF-8
+/// mit BOM auf eine in ANSI, stehen hinter der BOM ungültige Folgen; dann gilt der Rest als ANSI, die Marken selbst
+/// sind reines ASCII.</summary>
+function TextOf(const ABytes: TBytes): string;
+var
+  mStart: Integer;
+begin
+  try
+    Result := TAtlasTextFile.Decode(ABytes).Text;
+  except
+    on EEncodingError do
+    begin
+      mStart := TTextEncodingProbe.BomLength(TTextEncodingProbe.BomOf(ABytes));
+      Result := TEncoding.ANSI.GetString(ABytes, mStart, Length(ABytes) - mStart);
+    end;
   end;
 end;
 
@@ -124,7 +143,7 @@ begin
   end;
   if not TAtlasTextFile.IsBinaryForm(mBytes) then
   begin
-    mNow.Lines := LinesOf(TAtlasTextFile.Decode(mBytes).Text);
+    mNow.Lines := LinesOf(TextOf(mBytes));
   end;
   FSeen.AddOrSetValue(mKey, mNow);
   Result := mNow.Lines;
@@ -139,7 +158,7 @@ begin
     Exit(True);
   end;
   Result := TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) and (TAtlasTextFile.IsBinaryForm(mBytes) or
-    not TConflictMarkers.HasMarkers(TAtlasTextFile.Decode(mBytes).Text));
+    not TConflictMarkers.HasMarkers(TextOf(mBytes)));
 end;
 
 function TAtlasConflictScan.Find(const AFiles: TArray<string>;

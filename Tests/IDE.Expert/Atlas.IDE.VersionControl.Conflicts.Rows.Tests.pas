@@ -28,12 +28,17 @@ type
     /// <summary>Eine gelöschte Basiszeile bleibt mit Lücke auf der löschenden Seite sichtbar.</summary>
     [Test]
     procedure ShowsDeletedBaseLines;
+    /// <summary>Eine ganz neu formatierte Datei ist ein Block; er darf den Hauptthread nicht aufhalten.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure AlignsTenThousandLinesQuickly;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Text.ConflictMarkers,
   Atlas.Text.ConflictMarkers.Contract,
   Atlas.IDE.VersionControl.Conflicts.Contract,
@@ -100,6 +105,34 @@ procedure TAtlasConflictRowsTests.ShowsDeletedBaseLines;
 begin
   Assert.AreEqual('a|a|a -|b|b c|c|*x', Aligned(TArray<string>.Create('<<<<<<< m', 'a', 'c', '||||||| base', 'a', 'b',
     'c', '=======', 'a', 'b', 'x', '>>>>>>> t')));
+end;
+
+procedure TAtlasConflictRowsTests.AlignsTenThousandLinesQuickly;
+const
+  cCount = 10000;
+var
+  mBlock: TConflictBlock;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+  mRows: TArray<TAtlasConflictRow>;
+begin
+  mBlock := Default(TConflictBlock);
+  mBlock.BaseLine := -1;
+  SetLength(mBlock.Mine, cCount);
+  for mIndex := 0 to cCount - 1 do
+  begin
+    mBlock.Mine[mIndex] := '  Zeile ' + mIndex.ToString;
+  end;
+  mBlock.Theirs := Copy(mBlock.Mine);
+  mBlock.Theirs[cCount div 2] := 'anders';
+  mBlock.Theirs := mBlock.Theirs + ['angehängt'];
+  mWatch := TStopwatch.StartNew;
+  mRows := TAtlasConflictRows.Align(mBlock);
+  mWatch.Stop;
+  Assert.AreEqual(cCount + 1, Integer(Length(mRows)));
+  Assert.IsTrue(mRows[cCount div 2].Theirs.Changed);
+  Assert.IsFalse(mRows[cCount].Mine.Has);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 1000, mWatch.ElapsedMilliseconds.ToString + ' ms');
 end;
 
 initialization

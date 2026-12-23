@@ -118,6 +118,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
+  Editing.CommandSource,
   Editing.Formatter,
   Atlas.Common.Pascal.DocComments,
   Atlas.Common.Localization.Texts;
@@ -373,6 +374,7 @@ var
   mSettings: TFormatStyle;
   mFirstLine, mLastLine: Integer;
   mEdits, mUsesEdits: TArray<TTextEdit>;
+  mReason: string;
 begin
   if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri)) then
   begin
@@ -382,6 +384,10 @@ begin
   if not FStore.TryGet(mUri, mDocument) then
   begin
     Exit(TJSONNull.Create);
+  end;
+  if WaitsForMerge(mDocument.Text, mReason) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
   end;
   mSettings := StyleFor(TJSONObject(AParams), mUri);
   mFirstLine := 0;

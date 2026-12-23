@@ -25,6 +25,16 @@ type
     procedure ReportsNestedAndOpenMarkersAsStray;
     [Test]
     procedure IgnoresLookalikeLines;
+    /// <summary>"=======" in der eigenen Fassung vor der Basismarke ist Inhalt; getrennt wird erst danach.</summary>
+    [Test]
+    procedure SeparatorLineBeforeBaseIsContent;
+    /// <summary>Zwei Trennmarken ohne Basis: kein Block, sondern lauter einzelne Marken.</summary>
+    [Test]
+    procedure AmbiguousSeparatorsAreStray;
+    /// <summary>SVN hängt die Marken an eine letzte Zeile ohne Umbruch; auch ohne die Anfangsmarke gilt die Datei damit
+    /// nicht als gelöst.</summary>
+    [Test]
+    procedure SvnMarkersAtLineEndAreStray;
     /// <summary>Marken, Basis und andere Fassung werden zu Leerzeichen; Länge und Zeilen bleiben.</summary>
     [Test]
     procedure OwnVersionBlanksMarkersAndTheirs;
@@ -169,11 +179,42 @@ end;
 
 procedure TConflictMarkersTests.IgnoresLookalikeLines;
 const
-  cText = '// <<<<<<< HEAD'#10'<<<<<<<< eight'#10'=========='#10'  ======='#10'>>>>>>>x'#10;
+  cText = '// <<<<<<< HEAD'#10'<<<<<<<< eight'#10'=========='#10'  ======='#10'>>>>>>>x'#10 +
+    'X := ''a>>>>>>> .r2'';'#10'// >>>>>>> feature'#10'Y := ''||||||| .r1''#10;'#10;
 begin
   Assert.AreEqual(0, Length(TConflictMarkers.Find(cText)));
   Assert.AreEqual(0, Length(TConflictMarkers.StrayLines(cText)));
   Assert.IsFalse(TConflictMarkers.HasMarkers(cText));
+end;
+
+procedure TConflictMarkersTests.SeparatorLineBeforeBaseIsContent;
+const
+  cText = 'eins'#10'<<<<<<< ours'#10'ZWEI'#10'Changes'#10'======='#10'mehr'#10'||||||| base'#10'zwei'#10'======='#10 +
+    'zwei F'#10'>>>>>>> theirs'#10'drei'#10;
+begin
+  Assert.AreEqual('eins'#10'zwei F'#10'drei'#10, TConflictMarkers.Resolve(cText, 0, TConflictChoice.Theirs));
+  Assert.AreEqual('eins'#10'ZWEI'#10'Changes'#10'======='#10'mehr'#10'drei'#10,
+    TConflictMarkers.Resolve(cText, 0, TConflictChoice.Mine));
+  Assert.AreEqual('', Numbers(TConflictMarkers.StrayLines(cText)));
+end;
+
+procedure TConflictMarkersTests.AmbiguousSeparatorsAreStray;
+const
+  cText = 'eins'#10'<<<<<<< ours'#10'ZWEI'#10'======='#10'mehr'#10'======='#10'zwei F'#10'>>>>>>> theirs'#10'drei'#10;
+begin
+  Assert.AreEqual(0, Integer(Length(TConflictMarkers.Find(cText))));
+  Assert.AreEqual('1|3|5|7', Numbers(TConflictMarkers.StrayLines(cText)));
+  // Der nächste Block ist davon nicht betroffen.
+  Assert.AreEqual(1, Integer(Length(TConflictMarkers.Find(cText + cGit))));
+end;
+
+procedure TConflictMarkersTests.SvnMarkersAtLineEndAreStray;
+const
+  cRest = 'zwei M||||||| .r1'#13#10'zwei======='#13#10'zwei F>>>>>>> .merge-right.r2'#13#10;
+begin
+  Assert.AreEqual('1|2|4', Numbers(TConflictMarkers.StrayLines('eins'#13#10'<<<<<<< .mine'#13#10 + cRest)));
+  Assert.IsTrue(TConflictMarkers.HasMarkers(cRest));
+  Assert.IsFalse(TConflictMarkers.HasMarkers('zwei M||||||| .r1'), 'ohne Endmarke');
 end;
 
 procedure TConflictMarkersTests.OwnVersionBlanksMarkersAndTheirs;
