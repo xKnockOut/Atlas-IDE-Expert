@@ -98,12 +98,16 @@ type
     FPrefixes: TArray<string>;
     FStatus: TArray<Integer>;
     FTexts: TArray<string>;
+    /// <summary>Antwort gilt nur für den nächsten passenden Aufruf.</summary>
+    FOnce: TArray<Boolean>;
     function Reply(const AMethod, AUrl: string; out AStatus: Integer; out AText: string): Boolean;
   public
     Calls: TArray<string>;
     Bodies: TArray<string>;
     destructor Destroy; override;
     procedure Answer(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
+    /// <summary>Wie Answer, aber nur für den nächsten passenden Aufruf; danach gilt die nächste passende.</summary>
+    procedure AnswerOnce(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
     function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
       out AError: TAtlasCiFetchError): Boolean;
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse):
@@ -370,6 +374,7 @@ begin
   FPrefixes := nil;
   FStatus := nil;
   FTexts := nil;
+  FOnce := nil;
   Calls := nil;
   Bodies := nil;
   inherited Destroy;
@@ -389,6 +394,10 @@ begin
     begin
       AStatus := FStatus[mIndex];
       AText := FTexts[mIndex];
+      if FOnce[mIndex] then
+      begin
+        FMethods[mIndex] := '';
+      end;
       Exit;
     end;
   end;
@@ -400,6 +409,13 @@ begin
   FPrefixes := FPrefixes + [APrefix];
   FStatus := FStatus + [AStatus];
   FTexts := FTexts + [AText];
+  FOnce := FOnce + [False];
+end;
+
+procedure TFakeMethodTransport.AnswerOnce(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
+begin
+  Answer(AMethod, APrefix, AStatus, AText);
+  FOnce[High(FOnce)] := True;
 end;
 
 function TFakeMethodTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;

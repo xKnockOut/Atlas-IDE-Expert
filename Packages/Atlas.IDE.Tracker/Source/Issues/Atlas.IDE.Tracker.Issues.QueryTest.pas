@@ -59,6 +59,9 @@ type
       static;
   end;
 
+  /// <summary>Ergebnis von „Testen“ (#1263), im Hauptthread.</summary>
+  TAtlasQueryTestDone = reference to procedure(const AResult: TAtlasTrackerQueryTestResult);
+
   TAtlasTrackerQueryTest = class
   public const
     cTimeoutMs = 5000;

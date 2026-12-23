@@ -38,7 +38,16 @@ Zurück zum [README](../../../README_DE.md)
 
 ### Abfragen
 
-- mehrere benannte Abfragen (`issues.queries`, je Verbindung und Tracker-Projekt) mit Klappliste und Trefferzahl im Kopf von „Meine Issues“ (`issues.queryPicker`)
+- mehrere benannte Abfragen (`issues.queries`, je Verbindung und Tracker-Projekt) mit Klappliste im Kopf von „Meine Issues“ (`issues.queryPicker`)
+- Trefferzahl hinter jeder Abfrage (`issues.counts.queries`): vom Tracker gezählt, ohne die Issues zu laden, alle zehn Minuten und mit „Jetzt abfragen“; aus = nur die Zahl der zuletzt geladenen Liste
+- in YouTrack gespeicherte Suchen (`issues.savedQueries`) unter „Aus YouTrack“, als „meine“ oder „geteilt“ gekennzeichnet:
+  - die gewählte Suche merkt sich Atlas je Projekt; gibt es sie nicht mehr, gilt die erste passende Abfrage
+  - „In Atlas übernehmen“ kopiert eine Suche in die eigenen Abfragen, dort lässt sie sich ändern
+- „Zusätzlich filtern …“ grenzt die gewählte Abfrage ein, bis die IDE endet: Enter wendet an, Esc hebt auf
+- Hilfe beim Tippen (`issues.queryAssist`) im Dialog „Abfrage bearbeiten“, in der Tabelle „Abfragen“ der Einstellungen, in „Zusätzlich filtern“ und bei der Issue-Suche der Befehlspalette:
+  - Vorschläge für Felder und Werte in der Sprache des YouTrack-Servers; Enter oder Tab übernimmt
+  - eine Wellenlinie unter dem, was der Tracker nicht versteht, mit „Meintest du …“
+  - bei GitHub die bekannten Suchwörter ohne Netz; ohne Verbindung keine Hilfe und keine Meldung
 - die frühere einzelne Abfrage wird „Standard“
 - Dialog „Abfrage bearbeiten“ mit Vorlagen (YouTrack auf Deutsch und Englisch) und „Testen“:
   - nennt die Ursache (kein Token, abgelehnt, Projekt unbekannt, Abfrage abgelehnt mit der Meldung des Trackers, Antwort nicht lesbar) samt gesendeter Abfrage
@@ -77,6 +86,9 @@ Zurück zum [README](../../../README_DE.md)
 
 ### Issues im Code
 
+- hinter `unit …;` steht, wie viele offene Issues die Unit erwähnen, mit den ersten drei Kennungen (`issues.counts.editor`):
+  - ein Klick zeigt sie in „Meine Issues“, ohne diesen Bereich im Ergebnisfenster
+  - gefragt wird nur für sichtbare Units und höchstens alle zehn Minuten; ohne Treffer oder Verbindung kein Hinweis
 - Issue-Kennungen wie `ATL-123` oder `#42` in Kommentaren gepunktet unterstrichen (`issues.codeLinks`):
   - mit Kurzvorschau beim Überfahren
   - Strg+Klick in die Vorschau

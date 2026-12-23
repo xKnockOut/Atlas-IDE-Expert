@@ -133,6 +133,14 @@ type
     /// <summary>Klappliste der Abfragen im Bereich „Meine Issues“ (#1262, issues.queryPicker); aus = keine
     /// Klappliste, es gilt die erste passende Abfrage.</summary>
     IssuesQueryPicker: Boolean;
+    /// <summary>issues.savedQueries (#2439): gespeicherte Suchen aus YouTrack in der Klappliste.</summary>
+    IssuesSavedQueries: Boolean;
+    /// <summary>issues.counts.queries (#2440): Trefferzahl hinter jeder Abfrage, vom Tracker gezählt.</summary>
+    IssuesCountsQueries: Boolean;
+    /// <summary>issues.counts.editor (#2440): Hinweis auf offene Issues hinter der unit-Zeile.</summary>
+    IssuesCountsEditor: Boolean;
+    /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
+    IssuesQueryAssist: Boolean;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     IssuesProjectPicker: Boolean;
@@ -486,6 +494,10 @@ begin
   Result.IssuesProjects := '[]';
   Result.IssuesQueries := '[]';
   Result.IssuesQueryPicker := True;
+  Result.IssuesSavedQueries := True;
+  Result.IssuesCountsQueries := True;
+  Result.IssuesCountsEditor := True;
+  Result.IssuesQueryAssist := True;
   Result.IssuesProjectPicker := True;
   Result.IssuesWelcomeProject := '';
   Result.IssuesAllProjects := True;
@@ -576,6 +588,10 @@ begin
   AIo.Text('IssuesProjects', IssuesProjects);
   AIo.Text('IssuesQueries', IssuesQueries);
   AIo.Flag('IssuesQueryPicker', IssuesQueryPicker);
+  AIo.Flag('IssuesSavedQueries', IssuesSavedQueries);
+  AIo.Flag('IssuesCountsQueries', IssuesCountsQueries);
+  AIo.Flag('IssuesCountsEditor', IssuesCountsEditor);
+  AIo.Flag('IssuesQueryAssist', IssuesQueryAssist);
   AIo.Flag('IssuesProjectPicker', IssuesProjectPicker);
   AIo.Text('IssuesWelcomeProject', IssuesWelcomeProject);
   AIo.Flag('IssuesAllProjects', IssuesAllProjects);

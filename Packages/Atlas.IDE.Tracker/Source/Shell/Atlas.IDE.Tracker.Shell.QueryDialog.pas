@@ -12,6 +12,8 @@
 ///   Hauptthread über ShowResult. Ist der Dialog dann schon zu, verfällt es.
 /// - ResultText: Meldung zur Ursache, Tipp auf die deutsche Vorlage und die
 ///   tatsächlich gesendete Abfrage; nie das Token.
+/// - Das Feld „Abfrage“ hilft beim Tippen (#2438), wenn der Aufrufer AAssist
+///   mitgibt; gefragt wird derselbe Tracker wie bei „Testen“.
 /// Reine VCL; gespeichert wird vom Aufrufer.</remarks>
 unit Atlas.IDE.Tracker.Shell.QueryDialog;
 
@@ -26,6 +28,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.QueryTest,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.Vcl.Options.ChoiceBox,
@@ -33,8 +36,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
-  /// <summary>Ergebnis von „Testen“ (#1263), im Hauptthread.</summary>
-  TAtlasQueryTestDone = reference to procedure(const AResult: TAtlasTrackerQueryTestResult);
   /// <summary>„Testen“ im Dialog „Abfrage bearbeiten“ (#1263): ATarget (Abfrage, Projekt, Sprache) über
   /// AConnection im Hintergrund abfragen und ADone im Hauptthread aufrufen.</summary>
   TAtlasQueryTestEvent = reference to procedure(const AConnection: TAtlasTrackerConnection;
@@ -95,10 +96,15 @@ type
     procedure FillTemplates;
     /// <summary>Knöpfe nach den Feldern freigeben; OK nur mit Name, Abfrage und freiem Namen.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Anderer Tracker oder anderes Projekt: Was zur Abfrage gemeldet war, gilt nicht mehr.</summary>
+    procedure TrackerChange(Sender: TObject);
     /// <summary>Andere Verbindung: Vorlagen neu füllen.</summary>
     procedure ConnectionChange(Sender: TObject);
     /// <summary>Gewählte Vorlage in das Feld Abfrage setzen.</summary>
     procedure TemplateChange(Sender: TObject);
+    /// <summary>Tracker für „Testen“ und die Hilfe beim Tippen: der der gewählten Verbindung, bei „(alle)“ der
+    /// ersten; False ohne Verbindung.</summary>
+    function TargetOfFields(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>„Testen“: Abfrage über die Verbindung im Hintergrund an den Tracker schicken.</summary>
     procedure TestClick(Sender: TObject);
     /// <summary>Listen und fehlende Verbindung leeren.</summary>
@@ -108,11 +114,11 @@ type
     /// <summary>Abbrechen schließt den Dialog.</summary>
     procedure CancelClick(Sender: TObject);
   public
-    /// <summary>AConnections: Verbindungen in der Reihenfolge der Seite; ATaken: Namen der übrigen Abfragen.
-    /// </summary>
+    /// <summary>AConnections: Verbindungen in der Reihenfolge der Seite; ATaken: Namen der übrigen Abfragen;
+    /// AAssist: Hilfe beim Tippen der Abfrage, nil ohne.</summary>
     constructor CreateDialog(AOwner: TComponent; const AQuery: TAtlasTrackerQuery;
       const AConnections: TArray<TAtlasTrackerConnection>; const ATaken: TArray<string>;
-      const AOnTest: TAtlasQueryTestEvent);
+      const AOnTest: TAtlasQueryTestEvent; const AAssist: IAtlasQueryAssist);
     destructor Destroy; override;
     /// <summary>Abfrage aus den Feldern.</summary>
     function Query: TAtlasTrackerQuery;
@@ -132,9 +138,10 @@ type
     /// <summary>Vorlagen zur Verbindung AChoice (0 = alle, sonst Index + 1 in AConnections).</summary>
     class function TemplatesFor(const AConnections: TArray<TAtlasTrackerConnection>;
       AChoice: Integer): TArray<TAtlasTrackerTemplate>; static;
-    /// <summary>Modal; True mit geänderter AQuery bei OK.</summary>
+    /// <summary>Modal; True mit geänderter AQuery bei OK. Parameter wie CreateDialog.</summary>
     class function Execute(var AQuery: TAtlasTrackerQuery; const AConnections: TArray<TAtlasTrackerConnection>;
-      const ATaken: TArray<string>; const AOnTest: TAtlasQueryTestEvent): Boolean; static;
+      const ATaken: TArray<string>; const AOnTest: TAtlasQueryTestEvent;
+      const AAssist: IAtlasQueryAssist): Boolean; static;
     /// <summary>Steuerelemente des Dialogs.</summary>
     property View: TAtlasQueryDialogView read FView;
     /// <summary>Vorlagen zur gewählten Verbindung.</summary>
@@ -144,6 +151,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
+  Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -166,7 +175,7 @@ const
 
 constructor TAtlasTrackerQueryDialog.CreateDialog(AOwner: TComponent; const AQuery: TAtlasTrackerQuery;
   const AConnections: TArray<TAtlasTrackerConnection>; const ATaken: TArray<string>;
-  const AOnTest: TAtlasQueryTestEvent);
+  const AOnTest: TAtlasQueryTestEvent; const AAssist: IAtlasQueryAssist);
 begin
   inherited CreateDialog(AOwner, '', cDialogWidth);
   FConnections := AConnections;
@@ -189,9 +198,11 @@ begin
   FillTemplates;
   FView.Name.OnChange := Changed;
   FView.Query.OnChange := Changed;
-  FView.Project.OnChange := Changed;
+  FView.Project.OnChange := TrackerChange;
   FView.Connection.OnChange := ConnectionChange;
   FView.Template.OnChange := TemplateChange;
+  (FView.Query as TAtlasQueryEdit).OnTarget := TargetOfFields;
+  (FView.Query as TAtlasQueryEdit).Assist := AAssist;
   ActiveControl := FView.Query;
   Changed(nil);
 end;
@@ -218,7 +229,7 @@ begin
   AddRow(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject), FView.Project);
   FView.Template := TAtlasChoiceBox.Create(Self);
   AddRow(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.QueryDialogTemplate), FView.Template);
-  FView.Query := TEdit.Create(Self);
+  FView.Query := TAtlasQueryEdit.Create(Self);
   AddRow(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQuery), FView.Query);
 end;
 
@@ -396,10 +407,16 @@ begin
   end;
 end;
 
+procedure TAtlasTrackerQueryDialog.TrackerChange(Sender: TObject);
+begin
+  (FView.Query as TAtlasQueryEdit).Forget;
+  Changed(Sender);
+end;
+
 procedure TAtlasTrackerQueryDialog.ConnectionChange(Sender: TObject);
 begin
   FillTemplates;
-  Changed(Sender);
+  TrackerChange(Sender);
 end;
 
 procedure TAtlasTrackerQueryDialog.TemplateChange(Sender: TObject);
@@ -407,23 +424,24 @@ begin
   ApplyTemplate(FView.Template.Choice - 1);
 end;
 
+function TAtlasTrackerQueryDialog.TargetOfFields(out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := TAtlasTrackerShellQueryAssist.TargetOf(FConnections, Query, ATarget);
+end;
+
 procedure TAtlasTrackerQueryDialog.TestClick(Sender: TObject);
 var
   mConnection: TAtlasTrackerConnection;
   mTarget: TAtlasTrackerTarget;
-  mQuery: TAtlasTrackerQuery;
   mLinkRef: IInterface;
   mLink: TAtlasQueryDialogLink;
   mName: string;
 begin
-  if FTesting or not Assigned(FOnTest) or not TestConnection(mConnection) then
+  // Wie in „Meine Issues“: Projekt aus dem Feld, Abfrage leer = Vorgabe in der Sprache der Verbindung.
+  if FTesting or not Assigned(FOnTest) or not TestConnection(mConnection) or not TargetOfFields(mTarget) then
   begin
     Exit;
   end;
-  mQuery := Query;
-  // Wie in „Meine Issues“: Projekt aus dem Feld, Abfrage leer = Vorgabe in der Sprache der Verbindung.
-  mTarget := TAtlasTrackerTarget.Create(mConnection.Provider, mConnection.Url, mQuery.Project, mQuery.Query);
-  mTarget.Language := mConnection.Language;
   FTesting := True;
   FView.Result.Text := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.QueryDialogTesting);
   Changed(Sender);
@@ -658,11 +676,11 @@ end;
 
 class function TAtlasTrackerQueryDialog.Execute(var AQuery: TAtlasTrackerQuery;
   const AConnections: TArray<TAtlasTrackerConnection>; const ATaken: TArray<string>;
-  const AOnTest: TAtlasQueryTestEvent): Boolean;
+  const AOnTest: TAtlasQueryTestEvent; const AAssist: IAtlasQueryAssist): Boolean;
 var
   mDialog: TAtlasTrackerQueryDialog;
 begin
-  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, AQuery, AConnections, ATaken, AOnTest);
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, AQuery, AConnections, ATaken, AOnTest, AAssist);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then

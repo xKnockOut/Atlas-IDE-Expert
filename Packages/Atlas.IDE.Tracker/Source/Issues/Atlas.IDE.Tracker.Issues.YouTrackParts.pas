@@ -1,8 +1,9 @@
 ﻿/// <summary>Teile des Anbieters YouTrack, die je eine Fähigkeit umsetzen.</summary>
 /// <remarks>
-/// Vorfahr von TAtlasYouTrackTracker: hält die Teile und reicht ihre Verträge mit
-/// "implements" weiter. So bleibt der Anbieter klein, und Supports findet die
-/// Fähigkeit am Anbieter. Die Teile zählen über den Anbieter (TAggregatedObject).</remarks>
+/// Vorfahr von TAtlasYouTrackTracker, selbst Nachfahr von TAtlasYouTrackQueryParts
+/// (Abfragen): hält die Teile und reicht ihre Verträge mit "implements" weiter. So
+/// bleibt der Anbieter klein, und Supports findet die Fähigkeit am Anbieter. Die
+/// Teile zählen über den Anbieter (TAggregatedObject).</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackParts;
 
 interface
@@ -11,14 +12,15 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackRights,
   Atlas.IDE.Tracker.Issues.YouTrackComments,
   Atlas.IDE.Tracker.Issues.YouTrackStars,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryParts,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups;
 
 type
   /// <summary>Hält die Teile des Anbieters.</summary>
-  TAtlasYouTrackParts = class(TInterfacedObject, IAtlasTrackerRightsReader, IAtlasTrackerCommentGroups,
-    IAtlasTrackerStars)
+  TAtlasYouTrackParts = class(TAtlasYouTrackQueryParts, IAtlasTrackerRightsReader,
+    IAtlasTrackerCommentGroups, IAtlasTrackerStars)
   private
     /// <summary>Lesen der Rechte (#2437).</summary>
     FRights: TAtlasYouTrackRightsPart;

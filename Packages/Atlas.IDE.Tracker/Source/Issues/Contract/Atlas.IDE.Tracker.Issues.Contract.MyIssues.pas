@@ -12,7 +12,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries;
 
 const
   /// <summary>Schlüssel der Wahl „Alle Tracker-Projekte“ (#1928, issues.welcomeProject).</summary>
@@ -35,10 +36,24 @@ type
     Project: string;
     /// <summary>Vorgabe des Anbieters, wenn keine eigene Abfrage passt; nie gespeichert.</summary>
     Builtin: Boolean;
+    /// <summary>Kennung einer im Tracker gespeicherten Suche (#2439); '' = eigene Abfrage.</summary>
+    SavedId: string;
+    /// <summary>Anbieter und Server, bei denen sie gespeichert ist; Kennungen wie „7-1“ hat jeder Server.</summary>
+    SavedAt: string;
+    /// <summary>Die gespeicherte Suche gehört dem angemeldeten Benutzer; sonst ist sie geteilt.</summary>
+    Mine: Boolean;
     /// <summary>Abfrage ohne Leerraum am Rand; AQuery wird einzeilig.</summary>
     class function Create(const AName, AQuery, AConnection, AProject: string): TAtlasTrackerQuery; static;
     /// <summary>Vorgabe des Anbieters mit Anzeigename AName (z. B. „Mir zugewiesen“).</summary>
     class function Fallback(const AName: string): TAtlasTrackerQuery; static;
+    /// <summary>Beim Tracker ATarget gespeicherte Suche ASaved; nur lesend.</summary>
+    class function FromSaved(const ASaved: TAtlasSavedQuery; const ATarget: TAtlasTrackerTarget): TAtlasTrackerQuery;
+      static;
+    /// <summary>Im Tracker gespeichert, nicht in issues.queries?</summary>
+    function IsSaved: Boolean;
+    /// <summary>Kennung für Wahl und Trefferzahl: der Name, bei einer gespeicherten Suche "saved:" mit ihrer
+    /// Kennung und dem Server. Umbenennen im Tracker ändert die Wahl nicht, gleiche Namen treffen sich nicht.</summary>
+    function Key: string;
   end;
 
   /// <summary>Marke „wieder offen“ an einem Issue.</summary>
@@ -252,6 +267,13 @@ type
     Queries: TArray<TAtlasTrackerQuery>;
     QueryIndex: Integer;
     QueryCounts: TArray<Integer>;
+    /// <summary>Der Tracker hat gezählt (#2440); sonst stammen die Zahlen aus Listen mit höchstens
+    /// cAtlasIssuesMaxItems Zeilen, und eine volle Liste heißt „10+“.</summary>
+    QueryCountsExact: Boolean;
+    /// <summary>Zusätzlicher Filter der gewählten Abfrage (#2438); '' ohne.</summary>
+    Extra: string;
+    /// <summary>Zusätzlich filtern ist möglich: ein Projekt, nicht „Alle“.</summary>
+    CanNarrow: Boolean;
     /// <summary>Gesendete Abfrage (bei der Vorgabe die des Anbieters) für die Fußzeile.</summary>
     QueryText: string;
     /// <summary>Klappliste zeigen (issues.queryPicker).</summary>
@@ -307,6 +329,10 @@ type
 
 implementation
 
+const
+  /// <summary>Vor der Kennung einer gespeicherten Suche in TAtlasTrackerQuery.Key.</summary>
+  cSavedKey = 'saved:';
+
 { TAtlasTrackerQuery }
 
 class function TAtlasTrackerQuery.Create(const AName, AQuery, AConnection, AProject: string): TAtlasTrackerQuery;
@@ -317,12 +343,38 @@ begin
   Result.Connection := Trim(AConnection);
   Result.Project := Trim(AProject);
   Result.Builtin := False;
+  Result.SavedId := '';
+  Result.SavedAt := '';
+  Result.Mine := False;
 end;
 
 class function TAtlasTrackerQuery.Fallback(const AName: string): TAtlasTrackerQuery;
 begin
   Result := Create(AName, '', '', '');
   Result.Builtin := True;
+end;
+
+class function TAtlasTrackerQuery.FromSaved(const ASaved: TAtlasSavedQuery;
+  const ATarget: TAtlasTrackerTarget): TAtlasTrackerQuery;
+begin
+  Result := Create(ASaved.Name, ASaved.Query, '', '');
+  Result.SavedId := ASaved.Id;
+  Result.SavedAt := ATarget.Provider + '|' + ATarget.Server;
+  Result.Mine := ASaved.Mine;
+end;
+
+function TAtlasTrackerQuery.IsSaved: Boolean;
+begin
+  Result := SavedId <> '';
+end;
+
+function TAtlasTrackerQuery.Key: string;
+begin
+  Result := Name;
+  if IsSaved then
+  begin
+    Result := cSavedKey + SavedId + '@' + SavedAt;
+  end;
 end;
 
 { TAtlasTrackerChoice }

@@ -101,12 +101,19 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesMerge,
-  Atlas.IDE.Tracker.Issues.Rights;
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryText;
+
+const
+  /// <summary>Damit nennt eine Abfrage bei GitHub selbst ein Repository.</summary>
+  cGitHubPlace = 'repo:';
 
 /// <summary>Ansicht für mehrere Tracker-Projekte auf ABase: ohne Zeilen, Gruppen, Punkte und den Filter der
 /// Sprint-Kachel (er gilt nur für ein Board).</summary>
@@ -121,8 +128,67 @@ begin
   Result.Status := TAtlasIssuesStatus.NotConfigured;
 end;
 
-/// <summary>Die in ABase gewählte Abfrage nach Namen in AView wählen; -1, wenn sie nicht jedes Projekt kennt. Die
-/// Trefferzahlen gelten je Projekt und entfallen.</summary>
+/// <summary>Trefferzahl der Abfrage AKey in AView; -1 ohne.</summary>
+function CountIn(const AView: TAtlasIssuesView; const AKey: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  mIndex := TAtlasTrackerQueries.IndexOfKey(AView.Queries, AKey);
+  if (mIndex >= 0) and (mIndex <= High(AView.QueryCounts)) then
+  begin
+    Result := AView.QueryCounts[mIndex];
+  end;
+end;
+
+/// <summary>Nennt AQuery selbst, wo gesucht wird? Dann zählt jedes Tracker-Projekt desselben Servers auch dieselben
+/// Issues.</summary>
+function NamesPlace(const AQuery: string): Boolean;
+begin
+  Result := TAtlasYouTrackQueryText.NamesProject(AQuery) or ContainsText(AQuery, cGitHubPlace);
+end;
+
+/// <summary>Trefferzahlen der Abfragen von AView (#2440): die Summe über AViews, -1, wenn einem Projekt die Zahl
+/// fehlt oder mehrere dieselben Issues zählen. Leer, wenn nicht jedes Projekt gezählt hat: Längen gekürzter Listen
+/// lassen sich nicht addieren.</summary>
+procedure AddCountsUp(const AViews: TArray<TAtlasIssuesView>; var AView: TAtlasIssuesView);
+var
+  mView: TAtlasIssuesView;
+  mIndex, mCount: Integer;
+begin
+  AView.QueryCounts := nil;
+  AView.QueryCountsExact := Length(AViews) > 0;
+  for mView in AViews do
+  begin
+    AView.QueryCountsExact := AView.QueryCountsExact and mView.QueryCountsExact;
+  end;
+  if not AView.QueryCountsExact then
+  begin
+    Exit;
+  end;
+  SetLength(AView.QueryCounts, Length(AView.Queries));
+  for mIndex := 0 to High(AView.Queries) do
+  begin
+    if (Length(AViews) > 1) and NamesPlace(AView.Queries[mIndex].Query) then
+    begin
+      AView.QueryCounts[mIndex] := -1;
+    end;
+    for mView in AViews do
+    begin
+      mCount := CountIn(mView, AView.Queries[mIndex].Key);
+      if (mCount < 0) or (AView.QueryCounts[mIndex] < 0) then
+      begin
+        AView.QueryCounts[mIndex] := -1;
+      end
+      else
+      begin
+        Inc(AView.QueryCounts[mIndex], mCount);
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Die in ABase gewählte Abfrage in AView wählen; -1, wenn sie nicht jedes Projekt kennt.</summary>
 procedure KeepQuery(const ABase: TAtlasIssuesView; var AView: TAtlasIssuesView);
 var
   mIndex: Integer;
@@ -131,13 +197,12 @@ begin
   mSelected := '';
   if (ABase.QueryIndex >= 0) and (ABase.QueryIndex <= High(ABase.Queries)) then
   begin
-    mSelected := ABase.Queries[ABase.QueryIndex].Name;
+    mSelected := ABase.Queries[ABase.QueryIndex].Key;
   end;
-  AView.QueryCounts := nil;
   AView.QueryIndex := -1;
   for mIndex := 0 to High(AView.Queries) do
   begin
-    if SameText(AView.Queries[mIndex].Name, mSelected) then
+    if SameText(AView.Queries[mIndex].Key, mSelected) then
     begin
       AView.QueryIndex := mIndex;
     end;
@@ -323,7 +388,7 @@ begin
   begin
     for mOther in AOther do
     begin
-      if SameText(mQuery.Name, mOther.Name) then
+      if SameText(mQuery.Key, mOther.Key) then
       begin
         Result := Result + [mQuery];
         Break;
@@ -336,8 +401,10 @@ class function TAtlasMyIssuesPlan.AllView(const ABase: TAtlasIssuesView; const A
   APerGroup: Integer): TAtlasIssuesView;
 var
   mGroup: TAtlasIssuesGroupView;
+  mViews: TArray<TAtlasIssuesView>;
 begin
   Result := EmptyOverview(ABase);
+  mViews := nil;
   for mGroup in AGroups do
   begin
     TAtlasMyIssues.AddGroup(Result, mGroup.Caption, mGroup.Project, mGroup.View, APerGroup);
@@ -345,8 +412,10 @@ begin
     Result.Status := TAtlasIssuesStatus.Ready;
     // Eine Abfrage für alle: nur Abfragen, die jedes Tracker-Projekt kennt.
     Result.Queries := CommonQueries(Result.Queries, mGroup.View.Queries);
+    mViews := mViews + [mGroup.View];
   end;
   KeepQuery(ABase, Result);
+  AddCountsUp(mViews, Result);
 end;
 
 class function TAtlasMyIssuesPlan.TogetherView(const ABase: TAtlasIssuesView;
@@ -358,8 +427,10 @@ var
   mList: TAtlasMergedList;
   mIssue: TAtlasTrackerIssue;
   mLabel, mMark: string;
+  mViews: TArray<TAtlasIssuesView>;
 begin
   Result := EmptyOverview(ABase);
+  mViews := nil;
   // Verbindung, Tracker-Projekt und Abfrage eines Projekts gelten nicht für die gemeinsame Liste.
   Result.QueryText := '';
   Result.Together := Default(TAtlasIssuesTogether);
@@ -376,6 +447,7 @@ begin
     Result.Unseen := Result.Unseen + ASources[mIndex].View.Unseen;
     Result.Status := TAtlasIssuesStatus.Ready;
     Result.Queries := CommonQueries(Result.Queries, ASources[mIndex].View.Queries);
+    mViews := mViews + [ASources[mIndex].View];
     for mIssue in ASources[mIndex].View.Items do
     begin
       for mLabel in mIssue.Labels do
@@ -385,6 +457,7 @@ begin
     end;
   end;
   KeepQuery(ABase, Result);
+  AddCountsUp(mViews, Result);
   mList := TAtlasMyIssuesMerge.Merge(mMerge, AOrder, AFilter);
   Result.Querying := mList.Querying;
   TakeMerged(mList, Result);

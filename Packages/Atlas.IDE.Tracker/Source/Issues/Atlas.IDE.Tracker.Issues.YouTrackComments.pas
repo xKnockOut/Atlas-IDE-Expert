@@ -185,6 +185,7 @@ var
   mWatch: TStopwatch;
   mChange: TAtlasTrackerWrite;
   mAudience: TAtlasCommentAudience;
+  mIgnored: string;
 begin
   if (Trim(AChange.Comment) = '') or not AChange.Audience.Limited then
   begin
@@ -195,9 +196,9 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasYouTrackApi.PostText(ACall.Transport, TAtlasYouTrackApi.CommentsUrl(ACall.Target, AKey),
-    TAtlasYouTrackVisibilityJson.CommentJson(AChange.Comment, mAudience),
-    TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs));
+  Result := TAtlasYouTrackApi.PostText(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport,
+    TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs)), TAtlasYouTrackApi.CommentsUrl(ACall.Target, AKey),
+    TAtlasYouTrackVisibilityJson.CommentJson(AChange.Comment, mAudience), mIgnored);
   if Result.Succeeded then
   begin
     mChange := AChange;
