@@ -130,6 +130,7 @@ uses
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
@@ -190,8 +191,8 @@ type
     function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
-      out AEntry: Integer; out AComment: string): Boolean;
-    function AskComment(const ACaption: string; var AComment: string): Boolean;
+      const AAudience: IAtlasAudienceChoice; out AEntry: Integer; out AComment: string): Boolean;
+    function AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AComment: string): Boolean;
   end;
 
   /// <summary>Ohne Fenster: alle Dialoge abgebrochen.</summary>
@@ -412,14 +413,16 @@ begin
 end;
 
 function TSilentWorkflow.AskState(const AKey: string; const ACaptions: TArray<string>;
-  const AAssist: IAtlasCommentAssist; out AEntry: Integer; out AComment: string): Boolean;
+  const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice; out AEntry: Integer;
+  out AComment: string): Boolean;
 begin
   AEntry := -1;
   AComment := '';
   Result := False;
 end;
 
-function TSilentWorkflow.AskComment(const ACaption: string; var AComment: string): Boolean;
+function TSilentWorkflow.AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+  var AComment: string): Boolean;
 begin
   Result := False;
 end;

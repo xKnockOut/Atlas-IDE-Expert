@@ -106,9 +106,10 @@ type
       const APattern: string): TArray<Integer>; static;
     /// <summary>Nummer des Eintrags zur Kennung einer Zeile; -1, wenn sie nicht von Rows stammt.</summary>
     class function IndexOf(const AId: string): Integer; static;
-    /// <summary>Änderung für AEntry: Übergang (mit AFieldId) bzw. Wert im Feld AStateField, dazu AComment.</summary>
-    class function Change(const AEntry: TAtlasIssueStateEntry; const AStateField, AFieldId,
-      AComment: string): TAtlasTrackerWrite; static;
+    /// <summary>Änderung für AEntry: Übergang (mit AFieldId) bzw. Wert im Feld AStateField, dazu der Kommentar
+    /// AComment mit seiner Sichtbarkeit.</summary>
+    class function Change(const AEntry: TAtlasIssueStateEntry; const AStateField, AFieldId: string;
+      const AComment: TAtlasTrackerWrite): TAtlasTrackerWrite; static;
     /// <summary>Zustand nach AEntry: der Wert bzw. das bekannte Ziel des Übergangs unter AStates; '' unbekannt.
     /// </summary>
     class function After(const AEntry: TAtlasIssueStateEntry; const AStates: TArray<string>): string; static;
@@ -310,10 +311,11 @@ begin
   end;
 end;
 
-class function TAtlasIssueStatus.Change(const AEntry: TAtlasIssueStateEntry; const AStateField, AFieldId,
-  AComment: string): TAtlasTrackerWrite;
+class function TAtlasIssueStatus.Change(const AEntry: TAtlasIssueStateEntry; const AStateField, AFieldId: string;
+  const AComment: TAtlasTrackerWrite): TAtlasTrackerWrite;
 begin
-  Result := TAtlasTrackerWrite.CommentOnly(Trim(AComment));
+  Result := AComment;
+  Result.Comment := Trim(AComment.Comment);
   Result.StateField := AStateField;
   if AEntry.Transition.Id <> '' then
   begin

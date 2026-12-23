@@ -18,6 +18,8 @@
 ///   Kommentar.
 /// - TAtlasAttachSender: Ablauf im Hintergrund. Beim Rückfall (GitHub) bleiben
 ///   die Bilder für die Zwischenablage und die Seite des Issues für den Browser.
+///   Die Gruppe des Kommentars (#2436) wird vor dem Hochladen gesucht: Ohne sie
+///   geht gar nichts hinaus.
 /// - TAtlasAttachTemp: Ordner %TEMP%\Atlas\attach\&lt;Lauf&gt; mit genau den Dateien,
 ///   die gesendet werden; nach Senden oder Abbrechen gelöscht. Reste
 ///   abgestürzter Läufe räumt PruneStale beim nächsten Start weg.
@@ -32,7 +34,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
 {$SCOPEDENUMS ON}
@@ -94,6 +97,16 @@ type
     class function JsonBody(const AField, AText: string): TBytes; static;
   end;
 
+  /// <summary>Kommentar zu den angehängten Dateien.</summary>
+  TAtlasAttachNote = record
+    /// <summary>Kennung des Issues.</summary>
+    Key: string;
+    /// <summary>Text (Markdown).</summary>
+    Markdown: string;
+    /// <summary>Wer ihn sieht (#2436); GitHub ohne Bedeutung.</summary>
+    Audience: TAtlasCommentAudience;
+  end;
+
   /// <summary>Optionale Schnittstelle eines Tracker-Anbieters für „An Issue anhängen“ (#1276).</summary>
   IAtlasTrackerAttach = interface
     ['{8E3C1F52-4A7D-4B29-9C60-D51E7A2B3F94}']
@@ -102,9 +115,9 @@ type
     /// <summary>Alle Dateien an AKey hängen; False mit AError.</summary>
     function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
       const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>Kommentar AMarkdown an AKey; False mit AError.</summary>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
-      AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Kommentar ANote schreiben.</summary>
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const ANote: TAtlasAttachNote;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     /// <summary>Kommentar aus AComment und den Dateien: mit CanUpload Verweise auf die Anhänge, sonst die Texte
     /// selbst (Bilder fehlen darin).</summary>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
@@ -118,6 +131,8 @@ type
     Comment: string;
     /// <summary>Kommentar mit Verweis auf die Anhänge anlegen.</summary>
     WithComment: Boolean;
+    /// <summary>Wer den Kommentar sieht (#2436); ohne Wahl wie im Projekt vorgegeben.</summary>
+    Audience: TAtlasCommentAudience;
   end;
 
   TAtlasAttachOutcome = record
@@ -129,6 +144,9 @@ type
     Images: TAtlasAttachFiles;
     Page: string;
     Error: TAtlasCiFetchError;
+    /// <summary>Gruppe des Kommentars, die es nicht gibt oder die der Benutzer nicht sehen darf (#2436); '' sonst.
+    /// </summary>
+    MissingGroup: string;
     /// <summary>Ohne Fehler?</summary>
     function Succeeded: Boolean;
   end;
@@ -179,6 +197,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
   Atlas.Text.Anonymize,
+  Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files;
 
@@ -641,26 +660,67 @@ procedure SendComment(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiP
   const ARequest: TAtlasAttachRequest; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer;
   var AOutcome: TAtlasAttachOutcome);
 var
-  mError: TAtlasCiFetchError;
+  mNote: TAtlasAttachNote;
+  mResult: TAtlasTrackerWriteResult;
 begin
-  if AAttach.Comment(ARequest.Target, ASend, ARequest.Key, AAttach.CommentText(ARequest.Comment, AFiles),
-    ATimeoutMs, mError) then
+  mNote.Key := ARequest.Key;
+  mNote.Markdown := AAttach.CommentText(ARequest.Comment, AFiles);
+  mNote.Audience := ARequest.Audience;
+  mResult := AAttach.Comment(ARequest.Target, ASend, mNote, ATimeoutMs);
+  AOutcome.Commented := mResult.Succeeded;
+  AOutcome.MissingGroup := mResult.MissingGroup;
+  if not AOutcome.Commented then
   begin
-    AOutcome.Commented := True;
-  end
-  else
-  begin
-    AOutcome.Error := mError;
+    AOutcome.Error := mResult.Error;
   end;
 end;
 
-/// <summary>Tracker mit Anhängen (YouTrack): Dateien hochladen, dann der Kommentar.</summary>
+/// <summary>Trägt die Gruppe des Kommentars mit ihrer Kennung in ARequest ein; False mit dem Fehler in AOutcome, wenn
+/// es sie nicht gibt oder das Lesen scheitert. Ein Tracker ohne Sichtbarkeit hat nichts zu suchen.</summary>
+function ResolveAudience(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiPost; ATimeoutMs: Integer;
+  var ARequest: TAtlasAttachRequest; var AOutcome: TAtlasAttachOutcome): Boolean;
+var
+  mGroups: IAtlasTrackerCommentGroups;
+  mTransport: IAtlasCiTransport;
+  mAudience: TAtlasCommentAudience;
+  mFailure: TAtlasTrackerWriteResult;
+begin
+  if not Supports(AAttach, IAtlasTrackerCommentGroups, mGroups) then
+  begin
+    Exit(True);
+  end;
+  if not Supports(ASend, IAtlasCiTransport, mTransport) then
+  begin
+    mTransport := nil;
+  end;
+  Result := mGroups.ResolveAudience(TAtlasTrackerCall.Create(ARequest.Target, mTransport, ATimeoutMs), ARequest.Key,
+    ARequest.Audience, mAudience, mFailure);
+  if Result then
+  begin
+    ARequest.Audience := mAudience;
+  end
+  else
+  begin
+    AOutcome.Error := mFailure.Error;
+    AOutcome.MissingGroup := mFailure.MissingGroup;
+  end;
+end;
+
+/// <summary>Tracker mit Anhängen (YouTrack): Gruppe des Kommentars suchen, Dateien hochladen, dann der Kommentar.
+/// </summary>
 procedure SendUploads(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiPost;
   const ARequest: TAtlasAttachRequest; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer;
   var AOutcome: TAtlasAttachOutcome);
 var
+  mRequest: TAtlasAttachRequest;
   mError: TAtlasCiFetchError;
 begin
+  mRequest := ARequest;
+  mRequest.WithComment := ARequest.WithComment and ((Length(AFiles) > 0) or (Trim(ARequest.Comment) <> ''));
+  if mRequest.WithComment and not ResolveAudience(AAttach, ASend, ATimeoutMs, mRequest, AOutcome) then
+  begin
+    Exit;
+  end;
   if Length(AFiles) > 0 then
   begin
     if not AAttach.Upload(ARequest.Target, ASend, ARequest.Key, AFiles, ATimeoutMs, mError) then
@@ -670,9 +730,9 @@ begin
     end;
     AOutcome.Uploaded := Length(AFiles);
   end;
-  if ARequest.WithComment and ((Length(AFiles) > 0) or (Trim(ARequest.Comment) <> '')) then
+  if mRequest.WithComment then
   begin
-    SendComment(AAttach, ASend, ARequest, AFiles, ATimeoutMs, AOutcome);
+    SendComment(AAttach, ASend, mRequest, AFiles, ATimeoutMs, AOutcome);
   end;
 end;
 

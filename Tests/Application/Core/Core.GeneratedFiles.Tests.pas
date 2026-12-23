@@ -32,6 +32,10 @@ type
     /// <summary>Kein Repository bzw. ungültige Liste: Fehler mit Grund.</summary>
     [Test]
     procedure ReportsErrors;
+    /// <summary>Scheitert git diff bzw. ls-files, ist nichts verglichen: Fehler mit dem Grund statt „nichts geändert“.
+    /// </summary>
+    [Test]
+    procedure FailedGitIsAnError;
   end;
 
 implementation
@@ -40,6 +44,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Tests.TempFolder,
   Core.CheckCi.Plan,
   Core.GeneratedFiles;
 
@@ -65,14 +70,16 @@ end;
 
 procedure TGeneratedFilesTests.TearDown;
 begin
-  TDirectory.Delete(FRoot, True);
+  TTestTempFolder.Remove(FRoot);
+  // DUnitX behält das Objekt: Was hier stehen bleibt, zählt der Leckmonitor.
+  FCalls := nil;
 end;
 
 const
-  cCalls: array[0..3] of string = ('ls-files -- docs/Regeln.md', 'ls-files -- Src/Data*.pas', 'merge-base HEAD',
-    'diff --name-only abc123 --');
-  cAnswers: array[0..3] of string = ('docs/Regeln.md'#10, 'Src/DataA.pas'#10'Src/DataB.pas'#10, 'abc123'#10,
-    'Src/DataB.pas'#10);
+  cCalls: array[0..5] of string = ('ls-files -- docs/Regeln.md', 'ls-files -- Src/Data*.pas', 'for-each-ref',
+    'rev-list --count refs/remotes/origin/Prepare/v2.6.0..HEAD', 'merge-base HEAD', 'diff --name-only abc123 --');
+  cAnswers: array[0..5] of string = ('docs/Regeln.md'#10, 'Src/DataA.pas'#10'Src/DataB.pas'#10,
+    'refs/remotes/origin/Prepare/v2.6.0'#10, '3'#10, 'abc123'#10, 'Src/DataB.pas'#10);
 
 function TGeneratedFilesTests.Git: TCheckCiGit;
 begin
@@ -91,8 +98,25 @@ begin
         if mCall.StartsWith(cCalls[mIndex]) then
         begin
           AOutput := cAnswers[mIndex];
-          Result := FBase or (mIndex <> 2);
+          if not FBase and mCall.StartsWith('for-each-ref') then
+          begin
+            AOutput := '';
+          end;
         end;
+      end;
+    end;
+end;
+
+/// <summary>AGit, dessen Befehl ACommand scheitert.</summary>
+function Failing(const AGit: TCheckCiGit; const ACommand: string): TCheckCiGit;
+begin
+  Result :=
+    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      Result := AGit(ARoot, AArgs, AOutput) and (AArgs[0] <> ACommand);
+      if AArgs[0] = ACommand then
+      begin
+        AOutput := 'fatal: kaputt';
       end;
     end;
 end;
@@ -104,7 +128,7 @@ var
 begin
   mResult := TGeneratedFiles.Run('Ordner', '', Git());
   Assert.AreEqual('', mResult.Error);
-  Assert.AreEqual('abc123', mResult.Since);
+  Assert.AreEqual('abc123', mResult.Base.Commit);
   Assert.AreEqual(3, Integer(Length(mResult.Files)));
   Assert.AreEqual('Src/DataA.pas', mResult.Files[1].Path);
   Assert.AreEqual('Tools/Update-ConfigDoc.ps1', mResult.Files[1].Script);
@@ -130,7 +154,7 @@ var
 begin
   FBase := False;
   mResult := TGeneratedFiles.Run('Ordner', '', Git());
-  Assert.AreEqual('', mResult.Since);
+  Assert.AreEqual('', mResult.Base.Commit);
   Assert.AreEqual(3, Integer(Length(mResult.Files)));
   Assert.AreEqual(0, mResult.ChangedCount);
   Assert.Contains(TGeneratedFiles.Text(mResult), 'main-merging');
@@ -151,6 +175,20 @@ begin
   mResult := TGeneratedFiles.Run('Ordner', '', Git());
   Assert.Contains(mResult.Error, TCheckCiPlan.cGeneratedFile);
   Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));
+end;
+
+procedure TGeneratedFilesTests.FailedGitIsAnError;
+var
+  mCommand: string;
+  mResult: TGeneratedFilesResult;
+begin
+  for mCommand in ['diff', 'ls-files'] do
+  begin
+    mResult := TGeneratedFiles.Run('Ordner', '', Failing(Git, mCommand));
+    Assert.Contains(mResult.Error, mCommand);
+    Assert.Contains(mResult.Error, 'fatal: kaputt');
+    Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));
+  end;
 end;
 
 initialization

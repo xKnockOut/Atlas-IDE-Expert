@@ -179,7 +179,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
-    Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyScope));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Mentioned]));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Attach), 'Anhängen (#1276)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.AttachLogFiles));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.AttachMaxImageWidth));
@@ -392,6 +392,9 @@ begin
   Assert.AreEqual('C:\Projekte\Kasse\Kasse.groupproj', ASection.Projects.View.Match.Text);
   ASection.Projects.View.Project.Text := 'LAGER';
   Assert.AreEqual('LAGER', ASection.Tables.Projects.Items[1].Project);
+  // Gruppe für neue Kommentare (#2436).
+  ASection.Projects.View.Comments.Text := 'Support';
+  Assert.AreEqual('Support', ASection.Tables.Projects.Items[1].CommentVisibility);
   // Derselbe Pfad zweimal wird nicht übernommen.
   ASection.Projects.View.Match.Text := 'c:\projekte';
   Assert.AreEqual(TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectMatchTaken),
@@ -998,7 +1001,10 @@ begin
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
   Assert.AreEqual('30', ASection.General.View.NotifyHistoryDays.Text);
-  Assert.AreEqual(1, ASection.General.View.NotifyScope.Choice);
+  Assert.IsTrue(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Assigned].Checked);
+  Assert.IsTrue(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Created].Checked);
+  Assert.IsFalse(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Starred].Checked);
+  Assert.IsTrue(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Mentioned].Checked);
   Assert.IsTrue(ASection.General.View.Attach.Checked);
   Assert.AreEqual('', ASection.General.View.AttachLogFiles.Text);
   Assert.AreEqual('1920', ASection.General.View.AttachMaxImageWidth.Text);
@@ -1049,7 +1055,8 @@ begin
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
   ASection.General.View.NotifyHistoryDays.Text := ' 0 ';
-  ASection.General.View.NotifyScope.Choice := 2;
+  ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Created].Checked := False;
+  ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Starred].Checked := True;
 end;
 
 /// <summary>Umgestellte Werte gespeichert und normalisiert.</summary>
@@ -1099,7 +1106,7 @@ begin
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
   Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
-  Assert.AreEqual('watched', ASaved.IssuesNotifyScope);
+  Assert.AreEqual('assigned,starred,mentioned', ASaved.IssuesNotifyScope);
 end;
 
 /// <summary>Abschnitt nach erneutem Laden.</summary>
@@ -1139,8 +1146,9 @@ begin
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASection.General.View.PreviewHiddenFields.Text);
   Assert.IsFalse(ASection.General.View.PreviewHistory.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
-  Assert.AreEqual(2, ASection.General.View.NotifyScope.Choice);
   Assert.AreEqual('0', ASection.General.View.NotifyHistoryDays.Text);
+  Assert.IsFalse(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Created].Checked);
+  Assert.IsTrue(ASection.General.View.NotifyScope[TAtlasTrackerNotifyPart.Starred].Checked);
 end;
 
 procedure TTrackerSettingsSectionTests.SettingsRoundTrip;

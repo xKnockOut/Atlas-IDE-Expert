@@ -16,6 +16,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
@@ -46,6 +47,8 @@ type
       FieldId: string;
       /// <summary>Text.</summary>
       Text: string;
+      /// <summary>Wer ihn sehen soll; nil ohne Auswahl.</summary>
+      Audience: IAtlasAudienceChoice;
     end;
   private
     /// <summary>Gezeigtes Issue.</summary>
@@ -124,6 +127,8 @@ type
     procedure KeepComment(const AFieldId, AText: string);
     /// <summary>Gemerkter Kommentar zum Feld AFieldId; '' ohne.</summary>
     function KeptComment(const AFieldId: string): string;
+    /// <summary>Auswahl aus dem letzten Kommentardialog, wer den gemerkten Kommentar sieht (#2436); nil ohne.</summary>
+    property KeptAudience: IAtlasAudienceChoice read FKept.Audience write FKept.Audience;
     /// <summary>Gezeigtes Issue.</summary>
     property Entry: TAtlasIssueHistoryEntry read FEntry;
     /// <summary>Es wird ein Issue gezeigt.</summary>

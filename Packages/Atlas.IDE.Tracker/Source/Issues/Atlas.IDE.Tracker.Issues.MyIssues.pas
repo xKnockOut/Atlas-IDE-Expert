@@ -360,6 +360,7 @@ uses
   System.JSON,
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.IDE.Tracker.Issues.Naming,
+  Atlas.IDE.Tracker.Issues.Internals.StarJson,
   Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
@@ -1311,6 +1312,7 @@ begin
   TJsonBuild.AddText(Result, 'assignee', AItem.Assignee);
   TJsonBuild.AddText(Result, 'assigneeLogin', AItem.AssigneeLogin);
   TJsonBuild.AddText(Result, 'author', AItem.Author);
+  TAtlasStarJson.Add(Result, 'star', AItem.Star);
   AddTime(Result, 'updated', AItem.Updated);
   if AItem.PullRequest.Number > 0 then
   begin
@@ -1408,6 +1410,7 @@ begin
     AItem.Assignee := TJsonRead.Text(AEntry, 'assignee');
     AItem.AssigneeLogin := TJsonRead.Text(AEntry, 'assigneeLogin');
     AItem.Author := TJsonRead.Text(AEntry, 'author');
+    AItem.Star := TAtlasStarJson.Read(AEntry, 'star');
     AItem.Updated := SummaryTimeOf(TJsonRead.Text(AEntry, 'updated'));
     AItem.PullRequest.Number := Max(0, TJsonRead.Int(AEntry, 'pr'));
     AItem.PullRequest.Checks := TAtlasTrackerPullRequest.ChecksOf(TJsonRead.Text(AEntry, 'checks'));

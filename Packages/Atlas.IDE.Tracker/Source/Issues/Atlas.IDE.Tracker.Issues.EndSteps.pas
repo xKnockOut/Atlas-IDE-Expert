@@ -11,11 +11,16 @@
 /// - Run schreibt der Reihe nach Zeit → Felder → Pull Request (#2136) →
 ///   Kommentar → Übergang und hält beim ersten Fehler an. TAtlasTrackerEndProgress merkt sich, was schon
 ///   geschrieben ist; ein zweiter Lauf mit demselben Fortschritt überspringt
-///   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Ein Feld zählt
+///   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Steht der
+///   Kommentar und nur die Übergabe desselben Schritts scheiterte (#2436,
+///   CommentWritten), schreibt der nächste Lauf bloß sie. Ein Feld zählt
 ///   mit Namen und Wert: Wer den Wert ändert, schreibt es neu.
 /// - Schließgrund „Duplikat“ (#2135): Vor dem ersten Schritt prüft Run, dass
 ///   das Original nicht das Issue selbst ist und es gibt (Lookup des
 ///   Anbieters); sonst wird nichts geschrieben (DuplicateMissing).
+/// - Sichtbarkeit (#2436): Ebenso sucht Run vor dem ersten Schritt die Gruppe
+///   des Kommentars; gibt es sie nicht, wird auch keine Zeit gebucht und kein
+///   Pull Request angelegt.
 /// - Pull Request (#2136, GitHub): Plan.Pull; den Schritt (Push und Anlegen)
 ///   führt TAtlasTrackerEndCall.Pull aus, das Ergebnis steht in Progress.Pull.
 ///   Ein angelegter bzw. vorhandener Pull Request gilt als geschrieben.
@@ -44,7 +49,8 @@ type
   /// <summary>Wohin geschrieben wird: Schreibzugriffe des Anbieters (Zeit und Felder dürfen nil sein, dann
   /// scheitert der Schritt mit UnknownProvider), Ziel, Transport, Kennung, Zeitgrenze je Schritt.</summary>
   TAtlasTrackerEndCall = record
-    /// <summary>Für die Prüfung des Originals eines Duplikats (#2135, Lookup); nil = ohne Prüfung.</summary>
+    /// <summary>Für die Prüfungen vor dem ersten Schritt: Original eines Duplikats (#2135, Lookup) und Gruppe des
+    /// Kommentars (#2436); nil = ohne Prüfung.</summary>
     Provider: IAtlasTrackerProvider;
     Writer: IAtlasTrackerWriter;
     Time: IAtlasTrackerTimeWriter;
@@ -99,6 +105,8 @@ uses
   System.SysUtils,
   System.Character,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -244,6 +252,29 @@ begin
   Result := mResult.Succeeded;
 end;
 
+/// <summary>Kommentar und Übergabe schreiben. Steht der Kommentar aus einem früheren Lauf (#2436), geht nur noch die
+/// Übergabe hinaus; ohne sie ist der Schritt fertig. False bei Fehler.</summary>
+function RunComment(const ACall: TAtlasTrackerEndCall; const APlan: TAtlasTrackerEndPlan;
+  var AProgress: TAtlasTrackerEndProgress): Boolean;
+var
+  mPart: TAtlasTrackerWrite;
+  mDone: Boolean;
+begin
+  mPart := APlan.CommentPart;
+  if AProgress.CommentWritten then
+  begin
+    mPart.Comment := '';
+  end;
+  mDone := AProgress.CommentDone or (AProgress.CommentWritten and not mPart.HasWork);
+  Result := RunChange(ACall, mPart, TAtlasTrackerEndStep.Comment, mDone, AProgress);
+  AProgress.CommentDone := mDone;
+  if not Result then
+  begin
+    AProgress.CommentWritten := AProgress.CommentWritten or AProgress.Outcome.CommentWritten;
+    AProgress.Outcome.CommentWritten := AProgress.CommentWritten;
+  end;
+end;
+
 /// <summary>Original eines Duplikats prüfen, bevor etwas geschrieben wird (#2135): nicht leer, nicht das Issue
 /// selbst und beim Tracker vorhanden. False hält den Lauf an.</summary>
 function CheckDuplicate(const ACall: TAtlasTrackerEndCall; const APlan: TAtlasTrackerEndPlan;
@@ -282,9 +313,37 @@ begin
   Result := False;
 end;
 
+/// <summary>Gruppe des Kommentars suchen, bevor etwas geschrieben wird (#2436), und mit ihrer Kennung in APlan
+/// eintragen. False hält den Lauf an; ohne Kommentar, nach dem Schreiben und ohne Sichtbarkeit beim Anbieter gibt es
+/// nichts zu suchen.</summary>
+function CheckAudience(const ACall: TAtlasTrackerEndCall; var APlan: TAtlasTrackerEndPlan;
+  var AProgress: TAtlasTrackerEndProgress): Boolean;
+var
+  mGroups: IAtlasTrackerCommentGroups;
+  mAudience: TAtlasCommentAudience;
+  mFailure: TAtlasTrackerWriteResult;
+begin
+  if AProgress.CommentDone or AProgress.CommentWritten or (Trim(APlan.Change.Comment) = '') or
+    not Supports(ACall.Provider, IAtlasTrackerCommentGroups, mGroups) then
+  begin
+    Exit(True);
+  end;
+  Result := mGroups.ResolveAudience(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, ACall.TimeoutMs), ACall.Key,
+    APlan.Change.Audience, mAudience, mFailure);
+  if Result then
+  begin
+    APlan.Change.Audience := mAudience;
+  end
+  else
+  begin
+    Stopped(AProgress, TAtlasTrackerEndStep.Comment, mFailure);
+  end;
+end;
+
 class procedure TAtlasTrackerEndSteps.Run(const ACall: TAtlasTrackerEndCall; const APlan: TAtlasTrackerEndPlan;
   var AProgress: TAtlasTrackerEndProgress);
 var
+  mPlan: TAtlasTrackerEndPlan;
   mDone: Boolean;
 begin
   AProgress.Failed := False;
@@ -296,19 +355,19 @@ begin
     AProgress.Fail(APlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.UnknownProvider, 0, ''));
     Exit;
   end;
-  if not CheckDuplicate(ACall, APlan, AProgress) or not RunTime(ACall, APlan, AProgress) or
-    not RunFields(ACall, APlan, AProgress) or not RunPull(ACall, APlan, AProgress) then
+  mPlan := APlan;
+  if not CheckDuplicate(ACall, mPlan, AProgress) or not CheckAudience(ACall, mPlan, AProgress) or
+    not RunTime(ACall, mPlan, AProgress) or not RunFields(ACall, mPlan, AProgress) or
+    not RunPull(ACall, mPlan, AProgress) then
   begin
     Exit;
   end;
-  mDone := AProgress.CommentDone;
-  if not RunChange(ACall, APlan.CommentPart, TAtlasTrackerEndStep.Comment, mDone, AProgress) then
+  if not RunComment(ACall, mPlan, AProgress) then
   begin
     Exit;
   end;
-  AProgress.CommentDone := mDone;
   mDone := AProgress.TransitionDone;
-  RunChange(ACall, APlan.TransitionPart, TAtlasTrackerEndStep.Transition, mDone, AProgress);
+  RunChange(ACall, mPlan.TransitionPart, TAtlasTrackerEndStep.Transition, mDone, AProgress);
   AProgress.TransitionDone := mDone;
 end;
 

@@ -27,6 +27,9 @@ type
     procedure EntryAndComment;
     [Test]
     procedure GrowsWithWindow;
+    /// <summary>#2436: Die Auswahl steht am Kommentar; ohne sie bleibt das Feld wie bisher.</summary>
+    [Test]
+    procedure AudienceIsOffered;
     /// <summary>Nur Kommentar (#2434): eigene Überschrift, keine Auswahl; Senden im Editor schließt mit OK, Esc
     /// bricht ab.</summary>
     [Test]
@@ -39,7 +42,12 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.Forms,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog;
 
 { TAtlasTrackerStateDialogTests }
@@ -105,6 +113,38 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasTrackerStateDialogTests.AudienceIsOffered;
+var
+  mDialogs: TAtlasWorkflowDialogs;
+  mRef: IAtlasWorkflowDialogs;
+  mAudience: IAtlasAudienceChoice;
+  mDialog: TAtlasTrackerStateDialog;
+begin
+  mDialogs := TAtlasWorkflowDialogs.Create(nil);
+  mRef := mDialogs;
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
+  mDialog := mDialogs.NewStateDialog('ATL-1', nil, nil, mAudience);
+  try
+    Assert.IsTrue(mDialog.Editor.Parts.Audience.Source = mAudience);
+  finally
+    mDialog.Free;
+  end;
+  mDialog := mDialogs.NewStateDialog('ATL-1', nil, nil, nil);
+  try
+    Assert.IsFalse(mDialog.Editor.Parts.Audience.Visible);
+  finally
+    mDialog.Free;
+  end;
+  mDialog := mDialogs.NewCommentDialog('Kommentar zu „Priorität“', mAudience, 'Eilt');
+  try
+    Assert.IsTrue(mDialog.Editor.Parts.Audience.Source = mAudience, 'Feldleiste');
+    Assert.AreEqual('Eilt', mDialog.Comment);
+  finally
+    mDialog.Free;
+  end;
+  mRef := nil;
 end;
 
 procedure TAtlasTrackerStateDialogTests.CommentAloneHasNoChoice;

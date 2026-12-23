@@ -4,8 +4,10 @@
 /// werden alle .editorconfig gelesen, bis eine "root = true" enthält. Nähere
 /// Dateien und spätere Abschnitte gewinnen. Ausgewertet werden indent_style,
 /// indent_size, tab_width, end_of_line, trim_trailing_whitespace,
-/// insert_final_newline, max_line_length (Zahl oder off) und charset (für die Dateiformat-Prüfung, #4055).
-/// Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname.
+/// insert_final_newline, max_line_length (Zahl oder off) und charset (für die Dateiformat-Prüfung, #4055; unset nimmt
+/// eine allgemeinere Angabe zurück).
+/// Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname; mit "/" gelten sie für den Pfad ab dem Ordner der .editorconfig
+/// (src/*.pas, vendor/**.pas, **/Tests/*.pas), "*" bleibt dabei im Ordner, "**" geht tiefer.
 /// TFormatStyles legt Editor-Optionen, globale Vorgaben aus settings.json, .editorconfig und atlas.json
 /// übereinander (Editor, Kommandozeile, MCP).</remarks>
 unit Atlas.Common.Projects.EditorConfig;
@@ -24,14 +26,17 @@ type
   public const
     cFileName = '.editorconfig';
   public
-    /// <summary>Wendet die Werte einer .editorconfig-Datei für AFileName auf ASettings an.
+    /// <summary>Wendet die Werte einer .editorconfig-Datei für AFileName (wie bei Matches) auf ASettings an.
     /// ARoot meldet "root = true".</summary>
     class procedure Apply(const AText, AFileName: string; var ASettings: TFormatStyle;
       out ARoot: Boolean); static;
     /// <summary>Alle .editorconfig vom Ordner von AFileName aufwärts, die fernste zuerst.</summary>
     class function ForFile(const AFileName: string; const AReadFile: TEditorConfigReadFile;
       const ABase: TFormatStyle): TFormatStyle; static;
-    /// <summary>Passt AFileName (nur der Name) auf das Abschnittsmuster APattern?</summary>
+    /// <summary>Passt AFileName auf das Abschnittsmuster APattern? AFileName ist der Pfad ab dem Ordner der
+    /// .editorconfig mit "/" am Anfang ("/Unit1.pas", "/src/Unit1.pas"); ein Muster ohne "/" vergleicht nur den
+    /// Namen. Ist nur der Name bekannt (ohne Ordner), zählt auch vom Muster nur der Teil hinter dem letzten "/".
+    /// </summary>
     class function Matches(const APattern, AFileName: string): Boolean; static;
   end;
 
@@ -50,7 +55,15 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Common.Projects.Paths;
+
+type
+  /// <summary>Eine gelesene .editorconfig und der Pfad der Datei ab ihrem Ordner.</summary>
+  TConfigText = record
+    Text: string;
+    Path: string;
+  end;
 
 function MatchWildcard(const APattern, AText: string): Boolean;
 var
@@ -94,26 +107,34 @@ end;
 
 { TEditorConfig }
 
+/// <summary>Pfad von AFileName ab ADirectory, einem seiner Ordner, mit "/" am Anfang.</summary>
+function PathFrom(const ADirectory, AFileName: string): string;
+begin
+  Result := '/' + TTextGlob.Normalize(Copy(AFileName, Length(ADirectory) + 1, MaxInt));
+end;
+
 class function TEditorConfig.ForFile(const AFileName: string; const AReadFile: TEditorConfigReadFile;
   const ABase: TFormatStyle): TFormatStyle;
 var
-  mDirectory, mParent, mText: string;
-  mTexts: TList<string>;
+  mDirectory, mParent: string;
+  mConfig: TConfigText;
+  mConfigs: TList<TConfigText>;
   mRoot: Boolean;
   mIndex: Integer;
   mProbe: TFormatStyle;
 begin
   Result := ABase;
-  mTexts := TList<string>.Create;
+  mConfigs := TList<TConfigText>.Create;
   try
     mDirectory := TProjectPaths.DirectoryOf(AFileName);
     while mDirectory <> '' do
     begin
-      if AReadFile(TProjectPaths.Combine(mDirectory, cFileName), mText) then
+      if AReadFile(TProjectPaths.Combine(mDirectory, cFileName), mConfig.Text) then
       begin
-        mTexts.Add(mText);
+        mConfig.Path := PathFrom(mDirectory, AFileName);
+        mConfigs.Add(mConfig);
         mProbe := ABase;
-        Apply(mText, AFileName, mProbe, mRoot);
+        Apply(mConfig.Text, mConfig.Path, mProbe, mRoot);
         if mRoot then
         begin
           Break;
@@ -127,12 +148,12 @@ begin
       mDirectory := mParent;
     end;
     // Die fernste Datei zuerst, damit nähere sie überschreiben.
-    for mIndex := mTexts.Count - 1 downto 0 do
+    for mIndex := mConfigs.Count - 1 downto 0 do
     begin
-      Apply(mTexts[mIndex], AFileName, Result, mRoot);
+      Apply(mConfigs[mIndex].Text, mConfigs[mIndex].Path, Result, mRoot);
     end;
   finally
-    mTexts.Free;
+    mConfigs.Free;
   end;
 end;
 
@@ -203,7 +224,11 @@ end;
 function ApplyEncoding(const AKey, AValue: string; var ASettings: TFormatStyle): Boolean;
 begin
   Result := AKey = 'charset';
-  if Result then
+  if Result and (AValue = 'unset') then
+  begin
+    ASettings.Charset := '';
+  end
+  else if Result then
   begin
     ASettings.Charset := AValue;
   end;
@@ -241,16 +266,16 @@ begin
   end;
 end;
 
-/// <summary>Abschnittskopf "[Muster]": Gilt er für AName?</summary>
-function SectionMatches(const ALine, AName: string): Boolean;
+/// <summary>Abschnittskopf "[Muster]": Gilt er für AFileName (wie bei Matches)?</summary>
+function SectionMatches(const ALine, AFileName: string): Boolean;
 begin
-  Result := (ALine[Length(ALine)] = ']') and TEditorConfig.Matches(Copy(ALine, 2, Length(ALine) - 2), AName);
+  Result := (ALine[Length(ALine)] = ']') and TEditorConfig.Matches(Copy(ALine, 2, Length(ALine) - 2), AFileName);
 end;
 
 class procedure TEditorConfig.Apply(const AText, AFileName: string; var ASettings: TFormatStyle;
   out ARoot: Boolean);
 var
-  mLine, mEntry, mKey, mValue, mName: string;
+  mLine, mEntry, mKey, mValue: string;
   mInSection, mActive: Boolean;
   mTabs: TTabIndent;
 begin
@@ -258,7 +283,6 @@ begin
   mInSection := False;
   mActive := False;
   mTabs := Default(TTabIndent);
-  mName := ExtractFileName(StringReplace(AFileName, '/', '\', [rfReplaceAll]));
   for mLine in AText.Replace(#13#10, #10).Split([#10]) do
   begin
     mEntry := Trim(mLine);
@@ -269,7 +293,7 @@ begin
     if mEntry[1] = '[' then
     begin
       mInSection := True;
-      mActive := SectionMatches(mEntry, mName);
+      mActive := SectionMatches(mEntry, AFileName);
     end
     else if not SplitEntry(mEntry, mKey, mValue) then
     begin
@@ -292,35 +316,55 @@ begin
   end;
 end;
 
-class function TEditorConfig.Matches(const APattern, AFileName: string): Boolean;
+/// <summary>APattern mit jeder Wahl aus seinen Gruppen {a,b}: "{x,y}/*.{pas,dpr}" ergibt vier Muster. Ohne Gruppe
+/// nur APattern.</summary>
+function Alternatives(const APattern: string): TArray<string>;
 var
   mOpen, mClose: Integer;
-  mPrefix, mSuffix: string;
-  mAlternative: string;
-  mPattern: string;
+  mAlternative, mRest: string;
+begin
+  mOpen := Pos('{', APattern);
+  mClose := Pos('}', APattern);
+  if (mOpen = 0) or (mClose < mOpen) then
+  begin
+    Result := [APattern];
+    Exit;
+  end;
+  Result := nil;
+  for mRest in Alternatives(Copy(APattern, mClose + 1, MaxInt)) do
+  begin
+    for mAlternative in Copy(APattern, mOpen + 1, mClose - mOpen - 1).Split([',']) do
+    begin
+      Result := Result + [Copy(APattern, 1, mOpen - 1) + Trim(mAlternative) + mRest];
+    end;
+  end;
+end;
+
+class function TEditorConfig.Matches(const APattern, AFileName: string): Boolean;
+var
+  mPattern, mFileName, mAlternative: string;
+  mByPath: Boolean;
 begin
   mPattern := APattern;
-  // Muster mit Pfad ("src/*.pas") gelten ab dem Ordner der .editorconfig; hier zählt nur der Name.
-  if LastDelimiter('/', mPattern) > 0 then
+  mFileName := AFileName.Replace('\', '/');
+  mByPath := (Pos('/', mPattern) > 0) and (Pos('/', mFileName) > 0);
+  if not mByPath then
   begin
     mPattern := Copy(mPattern, LastDelimiter('/', mPattern) + 1, MaxInt);
+    mFileName := Copy(mFileName, LastDelimiter('/', mFileName) + 1, MaxInt);
   end;
-  mOpen := Pos('{', mPattern);
-  mClose := Pos('}', mPattern);
-  if (mOpen > 0) and (mClose > mOpen) then
+  Result := False;
+  for mAlternative in Alternatives(mPattern) do
   begin
-    mPrefix := Copy(mPattern, 1, mOpen - 1);
-    mSuffix := Copy(mPattern, mClose + 1, MaxInt);
-    for mAlternative in Copy(mPattern, mOpen + 1, mClose - mOpen - 1).Split([',']) do
+    if mByPath then
     begin
-      if MatchWildcard(mPrefix + Trim(mAlternative) + mSuffix, AFileName) then
-      begin
-        Exit(True);
-      end;
+      Result := Result or TTextGlob.Matches(mAlternative, mFileName);
+    end
+    else
+    begin
+      Result := Result or MatchWildcard(mAlternative, mFileName);
     end;
-    Exit(False);
   end;
-  Result := MatchWildcard(mPattern, AFileName);
 end;
 
 /// <summary>Einstellungen aus den FormattingOptions des Editors (AOptions, nil = keine).</summary>

@@ -44,8 +44,11 @@ type
   TAtlasIssueFieldsConnect = reference to function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsSource;
   /// <summary>Eigener Anmeldename bei ATarget; '' unbekannt.</summary>
   TAtlasIssueFieldsMe = reference to function(const ATarget: TAtlasTrackerTarget): string;
-  /// <summary>Den eigenen Anmeldenamen ALogin bei ATarget merken.</summary>
-  TAtlasIssueFieldsKeepMe = reference to procedure(const ATarget: TAtlasTrackerTarget; const ALogin: string);
+  /// <summary>Merkt den eigenen Anmeldenamen ALogin.</summary>
+  TAtlasIssueFieldsLogin = reference to procedure(const ALogin: string);
+  /// <summary>Womit der eigene Anmeldename bei ATarget gemerkt wird. Vor der Abfrage rufen: Hat sich der Zugang bis zur
+  /// Antwort geändert, bleibt sie ungemerkt.</summary>
+  TAtlasIssueFieldsKeepMe = reference to function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsLogin;
 
   /// <summary>Was die Auswahl von außen braucht.</summary>
   TAtlasIssueFieldPromptHooks = record
@@ -124,9 +127,9 @@ type
     /// <summary>Werteliste AList zum Feld AField des Blatts ASheet im Hintergrund lesen; bei Personen auch den eigenen
     /// Anmeldenamen, solange er unbekannt ist.</summary>
     procedure AskChoices(const AList: TListRef; const ASheet: TAtlasIssueFieldSheet; const AField: TAtlasIssueField);
-    /// <summary>Den eben erfragten eigenen Anmeldenamen ALogin merken und für das offene Feld nehmen, das auf die Liste
-    /// AList wartet; '' = keine Antwort.</summary>
-    procedure LoginArrived(const AList: TListRef; const ALogin: string);
+    /// <summary>Den eben erfragten eigenen Anmeldenamen ALogin mit AKeep merken (nil = nirgends) und für das offene
+    /// Feld nehmen, das auf die Liste AList wartet; '' = keine Antwort.</summary>
+    procedure LoginArrived(const AList: TListRef; const ALogin: string; const AKeep: TAtlasIssueFieldsLogin);
     /// <summary>Antwort zur Werteliste AList, im Hauptthread.</summary>
     procedure ChoicesArrived(const AList: TListRef; const AOutcome: TAtlasTrackerWriteResult;
       const AValues: TArray<TAtlasIssueFieldValue>);
@@ -185,6 +188,18 @@ begin
     mError := TAtlasCiFetchError.Invalid;
   end;
   Result := TAtlasIssueMessages.FetchError(mError, '');
+end;
+
+/// <summary>Merkt den Anmeldenamen, der gleich bei ATarget erfragt wird; nil, wenn nicht gefragt (AAsks) oder nichts
+/// gemerkt wird.</summary>
+function LoginKeeper(const AHooks: TAtlasIssueFieldPromptHooks; const ATarget: TAtlasTrackerTarget; AAsks: Boolean):
+  TAtlasIssueFieldsLogin;
+begin
+  Result := nil;
+  if AAsks and Assigned(AHooks.KeepMe) then
+  begin
+    Result := AHooks.KeepMe(ATarget);
+  end;
 end;
 
 /// <summary>Grund, warum die Werteliste fehlt: die Meldung des Trackers, sonst ein Text zum Fehler.</summary>
@@ -340,6 +355,7 @@ var
   mValues: TArray<TAtlasIssueFieldValue>;
   mAsksLogin: Boolean;
   mLogin: string;
+  mKeepLogin: TAtlasIssueFieldsLogin;
 begin
   if FLoading.ContainsKey(AList.Id) then
   begin
@@ -362,6 +378,7 @@ begin
   mValues := nil;
   mAsksLogin := (AField.Kind = TAtlasIssueFieldType.User) and Assigned(FHooks.Me) and (FHooks.Me(AList.Target) = '');
   mLogin := '';
+  mKeepLogin := LoginKeeper(FHooks, AList.Target, mAsksLogin);
   // Bricht die Abfrage mit einer Ausnahme ab, fängt sie der Hintergrund: Dann gilt sie wie ohne Netz.
   mOutcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
   FLoading.Add(AList.Id, CancelOf(mSource.Transport));
@@ -378,7 +395,7 @@ begin
     begin
       if mKeep <> nil then
       begin
-        mOwner.LoginArrived(mList, mLogin);
+        mOwner.LoginArrived(mList, mLogin, mKeepLogin);
         mOwner.ChoicesArrived(mList, mOutcome, mValues);
       end;
     end) then
@@ -387,7 +404,8 @@ begin
   end;
 end;
 
-procedure TAtlasIssueFieldPrompts.LoginArrived(const AList: TListRef; const ALogin: string);
+procedure TAtlasIssueFieldPrompts.LoginArrived(const AList: TListRef; const ALogin: string;
+  const AKeep: TAtlasIssueFieldsLogin);
 var
   mPrompt: TPrompt;
 begin
@@ -395,9 +413,9 @@ begin
   begin
     Exit;
   end;
-  if Assigned(FHooks.KeepMe) then
+  if Assigned(AKeep) then
   begin
-    FHooks.KeepMe(AList.Target, ALogin);
+    AKeep(ALogin);
   end;
   if FPrompts.TryGetValue(FOpenId, mPrompt) and (mPrompt.ListId = AList.Id) then
   begin

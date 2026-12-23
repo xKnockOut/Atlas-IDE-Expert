@@ -41,9 +41,14 @@ type
     Target: TAtlasTrackerTarget;
     Provider: IAtlasTrackerProvider;
     Transports: TAtlasTrackerTransportHook;
+    /// <summary>Beginn der Abfrage (UTC): Was währenddessen geschrieben wurde (Stern, #2435), kennt die Antwort nicht.
+    /// </summary>
+    Started: TDateTime;
     /// <summary>Nach der Liste den Anmeldenamen fragen: „Mir zugewiesen“ (#2645) braucht ihn, und er ist noch
     /// unbekannt.</summary>
     AsksLogin: Boolean;
+    /// <summary>Stand des Zugangs beim Start (TAtlasIdeIssueNotify.Access): Danach gilt Me nicht mehr.</summary>
+    Access: Integer;
     /// <summary>Gefragter Anmeldename; '' = nicht gefragt oder ohne Antwort.</summary>
     Me: string;
     Succeeded: Boolean;
@@ -135,6 +140,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -233,6 +239,11 @@ begin
       QueryNow;
     end;
   Result.Run := FInfoJobs.Run;
+  Result.Star :=
+    function(AProject: string; AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState
+    begin
+      Result := FServices.Stars.RowState(AProject, AIssue);
+    end;
 end;
 
 function TAtlasIdeIssuesQuery.InfoHooks: TAtlasQueryInfoHooks;
@@ -347,6 +358,7 @@ begin
   // welcomePage.issues aus: kein Netzzugriff. Eine Abfrage zur Zeit; die nächste kommt beim nächsten Anzeigen.
   Release(False);
   AJob.Transports := FContext.Hooks.Transport;
+  AJob.Started := TAtlasIdeIssuesTargets.NowUtc;
   Result := FContext.Started and TAtlasIdeIssuesTargets.Active and Assigned(AJob.Transports) and not FWorker.Busy;
   if not Result then
   begin
@@ -375,6 +387,10 @@ begin
     Result := AJob.Provider <> nil;
     AJob.AsksLogin := FContext.Selection.AllMode and TAtlasSettings.Current.IssuesAllTogether and
       (FServices.Notify <> nil) and (FServices.Notify.LoginOf(AJob.Target) = '');
+    if AJob.AsksLogin then
+    begin
+      AJob.Access := FServices.Notify.Access;
+    end;
   end;
 end;
 
@@ -398,7 +414,7 @@ begin
     Exit;
   end;
   mState := FContext.StateOf(AJob.Project);
-  TAtlasMyIssues.Recorded(mState, AJob.Target, TAtlasIdeIssuesTargets.NowUtc, AJob.Succeeded, AJob.Issues,
+  TAtlasMyIssues.Recorded(mState, AJob.Target, AJob.Started, AJob.Succeeded, AJob.Issues,
     AJob.Error);
   // Trefferzahl für die Klappliste (#1262). Anonym: Anbieter, Anzahl bzw. Fehlerart; nie Adresse, Projekt,
   // Kennungen oder Titel.
@@ -406,7 +422,7 @@ begin
   begin
     if FServices.Notify <> nil then
     begin
-      FServices.Notify.KeepLogin(AJob.Target, AJob.Me);
+      FServices.Notify.KeepLogin(AJob.Target, AJob.Me, AJob.Access);
     end;
     // Die späte Liste eines vorigen Trackers verwirft nicht die Zahlen des neuen.
     if StillFits(AJob) then

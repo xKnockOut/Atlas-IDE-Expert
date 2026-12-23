@@ -14067,17 +14067,12 @@
     },
     "IssuesNotifyScope": {
       "type": "string",
-      "enum": [
-        "assigned",
-        "assignedOrCreated",
-        "watched"
-      ],
-      "default": "assignedOrCreated",
-      "description": "Welche Issues beobachtet werden: mir zugewiesen, dazu von mir erstellt, dazu beobachtete (YouTrack Stern/abonniert, GitHub „subscribed“).",
+      "default": "assigned,created,mentioned",
+      "description": "Wovon Atlas meldet, kommagetrennt: assigned (mir zugewiesene Issues), created (von mir erstellte), starred (von mir beobachtete: YouTrack Stern, GitHub „subscribed“), mentioned (jemand erwähnt mich mit @ in einem Kommentar oder der Beschreibung irgendeines Issues); unbekannte Namen fallen weg, leer = nichts. Die Werte bis 2.5 gelten weiter: assignedOrCreated wie die Vorgabe, watched wie alles.",
       "x-key": "issues.notify.scope",
       "x-area": "issues",
       "x-page": "Issue-Tracker",
-      "x-control": "Auswahl",
+      "x-control": "Kontrollkästchen je Art",
       "x-issue": "#1271"
     },
     "IssuesReopened": {

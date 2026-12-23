@@ -83,6 +83,7 @@ uses
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.DelphiVersions,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,
@@ -95,7 +96,8 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked, NoFolder);
+  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked, NoFolder,
+    NoInstallation, ResultsMissing);
 
 {$SCOPEDENUMS OFF}
 
@@ -110,7 +112,11 @@ const
     (De: 'Keine PowerShell gefunden; die zweite IDE startet Tools\Build-Ide.ps1';
     En: 'No PowerShell found; Tools\Build-Ide.ps1 starts the second IDE'),
     (De: '%s wird gerade schon gebaut (%s ist gesperrt)'; En: '%s is already being built (%s is locked)'),
-    (De: 'Der Ordner %s lässt sich nicht beschreiben: %s'; En: 'The folder %s cannot be written: %s'));
+    (De: 'Der Ordner %s lässt sich nicht beschreiben: %s'; En: 'The folder %s cannot be written: %s'),
+    (De: 'Keine nutzbare Installation von %s gefunden (Version aus delphiVersion, sonst aus dem Projekt)';
+    En: 'No usable installation of %s found (version from delphiVersion, otherwise from the project)'),
+    (De: '%s meldete Ergebnisse für nur %d Projekte, angekündigt waren mehr';
+    En: '%s reported results for only %d projects but had announced more'));
 
   /// <summary>Endung einer Projektgruppe.</summary>
   cGroupExtension = '.groupproj';
@@ -193,6 +199,9 @@ type
     function LastWords(const ALog: TArray<string>; AExitCode: Integer): string;
     /// <summary>Weg 2: Tools/Build-Ide.ps1.</summary>
     procedure BuildInSecondIde;
+    /// <summary>Bricht ab, wenn das Skript mit dem Exit-Code AExitCode endete, ohne dass die gemeldeten Schritte den
+    /// ganzen Lauf zeigen; ohne Grund sähe er vollständig aus.</summary>
+    procedure JudgeScript(AExitCode: Integer);
     /// <summary>Aufruf des Skripts.</summary>
     function ScriptRequest: TCompilerRequest;
     /// <summary>Merkt eine Zeile der Konsole.</summary>
@@ -387,15 +396,24 @@ end;
 function TBuildJob.ChooseWay: TTwinWayChoice;
 var
   mEdition: TCompilerEdition;
+  mNeedsCompiler: Boolean;
 begin
   // Wer die zweite IDE oder gar keinen Compiler will, braucht keinen Probelauf.
   mEdition := TCompilerEdition.Unknown;
-  if (FRequest.Wish <> TTwinWish.SecondIde) and (FSettings.Compiler.Backend <> TCompilerBackendSetting.Off) then
+  mNeedsCompiler := (FRequest.Wish <> TTwinWish.SecondIde) and
+    (FSettings.Compiler.Backend <> TCompilerBackendSetting.Off);
+  if mNeedsCompiler then
   begin
     mEdition := Edition;
   end;
   Result := TTwinWays.ChooseWished(FRequest.Wish, TCompilerBackends.Choose(FSettings.Compiler.Backend, mEdition),
     mEdition, (FRequest.Script <> '') and TFile.Exists(FRequest.Script));
+  if mNeedsCompiler and (Result.Way = TTwinWay.None) and (FInstallation.BdsRoot = '') then
+  begin
+    // Der Grund zu Missing nennte die Starter Edition und riete zur zweiten IDE; ohne Delphi hilft beides nicht.
+    Result.Reason := cTexts[TBackgroundBuildText.NoInstallation].Fmt([
+      TDelphiVersions.ProductName(FInstallation.Version)]);
+  end;
 end;
 
 function TBuildJob.Needed(const AProject: string): TArray<string>;
@@ -630,10 +648,23 @@ begin
   begin
     FReport.TakeResult(string.Join(#10, FConsole));
   end;
-  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte; ohne Grund sähe er vollständig aus.
-  if (FReport.Error = '') and ((FReport.Count = 0) or ((mExitCode <> 0) and (FReport.Ok or not FReport.Complete))) then
+  if FReport.Error = '' then
   begin
-    FReport.Fail(LastWords(nil, mExitCode));
+    JudgeScript(mExitCode);
+  end;
+end;
+
+procedure TBuildJob.JudgeScript(AExitCode: Integer);
+begin
+  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte.
+  if (FReport.Count = 0) or ((AExitCode <> 0) and (FReport.Ok or not FReport.Complete)) then
+  begin
+    FReport.Fail(LastWords(nil, AExitCode));
+  end
+  else if not FReport.Complete then
+  begin
+    // Ein eigenes Skript kann mit 0 enden, obwohl angekündigte Projekte fehlen.
+    FReport.Fail(cTexts[TBackgroundBuildText.ResultsMissing].Fmt([FRequest.Script, FReport.Count]));
   end;
 end;
 

@@ -8,8 +8,8 @@
 ///   deshalb liest der Hintergrund sie unmittelbar davor und überträgt nur die eigenen Unterschiede.
 /// - Ein Dialog (Kommentar, Projekt) verarbeitet Nachrichten: Danach muss noch dasselbe Issue gezeigt werden, sonst
 ///   geschieht nichts. Ist das Feld inzwischen gesperrt, steht der Grund darunter, und der Kommentar steht beim
-///   nächsten Versuch wieder da. Das Ergebnis eines Schreibens gehört seinem Issue; wird inzwischen ein anderes
-///   gezeigt, steht es nur im Protokoll.
+///   nächsten Versuch wieder da, mit derselben Auswahl, wer ihn sieht (#2436). Das Ergebnis eines Schreibens gehört
+///   seinem Issue; wird inzwischen ein anderes gezeigt, steht es nur im Protokoll.
 /// - Ohne klare Antwort (Zeitlimit, kein Netz, nur zum Teil übernommen) kann der Tracker die Änderung haben: Die
 ///   Felder werden still neu gelesen, die Meldung verschwindet erst, wenn der neue Wert dasteht.
 /// - Eine offene Auswahl schließt nur, wenn ein anderes Issue kommt, die Felder gesperrt werden oder das Fenster
@@ -28,6 +28,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
@@ -43,8 +44,9 @@ uses
 
 type
   /// <summary>Fragt mit der Überschrift ACaption nach einem Kommentar; AText steht schon im Feld, danach die Eingabe.
-  /// False = abgebrochen.</summary>
-  TAtlasIssueFieldsAskComment = reference to function(const ACaption: string; var AText: string): Boolean;
+  /// AAudience: Auswahl, wer ihn sieht; nil = keine. False = abgebrochen.</summary>
+  TAtlasIssueFieldsAskComment = reference to function(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+    var AText: string): Boolean;
 
   /// <summary>Was die Steuerung von außen braucht.</summary>
   TAtlasIssueFieldsHooks = record
@@ -64,6 +66,8 @@ type
     KeepMe: TAtlasIssueFieldsKeepMe;
     /// <summary>Kommentar zu einer Änderung; nil = wie abgebrochen.</summary>
     AskComment: TAtlasIssueFieldsAskComment;
+    /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436); nil = keine.</summary>
+    Audience: TAtlasAudienceHook;
     /// <summary>Rückfrage vor einem Projektwechsel; nil = nicht bestätigt.</summary>
     Confirm: TFunc<string, Boolean>;
     /// <summary>Issue neu laden, nach einem Projektwechsel unter der neuen Kennung; nil = nur die Felder neu
@@ -209,6 +213,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.FieldRows,
   Atlas.IDE.Tracker.Issues.FieldText,
@@ -249,11 +254,28 @@ begin
   Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
 end;
 
-/// <summary>Kommentar zu AChange mit AAsk erfragen; der darin steht, ist die Vorgabe. False = abgebrochen.</summary>
-function CommentAsked(const AAsk: TAtlasIssueFieldsAskComment; var AChange: TAtlasIssueFieldChange): Boolean;
+/// <summary>Kommentar zu AChange am Issue AEntry erfragen; der darin steht, ist die Vorgabe und behält seine Auswahl
+/// AAudience. AAudience ist danach die des Dialogs. False = abgebrochen.</summary>
+function CommentAsked(const AHooks: TAtlasIssueFieldsHooks; const AEntry: TAtlasIssueHistoryEntry;
+  var AAudience: IAtlasAudienceChoice; var AChange: TAtlasIssueFieldChange): Boolean;
 begin
-  Result := Assigned(AAsk) and AAsk(TAtlasIssueFieldMessages.Fmt(TAtlasIssueFieldMessageId.CommentTitle,
-    [TAtlasIssueFieldText.Caption(AChange.Field)]), AChange.Comment);
+  if AChange.Comment = '' then
+  begin
+    AAudience := nil;
+  end;
+  if AAudience <> nil then
+  begin
+    // Zwischen zwei Dialogen hört die gemerkte Auswahl nicht mit: Vorgabe des Projekts und Zugang können neu sein.
+    AAudience.AccessChanged;
+    AAudience.FollowDefault;
+  end
+  else if Assigned(AHooks.Audience) then
+  begin
+    AAudience := AHooks.Audience(AEntry.Target, AEntry.Key);
+  end;
+  Result := Assigned(AHooks.AskComment) and AHooks.AskComment(TAtlasIssueFieldMessages.Fmt(
+    TAtlasIssueFieldMessageId.CommentTitle, [TAtlasIssueFieldText.Caption(AChange.Field)]), AAudience, AChange.Comment);
+  AChange.Audience := TAtlasAudienceChoices.AudienceOf(AAudience);
 end;
 
 /// <summary>Projektwechsel AChange am Issue AKey mit AConfirm bestätigen lassen; jede andere Änderung ist es schon.
@@ -343,7 +365,7 @@ begin
     end
     else if Result = '' then
     begin
-      Result := TAtlasWorkflowMessages.WriteError(Entry.Key, Outcome);
+      Result := TAtlasWorkflowMessages.WriteReason(Entry.Key, Outcome);
     end;
   end;
   if Outcome.CommentWritten then
@@ -827,6 +849,7 @@ var
   mInput: TAtlasIssueFieldPromptInput;
   mChange: TAtlasIssueFieldChange;
   mHooks: TAtlasIssueFieldsHooks;
+  mAudience: IAtlasAudienceChoice;
   mSend: Boolean;
 begin
   // Während eines Dialogs kann das Fenster samt seinen Ereignissen verschwinden.
@@ -846,7 +869,12 @@ begin
   mSend := Allowed(mEntry, mChange);
   if mSend and AAnswer.WithComment then
   begin
-    mSend := CommentAsked(mHooks.AskComment, mChange) and Allowed(mEntry, mChange);
+    mAudience := FState.KeptAudience;
+    mSend := CommentAsked(mHooks, mEntry, mAudience, mChange) and Allowed(mEntry, mChange);
+    if not FStopped then
+    begin
+      FState.KeptAudience := mAudience;
+    end;
   end;
   if mSend and MoveConfirmed(mHooks.Confirm, mEntry.Key, mChange) and Allowed(mEntry, mChange) then
   begin

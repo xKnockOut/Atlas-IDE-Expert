@@ -67,6 +67,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.StateDialog,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
@@ -350,7 +352,7 @@ type
     /// <inheritdoc/>
     procedure SetTimeOff;
     /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf binden; nil = einfaches Feld.</summary>
-    procedure BindAssist(const AAssist: IAtlasCommentAssist);
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
     /// <summary>Änderung nach den Feldern, auch den gesperrten; ohne sie: Plan.</summary>
@@ -386,9 +388,15 @@ type
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     /// <inheritdoc/>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
-      out AEntry: Integer; out AComment: string): Boolean;
+      const AAudience: IAtlasAudienceChoice; out AEntry: Integer; out AComment: string): Boolean;
+    /// <summary>Dialog von AskState, noch nicht gezeigt; der Aufrufer gibt ihn frei.</summary>
+    function NewStateDialog(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
+      const AAudience: IAtlasAudienceChoice): TAtlasTrackerStateDialog;
     /// <inheritdoc/>
-    function AskComment(const ACaption: string; var AComment: string): Boolean;
+    function AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AComment: string): Boolean;
+    /// <summary>Dialog von AskComment mit AText im Feld, noch nicht gezeigt; der Aufrufer gibt ihn frei.</summary>
+    function NewCommentDialog(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+      const AText: string): TAtlasTrackerStateDialog;
   end;
 
   /// <summary>Texte des Beenden-Dialogs ohne Fenster.</summary>
@@ -416,7 +424,6 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Hosting.StateDialog,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 
 const
@@ -1104,7 +1111,8 @@ begin
   begin
     FComment := TAtlasCommentLock.CreateLock(FDialog, FDialog.FParts.Editor, FDialog.FParts.CommentLabel);
   end;
-  mDone := FDialog.FRun.Progress.CommentDone;
+  // Der Kommentar kann vor der Übergabe desselben Schritts geschrieben sein (#2436); offen ist dann nur noch sie.
+  mDone := FDialog.FRun.Progress.CommentDone or FDialog.FRun.Progress.CommentWritten;
   mReason := FReasons.Comment;
   // Der Schritt schreibt Kommentar und Übergabe; ein dabei zurückgehaltener Kommentar behält sein Schloss.
   if mDone and (FDialog.FRun.Plan.Change.Comment <> '') then
@@ -1644,30 +1652,33 @@ end;
 
 function TAtlasTrackerEndDialog.Change: TAtlasTrackerWrite;
 var
-  mState: string;
+  mState, mComment: string;
   mTransition: Integer;
-  mKeep: Boolean;
 begin
+  mComment := StringReplace(FParts.Comment.Text, #13#10, #10, [rfReplaceAll]);
   mState := FParts.State.Value;
-  mKeep := SameText(mState, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndKeepState));
-  if FInput.StateRules.StateMachine and not mKeep then
-  begin
-    mTransition := ChosenTransition;
-    // Ohne passenden Übergang geht der Text als Wert hinaus; YouTrack begründet die Ablehnung.
-    if mTransition >= 0 then
-    begin
-      Exit(FParts.Close.Apply(FInput.EndRules.EndTransition(FInput.Options, FInput.StateRules, mTransition,
-        StringReplace(FParts.Comment.Text, #13#10, #10, [rfReplaceAll]), FParts.HandOver.Checked,
-        FParts.Assignee.Value)));
-    end;
-  end;
   if SameText(mState, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndKeepState)) then
   begin
     mState := '';
   end;
-  Result := FParts.Close.Apply(FInput.EndRules.EndChange(FInput.Options, mState,
-    StringReplace(FParts.Comment.Text, #13#10, #10, [rfReplaceAll]), FParts.HandOver.Checked,
-    FParts.Assignee.Value));
+  mTransition := -1;
+  if FInput.StateRules.StateMachine and (mState <> '') then
+  begin
+    mTransition := ChosenTransition;
+  end;
+  if mTransition >= 0 then
+  begin
+    Result := FInput.EndRules.EndTransition(FInput.Options, FInput.StateRules, mTransition, mComment,
+      FParts.HandOver.Checked, FParts.Assignee.Value);
+  end
+  else
+  begin
+    // Ohne passenden Übergang geht der Text als Wert hinaus; YouTrack begründet die Ablehnung.
+    Result := FInput.EndRules.EndChange(FInput.Options, mState, mComment, FParts.HandOver.Checked,
+      FParts.Assignee.Value);
+  end;
+  Result := FParts.Close.Apply(Result);
+  Result.Audience := FParts.Editor.Parts.Audience.Audience;
 end;
 
 class function TAtlasTrackerEndDialog.Execute(const ARequest: TAtlasTrackerEndRequest;
@@ -1731,10 +1742,12 @@ begin
   FRows.SetTimeOff;
 end;
 
-procedure TAtlasTrackerEndDialog.BindAssist(const AAssist: IAtlasCommentAssist);
+procedure TAtlasTrackerEndDialog.BindComment(const AAssist: IAtlasCommentAssist;
+  const AAudience: IAtlasAudienceChoice);
 begin
   FParts.Editor.Enhanced := AAssist <> nil;
   FParts.Editor.Bind(AAssist);
+  FParts.Editor.BindAudience(AAudience);
   // Enhanced nimmt dem Feld den Hinweis mit dem Grund.
   FParts.Locks.LockComment(not FRun.Sending);
 end;
@@ -1783,18 +1796,26 @@ begin
   Result := TAtlasTrackerEndDialog.Execute(ARequest, AOnSend, mPrepare, AOutcome);
 end;
 
+function TAtlasWorkflowDialogs.NewStateDialog(const AKey: string; const ACaptions: TArray<string>;
+  const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice): TAtlasTrackerStateDialog;
+begin
+  Result := TAtlasTrackerStateDialog.CreateDialog(nil, AKey, ACaptions, -1);
+  Result.Editor.Rules := FCommentRules;
+  Result.Editor.Enhanced := AAssist <> nil;
+  Result.Editor.Bind(AAssist);
+  Result.Editor.BindAudience(AAudience);
+end;
+
 function TAtlasWorkflowDialogs.AskState(const AKey: string; const ACaptions: TArray<string>;
-  const AAssist: IAtlasCommentAssist; out AEntry: Integer; out AComment: string): Boolean;
+  const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice; out AEntry: Integer;
+  out AComment: string): Boolean;
 var
   mDialog: TAtlasTrackerStateDialog;
 begin
   AEntry := -1;
   AComment := '';
-  mDialog := TAtlasTrackerStateDialog.CreateDialog(nil, AKey, ACaptions, -1);
+  mDialog := NewStateDialog(AKey, ACaptions, AAssist, AAudience);
   try
-    mDialog.Editor.Rules := FCommentRules;
-    mDialog.Editor.Enhanced := AAssist <> nil;
-    mDialog.Editor.Bind(AAssist);
     Result := mDialog.ShowModal = mrOk;
     if not Result then
     begin
@@ -1809,15 +1830,23 @@ begin
   end;
 end;
 
-function TAtlasWorkflowDialogs.AskComment(const ACaption: string; var AComment: string): Boolean;
+function TAtlasWorkflowDialogs.NewCommentDialog(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+  const AText: string): TAtlasTrackerStateDialog;
+begin
+  Result := TAtlasTrackerStateDialog.CreateComment(nil, ACaption);
+  Result.Editor.Rules := FCommentRules;
+  Result.Editor.Enhanced := False;
+  Result.Editor.BindAudience(AAudience);
+  Result.Editor.SetText(AText);
+end;
+
+function TAtlasWorkflowDialogs.AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice;
+  var AComment: string): Boolean;
 var
   mDialog: TAtlasTrackerStateDialog;
 begin
-  mDialog := TAtlasTrackerStateDialog.CreateComment(nil, ACaption);
+  mDialog := NewCommentDialog(ACaption, AAudience, AComment);
   try
-    mDialog.Editor.Rules := FCommentRules;
-    mDialog.Editor.Enhanced := False;
-    mDialog.Editor.SetText(AComment);
     Result := mDialog.ShowModal = mrOk;
     if Result then
     begin

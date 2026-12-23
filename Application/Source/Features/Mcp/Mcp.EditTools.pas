@@ -183,6 +183,9 @@ type
     constructor Create(const AReadText: TReferenceReadText; const AWriteText: TMcpWriteText);
     /// <summary>Wendet Edits einer Datei auf AText an (von hinten nach vorn).</summary>
     class function ApplyToText(const AText: string; const AEdits: TArray<TMcpFileEdit>): string; static;
+    /// <summary>Meldet dem Protokoll, dass ATool die Dateien ANames geschrieben hat; ohne Dateien nichts. Auch für
+    /// Werkzeuge, die nicht über WriteAll schreiben (check_file_format).</summary>
+    procedure AuditWritten(const ATool: string; const ANames: TArray<string>);
     /// <summary>Liest Dateien wie die Werkzeuge selbst (extract_method, #2054).</summary>
     property ReadText: TReferenceReadText read FReadText;
     /// <summary>Liefert die Dateien mit ungespeicherten Änderungen in der IDE.</summary>
@@ -588,7 +591,12 @@ begin
     on E: EFileBatchWrite do
       Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
   end;
-  if Assigned(FAudit) then
+  AuditWritten(ATool, ANames);
+end;
+
+procedure TMcpFileWriter.AuditWritten(const ATool: string; const ANames: TArray<string>);
+begin
+  if Assigned(FAudit) and (ANames <> nil) then
   begin
     FAudit(Format('MCP %s hat geschrieben: %s', [ATool, TLogMarks.Path(string.Join(', ', ANames))]));
   end;
@@ -797,11 +805,7 @@ begin
     on E: EFileBatchWrite do
       Exception.RaiseOuterException(EMcpToolError.Create(E.Message));
   end;
-  if Assigned(FAudit) and (mNames <> nil) then
-  begin
-    FAudit(Format('MCP fix_findings (%s) hat geschrieben: %s', [string.Join(', ', AFixRules),
-      TLogMarks.Path(string.Join(', ', mNames))]));
-  end;
+  AuditWritten(Format('fix_findings (%s)', [string.Join(', ', AFixRules)]), mNames);
 end;
 
 function TMcpFileWriter.TryRead(const AFileName: string; out AText: string): Boolean;

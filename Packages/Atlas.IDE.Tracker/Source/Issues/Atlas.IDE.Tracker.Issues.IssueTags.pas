@@ -415,7 +415,7 @@ begin
     // Redraw zeigte das gewählte Issue; hier steht noch das vorige.
     mDetails := mView.State.Details;
     Patch(mDetails, ATag, ASet);
-    mView.ShowDetails(mDetails, TAtlasIdeIssueContext.NowUtc, mView.StatusText, mView.State.CommentsOff);
+    mView.ShowDetails(mDetails, TAtlasIdeIssueContext.NowUtc, mView.State.Stale, mView.State.CommentsOff);
   end
   else if not APatched or (TAtlasIssueFlag.Loading in mView.Flags) then
   begin
@@ -447,7 +447,7 @@ begin
   mView := FContext.View;
   if mView <> nil then
   begin
-    mView.ShowNotice(AText);
+    mView.ShowError(AText, TAtlasIssueFix.None);
   end;
 end;
 

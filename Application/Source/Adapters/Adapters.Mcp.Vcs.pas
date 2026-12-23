@@ -46,8 +46,8 @@ type
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AAccess: TFunc<TCoreVcsAccess>): IMcpVcs; static;
     /// <inheritdoc/>
-    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; out AChanges: IMcpVcsChanges;
-      out AError: string): Boolean;
+    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
+      out AChanges: IMcpVcsChanges; out AError: string): Boolean;
     /// <inheritdoc/>
     function Hotspots(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
       out AError: string): Boolean;
@@ -121,7 +121,7 @@ begin
   Result := TMcpVcsAdapter.Create(AAccess);
 end;
 
-function TMcpVcsAdapter.Changes(const ARoot, ABase: string; const ASettings: TServerSettings;
+function TMcpVcsAdapter.Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
   out AChanges: IMcpVcsChanges; out AError: string): Boolean;
 var
   mAccess: TCoreVcsAccess;
@@ -142,7 +142,7 @@ begin
     mVcs := TVcsChanges.Detect(mAccess, ARoot, ASettings.VcsProvider, ASettings.VcsGitPath, ASettings.VcsSvnPath,
       ASettings.VcsTimeoutSeconds);
     // Ohne Basis: nicht eingecheckte Änderungen gegenüber HEAD (SVN: BASE); mit Basis seit der Abzweigung.
-    mVcs.Load(mRef, ABase <> '', ABase = '', True, True);
+    mVcs.Load(mRef, ABase <> '', ABase = '', True, AWithLines);
     AChanges := TMcpVcsChangesAdapter.Create(mVcs);
   except
     on E: EVcsChanges do

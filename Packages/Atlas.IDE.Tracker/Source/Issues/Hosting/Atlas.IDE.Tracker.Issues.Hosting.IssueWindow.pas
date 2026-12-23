@@ -4,7 +4,9 @@
 /// (#622) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
 /// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
 /// Desktop (#879). OnFrame meldet einen neuen Frame, damit
-/// TAtlasIdeIssuePreview ihn verdrahtet und füllt.</remarks>
+/// TAtlasIdeIssuePreview ihn verdrahtet und füllt. Schließen (die Dockform
+/// selbst ist versteckt, nicht nur ihr Reiter verdeckt) kommt als Ereignis
+/// Closed des Frames (#2436).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
 
 interface
@@ -200,11 +202,26 @@ begin
   Result := False;
 end;
 
+/// <summary>Meldet dem Inhalt, dass sein Fenster geschlossen ist.</summary>
+procedure WindowHidden;
+var
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+begin
+  mFrame := TAtlasIdeIssueWindow.ExistingFrame;
+  if mFrame <> nil then
+  begin
+    mEvents := mFrame.GetEvents;
+    TAtlasCalls.Call(mEvents.Closed);
+  end;
+end;
+
 procedure EnsureHost;
 begin
   if Host = nil then
   begin
     Host := TAtlasIdeDockWindow.Create(TIssueDock.Create, True);
+    Host.OnHidden := WindowHidden;
   end;
 end;
 

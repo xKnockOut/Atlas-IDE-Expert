@@ -28,7 +28,8 @@ type
   public const
     cMaxMemory = 50;
     cMaxAgeDays = 7;
-    cVersion = 2;
+    /// <summary>Fassung der Dateien; ältere werden verworfen. 3: Sichtbarkeit der Kommentare (#2436).</summary>
+    cVersion = 3;
   private type
     TEntry = record
       Details: TAtlasTrackerDetails;
@@ -72,7 +73,9 @@ implementation
 uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Internals.StarJson,
   Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json;
 
@@ -98,6 +101,26 @@ begin
   end;
 end;
 
+/// <summary>Sichtbarkeit eines beschränkten Kommentars.</summary>
+function VisibilityJson(const AVisibility: TAtlasCommentVisibility): TJSONObject;
+var
+  mGroups: TJSONArray;
+  mGroup: TAtlasCommentGroup;
+  mItem: TJSONObject;
+begin
+  mGroups := TJSONArray.Create;
+  for mGroup in AVisibility.Groups do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('id', mGroup.Id);
+    mItem.AddPair('name', mGroup.Name);
+    mGroups.AddElement(mItem);
+  end;
+  Result := TJSONObject.Create;
+  Result.AddPair('groups', mGroups);
+  Result.AddPair('users', TJsonBuild.Strings(AVisibility.Users));
+end;
+
 function CommentsJson(const AComments: TArray<TAtlasTrackerComment>): TJSONArray;
 var
   mItem: TJSONObject;
@@ -110,6 +133,10 @@ begin
     mItem.AddPair('author', mComment.Author);
     mItem.AddPair('created', TJsonBuild.IsoTime(mComment.Created));
     mItem.AddPair('text', mComment.Text);
+    if mComment.Visibility.Limited then
+    begin
+      mItem.AddPair('visibility', VisibilityJson(mComment.Visibility));
+    end;
     Result.AddElement(mItem);
   end;
 end;
@@ -155,12 +182,31 @@ begin
   end;
 end;
 
+/// <summary>Sichtbarkeit aus VisibilityJson; für alle ohne AItem.</summary>
+function VisibilityOf(AItem: TJSONObject): TAtlasCommentVisibility;
+var
+  mGroup: TJSONObject;
+begin
+  Result := Default(TAtlasCommentVisibility);
+  Result.Limited := AItem <> nil;
+  if Result.Limited then
+  begin
+    for mGroup in TJsonRead.Objects(AItem, 'groups') do
+    begin
+      Result.Groups := Result.Groups + [TAtlasCommentGroup.Create(TJsonRead.Text(mGroup, 'id'),
+        TJsonRead.Text(mGroup, 'name'))];
+    end;
+    Result.Users := TJsonRead.Strings(AItem, 'users');
+  end;
+end;
+
 function CommentOf(AItem: TJSONObject): TAtlasTrackerComment;
 begin
   Result := Default(TAtlasTrackerComment);
   Result.Author := AItem.GetValue<string>('author', '');
   Result.Created := TJsonRead.IsoTime(AItem, 'created', True);
   Result.Text := AItem.GetValue<string>('text', '');
+  Result.Visibility := VisibilityOf(TJsonRead.Obj(AItem, 'visibility'));
 end;
 
 function CommentsOf(AValue: TJSONValue): TArray<TAtlasTrackerComment>;
@@ -249,12 +295,14 @@ begin
   ADetails.Kind := ARoot.GetValue<string>('kind', '');
   ADetails.Assignee := ARoot.GetValue<string>('assignee', '');
   ADetails.Author := ARoot.GetValue<string>('author', '');
+  ADetails.Star := TAtlasStarJson.Read(ARoot, 'star');
   ADetails.Sprint := ARoot.GetValue<string>('sprint', '');
   ADetails.Created := TJsonRead.IsoTime(ARoot, 'created', True);
   ADetails.Updated := TJsonRead.IsoTime(ARoot, 'updated', True);
   ADetails.Description := ARoot.GetValue<string>('description', '');
   ADetails.CommentsLoaded := ARoot.GetValue<Boolean>('commentsLoaded', False);
   ADetails.Fetched := TJsonRead.IsoTime(ARoot, 'fetched', True);
+  ADetails.StarAt := TJsonRead.IsoTime(ARoot, 'starAt', True);
 end;
 
 { TAtlasTrackerIssueCache }
@@ -417,6 +465,7 @@ begin
     mRoot.AddPair('kind', ADetails.Kind);
     mRoot.AddPair('assignee', ADetails.Assignee);
     mRoot.AddPair('author', ADetails.Author);
+    TAtlasStarJson.Add(mRoot, 'star', ADetails.Star);
     mRoot.AddPair('sprint', ADetails.Sprint);
     mRoot.AddPair('labels', TJsonBuild.Strings(ADetails.Labels));
     TAtlasTagJson.Save(mRoot, ADetails.Tags);
@@ -428,6 +477,7 @@ begin
     mRoot.AddPair('attachments', AttachmentsJson(ADetails.Attachments));
     mRoot.AddPair('links', LinksJson(ADetails.Links));
     mRoot.AddPair('fetched', TJsonBuild.IsoTime(ADetails.Fetched));
+    TJsonBuild.AddText(mRoot, 'starAt', TJsonBuild.IsoTime(ADetails.StarAt));
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;

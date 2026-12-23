@@ -19,6 +19,10 @@ type
     procedure ReadsLocationBehindFolderWithParens;
     [Test]
     procedure ReasonComesFromLogThenConsole;
+    /// <summary>pwsh 7 färbt Fehler; die Steuerfolgen gehören nicht in den Grund, reine Farbzeilen zählen nicht.
+    /// </summary>
+    [Test]
+    procedure ReasonHasNoColorCodes;
     [Test]
     procedure ReadsMessagesWithoutFile;
     [Test]
@@ -131,6 +135,16 @@ begin
     TCompilerOutputParser.ReasonOf([], ['Der Befehl "msbuild" ist entweder falsch geschrieben oder', '',
     'konnte nicht gefunden werden.']));
   Assert.AreEqual('', TCompilerOutputParser.ReasonOf([], []));
+end;
+
+procedure TCompilerOutputParserTests.ReasonHasNoColorCodes;
+begin
+  Assert.AreEqual('Exception: throw "Äußerst schlecht" Zeile 3', TCompilerOutputParser.ReasonOf([],
+    [#27'[31;1mException: '#27'[0m', 'throw '#27'[36;1m"Äußerst schlecht"'#27'[0m', #27'[?25h'#27'[0m',
+    ' '#27'[KZeile 3', ' '#27'[0m ']));
+  Assert.AreEqual('Fehler', TCompilerOutputParser.ReasonOf([#27'[91mFehler'#27'[0m', #27'[0m'], []));
+  // Eine abgeschnittene Folge am Zeilenende.
+  Assert.AreEqual('Ende', TCompilerOutputParser.ReasonOf([], ['Ende'#27'[3']));
 end;
 
 procedure TCompilerOutputParserTests.ReadsLocationBehindFolderWithParens;
