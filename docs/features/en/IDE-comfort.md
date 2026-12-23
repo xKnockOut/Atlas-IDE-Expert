@@ -188,7 +188,7 @@ Back to the [README](../../../README.md)
   - clicking the numbers filters "My issues"
 - A *Versions* section (GitHub: *Milestones*) on the start page (`welcomePage.versions`) and in the *Atlas Board* window:
   - name, release date, a bar for done, open and blocked, and the numbers for every unreleased version, the earliest first
-  - click or Enter shows the open issues of the version in "My issues", the context menu opens the version in the browser
+  - click or Enter shows the open issues of the version in "My issues"; if that section currently shows another project or is switched off, the version opens in the browser. The context menu opens the version in the browser
   - *Mark v2.2.0 as released …* or *Close milestone v2.2.0 …* asks first; if issues are still open, Atlas then offers to move them
   - *Move 3 open issues …* lists the issues to check or uncheck and the target version; nothing is written before you confirm, and other versions of an issue stay
   - the message names rejected issues with the reason, and a running move can be cancelled

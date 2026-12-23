@@ -753,7 +753,7 @@ end;
 
 function TAtlasBoardVersionsTests.MenuItem: TMenuItem;
 begin
-  Result := TAtlasTestMenus.ItemOf(FBars.BarMenu.Items[0], 'Versionen');
+  Result := TAtlasTestMenus.ItemOf(FBars.BarMenu.Items[0], 'Versionen und Meilensteine');
   Assert.IsNotNull(Result);
 end;
 

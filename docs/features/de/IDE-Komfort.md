@@ -176,7 +176,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Klick auf die Zahlen filtert „Meine Issues“
 - Bereich *Versionen* (GitHub: *Meilensteine*) auf der Startseite (`welcomePage.versions`) und im Fenster *Atlas-Board*:
   - je unveröffentlichter Version Name, Release-Datum, Balken erledigt/offen/blockiert und Zahlen, die früheste zuerst
-  - Klick oder Enter zeigt die offenen Issues der Version in „Meine Issues“, das Kontextmenü öffnet die Version im Browser
+  - Klick oder Enter zeigt die offenen Issues der Version in „Meine Issues“; zeigt der Bereich das Projekt gerade nicht oder ist er ausgeschaltet, öffnet sich die Version im Browser. Das Kontextmenü öffnet die Version im Browser
   - *v2.2.0 als veröffentlicht markieren …* bzw. *Meilenstein v2.2.0 schließen …* fragt vorher nach; sind noch Issues offen, bietet Atlas danach an, sie zu verschieben
   - *3 offene Issues verschieben …* zeigt die Issues zum An- und Abwählen und die Zielversion; geschrieben wird erst nach der Bestätigung, andere Versionen eines Issues bleiben
   - abgelehnte Issues nennt die Meldung mit Grund, ein laufendes Verschieben lässt sich abbrechen

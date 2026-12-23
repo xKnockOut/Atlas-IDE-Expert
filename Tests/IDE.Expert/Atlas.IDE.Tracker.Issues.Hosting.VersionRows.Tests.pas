@@ -339,7 +339,7 @@ procedure TAtlasTrackerVersionRowsTests.NoticePerStatus;
 const
   cVersion = TAtlasTrackerVersionKind.Version;
 begin
-  Assert.AreEqual('Kein Projekt geöffnet.', Notice(TAtlasTrackerVersionsStatus.NoProject, cVersion));
+  Assert.AreEqual('Kein einzelnes Projekt gewählt.', Notice(TAtlasTrackerVersionsStatus.NoProject, cVersion));
   Assert.AreEqual('Kein Tracker für dieses Projekt – zuordnen …',
     Notice(TAtlasTrackerVersionsStatus.NoTracker, cVersion));
   Assert.AreEqual('Dieses Projekt hat kein Versionsfeld – wählen …',
@@ -366,7 +366,10 @@ begin
   Assert.AreEqual('Stand vom ' + FormatDateTime('dd.mm. hh:nn', TTimeZone.Local.ToLocalTime(mView.Fetched)) +
     ' · nicht erreichbar', TAtlasTrackerVersionTexts.StatusText(mView));
   mView.Loading := True;
-  Assert.AreEqual('Wird geladen …', TAtlasTrackerVersionTexts.StatusText(mView));
+  Assert.IsTrue(TAtlasTrackerVersionTexts.StatusText(mView).StartsWith('Stand vom '), 'der alte Stand bleibt stehen');
+  mView.Stale := False;
+  mView.CountsText := '';
+  Assert.AreEqual('', TAtlasTrackerVersionTexts.StatusText(mView), 'keine Zeile, die gleich wieder geht');
   // Ohne Zeilen steht der Grund schon im Hinweis.
   mView := Default(TAtlasTrackerVersionsView);
   mView.Status := TAtlasTrackerVersionsStatus.Failed;

@@ -226,9 +226,9 @@ type
 
   /// <summary>Texte von Kachel, Board-Abschnitt und Dialog der Versionen; DayShort und DayLong sind
   /// Datumsformate.</summary>
-  TAtlasVersionTextId = (Title, TitleMilestones, OpenCount, OpenCountOne, BlockedCount, BlockedAtLeast, BlockedShort,
-    NoDate, DayShort, DayLong, MoreVersions, MoreVersionsOne, MoreMilestones, MoreMilestonesOne, Cancel, NoProject,
-    NoTracker, NoField, NoVersions, NoMilestones, Loading, Stale, HintDue, HintCounts, HintCountsAtLeast,
+  TAtlasVersionTextId = (Title, TitleMilestones, TitleBoth, OpenCount, OpenCountOne, BlockedCount, BlockedAtLeast,
+    BlockedShort, NoDate, DayShort, DayLong, MoreVersions, MoreVersionsOne, MoreMilestones, MoreMilestonesOne, Cancel,
+    NoProject, NoTracker, NoField, NoVersions, NoMilestones, Loading, Stale, HintDue, HintCounts, HintCountsAtLeast,
     HintCountsPlain, HintCountsUnknown, HintBlockedUnknown, HintPulls, HintClick, HintFold, MoveTitle, MoveIntro,
     MoveIntroOne, MoveIntroMore, MoveIntroCapped, MoveTo, MoveAll, MoveNone, MoveSelected, MoveCommand, MoveKeeps,
     MoveAccept, MoveAcceptOne);
@@ -1554,6 +1554,7 @@ const
   cVersionTexts: array[TAtlasLanguage, TAtlasVersionTextId] of string = (
     ('Versionen',
      'Meilensteine',
+     'Versionen und Meilensteine',
      '%d offen',
      '1 offen',
      '%d blockiert',
@@ -1567,7 +1568,7 @@ const
      '+ %d weitere Meilensteine',
      '+ 1 weiterer Meilenstein',
      'Abbrechen',
-     'Kein Projekt geöffnet.',
+     'Kein einzelnes Projekt gewählt.',
      'Kein Tracker für dieses Projekt – zuordnen …',
      'Dieses Projekt hat kein Versionsfeld – wählen …',
      'Keine unveröffentlichten Versionen.',
@@ -1599,6 +1600,7 @@ const
      '1 Issue verschieben'),
     ('Versions',
      'Milestones',
+     'Versions and milestones',
      '%d open',
      '1 open',
      '%d blocked',
@@ -1612,7 +1614,7 @@ const
      '+ %d more milestones',
      '+ 1 more milestone',
      'Cancel',
-     'No project open.',
+     'No single project selected.',
      'No tracker for this project – assign …',
      'This project has no version field – choose …',
      'No unreleased versions.',

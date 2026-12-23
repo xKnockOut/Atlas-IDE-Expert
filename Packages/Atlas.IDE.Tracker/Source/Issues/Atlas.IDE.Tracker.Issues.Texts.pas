@@ -150,10 +150,10 @@ type
   /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues
   /// verschieben.</summary>
   TAtlasVersionMessageId = (ReleaseCaption, CloseCaption, MoveCaption, MoveCaptionOne, MenuOpen, MenuBrowse,
-    ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
-    CloseOpenOnly, CloseOpenOnlyOne, Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne, MovePartly,
-    MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted, MoveProgress, MoveNoTarget,
-    MoveNoMilestone, MoveNoIssues, LockedBulk, CountsMissing, FilterCapped);
+    MenuCancelMove, ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
+    CloseOpenOnly, CloseOpenOnlyOne, OpenUnknown, Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne,
+    MovePartly, MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted, MoveProgress, MoveNoTarget,
+    MoveNoMilestone, MoveNoIssues, LockedBulk, LockedBusy, CountsMissing, FilterCapped);
 
   /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
   TAtlasVersionMessages = class
@@ -887,6 +887,7 @@ const
      '1 offenes Issue verschieben …',
      'Offene Issues zeigen',
      'Im Browser öffnen',
+     'Verschieben abbrechen',
      'Version %s von %s als veröffentlicht markieren?',
      'Nutzen andere Projekte denselben Versionssatz, gilt sie auch dort als veröffentlicht.',
      'Meilenstein %s von %s schließen?',
@@ -896,6 +897,7 @@ const
      '1 Issue ist noch offen und bleibt in dieser Version.',
      '%d Issues sind noch offen und bleiben in diesem Meilenstein.',
      '1 Issue ist noch offen und bleibt in diesem Meilenstein.',
+     'Wie viele Issues darin noch offen sind, ist nicht bekannt.',
      '%s ist veröffentlicht.',
      'Meilenstein %s ist geschlossen.',
      '%d Issues sind noch offen.',
@@ -913,6 +915,7 @@ const
      'Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
      '%s hat keine offenen Issues.',
      'Issues verschieben ist nicht verfügbar.',
+     'Atlas ändert gerade eine Version.',
      'Zahlen fehlen: %s',
      '%s, erste %d von %d'),
     ('Mark %s as released …',
@@ -921,6 +924,7 @@ const
      'Move 1 open issue …',
      'Show open issues',
      'Open in browser',
+     'Cancel moving',
      'Mark version %s of %s as released?',
      'If other projects use the same set of versions, it is released there too.',
      'Close milestone %s of %s?',
@@ -930,6 +934,7 @@ const
      '1 issue is still open and stays in this version.',
      '%d issues are still open and stay in this milestone.',
      '1 issue is still open and stays in this milestone.',
+     'The number of issues still open in it is unknown.',
      '%s is released.',
      'Milestone %s is closed.',
      '%d issues are still open.',
@@ -947,6 +952,7 @@ const
      'There is no other open milestone. Create one on GitHub first.',
      '%s has no open issues.',
      'Moving issues is not available.',
+     'Atlas is changing a version right now.',
      'Counts are missing: %s',
      '%s, first %d of %d'));
 

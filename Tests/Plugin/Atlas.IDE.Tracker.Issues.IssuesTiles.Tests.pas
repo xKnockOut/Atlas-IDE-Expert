@@ -747,7 +747,7 @@ begin
   UseSettings(mSettings);
   FTransport := FNet;
   StartTiles;
-  FTiles.Versions.ShowOpen('75-1');
+  FTiles.Versions.ShowOpen(FTiles.Versions.View.Rows[0].Id);
   mActions := FActions;
   Assert.IsTrue(TTestWait.Synchronized(
     function: Boolean
@@ -768,10 +768,10 @@ begin
   mSettings.WelcomePageIssues := False;
   UseSettings(mSettings);
   StartTiles;
-  FTiles.Versions.ShowOpen('75-1');
+  FTiles.Versions.ShowOpen(FTiles.Versions.View.Rows[0].Id);
   Assert.AreEqual(cPage + ';', FNet.FOpened, 'Bereich aus');
   UseSettings(AllProjects);
-  FTiles.BoardVersions.ShowOpen('75-1');
+  FTiles.BoardVersions.ShowOpen(FTiles.BoardVersions.View.Rows[0].Id);
   Assert.AreEqual(cPage + ';' + cPage + ';', FNet.FOpened, 'mehrere Projekte');
   Assert.AreEqual(0, FTransports);
 end;

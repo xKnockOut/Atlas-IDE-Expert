@@ -40,6 +40,8 @@ type
     function Hooks: TAtlasTrackerVersionHooks;
     /// <summary>Zeigen und warten, bis die Versionen da sind.</summary>
     procedure Show;
+    /// <summary>Kennung der Zeile, die das jetzige Projekt für die Version AId zeigt.</summary>
+    function RowOf(const AId: string): string;
     /// <summary>Warten, bis keine Abfrage mehr läuft.</summary>
     procedure Settle;
     /// <summary>ACount offene Issues als Antwort auf die Suche nach der Version AName.</summary>
@@ -97,6 +99,18 @@ type
     /// <summary>Stop bei offener Rückfrage: „Ja“ markiert nichts mehr und meldet nichts.</summary>
     [Test]
     procedure StopDuringTheQuestion;
+    /// <summary>Die Ansicht zeigt noch das alte Projekt; im neuen gibt es dieselben Kennungen.</summary>
+    [Test]
+    procedure RowsOfTheOldProjectDoNothing;
+    /// <summary>Während Atlas schreibt, sind beide Befehle gesperrt, danach wieder frei.</summary>
+    [Test]
+    procedure WritingLocksTheRows;
+    /// <summary>„Verschieben abbrechen“ steht im Menü, solange verschoben wird.</summary>
+    [Test]
+    procedure MenuCancelsMoving;
+    /// <summary>Das Modul geht, während die Meldung nach dem Markieren offen ist.</summary>
+    [Test]
+    procedure FreedDuringTheMessage;
   end;
 
   /// <summary>Schreibtisch des Benutzers: merkt sich Meldungen, Menü, Browser und Filter; antwortet „Nein“.</summary>
@@ -106,6 +120,7 @@ type
     FEntries: TAtlasTrackerMenuEntries;
     FElsewhere: Boolean;
     FOnRisk: TProc;
+    FOnWarn: TProc;
   public
     procedure Add(const AText: string);
     { IAtlasTrackerPrompts }
@@ -131,6 +146,8 @@ type
     property Elsewhere: Boolean read FElsewhere write FElsewhere;
     /// <summary>Läuft bei der Rückfrage vor dem Markieren, danach „Ja“; nil = „Nein“.</summary>
     property OnRisk: TProc read FOnRisk write FOnRisk;
+    /// <summary>Läuft, während eine Warnung offen ist; nil ohne.</summary>
+    property OnWarn: TProc read FOnWarn write FOnWarn;
   end;
 
 implementation
@@ -146,6 +163,7 @@ uses
   Atlas.IDE.Tracker.Issues.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.VersionRelease,
+  Atlas.IDE.Tracker.Issues.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Tests.TrackerPages,
   Atlas.Tests.Wait;
@@ -221,6 +239,10 @@ end;
 procedure TVersionDesk.Warn(const AText: string);
 begin
   Add('Warnung: ' + AText);
+  if Assigned(FOnWarn) then
+  begin
+    FOnWarn();
+  end;
 end;
 
 function TVersionDesk.AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
@@ -295,13 +317,17 @@ end;
 procedure TAtlasIdeVersionsTests.TearDown;
 begin
   FGate.SetEvent;
-  FVersions.Stop;
+  if FVersions <> nil then
+  begin
+    FVersions.Stop;
+  end;
   FVersions := nil;
   FVersionsRef := nil;
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   TAtlasTrackerFiles.Uninstall;
   FDesk.FEntries := nil;
   FDesk.OnRisk := nil;
+  FDesk.OnWarn := nil;
   FDesk := nil;
   FDeskRef := nil;
   FRights := nil;
@@ -376,6 +402,11 @@ begin
   FVersions.Shown;
   Settle;
   FDesk.TakeLog;
+end;
+
+function TAtlasIdeVersionsTests.RowOf(const AId: string): string;
+begin
+  Result := TAtlasTrackerVersionPlan.RowId(FBench.Target, AId);
 end;
 
 procedure TAtlasIdeVersionsTests.AnswerOpen(const AName: string; ACount: Integer);
@@ -470,7 +501,7 @@ begin
   Assert.AreEqual(2, mView.More);
   Assert.IsTrue(mView.Fetched > 0);
   Assert.IsFalse(mView.Stale);
-  Assert.AreEqual('2', mView.Rows[1].Id);
+  Assert.AreEqual(RowOf('2'), mView.Rows[1].Id);
   Assert.AreEqual('v2', mView.Rows[1].Name);
   Assert.AreEqual('2026-12-24', FormatDateTime('yyyy-mm-dd', mView.Rows[1].ReleaseDate));
   Assert.AreEqual(1, mView.Rows[1].Counts.Blocked);
@@ -535,13 +566,13 @@ procedure TAtlasIdeVersionsTests.ShowOpenFiltersMyIssues;
 begin
   Show;
   AnswerOpen('v2', 3);
-  FVersions.ShowOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
   Assert.IsTrue(FVersions.View.Loading);
   Settle;
   Assert.AreEqual('Filter: „v2“, offen (3)|', FDesk.TakeLog);
   Assert.IsTrue(FBench.Pages.Calls.Contains('project%3A%20ATL'), FBench.Pages.Calls);
   Assert.IsTrue(FBench.Pages.Calls.Contains('offen%20in%20v2'), FBench.Pages.Calls);
-  FVersions.ShowOpen('unbekannt');
+  FVersions.ShowOpen(RowOf('unbekannt'));
   Settle;
   Assert.AreEqual('', FDesk.TakeLog);
 end;
@@ -560,17 +591,17 @@ begin
   AnswerOpen('v2', 100);
   AnswerOpen('v3', 100);
   AnswerOpen('v4', 5);
-  FVersions.ShowOpen('1');
+  FVersions.ShowOpen(RowOf('1'));
   Settle;
   Assert.AreEqual('Filter: v1, erste 100 von 240 (100)|', FDesk.TakeLog);
-  FVersions.ShowOpen('2');
+  FVersions.ShowOpen(RowOf('2'));
   Settle;
   Assert.AreEqual('Filter: „v2“, offen (100)|', FDesk.TakeLog);
-  FVersions.ShowOpen('3');
+  FVersions.ShowOpen(RowOf('3'));
   Settle;
   Assert.AreEqual('Filter: „v3“, erste 100 offene (100)|', FDesk.TakeLog);
   // GitHub zählt Pull Requests mit: Weniger Issues als gezählt sind trotzdem alle.
-  FVersions.ShowOpen('4');
+  FVersions.ShowOpen(RowOf('4'));
   Settle;
   Assert.AreEqual('Filter: „v4“, offen (5)|', FDesk.TakeLog);
 end;
@@ -580,7 +611,7 @@ begin
   FBench.Switch('FREMD');
   Show;
   FBench.NoToken := True;
-  FVersions.ShowOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
   Settle;
   Assert.AreEqual('Browser: https://firma.youtrack.cloud/issues?q=v2|', FDesk.TakeLog);
   Assert.AreEqual('', FBench.Pages.Calls);
@@ -590,18 +621,18 @@ procedure TAtlasIdeVersionsTests.ShowOpenReportsProblems;
 begin
   Show;
   AnswerOpen('v3', 0);
-  FVersions.ShowOpen('75-2');
+  FVersions.ShowOpen(RowOf('75-2'));
   Settle;
   Assert.AreEqual('Hinweis: v3 hat keine offenen Issues.|', FDesk.TakeLog);
   // Unbekannte Adresse: 404, das Projekt ist verborgen.
-  FVersions.ShowOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
   Settle;
   Assert.AreEqual('Warnung: Kein Zugang zum Tracker oder Token abgelehnt.|', FDesk.TakeLog);
   FBench.NoToken := True;
-  FVersions.ShowOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
   Assert.AreEqual('Warnung: Kein Zugang zum Tracker oder Token abgelehnt.|', FDesk.TakeLog);
-  FVersions.Release('75-1');
-  FVersions.MoveOpen('75-1');
+  FVersions.Release(RowOf('75-1'));
+  FVersions.MoveOpen(RowOf('75-1'));
   Assert.AreEqual('Warnung: Kein Zugang zum Tracker oder Token abgelehnt.|' +
     'Warnung: Kein Zugang zum Tracker oder Token abgelehnt.|', FDesk.TakeLog);
 end;
@@ -618,7 +649,7 @@ begin
     begin
       mGate.WaitFor(5000);
     end;
-  FVersions.ShowOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
   Assert.IsTrue(FVersions.View.Loading);
   FBench.Switch('NEU');
   FGate.SetEvent;
@@ -630,7 +661,7 @@ procedure TAtlasIdeVersionsTests.ShowOpenNeverFiltersForeignLists;
 begin
   Show;
   AnswerOpen('v2', 3);
-  FVersions.ShowOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
   FDesk.Elsewhere := True;
   Settle;
   Assert.AreEqual('Browser: https://firma.youtrack.cloud/issues?q=v2|', FDesk.TakeLog);
@@ -645,17 +676,17 @@ begin
   mSnapshot.Versions[1].Page := '';
   FBench.Access.Snapshot := mSnapshot;
   Show;
-  FVersions.ShowMenu('1', TPoint.Create(3, 4));
+  FVersions.ShowMenu(RowOf('1'), TPoint.Create(3, 4));
   Assert.AreEqual('Menü 3/4|', FDesk.TakeLog);
   Assert.IsTrue(MenuText.StartsWith('Offene Issues zeigen|-|A&&B als veröffentlicht markieren …|'), MenuText);
   Assert.IsTrue(MenuText.Contains('3 offene Issues verschieben …'), MenuText);
   Assert.IsTrue(MenuText.EndsWith('|-|Im Browser öffnen|'), MenuText);
   FDesk.Entries[High(FDesk.Entries)].OnClick();
   Assert.AreEqual('Browser: https://firma.youtrack.cloud/issues?q=A&B|', FDesk.TakeLog);
-  FVersions.ShowMenu('2', TPoint.Create(3, 4));
+  FVersions.ShowMenu(RowOf('2'), TPoint.Create(3, 4));
   Assert.AreEqual('Offene Issues zeigen|-|v3 als veröffentlicht markieren …|', MenuText);
   FDesk.TakeLog;
-  FVersions.ShowMenu('unbekannt', TPoint.Create(3, 4));
+  FVersions.ShowMenu(RowOf('unbekannt'), TPoint.Create(3, 4));
   Assert.AreEqual('', FDesk.TakeLog);
 end;
 
@@ -664,7 +695,7 @@ var
   mHooks: TAtlasTrackerVersionReleaseHooks;
 begin
   Show;
-  FVersions.Release('75-1');
+  FVersions.Release(RowOf('75-1'));
   mHooks := FVersions.ReleaseHooks;
   mHooks.Removed('75-1');
   Assert.AreEqual(1, Integer(Length(FVersions.View.Rows)));
@@ -690,7 +721,7 @@ var
   mHooks: TAtlasTrackerVersionReleaseHooks;
 begin
   Show;
-  FVersions.MoveOpen('75-1');
+  FVersions.MoveOpen(RowOf('75-1'));
   mHooks := FVersions.ReleaseHooks;
   FBench.Switch('NEU');
   FVersions.Refresh;
@@ -759,8 +790,8 @@ begin
     begin
       mGate.WaitFor(5000);
     end;
-  FVersions.ShowOpen('75-1');
-  FVersions.ShowMenu('75-1', TPoint.Create(0, 0));
+  FVersions.ShowOpen(RowOf('75-1'));
+  FVersions.ShowMenu(RowOf('75-1'), TPoint.Create(0, 0));
   FDesk.TakeLog;
   FGate.SetEvent;
   FVersions.Stop;
@@ -770,9 +801,9 @@ begin
   FVersions.Shown;
   FVersions.IssuesFetched(True);
   FVersions.Refresh;
-  FVersions.ShowOpen('75-1');
-  FVersions.Release('75-1');
-  FVersions.MoveOpen('75-1');
+  FVersions.ShowOpen(RowOf('75-1'));
+  FVersions.Release(RowOf('75-1'));
+  FVersions.MoveOpen(RowOf('75-1'));
   FVersions.CancelMove;
   FVersions.Browse;
   FVersions.AssignProject;
@@ -794,10 +825,101 @@ begin
     begin
       mVersions.Stop;
     end;
-  FVersions.Release('75-1');
+  FVersions.Release(RowOf('75-1'));
   CheckSynchronize(50);
   Assert.AreEqual('', FDesk.TakeLog);
   Assert.AreEqual(0, FBench.Access.Marks);
+end;
+
+procedure TAtlasIdeVersionsTests.RowsOfTheOldProjectDoNothing;
+var
+  mOld: string;
+  mChanges: Integer;
+begin
+  Show;
+  mOld := FVersions.View.Rows[0].Id;
+  FBench.Switch('NEU');
+  FVersions.Refresh;
+  Settle;
+  Assert.AreEqual('v2', FVersions.View.Rows[0].Name, 'gleiche Versionen');
+  FDesk.TakeLog;
+  mChanges := FBench.Changes;
+  FVersions.ShowOpen(mOld);
+  Assert.AreEqual(mChanges + 1, FBench.Changes, 'neu gezeichnet');
+  FVersions.Release(mOld);
+  FVersions.MoveOpen(mOld);
+  FVersions.ShowMenu(mOld, TPoint.Create(3, 4));
+  Settle;
+  Assert.AreEqual('', FDesk.TakeLog);
+  Assert.AreEqual('', FBench.Pages.Calls);
+  Assert.AreEqual(0, FBench.Access.Marks);
+end;
+
+procedure TAtlasIdeVersionsTests.WritingLocksTheRows;
+const
+  cBusy = 'Atlas ändert gerade eine Version.';
+var
+  mVersions: TAtlasIdeVersions;
+  mRow: TAtlasTrackerVersionRow;
+begin
+  Show;
+  mVersions := FVersions;
+  FDesk.OnRisk :=
+    procedure
+    begin
+      FDesk.Add('gefragt');
+    end;
+  FVersions.Release(RowOf('75-1'));
+  mRow := FVersions.View.Rows[0];
+  Assert.AreEqual(cBusy, mRow.ReleaseLocked);
+  Assert.AreEqual(cBusy, mRow.MoveLocked);
+  Assert.IsTrue(TTestWait.Synchronized(
+    function: Boolean
+    begin
+      Result := mVersions.View.Rows[0].ReleaseLocked = '';
+    end, 5000), 'wieder frei');
+  Assert.AreEqual(1, FBench.Access.Marks);
+end;
+
+procedure TAtlasIdeVersionsTests.MenuCancelsMoving;
+var
+  mHooks: TAtlasTrackerVersionReleaseHooks;
+begin
+  Show;
+  mHooks := FVersions.ReleaseHooks;
+  FVersions.ShowMenu(RowOf('75-1'), TPoint.Create(3, 4));
+  Assert.IsFalse(MenuText.Contains('Verschieben abbrechen'), MenuText);
+  mHooks.Progress('Verschiebe 50 von 120 …');
+  FVersions.ShowMenu(RowOf('75-1'), TPoint.Create(3, 4));
+  Assert.IsTrue(MenuText.Contains('|Verschieben abbrechen|'), MenuText);
+end;
+
+procedure TAtlasIdeVersionsTests.FreedDuringTheMessage;
+var
+  mGone: Boolean;
+begin
+  Show;
+  FDesk.OnRisk :=
+    procedure
+    begin
+      FDesk.Add('gefragt');
+    end;
+  mGone := False;
+  FDesk.OnWarn :=
+    procedure
+    begin
+      FVersions.Stop;
+      Assert.IsTrue(FVersions.RefCount > 1, 'die Rückmeldung hält die Quelle');
+      FVersions := nil;
+      FVersionsRef := nil;
+      mGone := True;
+    end;
+  FVersions.Release(RowOf('75-1'));
+  Assert.IsTrue(TTestWait.Synchronized(
+    function: Boolean
+    begin
+      Result := mGone;
+    end, 5000), 'keine Warnung');
 end;
 
 initialization

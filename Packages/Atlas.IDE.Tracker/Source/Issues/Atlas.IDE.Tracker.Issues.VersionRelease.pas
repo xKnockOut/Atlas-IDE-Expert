@@ -400,6 +400,10 @@ begin
   if AStep.Version.Counts.Open > 0 then
   begin
     Result := Result + cParagraph + OpenText(AStep, AMovable);
+  end
+  else if AStep.Version.Counts.Open < 0 then
+  begin
+    Result := Result + cParagraph + TAtlasVersionMessages.Text(TAtlasVersionMessageId.OpenUnknown);
   end;
   if AStep.Snapshot.Kind = TAtlasTrackerVersionKind.Version then
   begin
@@ -853,16 +857,16 @@ const
   cIds: array[TAtlasTrackerVersionKind] of TAtlasVersionMessageId = (TAtlasVersionMessageId.Released,
     TAtlasVersionMessageId.Closed);
 begin
-  // Nichts offen oder Zahl unbekannt.
-  if AStep.Version.Counts.Open <= 0 then
+  if AStep.Version.Counts.Open = 0 then
   begin
     Exit;
   end;
   if MoveLocked(AStep.Call.Target, AStep.Snapshot) = '' then
   begin
+    // Auch bei unbekannter Zahl: Die Liste zeigt, ob noch etwas offen ist.
     MoveOpen(AStep);
   end
-  else
+  else if AStep.Version.Counts.Open > 0 then
   begin
     TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Fmt(cIds[AStep.Snapshot.Kind], [AStep.Version.Name]) +
       ' ' + CountText(AStep.Version.Counts.Open, TAtlasVersionMessageId.StillOpenOne,

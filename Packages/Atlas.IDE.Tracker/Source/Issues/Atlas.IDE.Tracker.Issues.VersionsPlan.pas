@@ -10,6 +10,7 @@ unit Atlas.IDE.Tracker.Issues.VersionsPlan;
 interface
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Versions;
 
 type
@@ -33,6 +34,9 @@ type
       TArray<TAtlasTrackerVersion>; static;
     /// <summary>AKeys in Blöcken zu höchstens AMax (0 = cDefaultPerRun).</summary>
     class function Chunks(const AKeys: TArray<string>; AMax: Integer): TArray<TArray<string>>; static;
+    /// <summary>Kennung der Zeile für die Version AId von ATarget. Sie nennt das Projekt: Meilensteine tragen in jedem
+    /// Repository dieselben Nummern.</summary>
+    class function RowId(const ATarget: TAtlasTrackerTarget; const AId: string): string; static;
   end;
 
 implementation
@@ -201,6 +205,16 @@ begin
   begin
     Result[mIndex] := Copy(AKeys, mIndex * mSize, mSize);
   end;
+end;
+
+class function TAtlasTrackerVersionPlan.RowId(const ATarget: TAtlasTrackerTarget; const AId: string): string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  // Die Abfrage von „Meine Issues“ gehört nicht zum Projekt.
+  mTarget.Query := '';
+  Result := mTarget.Key + AId;
 end;
 
 end.

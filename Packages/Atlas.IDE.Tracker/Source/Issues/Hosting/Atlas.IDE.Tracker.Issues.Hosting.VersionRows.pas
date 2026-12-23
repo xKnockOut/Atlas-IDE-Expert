@@ -543,11 +543,8 @@ begin
   begin
     Exit;
   end;
-  if AView.Loading then
-  begin
-    Result := TAtlasVersionStrings.Text(TAtlasVersionTextId.Loading);
-  end
-  else if AView.Stale and (AView.Fetched > 0) then
+  // Kein „Wird geladen …“ über gezeigten Zeilen: Der alte Stand bleibt stehen, und die Höhe springt nicht.
+  if AView.Stale and (AView.Fetched > 0) then
   begin
     Result := TAtlasVersionStrings.Fmt(TAtlasVersionTextId.Stale, [FormatDateTime(
       TAtlasVersionStrings.Text(TAtlasVersionTextId.DayShort) + cTimeFormat,

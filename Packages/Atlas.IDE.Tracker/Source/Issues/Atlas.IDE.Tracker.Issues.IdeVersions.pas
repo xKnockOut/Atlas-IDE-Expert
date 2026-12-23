@@ -108,7 +108,8 @@ type
     procedure UpdateInfo;
     /// <summary>Atlas hat im Projekt FReleaseTarget geschrieben.</summary>
     procedure Written;
-    /// <summary>Version AId des gezeigten Projekts ATarget; False, wenn es sie nicht (mehr) gibt.</summary>
+    /// <summary>Version zur Zeile AId des Projekts ATarget; False, wenn es sie nicht (mehr) gibt oder die Zeile noch
+    /// von einem anderen Projekt stammt.</summary>
     function VersionOf(const AId: string; out ATarget: TAtlasTrackerTarget;
       out AVersion: TAtlasTrackerVersion): Boolean;
     /// <summary>Auftrag zur Version AId; ohne Token meldet er das und liefert False.</summary>
@@ -177,12 +178,13 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.VersionsLoad,
+  Atlas.IDE.Tracker.Issues.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views;
 
 type
 {$SCOPEDENUMS ON}
   /// <summary>Befehle im Kontextmenü einer Version.</summary>
-  TVersionCommand = (Open, Release, Move, Browse);
+  TVersionCommand = (Open, Release, Move, Cancel, Browse);
 {$SCOPEDENUMS OFF}
 
 const
@@ -411,6 +413,30 @@ begin
   Result := TAtlasSettings.Current.WelcomePageVersions;
 end;
 
+/// <summary>ADone, danach AChanged (neu zeichnen). Hält AOwner, bis die Rückmeldung zu Ende ist: ADone zeigt Dialoge,
+/// und währenddessen kann das Modul gehen.</summary>
+function KeptDone(const AOwner: IInterface; const ADone, AChanged: TProc): TProc;
+var
+  mKeep: IInterface;
+  mDone, mChanged: TProc;
+begin
+  mKeep := AOwner;
+  mDone := ADone;
+  mChanged := AChanged;
+  Result :=
+    procedure
+    begin
+      try
+        mDone();
+      finally
+        if mKeep <> nil then
+        begin
+          mChanged();
+        end;
+      end;
+    end;
+end;
+
 function TAtlasIdeVersions.ReleaseHooks: TAtlasTrackerVersionReleaseHooks;
 var
   mOwner: TAtlasIdeVersions;
@@ -426,7 +452,13 @@ begin
   Result.Run :=
     function(AWork, ADone: TProc): Boolean
     begin
-      Result := mOwner.FWorker.Run(AWork, ADone);
+      Result := mOwner.FWorker.Run(AWork, KeptDone(mOwner, ADone,
+        procedure
+        begin
+          mOwner.Changed;
+        end));
+      // Die Befehle sind jetzt gesperrt.
+      mOwner.Changed;
     end;
   Result.Progress :=
     procedure(AText: string)
@@ -464,7 +496,7 @@ const
     TAtlasVersionMessageId.CloseCaption);
 begin
   Result := Default(TAtlasTrackerVersionRow);
-  Result.Id := AVersion.Id;
+  Result.Id := TAtlasTrackerVersionPlan.RowId(ATarget, AVersion.Id);
   Result.Name := AVersion.Name;
   Result.ReleaseDate := AVersion.ReleaseDate;
   Result.Counts := AVersion.Counts;
@@ -474,6 +506,11 @@ begin
   if Result.MoveText <> '' then
   begin
     Result.MoveLocked := FRelease.MoveLocked(ATarget, FQuery.State.Snapshot);
+  end;
+  if FRelease.Busy then
+  begin
+    Result.ReleaseLocked := TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBusy);
+    Result.MoveLocked := Result.ReleaseLocked;
   end;
 end;
 
@@ -539,6 +576,7 @@ end;
 function TAtlasIdeVersions.VersionOf(const AId: string; out ATarget: TAtlasTrackerTarget;
   out AVersion: TAtlasTrackerVersion): Boolean;
 var
+  mPrefix: string;
   mIndex: Integer;
 begin
   AVersion := Default(TAtlasTrackerVersion);
@@ -547,7 +585,14 @@ begin
   begin
     Exit;
   end;
-  mIndex := FQuery.State.Snapshot.IndexOf(AId);
+  mPrefix := TAtlasTrackerVersionPlan.RowId(ATarget, '');
+  if not AId.StartsWith(mPrefix) then
+  begin
+    // Das Projekt hat gewechselt, ohne dass jemand neu gezeichnet hat: nichts tun, nur die richtigen Zeilen zeigen.
+    Changed;
+    Exit(False);
+  end;
+  mIndex := FQuery.State.Snapshot.IndexOf(AId.Substring(Length(mPrefix)));
   Result := mIndex >= 0;
   if Result then
   begin
@@ -720,6 +765,8 @@ begin
           mOwner.Release(mId);
         TVersionCommand.Move:
           mOwner.MoveOpen(mId);
+        TVersionCommand.Cancel:
+          mOwner.CancelMove;
         TVersionCommand.Browse:
           TAtlasIssuePreview.Browse(mPage);
       end;
@@ -759,6 +806,11 @@ begin
   begin
     mEntries := mEntries + [CommandEntry(mRow.MoveText, mRow.MoveLocked,
       CommandClick(Self, TVersionCommand.Move, AId, ''))];
+  end;
+  if FProgress <> '' then
+  begin
+    mEntries := mEntries + [CommandEntry(TAtlasVersionMessages.Text(TAtlasVersionMessageId.MenuCancelMove), '',
+      CommandClick(Self, TVersionCommand.Cancel, AId, ''))];
   end;
   if mVersion.Page <> '' then
   begin

@@ -124,6 +124,7 @@ begin
   FFake := TFakeTrackerVersions.Create;
   FSource := FFake;
   FHost := TForm.CreateNew(nil);
+  FHost.Left := -20000;
   FHost.Width := FHost.ScaleValue(700);
   FHost.Height := FHost.ScaleValue(600);
   FPanel := TAtlasTrackerVersionsPanel.Create(FHost);
@@ -293,11 +294,10 @@ procedure TAtlasTrackerVersionsPanelTests.FocusKeepsPosition;
 begin
   Show(TTestVersions.Many(8), cTall);
   FPanel.Scroll.VertScrollBar.Position := 2 * Px(26);
+  FHost.Show;
   FHost.ActiveControl := nil;
-  if FPanel.Rows.CanFocus then
-  begin
-    FPanel.Rows.SetFocus;
-  end;
+  FPanel.Rows.SetFocus;
+  Assert.IsTrue(FPanel.Rows.Focused);
   Assert.AreEqual(2 * Px(26), FPanel.Scroll.VertScrollBar.Position);
 end;
 

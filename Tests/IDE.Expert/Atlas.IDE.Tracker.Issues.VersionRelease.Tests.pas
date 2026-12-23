@@ -190,6 +190,8 @@ type
     /// <summary>Ohne offene Issues oder ohne bekannte Zahl kommt kein Dialog.</summary>
     [Test]
     procedure NothingOpenNoDialog;
+    [Test]
+    procedure UnknownCountIsNotNone;
     /// <summary>Ohne Ziel oder Sammelbefehl bleibt es beim Hinweis auf die offenen Issues.</summary>
     [Test]
     procedure StillOpenIsOnlyMentioned;
@@ -736,10 +738,29 @@ begin
   FFlow.Release(FStep);
   Assert.AreEqual('removed 1,written', string.Join(',', FLog));
   AssertSilent('nichts offen');
+end;
+
+procedure TAtlasTrackerVersionReleaseTests.UnknownCountIsNotNone;
+const
+  cUnknown = 'Wie viele Issues darin noch offen sind, ist nicht bekannt.';
+begin
+  FDialogs.Accept := False;
   FStep.Version.Counts := TAtlasTrackerVersionCounts.Unknown;
   FFlow.Release(FStep);
-  Assert.AreEqual(2, Integer(Length(FFake.Marked)));
-  AssertSilent('Zahl unbekannt');
+  Assert.IsTrue(FPrompts.Questions[0].Contains(cUnknown), FPrompts.Questions[0]);
+  Assert.AreEqual(1, FDialogs.Count, 'die Liste zeigt, was offen ist');
+  UseOpen(0);
+  FStep.Version.Counts := TAtlasTrackerVersionCounts.Unknown;
+  FFlow.Release(FStep);
+  Assert.AreEqual(1, FDialogs.Count);
+  Assert.AreEqual('v1 hat keine offenen Issues.', string.Join('|', FPrompts.Notes));
+  // Ohne Sammelbefehl bleibt es beim Hinweis in der Frage.
+  FBlocks.Move := nil;
+  FPrompts.Notes := nil;
+  UseMilestones;
+  FFlow.Release(FStep);
+  Assert.IsTrue(FPrompts.Questions[2].Contains(cUnknown), FPrompts.Questions[2]);
+  Assert.AreEqual('', string.Join('|', FPrompts.Notes));
 end;
 
 procedure TAtlasTrackerVersionReleaseTests.StillOpenIsOnlyMentioned;

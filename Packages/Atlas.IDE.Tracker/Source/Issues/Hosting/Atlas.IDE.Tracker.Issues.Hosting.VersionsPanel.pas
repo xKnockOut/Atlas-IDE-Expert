@@ -259,7 +259,7 @@ end;
 procedure TAtlasTrackerVersionsPanel.JoinBars(ABars: TAtlasBarCustomizer);
 begin
   FBars := ABars;
-  FBars.Add(cBarId, TAtlasVersionStrings.Text(TAtlasVersionTextId.Title), [Self]);
+  FBars.Add(cBarId, TAtlasVersionStrings.Text(TAtlasVersionTextId.TitleBoth), [Self]);
   FBars.SetAvailable(cBarId,
     function: Boolean
     begin
@@ -438,7 +438,8 @@ var
 begin
   FCommands.Selected := FRows.Selected;
   FitTo(FRoom);
-  if FRows.Selected < 0 then
+  // Die Rollposition braucht ein Fenster.
+  if (FRows.Selected < 0) or not FScroll.HandleAllocated then
   begin
     Exit;
   end;
