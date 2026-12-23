@@ -21,7 +21,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Services,
-  Atlas.IDE.Tracker.Issues.Contract.Notice;
+  Atlas.IDE.Tracker.Issues.Contract.Notice,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
   /// <summary>Fenster des Trackers; nil = keins.</summary>
@@ -57,6 +58,8 @@ type
     Services: TAtlasTrackerServices;
     /// <summary>Einblendung der Issue-Meldungen; nil = still (keine Einblendung, IDE nicht minimiert).</summary>
     Notice: IAtlasNoticeView;
+    /// <summary>Dialog „Offene Issues verschieben“; nil = still (Abbrechen).</summary>
+    Versions: IAtlasTrackerVersionDialogs;
   end;
 
   TAtlasTrackerViews = class
@@ -109,6 +112,8 @@ type
     class function Services: TAtlasTrackerServices; static;
     /// <summary>Einblendung der Issue-Meldungen; ohne IDE die stille Fassung (nie nil).</summary>
     class function Notice: IAtlasNoticeView; static;
+    /// <summary>Dialog „Offene Issues verschieben“; ohne Fenster die stille Fassung (nie nil).</summary>
+    class function Versions: IAtlasTrackerVersionDialogs; static;
   end;
 
 implementation
@@ -141,10 +146,19 @@ type
     procedure WatchPictures(const AChanged: TProc);
   end;
 
+  /// <summary>Ohne Fenster: „Offene Issues verschieben“ abgebrochen.</summary>
+  TSilentVersions = class(TInterfacedObject, IAtlasTrackerVersionDialogs)
+  public
+    /// <inheritdoc/>
+    function AskMove(const AAsk: TAtlasTrackerVersionMoveAsk; out AAnswer: TAtlasTrackerVersionMoveAnswer): Boolean;
+  end;
+
   /// <summary>Ohne Fenster: keine Abfrage, Antwort „Nein“ bzw. Abbruch.</summary>
   TSilentPrompts = class(TInterfacedObject, IAtlasTrackerPrompts)
   public
     function Confirm(const AText: string): Boolean;
+    /// <inheritdoc/>
+    function ConfirmRisk(const AText: string): Boolean;
     procedure Inform(const AText: string);
     procedure Warn(const AText: string);
     function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
@@ -245,6 +259,15 @@ type
     function Show: IAtlasIssueView;
     function Existing: IAtlasIssueView;
   end;
+
+{ TSilentVersions }
+
+function TSilentVersions.AskMove(const AAsk: TAtlasTrackerVersionMoveAsk;
+  out AAnswer: TAtlasTrackerVersionMoveAnswer): Boolean;
+begin
+  AAnswer := Default(TAtlasTrackerVersionMoveAnswer);
+  Result := False;
+end;
 
 { TSilentTags }
 
@@ -464,6 +487,11 @@ end;
 { TSilentPrompts }
 
 function TSilentPrompts.Confirm(const AText: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TSilentPrompts.ConfirmRisk(const AText: string): Boolean;
 begin
   Result := False;
 end;
@@ -688,6 +716,15 @@ begin
   if Result = nil then
   begin
     Result := TSilentNotice.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Versions: IAtlasTrackerVersionDialogs;
+begin
+  Result := FWindows.Versions;
+  if Result = nil then
+  begin
+    Result := TSilentVersions.Create;
   end;
 end;
 

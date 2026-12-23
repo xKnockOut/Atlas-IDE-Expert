@@ -30,7 +30,10 @@ type
     SettingsVcsCheckChangesHint,
     VcsCommitSplitCommand, SettingsVcsCommitSplitTitle, SettingsVcsCommitSplit, SettingsVcsCommitSplitHint,
     VcsCompareCommand, SettingsVcsCompareTitle, SettingsVcsCompare, SettingsVcsCompareHideMoved,
-    SettingsVcsCompareHint,
+    SettingsVcsCompareHint, SettingsVcsLocalHistoryTitle, SettingsVcsLocalHistory, SettingsVcsLocalHistoryDays,
+    SettingsVcsLocalHistoryMaxMB, SettingsVcsLocalHistoryExclude, SettingsVcsLocalHistoryHint,
+    VcsLocalHistoryMarkCommand, VcsLocalHistoryMarkTitle, VcsLocalHistoryMarkName, VcsLocalHistoryMarkSet,
+    VcsLocalHistoryMarkFailed, VcsLocalHistoryNoFolder,
     SettingsVcsBranchSvnTitle, SettingsVcsBranchSvnLocation, SettingsVcsBranchSvnLocationHint,
     SettingsVcsBranchSvnSource, SettingsVcsBranchSvnSourceHead, SettingsVcsBranchSvnSourceWorkingCopy,
     SettingsVcsBranchSvnAfter, SettingsVcsBranchSvnFolder, SettingsVcsBranchSvnMessage,
@@ -55,7 +58,7 @@ type
     InlineDiffCommand, RevertCommand, StageCommand, SettingsVcsGeneratedFiles, SettingsVcsConflictsTitle,
     SettingsVcsConflictsEnabled, SettingsVcsConflictsBlockBuild, SettingsVcsConflictsMarkResolved,
     SettingsVcsConflictsAsk, SettingsVcsConflictsNever, SettingsVcsConflictsAlways, SettingsVcsConflictsHint,
-    VcsNextConflictCommand, VcsConflictFilesCommand);
+    VcsNextConflictCommand, VcsConflictFilesCommand, VcsLocalHistoryCommand, VcsLocalHistoryWindow);
 
   TAtlasVcsShellTexts = class
   public
@@ -150,6 +153,19 @@ const
      'Verschobene anfangs ausblenden',
      'Vergleicht zwei Stände einer Unit nach Klassen und Methoden: Was nur umgezogen ist, gilt nicht als Änderung. ' +
        'Gegen den letzten Commit oder den Abzweigpunkt des Branchs, für Git und SVN.',
+     'Lokaler Verlauf',
+     'Gespeicherte Stände festhalten und bei Build, Tests und Umbau Marken setzen',
+     'Stände behalten (Tage)',
+     'Platz je Ordner höchstens (MB)',
+     'Auslassen (Masken, durch Semikolon getrennt), z. B. *.rc;Generated',
+     'Liegt nur auf diesem Rechner, unabhängig von Git und SVN. Marken bleiben viermal so lange, der jüngste Stand ' +
+       'jeder Datei immer. Abschalten hält das Aufzeichnen an, der bisherige Verlauf bleibt liegen.',
+     'Marke setzen …',
+     'Lokaler Verlauf: Marke setzen',
+     'Name der Marke:',
+     'Lokaler Verlauf: Marke „%s“ gesetzt.',
+     'Lokaler Verlauf: Marke „%s“ nicht gesetzt (%s).',
+     'Lokaler Verlauf: Kein gespeichertes Projekt offen, eine Marke braucht den Ordner eines Projekts.',
      'SVN',
      'Ablageort:',
      '{projektwurzel} ist der Ordner über trunk bzw. branches im Pfad der Arbeitskopie (^/Kasse/trunk → ^/Kasse). ^/branches/{name} legt wie früher an der Wurzel des Repositorys an. Platzhalter: {name}, {kennung}.',
@@ -236,7 +252,9 @@ const
      'Immer',
      'Als gelöst markieren speichert die Datei und führt git add bzw. svn resolve --accept working aus. Die Prüfregel merge-conflict-marker meldet Konflikte auch, wenn die Anzeige aus ist.',
      'Nächster Merge-Konflikt',
-     'Merge-Konflikte …'),
+     'Merge-Konflikte …',
+     'Lokalen Verlauf anzeigen',
+     'Lokaler Verlauf'),
     ('Kind',
      'Version control:',
      'Off',
@@ -314,6 +332,19 @@ const
      'Hide moved entries at first',
      'Compares two versions of a unit by classes and methods: What only moved does not count as a change. Against ' +
        'the last commit or the branch point, for Git and SVN.',
+     'Local history',
+     'Keep every saved version and set marks on builds, tests and refactorings',
+     'Keep versions (days)',
+     'Space per folder at most (MB)',
+     'Skip (masks, separated by semicolons), e.g. *.rc;Generated',
+     'Stays on this computer, independent of Git and SVN. Marks are kept four times as long, the latest version of each ' +
+       'file always. Turning it off stops the recording, the history so far stays.',
+     'Set mark …',
+     'Local history: Set mark',
+     'Name of the mark:',
+     'Local history: Mark “%s” set.',
+     'Local history: Mark “%s” not set (%s).',
+     'Local history: No saved project is open; a mark needs the folder of a project.',
      'SVN',
      'Location:',
      '{projektwurzel} is the folder above trunk or branches in the working copy path (^/Kasse/trunk → ^/Kasse). ^/branches/{name} creates at the repository root as before. Placeholders: {name}, {kennung}.',
@@ -400,7 +431,9 @@ const
      'Always',
      'Marking as resolved saves the file and runs git add or svn resolve --accept working. The rule merge-conflict-marker reports conflicts even when the display is off.',
      'Next merge conflict',
-     'Merge conflicts …'));
+     'Merge conflicts …',
+     'Show local history',
+     'Local history'));
 
 { TAtlasVcsShellTexts }
 

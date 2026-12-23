@@ -1,12 +1,13 @@
 ﻿/// <summary>Setzt zusammen, was die Features der Versionsverwaltung von außen bekommen.</summary>
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
-/// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
-/// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
-/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
-/// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur
-/// die Shell ruft sie. Nur im Hauptthread.</remarks>
+/// (TAtlasIdeVcsCore) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
+/// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen,
+/// Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste über erzeugten Dateien die Entscheidungen
+/// (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry,
+/// Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
+/// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur die
+/// Shell ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -63,7 +64,6 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
-  Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Core.Settings,
@@ -78,7 +78,8 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Service;
+  Atlas.IDE.VersionControl.Shelf.Hosting.Service,
+  Atlas.IDE.VersionControl.Shell.LocalHistoryMarker;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
@@ -154,7 +155,7 @@ begin
   Result.NewRunner :=
     function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
     begin
-      Result := TAtlasVcsProcessRunner.Create(False, ACancelled);
+      Result := TAtlasVcsShellLocalHistoryMarker.NewRunner(ACancelled);
     end;
   Result.Open :=
     function(const AFolder: string; AProvider: TAtlasVcsProvider; const ARunner: IAtlasVcsRunner;

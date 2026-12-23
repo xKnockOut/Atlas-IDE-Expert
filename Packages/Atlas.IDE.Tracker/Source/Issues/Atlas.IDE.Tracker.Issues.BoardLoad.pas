@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
   TAtlasBoardProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
@@ -56,6 +57,8 @@ type
     Assign: TAtlasBoardAssignHook;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     Message: TProc<string>;
+    /// <summary>Quelle des Abschnitts „Versionen“; liefert nil ohne.</summary>
+    Versions: TFunc<IAtlasTrackerVersionsSource>;
   end;
 
   TAtlasIdeBoardLoad = class(TInterfacedObject)

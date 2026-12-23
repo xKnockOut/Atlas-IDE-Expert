@@ -33,6 +33,8 @@ type
     class function FlowMap(const ALink: TAtlasIssuesLink): TAtlasFlowMapHooks; static;
     /// <summary>Zeigt das Board für die Kacheln (Atlas.IDE.Tracker.Issues.IssuesTiles).</summary>
     class function OpenBoard(const ALink: TAtlasIssuesLink): TProc; static;
+    /// <summary>Lädt Board und Kacheln neu, nachdem Atlas Versionen geändert hat.</summary>
+    class function Reload(const ALink: TAtlasIssuesLink): TProc; static;
     /// <summary>Issues in der Befehlspalette (#1270), mit den Übergängen des aktuellen (#2124).</summary>
     class function Search(const ALink: TAtlasIssuesLink): TAtlasIssueSearchHooks; static;
     /// <summary>Meldungen zu meinen Issues (#1271).</summary>
@@ -260,6 +262,7 @@ begin
         mLink.Show(ATarget, AKey);
       end;
     end;
+  Result.Versions := ALink.Services.Tiles.BoardSource();
   BoardWorkHooks(ALink, Result);
 end;
 
@@ -308,6 +311,18 @@ begin
     procedure
     begin
       mLink.OpenBoard;
+    end;
+end;
+
+class function TAtlasIssuesHooks.Reload(const ALink: TAtlasIssuesLink): TProc;
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  Result :=
+    procedure
+    begin
+      mLink.Updated;
     end;
 end;
 

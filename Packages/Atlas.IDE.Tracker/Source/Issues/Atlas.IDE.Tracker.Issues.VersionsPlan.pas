@@ -1,4 +1,4 @@
-﻿/// <summary>Reine Regeln der Versionen: Versionsfeld wählen, Reihenfolge, Balken, Ziele und Blöcke.</summary>
+﻿/// <summary>Reine Regeln der Versionen: Versionsfeld wählen, Reihenfolge, Ziele und Blöcke.</summary>
 /// <remarks>
 /// Regeln zu den Versionen aus dem Tracker (Atlas.IDE.Tracker.Issues.Contract.Versions), ohne Netz, VCL und Open Tools
 /// API:
@@ -10,6 +10,7 @@ unit Atlas.IDE.Tracker.Issues.VersionsPlan;
 interface
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Versions;
 
 type
@@ -18,10 +19,6 @@ type
   public const
     /// <summary>So viele Versionen werden gelesen und gezählt; die übrigen nennt More.</summary>
     cMaxVersions = 8;
-    /// <summary>Issues je Block beim Verschieben, wenn der Baustein keine Grenze nennt.</summary>
-    cDefaultPerRun = 50;
-    /// <summary>Kleinste Breite eines Teils im Balken.</summary>
-    cMinShare = 2;
   public
     /// <summary>Feld nach ASetting, sonst Vorgabe; False ohne passendes Versionsfeld.</summary>
     class function ChooseField(const AFields: TArray<TAtlasTrackerVersionField>; const ASetting: string;
@@ -30,14 +27,15 @@ type
     /// Trackers, Name, Id. AMore zählt, was über cMaxVersions liegt.</summary>
     class function Pending(const AVersions: TArray<TAtlasTrackerVersion>; out AMore: Integer):
       TArray<TAtlasTrackerVersion>; static;
-    /// <summary>Breiten von erledigt, offen (ohne blockiert) und blockiert; Summe = AWidth. Alles 0 ohne Zahlen
-    /// oder ohne Issues. Teile über 0 sind mindestens cMinShare breit, soweit der Platz reicht.</summary>
-    class function Shares(const ACounts: TAtlasTrackerVersionCounts; AWidth: Integer): TArray<Integer>; static;
-    /// <summary>Ziele für Issues aus AFrom: alle Versionen außer AFrom, die nächste spätere zuerst.</summary>
+    /// <summary>Ziele für Issues aus AFrom: alle Versionen außer AFrom, die nächste spätere zuerst. Meilensteine mit
+    /// einem Anführungszeichen im Titel fehlen: Der Befehl kann sie nicht nennen.</summary>
     class function Targets(const ASnapshot: TAtlasTrackerVersionSnapshot; const AFrom: string):
       TArray<TAtlasTrackerVersion>; static;
-    /// <summary>AKeys in Blöcken zu höchstens AMax (0 = cDefaultPerRun).</summary>
+    /// <summary>AKeys in Blöcken zu höchstens AMax, mindestens einem.</summary>
     class function Chunks(const AKeys: TArray<string>; AMax: Integer): TArray<TArray<string>>; static;
+    /// <summary>Kennung der Zeile für die Version AId von ATarget. Sie nennt das Projekt: Meilensteine tragen in jedem
+    /// Repository dieselben Nummern.</summary>
+    class function RowId(const ATarget: TAtlasTrackerTarget; const AId: string): string; static;
   end;
 
 implementation
@@ -53,8 +51,6 @@ const
   // Feldnamen in YouTrack, keine Oberflächentexte.
   cFixWords: array[0..2] of string = ('Fix', 'Beheben', 'Behoben'); // german-ok
   cAffectedWords: array[0..1] of string = ('Affected', 'Betroffen'); // german-ok
-  /// <summary>Teile des Balkens: erledigt, offen, blockiert.</summary>
-  cShareCount = 3;
 
 /// <summary>Kommt eines der Wörter AWords im Namen oder im übersetzten Namen von AField vor?</summary>
 function NamedLike(const AField: TAtlasTrackerVersionField; const AWords: array of string): Boolean;
@@ -128,21 +124,6 @@ begin
     end);
 end;
 
-/// <summary>Platz des größten Werts in AParts; bei Gleichstand der erste.</summary>
-function LargestOf(const AParts: TArray<Integer>): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := 0;
-  for mIndex := 1 to High(AParts) do
-  begin
-    if AParts[mIndex] > AParts[Result] then
-    begin
-      Result := mIndex;
-    end;
-  end;
-end;
-
 { TAtlasTrackerVersionPlan }
 
 class function TAtlasTrackerVersionPlan.ChooseField(const AFields: TArray<TAtlasTrackerVersionField>;
@@ -191,54 +172,23 @@ begin
   SetLength(Result, Length(Result) - AMore);
 end;
 
-class function TAtlasTrackerVersionPlan.Shares(const ACounts: TAtlasTrackerVersionCounts;
-  AWidth: Integer): TArray<Integer>;
-var
-  mParts: TArray<Integer>;
-  mBlocked, mLargest, mIndex, mRest, mMissing: Integer;
-begin
-  Result := TArray<Integer>.Create(0, 0, 0);
-  if (ACounts.Total = 0) or (AWidth <= 0) then
-  begin
-    Exit;
-  end;
-  mBlocked := EnsureRange(ACounts.Blocked, 0, ACounts.Open);
-  mParts := TArray<Integer>.Create(ACounts.Done, ACounts.Open - mBlocked, mBlocked);
-  mLargest := LargestOf(mParts);
-  mRest := AWidth;
-  for mIndex := 0 to cShareCount - 1 do
-  begin
-    Result[mIndex] := Integer(Int64(mParts[mIndex]) * AWidth div ACounts.Total);
-    Dec(mRest, Result[mIndex]);
-  end;
-  Inc(Result[mLargest], mRest);
-  // Kleine Teile auf Kosten des größten verbreitern, solange auch der sichtbar bleibt.
-  for mIndex := 0 to cShareCount - 1 do
-  begin
-    mMissing := cMinShare - Result[mIndex];
-    if (mIndex <> mLargest) and (mParts[mIndex] > 0) and (mMissing > 0) and
-      (Result[mLargest] - mMissing >= cMinShare) then
-    begin
-      Inc(Result[mIndex], mMissing);
-      Dec(Result[mLargest], mMissing);
-    end;
-  end;
-end;
-
 class function TAtlasTrackerVersionPlan.Targets(const ASnapshot: TAtlasTrackerVersionSnapshot;
   const AFrom: string): TArray<TAtlasTrackerVersion>;
 var
-  mFrom, mIndex: Integer;
+  mOrdered: TArray<TAtlasTrackerVersion>;
+  mVersion: TAtlasTrackerVersion;
+  mFrom: Integer;
 begin
   Result := nil;
   mFrom := ASnapshot.IndexOf(AFrom);
-  for mIndex := mFrom + 1 to High(ASnapshot.Versions) do
+  mOrdered := Copy(ASnapshot.Versions, mFrom + 1, Length(ASnapshot.Versions));
+  mOrdered := mOrdered + Copy(ASnapshot.Versions, 0, Max(0, mFrom));
+  for mVersion in mOrdered do
   begin
-    Result := Result + [ASnapshot.Versions[mIndex]];
-  end;
-  for mIndex := 0 to mFrom - 1 do
-  begin
-    Result := Result + [ASnapshot.Versions[mIndex]];
+    if (ASnapshot.Kind <> TAtlasTrackerVersionKind.Milestone) or (Pos('"', mVersion.Name) = 0) then
+    begin
+      Result := Result + [mVersion];
+    end;
   end;
 end;
 
@@ -246,17 +196,23 @@ class function TAtlasTrackerVersionPlan.Chunks(const AKeys: TArray<string>; AMax
 var
   mSize, mIndex: Integer;
 begin
-  mSize := AMax;
-  if mSize <= 0 then
-  begin
-    mSize := cDefaultPerRun;
-  end;
+  mSize := Max(1, AMax);
   Result := nil;
   SetLength(Result, Length(AKeys) div mSize + Ord(Length(AKeys) mod mSize > 0));
   for mIndex := 0 to High(Result) do
   begin
     Result[mIndex] := Copy(AKeys, mIndex * mSize, mSize);
   end;
+end;
+
+class function TAtlasTrackerVersionPlan.RowId(const ATarget: TAtlasTrackerTarget; const AId: string): string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  // Die Abfrage von „Meine Issues“ gehört nicht zum Projekt.
+  mTarget.Query := '';
+  Result := mTarget.Key + AId;
 end;
 
 end.

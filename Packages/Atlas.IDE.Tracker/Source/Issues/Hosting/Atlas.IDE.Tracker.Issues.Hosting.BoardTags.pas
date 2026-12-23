@@ -13,19 +13,22 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
+  Vcl.StdCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.Vcl.Controls.BarCustomizer;
 
 type
   /// <summary>Zeile mit Chips in einer Karte.</summary>
   TAtlasBoardTagRow = class
   public
-    /// <summary>issues.tags an?</summary>
-    class function Active: Boolean; static;
     /// <summary>Höhe der Zeile samt Abstand zum Titel bei der Zeilenhöhe ALineHeight der Schrift; 0, wenn keine der
     /// Karten AVisible Tags hat.</summary>
     class function HeightFor(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>; ALineHeight,
+      APixelsPerInch: Integer): Integer; static;
+    /// <summary>Wie HeightFor; 0 auch, wenn issues.tags aus ist.</summary>
+    class function ShownHeight(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>; ALineHeight,
       APixelsPerInch: Integer): Integer; static;
     /// <summary>Lage der Chips von ACard in der Fläche ABounds der Karte, je Tag eine; leer, was nicht passt. Misst
     /// mit der Schrift von ACanvas.</summary>
@@ -49,6 +52,17 @@ type
     procedure ShowOn(AControl: TControl);
   end;
 
+  /// <summary>Filtern nach einem Tag über das Suchfeld des Boards.</summary>
+  TAtlasBoardTagFilter = class
+  public const
+    /// <summary>Kennung des Suchfelds in „Leiste anpassen“.</summary>
+    cSearchItem = 'search';
+  public
+    /// <summary>Suche ASearch auf das Tag AName setzen. Ein über ABars ausgeblendetes Suchfeld kommt zurück: Einen
+    /// unsichtbaren Filter könnte niemand lösen.</summary>
+    class procedure Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string); static;
+  end;
+
 implementation
 
 uses
@@ -56,6 +70,7 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards,
   Atlas.IDE.Tracker.Issues.Hosting.TagChips,
@@ -88,11 +103,6 @@ end;
 
 { TAtlasBoardTagRow }
 
-class function TAtlasBoardTagRow.Active: Boolean;
-begin
-  Result := TAtlasSettings.CurrentRef.IssuesTags;
-end;
-
 class function TAtlasBoardTagRow.HeightFor(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>;
   ALineHeight, APixelsPerInch: Integer): Integer;
 var
@@ -105,6 +115,16 @@ begin
     begin
       Exit(ChipHeight(ALineHeight, APixelsPerInch) + Scaled(cRowGap, APixelsPerInch));
     end;
+  end;
+end;
+
+class function TAtlasBoardTagRow.ShownHeight(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>;
+  ALineHeight, APixelsPerInch: Integer): Integer;
+begin
+  Result := 0;
+  if TAtlasSettings.CurrentRef.IssuesTags then
+  begin
+    Result := HeightFor(ASnapshot, AVisible, ALineHeight, APixelsPerInch);
   end;
 end;
 
@@ -206,6 +226,28 @@ begin
     AControl.Hint := Hint;
     Application.CancelHint;
   end;
+end;
+
+{ TAtlasBoardTagFilter }
+
+class procedure TAtlasBoardTagFilter.Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string);
+var
+  mHidden: TArray<string>;
+  mItem: string;
+begin
+  if ABars.IsHidden(cSearchItem) then
+  begin
+    mHidden := nil;
+    for mItem in ABars.Hidden do
+    begin
+      if mItem <> cSearchItem then
+      begin
+        mHidden := mHidden + [mItem];
+      end;
+    end;
+    ABars.SetHidden(mHidden);
+  end;
+  ASearch.Text := TAtlasBoardSearch.TagTerm(AName);
 end;
 
 end.

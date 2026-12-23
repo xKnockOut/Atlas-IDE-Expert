@@ -1,10 +1,11 @@
 ﻿/// <summary>Verbindet Commit-Nachricht (#2587), „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585) mit
-/// Server, Arbeitskopie und Editor.</summary>
+/// Server, Arbeitskopie und Editor und startet daneben den lokalen Verlauf (#4005).</summary>
 /// <remarks>
-/// Alle fragen den laufenden Server nebenläufig zu anderen Befehlen; die Antwort kommt nur bei offenem Scope des
-/// Moduls. Commits und Änderungslisten legt der Verteiler der Arbeitskopie (IAtlasVcsCommitSplit) im Hintergrund an,
-/// mit großzügigem Zeitlimit, weil Git dabei die Hooks des Projekts ausführen kann. „Änderungen prüfen“ setzt
-/// Shell.ChangesCheck zusammen. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Die ersten drei fragen den laufenden Server nebenläufig zu anderen Befehlen; die Antwort kommt nur bei offenem
+/// Scope des Moduls. Commits und Änderungslisten legt der Verteiler der Arbeitskopie (IAtlasVcsCommitSplit) im
+/// Hintergrund an, mit großzügigem Zeitlimit, weil Git dabei die Hooks des Projekts ausführen kann. „Änderungen
+/// prüfen“ setzt Shell.ChangesCheck zusammen, den Verlauf Shell.LocalHistory. Nur die Komposition ruft sie. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commits;
 
 interface
@@ -14,17 +15,17 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
-  /// <summary>Teil des Moduls rund um Commits: starten, anhalten, Einstellungen, Thema und gespeicherte Dateien.
-  /// </summary>
+  /// <summary>Teil des Moduls rund um Commits und den lokalen Verlauf: starten, anhalten, Einstellungen, Thema und
+  /// gespeicherte Dateien.</summary>
   TAtlasVcsShellCommits = class
   public
-    /// <summary>Startet alle mit dem Dienst AVcs; Antworten des Servers nur, solange AScope offen ist.</summary>
+    /// <summary>Startet alles mit dem Dienst AVcs; Antworten des Servers nur, solange AScope offen ist.</summary>
     class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService); static;
-    /// <summary>Hält alle an und gibt das Fenster frei.</summary>
+    /// <summary>Hält alles an und gibt die Fenster frei.</summary>
     class procedure Stop; static;
     /// <summary>Übernimmt geänderte Einstellungen.</summary>
     class procedure ApplySettings; static;
-    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
+    /// <summary>Wendet das IDE-Thema auf die Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Die IDE hat AFileName gespeichert.</summary>
     class procedure FileSaved(const AFileName: string); static;
@@ -47,6 +48,7 @@ uses
   Atlas.IDE.VersionControl.Shell.ChangesCheck,
   Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.LocalHistory,
   Atlas.IDE.VersionControl.Shell.ServerAsk;
 
 const
@@ -149,10 +151,12 @@ begin
   TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(AVcs, MessageAsk(AScope)));
   TAtlasIdeCommitSplit.Install(SplitServices(AScope, AVcs));
   TAtlasVcsShellChangesCheck.Start(AScope, AVcs);
+  TAtlasVcsShellLocalHistory.Start(AScope, AVcs);
 end;
 
 class procedure TAtlasVcsShellCommits.Stop;
 begin
+  TAtlasVcsShellLocalHistory.Stop;
   TAtlasVcsShellChangesCheck.Stop;
   TAtlasIdeCommitSplit.Uninstall;
   TAtlasIdeCommitMessage.Uninstall;
@@ -163,11 +167,13 @@ begin
   TAtlasIdeCommitMessage.ApplySettings;
   TAtlasIdeCommitSplit.ApplySettings;
   TAtlasIdeChangesCheck.ApplySettings;
+  TAtlasVcsShellLocalHistory.ApplySettings;
 end;
 
 class procedure TAtlasVcsShellCommits.ThemeChanged;
 begin
   TAtlasIdeCommitSplit.ThemeChanged;
+  TAtlasVcsShellLocalHistory.ThemeChanged;
 end;
 
 class procedure TAtlasVcsShellCommits.FileSaved(const AFileName: string);

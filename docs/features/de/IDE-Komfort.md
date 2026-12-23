@@ -20,6 +20,7 @@ Zurück zum [README](../../../README_DE.md)
 - mehrere Tracker-Verbindungen nebeneinander (`issues.connections`) mit Token-Zustand und „Prüfen“, das Token nur im Anmeldespeicher von Windows
 - persönliche Zuordnung von Delphi-Projekten, Projektgruppen oder Ordnern zu Verbindung und Tracker-Projekt (`issues.projects`, die `.atlas` gewinnt), mit „Kein Tracker für dieses Projekt – zuordnen …“ in „Meine Issues“
 - Arbeitskopien je Tracker-Projekt (`issues.projects[].paths`, Spalte „Arbeitskopien“): „Beginnen“ legt den Branch in der ersten an und öffnet danach das Projekt; „Prüfen“ zeigt Art und Branch je Ordner
+- Versionsfeld je YouTrack-Projekt (`issues.projects[].versionField`, Feld „Versionsfeld“): leer gilt das Feld „behoben in“ (z. B. „Fix versions“), sonst das einzige Versionsfeld; „Werte vom Tracker laden“ schlägt die Felder des Projekts vor. GitHub nimmt Meilensteine und braucht kein Feld
 - „Vorschlagen …“ findet Arbeitskopien dort, wo Atlas schon war: Arbeitskopie der Zeile, svn:externals bzw. Submodule, Projekte der Gruppe und bei GitHub die zuletzt geöffneten Projekte mit passendem origin, auch Worktrees (`issues.suggestPaths`)
 - Klappliste „Projekt: … ▾“ in „Meine Issues“: „Automatisch“ (nach dem Delphi-Projekt) oder ein festes Tracker-Projekt, unabhängig vom geöffneten Ordner (`issues.projectPicker`, gemerkt in `issues.welcomeProject`)
 - „Alle Tracker-Projekte“: eine Gruppe je Tracker-Projekt mit Trefferzahl, höchstens `issues.allProjects.perGroup` Zeilen, eine Abfrage für alle, Hinweis nur bei der Gruppe ohne Zugang (`issues.allProjects`)
@@ -215,6 +216,13 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - bei YouTrack folgt der Burndown dem Bericht des Sprints und sinkt auch, wenn Issues entfernt oder Schätzungen verkleinert werden (`issues.sprint.report`); Atlas liest den Bericht nur und rechnet ohne ihn selbst
   - Vergleich mit dem Vorsprint und Velocity der letzten drei Sprints
   - Klick auf die Zahlen filtert „Meine Issues“
+- Bereich *Versionen* (GitHub: *Meilensteine*) auf der Startseite (`welcomePage.versions`) und im Fenster *Atlas-Board*:
+  - je unveröffentlichter Version Name, Release-Datum, Balken erledigt/offen/blockiert und Zahlen, die früheste zuerst
+  - Klick oder Enter zeigt die offenen Issues der Version in „Meine Issues“; zeigt der Bereich das Projekt gerade nicht oder ist er ausgeschaltet, öffnet sich die Version im Browser. Das Kontextmenü öffnet die Version im Browser
+  - *v2.2.0 als veröffentlicht markieren …* bzw. *Meilenstein v2.2.0 schließen …* fragt vorher nach; sind noch Issues offen, bietet Atlas danach an, sie zu verschieben
+  - *3 offene Issues verschieben …* zeigt die Issues zum An- und Abwählen und die Zielversion; geschrieben wird erst nach der Bestätigung, andere Versionen eines Issues bleiben
+  - abgelehnte Issues nennt die Meldung mit Grund, ein laufendes Verschieben lässt sich abbrechen
+  - fehlt das Recht dazu, ist der Befehl gesperrt und nennt den Grund im Tooltip
 
 <a id="window-atlasflowmap"></a>
 ### Ablauf-Karte
@@ -427,6 +435,60 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 - Wiederherstellen schließt andere unveränderte Dateien. Geänderte und noch nie gespeicherte Dateien sowie Projektdateien bleiben offen. Dateien, die schon offen sind, behalten den Platz ihres Reiters. Was es im neuen Branch nicht gibt oder sich nicht öffnen lässt, überspringt Atlas und nennt die Zahl. Den Quelltext eines Projekts öffnet es nur, wenn das Projekt in der Projektgruppe ist.
 - *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
 - Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine. Ist dieselbe Projektgruppe in zwei IDEs offen, gilt die zuletzt gespeicherte.
+
+### Lokaler Verlauf (#4005, `vcs.localHistory`)
+
+Atlas hält den Quelltext auf diesem Rechner mit der Zeit fest, unabhängig von Git und SVN: jeden gespeicherten Stand und dazu Marken an den Stellen, zu denen man später zurück möchte.
+
+**Was festgehalten wird**
+
+- Der Verlauf gilt für einen Ordner: die Wurzel der Arbeitskopie des aktiven Projekts, ohne Versionsverwaltung den Ordner der Projektgruppe bzw. des Projekts. Beim Wechsel des aktiven Projekts folgt er dessen Ordner.
+- Jedes Speichern einer im Editor offenen Textdatei in diesem Ordner, zu einer Unit auch ihr Formular (`.dfm`, `.fmx`). Mehrere Dateien auf einmal („Alle speichern“) ergeben einen Stand. Ändert ein anderes Programm eine offene Datei, zählt das ebenso.
+- Einen *Ausgangsstand*, sobald Sie eine Datei zum ersten Mal ändern, die der Verlauf noch nicht kennt: So lässt sich auch der Stand vor der ersten Änderung zurückholen.
+- Nicht dabei: `.git`, `.svn`, `__history`, `__recovery`, die Ausgabe- und DCU-Ordner der geöffneten Projekte, eigene Masken, Binärdateien und Dateien über 8 MB.
+
+**Marken**
+
+| Marke | Wann |
+|---|---|
+| Build ok, Build mit Fehlern | Nach einem Build, den Sie auslösen; die Projekte einer Projektgruppe ergeben eine Marke mit Plattform und Konfiguration. Hintergrund-Prüfungen zählen nicht. |
+| Tests grün, Tests rot | Nach einem Testlauf, mit Anzahl. Ein Lauf ohne Tests zählt nicht. |
+| Vor Atlas-Umbau | Vor Umbenennen, Refactorings und anderen Änderungen durch Atlas an mehreren Dateien oder Stellen, mit dem Namen des Umbaus. Einfügehilfen beim Tippen setzen keine. |
+| Vor einem Befehl | Vor `git pull`, `checkout`, `merge`, `stash` und `svn update`, `switch`, `merge`, wenn Atlas sie ausführt. |
+| Eigene Marke | Mit *Marke setzen …* im Fenster (Strg+M), in der Befehlspalette oder unter *Atlas › Versionsverwaltung*, mit einem Namen. |
+| Vor Rücknahme | Bevor das Fenster Dateien auf einen Stand zurückbringt. |
+
+- Zu einer Marke gehören auch ungespeicherte Änderungen im Editor, die Projektdateien und Dateien, die ein anderes Programm geändert oder gelöscht hat.
+- Das Festhalten läuft im Hintergrund. Vor einem Befehl von Git oder SVN wartet Atlas kurz auf die Marke; gelingt sie nicht, läuft der Befehl trotzdem. Ein voller oder schreibgeschützter Datenträger stört Speichern, Build und Umbau nicht, der Fehler steht im Protokoll.
+- Befehle, die Sie im Terminal, über die Versionsverwaltung der IDE oder in einem anderen Programm ausführen, setzen keine Marke.
+
+**Einstellungen** (Seite *Versionsverwaltung*, Gruppe „Lokaler Verlauf“)
+
+| Einstellung | Bedeutung |
+|---|---|
+| `vcs.localHistory` | Aufzeichnen (Vorgabe an). Abschalten hält alles an, der bisherige Verlauf bleibt liegen. |
+| `vcs.localHistory.days` | Tage, die einfache Stände bleiben (Vorgabe 7). Marken bleiben viermal so lange, der jüngste Inhalt jeder Datei immer. Der Stand vor einer Änderung bleibt ab der Änderung so viele Tage, auch wenn er selbst älter ist. |
+| `vcs.localHistory.maxMB` | Höchstgröße je Ordner in MB (Vorgabe 500). Darüber fallen zuerst die ältesten einfachen Stände weg, dann die ältesten Marken. |
+| `vcs.localHistory.exclude` | Masken zum Auslassen, durch Semikolon getrennt, z. B. `*.rc;Generated` (Vorgabe leer). Was eine neue Maske trifft, verschwindet beim nächsten Aufräumen auch aus dem bisherigen Verlauf. |
+
+Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem eigenen, und verlässt den Rechner nicht. Aufgeräumt wird im Hintergrund beim Start und höchstens stündlich.
+
+<a id="window-atlaslocalhistory"></a>
+#### Fenster „Atlas-Lokaler Verlauf“
+
+„Lokalen Verlauf anzeigen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Lokaler Verlauf* öffnet das andockbare Fenster „Atlas-Lokaler Verlauf“. Es zeigt die gespeicherten Stände und die Marken des Ordners und bringt Dateien auf einen davon zurück.
+
+- Oben die Stände, der jüngste zuerst, mit Zeit, Ereignis und Zahl der Dateien; Marken beginnen mit ◆. Die Auswahl grenzt auf Marken, Build, Tests, Umbauten oder eigene Marken ein, das Suchfeld auf Dateien und Marken. Darunter stehen Zahl der Stände und Marken, Tage, belegter Platz und Ordner.
+- Unten die Dateien, die sich mit dem gewählten Stand geändert haben, und gedämpft die, die sich erst danach geändert haben. „+4 −1“ zählt die Zeilen, die seit dem Stand dazugekommen und weggefallen sind; sonst steht dort „unverändert“, „gelöscht“ oder „neu“. Ungespeicherte Änderungen im Editor zählen mit.
+- „Vergleichen“ (Enter, Doppelklick) zeigt die gewählte Datei: Stand gegen jetzt.
+- „Zurücknehmen ▾“ bringt *diese Datei* oder *alle Dateien* des Verlaufs auf den Stand. Strg+Z tut dasselbe: in der Dateiliste für die gewählte Datei, in der Liste der Stände für alle. Atlas zeigt vorher eine Vorschau und setzt die Marke „vor Rücknahme“; hat sich eine Datei bis dahin geändert, nimmt es nichts zurück.
+- Gelöschte Dateien legt die Rücknahme wieder an, trägt sie aber in kein Projekt ein: Den Eintrag bringt die Projektdatei des Stands zurück, wenn Sie alle Dateien zurücknehmen. Was es zum Stand noch nicht gab, löscht sie nicht.
+- Dateien, deren damaligen Inhalt der Verlauf nicht kennt, die Ihre Masken inzwischen auslassen oder die jetzt über 8 MB groß sind, lässt sie, wie sie sind. Alles Ausgelassene nennt das Fenster.
+- Kodierung und Zeilenenden bleiben. Enthält eine nicht geöffnete Datei jetzt nur ASCII ohne BOM, kommt mit den Umlauten auch die Kodierung des Stands zurück.
+- Ein Formular, das im Designer offen ist, müssen Sie vorher schließen oder als Text anzeigen. Gehört ein Formular zur Rücknahme, schreibt Atlas nicht geöffnete Dateien direkt, statt sie im Editor zu öffnen.
+- Ist eine Datei schreibgeschützt, ändert Atlas nichts und nennt sie. Bricht die Rücknahme mittendrin ab, steht im Fenster, wie viele Dateien schon zurückgenommen sind und wie Sie das rückgängig machen.
+- Eine Rücknahme ist eine Änderung wie jede von Atlas: „Letzte Atlas-Änderung zurücknehmen“ macht sie rückgängig, bei einer einzelnen offenen Datei Strg+Z im Editor.
+- „Marke setzen …“ (Strg+M) setzt eine eigene Marke. F5 liest neu; neue Stände zeigt das Fenster von selbst. Esc leert die Suche.
 
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 

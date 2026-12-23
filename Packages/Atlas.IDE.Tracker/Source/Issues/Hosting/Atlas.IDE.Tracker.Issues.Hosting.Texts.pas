@@ -1,9 +1,9 @@
 ﻿/// <summary>Oberflächentexte der Fenster und Dialoge des Trackers auf Deutsch und Englisch.</summary>
 /// <remarks>
 /// Oberflächentexte der Fenster und Dialoge des Trackers (Issue, Entwicklung, Board, Ablauf-Karte, Beginnen und
-/// Beenden, Zeiten, Anhänge, Neues Issue, Meine Issues, Sprint, Testergebnisse, GitHub) auf Deutsch und Englisch
-/// (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was die Logik selbst
-/// meldet, steht in Atlas.IDE.Tracker.Issues.Texts.</remarks>
+/// Beenden, Zeiten, Anhänge, Neues Issue, Meine Issues, Sprint, Versionen, Testergebnisse, GitHub) auf Deutsch und
+/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was die Logik
+/// selbst meldet, steht in Atlas.IDE.Tracker.Issues.Texts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 interface
@@ -227,6 +227,24 @@ type
     class function Text(AId: TAtlasSprintTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSprintTextId; const AArgs: array of const): string; static;
+  end;
+
+  /// <summary>Texte von Kachel, Board-Abschnitt und Dialog der Versionen; DayShort und DayLong sind
+  /// Datumsformate.</summary>
+  TAtlasVersionTextId = (Title, TitleMilestones, TitleBoth, OpenCount, OpenCountOne, BlockedCount, BlockedAtLeast,
+    BlockedShort, NoDate, DayShort, DayLong, MoreVersions, MoreVersionsOne, MoreMilestones, MoreMilestonesOne, Cancel,
+    NoProject, NoTracker, NoField, NoVersions, NoMilestones, Loading, Stale, HintDue, HintCounts, HintCountsAtLeast,
+    HintCountsPlain, HintCountsUnknown, HintBlockedUnknown, HintPulls, HintClick, HintFold, MoveTitle, MoveIntro,
+    MoveIntroOne, MoveIntroMore, MoveIntroCapped, MoveTo, MoveAll, MoveNone, MoveSelected, MoveCommand, MoveKeeps,
+    MoveAccept, MoveAcceptOne);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasVersionTextId.</summary>
+  TAtlasVersionStrings = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasVersionTextId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasVersionTextId; const AArgs: array of const): string; static;
   end;
 
   TAtlasTestResultsTextId = (WelcomeProjectsMissing, WelcomeTestsQueryNow, WelcomeTestsOpenProject,
@@ -1601,6 +1619,113 @@ end;
 class function TAtlasSprintStrings.Fmt(AId: TAtlasSprintTextId; const AArgs: array of const): string;
 begin
   Result := Format(cSprintTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cVersionTexts: array[TAtlasLanguage, TAtlasVersionTextId] of string = (
+    ('Versionen',
+     'Meilensteine',
+     'Versionen und Meilensteine',
+     '%d offen',
+     '1 offen',
+     '%d blockiert',
+     'mindestens %d blockiert',
+     '%d bl.',
+     'ohne Datum',
+     'dd.mm.',
+     'dd.mm.yyyy',
+     '+ %d weitere Versionen',
+     '+ 1 weitere Version',
+     '+ %d weitere Meilensteine',
+     '+ 1 weiterer Meilenstein',
+     'Abbrechen',
+     'Kein einzelnes Projekt gewählt.',
+     'Kein Tracker für dieses Projekt – zuordnen …',
+     'Dieses Projekt hat kein Versionsfeld – wählen …',
+     'Keine unveröffentlichten Versionen.',
+     'Keine offenen Meilensteine.',
+     'Wird geladen …',
+     'Stand vom %s · %s',
+     'fällig am %s',
+     '%d erledigt · %d offen, davon %d blockiert',
+     '%d erledigt · %d offen, davon mindestens %d blockiert',
+     '%d erledigt · %d offen',
+     'Offene und erledigte Issues waren nicht zählbar.',
+     'Blockierte Issues waren nicht zählbar.',
+     'GitHub zählt Pull Requests mit.',
+     'Klick: offene Issues zeigen',
+     'Klick: Abschnitt auf- oder zuklappen',
+     'Offene Issues von %s verschieben',
+     '%d Issues von %s sind noch offen. Wählen Sie, welche verschoben werden.',
+     '1 Issue von %s ist noch offen.',
+     'Gelistet sind die ersten %d von %d; für den Rest den Befehl erneut ausführen.',
+     'Mehr als %d Issues von %s sind noch offen, gelistet sind nur die ersten. Wählen Sie, welche verschoben ' +
+       'werden, und führen Sie für den Rest den Befehl erneut aus.',
+     'Verschieben nach:',
+     'Alle',
+     'Keine',
+     '%d von %d gewählt',
+     'Befehl: %s',
+     'Andere Versionen eines Issues bleiben.',
+     '%d Issues verschieben',
+     '1 Issue verschieben'),
+    ('Versions',
+     'Milestones',
+     'Versions and milestones',
+     '%d open',
+     '1 open',
+     '%d blocked',
+     'at least %d blocked',
+     '%d bl.',
+     'no date',
+     'mmm d',
+     'mmm d, yyyy',
+     '+ %d more versions',
+     '+ 1 more version',
+     '+ %d more milestones',
+     '+ 1 more milestone',
+     'Cancel',
+     'No single project selected.',
+     'No tracker for this project – assign …',
+     'This project has no version field – choose …',
+     'No unreleased versions.',
+     'No open milestones.',
+     'Loading …',
+     'As of %s · %s',
+     'due %s',
+     '%d done · %d open, %d of them blocked',
+     '%d done · %d open, at least %d of them blocked',
+     '%d done · %d open',
+     'Open and finished issues could not be counted.',
+     'Blocked issues could not be counted.',
+     'GitHub counts pull requests too.',
+     'Click: show the open issues',
+     'Click: expand or collapse the section',
+     'Move open issues of %s',
+     '%d issues of %s are still open. Choose the ones to move.',
+     '1 issue of %s is still open.',
+     'The first %d of %d are listed; run the command again for the rest.',
+     'More than %d issues of %s are still open, only the first are listed. Choose the ones to move and run the ' +
+       'command again for the rest.',
+     'Move to:',
+     'All',
+     'None',
+     '%d of %d selected',
+     'Command: %s',
+     'Other versions of an issue stay as they are.',
+     'Move %d issues',
+     'Move 1 issue'));
+
+{ TAtlasVersionStrings }
+
+class function TAtlasVersionStrings.Text(AId: TAtlasVersionTextId): string;
+begin
+  Result := cVersionTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasVersionStrings.Fmt(AId: TAtlasVersionTextId; const AArgs: array of const): string;
+begin
+  Result := Format(cVersionTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 const

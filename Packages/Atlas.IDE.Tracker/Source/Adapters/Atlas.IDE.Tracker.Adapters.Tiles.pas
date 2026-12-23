@@ -1,14 +1,14 @@
-﻿/// <summary>Kacheln des Trackers auf der Willkommensseite („Meine Issues“, „Sprint“, „Testergebnisse“) über ihre
-/// Teile.</summary>
+﻿/// <summary>Kacheln des Trackers auf der Willkommensseite („Meine Issues“, „Sprint“, „Versionen“,
+/// „Testergebnisse“) über ihre Teile.</summary>
 /// <remarks>
 /// Kacheln des Trackers auf der Willkommensseite (#1455), Rolle Adapters für
 /// den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles: „Meine Issues“ (#765),
-/// „Sprint“ (#1277) und „Testergebnisse“ (#763). Die Shell stellt sie über den
-/// Scope des Moduls bereit und reicht je Kachel Angaben, Schalter und das
-/// Anlegen der Ansicht (Atlas.IDE.Tracker.Issues.Hosting.TileView) herein; die
-/// Willkommensseite zeigt sie mit Titelzeile, Griff und Spalte. Kennungen wie
-/// früher als Bereiche (atlas.issues, atlas.sprint, atlas.tests), damit
-/// gespeicherte Layouts gelten. Hauptthread.</remarks>
+/// „Sprint“ (#1277), „Versionen“ und „Testergebnisse“ (#763). Die Shell stellt
+/// sie über den Scope des Moduls bereit und reicht je Kachel Angaben, Schalter
+/// und das Anlegen der Ansicht (Atlas.IDE.Tracker.Issues.Hosting.TileView)
+/// herein; die Willkommensseite zeigt sie mit Titelzeile, Griff und Spalte. An
+/// den Kennungen (atlas.issues, atlas.sprint, atlas.versions, atlas.tests)
+/// hängen Platz und Sichtbarkeit in gespeicherten Layouts. Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Adapters.Tiles;
 
 interface

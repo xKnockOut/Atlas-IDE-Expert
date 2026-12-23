@@ -4,6 +4,7 @@
 /// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter):
 ///   [Board ▾] [Sprint ▾] [Nur meine|Alle] [Suchen …] [Aktualisieren]
 ///   (Stand vom … bzw. Fehler, Verschieben …)
+///   ▾ Versionen (TAtlasTrackerVersionsPanel, nur mit Versionen im Tracker)
 ///   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
 ///   ┃ATL-123   ⛔ 3/5 MB
 ///   ┃Titel in zwei
@@ -54,7 +55,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardTags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
+  Atlas.IDE.Tracker.Issues.Hosting.VersionsPanel,
   Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.Vcl.Controls.BarCustomizer;
 
 type
@@ -168,9 +171,12 @@ type
     Search: TEdit;
     Refresh: TButton;
     Status: TLabel;
+    Versions: TAtlasTrackerVersionsPanel;
     Scroll: TScrollBox;
     View: TAtlasBoardView;
     Empty: TLabel;
+    /// <summary>Gezeigter Text der Statuszeile.</summary>
+    function StatusText: string;
   end;
 
   /// <summary>Auswahl von Board und Sprint in der Kopfleiste: Namen aus dem Stand, je Eintrag die ID. Eine Auswahl
@@ -203,6 +209,8 @@ type
   TAtlasBoardStatus = class
   private
     FLabel: TLabel;
+    /// <summary>Was unter der Statuszeile steht.</summary>
+    FBelow: TControl;
     /// <summary>Text der Steuerung.</summary>
     FText: string;
     /// <summary>Gezeigter Grund einer Sperre; '' = FText ist zu sehen.</summary>
@@ -210,8 +218,8 @@ type
     /// <summary>AText im Label; '' blendet es aus.</summary>
     procedure Display(const AText: string);
   public
-    /// <summary>Statuszeile im Label ALabel; es gehört dem Frame.</summary>
-    constructor Create(ALabel: TLabel);
+    /// <summary>Statuszeile im Label ALabel, direkt über ABelow; beide gehören dem Frame.</summary>
+    constructor Create(ALabel: TLabel; ABelow: TControl);
     /// <summary>Text der Steuerung; '' = keine Zeile.</summary>
     procedure Show(const AText: string);
     /// <summary>Grund AReason einer Sperre zeigen; False ohne ('' = frei).</summary>
@@ -243,11 +251,12 @@ type
     property Menu: TPopupMenu read FMenu;
   end;
 
-  /// <summary>Gezeigter Stand des Boards und Filter „Nur meine“.</summary>
+  /// <summary>Gezeigter Stand des Boards, Filter „Nur meine“ und Ereignisse des Frames.</summary>
   TAtlasBoardFrameState = record
     Snapshot: TAtlasBoardSnapshot;
     HasSnapshot: Boolean;
     OnlyMine: Boolean;
+    Events: TAtlasBoardFrameEvents;
   end;
 
   TAtlasBoardFrame = class(TFrame, IAtlasBoardView)
@@ -258,15 +267,12 @@ type
     /// <summary>Statuszeile über den Karten.</summary>
     FStatus: TAtlasBoardStatus;
     FBoard: TAtlasBoardFrameState;
-    FEvents: TAtlasBoardFrameEvents;
     /// <summary>Kopfleiste: Board, Sprint, „Nur meine“/„Alle“, Suche, Aktualisieren.</summary>
     procedure AddHead;
     /// <summary>Statuszeile, Fläche mit Zeichenfläche und Hinweis.</summary>
     procedure AddBody;
     /// <summary>Ereignisse der Zeichenfläche an die des Frames weiterreichen.</summary>
     function ViewEvents: TAtlasBoardViewEvents;
-    /// <summary>Ansicht mit den sichtbaren Karten nachführen.</summary>
-    procedure UpdateView;
     /// <summary>Board, Sprint oder Suche geändert.</summary>
     procedure ChoiceChange(Sender: TObject);
     /// <summary>„Nur meine“, „Alle“ oder „Aktualisieren“.</summary>
@@ -275,6 +281,9 @@ type
     procedure ScrollResize(Sender: TObject);
     /// <summary>Fenster aus- oder eingeblendet; Verstecken gilt wie Schließen.</summary>
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
+  protected
+    procedure CreateWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -302,10 +311,10 @@ type
     procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
     /// <inheritdoc/>
     procedure SetOnlyMine(AValue: Boolean);
+    /// <inheritdoc/>
+    procedure ShowVersions(const ASource: IAtlasTrackerVersionsSource);
     /// <summary>Karten nach Filter und Suche.</summary>
     function VisibleCards: TArray<Integer>;
-    /// <summary>Gezeigter Text der Statuszeile.</summary>
-    function StatusText: string;
     /// <inheritdoc/>
     function Card(AIndex: Integer): TAtlasBoardCard;
     /// <inheritdoc/>
@@ -321,12 +330,12 @@ type
     function GetSnapshot: TAtlasBoardSnapshot;
     /// <inheritdoc/>
     function GetHasSnapshot: Boolean;
+    /// <summary>Ereignisse des Frames.</summary>
+    property Events: TAtlasBoardFrameEvents read FBoard.Events;
     /// <summary>Nur eigene Karten?</summary>
     property OnlyMine: Boolean read FBoard.OnlyMine;
     /// <summary>Steuerelemente des Frames.</summary>
     property Parts: TAtlasBoardFrameParts read FParts;
-    /// <summary>Ereignisse des Frames.</summary>
-    property Events: TAtlasBoardFrameEvents read FEvents write FEvents;
   end;
 
 implementation
@@ -340,7 +349,6 @@ uses
   Vcl.Clipbrd,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.Vcl.Theme.Scaling,
@@ -367,8 +375,6 @@ const
   cEmptyWidth = 300;
   cEmptyMinWidth = 100;
   cEmptyHeight = 60;
-  /// <summary>Kennung des Suchfelds in „Leiste anpassen“.</summary>
-  cSearchItem = 'search';
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -642,11 +648,7 @@ var
   mLine, mTagRow: Integer;
 begin
   mLine := LineHeight;
-  mTagRow := 0;
-  if TAtlasBoardTagRow.Active then
-  begin
-    mTagRow := TAtlasBoardTagRow.HeightFor(FSnapshot, FVisible, mLine, CurrentPPI);
-  end;
+  mTagRow := TAtlasBoardTagRow.ShownHeight(FSnapshot, FVisible, mLine, CurrentPPI);
   // Beide Höhen sind schon in Bildschirmpixeln; Breiten und Abstände skalieren mit der Schrift.
   Result := TAtlasBoardMetrics.Create(mLine, mTagRow).Scaled(CurrentPPI, cDesignPpi);
 end;
@@ -789,6 +791,13 @@ begin
   FVisible := AVisible;
 end;
 
+{ TAtlasBoardFrameParts }
+
+function TAtlasBoardFrameParts.StatusText: string;
+begin
+  Result := TAtlasControls.ShownCaption(Status);
+end;
+
 { TAtlasBoardChoices }
 
 /// <summary>Namen ANames in ABox; gewählt ist der Eintrag, dessen ID in AIds ASelected ist.</summary>
@@ -905,15 +914,21 @@ end;
 
 { TAtlasBoardStatus }
 
-constructor TAtlasBoardStatus.Create(ALabel: TLabel);
+constructor TAtlasBoardStatus.Create(ALabel: TLabel; ABelow: TControl);
 begin
   inherited Create;
   FLabel := ALabel;
+  FBelow := ABelow;
 end;
 
 procedure TAtlasBoardStatus.Display(const AText: string);
 begin
   FLabel.Caption := AText;
+  if (AText <> '') and not FLabel.Visible then
+  begin
+    // Knapp über FBelow, sonst käme die Statuszeile darunter zu stehen.
+    FLabel.Top := FBelow.Top - 1;
+  end;
   FLabel.Visible := AText <> '';
 end;
 
@@ -1043,7 +1058,7 @@ procedure TAtlasBoardCardMenu.ItemClick(Sender: TObject);
 var
   mEvents: TAtlasBoardFrameEvents;
 begin
-  mEvents := FFrame.Events;
+  mEvents := FFrame.FBoard.Events;
   case TBoardMenu(TMenuItem(Sender).Tag) of
     TBoardMenu.Start:
       FireCard(mEvents.Start, FCard);
@@ -1142,28 +1157,6 @@ begin
   FParts.Refresh.OnClick := ButtonClick;
 end;
 
-/// <summary>Suche ASearch auf das Tag AName setzen. Ein über ABars ausgeblendetes Suchfeld kommt zurück: Einen
-/// unsichtbaren Filter könnte niemand lösen.</summary>
-procedure FilterByTag(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string);
-var
-  mHidden: TArray<string>;
-  mItem: string;
-begin
-  if ABars.IsHidden(cSearchItem) then
-  begin
-    mHidden := nil;
-    for mItem in ABars.Hidden do
-    begin
-      if mItem <> cSearchItem then
-      begin
-        mHidden := mHidden + [mItem];
-      end;
-    end;
-    ABars.SetHidden(mHidden);
-  end;
-  ASearch.Text := TAtlasBoardSearch.TagTerm(AName);
-end;
-
 function TAtlasBoardFrame.ViewEvents: TAtlasBoardViewEvents;
 var
   mFrame: TAtlasBoardFrame;
@@ -1178,14 +1171,14 @@ begin
   Result.Open :=
     procedure(ACard: Integer)
     begin
-      FireCard(mFrame.FEvents.Open, ACard);
+      FireCard(mFrame.FBoard.Events.Open, ACard);
     end;
   Result.Start :=
     procedure(ACard: Integer)
     begin
       if not mFrame.FStatus.Refuse(mFrame.FParts.View.LockOf(ACard).Start) then
       begin
-        FireCard(mFrame.FEvents.Start, ACard);
+        FireCard(mFrame.FBoard.Events.Start, ACard);
       end;
     end;
   Result.Refused :=
@@ -1196,9 +1189,9 @@ begin
   Result.Move :=
     procedure(ACard, AColumn: Integer)
     begin
-      if Assigned(mFrame.FEvents.Move) then
+      if Assigned(mFrame.FBoard.Events.Move) then
       begin
-        mFrame.FEvents.Move(ACard, AColumn);
+        mFrame.FBoard.Events.Move(ACard, AColumn);
       end;
     end;
   Result.Context :=
@@ -1209,7 +1202,7 @@ begin
   Result.Tag :=
     procedure(AName: string)
     begin
-      FilterByTag(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
+      TAtlasBoardTagFilter.Apply(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
     end;
 end;
 
@@ -1224,6 +1217,11 @@ begin
   TAtlasControlScaling.SetMargins(FParts.Status, cStatusMargin, 2, cStatusMargin, 2);
   FParts.Status.Visible := False;
   FParts.Status.Top := FParts.Head.Top + FParts.Head.Height + 1;
+  FParts.Versions := TAtlasTrackerVersionsPanel.Create(Self);
+  FParts.Versions.Visible := False;
+  FParts.Versions.Top := FParts.Status.Top + FParts.Status.Height + 1;
+  FParts.Versions.Align := alTop;
+  FParts.Versions.Parent := Self;
   FParts.Scroll := TScrollBox.Create(Self);
   FParts.Scroll.Parent := Self;
   FParts.Scroll.Align := alClient;
@@ -1242,7 +1240,7 @@ begin
   FParts.Empty.Visible := False;
 end;
 
-/// <summary>Leiste anpassen (#3546): Kopfleiste; „Nur meine“ ausgeblendet zeigt alle Karten.</summary>
+/// <summary>Leiste anpassen (#3546): Kopfleiste und Versionen; „Nur meine“ ausgeblendet zeigt alle Karten.</summary>
 procedure CustomizeBoardBar(AFrame: TFrame; const AParts: TAtlasBoardFrameParts; AChoices: TAtlasBoardChoices;
   const AButtonClick: TNotifyEvent);
 var
@@ -1274,14 +1272,16 @@ begin
       mAll.Down := True;
       mClick(mAll);
     end);
-  mBars.Add(cSearchItem, TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField), [AParts.Search.Parent]);
-  mBars.SetOnHide(cSearchItem,
+  mBars.Add(TAtlasBoardTagFilter.cSearchItem, TAtlasBarCustomizer.Text(TAtlasBarTextId.SearchField),
+    [AParts.Search.Parent]);
+  mBars.SetOnHide(TAtlasBoardTagFilter.cSearchItem,
     procedure
     begin
       mSearch.Text := '';
     end);
   mBars.EndGroup;
   mBars.AddControl('refresh', AParts.Refresh);
+  AParts.Versions.JoinBars(mBars);
   mBars.AddBars([AParts.Head]);
   mBars.AttachMenu(AParts.Scroll);
   mBars.AttachMenu(AParts.Empty);
@@ -1295,7 +1295,7 @@ begin
   FBoard.OnlyMine := True;
   AddHead;
   AddBody;
-  FStatus := TAtlasBoardStatus.Create(FParts.Status);
+  FStatus := TAtlasBoardStatus.Create(FParts.Status, FParts.Versions);
   FChoices := TAtlasBoardChoices.Create(FParts.Boards, FParts.Sprints);
   FCardMenu := TAtlasBoardCardMenu.Create(Self);
   CustomizeBoardBar(Self, FParts, FChoices, ButtonClick);
@@ -1303,11 +1303,11 @@ end;
 
 destructor TAtlasBoardFrame.Destroy;
 begin
-  if Assigned(FEvents.Hidden) then
+  if Assigned(FBoard.Events.Hidden) then
   begin
-    FEvents.Hidden();
+    FBoard.Events.Hidden();
   end;
-  FEvents := Default(TAtlasBoardFrameEvents);
+  FBoard.Events := Default(TAtlasBoardFrameEvents);
   FreeAndNil(FCardMenu);
   FreeAndNil(FChoices);
   FreeAndNil(FStatus);
@@ -1318,29 +1318,53 @@ procedure TAtlasBoardFrame.ButtonClick(Sender: TObject);
 begin
   if Sender = FParts.Refresh then
   begin
-    if Assigned(FEvents.Refresh) then
+    if Assigned(FBoard.Events.Refresh) then
     begin
-      FEvents.Refresh();
+      FBoard.Events.Refresh();
     end;
   end
   else if FParts.Mine.Down <> FBoard.OnlyMine then
   begin
     SetOnlyMine(FParts.Mine.Down);
-    if Assigned(FEvents.OnlyMine) then
+    if Assigned(FBoard.Events.OnlyMine) then
     begin
-      FEvents.OnlyMine(FBoard.OnlyMine);
+      FBoard.Events.OnlyMine(FBoard.OnlyMine);
     end;
+  end;
+end;
+
+procedure TAtlasBoardFrame.CreateWnd;
+begin
+  inherited CreateWnd;
+  // Hier und nicht erst beim Erscheinen: Danach legte die VCL dem Abschnitt kein Fenster mehr an.
+  FParts.Versions.Arrange;
+end;
+
+procedure TAtlasBoardFrame.Resize;
+begin
+  inherited Resize;
+  // Erst nach dem Ausrichten: Dann steht die neue Breite fest, und die VCL übernimmt die Höhe.
+  if FParts.Versions <> nil then
+  begin
+    FParts.Versions.FitTo(Height);
   end;
 end;
 
 procedure TAtlasBoardFrame.CMShowingChanged(var AMessage: TMessage);
 begin
   inherited;
+  FParts.Versions.ParentShowing;
   // Das X versteckt die Form samt Frame: wie Schließen.
-  if not Showing and Assigned(FEvents.Hidden) then
+  if not Showing and Assigned(FBoard.Events.Hidden) then
   begin
-    FEvents.Hidden();
+    FBoard.Events.Hidden();
   end;
+end;
+
+procedure TAtlasBoardFrame.ShowVersions(const ASource: IAtlasTrackerVersionsSource);
+begin
+  FParts.Versions.Source := ASource;
+  FParts.Versions.Arrange;
 end;
 
 procedure TAtlasBoardFrame.SetRules(const ARules: IAtlasBoardRules);
@@ -1350,7 +1374,7 @@ end;
 
 procedure TAtlasBoardFrame.SetEvents(const AEvents: TAtlasBoardFrameEvents);
 begin
-  FEvents := AEvents;
+  FBoard.Events := AEvents;
 end;
 
 procedure TAtlasBoardFrame.UseIdeColors(AEnabled: Boolean);
@@ -1388,6 +1412,7 @@ begin
   FParts.Scroll.ParentBackground := False;
   FParts.Empty.Font.Color := ToColor(AColors.Muted);
   FParts.Status.Font.Color := ToColor(AColors.Muted);
+  FParts.Versions.SetColors(AColors);
   FParts.View.Invalidate;
 end;
 
@@ -1418,34 +1443,6 @@ begin
   end;
 end;
 
-procedure TAtlasBoardFrame.UpdateView;
-var
-  mVisible: TArray<Integer>;
-begin
-  mVisible := VisibleCards;
-  FParts.View.SetData(FBoard.Snapshot, mVisible);
-  FParts.View.Visible := FBoard.HasSnapshot;
-  FParts.View.Relayout(ScrollWidth(FParts.Scroll));
-  if FBoard.HasSnapshot and (Length(mVisible) = 0) then
-  begin
-    if FBoard.OnlyMine and (Length(FBoard.Snapshot.Cards) > 0) then
-    begin
-      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmptyMine);
-    end
-    else
-    begin
-      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmpty);
-    end;
-    FParts.Empty.Visible := True;
-    FParts.Empty.Top := FParts.View.Top + FParts.View.Height + ScaleValue(cEmptyGap);
-  end
-  else if FBoard.HasSnapshot then
-  begin
-    FParts.Empty.Visible := False;
-  end;
-  FParts.Empty.Width := Max(ScrollWidth(FParts.Scroll), ScaleValue(cEmptyMinWidth));
-end;
-
 procedure TAtlasBoardFrame.ScrollResize(Sender: TObject);
 begin
   if FBoard.HasSnapshot then
@@ -1467,15 +1464,39 @@ begin
     FChoices.Fill(FBoard.Snapshot);
   end;
   SetStatus(AStatus);
-  UpdateView;
+  Rearrange;
 end;
 
 procedure TAtlasBoardFrame.Rearrange;
+var
+  mVisible: TArray<Integer>;
 begin
-  if FBoard.HasSnapshot then
+  if not FBoard.HasSnapshot then
   begin
-    UpdateView;
+    Exit;
   end;
+  mVisible := VisibleCards;
+  FParts.View.SetData(FBoard.Snapshot, mVisible);
+  FParts.View.Visible := True;
+  FParts.View.Relayout(ScrollWidth(FParts.Scroll));
+  if Length(mVisible) = 0 then
+  begin
+    if FBoard.OnlyMine and (Length(FBoard.Snapshot.Cards) > 0) then
+    begin
+      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmptyMine);
+    end
+    else
+    begin
+      FParts.Empty.Caption := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardEmpty);
+    end;
+    FParts.Empty.Visible := True;
+    FParts.Empty.Top := FParts.View.Top + FParts.View.Height + ScaleValue(cEmptyGap);
+  end
+  else
+  begin
+    FParts.Empty.Visible := False;
+  end;
+  FParts.Empty.Width := Max(ScrollWidth(FParts.Scroll), ScaleValue(cEmptyMinWidth));
 end;
 
 procedure TAtlasBoardFrame.ShowNotice(const AText: string);
@@ -1504,7 +1525,7 @@ begin
   begin
     FBoard.Snapshot.Cards[ACard].State := FBoard.Snapshot.Columns[AColumn].Values[0];
   end;
-  UpdateView;
+  Rearrange;
 end;
 
 procedure TAtlasBoardFrame.RevertMove(const AKey, AState: string);
@@ -1517,7 +1538,7 @@ begin
     Exit;
   end;
   FBoard.Snapshot.Cards[mCard].State := AState;
-  UpdateView;
+  Rearrange;
 end;
 
 procedure TAtlasBoardFrame.SetActiveKey(const AKey: string);
@@ -1542,10 +1563,7 @@ begin
   FBoard.OnlyMine := AValue;
   FParts.Mine.Down := AValue;
   FParts.All.Down := not AValue;
-  if FBoard.HasSnapshot then
-  begin
-    UpdateView;
-  end;
+  Rearrange;
 end;
 
 function TAtlasBoardFrame.VisibleCards: TArray<Integer>;
@@ -1558,11 +1576,6 @@ begin
   Result := FParts.View.Rules.Visible(FBoard.Snapshot, FBoard.OnlyMine, FParts.Search.Text);
 end;
 
-function TAtlasBoardFrame.StatusText: string;
-begin
-  Result := TAtlasControls.ShownCaption(FParts.Status);
-end;
-
 procedure TAtlasBoardFrame.ChoiceChange(Sender: TObject);
 var
   mId: string;
@@ -1570,17 +1583,20 @@ begin
   // Die Suche meldet sich über ihre Filterleiste.
   if Sender = FParts.Search.Parent then
   begin
-    // Treffer beginnen oben, auch wenn weiter unten geklickt wurde.
-    FParts.Scroll.VertScrollBar.Position := 0;
+    // Treffer beginnen oben, auch wenn weiter unten geklickt wurde. Ohne Fenster legte die Bildlaufleiste eins an.
+    if FParts.Scroll.HandleAllocated then
+    begin
+      FParts.Scroll.VertScrollBar.Position := 0;
+    end;
     Rearrange;
   end
-  else if (Sender = FParts.Boards) and FChoices.ChosenBoard(mId) and Assigned(FEvents.Board) then
+  else if (Sender = FParts.Boards) and FChoices.ChosenBoard(mId) and Assigned(FBoard.Events.Board) then
   begin
-    FEvents.Board(mId);
+    FBoard.Events.Board(mId);
   end
-  else if (Sender = FParts.Sprints) and FChoices.ChosenSprint(mId) and Assigned(FEvents.Sprint) then
+  else if (Sender = FParts.Sprints) and FChoices.ChosenSprint(mId) and Assigned(FBoard.Events.Sprint) then
   begin
-    FEvents.Sprint(mId);
+    FBoard.Events.Sprint(mId);
   end;
 end;
 
