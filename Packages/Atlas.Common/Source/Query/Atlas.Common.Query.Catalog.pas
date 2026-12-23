@@ -97,7 +97,8 @@ type
     RoutinesAtUnitLevel, FieldsOfTypes, PropertiesOfTypes, DeclaredTypeOrResultType, CalledRoutines, DirectAncestor,
     ExamplesClassesWhereInheritsTForm, NestingDepth, NumberOfParameters, LocalVariables, ExitsExitRaise, Number,
     Boolean, SignatureMatches, UsagesOfASymbol, UsedSymbol, KindOfTheUsage, NormalizedPattern, SurroundingRoutine,
-    ExampleOfTheUsage, GroupByAndExamples, RoutineIsTested, FindingsAtTheUsage);
+    ExampleOfTheUsage, GroupByAndExamples, RoutineIsTested, FindingsAtTheUsage,
+    VisibilityOfTheElement, EntityWithFields, FieldsHeading);
 
 const
   cTexts: array[TQueryCatalogText] of TAtlasText = (
@@ -190,7 +191,11 @@ const
      En: 'Surrounding routine has tests: a caller is in a test unit (empty without call hierarchy); examples of ' +
       'group by prefer tested places without findings'),
     (De: 'Befunde in der Zeile der Stelle (query_code und --query; im Fenster leer)';
-     En: 'Findings on the line of the usage (query_code and --query; empty in the window)'));
+     En: 'Findings on the line of the usage (query_code and --query; empty in the window)'),
+    (De: 'Sichtbarkeit: public, published, protected, strict protected, private, strict private';
+     En: 'Visibility: public, published, protected, strict protected, private, strict private'),
+    (De: '- `%s`: %s; Felder %s'; En: '- `%s`: %s; fields %s'),
+    (De: 'Felder:'; En: 'Fields:'));
 
 function Field(const AName: string; AType: TQueryFieldType; AEntities: TQueryEntities;
   const ADescription: string): TQueryFieldInfo;
@@ -301,7 +306,7 @@ begin
     cTexts[TQueryCatalogText.TypeThatDeclaresTheMember].Text)];
   Result := Result + [Field('visibility', TQueryFieldType.Text, cAllEntities - [TQueryEntity.Units,
     TQueryEntity.Usages],
-    'Sichtbarkeit: public, published, protected, strict protected, private, strict private')];
+    cTexts[TQueryCatalogText.VisibilityOfTheElement].Text)];
   Result := Result + [Field('type', TQueryFieldType.Text, [TQueryEntity.Fields, TQueryEntity.Properties,
     TQueryEntity.Methods, TQueryEntity.Routines], cTexts[TQueryCatalogText.DeclaredTypeOrResultType].Text)];
   Result := Result + [Field('classes', TQueryFieldType.Number, [TQueryEntity.Units],
@@ -492,7 +497,7 @@ begin
   Result := cTexts[TQueryCatalogText.SetWhereConditionOrderBy].Text + sLineBreak;
   for mEntity := Low(TQueryEntity) to High(TQueryEntity) do
   begin
-    Result := Result + Format('- `%s`: %s; Felder %s', [EntityName(mEntity), EntityCaption(mEntity),
+    Result := Result + cTexts[TQueryCatalogText.EntityWithFields].Fmt([EntityName(mEntity), EntityCaption(mEntity),
       string.Join(', ', FieldNames(mEntity))]) + sLineBreak;
   end;
   Result := Result + sLineBreak + cTexts[TQueryCatalogText.Predicates].Text + sLineBreak;
@@ -500,7 +505,7 @@ begin
   begin
     Result := Result + Format('- `%s <Name>`: %s', [PredicateName(mKind), PredicateDescription(mKind)]) + sLineBreak;
   end;
-  Result := Result + sLineBreak + 'Felder:' + sLineBreak;
+  Result := Result + sLineBreak + cTexts[TQueryCatalogText.FieldsHeading].Text + sLineBreak;
   for mField in Fields do
   begin
     mNames := '';

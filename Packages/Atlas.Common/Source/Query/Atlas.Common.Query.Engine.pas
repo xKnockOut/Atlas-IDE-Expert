@@ -76,12 +76,14 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TQueryEngineText = (QueryCancelled, Inferred);
+  TQueryEngineText = (QueryCancelled, Inferred, Yes, No);
 
 const
   cTexts: array[TQueryEngineText] of TAtlasText = (
     (De: 'Abfrage abgebrochen'; En: 'Query cancelled'),
-    (De: 'erschlossen: %s (%s)'; En: 'inferred: %s (%s)'));
+    (De: 'erschlossen: %s (%s)'; En: 'inferred: %s (%s)'),
+    (De: 'ja'; En: 'yes'),
+    (De: 'nein'; En: 'no'));
 
 {$SCOPEDENUMS OFF}
 
@@ -800,6 +802,19 @@ begin
   end;
 end;
 
+/// <summary>Wahrheitswert mit "ja"/"nein" in der Sprache der Ausgabe.</summary>
+function FlagValue(AValue: Boolean): TQueryValue;
+var
+  mCaption: TQueryEngineText;
+begin
+  mCaption := TQueryEngineText.No;
+  if AValue then
+  begin
+    mCaption := TQueryEngineText.Yes;
+  end;
+  Result := TQueryValue.OfFlag(AValue, cTexts[mCaption].Text);
+end;
+
 function TQueryFacts.TryPlainValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
 begin
   Result := True;
@@ -822,7 +837,7 @@ begin
     7:
       AValue := TQueryValue.OfNumber(AElement.Symbol.MaxArgs);
     8:
-      AValue := TQueryValue.OfFlag(AElement.Symbol.IsVirtual);
+      AValue := FlagValue(AElement.Symbol.IsVirtual);
     9:
       AValue := AncestorValue(AElement.Symbol);
   else
@@ -1143,7 +1158,7 @@ begin
     mTested := HasTestCaller(AUnitName, ARoutine, FTestFiles);
     FTested.Add(mKey, mTested);
   end;
-  Result := TQueryValue.OfFlag(mTested);
+  Result := FlagValue(mTested);
 end;
 
 function TQueryFacts.FindingsValue(const AFileName: string; ALine: Integer): TQueryValue;

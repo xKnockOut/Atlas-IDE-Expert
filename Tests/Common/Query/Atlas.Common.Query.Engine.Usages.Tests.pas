@@ -42,6 +42,9 @@ type
     procedure QueryWithoutSymbolFails;
     [Test]
     procedure TestedMeansCallerInTestUnit;
+    /// <summary>Wahrheitswerte stehen in der Sprache der Ausgabe.</summary>
+    [Test]
+    procedure FlagsSpeakTheLanguage;
     [Test]
     procedure FindingsCountsFindingsOnTheLine;
     [Test]
@@ -135,6 +138,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -605,6 +609,30 @@ begin
   // Ohne Aufrufhierarchie hat das Feld keinen Wert.
   mResult := Query('usages where symbol = TBasis and kind = member order by tested');
   Assert.AreEqual('', Cell(mResult, 0, 'tested'));
+end;
+
+procedure TQueryUsagesTests.FlagsSpeakTheLanguage;
+const
+  cQuery = 'usages where symbol = TBasis and kind = type order by tested';
+var
+  mLanguage: TTextLanguage;
+  mResult: TQueryResult;
+begin
+  mLanguage := TAtlasLocale.Language;
+  try
+    TAtlasLocale.Use(TTextLanguage.English);
+    mResult := TCodeQueryEngine.Run(TestedSource('Demo.Tests'), TQueryRequest.Create(cQuery, 0), nil);
+    Assert.AreEqual('no', Cell(mResult, 0, 'tested'));
+    Assert.AreEqual('yes', Cell(mResult, High(mResult.Rows), 'tested'));
+    mResult := Query('methods where virtual = true');
+    Assert.AreEqual('yes', Cell(mResult, 0, 'virtual'));
+    TAtlasLocale.Use(TTextLanguage.German);
+    mResult := TCodeQueryEngine.Run(TestedSource('Demo.Tests'), TQueryRequest.Create(cQuery, 0), nil);
+    Assert.AreEqual('nein', Cell(mResult, 0, 'tested'));
+    Assert.AreEqual('ja', Cell(mResult, High(mResult.Rows), 'tested'));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 procedure TQueryUsagesTests.FindingsCountsFindingsOnTheLine;
