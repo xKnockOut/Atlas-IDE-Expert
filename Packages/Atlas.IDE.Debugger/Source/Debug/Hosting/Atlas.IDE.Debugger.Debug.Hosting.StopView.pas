@@ -48,6 +48,9 @@ type
     FProgress: TAtlasStopProgress;
     /// <summary>Takt mit AIntervalMs anlegen, zunächst aus.</summary>
     procedure CreateTimer(AIntervalMs: Cardinal);
+    /// <summary>Neuer Halt: Mit AEnabled beginnt der Ablauf von vorn, Ausführungspunkt lesen (ReadLocation), dann
+    /// Ask. Was vom vorigen Halt noch läuft, verwirft der Aufrufer vorher.</summary>
+    procedure BeginStop(AEnabled: Boolean);
     /// <summary>Phase Evaluate beginnen: Takt mit AIntervalMs an, jeder Takt wertet ein Stück aus (EvaluateSlice).
     /// Ob der Halt noch besteht, prüft der Aufrufer vorher.</summary>
     procedure BeginEvaluate(AIntervalMs: Cardinal);
@@ -170,6 +173,19 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := AIntervalMs;
   FTimer.OnTimer := Tick;
+end;
+
+procedure TAtlasIdeDebugStopView.BeginStop(AEnabled: Boolean);
+begin
+  if not AEnabled then
+  begin
+    Exit;
+  end;
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  if ReadLocation then
+  begin
+    Ask;
+  end;
 end;
 
 procedure TAtlasIdeDebugStopView.BeginEvaluate(AIntervalMs: Cardinal);

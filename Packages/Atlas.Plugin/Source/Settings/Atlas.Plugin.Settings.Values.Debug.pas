@@ -383,6 +383,10 @@ type
     DebugPredictDimSkipped: Boolean;
     /// <summary>So viele Zeilen voraus (#2169, debug.predictConditions.lines, 1 bis 200).</summary>
     DebugPredictLines: Integer;
+    /// <summary>Bedingung beim Halt zerlegen (#3927, debug.conditionBreakdown): Hält der Debugger auf if, while,
+    /// until, case oder Assert, zeigt ein Fenster unter der Zeile das Ergebnis jedes Teils. Aus = keine Anfrage.
+    /// </summary>
+    DebugConditionBreakdown: Boolean;
     /// <summary>Werte ändern (#868, debug.editValues): „Ändern …“ und Umschalten im Debug-Hover, F2 auf einem Wert im
     /// Editor; Eingabe nach Typ geprüft, „Rückgängig“ bis zum nächsten Schritt. Aus = Werte nur lesbar.</summary>
     DebugEditValues: Boolean;
@@ -717,6 +721,7 @@ begin
   DebugPredictConditions := True;
   DebugPredictDimSkipped := True;
   DebugPredictLines := cDefaultPredictLines;
+  DebugConditionBreakdown := True;
   DebugEditValues := True;
   DebugHoverExpand := True;
   DebugHoverChanges := True;
@@ -773,6 +778,7 @@ begin
   AIo.Flag('DebugPredictConditions', DebugPredictConditions);
   AIo.Flag('DebugPredictDimSkipped', DebugPredictDimSkipped);
   AIo.Number('DebugPredictLines', DebugPredictLines);
+  AIo.Flag('DebugConditionBreakdown', DebugConditionBreakdown);
   AIo.Flag('DebugEditValues', DebugEditValues);
   AIo.Flag('DebugHoverExpand', DebugHoverExpand);
   AIo.Flag('DebugHoverChanges', DebugHoverChanges);
