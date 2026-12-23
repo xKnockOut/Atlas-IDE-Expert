@@ -379,7 +379,7 @@ begin
     function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
     begin
       FLog := FLog + 'Auswahl ' + AKey + ';';
-      Result := TAtlasAudienceChoice.Create('', nil);
+      Result := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
       Result.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung')));
     end;
   Result.Rights := ARights;

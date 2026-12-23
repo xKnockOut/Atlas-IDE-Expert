@@ -14,6 +14,30 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
+  /// <summary>Reiter „Entwicklung“, der nur seine Ereignisse behält.</summary>
+  TFakeDevelopmentView = class(TInterfacedObject, IAtlasIssueDevelopmentView)
+  strict private
+    /// <summary>Ereignisse der Steuerung.</summary>
+    FEvents: TAtlasIssueDevelopmentEvents;
+  public
+    /// <inheritdoc/>
+    procedure ShowLoading;
+    /// <inheritdoc/>
+    procedure ShowNote(const AText: string);
+    /// <inheritdoc/>
+    procedure ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote, AVcsNote: string);
+    /// <inheritdoc/>
+    procedure ShowDiff(const ATitle: string; const ALines: TArray<string>);
+    /// <inheritdoc/>
+    function GetDevelopment: TAtlasIssueDevelopment;
+    /// <inheritdoc/>
+    function GetHasDevelopment: Boolean;
+    /// <inheritdoc/>
+    function GetEvents: TAtlasIssueDevelopmentEvents;
+    /// <inheritdoc/>
+    procedure SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+  end;
+
   /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Stern, Auswahl, Entwürfe und
   /// Fehler.</summary>
   TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
@@ -30,6 +54,12 @@ type
     FErrors: string;
     /// <summary>Auswahl aus BindComment.</summary>
     FAudience: IAtlasAudienceChoice;
+    /// <summary>Editor aus BindComment.</summary>
+    FAssist: IAtlasCommentAssist;
+    /// <summary>Text im Kommentarfeld.</summary>
+    FCommentText: string;
+    /// <summary>Reiter „Entwicklung“.</summary>
+    FDevelopment: IAtlasIssueDevelopmentView;
   public
     /// <inheritdoc/>
     procedure ShowEmpty;
@@ -53,6 +83,8 @@ type
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
     /// <inheritdoc/>
+    function HasCommentText: Boolean;
+    /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
     function ChecklistView: IAtlasIssueChecklistView;
@@ -64,8 +96,6 @@ type
     procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <inheritdoc/>
-    function StatusText: string;
     /// <inheritdoc/>
     function DevelopmentActive: Boolean;
     /// <inheritdoc/>
@@ -86,6 +116,9 @@ type
     property Errors: string read FErrors;
     /// <summary>Auswahl aus BindComment, wer den Kommentar sieht; nil ohne.</summary>
     property Audience: IAtlasAudienceChoice read FAudience;
+    /// <summary>Text im Kommentarfeld; leert sich wie im Fenster, wenn er gesendet ist oder ein Feld mit Editor neu
+    /// gebunden wird.</summary>
+    property CommentText: string read FCommentText write FCommentText;
   end;
 
   /// <summary>Offenes Fenster „Atlas-Issue“ mit festem Inhalt.</summary>
@@ -93,6 +126,8 @@ type
   private
     /// <summary>Der Inhalt.</summary>
     FView: IAtlasIssueView;
+    /// <summary>Meldung des Inhalts aus Prepare; nil ohne und nach dem ersten Zeigen.</summary>
+    FOnView: TProc<IAtlasIssueView>;
   public
     /// <summary>Fenster mit dem Inhalt AView.</summary>
     constructor Create(const AView: IAtlasIssueView);
@@ -122,6 +157,49 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TFakeIssueWindow.Create(AView);
   TAtlasTrackerViews.Use(mWindows);
+end;
+
+{ TFakeDevelopmentView }
+
+procedure TFakeDevelopmentView.ShowLoading;
+begin
+  // ohne Bedeutung für die Steuerung
+end;
+
+procedure TFakeDevelopmentView.ShowNote(const AText: string);
+begin
+  // ohne Bedeutung für die Steuerung
+end;
+
+procedure TFakeDevelopmentView.ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote,
+  AVcsNote: string);
+begin
+  // ohne Bedeutung für die Steuerung
+end;
+
+procedure TFakeDevelopmentView.ShowDiff(const ATitle: string; const ALines: TArray<string>);
+begin
+  // ohne Bedeutung für die Steuerung
+end;
+
+function TFakeDevelopmentView.GetDevelopment: TAtlasIssueDevelopment;
+begin
+  Result := Default(TAtlasIssueDevelopment);
+end;
+
+function TFakeDevelopmentView.GetHasDevelopment: Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeDevelopmentView.GetEvents: TAtlasIssueDevelopmentEvents;
+begin
+  Result := FEvents;
+end;
+
+procedure TFakeDevelopmentView.SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+begin
+  FEvents := AEvents;
 end;
 
 { TFakeIssueView }
@@ -166,11 +244,25 @@ end;
 procedure TFakeIssueView.CommentDone(const AError: string);
 begin
   SetFlag(TAtlasIssueFlag.CommentSending, False);
+  if AError = '' then
+  begin
+    FCommentText := '';
+  end;
 end;
 
 procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
 begin
+  if FAssist <> nil then
+  begin
+    FCommentText := '';
+  end;
+  FAssist := AAssist;
   FAudience := AAudience;
+end;
+
+function TFakeIssueView.HasCommentText: Boolean;
+begin
+  Result := FCommentText <> '';
 end;
 
 procedure TFakeIssueView.AddCommentDraft(const ADraft: string);
@@ -216,11 +308,6 @@ begin
   // ohne Bedeutung für die Steuerung
 end;
 
-function TFakeIssueView.StatusText: string;
-begin
-  Result := '';
-end;
-
 function TFakeIssueView.DevelopmentActive: Boolean;
 begin
   Result := False;
@@ -233,7 +320,11 @@ end;
 
 function TFakeIssueView.DevelopmentView: IAtlasIssueDevelopmentView;
 begin
-  Result := nil;
+  if FDevelopment = nil then
+  begin
+    FDevelopment := TFakeDevelopmentView.Create;
+  end;
+  Result := FDevelopment;
 end;
 
 function TFakeIssueView.GetState: TAtlasIssueViewState;
@@ -266,16 +357,25 @@ end;
 
 procedure TFakeIssueWindow.Prepare(const AOnView: TProc<IAtlasIssueView>);
 begin
-  // Der Inhalt steht fest.
+  FOnView := AOnView;
 end;
 
 procedure TFakeIssueWindow.Release;
 begin
-  // Der Inhalt steht fest.
+  FOnView := nil;
 end;
 
 function TFakeIssueWindow.Show: IAtlasIssueView;
+var
+  mOnView: TProc<IAtlasIssueView>;
 begin
+  // Wie das echte: Das erste Zeigen legt den Inhalt an und meldet ihn.
+  mOnView := FOnView;
+  FOnView := nil;
+  if Assigned(mOnView) then
+  begin
+    mOnView(FView);
+  end;
   Result := FView;
 end;
 

@@ -129,7 +129,8 @@ type
     procedure AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Verknüpftes Issue, Beheben, Anhang, Adresse und Bilder öffnen bzw. laden.</summary>
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
-    /// <summary>Kommentar, Checkliste (#1273) und Verknüpfungen (#1279) schreiben.</summary>
+    /// <summary>Kommentar (auch das Ende seiner Wahl beim Schließen, #2436), Checkliste (#1273) und Verknüpfungen
+    /// (#1279) schreiben.</summary>
     procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Link im Text öffnen: Issue-Kennung (#2645) im Fenster, ohne Zugang zu ihrem Tracker im Browser;
     /// andere Adressen im Browser.</summary>
@@ -147,7 +148,8 @@ type
     /// <summary>Wie oben, am Kommentar zu AAnchor (UTC, erster neuer Kommentar einer Meldung, #1271); 0 = oben.
     /// </summary>
     procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime); overload;
-    /// <summary>Gezeigtes Issue neu laden.</summary>
+    /// <summary>Gezeigtes Issue neu laden, dazu die Gruppen für die Auswahl am Kommentarfeld (#2436), wenn sie fehlen.
+    /// </summary>
     procedure Refresh;
     /// <summary>„Aktualisieren“: auch die Rechte (#2437) am Tracker des gezeigten Issues neu lesen.</summary>
     procedure ReloadRights;
@@ -159,6 +161,9 @@ type
     /// nach den Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt
     /// bleibt stehen.</summary>
     procedure UpdateWrite;
+    /// <summary>Anderer Zugang (Token): Gruppen des alten Benutzers stehen im Kommentarfeld nicht mehr zur Wahl
+    /// (#2436).</summary>
+    procedure AccessChanged;
     /// <summary>Stern (#2435) des gezeigten Issues nachziehen; nach jedem Umschalten, auch in „Meine Issues“.</summary>
     procedure UpdateStar;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
@@ -531,6 +536,14 @@ begin
         mOwner.FParts.Comments.Send(AText);
       end;
     end;
+  AEvents.Closed :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.Comments.WindowClosed;
+      end;
+    end;
   AEvents.ToggleTask :=
     procedure(AIndex: Integer)
     begin
@@ -709,6 +722,7 @@ begin
     Exit;
   end;
   FParts.Development.Refresh;
+  FParts.Comments.ReloadGroups;
   FLoad.Load(FParts.Context.Current);
 end;
 
@@ -745,6 +759,11 @@ begin
   FParts.Comments.UpdateWrite;
   FParts.Locks.Update;
   FParts.Star.Update;
+end;
+
+procedure TAtlasIdeIssuePreview.AccessChanged;
+begin
+  FParts.Comments.AccessChanged;
 end;
 
 procedure TAtlasIdeIssuePreview.UpdateStar;

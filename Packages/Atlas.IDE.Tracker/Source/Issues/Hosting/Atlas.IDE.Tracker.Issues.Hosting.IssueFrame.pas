@@ -197,8 +197,6 @@ type
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
     procedure SetMonoFont(AValue: TFont);
-    /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
-    function StatusText: string;
     /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
     function DevelopmentActive: Boolean;
     /// <summary>Reiter wählen (Tests, Tastatur): ADevelopment = „Entwicklung“, sonst „Details“.</summary>
@@ -214,6 +212,8 @@ type
     procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
+    /// <inheritdoc/>
+    function HasCommentText: Boolean;
     /// <inheritdoc/>
     function DevelopmentView: IAtlasIssueDevelopmentView;
     /// <inheritdoc/>
@@ -696,6 +696,11 @@ begin
   FChrome.AddCommentDraft(ADraft);
 end;
 
+function TAtlasIssueFrame.HasCommentText: Boolean;
+begin
+  Result := FChrome.CommentText <> '';
+end;
+
 procedure TAtlasIssueFrame.CommentDone(const AError: string);
 begin
   SetFlag(TAtlasIssueFlag.CommentSending, False);
@@ -806,11 +811,6 @@ begin
   begin
     Rebuild(False);
   end;
-end;
-
-function TAtlasIssueFrame.StatusText: string;
-begin
-  Result := FChrome.StatusText;
 end;
 
 function TAtlasIssueFrame.DevelopmentActive: Boolean;

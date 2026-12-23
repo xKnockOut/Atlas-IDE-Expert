@@ -155,6 +155,9 @@ type
     Images: TProc<TArray<string>>;
     /// <summary>Fenster geschlossen bzw. Frame freigegeben: laufendes Laden abbrechen.</summary>
     Hidden: TProc;
+    /// <summary>Das Fenster selbst ist geschlossen (das X versteckt es nur), nicht bei einem Wechsel des
+    /// Dock-Reiters.</summary>
+    Closed: TProc;
     /// <summary>Kästchen Nummer N (ab 0, TAtlasTrackerChecklist) der Beschreibung angeklickt (#1273); nach dem
     /// Klick gemeldet.</summary>
     ToggleTask: TProc<Integer>;
@@ -249,6 +252,8 @@ type
     /// <summary>ADraft als eigenen Absatz hinter den Text im Kommentarfeld setzen (#3336), auch solange das Issue noch
     /// lädt; gesendet wird erst mit „Senden“.</summary>
     procedure AddCommentDraft(const ADraft: string);
+    /// <summary>Im Kommentarfeld steht noch Text.</summary>
+    function HasCommentText: Boolean;
     /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
     /// <summary>Checkliste der Beschreibung.</summary>
@@ -264,8 +269,6 @@ type
     procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <summary>Text der Statuszeile ('' ohne).</summary>
-    function StatusText: string;
     /// <summary>Reiter „Entwicklung“ ist gewählt.</summary>
     function DevelopmentActive: Boolean;
     /// <summary>Reiter „Entwicklung“ (True) bzw. „Issue“ (False) wählen.</summary>

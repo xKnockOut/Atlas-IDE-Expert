@@ -41,6 +41,9 @@ type
     /// <summary>#2436: Wer den Kommentar sieht, steht zwischen Kommentar und „Nicht mehr fragen“.</summary>
     [Test]
     procedure MoveDialogOffersAudience;
+    /// <summary>Die Knöpfe stehen unter allen Zeilen, mit und ohne Klappliste.</summary>
+    [Test]
+    procedure MoveDialogButtonsAreLast;
     /// <summary>Ohne „Kommentieren“ (#2437) lässt sich der Kommentar nicht schreiben, der Grund steht als Hinweis
     /// daran, die Sichtbarkeit fehlt; verschieben geht weiter.</summary>
     [Test]
@@ -147,6 +150,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Menus,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
@@ -311,7 +315,7 @@ var
   mAudience: IAtlasAudienceChoice;
   mRow: TWinControl;
 begin
-  mAudience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
   mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
   mAsk.Audience := mAudience;
   mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, mAsk);
@@ -325,6 +329,32 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasBoardFrameTests.MoveDialogButtonsAreLast;
+var
+  mAsk: TAtlasBoardMoveAsk;
+
+  procedure CheckRows(const ACase: string);
+  var
+    mDialog: TAtlasBoardMoveDialog;
+    mCheck: TControl;
+  begin
+    mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, mAsk);
+    try
+      mCheck := mDialog.DontAskCheck;
+      Assert.IsTrue(mCheck.Top >= mDialog.CommentMemo.Top + mDialog.CommentMemo.Height, ACase + ': Kästchen');
+      Assert.IsTrue(mDialog.MoveButton.Parent.Top >= mCheck.Top + mCheck.Height, ACase + ': Knöpfe zuletzt');
+    finally
+      mDialog.Free;
+    end;
+  end;
+
+begin
+  mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
+  CheckRows('ohne Auswahl');
+  mAsk.Audience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
+  CheckRows('mit Auswahl');
 end;
 
 procedure TAtlasBoardFrameTests.MoveDialogLocksComment;

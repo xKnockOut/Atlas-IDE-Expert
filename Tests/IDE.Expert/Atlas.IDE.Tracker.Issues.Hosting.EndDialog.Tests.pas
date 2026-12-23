@@ -1422,7 +1422,7 @@ var
   mDialog: TAtlasTrackerEndDialog;
   mAudience: IAtlasAudienceChoice;
 begin
-  mAudience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
   mDialog := NewDialog('ATL-2052', Options('Behoben, Offen'), 'Fertig');
   try
     Assert.IsFalse(mDialog.Change.Audience.Chosen);
