@@ -26,6 +26,7 @@ uses
   Vcl.StdCtrls,
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.Plugin.Localization.Strings;
 
@@ -101,8 +102,8 @@ type
     /// Höhe erst aus der Breite rechnet oder sie später ändert; die Fläche wächst mit.</summary>
     [Test]
     procedure StackKeepsPartsApart;
-    /// <summary>Wünsche nach dem Klick: erst Neuaufbau, dann Link, Kästchen, „Punkt hinzufügen …“, „Neu
-    /// zusammenfassen“ (#2462); je nur einmal.</summary>
+    /// <summary>Wünsche nach dem Klick: erst Neuaufbau, dann Link, Kästchen, „Punkt hinzufügen …“, die
+    /// Dialoge zu Verknüpfungen, „Neu zusammenfassen“ (#2462); je nur einmal.</summary>
     [Test]
     procedure DeferredRunsInOrderOnce;
     /// <summary>#2462: ohne KI kein Knopf und kein Menüeintrag; Menü immer, Knopf erst ab genug Kommentaren.
@@ -174,6 +175,8 @@ type
     function Logged(const AText: string): TProc;
     /// <summary>Führt die nach dem Klick gemerkten Wünsche aus.</summary>
     procedure AfterClick;
+    /// <summary>Ereignis wie Logged, das wie ein modaler Dialog weitere Nachrichten zulässt.</summary>
+    function Dialog(const AText: string): TProc;
     /// <summary>AButton ist mit AReason gesperrt: grau, Schloss, Tooltip.</summary>
     procedure AssertLocked(AButton: TButton; const AReason: string);
   public
@@ -212,6 +215,10 @@ type
     /// <summary>Knöpfe über dem Baum: dieselben Steuerelemente, gleicher Bildlauf, je eigener Grund.</summary>
     [Test]
     procedure LinkButtonsLockInPlace;
+    /// <summary>Was einen modalen Dialog öffnet, kommt nach dem Klick (sein Steuerelement gehört zum Inhalt, den ein
+    /// Neuaufbau freigibt) und nur einmal, auch wenn der Dialog die nächste Nachricht zulässt.</summary>
+    [Test]
+    procedure DialogsOpenAfterTheClickAndOnce;
     /// <summary>Checkliste: Kästchen nur lesend mit Grund, „Punkt hinzufügen“ und „Abhaken“ gesperrt, danach wieder
     /// schreibbar, ohne Neubau.</summary>
     [Test]
@@ -220,6 +227,39 @@ type
     /// </summary>
     [Test]
     procedure ChecklistKeepsTheDeniedWrite;
+  end;
+
+  /// <summary>Bilder der Beschreibung beim Neuaufbau an Ort und Stelle (A12-7): Zustandsabfrage, Testlauf und
+  /// Zusammenfassung bauen den Inhalt neu, ohne dass der Benutzer etwas tut.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueFrameImageTests = class
+  private
+    FHost: TForm;
+    FFrame: TAtlasIssueFrame;
+    /// <summary>Angeforderte Adressen, je Anforderung mit „;“ abgeschlossen.</summary>
+    FRequested: string;
+    /// <summary>Bild Nummer AIndex im Inhalt.</summary>
+    function Image(AIndex: Integer): TAtlasIssueImageBox;
+    /// <summary>Bild Nummer AIndex zeigt die geladene Grafik in voller Größe.</summary>
+    procedure AssertLoaded(AIndex: Integer; const AWhat: string);
+  public
+    /// <summary>Frame mit einem Bild in der Beschreibung zeigen.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Frame freigeben.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ein geladenes Bild bleibt stehen und wird nicht noch einmal geladen, auch wenn der neue Text es öfter
+    /// zeigt.</summary>
+    [Test]
+    procedure LoadedImageSurvives;
+    /// <summary>Ein laufendes Laden wird nicht neu angefordert (das bräche es ab), ein neues Bild schon.</summary>
+    [Test]
+    procedure OnlyNewImagesAreRequested;
+    /// <summary>Neu gezeigt (auch dasselbe Issue): alle Bilder frisch laden.</summary>
+    [Test]
+    procedure ShownAgainLoadsAll;
   end;
 
 implementation
@@ -237,7 +277,6 @@ uses
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.AiSummary,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
@@ -258,6 +297,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Stars;
 
 const
+  /// <summary>Adressen der Bilder in den Tests: Anhang aus Sample und ein neues.</summary>
+  cImageUrl = 'https://beispiel.youtrack.cloud/api/files/1-2?sign=x';
+  cNewImageUrl = 'https://beispiel.youtrack.cloud/api/files/1-9?sign=y';
+  /// <summary>Größe des Bilds aus ImageBytes; die Höhe ist nicht die einer Fläche ohne Bild.</summary>
+  cImageWidth = 40;
+  cImageHeight = 30;
   cNow = 46323.5;
   /// <summary>Breite des Fensters mit der Feldleiste (#2434) rechts bzw. unter dem Kopf.</summary>
   cWideWindow = 900;
@@ -862,6 +907,8 @@ begin
     // Knöpfe über dem Baum.
     mFrame.Content.CreateSubtask.Click;
     mFrame.Content.AddLink.Click;
+    // Gemeldet wird nach dem Klick: Der Dialog lässt einen Neuaufbau zu, der den Knopf freigibt.
+    mFrame.Perform(cWM_ATLAS_ISSUE_DEFERRED, 0, 0);
     Assert.AreEqual(1, mSubtask);
     Assert.AreEqual(1, mLink);
     // Ohne Schreibrecht keine Knöpfe; ohne Baum die Liste wie bisher.
@@ -1234,6 +1281,16 @@ begin
     begin
       ALog.Add('Test ' + ARequest.Test);
     end;
+  Result.CreateSubtask :=
+    procedure
+    begin
+      ALog.Add('Unteraufgabe');
+    end;
+  Result.AddLink :=
+    procedure
+    begin
+      ALog.Add('Verknüpfen');
+    end;
   Result.Summarize :=
     procedure
     begin
@@ -1243,8 +1300,8 @@ end;
 
 procedure TAtlasIssueFrameTests.DeferredRunsInOrderOnce;
 const
-  cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Test TLauf.Grenze;Zusammenfassen;' +
-    'Menü;';
+  cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Test TLauf.Grenze;Unteraufgabe;' +
+    'Verknüpfen;Zusammenfassen;Menü;';
 var
   mHost: TForm;
   mDeferred: TAtlasIssueDeferred;
@@ -1274,6 +1331,8 @@ begin
         mLog.Add('Menü');
       end);
     mDeferred.Summarize;
+    mDeferred.AddLink;
+    mDeferred.CreateSubtask;
     mDeferred.AddTask;
     mDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest,
       TAtlasChecklistItemRef.Create('a', 0), 'TLauf.Grenze'));
@@ -1859,6 +1918,22 @@ begin
   FFrame.Perform(cWM_ATLAS_ISSUE_DEFERRED, 0, 0);
 end;
 
+function TAtlasIssueFrameLockTests.Dialog(const AText: string): TProc;
+const
+  /// <summary>Mehr Meldungen kommen nur, wenn ein Wunsch nicht vergessen wurde; begrenzt den Selbstaufruf.</summary>
+  cTooLong = 40;
+begin
+  Result :=
+    procedure
+    begin
+      FLog := FLog + AText + ';';
+      if Length(FLog) < cTooLong then
+      begin
+        AfterClick;
+      end;
+    end;
+end;
+
 procedure TAtlasIssueFrameLockTests.AssertLocked(AButton: TButton; const AReason: string);
 var
   mCaption: string;
@@ -2184,6 +2259,7 @@ begin
   Assert.AreEqual(mPosition, FFrame.Parts.Scroll.VertScrollBar.Position, 'Bildlauf bleibt');
   mSubtask.OnClick(mSubtask);
   mLink.OnClick(mLink);
+  AfterClick;
   Assert.AreEqual('', TakeLog, 'gesperrt');
   // Neu gebaut gleich gesperrt.
   FFrame.ShowDetails(FFrame.GetState.Details, cNow, '', False);
@@ -2194,7 +2270,32 @@ begin
   Assert.AreEqual(mWidth, FFrame.Content.CreateSubtask.Width, 'Breite wie vorher');
   FFrame.Content.CreateSubtask.Click;
   FFrame.Content.AddLink.Click;
+  AfterClick;
   Assert.AreEqual('Unteraufgabe;Verknüpfen;', TakeLog);
+end;
+
+procedure TAtlasIssueFrameLockTests.DialogsOpenAfterTheClickAndOnce;
+var
+  mEvents: TAtlasIssueViewEvents;
+begin
+  mEvents := FFrame.GetEvents;
+  mEvents.CreateSubtask := Dialog('Unteraufgabe');
+  mEvents.AddLink := Dialog('Verknüpfen');
+  mEvents.AddTask := Dialog('Punkt');
+  FFrame.SetEvents(mEvents);
+  FFrame.Content.AddTask.OnClick(FFrame.Content.AddTask);
+  AfterClick;
+  Assert.AreEqual('Punkt;', TakeLog, 'Punkt nur einmal');
+  FFrame.Content.CreateSubtask.Click;
+  Assert.AreEqual('', TakeLog, 'nicht im Klick');
+  AfterClick;
+  Assert.AreEqual('Unteraufgabe;', TakeLog, 'Unteraufgabe nur einmal');
+  FFrame.Content.AddLink.Click;
+  Assert.AreEqual('', TakeLog, 'nicht im Klick');
+  AfterClick;
+  Assert.AreEqual('Verknüpfen;', TakeLog, 'Verknüpfen nur einmal');
+  AfterClick;
+  Assert.AreEqual('', TakeLog, 'erledigt');
 end;
 
 procedure TAtlasIssueFrameLockTests.ChecklistLocksInPlace;
@@ -2257,8 +2358,118 @@ begin
   Assert.IsTrue(mContent.AddTask.Visible);
 end;
 
+/// <summary>Schwarzes Bild als BMP (24 Bit, unkomprimiert).</summary>
+function ImageBytes: TBytes;
+const
+  cHeader = 54;
+  cInfoSize = 40;
+  cBytesPerPixel = 3;
+begin
+  // Zeilen sind auf 4 Byte ausgerichtet; cImageWidth * 3 ist es schon.
+  Result := nil;
+  SetLength(Result, cHeader + cImageWidth * cImageHeight * cBytesPerPixel);
+  Result[0] := Ord('B');
+  Result[1] := Ord('M');
+  Result[2] := Byte(Length(Result));
+  Result[3] := Byte(Length(Result) shr 8);
+  Result[10] := cHeader;
+  Result[14] := cInfoSize;
+  Result[18] := cImageWidth;
+  Result[22] := cImageHeight;
+  Result[26] := 1;
+  Result[28] := cBytesPerPixel * 8;
+end;
+
+{ TAtlasIssueFrameImageTests }
+
+procedure TAtlasIssueFrameImageTests.Setup;
+var
+  mEvents: TAtlasIssueViewEvents;
+begin
+  FRequested := '';
+  FHost := TForm.CreateNew(nil);
+  FHost.Width := 700;
+  FHost.Height := 600;
+  FFrame := NewFrame(FHost, TAtlasIssueViewRules.Create);
+  FFrame.Parent := FHost;
+  mEvents := FFrame.GetEvents;
+  mEvents.Images :=
+    procedure(AUrls: TArray<string>)
+    begin
+      FRequested := FRequested + string.Join(',', AUrls) + ';';
+    end;
+  FFrame.SetEvents(mEvents);
+  FFrame.ShowDetails(Sample(1), cNow, '', False);
+end;
+
+procedure TAtlasIssueFrameImageTests.TearDown;
+begin
+  FreeAndNil(FHost);
+  FFrame := nil;
+  FRequested := '';
+end;
+
+function TAtlasIssueFrameImageTests.Image(AIndex: Integer): TAtlasIssueImageBox;
+begin
+  Assert.IsTrue(AIndex < FFrame.Content.Images.Count, 'Bild ' + IntToStr(AIndex));
+  Result := FFrame.Content.Images[AIndex];
+end;
+
+procedure TAtlasIssueFrameImageTests.AssertLoaded(AIndex: Integer; const AWhat: string);
+begin
+  Assert.IsNotNull(Image(AIndex).Graphic, AWhat + ': Grafik');
+  Assert.AreEqual(cImageWidth, Image(AIndex).Graphic.Width, AWhat + ': Breite');
+  Assert.AreEqual(cImageHeight, Image(AIndex).Height, AWhat + ': Platz im Bildlauf');
+end;
+
+procedure TAtlasIssueFrameImageTests.LoadedImageSurvives;
+begin
+  Assert.AreEqual(cImageUrl + ';', FRequested);
+  Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
+  AssertLoaded(0, 'geladen');
+  FFrame.ReplaceDescription(FFrame.GetState.Details.Description);
+  AssertLoaded(0, 'neu aufgebaut');
+  Assert.AreEqual(cImageUrl + ';', FRequested, 'nicht noch einmal laden');
+  FFrame.ReplaceDescription('![a](skizze.png)' + #10#10 + 'Text' + #10#10 + '![b](skizze.png)');
+  Assert.AreEqual(2, Integer(FFrame.Content.Images.Count));
+  AssertLoaded(0, 'erstes von zweien');
+  AssertLoaded(1, 'zweites von zweien');
+  Assert.IsFalse(Image(0).Graphic = Image(1).Graphic, 'jede Fläche gibt ihre Grafik selbst frei');
+  FFrame.ReplaceDescription('![b](skizze.png)');
+  AssertLoaded(0, 'wieder eines');
+  FFrame.ReplaceDescription('ohne Bild');
+  Assert.AreEqual(0, Integer(FFrame.Content.Images.Count));
+  Assert.AreEqual(cImageUrl + ';', FRequested);
+end;
+
+procedure TAtlasIssueFrameImageTests.OnlyNewImagesAreRequested;
+begin
+  FFrame.ReplaceDescription(FFrame.GetState.Details.Description);
+  Assert.AreEqual(cImageUrl + ';', FRequested, 'lädt noch: nicht neu anfordern');
+  Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
+  FRequested := '';
+  FFrame.ReplaceDescription('![a](skizze.png)' + #10#10 + '![b](' + cNewImageUrl + ')');
+  Assert.AreEqual(cNewImageUrl + ';', FRequested, 'nur das neue');
+  AssertLoaded(0, 'das geladene');
+  Assert.IsNull(Image(1).Graphic, 'das neue');
+  FFrame.ReplaceDescription('![b](' + cNewImageUrl + ')' + #10#10 + '![a](skizze.png)');
+  Assert.AreEqual(cNewImageUrl + ';', FRequested, 'lädt noch');
+  AssertLoaded(1, 'umgestellt');
+  Assert.IsTrue(FFrame.SetImage(cNewImageUrl, ImageBytes));
+  AssertLoaded(0, 'nachgeladen');
+end;
+
+procedure TAtlasIssueFrameImageTests.ShownAgainLoadsAll;
+begin
+  Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
+  FFrame.ShowDetails(Sample(1), cNow, '', False);
+  Assert.AreEqual(cImageUrl + ';' + cImageUrl + ';', FRequested);
+  Assert.IsNull(Image(0).Graphic, 'frisch vom Server');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIssueFrameTests);
   TDUnitX.RegisterTestFixture(TAtlasIssueFrameLockTests);
+  TDUnitX.RegisterTestFixture(TAtlasIssueFrameImageTests);
 
 end.

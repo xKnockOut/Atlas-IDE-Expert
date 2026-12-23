@@ -234,6 +234,8 @@ begin
   AIssue.Tags := TAtlasGitHubTags.OfIssue(mItem);
   AIssue.Votes := TAtlasGitHubReactions.VotesOf(mItem).Count;
   AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
+  AIssue.Created := TJsonRead.IsoTime(mItem, 'created_at', True);
+  AIssue.Resolved := SameText(AIssue.State, 'closed');
   AIssue.Author := TAtlasGitHubJson.LoginOf(mItem.Values['user']);
 end;
 

@@ -202,6 +202,9 @@ begin
   mIssue.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(AItem, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   mIssue.Updated := TAtlasYouTrackJson.TimeOf(AItem, 'updated');
   mIssue.Tags := TAtlasYouTrackTags.OfIssue(AItem);
+  mIssue.Created := TAtlasYouTrackJson.TimeOf(AItem, 'created');
+  // Offene Issues liefern resolved = null.
+  mIssue.Resolved := TAtlasYouTrackJson.TimeOf(AItem, 'resolved') > 0;
   mIssue.Votes := TAtlasYouTrackReactions.VotesOf(AItem, '').Count;
   mIssue.Author := ReporterOf(AItem);
   mIssue.Star := StarOf(AItem);

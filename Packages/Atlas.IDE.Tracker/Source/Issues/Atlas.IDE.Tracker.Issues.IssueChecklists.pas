@@ -36,8 +36,8 @@ type
     FContext: TAtlasIdeIssueContext;
     /// <summary>Das Issue neu laden (Beschreibung wurde inzwischen geändert).</summary>
     FReload: TProc<TAtlasIssueHistoryEntry>;
-    /// <summary>Die gezeigte Beschreibung wurde geschrieben.</summary>
-    FOnWritten: TProc;
+    /// <summary>Ein Schreiben ist zu Ende (siehe OnWriteEnded).</summary>
+    FOnWriteEnded: TProc<Boolean>;
     // Ein Schreiben zur Zeit, Hinweis nach dem Neuladen, nur lesbare Issues der Sitzung.
     FWriting: Boolean;
     FPendingNotice: string;
@@ -60,8 +60,8 @@ type
     /// <summary>Kästchen AIndex der gezeigten Beschreibung umschalten.</summary>
     procedure Toggle(AIndex: Integer);
     /// <summary>Offene Punkte AItems der gezeigten Beschreibung in einem Zug abhaken (#2644): alle oder keinen.
-    /// </summary>
-    procedure CheckItems(const AItems: TArray<TAtlasChecklistItem>);
+    /// False, wenn sie sich gerade nicht ändern lässt, z. B. weil ein anderes Schreiben läuft.</summary>
+    function CheckItems(const AItems: TArray<TAtlasChecklistItem>): Boolean;
     /// <summary>„Punkt hinzufügen …“: Text erfragen und anhängen.</summary>
     procedure AddTask;
     /// <summary>Hinweis für den nächsten frisch geladenen Stand ('' ohne); danach leer.</summary>
@@ -72,8 +72,10 @@ type
     /// <summary>Stand von AKey im Hintergrund auffrischen, wenn er fehlt oder älter als PrefetchMinutes ist; je
     /// Kennung höchstens einmal in PrefetchMinutes (auch nach einem Fehler). Ohne Fenster.</summary>
     procedure Prefetch(const ATarget: TAtlasTrackerTarget; const AKey: string);
-    /// <summary>Die gezeigte Beschreibung wurde geschrieben und steht im Fenster.</summary>
-    property OnWritten: TProc read FOnWritten write FOnWritten;
+    /// <summary>Ein Schreiben ist zu Ende, die Checkliste nimmt wieder Änderungen an. True: Die neue Beschreibung steht
+    /// im Fenster, oder das Schreiben galt einem anderen Issue. False: Am gezeigten Issue wurde nichts geschrieben.
+    /// </summary>
+    property OnWriteEnded: TProc<Boolean> read FOnWriteEnded write FOnWriteEnded;
   end;
 
 implementation
@@ -82,7 +84,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -132,14 +133,15 @@ begin
   Result := ReadOnlyPrefix(AEntry.Target) + LowerCase(AEntry.Key);
 end;
 
-/// <summary>Checkliste des gezeigten Issues lässt sich gerade ändern.</summary>
+/// <summary>Checkliste des gezeigten Issues lässt sich gerade ändern. Nicht, solange schon ein anderes gewählt ist:
+/// Bis es geladen ist (und wenn sein Laden scheitert), steht noch das vorige im Fenster.</summary>
 function Writable(AOwner: TAtlasIdeIssueChecklists; AView: IAtlasIssueView): Boolean;
 begin
   Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and not AOwner.FWriting and (AView <> nil);
   if Result then
   begin
-    Result := AView.State.HasDetails and not (TAtlasIssueFlag.ChecklistReadOnly in AView.Flags) and
-      (AView.State.Locks.Edit = '');
+    Result := AOwner.FContext.Current.SameAs(AOwner.FContext.Shown) and AView.State.HasDetails and
+      not (TAtlasIssueFlag.ChecklistReadOnly in AView.Flags) and (AView.State.Locks.Edit = '');
   end;
 end;
 
@@ -203,6 +205,15 @@ begin
   TAtlasGuard.Log(Format('Issue-Vorschau: Checkliste bei %s %s', [AProvider.Name, mText]));
 end;
 
+/// <summary>Meldet das Ende eines Schreibens (OnWriteEnded).</summary>
+procedure NotifyEnd(AOwner: TAtlasIdeIssueChecklists; ARetry: Boolean);
+begin
+  if Assigned(AOwner.FOnWriteEnded) then
+  begin
+    AOwner.FOnWriteEnded(ARetry);
+  end;
+end;
+
 /// <summary>Ergebnis im Fenster zeigen; AEntry ist das gezeigte Issue.</summary>
 procedure ShowWritten(AOwner: TAtlasIdeIssueChecklists; AView: IAtlasIssueView;
   const AEntry: TAtlasIssueHistoryEntry; const AResult: TChecklistResult);
@@ -210,7 +221,6 @@ begin
   if AResult.Applied then
   begin
     AView.ReplaceDescription(AResult.Text);
-    TAtlasCalls.Call(AOwner.FOnWritten);
   end
   else if AResult.Changed then
   begin
@@ -237,6 +247,7 @@ var
   mView: IAtlasIssueView;
   mDetails: TAtlasTrackerDetails;
   mContext: TAtlasIdeIssueContext;
+  mShown: Boolean;
 begin
   mContext := AOwner.FContext;
   AOwner.FWriting := False;
@@ -262,10 +273,12 @@ begin
   begin
     mView.SetFlag(TAtlasIssueFlag.ChecklistBusy, False);
   end;
-  if (mView <> nil) and mContext.HasCurrent and mContext.Current.SameAs(AEntry) then
+  mShown := mContext.HasCurrent and mContext.Current.SameAs(AEntry);
+  if (mView <> nil) and mShown then
   begin
     ShowWritten(AOwner, mView, AEntry, AResult);
   end;
+  NotifyEnd(AOwner, AResult.Applied or not mShown);
 end;
 
 /// <summary>Schreibauftrag im Hintergrund; das Ergebnis über Written im Hauptthread.</summary>
@@ -449,7 +462,7 @@ end;
 destructor TAtlasIdeIssueChecklists.Destroy;
 begin
   FReload := nil;
-  FOnWritten := nil;
+  FOnWriteEnded := nil;
   FReadOnly.Free;
   inherited;
 end;
@@ -505,9 +518,10 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueChecklists.CheckItems(const AItems: TArray<TAtlasChecklistItem>);
+function TAtlasIdeIssueChecklists.CheckItems(const AItems: TArray<TAtlasChecklistItem>): Boolean;
 begin
-  if Writable(Self, FContext.View) and (Length(AItems) > 0) then
+  Result := Writable(Self, FContext.View);
+  if Result and (Length(AItems) > 0) then
   begin
     ChangeChecklist(Self, TChecklistChange.Toggle, AItems, '');
   end;
@@ -516,19 +530,21 @@ end;
 procedure TAtlasIdeIssueChecklists.AddTask;
 var
   mText: string;
+  mEntry: TAtlasIssueHistoryEntry;
 begin
   if not Writable(Self, FContext.View) then
   begin
     Exit;
   end;
+  mEntry := FContext.Current;
   mText := '';
   if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddTitle),
     TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddPrompt), mText) or (Trim(mText) = '') then
   begin
     Exit;
   end;
-  // Während des Dialogs kann das Fenster gewechselt haben.
-  if FContext.Started and FContext.HasCurrent and not FWriting then
+  // Während des Dialogs kann das Fenster gewechselt haben: Der Punkt gehört zum Issue des Klicks.
+  if Writable(Self, FContext.View) and FContext.Current.SameAs(mEntry) then
   begin
     ChangeChecklist(Self, TChecklistChange.Append, nil, mText);
   end;

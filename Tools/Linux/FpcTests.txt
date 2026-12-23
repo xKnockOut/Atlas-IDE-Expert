@@ -339,6 +339,7 @@ Atlas.IDE.Tracker.Issues.NewIssue.Tests
 Atlas.IDE.Tracker.Issues.NoticeText.Tests
 Atlas.IDE.Tracker.Issues.Notify.Tests
 Atlas.IDE.Tracker.Issues.PaletteSearch.Tests
+Atlas.IDE.Tracker.Issues.SearchRun.Tests
 Atlas.IDE.Tracker.Issues.PaletteSearchPlan.Tests
 Atlas.IDE.Tracker.Issues.PaletteAssistTexts.Tests
 Atlas.IDE.Tracker.Issues.PaletteAssistPlan.Tests
@@ -924,6 +925,7 @@ Atlas.Text.Stability.Render.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
+Atlas.Text.Words.Tests
 Atlas.Text.LibraryNames.Tests
 Atlas.Text.GeneratedFiles.Tests
 Atlas.Text.TestResults.Tests
@@ -2144,6 +2146,9 @@ Atlas.IDE.Tracker.Issues.IssueQueryPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueQueries.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.IDE.Tracker.Issues.IssueLocks.Tests
+Atlas.IDE.Tracker.Issues.IssueChecklists.Tests
+Atlas.IDE.Tracker.Issues.IssueLinkWrites.Tests
+Atlas.IDE.Tracker.Issues.IssueTextLinks.Tests
 Atlas.IDE.Tracker.Issues.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
@@ -2491,6 +2496,7 @@ Atlas.IDE.Tracker.Issues.SprintStart.Tests
 Atlas.IDE.Tracker.Issues.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.NewIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.NewIssueHints.Tests
+Atlas.IDE.Tracker.Issues.NewIssueSimilar.Tests
 Atlas.IDE.Tracker.Issues.AttachPlan.Tests
 Atlas.IDE.Tracker.Issues.CodeLinkPlan.Tests
 Atlas.IDE.Tracker.Issues.BlamePlan.Tests

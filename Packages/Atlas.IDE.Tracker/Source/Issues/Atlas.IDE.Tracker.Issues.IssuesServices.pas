@@ -66,6 +66,8 @@ type
     function UnseenOf(const ATarget: TAtlasTrackerTarget): TArray<string>;
     /// <summary>Aktuelles Issue begonnen oder beendet: Vorschau und Board nachziehen.</summary>
     procedure ActiveChanged;
+    /// <summary>Kommentar aus „Atlas-Issue“ an ATarget möglich (issues.preview, issues.syncState, Anbieter)?</summary>
+    function CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Token eingetragen oder entfernt: Rechte, Sterne und Gruppen, die mit dem alten gelesen wurden, gelten
     /// nicht mehr.</summary>
     procedure AccessChanged;
@@ -394,6 +396,12 @@ begin
   begin
     FSet.Board.UpdateActive;
   end;
+end;
+
+function TAtlasIdeIssuesServices.CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := (FSet.Preview <> nil) and TAtlasIdeIssuePreview.Active and (FSet.Tracking.Sync <> nil) and
+    FSet.Tracking.Sync.Enabled(FContext.ProviderOf(ATarget.Provider), ATarget);
 end;
 
 end.

@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.BugDraft.Tests;
 
 // Tests des Fehler-Issues aus einer Exception, einem Absturz- oder einem Leckbericht (#2643) ohne VCL: Angaben des
-// Debuggers in den Entwurf übernehmen, Verweise ins Repository, Vorwahl von Typ und Vorlage, ähnliche Issues.
+// Debuggers in den Entwurf übernehmen, Verweise ins Repository, Vorwahl von Typ und Vorlage, Suchtext für ähnliche
+// Issues.
 
 interface
 
@@ -46,11 +47,6 @@ type
     procedure FillPresetsDialog;
     [Test]
     procedure SimilarQueryNamesClassAndTopOwnRoutine;
-    [Test]
-    procedure SimilarListsAtMostThreeWithPage;
-    /// <summary>Ohne Netz, ohne Transport und ohne Suchtext gibt es keine ähnlichen Issues.</summary>
-    [Test]
-    procedure SimilarIsEmptyOnErrorAndWithoutQuery;
   end;
 
 implementation
@@ -60,15 +56,12 @@ uses
   System.IOUtils,
   Atlas.Tests.TempFolder,
   Atlas.Text.IssueDraft,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.IssueDrafts.Contract,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.BugDraft,
-  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.Core.Tracker.TestSupport;
 
 const
@@ -330,62 +323,6 @@ begin
   Assert.AreEqual('"TKunde" "TKundenModul.Start"', TAtlasBugDrafts.SimilarQuery(mLeak));
   mLeak.Frames := nil;
   Assert.AreEqual('', TAtlasBugDrafts.SimilarQuery(mLeak), 'nur der Name träfe zu viel');
-end;
-
-/// <summary>Antwort der GitHub-Suche mit ACount offenen Issues ab #11.</summary>
-function SearchAnswer(ACount: Integer): string;
-var
-  mIndex: Integer;
-  mItems: TArray<string>;
-begin
-  mItems := nil;
-  for mIndex := 1 to ACount do
-  begin
-    mItems := mItems + [Format('{"number":%d,"title":"Absturz %d","state":"open"}', [10 + mIndex, mIndex])];
-  end;
-  Result := '{"total_count":' + IntToStr(ACount) + ',"items":[' + string.Join(',', mItems) + ']}';
-end;
-
-procedure TAtlasBugDraftsTests.SimilarListsAtMostThreeWithPage;
-var
-  mProvider: IAtlasTrackerProvider;
-  mFake: TFakeTransport;
-  mTransport: IAtlasCiTransport;
-  mSimilar: TArray<TAtlasNewIssueSimilar>;
-begin
-  mProvider := TAtlasGitHubTracker.Create;
-  mFake := TFakeTransport.Create;
-  mTransport := mFake;
-  mFake.Answer('https://api.github.com/search/issues', 200, SearchAnswer(5));
-  mSimilar := TAtlasBugDrafts.Similar(mProvider, TAtlasTrackerCall.Create(GitHubTarget, mTransport, 1000),
-    TAtlasBugDrafts.SimilarQuery(Crash));
-  Assert.AreEqual(3, Integer(Length(mSimilar)));
-  Assert.AreEqual('#11', mSimilar[0].Key);
-  Assert.AreEqual('Absturz 1', mSimilar[0].Title);
-  Assert.AreEqual('open', mSimilar[0].State);
-  Assert.AreEqual('https://github.com/beispiel/atlas/issues/11', mSimilar[0].Page);
-  Assert.AreEqual(1, Integer(Length(mFake.Calls)), 'eine Anfrage');
-  mFake.Calls := nil;
-end;
-
-procedure TAtlasBugDraftsTests.SimilarIsEmptyOnErrorAndWithoutQuery;
-var
-  mProvider: IAtlasTrackerProvider;
-  mFake: TFakeTransport;
-  mTransport: IAtlasCiTransport;
-begin
-  mProvider := TAtlasGitHubTracker.Create;
-  mFake := TFakeTransport.Create;
-  mTransport := mFake;
-  Assert.AreEqual(0, Integer(Length(TAtlasBugDrafts.Similar(mProvider, TAtlasTrackerCall.Create(GitHubTarget,
-    mTransport, 1000), ''))));
-  Assert.AreEqual(0, Integer(Length(mFake.Calls)), 'ohne Suchtext keine Anfrage');
-  mFake.FailWith(TAtlasCiFetchError.Network);
-  Assert.AreEqual(0, Integer(Length(TAtlasBugDrafts.Similar(mProvider, TAtlasTrackerCall.Create(GitHubTarget,
-    mTransport, 1000), 'x'))));
-  Assert.AreEqual(0, Integer(Length(TAtlasBugDrafts.Similar(mProvider, TAtlasTrackerCall.Create(GitHubTarget, nil,
-    1000), 'x'))), 'ohne Token kein Transport');
-  mFake.Calls := nil;
 end;
 
 initialization

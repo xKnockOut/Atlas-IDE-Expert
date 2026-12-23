@@ -57,6 +57,8 @@ type
     CreateFromCrash: TCheckBox;
     /// <summary>Hinweise zu einem Fehlerbericht im Dialog (#2646).</summary>
     CreateBugCheck: TCheckBox;
+    /// <summary>Ähnliche Issues im Dialog (#3805).</summary>
+    CreateDuplicates: TCheckBox;
   end;
 
   TAtlasTrackerQueriesPart = class(TAtlasTrackerSettingsPart)
@@ -260,6 +262,8 @@ begin
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreateFromCrash));
   FView.CreateBugCheck := FRows.AddCheck('issues.create.bugCheck',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreateBugCheck));
+  FView.CreateDuplicates := FRows.AddCheck('issues.create.duplicates',
+    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesCreateDuplicates));
 end;
 
 function TAtlasTrackerQueriesPart.NoteText(const AQuery: TAtlasTrackerQuery): string;

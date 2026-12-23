@@ -36,6 +36,8 @@ type
     /// (#2437), watchers: Stern (#2435).</summary>
     cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,' + cUserFields +
       ')),updated,votes,reporter(login),watchers(hasStar),' + cTagFields;
+    /// <summary>Felder der Freitextsuche: dazu angelegt und erledigt (#3805).</summary>
+    cSearchFields = cFields + ',created,resolved';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare; Stimmen und Urheber für #2457.</summary>
     cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,votes,' +
@@ -232,6 +234,20 @@ const
   cMsPerSecond = 1000;
   /// <summary>Methode zum Schreiben.</summary>
   cPost = 'POST';
+  /// <summary>Höchstens so viele Issues je Abfrage ($top).</summary>
+  cMaxTop = 100;
+
+/// <summary>Adresse der Abfrage von ATarget mit den Feldern AFields und höchstens AMax Treffern (1 bis 100); '' ohne
+/// Server.</summary>
+function QueryUrl(const ATarget: TAtlasTrackerTarget; const AFields: string; AMax: Integer): string;
+begin
+  Result := '';
+  if ATarget.Server <> '' then
+  begin
+    Result := ATarget.Url + '/api/issues?query=' + TTextUris.PercentEncode(TAtlasYouTrackApi.FullQuery(ATarget)) +
+      '&fields=' + TTextUris.PercentEncode(AFields) + '&$top=' + IntToStr(EnsureRange(AMax, 1, cMaxTop));
+  end;
+end;
 
 { TAtlasYouTrackApi }
 
@@ -250,25 +266,8 @@ begin
 end;
 
 class function TAtlasYouTrackApi.IssuesUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;
-var
-  mLimit: Integer;
 begin
-  Result := '';
-  if ATarget.Server = '' then
-  begin
-    Exit;
-  end;
-  mLimit := AMax;
-  if mLimit < 1 then
-  begin
-    mLimit := 1;
-  end;
-  if mLimit > 100 then
-  begin
-    mLimit := 100;
-  end;
-  Result := ATarget.Url + '/api/issues?query=' + TTextUris.PercentEncode(FullQuery(ATarget)) + '&fields=' +
-    TTextUris.PercentEncode(cFields) + '&$top=' + IntToStr(mLimit);
+  Result := QueryUrl(ATarget, cFields, AMax);
 end;
 
 class function TAtlasYouTrackApi.TextSearchUrl(const ATarget: TAtlasTrackerTarget; const AText: string;
@@ -284,7 +283,7 @@ begin
   // Der Suchtext ersetzt die Abfrage der Einstellungen; "project: …" setzt FullQuery davor.
   mTarget := ATarget;
   mTarget.Query := Trim(AText);
-  Result := IssuesUrl(mTarget, AMax);
+  Result := QueryUrl(mTarget, cSearchFields, AMax);
 end;
 
 class function TAtlasYouTrackApi.ErrorOfStatus(AStatus: Integer): TAtlasCiFetchError;

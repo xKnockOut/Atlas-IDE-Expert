@@ -641,6 +641,7 @@ begin
   Assert.IsTrue(ASettings.IssuesCreateTemplates, 'GitHub-Issue-Vorlagen an (#2137)');
   Assert.IsTrue(ASettings.IssuesCreateFromCrash, '„Issue anlegen …“ aus Exceptions und Absturzberichten an (#2643)');
   Assert.IsTrue(ASettings.IssuesCreateBugCheck, 'Fehlerberichte vor dem Anlegen prüfen an (#2646)');
+  Assert.IsTrue(ASettings.IssuesCreateDuplicates, 'ähnliche Issues beim Anlegen an (#3805)');
   Assert.AreEqual('version={version}; ide={ide}; log={log}', ASettings.IssuesGitHubTemplateFields,
     'passt zu den Vorlagen von Atlas (#2137)');
   Assert.AreEqual(0, ASettings.CreateIssueKey, 'frei belegbar, ohne Vorgabe');
@@ -830,6 +831,7 @@ begin
   ASettings.IssuesCreateTemplates := False;
   ASettings.IssuesCreateFromCrash := False;
   ASettings.IssuesCreateBugCheck := False;
+  ASettings.IssuesCreateDuplicates := False;
   ASettings.IssuesGitHubTemplateFields := 'steps={code}';
   ASettings.CreateIssueKey := $4049;
   ASettings.IssuesStart := 'remember';
@@ -916,6 +918,7 @@ begin
   Assert.IsFalse(ALoaded.IssuesCreateTemplates);
   Assert.IsFalse(ALoaded.IssuesCreateFromCrash);
   Assert.IsFalse(ALoaded.IssuesCreateBugCheck);
+  Assert.IsFalse(ALoaded.IssuesCreateDuplicates);
   Assert.AreEqual('steps={code}', ALoaded.IssuesGitHubTemplateFields);
   Assert.AreEqual($4049, ALoaded.CreateIssueKey, 'Strg+I');
   Assert.AreEqual('remember', ALoaded.IssuesStart);

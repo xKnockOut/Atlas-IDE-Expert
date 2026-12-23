@@ -46,6 +46,9 @@ type
     procedure BodyLooksLikeGitHubForm;
     [Test]
     procedure BodyOfMarkdownTemplateIsItsText;
+    /// <summary>Für die Suche nach ähnlichen Issues (#3805) zählt nur, was nicht aus der Vorlage kommt.</summary>
+    [Test]
+    procedure OwnTextLeavesTemplateOut;
     [Test]
     procedure ParseMappingAndMerge;
     [Test]
@@ -257,6 +260,32 @@ var
 begin
   TAtlasIssueForms.Parse(TAtlasIssueFormFile.Create('w.md', '## Was fehlt?'), mForm);
   Assert.AreEqual('## Was fehlt?', TAtlasIssueForms.Body(mForm, nil));
+end;
+
+procedure TAtlasIssueFormsTests.OwnTextLeavesTemplateOut;
+var
+  mForm: TAtlasIssueForm;
+  mAnswers: TAtlasIssueFormAnswers;
+begin
+  mForm := TAtlasIssueForm.Empty;
+  mForm.IsMarkdown := True;
+  mForm.Body := '**Describe the bug**' + #10 + 'A clear description' + #10#10 + '```' + #10 + 'code' + #10 + '```';
+  Assert.AreEqual('Es stürzt ab' + #10 + '```' + #10 + 'X := 1;' + #10 + '```', TAtlasIssueForms.OwnText(mForm,
+    '**Describe the bug** ' + #13#10 + 'Es stürzt ab' + #13#10 + '```' + #13#10 + 'X := 1;' + #13#10 + '```', nil,
+    nil), 'der Codeblock bleibt einer');
+  mAnswers := TAtlasIssueForms.Prefill(FForm, nil, FFacts);
+  mAnswers[1].Text := '2.2.0';
+  mAnswers[2].Chosen := [1];
+  Assert.AreEqual('### Schritte' + #10#10 + '_No response_' + #10#10 + '### Log-Auszug' + #10#10 + '_No response_',
+    TAtlasIssueForms.OwnText(FForm, 'Beschreibung', mAnswers, TAtlasIssueForms.Prefill(FForm, nil, FFacts)),
+    'Vorgabe „1. “, Version, Auswahl und Häkchen zählen nicht');
+  mAnswers[3].Text := '1. ' + #10 + '2. Rabatt buchen';
+  mAnswers[4].Text := 'EKasse: leer';
+  Assert.AreEqual('### Schritte' + #10#10 + '2. Rabatt buchen' + #10#10 + '### Log-Auszug' + #10#10 + '```text' + #10 +
+    'EKasse: leer' + #10 + '```', TAtlasIssueForms.OwnText(FForm, '', mAnswers,
+    TAtlasIssueForms.Prefill(FForm, nil, FFacts)));
+  Assert.AreEqual('### Schritte' + #10#10 + '_No response_' + #10#10 + '### Log-Auszug' + #10#10 + '_No response_',
+    TAtlasIssueForms.OwnText(FForm, '', nil, nil), 'vor dem Aufbau der Felder');
 end;
 
 procedure TAtlasIssueFormsTests.ParseMappingAndMerge;

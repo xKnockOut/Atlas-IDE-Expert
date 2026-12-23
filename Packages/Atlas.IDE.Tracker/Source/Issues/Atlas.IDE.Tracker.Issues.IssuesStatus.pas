@@ -15,7 +15,7 @@
 /// - Begonnenes Issue für KI-Assistenten (#2051) in &lt;gitdir&gt;/atlas-current-issue.json
 ///   (Atlas.IDE.Tracker.Issues.CurrentIssue).
 /// - Titel der Kachel (TAtlasIdeIssuesTitle): „Meine Issues · Projekt“, mit
-///   Punkt bei neuen Änderungen (#1271).</remarks>
+///   Punkt bei neuen Änderungen (#1271); Name und Punkt wie in der Ansicht.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssuesStatus;
 
 interface
@@ -107,7 +107,8 @@ type
   public
     /// <summary>Titel über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
-    /// <summary>„Meine Issues · Projekt“, mit Punkt bei neuen Änderungen (#1271).</summary>
+    /// <summary>„Meine Issues · Projekt“, mit Punkt bei neuen Änderungen (#1271). Das Projekt heißt wie die Wahl
+    /// der Klappliste, und bei „Alle …“ zählt jedes: derselbe Text wie aus der Ansicht.</summary>
     function Text: string;
     /// <summary>Titel oder Schalter geändert: der Willkommensseite melden.</summary>
     procedure Update;
@@ -492,15 +493,19 @@ end;
 
 function TAtlasIdeIssuesTitle.Text: string;
 var
-  mProject: string;
+  mSelection: TAtlasIdeIssuesSelection;
 begin
-  mProject := '';
+  Result := TAtlasMyIssuesMessages.TitleText('', False);
   if FContext.Started and TAtlasIdeIssuesTargets.Active then
   begin
-    mProject := FContext.Selection.CurrentProject;
+    mSelection := FContext.Selection;
+    Result := TAtlasMyIssuesPlan.Title(mSelection.Choices, mSelection.ChosenKey,
+      FContext.ProjectName(mSelection.CurrentProject), mSelection.Projects,
+      function(const AProject: string): TArray<string>
+      begin
+        Result := FServices.UnseenOf(FContext.TargetOf(AProject));
+      end);
   end;
-  Result := TAtlasMyIssuesMessages.TitleText(FContext.ProjectName(mProject), (mProject <> '') and
-    (Length(FServices.UnseenOf(FContext.TargetOf(mProject))) > 0));
 end;
 
 procedure TAtlasIdeIssuesTitle.Update;

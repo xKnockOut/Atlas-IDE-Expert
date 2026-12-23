@@ -968,6 +968,7 @@ begin
   Assert.IsTrue(ASection.Queries.View.Picker.Checked, 'Klappliste an (#1262)');
   Assert.IsTrue(ASection.Queries.View.CreateIssue.Checked, '„Issue anlegen …“ an (#1268)');
   Assert.IsTrue(ASection.Queries.View.CreateIncludeCode.Checked, 'Codeausschnitt vorgeschlagen (#1268)');
+  Assert.IsTrue(ASection.Queries.View.CreateDuplicates.Checked, 'ähnliche Issues an (#3805)');
   Assert.IsTrue(ASection.General.View.Login.Checked);
   Assert.IsTrue(ASection.General.View.Rights.Checked);
   Assert.IsTrue(ASection.General.View.Preview.Checked);
@@ -1026,6 +1027,7 @@ begin
   ASection.Queries.View.Picker.Checked := False;
   ASection.Queries.View.CreateIssue.Checked := False;
   ASection.Queries.View.CreateIncludeCode.Checked := False;
+  ASection.Queries.View.CreateDuplicates.Checked := False;
   ASection.General.View.Login.Checked := False;
   ASection.General.View.Rights.Checked := False;
   ASection.General.View.PreviewComments.Checked := False;
@@ -1076,6 +1078,7 @@ begin
   Assert.IsFalse(ASaved.IssuesQueryPicker);
   Assert.IsFalse(ASaved.IssuesCreate, 'Befehl abschaltbar (#1268)');
   Assert.IsFalse(ASaved.IssuesCreateIncludeCode);
+  Assert.IsFalse(ASaved.IssuesCreateDuplicates);
   Assert.IsFalse(ASaved.TrackerLogin);
   Assert.IsFalse(ASaved.IssuesRights);
   Assert.IsTrue(ASaved.IssuesPreview);
