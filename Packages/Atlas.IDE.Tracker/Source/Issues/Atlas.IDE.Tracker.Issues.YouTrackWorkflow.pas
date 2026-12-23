@@ -214,9 +214,11 @@ var
   mWatch: TStopwatch;
   mChange: TAtlasTrackerWrite;
   mComment, mValue: string;
+  mWritten: Boolean;
 begin
   Result := TAtlasTrackerWriteResult.Ok;
   mWatch := TStopwatch.StartNew;
+  mWritten := False;
   mComment := AMove.Comment;
   if AMove.Audience.Limited and (Trim(mComment) <> '') then
   begin
@@ -226,6 +228,7 @@ begin
     Result := TAtlasYouTrackComments.Apply(TAtlasTrackerCall.Create(AMove.Target, AMove.Transport, AMove.TimeoutMs),
       AMove.Card.Key, mChange);
     mComment := '';
+    mWritten := True;
   end;
   if not Result.Succeeded then
   begin
@@ -245,6 +248,7 @@ begin
       Break;
     end;
   end;
+  Result.CommentWritten := mWritten and not Result.Succeeded;
 end;
 
 end.

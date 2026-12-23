@@ -1012,8 +1012,8 @@ begin
   begin
     mTransport := nil;
   end;
-  if not TAtlasYouTrackComments.Resolve(TAtlasTrackerCall.Create(ATarget, mTransport, ATimeoutMs),
-    AudienceFor(ATarget, ANote.Key, ANote.Audience), mAudience, Result) then
+  if not Groups.ResolveAudience(TAtlasTrackerCall.Create(ATarget, mTransport, ATimeoutMs), ANote.Key, ANote.Audience,
+    mAudience, Result) then
   begin
     Exit;
   end;

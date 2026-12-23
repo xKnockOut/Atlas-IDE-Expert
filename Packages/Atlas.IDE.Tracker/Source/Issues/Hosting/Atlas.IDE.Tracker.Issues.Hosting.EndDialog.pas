@@ -1106,7 +1106,8 @@ begin
   begin
     FComment := TAtlasCommentLock.CreateLock(FDialog, FDialog.FParts.Editor, FDialog.FParts.CommentLabel);
   end;
-  mDone := FDialog.FRun.Progress.CommentDone;
+  // Der Kommentar kann vor der Übergabe desselben Schritts geschrieben sein (#2436); offen ist dann nur noch sie.
+  mDone := FDialog.FRun.Progress.CommentDone or FDialog.FRun.Progress.CommentWritten;
   mReason := FReasons.Comment;
   // Der Schritt schreibt Kommentar und Übergabe; ein dabei zurückgehaltener Kommentar behält sein Schloss.
   if mDone and (FDialog.FRun.Plan.Change.Comment <> '') then

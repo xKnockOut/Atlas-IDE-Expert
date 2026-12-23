@@ -883,6 +883,9 @@ type
     /// <summary>Gruppe, für die der Kommentar bestimmt war und die es nicht gibt oder die der Benutzer nicht sehen
     /// darf (#2436): Nichts wurde geschrieben. '' sonst.</summary>
     MissingGroup: string;
+    /// <summary>Gescheitert, aber der Kommentar steht schon (#2436): Ein beschränkter geht einzeln vor der Änderung
+    /// hinaus. Eine Wiederholung schreibt nur noch den Rest.</summary>
+    CommentWritten: Boolean;
     /// <summary>Erfolgreich.</summary>
     class function Ok: TAtlasTrackerWriteResult; static;
     /// <summary>Fehlgeschlagen mit AError, HTTP-Status AStatus und Meldung AMessage.</summary>
@@ -1407,6 +1410,7 @@ begin
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
   Result.MissingGroup := '';
+  Result.CommentWritten := False;
 end;
 
 class function TAtlasTrackerWriteResult.Failed(AError: TAtlasCiFetchError; AStatus: Integer;
@@ -1418,6 +1422,7 @@ begin
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
   Result.MissingGroup := '';
+  Result.CommentWritten := False;
 end;
 
 function TAtlasTrackerWriteResult.Succeeded: Boolean;

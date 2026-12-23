@@ -70,7 +70,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.CommentGroups;
+  Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
+  Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 const
   /// <summary>Protokollzeile nach einer Ausnahme beim Lesen; %s = ihre Klasse.</summary>
@@ -154,7 +155,8 @@ begin
     Exit;
   end;
   mKeep := Self;
-  mTarget := ATarget;
+  // Gelesen und gemerkt wird für das Projekt des Issues: Ohne Recht auf die Gruppen zählt dessen Team.
+  mTarget := TAtlasYouTrackApi.TargetOfKey(ATarget, AKey);
   mKey := AKey;
   Result := TAtlasAudienceChoice.Create(
     function: string

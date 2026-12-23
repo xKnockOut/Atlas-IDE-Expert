@@ -65,6 +65,14 @@ type
     /// <summary>#2436: Die Auswahl aus der Anfrage steht am Kommentar und geht mit der Änderung hinaus.</summary>
     [Test]
     procedure AskAudienceGoesWithChange;
+    /// <summary>#2436: Steht der Kommentar und nur das Ergebnis scheiterte, geht er beim nächsten Senden nicht noch
+    /// einmal hinaus; sein Feld ist zu und folgt der Vorlage nicht mehr.</summary>
+    [Test]
+    procedure WrittenCommentIsNotSentAgain;
+    /// <summary>Scheitert auch der Kommentar, bleibt er offen und geht wieder mit; während des Sendens ist das Feld
+    /// zu.</summary>
+    [Test]
+    procedure FailedCommentStaysOpen;
   end;
 
 implementation
@@ -527,6 +535,106 @@ begin
     mDialog.Free;
   end;
   mRef := nil;
+end;
+
+/// <summary>Abgelehnt mit 400; AWritten: Der Kommentar steht schon.</summary>
+function Rejected(AWritten: Boolean): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, '');
+  Result.CommentWritten := AWritten;
+end;
+
+procedure TAtlasTrackerReviewDialogTests.WrittenCommentIsNotSentAgain;
+var
+  mDialog: TAtlasTrackerReviewDialog;
+  mEvents: TAtlasReviewDialogEvents;
+  mState: TAtlasReviewState;
+  mChange: TAtlasTrackerWrite;
+  mDone: TAtlasTrackerSendDone;
+  mText: string;
+  mSent, mClosed: Integer;
+begin
+  mDone := nil;
+  mSent := 0;
+  mClosed := 0;
+  mState := Built(0);
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, mState, ReviewRules, TAtlasTrackerReview.cDefaultComment);
+  try
+    mEvents := Default(TAtlasReviewDialogEvents);
+    mEvents.Send :=
+      procedure(const AChange: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone)
+      begin
+        Inc(mSent);
+        mChange := AChange;
+        mDone := ADone;
+      end;
+    mEvents.Closed :=
+      procedure(AReturn: Boolean)
+      begin
+        Inc(mClosed);
+      end;
+    mDialog.Events := mEvents;
+    mDialog.SetStates(TArray<string>.Create('Verifiziert', 'Offen'), Rules);
+    mDialog.Parts.Choice.ItemIndex := 1;
+    mDialog.Parts.Send.Click;
+    mText := mChange.Comment;
+    Assert.AreEqual('Geprüft: Build Win64 Debug 0/0/0, Tests warten.', mText);
+    mDone(Rejected(True));
+    Assert.StartsWith('Der Kommentar steht schon, der Rest nicht.', mDialog.Parts.Note.Caption);
+    Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
+    mState.Tested(14, 0);
+    mDialog.ShowState(mState);
+    Assert.AreEqual(mText, mDialog.Parts.Editor.Text, 'gezeigt wird, was geschrieben ist');
+    mDialog.Parts.Choice.ItemIndex := 2;
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual(2, mSent);
+    Assert.AreEqual('', mChange.Comment, 'kein zweiter Kommentar');
+    Assert.AreEqual('offen', mChange.Transition.Id);
+    mDone(Rejected(False));
+    Assert.StartsWith('Der Kommentar steht schon, der Rest nicht.', mDialog.Parts.Note.Caption, 'gilt weiter');
+    // Ein später fehlendes Recht betrifft ihn nicht mehr: „Zustand nicht ändern“ schließt nur noch.
+    mDialog.Parts.Locks.Apply(Locks('', cReason));
+    Assert.AreEqual('Kommentar:', mDialog.Parts.CommentLabel.Caption);
+    mDialog.Parts.Choice.ItemIndex := 0;
+    mDialog.Parts.Choice.OnChange(mDialog.Parts.Choice);
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual(2, mSent, 'nichts mehr zu schreiben');
+    Assert.AreEqual(1, mClosed);
+  finally
+    mDialog.Free;
+  end;
+  mDone := nil;
+end;
+
+procedure TAtlasTrackerReviewDialogTests.FailedCommentStaysOpen;
+var
+  mDialog: TAtlasTrackerReviewDialog;
+  mEvents: TAtlasReviewDialogEvents;
+  mChange: TAtlasTrackerWrite;
+  mDone: TAtlasTrackerSendDone;
+begin
+  mDone := nil;
+  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, Built(0), ReviewRules, 'ok');
+  try
+    mEvents := Default(TAtlasReviewDialogEvents);
+    mEvents.Send :=
+      procedure(const AChange: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone)
+      begin
+        mChange := AChange;
+        mDone := ADone;
+      end;
+    mDialog.Events := mEvents;
+    mDialog.Parts.Send.Click;
+    Assert.IsTrue(mDialog.Parts.Comment.ReadOnly, 'was hinausgeht, steht fest');
+    mDone(Rejected(False));
+    Assert.IsFalse(mDialog.Parts.Comment.ReadOnly);
+    mDialog.Parts.Comment.Text := 'besser';
+    mDialog.Parts.Send.Click;
+    Assert.AreEqual('besser', mChange.Comment);
+  finally
+    mDialog.Free;
+  end;
+  mDone := nil;
 end;
 
 initialization

@@ -101,6 +101,9 @@ type
     class function ProjectFieldsUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Projektkürzel aus der Kennung ("ATL-123" → "ATL"); '' ohne Bindestrich.</summary>
     class function ProjectOfKey(const AKey: string): string; static;
+    /// <summary>ATarget mit dem Projekt aus der Kennung AKey; ohne Projekt darin bleibt das von ATarget. Ein Issue kann
+    /// über eine Verknüpfung oder eine Verbindung ohne Projekt geöffnet sein.</summary>
+    class function TargetOfKey(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerTarget; static;
     /// <summary>Die Buchung scheiterte, weil die Zeiterfassung im Projekt aus ist (400 mit Hinweis darauf).
     /// </summary>
     class function TimeTrackingOff(const AResult: TAtlasTrackerWriteResult): Boolean; static;
@@ -487,6 +490,19 @@ begin
   if mDash > 1 then
   begin
     Result := Copy(Trim(AKey), 1, mDash - 1);
+  end;
+end;
+
+class function TAtlasYouTrackApi.TargetOfKey(const ATarget: TAtlasTrackerTarget;
+  const AKey: string): TAtlasTrackerTarget;
+var
+  mProject: string;
+begin
+  Result := ATarget;
+  mProject := ProjectOfKey(AKey);
+  if mProject <> '' then
+  begin
+    Result.Project := mProject;
   end;
 end;
 

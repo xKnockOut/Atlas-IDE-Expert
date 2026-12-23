@@ -62,6 +62,9 @@ type
     /// <summary>Fehlende Option im Statusfeld geht jedem Fehler vor; der Text des Trackers wird angehängt.</summary>
     [Test]
     procedure WriteErrorNamesMissingOptionAndReason;
+    /// <summary>Steht der Kommentar schon, sagt das der Anfang der Meldung, danach folgt der Grund (#2436).</summary>
+    [Test]
+    procedure WriteErrorNamesWrittenComment;
     /// <summary>Zusammenfassung: Übergang (mit neuem Zustand), Zustand, Zuständigkeit, Kommentar, Sprint.</summary>
     [Test]
     procedure SummaryTextListsParts;
@@ -379,6 +382,16 @@ begin
     TAtlasWorkflowMessages.WriteError('#7', mResult));
 end;
 
+procedure TAtlasWorkflowMessagesTests.WriteErrorNamesWrittenComment;
+var
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'Unknown user');
+  mResult.CommentWritten := True;
+  Assert.AreEqual('The comment is saved, the rest is not. The tracker rejects the change to ATL-7 (400). ' +
+    'Tracker answer: Unknown user', TAtlasWorkflowMessages.WriteError('ATL-7', mResult));
+end;
+
 procedure TAtlasWorkflowMessagesTests.SummaryTextListsParts;
 var
   mChange: TAtlasTrackerWrite;
@@ -456,6 +469,10 @@ begin
   mProgress.CommentDone := True;
   Assert.AreEqual('assigned to me, comment', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress),
     'ohne Minuten keine Zeit');
+  mProgress.CommentWritten := True;
+  Assert.AreEqual('assigned to me, comment', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress), 'nur einmal');
+  mProgress.CommentDone := False;
+  Assert.AreEqual('comment', TAtlasWorkflowMessages.EndSummary(mPlan, mProgress), 'die Übergabe scheiterte (#2436)');
 end;
 
 procedure TAtlasWorkflowMessagesTests.StartLinesLeaveProjectStateToProjectLine;

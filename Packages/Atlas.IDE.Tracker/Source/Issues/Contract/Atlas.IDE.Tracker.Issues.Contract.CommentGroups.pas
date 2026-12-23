@@ -24,6 +24,12 @@ type
     /// <summary>Name der Gruppe, für die Kommentare an AKey ohne eigene Wahl geschrieben werden; '' = für alle.
     /// </summary>
     function DefaultGroup(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <summary>Für wen ein Kommentar an AKey nach der Wahl AWanted hinausgeht, mit der Kennung der Gruppe; ohne Wahl
+    /// nach der Vorgabe. Fragt den Tracker nur, wenn von der Gruppe bloß der Name bekannt ist; im Hintergrund. False
+    /// mit AFailure, wenn es sie nicht gibt oder das Lesen scheitert: Wer noch anderes schreibt (Dateien, Zeit),
+    /// fragt vorher und schreibt dann gar nichts.</summary>
+    function ResolveAudience(const ACall: TAtlasTrackerCall; const AKey: string; const AWanted: TAtlasCommentAudience;
+      out AResolved: TAtlasCommentAudience; out AFailure: TAtlasTrackerWriteResult): Boolean;
   end;
 
   /// <summary>Vorgabe der Sichtbarkeit je Tracker-Projekt (issues.projects, commentVisibility); aus jedem Thread.
