@@ -2294,7 +2294,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Requests.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Requests.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport.pas',
-  Atlas.IDE.Tracker.Issues.IssueView.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueView.TestSupport.pas',
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests.pas',
   Atlas.IDE.Tracker.Issues.GitHubCounts.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.GitHubCounts.Tests.pas',
   Atlas.IDE.Tracker.Issues.Contract.Tags.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Contract.Tags.Tests.pas',
