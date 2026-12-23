@@ -55,7 +55,10 @@ type
     /// <summary>Ausgabe von AResult als Text ohne BOM; Zeilen, die kein UTF-8 sind (Unterschied einer ANSI-Datei),
     /// als Windows-1252.</summary>
     class function OutputText(const AResult: TAtlasVcsRunResult): string; static;
-    /// <summary>Pfad der Arbeitskopie im SVN-Repository in APrefix (einmal ermittelt); False mit AError.</summary>
+    /// <summary>Wurzel als Ziel für svn: Ohne "@" am Ende wäre ein "@" im Ordnernamen eine Peg-Revision.</summary>
+    function SvnRoot: string;
+    /// <summary>Pfad der Arbeitskopie im SVN-Repository in APrefix ohne %XX (einmal ermittelt); False mit AError.
+    /// </summary>
     function SvnPrefix(out APrefix, AError: string): Boolean;
   private
     /// <summary>Text von AFileName im letzten Commit vor ADate aus Git.</summary>
@@ -92,6 +95,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Encoding,
+  Atlas.Text.Uris,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Hotspots.History,
   Atlas.Common.Localization.Texts;
@@ -225,6 +229,11 @@ begin
   end;
 end;
 
+function TCoreHotspotVcs.SvnRoot: string;
+begin
+  Result := FRoot + '@';
+end;
+
 function TCoreHotspotVcs.SvnPrefix(out APrefix, AError: string): Boolean;
 var
   mText: string;
@@ -235,14 +244,14 @@ begin
     AError := '';
     Exit(True);
   end;
-  Result := Run(['info', '--non-interactive', '--show-item', 'relative-url', FRoot], FTimeoutMs, mText, AError);
+  Result := Run(['info', '--non-interactive', '--show-item', 'relative-url', SvnRoot], FTimeoutMs, mText, AError);
   APrefix := '';
   if not Result then
   begin
     Exit;
   end;
-  // "^/trunk" → "/trunk"; die Wurzel des Repositorys ist "^/".
-  mText := Trim(mText);
+  // "^/trunk" → "/trunk"; die Wurzel des Repositorys ist "^/". Hier steht der Pfad mit %XX, im Log ohne.
+  mText := TTextUris.PercentDecode(Trim(mText));
   if StartsStr('^', mText) then
   begin
     Delete(mText, 1, 1);
@@ -295,8 +304,9 @@ begin
     mPrefix := mPrefix + '/';
   end;
   // Peg-Revision am Datum: der Pfad gilt in jenem Stand, auch wenn die Datei heute anders heißt.
-  if Run(['cat', '--non-interactive', '^' + mPrefix + AFileName + '@{' + THotspotHistory.IsoDate(ADate) + '}'],
-    FTimeoutMs, AText, mError, mExitCode, mErrorText) then
+  // svn kodiert die URL selbst, nur ein "%" hielte es für schon kodiert.
+  if Run(['cat', '--non-interactive', '^' + (mPrefix + AFileName).Replace('%', '%25') + '@{' +
+    THotspotHistory.IsoDate(ADate) + '}'], FTimeoutMs, AText, mError, mExitCode, mErrorText) then
   begin
     Result := THotspotTextState.Found;
   end
@@ -377,8 +387,8 @@ begin
       mText := '';
     end;
   end
-  else if not Run(['info', '--non-interactive', '--show-item', 'revision', '-r', 'HEAD', FRoot], FTimeoutMs, mText,
-    mError) then
+  else if not Run(['info', '--non-interactive', '--show-item', 'revision', '-r', 'HEAD', SvnRoot], FTimeoutMs,
+    mText, mError) then
   begin
     mText := '';
   end;
@@ -400,8 +410,8 @@ begin
   end
   else
   begin
-    Result := SvnPrefix(mPrefix, AError) and Run(THotspotHistory.SvnLogArguments(ASince, FRoot), cLogTimeoutMs, mText,
-      AError);
+    Result := SvnPrefix(mPrefix, AError) and Run(THotspotHistory.SvnLogArguments(ASince, SvnRoot), cLogTimeoutMs,
+      mText, AError);
     if Result then
     begin
       ACommits := THotspotHistory.ParseSvnLog(mText, mPrefix);

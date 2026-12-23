@@ -70,6 +70,14 @@ type
     /// Version von svn, Wurzel des Repositorys.</summary>
     [Test]
     procedure InspectReadsExternals;
+    /// <summary>Gesamt-Checkout: nur die Externals des eigenen Branches, Ordner relativ zu ihm.</summary>
+    [Test]
+    [TestCase('Repository', 'True')]
+    [TestCase('Project', 'False')]
+    procedure InspectKeepsExternalsOfOtherBranchesOut(ARepositoryRoot: Boolean);
+    /// <summary>Schritte, die viele Dateien schreiben, haben das lange Zeitlimit.</summary>
+    [Test]
+    procedure WritingGitStepsAreLong;
     /// <summary>#1291: alle festschreiben mit --pin-externals (ab 1.9), sonst Umschreiben im Branch; mitverzweigen
     /// zuerst, Reihenfolge Packages, Projekt, Umschreiben, Umschalten; ungültige Wahl ohne Schritte.</summary>
     [Test]
@@ -152,6 +160,8 @@ type
     SvnVersionOutcome: TAtlasVcsOutcome;
     VcsKind: TAtlasVcsKind;
     HeadBranch: string;
+    /// <summary>Ganzer Pfad der Wurzel (SVN), '' wie ein Anbieter, der ihn nicht nennt.</summary>
+    HeadPath: string;
     HeadRevision: string;
     LocalBranches: TArray<string>;
     RemoteBranches: TArray<string>;
@@ -260,6 +270,7 @@ function TPlanVcs.Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
 begin
   AHead := TAtlasVcsHead.Empty;
   AHead.Branch := HeadBranch;
+  AHead.Path := HeadPath;
   AHead.Revision := HeadRevision;
   Result := TAtlasVcsOutcome.Ok;
 end;
@@ -1100,6 +1111,66 @@ begin
   Assert.AreEqual('', TAtlasVcsBranchPlan.CheckoutTarget(mRoot, '', mRoot + PathDelim + 'a.groupproj'));
 end;
 
+procedure TAtlasVcsBranchPlanTests.InspectKeepsExternalsOfOtherBranchesOut(ARepositoryRoot: Boolean);
+var
+  mFake: TPlanVcs;
+  mVcs: IAtlasVersionControl;
+  mFacts: TAtlasVcsBranchFacts;
+  mPrefix: string;
+
+  function Target(const AFolder, AText: string): string;
+  begin
+    Result := '<target path="' + mPrefix + AFolder + '"><property name="svn:externals">' + AText +
+      '</property></target>';
+  end;
+
+begin
+  mFake := TPlanVcs.Create(TAtlasVcsKind.Svn);
+  mVcs := mFake;
+  mPrefix := 'Kasse/';
+  if not ARepositoryRoot then
+  begin
+    mPrefix := '';
+    mFake.HeadBranch := 'Kasse';
+    mFake.HeadPath := 'Kasse';
+  end;
+  mFake.RepoPath := 'Kasse/trunk';
+  mFake.RepositoryUrl := cRepository;
+  mFake.Version := '1.14.3';
+  mFake.ExternalsOutcome := TAtlasVcsOutcome.Ok;
+  mFake.ExternalsText := '<?xml version="1.0"?><properties>' + Target('trunk', '../../Basis/trunk Basis') +
+    Target('branches/b', '../../Basis/trunk Basis') + Target('trunk2', '^/Fremd Fremd') + '</properties>';
+  mFake.FolderVersions := TArray<string>.Create(mPrefix + 'trunk/Basis=48190M');
+  mFacts := TAtlasVcsBranchPlan.Inspect(mVcs, TArray<string>.Create('trunk'));
+  Assert.AreEqual(1, Integer(Length(mFacts.SvnDefinitions)), 'nur trunk');
+  Assert.AreEqual('', mFacts.SvnDefinitions[0].Owner, 'der Branch-Ordner selbst');
+  Assert.AreEqual(1, Integer(Length(mFacts.SvnExternals)));
+  Assert.AreEqual('Basis/trunk', mFacts.SvnExternals[0].Source, '../ ab dem Branch, nicht ab der Wurzel');
+  Assert.AreEqual('48190', mFacts.SvnExternals[0].WorkingRevision, 'svnversion im Ordner des Branches');
+end;
+
+procedure TAtlasVcsBranchPlanTests.WritingGitStepsAreLong;
+var
+  mRequest: TAtlasVcsBranchRequest;
+  mStep: TAtlasVcsBranchStep;
+  mFolder: string;
+begin
+  mRequest := Default(TAtlasVcsBranchRequest);
+  mRequest.Kind := TAtlasVcsKind.Git;
+  mRequest.Name := 'feature/9';
+  mRequest.Stash := True;
+  mRequest.Base := TAtlasVcsBranchBase.Make(TAtlasVcsBranchBaseKind.LocalMain, 'main', '');
+  for mFolder in TArray<string>.Create('', 'C:/w9') do
+  begin
+    mRequest.WorktreeFolder := mFolder;
+    for mStep in TAtlasVcsBranchPlan.Steps(mRequest) do
+    begin
+      Assert.IsTrue(mStep.Long, mStep.Arguments[0]);
+      Assert.AreEqual<Cardinal>(TAtlasVcsBranchStep.cLongTimeoutMs, mStep.TimeoutMs(5000));
+    end;
+  end;
+end;
+
 procedure TAtlasVcsBranchPlanTests.InspectReadsExternals;
 var
   mFake: TPlanVcs;
@@ -1167,7 +1238,7 @@ begin
   Assert.AreEqual('checkout ^/Kasse/branches/KASSE-42-bon@ ' + mDir + ' --depth empty', Line(mSteps, 1));
   Assert.IsTrue(mSteps[1].Remote);
   Assert.IsFalse(mSteps[1].ChangesServer);
-  Assert.AreEqual('propset svn:externals -F ' + mDir + '.txt ' + mDir, Line(mSteps, 2));
+  Assert.AreEqual('propset svn:externals --encoding UTF-8 -F ' + mDir + '.txt ' + mDir, Line(mSteps, 2));
   Assert.AreEqual(mDir + '.txt', mSteps[2].InputFile);
   Assert.AreEqual('# Packages'#10'-r 48190 ^/Packages/Basis/trunk Packages/Basis'#10 +
     '-r 4711 ^/Packages/Kunden/trunk Packages/Kunden'#10'-r 17 https://svn.lieferant.de/k/trunk Lieferant'#10,

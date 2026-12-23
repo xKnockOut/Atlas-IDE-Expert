@@ -68,7 +68,6 @@ uses
   Atlas.Core.VersionControl.TestSupport;
 
 const
-  cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
   /// <summary>Aufruf, mit dem SVN den Pfad der Arbeitskopie erfragt.</summary>
   cSvnWhere = 'info --show-item relative-url . --non-interactive';
   /// <summary>svn log -q eines Branches mit eigener Revision 61 und dem Anlegen in 57.</summary>

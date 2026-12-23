@@ -33,6 +33,9 @@ type
     /// <summary>Kennt HEAD die Unit nicht, ist sie neu.</summary>
     [Test]
     procedure UnknownUnitIsNew;
+    /// <summary>Anders geschrieben als im Index, aber dieselbe Datei: nicht neu.</summary>
+    [Test]
+    procedure OtherSpellingIsNotNew;
     /// <summary>Commit gegen seinen ersten Vorgänger, unter SVN gegen die Revision davor.</summary>
     [Test]
     procedure CommitAgainstPrevious;
@@ -184,6 +187,23 @@ begin
   mReading := FStands.Read(mQuery);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mReading.Outcome);
   Assert.AreEqual(Ord(TAtlasCompareUnitKind.NewUnit), Ord(mReading.Units[0].Kind));
+end;
+
+procedure TAtlasUnitCompareStandsTests.OtherSpellingIsNotNew;
+var
+  mQuery: TAtlasCompareQuery;
+  mReading: TAtlasCompareReading;
+begin
+  Open(False);
+  FRunner.Answer('show HEAD:src/foo.pas', 'alt');
+  FRunner.Fail('show');
+  FRunner.Answer('ls-files', 'src/foo.pas'#0);
+  FRunner.Answer('core.ignorecase', 'true'#10);
+  mQuery := Query(TAtlasCompareSource.LastCommit);
+  mQuery.NewText := 'unit Foo;';
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.Both), Ord(mReading.Units[0].Kind));
+  Assert.AreEqual('alt', mReading.Units[0].OldText);
 end;
 
 procedure TAtlasUnitCompareStandsTests.CommitAgainstPrevious;

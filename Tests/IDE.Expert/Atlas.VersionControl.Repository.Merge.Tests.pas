@@ -50,6 +50,12 @@ type
     procedure SwitchedBranchIsNotMerged;
     [Test]
     procedure DoneWithoutCommitIsNotUpToDate;
+    /// <summary>Ein Branch, den es nur am Server gibt, hat dessen Stand.</summary>
+    [Test]
+    procedure TargetOfRemoteOnlyBranchReadsServerState;
+    /// <summary>Ohne fertiges Ziel und ohne lesbare Änderungen danach wird nie „wie vorher“ gemeldet.</summary>
+    [Test]
+    procedure UnknownStateIsNeverHarmless;
   end;
 
 implementation
@@ -89,6 +95,8 @@ type
     FInMain: TArray<string>;
     /// <summary>Branch, den jemand auscheckt, während Changes läuft; '' = keiner.</summary>
     FSwitchesOnChanges: string;
+    /// <summary>Changes scheitert, sobald merge gelaufen ist.</summary>
+    FUnreadableAfterMerge: Boolean;
     FFetchOutcome: TAtlasVcsOutcome;
     FSteps: TArray<string>;
     constructor Create;
@@ -176,6 +184,10 @@ begin
     FBranch := FSwitchesOnChanges;
   end;
   Result := TAtlasVcsOutcome.Ok;
+  if FUnreadableAfterMerge and (FSteps <> nil) then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
 end;
 
 function TFakeGit.FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
@@ -638,6 +650,39 @@ begin
   // Git meldet Erfolg, hat aber nur die Arbeitskopie geändert (wie mit --squash).
   mFake.FMerged := 'aaaa';
   mFake.FLeaves := Change(TAtlasVcsChangeKind.Added);
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
+    TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+end;
+
+procedure TAtlasVcsMergeTests.TargetOfRemoteOnlyBranchReadsServerState;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+  mTarget: TAtlasVcsMergeTarget;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mFake.FRefs := mFake.FRefs + ['refs/remotes/origin/feature/z=dddd'];
+  mTarget := TAtlasVcsMerge.TargetOf(mGit, 'origin/feature/z', TArray<string>.Create('main'), False);
+  Assert.AreEqual<TAtlasVcsMergeState>(TAtlasVcsMergeState.Ready, mTarget.State);
+  Assert.AreEqual('dddd', mTarget.Head);
+  Assert.IsFalse(mTarget.CheckedOut);
+end;
+
+procedure TAtlasVcsMergeTests.UnknownStateIsNeverHarmless;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+  mTarget: TAtlasVcsMergeTarget;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mTarget := TargetOf(mGit);
+  mTarget.State := TAtlasVcsMergeState.NoMainBranch;
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Failed, TAtlasVcsMerge.Run(mGit, mTarget));
+  Assert.AreEqual(0, Integer(Length(mFake.FSteps)), 'nichts gestartet');
+  mFake.FMerged := '';
+  mFake.FUnreadableAfterMerge := True;
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
     TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
 end;

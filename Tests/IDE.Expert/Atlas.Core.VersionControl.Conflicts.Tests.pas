@@ -49,10 +49,6 @@ uses
   Atlas.VersionControl.Repository.Null,
   Atlas.Core.VersionControl.TestSupport;
 
-const
-  /// <summary>Optionen, die jedem Aufruf von Git vorangehen.</summary>
-  cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
-
 type
   /// <summary>Merkt sich die Aufrufe und antwortet mit ExitCode ohne Ausgabe.</summary>
   TConflictRunner = class(TInterfacedObject, IAtlasVcsRunner)

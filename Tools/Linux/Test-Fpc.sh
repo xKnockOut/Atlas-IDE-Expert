@@ -80,4 +80,8 @@ fi
 log "Starte Tests"
 # Die Tests lesen Daten relativ zum Repository (Tests/Data, Tests/Referenzprojekt).
 cd "$REPO"
+# In einem Container ohne LANG lehnt svn jeden Umlaut in einem Argument ab (E000022).
+if [ -z "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" ]; then
+  export LC_CTYPE=C.UTF-8
+fi
 "$OUT/Bin/AtlasFpcTests" >&2

@@ -21,13 +21,23 @@ type
     procedure DetectWithoutWorkingCopyGivesReason;
     [Test]
     procedure GitHistoryFollowsRenameAndMatchesGitLog;
+    /// <summary>Gleiche Schritte in Git und SVN geben gleiche Werte, auch wenn der Pfad im Repository Leerzeichen,
+    /// Umlaut oder „%“ und der Ordner der Arbeitskopie ein „@“ enthält.</summary>
     [Test]
-    procedure SvnGivesSameValuesAsGit;
+    [TestCase('Plain', '-,wc,6')]
+    [TestCase('Blank', 'Mein Projekt,wc,7')]
+    [TestCase('Umlaut', 'Büro,wc,7')]
+    [TestCase('Percent', '100%20,wc,7')]
+    [TestCase('Folder', '-,wc@at,6')]
+    procedure SvnGivesSameValuesAsGit(const AProject, AWorkingCopy, AHead: string);
   end;
 
 implementation
 
 uses
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ENDIF}
   System.SysUtils,
   System.IOUtils,
   System.DateUtils,
@@ -334,7 +344,25 @@ begin
   Assert.AreEqual(Integer(Length(AGitResult.Coupling)), Integer(Length(ASvnResult.Coupling)));
 end;
 
-procedure TCoreHotspotsTests.SvnGivesSameValuesAsGit;
+/// <summary>Neue SVN-Ablage in AFolder; AWorkingCopy zeigt danach auf AProject/trunk, ohne AProject auf trunk.
+/// </summary>
+procedure CreateProject(const ARunner: IAtlasVcsRunner; const ASvn, AFolder, AProject, AWorkingCopy: string);
+var
+  mFirst: string;
+begin
+  // Unter einem anderen Namen: Ein "@" darin läse svn checkout als Peg-Revision.
+  mFirst := TPath.Combine(AFolder, 'erste');
+  CreateSvnWorkingCopy(ARunner, ASvn, AFolder, TPath.Combine(AFolder, 'repo'), mFirst);
+  if AProject <> '-' then
+  begin
+    Exec(ARunner, ASvn, ['mkdir', '-q', '--parents', '-m', 'Projekt', '^/' + AProject + '/trunk', '--non-interactive',
+      '--username', 'atlas'], mFirst);
+    Exec(ARunner, ASvn, ['switch', '-q', '--ignore-ancestry', '^/' + AProject + '/trunk', '--non-interactive'], mFirst);
+  end;
+  Assert.IsTrue(RenameFile(mFirst, AWorkingCopy), AWorkingCopy);
+end;
+
+procedure TCoreHotspotsTests.SvnGivesSameValuesAsGit(const AProject, AWorkingCopy, AHead: string);
 var
   mGit, mSvn, mFolder, mGitFolder, mWorkingCopy, mError: string;
   mRunner: IAtlasVcsRunner;
@@ -349,16 +377,16 @@ begin
   mFolder := NewFolder('svn');
   try
     mGitFolder := TPath.Combine(mFolder, 'git');
-    mWorkingCopy := TPath.Combine(mFolder, 'wc');
+    mWorkingCopy := TPath.Combine(mFolder, AWorkingCopy);
     TDirectory.CreateDirectory(mGitFolder);
     InitGit(mRunner, mGit, mGitFolder, 'atlas');
-    CreateSvnWorkingCopy(mRunner, mSvn, mFolder, TPath.Combine(mFolder, 'repo'), mWorkingCopy);
+    CreateProject(mRunner, mSvn, mFolder, AProject, mWorkingCopy);
     CommitBothSteps(mRunner, mGit, mSvn, mGitFolder, mWorkingCopy);
     Exec(mRunner, mSvn, ['update', '-q', '--non-interactive'], mWorkingCopy);
     Assert.IsTrue(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mGitFolder, TServerSettings.Default, mGitVcs, mError), mError);
     Assert.IsTrue(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mWorkingCopy, TServerSettings.Default, mSvnVcs, mError), mError);
     Assert.AreEqual<THotspotVcsKind>(THotspotVcsKind.Svn, mSvnVcs.Kind);
-    Assert.AreEqual('6', mSvnVcs.Head, 'Ablage = r1, fünf Schritte');
+    Assert.AreEqual(AHead, mSvnVcs.Head, 'Ablage = r1, fünf Schritte');
     mGitResult := Analyze(mGitFolder, mGitVcs);
     mSvnResult := Analyze(mWorkingCopy, mSvnVcs);
     Assert.AreEqual(5, mSvnResult.Commits);

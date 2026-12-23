@@ -353,7 +353,7 @@ Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
 - Der Befehl *Änderungsmarken vergleichen mit …* nennt die jetzige Basis und fragt nach einer anderen. Er steht in der Befehlspalette, unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors, dort nur in Dateien mit Änderungsmarken.
 - Die Wahl gilt für die geöffnete Projektgruppe und bleibt nach einem Neustart erhalten (`%LOCALAPPDATA%\Atlas\compare-base.json`). Für alle anderen gilt `editor.gitGutter.base` (Seite *Editor*). Den Hauptbranch liest Atlas aus `vcs.projects` bzw. der `.atlas`.
 - Mit einer anderen Basis nennt das Fenster zum alten Stand sie im Titel, etwa „Stand: Abzweigpunkt von „main““; *Zurücksetzen* holt den Text aus dieser Basis. Die Marken in Übersichtsleiste und Minimap folgen.
-- Unter SVN sucht Atlas den anderen Branch neben `trunk` unter `branches`; ein anderer Ort aus `vcs.branch.svn.location` gilt dafür nicht.
+- Unter SVN sucht Atlas den anderen Branch neben `trunk` unter `branches`; ein anderer Ort aus `vcs.branch.svn.location` gilt dafür nicht. Liegt der eigene Branch in einem Unterordner (`branches/features/x`), geht der Vergleich mit einem anderen Branch nur, wenn er selbst ausgecheckt ist, nicht das ganze Repository.
 - Gibt es die Basis nicht (Branch gelöscht, kein Upstream) oder antwortet der Server nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie. Eine Datei, die es in der Basis noch nicht gab, ist ganz grün.
 
 ### Alter Stand über dem Code (#898, `editor.gitInlineDiff`)

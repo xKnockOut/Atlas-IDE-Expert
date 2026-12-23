@@ -211,7 +211,8 @@ begin
   end
   else if (ARevision = '') and not ABefore then
   begin
-    mArguments := TArray<string>.Create('cat', '--non-interactive', '-r', 'BASE', FullPath(APath));
+    // "@" am Ende: ein "@" im Pfad wäre sonst eine Peg-Revision.
+    mArguments := TArray<string>.Create('cat', '--non-interactive', '-r', 'BASE', FullPath(APath) + '@');
   end
   else
   begin

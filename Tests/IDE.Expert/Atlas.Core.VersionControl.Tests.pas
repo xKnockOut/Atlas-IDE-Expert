@@ -497,7 +497,7 @@ begin
   Assert.AreEqual(Root, mVcs.WorkingCopy.Root, 'ohne Trenner am Ende');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mVcs.Head(mHead));
   Assert.AreEqual('main', mHead.Branch);
-  Assert.AreEqual('--no-optional-locks -c core.quotepath=off -c color.ui=false status --porcelain=v2 --branch -z ' +
+  Assert.AreEqual(cGitPrefix + 'status --porcelain=v2 --branch -z ' +
     '--untracked-files=no', mRunner.Calls[0]);
   Assert.AreEqual(Root, mRunner.WorkingDirs[0], 'git läuft in der Wurzel');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mVcs.Changes(mChanges));
@@ -538,6 +538,7 @@ begin
   Assert.AreEqual<TAtlasVcsKind>(TAtlasVcsKind.Svn, mVcs.Kind);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mVcs.Head(mHead));
   Assert.AreEqual('branches/release-2', mHead.Branch);
+  Assert.AreEqual('projekt/branches/release-2', mHead.Path);
   Assert.AreEqual('42', mHead.Revision);
   Assert.AreEqual('r42', mHead.ShortRevision(TAtlasVcsKind.Svn));
   Assert.AreEqual(-1, mHead.Ahead);
@@ -842,8 +843,6 @@ begin
   end;
 end;
 procedure TAtlasVcsTests.GitProviderRunsLocalWorkCommands;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
   mRunner: TFakeRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -866,27 +865,28 @@ begin
   Assert.IsTrue(Supports(mVcs, IAtlasVcsLocalWork, mLocal), 'Git bietet IAtlasVcsLocalWork');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Branches(mBranches));
   Assert.AreEqual(1, Integer(Length(mBranches)));
-  Assert.AreEqual(cPrefix + 'for-each-ref --format=' + TAtlasGitParser.cBranchFormat + ' refs/heads', mRunner.Calls[0]);
+  Assert.AreEqual(cGitPrefix + 'for-each-ref --format=' + TAtlasGitParser.cBranchFormat + ' refs/heads',
+    mRunner.Calls[0]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Stashes(mStashes));
-  Assert.AreEqual(cPrefix + 'stash list --format=' + TAtlasGitParser.cStashFormat, mRunner.Calls[1]);
+  Assert.AreEqual(cGitPrefix + 'stash list --format=' + TAtlasGitParser.cStashFormat, mRunner.Calls[1]);
   Assert.AreEqual('X', mStashes[0].Message);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Remotes(mNames));
   Assert.AreEqual('origin', mNames[0]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Outgoing('main', 'origin/main', 51, mCommits));
-  Assert.AreEqual(cPrefix + 'log --format=' + TAtlasGitParser.cLogFormat + ' --max-count=51 refs/heads/main --not ' +
+  Assert.AreEqual(cGitPrefix + 'log --format=' + TAtlasGitParser.cLogFormat + ' --max-count=51 refs/heads/main --not ' +
     'origin/main', mRunner.Calls[3], 'kein fetch: nur das lokale Repository');
   Assert.AreEqual('eins', mCommits[0].Summary);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Outgoing('lokal', '', 0, mCommits));
-  Assert.AreEqual(cPrefix + 'log --format=' + TAtlasGitParser.cLogFormat + ' --max-count=1 refs/heads/lokal --not ' +
+  Assert.AreEqual(cGitPrefix + 'log --format=' + TAtlasGitParser.cLogFormat + ' --max-count=1 refs/heads/lokal --not ' +
     '--remotes', mRunner.Calls[4], 'ohne Upstream: auf keinem Remote');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.ChangesIn(cHash1, mChanges));
-  Assert.AreEqual(cPrefix + 'diff --name-status -z --no-renames ' + cHash1 + '^1 ' + cHash1, mRunner.Calls[5]);
+  Assert.AreEqual(cGitPrefix + 'diff --name-status -z --no-renames ' + cHash1 + '^1 ' + cHash1, mRunner.Calls[5]);
   Assert.AreEqual(Under('A.pas'), mChanges[0].Path);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Push('main', 'origin', 'refs/heads/main', False));
-  Assert.AreEqual(cPrefix + '-c credential.interactive=never -c core.askPass= push --porcelain origin ' +
+  Assert.AreEqual(cGitRemotePrefix + 'push --porcelain origin ' +
     'refs/heads/main:refs/heads/main', mRunner.Calls[6], 'ohne Rückfrage nach Zugangsdaten (#1287)');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLocal.Push('neu', 'origin', 'refs/heads/neu', True));
-  Assert.AreEqual(cPrefix + '-c credential.interactive=never -c core.askPass= push --porcelain --set-upstream ' +
+  Assert.AreEqual(cGitRemotePrefix + 'push --porcelain --set-upstream ' +
     'origin refs/heads/neu:refs/heads/neu', mRunner.Calls[7]);
   // Namen, die als Option gelesen würden, starten keinen Prozess.
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mLocal.Outgoing('-x', '', 5, mCommits));
@@ -939,8 +939,6 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mLocal.Push('main', 'origin', 'refs/heads/main', False));
 end;
 procedure TAtlasVcsTests.GitProviderRunsIncomingCommands;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
   mRunner: TFakeRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -958,15 +956,15 @@ begin
   Assert.IsTrue(Supports(mVcs, IAtlasVcsIncoming, mIncoming), 'Git bietet IAtlasVcsIncoming');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mIncoming.Resolve('origin/main', mRevision));
   Assert.AreEqual(cHash2, mRevision);
-  Assert.AreEqual(cPrefix + 'rev-parse --verify --quiet origin/main^{commit}', mRunner.Calls[0]);
+  Assert.AreEqual(cGitPrefix + 'rev-parse --verify --quiet origin/main^{commit}', mRunner.Calls[0]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mIncoming.Incoming('origin/main', [cHash1, '', cHash2], 200, mCommits));
-  Assert.AreEqual(cPrefix + 'log --format=' + TAtlasGitParser.cIncomingFormat + ' --name-only -z --no-renames ' +
+  Assert.AreEqual(cGitPrefix + 'log --format=' + TAtlasGitParser.cIncomingFormat + ' --name-only -z --no-renames ' +
     '--max-count=200 origin/main --not ' + cHash1 + ' ' + cHash2, mRunner.Calls[1], 'nur lokale Remote-Branches');
   Assert.AreEqual(1, Integer(Length(mCommits)));
   Assert.AreEqual(Under('A.pas'), mCommits[0].Files[0]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mIncoming.Fetch(''));
-  Assert.AreEqual(cPrefix + '-c credential.interactive=never -c core.askPass= fetch --quiet --no-tags',
+  Assert.AreEqual(cGitRemotePrefix + 'fetch --quiet --no-tags',
     mRunner.Calls[2], 'ohne Rückfrage nach Zugangsdaten');
   // Namen, die als Option gelesen würden, starten keinen Prozess.
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mIncoming.Resolve('--all', mRevision));
@@ -986,8 +984,6 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mIncoming.Incoming('origin/main', nil, 5, mCommits));
 end;
 procedure TAtlasVcsTests.ProvidersPullOnlyForward;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
   mRunner: TFakeRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -996,13 +992,12 @@ var
 begin
   mRunner := TFakeRunner.Create;
   mRunnerRef := mRunner;
+  // Das Zusammenführen von Git prüft Atlas.VersionControl.Repository.Providers.Interrupted.Tests.
   mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git.exe', 5000);
   Assert.IsTrue(Supports(mVcs, IAtlasVcsUpdate, mUpdate), 'Git bietet IAtlasVcsUpdate');
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mUpdate.Pull);
-  Assert.AreEqual(cPrefix + '-c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet',
-    mRunner.Calls[0], 'nur vorwärts, ohne Rückfrage nach Zugangsdaten');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mUpdate.Pull, 'ohne geholten Commit');
+  Assert.AreEqual(cGitRemotePrefix + 'fetch --quiet', mRunner.Calls[0], 'ohne Rückfrage nach Zugangsdaten');
   Assert.AreEqual(Root, mRunner.WorkingDirs[0], 'in der Wurzel der Arbeitskopie');
-  // Abweichender Branch: git endet mit Fehler, nichts wird zusammengeführt.
   mRunner.ExitCode := 128;
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mUpdate.Pull);
   // Fehlende Anmeldung (#1287): eigenes Ergebnis statt still „Failed“.
@@ -1026,9 +1021,6 @@ begin
 end;
 /// <summary>Git: Branch prüfen, anlegen, wechseln, Hook-Ordner; unsichere Namen ohne Prozess.</summary>
 procedure AssertGitBranching(ARunner: TFakeRunner; const ARunnerRef: IAtlasVcsRunner);
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
-  cRemotePrefix = cPrefix + '-c credential.interactive=never -c core.askPass= ';
 var
   mVcs: IAtlasVersionControl;
   mBranching: IAtlasVcsBranching;
@@ -1044,24 +1036,24 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mBranching.BranchExists('feature/753-atlas-bereiche-und', mExists));
   Assert.IsTrue(mExists, 'vorhandener Branch');
-  Assert.AreEqual(cPrefix + 'for-each-ref --format=%(refname) refs/heads/feature/753-atlas-bereiche-und',
+  Assert.AreEqual(cGitPrefix + 'for-each-ref --format=%(refname) refs/heads/feature/753-atlas-bereiche-und',
     ARunner.Calls[0]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.BranchExists('feature/1-neu', mExists));
   Assert.IsFalse(mExists, 'ein ähnlicher Ref zählt nicht');
   // Remote-Branch im lokalen Stand (#1288), ohne fetch.
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.RemoteBranchExists('develop', mExists));
   Assert.IsTrue(mExists);
-  Assert.AreEqual(cPrefix + 'for-each-ref --format=%(refname) refs/remotes/origin/develop', ARunner.Calls[2]);
+  Assert.AreEqual(cGitPrefix + 'for-each-ref --format=%(refname) refs/remotes/origin/develop', ARunner.Calls[2]);
   // Schritte aus dem Plan: lokal mit den festen Optionen, mit Remote zusätzlich ohne Rückfrage.
   mSteps := TAtlasVcsBranchPlan.Steps(TAtlasVcsBranchRequest.Make(TAtlasVcsKind.Git, 'feature/9-neu',
     TAtlasVcsBranchBase.Make(TAtlasVcsBranchBaseKind.RemoteMain, 'develop', ''), 'egal'));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.RunStep(mSteps[0]));
-  Assert.AreEqual(cPrefix + 'checkout --quiet --no-track -b feature/9-neu refs/remotes/origin/develop --',
+  Assert.AreEqual(cGitPrefix + 'checkout --quiet --no-track -b feature/9-neu refs/remotes/origin/develop --',
     ARunner.Calls[3]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mBranching.RunStep(TAtlasVcsBranchStep.Make(TArray<string>.Create('push', '-u', 'origin',
     'feature/9-neu'), True, True)));
-  Assert.AreEqual(cRemotePrefix + 'push -u origin feature/9-neu', ARunner.Calls[4]);
+  Assert.AreEqual(cGitRemotePrefix + 'push -u origin feature/9-neu', ARunner.Calls[4]);
   // Git: keine Serverrevision, keine Externals, ohne Prozess.
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.ServerRevision('main', mRevision));
   Assert.AreEqual('', mRevision);
@@ -1071,9 +1063,9 @@ begin
   Assert.AreEqual('', mRevision);
   Assert.AreEqual(5, Integer(Length(ARunner.Calls)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.SwitchBranch('feature/753-atlas-bereiche-und'));
-  Assert.AreEqual(cPrefix + 'checkout --quiet feature/753-atlas-bereiche-und --', ARunner.Calls[5]);
+  Assert.AreEqual(cGitPrefix + 'checkout --quiet feature/753-atlas-bereiche-und --', ARunner.Calls[5]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mBranching.HookFolders(mHooks, mGitDir));
-  Assert.AreEqual(cPrefix + 'rev-parse --git-path hooks --git-dir', ARunner.Calls[6]);
+  Assert.AreEqual(cGitPrefix + 'rev-parse --git-path hooks --git-dir', ARunner.Calls[6]);
   Assert.AreEqual(Under('.git/hooks'), mHooks, 'relativ zur Wurzel aufgelöst');
   Assert.AreEqual(Under('.git'), mGitDir);
   // Unsichere Namen und leere Schritte starten keinen Prozess.
@@ -1430,7 +1422,7 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mTags.TagsAtHead(mNames));
   Assert.AreEqual<Integer>(2, Length(mNames));
   Assert.AreEqual('v2.1.0', mNames[0]);
-  Assert.IsTrue(ARunner.Calls[High(ARunner.Calls)].EndsWith('tag --points-at HEAD --sort=-version:refname'),
+  Assert.IsTrue(ARunner.Calls[High(ARunner.Calls)].EndsWith('tag --no-column --points-at HEAD --sort=-version:refname'),
     ARunner.Calls[High(ARunner.Calls)]);
   ARunner.Answer('tag', '');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mTags.TagsAtHead(mNames));
@@ -1484,6 +1476,8 @@ begin
 end;
 
 procedure TAtlasVcsTests.WorkingCopyStateCommands;
+const
+  cPropset = 'propset svn:externals --encoding UTF-8 -F ';
 var
   mRunner: TFakeRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -1523,13 +1517,13 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mExternals.SetExternals('', '-r 4711 ^/Packages/Kunden/trunk Packages/Kunden'#10));
   mText := mRunner.Calls[High(mRunner.Calls)];
-  Assert.IsTrue(mText.StartsWith('propset svn:externals -F '), mText);
+  Assert.IsTrue(mText.StartsWith(cPropset), mText);
   Assert.IsTrue(mText.EndsWith(' . --non-interactive'), mText);
-  mFile := Copy(mText, Length('propset svn:externals -F ') + 1, Length(mText));
+  mFile := Copy(mText, Length(cPropset) + 1, Length(mText));
   mFile := Copy(mFile, 1, Length(mFile) - Length(' . --non-interactive'));
   Assert.IsFalse(TFile.Exists(mFile), 'Temp-Datei wieder entfernt');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mExternals.SetExternals('Packages', '^/x Lib'));
-  Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith(' Packages --non-interactive'));
+  Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith(' Packages@ --non-interactive'));
   mExternals := nil;
   AssertGitSubmodules(mRunner, mRunnerRef);
   AssertGitTags(mRunner, mRunnerRef);
@@ -1544,9 +1538,6 @@ begin
 end;
 /// <summary>worktree: eigener Ordner statt stash und checkout; Push an den Remote des Hauptbranchs.</summary>
 procedure AssertGitWorktreeBranch(ARunner: TFakeRunner; const ABranching: IAtlasVcsBranching);
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
-  cRemotePrefix = cPrefix + '-c credential.interactive=never -c core.askPass= ';
 var
   mRequest: TAtlasVcsBranchRequest;
   mSteps: TArray<TAtlasVcsBranchStep>;
@@ -1565,15 +1556,12 @@ begin
   mRun := TAtlasVcsBranchPlan.Execute(ABranching, mSteps);
   Assert.IsTrue(mRun.Succeeded);
   Assert.AreEqual(2, Integer(Length(ARunner.Calls)));
-  Assert.AreEqual(cPrefix + 'worktree add --quiet --no-track -b ATL-9-neu ' + mFolder + ' refs/heads/main',
+  Assert.AreEqual(cGitPrefix + 'worktree add --quiet --no-track -b ATL-9-neu ' + mFolder + ' refs/heads/main',
     ARunner.Calls[0]);
-  Assert.AreEqual(cRemotePrefix + 'push --set-upstream upstream refs/heads/ATL-9-neu:refs/heads/ATL-9-neu',
+  Assert.AreEqual(cGitRemotePrefix + 'push --set-upstream upstream refs/heads/ATL-9-neu:refs/heads/ATL-9-neu',
     ARunner.Calls[1]);
 end;
 procedure TAtlasVcsTests.ProvidersRunGitBranchOptions;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
-  cRemotePrefix = cPrefix + '-c credential.interactive=never -c core.askPass= ';
 var
   mRunner: TFakeRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -1597,11 +1585,11 @@ begin
   mRun := TAtlasVcsBranchPlan.Execute(mBranching, mSteps);
   Assert.IsTrue(mRun.Succeeded);
   Assert.AreEqual(4, Integer(Length(mRunner.Calls)));
-  Assert.AreEqual(cRemotePrefix + 'fetch --quiet --no-tags origin main', mRunner.Calls[0]);
-  Assert.AreEqual(cPrefix + 'stash push --include-untracked --quiet -m Atlas: vor feature/9-neu', mRunner.Calls[1]);
-  Assert.AreEqual(cPrefix + 'checkout --quiet --no-track -b feature/9-neu refs/remotes/origin/main --',
+  Assert.AreEqual(cGitRemotePrefix + 'fetch --quiet --no-tags origin main', mRunner.Calls[0]);
+  Assert.AreEqual(cGitPrefix + 'stash push --include-untracked --quiet -m Atlas: vor feature/9-neu', mRunner.Calls[1]);
+  Assert.AreEqual(cGitPrefix + 'checkout --quiet --no-track -b feature/9-neu refs/remotes/origin/main --',
     mRunner.Calls[2]);
-  Assert.AreEqual(cRemotePrefix + 'push --set-upstream origin refs/heads/feature/9-neu:refs/heads/feature/9-neu',
+  Assert.AreEqual(cGitRemotePrefix + 'push --set-upstream origin refs/heads/feature/9-neu:refs/heads/feature/9-neu',
     mRunner.Calls[3]);
   Assert.AreEqual(Root, mRunner.WorkingDirs[3], 'alles in der Wurzel der Arbeitskopie');
   // Ohne Anmeldung: LoginNeeded beim Abruf, danach nichts.
@@ -1706,8 +1694,6 @@ begin
 end;
 
 procedure TAtlasVcsTests.ProvidersRunHistoryCommands;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
   mRunner: TFakeRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -1729,26 +1715,27 @@ begin
   Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory), 'Git bietet IAtlasVcsHistory');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.SearchLog('ATL-12', 200, mEntries));
   Assert.AreEqual(2, Integer(Length(mEntries)));
-  Assert.AreEqual(cPrefix + 'log --all --fixed-strings --regexp-ignore-case --grep=ATL-12 ' +
+  Assert.AreEqual(cGitPrefix + 'log --all --fixed-strings --regexp-ignore-case --grep=ATL-12 ' +
     '--format=%x1e%H%x00%ct%x00%an%x00%B --name-status -z --no-renames --max-count=200', mRunner.Calls[0]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
-  Assert.AreEqual(cPrefix + 'for-each-ref --format=%(refname)%00%(committerdate:unix)%00%(HEAD) refs/heads refs/remotes',
+  Assert.AreEqual(cGitPrefix + 'for-each-ref --format=%(refname)%00%(committerdate:unix)%00%(HEAD) refs/heads ' +
+    'refs/remotes',
     mRunner.Calls[1]);
   Assert.AreEqual(1, Integer(Length(mRefs)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mHistory.Distance('feature/ATL-12-x', 'origin/main', TAtlasVcsSvnBranchOptions.Default, mAhead, mBehind));
-  Assert.AreEqual(cPrefix + 'rev-list --left-right --count origin/main...feature/ATL-12-x --', mRunner.Calls[2]);
+  Assert.AreEqual(cGitPrefix + 'rev-list --left-right --count origin/main...feature/ATL-12-x --', mRunner.Calls[2]);
   Assert.AreEqual(2, mAhead);
   Assert.AreEqual(0, mBehind);
   mFileOf := mEntries[0].Files[0];
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mHistory.ContentOf(mEntries[0].Revision, mFileOf, True, mContent));
-  Assert.AreEqual(cPrefix + 'show 28358feaf94440dbfe2fcc3aa2cb742e2d972f37^1:A.pas', mRunner.Calls[3]);
+  Assert.AreEqual(cGitPrefix + 'show 28358feaf94440dbfe2fcc3aa2cb742e2d972f37^1:A.pas', mRunner.Calls[3]);
   Assert.AreEqual('Inhalt', TEncoding.UTF8.GetString(mContent));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mHistory.ContentOf(mEntries[0].Revision, mFileOf, False, mContent));
-  Assert.AreEqual(cPrefix + 'show 28358feaf94440dbfe2fcc3aa2cb742e2d972f37:A.pas', mRunner.Calls[4]);
+  Assert.AreEqual(cGitPrefix + 'show 28358feaf94440dbfe2fcc3aa2cb742e2d972f37:A.pas', mRunner.Calls[4]);
   // Neue Datei davor, gelöschte danach: leer ohne Prozess.
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mHistory.ContentOf(mEntries[0].Revision, mEntries[0].Files[1], True, mContent));

@@ -13,6 +13,11 @@ uses
 const
   cHash1 = '1979e3d795214220705682d5b0b63c8f3b7e66d7';
   cHash2 = '35b70b0b58543816b60892fa1b872449fdc3886b';
+  /// <summary>Optionen, die jedem Aufruf von git vorangehen, ohne und mit Server.</summary>
+  cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false -c log.showSignature=false ' +
+    '-c i18n.logOutputEncoding=UTF-8 ';
+  cGitRemotePrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false -c credential.interactive=never ' +
+    '-c core.askPass= ';
   // Aufgezeichnet mit git 2.43: log --all --fixed-strings --regexp-ignore-case --grep=atl-12
   // --format=%x1e%H%x00%ct%x00%an%x00%B --name-status -z --no-renames (neuester zuerst).
   cGitHistorySample =
@@ -22,8 +27,8 @@ const
     'Zweite Zeile'#10#0#10'A'#0'A.pas'#0'A'#0'src/B.pas'#0;
 
 type
-  /// <summary>Prozessläufer-Ersatz: antwortet nach einem Teil der Befehlszeile (erster passender Eintrag), sonst
-  /// leer mit Exit-Code 0.</summary>
+  /// <summary>Prozessläufer-Ersatz: antwortet nach einem Teil der Befehlszeile ohne cGitPrefix (erster passender
+  /// Eintrag), sonst leer mit Exit-Code 0.</summary>
   TVcsPartRunner = class(TInterfacedObject, IAtlasVcsRunner)
   private
     FCalls: TArray<string>;
@@ -427,7 +432,7 @@ function TVcsPartRunner.Run(const AExecutable: string; const AArguments: TArray<
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 var
   mIndex: Integer;
-  mLine, mInput: string;
+  mLine, mCommand, mInput: string;
 begin
   mLine := string.Join(' ', AArguments);
   mInput := '';
@@ -435,12 +440,14 @@ begin
   begin
     mInput := TEncoding.UTF8.GetString(TFile.ReadAllBytes(AArguments[High(AArguments)]));
   end;
+  // Die festen Optionen enthalten „show“ und „log“.
+  mCommand := StringReplace(mLine, cGitPrefix, '', []);
   FCalls := FCalls + [mLine];
   FInputs := FInputs + [mInput];
   Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, nil);
   for mIndex := 0 to High(FParts) do
   begin
-    if Pos(FParts[mIndex], mLine) > 0 then
+    if Pos(FParts[mIndex], mCommand) > 0 then
     begin
       Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, FExitCodes[mIndex], FAnswers[mIndex]);
       Result.ErrorText := FErrors[mIndex];

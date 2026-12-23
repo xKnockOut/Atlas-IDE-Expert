@@ -38,6 +38,15 @@ type
     procedure GitProviderRunsLineHistoryCommands;
     [Test]
     procedure SvnProviderRunsLineHistoryCommands;
+    /// <summary>Git: Zeilen und Nachrichten in Windows-1252 neben UTF-8 kommen an (Delphi wirft sonst).</summary>
+    [Test]
+    procedure GitReadsAnsiSource;
+    /// <summary>Git: Eine alte Nachricht in Windows-1252 verfälscht den Pfad mit Umlaut nicht.</summary>
+    [Test]
+    procedure GitReadsAnsiMessageBesideUtf8Path;
+    /// <summary>SVN: Eine Datei, die mit „-“ beginnt, ist keine Option.</summary>
+    [Test]
+    procedure SvnFileMayStartWithDash;
     [Test]
     procedure NullProviderReportsOutcome;
     [Test]
@@ -285,8 +294,6 @@ begin
 end;
 
 procedure TAtlasVcsLineHistoryTests.GitProviderRunsLineHistoryCommands;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
   mRunner: TVcsPartRunner;
   mRunnerRef: IAtlasVcsRunner;
@@ -304,13 +311,13 @@ begin
   mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git.exe', 5000);
   Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mHistory), 'Git bietet IAtlasVcsLineHistory');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.LineHistory(Under('src/f.pas'), 1, 3, 200, mCommits));
-  Assert.AreEqual(cPrefix + 'log --format=' + TAtlasGitParser.cLineLogFormat + ' --max-count=200 --no-ext-diff ' +
-    '-L1,3:src/f.pas', mRunner.Calls[0]);
+  Assert.AreEqual(cGitPrefix + 'log --format=' + TAtlasGitParser.cLineLogFormat + ' --max-count=200 --no-color ' +
+    '--no-ext-diff -L1,3:src/f.pas', mRunner.Calls[0]);
   Assert.AreEqual(2, Integer(Length(mCommits)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     mHistory.Messages(Under('src/f.pas'), TArray<string>.Create(cHashA, cHashB), mMessages));
-  Assert.AreEqual(cPrefix + 'log --no-walk=unsorted --format=' + TAtlasGitParser.cMessageFormat + ' ' + cHashA + ' ' +
-    cHashB + ' --', mRunner.Calls[1]);
+  Assert.AreEqual(cGitPrefix + 'log --no-walk=unsorted --format=' + TAtlasGitParser.cMessageFormat + ' ' + cHashA +
+    ' ' + cHashB + ' --', mRunner.Calls[1]);
   Assert.AreEqual(2, Integer(Length(mMessages)));
   // Viele Commits: je MessageBatch ein Aufruf.
   SetLength(mRevisions, TAtlasGitVersionControl.cMessageBatch + 1);
@@ -350,7 +357,7 @@ begin
   Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mHistory), 'SVN bietet IAtlasVcsLineHistory');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.LineHistory(Under('f.pas'), 1, 3, 200, mCommits));
   Assert.AreEqual('log --xml -l 200 f.pas@ --non-interactive', mRunner.Calls[0]);
-  Assert.AreEqual('log --diff -l 200 f.pas@ --non-interactive', mRunner.Calls[1]);
+  Assert.AreEqual('log --diff --internal-diff -l 200 f.pas@ --non-interactive', mRunner.Calls[1]);
   Assert.AreEqual(2, Integer(Length(mCommits)), 'r3 und r2 ändern die Zeilen 1–3');
   Assert.AreEqual('3', mCommits[0].Revision);
   Assert.AreEqual('ATL-2 b groß' + #10 + 'Siehe auch ATL-3', mCommits[0].Message);
@@ -364,6 +371,81 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
     mHistory.Messages(Under('f.pas'), TArray<string>.Create('-r'), mMessages));
   Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
+end;
+
+/// <summary>AText in UTF-8, jedes „~“ als Byte $FC („ü“ in Windows-1252).</summary>
+function WithAnsi(const AText: string): TBytes;
+var
+  mIndex: Integer;
+begin
+  Result := Utf8Bytes(AText);
+  for mIndex := 0 to High(Result) do
+  begin
+    if Result[mIndex] = Ord('~') then
+    begin
+      Result[mIndex] := $FC;
+    end;
+  end;
+end;
+
+procedure TAtlasVcsLineHistoryTests.GitReadsAnsiSource;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+  mHistory: IAtlasVcsLineHistory;
+  mLines: TArray<TAtlasVcsBlameLine>;
+  mCommits: TArray<TAtlasVcsLineCommit>;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
+  mRunner.Answer('blame', WithAnsi(cHash1 + ' 1 1 1'#10'author Jürgen'#10'author-time 1761600000'#10'summary Text'#10 +
+    'filename f.pas'#10#9'// f~r'#10));
+  mRunner.Answer('-L', WithAnsi(#$1E + cHash1 + #$1F'Jürgen'#$1F'1761600000'#$1F'gr~n'#$1F#10 +
+    'diff --git a/f.pas b/f.pas'#10'@@ -1,1 +1,1 @@'#10'-alt'#10'+// f~r'#10));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mVcs.Blame(Under('f.pas'), mLines));
+  Assert.AreEqual(1, Integer(Length(mLines)));
+  Assert.AreEqual('Jürgen', mLines[0].Author, 'UTF-8 neben Windows-1252');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mHistory));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.LineHistory(Under('f.pas'), 1, 1, 9, mCommits));
+  Assert.AreEqual('Jürgen', mCommits[0].Author);
+  Assert.AreEqual('grün', mCommits[0].Message);
+  Assert.AreEqual('+// für', mCommits[0].Patch[High(mCommits[0].Patch)]);
+end;
+
+procedure TAtlasVcsLineHistoryTests.GitReadsAnsiMessageBesideUtf8Path;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+  mHistory: IAtlasVcsHistory;
+  mEntries: TArray<TAtlasVcsLogEntry>;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
+  mRunner.Answer('--grep', WithAnsi(#$1E + cHash1 + #0'1761600000'#0'Jürgen'#0'ATL-1 gr~n'#10#0#10 +
+    'M'#0'Übung.pas'#0));
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.SearchLog('ATL-1', 9, mEntries));
+  Assert.AreEqual(1, Integer(Length(mEntries)));
+  Assert.AreEqual('ATL-1 grün', mEntries[0].Message.Trim);
+  Assert.AreEqual('Jürgen', mEntries[0].Author);
+  Assert.AreEqual(Under('Übung.pas'), mEntries[0].Files[0].Path);
+end;
+
+procedure TAtlasVcsLineHistoryTests.SvnFileMayStartWithDash;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+  mContent: TBytes;
+  mLines: TArray<TAtlasVcsBlameLine>;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunner, 'svn.exe', 5000, '');
+  mVcs.FileAt(Under('-x.pas'), '', mContent);
+  mVcs.Blame(Under('-x.pas'), mLines);
+  mVcs.Blame(Under('src/-x.pas'), mLines);
+  Assert.AreEqual('cat -r BASE ./-x.pas@ --non-interactive', mRunner.Calls[0]);
+  Assert.AreEqual('blame --xml ./-x.pas@ --non-interactive', mRunner.Calls[1]);
+  Assert.AreEqual('blame --xml src/-x.pas@ --non-interactive', mRunner.Calls[2]);
 end;
 
 procedure TAtlasVcsLineHistoryTests.NullProviderReportsOutcome;
