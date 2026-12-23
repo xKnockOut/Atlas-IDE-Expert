@@ -162,6 +162,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Store,
+  Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts,
