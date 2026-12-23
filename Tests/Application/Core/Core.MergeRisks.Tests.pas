@@ -615,7 +615,7 @@ begin
   FRootError := 'fatal: fremder Eigentümer'#10'Hinweis: safe.directory';
   mResult := TMergeRisks.Run(Request, Host);
   Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
-  Assert.EndsWith('/repo/Src (fatal: fremder Eigentümer)', mResult.Error);
+  Assert.EndsWith('/repo/Src (Exit-Code 128: fatal: fremder Eigentümer)', mResult.Error);
 end;
 
 procedure TMergeRisksTests.DetachedHeadNamesCommit;

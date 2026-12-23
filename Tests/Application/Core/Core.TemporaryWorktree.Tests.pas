@@ -152,7 +152,7 @@ begin
   mWorktree := TTemporaryWorktree.Create(Git(), '/repo', FFolder);
   try
     Assert.IsFalse(mWorktree.Add('v9', mError));
-    Assert.AreEqual('fatal: gesperrt', mError);
+    Assert.AreEqual('Exit-Code 128: fatal: gesperrt', mError);
     Assert.IsTrue(DirectoryExists(FFolder), 'git ließ den Ordner liegen');
   finally
     mWorktree.Free;
@@ -179,7 +179,7 @@ begin
     Assert.AreEqual(FFolder + '|checkout --detach --force c4', FCalls[High(FCalls)]);
     FFailing := 'checkout';
     Assert.IsFalse(mWorktree.Checkout('c5', mError));
-    Assert.AreEqual('fatal: gesperrt', mError);
+    Assert.AreEqual('Exit-Code 128: fatal: gesperrt', mError);
   finally
     mWorktree.Free;
   end;

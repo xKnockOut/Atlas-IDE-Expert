@@ -278,7 +278,7 @@ var
 begin
   FGit.Failing := ACall;
   Assert.IsFalse(FCopy.Load('HEAD', mError));
-  Assert.AreEqual(TFakeWorktreeGit.cFailure, mError);
+  Assert.AreEqual('Exit-Code 128: ' + TFakeWorktreeGit.cFailure, mError);
 end;
 
 procedure TBreakingChangeWorkingCopyTests.FreeRemovesCopy;
