@@ -1620,7 +1620,8 @@ Settings: `debug.reattach`, `debug.reattach.key`, `debug.reattach.waitIntervalMs
 - If a build or start fails or a wait times out, the run halts and asks “Continue anyway” or “Stop all”
 - Ctrl+F2 or “Atlas: Stop launch group” ends all programs of the group
 - The status field shows “running”, “paused” or “ended” per program; a click makes the next process of the group the IDE's current one; when the debugger pauses, the message names the process
-- Limits: programs started with the debugger use the parameters of the launch profile, but working folder and environment from the IDE's run options; only projects of the open project group
+- The [event log](#debug-event-log) follows the log files of every program started with the debugger, those of the profile named in the group; during the session “Follow log file …” shows the list of the first program
+- Limits: Atlas does not follow the log files of programs started without the debugger; programs started with the debugger use the parameters of the launch profile, but working folder and environment from the IDE's run options; only projects of the open project group
 
 Settings: `debug.launchGroups`
 ### Breakpoints move with the code

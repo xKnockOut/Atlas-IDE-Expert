@@ -15,7 +15,7 @@
 /// - Logpunkte (#583) und andere Teile schreiben über AddEntry; den Werteverlauf
 ///   (#2552) meldet OnLogpoint, ShowEntry springt zu einem Treffer.
 /// - Logdateien des Startprofils liest TAtlasIdeDebugLogFiles mit (#4002); ihre
-///   Zeilen kommen als Art „Log“ dazu.
+///   Zeilen kommen als Art „Log“ dazu. Ein Startverbund sagt vor jedem Programm Bescheid (ProgramLaunching).
 /// - Ein verdecktes Fenster füllt sich, sobald es zu sehen ist: Eine Meldung
 ///   beim Wechsel des Reiters gibt es nicht, also fragt der Zeitgeber weiter.
 /// - Gemerkte Filter je Projekt in TAtlasIdeEventLogFilters.
@@ -83,8 +83,9 @@ type
     class function MergeLogpoint(var AKind: TAtlasEventKind; var AText: string): Boolean; static;
     /// <summary>Trägt neue Zeilen der mitgelesenen Logdateien ein.</summary>
     class procedure PollLogFiles; static;
-    /// <summary>Beginnt die Logdateien des Startprofils mitzulesen und trägt ein, welche das sind.</summary>
-    class procedure StartLogFiles; static;
+    /// <summary>Beginnt die Logdateien der Programme mitzulesen, die in der Sitzung neu sind, und trägt ein, welche das
+    /// sind.</summary>
+    class procedure FollowLogFiles; static;
     /// <summary>Bearbeitet die Logdateien des Startprofils („Logdatei mitlesen …“).</summary>
     class procedure EditLogFiles; static;
     /// <summary>Aktualisiert das Fenster, wenn sich etwas geändert hat und es zu sehen ist; nach der Sitzung hält der
@@ -123,6 +124,12 @@ type
     /// <summary>Fenster zeigen und den Eintrag mit Zeit AElapsedMs und Text AText wählen (Logpunkt-Verlauf #2552);
     /// False, wenn der Filter ihn ausblendet oder es ihn nicht mehr gibt.</summary>
     class function ShowEntry(AElapsedMs: Int64; const AText: string): Boolean; static;
+    /// <summary>Ein Startverbund startet das Projekt AProject gleich mit Debugger und dem Startprofil AProfile ('' =
+    /// Startoptionen des Projekts): Seine Logdateien liest das Protokoll mit, auch neben schon laufenden
+    /// Programmen.</summary>
+    class procedure ProgramLaunching(const AProject, AProfile: string); static;
+    /// <summary>Der Startverbund startet nichts mehr.</summary>
+    class procedure LaunchingDone; static;
     /// <summary>Die letzten AMax Zeilen (Debug-Notiz #582); ohne laufendes Teil leer.</summary>
     class function LastLines(AMax: Integer): TArray<string>; static;
   end;
@@ -260,8 +267,9 @@ begin
   // Nur Zeilen ab jetzt; was das Fenster der IDE davor hatte, gehört zu früheren Läufen.
   GMirror.StartSession(TAtlasIdeDebugEventLog.FServices.Log);
   TAtlasIdeDebugEventLog.FTimer.Enabled := True;
+  TAtlasIdeDebugLogFiles.StartSession;
   // Zuletzt: Scheitert es (Profildatei, Makros), läuft das übrige Protokoll trotzdem.
-  TAtlasIdeDebugEventLog.StartLogFiles;
+  TAtlasIdeDebugEventLog.FollowLogFiles;
 end;
 
 procedure TAtlasIdeDebugEventLog.TListener.DebugEnded;
@@ -462,7 +470,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugEventLog.StartLogFiles;
+class procedure TAtlasIdeDebugEventLog.FollowLogFiles;
 var
   mText: string;
 begin
@@ -471,7 +479,7 @@ begin
   begin
     Exit;
   end;
-  for mText in TAtlasIdeDebugLogFiles.StartSession do
+  for mText in TAtlasIdeDebugLogFiles.FollowNew do
   begin
     AddEntry(TAtlasEventKind.Process, '', mText);
   end;
@@ -482,7 +490,8 @@ begin
   // Während einer Sitzung gilt die neue Liste sofort.
   if TAtlasIdeDebugLogFiles.Edit(FServices.Message) and TAtlasIdeDebugSession.Active then
   begin
-    StartLogFiles;
+    TAtlasIdeDebugLogFiles.Restart;
+    FollowLogFiles;
   end;
 end;
 
@@ -509,6 +518,11 @@ begin
     FTimer.OnTimer := FTicker.Tick;
   end;
   FTimer.Enabled := TAtlasIdeDebugSession.Active;
+  if TAtlasIdeDebugSession.Active then
+  begin
+    // Mitten in einer Sitzung eingeschaltet: Ihr Start kam hier nicht an.
+    TAtlasIdeDebugLogFiles.StartSession;
+  end;
   TAtlasIdeEventLogSites.Start(FServices.Ask, FServices.Message);
   TAtlasIdeDebugEventLogWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugEventLogFrame)
@@ -575,9 +589,10 @@ begin
     FLogFilesPaused := False;
     if TAtlasIdeDebugSession.Active then
     begin
+      TAtlasIdeDebugLogFiles.Restart;
       // Zuletzt und gesichert wie in DebugStarted: Scheitert es (Profildatei, Makros), gelten die übrigen
       // Einstellungen trotzdem.
-      TAtlasGuard.Run(TAtlasFeature.Debugger, StartLogFiles);
+      TAtlasGuard.Run(TAtlasFeature.Debugger, FollowLogFiles);
     end;
   end;
 end;
@@ -702,6 +717,26 @@ begin
   begin
     FTimer.Enabled := True;
   end;
+end;
+
+class procedure TAtlasIdeDebugEventLog.ProgramLaunching(const AProject, AProfile: string);
+begin
+  if not Started then
+  begin
+    Exit;
+  end;
+  TAtlasIdeDebugLogFiles.Announce(AProject, AProfile);
+  // Ohne Sitzung liest DebugStarted die Dateien aller angekündigten Programme.
+  if TAtlasIdeDebugSession.Active then
+  begin
+    // Gesichert: Scheitert es (Profildatei, Makros), startet das Programm trotzdem.
+    TAtlasGuard.Run(TAtlasFeature.Debugger, FollowLogFiles);
+  end;
+end;
+
+class procedure TAtlasIdeDebugEventLog.LaunchingDone;
+begin
+  TAtlasIdeDebugLogFiles.Withdraw;
 end;
 
 class function TAtlasIdeDebugEventLog.ShowEntry(AElapsedMs: Int64; const AText: string): Boolean;

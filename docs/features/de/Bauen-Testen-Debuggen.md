@@ -1589,7 +1589,8 @@ Einstellungen: `debug.reattach`, `debug.reattach.key`, `debug.reattach.waitInter
 - Scheitert ein Bau oder Start oder läuft eine Wartezeit ab, hält der Lauf an und fragt „Trotzdem weiter“ oder „Alle beenden“
 - Strg+F2 bzw. „Atlas: Startverbund beenden“ beendet alle Programme des Verbunds
 - Das Statusfeld zeigt je Programm „läuft“, „angehalten“ oder „beendet“; ein Klick macht den nächsten Prozess des Verbunds zum aktuellen der IDE; hält der Debugger, nennt die Meldung den Prozess
-- Grenzen: Mit Debugger gestartete Programme nutzen die Parameter des Startprofils, Arbeitsordner und Umgebung aber aus den Startoptionen der IDE; nur Projekte der offenen Projektgruppe
+- Das [Ereignisprotokoll](#ereignisprotokoll) liest die Logdateien jedes mit Debugger gestarteten Programms mit, und zwar die des Profils aus dem Verbund; „Logdatei mitlesen …“ zeigt während der Sitzung die Liste des ersten Programms
+- Grenzen: Logdateien von Programmen ohne Debugger liest Atlas nicht mit; mit Debugger gestartete Programme nutzen die Parameter des Startprofils, Arbeitsordner und Umgebung aber aus den Startoptionen der IDE; nur Projekte der offenen Projektgruppe
 
 Einstellungen: `debug.launchGroups`
 
