@@ -100,7 +100,7 @@ type
     /// <summary>Liest die Branches des aktiven Projekts neu; nichts, solange umgeschaltet oder gelöscht wird (danach
     /// liest der Ablauf selbst neu).</summary>
     procedure Load;
-    /// <summary>Liest, wenn seit dem Start noch nicht gelesen wurde.</summary>
+    /// <summary>Liest, wenn der Frame neu und noch leer ist.</summary>
     procedure EnsureData;
   end;
 
@@ -111,6 +111,8 @@ type
     FClosed: Boolean;
     /// <summary>Umschalten oder Löschen läuft.</summary>
     FBusy: Boolean;
+    /// <summary>Der Frame ist neu (auch nach dem Wechsel des Desktops) und noch leer.</summary>
+    FNewFrame: Boolean;
     /// <summary>Zählt jedes Lesen; Ergebnisse eines älteren verfallen.</summary>
     FGeneration: Integer;
     FProject: string;
@@ -365,11 +367,12 @@ begin
       Guarded(OpenRestoreList);
     end;
   AFrame.Bind(FServices.Plan, mHandlers);
+  FNewFrame := True;
 end;
 
 procedure TBranchOverviewState.EnsureData;
 begin
-  if FGeneration = 0 then
+  if FNewFrame then
   begin
     Load;
   end;
@@ -382,11 +385,13 @@ var
   mOpen: TFunc<IAtlasVersionControl>;
   mOptions: TAtlasVcsSvnBranchOptions;
   mData: TAtlasBranchOverviewData;
+  mEmpty: Boolean;
 begin
   if (Frame = nil) or FBusy then
   begin
     Exit;
   end;
+  mEmpty := FNewFrame;
   mProject := FServices.ActiveProject();
   Inc(FGeneration);
   if not SameText(mProject, FProject) or (Length(FData.Branches) = 0) then
@@ -394,6 +399,10 @@ begin
     FBase := '';
     FData := Default(TAtlasBranchOverviewData);
     FProject := mProject;
+    mEmpty := True;
+  end;
+  if mEmpty then
+  begin
     Frame.ShowNotice(ProjectName, TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.Loading));
   end;
   if mProject = '' then
@@ -401,6 +410,7 @@ begin
     Frame.ShowNotice('', TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.NoVcs));
     Exit;
   end;
+  FNewFrame := False;
   FOptions := FServices.SvnOptions(mProject);
   mConfigured := FServices.Vcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject));
   mBase := FBase;
