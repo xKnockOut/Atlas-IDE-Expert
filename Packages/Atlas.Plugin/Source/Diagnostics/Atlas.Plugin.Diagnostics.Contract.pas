@@ -20,7 +20,7 @@ type
     BlameIssues, Query, Hotspots, DesignerBar, Tracker, WelcomeUpdates, RegionFolds, SmartIndent,
     LearnedSuggestions, MouseWheel, TextUndo, ActivityBar, DocBrowser, CodeTemplates, UnitProfile, UnitSplit,
     GeneratedFiles, Branches, CommitMessage, CommitSplit, Conflicts, IssueMentions, UnitCompare, FormStructure,
-    EventMap, LocalHistory);
+    EventMap, IssueCounts, ChangesCheck, LocalHistory);
 {$SCOPEDENUMS OFF}
 
   TAtlasFeatures = set of TAtlasFeature;

@@ -61,6 +61,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.QueryTest,
@@ -71,7 +72,7 @@ uses
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Tracker.Shell.MyIssues,
   Atlas.IDE.Tracker.Shell.PathSuggestions,
-  Atlas.IDE.Tracker.Shell.QueryDialog,
+  Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.IDE.Tracker.Shell.Texts,
@@ -143,7 +144,7 @@ type
       static;
     /// <summary>Zustand, Token hinterlegen und entfernen.</summary>
     class procedure WireTokens(ASection: TAtlasTrackerSettingsSection; const AAccess: IAtlasTrackerAccess); static;
-    /// <summary>Prüfung, Test einer Abfrage und Werte vom Tracker im Hintergrund.</summary>
+    /// <summary>Prüfung, Test einer Abfrage, Hilfe beim Tippen und Werte vom Tracker im Hintergrund.</summary>
     class procedure WireChecks(ASection: TAtlasTrackerSettingsSection; const AAccess: IAtlasTrackerAccess); static;
   end;
 
@@ -598,7 +599,7 @@ begin
         mAccess.EnterToken(mAccess.Provider(AConnection.Provider), AConnection.Target) then
       begin
         TAtlasTrackerChecks.Forget(AConnection);
-        TAtlasTrackerShellMyIssues.AccessChanged;
+        TAtlasTrackerShellMyIssues.TokenEntered;
       end;
     end;
   ASection.Hooks.OnRemove :=
@@ -634,6 +635,11 @@ begin
     begin
       // Der Dialog prüft selbst, ob er noch offen ist.
       TAtlasTrackerChecks.StartQueryTest(mAccess, AConnection, ATarget, ADone);
+    end;
+  ASection.Hooks.OnQueryAssist :=
+    function: IAtlasQueryAssist
+    begin
+      Result := TAtlasTrackerShellQueryAssist.Current;
     end;
   ASection.Hooks.OnValues :=
     procedure(const AConnection: TAtlasTrackerConnection; const AStateField: string)

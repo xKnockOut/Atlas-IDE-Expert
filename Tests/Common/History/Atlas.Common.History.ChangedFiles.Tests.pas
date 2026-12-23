@@ -36,6 +36,20 @@ type
     procedure SvnDiffCountsOnlyAddedLines;
     [Test]
     procedure GitAndSvnAgreeOnGaps;
+    /// <summary>Projekt- und Konfigurationsdateien weiten die Auswahl aus; SelectAffected bleibt bei den betroffenen
+    /// Dateien (#2585).</summary>
+    [Test]
+    procedure WideningNamesProjectFiles;
+    [Test]
+    procedure AffectedSelectionIgnoresWidening;
+    /// <summary>Zeilen aus zwei Texten wie aus "git diff -U0" (#2585).</summary>
+    [Test]
+    procedure LinesBetweenTexts;
+    [Test]
+    procedure LinesBetweenIgnoresLineEndings;
+    /// <summary>In einer großen Datei bleiben die Zeilen zwischen zwei Änderungen unverändert.</summary>
+    [Test]
+    procedure LinesBetweenKeepsDistantChangesApart;
   end;
 
 implementation
@@ -250,6 +264,83 @@ begin
   Assert.AreEqual(1, Integer(Length(mSvn[0].Gaps)));
   Assert.AreEqual(1, mSvn[0].Gaps[0]);
   Assert.AreEqual(1, TChangedFiles.ParseHunks(['+++ b/Src/A.pas', '@@ -2,2 +1,0 @@'])[0].Gaps[0]);
+end;
+
+procedure TChangedFilesTests.WideningNamesProjectFiles;
+var
+  mWidening: TArray<string>;
+begin
+  mWidening := TChangedFiles.Widening([P('Src/A.pas'), P('Kasse.dproj'), P('Pakete/K.dpk'), P('Kasse.dpr'),
+    P('atlas.json'), P('docs/X.md'), P('Src/A.dfm')]);
+  Assert.AreEqual(4, Integer(Length(mWidening)));
+  Assert.AreEqual(P('Kasse.dproj'), mWidening[0]);
+  Assert.AreEqual(P('Pakete/K.dpk'), mWidening[1]);
+  Assert.AreEqual(P('Kasse.dpr'), mWidening[2]);
+  Assert.AreEqual(P('atlas.json'), mWidening[3]);
+  Assert.AreEqual(0, Integer(Length(TChangedFiles.Widening([P('Src/A.pas')]))));
+end;
+
+procedure TChangedFilesTests.AffectedSelectionIgnoresWidening;
+var
+  mSelected: TArray<string>;
+begin
+  // Die geänderte .dpk selbst gehört dazu, die übrigen Units nicht.
+  mSelected := TChangedFiles.SelectAffected([P('Projekt.dproj'), P('K.dpk'), P('A.dfm')],
+    [P('A.pas'), P('B.pas'), P('K.dpk')], nil);
+  Assert.AreEqual(2, Integer(Length(mSelected)));
+  Assert.AreEqual(P('A.pas'), mSelected[0]);
+  Assert.AreEqual(P('K.dpk'), mSelected[1]);
+end;
+
+procedure TChangedFilesTests.LinesBetweenTexts;
+var
+  mLines: TChangedLines;
+begin
+  // Zeile 3 ersetzt, nach Zeile 4 eine neue, Zeile 6 entfernt.
+  mLines := TChangedFiles.LinesBetween('Src/A.pas', 'z1'#10'z2'#10'z3'#10'z4'#10'z5'#10'z6'#10'z7'#10,
+    'z1'#10'z2'#10'neu3'#10'z4'#10'neu'#10'z5'#10'z7'#10);
+  Assert.AreEqual('Src/A.pas', mLines.Path);
+  Assert.AreEqual(2, Integer(Length(mLines.Spans)));
+  Assert.AreEqual(2, mLines.Spans[0].First);
+  Assert.AreEqual(2, mLines.Spans[0].Last);
+  Assert.AreEqual(4, mLines.Spans[1].First);
+  Assert.AreEqual(4, mLines.Spans[1].Last);
+  Assert.AreEqual(1, Integer(Length(mLines.Gaps)));
+  Assert.AreEqual(6, mLines.Gaps[0]);
+end;
+
+procedure TChangedFilesTests.LinesBetweenIgnoresLineEndings;
+var
+  mLines: TChangedLines;
+begin
+  // git show liefert Zeilen ohne #13 und ohne Umbruch am Ende, der Editor beides.
+  mLines := TChangedFiles.LinesBetween('A.pas', 'z1'#10'z2', 'z1'#13#10'z2'#13#10);
+  Assert.AreEqual(0, Integer(Length(mLines.Spans)));
+  Assert.AreEqual(0, Integer(Length(mLines.Gaps)));
+end;
+
+procedure TChangedFilesTests.LinesBetweenKeepsDistantChangesApart;
+const
+  cCount = 5000;
+var
+  mOld, mNew: TArray<string>;
+  mIndex: Integer;
+  mLines: TChangedLines;
+begin
+  SetLength(mOld, cCount);
+  for mIndex := 0 to High(mOld) do
+  begin
+    mOld[mIndex] := '  Zeile' + IntToStr(mIndex) + ';';
+  end;
+  mNew := Copy(mOld);
+  mNew[9] := '  neu;';
+  mNew[4900] := '  auch neu;';
+  mLines := TChangedFiles.LinesBetween('A.pas', string.Join(#10, mOld), string.Join(#10, mNew));
+  Assert.AreEqual(2, Integer(Length(mLines.Spans)));
+  Assert.IsTrue(mLines.Contains(9));
+  Assert.IsFalse(mLines.Contains(10));
+  Assert.IsFalse(mLines.Contains(4899));
+  Assert.IsTrue(mLines.Contains(4900));
 end;
 
 initialization

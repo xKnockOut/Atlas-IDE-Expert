@@ -58,6 +58,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.TempFolder,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
@@ -96,10 +97,7 @@ end;
 
 procedure TFindingsCacheTests.TearDown;
 begin
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
+  TTestTempFolder.Remove(FFolder);
 end;
 
 function TFindingsCacheTests.CacheFile: string;

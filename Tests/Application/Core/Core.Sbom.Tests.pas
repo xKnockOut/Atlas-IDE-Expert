@@ -390,7 +390,7 @@ begin
   mRequest := Request(FProject.GroupFile);
   mRequest.MapFile := FProject.Path('Kasse.map');
   Assert.IsFalse(Run(mRequest, mEntries, mError));
-  Assert.Contains(mError, 'map');
+  Assert.Contains(mError, 'Map-Datei');
   mRequest.MapFile := '';
   FProject.Add('datei.json', '{}');
   mRequest.OutputFile := FProject.Path('datei.json');

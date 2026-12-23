@@ -10,6 +10,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Formatting.Outcome,
+  Atlas.Common.History.ChangedFiles,
   Core.CommandLine,
   Core.VersionControlChanges,
   Core.Linter.Host;
@@ -27,6 +28,9 @@ type
     /// <summary>Nur Treffer in geänderten Zeilen von AFileName.</summary>
     class function InChangedLines(const AFindings: TArray<TRuleFinding>; AGit: TVcsChanges;
       const AFileName: string): TArray<TRuleFinding>; static;
+    /// <summary>Nur Treffer, die in einer der geänderten Zeilen ALines beginnen.</summary>
+    class function InLines(const AFindings: TArray<TRuleFinding>; const ALines: TChangedLines): TArray<TRuleFinding>;
+      static;
     /// <summary>Geänderte Zeilen von AFileName als Bereiche des Formatierers; False ohne geänderte Zeile.</summary>
     class function Spans(AGit: TVcsChanges; const AFileName: string; out ASpans: TArray<TFormatLineSpan>): Boolean;
       static;
@@ -38,7 +42,6 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.History.ChangedFiles,
   Core.Linter.Output,
   Atlas.Common.Localization.Texts;
 
@@ -96,16 +99,21 @@ class function TLinterChanges.InChangedLines(const AFindings: TArray<TRuleFindin
   const AFileName: string): TArray<TRuleFinding>;
 var
   mLines: TChangedLines;
+begin
+  // Ohne Eintrag hat die Datei keine geänderte Zeile und mLines keinen Bereich.
+  TChangedFiles.LinesOf(AGit.Lines, AGit.RepoRoot, AFileName, mLines);
+  Result := InLines(AFindings, mLines);
+end;
+
+class function TLinterChanges.InLines(const AFindings: TArray<TRuleFinding>; const ALines: TChangedLines):
+  TArray<TRuleFinding>;
+var
   mFinding: TRuleFinding;
 begin
   Result := nil;
-  if not TChangedFiles.LinesOf(AGit.Lines, AGit.RepoRoot, AFileName, mLines) then
-  begin
-    Exit;
-  end;
   for mFinding in AFindings do
   begin
-    if mLines.Contains(mFinding.Range.StartPos.Line) then
+    if ALines.Contains(mFinding.Range.StartPos.Line) then
     begin
       Result := Result + [mFinding];
     end;

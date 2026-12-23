@@ -220,6 +220,14 @@
         </DCCReference>
         <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Window.pas"/>
         <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Atlas.IDE.VersionControl.ChangesCheck.Contract.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Atlas.IDE.VersionControl.ChangesCheck.Protocol.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Hosting\Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Hosting\Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Hosting\Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Hosting\Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\ChangesCheck\Hosting\Atlas.IDE.VersionControl.ChangesCheck.Hosting.Notice.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.IDE.VersionControl.CommitMessage.Contract.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.pas"/>
         <DCCReference Include="Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.pas"/>
@@ -262,6 +270,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsBranch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ChangesCheck.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.CommitMessageServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas"/>

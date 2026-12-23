@@ -1,0 +1,232 @@
+﻿/// <summary>Klappliste „Abfrage“ von „Meine Issues“: übernehmen, zusätzlich filtern, bearbeiten.</summary>
+/// <remarks>
+/// Neben der Quelle der Kachel (Atlas.IDE.Tracker.Issues.IdeMyIssues), damit
+/// diese nicht mit jeder Fähigkeit wächst (#2438, #2439). Übernehmen schreibt
+/// die Einstellung issues.queries wie die Tabelle „Abfragen“ der Seite
+/// Issue-Tracker; der zusätzliche Filter bleibt nur im Speicher, auch der nach
+/// einem Tag (#3803, TAtlasIdeTagFilter). Alles im Hauptthread, nach Stop
+/// wirkungslos.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeIssuesTools;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
+  Atlas.IDE.Tracker.Issues.IdeQueryAssist,
+  Atlas.IDE.Tracker.Issues.IssuesContext;
+
+type
+  /// <summary>Umsetzung über Kontext und Einstellungen.</summary>
+  TAtlasIdeIssuesTools = class(TInterfacedObject, IAtlasIssuesTools)
+  private
+    /// <summary>Kontext der Sitzung; gehört dem Aufrufer.</summary>
+    FContext: TAtlasIdeIssuesContext;
+    /// <summary>Fällige Listen abfragen.</summary>
+    FFetch: TProc;
+    /// <summary>Hilfe beim Tippen des Filters.</summary>
+    FAssist: TAtlasIdeQueryAssist;
+    /// <summary>Hält FAssist.</summary>
+    FAssistRef: IAtlasQueryAssist;
+    /// <summary>Anbieter und Zugang für FAssist.</summary>
+    function AssistHooks: TAtlasQueryAssistHooks;
+    /// <summary>Wo die Abfrage AOld gewählt ist, gilt jetzt ANew (Kennungen).</summary>
+    procedure Reselect(const AOld, ANew: string);
+  public
+    /// <summary>Werkzeuge über AContext; AFetch fragt nach einer Änderung die fälligen Listen.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc);
+    /// <summary>Laufende Frage der Hilfe abbrechen; danach fragt sie nicht mehr.</summary>
+    procedure Stop;
+    /// <inheritdoc/>
+    procedure TakeOver(const AKey: string);
+    /// <inheritdoc/>
+    procedure Narrow(const AText: string);
+    /// <inheritdoc/>
+    function NarrowExample: string;
+    /// <inheritdoc/>
+    function Assist: IAtlasQueryAssist;
+    /// <inheritdoc/>
+    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <inheritdoc/>
+    procedure EditQueries;
+    /// <inheritdoc/>
+    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.IdeTagFilter,
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.QueryNarrowing,
+  Atlas.IDE.Tracker.Issues.Texts;
+
+/// <summary>Suchtext der Vorgabe („Mir zugewiesen“) beim Tracker ATarget.</summary>
+function BuiltinText(AContext: TAtlasIdeIssuesContext; const ATarget: TAtlasTrackerTarget): string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  mTarget.Query := '';
+  Result := TAtlasQueryNarrowing.SentText(AContext.ProviderOf(mTarget.Provider), mTarget);
+end;
+
+{ TAtlasIdeIssuesTools }
+
+constructor TAtlasIdeIssuesTools.Create(AContext: TAtlasIdeIssuesContext; const AFetch: TProc);
+begin
+  inherited Create;
+  FContext := AContext;
+  FFetch := AFetch;
+  FAssist := TAtlasIdeQueryAssist.Create(AssistHooks);
+  FAssistRef := FAssist;
+end;
+
+procedure TAtlasIdeIssuesTools.Stop;
+begin
+  FAssist.Stop;
+end;
+
+function TAtlasIdeIssuesTools.AssistHooks: TAtlasQueryAssistHooks;
+begin
+  Result := Default(TAtlasQueryAssistHooks);
+  Result.Provider :=
+    function(const AName: string): IAtlasTrackerProvider
+    begin
+      Result := FContext.ProviderOf(AName);
+    end;
+  Result.Transport :=
+    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
+    begin
+      Result := FContext.TransportOf(AProvider, ATarget);
+    end;
+end;
+
+function TAtlasIdeIssuesTools.NarrowExample: string;
+begin
+  Result := TAtlasQueryNarrowing.Example(FContext.CachedTargetOf(FContext.Selection.CurrentProject).Target.Provider);
+end;
+
+function TAtlasIdeIssuesTools.Assist: IAtlasQueryAssist;
+begin
+  Result := TAtlasIdeQueryAssist.Offered(FAssistRef);
+end;
+
+function TAtlasIdeIssuesTools.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  ATarget := FContext.CachedTargetOf(FContext.Selection.CurrentProject).Target;
+  ATarget.Query := '';
+  Result := FContext.Started and ATarget.Configured;
+end;
+
+procedure TAtlasIdeIssuesTools.Reselect(const AOld, ANew: string);
+var
+  mProject: string;
+  mState: TAtlasIssuesState;
+begin
+  FContext.ForgetTargets;
+  for mProject in FContext.Selection.Projects do
+  begin
+    mState := FContext.StateOf(mProject);
+    // Wo die eigene Abfrage nicht gilt, bleibt die gespeicherte gewählt.
+    if SameText(mState.Selected, AOld) and
+      (TAtlasTrackerQueries.IndexOfKey(FContext.CachedTargetOf(mProject).Queries, ANew) >= 0) then
+    begin
+      mState.Selected := ANew;
+      FContext.SaveState(mProject, mState);
+    end;
+  end;
+end;
+
+procedure TAtlasIdeIssuesTools.TakeOver(const AKey: string);
+const
+  cNotices: array[Boolean] of TAtlasMyIssuesMessageId = (TAtlasMyIssuesMessageId.IssuesQueryKnown,
+    TAtlasMyIssuesMessageId.IssuesQueryTaken);
+var
+  mProject: string;
+  mCached: TAtlasIssuesCachedTarget;
+  mIndex: Integer;
+  mSettings: TAtlasPluginSettings;
+  mOwn, mItems: TArray<TAtlasTrackerQuery>;
+  mScope: TAtlasQueryScope;
+  mAdded: TAtlasTrackerQuery;
+begin
+  if not FContext.Started then
+  begin
+    Exit;
+  end;
+  mProject := FContext.Selection.CurrentProject;
+  mCached := FContext.CachedTargetOf(mProject);
+  mIndex := TAtlasTrackerQueries.IndexOfKey(mCached.Queries, AKey);
+  if (mIndex < 0) or not mCached.Queries[mIndex].IsSaved then
+  begin
+    Exit;
+  end;
+  // Gespeicherter Stand, nicht der geltende: Eine .atlas darf nicht in die Einstellungen des Benutzers geraten.
+  mSettings := TAtlasSettings.Stored;
+  mOwn := TAtlasTrackerQueries.Read(mSettings.IssuesQueries);
+  mScope := TAtlasQueryScope.ForTarget(mCached.Target, mCached.Connection,
+    TAtlasTrackerConnections.Read(mSettings.IssuesConnections));
+  mItems := TAtlasTrackerQueries.KeepBuiltin(mOwn, mCached.Queries, mScope, BuiltinText(FContext, mCached.Target));
+  mItems := TAtlasTrackerQueries.TakeOver(mItems, mCached.Queries[mIndex], mScope, mAdded);
+  if Length(mItems) > Length(mOwn) then
+  begin
+    mSettings.IssuesQueries := TAtlasTrackerQueries.ToJson(mItems);
+    TAtlasSettings.Update(mSettings);
+  end;
+  FContext.Notice := TAtlasIssuesNotice.Create(mProject, TAtlasMyIssuesMessages.Fmt(
+    cNotices[Length(mItems) > Length(mOwn)], [mAdded.Name]), False);
+  Reselect(AKey, mAdded.Key);
+  FContext.ForgetTargets;
+  FContext.Changed;
+  FFetch();
+end;
+
+procedure TAtlasIdeIssuesTools.Narrow(const AText: string);
+begin
+  if FContext.Started and (Trim(AText) <> FContext.Selection.ExtraOf(FContext.Selection.CurrentProject)) then
+  begin
+    FContext.Selection.Narrow(AText);
+    FFetch();
+  end;
+end;
+
+function TAtlasIdeIssuesTools.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+begin
+  Result := TAtlasIdeTagFilter.ApplyTo(FContext, ATarget, ATag);
+  if Result then
+  begin
+    FFetch();
+  end;
+end;
+
+procedure TAtlasIdeIssuesTools.EditQueries;
+var
+  mEdit: TProc;
+begin
+  mEdit := FContext.Hooks.EditQueries;
+  if FContext.Started and Assigned(mEdit) then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Tracker,
+      procedure
+      begin
+        mEdit();
+        // Nach dem Dialog gelten die neuen Abfragen sofort.
+        FContext.ForgetTargets;
+        FContext.Changed;
+        FFetch();
+      end);
+  end;
+end;
+
+end.

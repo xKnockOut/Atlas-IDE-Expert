@@ -50,6 +50,24 @@ uses
   Atlas.IDE.Base.Platform.Projects.Macros in '..\Packages\Atlas.IDE.Base\Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Macros.pas',
   Atlas.IDE.Tracker.Issues.Contract.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Notice.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Notice.pas',
+  Atlas.IDE.Tracker.Issues.Contract.BoardSearch in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BoardSearch.pas',
+  Atlas.IDE.Tracker.Issues.Contract.TagAccess in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TagAccess.pas',
+  Atlas.IDE.Tracker.Issues.Contract.TagDialog in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TagDialog.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Tags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Tags.pas',
+  Atlas.IDE.Tracker.Issues.TagJson in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TagJson.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackTags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackTags.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Counts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Counts.pas',
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.QueryAssist.pas',
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SavedQueries.pas',
+  Atlas.IDE.Tracker.Issues.QueryChoice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.QueryChoice.pas',
+  Atlas.IDE.Tracker.Issues.QueryNarrowing in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.QueryNarrowing.pas',
+  Atlas.IDE.Tracker.Issues.RequestCancel in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.RequestCancel.pas',
+  Atlas.IDE.Tracker.Issues.SavedQueryBook in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.SavedQueryBook.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackCounts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackCounts.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackQueryAssist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackQueryParts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryParts.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackQueryText in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryText.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackSavedQueries in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.pas',
   Atlas.IDE.Base.Foundation.KnownErrors in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas',
   Atlas.IDE.Tracker.Issues.Contract.Rights in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Rights.pas',
   Atlas.IDE.Tracker.Issues.Rights in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Rights.pas',
@@ -373,6 +391,7 @@ begin
   Randomize;
   // Protokoll der Absturzsicherung in einen eigenen Ordner, nicht in das atlas.log der installierten Atlas-Version.
   TAtlasGuard.RotatingLog.Folder := TPath.Combine(TPath.GetTempPath, 'AtlasPluginTests' + PathDelim + 'Logs');
+  Assert.IgnoreCaseDefault := False; // Zeichenketten streng vergleichen wie Atlas.Tests.dpr (#4046)
 {$IFDEF TESTINSIGHT}
   TestInsight.DUnitX.RunRegisteredTests;
 {$ELSE}

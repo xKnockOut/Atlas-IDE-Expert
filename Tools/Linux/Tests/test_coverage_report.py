@@ -109,6 +109,19 @@ class CoverageReportTests(unittest.TestCase):
             # Ordner namens Tools unterhalb der Wurzel zählen (Mcp.Tools.* des Servers).
             self.assertEqual(index['mcp.tools.x.pas'], 'Application/Source/Features/Mcp/Tools/Mcp.Tools.X.pas')
 
+    def test_linux_replacement_is_not_counted_as_the_unit_of_the_same_name(self):
+        # Compat enthält Ersatz für Windows-Units des Repos unter deren Namen. Übersetzt wird unter Linux nur der
+        # Ersatz: Seine Zeilen gehören nicht der gleichnamigen Unit, die nie lief.
+        with tempfile.TemporaryDirectory() as repo:
+            for rel in ('Packages/Atlas.WinBase/Source/Files/Atlas.WinBase.Files.pas',
+                        'Packages/Atlas.WinBase/Source/Atlas.WinBase.Other.pas',
+                        'Packages/Atlas.Text/Source/Atlas.Text.Regex.pas',
+                        'Tools/Linux/Compat/Atlas.WinBase.Files.pas', 'Tools/Linux/Compat/Regex/atlas.text.regex.pas'):
+                os.makedirs(os.path.join(repo, os.path.dirname(rel)), exist_ok=True)
+                open(os.path.join(repo, rel), 'w').close()
+            index = cr.index_sources(repo)
+        self.assertEqual(list(index), ['atlas.winbase.other.pas'])
+
     def test_summarize_percent(self):
         units = cr.summarize({'a.pas': {1, 2, 3, 4}}, {'a.pas': {1, 9}}, {'a.pas': 'Packages/Atlas.Text/a.pas'})
         self.assertEqual(units, [('Atlas.Text', 'a', 'Packages/Atlas.Text/a.pas', 4, 1)])

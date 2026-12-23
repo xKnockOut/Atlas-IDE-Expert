@@ -76,6 +76,17 @@ class BoundaryScopeTests(unittest.TestCase):
                 self.assertEqual('grenzen=true\n', self.scope('pull_request'))
                 self.assertIn(path, self.log)
 
+    def test_contract_moved_out_of_foundation_runs(self):
+        # git nennt bei einer erkannten Umbenennung nur den neuen Pfad.
+        contract = 'Packages/Atlas.IDE.Base/Source/Foundation/Atlas.IDE.Base.Foundation.Alt.pas'
+        self.write(contract, 'unit Atlas.IDE.Base.Foundation.Alt;')
+        self.commit()
+        os.makedirs(os.path.join(self.root, 'Packages/Atlas.IDE.Base/Source/Core'))
+        self.git('mv', contract, 'Packages/Atlas.IDE.Base/Source/Core/Atlas.IDE.Base.Core.Alt.pas')
+        self.commit()
+        self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+        self.assertIn(contract, self.log)
+
     def test_only_exceptions_named_by_a_case_count_in_the_settings(self):
         self.write('atlas.json', settings('Atlas.IDE.Build.Core.X'))
         self.commit()
@@ -96,6 +107,23 @@ class BoundaryScopeTests(unittest.TestCase):
         os.remove(os.path.join(self.root, UNIT % 'Genannt'))
         self.commit()
         self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+
+    def test_renamed_unit_counts_when_a_case_names_it(self):
+        self.git('mv', UNIT % 'Andere', UNIT % 'Weitere')
+        self.commit()
+        self.assertEqual('grenzen=false\n', self.scope('pull_request'))
+        self.git('mv', UNIT % 'Genannt', UNIT % 'Neu')
+        self.commit()
+        self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+        self.assertIn('Genannt', self.log)
+
+    def test_settings_missing_in_the_base_run(self):
+        os.remove(os.path.join(self.root, 'atlas.json'))
+        self.commit()
+        self.write('atlas.json', settings())
+        self.commit()
+        self.assertEqual('grenzen=true\n', self.scope('pull_request'))
+        self.assertIn('atlas.json', self.log)
 
     def test_push_compares_with_the_last_green_run(self):
         # Wartende Läufe ersetzt der neueste: Die Änderung am Skript steckt nicht im letzten Push, sondern in dem davor.

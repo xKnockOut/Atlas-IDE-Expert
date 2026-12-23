@@ -15,6 +15,9 @@ type
   public const
     /// <summary>Schmaler als so viele Pixel (bei 96 dpi): Spalten untereinander als einklappbare Gruppen.</summary>
     cNarrowWidth = 360;
+    /// <summary>Rand der Karte links (samt Farbbalken der Priorität) und rechts bis zum Text, Pixel.</summary>
+    cTextLeft = 10;
+    cTextRight = 6;
     /// <summary>Stufen von PriorityLevel; 0 ist unbekannt.</summary>
     cPriorityLow = 1;
     cPriorityNormal = 2;

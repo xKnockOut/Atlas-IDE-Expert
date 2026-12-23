@@ -11,9 +11,10 @@
 /// --check mit einem Ordner (Suchpfade aus den Ordnern selbst, keine erzeugte .dproj-Datei). "memoryMb" ist der
 /// geschätzte Speicher des Prüflaufs, "memoryBudgetMb" die Obergrenze aller gleichzeitigen Läufe.
 ///
-/// FindingsOf liest die JSON-Ausgabe von --check und behält je Befund nur Projekt, Datei (relativ, "/"), Zeile
-/// (ab 1) und Regel: Die Ablage eines Korpuslaufs enthält keine Quelltexte und keine Meldungstexte fremder
-/// Projekte.</remarks>
+/// FindingsOf liest die JSON-Ausgabe von --check und behält je Befund nur Projekt, Datei (relativ zum Projekt, "/"),
+/// Zeile (ab 1) und Regel: Die Ablage eines Korpuslaufs enthält keine Quelltexte und keine Meldungstexte fremder
+/// Projekte. --check nennt Dateien relativ zum Ordner der Projektdatei; ohne Umrechnung hieße dieselbe Stelle mit
+/// Projektdatei anders als mit "generate" und käme noch einmal in die Stichprobe.</remarks>
 unit Atlas.Common.Findings.Corpus;
 
 interface
@@ -71,9 +72,10 @@ type
     class function RepoUrl(const ARepo: string): string; static;
     /// <summary>Ziel der Prüfung: ARoot oder die Projektdatei darin.</summary>
     class function CheckTarget(const AProject: TCorpusProject; const ARoot: string): string; static;
-    /// <summary>Befunde aus der JSON-Ausgabe von --check; Pfade unter ARoot werden relativ. AUnits: geprüfte
-    /// Dateien. Ohne lesbare Ausgabe nil, AError dann der Anfang der Ausgabe.</summary>
-    class function FindingsOf(const AProject, ARoot, ACheckJson: string; out AUnits: Integer;
+    /// <summary>Befunde aus der JSON-Ausgabe von --check. Ihre Pfade gelten ab ACheckFolder (Ordner der
+    /// Projektdatei oder ARoot) und werden relativ zum Projektordner ARoot, außerhalb davon mit "../". AUnits:
+    /// geprüfte Dateien. Ohne lesbare Ausgabe nil, AError dann der Anfang der Ausgabe.</summary>
+    class function FindingsOf(const AProject, ARoot, ACheckFolder, ACheckJson: string; out AUnits: Integer;
       out AError: string): TArray<TCorpusFinding>; static;
   end;
 
@@ -84,6 +86,7 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Projects.Paths,
   Atlas.Text.Json;
 
 {$SCOPEDENUMS ON}
@@ -273,21 +276,17 @@ begin
   end;
 end;
 
-/// <summary>APath mit "/" und relativ zu ARoot, wenn er darunter liegt.</summary>
-function RelativePath(const APath, ARoot: string): string;
-var
-  mRoot: string;
+/// <summary>APath ohne "." und "..", mit dem Trenner des Systems.</summary>
+function NativePath(const APath: string): string;
 begin
-  Result := APath.Replace('\', '/');
-  mRoot := ARoot.Replace('\', '/');
-  if (mRoot <> '') and not mRoot.EndsWith('/') then
-  begin
-    mRoot := mRoot + '/';
-  end;
-  if (mRoot <> '') and Result.StartsWith(mRoot) then
-  begin
-    Result := Result.Substring(Length(mRoot));
-  end;
+  Result := TProjectPaths.Normalize(APath).Replace('\', PathDelim).Replace('/', PathDelim);
+end;
+
+/// <summary>APath (absolut oder ab ACheckFolder) relativ zu ARoot mit "/".</summary>
+function RelativePath(const APath, ACheckFolder, ARoot: string): string;
+begin
+  Result := ExtractRelativePath(IncludeTrailingPathDelimiter(NativePath(ARoot)),
+    NativePath(TProjectPaths.Combine(ACheckFolder, APath))).Replace('\', '/');
 end;
 
 function LineOf(AFinding: TJSONObject): Integer;
@@ -295,13 +294,14 @@ begin
   Result := TJsonRead.IntOr(TJsonRead.Obj(TJsonRead.Obj(AFinding, 'range'), 'start'), 'line', 0) + 1;
 end;
 
-procedure AddFindings(var AFindings: TArray<TCorpusFinding>; AFile: TJSONObject; const AProject, ARoot: string);
+/// <summary>Hängt die Befunde der Datei AFile an; AFileName ist ihr Pfad relativ zum Projekt.</summary>
+procedure AddFindings(var AFindings: TArray<TCorpusFinding>; AFile: TJSONObject; const AProject, AFileName: string);
 var
   mItem: TJSONObject;
   mFinding: TCorpusFinding;
 begin
   mFinding.Project := AProject;
-  mFinding.FileName := RelativePath(TJsonRead.Text(AFile, 'path'), ARoot);
+  mFinding.FileName := AFileName;
   for mItem in TJsonRead.Objects(AFile, 'findings') do
   begin
     mFinding.RuleId := TJsonRead.Text(mItem, 'rule');
@@ -310,7 +310,7 @@ begin
   end;
 end;
 
-class function TCorpus.FindingsOf(const AProject, ARoot, ACheckJson: string; out AUnits: Integer;
+class function TCorpus.FindingsOf(const AProject, ARoot, ACheckFolder, ACheckJson: string; out AUnits: Integer;
   out AError: string): TArray<TCorpusFinding>;
 var
   mRoot: TJSONObject;
@@ -329,7 +329,7 @@ begin
     for mFile in TJsonRead.Objects(mRoot, 'files') do
     begin
       Inc(AUnits);
-      AddFindings(Result, mFile, AProject, ARoot);
+      AddFindings(Result, mFile, AProject, RelativePath(TJsonRead.Text(mFile, 'path'), ACheckFolder, ARoot));
     end;
   finally
     mRoot.Free;

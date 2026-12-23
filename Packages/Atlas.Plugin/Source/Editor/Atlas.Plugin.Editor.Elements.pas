@@ -148,7 +148,9 @@ const
     // Wie ungenutzte uses-Einträge je Datei oder überall.
     (Key: 'HighlightMovableUses'; Scopes: cFileScopes; Overlay: False; Gutter: False),
     // Marken gelten bis zum Speichern der Datei: Ausblenden je Datei oder überall.
-    (Key: 'AssistantsEditMarks'; Scopes: cFileScopes; Overlay: False; Gutter: True)
+    (Key: 'AssistantsEditMarks'; Scopes: cFileScopes; Overlay: False; Gutter: True),
+    // Ein Hinweis je Datei: hier und in der Datei sind dasselbe.
+    (Key: 'IssuesCountsEditor'; Scopes: cFileScopes; Overlay: True; Gutter: False)
   );
 
 function Make(AElement: TAtlasDrawnElement; const AKey: string; AScopes: TAtlasHideScopes;

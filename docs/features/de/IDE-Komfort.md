@@ -25,7 +25,7 @@ Zurück zum [README](../../../README_DE.md)
 - „Alle Tracker-Projekte“: eine Gruppe je Tracker-Projekt mit Trefferzahl, höchstens `issues.allProjects.perGroup` Zeilen, eine Abfrage für alle, Hinweis nur bei der Gruppe ohne Zugang (`issues.allProjects`)
 - „Alle zusammen“ (`issues.allTogether`): eine Liste über alle Tracker-Projekte und Verbindungen
   - je Zeile eine Marke für die Quelle; „Beginnen“, Vorschau und Browser gelten dem Projekt der Zeile
-  - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Typ) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
+  - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Tag) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
   - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 - Rechte vorab (`issues.rights`): Bedienelemente, für die im Tracker ein Recht fehlt, sind gleich grau, mit Schloss und Grund als Tooltip („Kein Recht ‚Issue bearbeiten‘ in ATL“)
@@ -38,7 +38,16 @@ Zurück zum [README](../../../README_DE.md)
 
 ### Abfragen
 
-- mehrere benannte Abfragen (`issues.queries`, je Verbindung und Tracker-Projekt) mit Klappliste und Trefferzahl im Kopf von „Meine Issues“ (`issues.queryPicker`)
+- mehrere benannte Abfragen (`issues.queries`, je Verbindung und Tracker-Projekt) mit Klappliste im Kopf von „Meine Issues“ (`issues.queryPicker`)
+- Trefferzahl hinter jeder Abfrage (`issues.counts.queries`): vom Tracker gezählt, ohne die Issues zu laden, alle zehn Minuten und mit „Jetzt abfragen“; aus = nur die Zahl der zuletzt geladenen Liste
+- in YouTrack gespeicherte Suchen (`issues.savedQueries`) unter „Aus YouTrack“, als „meine“ oder „geteilt“ gekennzeichnet:
+  - die gewählte Suche merkt sich Atlas je Projekt; gibt es sie nicht mehr, gilt die erste passende Abfrage
+  - „In Atlas übernehmen“ kopiert eine Suche in die eigenen Abfragen, dort lässt sie sich ändern
+- „Zusätzlich filtern …“ grenzt die gewählte Abfrage ein, bis die IDE endet: Enter wendet an, Esc hebt auf
+- Hilfe beim Tippen (`issues.queryAssist`) im Dialog „Abfrage bearbeiten“, in der Tabelle „Abfragen“ der Einstellungen, in „Zusätzlich filtern“ und bei der Issue-Suche der Befehlspalette:
+  - Vorschläge für Felder und Werte in der Sprache des YouTrack-Servers; Enter oder Tab übernimmt
+  - eine Wellenlinie unter dem, was der Tracker nicht versteht, mit „Meintest du …“
+  - bei GitHub die bekannten Suchwörter ohne Netz; ohne Verbindung keine Hilfe und keine Meldung
 - die frühere einzelne Abfrage wird „Standard“
 - Dialog „Abfrage bearbeiten“ mit Vorlagen (YouTrack auf Deutsch und Englisch) und „Testen“:
   - nennt die Ursache (kein Token, abgelehnt, Projekt unbekannt, Abfrage abgelehnt mit der Meldung des Trackers, Antwort nicht lesbar) samt gesendeter Abfrage
@@ -50,6 +59,11 @@ Zurück zum [README](../../../README_DE.md)
 - im andockbaren Fenster *Atlas-Issue* (`issues.preview`: Klick auf ein Issue in „Meine Issues“ oder *Issue anzeigen …*)
 - mit Beschreibung als Markdown, Feldern, Kommentaren, Anhängen, verknüpften Issues, Zurück/Vor
 - 7 Tage Zwischenspeicher ohne Netz
+- Tags (YouTrack) bzw. Labels (GitHub) als Chips in den Farben des Trackers unter dem Titel (`issues.tags`):
+  - „+“ öffnet eine filterbare Liste ohne die schon gesetzten, „×“ entfernt ein Tag; ohne Zugang oder Recht (GitHub: mindestens Triage) nur Anzeige
+  - lehnt der Tracker ab, steht sein Grund im Fenster und die Tags bleiben
+  - klein auch in den Zeilen von „Meine Issues“ und auf den Karten des Boards
+  - ein Klick auf einen Chip grenzt „Meine Issues“ auf dieses Tag ein (`tag: {Name}` bzw. `label:Name`, zusätzlich zur gewählten Abfrage), auf dem Board füllt er das Suchfeld
 - Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
@@ -75,6 +89,9 @@ Zurück zum [README](../../../README_DE.md)
 
 ### Issues im Code
 
+- hinter `unit …;` steht, wie viele offene Issues die Unit erwähnen, mit den ersten drei Kennungen (`issues.counts.editor`):
+  - ein Klick zeigt sie in „Meine Issues“, ohne diesen Bereich im Ergebnisfenster
+  - gefragt wird nur für sichtbare Units und höchstens alle zehn Minuten; ohne Treffer oder Verbindung kein Hinweis
 - Issue-Kennungen wie `ATL-123` oder `#42` in Kommentaren gepunktet unterstrichen (`issues.codeLinks`):
   - mit Kurzvorschau beim Überfahren
   - Strg+Klick in die Vorschau
@@ -504,6 +521,18 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
 <a id="window-atlasunitcompare"></a>
+### Änderungen prüfen (#2585)
+
+„Änderungen prüfen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette (`Atlas.CheckChanges`) und im Kontextmenü der Projektverwaltung prüft alle nicht übertragenen Änderungen der Arbeitskopie vor dem Commit. Die Prüfung läuft im laufenden Atlas-Server, ungespeicherte Texte zählen mit. Sie meldet dieselben Befunde wie `AtlasServer --check <Ordner> --diff HEAD --include-uncommitted`.
+
+- Umfang: Git gegenüber HEAD samt Index und neuen Dateien, SVN gegenüber BASE; die ganze Arbeitskopie, nicht nur die Projekte der Gruppe. Zu einer geänderten `.dfm`/`.fmx` prüft Atlas die Unit mit, zu einer geänderten `.inc` die Units, die sie einbinden.
+- Das Ergebnis steht im Fenster „Atlas-Ergebnisse“: je Datei eine Gruppe mit „✖“ und Anzahl der Befunde, „✓“ ohne Befund oder „–“ für Dateien, die Atlas nicht prüft, und gelöschte. Dateien mit Befunden stehen vorn, Enter und Doppelklick springen an die Stelle.
+- Ist eine Projektdatei (`.dproj`, `.dpr`, `.dpk`) oder die `atlas.json` geändert, prüft die Kommandozeile alle Units, die IDE weiter nur die geänderten. Eine Hinweiszeile im Ergebnis nennt die Dateien.
+- Die Atlas-Statusleiste zeigt „Änderungen werden geprüft: 12 von 40“ (ein Klick bricht ab), danach „✓ Änderungen sauber“ (grün) oder „2 Befunde in Änderungen“ (gelb, mit Fehlern rot; ein Klick zeigt das Ergebnis). Die Zeile gilt nur für den geprüften Stand: Sie verschwindet, sobald eine Datei der Arbeitskopie gespeichert wird, sich ein ungespeicherter Text oder eine geprüfte Datei auf der Platte ändert, nach einem Commit oder Wechsel des Branchs und mit einem Projekt aus einer anderen Arbeitskopie.
+- Läuft der Server noch nicht oder lädt er Projekte und Index, wartet die Prüfung und beginnt dann von selbst; auch das lässt sich mit einem Klick auf die Statuszeile abbrechen.
+- „Beim Öffnen des Commit-Dialogs der IDE prüfen“ (`vcs.checkChanges.beforeCommit`, ab Werk aus) startet die Prüfung einmal je Dialog. Gibt es Befunde, kommt ein Hinweis mit „Anzeigen“. Der Commit wartet nie darauf und wird nie verhindert. Die Open Tools API nennt das Projekt des Dialogs nicht; geprüft wird die Arbeitskopie des aktiven Projekts.
+- „Nur Befunde in geänderten Zeilen melden“ (`vcs.checkChanges.changedLinesOnly`, ab Werk aus) lässt Befunde weg, die in einer geänderten Datei schon vorher da waren. Neue Dateien zählen ganz, fehlende Begleitänderungen (`coChange`) immer.
+
 ### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
 
 „Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.

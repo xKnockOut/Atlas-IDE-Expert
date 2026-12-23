@@ -70,15 +70,79 @@ class NewFpcTestProgramTests(unittest.TestCase):
         self.assertIn('Assert.IgnoreCaseDefault := False;', program)
         self.assertLess(program.index('Assert.IgnoreCaseDefault := False;'), program.index('AtlasFpcTestsPart0.Run('))
 
+    def test_program_seeds_random_per_process_before_the_tests(self):
+        # Viele Tests bilden Namen von Arbeitsordnern mit Random. Randomize zählt unter Linux Sekunden: Ohne die
+        # Prozessnummer hätten zwei zugleich gestartete Läufe trotzdem dieselben Ordner.
+        out, _ = generate()
+        program = read(out, 'Prog.dpr')
+        self.assertLess(program.index('  Randomize;'), program.index('RandSeed := RandSeed xor'))
+        self.assertIn('GetProcessID', program)
+        self.assertLess(program.index('RandSeed := RandSeed xor'), program.index('AtlasFpcTestsPart0.Run('))
+
     def test_part_has_one_procedure_per_test_and_resets_the_language(self):
         out, _ = generate()
         part = read(out, 'AtlasFpcTestsPart0.pas')
         # Works, Counts[Zwei], Slow
         self.assertEqual(part.count('procedure T'), 3)
         self.assertEqual(part.count('TAtlasLocale.Use(TTextLanguage.German);'), 3)
-        self.assertIn('F: Demo.Tests.TDemoTests;', part)
-        self.assertIn('F.Counts(2, \'Zwei\');', part)
+        self.assertIn('F1: Demo.Tests.TDemoTests;', part)
+        self.assertIn('F1.Counts(2, \'Zwei\');', part)
         self.assertIn("if Wanted(AOnly, 'Demo.Tests') then T1;", part)
+
+    def test_all_tests_of_a_class_share_one_instance(self):
+        # Wie DUnitX: Ein Feld, das kein Setup zurücksetzt, trägt den Stand des vorigen Tests. Mit einer Instanz je
+        # Test bliebe die Abhängigkeit unter FPC unbemerkt und der Lauf unter Delphi rot.
+        out, _ = generate()
+        part = read(out, 'AtlasFpcTestsPart0.pas')
+        self.assertEqual(part.count('F1 := Demo.Tests.TDemoTests.Create;'), 3)
+        self.assertEqual(part.count('if F1 = nil then'), 3)
+        # Freigabe erst nach dem letzten Test der Klasse.
+        self.assertEqual(part.count('FreeAndNil(F1)'), 1)
+        self.assertLess(part.index('then T3;'), part.index('FreeAndNil(F1)'))
+
+    def test_a_class_is_not_split_between_parts(self):
+        tests = ''.join('    [Test]\n    procedure T%d;\n' % n for n in range(400))
+        other = UNIT.replace('TDemoTests', 'TOtherTests').replace('  end;\n', tests + '  end;\n')
+        fixture = other[other.index('  [TestFixture]'):other.index('implementation')]
+        unit = UNIT.replace('  end;\n', tests + '  end;\n').replace('implementation', fixture + 'implementation')
+        out, result = generate(unit=unit)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(read(out, 'AtlasFpcTestsPart0.pas').count('procedure T'), 403)
+        self.assertEqual(read(out, 'AtlasFpcTestsPart1.pas').count('procedure T'), 403)
+
+    def test_wrapped_parameter_list_and_attribute_are_read_to_their_end(self):
+        unit = UNIT.replace('    procedure Counts(AValue: Integer; const AName: string);',
+                            '    [TestCase(\'Drei\',\n'
+                            '      \'3,Drei\')]\n'
+                            '    procedure Counts(AValue: Integer; // Anzahl\n'
+                            '      const AName: string);')
+        out, result = generate(unit=unit)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        part = read(out, 'AtlasFpcTestsPart0.pas')
+        self.assertIn("F1.Counts(2, 'Zwei');", part)
+        self.assertIn("F1.Counts(3, 'Drei');", part)
+        self.assertEqual(part.count('procedure T'), 4)
+
+    def test_test_attribute_without_call_fails(self):
+        # Je Fall fehlte der Test früher ohne Meldung.
+        cases = {
+            'Parameter ohne TestCase': ('procedure Works;', 'procedure Works(AValue: Integer);', 'TDemoTests.Works'),
+            'Attribut vor einem Feld': ('procedure Works;', 'Works: Integer;', 'TDemoTests'),
+            'Klasse nicht erkannt': ('[TestFixture]\n', '[TestFixture]\n  // Grund\n', 'Demo.Tests'),
+        }
+        for name, (old, new, expected) in cases.items():
+            with self.subTest(name):
+                _, result = generate(unit=UNIT.replace(old, new))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(expected, result.stderr)
+
+    def test_ignored_and_commented_tests_are_no_error(self):
+        unit = UNIT.replace('    [Test]\n    procedure Works;',
+                            '    [Test]\n    [Ignore(\'Grund\')]\n    procedure Works(AValue: Integer);\n'
+                            '    // [Test]\n    // procedure Later;\n')
+        out, result = generate(unit=unit)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(read(out, 'AtlasFpcTestsPart0.pas').count('procedure T'), 2)
 
     def test_skipped_category_leaves_out_its_tests(self):
         out, _ = generate({'ATLAS_FPC_SKIP_CATEGORIES': 'Benchmark'})

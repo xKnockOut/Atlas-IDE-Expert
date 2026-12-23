@@ -44,7 +44,7 @@ Back to the [README](../../../README.md)
   - with "No tracker for this project – assign …" in "My issues"
 - "All together" (`issues.allTogether`): one list across all tracker projects and connections
   - each row carries a mark for its source; "Start", preview and browser act on the row's own project
-  - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
+  - a shared filter (open only, assigned to me, label or tag) and shared sorting (last changed, open first, source); both last until the IDE closes
   - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
 - Permissions known in advance (`issues.rights`): controls for which you lack the permission in the tracker are greyed out right away, with a lock and the reason as a tooltip ("No permission 'Update issue' in ATL")
@@ -58,8 +58,19 @@ Back to the [README](../../../README.md)
 ### Queries
 
 - Several named queries (`issues.queries`, per connection and tracker project)
-  - with a picker and hit counts in the "My issues" header (`issues.queryPicker`)
+  - with a picker in the "My issues" header (`issues.queryPicker`)
   - the earlier single query becomes "Standard"
+- Hit count behind each query (`issues.counts.queries`)
+  - counted by the tracker without loading the issues, every ten minutes and with "Query now"
+  - off = only the size of the list loaded last
+- Searches saved in YouTrack (`issues.savedQueries`) below "From YouTrack", marked "mine" or "shared"
+  - Atlas remembers the selected search per project; if it no longer exists, the first matching query applies
+  - "Copy to Atlas" copies a search to your own queries, where you can edit it
+- "Filter further …" narrows the selected query until the IDE closes: Enter applies, Esc clears
+- Help while typing (`issues.queryAssist`) in the "Edit query" dialog, the "Queries" table of the settings, "Filter further" and the issue search of the command palette
+  - suggests fields and values in the language of the YouTrack server; Enter or Tab accepts
+  - a wavy line below what the tracker does not understand, with "Did you mean …"
+  - with GitHub the known search words without network; no connection means no help and no message
 - "Edit query" dialog with templates (YouTrack in German and English) and "Test"
   - "Test" names the cause (no token, rejected, unknown project, query rejected with the tracker's message, unreadable answer) and the query actually sent
 
@@ -72,6 +83,11 @@ Back to the [README](../../../README.md)
   - fields, comments, attachments, linked issues
   - back/forward
   - a 7-day offline cache
+- Tags (YouTrack) or labels (GitHub) as chips in the tracker's colors below the title (`issues.tags`):
+  - "+" opens a filterable list without the ones already set, "×" removes a tag; without access or permission (GitHub: at least Triage) display only
+  - if the tracker refuses, the window shows its reason and the tags stay
+  - small chips also in the rows of "My issues" and on the cards of the board
+  - a click on a chip narrows "My issues" to this tag (`tag: {Name}` or `label:Name`, in addition to the selected query); on the board it fills the search field
 - Issue ids in the description and comments are links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
@@ -96,6 +112,9 @@ Back to the [README](../../../README.md)
 
 ### Issues in the code
 
+- Behind `unit …;` you see how many open issues mention the unit, with the first three keys (`issues.counts.editor`)
+  - a click shows them in "My issues", without that area in the results window
+  - Atlas asks only for visible units and at most every ten minutes; no hit or no connection means no hint
 - Issue keys such as `ATL-123` or `#42` in comments (`issues.codeLinks`):
   - get a dotted underline
   - a short preview on hover
@@ -568,6 +587,18 @@ Till: receipts can be printed again (#412)
 - The words follow the language of Atlas (German or English).
 
 <a id="window-atlasunitcompare"></a>
+### Check changes (#2585)
+
+"Check changes" in the Atlas menu (section *Version control*), in the command palette (`Atlas.CheckChanges`) and in the context menu of the project manager checks all uncommitted changes of the working copy before the commit. The check runs in the running Atlas server and includes unsaved text. It reports the same findings as `AtlasServer --check <folder> --diff HEAD --include-uncommitted`.
+
+- Scope: Git against HEAD including the index and new files, SVN against BASE; the whole working copy, not only the projects of the group. For a changed `.dfm`/`.fmx` Atlas also checks the unit, for a changed `.inc` the units that include it.
+- The result is shown in the window "Atlas Results": one group per file with "✖" and the number of findings, "✓" without findings or "–" for files that Atlas does not check and deleted ones. Files with findings come first, Enter and double-click jump to the place.
+- If a project file (`.dproj`, `.dpr`, `.dpk`) or the `atlas.json` has changed, the command line checks all units, the IDE still only the changed ones. A note in the result names the files.
+- The Atlas status bar shows "Checking changes: 12 of 40" (a click cancels), then "✓ Changes clean" (green) or "2 findings in changes" (yellow, red with errors; a click shows the result). The line only applies to the state that was checked: it disappears as soon as a file of the working copy is saved, unsaved text or a checked file on disk changes, after a commit or a switch of the branch, and with a project from another working copy.
+- If the server is not running yet or is still loading projects and index, the check waits and then starts by itself; a click on the status line cancels this as well.
+- "Check when the commit dialog of the IDE opens" (`vcs.checkChanges.beforeCommit`, off by default) starts the check once per dialog. If there are findings, a notification with "Show" appears. The commit never waits for it and is never prevented. The Open Tools API does not name the project of the dialog; Atlas checks the working copy of the active project.
+- "Report only findings in changed lines" (`vcs.checkChanges.changedLinesOnly`, off by default) leaves out findings that were already there in a changed file. New files count as a whole, missing accompanying changes (`coChange`) always.
+
 ### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
 "Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.

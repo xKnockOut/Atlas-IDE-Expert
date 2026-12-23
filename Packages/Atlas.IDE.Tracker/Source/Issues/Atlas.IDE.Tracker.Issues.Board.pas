@@ -6,7 +6,8 @@
 ///   auf dem Board des Servers), Sprints, Karten und der eigene Anmeldename.
 /// - Zuordnung Zustand → Spalte über die Werte der Spalten (ohne Groß- und
 ///   Kleinschreibung); Karten ohne passende Spalte stehen unter -1.
-/// - Filter „Nur meine“ und Suche (Kennung, Titel, Zuständig; lokal).
+/// - Filter „Nur meine“ und Suche (Kennung, Titel, Zuständig, Tags; lokal), mit
+///   tag:"Name" nach genau einem Tag (TAtlasBoardSearch, #3803).
 /// - Kürzel der Zuständigen ("Marco Bähring" → "MB"), Stufe der Priorität für
 ///   den Farbbalken, wenn der Tracker keine Farbe liefert.
 /// - Zwischenspeicher als JSON („Stand vom …“ ohne Netz): eine Datei je Tracker
@@ -39,7 +40,8 @@ type
     /// <summary>ACard ist AMe zugewiesen; mit AMe = '' immer True (unbekannt, nicht filtern).</summary>
     class function Mine(const ACard: TAtlasBoardCard; const AMe: string): Boolean; static;
     /// <summary>ASearch (ohne Groß-/Kleinschreibung, Wörter mit Leerzeichen, alle müssen passen) kommt in Kennung,
-    /// Titel oder Zuständig vor; '' passt immer.</summary>
+    /// Titel, Zuständig oder im Namen eines Tags vor; tag:"Name" bzw. tag:Name verlangt genau dieses Tag. '' passt
+    /// immer.</summary>
     class function Matches(const ACard: TAtlasBoardCard; const ASearch: string): Boolean; static;
     /// <summary>Nummern der Karten, die nach „Nur meine“ und Suche sichtbar sind, in der Reihenfolge des Boards.
     /// </summary>
@@ -126,6 +128,8 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.IssueCache,
+  Atlas.IDE.Tracker.Issues.TagJson,
+  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Text.Json,
   System.StrUtils,
@@ -153,18 +157,9 @@ begin
 end;
 
 class function TAtlasTrackerBoard.Matches(const ACard: TAtlasBoardCard; const ASearch: string): Boolean;
-var
-  mText, mWord: string;
 begin
-  Result := True;
-  mText := LowerCase(ACard.Key + ' ' + ACard.Title + ' ' + ACard.Assignee + ' ' + string.Join(' ', ACard.Logins));
-  for mWord in LowerCase(Trim(ASearch)).Split([' ', #9]) do
-  begin
-    if (mWord <> '') and (Pos(mWord, mText) = 0) then
-    begin
-      Exit(False);
-    end;
-  end;
+  Result := TAtlasBoardSearch.Parse(ASearch).Fits(ACard.Key + ' ' + ACard.Title + ' ' + ACard.Assignee + ' ' +
+    string.Join(' ', ACard.Logins), ACard.Tags);
 end;
 
 class function TAtlasTrackerBoard.Visible(const ASnapshot: TAtlasBoardSnapshot; AOnlyMine: Boolean;
@@ -412,6 +407,7 @@ begin
   Result.AddPair('resolvedAt', TAtlasTrackerBoard.TimeText(ACard.ResolvedAt));
   Result.AddPair('lane', ACard.Lane);
   Result.AddPair('laneId', ACard.LaneId);
+  TAtlasTagJson.Save(Result, ACard.Tags);
   if ACard.HasPoints then
   begin
     Result.AddPair('points', TJSONNumber.Create(ACard.Points));
@@ -573,6 +569,7 @@ begin
   Result.ResolvedAt := TAtlasTrackerBoard.TimeValue(TJsonRead.Text(AObject, 'resolvedAt'));
   Result.Lane := TJsonRead.Text(AObject, 'lane');
   Result.LaneId := TJsonRead.Text(AObject, 'laneId');
+  Result.Tags := TAtlasTagJson.Load(AObject);
   Result.HasPoints := AObject.Values['points'] is TJSONNumber;
   if Result.HasPoints then
   begin

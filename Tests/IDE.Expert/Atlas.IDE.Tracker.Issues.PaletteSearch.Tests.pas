@@ -289,8 +289,9 @@ begin
     20), 'ohne Server');
   mUrl := TAtlasYouTrackApi.LookupUrl(YouTrackTarget, 'ATL-12');
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issues/ATL-12?fields=idReadable%2CnumberInProject%2Csummary' +
-    '%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin%2CfullName%29%29%2Cupdated%2Creporter%28login%29',
-    mUrl, 'dieselben Felder wie die Liste');
+    '%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin%2CfullName%29%29%2Cupdated' +
+    '%2Creporter%28login%29%2Ctags%28id%2Cname%2Ccolor%28background%2Cforeground%29%29', mUrl,
+    'dieselben Felder wie die Liste');
   Assert.AreEqual('', TAtlasYouTrackApi.LookupUrl(YouTrackTarget, 'ATL 1/../x'));
   Assert.AreEqual('', TAtlasYouTrackApi.LookupUrl(YouTrackTarget, ''));
 end;
@@ -351,7 +352,7 @@ begin
   Assert.AreEqual(TAtlasYouTrackApi.TextSearchUrl(YouTrackTarget, 'Tracker', 20), mTransport.Calls[0]);
   Assert.AreEqual('ATL-123', mIssues[0].Key);
   Assert.AreEqual('In Progress', mIssues[0].State);
-  Assert.AreEqual('Beispiel', mIssues[0].Assignee);
+  Assert.AreEqual('Erika Beispiel', mIssues[0].Assignee);
   Assert.IsTrue(mProvider.Lookup(YouTrackTarget, mTransportRef, 'ATL-12', 5000, mIssue, mError));
   Assert.AreEqual(TAtlasYouTrackApi.LookupUrl(YouTrackTarget, 'ATL-12'), mTransport.Calls[1]);
   Assert.AreEqual('ATL-12', mIssue.Key);

@@ -278,7 +278,8 @@ const
     TAtlasHideTextId.ElementCodeLensCoveredBy, TAtlasHideTextId.ElementThreadsInSource,
     TAtlasHideTextId.ElementCodeLensUntested, TAtlasHideTextId.ElementTestCoverage,
     TAtlasHideTextId.ElementOwnershipHints, TAtlasHideTextId.ElementMutationResults,
-    TAtlasHideTextId.ElementMovableUses, TAtlasHideTextId.ElementAssistantEdits);
+    TAtlasHideTextId.ElementMovableUses, TAtlasHideTextId.ElementAssistantEdits,
+    TAtlasHideTextId.ElementIssueCounts);
   cPlural: array[TAtlasDrawnElement] of TAtlasHideTextId = (TAtlasHideTextId.ElementCodeLensMetricsPlural,
     TAtlasHideTextId.ElementCodeLensTestsPlural, TAtlasHideTextId.ElementCodeLensTestUnitPlural,
     TAtlasHideTextId.ElementBlockEndLabelsPlural, TAtlasHideTextId.ElementInlayHintsPlural,
@@ -297,7 +298,8 @@ const
     TAtlasHideTextId.ElementCodeLensCoveredByPlural, TAtlasHideTextId.ElementThreadsInSourcePlural,
     TAtlasHideTextId.ElementCodeLensUntestedPlural, TAtlasHideTextId.ElementTestCoveragePlural,
     TAtlasHideTextId.ElementOwnershipHintsPlural, TAtlasHideTextId.ElementMutationResultsPlural,
-    TAtlasHideTextId.ElementMovableUsesPlural, TAtlasHideTextId.ElementAssistantEditsPlural);
+    TAtlasHideTextId.ElementMovableUsesPlural, TAtlasHideTextId.ElementAssistantEditsPlural,
+    TAtlasHideTextId.ElementIssueCountsPlural);
 begin
   if APlural then
   begin

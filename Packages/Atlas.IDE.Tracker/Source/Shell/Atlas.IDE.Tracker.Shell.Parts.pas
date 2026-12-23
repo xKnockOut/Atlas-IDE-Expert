@@ -14,6 +14,8 @@
 ///   Base hält die Haken nur, solange BlameIssues läuft (Regel 3).
 /// - IssueMentions: offene Issues, die eine Unit nennen (#2139), mit Leiste und
 ///   Liste in Atlas.IDE.Tracker.Shell.Mentions; ihre Marken zeichnet IssueLinks.
+/// - IssueCounts: Hinweis „N offene Issues erwähnen diese Unit“ an der unit-Zeile
+///   (#2440) in Atlas.IDE.Tracker.Shell.IssueCounts.
 /// - TestResults: Kachel „Testergebnisse“ (#763) in
 ///   Atlas.IDE.Tracker.Shell.TestResults.
 /// Ohne MyIssues sind die Befehle des Trackers unsichtbar. Alle Anmeldungen
@@ -82,6 +84,7 @@ uses
   Atlas.IDE.Tracker.Shell.Windows,
   Atlas.IDE.Tracker.Shell.CodeLinkHooks,
   Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues;
 
@@ -178,7 +181,7 @@ end;
 /// Neustart).</summary>
 procedure StartMentions;
 begin
-  TAtlasTrackerShellMentions.Start(GScope, IssuesSession());
+  TAtlasTrackerShellMentions.Start(GScope);
 end;
 
 { Befehle }
@@ -317,7 +320,6 @@ class procedure TAtlasTrackerParts.Install(const AScope: IAtlasModuleScope; cons
 begin
   GScope := AScope;
   TAtlasTrackerShellMyIssues.UseAccess(AAccess);
-  TAtlasTrackerShellMentions.UseAccess(AAccess);
   GCiAccess := ACiAccess;
   TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows(AScope));
 end;
@@ -328,7 +330,6 @@ begin
   GScope := nil;
   GCiAccess := nil;
   TAtlasTrackerShellMyIssues.UseAccess(nil);
-  TAtlasTrackerShellMentions.UseAccess(nil);
 end;
 
 class function TAtlasTrackerParts.Parts: TArray<IAtlasFeaturePart>;
@@ -340,6 +341,10 @@ begin
     TAtlasFeaturePart.When('IssueLinks', WithSession, IssueLinksStarted, StartIssueLinks, StopIssueLinks),
     TAtlasFeaturePart.When('IssueMentions', WithSession, TAtlasTrackerShellMentions.Started, StartMentions,
       TAtlasTrackerShellMentions.Stop),
+    // Nach IssueMentions: Zeigt deren Leiste etwas zur Unit, bleibt der Hinweis weg. issues.counts.editor prüft
+    // der Dienst (#2440) je Takt selbst (Schnellschalter ohne Neustart).
+    TAtlasFeaturePart.When('IssueCounts', WithSession, TAtlasTrackerShellIssueCounts.Started,
+      TAtlasTrackerShellIssueCounts.Start, TAtlasTrackerShellIssueCounts.Stop),
     TAtlasFeaturePart.When('BlameIssues', WithSession, BlameIssuesStarted, StartBlameIssues, StopBlameIssues),
     // Unabhängig von „Meine Issues“: lokale Testläufe auch ohne Tracker.
     TAtlasFeaturePart.AtLevel('TestResults', TAtlasSafeLevel.Safe, TAtlasTrackerShellTests.Started, StartTestResults,

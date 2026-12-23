@@ -26,6 +26,8 @@ type
     VcsBranchCommand, SettingsVcsBranchTitle, SettingsVcsBranchConfirm, SettingsVcsBranchHint,
     VcsBranchesCommand, SettingsVcsBranchesShow, VcsCommitMessageCommand, VcsCommitRefineCommand,
     SettingsVcsCommitTitle, SettingsVcsCommitFillDialog, SettingsVcsCommitHint,
+    VcsCheckChangesCommand, SettingsVcsCheckChangesBeforeCommit, SettingsVcsCheckChangesChangedLines,
+    SettingsVcsCheckChangesHint,
     VcsCommitSplitCommand, SettingsVcsCommitSplitTitle, SettingsVcsCommitSplit, SettingsVcsCommitSplitHint,
     VcsCompareCommand, SettingsVcsCompareTitle, SettingsVcsCompare, SettingsVcsCompareHideMoved,
     SettingsVcsCompareHint, SettingsVcsLocalHistoryTitle, SettingsVcsLocalHistory, SettingsVcsLocalHistoryDays,
@@ -135,6 +137,11 @@ const
      'Commit-Dialog der IDE mit dem Vorschlag füllen',
      'Nur in ein leeres Feld oder hinter das Präfix des Issues. Der Vorschlag nennt je Unit die geänderten ' +
        'Klassen und Methoden und beruht auf dem aktiven Projekt.',
+     'Änderungen prüfen',
+     'Beim Öffnen des Commit-Dialogs der IDE prüfen',
+     'Nur Befunde in geänderten Zeilen melden',
+     'Prüft alle nicht übertragenen Änderungen der Arbeitskopie mit den Regeln der Projekte, ungespeicherte Texte ' +
+       'eingeschlossen. Der Commit wartet nicht darauf; Statusfeld und ein Hinweis nennen Befunde.',
      'Änderungen in Commits aufteilen',
      'Commits aufteilen',
      'Fenster „Atlas-Commits aufteilen“ anbieten',
@@ -309,6 +316,11 @@ const
      'Fill the commit dialog of the IDE with the suggestion',
      'Only into an empty field or after the prefix of the issue. The suggestion lists the changed classes and ' +
        'methods per unit and is based on the active project.',
+     'Check changes',
+     'Check when the commit dialog of the IDE opens',
+     'Report only findings in changed lines',
+     'Checks all uncommitted changes of the working copy with the rules of the projects, including unsaved text. ' +
+       'The commit does not wait for it; the status field and a notification report findings.',
      'Split changes into commits',
      'Split into commits',
      'Offer the window “Atlas Split Commits”',

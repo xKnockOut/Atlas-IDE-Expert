@@ -678,10 +678,12 @@ begin
   Assert.AreEqual('Issue-Kennungen', TAtlasGuard.FeatureName(TAtlasFeature.IssueLinks));
   Assert.AreEqual('Issues in der Zeilenhistorie', TAtlasGuard.FeatureName(TAtlasFeature.BlameIssues));
   Assert.AreEqual('Offene Issues zur Unit', TAtlasGuard.FeatureName(TAtlasFeature.IssueMentions));
+  Assert.AreEqual('Issue-Hinweis an der unit-Zeile', TAtlasGuard.FeatureName(TAtlasFeature.IssueCounts));
   Assert.AreEqual('Code-Abfragen', TAtlasGuard.FeatureName(TAtlasFeature.Query));
   Assert.AreEqual('Hotspots', TAtlasGuard.FeatureName(TAtlasFeature.Hotspots));
   Assert.AreEqual('Designer-Leiste', TAtlasGuard.FeatureName(TAtlasFeature.DesignerBar));
   Assert.AreEqual('Merge-Konflikte', TAtlasGuard.FeatureName(TAtlasFeature.Conflicts));
+  Assert.AreEqual('Änderungen prüfen', TAtlasGuard.FeatureName(TAtlasFeature.ChangesCheck));
 end;
 
 procedure TAtlasGuardTests.SlowProviderLogsOncePerInterval;

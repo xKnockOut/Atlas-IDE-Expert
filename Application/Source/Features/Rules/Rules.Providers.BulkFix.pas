@@ -51,7 +51,6 @@ uses
   Rules.Contract,
   Atlas.Common.Findings.BulkFix,
   Rules.Catalog,
-  Atlas.Common.Checks.Contract,
   Rules.BulkFixRules;
 
 /// <summary>Ergebnis einer Datei für die API; Diff mit ADiffPath.</summary>
@@ -81,19 +80,6 @@ begin
     Result.Others[mIndex].OldText := AResult.Others[mIndex].OldText;
     Result.Others[mIndex].NewText := AResult.Others[mIndex].NewText;
   end;
-end;
-
-
-/// <summary>Projekt der Datei AFileName aus dem Umfeld der Prüfung.</summary>
-function ProjectOf(const AContext: TRuleCheckContext; const AFileName: string): TCheckProject;
-begin
-  Result := Default(TCheckProject);
-  Result.Application := AContext.Application;
-  Result.Name := AContext.ProjectName;
-  Result.AutoCreateForms := AContext.AutoCreateForms;
-  Result.ProjectMainSource := AContext.ProjectMainSource;
-  Result.FileName := AFileName;
-  Result.Services := AContext.Services;
 end;
 
 /// <summary>Pfade der Eingaben.</summary>
@@ -207,7 +193,7 @@ begin
       mOptions.ReadOther := mOthers.Reader();
       mResults := mResults + [TBulkFix.Run(mFileName, mText, mOptions,
         TRuleBulkFix.CheckWith(TRuleBulkFix.RulesFor(mContext.Rules, AFixRules), mContext.Settings,
-          mRelativePath, ProjectOf(mContext, mFileName), mSource, mBaseline),
+          mRelativePath, mContext.Project(mFileName), mSource, mBaseline),
         TBulkFix.SyntaxErrorsWith(mSource))];
       mOthers.Lock(mResults[High(mResults)]);
       ARun.Files := ARun.Files + [OutputOf(mResults[High(mResults)], mRelativePath)];

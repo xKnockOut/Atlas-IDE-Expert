@@ -154,9 +154,18 @@ begin
       Inc(AProbe.FProjectCalls);
     end;
 end;
+/// <summary>Schalter zu „Änderungen prüfen“ (#2585) im Hauptbereich, beide ab Werk aus.</summary>
+procedure AssertCheckChangesControls(APage: TAtlasSettingsPage; AVcs: TTabSheet);
+begin
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsCheckChangesBeforeCommit')));
+  Assert.IsFalse(CheckOf(APage, 'VcsCheckChangesBeforeCommit').Checked);
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsCheckChangesChangedLinesOnly')));
+  Assert.IsFalse(CheckOf(APage, 'VcsCheckChangesChangedLinesOnly').Checked);
+end;
 /// <summary>Steuerelemente der Seite: Lage im Baum und geladene Werte (#1285, #1288, #1290–#1292).</summary>
 procedure AssertVcsPageControls(APage: TAtlasSettingsPage; AVcs: TTabSheet);
 begin
+  AssertCheckChangesControls(APage, AVcs);
   Assert.AreSame(AVcs, SheetOf(GSection.Tools.VcsPath(TAtlasVcsKind.Git)));
   Assert.AreSame(AVcs, SheetOf(GSection.Tools.VcsPath(TAtlasVcsKind.Svn)));
   Assert.AreSame(AVcs, SheetOf(EditOf(APage, 'VcsTimeoutSeconds')));
@@ -296,6 +305,8 @@ begin
   CheckOf(APage, 'VcsGeneratedFiles').Checked := False;
   CheckOf(APage, 'VcsBranchesShow').Checked := False;
   CheckOf(APage, 'VcsCommitMessageFillDialog').Checked := True;
+  CheckOf(APage, 'VcsCheckChangesBeforeCommit').Checked := True;
+  CheckOf(APage, 'VcsCheckChangesChangedLinesOnly').Checked := True;
   CheckOf(APage, 'VcsCommitSplit').Checked := True;
   CheckOf(APage, 'VcsStructuredDiff').Checked := False;
   CheckOf(APage, 'VcsStructuredDiffHideMoved').Checked := False;
@@ -345,6 +356,8 @@ begin
   Assert.IsFalse(ASaved.VcsGeneratedFiles);
   Assert.IsFalse(ASaved.VcsBranchesShow);
   Assert.IsTrue(ASaved.VcsCommitMessageFillDialog);
+  Assert.IsTrue(ASaved.VcsCheckChangesBeforeCommit);
+  Assert.IsTrue(ASaved.VcsCheckChangesChangedLinesOnly);
   Assert.IsTrue(ASaved.VcsCommitSplit);
   Assert.IsFalse(ASaved.VcsStructuredDiff);
   Assert.IsFalse(ASaved.VcsStructuredDiffHideMoved);

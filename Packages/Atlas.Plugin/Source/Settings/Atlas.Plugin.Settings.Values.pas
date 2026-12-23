@@ -3347,6 +3347,16 @@ type
     /// <summary>Klappliste der Abfragen im Bereich „Meine Issues“ (#1262, issues.queryPicker); aus = keine
     /// Klappliste, es gilt die erste passende Abfrage.</summary>
     property IssuesQueryPicker: Boolean read FIssues.IssuesQueryPicker write FIssues.IssuesQueryPicker;
+    /// <summary>issues.savedQueries (#2439): gespeicherte Suchen aus YouTrack in der Klappliste.</summary>
+    property IssuesSavedQueries: Boolean read FIssues.IssuesSavedQueries write FIssues.IssuesSavedQueries;
+    /// <summary>issues.counts.queries (#2440): Trefferzahl hinter jeder Abfrage, vom Tracker gezählt.</summary>
+    property IssuesCountsQueries: Boolean read FIssues.IssuesCountsQueries write FIssues.IssuesCountsQueries;
+    /// <summary>issues.counts.editor (#2440): Hinweis auf offene Issues hinter der unit-Zeile.</summary>
+    property IssuesCountsEditor: Boolean read FIssues.IssuesCountsEditor write FIssues.IssuesCountsEditor;
+    /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
+    property IssuesQueryAssist: Boolean read FIssues.IssuesQueryAssist write FIssues.IssuesQueryAssist;
+    /// <summary>issues.tags (#3803): Tags bzw. Labels als Chips zeigen, setzen und danach filtern.</summary>
+    property IssuesTags: Boolean read FIssues.IssuesTags write FIssues.IssuesTags;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     property IssuesProjectPicker: Boolean read FIssues.IssuesProjectPicker write FIssues.IssuesProjectPicker;
@@ -3481,6 +3491,14 @@ type
     /// (Registry).</summary>
     property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
       write FVcs.VcsCommitMessageFillDialog;
+    /// <summary>Änderungen prüfen, sobald der Commit-Dialog der IDE aufgeht (#2585, vcs.checkChanges.beforeCommit); der
+    /// Commit wartet nicht darauf. Persönlich (Registry).</summary>
+    property VcsCheckChangesBeforeCommit: Boolean read FVcs.VcsCheckChangesBeforeCommit
+      write FVcs.VcsCheckChangesBeforeCommit;
+    /// <summary>„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen (#2585,
+    /// vcs.checkChanges.changedLinesOnly). Persönlich (Registry).</summary>
+    property VcsCheckChangesChangedLinesOnly: Boolean read FVcs.VcsCheckChangesChangedLinesOnly
+      write FVcs.VcsCheckChangesChangedLinesOnly;
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;

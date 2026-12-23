@@ -61,6 +61,10 @@ type
     /// <summary>Von AFrom um ADelta weiter, Überschrift und Status in Schrittrichtung übersprungen (am Rand
     /// zurück); AFrom, wenn es keine wählbare Zeile gibt.</summary>
     function Step(AFrom, ADelta: Integer): Integer;
+    /// <summary>Zeile, die nach dem Wechsel der Gruppe von AOld zu ANew denselben Eintrag zeigt wie vorher Zeile
+    /// ASelected (hinter ACommands Befehlen); -1, wenn dort keiner stand, er fehlt oder es die erste wählbare Zeile
+    /// war: Dann hat niemand gewählt.</summary>
+    class function Kept(const AOld, ANew: TAtlasPaletteGroup; ACommands, ASelected: Integer): Integer; static;
     /// <summary>Enter auf einem Eintrag: Strg = Start, sonst Umschalt = Browse, sonst Open.</summary>
     class function ActionOf(ACtrl, AShift: Boolean): TAtlasPaletteAction; overload; static;
     /// <summary>Wie oben; Alt+Enter = Toggle (#1884), vor Strg und Umschalt.</summary>
@@ -145,6 +149,16 @@ uses
   Atlas.Plugin.Completion.Matching;
 
 { TAtlasPaletteRows }
+
+/// <summary>Zeigt Zeile ARow von ARows einen Eintrag von AGroup mit Kennung und Suchtext von AItem?</summary>
+function IsSameItem(const ARows: TAtlasPaletteRows; const AGroup: TAtlasPaletteGroup; ARow: Integer;
+  const AItem: TAtlasCommand): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (ARows.Kind(ARow, mIndex) = TAtlasPaletteRowKind.Item) and (AGroup.Items[mIndex].Id = AItem.Id) and
+    (AGroup.Items[mIndex].Rewrite = AItem.Rewrite);
+end;
 
 class function TAtlasPaletteRows.Create(ACommands: Integer; const AGroup: TAtlasPaletteGroup): TAtlasPaletteRows;
 begin
@@ -250,6 +264,28 @@ begin
   if (mRow >= 0) and (mRow < Count) then
   begin
     Result := mRow;
+  end;
+end;
+
+class function TAtlasPaletteRows.Kept(const AOld, ANew: TAtlasPaletteGroup; ACommands, ASelected: Integer): Integer;
+var
+  mRows: TAtlasPaletteRows;
+  mItem, mIndex: Integer;
+begin
+  Result := -1;
+  mRows := Create(ACommands, AOld);
+  if (ASelected <= mRows.First) or not mRows.Selectable(ASelected) or
+    (mRows.Kind(ASelected, mItem) <> TAtlasPaletteRowKind.Item) then
+  begin
+    Exit;
+  end;
+  mRows := Create(ACommands, ANew);
+  for mIndex := mRows.Count - 1 downto 0 do
+  begin
+    if IsSameItem(mRows, ANew, mIndex, AOld.Items[mItem]) then
+    begin
+      Result := mIndex;
+    end;
   end;
 end;
 

@@ -4,7 +4,9 @@
 
 .DESCRIPTION
     Für jede eingecheckte atlas-baseline.json unter Packages/ und im Wurzelordner (dort nur
-    die Metrikregeln für Atlas.Common, Atlas.Windows, Application und Tests):
+    die Metrikregeln für Atlas.Common, Atlas.Windows, Application und Tests) und jede
+    atlas-baseline-ci.json (Index-Regeln über Application und Atlas.Common,
+    Tools/Linux/Check-IndexRules.sh):
     1. Jeder Eintrag zeigt auf eine vorhandene Datei (Pfad relativ zum Ordner der
        Baseline). Eine verschobene oder gelöschte Datei hinterlässt sonst Ballast,
        und ihre Treffer erscheinen am neuen Ort unbemerkt als neu.
@@ -18,6 +20,8 @@
        Einträge dürfen wie jeder andere nur schrumpfen. Nicht mitgezählt wird ein Package, dessen atlas.json sich gegenüber
        -BaseRef geändert hat oder dort fehlt (anderes Profil, andere Regeln): Dann ist
        seine Baseline neu gemessen, und die Änderung steht im Diff.
+       Für atlas-baseline-ci.json gilt die atlas.json im Wurzelordner. Jeder ihrer Einträge
+       braucht eine Begründung in reason.
     3. Die Baseline wortgleicher Rümpfe (atlas-duplicates.json im Wurzelordner) wächst
        gegenüber -BaseRef nicht, solange minLines gleich bleibt: weder in der Summe der
        Fassungen noch in einer einzelnen Gruppe. Je Gruppe gilt als Befund:
@@ -282,6 +286,18 @@ function Get-RuleCounts($Json) {
     return $mCounts
 }
 
+# Konfiguration, mit der eine Baseline gemessen ist: atlas.json im selben Ordner; die Index-Regeln über Application
+# und Atlas.Common (atlas-baseline-ci.json) laufen mit der im Wurzelordner.
+function Get-BaselineConfig([string] $RelativePath) {
+    $mParent = (Split-Path -Parent $RelativePath).Replace('\', '/')
+    if (-not $mParent -or (Split-Path -Leaf $RelativePath) -eq 'atlas-baseline-ci.json') { return 'atlas.json' }
+    return "$mParent/atlas.json"
+}
+
+function Test-Reason($Entry) {
+    return $Entry.PSObject.Properties.Name -contains 'reason' -and -not [string]::IsNullOrWhiteSpace($Entry.reason)
+}
+
 function Get-BaseText([string] $RelativePath) {
     $mText = & git -C $Root show "${BaseRef}:$RelativePath" 2>$null
     if ($LASTEXITCODE -ne 0) { return $null }
@@ -299,8 +315,11 @@ $Problems = [System.Collections.Generic.List[string]]::new()
 $ClassSizeFiles = [System.Collections.Generic.HashSet[string]]::new()
 $Before = @{}
 $After = @{}
-$Baselines = @(@(& git -C $Root ls-files -- 'Packages/*atlas-baseline.json' 'atlas-baseline.json') +
-    @(& git -C $Root ls-tree -r --name-only $BaseRef -- Packages | Where-Object { $_ -like '*atlas-baseline.json' }) +
+$Patterns = @('atlas-baseline.json', 'Packages/*atlas-baseline.json', 'Packages/*atlas-baseline-ci.json',
+    'Application/*atlas-baseline-ci.json')
+$Baselines = @(@(& git -C $Root ls-files -- $Patterns) +
+    @(& git -C $Root ls-tree -r --name-only $BaseRef -- Packages Application |
+        Where-Object { $_ -like 'Packages/*atlas-baseline.json' -or $_ -like '*atlas-baseline-ci.json' }) +
     @(& git -C $Root ls-tree --name-only $BaseRef -- 'atlas-baseline.json') |
     Sort-Object -Unique)
 foreach ($mRelative in $Baselines) {
@@ -317,11 +336,14 @@ foreach ($mRelative in $Baselines) {
         foreach ($mPath in ($mDead.Keys | Sort-Object)) {
             $Problems.Add("${mRelative}: $($mDead[$mPath]) Einträge für fehlende Datei $mPath")
         }
+        if ($mRelative -like '*atlas-baseline-ci.json') {
+            foreach ($mEntry in @($mJson.findings | Where-Object { -not (Test-Reason $_) })) {
+                $Problems.Add("${mRelative}: $($mEntry.rule) in $($mEntry.path) ohne reason; Treffer beheben oder begründen")
+            }
+        }
     }
 
-    $mConfig = 'atlas.json'
-    $mParent = (Split-Path -Parent $mRelative).Replace('\', '/')
-    if ($mParent) { $mConfig = "$mParent/atlas.json" }
+    $mConfig = Get-BaselineConfig $mRelative
     $mConfigPath = Join-Path $Root $mConfig
     $mConfigBase = Get-BaseText $mConfig
     if ($null -eq $mConfigBase -or -not (Test-Path -LiteralPath $mConfigPath)) { continue }

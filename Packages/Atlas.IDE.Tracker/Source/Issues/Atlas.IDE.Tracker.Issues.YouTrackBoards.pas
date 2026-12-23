@@ -9,6 +9,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Sprint,
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
@@ -51,11 +52,11 @@ type
     /// <summary>So viele Sprints fragen, damit die neuesten dabei sind; behalten werden cMaxSprints.</summary>
     cScanSprints = 1000;
     cWorkDaysPath = '/api/admin/timeTrackingSettings/workTimeSettings?fields=workDays';
-    /// <summary>Felder einer Karte: wie die Vorschau (#1264) ohne Anhänge und Tags, dazu login, Farbe und minutes
+    /// <summary>Felder einer Karte: wie die Vorschau (#1264) ohne Anhänge, dazu login, Farbe und minutes
     /// (Schätzung als Zeitraum, #1277).</summary>
     cCardFields = 'idReadable,numberInProject,summary,description,resolved,reporter(login),' +
       'customFields(' + TAtlasYouTrackWorkflow.cCardFieldParts +
-      ',name,value(name,presentation,login,fullName,minutes,color(background))),' +
+      ',name,value(name,presentation,login,fullName,minutes,color(background))),' + TAtlasYouTrackApi.cTagFields + ',' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';
   public
@@ -107,7 +108,6 @@ uses
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.Text.Json;
 
@@ -685,6 +685,7 @@ begin
         mCard.Checklist := TAtlasTrackerChecklist.Progress(mDetails.Description);
         mCard.Locked := TAtlasTrackerLinks.Locked(mDetails);
         mCard.Page := TAtlasYouTrackApi.IssuePage(ATarget, mDetails.Key);
+        mCard.Tags := mDetails.Tags;
         mCard.ResolvedAt := TAtlasYouTrackJson.TimeOf(mIssue, 'resolved');
         ReadFields(mIssue, ASnapshot.Field, ASnapshot.PointsField, mCard);
         ReadLane(mIssue, ASnapshot.Swimlanes.Fields, mCard);
@@ -803,26 +804,9 @@ end;
 
 /// <summary>Eigener Anmeldename für „Nur meine“; '' ohne (dann filtert das Board nicht).</summary>
 function MyLogin(const ARequest: TAtlasBoardRequest; const AWatch: TStopwatch): string;
-var
-  mText: string;
-  mValue: TJSONValue;
-  mError: TAtlasCiFetchError;
 begin
-  Result := '';
-  if not TAtlasYouTrackApi.GetText(ARequest.Transport, ARequest.Target.Url + '/api/users/me?fields=login',
-    TAtlasYouTrackApi.Rest(AWatch, ARequest.TimeoutMs), mText, mError) then
-  begin
-    Exit;
-  end;
-  mValue := TJSONObject.ParseJSONValue(mText);
-  try
-    if mValue is TJSONObject then
-    begin
-      Result := TJsonRead.Text(TJSONObject(mValue), 'login');
-    end;
-  finally
-    mValue.Free;
-  end;
+  Result := TAtlasYouTrackApi.OwnLogin(TAtlasTrackerCall.Create(ARequest.Target, ARequest.Transport,
+    TAtlasYouTrackApi.Rest(AWatch, ARequest.TimeoutMs)));
 end;
 
 function TAtlasYouTrackBoards.LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;

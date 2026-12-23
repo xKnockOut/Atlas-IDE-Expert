@@ -110,6 +110,12 @@ type
     /// vcs.commitMessage.fillDialog), solange sein Feld leer ist oder nur das Präfix des Issues enthält. Persönlich
     /// (Registry).</summary>
     VcsCommitMessageFillDialog: Boolean;
+    /// <summary>Änderungen prüfen, sobald der Commit-Dialog der IDE aufgeht (#2585, vcs.checkChanges.beforeCommit); der
+    /// Commit wartet nicht darauf. Persönlich (Registry).</summary>
+    VcsCheckChangesBeforeCommit: Boolean;
+    /// <summary>„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen (#2585,
+    /// vcs.checkChanges.changedLinesOnly). Persönlich (Registry).</summary>
+    VcsCheckChangesChangedLinesOnly: Boolean;
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     VcsCommitSplit: Boolean;
@@ -193,6 +199,8 @@ begin
   Result.VcsBranchConfirm := True;
   Result.VcsBranchesShow := True;
   Result.VcsCommitMessageFillDialog := False;
+  Result.VcsCheckChangesBeforeCommit := False;
+  Result.VcsCheckChangesChangedLinesOnly := False;
   Result.VcsCommitSplit := False;
   Result.VcsStructuredDiff := True;
   Result.VcsStructuredDiffHideMoved := True;
@@ -303,6 +311,8 @@ begin
   AIo.Flag('VcsBranchConfirm', VcsBranchConfirm);
   AIo.Flag('VcsBranchesShow', VcsBranchesShow);
   AIo.Flag('VcsCommitMessageFillDialog', VcsCommitMessageFillDialog);
+  AIo.Flag('VcsCheckChangesBeforeCommit', VcsCheckChangesBeforeCommit);
+  AIo.Flag('VcsCheckChangesChangedLinesOnly', VcsCheckChangesChangedLinesOnly);
   AIo.Flag('VcsCommitSplit', VcsCommitSplit);
   AIo.Flag('VcsStructuredDiff', VcsStructuredDiff);
   AIo.Flag('VcsStructuredDiffHideMoved', VcsStructuredDiffHideMoved);
