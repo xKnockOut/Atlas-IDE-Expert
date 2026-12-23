@@ -2,6 +2,7 @@
 """Testunits zu Units oder einem Abdeckungsbereich (#4053): welche Tests muss ich nach einer Änderung laufen lassen?
 
 Aufruf: Tests-For.py <Unit|Bereich|Pfad> … [--direct] [--out <Liste>] [--repo <Ordner>]
+        Tests-For.py --area-names <Bereich> … [--repo <Ordner>]
 
 Nennt alle Einträge aus Tools/Linux/FpcTests.txt, die mindestens eine der genannten Units einbinden: direkt in
 ihren uses oder über uses weiter (mit --direct nur direkt). Je Argument:
@@ -17,6 +18,10 @@ Units einbinden, stehen gesondert als Kommentar am Ende (bindet ein, läuft unte
 Die Ausgabe (stdout oder --out) hat das Format von FpcTests.txt und geht direkt an Test-Fpc.sh,
 Measure-Coverage.sh --list und Mutate-Fpc.py. Die Zahl der Testunits steht auf stderr.
 Exit-Code 0, 2 bei unbekannten Namen oder Aufruffehlern.
+
+--area-names sucht keine Tests, sondern gibt die Bereiche in der Schreibung der Liste aus, je Zeile einen; Units, Pfade
+und Bereiche, von denen unter Linux keine Unit läuft, lehnt es ab. Measure-Coverage.sh prüft so vor der Messung, was
+Check-Coverage.py danach im Bericht sucht.
 
 Dieselbe Abfrage ohne Bereich bietet der Server: get_affected_tests mit units und format fpclist,
 AtlasServer --affected-tests --units <A,B> --format fpclist.
@@ -69,6 +74,7 @@ class Project:
 
     def __init__(self, repo):
         self.repo = os.path.abspath(repo)
+        self.replaced = COVERAGE.replaced_files(self.repo)
         self.files = {}
         for d, dirs, names in os.walk(self.repo):
             dirs.sort()
@@ -92,6 +98,26 @@ class Project:
                 continue
             areas.setdefault(COVERAGE.area_of(rel[1:]), set()).add(unit)
         return areas
+
+    def runs_on_linux(self, unit):
+        """Steht unit im Linux-Bau, und zwar sie selbst und nicht ihr Ersatz aus Tools/Linux/Compat?"""
+        if unit + '.pas' in self.replaced:
+            return False
+        with open(self.files[unit], encoding='utf-8-sig', errors='replace') as f:
+            return not CONVERT.windows_only(f.read())
+
+    def area_names(self, args):
+        """Bereiche args in der Schreibung der Liste; UnknownTarget für alles, was die Messung nie fände."""
+        areas = {name.lower(): (name, units) for name, units in self.area_units().items()}
+        result = []
+        for arg in args:
+            name, units = areas.get(arg.strip().lower(), ('', ()))
+            if not name:
+                raise UnknownTarget('Kein Bereich: %s. Bereiche: %s' % (arg, ', '.join(sorted(self.area_units()))))
+            if not any(self.runs_on_linux(unit) for unit in units):
+                raise UnknownTarget('Bereich %s: Unter Linux läuft keine seiner Units, es gibt nichts zu messen' % name)
+            result.append(name)
+        return result
 
     def targets(self, args):
         """Units zu Unit-Namen, Bereichen oder Pfaden; UnknownTarget mit den bekannten Bereichen."""
@@ -162,6 +188,7 @@ def _arguments(argv):
     parser = argparse.ArgumentParser(description='Testunits zu Units oder einem Abdeckungsbereich (#4053).')
     parser.add_argument('names', nargs='+', metavar='Unit|Bereich|Pfad')
     parser.add_argument('--direct', action='store_true', help='nur Testunits, die eine der Units direkt einbinden')
+    parser.add_argument('--area-names', action='store_true', help='Bereiche prüfen und in ihrer Schreibung ausgeben')
     parser.add_argument('--out', default='', help='Liste in diese Datei statt auf stdout')
     parser.add_argument('--repo', default=REPO)
     return parser.parse_args(argv)
@@ -171,6 +198,9 @@ def main(argv):
     args = _arguments(argv)
     project = Project(args.repo)
     try:
+        if args.area_names:
+            print('\n'.join(project.area_names(args.names)))
+            return 0
         targets = project.targets(args.names)
     except UnknownTarget as e:
         print(e, file=sys.stderr)

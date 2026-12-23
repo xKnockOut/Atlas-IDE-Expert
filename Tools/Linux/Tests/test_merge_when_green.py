@@ -2,15 +2,18 @@
 
 Grundlage ist der aufgezeichnete PR #4082 (inzwischen gemergt); Zustand und mergeable_state setzt der Test je Fall."""
 import io
+import os
+import re
 import unittest
 
-from ci_fixtures import REPO, FakeApi, fixture_json, load_script
+from ci_fixtures import HERE, REPO, FakeApi, fixture_json, load_script
 
 mwg = load_script('Merge-WhenGreen.py', 'merge_when_green')
 
 PULL = REPO + '/pulls/4082'
 SHA = fixture_json('merge-pull-4082.json')['head']['sha']
-CHECKS = REPO + '/commits/%s/check-runs?per_page=100' % SHA
+CHECKS = REPO + '/commits/%s/check-runs?per_page=100&page=1' % SHA
+CHECKS_PAGE_2 = CHECKS[:-1] + '2'
 STATUS = REPO + '/commits/%s/status' % SHA
 MERGE = 'PUT ' + PULL + '/merge'
 
@@ -66,12 +69,41 @@ class CheckRunTests(unittest.TestCase):
     def test_failure_blocks(self):
         self.assertEqual(mwg.check_problems([check('check', 'failure')], mwg.NEUTRAL_ALLOWED), ['check: failure'])
 
+    def test_every_other_conclusion_blocks(self):
+        for conclusion in ('cancelled', 'timed_out', 'action_required', 'stale', 'startup_failure'):
+            with self.subTest(conclusion):
+                self.assertEqual(mwg.check_problems([check('bauen', conclusion)], mwg.NEUTRAL_ALLOWED),
+                                 ['bauen: ' + conclusion])
+
     def test_rerun_replaces_older_result(self):
         runs = [check('bauen', 'failure', ident=1), check('bauen', 'success', ident=2)]
         self.assertEqual(mwg.check_problems(runs, mwg.NEUTRAL_ALLOWED), [])
 
-    def test_no_checks_at_all_block(self):
-        self.assertEqual(mwg.check_problems([], mwg.NEUTRAL_ALLOWED), ['keine Check-Runs am Head-Commit'])
+
+class RequiredCheckTests(unittest.TestCase):
+    """Pflichtprüfungen: GitHub legt die Check-Runs wartender Läufe und hinter needs erst später an."""
+
+    def test_recorded_green_pull_request_has_all_of_them(self):
+        runs = fixture_json('merge-check-runs-4082.json')['check_runs']
+        self.assertEqual(mwg.missing_checks(runs, mwg.REQUIRED_CHECKS), [])
+
+    def test_missing_ones_are_named(self):
+        self.assertEqual(mwg.missing_checks([check('check', 'success')], mwg.REQUIRED_CHECKS),
+                         ['bauen: noch nicht gestartet', 'fpc-tests: noch nicht gestartet'])
+
+    def test_names_are_the_jobs_of_the_workflows(self):
+        # Ohne name: heißt der Check-Run wie der Job. Umbenannte Jobs müssen hier und im Branch-Schutz nachziehen.
+        folder = os.path.join(HERE, '..', '..', '..', '.github', 'workflows')
+        for workflow, jobs in (('package-dependencies.yml', ['check']), ('linux-server.yml', ['bauen', 'fpc-tests'])):
+            with open(os.path.join(folder, workflow), encoding='utf-8') as f:
+                text = f.read()
+            for job in jobs:
+                with self.subTest(job):
+                    self.assertIn(job, mwg.REQUIRED_CHECKS)
+                    block = re.search(r'^  %s:\n((?:    .*\n|\n)+)' % re.escape(job), text, re.MULTILINE)
+                    self.assertIsNotNone(block)
+                    self.assertNotRegex(block.group(1), r'(?m)^    name:')
+        self.assertEqual(len(mwg.REQUIRED_CHECKS), 3)
 
 
 class MergeTests(unittest.TestCase):
@@ -99,6 +131,58 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(api.sent, [])
         self.assertIn('fpc-tests: failure', text)
 
+    def test_head_whose_required_checks_have_not_started_is_not_merged(self):
+        # Kurz nach einem Push gibt es nur die Check-Runs von server.yml; die anderen Läufe warten noch.
+        api = FakeApi(answers('clean'))
+        api.answers[CHECKS] = {'total_count': 3, 'check_runs': [
+            check('uebersprungen', 'success'), check('build-test', 'skipped', ident=2),
+            check('Delphi-Bau und Tests', 'neutral', ident=3)]}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        for name in mwg.REQUIRED_CHECKS:
+            self.assertIn(name + ': noch nicht gestartet', text)
+
+    def test_head_without_any_check_is_not_merged(self):
+        api = FakeApi(answers('clean'))
+        api.answers[CHECKS] = {'total_count': 0, 'check_runs': []}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('check: noch nicht gestartet', text)
+
+    def test_red_check_on_the_second_page_blocks(self):
+        api = FakeApi(answers('clean'))
+        first = fixture_json('merge-check-runs-4082.json')
+        first['total_count'] = len(first['check_runs']) + 1
+        api.answers[CHECKS] = first
+        api.answers[CHECKS_PAGE_2] = {'total_count': first['total_count'],
+                                      'check_runs': [check('zusatz', 'failure', ident=99)]}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('zusatz: failure', text)
+
+    def test_incomplete_list_of_checks_blocks(self):
+        api = FakeApi(answers('clean'))
+        first = fixture_json('merge-check-runs-4082.json')
+        first['total_count'] = 130
+        api.answers[CHECKS] = first
+        api.answers[CHECKS_PAGE_2] = {'total_count': 130, 'check_runs': []}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('17 von 130', text)
+
+    def test_unread_hints_do_not_turn_a_merge_into_a_failure(self):
+        api = FakeApi(answers('clean'))
+        api.answers[MERGE] = {'merged': True, 'sha': 'abc1234567', 'message': 'Pull Request successfully merged'}
+        api.answers[PULL + '/files?per_page=100'] = mwg.github.ApiError('HTTP 502')
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 0)
+        self.assertIn('Gemergt (Squash)', text)
+        self.assertIn('Hinweise nicht ermittelt: HTTP 502', text)
+
     def test_failed_commit_status_blocks(self):
         api = FakeApi(answers('clean'))
         api.answers[STATUS] = {'state': 'failure', 'total_count': 1, 'statuses': [
@@ -113,6 +197,17 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(api.sent, [])
         self.assertIn('Basis einmergen', text)
+
+    def test_other_states_are_not_mergeable_and_not_waited_for(self):
+        # unstable: eine Prüfung ist rot oder läuft; blocked: Branch-Schutz; behind: Basis ist weiter.
+        for state in ('unstable', 'blocked', 'behind', 'draft'):
+            with self.subTest(state):
+                runner = Runner(FakeApi(answers(state, 'clean')))
+                code, text = runner.run('--merge')
+                self.assertEqual(code, 2)
+                self.assertEqual(runner.api.sent, [])
+                self.assertEqual(runner.sleeps, [])
+                self.assertIn(state, text)
 
     def test_unknown_state_times_out(self):
         runner = Runner(FakeApi(answers('unknown')))

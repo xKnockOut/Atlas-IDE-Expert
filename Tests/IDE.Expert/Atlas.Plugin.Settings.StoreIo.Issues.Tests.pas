@@ -550,13 +550,15 @@ begin
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
 end;
 
-/// <summary>Abfragen (#2438, #2439, #2440): alle vier Schalter stehen auf AExpected.</summary>
+/// <summary>Abfragen (#2438, #2439, #2440), Tags (#3803) und Sammelbefehl (#3804): alle Schalter stehen auf
+/// AExpected.</summary>
 procedure AssertIssueQueryOptions(const ASettings: TAtlasPluginSettings; AExpected: Boolean);
 begin
   Assert.AreEqual(AExpected, ASettings.IssuesSavedQueries, 'issues.savedQueries');
   Assert.AreEqual(AExpected, ASettings.IssuesCountsQueries, 'issues.counts.queries');
   Assert.AreEqual(AExpected, ASettings.IssuesCountsEditor, 'issues.counts.editor');
   Assert.AreEqual(AExpected, ASettings.IssuesQueryAssist, 'issues.queryAssist');
+  Assert.AreEqual(AExpected, ASettings.IssuesTags, 'issues.tags');
 end;
 
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
@@ -745,13 +747,15 @@ begin
   ASettings.IssuesMentionsMinimumKind := 'LINE';
 end;
 
-/// <summary>Abfragen (#2438, #2439, #2440): alle vier Schalter auf AValue.</summary>
+/// <summary>Abfragen (#2438, #2439, #2440), Tags (#3803) und Sammelbefehl (#3804): alle Schalter auf
+/// AValue.</summary>
 procedure SetIssueQueryOptions(var ASettings: TAtlasPluginSettings; AValue: Boolean);
 begin
   ASettings.IssuesSavedQueries := AValue;
   ASettings.IssuesCountsQueries := AValue;
   ASettings.IssuesCountsEditor := AValue;
   ASettings.IssuesQueryAssist := AValue;
+  ASettings.IssuesTags := AValue;
 end;
 
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>

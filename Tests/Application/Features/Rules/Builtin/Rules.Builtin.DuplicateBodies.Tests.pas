@@ -67,6 +67,9 @@ type
   TFakeProjectFiles = class(TInterfacedObject, IProjectGroupFiles)
   private
     FTexts: TDictionary<string, string>;
+    /// <summary>Dateiname in seiner Schreibung zum Schlüssel in Großbuchstaben: Die Meldungen nennen ihn wie im
+    /// Projekt.</summary>
+    FNames: TDictionary<string, string>;
     FReads: TDictionary<string, Integer>;
     FComplete: Boolean;
   public
@@ -88,12 +91,14 @@ begin
   inherited Create;
   FComplete := AComplete;
   FTexts := TDictionary<string, string>.Create;
+  FNames := TDictionary<string, string>.Create;
   FReads := TDictionary<string, Integer>.Create;
 end;
 
 destructor TFakeProjectFiles.Destroy;
 begin
   FReads.Free;
+  FNames.Free;
   FTexts.Free;
   inherited Destroy;
 end;
@@ -101,6 +106,7 @@ end;
 procedure TFakeProjectFiles.Put(const AFileName, AText: string);
 begin
   FTexts.AddOrSetValue(UpperCase(AFileName), AText);
+  FNames.AddOrSetValue(UpperCase(AFileName), AFileName);
 end;
 
 function TFakeProjectFiles.ReadsOf(const AFileName: string): Integer;
@@ -134,13 +140,13 @@ begin
   mProject.Kind := TGroupProjectKind.Application;
   if FTexts.ContainsKey(UpperCase(AFileName)) then
   begin
-    mProject.Sources := mProject.Sources + [UpperCase(AFileName)];
+    mProject.Sources := mProject.Sources + [FNames[UpperCase(AFileName)]];
   end;
   for mKey in FTexts.Keys do
   begin
     if mKey <> UpperCase(AFileName) then
     begin
-      mProject.Sources := mProject.Sources + [mKey];
+      mProject.Sources := mProject.Sources + [FNames[mKey]];
     end;
   end;
   Result := [mProject];
@@ -240,7 +246,7 @@ begin
   Assert.Contains(mFound[0].Message, 'TB.Show');
   Assert.Contains(mFound[0].Message, 'Einheit.B.pas');
   Assert.AreEqual(3, mFound[0].Range.StartPos.Line, 'am Kopf der Routine');
-  Assert.Contains(mFound[0].Details, cFileB.ToUpper);
+  Assert.Contains(mFound[0].Details, cFileB);
 end;
 
 procedure TDuplicateRoutineBodyTests.NamesFurtherCopies;

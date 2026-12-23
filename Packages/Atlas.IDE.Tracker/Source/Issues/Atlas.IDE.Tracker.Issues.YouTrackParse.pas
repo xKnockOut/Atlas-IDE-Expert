@@ -74,6 +74,7 @@ uses
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackTags,
   Atlas.Text.Json;
 
 /// <summary>Setzt ASlot auf AText, wenn er noch leer ist (der erste Wert gilt).</summary>
@@ -83,6 +84,12 @@ begin
   begin
     ASlot := AText;
   end;
+end;
+
+/// <summary>Ist AName das Feld „Zuständig“ (englisch bzw. deutsch)?</summary>
+function IsAssignee(const AName: string): Boolean;
+begin
+  Result := TAtlasYouTrackJson.IsOneOf(AName, ['Assignee', 'Zuständig', 'Bearbeiter', 'Verantwortlich']);
 end;
 
 /// <summary>Ruft AProc für jedes Objekt in customFields mit Namen und nicht leerem Wert auf.</summary>
@@ -108,6 +115,25 @@ begin
   end;
 end;
 
+/// <summary>Anmeldenamen aus dem ersten gefüllten Zuständig-Feld in AFields; '' ohne.</summary>
+function AssigneeLoginOf(AFields: TJSONValue): string;
+var
+  mField: TJSONValue;
+begin
+  Result := '';
+  if not (AFields is TJSONArray) then
+  begin
+    Exit;
+  end;
+  for mField in TJSONArray(AFields) do
+  begin
+    if (mField is TJSONObject) and IsAssignee(Trim(TJsonRead.Text(TJSONObject(mField), 'name'))) then
+    begin
+      SetFirst(Result, TAtlasYouTrackJson.LoginText(TJSONObject(mField).Values['value']));
+    end;
+  end;
+end;
+
 /// <summary>Ein Feld der Liste: Zustand, Priorität, Sprint, Zuständig (dieselben Namen wie in der Vorschau, #1264).
 /// </summary>
 procedure TakeIssueField(var AIssue: TAtlasTrackerIssue; const AName, AText: string);
@@ -124,7 +150,7 @@ begin
   begin
     SetFirst(AIssue.Sprint, AText);
   end
-  else if TAtlasYouTrackJson.IsOneOf(AName, ['Assignee', 'Zuständig', 'Bearbeiter', 'Verantwortlich']) then
+  else if IsAssignee(AName) then
   begin
     SetFirst(AIssue.Assignee, AText);
   end;
@@ -153,12 +179,14 @@ begin
   mIssue.Number := Max(0, TJsonRead.Int(AItem, 'numberInProject'));
   mIssue.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(AItem, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   mIssue.Updated := TAtlasYouTrackJson.TimeOf(AItem, 'updated');
+  mIssue.Tags := TAtlasYouTrackTags.OfIssue(AItem);
   mIssue.Author := ReporterOf(AItem);
   ForEachField(AItem.Values['customFields'],
     procedure(AName, AText: string)
     begin
       TakeIssueField(mIssue, AName, AText);
     end);
+  mIssue.AssigneeLogin := AssigneeLoginOf(AItem.Values['customFields']);
   AIssue := mIssue;
   Result := AIssue.Key <> '';
   if not Result then
@@ -258,7 +286,7 @@ begin
   begin
     SetFirst(ADetails.Kind, AText);
   end
-  else if TAtlasYouTrackJson.IsOneOf(AName, ['Assignee', 'Zuständig', 'Bearbeiter', 'Verantwortlich']) then
+  else if IsAssignee(AName) then
   begin
     SetFirst(ADetails.Assignee, AText);
   end
@@ -488,6 +516,7 @@ begin
       TakeDetailField(mDetails, AName, AText);
     end);
   mDetails.Labels := TagsOf(ARoot.Values['tags']);
+  mDetails.Tags := TAtlasYouTrackTags.OfIssue(ARoot);
   mDetails.Attachments := AttachmentsOf(ARoot.Values['attachments'], AServer);
   mDetails.Links := LinksOf(ARoot.Values['links']);
   mDetails.CommentsLoaded := AComments;
@@ -1036,7 +1065,7 @@ begin
   begin
     AKind := TAtlasTrackerChangeKind.Comment;
   end
-  else if TAtlasYouTrackJson.IsOneOf(mField, ['Assignee', 'Zuständig', 'Bearbeiter', 'Verantwortlich']) then
+  else if IsAssignee(mField) then
   begin
     AKind := TAtlasTrackerChangeKind.Assigned;
   end

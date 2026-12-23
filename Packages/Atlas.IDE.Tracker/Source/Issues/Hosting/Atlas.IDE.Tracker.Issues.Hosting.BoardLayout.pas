@@ -29,8 +29,11 @@ type
     NarrowWidth: Integer;
     /// <summary>Breite der Spalte mit den Namen der Swimlanes.</summary>
     LaneWidth: Integer;
-    /// <summary>Maße bei 96 dpi aus der Zeilenhöhe der Schrift.</summary>
-    class function Create(ALineHeight: Integer): TAtlasBoardMetrics; static;
+    /// <summary>Höhe der Zeile mit Tags in jeder Karte, in CardHeight enthalten; 0 ohne.</summary>
+    TagRow: Integer;
+    /// <summary>Maße bei 96 dpi aus der Zeilenhöhe der Schrift und der Höhe der Zeile mit Tags (0 ohne); beide sind
+    /// schon skaliert.</summary>
+    class function Create(ALineHeight, ATagRow: Integer): TAtlasBoardMetrics; static;
     /// <summary>Alle Maße mal AScale (PPI/96).</summary>
     function Scaled(AMultiplier, ADivider: Integer): TAtlasBoardMetrics;
   end;
@@ -67,6 +70,8 @@ type
     LaneCounts: TArray<Integer>;
     /// <summary>Kopf über den Namen der Swimlanes; leer ohne.</summary>
     Corner: TRect;
+    /// <summary>Höhe der Zeile mit Tags in jeder Karte; 0: Die Karten zeigen keine.</summary>
+    TagRow: Integer;
     Width: Integer;
     Height: Integer;
     /// <summary>AVisible: Karten nach Filter; ACollapsed: eingeklappte Spalten (Nummer im Board, -1 für „ohne
@@ -148,14 +153,15 @@ end;
 
 { TAtlasBoardMetrics }
 
-class function TAtlasBoardMetrics.Create(ALineHeight: Integer): TAtlasBoardMetrics;
+class function TAtlasBoardMetrics.Create(ALineHeight, ATagRow: Integer): TAtlasBoardMetrics;
 begin
   Result.ColumnWidth := cColumnWidth;
   Result.Gap := cGap;
   Result.Header := ALineHeight + 10;
-  Result.CardHeight := cCardLines * ALineHeight + cCardPadding;
+  Result.CardHeight := cCardLines * ALineHeight + cCardPadding + ATagRow;
   Result.NarrowWidth := TAtlasBoardCards.cNarrowWidth;
   Result.LaneWidth := cLaneWidth;
+  Result.TagRow := ATagRow;
 end;
 
 function TAtlasBoardMetrics.Scaled(AMultiplier, ADivider: Integer): TAtlasBoardMetrics;
@@ -341,6 +347,7 @@ var
   mCards: TArray<Integer>;
 begin
   Result := Default(TAtlasBoardLayout);
+  Result.TagRow := AMetrics.TagRow;
   Result.Columns := ColumnsOf(ASnapshot, AVisible);
   mCount := Length(Result.Columns);
   SetLength(Result.Headers, mCount);

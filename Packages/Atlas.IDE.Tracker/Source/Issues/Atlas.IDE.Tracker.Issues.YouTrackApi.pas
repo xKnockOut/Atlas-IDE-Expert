@@ -27,12 +27,15 @@ type
     cProviderName = 'youtrack';
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
+    /// <summary>Felder der Tags eines Issues (#3803).</summary>
+    cTagFields = 'tags(id,name,color(background,foreground))';
+    /// <summary>Felder der Liste „Meine Issues“.</summary>
     cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
-      'reporter(login)';
+      'reporter(login),' + cTagFields;
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
     cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
-      'customFields(name,value(name,presentation,login,fullName)),tags(name),' +
+      'customFields(name,value(name,presentation,login,fullName)),' + cTagFields + ',' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';
@@ -116,6 +119,13 @@ type
     /// Status und Text von YouTrack, NotConfigured ohne Adresse oder ohne Anmeldung.</summary>
     class function PostText(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
       out AText: string): TAtlasTrackerWriteResult; static;
+    /// <summary>AMethod (POST, DELETE) auf AUrl mit ABody, sonst wie PostText.</summary>
+    class function SendText(const ACall: TAtlasTrackerCall; const AMethod, AUrl, ABody: string;
+      out AText: string): TAtlasTrackerWriteResult; static;
+    /// <summary>Adresse des angemeldeten Benutzers; '' ohne Server.</summary>
+    class function MeUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Anmeldename des angemeldeten Benutzers; '' ohne Server, bei jedem Fehler und ohne Zeit.</summary>
+    class function OwnLogin(const ACall: TAtlasTrackerCall): string; static;
     /// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
     class function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
       ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
@@ -185,6 +195,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Text.Uris,
+  Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.YouTrackQueryText,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
@@ -198,6 +209,8 @@ const
   /// <summary>Mittag des Tages: das Datum bleibt in jeder Zeitzone gleich.</summary>
   cNoon = 0.5;
   cMsPerSecond = 1000;
+  /// <summary>Methode zum Schreiben.</summary>
+  cPost = 'POST';
 
 { TAtlasYouTrackApi }
 
@@ -353,15 +366,15 @@ begin
     TTextUris.PercentEncode('login,fullName,banned') + '&$top=' + IntToStr(mLimit);
 end;
 
-/// <summary>POST AUrl mit ABody, AText ist die Antwort; Fehler mit Status und Text von YouTrack.</summary>
-function PostForText(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer;
+/// <summary>AMethod auf AUrl mit ABody, AText ist die Antwort; Fehler mit Status und Text von YouTrack.</summary>
+function SendForText(const ASend: IAtlasCiSend; const AMethod, AUrl, ABody: string; ATimeoutMs: Integer;
   out AText: string): TAtlasTrackerWriteResult;
 var
   mResponse: TAtlasCiResponse;
 begin
   AText := '';
   Result := TAtlasTrackerWriteResult.Ok;
-  if not ASend.Send('POST', AUrl, ABody, ATimeoutMs, mResponse) then
+  if not ASend.Send(AMethod, AUrl, ABody, ATimeoutMs, mResponse) then
   begin
     Exit(TAtlasTrackerWriteResult.Failed(mResponse.Error, 0, ''));
   end;
@@ -378,10 +391,16 @@ class function TAtlasYouTrackApi.PostJson(const ASend: IAtlasCiSend; const AUrl,
 var
   mIgnored: string;
 begin
-  Result := PostForText(ASend, AUrl, ABody, ATimeoutMs, mIgnored);
+  Result := SendForText(ASend, cPost, AUrl, ABody, ATimeoutMs, mIgnored);
 end;
 
 class function TAtlasYouTrackApi.PostText(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
+  out AText: string): TAtlasTrackerWriteResult;
+begin
+  Result := SendText(ACall, cPost, AUrl, ABody, AText);
+end;
+
+class function TAtlasYouTrackApi.SendText(const ACall: TAtlasTrackerCall; const AMethod, AUrl, ABody: string;
   out AText: string): TAtlasTrackerWriteResult;
 var
   mSend: IAtlasCiSend;
@@ -391,7 +410,7 @@ begin
   begin
     Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
-  Result := PostForText(mSend, AUrl, ABody, ACall.TimeoutMs, AText);
+  Result := SendForText(mSend, AMethod, AUrl, ABody, ACall.TimeoutMs, AText);
 end;
 
 /// <summary>Übergang von AChange auslösen: zuerst Zuständigkeit und Kommentar (ohne Zustand), dann das Ereignis.
@@ -560,6 +579,28 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+class function TAtlasYouTrackApi.MeUrl(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := '';
+  if ATarget.Server <> '' then
+  begin
+    Result := ATarget.Url + '/api/users/me?fields=login';
+  end;
+end;
+
+class function TAtlasYouTrackApi.OwnLogin(const ACall: TAtlasTrackerCall): string;
+var
+  mUrl, mText: string;
+  mError: TAtlasCiFetchError;
+begin
+  Result := '';
+  mUrl := MeUrl(ACall.Target);
+  if (mUrl <> '') and (ACall.Transport <> nil) and GetText(ACall.Transport, mUrl, ACall.TimeoutMs, mText, mError) then
+  begin
+    Result := TAtlasTrackerNotify.LoginOf(mText);
+  end;
 end;
 
 class function TAtlasYouTrackApi.UserValue(const AMe, ALanguage: string): string;
