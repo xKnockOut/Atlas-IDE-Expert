@@ -4,7 +4,8 @@
 /// seinem Ziel zugeordnet (TReferences.Targets); steht das Ziel im Index, bekommt das Vorkommen dessen globalen
 /// Symbolnamen (TScipTargets), sonst (Parameter, lokale Variablen) ein lokales Symbol des Dokuments. Am Ziel selbst
 /// trägt es die Rolle Definition, sonst die Art des Zugriffs (schreibend, lesend). Typparameter (TScipTypeParameters)
-/// und Unit-Namen (TScipUnitNames) kommen aus dem Baum dazu. Gelesen werden wie bei find_references alle Zweige der
+/// und Unit-Namen (TScipUnitNames) kommen aus dem Baum dazu. Self ist wie bei find_references kein Vorkommen der
+/// Klasse, zu der es auflöst. Gelesen werden wie bei find_references alle Zweige der
 /// bedingten Übersetzung.</remarks>
 unit Atlas.Common.Scip.Document;
 
@@ -54,6 +55,8 @@ type
       const ATarget: TScipTarget): Integer;
     /// <summary>Vorkommen von AFirst bis ALast mit dem Symbol ASymbol und den Rollen ARoles.</summary>
     procedure Add(AFirst, ALast: Integer; const ASymbol: string; ARoles: Integer);
+    /// <summary>Ist der Bezeichner ATokenIndex das eingebaute Self, das zum Typ ATarget auflöst?</summary>
+    function IsBuiltinSelf(ATokenIndex: Integer; const ATarget: TScipTarget): Boolean;
     /// <summary>Letztes Token des Unit-Namens, der an ATokenIndex beginnt und auf ADefinition zeigt: Die Teile von
     /// Firma.Kern sind ein Vorkommen.</summary>
     function UnitNameEnd(ATokenIndex: Integer; const ADefinition: TDefinitionTarget): Integer;
@@ -197,6 +200,13 @@ begin
   end;
 end;
 
+function TScipDocumentRun.IsBuiltinSelf(ATokenIndex: Integer; const ATarget: TScipTarget): Boolean;
+const
+  cSelf = 'Self';
+begin
+  Result := SameText(FTree.Tokens[ATokenIndex].Text, cSelf) and not SameText(ATarget.Name, cSelf);
+end;
+
 function TScipDocumentRun.AddToken(ATokenIndex: Integer): Integer;
 var
   mTargets: TArray<TDefinitionTarget>;
@@ -237,7 +247,10 @@ begin
   end
   else if FTargets.Find(FTable, mTargets[0], mTarget) then
   begin
-    Add(ATokenIndex, ATokenIndex, mTarget.Symbol, RolesOf(ATokenIndex, mTargets[0], mTarget));
+    if not IsBuiltinSelf(ATokenIndex, mTarget) then
+    begin
+      Add(ATokenIndex, ATokenIndex, mTarget.Symbol, RolesOf(ATokenIndex, mTargets[0], mTarget));
+    end;
   end
   else if SameText(mTargets[0].FileName, FFileName) then
   begin

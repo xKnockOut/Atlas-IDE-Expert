@@ -38,6 +38,10 @@ type
     /// nicht.</summary>
     [Test]
     procedure ProgramDefinesItsName;
+    /// <summary>Self ist wie bei find_references keine Verwendung der Klasse, auch nicht als Argument und im Helfer;
+    /// das Mitglied dahinter und ein selbst deklarierter Name Self zählen weiter.</summary>
+    [Test]
+    procedure SelfIsNoReferenceToItsClass;
   end;
 
 implementation
@@ -142,6 +146,22 @@ begin
   Assert.AreEqual('Haupt', FProject.TextAt('Werkbank', 'Haupt in'));
   Assert.AreEqual('```pascal'#10'program Werkbank;'#10'```',
     FProject.Information('Werkbank', 'Werkbank/').Documentation[0]);
+end;
+
+procedure TScipDocumentTests.SelfIsNoReferenceToItsClass;
+begin
+  FProject.AddUnit('Selbst', 'unit Selbst;'#10'interface'#10'type'#10'  TArt = (aEins, aZwei);'#10 +
+    '  TWerk = class'#10'    FStand: Integer;'#10'    procedure Lauf;'#10'  end;'#10 +
+    '  TArtHelfer = record helper for TArt'#10'    function Zahl: Integer;'#10'  end;'#10'implementation'#10 +
+    'procedure Nimm(Self: TObject);'#10'begin'#10'  Self.Free;'#10'end;'#10 +
+    'procedure TWerk.Lauf;'#10'begin'#10'  Self.FStand := 1;'#10'  Nimm(self);'#10'end;'#10 +
+    'function TArtHelfer.Zahl: Integer;'#10'begin'#10'  Result := Ord(Self);'#10'end;'#10'end.');
+  Assert.AreEqual('', FProject.SymbolAt('Selbst', 'Self.FStand'));
+  Assert.AreEqual('Selbst/TWerk#FStand.', FProject.SymbolAt('Selbst', 'FStand := 1'));
+  Assert.AreEqual('', FProject.SymbolAt('Selbst', 'self);'), 'als Argument');
+  Assert.AreEqual('', FProject.SymbolAt('Selbst', 'Self);'), 'im Helfer');
+  Assert.AreEqual('D local 0', FProject.SymbolAt('Selbst', 'Self: TObject'));
+  Assert.AreEqual('local 0', FProject.SymbolAt('Selbst', 'Self.Free'));
 end;
 
 initialization
