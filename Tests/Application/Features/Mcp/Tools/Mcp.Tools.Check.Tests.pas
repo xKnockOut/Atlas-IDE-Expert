@@ -3,14 +3,23 @@
 // Prüfwerkzeuge über den eingerichteten MCP-Server (ConfigureServer) an einem kleinen Projekt
 // (Atlas.Tests.McpProject): get_metrics, get_todos mit Filtern, check_code mit neuem Text, hook_check vor und nach
 // dem Schreiben, check_changes, get_dfm_info, explain_finding und search_atlas_docs, je mit den Fehlern der
-// Argumente.
+// Argumente. check_changes dazu an einem leeren Server (Atlas.Tests.McpToolBench) mit ladendem Index und großer Unit.
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Diagnostics.CheckCache,
-  Atlas.Tests.McpProject;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.CodeActions.Contract,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Tests.McpProject,
+  Atlas.Tests.McpToolBench,
+  Mcp.CodeTools,
+  Mcp.Contract.TextChecks,
+  Mcp.Paths;
 
 type
   [TestFixture]
@@ -50,6 +59,17 @@ type
     /// <summary>check_changes braucht files; get_dfm_info meldet eine fehlende Formulardatei.</summary>
     [Test]
     procedure ChangesAndDfmNeedTheirFiles;
+    /// <summary>check_changes liest den geplanten Text mit den Symbolen aus {$I}-Dateien, wie der Index den
+    /// gespeicherten: Eine unveränderte Unit hat keine geänderten Deklarationen.</summary>
+    [Test]
+    procedure ChangesKnowSymbolsOfIncludeFiles;
+    /// <summary>Ohne die Unit System im Index lassen sich entfernte Deklarationen in den Verwendern nicht finden;
+    /// check_changes sagt das, statt Entwarnung zu geben.</summary>
+    [Test]
+    procedure ChangesWithoutSystemNameTheGap;
+    /// <summary>Eine Unit an neuem Ort ersetzt für check_changes die gespeicherte gleichen Namens.</summary>
+    [Test]
+    procedure ChangesCompareMovedUnitWithSavedOne;
     /// <summary>explain_finding erklärt den Befund in Zeile 1 mit Regel, Code und Prüfhinweis; ohne Befund in der
     /// Zeile ein Fehler.</summary>
     [Test]
@@ -59,12 +79,56 @@ type
     procedure SearchAtlasDocsFindsRulesAndSettings;
   end;
 
+  /// <summary>Prüfung ohne Befunde: Der Test misst und liest nur, was check_changes selbst dazutut.</summary>
+  TNoFindings = class(TInterfacedObject, IMcpTextChecks)
+  public
+    function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
+      TArray<TRuleFinding>;
+    function BeginProject: Integer;
+    function CheckInProject(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
+      TArray<TRuleFinding>;
+    procedure EndProject(ARun: Integer);
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
+      const ARange: TTextRange): TArray<TCodeAction>;
+  end;
+
+  /// <summary>check_changes ohne Projekt auf der Platte (Atlas.Tests.McpToolBench).</summary>
+  [TestFixture]
+  TMcpCheckChangesBenchTests = class
+  private
+    FBench: TMcpToolBench;
+    FCode: TMcpCodeTools;
+    FGuard: TMcpPathGuard;
+    /// <summary>check_changes mit AText als neuem Inhalt von Werte.pas, ohne Verwender.</summary>
+    function Changes(const AText: string): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Solange der Index lädt, steht das wie bei get_diagnostics über dem Bericht.</summary>
+    [Test]
+    procedure LoadingIndexIsNamed;
+    /// <summary>Eine erzeugte Unit mit 4000 Konstanten: Der Vergleich wächst mit der Größe, nicht mit ihrem
+    /// Quadrat.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ComparesLargeUnitQuickly;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Diagnostics.CheckProfile;
+  System.Diagnostics,
+  Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.Index.Extractor,
+  Atlas.Text.Json,
+  Mcp.Tools.Check,
+  Mcp.Tools.Context;
 
 { TMcpCheckToolTests }
 
@@ -135,6 +199,49 @@ procedure TMcpCheckToolTests.ChangesAndDfmNeedTheirFiles;
 begin
   Assert.Contains(FProject.Error('check_changes', '{}'), '"files"');
   Assert.Contains(FProject.Error('get_dfm_info', '{"file":"Fehlt.dfm"}'), 'Fehlt.dfm');
+end;
+
+/// <summary>Argumente von check_changes mit AText als neuem Inhalt von AFileName.</summary>
+function ChangeArguments(const AFileName, AText: string; const AMore: string): string;
+begin
+  Result := '{"files":[{"file":' + TJsonText.Quote(AFileName) + ',"text":' + TJsonText.Quote(AText) + '}]' + AMore +
+    '}';
+end;
+
+procedure TMcpCheckToolTests.ChangesKnowSymbolsOfIncludeFiles;
+const
+  cUnit = 'unit Farben;'#13#10'interface'#13#10'{$I Defs.inc}'#13#10'{$IFDEF BUNT}'#13#10'procedure NurBunt;'#13#10 +
+    '{$ELSE}'#13#10'procedure NurGrau;'#13#10'{$ENDIF}'#13#10'implementation'#13#10'{$IFDEF BUNT}'#13#10 +
+    'procedure NurBunt;'#13#10'begin'#13#10'end;'#13#10'{$ELSE}'#13#10'procedure NurGrau;'#13#10'begin'#13#10 +
+    'end;'#13#10'{$ENDIF}'#13#10'end.'#13#10;
+begin
+  FProject.WriteFile('Defs.inc', '{$DEFINE BUNT}'#13#10);
+  FProject.WriteFile('Farben.pas', cUnit);
+  FProject.Restart;
+  Assert.Contains(FProject.Text('check_changes', ChangeArguments('Farben.pas', cUnit, '')),
+    'Keine geänderten Deklarationen');
+end;
+
+procedure TMcpCheckToolTests.ChangesWithoutSystemNameTheGap;
+var
+  mText: string;
+begin
+  mText := FProject.Text('check_changes', ChangeArguments('Farben.pas',
+    'unit Farben;'#10'interface'#10'type'#10'  TFarbe = (fbRot, fbGruen);'#10'implementation'#10'end.'#10, ''));
+  Assert.Contains(mText, 'TFarbTafel entfernt');
+  Assert.DoesNotContain(mText, 'keine Stelle passt nicht mehr');
+  Assert.Contains(mText, 'entfernte Deklarationen');
+end;
+
+procedure TMcpCheckToolTests.ChangesCompareMovedUnitWithSavedOne;
+var
+  mText: string;
+begin
+  mText := TFile.ReadAllText(FProject.PathOf('Farben.pas'), TEncoding.UTF8);
+  mText := FProject.Text('check_changes', ChangeArguments('Neu/Farben.pas',
+    mText.Replace('Anzahl: Integer', 'Anzahl: Int64'), ''));
+  Assert.Contains(mText, 'Geänderte Deklarationen im interface: 1');
+  Assert.Contains(mText, 'Anzahl: Int64');
 end;
 
 procedure TMcpCheckToolTests.ExplainFindingDescribesRuleAndCode;
@@ -213,7 +320,110 @@ begin
   Assert.AreEqual(1, mCache.Files[TCheckCacheResult.FileChanged]);
 end;
 
+{ TNoFindings }
+
+function TNoFindings.Check(const AFileName, ARelativePath, AText: string;
+  const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := nil;
+end;
+
+function TNoFindings.BeginProject: Integer;
+begin
+  Result := 0;
+end;
+
+function TNoFindings.CheckInProject(const AFileName, ARelativePath, AText: string;
+  const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := Check(AFileName, ARelativePath, AText, ASettings);
+end;
+
+procedure TNoFindings.EndProject(ARun: Integer);
+begin
+end;
+
+function TNoFindings.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName,
+  ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := Check(AFileName, ARelativePath, AText, ASettings);
+end;
+
+function TNoFindings.Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
+  const ARange: TTextRange): TArray<TCodeAction>;
+begin
+  Result := nil;
+end;
+
+{ TMcpCheckChangesBenchTests }
+
+procedure TMcpCheckChangesBenchTests.Setup;
+var
+  mContext: TMcpToolContext;
+begin
+  FBench := TMcpToolBench.Create(TServerSettings.Default);
+  FGuard := TMcpPathGuard.Create(TPath.GetTempPath);
+  mContext := FBench.NewContext;
+  FCode := TMcpCodeTools.Create(FBench.Workspace.Index, ReadSourceText, nil);
+  mContext.Root := FGuard.Root;
+  mContext.Guard := FGuard;
+  mContext.Index := FBench.Workspace.Index;
+  mContext.Code := FCode;
+  mContext.Adapters.TextChecks := TNoFindings.Create as IMcpTextChecks;
+  RegisterCheckTools(mContext);
+end;
+
+procedure TMcpCheckChangesBenchTests.TearDown;
+begin
+  FreeAndNil(FBench);
+  FreeAndNil(FCode);
+  FreeAndNil(FGuard);
+end;
+
+function TMcpCheckChangesBenchTests.Changes(const AText: string): string;
+begin
+  Result := FBench.Text('check_changes', ChangeArguments('Werte.pas', AText, ',"dependents":false'));
+end;
+
+procedure TMcpCheckChangesBenchTests.LoadingIndexIsNamed;
+const
+  cUnit = 'unit Werte;'#10'interface'#10'implementation'#10'end.'#10;
+begin
+  Assert.DoesNotContain(Changes(cUnit), 'Projekte werden geladen');
+  FBench.Workspace.Pending := 'Projekte werden geladen';
+  Assert.StartsWith('Projekte werden geladen', Changes(cUnit));
+end;
+
+procedure TMcpCheckChangesBenchTests.ComparesLargeUnitQuickly;
+const
+  cCount = 4000;
+  cLimitMs = 10000;
+var
+  mLines: TStringBuilder;
+  mIndex: Integer;
+  mText: string;
+  mWatch: TStopwatch;
+begin
+  mLines := TStringBuilder.Create;
+  try
+    mLines.Append('unit Werte;'#10'interface'#10'const'#10);
+    for mIndex := 1 to cCount do
+    begin
+      mLines.Append('  cWert').Append(mIndex).Append(': Integer = ').Append(mIndex).Append(';'#10);
+    end;
+    mText := mLines.Append('implementation'#10'end.'#10).ToString;
+  finally
+    mLines.Free;
+  end;
+  FBench.Workspace.Index.AddUnit(TIndexExtractor.ExtractText(mText, FGuard.Resolve('Werte.pas'), nil));
+  mWatch := TStopwatch.StartNew;
+  mText := Changes(mText.Replace('cWert7: Integer', 'cWert7: Int64'));
+  Assert.Contains(mText, 'Geänderte Deklarationen im interface: 1');
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TMcpCheckToolTests);
+  TDUnitX.RegisterTestFixture(TMcpCheckChangesBenchTests);
 
 end.
