@@ -23,7 +23,7 @@ uses
   System.SysUtils,
   Core.BreakingChange.Blocks,
   Core.BreakingChange.Search,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
 {$SCOPEDENUMS ON}
@@ -73,7 +73,7 @@ type
   /// <summary>Was die Suche von außen braucht.</summary>
   TBreakingChangeHost = record
     /// <summary>Zugang zu Git.</summary>
-    Git: TCheckCiGit;
+    Git: TGitCall;
     /// <summary>Neuer, noch nicht vorhandener Ordner für die Arbeitskopie.</summary>
     Worktree: TFunc<string>;
     /// <summary>Bau und Testlauf; nil: nur DryRun möglich.</summary>
@@ -393,7 +393,7 @@ begin
   begin
     Exit(Fail(cTexts[TBreakingChangeText.NoRepository].Fmt([FRequest.Folder])));
   end;
-  Result := FHost.Git(FRoot, ['rev-parse', '--verify', FReport.Base + '^{commit}'], mOutput) or
+  Result := FHost.Git(FRoot, ['rev-parse', '--verify', FReport.Base + '^{commit}']).Ok(mOutput) or
     Fail(cTexts[TBreakingChangeText.UnknownBase].Fmt([FReport.Base, Trim(mOutput)]));
 end;
 

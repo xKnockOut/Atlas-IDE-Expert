@@ -14,7 +14,7 @@ uses
   Mcp.Contract.BreakingChange,
   Mcp.Contract.Workspace,
   Core.BreakingChange,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>IMcpBreakingChanges über TBreakingChanges.</summary>
@@ -29,10 +29,10 @@ type
     class function New(const AHost: TBreakingChangeHost): IMcpBreakingChanges; static;
     /// <summary>Host mit AGit und einem neuen Ordner im temporären Verzeichnis je Lauf, ohne Vorauswahl; die Probe
     /// bringt erst die Anfrage mit.</summary>
-    class function GitHost(const AGit: TCheckCiGit): TBreakingChangeHost; static;
+    class function GitHost(const AGit: TGitCall): TBreakingChangeHost; static;
     /// <summary>Wie GitHost, dazu Vorauswahl und Kopplung über den vollständigen Index von AWorkspace mit den
     /// Optionen der Auswirkungsanalyse AImpactOptions; ohne Vorauswahl, wenn tests.affected aus ist.</summary>
-    class function WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+    class function WorkspaceHost(const AGit: TGitCall; const AWorkspace: IMcpWorkspace;
       const AImpactOptions: TImpactOptionsProvider): TBreakingChangeHost; static;
     /// <inheritdoc/>
     function Run(const AQuery: TMcpBreakingChangeQuery; out AFailed: Boolean): string;
@@ -67,7 +67,7 @@ begin
   Result := TMcpBreakingChangeAdapter.Create(AHost);
 end;
 
-class function TMcpBreakingChangeAdapter.GitHost(const AGit: TCheckCiGit): TBreakingChangeHost;
+class function TMcpBreakingChangeAdapter.GitHost(const AGit: TGitCall): TBreakingChangeHost;
 begin
   Result := Default(TBreakingChangeHost);
   Result.Git := AGit;
@@ -124,7 +124,7 @@ begin
   end;
 end;
 
-class function TMcpBreakingChangeAdapter.WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+class function TMcpBreakingChangeAdapter.WorkspaceHost(const AGit: TGitCall; const AWorkspace: IMcpWorkspace;
   const AImpactOptions: TImpactOptionsProvider): TBreakingChangeHost;
 begin
   Result := GitHost(AGit);

@@ -63,6 +63,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Contract,
+  Atlas.Common.History.Commits,
   Atlas.Common.History.Contract,
   Atlas.Common.History.Service,
   Shell.Composition.Platform,
@@ -372,6 +373,18 @@ begin
   end;
 end;
 
+/// <summary>Zeilenhistorie von Summiere mit lesbarem Unterschied: ohne Farbcodes, Pfad aus dem Kopf, und der älteste
+/// Commit hat die Routine angelegt.</summary>
+procedure AssertLineLog(const AVcs: ISymbolHistoryVcs);
+var
+  mCommits: TArray<TSymbolLineCommit>;
+begin
+  Assert.IsTrue(AVcs.LineLog('Src/Neu.pas', '', 7, 18, 20, mCommits));
+  Assert.AreEqual(2, Integer(Length(mCommits)));
+  Assert.AreEqual('Src/Neu.pas', TSymbolCommits.PatchPath(mCommits[0].Patch));
+  Assert.IsTrue(TSymbolCommits.IsIntroduction(mCommits[1].Patch));
+end;
+
 /// <summary>Neues Repository in AFolder; '' ohne git.</summary>
 function NewRepository(const ARunner: IAtlasVcsRunner; out AFolder: string): string;
 begin
@@ -407,9 +420,11 @@ begin
     Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
       TServerSettings.Default, mVcs, mError), mError);
     AssertTextLog(mVcs);
+    AssertLineLog(mVcs);
     Exec(mRunner, mGit, ['config', 'diff.noprefix', 'false'], mFolder);
     Exec(mRunner, mGit, ['config', 'diff.mnemonicPrefix', 'true'], mFolder);
     AssertTextLog(mVcs);
+    AssertLineLog(mVcs);
   finally
     mVcs := nil;
     RemoveFolder(mFolder);

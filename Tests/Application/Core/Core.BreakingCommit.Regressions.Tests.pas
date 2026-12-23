@@ -11,7 +11,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Localization.Texts,
   Core.BreakingCommit,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>Tests der Suche nach dem verursachenden Commit mit nachgestelltem git.</summary>
@@ -38,7 +38,7 @@ type
     /// gehört dazu.</summary>
     function AnswerRef(const AFolder, ACall: string; out AOutput: string; out AKnown: Boolean): Boolean;
     /// <summary>Nachgestelltes git.</summary>
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
     /// <summary>Suche ohne guten Stand vom schlechten Stand ABad aus.</summary>
     function Search(const ABad: string): TBreakingCommitResult;
   public
@@ -82,6 +82,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.FakeWorktreeGit,
   Core.BreakingCommit.Search;
 
@@ -165,9 +166,9 @@ begin
   end;
 end;
 
-function TBreakingCommitRegressionTests.Git: TCheckCiGit;
+function TBreakingCommitRegressionTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mCall: string;
@@ -189,7 +190,7 @@ begin
       begin
         AOutput := FTouching;
       end;
-    end;
+    end);
 end;
 
 function TBreakingCommitRegressionTests.Search(const ABad: string): TBreakingCommitResult;

@@ -30,7 +30,6 @@ uses
   Mcp.CodeTools,
   Mcp.Contract,
   Mcp.MergeRiskCheck,
-  Shell.Composition.Platform,
   Shell.Linter,
   Shell.Mcp.Services;
 
@@ -42,8 +41,7 @@ begin
   mCode := TMcpServices.CodeTools(AGroup, ARequest.Folder);
   try
     mHost := Default(TMergeRiskHost);
-    mHost.Git := TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
-      TLinterShell.GitTool(AGroup.Main.Configuration.Settings.VcsGitPath));
+    mHost.Git := TLinterShell.GitCall(AGroup.Main.Configuration.Settings.VcsGitPath, TMergeRisks.cGitTimeoutMs);
     mHost.Check := TMcpMergeRiskAdapter.CheckOf(TMcpMergeRiskChecks.CheckOf(mCode, AGroup.Index,
       TMcpRuleScope.Checking(TMcpServices.GroupAdapters(AGroup).TextChecks, AGroup.Main.Configuration.Settings,
       ARequest.Folder)));

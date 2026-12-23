@@ -22,8 +22,7 @@
 ///
 /// Suchtext und Pfad sind je ein Argument: der Text hängt an -S bzw. -G, der Pfad steht hinter "--"; beide liest
 /// git nie als Option. Gezählt wird im Unterschied jedes Commits je Datei: Vorkommen in "+"-Zeilen sind
-/// hinzugefügt, in "-"-Zeilen entfernt. Kopfzeilen ("--- a/…", "+++ b/…") gelten nur bis zum ersten "@@" einer
-/// Datei, damit eine entfernte Zeile "-- x" (im Unterschied "--- x") mitzählt.
+/// hinzugefügt, in "-"-Zeilen entfernt; Dateikopf und Zeilen trennt TDiffReader.
 ///
 /// Ganzes Wort: kein Bezeichnerzeichen neben dem Treffer, wie in der Suchleiste. git bekommt dafür POSIX-ERE mit \b
 /// bzw. neben einem Satzzeichen \B (GNU-Erweiterungen, die auch das git für Windows kennt). Regex: TRegEx beim Zählen,
@@ -129,6 +128,7 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Metrics.Collector,
   Atlas.Common.History.Commits,
+  Atlas.Common.History.DiffReader,
   Atlas.Common.History.GitRegex,
   Atlas.Common.Localization.Texts;
 
@@ -284,38 +284,6 @@ begin
   end;
 end;
 
-/// <summary>Pfad aus „Binary files a/Alt.dcu and b/Neu.dcu differ“, bei einer gelöschten Datei der alte; '' bei jeder
-/// anderen Zeile.</summary>
-function BinaryPath(const ALine: string): string;
-const
-  cStart = 'Binary files ';
-  cEnd = ' differ';
-  cNew = ' and b/';
-  cDeleted = ' and /dev/null';
-  /// <summary>„a/“ vor dem alten Namen.</summary>
-  cPrefixLength = 2;
-var
-  mNames: string;
-  mPos: Integer;
-begin
-  Result := '';
-  mNames := TrimRight(ALine);
-  if not StartsStr(cStart, mNames) or not EndsStr(cEnd, mNames) then
-  begin
-    Exit;
-  end;
-  mNames := mNames.Substring(Length(cStart), Length(mNames) - Length(cStart) - Length(cEnd));
-  mPos := mNames.LastIndexOf(cNew);
-  if mPos >= 0 then
-  begin
-    Result := mNames.Substring(mPos + Length(cNew));
-  end
-  else if EndsStr(cDeleted, mNames) then
-  begin
-    Result := mNames.Substring(cPrefixLength, Length(mNames) - cPrefixLength - Length(cDeleted));
-  end;
-end;
-
 type
   /// <summary>Zählt die Vorkommen im Unterschied eines Commits je Datei.</summary>
   TPatchCounter = class
@@ -324,10 +292,9 @@ type
     FWholeWord: Boolean;
     FFiles: TList<TTextHistoryFile>;
     FIndex: TDictionary<string, Integer>;
-    FPath: string;
-    FInHeader: Boolean;
+    /// <summary>Dateikopf und Zeilen des Unterschieds.</summary>
+    FReader: TDiffReader;
     FUncounted: Boolean;
-    procedure HeaderLine(const ALine: string);
     /// <summary>Platz der aktuellen Datei in FFiles; legt sie an, wenn sie fehlt.</summary>
     function FileIndex: Integer;
     procedure Add(AAdded, ARemoved: Integer);
@@ -356,36 +323,16 @@ begin
   inherited;
 end;
 
-procedure TPatchCounter.HeaderLine(const ALine: string);
-begin
-  // Gelöschte Dateien haben "+++ /dev/null": Der Pfad aus "--- a/…" bleibt.
-  if StartsStr('--- a/', ALine) or StartsStr('+++ b/', ALine) then
-  begin
-    FPath := TrimRight(Copy(ALine, 7, MaxInt));
-  end
-  else if StartsStr('@@', ALine) then
-  begin
-    FInHeader := False;
-  end
-  else if BinaryPath(ALine) <> '' then
-  begin
-    // Der Text steckt darin, sonst hätte git die Datei nicht genannt; wie oft, sagt der Unterschied nicht.
-    FPath := BinaryPath(ALine);
-    FUncounted := True;
-    FileIndex;
-  end;
-end;
-
 function TPatchCounter.FileIndex: Integer;
 var
   mFile: TTextHistoryFile;
 begin
-  if not FIndex.TryGetValue(FPath, Result) then
+  if not FIndex.TryGetValue(FReader.Path, Result) then
   begin
     mFile := Default(TTextHistoryFile);
-    mFile.Path := FPath;
+    mFile.Path := FReader.Path;
     Result := FFiles.Add(mFile);
-    FIndex.Add(FPath, Result);
+    FIndex.Add(FReader.Path, Result);
   end;
 end;
 
@@ -414,22 +361,17 @@ end;
 
 procedure TPatchCounter.TakeLine(const ALine: string);
 begin
-  if StartsStr('diff --git ', ALine) then
-  begin
-    FInHeader := True;
-    FPath := '';
-  end
-  else if FInHeader then
-  begin
-    HeaderLine(ALine);
-  end
-  else if StartsStr('+', ALine) then
-  begin
-    Add(CountIn(FCounter, LineText(ALine), FWholeWord), 0);
-  end
-  else if StartsStr('-', ALine) then
-  begin
-    Add(0, CountIn(FCounter, LineText(ALine), FWholeWord));
+  case FReader.Read(ALine) of
+    TDiffLineKind.Added:
+      Add(CountIn(FCounter, LineText(ALine), FWholeWord), 0);
+    TDiffLineKind.Removed:
+      Add(0, CountIn(FCounter, LineText(ALine), FWholeWord));
+    TDiffLineKind.Binary:
+      begin
+        // Der Text steckt darin, sonst hätte git die Datei nicht genannt; wie oft, sagt der Unterschied nicht.
+        FUncounted := True;
+        FileIndex;
+      end;
   end;
 end;
 

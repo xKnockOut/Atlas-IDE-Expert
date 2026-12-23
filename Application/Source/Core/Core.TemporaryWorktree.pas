@@ -21,14 +21,14 @@ unit Core.TemporaryWorktree;
 interface
 
 uses
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>Ein Worktree von der Anlage bis zum Entfernen.</summary>
   TTemporaryWorktree = class
   private
     /// <summary>Aufruf von git.</summary>
-    FGit: TCheckCiGit;
+    FGit: TGitCall;
     /// <summary>Wurzel des Repositorys.</summary>
     FRoot: string;
     /// <summary>Ordner des Worktrees.</summary>
@@ -51,12 +51,12 @@ type
     class function NewFolder(const APrefix: string): string; static;
     /// <summary>Fehlt APath aus dem Repository ARoot in jedem Worktree, weil git ihn ignoriert (geholte
     /// Abhängigkeiten) oder er zu einem Submodul gehört?</summary>
-    class function Lacks(const AGit: TCheckCiGit; const ARoot, APath: string): Boolean; static;
+    class function Lacks(const AGit: TGitCall; const ARoot, APath: string): Boolean; static;
     /// <summary>Wurzel ARoot des Repositorys um AFolder mit den Trennern der Plattform und, wenn AFolder hinter einer
     /// Verknüpfung liegt, in dessen Schreibweise; False ohne Repository.</summary>
-    class function RootOf(const AGit: TCheckCiGit; const AFolder: string; out ARoot: string): Boolean; static;
+    class function RootOf(const AGit: TGitCall; const AFolder: string; out ARoot: string): Boolean; static;
     /// <summary>Worktree des Repositorys ARoot im noch nicht vorhandenen Ordner AFolder; Add legt ihn an.</summary>
-    constructor Create(const AGit: TCheckCiGit; const ARoot, AFolder: string);
+    constructor Create(const AGit: TGitCall; const ARoot, AFolder: string);
     /// <summary>Entfernt den Worktree samt Ordner.</summary>
     destructor Destroy; override;
     /// <summary>Legt den Worktree auf dem Stand ARef an; False mit der Ausgabe von git in AError.</summary>
@@ -90,7 +90,7 @@ begin
   Result := TPath.Combine(TPath.GetTempPath, APrefix + TGUID.NewGuid.ToString.Trim(['{', '}']));
 end;
 
-constructor TTemporaryWorktree.Create(const AGit: TCheckCiGit; const ARoot, AFolder: string);
+constructor TTemporaryWorktree.Create(const AGit: TGitCall; const ARoot, AFolder: string);
 begin
   inherited Create;
   FGit := AGit;
@@ -112,7 +112,7 @@ var
   mArgs: TArray<string>;
 begin
   mArgs := ['-c', 'core.hooksPath=/dev/null', '-c', 'submodule.recurse=false'];
-  Result := FGit(AFolder, mArgs + AArgs, AOutput);
+  Result := FGit(AFolder, mArgs + AArgs).Ok(AOutput);
   AOutput := Trim(AOutput);
 end;
 
@@ -135,17 +135,18 @@ begin
   Forget(AFolder);
 end;
 
-class function TTemporaryWorktree.Lacks(const AGit: TCheckCiGit; const ARoot, APath: string): Boolean;
+class function TTemporaryWorktree.Lacks(const AGit: TGitCall; const ARoot, APath: string): Boolean;
 const
   /// <summary>Dateiart eines Submoduls in „git ls-files -s“.</summary>
   cSubmoduleMode = '160000 ';
 var
   mOutput: string;
 begin
-  // check-ignore scheitert für Pfade in einem Submodul (Meldung englisch oder deutsch), ls-files nennt nur das Submodul selbst.
-  Result := AGit(ARoot, ['check-ignore', '-q', '--', APath], mOutput) or
+  // check-ignore endet mit 1 für „nicht ignoriert“ und scheitert für Pfade in einem Submodul (Meldung englisch oder
+  // deutsch); ls-files nennt nur das Submodul selbst.
+  Result := AGit(ARoot, ['check-ignore', '-q', '--', APath]).Ok(mOutput) or
     (Pos('submodul', mOutput.ToLower) > 0) or
-    (AGit(ARoot, ['ls-files', '-s', '--', APath], mOutput) and Trim(mOutput).StartsWith(cSubmoduleMode));
+    (AGit(ARoot, ['ls-files', '-s', '--', APath]).Ok(mOutput) and Trim(mOutput).StartsWith(cSubmoduleMode));
 end;
 
 /// <summary>Wurzel ATop aus der Ausgabe von git mit den Trennern, die AFolder und die Dateien des Projekts haben:
@@ -160,12 +161,12 @@ begin
   Result := TProjectPaths.Normalize(Result);
 end;
 
-class function TTemporaryWorktree.RootOf(const AGit: TCheckCiGit; const AFolder: string; out ARoot: string): Boolean;
+class function TTemporaryWorktree.RootOf(const AGit: TGitCall; const AFolder: string; out ARoot: string): Boolean;
 var
   mTop, mUp, mLinked, mAnswer: string;
 begin
   ARoot := '';
-  Result := AGit(AFolder, ['rev-parse', '--show-toplevel'], mTop);
+  Result := AGit(AFolder, ['rev-parse', '--show-toplevel']).Ok(mTop);
   if not Result then
   begin
     Exit;
@@ -173,14 +174,14 @@ begin
   ARoot := NativeRoot(mTop, AFolder);
   if SameText(ARoot, TProjectPaths.Normalize(AFolder)) or
     not TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(ARoot, AFolder)) or
-    not AGit(AFolder, ['rev-parse', '--show-cdup'], mUp) then
+    not AGit(AFolder, ['rev-parse', '--show-cdup']).Ok(mUp) then
   begin
     Exit;
   end;
   mLinked := TProjectPaths.Combine(AFolder, Trim(mUp));
   // Zeigt die Verknüpfung mitten ins Repository, liegt über ihr ein fremder Ordner: Nur die Wurzel selbst nennt
   // dieselbe Wurzel und einen leeren Weg dorthin.
-  if AGit(mLinked, ['rev-parse', '--show-toplevel', '--show-cdup'], mAnswer) and (Trim(mAnswer) = Trim(mTop)) then
+  if AGit(mLinked, ['rev-parse', '--show-toplevel', '--show-cdup']).Ok(mAnswer) and (Trim(mAnswer) = Trim(mTop)) then
   begin
     ARoot := mLinked;
   end;

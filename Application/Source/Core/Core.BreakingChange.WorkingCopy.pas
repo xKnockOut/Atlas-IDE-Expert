@@ -19,7 +19,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Core.BreakingChange.Blocks,
   Core.BreakingChange.Format,
-  Core.CheckCi,
+  Core.GitCall,
   Core.TemporaryWorktree;
 
 type
@@ -44,7 +44,7 @@ type
     cMaxNewFileSize = 20 * 1024 * 1024;
   private
     /// <summary>Aufruf von git.</summary>
-    FGit: TCheckCiGit;
+    FGit: TGitCall;
     /// <summary>Wurzel des Repositorys.</summary>
     FRoot: string;
     /// <summary>Worktree mit dem Ausgangsstand und der Auswahl.</summary>
@@ -77,7 +77,7 @@ type
     function GetFolder: string;
   public
     /// <summary>Arbeitskopie des Repositorys ARoot im noch nicht vorhandenen Ordner AFolder.</summary>
-    constructor Create(const AGit: TCheckCiGit; const ARoot, AFolder: string);
+    constructor Create(const AGit: TGitCall; const ARoot, AFolder: string);
     /// <summary>Entfernt die Arbeitskopie.</summary>
     destructor Destroy; override;
     /// <summary>Legt die Arbeitskopie auf dem Stand ABase an und liest die Änderungen seitdem; False mit der Ausgabe
@@ -204,7 +204,7 @@ end;
 
 { TBreakingChangeWorkingCopy }
 
-constructor TBreakingChangeWorkingCopy.Create(const AGit: TCheckCiGit; const ARoot, AFolder: string);
+constructor TBreakingChangeWorkingCopy.Create(const AGit: TGitCall; const ARoot, AFolder: string);
 begin
   inherited Create;
   FGit := AGit;
@@ -329,12 +329,12 @@ begin
   begin
     Exit;
   end;
-  if not FGit(FRoot, ['diff', '--name-only', '--no-renames', ABase, '--'], mChanged) then
+  if not FGit(FRoot, ['diff', '--name-only', '--no-renames', ABase, '--']).Ok(mChanged) then
   begin
     AError := Trim(mChanged);
     Exit(False);
   end;
-  if not FGit(FRoot, ['ls-files', '--others', '--exclude-standard'], mUntracked) then
+  if not FGit(FRoot, ['ls-files', '--others', '--exclude-standard']).Ok(mUntracked) then
   begin
     AError := Trim(mUntracked);
     Exit(False);

@@ -39,6 +39,7 @@ uses
   System.JSON,
   Atlas.Tests.TempFolder,
   Mcp.Contract.CheckCi,
+  Atlas.Tests.FakeGit,
   Core.CheckCi,
   Core.CheckCi.Plan,
   Adapters.Mcp.CheckCi;
@@ -46,7 +47,7 @@ uses
 /// <summary>Host mit Repository AFolder; ACalls entscheidet je Aufruf von git, ob er gelingt.</summary>
 function Host(const AFolder: string; const ACalls: TFunc<string, Boolean>): TCheckCiHost;
 begin
-  Result.Git :=
+  Result.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := '';
@@ -59,7 +60,7 @@ begin
         end;
       end;
       Result := ACalls(ARoot + '|' + string.Join(' ', AArgs));
-    end;
+    end);
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
     begin

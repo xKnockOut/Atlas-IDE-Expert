@@ -32,17 +32,16 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
   Core.CheckCi.Base,
-  Core.CheckCi.Plan;
+  Core.CheckCi.Plan,
+  Core.GitCall;
 
 type
-  /// <summary>Zugang zu git, siehe Core.CheckCi.Base; hier auch für die Suchen, die ihn mitnutzen.</summary>
-  TCheckCiGit = Core.CheckCi.Base.TCheckCiGit;
   /// <summary>Prüft AProject wie --check --format json; AJson die Ausgabe, sonst False mit AError.</summary>
   TCheckCiCheck = reference to function(const AProject: string; out AJson, AError: string): Boolean;
 
   /// <summary>Was check-ci von außen braucht.</summary>
   TCheckCiHost = record
-    Git: TCheckCiGit;
+    Git: TGitCall;
     Check: TCheckCiCheck;
   end;
 
@@ -101,6 +100,9 @@ type
   end;
 
   TCheckCi = class
+  public const
+    /// <summary>Zeitlimit je Aufruf von git; ein neuer Worktree eines großen Repositorys dauert Minuten.</summary>
+    cGitTimeoutMs = 10 * 60 * 1000;
   public
     /// <summary>Neue Treffer eines Packages aus der JSON-Ausgabe von --check; zählen nach AScope.</summary>
     class function PackageOf(const AName, AJson: string; const AScope: TCheckCiScope): TCheckCiPackage; static;
@@ -110,19 +112,10 @@ type
     class function Text(const AResult: TCheckCiResult): string; static;
     /// <summary>Bericht als JSON mit denselben Angaben.</summary>
     class function Json(const AResult: TCheckCiResult): string; static;
-    /// <summary>Host über ARunner: git aus AGit, Prüfläufe mit dem Server AServer (und AIndexCache, '' = Vorgabe).
-    /// </summary>
-    class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
-      TCheckCiHost; static;
-    /// <summary>Startet AExecutable mit AArgs im Ordner AFolder und liefert die Ausgabe als Text; False mit dem
-    /// Grund in AOutput, wenn der Prozess nicht lief oder mit Exit-Code ungleich 0 endete (auch --run-corpus).
-    /// </summary>
-    class function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
-      const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean; static;
-    /// <summary>Warum der Aufruf ARun von AExecutable mit dem Zeitlimit ATimeoutMs gescheitert ist, mit stderr.
-    /// </summary>
-    class function FailureOf(const ARun: TAtlasVcsRunResult; const AExecutable: string; ATimeoutMs: Cardinal): string;
-      static;
+    /// <summary>Host mit dem Zugang AGit zu git und Prüfläufen des Servers AServer über ARunner (AIndexCache wie
+    /// --index-cache, '' = Vorgabe).</summary>
+    class function ProcessHost(const AGit: TGitCall; const ARunner: IAtlasVcsRunner; const AServer,
+      AIndexCache: string): TCheckCiHost; static;
     /// <summary>--check-ci: Bericht nach --format (text, json) auf stdout bzw. in --output; Exit-Code wie
     /// TCheckCiResult.ExitCode, 3 bei anderem Format und bei jeder Ausnahme (nicht schreibbare Ausgabedatei).
     /// </summary>
@@ -141,7 +134,6 @@ uses
   System.StrUtils,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Encoding,
   Atlas.Text.Files,
   Atlas.Text.GeneratedFiles,
   Core.Linter.Output;
@@ -150,8 +142,7 @@ type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
     Unreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated,
-    ResultIncomplete, NoReason, BadOutput, NotInProject, UnknownPackages, Unaffected, ToolMissing, TimedOut, Cancelled,
-    NotRun, ExitCode);
+    ResultIncomplete, NoReason, BadOutput, NotInProject, UnknownPackages, Unaffected);
 {$SCOPEDENUMS OFF}
 
 const
@@ -184,17 +175,10 @@ const
     En: 'changed, but in no project file and therefore not checked: %s'),
     (De: 'Unbekannte Packages (erwartet wird der ganze Name, z. B. Atlas.IDE.Designer): %s';
     En: 'Unknown packages (the full name is expected, e.g. Atlas.IDE.Designer): %s'),
-    (De: '%s: von den Änderungen nicht betroffen'; En: '%s: not affected by the changes'),
-    (De: '%s nicht gefunden'; En: '%s not found'),
-    (De: 'Zeitlimit von %d s überschritten'; En: 'time limit of %d s exceeded'),
-    (De: 'abgebrochen'; En: 'cancelled'),
-    (De: 'nicht ausgeführt (%s)'; En: 'not run (%s)'),
-    (De: 'Exit-Code %d'; En: 'exit code %d'));
+    (De: '%s: von den Änderungen nicht betroffen'; En: '%s: not affected by the changes'));
 
   /// <summary>Zeitlimit eines Prüflaufs je Package (ein großes Package braucht ohne Cache einige Minuten).</summary>
   cCheckTimeoutMs = 30 * 60 * 1000;
-  /// <summary>Zeitlimit je Aufruf von git; ein neuer Worktree eines großen Repositorys dauert Minuten.</summary>
-  cGitTimeoutMs = 10 * 60 * 1000;
 
 { TCheckCiResult }
 
@@ -429,7 +413,7 @@ begin
     Exit(True);
   end;
   Result := ReadWorkingFile(ARoot, AChange.Path, mNew, AError);
-  if AChange.Added or not Result or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path], mOld) then
+  if AChange.Added or not Result or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path]).Ok(mOld) then
   begin
     mOld := '';
   end;
@@ -513,7 +497,7 @@ begin
   begin
     if Result and TFile.Exists(WorkingFile(ARoot, mGenerated.Path)) and
       TTextGeneratedFiles.Find(AMixed, mGenerated.Path, mEntry) and
-      AHost.Git(ARoot, ['show', AResult.Base.Commit + ':' + mGenerated.Path], mOld) then
+      AHost.Git(ARoot, ['show', AResult.Base.Commit + ':' + mGenerated.Path]).Ok(mOld) then
     begin
       Result := ReadWorkingFile(ARoot, mGenerated.Path, mNew, AResult.Error);
       if Result and TTextGeneratedFiles.OnlyNumbersChanged(mEntry, mOld, mNew) then
@@ -555,7 +539,7 @@ end;
 function Prepare(const ARequest: TCheckCiRequest; const AHost: TCheckCiHost; var AResult: TCheckCiResult;
   out ARoot: string; out AChanges: TArray<TCheckCiChange>): Boolean;
 begin
-  Result := AHost.Git(ARequest.Folder, ['rev-parse', '--show-toplevel'], ARoot);
+  Result := AHost.Git(ARequest.Folder, ['rev-parse', '--show-toplevel']).Ok(ARoot);
   ARoot := Trim(ARoot);
   if not Result then
   begin
@@ -855,56 +839,10 @@ begin
   end;
 end;
 
-/// <summary>Warum ARun nicht gelang, aus Ausgang und Exit-Code, dahinter der Text von stderr. Der allein genügt nicht:
-/// Er fehlt, wenn der Prozess vorher endet (Speichermangel), oder ist nur die letzte Fortschrittsmeldung.</summary>
-class function TCheckCi.FailureOf(const ARun: TAtlasVcsRunResult; const AExecutable: string;
-  ATimeoutMs: Cardinal): string;
+class function TCheckCi.ProcessHost(const AGit: TGitCall; const ARunner: IAtlasVcsRunner; const AServer,
+  AIndexCache: string): TCheckCiHost;
 begin
-  case ARun.Outcome of
-    TAtlasVcsOutcome.Ok:
-      Result := cTexts[TCheckCiText.ExitCode].Fmt([ARun.ExitCode]);
-    TAtlasVcsOutcome.ToolMissing:
-      Result := cTexts[TCheckCiText.ToolMissing].Fmt([AExecutable]);
-    TAtlasVcsOutcome.TimedOut:
-      Result := cTexts[TCheckCiText.TimedOut].Fmt([ATimeoutMs div 1000]);
-    TAtlasVcsOutcome.Cancelled:
-      Result := cTexts[TCheckCiText.Cancelled].Text;
-  else
-    Result := cTexts[TCheckCiText.NotRun].Fmt([AtlasVcsOutcomeName(ARun.Outcome)]);
-  end;
-  if Trim(ARun.ErrorText) <> '' then
-  begin
-    Result := Result + ': ' + Trim(ARun.ErrorText);
-  end;
-end;
-
-class function TCheckCi.RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
-  const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean;
-var
-  mRun: TAtlasVcsRunResult;
-begin
-  mRun := ARunner.Run(AExecutable, AArgs, AFolder, ATimeoutMs);
-  // Nicht TEncoding.UTF8: Das wirft in Delphi bei einer ANSI-Quelle (git show, git diff); ein BOM fällt weg.
-  AOutput := TTextEncodingProbe.DecodeMixedLines(mRun.Output);
-  Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode = 0);
-  if not Result then
-  begin
-    AOutput := FailureOf(mRun, AExecutable, ATimeoutMs);
-  end;
-end;
-
-class function TCheckCi.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
-  TCheckCiHost;
-begin
-  Result.Git :=
-    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
-    var
-      mArgs: TArray<string>;
-    begin
-      // Sonst kodiert git Umlaute in Pfaden oktal, und der Plan erkennt weder Doku noch Quelldatei.
-      mArgs := ['-c', 'core.quotepath=off', '-c', 'color.ui=false'];
-      Result := RunText(ARunner, AGit, ARoot, mArgs + AArgs, cGitTimeoutMs, AOutput);
-    end;
+  Result.Git := AGit;
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
     var
@@ -915,7 +853,7 @@ begin
       begin
         mArgs := mArgs + ['--index-cache', AIndexCache];
       end;
-      Result := RunText(ARunner, AServer, ExtractFilePath(AProject), mArgs, cCheckTimeoutMs, AJson);
+      Result := TGitCalls.RunTool(ARunner, AServer, ExtractFilePath(AProject), mArgs, cCheckTimeoutMs).Ok(AJson);
       AError := '';
       if not Result then
       begin

@@ -49,6 +49,10 @@ type
     procedure GitKnowsWhenTheBaseIsHead;
     [Test]
     procedure GitWithUncommittedAndLines;
+    /// <summary>Ist der Unterschied für einen Aufruf zu groß, kommt er je Datei: umbenannte mit beiden Namen, gelöschte
+    /// nicht, und eine Datei, die allein zu groß ist, gilt als vollständig geändert.</summary>
+    [Test]
+    procedure GitReadsHugeDiffsFileByFile;
     [Test]
     procedure GitWithoutRepositoryRaises;
     [Test]
@@ -76,6 +80,10 @@ type
     procedure SvnComparesWithRevision;
     [Test]
     procedure SvnUsesDetectedPath;
+    /// <summary>svn, das nicht startet oder länger läuft als das Zeitlimit, kommt mit dem Grund als EVcsChanges;
+    /// beendet der Server den Lauf, bleibt es beim Abbruch.</summary>
+    [Test]
+    procedure SvnWithoutResultNamesTheReason;
     [Test]
     procedure FindProgramKeepsUnknownName;
     /// <summary>#2405: Basis „letzte N Tage“.</summary>
@@ -100,6 +108,10 @@ type
     procedure BaseTextIsUtf8WithoutBom;
     [Test]
     procedure MissingBaseTextIsNoError;
+    /// <summary>Die Vorversion bleibt lesbar, wenn die Anfrage, die die Änderungen geladen hat, beendet ist; nur neue
+    /// Aufrufe von Load enden mit dem Abbruch.</summary>
+    [Test]
+    procedure BaseTextOutlivesTheRequest;
     /// <summary>Über eine Verknüpfung geöffnet: git nennt den Ort dahinter, der Editor kennt die Dateien unter dem
     /// angegebenen Pfad (#2585).</summary>
     [Test]
@@ -115,92 +127,109 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  System.StrUtils,
   System.SyncObjs,
   System.Generics.Collections,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
   Atlas.Core.VersionControl.TestSupport,
+  Core.GitCall,
   Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 type
-  /// <summary>Art der Ausnahme, mit der der nachgestellte Prozess scheitert.</summary>
-  ECompilerErrorClass = class of ECompilerError;
-
-  /// <summary>Prozess mit festen Antworten je Argumentliste (ohne Programm, durch Leerzeichen getrennt);
-  /// unbekannte Aufrufe enden mit 0 ohne Ausgabe.</summary>
-  TFakeProcess = class(TInterfacedObject, ICompilerProcess)
+  /// <summary>git (IAtlasVcsRunner) und svn (ICompilerProcess) mit festen Antworten je Argumentliste (ohne Programm
+  /// und ohne die festen Optionen von git, durch Leerzeichen getrennt); unbekannte Aufrufe enden mit 0 ohne
+  /// Ausgabe.</summary>
+  TFakeProcess = class(TInterfacedObject, ICompilerProcess, IAtlasVcsRunner)
   private
     FOutputs: TDictionary<string, TArray<string>>;
     FExitCodes: TDictionary<string, Integer>;
     FCalls: TList<string>;
     FWorkingDirs: TList<string>;
     FExecutables: TList<string>;
-    /// <summary>Ausnahme statt eines Laufs; nil = Lauf.</summary>
-    FStartError: ECompilerErrorClass;
-    /// <summary>Meldung zu FStartError.</summary>
-    FStartMessage: string;
+    /// <summary>Ende jedes Laufs von git; Ok = nach den Antworten.</summary>
+    FOutcome: TAtlasVcsOutcome;
+    /// <summary>Argumente, bei denen git zu viel ausgibt.</summary>
+    FTooLarge: TArray<string>;
+    /// <summary>Merkt sich den Aufruf.</summary>
+    procedure Note(const AExecutable, AArguments, AWorkingDir: string);
+    /// <summary>Exit-Code und Ausgabezeilen zu AArguments.</summary>
+    function AnswerTo(const AArguments: string; out AOutput: TArray<string>): Integer;
   public
     constructor Create;
     destructor Destroy; override;
     procedure Answer(const AArguments: string; const AOutput: TArray<string>);
     procedure Fail(const AArguments: string; AExitCode: Integer);
-    /// <summary>Jeder Lauf scheitert mit AError und AMessage, bevor das Programm startet.</summary>
-    procedure FailToStart(AError: ECompilerErrorClass; const AMessage: string);
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <summary>Jeder Lauf von git endet mit AOutcome.</summary>
+    procedure EndWith(AOutcome: TAtlasVcsOutcome);
+    /// <summary>git gibt bei den Argumenten AArguments mehr aus, als der Prozessläufer annimmt.</summary>
+    procedure TooLargeAt(const AArguments: string);
+    /// <summary>svn.</summary>
+    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer; overload;
+    /// <summary>git; prüft, dass die festen Optionen davorstehen.</summary>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult; overload;
     procedure Cancel;
-    /// <summary>"git -c core.quotepath=on rev-parse --show-toplevel" usw.; Programm ohne Pfad und .exe.</summary>
+    /// <summary>"git rev-parse --show-toplevel" usw.; Programm ohne Pfad und .exe, git ohne feste Optionen.</summary>
     property Calls: TList<string> read FCalls;
     property WorkingDirs: TList<string> read FWorkingDirs;
     /// <summary>Programm genau wie übergeben, mit Pfad.</summary>
     property Executables: TList<string> read FExecutables;
   end;
 
-  /// <summary>Prozess, der erst mit Cancel endet.</summary>
-  THangingProcess = class(TInterfacedObject, ICompilerProcess)
+  /// <summary>Art der Ausnahme, mit der ein Lauf scheitert.</summary>
+  ECompilerErrorClass = class of ECompilerError;
+
+  /// <summary>svn, das kein Ergebnis liefert: Der Lauf scheitert sofort oder endet erst mit Cancel.</summary>
+  TStuckProcess = class(TInterfacedObject, ICompilerProcess)
   private
+    /// <summary>Ausnahme jedes Laufs; nil = der Lauf wartet auf Cancel.</summary>
+    FError: ECompilerErrorClass;
     /// <summary>Gesetzt durch Cancel.</summary>
     FCancelled: TEvent;
   public
-    /// <summary>Prozess, der noch nicht läuft.</summary>
-    constructor Create;
+    /// <summary>Scheitert mit AError; nil = wartet auf Cancel.</summary>
+    constructor Create(AError: ECompilerErrorClass);
     /// <summary>Gibt das Ereignis frei.</summary>
     destructor Destroy; override;
-    /// <summary>Wartet auf Cancel (höchstens 30 s) und löst ECompilerCancelled aus.</summary>
+    /// <summary>Löst die Ausnahme aus, ohne sie nach Cancel (höchstens 30 s) ECompilerCancelled.</summary>
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
     /// <summary>Beendet Run.</summary>
     procedure Cancel;
   end;
 
-const
-  cGitPrefix = '-c core.quotepath=on ';
+{ TStuckProcess }
 
-{ THangingProcess }
-
-constructor THangingProcess.Create;
+constructor TStuckProcess.Create(AError: ECompilerErrorClass);
 begin
   inherited Create;
+  FError := AError;
   FCancelled := TEvent.Create(nil, True, False, '');
 end;
 
-destructor THangingProcess.Destroy;
+destructor TStuckProcess.Destroy;
 begin
   FCancelled.Free;
   inherited Destroy;
 end;
 
-function THangingProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TStuckProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
 const
   cPatienceMs = 30000;
 begin
   Result := 0;
+  if FError <> nil then
+  begin
+    raise FError.Create('svn startet nicht');
+  end;
   if FCancelled.WaitFor(cPatienceMs) = wrSignaled then
   begin
     raise ECompilerCancelled.Create('abgebrochen');
   end;
 end;
 
-procedure THangingProcess.Cancel;
+procedure TStuckProcess.Cancel;
 begin
   FCancelled.SetEvent;
 end;
@@ -215,6 +244,7 @@ begin
   FCalls := TList<string>.Create;
   FWorkingDirs := TList<string>.Create;
   FExecutables := TList<string>.Create;
+  FOutcome := TAtlasVcsOutcome.Ok;
 end;
 
 destructor TFakeProcess.Destroy;
@@ -237,39 +267,82 @@ begin
   FExitCodes.AddOrSetValue(AArguments, AExitCode);
 end;
 
-procedure TFakeProcess.FailToStart(AError: ECompilerErrorClass; const AMessage: string);
+procedure TFakeProcess.EndWith(AOutcome: TAtlasVcsOutcome);
 begin
-  FStartError := AError;
-  FStartMessage := AMessage;
+  FOutcome := AOutcome;
+end;
+
+procedure TFakeProcess.TooLargeAt(const AArguments: string);
+begin
+  FTooLarge := FTooLarge + [AArguments];
+end;
+
+procedure TFakeProcess.Note(const AExecutable, AArguments, AWorkingDir: string);
+begin
+  FCalls.Add(ChangeFileExt(ExtractFileName(AExecutable), '') + ' ' + AArguments);
+  FWorkingDirs.Add(AWorkingDir);
+  FExecutables.Add(AExecutable);
+end;
+
+function TFakeProcess.AnswerTo(const AArguments: string; out AOutput: TArray<string>): Integer;
+begin
+  Result := 0;
+  if FExitCodes.ContainsKey(AArguments) then
+  begin
+    Result := FExitCodes[AArguments];
+  end;
+  AOutput := nil;
+  if FOutputs.ContainsKey(AArguments) then
+  begin
+    AOutput := FOutputs[AArguments];
+  end;
 end;
 
 function TFakeProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
 var
-  mArguments: string;
+  mArguments, mLine: string;
   mOutput: TArray<string>;
-  mLine: string;
 begin
   mArguments := string.Join(' ', ARequest.Arguments);
-  FCalls.Add(ChangeFileExt(ExtractFileName(ARequest.Executable), '') + ' ' + mArguments);
-  FWorkingDirs.Add(ARequest.WorkingDir);
-  FExecutables.Add(ARequest.Executable);
-  if FStartError <> nil then
-  begin
-    raise FStartError.Create(FStartMessage);
-  end;
-  Result := 0;
-  if FExitCodes.ContainsKey(mArguments) then
-  begin
-    Result := FExitCodes[mArguments];
-  end;
-  mOutput := nil;
-  if FOutputs.ContainsKey(mArguments) then
-  begin
-    mOutput := FOutputs[mArguments];
-  end;
+  Note(ARequest.Executable, mArguments, ARequest.WorkingDir);
+  Result := AnswerTo(mArguments, mOutput);
   for mLine in mOutput do
   begin
     AOnLine(mLine);
+  end;
+end;
+
+function TFakeProcess.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mArguments, mFixed: string;
+  mOutput: TArray<string>;
+  mExitCode: Integer;
+begin
+  mFixed := string.Join(' ', TGitCalls.FixedOptions) + ' ';
+  mArguments := string.Join(' ', AArguments);
+  Assert.IsTrue(mArguments.StartsWith(mFixed), mArguments);
+  mArguments := mArguments.Substring(Length(mFixed));
+  Note(AExecutable, mArguments, AWorkingDir);
+  if FOutcome <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit(TAtlasVcsRunResult.Make(FOutcome, -1, nil));
+  end;
+  if IndexStr(mArguments, FTooLarge) >= 0 then
+  begin
+    Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, -1, nil);
+    Result.OutputTooLarge := True;
+    Exit;
+  end;
+  mExitCode := AnswerTo(mArguments, mOutput);
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, mExitCode, nil);
+  if mExitCode <> 0 then
+  begin
+    Result.ErrorText := string.Join(#10, mOutput);
+  end
+  else if mOutput <> nil then
+  begin
+    Result.Output := TEncoding.UTF8.GetBytes(string.Join(#10, mOutput) + #10);
   end;
 end;
 
@@ -277,17 +350,22 @@ procedure TFakeProcess.Cancel;
 begin
 end;
 
+const
+  /// <summary>„git diff“, dessen Ausgabe TDiffReader liest, bis zum Bereich.</summary>
+  cPatch = 'diff --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ -U0 -M ';
+
 /// <summary>Als Funktionsergebnis: nie ein frisches Objekt an einen const-Interface-Parameter.</summary>
 function NoProcess: ICompilerProcess;
 begin
   Result := TFakeProcess.Create;
 end;
 
-/// <summary>Zugriff wie im Server, aber mit AProcess für die Kommandozeile.</summary>
+/// <summary>Zugriff wie im Server, aber mit AProcess für git und svn.</summary>
 function AccessOf(const AProcess: ICompilerProcess): TCoreVcsAccess;
 begin
   Result := TShellPlatformAdapters.VcsAccess;
   Result.Process := AProcess;
+  Result.Runner := AProcess as IAtlasVcsRunner;
 end;
 
 /// <summary>Git mit AProcess in AWorkingDir für die Arbeitskopie ARoot, git aus PATH.</summary>
@@ -467,8 +545,8 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [StringReplace(FFolder, '\', '/', [rfReplaceAll]) + '/']);
-  mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color main HEAD',
+  mProcess.Answer('rev-parse --show-toplevel', [StringReplace(FFolder, '\', '/', [rfReplaceAll]) + '/']);
+  mProcess.Answer('diff --name-status -M main HEAD',
     ['M'#9'Src/A.pas', 'D'#9'Src/Alt.pas', 'R087'#9'Src/B.pas'#9'Src/C.pas', 'A'#9'Neu.pas', 'T'#9'Typ.pas']);
   mChanges := GitChanges(mKeep, TPath.Combine(FFolder, 'Sub'), FFolder);
   try
@@ -489,8 +567,8 @@ begin
     Assert.AreEqual(InFolder(FFolder, 'Src/B.pas'), mChanges.Items[2].OldPath);
     Assert.AreEqual(0, Integer(Length(mChanges.Lines)));
     Assert.AreEqual(2, Integer(mProcess.Calls.Count));
-    Assert.AreEqual('git ' + cGitPrefix + 'rev-parse --show-toplevel', mProcess.Calls[0]);
-    Assert.AreEqual('git ' + cGitPrefix + 'diff --name-status -M --no-color main HEAD', mProcess.Calls[1]);
+    Assert.AreEqual('git rev-parse --show-toplevel', mProcess.Calls[0]);
+    Assert.AreEqual('git diff --name-status -M main HEAD', mProcess.Calls[1]);
     // git läuft im übergebenen Ordner, nicht in der Wurzel.
     Assert.AreEqual(TPath.Combine(FFolder, 'Sub'), mProcess.WorkingDirs[1]);
   finally
@@ -506,15 +584,15 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['  abc123  ']);
-  mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color abc123 HEAD', ['M'#9'A.pas']);
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('merge-base main HEAD', ['  abc123  ']);
+  mProcess.Answer('diff --name-status -M abc123 HEAD', ['M'#9'A.pas']);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, True, False, False);
     Assert.AreEqual(3, Integer(mProcess.Calls.Count));
-    Assert.AreEqual('git ' + cGitPrefix + 'merge-base main HEAD', mProcess.Calls[1]);
-    Assert.AreEqual('git ' + cGitPrefix + 'diff --name-status -M --no-color abc123 HEAD', mProcess.Calls[2]);
+    Assert.AreEqual('git merge-base main HEAD', mProcess.Calls[1]);
+    Assert.AreEqual('git diff --name-status -M abc123 HEAD', mProcess.Calls[2]);
     Assert.AreEqual(1, Integer(Length(mChanges.Files)));
     Assert.AreEqual(InFolder(FFolder, 'A.pas'), mChanges.Files[0]);
   finally
@@ -530,10 +608,10 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mProcess.Answer(cGitPrefix + 'merge-base main HEAD', ['abc123']);
-  mProcess.Answer(cGitPrefix + 'merge-base develop HEAD', ['def456']);
-  mProcess.Answer(cGitPrefix + 'rev-parse HEAD', ['abc123 ']);
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('merge-base main HEAD', ['abc123']);
+  mProcess.Answer('merge-base develop HEAD', ['def456']);
+  mProcess.Answer('rev-parse HEAD', ['abc123 ']);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('main', True, False, False, False);
@@ -554,19 +632,19 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color HEAD', ['M'#9'Src/A.pas', 'D'#9'Weg.pas']);
-  mProcess.Answer(cGitPrefix + 'diff -U0 -M --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD',
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('diff --name-status -M HEAD', ['M'#9'Src/A.pas', 'D'#9'Weg.pas']);
+  mProcess.Answer(cPatch + 'HEAD',
     ['diff --git a/Src/A.pas b/Src/A.pas', '--- a/Src/A.pas', '+++ b/Src/A.pas', '@@ -3,0 +4,2 @@', '+x', '+y',
     '@@ -10 +12 @@', '-alt', '+neu', '@@ -20,2 +21,0 @@', '-weg', '-weg',
     'diff --git a/Weg.pas b/Weg.pas', '--- a/Weg.pas', '+++ /dev/null', '@@ -1 +0,0 @@', '-weg']);
-  mProcess.Answer(cGitPrefix + 'ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas', '', '  ']);
+  mProcess.Answer('ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas', '', '  ']);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('HEAD', False, False, True, True);
     Assert.AreEqual(4, Integer(mProcess.Calls.Count));
     // Ohne HEAD am Ende: Index und Arbeitsverzeichnis gehören dazu.
-    Assert.AreEqual('git ' + cGitPrefix + 'diff --name-status -M --no-color HEAD', mProcess.Calls[1]);
+    Assert.AreEqual('git diff --name-status -M HEAD', mProcess.Calls[1]);
     Assert.AreEqual(2, Integer(Length(mChanges.Files)));
     Assert.AreEqual(InFolder(FFolder, 'Src/A.pas'), mChanges.Files[0]);
     Assert.AreEqual(InFolder(FFolder, 'Neu/X.pas'), mChanges.Files[1]);
@@ -591,6 +669,37 @@ begin
   mLines := Default(TChangedLines);
 end;
 
+procedure TCoreVcsChangesTests.GitReadsHugeDiffsFileByFile;
+const
+  cTop = ':(top,literal)';
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('diff --name-status -M HEAD', ['M'#9'Daten.json', 'D'#9'Weg.pas',
+    'R090'#9'Src/Alt.pas'#9'Src/Neu.pas']);
+  mProcess.TooLargeAt(cPatch + 'HEAD');
+  mProcess.TooLargeAt(cPatch + 'HEAD -- ' + cTop + 'Daten.json');
+  mProcess.Answer(cPatch + 'HEAD -- ' + cTop + 'Src/Neu.pas ' + cTop + 'Src/Alt.pas',
+    ['--- a/Src/Alt.pas', '+++ b/Src/Neu.pas', '@@ -3,0 +4,2 @@', '+x', '+y']);
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
+  try
+    mChanges.Load('HEAD', False, False, True, True);
+    Assert.AreEqual(2, Integer(Length(mChanges.Lines)));
+    Assert.AreEqual('Daten.json', mChanges.Lines[0].Path);
+    Assert.AreEqual(MaxInt, mChanges.Lines[0].Spans[0].Last);
+    Assert.AreEqual('Src/Neu.pas', mChanges.Lines[1].Path);
+    Assert.AreEqual(3, mChanges.Lines[1].Spans[0].First);
+    Assert.AreEqual(4, mChanges.Lines[1].Spans[0].Last);
+  finally
+    mChanges.Free;
+  end;
+end;
+
 procedure TCoreVcsChangesTests.GitWithoutRepositoryRaises;
 var
   mChanges: TGitChanges;
@@ -612,8 +721,8 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', ['fatal: not a git repository']);
-  mProcess.Fail(cGitPrefix + 'rev-parse --show-toplevel', 128);
+  mProcess.Answer('rev-parse --show-toplevel', ['fatal: not a git repository']);
+  mProcess.Fail('rev-parse --show-toplevel', 128);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mMessage := LoadError(mChanges, 'main', False);
@@ -633,10 +742,10 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.FailToStart(ECompilerError, 'git lässt sich nicht starten');
+  mProcess.EndWith(TAtlasVcsOutcome.ToolMissing);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
-    Assert.AreEqual('git lässt sich nicht starten', LoadError(mChanges, 'main', False));
+    Assert.EndsWith('git nicht gefunden', LoadError(mChanges, 'main', False).Replace('.exe', ''));
   finally
     mChanges.Free;
   end;
@@ -644,16 +753,17 @@ end;
 
 procedure TCoreVcsChangesTests.GitBeyondTheTimeLimitIsStopped;
 var
+  mProcess: TFakeProcess;
   mKeep: ICompilerProcess;
-  mWorkingCopy: TAtlasVcsWorkingCopy;
   mChanges: TGitChanges;
 begin
-  mKeep := THangingProcess.Create;
-  mWorkingCopy.Kind := TAtlasVcsKind.Git;
-  mWorkingCopy.Root := FFolder;
-  mChanges := TGitChanges.Create(AccessOf(mKeep), FFolder, mWorkingCopy, '', 200);
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.EndWith(TAtlasVcsOutcome.TimedOut);
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
-    Assert.Contains(LoadError(mChanges, 'main', False), 'vcs.timeoutSeconds');
+    Assert.AreEqual('git rev-parse --show-toplevel lief länger als 60 Sekunden und wurde beendet (vcs.timeoutSeconds)',
+      LoadError(mChanges, 'main', False));
   finally
     mChanges.Free;
   end;
@@ -667,7 +777,7 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.FailToStart(ECompilerCancelled, 'abgebrochen');
+  mProcess.EndWith(TAtlasVcsOutcome.Cancelled);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.WillRaise(
@@ -691,7 +801,7 @@ begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
   mAccess := AccessOf(mKeep);
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
   mAccess.Cancelled :=
     function: Boolean
     begin
@@ -715,7 +825,7 @@ end;
 
 procedure TCoreVcsChangesTests.GitFindsTheFirstExistingBranch;
 const
-  cAsk = cGitPrefix + 'for-each-ref --format=%(refname) refs/remotes/origin/main refs/heads/main ' +
+  cAsk = 'for-each-ref --format=%(refname) refs/remotes/origin/main refs/heads/main ' +
     'refs/remotes/origin/master refs/heads/master';
 var
   mProcess: TFakeProcess;
@@ -749,7 +859,7 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual('Keine Merge-Base mit fremd', LoadError(mChanges, 'fremd', True));
@@ -827,6 +937,36 @@ begin
   mWorkingCopy := Default(TAtlasVcsWorkingCopy);
 end;
 
+/// <summary>Meldung von Load, wenn svn mit AError scheitert (nil = hängt) und das Zeitlimit ATimeoutMs gilt.</summary>
+function SvnLoadError(const AFolder: string; AError: ECompilerErrorClass; ATimeoutMs: Cardinal): string;
+var
+  mAccess: TCoreVcsAccess;
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+  mChanges: TSvnChanges;
+begin
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess.Process := TStuckProcess.Create(AError);
+  mWorkingCopy.Kind := TAtlasVcsKind.Svn;
+  mWorkingCopy.Root := AFolder;
+  mChanges := TSvnChanges.Create(mAccess, AFolder, mWorkingCopy, 'svn', ATimeoutMs);
+  try
+    Result := LoadError(mChanges, '7', False);
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.SvnWithoutResultNamesTheReason;
+begin
+  Assert.AreEqual('svn startet nicht', SvnLoadError(FFolder, ECompilerError, 60000));
+  Assert.Contains(SvnLoadError(FFolder, nil, 200), 'vcs.timeoutSeconds');
+  Assert.WillRaise(
+    procedure
+    begin
+      SvnLoadError(FFolder, ECompilerCancelled, 60000);
+    end, ECompilerCancelled);
+end;
+
 procedure TCoreVcsChangesTests.FindProgramKeepsUnknownName;
 begin
   Assert.AreEqual('atlas-gibt-es-nicht-4711', TVcsChanges.FindProgram('atlas-gibt-es-nicht-4711'));
@@ -840,7 +980,7 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-list -1 --before=2026-11-08T21:30:00 HEAD', ['  abc123  ']);
+  mProcess.Answer('rev-list -1 --before=2026-11-08T21:30:00 HEAD', ['  abc123  ']);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     // 30 Tage vor dem 8.12.2026, 21:30 Uhr.
@@ -923,10 +1063,10 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
-  mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color HEAD', ['M'#9'Src/A.pas', 'D'#9'Weg.pas',
+  mProcess.Answer('rev-parse --show-toplevel', [FFolder]);
+  mProcess.Answer('diff --name-status -M HEAD', ['M'#9'Src/A.pas', 'D'#9'Weg.pas',
     'R090'#9'Src/Alt.pas'#9'Src/Neu.pas']);
-  mProcess.Answer(cGitPrefix + 'ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas']);
+  mProcess.Answer('ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas']);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     mChanges.Load('HEAD', False, False, True, False);
@@ -1020,30 +1160,26 @@ begin
     TPath.Combine(FFolder, 'atlas-git-4711.exe'))));
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.FailToStart(ECompilerError, 'git lässt sich nicht starten');
+  mProcess.EndWith(TAtlasVcsOutcome.ToolMissing);
   Assert.AreEqual(Ord(TVcsFailure.ToolMissing), Ord(LoadReason(mKeep, FFolder)));
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Fail(cGitPrefix + 'rev-parse --show-toplevel', 128);
+  mProcess.Fail('rev-parse --show-toplevel', 128);
   Assert.AreEqual(Ord(TVcsFailure.Failed), Ord(LoadReason(mKeep, FFolder)));
 end;
 
 /// <summary>Basistext der Datei AName (mit "/") in ARoot, wenn git show ihn ABytes liefert; '-' ohne.</summary>
 function BaseTextOf(const ARoot, AName: string; const ABytes: TBytes): string;
 var
-  mProcess: TFakeProcess;
-  mKeep: ICompilerProcess;
   mRunner: TVcsPartRunner;
   mAccess: TCoreVcsAccess;
   mGit: TGitChanges;
   mWorkingCopy: TAtlasVcsWorkingCopy;
 begin
-  mProcess := TFakeProcess.Create;
-  mKeep := mProcess;
-  mAccess := AccessOf(mKeep);
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [ARoot]);
+  mAccess := AccessOf(NoProcess);
   mRunner := TVcsPartRunner.Create;
   mAccess.Runner := mRunner;
+  mRunner.Answer('rev-parse --show-toplevel', ARoot);
   mRunner.Answer('HEAD:Src/A.pas', ABytes);
   mRunner.Fail('HEAD:');
   mWorkingCopy.Kind := TAtlasVcsKind.Git;
@@ -1074,6 +1210,46 @@ begin
   Assert.AreEqual('-', BaseTextOf(FFolder, 'Neu.pas', nil));
 end;
 
+procedure TCoreVcsChangesTests.BaseTextOutlivesTheRequest;
+var
+  mRunner: TVcsPartRunner;
+  mAccess: TCoreVcsAccess;
+  mCopy: TAtlasVcsWorkingCopy;
+  mGit: TGitChanges;
+  mEnded: Boolean;
+  mText: string;
+begin
+  mAccess := AccessOf(NoProcess);
+  mRunner := TVcsPartRunner.Create;
+  mAccess.Runner := mRunner;
+  mRunner.Answer('rev-parse --show-toplevel', FFolder);
+  mRunner.Answer('HEAD:Src/A.pas', 'unit A;');
+  mEnded := False;
+  mAccess.Cancelled :=
+    function: Boolean
+    begin
+      Result := mEnded;
+    end;
+  mCopy.Kind := TAtlasVcsKind.Git;
+  mCopy.Root := FFolder;
+  mGit := TGitChanges.Create(mAccess, FFolder, mCopy, 'git', 60000);
+  try
+    mGit.Load('HEAD', False, False, True, False);
+    mEnded := True;
+    Assert.IsTrue(mGit.BaseText(InFolder(FFolder, 'Src/A.pas'), mText), 'nach dem Ende der Anfrage');
+    Assert.AreEqual('unit A;', mText);
+    Assert.WillRaise(
+      procedure
+      begin
+        mGit.Load('HEAD', False, False, True, False);
+      end, ECompilerCancelled);
+  finally
+    mGit.Free;
+  end;
+  mAccess := Default(TCoreVcsAccess);
+  mCopy := Default(TAtlasVcsWorkingCopy);
+end;
+
 /// <summary>Wurzel und erste Datei nach Load in ARoot, wenn git dort AAnswers zu Wurzel und Weg dorthin nennt und im
 /// Startordner den Ort ATopLevel.</summary>
 function LoadedRoot(const ARoot, ATopLevel: string; const AAnswers: TArray<string>): string;
@@ -1084,9 +1260,9 @@ var
 begin
   mProcess := TFakeProcess.Create;
   mKeep := mProcess;
-  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [ATopLevel]);
-  mProcess.Answer(cGitPrefix + '-C ' + ARoot + ' rev-parse --show-toplevel --show-cdup', AAnswers);
-  mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color HEAD', ['M'#9'Src/A.pas']);
+  mProcess.Answer('rev-parse --show-toplevel', [ATopLevel]);
+  mProcess.Answer('-C ' + ARoot + ' rev-parse --show-toplevel --show-cdup', AAnswers);
+  mProcess.Answer('diff --name-status -M HEAD', ['M'#9'Src/A.pas']);
   mChanges := GitChanges(mKeep, TPath.Combine(ARoot, 'Sub'), ARoot);
   try
     mChanges.Load('HEAD', False, False, True, False);

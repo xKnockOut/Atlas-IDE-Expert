@@ -1,8 +1,8 @@
 ﻿/// <summary>Version der Bibliotheken der Stückliste über git (ISbomRepository).</summary>
 /// <remarks>
 /// Host-Adapter für die Version der Bibliotheken der Stückliste (#3614): ISbomRepository über git. Das
-/// Platform-Feature Sbom kennt nur den Contract; hier laufen die Aufrufe von git (über den Prozessläufer der
-/// Versionsverwaltung, mit eigenem Zeitlimit). Erzeugt nur in Shell.* und in Tests.
+/// Platform-Feature Sbom kennt nur den Contract; hier laufen die Aufrufe von git (über den gemeinsamen Zugang
+/// TGitCalls, mit eigenem Zeitlimit). Erzeugt nur in Shell.* und in Tests.
 ///
 /// Eine Bibliothek zählt nur, wenn ihr Ordner selbst die Wurzel einer Arbeitskopie ist: Liegt sie als Ordner
 /// in einem anderen Repository (mitgelieferter Quelltext im eigenen Projekt), wäre dessen Stand falsch. Nicht
@@ -24,7 +24,7 @@ type
     FTimeoutMs: Cardinal;
     /// <summary>Führt git mit AArguments im Ordner AFolder aus; True mit der ersten Zeile der Ausgabe in AText bei
     /// Exit-Code 0.</summary>
-    function Run(const AFolder: string; const AArguments: array of string; out AText: string): Boolean;
+    function Run(const AFolder: string; const AArguments: TArray<string>; out AText: string): Boolean;
   public
     /// <summary>AGit: vollständiger Pfad von git; '' = keine Version aus Git. ATimeoutSeconds je Aufruf.</summary>
     constructor Create(const ARunner: IAtlasVcsRunner; const AGit: string; ATimeoutSeconds: Integer);
@@ -39,7 +39,8 @@ type
 implementation
 
 uses
-  Atlas.VersionControl.Repository.Tools;
+  Atlas.VersionControl.Repository.Tools,
+  Core.GitCall;
 
 const
   cFirstLine = #10;
@@ -103,24 +104,17 @@ begin
   end;
 end;
 
-function TSbomGitRepository.Run(const AFolder: string; const AArguments: array of string;
+function TSbomGitRepository.Run(const AFolder: string; const AArguments: TArray<string>;
   out AText: string): Boolean;
 var
-  mResult: TAtlasVcsRunResult;
-  mArguments: TArray<string>;
-  mArgument: string;
+  mResult: TToolResult;
 begin
   AText := '';
-  mArguments := nil;
-  for mArgument in AArguments do
-  begin
-    mArguments := mArguments + [mArgument];
-  end;
-  mResult := FRunner.Run(FGit, mArguments, AFolder, FTimeoutMs);
-  Result := (mResult.Outcome = TAtlasVcsOutcome.Ok) and (mResult.ExitCode = 0);
+  mResult := TGitCalls.Run(FRunner, FGit, AFolder, AArguments, FTimeoutMs);
+  Result := mResult.Ok;
   if Result then
   begin
-    AText := FirstLineOf(TEncoding.UTF8.GetString(mResult.Output));
+    AText := FirstLineOf(mResult.Text);
   end;
 end;
 

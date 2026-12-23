@@ -14,8 +14,8 @@
 ///   Damals:   git rev-list -1 --before=… HEAD und git show &lt;Commit&gt;:&lt;Pfad&gt;
 ///             bzw. svn cat ^/&lt;Pfad&gt;@{Datum}
 ///
-/// Alle Aufrufe ohne Rückfrage (Prozessläufer), mit Zeitlimit; der Server ist
-/// kein Fenster und darf auch im Hauptthread warten.</remarks>
+/// Alle Aufrufe über den gemeinsamen Zugang (TGitCalls), ohne Rückfrage und mit
+/// Zeitlimit; der Server ist kein Fenster und darf auch im Hauptthread warten.</remarks>
 unit Core.Hotspots;
 
 interface
@@ -25,6 +25,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.VersionControl.Repository.Contract,
+  Core.GitCall,
   Core.VersionControlChanges;
 
 type
@@ -44,19 +45,11 @@ type
     /// <summary>Führt das Programm der Versionsverwaltung mit AArguments aus; True mit der Ausgabe in AText, sonst
     /// AError.</summary>
     function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string): Boolean;
-      overload;
-    /// <summary>Wie oben mit dem Exit-Code (-1, wenn der Prozess nicht regulär endete) und stderr. stderr nennt
-    /// Pfade und gehört weder in AError noch ins Protokoll; nur zum Erkennen fester Fehlerkennungen.</summary>
-    function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
-      out AExitCode: Integer; out AErrorText: string): Boolean; overload;
-    /// <summary>Führt das Programm mit AArguments aus und gibt das Ergebnis des Prozesses, für Aufrufer, denen
-    /// Erfolg oder Fehler nicht reicht (Zeitlimit, Abbruch). ABytes: über IAtlasVcsBytesRunner, wenn FRunner es
-    /// kann.</summary>
-    function RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
-      ABytes: Boolean = False): TAtlasVcsRunResult;
-    /// <summary>Ausgabe von AResult als Text ohne BOM; Zeilen, die kein UTF-8 sind (Unterschied einer ANSI-Datei),
-    /// als Windows-1252.</summary>
-    class function OutputText(const AResult: TAtlasVcsRunResult): string; static;
+    /// <summary>Führt das Programm mit AArguments aus und gibt das Ergebnis, für Aufrufer, denen Erfolg oder Fehler
+    /// nicht reicht (Exit-Code, Fehlerkennung in stderr, Zeitlimit, Abbruch); git mit den festen Optionen von
+    /// TGitCalls. stderr nennt Pfade und gehört weder in AError noch ins Protokoll. ABytes, nur für git: über
+    /// IAtlasVcsBytesRunner, wenn FRunner es kann.</summary>
+    function RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal; ABytes: Boolean = False): TToolResult;
     /// <summary>Wurzel als Ziel für svn: Ohne "@" am Ende wäre ein "@" im Ordnernamen eine Peg-Revision.</summary>
     function SvnRoot: string;
     /// <summary>Pfad der Arbeitskopie im SVN-Repository in APrefix ohne %XX (einmal ermittelt); False mit AError.
@@ -96,7 +89,6 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Text.Encoding,
   Atlas.Text.Uris,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Hotspots.History,
@@ -168,66 +160,38 @@ begin
   end;
 end;
 
+function TCoreHotspotVcs.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal; ABytes: Boolean):
+  TToolResult;
+var
+  mBytes: IAtlasVcsBytesRunner;
+begin
+  if ABytes and Supports(FRunner, IAtlasVcsBytesRunner, mBytes) then
+  begin
+    Result := TToolResult.From(mBytes.RunBytes(FExecutable, TGitCalls.FixedOptions + AArguments, FRoot, ATimeoutMs),
+      FExecutable, ATimeoutMs);
+  end
+  else if FKind = THotspotVcsKind.Git then
+  begin
+    Result := TGitCalls.Run(FRunner, FExecutable, FRoot, AArguments, ATimeoutMs);
+  end
+  else
+  begin
+    Result := TGitCalls.RunTool(FRunner, FExecutable, FRoot, AArguments, ATimeoutMs);
+  end;
+end;
+
 function TCoreHotspotVcs.Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
   out AText, AError: string): Boolean;
 var
-  mExitCode: Integer;
-  mErrorText: string;
-begin
-  Result := Run(AArguments, ATimeoutMs, AText, AError, mExitCode, mErrorText);
-end;
-
-function TCoreHotspotVcs.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
-  ABytes: Boolean): TAtlasVcsRunResult;
-var
-  mArguments: TArray<string>;
-  mBytes: IAtlasVcsBytesRunner;
-begin
-  if FKind = THotspotVcsKind.Git then
-  begin
-    // Pfade mit Umlauten unverändert (UTF-8), keine Sperren im Repository.
-    mArguments := TArray<string>.Create('--no-optional-locks', '-c', 'core.quotepath=off', '-c',
-      'i18n.logOutputEncoding=UTF-8') + AArguments;
-  end
-  else
-  begin
-    mArguments := AArguments;
-  end;
-  if ABytes and Supports(FRunner, IAtlasVcsBytesRunner, mBytes) then
-  begin
-    Result := mBytes.RunBytes(FExecutable, mArguments, FRoot, ATimeoutMs);
-  end
-  else
-  begin
-    Result := FRunner.Run(FExecutable, mArguments, FRoot, ATimeoutMs);
-  end;
-end;
-
-class function TCoreHotspotVcs.OutputText(const AResult: TAtlasVcsRunResult): string;
-begin
-  // Nicht TEncoding.UTF8: Das wirft in Delphi bei ungültigen Folgen (EEncodingError). Ein BOM (git show bzw. svn cat)
-  // gehört nicht zum Quelltext: Der Lexer sähe sonst ein unbekanntes Zeichen vor "unit" und fände keine Routine.
-  Result := TTextEncodingProbe.DecodeMixedLines(AResult.Output);
-end;
-
-function TCoreHotspotVcs.Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
-  out AExitCode: Integer; out AErrorText: string): Boolean;
-var
-  mResult: TAtlasVcsRunResult;
+  mResult: TToolResult;
 begin
   AText := '';
   AError := '';
   mResult := RunTool(AArguments, ATimeoutMs);
-  AExitCode := mResult.ExitCode;
-  AErrorText := mResult.ErrorText;
-  if mResult.Outcome <> TAtlasVcsOutcome.Ok then
-  begin
-    AExitCode := -1;
-  end;
-  Result := (mResult.Outcome = TAtlasVcsOutcome.Ok) and (mResult.ExitCode = 0);
+  Result := mResult.Ok;
   if Result then
   begin
-    AText := OutputText(mResult);
+    AText := mResult.Text;
   end
   else if mResult.Outcome <> TAtlasVcsOutcome.Ok then
   begin
@@ -277,8 +241,8 @@ end;
 
 function TCoreHotspotVcs.GitTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
 var
-  mRevision, mError, mErrorText: string;
-  mExitCode: Integer;
+  mRevision, mError: string;
+  mResult: TToolResult;
 begin
   Result := THotspotTextState.Unknown;
   AText := '';
@@ -288,11 +252,13 @@ begin
   begin
     Exit;
   end;
-  if Run(['show', Trim(mRevision) + ':' + AFileName], FTimeoutMs, AText, mError, mExitCode, mErrorText) then
+  mResult := RunTool(['show', Trim(mRevision) + ':' + AFileName], FTimeoutMs);
+  if mResult.Ok then
   begin
+    AText := mResult.Text;
     Result := THotspotTextState.Found;
   end
-  else if mExitCode = 128 then
+  else if mResult.ExitCode = TGitCalls.cFatal then
   begin
     // fatal: path '…' does not exist in '…'
     Result := THotspotTextState.Missing;
@@ -301,8 +267,8 @@ end;
 
 function TCoreHotspotVcs.SvnTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
 var
-  mError, mPrefix, mErrorText: string;
-  mExitCode: Integer;
+  mError, mPrefix: string;
+  mResult: TToolResult;
 begin
   Result := THotspotTextState.Unknown;
   AText := '';
@@ -316,12 +282,14 @@ begin
   end;
   // Peg-Revision am Datum: der Pfad gilt in jenem Stand, auch wenn die Datei heute anders heißt.
   // svn kodiert die URL selbst, nur ein "%" hielte es für schon kodiert.
-  if Run(['cat', '--non-interactive', '^' + (mPrefix + AFileName).Replace('%', '%25') + '@{' +
-    THotspotHistory.IsoDate(ADate) + '}'], FTimeoutMs, AText, mError, mExitCode, mErrorText) then
+  mResult := RunTool(['cat', '--non-interactive', '^' + (mPrefix + AFileName).Replace('%', '%25') + '@{' +
+    THotspotHistory.IsoDate(ADate) + '}'], FTimeoutMs);
+  if mResult.Ok then
   begin
+    AText := mResult.Text;
     Result := THotspotTextState.Found;
   end
-  else if (Pos('E160013', mErrorText) > 0) or (Pos('E195012', mErrorText) > 0) then
+  else if (Pos('E160013', mResult.ErrorText) > 0) or (Pos('E195012', mResult.ErrorText) > 0) then
   begin
     // Pfad nicht gefunden bzw. nicht mit der Peg-Revision verbunden.
     Result := THotspotTextState.Missing;

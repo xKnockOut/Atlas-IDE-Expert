@@ -286,6 +286,9 @@ begin
   Assert.AreEqual(2, Integer(Length(mChanges)));
   Assert.AreEqual(2, Integer(Length(mChanges[0].Spans)));
   Assert.AreEqual('B.md', mChanges[1].Path);
+  mChanges := TChangedFiles.ParseSvnDiff(['+++ A.md', '@@ -1,2 +1,3 @@', ' a', '+++ x', ' b']);
+  Assert.AreEqual(1, Integer(Length(mChanges)));
+  Assert.IsTrue(mChanges[0].Contains(1));
 end;
 
 procedure TChangedFilesTests.WideningNamesProjectFiles;

@@ -1477,6 +1477,7 @@ Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Base.Tests
 Core.CheckCi.Tests
+Core.GitCall.Tests
 Core.GeneratedFiles.Tests
 Core.GeneratedFiles.Regressions.Tests
 Core.BreakingCommit.Search.Tests
@@ -1805,6 +1806,7 @@ Rules.Builtin.Unresolved.Tests
 Rules.Builtin.Unused.Tests
 Rules.Builtin.UsesOnlyInImplementation.Tests
 Atlas.Common.History.ChangedFiles.Tests
+Atlas.Common.History.DiffReader.Tests
 Atlas.Common.History.ChangedLinesReport.Tests
 Rules.CodeActions.Tests
 Atlas.Common.Rules.Confidence.Tests

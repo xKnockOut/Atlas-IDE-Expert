@@ -79,6 +79,10 @@ begin
     'eingefügt in eine bestehende Datei');
   Assert.IsFalse(TSymbolCommits.IsIntroduction(TArray<string>.Create('@@ -57,10 +58,2 @@', '+a', '+b')));
   Assert.AreEqual('', TSymbolCommits.PatchPath(nil));
+  // Die entfernte Zeile "-- alt" steht als "--- alt" im Unterschied und ist kein Dateikopf.
+  Assert.IsFalse(TSymbolCommits.IsIntroduction(TArray<string>.Create('@@ -57,0 +58 @@', '+a', '@@ -60 +61,0 @@',
+    '--- alt')));
+  Assert.AreEqual('A"B.pas', TSymbolCommits.PatchPath(TArray<string>.Create('+++ "b/A\"B.pas"')));
 end;
 
 procedure TSymbolCommitsTests.ParsesNameStatus;
