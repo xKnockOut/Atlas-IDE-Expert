@@ -2310,6 +2310,7 @@ Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
+Atlas.IDE.VersionControl.FormCompare.Versions.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
 Atlas.IDE.VersionControl.Shelf.Patches.Tests

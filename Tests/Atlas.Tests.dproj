@@ -3893,6 +3893,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Versions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas"/>
@@ -3927,6 +3928,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Versions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.StructureView.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.StructureView.Units.Tests.pas"/>
