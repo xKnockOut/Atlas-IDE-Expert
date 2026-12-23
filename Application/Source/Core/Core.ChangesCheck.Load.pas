@@ -4,7 +4,8 @@
 /// Netzlaufwerk länger als eine Scheibe, und der Befehl läuft in der Reihenfolge der Nachrichten: Ohne eigenen Thread
 /// stünden bis dahin alle Anfragen des Editors. Der Aufrufer wartet mit WaitFor höchstens so lange, wie er will, und
 /// holt das Ergebnis mit Take. Wer das Objekt freigibt, bevor es fertig ist, beendet git und wartet nur noch auf dessen
-/// Ende.</remarks>
+/// Ende. Das Ergebnis liest später selbst noch Texte über denselben Zugriff; sein Abbruch gehört deshalb nicht diesem
+/// Objekt.</remarks>
 unit Core.ChangesCheck.Load;
 
 interface
@@ -14,6 +15,7 @@ uses
   System.Classes,
   System.SyncObjs,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.JsonRpc.PendingRequests,
   Core.VersionControlChanges;
 
 type
@@ -27,8 +29,11 @@ type
     FSettings: TServerSettings;
     FFolder: string;
     FWithLines: Boolean;
-    /// <summary>1, sobald niemand mehr das Ergebnis will.</summary>
-    FStopped: Integer;
+    /// <summary>Abgebrochen, sobald niemand mehr das Ergebnis will. Der Zugriff hält es mit fest und fragt es noch,
+    /// wenn dieses Objekt schon weg ist.</summary>
+    FStop: IJsonRpcCancellationSource;
+    /// <summary>Hat der Aufrufer das Ergebnis geholt?</summary>
+    FTaken: Boolean;
     /// <summary>Gesetzt, sobald der Thread nichts mehr tut; erst danach liest der Aufrufer das Ergebnis.</summary>
     FEnded: TEvent;
     FThread: TThread;
@@ -36,8 +41,6 @@ type
     FFailed: Boolean;
     FReason: TVcsFailure;
     FError: string;
-    /// <summary>Will niemand mehr das Ergebnis?</summary>
-    function IsStopped: Boolean;
     /// <summary>Ermittelt die Änderungen; im Thread.</summary>
     procedure Load;
     /// <summary>Hält das Ergebnis oder den Fehler von Load fest; im Thread.</summary>
@@ -58,13 +61,27 @@ type
 
 implementation
 
+/// <summary>Frage nach dem Abbruch von AStop, die für sich allein gültig bleibt.</summary>
+function QuestionOf(const AStop: IJsonRpcCancellationSource): TFunc<Boolean>;
+var
+  mStop: IJsonRpcCancellationSource;
+begin
+  mStop := AStop;
+  Result :=
+    function: Boolean
+    begin
+      Result := mStop.IsCancellationRequested;
+    end;
+end;
+
 { TChangesCheckLoad }
 
 constructor TChangesCheckLoad.Create(const AVcs: TChangesCheckVcs; const ASettings: TServerSettings;
   const AFolder: string; AWithLines: Boolean);
 begin
   inherited Create;
-  FAccess := AVcs(IsStopped);
+  FStop := TJsonRpcCancellation.Create;
+  FAccess := AVcs(QuestionOf(FStop));
   FSettings := ASettings;
   FFolder := AFolder;
   FWithLines := AWithLines;
@@ -76,22 +93,20 @@ end;
 
 destructor TChangesCheckLoad.Destroy;
 begin
-  TInterlocked.Exchange(FStopped, 1);
   if FThread <> nil then
   begin
-    // svn läuft über den Prozess, git fragt selbst nach dem Abbruch.
-    FAccess.Process.Cancel;
+    if not FTaken then
+    begin
+      FStop.Cancel;
+      // svn läuft über den Prozess, git fragt selbst nach dem Abbruch.
+      FAccess.Process.Cancel;
+    end;
     FThread.WaitFor;
     FThread.Free;
   end;
   FEnded.Free;
   FChanges.Free;
   inherited Destroy;
-end;
-
-function TChangesCheckLoad.IsStopped: Boolean;
-begin
-  Result := TInterlocked.CompareExchange(FStopped, 0, 0) <> 0;
 end;
 
 procedure TChangesCheckLoad.Load;
@@ -134,6 +149,7 @@ begin
   end;
   Result := FChanges;
   FChanges := nil;
+  FTaken := True;
 end;
 
 end.
