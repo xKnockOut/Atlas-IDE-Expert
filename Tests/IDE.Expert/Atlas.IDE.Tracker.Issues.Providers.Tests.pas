@@ -777,7 +777,7 @@ begin
     Fixture('YouTrack', 'issue-details.json'));
   Assert.IsTrue(mProvider.Details(TAtlasTrackerCall.Create(YouTrackTarget, mTransportRef, 5000), 'ATL-123', True,
     mDetails, mError));
-  Assert.AreEqual(2, Integer(Length(mTransport.Calls)), 'eine Abfrage samt Kommentaren, dazu der Anmeldename (#2457)');
+  Assert.AreEqual(1, Integer(Length(mTransport.Calls)), 'eine Abfrage samt Kommentaren');
   Assert.AreEqual(mProvider.IssuePage(YouTrackTarget, 'ATL-123'), mDetails.Page);
   Assert.AreEqual(2, Integer(Length(mDetails.Comments)));
 end;

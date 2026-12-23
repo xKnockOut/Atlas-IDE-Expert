@@ -115,6 +115,9 @@ type
     /// <summary>Unlesbares Bild: Initialen, bis ein anderes eintrifft.</summary>
     [Test]
     procedure UnreadableImageShowsInitials;
+    /// <summary>Zu großes Bild: Initialen, denn das Dekodieren hielte das Fenster auf.</summary>
+    [Test]
+    procedure HugeImageShowsInitials;
     /// <summary>Die Quelle wird bei jedem Zeichnen gefragt, damit sie erneuern kann; das fertige Bild gilt auch, wenn
     /// sie es nicht mehr hat.</summary>
     [Test]
@@ -146,6 +149,9 @@ const
   cSize = 40;
   /// <summary>PNG, 8 × 8 Pixel, ganz rot.</summary>
   cRedPng = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4z8CAFTEMLQkAKP8/wc53yE8AAAAASUVORK5CYII=';
+  /// <summary>PNG, 1025 × 1 Pixel, ganz rot.</summary>
+  cHugePng = 'iVBORw0KGgoAAAANSUhEUgAABAEAAAABCAIAAAAgriBcAAAAG0lEQVR42u3CAQ0AAAzDoPo3/QsZhK5UVdWdD2S2/S1p5SAeAAAA' +
+    'AElFTkSuQmCC';
   /// <summary>Nur die ersten acht Bytes eines PNG.</summary>
   cBrokenPng = 'iVBORw0KGgo=';
 
@@ -372,6 +378,13 @@ begin
   FAvatars.Arrive(cUrl, Bytes(cRedPng));
   Paint(Anna, Area);
   Assert.IsTrue(IsColor(cSize div 2, 4, clRed), 'neues Bild');
+end;
+
+procedure TAtlasAvatarPainterTests.HugeImageShowsInitials;
+begin
+  FAvatars.Images.Add(cUrl, Bytes(cHugePng));
+  Paint(Anna, Area);
+  Assert.IsTrue(IsColor(cSize div 2, 4, DiscColor(Anna)));
 end;
 
 procedure TAtlasAvatarPainterTests.FinishedImageOutlivesSource;

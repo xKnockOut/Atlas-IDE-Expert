@@ -304,6 +304,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueCache.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssuesContext.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssuesTiles.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssuesVotes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Links.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.pas"/>
@@ -536,6 +537,7 @@
         <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.Hosting.Notice.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.IssuePreview.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.IssuesTiles.Tests.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.IssuesVotes.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Editor.Buffer.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Environment.Registry.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Files.OpenWatch.Tests.pas"/>

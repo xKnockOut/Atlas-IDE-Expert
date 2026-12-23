@@ -57,6 +57,9 @@ type
     /// <summary>Würde AChange an ADetails etwas ändern? False auch, wo man nicht abstimmen kann
     /// (TAtlasTrackerVotes.CanVote), und ohne den Kommentar.</summary>
     class function Alters(const ADetails: TAtlasTrackerDetails; const AChange: TAtlasReactionChange): Boolean; static;
+    /// <summary>Steht AChange schon in ADetails? False auch, wo sich das nicht sagen lässt: ohne den Kommentar und wo
+    /// man nicht abstimmen kann.</summary>
+    class function Holds(const ADetails: TAtlasTrackerDetails; const AChange: TAtlasReactionChange): Boolean; static;
     /// <summary>ADetails, nachdem der angemeldete Benutzer AChange getan hat; AMe wie bei Toggled. ADetails selbst
     /// bleibt unverändert.</summary>
     class function Changed(const ADetails: TAtlasTrackerDetails; const AChange: TAtlasReactionChange;
@@ -351,6 +354,17 @@ begin
     Result := (AChange.Name <> '') and Find(ADetails, AChange, mComment, mReaction) and
       (mReaction.Own <> AChange.Adds);
   end;
+end;
+
+class function TAtlasReactions.Holds(const ADetails: TAtlasTrackerDetails;
+  const AChange: TAtlasReactionChange): Boolean;
+var
+  mOpposite: TAtlasReactionChange;
+begin
+  // Enthalten ist, was sich zurücknehmen ließe.
+  mOpposite := AChange;
+  mOpposite.Adds := not AChange.Adds;
+  Result := Alters(ADetails, mOpposite);
 end;
 
 class function TAtlasReactions.Changed(const ADetails: TAtlasTrackerDetails; const AChange: TAtlasReactionChange;

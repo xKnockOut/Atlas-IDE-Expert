@@ -443,6 +443,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesPreviewHooks.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesTracking.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesTiles.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesVotes.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesRights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueCommands.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesStatus.pas"/>

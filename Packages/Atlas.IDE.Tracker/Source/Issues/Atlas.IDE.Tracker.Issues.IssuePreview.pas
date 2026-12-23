@@ -51,6 +51,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.FieldPrompts,
   Atlas.IDE.Tracker.Issues.IssueParts,
+  Atlas.IDE.Tracker.Issues.IssueReactions,
   Atlas.IDE.Tracker.Issues.IssueLoad,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
@@ -93,6 +94,8 @@ type
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
     /// </summary>
     CommentSent: TAtlasIssuePreviewSentHook;
+    /// <summary>Zahl der Stimmen eines Issues gelesen bzw. geändert (#2457): „Meine Issues“ zieht sie nach.</summary>
+    Votes: TAtlasIssueVotesHook;
     /// <summary>Projektdatei für den Reiter „Entwicklung“ zu einem Issue dieses Trackers ('' ohne).</summary>
     Project: TFunc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
@@ -262,6 +265,7 @@ begin
   mHooks.Tests := FHooks.Tests;
   mHooks.Me := FHooks.Me;
   mHooks.KeepMe := FHooks.KeepMe;
+  mHooks.Votes := FHooks.Votes;
   mHooks.Tags.Filter := FHooks.FilterTag;
   mHooks.Tags.Rights := FHooks.Rights;
   mHooks.Tags.Redraw :=
@@ -290,7 +294,7 @@ begin
   mHooks.Reload :=
     procedure(AEntry: TAtlasIssueHistoryEntry)
     begin
-      mOwner.FLoad.Load(AEntry);
+      mOwner.FLoad.Reload(AEntry);
     end;
   mHooks.Refresh :=
     procedure

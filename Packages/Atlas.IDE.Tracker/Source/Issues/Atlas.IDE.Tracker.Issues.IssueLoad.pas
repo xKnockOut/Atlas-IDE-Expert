@@ -88,6 +88,9 @@ type
     destructor Destroy; override;
     /// <summary>AEntry laden und zeigen; läuft schon eine Abfrage, folgt dieser Wunsch ihr.</summary>
     procedure Load(const AEntry: TAtlasIssueHistoryEntry);
+    /// <summary>AEntry nach einer Änderung neu laden (Checkliste, Tags, Stimmen und Reaktionen). Wartet schon ein
+    /// anderes Issue, lädt das; dieses kommt frisch, sobald der Benutzer zurückgeht.</summary>
+    procedure Reload(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Ein Feld des gezeigten Issues ist geändert: neu laden, auch den Verlauf. Nennt AEntry nach einem
     /// Projektwechsel eine andere Kennung, gilt sie ab jetzt, auch für einen ungesendeten Kommentar. Wartet schon ein
     /// anderes Issue, lädt das.</summary>
@@ -390,6 +393,14 @@ begin
   if FParts.Context.Started then
   begin
     FFlow.Request(AEntry);
+  end;
+end;
+
+procedure TAtlasIdeIssueLoad.Reload(const AEntry: TAtlasIssueHistoryEntry);
+begin
+  if FParts.Context.Started then
+  begin
+    FFlow.RequestAgain(AEntry, AEntry);
   end;
 end;
 

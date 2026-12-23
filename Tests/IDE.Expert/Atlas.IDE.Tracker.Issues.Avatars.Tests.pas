@@ -58,12 +58,12 @@ type
     [TestCase('Text', '3C68746D6C3E,0,0')]
     [TestCase('Leer', ',0,0')]
     procedure EdgesComeFromHeader(const AHex: string; AWidth, AHeight: Integer);
-    /// <summary>Als Bild gilt höchstens 4096 Bildpunkte Kantenlänge.</summary>
+    /// <summary>Als Bild gilt höchstens 1024 Bildpunkte Kantenlänge.</summary>
     [Test]
     [TestCase('Klein', '00000001,00000001,True')]
-    [TestCase('Grenze', '00001000,00001000,True')]
-    [TestCase('Zu breit', '00001001,00000001,False')]
-    [TestCase('Zu hoch', '00000001,00001001,False')]
+    [TestCase('Grenze', '00000400,00000400,True')]
+    [TestCase('Zu breit', '00000401,00000001,False')]
+    [TestCase('Zu hoch', '00000001,00000401,False')]
     [TestCase('Riesig', '80000000,80000000,False')]
     [TestCase('Leer', '00000000,00000060,False')]
     procedure LongEdgeIsNoImage(const AWidth, AHeight: string; AExpected: Boolean);

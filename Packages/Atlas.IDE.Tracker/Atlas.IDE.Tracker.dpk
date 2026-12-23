@@ -490,6 +490,7 @@ contains
   Atlas.IDE.Tracker.Issues.IssuesPreviewHooks in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesPreviewHooks.pas',
   Atlas.IDE.Tracker.Issues.IssuesTracking in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesTracking.pas',
   Atlas.IDE.Tracker.Issues.IssuesTiles in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesTiles.pas',
+  Atlas.IDE.Tracker.Issues.IssuesVotes in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesVotes.pas',
   Atlas.IDE.Tracker.Issues.IssuesRights in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesRights.pas',
   Atlas.IDE.Tracker.Issues.IssueCommands in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueCommands.pas',
   Atlas.IDE.Tracker.Issues.IssuesStatus in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesStatus.pas',

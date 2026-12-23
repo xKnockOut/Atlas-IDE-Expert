@@ -27,6 +27,10 @@ type
     /// <summary>Die Größe des Bildes folgt der Auflösung des Bildschirms.</summary>
     [Test]
     procedure PictureScales;
+    /// <summary>Bild am offenen Hinweis weg und wieder da: Die Größe passt sich an, die Ecke unten rechts bleibt; am
+    /// geschlossenen geschieht nichts.</summary>
+    [Test]
+    procedure PictureChangesWhileOpen;
   end;
 
 implementation
@@ -34,6 +38,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Notifications.Notice;
 
@@ -177,6 +182,38 @@ begin
       end;
     mWindow.ShowNotice('ATL-1 geändert', '', nil, Rect(0, 0, 1200, 900));
     Assert.AreEqual(cPictureHeight, mWindow.Height);
+  finally
+    mWindow.Dismiss;
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasNoticeWindowTests.PictureChangesWhileOpen;
+var
+  mWindow: TNoticeAccess;
+  mPicture: TAtlasNotificationPicture;
+  mWith, mWithout: TRect;
+begin
+  mPicture :=
+    procedure(ADC: THandle; const AArea: TRect)
+    begin
+      // Nur die Größe zählt.
+    end;
+  mWindow := NewNotice(96);
+  try
+    mWindow.Picture := mPicture;
+    ShowFull(mWindow);
+    mWith := mWindow.BoundsRect;
+    mWindow.ReplacePicture(nil);
+    mWithout := mWindow.BoundsRect;
+    Assert.AreEqual(mWith.Width - cIndent, mWithout.Width);
+    Assert.AreEqual(mWith.Right, mWithout.Right);
+    Assert.AreEqual(mWith.Bottom, mWithout.Bottom);
+    mWindow.ReplacePicture(mPicture);
+    Assert.AreEqual(RectText(mWith), RectText(mWindow.BoundsRect));
+    mWindow.Dismiss;
+    mWindow.ReplacePicture(nil);
+    Assert.IsFalse(mWindow.IsShown, 'bleibt zu');
   finally
     mWindow.Dismiss;
     mWindow.Free;

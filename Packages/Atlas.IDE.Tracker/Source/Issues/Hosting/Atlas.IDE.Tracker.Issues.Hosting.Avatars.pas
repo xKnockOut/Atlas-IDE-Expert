@@ -8,7 +8,8 @@
 ///   hat; das Fenster zeichnet dann neu.
 /// - Fertige Kreise bleiben als Bitmap mit vormultipliziertem Alpha im Speicher, je Adresse bzw. Farbe und Größe. Der
 ///   Rand ist weich, und dieselbe Bitmap passt auf jeden Untergrund, auch auf eine gewählte Zeile.
-/// - Paint wirft nie: Ein unlesbares Bild wird zu Initialen und erst mit dem nächsten Eintreffen wieder versucht.
+/// - Paint wirft nie: Ein unlesbares oder zu großes Bild wird zu Initialen und erst mit dem nächsten Eintreffen wieder
+///   versucht.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Avatars;
 
@@ -132,8 +133,6 @@ const
   cKeyBreak = '|';
   /// <summary>Platz für so viele Anmeldungen ohne neue Belegung.</summary>
   cListenerCapacity = 16;
-  /// <summary>Bilder mit längerer Kante zählen als unlesbar.</summary>
-  cMaxEdge = 4096;
   /// <summary>Volle Deckung beim Überblenden.</summary>
   cOpaque = 255;
   /// <summary>Schrift der Initialen in Prozent des Kreises: zwei Großbuchstaben passen nebeneinander.</summary>
@@ -156,7 +155,8 @@ begin
   end;
 end;
 
-/// <summary>Bilddatei AData lesen, verkleinern und rund ausschneiden; leer, wenn WIC sie nicht umwandelt.</summary>
+/// <summary>Bilddatei AData lesen, verkleinern und rund ausschneiden; leer, wenn sie zu groß ist oder WIC sie nicht
+/// umwandelt.</summary>
 function DecodePhoto(const AData: TBytes; ASize: Integer): TArray<Cardinal>;
 var
   mStream: TBytesStream;
@@ -174,7 +174,7 @@ begin
     finally
       mStream.Free;
     end;
-    if (Min(mImage.Width, mImage.Height) <= 0) or (Max(mImage.Width, mImage.Height) > cMaxEdge) then
+    if (Min(mImage.Width, mImage.Height) <= 0) or (Max(mImage.Width, mImage.Height) > cAtlasAvatarMaxEdge) then
     begin
       Exit;
     end;

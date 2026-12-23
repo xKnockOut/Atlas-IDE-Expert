@@ -72,6 +72,10 @@ type
     /// <summary>Trifft das Bild ein, zeichnet sich die offene Einblendung neu.</summary>
     [Test]
     procedure ArrivedPictureRedrawsToast;
+    /// <summary>Bilder umgeschaltet, während die Einblendung offen ist: Der Kreis geht samt seinem Platz und kommt
+    /// wieder; die Ecke unten rechts bleibt, wo sie ist. Eine schon verschwundene kommt nicht zurück.</summary>
+    [Test]
+    procedure OpenToastFollowsTheSetting;
     /// <summary>Das Bild für die Zentrale zeichnet in den fremden Gerätekontext, genau in seinen Bereich.</summary>
     [Test]
     procedure PictureDrawsIntoForeignContext;
@@ -295,6 +299,29 @@ begin
   FAvatars.Arrive;
   Application.ProcessMessages;
   Assert.AreEqual(mAsked, FAvatars.Asked, 'geschlossen');
+end;
+
+procedure TIdeNoticeViewTests.OpenToastFollowsTheSetting;
+var
+  mShown: TRect;
+  mPicture: TAtlasNotificationPicture;
+  mKeep: IAtlasAvatars;
+begin
+  PicturesOn;
+  mKeep := FAvatars;
+  FViewRef.ShowNotice('ATL-1 geändert', 'Titel', 'Öffnen', Anna, nil);
+  mShown := FView.Toast.BoundsRect;
+  TAtlasAvatarPainter.Source := nil;
+  mPicture := FView.Toast.Picture;
+  Assert.IsFalse(Assigned(mPicture), 'ausgeschaltet');
+  Assert.IsTrue(FView.Toast.Width < mShown.Width, 'kein Platz frei');
+  Assert.AreEqual(mShown.Right, FView.Toast.BoundsRect.Right);
+  Assert.AreEqual(mShown.Bottom, FView.Toast.BoundsRect.Bottom);
+  TAtlasAvatarPainter.Source := mKeep;
+  Assert.AreEqual(mShown.Width, FView.Toast.Width, 'wieder an');
+  FView.Toast.Dismiss;
+  TAtlasAvatarPainter.Source := nil;
+  Assert.IsFalse(FView.Toast.IsShown, 'verschwunden bleibt verschwunden');
 end;
 
 procedure TIdeNoticeViewTests.PictureDrawsIntoForeignContext;

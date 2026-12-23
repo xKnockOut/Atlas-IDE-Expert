@@ -104,8 +104,9 @@
 /// - Bilder von Personen (#2455, avatarUrl): siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackPeople.
 /// - Stimmen und Reaktionen (#2457, IAtlasTrackerReactions): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackReactions. Einzelheiten mit Kommentaren
-///   fragen dafür zusätzlich nach dem eigenen Anmeldenamen.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackReactions. Einzelheiten mit
+///   TAtlasTrackerCall.Own fragen dafür zusätzlich nach dem eigenen
+///   Anmeldenamen.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -391,7 +392,7 @@ begin
   end;
   // Nur für das eigene Issue und eigene Reaktionen (#2457); scheitert die Frage, fehlt allein das.
   mMe := '';
-  if AComments or ACall.Own then
+  if ACall.Own then
   begin
     mMe := TAtlasYouTrackApi.OwnLogin(TAtlasYouTrackApi.Later(ACall, mWatch));
   end;

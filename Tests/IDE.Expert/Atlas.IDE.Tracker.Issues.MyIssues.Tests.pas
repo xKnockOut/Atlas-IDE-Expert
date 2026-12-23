@@ -48,6 +48,9 @@ type
     /// und fremde Werte bleiben leer.</summary>
     [Test]
     procedure VotesAndAssigneeRoundTrip;
+    /// <summary>Neue Zahl der Stimmen (#2457) nur am genannten Issue, in einer eigenen Kopie der Zeilen.</summary>
+    [Test]
+    procedure VotesFollowTheIssue;
     /// <summary>Ausgeblendete Leisten je Unit (#2139) überstehen Schreiben und Lesen.</summary>
     [Test]
     procedure HiddenMentionsRoundTrip;
@@ -598,6 +601,21 @@ begin
   Assert.AreEqual('In Progress', mFields[0]);
   Assert.AreEqual('Major', mFields[1]);
   Assert.AreEqual('Sprint 42', mFields[2]);
+end;
+
+procedure TAtlasMyIssuesTests.VotesFollowTheIssue;
+var
+  mItems, mShown: TArray<TAtlasTrackerIssue>;
+begin
+  mItems := TArray<TAtlasTrackerIssue>.Create(Issue('#1', 1, 'a'), Issue('#2', 2, 'b'));
+  mShown := mItems;
+  Assert.IsTrue(TAtlasMyIssues.KeepVotes(mItems, '#2', 7));
+  Assert.AreEqual(7, mItems[1].Votes);
+  Assert.AreEqual('b', mItems[1].Title);
+  Assert.AreEqual(0, mItems[0].Votes);
+  Assert.AreEqual(0, mShown[1].Votes, 'die gezeigten Zeilen bleiben');
+  Assert.IsFalse(TAtlasMyIssues.KeepVotes(mItems, '#2', 7), 'nichts Neues');
+  Assert.IsFalse(TAtlasMyIssues.KeepVotes(mItems, '#3', 7), 'nicht in der Liste');
 end;
 
 procedure TAtlasMyIssuesTests.HiddenMentionsRoundTrip;

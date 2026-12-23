@@ -109,6 +109,8 @@ type
     procedure PlaceList;
     /// <summary>Klick in die Liste: Eintrag übernehmen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Personenbilder umgeschaltet: die offene Liste mit anderer Zeilenhöhe neu zeigen.</summary>
+    procedure ListSwitched(Sender: TObject);
     /// <summary>Verzögerung abgelaufen: abfragen.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Klick ins Memo: Vorschläge zum neuen Wort.</summary>
@@ -405,6 +407,7 @@ begin
   if FList <> nil then
   begin
     FList.OnClick := nil;
+    FList.OnSwitched := nil;
   end;
   FRows := nil;
   FUsers := nil;
@@ -551,6 +554,14 @@ begin
   FocusMemo(FEditor.Memo);
 end;
 
+procedure TAtlasCommentSuggest.ListSwitched(Sender: TObject);
+begin
+  if Shown then
+  begin
+    PlaceList;
+  end;
+end;
+
 procedure TAtlasCommentSuggest.TimerTick(Sender: TObject);
 begin
   FTimer.Enabled := False;
@@ -624,6 +635,7 @@ begin
     FList := TAtlasCommentSuggestList.Create(FEditor);
     FList.Parent := mForm;
     FList.OnClick := ListClick;
+    FList.OnSwitched := ListSwitched;
   end;
   FList.ShowRows(FRows, FUsers, FSelected);
   // Unter dem getippten Wort; passt es nicht, darüber.

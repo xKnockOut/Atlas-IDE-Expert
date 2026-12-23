@@ -3,7 +3,7 @@
 /// IAtlasNoticeView in der IDE (#1271): TAtlasNoticeWindow über dem Hauptfenster im Thema der IDE, minimiert über
 /// IsIconic von Anwendung und Hauptfenster.
 /// - Personen zeichnet TAtlasAvatarPainter (Foto rund, sonst Initialen), solange issues.avatars an ist. Trifft ein Foto
-///   ein, zeichnet sich die offene Einblendung neu.
+///   ein, zeichnet sich die offene Einblendung neu; schaltet jemand die Bilder um, geht bzw. kommt der Kreis.
 /// - Die Benachrichtigungszentrale hält nur das Bild aus PictureOf und zeichnet selbst. WatchPictures meldet deshalb
 ///   erst, wenn seit der letzten Meldung eines gezeichnet wurde: Ist ihre Liste zu, ist nichts zu erneuern.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Notice;
@@ -26,6 +26,8 @@ type
     FToast: TAtlasNoticeWindow;
     /// <summary>Klick auf die Aktion der Einblendung.</summary>
     FOnAction: TProc;
+    /// <summary>Person der Einblendung.</summary>
+    FPerson: TAtlasTrackerUser;
     /// <summary>Anmeldung beim Zeichner der Personen für WatchPictures; nil ohne Empfänger.</summary>
     FWatch: TComponent;
     /// <summary>Empfänger aus WatchPictures.</summary>
@@ -123,10 +125,11 @@ begin
     TAtlasAvatarPainter.Listen(FToast,
       procedure
       begin
-        mOwner.FToast.Invalidate;
+        mOwner.FToast.ReplacePicture(PersonPicture(mOwner.FPerson));
       end);
   end;
   FOnAction := AOnAction;
+  FPerson := APerson;
   mArea := Screen.WorkAreaRect;
   if Application.MainForm <> nil then
   begin

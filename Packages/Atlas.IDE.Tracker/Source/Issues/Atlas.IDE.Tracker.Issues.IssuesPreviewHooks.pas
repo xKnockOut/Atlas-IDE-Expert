@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.IssuesVotes,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Base.Foundation.Tests;
 
@@ -177,6 +178,14 @@ begin
       if (mLink.Keep <> nil) and (mLink.Services.Comments <> nil) then
       begin
         mLink.Services.Comments.DeleteDraft(ATarget, AKey, TAtlasCommentDrafts.cFieldPreview);
+      end;
+    end;
+  AHooks.Votes :=
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; ACount: Integer)
+    begin
+      if mLink.Keep <> nil then
+      begin
+        TAtlasIssuesVotes.Keep(mLink.Context, ATarget, AKey, ACount);
       end;
     end;
 end;

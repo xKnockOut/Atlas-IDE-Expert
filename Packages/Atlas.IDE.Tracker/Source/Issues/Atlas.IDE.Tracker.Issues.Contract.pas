@@ -570,8 +570,9 @@ type
     Target: TAtlasTrackerTarget;
     Transport: IAtlasCiTransport;
     TimeoutMs: Integer;
-    /// <summary>Auch ohne Kommentare fragen, was vom angemeldeten Benutzer stammt (#2457): seine Stimme und ob das
-    /// Issue von ihm ist. Das kostet eine Anfrage mehr; wer keine Stimmen zeigt, lässt es weg.</summary>
+    /// <summary>Auch fragen, was vom angemeldeten Benutzer stammt (#2457): seine Stimme, ob das Issue von ihm ist und,
+    /// mit Kommentaren, seine Reaktionen. Das kostet eine Anfrage mehr; wer keine Stimmen zeigt, lässt es weg.
+    /// </summary>
     Own: Boolean;
     /// <summary>Aufruf beim Tracker ATarget über ATransport mit Zeitgrenze, ohne Own.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;

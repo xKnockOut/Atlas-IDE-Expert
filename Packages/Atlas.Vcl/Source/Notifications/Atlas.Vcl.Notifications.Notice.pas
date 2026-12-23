@@ -44,6 +44,10 @@ type
     FOnAction: TProc<Integer>;
     /// <summary>Bild links; nil = keins.</summary>
     FPicture: TAtlasNotificationPicture;
+    /// <summary>Bereich aus dem letzten ShowNotice.</summary>
+    FArea: TRect;
+    /// <summary>Hinweis neu messen und unten rechts in FArea zeigen.</summary>
+    procedure Place;
     /// <summary>Nach cVisibleMs ohne Zutun schließt der Hinweis; steht die Maus darüber, bleibt er eine weitere Runde.
     /// Fehler gehen an TAtlasGuard statt in die VCL.</summary>
     procedure TimerTick(Sender: TObject);
@@ -65,6 +69,9 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Zeigt den Hinweis unten rechts in AArea (Bildschirm, etwa das IDE-Fenster).</summary>
     procedure ShowNotice(const ATitle, AText: string; const AActions: TArray<string>; const AArea: TRect);
+    /// <summary>Anderes Bild (nil = keins) am offenen Hinweis: Mit bzw. ohne Bild ändert sich seine Größe, die Ecke
+    /// unten rechts bleibt. Seine Zeit läuft weiter; ein geschlossener bleibt zu.</summary>
+    procedure ReplacePicture(const APicture: TAtlasNotificationPicture);
     /// <summary>Schließt den Hinweis ohne Aktion und hält den Zeitgeber an; OnAction wird nicht gerufen.</summary>
     procedure Dismiss;
     /// <summary>Wie ein Klick auf Aktion AIndex; außerhalb der Aktionen ohne Wirkung.</summary>
@@ -84,8 +91,8 @@ type
     /// für OnAction.</summary>
     property Actions: TArray<string> read FActions;
     /// <summary>Quadratisches Bild links von Überschrift, Text und Aktionen, 24 logische Pixel, oben ausgerichtet; nil
-    /// (Vorgabe) = keins, dann bleibt auch kein Platz frei. Vor ShowNotice setzen; ein anderes Aussehen desselben
-    /// Bildes zeigt Invalidate.</summary>
+    /// (Vorgabe) = keins, dann bleibt auch kein Platz frei. Vor ShowNotice setzen; am offenen Hinweis gilt
+    /// ReplacePicture.</summary>
     property Picture: TAtlasNotificationPicture read FPicture write FPicture;
     /// <summary>Zeitgeber, der den Hinweis nach cVisibleMs schließt; gehört dem Fenster (für Tests sichtbar).</summary>
     property Timer: TTimer read FTimer;
@@ -320,20 +327,46 @@ end;
 
 procedure TAtlasNoticeWindow.ShowNotice(const ATitle, AText: string; const AActions: TArray<string>;
   const AArea: TRect);
-var
-  mSize: TSize;
 begin
   FTitle := ATitle;
   FText := AText;
   FActions := AActions;
-  FHot := cHitNone;
-  HandleNeeded;
-  mSize := Layout(False);
-  ShowAt(PlaceCorner(AArea, mSize.cx, mSize.cy, Scale(cMargin), WorkAreaAt(AArea.BottomRight)));
+  FArea := AArea;
+  Place;
   Announce(Trim(ATitle + ' ' + AText));
   FTimer.Enabled := False;
   FTimer.Interval := cVisibleMs;
   FTimer.Enabled := True;
+end;
+
+procedure TAtlasNoticeWindow.Place;
+var
+  mSize: TSize;
+begin
+  FHot := cHitNone;
+  HandleNeeded;
+  mSize := Layout(False);
+  ShowAt(PlaceCorner(FArea, mSize.cx, mSize.cy, Scale(cMargin), WorkAreaAt(FArea.BottomRight)));
+end;
+
+procedure TAtlasNoticeWindow.ReplacePicture(const APicture: TAtlasNotificationPicture);
+var
+  mResizes: Boolean;
+begin
+  mResizes := Assigned(FPicture) <> Assigned(APicture);
+  FPicture := APicture;
+  if not IsShown then
+  begin
+    Exit;
+  end;
+  if mResizes then
+  begin
+    Place;
+  end
+  else
+  begin
+    Invalidate;
+  end;
 end;
 
 procedure TAtlasNoticeWindow.Dismiss;

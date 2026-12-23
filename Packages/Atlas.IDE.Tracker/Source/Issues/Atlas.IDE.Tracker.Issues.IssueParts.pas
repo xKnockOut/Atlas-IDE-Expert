@@ -60,6 +60,8 @@ type
     Me: TAtlasIssueFieldsMe;
     /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
     KeepMe: TAtlasIssueFieldsKeepMe;
+    /// <summary>Zahl der Stimmen eines Issues gelesen bzw. geändert (#2457); nil = niemand fragt danach.</summary>
+    Votes: TAtlasIssueVotesHook;
     /// <summary>Ein Feld des gezeigten Issues ist geändert (#2434): neu laden, nach einem Projektwechsel unter der
     /// neuen Kennung.</summary>
     FieldWritten: TProc<TAtlasIssueHistoryEntry>;
@@ -162,6 +164,7 @@ var
 begin
   Result := Default(TAtlasIssueReactionsHooks);
   Result.Reload := AHooks.Reload;
+  Result.Votes := AHooks.Votes;
   mMe := AHooks.Me;
   if Assigned(mMe) then
   begin

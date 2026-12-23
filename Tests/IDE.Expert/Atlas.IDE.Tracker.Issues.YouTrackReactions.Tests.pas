@@ -358,7 +358,7 @@ begin
   mKeep := mTransport;
   mTransport.Answer('GET', cIssue, 200, Fixture('YouTrack', 'issue-reactions.json'));
   mTransport.Answer('GET', cMe, 200, Fixture('YouTrack', 'users-me.json'));
-  Assert.IsTrue(mProvider.Details(CallOf(mKeep), 'ATL-7', True, mDetails, mError));
+  Assert.IsTrue(mProvider.Details(CallOf(mKeep).WithOwn(True), 'ATL-7', True, mDetails, mError));
   Assert.AreEqual(2, Integer(Length(mTransport.Calls)));
   Assert.AreEqual('GET ' + cMe + '?fields=login', mTransport.Calls[1]);
   Assert.AreEqual('True 7 True True', VotesText(mDetails.Votes));
@@ -366,6 +366,8 @@ begin
   Assert.IsTrue(mProvider.Details(CallOf(mKeep), 'ATL-7', False, mDetails, mError));
   Assert.AreEqual(3, Integer(Length(mTransport.Calls)), 'ohne Kommentare keine Zusatzabfrage');
   Assert.AreEqual('True 7 True False', VotesText(mDetails.Votes));
+  Assert.IsTrue(mProvider.Details(CallOf(mKeep), 'ATL-7', True, mDetails, mError));
+  Assert.AreEqual(4, Integer(Length(mTransport.Calls)), 'mit Kommentaren nur, wer danach fragt');
 end;
 
 procedure TAtlasYouTrackReactionsTests.DetailsAskForLoginWithoutComments;
@@ -399,7 +401,7 @@ begin
   mKeep := mTransport;
   mTransport.Answer('GET', cIssue, 200, Fixture('YouTrack', 'issue-reactions.json'));
   mTransport.Answer('GET', cMe, 401, Fixture('YouTrack', 'users-me-401.json'));
-  Assert.IsTrue(mProvider.Details(CallOf(mKeep), 'ATL-7', True, mDetails, mError));
+  Assert.IsTrue(mProvider.Details(CallOf(mKeep).WithOwn(True), 'ATL-7', True, mDetails, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mError);
   Assert.AreEqual('True 7 True False', VotesText(mDetails.Votes));
   Assert.IsFalse(mDetails.Comments[0].Reactions[0].Own);

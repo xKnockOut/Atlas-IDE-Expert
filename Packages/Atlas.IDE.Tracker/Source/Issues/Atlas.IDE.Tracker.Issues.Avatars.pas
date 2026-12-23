@@ -34,14 +34,12 @@ type
 
   /// <summary>Bilddateien von Personen, nur am Kopf geprüft; auch im Hintergrund.</summary>
   TAtlasAvatarData = class
-  public const
-    /// <summary>Längste erlaubte Kante in Bildpunkten.</summary>
-    cMaxEdge = 4096;
   public
     /// <summary>Breite und Höhe aus dem Kopf eines PNG, JPEG oder GIF; 0 mal 0, wenn er fehlt oder unvollständig ist.
     /// </summary>
     class function EdgesOf(const AData: TBytes): TSize; static;
-    /// <summary>AData beginnt wie ein PNG, JPEG oder GIF, und beide Kanten liegen zwischen 1 und cMaxEdge.</summary>
+    /// <summary>AData beginnt wie ein PNG, JPEG oder GIF, und beide Kanten liegen zwischen 1 und
+    /// cAtlasAvatarMaxEdge.</summary>
     class function IsImage(const AData: TBytes): Boolean; static;
   end;
 
@@ -50,6 +48,7 @@ implementation
 uses
   System.Math,
   System.StrUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
 const
@@ -286,7 +285,7 @@ var
   mSize: TSize;
 begin
   mSize := EdgesOf(AData);
-  Result := (Min(mSize.cx, mSize.cy) > 0) and (Max(mSize.cx, mSize.cy) <= cMaxEdge);
+  Result := (Min(mSize.cx, mSize.cy) > 0) and (Max(mSize.cx, mSize.cy) <= cAtlasAvatarMaxEdge);
 end;
 
 end.

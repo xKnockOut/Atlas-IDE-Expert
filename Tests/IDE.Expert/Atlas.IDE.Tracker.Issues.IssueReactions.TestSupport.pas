@@ -108,6 +108,8 @@ type
     Reloads: string;
     /// <summary>Stand im Zwischenspeicher (Cached), als zuletzt neu geladen werden sollte.</summary>
     CachedAtReload: string;
+    /// <summary>Gemeldete Zahlen der Stimmen („ATL-1=7“), jede mit „|“ am Ende.</summary>
+    VoteCounts: string;
     /// <summary>Fragen nach Anbieter und Zugang.</summary>
     Connects: Integer;
     /// <summary>Steuerung am offenen Fenster, deutsche Texte, issues.reactions an.</summary>
@@ -422,6 +424,11 @@ begin
     function(const ATarget: TAtlasTrackerTarget): string
     begin
       Result := Me;
+    end;
+  Result.Votes :=
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; ACount: Integer)
+    begin
+      VoteCounts := VoteCounts + AKey + '=' + IntToStr(ACount) + '|';
     end;
   Result.Reload :=
     procedure(AEntry: TAtlasIssueHistoryEntry)

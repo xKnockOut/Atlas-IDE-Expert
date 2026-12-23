@@ -8,7 +8,8 @@
 ///   ausgeschalteten Bildern (issues.avatars), auch Personen stehen in einer gewöhnlichen Liste, die Windows zeichnet.
 ///   Welche der beiden gilt, entscheidet jedes ShowRows neu.
 /// - Der Text steht auch neben einem Bild in Items, damit Vorleseprogramme ihn finden.
-/// - Trifft ein Bild ein, zeichnet die Liste nur neu; Auswahl und Bildlauf bleiben.
+/// - Trifft ein Bild ein, zeichnet die Liste nur neu; Auswahl und Bildlauf bleiben. Schaltet jemand die Bilder um,
+///   meldet sie OnSwitched: Mit den Zeilen ändert sich ihre Höhe, und die Lage kennt nur der Besitzer.
 /// Was die Zeilen bedeuten und was eine Wahl bewirkt, weiß TAtlasCommentSuggest.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.CommentSuggestList;
 
@@ -32,6 +33,12 @@ type
   private
     /// <summary>Person je Zeile; leer in der gewöhnlichen Liste.</summary>
     FPeople: TArray<TAtlasTrackerUser>;
+    /// <summary>Personenbilder waren beim letzten ShowRows eingeschaltet.</summary>
+    FPicturesOn: Boolean;
+    /// <summary>Siehe OnSwitched.</summary>
+    FOnSwitched: TNotifyEvent;
+    /// <summary>Bilder eingetroffen oder umgeschaltet: neu zeichnen bzw. OnSwitched rufen.</summary>
+    procedure PicturesChanged;
     /// <summary>Höhe einer Zeile mit Bild.</summary>
     function RowHeight: Integer;
     /// <summary>Zeile Index zeichnen (OnDrawItem).</summary>
@@ -48,6 +55,9 @@ type
     function MarkArea(const ARow: TRect): TRect;
     /// <summary>Platz für den Text neben dem Bild in der Zeile ARow.</summary>
     function TextArea(const ARow: TRect): TRect;
+    /// <summary>Personenbilder sind seit ShowRows ein- bzw. ausgeschaltet worden, und die Liste ist zu sehen: Der
+    /// Besitzer zeigt die Zeilen neu.</summary>
+    property OnSwitched: TNotifyEvent read FOnSwitched write FOnSwitched;
   end;
 
 implementation
@@ -71,11 +81,19 @@ begin
   inherited Create(AOwner);
   TabStop := False;
   OnDrawItem := DrawListItem;
-  TAtlasAvatarPainter.Listen(Self,
-    procedure
-    begin
-      Invalidate;
-    end);
+  TAtlasAvatarPainter.Listen(Self, PicturesChanged);
+end;
+
+procedure TAtlasCommentSuggestList.PicturesChanged;
+begin
+  if Visible and (FPicturesOn <> TAtlasAvatarPainter.Enabled) and Assigned(FOnSwitched) then
+  begin
+    FOnSwitched(Self);
+  end
+  else
+  begin
+    Invalidate;
+  end;
 end;
 
 function TAtlasCommentSuggestList.RowHeight: Integer;
@@ -90,7 +108,8 @@ var
   mRow: string;
 begin
   FPeople := nil;
-  if TAtlasAvatarPainter.Enabled then
+  FPicturesOn := TAtlasAvatarPainter.Enabled;
+  if FPicturesOn then
   begin
     FPeople := APeople;
   end;

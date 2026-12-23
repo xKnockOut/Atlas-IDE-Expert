@@ -11,14 +11,18 @@
 /// - Abgelehnt: Genau dieses Ziel steht wieder wie vorher da, der Grund in der Fehlerzeile des Fensters. Kam keine
 ///   Antwort oder ist das Ziel beim Tracker nicht mehr da (404), ist offen, was dort gilt; dann lädt das Issue
 ///   zusätzlich neu, und der Grund steht danach noch einmal bereit (TakeNotice), weil das Laden die Fehlerzeile leert.
+///   Enthält der gelesene Stand den Klick, kam er an, und der Grund entfällt.
 /// - Ein laufender Klick gilt an jedem Stand, der inzwischen gezeigt wird, auch am neu gelesenen (WithClicks): Lädt das
 ///   Issue nach dem ersten von zwei Klicks neu, bleibt der zweite zu sehen.
 /// - Das Ergebnis gehört seinem Issue. Beim Wechsel steht im Fenster das bisherige, bis das neue da ist, nach einem
 ///   Fehler beim Laden sogar länger. Deshalb nimmt Select laufende Klicks dort sofort zurück; ihr Ergebnis steht nur im
 ///   Protokoll. Der Zwischenspeicher bekommt den geschriebenen Stand trotzdem, damit das Issue beim nächsten Öffnen
 ///   nicht erst den alten zeigt.
+/// - Die Zahl der Stimmen gilt auch für Listen außerhalb des Fensters: Hook Votes nennt die gelesene und die durch eine
+///   geschriebene Stimme geänderte, auch wenn inzwischen ein anderes Issue gezeigt wird.
 /// - issues.reactions aus oder ein Anbieter ohne Stimmen und Reaktionen: Beides fehlt im Fenster. Umgeschaltet am
-///   offenen Fenster wirkt es mit Update.
+///   offenen Fenster wirkt es mit Update. Aus fragt das Laden nicht nach der eigenen Stimme und den eigenen Reaktionen;
+///   deshalb lädt das Issue nach dem Einschalten einmal neu.
 /// - Reagieren braucht im Tracker dasselbe Recht wie Kommentieren (ReactLock, #2437). Fürs Abstimmen kennt Atlas
 ///   keines; lehnt der Tracker eine Stimme ab, steht das in der Fehlerzeile. Rechte und Autor des Issues kommen oft
 ///   erst später: Update zieht die Sperre nach.
@@ -57,6 +61,9 @@ type
   TAtlasIssueReactionsLock = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
   /// <summary>Eigener Name bei ATarget, wie ihn TAtlasTrackerReaction.People nennt; '' unbekannt.</summary>
   TAtlasIssueReactionsMe = reference to function(const ATarget: TAtlasTrackerTarget): string;
+  /// <summary>Das Issue AKey bei ATarget hat jetzt ACount Stimmen.</summary>
+  TAtlasIssueVotesHook = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string;
+    ACount: Integer);
 
   /// <summary>Was die Steuerung von außen braucht; alle gesetzt, wo nichts anderes steht.</summary>
   TAtlasIssueReactionsHooks = record
@@ -72,6 +79,9 @@ type
     ReactLock: TAtlasIssueReactionsLock;
     /// <summary>Eigener Name für den sofort gezeigten Tooltip; nil = unbekannt.</summary>
     Me: TAtlasIssueReactionsMe;
+    /// <summary>Zahl der Stimmen eines Issues gelesen bzw. durch eine eigene Stimme geändert, für Listen außerhalb des
+    /// Fensters; nil = niemand fragt danach.</summary>
+    Votes: TAtlasIssueVotesHook;
     /// <summary>Issue neu laden; meldet sich mit Select und danach Loaded bzw. Failed zurück.</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Zwischenspeicher der Vorschau; gehört dem Aufrufer und lebt mindestens bis Stop.</summary>
@@ -85,6 +95,20 @@ type
     /// <summary>Zeitgrenze eines Schreibens in Millisekunden.</summary>
     cTimeoutMs = 10000;
   private type
+    /// <summary>Hinweis zu einem Klick, von dem offen ist, ob er beim Tracker ankam.</summary>
+    TNotice = record
+      /// <summary>Klick.</summary>
+      Change: TAtlasReactionChange;
+      /// <summary>Warum es nicht geklappt hat.</summary>
+      Text: string;
+    end;
+    /// <summary>Hinweise für den nächsten frisch geladenen Stand.</summary>
+    TNoticeList = record
+      /// <summary>Hinweise in der Folge der Klicks.</summary>
+      Items: TArray<TNotice>;
+      /// <summary>Hinweise vergessen, deren Klick in ADetails steht: Er kam an.</summary>
+      procedure DropArrived(const ADetails: TAtlasTrackerDetails);
+    end;
     /// <summary>Ein Schreiben: Auftrag und Ergebnis.</summary>
     TJob = record
       /// <summary>Issue, an dem geschrieben wird.</summary>
@@ -164,8 +188,10 @@ type
     FNames: TArray<string>;
     /// <summary>Ziele, die gerade ruhen.</summary>
     FResting: TRestingList;
-    /// <summary>Hinweis für den nächsten frisch geladenen Stand; '' ohne.</summary>
-    FNotice: string;
+    /// <summary>Hinweise für den nächsten frisch geladenen Stand.</summary>
+    FNotices: TNoticeList;
+    /// <summary>Das laufende bzw. letzte Laden fragt nach der eigenen Stimme und den eigenen Reaktionen.</summary>
+    FAsksOwn: Boolean;
     /// <summary>Angehalten: Es geschieht nichts mehr.</summary>
     FStopped: Boolean;
     /// <summary>Teilansicht im Fenster; nil ohne.</summary>
@@ -218,7 +244,7 @@ type
     /// Fenster: nach Select der aus dem Zwischenspeicher, nach Loaded der gelesene.</summary>
     function WithClicks(const ADetails: TAtlasTrackerDetails): TAtlasTrackerDetails;
     /// <summary>Einstellungen, Token oder Rechte geändert bzw. der Autor des Issues ist jetzt bekannt: am offenen
-    /// Fenster zeigen, was gilt.</summary>
+    /// Fenster zeigen, was gilt. War issues.reactions beim Lesen aus und ist jetzt an, lädt das Issue neu.</summary>
     procedure Update;
     /// <summary>Das Issue ließ sich nicht laden: gesperrt mit AReason; '' = abgebrochen.</summary>
     procedure Failed(const AReason: string);
@@ -252,6 +278,31 @@ begin
   else
   begin
     TAtlasGuard.Log(Format(cNotDone, [TAtlasCiBuild.ErrorKey(AOutcome.Error)]));
+  end;
+end;
+
+/// <summary>Zahl der Stimmen aus ADetails des Issues AEntry an AHook melden, sofern der Tracker sie nennt.</summary>
+procedure ReportVotes(const AHook: TAtlasIssueVotesHook; const AEntry: TAtlasIssueHistoryEntry;
+  const ADetails: TAtlasTrackerDetails);
+begin
+  if ADetails.Votes.Known and Assigned(AHook) then
+  begin
+    AHook(AEntry.Target, AEntry.Key, ADetails.Votes.Count);
+  end;
+end;
+
+{ TAtlasIdeIssueReactions.TNoticeList }
+
+procedure TAtlasIdeIssueReactions.TNoticeList.DropArrived(const ADetails: TAtlasTrackerDetails);
+var
+  mIndex: Integer;
+begin
+  for mIndex := High(Items) downto 0 do
+  begin
+    if TAtlasReactions.Holds(ADetails, Items[mIndex].Change) then
+    begin
+      Delete(Items, mIndex, 1);
+    end;
   end;
 end;
 
@@ -543,9 +594,10 @@ begin
     FShown := TAtlasTrackerDetails.Empty;
     FHasShown := False;
     FDetails := FShown;
-    FNotice := '';
+    FNotices.Items := nil;
   end;
   FEntry := mEntry;
+  FAsksOwn := Active;
   FHasEntry := True;
   if mOther or (FReason <> '') then
   begin
@@ -562,10 +614,15 @@ begin
     Exit;
   end;
   FResting.DropWritten;
+  FNotices.DropArrived(ADetails);
   WithClicks(ADetails);
   FReason := '';
   Connect;
   ShowRules(View);
+  if FEnabled then
+  begin
+    ReportVotes(FHooks.Votes, FEntry, ADetails);
+  end;
 end;
 
 function TAtlasIdeIssueReactions.WithClicks(const ADetails: TAtlasTrackerDetails): TAtlasTrackerDetails;
@@ -582,13 +639,25 @@ begin
 end;
 
 procedure TAtlasIdeIssueReactions.Update;
+var
+  mAsks: Boolean;
 begin
   if FStopped or not FHasEntry then
   begin
     Exit;
   end;
+  mAsks := Active and not FAsksOwn;
+  if mAsks then
+  begin
+    FAsksOwn := True;
+    FReason := TAtlasReactionMessages.Text(TAtlasReactionMessageId.Loading);
+  end;
   Connect;
   ShowRules(View);
+  if mAsks then
+  begin
+    FHooks.Reload(FEntry);
+  end;
 end;
 
 procedure TAtlasIdeIssueReactions.Failed(const AReason: string);
@@ -603,14 +672,18 @@ begin
     FReason := TAtlasReactionMessages.Text(TAtlasReactionMessageId.NotLoaded);
   end;
   // Das Fenster nennt jetzt den Grund, warum das Laden gescheitert ist.
-  FNotice := '';
+  FNotices.Items := nil;
   ShowRules(View);
 end;
 
 function TAtlasIdeIssueReactions.TakeNotice: string;
 begin
-  Result := FNotice;
-  FNotice := '';
+  Result := '';
+  if FNotices.Items <> nil then
+  begin
+    Result := FNotices.Items[High(FNotices.Items)].Text;
+  end;
+  FNotices.Items := nil;
 end;
 
 procedure TAtlasIdeIssueReactions.Stop;
@@ -719,6 +792,10 @@ begin
   begin
     // Vor dem Neuladen: Das zeigt zuerst den Stand aus dem Zwischenspeicher.
     Remember(AJob);
+    if AJob.Change.IsVote then
+    begin
+      ReportVotes(FHooks.Votes, AJob.Entry, TAtlasReactions.Changed(AJob.Before, AJob.Change, AJob.Me));
+    end;
   end
   else if mShown then
   begin
@@ -742,6 +819,8 @@ begin
 end;
 
 procedure TAtlasIdeIssueReactions.TakeBack(const AJob: TJob);
+var
+  mNotice: TNotice;
 begin
   if FHasShown then
   begin
@@ -752,7 +831,9 @@ begin
   ShowNotice(AJob.Problem);
   if AJob.Unsure then
   begin
-    FNotice := AJob.Problem;
+    mNotice.Change := AJob.Change;
+    mNotice.Text := AJob.Problem;
+    FNotices.Items := FNotices.Items + [mNotice];
   end;
 end;
 

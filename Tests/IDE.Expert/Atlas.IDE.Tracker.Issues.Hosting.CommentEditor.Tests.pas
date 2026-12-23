@@ -32,6 +32,10 @@ type
     /// auch Benutzer ohne; ein Klick wählt weiterhin die Zeile.</summary>
     [Test]
     procedure MentionListShowsPeople;
+    /// <summary>Bilder umgeschaltet, während die Liste offen ist: Sie zeigt ihre Zeilen neu, passt ihre Höhe an und
+    /// behält die Auswahl; eine geschlossene bleibt zu.</summary>
+    [Test]
+    procedure OpenMentionListFollowsTheSetting;
     /// <summary>"ATL-" zeigt sofort die zuletzt geöffneten; Tab setzt die Kennung ein.</summary>
     [Test]
     procedure AcceptRecentIssue;
@@ -295,6 +299,40 @@ begin
     Assert.AreEqual(15, mEditor.Memo.SelStart, 'Schreibmarke hinter dem Leerzeichen');
     Assert.AreEqual(0, Integer(Length(mEditor.Suggest.Rows)), 'Liste zu');
   finally
+    mHost.Free;
+    mRef := nil;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.OpenMentionListFollowsTheSetting;
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mRef: IAtlasCommentAssist;
+  mAvatars: IAtlasAvatars;
+begin
+  mHost := TForm.CreateNew(nil);
+  mRef := TFakeAssist.Create;
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    mEditor := NewEditor(mHost);
+    mEditor.Bind(mRef);
+    TypeText(mEditor, 'Danke @an');
+    mEditor.Suggest.Move(1);
+    mEditor.Suggest.List.Height := 1;
+    TAtlasAvatarPainter.Source := nil;
+    Assert.AreEqual(Ord(lbStandard), Ord(mEditor.Suggest.List.Style), 'ausgeschaltet');
+    Assert.IsTrue(mEditor.Suggest.List.Height >= 2 * mEditor.Suggest.List.ItemHeight, 'Höhe neu bestimmt');
+    Assert.AreEqual(1, mEditor.Suggest.List.ItemIndex);
+    Assert.IsTrue(mEditor.Suggest.List.Visible);
+    TAtlasAvatarPainter.Source := mAvatars;
+    Assert.AreEqual(Ord(lbOwnerDrawFixed), Ord(mEditor.Suggest.List.Style), 'wieder an');
+    mEditor.Suggest.Hide;
+    TAtlasAvatarPainter.Source := nil;
+    Assert.IsFalse(mEditor.Suggest.List.Visible, 'zu');
+  finally
+    TAtlasAvatarPainter.Source := nil;
     mHost.Free;
     mRef := nil;
   end;

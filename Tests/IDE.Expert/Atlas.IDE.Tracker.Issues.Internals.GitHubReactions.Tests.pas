@@ -95,6 +95,10 @@ type
     /// <summary>Mit Kommentaren ergänzt der Anbieter eigene Stimme, eigene Reaktionen und Personen.</summary>
     [Test]
     procedure DetailsWithCommentsAskGraphQl;
+    /// <summary>Mit Kommentaren, aber ohne die Frage nach dem Eigenen (issues.reactions aus): keine GraphQL-Abfrage.
+    /// </summary>
+    [Test]
+    procedure DetailsWithCommentsKeepRest;
     /// <summary>Ohne Kommentare (Hover) keine GraphQL-Abfrage; die Stimmen stehen trotzdem da.</summary>
     [Test]
     procedure DetailsWithoutCommentsKeepRest;
@@ -428,12 +432,23 @@ var
 begin
   AnswerIssue;
   FTransport.Answer('POST', cGraphQl, 200, Fixture('GitHub', 'issue-reactions.json'));
-  mDetails := Details(True);
+  mDetails := Details(True, True);
   Assert.IsTrue(mDetails.Votes.Own);
   Assert.AreEqual(3, mDetails.Votes.Count);
   Assert.AreEqual('+1=12(anna,ben) heart=1*(marco) party=1(ben)', DescribeAll(mDetails.Comments[0].Reactions));
   Assert.AreEqual(1, Integer(Length(FTransport.Bodies)), 'eine Abfrage je Laden');
   Assert.IsTrue(Pos('"owner":"beispiel"', FTransport.Bodies[0]) > 0);
+end;
+
+procedure TAtlasGitHubReactionsTests.DetailsWithCommentsKeepRest;
+var
+  mDetails: TAtlasTrackerDetails;
+begin
+  AnswerIssue;
+  FTransport.Answer('POST', cGraphQl, 200, Fixture('GitHub', 'issue-reactions.json'));
+  mDetails := Details(True);
+  Assert.AreEqual('+1=11 heart=1', DescribeAll(mDetails.Comments[0].Reactions));
+  Assert.AreEqual(0, Integer(Length(FTransport.Bodies)));
 end;
 
 procedure TAtlasGitHubReactionsTests.DetailsWithoutCommentsKeepRest;
@@ -472,7 +487,7 @@ var
 begin
   AnswerIssue;
   FTransport.Answer('POST', cGraphQl, 401, '{"message":"Bad credentials"}');
-  mDetails := Details(True);
+  mDetails := Details(True, True);
   Assert.AreEqual(2, mDetails.Votes.Count);
   Assert.AreEqual('+1=11 heart=1', DescribeAll(mDetails.Comments[0].Reactions));
 end;

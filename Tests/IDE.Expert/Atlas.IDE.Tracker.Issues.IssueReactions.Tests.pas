@@ -61,6 +61,10 @@ type
     /// zu lesen.</summary>
     [Test]
     procedure SwitchedSettingReachesTheWindow;
+    /// <summary>issues.reactions war beim Lesen aus: Eigene Stimme und Reaktionen fehlen im Stand. Eingeschaltet lädt
+    /// das Issue einmal neu und bleibt bis dahin gesperrt.</summary>
+    [Test]
+    procedure SettingOffWhileReadingReadsAgain;
     /// <summary>Token eingetragen bzw. gelöscht, während das Issue offen ist: Die Sperre folgt.</summary>
     [Test]
     procedure ChangedTokenReachesTheWindow;
@@ -119,6 +123,13 @@ type
     /// <summary>issues.reactions seit dem Lesen aus: nichts wird geschrieben, beides verschwindet.</summary>
     [Test]
     procedure ClickAfterSwitchingOffHides;
+    /// <summary>Listen erfahren die gelesene und die durch die eigene Stimme geänderte Zahl, auch wenn inzwischen ein
+    /// anderes Issue im Fenster steht; eine Reaktion oder ein abgelehnter Klick ändert keine.</summary>
+    [Test]
+    procedure WrittenVoteReachesTheLists;
+    /// <summary>Ohne Stimmen vom Tracker und mit issues.reactions aus erfahren Listen nichts.</summary>
+    [Test]
+    procedure UnknownVotesReachNoList;
     /// <summary>Der Hintergrund nimmt nichts an: alter Stand mit Grund, nichts lädt neu.</summary>
     [Test]
     procedure RefusedBackgroundIsTakenBack;
@@ -127,6 +138,18 @@ type
     [TestCase('kein Netz', 'False')]
     [TestCase('Ausnahme', 'True')]
     procedure UnsureWriteReadsAgain(ARaises: Boolean);
+    /// <summary>Keine Antwort, aber die Stimme kam an: Der neu gelesene Stand enthält sie, der Hinweis entfällt.
+    /// </summary>
+    [Test]
+    procedure ArrivedVoteDropsTheNotice;
+    /// <summary>Zwei Klicks ohne Antwort, nur einer kam an: Der Hinweis zum anderen bleibt.</summary>
+    [Test]
+    procedure MissingClickKeepsItsNotice;
+    /// <summary>Nicht mehr da (404): Ist die Reaktion weg, entfällt der Hinweis; fehlt der ganze Kommentar, bleibt er.
+    /// </summary>
+    [TestCase('Reaktion weg', 'False')]
+    [TestCase('Kommentar weg', 'True')]
+    procedure MissingTargetNotice(AComment: Boolean);
     /// <summary>Ziel beim Tracker nicht mehr da (404, z. B. Reaktion im Browser entfernt): alter Stand, und das Neulesen
     /// zeigt, was gilt.</summary>
     [Test]
@@ -207,6 +230,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract;
 
 const
+  /// <summary>Antwort des Trackers: gibt es nicht.</summary>
+  cNotFound = 404;
   /// <summary>HTTP-Status einer Ablehnung.</summary>
   cForbidden = 403;
   /// <summary>Grund, solange noch gelesen wird.</summary>
@@ -343,11 +368,24 @@ begin
   FBench.UseSetting(True);
   FBench.Reactions.Update;
   Assert.AreEqual('//+1,eyes,rocket', Rules, 'wieder an');
+  Assert.AreEqual('', FBench.Reloads);
+end;
+
+procedure TAtlasIssueReactionsRulesTests.SettingOffWhileReadingReadsAgain;
+begin
   FBench.UseSetting(False);
   FBench.Show('ATL-2');
+  FBench.Reactions.Update;
+  Assert.AreEqual('', FBench.Reloads, 'noch aus');
   FBench.UseSetting(True);
   FBench.Reactions.Update;
-  Assert.AreEqual('//+1,eyes,rocket', Rules, 'beim Lesen aus');
+  Assert.AreEqual('ATL-2|', FBench.Reloads);
+  Assert.AreEqual(cLoading + '/' + cLoading + '/+1,eyes,rocket', Rules);
+  FBench.Reactions.Update;
+  Assert.AreEqual('ATL-2|', FBench.Reloads, 'nur einmal');
+  FBench.Show('ATL-2');
+  FBench.Reactions.Update;
+  Assert.AreEqual('ATL-2|', FBench.Reloads, 'gelesen');
   FBench.ClickVote(True);
   Assert.AreEqual(1, FBench.Pending);
 end;
@@ -534,6 +572,35 @@ begin
   Assert.AreEqual('', FBench.Notice);
 end;
 
+procedure TAtlasIssueReactionsClickTests.WrittenVoteReachesTheLists;
+begin
+  Assert.AreEqual('ATL-1=6|', FBench.VoteCounts, 'gelesen');
+  FBench.VoteCounts := '';
+  FBench.ClickReaction('4-1', '+1', True);
+  FBench.RunAll;
+  Assert.AreEqual('', FBench.VoteCounts, 'nur eine Reaktion');
+  FBench.ClickVote(True);
+  Assert.AreEqual('', FBench.VoteCounts, 'noch nicht geschrieben');
+  FBench.Show('ATL-2');
+  FBench.RunAll;
+  Assert.AreEqual('ATL-2=6|ATL-1=7|', FBench.VoteCounts);
+  FBench.Tracker.Outcome := Rejected;
+  FBench.ClickVote(True);
+  FBench.RunAll;
+  Assert.AreEqual('ATL-2=6|ATL-1=7|', FBench.VoteCounts, 'abgelehnt');
+end;
+
+procedure TAtlasIssueReactionsClickTests.UnknownVotesReachNoList;
+begin
+  FBench.VoteCounts := '';
+  FBench.Details.Votes.Known := False;
+  FBench.Show('ATL-2');
+  FBench.Details.Votes.Known := True;
+  FBench.UseSetting(False);
+  FBench.Show('ATL-3');
+  Assert.AreEqual('', FBench.VoteCounts);
+end;
+
 procedure TAtlasIssueReactionsClickTests.RefusedBackgroundIsTakenBack;
 begin
   FBench.Refuses := True;
@@ -567,9 +634,59 @@ begin
   Assert.AreEqual(1, FBench.Pending);
 end;
 
+procedure TAtlasIssueReactionsClickTests.ArrivedVoteDropsTheNotice;
+begin
+  FBench.Tracker.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
+  FBench.ClickVote(True);
+  FBench.RunAll;
+  Assert.AreNotEqual('', FBench.Notice);
+  FBench.Details.Votes.Count := 7;
+  FBench.Details.Votes.Own := True;
+  FBench.Show('ATL-1');
+  Assert.AreEqual('', FBench.Reactions.TakeNotice);
+end;
+
+procedure TAtlasIssueReactionsClickTests.MissingClickKeepsItsNotice;
+var
+  mNotice: string;
+begin
+  FBench.Tracker.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
+  FBench.ClickReaction('4-2', 'rocket', True);
+  FBench.ClickVote(True);
+  FBench.RunAt(0);
+  mNotice := FBench.Notice;
+  FBench.RunAll;
+  Assert.AreNotEqual(mNotice, FBench.Notice, 'zuletzt die Stimme');
+  FBench.Details.Votes.Count := 7;
+  FBench.Details.Votes.Own := True;
+  FBench.Show('ATL-1');
+  Assert.AreEqual(mNotice, FBench.Reactions.TakeNotice, 'die Reaktion fehlt');
+end;
+
+procedure TAtlasIssueReactionsClickTests.MissingTargetNotice(AComment: Boolean);
+var
+  mNotice: string;
+begin
+  FBench.Tracker.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotFound, cNotFound, '');
+  FBench.ClickReaction('4-1', 'eyes', False);
+  FBench.RunAll;
+  mNotice := FBench.Notice;
+  if AComment then
+  begin
+    Delete(FBench.Details.Comments, 0, 1);
+  end
+  else
+  begin
+    // Eigene Kopie: Dieselben Kommentare hält die Steuerung.
+    FBench.Details.Comments := Copy(FBench.Details.Comments);
+    FBench.Details.Comments[0].Reactions := nil;
+    mNotice := '';
+  end;
+  FBench.Show('ATL-1');
+  Assert.AreEqual(mNotice, FBench.Reactions.TakeNotice);
+end;
+
 procedure TAtlasIssueReactionsClickTests.MissingTargetReadsAgain;
-const
-  cNotFound = 404;
 var
   mNotice: string;
 begin

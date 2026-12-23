@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   DUnitX.TestFramework,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings,
@@ -46,10 +47,14 @@ type
     FWithToken: Boolean;
     /// <summary>Der Tracker antwortet auf die Frage nach dem Issue.</summary>
     FOnline: Boolean;
+    /// <summary>Gemeldete Zahlen der Stimmen („ATL-12=7“), jede mit „|“ am Ende.</summary>
+    FVoteCounts: string;
     /// <summary>Wie oft das Issue gelesen wurde.</summary>
     FReads: Integer;
-    /// <summary>Issue ATL-12 von anna mit 6 Stimmen; False ohne Verbindung.</summary>
-    function Answer(out ADetails: TAtlasTrackerDetails): Boolean;
+    /// <summary>Zu, solange der Tracker mit der Antwort wartet.</summary>
+    FGate: TEvent;
+    /// <summary>Issue AKey von anna mit 6 Stimmen; False ohne Verbindung.</summary>
+    function Answer(const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
     /// <summary>Zugang mit dem Token, nil ohne.</summary>
     function Transport: IAtlasCiTransport;
     /// <summary>Fenster mit den Teilansichten öffnen.</summary>
@@ -60,6 +65,8 @@ type
     procedure WaitFor(const AReached: TFunc<Boolean>; const AWhat: string);
     /// <summary>ATL-12 öffnen und warten, bis die Stimme frei ist.</summary>
     procedure ShowLoaded;
+    /// <summary>Warten, bis das Fenster das Issue AKey zeigt.</summary>
+    procedure WaitForIssue(const AKey: string);
   public
     /// <summary>Offenes Fenster, Tracker erreichbar, Token vorhanden, alle Rechte.</summary>
     [Setup]
@@ -70,9 +77,14 @@ type
     /// <summary>Gelesen sind Stimme und Reaktion frei, vorher nicht.</summary>
     [Test]
     procedure ReadIssueIsFree;
-    /// <summary>Ein Klick geht an den Tracker, danach liest die Vorschau das Issue neu.</summary>
+    /// <summary>Ein Klick geht an den Tracker, danach liest die Vorschau das Issue neu; „Meine Issues“ erfährt die neue
+    /// Zahl.</summary>
     [Test]
     procedure ClickWritesAndReadsAgain;
+    /// <summary>Während ein anderes Issue schon gewählt ist und wartet, kommt der Klick am bisherigen zurück: Das
+    /// Neuladen verdrängt die Wahl nicht.</summary>
+    [Test]
+    procedure ReadingAgainKeepsTheNextIssue;
     /// <summary>Ohne das Recht zum Kommentieren ist nur das Reagieren gesperrt, mit dem Autor in der Frage; gelesene
     /// Rechte geben es frei.</summary>
     [Test]
@@ -104,7 +116,7 @@ uses
 
 type
   /// <summary>Antwort auf die Frage nach einem Issue; False ohne Verbindung.</summary>
-  TIssueAnswer = reference to function(out ADetails: TAtlasTrackerDetails): Boolean;
+  TIssueAnswer = reference to function(const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
 
   /// <summary>YouTrack mit einem festen Issue; Stimmen und Reaktionen gehen an einen Ersatz.</summary>
   TOneIssueTracker = class(TAtlasYouTrackTracker, IAtlasTrackerProvider, IAtlasTrackerReactions)
@@ -188,7 +200,7 @@ function TOneIssueTracker.Details(const ACall: TAtlasTrackerCall; const AKey: st
   out ADetails: TAtlasTrackerDetails; out AError: TAtlasCiFetchError): Boolean;
 begin
   AError := TAtlasCiFetchError.Network;
-  Result := FAnswer(ADetails);
+  Result := FAnswer(AKey, ADetails);
 end;
 
 function TOneIssueTracker.ReactionNames: TArray<string>;
@@ -290,10 +302,13 @@ end;
 
 { TAtlasIssuePreviewReactionsTests }
 
-function TAtlasIssuePreviewReactionsTests.Answer(out ADetails: TAtlasTrackerDetails): Boolean;
+function TAtlasIssuePreviewReactionsTests.Answer(const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
+const
+  cTimeoutMs = 10000;
 begin
+  FGate.WaitFor(cTimeoutMs);
   ADetails := TAtlasTrackerDetails.Empty;
-  ADetails.Key := 'ATL-12';
+  ADetails.Key := AKey;
   ADetails.Author := 'anna';
   ADetails.Votes.Known := True;
   ADetails.Votes.Count := 6;
@@ -348,6 +363,11 @@ begin
       Result := Transport;
     end;
   mHooks.Rights := FRights;
+  mHooks.Votes :=
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; ACount: Integer)
+    begin
+      FVoteCounts := FVoteCounts + AKey + '=' + IntToStr(ACount) + '|';
+    end;
   FPreview := TAtlasIdeIssuePreview.Create(mHooks, '');
   FKeep := FKeep + [IInterface(FPreview)];
   FPreview.Start;
@@ -362,6 +382,8 @@ begin
   FWithToken := True;
   FOnline := True;
   FReads := 0;
+  FVoteCounts := '';
+  FGate := TEvent.Create(nil, True, True, '');
   FReactions := TFakeReactionsTracker.Create;
   FRights := TAskedRights.Create([]);
   FKeep := [IInterface(FReactions), IInterface(FRights)];
@@ -371,6 +393,7 @@ end;
 
 procedure TAtlasIssuePreviewReactionsTests.TearDown;
 begin
+  FGate.SetEvent;
   if FPreview <> nil then
   begin
     FPreview.Stop;
@@ -381,11 +404,13 @@ begin
   FReactionsView := nil;
   FReactions := nil;
   FRights := nil;
+  FVoteCounts := '';
   FKeep := nil;
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
   TAtlasStrings.Language := FLanguage;
+  FreeAndNil(FGate);
 end;
 
 procedure TAtlasIssuePreviewReactionsTests.WaitFor(const AReached: TFunc<Boolean>; const AWhat: string);
@@ -413,6 +438,15 @@ begin
     end, 'Issue gelesen');
 end;
 
+procedure TAtlasIssuePreviewReactionsTests.WaitForIssue(const AKey: string);
+begin
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FView.State.HasDetails and (FView.State.Details.Key = AKey);
+    end, AKey);
+end;
+
 procedure TAtlasIssuePreviewReactionsTests.ReadIssueIsFree;
 begin
   FPreview.Show(YouTrackTarget, 'ATL-12');
@@ -436,6 +470,28 @@ begin
       Result := FReads = 2;
     end, 'neu gelesen');
   Assert.AreEqual('stimmen ATL-12|', FReactions.Calls);
+  Assert.StartsWith('ATL-12=6|ATL-12=7|', FVoteCounts);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.ReadingAgainKeepsTheNextIssue;
+var
+  mEvents: TAtlasIssueReactionsEvents;
+begin
+  ShowLoaded;
+  // Ohne Antwort lädt das Issue neu, und die Fehlerzeile zeigt, dass der Klick zurück ist.
+  FReactions.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
+  FGate.ResetEvent;
+  FPreview.Refresh;
+  FPreview.Show(YouTrackTarget, 'ATL-13');
+  mEvents := FReactionsView.GetEvents;
+  mEvents.Vote(True);
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FView.StatusText <> '';
+    end, 'Klick zurück');
+  FGate.SetEvent;
+  WaitForIssue('ATL-13');
 end;
 
 procedure TAtlasIssuePreviewReactionsTests.CommentRightLocksReacting;

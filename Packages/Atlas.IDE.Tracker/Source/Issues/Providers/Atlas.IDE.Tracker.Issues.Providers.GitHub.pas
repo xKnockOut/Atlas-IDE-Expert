@@ -37,7 +37,7 @@
 ///   „Mir zuweisen“ fragt vorher /user. Werte für die Klapplisten: Labels
 ///   (…/labels) und mögliche Zuständige (…/assignees).
 /// - Stimmen und Reaktionen (#2457): "reactions" von Issue und Kommentaren,
-///   Stimmen sind „+1“ am Issue. Mit Kommentaren nennt eine
+///   Stimmen sind „+1“ am Issue. Mit TAtlasTrackerCall.Own nennt eine
 ///   GraphQL-Abfrage danach die eigenen Reaktionen und die Personen
 ///   (Atlas.IDE.Tracker.Issues.Internals.GitHubReactions).
 /// - Bilder der Personen (#2455): "avatar_url" bzw. "avatarUrl", geprüft mit
@@ -618,7 +618,7 @@ begin
   LoadRelations(ACall, mUrl, TAtlasGitHubParse.ParseLinkSummary(mText), mWatch, ADetails);
   ADetails.Attachments := TAtlasGitHubParse.FileAttachments(ADetails);
   // Eigene Stimme und Reaktionen (#2457) zuletzt: Fehlt dafür die Zeit, stehen wenigstens die Zahlen da.
-  if AComments or ACall.Own then
+  if ACall.Own then
   begin
     TAtlasGitHubReactions.Load(ACall, mWatch, ADetails);
   end;
