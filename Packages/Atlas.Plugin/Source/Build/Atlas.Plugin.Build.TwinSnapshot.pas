@@ -49,7 +49,8 @@ type
     Target: string;
     /// <summary>Root ist eine Arbeitskopie: Ignored gilt, Ausgaben nach Endung bleiben unbeachtet.</summary>
     Versioned: Boolean;
-    /// <summary>Ignorierte Dateien und Ordner relativ zu Root, mit "/".</summary>
+    /// <summary>Ignorierte Dateien und Ordner relativ zu Root, mit "/"; einen genannten Ordner durchsucht der Abgleich
+    /// nicht.</summary>
     Ignored: TArray<string>;
     /// <summary>Ungespeicherte Puffer; sie gehen der Datei auf der Platte vor, außerhalb von Root zählen sie nicht.
     /// </summary>

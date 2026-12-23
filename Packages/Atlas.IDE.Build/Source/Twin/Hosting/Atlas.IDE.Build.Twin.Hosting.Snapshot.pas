@@ -4,6 +4,9 @@
 /// was die Versionsverwaltung ignoriert, gleicht die Kopie ab (Atlas.Plugin.Build.TwinSnapshot) und sagt, welches
 /// Projekt die zweite IDE öffnet.
 /// - Ohne Versionsverwaltung wird der Ordner des Projekts bzw. der Gruppe kopiert.
+/// - Ein ganz ignorierter Ordner (Ausgaben) bleibt weg. git nennt aber auch einen Ordner, in dem nur einzeln ignorierte
+///   Dateien liegen (*.res), und dazu seinen Inhalt: Den durchsucht der Abgleich, der Compiler braucht die Dateien.
+///   Vor Version 2.27 nannte git den Inhalt nicht; ein solcher Ordner fehlt dann in der Kopie.
 /// - Nennt das Projekt einen Pfad, der in der Kopie nicht gilt (relativ aus der Wurzel hinaus oder fest in sie hinein),
 ///   baut der Zwilling im Arbeitsordner und sagt das: In der Kopie fände der Compiler die Dateien nicht oder schriebe
 ///   seine Ausgaben in den Arbeitsordner.
@@ -59,6 +62,7 @@ uses
   System.Classes,
   System.StrUtils,
   System.DateUtils,
+  System.Generics.Collections,
   Atlas.Text.Files,
   Atlas.Text.Names,
   Atlas.Plugin.Build.Contract.Twin,
@@ -75,6 +79,41 @@ begin
   for mPath in AIgnored do
   begin
     Result := Result or StartsText(mPath + '/', mRelative);
+  end;
+end;
+
+/// <summary>Die Pfade AIgnored ohne Ordner, aus denen auch der Inhalt darin steht: Ignoriert ist dort nur, was einzeln
+/// genannt ist.</summary>
+function WithoutListedFolders(const AIgnored: TArray<string>): TArray<string>;
+var
+  mFolders: TDictionary<string, Boolean>;
+  mKept: TList<string>;
+  mPath: string;
+  mAt: Integer;
+begin
+  mFolders := TDictionary<string, Boolean>.Create;
+  mKept := TList<string>.Create;
+  try
+    for mPath in AIgnored do
+    begin
+      mAt := mPath.LastIndexOf('/');
+      while mAt > 0 do
+      begin
+        mFolders.AddOrSetValue(mPath.Substring(0, mAt), True);
+        mAt := mPath.Substring(0, mAt).LastIndexOf('/');
+      end;
+    end;
+    for mPath in AIgnored do
+    begin
+      if not mFolders.ContainsKey(mPath) then
+      begin
+        mKept.Add(mPath);
+      end;
+    end;
+    Result := mKept.ToArray;
+  finally
+    mKept.Free;
+    mFolders.Free;
   end;
 end;
 
@@ -116,6 +155,7 @@ begin
     Exit;
   end;
   AOrder.Root := AVcs.WorkingCopy.Root;
+  AOrder.Ignored := WithoutListedFolders(AOrder.Ignored);
 end;
 
 /// <summary>Die Puffer aus ABuffers, deren Datei unter ARoot liegt; nur sie kommen in die Kopie.</summary>

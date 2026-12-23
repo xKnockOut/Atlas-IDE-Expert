@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Build.Twin.Hosting.Snapshot.Tests;
 
 // Tests der Vorbereitung des Bau-Zwillings (#2303): Kopie auf echten Dateien im Temp-Ordner, Versionsverwaltung mit
-// gefälschtem Prozess.
+// gefälschtem Prozess, einmal mit echtem git; fehlt es, endet der Test damit ohne Prüfung.
 
 interface
 
@@ -92,6 +92,11 @@ type
     procedure FailedCopyIsNotLocked;
     [Test]
     procedure BuildingTheOriginalNeedsNoLock;
+    /// <summary>git fasst einen Ordner zusammen, in dem nur einzeln ignorierte Dateien liegen.</summary>
+    [Test]
+    procedure FolderWithOnlyIgnoredCompilerFilesIsCopied;
+    [Test]
+    procedure RealGitTellsIgnoredFoldersFromIgnoredFiles;
     /// <summary>Dorthin schreiben Kopie und Arbeitsordner dieselben Dateien.</summary>
     [Test]
     procedure FixedOutputFolderIsNamed;
@@ -103,7 +108,10 @@ uses
   System.IOUtils,
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.Plugin.Build.TwinSnapshot,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Core.VersionControl.TestSupport,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform;
 
 const
   cHash = 'a7340db1c0de0000000000000000000000000001';
@@ -436,6 +444,55 @@ begin
   mSecond := TAtlasTwinPreparation.Prepare(FRequest);
   Assert.IsTrue((mFirst.Lock = nil) and (mSecond.Lock = nil));
   Assert.AreEqual('', mSecond.Error);
+end;
+
+procedure TAtlasTwinPreparationTests.FolderWithOnlyIgnoredCompilerFilesIsCopied;
+var
+  mPrepared: TAtlasTwinPrepared;
+begin
+  Put('Res/B.res', 'r');
+  Put('Res/B.log', 'l');
+  Put('Output/X.res', 'x');
+  UseGit('Output/'#0'Res/'#0'Res/B.log'#0'Res/B.res'#0);
+  mPrepared := PrepareRun;
+  Assert.IsTrue(InCopy(mPrepared, 'Res/B.res'), 'ignoriert sind die Dateien, nicht der Ordner');
+  Assert.IsFalse(InCopy(mPrepared, 'Res/B.log'), 'der Compiler liest sie nicht');
+  Assert.IsFalse(InCopy(mPrepared, 'Output/X.res'), 'Output selbst ist ignoriert');
+end;
+
+procedure TAtlasTwinPreparationTests.RealGitTellsIgnoredFoldersFromIgnoredFiles;
+var
+  mRunner: IAtlasVcsRunner;
+  mGit, mRoot: string;
+  mPrepared: TAtlasTwinPrepared;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mRoot := ExcludeTrailingPathDelimiter(PathOf(''));
+  InitGit(mRunner, mGit, mRoot, 'Atlas Test');
+  Put('.gitignore', '*.res'#10'*.log'#10'Output/'#10'Bin/*'#10);
+  Put('Res/B.res', 'r');
+  Put('Res/B.log', 'l');
+  Put('Tief/Unter/Größe [1]/C.res', 'c');
+  Put('Tief/Output/X.res', 'x');
+  Put('Bin/Win32/Y.res', 'y');
+  FRequest.Open :=
+    function(AFolder: string): IAtlasVersionControl
+    begin
+      Result := TAtlasGitVersionControl.Create(mRoot, mRunner, mGit, 60000);
+    end;
+  mPrepared := PrepareRun;
+  Assert.AreEqual('', mPrepared.Error);
+  Assert.IsTrue(InCopy(mPrepared, 'Res/B.res'));
+  Assert.IsFalse(InCopy(mPrepared, 'Res/B.log'));
+  Assert.IsTrue(InCopy(mPrepared, 'Tief/Unter/Größe [1]/C.res'), 'auch über mehrere Ebenen');
+  Assert.IsFalse(InCopy(mPrepared, 'Tief/Output/X.res'), 'selbst ignoriert, der Ordner darüber nicht');
+  Assert.IsFalse(InCopy(mPrepared, 'Bin/Win32/Y.res'), 'selbst ignoriert über Bin/*');
+  RemoveFolder(PathOf('.git'));
 end;
 
 procedure TAtlasTwinPreparationTests.FixedOutputFolderIsNamed;
