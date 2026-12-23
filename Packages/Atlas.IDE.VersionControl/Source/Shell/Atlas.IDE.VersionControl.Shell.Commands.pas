@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Commit-Nachricht,
 /// Commits aufteilen, Unit nach Methoden vergleichen, Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke
-/// aufklappen, zurücksetzen, stagen und beiseitelegen, lokaler Verlauf, Sitzungen je Branch, Merge-Risiken, Sprung und
-/// Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
+/// aufklappen, zurücksetzen, stagen und beiseitelegen, lokaler Verlauf mit Marke, Sitzungen je Branch, Merge-Risiken,
+/// Sprung und Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
@@ -25,7 +25,8 @@
 /// vcs.sessionPerBranch nicht off ist. „Nächster Merge-Konflikt“
 /// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892) sind mit vcs.conflicts.enabled sichtbar,
 /// „Merge-Risiken prüfen“ (Atlas.CheckMergeRisks, #3637) mit vcs.mergeRisks; „Hauptbranch zusammenführen“
-/// (Atlas.MergeMainBranch) prüft damit vorher.
+/// (Atlas.MergeMainBranch) prüft damit vorher. „Marke setzen …“ (Atlas.LocalHistoryMark, #4005) setzt eine eigene Marke
+/// im lokalen Verlauf, sichtbar mit vcs.localHistory; auch im Atlas-Menü.
 /// Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource,
 /// IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
 /// </remarks>
@@ -68,6 +69,8 @@ type
     cNextConflict = 'Atlas.NextConflict';
     /// <summary>Kennung des Befehls „Merge-Konflikte …“.</summary>
     cMergeConflicts = 'Atlas.MergeConflicts';
+    /// <summary>Kennung des Befehls „Marke setzen …“.</summary>
+    cLocalHistoryMark = 'Atlas.LocalHistoryMark';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -82,6 +85,7 @@ uses
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.VersionControl.Shell.LocalHistory,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
@@ -306,6 +310,18 @@ begin
   Result := TAtlasIdeConflicts.Enabled;
 end;
 
+/// <summary>Eigene Marke im lokalen Verlauf.</summary>
+procedure SetLocalHistoryMark;
+begin
+  TAtlasVcsShellLocalHistory.AskForMark;
+end;
+
+/// <summary>Marken gibt es, solange der lokale Verlauf eingeschaltet ist.</summary>
+function LocalHistoryVisible: Boolean;
+begin
+  Result := TAtlasVcsShellLocalHistory.Enabled;
+end;
+
 /// <summary>Befehl mit dem Text ACaption; AVisible nil = immer sichtbar.</summary>
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
@@ -359,7 +375,9 @@ begin
     Command(cRestoreSession, TAtlasVcsShellTextId.RestoreSessionCommand, Guarded(TAtlasVcsShellSessions.RestoreNow),
     TAtlasVcsShellSessions.Started),
     Command(cNextConflict, TAtlasVcsShellTextId.VcsNextConflictCommand, Guarded(GoToNextConflict), ConflictsVisible),
-    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible));
+    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible),
+    Command(cLocalHistoryMark, TAtlasVcsShellTextId.VcsLocalHistoryMarkCommand, Guarded(SetLocalHistoryMark),
+    LocalHistoryVisible));
 end;
 
 /// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
@@ -424,7 +442,7 @@ begin
     AtlasEntry(cCommitRefine), AtlasEntry(cCommitSplit), AtlasEntry(cCompareUnit), AtlasEntry(cCompareForm),
     AtlasEntry(cLocalHistory), AtlasEntry(cLineBase),
     AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
-    AtlasEntry(cRestoreSession),
+    AtlasEntry(cRestoreSession), AtlasEntry(cLocalHistoryMark),
     ViewEntry(cBranches, TAtlasVcsShellTextId.SettingsVcsBranchTitle),
     ViewEntry(cCommitSplit, TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle),
     ViewEntry(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle),

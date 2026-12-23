@@ -173,6 +173,18 @@
         </DCCReference>
         <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Session.pas"/>
         <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Internals.News.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Marks.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Recorder.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.VcsCommands.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Places.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LocalHistory.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LocalHistoryPlace.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LocalHistoryEvents.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsLocalHistory.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>
